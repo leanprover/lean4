@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Std.Internal.Order.PredTrans
-// Imports: public import Std.Internal.Order.Basic
+// Imports: public import Std.Internal.Order.Basic public import Std.Internal.Order.Product
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -1311,6 +1311,7 @@ return v___x_622_;
 }
 }
 lean_object* runtime_initialize_Std_Internal_Order_Basic(uint8_t builtin);
+lean_object* runtime_initialize_Std_Internal_Order_Product(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Std_Internal_Order_PredTrans(uint8_t builtin) {
@@ -1319,6 +1320,9 @@ if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
 lean_initialize_runtime_module();
 res = runtime_initialize_Std_Internal_Order_Basic(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Std_Internal_Order_Product(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));
@@ -1331,12 +1335,16 @@ _G_meta_initialized = true;
 return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Std_Internal_Order_Basic(uint8_t builtin);
+lean_object* initialize_Std_Internal_Order_Product(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Std_Internal_Order_PredTrans(uint8_t builtin) {
 lean_object * res;
 if (_G_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_initialized = true;
 res = initialize_Std_Internal_Order_Basic(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Std_Internal_Order_Product(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Std_Internal_Order_PredTrans(builtin);

@@ -519,6 +519,7 @@ v_resetjp_194_:
 lean_object* v___x_197_; lean_object* v___x_198_; lean_object* v___x_200_; 
 v___x_197_ = ((lean_object*)(l_Option_repr___at___00Std_Http_Protocol_H1_instReprEvent_repr_spec__0___closed__3));
 v___x_198_ = l_Nat_reprFast(v_val_193_);
+lean_dec(v_val_193_);
 if (v_isShared_196_ == 0)
 {
 lean_ctor_set_tag(v___x_195_, 3);

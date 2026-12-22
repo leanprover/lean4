@@ -173,13 +173,6 @@ public structure JoinPoint where
   numStates : Nat
   deriving Inhabited
 
-/-- A jump to a join point with the arguments `args`, which include the states, and the proof
-`?pf : ?H args` that `finalizeJoinPoint` assigns in the local context of the jump. -/
-public structure Jump where
-  proof : MVarId
-  args : Array Expr
-  deriving Inhabited
-
 public structure Scope where
   /-- Spec database in scope: globals plus locals from in-scope hypotheses. -/
   specs : SpecTheorems
@@ -190,15 +183,27 @@ public structure Scope where
   nextDeclIdx : Nat := 0
   /-- The join points of `vcgen +jp` in scope, keyed by their `let` variable. -/
   joinPoints : FVarIdMap JoinPoint := {}
-  /-- The hypotheses `h : x = t`, stored as `x ↦ (t, h)`. Splitting adds them, and a later `match`
-  on `x` reduces with them. -/
-  splitEqs : FVarIdMap (Expr × FVarId) := {}
+  /-- The hypotheses `h : x = t` on a local `x`, stored as `x ↦ (t, h)`. `forallIntro?` adds them.
+  Used as a delayed substitution by various vcgen steps. -/
+  eqs : FVarIdMap (Expr × FVarId) := {}
+  /-- The hypotheses of `eqs` that rewrite `x` to `t`: those that no other local mentioned when
+  `forallIntro?` introduced them. -/
+  substs : FVarIdMap (Expr × FVarId) := {}
+  deriving Inhabited
+
+/-- A jump to a join point with the arguments `args`, which include the states, and the proof
+`?pf : ?H args` that `finalizeJoinPoint` assigns in the local context of the jump, which `scope`
+describes. -/
+public structure Jump where
+  proof : MVarId
+  args : Array Expr
+  scope : Scope
   deriving Inhabited
 
 public structure State where
   /--
   A cache mapping registered SpecThms to their backward rule to apply.
-  The particular rule depends on the theorem name, the `WPMonad` instance and the number of
+  The particular rule depends on the theorem name, the `MonadicWP` instance and the number of
   excess state arguments that the weakest precondition target is applied to.
 
   The instance is keyed by `ExprPtr`, so lookups compare it by pointer rather than structurally.
@@ -219,7 +224,7 @@ public structure State where
   sound because it is a subterm of the hash-consed goal target.
   -/
   latticeBackwardRuleCache : Std.HashMap (ExprPtr × Nat) BackwardRule := {}
-  /-- Caches the frame rule (`meet_op_wp_upperAdjoint_le_wp`), keyed by the `WPMonad` instance
+  /-- Caches the frame rule (`meet_op_wp_upperAdjoint_le_wp`), keyed by the `MonadicWP` instance
   and the number of excess state arguments. -/
   frameBackwardRuleCache : Std.HashMap (ExprPtr × Nat) FrameBackwardRule := {}
   /-- Caches the backward rules of the `@[vcgen_rintro]` rules, keyed by declaration name. -/
@@ -287,13 +292,5 @@ public def burnOne : VCGenM Unit :=
   modify fun s => { s with fuel := match s.fuel with
     | .limited (n+1) => .limited n
     | other => other }
-
-/-- Run `k` with `methods` and `Context.simpConfig` on the persistent simp state `State.simpState`.
-The state is taken out of `VCGenM`'s state for the run, so `k` updates it in place. -/
-public def runSimp (methods : Sym.Simp.Methods) (k : Sym.Simp.SimpM α) : VCGenM α := do
-  let st ← modifyGet fun s => (s.simpState, { s with simpState := {} })
-  let (a, st) ← Sym.Simp.SimpM.run k methods (← read).simpConfig st
-  modify fun s => { s with simpState := st }
-  return a
 
 end Lean.Elab.Tactic.VCGen

@@ -16,7 +16,7 @@ extern "C" {
 uint8_t l_Lean_Expr_isErased(lean_object*);
 lean_object* l_Lean_Expr_headBeta(lean_object*);
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
-uint8_t l_Lean_Level_isEquiv(lean_object*, lean_object*);
+uint8_t lean_level_is_equiv(lean_object*, lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
@@ -82,7 +82,7 @@ v_head_6_ = lean_ctor_get(v_x_1_, 0);
 v_tail_7_ = lean_ctor_get(v_x_1_, 1);
 v_head_8_ = lean_ctor_get(v_x_2_, 0);
 v_tail_9_ = lean_ctor_get(v_x_2_, 1);
-v___x_10_ = l_Lean_Level_isEquiv(v_head_6_, v_head_8_);
+v___x_10_ = lean_level_is_equiv(v_head_6_, v_head_8_);
 if (v___x_10_ == 0)
 {
 return v___x_10_;
@@ -258,7 +258,7 @@ lean_dec_ref_known(v_a_16_, 1);
 v_u_49_ = lean_ctor_get(v_b_17_, 0);
 lean_inc(v_u_49_);
 lean_dec_ref_known(v_b_17_, 1);
-v___x_50_ = l_Lean_Level_isEquiv(v_u_48_, v_u_49_);
+v___x_50_ = lean_level_is_equiv(v_u_48_, v_u_49_);
 lean_dec(v_u_49_);
 lean_dec(v_u_48_);
 return v___x_50_;
@@ -951,7 +951,7 @@ lean_dec_ref_known(v_a_168_, 1);
 v_u_297_ = lean_ctor_get(v_b_169_, 0);
 lean_inc(v_u_297_);
 lean_dec_ref_known(v_b_169_, 1);
-v___x_298_ = l_Lean_Level_isEquiv(v_u_296_, v_u_297_);
+v___x_298_ = lean_level_is_equiv(v_u_296_, v_u_297_);
 lean_dec(v_u_297_);
 lean_dec(v_u_296_);
 v___x_299_ = lean_box(v___x_298_);

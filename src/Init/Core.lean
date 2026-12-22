@@ -296,7 +296,7 @@ first component is not typically useful due to proof irrelevance: there's no poi
 specific proof because all proofs are equal anyway.
 -/
 @[pp_using_anonymous_constructor]
-structure PSigma {α : Sort u} (β : α → Sort v) where
+structure PSigma {α : Sort u} (β : α → Sort v) : Sort (max u v) where
   /-- Constructs a fully universe-polymorphic dependent pair. -/
   mk ::
   /--
@@ -415,6 +415,8 @@ class ForIn' (m : Type u₁ → Type u₂) (ρ : Type u) (α : outParam (Type v)
 
 export ForIn' (forIn')
 
+namespace Legacy
+
 /--
 Auxiliary type used to compile `do` notation. It is used when compiling a do block
 nested inside a combinator like `tryCatch`. It encodes the possible ways the
@@ -482,6 +484,8 @@ inductive DoResultSBC (α σ : Type u) where
   /-- `continue s` means that `continue` was called, meaning that we should continue
   to the next iteration of the containing loop -/
   | continue   : σ → DoResultSBC α σ
+
+end Legacy
 
 /-- `HasEquiv α` is the typeclass which supports the notation `x ≈ y` where `x y : α`.-/
 class HasEquiv (α : Sort u) where
@@ -694,7 +698,9 @@ be available and then calls `f` on the result.
 `prio`, if provided, is the priority of the task.
 If `sync` is set to true, `f` is executed on the current thread if `x` has already finished and
 otherwise on the thread that `x` finished on. `prio` is ignored in this case. This should only be
-done when executing `f` is cheap and non-blocking.
+done when executing `f` is cheap and non-blocking. A task that the event loop of `Std.Internal.UV`
+finishes, such as the result of a socket or timer operation, finishes on the event loop's thread, so
+`f` then holds up all I/O of the program until it returns.
 -/
 @[noinline, extern "lean_task_map"]
 protected def map (f : α → β) (x : Task α) (prio := Priority.default) (sync := false) : Task β :=
@@ -710,7 +716,9 @@ resulting in a new task which is then run for a result.
 `prio`, if provided, is the priority of the task.
 If `sync` is set to true, `f` is executed on the current thread if `x` has already finished and
 otherwise on the thread that `x` finished on. `prio` is ignored in this case. This should only be
-done when executing `f` is cheap and non-blocking.
+done when executing `f` is cheap and non-blocking. A task that the event loop of `Std.Internal.UV`
+finishes, such as the result of a socket or timer operation, finishes on the event loop's thread, so
+`f` then holds up all I/O of the program until it returns.
 -/
 @[noinline, extern "lean_task_bind"]
 protected def bind (x : Task α) (f : α → Task β) (prio := Priority.default) (sync := false) :
@@ -803,7 +811,13 @@ class LawfulBEq (α : Type u) [BEq α] : Prop extends ReflBEq α where
 
 export LawfulBEq (eq_of_beq)
 
-instance [DecidableEq α] : LawfulBEq α where
+/--
+`LawfulBEq α` for the `BEq α` of a `DecidableEq α`. Its priority is high so that instance search
+finds it before the routes through `Ord` and the order classes (such as
+`Std.LawfulBEqOrd.lawfulBEq`), whose instance terms are several times larger and can exceed
+`synthInstance.maxSize` in a goal with many `∈` tests.
+-/
+instance (priority := high) instLawfulBEq [DecidableEq α] : LawfulBEq α where
   eq_of_beq := of_decide_eq_true
   rfl := of_decide_eq_self_eq_true _
 
@@ -1360,6 +1374,22 @@ theorem recSubsingleton
   | isTrue h  => h₃ h
   | isFalse h => h₄ h
 
+namespace Std
+variable {α : Sort u}
+
+/-- `Refl r` means the binary relation `r` is reflexive, that is, `r x x` always holds. -/
+class Refl (r : α → α → Prop) : Prop where
+  /-- A reflexive relation satisfies `r a a`. -/
+  refl : ∀ a, r a a
+
+/-- `Symm r` means that the binary relation `r` is symmetric, that is, `r a b → r b a`.  -/
+class Symm (r : α → α → Prop) : Prop where
+  /-- A symmetric relation satisfies `r a b → r b a`. -/
+  symm : ∀ {a b}, r a b → r b a
+
+/-- `Std.Trans r` means that the binary relation `r` is transitive. -/
+protected abbrev Trans (r : α → α → Prop) := _root_.Trans r r r
+
 /--
 An equivalence relation `r : α → α → Prop` is a relation that is
 
@@ -1370,13 +1400,12 @@ An equivalence relation `r : α → α → Prop` is a relation that is
 Equality is an equivalence relation, and equivalence relations share many of the properties of
 equality.
 -/
-structure Equivalence {α : Sort u} (r : α → α → Prop) : Prop where
-  /-- An equivalence relation is reflexive: `r x x` -/
-  refl  : ∀ x, r x x
-  /-- An equivalence relation is symmetric: `r x y` implies `r y x` -/
-  symm  : ∀ {x y}, r x y → r y x
-  /-- An equivalence relation is transitive: `r x y` and `r y z` implies `r x z` -/
-  trans : ∀ {x y z}, r x y → r y z → r x z
+class Equiv (r : α → α → Prop) : Prop extends Refl r, Symm r, Std.Trans r
+
+end Std
+
+@[deprecated Std.Equiv (since := "2026-12-21")]
+abbrev Equivalence {α : Sort u} (r : α → α → Prop) := Std.Equiv r
 
 /-- The empty relation is the relation on `α` which is always `False`. -/
 def emptyRelation {α : Sort u} (_ _ : α) : Prop :=
@@ -1514,24 +1543,6 @@ instance [h : DecidableEq α] [h' : DecidableEq β] : DecidableEq (α × β) :=
 instance [BEq α] [BEq β] : BEq (α × β) where
   beq := fun (a₁, b₁) (a₂, b₂) => a₁ == a₂ && b₁ == b₂
 
-/--
-Lexicographical order for products.
-
-Two pairs are lexicographically ordered if their first elements are ordered or if their first
-elements are equal and their second elements are ordered.
--/
-def Prod.lexLt [LT α] [LT β] (s : α × β) (t : α × β) : Prop :=
-  s.1 < t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2)
-
-instance Prod.lexLtDec
-    [LT α] [LT β] [DecidableEq α]
-    [(a b : α) → Decidable (a < b)] [(a b : β) → Decidable (a < b)]
-    : (s t : α × β) → Decidable (Prod.lexLt s t) :=
-  fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
-
-theorem Prod.lexLt_def [LT α] [LT β] (s t : α × β) : (Prod.lexLt s t) = (s.1 < t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2)) :=
-  rfl
-
 theorem Prod.eta (p : α × β) : (p.1, p.2) = p := rfl
 
 /--
@@ -1616,12 +1627,23 @@ The `Quotient` type constructor requires a `Setoid` instance.
 -/
 class Setoid (α : Sort u) where
   /-- `x ≈ y` is the distinguished equivalence relation of a setoid. -/
-  r : α → α → Prop
+  Rel : α → α → Prop
   /-- The relation `x ≈ y` is an equivalence relation. -/
-  iseqv : Equivalence r
+  equiv : Std.Equiv Rel
+
+attribute [deprecated_arg r Rel (since := "2026-12-21")] Setoid.mk
+attribute [deprecated_arg iseqv equiv (since := "2026-12-21")] Setoid.mk
+
+@[deprecated Setoid.Rel (since := "2026-12-21")]
+abbrev Setoid.r := @Setoid.Rel
+
+@[deprecated Setoid.equiv (since := "2026-12-21")]
+abbrev Setoid.iseqv := @Setoid.equiv
+
+attribute [instance] Setoid.equiv
 
 instance {α : Sort u} [Setoid α] : HasEquiv α :=
-  ⟨Setoid.r⟩
+  ⟨Setoid.Rel⟩
 
 namespace Setoid
 
@@ -1629,15 +1651,15 @@ variable {α : Sort u} [Setoid α]
 
 /-- A setoid's equivalence relation is reflexive. -/
 theorem refl (a : α) : a ≈ a :=
-  iseqv.refl a
+  equiv.refl a
 
 /-- A setoid's equivalence relation is symmetric. -/
 theorem symm {a b : α} (hab : a ≈ b) : b ≈ a :=
-  iseqv.symm hab
+  equiv.symm hab
 
 /-- A setoid's equivalence relation is transitive. -/
 theorem trans {a b c : α} (hab : a ≈ b) (hbc : b ≈ c) : a ≈ c :=
-  iseqv.trans hab hbc
+  equiv.trans hab hbc
 
 end Setoid
 
@@ -1670,16 +1692,16 @@ gen_injective_theorems% Array
 gen_injective_theorems% BitVec
 gen_injective_theorems% ByteArray
 gen_injective_theorems% Char
-gen_injective_theorems% DoResultBC
-gen_injective_theorems% DoResultPR
-gen_injective_theorems% DoResultPRBC
-gen_injective_theorems% DoResultSBC
 gen_injective_theorems% EStateM.Result
 gen_injective_theorems% Except
 gen_injective_theorems% Fin
 gen_injective_theorems% ForInStep
 gen_injective_theorems% Lean.Name
 gen_injective_theorems% Lean.Syntax
+gen_injective_theorems% Legacy.DoResultBC
+gen_injective_theorems% Legacy.DoResultPR
+gen_injective_theorems% Legacy.DoResultPRBC
+gen_injective_theorems% Legacy.DoResultSBC
 gen_injective_theorems% List
 gen_injective_theorems% MProd
 gen_injective_theorems% NonScalar
@@ -1963,9 +1985,9 @@ equivalence relation are considered equal. The equivalence relation is given by 
 `Setoid`.
 
 Set-theoretically, `Quotient s` can seen as the set of equivalence classes of `α` modulo the
-`Setoid` instance's relation `s.r`. Functions from `Quotient s` must prove that they respect `s.r`:
+`Setoid` instance's relation `s.Rel`. Functions from `Quotient s` must prove that they respect `s.Rel`:
 to define a function `f : Quotient s → β`, it is necessary to provide `f' : α → β` and prove that
-for all `x : α` and `y : α`, `s.r x y → f' x = f' y`. `Quotient.lift` implements this operation.
+for all `x : α` and `y : α`, `s.Rel x y → f' x = f' y`. `Quotient.lift` implements this operation.
 
 The key quotient operators are:
  * `Quotient.mk` places elements of the underlying type `α` into the quotient.
@@ -1979,7 +2001,7 @@ that the relation is an equivalence relation. `Quotient` should be used instead 
 relations that actually are equivalence relations.
 -/
 def Quotient {α : Sort u} (s : Setoid α) :=
-  @Quot α Setoid.r
+  @Quot α Setoid.Rel
 
 namespace Quotient
 
@@ -1990,12 +2012,12 @@ relation.
 The setoid instance is provided explicitly. `Quotient.mk'` uses instance synthesis instead.
 
 Given `v : α`, `Quotient.mk s v : Quotient s` is like `v`, except all observations of `v`'s value
-must respect `s.r`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
-as the mapping respects `s.r`.
+must respect `s.Rel`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
+as the mapping respects `s.Rel`.
 -/
 @[inline]
 protected def mk {α : Sort u} (s : Setoid α) (a : α) : Quotient s :=
-  Quot.mk Setoid.r a
+  Quot.mk Setoid.Rel a
 
 /--
 Places an element of a type into the quotient that equates terms according to an equivalence
@@ -2005,8 +2027,8 @@ The equivalence relation is found by synthesizing a `Setoid` instance. `Quotient
 the instance to be provided explicitly.
 
 Given `v : α`, `Quotient.mk' v : Quotient s` is like `v`, except all observations of `v`'s value
-must respect `s.r`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
-as the mapping respects `s.r`.
+must respect `s.Rel`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
+as the mapping respects `s.Rel`.
 
 -/
 @[implicit_reducible]
@@ -2028,7 +2050,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's equivalence relation.
 
 Given `s : Setoid α` and a quotient `Quotient s`, applying a function `f : α → β` requires a proof
-`h` that `f` respects the equivalence relation `s.r`. In this case, the function
+`h` that `f` respects the equivalence relation `s.Rel`. In this case, the function
 `Quotient.lift f h : Quotient s → β` computes the same values as `f`.
 
 `Quotient.liftOn` is a version of this operation that takes the quotient value as its first explicit
@@ -2049,7 +2071,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's equivalence relation.
 
 Given `s : Setoid α` and a quotient value `q : Quotient s`, applying a function `f : α → β` requires
-a proof `c` that `f` respects the equivalence relation `s.r`. In this case, the term
+a proof `c` that `f` respects the equivalence relation `s.Rel`. In this case, the term
 `Quotient.liftOn q f h : β` reduces to the result of applying `f` to the underlying `α` value.
 
 `Quotient.lift` is a version of this operation that takes the quotient value last, rather than
@@ -2322,12 +2344,17 @@ instance Pi.instSubsingleton {α : Sort u} {β : α → Sort v} [∀ a, Subsingl
 
 /-! # Squash -/
 
-theorem equivalence_true (α : Sort u) : Equivalence fun _ _ : α => True :=
-  ⟨fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
+instance True.equiv (α : Sort u) : Std.Equiv fun _ _ : α => True where
+  refl _ := trivial
+  symm _ := trivial
+  trans _ _ := trivial
+
+@[deprecated True.equiv (since := "2026-12-21")]
+theorem equivalence_true (α : Sort u) : Std.Equiv fun _ _ : α => True := True.equiv α
 
 /-- Always-true relation as a `Setoid`. -/
 protected def Setoid.trivial (α : Sort u) : Setoid α :=
-  ⟨_, equivalence_true α⟩
+  ⟨_, True.equiv α⟩
 
 /--
 The quotient of `α` by the universal relation. The elements of `Squash α` are those of `α`, but all
@@ -2486,11 +2513,6 @@ instance : Commutative Or := ⟨fun _ _ => propext or_comm⟩
 instance : Commutative And := ⟨fun _ _ => propext and_comm⟩
 instance : Commutative Iff := ⟨fun _ _ => propext iff_comm⟩
 
-/-- `Refl r` means the binary relation `r` is reflexive, that is, `r x x` always holds. -/
-class Refl (r : α → α → Prop) : Prop where
-  /-- A reflexive relation satisfies `r a a`. -/
-  refl : ∀ a, r a a
-
 /-- `Antisymm r` says that `r` is antisymmetric, that is, `r a b → r b a → a = b`. -/
 class Antisymm (r : α → α → Prop) : Prop where
   /-- An antisymmetric relation `r` satisfies `r a b → r b a → a = b`. -/
@@ -2500,11 +2522,6 @@ class Antisymm (r : α → α → Prop) : Prop where
 class Asymm (r : α → α → Prop) : Prop where
   /-- An asymmetric relation satisfies `r a b → ¬ r b a`. -/
   asymm : ∀ a b, r a b → ¬r b a
-
-/-- `Symm r` means that the binary relation `r` is symmetric, that is, `r a b → r b a`.  -/
-class Symm (r : α → α → Prop) : Prop where
-  /-- A symmetric relation satisfies `r a b → r b a`. -/
-  symm : ∀ a b, r a b → r b a
 
 /-- `Total X r` means that the binary relation `r` on `X` is total, that is, `r a b` or `r b a`. -/
 class Total (r : α → α → Prop) : Prop where

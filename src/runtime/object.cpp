@@ -6,6 +6,7 @@ Author: Leonardo de Moura
 */
 #include <atomic>
 #include <bit>
+#include <cstdint>
 #include <string>
 #include <algorithm>
 #include <vector>
@@ -22,6 +23,7 @@ Author: Leonardo de Moura
 #include "runtime/interrupt.h"
 #include "runtime/buffer.h"
 #include "runtime/io.h"
+#include "runtime/uv/event_loop.h"
 #include "runtime/hash.h"
 
 #if defined(__GLIBC__) || defined(__APPLE__)
@@ -93,7 +95,7 @@ FILE * g_saved_stderr = stderr;
 extern "C" LEAN_EXPORT void lean_internal_panic(char const * msg) {
     fprintf(g_saved_stderr, "INTERNAL PANIC: %s\n", msg);
     abort_on_panic();
-    std::exit(1);
+    exit_without_finalization(1);
 }
 
 extern "C" LEAN_EXPORT void lean_internal_panic_out_of_memory() {
@@ -192,7 +194,7 @@ static void lean_panic_impl(char const * msg, size_t size, bool force_stderr = f
 
     abort_on_panic();
     if (g_exit_on_panic) {
-        std::exit(1);
+        lean_io_exit(1, g_exit_grace_period_ms);
     }
 }
 
@@ -278,7 +280,6 @@ extern "C" LEAN_EXPORT void lean_free_object(lean_object * o) {
     case LeanScalarArray: return lean_dealloc(o, lean_sarray_byte_size(o));
     case LeanString:      return lean_dealloc(o, lean_string_byte_size(o));
     case LeanClosure:     return lean_dealloc(o, lean_closure_byte_size(o));
-    case LeanMPZ:         to_mpz(o)->m_value.~mpz(); return lean_free_small_object(o);
     default:              return lean_free_small_object(o);
     }
 }
@@ -403,10 +404,6 @@ static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
         break;
     case LeanString:
         lean_dealloc(o, lean_string_byte_size(o));
-        break;
-    case LeanMPZ:
-        to_mpz(o)->m_value.~mpz();
-        lean_free_small_object(o);
         break;
     case LeanThunk:
         if (object * c = lean_to_thunk(o)->m_closure) dec(c, todo);
@@ -568,8 +565,12 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         lean_assert(r != nullptr); /* Closure must return a valid lean object */
         lean_assert(lean_to_thunk(t)->m_value == nullptr);
         // Marking `t` later also marks its value, so the value only needs marking now if `t` is
-        // shared already, possibly only since the start of the evaluation.
-        if (!is_unshared(t))
+        // shared already, possibly only since the start of the evaluation. The value of a thunk
+        // that is never freed is never freed either, so it is made persistent to spare its readers
+        // reference counting. It may share objects with other threads.
+        if (!lean_is_st(t) && lean_is_never_freed(t))
+            lean_mark_persistent_shared(r);
+        else if (!is_unshared(t))
             mark_mt(r);
         if (shared)
             set_heartbeats(heartbeats);
@@ -590,9 +591,15 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
 // Mark Persistent
 
 extern "C" void lean_mark_persistent(object * o);
+extern "C" void lean_mark_persistent_shared(object * o);
 
 static obj_res mark_persistent_fn(obj_arg o) {
     lean_mark_persistent(o);
+    return lean_box(0);
+}
+
+static obj_res mark_persistent_shared_fn(obj_arg o) {
+    lean_mark_persistent_shared(o);
     return lean_box(0);
 }
 
@@ -602,14 +609,48 @@ static obj_res mark_persistent_fn(obj_arg o) {
 #endif
 #endif
 
-extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
+/* Count that `lean_mark_persistent_shared` gives to thread-shared objects: the middle of the sticky
+   range, so that adjustments other threads have in flight cannot move it back out of the range. */
+#define LEAN_RC_FROZEN (INT_MIN + 0x08000000)
+
+/* Stops reference counting of `o`, which no other thread uses. Returns false if that was already
+   the case. */
+static bool zero_rc(object * o) {
+    if (!lean_has_rc(o))
+        return false;
+    lean_internal_set_rc(o, 0);
+    return true;
+}
+
+/* Stops reference counting of `o`, which other threads may use. Returns false if that was already
+   the case. */
+static bool freeze_rc(object * o) {
+    if (lean_is_st(o)) {
+        // Only this thread can reach the object.
+        lean_internal_set_rc(o, 0);
+        return true;
+    } else if (lean_is_unstuck_mt(o)) {
+        // Other threads may be adjusting the count, so it cannot be set to zero: an adjustment in
+        // flight would land on top of the zero and revive the object with a wrong count.
+        std::atomic_store_explicit(lean_get_rc_mt_addr(o), LEAN_RC_FROZEN, std::memory_order_relaxed);
+        return true;
+    } else {
+        return false;
+    }
+}
+
+template<bool SHARED>
+static void mark_persistent_core(object * o) {
     buffer<object*> todo;
     todo.push_back(o);
     while (!todo.empty()) {
         object * o = todo.back();
         todo.pop_back();
-        if (!lean_is_scalar(o) && lean_has_rc(o)) {
-            lean_internal_set_rc(o, 0);
+        if (lean_is_scalar(o))
+            continue;
+        // Other threads may change the contents of a thread-shared reference or thunk.
+        bool shared = SHARED && !lean_is_st(o);
+        if (SHARED ? freeze_rc(o) : zero_rc(o)) {
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
             // do not report as leak
@@ -629,16 +670,18 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
                 switch (tag) {
                 case LeanScalarArray:
                 case LeanString:
-                case LeanMPZ:
                     break;
                 case LeanExternal: {
-                    object * fn = lean_alloc_closure((void*)mark_persistent_fn, 1, 0);
+                    object * fn = lean_alloc_closure(SHARED ? (void*)mark_persistent_shared_fn : (void*)mark_persistent_fn, 1, 0);
                     lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
                     lean_dec(fn);
                     break;
                 }
                 case LeanTask:
-                    todo.push_back(lean_task_get(o));
+                    // A task that is not finished yet marks its value itself when it finishes, as
+                    // `o` is never freed then (see `resolve_core`), like a thunk when it is forced.
+                    if (object * v = lean_to_task(o)->m_value)
+                        todo.push_back(v);
                     break;
                 case LeanPromise:
                     todo.push_back((lean_object *)lean_to_promise(o)->m_result);
@@ -656,11 +699,16 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
                     break;
                 }
                 case LeanThunk:
-                    if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
+                    // The thread that forces a shared thunk frees its closure, but its value, once
+                    // set, stays.
+                    if (!shared)
+                        if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
                     if (object * v = lean_to_thunk(o)->m_value) todo.push_back(v);
                     break;
                 case LeanRef:
-                    if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
+                    // Another thread may replace and free the value of a shared reference.
+                    if (!shared)
+                        if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
                     break;
                 default:
                     lean_unreachable();
@@ -669,6 +717,21 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
             }
         }
     }
+}
+
+/* Marks all that `o` reaches as persistent. The caller ensures that no other thread uses these
+   objects. */
+extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
+    mark_persistent_core<false>(o);
+}
+
+/* Like `lean_mark_persistent`, but other threads may use the objects. Objects they share get a
+   frozen count instead of 0: they are never freed and no longer counted, but `lean_is_persistent`
+   does not report them, and later reference count operations on them stay out of line. The
+   contents of thread-shared references and the closures of thread-shared thunks, which other threads
+   may replace and free, are left as they are. */
+extern "C" LEAN_EXPORT void lean_mark_persistent_shared(object * o) {
+    mark_persistent_core<true>(o);
 }
 
 // =======================================
@@ -682,6 +745,19 @@ static obj_res mark_mt_fn(obj_arg o) {
     return lean_box(0);
 }
 
+/* Marks `o` as thread-shared if it is not yet. Marking when pushing rather than when popping
+   keeps scalars, already-shared objects and repeated children of a DAG off the worklist. */
+static inline void mark_mt_push(buffer<object*> & todo, object * o) {
+    if (!lean_is_scalar(o) && is_unshared(o)) {
+        // A count that overflowed, or is too large for the live thread-shared range, freezes at
+        // `LEAN_RC_STICKY`, where no later `lean_mark_mt` takes it for an unshared one.
+        // sync with tests/verif/Verif/runtime/RC.lean (`markMtRc`)
+        int rc = lean_internal_get_rc(o);
+        lean_internal_set_rc(o, rc < 0 || -rc <= LEAN_RC_STICKY_DROP ? LEAN_RC_STICKY : -rc);
+        todo.push_back(o);
+    }
+}
+
 extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
 #ifndef LEAN_MULTI_THREAD
     return;
@@ -689,62 +765,54 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
     if (lean_is_scalar(o) || !is_unshared(o)) return;
 
     buffer<object*> todo;
-    todo.push_back(o);
+    mark_mt_push(todo, o);
     while (!todo.empty()) {
         object * o = todo.back();
         todo.pop_back();
-        if (!lean_is_scalar(o) && is_unshared(o)) {
-            // A count that overflowed, or is too large for the live thread-shared range, freezes at
-            // `LEAN_RC_STICKY`, where no later `lean_mark_mt` takes it for an unshared one.
-            // sync with tests/verif/Verif/runtime/RC.lean (`markMtRc`)
-            int rc = lean_internal_get_rc(o);
-            lean_internal_set_rc(o, rc < 0 || -rc <= LEAN_RC_STICKY_DROP ? LEAN_RC_STICKY : -rc);
-            uint8_t tag = lean_ptr_tag(o);
-            if (tag <= LeanMaxCtorTag) {
-                object ** it  = lean_ctor_obj_cptr(o);
-                object ** end = it + lean_ctor_num_objs(o);
-                for (; it != end; ++it) todo.push_back(*it);
-            } else {
-                switch (tag) {
-                case LeanScalarArray:
-                case LeanString:
-                case LeanMPZ:
-                    break;
-                case LeanExternal: {
-                    object * fn = lean_alloc_closure((void*)mark_mt_fn, 1, 0);
-                    lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
-                    lean_dec(fn);
-                    break;
-                }
-                case LeanTask:
-                    todo.push_back(lean_task_get(o));
-                    break;
-                case LeanPromise:
-                    todo.push_back((lean_object *)lean_to_promise(o)->m_result);
-                    break;
-                case LeanClosure: {
-                    object ** it  = lean_closure_arg_cptr(o);
-                    object ** end = it + lean_closure_num_fixed(o);
-                    for (; it != end; ++it) todo.push_back(*it);
-                    break;
-                }
-                case LeanArray: {
-                    object ** it  = lean_array_cptr(o);
-                    object ** end = it + lean_array_size(o);
-                    for (; it != end; ++it) todo.push_back(*it);
-                    break;
-                }
-                case LeanThunk:
-                    if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
-                    if (object * v = lean_to_thunk(o)->m_value) todo.push_back(v);
-                    break;
-                case LeanRef:
-                    if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
-                    break;
-                default:
-                    lean_unreachable();
-                    break;
-                }
+        uint8_t tag = lean_ptr_tag(o);
+        if (tag <= LeanMaxCtorTag) {
+            object ** it  = lean_ctor_obj_cptr(o);
+            object ** end = it + lean_ctor_num_objs(o);
+            for (; it != end; ++it) mark_mt_push(todo, *it);
+        } else {
+            switch (tag) {
+            case LeanScalarArray:
+            case LeanString:
+                break;
+            case LeanExternal: {
+                object * fn = lean_alloc_closure((void*)mark_mt_fn, 1, 0);
+                lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
+                lean_dec(fn);
+                break;
+            }
+            case LeanTask:
+                mark_mt_push(todo, lean_task_get(o));
+                break;
+            case LeanPromise:
+                mark_mt_push(todo, (lean_object *)lean_to_promise(o)->m_result);
+                break;
+            case LeanClosure: {
+                object ** it  = lean_closure_arg_cptr(o);
+                object ** end = it + lean_closure_num_fixed(o);
+                for (; it != end; ++it) mark_mt_push(todo, *it);
+                break;
+            }
+            case LeanArray: {
+                object ** it  = lean_array_cptr(o);
+                object ** end = it + lean_array_size(o);
+                for (; it != end; ++it) mark_mt_push(todo, *it);
+                break;
+            }
+            case LeanThunk:
+                if (object * c = lean_to_thunk(o)->m_closure) mark_mt_push(todo, c);
+                if (object * v = lean_to_thunk(o)->m_value) mark_mt_push(todo, v);
+                break;
+            case LeanRef:
+                if (object * v = lean_to_ref(o)->m_value) mark_mt_push(todo, v);
+                break;
+            default:
+                lean_unreachable();
+                break;
             }
         }
     }
@@ -785,8 +853,12 @@ class task_manager {
     mutex                                         m_mutex;
     std::vector<std::unique_ptr<lthread>>         m_std_workers;
     unsigned                                      m_idle_std_workers{0};
+    // Workers that left their loop during shutdown; they stay in `m_std_workers` until joined.
+    unsigned                                      m_exited_std_workers{0};
     unsigned                                      m_max_std_workers{0};
     unsigned                                      m_num_dedicated_workers{0};
+    // Threads running a task that wait for another task.
+    unsigned                                      m_num_waiting_workers{0};
     std::deque<lean_task_object *>                m_queues[LEAN_MAX_PRIO+1];
     unsigned                                      m_queues_size{0};
     unsigned                                      m_max_prio{0};
@@ -828,7 +900,7 @@ class task_manager {
             m_max_prio = prio;
         m_queues[prio].push_back(t);
         m_queues_size++;
-        if (!m_idle_std_workers && m_std_workers.size() < m_max_std_workers)
+        if (!m_idle_std_workers && m_std_workers.size() - m_exited_std_workers < m_max_std_workers)
             spawn_worker();
         else
             m_queue_cv.notify_one();
@@ -854,10 +926,9 @@ class task_manager {
         lock.lock();
     }
 
+    // During shutdown too: a task that finishes then (a dedicated one, or one waiting for another) may
+    // enqueue a task after every worker has exited. The destructor joins workers added meanwhile.
     void spawn_worker() {
-        if (m_shutting_down)
-            return;
-
         m_std_workers.emplace_back(new lthread([this]() {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
@@ -893,6 +964,7 @@ class task_manager {
                 reset_heartbeat();
             }
             m_idle_std_workers--;
+            m_exited_std_workers++;
         }));
     }
 
@@ -902,6 +974,11 @@ class task_manager {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
             run_task(lock, t);
+            // The thread finalizers can free Lean objects. They must finish before `~task_manager`
+            // stops waiting for this worker, which can be right before the process exits.
+            lock.unlock();
+            run_thread_finalizers();
+            lock.lock();
             m_num_dedicated_workers--;
             m_dedicated_finished_cv.notify_all();
         });
@@ -951,7 +1028,13 @@ class task_manager {
     }
 
     void resolve_core(unique_lock<mutex> & lock, lean_task_object * t, object * v) {
-        mark_mt(v);
+        // Marking `t` persistent leaves the value of the unfinished task to this point. If `t` is
+        // marked only after this check, the value stays multi-threaded: an object that is never
+        // freed may point to multi-threaded objects, but never to single-threaded ones.
+        if (lean_is_never_freed((object *)t))
+            lean_mark_persistent_shared(v);
+        else
+            mark_mt(v);
         /* Extract everything from `t` before setting m_value.  Once m_value
            is set, lock-free readers (lean_task_get) can observe the result,
            drop their last ref, and free `t` — so `t` must not be accessed
@@ -1001,19 +1084,25 @@ public:
     }
 
     ~task_manager() {
-        {
-            unique_lock<mutex> lock(m_mutex);
-            m_shutting_down = true;
-            // we can assume that `m_std_workers` will not be changed after this line
-        }
+        unique_lock<mutex> lock(m_mutex);
+        m_shutting_down = true;
         m_queue_cv.notify_all();
 #ifndef LEAN_EMSCRIPTEN
-        // wait for all workers to finish
-        for (auto & t : m_std_workers)
-            t->join();
-
-        unique_lock<mutex> lock(m_mutex);
-        m_dedicated_finished_cv.wait(lock, [&]() { return m_num_dedicated_workers == 0; });
+        // Joins every worker, including those that running tasks spawn meanwhile; indices stay valid
+        // as `m_std_workers` grows.
+        size_t joined = 0;
+        while (true) {
+            if (joined < m_std_workers.size()) {
+                lthread * t = m_std_workers[joined++].get();
+                lock.unlock();
+                t->join();
+                lock.lock();
+            } else if (m_num_dedicated_workers > 0) {
+                m_dedicated_finished_cv.wait(lock);
+            } else {
+                break;
+            }
+        }
         // never seems to terminate under Emscripten
 #endif
     }
@@ -1021,6 +1110,14 @@ public:
     void enqueue(lean_task_object * t) {
         unique_lock<mutex> lock(m_mutex);
         enqueue_core(lock, t);
+    }
+
+    // A `(sync := true)` continuation counts only if the thread that runs it inline is a task's.
+    // Unless `waiting`, a task that waits for another task does not count.
+    bool has_work(bool waiting) {
+        unique_lock<mutex> lock(m_mutex);
+        size_t running = m_std_workers.size() - m_exited_std_workers - m_idle_std_workers + m_num_dedicated_workers;
+        return m_queues_size > 0 || running > (waiting ? 0 : m_num_waiting_workers);
     }
 
     void resolve(lean_task_object * t, object * v) {
@@ -1071,7 +1168,10 @@ public:
             else
                 m_queue_cv.notify_one();
         }
+        bool worker = g_current_task_object != nullptr;
+        if (worker) m_num_waiting_workers++;
         m_task_finished_cv.wait(lock, [&]() { return t->m_value != nullptr; });
+        if (worker) m_num_waiting_workers--;
         if (in_pool) {
             m_max_std_workers--;
         }
@@ -1081,9 +1181,15 @@ public:
         if (object * t = wait_any_check(task_list))
             return t;
         unique_lock<mutex> lock(m_mutex);
+        // A `(sync := true)` task may run inline on a thread that is not a worker.
+        bool worker = g_current_task_object != nullptr
+            && g_current_task_object->m_imp.load(std::memory_order_relaxed)->m_prio != LEAN_SYNC_PRIO;
+        if (worker) m_num_waiting_workers++;
         while (true) {
-            if (object * t = wait_any_check(task_list))
+            if (object * t = wait_any_check(task_list)) {
+                if (worker) m_num_waiting_workers--;
                 return t;
+            }
             m_task_finished_cv.wait(lock);
         }
     }
@@ -1140,12 +1246,14 @@ public:
 static task_manager * g_task_manager = nullptr;
 
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
 #if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
+    // A finalization that gave up on a continuation kept the task manager.
+    if (num_workers > 0 && g_task_manager == nullptr) {
         g_task_manager = new task_manager(num_workers);
     }
 #endif
+    // Last, since the restarted loop runs callbacks, which resolve promises through the task manager.
+    lean_uv_restart();
 }
 
 static unsigned get_lean_num_threads() {
@@ -1162,31 +1270,34 @@ extern "C" LEAN_EXPORT uint32 lean_internal_get_hardware_concurrency(obj_arg) {
     return hardware_concurrency();
 }
 
+bool task_manager_has_work(bool waiting) {
+    return g_task_manager != nullptr && g_task_manager->has_work(waiting);
+}
+
+static std::atomic<bool> g_finishing{false};
+void task_manager_set_finishing(bool finishing) { g_finishing.store(finishing, std::memory_order_relaxed); }
+
 extern "C" LEAN_EXPORT void lean_init_task_manager() {
     lean_init_task_manager_using(get_lean_num_threads());
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
+    // First, since libuv callbacks resolve promises through the task manager, which a continuation
+    // that the stop gave up on still needs.
+    if (!lean_uv_stop()) return;
     if (g_task_manager) {
         delete g_task_manager;
         g_task_manager = nullptr;
     }
+    lean_uv_free_closed();
 }
 
 scoped_task_manager::scoped_task_manager(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
-#if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
-        g_task_manager = new task_manager(num_workers);
-    }
-#endif
+    lean_init_task_manager_using(num_workers);
 }
 
 scoped_task_manager::~scoped_task_manager() {
-    if (g_task_manager) {
-        delete g_task_manager;
-        g_task_manager = nullptr;
-    }
+    lean_finalize_task_manager();
 }
 
 void deactivate_task(lean_task_object * t) {
@@ -1325,7 +1436,7 @@ extern "C" LEAN_EXPORT bool lean_io_check_canceled_core() {
     if (lean_task_object * t = g_current_task_object) {
         lean_task_imp* imp = t->m_imp.load(std::memory_order_relaxed);
         lean_assert(imp); // task is being executed
-        return imp->m_canceled.load(std::memory_order_relaxed) || g_task_manager->shutting_down();
+        return imp->m_canceled.load(std::memory_order_relaxed) || g_finishing.load(std::memory_order_relaxed);
     }
     return false;
 }
@@ -1397,608 +1508,123 @@ void deactivate_promise(lean_promise_object * promise) {
 }
 
 // =======================================
-// Natural numbers
+// Natural numbers and integers
 
-object * alloc_mpz(mpz const & m) {
-    void * mem = lean_alloc_small_object(sizeof(mpz_object));
-#ifdef LEAN_MIMALLOC
-    // placement new is not guaranteed to preserve this field so store and restore it
-    unsigned sz = ((lean_object *)mem)->m_cs_sz;
-#endif
-    mpz_object * o = new (mem) mpz_object(m);
-#ifdef LEAN_MIMALLOC
-    o->m_header.m_cs_sz = sz;
-#endif
-    lean_set_st_header((lean_object*)o, LeanMPZ, 0);
-    return (lean_object*)o;
+/* Big numbers are implemented in Lean (`Init.Data.Nat.BigRuntime`), which exports most primitives
+   under their own names, borrowing the arguments that `lean.h` declares as borrowed. The primitives
+   below wrap its `lean_bignum_*` exports where they convert arguments or results, or take shortcuts
+   in C. */
+
+extern "C" LEAN_EXPORT obj_res lean_bignum_nat_of_decimal(obj_arg s);
+extern "C" LEAN_EXPORT obj_res lean_bignum_int_of_decimal(obj_arg s);
+extern "C" LEAN_EXPORT obj_res lean_bignum_big_int_to_int(uint32_t n);
+extern "C" LEAN_EXPORT obj_res lean_bignum_big_int64_to_int(uint64_t n);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_eq(b_obj_arg a1, b_obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_le(b_obj_arg a1, b_obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_lt(b_obj_arg a1, b_obj_arg a2);
+
+extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memory(lean_object *) {
+    lean_internal_panic_out_of_memory();
 }
 
-#ifdef LEAN_USE_GMP
-extern "C" LEAN_EXPORT lean_object * lean_alloc_mpz(mpz_t v) {
-    return alloc_mpz(mpz(v));
+extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_invalid_numeral(lean_object *) {
+    lean_internal_panic("lean_cstr_to_nat/lean_cstr_to_int: not a decimal numeral");
 }
 
-extern "C" LEAN_EXPORT void lean_extract_mpz_value(lean_object * o, mpz_t v) {
-    return to_mpz(o)->m_value.set(v);
+/* `op` is `0` for `Nat.shiftLeft` and `1` for `Nat.pow`. */
+extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_exponent_too_big(uint8_t op) {
+    lean_internal_panic(op == 0 ? "Nat.shiftl exponent is too big" : "Nat.pow exponent is too big");
 }
-#endif
-
-object * mpz_to_nat_core(mpz const & m) {
-    lean_assert(!m.is_size_t() || m.get_size_t() > LEAN_MAX_SMALL_NAT);
-    return alloc_mpz(m);
-}
-
-static inline obj_res mpz_to_nat(mpz const & m) {
-    if (m.is_size_t() && m.get_size_t() <= LEAN_MAX_SMALL_NAT)
-        return lean_box(m.get_size_t());
-    else
-        return mpz_to_nat_core(m);
-}
-
-static object * mpz_to_int(mpz const & m);
 
 extern "C" LEAN_EXPORT object * lean_cstr_to_nat(char const * n) {
-    return mpz_to_nat(mpz(n));
+    return lean_bignum_nat_of_decimal(lean_mk_string(n));
 }
 
-extern "C" LEAN_EXPORT object * lean_big_usize_to_nat(size_t n) {
-    if (n <= LEAN_MAX_SMALL_NAT) {
-        return lean_box(n);
-    } else {
-        return mpz_to_nat_core(mpz::of_size_t(n));
-    }
+// A big `Nat` is larger than every scalar, so comparisons with one scalar side need no magnitudes.
+extern "C" LEAN_EXPORT uint8_t lean_nat_big_eq(b_obj_arg a1, b_obj_arg a2) {
+    if (lean_is_scalar(a1) || lean_is_scalar(a2)) return false;
+    return lean_bignum_nat_big_eq(a1, a2);
 }
 
-extern "C" LEAN_EXPORT object * lean_big_uint64_to_nat(uint64_t n) {
-    if (LEAN_LIKELY(n <= LEAN_MAX_SMALL_NAT)) {
-        return lean_box(n);
-    } else {
-        return mpz_to_nat_core(mpz(n));
-    }
+extern "C" LEAN_EXPORT uint8_t lean_nat_big_le(b_obj_arg a1, b_obj_arg a2) {
+    if (lean_is_scalar(a1)) return true;
+    if (lean_is_scalar(a2)) return false;
+    return lean_bignum_nat_big_le(a1, a2);
 }
 
-extern "C" LEAN_EXPORT object * lean_nat_big_succ(object * a) {
-    return mpz_to_nat_core(mpz_value(a) + 1);
+extern "C" LEAN_EXPORT uint8_t lean_nat_big_lt(b_obj_arg a1, b_obj_arg a2) {
+    if (lean_is_scalar(a1)) return true;
+    if (lean_is_scalar(a2)) return false;
+    return lean_bignum_nat_big_lt(a1, a2);
 }
 
-extern "C" LEAN_EXPORT object * lean_nat_big_add(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1))
-        return mpz_to_nat_core(mpz::of_size_t(lean_unbox(a1)) + mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_nat_core(mpz_value(a1) + mpz::of_size_t(lean_unbox(a2)));
-    else
-        return mpz_to_nat_core(mpz_value(a1) + mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_sub(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1)) {
-        lean_assert(mpz::of_size_t(lean_unbox(a1)) < mpz_value(a2));
-        return lean_box(0);
-    } else if (lean_is_scalar(a2)) {
-        lean_assert(mpz_value(a1) > mpz::of_size_t(lean_unbox(a2)));
-        return mpz_to_nat(mpz_value(a1) - mpz::of_size_t(lean_unbox(a2)));
-    } else {
-        if (mpz_value(a1) < mpz_value(a2))
-            return lean_box(0);
-        else
-            return mpz_to_nat(mpz_value(a1) - mpz_value(a2));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_mul(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1))
-        return mpz_to_nat(mpz::of_size_t(lean_unbox(a1)) * mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_nat(mpz_value(a1) * mpz::of_size_t(lean_unbox(a2)));
-    else
-        return mpz_to_nat_core(mpz_value(a1) * mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_overflow_mul(size_t a1, size_t a2) {
-    return mpz_to_nat(mpz::of_size_t(a1) * mpz::of_size_t(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_div(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1)) {
-        lean_assert(mpz_value(a2) != 0);
-        lean_assert(mpz::of_size_t(lean_unbox(a1)) / mpz_value(a2) == 0);
-        return lean_box(0);
-    } else if (lean_is_scalar(a2)) {
-        usize n2 = lean_unbox(a2);
-        return n2 == 0 ? a2 : mpz_to_nat(mpz_value(a1) / mpz::of_size_t(n2));
-    } else {
-        lean_assert(mpz_value(a2) != 0);
-        return mpz_to_nat(mpz_value(a1) / mpz_value(a2));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_div_exact(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1)) {
-        lean_assert(a1 == lean_box(0));
-        lean_assert(mpz_value(a2) != 0);
-        return lean_box(0);
-    } else if (lean_is_scalar(a2)) {
-        usize n2 = lean_unbox(a2);
-        lean_assert(n2 != 0);
-        return mpz_to_nat(mpz::divexact(mpz_value(a1), mpz::of_size_t(n2)));
-    } else {
-        lean_assert(mpz_value(a2) != 0);
-        return mpz_to_nat(mpz::divexact(mpz_value(a1), mpz_value(a2)));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_mod(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1)) {
-        lean_assert(mpz_value(a2) != 0);
-        return a1;
-    } else if (lean_is_scalar(a2)) {
-        usize n2 = lean_unbox(a2);
-        if (n2 == 0) {
-            lean_inc(a1);
-            return a1;
-        } else {
-            return mpz_to_nat(mpz_value(a1) % mpz::of_size_t(n2));
-        }
-    } else {
-        lean_assert(mpz_value(a2) != 0);
-        return mpz_to_nat(mpz_value(a1) % mpz_value(a2));
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_nat_big_eq(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        lean_assert(mpz::of_size_t(lean_unbox(a1)) != mpz_value(a2));
-        return false;
-    } else if (lean_is_scalar(a2)) {
-        lean_assert(mpz_value(a1) != mpz::of_size_t(lean_unbox(a2)));
-        return false;
-    } else {
-        return mpz_value(a1) == mpz_value(a2);
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_nat_big_le(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        lean_assert(mpz::of_size_t(lean_unbox(a1)) < mpz_value(a2))
-        return true;
-    } else if (lean_is_scalar(a2)) {
-        lean_assert(mpz_value(a1) > mpz::of_size_t(lean_unbox(a2)));
-        return false;
-    } else {
-        return mpz_value(a1) <= mpz_value(a2);
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_nat_big_lt(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        lean_assert(mpz::of_size_t(lean_unbox(a1)) < mpz_value(a2));
-        return true;
-    } else if (lean_is_scalar(a2)) {
-        lean_assert(mpz_value(a1) > mpz::of_size_t(lean_unbox(a2)));
-        return false;
-    } else {
-        return mpz_value(a1) < mpz_value(a2);
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_land(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1))
-        return mpz_to_nat(mpz::of_size_t(lean_unbox(a1)) & mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_nat(mpz_value(a1) & mpz::of_size_t(lean_unbox(a2)));
-    else
-        return mpz_to_nat(mpz_value(a1) & mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_lor(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1))
-        return mpz_to_nat(mpz::of_size_t(lean_unbox(a1)) | mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_nat(mpz_value(a1) | mpz::of_size_t(lean_unbox(a2)));
-    else
-        return mpz_to_nat(mpz_value(a1) | mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_big_xor(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1))
-        return mpz_to_nat(mpz::of_size_t(lean_unbox(a1)) ^ mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_nat(mpz_value(a1) ^ mpz::of_size_t(lean_unbox(a2)));
-    else
-        return mpz_to_nat(mpz_value(a1) ^ mpz_value(a2));
-}
-
-// `lean_nat_shiftl` handles `a1 == 0`, which the exponent check below would otherwise reject.
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_big_shiftl(b_lean_obj_arg a1, b_lean_obj_arg a2) {
-    auto a = lean_is_scalar(a1)
-           ? mpz::of_size_t(lean_unbox(a1))
-           : mpz_value(a1);
-    if (!lean_is_scalar(a2) || lean_unbox(a2) > UINT_MAX) {
-        lean_internal_panic("Nat.shiftl exponent is too big");
-    }
-    mpz r;
-    mul2k(r, a, lean_unbox(a2));
-    return mpz_to_nat(r);
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_big_shiftr(b_lean_obj_arg a1, b_lean_obj_arg a2) {
-    if (!lean_is_scalar(a2)) {
-        return lean_box(0); // This large of an exponent must be 0.
-    }
-    auto a = lean_is_scalar(a1)
-           ? mpz::of_size_t(lean_unbox(a1))
-           : mpz_value(a1);
-    size_t s = lean_unbox(a2);
-    // If the shift amount is large, then we fail if it is not large
-    // enough to zero out all the bits.
-    if (s > UINT_MAX) {
-        if (a.log2() >= s) {
-            lean_internal_panic("Nat.shiftr exponent is too big");
-        } else {
-            return lean_box(0);
-        }
-    }
-    mpz r;
-    div2k(r, a, s);
-    return mpz_to_nat(r);
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_pow(b_lean_obj_arg a1, b_lean_obj_arg a2) {
-    if (!lean_is_scalar(a2) || lean_unbox(a2) > UINT_MAX) {
-        // The exponent does not fit in a machine word, so the result would
-        // overflow memory for any base `≥ 2`. The exponent is positive here, so
-        // `0 ^ e = 0` and `1 ^ e = 1` are still cheap and total; otherwise panic.
-        if (lean_is_scalar(a1)) {
-            size_t b = lean_unbox(a1);
-            if (b == 0) return lean_box(0);
-            if (b == 1) return lean_box(1);
-        }
-        lean_internal_panic("Nat.pow exponent is too big");
-    }
-    if (lean_is_scalar(a1))
-        return mpz_to_nat(mpz::of_size_t(lean_unbox(a1)).pow(lean_unbox(a2)));
-    else
-        return mpz_to_nat(mpz_value(a1).pow(lean_unbox(a2)));
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_powmod(b_lean_obj_arg b, b_lean_obj_arg e, b_lean_obj_arg m) {
-    if (lean_is_scalar(m) && lean_unbox(m) == 0) {
-        // Lean convention: `_ % 0 = _`, so `Nat.powMod b e 0 = b ^ e`.
-        // Defer to `lean_nat_pow`, which (like `Nat.pow`) panics on an exponent
-        // that does not fit in a machine word rather than attempting a hopeless
-        // computation.
-        return lean_nat_pow(b, e);
-    }
-    mpz mb = lean_is_scalar(b) ? mpz::of_size_t(lean_unbox(b)) : mpz_value(b);
-    mpz me = lean_is_scalar(e) ? mpz::of_size_t(lean_unbox(e)) : mpz_value(e);
-    mpz mm = lean_is_scalar(m) ? mpz::of_size_t(lean_unbox(m)) : mpz_value(m);
-    return mpz_to_nat(mb.powm(me, mm));
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_gcd(b_lean_obj_arg a1, b_lean_obj_arg a2) {
-    if (lean_is_scalar(a1)) {
-      if (lean_is_scalar(a2))
-        return mpz_to_nat(gcd(mpz::of_size_t(lean_unbox(a1)), mpz::of_size_t(lean_unbox(a2))));
-      else
-        return mpz_to_nat(gcd(mpz::of_size_t(lean_unbox(a1)), mpz_value(a2)));
-    } else {
-      if (lean_is_scalar(a2))
-        return mpz_to_nat(gcd(mpz_value(a1), mpz::of_size_t(lean_unbox(a2))));
-      else
-        return mpz_to_nat(gcd(mpz_value(a1), mpz_value(a2)));
-    }
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_extended_gcd_fallback(lean_obj_arg a, lean_obj_arg b);
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_extended_gcd(b_lean_obj_arg a, b_lean_obj_arg b) {
-#ifdef LEAN_USE_GMP
-    if (a != lean_box(0) && b != lean_box(0) && !lean_nat_dec_eq(a, b) &&
-        !(lean_is_scalar(a) && lean_is_scalar(b) && lean_unbox(a) <= UINT16_MAX && lean_unbox(b) <= UINT16_MAX)) {
-        mpz aa = lean_is_scalar(a) ? mpz::of_size_t(lean_unbox(a)) : mpz_value(a);
-        mpz bb = lean_is_scalar(b) ? mpz::of_size_t(lean_unbox(b)) : mpz_value(b);
-        mpz g, s, t;
-        // Outside the zero/equal cases, the final Euclidean quotient is at least two.
-        // The alternating-sign coefficient recurrence then gives GMP's half-size bounds;
-        // equality occurs only when a/g or b/g is two, with the corresponding coefficient +1.
-        mpz_gcdext(g.get_mpz_t(), s.get_mpz_t(), t.get_mpz_t(), aa.get_mpz_t(), bb.get_mpz_t());
-        // Match the field order of Nat.ExtendedGcdResult.
-        obj_res r = lean_alloc_ctor(0, 3, 0);
-        lean_ctor_set(r, 0, mpz_to_nat(g));
-        lean_ctor_set(r, 1, mpz_to_int(s));
-        lean_ctor_set(r, 2, mpz_to_int(t));
-        return r;
-    }
-#endif
-    lean_inc(a);
-    lean_inc(b);
-    return lean_nat_extended_gcd_fallback(a, b);
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_log2(b_lean_obj_arg a) {
-    if (lean_is_scalar(a)) {
-      unsigned res = 0;
-      size_t n = lean_unbox(a);
-      while (n >= 2) {
-        res++;
-        n /= 2;
-      }
-      return lean_box(res);
-    } else {
-      return lean_box(mpz_value(a).log2());
-    }
-}
-
-extern "C" LEAN_EXPORT size_t lean_nat_size_in_bytes(b_lean_obj_arg a) {
-    if (lean_is_scalar(a))
-        return sizeof(size_t); // a scalar occupies one machine word
-    return mpz_value(a).size_in_bytes();
-}
-
+/* Splits the magnitude into 64-bit words `w₀, …, wₖ` with `wₖ ≠ 0`, and returns `w₀` if `k = 0`,
+   and `mix(… mix(mix(w₀, w₁), w₂) …, wₖ)` otherwise. */
 extern "C" LEAN_EXPORT uint64_t lean_nat_big_hash(b_lean_obj_arg a) {
-    return mpz_value(a).hash64();
-}
-
-static size_t trailing_zeros(size_t n) {
-    return n == 0 ? 0 : std::countr_zero(n);
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_trailing_zeros(b_lean_obj_arg a) {
-    return lean_usize_to_nat(lean_is_scalar(a)
-        ? trailing_zeros(lean_unbox(a)) : mpz_value(a).trailing_zeros());
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_int_trailing_zeros(b_lean_obj_arg a) {
-    // Conversion to unsigned preserves the trailing zeros of negative scalars.
-    return lean_usize_to_nat(lean_is_scalar(a)
-        ? trailing_zeros(static_cast<size_t>(lean_scalar_to_int(a))) : mpz_value(a).trailing_zeros());
-}
-
-// =======================================
-// Integers
-
-inline object * mpz_to_int_core(mpz const & m) {
-    lean_assert(m < LEAN_MIN_SMALL_INT || m > LEAN_MAX_SMALL_INT);
-    return alloc_mpz(m);
-}
-
-static object * mpz_to_int(mpz const & m) {
-    if (m < LEAN_MIN_SMALL_INT || m > LEAN_MAX_SMALL_INT)
-        return mpz_to_int_core(m);
-    else
-        return lean_box(static_cast<unsigned>(m.get_int()));
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_big_int_to_nat(lean_obj_arg a) {
-    lean_assert(!lean_is_scalar(a));
-    mpz m = mpz_value(a);
-    lean_dec(a);
-    return mpz_to_nat(m);
+    uint8_t const * p = lean_sarray_cptr(a);
+    size_t n = lean_sarray_size(a);
+    while (n > 0 && p[n - 1] == 0) n--;
+    // The digits are little-endian, as are all supported platforms.
+    uint64_t h = 0;
+    if (n < 8) {
+        memcpy(&h, p, n);
+        return h;
+    }
+    memcpy(&h, p, 8);
+    size_t i = 8;
+    for (; i + 8 <= n; i += 8) {
+        uint64_t w;
+        memcpy(&w, p + i, 8);
+        h = lean_uint64_mix_hash(h, w);
+    }
+    if (i < n) {
+        uint64_t w = 0;
+        memcpy(&w, p + i, n - i);
+        h = lean_uint64_mix_hash(h, w);
+    }
+    return h;
 }
 
 extern "C" LEAN_EXPORT object * lean_cstr_to_int(char const * n) {
-    return mpz_to_int(mpz(n));
+    return lean_bignum_int_of_decimal(lean_mk_string(n));
 }
 
 extern "C" LEAN_EXPORT object * lean_big_int_to_int(int n) {
-    return alloc_mpz(mpz(n));
-}
-
-extern "C" LEAN_EXPORT object * lean_big_size_t_to_int(size_t n) {
-    return alloc_mpz(mpz::of_size_t(n));
+    return lean_bignum_big_int_to_int(static_cast<uint32_t>(n));
 }
 
 extern "C" LEAN_EXPORT object * lean_big_int64_to_int(int64_t n) {
-    if (LEAN_LIKELY(LEAN_MIN_SMALL_INT <= n && n <= LEAN_MAX_SMALL_INT)) {
-        return lean_box(static_cast<unsigned>(static_cast<int>(n)));
-    } else {
-        return mpz_to_int_core(mpz(n));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_neg(object * a) {
-    return mpz_to_int(neg(mpz_value(a)));
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_add(object * a1, object * a2) {
-    if (lean_is_scalar(a1))
-        return mpz_to_int(lean_scalar_to_int(a1) + mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_int(mpz_value(a1) + lean_scalar_to_int(a2));
-    else
-        return mpz_to_int(mpz_value(a1) + mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_sub(object * a1, object * a2) {
-    if (lean_is_scalar(a1))
-        return mpz_to_int(lean_scalar_to_int(a1) - mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_int(mpz_value(a1) - lean_scalar_to_int(a2));
-    else
-        return mpz_to_int(mpz_value(a1) - mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_mul(object * a1, object * a2) {
-    if (lean_is_scalar(a1))
-        return mpz_to_int(lean_scalar_to_int(a1) * mpz_value(a2));
-    else if (lean_is_scalar(a2))
-        return mpz_to_int(mpz_value(a1) * lean_scalar_to_int(a2));
-    else
-        return mpz_to_int(mpz_value(a1) * mpz_value(a2));
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_div(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        return mpz_to_int(lean_scalar_to_int(a1) / mpz_value(a2));
-    } else if (lean_is_scalar(a2)) {
-        int d = lean_scalar_to_int(a2);
-        if (d == 0)
-            return a2;
-        else
-            return mpz_to_int(mpz_value(a1) / d);
-    } else {
-        return mpz_to_int(mpz_value(a1) / mpz_value(a2));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_div_exact(object * a1, object * a2) {
-    lean_assert(!lean_is_scalar(a1) || !lean_is_scalar(a2));
-    if (lean_is_scalar(a1)) {
-        // a1 is scalar, a2 isn't but a2 divides a1
-        // two possibilities:
-        // 1. a1 = 0 -> return 0 or
-        // 2. a1 = LEAN_MIN_SMALL_INT and a2 = LEAN_MAX_SMALL_INT + 1 = -a1 -> return -1
-        int n = lean_scalar_to_int(a1);
-        return n == 0 ? a1 : lean_box(static_cast<unsigned>(-1));
-    } else if (lean_is_scalar(a2)) {
-        int d = lean_scalar_to_int(a2);
-        lean_assert(d != 0);
-        return mpz_to_int(mpz::divexact(mpz_value(a1), mpz(d)));
-    } else {
-        return mpz_to_int(mpz::divexact(mpz_value(a1), mpz_value(a2)));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_mod(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        return mpz_to_int(mpz(lean_scalar_to_int(a1)) % mpz_value(a2));
-    } else if (lean_is_scalar(a2)) {
-        int i2 = lean_scalar_to_int(a2);
-        if (i2 == 0) {
-            lean_inc(a1);
-            return a1;
-        } else {
-            return mpz_to_int(mpz_value(a1) % mpz(i2));
-        }
-    } else {
-        return mpz_to_int(mpz_value(a1) % mpz_value(a2));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_ediv(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        return mpz_to_int(mpz::ediv(lean_scalar_to_int(a1), mpz_value(a2)));
-    } else if (lean_is_scalar(a2)) {
-        int d = lean_scalar_to_int(a2);
-        if (d == 0)
-            return a2;
-        else
-            return mpz_to_int(mpz::ediv(mpz_value(a1), d));
-    } else {
-        return mpz_to_int(mpz::ediv(mpz_value(a1), mpz_value(a2)));
-    }
-}
-
-extern "C" LEAN_EXPORT object * lean_int_big_emod(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        return mpz_to_int(mpz::emod(lean_scalar_to_int(a1), mpz_value(a2)));
-    } else if (lean_is_scalar(a2)) {
-        int i2 = lean_scalar_to_int(a2);
-        if (i2 == 0) {
-            lean_inc(a1);
-            return a1;
-        } else {
-            return mpz_to_int(mpz::emod(mpz_value(a1), i2));
-        }
-    } else {
-        return mpz_to_int(mpz::emod(mpz_value(a1), mpz_value(a2)));
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_int_big_eq(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        lean_assert(lean_scalar_to_int(a1) != mpz_value(a2))
-        return false;
-    } else if (lean_is_scalar(a2)) {
-        lean_assert(mpz_value(a1) != lean_scalar_to_int(a2))
-        return false;
-    } else {
-        return mpz_value(a1) == mpz_value(a2);
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_int_big_le(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        return lean_scalar_to_int(a1) <= mpz_value(a2);
-    } else if (lean_is_scalar(a2)) {
-        return mpz_value(a1) <= lean_scalar_to_int(a2);
-    } else {
-        return mpz_value(a1) <= mpz_value(a2);
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_int_big_lt(object * a1, object * a2) {
-    if (lean_is_scalar(a1)) {
-        return lean_scalar_to_int(a1) < mpz_value(a2);
-    } else if (lean_is_scalar(a2)) {
-        return mpz_value(a1) < lean_scalar_to_int(a2);
-    } else {
-        return mpz_value(a1) < mpz_value(a2);
-    }
-}
-
-extern "C" LEAN_EXPORT bool lean_int_big_nonneg(object * a) {
-    return mpz_value(a) >= 0;
-}
-
-// =======================================
-// UInt
-
-extern "C" LEAN_EXPORT uint8 lean_uint8_of_big_nat(b_obj_arg a) {
-    return mpz_value(a).mod8();
-}
-
-extern "C" LEAN_EXPORT uint16 lean_uint16_of_big_nat(b_obj_arg a) {
-    return mpz_value(a).mod16();
-}
-
-extern "C" LEAN_EXPORT uint32 lean_uint32_of_big_nat(b_obj_arg a) {
-    return mpz_value(a).mod32();
-}
-
-extern "C" LEAN_EXPORT uint64 lean_uint64_of_big_nat(b_obj_arg a) {
-    return mpz_value(a).mod64();
-}
-
-extern "C" LEAN_EXPORT usize lean_usize_of_big_nat(b_obj_arg a) {
-    return mpz_value(a).get_size_t();
+    return lean_bignum_big_int64_to_int(static_cast<uint64_t>(n));
 }
 
 // =======================================
 // IntX
 
+// The Lean exports return the two's complement bits as unsigned integers.
+extern "C" LEAN_EXPORT uint8 lean_bignum_int8_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT uint16 lean_bignum_int16_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT uint32 lean_bignum_int32_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT uint64 lean_bignum_int64_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT usize lean_bignum_isize_of_big_int(b_obj_arg a);
+
 extern "C" LEAN_EXPORT int8 lean_int8_of_big_int(b_obj_arg a) {
-    return mpz_value(a).smod8();
+    return static_cast<int8>(lean_bignum_int8_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT int16 lean_int16_of_big_int(b_obj_arg a) {
-    return mpz_value(a).smod16();
+    return static_cast<int16>(lean_bignum_int16_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT int32 lean_int32_of_big_int(b_obj_arg a) {
-    return mpz_value(a).smod32();
+    return static_cast<int32>(lean_bignum_int32_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT int64 lean_int64_of_big_int(b_obj_arg a) {
-    return mpz_value(a).smod64();
+    return static_cast<int64>(lean_bignum_int64_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT isize lean_isize_of_big_int(b_obj_arg a) {
-    if (sizeof(ptrdiff_t) == 8) {
-        return static_cast<isize>(mpz_value(a).smod64());
-    } else {
-        // We assert in int.h that the size of ptrdiff_t is 8 or 4.
-        return static_cast<isize>(mpz_value(a).smod32());
-    }
+    return static_cast<isize>(lean_bignum_isize_of_big_int(a));
 }
 
 // =======================================
@@ -2016,7 +1642,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_float_to_string(double a) {
 extern "C" LEAN_EXPORT double lean_float_scaleb(double a, b_lean_obj_arg b) {
    if (lean_is_scalar(b)) {
      return scalbn(a, lean_scalar_to_int(b));
-   } else if (a == 0 || mpz_value(b).is_neg()) {
+   } else if (a == 0 || !lean_int_big_nonneg(b)) {
      return 0;
    } else {
      return a * (1.0 / 0.0);
@@ -2032,14 +1658,6 @@ extern "C" LEAN_EXPORT obj_res lean_float_frexp(double a) {
     lean_ctor_set(r, 0, lean_box_float(frexp(a, &exp)));
     lean_ctor_set(r, 1, isfinite(a) ? lean_int_to_int(exp) : lean_box(0));
     return r;
-}
-
-extern "C" LEAN_EXPORT double lean_float_of_bits(uint64_t u)
-{
-    static_assert(sizeof(double) == sizeof(u), "`double` unexpected size.");
-    double ret = std::bit_cast<double>(u);
-    if (isnan(ret)) return std::numeric_limits<double>::quiet_NaN();
-    return ret;
 }
 
 // We use a specific bit pattern instead of `std::numeric_limits<double>::quiet_NaN()` because
@@ -2068,7 +1686,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_float32_to_string(float a) {
 extern "C" LEAN_EXPORT float lean_float32_scaleb(float a, b_lean_obj_arg b) {
    if (lean_is_scalar(b)) {
      return scalbn(a, lean_scalar_to_int(b));
-   } else if (a == 0 || mpz_value(b).is_neg()) {
+   } else if (a == 0 || !lean_int_big_nonneg(b)) {
      return 0;
    } else {
      return a * (1.0 / 0.0);
@@ -2084,14 +1702,6 @@ extern "C" LEAN_EXPORT obj_res lean_float32_frexp(float a) {
     lean_ctor_set(r, 0, lean_box_float32(frexp(a, &exp)));
     lean_ctor_set(r, 1, isfinite(a) ? lean_int_to_int(exp) : lean_box(0));
     return r;
-}
-
-extern "C" LEAN_EXPORT float lean_float32_of_bits(uint32_t u)
-{
-    static_assert(sizeof(float) == sizeof(u), "`float` unexpected size.");
-    float ret = std::bit_cast<float>(u);
-    if (isnan(ret)) ret = std::numeric_limits<float>::quiet_NaN();
-    return ret;
 }
 
 // We use a specific bit pattern instead of `std::numeric_limits<float>::quiet_NaN()` because
@@ -2676,6 +2286,16 @@ extern "C" LEAN_EXPORT uint64_t lean_slice_hash(b_obj_arg s) {
 // =======================================
 // ByteArray & FloatArray
 
+/* The value of a big `Nat` (see `Init.Data.Nat.BigRuntime`), which must fit in a `size_t`. */
+static size_t big_nat_to_size_t(b_obj_arg n) {
+    size_t nbytes = lean_sarray_size(n);
+    if (nbytes > sizeof(size_t)) lean_internal_panic_out_of_memory();
+    // The digits are little-endian, as are all supported platforms.
+    size_t v = 0;
+    memcpy(&v, lean_sarray_cptr(n), nbytes);
+    return v;
+}
+
 extern "C" LEAN_EXPORT uint8_t lean_byte_array_get_panic() {
     lean_panic("Error: index out of bounds");
     return 0;
@@ -2692,18 +2312,6 @@ extern "C" LEAN_EXPORT double lean_float_array_get_panic() {
 
 extern "C" LEAN_EXPORT lean_obj_res lean_float_array_set_panic(lean_obj_arg a) {
     return lean_panic_fn(a, lean_mk_ascii_string_unchecked("Error: index out of bounds"));
-}
-
-size_t lean_nat_to_size_t(obj_arg n) {
-    if (lean_is_scalar(n)) {
-        return lean_unbox(n);
-    } else {
-        mpz const & v = mpz_value(n);
-        if (!v.is_size_t()) lean_internal_panic_out_of_memory();
-        size_t sz = v.get_size_t();
-        lean_dec(n);
-        return sz;
-    }
 }
 
 extern "C" LEAN_EXPORT obj_res lean_copy_sarray(obj_arg a, size_t cap) {
@@ -2776,23 +2384,44 @@ extern "C" LEAN_EXPORT obj_res lean_byte_array_push(obj_arg a, uint8 b) {
     return r;
 }
 
-extern "C" LEAN_EXPORT obj_res lean_byte_array_copy_slice(b_obj_arg src, obj_arg o_src_off, obj_arg dest, obj_arg o_dest_off, obj_arg o_len, bool exact) {
+extern "C" LEAN_EXPORT obj_res lean_byte_array_replicate(b_obj_arg n, uint8 v) {
+    if (!lean_is_scalar(n)) lean_internal_panic_out_of_memory();
+    size_t sz = lean_unbox(n);
+    object * r = lean_alloc_sarray(1, sz, sz);
+    memset(lean_sarray_cptr(r), v, sz);
+    return r;
+}
+
+size_t lean_nat_to_size_t_clamp(b_obj_arg n) {
+    if (lean_is_scalar(n)) {
+        return lean_unbox(n);
+    } else if (lean_sarray_size(n) <= sizeof(size_t)) {
+        return big_nat_to_size_t(n);
+    } else {
+        return SIZE_MAX;
+    }
+}
+
+extern "C" LEAN_EXPORT obj_res lean_byte_array_copy_slice(b_obj_arg src, b_obj_arg o_src_off, obj_arg dest, b_obj_arg o_dest_off, b_obj_arg o_len, uint8 exact) {
     size_t ssz = lean_sarray_size(src);
     size_t dsz = lean_sarray_size(dest);
-    size_t src_off = lean_nat_to_size_t(o_src_off);
+    size_t src_off = lean_nat_to_size_t_clamp(o_src_off);
     if (src_off > ssz) {
         return dest;
     }
-    size_t len = std::min(lean_nat_to_size_t(o_len), ssz - src_off);
-    size_t dest_off = lean_nat_to_size_t(o_dest_off);
-    if (dest_off > dsz) {
-        dest_off = dsz;
-    }
+    size_t len = std::min(lean_nat_to_size_t_clamp(o_len), ssz - src_off);
+    size_t dest_off = std::min(lean_nat_to_size_t_clamp(o_dest_off), dsz);
     size_t new_dsz = std::max(dsz, dest_off + len);
     object * r = lean_sarray_ensure_exclusive(lean_sarray_ensure_capacity(dest, new_dsz, exact));
     lean_to_sarray(r)->m_size = new_dsz;
     // `r` is exclusive, so the ranges definitely cannot overlap
     memcpy(lean_sarray_cptr(r) + dest_off, lean_sarray_cptr(src) + src_off, len);
+    return r;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_mk_byte_array_unchecked(char const * s, size_t sz) {
+    object * r = lean_alloc_sarray(1, sz, sz);
+    memcpy(lean_sarray_cptr(r), s, sz);
     return r;
 }
 
@@ -2843,9 +2472,7 @@ extern "C" LEAN_EXPORT object * lean_mk_array(obj_arg n, obj_arg v) {
     if (lean_is_scalar(n)) {
         sz = lean_unbox(n);
     } else {
-        mpz const & v = mpz_value(n);
-        if (!v.is_size_t()) lean_internal_panic_out_of_memory();
-        sz = v.get_size_t();
+        sz = big_nat_to_size_t(n);
         lean_dec(n);
     }
     object * r    = lean_alloc_array(sz, sz);

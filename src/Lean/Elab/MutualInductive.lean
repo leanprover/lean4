@@ -54,15 +54,6 @@ register_builtin_option inductive.autoPromoteIndices : Bool := {
   descr    := "Promote indices to parameters in inductive types whenever possible."
 }
 
-register_builtin_option bootstrap.inductiveCheckResultingUniverse : Bool := {
-  defValue := true,
-  descr    := "by default the `inductive`/`structure` commands report an error if the resulting universe is not zero, \
-    but may be zero for some universe parameters. Reason: unless this type is a subsingleton, \
-    it is hardly what the user wants since it can only eliminate into `Prop`. \
-    In the `Init` package, we define subsingletons, and we use this option to disable the check. \
-    This option may be deleted in the future after we improve the validator"
-}
-
 /-- View of a constructor. Only `ref`, `modifiers`, `declName`, and `declId` are required by the mutual inductive elaborator itself. -/
 structure CtorView where
   /-- Syntax for the whole constructor. -/
@@ -93,9 +84,6 @@ structure InductiveView where
   isClass         : Bool
   /-- Whether the command should allow indices (like `inductive`) or not (like `structure`). -/
   allowIndices    : Bool
-  /-- Whether the command supports creating inductive types that can be polymorphic across both `Prop` and `Type _`.
-  If false, then either the universe must be `Prop` or it must be of the form `Type _`. -/
-  allowSortPolymorphism : Bool
   shortDeclName   : Name
   declName        : Name
   levelNames      : List Name
@@ -1120,30 +1108,10 @@ private def levelMVarToParamAtInductives
 
 end LevelInference
 
-/--
-Heuristic: users don't tend to want types that are universe polymorphic across both `Prop` and `Type _`.
-This can be disabled by setting the option `bootstrap.inductiveCheckResultingUniverse` to false,
-unless one of the inductive commands requires it (for instance `structure` due to projections).
--/
-private def checkResultingUniversePolymorphism (views : Array InductiveView) (u : Level) (_numParams : Nat) (_indTypes : List InductiveType) : TermElabM Unit := do
-  let doErrFor := fun view =>
-    view.withTypeRef do
-      throwError m!"\
-        Invalid universe polymorphic resulting type: The resulting universe is not `Prop`, but it may be `Prop` for some parameter values:{indentD (mkSort u)}"
-        ++ .hint' m!"A possible solution is to use levels of the form `max 1 _` or `_ + 1` to ensure the universe is of the form `Type _`"
-  unless u.isZero || u.isNeverZero do
-    for view in views do
-      if !view.allowSortPolymorphism then
-        doErrFor view
-    if bootstrap.inductiveCheckResultingUniverse.get (← getOptions) then
-      -- TODO: heuristic for allowing `Sort` polymorphism?
-      doErrFor views[0]!
-
 /-- Checks the universe constraints for each constructor. -/
 private def checkResultingUniverses (views : Array InductiveView) (elabs' : Array InductiveElabStep2)
     (numParams : Nat) (indTypes : List InductiveType) : TermElabM Unit := do
   let u := (← instantiateLevelMVars (← getResultingUniverse indTypes)).normalize
-  checkResultingUniversePolymorphism views u numParams indTypes
   unless u.isZero do
     for h : i in *...indTypes.length do
       let indType := indTypes[i]
@@ -1443,6 +1411,91 @@ private def addTermInfoViews (views : Array InductiveView) : TermElabM Unit := -
           Term.addTermInfo' ctor.declId (← mkConstWithLevelParams ctor.declName) (isBinder := true)
           enableRealizationsForConst ctor.declName
 
+def getNestedOccurences (indFVars : Array Expr) (indTypes : List InductiveType) : MetaM NameSet := do
+  let indTypeNames := Std.HashSet.ofList (indTypes.map (·.name))
+  trace[Elab.inductive] "indTypeNames : {indTypeNames.toArray}"
+  let mut nestedOccs ← IO.mkRef {}
+  for indType in indTypes do
+    for ctor in indType.ctors do
+      -- This can be further optimised if need be
+      ctor.type.forEach fun e => e.withApp fun fn args => do
+        if fn.isConst && args.any (·.hasAnyFVar (indFVars.contains <| .fvar ·)) then
+          nestedOccs.modify fun nestedOccs => nestedOccs.insert fn.constName!
+  return ← nestedOccs.get
+
+def inferInductiveFlags (numParams : Nat) (indFVars : Array Expr) (indTypes : List InductiveType) : MetaM (List InductiveType) := withoutExporting do
+  let mut indTypes := indTypes
+  if ← inferImpredicative indTypes then
+    indTypes := indTypes.map fun indType => {indType with isImpredicative := true}
+  if ← inferIsK indTypes then
+    indTypes := indTypes.map fun indType => {indType with isK := true}
+  indTypes ← indTypes.mapM fun indType => return {indType with hasProjections := ← inferHasProjs indType}
+  if ← inferHasEta indTypes then
+    indTypes ← indTypes.mapM fun indType => return {indType with hasEta := true}
+  if ← inferLargeElim indTypes then
+    indTypes := indTypes.map fun indType => {indType with hasLargeElim := true}
+  return indTypes
+where
+  inferImpredicative (indTypes : List InductiveType): MetaM Bool := do
+    let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+    unless indSort.isAlwaysZero do
+      return false
+    /- If the type is nested under impredicative types, its mutual translation needs all types to have the same impredicativity markers. Translating a non-impredicative nested type into an impredicative one in the mutual translation is okay and allowed on the contrary. -/
+    let nestedOccs := (← getNestedOccurences indFVars indTypes).toArray
+    for nestedOcc in nestedOccs do
+      let nestedInd ← getConstInfo nestedOcc
+      if let .inductInfo {isImpredicative := true, ..} := nestedInd then
+        return true
+    for indType in indTypes do
+      for ctor in indType.ctors do
+        forallTelescopeReducing ctor.type fun xs _ => do←
+          for fvar in xs[numParams:] do
+            unless indSort.geq (← getLevel (← inferType fvar)) do
+              return true
+    return false
+
+  inferIsK (indTypes : List InductiveType): MetaM Bool := do
+    let [{type, ctors := [ctor], isImpredicative := false, ..}] := indTypes | return false
+    let some indSort ← typeFormerTypeLevel type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+    unless indSort.isAlwaysZero do
+      return false
+    forallTelescopeReducing ctor.type fun xs _ =>
+      return xs.size = numParams
+
+  inferHasProjs (indType : InductiveType): MetaM Bool := do
+    let {ctors := [_], isImpredicative := false, ..} := indType | return false
+    forallTelescopeReducing indType.type fun xs _ => do
+      return xs.size = numParams
+
+  inferHasEta (indTypes : List InductiveType): MetaM Bool := do
+    let [{hasProjections := true, ctors,..}] := indTypes | return false
+    for {type,..} in ctors do
+      let noRecFields ← forallTelescopeReducing type fun xs _ => do
+        for fvar in xs[numParams:] do
+          let fieldTy ← inferType fvar
+          if fieldTy.hasAnyFVar (indFVars.contains <| .fvar ·) then
+            return false
+        return true
+      unless noRecFields do
+        return false
+    return true
+
+  inferLargeElim (indTypes : List InductiveType): MetaM Bool := do
+    /- If the type is nested under small eliminating types,
+      its mutual translation needs all types to have the small elimination too.-/
+    let nestedOccs := (← getNestedOccurences indFVars indTypes).toArray
+    for nestedOcc in nestedOccs do
+      let nestedInd ← getConstInfo nestedOcc
+      if let .inductInfo {hasLargeElim := false, ..} := nestedInd then
+        return false
+    let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+    if indSort.isNeverZero then
+      return true
+    let [indType] := indTypes | return false
+    if indType.isImpredicative then
+      return false
+    return indType.ctors.isEmpty || indType.hasEta || indType.isK
+
 private def mkInductiveDeclCore
   (callback : AddAndFinalizeContext → TermElabM α) (vars : Array Expr)
   (elabs : Array InductiveElabStep1) (rs : Array PreElabHeaderResult) (scopeLevelNames : List Name) : TermElabM α := do
@@ -1466,7 +1519,9 @@ private def mkInductiveDeclCore
       let elab' ← Term.withDeprecationContextFromAttrs views[i].modifiers.attrs <|
         elabs[i]!.elabCtors rs r params
       elabs'    := elabs'.push elab'
-      indTypesArray := indTypesArray.push { name := r.view.declName, type := r.type, ctors := elab'.ctors }
+      /- We instantiate the boolean flags later (i.e. once mvar instantiation, universe inference and parameters promotion are figured out) using `inferInductiveFlags`, -/
+      indTypesArray := indTypesArray.push { name := r.view.declName, type := r.type, ctors := elab'.ctors,
+                                            isImpredicative := false, isK := false, hasProjections := false, hasEta := false, hasLargeElim := false }
     Term.synthesizeSyntheticMVarsNoPostponing
     let indTypes ← indTypesArray.toList.mapM instantiateMVarsAtInductive
     /- Constructor elaboration complete. -/
@@ -1505,6 +1560,7 @@ private def mkInductiveDeclCore
         ensureNoUnassignedLevelMVarsAtInductives views indTypes
         checkResultingUniverses views elabs' numParams indTypes
       let usedLevelNames := collectLevelParamsInInductive indTypes
+      let indTypes ← inferInductiveFlags numParams indFVars indTypes
       match sortDeclLevelParams scopeLevelNames allUserLevelNames usedLevelNames with
       | .error msg      => throwErrorAt view0.declId msg
       | .ok levelParams =>
@@ -1576,9 +1632,9 @@ private def elabInductiveViews (vars : Array Expr) (elabs : Array InductiveElabS
     -- This might be too coarse, consider reconsidering on construction-by-construction basis
     withoutExporting (when := view0.ctors.any (isPrivateName ·.declName)) do
       mkAuxConstructions (elabs.map (·.view.declName))
+      IndPredBelow.mkBelow view0.declName
       unless view0.isClass do
         mkSizeOfInstances view0.declName
-        IndPredBelow.mkBelow view0.declName
         for e in elabs do
           mkInjectiveTheorems e.view.declName
     for e in elabs do

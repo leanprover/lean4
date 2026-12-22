@@ -17,29 +17,18 @@ import Init.Omega
 namespace Lean.Compiler.LCNF
 namespace Specialize
 
-public abbrev Cache := SMap Expr Name
-
-public structure CacheEntry where
-  key : Expr
-  declName : Name
-  deriving Inhabited
-
-public def addEntry (cache : Cache) (e : CacheEntry) : Cache :=
-  cache.insert e.key e.declName
-
-builtin_initialize specCacheExt : SimplePersistentEnvExtension CacheEntry Cache ←
-  registerSimplePersistentEnvExtension {
-    addEntryFn    := addEntry
-    addImportedFn := fun es => (mkStateFromImportedEntries addEntry {} es).switch
-    exportEntriesFnEx? := some fun _ _ entries =>
-      { exported := #[], server := #[], «private» := entries.toArray }
-    asyncMode     := .sync
-    replay?       := some <| SimplePersistentEnvExtension.replayOfFilter
-      (!·.contains ·.key) addEntry
-  }
+/--
+Specialization cache of the current module. It is not exported: specializations are private to the
+module that creates them, and rebuilding a cache from all imported modules does not scale.
+-/
+builtin_initialize specCacheExt : EnvExtension (PHashMap Expr Name) ←
+  registerEnvExtension (mkInitial := pure {}) (asyncMode := .sync)
+    (replay? := some fun oldState newState _ otherState =>
+      PersistentHashMap.foldlNewEntries (fun s k v => if s.contains k then s else s.insert k v)
+        newState oldState otherState)
 
 public def cacheSpec (key : Expr) (declName : Name) : CoreM Unit :=
-  modifyEnv fun env => specCacheExt.addEntry env { key, declName }
+  modifyEnv fun env => specCacheExt.modifyState env (·.insert key declName)
 
 public def findSpecCache? (key : Expr) : CoreM (Option Name) :=
   return specCacheExt.getState (← getEnv) |>.find? key
@@ -164,11 +153,11 @@ Note that the actual `List.forM` application has 6 arguments, the extra argument
 For the first `IO.println` application, the collector collects `_x.5`.
 For the `List.forM`, it collects `_x.2`, `_x.9`, and `_f.72`.
 The collected values are used to construct a key to identify the specialization. Arguments that were not considered are
-replaced with `lcErased`. The key is used to make sure we don't keep generating the same specialization over and over again.
+replaced with `lcUnusedSpec`. The key is used to make sure we don't keep generating the same specialization over and over again.
 This is not an optimization, it is essential to prevent the code specializer from looping while specializing recursive functions.
 The keys for these two applications are the terms.
 ```
-@IO.println Nat instToStringNat lcErased lcErased
+@IO.println Nat instToStringNat lcUnusedSpec lcUnusedSpec
 ```
 and
 ```
@@ -285,9 +274,23 @@ Create the "key" that uniquely identifies a code specialization.
 The result contains the list of universe level parameter names the key that `params`, `decls`, and `body` depends on.
 We use this information to create the new auxiliary declaration and resulting application.
 -/
-def mkKey (params : Array (Param .pure)) (decls : Array (CodeDecl .pure)) (body : LetValue .pure) :
-    CompilerM (Expr × List Name) := do
-  let body ← expandCodeDecls decls body
+def mkKey (params : Array (Param .pure)) (decls : Array (CodeDecl .pure)) (declName : Name)
+    (us : List Level) (argMask : Array (Option (Arg .pure))) : CompilerM (Expr × List Name) := do
+  /-
+  We remove trailing unused arguments so we this key is equivalent to a potentially less eta
+  expanded application that might occur elsewhere.
+  -/
+  let argMask := argMask.popWhile Option.isNone
+  let keyArgs := argMask.map fun
+    | none =>
+      /-
+      crucial: lcUnusedSpec may not occur in the input fragment as this can otherwise cause cache
+      key confusion.
+      -/
+      .type (.const ``lcUnusedSpec [])
+    | some arg => arg
+  let keyBody := .const declName us keyArgs
+  let body ← expandCodeDecls decls keyBody
   let key := ToExpr.run do
     ToExpr.withParams params do
       ToExpr.mkLambdaM params (← ToExpr.abstractM body)
@@ -406,8 +409,7 @@ mutual
     trace[Compiler.specialize.candidate] "{e.toExpr}, {specEntry}"
     let paramsInfo := specEntry.paramsInfo
     let (argMask, params, decls) ← Collector.collect paramsInfo args
-    let keyBody := .const declName us (argMask.filterMap id)
-    let (key, levelParamsNew) ← mkKey params decls keyBody
+    let (key, levelParamsNew) ← mkKey params decls declName us argMask
     trace[Compiler.specialize.candidate] "key: {key}"
     assert! !key.hasLooseBVars
     assert! !key.hasFVar

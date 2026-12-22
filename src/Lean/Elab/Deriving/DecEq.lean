@@ -279,6 +279,7 @@ def mkDecEqEnum (declName : Name) : CommandElabM Unit := do
 
 def mkDecEqInstance (declName : Name) : CommandElabM Bool := do
   withoutExposeFromCtors declName do
+  unless (← isLargeEliminating declName) do return false
   if (← isEnumType declName) then
     mkDecEqEnum declName
     return true

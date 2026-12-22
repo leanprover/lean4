@@ -30,9 +30,12 @@ class expr_eq_fn {
             return false;
         return !m_cache.insert(a.raw(), reinterpret_cast<uintptr_t>(b.raw()));
     }
-    bool apply(expr const & a, expr const & b, bool root = false) {
+    bool apply(expr const & a, expr const & b) {
         if (is_eqp(a, b))          return true;
         if (hash(a) != hash(b))    return false;
+        return apply_core(a, b, false);
+    }
+    bool apply_core(expr const & a, expr const & b, bool root) {
         if (a.kind() != b.kind())  return false;
         switch (a.kind()) {
         case expr_kind::BVar: return bvar_idx(a) == bvar_idx(b);
@@ -105,19 +108,33 @@ public:
     ~expr_eq_fn() {
         if (m_counter > 0) add_heartbeats(m_counter);
     }
-    bool operator()(expr const & a, expr const & b) { return apply(a, b, true); }
+    // Keep the pair table out of the stack frame for trivial comparisons.
+    __attribute__((noinline))
+    static bool compare_root(expr const & a, expr const & b) {
+        return expr_eq_fn().apply_core(a, b, true);
+    }
 };
 
-bool is_equal(expr const & a, expr const & b) {
-    return expr_eq_fn<false>()(a, b);
+bool is_equal(expr const & a, expr const & b, bool compare_binders) {
+    if (is_eqp(a, b))          return true;
+    if (hash(a) != hash(b))    return false;
+    return compare_binders ? expr_eq_fn<true>::compare_root(a, b) : expr_eq_fn<false>::compare_root(a, b);
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_eqv(b_obj_arg a, b_obj_arg b) {
-    return expr_eq_fn<false>()(TO_REF(expr, a), TO_REF(expr, b));
+extern "C" LEAN_EXPORT uint8 lean_expr_eqv(b_obj_arg a_, b_obj_arg b_) {
+    expr const & a = TO_REF(expr, a_);
+    expr const & b = TO_REF(expr, b_);
+    if (is_eqp(a, b))          return true;
+    if (hash(a) != hash(b))    return false;
+    return expr_eq_fn<false>::compare_root(a, b);
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a, b_obj_arg b) {
-    return expr_eq_fn<true>()(TO_REF(expr, a), TO_REF(expr, b));
+extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a_, b_obj_arg b_) {
+    expr const & a = TO_REF(expr, a_);
+    expr const & b = TO_REF(expr, b_);
+    if (is_eqp(a, b))          return true;
+    if (hash(a) != hash(b))    return false;
+    return expr_eq_fn<true>::compare_root(a, b);
 }
 
 // Constructor indices of Lean.LBool.
@@ -163,8 +180,9 @@ class budgeted_expr_eq_fn {
                 if (!charge_payload(array_cptr(o)[i])) return false;
         } else if (is_string(o)) {
             return consume(string_size(o));
-        } else if (is_mpz(o)) {
-            return consume(mpz_value(o).size_in_bytes());
+        } else if (is_sarray(o)) {
+            // e.g. a big number literal
+            return consume(lean_sarray_size(o));
         } else {
             m_exhausted = true;
             return false;
@@ -177,6 +195,13 @@ class budgeted_expr_eq_fn {
         size_t n = s1.num_bytes();
         if (n != s2.num_bytes()) return false;
         return consume(n) && s1 == s2;
+    }
+
+    bool byte_array_eq(byte_array_ref const & a1, byte_array_ref const & a2) {
+        if (a1.raw() == a2.raw()) return true;
+        size_t n = a1.size();
+        if (n != a2.size()) return false;
+        return consume(n) && a1 == a2;
     }
 
     bool data_value_eq(data_value const & a, data_value const & b) {
@@ -215,6 +240,8 @@ class budgeted_expr_eq_fn {
             return a.get_nat() == b.get_nat();
         case literal_kind::String:
             return string_eq(a.get_string(), b.get_string());
+        case literal_kind::ByteArray:
+            return byte_array_eq(a.get_byte_array(), b.get_byte_array());
         }
         lean_unreachable(); // LCOV_EXCL_LINE
     }

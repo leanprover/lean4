@@ -303,7 +303,10 @@ def transform
     let mut discrInfos' := #[]
     for arg in motiveArgs, discr in discrs', di in matcherApp.discrInfos do
       if addEqualities && di.hName?.isNone then
-        if ← isProof arg then
+        -- Equations about proofs carry no information. An exception is a `casesOn` on a proof
+        -- variable (e.g. packed proof arguments of well-founded recursion, which are a `PSigma`
+        -- in `Prop`), where the equation lets `subst` eliminate that variable.
+        if !(isCasesOn && discr.isFVar) && (← isProof arg) then
           addHEqualities := addHEqualities.push none
           discrInfos' := discrInfos'.push di
         else
@@ -341,10 +344,9 @@ def transform
     let origAltTypes ← inferArgumentTypesN matcherApp.alts.size aux1
 
     -- We replace the matcher with the splitter
-    let matchEqns ← Match.getEquationsFor matcherApp.matcherName
-    let splitter := matchEqns.splitterName
+    let splitter ← Match.getSplitter matcherApp.matcherName matcherLevels.toList
 
-    let aux2 := mkAppN (mkConst splitter matcherLevels.toList) params'
+    let aux2 := mkAppN (mkConst splitter.name splitter.levels) params'
     let aux2 := mkApp aux2 motive'
     let aux2 := mkAppN aux2 discrs'
     prependError m!"failed to transform matcher, type error when constructing splitter motive:{indentExpr aux2}\nfailed with" do
@@ -355,7 +357,7 @@ def transform
     for altIdx in *...matcherApp.alts.size,
         alt in matcherApp.alts,
         altInfo in matcherApp.altInfos,
-        splitterAltInfo in matchEqns.splitterMatchInfo.altInfos,
+        splitterAltInfo in splitter.altInfos,
         origAltType in origAltTypes,
         altType in altTypes do
       assert! altInfo.numOverlaps = 0
@@ -389,8 +391,9 @@ def transform
     remaining' := remaining' ++ (← onRemaining matcherApp.remaining)
 
     return { matcherApp with
-      matcherName   := splitter
-      matcherLevels := matcherLevels
+      matcherName   := splitter.name
+      matcherLevels := splitter.levels.toArray
+      uElimPos?     := splitter.uElimPos?
       params        := params'
       motive        := motive'
       discrs        := discrs'
@@ -467,8 +470,9 @@ def inferMatchType (matcherApp : MatcherApp) : MetaM MatcherApp := do
     (onMotive := fun motiveArgs body => do
       let extraParams ← arrowDomainsN nExtra body
       let propMotive ← mkLambdaFVars motiveArgs (.sort Level.zero)
-      let propAlts ← matcherApp.alts.mapM fun termAlt =>
-        lambdaTelescope termAlt fun xs termAltBody => do
+      let propAlts ← matcherApp.alts.mapIdxM fun i termAlt =>
+        -- Bounded, as the alternative's body may itself be a lambda
+        lambdaBoundedTelescope termAlt (matcherApp.altNumParams[i]! + nExtra) fun xs termAltBody => do
           -- We have alt parameters and parameters corresponding to the extra args
           let xs1 := xs[*...(xs.size - nExtra)]
           let xs2 := xs[(xs.size - nExtra)...xs.size]

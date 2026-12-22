@@ -11,6 +11,7 @@ public import Lean.Elab.Do.InferControlInfo
 public import Lean.Elab.Binders
 import Lean.Meta.ProdN
 import Lean.Elab.DeprecatedSyntax.Basic
+import Lean.Elab.Do.NestedActions
 public import Lean.Parser
 meta import Lean.Parser.Do
 import Init.Omega
@@ -24,6 +25,14 @@ open Lean Meta Parser.Term
 builtin_initialize registerTraceClass `Elab.do
 builtin_initialize registerTraceClass `Elab.do.match
 builtin_initialize registerTraceClass `Elab.do.step
+
+register_builtin_option debug.do.eagerAbstraction : Bool := {
+  defValue := false
+  descr := "(do elaborator) abstract every continuation of a `do` block eagerly with \
+`mkLambdaFVars`, also when it contains metavariables. This is for debugging only: terms printed \
+during elaboration then show continuation bodies instead of delayed-assigned metavariables, but \
+elaboration time grows quadratically or cubically with the length of the block"
+}
 
 register_builtin_option experimental.intrinsic : Bool := {
   defValue := false
@@ -195,6 +204,9 @@ structure Context where
   controlInfoCache : ControlInfoCache
 
 abbrev DoElabM := ReaderT Context Term.TermElabM
+
+instance : MonadLift InferControlInfo.InferM DoElabM where
+  monadLift x := do x (← read).controlInfoCache
 
 /-- Pluggable builders for the `pure` / `bind` applications emitted by the `do` elaborator. -/
 structure DoOps where
@@ -572,6 +584,50 @@ new continuation is returned that calls `dec` with `sorry` as a result.
 def DoElemCont.ensureUnit (dec : DoElemCont) : DoElabM DoElemCont := do
   dec.ensureUnitAt (← getRef)
 
+/-- The innermost subterm of `e` that contains the free variable `x`, has no loose bound variables and is not `x`. -/
+private partial def enclosingClosedTerm (x e : Expr) : Expr :=
+  let children := match e with
+    | .app f a | .lam _ f a _ | .forallE _ f a _ => #[f, a]
+    | .letE _ t v b _ => #[t, v, b]
+    | .mdata _ b | .proj _ _ b => #[b]
+    | _ => #[]
+  match children.find? fun c => c != x && !c.hasLooseBVars && c.containsFVar x.fvarId! with
+  | some c => enclosingClosedTerm x c
+  | none => e
+
+/-- Throws if `e` refers to a free variable outside of the local context `lctx`. -/
+private def checkScoped (lctx : LocalContext) (e : Expr) : MetaM Unit := do
+  let some x := e.find? fun e => e.isFVar && !lctx.contains e.fvarId! | return
+  throwError "Bug in a `do` elaborator. The free variable `{x}` is not in scope in{indentExpr (enclosingClosedTerm x e)}"
+
+/-- Runs `k` and reports whether it declared a `let rec`. -/
+@[inline] private def withLetRecDecls (k : DoElabM α) : DoElabM (α × Bool) := do
+  let numLetRecs := (← getThe Term.State).letRecsToLift.length
+  let a ← k
+  return (a, (← getThe Term.State).letRecsToLift.length != numLetRecs)
+
+/--
+Returns `fun xs => e` for `e : type`. The specification is `mkLambdaFVars xs e`.
+
+`mkLambdaFVars` reverts every pending metavariable of `e` over `xs`, and every enclosing binder of
+the `do` block reverts it again, so a metavariable created `d` binders deep ends up applied to `O(d)`
+arguments. If `e` contains metavariables, the abstraction instead goes through a delayed assignment:
+the metavariables of `e` keep `xs` in their local context, and `instantiateMVars` substitutes `e`
+once. The closure computation of `let rec` finds the placeholder of a `let rec` declared in `e` only
+through the delayed assignments that `mkLambdaFVars` creates for it, so `declaresLetRec` keeps the
+abstraction eager.
+-/
+private def mkLambdaFVarsLazily (xs : Array Expr) (e type : Expr) (declaresLetRec : Bool) :
+    DoElabM Expr := do
+  unless e.hasExprMVar && !declaresLetRec && !debug.do.eagerAbstraction.get (← getOptions) do
+    return ← mkLambdaFVars xs e
+  let body ← mkFreshExprSyntheticOpaqueMVar type
+  let lam ← mkLambdaFVars xs body
+  -- `e` contains the nested delayed bodies only as delayed assignments.
+  checkScoped (← getLCtx) e
+  body.mvarId!.assign e
+  return lam
+
 /--
 Return `$e >>= fun ($dec.resultName : $dec.resultType) => $(← dec.k)`, cancelling
 the bind if `$(← dec.k)` is `pure $dec.resultName` or `e` is some `pure` computation.
@@ -587,7 +643,7 @@ def DoElemCont.mkBindUnlessPure (dec : DoElemCont) (e : Expr) : DoElabM Expr := 
   let declKind := .ofBinderName x
   let kResultTy ← mkFreshResultType `kResultTy
   withLocalDecl x .default eResultTy (kind := declKind) fun xFVar => do
-    let body ← k
+    let (body, declaresLetRec) ← withLetRecDecls k
     let body' := body.consumeMData
     let ops := (← read).ops.toDoOps
     -- First try to contract `e >>= pure` into `e`.
@@ -612,9 +668,9 @@ def DoElemCont.mkBindUnlessPure (dec : DoElemCont) (e : Expr) : DoElabM Expr := 
         if isDuplicable then
           return ← (← instantiateMVars body).replaceFVarsM #[xFVar] #[eRes]
 
-    let body ← Term.ensureHasType (← mkMonadApp kResultTy) body
-    let body ← instantiateMVars body
-    let k ← mkLambdaFVars #[xFVar] body
+    let bodyType ← mkMonadApp kResultTy
+    let body ← instantiateMVars (← Term.ensureHasType bodyType body)
+    let k ← mkLambdaFVarsLazily #[xFVar] body bodyType declaresLetRec
     mkBindApp eResultTy kResultTy e k
 
 /--
@@ -770,29 +826,14 @@ def doElabToSyntax (hint : MessageData) (doElab : DoElabM Expr) (k : Term → Do
 
 /--
 Elaborates the right-hand side `e : type` of a join point with parameters `xs` and returns
-`fun xs => e`. The specification is `do mkLambdaFVars xs (← instantiateMVars (← k))`.
-
-`mkLambdaFVars` reverts every pending metavariable of `e` over `xs`, and the enclosing join points
-revert it again, so a metavariable created `d` join points deep ends up applied to `O(d)` arguments.
-If `lazy` holds and `e` contains metavariables, the abstraction instead goes through a delayed
-assignment: the metavariables of `e` keep `xs` in their local context, and `instantiateMVars`
-substitutes `e` once. The closure computation of `let rec` finds the placeholder of a `let rec`
-declared in `k` only through the delayed assignments that `mkLambdaFVars` creates for it, so such a
-`k` is abstracted eagerly.
+`fun xs => e`, abstracted with `mkLambdaFVarsLazily` if `lazy` holds. The specification is
+`do mkLambdaFVars xs (← instantiateMVars (← k))`.
 -/
 private def mkJoinRhs (xs : Array Expr) (type : Expr) (lazy : Bool) (k : DoElabM Expr) :
     DoElabM Expr := do
-  let numLetRecs := (← getThe Term.State).letRecsToLift.length
-  let e ← instantiateMVars (← k)
-  let declaresLetRec := (← getThe Term.State).letRecsToLift.length != numLetRecs
-  unless lazy && e.hasExprMVar && !declaresLetRec do
-    return ← mkLambdaFVars xs e
-  let body ← mkFreshExprSyntheticOpaqueMVar type
-  let joinRhs ← mkLambdaFVars xs body
-  -- An ill-scoped `e` falls back to the specification, whose assignment the caller reports.
-  unless ← body.mvarId!.checkedAssign e do
-    return ← mkLambdaFVars xs e
-  return joinRhs
+  let (e, declaresLetRec) ← withLetRecDecls k
+  let e ← instantiateMVars e
+  if lazy then mkLambdaFVarsLazily xs e type declaresLetRec else mkLambdaFVars xs e
 
 /--
 Call `caller` with a duplicable proxy of `dec`.
@@ -837,10 +878,8 @@ def DoElemCont.withDuplicableCont (nondupDec : DoElemCont) (callerInfo : Control
     for (x, newX) in mutVars.zip muts do Term.addTermInfo' x.ident newX
     mkJoinRhs (#[r] ++ muts) mγ (lazy := callerInfo.numRegularExits > 1)
       (withErasedProjs mutVars (nondupDec.withDeadCodeFromInfo callerInfo).k)
-  unless ← joinRhsMVar.mvarId!.checkedAssign joinRhs do
-    joinRhsMVar.mvarId!.withContext do
-      throwError "Bug in a `do` elaborator. Failed to assign join point RHS{indentExpr joinRhs}\n\
-        to metavariable\n{joinRhsMVar.mvarId!}"
+  -- `joinRhs` is checked as part of the enclosing delayed join point body or of the whole `do` block.
+  joinRhsMVar.mvarId!.assign joinRhs
 
   let body ← body?.getDM do
     -- Here we unconditionally add a pending MVar.
@@ -893,7 +932,7 @@ reassignment of the `mut` variables in scope are errors.
 -/
 def withoutControl (doSeq : TSyntax ``doSeq) (k : DoElabM Expr) : DoElabM Expr := do
   let block := if (← getRef).isToken "finally" then m!"A `finally` block" else m!"This `do` block"
-  let info ← inferControlInfoSeq doSeq (← read).controlInfoCache
+  let info ← inferControlInfoSeq doSeq
   let reassigned := (← read).mutVars.filter (info.reassigns.contains ·.getId)
   unless reassigned.isEmpty do
     let noun := if reassigned.size == 1 then "variable" else "variables"
@@ -946,112 +985,6 @@ def mkContext (expectedType? : Option Expr) (ops : DoOps := .default) : TermElab
   let contInfo := ContInfo.toContInfoRef { returnCont }
   return { monadInfo := mi, doBlockResultType := resultType, contInfo,
            ops := ops.toDoOpsRef, controlInfoCache := ← ControlInfoCache.new }
-
-section NestedActions
-
-/-- Return true if we should not lift nested action `(← …)` out of syntax nodes with the given kind. -/
-private def liftNestedActionDelimiter (k : SyntaxNodeKind) : Bool :=
-  k == ``Parser.Term.do ||
-  k == ``Parser.Term.doSeqIndent ||
-  k == ``Parser.Term.doSeqBracketed ||
-  k == ``Parser.Term.termReturn ||
-  k == ``Parser.Term.termUnless ||
-  k == ``Parser.Term.termTry ||
-  k == ``Parser.Term.termFor
-
-private def letDeclArgHasBinders (letDeclArg : Syntax) : Bool :=
-  let k := letDeclArg.getKind
-  if k == ``Parser.Term.letPatDecl then
-    false
-  else if k == ``Parser.Term.letEqnsDecl then
-    true
-  else if k == ``Parser.Term.letIdDecl then
-    -- letIdLhs := letId >> many (ppSpace >> letIdBinder) >> optType
-    let binders := letDeclArg[1]
-    binders.getNumArgs > 0
-  else
-    false
-
-/-- Return `true` if the given `letDecl` contains binders. -/
-private def letDeclHasBinders (letDecl : Syntax) : Bool :=
-  letDeclArgHasBinders letDecl[0]
-
-/-- Return true if we should generate an error message when lifting a nested action over this kind of syntax. -/
-private def nestedActionForbiddenBinder (stx : Syntax) : Bool :=
-  let k := stx.getKind
-  -- TODO: make this extensible in the future.
-  if k == ``Parser.Term.fun || k == ``Parser.Term.matchAlts ||
-     k == ``Parser.Term.doLetRec || k == ``Parser.Term.letrec then
-     -- It is never ok to lift over this kind of binder
-    true
-  -- The following kinds of `let`-expressions require extra checks to decide whether they contain binders or not
-  else if k == ``Parser.Term.letDecl then
-    letDeclHasBinders stx
-  else
-    false
-
--- TODO: we must track whether we are inside a quotation or not.
-private partial def hasNestedActionsToLift : Syntax → Bool
-  | Syntax.node _ k args =>
-    if liftNestedActionDelimiter k then false
-    -- NOTE: We don't check for lifts in quotations here, which doesn't break anything but merely makes this rare case a
-    -- bit slower
-    else if k == ``Parser.Term.nestedAction then true
-    -- For `pure` if-then-else, we only lift `(<- ...)` occurring in the condition.
-    else if k == ``termDepIfThenElse || k == ``termIfThenElse then args.size >= 2 && hasNestedActionsToLift args[1]!
-    else args.any hasNestedActionsToLift
-  | _ => false
-
-private partial def expandNestedActionsAux (baseId : Name) (inQuot : Bool) (inBinder : Bool) : Syntax → StateT (Array DoElem) DoElabM Syntax
-  | stx@(Syntax.node i k args) =>
-    if k == choiceKind then do
-      -- choice node: check that lifts are consistent
-      let alts ← stx.getArgs.mapM (expandNestedActionsAux baseId inQuot inBinder · |>.run #[])
-      let (_, lifts) := alts[0]!
-      unless alts.all (·.2 == lifts) do
-        throwErrorAt stx "Cannot lift nested action `{stx}` over inconsistent syntax variants.\nConsider lifting out the binding manually."
-      modify (· ++ lifts)
-      return .node i k (alts.map (·.1))
-    else if liftNestedActionDelimiter k then
-      return stx
-    -- For `pure` if-then-else, we only lift `(<- ...)` occurring in the condition.
-    else if h : args.size >= 2 ∧ (k == ``termDepIfThenElse || k == ``termIfThenElse) then do
-      let inAntiquot := stx.isAntiquot && !stx.isEscapedAntiquot
-      let arg1 ← expandNestedActionsAux baseId (inQuot && !inAntiquot || stx.isQuot) inBinder args[1]
-      let args := args.set! 1 arg1
-      return Syntax.node i k args
-    else if k == ``Parser.Term.nestedAction && !inQuot then withFreshMacroScope do
-      if inBinder then
-        throwErrorAt stx "Cannot lift nested action `{stx}` over a binder.\nThis error usually happens when you are trying to lift a method nested in a `fun`, `let`, or `match`-alternative, and it can often be fixed by adding a missing `do`."
-      let arg ← expandNestedActionsAux baseId inQuot inBinder args[1]!
-      -- Pre-stage0-update format stored a term in `args[1]`; the new format stores a doElem.
-      -- Wrap raw terms in `doExpr` so the subsequent `let _ ← _` quotation parses correctly.
-      let isDoElem :=
-        (Parser.getParserCategory? (← getEnv) `doElem).any (·.kinds.contains arg.getKind)
-      let act : DoElem ←
-        if isDoElem then pure ⟨arg⟩
-        else let t : Term := ⟨arg⟩; `(doElem| $t:term)
-      -- keep name deterministic across choice branches
-      let id ← mkIdentFromRef (.num baseId (← get).size)
-      let auxDoElem ← `(doElem| let $id:ident ← $act)
-      modify fun s => s.push auxDoElem
-      return id
-    else do
-      let inAntiquot := stx.isAntiquot && !stx.isEscapedAntiquot
-      let inBinder   := inBinder || (!inQuot && nestedActionForbiddenBinder stx)
-      let args ← args.mapM (expandNestedActionsAux baseId (inQuot && !inAntiquot || stx.isQuot) inBinder)
-      return Syntax.node i k args
-  | stx => return stx
-
-def expandNestedActions (stx : TSyntax kind) : DoElabM (Array DoElem × TSyntax kind) := do
-  if !hasNestedActionsToLift stx then
-    return (#[], stx)
-  else
-    let baseId ← withFreshMacroScope (MonadQuotation.addMacroScope `__do_lift)
-    let (stx, doElemsNew) ← (expandNestedActionsAux baseId false false stx).run #[]
-    return (doElemsNew, ⟨stx⟩)
-
-end NestedActions
 
 unsafe def mkDoElemElabAttributeUnsafe (ref : Name) : IO (KeyedDeclsAttribute DoElab) :=
   mkElabAttribute DoElab `builtin_doElem_elab `doElem_elab `Lean.Parser.Term.doElem ``Lean.Elab.Do.DoElab "do element" ref
@@ -1155,7 +1088,10 @@ partial def elabDoElems1 (doElems : Array DoElem) (cont : DoElemCont) (catchExPo
   else
   let back := doElems.back
   let initCont ← DoElemCont.mkUnit (fun _ => throwError "always replaced")
-  let mkCont el k := { initCont with k }
+  -- `k` elaborates the elements after `el`. It runs inside the elaborator of `el`, but at the recursion
+  -- depth of the whole sequence, so `maxRecDepth` bounds nesting and not the length of the sequence.
+  let recDepth ← MonadRecDepth.getRecDepth
+  let mkCont el k := { initCont with k := MonadRecDepth.withRecDepth recDepth k }
   let init := (back, elabDoElem back cont catchExPostpone)
   let (_, res) := doElems.pop.foldr (init := init) fun el (prev, k) =>
     (el, elabDoElem el (mkCont prev k) catchExPostpone)
@@ -1188,6 +1124,8 @@ def elabDoWith (ops : DoOps) (doSeq : DoSeq)
   let ctx ← mkContext expectedType? (ops := ops)
   let cont ← DoElemCont.mkPure ctx.doBlockResultType
   let res ← elabDoSeq doSeq cont |>.run ctx
+  -- The join points with a delayed body check it in `mkJoinRhs`.
+  checkScoped (← getLCtx) (← instantiateMVars res)
   -- Synthesizing default instances here is harmful for expressions such as
   -- ```
   -- withTraceNode `Meta.Tactic.solveByElim (return m!"{exceptEmoji ·} trying to apply: {e}") do

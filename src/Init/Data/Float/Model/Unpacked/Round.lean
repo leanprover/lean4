@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Julia M. Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -103,7 +103,7 @@ def shiftRightOne (em : ExtendedMantissa) : ExtendedMantissa where
   stickyBit := em.roundBit || em.stickyBit
 
 instance : HShiftRight ExtendedMantissa Nat ExtendedMantissa where
-  hShiftRight em n := n.repeat shiftRightOne em
+  hShiftRight em n := n.iterate shiftRightOne em
 
 end ExtendedMantissa
 

@@ -66,13 +66,39 @@ def Weight.isNeg (a : Weight) : Bool :=
 def Weight.isZero (a : Weight) : Bool :=
   a.k == 0 && !a.strict
 
+/-- Returns the weight of the shortest path from `u` to `v`. -/
+def getDist? (u v : NodeId) : OrderM (Option Weight) := do
+  let s ← getStruct
+  let k? := s.targets[u]!.find? v
+  let some z := s.zero? | return k?
+  if u == z || v == z then return k?
+  let some k₁ := s.targets[u]!.find? z | return k?
+  let some k₂ := s.targets[z]!.find? v | return k?
+  let k' := k₁ + k₂
+  match k? with
+  | some k => return some (if k' < k then k' else k)
+  | none => return some k'
+
+/--
+Returns `true` if the shortest path from `u` to `v` goes through `zero?`, i.e., it is shorter than
+the one stored in the tables.
+-/
+def isPathViaZero (u v : NodeId) : OrderM Bool := do
+  let s ← getStruct
+  let some z := s.zero? | return false
+  if u == z || v == z then return false
+  let some k₁ := s.targets[u]!.find? z | return false
+  let some k₂ := s.targets[z]!.find? v | return false
+  let some k := s.targets[u]!.find? v | return true
+  return k₁ + k₂ < k
+
 instance : ToString Weight where
   toString a := if a.strict then s!"{a.k}-ε" else s!"{a.k}"
 
 def ToPropagate.pp (todo : ToPropagate) : OrderM MessageData := do
   match todo with
-  | .eqTrue _ e u v k k' => return m!"eqTrue: {e}, {← getExpr u}, {← getExpr v}, {k}, {k'}"
-  | .eqFalse _ e u v k k' => return m!"eqFalse: {e}, {← getExpr u}, {← getExpr v}, {k}, {k'}"
+  | .eqTrue _ e u v k' => return m!"eqTrue: {e}, {← getExpr u}, {← getExpr v}, {k'}"
+  | .eqFalse _ e u v k' => return m!"eqFalse: {e}, {← getExpr u}, {← getExpr v}, {k'}"
   | .eq u v => return m!"eq: {← getExpr u}, {← getExpr v}"
 
 def Cnstr.getWeight (c : Cnstr α) : Weight :=

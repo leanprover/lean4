@@ -40,6 +40,7 @@ open scoped Lean.Parser.Tactic
 error: unproved
 case vc1
 n s✝ : Nat
+a✝ : s✝ = 7
 ⊢ WP.Frames meet
     (Gadget.forInLoopWithInvariantAndVariant { } n
       (fun x __s =>
@@ -55,38 +56,28 @@ n s✝ : Nat
 error: unproved
 case vc2
 n s✝ : Nat
+a✝ : s✝ = 7
 ⊢ False
 ---
 @ +0:6...18
 error: unproved
 case vc4
-n s✝¹ i✝ mb✝ s✝ : Nat
-a✝ : ((Variant.ofMeasure fun i => i).EvalsTo i✝ mb✝ ⊓ fun s => s = 8) s✝
+n s✝¹ : Nat
+a✝ : s✝¹ = 7
+i✝ mb✝ s✝ : Nat
+left✝ : mb✝ = i✝
+right✝ : s✝ = 8
 h✝ : 0 < i✝
 i : Nat := i✝ - 1
-⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝ s✝
----
-@ +0:6...28
-error: unproved
-case vc5
-n s✝¹ i✝ mb✝ s✝ : Nat
-a✝ : ((Variant.ofMeasure fun i => i).EvalsTo i✝ mb✝ ⊓ fun s => s = 8) s✝
-h✝ : 0 < i✝
-i : Nat := i✝ - 1
-⊢ s✝ = 8
----
-@ +0:6...28
-error: unproved
-case vc6
-n s✝¹ i mb✝ s✝ : Nat
-a✝ : ((Variant.ofMeasure fun i => i).EvalsTo i mb✝ ⊓ fun s => s = 8) s✝
-h✝ : ¬0 < i
-⊢ s✝ = 8
+⊢ i < i✝
 ---
 @ +3:2...34
 error: unproved
 case vc3
-n s✝¹ i s✝ : Nat
+n s✝¹ : Nat
+a✝¹ : s✝¹ = 7
+i s✝ : Nat
+a✝ : s✝ = 8
 ⊢ False
 -/
 #guard_msgs (error, positions := true) in

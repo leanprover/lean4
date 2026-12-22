@@ -7,8 +7,10 @@ module
 
 prelude
 public import Lean.Elab.Tactic.VCGen.Context
+import Lean.Elab.Tactic.VCGen.Simp
 public import Lean.Elab.Tactic.VCGen.WPApp
 import Lean.Meta.Sym.InferType
+import Lean.Meta.Sym.SynthInstance
 import Lean.Meta.Sym.InstantiateMVarsS
 import Lean.Meta.Sym.InstantiateS
 import Lean.Meta.Sym.AbstractS
@@ -93,21 +95,40 @@ public def isJoinPointName (n : Name) : Bool :=
       s.startsWith p && (s.drop p.length).all Char.isDigit
   | _ => false
 
-/-- The lattice instance of `B`, for `Pred = ∀ s₁ … sₙ, B` and the states `ss = #[s₁, …, sₙ]`,
-read off the instance `instCL` of `Pred`, which nests one `instCompleteLatticePi` per state. -/
-def baseInstance? (instCL : Expr) (ss : Array Expr) : SymM (Option Expr) := do
-  let mut inst := instCL
-  for s in ss do
-    let_expr instCompleteLatticePi _ _ f := inst | return none
-    inst ← betaS f #[s]
-  -- The goals of `vcgen` state `⌜·⌝` with `c`, not with `Assertion.toCompleteLattice (.mk c)`.
-  let_expr Std.WP.Assertion.toCompleteLattice _ a := inst | return some inst
-  let_expr Std.WP.Assertion.mk _ c := a | return some inst
-  return some c
+/-- The lattice instance of the assertions `B` of a goal `pre ⊑ rhs` with the order `instPO`. The
+library orders of `Prop`, `Unit`, functions, pairs and lattices give it directly. Other orders give
+the synthesized lattice whose order is `instPO`. -/
+partial def latticeOfOrder? (instPO : Expr) : SymM (Option Expr) := do
+  match_expr instPO with
+  | CompleteLattice.toPartialOrder _ instCL => return some instCL
+  | Std.Internal.Order.instPartialOrderProp =>
+    return some (← mkConstS ``Std.Internal.Order.instCompleteLatticeProp)
+  | Lean.Order.instPartialOrderUnit => return some (← mkConstS ``Lean.Order.instCompleteLatticeUnit)
+  | Lean.Order.instOrderPi α β inst =>
+    let .lam x ty body bi := inst | return none
+    let some lattice ← latticeOfOrder? body | return none
+    let pi ← mkConstS ``Lean.Order.instCompleteLatticePi instPO.getAppFn.constLevels!
+    return some (← mkAppNS pi #[α, β, ← mkLambdaS x bi ty lattice])
+  | Lean.Order.instPartialOrderProd α β instα instβ =>
+    let some latticeα ← latticeOfOrder? instα | return none
+    let some latticeβ ← latticeOfOrder? instβ | return none
+    let prod ← mkConstS ``Lean.Order.instCompleteLatticeProd instPO.getAppFn.constLevels!
+    return some (← mkAppNS prod #[α, β, latticeα, latticeβ])
+  | _ =>
+    if instPO.hasLooseBVars then return none
+    let orderTy ← Sym.inferType instPO
+    let_expr PartialOrder B := orderTy | return none
+    let us := orderTy.getAppFn.constLevels!
+    let some instCL ← Sym.synthInstance? (← mkAppS (← mkConstS ``CompleteLattice us) B)
+      | return none
+    let instCL ← shareCommon instCL
+    let order ← mkAppNS (← mkConstS ``CompleteLattice.toPartialOrder us) #[B, instCL]
+    unless ← Sym.isDefEqI order instPO do return none
+    return some instCL
 
 /-- Register the join point `jp := val` that the goal `goal : pre ⊑ wp⟦…⟧ post eposts ss` binds, so
 that the jumps below `goal` share one proof of `val`. Returns the new scope and the goals for the
-program of `goal` and for `val`, or `none` if `jp` is no join point under `+jp`. -/
+program of `goal` and for `val`, or `none` if `jp` is no join point under `+jp` or the goal's order has no lattice. -/
 public def registerJoinPoint (scope : Scope) (goal : MVarId) (jp : FVarId) (val : Expr)
     (info : WPApp) : VCGenM (Option (Scope × List MVarId)) := goal.withContext do
   unless (← read).useJP && isJoinPointName (← jp.getUserName) && val.isLambda do
@@ -117,21 +138,18 @@ public def registerJoinPoint (scope : Scope) (goal : MVarId) (jp : FVarId) (val 
   let jpFVar ← mkFVarS jp
   let jpTy ← Sym.inferType jpFVar
   let numParams ← Lean.Elab.Tactic.Do.getNumJoinParams jpTy info.Prog
-  -- `Assertion` is a class abbreviation: `instAL` is `Assertion.mk instCL`, where `instCL` is the
-  -- lattice instance of every elaborated `⌜·⌝`, or it is a local instance.
-  let instCL ← match_expr info.instAL with
-    | Std.WP.Assertion.mk _ instCL => pure instCL
-    | _ =>
-      let lvls := (← Sym.inferType info.instAL).getAppFn.constLevels!
-      mkAppNS (← mkConstS ``Std.WP.Assertion.toCompleteLattice lvls) #[info.Pred, info.instAL]
   let lctx ← getLCtx
   let localInsts ← getLocalInstances
+  -- `mkForallFVarsS` below abstracts `xs` over `betaS val xs`. The abstraction skips a subterm
+  -- without `xs` only if the `maxFVar` cache has an entry for it. `val` contains the values of all
+  -- join points that follow `jp`, and each of them is abstracted again when it is registered.
+  discard <| getMaxFVar? val
   let some (hyp, top, specTy, rhsTy) ← forallBoundedTelescope jpTy numParams fun xs _ => do
       forallBoundedTelescope info.Pred info.excessArgs.size fun ss B => do
     let xs ← xs.mapM (share ·)
     let ss ← ss.mapM (share ·)
     let B ← share B
-    let some instB ← baseInstance? instCL ss | return none
+    let some instB ← latticeOfOrder? inst | return none
     let some u := (← Sym.getLevel B).dec | throwError "vcgen +jp: `{B}` is not a type"
     let top ← mkAppNS (← mkConstS ``Lean.Order.top [u]) #[B, instB]
     let hyp ← share (← mkFreshExprMVarAt lctx localInsts
@@ -172,7 +190,7 @@ public def wpJump? (scope : Scope) (goal : MVarId) (info : WPApp) :
   goal.assign (← mkAppNS jp.spec (args.push pf))
   modify fun s => { s with
     pendingJoinPoints := s.pendingJoinPoints.modify jp.rhsGoal fun (jp, jumps) =>
-      (jp, jumps.push { proof := pf.mvarId!, args }) }
+      (jp, jumps.push { proof := pf.mvarId!, args, scope }) }
   return some []
 
 /-- The locals of `jump` after `__do_jp_spec`. -/
@@ -452,19 +470,18 @@ partial def mkTrieProof (φ : Expr) (path : List (Nat × Nat)) (steps : List Ste
     let step :: steps := steps | throwError "vcgen +jp: missing local for{indentExpr φ}"
     mkStepProof φ step fun φ => mkTrieProof φ path steps leafPfs
 
-/-- The `vcgen` simp normal form `e'` of `e` with a proof of `e = e'`, or `e` with `none` if
-`vcgen` has no simp methods or simp makes no progress. -/
-def simpJoinTerm (e : Expr) : VCGenM (Expr × Option Expr) := do
-  let some methods := (← read).simpMethods | return (e, none)
+/-- The `vcgen` simp normal form `e'` of `e` under `scope` with a proof of `e = e'`, or `e` with
+`none` if `vcgen` has no simp methods or simp makes no progress. -/
+def simpJoinTerm (scope : Scope) (e : Expr) : VCGenM (Expr × Option Expr) := do
   let e ← shareCommonInc e
-  match ← runSimp methods (Sym.Simp.simp e) with
+  match ← runSimp scope Sym.Simp.simp e with
   | .rfl .. => return (e, none)
   | .step e' proof .. => return (e', some proof)
 
-/-- The equation `lhs = rhs` at type `α`, with `rhs` in `simp` normal form `rhs'`, and the proof of
-`rhs = rhs'` if `simp` makes progress. -/
-def mkJoinEq (α lhs rhs : Expr) : VCGenM (Expr × Option Expr) := do
-  let (rhs', pf?) ← simpJoinTerm rhs
+/-- The equation `lhs = rhs` at type `α`, with `rhs` in `simp` normal form `rhs'` under `scope`, and
+the proof of `rhs = rhs'` if `simp` makes progress. -/
+def mkJoinEq (scope : Scope) (α lhs rhs : Expr) : VCGenM (Expr × Option Expr) := do
+  let (rhs', pf?) ← simpJoinTerm scope rhs
   return (mkApp3 (mkConst ``Eq [← Sym.getLevel α]) α lhs rhs', pf?)
 
 /-- The proof `pf? : rhs = rhs'` of an equation `lhs = rhs'` of `mkJoinEq` at a jump that passes
@@ -491,7 +508,8 @@ public def finalizeJoinPoint (goal : MVarId) : VCGenM MVarId := do
     let leaves ← (Array.range jumps.size).mapM fun k => do
       let decl ← jumps[k]!.proof.getDecl
       withLCtx decl.lctx decl.localInstances do
-        columns.mapM fun c => return (c.vals[k]!, ← mkJoinEq c.type c.lhs c.vals[k]!)
+        columns.mapM fun c =>
+          return (c.vals[k]!, ← mkJoinEq jumps[k]!.scope c.type c.lhs c.vals[k]!)
     let trieJumps := (jumpsLocals.zip leaves).map fun ((jump, locals), leaf) =>
       (jump, locals, mkAndN (leaf.map (·.2.1)).toList)
     let (trie, paths) ← mkTrie trieJumps 0

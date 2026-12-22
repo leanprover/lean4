@@ -71,12 +71,6 @@ def handleInvariantSubgoals (subgoals : List MVarId) :
       others := others.push sg
   return (others, alts)
 
-/-- Simplify the target of a verification condition with `Context.simpMethods`. -/
-def simpVC (goal : MVarId) : VCGenM Sym.SimpGoalResult := goal.withContext do
-  let some methods := (← read).simpMethods | return .noProgress
-  let target ← goal.getType
-  (← runSimp methods (Sym.Simp.simp target)).toSimpGoalResult goal
-
 /-- The annotation of the note ref `ref` that the verification condition `goal` belongs to: the
 first annotation after the first whose term occurs in the target of `goal`, and otherwise the first
 annotation. -/
@@ -106,8 +100,8 @@ Called when decomposing the goal further did not succeed; in this case we emit a
 Invariant subgoals are handled separately by `handleInvariantSubgoals` directly inside `work`,
 so they never reach this path.
 -/
-public def emitVC (goal : Grind.Goal) (reason : SolveResult.StopReason) (ref : Nat) :
-    VCGenM Unit := do
+public def emitVC (scope : Scope) (goal : Grind.Goal) (reason : SolveResult.StopReason)
+    (ref : Nat) : VCGenM Unit := do
   -- The annotation is chosen before `simp` rewrites the target, which can remove the term of the
   -- annotation.
   let ref := (ref, ← notePart ref goal.mvarId)
@@ -119,7 +113,7 @@ public def emitVC (goal : Grind.Goal) (reason : SolveResult.StopReason) (ref : N
     let target' ← instantiateMVarsS target
     unless isSameExpr target target' do
       goal := { goal with mvarId := ← goal.mvarId.replaceTargetDefEqFast target' }
-    match ← simpVC goal.mvarId with
+    match ← scope.simpGoal Sym.Simp.simp goal.mvarId with
     | .closed => return
     | .goal mvarId => goal := { goal with mvarId }
     | .noProgress => pure ()
@@ -203,7 +197,7 @@ public def work (scope : Scope) (goal : Grind.Goal) : VCGenM Unit := do
     if goal.inconsistent then continue
     match ← solve s.scope goal.mvarId with
     | .stop reason =>
-      emitVC goal reason s.ref
+      emitVC s.scope goal reason s.ref
     | .goals scope subgoals note? spec? postSide =>
       -- Handle invariant subgoals eagerly here, so that VC subgoals popped
       -- from the worklist later see the invariant MVar already assigned.

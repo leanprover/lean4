@@ -398,7 +398,7 @@ However, this was not a robust solution because:
 
 - We have auxiliary declarations used to construct instances manually, such as:
   ```
-  def lt_wfRel : WellFoundedRelation Nat
+  def wellFoundedRelation : WellFoundedRelation Nat
   ```
   `isInstance` also returns `false` for this kind of declaration.
 
@@ -493,7 +493,7 @@ builtin_initialize defaultInstanceExtension : SimplePersistentEnvExtension Defau
     addImportedFn := fun es => (mkStateFromImportedEntries addDefaultInstanceEntry {} es)
     exportEntriesFnEx? := some fun env _ entries =>
       let all := entries.toArray
-      let exported := all.filter ((env.setExporting true).contains (skipRealize := false) ·.instanceName)
+      let exported := all.filter ((env.setExporting true).contains ·.instanceName)
       { exported, server := exported, «private» := all }
   }
 

@@ -8,7 +8,7 @@ entailment, and it substitutes the equation `x = t` that each alternative of a s
 local `x`. Every example closes with `vcgen` alone.
 -/
 
-open Std.WP
+open Std.WP Lean.Order
 
 set_option experimental.vcgen true
 
@@ -39,3 +39,14 @@ example (b : Bool) :
     (pure 1 : Id Nat)
     ⦃ fun r => if b then r = 1 else r = 1 ⦄ := by
   vcgen
+
+opaque five : StateM Nat Nat
+opaque useFive : Nat → StateM Nat Unit
+
+/-- The postcondition `fun r => ⌜r = 5⌝` of `five_spec` leaves the precondition `⌜r = 5⌝ s` with the
+state argument `s` applied. Substituting `r = 5` lets `useFive_spec` apply to `useFive r`. -/
+example (P : Prop)
+    (five_spec : ⦃ fun _ => True ⦄ five ⦃ fun r => ⌜r = 5⌝ ⦄)
+    (useFive_spec : ⦃ fun _ => True ⦄ useFive 5 ⦃ fun _ _ => P ⦄) (hP : P) :
+    ⦃ fun _ => True ⦄ (do let r ← five; useFive r) ⦃ fun _ _ => P ⦄ := by
+  vcgen [five_spec, useFive_spec]

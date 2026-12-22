@@ -48,7 +48,7 @@
    {"start": {"line": 69, "character": 14},
     "end": {"line": 69, "character": 51}},
    "message":
-   "unproved verification conditions for the contract of `sumWrong`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc3\nxs pref : List Nat\nx : Nat\nsuff✝ : List Nat\n_h✝ : ForIn.toList xs = pref ++ x :: suff✝\nacc✝¹ : Nat\nacc✝ : Nat := pref.length\nacc : Nat := acc✝ + x\n⊢ acc = (pref ++ [x]).length",
+   "unproved verification conditions for the contract of `sumWrong`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc3\nxs pref : List Nat\nx : Nat\nsuff✝ : List Nat\n_h✝ : ForIn.toList xs = pref ++ x :: suff✝\nacc✝ : Nat\na✝ : acc✝ = pref.length\nacc : Nat := acc✝ + x\n⊢ acc = (pref ++ [x]).length",
    "fullRange":
    {"start": {"line": 69, "character": 14},
     "end": {"line": 69, "character": 51}}},
@@ -58,7 +58,7 @@
    {"start": {"line": 71, "character": 2},
     "end": {"line": 71, "character": 12}},
    "message":
-   "unproved verification conditions for the contract of `sumWrong`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc2\nxs : List Nat\nacc✝ : Nat\nacc : Nat := (ForIn.toList xs).length\n⊢ acc = xs.sum",
+   "unproved verification conditions for the contract of `sumWrong`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc2\nxs : List Nat\nacc : Nat\na✝ : acc = (ForIn.toList xs).length\n⊢ (ForIn.toList xs).length = xs.sum",
    "fullRange":
    {"start": {"line": 71, "character": 2},
     "end": {"line": 71, "character": 12}}},
@@ -68,37 +68,37 @@
    {"start": {"line": 87, "character": 23},
     "end": {"line": 87, "character": 31}},
    "message":
-   "unproved verification conditions for the contract of `findZero`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc3\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ xs[b✝]! = 1",
+   "unproved verification conditions for the contract of `findZero`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc3\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ xs[b✝]! = 1",
    "fullRange":
    {"start": {"line": 87, "character": 23},
     "end": {"line": 87, "character": 31}}}]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 18, "character": 7}}
 {"rendered":
- "```lean\ncase vc1\nn i : Nat\na✝ :\n  have exit := true;\n  if exit = true then i = 0 else True\n⊢ i = 0\n```\n---\n```lean\ncase vc2\nn i✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i✝ mb✝ ⊓\n    have exit := false;\n    if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝\n```\n---\n```lean\ncase vc3\nn i mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i mb✝ ⊓\n    have exit := false;\n    if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0\n```",
+ "```lean\ncase vc1\nn i : Nat\na✝ :\n  have exit := true;\n  if exit = true then i = 0 else True\n⊢ i = 0\n```\n---\n```lean\ncase vc2\nn i✝ mb✝ : Nat\nleft✝ : mb✝ = i✝\nright✝ :\n  have exit := false;\n  if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ i < i✝\n```\n---\n```lean\ncase vc3\nn i mb✝ : Nat\nleft✝ : mb✝ = i\nright✝ :\n  have exit := false;\n  if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0\n```",
  "goals":
  ["case vc1\nn i : Nat\na✝ :\n  have exit := true;\n  if exit = true then i = 0 else True\n⊢ i = 0",
-  "case vc2\nn i✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i✝ mb✝ ⊓\n    have exit := false;\n    if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝",
-  "case vc3\nn i mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i mb✝ ⊓\n    have exit := false;\n    if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0"]}
+  "case vc2\nn i✝ mb✝ : Nat\nleft✝ : mb✝ = i✝\nright✝ :\n  have exit := false;\n  if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ i < i✝",
+  "case vc3\nn i mb✝ : Nat\nleft✝ : mb✝ = i\nright✝ :\n  have exit := false;\n  if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 22, "character": 9}}
 {"rendered":
- "```lean\ncase vc3\nn i mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i mb✝ ⊓\n    have exit := false;\n    if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0\n```",
+ "```lean\ncase vc3\nn i mb✝ : Nat\nleft✝ : mb✝ = i\nright✝ :\n  have exit := false;\n  if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0\n```",
  "goals":
- ["case vc3\nn i mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i mb✝ ⊓\n    have exit := false;\n    if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0"]}
+ ["case vc3\nn i mb✝ : Nat\nleft✝ : mb✝ = i\nright✝ :\n  have exit := false;\n  if exit = true then i = 0 else True\nh✝ : ¬0 < i\n⊢ i = 0"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 24, "character": 9}}
 {"rendered":
- "```lean\ncase vc2\nn i✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i✝ mb✝ ⊓\n    have exit := false;\n    if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝\n```",
+ "```lean\ncase vc2\nn i✝ mb✝ : Nat\nleft✝ : mb✝ = i✝\nright✝ :\n  have exit := false;\n  if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ i < i✝\n```",
  "goals":
- ["case vc2\nn i✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo i✝ mb✝ ⊓\n    have exit := false;\n    if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝"]}
+ ["case vc2\nn i✝ mb✝ : Nat\nleft✝ : mb✝ = i✝\nright✝ :\n  have exit := false;\n  if exit = true then i✝ = 0 else True\nh✝ : 0 < i✝\ni : Nat := i✝ - 1\n⊢ i < i✝"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 33, "character": 15}}
 {"rendered":
- "```lean\ncase vc1\nxs : List Nat\n⊢ 0 = [].sum\n```\n---\n```lean\ncase vc3\nxs pref : List Nat\nx : Nat\nsuff✝ : List Nat\n_h✝ : ForIn.toList xs = pref ++ x :: suff✝\nacc✝¹ : Nat\nacc✝ : Nat := pref.sum\nacc : Nat := acc✝ + x\n⊢ acc = (pref ++ [x]).sum\n```",
+ "```lean\ncase vc1\nxs : List Nat\n⊢ 0 = [].sum\n```\n---\n```lean\ncase vc3\nxs pref : List Nat\nx : Nat\nsuff✝ : List Nat\n_h✝ : ForIn.toList xs = pref ++ x :: suff✝\nacc✝ : Nat\na✝ : acc✝ = pref.sum\nacc : Nat := acc✝ + x\n⊢ acc = (pref ++ [x]).sum\n```",
  "goals":
  ["case vc1\nxs : List Nat\n⊢ 0 = [].sum",
-  "case vc3\nxs pref : List Nat\nx : Nat\nsuff✝ : List Nat\n_h✝ : ForIn.toList xs = pref ++ x :: suff✝\nacc✝¹ : Nat\nacc✝ : Nat := pref.sum\nacc : Nat := acc✝ + x\n⊢ acc = (pref ++ [x]).sum"]}
+  "case vc3\nxs pref : List Nat\nx : Nat\nsuff✝ : List Nat\n_h✝ : ForIn.toList xs = pref ++ x :: suff✝\nacc✝ : Nat\na✝ : acc✝ = pref.sum\nacc : Nat := acc✝ + x\n⊢ acc = (pref ++ [x]).sum"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 47, "character": 2}}
 {"rendered":
@@ -115,39 +115,38 @@
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 60, "character": 3}}
 {"rendered":
- "```lean\ncase vc3\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : ¬0 < b✝\n⊢ b✝ = 0\n```",
+ "```lean\ncase vc2\nn b✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ : mb✝ = b✝\nh✝ : ¬0 < b✝\n⊢ b✝ = 0\n```",
  "goals":
- ["case vc3\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : ¬0 < b✝\n⊢ b✝ = 0"]}
+ ["case vc2\nn b✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ : mb✝ = b✝\nh✝ : ¬0 < b✝\n⊢ b✝ = 0"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 62, "character": 3}}
 {"rendered":
- "```lean\ncase vc2\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝\n```",
+ "```lean\ncase vc1\nn b✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ : mb✝ = b✝\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ i < b✝\n```",
  "goals":
- ["case vc2\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝"]}
+ ["case vc1\nn b✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ : mb✝ = b✝\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ i < b✝"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 71, "character": 5}}
 {"rendered":
- "```lean\ncase vc2\nxs : List Nat\nacc✝ : Nat\nacc : Nat := (ForIn.toList xs).length\n⊢ acc = xs.sum\n```",
+ "```lean\ncase vc2\nxs : List Nat\nacc : Nat\na✝ : acc = (ForIn.toList xs).length\n⊢ (ForIn.toList xs).length = xs.sum\n```",
  "goals":
- ["case vc2\nxs : List Nat\nacc✝ : Nat\nacc : Nat := (ForIn.toList xs).length\n⊢ acc = xs.sum"]}
+ ["case vc2\nxs : List Nat\nacc : Nat\na✝ : acc = (ForIn.toList xs).length\n⊢ (ForIn.toList xs).length = xs.sum"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 82, "character": 7}}
 {"rendered":
- "```lean\ncase vc1\nxs : Array Nat\n⊢ 0 ≤ xs.size\n```\n---\n```lean\ncase vc5\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ i ≤ xs.size\n```\n---\n```lean\ncase vc6\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝ : ¬b✝ < xs.size\n⊢ b✝ ≤ xs.size\n```",
+ "```lean\ncase vc1\nxs : Array Nat\n⊢ 0 ≤ xs.size\n```\n---\n```lean\ncase vc5\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ i ≤ xs.size\n```",
  "goals":
  ["case vc1\nxs : Array Nat\n⊢ 0 ≤ xs.size",
-  "case vc5\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ i ≤ xs.size",
-  "case vc6\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝ : ¬b✝ < xs.size\n⊢ b✝ ≤ xs.size"]}
+  "case vc5\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ i ≤ xs.size"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 84, "character": 7}}
 {"rendered":
- "```lean\ncase vc4\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ (Variant.ofMeasure fun x =>\n        match x with\n        | (fst, a) => xs.size - a).EvalsBelow\n    (none, i) mb✝\n```",
+ "```lean\ncase vc4\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ xs.size - i < xs.size - b✝\n```",
  "goals":
- ["case vc4\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ (Variant.ofMeasure fun x =>\n        match x with\n        | (fst, a) => xs.size - a).EvalsBelow\n    (none, i) mb✝"]}
+ ["case vc4\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ xs.size - i < xs.size - b✝"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
  "position": {"line": 87, "character": 26}}
 {"rendered":
- "```lean\ncase vc2\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ b✝ < xs.size\n```\n---\n```lean\ncase vc3\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ xs[b✝]! = 1\n```",
+ "```lean\ncase vc2\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ b✝ < xs.size\n```\n---\n```lean\ncase vc3\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ xs[b✝]! = 1\n```",
  "goals":
- ["case vc2\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ b✝ < xs.size",
-  "case vc3\nxs : Array Nat\nb✝ mb✝ : Nat\na✝ :\n  (Variant.ofMeasure fun x =>\n          match x with\n          | (fst, a) => xs.size - a).EvalsTo\n      (none, b✝) mb✝ ⊓\n    match (none, b✝) with\n    | (fst, i) => i ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ xs[b✝]! = 1"]}
+ ["case vc2\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ b✝ < xs.size",
+  "case vc3\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : b✝ ≤ xs.size\nh✝¹ : b✝ < xs.size\nh✝ : xs[b✝]! = 0\n⊢ xs[b✝]! = 1"]}

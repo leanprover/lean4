@@ -49,11 +49,11 @@ and a monotonicity proof `hmono : monotone f`, constructs a least fixpoint of `f
 with respect to the instance `inst`. The `packedType` is assumed to contain the type `α`.
 Can handle `CompleteLattice` as well.
 -/
-def mkFixOfMonFun (packedType : Expr) (packedInst : Expr) (hmono : Expr) : MetaM Expr := do
+def mkFixOfMonFun (packedType : Expr) (packedInst : Expr) (f : Expr) (hmono : Expr) : MetaM Expr := do
   if (←inferType packedInst).isAppOf ``CCPO then
-    mkAppOptM ``fix #[packedType, packedInst, none, hmono]
+    mkAppOptM ``fix #[packedType, packedInst, f, hmono]
   else if (←inferType packedInst).isAppOf ``CompleteLattice then
-    mkAppOptM ``lfp_monotone #[packedType, packedInst, none, hmono]
+    mkAppOptM ``lfp_monotone #[packedType, packedInst, f, hmono]
   else
     throwError "mkFixOfMonFun: unexpected type of {packedInst}"
 

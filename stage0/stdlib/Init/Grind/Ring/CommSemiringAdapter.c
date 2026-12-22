@@ -37,10 +37,6 @@ static lean_once_cell_t l_Lean_Grind_CommRing_Expr_toPolyS___closed__3_once = LE
 static lean_object* l_Lean_Grind_CommRing_Expr_toPolyS___closed__3;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_toPolyS(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_toPolyS__nc(lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__4_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__4_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___redArg___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt(lean_object*, lean_object*, lean_object*);
@@ -49,14 +45,10 @@ LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg(lean_object
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_denoteS_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_denoteS_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_NonnegList_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_NonnegList_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Nat_cast___at___00Lean_Grind_CommRing_Expr_toPolyS_spec__0(lean_object* v_a_1_){
 _start:
 {
@@ -649,701 +641,179 @@ return v___x_134_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__4_splitter___redArg(lean_object* v_x_135_, lean_object* v_h__1_136_, lean_object* v_h__2_137_, lean_object* v_h__3_138_, lean_object* v_h__4_139_, lean_object* v_h__5_140_, lean_object* v_h__6_141_, lean_object* v_h__7_142_, lean_object* v_h__8_143_, lean_object* v_h__9_144_){
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___redArg(lean_object* v_inst_135_, lean_object* v_k_136_){
 _start:
 {
-switch(lean_obj_tag(v_x_135_))
+lean_object* v___x_137_; lean_object* v___x_138_; uint8_t v___x_139_; 
+v___x_137_ = lean_unsigned_to_nat(0u);
+v___x_138_ = lean_obj_once(&l_Lean_Grind_CommRing_Expr_toPolyS___closed__2, &l_Lean_Grind_CommRing_Expr_toPolyS___closed__2_once, _init_l_Lean_Grind_CommRing_Expr_toPolyS___closed__2);
+v___x_139_ = lean_int_dec_lt(v_k_136_, v___x_138_);
+if (v___x_139_ == 0)
 {
-case 0:
-{
-lean_object* v_k_145_; lean_object* v___x_146_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-v_k_145_ = lean_ctor_get(v_x_135_, 0);
-lean_inc(v_k_145_);
-lean_dec_ref_known(v_x_135_, 1);
-v___x_146_ = lean_apply_1(v_h__1_136_, v_k_145_);
-return v___x_146_;
+lean_object* v_ofNat_140_; lean_object* v___x_141_; lean_object* v___x_142_; 
+v_ofNat_140_ = lean_ctor_get(v_inst_135_, 3);
+lean_inc(v_ofNat_140_);
+lean_dec_ref(v_inst_135_);
+v___x_141_ = lean_nat_abs(v_k_136_);
+v___x_142_ = lean_apply_1(v_ofNat_140_, v___x_141_);
+return v___x_142_;
 }
-case 1:
+else
 {
-lean_object* v_k_147_; lean_object* v___x_148_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_k_147_ = lean_ctor_get(v_x_135_, 0);
-lean_inc(v_k_147_);
-lean_dec_ref_known(v_x_135_, 1);
-v___x_148_ = lean_apply_1(v_h__6_141_, v_k_147_);
-return v___x_148_;
+lean_object* v_ofNat_143_; lean_object* v___x_144_; 
+v_ofNat_143_ = lean_ctor_get(v_inst_135_, 3);
+lean_inc(v_ofNat_143_);
+lean_dec_ref(v_inst_135_);
+v___x_144_ = lean_apply_1(v_ofNat_143_, v___x_137_);
+return v___x_144_;
 }
-case 2:
-{
-lean_object* v_k_149_; lean_object* v___x_150_; 
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_k_149_ = lean_ctor_get(v_x_135_, 0);
-lean_inc(v_k_149_);
-lean_dec_ref_known(v_x_135_, 1);
-v___x_150_ = lean_apply_1(v_h__9_144_, v_k_149_);
-return v___x_150_;
 }
-case 3:
-{
-lean_object* v_i_151_; lean_object* v___x_152_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__1_136_);
-v_i_151_ = lean_ctor_get(v_x_135_, 0);
-lean_inc(v_i_151_);
-lean_dec_ref_known(v_x_135_, 1);
-v___x_152_ = lean_apply_1(v_h__2_137_, v_i_151_);
-return v___x_152_;
 }
-case 4:
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___redArg___boxed(lean_object* v_inst_145_, lean_object* v_k_146_){
+_start:
 {
-lean_object* v_a_153_; lean_object* v___x_154_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_a_153_ = lean_ctor_get(v_x_135_, 0);
-lean_inc_ref(v_a_153_);
-lean_dec_ref_known(v_x_135_, 1);
-v___x_154_ = lean_apply_1(v_h__8_143_, v_a_153_);
-return v___x_154_;
+lean_object* v_res_147_; 
+v_res_147_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_145_, v_k_146_);
+lean_dec(v_k_146_);
+return v_res_147_;
 }
-case 5:
-{
-lean_object* v_a_155_; lean_object* v_b_156_; lean_object* v___x_157_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_a_155_ = lean_ctor_get(v_x_135_, 0);
-lean_inc_ref(v_a_155_);
-v_b_156_ = lean_ctor_get(v_x_135_, 1);
-lean_inc_ref(v_b_156_);
-lean_dec_ref_known(v_x_135_, 2);
-v___x_157_ = lean_apply_2(v_h__3_138_, v_a_155_, v_b_156_);
-return v___x_157_;
 }
-case 6:
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt(lean_object* v_00_u03b1_148_, lean_object* v_inst_149_, lean_object* v_k_150_){
+_start:
 {
-lean_object* v_a_158_; lean_object* v_b_159_; lean_object* v___x_160_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_a_158_ = lean_ctor_get(v_x_135_, 0);
-lean_inc_ref(v_a_158_);
-v_b_159_ = lean_ctor_get(v_x_135_, 1);
-lean_inc_ref(v_b_159_);
-lean_dec_ref_known(v_x_135_, 2);
-v___x_160_ = lean_apply_2(v_h__7_142_, v_a_158_, v_b_159_);
+lean_object* v___x_151_; 
+v___x_151_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_149_, v_k_150_);
+return v___x_151_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___boxed(lean_object* v_00_u03b1_152_, lean_object* v_inst_153_, lean_object* v_k_154_){
+_start:
+{
+lean_object* v_res_155_; 
+v_res_155_ = l_Lean_Grind_CommRing_denoteSInt(v_00_u03b1_152_, v_inst_153_, v_k_154_);
+lean_dec(v_k_154_);
+return v_res_155_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg(lean_object* v_inst_156_, lean_object* v_ctx_157_, lean_object* v_p_158_){
+_start:
+{
+if (lean_obj_tag(v_p_158_) == 0)
+{
+lean_object* v_k_159_; lean_object* v___x_160_; 
+v_k_159_ = lean_ctor_get(v_p_158_, 0);
+lean_inc(v_k_159_);
+lean_dec_ref_known(v_p_158_, 1);
+v___x_160_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_156_, v_k_159_);
+lean_dec(v_k_159_);
 return v___x_160_;
 }
-case 7:
+else
 {
-lean_object* v_a_161_; lean_object* v_b_162_; lean_object* v___x_163_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__5_140_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_a_161_ = lean_ctor_get(v_x_135_, 0);
-lean_inc_ref(v_a_161_);
-v_b_162_ = lean_ctor_get(v_x_135_, 1);
-lean_inc_ref(v_b_162_);
-lean_dec_ref_known(v_x_135_, 2);
-v___x_163_ = lean_apply_2(v_h__4_139_, v_a_161_, v_b_162_);
-return v___x_163_;
-}
-default: 
-{
-lean_object* v_a_164_; lean_object* v_k_165_; lean_object* v___x_166_; 
-lean_dec(v_h__9_144_);
-lean_dec(v_h__8_143_);
-lean_dec(v_h__7_142_);
-lean_dec(v_h__6_141_);
-lean_dec(v_h__4_139_);
-lean_dec(v_h__3_138_);
-lean_dec(v_h__2_137_);
-lean_dec(v_h__1_136_);
-v_a_164_ = lean_ctor_get(v_x_135_, 0);
-lean_inc_ref(v_a_164_);
-v_k_165_ = lean_ctor_get(v_x_135_, 1);
-lean_inc(v_k_165_);
-lean_dec_ref_known(v_x_135_, 2);
-v___x_166_ = lean_apply_2(v_h__5_140_, v_a_164_, v_k_165_);
-return v___x_166_;
+lean_object* v_toAdd_161_; lean_object* v_toMul_162_; lean_object* v_k_163_; lean_object* v_v_164_; lean_object* v_p_165_; lean_object* v___x_166_; lean_object* v___x_167_; lean_object* v___x_168_; lean_object* v___x_169_; lean_object* v___x_170_; 
+v_toAdd_161_ = lean_ctor_get(v_inst_156_, 0);
+lean_inc(v_toAdd_161_);
+v_toMul_162_ = lean_ctor_get(v_inst_156_, 1);
+v_k_163_ = lean_ctor_get(v_p_158_, 0);
+lean_inc(v_k_163_);
+v_v_164_ = lean_ctor_get(v_p_158_, 1);
+lean_inc(v_v_164_);
+v_p_165_ = lean_ctor_get(v_p_158_, 2);
+lean_inc_ref(v_p_165_);
+lean_dec_ref_known(v_p_158_, 3);
+lean_inc_ref_n(v_inst_156_, 2);
+v___x_166_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_156_, v_k_163_);
+lean_dec(v_k_163_);
+v___x_167_ = l_Lean_Grind_CommRing_Mon_denote___redArg(v_inst_156_, v_ctx_157_, v_v_164_);
+lean_inc(v_toMul_162_);
+v___x_168_ = lean_apply_2(v_toMul_162_, v___x_166_, v___x_167_);
+v___x_169_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_156_, v_ctx_157_, v_p_165_);
+v___x_170_ = lean_apply_2(v_toAdd_161_, v___x_168_, v___x_169_);
+return v___x_170_;
 }
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__4_splitter(lean_object* v_motive_167_, lean_object* v_x_168_, lean_object* v_h__1_169_, lean_object* v_h__2_170_, lean_object* v_h__3_171_, lean_object* v_h__4_172_, lean_object* v_h__5_173_, lean_object* v_h__6_174_, lean_object* v_h__7_175_, lean_object* v_h__8_176_, lean_object* v_h__9_177_){
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg___boxed(lean_object* v_inst_171_, lean_object* v_ctx_172_, lean_object* v_p_173_){
 _start:
 {
-switch(lean_obj_tag(v_x_168_))
+lean_object* v_res_174_; 
+v_res_174_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_171_, v_ctx_172_, v_p_173_);
+lean_dec_ref(v_ctx_172_);
+return v_res_174_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS(lean_object* v_00_u03b1_175_, lean_object* v_inst_176_, lean_object* v_ctx_177_, lean_object* v_p_178_){
+_start:
 {
-case 0:
-{
-lean_object* v_k_178_; lean_object* v___x_179_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-v_k_178_ = lean_ctor_get(v_x_168_, 0);
-lean_inc(v_k_178_);
-lean_dec_ref_known(v_x_168_, 1);
-v___x_179_ = lean_apply_1(v_h__1_169_, v_k_178_);
+lean_object* v___x_179_; 
+v___x_179_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_176_, v_ctx_177_, v_p_178_);
 return v___x_179_;
 }
-case 1:
-{
-lean_object* v_k_180_; lean_object* v___x_181_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_k_180_ = lean_ctor_get(v_x_168_, 0);
-lean_inc(v_k_180_);
-lean_dec_ref_known(v_x_168_, 1);
-v___x_181_ = lean_apply_1(v_h__6_174_, v_k_180_);
-return v___x_181_;
 }
-case 2:
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___boxed(lean_object* v_00_u03b1_180_, lean_object* v_inst_181_, lean_object* v_ctx_182_, lean_object* v_p_183_){
+_start:
 {
-lean_object* v_k_182_; lean_object* v___x_183_; 
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_k_182_ = lean_ctor_get(v_x_168_, 0);
-lean_inc(v_k_182_);
-lean_dec_ref_known(v_x_168_, 1);
-v___x_183_ = lean_apply_1(v_h__9_177_, v_k_182_);
-return v___x_183_;
+lean_object* v_res_184_; 
+v_res_184_ = l_Lean_Grind_CommRing_Poly_denoteS(v_00_u03b1_180_, v_inst_181_, v_ctx_182_, v_p_183_);
+lean_dec_ref(v_ctx_182_);
+return v_res_184_;
 }
-case 3:
-{
-lean_object* v_i_184_; lean_object* v___x_185_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__1_169_);
-v_i_184_ = lean_ctor_get(v_x_168_, 0);
-lean_inc(v_i_184_);
-lean_dec_ref_known(v_x_168_, 1);
-v___x_185_ = lean_apply_1(v_h__2_170_, v_i_184_);
-return v___x_185_;
 }
-case 4:
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg(lean_object* v_inst_185_, lean_object* v_ctx_186_, lean_object* v_x_187_){
+_start:
 {
-lean_object* v_a_186_; lean_object* v___x_187_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_a_186_ = lean_ctor_get(v_x_168_, 0);
-lean_inc_ref(v_a_186_);
-lean_dec_ref_known(v_x_168_, 1);
-v___x_187_ = lean_apply_1(v_h__8_176_, v_a_186_);
-return v___x_187_;
-}
-case 5:
+if (lean_obj_tag(v_x_187_) == 0)
 {
-lean_object* v_a_188_; lean_object* v_b_189_; lean_object* v___x_190_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_a_188_ = lean_ctor_get(v_x_168_, 0);
-lean_inc_ref(v_a_188_);
-v_b_189_ = lean_ctor_get(v_x_168_, 1);
-lean_inc_ref(v_b_189_);
-lean_dec_ref_known(v_x_168_, 2);
-v___x_190_ = lean_apply_2(v_h__3_171_, v_a_188_, v_b_189_);
+lean_object* v_ofNat_188_; lean_object* v___x_189_; lean_object* v___x_190_; 
+v_ofNat_188_ = lean_ctor_get(v_inst_185_, 3);
+lean_inc(v_ofNat_188_);
+lean_dec_ref(v_inst_185_);
+v___x_189_ = lean_unsigned_to_nat(0u);
+v___x_190_ = lean_apply_1(v_ofNat_188_, v___x_189_);
 return v___x_190_;
 }
-case 6:
+else
 {
-lean_object* v_a_191_; lean_object* v_b_192_; lean_object* v___x_193_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_a_191_ = lean_ctor_get(v_x_168_, 0);
-lean_inc_ref(v_a_191_);
-v_b_192_ = lean_ctor_get(v_x_168_, 1);
-lean_inc_ref(v_b_192_);
-lean_dec_ref_known(v_x_168_, 2);
-v___x_193_ = lean_apply_2(v_h__7_175_, v_a_191_, v_b_192_);
-return v___x_193_;
-}
-case 7:
-{
-lean_object* v_a_194_; lean_object* v_b_195_; lean_object* v___x_196_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__5_173_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_a_194_ = lean_ctor_get(v_x_168_, 0);
-lean_inc_ref(v_a_194_);
-v_b_195_ = lean_ctor_get(v_x_168_, 1);
-lean_inc_ref(v_b_195_);
-lean_dec_ref_known(v_x_168_, 2);
-v___x_196_ = lean_apply_2(v_h__4_172_, v_a_194_, v_b_195_);
+lean_object* v_toAdd_191_; lean_object* v_head_192_; lean_object* v_tail_193_; lean_object* v___x_194_; lean_object* v___x_195_; lean_object* v___x_196_; 
+v_toAdd_191_ = lean_ctor_get(v_inst_185_, 0);
+lean_inc(v_toAdd_191_);
+v_head_192_ = lean_ctor_get(v_x_187_, 0);
+lean_inc(v_head_192_);
+v_tail_193_ = lean_ctor_get(v_x_187_, 1);
+lean_inc(v_tail_193_);
+lean_dec_ref_known(v_x_187_, 2);
+lean_inc_ref(v_inst_185_);
+v___x_194_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_185_, v_ctx_186_, v_head_192_);
+v___x_195_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_185_, v_ctx_186_, v_tail_193_);
+v___x_196_ = lean_apply_2(v_toAdd_191_, v___x_194_, v___x_195_);
 return v___x_196_;
 }
-default: 
-{
-lean_object* v_a_197_; lean_object* v_k_198_; lean_object* v___x_199_; 
-lean_dec(v_h__9_177_);
-lean_dec(v_h__8_176_);
-lean_dec(v_h__7_175_);
-lean_dec(v_h__6_174_);
-lean_dec(v_h__4_172_);
-lean_dec(v_h__3_171_);
-lean_dec(v_h__2_170_);
-lean_dec(v_h__1_169_);
-v_a_197_ = lean_ctor_get(v_x_168_, 0);
-lean_inc_ref(v_a_197_);
-v_k_198_ = lean_ctor_get(v_x_168_, 1);
-lean_inc(v_k_198_);
-lean_dec_ref_known(v_x_168_, 2);
-v___x_199_ = lean_apply_2(v_h__5_173_, v_a_197_, v_k_198_);
-return v___x_199_;
 }
 }
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__1_splitter___redArg(lean_object* v_a_200_, lean_object* v_h__1_201_, lean_object* v_h__2_202_, lean_object* v_h__3_203_){
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg___boxed(lean_object* v_inst_197_, lean_object* v_ctx_198_, lean_object* v_x_199_){
 _start:
 {
-switch(lean_obj_tag(v_a_200_))
+lean_object* v_res_200_; 
+v_res_200_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_197_, v_ctx_198_, v_x_199_);
+lean_dec_ref(v_ctx_198_);
+return v_res_200_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList(lean_object* v_00_u03b1_201_, lean_object* v_inst_202_, lean_object* v_ctx_203_, lean_object* v_x_204_){
+_start:
 {
-case 0:
-{
-lean_object* v_k_204_; lean_object* v___x_205_; 
-lean_dec(v_h__3_203_);
-lean_dec(v_h__2_202_);
-v_k_204_ = lean_ctor_get(v_a_200_, 0);
-lean_inc(v_k_204_);
-lean_dec_ref_known(v_a_200_, 1);
-v___x_205_ = lean_apply_1(v_h__1_201_, v_k_204_);
+lean_object* v___x_205_; 
+v___x_205_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_202_, v_ctx_203_, v_x_204_);
 return v___x_205_;
 }
-case 3:
-{
-lean_object* v_i_206_; lean_object* v___x_207_; 
-lean_dec(v_h__3_203_);
-lean_dec(v_h__1_201_);
-v_i_206_ = lean_ctor_get(v_a_200_, 0);
-lean_inc(v_i_206_);
-lean_dec_ref_known(v_a_200_, 1);
-v___x_207_ = lean_apply_1(v_h__2_202_, v_i_206_);
-return v___x_207_;
 }
-default: 
-{
-lean_object* v___x_208_; 
-lean_dec(v_h__2_202_);
-lean_dec(v_h__1_201_);
-v___x_208_ = lean_apply_3(v_h__3_203_, v_a_200_, lean_box(0), lean_box(0));
-return v___x_208_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Expr_toPolyS_match__1_splitter(lean_object* v_motive_209_, lean_object* v_a_210_, lean_object* v_h__1_211_, lean_object* v_h__2_212_, lean_object* v_h__3_213_){
+LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___boxed(lean_object* v_00_u03b1_206_, lean_object* v_inst_207_, lean_object* v_ctx_208_, lean_object* v_x_209_){
 _start:
 {
-switch(lean_obj_tag(v_a_210_))
-{
-case 0:
-{
-lean_object* v_k_214_; lean_object* v___x_215_; 
-lean_dec(v_h__3_213_);
-lean_dec(v_h__2_212_);
-v_k_214_ = lean_ctor_get(v_a_210_, 0);
-lean_inc(v_k_214_);
-lean_dec_ref_known(v_a_210_, 1);
-v___x_215_ = lean_apply_1(v_h__1_211_, v_k_214_);
-return v___x_215_;
-}
-case 3:
-{
-lean_object* v_i_216_; lean_object* v___x_217_; 
-lean_dec(v_h__3_213_);
-lean_dec(v_h__1_211_);
-v_i_216_ = lean_ctor_get(v_a_210_, 0);
-lean_inc(v_i_216_);
-lean_dec_ref_known(v_a_210_, 1);
-v___x_217_ = lean_apply_1(v_h__2_212_, v_i_216_);
-return v___x_217_;
-}
-default: 
-{
-lean_object* v___x_218_; 
-lean_dec(v_h__2_212_);
-lean_dec(v_h__1_211_);
-v___x_218_ = lean_apply_3(v_h__3_213_, v_a_210_, lean_box(0), lean_box(0));
-return v___x_218_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___redArg(lean_object* v_inst_219_, lean_object* v_k_220_){
-_start:
-{
-lean_object* v___x_221_; lean_object* v___x_222_; uint8_t v___x_223_; 
-v___x_221_ = lean_unsigned_to_nat(0u);
-v___x_222_ = lean_obj_once(&l_Lean_Grind_CommRing_Expr_toPolyS___closed__2, &l_Lean_Grind_CommRing_Expr_toPolyS___closed__2_once, _init_l_Lean_Grind_CommRing_Expr_toPolyS___closed__2);
-v___x_223_ = lean_int_dec_lt(v_k_220_, v___x_222_);
-if (v___x_223_ == 0)
-{
-lean_object* v_ofNat_224_; lean_object* v___x_225_; lean_object* v___x_226_; 
-v_ofNat_224_ = lean_ctor_get(v_inst_219_, 3);
-lean_inc(v_ofNat_224_);
-lean_dec_ref(v_inst_219_);
-v___x_225_ = lean_nat_abs(v_k_220_);
-v___x_226_ = lean_apply_1(v_ofNat_224_, v___x_225_);
-return v___x_226_;
-}
-else
-{
-lean_object* v_ofNat_227_; lean_object* v___x_228_; 
-v_ofNat_227_ = lean_ctor_get(v_inst_219_, 3);
-lean_inc(v_ofNat_227_);
-lean_dec_ref(v_inst_219_);
-v___x_228_ = lean_apply_1(v_ofNat_227_, v___x_221_);
-return v___x_228_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___redArg___boxed(lean_object* v_inst_229_, lean_object* v_k_230_){
-_start:
-{
-lean_object* v_res_231_; 
-v_res_231_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_229_, v_k_230_);
-lean_dec(v_k_230_);
-return v_res_231_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt(lean_object* v_00_u03b1_232_, lean_object* v_inst_233_, lean_object* v_k_234_){
-_start:
-{
-lean_object* v___x_235_; 
-v___x_235_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_233_, v_k_234_);
-return v___x_235_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_denoteSInt___boxed(lean_object* v_00_u03b1_236_, lean_object* v_inst_237_, lean_object* v_k_238_){
-_start:
-{
-lean_object* v_res_239_; 
-v_res_239_ = l_Lean_Grind_CommRing_denoteSInt(v_00_u03b1_236_, v_inst_237_, v_k_238_);
-lean_dec(v_k_238_);
-return v_res_239_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg(lean_object* v_inst_240_, lean_object* v_ctx_241_, lean_object* v_p_242_){
-_start:
-{
-if (lean_obj_tag(v_p_242_) == 0)
-{
-lean_object* v_k_243_; lean_object* v___x_244_; 
-v_k_243_ = lean_ctor_get(v_p_242_, 0);
-lean_inc(v_k_243_);
-lean_dec_ref_known(v_p_242_, 1);
-v___x_244_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_240_, v_k_243_);
-lean_dec(v_k_243_);
-return v___x_244_;
-}
-else
-{
-lean_object* v_toAdd_245_; lean_object* v_toMul_246_; lean_object* v_k_247_; lean_object* v_v_248_; lean_object* v_p_249_; lean_object* v___x_250_; lean_object* v___x_251_; lean_object* v___x_252_; lean_object* v___x_253_; lean_object* v___x_254_; 
-v_toAdd_245_ = lean_ctor_get(v_inst_240_, 0);
-lean_inc(v_toAdd_245_);
-v_toMul_246_ = lean_ctor_get(v_inst_240_, 1);
-v_k_247_ = lean_ctor_get(v_p_242_, 0);
-lean_inc(v_k_247_);
-v_v_248_ = lean_ctor_get(v_p_242_, 1);
-lean_inc(v_v_248_);
-v_p_249_ = lean_ctor_get(v_p_242_, 2);
-lean_inc_ref(v_p_249_);
-lean_dec_ref_known(v_p_242_, 3);
-lean_inc_ref_n(v_inst_240_, 2);
-v___x_250_ = l_Lean_Grind_CommRing_denoteSInt___redArg(v_inst_240_, v_k_247_);
-lean_dec(v_k_247_);
-v___x_251_ = l_Lean_Grind_CommRing_Mon_denote___redArg(v_inst_240_, v_ctx_241_, v_v_248_);
-lean_inc(v_toMul_246_);
-v___x_252_ = lean_apply_2(v_toMul_246_, v___x_250_, v___x_251_);
-v___x_253_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_240_, v_ctx_241_, v_p_249_);
-v___x_254_ = lean_apply_2(v_toAdd_245_, v___x_252_, v___x_253_);
-return v___x_254_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg___boxed(lean_object* v_inst_255_, lean_object* v_ctx_256_, lean_object* v_p_257_){
-_start:
-{
-lean_object* v_res_258_; 
-v_res_258_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_255_, v_ctx_256_, v_p_257_);
-lean_dec_ref(v_ctx_256_);
-return v_res_258_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS(lean_object* v_00_u03b1_259_, lean_object* v_inst_260_, lean_object* v_ctx_261_, lean_object* v_p_262_){
-_start:
-{
-lean_object* v___x_263_; 
-v___x_263_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_260_, v_ctx_261_, v_p_262_);
-return v___x_263_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___boxed(lean_object* v_00_u03b1_264_, lean_object* v_inst_265_, lean_object* v_ctx_266_, lean_object* v_p_267_){
-_start:
-{
-lean_object* v_res_268_; 
-v_res_268_ = l_Lean_Grind_CommRing_Poly_denoteS(v_00_u03b1_264_, v_inst_265_, v_ctx_266_, v_p_267_);
-lean_dec_ref(v_ctx_266_);
-return v_res_268_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_denoteS_match__1_splitter___redArg(lean_object* v_p_269_, lean_object* v_h__1_270_, lean_object* v_h__2_271_){
-_start:
-{
-if (lean_obj_tag(v_p_269_) == 0)
-{
-lean_object* v_k_272_; lean_object* v___x_273_; 
-lean_dec(v_h__2_271_);
-v_k_272_ = lean_ctor_get(v_p_269_, 0);
-lean_inc(v_k_272_);
-lean_dec_ref_known(v_p_269_, 1);
-v___x_273_ = lean_apply_1(v_h__1_270_, v_k_272_);
-return v___x_273_;
-}
-else
-{
-lean_object* v_k_274_; lean_object* v_v_275_; lean_object* v_p_276_; lean_object* v___x_277_; 
-lean_dec(v_h__1_270_);
-v_k_274_ = lean_ctor_get(v_p_269_, 0);
-lean_inc(v_k_274_);
-v_v_275_ = lean_ctor_get(v_p_269_, 1);
-lean_inc(v_v_275_);
-v_p_276_ = lean_ctor_get(v_p_269_, 2);
-lean_inc_ref(v_p_276_);
-lean_dec_ref_known(v_p_269_, 3);
-v___x_277_ = lean_apply_3(v_h__2_271_, v_k_274_, v_v_275_, v_p_276_);
-return v___x_277_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_denoteS_match__1_splitter(lean_object* v_motive_278_, lean_object* v_p_279_, lean_object* v_h__1_280_, lean_object* v_h__2_281_){
-_start:
-{
-if (lean_obj_tag(v_p_279_) == 0)
-{
-lean_object* v_k_282_; lean_object* v___x_283_; 
-lean_dec(v_h__2_281_);
-v_k_282_ = lean_ctor_get(v_p_279_, 0);
-lean_inc(v_k_282_);
-lean_dec_ref_known(v_p_279_, 1);
-v___x_283_ = lean_apply_1(v_h__1_280_, v_k_282_);
-return v___x_283_;
-}
-else
-{
-lean_object* v_k_284_; lean_object* v_v_285_; lean_object* v_p_286_; lean_object* v___x_287_; 
-lean_dec(v_h__1_280_);
-v_k_284_ = lean_ctor_get(v_p_279_, 0);
-lean_inc(v_k_284_);
-v_v_285_ = lean_ctor_get(v_p_279_, 1);
-lean_inc(v_v_285_);
-v_p_286_ = lean_ctor_get(v_p_279_, 2);
-lean_inc_ref(v_p_286_);
-lean_dec_ref_known(v_p_279_, 3);
-v___x_287_ = lean_apply_3(v_h__2_281_, v_k_284_, v_v_285_, v_p_286_);
-return v___x_287_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg(lean_object* v_inst_288_, lean_object* v_ctx_289_, lean_object* v_x_290_){
-_start:
-{
-if (lean_obj_tag(v_x_290_) == 0)
-{
-lean_object* v_ofNat_291_; lean_object* v___x_292_; lean_object* v___x_293_; 
-v_ofNat_291_ = lean_ctor_get(v_inst_288_, 3);
-lean_inc(v_ofNat_291_);
-lean_dec_ref(v_inst_288_);
-v___x_292_ = lean_unsigned_to_nat(0u);
-v___x_293_ = lean_apply_1(v_ofNat_291_, v___x_292_);
-return v___x_293_;
-}
-else
-{
-lean_object* v_toAdd_294_; lean_object* v_head_295_; lean_object* v_tail_296_; lean_object* v___x_297_; lean_object* v___x_298_; lean_object* v___x_299_; 
-v_toAdd_294_ = lean_ctor_get(v_inst_288_, 0);
-lean_inc(v_toAdd_294_);
-v_head_295_ = lean_ctor_get(v_x_290_, 0);
-lean_inc(v_head_295_);
-v_tail_296_ = lean_ctor_get(v_x_290_, 1);
-lean_inc(v_tail_296_);
-lean_dec_ref_known(v_x_290_, 2);
-lean_inc_ref(v_inst_288_);
-v___x_297_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_288_, v_ctx_289_, v_head_295_);
-v___x_298_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_288_, v_ctx_289_, v_tail_296_);
-v___x_299_ = lean_apply_2(v_toAdd_294_, v___x_297_, v___x_298_);
-return v___x_299_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg___boxed(lean_object* v_inst_300_, lean_object* v_ctx_301_, lean_object* v_x_302_){
-_start:
-{
-lean_object* v_res_303_; 
-v_res_303_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_300_, v_ctx_301_, v_x_302_);
-lean_dec_ref(v_ctx_301_);
-return v_res_303_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList(lean_object* v_00_u03b1_304_, lean_object* v_inst_305_, lean_object* v_ctx_306_, lean_object* v_x_307_){
-_start:
-{
-lean_object* v___x_308_; 
-v___x_308_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_305_, v_ctx_306_, v_x_307_);
-return v___x_308_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___boxed(lean_object* v_00_u03b1_309_, lean_object* v_inst_310_, lean_object* v_ctx_311_, lean_object* v_x_312_){
-_start:
-{
-lean_object* v_res_313_; 
-v_res_313_ = l_Lean_Grind_CommRing_Poly_denoteSList(v_00_u03b1_309_, v_inst_310_, v_ctx_311_, v_x_312_);
-lean_dec_ref(v_ctx_311_);
-return v_res_313_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_NonnegList_match__1_splitter___redArg(lean_object* v_x_314_, lean_object* v_h__1_315_, lean_object* v_h__2_316_){
-_start:
-{
-if (lean_obj_tag(v_x_314_) == 0)
-{
-lean_object* v___x_317_; lean_object* v___x_318_; 
-lean_dec(v_h__2_316_);
-v___x_317_ = lean_box(0);
-v___x_318_ = lean_apply_1(v_h__1_315_, v___x_317_);
-return v___x_318_;
-}
-else
-{
-lean_object* v_head_319_; lean_object* v_tail_320_; lean_object* v___x_321_; 
-lean_dec(v_h__1_315_);
-v_head_319_ = lean_ctor_get(v_x_314_, 0);
-lean_inc(v_head_319_);
-v_tail_320_ = lean_ctor_get(v_x_314_, 1);
-lean_inc(v_tail_320_);
-lean_dec_ref_known(v_x_314_, 2);
-v___x_321_ = lean_apply_2(v_h__2_316_, v_head_319_, v_tail_320_);
-return v___x_321_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Grind_Ring_CommSemiringAdapter_0__Lean_Grind_CommRing_Poly_NonnegList_match__1_splitter(lean_object* v_motive_322_, lean_object* v_x_323_, lean_object* v_h__1_324_, lean_object* v_h__2_325_){
-_start:
-{
-if (lean_obj_tag(v_x_323_) == 0)
-{
-lean_object* v___x_326_; lean_object* v___x_327_; 
-lean_dec(v_h__2_325_);
-v___x_326_ = lean_box(0);
-v___x_327_ = lean_apply_1(v_h__1_324_, v___x_326_);
-return v___x_327_;
-}
-else
-{
-lean_object* v_head_328_; lean_object* v_tail_329_; lean_object* v___x_330_; 
-lean_dec(v_h__1_324_);
-v_head_328_ = lean_ctor_get(v_x_323_, 0);
-lean_inc(v_head_328_);
-v_tail_329_ = lean_ctor_get(v_x_323_, 1);
-lean_inc(v_tail_329_);
-lean_dec_ref_known(v_x_323_, 2);
-v___x_330_ = lean_apply_2(v_h__2_325_, v_head_328_, v_tail_329_);
-return v___x_330_;
-}
+lean_object* v_res_210_; 
+v_res_210_ = l_Lean_Grind_CommRing_Poly_denoteSList(v_00_u03b1_206_, v_inst_207_, v_ctx_208_, v_x_209_);
+lean_dec_ref(v_ctx_208_);
+return v_res_210_;
 }
 }
 lean_object* runtime_initialize_Init_Grind_Ring_Envelope(uint8_t builtin);

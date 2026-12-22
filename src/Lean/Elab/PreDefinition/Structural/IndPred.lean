@@ -82,9 +82,10 @@ partial def replaceIndPredRecApps (recArgInfos : Array RecArgInfo) (positions : 
       if recArgInfos.all (fun i => !recArgHasLooseBVarsAt i.fnName i.recArgPos e) then
         return ← processApp e
       trace[Elab.definition.structural] "matcherApp before adding below transformation:\n{matcherApp.toExpr}"
-      let nrealParams := recArgInfos[0]!.indGroupInst.params.size
+      let indGroupInst := recArgInfos[0]!.indGroupInst
+      let nrealParams := indGroupInst.params.size
       let matcherResult ← controlAt MetaM fun g =>
-        IndPredBelow.mkBelowMatcher matcherApp params nrealParams ctx fun ctx e =>
+        IndPredBelow.mkBelowMatcher matcherApp indGroupInst.levels params nrealParams ctx fun ctx e =>
           g (loop ctx e)
       if let some (newApp, addMatcher) := matcherResult then
         modifyThe (Array (MetaM Unit)) (·.push addMatcher)

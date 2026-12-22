@@ -798,7 +798,7 @@ where
         | #[.atom info' str] =>
           emitLeading info'
           let ty? ← typeFromInfo <| deepestNodes trees fun ci i _ =>
-            if i.stx == stx then some (ci, i) else none
+            if isInfoFor stx i then some (ci, i) else none
           emit str (some <| .literal kind ty?)
           emitTrailing info'
           emitTrailing info
@@ -810,7 +810,7 @@ where
       -- TODO: find projections in the info tree as well as syntactically (see comment on
       -- `identProjKind`)
       let docInfo? ← toDocInfo <| deepestNodes trees fun ci i _ =>
-        if i.stx == stx then some (ci, i) else none
+        if isInfoFor stx i then some (ci, i) else none
       emitLeading info
       emit str.toString docInfo?
       emitTrailing info
@@ -819,6 +819,15 @@ where
       emit str (some .keyword)
       emitTrailing info
     | .missing => return
+
+  /--
+  Checks whether `i` describes the occurrence `stx` in the highlighted code.
+
+  The default `BEq` instance for syntax ignores source positions, so the source ranges distinguish
+  occurrences that have the same text.
+  -/
+  isInfoFor (stx : Syntax) (i : Info) : Bool :=
+    i.stx.getRange? == stx.getRange? && i.stx == stx
 
   emit (code : String) (info? : Option DocHighlight := none) : StateT DocCode m Unit :=
     modify (fun st => st.push code info?)
@@ -1362,7 +1371,7 @@ def suggestName (code : VersoCode) : DocM (Array CodeSuggestion) := do
     | _ =>
     if let some (_, []) := (← resolveLocalName stx.getId) then
       suggestions := suggestions.push <| .mk ``name none none
-    else if stx.getId.components.length == 1 then
+    else if stx.getId.hasSingleComponent then
       suggestions := suggestions.push <| .mk ``given none none
   return suggestions
 
@@ -1550,3 +1559,23 @@ def suggestModule (code : VersoCode) : DocM (Array CodeSuggestion) := do
   if moduleNames.any (·.toString == s) then
     return #[.mk ``module none none]
   else return #[]
+
+private def renderCodeBlockMd (info : String)
+    (goB : Block ElabInline ElabBlock → MarkdownM (Array String))
+    (content : Array (Block ElabInline ElabBlock)) : MarkdownM (Array String) := do
+  match content with
+  | #[.code str] => return codeBlockLines str info
+  | _ => return joinBlocks (← content.mapM goB)
+
+/--
+Renders an elaborated Lean command block as a Markdown `lean` fenced code block.
+-/
+@[builtin_doc_block_md]
+def renderLeanBlockMd : BlockMdRendererOf Data.LeanBlock := fun _goI goB _data content =>
+  renderCodeBlockMd "lean" goB content
+/--
+Renders an elaborated Lean term block as a Markdown `lean` fenced code block.
+-/
+@[builtin_doc_block_md]
+def renderLeanTermMd : BlockMdRendererOf Data.LeanTerm := fun _goI goB _data content =>
+  renderCodeBlockMd "lean" goB content

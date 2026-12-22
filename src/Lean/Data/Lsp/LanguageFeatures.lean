@@ -498,11 +498,6 @@ def SemanticTokenType.names : Array String :=
 def SemanticTokenType.toNat (tokenType : SemanticTokenType) : Nat :=
   tokenType.ctorIdx
 
--- sanity check
-example {v : SemanticTokenType} : open SemanticTokenType in
-    names[v.toNat]?.map (toString <| toJson ·) = some (toString <| toJson v) := by
-  cases v <;> native_decide
-
 /--
 The semantic token modifiers that the LSP specification includes by default, followed by Lean's own.
 The only standard modifier used by Lean is `documentation`. The others are available to users who
@@ -545,20 +540,11 @@ def SemanticTokenModifier.names : Array String :=
 def SemanticTokenModifier.toNat (modifier : SemanticTokenModifier) : Nat :=
   modifier.ctorIdx
 
--- sanity check
-example {v : SemanticTokenModifier} : open SemanticTokenModifier in
-    names[v.toNat]?.map (toString <| toJson ·) = some (toString <| toJson v) := by
-  cases v <;> native_decide
-
 /-- Every modifier, in the order of `names`. -/
 def SemanticTokenModifier.all : Array SemanticTokenModifier :=
   #[.declaration, .definition, .readonly, .static, .deprecated, .abstract,
     .async, .modification, .documentation, .defaultLibrary,
     .markupBold, .markupItalic, .markupSyntax]
-
--- sanity check
-example : SemanticTokenModifier.all.map (·.toNat) = Array.range SemanticTokenModifier.names.size := by
-  native_decide
 
 /--
 A set of semantic token modifiers.
@@ -669,13 +655,20 @@ inductive FoldingRangeKind where
   kind is a Lean-specific extension of LSP.
   -/
   | proof
+  /--
+  Code that importers of the module cannot see: the value of a public declaration that is not
+  exposed, or, in `$/lean/extraFoldingRanges`, a run of commands whose declarations are all private
+  or that are commands such as `#eval`. This kind is a Lean-specific extension of LSP.
+  -/
+  | «private»
 
 instance : ToJson FoldingRangeKind where
   toJson
-    | FoldingRangeKind.comment => "comment"
-    | FoldingRangeKind.imports => "imports"
-    | FoldingRangeKind.region  => "region"
-    | FoldingRangeKind.proof   => "proof"
+    | FoldingRangeKind.comment   => "comment"
+    | FoldingRangeKind.imports   => "imports"
+    | FoldingRangeKind.region    => "region"
+    | FoldingRangeKind.proof     => "proof"
+    | FoldingRangeKind.«private» => "private"
 
 structure FoldingRange where
   startLine : Nat
@@ -856,6 +849,14 @@ structure ColorInformation where
   deriving FromJson, ToJson
 
 structure DocumentColorOptions extends WorkDoneProgressOptions where
+  deriving FromJson, ToJson
+
+structure DocumentFormattingParams where
+  -- Missing: `options: FormattingOptions`
+  textDocument : TextDocumentIdentifier
+  deriving FromJson, ToJson
+
+structure DocumentFormattingOptions where
   deriving FromJson, ToJson
 
 end Lsp

@@ -150,10 +150,11 @@ used to short-circuit the equality check for pointer-equal input.
 This is only correct if pointer-equal values of `α` are equal. This is not the case if values of `α`
 can contain types or type formers, because these are erased at runtime. For example, `True` and
 `False` have the same runtime representation, but `withPtrEq True False (fun _ => false) _` must
-return `false`. Therefore, the compiler refuses to compile a definition that uses `withPtrEq` unless
-it can check that values of `α` cannot contain types or type formers. In particular, `withPtrEq`
-cannot be used polymorphically: it can be used at types such as `List Nat` or `Fin n`, but not at
-`List β` if `β` is a type variable.
+return `false`. It is also not the case if values of `α` can contain functions, because closures can
+capture erased values. Therefore, the compiler refuses to compile a definition that uses `withPtrEq`
+unless it can check that values of `α` cannot contain types, type formers or functions. In
+particular, `withPtrEq` cannot be used polymorphically: it can be used at types such as `List Nat`
+or `Fin n`, but not at `List β` if `β` is a type variable.
 
 Use `withPtrEqUnsafe` to bypass this check.
 -/

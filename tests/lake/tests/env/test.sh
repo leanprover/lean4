@@ -40,6 +40,7 @@ test_out "foo" env env -u LAKE_CACHE_DIR ELAN_HOME=/ ELAN_TOOLCHAIN=foo \
 LAKE_CONFIG=foo test_eq "foo" env printenv LAKE_CONFIG
 LAKE_CACHE_DIR=foo test_eq "foo" env printenv LAKE_CACHE_DIR
 LAKE_CACHE_SERVICE=foo test_eq "foo" env printenv LAKE_CACHE_SERVICE
+LAKE_CACHE_SESSION_TOKEN=foo test_eq "foo" env printenv LAKE_CACHE_SESSION_TOKEN
 LEAN_GITHASH=foo test_eq "foo" env printenv LEAN_GITHASH
 LEAN_AR=foo test_eq "foo" env printenv LEAN_AR
 LEAN_CC=foo test_eq "foo" env printenv LEAN_CC

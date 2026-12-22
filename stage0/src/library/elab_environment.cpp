@@ -26,6 +26,8 @@ elab_environment elab_environment::add(declaration const & d, bool check) const 
 
 extern "C" LEAN_EXPORT object * lean_elab_add_decl(object * env, size_t max_heartbeat, size_t max_rec_depth,
     object * decl, object * opt_cancel_tk) {
+    // Whether the kernel runs on the elaboration thread must not affect the elaborator's limit.
+    scope_restore_num_heartbeats s0;
     scope_max_heartbeat s(max_heartbeat);
     scope_max_rec_depth s2(max_rec_depth);
     scope_cancel_tk s3(is_scalar(opt_cancel_tk) ? nullptr : cnstr_get(opt_cancel_tk, 0));
@@ -40,9 +42,9 @@ extern "C" LEAN_EXPORT object * lean_elab_add_decl_without_checking(object * env
         });
 }
 
-extern "C" obj_res lean_elab_environment_to_kernel_env(obj_arg);
+extern "C" obj_res lean_elab_environment_to_kernel_env(b_obj_arg);
 environment elab_environment::to_kernel_env() const {
-    return environment(lean_elab_environment_to_kernel_env(to_obj_arg()));
+    return environment(lean_elab_environment_to_kernel_env(raw()));
 }
 
 extern "C" LEAN_EXPORT lean_object * lean_kernel_is_def_eq(lean_object * obj_env, lean_object * lctx, lean_object * a, lean_object * b) {

@@ -62,11 +62,12 @@ Returns `true` if a name with last component `s` may be a reserved name.
 def isReservedNameCandidate (env : Environment) (s : String) : Bool :=
   reservedNamePredsExt.getState env |>.any (·.isCandidate s)
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Returns `true` if `name` is a reserved name.
 -/
 @[export lean_is_reserved_name]
-def isReservedName (env : Environment) (name : Name) : Bool :=
+def isReservedName (env : @& Environment) (name : @& Name) : Bool :=
   match name with
   | .str _ s => reservedNamePredsExt.getState env |>.any fun p => p.isCandidate s && p.isReserved env name
   | _ => false
@@ -682,9 +683,8 @@ where
   unresolveNameCore (view? : Option MacroScopesView) (n : Name) : OptionT m Name := do
     guard <| !n.hasMacroScopes
     let n := privateToUserName n
-    let mut revComponents := n.componentsRev
     let mut candidate := Name.anonymous
-    for cmpt in revComponents do
+    for cmpt in n.revIter do
       candidate := Name.appendCore cmpt candidate
       try
         return ← tryResolve view? candidate

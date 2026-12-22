@@ -258,6 +258,7 @@ v___x_77_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_77_, 0, v___x_76_);
 v___x_78_ = lean_uint64_to_nat(v_javascriptHash_67_);
 v___x_79_ = l_Lean_bignumToJson(v___x_78_);
+lean_dec(v___x_78_);
 v___x_80_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_80_, 0, v___x_77_);
 lean_ctor_set(v___x_80_, 1, v___x_79_);

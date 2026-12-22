@@ -879,7 +879,9 @@ where
 
   emitTag (fvarId : FVarId) : EmitM Unit := do
     let type ← getType fvarId
-    if type.isObj then do
+    if type == ImpureType.object then
+      emitCApp1 "lean_ptr_tag" fvarId
+    else if type.isObj then do
       emitCApp1 "lean_obj_tag" fvarId
     else
       emit fvarId

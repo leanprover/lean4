@@ -1,5 +1,6 @@
 UInt8: 256 values, 0 failures
 UInt16: 65536 values, 0 failures
-UInt32: 2097 values, 0 failures
-UInt64: 2193 values, 0 failures
-USize: 2193 values, 0 failures
+UInt32: 2100 values, 0 failures
+UInt64: 2196 values, 0 failures
+USize: 2196 values, 0 failures
+Nat: 2394 values, 0 failures

@@ -1,7 +1,7 @@
 # prints `<function> <tables>` for each function of the C file, without the suffix `___redArg`
 tables() {
   awk '/^(LEAN_EXPORT|static) .*\{$/ {f = $0; sub(/\(.*/, "", f); sub(/.* /, "", f); sub(/___redArg$/, "", f)}
-       /static const void \* const lean_goto_/ {n[f]++}
+       /static const void \* const .*_match_[0-9]+\[\]/ {n[f]++}
        END {for (f in n) print f, n[f]}' computed_goto_diff.lean.c | sort
 }
 # the same list from the comments `-- <n> table`; `f'` never has a table

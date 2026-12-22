@@ -125,7 +125,7 @@ structure State where
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
-  /-- The number of label tables emitted for `@[computed_goto]`, which keeps label names unique. -/
+  /-- The number of label tables emitted for `@[computed_goto]` in the current function. -/
   gotoTables : Nat := 0
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
@@ -903,7 +903,7 @@ where
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
-            emitGotoLabel table? (toString info.cidx)
+            emitGotoLabel table? s!"case_{info.cidx}"
             emitCode k
           | .default k =>
             emitLn "default: ";
@@ -920,11 +920,11 @@ where
     let some numCtors := numCtors? | return none
     let idx := (← get).gotoTables
     modify fun s => { s with gotoTables := idx + 1 }
-    let table := s!"lean_goto_{idx}"
+    let table := s!"{← toCName (← getCurrFn)}_match_{idx}"
     let mut labels := Array.replicate numCtors s!"&&{table}_default"
     for alt in alts do
       if let .ctorAlt info .. := alt then
-        labels := labels.set! info.cidx s!"&&{table}_{info.cidx}"
+        labels := labels.set! info.cidx s!"&&{table}_case_{info.cidx}"
     emitLn "#if defined(__GNUC__)"
     emit "{ static const void * const "; emit table; emit "[] = {"
     emit (", ".intercalate labels.toList); emitLn "};"
@@ -1022,6 +1022,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
       -- goto marker for tail recursion
       emitLn "_start:"
+      modify fun s => { s with gotoTables := 0 }
       withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do
         emitCode code
 

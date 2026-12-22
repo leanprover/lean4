@@ -17,6 +17,7 @@ import Lean.Compiler.ClosedTermCache
 import Lean.Runtime
 import Lean.Compiler.LCNF.Internalize
 import Lean.Compiler.InitAttr
+import Lean.Compiler.ComputedGotoAttr
 import Init.Omega
 import Init.While
 import Lean.Compiler.LCNF.SimpCase
@@ -124,6 +125,8 @@ structure State where
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
+  /-- The number of label tables emitted for `@[computed_goto]`, which keeps label names unique. -/
+  gotoTables : Nat := 0
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
 
@@ -890,20 +893,42 @@ where
       emitLn "else"
       emitCode e
     | none =>
+      let exhaustive ← coversAllCtors cs.alts
+      let table? ← if exhaustive then emitGotoTable? cs else pure none
       emit "switch("; emitTag cs.discr; emitLn ")"
       withEmitBlock do
-        let exhaustive ← coversAllCtors cs.alts
         let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
+            if let some table := table? then
+              emitLn "#if defined(__GNUC__)"
+              emit table; emit "_"; emit info.cidx; emitLn ":"
+              emitLn "#endif"
             emitCode k
           | .default k =>
             emitLn "default: ";
             emitCode k
         if exhaustive then
           emitLn "default: LEAN_UNREACHABLE();"
+
+  emitGotoTable? (cs : Cases .impure) : EmitM (Option String) := do
+    unless hasComputedGotoAttribute (← getEnv) (← read).currFn do return none
+    if (← getType cs.discr).isObj then return none
+    let idx := (← get).gotoTables
+    modify fun s => { s with gotoTables := idx + 1 }
+    let table := s!"lean_goto_{idx}"
+    let mut labels := Array.replicate cs.alts.size ""
+    for alt in cs.alts do
+      if let .ctorAlt info .. := alt then
+        labels := labels.set! info.cidx s!"&&{table}_{info.cidx}"
+    emitLn "#if defined(__GNUC__)"
+    emit "{ static const void * const "; emit table; emit "[] = {"
+    emit (", ".intercalate labels.toList); emitLn "};"
+    emit "goto *"; emit table; emit "["; emitTag cs.discr; emitLn "]; }"
+    emitLn "#endif"
+    return some table
 
   coversAllCtors (alts : Array (Alt .impure)) : EmitM Bool := do
     let some (Alt.ctorAlt info ..) := alts[0]? | return false

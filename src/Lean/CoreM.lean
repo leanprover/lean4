@@ -790,6 +790,10 @@ def logSnapshotTask (task : Language.SnapshotTask Language.SnapshotTree) : CoreM
 /--
 Marks `a`, about to be captured by a new task, as persistent when compiling on the command line
 (`internal.cmdlineSnapshots`).
+
+`a` should not reach tasks of short-lived results, such as snapshot tasks or the lazy info trees of
+`Elab.InfoState`: the runtime makes the result of a persistent task persistent as well once it is
+computed, so these results would no longer be freed.
 -/
 def markPersistentForAsync {α : Type} (a : α) (opts : Options) : BaseIO Unit := do
   if internal.cmdlineSnapshots.get opts then
@@ -808,7 +812,7 @@ def wrapAsync {α : Type} (act : α → CoreM β) (cancelTk? : Option IO.CancelT
   let st := { st with auxDeclNGen := childDeclNGen, ngen := childNGen }
   let ctx ← read
   let ctx := { ctx with cancelTk? }
-  markPersistentForAsync st ctx.options
+  markPersistentForAsync { st with snapshotTasks := #[], infoState := {} } ctx.options
   markPersistentForAsync ctx ctx.options
   let heartbeats := (← IO.getNumHeartbeats) - ctx.initHeartbeats
   return fun a => withCurrHeartbeats (do

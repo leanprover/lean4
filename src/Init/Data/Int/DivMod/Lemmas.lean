@@ -743,6 +743,8 @@ theorem one_emod {b : Int} : 1 % b = if b.natAbs = 1 then 0 else 1 := by
 
 @[simp] theorem neg_emod_two (i : Int) : -i % 2 = i % 2 := by omega
 
+theorem natAbs_mod_two (i : Int) : i.natAbs % 2 = (i % 2).toNat := by omega
+
 /-! ### properties of `/` and `%` -/
 
 theorem mul_ediv_cancel_of_dvd {a b : Int} (H : b ∣ a) : b * (a / b) = a :=
@@ -2990,7 +2992,7 @@ protected theorem dvd_eq_true_of_mod_eq_zero {a b : Int} (h : b % a == 0) : (a �
   simp [Int.dvd_of_emod_eq_zero, eq_of_beq h]
 
 protected theorem dvd_eq_false_of_mod_ne_zero {a b : Int} (h : b % a != 0) : (a ∣ b) = False := by
-  simp [eq_of_beq] at h
+  simp at h
   simp [Int.dvd_iff_emod_eq_zero, h]
 
 theorem ext_ediv_emod {n a b : Int} (h0 : a / n = b / n) (h1 : a % n = b % n) : a = b :=

@@ -14,7 +14,6 @@ public import Lean.Data.NameTrie
 public import Lean.Setup
 public import Lean.LocalContext
 public import Lean.Util.Path
-public import Lean.Util.FindExpr
 public import Lean.Util.Profile
 public import Lean.Util.InstantiateLevelParams
 public import Lean.Util.FoldConsts
@@ -157,8 +156,10 @@ structure EnvironmentHeader where
   isModule     : Bool         := false
   /-- Direct imports -/
   imports      : Array Import := #[]
-  /-- Compacted regions for all imported modules. Objects in compacted memory regions do no require any memory management. -/
+  /-- Compacted regions for all imported modules. Objects in these regions are not reference counted. -/
   regions      : Array CompactedRegion := #[]
+  /-- Whether the imported regions are guaranteed to stay mapped until process exit. -/
+  importsPermanent : Bool := false
   /--
   Direct and transitive imports. Modules are given with their effective import modifiers, not their
   original ones. Each module is listed at most once. The index of a module in the array equals the
@@ -741,6 +742,11 @@ def trackedGen (env : Environment) : Nat :=
 def header (env : Environment) : EnvironmentHeader :=
   -- can be assumed to be in sync with `env.checked`; see `setMainModule`, the only modifier of the header
   env.base.private.header
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_environment_imports_permanent]
+private def importsPermanent (env : @& Environment) : Bool :=
+  env.header.importsPermanent
 
 def imports (env : Environment) : Array Import :=
   env.header.imports
@@ -2181,8 +2187,9 @@ def readModuleData (fname : @& System.FilePath) : IO (ModuleData × CompactedReg
   unsafe CompactedRegion.read fname #[]
 
 /--
-  Free compacted regions of imports. No live references to imported objects may exist at the time of invocation; in
-  particular, `env` should be the last reference to any `Environment` derived from these imports. -/
+  Free compacted regions of imports. Requires `env.header.importsPermanent = false`.
+  No live references to imported objects may remain. In particular, `env` should be the last
+  reference to any `Environment` derived from these imports. -/
 @[noinline, export lean_environment_free_regions]
 unsafe def Environment.freeRegions (env : Environment) : IO Unit :=
   /-
@@ -2874,8 +2881,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
     extGens         := ← EnvExtension.ensureGensArraySize #[]
     header     := {
       trustLevel, imports, moduleData, isModule
-      modules      := modules.map (·.toEffectiveImport)
-      regions      := modules.flatMap (·.parts.map (·.2)) ++ modules.flatMap (·.irParts.map (·.2))
+      modules          := modules.map (·.toEffectiveImport)
+      regions          := modules.flatMap (·.parts.map (·.2)) ++ modules.flatMap (·.irParts.map (·.2))
+      importsPermanent := leakEnv
     }
   }
   let publicBase := { privateBase with constants := { map₁ := publicImported }, header.regions := #[] }

@@ -14,6 +14,7 @@ public import Lean.Elab.PreDefinition.Structural.IndPred
 public import Lean.Elab.PreDefinition.Structural.Eqns
 public import Lean.Elab.PreDefinition.Structural.SmartUnfolding
 public import Lean.Meta.Tactic.TryThis
+import Lean.Meta.IndPredBelow
 
 public section
 
@@ -46,7 +47,7 @@ private def elimMutualRecursion (preDefs : Array PreDefinition) (fixedParamPerms
   let positions : Positions := .groupAndSort (·.indIdx) recArgInfos (Array.range indInfo.numTypeFormers)
   trace[Elab.definition.structural] "assignments of type formers of {indInfo.name} to functions: {positions}"
 
-  let isIndPred ← isInductivePredicate indInfo.name
+  let isIndPred ← IndPredBelow.usesIndPredBelow indInfo.name
 
   let withFunTypesAndMotives (k : Array Expr → Array Expr → MetaM (Array PreDefinition)) :
       MetaM (Array PreDefinition) := do

@@ -575,6 +575,52 @@ def UnfoldCache.insert (c : UnfoldCache) (k : ExprStructEq) (v : Expr) : UnfoldC
     { new := ({} : PersistentExprStructMap Expr).insert k v, old := c.new, newSize := 1 }
 
 /--
+Negative cache for ι-reduction in `whnfCore`. An entry for `f` means that no application
+of `f` admits an ι-step at its head, regardless of the universe levels or arguments.
+
+ι-reduction (`iota`) selects the appropriate branch of a recursor when its major premise
+is a constructor. For example, `Nat.rec z s Nat.zero` reduces to `z`. Although `whnfCore`
+leaves ordinary δ-reduction to `whnf`, it must recognize auxiliary recursors.
+For example, it unfolds `Nat.casesOn` to reduce `Nat.casesOn (Nat.succ n) z s` to `s n`.
+
+The first time `whnfCore` sees `Nat.add m n`, it looks up the declaration of `Nat.add`
+(`Environment.find?`) and checks whether it is an auxiliary recursor (`isAuxDef`).
+Having ruled out ι-reduction, it caches just the name `Nat.add`. On `Nat.add x y`, a
+single hash set lookup lets `whnfCore` skip these checks and return the application
+unchanged. The caller `whnf` can still reduce `Nat.add 1 1` to `2`.
+
+We only cache failures that follow from the head alone. For example, `Nat.rec z s ?n`
+is stuck because of its argument and may reduce once `?n` is assigned. Caching
+`Nat.rec` would prevent that reduction.
+
+We restrict the cache to imported declarations because of a corner case in metaprograms.
+Ordinary top-level declaration commands each start with a fresh `Meta.State`, so they
+cannot share a stale entry. The problem arises only when a metaprogram reuses a local
+declaration name after rollback within a single `MetaM` run. `SavedState.restore` rolls
+back the environment but keeps this cache. See the `D.rec` example in
+`tests/elab/whnfNoIotaCache.lean`.
+
+We keep separate sets for the two values of `Environment.isExporting`. When the flag is `true`,
+only the public interface visible to importing modules is available. A definition whose
+body is visible when the flag is `false` may appear as an axiom in the public view.
+Reusing its private entry there would skip `recordUnfoldAxiom` and undercount axiom
+uses in diagnostics.
+-/
+structure NoIotaCache where
+  «private» : PHashSet Name := {}
+  «public»  : PHashSet Name := {}
+  deriving Inhabited
+
+@[inline] def NoIotaCache.contains (c : NoIotaCache) (env : Environment) (declName : Name) : Bool :=
+  (if env.isExporting then c.public else c.private).contains declName
+
+def NoIotaCache.insert (c : NoIotaCache) (env : Environment) (declName : Name) : NoIotaCache :=
+  if env.isExporting then
+    { c with «public» := c.public.insert declName }
+  else
+    { c with «private» := c.private.insert declName }
+
+/--
 Cache datastructures for type inference, type class resolution, whnf, and definitional equality.
 -/
 structure Cache where
@@ -590,6 +636,17 @@ structure Cache where
   application and the environment, whose existing constants never change.
   -/
   unfold         : UnfoldCache := {}
+  noIota         : NoIotaCache := {}
+  /--
+  Imported declarations `f` for which `unfoldDefinition?` found no smart unfolding definition
+  `f._sunfold`. For example, after unfolding `@id α a`, we can unfold `@id β b` without building
+  the name `id._sunfold` and looking it up again.
+
+  Lean adds a structurally recursive definition `f` before adding `f._sunfold`. While building
+  the latter, checking whether a binder domain `f n` is a type class can already trigger a
+  lookup of `f._sunfold`. See the mutual abbreviations in `tests/elab/smartUnfoldingCache.lean`.
+  -/
+  noSmartUnfolding : PHashSet Name := {}
   deriving Inhabited
 
 /--
@@ -888,16 +945,16 @@ def resetCache : MetaM Unit :=
   modifyCache fun _ => {}
 
 @[inline] def modifyInferTypeCache (f : InferTypeCache → InferTypeCache) : MetaM Unit :=
-  modifyCache fun ⟨ic, c1, c2, c3, c4, c5, c6⟩ => ⟨f ic, c1, c2, c3, c4, c5, c6⟩
+  modifyCache fun ⟨ic, c1, c2, c3, c4, c5, c6, c7, c8⟩ => ⟨f ic, c1, c2, c3, c4, c5, c6, c7, c8⟩
 
 @[inline] def modifyDefEqTransientCache (f : DefEqCache → DefEqCache) : MetaM Unit :=
-  modifyCache fun ⟨c1, c2, c3, c4, defeqTrans, c5, c6⟩ => ⟨c1, c2, c3, c4, f defeqTrans, c5, c6⟩
+  modifyCache fun ⟨c1, c2, c3, c4, defeqTrans, c5, c6, c7, c8⟩ => ⟨c1, c2, c3, c4, f defeqTrans, c5, c6, c7, c8⟩
 
 @[inline] def modifyDefEqPermCache (f : DefEqCache → DefEqCache) : MetaM Unit :=
-  modifyCache fun ⟨c1, c2, c3, c4, c5, defeqPerm, c6⟩ => ⟨c1, c2, c3, c4, c5, f defeqPerm, c6⟩
+  modifyCache fun ⟨c1, c2, c3, c4, c5, defeqPerm, c6, c7, c8⟩ => ⟨c1, c2, c3, c4, c5, f defeqPerm, c6, c7, c8⟩
 
 @[inline] def modifyUnfoldCache (f : UnfoldCache → UnfoldCache) : MetaM Unit :=
-  modifyCache fun ⟨c1, c2, c3, c4, c5, c6, unfold⟩ => ⟨c1, c2, c3, c4, c5, c6, f unfold⟩
+  modifyCache fun ⟨c1, c2, c3, c4, c5, c6, unfold, c7, c8⟩ => ⟨c1, c2, c3, c4, c5, c6, f unfold, c7, c8⟩
 
 def mkExprConfigCacheKey (expr : Expr) : MetaM ExprConfigCacheKey :=
   return { expr, configKey := (← read).configKey }

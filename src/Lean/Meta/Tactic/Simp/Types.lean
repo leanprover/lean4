@@ -10,6 +10,7 @@ public import Lean.Meta.CongrTheorems
 public import Lean.Meta.Eqns
 public import Lean.Meta.Tactic.Simp.SimpTheorems
 public import Lean.Meta.Tactic.Simp.SimpCongrTheorems
+public import Lean.Meta.Tactic.Simp.InstanceGuard
 import Lean.Meta.Tactic.Replace
 import Init.Data.Nat.Internal.Linear
 public section
@@ -21,10 +22,19 @@ register_builtin_option backward.dsimp.instances : Bool := {
     descr    := "Let `dsimp` and `simp` simplify instance terms"
   }
 
-/-- This option has been created for bootstrapping and has no effect yet. -/
+/--
+Refuse every definitional rewrite of `simp` and `dsimp` after which an instance argument of an
+enclosing application is mistyped and has no usable replacement. See `Simp.InstanceGuard`.
+-/
 register_builtin_option backward.dsimp.preventMistypedInstances : Bool := {
     defValue := false
-    descr    := "This option has been created for bootstrapping and has no effect yet."
+    descr    := "refuse definitional rewrites after which an instance argument of an enclosing \
+      application is mistyped and has no usable replacement"
+  }
+
+register_builtin_option warning.simp.mistypedInstance : Bool := {
+    defValue := true
+    descr    := "warn when `backward.dsimp.preventMistypedInstances` refuses a rewrite"
   }
 
 /-- The result of simplifying some expression `e`. -/
@@ -82,6 +92,8 @@ structure Context where
   maxDischargeDepth : UInt32 := UInt32.ofNatClamp config.maxDischargeDepth
   simpTheorems      : SimpTheoremsArray := {}
   congrTheorems     : SimpCongrTheorems := {}
+  /-- See `backward.dsimp.preventMistypedInstances`. Set by `mkContext`. -/
+  preventMistypedInstances : Bool := false
   /--
   Stores the "parent" term for the term being simplified.
   If a simplification procedure result depends on this value,
@@ -126,6 +138,11 @@ structure Context where
   transformations that preserve definitional equality.
   -/
   inDSimp : Bool := false
+  /--
+  Whether `Guarded.dsimpArg` runs `dsimp` with a guard for the argument (see
+  `Guarded.withArgGuards`).
+  -/
+  guardArgs : Bool := false
   deriving Inhabited
 
 /--
@@ -186,6 +203,7 @@ def mkContext (config : Config := {}) (simpTheorems : SimpTheoremsArray := {}) (
     config, userConfig, simpTheorems, congrTheorems
     metaConfig := (← mkMetaConfig config)
     indexConfig := (← mkIndexConfig config)
+    preventMistypedInstances := backward.dsimp.preventMistypedInstances.get (← getOptions)
   }
 
 def Context.setConfig (context : Context) (config : Config) : MetaM Context := do
@@ -258,6 +276,29 @@ structure State where
   usedTheorems : UsedSimps := {}
   numSteps     : Nat := 0
   diag         : Diagnostics := {}
+  /-- Number of rewrites that a `Guarded.StepGuard` refused. -/
+  numRefused   : Nat := 0
+  /-- The first refused rewrite that still stands, for the warning at the end of the `simp` call. -/
+  refusal?     : Option MessageData := none
+  /--
+  Under `backward.dsimp.preventMistypedInstances`: where `drewritePre` and `drewritePost` start
+  when `Guarded.guardedStep` runs a step again after a refusal, as the index of a theorem array and
+  the index in its sorted candidates. Only `Guarded.guardedStep` sets it, directly before the rerun,
+  and `drewritePre` and `drewritePost` take it out at their start.
+  -/
+  resumeRewrite? : Option (Nat × Nat) := none
+  /--
+  Under `backward.dsimp.preventMistypedInstances`: the theorem with which `drewritePre` or
+  `drewritePost` produced the result of the last step, as the index of its theorem array, its index
+  in the sorted candidates, and its origin, or `none`. Only `drewritePre` and `drewritePost` write
+  it, at their end, and `Guarded.guardedStep` reads it.
+  -/
+  lastRewrite? : Option (Nat × Nat × Origin) := none
+  /--
+  The guard for the next `dsimp` call (see `Guarded.dsimpArg`). `dsimp` takes it out at its start,
+  so nested calls never see it.
+  -/
+  nextGuard?   : Option Guarded.StepGuard := none
 
 structure Stats where
   usedTheorems : UsedSimps := {}
@@ -312,7 +353,10 @@ opaque dsimp (e : Expr) : SimpM Expr
 
 @[inline] def modifyDiag (f : Diagnostics → Diagnostics) : SimpM Unit := do
   if (← isDiagnosticsEnabled) then
-    modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag } => { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag }
+    modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag, numRefused,
+                 refusal?, resumeRewrite?, lastRewrite?, nextGuard? } =>
+      { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag, numRefused,
+        refusal?, resumeRewrite?, lastRewrite?, nextGuard? }
 
 /--
 Result type for a simplification procedure. We have `pre` and `post` simplification procedures.
@@ -522,6 +566,22 @@ Save current cache, reset it, execute `x`, and then restore original cache.
   withFreshCache <|
   withReader (fun r => { MethodsRef.toMethods r with discharge?, wellBehavedDischarge }.toMethodsRef) x
 
+namespace Guarded
+
+/--
+Asks `guard` whether `e` may be replaced by `eNew`, and counts the refusals. `how` describes the
+rewrite in messages, for example ``"with `foo` "``. Records the first refusal for the warning at the
+end of the `simp` call (see `State.refusal?`).
+-/
+def admitsStep (guard : StepGuard) (e eNew : Expr) (how : MessageData := "") : SimpM Bool := do
+  let some reason ← guard eNew | return true
+  let msg ← addMessageContext m!"rewrite{indentExpr e}\nto{indentExpr eNew}\n{how}because {reason}"
+  trace[Meta.Tactic.simp.mistypedInstances] "refused to {msg}"
+  modify fun s => { s with numRefused := s.numRefused + 1, refusal? := s.refusal? <|> some msg }
+  return false
+
+end Guarded
+
 def recordTriedSimpTheorem (thmId : Origin) : SimpM Unit := do
   modifyDiag fun s =>
     let cNew := if let some c := s.triedThmCounter.find? thmId then c + 1 else 1
@@ -646,6 +706,52 @@ where
     else
       e
 
+namespace Guarded
+
+private def dsimpArgGuarded (arg : Expr) (app : Expr × Array Expr) : SimpM Expr := do
+  let guard? ← appGuard none app.1 app.2 (some 0) (check := true)
+  modify fun s => { s with nextGuard? := guard? }
+  dsimp arg
+
+/--
+`dsimp` for the argument `arg` at position `i` of an application whose head has the parameters
+`infos`. `app ()` is the application in its current state, split into `(fn, rest)`: `fn` is the head
+applied to the new values of the arguments before `i`, and `rest` are `arg` and the arguments after
+it.
+
+If `Context.guardArgs` is set, `dsimp` refuses the rewrites of `arg` after which an instance
+argument in `rest` is not usable any more (see `Simp.InstanceGuard` and `withArgGuards`).
+-/
+@[inline] def dsimpArg (arg : Expr) (infos : Array ParamInfo) (i : Nat)
+    (app : Unit → Expr × Array Expr) : SimpM Expr := do
+  unless (← readThe Simp.Context).guardArgs do return ← dsimp arg
+  let app := app ()
+  if infos[i]?.any couldBeInstanceParam || couldHaveInstanceDeps infos (i + app.2.size) i then
+    dsimpArgGuarded arg app
+  else
+    dsimp arg
+
+/--
+Runs `x`, which simplifies the arguments of the application `e`. `expr?` extracts the new
+application from the result of `x`.
+
+Under `backward.dsimp.preventMistypedInstances`, `x` first runs as usual. If an instance argument
+that is usable in `e` is not usable in the new application, `x` runs again, and this time `dsimp`
+has a guard for each argument that `x` simplifies with `dsimpArg`. So the rewrites of several
+arguments are first checked together, and one by one only if they are not admissible together.
+-/
+def withArgGuards (e : Expr) (expr? : α → Option Expr) (x : SimpM α) : SimpM α := do
+  let ctx ← readThe Simp.Context
+  unless ctx.preventMistypedInstances do return (← x)
+  let r ← if ctx.guardArgs then withTheReader Simp.Context ({ · with guardArgs := false }) x else x
+  let some eNew := expr? r | return r
+  if eNew == e || !eNew.isApp || eNew.getAppNumArgs != e.getAppNumArgs then return r
+  if (← checkInstanceArgs e.getAppFn e.getAppArgs eNew.getAppFn eNew.getAppArgs).isNone then
+    return r
+  withTheReader Simp.Context ({ · with guardArgs := true }) x
+
+end Guarded
+
 /--
 Given a simplified function result `r` and arguments `args`, simplify arguments using `simp` and `dsimp`.
 The resulting proof is built using `congr` and `congrFun` theorems.
@@ -674,11 +780,11 @@ def congrArgs (r : Result) (args : Array Expr) : SimpM Result := do
         else if (← whnfD (← inferType r.expr)).isArrow then
           r ← mkCongr r (← simp arg)
         else
-          r ← mkCongrFun r (← dsimp arg)
+          r ← mkCongrFun r (← Guarded.dsimpArg arg infos i fun _ => (r.expr, args.extract i))
       else if (← whnfD (← inferType r.expr)).isArrow then
         r ← mkCongr r (← simp arg)
       else
-        r ← mkCongrFun r (← dsimp arg)
+        r ← mkCongrFun r (← Guarded.dsimpArg arg infos i fun _ => (r.expr, args.extract i))
       i := i + 1
     return r
 
@@ -738,6 +844,7 @@ def simpAppUsingCongr (e : Expr) : SimpM Result := do
   let numArgs := e.getAppNumArgs
   let cfg ← getConfig
   let infos := (← getFunInfoNArgs f numArgs).paramInfo
+  let app := e
   let rec visit (e : Expr) (i : Nat) : SimpM Result := do
     if i == 0 then
       simp f
@@ -761,11 +868,12 @@ def simpAppUsingCongr (e : Expr) : SimpM Result := do
         else if (← whnfD (← inferType f)).isArrow then
           mkCongr' e fr (← simp a)
         else
-          mkCongrFun' e fr (← dsimp a)
+          mkCongrFun' e fr
+            (← Guarded.dsimpArg a infos i fun _ => (fr.expr, app.getAppArgs.extract i))
       else if (← whnfD (← inferType f)).isArrow then
         mkCongr' e fr (← simp a)
       else
-        mkCongrFun' e fr (← dsimp a)
+        mkCongrFun' e fr (← Guarded.dsimpArg a infos i fun _ => (fr.expr, app.getAppArgs.extract i))
   visit e numArgs
 
 /--
@@ -832,7 +940,7 @@ def tryAutoCongrTheorem? (e : Expr) : SimpM (Option Result) := do
         continue
     match kind with
     | CongrArgKind.fixed =>
-      let argNew ← dsimp arg
+      let argNew ← Guarded.dsimpArg arg infos i fun _ => (mkAppN f argsNew, args.extract i)
       if arg != argNew then
         simplified := true
       argsNew := argsNew.push argNew
@@ -960,7 +1068,7 @@ def Result.addForalls (r : Result) (xs : Array Expr) : MetaM Result := do
   | none   => return { expr := eNew }
   | some h =>
     let p ← xs.foldrM (init := h) fun x h => do
-      mkForallCongr (← mkLambdaFVars #[x] h)
+      mkPiCongr (← mkLambdaFVars #[x] h)
     return { expr := eNew, proof? := p }
 
 

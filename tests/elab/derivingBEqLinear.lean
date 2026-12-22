@@ -85,7 +85,7 @@ info: instBEqVec.beq_spec.{u_1} {α✝ : Type u_1} {a✝ : Nat} [BEq α✝] (x�
   (x✝ == x✝¹) =
     match x✝.ctorIdx.decEq x✝¹.ctorIdx with
     | { decide := true, reflects_decide := h } =>
-      match a✝, x✝, x✝¹ with
+      match a✝, x✝, x✝¹, h with
       | 0, Vec.nil, Vec.nil, ⋯ => true
       | x + 1, Vec.cons a a_1, Vec.cons a' a'_1, ⋯ => a == a' && a_1 == a'_1
     | { decide := false, reflects_decide := reflects_decide } => false

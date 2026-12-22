@@ -52,7 +52,7 @@ deprecated_syntax oldAdd "use `+` instead" (since := "2026-10-19")
 
 -- `+` binds less tightly than `old_add`, so the replacement is parenthesized.
 /--
-warning: syntax 'oldAdd' has been deprecated: use `+` instead
+warning: syntax `oldAdd` has been deprecated: use `+` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵a̵d̵d̵ ̵1̵(̲1̲ ̲+̲ (2 * 3̵)̵3̲)̲)̲
@@ -160,7 +160,7 @@ deprecated_syntax oldSucc "use `Nat.succ` instead" (since := "2026-10-19")
 
 -- Without parentheses, the suggestion would be `Nat.pred Nat.succ 1`.
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵s̵u̵c̵c̵ ̵1̵(̲N̲a̲t̲.̲s̲u̲c̲c̲ ̲1̲)̲
@@ -182,7 +182,7 @@ deprecated_syntax oldNeg "use `-` instead" (since := "2026-10-19")
 
 -- `-` binds less tightly than `old_neg`.
 /--
-warning: syntax 'oldNeg' has been deprecated: use `-` instead
+warning: syntax `oldNeg` has been deprecated: use `-` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵n̵e̵g̵ ̵1̵(̲-̲1̲)̲
@@ -204,7 +204,7 @@ deprecated_syntax oldPlus "use `+` instead" (since := "2026-10-19")
 
 -- `+` binds exactly as tightly as `+'`, so wherever `+'` parses, `+` parses the same way.
 /--
-warning: syntax 'oldPlus' has been deprecated: use `+` instead
+warning: syntax `oldPlus` has been deprecated: use `+` instead
 
 Hint: Replace the deprecated syntax:
   1 +'̵ 2
@@ -220,7 +220,7 @@ info: #check 1 + 2
 
 -- Parentheses written by the user are kept and not doubled.
 /--
-warning: syntax 'oldPlus' has been deprecated: use `+` instead
+warning: syntax `oldPlus` has been deprecated: use `+` instead
 
 Hint: Replace the deprecated syntax:
   1 +'̵ 2
@@ -243,7 +243,7 @@ deprecated_syntax oldHave "use `have` instead" (since := "2026-10-19")
 
 -- Like `old_have`, `have` extends as far to the right as possible and cannot be an argument.
 /--
-warning: syntax 'oldHave' has been deprecated: use `have` instead
+warning: syntax `oldHave` has been deprecated: use `have` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵h̵a̵v̵e̵h̲a̲v̲e̲ x := 1; ̵
@@ -268,7 +268,7 @@ deprecated_syntax oldPair "use a tuple instead" (since := "2026-10-19")
 
 -- Bracketed terms bind as tightly as any syntax.
 /--
-warning: syntax 'oldPair' has been deprecated: use a tuple instead
+warning: syntax `oldPair` has been deprecated: use a tuple instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵p̵a̵i̵r̵ ̵1̵ ̵2̵(̲1̲,̲ ̲2̲)̲
@@ -290,7 +290,7 @@ deprecated_syntax oldFst "use `.1` instead" (since := "2026-10-19")
 
 -- So are projections.
 /--
-warning: syntax 'oldFst' has been deprecated: use `.1` instead
+warning: syntax `oldFst` has been deprecated: use `.1` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵f̵s̵t̵ ̵(1, 2).̲1̲
@@ -312,7 +312,7 @@ deprecated_syntax oldZero "use `Nat.zero` instead" (since := "2026-10-19")
 
 -- And identifiers.
 /--
-warning: syntax 'oldZero' has been deprecated: use `Nat.zero` instead
+warning: syntax `oldZero` has been deprecated: use `Nat.zero` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵N̲a̲t̲.̲zero
@@ -330,7 +330,7 @@ info: #check Nat.succ Nat.zero
 
 -- These elaborators expand the macros in their operands themselves.
 /--
-warning: syntax 'oldAdd' has been deprecated: use `+` instead
+warning: syntax `oldAdd` has been deprecated: use `+` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵a̵d̵d̵ ̵1̵ ̵2̵(̲1̲ ̲+̲ ̲2̲)̲
@@ -345,7 +345,7 @@ info: #check (1 + 2) * 3
 #apply_suggestions #check old_add 1 2 * 3
 
 /--
-warning: syntax 'oldNeg' has been deprecated: use `-` instead
+warning: syntax `oldNeg` has been deprecated: use `-` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵n̵e̵g̵ ̵(̵1̵(̲-̲(̲1̲ : I̵n̵t̵)̵I̲n̲t̲)̲)̲
@@ -360,7 +360,7 @@ info: #check -(-(1 : Int))
 #apply_suggestions #check -old_neg (1 : Int)
 
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵s̵u̵c̵c̵ ̵1̵(̲N̲a̲t̲.̲s̲u̲c̲c̲ ̲1̲)̲
@@ -382,14 +382,14 @@ deprecated_syntax oldLe "use `≤` instead" (since := "2026-10-19")
 
 -- Deprecated syntax nested in deprecated syntax is reported as well.
 /--
-warning: syntax 'oldLe' has been deprecated: use `≤` instead
+warning: syntax `oldLe` has been deprecated: use `≤` instead
 
 Hint: Replace the deprecated syntax:
   1 +' 2 ≤'̵ 3
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
-warning: syntax 'oldPlus' has been deprecated: use `+` instead
+warning: syntax `oldPlus` has been deprecated: use `+` instead
 
 Hint: Replace the deprecated syntax:
   1 +'̵ 2
@@ -404,7 +404,7 @@ info: (1 + 2 ≤ 3) = True : Prop
 macro "wrapped_add" : term => `(old_add 1 2)
 
 /--
-warning: macro 'termWrapped_add' (expanded from '«term_+_»') produces deprecated syntax 'oldAdd': use `+` instead
+warning: macro `termWrapped_add` (expanded from `«term_+_»`) produces deprecated syntax `oldAdd`: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -427,7 +427,7 @@ deprecated_syntax oldReturn "use `return` instead" (since := "2026-10-19")
   | `(doElem| old_return $e) => `(doElem| return $e)
 
 /--
-warning: syntax 'oldReturn' has been deprecated: use `return` instead
+warning: syntax `oldReturn` has been deprecated: use `return` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵return 1
@@ -446,7 +446,7 @@ deprecated_syntax Lean.Parser.Term.doUnless "use `match` instead" (since := "202
   | `(doElem| unless $c do $s) => `(doElem| match $c:term with | true => pure () | false => $s)
 
 /--
-warning: syntax 'Lean.Parser.Term.doUnless' has been deprecated: use `match` instead
+warning: syntax `Lean.Parser.Term.doUnless` has been deprecated: use `match` instead
 
 Hint: Replace the deprecated syntax:
   u̵n̵l̵e̵s̵s̵ ̵b̵ ̵d̵o̵
@@ -474,7 +474,7 @@ info: def doUnlessTest (b : Bool) : Id Nat := do
 
 -- Nested actions are lifted out of the syntax before it is elaborated, so there is no suggestion.
 /--
-warning: syntax 'Lean.Parser.Term.doUnless' has been deprecated: use `match` instead
+warning: syntax `Lean.Parser.Term.doUnless` has been deprecated: use `match` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -489,7 +489,7 @@ deprecated_syntax Lean.Parser.Term.doUnless "use `match` instead" (since := "202
 /-! ## Patterns -/
 
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵s̵u̵c̵c̵ ̵n̵(̲N̲a̲t̲.̲s̲u̲c̲c̲ ̲n̲)̲
@@ -506,7 +506,7 @@ info: def patternTest : Nat → Nat
   | _ => 0
 
 /--
-warning: syntax 'oldZero' has been deprecated: use `Nat.zero` instead
+warning: syntax `oldZero` has been deprecated: use `Nat.zero` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵N̲a̲t̲.̲zero
@@ -527,7 +527,7 @@ info: def doMatchTest (n : Nat) : Id Nat := do
 macro "zero_pat" : term => `(old_zero)
 
 /--
-warning: macro 'termZero_pat' produces deprecated syntax 'oldZero': use `Nat.zero` instead
+warning: macro `termZero_pat` produces deprecated syntax `oldZero`: use `Nat.zero` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -538,7 +538,7 @@ def macroPatternTest : Nat → Nat
 
 -- Elaboration of the `match` is postponed until the type of `n` is known.
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵s̵u̵c̵c̵ ̵k̵(̲N̲a̲t̲.̲s̲u̲c̲c̲ ̲k̲)̲
@@ -557,7 +557,7 @@ deprecated_syntax oldMany "use `*` instead" (since := "2026-10-19")
   | `(stx| $p*') => `(stx| $p*)
 
 /--
-warning: syntax 'oldMany' has been deprecated: use `*` instead
+warning: syntax `oldMany` has been deprecated: use `*` instead
 
 Hint: Replace the deprecated syntax:
   num*'̵
@@ -570,7 +570,7 @@ info: syntax "nums " num* : term
 #apply_suggestions syntax "nums " num*' : term
 
 /--
-warning: syntax 'oldMany' has been deprecated: use `*` instead
+warning: syntax `oldMany` has been deprecated: use `*` instead
 
 Hint: Replace the deprecated syntax:
   num*'̵
@@ -591,7 +591,7 @@ deprecated_syntax oldExact "use `exact` instead" (since := "2026-10-19")
   | `(tactic| old_exact $e) => `(tactic| exact $e)
 
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵exact h
@@ -707,7 +707,7 @@ deprecated_syntax oldCheck "use `#check` instead" (since := "2026-10-19")
   | `(#old_check $e) => `(#check $e)
 
 /--
-warning: syntax 'oldCheck' has been deprecated: use `#check` instead
+warning: syntax `oldCheck` has been deprecated: use `#check` instead
 
 Hint: Replace the deprecated syntax:
   #o̵l̵d̵_̵check Nat
@@ -724,7 +724,7 @@ info: #check Nat
 -- The suggestion must be part of the command's info tree, whose traversal by the unused variables
 -- linter panics on nodes without context.
 /--
-warning: syntax 'oldCheck' has been deprecated: use `#check` instead
+warning: syntax `oldCheck` has been deprecated: use `#check` instead
 
 Hint: Replace the deprecated syntax:
   #o̵l̵d̵_̵check Nat
@@ -750,7 +750,7 @@ deprecated_syntax oldTac "use `exact` instead" (since := "2026-10-19")
 
 -- No alternative matches.
 /--
-warning: syntax 'oldTac' has been deprecated: use `exact` instead
+warning: syntax `oldTac` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -758,7 +758,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 #apply_suggestions example : True := by old_tac
 
 /--
-warning: syntax 'oldTac' has been deprecated: use `exact` instead
+warning: syntax `oldTac` has been deprecated: use `exact` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵t̵a̵c̵ ̵w̵i̵t̵h̵ ̵h̵e̲x̲a̲c̲t̲ ̲h̲
@@ -772,7 +772,7 @@ info: example (h : True) : True := by exact h
 
 -- The alternative throws an error.
 /--
-warning: syntax 'oldTac' has been deprecated: use `exact` instead
+warning: syntax `oldTac` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -789,7 +789,7 @@ deprecated_syntax oldLoop "use `42` instead" (since := "2026-10-20")
   | stx => loopMacro stx
 
 /--
-warning: syntax 'oldLoop' has been deprecated: use `42` instead
+warning: syntax `oldLoop` has been deprecated: use `42` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -800,7 +800,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 
 -- A comment after the deprecated syntax stays in place and is not copied into the replacement.
 /--
-warning: syntax 'oldTac' has been deprecated: use `exact` instead
+warning: syntax `oldTac` has been deprecated: use `exact` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵t̵a̵c̵ ̵w̵i̵t̵h̵ ̵h̵e̲x̲a̲c̲t̲ ̲h̲
@@ -830,7 +830,7 @@ deprecated_syntax oldMulti "use `trivial` instead" (since := "2026-10-19")
 
 -- Only the macro that succeeds reports the deprecation.
 /--
-warning: syntax 'oldMulti' has been deprecated: use `trivial` instead
+warning: syntax `oldMulti` has been deprecated: use `trivial` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵m̵u̵l̵t̵i̵t̲r̲i̲v̲i̲a̲l̲
@@ -850,7 +850,7 @@ deprecated_syntax noImplTac "use `trivial` instead" (since := "2026-10-20")
   | `(tactic| no_impl_tac) => `(tactic| trivial)
 
 /--
-warning: syntax 'noImplTac' has been deprecated: use `trivial` instead
+warning: syntax `noImplTac` has been deprecated: use `trivial` instead
 
 Hint: Replace the deprecated syntax:
   n̵o̵_̵i̵m̵p̵l̵_̵t̵a̵c̵t̲r̲i̲v̲i̲a̲l̲
@@ -872,7 +872,7 @@ deprecated_syntax declinedTac "use `trivial` instead" (since := "2026-10-20")
 
 -- Every macro for the tactic declines it.
 /--
-warning: syntax 'declinedTac' has been deprecated: use `trivial` instead
+warning: syntax `declinedTac` has been deprecated: use `trivial` instead
 
 Hint: Replace the deprecated syntax:
   d̵e̵c̵l̵i̵n̵e̵d̵_̵t̵a̵c̵t̲r̲i̲v̲i̲a̲l̲
@@ -893,7 +893,7 @@ deprecated_syntax noImplConv "use `rfl` instead" (since := "2026-10-20")
   | `(conv| no_impl_conv) => `(conv| rfl)
 
 /--
-warning: syntax 'noImplConv' has been deprecated: use `rfl` instead
+warning: syntax `noImplConv` has been deprecated: use `rfl` instead
 
 Hint: Replace the deprecated syntax:
   n̵o̵_̵i̵m̵p̵l̵_̵c̵o̵n̵v̵r̲f̲l̲
@@ -913,7 +913,7 @@ deprecated_syntax noImplTerm "use `0` instead" (since := "2026-10-20")
   | `(no_impl_term) => `(0)
 
 /--
-warning: syntax 'noImplTerm' has been deprecated: use `0` instead
+warning: syntax `noImplTerm` has been deprecated: use `0` instead
 
 Hint: Replace the deprecated syntax:
   n̵o̵_̵i̵m̵p̵l̵_̵t̵e̵r̵m̵0̲
@@ -934,7 +934,7 @@ deprecated_syntax noImplDo "use `pure ()` instead" (since := "2026-10-20")
   | `(doElem| no_impl_do) => `(doElem| pure ())
 
 /--
-warning: syntax 'noImplDo' has been deprecated: use `pure ()` instead
+warning: syntax `noImplDo` has been deprecated: use `pure ()` instead
 
 Hint: Replace the deprecated syntax:
   n̵o̵_̵i̵m̵p̵l̵_̵d̵o̵p̲u̲r̲e̲ ̲(̲)̲
@@ -955,7 +955,7 @@ deprecated_syntax noImplCmd "use `#check` instead" (since := "2026-10-20")
   | `(#no_impl_cmd) => `(#check 0)
 
 /--
-warning: syntax 'noImplCmd' has been deprecated: use `#check` instead
+warning: syntax `noImplCmd` has been deprecated: use `#check` instead
 
 Hint: Replace the deprecated syntax:
   #̵n̵o̵_̵i̵m̵p̵l̵_̵c̵m̵d̵#̲c̲h̲e̲c̲k̲ ̲0̲
@@ -978,7 +978,7 @@ deprecated_syntax oldConvRfl "use `rfl` instead" (since := "2026-10-19")
   | `(conv| old_rfl) => `(conv| rfl)
 
 /--
-warning: syntax 'oldConvRfl' has been deprecated: use `rfl` instead
+warning: syntax `oldConvRfl` has been deprecated: use `rfl` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵rfl
@@ -999,7 +999,7 @@ deprecated_syntax oldBoth "use `42` instead" (since := "2026-10-19")
 
 -- The kind belongs to two categories, so it is unclear how to print the replacement.
 /--
-warning: syntax 'oldBoth' has been deprecated: use `42` instead
+warning: syntax `oldBoth` has been deprecated: use `42` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1037,7 +1037,7 @@ elab "#suggestion_tactics " cmd:command : command => do
 
 -- The suggestion for a deprecated tactic is part of the info tree of the tactic.
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵exact h
@@ -1058,7 +1058,7 @@ deprecated_syntax oldGrindFinish "use `finish` instead" (since := "2026-10-22")
 
 -- Only the macro that succeeds reports the deprecation.
 /--
-warning: syntax 'oldGrindFinish' has been deprecated: use `finish` instead
+warning: syntax `oldGrindFinish` has been deprecated: use `finish` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵g̵r̵i̵n̵d̵_̵finish
@@ -1075,7 +1075,7 @@ info: example (op : Nat → Nat → Nat) [Std.Associative op] (a b c d : Nat) :
   grind => old_grind_finish
 
 /--
-warning: syntax 'oldGrindFinish' has been deprecated: use `finish` instead
+warning: syntax `oldGrindFinish` has been deprecated: use `finish` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵g̵r̵i̵n̵d̵_̵finish
@@ -1095,7 +1095,7 @@ deprecated_syntax noImplGrind "use `finish` instead" (since := "2026-10-22")
   | `(grind| no_impl_grind) => `(grind| finish)
 
 /--
-warning: syntax 'noImplGrind' has been deprecated: use `finish` instead
+warning: syntax `noImplGrind` has been deprecated: use `finish` instead
 
 Hint: Replace the deprecated syntax:
   n̵o̵_̵i̵m̵p̵l̵_̵g̵r̵i̵n̵d̵f̲i̲n̲i̲s̲h̲
@@ -1114,7 +1114,7 @@ info: example (op : Nat → Nat → Nat) [Std.Associative op] (a b c d : Nat) :
   grind => no_impl_grind
 
 /--
-warning: syntax 'noImplGrind' has been deprecated: use `finish` instead
+warning: syntax `noImplGrind` has been deprecated: use `finish` instead
 
 Hint: Replace the deprecated syntax:
   n̵o̵_̵i̵m̵p̵l̵_̵g̵r̵i̵n̵d̵f̲i̲n̲i̲s̲h̲
@@ -1136,7 +1136,7 @@ macro "wrapper" : tactic => `(tactic| old_exact trivial)
 
 -- The fix belongs in the macro, so there is no suggestion.
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1147,7 +1147,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 
 -- Deprecated syntax in quotations that are checked for unbound identifiers is reported in the macro.
 /--
-warning: quotation uses deprecated syntax 'oldAdd': use `+` instead
+warning: quotation uses deprecated syntax `oldAdd`: use `+` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵a̵d̵d̵ ̵1̵ ̵2̵(̲1̲ ̲+̲ ̲2̲)̲
@@ -1161,7 +1161,7 @@ info: macro "quoted_add" : term => ``((1 + 2))
 
 -- Antiquotations are passed to the replacement.
 /--
-warning: quotation uses deprecated syntax 'oldAdd': use `+` instead
+warning: quotation uses deprecated syntax `oldAdd`: use `+` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵a̵d̵d̵ ̵$̵x̵ ̵2̵(̲$̲x̲ ̲+̲ ̲2̲)̲
@@ -1174,7 +1174,7 @@ info: macro "quoted_add_antiquot " x:term:max : term => ``(($x + 2))
 #apply_suggestions macro "quoted_add_antiquot " x:term:max : term => ``(old_add $x 2)
 
 /--
-warning: quotation uses deprecated syntax 'oldAdd': use `+` instead
+warning: quotation uses deprecated syntax `oldAdd`: use `+` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵a̵d̵d̵ ̵1̵ ̵2̵(̲1̲ ̲+̲ ̲2̲)̲
@@ -1188,7 +1188,7 @@ info: notation "notation_add" => (1 + 2)
 
 -- Notation variables are rewritten into antiquotations, so there is no suggestion.
 /--
-warning: quotation uses deprecated syntax 'oldAdd': use `+` instead
+warning: quotation uses deprecated syntax `oldAdd`: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1196,7 +1196,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 #apply_suggestions notation "notation_add_var " x:max => old_add x 2
 
 /--
-warning: quotation uses deprecated syntax 'oldPlus': use `+` instead
+warning: quotation uses deprecated syntax `oldPlus`: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1221,7 +1221,7 @@ deprecated_syntax oldConst "use `fun` instead" (since := "2026-10-19")
 
 -- Identifiers introduced by the alternative are printed without macro scopes.
 /--
-warning: syntax 'oldConst' has been deprecated: use `fun` instead
+warning: syntax `oldConst` has been deprecated: use `fun` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵c̵o̵n̵s̵t̵ ̵1̵(̲f̲u̲n̲ ̲x̲ ̲=̲>̲ ̲N̲a̲t̲.̲s̲u̲c̲c̲ ̲1̲)̲
@@ -1243,7 +1243,7 @@ deprecated_syntax oldHyg "use `fun` instead" (since := "2026-10-19")
 
 -- Identifiers created from a name with macro scopes stay inaccessible.
 /--
-warning: syntax 'oldHyg' has been deprecated: use `fun` instead
+warning: syntax `oldHyg` has been deprecated: use `fun` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵h̵y̵g̵(̲f̲u̲n̲ ̲y̲✝̲ ̲=̲>̲ ̲0̲)̲
@@ -1266,7 +1266,7 @@ deprecated_syntax oldNum "use `42` instead" (since := "2026-10-19")
   | stx => oldNumReplacement stx
 
 /--
-warning: syntax 'oldNum' has been deprecated: use `42` instead
+warning: syntax `oldNum` has been deprecated: use `42` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵n̵u̵m̵4̲2̲
@@ -1287,7 +1287,7 @@ deprecated_syntax oldTrivial "use `trivial` instead" (since := "2026-10-20")
   | _ => `(tactic| trivial)
 
 /--
-warning: syntax 'oldTrivial' has been deprecated: use `trivial` instead
+warning: syntax `oldTrivial` has been deprecated: use `trivial` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵trivial
@@ -1307,7 +1307,7 @@ deprecated_syntax oldIgnore "use `0` instead" (since := "2026-10-20")
 
 -- The alternative receives every use of the syntax, whatever its arguments.
 /--
-warning: syntax 'oldIgnore' has been deprecated: use `0` instead
+warning: syntax `oldIgnore` has been deprecated: use `0` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵i̵g̵n̵o̵r̵e̵ ̵5̵0̲
@@ -1327,7 +1327,7 @@ deprecated_syntax oldDeclined "use `0` instead" (since := "2026-10-20")
 
 -- The alternative declines the syntax.
 /--
-warning: syntax 'oldDeclined' has been deprecated: use `0` instead
+warning: syntax `oldDeclined` has been deprecated: use `0` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1338,7 +1338,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 
 -- The replacement is declared in `Init.Tactics`.
 /--
-warning: syntax 'Lean.Parser.Tactic.rwaAtLegacyLocation' has been deprecated: use `rw [...] at ... <;> assumption` instead
+warning: syntax `Lean.Parser.Tactic.rwaAtLegacyLocation` has been deprecated: use `rw [...] at ... <;> assumption` instead
 
 Hint: Replace the deprecated syntax:
   r̵w̵a̵(̲r̲w̲ [h] at * ̲<̲;̲>̲ ̲a̲s̲s̲u̲m̲p̲t̲i̲o̲n̲)̲
@@ -1357,7 +1357,7 @@ info: example (a b : Nat) (h : a = b) (h' : a = 0) : b = 0 := by
 -- Syntax that a metaprogram parses from a string has positions in that string rather than in the
 -- file, so there is no suggestion.
 /--
-warning: syntax 'oldNum' has been deprecated: use `42` instead
+warning: syntax `oldNum` has been deprecated: use `42` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1368,7 +1368,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 
 -- The positions may be outside the file.
 /--
-warning: syntax 'oldNum' has been deprecated: use `42` instead
+warning: syntax `oldNum` has been deprecated: use `42` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1383,7 +1383,7 @@ run_cmd do
 deprecated_syntax oldExact "use `exact` instead" (since := "2026-10-19")
 
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -1434,7 +1434,7 @@ deprecated_syntax oldExact (since := "2026-10-19")
   | `(tactic| old_exact $_) => sorry
 
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵exact h
@@ -1460,7 +1460,7 @@ deprecated_syntax oldNum (since := "2026-10-20")
 end
 
 /--
-warning: syntax 'oldNum' has been deprecated: use `42` instead
+warning: syntax `oldNum` has been deprecated: use `42` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵n̵u̵m̵4̲2̲
@@ -1478,7 +1478,7 @@ def notAMacro (n : Nat) : Lean.Macro := fun _ => `($(Lean.quote n))
 run_cmd Lean.modifyEnv (Lean.Elab.deprecatedSyntaxReplacementExt.addEntry · (`oldNum, some ``notAMacro))
 
 /--
-warning: syntax 'oldNum' has been deprecated: use `42` instead
+warning: syntax `oldNum` has been deprecated: use `42` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/

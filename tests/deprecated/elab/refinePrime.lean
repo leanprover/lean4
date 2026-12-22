@@ -7,7 +7,7 @@ Tests the deprecation warnings of `refine'` and the tactics built on it (`refine
 set_option linter.deprecated.syntax true
 
 /--
-warning: syntax 'Lean.Parser.Tactic.refine'' has been deprecated: use `refine` instead, writing `?_` for the holes that should become new goals
+warning: syntax `Lean.Parser.Tactic.refine'` has been deprecated: use `refine` instead, writing `?_` for the holes that should become new goals
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -18,7 +18,7 @@ example (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
   · exact hq
 
 /--
-warning: syntax 'Lean.Parser.Tactic.tacticRefine_lift'_' has been deprecated: use `refine_lift` instead
+warning: syntax `Lean.Parser.Tactic.tacticRefine_lift'_` has been deprecated: use `refine_lift` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -28,7 +28,7 @@ example : Nat := by
   exact 0
 
 /--
-warning: syntax 'Lean.Parser.Tactic.tacticHave'' has been deprecated: use `have` instead
+warning: syntax `Lean.Parser.Tactic.tacticHave'` has been deprecated: use `have` instead
 
 Hint: Replace the deprecated syntax:
   have'̵ h : 1 = 1 := rfl
@@ -41,7 +41,7 @@ example : 1 = 1 := by
   exact h
 
 /--
-warning: syntax 'Lean.Parser.Tactic.tacticLet'__' has been deprecated: use `let` instead
+warning: syntax `Lean.Parser.Tactic.tacticLet'__` has been deprecated: use `let` instead
 
 Hint: Replace the deprecated syntax:
   let'̵ x := 1

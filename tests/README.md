@@ -32,6 +32,9 @@ Benchmarks belonging to the old framework are not included in this description.
   most of which are not part of the test suite.
   - `build`:
     A benchmark that builds the lean stdlib and measures the per-file performance.
+  - `completion`:
+    A benchmark that measures the latency of completion requests in the language server
+    against a synthetic environment with the shape of Mathlib.
   - `size`:
     A benchmark that measures the sizes of a few different kinds of files.
 - `compile`:

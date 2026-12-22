@@ -118,8 +118,9 @@ void lean_notify_assert(const char * fileName, int line, const char * condition)
 // error, all bets are probably off and we should check whether it exists to avoid falling back to `0`.
 // We also perform this check in `lean.h` rather than in one of the runtime files because it is only valid per translation
 // unit, so we try to be safe and check it in all translation units.
-#if !defined(FLT_EVAL_METHOD) || (FLT_EVAL_METHOD != 0)
-#error Lean requires `FLT_EVAL_METHOD = 0` to ensure predictable semantics for floating-point operations.
+// TS 18661-3 methods 0 and 16 differ only for types narrower than float.
+#if !defined(FLT_EVAL_METHOD) || (FLT_EVAL_METHOD != 0 && FLT_EVAL_METHOD != 16)
+#error Lean requires `FLT_EVAL_METHOD` to be 0 or 16 to ensure predictable semantics for floating-point operations.
 #endif
 
 #define LEAN_BYTE(Var, Index) *(((uint8_t*)&Var)+Index)
@@ -138,7 +139,7 @@ void lean_notify_assert(const char * fileName, int line, const char * condition)
 #define LeanExternal    254
 #define LeanReserved    255
 
-// The number of object fields must be storable in `m_other:8`.
+// The number of object fields must fit in the byte `m_other`.
 #define LEAN_MAX_CTOR_NUM_OBJS 255
 #define LEAN_MAX_CTOR_SCALARS_SIZE 1023
 
@@ -184,12 +185,16 @@ which use extra pointer bits which do not fit (https://github.com/leanprover/lea
 The field `m_other` is used to store the number of fields in a constructor object and the element size in a scalar array.
 For arrays, scalar arrays and strings its uppermost bit (`LEAN_LINEAR_MARK_MASK`) holds the linearity marker set by
 `markLinear`; read the element size of a scalar array with `lean_sarray_elem_size`, which masks it out.
+
+Keep these fields as fixed-width integers. With bit-fields, Clang on x86-64 can emit an extra shift
+when comparing `m_tag` and a read-modify-write of the entire 32-bit word when setting `m_tag` and
+`m_other` while preserving `m_cs_sz`.
 */
 typedef struct {
     int      m_rc;
-    unsigned m_cs_sz:16;
-    unsigned m_other:8;
-    unsigned m_tag:8;
+    uint16_t m_cs_sz;
+    uint8_t  m_other;
+    uint8_t  m_tag;
 } lean_object;
 
 /*
@@ -1490,6 +1495,134 @@ static inline lean_obj_res lean_byte_array_uset_uint64_le(lean_obj_arg a, size_t
     p[7] = (uint8_t)(v >> 56);
 #endif
     return r;
+}
+
+/* Big-endian accesses byte-swap the little-endian ones, so that `ByteArray` contents are still only
+   stored through `lean_unaligned_uint64` or `memcpy`. */
+static inline uint16_t lean_byte_array_uget_uint16_be(b_lean_obj_arg a, size_t i) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_bswap16(lean_byte_array_uget_uint16_le(a, i));
+#else
+    assert(i + 2 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+    return (uint16_t)((p[0] << 8) | p[1]);
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint16_be(lean_obj_arg a, size_t i, uint16_t v) {
+#if defined(__GNUC__) || defined(__clang__)
+    return lean_byte_array_uset_uint16_le(a, i, __builtin_bswap16(v));
+#else
+    assert(i + 2 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+    p[0] = (uint8_t)(v >> 8);
+    p[1] = (uint8_t)v;
+    return r;
+#endif
+}
+
+static inline uint32_t lean_byte_array_uget_uint32_be(b_lean_obj_arg a, size_t i) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_bswap32(lean_byte_array_uget_uint32_le(a, i));
+#else
+    assert(i + 4 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | (uint32_t)p[3];
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint32_be(lean_obj_arg a, size_t i, uint32_t v) {
+#if defined(__GNUC__) || defined(__clang__)
+    return lean_byte_array_uset_uint32_le(a, i, __builtin_bswap32(v));
+#else
+    assert(i + 4 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+    p[0] = (uint8_t)(v >> 24);
+    p[1] = (uint8_t)(v >> 16);
+    p[2] = (uint8_t)(v >> 8);
+    p[3] = (uint8_t)v;
+    return r;
+#endif
+}
+
+static inline uint64_t lean_byte_array_uget_uint64_be(b_lean_obj_arg a, size_t i) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_bswap64(lean_byte_array_uget_uint64_le(a, i));
+#else
+    assert(i + 8 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+    return ((uint64_t)p[0] << 56) | ((uint64_t)p[1] << 48) | ((uint64_t)p[2] << 40) | ((uint64_t)p[3] << 32) |
+        ((uint64_t)p[4] << 24) | ((uint64_t)p[5] << 16) | ((uint64_t)p[6] << 8) | (uint64_t)p[7];
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint64_be(lean_obj_arg a, size_t i, uint64_t v) {
+#if defined(__GNUC__) || defined(__clang__)
+    return lean_byte_array_uset_uint64_le(a, i, __builtin_bswap64(v));
+#else
+    assert(i + 8 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+    p[0] = (uint8_t)(v >> 56);
+    p[1] = (uint8_t)(v >> 48);
+    p[2] = (uint8_t)(v >> 40);
+    p[3] = (uint8_t)(v >> 32);
+    p[4] = (uint8_t)(v >> 24);
+    p[5] = (uint8_t)(v >> 16);
+    p[6] = (uint8_t)(v >> 8);
+    p[7] = (uint8_t)v;
+    return r;
+#endif
+}
+
+static inline uint16_t lean_byte_array_fget_uint16_le(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_byte_array_uget_uint16_le(a, lean_unbox(i));
+}
+
+static inline lean_obj_res lean_byte_array_fset_uint16_le(lean_obj_arg a, b_lean_obj_arg i, uint16_t v) {
+    return lean_byte_array_uset_uint16_le(a, lean_unbox(i), v);
+}
+
+static inline uint32_t lean_byte_array_fget_uint32_le(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_byte_array_uget_uint32_le(a, lean_unbox(i));
+}
+
+static inline lean_obj_res lean_byte_array_fset_uint32_le(lean_obj_arg a, b_lean_obj_arg i, uint32_t v) {
+    return lean_byte_array_uset_uint32_le(a, lean_unbox(i), v);
+}
+
+static inline uint64_t lean_byte_array_fget_uint64_le(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_byte_array_uget_uint64_le(a, lean_unbox(i));
+}
+
+static inline lean_obj_res lean_byte_array_fset_uint64_le(lean_obj_arg a, b_lean_obj_arg i, uint64_t v) {
+    return lean_byte_array_uset_uint64_le(a, lean_unbox(i), v);
+}
+
+static inline uint16_t lean_byte_array_fget_uint16_be(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_byte_array_uget_uint16_be(a, lean_unbox(i));
+}
+
+static inline lean_obj_res lean_byte_array_fset_uint16_be(lean_obj_arg a, b_lean_obj_arg i, uint16_t v) {
+    return lean_byte_array_uset_uint16_be(a, lean_unbox(i), v);
+}
+
+static inline uint32_t lean_byte_array_fget_uint32_be(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_byte_array_uget_uint32_be(a, lean_unbox(i));
+}
+
+static inline lean_obj_res lean_byte_array_fset_uint32_be(lean_obj_arg a, b_lean_obj_arg i, uint32_t v) {
+    return lean_byte_array_uset_uint32_be(a, lean_unbox(i), v);
+}
+
+static inline uint64_t lean_byte_array_fget_uint64_be(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_byte_array_uget_uint64_be(a, lean_unbox(i));
+}
+
+static inline lean_obj_res lean_byte_array_fset_uint64_be(lean_obj_arg a, b_lean_obj_arg i, uint64_t v) {
+    return lean_byte_array_uset_uint64_be(a, lean_unbox(i), v);
 }
 
 static inline lean_obj_res lean_byte_array_set(lean_obj_arg a, b_lean_obj_arg i, uint8_t b) {

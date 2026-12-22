@@ -270,6 +270,109 @@ def ElabSimpArgResult.simpTheorems : ElabSimpArgResult → Array SimpTheorem
     return thms
   | _ => #[]
 
+register_builtin_option linter.blanketSimpArgs : Bool := {
+  defValue := true,
+  descr := "enable the linter that warns about `simp` arguments retrieved at every subterm.\n\
+    \n\
+    Matching the left-hand side of `eq_zero {α} [Zero α] [Subsingleton α] (a : α) : a = 0` against \
+    a subterm assigns `α` to the type of that subterm, so `simp [eq_zero]` synthesizes `Zero` and \
+    `Subsingleton` at every subterm it visits. Write `simp [eq_zero (α := Nat)]` or \
+    `simp [eq_zero n]` to determine them once instead. A theorem with hypotheses and a variable \
+    left-hand side, such as `Eq.symm`, is flagged too, since `simp` tries to discharge its \
+    hypotheses at every subterm."
+}
+
+/-- The side of `concl` that `simp` rewrites, when `concl` is an equality, an `Iff` or an `HEq`. -/
+private def lhsOf? (concl : Expr) : Option Expr :=
+  if let some (_, lhs, _) := concl.eq? then some lhs
+  else if let some (lhs, _) := concl.iff? then some lhs
+  else if let some (_, lhs, _, _) := concl.heq? then some lhs
+  else none
+
+/-- Why `simp` does work at every match of a blanket `simp` argument. -/
+private structure BlanketSimpTheorem where
+  /-- The theorem has instance-implicit arguments, which `simp` synthesizes at each match. -/
+  hasInstances : Bool
+  /-- The theorem has hypotheses, which `simp` tries to discharge at each match. -/
+  hasHypotheses : Bool
+  /--
+  The binder to fix in the suggested `(x := …)`: the type of the left-hand side when there are
+  instance arguments, and the left-hand side itself otherwise. `none` if it is inaccessible.
+  -/
+  binderName? : Option Name
+
+/--
+Whether `simp` retrieves `thm` at every visited subterm and does work at each match, either
+synthesizing instance arguments or trying to discharge hypotheses.
+
+Matching the left-hand side of `eq_zero {α} [Zero α] [Subsingleton α] (a : α) : a = 0` against a
+subterm assigns `α` to the type of that subterm, so every match succeeds and queries `Zero` and
+`Subsingleton` at a type not seen before. Likewise, `Eq.symm {α} {a b : α} (h : a = b) : b = a`
+matches every subterm and leaves `a = b` to discharge at each one.
+-/
+private def isBlanketSimpTheorem? (thm : SimpTheorem) : MetaM (Option BlanketSimpTheorem) := do
+  match thm.keys with
+  | #[.star] =>
+    forallTelescope (← inferType (← thm.getValue)) fun xs concl => do
+      let some lhs := lhsOf? concl | return none
+      unless lhs.isFVar && xs.contains lhs do return none
+      let lhsType ← lhs.fvarId!.getType
+      unless lhsType.isSort || (lhsType.isFVar && xs.contains lhsType) do return none
+      let mut hasInstances := false
+      let mut hasHypotheses := false
+      for x in xs do
+        let decl ← x.fvarId!.getDecl
+        if decl.binderInfo == .instImplicit then
+          hasInstances := true
+        else if (← isProp decl.type) then
+          hasHypotheses := true
+      unless hasInstances || hasHypotheses do return none
+      let binder := if hasInstances && lhsType.isFVar then lhsType else lhs
+      let name ← binder.fvarId!.getUserName
+      let binderName? := if name.hasMacroScopes || name.isInternal then none else some name
+      return some { hasInstances, hasHypotheses, binderName? }
+  | _ => return none
+
+/-- The warning for a `simp` argument `ref` that `simp` retrieves at every visited subterm. -/
+private def blanketSimpArgMessage (ref : Syntax) (b : BlanketSimpTheorem) : MessageData :=
+  let work :=
+    if b.hasInstances && b.hasHypotheses then
+      "synthesizes its instance arguments and tries to discharge its hypotheses"
+    else if b.hasInstances then "synthesizes its instance arguments"
+    else "tries to discharge its hypotheses"
+  let example_ := match b.binderName? with
+    | some n => m!", as in `({n} := …)`,"
+    | none => m!""
+  let remedy :=
+    if b.hasInstances then
+      m!"Fixing the implicit arguments{example_} or applying the theorem to a term synthesizes \
+        those instances once instead, while the theorem is elaborated."
+    else
+      m!"Fixing the left-hand side{example_} or applying the theorem to proofs of its \
+        hypotheses restricts it to the subterms it is meant for. If `simp` does not need the \
+        theorem, remove it."
+  m!"The left-hand side of this theorem is a variable, so `simp` retrieves the theorem at every \
+    visited subterm and {work} at each match:{indentD ref}\n{remedy}"
+
+/--
+Warns about each argument in `simpArgs` that `simp` retrieves at every visited subterm.
+
+Arguments without original source information, such as those a macro produced, are skipped,
+since the user cannot edit them. An argument already flagged at the same position, as happens when
+`t <;> simp [...]` elaborates the arguments once per goal, is not flagged again.
+-/
+def warnBlanketSimpArgs (simpArgs : Array (Syntax × ElabSimpArgResult)) : MetaM Unit := do
+  unless Linter.getLinterValue linter.blanketSimpArgs (← Linter.getLinterOptions) do return
+  for (ref, arg) in simpArgs do
+    unless ref.getHeadInfo matches .original .. do continue
+    let some b ← arg.simpTheorems.findSomeM? isBlanketSimpTheorem? | continue
+    let fileMap ← getFileMap
+    let pos? := ref.getPos?.map fileMap.toPosition
+    let alreadyReported := (← getThe Core.State).messages.unreported.any fun msg =>
+      some msg.pos == pos? && msg.data.hasTag (· == linter.blanketSimpArgs.name)
+    unless alreadyReported do
+      Linter.logLint linter.blanketSimpArgs ref (blanketSimpArgMessage ref b)
+
 private def elabDeclToUnfoldOrTheorem (config : Meta.ConfigWithKey) (id : Origin)
     (e : Expr) (post : Bool) (inv : Bool) (kind : SimpKind) : MetaM ElabSimpArgResult := do
   if e.isConst then
@@ -477,6 +580,7 @@ def elabSimpArgs (stx : Syntax) (ctx : Simp.Context) (simprocs : Simp.SimprocsAr
         if !ignoreStarArg && starArg then
           ctx ← applyStarArg ctx
 
+        warnBlanketSimpArgs args
         return { ctx, simprocs, simpArgs := args}
     -- If recovery is disabled, then we want simp argument elaboration failures to be exceptions.
     -- This affects `addSimpTheorem`.

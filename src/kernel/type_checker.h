@@ -24,7 +24,12 @@ class type_checker {
 public:
     class state {
         typedef expr_map<expr> infer_cache;
-        typedef lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> expr_pair_set;
+        class expr_pair_set {
+            lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_set;
+        public:
+            bool contains(expr const & t, expr const & s) const;
+            void insert(expr const & t, expr const & s);
+        };
         environment               m_env;
         name_generator            m_ngen;
         infer_cache               m_infer_type[2];
@@ -93,6 +98,7 @@ private:
     bool is_def_eq(level const & l1, level const & l2);
     bool is_def_eq(levels const & ls1, levels const & ls2);
     lbool quick_is_def_eq(expr const & t, expr const & s);
+    lbool quick_is_def_eq_core(expr const & t, expr const & s);
     lbool is_def_eq_offset(expr const & t, expr const & s);
     bool is_def_eq_args(expr t, expr s);
     optional<expr> eta_expand_iota_reduce_recursor(expr const & s);
@@ -109,14 +115,11 @@ private:
     bool is_unit_like(expr const & t);
     bool is_unit_like_core(expr const & t);
     bool is_def_eq_unit_like(expr const & t, expr const & s);
-    bool failed_before(expr const & t, expr const & s) const;
-    void cache_failure(expr const & t, expr const & s);
-    bool succeeded_before(expr const & t, expr const & s) const;
-    void cache_success(expr const & t, expr const & s);
     reduction_status lazy_delta_reduction_step(expr & t_n, expr & s_n);
     lbool lazy_delta_reduction(expr & t_n, expr & s_n);
     bool lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const & sname, nat const & idx);
-    bool is_def_eq_core(expr const & t, expr const & s);
+    bool is_def_eq_core(expr const & t, expr const & s, bool update_cache = false);
+    bool is_def_eq_step(expr const & t, expr const & s);
     /** \brief Like \c check, but ignores undefined universes */
     expr check_ignore_undefined_universes(expr const & e);
     optional<expr> try_unfold_proj_app(expr const & e);

@@ -146,6 +146,7 @@ builtin_simproc_decl reduceCtorEqCheap (_ = _) := fun e => do
   let some c₁ ← isConstructorApp? lhs | return .continue
   let some c₂ ← isConstructorApp? rhs | return .continue
   unless c₁.name != c₂.name do return .continue
+  unless (← isLargeEliminating c₁.induct) do return .continue
   withLocalDeclD `h e fun h =>
     return .done { expr := mkConst ``False, proof? := (← withDefault <| mkEqFalse' (← mkLambdaFVars #[h] (← mkNoConfusion (mkConst ``False) h))) }
 

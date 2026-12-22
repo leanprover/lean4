@@ -316,6 +316,31 @@ foreach(T ${LEANLAKETESTS})
   endif()
 endforeach(T)
 
+# The bundled checkers `con-leche` and `con-ron` pin definitions that `Init` may change, so the
+# tests running them are labelled `noncritical`: CI runs them in a step that may fail.
+# `check-paranoid` runs them in a part of its own, registered as a second test.
+set_tests_properties(
+  "tests/lake/tests/check-paranoid/test.sh"
+  PROPERTIES ENVIRONMENT "CHECK_PARANOID_PART=stubs" RESOURCE_LOCK check-paranoid
+)
+add_test(
+  NAME "tests/lake/tests/check-paranoid/bundled"
+  WORKING_DIRECTORY "${LEAN_SOURCE_DIR}/../tests/lake/tests/check-paranoid"
+  COMMAND
+    bash -c
+    "
+           set -eu
+           export ${TEST_VARS}
+           LAKE=lake ./test.sh"
+)
+set_tests_properties(
+  "tests/lake/tests/check-paranoid/bundled"
+  PROPERTIES
+    ENVIRONMENT "CHECK_PARANOID_PART=bundled"
+    RESOURCE_LOCK check-paranoid
+    LABELS noncritical
+)
+
 # Lint test suite and parts of the repository.
 add_test(NAME lint.py COMMAND python3 lint.py WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
@@ -346,6 +371,7 @@ add_test_pile(server_interactive *.lean)
 add_test_dir(markdown_conformance)
 add_test_dir(../doc/examples/compiler)
 add_test_dir(bench/build BENCH PART1)
+add_test_dir(bench/completion BENCH PART2)
 add_test_dir(bench/vcgen BENCH PART2)
 add_test_dir(bench/size BENCH PART1)
 add_test_dir(lake_bench/inundation BENCH PART2)
@@ -360,7 +386,7 @@ add_dir_of_test_dirs(
     test_extern # Flaky
     user_ext # Test started being nondeterministic
 )
-set_tests_properties(pkg/con-leche pkg/con-ron PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(pkg/con-leche pkg/con-ron PROPERTIES LABELS noncritical)
 
 #######################
 ## Benchmark targets ##

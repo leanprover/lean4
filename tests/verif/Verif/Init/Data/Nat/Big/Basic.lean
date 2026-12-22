@@ -2,10 +2,11 @@ module
 
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
+import Init.Data.ByteArray.Wide.Lemmas
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
 public import Init.Data.Nat.Big
-import Std.Tactic.BVDecide
 
 /-! The value of a magnitude and the correctness of addition, subtraction, comparison, schoolbook multiplication, shifts, bitwise operations and single-digit operations. -/
 
@@ -17,40 +18,41 @@ namespace ByteArray
     a[i + 3]!.toUInt64 <<< 24 ||| a[i + 4]!.toUInt64 <<< 32 ||| a[i + 5]!.toUInt64 <<< 40 |||
     a[i + 6]!.toUInt64 <<< 48 ||| a[i + 7]!.toUInt64 <<< 56
 
+public theorem readU64_eq_getUInt64LE (a : ByteArray) (i : Nat) (h : i + 8 ≤ a.size) :
+    a.readU64 i = a.getUInt64LE i h := by
+  apply UInt64.toBitVec_inj.mp
+  ext j hj
+  have hb : a[i + j / 8]'(by omega) = a[i + j / 8]! := (getElem!_pos a _ (by omega)).symm
+  simp only [getUInt64LE, UInt64.toBitVec_ofBitVec, getElem_getBitVecLE (show j < 8 * 8 by omega), hb,
+    readU64, UInt64.toBitVec_or, UInt64.toBitVec_shiftLeft, UInt8.toBitVec_toUInt64,
+    BitVec.getElem_or, BitVec.shiftLeft_eq', BitVec.getElem_shiftLeft, BitVec.getElem_setWidth]
+  rw [← BitVec.getLsbD_eq_getElem]
+  have hr : j % 8 = j - 8 * (j / 8) := by omega
+  have : ∀ (b : UInt8) (n : Nat), 8 ≤ n → b.toBitVec.getLsbD n = false :=
+    fun b n hn => BitVec.getLsbD_of_ge _ _ hn
+  rcases (by omega : j / 8 = 0 ∨ j / 8 = 1 ∨ j / 8 = 2 ∨ j / 8 = 3 ∨ j / 8 = 4 ∨ j / 8 = 5 ∨
+    j / 8 = 6 ∨ j / 8 = 7) with hk | hk | hk | hk | hk | hk | hk | hk <;>
+  simp [hk, hr, UInt64.toBitVec_ofNat] <;>
+  simp (disch := omega) only [decide_eq_true, decide_eq_false, this, Bool.not_true, Bool.not_false,
+    Bool.false_and, Bool.true_and, Bool.or_false, Bool.false_or]
+
 public theorem ugetUInt64LE_eq (a : ByteArray) (i : USize) (h) :
     a.ugetUInt64LE i h = a.readU64 i.toNat := by
-  have h0 : i.toNat < a.size := by omega
-  have h1 : i.toNat + 1 < a.size := by omega
-  have h2 : i.toNat + 2 < a.size := by omega
-  have h3 : i.toNat + 3 < a.size := by omega
-  have h4 : i.toNat + 4 < a.size := by omega
-  have h5 : i.toNat + 5 < a.size := by omega
-  have h6 : i.toNat + 6 < a.size := by omega
-  have h7 : i.toNat + 7 < a.size := by omega
-  simp [ugetUInt64LE, readU64, getElem!_pos, h0, h1, h2, h3, h4, h5, h6, h7]
+  rw [ugetUInt64LE_eq_getUInt64LE, readU64_eq_getUInt64LE]
 
 public theorem or_shift_eq_add (a b i : Nat) (hb : b < 2 ^ i) : a * 2 ^ i ||| b = a * 2 ^ i + b := by
   rw [← Nat.shiftLeft_eq, Nat.shiftLeft_add_eq_or_of_lt hb]
 
-public theorem combine_bytes64 (v : UInt64) :
-    (v.toUInt8.toUInt64 ||| (v >>> 8).toUInt8.toUInt64 <<< 8 ||| (v >>> 16).toUInt8.toUInt64 <<< 16 |||
-      (v >>> 24).toUInt8.toUInt64 <<< 24 ||| (v >>> 32).toUInt8.toUInt64 <<< 32 |||
-      (v >>> 40).toUInt8.toUInt64 <<< 40 ||| (v >>> 48).toUInt8.toUInt64 <<< 48 |||
-      (v >>> 56).toUInt8.toUInt64 <<< 56) = v := by
-  bv_decide
-
 public theorem readU64_usetUInt64LE_self (a : ByteArray) (i : USize) (v : UInt64) (h) :
     (a.usetUInt64LE i v h).readU64 i.toNat = v := by
-  simp only [usetUInt64LE, readU64]
-  simp (disch := first | omega | (simp only [ByteArray.size_set!]; omega)) only
-    [getElem!_set!_ne, getElem!_set!_self]
-  exact combine_bytes64 v
+  rw [usetUInt64LE_eq_setUInt64LE, readU64_eq_getUInt64LE _ _ (by simpa using h),
+    getUInt64LE_setUInt64LE_self]
 
 public theorem readU64_usetUInt64LE_of_disjoint (a : ByteArray) (i : USize) (v : UInt64) (h) (j : Nat)
     (hij : j + 8 ≤ i.toNat ∨ i.toNat + 8 ≤ j) :
     (a.usetUInt64LE i v h).readU64 j = a.readU64 j := by
-  simp only [usetUInt64LE, readU64]
-  simp (disch := omega) only [getElem!_set!_ne]
+  rw [usetUInt64LE_eq_setUInt64LE, ← setUInt64LE!_eq_setUInt64LE]
+  simp (disch := omega) only [readU64, getElem!_setUInt64LE!_of_outside]
 
 end ByteArray
 

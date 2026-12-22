@@ -46,8 +46,6 @@ LEAN_EXPORT uint8_t l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_T
 LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_LRAT_Internal_State_all(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Internal_State_all___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Std_Tactic_BVDecide_LRAT_Internal_State_ofCNF_spec__0(size_t v_sz_1_, size_t v_i_2_, lean_object* v_bs_3_){
 _start:
 {
@@ -339,52 +337,6 @@ v_res_108_ = l_Std_Tactic_BVDecide_LRAT_Internal_State_all(v_s_106_, v_p_107_);
 lean_dec_ref(v_s_106_);
 v_r_109_ = lean_box(v_res_108_);
 return v_r_109_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter___redArg(lean_object* v_x_110_, lean_object* v_h__1_111_, lean_object* v_h__2_112_){
-_start:
-{
-if (lean_obj_tag(v_x_110_) == 0)
-{
-lean_object* v___x_113_; lean_object* v___x_114_; 
-lean_dec(v_h__1_111_);
-v___x_113_ = lean_box(0);
-v___x_114_ = lean_apply_1(v_h__2_112_, v___x_113_);
-return v___x_114_;
-}
-else
-{
-lean_object* v_val_115_; lean_object* v___x_116_; 
-lean_dec(v_h__2_112_);
-v_val_115_ = lean_ctor_get(v_x_110_, 0);
-lean_inc(v_val_115_);
-lean_dec_ref_known(v_x_110_, 1);
-v___x_116_ = lean_apply_1(v_h__1_111_, v_val_115_);
-return v___x_116_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter(lean_object* v_motive_117_, lean_object* v_x_118_, lean_object* v_h__1_119_, lean_object* v_h__2_120_){
-_start:
-{
-if (lean_obj_tag(v_x_118_) == 0)
-{
-lean_object* v___x_121_; lean_object* v___x_122_; 
-lean_dec(v_h__1_119_);
-v___x_121_ = lean_box(0);
-v___x_122_ = lean_apply_1(v_h__2_120_, v___x_121_);
-return v___x_122_;
-}
-else
-{
-lean_object* v_val_123_; lean_object* v___x_124_; 
-lean_dec(v_h__2_120_);
-v_val_123_ = lean_ctor_get(v_x_118_, 0);
-lean_inc(v_val_123_);
-lean_dec_ref_known(v_x_118_, 1);
-v___x_124_ = lean_apply_1(v_h__1_119_, v_val_123_);
-return v___x_124_;
-}
 }
 }
 lean_object* runtime_initialize_Std_Internal_Sat_CNF_Basic(uint8_t builtin);

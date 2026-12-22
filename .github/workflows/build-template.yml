@@ -165,6 +165,10 @@ jobs:
           echo "$LIBUV_SRC_SHA256  libuv.tar.gz" | sha256sum -c
           tar xf libuv.tar.gz
           cd "libuv-$LIBUV_SRC_VERSION"
+          # Older PR heads may lack the backport of https://github.com/libuv/libuv/pull/5554.
+          if [[ -f "$GITHUB_WORKSPACE/script/libuv-tsan.patch" ]]; then
+            patch -p1 --fuzz=0 < "$GITHUB_WORKSPACE/script/libuv-tsan.patch"
+          fi
           ./configure --prefix="$RUNNER_TEMP/libuv-tsan" --disable-shared --enable-static --with-pic CFLAGS="-O2 -g -fsanitize=thread"
           make -j"$(nproc)"
           make install

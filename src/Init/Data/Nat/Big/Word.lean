@@ -16,7 +16,7 @@ import all Init.Data.ByteArray.Wide
 The operations on 64-bit digits that the loops of the other modules are built from: addition with
 carry, subtraction with borrow, multiply-add and division of two digits by one; Möller and
 Granlund's division of three digits by two with a reciprocal, its exact check, and the quotient
-digit estimates of long division; and the binary gcd of digits. None of them allocates.
+digit estimates of long division; and Euclid's algorithm on digits. None of them allocates.
 -/
 
 set_option compiler.extract_closed false
@@ -193,37 +193,6 @@ too small.
 
 /-! ## Word gcd -/
 
-/-- `x` without its trailing zero bits, for `x ≠ 0`. -/
-@[inline, expose] public def oddPart (x : UInt64) : UInt64 := x >>> (x &&& (0 - x)).log2
-
-public theorem oddPart_le (x : UInt64) : (oddPart x).toNat ≤ x.toNat := by
-  rw [oddPart, UInt64.toNat_shiftRight]; exact Nat.shiftRight_le _ _
-
-/--
-The greatest common divisor of `a` and `b`, each odd or `0`, by Stein's algorithm: the difference
-of two odd numbers is even, and dropping its trailing zero bits keeps the divisors in common with
-an odd number.
--/
-@[expose] public def gcdOdd (a b : UInt64) : UInt64 :=
-  if _h : a = 0 then b
-  else if _h' : b = 0 ∨ a = b then a
-  else if _h'' : a < b then gcdOdd a (oddPart (b - a))
-  else gcdOdd (oddPart (a - b)) b
-termination_by a.toNat + b.toNat
-decreasing_by
-  · have h1 := oddPart_le (b - a)
-    have h2 : (b - a).toNat = b.toNat - a.toNat := UInt64.toNat_sub_of_le _ _ (UInt64.le_of_lt _h'')
-    have h3 : a.toNat ≠ 0 := fun h => _h (UInt64.toNat_inj.mp (by simpa using h))
-    have h4 := UInt64.lt_iff_toNat_lt.mp _h''
-    omega
-  · have h1 := oddPart_le (a - b)
-    have h5 : b ≤ a := UInt64.not_lt.mp _h''
-    have h2 : (a - b).toNat = a.toNat - b.toNat := UInt64.toNat_sub_of_le _ _ h5
-    have h3 : b.toNat ≠ 0 := fun h => _h' (Or.inl (UInt64.toNat_inj.mp (by simpa using h)))
-    have h6 : a.toNat ≠ b.toNat := fun h => _h' (Or.inr (UInt64.toNat_inj.mp h))
-    have h4 := UInt64.le_iff_toNat_le.mp h5
-    omega
-
 /-- Euclid's algorithm on digits. -/
 @[expose] public def gcdDigit (a b : UInt64) : UInt64 :=
   if _h : b = 0 then a else gcdDigit b (a % b)
@@ -231,16 +200,6 @@ termination_by b.toNat
 decreasing_by
   rw [UInt64.toNat_mod]
   exact Nat.mod_lt _ (Nat.pos_of_ne_zero fun h' => _h (UInt64.toNat_inj.mp h'))
-
-/--
-The greatest common divisor of two digits by Stein's binary algorithm (`gcdOdd` on their odd
-parts), which is faster than `gcdDigit` on full digits.
--/
-@[expose] public def gcdWord (a b : UInt64) : UInt64 :=
-  if a = 0 then b else if b = 0 then a else
-  let za := (a &&& (0 - a)).log2
-  let zb := (b &&& (0 - b)).log2
-  gcdOdd (a >>> za) (b >>> zb) <<< (if za < zb then za else zb)
 
 /-- The number of leading zero bits of `x`, and `63` for `x = 0`. -/
 @[inline, expose] public def clz64 (x : UInt64) : UInt64 :=

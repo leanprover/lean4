@@ -233,6 +233,7 @@ public def applyExtTheoremAt (goal : MVarId) : MetaM (List MVarId) := goal.withC
   unless tgt.isAppOfArity ``Eq 3 do
     throwError "This extensionality tactic only applies to equalities, not{indentExpr tgt}"
   let ty := tgt.getArg! 0
+  trace[Elab.tactic.ext] "applying ext theorems for type `{ty}`"
   let s ← saveState
   let mut error? := none
   for lem in ← getExtTheorems ty do
@@ -242,7 +243,9 @@ public def applyExtTheoremAt (goal : MVarId) : MetaM (List MVarId) := goal.withC
     try
       -- We use `newGoals := .all` as this is
       -- more useful in practice with dependently typed arguments of `@[ext]` theorems.
-      return ← goal.apply (cfg := { newGoals := .all }) (← mkConstWithFreshMVarLevels lem.declName)
+      let goals ← goal.apply (cfg := { newGoals := .all }) (← mkConstWithFreshMVarLevels lem.declName)
+      trace[Elab.tactic.ext] "applied ext theorem `{.ofConstName lem.declName}`"
+      return goals
     catch ex =>
       if error?.isNone then
         error? := some m!"Cannot apply `{.ofConstName lem.declName}`. Error: {ex.toMessageData}"
@@ -283,18 +286,23 @@ Applies a single extensionality theorem, using `pats` to introduce variables in 
 Runs continuation `k` on each subgoal.
 -/
 def withExt1 (g : MVarId) (pats : List (TSyntax `rcasesPat)) (failIfUnchanged : Bool)
-    (k : MVarId → List (TSyntax `rcasesPat) → ExtM Nat) : ExtM Nat := do
-  let gs ← try
-    applyExtTheoremAt g
-  catch ex =>
-    if failIfUnchanged then
-      throw ex
-    else
-      return ← k g pats
-  let mut n := 0
-  for g in gs do
-    n := n.max (← tryIntros g pats k)
-  return n
+    (k : MVarId → List (TSyntax `rcasesPat) → ExtM Nat)
+    (kFail : MVarId → List (TSyntax `rcasesPat) → ExtM Nat) : ExtM Nat := do
+  withTraceNodeBefore `Elab.tactic.ext
+      (fun _ => g.withContext do addMessageContext m!"{← g.getType'}") do
+    let gs ← try
+      applyExtTheoremAt g
+    catch ex =>
+      if failIfUnchanged then
+        trace[Elab.tactic.ext] "no ext theorems applied, rethrowing exception: {ex.toMessageData}"
+        throw ex
+      else
+        trace[Elab.tactic.ext] "no ext theorems applied, stopping. exception: {ex.toMessageData}"
+        return ← kFail g pats
+    let mut n := 0
+    for g in gs do
+      n := n.max (← tryIntros g pats k)
+    return n
 
 /--
 Applies extensionality theorems recursively, using `pats` to introduce variables in the result.
@@ -306,7 +314,8 @@ def withExtN (g : MVarId) (pats : List (TSyntax `rcasesPat))
   match depth with
   | 0 => k g pats
   | depth+1 => do
-    withExt1 g pats failIfUnchanged fun g pats' => withExtN g pats' depth (failIfUnchanged := false) k
+    withExt1 g pats failIfUnchanged (kFail := k) fun g' pats' =>
+      withExtN g' pats' depth (failIfUnchanged := false) k
 
 /--
 Apply extensionality theorems as much as possible, using `pats` to introduce the variables
@@ -337,5 +346,7 @@ public def extCore (g : MVarId) (pats : List (TSyntax `rcasesPat))
           m!"`ext` did not consume the patterns {unused}"
     replaceMainGoal <| gs.map (·.1) |>.toList
   | _ => throwUnsupportedSyntax
+
+builtin_initialize registerTraceClass `Elab.tactic.ext
 
 end Lean.Elab.Tactic.Ext

@@ -45,6 +45,7 @@ structure Symbol where
   ext : UInt32
   /-- whether the tree interpreter evaluates the function itself -/
   isPrim : Bool
+  deriving Inhabited
 
 @[export lean_bc_mk_symbol]
 def mkSymbol (decl : Decl) (boxedAddr addr : USize) (ext : UInt32) (isPrim : Bool) : Option Symbol :=
@@ -170,15 +171,19 @@ structure State where
   jps : Array (Option (Label × Array Param))
   temps : UInt32 := 0
   maxTemps : UInt32 := 0
+  /-- whether the declaration has no bytecode -/
+  failed : Bool := false
 
 structure Context where
   self : FunId
   numVars : UInt32
 
-/-- The exception stands for a declaration that has no bytecode. -/
-abbrev LowerM := ReaderT Context (StateRefT State (EIO Unit))
+abbrev LowerM := ReaderT Context (StateRefT State BaseIO)
 
-def unsupported {α : Type} : LowerM α := throw ()
+/-- marks the declaration as one without bytecode -/
+def unsupported {α : Type} [Inhabited α] : LowerM α := do
+  modify fun s => { s with failed := true }
+  return default
 
 /-! Emission of instructions -/
 
@@ -648,8 +653,8 @@ def State.finish (s : State) (frameBytes : UInt32) (supported : Bool) : Code := 
   for j in s.jumps do words := words.set! j.last (s.labels[j.label]!.toUInt32 - j.instr.toUInt32)
   return { words, consts := s.consts, supported }
 
-def lowerDecl (d : Decl) : EIO Unit Code := do
-  let .fdecl f xs _ b info := d | throw ()
+def lowerDecl (d : Decl) : BaseIO (Option Code) := do
+  let .fdecl f xs _ b info := d | return none
   let numVars := info.maxVar.toUInt32
   let lower : LowerM Unit := do
     for h : i in *...xs.size do
@@ -659,11 +664,11 @@ def lowerDecl (d : Decl) : EIO Unit Code := do
     lowerBody b
   let ((), s) ← (lower { self := f, numVars }).run { jps := Array.replicate (info.maxJp + 1) none }
   let frameBytes := (numVars + s.maxTemps) * 8 + record
-  if frameBytes > maxFrame then throw ()
-  return s.finish frameBytes true
+  if s.failed || frameBytes > maxFrame then return none
+  return some (s.finish frameBytes true)
 
 /-- a call of the bytecode function `f` with `n` parameters in the tree interpreter -/
-def interpCode (f : UInt32) (n : Nat) : EIO Unit Code := do
+def interpCode (f : UInt32) (n : Nat) : BaseIO Code := do
   let site ← newInterpSite f
   let lower : LowerM Unit := do emitHelper 0 .interp site; emit1 .ret 0
   let ((), s) ← (lower { self := .anonymous, numVars := 0 }).run { jps := #[] }
@@ -671,8 +676,8 @@ def interpCode (f : UInt32) (n : Nat) : EIO Unit Code := do
 
 /-- the code of the bytecode function `f` with the declaration `d` -/
 @[export lean_bc_lower]
-def lower (f : UInt32) (d : Decl) : BaseIO Code :=
-  (lowerDecl d).catchExceptions fun _ =>
-    (interpCode f d.params.size).catchExceptions fun _ => return ⟨#[], #[], false⟩
+def lower (f : UInt32) (d : Decl) : BaseIO Code := do
+  let some code ← lowerDecl d | interpCode f d.params.size
+  return code
 
 end Lean.IR.BytecodeLower

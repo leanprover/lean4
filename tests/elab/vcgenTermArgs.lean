@@ -43,3 +43,7 @@ example (n : Option Nat) : ⦃ True ⦄ dep n ⦃ fun r => r > 0 ⦄ := by
 example (n : Option Nat) : ⦃ True ⦄ dep n ⦃ fun r => r > 0 ⦄ := by
   vcgen [@dep.eq_def] with finish
 end
+
+/-! A universe-polymorphic spec term: `Spec.get_StateT _` leaves the universes of its monad open. -/
+example : ⦃fun s => s = 3⦄ (get : StateT Nat Id Nat) ⦃fun r _ => r = 3⦄ := by
+  vcgen [-Spec.get_StateT, Spec.get_StateT _] with finish

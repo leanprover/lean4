@@ -1340,8 +1340,9 @@ NOTE: Unlike `findAsync`, this function defaults `skipRealize` to `true` to avoi
 blocking on realizations, which should always be brought into scope by running `realizeConst`, which
 does its own, optimized existence check.
 -/
-def contains (env : Environment) (n : Name) (skipRealize := true) : Bool :=
-  env.findAsync? (skipRealize := skipRealize) n |>.isSome
+def contains (env : @& Environment) (n : @& Name) (skipRealize := true) : Bool :=
+  -- Inlining avoids constructing the tasks in `AsyncConstantInfo` on imported hits.
+  (inline <| env.findAsync? (skipRealize := skipRealize) n).isSome
 
 /--
 Checks whether the given declaration is known on the current branch, in which case `findAsync?` will

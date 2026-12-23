@@ -1761,7 +1761,7 @@ different environment branches are reconciled.
 
 -- `unsafe` fails to infer `Nonempty` here
 private unsafe def getStateUnsafe {σ : Type} [Inhabited σ] (ext : EnvExtension σ)
-    (env : Environment) (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous)
+    (env : @& Environment) (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous)
     (genRecorded := false) : σ := Id.run do
   if env.isRecordingDeps && (if ext.isGenTracked then !genRecorded else !ext.logWrites) then
     return panicUnrecordedRead ext
@@ -1829,7 +1829,7 @@ computation (`Lean.recordExtGenAccess`), which reading a generation-tracked exte
 `Environment.isRecordingDeps` is set requires.
 -/
 @[implemented_by getStateUnsafe]
-opaque getState {σ : Type} [Inhabited σ] (ext : EnvExtension σ) (env : Environment)
+opaque getState {σ : Type} [Inhabited σ] (ext : EnvExtension σ) (env : @& Environment)
   (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous) (genRecorded := false) : σ
 
 /--

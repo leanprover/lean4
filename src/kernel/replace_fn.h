@@ -15,9 +15,10 @@ Author: Leonardo de Moura
 #include "util/alloc.h"
 
 namespace lean {
-/* The cache of `replace_rec_fn` and similar traversals: maps a subterm (by address) and an offset to
-   its result. The first entries are stored in a flat array, then moved to an open-addressed table. Keys are not
-   reference counted: they are subterms of the traversed term. Inserting an existing key keeps the
+/* The cache of `replace_rec_fn` and similar traversals maps a subterm (by address) and an offset
+   to its result. The first entries are stored in a flat array, then moved to an open-addressed
+   table. Keys are borrowed from the traversed term.
+   `insert_new` requires the key to be absent. For an existing key, `insert` keeps the
    old value. */
 class replace_cache {
     struct slot {
@@ -91,9 +92,11 @@ public:
         }
         return nullptr;
     }
-    void insert(lean_object * k, unsigned offset, object_ref const & v) {
+private:
+    template<bool fresh>
+    void insert_core(lean_object * k, unsigned offset, object_ref const & v) {
         if (!m_slots && m_size < initial_capacity) {
-            if (!find_initial(k, offset)) {
+            if (fresh || !find_initial(k, offset)) {
                 lean_inc(v.raw());
                 m_initial[m_size++] = slot{k, offset, v.raw()};
             }
@@ -103,13 +106,21 @@ public:
             grow();
         size_t i = hash_of(k, offset) & m_mask;
         while (lean_object * key = m_slots[i].m_key) {
-            if (key == k && m_slots[i].m_offset == offset)
+            if (!fresh && key == k && m_slots[i].m_offset == offset)
                 return;
             i = (i + 1) & m_mask;
         }
         lean_inc(v.raw());
         m_slots[i] = slot{k, offset, v.raw()};
         m_size++;
+    }
+public:
+    void insert(lean_object * k, unsigned offset, object_ref const & v) {
+        insert_core<false>(k, offset, v);
+    }
+    void insert_new(lean_object * k, unsigned offset, object_ref const & v) {
+        lean_assert(!find(k, offset));
+        insert_core<true>(k, offset, v);
     }
 };
 
@@ -125,9 +136,12 @@ class replace_rec_fn {
     S         m_skip;
     bool      m_use_cache;
 
+    /* If `shared` is true, the lookup for `(e.raw(), offset)` missed. Since then, recursive
+       calls could only have added keys for strict subterms of `e`. Expressions are acyclic,
+       so none of these can be `e` itself. We can use `insert_new` without a second lookup. */
     expr save_result(expr const & e, unsigned offset, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), offset, r);
+            m_cache.insert_new(e.raw(), offset, r);
         return r;
     }
 

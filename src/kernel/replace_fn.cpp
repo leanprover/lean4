@@ -21,9 +21,10 @@ class replace_fn {
     replace_cache m_cache;
     lean_object * m_f;
 
+    // See `replace_rec_fn::save_result` for why `insert_new` is safe here.
     expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert_new(e.raw(), 0, r);
         return r;
     }
 
@@ -91,9 +92,10 @@ class instantiate_level_params_fn {
     b_obj_arg m_ps;
     b_obj_arg m_us;
 
+    // See `replace_rec_fn::save_result` for why `insert_new` is safe here.
     expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert_new(e.raw(), 0, r);
         return r;
     }
 

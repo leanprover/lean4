@@ -63,13 +63,12 @@ if(OPENSSL_INCLUDE_DIR)
       string(APPEND OPENSSL_TEST_FLAGS " -L${CMAKE_BINARY_DIR}/lib ${LEAN_CXX_STDLIB} -lunwind")
     endif()
   elseif(LEAN_STANDALONE)
-    # The bundled clang++ links its own `libc++.so.1`, which the loader does not search.
-    execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libc++.so.1
-                    OUTPUT_VARIABLE LIBCXX_PATH OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(IS_ABSOLUTE "${LIBCXX_PATH}")
-      get_filename_component(LIBCXX_DIR "${LIBCXX_PATH}" DIRECTORY)
-      string(APPEND OPENSSL_TEST_FLAGS " -Wl,-rpath,${LIBCXX_DIR}")
-    endif()
+    # The bundled clang++ has no C library of its own, and NixOS runners have none in `/usr`: compile against
+    # the glibc headers the toolchain's flags name, and link as `leanc` links Lean itself, against the glibc
+    # the stage bundles and a static libc++.
+    string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" OPENSSL_TEST_LINKER_FLAGS "${LEANC_INTERNAL_LINKER_FLAGS}")
+    string(APPEND OPENSSL_TEST_FLAGS " $CACHE{CMAKE_CXX_FLAGS} -nostdlib++ ${OPENSSL_TEST_LINKER_FLAGS}")
+    string(APPEND OPENSSL_TEST_FLAGS " ${LEAN_EXTRA_LINKER_FLAGS} ${LEAN_CXX_STDLIB}")
   endif()
   # A sanitizer the runtime is built with also checks the runtime sources these tests compile.
   string(REGEX MATCHALL "-fsanitize=[^ ]+" OPENSSL_TEST_SANITIZERS "${LEAN_EXTRA_CXX_FLAGS}")

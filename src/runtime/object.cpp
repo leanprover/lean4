@@ -2493,7 +2493,6 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     object * r     = lean_alloc_array(sz, cap);
     if (lean_array_is_marked_linear(a)) lean_array_mark_linear_core(r);
     object ** it   = lean_array_cptr(a);
-    object ** end  = it + sz;
     object ** dest = lean_array_cptr(r);
     unsigned rc = static_cast<unsigned>(lean_internal_get_rc(a));
     if (rc <= 1) {
@@ -2502,9 +2501,20 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
         if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
         if (rc == 1) lean_dealloc(a, lean_array_byte_size(a));
     } else {
-        for (; it != end; ++it, ++dest) {
-            *dest = *it;
-            lean_inc(*it);
+        auto copy = [&](size_t i) {
+            object * v = it[i];
+            dest[i] = v;
+            lean_inc(v);
+        };
+        if (sz % 4 == 0) {
+            for (size_t i = 0; i < sz; i += 4) {
+                copy(i);
+                copy(i + 1);
+                copy(i + 2);
+                copy(i + 3);
+            }
+        } else {
+            for (size_t i = 0; i < sz; ++i) copy(i);
         }
         lean_dec(a);
     }

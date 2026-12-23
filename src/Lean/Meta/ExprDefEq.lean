@@ -1965,7 +1965,9 @@ private def isAssignable : Expr → MetaM Bool
   | _            => pure false
 
 private def etaEq (t s : Expr) : Bool :=
-  match t.etaExpanded? with
+  -- When `t` is not a lambda, `etaExpanded?` can only succeed with `some t`.
+  -- Use the strict version to avoid repeating the caller's failed `t == s` check.
+  match t.etaExpandedStrict? with
   | some t => t == s
   | none   => false
 

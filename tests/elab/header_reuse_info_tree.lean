@@ -3,9 +3,9 @@ import Lean
 open Lean Elab Language Language.Lean
 
 /-!
-When the header is reused for a new version of a file, its info tree must be rebuilt from the new
-header syntax: the header may have moved, e.g. below a new comment, and the tree must not be
-dropped either.
+When the header is reused for a new version of a file, its info tree must be kept, in the header
+snapshot as well as in the header's command state. A header that moved, e.g. below a new comment,
+is processed again and gets a tree with the new positions.
 -/
 
 def run (input : String) (old? : Option InitialSnapshot) : IO InitialSnapshot := do
@@ -45,11 +45,11 @@ unsafe def sameEnv (snap1 snap2 : InitialSnapshot) : Bool := Id.run do
 #eval show IO Unit from do
   let snap1 ← run "import Init.Prelude\nimport Init.Core\n" none
   IO.println (repr (headerInfoPos snap1, cmdStateInfoPos snap1))
-  -- header moved
+  -- header moved: imported again
   let snap2 ← run "-- comment\n\nimport Init.Prelude\nimport Init.Core\n" snap1
   IO.println (repr (headerInfoPos snap2, cmdStateInfoPos snap2))
   IO.println s!"reused: {unsafe sameEnv snap1 snap2}"
-  -- header unchanged
+  -- header unchanged: reused
   let snap3 ← run "-- comment\n\nimport Init.Prelude\nimport Init.Core\ndef x := 1\n" snap2
   IO.println (repr (headerInfoPos snap3, cmdStateInfoPos snap3))
   IO.println s!"reused: {unsafe sameEnv snap2 snap3}"

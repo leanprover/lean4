@@ -481,16 +481,7 @@ where
       -- to uphold the invariant that concatenating all top-level snapshots' syntax trees results in
       -- the original file.
       if let some old := old? then
-        let mut reuse := trimmedStx.eqWithInfo old.stx.unsetTrailing
-        -- Import processing does not depend on source positions, so a header that merely moved
-        -- (e.g. below a new comment) is reusable as well, unless the old result carries
-        -- diagnostics, whose positions would be stale.
-        if !reuse && trimmedStx.structEq old.stx then
-          if let some oldSuccess := old.result? then
-            if let some oldProcessed ← oldSuccess.processedSnap.get? then
-              reuse := oldProcessed.result?.isSome &&
-                oldProcessed.diagnostics.msgLog.reportedPlusUnreported.isEmpty
-        if reuse then
+        if trimmedStx.eqWithInfo old.stx.unsetTrailing then
           -- Here we must make sure to pass the *new* syntax and parser state; see NOTE in
           -- `unchanged`
           return (← unchanged old stx parserState)

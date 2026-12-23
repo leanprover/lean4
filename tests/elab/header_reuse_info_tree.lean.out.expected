@@ -1,6 +1,6 @@
 (some [some { byteIdx := 0 }, some { byteIdx := 0 }, some { byteIdx := 20 }], some (some { byteIdx := 0 }))
 (some [some { byteIdx := 12 }, some { byteIdx := 12 }, some { byteIdx := 32 }], some (some { byteIdx := 12 }))
-reused: true
+reused: false
 (some [some { byteIdx := 12 }, some { byteIdx := 12 }, some { byteIdx := 32 }], some (some { byteIdx := 12 }))
 reused: true
 (some [some { byteIdx := 0 }, some { byteIdx := 0 }], some (some { byteIdx := 0 }))

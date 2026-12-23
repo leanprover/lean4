@@ -94,10 +94,33 @@ section Utils
     | ioError (e : IO.Error)
 
   inductive WorkerState where
-    | crashed
+    | crashed (exitCode : UInt32)
+    /--
+    The watchdog could not start the process of the file worker. `message` is the error message for
+    requests to this worker.
+    -/
+    | startFailed (message : String)
     | cannotWrite
     | terminating
     | running
+
+  /-- Error message for requests to the worker for `uri` that crashed with `exitCode`. -/
+  def workerCrashedMessage (uri : DocumentUri) (exitCode : UInt32) : String :=
+    match exitCode with
+    | 0 => s!"Server process for {uri} exited unexpectedly."
+    | 1 => s!"Server process for {uri} crashed, see stderr for exception."
+    | _ => s!"Server process for {uri} crashed, likely due to a stack overflow or a bug."
+
+  /--
+  The error message for requests to the worker for `uri` in `state`, if the worker crashed or its
+  process could not be started. Such a worker answers no request until the next `didChange`
+  notification starts a new worker.
+  -/
+  def WorkerState.crashMessage? (state : WorkerState) (uri : DocumentUri) : Option String :=
+    match state with
+    | .crashed exitCode => some (workerCrashedMessage uri exitCode)
+    | .startFailed message => some message
+    | .cannotWrite | .terminating | .running => none
 
   def parseParams (paramType : Type) [FromJson paramType] (params : Json) : IO paramType :=
     match fromJson? params with
@@ -229,41 +252,38 @@ end Utils
 section FileWorker
 
   structure FileWorker where
+    /-- Unique among all file worker processes that the watchdog starts. -/
+    id        : Nat
     doc       : DocumentMeta
-    proc      : Process.Child workerCfg
-    exitCode  : Std.Mutex (Option UInt32)
+    /-- The process of the file worker. `none` if the watchdog could not start it. -/
+    proc?     : Option (Process.Child workerCfg)
     commTask? : Option (ServerTask WorkerEvent)
     state     : Std.Mutex WorkerState
 
   namespace FileWorker
 
-  def stdin (fw : FileWorker) : FS.Stream :=
-    FS.Stream.ofHandle fw.proc.stdin
+  /--
+  Sends `msg` to the process of the worker. Throws if the worker has no process, or if the process
+  does not take the message, for example because it has exited.
+  -/
+  def send (fw : FileWorker) (msg : JsonRpc.Message) : IO Unit := do
+    let some proc := fw.proc?
+      | throw <| IO.userError s!"The file worker for {fw.doc.uri} has no process."
+    (FS.Stream.ofHandle proc.stdin).writeLspMessage msg
 
-  def stdout (fw : FileWorker) : FS.Stream :=
-    FS.Stream.ofHandle fw.proc.stdout
-
-  def waitForProc (fw : FileWorker) : IO UInt32 :=
-    fw.exitCode.atomically do
-      match ← get with
-      | none =>
-        let exitCode ← fw.proc.wait
-        set <| some exitCode
-        return exitCode
-      | some exitCode =>
-        return exitCode
-
-  def killProcAndWait (fw : FileWorker) : IO UInt32 :=
-    fw.exitCode.atomically do
-      match ← get with
-      | none =>
-        fw.proc.kill
-        let exitCode ← fw.proc.wait
-        set <| some exitCode
-        return exitCode
-      | some exitCode =>
-        -- Process is already dead
-        return exitCode
+  /--
+  Kills the process of the worker if it has not exited yet, and waits until it has exited. Does
+  nothing if the worker has no process.
+  -/
+  def killProcAndWait (fw : FileWorker) : IO Unit := do
+    let some proc := fw.proc?
+      | return
+    -- `kill` signals the process group of the worker, also after the worker has exited. The system
+    -- can give the id of a group without members to a new group, so a worker that has exited is
+    -- left alone.
+    if (← proc.tryWait).isNone then
+      proc.kill
+    discard <| proc.wait
 
   end FileWorker
 end FileWorker
@@ -315,6 +335,8 @@ section ServerM
 
   structure RequestIDTranslation where
     sourceUri : DocumentUri
+    /-- `FileWorker.id` of the worker that sent the request. -/
+    workerID  : Nat
     localID   : RequestID
 
   abbrev PendingServerRequestMap := Std.TreeMap RequestID RequestIDTranslation
@@ -326,14 +348,21 @@ section ServerM
   def ServerRequestData.trackOutboundRequest
       (data      : ServerRequestData)
       (sourceUri : DocumentUri)
+      (workerID  : Nat)
       (localID   : RequestID)
       : RequestID × ServerRequestData :=
     let globalID := data.freshServerRequestID
     let data := {
-      pendingServerRequests := data.pendingServerRequests.insert globalID ⟨sourceUri, localID⟩
+      pendingServerRequests := data.pendingServerRequests.insert globalID ⟨sourceUri, workerID, localID⟩
       freshServerRequestID  := globalID + 1
     }
     (globalID, data)
+
+  /-- Erases the translations for the requests of the file worker with the ID `workerID`. -/
+  def ServerRequestData.eraseWorkerRequests (data : ServerRequestData) (workerID : Nat)
+      : ServerRequestData :=
+    { data with
+      pendingServerRequests := data.pendingServerRequests.filter fun _ t => t.workerID != workerID }
 
   def ServerRequestData.translateInboundResponse
       (data     : ServerRequestData)
@@ -394,6 +423,8 @@ section ServerM
     /-- Command line arguments. -/
     args              : List String
     fileWorkersRef    : IO.Ref (Std.TreeMap DocumentUri FileWorker)
+    /-- `FileWorker.id` for the next file worker. -/
+    freshWorkerID     : IO.Ref Nat
     /-- We store these to pass them to workers. -/
     initParams        : InitializeParams
     workerPath        : System.FilePath
@@ -458,19 +489,9 @@ section ServerM
     let some mod := mod?
       | return
     s.referenceData.atomically do
-      let pendingWaitForILeanRequests ← modifyGet fun rd =>
+      modify fun rd =>
         let rd := rd.modifyReferences (·.removeWorkerRefs mod)
-        let (pending, rest) := rd.pendingWaitForILeanRequests.partition (·.uri == uri)
-        let rd := { rd with pendingWaitForILeanRequests := rest }
-        let rd := rd.modifyFinalizedWorkerILeanVersions (·.erase uri)
-        (pending, rd)
-      for pendingWaitForILeanRequest in pendingWaitForILeanRequests do
-        writeMessage {
-          id := pendingWaitForILeanRequest.id,
-          code := ErrorCode.contentModified,
-          message := s!"The file worker for {uri} has been terminated."
-          : ResponseError Unit
-        }
+        rd.modifyFinalizedWorkerILeanVersions (·.erase uri)
 
 
   def setWorkerState (fw : FileWorker) (s : WorkerState) : ServerM Unit := do
@@ -479,6 +500,9 @@ section ServerM
   def getWorkerState (fw : FileWorker) : ServerM WorkerState := do
     fw.state.atomically get
 
+  /--
+  Answers all pending requests for `uri` with an error, including `$/lean/waitForILeans` requests.
+  -/
   def errorPendingRequests (uri : DocumentUri) (code : ErrorCode) (msg : String)
       : ServerM Unit := do
     let ctx ← read
@@ -487,8 +511,13 @@ section ServerM
       let pendingRequests := d.getRequestQueue uri
       set <| d.clearWorkerRequestData uri
       return pendingRequests
+    let pendingWaitForILeanRequests ← ctx.referenceData.atomically <| modifyGet fun rd =>
+      let (pending, rest) := rd.pendingWaitForILeanRequests.partition (·.uri == uri)
+      (pending, { rd with pendingWaitForILeanRequests := rest })
     for (id, _) in pendingRequests do
       writeMessage { id := id, code := code, message := msg : ResponseError Unit }
+    for pendingWaitForILeanRequest in pendingWaitForILeanRequests do
+      writeMessage { id := pendingWaitForILeanRequest.id, code, message := msg : ResponseError Unit }
 
   def eraseGetPendingRequest (uri : DocumentUri) (id : RequestID) : ServerM (Option (JsonRpc.Request Json)) := do
     let ctx ← read
@@ -519,24 +548,25 @@ section ServerM
     s.referenceData.atomically do
       let rd ← get
       let rd ← rd.modifyReferencesM (·.finalizeWorkerRefs module uri params.version params.references params.decls)
-      let (pendingWaitForILeanRequests, rest) := rd.pendingWaitForILeanRequests.partition (·.uri == uri)
+      -- Like `finalizeWorkerRefs`, ignore late final notifications for older versions.
+      let finalizedVersion := max params.version (rd.finalizedWorkerILeanVersions[uri]?.getD 0)
+      let (satisfied, rest) := rd.pendingWaitForILeanRequests.partition fun r =>
+        r.uri == uri && r.version ≤ finalizedVersion
       let rd := { rd with pendingWaitForILeanRequests := rest }
-      let rd := rd.modifyFinalizedWorkerILeanVersions (·.insert uri params.version)
+      let rd := rd.modifyFinalizedWorkerILeanVersions (·.insert uri finalizedVersion)
       set rd
-      for pendingWaitForILeanRequest in pendingWaitForILeanRequests do
-        if pendingWaitForILeanRequest.uri == uri
-            && pendingWaitForILeanRequest.version <= params.version then
-          writeMessage {
-            id := pendingWaitForILeanRequest.id
-            result := ⟨⟩
-            : Response WaitForILeans
-          }
+      for pendingWaitForILeanRequest in satisfied do
+        writeMessage {
+          id := pendingWaitForILeanRequest.id
+          result := ⟨⟩
+          : Response WaitForILeans
+        }
 
   def emitServerRequestResponse [ToJson α] (fw : FileWorker) (r : Response α) : IO Unit := do
     if ! ((← fw.state.atomically get) matches .running) then
       return
     try
-      fw.stdin.writeLspResponse r
+      fw.send r
     catch _ =>
       pure ()
 
@@ -544,7 +574,7 @@ section ServerM
     if ! ((← fw.state.atomically get) matches .running) then
       return
     try
-      fw.stdin.writeLspResponseError r
+      fw.send (Message.responseError r.id r.code r.message none)
     catch _ =>
       pure ()
 
@@ -745,7 +775,8 @@ section ServerM
 
   /-- Creates a Task which forwards a worker's messages into the output stream until an event
   which must be handled in the main watchdog thread (e.g. an I/O error) happens. -/
-  private partial def forwardMessages (fw : FileWorker) : ServerM (ServerTask WorkerEvent) := do
+  private partial def forwardMessages (fw : FileWorker) (proc : Process.Child workerCfg)
+      : ServerM (ServerTask WorkerEvent) := do
     let task ← ServerTask.IO.asTask (loop $ ←read)
     return task.mapCheap fun
       | Except.ok ev   => ev
@@ -756,15 +787,18 @@ section ServerM
       while true do
         let msg ←
           try
-            fw.stdout.readLspMessageAsString
+            (FS.Stream.ofHandle proc.stdout).readLspMessageAsString
           catch _ =>
-            let exitCode ← fw.waitForProc
+            -- The worker sends no further requests, and replies to its earlier requests are obsolete.
+            (← read).serverRequestData.modify (·.eraseWorkerRequests fw.id)
+            let exitCode ← proc.wait
             -- Remove surviving descendant processes, if any, such as from nested builds.
             -- On Windows, we instead rely on elan doing this.
-            try fw.proc.kill catch _ => pure ()
+            try proc.kill catch _ => pure ()
             -- TODO: Wait for process group to finish
+            -- Exit code 0 also counts as a crash: the watchdog stops listening to a worker before it
+            -- sends `exit`, so a worker that exits with code 0 here did so on its own.
             match exitCode with
-              | 0 => return .terminated
               | 2 => return .importsChanged
               | _ => return .crashed exitCode
         let .ok metaData := parseMessageMetaData msg
@@ -821,7 +855,7 @@ section ServerM
           else
             if let .ok params? := parseRequestParams? (Option Json.Structured) msg then
               let globalID ← (← read).serverRequestData.modifyGet
-                (·.trackOutboundRequest fw.doc.uri id)
+                (·.trackOutboundRequest fw.doc.uri fw.id id)
               writeMessage (Message.request globalID method params?)
         | .notification "$/lean/ileanHeaderSetupInfo" =>
           if let .ok params := parseNotificationParams? LeanILeanHeaderSetupInfoParams msg then
@@ -841,14 +875,33 @@ section ServerM
   def startFileWorker (m : DocumentMeta) : ServerM Unit := do
     let st ← read
     writeMessage <| mkFileProgressAtPosNotification m 0
-    let workerProc ← Process.spawn {
-      toStdioConfig := workerCfg
-      cmd           := st.workerPath.toString
-      args          := #["--worker"] ++ st.args.toArray ++ #[m.uri]
-      -- open session for `kill` above
-      setsid        := true
-    }
-    let exitCode ← Std.Mutex.new none
+    let workerID ← st.freshWorkerID.modifyGet fun id => (id, id + 1)
+    let spawned ←
+      (Process.spawn {
+        toStdioConfig := workerCfg
+        cmd           := st.workerPath.toString
+        args          := #["--worker"] ++ st.args.toArray ++ #[m.uri]
+        -- open session for `kill` above
+        setsid        := true
+      }).toBaseIO
+    let workerProc ←
+      match spawned with
+      | .ok workerProc => pure workerProc
+      | .error err =>
+        -- The file stays open without a process, like a file whose worker crashed: the next
+        -- `didChange` notification tries the start again.
+        let message := s!"Server process for {m.uri} could not be started: {err}"
+        updateFileWorkers {
+          id := workerID
+          doc := m
+          proc? := none
+          commTask? := none
+          state := ← Std.Mutex.new (WorkerState.startFailed message)
+        }
+        errorPendingRequests m.uri ErrorCode.workerCrashed message
+        writeMessage <|
+          mkFileProgressAtPosNotification m 0 (kind := LeanFileProgressKind.fatalError)
+        return
     let initialDependencyBuildMode := m.dependencyBuildMode
     let updatedDependencyBuildMode :=
       if initialDependencyBuildMode matches .once then
@@ -859,9 +912,9 @@ section ServerM
         initialDependencyBuildMode
     -- The task will never access itself, so this is fine
     let fw : FileWorker := {
+      id := workerID
       doc := { m with dependencyBuildMode := updatedDependencyBuildMode}
-      proc := workerProc
-      exitCode
+      proc? := some workerProc
       commTask? := none
       state := ← Std.Mutex.new WorkerState.running
     }
@@ -869,27 +922,34 @@ section ServerM
     -- At the time of writing this comment, this isn't necessary since `forwardMessages` never uses
     -- `fileWorkersRef`, but it's still good to prevent potential future race conditions.
     updateFileWorkers fw
-    let commTask ← forwardMessages fw
+    let commTask ← forwardMessages fw workerProc
     let fw : FileWorker := { fw with commTask? := some commTask }
-    fw.stdin.writeLspRequest ⟨0, "initialize", st.initParams⟩
-    fw.stdin.writeLspNotification {
-      method := "textDocument/didOpen"
-      param  := {
-        textDocument := {
-          uri        := m.uri
-          languageId := "lean"
-          version    := m.version
-          text       := m.text.source
-        }
-        dependencyBuildMode? := initialDependencyBuildMode
-        : LeanDidOpenTextDocumentParams
-      }
-    }
+    -- The main loop only notices that the worker exits if `commTask?` is set.
     updateFileWorkers fw
+    let stdin := FS.Stream.ofHandle workerProc.stdin
+    try
+      stdin.writeLspRequest ⟨0, "initialize", st.initParams⟩
+      stdin.writeLspNotification {
+        method := "textDocument/didOpen"
+        param  := {
+          textDocument := {
+            uri        := m.uri
+            languageId := "lean"
+            version    := m.version
+            text       := m.text.source
+          }
+          dependencyBuildMode? := initialDependencyBuildMode
+          : LeanDidOpenTextDocumentParams
+        }
+      }
+    catch _ =>
+      -- Writing fails when the worker has exited. `commTask` then reports the exit to the main loop.
+      setWorkerState fw .cannotWrite
+      return
     let reqQueue ← st.requestData.getRequestQueue m.uri
     for (_, msg) in reqQueue do
       try
-        fw.stdin.writeLspMessage msg
+        stdin.writeLspMessage msg
       catch _ =>
         setWorkerState fw .cannotWrite
         break
@@ -909,7 +969,7 @@ section ServerM
       -- Client closed stdout => Still ensure that file worker is terminated
       pure ()
     try
-      fw.stdin.writeLspMessage (Message.notification "exit" none)
+      fw.send (Message.notification "exit" none)
     catch _ =>
       -- File worker crashed during termination => Treat it as terminated
       pure ()
@@ -920,15 +980,25 @@ section ServerM
       : ServerM Unit := do
     let some fw ← getFileWorker? uri
       | return
+    let state ← getWorkerState fw
+    -- If we cannot write a notification to the file worker, it is nonetheless safe to discard
+    -- the notification here because all non-discardable notifications are handled by the watchdog
+    -- itself.
     if let some req := JsonRpc.Request.ofMessage? msg then
-      -- If we cannot write a notification to the file worker, it is nonetheless safe to discard
-      -- the notification here because all non-discardable notifications are handled by the watchdog
-      -- itself.
+      if let some message := state.crashMessage? uri then
+        -- Nothing answers the request until the next `didChange` restarts the worker.
+        writeMessage {
+          id      := req.id
+          code    := ErrorCode.workerCrashed
+          message
+          : ResponseError Unit
+        }
+        return
       (← read).requestData.enqueue uri req
-    match ← getWorkerState fw with
+    match state with
     | WorkerState.cannotWrite | WorkerState.terminating =>
       return
-    | WorkerState.crashed =>
+    | WorkerState.crashed _ | WorkerState.startFailed _ =>
       if ! (msg matches .notification "textDocument/didChange" ..) then
         -- Only restart crashed FileWorkers on `didChange`.
         return
@@ -936,7 +1006,7 @@ section ServerM
       startFileWorker fw.doc
     | WorkerState.running =>
       try
-        fw.stdin.writeLspMessage msg
+        fw.send msg
       catch _ =>
         setWorkerState fw .cannotWrite
 
@@ -1248,7 +1318,7 @@ section NotificationHandling
       -- Global search and replace in VS Code will send `didChange` to files that were never opened.
       | return
     let oldDoc := fw.doc
-    let newVersion := doc.version?.getD 0
+    let newVersion := doc.version.getD 0
     if changes.isEmpty then
       return
     let newDocText := foldDocumentChanges changes oldDoc.text
@@ -1406,33 +1476,34 @@ section MessageHandling
             : Response WaitForILeans
           }
           return
-      if let none ← getFileWorker? uri then
-        writeMessage {
-          id
-          code    := ErrorCode.contentModified
-          message := s!"Cannot process '$/lean/waitForILeans' request to closed file '{uri}'"
-          : ResponseError Unit
-        }
-        return
-      ctx.referenceData.atomically do
-        let deferResponse := modify fun rd =>
-          rd.modifyPendingWaitForILeanRequests fun pending =>
-            pending.push {
-              id
-              uri := uri
-              version := version
-            }
-        let some lastFinalizedVersion := (← get).finalizedWorkerILeanVersions[uri]?
-          | deferResponse
-            return
-        if lastFinalizedVersion < version then
-          deferResponse
+      let some fw ← getFileWorker? uri
+        | writeMessage {
+            id
+            code    := ErrorCode.contentModified
+            message := s!"Cannot process '$/lean/waitForILeans' request to closed file '{uri}'"
+            : ResponseError Unit
+          }
           return
-        writeMessage {
-          id
-          result := ⟨⟩
-          : Response WaitForILeans
-        }
+      let state ← getWorkerState fw
+      ctx.referenceData.atomically do
+        if (← get).finalizedWorkerILeanVersions[uri]?.any (version ≤ ·) then
+          writeMessage {
+            id
+            result := ⟨⟩
+            : Response WaitForILeans
+          }
+          return
+        if let some message := state.crashMessage? uri then
+          -- A worker that crashed or did not start never finalizes `version`.
+          writeMessage {
+            id
+            code    := ErrorCode.workerCrashed
+            message
+            : ResponseError Unit
+          }
+          return
+        modify fun rd =>
+          rd.modifyPendingWaitForILeanRequests (·.push { id, uri, version })
     | _ =>
       forwardRequestToWorker id method params
 
@@ -1459,20 +1530,28 @@ section MessageHandling
     | _ =>
       pure ()
 
-  def handleResponse (id : RequestID) (result : Json) : ServerM Unit := do
-    let some translation ← (← read).serverRequestData.modifyGet (·.translateInboundResponse id)
+  /-- Forwards a client reply to the file worker that sent the request, if it is still current. -/
+  def forwardReplyToWorker (globalID : RequestID) (mkReply : RequestID → JsonRpc.Message)
+      : ServerM Unit := do
+    let some translation ← (← read).serverRequestData.modifyGet (·.translateInboundResponse globalID)
       | return
-    tryWriteMessage translation.sourceUri (Response.mk translation.localID result)
+    let some fw ← getFileWorker? translation.sourceUri
+      | return
+    -- A new worker for the same file reuses the request IDs of the old worker.
+    if fw.id != translation.workerID then
+      return
+    tryWriteMessage translation.sourceUri (mkReply translation.localID)
+
+  def handleResponse (id : RequestID) (result : Json) : ServerM Unit :=
+    forwardReplyToWorker id fun localID => Response.mk localID result
 
   def handleResponseError
       (id      : RequestID)
       (code    : ErrorCode)
       (message : String)
       (data?   : Option Json)
-      : ServerM Unit := do
-    let some translation ← (← read).serverRequestData.modifyGet (·.translateInboundResponse id)
-      | return
-    tryWriteMessage translation.sourceUri (ResponseError.mk translation.localID code message data?)
+      : ServerM Unit :=
+    forwardReplyToWorker id fun localID => ResponseError.mk localID code message data?
 end MessageHandling
 
 section MainLoop
@@ -1507,7 +1586,7 @@ section MainLoop
     for (_, fw) in workers do
       let some commTask := fw.commTask?
         | continue
-      if (← getWorkerState fw) matches WorkerState.crashed then
+      if (← getWorkerState fw) matches WorkerState.crashed _ then
         continue
       workerTasks := workerTasks.push <| commTask.mapCheap (ServerEvent.workerEvent fw)
 
@@ -1539,15 +1618,9 @@ section MainLoop
       | WorkerEvent.ioError e =>
         throwServerError s!"IO error while processing events for {uri}: {e}"
       | WorkerEvent.crashed exitCode =>
-        let (errorCode, errorCausePointer) :=
-          if exitCode = 1 then
-            (ErrorCode.workerExited, "see stderr for exception")
-          else
-            (ErrorCode.workerCrashed, "likely due to a stack overflow or a bug")
-        errorPendingRequests uri errorCode
-          s!"Server process for {uri} crashed, {errorCausePointer}."
+        errorPendingRequests uri ErrorCode.workerCrashed (workerCrashedMessage uri exitCode)
         writeMessage <| mkFileProgressAtPosNotification doc 0 (kind := LeanFileProgressKind.fatalError)
-        setWorkerState fw .crashed
+        setWorkerState fw (.crashed exitCode)
         mainLoop clientTask
       | WorkerEvent.terminated =>
         throwServerError
@@ -1609,6 +1682,7 @@ def mkLeanServerCapabilities : ServerCapabilities := {
       highlightMatchesProvider? := some {}
       rpcWireFormat? := some .v1
     }
+    extraFoldingRangeProvider? := some {}
   }
 }
 
@@ -1797,6 +1871,7 @@ def initAndRunWatchdog (args : List String) (i o : FS.Stream) : IO Unit := do
     logData
     args           := args
     fileWorkersRef := fileWorkersRef
+    freshWorkerID  := ← IO.mkRef 0
     initParams     := initRequest.param
     referenceData
     workerPath

@@ -11895,8 +11895,8 @@ goto v___jp_3594_;
 }
 else
 {
-lean_dec(v_tail_3646_);
 lean_dec_ref_known(v_a_3645_, 2);
+lean_dec(v_tail_3646_);
 lean_dec(v_fst_3639_);
 lean_dec(v_a_3635_);
 lean_dec(v_snd_3622_);

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Henrik Böving, Markus Himmel
+Authors: Henrik Böving, Julia Himmel
 -/
 module
 
@@ -95,7 +95,7 @@ private def finitenessRelation [Std.Iterators.Finite (σ s) Id] :
     Std.Iterators.FinitenessRelation (SplitIterator pat s) Id where
   Rel := InvImage (Option.LT Std.Iter.IsPlausibleSuccessorOf)
     (SplitIterator.toOption ∘ Std.IterM.internalState)
-  wf := InvImage.wf _ (Option.wellFounded_lt Std.Iterators.Finite.wf_of_id)
+  wellFounded := WellFounded.invImage _ (Option.wellFounded_lt Std.Iterators.Finite.wellFounded_of_id)
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -205,7 +205,7 @@ private def finitenessRelation [Std.Iterators.Finite (σ s) Id] :
     Std.Iterators.FinitenessRelation (SplitInclusiveIterator pat s) Id where
   Rel := InvImage (Option.LT Std.Iter.IsPlausibleSuccessorOf)
     (SplitInclusiveIterator.toOption ∘ Std.IterM.internalState)
-  wf := InvImage.wf _ (Option.wellFounded_lt Std.Iterators.Finite.wf_of_id)
+  wellFounded := WellFounded.invImage _ (Option.wellFounded_lt Std.Iterators.Finite.wellFounded_of_id)
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -535,7 +535,7 @@ private def finitenessRelation [Std.Iterators.Finite (σ s) Id] :
     Std.Iterators.FinitenessRelation (RevSplitIterator ρ s) Id where
   Rel := InvImage (Option.LT Std.Iter.IsPlausibleSuccessorOf)
     (RevSplitIterator.toOption ∘ Std.IterM.internalState)
-  wf := InvImage.wf _ (Option.wellFounded_lt Std.Iterators.Finite.wf_of_id)
+  wellFounded := WellFounded.invImage _ (Option.wellFounded_lt Std.Iterators.Finite.wellFounded_of_id)
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

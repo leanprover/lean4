@@ -185,7 +185,8 @@ register_builtin_option genInjectivity : Bool := {
 }
 
 def mkInjectiveTheorems (declName : Name) : MetaM Unit := do
-  if (← getEnv).contains ``Eq.propIntro && genInjectivity.get (← getOptions) &&  !(← isInductivePredicate declName) then
+  if (← getEnv).contains ``Eq.propIntro && genInjectivity.get (← getOptions) &&  !(← isInductivePredicate declName) &&
+      (← isLargeEliminating declName) then
     withTraceNode `Meta.injective (fun _ => return m!"{declName}") do
     let info ← getConstInfoInduct declName
     unless info.isUnsafe do
@@ -289,13 +290,18 @@ private def mkHInjectiveTheorem? (thmName : Name) (ctorVal : ConstructorVal) : M
 
 builtin_initialize registerReservedNamePredicate (· == hinjSuffix) fun env n =>
   match n with
-  | .str p "hinj" => (env.find? p matches some (.ctorInfo _))
+  | .str p "hinj" =>
+    if let some (.ctorInfo ctorVal) := env.find? p then
+      env.find? ctorVal.induct matches some (.inductInfo { hasLargeElim := true, .. })
+    else
+      false
   | _ => false
 
 builtin_initialize
   registerReservedNameAction fun name => do
     let .str p "hinj" := name | return false
     let some (.ctorInfo ctorVal) := (← getEnv).find? p | return false
+    unless (← isLargeEliminating ctorVal.induct) do return false
     MetaM.run' do
     let some thmVal ← mkHInjectiveTheorem? name ctorVal | return false
     realizeConst p name do

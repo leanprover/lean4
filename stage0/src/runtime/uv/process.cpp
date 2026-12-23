@@ -71,11 +71,17 @@ static void process_exit_cb(uv_process_t * handle, int64_t exit_status, int term
     // bash's convention for a child terminated by a signal
     uint32_t exit_code = term_signal != 0 ? 128 + term_signal : static_cast<uint32_t>(exit_status);
 #endif
+    owned_ref exit_promise;
     {
         lock_guard<mutex> lock(p->m_mutex);
         p->m_exit_code = exit_code;
         p->m_exited = true;
-        p->m_exited_cond.notify_all();
+        exit_promise = std::move(p->m_exit_promise);
+    }
+    if (exit_promise.get() != nullptr) {
+        // Runs the tasks that depend on the result with `sync := true`. They may use the child, so
+        // `m_mutex` is released, or finalize it, which closes the handle now that `m_exited` is set.
+        lean_promise_resolve(mk_except_ok(box_uint32(exit_code)), exit_promise.get());
     }
     if (p->m_dropped) {
         uv_close((uv_handle_t *)handle, process_close_cb);
@@ -407,37 +413,21 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args_) {
     return lean_io_result_mk_ok(child.steal());
 }
 
-// How long a wait that the stop interrupts still looks for the child's exit, which follows the end of
-// its output. The stop wakes waits before it joins the loop thread, which may not have reaped a child
-// that has already exited.
-static constexpr auto g_cancelled_wait_grace = std::chrono::milliseconds(100);
-
-/* IO.Process.Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32 */
-extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg child) {
+/* IO.Process.Child.exitCode? {cfg : @& StdioConfig} : @& Child cfg → BaseIO (Task (Option (Except IO.Error UInt32))) */
+extern "C" LEAN_EXPORT obj_res lean_io_process_child_exit_code(b_obj_arg, b_obj_arg child) {
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
-    unique_lock<mutex> lock(p->m_mutex);
-    // Only the loop thread runs the exit callback, so a wait on that thread would never end.
-    if (!p->m_exited && global_ev.on_loop_thread()) {
-        return io_result_mk_error("cannot wait for a child process on the event loop thread");
+    global_ev.run_stopped();
+    lock_guard<mutex> lock(p->m_mutex);
+    if (p->m_exited) {
+        return lean_task_pure(mk_option_some(mk_except_ok(box_uint32(p->m_exit_code))));
     }
-    event_loop::deadline until = event_loop::no_deadline;
-    poll_backoff backoff;
-    while (true) {
-        p->m_exited_cond.wait(lock, [&] { return p->m_exited || p->m_cancelled; });
-        if (p->m_exited) {
-            return lean_io_result_mk_ok(box_uint32(p->m_exit_code));
-        }
-        auto now = std::chrono::steady_clock::now();
-        if (until == event_loop::no_deadline) until = now + g_cancelled_wait_grace;
-        if (now >= until) {
-            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
-        }
-        // The exit callback takes `m_mutex`.
-        lock.unlock();
-        global_ev.run_stopped();
-        backoff.wait(until);
-        lock.lock();
+    if (p->m_cancelled) {
+        return lean_task_pure(mk_option_some(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr))));
     }
+    if (p->m_exit_promise.get() == nullptr) {
+        p->m_exit_promise = owned_ref(mk_mt_promise());
+    }
+    return lean_io_promise_result_opt(p->m_exit_promise.get());
 }
 
 /* IO.Process.Child.tryWait {cfg : @& StdioConfig} : @& Child cfg → IO (Option UInt32) */
@@ -488,11 +478,13 @@ extern "C" LEAN_EXPORT uint32_t lean_io_process_child_pid(b_obj_arg, b_obj_arg c
     return uv_process_get_pid(&lean_to_uv_process(cnstr_get(child, 3))->m_uv_process);
 }
 
-void process_set_cancelled(uv_handle_t * handle, bool cancelled) {
+void process_set_cancelled(uv_handle_t * handle, std::optional<std::reference_wrapper<uv_finalize_batch>> batch) {
     lean_uv_process_object * p = static_cast<lean_uv_process_object *>(handle->data);
     lock_guard<mutex> lock(p->m_mutex);
-    p->m_cancelled = cancelled;
-    p->m_exited_cond.notify_all();
+    p->m_cancelled = batch.has_value();
+    if (batch && p->m_exit_promise.get() != nullptr) {
+        batch->get().m_promises.push_back(std::move(p->m_exit_promise));
+    }
 }
 
 #else
@@ -505,8 +497,8 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args) {
     return io_result_mk_error("spawning processes is not supported");
 }
 
-/* IO.Process.Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32 */
-extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg) {
+/* IO.Process.Child.exitCode? {cfg : @& StdioConfig} : @& Child cfg → BaseIO (Task (Option (Except IO.Error UInt32))) */
+extern "C" LEAN_EXPORT obj_res lean_io_process_child_exit_code(b_obj_arg, b_obj_arg) {
     lean_unreachable();
 }
 

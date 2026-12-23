@@ -60,10 +60,10 @@ theorem IterM.DefaultConsumers.forIn'_eq_match_step {α β : Type w} {m : Type w
       split <;> simp [forIn']
     · simp [forIn']
     · simp
-  · apply InvImage.wf
+  · apply WellFounded.invImage
     exact wf
 
-theorem IterM.DefaultConsumers.forIn'_eq_wf {m : Type w → Type w'} {α : Type w} {β : Type w}
+theorem IterM.DefaultConsumers.forIn'_eq_wellFounded {m : Type w → Type w'} {α : Type w} {β : Type w}
     [Iterator α m β]
     {n : Type x → Type x'} [Monad n] [LawfulMonad n]
     {lift : ∀ γ δ, (γ → n δ) → m γ → n δ} {γ : Type x}
@@ -73,12 +73,12 @@ theorem IterM.DefaultConsumers.forIn'_eq_wf {m : Type w → Type w'} {α : Type 
     {P : β → Prop} {hP : ∀ b, it.IsPlausibleIndirectOutput b → P b}
     (f : (b : β) → P b → (c : γ) → n (Subtype (Pl b c))) :
     forIn' lift γ Pl it init P hP f =
-      forIn'.wf lift γ Pl wf it init P hP f := by
+      forIn'.wellFounded lift γ Pl wf it init P hP f := by
   haveI : Nonempty γ := ⟨init⟩
   rw [forIn', WellFounded.extrinsicFix₃_eq_fix]; rotate_left
-  · apply InvImage.wf
+  · apply WellFounded.invImage
     exact wf
-  · fun_induction forIn'.wf lift γ Pl wf it init P hP f
+  · fun_induction forIn'.wellFounded lift γ Pl wf it init P hP f
     rename_i ihy ihs
     rw [WellFounded.fix_eq]
     congr 1; ext step
@@ -90,7 +90,7 @@ theorem IterM.DefaultConsumers.forIn'_eq_wf {m : Type w → Type w'} {α : Type 
     · simp (discharger := assumption) [ihs]
     · simp
 
-theorem IterM.DefaultConsumers.forIn'_eq_wf_of_finite {m : Type w → Type w'} {α : Type w}
+theorem IterM.DefaultConsumers.forIn'_eq_wellFounded_of_finite {m : Type w → Type w'} {α : Type w}
     {β : Type w} [Iterator α m β] [Finite α m]
     {n : Type x → Type x'} [Monad n] [LawfulMonad n]
     {lift : ∀ γ δ, (γ → n δ) → m γ → n δ} {γ : Type x}
@@ -98,8 +98,14 @@ theorem IterM.DefaultConsumers.forIn'_eq_wf_of_finite {m : Type w → Type w'} {
     {P : β → Prop} {hP : ∀ b, it.IsPlausibleIndirectOutput b → P b}
     (f : (b : β) → P b → (c : γ) → n (Subtype (fun _ => True))) :
     forIn' lift γ (fun _ _ _ => True) it init P hP f =
-      forIn'.wf lift γ (fun _ _ _ => True) IteratorLoop.wellFounded_of_finite it init P hP f := by
-  apply forIn'_eq_wf
+      forIn'.wellFounded lift γ (fun _ _ _ => True) IteratorLoop.wellFounded_of_finite it init P hP f := by
+  apply forIn'_eq_wellFounded
+
+@[deprecated IterM.DefaultConsumers.forIn'_eq_wellFounded (since := "2026-12-15")]
+abbrev IterM.DefaultConsumers.forIn'_eq_wf := @IterM.DefaultConsumers.forIn'_eq_wellFounded
+
+@[deprecated IterM.DefaultConsumers.forIn'_eq_wellFounded_of_finite (since := "2026-12-15")]
+abbrev IterM.DefaultConsumers.forIn'_eq_wf_of_finite := @IterM.DefaultConsumers.forIn'_eq_wellFounded_of_finite
 
 theorem IterM.forIn'_eq {α β : Type w} {m : Type w → Type w'} [Iterator α m β] [Finite α m]
     {n : Type w → Type w''} [Monad m] [Monad n] [LawfulMonad n] [IteratorLoop α m n]

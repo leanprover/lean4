@@ -100,7 +100,7 @@ lean_object* l_Std_Http_Response_Builder_json(lean_object*, lean_object*);
 lean_object* lean_mk_empty_byte_array(lean_object*);
 lean_object* l_ByteArray_mkIterator(lean_object*);
 lean_object* lean_io_process_spawn(lean_object*);
-lean_object* lean_io_process_child_wait(lean_object*, lean_object*);
+lean_object* l_IO_Process_Child_wait(lean_object*, lean_object*);
 extern uint8_t l_System_Platform_isWindows;
 extern uint8_t l_System_Platform_isOSX;
 lean_object* l_Std_Http_Internal_Outbox_stop___redArg(lean_object*);
@@ -1036,7 +1036,7 @@ v_a_43_ = lean_ctor_get(v___x_42_, 0);
 lean_inc(v_a_43_);
 lean_dec_ref_known(v___x_42_, 1);
 v___x_44_ = lean_box(0);
-v___x_45_ = lean_io_process_child_wait(v___x_30_, v_a_43_);
+v___x_45_ = l_IO_Process_Child_wait(v___x_30_, v_a_43_);
 lean_dec(v_a_43_);
 if (lean_obj_tag(v___x_45_) == 0)
 {

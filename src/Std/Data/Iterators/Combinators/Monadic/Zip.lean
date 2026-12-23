@@ -151,14 +151,14 @@ private theorem Zip.rel₁_of_right [Finite α₁ m] [Productive α₂ m]
 private def Zip.instFinitenessRelation₁ [Monad m] [Finite α₁ m] [Productive α₂ m] :
     FinitenessRelation (Zip α₁ m α₂ β₂) m where
   Rel := Zip.Rel₁ m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · exact WellFoundedRelation.wf
-    · refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · exact WellFoundedRelation.wellFounded
+    · apply Prod.wellFounded_lex
       · apply Option.wellFounded_lt
-        exact emptyWf.wf
-      · exact WellFoundedRelation.wf
+        exact WellFoundedRelation.empty.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
@@ -217,14 +217,14 @@ private theorem Zip.rel₂_of_left [Productive α₁ m] [Finite α₂ m]
 private def Zip.instFinitenessRelation₂ [Monad m] [Productive α₁ m] [Finite α₂ m] :
     FinitenessRelation (Zip α₁ m α₂ β₂) m where
   Rel := Zip.Rel₂ m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · exact WellFoundedRelation.wf
-    · refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · exact WellFoundedRelation.wellFounded
+    · apply Prod.wellFounded_lex
       · apply Option.SomeLTNone.wellFounded_lt
-        exact emptyWf.wf
-      · exact WellFoundedRelation.wf
+        exact WellFoundedRelation.empty.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
@@ -284,14 +284,14 @@ private theorem Zip.rel₃_of_right [Productive α₁ m] [Productive α₂ m]
 private def Zip.instProductivenessRelation [Monad m] [Productive α₁ m] [Productive α₂ m] :
     ProductivenessRelation (Zip α₁ m α₂ β₂) m where
   Rel := Zip.Rel₃ m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
     · apply Option.SomeLTNone.wellFounded_lt
-      exact emptyWf.wf
-    · refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-      · exact WellFoundedRelation.wf
-      · exact WellFoundedRelation.wf
+      exact WellFoundedRelation.empty.wellFounded
+    · apply Prod.wellFounded_lex
+      · exact WellFoundedRelation.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     cases h
     case yieldLeft hm it' out hp =>

@@ -578,7 +578,7 @@ def delabApp : Delab := do
         withMDatasOptions delabConst
       else if ← pure e.consumeMData.isFVar <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
         -- Delaborate without inserting any `@`, since it might not be appropriate
-        withMDatasOptions delabFVarCore
+        withMDatasOptions <| withAnnotateTermInfoUnlessAnnotated delabFVarCore
       else
         delab
     if insertExplicit then addBlockImplicit stx else pure stx
@@ -756,48 +756,56 @@ structure AppMatchState where
   /-- The `matcherTy` instantiated with universe levels and the matcher parameters, with a position at the type of
   this application prefix. -/
   matcherTy : SubExpr
-  /-- The motive, with the pi type version delaborated and the original expression version.
+  /-- The motive subexpression.
   Once `AppMatchState` is complete, this is not `none`. -/
-  motive      : Option (Term × Expr) := none
+  motive      : Option SubExpr := none
   /-- Whether `pp.analysis.namedArg` was set for the motive argument. -/
   motiveNamed : Bool := false
   /-- The delaborated discriminants, without `h :` annotations. -/
   discrs      : Array Term := #[]
-  /-- The collection of names used for the `h :` discriminant annotations, in order.
-  Uniquified names are constructed after the first phase. -/
-  hNames?     : Array (Option Name) := #[]
+  /-- The collection of identifiers used for `h :` discriminant annotations, in order.
+  Uniquified names are constructed after the first phase.
+  In the second phase,
+  they are annotated with `TermInfo`s from the first alternative. -/
+  hNames?     : Array (Option Ident) := #[]
   /-- Lambda subexpressions for each alternate. -/
   alts        : Array SubExpr := #[]
   /-- For each match alternative, the names to use for the pattern variables.
-  Each ends with `hNames?.filterMap id` exactly. -/
+  Each ends with `hNames?.filterMap id |>.map (·.getId)` exactly. -/
   varNames    : Array (Array Name) := #[]
   /-- The delaborated right-hand sides for each match alternative. -/
   rhss        : Array Term := #[]
 
 /--
-Skips `numParams` binders, and execute `x varNames` where `varNames` contains the new binder names.
-The `hNames` array is used for the last params.
+Skips `numParams` binders, and executes `x varIdents` where `varIdents` contains the new binder identifiers.
+The `hNames` array is used for the last params;
+when `recordHIdents` is true, those binders are annotated with `TermInfo`.
 Helper for `delabAppMatch`.
 -/
-private partial def skippingBinders {α} (numParams : Nat) (hNames : Array Name) (x : Array Name → DelabM α) : DelabM α := do
+private partial def skippingBinders {α} (numParams : Nat) (hNames : Array Name)
+    (recordHIdents : Bool) (x : Array Ident → DelabM α) : DelabM α := do
   loop 0 #[]
 where
-  loop (i : Nat) (varNames : Array Name) : DelabM α := do
+  loop (i : Nat) (varIdents : Array Ident) : DelabM α := do
     let rec visitLambda : DelabM α := do
       let varName := (← getExpr).bindingName!.eraseMacroScopes
       if numParams - hNames.size ≤ i then
         -- It is an "h annotation", so use the one we have already chosen.
         let varName := hNames[i + hNames.size - numParams]!
-        withBindingBody varName do
-          loop (i + 1) (varNames.push varName)
-      else if varNames.contains varName then
+        if recordHIdents then
+          withBindingBody' varName (mkAnnotatedIdent varName) fun hIdent =>
+            loop (i + 1) (varIdents.push hIdent)
+        else
+          withBindingBody varName do
+            loop (i + 1) (varIdents.push (mkIdent varName))
+      else if varIdents.any (·.getId == varName) then
         -- Pattern variables must not shadow each other, so ensure a unique name
         let varName := (← getLCtx).getUnusedName varName
         withBindingBody varName do
-          loop (i + 1) (varNames.push varName)
+          loop (i + 1) (varIdents.push (mkIdent varName))
       else
         withBindingBodyUnusedName fun id => do
-          loop (i + 1) (varNames.push id.getId)
+          loop (i + 1) (varIdents.push ⟨id⟩)
     if i < numParams then
       let e ← getExpr
       if e.isLambda then
@@ -814,7 +822,7 @@ where
           else
             mkLambdaFVars xs (mkAppN e xs)
         withTheReader SubExpr (fun ctx => { ctx with expr := e }) visitLambda
-    else x varNames
+    else x varIdents
 
 /--
 Delaborates applications of "matchers" such as
@@ -843,15 +851,8 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
         return { info, matcherTy })
       (fun st => do
         if st.motive.isNone then
-          -- A motive for match notation is a type, so need to delaborate the lambda motive as a pi type.
-          let lamMotive ← getExpr
-          let piMotive ← lambdaTelescope lamMotive fun xs body => mkForallFVars xs body
-          -- TODO: pp.analyze has not analyzed `piMotive`, only `lamMotive`
-          -- Thus the binder types won't have any annotations.
-          -- Though, by using the same position we can use the body annotations
-          let piStx ← withTheReader SubExpr (fun cfg => { cfg with expr := piMotive }) delab
           let named ← getPPOption getPPAnalysisNamedArg
-          return { st with motive := (piStx, lamMotive), motiveNamed := named }
+          return { st with motive := some (← readThe SubExpr), motiveNamed := named }
         else if st.discrs.size < st.info.numDiscrs then
           return { st with discrs := st.discrs.push (← delab) }
         else if st.alts.size < st.info.numAlts then
@@ -865,14 +866,32 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
     -- come *last* in each alternative.
     let st ← withDummyBinders (st.info.discrInfos.map (·.hName?)) (← getExpr) fun hNames? => do
       let hNames := hNames?.filterMap id
-      let mut st := {st with hNames? := hNames?}
+      let mut st := { st with hNames? := hNames?.map (Option.map mkIdent) }
       for i in *...st.alts.size do
         st ← withTheReader SubExpr (fun _ => st.alts[i]!) do
           -- We save the variables names here to be able to implement safe shadowing.
           -- The pattern delaboration must use the names saved here.
-          skippingBinders st.info.altNumParams[i]! hNames fun varNames => do
+          skippingBinders st.info.altNumParams[i]! hNames (recordHIdents := i == 0) fun varIdents => do
             let rhs ← delab
-            return { st with rhss := st.rhss.push rhs, varNames := st.varNames.push varNames }
+            let mut hNames? := st.hNames?
+            if i == 0 then
+              -- In the first alternative,
+              -- we copy `h :` discriminant binder idents
+              -- which are annotated with equality `TermInfo`.
+              let mut hIdx := varIdents.size - hNames.size
+              let mut newHNames? := Array.mkEmpty hNames?.size
+              for hIdent? in hNames? do
+                match hIdent? with
+                | none => newHNames? := newHNames?.push none
+                | some hIdent =>
+                  newHNames? := newHNames?.push (some (varIdents[hIdx]?.getD hIdent))
+                  hIdx := hIdx + 1
+              hNames? := newHNames?
+            return { st with
+              rhss := st.rhss.push rhs
+              varNames := st.varNames.push (varIdents.map (·.getId))
+              hNames?
+            }
       return st
 
     if st.rhss.isEmpty then
@@ -897,11 +916,17 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
       let discrs ← st.hNames?.zipWithM (bs := st.discrs) fun hName? discr =>
         match hName? with
         | none => `(matchDiscr| $discr:term)
-        | some hName => `(matchDiscr| $(mkIdent hName) : $discr)
-      let (piStx, lamMotive) := st.motive.get!
+        | some hName => `(matchDiscr| $hName:ident : $discr)
+      let motive := st.motive.get!
       let opts ← getOptions
       -- TODO: disable the match if other implicits are needed?
-      if ← pure st.motiveNamed <||> shouldShowMotive lamMotive opts then
+      if ← pure st.motiveNamed <||> shouldShowMotive motive.expr opts then
+        -- A motive for match notation is a type, so need to delaborate the lambda motive as a pi type.
+        let piMotive ← lambdaTelescope motive.expr fun xs body => mkForallFVars xs body
+        -- TODO: pp.analyze has not analyzed `piMotive`, only `motive.expr`
+        -- Thus the binder types won't have any annotations.
+        -- Though, by using the same position we can use the body annotations
+        let piStx ← withTheReader SubExpr (fun _ => { motive with expr := piMotive }) delab
         `(match (motive := $piStx) $[$discrs:matchDiscr],* with $[| $pats,* => $st.rhss]*)
       else
         `(match $[$discrs:matchDiscr],* with $[| $pats,* => $st.rhss]*)
@@ -1348,15 +1373,15 @@ def delabDIte : Delab := whenNotPPOption getPPExplicit <| whenPPOption getPPNota
   let c ← withAppFn $ withAppFn $ withAppFn $ withAppArg delab
   let (t, h) ← withAppFn $ withAppArg $ delabBranch none
   let (e, _) ← withAppArg $ delabBranch h
-  `(if $(mkIdent h):ident : $c then $t else $e)
+  `(if $h:ident : $c then $t else $e)
 where
-  delabBranch (h? : Option Name) : DelabM (Syntax × Name) := do
+  delabBranch (h? : Option Ident) : DelabM (Term × Ident) := do
     let e ← getExpr
     guard e.isLambda
     match h? with
-    | some h => return (← withBindingBody h delab, h)
+    | some h => return (← withBindingBody h.getId delab, h)
     | none   => withBindingBodyUnusedName fun h => do
-      return (← delab, h.getId)
+      return (← delab, ⟨h⟩)
 
 @[builtin_delab app.cond]
 def delabCond : Delab := whenNotPPOption getPPExplicit <| whenPPOption getPPNotation <| withOverApp 4 do
@@ -1539,13 +1564,14 @@ partial def delabDoElems : DelabM (List Syntax) := do
     let n ← getUnusedName n b
     let stxT ← descend t 0 delab
     let stxV ← descend v 1 delab
-    withLetDecl n t v (nondep := nondep) fun fvar =>
+    withLetDecl n t v (nondep := nondep) fun fvar => do
+      let stxN ← mkAnnotatedIdent n fvar
       let b := b.instantiate1 fvar
       descend b 2 $
         if nondep then
-          prependAndRec `(doElem|have $(mkIdent n) : $stxT := $stxV)
+          prependAndRec `(doElem|have $stxN : $stxT := $stxV)
         else
-          prependAndRec `(doElem|let $(mkIdent n) : $stxT := $stxV)
+          prependAndRec `(doElem|let $stxN : $stxT := $stxV)
   else
     let stx ← delab
     return [← `(doElem|$stx:term)]

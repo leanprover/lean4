@@ -11,6 +11,7 @@ import Lean.Meta.WHNF
 import Lean.Meta.Sym.Util
 import Lean.Meta.Sym.InstantiateS
 import Lean.Meta.Sym.AlphaShareBuilder
+import Lean.Meta.Sym.Reduce
 
 open Lean Meta Sym Sym.Internal
 
@@ -64,8 +65,7 @@ public partial def reduceHead? (e : Expr) : SymM (Option Expr) :=
           let e' ← Sym.shareCommonInc e'
           go lastReduction e'.getAppFn e'.getAppRevArgs  -- intentional lastReduction! see docstring
         -- iota reduction: match/recursor with concrete discriminant
-        else if let some e' ← liftMetaM <| reduceRecMatcher? (mkAppRev f rargs) then
-          let e' ← Sym.shareCommonInc e'
+        else if let some e' ← Sym.reduceMatcherApp? (mkAppRev f rargs) then
           go (some e') e'.getAppFn e'.getAppRevArgs
         else
           pure lastReduction

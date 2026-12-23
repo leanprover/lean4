@@ -759,13 +759,8 @@ Equality is an equivalence relation, and equivalence relations share many of
 the properties of equality. In particular, `Quot α r` is most well behaved
 when `r` is an equivalence relation. In this case, use `Quotient` instead.
 -/
-structure Equivalence {α : Sort u} (r : α → α → Prop) : Prop where
-  /-- An equivalence relation is reflexive: `x ~ x`. -/
-  refl  : ∀ x, r x x
-  /-- An equivalence relation is symmetric: `x ~ y` implies `y ~ x`. -/
-  symm  : ∀ {x y}, r x y → r y x
-  /-- An equivalence relation is transitive: `x ~ y` and `y ~ z` implies `x ~ z`. -/
-  trans : ∀ {x y z}, r x y → r y z → r x z
+class Std.Equiv {α : Sort u} (r : α → α → Prop) : Prop
+    extends Std.Refl r, Std.Symm r, Std.Trans r
 
 /--
 Lexicographical order for products.

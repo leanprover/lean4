@@ -13,7 +13,7 @@ syntax (name := oldTriv) "old_triv" : tactic
 macro_rules | `(tactic| old_triv) => `(tactic| trivial)
 
 /--
-warning: syntax 'oldTriv' has been deprecated: use `trivial` instead
+warning: syntax `oldTriv` has been deprecated: use `trivial` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -24,7 +24,7 @@ example : True := by old_triv
 macro "oldOne" : term => `(1)
 
 /--
-warning: syntax 'termOldOne' has been deprecated: use `1` instead
+warning: syntax `termOldOne` has been deprecated: use `1` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -36,7 +36,7 @@ open Lean Elab Term in
 elab "oldTwo" : term => return mkNatLit 2
 
 /--
-warning: syntax 'termOldTwo' has been deprecated: use `2` instead
+warning: syntax `termOldTwo` has been deprecated: use `2` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -47,7 +47,7 @@ example : Nat := oldTwo
 notation "oldThree" => 3
 
 /--
-warning: syntax 'termOldThree' has been deprecated: use `3` instead
+warning: syntax `termOldThree` has been deprecated: use `3` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -58,7 +58,7 @@ example : Nat := oldThree
 infixl:65 " +' " => Nat.add
 
 /--
-warning: syntax '«term_+'_»' has been deprecated: use `+` instead
+warning: syntax `«term_+'_»` has been deprecated: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -70,7 +70,7 @@ example : Nat := 1 +' 2
 prefix:max "succ! " => Nat.succ
 
 /--
-warning: syntax 'termSucc!_' has been deprecated: use `Nat.succ` instead
+warning: syntax `termSucc!_` has been deprecated: use `Nat.succ` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -87,7 +87,7 @@ end Scoped
 
 open Scoped in
 /--
-warning: syntax 'Scoped.termId!_' has been deprecated: use `id` instead
+warning: syntax `Scoped.termId!_` has been deprecated: use `id` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -96,7 +96,7 @@ example : Nat := id! 1
 
 -- The deprecation is reported when the syntax is used inside a quotation.
 /--
-warning: quotation uses deprecated syntax 'termOldThree': use `3` instead
+warning: quotation uses deprecated syntax `termOldThree`: use `3` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -112,7 +112,7 @@ warning: `[deprecated]` attribute should specify the date or library version at 
 notation "oldFour" => 4
 
 /--
-warning: syntax 'termOldFour' has been deprecated: use `4` instead
+warning: syntax `termOldFour` has been deprecated: use `4` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -132,7 +132,7 @@ deprecated_syntax termOldOne "use the literal instead" (since := "2026-10-23")
   | `(oldOne) => `(1)
 
 /--
-warning: syntax 'termOldOne' has been deprecated: use the literal instead
+warning: syntax `termOldOne` has been deprecated: use the literal instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵O̵n̵e̵1̲

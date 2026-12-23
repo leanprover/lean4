@@ -520,7 +520,7 @@ section Initialization
             params.version?
           | some (.notification "$/lean/fileProgress" (some params)) =>
             let params : LeanFileProgressParams ← fromJson? (toJson params) |>.toOption
-            params.textDocument.version?
+            params.textDocument.version
           | some (.notification "$/lean/ileanInfoUpdate" (some params))
           | some (.notification "$/lean/ileanInfoFinal" (some params)) =>
             let params : LeanIleanInfoParams ← fromJson? (toJson params) |>.toOption
@@ -596,7 +596,7 @@ section NotificationHandling
     let st ← get
     let oldDoc := (←get).doc
     let cancelTk ← RequestCancellationToken.new
-    let newVersion := docId.version?.getD 0
+    let newVersion := docId.version.getD 0
     let rc : RequestContext := {
       rpcSessions := st.rpcSessions
       doc := oldDoc
@@ -1084,10 +1084,30 @@ where
       severity? := DiagnosticSeverity.error
       message := err.toString }]
 
+/--
+Sets the stdin and stdout streams that threads start with. A thread that has already used its stdin
+or stdout stream keeps its current stream.
+-/
+@[extern "lean_set_default_stdin_stdout"]
+private opaque setDefaultStdinStdout (stdin stdout : IO.FS.Stream) : BaseIO Unit
+
+/-- A stream that is always at its end and discards everything that is written to it. -/
+private def closedStream : IO.FS.Stream where
+  flush     := pure ()
+  read _    := pure .empty
+  write _   := pure ()
+  getLine   := pure ""
+  putStr _  := pure ()
+  isTty     := pure false
+
 def workerMain (opts : Options) : IO UInt32 := do
   let i ← IO.getStdin
   let o ← IO.getStdout
   let e ← IO.getStderr
+  -- `i` and `o` carry the LSP messages, so other code, e.g. user code in tasks, must not use them.
+  setDefaultStdinStdout closedStream e
+  discard <| IO.setStdin closedStream
+  discard <| IO.setStdout e
   try
     initAndRunWorker i o e opts
     IO.Process.forceExit 0 -- Terminate all tasks of this process

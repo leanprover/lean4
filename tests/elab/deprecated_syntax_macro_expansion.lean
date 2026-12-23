@@ -29,7 +29,7 @@ deprecated_syntax oldZero "use `Nat.zero` instead" (since := "2026-10-19")
 /-! ## Operands of `binop%`, `unop%` and `binrel%` -/
 
 /--
-warning: syntax 'oldAdd' has been deprecated: use `+` instead
+warning: syntax `oldAdd` has been deprecated: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -39,7 +39,7 @@ info: (1 + 2) * 3 : Nat
 #check old_add 1 2 * 3
 
 /--
-warning: syntax 'oldNeg' has been deprecated: use `-` instead
+warning: syntax `oldNeg` has been deprecated: use `-` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -49,7 +49,7 @@ info: - -1 : Int
 #check -old_neg (1 : Int)
 
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -70,11 +70,11 @@ deprecated_syntax oldLe "use `≤` instead" (since := "2026-10-19")
 
 -- Deprecated syntax nested in deprecated syntax is reported as well.
 /--
-warning: syntax 'oldLe' has been deprecated: use `≤` instead
+warning: syntax `oldLe` has been deprecated: use `≤` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
-warning: syntax 'oldPlus' has been deprecated: use `+` instead
+warning: syntax `oldPlus` has been deprecated: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -86,7 +86,7 @@ info: (1 + 2 ≤ 3) = True : Prop
 macro "wrapped_add" : term => `(old_add 1 2)
 
 /--
-warning: macro 'termWrapped_add' (expanded from '«term_+_»') produces deprecated syntax 'oldAdd': use `+` instead
+warning: macro `termWrapped_add` (expanded from `«term_+_»`) produces deprecated syntax `oldAdd`: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -108,7 +108,7 @@ macro_rules | `(doElem| old_return $e) => `(doElem| return $e)
 deprecated_syntax oldReturn "use `return` instead" (since := "2026-10-19")
 
 /--
-warning: syntax 'oldReturn' has been deprecated: use `return` instead
+warning: syntax `oldReturn` has been deprecated: use `return` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -119,7 +119,7 @@ def doReturnTest : Id Nat := do
 /-! ## Patterns -/
 
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -129,7 +129,7 @@ def patternTest : Nat → Nat
   | _ => 0
 
 /--
-warning: syntax 'oldZero' has been deprecated: use `Nat.zero` instead
+warning: syntax `oldZero` has been deprecated: use `Nat.zero` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -142,7 +142,7 @@ def doMatchTest (n : Nat) : Id Nat := do
 macro "zero_pat" : term => `(old_zero)
 
 /--
-warning: macro 'termZero_pat' produces deprecated syntax 'oldZero': use `Nat.zero` instead
+warning: macro `termZero_pat` produces deprecated syntax `oldZero`: use `Nat.zero` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -153,7 +153,7 @@ def macroPatternTest : Nat → Nat
 
 -- Elaboration of the `match` is postponed until the type of `n` is known.
 /--
-warning: syntax 'oldSucc' has been deprecated: use `Nat.succ` instead
+warning: syntax `oldSucc` has been deprecated: use `Nat.succ` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -168,7 +168,7 @@ macro_rules | `(stx| $p*') => `(stx| $p*)
 deprecated_syntax oldMany "use `*` instead" (since := "2026-10-19")
 
 /--
-warning: syntax 'oldMany' has been deprecated: use `*` instead
+warning: syntax `oldMany` has been deprecated: use `*` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -176,7 +176,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 syntax "nums " num*' : term
 
 /--
-warning: syntax 'oldMany' has been deprecated: use `*` instead
+warning: syntax `oldMany` has been deprecated: use `*` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -188,7 +188,7 @@ macro "nums' " num*' : term => `(0)
 deprecated_syntax Lean.Parser.Term.doUnless "use `if` instead" (since := "2026-10-19")
 
 /--
-warning: syntax 'Lean.Parser.Term.doUnless' has been deprecated: use `if` instead
+warning: syntax `Lean.Parser.Term.doUnless` has been deprecated: use `if` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -200,7 +200,7 @@ def doUnlessTest (b : Bool) : Id Nat := do
 
 -- Nested actions are lifted out of the syntax before it is elaborated, and it is reported once.
 /--
-warning: syntax 'Lean.Parser.Term.doUnless' has been deprecated: use `if` instead
+warning: syntax `Lean.Parser.Term.doUnless` has been deprecated: use `if` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/

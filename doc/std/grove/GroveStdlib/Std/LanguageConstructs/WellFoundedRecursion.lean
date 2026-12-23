@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Julia M. Himmel
+Authors: Julia Himmel
 -/
 import Grove.Framework
 import GroveStdlib.Common.Section
@@ -14,8 +14,8 @@ def wellFoundedRecursion : Section where
   id := "well-founded-recursion"
   title := "Well-founded recursion"
   types := #[
-    ``SizeOf, ``InvImage, ``Acc, ``WellFounded, ``WellFoundedRelation, ``WellFoundedRelation.rel,
-    ``WellFounded.FixGraph, ``Prod.Lex, ``Prod.RProd, ``PSigma.Lex, ``PSigma.lexNdep,
+    ``SizeOf, ``InvImage, ``Acc, ``WellFounded, ``WellFoundedRelation, ``WellFoundedRelation.Rel,
+    ``WellFounded.FixGraph, ``Prod.Lex, ``Prod.Rel, ``PSigma.Lex, ``PSigma.LexNDep,
     ``PSigma.RevLex, ``PSigma.SkipLeft
   ]
 

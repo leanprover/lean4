@@ -53,7 +53,7 @@ where
           let rhs ← mkForallFVars #[x] b
           let hAnd := mkApp3 (mkConst ``Grind.forall_and [u]) p (← mkLambdaFVars #[x] a) (← mkLambdaFVars #[x] b)
           let some h := h? | return some (lhs, rhs, some hAnd, true)
-          let hCongr := mkApp4 (mkConst ``forall_congr [u]) p (← mkLambdaFVars #[x] rest) (← mkLambdaFVars #[x] (mkAnd a b)) (← mkLambdaFVars #[x] h)
+          let hCongr := mkApp4 (mkConst ``pi_congr [u, .zero]) p (← mkLambdaFVars #[x] rest) (← mkLambdaFVars #[x] (mkAnd a b)) (← mkLambdaFVars #[x] h)
           return some (lhs, rhs, some (mkEqTransCoreProp t (← mkForallFVars #[x] (mkAnd a b)) (mkAnd lhs rhs) hCongr hAnd), true)
       else
         let some (a, b, h?, dep) ← go rest | return none

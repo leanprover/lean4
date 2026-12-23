@@ -2034,13 +2034,25 @@ Marks given value and its object graph closure as persistent. This will remove
 reference counter updates but prevent the closure from being deallocated until
 the end of the process! It can still be useful to do eagerly when the value
 will be marked persistent later anyway and there is available time budget to
-mark it now or it would be unnecessarily marked multi-threaded in between.
+mark it now or it would be unnecessarily marked multi-threaded in between. Values of
+`Thunk`s and `Task`s that are not computed yet are not marked.
 
-This function is only safe to use on objects (in the full closure) which are
-not used concurrently or which are already persistent.
+Objects in the closure may be in use by other threads. Reference counting stops for
+such objects as well, but they are not reported as persistent by the runtime, and
+later reference count operations on them stay more costly than on persistent objects.
+The contents of such `IO.Ref`s and the closures of such unevaluated `Thunk`s stay
+reference-counted, as other threads may replace them.
 -/
 @[extern "lean_runtime_mark_persistent"]
-unsafe def Runtime.markPersistent (a : α) : BaseIO α := return a
+def Runtime.markPersistent (a : α) : BaseIO α := return a
+
+/--
+Like `Runtime.markPersistent`, but all objects in the closure become persistent. This
+function is only safe to use on objects (in the full closure) which are not used
+concurrently or which are already persistent.
+-/
+@[extern "lean_runtime_mark_persistent_unshared"]
+unsafe def Runtime.markPersistentUnshared (a : α) : BaseIO α := return a
 
 set_option linter.unusedVariables false in
 /--

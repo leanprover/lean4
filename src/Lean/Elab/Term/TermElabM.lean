@@ -14,6 +14,7 @@ import Lean.Meta.Match.MatchPatternAttr
 public import Lean.Elab.Attributes
 public import Lean.Elab.Level
 public import Lean.Elab.PreDefinition.TerminationHint
+public import Lean.Elab.Term.LocalNameIndex
 public import Lean.Elab.DeclarationRange
 public import Lean.Elab.WhereFinally
 public import Lean.Elab.InfoTree.InlayHints
@@ -206,6 +207,8 @@ structure State where
   is assigned, since type class resolution would get stuck on the same goal again.
   -/
   stuckTCMVars      : MVarIdMap (Array MVarId × Array LMVarId) := {}
+  /-- Cached across goals. `resolveLocalNameCached` checks the root before using the index. -/
+  localNameIndex    : LocalNameIndex := .empty
   deriving Inhabited
 
 /--
@@ -565,6 +568,11 @@ def wrapAsyncAsSnapshot {α : Type} (act : α → TermElabM Unit) (cancelTk? : O
   let st ← get
   let metaCtx ← readThe Meta.Context
   let metaSt ← getThe Meta.State
+  let opts ← getOptions
+  Core.markPersistentForAsync ctx opts
+  Core.markPersistentForAsync st opts
+  Core.markPersistentForAsync metaCtx opts
+  Core.markPersistentForAsync metaSt opts
   Core.wrapAsyncAsSnapshot (cancelTk? := cancelTk?) (desc := desc) fun a =>
     act a |>.run ctx |>.run' st |>.run' metaCtx metaSt
 
@@ -1651,19 +1659,64 @@ def getBodyInfo? : Info → Option BodyInfo
   | _ => none
 
 /--
-Info node for the value of a definition-like declaration, for example the proof of a theorem. The
-`stx` of the node is the value. `elabMutualDef` adds this node directly after it elaborates the
-header. Thus, in contrast to `BodyInfo`, the node is available before the (possibly asynchronous)
-elaboration of the value finishes.
+The value of a declaration in a `DeclInfo` node: its syntax, and whether importers of the module can
+see it.
 -/
-structure DeclValueInfo where
-  /-- The full name of the declaration. -/
-  declName  : Name
-  /-- The header of the declaration, i.e. everything up to the value. -/
-  headerRef : Syntax
+structure DeclInfo.Value where
+  /-- The syntax of the value of the declaration. -/
+  ref       : Syntax
   /-- Whether the type of the declaration is a proposition, i.e. whether the value is a proof. -/
   isProof   : Bool
+  /--
+  Whether importers of the module can see the value of the declaration, for example because of
+  `@[expose]`. Always `true` outside of the module system.
+  -/
+  isExposed : Bool
+
+/--
+Info node for a declaration, added with `addDeclInfo`. The `stx` of the node is the full
+declaration, including its modifiers.
+
+The elaborators of declarations add this node before the (possibly asynchronous) elaboration of the
+value. Thus, in contrast to `BodyInfo`, the node is never inside a hole of the info tree.
+-/
+structure DeclInfo where
+  /-- The full name of the declaration. -/
+  declName  : Name
+  /--
+  The header of the declaration, i.e. everything up to the value. For a declaration without a
+  value, this is the declaration without its modifiers.
+  -/
+  headerRef : Syntax
+  /--
+  Whether importers of the module can refer to the declaration. `false` for private declarations,
+  for declarations of a `module` that are neither `public` nor in a `public section`, and for
+  `example`s.
+  -/
+  isPublic  : Bool
+  /--
+  The value of the declaration, or `none` for a declaration without a value in the source: an
+  `axiom`, an inductive type, a structure, or an `opaque` declaration without a value.
+  -/
+  value?    : Option DeclInfo.Value
 deriving TypeName
+
+/--
+Adds a `DeclInfo` node for a declaration that the user writes. `ref` is the full declaration,
+including its modifiers. The elaborators of declaration commands call this function before any
+asynchronous elaboration, so that the node is never inside a hole of the info tree.
+-/
+def addDeclInfo [Monad m] [MonadInfoTree m] (ref : Syntax) (info : DeclInfo) : m Unit :=
+  pushInfoLeaf <| .ofCustomInfo { stx := ref, value := .mk info }
+
+/--
+Adds a `DeclInfo` node for a declaration without a value, such as an `axiom` or a `structure`.
+`modsStx` is the modifier part and `declStx` the remaining part of the syntax of the declaration,
+like in `addDeclarationRangesForBuiltin`.
+-/
+def addDeclInfoWithoutValue (declName : Name) (modsStx declStx : Syntax) : TermElabM Unit :=
+  addDeclInfo (mkNullNode #[modsStx, declStx])
+    { declName, headerRef := declStx, isPublic := !isPrivateName declName, value? := none }
 
 def withTermInfoContext' (elaborator : Name) (stx : Syntax) (x : TermElabM Expr)
     (expectedType? : Option Expr := none) (lctx? : Option LocalContext := none)
@@ -1846,11 +1899,27 @@ def blockImplicitLambda (stx : Syntax) : Bool :=
   isExplicit stx || isExplicitApp stx || isLambdaWithImplicit stx || isHole stx || isTacticBlock stx ||
   isNoImplicitLambda stx || isTypeAscription stx || isRawTerm stx
 
+/--
+Resolve a local name during term elaboration. A shared root suffices to
+reuse the index because we always read the tail and `auxDeclToFullName` from the current
+local context. If all declarations are in the tail, scan them directly.
+-/
+def resolveLocalNameCached (n : Name) : TermElabM (Option (Expr × List String)) := do
+  let lctx ← getLCtx
+  let view := extractMacroScopes n
+  if lctx.decls.tailOff == 0 then
+    return ← resolveLocalNameCore view lctx.decls lctx.auxDeclToFullName
+  let mut idx := (← get).localNameIndex
+  unless unsafe ptrEq idx.root lctx.decls.root do
+    idx := idx.refresh lctx.decls
+    modify fun s => { s with localNameIndex := idx }
+  resolveLocalNameCore view (idx.candidates lctx view) lctx.auxDeclToFullName
+
 /-- Return true iff `stx` is a `Syntax.ident`, and it is a local variable. -/
 def isLocalIdent? (stx : Syntax) : TermElabM (Option Expr) :=
   match stx with
   | Syntax.ident _ _ val _ => do
-    let r? ← resolveLocalName val
+    let r? ← resolveLocalNameCached val
     match r? with
     | some (fvar, []) => return some fvar
     | _               => return none
@@ -2317,7 +2386,7 @@ def resolveName (stx : Syntax) (n : Name) (preresolved : List Syntax.Preresolved
         throwInvalidExplicitUniversesForLocal e
     else
       return [(e, projs, explicitLevels)]
-  if let some (e, projs) ← resolveLocalName n then
+  if let some (e, projs) ← resolveLocalNameCached n then
     return ← processLocal e projs
   let preresolved := preresolved.filterMap fun
     | .decl n projs => some (n, projs)

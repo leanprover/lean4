@@ -75,10 +75,10 @@ variable {s₁ : Setoid α} {s₂ : Setoid β} {s₃ : Setoid γ}
 protected def mk'' (a : α) : Quotient s₁ :=
   Quot.mk s₁.1 a
 
-protected def map' (f : α → β) (h : (s₁.r ⇒ s₂.r) f f) : Quotient s₁ → Quotient s₂ :=
+protected def map' (f : α → β) (h : (s₁.Rel ⇒ s₂.Rel) f f) : Quotient s₁ → Quotient s₂ :=
   Quot.map f h
 
-protected def map₂' (f : α → β → γ) (h : (s₁.r ⇒ s₂.r ⇒ s₃.r) f f) :
+protected def map₂' (f : α → β → γ) (h : (s₁.Rel ⇒ s₂.Rel ⇒ s₃.Rel) f f) :
     Quotient s₁ → Quotient s₂ → Quotient s₃ :=
   Quotient.map₂ f h
 
@@ -439,7 +439,7 @@ section
 variable [Monoid M] [MulAction M α]
 
 instance (priority := 910) Monoid.toMulAction : MulAction M M where
-  smul := (· * ·)
+  sMul := (· * ·)
 
 end
 
@@ -664,7 +664,7 @@ section Mathlib.Data.Finsupp.Basic
 namespace Finsupp
 
 instance smulZeroClass [Zero M] [SMulZeroClass R M] : SMulZeroClass R (α →₀ M) where
-  smul a v := v.mapRange ((· • ·) a) sorry
+  sMul a v := v.mapRange ((· • ·) a) sorry
 
 end Finsupp
 
@@ -679,7 +679,7 @@ def algebraMap (R : Type u) (A : Type v) [CommSemiring R] [Semiring A] [Algebra 
   Algebra.toRingHom
 
 def RingHom.toAlgebra' {R S} [CommSemiring R] [Semiring S] (i : R →+* S) : Algebra R S where
-  smul c x := i.toFun c * x
+  sMul c x := i.toFun c * x
   toRingHom := i
 
 def RingHom.toAlgebra {R S} [CommSemiring R] [CommSemiring S] (i : R →+* S) : Algebra R S :=
@@ -907,7 +907,7 @@ instance hasSub [AddGroup M] (c : AddCon M) : Sub c.Quotient :=
 
 instance instSMul [MulOneClass M] [SMul α M] (c : Con M) :
     SMul α c.Quotient where
-  smul a := (Quotient.map' ((· • ·) a)) fun _ _ => sorry
+  sMul a := (Quotient.map' ((· • ·) a)) fun _ _ => sorry
 
 end Mathlib.GroupTheory.Congruence
 
@@ -1209,7 +1209,7 @@ instance {R : Type uR} [CommRing R] (r : R → R → Prop) : CommRing (RingQuot 
   { RingQuot.instRing r, RingQuot.instCommSemiring r with }
 
 instance instAlgebraRingQuot [Algebra S R] (r : R → R → Prop) : Algebra S (RingQuot r) where
-  smul := (· • ·)
+  sMul := (· • ·)
   toFun r := ⟨Quot.mk _ ((algebraMap S R).toFun r)⟩
 
 end RingQuot

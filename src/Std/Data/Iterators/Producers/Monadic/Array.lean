@@ -93,9 +93,9 @@ instance ArrayIterator.instIterator {α : Type w} [Pure m] : Iterator (ArrayIter
 
 private def ArrayIterator.instFinitenessRelation [Pure m] :
     FinitenessRelation (ArrayIterator α) m where
-  Rel := InvImage WellFoundedRelation.rel
+  Rel := InvImage WellFoundedRelation.Rel
       (fun it => it.internalState.array.size - it.internalState.pos)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

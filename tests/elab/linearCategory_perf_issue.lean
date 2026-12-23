@@ -399,7 +399,7 @@ set_option maxHeartbeats 10000 in
 instance functorCategoryLinear : Linear R (C ⥤ D) where
   homModule F G :=
     {
-      smul := fun r α ↦
+      sMul := fun r α ↦
         { app := fun X ↦ r • α.app X
           naturality := by
             intros

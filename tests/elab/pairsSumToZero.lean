@@ -1,6 +1,6 @@
 /-
-This is from Markus's blog post on monadic reasoning:
-https://markushimmel.de/blog/my-first-verified-imperative-program/
+This is from Julia Himmel's blog post on monadic reasoning:
+https://juliahimmel.de/blog/my-first-verified-imperative-program/
 -/
 
 import Std.Data.HashSet.Lemmas

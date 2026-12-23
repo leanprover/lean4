@@ -1000,8 +1000,8 @@ return v___x_290_;
 else
 {
 lean_object* v___x_291_; 
-lean_dec(v_tail_275_);
 lean_dec_ref_known(v_tail_274_, 2);
+lean_dec(v_tail_275_);
 lean_dec_ref_known(v___x_273_, 2);
 v___x_291_ = lean_box(0);
 return v___x_291_;

@@ -556,12 +556,16 @@ private def whnfMatcher (e : Expr) : MetaM Expr := do
     -- In the future, we want to work on better reduction strategies that do not require caching.
     whnf e
 
-def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
-  let e := e.consumeMData
-  let .const declName declLevels := e.getAppFn
-    | return .notMatcher
-  let some info ← getMatcherInfo? declName
-    | return .notMatcher
+/--
+Try to reduce `e` given that `e.getAppFn` is `.const declName declLevels` and `info` is
+the matcher information for `declName`. This lets `whnfCore` reuse the head it already found.
+
+Reduce the matcher body with fresh variables for the alternatives. If one of these
+variables heads the result, apply the corresponding alternative to the arguments of
+the result and any extra arguments of `e`.
+-/
+private def reduceMatcherCore (e : Expr) (declName : Name) (declLevels : List Level)
+    (info : MatcherInfo) : MetaM ReduceMatcherResult := do
   let args := e.getAppArgs
   let prefixSz := info.numParams + 1 + info.numDiscrs
   if args.size < prefixSz + info.numAlts then
@@ -590,6 +594,24 @@ def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
         return .reduced (mkAppRange body numConsumed args.size args)
       i := i + 1
     return ReduceMatcherResult.stuck auxApp
+
+/--
+Try to reduce a matcher application at the head of `e`, ignoring outer metadata.
+
+* `.notMatcher` means the head is not a matcher.
+* `.partialApp` means the matcher has too few arguments.
+* `.reduced e'` gives the result of applying the selected alternative.
+* `.stuck e'` means reduction could not select an alternative. The intermediate
+  expression `e'` can be inspected for blocking metavariables and may contain
+  temporary free variables representing the alternatives.
+-/
+def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
+  let e := e.consumeMData
+  let .const declName declLevels := e.getAppFn
+    | return .notMatcher
+  let some info ← getMatcherInfo? declName
+    | return .notMatcher
+  reduceMatcherCore e declName declLevels info
 
 def projectCore? (e : Expr) (i : Nat) : MetaM (Option Expr) := do
   -- As in the kernel, only the first field of a string or byte array literal reduces.
@@ -681,6 +703,16 @@ partial def consumeUnusedLet (e : Expr) (consumeNondep : Bool := false) : Expr :
   | .letE _ _ _ b nondep => if b.hasLooseBVars || (nondep && !consumeNondep) then e else consumeUnusedLet b consumeNondep
   | _ => e
 
+private def cacheNoIota (env : Environment) (declName : Name) (e : Expr) : MetaM Expr := do
+  /-
+  Within one `MetaM` run, `SavedState.restore` can discard a local definition `D.rec`
+  while keeping this cache. A subsequent `addDecl` for an inductive `D` would reuse
+  the name for its recursor, and a stale cache hit would block ι-reduction.
+  -/
+  if env.isImportedConst declName then
+    modifyCache fun c => { c with noIota := c.noIota.insert env declName }
+  return e
+
 /--
 Apply beta-reduction, zeta-reduction (i.e., unfold let local-decls), iota-reduction,
 expand let-expressions, expand assigned meta-variables, unfold aux declarations.
@@ -704,6 +736,10 @@ where
       | .app f ..       =>
         let cfg ← getConfig
         let f := f.getAppFn
+        if let .const cname lvls := f then
+          trace[Meta.whnf] f
+          unless cfg.iota do return e
+          return ← iota e cname lvls
         let f' ← go f
         /-
         If `f'` is a lambda, then we perform beta-reduction here IF
@@ -723,24 +759,15 @@ where
         else
           let e := if f == f' then e else e.updateFn f'
           unless cfg.iota do return e
-          match (← reduceMatcher? e) with
-          | .reduced eNew => go eNew
-          | .partialApp   => pure e
-          | .stuck _      => pure e
-          | .notMatcher   =>
-            let .const cname lvls := f'.getAppFn | return e
-            let some cinfo := (← getEnv).find? cname | return e
-            match cinfo with
-            | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | c@(.defnInfo _) => do
-              if (← isAuxDef c.name) then
-                recordUnfold c.name
-                deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
-              else
-                return e
-            | .axiomInfo val => recordUnfoldAxiom val.name; return e
-            | _ => return e
+          /-
+          All remaining reductions, including matcher reduction, require a constant head.
+          Here `e` is `f' a₁ ... aₙ`, so `e.getAppFn` is `f'.getAppFn`. We still need
+          `getAppFn` since reducing `f` can expose a partial application, e.g. when `f` is
+          an assigned metavariable. Checking the head here avoids traversing the original
+          arguments again in `reduceMatcher?` on every application.
+          -/
+          let .const cname lvls := f'.getAppFn | return e
+          iota e cname lvls
       | .proj _ i c =>
         let k (c : Expr) := do
           match (← projectCore? c i) with
@@ -753,6 +780,28 @@ where
         -- Remark: If the current transparency setting is `reducible`, we should not increase it to `instances`
         | .yesWithDeltaI => k (← whnfAtMostI c)
       | _ => unreachable!
+
+  iota (e : Expr) (cname : Name) (lvls : List Level) : MetaM Expr := do
+    let env ← getEnv
+    if (← get).cache.noIota.contains env cname then return e
+    if let some info := getMatcherInfoCore? env cname then
+      match (← reduceMatcherCore e cname lvls info) with
+      | .reduced eNew => go eNew
+      | _ => pure e
+    else
+      let some cinfo := env.find? cname | return e
+      match cinfo with
+      | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
+      | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
+      | c@(.defnInfo _) => do
+        if (← isAuxDef c.name) then
+          recordUnfold c.name
+          deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
+        else
+          cacheNoIota env cname e
+      | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
+      | .axiomInfo val => recordUnfoldAxiom val.name; return e
+      | _ => return e
 
 private abbrev SmartUnfoldingM := StateRefT (ExprStructMap Expr) (OptionT MetaM)
 
@@ -967,8 +1016,6 @@ a `[reducible]` class field, we also unfold the associated projection `instLENat
 private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : MetaM (Option Expr) := do
   if fInfo.hasValue then
     recordUnfold fInfo.name
-    if fInfo.levelParams.length != us.length then
-      return none
     let e ← deltaBetaCached fInfo us e
     if !(← getOptionFlags).reducibleClassField then
       return some e
@@ -984,6 +1031,90 @@ private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : 
       recordUnfoldAxiom fInfo.name
     return none
 
+@[inline] private def findSmartUnfolding? (declName : Name) : MetaM (Option ConstantInfo) := do
+  if (← get).cache.noSmartUnfolding.contains declName then return none
+  let env ← getEnv
+  let auxName := mkSmartUnfoldingNameFor declName
+  let some info := env.find? auxName (skipRealize := true) |
+    -- A miss in the public view must also hold in the private view.
+    if env.isImportedConst declName && (!env.isExporting || !(env.setExporting false).contains auxName) then
+      modifyCache fun c => { c with noSmartUnfolding := c.noSmartUnfolding.insert declName }
+    return none
+  return some info
+
+/--
+Unfold an application whose head has already been resolved to `fInfo` at levels `fLvls`.
+The caller has checked transparency or explicitly requested that it be ignored.
+-/
+private def unfoldApp? (e : Expr) (fInfo : ConstantInfo) (fLvls : List Level) : MetaM (Option Expr) := do
+  if fInfo.levelParams.length != fLvls.length then
+    return none
+  else
+    let unfoldDefault (_ : Unit) : MetaM (Option Expr) :=
+      unfoldDefault fInfo fLvls e
+    if (← getOptionFlags).smartUnfolding then
+      match (← findSmartUnfolding? fInfo.name) with
+      | some fAuxInfo@(.defnInfo _) =>
+        let revArgs := e.getAppRevArgs
+        -- Preserve the smart unfolding annotations when the definition is overapplied.
+        deltaBetaDefinition fAuxInfo fLvls revArgs (preserveMData := true) (fun _ => pure none) fun e₁ => do
+          let some r ← smartUnfoldingReduce? e₁ revArgs | return none
+          /-
+            If `smartUnfoldingReduce?` succeeds, we should still check whether the argument the
+            structural recursion is recursing on reduces to a constructor.
+            This extra check is necessary in definitions (see issue #1081) such as
+            ```
+            inductive Vector (α : Type u) : Nat → Type u where
+              | nil  : Vector α 0
+              | cons : α → Vector α n → Vector α (n+1)
+
+            def Vector.insert (a: α) (i : Fin (n+1)) (xs : Vector α n) : Vector α (n+1) :=
+              match i, xs with
+              | ⟨0,   _⟩,        xs => cons a xs
+              | ⟨i+1, h⟩, cons x xs => cons x (xs.insert a ⟨i, Nat.lt_of_succ_lt_succ h⟩)
+            ```
+            The structural recursion is being performed using the vector `xs`. That is, we used `Vector.brecOn` to define
+            `Vector.insert`. Thus, an application `xs.insert a ⟨0, h⟩` is **not** definitionally equal to
+            `Vector.cons a xs` because `xs` is not a constructor application (the `Vector.brecOn` application is blocked).
+
+            Remark 1: performing structural recursion on `Fin (n+1)` is not an option here because it is a `Subtype` and
+            and the repacking in recursive applications confuses the structural recursion module.
+
+            Remark 2: the match expression reduces reduces to `cons a xs` when the discriminants are `⟨0, h⟩` and `xs`.
+
+            Remark 3: this check is unnecessary in most cases, but we don't need dependent elimination to trigger the issue
+            fixed by this extra check. Here is another example that triggers the issue fixed by this check.
+            ```
+            def f : Nat → Nat → Nat
+              | 0,   y   => y
+              | x+1, y+1 => f (x-2) y
+              | x+1, 0   => 0
+
+            theorem ex : f 0 y = y := rfl
+            ```
+
+            Remark 4: the `return some r` in the following `let` is not a typo. Binport generated .olean files do not
+            store the position of recursive arguments for definitions using structural recursion.
+            Thus, we should keep `return some r` until Mathlib has been ported to Lean 3.
+            Note that the `Vector` example above does not even work in Lean 3.
+          -/
+          let some recArgPos ← getStructuralRecArgPos? fInfo.name
+            | recordUnfold fInfo.name; return some r
+          let numArgs := e.getAppNumArgs
+          if recArgPos >= numArgs then return none
+          let recArg := e.getArg! recArgPos numArgs
+          if !(← isConstructorApp (← whnfMatcher recArg)) then return none
+          recordUnfold fInfo.name
+          return some r
+      | _ =>
+        if (← getMatcherInfo? fInfo.name).isSome then
+          -- Recall that `whnfCore` tries to reduce "matcher" applications.
+          return none
+        else
+          unfoldDefault ()
+    else
+      unfoldDefault ()
+
 mutual
   /--
   Unfold definition using "smart unfolding" if possible.
@@ -993,73 +1124,7 @@ mutual
     match e with
     | .app f _ =>
       matchConstAux (ignoreTransparency := ignoreTransparency) f.getAppFn (fun _ => unfoldProjInstWhenInstances? e) fun fInfo fLvls => do
-        if fInfo.levelParams.length != fLvls.length then
-          return none
-        else
-          let unfoldDefault (_ : Unit) : MetaM (Option Expr) :=
-            unfoldDefault fInfo fLvls e
-          if (← getOptionFlags).smartUnfolding then
-            match ((← getEnv).find? (skipRealize := true) (mkSmartUnfoldingNameFor fInfo.name)) with
-            | some fAuxInfo@(.defnInfo _) =>
-              let revArgs := e.getAppRevArgs
-              -- Preserve the smart unfolding annotations when the definition is overapplied.
-              deltaBetaDefinition fAuxInfo fLvls revArgs (preserveMData := true) (fun _ => pure none) fun e₁ => do
-                let some r ← smartUnfoldingReduce? e₁ revArgs | return none
-                /-
-                  If `smartUnfoldingReduce?` succeeds, we should still check whether the argument the
-                  structural recursion is recursing on reduces to a constructor.
-                  This extra check is necessary in definitions (see issue #1081) such as
-                  ```
-                  inductive Vector (α : Type u) : Nat → Type u where
-                    | nil  : Vector α 0
-                    | cons : α → Vector α n → Vector α (n+1)
-
-                  def Vector.insert (a: α) (i : Fin (n+1)) (xs : Vector α n) : Vector α (n+1) :=
-                    match i, xs with
-                    | ⟨0,   _⟩,        xs => cons a xs
-                    | ⟨i+1, h⟩, cons x xs => cons x (xs.insert a ⟨i, Nat.lt_of_succ_lt_succ h⟩)
-                  ```
-                  The structural recursion is being performed using the vector `xs`. That is, we used `Vector.brecOn` to define
-                  `Vector.insert`. Thus, an application `xs.insert a ⟨0, h⟩` is **not** definitionally equal to
-                  `Vector.cons a xs` because `xs` is not a constructor application (the `Vector.brecOn` application is blocked).
-
-                  Remark 1: performing structural recursion on `Fin (n+1)` is not an option here because it is a `Subtype` and
-                  and the repacking in recursive applications confuses the structural recursion module.
-
-                  Remark 2: the match expression reduces reduces to `cons a xs` when the discriminants are `⟨0, h⟩` and `xs`.
-
-                  Remark 3: this check is unnecessary in most cases, but we don't need dependent elimination to trigger the issue
-                  fixed by this extra check. Here is another example that triggers the issue fixed by this check.
-                  ```
-                  def f : Nat → Nat → Nat
-                    | 0,   y   => y
-                    | x+1, y+1 => f (x-2) y
-                    | x+1, 0   => 0
-
-                  theorem ex : f 0 y = y := rfl
-                  ```
-
-                  Remark 4: the `return some r` in the following `let` is not a typo. Binport generated .olean files do not
-                  store the position of recursive arguments for definitions using structural recursion.
-                  Thus, we should keep `return some r` until Mathlib has been ported to Lean 3.
-                  Note that the `Vector` example above does not even work in Lean 3.
-                -/
-                let some recArgPos ← getStructuralRecArgPos? fInfo.name
-                  | recordUnfold fInfo.name; return some r
-                let numArgs := e.getAppNumArgs
-                if recArgPos >= numArgs then return none
-                let recArg := e.getArg! recArgPos numArgs
-                if !(← isConstructorApp (← whnfMatcher recArg)) then return none
-                recordUnfold fInfo.name
-                return some r
-            | _ =>
-              if (← getMatcherInfo? fInfo.name).isSome then
-                -- Recall that `whnfCore` tries to reduce "matcher" applications.
-                return none
-              else
-                unfoldDefault ()
-          else
-            unfoldDefault ()
+        unfoldApp? e fInfo fLvls
     | .const declName lvls => do
       let some cinfo ← getConstInfoNoEx? declName ignoreTransparency | pure none
       -- check smart unfolding only after `getUnfoldableConstNoEx?` because smart unfoldings have a
@@ -1211,13 +1276,34 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 
+/--
+Only check locals on insertion. Contexts sharing the cache must give each `FVarId`
+the same meaning. Wherever a variable is in scope, so are its dependencies.
+Use `withFreshCache` when giving an existing variable a different meaning.
+
+We conservatively exclude local definitions to avoid tracking which ones unfold,
+and types containing metavariables since reduction may inspect a local's type.
+-/
+private def canCacheOpenWHNF (e r : Expr) (lctx : LocalContext) : Bool :=
+  !e.hasMVar && !r.hasMVar && e != r && go e
+where
+  go (e : Expr) : Bool :=
+    if !e.hasFVar then true
+    else match e with
+    | .fvar id =>
+      -- Reduction can discard an argument whose free variables are not in the current context.
+      match lctx.find? id with
+      | some (.cdecl (type := type) ..) => !type.hasMVar
+      | _ => false
+    | .app f a => go f && go a
+    | .proj _ _ c => go c
+    | _ => false
+
 @[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
-  -- We cache only closed terms without expr metavars.
-  -- Potential refinement: cache if `e` is not stuck at a metavariable
-  if e.hasFVar || e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
-    return false
-  else
-    return true
+  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then return false
+  if !e.hasFVar then return true
+  -- Limit the cost of walking open subterms when deciding whether to insert a result.
+  return e.approxDepth ≤ 8 && !e.hasLevelMVar && !(← read).trackZetaDelta
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
@@ -1227,10 +1313,11 @@ partial def whnfImp (e : Expr) : MetaM Expr :=
       -- one key for the lookup and the insertion: the configuration does not change in between
       let key ← mkExprConfigCacheKey e
       match (← get).cache.whnf.find? key with
-      | some e' => pure e'
+      | some e' => return e'
       | none    =>
         let r ← whnfUncached e
-        modify fun s => { s with cache.whnf := s.cache.whnf.insert key r }
+        if !e.hasFVar || canCacheOpenWHNF e r (← getLCtx) then
+          modifyCache fun c => { c with whnf := c.whnf.insert key r }
         return r
     else
       whnfUncached e
@@ -1238,10 +1325,47 @@ where
   whnfUncached (e : Expr) : MetaM Expr :=
     withTraceNode `Meta.whnf (fun _ => return m!"Non-easy whnf: {e}") do
       checkSystem "whnf"
+      /-
+      For a constant-headed application, a `noIota` hit means `whnfCore` would return `e`
+      unchanged. Use the head declaration to specialize the remaining reduction steps below.
+      -/
+      if let .app f _ := e then
+        if let .const n us := f.getAppFn then
+          let env ← getEnv
+          if (← get).cache.noIota.contains env n then
+            match env.find? n with
+            -- Among inductives and constructors, only `Nat.succ` can reduce via `reduceNat?`.
+            | some (.inductInfo _) => return e
+            | some (.ctorInfo _) =>
+              if n != ``Nat.succ then return e
+              return (← reduceNat? e).getD e
+            | some info@(.defnInfo _) =>
+              if let some r ← reduceNat? e then return r
+              let r? ← if (← canUnfold info) then unfoldApp? e info us else unfoldProjInstWhenInstances? e
+              if let some r := r? then return ← whnfImp r
+              return e
+            | _ => pure ()
       let e' ← whnfCore e
       match (← reduceNat? e') with
       | some v => return v
       | none   =>
+        /-
+        Do not unfold a matcher application that `whnfCore` has just failed to reduce.
+        `whnfCore` reduces the matcher body applied to the discriminants, and it is stuck because
+        some discriminant does not reduce to a constructor. Unfolding the matcher produces the same
+        `casesOn` application, so `whnfCore` would reduce the same discriminants a second time and
+        get stuck again. With `k` nested stuck matchers, e.g. `a - k` for a variable `a`, each
+        level would reduce the level below twice, and `whnf` would take `2^k` steps.
+
+        With `smartUnfolding`, `unfoldDefinition?` already returns `none` for matchers.
+
+        This check is not in `unfoldDefinition?` because `isDefEq` also uses that function, and
+        there unfolding a stuck matcher is useful: it exposes the `casesOn` application, which can
+        then be compared with the other side.
+        -/
+        if !(← getOptionFlags).smartUnfolding then
+          if let .const declName _ := e'.getAppFn then
+            if (← getMatcherInfo? declName).isSome then return e'
         match (← unfoldDefinition? e') with
         | some e'' => whnfImp e''
         | none => return e'

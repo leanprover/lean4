@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2023 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Leonardo de Moura, Julia M. Himmel
+Authors: Leonardo de Moura, Julia Himmel
 -/
 module
 
@@ -700,15 +700,17 @@ This function does not reduce in the kernel.
 opaque Float32.scaleB (x : Float32) (i : @& Int) : Float32
 
 /--
-Converts a 32-bit floating-point number to a 64-bit floating-point number.
+Converts a 32-bit floating-point number to a 64-bit floating-point number. This conversion is exact.
 
-This function does not reduce in the kernel.
+This function has a logical model in terms of `Float32.Model`. It is compiled to a C cast.
 -/
-@[extern "lean_float32_to_float"] opaque Float32.toFloat : Float32 → Float
+@[extern "lean_float32_to_float"] def Float32.toFloat : Float32 → Float :=
+  fun a => .ofModel a.toModel.toFloat
 /--
 Converts a 64-bit floating-point number to a 32-bit floating-point number.
-This may lose precision.
+This may lose precision. The result is rounded to nearest, with ties to even.
 
-This function does not reduce in the kernel.
+This function has a logical model in terms of `Float.Model`. It is compiled to a C cast.
 -/
-@[extern "lean_float_to_float32"] opaque Float.toFloat32 : Float → Float32
+@[extern "lean_float_to_float32"] def Float.toFloat32 : Float → Float32 :=
+  fun a => .ofModel a.toModel.toFloat32

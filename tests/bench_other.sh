@@ -17,7 +17,7 @@ mkdir -p build/release
 cd build/release
 eval cmake ../.. \
     --preset release $(../../script/prepare-llvm-linux.sh $LLVM_TARBALL) \
-    -DWFAIL=OFF -DLEAN_BOLT=ON
+    -DWFAIL=OFF -DLEAN_BOLT=ON -DLEAN_LTO=ON
 rm -rf stage2
 cp -r stage1 stage2
 rm -rf stage3

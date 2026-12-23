@@ -310,6 +310,8 @@ jobs:
                 "binary-check": "ldd -v",
                 // Bolt requires LBR perf information which is available on stamped runners only
                 "bolt": large && stamped,
+                // We only want LTO in release mode
+                "lto": large && stamped,
                 // We are not warning-free yet on all platforms, start with Linux
                 // A stamped build would reject the `.olean`s the cache holds from other commits, so
                 // it neither enables the cache for the build nor transfers it.

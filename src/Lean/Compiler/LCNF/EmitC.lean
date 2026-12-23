@@ -19,7 +19,6 @@ import Lean.Compiler.LCNF.Internalize
 import Lean.Compiler.InitAttr
 import Init.Omega
 import Init.While
-import Lean.Compiler.LCNF.SimpCase
 import Lean.Compiler.LCNF.PrettyPrinter
 
 namespace Lean.Compiler.LCNF
@@ -892,9 +891,7 @@ where
     | none =>
       emit "switch("; emitTag cs.discr; emitLn ")"
       withEmitBlock do
-        let exhaustive ← coversAllCtors cs.alts
-        let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
-        alts.forM fun alt => do
+        cs.alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
@@ -902,15 +899,9 @@ where
           | .default k =>
             emitLn "default: ";
             emitCode k
-        if exhaustive then
+        -- Without a default, `simpCase` has removed only alternatives that are unreachable.
+        unless cs.alts.any (· matches .default ..) do
           emitLn "default: LEAN_UNREACHABLE();"
-
-  coversAllCtors (alts : Array (Alt .impure)) : EmitM Bool := do
-    let some (Alt.ctorAlt info ..) := alts[0]? | return false
-    if alts.any (· matches .default ..) then return false
-    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return false
-    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return false
-    return alts.size == ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"

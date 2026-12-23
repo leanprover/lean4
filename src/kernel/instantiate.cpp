@@ -49,8 +49,8 @@ static expr instantiate_core(expr const & a, size_t n, F const & get, Start star
                 return some_expr(lift_loose_bvars(subst(j), offset));
             return some_expr(mk_bvar(idx - n));
         }, true, [=](expr const & m, unsigned offset) -> expr const * {
-            // The initial start and every sum at which we descend fit in the 20-bit range.
-            // Descending through a binder adds at most one, so the sum fits in unsigned.
+            // Each child adds at most one to a cutoff strictly below its parent's 20-bit range.
+            // See the [cutoff proof](../../tests/elab/shiftLooseBVarsBounds.lean).
             unsigned first = start + offset;
             unsigned range = get_loose_bvar_range(m);
             if (first >= range) return &m;

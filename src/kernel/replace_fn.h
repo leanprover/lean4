@@ -131,9 +131,13 @@ class replace_rec_fn {
         return r;
     }
 
-    expr apply(expr const & e, unsigned offset) {
+    LEAN_ALWAYS_INLINE expr apply(expr const & e, unsigned offset) {
         if (m_skip(e, offset))
             return e;
+        return apply_core(e, offset);
+    }
+
+    expr apply_core(expr const & e, unsigned offset) {
         bool shared = false;
         if (m_use_cache && !is_likely_unshared(e)) {
             if (lean_object * r = m_cache.find(e.raw(), offset))

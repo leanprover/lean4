@@ -9,6 +9,7 @@ Author: Sofia Rodrigues
 #include <limits>
 #include <memory>
 #include <new>
+#include <string>
 #include "runtime/uv/system.h"
 #include "runtime/uv/util.h"
 #if !defined(LEAN_WINDOWS)
@@ -117,13 +118,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_cpu_info() {
     return lean_io_result_mk_ok(lean_cpu_infos);
 }
 
-// A `ByteArray` holding the `size` bytes at `data`.
-static lean_obj_res mk_byte_array(const char* data, size_t size) {
-    lean_object* arr = lean_alloc_sarray(1, size, size);
-    memcpy(lean_sarray_cptr(arr), data, size);
-    return arr;
-}
-
 // Read a path out of a libuv getter that writes into a caller-supplied buffer.
 //
 // A path is not bounded by `PATH_MAX`: a directory nested past it is reachable by relative `chdir`,
@@ -155,36 +149,10 @@ static lean_obj_res uv_read_path(int (*get)(char*, size_t*)) {
         }
 
         // The getter sets `size` to the length of the path it wrote, excluding the terminating NUL.
-        return lean_io_result_mk_ok(mk_byte_array(buffer.get(), size));
+        return lean_io_result_mk_ok(lean_mk_byte_array_unchecked(buffer.get(), size));
     }
 
     return io_result_mk_uv_error(UV_ENAMETOOLONG);
-}
-
-// `path` as the NUL-terminated string libuv takes. On failure returns null and sets `*err` to the
-// `IO` result to return: memory ran out, or `path` holds a NUL, which every platform would read as
-// its end.
-static std::unique_ptr<char[]> path_cstr(b_obj_arg path, lean_obj_res* err) {
-    const char* data = (const char*)lean_sarray_cptr(path);
-    size_t size = lean_sarray_size(path);
-
-    if (memchr(data, '\0', size) != nullptr) {
-        lean_object* str = lean_mk_string_from_bytes(data, size);
-        *err = mk_embedded_nul_error(str);
-        lean_dec(str);
-        return nullptr;
-    }
-
-    std::unique_ptr<char[]> out(new (std::nothrow) char[size + 1]);
-
-    if (!out) {
-        *err = io_result_mk_enomem();
-        return nullptr;
-    }
-
-    memcpy(out.get(), data, size);
-    out[size] = '\0';
-    return out;
 }
 
 // The `IO` error for the libuv failure `result` on `path`, which it names decoded lossily.
@@ -203,14 +171,13 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_cwd() {
 
 // Std.Internal.UV.System.chdir : @& ByteArray → IO Unit
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_chdir(b_obj_arg path) {
-    lean_obj_res err;
-    std::unique_ptr<char[]> path_str = path_cstr(path, &err);
+    std::string path_str;
 
-    if (!path_str) {
+    if (lean_obj_res err = byte_array_to_cstr(path, path_str)) {
         return err;
     }
 
-    int result = uv_chdir(path_str.get());
+    int result = uv_chdir(path_str.c_str());
 
     if (result < 0) {
         return io_result_mk_path_error(result, path);
@@ -309,9 +276,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_environ() {
     return lean_io_result_mk_ok(env_array);
 }
 
-// The value of the environment variable `name`, made into an object by `mk`, or `none` if it is
-// unset or `name` cannot name one.
-static lean_obj_res os_getenv(b_obj_arg name, lean_obj_res (*mk)(const char*, size_t)) {
+// Std.Internal.UV.System.osGetenvBytes : @& String → IO (Option ByteArray)
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getenv_bytes(b_obj_arg name) {
     const char* name_str = lean_string_cstr(name);
     if (strlen(name_str) != lean_string_size(name) - 1 || !is_env_var_name(name_str)) {
         return lean_io_result_mk_ok(mk_option_none());
@@ -336,17 +302,7 @@ static lean_obj_res os_getenv(b_obj_arg name, lean_obj_res (*mk)(const char*, si
     if (result < 0) {
         return io_result_mk_uv_error(result);
     }
-    return lean_io_result_mk_ok(mk_option_some(mk(buffer, size)));
-}
-
-/* Std.Internal.UV.System.osGetenv : @& String → IO (Option String) */
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getenv(b_obj_arg name) {
-    return os_getenv(name, lean_mk_string_from_bytes);
-}
-
-// Std.Internal.UV.System.osGetenvBytes : @& String → IO (Option ByteArray)
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getenv_bytes(b_obj_arg name) {
-    return os_getenv(name, mk_byte_array);
+    return lean_io_result_mk_ok(mk_option_some(lean_mk_byte_array_unchecked(buffer, size)));
 }
 
 /* Std.Internal.UV.System.osSetenv : @& String → @& String → IO Unit */
@@ -543,15 +499,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_get_available_memory() {
 static lean_obj_res uv_fs_path_result(
     b_obj_arg path, int (*fs_call)(uv_loop_t*, uv_fs_t*, const char*, uv_fs_cb)
 ) {
-    lean_obj_res err;
-    std::unique_ptr<char[]> path_str = path_cstr(path, &err);
+    std::string path_str;
 
-    if (!path_str) {
+    if (lean_obj_res err = byte_array_to_cstr(path, path_str)) {
         return err;
     }
 
     uv_fs_t req;
-    int result = fs_call(nullptr, &req, path_str.get(), nullptr);
+    int result = fs_call(nullptr, &req, path_str.c_str(), nullptr);
 
     if (result < 0) {
         uv_fs_req_cleanup(&req);
@@ -559,7 +514,7 @@ static lean_obj_res uv_fs_path_result(
     }
 
     const char* out_str = (const char*)req.ptr;
-    lean_object* out = mk_byte_array(out_str, strlen(out_str));
+    lean_object* out = lean_mk_byte_array_unchecked(out_str, strlen(out_str));
     uv_fs_req_cleanup(&req);
     return lean_io_result_mk_ok(out);
 }
@@ -573,15 +528,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_real_path(b_obj_arg path) {
 // Entry kinds, shared with `lstatKind`: 0 not recorded (for `lstatKind`: missing), 1 file,
 // 2 directory, 3 symbolic link, 4 anything else.
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
-    lean_obj_res err;
-    std::unique_ptr<char[]> path_str = path_cstr(path, &err);
+    std::string path_str;
 
-    if (!path_str) {
+    if (lean_obj_res err = byte_array_to_cstr(path, path_str)) {
         return err;
     }
 
     uv_fs_t req;
-    int result = uv_fs_scandir(nullptr, &req, path_str.get(), 0, nullptr);
+    int result = uv_fs_scandir(nullptr, &req, path_str.c_str(), 0, nullptr);
 
     if (result < 0) {
         uv_fs_req_cleanup(&req);
@@ -607,7 +561,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
         default: kind = 4; break;
         }
         lean_object* pair = lean_alloc_ctor(0, 2, 0);
-        lean_ctor_set(pair, 0, mk_byte_array(entry.name, strlen(entry.name)));
+        lean_ctor_set(pair, 0, lean_mk_byte_array_unchecked(entry.name, strlen(entry.name)));
         lean_ctor_set(pair, 1, lean_box(kind));
         entries = lean_array_push(entries, pair);
     }
@@ -618,15 +572,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
 
 // Std.Internal.UV.System.lstatKind : @& ByteArray → IO UInt8
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_lstat_kind(b_obj_arg path) {
-    lean_obj_res err;
-    std::unique_ptr<char[]> path_str = path_cstr(path, &err);
+    std::string path_str;
 
-    if (!path_str) {
+    if (lean_obj_res err = byte_array_to_cstr(path, path_str)) {
         return err;
     }
 
     uv_fs_t req;
-    int result = uv_fs_lstat(nullptr, &req, path_str.get(), nullptr);
+    int result = uv_fs_lstat(nullptr, &req, path_str.c_str(), nullptr);
 
     if (result < 0) {
         uv_fs_req_cleanup(&req);
@@ -654,15 +607,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_link(b_obj_arg path) {
 
 // Std.Internal.UV.System.isExecutableFile : @& ByteArray → IO Bool
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_is_executable_file(b_obj_arg path) {
-    lean_obj_res err;
-    std::unique_ptr<char[]> path_str = path_cstr(path, &err);
+    std::string path_str;
 
-    if (!path_str) {
+    if (lean_obj_res err = byte_array_to_cstr(path, path_str)) {
         return err;
     }
 
     uv_fs_t req;
-    int result = uv_fs_stat(nullptr, &req, path_str.get(), nullptr);
+    int result = uv_fs_stat(nullptr, &req, path_str.c_str(), nullptr);
     bool regular = result >= 0 && (req.statbuf.st_mode & S_IFMT) == S_IFREG;
     uv_fs_req_cleanup(&req);
 
@@ -671,7 +623,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_is_executable_file(b_obj_arg path) {
     }
 
     // On Windows libuv ignores `X_OK`, so this only asks whether the file exists.
-    result = uv_fs_access(nullptr, &req, path_str.get(), X_OK, nullptr);
+    result = uv_fs_access(nullptr, &req, path_str.c_str(), X_OK, nullptr);
     uv_fs_req_cleanup(&req);
     return lean_io_result_mk_ok(lean_box(result == 0));
 }
@@ -760,13 +712,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_get_group(b_obj_arg gid) {
 
 // Std.Internal.UV.System.osEnviron : IO (Array (String × String))
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_environ() {
-    lean_always_assert(
-        false && ("Please build a version of Lean4 with libuv to invoke this.")
-    );
-}
-
-// Std.Internal.UV.System.osGetenv : @& String → IO (Option String)
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getenv(b_obj_arg name) {
     lean_always_assert(
         false && ("Please build a version of Lean4 with libuv to invoke this.")
     );

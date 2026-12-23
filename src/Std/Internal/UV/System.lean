@@ -9,6 +9,7 @@ prelude
 public import Init.System.Promise
 public import Init.Data.SInt.Basic
 public import Std.Net
+public import Init.Data.String.Lossy
 
 @[expose] public section
 
@@ -185,19 +186,19 @@ Gets all environment variables.
 opaque osEnviron : IO (Array (String × String))
 
 /--
-Gets the value of an environment variable.
--/
-@[extern "lean_uv_os_getenv"]
-opaque osGetenv : @& String → IO (Option String)
-
-/--
 Gets the value of an environment variable as raw bytes, or `none` if it is unset.
 
-Lossless where `osGetenv` is not: a value is an arbitrary byte string on POSIX and WTF-8 on Windows,
-so it need not be valid UTF-8.
+A value is an arbitrary byte string on POSIX and WTF-8 on Windows, so it need not be valid UTF-8.
 -/
 @[extern "lean_uv_os_getenv_bytes"]
 opaque osGetenvBytes : @& String → IO (Option ByteArray)
+
+/--
+Gets the value of an environment variable, replacing each ill-formed UTF-8 sequence in it with
+`U+FFFD`.
+-/
+def osGetenv (name : String) : IO (Option String) :=
+  (·.map String.fromUTF8Lossy) <$> osGetenvBytes name
 
 /--
 Sets the value of an environment variable.

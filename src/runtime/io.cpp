@@ -399,6 +399,17 @@ obj_res mk_embedded_nul_error(b_obj_arg str) {
     return io_result_mk_error(lean_mk_io_error_invalid_argument_file(str, EINVAL, mk_string("string contains NUL bytes")));
 }
 
+obj_res byte_array_to_cstr(b_obj_arg bytes, std::string & out) {
+    out.assign(reinterpret_cast<char const *>(lean_sarray_cptr(bytes)), lean_sarray_size(bytes));
+    if (out.find('\0') == std::string::npos) {
+        return nullptr;
+    }
+    object * str = lean_mk_string_from_bytes(out.data(), out.size());
+    obj_res err = mk_embedded_nul_error(str);
+    lean_dec(str);
+    return err;
+}
+
 /* IO.setAccessRights (filename : @& String) (mode : UInt32) : IO Unit */
 extern "C" LEAN_EXPORT obj_res lean_chmod (b_obj_arg filename, uint32_t mode) {
     const char* fname = string_cstr(filename);

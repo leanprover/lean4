@@ -14,23 +14,23 @@ namespace LAsm.ByteInterp.Examples.Disagree
 
 open LAsm LAsm.Impl LAsm.MemCfg.Impl
 
-private def writeByteFn (var : Var) : FuncDef var [] [] :=
+private def writeByteFn (var : Var) : FuncDef .W64 var [] [] :=
   .stackalloc 1 (.mem (.narrow .W8)) fun p =>
   .body fun () =>
-  .memop (.var p, .imm 0x42#64, ()) (.store .W64 (.narrow .W8) (.alu .W64)) fun () =>
+  .memop (.var p, .imm 0x42#64, ()) (.store (.narrow .W8) (.alu .W64)) fun () =>
   .ret ()
 
-private def readByteFn (var : Var) : FuncDef var [] [.u64] :=
+private def readByteFn (var : Var) : FuncDef .W64 var [] [.u64] :=
   .stackalloc 1 (.mem (.narrow .W8)) fun p =>
   .body fun () =>
-  .memop (.var p, ()) (.load .W64 (.narrow .W8) (.alu .W64) .zext) fun (v, ()) =>
+  .memop (.var p, ()) (.load (.narrow .W8) (.alu .W64) .zext) fun (v, ()) =>
   .ret (.var v, ())
 
 private def mainFn (var : Var) (wb : var.fn [] []) (rb : var.fn [] [.u64]) :
-    FuncDef var [] [.u64] :=
+    FuncDef .W64 var [] [.u64] :=
   .body fun () => .call wb () fun () => .call rb () fun (v, ()) => .ret (.var v, ())
 
-private def exampleMod : PModuleTy [([], [.u64])] := fun var =>
+private def exampleMod : PModuleTy .W64 [([], [.u64])] := fun var =>
   .letfn [] (writeByteFn var) fun wb =>
   .letfn [] (readByteFn var) fun rb =>
   .letfn [] (mainFn var wb rb) fun main => .ret (main, ())
@@ -217,19 +217,20 @@ private theorem boxed_wp_not_det (r : UInt64) :
   have h0 := hRun h 0; rw [← hRun h 1] at h0; exact absurd h0 (by decide)
 
 private theorem memCfg_wp_true :
-    (exampleMod WpVar).Wp ⟨∅, ∅⟩ (fun s (main, ()) =>
+    (exampleMod (WpVar .W64)).Wp ⟨∅, ∅⟩ (fun s (main, ()) =>
       main ⟨s.romem⟩ ⟨s.mem⟩ () (fun _ _ => True)) := by
-  let fn {as rs} (f : FuncDef WpVar as rs) : FnWp as rs :=
+  let fn {as rs} (f : FuncDef .W64 (WpVar .W64) as rs) : FnWp .W64 as rs :=
     fun env s a Q => FuncDef.Wp ⟨s.mem, env.romem⟩ f a Q
-  let Fwb := fn (writeByteFn WpVar)
-  let Frb := fn (readByteFn WpVar)
+  let Fwb := fn (writeByteFn (WpVar .W64))
+  let Frb := fn (readByteFn (WpVar .W64))
   refine ⟨Fwb, fun _ _ _ () h => h, Frb, fun _ _ _ () h => h,
-    fn (mainFn WpVar Fwb Frb), fun _ _ _ () h => h, ?_⟩
+    fn (mainFn (WpVar .W64) Fwb Frb), fun _ _ _ () h => h, ?_⟩
   refine Body.Wp.call (Q' := fun s' _ => s' = ⟨∅⟩) ?_ ?_
   · intro a b _ hb _ _ mb _
     obtain ⟨x, hx⟩ := ba_singleton hb
     refine Body.Wp.memop (Q' := fun s' _ => s' = ⟨[0x42].At a⟩) ?_ fun _ _ hs => ?_
-    · simp [evalArgs, Arg.eval, MemOp.Wp, mb, hx, load1, toBytes1_66, store1_eq]
+    · exact ⟨a.isLt, by simp [Arg.eval, mb, hx, load1],
+        by simp [Arg.eval, mb, hx, toBytes1_66, store1_eq]⟩
     · subst hs
       exact Body.Wp.ret ⟨∅, ⟨#[0x42]⟩, rfl, Mem.inter_empty_left _, by
         simp [ByteArray.toList_eq_data_toList], rfl⟩
@@ -238,18 +239,18 @@ private theorem memCfg_wp_true :
     intro a b _ hb _ _ mb _
     obtain ⟨x, hx⟩ := ba_singleton hb
     refine Body.Wp.memop (Q' := fun s' _ => s' = ⟨[x].At a⟩) ?_ fun _ _ hs => ?_
-    · exact ⟨[x], .inl (by simp [Arg.eval, mb, hx, load1]), by simp [mb, hx]⟩
+    · exact ⟨a.isLt, [x], .inl (by simp [Arg.eval, mb, hx, load1]), by simp [mb, hx]⟩
     · subst hs
       exact Body.Wp.ret ⟨∅, b, hb, Mem.inter_empty_left _, by simp [hx], trivial⟩
 
 private theorem memCfg_wp_not_det (r : BitVec 64) :
-    ¬ (exampleMod WpVar).Wp ⟨∅, ∅⟩ (fun s (main, ()) =>
+    ¬ (exampleMod (WpVar .W64)).Wp ⟨∅, ∅⟩ (fun s (main, ()) =>
       main ⟨s.romem⟩ ⟨s.mem⟩ () (fun _ (v, ()) => v = r)) := by
   rintro ⟨Fwb, hwb, Frb, hrb, Fmain, hmain, hcall⟩
   cases hmain ∅ ∅ _ () hcall with | call h1 hk1 =>
   cases hwb ∅ ∅ _ () h1 1#64 ⟨#[0]⟩ (by decide) rfl (by decide) (by decide) (by simp) with
   | memop hmo hkm =>
-  cases hkm _ () hmo.2 with | ret hpost =>
+  cases hkm _ () hmo.2.2 with | ret hpost =>
   obtain ⟨memM, b', hb', hdisj, hunion, hqwb⟩ := hpost
   obtain ⟨x, hx⟩ := ba_singleton hb'
   have hmem : memM = ∅ := by
@@ -264,11 +265,11 @@ private theorem memCfg_wp_not_det (r : BitVec 64) :
     cases hrb ∅ ∅ _ () (hmem ▸ h2) 1#64 ⟨#[b]⟩ (by decide) rfl (by decide) (by decide)
       (by simp) with
     | memop hmo2 hkm2 =>
-    obtain ⟨bs, hld | hro, hq2⟩ := hmo2
+    obtain ⟨_, bs, hld | hro, hq2⟩ := hmo2
     · have hbs : bs = [b] := by
         simp only [Arg.eval, Mem.union_empty_left, ByteArray.toList_eq_data_toList,
           MemWidth.bytes, NarrowWidth.bytes] at hld
-        rw [show BitVec.zeroExtend 64 1#64 = 1#64 by decide, load1] at hld
+        rw [BitVec.setWidth_eq, load1] at hld
         exact Option.some.inj hld.symm
       subst hbs
       cases hkm2 _ _ hq2 with | ret hpr =>
@@ -282,9 +283,9 @@ private def byteInterpResult : List UInt64 :=
   ((Prog.mk packedProg).interpOfWp 2 [] initBuf spInit ⟨_, packed_wp⟩).2
 
 private def memCfgResult : Option (BitVec 64) :=
-  match Interp.Module.interp ⟨∅, ∅⟩ Interp.dataStart (exampleMod Interp.InterpVar) with
+  match Interp.Module.interp ⟨∅, ∅⟩ Interp.dataStart (exampleMod (Interp.InterpVar .W64)) with
   | .ok (state₀, _, (main, ())) =>
-    match main 10 ⟨state₀.romem⟩ Interp.stackTop ⟨state₀.mem⟩ () with
+    match main 10 ⟨state₀.romem⟩ (Interp.stackTop .W64) ⟨state₀.mem⟩ () with
     | .ok (_, (v, ())) => some v
     | _ => none
   | _ => none

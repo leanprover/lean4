@@ -111,10 +111,10 @@ inductive Op: List Ty → List Ty → Type
   -- vector ops?
 
 inductive MemOp : List Ty → List Ty → Type
-  | load (aW : AluWidth) (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) :
-      MemOp [aW] [dst]
-  | store (aW : AluWidth) (mW : MemWidth) (src : DataWidth) : MemOp [aW, src] []
-  | prefetch (hint : UInt8) (aW : AluWidth) : MemOp [aW] []
+  | load {w : AddrWidth} (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) :
+      MemOp [w] [dst]
+  | store {w : AddrWidth} (mW : MemWidth) (src : DataWidth) : MemOp [w, src] []
+  | prefetch {w : AddrWidth} (hint : UInt8) : MemOp [w] []
 
 def Op.Wp {ts : List Ty} (argts : List Ty) (op : Op argts ts)
     (args : vars Ty.Interp argts) (Q : vars Ty.Interp ts → Prop) : Prop :=

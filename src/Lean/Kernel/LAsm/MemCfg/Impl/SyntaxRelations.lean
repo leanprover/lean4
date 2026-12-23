@@ -67,12 +67,13 @@ inductive Body.Forall₂
   | unreach : Forall₂ RV RL RF .unreach .unreach
 
 inductive FuncDef.Forall₂
+    {w : AddrWidth}
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop)
     {argts : List Ty} {t_r : List Ty} :
-    FuncDef ⟨V₁, L₁, F₁⟩ argts t_r → FuncDef ⟨V₂, L₂, F₂⟩ argts t_r → Prop
+    FuncDef w ⟨V₁, L₁, F₁⟩ argts t_r → FuncDef w ⟨V₂, L₂, F₂⟩ argts t_r → Prop
   | stackalloc {size alignment k₁ k₂} :
-      (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → FuncDef.Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
+      (∀ a₁ a₂, RV w a₁ a₂ → FuncDef.Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
       FuncDef.Forall₂ RV RF (.stackalloc size alignment k₁) (.stackalloc size alignment k₂)
   | body {b₁ : vars V₁ argts → Body ⟨V₁, L₁, F₁⟩ t_r}
       {b₂ : vars V₂ argts → Body ⟨V₂, L₂, F₂⟩ t_r} :
@@ -89,18 +90,20 @@ inductive Fns.Forall₂ (RF : ∀ as t, F₁ as t → F₂ as t → Prop) :
       RF as r a b → Fns.Forall₂ RF ts la lb → Fns.Forall₂ RF ((as, r) :: ts) (a, la) (b, lb)
 
 inductive Module.Forall₂
+    {w : AddrWidth}
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop) {sig : List FnTy} :
-    Module ⟨V₁, L₁, F₁⟩ sig → Module ⟨V₂, L₂, F₂⟩ sig → Prop
+    Module w ⟨V₁, L₁, F₁⟩ sig → Module w ⟨V₂, L₂, F₂⟩ sig → Prop
   | letro {alignment init k₁ k₂} :
-      (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
+      (∀ a₁ a₂, RV w a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
       Forall₂ RV RF (.letro alignment init k₁) (.letro alignment init k₂)
   | letmem {alignment init k₁ k₂} :
-      (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
+      (∀ a₁ a₂, RV w a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
       Forall₂ RV RF (.letmem alignment init k₁) (.letmem alignment init k₂)
   | letfn {t_r : List Ty} {argts : List Ty}
-      {f₁ : FuncDef ⟨V₁, L₁, F₁⟩ argts t_r} {f₂ : FuncDef ⟨V₂, L₂, F₂⟩ argts t_r}
-      {k₁ : F₁ argts t_r → Module ⟨V₁, L₁, F₁⟩ sig} {k₂ : F₂ argts t_r → Module ⟨V₂, L₂, F₂⟩ sig} :
+      {f₁ : FuncDef w ⟨V₁, L₁, F₁⟩ argts t_r} {f₂ : FuncDef w ⟨V₂, L₂, F₂⟩ argts t_r}
+      {k₁ : F₁ argts t_r → Module w ⟨V₁, L₁, F₁⟩ sig}
+      {k₂ : F₂ argts t_r → Module w ⟨V₂, L₂, F₂⟩ sig} :
       FuncDef.Forall₂ RV RF f₁ f₂ →
       (∀ g₁ g₂, RF argts t_r g₁ g₂ → Forall₂ RV RF (k₁ g₁) (k₂ g₂)) →
       Forall₂ RV RF (.letfn argts f₁ k₁) (.letfn argts f₂ k₂)
@@ -133,7 +136,7 @@ def Body.Wf {t} (b : PBodyTy t) : Prop :=
   ∀ V₁ V₂ L₁ L₂ F₁ F₂ RV RL RF,
     Body.Forall₂ RV RL RF (b ⟨V₁, L₁, F₁⟩) (b ⟨V₂, L₂, F₂⟩)
 
-def Module.Wf {sig} (mod : PModuleTy sig) : Prop :=
+def Module.Wf {w sig} (mod : PModuleTy w sig) : Prop :=
   ∀ V₁ V₂ L₁ L₂ F₁ F₂ RV RF,
     Module.Forall₂ RV RF (mod ⟨V₁, L₁, F₁⟩) (mod ⟨V₂, L₂, F₂⟩)
 

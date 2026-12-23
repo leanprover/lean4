@@ -206,26 +206,28 @@ private theorem memWidth_bytes_pos (mW : MemWidth) : 0 < mW.bytes := by
   | narrow w => cases w <;> decide
   | data d => cases d with | alu w => cases w <;> decide -- | vec w => cases w <;> decide
 
-theorem MemOp.Wp_interp {ts argts} env state (op : MemOp argts ts) args Q
+theorem MemOp.Wp_interp {w : AddrWidth} {ts argts} (env : Body.Env w) (state : Body.State w)
+    (op : MemOp argts ts) args Q
     (hdisj : env.romem.inter state.mem = ∅)
     (h : MemOp.Wp env state argts op args Q) :
     ∃ state' x, MemOp.interp env state argts op args = (state', some x) ∧ Q state' x ∧
       (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
   cases op with
-  | load aW mW dst ext =>
+  | load mW dst ext =>
     rcases args with ⟨a, ⟨⟩⟩
-    obtain ⟨bs, hm | hro, hq⟩ := h
-    · exact ⟨state, _, by simp only [MemOp.interp, hm]; rfl, hq, fun _ hk => hk⟩
+    obtain ⟨ha, bs, hm | hro, hq⟩ := h
+    · exact ⟨state, _, by simp only [MemOp.interp, ha, ↓reduceIte, hm]; rfl, hq, fun _ hk => hk⟩
     · have hnone := Mem.loadBytes_disjoint_none (Mem.inter_symm_empty hdisj) (memWidth_bytes_pos mW) hro
-      exact ⟨state, _, by simp only [MemOp.interp, hnone, hro]; rfl, hq, fun _ hk => hk⟩
-  | store aW mW src =>
+      exact ⟨state, _, by simp only [MemOp.interp, ha, ↓reduceIte, hnone, hro]; rfl,
+        hq, fun _ hk => hk⟩
+  | store mW src =>
     rcases args with ⟨a, v, ⟨⟩⟩
-    obtain ⟨hok, hq⟩ := h
+    obtain ⟨ha, hok, hq⟩ := h
     obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.mp hok
-    refine ⟨_, (), by simp [MemOp.interp, hbs], hq, fun k hk => ?_⟩
+    refine ⟨_, (), by simp [MemOp.interp, ha, hbs], hq, fun k hk => ?_⟩
     exact Mem.storeBytes_mem_of_loadBytes_isSome
       (by simpa [Nat.toBytes_length] using hok) hk
-  | prefetch hint aW =>
+  | prefetch hint =>
     rcases args with ⟨a, ⟨⟩⟩
     exact ⟨state, (), rfl, h, fun _ hk => hk⟩
 
@@ -249,24 +251,29 @@ theorem Res.Sat_getOk {α Q} {r : Res α} (hok : r.isOk = true) (hsat : r.Sat Q)
 
 abbrev EqRV : ∀ t, Ty.Interp t → Ty.Interp t → Prop := fun _ a b => a = b
 
-def MemBounded (ro m : Mem 64) (sp : BitVec 64) : Prop :=
-  (∀ k : BitVec 64, k ∈ ro → k.toNat < dataLimit) ∧
-  (∀ k : BitVec 64, k ∈ m → k.toNat < dataLimit ∨ sp.toNat ≤ k.toNat) ∧
+private theorem dataLimit_props (w : AddrWidth) :
+    dataStart < dataLimit w ∧ 2 * dataLimit w = 2 ^ w.bits := by
+  cases w <;> decide
+
+def MemBounded {w : AddrWidth} (ro m : Mem w.bits) (sp : BitVec w.bits) : Prop :=
+  (∀ k : BitVec w.bits, k ∈ ro → k.toNat < dataLimit w) ∧
+  (∀ k : BitVec w.bits, k ∈ m → k.toNat < dataLimit w ∨ sp.toNat ≤ k.toNat) ∧
   ro.inter m = ∅
 
-private theorem MemBounded.of_subset {ro m m' : Mem 64} {sp : BitVec 64}
+private theorem MemBounded.of_subset {w : AddrWidth} {ro m m' : Mem w.bits} {sp : BitVec w.bits}
     (hb : MemBounded ro m sp) (hsub : ∀ k, k ∈ m' → k ∈ m) : MemBounded ro m' sp :=
   ⟨hb.1, fun k hk => hb.2.1 k (hsub k hk),
    Mem.inter_empty_of_disjoint fun k hkr hkm' =>
      Mem.not_mem_of_inter_empty hb.2.2 hkr (hsub k hkm')⟩
 
-def LabelSound {t : List Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.State → vars Ty.Interp t → Prop) :
-    ∀ ts, Pre ts → LabelVal ts → Prop :=
+def LabelSound {w : AddrWidth} {t : List Ty} (env : Body.Env w) (sp : BitVec w.bits)
+    (Q : Body.State w → vars Ty.Interp t → Prop) :
+    ∀ ts, Pre w ts → LabelVal w ts → Prop :=
   fun _ P l => ∀ state a, MemBounded env.romem state.mem sp → P state a →
     (l env sp state a).Sat fun r =>
       ∃ state' v, r = ⟨state', t, v⟩ ∧ Q state' v ∧ (∀ k, k ∈ state'.mem → k ∈ state.mem)
 
-def FnSound : ∀ as t, FnWp as t → FnValRes as t → Prop :=
+def FnSound {w : AddrWidth} : ∀ as t, FnWp w as t → FnValRes w as t → Prop :=
   fun _ _ F f => ∀ fuel env sp state args Q,
     MemBounded env.romem state.mem sp → F env state args Q →
     (f fuel env sp state args).Sat fun r => Q r.1 r.2 ∧ (∀ k, k ∈ r.1.mem → k ∈ state.mem)
@@ -278,7 +285,7 @@ private theorem bv1_cases (c : BitVec 1) : c = 1#1 ∨ c = 0#1 := by
   · left; exact BitVec.eq_of_toNat_eq h
   · right; exact BitVec.eq_of_toNat_eq h
 
-theorem Body.sound : ∀ (fuel : Nat) {t env sp state Q b₁ b₂},
+theorem Body.sound {w : AddrWidth} : ∀ (fuel : Nat) {t} {env : Body.Env w} {sp state Q b₁ b₂},
     Body.Forall₂ EqRV (LabelSound env sp Q) FnSound b₁ b₂ →
     MemBounded env.romem state.mem sp →
     Body.Wp env state b₁ Q →
@@ -296,8 +303,8 @@ theorem Body.sound : ∀ (fuel : Nat) {t env sp state Q b₁ b₂},
       have hsat := Body.sound fuel (hk_rel v v (Vars.Forall₂_eq_iff.mpr rfl)) (hb.of_subset hsub) (hk state' v hv)
       dsimp only
       cases hres : Body.interp fuel env sp state' (k₂ v) <;> simp only [hres, Res.Sat] at hsat ⊢
-      rcases hsat with ⟨s'', w, hr, hq, hsub'⟩
-      exact ⟨s'', w, hr, hq, fun k hk => hsub k (hsub' k hk)⟩
+      rcases hsat with ⟨s'', v', hr, hq, hsub'⟩
+      exact ⟨s'', v', hr, hq, fun k hk => hsub k (hsub' k hk)⟩
     | letin hx hk_rel =>
       rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | letin hop hk =>
@@ -328,32 +335,34 @@ theorem Body.sound : ∀ (fuel : Nat) {t env sp state Q b₁ b₂},
         _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hb hbw
     | unreach => cases hw
 
-private theorem Mem.unmapRegion_apply (m : Mem 64) (p : BitVec 64) (sz : Nat) (k : BitVec 64) :
+private theorem Mem.unmapRegion_apply {w : Nat} (m : Mem w)
+    (p : BitVec w) (sz : Nat) (k : BitVec w) :
     Mem.unmapRegion m p sz k =
-      if ∃ i < sz, k = p + BitVec.ofNat 64 i then none else m k := by
+      if ∃ i < sz, k = p + BitVec.ofNat w i then none else m k := by
   unfold Mem.unmapRegion
   induction sz with
   | zero => simp
   | succ n ih =>
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,
       Mem.get?_erase, ih]
-    by_cases hlast : k = p + BitVec.ofNat 64 n
+    by_cases hlast : k = p + BitVec.ofNat w n
     · subst hlast
-      have hex : ∃ i < n + 1, p + BitVec.ofNat 64 n = p + BitVec.ofNat 64 i := ⟨n, by omega, rfl⟩
+      have hex : ∃ i < n + 1, p + BitVec.ofNat w n = p + BitVec.ofNat w i := ⟨n, by omega, rfl⟩
       simp only [↓reduceIte, hex]
     · simp only [hlast, ↓reduceIte]
-      have hiff : (∃ i < n + 1, k = p + BitVec.ofNat 64 i) ↔ (∃ i < n, k = p + BitVec.ofNat 64 i) := by
+      have hiff : (∃ i < n + 1, k = p + BitVec.ofNat w i) ↔
+          (∃ i < n, k = p + BitVec.ofNat w i) := by
         constructor
         · rintro ⟨i, hi, rfl⟩
           by_cases h : i = n
           · subst h; exact absurd rfl hlast
           · exact ⟨i, by omega, rfl⟩
         · rintro ⟨i, hi, rfl⟩; exact ⟨i, by omega, rfl⟩
-      by_cases hex : ∃ i < n, k = p + BitVec.ofNat 64 i
+      by_cases hex : ∃ i < n, k = p + BitVec.ofNat w i
       · simp [hiff, hex]
       · simp [hiff, hex]
 
-private theorem Mem.unmapRegion_union_At {memM m_end : Mem 64} {p : BitVec 64}
+private theorem Mem.unmapRegion_union_At {w : Nat} {memM m_end : Mem w} {p : BitVec w}
     {b' : ByteArray} {sz : Nat}
     (hlen : b'.toList.length = sz)
     (hdisj : memM.inter (b'.toList.At p) = ∅)
@@ -361,7 +370,7 @@ private theorem Mem.unmapRegion_union_At {memM m_end : Mem 64} {p : BitVec 64}
     Mem.unmapRegion m_end p sz = memM := by
   funext k
   rw [Mem.unmapRegion_apply]
-  by_cases hex : ∃ i < sz, k = p + BitVec.ofNat 64 i
+  by_cases hex : ∃ i < sz, k = p + BitVec.ofNat w i
   · rw [ite_eq_left hex]
     have hkb : k ∈ b'.toList.At p := by rw [mem_At_iff, hlen]; exact hex
     cases hm : memM k with
@@ -395,47 +404,49 @@ private theorem alignUp_mod (addr alignment : Nat) (hpos : 0 < alignment) :
 private theorem alignUp_one (addr : Nat) : alignUp addr 1 = addr := by
   simp [alignUp]
 
-private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
+private theorem stackFrame_props {w : AddrWidth} {ro m : Mem w.bits} {sp : BitVec w.bits}
     (hb : MemBounded ro m sp) (size : Nat) (alignment : Nat) (hpos : 0 < alignment)
-    (hroom : sp.toNat ≥ dataLimit + size + alignment) :
+    (hroom : sp.toNat ≥ dataLimit w + size + alignment) :
     let raw := sp.toNat - size
     let pNat := (raw / alignment) * alignment
-    let p := BitVec.ofNat 64 pNat
+    let p := BitVec.ofNat w.bits pNat
     let b : ByteArray := ⟨Array.replicate size 0⟩
     let mb := b.toList.At p
     b.toList = List.replicate size 0 ∧
     b.size = size ∧
-    p ≠ 0#64 ∧
+    p ≠ 0 ∧
     p.toNat = pNat ∧
     p.toNat % alignment = 0 ∧
-    p.toNat + size < 2 ^ 64 ∧
+    p.toNat + size < 2 ^ w.bits ∧
     m.inter mb = ∅ ∧
     ro.inter mb = ∅ ∧
     MemBounded ro (m.storeBytes p (List.replicate size 0)) p := by
   intro raw pNat p b mb
-  have hspLt : sp.toNat < 2 ^ 64 := sp.isLt
+  have hspLt : sp.toNat < 2 ^ w.bits := sp.isLt
+  have ⟨hdl0, hdl1⟩ := dataLimit_props w
   have hdivMod := Nat.div_add_mod raw alignment
   have hmodLt := Nat.mod_lt raw hpos
   have hpLe : pNat ≤ raw := by rw [Nat.mul_comm] at hdivMod; omega
-  have hpGe : dataLimit ≤ pNat := by
+  have hpGe : dataLimit w ≤ pNat := by
     have : pNat = raw - raw % alignment := by rw [Nat.mul_comm] at hdivMod; omega
     omega
-  have hpLt : pNat < 2 ^ 64 := by omega
+  have hpLt : pNat < 2 ^ w.bits := by omega
   have hpToNat : p.toNat = pNat := by
     simp [p, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hpLt]
   have hlist : b.toList = List.replicate size 0 := by
     rw [ByteArray.toList_eq_data_toList]; simp [b]
   have hblen : b.toList.length = size := by simp [hlist]
   have hlen : b.size = size := by rw [← ByteArray.length_toList]; exact hblen
-  have hpNe : p ≠ 0#64 := by
+  have hpNe : p ≠ 0 := by
     intro h0
     have := congrArg BitVec.toNat h0
-    simp only [hpToNat, BitVec.toNat_ofNat, Nat.zero_mod] at this
-    dsimp only [dataLimit] at hpGe
+    rw [hpToNat] at this
+    change pNat = 0 at this
+    dsimp only [dataStart] at hdl0
     omega
   have hpMod : p.toNat % alignment = 0 := by
     rw [hpToNat]; exact Nat.mul_mod_left _ _
-  have hbound : pNat + b.toList.length ≤ 2 ^ 64 := by rw [ByteArray.length_toList]; omega
+  have hbound : pNat + b.toList.length ≤ 2 ^ w.bits := by rw [ByteArray.length_toList]; omega
   have hdisjM : m.inter mb = ∅ :=
     Mem.inter_empty_of_disjoint fun k hkm hkmb => by
       have h1 := hb.2.1 k hkm
@@ -466,25 +477,28 @@ private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
       have h2 := Mem.mem_At_toNat_range hbound hkmb
       omega
 
-private theorem stackFrame_zero_ok {alignment : Align} {state : Module.State} :
-    let p := BitVec.ofNat 64 alignment.bytes
+private theorem stackFrame_zero_ok {w : AddrWidth} {alignment : Align} {state : Module.State w} :
+    let p := BitVec.ofNat w.bits alignment.bytes
     let b : ByteArray := ⟨#[]⟩
-    p ≠ 0#64 ∧ b.size = 0 ∧ p.toNat % alignment.bytes = 0 ∧ p.toNat + 0 < 2 ^ 64 ∧
+    p ≠ 0 ∧ b.size = 0 ∧ p.toNat % alignment.bytes = 0 ∧ p.toNat + 0 < 2 ^ w.bits ∧
     (state.mem.inter (b.toList.At p) = ∅ ∧ state.romem.inter (b.toList.At p) = ∅) ∧
     state.mem.union (b.toList.At p) = state.mem := by
   have hpos := align_bytes_pos alignment
-  have hlt : alignment.bytes < 2 ^ 64 := by
-    cases alignment with
+  have hlt : alignment.bytes < 2 ^ w.bits := by
+    cases w <;> cases alignment with
     | mem m => cases m with
-      | narrow w => cases w <;> decide
-      | data d => cases d with | alu w => cases w <;> decide
-  have htn : (BitVec.ofNat 64 alignment.bytes).toNat = alignment.bytes := by
+      | narrow n => cases n <;> decide
+      | data d => cases d with | alu a => cases a <;> decide
+  have htn : (BitVec.ofNat w.bits alignment.bytes).toNat = alignment.bytes := by
     simp [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
-  refine ⟨fun h0 => by have := congrArg BitVec.toNat h0; rw [htn] at this; simp only [BitVec.toNat_ofNat, Nat.zero_mod] at this; omega,
+  refine ⟨fun h0 => by
+      have := congrArg BitVec.toNat h0; rw [htn] at this
+      change alignment.bytes = 0 at this; omega,
     rfl, by simp [htn], by omega, ⟨?_, ?_⟩, ?_⟩
   all_goals funext k; simp [ByteArray.toList_eq_data_toList, List.At, Mem.inter, Mem.union]
 
-private theorem reclaim_zero {memM : Mem 64} {state' : Body.State} {p : BitVec 64} {b' : ByteArray}
+private theorem reclaim_zero {w : AddrWidth} {memM : Mem w.bits} {state' : Body.State w}
+    {p : BitVec w.bits} {b' : ByteArray}
     (hlen : b'.size = 0) (hunion : (b'.toList.At p).union memM = state'.mem) : ⟨memM⟩ = state' := by
   have hnil : b'.toList = [] := List.eq_nil_of_length_eq_zero (by rw [ByteArray.length_toList]; exact hlen)
   rw [hnil] at hunion
@@ -492,8 +506,8 @@ private theorem reclaim_zero {memM : Mem 64} {state' : Body.State} {p : BitVec 6
   congr 1
   exact (show ([].At p).union memM = memM by funext k; simp [List.At, Mem.union]).symm.trans hunion
 
-theorem FuncDef.sound {argts t_r} {f₁ : FuncDef WpVar argts t_r}
-    {f₂ : FuncDef InterpVar argts t_r}
+theorem FuncDef.sound {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) argts t_r}
+    {f₂ : FuncDef w (InterpVar w) argts t_r}
     (h : FuncDef.Forall₂ EqRV FnSound f₁ f₂) :
     ∀ fuel env sp state args Q,
       MemBounded env.romem state.mem sp →
@@ -520,7 +534,7 @@ theorem FuncDef.sound {argts t_r} {f₁ : FuncDef WpVar argts t_r}
           stackFrame_props hb size alignment.bytes hpos hroom
         let raw := sp.toNat - size
         let pNat := (raw / alignment.bytes) * alignment.bytes
-        let p := BitVec.ofNat 64 pNat
+        let p := BitVec.ofNat w.bits pNat
         let b : ByteArray := ⟨Array.replicate size 0⟩
         have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
         rw [hlist] at hwp'
@@ -539,77 +553,83 @@ theorem FuncDef.sound {argts t_r} {f₁ : FuncDef WpVar argts t_r}
     rintro _ ⟨_, _, rfl, hv, hsub⟩
     simpa [AnyVal.get_mk, Res.Sat] using ⟨hv, hsub⟩
 
-def MemPrefix (state : Module.State) (addr : Nat) : Prop :=
-  dataStart ≤ addr ∧ addr ≤ dataLimit ∧
-  (∀ k : BitVec 64, (k ∈ state.mem ∨ k ∈ state.romem) → k.toNat < addr) ∧
+def MemPrefix {w : AddrWidth} (state : Module.State w) (addr : Nat) : Prop :=
+  dataStart ≤ addr ∧ addr ≤ dataLimit w ∧
+  (∀ k : BitVec w.bits, (k ∈ state.mem ∨ k ∈ state.romem) → k.toNat < addr) ∧
   state.romem.inter state.mem = ∅
 
-theorem MemPrefix.empty : MemPrefix ⟨∅, ∅⟩ dataStart :=
-  ⟨Nat.le_refl _, by decide, fun k hk => by cases hk <;> simp_all,
+theorem MemPrefix.empty {w : AddrWidth} : MemPrefix (w := w) ⟨∅, ∅⟩ dataStart :=
+  ⟨Nat.le_refl _, Nat.le_of_lt (dataLimit_props w).1, fun k hk => by cases hk <;> simp_all,
    Mem.inter_empty_of_disjoint fun _ h => by simp at h⟩
 
-private theorem MemPrefix.toMemBounded {state addr} (h : MemPrefix state addr) :
-    MemBounded state.romem state.mem stackTop :=
+private theorem MemPrefix.toMemBounded {w : AddrWidth} {state : Module.State w} {addr}
+    (h : MemPrefix state addr) :
+    MemBounded state.romem state.mem (stackTop w) :=
   ⟨fun k hk => Nat.lt_of_lt_of_le (h.2.2.1 k (.inr hk)) h.2.1,
    fun k hk => .inl (Nat.lt_of_lt_of_le (h.2.2.1 k (.inl hk)) h.2.1),
    h.2.2.2⟩
 
-private theorem MemPrefix.alloc {state addr} (h : MemPrefix state addr)
+private theorem MemPrefix.alloc {w : AddrWidth} {state : Module.State w} {addr}
+    (h : MemPrefix state addr)
     (alignment : Nat) (hpos : 0 < alignment) (bs : List UInt8)
-    (hbound : alignUp addr alignment + bs.length ≤ dataLimit) :
+    (hbound : alignUp addr alignment + bs.length ≤ dataLimit w) :
     let aligned := alignUp addr alignment
-    let a := BitVec.ofNat 64 aligned
+    let a := BitVec.ofNat w.bits aligned
     let mb := bs.At a
-    a ≠ 0#64 ∧
+    a ≠ 0 ∧
     a.toNat % alignment = 0 ∧
-    a.toNat + bs.length < 2 ^ 64 ∧
+    a.toNat + bs.length < 2 ^ w.bits ∧
     state.mem.inter mb = ∅ ∧
     state.romem.inter mb = ∅ ∧
     MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩ (aligned + bs.length) ∧
     MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩ (aligned + bs.length) := by
   intro aligned a mb
   have hge : addr ≤ aligned := alignUp_ge addr alignment
-  have hlt64 : aligned < 2 ^ 64 := by dsimp only [dataLimit] at hbound; omega
-  have haToNat : a.toNat = aligned := by simp [a, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt64]
-  have haNe : a ≠ 0#64 := by
+  have ⟨hdl0, hdl1⟩ := dataLimit_props w
+  have hlt : aligned < 2 ^ w.bits := by omega
+  have haToNat : a.toNat = aligned := by simp [a, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  have haNe : a ≠ 0 := by
     intro h0
     have := congrArg BitVec.toNat h0
-    simp only [haToNat, BitVec.toNat_ofNat, Nat.zero_mod] at this
+    rw [haToNat] at this
+    change aligned = 0 at this
     have := h.1; dsimp only [dataStart] at this; omega
-  have hbound64 : aligned + bs.length ≤ 2 ^ 64 := by dsimp only [dataLimit] at hbound; omega
+  have hboundW : aligned + bs.length ≤ 2 ^ w.bits := by omega
   have hdisjM : state.mem.inter mb = ∅ :=
     Mem.inter_empty_of_disjoint fun k hkm hkmb => by
       have h1 := h.2.2.1 k (.inl hkm)
-      have h2 := (Mem.mem_At_toNat_range hbound64 hkmb).1
+      have h2 := (Mem.mem_At_toNat_range hboundW hkmb).1
       omega
   have hdisjR : state.romem.inter mb = ∅ :=
     Mem.inter_empty_of_disjoint fun k hkr hkmb => by
       have h1 := h.2.2.1 k (.inr hkr)
-      have h2 := (Mem.mem_At_toNat_range hbound64 hkmb).1
+      have h2 := (Mem.mem_At_toNat_range hboundW hkmb).1
       omega
   refine ⟨haNe, by rw [haToNat]; exact alignUp_mod addr alignment hpos,
-    by rw [haToNat]; dsimp only [dataLimit] at hbound; omega, hdisjM, hdisjR, ?_⟩
-  have hstep : ∀ {m₁ m₂ : Mem 64}, MemPrefix ⟨m₁, m₂⟩ addr →
-      MemPrefix ⟨m₁.storeBytes a bs, m₂⟩ (aligned + bs.length) := by
+    by rw [haToNat]; omega, hdisjM, hdisjR, ?_⟩
+  have hstep : ∀ {m₁ m₂ : Mem w.bits}, MemPrefix (w := w) ⟨m₁, m₂⟩ addr →
+      MemPrefix (w := w) ⟨m₁.storeBytes a bs, m₂⟩ (aligned + bs.length) := by
     intro m₁ m₂ hm
     refine ⟨by have := hm.1; omega, hbound, fun k hk => ?_, Mem.inter_empty_of_disjoint fun k h₂ hk => ?_⟩
     · rcases hk with hkm | hkr
       · rcases (Mem.mem_union_iff ..).mp hkm with hkm | hkmb
         · have := hm.2.2.1 k (.inl hkm); omega
-        · exact (Mem.mem_At_toNat_range hbound64 hkmb).2
+        · exact (Mem.mem_At_toNat_range hboundW hkmb).2
       · have := hm.2.2.1 k (.inr hkr); omega
     · rcases (Mem.mem_union_iff ..).mp hk with hkm | hkmb
       · exact Mem.not_mem_of_inter_empty hm.2.2.2 h₂ hkm
-      · have := hm.2.2.1 k (.inr h₂); have := (Mem.mem_At_toNat_range hbound64 hkmb).1; omega
-  have hswap : ∀ {m₁ m₂ : Mem 64} {n}, MemPrefix ⟨m₁, m₂⟩ n → MemPrefix ⟨m₂, m₁⟩ n :=
+      · have := hm.2.2.1 k (.inr h₂); have := (Mem.mem_At_toNat_range hboundW hkmb).1; omega
+  have hswap : ∀ {m₁ m₂ : Mem w.bits} {n},
+      MemPrefix (w := w) ⟨m₁, m₂⟩ n → MemPrefix (w := w) ⟨m₂, m₁⟩ n :=
     fun hm => ⟨hm.1, hm.2.1, fun k hk => hm.2.2.1 k hk.symm, Mem.inter_symm_empty hm.2.2.2⟩
   exact ⟨hstep h, hswap (hstep (hswap h))⟩
 
-private theorem MemPrefix.allocByteArray {state addr} (h : MemPrefix state addr)
-    (bs : ByteArray) (hbound : addr + bs.size ≤ dataLimit) :
-    let a := BitVec.ofNat 64 addr
-    a ≠ 0#64 ∧
-    a.toNat + bs.size < 2 ^ 64 ∧
+private theorem MemPrefix.allocByteArray {w : AddrWidth} {state : Module.State w} {addr}
+    (h : MemPrefix state addr)
+    (bs : ByteArray) (hbound : addr + bs.size ≤ dataLimit w) :
+    let a := BitVec.ofNat w.bits addr
+    a ≠ 0 ∧
+    a.toNat + bs.size < 2 ^ w.bits ∧
     state.mem.inter (bs.toList.At a) = ∅ ∧
     state.romem.inter (bs.toList.At a) = ∅ ∧
     MemPrefix ⟨state.mem.storeBytes a bs.toList, state.romem⟩ (addr + bs.size) := by
@@ -627,10 +647,10 @@ private theorem ByteArrayExpr.eval_size (e : ByteArrayExpr) :
     (ByteArrayExpr.eval e).size = ByteArrayExpr.staticSize e := by
   cases e <;> simp only [ByteArrayExpr.eval, ByteArrayExpr.staticSize, ByteArray.size, Array.size_replicate]
 
-private theorem allocDataStep_ok {state addr alignment init k}
+private theorem allocDataStep_ok {w : AddrWidth} {state : Module.State w} {addr alignment init k}
     (hpre : MemPrefix state addr) (hwp : allocDataWp state alignment init k)
-    (hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit) :
-    ∃ a bs, allocDataStep alignment init addr =
+    (hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit w) :
+    ∃ a bs, allocDataStep w alignment init addr =
       .ok (a, bs, alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
       MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩
         (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
@@ -646,46 +666,48 @@ private theorem allocDataStep_ok {state addr alignment init k}
     ByteArrayExpr.Wp_eval init hwp _ haNe hmod (by rw [← ByteArray.length_toList]; exact hlt) ⟨hdisjM, hdisjR⟩⟩
   simp only [allocDataStep, ↓reduceIte, b, hlen, hbound]
 
-private theorem allocDataStep_sound {state addr alignment init k}
+private theorem allocDataStep_sound {w : AddrWidth} {state : Module.State w} {addr alignment init k}
     (hpre : MemPrefix state addr) (hwp : allocDataWp state alignment init k) :
-    (allocDataStep alignment init addr).Sat (fun (a, bs, addr') =>
+    (allocDataStep w alignment init addr).Sat (fun (a, bs, addr') =>
       MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩ addr' ∧
       MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩ addr' ∧
       k a (bs.At a)) := by
-  by_cases hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit
+  by_cases hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit w
   · obtain ⟨_, _, heq, hpreM, hpreR, hk⟩ := allocDataStep_ok hpre hwp hbound
     rw [heq]; exact ⟨hpreM, hpreR, hk⟩
   · have hlen : (ByteArrayExpr.eval init).toList.length = ByteArrayExpr.staticSize init := by
       rw [ByteArray.length_toList, ByteArrayExpr.eval_size]
     simp only [allocDataStep, ↓reduceIte, hlen, hbound, Res.Sat]
 
-private theorem callWp_alloc3 {state₀ addr₀} {bs₁ bs₂ bs₃ : ByteArray}
-    {P : BitVec 64 → BitVec 64 → BitVec 64 → Module.State → Prop}
+private theorem callWp_alloc3 {w : AddrWidth} {state₀ : Module.State w} {addr₀}
+    {bs₁ bs₂ bs₃ : ByteArray}
+    {P : BitVec w.bits → BitVec w.bits → BitVec w.bits → Module.State w → Prop}
     (hpre₀ : MemPrefix state₀ addr₀)
-    (hfit : addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit)
+    (hfit : addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w)
     (h : state₀.AllocInit bs₁ fun a₁ s₁ =>
       s₁.AllocInit bs₂ fun a₂ s₂ =>
       s₂.AllocInit bs₃ fun a₃ s₃ => P a₁ a₂ a₃ s₃) :
-    let a₁ := BitVec.ofNat 64 addr₀
+    let a₁ := BitVec.ofNat w.bits addr₀
     let m₁ := state₀.mem.storeBytes a₁ bs₁.toList
-    let a₂ := BitVec.ofNat 64 (addr₀ + bs₁.size)
+    let a₂ := BitVec.ofNat w.bits (addr₀ + bs₁.size)
     let m₂ := m₁.storeBytes a₂ bs₂.toList
-    let a₃ := BitVec.ofNat 64 (addr₀ + bs₁.size + bs₂.size)
+    let a₃ := BitVec.ofNat w.bits (addr₀ + bs₁.size + bs₂.size)
     let m₃ := m₂.storeBytes a₃ bs₃.toList
     P a₁ a₂ a₃ ⟨m₃, state₀.romem⟩ ∧
       MemPrefix ⟨m₃, state₀.romem⟩ (addr₀ + bs₁.size + bs₂.size + bs₃.size) ∧
-      bs₁.size ≤ 2 ^ 64 ∧ bs₂.size ≤ 2 ^ 64 ∧ bs₃.size ≤ 2 ^ 64 := by
+      bs₁.size ≤ 2 ^ w.bits ∧ bs₂.size ≤ 2 ^ w.bits ∧ bs₃.size ≤ 2 ^ w.bits := by
   obtain ⟨hne₁, hlt₁, hdM₁, hdR₁, hp₁⟩ := hpre₀.allocByteArray bs₁ (by omega)
   have h₁ := h _ hne₁ hlt₁ ⟨hdM₁, hdR₁⟩
   obtain ⟨hne₂, hlt₂, hdM₂, hdR₂, hp₂⟩ := hp₁.allocByteArray bs₂ (by omega)
   have h₂ := h₁ _ hne₂ hlt₂ ⟨hdM₂, hdR₂⟩
   obtain ⟨hne₃, hlt₃, hdM₃, hdR₃, hp₃⟩ := hp₂.allocByteArray bs₃ (by omega)
-  dsimp only [dataLimit] at hfit
+  have ⟨_, hdl1⟩ := dataLimit_props w
   exact ⟨h₂ _ hne₃ hlt₃ ⟨hdM₃, hdR₃⟩, hp₃, by omega, by omega, by omega⟩
 
-private theorem loadBytes_call3 {m : Mem 64} {a₁ a₂ a₃} {bs₁ bs₂ bs₃ : ByteArray}
+private theorem loadBytes_call3 {w : AddrWidth} {m : Mem w.bits} {a₁ a₂ a₃}
+    {bs₁ bs₂ bs₃ : ByteArray}
     {val : BitVec 64} {Q : ByteArrayRetTy → Prop}
-    (hb₁ : bs₁.size ≤ 2 ^ 64) (hb₂ : bs₂.size ≤ 2 ^ 64) (hb₃ : bs₃.size ≤ 2 ^ 64)
+    (hb₁ : bs₁.size ≤ 2 ^ w.bits) (hb₂ : bs₂.size ≤ 2 ^ w.bits) (hb₃ : bs₃.size ≤ 2 ^ w.bits)
     (hpost : ∃ bs₁' bs₂' bs₃',
       bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
       (∃ R, m =⋆ (Eq (bs₁'.toList.At a₁) ⋆ Eq (bs₂'.toList.At a₂) ⋆
@@ -706,7 +728,7 @@ private theorem loadBytes_call3 {m : Mem 64} {a₁ a₂ a₃} {bs₁ bs₂ bs₃
   rw [ByteArray.length_toList, hlen₃] at hl₃
   exact ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩
 
-theorem Module.sound {sig state addr Q m₁ m₂}
+theorem Module.sound {w : AddrWidth} {sig} {state : Module.State w} {addr Q m₁ m₂}
     (h : Module.Forall₂ EqRV FnSound m₁ m₂) (hpre : MemPrefix state addr)
     (hw : Module.Wp state m₁ Q) :
     (Module.interp state addr m₂).Sat fun r =>
@@ -722,13 +744,14 @@ theorem Module.sound {sig state addr Q m₁ m₂}
       FuncDef.sound hf fuel' env' sp' state' args Q' hb (hF env'.romem state'.mem Q' args hq)) hpre hk
   | ret hfs => exact ⟨_, hpre, hfs, hw⟩
 
-theorem callInterpFuel_sound (fuel : Nat) mod (hwf : Module.Wf mod)
+theorem callInterpFuel_sound {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig w))
+    (hwf : Module.Wf mod)
     bs₁ bs₂ bs₃ {Q} (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
     (callInterpFuel fuel mod bs₁ bs₂ bs₃).Sat Q := by
   unfold callInterpFuel
   have hmod := Module.sound
-    (hwf Ty.Interp Ty.Interp Pre LabelVal FnWp FnValRes EqRV FnSound)
-    MemPrefix.empty hQ
+    (hwf Ty.Interp Ty.Interp (Pre w) (LabelVal w) (FnWp w) (FnValRes w) EqRV FnSound)
+    (MemPrefix.empty (w := w)) hQ
   refine hmod.bind fun r ⟨funcs₁, hpre₀, hfs, hQ₀⟩ => ?_
   rcases r with ⟨state₀, addr₀, funcs₂⟩
   dsimp only at hpre₀ hfs hQ₀ ⊢
@@ -742,27 +765,28 @@ theorem callInterpFuel_sound (fuel : Nat) mod (hwf : Module.Wf mod)
       simpa only [hl₁, hl₂, hl₃, ByteArray.mk_toList, Res.Sat] using hq
   · trivial
 
-private abbrev FuelLabel (ts : List Ty) : Type := Nat → LabelVal ts
-private abbrev FuelFnPair (as : List Ty) (r : List Ty) : Type := FnValRes as r × Nat
-private abbrev FuelVar : Var := ⟨Ty.Interp, FuelLabel, FuelFnPair⟩
+private abbrev FuelLabel (w : AddrWidth) (ts : List Ty) : Type := Nat → LabelVal w ts
+private abbrev FuelFnPair (w : AddrWidth) (as : List Ty) (r : List Ty) : Type :=
+  FnValRes w as r × Nat
+private abbrev FuelVar (w : AddrWidth) : Var := ⟨Ty.Interp, FuelLabel w, FuelFnPair w⟩
 
-private def LabelMono {ts} (l₁ l₂ : LabelVal ts) : Prop :=
+private def LabelMono {w : AddrWidth} {ts} (l₁ l₂ : LabelVal w ts) : Prop :=
   ∀ env sp state a r, l₁ env sp state a = .ok r → l₂ env sp state a = .ok r
 
-private def FnMono {as t} (n₁ n₂ : Nat) (f₁ f₂ : FnValRes as t) : Prop :=
+private def FnMono {w : AddrWidth} {as t} (n₁ n₂ : Nat) (f₁ f₂ : FnValRes w as t) : Prop :=
   ∀ env sp state args r, f₁ n₁ env sp state args = .ok r → f₂ n₂ env sp state args = .ok r
 
-private def RL_mono (n₁ n₂ : Nat) : ∀ ts, FuelLabel ts → FuelLabel ts → Prop :=
+private def RL_mono {w : AddrWidth} (n₁ n₂ : Nat) : ∀ ts, FuelLabel w ts → FuelLabel w ts → Prop :=
   fun _ l₁ l₂ => LabelMono (l₁ n₁) (l₂ n₂)
 
-private def RF_mono : ∀ as t, FuelFnPair as t → FuelFnPair as t → Prop :=
+private def RF_mono {w : AddrWidth} : ∀ as t, FuelFnPair w as t → FuelFnPair w as t → Prop :=
   fun _ _ f₁ f₂ => ∀ a b, a ≤ b → FnMono a b f₁.1 f₂.1
 
-private abbrev RF_eq : ∀ as t, FuelFnPair as t → FnValRes as t → Prop :=
+private abbrev RF_eq {w : AddrWidth} : ∀ as t, FuelFnPair w as t → FnValRes w as t → Prop :=
   fun _ _ fp f => fp.1 = f
 
-private noncomputable def Body.instFuel (fuel : Nat) {t : List Ty} :
-    Body FuelVar t → Body InterpVar t
+private noncomputable def Body.instFuel {w : AddrWidth} (fuel : Nat) {t : List Ty} :
+    Body (FuelVar w) t → Body (InterpVar w) t
   | .ret v => .ret v
   | .call f x k => .call f.1 x (fun r => instFuel fuel (k r))
   | .letin args op k => .letin args op (fun x => instFuel fuel (k x))
@@ -775,8 +799,8 @@ private noncomputable def Body.instFuel (fuel : Nat) {t : List Ty} :
       (fun b => instFuel fuel (after b))
   | .unreach => .unreach
 
-private theorem Body.instFuel_interp_mono : ∀ k₁ k₂, k₁ ≤ k₂ → ∀ {m₁ m₂ t}
-    {b₁ : Body FuelVar t} {b₂},
+private theorem Body.instFuel_interp_mono {w : AddrWidth} : ∀ k₁ k₂, k₁ ≤ k₂ → ∀ {m₁ m₂ t}
+    {b₁ : Body (FuelVar w) t} {b₂},
     Body.Forall₂ EqRV (RL_mono m₁ m₂) RF_mono b₁ b₂ →
     ∀ {env sp state r},
     Body.interp k₁ env sp state (Body.instFuel m₁ b₁) = .ok r →
@@ -820,7 +844,7 @@ private theorem Body.instFuel_interp_mono : ∀ k₁ k₂, k₁ ≤ k₂ → ∀
         _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hok
     | unreach => cases hok
 
-private theorem Body.instFuel_eq {t} n {b₁ : Body FuelVar t} {b₂}
+private theorem Body.instFuel_eq {w : AddrWidth} {t} n {b₁ : Body (FuelVar w) t} {b₂}
     (h : Body.Forall₂ EqRV (fun _ l₁ l₂ => l₁ n = l₂) RF_eq b₁ b₂) :
     Body.instFuel n b₁ = b₂ := by
   induction h with
@@ -843,8 +867,8 @@ private theorem Body.instFuel_eq {t} n {b₁ : Body FuelVar t} {b₂}
     · funext c b a; exact ihb _ _ _ _ rfl rfl a a (Vars.Forall₂_eq_iff.mpr rfl)
     · funext b; exact iha b b (Vars.Forall₂_eq_iff.mpr rfl)
 
-private theorem FuncDef.interp_mono {argts t_r n₁ n₂} (hn : n₁ ≤ n₂)
-    {f : FuncDef FuelVar argts t_r} {f_i : FuncDef InterpVar argts t_r}
+private theorem FuncDef.interp_mono {w : AddrWidth} {argts t_r n₁ n₂} (hn : n₁ ≤ n₂)
+    {f : FuncDef w (FuelVar w) argts t_r} {f_i : FuncDef w (InterpVar w) argts t_r}
     (h_i : FuncDef.Forall₂ EqRV RF_eq f f_i)
     (h : FuncDef.Forall₂ EqRV RF_mono f f) :
     FnMono n₁ n₂ (FuncDef.interp f_i) (FuncDef.interp f_i) := by
@@ -884,34 +908,36 @@ private theorem varArgs_rel {V₁ V₂ : Ty → Type} {RV : ∀ t, V₁ t → V�
   | [], (), (), _ => trivial
   | _ :: _, (_, _), (_, _), ⟨h₁, h₂⟩ => ⟨.var h₁, varArgs_rel h₂⟩
 
-private def FuelLabelOk {t : List Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.State → vars Ty.Interp t → Prop) :
-    ∀ ts, Pre ts → FuelLabel ts → Prop :=
+private def FuelLabelOk {w : AddrWidth} {t : List Ty} (env : Body.Env w) (sp : BitVec w.bits)
+    (Q : Body.State w → vars Ty.Interp t → Prop) :
+    ∀ ts, Pre w ts → FuelLabel w ts → Prop :=
   fun _ P l =>
     (∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (l n₁) (l n₂)) ∧
     (∀ state a, MemBounded env.romem state.mem sp → P state a →
       ∃ n state' v, l n env sp state a = .ok ⟨state', t, v⟩ ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem))
 
-private def FuelFnOk : ∀ as t, FnWp as t → FuelFnPair as t → Prop :=
+private def FuelFnOk {w : AddrWidth} : ∀ as t, FnWp w as t → FuelFnPair w as t → Prop :=
   fun _ _ F fp =>
     (∀ n₁ n₂, n₁ ≤ n₂ → FnMono n₁ n₂ fp.1 fp.1) ∧
     (∀ env sp state args Q,
       MemBounded env.romem state.mem sp →
-      dataLimit + fp.2 ≤ sp.toNat →
+      dataLimit w + fp.2 ≤ sp.toNat →
       F env state args Q →
       ∃ n state' v, fp.1 n env sp state args = .ok (state', v) ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem))
 
-private def RF_fit : ∀ as t, Nat → FuelFnPair as t → Prop :=
+private def RF_fit {w : AddrWidth} : ∀ as t, Nat → FuelFnPair w as t → Prop :=
   fun _ _ n fp => n = fp.2
 
-private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t} {b_fit : Body FitVar t}
+private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp state Q b₁}
+    {b₂ : Body (FuelVar w) t} {b_fit : Body FitVar t}
     (hw : Body.Wp env state b₁ Q)
     (hb : MemBounded env.romem state.mem sp)
     (hfit_rel : Body.Forall₂ (fun _ _ _ => True) (fun _ _ _ => True) RF_fit b_fit b₂)
     (h_sem : Body.Forall₂ EqRV (FuelLabelOk env sp Q) FuelFnOk b₁ b₂)
     (h_mono : ∀ n₁ n₂, n₁ ≤ n₂ → Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono b₂ b₂)
-    (hsp : dataLimit + Body.maxStack b_fit ≤ sp.toNat) :
+    (hsp : dataLimit w + Body.maxStack b_fit ≤ sp.toNat) :
     ∃ n state' v,
       Body.interp n env sp state (Body.instFuel n b₂) = .ok ⟨state', t, v⟩ ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
@@ -1012,9 +1038,9 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
       cases hfit_rel with
       | @loop _ _ _ _ _ _ _ _ _ hfit_body hfit_after =>
         simp only [Body.maxStack] at hsp
-        let c_fuel : FuelLabel t_c := fun n e sp' s a =>
+        let c_fuel : FuelLabel w t_c := fun n e sp' s a =>
           Body.interp n e sp' s (Body.instFuel n (.loop (varArgs a) body₂ after₂))
-        let b_fuel : FuelLabel t_b := fun n e sp' s b =>
+        let b_fuel : FuelLabel w t_b := fun n e sp' s b =>
           Body.interp n e sp' s (Body.instFuel n (after₂ b))
         have h_mono_loop : ∀ a n₁ n₂, n₁ ≤ n₂ →
             Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono
@@ -1060,16 +1086,16 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
               (fun _ _ _ b _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (hma b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
               (evalArgs arg) (evalArgs arg) (Vars.Forall₂_eq_iff.mpr rfl)) hok
 
-private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
-    {f₂ : FuncDef FuelVar argts t_r} {f_i : FuncDef InterpVar argts t_r}
-    {f_fit : FuncDef FitVar argts t_r}
+private theorem FuncDef.exists_fuel {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) argts t_r}
+    {f₂ : FuncDef w (FuelVar w) argts t_r} {f_i : FuncDef w (InterpVar w) argts t_r}
+    {f_fit : FuncDef w FitVar argts t_r}
     (hfit_rel : FuncDef.Forall₂ (fun _ _ _ => True) RF_fit f_fit f₂)
     (h_sem : FuncDef.Forall₂ EqRV FuelFnOk f₁ f₂)
     (h_i : FuncDef.Forall₂ EqRV RF_eq f₂ f_i)
     (h_mono : FuncDef.Forall₂ EqRV RF_mono f₂ f₂) :
     ∀ env sp state args Q,
       MemBounded env.romem state.mem sp →
-      dataLimit + FuncDef.maxStack f_fit ≤ sp.toNat →
+      dataLimit w + FuncDef.maxStack f_fit ≤ sp.toNat →
       FuncDef.Wp ⟨state.mem, env.romem⟩ f₁ args Q →
       ∃ n state' v,
         FuncDef.interp f_i n env sp state args = .ok (state', v) ∧ Q state' v ∧
@@ -1095,16 +1121,16 @@ private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
           reclaim_zero hlen' hunion' ▸ hq, hsub⟩
       · have hnz : (size == 0) = false := beq_false_of_ne hzero
         simp only [hnz, Bool.false_eq_true, ↓reduceIte] at hsp
-        have hroom : sp.toNat ≥ dataLimit + size + alignment.bytes := by omega
+        have hroom : sp.toNat ≥ dataLimit w + size + alignment.bytes := by omega
         obtain ⟨hlist, hlen, hpNe, hpToNat, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
           stackFrame_props hb size alignment.bytes hpos hroom
         let raw := sp.toNat - size
         let pNat := (raw / alignment.bytes) * alignment.bytes
-        let p := BitVec.ofNat 64 pNat
+        let p := BitVec.ofNat w.bits pNat
         let b : ByteArray := ⟨Array.replicate size 0⟩
         have hdivMod := Nat.div_add_mod raw alignment.bytes
         have hmodLt := Nat.mod_lt raw hpos
-        have hpGeRest : dataLimit + FuncDef.maxStack (k_fit ()) ≤ p.toNat := by
+        have hpGeRest : dataLimit w + FuncDef.maxStack (k_fit ()) ≤ p.toNat := by
           rw [hpToNat]
           have hEq : pNat = raw - raw % alignment.bytes := by rw [Nat.mul_comm] at hdivMod; omega
           dsimp only [pNat, raw] at hEq hmodLt
@@ -1139,7 +1165,8 @@ private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
       exact ⟨fuel, state', v, by simp only [FuncDef.interp, hok, Res.bind, AnyVal.get_mk],
         hq, hsub⟩
 
-private theorem Module.staticBounds_addr_le (addr : Nat) {sig} (m : Module FitVar sig) :
+private theorem Module.staticBounds_addr_le {w : AddrWidth} (addr : Nat) {sig}
+    (m : Module w FitVar sig) :
     addr ≤ (Module.staticBounds addr m).1 := by
   induction m generalizing addr with
   | letro alignment _ _ ih | letmem alignment _ _ ih =>
@@ -1148,16 +1175,16 @@ private theorem Module.staticBounds_addr_le (addr : Nat) {sig} (m : Module FitVa
   | letfn _ _ _ ih => exact ih _ addr
   | ret _ => exact Nat.le_refl _
 
-private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
-    {m_fuel : Module FuelVar sig} {m_i : Module InterpVar sig}
-    {m_fit : Module FitVar sig} {endAddr fs_fit}
+private theorem Module.exists_fuel_aux {w : AddrWidth} {sig} {state : Module.State w} {addr Q m_wp}
+    {m_fuel : Module w (FuelVar w) sig} {m_i : Module w (InterpVar w) sig}
+    {m_fit : Module w FitVar sig} {endAddr fs_fit}
     (hfit_rel : Module.Forall₂ (fun _ _ _ => True) RF_fit m_fit m_fuel)
     (h_sem : Module.Forall₂ EqRV FuelFnOk m_wp m_fuel)
     (h_i : Module.Forall₂ EqRV RF_eq m_fuel m_i)
     (h_mono : Module.Forall₂ EqRV RF_mono m_fuel m_fuel)
     (hpre : MemPrefix state addr)
     (hb_fit : Module.staticBounds addr m_fit = (endAddr, fs_fit))
-    (hlim : endAddr ≤ dataLimit)
+    (hlim : endAddr ≤ dataLimit w)
     (hw : Module.Wp state m_wp Q) :
     ∃ state₀ funcs_wp funcs_fuel funcs_i,
       MemPrefix state₀ endAddr ∧
@@ -1188,7 +1215,7 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
     cases hfit_rel with
     | @letfn _ _ f_fit _ k_fit _ hf_fit hk_fit =>
       obtain ⟨F, hF, hk⟩ := hw
-      let g_fuel : FuelFnPair argts t_r := (FuncDef.interp f_i, FuncDef.maxStack f_fit)
+      let g_fuel : FuelFnPair w argts t_r := (FuncDef.interp f_i, FuncDef.maxStack f_fit)
       cases h_mono with | letfn hf_mono hmk =>
       have hg_mono : ∀ n₁ n₂, n₁ ≤ n₂ → FnMono n₁ n₂ g_fuel.1 g_fuel.1 :=
         fun _ _ hn => FuncDef.interp_mono hn hf_i hf_mono
@@ -1210,7 +1237,8 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
       rcases hb_fit with ⟨rfl, rfl⟩
       exact ⟨state, _, _, _, hpre, hw, hfs, hfs_fit, hfs_i, rfl⟩
 
-theorem callInterpFuel_exists_fuel mod (hwf : Module.Wf mod)
+theorem callInterpFuel_exists_fuel {w : AddrWidth} (mod : PModuleTy w (byteArraySig w))
+    (hwf : Module.Wf mod)
     bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true) {Q}
     (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
     ∃ fuel r, callInterpFuel fuel mod bs₁ bs₂ bs₃ = .ok r ∧ Q r := by
@@ -1220,26 +1248,27 @@ theorem callInterpFuel_exists_fuel mod (hwf : Module.Wf mod)
   rcases hfit with ⟨hdataFit, hstkFit⟩
   obtain ⟨state₀, funcs_wp, funcs_fuel, funcs_i, hpre₀, hQ₀, hfs, hfs_fit, hfs_i, hmod_eq⟩ :=
     Module.exists_fuel_aux
-      (hwf (fun _ => Unit) Ty.Interp (fun _ => Unit) FuelLabel
-        (fun _ _ => Nat) FuelFnPair (fun _ _ _ => True) RF_fit)
-      (hwf Ty.Interp Ty.Interp Pre FuelLabel FnWp FuelFnPair EqRV FuelFnOk)
-      (hwf Ty.Interp Ty.Interp FuelLabel LabelVal FuelFnPair FnValRes EqRV RF_eq)
-      (hwf Ty.Interp Ty.Interp FuelLabel FuelLabel FuelFnPair FuelFnPair EqRV RF_mono)
-      MemPrefix.empty hb (by omega) hQ
+      (hwf (fun _ => Unit) Ty.Interp (fun _ => Unit) (FuelLabel w)
+        (fun _ _ => Nat) (FuelFnPair w) (fun _ _ _ => True) RF_fit)
+      (hwf Ty.Interp Ty.Interp (Pre w) (FuelLabel w) (FnWp w) (FuelFnPair w) EqRV FuelFnOk)
+      (hwf Ty.Interp Ty.Interp (FuelLabel w) (LabelVal w) (FuelFnPair w) (FnValRes w) EqRV RF_eq)
+      (hwf Ty.Interp Ty.Interp (FuelLabel w) (FuelLabel w)
+        (FuelFnPair w) (FuelFnPair w) EqRV RF_mono)
+      (MemPrefix.empty (w := w)) hb (by omega) hQ
   obtain ⟨hQ₃, hpre₃, hb₁, hb₂, hb₃⟩ := callWp_alloc3 hpre₀ hdataFit hQ₀
   have hf₁ : FuelFnOk _ _ funcs_wp.1 funcs_fuel.1 := by
     cases hfs with | cons hf₁ _ => exact hf₁
   have hf₁_eq : funcs_fuel.1.1 = funcs_i.1 := by
     cases hfs_i with | cons h _ => exact h
   have hf₁_fit : maxStk = funcs_fuel.1.2 := by
-    have hhd : ∀ {fs₁ : fns (fun _ _ => Nat) [byteArrayFnSig]}
-        {fs₂ : fns FuelFnPair [byteArrayFnSig]},
-        Fns.Forall₂ RF_fit [byteArrayFnSig] fs₁ fs₂ →
+    have hhd : ∀ {fs₁ : fns (fun _ _ => Nat) [byteArrayFnSig w]}
+        {fs₂ : fns (FuelFnPair w) [byteArrayFnSig w]},
+        Fns.Forall₂ RF_fit [byteArrayFnSig w] fs₁ fs₂ →
         fs₁.1 = fs₂.1.2 := by
       intro fs₁ fs₂ h; cases h with | cons h _ => exact h
     exact hhd hfs_fit
   obtain ⟨fuel, state', ⟨val, ⟨⟩⟩, hok, hpost, _⟩ :=
-    hf₁.2 _ stackTop _ _ _ hpre₃.toMemBounded (hf₁_fit ▸ hstkFit) hQ₃
+    hf₁.2 _ (stackTop w) _ _ _ hpre₃.toMemBounded (hf₁_fit ▸ hstkFit) hQ₃
   obtain ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩ := loadBytes_call3 hb₁ hb₂ hb₃ hpost
   refine ⟨fuel, (bs₁', bs₂', bs₃', val), ?_, hq⟩
   unfold callInterpFuel
@@ -1249,7 +1278,7 @@ theorem callInterpFuel_exists_fuel mod (hwf : Module.Wf mod)
   rw [hok]
   simp only [hl₁, hl₂, hl₃, ByteArray.mk_toList]
 
-def callInterpOfWp mod (hwf : Module.Wf mod)
+def callInterpOfWp {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) (hwf : Module.Wf mod)
     bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true)
     (h : ∃ Q, CallWp mod bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
   let f := findFuel (fun fuel => (callInterpFuel fuel mod bs₁ bs₂ bs₃).isOk) (by
@@ -1258,17 +1287,17 @@ def callInterpOfWp mod (hwf : Module.Wf mod)
     exact ⟨fuel, by simp [hok, Res.isOk]⟩)
   (callInterpFuel f.1 mod bs₁ bs₂ bs₃).getOk f.2
 
-def callInterp : CallInterpTy :=
+def callInterp {w : AddrWidth} : CallInterpTy w :=
   fun mod hwf bs₁ bs₂ bs₃ hfit h =>
     callInterpOfWp mod hwf bs₁ bs₂ bs₃ hfit (let ⟨y, hy⟩ := h; ⟨Eq y, hy⟩)
 
-theorem callInterp_sound : CallInterpSound callInterp :=
+theorem callInterp_sound {w : AddrWidth} : CallInterpSound (callInterp (w := w)) :=
   fun _ mod hwf bs₁ bs₂ bs₃ _ _ hQ =>
     Res.Sat_getOk _ (callInterpFuel_sound _ mod hwf bs₁ bs₂ bs₃ hQ)
 
-theorem callInterpDeterministic (interp₁ interp₂ : CallInterpTy)
+theorem callInterpDeterministic {w : AddrWidth} (interp₁ interp₂ : CallInterpTy w)
     (h₁ : CallInterpSound interp₁) (h₂ : CallInterpSound interp₂)
-    (mod : PModuleTy byteArraySig) (hwf : Module.Wf mod)
+    (mod : PModuleTy w (byteArraySig w)) (hwf : Module.Wf mod)
     bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true)
     (y : ByteArrayRetTy) (hy : CallWp mod bs₁ bs₂ bs₃ (Eq y)) :
     interp₁ mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ =

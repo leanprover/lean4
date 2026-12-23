@@ -8,10 +8,8 @@ namespace LAsm.MemCfg.Impl
 
 open LAsm.Impl
 
-variable (var : Var)
-
 section body
-variable (t : List Ty)
+variable (var : Var) (t : List Ty)
 inductive Body : Type
   | ret : vars (Arg var.val) t → Body
   | call : ∀ {l_d t'}, var.fn l_d t' → vars (Arg var.val) l_d → (vars var.val t' → Body) → Body
@@ -33,15 +31,17 @@ inductive ByteArrayExpr : Type
   deriving DecidableEq, Inhabited
 
 section mod
-variable (sig : List FnTy)
+variable (w : AddrWidth) (var : Var) (sig : List FnTy)
 inductive FuncDef (argts : List Ty) (t_r : List Ty) : Type
-  | stackalloc (size : Nat) (alignment : Align) : (var.val AluWidth.W64 → FuncDef argts t_r) → FuncDef argts t_r
+  | stackalloc (size : Nat) (alignment : Align) :
+      (var.val w → FuncDef argts t_r) → FuncDef argts t_r
   | body : (vars var.val argts → Body var t_r) → FuncDef argts t_r
 
 inductive Module : Type
-  | letro (alignment : Align) (init : ByteArrayExpr) : (var.val AluWidth.W64 → Module) → Module
-  | letmem (alignment : Align) (init : ByteArrayExpr) : (var.val AluWidth.W64 → Module) → Module
-  | letfn : ∀ {t_r} (argts : List Ty), FuncDef var argts t_r → (var.fn argts t_r → Module) → Module
+  | letro (alignment : Align) (init : ByteArrayExpr) : (var.val w → Module) → Module
+  | letmem (alignment : Align) (init : ByteArrayExpr) : (var.val w → Module) → Module
+  | letfn : ∀ {t_r} (argts : List Ty),
+      FuncDef w var argts t_r → (var.fn argts t_r → Module) → Module
   | ret : fns var.fn sig → Module
 end mod
 

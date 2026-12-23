@@ -8,7 +8,8 @@ namespace LAsm.ByteInterp
 
 open LAsm.MemCfg.Impl
 
-theorem callInterpOfWp_sound {mod : PModuleTy byteArraySig} (hwf : Module.Wf mod)
+theorem callInterpOfWp_sound {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
+    (hwf : Module.Wf mod)
     {cm : CompiledMod} (hcomp : compile mod = .ok cm)
     {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
     {Q : ByteArrayRetTy → Prop} (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
@@ -16,7 +17,8 @@ theorem callInterpOfWp_sound {mod : PModuleTy byteArraySig} (hwf : Module.Wf mod
   unfold CompiledMod.callInterpOfWp
   exact Prog.interpOfWp_sound (callWp_progWp hwf hcomp hfits hQ)
 
-theorem callInterpOfWp_eq_memCfg {mod : PModuleTy byteArraySig} (hwf : Module.Wf mod)
+theorem callInterpOfWp_eq_memCfg {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
+    (hwf : Module.Wf mod)
     {cm : CompiledMod} (hcomp : compile mod = .ok cm)
     {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
     (halloc : Interp.Module.allocFits mod bs₁ bs₂ bs₃ = true)

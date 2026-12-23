@@ -40,18 +40,19 @@ theorem Res.bind_eq_ok {α β} {x : Res α} {f : α → Res β} {r}
   | oom => cases h
 
 def dataStart : Nat := 4096
-def dataLimit : Nat := 2 ^ 63
-def stackTop : BitVec 64 := BitVec.ofNat 64 (2 ^ 64 - 4096)
+def dataLimit (w : AddrWidth) : Nat := 2 ^ (w.bits - 1)
+def stackTop (w : AddrWidth) : BitVec w.bits := BitVec.ofNat w.bits (2 ^ w.bits - 4096)
 
-def Mem.unmapRegion (m : Mem 64) (p : BitVec 64) (sz : Nat) : Mem 64 :=
-  (List.range sz).foldl (fun acc i => acc.erase (p + BitVec.ofNat 64 i)) m
+def Mem.unmapRegion {w : Nat} (m : Mem w) (p : BitVec w) (sz : Nat) : Mem w :=
+  (List.range sz).foldl (fun acc i => acc.erase (p + BitVec.ofNat w i)) m
 
-abbrev AnyVal := Body.State × (t : List Ty) × vars Ty.Interp t
+abbrev AnyVal (w : AddrWidth) := Body.State w × (t : List Ty) × vars Ty.Interp t
 
-def AnyVal.get (t : List Ty) (x : AnyVal) : Res (Body.State × vars Ty.Interp t) :=
+def AnyVal.get {w : AddrWidth} (t : List Ty) (x : AnyVal w) :
+    Res (Body.State w × vars Ty.Interp t) :=
   if h : x.2.1 = t then .ok (x.1, h ▸ x.2.2) else .stuck
 
-theorem AnyVal.get_mk state t v :
+theorem AnyVal.get_mk {w : AddrWidth} (state : Body.State w) t v :
     AnyVal.get t ⟨state, t, v⟩ = .ok (state, v) := by
   simp [AnyVal.get]
 
@@ -212,29 +213,36 @@ def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Int
     let (d, c) := bvSubb a b bin
     (d, c, ())
 
-def MemOp.interp {ts : List Ty} (env : Body.Env) (state : Body.State) :
+def MemOp.interp {w : AddrWidth} {ts : List Ty} (env : Body.Env w) (state : Body.State w) :
     (argts : List Ty) → MemOp argts ts → vars Ty.Interp argts →
-      (Body.State × Option (vars Ty.Interp ts))
-  | _, .load _ mW dst ext, (a, ()) =>
-    let addr := BitVec.zeroExtend 64 a
-    match state.mem.loadBytes addr mW.bytes <|> env.romem.loadBytes addr mW.bytes with
-    | none => (state, .none)
-    | some bs => (state, .some (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ()))
-  | _, .store _ mW _, (a, v, ()) =>
-    let addr := BitVec.zeroExtend 64 a
-    match state.mem.loadBytes addr mW.bytes with
-    | none => (state, .none)
-    | some _ => (⟨state.mem.storeBytes addr (Nat.toBytes mW.bytes v.toNat)⟩, .some ())
-  | _, .prefetch _ _, (_, ()) => (state, .some ())
+      (Body.State w × Option (vars Ty.Interp ts))
+  | _, .load mW dst ext, (a, ()) =>
+    if a.toNat < 2 ^ w.bits then
+      let addr := a.setWidth w.bits
+      match state.mem.loadBytes addr mW.bytes <|> env.romem.loadBytes addr mW.bytes with
+      | none => (state, .none)
+      | some bs => (state, .some (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ()))
+    else (state, .none)
+  | _, .store mW _, (a, v, ()) =>
+    if a.toNat < 2 ^ w.bits then
+      let addr := a.setWidth w.bits
+      match state.mem.loadBytes addr mW.bytes with
+      | none => (state, .none)
+      | some _ => (⟨state.mem.storeBytes addr (Nat.toBytes mW.bytes v.toNat)⟩, .some ())
+    else (state, .none)
+  | _, .prefetch _, (_, ()) => (state, .some ())
 
-abbrev FnValRes (argts : List Ty) (t_r : List Ty) : Type :=
-  Nat → Body.Env → BitVec 64 → Body.State → vars Ty.Interp argts → Res (Body.State × vars Ty.Interp t_r)
-abbrev LabelVal (ts : List Ty) : Type :=
-  Body.Env → BitVec 64 → Body.State → vars Ty.Interp ts → Res AnyVal
+abbrev FnValRes (w : AddrWidth) (argts : List Ty) (t_r : List Ty) : Type :=
+  Nat → Body.Env w → BitVec w.bits → Body.State w → vars Ty.Interp argts →
+    Res (Body.State w × vars Ty.Interp t_r)
+abbrev LabelVal (w : AddrWidth) (ts : List Ty) : Type :=
+  Body.Env w → BitVec w.bits → Body.State w → vars Ty.Interp ts → Res (AnyVal w)
 
-abbrev InterpVar : Var := ⟨Ty.Interp, LabelVal, FnValRes⟩
+abbrev InterpVar (w : AddrWidth) : Var := ⟨Ty.Interp, LabelVal w, FnValRes w⟩
 
-def Body.interp : Nat → {t : List Ty} → Body.Env → BitVec 64 → Body.State → Body InterpVar t → Res AnyVal
+def Body.interp {w : AddrWidth} :
+    Nat → {t : List Ty} → Body.Env w → BitVec w.bits → Body.State w →
+      Body (InterpVar w) t → Res (AnyVal w)
   | 0, _, _, _, _, _ => .outOfFuel
   | _ + 1, t, _, _, state, .ret v => .ok ⟨state, t, evalArgs v⟩
   | fuel + 1, _, env, sp, state, .call f x k =>
@@ -254,16 +262,16 @@ def Body.interp : Nat → {t : List Ty} → Body.Env → BitVec 64 → Body.Stat
             (evalArgs init))
   | _ + 1, _, _, _, _, .unreach => .stuck
 
-def FuncDef.interp {argts t_r} :
-    FuncDef InterpVar argts t_r → FnValRes argts t_r
+def FuncDef.interp {w : AddrWidth} {argts t_r} :
+    FuncDef w (InterpVar w) argts t_r → FnValRes w argts t_r
   | .stackalloc size alignment k => fun fuel env sp state args =>
     let align := alignment.bytes
     if size == 0 then
-      FuncDef.interp (k (BitVec.ofNat 64 align)) fuel env sp state args
-    else if sp.toNat ≥ dataLimit + size + align then
+      FuncDef.interp (k (BitVec.ofNat w.bits align)) fuel env sp state args
+    else if sp.toNat ≥ dataLimit w + size + align then
       let raw := sp.toNat - size
       let pNat := (raw / align) * align
-      let p := BitVec.ofNat 64 pNat
+      let p := BitVec.ofNat w.bits pNat
       let bs := List.replicate size 0
       (FuncDef.interp (k p) fuel env p ⟨state.mem.storeBytes p bs⟩ args).bind fun (state', r) =>
         .ok (⟨Mem.unmapRegion state'.mem p size⟩, r)
@@ -282,21 +290,21 @@ def ByteArrayExpr.eval : ByteArrayExpr → ByteArray
   | .literal bs => bs
   | .uninit n => ⟨Array.replicate n 0⟩
 
-def allocDataStep (alignment : Align) (init : ByteArrayExpr)
-    (addr : Nat) : Res (BitVec 64 × List UInt8 × Nat) :=
+def allocDataStep (w : AddrWidth) (alignment : Align) (init : ByteArrayExpr)
+    (addr : Nat) : Res (BitVec w.bits × List UInt8 × Nat) :=
   let bs := (ByteArrayExpr.eval init).toList
   let aligned := alignUp addr alignment.bytes
-  if aligned + bs.length ≤ dataLimit then
-    .ok (BitVec.ofNat 64 aligned, bs, aligned + bs.length)
+  if aligned + bs.length ≤ dataLimit w then
+    .ok (BitVec.ofNat w.bits aligned, bs, aligned + bs.length)
   else .oom
 
-def Module.interp {sig} (state : Module.State) (addr : Nat) :
-    Module InterpVar sig → Res (Module.State × Nat × fns FnValRes sig)
+def Module.interp {w : AddrWidth} {sig} (state : Module.State w) (addr : Nat) :
+    Module w (InterpVar w) sig → Res (Module.State w × Nat × fns (FnValRes w) sig)
   | .letro alignment init k =>
-    (allocDataStep alignment init addr).bind
+    (allocDataStep w alignment init addr).bind
       (fun (a, bs, addr') => interp ⟨state.mem, state.romem.storeBytes a bs⟩ addr' (k a))
   | .letmem alignment init k =>
-    (allocDataStep alignment init addr).bind
+    (allocDataStep w alignment init addr).bind
       (fun (a, bs, addr') => interp ⟨state.mem.storeBytes a bs, state.romem⟩ addr' (k a))
   | .letfn _ f k =>
     interp state addr (k (FuncDef.interp f))
@@ -319,37 +327,38 @@ def Body.maxStack {t : List Ty} : Body FitVar t → Nat
     max (Body.maxStack (body () () (varsUnit _))) (Body.maxStack (after (varsUnit _)))
   | .unreach => 0
 
-def FuncDef.maxStack {argts t_r} : FuncDef FitVar argts t_r → Nat
+def FuncDef.maxStack {w : AddrWidth} {argts t_r} : FuncDef w FitVar argts t_r → Nat
   | .stackalloc size alignment k =>
     (if size == 0 then 0 else size + alignment.bytes) + FuncDef.maxStack (k ())
   | .body b => Body.maxStack (b (varsUnit _))
 
-def Module.staticBounds (addr : Nat) {sig} :
-    Module FitVar sig → Nat × fns (fun _ _ => Nat) sig
+def Module.staticBounds {w : AddrWidth} (addr : Nat) {sig} :
+    Module w FitVar sig → Nat × fns (fun _ _ => Nat) sig
   | .letro alignment init k | .letmem alignment init k =>
     Module.staticBounds (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) (k ())
   | .letfn _ f k => Module.staticBounds addr (k (FuncDef.maxStack f))
   | .ret fs => (addr, fs)
 
-def Module.allocFits (mod : PModuleTy byteArraySig) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
+def Module.allocFits {w : AddrWidth} (mod : PModuleTy w (byteArraySig w))
+    (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
   let (endAddr, (maxStk, ())) := Module.staticBounds dataStart (mod FitVar)
-  decide (endAddr + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit ∧
-    dataLimit + maxStk ≤ stackTop.toNat)
+  decide (endAddr + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w ∧
+    dataLimit w + maxStk ≤ (stackTop w).toNat)
 
-def callInterpFuel (fuel : Nat) (mod : PModuleTy byteArraySig)
+def callInterpFuel {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig w))
     (bs₁ bs₂ bs₃ : ByteArray) : Res ByteArrayRetTy :=
-  (Module.interp ⟨∅, ∅⟩ dataStart (mod InterpVar)).bind fun (state₀, addr₀, funcs) =>
-  if addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit then
-    let addr₁ := BitVec.ofNat 64 addr₀
+  (Module.interp ⟨∅, ∅⟩ dataStart (mod (InterpVar w))).bind fun (state₀, addr₀, funcs) =>
+  if addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w then
+    let addr₁ := BitVec.ofNat w.bits addr₀
     let mem₁ := state₀.mem.storeBytes addr₁ bs₁.toList
-    let addr₂ := BitVec.ofNat 64 (addr₀ + bs₁.size)
+    let addr₂ := BitVec.ofNat w.bits (addr₀ + bs₁.size)
     let mem₂ := mem₁.storeBytes addr₂ bs₂.toList
-    let addr₃ := BitVec.ofNat 64 (addr₀ + bs₁.size + bs₂.size)
+    let addr₃ := BitVec.ofNat w.bits (addr₀ + bs₁.size + bs₂.size)
     let mem₃ := mem₂.storeBytes addr₃ bs₃.toList
-    let args := (addr₁, BitVec.ofNat 64 bs₁.size,
-                 addr₂, BitVec.ofNat 64 bs₂.size,
-                 addr₃, BitVec.ofNat 64 bs₃.size, ())
-    (funcs.1 fuel ⟨state₀.romem⟩ stackTop ⟨mem₃⟩ args).bind (fun (state', val, ()) =>
+    let args := (addr₁, BitVec.ofNat w.bits bs₁.size,
+                 addr₂, BitVec.ofNat w.bits bs₂.size,
+                 addr₃, BitVec.ofNat w.bits bs₃.size, ())
+    (funcs.1 fuel ⟨state₀.romem⟩ (stackTop w) ⟨mem₃⟩ args).bind (fun (state', val, ()) =>
       match state'.mem.loadBytes addr₁ bs₁.size, state'.mem.loadBytes addr₂ bs₂.size,
         state'.mem.loadBytes addr₃ bs₃.size with
       | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)

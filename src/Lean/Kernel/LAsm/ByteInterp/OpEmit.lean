@@ -69,8 +69,8 @@ theorem encTy_xor {t : Ty} (a b : t.Interp) : encTy a ^^^ encTy b = encTy (a ^^^
 
 inductive CompileVal : Ty → Type
   | slot {t : Ty} (s : Slot) : CompileVal t
-  | roAddr (off : UInt32) : CompileVal .u64
-  | rwAddr (off : UInt32) : CompileVal .u64
+  | roAddr {w : AddrWidth} (off : UInt32) : CompileVal w
+  | rwAddr {w : AddrWidth} (off : UInt32) : CompileVal w
 
 def slotVars (base : Nat) : (ts : List Ty) → vars CompileVal ts
   | [] => ()
@@ -299,14 +299,14 @@ def emitMemOp (dst tmp : Nat) {as ts : List Ty} (op : MemOp as ts)
     (args : vars (Arg CompileVal) as) : List Instr × Nat :=
   let d := UInt16.ofNat dst
   match op, args with
-  | .load _ mW dstW ext, (a, ()) =>
+  | .load mW dstW ext, (a, ()) =>
     let (sa, ca, t1) := materializeArg tmp a
     let extIns :=
       if ext == .zext && decide (mW.bytes ≤ dstW.bytes) then []
       else [.hot (.extNarrow d d (dataWidthToAlu dstW) (memWidthToLane mW) (ext == .sext))]
     (ca ++ [loadInstr d sa mW] ++ extIns, max (dst + 1) t1)
-  | .store _ mW _, (a, x, ()) => emitBinMat tmp a x (fun sa sx => storeInstr sx sa mW)
-  | .prefetch _ _, (_, ()) => ([], max tmp dst)
+  | .store mW _, (a, x, ()) => emitBinMat tmp a x (fun sa sx => storeInstr sx sa mW)
+  | .prefetch _, (_, ()) => ([], max tmp dst)
 
 theorem materializeArg_ge (tmp : Nat) {t : Ty} (a : Arg CompileVal t) :
     tmp ≤ (materializeArg tmp a).2.2 := by
@@ -1255,24 +1255,111 @@ theorem emitOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {a
             addcCarry, subbBorrow, boolOfBit1_ofBool]
           congr 1; cases w <;> grind) hwp
 
-theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {as ts : List Ty}
+def embedMem {w : AddrWidth} (m : Mem w.bits) : Mem 64 :=
+  fun k => if k.toNat < 2 ^ w.bits then m (k.truncate w.bits) else none
+
+theorem addrWidth_bits_bounds (w : AddrWidth) :
+    2 ^ 32 ≤ 2 ^ w.bits ∧ 2 ^ w.bits ≤ 2 ^ 64 := by
+  cases w <;> decide
+
+theorem embedMem_empty {w : AddrWidth} : embedMem (w := w) ∅ = ∅ := by
+  funext k; simp [embedMem, Mem.empty, EmptyCollection.emptyCollection]
+
+theorem embedMem_union {w : AddrWidth} (m₁ m₂ : Mem w.bits) :
+    embedMem (m₁.union m₂) = (embedMem m₁).union (embedMem m₂) := by
+  funext k; simp only [embedMem, Mem.union]; split <;> rfl
+
+theorem embedMem_inter {w : AddrWidth} (m₁ m₂ : Mem w.bits) :
+    embedMem (m₁.inter m₂) = (embedMem m₁).inter (embedMem m₂) := by
+  funext k; simp only [embedMem, Mem.inter]; split <;> rfl
+
+theorem embedMem_zeroExtend {w : AddrWidth} (m : Mem w.bits) (a : BitVec w.bits) :
+    embedMem m (a.zeroExtend 64) = m a := by
+  have h : (a.zeroExtend 64).toNat < 2 ^ w.bits := by
+    simpa using Nat.lt_of_le_of_lt (Nat.mod_le a.toNat (2 ^ 64)) a.isLt
+  simp only [embedMem, h, ↓reduceIte]
+  cases w <;> simp
+
+theorem embedMem_inter_empty {w : AddrWidth} {m₁ m₂ : Mem w.bits} (h : m₁.inter m₂ = ∅) :
+    (embedMem m₁).inter (embedMem m₂) = ∅ := by
+  rw [← embedMem_inter, h, embedMem_empty]
+
+theorem inter_empty_of_embedMem {w : AddrWidth} {m₁ m₂ : Mem w.bits}
+    (h : (embedMem m₁).inter (embedMem m₂) = ∅) : m₁.inter m₂ = ∅ :=
+  funext fun a => by
+    simpa [← embedMem_inter, embedMem_zeroExtend] using congrFun h (a.zeroExtend 64)
+
+theorem embedMem_At {w : AddrWidth} {a : BitVec w.bits} {bs : List UInt8}
+    (hb : a.toNat + bs.length ≤ 2 ^ w.bits) :
+    embedMem (bs.At a) = bs.At (a.zeroExtend 64) := by
+  funext k; cases w
+  · simp only [embedMem, List.At, AddrWidth.bits, AddrWidth.bytes, AluWidth.bytes,
+      Nat.reduceMul] at *
+    by_cases h : (k - a.zeroExtend 64).toNat < bs.length
+    · simp only [show k.toNat < 2 ^ 32 by bv_omega, ↓reduceIte]; congr 1; bv_omega
+    · rw [show bs[(k - a.zeroExtend 64).toNat]? = none from List.getElem?_eq_none (by omega)]
+      split <;> first | rfl | exact List.getElem?_eq_none (by bv_omega)
+  · simp [embedMem, k.isLt]
+
+theorem loadBytes_noWrap {w : AddrWidth} {m : Mem w.bits} {a : BitVec w.bits} {n : Nat}
+    {bs : List UInt8} (htop : m (BitVec.allOnes w.bits) = none)
+    (hld : m.loadBytes a n = some bs) : a.toNat + n ≤ 2 ^ w.bits :=
+  Classical.byContradiction fun h => by
+    have ha := a.isLt; have hg := Mem.loadBytes_getElem hld (2 ^ w.bits - 1 - a.toNat) (by omega)
+    simp [show a + .ofNat w.bits (2 ^ w.bits - 1 - a.toNat) = .allOnes w.bits by
+      cases w <;> simp only [AddrWidth.bits, AddrWidth.bytes, AluWidth.bytes, Nat.reduceMul] at *
+        <;> exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_allOnes]; bv_omega), htop] at hg
+
+theorem embedMem_loadBytes {w : AddrWidth} {m : Mem w.bits} {a : BitVec w.bits} {n : Nat}
+    {bs : List UInt8} (htop : m (BitVec.allOnes w.bits) = none)
+    (hld : m.loadBytes a n = some bs) :
+    (embedMem m).loadBytes (a.zeroExtend 64) n = some bs := by
+  have hb := loadBytes_noWrap htop hld
+  rw [← hld]; unfold Mem.loadBytes; congr 1
+  refine List.map_congr_left fun i hi => ?_
+  rw [List.mem_range] at hi
+  have heq : a.zeroExtend 64 + .ofNat 64 i = (a + .ofNat w.bits i).zeroExtend 64 := by
+    cases w <;> simp only [AddrWidth.bits, AddrWidth.bytes, AluWidth.bytes, Nat.reduceMul] at *
+      <;> exact BitVec.eq_of_toNat_eq (by bv_omega)
+  simp only [Mem.get?, heq, embedMem_zeroExtend]
+
+theorem embedMem_storeBytes {w : AddrWidth} (m : Mem w.bits) {a : BitVec w.bits} {bs : List UInt8}
+    (hb : a.toNat + bs.length ≤ 2 ^ w.bits) :
+    embedMem (m.storeBytes a bs) = (embedMem m).storeBytes (a.zeroExtend 64) bs := by
+  rw [Mem.storeBytes, Mem.storeBytes, embedMem_union, embedMem_At hb]
+
+private theorem setWidth_zeroExtend_eq {aW w : AddrWidth} {a : BitVec aW.bits}
+    (ha : a.toNat < 2 ^ w.bits) :
+    (a.setWidth w.bits).zeroExtend 64 = a.zeroExtend 64 :=
+  BitVec.eq_of_toNat_eq (by simp [Nat.mod_eq_of_lt ha])
+
+theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
+    {romem m : Mem w.bits} {depth dst tmp : Nat} {as ts : List Ty}
     (op : MemOp as ts) {args : vars (Arg CompileVal) as} {vs : vars (Arg Ty.Interp) as}
-    {Q : Body.State → vars Ty.Interp ts → Prop}
+    {Q : Body.State w → vars Ty.Interp ts → Prop}
+    (hro : s.romem = embedMem romem) (hm : s.m = embedMem m)
+    (hroTop : romem (BitVec.allOnes w.bits) = none)
+    (hmTop : m (BitVec.allOnes w.bits) = none)
     (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + ts.length ≤ tmp)
     (hms : (emitMemOp dst tmp op args).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hdisj : s.romem.inter s.m = ∅)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitMemOp dst tmp op args).1)
     (hrel : Args.Forall₂ (ValRel P s.frame depth) as args vs)
-    (hwp : MemOp.Wp ⟨s.romem⟩ ⟨s.m⟩ as op (evalArgs vs) Q) :
+    (hwp : MemOp.Wp ⟨romem⟩ ⟨m⟩ as op (evalArgs vs) Q) :
     Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitMemOp dst tmp op args).1.length depth s'.m ∧
-      (∀ k, k ∈ s'.m → k ∈ s.m) ∧ ∃ r, SlotsMatch s'.frame dst r ∧ Q ⟨s'.m⟩ r) s := by
+      ∃ m' : Mem w.bits, s'.m = embedMem m' ∧
+        OpPost s s' (emitMemOp dst tmp op args).1.length depth s'.m ∧
+        (∀ k, k ∈ m' → k ∈ m) ∧ ∃ r, SlotsMatch s'.frame dst r ∧ Q ⟨m'⟩ r) s := by
   cases op with
-  | load _ mW dstW ext =>
+  | load mW dstW ext =>
     rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    obtain ⟨bs, hld, hQ⟩ := hwp
+    obtain ⟨ha, bs, hld, hQ⟩ := hwp
+    have hze := setWidth_zeroExtend_eq ha
     have hload : (s.romem.union s.m).loadBytes (va.eval.zeroExtend 64) mW.bytes = some bs :=
-      hld.elim Mem.loadBytes_union_right (Mem.loadBytes_union_left_of_disjoint hdisj)
+      hld.elim
+        (fun h => Mem.loadBytes_union_right (hm ▸ hze ▸ embedMem_loadBytes hmTop h))
+        (fun h => Mem.loadBytes_union_left_of_disjoint hdisj
+          (hro ▸ hze ▸ embedMem_loadBytes hroTop h))
     have haddr0 : Boxed.dispAddr (encTy va.eval) 0 = va.eval.zeroExtend 64 := by
       simp [Boxed.dispAddr, encTy, sext32i_toBitVec, BitVec.zeroExtend]
     have hml : Boxed.memLoad (s.romem.union s.m) (Boxed.dispAddr (encTy va.eval) 0) mW.bytes =
@@ -1302,10 +1389,7 @@ theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
           pc := s1.pc + 1
           frame := Boxed.frameSet s1.frame (UInt16.ofNat dst)
             (UInt64.ofNat (Nat.ofBytes bs)) }) := by
-      cases mW with
-      | narrow w => cases w <;> exact ⟨_, by simpa [hp1.romemEq, hp1.memEq, hva] using hml, rfl⟩
-      | data w =>
-        rcases w with ⟨w⟩
+      rcases mW with ⟨w⟩ | ⟨⟨w⟩⟩ <;>
         cases w <;> exact ⟨_, by simpa [hp1.romemEq, hp1.memEq, hva] using hml, rfl⟩
     refine (ev_step1_dst (depth := depth) hsz hslLd hdd
       (by rw [hp1.frameLen]; omega) (by rw [hp1.frameLen]; exact hfl) hldInstr).trans ?_
@@ -1314,8 +1398,9 @@ theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
       simp only [hc, Bool.false_eq_true, ↓reduceIte] at hslice ⊢
     · simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
       have hmem2 : s2.m = s.m := hp2.memEq.trans hp1.memEq
-      refine .done ⟨by simpa [hmem2] using (hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2),
-        fun _ hk => hmem2 ▸ hk, (_, ()), ⟨?_, trivial⟩, by simpa [hmem2] using hQ⟩
+      refine .done ⟨m, hmem2.trans hm,
+        by simpa [hmem2] using (hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2),
+        fun _ hk => hk, (_, ()), ⟨?_, trivial⟩, hQ⟩
       rw [hg2, hc.1]; apply UInt64.toNat.inj
       rw [encTy_toNat, UInt64.toNat_ofNat', Nat.mod_eq_of_lt hraw64]
       have hle : mW.bits ≤ dstW.bits := by
@@ -1336,35 +1421,32 @@ theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
       rintro s3 ⟨hp3, hg3⟩
       have hmem3 : s3.m = s.m := hp3.memEq.trans (hp2.memEq.trans hp1.memEq)
       have hp12 := (hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2)
-      refine ⟨by simpa [hmem3, Nat.add_assoc] using
+      refine ⟨m, hmem3.trans hm,
+        by simpa [hmem3, Nat.add_assoc] using
           hp12.trans ((hp2.memEq.trans hp1.memEq) ▸ hp3),
-        fun _ hk => hmem3 ▸ hk, (_, ()), ⟨?_, trivial⟩, by simpa [hmem3] using hQ⟩
+        fun _ hk => hk, (_, ()), ⟨?_, trivial⟩, hQ⟩
       rw [hg3, hg2, interpExtNarrow_eq_extendLoadedLane]
       rcases dstW with ⟨dw⟩; cases dw
       all_goals
         first | rw [encTy_u32] | rw [encTy_u64]
         congr 1
-        cases mW with
-        | narrow nw =>
-          cases nw <;> cases ext <;>
-            simp [extendLoadedLane, ExtMode.extend, UInt64.toNat_ofNat',
-              Nat.mod_eq_of_lt hraw64, dataWidthToAlu, memWidthToLane]
-        | data mw =>
-          rcases mw with ⟨mw⟩; cases mw <;> cases ext
-          all_goals
-            simp [extendLoadedLane, ExtMode.extend, UInt64.toNat_ofNat',
-              Nat.mod_eq_of_lt hraw64, dataWidthToAlu, memWidthToLane]
-            try (apply BitVec.eq_of_toNat_eq; simp [LaneWidth.bits])
-  | store _ mW _ =>
+        rcases mW with ⟨mw⟩ | ⟨⟨mw⟩⟩ <;> cases mw <;> cases ext <;>
+          simp [extendLoadedLane, ExtMode.extend, UInt64.toNat_ofNat',
+            Nat.mod_eq_of_lt hraw64, dataWidthToAlu, memWidthToLane] <;>
+          try (apply BitVec.eq_of_toNat_eq; simp [LaneWidth.bits])
+  | store mW _ =>
     rcases args with ⟨a, x, ⟨⟩⟩; rcases vs with ⟨va, vx, ⟨⟩⟩
-    obtain ⟨hok, hQ⟩ := hwp
+    obtain ⟨ha, hok, hQ⟩ := hwp
+    have hze := setWidth_zeroExtend_eq ha
+    obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.mp hok
+    have hok64 := hze ▸ embedMem_loadBytes hmTop hbs
     have hmsEq : Boxed.memStore s.m (Boxed.dispAddr (encTy va.eval) 0) (encTy vx.eval) mW.bytes =
         some (s.m.storeBytes (va.eval.zeroExtend 64) (Nat.toBytes mW.bytes vx.eval.toNat)) := by
       have haddr0 : Boxed.dispAddr (encTy va.eval) 0 = va.eval.zeroExtend 64 := by
         simp [Boxed.dispAddr, encTy, sext32i_toBitVec, BitVec.zeroExtend]
       unfold Boxed.memStore
-      rw [haddr0, encTy_toNat]
-      simp only [hok, ↓reduceIte]
+      rw [haddr0, encTy_toNat, hm, hok64]
+      rfl
     refine (runBin hsz (by omega) hms hfl hslice hrel.1 hrel.2.1).trans ?_
     rintro s2 ⟨hp2, hva2, hvx2, hsl⟩
     have hpc : s2.pc.toNat < P.code.size := by have := hsl.bound; simp at this; omega
@@ -1373,11 +1455,7 @@ theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
         m := s.m.storeBytes (va.eval.zeroExtend 64)
           (Nat.toBytes mW.bytes vx.eval.toNat) }) := by
       rw [Boxed.stepWp, codeSliceAt_singleton_get? hsl]
-      cases mW with
-      | narrow w =>
-        cases w <;> exact ⟨_, by simpa [hp2.memEq, hva2, hvx2] using hmsEq, rfl⟩
-      | data w =>
-        rcases w with ⟨w⟩
+      rcases mW with ⟨w⟩ | ⟨⟨w⟩⟩ <;>
         cases w <;> exact ⟨_, by simpa [hp2.memEq, hva2, hvx2] using hmsEq, rfl⟩
     refine .step hst ?_
     rintro _ rfl
@@ -1389,11 +1467,14 @@ theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
       ⟨Boxed.pc_add_one_toNat_u32 hpc hsz, rfl, fun _ _ => rfl,
         rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     have hpTot := hp2.trans hp3
-    exact .done ⟨by simpa [emitMemOp, emitBinMat, List.length_append, Nat.add_assoc] using hpTot,
+    exact .done ⟨m.storeBytes (va.eval.setWidth w.bits) (Nat.toBytes mW.bytes vx.eval.toNat),
+      by rw [hm, embedMem_storeBytes m
+          (by rw [Nat.toBytes_length]; exact loadBytes_noWrap hmTop hbs), hze],
+      by simpa [emitMemOp, emitBinMat, List.length_append, Nat.add_assoc] using hpTot,
       fun _ hk => Mem.storeBytes_mem_of_loadBytes_isSome (by rwa [Nat.toBytes_length]) hk,
       (), trivial, hQ⟩
-  | prefetch _ _ =>
+  | prefetch _ =>
     rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨_, ⟨⟩⟩
-    exact .done ⟨OpPost.refl s depth, fun _ h => h, (), trivial, hwp⟩
+    exact .done ⟨m, hm, OpPost.refl s depth, fun _ h => h, (), trivial, hwp⟩
 
 end LAsm.ByteInterp

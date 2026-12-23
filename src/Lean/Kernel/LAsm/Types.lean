@@ -5,6 +5,7 @@ module
 namespace LAsm
 
 inductive AluWidth | W32 | W64 deriving DecidableEq, Repr
+inductive AddrWidth | W32 | W64 deriving DecidableEq, Repr
 inductive NarrowWidth | W8 | W16 deriving DecidableEq, Repr
 -- inductive VecWidth | W128 | W256 | W512 deriving DecidableEq, Repr
 inductive FloatFmt | Fp32 | Fp64 deriving DecidableEq, Repr
@@ -38,6 +39,13 @@ instance : Coe MemWidth Align where coe := Align.mem
 instance : Coe DataWidth Width where coe := Width.data
 
 @[simp, reducible]
+def AddrWidth.toAluWidth : AddrWidth → AluWidth
+  | .W32 => .W32
+  | .W64 => .W64
+
+instance : Coe AddrWidth AluWidth where coe := AddrWidth.toAluWidth
+
+@[simp, reducible]
 def FloatFmt.toAluWidth : FloatFmt → AluWidth
   | .Fp32 => .W32
   | .Fp64 => .W64
@@ -57,6 +65,12 @@ def AluWidth.bytes : AluWidth → Nat
 
 @[simp, reducible]
 def AluWidth.bits (w : AluWidth) : Nat := 8 * w.bytes
+
+@[simp, reducible]
+def AddrWidth.bytes (w : AddrWidth) : Nat := w.toAluWidth.bytes
+
+@[simp, reducible]
+def AddrWidth.bits (w : AddrWidth) : Nat := 8 * w.bytes
 
 @[simp, reducible]
 def NarrowWidth.bytes : NarrowWidth → Nat
@@ -84,6 +98,17 @@ def DataWidth.bytes : DataWidth → Nat
 
 @[simp, reducible]
 def DataWidth.bits (w : DataWidth) : Nat := 8 * w.bytes
+
+unif_hint (w : AluWidth) where w =?= .W32 ⊢ Nat.mul 8 w.bytes =?= 32
+unif_hint (w : AluWidth) where w =?= .W64 ⊢ Nat.mul 8 w.bytes =?= 64
+unif_hint (w : AluWidth) where w =?= .W32 ⊢ Nat.mul 8 (DataWidth.alu w).bytes =?= 32
+unif_hint (w : AluWidth) where w =?= .W64 ⊢ Nat.mul 8 (DataWidth.alu w).bytes =?= 64
+unif_hint (w : AddrWidth) where w =?= .W32 ⊢ w.toAluWidth =?= .W32
+unif_hint (w : AddrWidth) where w =?= .W64 ⊢ w.toAluWidth =?= .W64
+unif_hint (w : AddrWidth) where w =?= .W32 ⊢ Nat.mul 8 w.toAluWidth.bytes =?= 32
+unif_hint (w : AddrWidth) where w =?= .W64 ⊢ Nat.mul 8 w.toAluWidth.bytes =?= 64
+unif_hint (w : AddrWidth) where w =?= .W32 ⊢ Nat.mul 8 (DataWidth.alu w.toAluWidth).bytes =?= 32
+unif_hint (w : AddrWidth) where w =?= .W64 ⊢ Nat.mul 8 (DataWidth.alu w.toAluWidth).bytes =?= 64
 
 @[simp, reducible]
 def MemWidth.bytes : MemWidth → Nat

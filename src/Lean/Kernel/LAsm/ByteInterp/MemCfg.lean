@@ -12,6 +12,7 @@ namespace LAsm.ByteInterp
 open LAsm.MemCfg.Impl
 
 private structure CompiledModData where
+  w       : AddrWidth
   prog    : Prog
   entryFn : Nat
   layout  : MemLayout
@@ -23,15 +24,17 @@ public structure CompiledMod : Type where
   private impl : CompiledModImpl
 
 public def CompiledMod.memFits (cm : CompiledMod) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
-  decide (cm.impl.layout.spInit3 bs₁ bs₂ bs₃ + 8 < USize.size)
+  let sp := cm.impl.layout.spInit3 bs₁ bs₂ bs₃
+  decide (sp + 8 < USize.size ∧ sp < 2 ^ cm.impl.w.bits)
 
-public def compile (mod : PModuleTy byteArraySig) : Except String CompiledMod :=
+public def compile {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) :
+    Except String CompiledMod :=
   match compileMod mod with
   | .error e => .error e
   | .ok cp =>
     match cp.prog.encodeChecked with
     | .error e => .error s!"encodeChecked failed: {reprStr e}"
-    | .ok pp => .ok ⟨{ prog := Prog.mk pp, entryFn := cp.entryFn, layout := cp.layout }⟩
+    | .ok pp => .ok ⟨{ w, prog := Prog.mk pp, entryFn := cp.entryFn, layout := cp.layout }⟩
 
 private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
     (out : ByteArray × List UInt64) : ByteArrayRetTy :=
@@ -64,7 +67,8 @@ private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : 
     rw [ByteArray.getElem_extract]
     simpa [haddr, ByteArray.toList_eq_data_toList] using heq
 
-private theorem callWp_progWp {mod : PModuleTy byteArraySig} (hwf : Module.Wf mod)
+private theorem callWp_progWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
+    (hwf : Module.Wf mod)
     {cm : CompiledMod} (hcomp : compile mod = .ok cm)
     {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
     {Q : ByteArrayRetTy → Prop} (hwp : CallWp mod bs₁ bs₂ bs₃ Q) :
@@ -81,12 +85,13 @@ private theorem callWp_progWp {mod : PModuleTy byteArraySig} (hwf : Module.Wf mo
     | ok pp =>
       simp only [compile, hc, he, Except.ok.injEq] at hcomp
       subst hcomp
-      have hf : cp.layout.spInit3 bs₁ bs₂ bs₃ + 8 < USize.size := of_decide_eq_true hfits
+      have ⟨hf, hfw⟩ : cp.layout.spInit3 bs₁ bs₂ bs₃ + 8 < USize.size ∧
+          cp.layout.spInit3 bs₁ bs₂ bs₃ < 2 ^ w.bits := of_decide_eq_true hfits
       have hsz := initMem3_size cp.layout bs₁ bs₂ bs₃
       have h2p64 : cp.layout.spInit3 bs₁ bs₂ bs₃ < 2 ^ 64 :=
         Nat.lt_of_lt_of_le (by omega) USize.size_le
       obtain ⟨hfn, romem, m₀, hpwf, hlen, href, hdisj, hbwp⟩ :=
-        callWp_boxedWp hwf hc hf hwp
+        callWp_boxedWp hwf hc hf hfw hwp
       have hspFit : (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃)).toNat ≤
           (cp.layout.initMem3 bs₁ bs₂ bs₃).size := by
         rw [hsz, UInt64.toNat_ofNat', Nat.mod_eq_of_lt h2p64]
@@ -105,7 +110,8 @@ private theorem callWp_progWp {mod : PModuleTy byteArraySig} (hwf : Module.Wf mo
       exact hq
 
 public def CompiledMod.callInterpOfWp (cm : CompiledMod)
-    {mod : PModuleTy byteArraySig} (hwf : Module.Wf mod) (hcomp : compile mod = .ok cm)
+    {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
+    (hwf : Module.Wf mod) (hcomp : compile mod = .ok cm)
     (bs₁ bs₂ bs₃ : ByteArray) (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
     (h : ∃ Q, CallWp mod bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
   let l := cm.impl.layout

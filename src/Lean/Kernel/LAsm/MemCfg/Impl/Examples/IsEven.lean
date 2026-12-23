@@ -7,32 +7,36 @@ public import LAsm.MemCfg.Impl.Interp
 open LAsm LAsm.Impl LAsm.MemCfg.Impl
 
 local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [evalArgs, Arg.eval, Op.Wp]))
-local notation "W" => (AluWidth.W64 : Ty)
+attribute [local grind cases eager] AluWidth
 
 variable (var : Var)
 
-def isEvenSpec : FnWp [W] [.bool] := fun _ _ (x, ()) Q =>
+def isEvenSpec {aw : AddrWidth} {w : AluWidth} : FnWp aw [w] [.bool] := fun _ _ (x, ()) Q =>
   ∀ state r, (r = 1#1 ↔ x.toNat % 2 = 0) → Q state (r, ())
 
-def isEvenBody (x : var.val W) : Body var [.bool] :=
-  .letin () (.const (t := W) 0) fun (c0, ()) =>
-  .letin () (.const (t := W) 63) fun (c63, ()) =>
-  .letin (.var x, .var c63, ()) .shl fun (lsb, ()) =>
+def isEvenBody {w : AluWidth} (x : var.val w) : Body var [.bool] :=
+  .letin () (.const (t := w) 0) fun (c0, ()) =>
+  .letin () (.const (t := w) (.ofNat _ (w.bits - 1))) fun (cHi, ()) =>
+  .letin (.var x, .var cHi, ()) .shl fun (lsb, ()) =>
   .letin (.var lsb, .var c0, ()) .eq fun (even, ()) =>
   .ret (.var even, ())
 
-theorem isEven_wp {env state} x Q (hQ : isEvenSpec env state (x, ()) Q) :
-    Body.Wp env state (isEvenBody WpVar x) (fun _ x => Q state x) := by
+theorem isEven_wp {aw : AddrWidth} {w : AluWidth} {env : Body.Env aw} {state : Body.State aw}
+    (x : BitVec w.bits) Q (hQ : isEvenSpec env state (x, ()) Q) :
+    Body.Wp env state (isEvenBody (WpVar aw) x) (fun _ x => Q state x) := by
   unfold isEvenBody
-  step
-  step
-  step
-  step
+  step; step; step; step
   apply Body.Wp.ret
   dsimp only [evalArgs, Arg.eval]
   apply hQ state
-  have h63 : (63 : BitVec 64).toNat % AluWidth.W64.bits = 63 := by grind
-  by_cases h : x <<< 63 = (0 : BitVec 64) <;> grind
+  revert w
+  grind [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
 
-#reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (isEvenBody Interp.InterpVar (.ofNat _ 7))
-#reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (isEvenBody Interp.InterpVar (.ofNat _ 42))
+#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W32) ⟨∅⟩
+  (isEvenBody (Interp.InterpVar .W32) 7#32)
+#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W32) ⟨∅⟩
+  (isEvenBody (Interp.InterpVar .W32) 42#32)
+#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W64) ⟨∅⟩
+  (isEvenBody (Interp.InterpVar .W64) 7#64)
+#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W64) ⟨∅⟩
+  (isEvenBody (Interp.InterpVar .W64) 42#64)

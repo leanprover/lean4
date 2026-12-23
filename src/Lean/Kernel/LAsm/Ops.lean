@@ -46,47 +46,49 @@ public structure MemOp (as ts : List Ty) : Type where
   private mk ::
   private impl : LAsm.Impl.MemOp as ts
 
-public def MemOp.load (aW : AluWidth) (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) :
-    MemOp [aW] [dst] :=
-  ⟨.load aW mW dst ext⟩
+public def MemOp.load {w : AddrWidth} (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) :
+    MemOp [w] [dst] :=
+  ⟨.load mW dst ext⟩
 
-public def MemOp.store (aW : AluWidth) (mW : MemWidth) (src : DataWidth) :
-    MemOp [aW, src] [] :=
-  ⟨.store aW mW src⟩
+public def MemOp.store {w : AddrWidth} (mW : MemWidth) (src : DataWidth) :
+    MemOp [w, src] [] :=
+  ⟨.store mW src⟩
 
-public def MemOp.prefetch (hint : UInt8) (aW : AluWidth) : MemOp [aW] [] :=
-  ⟨.prefetch hint aW⟩
+public def MemOp.prefetch {w : AddrWidth} (hint : UInt8) : MemOp [w] [] :=
+  ⟨.prefetch hint⟩
 
-public def MemOp.Wp (romem m : Mem 64) {as ts : List Ty} (op : MemOp as ts)
-    (xs : vars Ty.Interp as) (Q : Mem 64 → vars Ty.Interp ts → Prop) : Prop :=
+public def MemOp.Wp {w : AddrWidth} (romem m : Mem w.bits) {as ts : List Ty}
+    (op : MemOp as ts) (xs : vars Ty.Interp as)
+    (Q : Mem w.bits → vars Ty.Interp ts → Prop) : Prop :=
   LAsm.MemCfg.Impl.MemOp.Wp ⟨romem⟩ ⟨m⟩ as op.impl xs (fun s' r => Q s'.mem r)
 
-public theorem MemOp.Wp.load_mem {romem m : Mem 64} {aW : AluWidth} {mW : MemWidth} {dst : DataWidth}
-    {ext : ExtMode} {a : BitVec aW.bits} {Q : Mem 64 → vars Ty.Interp [dst] → Prop}
-    {bs : List UInt8}
-    (hload : m.loadBytes (BitVec.zeroExtend 64 a) mW.bytes = some bs)
+public theorem MemOp.Wp.load_mem {w : AddrWidth} {romem m : Mem w.bits} {mW : MemWidth}
+    {dst : DataWidth} {ext : ExtMode} {a : BitVec w.bits}
+    {Q : Mem w.bits → vars Ty.Interp [dst] → Prop} {bs : List UInt8}
+    (hload : m.loadBytes a mW.bytes = some bs)
     (h : Q m (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ())) :
-    MemOp.Wp romem m (.load aW mW dst ext) (a, ()) Q :=
-  ⟨bs, Or.inl hload, h⟩
+    MemOp.Wp romem m (.load mW dst ext) (a, ()) Q :=
+  ⟨a.isLt, bs, Or.inl (by rwa [BitVec.setWidth_eq]), h⟩
 
-public theorem MemOp.Wp.load_ro {romem m : Mem 64} {aW : AluWidth} {mW : MemWidth} {dst : DataWidth}
-    {ext : ExtMode} {a : BitVec aW.bits} {Q : Mem 64 → vars Ty.Interp [dst] → Prop}
-    {bs : List UInt8}
-    (hload : romem.loadBytes (BitVec.zeroExtend 64 a) mW.bytes = some bs)
+public theorem MemOp.Wp.load_ro {w : AddrWidth} {romem m : Mem w.bits} {mW : MemWidth}
+    {dst : DataWidth} {ext : ExtMode} {a : BitVec w.bits}
+    {Q : Mem w.bits → vars Ty.Interp [dst] → Prop} {bs : List UInt8}
+    (hload : romem.loadBytes a mW.bytes = some bs)
     (h : Q m (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ())) :
-    MemOp.Wp romem m (.load aW mW dst ext) (a, ()) Q :=
-  ⟨bs, Or.inr hload, h⟩
+    MemOp.Wp romem m (.load mW dst ext) (a, ()) Q :=
+  ⟨a.isLt, bs, Or.inr (by rwa [BitVec.setWidth_eq]), h⟩
 
-public theorem MemOp.Wp.store {romem m : Mem 64} {aW : AluWidth} {mW : MemWidth} {src : DataWidth}
-    {a : BitVec aW.bits} {x : BitVec src.bits} {Q : Mem 64 → vars Ty.Interp [] → Prop}
-    (hok : (m.loadBytes (BitVec.zeroExtend 64 a) mW.bytes).isSome)
-    (h : Q (m.storeBytes (BitVec.zeroExtend 64 a) (Nat.toBytes mW.bytes x.toNat)) ()) :
-    MemOp.Wp romem m (.store aW mW src) (a, x, ()) Q :=
-  ⟨hok, h⟩
+public theorem MemOp.Wp.store {w : AddrWidth} {romem m : Mem w.bits} {mW : MemWidth}
+    {src : DataWidth} {a : BitVec w.bits} {x : BitVec src.bits}
+    {Q : Mem w.bits → vars Ty.Interp [] → Prop}
+    (hok : (m.loadBytes a mW.bytes).isSome)
+    (h : Q (m.storeBytes a (Nat.toBytes mW.bytes x.toNat)) ()) :
+    MemOp.Wp romem m (.store mW src) (a, x, ()) Q :=
+  ⟨a.isLt, by rwa [BitVec.setWidth_eq], by rwa [BitVec.setWidth_eq]⟩
 
-public theorem MemOp.Wp.prefetch {romem m : Mem 64} {hint : UInt8} {aW : AluWidth}
-    {a : BitVec aW.bits} {Q : Mem 64 → vars Ty.Interp [] → Prop}
-    (h : Q m ()) : MemOp.Wp romem m (.prefetch hint aW) (a, ()) Q :=
+public theorem MemOp.Wp.prefetch {w : AddrWidth} {romem m : Mem w.bits} {hint : UInt8}
+    {a : BitVec w.bits} {Q : Mem w.bits → vars Ty.Interp [] → Prop}
+    (h : Q m ()) : MemOp.Wp romem m (.prefetch hint) (a, ()) Q :=
   h
 
 end LAsm.Ops

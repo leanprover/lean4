@@ -11,14 +11,17 @@ namespace LAsm.MemCfg.Impl
 open LAsm.Impl
 
 
-theorem Body.Wp.letin_cps {t t' argts args} {op : Op argts t'} {k} {Q : Body.State → vars Ty.Interp t → Prop} {env : Body.Env} {state : Body.State}:
+theorem Body.Wp.letin_cps {w t t' argts args} {op : Op argts t'} {k}
+    {Q : Body.State w → vars Ty.Interp t → Prop} {env : Body.Env w} {state : Body.State w} :
   op.Wp argts (evalArgs args) (fun x => Body.Wp env state (k x) Q) →
   Body.Wp env state (.letin args op k) Q :=
   fun h =>
-    @Body.Wp.letin t env state t' k Q (fun state x => Body.Wp env state (k x) Q) argts args op h (fun _ hx => hx)
+    @Body.Wp.letin w t env state t' k Q
+      (fun state x => Body.Wp env state (k x) Q) argts args op h (fun _ hx => hx)
 
-theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State → vars Ty.Interp t → Prop}
-    (I : Nat → Pre t_c) (P_b : Pre t_b) {n arg} (hinit : I n state (evalArgs arg))
+theorem Body.Wp.loop_measure {w env state t t_c t_b body after}
+    {Q : Body.State w → vars Ty.Interp t → Prop}
+    (I : Nat → Pre w t_c) (P_b : Pre w t_b) {n arg} (hinit : I n state (evalArgs arg))
     (hbody : ∀ n state' a, I n state' a →
       Body.Wp env state' (body (fun state'' a' => ∃ m, m < n ∧ I m state'' a') P_b a) Q)
     (hafter : ∀ state' b, P_b state' b → Body.Wp env state' (after b) Q) :
@@ -50,19 +53,19 @@ theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State �
 --     rw [← h₁ (Eq y) mem mod wp bs₁ bs₂ bs₃ (Exists.intro y callWp)]
 --     rw [← h₂ (Eq y) mem mod wp bs₁ bs₂ bs₃ (Exists.intro y callWp)]
 
-def CallInterpTy :=
-  (mod : PModuleTy byteArraySig) → Module.Wf mod → (bs₁ bs₂ bs₃ : ByteArray) →
+def CallInterpTy (w : AddrWidth) :=
+  (mod : PModuleTy w (byteArraySig w)) → Module.Wf mod → (bs₁ bs₂ bs₃ : ByteArray) →
   Interp.Module.allocFits mod bs₁ bs₂ bs₃ = true →
   (∃ y, CallWp mod bs₁ bs₂ bs₃ (Eq y)) → ByteArrayRetTy
 
-def CallInterpSound (interp : CallInterpTy) : Prop :=
+def CallInterpSound {w : AddrWidth} (interp : CallInterpTy w) : Prop :=
   ∀ Q mod hwf bs₁ bs₂ bs₃ hfit h,
     CallWp mod bs₁ bs₂ bs₃ Q →
     Q (interp mod hwf bs₁ bs₂ bs₃ hfit h)
 
-theorem module_call_deterministic
+theorem module_call_deterministic {w : AddrWidth}
     mod hwf bs₁ bs₂ bs₃ hfit callWp
-    (interp₁ interp₂ : CallInterpTy)
+    (interp₁ interp₂ : CallInterpTy w)
     (h₁ : CallInterpSound interp₁) (h₂ : CallInterpSound interp₂) :
     interp₁ mod hwf bs₁ bs₂ bs₃ hfit callWp = interp₂ mod hwf bs₁ bs₂ bs₃ hfit callWp := by
   rcases callWp with ⟨y, hy⟩

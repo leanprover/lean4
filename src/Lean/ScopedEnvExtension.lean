@@ -451,7 +451,10 @@ def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
       let summaries := (summaryExt.toEnvExtension.getState env (asyncMode := .local)).importedEntries
       addImported descr.initial <| as.mapIdx fun i a =>
         let summary? : Option EnvExtensionEntry := summaries[i]![0]?
-        ((unsafe unsafeCast summary? : Option ι), a) }
+        if summary?.isNone && a.isEmpty then
+          (none, #[])
+        else
+          ((unsafe unsafeCast summary? : Option ι), a) }
   let _ : PersistentEnvExtension ι Unit Unit ← registerPersistentEnvExtension {
     name := summaryName
     mkInitial := pure ()

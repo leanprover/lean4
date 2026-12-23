@@ -448,9 +448,9 @@ def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
       let some summaryExt := (← persistentEnvExtensionsRef.get).find? (·.name == summaryName)
         | throw <| .userError s!"summary extension '{summaryName}' is not registered"
       let env := (← read).env
+      let summaries := (summaryExt.toEnvExtension.getState env (asyncMode := .local)).importedEntries
       addImported descr.initial <| as.mapIdx fun i a =>
-        let summary? : Option EnvExtensionEntry :=
-          (summaryExt.getModuleEntries env (i : ModuleIdx))[0]?
+        let summary? : Option EnvExtensionEntry := summaries[i]![0]?
         ((unsafe unsafeCast summary? : Option ι), a) }
   let _ : PersistentEnvExtension ι Unit Unit ← registerPersistentEnvExtension {
     name := summaryName

@@ -435,9 +435,8 @@ where
         else
           return .continue
       | _ => return .done (DiscrTree.mkNoindexAnnotation e))
-    -- Metavariables, unlike free variables, are indexed as wildcards, as the matcher's parameters
-    -- must be.
-    let (xs, _, _) ← forallMetaTelescope (← getConstInfo matcherName).type
+    -- Index parameters as wildcards and reduce any captured `let` bindings before the motive.
+    let (xs, _, _) ← forallMetaBoundedTelescope (← getConstInfo matcherName).type info.arity
     let mut tree := {}
     for i in *...info.numAlts do
       let (_, _, altResultType) ← forallMetaTelescope (← inferType xs[info.getFirstAltPos + i]!)

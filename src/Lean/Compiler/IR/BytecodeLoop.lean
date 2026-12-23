@@ -457,7 +457,7 @@ local macro doc:(docComment)? "c_fn " f:ident as:ident* " := " code:str : comman
 
 @[extern c inline "*(uint16_t *)(#1)"] opaque readOp (ip : UInt64) : Op
 c_fn code32 a := "(uint64_t)*(uint32_t *)(#1)"
-c_fn jumpBy ip a := "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)(int32_t)*(uint32_t *)(#2))"
+c_fn jumpAt a := "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)*(int32_t *)(#1))"
 c_fn ldk a := "*(uint64_t *)(#1)"
 c_fn ld64 fp a := "*(uint64_t *)(#2)"
 c_fn ld32 fp a := "(uint64_t)*(uint32_t *)(#2)"
@@ -685,7 +685,7 @@ closure is consumed as by `lean_apply_m`. -/
   op s := readOp s.ip
   opnd := Regs.opnd
   next s n := { s with ip := s.ip + 4 * (opWords + n.toUInt64) }
-  jump s i := { s with ip := jumpBy s.ip (s.ip + 4 * (opWords + i.toUInt64)) }
+  jump s i := { s with ip := jumpAt (s.ip + 4 * (opWords + i.toUInt64)) }
   slot s off := ld64 s.fp (s.fp + off)
   setSlot s off v := s.withFp (st64 s.fp (s.fp + off) v)
   moveSlots s m := s.withFp (moves s.fp s.ip m.toUInt64)

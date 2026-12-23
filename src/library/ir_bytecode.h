@@ -195,11 +195,10 @@ struct bc_site {
     uint32_t m_const_idx = 0; // index of a constant site in the constant tables
 };
 
-/* the native code of a declaration, see `bc_lowering::native_target`; `m_decl` keeps the key of the
-   cache entry alive */
-struct bc_native_target {
-    decl m_decl;
-    void * m_addr = nullptr;
+/* the cached `Lean.IR.BytecodeLower.Symbol` of a declaration; it keeps the key of the cache entry alive */
+struct bc_symbol {
+    void * m_boxed_addr;
+    object_ref m_symbol;
 };
 
 class bc_lowering;
@@ -216,7 +215,11 @@ value bc_invoke(bc_fn * f, value const * args, size_t n) {
 struct bc_state {
     std::recursive_mutex m_mutex;
     std::unordered_map<lean_object *, bc_fn *> m_fns; // keyed by `decl`
-    std::unordered_map<lean_object *, bc_native_target> m_native_targets; // keyed by `decl`
+    std::unordered_map<lean_object *, bc_symbol> m_symbols; // keyed by `decl`
+    /* the output of `lean_bc_lower`: the first `m_num_words` elements of `m_words`, and `m_consts` */
+    std::vector<uint32_t> m_words;
+    size_t m_num_words;
+    std::vector<u64> m_consts;
     std::deque<bc_site> m_sites;
     bc_lowering * m_lowering = nullptr; // runs `lean_bc_lower`
     uint32_t m_link_op;
@@ -244,7 +247,7 @@ bool bc_enabled() {
 }
 
 /* see `Lean.IR.BytecodeLower` */
-extern "C" object * lean_bc_lower(uint32_t f, obj_arg d);
+extern "C" uint8_t lean_bc_lower(uint32_t f, obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
 extern "C" uint8_t lean_bc_closure_ok(obj_arg d);
@@ -258,20 +261,15 @@ class bc_lowering {
 
     /* the address of the C function of an `extern` declaration or of the unboxed version of a compiled
        function */
-    bc_native_target const & native_target(interpreter::symbol_cache_entry const & sym, name const & fn) {
-        auto it = m_st.m_native_targets.find(sym.m_decl.raw());
-        if (it != m_st.m_native_targets.end()) return it->second;
-        bc_native_target t;
-        t.m_decl = sym.m_decl;
+    void * native_addr(interpreter::symbol_cache_entry const & sym, name const & fn) {
         if (decl_tag(sym.m_decl) == decl_kind::Extern) {
             object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
-            if (!is_scalar(cname.raw())) t.m_addr = lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
-        } else if (sym.m_native.m_addr) {
-            std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
-            if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
-            t.m_addr = lookup_symbol_in_cur_exe(sym_name.c_str());
+            return is_scalar(cname.raw()) ? nullptr : lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
         }
-        return m_st.m_native_targets.emplace(sym.m_decl.raw(), std::move(t)).first->second;
+        if (!sym.m_native.m_addr) return nullptr;
+        std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
+        if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
+        return lookup_symbol_in_cur_exe(sym_name.c_str());
     }
 
 public:
@@ -295,9 +293,13 @@ public:
     object * symbol(name const & fn, b_obj_arg mod) {
         try {
             auto const & sym = m_interp.lookup_symbol(fn, mod);
-            void * addr = nullptr;
-            if (decl_tag(sym.m_decl) == decl_kind::Extern || sym.m_native.m_addr) addr = native_target(sym, fn).m_addr;
-            return lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(sym.m_native.m_addr), reinterpret_cast<size_t>(addr));
+            void * boxed = sym.m_native.m_addr;
+            auto it = m_st.m_symbols.find(sym.m_decl.raw());
+            if (it == m_st.m_symbols.end() || it->second.m_boxed_addr != boxed) {
+                object_ref s(lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(boxed), reinterpret_cast<size_t>(native_addr(sym, fn))));
+                it = m_st.m_symbols.insert_or_assign(sym.m_decl.raw(), bc_symbol{boxed, s}).first;
+            }
+            return it->second.m_symbol.to_obj_arg();
         } catch (exception &) {
             return box(0);
         }
@@ -318,18 +320,31 @@ public:
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
         flet<bc_lowering *> set(m_st.m_lowering, this);
-        object_ref c(lean_bc_lower(f->m_index, f->m_decl.to_obj_arg()));
-        object * ws = cnstr_get(c.raw(), 0), * ks = cnstr_get(c.raw(), 1);
-        f->m_bc.resize(lean_array_size(ws));
-        for (size_t i = 0; i < f->m_bc.size(); i++) f->m_bc[i] = lean_unbox_uint32(lean_array_get_core(ws, i));
-        f->m_consts.resize(lean_array_size(ks));
-        for (size_t i = 0; i < f->m_consts.size(); i++) f->m_consts[i] = lean_unbox_uint64(lean_array_get_core(ks, i));
-        f->m_supported = cnstr_get_uint8(c.raw(), 2 * sizeof(void *));
+        m_st.m_num_words = 0;
+        m_st.m_consts.clear();
+        f->m_supported = lean_bc_lower(f->m_index, f->m_decl.to_obj_arg());
+        f->m_bc.assign(m_st.m_words.begin(), m_st.m_words.begin() + m_st.m_num_words);
+        f->m_consts = m_st.m_consts;
         bc_publish_bc(f);
     }
 };
 
 /* The functions that `Lean.IR.BytecodeLower` calls. They run in `bc_lowering::link`. */
+__attribute__((noinline)) static void bc_grow_words() { g_bc->m_words.resize(2 * g_bc->m_words.size() + 1024); }
+extern "C" object * lean_bc_word(uint32_t w) {
+    if (LEAN_UNLIKELY(g_bc->m_num_words == g_bc->m_words.size())) bc_grow_words();
+    g_bc->m_words[g_bc->m_num_words++] = w;
+    return box(0);
+}
+extern "C" object * lean_bc_const(uint64_t v) {
+    lean_bc_word(g_bc->m_consts.size());
+    g_bc->m_consts.push_back(v);
+    return box(0);
+}
+extern "C" uint32_t lean_bc_num_words() { return g_bc->m_num_words; }
+extern "C" uint32_t lean_bc_word_at(uint32_t i) { return g_bc->m_words[i]; }
+extern "C" object * lean_bc_patch(uint32_t i, uint32_t w) { g_bc->m_words[i] = w; return box(0); }
+extern "C" object * lean_bc_shrink(uint32_t n) { g_bc->m_num_words = n; return box(0); }
 extern "C" object * lean_bc_symbol(b_obj_arg fn, b_obj_arg mod) { return g_bc->m_lowering->symbol(TO_REF(name, fn), mod); }
 extern "C" uint32_t lean_bc_fn_index(b_obj_arg d) { return g_bc->m_lowering->fn_index(TO_REF(decl, d)); }
 extern "C" uint64_t lean_bc_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg args) {

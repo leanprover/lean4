@@ -7,26 +7,66 @@ module
 
 prelude
 public import Init.Data.UInt.Basic
-import Init.Data.UInt.Package
-meta import Init.Data.String.Legacy
-meta import Init.Data.ToString.Macro
-meta import Init.Data.ToString.Name
 meta import Init.Meta
-meta import Init.While
 
 /-!
 The loop of the bytecode interpreter, see `src/library/ir_bytecode.h`. `step` defines the meaning of
 each op over the primitives of a `Machine`, and `run` iterates `step` on the `Machine` of raw
-memory. The command `bytecode_ops` defines the ops together with `step`.
+memory.
 
-As an example, the instruction `load_b8 A B C` with the operands `A = 16`, `B = 8` and `C = 24`
-loads the 8-byte scalar at byte offset 24 of the object in slot 8 into slot 16, then continues with
-the next instruction: `step s` is `k (next (setSlot s 16 (load s .b8 (slot s 8) 24)) 3)`.
+As an example, the instruction `load64 A B C` with the operands `A = 16`, `B = 8` and `C = 24` loads
+the 8-byte scalar at byte offset 24 of the object in slot 8 into slot 16, then continues with the
+next instruction: `step s` is `k (next (setSlot s 16 (load s .b8 (slot s 8) 24)) 3)`.
 -/
 
 namespace Lean.IR.BytecodeLoop
 
 set_option autoImplicit false
+
+/--
+The ops of the bytecode. The op `ext` runs a function of `lean.h` in C, see `lean_bc_ext`, and
+the ops of the same name as a `Prim` run that function. `step` gives the operands of each op.
+-/
+public inductive Op where
+  | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16 | store8
+  | proj_inc | alloc_ctor | set_tag | reset | inc | inc_n | inc_ref | inc_ref_n | dec | dec_ref
+  | del | is_shared | is_tagged_ptr | box | unbox | jmp | br_eq | br_ne | br_tag_eq | br_tag_ne
+  | br_scalar | ret | reti | unreachable | call | tailcall | pcall1 | pcall2 | pcall3 | pcall4
+  | pcall5 | pcall6 | pcall7 | pcall8 | apply_n | papply_1 | papply_2 | papply_3 | papply_4
+  | alloc_closure | set_ctx | ldconst | link | helper | jmp_mov1 | jmp_mov2 | jmp_mov3 | jmp_mov4
+  | jmp_mov5 | jmp_mov6 | jmp_mov7 | jmp_mov8 | tailcall_mov1 | tailcall_mov2 | tailcall_mov3
+  | tailcall_mov4 | tailcall_mov5 | tailcall_mov6 | tailcall_mov7 | tailcall_mov8 | ctor1 | ctor2
+  | ctor3 | ctor4 | ctor5 | ctor6 | ctor7 | ctor8 | reuse1 | reuse2 | reuse3 | reuse4 | reuse5
+  | reuse6 | reuse7 | reuse8 | box_float | unbox_float | box_float32 | unbox_float32 | ncall0_u64
+  | ncall0_u32 | ncall0_u16 | ncall0_u8 | ncall1_u64 | ncall1_u32 | ncall1_u16 | ncall1_u8
+  | ncall2_u64 | ncall2_u32 | ncall2_u16 | ncall2_u8 | ncall3_u64 | ncall3_u32 | ncall3_u16
+  | ncall3_u8 | ncall4_u64 | ncall4_u32 | ncall4_u16 | ncall4_u8 | ncall5_u64 | ncall5_u32
+  | ncall5_u16 | ncall5_u8 | ncall6_u64 | ncall6_u32 | ncall6_u16 | ncall6_u8 | ncall7_u64
+  | ncall7_u32 | ncall7_u16 | ncall7_u8 | ncall8_u64 | ncall8_u32 | ncall8_u16 | ncall8_u8
+  | ncall9_u64 | ncall9_u32 | ncall9_u16 | ncall9_u8 | ncall10_u64 | ncall10_u32 | ncall10_u16
+  | ncall10_u8 | ncall11_u64 | ncall11_u32 | ncall11_u16 | ncall11_u8 | ncall12_u64 | ncall12_u32
+  | ncall12_u16 | ncall12_u8 | ext | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
+  | uint32Sub | uint32DecEq | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64
+  | boxUInt64 | arrayGetSize | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod
+  | intDecEq | uint32Mul | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor
+  | uint64ShiftRight | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat
+  | arrayUGetBorrowed | arrayUSet | arraySet | arraySwap
+  deriving Inhabited
+
+/-- the functions of `lean.h` that `step` runs itself, see `Op` -/
+public inductive Prim where
+  | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add | uint32Sub | uint32DecEq
+  | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64 | boxUInt64 | arrayGetSize
+  | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod | intDecEq | uint32Mul
+  | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor | uint64ShiftRight
+  | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat | arrayUGetBorrowed
+  | arrayUSet | arraySet | arraySwap
+
+@[inline] public def Prim.arity : Prim → Nat
+  | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength | .uint64ToUSize
+  | .usizeOfNat => 1
+  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap => 3
+  | _ => 2
 
 /-- the width of a scalar in bytes -/
 inductive Width where
@@ -45,9 +85,10 @@ The machine that bytecode runs on. A state `s : σ` has the current instruction,
 current function with 8-byte slots at byte offsets, the constant pool of the current function, the
 call records of the bytecode calls since the last entry from C, and a heap of Lean objects. The
 first transition from a state consumes it, and `n` is the number of operands of the current
-instruction. `Prim` is the type of the `lean.h` functions that a machine runs itself.
+instruction.
 -/
-class Machine (Prim : outParam Type) (σ : Type) where
+class Machine (σ : Type) where
+  op : σ → Op
   /-- operand `i` of the current instruction -/
   opnd : σ → Nat → UInt64
   /-- continues with the next instruction -/
@@ -109,150 +150,10 @@ class Machine (Prim : outParam Type) (σ : Type) where
   enterLinked : σ → σ
   linkCall : σ → σ × UInt64
   unreachable : σ → UInt64
-  /-- the `lean.h` function `p` on the arguments `args i`, see `bytecode_ops` -/
+  /-- the `lean.h` function `p` on the arguments `args i` for `i < p.arity` -/
   prim : σ → (p : Prim) → (args : Nat → UInt64) → σ × UInt64
 
 open Machine
-
-/-! ## Commands -/
-
-/-- the constructor `n` of `ty` -/
-meta def ctorId (n : String) (ty : Name := .anonymous) : Ident := mkIdent (.str ty n)
-
-/-- `s` with `f c` in place of each character `c` -/
-meta def expand (s : String) (f : Char → String) : String :=
-  s.foldl (init := "") fun r c => r ++ f c
-
-/-- `@n` in the C code of the following commands is the parameter `#n` as an object -/
-meta def cCode (s : String) : StrLit :=
-  Syntax.mkStrLit (expand s fun c => if c == '@' then "(lean_object *)#" else c.toString)
-
-/-- the identifiers `a0` to `a(n - 1)` -/
-meta def argIds (n : Nat) : Array Ident := (Array.range n).map fun i => ctorId s!"a{i}"
-
-/-- the terms `args 0` to `args (n - 1)` -/
-meta def argTerms (args : Ident) (n : Nat) : MacroM (Array Term) :=
-  (Array.range n).mapM fun i => `(($args $(quote i)))
-
-/-- `c_fn f a b := "code"` declares a function on `UInt64` by the inline C expression `code` -/
-local syntax (docComment)? "c_fn " ident ident* (" : " term)? " := " str : command
-local macro_rules
-  | `($[$doc]? c_fn $f $as* $[: $ty]? := $s) => do
-    `($[$doc]? @[extern $(mkIdent `c):ident inline $(cCode s.getString)]
-      opaque $f ($as* : UInt64) : $(ty.getD (← `(UInt64))))
-
-/--
-`c_family f lo to hi := "code"` declares `f fp g m args` for `lo ≤ m ≤ hi` by the inline C
-expression `code`, where `#2` is `g`, `$` is `m`, and `~`, `%` and `&` are the lists of the types, the
-arguments, and the arguments as objects.
--/
-local macro "c_family " f:ident lo:num " to " hi:num " := " s:str : command => do
-  let args := mkIdent `args
-  let mut cmds := #[]
-  let mut pats : Array Term := #[]
-  let mut calls : Array Term := #[]
-  for m in List.range' lo.getNat (hi.getNat + 1 - lo.getNat) do
-    let list (x : Nat → String) := ", ".intercalate ((List.range m).map x)
-    let code := expand s.getString fun
-      | '$' => toString m
-      | '~' => if m == 0 then "void" else list fun _ => "uint64_t"
-      | '%' => list fun i => s!"#{i + 3}"
-      | '&' => list fun i => s!"@{i + 3}"
-      | c => c.toString
-    let fm := mkIdent (f.getId.appendAfter s!"_{m}")
-    cmds := cmds.push (← `(command| c_fn $fm fp f $(argIds m)* := $(quote code)))
-    let xs ← argTerms args m
-    let pat ← if m == hi.getNat then `(_) else `(.$(ctorId s!"a{m}"))
-    pats := pats.push pat
-    calls := calls.push (← `($fm fp f $xs*))
-  cmds := cmds.push (← `(
-    @[inline] def $f (fp f : UInt64) (m : Arity) ($args : Nat → UInt64) : UInt64 :=
-      match m with $[| $pats => $calls]*))
-  return ⟨mkNullNode cmds⟩
-
-syntax opNumbers := num " to " num
-syntax opNames := ident+
-syntax opRange := ident " in " (opNumbers <|> opNames)
-syntax opAlt := "| " ident (" for " opRange,+)? " => " term
-syntax primAlt := "| " ident " = " ident ident+
-
-/--
-`bytecode_ops step s k done …` defines the type `Op` of the ops and `step op s k done`:
-* `| op => t` is an op with the meaning `t`.
-* `| op_m for m in 1 to 8 => t` is the family of the ops `op_1` to `op_8`.
-* `prims p n => t where | natAdd = lean_nat_add obj obj …` is an op for each function of `lean.h`,
-  with the types of its arguments. It has the meaning `t`, where `p : Prim` is the function and `n`
-  its arity. `Raw.prim` runs a `Prim`, and `Op.ofExtern?` maps the C name to the op and the arity.
--/
-local syntax "bytecode_ops " ident ident ident ident opAlt+
-  "prims " ident ident " => " term " where" primAlt+ : command
-
-/-- the instances of the variables of a family: the suffix of the op, and the value -/
-meta def instances (rs : Array Syntax) :
-    MacroM (Array (Array (Ident × String × Term))) := do
-  let mut res := #[#[]]
-  for r in rs do
-    let (x, vs) : Ident × Array (String × Ident) ← match r with
-      | `(opRange| $x:ident in $lo:num to $hi:num) =>
-        let ns := (List.range' lo.getNat (hi.getNat + 1 - lo.getNat)).toArray
-        pure (x, ← ns.mapM fun n => return (toString n, ctorId s!"a{n}" `Arity))
-      | `(opRange| $x:ident in $ws:ident*) =>
-        pure (x, ← ws.mapM fun w => return (w.getId.toString, mkIdent (`Width ++ w.getId)))
-      | _ => Macro.throwUnsupported
-    res := res.flatMap fun inst => vs.map fun (n, v) => inst.push (x, n, ⟨v⟩)
-  return res
-
-local macro_rules
-  | `(bytecode_ops $step $s $k $done $alts:opAlt*
-      prims $p $n => $primRhs where $table:primAlt*) => do
-    let mut ops : Array (Ident × Term) := #[]
-    for alt in alts do
-      let `(opAlt| | $op $[for $rs,*]? => $t) := alt | Macro.throwUnsupported
-      for inst in ← instances ((rs.map (·.getElems.raw)).getD #[]) do
-        let parts := (op.getId.toString.splitOn "_").map fun c =>
-          (inst.find? (·.1.getId.toString == c)).elim c (·.2.1)
-        let t ← inst.foldrM (init := t) fun (x, _, v) t => `((fun $x => $t) $v)
-        ops := ops.push (ctorId ("_".intercalate parts), t)
-    let mut names := #[]
-    let mut cmds := #[]
-    let mut runs : Array Term := #[]
-    let mut cnames : Array Term := #[]
-    let mut externs : Array Term := #[]
-    let args := mkIdent `args
-    for prim in table do
-      let `(primAlt| | $f = $cf $tys*) := prim | Macro.throwUnsupported
-      let casts ← tys.mapIdxM fun i ty => match ty.getId with
-        | `obj => return s!"@{i + 2}"
-        | `u32 => return s!"(uint32_t)#{i + 2}"
-        | `usize => return s!"(size_t)#{i + 2}"
-        | `u64 => return s!"#{i + 2}"
-        | _ => Macro.throwErrorAt ty "unknown type"
-      let code := s!"(uint64_t){cf.getId}({", ".intercalate casts.toList})"
-      let cfn := mkIdent (`Raw ++ f.getId)
-      names := names.push f
-      cmds := cmds.push (← `(command| c_fn $cfn fp $(argIds tys.size)* := $(quote code)))
-      runs := runs.push (← `($cfn fp $(← argTerms args tys.size)*))
-      cnames := cnames.push (quote cf.getId.toString)
-      externs := externs.push (← `(some (.$f, $(quote tys.size))))
-      let prim := mkIdent (`Prim ++ f.getId)
-      ops := ops.push (f, ← `((fun $p $n => $primRhs) $prim $(quote tys.size)))
-    cnames := cnames.push (← `(_))
-    externs := externs.push (← `(none))
-    let (opIds, rhss) := ops.unzip
-    let Op := mkIdent `Op
-    let Prim := mkIdent `Prim
-    return mkNullNode <| #[
-      ← `(public inductive $Op where $[| $opIds:ident]* deriving Inhabited),
-      ← `(inductive $Prim where $[| $names:ident]*)] ++ cmds ++ #[
-      ← `(@[inline] def $(mkIdent `Raw.prim) (fp : UInt64) (p : $Prim) ($args : Nat → UInt64) :
-              UInt64 :=
-            match p with $[| .$names => $runs]*),
-      ← `(public def $(mkIdent `Op.ofExtern?) (cname : String) : Option ($Op × Nat) :=
-            match cname with $[| $cnames => $externs]*),
-      ← `(@[macro_inline] def $step {σ α : Type} [$(mkIdent `Machine) $Prim σ] (op : $Op) ($s : σ)
-              ($k : σ → α) ($done : UInt64 → α) : α :=
-            let $s := $s
-            match op with $[| .$opIds => $rhss]*)]
 
 /-
 `foldN` and the definitions up to `step` are `macro_inline`, so that they have no compiled code of
@@ -274,8 +175,7 @@ closure.
   | .a8 => f 7 (f 6 (f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a)))))))
   | _ => a
 
-section
-variable {P σ : Type} [Machine P σ] {α : Type}
+variable {σ : Type} [Machine σ] {α : Type}
 
 @[macro_inline] def slotOf (s : σ) (i : Nat) : UInt64 := let s := s; slot s (opnd s i)
 @[macro_inline] def setSlotOf (s : σ) (i : Nat) (v : UInt64) : σ :=
@@ -296,7 +196,7 @@ variable {P σ : Type} [Machine P σ] {α : Type}
   let s := s; let v := v
   if isBase s then done v else k (popCall s v)
 
-/-- `pcall_m A B X0 … FN`: the arguments go to the slots `B + 8 * i` -/
+/-- `pcallm A B X0 … FN`: the arguments go to the slots `B + 8 * i` -/
 @[macro_inline] def setArg (off : UInt64) (i : Nat) (s : σ) : σ :=
   let s := s
   setSlot s (off + 8 * i.toUInt64) (slotOf s (2 + i))
@@ -314,7 +214,7 @@ variable {P σ : Type} [Machine P σ] {α : Type}
     let s := sync s (opnd s 2)
     k (setA (3 + m.toNat) (apply s (slotOf s 1) m (slotFrom s 3)))
 
-/-- `ctor_m A B C X0 …` and `reuse_m A B C D X0 …`: the fields of `o` from the operands `i₀ + i` -/
+/-- `ctorm A B C X0 …` and `reusem A B C D X0 …`: the fields of `o` from the operands `i₀ + i` -/
 @[macro_inline] def setField (o : UInt64) (i₀ i : Nat) (s : σ) : σ :=
   let s := s
   store s .b8 o (8 + 8 * i.toUInt64) (slotOf s (i₀ + i))
@@ -322,6 +222,11 @@ variable {P σ : Type} [Machine P σ] {α : Type}
 @[macro_inline] def setFields (s : σ) (m : Arity) (i₀ : Nat) (o : UInt64) : σ :=
   let o := o
   next (setSlotOf (foldN m (setField o i₀) s) 0 o) (i₀ + m.toNat)
+
+@[macro_inline] def ctor (s : σ) (m : Arity) : σ :=
+  let s := s
+  let (s, o) := allocCtor s (opnd s 1) m.toNat.toUInt64 (opnd s 2)
+  setFields s m 3 o
 
 @[macro_inline] def reuse (s : σ) (m : Arity) (k : σ → α) : α :=
   let s := s
@@ -333,130 +238,154 @@ variable {P σ : Type} [Machine P σ] {α : Type}
   else if c >>> 8 != 0 then k <| setFields (setTag s o c) m 4 o
   else k <| setFields s m 4 o
 
-/-- `ncall_m_w A E X0 … F` -/
+/-- `jmp_movm A1 … B1 … L` and `tailcall_movm A1 … B1 … F` -/
+@[macro_inline] def jmpMov (s : σ) (m : Arity) : σ :=
+  let s := s; jump (moveSlots s m.toNat) (2 * m.toNat)
+@[macro_inline] def tailcallMov (s : σ) (m : Arity) : σ :=
+  let s := s; tailCall (moveSlots s m.toNat) (opnd s (2 * m.toNat))
+
+/-- `ncallm_w A E X0 … F` -/
 @[macro_inline] def ncallOp (s : σ) (m : Arity) (w : Width) : σ :=
   let s := s
   let s := sync s (opnd s 1)
   setA (3 + m.toNat) (ncall s (const s (opnd s (2 + m.toNat))) m w (slotFrom s 2))
 
-/-- `p A X0 …` for a `lean.h` function `p` of `n` arguments -/
-@[macro_inline] def primOp (s : σ) (p : P) (n : Nat) : σ :=
-  let s := s; setA (1 + n) (prim s p (slotFrom s 1))
+/-- `p A X0 …` -/
+@[macro_inline] def primOp (s : σ) (p : Prim) : σ :=
+  let s := s; setA (1 + p.arity) (prim s p (slotFrom s 1))
 
-end
-
-/-!
-One instruction: `k` of the next state, or `done` of the value that the bytecode returns to C. The
-lowering relies on the order of the ops in a family, see `BytecodeLower.emitN`. The ops at the end
-run the frequent functions of `lean.h`; the op `ext` runs the others in C, see `lean_bc_ext`.
--/
-
-bytecode_ops step s k done
-  | mov => k <| put s 2 (slotOf s 1)
-  | movi => k <| put s 2 (opnd s 1)
-  | movk => k <| put s 2 (const s (opnd s 1))
-  | load_w for w in b8 b4 b2 b1 => k <| put s 3 (load s w (slotOf s 1) (opnd s 2))
-  | store_w for w in b8 b4 b2 b1 => k <| next (store s w (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
-  | proj_inc =>
+/-- one instruction: `k` of the next state, or `done` of the value that the bytecode returns to C -/
+@[macro_inline] def step (s : σ) (k : σ → α) (done : UInt64 → α) : α :=
+  let s := s
+  match op s with
+  | .mov => k <| put s 2 (slotOf s 1)
+  | .movi => k <| put s 2 (opnd s 1)
+  | .movk => k <| put s 2 (const s (opnd s 1))
+  | .load64 => k <| put s 3 (load s .b8 (slotOf s 1) (opnd s 2))
+  | .load32 => k <| put s 3 (load s .b4 (slotOf s 1) (opnd s 2))
+  | .load16 => k <| put s 3 (load s .b2 (slotOf s 1) (opnd s 2))
+  | .load8 => k <| put s 3 (load s .b1 (slotOf s 1) (opnd s 2))
+  | .store64 => k <| next (store s .b8 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .store32 => k <| next (store s .b4 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .store16 => k <| next (store s .b2 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .store8 => k <| next (store s .b1 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .proj_inc =>
     let o := load s .b8 (slotOf s 1) (opnd s 2)
     k <| put (inc s o 1) 3 o
-  | alloc_ctor => k <| setA 4 (allocCtor s (opnd s 1) (opnd s 2) (opnd s 3))
-  | set_tag => k <| next (setTag s (slotOf s 0) (opnd s 1)) 2
-  | reset =>
+  | .alloc_ctor => k <| setA 4 (allocCtor s (opnd s 1) (opnd s 2) (opnd s 3))
+  | .set_tag => k <| next (setTag s (slotOf s 0) (opnd s 1)) 2
+  | .reset =>
     let o := slotOf s 1
     if isExclusive s o then k <| put (releaseFields s o (opnd s 2)) 3 o
     else k <| put (decRef s o) 3 (box 0)
-  | inc => k <| next (inc s (slotOf s 0) 1) 1
-  | inc_n => k <| next (inc s (slotOf s 0) (opnd s 1)) 2
-  | inc_ref => k <| next (incRef s (slotOf s 0) 1) 1
-  | inc_ref_n => k <| next (incRef s (slotOf s 0) (opnd s 1)) 2
-  | dec => k <| next (dec s (slotOf s 0)) 1
-  | dec_ref => k <| next (decRef s (slotOf s 0)) 1
-  | del => k <| next (del s (slotOf s 0)) 1
-  | is_shared => k <| put s 2 (toU64 !(isExclusive s (slotOf s 1)))
-  | is_tagged_ptr => k <| put s 2 (toU64 !(isScalar (slotOf s 1)))
-  | box => k <| put s 2 (box (slotOf s 1))
-  | unbox => k <| put s 2 (slotOf s 1 >>> 1)
-  | jmp => k <| jump s 0
-  | br_eq => branch s (slotOf s 0 == opnd s 1) k
-  | br_ne => branch s (slotOf s 0 != opnd s 1) k
-  | br_tag_eq => branch s (tag s (slotOf s 0) == opnd s 1) k
-  | br_tag_ne => branch s (tag s (slotOf s 0) != opnd s 1) k
-  | br_scalar => if isScalar (slotOf s 0) then k (jump s 1) else k (next s 2)
-  | ret => ret s (slotOf s 0) k done
-  | reti => ret s (opnd s 0) k done
-  | unreachable => done (unreachable s)
-  | call => k <| setA 3 (callFn s (opnd s 2) (opnd s 1))
-  | tailcall => k <| tailCall s (opnd s 0)
-  | pcall_m for m in 1 to 8 => k <| pcall s m
-  | apply_n =>
+  | .inc => k <| next (inc s (slotOf s 0) 1) 1
+  | .inc_n => k <| next (inc s (slotOf s 0) (opnd s 1)) 2
+  | .inc_ref => k <| next (incRef s (slotOf s 0) 1) 1
+  | .inc_ref_n => k <| next (incRef s (slotOf s 0) (opnd s 1)) 2
+  | .dec => k <| next (dec s (slotOf s 0)) 1
+  | .dec_ref => k <| next (decRef s (slotOf s 0)) 1
+  | .del => k <| next (del s (slotOf s 0)) 1
+  | .is_shared => k <| put s 2 (toU64 !(isExclusive s (slotOf s 1)))
+  | .is_tagged_ptr => k <| put s 2 (toU64 !(isScalar (slotOf s 1)))
+  | .box => k <| put s 2 (box (slotOf s 1))
+  | .unbox => k <| put s 2 (slotOf s 1 >>> 1)
+  | .jmp => k <| jump s 0
+  | .br_eq => branch s (slotOf s 0 == opnd s 1) k
+  | .br_ne => branch s (slotOf s 0 != opnd s 1) k
+  | .br_tag_eq => branch s (tag s (slotOf s 0) == opnd s 1) k
+  | .br_tag_ne => branch s (tag s (slotOf s 0) != opnd s 1) k
+  | .br_scalar => if isScalar (slotOf s 0) then k (jump s 1) else k (next s 2)
+  | .ret => ret s (slotOf s 0) k done
+  | .reti => ret s (opnd s 0) k done
+  | .unreachable => done (unreachable s)
+  | .call => k <| setA 3 (callFn s (opnd s 2) (opnd s 1))
+  | .tailcall => k <| tailCall s (opnd s 0)
+  | .pcall1 => k <| pcall s .a1 | .pcall2 => k <| pcall s .a2 | .pcall3 => k <| pcall s .a3
+  | .pcall4 => k <| pcall s .a4 | .pcall5 => k <| pcall s .a5 | .pcall6 => k <| pcall s .a6
+  | .pcall7 => k <| pcall s .a7 | .pcall8 => k <| pcall s .a8
+  | .apply_n =>
     let s := sync s (opnd s 4)
     k <| setA 5 (applyN s (slotOf s 1) (opnd s 2) (opnd s 3))
-  | papply_m for m in 1 to 4 => papply s m k
-  | alloc_closure => k <| setA 4 (allocClosure s (const s (opnd s 3)) (opnd s 1) (opnd s 2))
-  | set_ctx => k <| next (setCtx s (slotOf s 0)) 1
-  | ldconst =>
+  | .papply_1 => papply s .a1 k | .papply_2 => papply s .a2 k
+  | .papply_3 => papply s .a3 k | .papply_4 => papply s .a4 k
+  | .alloc_closure => k <| setA 4 (allocClosure s (const s (opnd s 3)) (opnd s 1) (opnd s 2))
+  | .set_ctx => k <| next (setCtx s (slotOf s 0)) 1
+  | .ldconst =>
     if isConstLoaded s (opnd s 1) then k <| put s 5 (loadedConst s (opnd s 1)) else
       let s := sync s (opnd s 2)
       k <| setA 5 (helper s (const s (opnd s 4)) (const s (opnd s 3)))
-  | link =>
+  | .link =>
     if isLinked s then k (enterLinked s) else
       let (s, v) := linkCall s
       ret s v k done
-  | helper =>
+  | .helper =>
     let s := sync s (opnd s 1)
     k <| setA 4 (helper s (const s (opnd s 3)) (const s (opnd s 2)))
-  | jmp_mov_m for m in 1 to 8 => k <| jump (moveSlots s m.toNat) (2 * m.toNat)
-  | tailcall_mov_m for m in 1 to 8 => k <| tailCall (moveSlots s m.toNat) (opnd s (2 * m.toNat))
-  | ctor_m for m in 1 to 8 =>
-    let (s, o) := allocCtor s (opnd s 1) m.toNat.toUInt64 (opnd s 2)
-    k <| setFields s m 3 o
-  | reuse_m for m in 1 to 8 => reuse s m k
-  | box_float => k <| setA 2 (boxFloat s (slotOf s 1) false)
-  | unbox_float => k <| put s 2 (unboxFloat s (slotOf s 1) false)
-  | box_float32 => k <| setA 2 (boxFloat s (slotOf s 1) true)
-  | unbox_float32 => k <| put s 2 (unboxFloat s (slotOf s 1) true)
-  | ncall_m_w for m in 0 to 12, w in b8 b4 b2 b1 => k <| ncallOp s m w
-  | ext => k <| ext s
-  prims p n => k <| primOp s p n where
-    | natAdd = lean_nat_add obj obj
-    | natSub = lean_nat_sub obj obj
-    | natDecEq = lean_nat_dec_eq obj obj
-    | natDecLt = lean_nat_dec_lt obj obj
-    | natDecLe = lean_nat_dec_le obj obj
-    | uint32Add = lean_uint32_add u32 u32
-    | uint32Sub = lean_uint32_sub u32 u32
-    | uint32DecEq = lean_uint32_dec_eq u32 u32
-    | uint32DecLt = lean_uint32_dec_lt u32 u32
-    | uint32ToNat = lean_uint32_to_nat u32
-    | uint64DecEq = lean_uint64_dec_eq u64 u64
-    | uint64DecLt = lean_uint64_dec_lt u64 u64
-    | unboxUInt64 = lean_unbox_uint64 obj
-    | boxUInt64 = lean_box_uint64 u64
-    | arrayGetSize = lean_array_get_size obj
-    | arrayGetBorrowed = lean_array_get_borrowed obj obj obj
-    | arrayFGetBorrowed = lean_array_fget_borrowed obj obj
-    | stringLength = lean_string_length obj
-    | natMul = lean_nat_mul obj obj
-    | natMod = lean_nat_mod obj obj
-    | intDecEq = lean_int_dec_eq obj obj
-    | uint32Mul = lean_uint32_mul u32 u32
-    | uint32ShiftRight = lean_uint32_shift_right u32 u32
-    | uint32DecLe = lean_uint32_dec_le u32 u32
-    | uint64Add = lean_uint64_add u64 u64
-    | uint64Mul = lean_uint64_mul u64 u64
-    | uint64Xor = lean_uint64_xor u64 u64
-    | uint64ShiftRight = lean_uint64_shift_right u64 u64
-    | uint64ToUSize = lean_uint64_to_usize u64
-    | usizeAdd = lean_usize_add usize usize
-    | usizeSub = lean_usize_sub usize usize
-    | usizeLAnd = lean_usize_land usize usize
-    | usizeDecLt = lean_usize_dec_lt usize usize
-    | usizeOfNat = lean_usize_of_nat obj
-    | arrayUGetBorrowed = lean_array_uget_borrowed obj usize
-    | arrayUSet = lean_array_uset obj usize obj
-    | arraySet = lean_array_set obj obj obj
-    | arraySwap = lean_array_swap obj obj obj
+  | .jmp_mov1 => k <| jmpMov s .a1 | .jmp_mov2 => k <| jmpMov s .a2 | .jmp_mov3 => k <| jmpMov s .a3
+  | .jmp_mov4 => k <| jmpMov s .a4 | .jmp_mov5 => k <| jmpMov s .a5 | .jmp_mov6 => k <| jmpMov s .a6
+  | .jmp_mov7 => k <| jmpMov s .a7 | .jmp_mov8 => k <| jmpMov s .a8
+  | .tailcall_mov1 => k <| tailcallMov s .a1 | .tailcall_mov2 => k <| tailcallMov s .a2
+  | .tailcall_mov3 => k <| tailcallMov s .a3 | .tailcall_mov4 => k <| tailcallMov s .a4
+  | .tailcall_mov5 => k <| tailcallMov s .a5 | .tailcall_mov6 => k <| tailcallMov s .a6
+  | .tailcall_mov7 => k <| tailcallMov s .a7 | .tailcall_mov8 => k <| tailcallMov s .a8
+  | .ctor1 => k <| ctor s .a1 | .ctor2 => k <| ctor s .a2 | .ctor3 => k <| ctor s .a3
+  | .ctor4 => k <| ctor s .a4 | .ctor5 => k <| ctor s .a5 | .ctor6 => k <| ctor s .a6
+  | .ctor7 => k <| ctor s .a7 | .ctor8 => k <| ctor s .a8
+  | .reuse1 => reuse s .a1 k | .reuse2 => reuse s .a2 k | .reuse3 => reuse s .a3 k
+  | .reuse4 => reuse s .a4 k | .reuse5 => reuse s .a5 k | .reuse6 => reuse s .a6 k
+  | .reuse7 => reuse s .a7 k | .reuse8 => reuse s .a8 k
+  | .box_float => k <| setA 2 (boxFloat s (slotOf s 1) false)
+  | .unbox_float => k <| put s 2 (unboxFloat s (slotOf s 1) false)
+  | .box_float32 => k <| setA 2 (boxFloat s (slotOf s 1) true)
+  | .unbox_float32 => k <| put s 2 (unboxFloat s (slotOf s 1) true)
+  | .ncall0_u64 => k <| ncallOp s .a0 .b8 | .ncall0_u32 => k <| ncallOp s .a0 .b4
+  | .ncall0_u16 => k <| ncallOp s .a0 .b2 | .ncall0_u8 => k <| ncallOp s .a0 .b1
+  | .ncall1_u64 => k <| ncallOp s .a1 .b8 | .ncall1_u32 => k <| ncallOp s .a1 .b4
+  | .ncall1_u16 => k <| ncallOp s .a1 .b2 | .ncall1_u8 => k <| ncallOp s .a1 .b1
+  | .ncall2_u64 => k <| ncallOp s .a2 .b8 | .ncall2_u32 => k <| ncallOp s .a2 .b4
+  | .ncall2_u16 => k <| ncallOp s .a2 .b2 | .ncall2_u8 => k <| ncallOp s .a2 .b1
+  | .ncall3_u64 => k <| ncallOp s .a3 .b8 | .ncall3_u32 => k <| ncallOp s .a3 .b4
+  | .ncall3_u16 => k <| ncallOp s .a3 .b2 | .ncall3_u8 => k <| ncallOp s .a3 .b1
+  | .ncall4_u64 => k <| ncallOp s .a4 .b8 | .ncall4_u32 => k <| ncallOp s .a4 .b4
+  | .ncall4_u16 => k <| ncallOp s .a4 .b2 | .ncall4_u8 => k <| ncallOp s .a4 .b1
+  | .ncall5_u64 => k <| ncallOp s .a5 .b8 | .ncall5_u32 => k <| ncallOp s .a5 .b4
+  | .ncall5_u16 => k <| ncallOp s .a5 .b2 | .ncall5_u8 => k <| ncallOp s .a5 .b1
+  | .ncall6_u64 => k <| ncallOp s .a6 .b8 | .ncall6_u32 => k <| ncallOp s .a6 .b4
+  | .ncall6_u16 => k <| ncallOp s .a6 .b2 | .ncall6_u8 => k <| ncallOp s .a6 .b1
+  | .ncall7_u64 => k <| ncallOp s .a7 .b8 | .ncall7_u32 => k <| ncallOp s .a7 .b4
+  | .ncall7_u16 => k <| ncallOp s .a7 .b2 | .ncall7_u8 => k <| ncallOp s .a7 .b1
+  | .ncall8_u64 => k <| ncallOp s .a8 .b8 | .ncall8_u32 => k <| ncallOp s .a8 .b4
+  | .ncall8_u16 => k <| ncallOp s .a8 .b2 | .ncall8_u8 => k <| ncallOp s .a8 .b1
+  | .ncall9_u64 => k <| ncallOp s .a9 .b8 | .ncall9_u32 => k <| ncallOp s .a9 .b4
+  | .ncall9_u16 => k <| ncallOp s .a9 .b2 | .ncall9_u8 => k <| ncallOp s .a9 .b1
+  | .ncall10_u64 => k <| ncallOp s .a10 .b8 | .ncall10_u32 => k <| ncallOp s .a10 .b4
+  | .ncall10_u16 => k <| ncallOp s .a10 .b2 | .ncall10_u8 => k <| ncallOp s .a10 .b1
+  | .ncall11_u64 => k <| ncallOp s .a11 .b8 | .ncall11_u32 => k <| ncallOp s .a11 .b4
+  | .ncall11_u16 => k <| ncallOp s .a11 .b2 | .ncall11_u8 => k <| ncallOp s .a11 .b1
+  | .ncall12_u64 => k <| ncallOp s .a12 .b8 | .ncall12_u32 => k <| ncallOp s .a12 .b4
+  | .ncall12_u16 => k <| ncallOp s .a12 .b2 | .ncall12_u8 => k <| ncallOp s .a12 .b1
+  | .ext => k <| ext s
+  | .natAdd => k <| primOp s .natAdd | .natSub => k <| primOp s .natSub
+  | .natDecEq => k <| primOp s .natDecEq | .natDecLt => k <| primOp s .natDecLt
+  | .natDecLe => k <| primOp s .natDecLe | .uint32Add => k <| primOp s .uint32Add
+  | .uint32Sub => k <| primOp s .uint32Sub | .uint32DecEq => k <| primOp s .uint32DecEq
+  | .uint32DecLt => k <| primOp s .uint32DecLt | .uint32ToNat => k <| primOp s .uint32ToNat
+  | .uint64DecEq => k <| primOp s .uint64DecEq | .uint64DecLt => k <| primOp s .uint64DecLt
+  | .unboxUInt64 => k <| primOp s .unboxUInt64 | .boxUInt64 => k <| primOp s .boxUInt64
+  | .arrayGetSize => k <| primOp s .arrayGetSize
+  | .arrayGetBorrowed => k <| primOp s .arrayGetBorrowed
+  | .arrayFGetBorrowed => k <| primOp s .arrayFGetBorrowed
+  | .stringLength => k <| primOp s .stringLength | .natMul => k <| primOp s .natMul
+  | .natMod => k <| primOp s .natMod | .intDecEq => k <| primOp s .intDecEq
+  | .uint32Mul => k <| primOp s .uint32Mul | .uint32ShiftRight => k <| primOp s .uint32ShiftRight
+  | .uint32DecLe => k <| primOp s .uint32DecLe | .uint64Add => k <| primOp s .uint64Add
+  | .uint64Mul => k <| primOp s .uint64Mul | .uint64Xor => k <| primOp s .uint64Xor
+  | .uint64ShiftRight => k <| primOp s .uint64ShiftRight
+  | .uint64ToUSize => k <| primOp s .uint64ToUSize | .usizeAdd => k <| primOp s .usizeAdd
+  | .usizeSub => k <| primOp s .usizeSub | .usizeLAnd => k <| primOp s .usizeLAnd
+  | .usizeDecLt => k <| primOp s .usizeDecLt | .usizeOfNat => k <| primOp s .usizeOfNat
+  | .arrayUGetBorrowed => k <| primOp s .arrayUGetBorrowed | .arrayUSet => k <| primOp s .arrayUSet
+  | .arraySet => k <| primOp s .arraySet | .arraySwap => k <| primOp s .arraySwap
 
 /-! The constants that `src/library/ir_bytecode.h` shares, see `layoutMatches` -/
 
@@ -491,7 +420,11 @@ state, so that the compiler keeps their order. -/
 
 namespace Raw
 
-c_fn readOp ip : Op := "*(uint8_t *)(#1)"
+/-- `c_fn f a b := "code"` declares `f (a b : UInt64) : UInt64` as the inline C expression `code` -/
+local macro doc:(docComment)? "c_fn " f:ident as:ident* " := " code:str : command =>
+  `($[$doc]? @[extern $(mkIdent `c):ident inline $code] opaque $f ($as* : UInt64) : UInt64)
+
+@[extern c inline "*(uint8_t *)(#1)"] opaque readOp (ip : UInt64) : Op
 c_fn code32 a := "(uint64_t)*(uint32_t *)(#1)"
 c_fn jumpBy ip a := "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)(int32_t)*(uint32_t *)(#2))"
 c_fn ldk a := "*(uint64_t *)(#1)"
@@ -510,21 +443,22 @@ c_fn moves fp ip m :=
     uint64_t v_[8]; \
     for (unsigned i_ = 0; i_ < #3; i_++) v_[i_] = *(uint64_t *)((char *)f_ + o_[#3 + i_]); \
     for (unsigned i_ = 0; i_ < #3; i_++) *(uint64_t *)((char *)f_ + o_[i_]) = v_[i_]; #1; })"
-c_fn incN fp o m := "(lean_inc_n(@2, #3), #1)"
-c_fn incRefN fp o m := "(lean_inc_ref_n(@2, #3), #1)"
-c_fn dec fp o := "(lean_dec(@2), #1)"
-c_fn decRef fp o := "(lean_dec_ref(@2), #1)"
-c_fn del fp o := "(lean_del_object(@2), #1)"
-c_fn isExclusive fp o : Bool := "lean_is_exclusive(@2)"
-c_fn objTag fp o := "(uint64_t)lean_obj_tag(@2)"
-c_fn setTag fp o t := "(lean_ctor_set_tag(@2, (uint8_t)#3), #1)"
+c_fn incN fp o m := "(lean_inc_n((lean_object *)#2, #3), #1)"
+c_fn incRefN fp o m := "(lean_inc_ref_n((lean_object *)#2, #3), #1)"
+c_fn dec fp o := "(lean_dec((lean_object *)#2), #1)"
+c_fn decRef fp o := "(lean_dec_ref((lean_object *)#2), #1)"
+c_fn del fp o := "(lean_del_object((lean_object *)#2), #1)"
+@[extern c inline "lean_is_exclusive((lean_object *)#2)"] opaque isExclusive (fp o : UInt64) : Bool
+c_fn objTag fp o := "(uint64_t)lean_obj_tag((lean_object *)#2)"
+c_fn setTag fp o t := "(lean_ctor_set_tag((lean_object *)#2, (uint8_t)#3), #1)"
 c_fn allocCtor fp tag m sz := "(uint64_t)lean_alloc_ctor(#2, #3, #4)"
 c_fn releaseFields fp o m :=
-  "({ for (unsigned i_ = 0; i_ < #3; i_++) lean_ctor_release(@2, i_); #1; })"
+  "({ for (unsigned i_ = 0; i_ < #3; i_++) lean_ctor_release((lean_object *)#2, i_); #1; })"
 c_fn allocClosure fp f ar m := "(uint64_t)lean_alloc_closure((void *)#2, #3, #4)"
 /-- stores the words 4 and 5 of the value stack header `h` as the fixed arguments 1 and 2 of `o` -/
 c_fn setCtx fp o h :=
-  "({ lean_object ** x_ = lean_closure_arg_cptr(@2); uint64_t * h_ = (uint64_t *)#3; \
+  "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#2); \
+    uint64_t * h_ = (uint64_t *)#3; \
     lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
     x_[1] = (lean_object *)h_[4]; x_[2] = (lean_object *)h_[5]; #1; })"
 c_fn boxF64 fp v := "({ double d_; __builtin_memcpy(&d_, &#2, 8); (uint64_t)lean_box_float(d_); })"
@@ -532,26 +466,64 @@ c_fn boxF32 fp v :=
   "({ float f_; uint32_t u_ = (uint32_t)#2; __builtin_memcpy(&f_, &u_, 4); \
     (uint64_t)lean_box_float32(f_); })"
 c_fn unboxF64 fp o :=
-  "({ double d_ = lean_unbox_float(@2); uint64_t v_; __builtin_memcpy(&v_, &d_, 8); v_; })"
+  "({ double d_ = lean_unbox_float((lean_object *)#2); uint64_t v_; \
+    __builtin_memcpy(&v_, &d_, 8); v_; })"
 c_fn unboxF32 fp o :=
-  "({ float f_ = lean_unbox_float32(@2); uint32_t u_; __builtin_memcpy(&u_, &f_, 4); \
-    (uint64_t)u_; })"
-c_fn applyN fp f m off := "(uint64_t)lean_apply_n(@2, #3, (lean_object **)(#1 + #4))"
-c_family apply 1 to 4 := "(uint64_t)lean_apply_$(@2, &)"
-c_fn closureArity fp f := "(uint64_t)lean_closure_arity(@2)"
-c_fn closureNumFixed fp f := "(uint64_t)lean_closure_num_fixed(@2)"
-c_fn closureFun fp f := "(uint64_t)lean_closure_fun(@2)"
-c_fn closureArgs fp f := "(uint64_t)lean_closure_arg_cptr(@2)"
+  "({ float f_ = lean_unbox_float32((lean_object *)#2); uint32_t u_; \
+    __builtin_memcpy(&u_, &f_, 4); (uint64_t)u_; })"
+c_fn applyN fp f m off := "(uint64_t)lean_apply_n((lean_object *)#2, #3, (lean_object **)(#1 + #4))"
+c_fn apply1 fp f a0 := "(uint64_t)lean_apply_1((lean_object *)#2, (lean_object *)#3)"
+c_fn apply2 fp f a0 a1 :=
+  "(uint64_t)lean_apply_2((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
+c_fn apply3 fp f a0 a1 a2 :=
+  "(uint64_t)lean_apply_3((lean_object *)#2, (lean_object *)#3, (lean_object *)#4, \
+    (lean_object *)#5)"
+c_fn apply4 fp f a0 a1 a2 a3 :=
+  "(uint64_t)lean_apply_4((lean_object *)#2, (lean_object *)#3, (lean_object *)#4, \
+    (lean_object *)#5, (lean_object *)#6)"
+c_fn closureArity fp f := "(uint64_t)lean_closure_arity((lean_object *)#2)"
+c_fn closureNumFixed fp f := "(uint64_t)lean_closure_num_fixed((lean_object *)#2)"
+c_fn closureFun fp f := "(uint64_t)lean_closure_fun((lean_object *)#2)"
+c_fn closureArgs fp f := "(uint64_t)lean_closure_arg_cptr((lean_object *)#2)"
 /-- the C function of closures of bytecode functions with `arity ≤ 16` parameters -/
 c_fn cstub arity := "({ extern void * const bc_cstub_table[]; (uint64_t)bc_cstub_table[#1]; })"
-c_fn freeObject fp o := "(lean_free_object(@2), #1)"
+c_fn freeObject fp o := "(lean_free_object((lean_object *)#2), #1)"
 /-- copies the `n` words at `src` to `dst` -/
 c_fn copyWords fp dst src n := "(__builtin_memcpy((void *)#2, (void *)#3, 8 * #4), #1)"
 /-- increments the reference counts of the `n` objects at `a` -/
 c_fn incWords fp a n :=
   "({ for (size_t i_ = 0; i_ < #3; i_++) lean_inc(((lean_object **)#2)[i_]); #1; })"
 c_fn helper fp f c := "((uint64_t (*)(uint64_t, uint64_t *))#2)(#3, (uint64_t *)#1)"
-c_family ncall 0 to 12 := "((uint64_t (*)(~))#2)(%)"
+c_fn ncall0 fp f := "((uint64_t (*)(void))#2)()"
+c_fn ncall1 fp f a0 := "((uint64_t (*)(uint64_t))#2)(#3)"
+c_fn ncall2 fp f a0 a1 := "((uint64_t (*)(uint64_t, uint64_t))#2)(#3, #4)"
+c_fn ncall3 fp f a0 a1 a2 := "((uint64_t (*)(uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5)"
+c_fn ncall4 fp f a0 a1 a2 a3 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6)"
+c_fn ncall5 fp f a0 a1 a2 a3 a4 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7)"
+c_fn ncall6 fp f a0 a1 a2 a3 a4 a5 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, \
+    #7, #8)"
+c_fn ncall7 fp f a0 a1 a2 a3 a4 a5 a6 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, \
+    #4, #5, #6, #7, #8, #9)"
+c_fn ncall8 fp f a0 a1 a2 a3 a4 a5 a6 a7 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
+    uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10)"
+c_fn ncall9 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
+    uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11)"
+c_fn ncall10 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
+    uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11, #12)"
+c_fn ncall11 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
+    uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13)"
+c_fn ncall12 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 :=
+  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
+    uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, \
+    #14)"
 c_fn linkCall fp rt :=
   "({ extern uint64_t bc_link_call(void *, uint64_t *); \
     bc_link_call((void *)#2, (uint64_t *)#1); })"
@@ -561,12 +533,12 @@ c_fn linkCall fp rt :=
 @[extern "lean_bc_ext"] opaque ext (fp ip : UInt64) : UInt64
 /-- throws a stack space exception if the offset `cfp &&& offMask` is greater than `limit` -/
 c_fn checkStack fp cfp offMask limit :=
-  "({ extern void bc_stack_overflow(void) __attribute__((noreturn)); \
-    if (__builtin_expect((#2 & #3) > #4, 0)) bc_stack_overflow(); #1; })"
+  "({ if (__builtin_expect((#2 & #3) > #4, 0)) { \
+    extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"
 /-- throws a stack space exception if the native stack pointer is below `limit` -/
 c_fn checkNativeStack fp limit :=
-  "({ extern void bc_stack_overflow(void) __attribute__((noreturn)); \
-    if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #2, 0)) bc_stack_overflow(); #1; })"
+  "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #2, 0)) { \
+    extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"
 c_fn unreachable fp := "(lean_internal_panic_unreachable(), (uint64_t)0)"
 /-- the address `bc_rt_table + off` -/
 c_fn rtTableAt off := "({ extern char * bc_rt_table; (uint64_t)(bc_rt_table + #1); })"
@@ -574,6 +546,51 @@ c_fn ldAcquire a := "__atomic_load_n((uint64_t *)(#1), __ATOMIC_ACQUIRE)"
 @[inline] def rtOf (i : UInt64) : UInt64 := rtTableAt (rtSize * i)
 @[inline] def rtCode (rt : UInt64) : UInt64 := ldAcquire rt
 @[inline] def rtConsts (rt : UInt64) : UInt64 := ldAcquire (rt + rtConstsOff)
+
+c_fn natAdd fp a0 a1 := "(uint64_t)lean_nat_add((lean_object *)#2, (lean_object *)#3)"
+c_fn natSub fp a0 a1 := "(uint64_t)lean_nat_sub((lean_object *)#2, (lean_object *)#3)"
+c_fn natDecEq fp a0 a1 := "(uint64_t)lean_nat_dec_eq((lean_object *)#2, (lean_object *)#3)"
+c_fn natDecLt fp a0 a1 := "(uint64_t)lean_nat_dec_lt((lean_object *)#2, (lean_object *)#3)"
+c_fn natDecLe fp a0 a1 := "(uint64_t)lean_nat_dec_le((lean_object *)#2, (lean_object *)#3)"
+c_fn uint32Add fp a0 a1 := "(uint64_t)lean_uint32_add((uint32_t)#2, (uint32_t)#3)"
+c_fn uint32Sub fp a0 a1 := "(uint64_t)lean_uint32_sub((uint32_t)#2, (uint32_t)#3)"
+c_fn uint32DecEq fp a0 a1 := "(uint64_t)lean_uint32_dec_eq((uint32_t)#2, (uint32_t)#3)"
+c_fn uint32DecLt fp a0 a1 := "(uint64_t)lean_uint32_dec_lt((uint32_t)#2, (uint32_t)#3)"
+c_fn uint32ToNat fp a0 := "(uint64_t)lean_uint32_to_nat((uint32_t)#2)"
+c_fn uint64DecEq fp a0 a1 := "(uint64_t)lean_uint64_dec_eq(#2, #3)"
+c_fn uint64DecLt fp a0 a1 := "(uint64_t)lean_uint64_dec_lt(#2, #3)"
+c_fn unboxUInt64 fp a0 := "(uint64_t)lean_unbox_uint64((lean_object *)#2)"
+c_fn boxUInt64 fp a0 := "(uint64_t)lean_box_uint64(#2)"
+c_fn arrayGetSize fp a0 := "(uint64_t)lean_array_get_size((lean_object *)#2)"
+c_fn arrayGetBorrowed fp a0 a1 a2 :=
+  "(uint64_t)lean_array_get_borrowed((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
+c_fn arrayFGetBorrowed fp a0 a1 :=
+  "(uint64_t)lean_array_fget_borrowed((lean_object *)#2, (lean_object *)#3)"
+c_fn stringLength fp a0 := "(uint64_t)lean_string_length((lean_object *)#2)"
+c_fn natMul fp a0 a1 := "(uint64_t)lean_nat_mul((lean_object *)#2, (lean_object *)#3)"
+c_fn natMod fp a0 a1 := "(uint64_t)lean_nat_mod((lean_object *)#2, (lean_object *)#3)"
+c_fn intDecEq fp a0 a1 := "(uint64_t)lean_int_dec_eq((lean_object *)#2, (lean_object *)#3)"
+c_fn uint32Mul fp a0 a1 := "(uint64_t)lean_uint32_mul((uint32_t)#2, (uint32_t)#3)"
+c_fn uint32ShiftRight fp a0 a1 := "(uint64_t)lean_uint32_shift_right((uint32_t)#2, (uint32_t)#3)"
+c_fn uint32DecLe fp a0 a1 := "(uint64_t)lean_uint32_dec_le((uint32_t)#2, (uint32_t)#3)"
+c_fn uint64Add fp a0 a1 := "(uint64_t)lean_uint64_add(#2, #3)"
+c_fn uint64Mul fp a0 a1 := "(uint64_t)lean_uint64_mul(#2, #3)"
+c_fn uint64Xor fp a0 a1 := "(uint64_t)lean_uint64_xor(#2, #3)"
+c_fn uint64ShiftRight fp a0 a1 := "(uint64_t)lean_uint64_shift_right(#2, #3)"
+c_fn uint64ToUSize fp a0 := "(uint64_t)lean_uint64_to_usize(#2)"
+c_fn usizeAdd fp a0 a1 := "(uint64_t)lean_usize_add((size_t)#2, (size_t)#3)"
+c_fn usizeSub fp a0 a1 := "(uint64_t)lean_usize_sub((size_t)#2, (size_t)#3)"
+c_fn usizeLAnd fp a0 a1 := "(uint64_t)lean_usize_land((size_t)#2, (size_t)#3)"
+c_fn usizeDecLt fp a0 a1 := "(uint64_t)lean_usize_dec_lt((size_t)#2, (size_t)#3)"
+c_fn usizeOfNat fp a0 := "(uint64_t)lean_usize_of_nat((lean_object *)#2)"
+c_fn arrayUGetBorrowed fp a0 a1 :=
+  "(uint64_t)lean_array_uget_borrowed((lean_object *)#2, (size_t)#3)"
+c_fn arrayUSet fp a0 a1 a2 :=
+  "(uint64_t)lean_array_uset((lean_object *)#2, (size_t)#3, (lean_object *)#4)"
+c_fn arraySet fp a0 a1 a2 :=
+  "(uint64_t)lean_array_set((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
+c_fn arraySwap fp a0 a1 a2 :=
+  "(uint64_t)lean_array_swap((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
 
 /-- the value stack header is at `fp &&& stackMask` -/
 abbrev stackMask : UInt64 := ~~~(stackSize - 1)
@@ -605,8 +622,9 @@ the instruction after the current one, which has `n` operands, and its result go
 
 /--
 The `bc_rt` of the closure `f` that `papply_m` applies if the op can enter its bytecode, else `0`.
-The op enters the bytecode if `f` is a closure of a bytecode function with `m` missing arguments, for
-the environment and options of the current interpreter (words 4 and 5 of the value stack header).
+The op enters the bytecode if `f` is a closure of a bytecode function with `m` missing arguments,
+for the environment and options of the current interpreter (words 4 and 5 of the value stack
+header).
 The fixed arguments of such a closure are `[index, env, opts, args...]`, see `bc_call_closure`.
 -/
 @[inline] def papplyRt (fp f m : UInt64) : UInt64 :=
@@ -636,7 +654,8 @@ closure is consumed as by `lean_apply_m`. -/
     else Raw.decRef (incWords fp (xs + 24) n) f
   s.call fp cfp rt (3 + m.toNat)
 
-@[inline] instance : Machine Prim Regs where
+@[inline] instance : Machine Regs where
+  op s := readOp s.ip
   opnd := Regs.opnd
   next s n := { s with ip := s.ip + 4 * (opWords + n.toUInt64) }
   jump s i := { s with ip := jumpBy s.ip (s.ip + 4 * (opWords + i.toUInt64)) }
@@ -668,16 +687,33 @@ closure is consumed as by `lean_apply_m`. -/
     s.withResult (if single then boxF32 s.fp v else boxF64 s.fp v)
   unboxFloat s o single := if single then unboxF32 s.fp o else unboxF64 s.fp o
   applyN s f m off := s.withResult (Raw.applyN s.fp f m off)
-  apply s f m args := s.withResult (Raw.apply s.fp f m args)
+  apply s f m x :=
+    s.withResult <| match m with
+      | .a1 => apply1 s.fp f (x 0) | .a2 => apply2 s.fp f (x 0) (x 1)
+      | .a3 => apply3 s.fp f (x 0) (x 1) (x 2) | _ => apply4 s.fp f (x 0) (x 1) (x 2) (x 3)
   canApplyFast s m := papplyRt s.fp (ld64 s.fp (s.fp + s.opnd 1)) m.toNat.toUInt64 != 0
   applyFast := Regs.applyFast
   sync s off := s.withFp (st64 s.fp (s.fp &&& stackMask) (s.fp + off))
   helper s f c := s.withResult (Raw.helper s.fp f c)
-  ncall s f m w args :=
-    let r := Raw.ncall s.fp f m args
+  ncall s f m w x :=
+    let r := match m with
+      | .a0 => ncall0 s.fp f
+      | .a1 => ncall1 s.fp f (x 0)
+      | .a2 => ncall2 s.fp f (x 0) (x 1)
+      | .a3 => ncall3 s.fp f (x 0) (x 1) (x 2)
+      | .a4 => ncall4 s.fp f (x 0) (x 1) (x 2) (x 3)
+      | .a5 => ncall5 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4)
+      | .a6 => ncall6 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
+      | .a7 => ncall7 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6)
+      | .a8 => ncall8 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7)
+      | .a9 => ncall9 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8)
+      | .a10 => ncall10 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9)
+      | .a11 => ncall11 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
+      | .a12 => ncall12 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
+        (x 11)
     let r := match w with
       | .b8 => r | .b4 => r &&& 0xffffffff | .b2 => r &&& 0xffff | .b1 => r &&& 0xff
-    (s.withFp (after r s.fp), r)
+    s.withResult r
   ext s := { s with ip := Raw.ext s.fp s.ip }
   isConstLoaded s i :=
     let h := s.fp &&& stackMask
@@ -700,11 +736,40 @@ closure is consumed as by `lean_apply_m`. -/
   enterLinked s := s.enter s.fp (s.ip - rtLinkOff)
   linkCall s := s.withResult (Raw.linkCall s.fp (s.ip - rtLinkOff))
   unreachable s := Raw.unreachable s.fp
-  prim s p args := s.withResult (Raw.prim s.fp p args)
+  prim s p x :=
+    s.withResult <| match p with
+      | .natAdd => Raw.natAdd s.fp (x 0) (x 1) | .natSub => Raw.natSub s.fp (x 0) (x 1)
+      | .natDecEq => Raw.natDecEq s.fp (x 0) (x 1) | .natDecLt => Raw.natDecLt s.fp (x 0) (x 1)
+      | .natDecLe => Raw.natDecLe s.fp (x 0) (x 1) | .uint32Add => Raw.uint32Add s.fp (x 0) (x 1)
+      | .uint32Sub => Raw.uint32Sub s.fp (x 0) (x 1)
+      | .uint32DecEq => Raw.uint32DecEq s.fp (x 0) (x 1)
+      | .uint32DecLt => Raw.uint32DecLt s.fp (x 0) (x 1)
+      | .uint32ToNat => Raw.uint32ToNat s.fp (x 0)
+      | .uint64DecEq => Raw.uint64DecEq s.fp (x 0) (x 1)
+      | .uint64DecLt => Raw.uint64DecLt s.fp (x 0) (x 1)
+      | .unboxUInt64 => Raw.unboxUInt64 s.fp (x 0) | .boxUInt64 => Raw.boxUInt64 s.fp (x 0)
+      | .arrayGetSize => Raw.arrayGetSize s.fp (x 0)
+      | .arrayGetBorrowed => Raw.arrayGetBorrowed s.fp (x 0) (x 1) (x 2)
+      | .arrayFGetBorrowed => Raw.arrayFGetBorrowed s.fp (x 0) (x 1)
+      | .stringLength => Raw.stringLength s.fp (x 0) | .natMul => Raw.natMul s.fp (x 0) (x 1)
+      | .natMod => Raw.natMod s.fp (x 0) (x 1) | .intDecEq => Raw.intDecEq s.fp (x 0) (x 1)
+      | .uint32Mul => Raw.uint32Mul s.fp (x 0) (x 1)
+      | .uint32ShiftRight => Raw.uint32ShiftRight s.fp (x 0) (x 1)
+      | .uint32DecLe => Raw.uint32DecLe s.fp (x 0) (x 1)
+      | .uint64Add => Raw.uint64Add s.fp (x 0) (x 1) | .uint64Mul => Raw.uint64Mul s.fp (x 0) (x 1)
+      | .uint64Xor => Raw.uint64Xor s.fp (x 0) (x 1)
+      | .uint64ShiftRight => Raw.uint64ShiftRight s.fp (x 0) (x 1)
+      | .uint64ToUSize => Raw.uint64ToUSize s.fp (x 0) | .usizeAdd => Raw.usizeAdd s.fp (x 0) (x 1)
+      | .usizeSub => Raw.usizeSub s.fp (x 0) (x 1) | .usizeLAnd => Raw.usizeLAnd s.fp (x 0) (x 1)
+      | .usizeDecLt => Raw.usizeDecLt s.fp (x 0) (x 1) | .usizeOfNat => Raw.usizeOfNat s.fp (x 0)
+      | .arrayUGetBorrowed => Raw.arrayUGetBorrowed s.fp (x 0) (x 1)
+      | .arrayUSet => Raw.arrayUSet s.fp (x 0) (x 1) (x 2)
+      | .arraySet => Raw.arraySet s.fp (x 0) (x 1) (x 2)
+      | .arraySwap => Raw.arraySwap s.fp (x 0) (x 1) (x 2)
 
 @[export lean_bc_run]
 partial def run (fp ip kp base : UInt64) : UInt64 :=
-  step (readOp ip) (⟨fp, ip, kp, base⟩ : Regs) (fun s => run s.fp s.ip s.kp s.base) id
+  step (σ := Regs) ⟨fp, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
 
 /-- a call from C: checks both stacks, then runs the bytecode with `base = fp` -/
 @[export lean_bc_enter]

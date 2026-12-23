@@ -181,10 +181,10 @@ expr mk_Prop() { return *g_Prop; }
 // Auxiliary constructors and accessors
 
 expr mk_app(expr const & f, size_t num_args, expr const * args) {
-    expr r = f;
+    obj_arg r = f.to_obj_arg();
     for (size_t i = 0; i < num_args; i++)
-        r = mk_app(r, args[i]);
-    return r;
+        r = lean_expr_mk_app(r, args[i].to_obj_arg());
+    return expr(r);
 }
 
 expr mk_app(size_t num_args, expr const * args) {
@@ -193,13 +193,10 @@ expr mk_app(size_t num_args, expr const * args) {
 }
 
 expr mk_rev_app(expr const & f, size_t num_args, expr const * args) {
-    expr r = f;
-    size_t i = num_args;
-    while (i > 0) {
-        --i;
-        r = mk_app(r, args[i]);
-    }
-    return r;
+    obj_arg r = f.to_obj_arg();
+    while (num_args > 0)
+        r = lean_expr_mk_app(r, args[--num_args].to_obj_arg());
+    return expr(r);
 }
 
 expr const & get_app_args(expr const & e, buffer<expr> & args) {

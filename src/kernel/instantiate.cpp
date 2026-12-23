@@ -6,35 +6,70 @@ Author: Leonardo de Moura
 */
 #include <algorithm>
 #include <limits>
+#include <type_traits>
 #include "kernel/replace_fn.h"
 #include "kernel/declaration.h"
 #include "kernel/kernel_exception.h"
 #include "kernel/instantiate.h"
 
 namespace lean {
+/** \brief Instantiate `n` loose bound variables starting at index `start`.
+
+    The C++ and Lean entry points each support forward and reverse substitution.
+    `F` is the type of the accessor `get(i)`. The C++ callers return a reference to an
+    element of an `expr` array. The Lean callers use `TO_REF` to borrow an element of
+    an `Array Expr`. The range variants pass a slice of that array to the same code.
+
+    Under `offset` binders, variable `#(start + offset + j)` is replaced by `subst(j)`
+    lifted by `offset`, for `0 <= j < n`. The template parameter `reverse` selects
+    `get(n - j - 1)` instead of `get(j)`. Only the forward C++ entry point takes a
+    starting index. For the other callers, the default `Start` encodes zero in the
+    type so it remains a compile-time constant inside the recursive callbacks.
+
+    `replace_tpl` runs the second lambda (`skip`) before consulting the cache. It can
+    return the input unchanged or borrow the answer directly from the substitution
+    array. We can borrow `subst(j)` when `offset` is zero or the argument has no
+    loose bound variables, since lifting has no effect in either case.
+
+    For example, take `fun x => f #1 #1` with `start = 0`. If the argument is `17`,
+    both occurrences of `#1` can reuse the same `17` directly. If the argument is
+    `#0`, we must lift it to `#1` to avoid capture by `x`. In this case `skip` returns
+    `nullptr`. The first lambda performs the lift, and the traversal can cache the
+    result if the two occurrences share the same node. */
+template<bool reverse, typename F, typename Start = std::integral_constant<unsigned, 0>>
+static expr instantiate_core(expr const & a, size_t n, F const & get, Start start = {}) {
+    auto subst = [=](unsigned j) -> expr const & { return get(reverse ? n - j - 1 : j); };
+    return replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
+            if (!is_bvar(m)) return none_expr();
+            // A bound variable's range is its index plus one. The skip test ensures idx >= start + offset.
+            unsigned idx = get_loose_bvar_range(m) - 1;
+            lean_assert(bvar_idx(m) == idx && idx >= start + offset);
+            unsigned j = idx - (start + offset);
+            if (j < n)
+                return some_expr(lift_loose_bvars(subst(j), offset));
+            return some_expr(mk_bvar(idx - n));
+        }, true, [=](expr const & m, unsigned offset) -> expr const * {
+            // The initial start and every sum at which we descend fit in the 20-bit range.
+            // Descending through a binder adds at most one, so the sum fits in unsigned.
+            unsigned first = start + offset;
+            unsigned range = get_loose_bvar_range(m);
+            if (first >= range) return &m;
+            if (is_bvar(m)) {
+                unsigned j = range - 1 - first;
+                if (j < n) {
+                    expr const & v = subst(j);
+                    if (offset == 0 || !has_loose_bvars(v)) return &v;
+                }
+            }
+            return nullptr;
+        });
+}
+
 expr instantiate(expr const & a, size_t start, size_t n, expr const * subst) {
     if (start >= get_loose_bvar_range(a) || n == 0)
         return a;
-    // The loose bvar range has 20 bits. Narrowing keeps the arithmetic of this hot traversal at 32 bits.
-    unsigned s = static_cast<unsigned>(start);
-    return replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
-            unsigned s1 = s + offset;
-            if (is_bvar(m)) {
-                nat const & vidx = bvar_idx(m);
-                if (vidx >= s1) {
-                    size_t h = s1 + n;
-                    if (h < s1 /* overflow, h is bigger than any vidx */ || (vidx.is_small() && vidx.get_small_value() < h)) {
-                        return some_expr(lift_loose_bvars(subst[vidx.get_small_value() - s1], offset));
-                    } else {
-                        return some_expr(mk_bvar(vidx - nat(n)));
-                    }
-                }
-            }
-            return none_expr();
-        }, true, [=](expr const & m, unsigned offset) {
-            unsigned s1 = s + offset;
-            return s1 < s || s1 >= get_loose_bvar_range(m);
-        });
+    return instantiate_core<false>(a, n, [=](size_t i) -> expr const & { return subst[i]; },
+                                   static_cast<unsigned>(start));
 }
 
 expr instantiate(expr const & e, size_t n, expr const * s) { return instantiate(e, 0, n, s); }
@@ -58,21 +93,9 @@ static object * lean_expr_instantiate_core(b_obj_arg a0, size_t n, object** subs
         lean_inc(a0);
         return a0;
     }
-    expr r = replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
-            if (is_bvar(m)) {
-                nat const & vidx = bvar_idx(m);
-                if (vidx >= offset) {
-                    size_t h = offset + n;
-                    if (h < offset /* overflow, h is bigger than any vidx */ || (vidx.is_small() && vidx.get_small_value() < h)) {
-                        object * v = subst[vidx.get_small_value() - offset];
-                        return some_expr(lift_loose_bvars(TO_REF(expr, v), offset));
-                    } else {
-                        return some_expr(mk_bvar(vidx - nat(n)));
-                    }
-                }
-            }
-            return none_expr();
-        }, true, [](expr const & m, unsigned offset) { return offset >= get_loose_bvar_range(m); });
+    expr r = instantiate_core<false>(a, n, [=](size_t i) -> expr const & {
+        return TO_REF(expr, subst[i]);
+    });
     return r.steal();
 }
 
@@ -97,20 +120,7 @@ extern "C" LEAN_EXPORT object * lean_expr_instantiate_range(b_obj_arg a, b_obj_a
 expr instantiate_rev(expr const & a, size_t n, expr const * subst) {
     if (!has_loose_bvars(a))
         return a;
-    return replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
-            if (is_bvar(m)) {
-                nat const & vidx = bvar_idx(m);
-                if (vidx >= offset) {
-                    size_t h = offset + n;
-                    if (h < offset /* overflow, h is bigger than any vidx */ || (vidx.is_small() && vidx.get_small_value() < h)) {
-                        return some_expr(lift_loose_bvars(subst[n - (vidx.get_small_value() - offset) - 1], offset));
-                    } else {
-                        return some_expr(mk_bvar(vidx - nat(n)));
-                    }
-                }
-            }
-            return none_expr();
-        }, true, [](expr const & m, unsigned offset) { return offset >= get_loose_bvar_range(m); });
+    return instantiate_core<true>(a, n, [=](size_t i) -> expr const & { return subst[i]; });
 }
 
 static object * lean_expr_instantiate_rev_core(object * a0, size_t n, object ** subst) {
@@ -119,21 +129,9 @@ static object * lean_expr_instantiate_rev_core(object * a0, size_t n, object ** 
         lean_inc(a0);
         return a0;
     }
-    expr r = replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
-            if (is_bvar(m)) {
-                nat const & vidx = bvar_idx(m);
-                if (vidx >= offset) {
-                    size_t h = offset + n;
-                    if (h < offset /* overflow, h is bigger than any vidx */ || (vidx.is_small() && vidx.get_small_value() < h)) {
-                        object * v = subst[n - (vidx.get_small_value() - offset) - 1];
-                        return some_expr(lift_loose_bvars(TO_REF(expr, v), offset));
-                    } else {
-                        return some_expr(mk_bvar(vidx - nat(n)));
-                    }
-                }
-            }
-            return none_expr();
-        }, true, [](expr const & m, unsigned offset) { return offset >= get_loose_bvar_range(m); });
+    expr r = instantiate_core<true>(a, n, [=](size_t i) -> expr const & {
+        return TO_REF(expr, subst[i]);
+    });
     return r.steal();
 }
 

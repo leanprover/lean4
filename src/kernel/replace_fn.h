@@ -129,6 +129,22 @@ struct replace_skip_none {
     bool operator()(expr const &, unsigned) const { return false; }
 };
 
+/** \brief Top-down expression replacement with an optional cache for shared subterms.
+
+    Both callbacks receive a subterm `e` and the number of binders `offset` crossed
+    since the root. The same subterm can have different replacements at different
+    depths, so the cache key includes both the address of `e` and `offset`.
+
+    `F` is the type of the replacement function. If `f(e, offset)` returns
+    `some_expr(r)`, use `r` without visiting the children of `e`. If it returns
+    `none_expr()`, recursively replace the children and update `e`.
+
+    `S` is the type of the optional shortcut `skip`. It runs before the cache lookup
+    and before `f`. A Boolean shortcut can return `true` to reuse `e`. A pointer
+    shortcut can return a borrowed `expr const *` to an existing result, for example
+    an entry in a substitution array. The pointer must remain valid until the caller
+    copies the `expr` handle. Either shortcut must agree with the full traversal.
+    Returning `false` or `nullptr` continues with the usual lookup and visit. */
 template<typename F, typename S>
 class replace_rec_fn {
     replace_cache m_cache;
@@ -145,9 +161,12 @@ class replace_rec_fn {
         return r;
     }
 
+    static expr const * reuse(expr const & e, bool skip) { return skip ? &e : nullptr; }
+    static expr const * reuse(expr const &, expr const * r) { return r; }
+
     LEAN_ALWAYS_INLINE expr apply(expr const & e, unsigned offset) {
-        if (m_skip(e, offset))
-            return e;
+        if (expr const * r = reuse(e, m_skip(e, offset)))
+            return *r;
         return apply_core(e, offset);
     }
 
@@ -199,15 +218,14 @@ public:
 
     expr operator()(expr const & e) {
         // The root can only occur once in its own traversal.
-        if (m_skip(e, 0))
-            return e;
+        if (expr const * r = reuse(e, m_skip(e, 0)))
+            return *r;
         return visit(e, 0, false);
     }
 };
 
 /** \brief `replace` for a statically known `f`, avoiding the `std::function` indirection at every visited node.
-    `skip(m, offset)` may only hold if `f(m, offset)` is `m` itself; such subterms are returned without
-    consulting or filling the cache, which costs more than `f`'s own early exit. */
+    See `replace_rec_fn` for the contracts of `f` and `skip`. */
 template<typename F, typename S = replace_skip_none>
 expr replace_tpl(expr const & e, F const & f, bool use_cache = true, S const & skip = S()) {
     return replace_rec_fn<F, S>(f, skip, use_cache)(e);

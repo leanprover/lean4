@@ -3,6 +3,8 @@
 # flags of the library `Lean`.
 [ "$(uname -sm)" = "Linux x86_64" ] || exit 0
 leanc --version 2>&1 | grep -q clang || exit 0
+# sanitizers change the control flow
+! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
 
 flags="$(awk '/^\[\[/ {lib = 0} /^name = "Lean"$/ {lib = 1} lib && /^moreLeancArgs = / {gsub(/^[^[]*\[|\].*$|[",]/, ""); print}' "$BUILD_DIR/lakefile.toml")"
 lean -R "$SRC_DIR" -c "$TMP_DIR"/loop.c "$SRC_DIR/Lean/Compiler/IR/BytecodeLoop.lean" || fail "Failed to compile the loop to C"

@@ -10,6 +10,8 @@ public import Init.Data.UInt.Basic
 import Init.Data.Float
 import Init.Data.Hashable
 meta import Init.Meta
+meta import Init.Data.ToString.Macro
+meta import Init.Data.String.Defs
 
 /-!
 The loop of the bytecode interpreter, see `src/library/ir_bytecode.h`. `step` defines the meaning of
@@ -32,22 +34,25 @@ gives the operands of each op.
 public inductive Op where
   | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16 | store8
   | proj_inc | alloc_ctor | set_tag | reset | inc | inc_n | inc_ref | inc_ref_n | dec | dec_ref
-  | del | is_shared | is_tagged_ptr | box | unbox | jmp | br_eq | br_ne | br_tag_eq | br_tag_ne
+  | del | is_shared | is_tagged_ptr | box | unbox | unbox8 | unbox16 | jmp | br_eq | br_ne
+  | br_tag_eq | br_tag_ne
   | br_scalar | ret | reti | unreachable | call | tailcall | pcall1 | pcall2 | pcall3 | pcall4
   | pcall5 | pcall6 | pcall7 | pcall8 | apply_n | papply_1 | papply_2 | papply_3 | papply_4
   | alloc_closure | set_ctx | ldconst | link | helper | jmp_mov1 | jmp_mov2 | jmp_mov3 | jmp_mov4
   | jmp_mov5 | jmp_mov6 | jmp_mov7 | jmp_mov8 | tailcall_mov1 | tailcall_mov2 | tailcall_mov3
   | tailcall_mov4 | tailcall_mov5 | tailcall_mov6 | tailcall_mov7 | tailcall_mov8 | ctor1 | ctor2
   | ctor3 | ctor4 | ctor5 | ctor6 | ctor7 | ctor8 | reuse1 | reuse2 | reuse3 | reuse4 | reuse5
-  | reuse6 | reuse7 | reuse8 | box_float | unbox_float | box_float32 | unbox_float32 | ncall0_u64
-  | ncall0_u32 | ncall0_u16 | ncall0_u8 | ncall1_u64 | ncall1_u32 | ncall1_u16 | ncall1_u8
-  | ncall2_u64 | ncall2_u32 | ncall2_u16 | ncall2_u8 | ncall3_u64 | ncall3_u32 | ncall3_u16
-  | ncall3_u8 | ncall4_u64 | ncall4_u32 | ncall4_u16 | ncall4_u8 | ncall5_u64 | ncall5_u32
-  | ncall5_u16 | ncall5_u8 | ncall6_u64 | ncall6_u32 | ncall6_u16 | ncall6_u8 | ncall7_u64
-  | ncall7_u32 | ncall7_u16 | ncall7_u8 | ncall8_u64 | ncall8_u32 | ncall8_u16 | ncall8_u8
-  | ncall9_u64 | ncall9_u32 | ncall9_u16 | ncall9_u8 | ncall10_u64 | ncall10_u32 | ncall10_u16
-  | ncall10_u8 | ncall11_u64 | ncall11_u32 | ncall11_u16 | ncall11_u8 | ncall12_u64 | ncall12_u32
-  | ncall12_u16 | ncall12_u8 | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
+  | reuse6 | reuse7 | reuse8 | box_float | unbox_float | box_float32 | unbox_float32 | ncall0_obj
+  | ncall0_u64 | ncall0_u32 | ncall0_u16 | ncall0_u8 | ncall1_obj | ncall1_u64 | ncall1_u32
+  | ncall1_u16 | ncall1_u8 | ncall2_obj | ncall2_u64 | ncall2_u32 | ncall2_u16 | ncall2_u8
+  | ncall3_obj | ncall3_u64 | ncall3_u32 | ncall3_u16 | ncall3_u8 | ncall4_obj | ncall4_u64
+  | ncall4_u32 | ncall4_u16 | ncall4_u8 | ncall5_obj | ncall5_u64 | ncall5_u32 | ncall5_u16
+  | ncall5_u8 | ncall6_obj | ncall6_u64 | ncall6_u32 | ncall6_u16 | ncall6_u8 | ncall7_obj
+  | ncall7_u64 | ncall7_u32 | ncall7_u16 | ncall7_u8 | ncall8_obj | ncall8_u64 | ncall8_u32
+  | ncall8_u16 | ncall8_u8 | ncall9_obj | ncall9_u64 | ncall9_u32 | ncall9_u16 | ncall9_u8
+  | ncall10_obj | ncall10_u64 | ncall10_u32 | ncall10_u16 | ncall10_u8 | ncall11_obj | ncall11_u64
+  | ncall11_u32 | ncall11_u16 | ncall11_u8 | ncall12_obj | ncall12_u64 | ncall12_u32 | ncall12_u16
+  | ncall12_u8 | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
   | uint32Sub | uint32DecEq | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64
   | boxUInt64 | arrayGetSize | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod
   | intDecEq | uint32Mul | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor
@@ -143,8 +148,11 @@ class Machine (σ : Type) where
   sync : σ → (off : UInt64) → σ
   /-- the C function `f` with the constant `c` and the frame, see `bc_helpers` -/
   helper : σ → (f c : UInt64) → σ × UInt64
-  /-- the native function `f` on the arguments `args i` for `i < m`, with a result of width `w` -/
-  ncall : σ → (f : UInt64) → (m : Arity) → (w : Width) → (args : Nat → UInt64) → σ × UInt64
+  /--
+  the native function `f` on the objects or integers `args i` for `i < m`; the result is an integer of
+  width `w`, or an object for `none`
+  -/
+  ncall : σ → (f : UInt64) → (m : Arity) → (w : Option Width) → (args : Nat → UInt64) → σ × UInt64
   /-- whether the constant site `i` holds its value, see `ldconst` -/
   isConstLoaded : σ → (i : UInt64) → Bool
   loadedConst : σ → (i : UInt64) → UInt64
@@ -256,7 +264,7 @@ variable {σ : Type} [Machine σ] {α : Type}
   let s := s; tailCall (moveSlots s m.toNat) (opnd s (2 * m.toNat))
 
 /-- `ncallm_w A E X0 … F` -/
-@[macro_inline] def ncallOp (s : σ) (m : Arity) (w : Width) : σ :=
+@[macro_inline] def ncallOp (s : σ) (m : Arity) (w : Option Width) : σ :=
   let s := s
   let s := sync s (opnd s 1)
   setA (3 + m.toNat) (ncall s (const s (opnd s (2 + m.toNat))) m w (slotFrom s 2))
@@ -299,7 +307,9 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .is_shared => k <| put s 2 (toU64 !(isExclusive s (slotOf s 1)))
   | .is_tagged_ptr => k <| put s 2 (toU64 !(isScalar (slotOf s 1)))
   | .box => k <| put s 2 (box (slotOf s 1))
-  | .unbox => k <| put s 2 (slotOf s 1 >>> 1)
+  | .unbox => k <| put s 2 (slotOf s 1 >>> 1).toUInt32.toUInt64
+  | .unbox8 => k <| put s 2 (slotOf s 1 >>> 1).toUInt8.toUInt64
+  | .unbox16 => k <| put s 2 (slotOf s 1 >>> 1).toUInt16.toUInt64
   | .jmp => k <| jump s 0
   | .br_eq => branch s (slotOf s 0 == opnd s 1) k
   | .br_ne => branch s (slotOf s 0 != opnd s 1) k
@@ -349,32 +359,45 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .unbox_float => k <| put s 2 (unboxFloat s (slotOf s 1) false)
   | .box_float32 => k <| setA 2 (boxFloat s (slotOf s 1) true)
   | .unbox_float32 => k <| put s 2 (unboxFloat s (slotOf s 1) true)
-  | .ncall0_u64 => k <| ncallOp s .a0 .b8 | .ncall0_u32 => k <| ncallOp s .a0 .b4
-  | .ncall0_u16 => k <| ncallOp s .a0 .b2 | .ncall0_u8 => k <| ncallOp s .a0 .b1
-  | .ncall1_u64 => k <| ncallOp s .a1 .b8 | .ncall1_u32 => k <| ncallOp s .a1 .b4
-  | .ncall1_u16 => k <| ncallOp s .a1 .b2 | .ncall1_u8 => k <| ncallOp s .a1 .b1
-  | .ncall2_u64 => k <| ncallOp s .a2 .b8 | .ncall2_u32 => k <| ncallOp s .a2 .b4
-  | .ncall2_u16 => k <| ncallOp s .a2 .b2 | .ncall2_u8 => k <| ncallOp s .a2 .b1
-  | .ncall3_u64 => k <| ncallOp s .a3 .b8 | .ncall3_u32 => k <| ncallOp s .a3 .b4
-  | .ncall3_u16 => k <| ncallOp s .a3 .b2 | .ncall3_u8 => k <| ncallOp s .a3 .b1
-  | .ncall4_u64 => k <| ncallOp s .a4 .b8 | .ncall4_u32 => k <| ncallOp s .a4 .b4
-  | .ncall4_u16 => k <| ncallOp s .a4 .b2 | .ncall4_u8 => k <| ncallOp s .a4 .b1
-  | .ncall5_u64 => k <| ncallOp s .a5 .b8 | .ncall5_u32 => k <| ncallOp s .a5 .b4
-  | .ncall5_u16 => k <| ncallOp s .a5 .b2 | .ncall5_u8 => k <| ncallOp s .a5 .b1
-  | .ncall6_u64 => k <| ncallOp s .a6 .b8 | .ncall6_u32 => k <| ncallOp s .a6 .b4
-  | .ncall6_u16 => k <| ncallOp s .a6 .b2 | .ncall6_u8 => k <| ncallOp s .a6 .b1
-  | .ncall7_u64 => k <| ncallOp s .a7 .b8 | .ncall7_u32 => k <| ncallOp s .a7 .b4
-  | .ncall7_u16 => k <| ncallOp s .a7 .b2 | .ncall7_u8 => k <| ncallOp s .a7 .b1
-  | .ncall8_u64 => k <| ncallOp s .a8 .b8 | .ncall8_u32 => k <| ncallOp s .a8 .b4
-  | .ncall8_u16 => k <| ncallOp s .a8 .b2 | .ncall8_u8 => k <| ncallOp s .a8 .b1
-  | .ncall9_u64 => k <| ncallOp s .a9 .b8 | .ncall9_u32 => k <| ncallOp s .a9 .b4
-  | .ncall9_u16 => k <| ncallOp s .a9 .b2 | .ncall9_u8 => k <| ncallOp s .a9 .b1
-  | .ncall10_u64 => k <| ncallOp s .a10 .b8 | .ncall10_u32 => k <| ncallOp s .a10 .b4
-  | .ncall10_u16 => k <| ncallOp s .a10 .b2 | .ncall10_u8 => k <| ncallOp s .a10 .b1
-  | .ncall11_u64 => k <| ncallOp s .a11 .b8 | .ncall11_u32 => k <| ncallOp s .a11 .b4
-  | .ncall11_u16 => k <| ncallOp s .a11 .b2 | .ncall11_u8 => k <| ncallOp s .a11 .b1
-  | .ncall12_u64 => k <| ncallOp s .a12 .b8 | .ncall12_u32 => k <| ncallOp s .a12 .b4
-  | .ncall12_u16 => k <| ncallOp s .a12 .b2 | .ncall12_u8 => k <| ncallOp s .a12 .b1
+  | .ncall0_obj => k <| ncallOp s .a0 none
+  | .ncall0_u64 => k <| ncallOp s .a0 (some .b8) | .ncall0_u32 => k <| ncallOp s .a0 (some .b4)
+  | .ncall0_u16 => k <| ncallOp s .a0 (some .b2) | .ncall0_u8 => k <| ncallOp s .a0 (some .b1)
+  | .ncall1_obj => k <| ncallOp s .a1 none
+  | .ncall1_u64 => k <| ncallOp s .a1 (some .b8) | .ncall1_u32 => k <| ncallOp s .a1 (some .b4)
+  | .ncall1_u16 => k <| ncallOp s .a1 (some .b2) | .ncall1_u8 => k <| ncallOp s .a1 (some .b1)
+  | .ncall2_obj => k <| ncallOp s .a2 none
+  | .ncall2_u64 => k <| ncallOp s .a2 (some .b8) | .ncall2_u32 => k <| ncallOp s .a2 (some .b4)
+  | .ncall2_u16 => k <| ncallOp s .a2 (some .b2) | .ncall2_u8 => k <| ncallOp s .a2 (some .b1)
+  | .ncall3_obj => k <| ncallOp s .a3 none
+  | .ncall3_u64 => k <| ncallOp s .a3 (some .b8) | .ncall3_u32 => k <| ncallOp s .a3 (some .b4)
+  | .ncall3_u16 => k <| ncallOp s .a3 (some .b2) | .ncall3_u8 => k <| ncallOp s .a3 (some .b1)
+  | .ncall4_obj => k <| ncallOp s .a4 none
+  | .ncall4_u64 => k <| ncallOp s .a4 (some .b8) | .ncall4_u32 => k <| ncallOp s .a4 (some .b4)
+  | .ncall4_u16 => k <| ncallOp s .a4 (some .b2) | .ncall4_u8 => k <| ncallOp s .a4 (some .b1)
+  | .ncall5_obj => k <| ncallOp s .a5 none
+  | .ncall5_u64 => k <| ncallOp s .a5 (some .b8) | .ncall5_u32 => k <| ncallOp s .a5 (some .b4)
+  | .ncall5_u16 => k <| ncallOp s .a5 (some .b2) | .ncall5_u8 => k <| ncallOp s .a5 (some .b1)
+  | .ncall6_obj => k <| ncallOp s .a6 none
+  | .ncall6_u64 => k <| ncallOp s .a6 (some .b8) | .ncall6_u32 => k <| ncallOp s .a6 (some .b4)
+  | .ncall6_u16 => k <| ncallOp s .a6 (some .b2) | .ncall6_u8 => k <| ncallOp s .a6 (some .b1)
+  | .ncall7_obj => k <| ncallOp s .a7 none
+  | .ncall7_u64 => k <| ncallOp s .a7 (some .b8) | .ncall7_u32 => k <| ncallOp s .a7 (some .b4)
+  | .ncall7_u16 => k <| ncallOp s .a7 (some .b2) | .ncall7_u8 => k <| ncallOp s .a7 (some .b1)
+  | .ncall8_obj => k <| ncallOp s .a8 none
+  | .ncall8_u64 => k <| ncallOp s .a8 (some .b8) | .ncall8_u32 => k <| ncallOp s .a8 (some .b4)
+  | .ncall8_u16 => k <| ncallOp s .a8 (some .b2) | .ncall8_u8 => k <| ncallOp s .a8 (some .b1)
+  | .ncall9_obj => k <| ncallOp s .a9 none
+  | .ncall9_u64 => k <| ncallOp s .a9 (some .b8) | .ncall9_u32 => k <| ncallOp s .a9 (some .b4)
+  | .ncall9_u16 => k <| ncallOp s .a9 (some .b2) | .ncall9_u8 => k <| ncallOp s .a9 (some .b1)
+  | .ncall10_obj => k <| ncallOp s .a10 none
+  | .ncall10_u64 => k <| ncallOp s .a10 (some .b8) | .ncall10_u32 => k <| ncallOp s .a10 (some .b4)
+  | .ncall10_u16 => k <| ncallOp s .a10 (some .b2) | .ncall10_u8 => k <| ncallOp s .a10 (some .b1)
+  | .ncall11_obj => k <| ncallOp s .a11 none
+  | .ncall11_u64 => k <| ncallOp s .a11 (some .b8) | .ncall11_u32 => k <| ncallOp s .a11 (some .b4)
+  | .ncall11_u16 => k <| ncallOp s .a11 (some .b2) | .ncall11_u8 => k <| ncallOp s .a11 (some .b1)
+  | .ncall12_obj => k <| ncallOp s .a12 none
+  | .ncall12_u64 => k <| ncallOp s .a12 (some .b8) | .ncall12_u32 => k <| ncallOp s .a12 (some .b4)
+  | .ncall12_u16 => k <| ncallOp s .a12 (some .b2) | .ncall12_u8 => k <| ncallOp s .a12 (some .b1)
   | .natAdd => k <| primOp s .natAdd | .natSub => k <| primOp s .natSub
   | .natDecEq => k <| primOp s .natDecEq | .natDecLt => k <| primOp s .natDecLt
   | .natDecLe => k <| primOp s .natDecLe | .uint32Add => k <| primOp s .uint32Add
@@ -525,36 +548,40 @@ c_fn copyWords fp dst src n := "(__builtin_memcpy((void *)#2, (void *)#3, 8 * #4
 c_fn incWords fp a n :=
   "({ for (size_t i_ = 0; i_ < #3; i_++) lean_inc(((lean_object **)#2)[i_]); #1; })"
 c_fn helper fp f c := "((uint64_t (*)(uint64_t, uint64_t *))#2)(#3, (uint64_t *)#1)"
-c_fn ncall0 fp f := "((uint64_t (*)(void))#2)()"
-c_fn ncall1 fp f a0 := "((uint64_t (*)(uint64_t))#2)(#3)"
-c_fn ncall2 fp f a0 a1 := "((uint64_t (*)(uint64_t, uint64_t))#2)(#3, #4)"
-c_fn ncall3 fp f a0 a1 a2 := "((uint64_t (*)(uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5)"
-c_fn ncall4 fp f a0 a1 a2 a3 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6)"
-c_fn ncall5 fp f a0 a1 a2 a3 a4 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7)"
-c_fn ncall6 fp f a0 a1 a2 a3 a4 a5 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, \
-    #7, #8)"
-c_fn ncall7 fp f a0 a1 a2 a3 a4 a5 a6 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, \
-    #4, #5, #6, #7, #8, #9)"
-c_fn ncall8 fp f a0 a1 a2 a3 a4 a5 a6 a7 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
-    uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10)"
-c_fn ncall9 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
-    uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11)"
-c_fn ncall10 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
-    uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11, #12)"
-c_fn ncall11 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
-    uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13)"
-c_fn ncall12 fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 :=
-  "((uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, \
-    uint64_t, uint64_t, uint64_t, uint64_t))#2)(#3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, \
-    #14)"
+/--
+`c_ncall m` declares `ncallm fp w f a0 a1 …`, the call of the native function `f` with `m` objects. The
+result is an integer of `w` bytes, or an object for `w = 0`. Integer arguments must be zero-extended
+to 64 bits, see `Lean.IR.BytecodeLower.maxUnboxedArgs`. As an example, the code of `ncall2` for
+`w = 1` is
+
+  (uint64_t)((uint8_t (*)(lean_object *, lean_object *))f)((lean_object *)a0, (lean_object *)a1)
+-/
+local macro "c_ncall " m:num : command => do
+  let m := m.getNat
+  let types := if m == 0 then "void" else ", ".intercalate (List.replicate m "lean_object *")
+  let args := ", ".intercalate ((List.range m).map fun i => s!"(lean_object *)#{i + 4}")
+  let call (result : String) := s!"(uint64_t)(({result} (*)({types}))#3)({args})"
+  let code := "(#2 == 1 ? " ++ call "uint8_t" ++ " : #2 == 2 ? " ++ call "uint16_t" ++
+    " : #2 == 4 ? " ++ call "uint32_t" ++ " : #2 == 8 ? " ++ call "uint64_t" ++ " : " ++
+    call "lean_object *" ++ ")"
+  let as := (Array.range m).map fun i => mkIdent (.mkSimple s!"a{i}")
+  let as := #[mkIdent `fp, mkIdent `w, mkIdent `f] ++ as
+  let code := Syntax.mkStrLit code
+  let f := mkIdent (.mkSimple s!"ncall{m}")
+  `(@[extern $(mkIdent `c):ident inline $code] opaque $f ($as* : UInt64) : UInt64)
+c_ncall 0
+c_ncall 1
+c_ncall 2
+c_ncall 3
+c_ncall 4
+c_ncall 5
+c_ncall 6
+c_ncall 7
+c_ncall 8
+c_ncall 9
+c_ncall 10
+c_ncall 11
+c_ncall 12
 c_fn linkCall fp rt :=
   "({ extern uint64_t bc_link_call(void *, uint64_t *); \
     bc_link_call((void *)#2, (uint64_t *)#1); })"
@@ -723,24 +750,23 @@ closure is consumed as by `lean_apply_m`. -/
   sync s off := s.withFp (st64 s.fp (s.fp &&& stackMask) (s.fp + off))
   helper s f c := s.withResult (Raw.helper s.fp f c)
   ncall s f m w x :=
-    let r := match m with
-      | .a0 => ncall0 s.fp f
-      | .a1 => ncall1 s.fp f (x 0)
-      | .a2 => ncall2 s.fp f (x 0) (x 1)
-      | .a3 => ncall3 s.fp f (x 0) (x 1) (x 2)
-      | .a4 => ncall4 s.fp f (x 0) (x 1) (x 2) (x 3)
-      | .a5 => ncall5 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4)
-      | .a6 => ncall6 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
-      | .a7 => ncall7 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6)
-      | .a8 => ncall8 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7)
-      | .a9 => ncall9 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8)
-      | .a10 => ncall10 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9)
-      | .a11 => ncall11 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
-      | .a12 => ncall12 s.fp f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
+    let w := match w with
+      | none => 0 | some .b8 => 8 | some .b4 => 4 | some .b2 => 2 | some .b1 => 1
+    s.withResult <| match m with
+      | .a0 => ncall0 s.fp w f
+      | .a1 => ncall1 s.fp w f (x 0)
+      | .a2 => ncall2 s.fp w f (x 0) (x 1)
+      | .a3 => ncall3 s.fp w f (x 0) (x 1) (x 2)
+      | .a4 => ncall4 s.fp w f (x 0) (x 1) (x 2) (x 3)
+      | .a5 => ncall5 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4)
+      | .a6 => ncall6 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
+      | .a7 => ncall7 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6)
+      | .a8 => ncall8 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7)
+      | .a9 => ncall9 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8)
+      | .a10 => ncall10 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9)
+      | .a11 => ncall11 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
+      | .a12 => ncall12 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
         (x 11)
-    let r := match w with
-      | .b8 => r | .b4 => r &&& 0xffffffff | .b2 => r &&& 0xffff | .b1 => r &&& 0xff
-    s.withResult r
   isConstLoaded s i :=
     let h := s.fp &&& stackMask
     i < ld64 s.fp (h + 24) && ld64 s.fp (ld64 s.fp (h + 8) + 16 * i) != 0

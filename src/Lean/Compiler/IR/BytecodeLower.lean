@@ -177,18 +177,28 @@ structure Symbol where
   prim? : Option (Prim × Op) := none
   /-- whether some type is a struct or a union -/
   hasStruct : Bool := false
-  /-- whether all values are passed in integer registers -/
-  intClass : Bool := false
-  /--
-  the largest number of arguments that a call can pass as 64-bit values; Apple's ABI for arm64 packs
-  narrower arguments after the first 8 on the stack
-  -/
-  maxArgs : Nat := 12
+  /-- the largest number of arguments that an unboxed call can pass, see `maxUnboxedArgs` -/
+  maxArgs : Nat := 0
   deriving Inhabited
 
 /-- whether native code takes no argument for a parameter of type `ty` of `d` -/
 @[inline] def skips (d : @& Decl) (ty : @& IRType) : Bool :=
   ty.isVoid || d.isExtern && ty.isErased
+
+/--
+The largest number of arguments that `ncallm` can pass to the native function of `d`. `ncallm` passes
+objects and returns an object or an integer. The C types of the call and of the function are the same
+if all parameters of `d` are objects. For integer parameters the call relies on the calling
+convention, which passes integers and objects in the same registers; `script/ubsan-ignorelist.txt`
+exempts these calls from the type check of the sanitizer. Apple's ABI for arm64 packs
+integers narrower than 64 bits after the first 8 arguments on the stack.
+-/
+def maxUnboxedArgs (d : @& Decl) : Nat :=
+  let scalar := d.params.any (·.ty.isScalar)
+  let float (ty : IRType) := ty matches .float | .float32
+  if float d.resultType || d.params.any (float ·.ty) then 0
+  else if !scalar then 12
+  else if d.params.any (·.ty matches .uint8 | .uint16 | .uint32) then 8 else 12
 
 @[export lean_bc_mk_symbol]
 def mkSymbol (d : Decl) (boxedAddr addr : USize) : Option Symbol :=
@@ -199,8 +209,7 @@ def mkSymbol (d : Decl) (boxedAddr addr : USize) : Option Symbol :=
     decl := d, boxedAddr, addr, native := true
     prim? := externCName? d >>= prim? |>.filter (·.1.arity == arity)
     hasStruct := !all (!· matches .struct .. | .union ..)
-    intClass := all (!· matches .float | .float32)
-    maxArgs := if d.params.any (·.ty matches .uint8 | .uint16 | .uint32) then 8 else 12 }
+    maxArgs := maxUnboxedArgs d }
 
 /-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
@@ -440,8 +449,8 @@ def emitPrim (dst : UInt32) (p : @& Prim × Op) (args : @& Array Arg) : LowerM U
 def emitNativeCall (dst : UInt32) (addr : USize) (ret : @& IRType) (args : @& Array Arg) :
     LowerM Unit := do
   let variant := match ret with
-    | .uint32 => 1 | .uint16 => 2 | .uint8 => 3 | _ => 0
-  emitN .ncall0_u64 (4 * args.size + variant + 1); word dst; frameEnd; slotsOf args
+    | .uint64 | .usize => 1 | .uint32 => 2 | .uint16 => 3 | .uint8 => 4 | _ => 0
+  emitN .ncall0_obj (5 * args.size + variant + 1); word dst; frameEnd; slotsOf args
   const addr.toUInt64
 
 /-- `dst := box x` for `x` of the scalar type `ty` -/
@@ -456,7 +465,9 @@ def emitBox (dst : UInt32) (ty : @& IRType) (x : VarId) : LowerM Unit :=
 /-- `dst := unbox x` for the scalar type `ty` and the object in the slot `x` -/
 def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   match ty with
-  | .uint8 | .uint16 | .uint32 => emit2 .unbox dst x
+  | .uint8 => emit2 .unbox8 dst x
+  | .uint16 => emit2 .unbox16 dst x
+  | .uint32 => emit2 .unbox dst x
   | .uint64 | .usize => emit2 .unboxUInt64 dst x
   | .float => emit2 .unbox_float dst x
   | .float32 => emit2 .unbox_float32 dst x
@@ -466,7 +477,7 @@ def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
 `dst := addr args` for the native function of `d` that takes and returns boxed values. It consumes
 its arguments. As an example, `x_3 : u8 := UInt8.add x_1 x_2` becomes
 
-  box t1 x_1; box t2 x_2; ncall2_u64 t1 E t1 t2 F; unbox x_3 t1
+  box t1 x_1; box t2 x_2; ncall2_obj t1 E t1 t2 F; unbox x_3 t1
 -/
 def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array Arg) :
     LowerM Unit := do
@@ -480,7 +491,7 @@ def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array A
     return slot x
   let ret := d.resultType
   let res ← if ret.isScalar then temp else pure dst
-  emitN .ncall0_u64 (4 * args.size + 1); word res; frameEnd; xs.forM (word ·); const addr.toUInt64
+  emitN .ncall0_obj (5 * args.size + 1); word res; frameEnd; xs.forM (word ·); const addr.toUInt64
   if ret.isScalar then
     emitUnbox dst ret res
     if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
@@ -503,7 +514,7 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
     let xs := nativeArgs d args
     if let some p := sym.prim? then
       return ← emitPrim dst p (← withTemps xs)
-    if sym.addr != 0 && sym.intClass && xs.size ≤ sym.maxArgs then
+    if sym.addr != 0 && xs.size ≤ sym.maxArgs then
       return ← emitNativeCall dst sym.addr d.resultType (← withTemps xs)
     if sym.boxedAddr != 0 && args.size ≤ 12 then
       return ← emitBoxedCall dst sym.boxedAddr d args

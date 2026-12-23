@@ -2485,12 +2485,26 @@ private def sameInductive (t s : Expr) : MetaM Bool := do
   unless s.isAppOf n do return false
   return (← getEnv).find? n matches some (.inductInfo _)
 
+/--
+`isDefEq` tries `whnfCore` before consulting its cache and again after instantiating
+metavariables. For a constant-headed application, a `noIota` hit tells us that
+`whnfCore` would return the application unchanged. We may still need to reduce
+numerals or unfold the head definition later.
+-/
+private def noCoreReduction (e : Expr) : MetaM Bool := do
+  match e with
+  | .const .. | .sort .. | .forallE .. | .lam .. | .lit .. => return true
+  | .app f _ =>
+    let .const n _ := f.getAppFn | return false
+    return (← get).cache.noIota.contains (← getEnv) n
+  | _ => return false
+
 private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
   whenUndefDo (isDefEqEta t s) do
   whenUndefDo (isDefEqEta s t) do
   if (← isDefEqProj t s) then return true
-  let t' ← whnfCore t
-  let s' ← whnfCore s
+  let t' ← if (← noCoreReduction t) then pure t else whnfCore t
+  let s' ← if (← noCoreReduction s) then pure s else whnfCore s
   if t != t' || s != s' then
     Meta.isExprDefEqAux t' s'
   else
@@ -2563,6 +2577,8 @@ With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency
 avoids computing its cache key twice.
 -/
 private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
+  if (← noCoreReduction t) && (← noCoreReduction s) then
+    return (t, s)
   let reduce (_ : Unit) : MetaM (Expr × Expr) := do
     return (← whnfCore t, ← whnfCore s)
   if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then

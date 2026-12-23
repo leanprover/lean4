@@ -2053,9 +2053,9 @@ def getModuleIREntries {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExte
 Get the current state of the given extension in the given environment. For `genRecorded`, see
 `EnvExtension.getState`.
 -/
-def getState {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExtension α β σ) (env : Environment)
-    (asyncMode := ext.toEnvExtension.asyncMode) (asyncDecl : Name := .anonymous)
-    (genRecorded := false) : σ :=
+@[inline] def getState {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExtension α β σ)
+    (env : Environment) (asyncMode := ext.toEnvExtension.asyncMode)
+    (asyncDecl : Name := .anonymous) (genRecorded := false) : σ :=
   (ext.toEnvExtension.getState (asyncMode := asyncMode) (asyncDecl := asyncDecl)
     (genRecorded := genRecorded) env).state
 

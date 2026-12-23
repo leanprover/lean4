@@ -7,7 +7,7 @@ A bytecode interpreter for λRC IR.
 A declaration becomes bytecode at its first call: `Lean.IR.BytecodeLower.lower` translates its IR
 body, and the loop `Lean.IR.BytecodeLoop.run` runs the bytecode. This file holds the parts that these
 two Lean modules call: the table of bytecode functions and their linking, the value stacks, the
-closures of bytecode functions, the call sites of the helpers, and the op `ext`.
+closures of bytecode functions, and the call sites of the helpers.
 
 Bytecode functions take a pointer `fp` to their frame on a separate value stack. A bytecode function
 calls another one directly: the caller writes the arguments right after its own frame, which
@@ -35,19 +35,17 @@ static constexpr u64 BC_STACK_GUARD = 1ull << 20;
    below the callee's frame: the caller's `fp` and `kp`, the address of the next instruction and the
    address of the result slot. */
 static constexpr u64 BC_RECORD = 32;
-/* the words of the op field of an instruction */
-static constexpr unsigned BC_OPW = 2;
 
 /* The runtime record of a bytecode function: its bytecode and constant pool. Until its first call,
    `code` is `link`, the bytecode of one `link` instruction. `consts` is written before `code`, so a
    reader that loads `code` first with acquire order sees the matching `consts`. */
-struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link[BC_OPW]; };
+struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; };
 #define BC_RT_CODE(rt) __atomic_load_n(&(rt)->code, __ATOMIC_ACQUIRE)
 #define BC_RT_CONSTS(rt) __atomic_load_n(&(rt)->consts, __ATOMIC_ACQUIRE)
 extern "C" { bc_rt * bc_rt_table; }
 
 /* checks that `Lean.IR.BytecodeLoop` has the same constants */
-extern "C" uint8_t lean_bc_layout_matches(u64 stack_size, u64 stack_limit, u64 stack_guard, u64 record, u64 op_words,
+extern "C" uint8_t lean_bc_layout_matches(u64 stack_size, u64 stack_limit, u64 stack_guard, u64 record,
                                           u64 rt_size, u64 rt_consts, u64 rt_link);
 /* the op number of `link` */
 extern "C" uint32_t lean_bc_link_op(lean_object *);
@@ -55,89 +53,6 @@ extern "C" uint32_t lean_bc_link_op(lean_object *);
 extern "C" size_t lean_bc_enter(size_t fp, size_t ip, size_t kp);
 
 static inline u64 * bc_header(u64 * fp) { return reinterpret_cast<u64 *>(reinterpret_cast<uintptr_t>(fp) & ~(BC_STACK_SIZE - 1)); }
-static inline u64 & bc_slot(u64 * fp, uint32_t off) { return *reinterpret_cast<u64 *>(reinterpret_cast<char *>(fp) + off); }
-
-/* ---------------------------------------------------------------------------------------------
-   The op `ext`: `fp[A] = f(fp[X0], ..)`, or `f(fp[X0], ..)` if `f` returns nothing, for the function
-   `f` of `BC_EXT_FNS` whose index is word 1 of the op field. The operand `A` exists if `f` returns a
-   value, and the end `E` of the frame follows if `f` can run Lean code (`BC_EXT_SYNC`). */
-#define BC_EXT_SYNC(X) \
-    X(lean_to_closure) X(lean_to_thunk) X(lean_to_task) X(lean_closure_fun) X(lean_closure_arity) \
-    X(lean_closure_num_fixed) X(lean_closure_arg_cptr) X(lean_alloc_closure) X(lean_closure_get) \
-    X(lean_closure_set) X(lean_closure_byte_size) X(lean_closure_data_byte_size) X(lean_mk_thunk) \
-    X(lean_thunk_pure) X(lean_thunk_get) X(lean_thunk_get_own) X(lean_task_prio_of_nat) \
-    X(lean_task_spawn) X(lean_task_bind) X(lean_task_map) X(lean_task_get_own) X(lean_io_mk_world) \
-    X(lean_io_result_get_value) X(lean_io_result_get_error) X(lean_io_result_take_value) \
-    X(lean_io_result_mk_ok) X(lean_io_result_mk_error)
-template <auto F> constexpr bool bc_ext_sync = false;
-#define BC_EXT_SYNC_SET(f) template <> constexpr bool bc_ext_sync<&f> = true;
-BC_EXT_SYNC(BC_EXT_SYNC_SET)
-
-#define BC_EXT_ENUM(f) BC_EXT_##f,
-enum bc_ext_fn { BC_EXT_FNS(BC_EXT_ENUM) BC_EXT_COUNT };
-
-template <class T> struct bc_fn_type;
-template <class R, class... As> struct bc_fn_type<R (*)(As...)> {
-    using ret = R;
-    template <size_t I> using arg = std::tuple_element_t<I, std::tuple<As...>>;
-    static constexpr unsigned arity = sizeof...(As);
-};
-template <class P> static inline __attribute__((always_inline)) P bc_from_u64(u64 v) {
-    if constexpr (std::is_same_v<P, double>) { double d; memcpy(&d, &v, 8); return d; }
-    else if constexpr (std::is_same_v<P, float>) { float f; uint32_t w = static_cast<uint32_t>(v); memcpy(&f, &w, 4); return f; }
-    else if constexpr (std::is_pointer_v<P>) return reinterpret_cast<P>(static_cast<uintptr_t>(v));
-    else return static_cast<P>(v);
-}
-template <class R> static inline __attribute__((always_inline)) u64 bc_to_u64(R r) {
-    if constexpr (std::is_same_v<R, double>) { u64 v; memcpy(&v, &r, 8); return v; }
-    else if constexpr (std::is_same_v<R, float>) { uint32_t w; memcpy(&w, &r, 4); return w; }
-    else if constexpr (std::is_pointer_v<R>) return static_cast<u64>(reinterpret_cast<uintptr_t>(r));
-    else if constexpr (std::is_same_v<R, bool>) return static_cast<u64>(r);
-    else return static_cast<u64>(static_cast<std::make_unsigned_t<R>>(r));
-}
-/* see `Lean.IR.BytecodeLower.extOp` */
-template <auto F> constexpr uint32_t bc_ext_info(unsigned i) {
-    return i | 1u << 29 | uint32_t(bc_ext_sync<F>) << 30 | uint32_t(!std::is_void_v<typename bc_fn_type<decltype(F)>::ret>) << 31;
-}
-#define BC_EXT_INFO(f) bc_ext_info<&f>(BC_EXT_##f),
-static constexpr uint32_t bc_ext_infos[] = { BC_EXT_FNS(BC_EXT_INFO) };
-#define BC_EXT_NAME(f) #f,
-static char const * const bc_ext_names[] = { BC_EXT_FNS(BC_EXT_NAME) };
-/* the index of the function `f` of `BC_EXT_FNS`, or `-1` */
-static int bc_ext_index(std::string const & f) {
-    static std::unordered_map<std::string, unsigned> const * const idx = [] {
-        auto * m = new std::unordered_map<std::string, unsigned>();
-        for (unsigned i = 0; i < BC_EXT_COUNT; i++) (*m)[bc_ext_names[i]] = i;
-        return m;
-    }();
-    auto it = idx->find(f);
-    return it == idx->end() ? -1 : it->second;
-}
-
-/* runs the op `ext` of `F` at `ip` and returns the next instruction */
-template <auto F> static inline __attribute__((always_inline)) uint32_t const * bc_ext_run(u64 * fp, uint32_t const * ip) {
-    using T = bc_fn_type<decltype(F)>;
-    using R = typename T::ret;
-    constexpr unsigned res = !std::is_void_v<R>, sync = bc_ext_sync<F>;
-    uint32_t const * o = ip + BC_OPW;
-    if constexpr (sync) bc_header(fp)[0] = reinterpret_cast<u64>(reinterpret_cast<char *>(fp) + o[res]);
-    auto call = [&]<size_t... I>(std::index_sequence<I...>) __attribute__((always_inline)) {
-        return F(bc_from_u64<typename T::template arg<I>>(bc_slot(fp, o[res + sync + I]))...);
-    };
-    constexpr auto args = std::make_index_sequence<T::arity>();
-    if constexpr (std::is_void_v<R>) call(args);
-    else bc_slot(fp, o[0]) = bc_to_u64<R>(call(args));
-    return o + res + sync + T::arity;
-}
-extern "C" size_t lean_bc_ext(size_t fp, size_t ip) {
-    u64 * f = reinterpret_cast<u64 *>(fp);
-    uint32_t const * i = reinterpret_cast<uint32_t const *>(ip);
-    switch (i[1]) {
-#define BC_EXT_CASE(fn) case BC_EXT_##fn: return reinterpret_cast<size_t>(bc_ext_run<&fn>(f, i));
-    BC_EXT_FNS(BC_EXT_CASE)
-    default: lean_internal_panic_unreachable();
-    }
-}
 
 /* ---------------------------------------------------------------------------------------------
    Value stacks: a thread's stack is a `BC_STACK_SIZE` reservation aligned to its size. Its first
@@ -284,7 +199,6 @@ struct bc_site {
    cache entry alive */
 struct bc_native_target {
     decl m_decl;
-    int m_ext = -1; // the index in `BC_EXT_FNS`
     void * m_addr = nullptr;
 };
 
@@ -308,7 +222,7 @@ struct bc_state {
     uint32_t m_link_op;
     bc_state() {
         static_assert(sizeof(bc_rt) == 24 && offsetof(bc_rt, code) == 0, "`bc_rt` layout");
-        if (!lean_bc_layout_matches(BC_STACK_SIZE, BC_STACK_LIMIT, BC_STACK_GUARD, BC_RECORD, BC_OPW, sizeof(bc_rt),
+        if (!lean_bc_layout_matches(BC_STACK_SIZE, BC_STACK_LIMIT, BC_STACK_GUARD, BC_RECORD, sizeof(bc_rt),
                                     offsetof(bc_rt, consts), offsetof(bc_rt, link)))
             lean_internal_panic("the constants of `Lean.IR.BytecodeLoop` differ from `ir_bytecode.h`");
         m_link_op = lean_bc_link_op(box(0));
@@ -331,7 +245,7 @@ bool bc_enabled() {
 
 /* see `Lean.IR.BytecodeLower` */
 extern "C" object * lean_bc_lower(uint32_t f, obj_arg d);
-extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr, uint32_t ext, uint8_t is_prim);
+extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
 extern "C" uint8_t lean_bc_closure_ok(obj_arg d);
 
@@ -342,8 +256,8 @@ class bc_lowering {
     bc_state & m_st;
 
 
-    /* the function of `BC_EXT_FNS` of an `extern` declaration, or the address of its C function or of
-       the unboxed version of a compiled function */
+    /* the address of the C function of an `extern` declaration or of the unboxed version of a compiled
+       function */
     bc_native_target const & native_target(interpreter::symbol_cache_entry const & sym, name const & fn) {
         auto it = m_st.m_native_targets.find(sym.m_decl.raw());
         if (it != m_st.m_native_targets.end()) return it->second;
@@ -351,11 +265,7 @@ class bc_lowering {
         t.m_decl = sym.m_decl;
         if (decl_tag(sym.m_decl) == decl_kind::Extern) {
             object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
-            if (!is_scalar(cname.raw())) {
-                char const * c = string_cstr(cnstr_get(cname.raw(), 0));
-                t.m_ext = bc_ext_index(c);
-                if (t.m_ext < 0) t.m_addr = lookup_symbol_in_cur_exe(c);
-            }
+            if (!is_scalar(cname.raw())) t.m_addr = lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
         } else if (sym.m_native.m_addr) {
             std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
             if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
@@ -376,8 +286,8 @@ public:
         f->m_num_params = decl_params(d).size(); // `bc_cstub_m` reads it before the first call
         m_st.m_fns[d.raw()] = f;
         // linked on its first call, see `link`
-        for (unsigned i = 0; i < BC_OPW; i++) f->m_rt->link[i] = m_st.m_link_op;
-        __atomic_store_n(&f->m_rt->code, f->m_rt->link, __ATOMIC_RELEASE);
+        f->m_rt->link = m_st.m_link_op;
+        __atomic_store_n(&f->m_rt->code, &f->m_rt->link, __ATOMIC_RELEASE);
         return f;
     }
 
@@ -385,15 +295,9 @@ public:
     object * symbol(name const & fn, b_obj_arg mod) {
         try {
             auto const & sym = m_interp.lookup_symbol(fn, mod);
-            bool is_extern = decl_tag(sym.m_decl) == decl_kind::Extern;
-            void * addr = nullptr; uint32_t ext = 0;
-            if (is_extern || sym.m_native.m_addr) {
-                bc_native_target const & t = native_target(sym, fn);
-                addr = t.m_addr;
-                if (t.m_ext >= 0) ext = bc_ext_infos[t.m_ext];
-            }
-            return lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(sym.m_native.m_addr),
-                                     reinterpret_cast<size_t>(addr), ext, sym.m_native.m_prim != prim_kind::none);
+            void * addr = nullptr;
+            if (decl_tag(sym.m_decl) == decl_kind::Extern || sym.m_native.m_addr) addr = native_target(sym, fn).m_addr;
+            return lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(sym.m_native.m_addr), reinterpret_cast<size_t>(addr));
         } catch (exception &) {
             return box(0);
         }
@@ -445,10 +349,6 @@ extern "C" uint64_t lean_bc_interp_site(uint32_t idx) {
     bc_site & s = g_bc->m_lowering->site(f->m_name, box(0));
     s.m_callee = f;
     return reinterpret_cast<uint64_t>(&s);
-}
-extern "C" uint32_t lean_bc_ext_op(b_obj_arg f) {
-    int i = bc_ext_index(string_cstr(f));
-    return i < 0 ? 0 : bc_ext_infos[i];
 }
 extern "C" uint64_t lean_bc_cstub_addr(uint32_t arity) { return reinterpret_cast<uint64_t>(bc_cstub(arity)); }
 extern "C" uint64_t lean_bc_helper_addr(uint8_t h) {

@@ -7,6 +7,8 @@ module
 
 prelude
 public import Init.Data.UInt.Basic
+import Init.Data.Float
+import Init.Data.Hashable
 meta import Init.Meta
 
 /-!
@@ -24,8 +26,8 @@ namespace Lean.IR.BytecodeLoop
 set_option autoImplicit false
 
 /--
-The ops of the bytecode. The op `ext` runs a function of `lean.h` in C, see `lean_bc_ext`, and
-the ops of the same name as a `Prim` run that function. `step` gives the operands of each op.
+The ops of the bytecode. The ops of the same name as a `Prim` run that function of `lean.h`. `step`
+gives the operands of each op.
 -/
 public inductive Op where
   | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16 | store8
@@ -45,12 +47,18 @@ public inductive Op where
   | ncall7_u32 | ncall7_u16 | ncall7_u8 | ncall8_u64 | ncall8_u32 | ncall8_u16 | ncall8_u8
   | ncall9_u64 | ncall9_u32 | ncall9_u16 | ncall9_u8 | ncall10_u64 | ncall10_u32 | ncall10_u16
   | ncall10_u8 | ncall11_u64 | ncall11_u32 | ncall11_u16 | ncall11_u8 | ncall12_u64 | ncall12_u32
-  | ncall12_u16 | ncall12_u8 | ext | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
+  | ncall12_u16 | ncall12_u8 | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
   | uint32Sub | uint32DecEq | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64
   | boxUInt64 | arrayGetSize | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod
   | intDecEq | uint32Mul | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor
   | uint64ShiftRight | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat
-  | arrayUGetBorrowed | arrayUSet | arraySet | arraySwap
+  | arrayUGetBorrowed | arrayUSet | arraySet | arraySwap | usizeMul | usizeLOr | usizeXor
+  | usizeShiftLeft | usizeShiftRight | usizeDecEq | usizeDecLe | uint64Sub | uint64LAnd | uint64LOr
+  | uint64ShiftLeft | uint64DecLe | uint64MixHash | uint32LAnd | uint32LOr | uint32Xor
+  | uint32ShiftLeft | uint8DecEq | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul
+  | floatDiv | floatDecLt | floatDecLe | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd
+  | intSub | intMul | intDecLt | byteArrayFGet | byteArrayUGet | stringGetFast | stringNextFast
+  | uint8Add | uint8Sub
   deriving Inhabited
 
 /-- the functions of `lean.h` that `step` runs itself, see `Op` -/
@@ -60,12 +68,17 @@ public inductive Prim where
   | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod | intDecEq | uint32Mul
   | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor | uint64ShiftRight
   | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat | arrayUGetBorrowed
-  | arrayUSet | arraySet | arraySwap
+  | arrayUSet | arraySet | arraySwap | usizeMul | usizeLOr | usizeXor | usizeShiftLeft
+  | usizeShiftRight | usizeDecEq | usizeDecLe | uint64Sub | uint64LAnd | uint64LOr | uint64ShiftLeft
+  | uint64DecLe | uint64MixHash | uint32LAnd | uint32LOr | uint32Xor | uint32ShiftLeft | uint8DecEq
+  | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul | floatDiv | floatDecLt | floatDecLe
+  | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd | intSub | intMul | intDecLt
+  | byteArrayFGet | byteArrayUGet | stringGetFast | stringNextFast | uint8Add | uint8Sub
 
 @[inline] public def Prim.arity : Prim → Nat
   | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength | .uint64ToUSize
-  | .usizeOfNat => 1
-  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap => 3
+  | .usizeOfNat | .usizeToNat => 1
+  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap | .arrayFSet => 3
   | _ => 2
 
 /-- the width of a scalar in bytes -/
@@ -132,8 +145,6 @@ class Machine (σ : Type) where
   helper : σ → (f c : UInt64) → σ × UInt64
   /-- the native function `f` on the arguments `args i` for `i < m`, with a result of width `w` -/
   ncall : σ → (f : UInt64) → (m : Arity) → (w : Width) → (args : Nat → UInt64) → σ × UInt64
-  /-- the op `ext`, see `lean_bc_ext` -/
-  ext : σ → σ
   /-- whether the constant site `i` holds its value, see `ldconst` -/
   isConstLoaded : σ → (i : UInt64) → Bool
   loadedConst : σ → (i : UInt64) → UInt64
@@ -364,7 +375,6 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .ncall11_u16 => k <| ncallOp s .a11 .b2 | .ncall11_u8 => k <| ncallOp s .a11 .b1
   | .ncall12_u64 => k <| ncallOp s .a12 .b8 | .ncall12_u32 => k <| ncallOp s .a12 .b4
   | .ncall12_u16 => k <| ncallOp s .a12 .b2 | .ncall12_u8 => k <| ncallOp s .a12 .b1
-  | .ext => k <| ext s
   | .natAdd => k <| primOp s .natAdd | .natSub => k <| primOp s .natSub
   | .natDecEq => k <| primOp s .natDecEq | .natDecLt => k <| primOp s .natDecLt
   | .natDecLe => k <| primOp s .natDecLe | .uint32Add => k <| primOp s .uint32Add
@@ -386,6 +396,27 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .usizeDecLt => k <| primOp s .usizeDecLt | .usizeOfNat => k <| primOp s .usizeOfNat
   | .arrayUGetBorrowed => k <| primOp s .arrayUGetBorrowed | .arrayUSet => k <| primOp s .arrayUSet
   | .arraySet => k <| primOp s .arraySet | .arraySwap => k <| primOp s .arraySwap
+  | .usizeMul => k <| primOp s .usizeMul | .usizeLOr => k <| primOp s .usizeLOr
+  | .usizeXor => k <| primOp s .usizeXor | .usizeShiftLeft => k <| primOp s .usizeShiftLeft
+  | .usizeShiftRight => k <| primOp s .usizeShiftRight | .usizeDecEq => k <| primOp s .usizeDecEq
+  | .usizeDecLe => k <| primOp s .usizeDecLe | .uint64Sub => k <| primOp s .uint64Sub
+  | .uint64LAnd => k <| primOp s .uint64LAnd | .uint64LOr => k <| primOp s .uint64LOr
+  | .uint64ShiftLeft => k <| primOp s .uint64ShiftLeft | .uint64DecLe => k <| primOp s .uint64DecLe
+  | .uint64MixHash => k <| primOp s .uint64MixHash | .uint32LAnd => k <| primOp s .uint32LAnd
+  | .uint32LOr => k <| primOp s .uint32LOr | .uint32Xor => k <| primOp s .uint32Xor
+  | .uint32ShiftLeft => k <| primOp s .uint32ShiftLeft | .uint8DecEq => k <| primOp s .uint8DecEq
+  | .uint8DecLt => k <| primOp s .uint8DecLt | .uint8DecLe => k <| primOp s .uint8DecLe
+  | .floatAdd => k <| primOp s .floatAdd | .floatSub => k <| primOp s .floatSub
+  | .floatMul => k <| primOp s .floatMul | .floatDiv => k <| primOp s .floatDiv
+  | .floatDecLt => k <| primOp s .floatDecLt | .floatDecLe => k <| primOp s .floatDecLe
+  | .arrayFGet => k <| primOp s .arrayFGet | .arrayUGet => k <| primOp s .arrayUGet
+  | .arrayFSet => k <| primOp s .arrayFSet | .usizeToNat => k <| primOp s .usizeToNat
+  | .intAdd => k <| primOp s .intAdd | .intSub => k <| primOp s .intSub
+  | .intMul => k <| primOp s .intMul | .intDecLt => k <| primOp s .intDecLt
+  | .byteArrayFGet => k <| primOp s .byteArrayFGet | .byteArrayUGet => k <| primOp s .byteArrayUGet
+  | .stringGetFast => k <| primOp s .stringGetFast
+  | .stringNextFast => k <| primOp s .stringNextFast | .uint8Add => k <| primOp s .uint8Add
+  | .uint8Sub => k <| primOp s .uint8Sub
 
 /-! The constants that `src/library/ir_bytecode.h` shares, see `layoutMatches` -/
 
@@ -398,7 +429,7 @@ public abbrev maxFrame : UInt64 := 0x80000
 /-- the return record of a call is in the `record` bytes before the frame of the callee -/
 public abbrev record : UInt64 := 32
 /-- the words of the op field of an instruction -/
-public abbrev opWords : UInt64 := 2
+public abbrev opWords : UInt64 := 1
 /-- the size of a `bc_rt`, whose code is at offset 0 -/
 public abbrev rtSize : UInt64 := 24
 /-- the offset of the constant pool in a `bc_rt` -/
@@ -409,8 +440,8 @@ public abbrev rtLinkOff : UInt64 := 16
 /-- whether the constants of `src/library/ir_bytecode.h` are the ones above; a frame fits between
 `stackLimit` and the inaccessible last `guard` bytes of a value stack -/
 @[export lean_bc_layout_matches]
-def layoutMatches (size limit guard rec opw rt consts link : UInt64) : Bool :=
-  size == stackSize && limit == stackLimit && rec == record && opw == opWords && rt == rtSize &&
+def layoutMatches (size limit guard rec rt consts link : UInt64) : Bool :=
+  size == stackSize && limit == stackLimit && rec == record && rt == rtSize &&
     consts == rtConstsOff && link == rtLinkOff && maxFrame ≤ size - limit - guard
 
 /-! The machine of raw memory. A state holds the frame, the current instruction and constant pool,
@@ -424,7 +455,7 @@ namespace Raw
 local macro doc:(docComment)? "c_fn " f:ident as:ident* " := " code:str : command =>
   `($[$doc]? @[extern $(mkIdent `c):ident inline $code] opaque $f ($as* : UInt64) : UInt64)
 
-@[extern c inline "*(uint8_t *)(#1)"] opaque readOp (ip : UInt64) : Op
+@[extern c inline "*(uint16_t *)(#1)"] opaque readOp (ip : UInt64) : Op
 c_fn code32 a := "(uint64_t)*(uint32_t *)(#1)"
 c_fn jumpBy ip a := "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)(int32_t)*(uint32_t *)(#2))"
 c_fn ldk a := "*(uint64_t *)(#1)"
@@ -439,7 +470,7 @@ c_fn st8 fp a v := "(*(uint8_t *)(#2) = (uint8_t)#3, #1)"
 /-- `x`, after the effects that returned `fp` -/
 c_fn after fp x := "((void)#1, #2)"
 c_fn moves fp ip m :=
-  "({ uint64_t * f_ = (uint64_t *)#1; const uint32_t * o_ = (const uint32_t *)(#2 + 8); \
+  "({ uint64_t * f_ = (uint64_t *)#1; const uint32_t * o_ = (const uint32_t *)(#2 + 4); \
     uint64_t v_[8]; \
     for (unsigned i_ = 0; i_ < #3; i_++) v_[i_] = *(uint64_t *)((char *)f_ + o_[#3 + i_]); \
     for (unsigned i_ = 0; i_ < #3; i_++) *(uint64_t *)((char *)f_ + o_[i_]) = v_[i_]; #1; })"
@@ -529,8 +560,6 @@ c_fn linkCall fp rt :=
     bc_link_call((void *)#2, (uint64_t *)#1); })"
 /-- a call from C, see `enterFromC` -/
 @[extern "lean_bc_enter"] opaque enter (fp ip kp : UInt64) : UInt64
-/-- runs the op `ext` at `ip` and returns the next instruction -/
-@[extern "lean_bc_ext"] opaque ext (fp ip : UInt64) : UInt64
 /-- throws a stack space exception if the offset `cfp &&& offMask` is greater than `limit` -/
 c_fn checkStack fp cfp offMask limit :=
   "({ if (__builtin_expect((#2 & #3) > #4, 0)) { \
@@ -573,6 +602,22 @@ c_fn arraySet fp a0 a1 a2 :=
   "(uint64_t)lean_array_set((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
 c_fn arraySwap fp a0 a1 a2 :=
   "(uint64_t)lean_array_swap((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
+c_fn arrayFGet fp a0 a1 := "(uint64_t)lean_array_fget((lean_object *)#2, (lean_object *)#3)"
+c_fn arrayUGet fp a0 a1 := "(uint64_t)lean_array_uget((lean_object *)#2, (size_t)#3)"
+c_fn arrayFSet fp a0 a1 a2 :=
+  "(uint64_t)lean_array_fset((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
+c_fn usizeToNat fp a0 := "(uint64_t)lean_usize_to_nat((size_t)#2)"
+c_fn intAdd fp a0 a1 := "(uint64_t)lean_int_add((lean_object *)#2, (lean_object *)#3)"
+c_fn intSub fp a0 a1 := "(uint64_t)lean_int_sub((lean_object *)#2, (lean_object *)#3)"
+c_fn intMul fp a0 a1 := "(uint64_t)lean_int_mul((lean_object *)#2, (lean_object *)#3)"
+c_fn intDecLt fp a0 a1 := "(uint64_t)lean_int_dec_lt((lean_object *)#2, (lean_object *)#3)"
+c_fn byteArrayFGet fp a0 a1 :=
+  "(uint64_t)lean_byte_array_fget((lean_object *)#2, (lean_object *)#3)"
+c_fn byteArrayUGet fp a0 a1 := "(uint64_t)lean_byte_array_uget((lean_object *)#2, (size_t)#3)"
+c_fn stringGetFast fp a0 a1 :=
+  "(uint64_t)lean_string_utf8_get_fast((lean_object *)#2, (lean_object *)#3)"
+c_fn stringNextFast fp a0 a1 :=
+  "(uint64_t)lean_string_utf8_next_fast((lean_object *)#2, (lean_object *)#3)"
 
 /-- the value stack header is at `fp &&& stackMask` -/
 abbrev stackMask : UInt64 := ~~~(stackSize - 1)
@@ -696,7 +741,6 @@ closure is consumed as by `lean_apply_m`. -/
     let r := match w with
       | .b8 => r | .b4 => r &&& 0xffffffff | .b2 => r &&& 0xffff | .b1 => r &&& 0xff
     s.withResult r
-  ext s := { s with ip := Raw.ext s.fp s.ip }
   isConstLoaded s i :=
     let h := s.fp &&& stackMask
     i < ld64 s.fp (h + 24) && ld64 s.fp (ld64 s.fp (h + 8) + 16 * i) != 0
@@ -719,7 +763,9 @@ closure is consumed as by `lean_apply_m`. -/
   linkCall s := s.withResult (Raw.linkCall s.fp (s.ip - rtLinkOff))
   unreachable s := Raw.unreachable s.fp
   prim s p x :=
+    let u8 i := (x i).toUInt8
     let u32 i := (x i).toUInt32
+    let f i := Float.ofBits (x i)
     let usize i := (x i).toUSize
     s.withResult <| match p with
       | .natAdd => Raw.natAdd s.fp (x 0) (x 1) | .natSub => Raw.natSub s.fp (x 0) (x 1)
@@ -744,6 +790,30 @@ closure is consumed as by `lean_apply_m`. -/
       | .arrayUSet => Raw.arrayUSet s.fp (x 0) (x 1) (x 2)
       | .arraySet => Raw.arraySet s.fp (x 0) (x 1) (x 2)
       | .arraySwap => Raw.arraySwap s.fp (x 0) (x 1) (x 2)
+      | .usizeMul => (usize 0 * usize 1).toUInt64 | .usizeLOr => (usize 0 ||| usize 1).toUInt64
+      | .usizeXor => (usize 0 ^^^ usize 1).toUInt64
+      | .usizeShiftLeft => (usize 0 <<< usize 1).toUInt64
+      | .usizeShiftRight => (usize 0 >>> usize 1).toUInt64
+      | .usizeDecEq => toU64 (usize 0 == usize 1) | .usizeDecLe => toU64 (usize 0 ≤ usize 1)
+      | .uint64Sub => x 0 - x 1 | .uint64LAnd => x 0 &&& x 1 | .uint64LOr => x 0 ||| x 1
+      | .uint64ShiftLeft => x 0 <<< x 1 | .uint64DecLe => toU64 (x 0 ≤ x 1)
+      | .uint64MixHash => mixHash (x 0) (x 1) | .uint32LAnd => (u32 0 &&& u32 1).toUInt64
+      | .uint32LOr => (u32 0 ||| u32 1).toUInt64 | .uint32Xor => (u32 0 ^^^ u32 1).toUInt64
+      | .uint32ShiftLeft => (u32 0 <<< u32 1).toUInt64 | .uint8DecEq => toU64 (u8 0 == u8 1)
+      | .uint8DecLt => toU64 (u8 0 < u8 1) | .uint8DecLe => toU64 (u8 0 ≤ u8 1)
+      | .floatAdd => (f 0 + f 1).toBits | .floatSub => (f 0 - f 1).toBits
+      | .floatMul => (f 0 * f 1).toBits | .floatDiv => (f 0 / f 1).toBits
+      | .floatDecLt => toU64 (f 0 < f 1) | .floatDecLe => toU64 (f 0 ≤ f 1)
+      | .arrayFGet => Raw.arrayFGet s.fp (x 0) (x 1) | .arrayUGet => Raw.arrayUGet s.fp (x 0) (x 1)
+      | .arrayFSet => Raw.arrayFSet s.fp (x 0) (x 1) (x 2)
+      | .usizeToNat => Raw.usizeToNat s.fp (x 0) | .intAdd => Raw.intAdd s.fp (x 0) (x 1)
+      | .intSub => Raw.intSub s.fp (x 0) (x 1) | .intMul => Raw.intMul s.fp (x 0) (x 1)
+      | .intDecLt => Raw.intDecLt s.fp (x 0) (x 1)
+      | .byteArrayFGet => Raw.byteArrayFGet s.fp (x 0) (x 1)
+      | .byteArrayUGet => Raw.byteArrayUGet s.fp (x 0) (x 1)
+      | .stringGetFast => Raw.stringGetFast s.fp (x 0) (x 1)
+      | .stringNextFast => Raw.stringNextFast s.fp (x 0) (x 1) | .uint8Add => (u8 0 + u8 1).toUInt64
+      | .uint8Sub => (u8 0 - u8 1).toUInt64
 
 @[export lean_bc_run]
 partial def run (fp ip kp base : UInt64) : UInt64 :=

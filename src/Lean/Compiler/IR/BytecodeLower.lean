@@ -16,12 +16,11 @@ import Init.While
 /-!
 The lowering of IR declarations to the bytecode that `Lean.IR.BytecodeLoop.run` executes.
 
-An instruction is a sequence of 32-bit words: `BytecodeLoop.opWords` words for the op, then one word
-per operand, in the order in which `BytecodeLoop.step` reads them. The op words hold the constructor
-index of the `Op`, except that the second word of the op `ext` holds the index of its `lean.h`
-function. The variable `x_i` lives in the frame slot at byte offset `8 * (i - 1)`, temporaries
-follow the variables, and the last `record` bytes of the frame hold the return record of a call. As
-an example, `let x_3 : obj := proj[1] x_2; ret x_3` becomes
+An instruction is a sequence of 32-bit words: the op word, then one word per operand, in the order in
+which `BytecodeLoop.step` reads them. The low 16 bits of the op word hold the constructor index of
+the `Op`, the high 16 bits are zero. The variable `x_i` lives in the frame slot at byte offset
+`8 * (i - 1)`, temporaries follow the variables, and the last `record` bytes of the frame hold the
+return record of a call. As an example, `let x_3 : obj := proj[1] x_2; ret x_3` becomes
 
   load64 16 8 16; ret 16
 
@@ -41,15 +40,11 @@ structure Symbol where
   boxedAddr : USize
   /-- the native function that takes and returns unboxed values -/
   addr : USize
-  /-- the op of an `extern` function, see `extOp` -/
-  ext : UInt32
-  /-- whether the tree interpreter evaluates the function itself -/
-  isPrim : Bool
   deriving Inhabited
 
 @[export lean_bc_mk_symbol]
-def mkSymbol (decl : Decl) (boxedAddr addr : USize) (ext : UInt32) (isPrim : Bool) : Option Symbol :=
-  some { decl, boxedAddr, addr, ext, isPrim }
+def mkSymbol (decl : Decl) (boxedAddr addr : USize) : Option Symbol :=
+  some { decl, boxedAddr, addr }
 
 /-- the C name of the standard `extern` entry of `d` for the C backend -/
 @[export lean_bc_extern_c_name]
@@ -77,11 +72,6 @@ opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 @[extern "lean_bc_const_index"] opaque constIndex (site : UInt64) : UInt32
 /-- a site of the helper `.interp` for the bytecode function `f` -/
 @[extern "lean_bc_interp_site"] opaque newInterpSite (f : UInt32) : BaseIO UInt64
-/--
-The op `ext` of the `lean.h` function `f`, or `0`: the index of `f` in the bits 0 to 21, the bit 29
-set, and whether the op has the operand `E` and a result in the bits 30 and 31.
--/
-@[extern "lean_bc_ext_op"] opaque extOp (f : @& String) : UInt32
 /-- the C function of closures of bytecode functions with `arity` parameters -/
 @[extern "lean_bc_cstub_addr"] opaque cstubAddr (arity : UInt32) : UInt64
 
@@ -101,8 +91,6 @@ def maxFrame : UInt32 := BytecodeLoop.maxFrame.toUInt32
 /-- the first fixed arguments of a closure of a bytecode function: its index and its context -/
 def closureFixed : UInt32 := 3
 
-def boxUSizeOp : UInt32 := extOp "lean_box_usize"
-def unboxUSizeOp : UInt32 := extOp "lean_unbox_usize"
 
 /-- the `Prim` of the `lean.h` function `fn`, and its op -/
 def prim? : String → Option (Prim × Op)
@@ -144,6 +132,46 @@ def prim? : String → Option (Prim × Op)
   | "lean_array_uset" => some (.arrayUSet, .arrayUSet)
   | "lean_array_set" => some (.arraySet, .arraySet)
   | "lean_array_swap" => some (.arraySwap, .arraySwap)
+  | "lean_usize_mul" => some (.usizeMul, .usizeMul)
+  | "lean_usize_lor" => some (.usizeLOr, .usizeLOr)
+  | "lean_usize_xor" => some (.usizeXor, .usizeXor)
+  | "lean_usize_shift_left" => some (.usizeShiftLeft, .usizeShiftLeft)
+  | "lean_usize_shift_right" => some (.usizeShiftRight, .usizeShiftRight)
+  | "lean_usize_dec_eq" => some (.usizeDecEq, .usizeDecEq)
+  | "lean_usize_dec_le" => some (.usizeDecLe, .usizeDecLe)
+  | "lean_uint64_sub" => some (.uint64Sub, .uint64Sub)
+  | "lean_uint64_land" => some (.uint64LAnd, .uint64LAnd)
+  | "lean_uint64_lor" => some (.uint64LOr, .uint64LOr)
+  | "lean_uint64_shift_left" => some (.uint64ShiftLeft, .uint64ShiftLeft)
+  | "lean_uint64_dec_le" => some (.uint64DecLe, .uint64DecLe)
+  | "lean_uint64_mix_hash" => some (.uint64MixHash, .uint64MixHash)
+  | "lean_uint32_land" => some (.uint32LAnd, .uint32LAnd)
+  | "lean_uint32_lor" => some (.uint32LOr, .uint32LOr)
+  | "lean_uint32_xor" => some (.uint32Xor, .uint32Xor)
+  | "lean_uint32_shift_left" => some (.uint32ShiftLeft, .uint32ShiftLeft)
+  | "lean_uint8_dec_eq" => some (.uint8DecEq, .uint8DecEq)
+  | "lean_uint8_dec_lt" => some (.uint8DecLt, .uint8DecLt)
+  | "lean_uint8_dec_le" => some (.uint8DecLe, .uint8DecLe)
+  | "lean_float_add" => some (.floatAdd, .floatAdd)
+  | "lean_float_sub" => some (.floatSub, .floatSub)
+  | "lean_float_mul" => some (.floatMul, .floatMul)
+  | "lean_float_div" => some (.floatDiv, .floatDiv)
+  | "lean_float_decLt" => some (.floatDecLt, .floatDecLt)
+  | "lean_float_decLe" => some (.floatDecLe, .floatDecLe)
+  | "lean_array_fget" => some (.arrayFGet, .arrayFGet)
+  | "lean_array_uget" => some (.arrayUGet, .arrayUGet)
+  | "lean_array_fset" => some (.arrayFSet, .arrayFSet)
+  | "lean_usize_to_nat" => some (.usizeToNat, .usizeToNat)
+  | "lean_int_add" => some (.intAdd, .intAdd)
+  | "lean_int_sub" => some (.intSub, .intSub)
+  | "lean_int_mul" => some (.intMul, .intMul)
+  | "lean_int_dec_lt" => some (.intDecLt, .intDecLt)
+  | "lean_byte_array_fget" => some (.byteArrayFGet, .byteArrayFGet)
+  | "lean_byte_array_uget" => some (.byteArrayUGet, .byteArrayUGet)
+  | "lean_string_utf8_get_fast" => some (.stringGetFast, .stringGetFast)
+  | "lean_string_utf8_next_fast" => some (.stringNextFast, .stringNextFast)
+  | "lean_uint8_add" => some (.uint8Add, .uint8Add)
+  | "lean_uint8_sub" => some (.uint8Sub, .uint8Sub)
   | _ => none
 
 /-- the op number of `link`, see `bc_rt` -/
@@ -185,27 +213,22 @@ def unsupported {α : Type} [Inhabited α] : LowerM α := do
 
 /-! Emission of instructions -/
 
-/-- the `opWords` words of the op `op` -/
-@[inline] def pushOp (ws : Array UInt32) (op : UInt32) : Array UInt32 := (ws.push op).push op
-
 @[inline] def modifyWords (f : Array UInt32 → Array UInt32) : LowerM Unit :=
   modify fun s => { s with words := f s.words }
 
 def emit0 (op : Op) : LowerM Unit :=
-  modifyWords fun ws => pushOp ws (opNum op)
+  modifyWords fun ws => ws.push (opNum op)
 def emit1 (op : Op) (a : UInt32) : LowerM Unit :=
-  modifyWords fun ws => (pushOp ws (opNum op)).push a
+  modifyWords fun ws => (ws.push (opNum op)).push a
 def emit2 (op : Op) (a b : UInt32) : LowerM Unit :=
-  modifyWords fun ws => ((pushOp ws (opNum op)).push a).push b
+  modifyWords fun ws => ((ws.push (opNum op)).push a).push b
 def emit3 (op : Op) (a b c : UInt32) : LowerM Unit :=
-  modifyWords fun ws => (((pushOp ws (opNum op)).push a).push b).push c
+  modifyWords fun ws => (((ws.push (opNum op)).push a).push b).push c
 def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit :=
-  modifyWords fun ws => ((((pushOp ws (opNum op)).push a).push b).push c).push d
+  modifyWords fun ws => ((((ws.push (opNum op)).push a).push b).push c).push d
 /-- the op `opn` of the consecutive ops `op1`, `op2`, … -/
 def emitN (op1 : Op) (n : Nat) : LowerM Unit :=
-  modifyWords fun ws => pushOp ws (opNum op1 + n.toUInt32 - 1)
-def emitExt (op : UInt32) : LowerM Unit :=
-  modifyWords fun ws => (ws.push (opNum .ext)).push (op &&& 0x3fffff)
+  modifyWords fun ws => ws.push (opNum op1 + n.toUInt32 - 1)
 
 /-! Further operands of the last instruction -/
 
@@ -386,13 +409,6 @@ def emitSiteCall (dst : UInt32) (h : Helper) (fn : @& FunId) (mod : @& Name) (ar
     | .erased => return erasedArg
   emitHelper dst h (← newSite fn mod args)
 
-/-- `dst := op args` for the op `ext` of a `lean.h` function -/
-def emitExtCall (dst : UInt32) (op : UInt32) (args : @& Array Arg) : LowerM Unit := do
-  emitExt op
-  if op >>> 31 != 0 then word dst
-  if (op >>> 30) &&& 1 != 0 then frameEnd
-  slotsOf args
-
 /-- `dst := p args` -/
 def emitPrim (dst : UInt32) (p : @& Prim × Op) (args : @& Array Arg) : LowerM Unit := do
   emit1 p.2 dst; slotsOf args
@@ -409,6 +425,47 @@ def emitNativeCall (dst : UInt32) (addr : USize) (ret : @& IRType) (args : @& Ar
     | .uint32 => 1 | .uint16 => 2 | .uint8 => 3 | _ => 0
   emitN .ncall0_u64 (4 * args.size + variant + 1); word dst; frameEnd; slotsOf args
   const addr.toUInt64
+
+/-- `dst := box x` for `x` of the scalar type `ty` -/
+def emitBox (dst : UInt32) (ty : @& IRType) (x : VarId) : LowerM Unit :=
+  match ty with
+  | .uint8 | .uint16 | .uint32 => emit2 .box dst (slot x)
+  | .uint64 | .usize => emit2 .boxUInt64 dst (slot x)
+  | .float => emit2 .box_float dst (slot x)
+  | .float32 => emit2 .box_float32 dst (slot x)
+  | _ => unsupported
+
+/-- `dst := unbox x` for the scalar type `ty` and the object in the slot `x` -/
+def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
+  match ty with
+  | .uint8 | .uint16 | .uint32 => emit2 .unbox dst x
+  | .uint64 | .usize => emit2 .unboxUInt64 dst x
+  | .float => emit2 .unbox_float dst x
+  | .float32 => emit2 .unbox_float32 dst x
+  | _ => unsupported
+
+/--
+`dst := addr args` for the native function of `d` that takes and returns boxed values. It consumes
+its arguments. As an example, `x_3 : u8 := UInt8.add x_1 x_2` becomes
+
+  box t1 x_1; box t2 x_2; ncall2_u64 t1 E t1 t2 F; unbox x_3 t1
+-/
+def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array Arg) :
+    LowerM Unit := do
+  let xs ← d.params.zip args |>.mapM fun (p, a) => do
+    let .var x := a | argSlot a
+    if p.ty.isScalar then
+      let t ← temp
+      emitBox t p.ty x
+      return t
+    if p.borrow then emit1 .inc (slot x)
+    return slot x
+  let ret := d.resultType
+  let res ← if ret.isScalar then temp else pure dst
+  emitN .ncall0_u64 (4 * args.size + 1); word res; frameEnd; wordsOf xs; const addr.toUInt64
+  if ret.isScalar then
+    emitUnbox dst ret res
+    if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
 
 def symbol (fn : @& FunId) (mod : @& Name) : LowerM Symbol := do
   let some sym ← getSymbol fn mod | unsupported
@@ -436,12 +493,11 @@ def lowerCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Ar
     let xs := nativeArgs ps args fun ty => ty.isVoid || d.isExtern && ty.isErased
     if let some p := declPrim? d xs.size then
       return ← emitPrim dst p (← withTemps xs)
-    if sym.ext != 0 then
-      return ← emitExtCall dst sym.ext (← withTemps xs)
     if sym.addr != 0 && xs.size ≤ 12 then
       if (← isIntClass d.resultType) && (← ps.allM (isIntClass ·.ty)) then
         return ← emitNativeCall dst sym.addr d.resultType (← withTemps xs)
-    if sym.isPrim then unsupported
+    if sym.boxedAddr != 0 && args.size ≤ 12 then
+      return ← emitBoxedCall dst sym.boxedAddr d args
     emitSiteCall dst .call fn mod args
   else
     let f ← fnIndex d
@@ -536,22 +592,9 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
       for h : i in *...args.size do moveArg ts[i]! args[i]
       emit4 .apply_n dst f args.size.toUInt32 ts[0]!; frameEnd
   | .box ty x =>
-    match ty with
-    | .uint8 | .uint16 | .uint32 => emit2 .box dst (slot x)
-    | .uint64 => emitPrim dst (.boxUInt64, .boxUInt64) #[.var x]
-    | .usize => emitExtCall dst boxUSizeOp #[.var x]
-    | .float => emit2 .box_float dst (slot x)
-    | .float32 => emit2 .box_float32 dst (slot x)
-    | .struct .. | .union .. => unsupported
-    | _ => if dst != slot x then emit2 .mov dst (slot x)
-  | .unbox x =>
-    match ty with
-    | .uint8 | .uint16 | .uint32 => emit2 .unbox dst (slot x)
-    | .uint64 => emitPrim dst (.unboxUInt64, .unboxUInt64) #[.var x]
-    | .usize => emitExtCall dst unboxUSizeOp #[.var x]
-    | .float => emit2 .unbox_float dst (slot x)
-    | .float32 => emit2 .unbox_float32 dst (slot x)
-    | _ => unsupported
+    if ty.isScalar || ty matches .struct .. | .union .. then emitBox dst ty x
+    else if dst != slot x then emit2 .mov dst (slot x)
+  | .unbox x => emitUnbox dst ty (slot x)
   | .lit v => lowerLit dst ty v
   | .isShared x => emit2 .is_shared dst (slot x)
 

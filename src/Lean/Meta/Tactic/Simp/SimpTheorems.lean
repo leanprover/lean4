@@ -828,8 +828,16 @@ def SimpModuleSummary.addImported (d : SimpTheorems)
     (mods : Array (Option SimpModuleSummary × Array (ScopedEnvExtension.Entry SimpEntry))) :
     ImportM SimpTheorems := do
   let idxs := mods.filterMap (·.1)
-  let imported := ImportedDeclKeyedMap.ofModules (← read).env.toKernelEnv.constants.map₁
-    (mods.map fun (idx?, _) => (idx?.map (·.owned) |>.getD #[], #[])) (idxs.map ((·.foreign, #[])))
+  -- All values are units, so build the key arrays directly and leave each value array empty.
+  let mut foreign : PHashMap Origin Unit := {}
+  for idx in idxs do
+    for origin in idx.foreign do
+      foreign := foreign.insert origin ()
+  let imported : ImportedDeclKeyedMap Origin Unit := {
+    consts := (← read).env.toKernelEnv.constants.map₁
+    ownedKeys := mods.map fun (idx?, _) => idx?.map (·.owned) |>.getD #[]
+    ownedVals := .replicate mods.size #[]
+    foreign }
   if idxs.any (·.backward.any fun n => imported.contains (.decl n (inv := false))) then
     -- Adding a theorem erases its converse (`eraseFwdIfBwd`), so we add all entries in order. This
     -- does not happen in core, which has no backward simp theorems, or in Mathlib.

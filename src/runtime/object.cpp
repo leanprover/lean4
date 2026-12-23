@@ -2495,10 +2495,12 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     object ** it   = lean_array_cptr(a);
     object ** end  = it + sz;
     object ** dest = lean_array_cptr(r);
-    if (lean_is_exclusive(a)) {
-        // transfer ownership of elements directly instead of inc+dec
-        memcpy(dest, it, sz * sizeof(object *));
-        lean_dealloc(a, lean_array_byte_size(a));
+    unsigned rc = static_cast<unsigned>(lean_internal_get_rc(a));
+    if (rc <= 1) {
+        // Exclusive arrays transfer ownership. Persistent arrays contain only scalars
+        // and objects whose reference counts need no adjustment.
+        if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
+        if (rc == 1) lean_dealloc(a, lean_array_byte_size(a));
     } else {
         for (; it != end; ++it, ++dest) {
             *dest = *it;

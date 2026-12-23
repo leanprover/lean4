@@ -153,7 +153,7 @@ extern "C" LEAN_EXPORT object * lean_expr_instantiate_rev_range(b_obj_arg a, b_o
     }
 }
 
-static expr apply_beta_rec(expr e, size_t i, size_t num_rev_args, expr const * rev_args, bool preserve_data, bool zeta) {
+static expr apply_beta_rec(expr const & e, size_t i, size_t num_rev_args, expr const * rev_args, bool preserve_data, bool zeta) {
     if (is_lambda(e)) {
         if (i + 1 < num_rev_args) {
             return apply_beta_rec(binding_body(e), i+1, num_rev_args, rev_args, preserve_data, zeta);
@@ -180,7 +180,7 @@ static expr apply_beta_rec(expr e, size_t i, size_t num_rev_args, expr const * r
     }
 }
 
-expr apply_beta(expr f, size_t num_rev_args, expr const * rev_args, bool preserve_data, bool zeta) {
+expr apply_beta(expr const & f, size_t num_rev_args, expr const * rev_args, bool preserve_data, bool zeta) {
     if (num_rev_args == 0) return f;
     return apply_beta_rec(f, 0, num_rev_args, rev_args, preserve_data, zeta);
 }

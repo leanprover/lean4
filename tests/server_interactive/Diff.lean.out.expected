@@ -69,7 +69,7 @@
     [{"subexprPos": "/", "info": {"__rpcref": "0"}},
      {"append":
       [{"text": "∀ ("},
-       {"tag": [{"subexprPos": "/", "info": {"__rpcref": "1"}}, {"text": "x"}]},
+       {"tag": [{"info": {"__rpcref": "1"}}, {"text": "x"}]},
        {"text": " : "},
        {"tag":
         [{"subexprPos": "/0",
@@ -124,8 +124,7 @@
       [{"subexprPos": "/", "info": {"__rpcref": "2"}},
        {"append":
         [{"text": "∀ ("},
-         {"tag":
-          [{"subexprPos": "/", "info": {"__rpcref": "3"}}, {"text": "a"}]},
+         {"tag": [{"info": {"__rpcref": "3"}}, {"text": "a"}]},
          {"text": " : "},
          {"tag":
           [{"subexprPos": "/0", "info": {"__rpcref": "4"}}, {"text": "α"}]},
@@ -181,8 +180,7 @@
       [{"subexprPos": "/", "info": {"__rpcref": "2"}},
        {"append":
         [{"text": "∀ ("},
-         {"tag":
-          [{"subexprPos": "/", "info": {"__rpcref": "3"}}, {"text": "a"}]},
+         {"tag": [{"info": {"__rpcref": "3"}}, {"text": "a"}]},
          {"text": " : "},
          {"tag":
           [{"subexprPos": "/0", "info": {"__rpcref": "4"}}, {"text": "α"}]},

@@ -57,7 +57,9 @@ def mkParams (n : Nat) : String :=
 def mkApplyI (n : Nat) (max : Nat) : M Unit := do
   let argDecls := mkArgDecls n
   let args := mkArgs n
-  emit s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}(obj* f, {argDecls}) \{
+  let header := if n == 1 then "__attribute__((noinline))\nstatic obj* apply_1_general"
+    else s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}"
+  emit s!"{header}(obj* f, {argDecls}) \{
 if (lean_is_scalar(f)) \{ {genSeq n (s!"lean_dec(a{·+1}); ") (sep := "")}return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -92,6 +94,25 @@ if (arity == fixed + {n}) \{
   return fix_args(f, \{{args}});
 }
 }\n"
+  if n == 1 then
+    emit "
+// Keep the two common unary calls free of the register saves needed for large arities.
+extern \"C\" LEAN_EXPORT obj* lean_apply_1(obj* f, obj* a1) {
+  if (!lean_is_scalar(f)) {
+    unsigned arity = lean_closure_arity(f);
+    if (arity == 1 && lean_is_persistent(f)) return FN1(f)(a1);
+    if (arity == 2 && lean_closure_num_fixed(f) == 1 && (lean_is_shared(f) || lean_is_persistent(f))) {
+      auto func = FN2(f);
+      obj* x = fx(0);
+      // Dropping this reference cannot free f or its capture.
+      lean_dec_ref(f);
+      lean_inc(x);
+      return func(x, a1);
+    }
+  }
+  return apply_1_general(f, a1);
+}
+"
 
 def mkApplyExact : M Unit := emit "
 __attribute__((noinline))

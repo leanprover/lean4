@@ -1,0 +1,35 @@
+module
+meta import all Lean.Compiler.LCNF.EmitC
+
+/-! Check ownership transfer only for reads and writes of the same array slot. -/
+
+open Lean Compiler LCNF
+set_option compiler.postponeCompile false
+
+@[noinline] public def change (xs : Array (Array Nat)) (i : Nat) (y : Nat) :=
+  xs.modify i (fun v => v.push y)
+
+@[noinline] public def natural (xs : Array Nat) (i x : Nat) (h : i < xs.size) :=
+  let v := xs[i]
+  let ys := xs.set i x
+  (v, ys)
+
+@[noinline] public def machine (xs : Array Nat) (i : USize) (x : Nat) (h : i.toNat < xs.size) :=
+  let v := xs.uget i h
+  let ys := xs.uset i x h
+  (v, ys)
+
+@[noinline] public def otherSlot (xs : Array Nat) (i j x : Nat) (hi : i < xs.size) (hj : j < xs.size) :=
+  let v := xs[i]
+  let ys := xs.set j x
+  (v, ys)
+
+@[noinline] public def otherArray (xs ys : Array Nat) (i x : Nat) (hx : i < xs.size) (hy : i < ys.size) :=
+  let v := xs[i]
+  let zs := ys.set i x
+  (v, zs)
+
+run_meta do
+  let c ← emitC (← getMainModule)
+  unless (c.splitOn "lean_array_set_core(").length == 4 do
+    throwError "expected transfers for modify, set and uset"

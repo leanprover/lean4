@@ -2012,6 +2012,9 @@ instance {α β σ} [Inhabited σ] : Inhabited (PersistentEnvExtension α β σ)
 
 namespace PersistentEnvExtension
 
+-- Inline the projection and lookup together so the successful bounds check can borrow
+-- the extension state even though the panic fallback returns an owned value.
+set_option compiler.small 2 in
 /--
 Returns the data saved by `ext.exportEntriesFn` when `m` was elaborated. See docs on the function for
 details. When using the module system, `level` can be used to select the level of data to retrieve,

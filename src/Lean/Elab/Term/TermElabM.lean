@@ -14,6 +14,7 @@ import Lean.Meta.Match.MatchPatternAttr
 public import Lean.Elab.Attributes
 public import Lean.Elab.Level
 public import Lean.Elab.PreDefinition.TerminationHint
+public import Lean.Elab.Term.LocalNameIndex
 public import Lean.Elab.DeclarationRange
 public import Lean.Elab.WhereFinally
 public import Lean.Elab.InfoTree.InlayHints
@@ -206,6 +207,8 @@ structure State where
   is assigned, since type class resolution would get stuck on the same goal again.
   -/
   stuckTCMVars      : MVarIdMap (Array MVarId × Array LMVarId) := {}
+  /-- Cached across goals. `resolveLocalNameCached` checks the root before using the index. -/
+  localNameIndex    : LocalNameIndex := .empty
   deriving Inhabited
 
 /--
@@ -1896,11 +1899,27 @@ def blockImplicitLambda (stx : Syntax) : Bool :=
   isExplicit stx || isExplicitApp stx || isLambdaWithImplicit stx || isHole stx || isTacticBlock stx ||
   isNoImplicitLambda stx || isTypeAscription stx || isRawTerm stx
 
+/--
+Resolve a local name during term elaboration. A shared root suffices to
+reuse the index because we always read the tail and `auxDeclToFullName` from the current
+local context. If all declarations are in the tail, scan them directly.
+-/
+def resolveLocalNameCached (n : Name) : TermElabM (Option (Expr × List String)) := do
+  let lctx ← getLCtx
+  let view := extractMacroScopes n
+  if lctx.decls.tailOff == 0 then
+    return ← resolveLocalNameCore view lctx.decls lctx.auxDeclToFullName
+  let mut idx := (← get).localNameIndex
+  unless unsafe ptrEq idx.root lctx.decls.root do
+    idx := idx.refresh lctx.decls
+    modify fun s => { s with localNameIndex := idx }
+  resolveLocalNameCore view (idx.candidates lctx view) lctx.auxDeclToFullName
+
 /-- Return true iff `stx` is a `Syntax.ident`, and it is a local variable. -/
 def isLocalIdent? (stx : Syntax) : TermElabM (Option Expr) :=
   match stx with
   | Syntax.ident _ _ val _ => do
-    let r? ← resolveLocalName val
+    let r? ← resolveLocalNameCached val
     match r? with
     | some (fvar, []) => return some fvar
     | _               => return none
@@ -2367,7 +2386,7 @@ def resolveName (stx : Syntax) (n : Name) (preresolved : List Syntax.Preresolved
         throwInvalidExplicitUniversesForLocal e
     else
       return [(e, projs, explicitLevels)]
-  if let some (e, projs) ← resolveLocalName n then
+  if let some (e, projs) ← resolveLocalNameCached n then
     return ← processLocal e projs
   let preresolved := preresolved.filterMap fun
     | .decl n projs => some (n, projs)

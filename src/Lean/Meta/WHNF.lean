@@ -1349,6 +1349,23 @@ where
       match (← reduceNat? e') with
       | some v => return v
       | none   =>
+        /-
+        Do not unfold a matcher application that `whnfCore` has just failed to reduce.
+        `whnfCore` reduces the matcher body applied to the discriminants, and it is stuck because
+        some discriminant does not reduce to a constructor. Unfolding the matcher produces the same
+        `casesOn` application, so `whnfCore` would reduce the same discriminants a second time and
+        get stuck again. With `k` nested stuck matchers, e.g. `a - k` for a variable `a`, each
+        level would reduce the level below twice, and `whnf` would take `2^k` steps.
+
+        With `smartUnfolding`, `unfoldDefinition?` already returns `none` for matchers.
+
+        This check is not in `unfoldDefinition?` because `isDefEq` also uses that function, and
+        there unfolding a stuck matcher is useful: it exposes the `casesOn` application, which can
+        then be compared with the other side.
+        -/
+        if !(← getOptionFlags).smartUnfolding then
+          if let .const declName _ := e'.getAppFn then
+            if (← getMatcherInfo? declName).isSome then return e'
         match (← unfoldDefinition? e') with
         | some e'' => whnfImp e''
         | none => return e'

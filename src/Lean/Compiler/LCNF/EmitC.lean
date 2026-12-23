@@ -21,6 +21,7 @@ import Init.Omega
 import Init.While
 import Lean.Compiler.LCNF.SimpCase
 import Lean.Compiler.LCNF.PrettyPrinter
+import Lean.Compiler.LCNF.Util
 
 namespace Lean.Compiler.LCNF
 
@@ -877,6 +878,27 @@ where
     else
       return none
 
+  isOneObjectCases (cs : Cases .impure) : EmitM (Option (Alt .impure × Array (Alt .impure))) := do
+    if isRuntimeBuiltinType cs.typeName || cs.alts.size < 2 then
+      return none
+    let mut objectAlt? := none
+    let mut scalarAlts := #[]
+    for alt in cs.alts do
+      match alt with
+      | .default .. => return none
+      | .ctorAlt info .. =>
+        if info.isScalar then
+          scalarAlts := scalarAlts.push alt
+        else if info.isRef then
+          if objectAlt?.isSome then return none
+          objectAlt? := some alt
+        else
+          unreachable!
+
+    match objectAlt? with
+    | some objectAlt => return some (objectAlt, scalarAlts)
+    | none => return none
+
   emitTag (fvarId : FVarId) : EmitM Unit := do
     let type ← getType fvarId
     if type == ImpureType.object then
@@ -887,16 +909,9 @@ where
       emit fvarId
 
   emitCases (cs : Cases .impure) : EmitM Unit := do
-    match ← isIf cs with
-    | some (tag, t, e) =>
-      emit "if ("; emitTag cs.discr; emit " == "; emit tag; emitLn ")";
-      emitCode t
-      emitLn "else"
-      emitCode e
-    | none =>
-      emit "switch("; emitTag cs.discr; emitLn ")"
+    let emitSwitchCases (alts : Array (Alt .impure)) : EmitM Unit := do
       withEmitBlock do
-        let alts := ensureHasDefault cs.alts
+        let alts := ensureHasDefault alts
         -- TODO: consider UB if no default?
         alts.forM fun alt => do
           match alt with
@@ -906,6 +921,24 @@ where
           | .default k =>
             emitLn "default: ";
             emitCode k
+
+    if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
+      emit "if (!"; emitCApp1 "lean_is_scalar" cs.discr; emitLn ")";
+      emitCode objAlt.getCode
+      emitLn "else"
+      if h : scalarAlts.size = 1 then
+        emitCode scalarAlts[0].getCode
+      else
+        emit "switch("; emitCApp1 "lean_unbox" cs.discr; emitLn ")"
+        emitSwitchCases scalarAlts
+    else if let some (tag, t, e) ← isIf cs then
+      emit "if ("; emitTag cs.discr; emit " == "; emit tag; emitLn ")";
+      emitCode t
+      emitLn "else"
+      emitCode e
+    else
+      emit "switch("; emitTag cs.discr; emitLn ")"
+      emitSwitchCases cs.alts
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"

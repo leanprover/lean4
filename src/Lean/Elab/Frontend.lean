@@ -268,8 +268,9 @@ private def setMainModule (snap : Language.Lean.InitialSnapshot) (m : Name) :
 
 /--
 Replaces the header syntax of the loaded snapshot `snap` with that of the new input if the two
-differ in source positions only, e.g. because of a comment above the imports, so that
-`Language.Lean.process` reuses the imported environment instead of importing again.
+differ in source info only, e.g. because of a comment above the imports, so that
+`Language.Lean.process` reuses the imported environment instead of importing again. The commands
+of `snap` are dropped in that case.
 -/
 private def adoptHeaderSyntax (snap : Language.Lean.InitialSnapshot)
     (inputCtx : Parser.InputContext) : IO Language.Lean.InitialSnapshot := do
@@ -283,7 +284,11 @@ private def adoptHeaderSyntax (snap : Language.Lean.InitialSnapshot)
   if msgLog.hasErrors then
     return snap
   let stx := stx.raw.unsetTrailing
-  return if stx.structEq snap.stx then { snap with stx } else snap
+  if stx.eqWithInfo snap.stx.unsetTrailing || !stx.structEq snap.stx then
+    return snap
+  -- The text above the commands changed, so their messages may hold stale line numbers even
+  -- where their own positions are unchanged.
+  return Language.Lean.truncateToHeader { snap with stx }
 
 def runFrontend
     (input : String)

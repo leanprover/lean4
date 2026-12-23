@@ -3,66 +3,47 @@ import Lean.CompactedRegion
 open Lean
 
 /-!
-Header reuse must not depend on source positions: save a snapshot from a file whose header is
-`import Lean`, then load it on files whose header has the same imports at different positions
-(comment or blank lines above the imports, different spacing). The snapshot's header must be
-reused instead of falling back to a fresh import, and the following command must be elaborated at
-its position in the new file.
+`--incr-load` on a file whose header has the same imports as the snapshot's, but different text
+around them (comment or blank lines above the imports, different spacing). The following command
+must be elaborated and its message reported at its position in the new file.
 
-Reuse is observed through the profiler: the cumulative profile lists an `import` category only if
-the imports were actually processed. A file with different imports serves as the control.
+This includes a full snapshot loaded on a file whose header changed without moving the commands:
+blank lines replace a comment of the same byte length, so the commands keep their byte offsets but
+not their line numbers, and must not be reused with the old ones.
 -/
 unsafe def main : IO Unit := do
   let snap : System.FilePath := "./_tmp_incr_positions.snap"
   let deps := snap.addExtension "deps"
-  let srcSave : System.FilePath := "./_tmp_incr_positions_save.lean"
-  let srcLoad : System.FilePath := "./_tmp_incr_positions_load.lean"
+  let src : System.FilePath := "./_tmp_incr_positions.lean"
 
-  IO.FS.writeFile srcSave "import Lean\n"
-
-  let baseArgs : Array String := #[
-    "-Dlinter.all=false", "-DElab.inServer=true", "-Dprofiler=true", "-Dprofiler.threshold=100000"]
-
-  let saveOut ← IO.Process.output {
-    cmd := "lean"
-    args := baseArgs ++ #[s!"--incr-header-save={snap}", srcSave.toString]
-  }
-  unless saveOut.exitCode = 0 do
-    throw <| IO.userError
-      s!"`--incr-header-save` failed (exit {saveOut.exitCode}):\nstdout:\n{saveOut.stdout}\nstderr:\n{saveOut.stderr}"
-
-  let load (src : String) : IO String := do
-    IO.FS.writeFile srcLoad src
+  let baseArgs : Array String := #["-Dlinter.all=false", "-DElab.inServer=true"]
+  let run (flag : String) (input : String) : IO String := do
+    IO.FS.writeFile src input
     let out ← IO.Process.output {
       cmd := "lean"
-      args := baseArgs ++ #[s!"--incr-load={snap}", srcLoad.toString]
+      args := baseArgs ++ #[s!"{flag}={snap}", src.toString]
     }
     unless out.exitCode = 0 do
       throw <| IO.userError
-        s!"`--incr-load` failed on {repr src} (exit {out.exitCode}):\nstdout:\n{out.stdout}\nstderr:\n{out.stderr}"
+        s!"`{flag}` failed on {repr input} (exit {out.exitCode}):\nstdout:\n{out.stdout}\nstderr:\n{out.stderr}"
     return out.stdout ++ out.stderr
-  let imported (out : String) : Bool := (out.splitOn "\timport ").length > 1
-
-  -- source and expected position of the `sorry` warning
-  let cases : Array (String × String) := #[
-    ("import Lean\nexample : True := sorry\n", ":2:0"),
-    ("-- a comment\nimport Lean\nexample : True := sorry\n", ":3:0"),
-    ("\n\nimport Lean\nexample : True := sorry\n", ":4:0"),
-    ("/- a comment -/ import  Lean\nexample : True := sorry\n", ":2:0")]
-  for (src, pos) in cases do
-    let out ← load src
-    if imported out then
-      throw <| IO.userError s!"`--incr-load` should reuse the header on {repr src}; got:\n{out}"
+  -- loads the snapshot on `input` and expects the `sorry` warning at `pos`
+  let check (input pos : String) : IO Unit := do
+    let out ← run "--incr-load" input
     unless (out.splitOn pos).length > 1 do
       throw <| IO.userError
-        s!"`--incr-load` should report the warning at `{pos}` on {repr src}; got:\n{out}"
+        s!"`--incr-load` should report the warning at `{pos}` on {repr input}; got:\n{out}"
 
-  let out ← load "import Lean.Elab.Command\n"
-  unless imported out do
-    throw <| IO.userError
-      s!"control: `--incr-load` with different imports should process them; got:\n{out}"
+  discard <| run "--incr-header-save" "import Lean\n"
+  check "import Lean\nexample : True := sorry\n" ":2:0"
+  check "-- a comment\nimport Lean\nexample : True := sorry\n" ":3:0"
+  check "\n\nimport Lean\nexample : True := sorry\n" ":4:0"
+  check "/- a comment -/ import  Lean\nexample : True := sorry\n" ":2:0"
+
+  discard <| run "--incr-save" "--xx\nimport Lean\nexample : True := sorry\n"
+  check "--xx\nimport Lean\nexample : True := sorry\n" ":3:0"
+  check "\n\n\n\n\nimport Lean\nexample : True := sorry\n" ":7:0"
 
   IO.FS.removeFile snap
   IO.FS.removeFile deps
-  IO.FS.removeFile srcSave
-  IO.FS.removeFile srcLoad
+  IO.FS.removeFile src

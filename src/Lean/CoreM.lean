@@ -792,8 +792,8 @@ Marks `a`, about to be captured by a new task, as persistent when compiling on t
 (`internal.cmdlineSnapshots`).
 
 `a` should not reach tasks of short-lived results, such as snapshot tasks or the lazy info trees of
-`Elab.InfoState`: the runtime makes the result of a persistent task persistent as well once it is
-computed, so these results would no longer be freed.
+`Elab.InfoState`: once marked persistent, those tasks are never freed and would keep their results
+alive for the rest of the process.
 -/
 def markPersistentForAsync {α : Type} (a : α) (opts : Options) : BaseIO Unit := do
   if internal.cmdlineSnapshots.get opts then

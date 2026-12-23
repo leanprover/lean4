@@ -5,7 +5,8 @@ open Lean Elab Language Language.Lean
 /-!
 When the header is reused for a new version of a file, its info tree must be kept, in the header
 snapshot as well as in the header's command state. A header that moved, e.g. below a new comment,
-is processed again and gets a tree with the new positions.
+is reused as well, and its tree is rebuilt with the new positions. The commands below a header
+whose text changed are not reused, even where they did not move: their messages hold line numbers.
 -/
 
 def run (input : String) (old? : Option InitialSnapshot) : IO InitialSnapshot := do
@@ -18,7 +19,7 @@ def run (input : String) (old? : Option InitialSnapshot) : IO InitialSnapshot :=
   let snap ← process setup old? { ictx with }
   for s in (toSnapshotTree snap).getAll do
     for msg in s.diagnostics.msgLog.toList do
-      IO.println (← msg.toString)
+      IO.println s!"{msg.pos.line}:{msg.pos.column}: {← msg.data.toString}"
   return snap
 
 /-- Positions of the header and import nodes in the header info tree, if any. -/
@@ -45,7 +46,7 @@ unsafe def sameEnv (snap1 snap2 : InitialSnapshot) : Bool := Id.run do
 #eval show IO Unit from do
   let snap1 ← run "import Init.Prelude\nimport Init.Core\n" none
   IO.println (repr (headerInfoPos snap1, cmdStateInfoPos snap1))
-  -- header moved: imported again
+  -- header moved: reused
   let snap2 ← run "-- comment\n\nimport Init.Prelude\nimport Init.Core\n" snap1
   IO.println (repr (headerInfoPos snap2, cmdStateInfoPos snap2))
   IO.println s!"reused: {unsafe sameEnv snap1 snap2}"
@@ -57,3 +58,8 @@ unsafe def sameEnv (snap1 snap2 : InitialSnapshot) : Bool := Id.run do
   let snap4 ← run "import Init.Prelude\n" snap3
   IO.println (repr (headerInfoPos snap4, cmdStateInfoPos snap4))
   IO.println s!"reused: {unsafe sameEnv snap3 snap4}"
+  -- blank lines replace a comment of the same size: the header is reused, but the command, which
+  -- keeps its byte offset, must report its message at the new line
+  let snap5 ← run "--xx\nimport Init.Prelude\n#check Nat\n" snap4
+  let snap6 ← run "\n\n\n\n\nimport Init.Prelude\n#check Nat\n" snap5
+  IO.println s!"reused: {unsafe sameEnv snap5 snap6}"

@@ -23,7 +23,7 @@ namespace Lean.Order
 
 open Std.Internal.Order
 
-universe u v w
+universe u v w w₁ w₂
 
 variable {α : Type u} [CompleteLattice α]
 instance : PreservesSup (id : α → α) where
@@ -33,8 +33,8 @@ instance : PreservesSup (id : α → α) where
     funext y
     exact propext ⟨fun hy => ⟨y, hy, rfl⟩, fun ⟨x, hx, hxy⟩ => hxy ▸ hx⟩
 
-instance {ε : Type v} (f : α → α) [PreservesSup f] :
-    PreservesSup (Function.comp f : (ε → α) → ε → α) where
+instance {β : Type w} [CompleteLattice β] {ε : Type v} (f : α → β) [PreservesSup f] :
+    PreservesSup (Function.comp f : (ε → α) → ε → β) where
   map_sup s := by
     funext e
     show f (CompleteLattice.sup s e) = _
@@ -123,7 +123,8 @@ variable {β : Type v} [CompleteLattice β]
 private theorem prod_le_iff (p q : α × β) :
     p ⊑ q ↔ (⟨p.fst, p.snd⟩ : α ×' β) ⊑ ⟨q.fst, q.snd⟩ := Iff.rfl
 
-instance (f : α → α) (g : β → β) [PreservesSup f] [PreservesSup g] :
+instance {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
+    (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] :
     PreservesSup (Prod.map f g) where
   map_sup s := by
     show (f (CompleteLattice.sup s).1, g (CompleteLattice.sup s).2) = _
@@ -171,12 +172,14 @@ instance (a : Unit) : PreservesSup (meet a) where
 
 namespace PreservesSup
 
+variable {β : Type v} [CompleteLattice β]
+
 /-- `upperAdjoint f b` is the least upper bound of `{x | f x ⊑ b}` by definition. -/
-theorem upperAdjoint_spec (f : α → α) (b : α) : is_sup (fun x : α => f x ⊑ b) (upperAdjoint f b) :=
+theorem upperAdjoint_spec (f : α → β) (b : β) : is_sup (fun x : α => f x ⊑ b) (upperAdjoint f b) :=
   CompleteLattice.sup_spec (fun x : α => f x ⊑ b)
 
 /-- Counit (modus ponens), from supremum preservation: `f (upperAdjoint f b) ⊑ b`. -/
-theorem upperAdjoint_le (f : α → α) [PreservesSup f] (b : α) : f (upperAdjoint f b) ⊑ b := by
+theorem upperAdjoint_le (f : α → β) [PreservesSup f] (b : β) : f (upperAdjoint f b) ⊑ b := by
   unfold upperAdjoint
   rw [PreservesSup.map_sup (f := f)]
   apply sup_le
@@ -184,7 +187,7 @@ theorem upperAdjoint_le (f : α → α) [PreservesSup f] (b : α) : f (upperAdjo
   exact hx
 
 /-- Monotonicity of a supremum-preserving `f`, derived from supremum preservation. -/
-theorem map_mono (f : α → α) [PreservesSup f] {b b' : α} (h : b ⊑ b') : f b ⊑ f b' := by
+theorem map_mono (f : α → β) [PreservesSup f] {b b' : α} (h : b ⊑ b') : f b ⊑ f b' := by
   have hsup : (CompleteLattice.sup (fun y => y ⊑ b')) = b' :=
     is_sup_unique (CompleteLattice.sup_spec _)
       (fun x => ⟨fun hb' y hy => PartialOrder.rel_trans hy hb',
@@ -194,7 +197,7 @@ theorem map_mono (f : α → α) [PreservesSup f] {b b' : α} (h : b ⊑ b') : f
     _ = f b' := by rw [hsup]
 
 /-- A right adjoint is monotone. -/
-theorem upperAdjoint_mono (f : α → α) [PreservesSup f] {b b' : α} (h : b ⊑ b') :
+theorem upperAdjoint_mono (f : α → β) [PreservesSup f] {b b' : β} (h : b ⊑ b') :
     upperAdjoint f b ⊑ upperAdjoint f b' :=
   le_upperAdjoint f (PartialOrder.rel_trans (upperAdjoint_le f b) h)
 
@@ -204,7 +207,7 @@ theorem upperAdjoint_id (b : α) : upperAdjoint (id : α → α) b = b := by
     exact sup_le _ fun x hx => hx
   · exact le_upperAdjoint _ PartialOrder.rel_refl
 
-theorem upperAdjoint_comp_apply {ε : Type v} (f : α → α) [PreservesSup f] (X : ε → α) (e : ε) :
+theorem upperAdjoint_comp_apply {ε : Type w} (f : α → β) [PreservesSup f] (X : ε → β) (e : ε) :
     upperAdjoint (Function.comp f) X e = upperAdjoint f (X e) := by
   apply PartialOrder.rel_antisymm
   · show upperAdjoint (Function.comp f) X e ⊑ _
@@ -217,8 +220,9 @@ theorem upperAdjoint_comp_apply {ε : Type v} (f : α → α) [PreservesSup f] (
       le_upperAdjoint _ fun e' => upperAdjoint_le f (X e')
     exact h e
 
-theorem upperAdjoint_prodMap_fst {β : Type v} [CompleteLattice β]
-    (f : α → α) (g : β → β) [PreservesSup f] [PreservesSup g] (E : α × β) :
+theorem upperAdjoint_prodMap_fst
+    {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
+    (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] (E : γ × δ) :
     (upperAdjoint (Prod.map f g) E).fst = upperAdjoint f E.fst := by
   apply PartialOrder.rel_antisymm
   · show (upperAdjoint (Prod.map f g) E).fst ⊑ _
@@ -233,8 +237,9 @@ theorem upperAdjoint_prodMap_fst {β : Type v} [CompleteLattice β]
         (Prod.mk_le _ _ _ (upperAdjoint_le f E.fst) (upperAdjoint_le g E.snd))
     exact h.left
 
-theorem upperAdjoint_prodMap_snd {β : Type v} [CompleteLattice β]
-    (f : α → α) (g : β → β) [PreservesSup f] [PreservesSup g] (E : α × β) :
+theorem upperAdjoint_prodMap_snd
+    {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
+    (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] (E : γ × δ) :
     (upperAdjoint (Prod.map f g) E).snd = upperAdjoint g E.snd := by
   apply PartialOrder.rel_antisymm
   · show (upperAdjoint (Prod.map f g) E).snd ⊑ _

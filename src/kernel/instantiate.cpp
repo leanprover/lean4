@@ -187,23 +187,45 @@ expr apply_beta(expr const & f, size_t num_rev_args, expr const * rev_args, bool
 
 expr cheap_beta_reduce(expr const & e) {
     if (!is_app(e)) return e;
-    expr fn = get_app_fn(e);
-    if (!is_lambda(fn)) return e;
+    expr const * fn = &e;
+    size_t n = 0;
+    do {
+        ++n;
+        fn = &app_fn(*fn);
+    } while (is_app(*fn));
+    if (!is_lambda(*fn)) return e;
+    size_t remaining = n;
+    do {
+        --remaining;
+        fn = &binding_body(*fn);
+    } while (remaining && is_lambda(*fn));
+    if (has_loose_bvars(*fn) && !is_bvar(*fn)) return e;
+
+    /* We can borrow the head and the lambda bodies from `e` and wait until we know
+       reduction succeeds before collecting any arguments. For example, in
+       `(fun x y z => y) a b c d e` we have consumed three arguments and `remaining` is 2.
+       Walking the application spine from the outside in gives us
+
+           e  d  |  c   b   a
+                 |  #0  #1  #2
+
+       Save just the extra arguments `[e, d]` for `mk_rev_app`. The consumed arguments
+       are now in de Bruijn order, so for `y` (#1) we follow `app_fn` once and take
+       `app_arg` to get `b`. Reapplying the extra arguments gives `b d e`. A body with
+       no loose bound variables needs no lookup at all. */
+    expr const * app = &e;
     buffer<expr> args;
-    get_app_args(e, args);
-    size_t i = 0;
-    while (is_lambda(fn) && i < args.size()) {
-        i++;
-        fn = binding_body(fn);
+    for (size_t i = 0; i < remaining; ++i) {
+        args.push_back(app_arg(*app));
+        app = &app_fn(*app);
     }
-    if (!has_loose_bvars(fn)) {
-        return mk_app(fn, args.size() - i, args.data() + i);
-    } else if (is_bvar(fn)) {
-        lean_assert(bvar_idx(fn) < i);
-        return mk_app(args[i - bvar_idx(fn).get_small_value() - 1], args.size() - i, args.data() + i);
-    } else {
-        return e;
+    if (is_bvar(*fn)) {
+        lean_assert(bvar_idx(*fn) < n - remaining);
+        size_t idx = bvar_idx(*fn).get_small_value();
+        for (size_t i = 0; i < idx; ++i) app = &app_fn(*app);
+        fn = &app_arg(*app);
     }
+    return mk_rev_app(*fn, remaining, args.data());
 }
 
 // Keeps `map_reuse`'s buffer out of `replace_tpl`'s recursive stack frame.

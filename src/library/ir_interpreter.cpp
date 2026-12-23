@@ -4,27 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 Author: Sebastian Ullrich
 
-A simple interpreter for evaluating λRC IR code.
+The interpreter for λRC IR.
 
-Motivation
-==========
-
-Even with a JIT compiler, we still have a need for a simpler interpreter on platforms LLVM JIT does not support (i.e.
-WebAssembly). Because this is mostly an edge case, we strive for simplicity instead of performance and thus reuse the
-existing compiler IR instead of inventing something like a new bytecode format.
-
-Implementation
-==============
-
-The interpreter mainly consists of a homogeneous stack of `value`s, which are either unboxed values or pointers to boxed
-objects. The IR type system tells us which union member is active at any time. IR variables are mapped to stack
-slots by adding the current base pointer to the variable index. Frame sizes are taken from the `DeclInfo` the IR
-lowering computes for each declaration. Further stacks are used for storing join points and call
-stack metadata. The interpreted IR is taken directly from the elab_environment. Whenever possible, we try to switch to native
-code by checking for the mangled symbol via dlsym/GetProcAddress, which is also how we can call external functions
-(which only works if the file declaring them has already been compiled). We always call the "boxed" versions of native
-functions, which have a (relatively) homogeneous ABI that we can use without runtime code generation; see also
-`call/lookup_symbol` below.
+The interpreter lowers a declaration to bytecode at its first call and runs the bytecode, see
+`ir_bytecode.h`. This file resolves names to declarations and native code, caches the values of
+constants, and holds the entry points of the interpreter. The IR is taken from the elab_environment.
+Whenever possible, we switch to native code by checking for the mangled symbol via
+dlsym/GetProcAddress, which is also how we can call external functions (which only works if the file
+declaring them has already been compiled). `call_values` always calls the "boxed" versions of native
+functions, which have a (relatively) homogeneous ABI that we can use without runtime code generation.
 
 */
 #include <string>
@@ -33,24 +21,28 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <mutex>
 #include <shared_mutex>
 #include <utility>
+#include <atomic>
+#include <deque>
+#include <set>
+#include <unordered_map>
 #ifdef LEAN_WINDOWS
 #include <windows.h>
 #include <psapi.h>
 #else
 #include <dlfcn.h>
+#include <sys/mman.h>
+#endif
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#include <sanitizer/lsan_interface.h>
+#endif
 #endif
 #include "library/ir_interpreter.h"
-#include "library/bytecode/platform.h"
-#ifdef LEAN_BC_SUPPORTED
-#include <sys/mman.h>
-#include <pthread.h>
-#include <atomic>
-#include <deque>
-#include <unordered_map>
-#endif
 #include "runtime/flet.h"
 #include "runtime/apply.h"
 #include "runtime/interrupt.h"
+#include "runtime/stackinfo.h"
+#include "runtime/thread.h"
 #include "runtime/io.h"
 #include "runtime/option_ref.h"
 #include "runtime/array_ref.h"
@@ -71,122 +63,20 @@ namespace lean {
 namespace ir {
 // C++ wrappers of Lean data types
 
-typedef object_ref lit_val;
-typedef object_ref ctor_info;
-
 type to_type(object * obj) {
     if (!is_scalar(obj)) throw exception("unsupported IRType");
     else return static_cast<type>(unbox(obj));
 }
 type cnstr_get_type(object_ref const & o, unsigned i) { return to_type(cnstr_get(o.raw(), i)); }
 
-bool arg_is_irrelevant(arg const & a) { return is_scalar(a.raw()); }
-var_id const & arg_var_id(arg const & a) { lean_assert(!arg_is_irrelevant(a)); return cnstr_get_ref_t<var_id>(a, 0); }
-
-enum class lit_val_kind { Num, Str, ByteArray };
-lit_val_kind lit_val_tag(lit_val const & l) { return static_cast<lit_val_kind>(cnstr_tag(l.raw())); }
-nat const & lit_val_num(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Num); return cnstr_get_ref_t<nat>(l, 0); }
-string_ref const & lit_val_str(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Str); return cnstr_get_ref_t<string_ref>(l, 0); }
-byte_array_ref const & lit_val_byte_array(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::ByteArray); return cnstr_get_ref_t<byte_array_ref>(l, 0); }
-
-nat const & ctor_info_tag(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 1); }
-nat const & ctor_info_size(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 2); }
-nat const & ctor_info_usize(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 3); }
-nat const & ctor_info_ssize(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 4); }
-
 /* Return the only Bool scalar field in an object that has `num_obj_fields` object/usize fields */
 static inline bool get_bool_field(object * o, unsigned num_obj_fields) {
     return cnstr_get_uint8(o, sizeof(void*)*num_obj_fields);
 }
 
-enum class expr_kind { Ctor, Reset, Reuse, Proj, UProj, SProj, FAp, PAp, Ap, Box, Unbox, Lit, IsShared, IsTaggedPtr };
-expr_kind expr_tag(expr const & e) { return static_cast<expr_kind>(cnstr_tag(e.raw())); }
-ctor_info const & expr_ctor_info(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ctor); return cnstr_get_ref_t<ctor_info>(e, 0); }
-array_ref<arg> const & expr_ctor_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ctor); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
-nat const & expr_reset_num_objs(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Reset); return cnstr_get_ref_t<nat>(e, 0); }
-var_id const & expr_reset_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Reset); return cnstr_get_ref_t<var_id>(e, 1); }
-var_id const & expr_reuse_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Reuse); return cnstr_get_ref_t<var_id>(e, 0); }
-ctor_info const & expr_reuse_ctor(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Reuse); return cnstr_get_ref_t<ctor_info>(e, 1); }
-bool expr_reuse_update_header(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Reuse); return get_bool_field(e.raw(), 3); }
-array_ref<arg> const & expr_reuse_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Reuse); return cnstr_get_ref_t<array_ref<arg>>(e, 2); }
-nat const & expr_proj_idx(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Proj); return cnstr_get_ref_t<nat>(e, 0); }
-var_id const & expr_proj_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Proj); return cnstr_get_ref_t<var_id>(e, 1); }
-nat const & expr_uproj_idx(expr const & e) { lean_assert(expr_tag(e) == expr_kind::UProj); return cnstr_get_ref_t<nat>(e, 0); }
-var_id const & expr_uproj_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::UProj); return cnstr_get_ref_t<var_id>(e, 1); }
-nat const & expr_sproj_idx(expr const & e) { lean_assert(expr_tag(e) == expr_kind::SProj); return cnstr_get_ref_t<nat>(e, 0); }
-nat const & expr_sproj_offset(expr const & e) { lean_assert(expr_tag(e) == expr_kind::SProj); return cnstr_get_ref_t<nat>(e, 1); }
-var_id const & expr_sproj_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::SProj); return cnstr_get_ref_t<var_id>(e, 2); }
-fun_id const & expr_fap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::FAp); return cnstr_get_ref_t<fun_id>(e, 0); }
-array_ref<arg> const & expr_fap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::FAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
-fun_id const & expr_pap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<name>(e, 0); }
-array_ref<arg> const & expr_pap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
-/* The module declaring the callee of an `FAp`/`PAp`, as a borrowed `Name`. */
-b_obj_res expr_app_mod(expr const & e) {
-    lean_assert(expr_tag(e) == expr_kind::FAp || expr_tag(e) == expr_kind::PAp);
-    return cnstr_get(e.raw(), 2);
-}
-var_id const & expr_ap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<var_id>(e, 0); }
-array_ref<arg> const & expr_ap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
-type expr_box_type(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Box); return cnstr_get_type(e, 0); }
-var_id const & expr_box_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Box); return cnstr_get_ref_t<var_id>(e, 1); }
-var_id const & expr_unbox_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Unbox); return cnstr_get_ref_t<var_id>(e, 0); }
-lit_val const & expr_lit_val(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Lit); return cnstr_get_ref_t<lit_val>(e, 0); }
-var_id const & expr_is_shared_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::IsShared); return cnstr_get_ref_t<var_id>(e, 0); }
-var_id const & expr_is_tagged_ptr_obj(expr const & e) { lean_assert(expr_tag(e) == expr_kind::IsTaggedPtr); return cnstr_get_ref_t<var_id>(e, 0); }
-
 typedef object_ref param;
-var_id const & param_var(param const & p) { return cnstr_get_ref_t<var_id>(p, 0); }
 bool param_borrow(param const & p) { return get_bool_field(p.raw(), 2); }
 type param_type(param const & p) { return cnstr_get_type(p, 1); }
-
-typedef object_ref alt_core;
-enum class alt_core_kind { Ctor, Default };
-alt_core_kind alt_core_tag(alt_core const & a) { return static_cast<alt_core_kind>(cnstr_tag(a.raw())); }
-ctor_info const & alt_core_ctor_info(alt_core const & a) { lean_assert(alt_core_tag(a) == alt_core_kind::Ctor); return cnstr_get_ref_t<ctor_info>(a, 0); }
-fn_body const & alt_core_ctor_cont(alt_core const & a) { lean_assert(alt_core_tag(a) == alt_core_kind::Ctor); return cnstr_get_ref_t<fn_body>(a, 1); }
-fn_body const & alt_core_default_cont(alt_core const & a) { lean_assert(alt_core_tag(a) == alt_core_kind::Default); return cnstr_get_ref_t<fn_body>(a, 0); }
-
-enum class fn_body_kind { VDecl, JDecl, Set, SetTag, USet, SSet, Inc, Dec, Del, Case, Ret, Jmp, Unreachable };
-fn_body_kind fn_body_tag(fn_body const & a) { return is_scalar(a.raw()) ? static_cast<fn_body_kind>(unbox(a.raw())) : static_cast<fn_body_kind>(cnstr_tag(a.raw())); }
-var_id const & fn_body_vdecl_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::VDecl); return cnstr_get_ref_t<var_id>(b, 0); }
-type fn_body_vdecl_type(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::VDecl); return cnstr_get_type(b, 1); }
-expr const & fn_body_vdecl_expr(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::VDecl); return cnstr_get_ref_t<expr>(b, 2); }
-fn_body const & fn_body_vdecl_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::VDecl); return cnstr_get_ref_t<fn_body>(b, 3); }
-jp_id const & fn_body_jdecl_id(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::JDecl); return cnstr_get_ref_t<jp_id>(b, 0); }
-array_ref<param> const & fn_body_jdecl_params(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::JDecl); return cnstr_get_ref_t<array_ref<param>>(b, 1); }
-fn_body const & fn_body_jdecl_body(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::JDecl); return cnstr_get_ref_t<fn_body>(b, 2); }
-fn_body const & fn_body_jdecl_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::JDecl); return cnstr_get_ref_t<fn_body>(b, 3); }
-var_id const & fn_body_set_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Set); return cnstr_get_ref_t<var_id>(b, 0); }
-nat const & fn_body_set_idx(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Set); return cnstr_get_ref_t<nat>(b, 1); }
-arg const & fn_body_set_arg(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Set); return cnstr_get_ref_t<arg>(b, 2); }
-fn_body const & fn_body_set_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Set); return cnstr_get_ref_t<fn_body>(b, 3); }
-var_id const & fn_body_set_tag_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SetTag); return cnstr_get_ref_t<var_id>(b, 0); }
-nat const & fn_body_set_tag_cidx(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SetTag); return cnstr_get_ref_t<nat>(b, 1); }
-fn_body const & fn_body_set_tag_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SetTag); return cnstr_get_ref_t<fn_body>(b, 2); }
-var_id const & fn_body_uset_target(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::USet); return cnstr_get_ref_t<var_id>(b, 0); }
-nat const & fn_body_uset_idx(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::USet); return cnstr_get_ref_t<nat>(b, 1); }
-var_id const & fn_body_uset_source(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::USet); return cnstr_get_ref_t<var_id>(b, 2); }
-fn_body const & fn_body_uset_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::USet); return cnstr_get_ref_t<fn_body>(b, 3); }
-var_id const & fn_body_sset_target(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SSet); return cnstr_get_ref_t<var_id>(b, 0); }
-nat const & fn_body_sset_idx(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SSet); return cnstr_get_ref_t<nat>(b, 1); }
-nat const & fn_body_sset_offset(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SSet); return cnstr_get_ref_t<nat>(b, 2); }
-var_id const & fn_body_sset_source(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SSet); return cnstr_get_ref_t<var_id>(b, 3); }
-type fn_body_sset_type(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SSet); return cnstr_get_type(b, 4); }
-fn_body const & fn_body_sset_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::SSet); return cnstr_get_ref_t<fn_body>(b, 5); }
-var_id const & fn_body_inc_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Inc); return cnstr_get_ref_t<var_id>(b, 0); }
-nat const & fn_body_inc_val(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Inc); return cnstr_get_ref_t<nat>(b, 1); }
-fn_body const & fn_body_inc_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Inc); return cnstr_get_ref_t<fn_body>(b, 2); }
-var_id const & fn_body_dec_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Dec); return cnstr_get_ref_t<var_id>(b, 0); }
-nat const & fn_body_dec_val(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Dec); return cnstr_get_ref_t<nat>(b, 1); }
-fn_body const & fn_body_dec_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Dec); return cnstr_get_ref_t<fn_body>(b, 2); }
-var_id const & fn_body_del_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Del); return cnstr_get_ref_t<var_id>(b, 0); }
-fn_body const & fn_body_del_cont(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Del); return cnstr_get_ref_t<fn_body>(b, 1); }
-var_id const & fn_body_case_var(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Case); return cnstr_get_ref_t<var_id>(b, 1); }
-type fn_body_case_var_type(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Case); return cnstr_get_type(b, 2); }
-array_ref<alt_core> const & fn_body_case_alts(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Case); return cnstr_get_ref_t<array_ref<alt_core>>(b, 3); }
-arg const & fn_body_ret_arg(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Ret); return cnstr_get_ref_t<arg>(b, 0); }
-jp_id const & fn_body_jmp_jp(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Jmp); return cnstr_get_ref_t<jp_id>(b, 0); }
-array_ref<arg> const & fn_body_jmp_args(fn_body const & b) { lean_assert(fn_body_tag(b) == fn_body_kind::Jmp); return cnstr_get_ref_t<array_ref<arg>>(b, 1); }
 
 typedef object_ref decl;
 enum class decl_kind { Fun, Extern };
@@ -200,9 +90,9 @@ fn_body const & decl_fun_body(decl const & b) {
     }
     return cnstr_get_ref_t<fn_body>(b, 3);
 }
-object_ref const & decl_info(decl const & b) { lean_assert(decl_tag(b) == decl_kind::Fun); return cnstr_get_ref_t<object_ref>(b, 4); }
-nat const & decl_max_jp(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 1); }
-nat const & decl_max_var(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 2); }
+nat const & decl_max_var(decl const & b) { lean_assert(decl_tag(b) == decl_kind::Fun); return cnstr_get_ref_t<nat>(cnstr_get_ref_t<object_ref>(b, 4), 2); }
+/* `FnBody.unreachable` is the only body without fields */
+bool fn_body_is_unreachable(fn_body const & b) { return is_scalar(b.raw()); }
 
 /* isMetaRestricted : BaseIO Bool */
 extern "C" uint8 lean_is_meta_restricted();
@@ -225,12 +115,7 @@ option_ref<decl> find_ir_decl_boxed(elab_environment const & env, decl_mod mod, 
     return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.raw(), box(mod), n.raw()));
 }
 
-extern "C" double lean_float_of_nat(b_lean_obj_arg a);
-extern "C" float lean_float32_of_nat(b_lean_obj_arg a);
-
 static name * g_interpreter_prefer_native = nullptr;
-DEBUG_CODE(static name * g_interpreter_step = nullptr;)
-DEBUG_CODE(static name * g_interpreter_call = nullptr;)
 
 // constants (lacking native declarations) initialized by `lean_run_init`
 // We can assume this variable is never written to and read from in parallel; see `enableInitializersExecution`.
@@ -247,12 +132,6 @@ extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);
 
 string_ref mk_mangled_boxed_name(string_ref const & str) {
     return string_ref(lean_mk_mangled_boxed_name(str.to_obj_arg()));
-}
-
-extern "C" object * lean_ir_format_fn_body_head(object * b);
-std::string format_fn_body_head(fn_body const & b) {
-    object_ref s(lean_ir_format_fn_body_head(b.to_obj_arg()));
-    return string_to_std(s.raw());
 }
 
 static bool type_is_scalar(type t) {
@@ -352,30 +231,6 @@ value unbox_t(object * o, type t) {
     lean_unreachable();
 }
 
-/** \pre Very simple debug output of arbitrary values, should be extended. */
-void print_value(tout & ios, value const & v, type t) {
-    if (t == type::Float) {
-        ios << v.m_float;
-    } else if (t == type::Float32) {
-        ios << v.m_float32;
-    } else if (type_is_scalar(t)) {
-        ios << v.m_num;
-    } else {
-        if (is_scalar(v.m_obj)) {
-            ios << unbox(v.m_obj);
-        } else if (v.m_obj == nullptr) {
-            ios << "0x0"; // confusingly printed as "0" by the default operator<<
-        } else {
-            // merely following the trace of object addresses is surprisingly helpful for debugging
-            ios << v.m_obj;
-        }
-    }
-}
-
-void print_value(tout const & ios, value const & v, type t) {
-  return print_value(const_cast<tout &>(ios), v, t);
-}
-
 void * lookup_symbol_in_cur_exe(char const * sym) {
 #ifdef LEAN_WINDOWS
     std::vector<HMODULE> hmods(128);
@@ -404,83 +259,18 @@ class interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
 /* the bytecode interpreter, see `ir_bytecode.h` */
-struct bc_fn;
-bool bc_enabled();
-bc_fn * bc_get(interpreter & interp, decl const & d);
+/* the value of the body of `d` applied to `args` */
+value bc_call(interpreter & interp, decl const & d, value const * args);
+/* the value of the body of the constant `d`, without bytecode; `false` if it needs bytecode */
 bool bc_eval_const(decl const & d, value & r);
-union value;
-value bc_invoke(bc_fn * f, value const * args, size_t n);
-/* the closure of `d` applied to `args` that enters `d` through bytecode, or `nullptr` */
+/* the closure of `d` applied to `args` */
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
-
-/* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
-   that implements them natively, instead of calling their boxed wrappers, which box scalar
-   arguments and results on the heap. */
-enum class prim_kind : uint8_t {
-    none,
-    usize_add, usize_sub, usize_mul, usize_div, usize_mod, usize_land, usize_lor, usize_xor,
-    usize_shift_left, usize_shift_right, usize_dec_eq, usize_dec_lt, usize_dec_le,
-    usize_of_nat, usize_to_nat, usize_to_uint64,
-    uint64_add, uint64_sub, uint64_mul, uint64_div, uint64_mod, uint64_land, uint64_lor, uint64_xor,
-    uint64_shift_left, uint64_shift_right, uint64_dec_eq, uint64_dec_lt, uint64_dec_le,
-    uint64_to_usize,
-    array_uget, array_uget_borrowed, array_uset, array_usize
-};
-
-static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
-    {"USize", "add", prim_kind::usize_add},
-    {"USize", "sub", prim_kind::usize_sub},
-    {"USize", "mul", prim_kind::usize_mul},
-    {"USize", "div", prim_kind::usize_div},
-    {"USize", "mod", prim_kind::usize_mod},
-    {"USize", "land", prim_kind::usize_land},
-    {"USize", "lor", prim_kind::usize_lor},
-    {"USize", "xor", prim_kind::usize_xor},
-    {"USize", "shiftLeft", prim_kind::usize_shift_left},
-    {"USize", "shiftRight", prim_kind::usize_shift_right},
-    {"USize", "decEq", prim_kind::usize_dec_eq},
-    {"USize", "decLt", prim_kind::usize_dec_lt},
-    {"USize", "decLe", prim_kind::usize_dec_le},
-    {"USize", "ofNat", prim_kind::usize_of_nat},
-    {"USize", "toNat", prim_kind::usize_to_nat},
-    {"USize", "toUInt64", prim_kind::usize_to_uint64},
-    {"UInt64", "add", prim_kind::uint64_add},
-    {"UInt64", "sub", prim_kind::uint64_sub},
-    {"UInt64", "mul", prim_kind::uint64_mul},
-    {"UInt64", "div", prim_kind::uint64_div},
-    {"UInt64", "mod", prim_kind::uint64_mod},
-    {"UInt64", "land", prim_kind::uint64_land},
-    {"UInt64", "lor", prim_kind::uint64_lor},
-    {"UInt64", "xor", prim_kind::uint64_xor},
-    {"UInt64", "shiftLeft", prim_kind::uint64_shift_left},
-    {"UInt64", "shiftRight", prim_kind::uint64_shift_right},
-    {"UInt64", "decEq", prim_kind::uint64_dec_eq},
-    {"UInt64", "decLt", prim_kind::uint64_dec_lt},
-    {"UInt64", "decLe", prim_kind::uint64_dec_le},
-    {"UInt64", "toUSize", prim_kind::uint64_to_usize},
-    {"Array", "uget", prim_kind::array_uget},
-    {"Array", "ugetBorrowed", prim_kind::array_uget_borrowed},
-    {"Array", "uset", prim_kind::array_uset},
-    {"Array", "usize", prim_kind::array_usize}
-};
-
-static prim_kind find_prim(name const & fn) {
-    if (!fn.is_string() || !fn.get_prefix().is_string() || !fn.get_prefix().is_atomic())
-        return prim_kind::none;
-    char const * prefix = fn.get_prefix().get_string().data();
-    char const * s = fn.get_string().data();
-    for (auto const & p : g_prims)
-        if (strcmp(p.m_prefix, prefix) == 0 && strcmp(p.m_fn, s) == 0)
-            return p.m_kind;
-    return prim_kind::none;
-}
 
 struct native_symbol_cache_entry {
     // symbol address; `nullptr` if function does not have native code
     void * m_addr;
     // true iff we chose the boxed version of a function where the IR uses the unboxed version
     bool m_boxed;
-    prim_kind m_prim = prim_kind::none;
 };
 
 // Caches native symbol lookup successes _and_ failures; we assume no native code is loaded or
@@ -509,19 +299,6 @@ void reset_non_native_modules() {
 class interpreter {
     friend class bc_lowering;
     friend struct bc_helpers;
-    // stack of IR variable slots
-    std::vector<value> m_arg_stack;
-    // stack of join points
-    std::vector<fn_body const *> m_jp_stack;
-    struct frame {
-        name m_fn;
-        // base pointers into the stack above
-        size_t m_arg_bp;
-        size_t m_jp_bp;
-
-        frame(name const & mFn, size_t mArgBp, size_t mJpBp) : m_fn(mFn), m_arg_bp(mArgBp), m_jp_bp(mJpBp) {}
-    };
-    std::vector<frame> m_call_stack;
     elab_environment const & m_env;
     options const & m_opts;
     // if `false`, use IR code where possible
@@ -555,7 +332,7 @@ class interpreter {
     Cache entries can point into imported .olean regions. For example, `withImportModules` unmaps
     those regions when its callback returns, even if a cache still holds a reference to the
     environment. Only environments with permanent imports may leave caches in the thread-local
-    slot, add names to the global native symbol cache or run bytecode, whose functions are global.
+    slot or add names to the global native symbol cache.
 
     Releasing cached values can run Lean code synchronously. `leave_caches` installs the incoming
     caches before releasing the old ones. At thread exit the finalizer empties the slot and
@@ -602,27 +379,6 @@ class interpreter {
     uint64 *& m_bc_consts;
     size_t & m_bc_num_consts;
 
-    /** \brief Get current stack frame */
-    inline frame & get_frame() {
-        return m_call_stack.back();
-    }
-
-    /** \brief Get reference to stack slot of IR variable */
-    inline value & var(var_id const & v) {
-        // variables are 1-indexed
-        size_t i = get_frame().m_arg_bp + v.get_small_value() - 1;
-        lean_assert(i < m_arg_stack.size());
-        return m_arg_stack[i];
-    }
-
-    /** \brief Get reference to stack slot of a join point */
-    inline fn_body const * & get_jp(jp_id const & j) {
-        // join points are 1-indexed
-        size_t i = get_frame().m_jp_bp + j.get_small_value() - 1;
-        lean_assert(i < m_jp_stack.size());
-        return m_jp_stack[i];
-    }
-
 public:
     template<class T>
     static inline T with_interpreter(elab_environment const & env, options const & opts, name const & fn, std::function<T(interpreter &)> const & f) {
@@ -640,401 +396,6 @@ public:
     }
 
 private:
-    value eval_arg(arg const & a) {
-        // an "irrelevant" argument is type- or proof-erased; we can use an arbitrary value for it
-        return arg_is_irrelevant(a) ? box(0) : var(arg_var_id(a));
-    }
-
-    /** \brief Allocate constructor object with given tag and arguments */
-    object * alloc_ctor(ctor_info const & i, array_ref<arg> const & args) {
-        size_t tag = ctor_info_tag(i).get_small_value();
-        // number of boxed object fields
-        size_t size = ctor_info_size(i).get_small_value();
-        // number of unboxed USize fields (whose byte size the IR is ignorant of)
-        size_t usize = ctor_info_usize(i).get_small_value();
-        // byte size of all other unboxed fields
-        size_t ssize = ctor_info_ssize(i).get_small_value();
-        if (size == 0 && usize == 0 && ssize == 0) {
-            // a constructor without data is optimized to a tagged pointer
-            return box(tag);
-        } else {
-            object *o = alloc_cnstr(tag, size, usize * sizeof(void *) + ssize);
-            for (size_t i = 0; i < args.size(); i++) {
-                cnstr_set(o, i, eval_arg(args[i]).m_obj);
-            }
-            return o;
-        }
-    }
-
-    /** \brief Return closure pointing to interpreter stub taking interpreter data, declaration to be called, and partially
-        applied arguments. */
-    object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
-        if (m_caches->m_can_retain && bc_enabled())
-            if (object * cls = bc_mk_closure(*this, d, n, args)) return cls;
-        unsigned cls_size = 3 + decl_params(d).size();
-        object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
-        closure_set(cls, 0, m_env.to_obj_arg());
-        closure_set(cls, 1, m_opts.to_obj_arg());
-        closure_set(cls, 2, d.to_obj_arg());
-        for (unsigned i = 0; i < n ; i++)
-            closure_set(cls, 3 + i, args[i]);
-        return cls;
-    }
-
-    value eval_expr(expr const & e, type t) {
-        switch (expr_tag(e)) {
-            case expr_kind::Ctor:
-                return value { alloc_ctor(expr_ctor_info(e), expr_ctor_args(e)) };
-            case expr_kind::Reset: { // release fields if unique reference in preparation for `Reuse` below
-                object * o = var(expr_reset_obj(e)).m_obj;
-                if (is_exclusive(o)) {
-                    for (size_t i = 0; i < expr_reset_num_objs(e).get_small_value(); i++) {
-                        cnstr_release(o, i);
-                    }
-                    return o;
-                } else {
-                    dec_ref(o);
-                    return box(0);
-                }
-            }
-            case expr_kind::Reuse: { // reuse dead allocation if possible
-                object * o = var(expr_reuse_obj(e)).m_obj;
-                // check if `Reset` above had a unique reference it consumed
-                if (is_scalar(o)) {
-                    // fall back to regular allocation
-                    return alloc_ctor(expr_reuse_ctor(e), expr_reuse_args(e));
-                } else {
-                    // create new constructor object in-place
-                    if (expr_reuse_update_header(e)) {
-                        cnstr_set_tag(o, ctor_info_tag(expr_reuse_ctor(e)).get_small_value());
-                    }
-                    for (size_t i = 0; i < expr_reuse_args(e).size(); i++) {
-                        cnstr_set(o, i, eval_arg(expr_reuse_args(e)[i]).m_obj);
-                    }
-                    return o;
-                }
-            }
-            case expr_kind::Proj: // object field access
-                return cnstr_get(var(expr_proj_obj(e)).m_obj, expr_proj_idx(e).get_small_value());
-            case expr_kind::UProj: // USize field access
-                return cnstr_get_usize(var(expr_uproj_obj(e)).m_obj, expr_uproj_idx(e).get_small_value());
-            case expr_kind::SProj: { // other unboxed field access
-                size_t offset = expr_sproj_idx(e).get_small_value() * sizeof(void *) +
-                                expr_sproj_offset(e).get_small_value();
-                object * o = var(expr_sproj_obj(e)).m_obj;
-                switch (t) {
-                    case type::Float: return value::from_float(cnstr_get_float(o, offset));
-                    case type::Float32: return value::from_float32(cnstr_get_float32(o, offset));
-                    case type::UInt8: return cnstr_get_uint8(o, offset);
-                    case type::UInt16: return cnstr_get_uint16(o, offset);
-                    case type::UInt32: return cnstr_get_uint32(o, offset);
-                    case type::UInt64: return cnstr_get_uint64(o, offset);
-                    case type::USize:
-                    case type::Irrelevant:
-                    case type::Void:
-                    case type::Object:
-                    case type::Tagged:
-                    case type::TObject:
-                    case type::Struct:
-                    case type::Union:
-                        break;
-                }
-                throw exception("invalid instruction");
-            }
-            case expr_kind::FAp: { // satured ("full") application of top-level function
-                if (expr_fap_args(e).size()) {
-                    return call(expr_fap_fun(e), expr_app_mod(e), expr_fap_args(e));
-                } else {
-                    // nullary function ("constant")
-                    return load(expr_fap_fun(e), expr_app_mod(e), t);
-                }
-            }
-            case expr_kind::PAp: { // unsatured (partial) application of top-level function
-                const symbol_cache_entry& sym = lookup_symbol(expr_pap_fun(e), expr_app_mod(e));
-                if (sym.m_native.m_addr) {
-                    // point closure directly at native symbol
-                    object * cls = alloc_closure(sym.m_native.m_addr, decl_params(sym.m_decl).size(), expr_pap_args(e).size());
-                    for (unsigned i = 0; i < expr_pap_args(e).size(); i++) {
-                        closure_set(cls, i, eval_arg(expr_pap_args(e)[i]).m_obj);
-                    }
-                    return cls;
-                } else {
-                    // point closure at interpreter stub
-                    object ** args = static_cast<object **>(LEAN_ALLOCA(expr_pap_args(e).size() * sizeof(object *))); // NOLINT
-                    for (size_t i = 0; i < expr_pap_args(e).size(); i++) {
-                        args[i] = eval_arg(expr_pap_args(e)[i]).m_obj;
-                    }
-                    return mk_stub_closure(sym.m_decl, expr_pap_args(e).size(), args);
-                }
-            }
-            case expr_kind::Ap: { // (saturated or unsatured) application of closure; mostly handled by runtime
-                object ** args = static_cast<object **>(LEAN_ALLOCA(expr_ap_args(e).size() * sizeof(object *))); // NOLINT
-                for (size_t i = 0; i < expr_ap_args(e).size(); i++) {
-                    args[i] = eval_arg(expr_ap_args(e)[i]).m_obj;
-                }
-                object * r = apply_n(var(expr_ap_fun(e)).m_obj, expr_ap_args(e).size(), args);
-                return r;
-            }
-            case expr_kind::Box: // box unboxed value
-                return box_t(var(expr_box_obj(e)).m_num, expr_box_type(e));
-            case expr_kind::Unbox: // unbox boxed value
-                return unbox_t(var(expr_unbox_obj(e)).m_obj, t);
-            case expr_kind::Lit: // load numeric or string literal
-                switch (lit_val_tag(expr_lit_val(e))) {
-                    case lit_val_kind::Num: {
-                        nat const & n = lit_val_num(expr_lit_val(e));
-                        switch (t) {
-                            case type::Float:
-                                return value::from_float(lean_float_of_nat(n.raw()));
-                            case type::Float32:
-                                return value::from_float32(lean_float32_of_nat(n.raw()));
-                            case type::UInt8:
-                            case type::UInt16:
-                            case type::UInt32:
-                            case type::USize:
-                                return lean_usize_of_nat(n.raw());
-                            case type::UInt64:
-                                return lean_uint64_of_nat(n.raw());
-                            // `nat` literal
-                            case type::Object:
-                            case type::Tagged:
-                            case type::TObject:
-                                return n.to_obj_arg();
-                            case type::Irrelevant:
-                            case type::Void:
-                                break;
-                            case type::Union:
-                            case type::Struct:
-                                break;
-                        }
-                        throw exception("invalid instruction");
-                    }
-                    case lit_val_kind::Str:
-                        return lit_val_str(expr_lit_val(e)).to_obj_arg();
-                    case lit_val_kind::ByteArray:
-                        return lit_val_byte_array(expr_lit_val(e)).to_obj_arg();
-                }
-                break;
-            case expr_kind::IsShared:
-                return !is_exclusive(var(expr_is_shared_obj(e)).m_obj);
-            case expr_kind::IsTaggedPtr:
-                return !is_scalar(var(expr_is_tagged_ptr_obj(e)).m_obj);
-        }
-        throw exception(sstream() << "unexpected instruction kind " << static_cast<unsigned>(expr_tag(e)));
-    }
-
-    void check_system() {
-        try {
-            lean::check_system("interpreter");
-        } catch (stack_space_exception & ex) {
-            sstream ss;
-            ss << ex.what() << "\n";
-            ss << "interpreter stacktrace:\n";
-            for (unsigned i = 0; i < m_call_stack.size(); i++) {
-                ss << "#" << (i + 1) << " " << m_call_stack[m_call_stack.size() - i - 1].m_fn << "\n";
-            }
-            throw throwable(ss);
-        }
-    }
-
-    value eval_body(fn_body const & b0) {
-        check_system();
-
-        // make reference reassignable...
-        std::reference_wrapper<fn_body const> b(b0);
-        while (true) {
-            DEBUG_CODE(lean_trace(*g_interpreter_step,
-                                  tout() << std::string(m_call_stack.size(), ' ') << format_fn_body_head(b) << "\n";);)
-            switch (fn_body_tag(b)) {
-                case fn_body_kind::VDecl: { // variable declaration
-                    expr const & e = fn_body_vdecl_expr(b);
-                    fn_body const & cont = fn_body_vdecl_cont(b);
-                    // tail recursion?
-                    if (expr_tag(e) == expr_kind::FAp && expr_fap_fun(e) == get_frame().m_fn &&
-                        fn_body_tag(cont) == fn_body_kind::Ret && !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
-                        arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b)) {
-                        // tail recursion! copy argument values to parameter slots and reset `b`
-                        array_ref<arg> const & args = expr_fap_args(e);
-                        // argument and parameter slots may overlap, so first copy arguments to end of stack
-                        size_t old_size = m_arg_stack.size();
-                        for (const auto & arg : args) {
-                            m_arg_stack.push_back(eval_arg(arg));
-                        }
-                        // now copy to parameter slots
-                        for (size_t i = 0; i < args.size(); i++) {
-                            m_arg_stack[get_frame().m_arg_bp + i] = m_arg_stack[old_size + i];
-                        }
-                        m_arg_stack.resize(old_size);
-                        b = b0;
-                        check_system();
-                        break;
-                    }
-                    value v = eval_expr(fn_body_vdecl_expr(b), fn_body_vdecl_type(b));
-                    // NOTE: `var` must be called *after* `eval_expr` because the stack may get resized and invalidate
-                    // the pointer
-                    var(fn_body_vdecl_var(b)) = v;
-                    DEBUG_CODE(lean_trace(*g_interpreter_step,
-                                          tout() << std::string(m_call_stack.size(), ' ') << "=> x_";
-                                          tout() << fn_body_vdecl_var(b).get_small_value() << " = ";
-                                          print_value(tout(), var(fn_body_vdecl_var(b)), fn_body_vdecl_type(b));
-                                          tout() << "\n";);)
-                    b = fn_body_vdecl_cont(b);
-                    break;
-                }
-                case fn_body_kind::JDecl: { // join-point declaration; store in stack slot just like variables
-                    get_jp(fn_body_jdecl_id(b)) = &b.get();
-                    b = fn_body_jdecl_cont(b);
-                    break;
-                }
-                case fn_body_kind::Set: { // set boxed field of unique reference
-                    object * o = var(fn_body_set_var(b)).m_obj;
-                    lean_assert(is_exclusive(o));
-                    cnstr_set(o, fn_body_set_idx(b).get_small_value(), eval_arg(fn_body_set_arg(b)).m_obj);
-                    b = fn_body_set_cont(b);
-                    break;
-                }
-                case fn_body_kind::SetTag: { // set constructor tag of unique reference
-                    object * o = var(fn_body_set_tag_var(b)).m_obj;
-                    lean_assert(is_exclusive(o));
-                    cnstr_set_tag(o, fn_body_set_tag_cidx(b).get_small_value());
-                    b = fn_body_set_tag_cont(b);
-                    break;
-                }
-                case fn_body_kind::USet: { // set USize field of unique reference
-                    object * o = var(fn_body_uset_target(b)).m_obj;
-                    lean_assert(is_exclusive(o));
-                    cnstr_set_usize(o, fn_body_uset_idx(b).get_small_value(), var(fn_body_uset_source(b)).m_num);
-                    b = fn_body_uset_cont(b);
-                    break;
-                }
-                case fn_body_kind::SSet: { // set other unboxed field of unique reference
-                    object * o = var(fn_body_sset_target(b)).m_obj;
-                    size_t offset = fn_body_sset_idx(b).get_small_value() * sizeof(void *) +
-                                    fn_body_sset_offset(b).get_small_value();
-                    value v = var(fn_body_sset_source(b));
-                    lean_assert(is_exclusive(o));
-                    switch (fn_body_sset_type(b)) {
-                        case type::Float: cnstr_set_float(o, offset, v.m_float); break;
-                        case type::Float32: cnstr_set_float32(o, offset, v.m_float32); break;
-                        case type::UInt8: cnstr_set_uint8(o, offset, v.m_num); break;
-                        case type::UInt16: cnstr_set_uint16(o, offset, v.m_num); break;
-                        case type::UInt32: cnstr_set_uint32(o, offset, v.m_num); break;
-                        case type::UInt64: cnstr_set_uint64(o, offset, v.m_num); break;
-                        case type::USize:
-                        case type::Irrelevant:
-                        case type::Void:
-                        case type::Object:
-                        case type::Tagged:
-                        case type::TObject:
-                        case type::Struct:
-                        case type::Union:
-                            throw exception(sstream() << "invalid instruction");
-                    }
-                    b = fn_body_sset_cont(b);
-                    break;
-                }
-                case fn_body_kind::Inc: // increment reference counter
-                    inc(var(fn_body_inc_var(b)).m_obj, fn_body_inc_val(b).get_small_value());
-                    b = fn_body_inc_cont(b);
-                    break;
-                case fn_body_kind::Dec: { // decrement reference counter
-                    size_t n = fn_body_dec_val(b).get_small_value();
-                    for (size_t i = 0; i < n; i++) {
-                        dec(var(fn_body_dec_var(b)).m_obj);
-                    }
-                    b = fn_body_dec_cont(b);
-                    break;
-                }
-                case fn_body_kind::Del: // delete object of unique reference
-                    lean_del_object(var(fn_body_del_var(b)).m_obj);
-                    b = fn_body_del_cont(b);
-                    break;
-                case fn_body_kind::Case: { // branch according to constructor tag
-                    array_ref<alt_core> const & alts = fn_body_case_alts(b);
-                    unsigned tag;
-                    value v = var(fn_body_case_var(b));
-                    if (type_is_scalar(fn_body_case_var_type(b))) {
-                        tag = v.m_num;
-                    } else {
-                        tag = lean_obj_tag(v.m_obj);
-                    }
-                    for (alt_core const & a : alts) {
-                        switch (alt_core_tag(a)) {
-                            case alt_core_kind::Ctor:
-                                if (tag == ctor_info_tag(alt_core_ctor_info(a)).get_small_value()) {
-                                    b = alt_core_ctor_cont(a);
-                                    goto done;
-                                }
-                                break;
-                            case alt_core_kind::Default:
-                                b = alt_core_default_cont(a);
-                                goto done;
-                        }
-                    }
-                    throw exception("incomplete case");
-                    done: break;
-                }
-                case fn_body_kind::Ret:
-                    return eval_arg(fn_body_ret_arg(b));
-                case fn_body_kind::Jmp: { // jump to join-point
-                    fn_body const & jp = *get_jp(fn_body_jmp_jp(b));
-                    lean_assert(fn_body_jdecl_params(jp).size() == fn_body_jmp_args(b).size());
-                    for (size_t i = 0; i < fn_body_jdecl_params(jp).size(); i++) {
-                        var(param_var(fn_body_jdecl_params(jp)[i])) = eval_arg(fn_body_jmp_args(b)[i]);
-                    }
-                    b = fn_body_jdecl_body(jp);
-                    break;
-                }
-                case fn_body_kind::Unreachable:
-                    throw exception("unreachable code");
-            }
-        }
-    }
-
-    /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
-    value eval_decl_body(decl const & d) {
-        value r;
-        if (decl_params(d).size() == 0 && bc_enabled()) {
-            check_system();
-            if (bc_eval_const(d, r)) return r;
-        }
-        if (m_caches->m_can_retain && bc_enabled()) {
-            if (bc_fn * f = bc_get(*this, d))
-                return bc_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, decl_params(d).size());
-        }
-        fn_body const & b = decl_fun_body(d);
-        m_arg_stack.resize(get_frame().m_arg_bp + decl_max_var(d).get_small_value());
-        m_jp_stack.resize(get_frame().m_jp_bp + decl_max_jp(d).get_small_value());
-        return eval_body(b);
-    }
-
-    // specify argument base pointer explicitly because we've usually already pushed some function arguments
-    void push_frame(decl const & d, size_t arg_bp) {
-        DEBUG_CODE({
-            lean_trace(*g_interpreter_call,
-                       tout() << std::string(m_call_stack.size(), ' ')
-                              << decl_fun_id(d);
-                       for (size_t i = arg_bp; i < m_arg_stack.size(); i++) {
-                           tout() << " "; print_value(tout(), m_arg_stack[i], param_type(decl_params(d)[i - arg_bp]));
-                       }
-                       tout() << "\n";);
-        });
-        m_call_stack.emplace_back(decl_fun_id(d), arg_bp, m_jp_stack.size());
-    }
-
-    void pop_frame(value DEBUG_CODE(r), type DEBUG_CODE(t)) {
-        m_arg_stack.resize(get_frame().m_arg_bp);
-        m_jp_stack.resize(get_frame().m_jp_bp);
-        m_call_stack.pop_back();
-        DEBUG_CODE({
-            lean_trace(*g_interpreter_call,
-                       tout() << std::string(m_call_stack.size(), ' ')
-                              << "=> ";
-                       print_value(tout(), r, t);
-                       tout() << "\n";);
-       });
-    }
-
     /** \brief Return cached lookup result for given unmangled function name in the current binary. */
     /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
     const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
@@ -1076,8 +437,6 @@ private:
         }
         std::pair<decl, decl_mod> d = get_decl(fn, mod);
         symbol_cache_entry e_new { d.first, d.second, {nullptr, false} };
-        if (decl_tag(e_new.m_decl) == decl_kind::Extern)
-            e_new.m_native.m_prim = find_prim(fn);
         bool is_extern = decl_tag(e_new.m_decl) == decl_kind::Extern;
         if ((m_prefer_native || is_extern || has_init_attribute(m_env, e_new.m_mod, fn)) &&
             (is_extern || !is_from_non_native_module(e_new.m_mod))) {
@@ -1181,105 +540,13 @@ private:
         // `Unreachable` can be from `mkDummyExternDecl`, which may mean that we failed to run the
         // initializer, suggesting some incorrect `meta` phase setup. Let's make sure we give a
         // better signal than a segfault in that case.
-        if (fn_body_tag(decl_fun_body(e.m_decl)) == fn_body_kind::Unreachable)
+        if (fn_body_is_unreachable(decl_fun_body(e.m_decl)))
             throw exception(sstream() << "interpreter: cannot evaluate '" << fn
                 << "', its IR body is unreachable (likely a dummy extern from incorrect `meta` phase setup)");
-        push_frame(e.m_decl, m_arg_stack.size());
-        value r = eval_decl_body(e.m_decl);
-        pop_frame(r, t);
-        m_constant_cache.insert({ fn, constant_cache_entry { type_is_scalar(t), r } });
-        return r;
-    }
-
-    /* Evaluates primitive `k` as its native implementation does, respecting the IR borrow flags of
-       its parameters: see `Array.uget [◾, &obj, usize, ◾] tobj` etc. */
-    value eval_prim(prim_kind k, array_ref<arg> const & args) {
-        auto n = [&](size_t i) { return eval_arg(args[i]).m_num; };
-        switch (k) {
-        case prim_kind::usize_add: return lean_usize_add(n(0), n(1));
-        case prim_kind::usize_sub: return lean_usize_sub(n(0), n(1));
-        case prim_kind::usize_mul: return lean_usize_mul(n(0), n(1));
-        case prim_kind::usize_div: return lean_usize_div(n(0), n(1));
-        case prim_kind::usize_mod: return lean_usize_mod(n(0), n(1));
-        case prim_kind::usize_land: return lean_usize_land(n(0), n(1));
-        case prim_kind::usize_lor: return lean_usize_lor(n(0), n(1));
-        case prim_kind::usize_xor: return lean_usize_xor(n(0), n(1));
-        case prim_kind::usize_shift_left: return lean_usize_shift_left(n(0), n(1));
-        case prim_kind::usize_shift_right: return lean_usize_shift_right(n(0), n(1));
-        case prim_kind::usize_dec_eq: return lean_usize_dec_eq(n(0), n(1));
-        case prim_kind::usize_dec_lt: return lean_usize_dec_lt(n(0), n(1));
-        case prim_kind::usize_dec_le: return lean_usize_dec_le(n(0), n(1));
-        case prim_kind::usize_of_nat: return lean_usize_of_nat(eval_arg(args[0]).m_obj);
-        case prim_kind::usize_to_nat: return lean_usize_to_nat(n(0));
-        case prim_kind::usize_to_uint64: return lean_usize_to_uint64(n(0));
-        case prim_kind::uint64_add: return lean_uint64_add(n(0), n(1));
-        case prim_kind::uint64_sub: return lean_uint64_sub(n(0), n(1));
-        case prim_kind::uint64_mul: return lean_uint64_mul(n(0), n(1));
-        case prim_kind::uint64_div: return lean_uint64_div(n(0), n(1));
-        case prim_kind::uint64_mod: return lean_uint64_mod(n(0), n(1));
-        case prim_kind::uint64_land: return lean_uint64_land(n(0), n(1));
-        case prim_kind::uint64_lor: return lean_uint64_lor(n(0), n(1));
-        case prim_kind::uint64_xor: return lean_uint64_xor(n(0), n(1));
-        case prim_kind::uint64_shift_left: return lean_uint64_shift_left(n(0), n(1));
-        case prim_kind::uint64_shift_right: return lean_uint64_shift_right(n(0), n(1));
-        case prim_kind::uint64_dec_eq: return lean_uint64_dec_eq(n(0), n(1));
-        case prim_kind::uint64_dec_lt: return lean_uint64_dec_lt(n(0), n(1));
-        case prim_kind::uint64_dec_le: return lean_uint64_dec_le(n(0), n(1));
-        case prim_kind::uint64_to_usize: return lean_uint64_to_usize(n(0));
-        case prim_kind::array_uget: return lean_array_uget(eval_arg(args[1]).m_obj, n(2));
-        case prim_kind::array_uget_borrowed:
-            return const_cast<object *>(lean_array_uget_borrowed(eval_arg(args[1]).m_obj, n(2)));
-        case prim_kind::array_uset: return lean_array_uset(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
-        case prim_kind::array_usize: return lean_array_size(eval_arg(args[1]).m_obj);
-        case prim_kind::none: break;
-        }
-        lean_unreachable();
-    }
-
-    value call(name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
-        size_t old_size = m_arg_stack.size();
+        check_system("interpreter");
         value r;
-        const symbol_cache_entry& e = lookup_symbol(fn, mod);
-        if (e.m_native.m_prim != prim_kind::none)
-            return eval_prim(e.m_native.m_prim, args);
-        type t = decl_type(e.m_decl);
-        if (e.m_native.m_addr) {
-            object ** args2 = static_cast<object **>(LEAN_ALLOCA(args.size() * sizeof(object *))); // NOLINT
-            for (size_t i = 0; i < args.size(); i++) {
-                type t = param_type(decl_params(e.m_decl)[i]);
-                args2[i] = box_t(eval_arg(args[i]), t);
-                if (e.m_native.m_boxed && param_borrow(decl_params(e.m_decl)[i])) {
-                    // NOTE: If we chose the boxed version where the IR chose the unboxed one, we need to manually increment
-                    // originally borrowed parameters because the wrapper will decrement these after the call.
-                    // Basically the wrapper is more homogeneous (removing both unboxed and borrowed parameters) than we
-                    // would need in this instance.
-                    // A scalar parameter would break this: `box_t` allocates a box that this call alone owns and the
-                    // wrapper's decrement frees. `Lean.IR.ToIR.lowerParam` establishes that such a parameter is owned.
-                    lean_assert(!type_is_scalar(t));
-                    inc(args2[i]);
-                }
-            }
-            push_frame(e.m_decl, old_size);
-            lean_assert(!type_is_scalar(t) || e.m_native.m_boxed);
-            object * o = curry(e.m_native.m_addr, args.size(), args2);
-            if (type_is_scalar(t)) {
-                // NOTE: this unboxing does not exist in the IR, so we should manually consume `o`
-                r = unbox_t(o, t);
-                lean_dec(o);
-            } else {
-                r = o;
-            }
-        } else {
-            if (decl_tag(e.m_decl) == decl_kind::Extern)
-                throw_missing_extern(fn, e.m_mod);
-            // evaluate args in old stack frame
-            for (const auto & arg : args) {
-                m_arg_stack.push_back(eval_arg(arg));
-            }
-            push_frame(e.m_decl, old_size);
-            r = eval_decl_body(e.m_decl);
-        }
-        pop_frame(r, t);
+        if (!bc_eval_const(e.m_decl, r)) r = bc_call(*this, e.m_decl, nullptr);
+        m_constant_cache.insert({ fn, constant_cache_entry { type_is_scalar(t), r } });
         return r;
     }
 
@@ -1292,48 +559,36 @@ private:
                                   << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
     }
 
-    /* `call` with evaluated arguments */
+    /** \brief Call `fn` with the arguments `vals`. */
     value call_values(name const & fn, b_obj_arg mod, value const * vals, size_t n) {
-        size_t old_size = m_arg_stack.size();
-        value r;
         const symbol_cache_entry& e = lookup_symbol(fn, mod);
-        type t = decl_type(e.m_decl);
-        if (e.m_native.m_addr) {
-            object ** args2 = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1)); // NOLINT
-            for (size_t i = 0; i < n; i++) {
-                type t = param_type(decl_params(e.m_decl)[i]);
-                args2[i] = box_t(vals[i], t);
-                if (e.m_native.m_boxed && param_borrow(decl_params(e.m_decl)[i])) {
-                    lean_assert(!type_is_scalar(t));
-                    inc(args2[i]);
-                }
-            }
-            push_frame(e.m_decl, old_size);
-            object * o = curry(e.m_native.m_addr, n, args2);
-            if (type_is_scalar(t)) {
-                r = unbox_t(o, t);
-                lean_dec(o);
-            } else {
-                r = o;
-            }
-        } else {
+        if (!e.m_native.m_addr) {
             if (decl_tag(e.m_decl) == decl_kind::Extern)
                 throw_missing_extern(fn, e.m_mod);
-            for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
-            push_frame(e.m_decl, old_size);
-            r = eval_decl_body(e.m_decl);
+            return bc_call(*this, e.m_decl, vals);
         }
-        pop_frame(r, t);
-        return r;
-    }
-
-    /* the interpreted body of `d` applied to `vals` */
-    value call_decl_values(decl const & d, value const * vals, size_t n) {
-        size_t old_size = m_arg_stack.size();
-        for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
-        push_frame(d, old_size);
-        value r = eval_decl_body(d);
-        pop_frame(r, decl_type(d));
+        object ** args = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1)); // NOLINT
+        for (size_t i = 0; i < n; i++) {
+            type t = param_type(decl_params(e.m_decl)[i]);
+            args[i] = box_t(vals[i], t);
+            if (e.m_native.m_boxed && param_borrow(decl_params(e.m_decl)[i])) {
+                // NOTE: If we chose the boxed version where the IR chose the unboxed one, we need to manually increment
+                // originally borrowed parameters because the wrapper will decrement these after the call.
+                // Basically the wrapper is more homogeneous (removing both unboxed and borrowed parameters) than we
+                // would need in this instance.
+                // A scalar parameter would break this: `box_t` allocates a box that this call alone owns and the
+                // wrapper's decrement frees. `Lean.IR.ToIR.lowerParam` establishes that such a parameter is owned.
+                lean_assert(!type_is_scalar(t));
+                inc(args[i]);
+            }
+        }
+        type t = decl_type(e.m_decl);
+        lean_assert(!type_is_scalar(t) || e.m_native.m_boxed);
+        object * o = curry(e.m_native.m_addr, n, args);
+        if (!type_is_scalar(t)) return o;
+        // NOTE: this unboxing does not exist in the IR, so we should manually consume `o`
+        value r = unbox_t(o, t);
+        lean_dec(o);
         return r;
     }
 
@@ -1345,71 +600,9 @@ private:
             for (size_t i = 0; i < n; i++) closure_set(cls, i, args[i]);
             return cls;
         }
-        return mk_stub_closure(sym.m_decl, n, args);
+        return bc_mk_closure(*this, sym.m_decl, n, args);
     }
 
-    // closure stub
-    object * stub_m(object ** args) {
-        decl d(args[2]);
-        size_t old_size = m_arg_stack.size();
-        for (size_t i = 0; i < decl_params(d).size(); i++) {
-            m_arg_stack.push_back(args[3 + i]);
-        }
-        push_frame(d, old_size);
-        object * r = eval_decl_body(d).m_obj;
-        pop_frame(r, type::TObject);
-        return r;
-    }
-
-    // static closure stub
-    static object * stub_m_aux(object ** args) {
-        elab_environment env(args[0]);
-        options opts(args[1]);
-        return with_interpreter<object *>(env, opts, decl_fun_id(TO_REF(decl, args[2])), [&](interpreter & interp) {
-            return interp.stub_m(args);
-        });
-    }
-
-    // python3 -c 'for i in range(1,17): print(f"    static object * stub_{i}_aux(" + ", ".join([f"object * x_{j}" for j in range(1,i+1)]) + ") { object * args[] = { " + ", ".join([f"x_{j}" for j in range(1,i+1)]) + " }; return interpreter::stub_m_aux(args); }")'
-    static object * stub_1_aux(object * x_1) { object * args[] = { x_1 }; return interpreter::stub_m_aux(args); }
-    static object * stub_2_aux(object * x_1, object * x_2) { object * args[] = { x_1, x_2 }; return interpreter::stub_m_aux(args); }
-    static object * stub_3_aux(object * x_1, object * x_2, object * x_3) { object * args[] = { x_1, x_2, x_3 }; return interpreter::stub_m_aux(args); }
-    static object * stub_4_aux(object * x_1, object * x_2, object * x_3, object * x_4) { object * args[] = { x_1, x_2, x_3, x_4 }; return interpreter::stub_m_aux(args); }
-    static object * stub_5_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5) { object * args[] = { x_1, x_2, x_3, x_4, x_5 }; return interpreter::stub_m_aux(args); }
-    static object * stub_6_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6 }; return interpreter::stub_m_aux(args); }
-    static object * stub_7_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7 }; return interpreter::stub_m_aux(args); }
-    static object * stub_8_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8 }; return interpreter::stub_m_aux(args); }
-    static object * stub_9_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9 }; return interpreter::stub_m_aux(args); }
-    static object * stub_10_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10 }; return interpreter::stub_m_aux(args); }
-    static object * stub_11_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10, object * x_11) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10, x_11 }; return interpreter::stub_m_aux(args); }
-    static object * stub_12_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10, object * x_11, object * x_12) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10, x_11, x_12 }; return interpreter::stub_m_aux(args); }
-    static object * stub_13_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10, object * x_11, object * x_12, object * x_13) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10, x_11, x_12, x_13 }; return interpreter::stub_m_aux(args); }
-    static object * stub_14_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10, object * x_11, object * x_12, object * x_13, object * x_14) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10, x_11, x_12, x_13, x_14 }; return interpreter::stub_m_aux(args); }
-    static object * stub_15_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10, object * x_11, object * x_12, object * x_13, object * x_14, object * x_15) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10, x_11, x_12, x_13, x_14, x_15 }; return interpreter::stub_m_aux(args); }
-    static object * stub_16_aux(object * x_1, object * x_2, object * x_3, object * x_4, object * x_5, object * x_6, object * x_7, object * x_8, object * x_9, object * x_10, object * x_11, object * x_12, object * x_13, object * x_14, object * x_15, object * x_16) { object * args[] = { x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10, x_11, x_12, x_13, x_14, x_15, x_16 }; return interpreter::stub_m_aux(args); }
-
-    void * get_stub(unsigned params) {
-        switch (params) {
-            case 0: lean_unreachable();
-            case 1: return reinterpret_cast<void *>(stub_1_aux);
-            case 2: return reinterpret_cast<void *>(stub_2_aux);
-            case 3: return reinterpret_cast<void *>(stub_3_aux);
-            case 4: return reinterpret_cast<void *>(stub_4_aux);
-            case 5: return reinterpret_cast<void *>(stub_5_aux);
-            case 6: return reinterpret_cast<void *>(stub_6_aux);
-            case 7: return reinterpret_cast<void *>(stub_7_aux);
-            case 8: return reinterpret_cast<void *>(stub_8_aux);
-            case 9: return reinterpret_cast<void *>(stub_9_aux);
-            case 10: return reinterpret_cast<void *>(stub_10_aux);
-            case 11: return reinterpret_cast<void *>(stub_11_aux);
-            case 12: return reinterpret_cast<void *>(stub_12_aux);
-            case 13: return reinterpret_cast<void *>(stub_13_aux);
-            case 14: return reinterpret_cast<void *>(stub_14_aux);
-            case 15: return reinterpret_cast<void *>(stub_15_aux);
-            case 16: return reinterpret_cast<void *>(stub_16_aux);
-            default: return reinterpret_cast<void *>(stub_m_aux);
-        }
-    }
 public:
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
@@ -1450,7 +643,7 @@ public:
                 if (option_ref<decl> d_boxed = find_ir_decl_boxed(m_env, e.m_mod, fn)) {
                     d = *d_boxed.get();
                 }
-                r = mk_stub_closure(d, 0, nullptr);
+                r = bc_mk_closure(*this, d, 0, nullptr);
             }
         }
         if (n > 0) {
@@ -1580,30 +773,7 @@ void interpreter::leave_caches(caches * c) {
     delete std::exchange(left, c);
 }
 
-#ifdef LEAN_BC_SUPPORTED
 #include "library/ir_bytecode.h"
-#else
-bool bc_enabled() { return false; }
-bc_fn * bc_get(interpreter &, decl const &) { return nullptr; }
-bool bc_eval_const(decl const &, value &) { return false; }
-value bc_invoke(bc_fn *, value const *, size_t) { lean_unreachable(); }
-object * bc_mk_closure(interpreter &, decl const &, unsigned, object **) { return nullptr; }
-/* the symbols that `Lean.IR.BytecodeLoop` and `Lean.IR.BytecodeLower` refer to; nothing calls them */
-extern "C" {
-char * bc_rt_table = nullptr;
-[[noreturn]] void bc_stack_overflow() { lean_internal_panic_unreachable(); }
-uint64_t bc_link_call(void *, uint64_t *) { lean_internal_panic_unreachable(); }
-void * const bc_cstub_table[17] = {};
-object * lean_bc_symbol(object *, object *) { lean_internal_panic_unreachable(); }
-uint32_t lean_bc_fn_index(object *) { lean_internal_panic_unreachable(); }
-uint64_t lean_bc_site(object *, object *, object *) { lean_internal_panic_unreachable(); }
-uint64_t lean_bc_const_site(object *, object *, object *) { lean_internal_panic_unreachable(); }
-uint32_t lean_bc_const_index(uint64_t) { lean_internal_panic_unreachable(); }
-uint64_t lean_bc_interp_site(uint32_t) { lean_internal_panic_unreachable(); }
-uint64_t lean_bc_cstub_addr(uint32_t) { lean_internal_panic_unreachable(); }
-uint64_t lean_bc_helper_addr(uint8_t) { lean_internal_panic_unreachable(); }
-}
-#endif
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 
@@ -1680,14 +850,6 @@ void initialize_ir_interpreter() {
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
     register_bool_option(*ir::g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE, "(interpreter) whether to use precompiled code where available");
-    DEBUG_CODE({
-        ir::g_interpreter_call = new name({"interpreter", "call"});
-        mark_persistent(ir::g_interpreter_call->raw());
-        register_trace_class(*ir::g_interpreter_call);
-        ir::g_interpreter_step = new name({"interpreter", "step"});
-        mark_persistent(ir::g_interpreter_step->raw());
-        register_trace_class(*ir::g_interpreter_step);
-    });
     ir::g_native_symbol_cache = new name_hash_map<ir::native_symbol_cache_entry>();
     ir::g_non_native_modules = new name_hash_map<bool>();
     ir::g_native_symbol_cache_mutex = new std::shared_mutex();
@@ -1697,10 +859,6 @@ void finalize_ir_interpreter() {
     delete ir::g_native_symbol_cache_mutex;
     delete ir::g_native_symbol_cache;
     delete ir::g_non_native_modules;
-    DEBUG_CODE({
-        delete ir::g_interpreter_call;
-        delete ir::g_interpreter_step;
-    });
     delete ir::g_init_globals;
     delete ir::g_interpreter_prefer_native;
 }

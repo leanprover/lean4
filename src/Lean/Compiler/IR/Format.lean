@@ -109,10 +109,6 @@ def formatFnBodyHead : FnBody → Format
   | FnBody.ret x               => "ret " ++ format x
   | FnBody.unreachable         => "⊥"
 
-@[export lean_ir_format_fn_body_head]
-private def formatFnBodyHead' (fn : FnBody) : String :=
-  formatFnBodyHead fn |>.pretty
-
 partial def formatFnBody (fnBody : FnBody) (indent : Nat := 2) : Format :=
   let rec loop : FnBody → Format
     | FnBody.vdecl x ty e b      => "let " ++ format x ++ " : " ++ format ty ++ " := " ++ format e ++ ";" ++ Format.line ++ loop b

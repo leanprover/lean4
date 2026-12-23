@@ -33,22 +33,15 @@ open BytecodeLoop (Op Prim opWords)
 
 set_option autoImplicit false
 
-/-- whether a closure of `d` can enter the bytecode of `d`, see `bc_cstub` -/
-@[export lean_bc_closure_ok]
-def closureOk (d : Decl) : Bool :=
-  !d.isExtern && d.params.all fun p => !p.ty.isScalar && !(p.ty matches .struct .. | .union ..)
-
-/-- the index of the bytecode function of `d`, or `noFn` if there are too many functions -/
+/-- the index of the bytecode function of `d` -/
 @[extern "lean_bc_fn_index"] opaque getFnIndex (d : @& Decl) : BaseIO UInt32
-/-- a call site of the helpers `.call` and `.pap`; `args` are slots or `erasedArg` -/
+/-- a call site of the helper `.call`; `args` are slots or `erasedArg` -/
 @[extern "lean_bc_site"] opaque newSite (fn mod : @& Name) (args : @& Array UInt32) : BaseIO UInt64
 /-- a site of the helper `.load` for the constant `fn` of type `ty` -/
 @[extern "lean_bc_const_site"]
 opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 /-- the index of a constant site in the constant tables -/
 @[extern "lean_bc_const_index"] opaque constIndex (site : UInt64) : UInt32
-/-- a site of the helper `.interp` for the bytecode function `f` -/
-@[extern "lean_bc_interp_site"] opaque newInterpSite (f : UInt32) : BaseIO UInt64
 /-- the C function of closures of bytecode functions with `arity` parameters -/
 @[extern "lean_bc_cstub_addr"] opaque cstubAddr (arity : UInt32) : UInt64
 
@@ -67,14 +60,13 @@ opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 
 /-- the functions of the op `helper`, see `bc_helpers` -/
 inductive Helper where
-  | call | load | pap | interp
+  | call | load
 
 @[extern "lean_bc_helper_addr"] opaque Helper.addr (h : Helper) : UInt64
 
 @[extern c inline "(uint32_t)#1"] opaque opNum (op : Op) : UInt32
 @[extern c inline "(uint64_t)#2"] opaque objAddr {α : Type} (a : @& α) : UInt64
 
-def noFn : UInt32 := 0xffffffff
 def erasedArg : UInt32 := 0xffffffff
 def record : UInt32 := BytecodeLoop.record.toUInt32
 def maxFrame : UInt32 := BytecodeLoop.maxFrame.toUInt32
@@ -187,6 +179,11 @@ structure Symbol where
   hasStruct : Bool := false
   /-- whether all values are passed in integer registers -/
   intClass : Bool := false
+  /--
+  the largest number of arguments that a call can pass as 64-bit values; Apple's ABI for arm64 packs
+  narrower arguments after the first 8 on the stack
+  -/
+  maxArgs : Nat := 12
   deriving Inhabited
 
 /-- whether native code takes no argument for a parameter of type `ty` of `d` -/
@@ -202,7 +199,8 @@ def mkSymbol (d : Decl) (boxedAddr addr : USize) : Option Symbol :=
     decl := d, boxedAddr, addr, native := true
     prim? := externCName? d >>= prim? |>.filter (·.1.arity == arity)
     hasStruct := !all (!· matches .struct .. | .union ..)
-    intClass := all (!· matches .float | .float32) }
+    intClass := all (!· matches .float | .float32)
+    maxArgs := if d.params.any (·.ty matches .uint8 | .uint16 | .uint32) then 8 else 12 }
 
 /-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
@@ -228,7 +226,7 @@ structure State where
   jmpEnd : UInt32 := 0
   temps : UInt32 := 0
   maxTemps : UInt32 := 0
-  /-- whether the declaration has no bytecode -/
+  /-- whether the lowering does not support the declaration -/
   failed : Bool := false
 
 structure Context where
@@ -237,7 +235,7 @@ structure Context where
 
 abbrev LowerM := ReaderT Context (StateRefT State BaseIO)
 
-/-- marks the declaration as one without bytecode -/
+/-- marks the declaration as one that the lowering does not support -/
 def unsupported {α : Type} [Inhabited α] : LowerM α := do
   modify fun s => { s with failed := true }
   return default
@@ -426,13 +424,13 @@ def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
 def emitHelper (dst : UInt32) (h : Helper) (site : UInt64) : LowerM Unit := do
   emit1 .helper dst; frameEnd; const site; const h.addr
 
-/-- `dst := h args`, evaluated by the tree interpreter -/
-def emitSiteCall (dst : UInt32) (h : Helper) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :
+/-- `dst := fn args`, evaluated in C++. If the interpreter does not know `fn`, the call throws. -/
+def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :
     LowerM Unit := do
   let args ← args.mapM fun
     | .var x => return slot x
     | .erased => return erasedArg
-  emitHelper dst h (← newSite fn mod args)
+  emitHelper dst .call (← newSite fn mod args)
 
 /-- `dst := p args` -/
 def emitPrim (dst : UInt32) (p : @& Prim × Op) (args : @& Array Arg) : LowerM Unit := do
@@ -487,14 +485,6 @@ def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array A
     emitUnbox dst ret res
     if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
 
-def symbol (fn : @& FunId) (mod : @& Name) : LowerM Symbol := do
-  let some sym ← getSymbol fn mod | unsupported
-  return sym
-
-def fnIndex (d : Decl) : LowerM UInt32 := do
-  let i ← getFnIndex d
-  if i == noFn then unsupported else return i
-
 /-- the arguments of the parameters that native code takes -/
 @[inline] def nativeArgs (d : @& Decl) (args : Array Arg) : Array Arg := Id.run do
   let ps := d.params
@@ -513,13 +503,13 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
     let xs := nativeArgs d args
     if let some p := sym.prim? then
       return ← emitPrim dst p (← withTemps xs)
-    if sym.addr != 0 && sym.intClass && xs.size ≤ 12 then
+    if sym.addr != 0 && sym.intClass && xs.size ≤ sym.maxArgs then
       return ← emitNativeCall dst sym.addr d.resultType (← withTemps xs)
     if sym.boxedAddr != 0 && args.size ≤ 12 then
       return ← emitBoxedCall dst sym.boxedAddr d args
-    emitSiteCall dst .call fn mod args
+    emitSiteCall dst fn mod args
   else
-    let f ← fnIndex d
+    let f ← getFnIndex d
     if 1 ≤ args.size && args.size ≤ 8 then
       let xs ← withTemps args
       emitN .pcall1 args.size; word dst; frameEnd; slotsOf xs; word f
@@ -531,7 +521,7 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       emit1 .call dst; frameEnd; word f
 
 def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) : LowerM Unit := do
-  let sym ← symbol fn mod
+  let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args
   let d := sym.decl
   let arity := d.params.size.toUInt32
   let n := args.size.toUInt32
@@ -541,10 +531,8 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   if sym.boxedAddr != 0 then
     emit3 .alloc_closure dst arity n; const sym.boxedAddr.toUInt64
     storeArgs 0
-  else if !closureOk d then
-    emitSiteCall dst .pap fn mod args
   else
-    let f ← fnIndex d
+    let f ← getFnIndex d
     emit3 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
     const (cstubAddr (arity + closureFixed))
     let t ← temp
@@ -599,7 +587,8 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
     if args.isEmpty then
       let site ← newConstSite fn mod ty
       emit2 .ldconst dst (constIndex site); frameEnd; const site; const Helper.load.addr
-    else lowerCall dst (← symbol fn mod) fn mod args
+    else if let some sym ← getSymbol fn mod then lowerCall dst sym fn mod args
+    else emitSiteCall dst fn mod args
   | .pap fn args mod => lowerPap dst fn mod args
   | .ap f args =>
     let f := slot f
@@ -633,12 +622,13 @@ def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Arra
   let param (i : Nat) := 8 * i.toUInt32
   if fn == (← read).self then
     return ← moveThen .jmp_mov1 param args (target 0) (jmp 0)
-  let sym ← symbol fn mod
+  let some sym ← getSymbol fn mod
+    | emitSiteCall dst fn mod args; emit1 .ret dst
   if sym.native || sym.decl.params.size != args.size then
     lowerCall dst sym fn mod args
     emit1 .ret dst
   else
-    let f ← fnIndex sym.decl
+    let f ← getFnIndex sym.decl
     moveThen .tailcall_mov1 param args (word f) (emit1 .tailcall f)
 
 partial def lowerBody (b : @& FnBody) : LowerM Unit := do
@@ -702,8 +692,9 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
 
 /-! Functions -/
 
-/-- lowers the body of `d`, if the lowering supports it -/
-def lowerDecl (d : @& Decl) : BaseIO Bool := do
+/-- lowers the body of `d`; the result is whether the lowering supports `d` -/
+@[export lean_bc_lower]
+def lower (d : Decl) : BaseIO Bool := do
   let .fdecl f xs _ b info := d | return false
   let numVars := info.maxVar.toUInt32
   let lower : LowerM Unit := do
@@ -714,18 +705,5 @@ def lowerDecl (d : @& Decl) : BaseIO Bool := do
     labels := Array.replicate (info.maxJp + 2) 0
     jps := Array.replicate (info.maxJp + 1) #[] }
   return !s.failed && (numVars + s.maxTemps) * 8 + record ≤ maxFrame
-
-/--
-Lowers the declaration `d` of the bytecode function `f`. If the lowering does not support `d`, the
-code calls the tree interpreter and the result is `false`.
--/
-@[export lean_bc_lower]
-def lower (f : UInt32) (d : Decl) : BaseIO Bool := do
-  if ← lowerDecl d then return true
-  shrink 0
-  let lower : LowerM Unit := do emitHelper 0 .interp (← newInterpSite f); emit1 .ret 0
-  discard <| (lower { self := .anonymous, numVars := (max d.params.size 1).toUInt32 }).run
-    { labels := #[], jps := #[] }
-  return false
 
 end Lean.IR.BytecodeLower

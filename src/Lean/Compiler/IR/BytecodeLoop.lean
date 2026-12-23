@@ -423,9 +423,9 @@ variable {σ : Type} [Machine σ] {α : Type}
 /-- the size and the alignment of a value stack; its header is at `fp &&& ~~~(stackSize - 1)` -/
 public abbrev stackSize : UInt64 := 0x4000000
 /-- a frame that starts beyond this offset in its value stack overflows the stack -/
-public abbrev stackLimit : UInt64 := 0x3e00000
+public abbrev stackLimit : UInt64 := 0x3000000
 /-- the largest frame -/
-public abbrev maxFrame : UInt64 := 0x80000
+public abbrev maxFrame : UInt64 := 0x800000
 /-- the return record of a call is in the `record` bytes before the frame of the callee -/
 public abbrev record : UInt64 := 32
 /-- the words of the op field of an instruction -/

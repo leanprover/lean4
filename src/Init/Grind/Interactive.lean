@@ -23,7 +23,7 @@ syntax grindErase    := "-" ident
 The `!` modifier instructs `grind` to consider only minimal indexable subexpressions
 when selecting patterns.
 -/
-syntax grindParam    := grindErase <|> grindLemmaMin <|> grindLemma <|> anchor
+syntax grindParam    := grindErase <|> grindLemmaMin <|> atomic(anchor) <|> grindLemma
 
 namespace Grind
 declare_syntax_cat grind_filter (behavior := both)
@@ -104,6 +104,18 @@ syntax (name := showCases) "show_cases" ppSpace grindFilter : grind
 syntax (name := «showState») "show_state" ppSpace grindFilter : grind
 /-- Show active local theorems and their anchors for heuristic instantiation. -/
 syntax (name := showLocalThms) "show_local_thms" : grind
+/--
+Shows active E-matching theorems and their patterns, including local theorems, which are labelled
+with the anchors that `show_local_thms` displays.
+`show_patterns [thm₁, ...]` instead shows the patterns of the specified theorems, using the same
+theorem references and modifiers as `instantiate`. A theorem named without a modifier that is
+already active in the goal, for example because it was supplied as a `grind` parameter, is shown
+with the patterns `grind` is using for it. Otherwise its patterns are inferred as in `instantiate`,
+so this also supports theorems supplied only to `use` or `instantiate`, which need not be active
+in the goal.
+Neither form instantiates or activates theorems. Pattern variables are displayed as de Bruijn indices.
+-/
+syntax (name := showPatterns) "show_patterns" (" [" withoutPosition(thm,*,?) "]")? : grind
 /--
 `show_term tac` runs `tac`, then displays the generated proof in the InfoView.
 -/
@@ -311,6 +323,10 @@ macro_rules
 Only available in `sym =>` mode.
 When used with `repeat`, the backward rule is cached for efficiency. -/
 syntax (name := symApply) "apply " term : grind
+
+/-- `refine e` refines the main goal with the term `e`, like the tactic `refine`: the holes `?x` and
+`?_` in `e` become new goals. Only available in `sym =>` mode. -/
+syntax (name := symRefine) "refine " term : grind
 
 /-- `internalize` internalizes hypotheses into the grind E-graph.
 Only available in `sym =>` mode.

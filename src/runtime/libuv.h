@@ -2,7 +2,7 @@
 Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
-Author: Markus Himmel, Sofia Rodrigues
+Author: Julia Himmel, Sofia Rodrigues
 */
 #pragma once
 #include <lean/lean.h>
@@ -12,6 +12,7 @@ Author: Markus Himmel, Sofia Rodrigues
 #include "runtime/uv/dns.h"
 #include "runtime/uv/udp.h"
 #include "runtime/uv/signal.h"
+#include "runtime/uv/process.h"
 #include "runtime/alloc.h"
 #include "runtime/io.h"
 #include "runtime/utf8.h"

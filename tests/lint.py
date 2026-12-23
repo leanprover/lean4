@@ -106,12 +106,16 @@ for file in glob(
 
 for dir in (
     "doc/examples",
+    "tests/async/compile",
+    "tests/async/compile_bench",
+    "tests/async/elab",
     "tests/compile",
     "tests/compile_bench",
     "tests/docparse",
     "tests/elab",
     "tests/elab_bench",
     "tests/elab_fail",
+    "tests/fmt",
     "tests/misc",
     "tests/misc_bench",
     "tests/server",
@@ -130,6 +134,7 @@ for dir in (
 for pattern, drop in (
     ("**/*.no_test", 1),
     ("**/*.no_bench", 1),
+    ("**/*.bolt", 1),
     ("**/*.do_compile", 1),
     ("**/*.do_compile", 1),
     ("**/*.do_compile_test", 1),
@@ -155,10 +160,6 @@ for pattern, drop in (
         for _ in range(drop):
             basefile = basefile.with_suffix("")
         if basefile in TRACKED_SET:
-            continue
-        if basefile == Path(
-            "tests/pkg/leanchecker/LeanCheckerTests/PrivateConflictC.lean.fresh"
-        ):
             continue
         nag("missing base", file)
 
@@ -200,6 +201,7 @@ for file in glob("**/*.no_test"):
 # Special rules for certain directories
 
 for file in glob(
+    "tests/async/compile_bench/*.no_bench",
     "tests/compile_bench/*.no_bench",
     "tests/elab_bench/*.no_bench",
     "tests/misc_bench/*.no_bench",

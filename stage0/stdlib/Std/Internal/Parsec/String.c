@@ -343,6 +343,7 @@ lean_inc(v_snd_86_);
 lean_dec(v_pos_84_);
 v___x_87_ = ((lean_object*)(l_Std_Internal_Parsec_String_Parser_run___redArg___closed__0));
 v___x_88_ = l_Nat_reprFast(v_snd_86_);
+lean_dec(v_snd_86_);
 v___x_89_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_89_, 0, v___x_88_);
 v___x_90_ = l_Std_Format_defWidth;

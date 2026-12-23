@@ -22,18 +22,18 @@ LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIterator___redArg___lam__
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIterator___redArg___lam__2(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIterator___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIterator(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg();
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg();
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation___redArg();
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg();
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg___boxed(lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg();
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg___boxed(lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___redArg();
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___redArg___boxed(lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIteratorLoop___redArg___lam__0(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIteratorLoop___redArg___lam__1(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instIteratorLoop___redArg___lam__4(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -355,7 +355,7 @@ v___x_108_ = l_Std_Iterators_Types_Zip_instIterator___redArg(v_inst_103_, v_inst
 return v___x_108_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg(){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg(){
 _start:
 {
 lean_object* v___x_110_; 
@@ -363,15 +363,15 @@ v___x_110_ = lean_box(0);
 return v___x_110_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg___boxed(lean_object* v___dummy_111_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg___boxed(lean_object* v___dummy_111_){
 _start:
 {
 lean_object* v_res_112_; 
-v_res_112_ = l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg();
+v_res_112_ = l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___redArg();
 return v_res_112_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081(lean_object* v_m_113_, lean_object* v_00_u03b1_u2081_114_, lean_object* v_00_u03b2_u2081_115_, lean_object* v_inst_116_, lean_object* v_00_u03b1_u2082_117_, lean_object* v_00_u03b2_u2082_118_, lean_object* v_inst_119_, lean_object* v_inst_120_, lean_object* v_inst_121_, lean_object* v_inst_122_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081(lean_object* v_m_113_, lean_object* v_00_u03b1_u2081_114_, lean_object* v_00_u03b2_u2081_115_, lean_object* v_inst_116_, lean_object* v_00_u03b1_u2082_117_, lean_object* v_00_u03b2_u2082_118_, lean_object* v_inst_119_, lean_object* v_inst_120_, lean_object* v_inst_121_, lean_object* v_inst_122_){
 _start:
 {
 lean_object* v___x_123_; 
@@ -379,18 +379,18 @@ v___x_123_ = lean_box(0);
 return v___x_123_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081___boxed(lean_object* v_m_124_, lean_object* v_00_u03b1_u2081_125_, lean_object* v_00_u03b2_u2081_126_, lean_object* v_inst_127_, lean_object* v_00_u03b1_u2082_128_, lean_object* v_00_u03b2_u2082_129_, lean_object* v_inst_130_, lean_object* v_inst_131_, lean_object* v_inst_132_, lean_object* v_inst_133_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081___boxed(lean_object* v_m_124_, lean_object* v_00_u03b1_u2081_125_, lean_object* v_00_u03b2_u2081_126_, lean_object* v_inst_127_, lean_object* v_00_u03b1_u2082_128_, lean_object* v_00_u03b2_u2082_129_, lean_object* v_inst_130_, lean_object* v_inst_131_, lean_object* v_inst_132_, lean_object* v_inst_133_){
 _start:
 {
 lean_object* v_res_134_; 
-v_res_134_ = l_Std_Iterators_Types_Zip_instFinitenessRelation_u2081(v_m_124_, v_00_u03b1_u2081_125_, v_00_u03b2_u2081_126_, v_inst_127_, v_00_u03b1_u2082_128_, v_00_u03b2_u2082_129_, v_inst_130_, v_inst_131_, v_inst_132_, v_inst_133_);
+v_res_134_ = l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2081(v_m_124_, v_00_u03b1_u2081_125_, v_00_u03b2_u2081_126_, v_inst_127_, v_00_u03b1_u2082_128_, v_00_u03b2_u2082_129_, v_inst_130_, v_inst_131_, v_inst_132_, v_inst_133_);
 lean_dec_ref(v_inst_131_);
 lean_dec(v_inst_130_);
 lean_dec(v_inst_127_);
 return v_res_134_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg(){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg(){
 _start:
 {
 lean_object* v___x_136_; 
@@ -398,15 +398,15 @@ v___x_136_ = lean_box(0);
 return v___x_136_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg___boxed(lean_object* v___dummy_137_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg___boxed(lean_object* v___dummy_137_){
 _start:
 {
 lean_object* v_res_138_; 
-v_res_138_ = l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg();
+v_res_138_ = l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___redArg();
 return v_res_138_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082(lean_object* v_m_139_, lean_object* v_00_u03b1_u2081_140_, lean_object* v_00_u03b2_u2081_141_, lean_object* v_inst_142_, lean_object* v_00_u03b1_u2082_143_, lean_object* v_00_u03b2_u2082_144_, lean_object* v_inst_145_, lean_object* v_inst_146_, lean_object* v_inst_147_, lean_object* v_inst_148_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082(lean_object* v_m_139_, lean_object* v_00_u03b1_u2081_140_, lean_object* v_00_u03b2_u2081_141_, lean_object* v_inst_142_, lean_object* v_00_u03b1_u2082_143_, lean_object* v_00_u03b2_u2082_144_, lean_object* v_inst_145_, lean_object* v_inst_146_, lean_object* v_inst_147_, lean_object* v_inst_148_){
 _start:
 {
 lean_object* v___x_149_; 
@@ -414,18 +414,18 @@ v___x_149_ = lean_box(0);
 return v___x_149_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082___boxed(lean_object* v_m_150_, lean_object* v_00_u03b1_u2081_151_, lean_object* v_00_u03b2_u2081_152_, lean_object* v_inst_153_, lean_object* v_00_u03b1_u2082_154_, lean_object* v_00_u03b2_u2082_155_, lean_object* v_inst_156_, lean_object* v_inst_157_, lean_object* v_inst_158_, lean_object* v_inst_159_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082___boxed(lean_object* v_m_150_, lean_object* v_00_u03b1_u2081_151_, lean_object* v_00_u03b2_u2081_152_, lean_object* v_inst_153_, lean_object* v_00_u03b1_u2082_154_, lean_object* v_00_u03b2_u2082_155_, lean_object* v_inst_156_, lean_object* v_inst_157_, lean_object* v_inst_158_, lean_object* v_inst_159_){
 _start:
 {
 lean_object* v_res_160_; 
-v_res_160_ = l_Std_Iterators_Types_Zip_instFinitenessRelation_u2082(v_m_150_, v_00_u03b1_u2081_151_, v_00_u03b2_u2081_152_, v_inst_153_, v_00_u03b1_u2082_154_, v_00_u03b2_u2082_155_, v_inst_156_, v_inst_157_, v_inst_158_, v_inst_159_);
+v_res_160_ = l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instFinitenessRelation_u2082(v_m_150_, v_00_u03b1_u2081_151_, v_00_u03b2_u2081_152_, v_inst_153_, v_00_u03b1_u2082_154_, v_00_u03b2_u2082_155_, v_inst_156_, v_inst_157_, v_inst_158_, v_inst_159_);
 lean_dec_ref(v_inst_157_);
 lean_dec(v_inst_156_);
 lean_dec(v_inst_153_);
 return v_res_160_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation___redArg(){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___redArg(){
 _start:
 {
 lean_object* v___x_162_; 
@@ -433,15 +433,15 @@ v___x_162_ = lean_box(0);
 return v___x_162_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation___redArg___boxed(lean_object* v___dummy_163_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___redArg___boxed(lean_object* v___dummy_163_){
 _start:
 {
 lean_object* v_res_164_; 
-v_res_164_ = l_Std_Iterators_Types_Zip_instProductivenessRelation___redArg();
+v_res_164_ = l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___redArg();
 return v_res_164_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation(lean_object* v_m_165_, lean_object* v_00_u03b1_u2081_166_, lean_object* v_00_u03b2_u2081_167_, lean_object* v_inst_168_, lean_object* v_00_u03b1_u2082_169_, lean_object* v_00_u03b2_u2082_170_, lean_object* v_inst_171_, lean_object* v_inst_172_, lean_object* v_inst_173_, lean_object* v_inst_174_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation(lean_object* v_m_165_, lean_object* v_00_u03b1_u2081_166_, lean_object* v_00_u03b2_u2081_167_, lean_object* v_inst_168_, lean_object* v_00_u03b1_u2082_169_, lean_object* v_00_u03b2_u2082_170_, lean_object* v_inst_171_, lean_object* v_inst_172_, lean_object* v_inst_173_, lean_object* v_inst_174_){
 _start:
 {
 lean_object* v___x_175_; 
@@ -449,11 +449,11 @@ v___x_175_ = lean_box(0);
 return v___x_175_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Zip_instProductivenessRelation___boxed(lean_object* v_m_176_, lean_object* v_00_u03b1_u2081_177_, lean_object* v_00_u03b2_u2081_178_, lean_object* v_inst_179_, lean_object* v_00_u03b1_u2082_180_, lean_object* v_00_u03b2_u2082_181_, lean_object* v_inst_182_, lean_object* v_inst_183_, lean_object* v_inst_184_, lean_object* v_inst_185_){
+LEAN_EXPORT lean_object* l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation___boxed(lean_object* v_m_176_, lean_object* v_00_u03b1_u2081_177_, lean_object* v_00_u03b2_u2081_178_, lean_object* v_inst_179_, lean_object* v_00_u03b1_u2082_180_, lean_object* v_00_u03b2_u2082_181_, lean_object* v_inst_182_, lean_object* v_inst_183_, lean_object* v_inst_184_, lean_object* v_inst_185_){
 _start:
 {
 lean_object* v_res_186_; 
-v_res_186_ = l_Std_Iterators_Types_Zip_instProductivenessRelation(v_m_176_, v_00_u03b1_u2081_177_, v_00_u03b2_u2081_178_, v_inst_179_, v_00_u03b1_u2082_180_, v_00_u03b2_u2082_181_, v_inst_182_, v_inst_183_, v_inst_184_, v_inst_185_);
+v_res_186_ = l___private_Std_Data_Iterators_Combinators_Monadic_Zip_0__Std_Iterators_Types_Zip_instProductivenessRelation(v_m_176_, v_00_u03b1_u2081_177_, v_00_u03b2_u2081_178_, v_inst_179_, v_00_u03b1_u2082_180_, v_00_u03b2_u2082_181_, v_inst_182_, v_inst_183_, v_inst_184_, v_inst_185_);
 lean_dec_ref(v_inst_183_);
 lean_dec(v_inst_182_);
 lean_dec(v_inst_179_);

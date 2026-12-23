@@ -61,7 +61,7 @@ example {p q : Prop} (h : p ∧ q) : p := by
   split at h
 
 /--
-error: Tactic `split` failed: Could not split an `if` or `match` expression in the type `Equivalence R` of `h`
+error: Tactic `split` failed: Could not split an `if` or `match` expression in the type `Std.Equiv R` of `h`
 
 Hint: If you meant to destruct this structure, use the `cases` tactic instead
 
@@ -69,11 +69,11 @@ Hint: Use `set_option trace.split.failure true` to display additional diagnostic
 
 α : Sort u_1
 R : α → α → Prop
-h : Equivalence R
+h : Std.Equiv R
 ⊢ False
 -/
 #guard_msgs in
-example {R : α → α → Prop} (h : Equivalence R) : False := by
+example {R : α → α → Prop} (h : Std.Equiv R) : False := by
   split at h
 
 /--

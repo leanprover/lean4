@@ -176,6 +176,12 @@ protected def _root_.Lean.Meta.Grind.GenPatternInfo.assign? (genInfo : GenPatter
   let c ← assignDelayedEqProof? c genInfo.hIdx
   return c
 
+/--
+Returns `true` if the ground pattern `pArg` matches the term `eArg`, i.e., they are in the same
+equivalence class, or they are definitionally equal using reducible and instances transparency.
+`eArg` must have been internalized. `pArg` has been internalized by `internalizePattern` unless it
+contains universe metavariables.
+-/
 private def matchGroundPattern (pArg eArg : Expr) : GoalM Bool := do
   /-
   1) Remark:
@@ -197,11 +203,21 @@ private def matchGroundPattern (pArg eArg : Expr) : GoalM Bool := do
   If `pArg` contains universe metavariables, we use `withoutModifyingMCtx` to ensure the metavariables
   are not assigned. These universe metavariables are created at `internalizePattern` for universe polymorphic
   ground patterns. They are not common, but they occur in practice.
+  3) Remark:
+  If the equivalence classes of `pArg` and `eArg` have distinct interpreted roots, then `pArg` and `eArg`
+  denote distinct values, and we skip `isDefEq`. Numerals are common in ground patterns
+  (e.g., bounds in arithmetic constraints), and they are tried against every numeral occurring at the same position.
   -/
   if pArg.hasLevelMVar then
     withoutModifyingMCtx <| withReducibleAndInstances <| isDefEq pArg eArg
   else
-    isEqv pArg eArg <||> withReducibleAndInstances (isDefEq pArg eArg)
+    if (← isEqv pArg eArg) then return true
+    if (← hasInterpretedRoot pArg <&&> hasInterpretedRoot eArg) then return false
+    withReducibleAndInstances (isDefEq pArg eArg)
+where
+  hasInterpretedRoot (e : Expr) : GoalM Bool := do
+    let some root ← getRootENode? e | return false
+    return root.interpreted
 
 /-- Matches a pattern argument. See `matchArgs?`. -/
 private def matchArg? (c : Choice) (pArg : Expr) (eArg : Expr) : OptionT GoalM Choice := do
@@ -760,7 +776,7 @@ where
 private partial def isValue (e : Expr) (strict : Bool) : MetaM Bool := do
   match_expr e with
   | Neg.neg _ _ e => isValue e strict
-  | OfNat.ofNat _ n _ => return (← getNatValue? n).isSome
+  | OfNat.ofNat _ n _ => isNatValue n
   | HDiv.hDiv _ _ _ _ a b => isValue a strict <&&> isValue b strict
   | _ =>
     if e.isLambda && !strict then return true
@@ -1011,6 +1027,8 @@ def ematch (extraThms : Array EMatchTheorem := #[]) : GoalM Bool :=
 def ematchOnly (thms : Array EMatchTheorem) : GoalM Bool := do
   let numInstances := (← get).ematch.numInstances
   let (_, s) ← go |>.run
+  -- See `ematch'`: activating guards internalizes terms, which queues work.
+  processToDo
   if (← getConfig).markInstances then
     modifyThe Grind.State fun st => { st with instanceMap := st.instanceMap.insertMany s.instanceMap.toArray }
   return (← get).ematch.numInstances != numInstances

@@ -23,7 +23,8 @@ def pack (n: Nat) : List Nat :=
         | false => loop (next n) (acc+1) accs
     termination_by n
     decreasing_by all_goals
-      simp [invImage, InvImage, Prod.lex, sizeOfWFRel, measure, Nat.lt_wfRel]
+      simp [WellFoundedRelation.invImage, InvImage, WellFoundedRelation.prodLex,
+        WellFoundedRelation.sizeOf, WellFoundedRelation.measure, Nat.wellFoundedRelation]
       apply pack_loop_terminates
 
   loop n 0 []

@@ -51,10 +51,13 @@ attribute [semireducible] Var.denote Expr.denote
 /--
 `Expr.denote` for kernel reduction. Theorems that take user hypotheses state them with
 `Expr.denote_k`, so that the kernel unfolds `Expr.rec` instead of `Expr.denote`'s `brecOn`.
+It is an `abbrev` so that the kernel's lazy delta reduction unfolds it before the user's terms.
 -/
-@[expose] noncomputable def Expr.denote_k (ctx : Context) (e : Expr) : Int :=
+noncomputable abbrev Expr.denote_k (ctx : Context) (e : Expr) : Int :=
   Expr.rec (fun k => k) (fun v => v.denote ctx) (fun _ _ a b => a + b) (fun _ _ a b => a - b)
     (fun _ a => -a) (fun k _ a => k * a) (fun _ k a => a * k) e
+
+attribute [semireducible] Expr.denote_k
 
 @[simp] theorem Expr.denote_k_eq_denote (ctx : Context) (e : Expr) : e.denote_k ctx = e.denote ctx := by
   induction e with
@@ -347,33 +350,9 @@ theorem cmod_nonpos (a : Int) {b : Int} (h : b ≠ 0) : cmod a b ≤ 0 := by
   have := Int.neg_le_neg (Int.emod_nonneg (-a) h)
   simpa [cmod] using this
 
-theorem cmod_eq_zero_iff_emod_eq_zero (a b : Int) : cmod a b = 0 ↔ a%b = 0 := by
-  unfold cmod
-  have := @Int.emod_eq_emod_iff_emod_sub_eq_zero b b a
-  simp only [emod_self, sub_emod_left] at this
-  rw [Int.neg_eq_zero, ← this, Eq.comm]
-
 set_option linter.defProp false in
 private abbrev div_mul_cancel_of_mod_zero :=
   @Int.ediv_mul_cancel_of_emod_eq_zero
-
-theorem cdiv_eq_div_of_divides {a b : Int} (h : a % b = 0) : a/b = cdiv a b := by
-  replace h := div_mul_cancel_of_mod_zero h
-  have hz : a % b = 0 := by
-    have := Int.mul_ediv_add_emod a b
-    conv at this => rhs; rw [← Int.add_zero a]
-    rw [Int.mul_comm, h] at this
-    exact Int.add_left_cancel this
-  have hcz : cmod a b = 0 := cmod_eq_zero_iff_emod_eq_zero a b |>.mpr hz
-  have : (cdiv a b)*b = a := by
-    have := cdiv_add_cmod a b
-    simp [hcz] at this
-    rw [Int.mul_comm] at this
-    assumption
-  have : (a/b)*b = (cdiv a b)*b := Eq.trans h this.symm
-  by_cases h : b = 0
-  next => simp[cdiv, h]
-  next => rw [Int.mul_eq_mul_right_iff h] at this; assumption
 
 /-- Returns the constant of the given linear polynomial. -/
 @[expose]
@@ -392,15 +371,6 @@ Notes:
 def Poly.div (k : Int) : Poly → Poly
   | .num k' => .num (cdiv k' k)
   | .add k' x p => .add (k'/k) x (div k p)
-
-/--
-Returns `true` if `k` divides all coefficients and the constant of the given
-linear polynomial.
--/
-@[expose]
-def Poly.divAll (k : Int) : Poly → Bool
-  | .num k' => k' % k == 0
-  | .add k' _ p => k' % k == 0 && divAll k p
 
 /--
 Returns `true` if `k` divides all coefficients of the given linear polynomial.
@@ -622,17 +592,7 @@ theorem neg_fold (a : Int) : a.neg = -a := rfl
 
 attribute [local simp] sub_fold neg_fold
 
-attribute [local simp] Poly.div Poly.divAll
-
-theorem Poly.denote_div_eq_of_divAll (ctx : Context) (p : Poly) (k : Int) : p.divAll k → (p.div k).denote ctx * k = p.denote ctx := by
-  induction p with
-  | num _ => simp; intro h; rw [← cdiv_eq_div_of_divides h]; exact div_mul_cancel_of_mod_zero h
-  | add k' v p ih =>
-    simp; intro h₁ h₂
-    replace h₁ := div_mul_cancel_of_mod_zero h₁
-    have ih := ih h₂
-    simp [ih]
-    rw [Int.mul_right_comm, h₁]
+attribute [local simp] Poly.div
 
 attribute [local simp] Poly.divCoeffs Poly.getConst
 
@@ -1226,7 +1186,7 @@ theorem dvd_of_eq_zero (ctx : Context) (d : Int) (p : Poly) : p.denote' ctx = 0 
 
 @[expose]
 noncomputable def eq_of_dvd_ediv_cert (d : Int) (e : Expr) (p p' : Poly) (x : Var) : Bool :=
-  e.norm_k.beq' p |>.and (p'.beq' (Poly.add (-d) x p))
+  e.norm_k.beq' p |>.and (p'.beq' (p.insert (-d) x))
 
 /--
 Omega-style elimination step: given `d ∣ p` and a variable `x` denoting `e / d` where `e` normalizes
@@ -1240,8 +1200,9 @@ theorem eq_of_dvd_ediv (ctx : Context) (d : Int) (e : Expr) (p p' : Poly) (x : V
   intro h₁ h₂ hd; subst p' p
   have he : Expr.denote ctx e = Poly.denote ctx e.norm := by
     rw [← Poly.denote'_eq_denote]; exact Expr.eq_of_norm_eq ctx e e.norm (by simp)
-  rw [Poly.denote'_add, hx, he, Poly.denote'_eq_denote] at *
-  rw [Int.neg_mul, Int.mul_ediv_cancel' hd]; omega
+  rw [Poly.denote'_eq_denote] at hd ⊢
+  rw [← he] at hd
+  rw [Poly.denote_insert, hx, ← he, Int.neg_mul, Int.mul_ediv_cancel' hd]; omega
 
 theorem eq_of_zero_dvd (ctx : Context) (p : Poly) : 0 ∣ p.denote' ctx → p.denote' ctx = 0 := by
   intro ⟨k, h⟩
@@ -1276,6 +1237,24 @@ theorem le_neg (ctx : Context) (p₁ p₂ : Poly) : le_neg_cert p₁ p₂ → ¬
   simp at h
   exact h
 
+/-- `p₁` is `p₂ + k` with `0 ≤ k`, and hence `p₂ ≤ p₁`. -/
+@[expose]
+noncomputable def le_weaken_cert (p₁ p₂ : Poly) (k : Int) : Bool :=
+  Int.ble' 0 k |>.and (p₁.beq' (p₂.addConst_k k))
+
+theorem le_weaken (ctx : Context) (p₁ p₂ : Poly) (k : Int) : le_weaken_cert p₁ p₂ k → p₁.denote' ctx ≤ 0 → p₂.denote' ctx ≤ 0 := by
+  simp [le_weaken_cert]
+  intro h₁ h₂; subst p₁; simp [Poly.denote_addConst]; omega
+
+theorem eq_le_weaken (ctx : Context) (p₁ p₂ : Poly) (k : Int) : le_weaken_cert p₁ p₂ k → p₁.denote' ctx = 0 → p₂.denote' ctx ≤ 0 := by
+  intro h₁ h₂
+  exact le_weaken ctx p₁ p₂ k h₁ (Int.le_of_eq h₂)
+
+theorem eq_le_weaken_neg (ctx : Context) (p₁ p₂ : Poly) (k : Int) : le_weaken_cert (p₁.mul_k (-1)) p₂ k → p₁.denote' ctx = 0 → p₂.denote' ctx ≤ 0 := by
+  intro h₁ h₂
+  apply le_weaken ctx _ p₂ k h₁
+  simp [Poly.denote'_eq_denote] at h₂ ⊢; omega
+
 @[expose]
 def Poly.leadCoeff (p : Poly) : Int :=
   match p with
@@ -1309,29 +1288,6 @@ theorem le_combine_rfl (ctx : Context) (p₁ p₂ p₃ : Poly)
     (h : p₃ = p₁.combine_mul_k (Int.ofNat (Int.natAbs_k p₂.leadCoeff_k)) (Int.ofNat (Int.natAbs_k p₁.leadCoeff_k)) p₂) :
     p₁.denote' ctx ≤ 0 → p₂.denote' ctx ≤ 0 → p₃.denote' ctx ≤ 0 :=
   le_combine ctx p₁ p₂ p₃ (by simp [le_combine_cert, h])
-
-@[expose]
-noncomputable def le_combine_coeff_cert (p₁ p₂ p₃ : Poly) (k : Int) : Bool :=
-  let a₁ := Int.natAbs_k p₁.leadCoeff_k
-  let a₂ := Int.natAbs_k p₂.leadCoeff_k
-  let p  := p₁.combine_mul_k (Int.ofNat a₂) (Int.ofNat a₁) p₂
-  Int.blt' 0 k |>.and (p.divCoeffs_k k |>.and (p₃.beq' (p.div_k k)))
-
-theorem le_combine_coeff (ctx : Context) (p₁ p₂ p₃ : Poly) (k : Int)
-    : le_combine_coeff_cert p₁ p₂ p₃ k → p₁.denote' ctx ≤ 0 → p₂.denote' ctx ≤ 0 → p₃.denote' ctx ≤ 0 := by
-  simp only [le_combine_coeff_cert, Int.natAbs_k_eq, Poly.leadCoeff_k_eq_leadCoeff, Int.ofNat_eq_natCast,
-             Poly.divCoeffs_k_eq_divCoeffs, Poly.div_k_eq_div, Poly.beq'_eq, Bool.and_eq_true, and_imp]
-  let a₁ := p₁.leadCoeff.natAbs
-  let a₂ := p₂.leadCoeff.natAbs
-  generalize h : (p₁.combine_mul_k a₂ a₁ p₂) = p
-  intro h₁ h₂ h₃ h₄ h₅
-  have := le_combine ctx p₁ p₂ p
-  simp only [le_combine_cert, Int.natAbs_k_eq, Poly.leadCoeff_k_eq_leadCoeff, Int.ofNat_eq_natCast, Poly.beq'_eq] at this
-  have aux₁ := this h.symm h₄ h₅
-  have := le_coeff ctx p p₃ k
-  simp only [le_coeff_cert, Poly.divCoeffs_k_eq_divCoeffs, Poly.div_k_eq_div, Poly.beq'_eq,
-    Bool.and_eq_true, and_imp] at this
-  exact this h₁ h₂ h₃ aux₁
 
 theorem le_combine_coeff_rfl (ctx : Context) (p₁ p₂ p p₃ : Poly) (k : Int)
     (h₁ : p = p₁.combine_mul_k (Int.ofNat (Int.natAbs_k p₂.leadCoeff_k)) (Int.ofNat (Int.natAbs_k p₁.leadCoeff_k)) p₂)
@@ -1446,20 +1402,6 @@ theorem eq_dvd_subst (ctx : Context) (x : Var) (p₁ : Poly) (d₂ : Int) (p₂ 
   rw [Int.sub_eq_add_neg, Int.add_comm] at this
   apply abs_dvd
   simp [this, Int.neg_mul]
-
--- TODO: delete after update stage0
-@[expose] noncomputable def eq_eq_subst_cert (x : Var) (p₁ : Poly) (p₂ : Poly) (p₃ : Poly) : Bool :=
-  let a := p₁.coeff_k x
-  let b := p₂.coeff_k x
-  p₃.beq' (p₁.combine_mul_k b (Int.neg_k a) p₂)
-
--- TODO: delete after update stage0
-theorem eq_eq_subst (ctx : Context) (x : Var) (p₁ : Poly) (p₂ : Poly) (p₃ : Poly)
-    : eq_eq_subst_cert x p₁ p₂ p₃ → p₁.denote' ctx = 0 → p₂.denote' ctx = 0 → p₃.denote' ctx = 0 := by
-  simp [eq_eq_subst_cert]
-  intro; subst p₃
-  intro h₁ h₂
-  simp [*]
 
 @[expose] noncomputable def eq_eq_subst'_cert (a b : Int) (p₁ : Poly) (p₂ : Poly) (p₃ : Poly) : Bool :=
   p₃.beq' (p₁.combine_mul_k b (Int.neg_k a) p₂)
@@ -2067,11 +2009,11 @@ private theorem ex_of_dvd {α β a b d x : Int}
     rw [one_emod_eq_one h₀] at h₂
     assumption
   have : ((α * a) * x) % d = (- α * b) % d := by
-    replace h₁ := congrArg (α * ·) h₁; try simp only at h₁ -- TODO(kmill): remove simp after stage0 update
+    replace h₁ := congrArg (α * ·) h₁
     rw [Int.mul_add] at h₁
     replace h₁ := congrArg (· - α * b) h₁; simp only [Int.add_sub_cancel] at h₁
     rw [← Int.mul_assoc, Int.mul_left_comm, Int.sub_eq_add_neg] at h₁
-    replace h₁ := congrArg (· % d) h₁; try simp only at h₁ -- TODO(kmill): remove simp after stage0 update
+    replace h₁ := congrArg (· % d) h₁
     rw [Int.add_emod, Int.mul_emod_right, Int.zero_add, Int.emod_emod, ← Int.neg_mul] at h₁
     assumption
   have : x % d = (- α * b) % d := by
@@ -2306,32 +2248,12 @@ theorem eq_def'_rfl (ctx : Context) (x : Var) (e : Expr) (p : Poly) (h : p = .ad
   eq_def' ctx x e p (by simp [eq_def'_cert, h])
 
 @[expose]
-noncomputable def eq_def_struct_cert (x : Var) (e : Expr) (p : Poly) : Bool :=
-  p.beq' (.add (-1) x e.toPoly'_k)
-
-theorem eq_def_struct (ctx : Context) (x : Var) (e : Expr) (p : Poly)
-    : eq_def_struct_cert x e p → x.denote ctx = e.denote ctx → p.denote' ctx = 0 := by
-  simp [eq_def_struct_cert]; intro _ h; subst p
-  simp [Poly.denote, h, Expr.toPoly', Expr.denote_toPoly'_go]
-  rw [← Int.sub_eq_add_neg, Int.sub_self]
-
-@[expose]
 noncomputable def eq_def'_norm_cert (x : Var) (e : Expr) (ePoly ePoly' p : Poly) : Bool :=
   ePoly.beq' e.norm_k |>.and (p.beq' (.add (-1) x ePoly'))
 
 theorem eq_def'_norm (ctx : Context) (x : Var) (e : Expr) (ePoly ePoly' : Poly) (p : Poly)
     : eq_def'_norm_cert x e ePoly ePoly' p → x.denote ctx = e.denote_k ctx → ePoly.denote' ctx = ePoly'.denote' ctx → p.denote' ctx = 0 := by
   simp [eq_def'_norm_cert]; intro _ _ h₁ h₂; subst ePoly p; simp [h₁, ← h₂]
-  rw [← Int.sub_eq_add_neg, Int.sub_self]
-
-@[expose]
-noncomputable def eq_def_struct_norm_cert (x : Var) (e : Expr) (ePoly ePoly' p : Poly) : Bool :=
-  ePoly.beq' e.toPoly'_k |>.and (p.beq' (.add (-1) x ePoly'))
-
-theorem eq_def_struct_norm (ctx : Context) (x : Var) (e : Expr) (ePoly ePoly' : Poly) (p : Poly)
-    : eq_def_struct_norm_cert x e ePoly ePoly' p → x.denote ctx = e.denote ctx → ePoly.denote' ctx = ePoly'.denote' ctx → p.denote' ctx = 0 := by
-  simp [eq_def_struct_norm_cert]; intro _ _ h₁ h₂; subst ePoly p
-  simp [Poly.denote, h₁, ← h₂, Expr.toPoly', Expr.denote_toPoly'_go]
   rw [← Int.sub_eq_add_neg, Int.sub_self]
 
 theorem eq_norm_poly (ctx : Context) (p p' : Poly) : p.denote' ctx = p'.denote' ctx → p.denote' ctx = 0 → p'.denote' ctx = 0 := by
@@ -2345,62 +2267,6 @@ theorem diseq_norm_poly (ctx : Context) (p p' : Poly) : p.denote' ctx = p'.denot
 
 theorem dvd_norm_poly (ctx : Context) (d : Int) (p p' : Poly) : p.denote' ctx = p'.denote' ctx → d ∣ p.denote' ctx → d ∣ p'.denote' ctx := by
   intro h; rw [h]; simp
-
-/-!
-Constraint propagation helper theorems.
--/
-
-@[expose]
-def le_of_le_cert (p₁ p₂ : Poly) : Bool :=
-  match p₁, p₂ with
-  | .add .., .num _ => false
-  | .num _, .add .. => false
-  | .num c₁, .num c₂ => c₁ ≥ c₂
-  | .add a₁ x₁ p₁, .add a₂ x₂ p₂ => a₁ == a₂ && x₁ == x₂ && le_of_le_cert p₁ p₂
-
-theorem le_of_le' (ctx : Context) (p₁ p₂ : Poly) : le_of_le_cert p₁ p₂ → ∀ k, p₁.denote' ctx ≤ k → p₂.denote' ctx ≤ k := by
-  simp [Poly.denote'_eq_denote]
-  fun_induction le_of_le_cert <;> simp [Poly.denote]
-  next c₁ c₂ =>
-    intro h k h₁
-    exact Int.le_trans h h₁
-  next a₁ x₁ p₁ a₂ x₂ p₂ ih =>
-    intro _ _ h; subst a₁ x₁
-    replace ih := ih h; clear h
-    intro k h
-    replace h : p₁.denote ctx ≤ k - a₂ * x₂.denote ctx := by omega
-    replace ih := ih _ h
-    omega
-
-theorem le_of_le (ctx : Context) (p₁ p₂ : Poly) : le_of_le_cert p₁ p₂ → p₁.denote' ctx ≤ 0 → p₂.denote' ctx ≤ 0 :=
-  fun h => le_of_le' ctx p₁ p₂ h 0
-
-@[expose]
-def not_le_of_le_cert (p₁ p₂ : Poly) : Bool :=
-  match p₁, p₂ with
-  | .add .., .num _ => false
-  | .num _, .add .. => false
-  | .num c₁, .num c₂ => c₁ ≥ 1 - c₂
-  | .add a₁ x₁ p₁, .add a₂ x₂ p₂ => a₁ == -a₂ && x₁ == x₂ && not_le_of_le_cert p₁ p₂
-
-theorem not_le_of_le' (ctx : Context) (p₁ p₂ : Poly) : not_le_of_le_cert p₁ p₂ → ∀ k, p₁.denote' ctx ≤ k → ¬ (p₂.denote' ctx ≤ -k) := by
-  simp [Poly.denote'_eq_denote]
-  fun_induction not_le_of_le_cert <;> simp [Poly.denote]
-  next c₁ c₂ =>
-    intro h k h₁
-    omega
-  next a₁ x₁ p₁ a₂ x₂ p₂ ih =>
-    intro _ _ h; subst a₁ x₁
-    replace ih := ih h; clear h
-    intro k h
-    replace h : p₁.denote ctx ≤ k + a₂ * x₂.denote ctx := by rw [Int.neg_mul] at h; omega
-    replace ih := ih _ h
-    omega
-
-theorem not_le_of_le (ctx : Context) (p₁ p₂ : Poly) : not_le_of_le_cert p₁ p₂ → p₁.denote' ctx ≤ 0 → ¬ (p₂.denote' ctx ≤ 0) := by
-  intro h h₁
-  have := not_le_of_le' ctx p₁ p₂ h 0 h₁; simp at this
-  simp [*]
 
 theorem natCast_sub (x y : Nat)
     : (NatCast.natCast (x - y) : Int)

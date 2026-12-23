@@ -26,7 +26,13 @@ structure Config where
   suggestions : Bool := false
   /-- If `locals` is `true`, `grind` will add all definitions from the current file. -/
   locals : Bool := false
-  /-- Maximum number of case-splits in a proof search branch. It does not include splits performed during normalization. -/
+  /--
+  Maximum number of branches created by case-splits in the search tree. A case-split with `n` cases
+  creates `n - 1` branches, or `n` if it splits a recursive type. Cases skipped by non-chronological
+  backtracking are not counted. It does not include splits performed during normalization.
+  -/
+  branches : Nat := 1024
+  /-- Deprecated and ignored, use `branches` instead. `splits := 0` is interpreted as `branches := 0`. -/
   splits : Nat := 9
   /-- Maximum number of E-matching (aka heuristic theorem instantiation) rounds before each case split. -/
   ematch : Nat := 5
@@ -57,12 +63,25 @@ structure Config where
   if the implication is true. Otherwise, it will split only if `p` is an arithmetic predicate.
   -/
   splitImp : Bool := false
+  /--
+  If `filterFacts` is `true`, `grind` skips facts (hypotheses and the target) that are irrelevant to
+  all enabled solvers, without normalizing or internalizing them. A fact is relevant if it contains
+  a relation over a type supported by an enabled solver, a `Bool` equality, a symbol occurring in an
+  active E-matching theorem, or a propositional atom shared with another relevant fact.
+  Filtering is disabled if an enabled solver does not implement a relevance check.
+  -/
+  filterFacts : Bool := false
   /-- Maximum number of heartbeats (in thousands) the canonicalizer can spend per definitional equality test. -/
   canonHeartbeats : Nat := 1000
   /-- If `ext` is `true`, `grind` uses extensionality theorems that have been marked with `[grind ext]`. -/
   ext : Bool := true
   /-- If `extAll` is `true`, `grind` uses any extensionality theorems available in the environment. -/
   extAll : Bool := false
+  /--
+  Maximum number of extensionality theorem instances, including function extensionality, generated
+  in a proof search tree branch.
+  -/
+  extInstances : Nat := 50
   /--
   If `etaStruct` is `true`, then for each term `t : S` such that `S` is a structure,
   and is tagged with `[grind ext]`, `grind` adds the equation `t = ⟨t.1, ..., t.n⟩`
@@ -292,7 +311,7 @@ which can be used a starting point for minimal configurations.
 -- This is a `structure` rather than `def` so we can use `declare_config_elab`.
 structure NoopConfig extends Config where
   -- Disable splitting
-  splits := 0
+  branches := 0
   -- We don't override the various `splitMatch` / `splitIte` settings separately.
 
   -- Disable e-matching
@@ -327,8 +346,10 @@ Lemmas tagged with the `@[lia]` attribute are instantiated via E-matching when r
 -- This is a `structure` rather than `def` so we can use `declare_config_elab`.
 structure CutsatConfig extends NoopConfig where
   lia := true
-  -- Allow the default number of splits.
-  splits := ({} : Config).splits
+  filterFacts := true
+  splitMatch := false
+  -- Allow the default number of branches.
+  branches := ({} : Config).branches
   -- Re-enable E-matching, so the `@[lia]` lemma set is instantiated.
   -- The active theorem set is restricted to lemmas tagged `@[lia]`, not the full `@[grind]` set.
   ematch := ({} : Config).ematch
@@ -342,8 +363,9 @@ A `grind` configuration that only uses `linarith`.
 -- This is a `structure` rather than `def` so we can use `declare_config_elab`.
 structure LinarithConfig extends NoopConfig where
   linarith := true
-  -- Allow the default number of splits.
-  splits := ({} : Config).splits
+  filterFacts := true
+  -- Allow the default number of branches.
+  branches := ({} : Config).branches
 
 /--
 A `grind` configuration that only uses `order`.
@@ -351,8 +373,9 @@ A `grind` configuration that only uses `order`.
 -- This is a `structure` rather than `def` so we can use `declare_config_elab`.
 structure OrderConfig extends NoopConfig where
   order := true
-  -- Allow the default number of splits.
-  splits := ({} : Config).splits
+  filterFacts := true
+  -- Allow the default number of branches.
+  branches := ({} : Config).branches
 
 /--
 A `grind` configuration that only uses `ring`.
@@ -360,5 +383,6 @@ A `grind` configuration that only uses `ring`.
 -- This is a `structure` rather than `def` so we can use `declare_config_elab`.
 structure GrobnerConfig extends NoopConfig where
   ring := true
+  filterFacts := true
 
 end Lean.Grind

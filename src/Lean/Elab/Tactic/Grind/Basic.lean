@@ -55,8 +55,6 @@ structure DSimpCacheKey where
 structure Cache where
   /-- Cache for `BackwardRule`s created from declaration names (sym mode only). -/
   backwardRuleName : PHashMap Name Sym.BackwardRule := {}
-  /-- Cache for `BackwardRule`s created from elaborated terms, keyed by syntax byte position range (sym mode only). -/
-  backwardRuleSyntax : PHashMap (Nat × Nat) Sym.BackwardRule := {}
   /-- Per-variant persistent `Sym.simp` cache. Keyed by variant name + extra theorem names. -/
   simpState : Std.HashMap SimpCacheKey Sym.Simp.State := {}
   /-- Per-variant persistent `Sym.dsimp` cache. Keyed by variant name + args. -/
@@ -475,7 +473,7 @@ def GrindTacticM.runAtGoal (mvarId : MVarId) (params : Params) (k : GrindTacticM
   **Note**: We don't want to close branches using `sorry` after applying `intros + assertAll`.
   Reconsider the option `useSorry`.
   -/
-  let params' := { params with config.useSorry := false }
+  let params' := { params with config.useSorry := false, interactive := true }
   let (methods, ctx, sctx, state) ← liftMetaM <| GrindM.runAtGoal mvarId params' (evalTactic? := some evalTactic) fun goal => do
       let goals ←
         if sym then

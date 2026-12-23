@@ -37,7 +37,7 @@ the same `α` (and `α` not occurring in the slot's input types), and `α` does 
 -/
 def validateForwarder (headApp : Term) (forwarded probeExpr : Expr) : MetaM Unit := do
   let reject {α} (reason : MessageData) : MetaM α := throwError forwardHint headApp reason
-  let probeType ← whnfD (← instantiateMVars (← inferType probeExpr))
+  let probeType ← whnfR (← instantiateMVars (← inferType probeExpr))
   let .app _ alphaRet := probeType
     | reject m!"its return type `{probeType}` is not of the form `m α`"
   unless alphaRet.isMVar do
@@ -47,8 +47,9 @@ def validateForwarder (headApp : Term) (forwarded probeExpr : Expr) : MetaM Unit
     if (← instantiateMVars ty).findMVar? (· == alphaRet.mvarId!) |>.isSome then
       return some ty
     else return none
-  forallTelescopeReducing (← inferType forwarded) fun args body => do
-    unless ← isDefEq probeType (← whnfD (← instantiateMVars body)) do
+  -- Reducible transparency keeps monads such as `IO`, which unfold to function types, folded.
+  withReducible <| forallTelescopeReducing (← inferType forwarded) fun args body => withDefault do
+    unless ← isDefEq probeType (← whnfR (← instantiateMVars body)) do
       reject m!"the forwarded body's `α` differs from the wrapper's return `α`"
     for arg in args do
       if let some ty ← argMentionsAlpha arg then
@@ -78,16 +79,20 @@ public def tryElabForwardApp? (e : Term) (dec : DoElemCont) : DoElabM (Option Ex
     let probeExpr ← Term.elabTerm (← `($headApp $forwardedStx)) none
     pure (forwarded, probeExpr)
   validateForwarder headApp forwarded probeExpr
-  let bodyInfo ← InferControlInfo.ofSeq arg.body
+  let bodyInfo ← inferControlInfoSeq arg.body
   let forwarder ← EffectForwarder.ofCont bodyInfo dec
+  let (binders, _, isPattern) ←
+    liftMacroM <| Term.expandFunBinders (arg.binders.map (·.raw)) (← `(_))
+  if isPattern then
+    throwError "\
+      A `do←` binder must be a variable. Bind a variable and `match` on it in the body."
+  -- `expandFunBinders` leaves identifiers, holes and bracketed binders, which list their
+  -- identifiers in argument 1.
+  checkMutVarsForShadowing <| binders.flatMap fun b =>
+    (if b.isIdent then #[b] else b[1].getArgs.filter (·.isIdent)).map (⟨·⟩)
   let liftedBody ← controlAtTermElabM fun runInBase => do
     -- The binders take their types from the wrapper's body slot.
     let slotType ← instantiateMVars (← inferType forwarded)
-    let (binders, _, isPattern) ←
-      liftMacroM <| Term.expandFunBinders (arg.binders.map (·.raw)) (← `(_))
-    if isPattern then
-      throwError "\
-        A `do←` binder must be a variable. Bind a variable and `match` on it in the body."
     Term.elabFunBinders binders (some slotType) fun bsExpr _ => runInBase do
       mkLambdaFVars bsExpr (← forwarder.lift (elabDoSeq arg.body))
   unless ← forwarded.mvarId!.checkedAssign liftedBody do

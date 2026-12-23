@@ -10,7 +10,7 @@ run_meta
 /--
 info: test._sparseCasesOn_1.{u} {motive : Lean.Expr → Sort u} (t : Lean.Expr)
   (fvar : (fvarId : Lean.FVarId) → motive (Lean.Expr.fvar fvarId))
-  (sort : (u : Lean.Level) → motive (Lean.Expr.sort u)) : (Nat.hasNotBit 10 t.ctorIdx → motive t) → motive t
+  (sort : (u : Lean.Level) → motive (Lean.Expr.sort u)) : (Lean.HasNotBit 10 t.ctorIdx → motive t) → motive t
 -/
 #guard_msgs in
 #check test._sparseCasesOn_1
@@ -18,7 +18,7 @@ info: test._sparseCasesOn_1.{u} {motive : Lean.Expr → Sort u} (t : Lean.Expr)
 /--
 info: theorem test._sparseCasesOn_1.else_eq.{u} : ∀ {motive : Lean.Expr → Sort u} (t : Lean.Expr)
   (fvar : (fvarId : Lean.FVarId) → motive (Lean.Expr.fvar fvarId)) (sort : (u : Lean.Level) → motive (Lean.Expr.sort u))
-  («else» : Nat.hasNotBit 10 t.ctorIdx → motive t) (h : Nat.hasNotBit 10 t.ctorIdx),
+  («else» : Lean.HasNotBit 10 t.ctorIdx → motive t) (h : Lean.HasNotBit 10 t.ctorIdx),
   test._sparseCasesOn_1 t fvar sort «else» = «else» h
 -/
 #guard_msgs in

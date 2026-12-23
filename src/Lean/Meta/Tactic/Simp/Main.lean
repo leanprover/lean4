@@ -7,6 +7,7 @@ module
 prelude
 public import Lean.Meta.Tactic.Replace
 public import Lean.Meta.Tactic.Simp.Rewrite
+public import Lean.Meta.Tactic.Simp.GuardedDSimp
 public import Lean.Meta.Tactic.Simp.Diagnostics
 public import Lean.Meta.Match.Value
 public import Lean.Meta.MonadSimp
@@ -266,6 +267,17 @@ where
 We use `withNewLemmas` whenever updating the local context.
 -/
 def withNewLemmas {α} (xs : Array Expr) (f : SimpM α) : SimpM α := do
+  -- Under `backward.dsimp.preventMistypedInstances`, results can depend on the local instances
+  -- (see `Simp.InstanceGuard`), so the caches must not cross a binder that adds one.
+  if (← getContext).preventMistypedInstances then
+    let localInstances ← getLocalInstances
+    if xs.any fun x => localInstances.any (·.fvar == x) then
+      let dsimpCache := (← get).dsimpCache
+      modify fun s => { s with dsimpCache := {} }
+      return ← try withFreshCache (withNewLemmasCore xs f)
+        finally modify fun s => { s with dsimpCache }
+  withNewLemmasCore xs f
+where withNewLemmasCore (xs : Array Expr) (f : SimpM α) : SimpM α := do
   if (← getConfig).contextual then
     withFreshCache do
       let mut s ← getSimpTheorems
@@ -301,6 +313,10 @@ def simpProj (e : Expr) : SimpM Result := do
   | some e => return { expr := e }
   | none =>
     let s := e.projExpr!
+    let r ← simp s
+    let eNew := e.updateProj! r.expr
+    let some h := r.proof? | return { expr := eNew }
+    -- The motive is only needed here. Type checking it visits `e`, and `simpProj` is nested along projection chains.
     let motive? ← withLocalDeclD `s (← inferType s) fun s => do
       let p := e.updateProj! s
       if (← dependsOn (← inferType p) s.fvarId!) then
@@ -312,13 +328,8 @@ def simpProj (e : Expr) : SimpM Result := do
         else
           return some motive
     if let some motive := motive? then
-      let r ← simp s
-      let eNew := e.updateProj! r.expr
-      match r.proof? with
-      | none => return { expr := eNew }
-      | some h =>
-        let hNew ← mkEqNDRec motive (← mkEqRefl e) h
-        return { expr := eNew, proof? := some hNew }
+      let hNew ← mkEqNDRec motive (← mkEqRefl e) h
+      return { expr := eNew, proof? := some hNew }
     else
       return { expr := (← dsimp e) }
 
@@ -366,12 +377,11 @@ def simpForall (e : Expr) : SimpM Result := withParent e do
   trace[Debug.Meta.Tactic.simp] "forall {e}"
   if e.isArrow then
     simpArrow e
-  else if (← isProp e) then
-    /- The forall is a proposition. -/
+  else
     let domain := e.bindingDomain!
-    if (← isProp domain) then
+    if (← isProp e) && (← isProp domain) then
       /-
-      The domain of the forall is also a proposition, and we can use `forall_prop_domain_congr`
+      The domain and codomain of the forall are propositions, and we can use `forall_prop_domain_congr`
       IF we can simplify the domain.
       -/
       let rd ← simp domain
@@ -411,9 +421,7 @@ def simpForall (e : Expr) : SimpM Result := withParent e do
       let eNew ← mkForallFVars #[x] rb.expr
       match rb.proof? with
       | none   => return { expr := eNew }
-      | some h => return { expr := eNew, proof? := (← mkForallCongr (← mkLambdaFVars #[x] h)) }
-  else
-    return { expr := (← dsimp e) }
+      | some h => return { expr := eNew, proof? := (← mkPiCongr (← mkLambdaFVars #[x] h)) }
 
 /-- Adapter for `Meta.simpHaveTelescope` -/
 def simpHaveTelescope (e : Expr) : SimpM Result := do
@@ -486,14 +494,17 @@ private def doNotVisitProofs : DSimproc := fun e => do
   else
     return .continue e
 
-/-- Helper `dsimproc` for `doNotVisitOfNat` and `doNotVisitOfScientific` -/
-private def doNotVisit (pred : Expr → Bool) (declName : Name) : DSimproc := fun e => do
+/--
+Helper `dsimproc` for `doNotVisitOfNat` and `doNotVisitOfScientific`. `dpost` is the post step of
+`dsimp`.
+-/
+private def doNotVisit (pred : Expr → Bool) (declName : Name) (dpost : DSimproc) : DSimproc := fun e => do
   if pred e then
     if (← readThe Simp.Context).isDeclToUnfold declName then
       return .continue e
     else
       -- Users may have added a `[simp]` rfl theorem for the literal
-      match (← (← getMethods).dpost e) with
+      match (← dpost e) with
       | .continue none => return .done e
       | r => return r
   else
@@ -504,26 +515,44 @@ Auxiliary `dsimproc` for not visiting `OfNat.ofNat` application subterms.
 This is the `dsimp` equivalent of the approach used at `visitApp`.
 Recall that we fold orphan raw Nat literals.
 -/
-private def doNotVisitOfNat : DSimproc := doNotVisit isOfNatNatLit ``OfNat.ofNat
+private def doNotVisitOfNat (dpost : DSimproc) : DSimproc :=
+  doNotVisit isOfNatNatLit ``OfNat.ofNat dpost
 
 /--
 Auxiliary `dsimproc` for not visiting `OfScientific.ofScientific` application subterms.
 -/
-private def doNotVisitOfScientific : DSimproc := doNotVisit isOfScientificLit ``OfScientific.ofScientific
+private def doNotVisitOfScientific (dpost : DSimproc) : DSimproc :=
+  doNotVisit isOfScientificLit ``OfScientific.ofScientific dpost
 
 /--
 Auxiliary `dsimproc` for not visiting `Char` literal subterms.
 -/
-private def doNotVisitCharLit : DSimproc := doNotVisit isCharLit ``Char.ofNat
+private def doNotVisitCharLit (dpost : DSimproc) : DSimproc := doNotVisit isCharLit ``Char.ofNat dpost
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_dsimp]
-private partial def dsimpImpl (e : Expr) : SimpM Expr := do
+private def dsimpImpl (e : Expr) : SimpM Expr := do
+  -- The guard of `e` from `Guarded.dsimpArg`, if any. Taking it out here keeps it from nested
+  -- calls.
+  let guard? ← modifyGet fun s => (s.nextGuard?, { s with nextGuard? := none })
   let cfg ← getConfig
   unless cfg.dsimp do
     return e
   let m ← getMethods
-  let pre := m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit >> doNotVisitProofs
+  let ctx ← readThe Simp.Context
+  if ctx.preventMistypedInstances then
+    let pre (stepGuard? : Option Guarded.StepGuard) : DSimproc :=
+      let dpost := Guarded.guardedStep stepGuard? m.dpost
+      Guarded.guardedStep stepGuard? m.dpre >> doNotVisitOfNat dpost >> doNotVisitOfScientific dpost
+        >> doNotVisitCharLit dpost >> doNotVisitProofs
+    let post (stepGuard? : Option Guarded.StepGuard) : DSimproc :=
+      Guarded.guardedStep stepGuard? m.dpost >> Guarded.guardedStep stepGuard? dsimpReduce
+    return ← withInDSimpWithCache fun cache =>
+      Guarded.guardedTransformWithCache e cache pre post guard?
+        (usedLetOnly := cfg.zeta || cfg.zetaUnused)
+        (skipInstances := !cfg.instances)
+  let pre := m.dpre >> doNotVisitOfNat m.dpost >> doNotVisitOfScientific m.dpost
+    >> doNotVisitCharLit m.dpost >> doNotVisitProofs
   let post := m.dpost >> dsimpReduce
   withInDSimpWithCache fun cache => do
     transformWithCache e cache
@@ -647,6 +676,15 @@ def congr (e : Expr) : SimpM Result := do
       match (← trySimpCongrTheorem? c e) with
       | none   => pure ()
       | some r => return r
+    /-
+    `trySimpCongrTheorem?` also returns `none` when `c` is applicable to `e`, but its hypotheses
+    did not change anything. `congrDefault` is still needed in this case because `c` may not have
+    a hypothesis for every argument of `e`. However, the arguments covered by `c` are visited
+    twice. The second visit is a cache hit only if the first one did not use a fresh cache
+    (see `withNewLemmas`). The cache is fresh when `contextual := true` or the discharger is not
+    well-behaved (see `Methods.wellBehavedDischarge`). Then, `simp` takes time exponential in the
+    nesting depth of terms such as `if c₁ then a₁ else if c₂ then a₂ else ...`.
+    -/
     congrDefault e
   else
     congrDefault e
@@ -656,7 +694,7 @@ def simpApp (e : Expr) : SimpM Result := do
     -- Recall that we fold "orphan" kernel Nat literals `n` into `OfNat.ofNat n`
     return { expr := e }
   else
-    congr e
+    Guarded.withArgGuards e (some ·.expr) (congr e)
 
 def simpStep (e : Expr) : SimpM Result := do
   match e with
@@ -715,7 +753,7 @@ where
       r ← r.mkEqTrans (← simpLoop r.expr)
     cacheResult e cfg r
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_simp]
 def simpImpl (e : Expr) : SimpM Result := withIncRecDepth do
   if (← isProof e) then
@@ -745,10 +783,30 @@ private def recordSimpUses (s : State) : MetaM Unit := do
       if !(← isBuiltinSimproc declName) then
         recordExtraModUseFromDecl (isMeta := false) declName
 
+/--
+Warns about the first rewrite that `backward.dsimp.preventMistypedInstances` refused in this `simp`
+call, unless `warning.simp.mistypedInstance` is off.
+-/
+private def reportRefusal (s : State) : MetaM State := do
+  let some msg := s.refusal? | return s
+  if warning.simp.mistypedInstance.get (← getOptions) then
+    let msg := m!"The simplifier did not {msg}." ++ .note m!"Disable this warning with \
+      `set_option warning.simp.mistypedInstance false`, or the whole check with `set_option \
+      backward.dsimp.preventMistypedInstances false`."
+    -- Tactics such as `simp_all` run `simp` several times at the same position. Report each
+    -- refusal there only once.
+    let pos := (← getFileMap).toPosition ((← getRef).getPos?.getD 0)
+    let text ← msg.toString
+    let reported ← (← getThe Core.State).messages.toList.anyM fun m =>
+      if m.severity == .warning && m.pos == pos then return (← m.data.toString) == text
+      else return false
+    unless reported do logWarning msg
+  return { s with refusal? := none }
+
 def mainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Result × State) := do
   let (r, s) ← SimpM.run ctx s methods <| withCatchingRuntimeEx <| simp e
   recordSimpUses s
-  return (r, s)
+  return (r, ← reportRefusal s)
 
 def main (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := {}) : MetaM (Result × Stats) := do
   let (r, s) ← mainCore e ctx { stats with } methods
@@ -757,7 +815,7 @@ def main (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := 
 def dsimpMainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Expr × State) := do
   let (r, s) ← SimpM.run ctx s methods <| withCatchingRuntimeEx <| dsimp e
   recordSimpUses s
-  return (r, s)
+  return (r, ← reportRefusal s)
 
 def dsimpMain (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := {}) : MetaM (Expr × Stats) := do
   let (r, s) ← dsimpMainCore e ctx { stats with } methods
@@ -766,15 +824,23 @@ def dsimpMain (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Method
 end Simp
 open Simp (SimprocsArray Stats)
 
+/--
+Simplifies `e`.
+
+`wellBehavedDischarge` is ignored if `discharge?` is `none`: the default discharger is used, and it
+is well-behaved. If `discharge?` is provided, `wellBehavedDischarge` must be `true` only if it is a
+well-behaved discharger. See `Simp.Methods.wellBehavedDischarge`.
+-/
 def simpCore (e : Expr) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)
-    (s : Simp.State := {}) : MetaM (Simp.Result × Simp.State) := do profileitM Exception "simp" (← getOptions) do
+    (s : Simp.State := {}) (wellBehavedDischarge := false) : MetaM (Simp.Result × Simp.State) := do profileitM Exception "simp" (← getOptions) do
   match discharge? with
   | none   => Simp.mainCore e ctx s (methods := Simp.mkDefaultMethodsCore simprocs)
-  | some d => Simp.mainCore e ctx s (methods := Simp.mkMethods simprocs d (wellBehavedDischarge := false))
+  | some d => Simp.mainCore e ctx s (methods := Simp.mkMethods simprocs d wellBehavedDischarge)
 
+/-- Simplifies `e`. `wellBehavedDischarge` is ignored if `discharge?` is `none`. See `simpCore`. -/
 def simp (e : Expr) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)
-    (stats : Stats := {}) : MetaM (Simp.Result × Stats) := do profileitM Exception "simp" (← getOptions) do
-  let (r, s) ← simpCore e ctx simprocs discharge? { stats with }
+    (stats : Stats := {}) (wellBehavedDischarge := false) : MetaM (Simp.Result × Stats) := do profileitM Exception "simp" (← getOptions) do
+  let (r, s) ← simpCore e ctx simprocs discharge? { stats with } wellBehavedDischarge
   return (r, { s with })
 
 def dsimp (e : Expr) (ctx : Simp.Context) (simprocs : SimprocsArray := #[])
@@ -783,9 +849,9 @@ def dsimp (e : Expr) (ctx : Simp.Context) (simprocs : SimprocsArray := #[])
 
 /-- See `simpTarget`. This method assumes `mvarId` is not assigned, and we are already using `mvarId`s local context. -/
 def simpTargetCore (mvarId : MVarId) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)
-    (mayCloseGoal := true) (stats : Stats := {}) : MetaM (Option MVarId × Stats) := do
+    (mayCloseGoal := true) (stats : Stats := {}) (wellBehavedDischarge := false) : MetaM (Option MVarId × Stats) := do
   let target ← instantiateMVars (← mvarId.getType)
-  let (r, stats) ← simp target ctx simprocs discharge? stats
+  let (r, stats) ← simp target ctx simprocs discharge? stats wellBehavedDischarge
   if mayCloseGoal && r.expr.isTrue then
     match r.proof? with
     | some proof => mvarId.assign (← mkOfEqTrue proof)
@@ -796,12 +862,14 @@ def simpTargetCore (mvarId : MVarId) (ctx : Simp.Context) (simprocs : SimprocsAr
 
 /--
   Simplify the given goal target (aka type). Return `none` if the goal was closed. Return `some mvarId'` otherwise,
-  where `mvarId'` is the simplified new goal. -/
+  where `mvarId'` is the simplified new goal.
+
+  `wellBehavedDischarge` is ignored if `discharge?` is `none`. See `simpCore`. -/
 def simpTarget (mvarId : MVarId) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)
-    (mayCloseGoal := true) (stats : Stats := {}) : MetaM (Option MVarId × Stats) :=
+    (mayCloseGoal := true) (stats : Stats := {}) (wellBehavedDischarge := false) : MetaM (Option MVarId × Stats) :=
   mvarId.withContext do
     mvarId.checkNotAssigned `simp
-    simpTargetCore mvarId ctx simprocs discharge? mayCloseGoal stats
+    simpTargetCore mvarId ctx simprocs discharge? mayCloseGoal stats wellBehavedDischarge
 
 /--
 Applies the result `r` for `type` (which is inhabited by `val`). Returns `none` if the goal was closed. Returns `some (val', type')`
@@ -833,10 +901,12 @@ def applySimpResultToFVarId (mvarId : MVarId) (fvarId : FVarId) (r : Simp.Result
   Simplify `prop` (which is inhabited by `proof`). Return `none` if the goal was closed. Return `some (proof', prop')`
   otherwise, where `proof' : prop'` and `prop'` is the simplified `prop`.
 
-  This method assumes `mvarId` is not assigned, and we are already using `mvarId`s local context. -/
+  This method assumes `mvarId` is not assigned, and we are already using `mvarId`s local context.
+
+  `wellBehavedDischarge` is ignored if `discharge?` is `none`. See `simpCore`. -/
 def simpStep (mvarId : MVarId) (proof : Expr) (prop : Expr) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)
-    (mayCloseGoal := true) (stats : Stats := {}) : MetaM (Option (Expr × Expr) × Stats) := do
-  let (r, stats) ← simp prop ctx simprocs discharge? stats
+    (mayCloseGoal := true) (stats : Stats := {}) (wellBehavedDischarge := false) : MetaM (Option (Expr × Expr) × Stats) := do
+  let (r, stats) ← simp prop ctx simprocs discharge? stats wellBehavedDischarge
   return (← applySimpResult mvarId proof prop r (mayCloseGoal := mayCloseGoal), stats)
 
 def applySimpResultToLocalDeclCore (mvarId : MVarId) (fvarId : FVarId) (r : Option (Expr × Expr)) : MetaM (Option (FVarId × MVarId)) := do
@@ -867,12 +937,17 @@ def applySimpResultToLocalDecl (mvarId : MVarId) (fvarId : FVarId) (r : Simp.Res
   else
     applySimpResultToLocalDeclCore mvarId fvarId (← applySimpResultToFVarId mvarId fvarId r mayCloseGoal)
 
+/--
+Simplifies the type of the local declaration `fvarId`. Returns `none` if the goal was closed.
+
+`wellBehavedDischarge` is ignored if `discharge?` is `none`. See `simpCore`.
+-/
 def simpLocalDecl (mvarId : MVarId) (fvarId : FVarId) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)
-    (mayCloseGoal := true) (stats : Stats := {}) : MetaM (Option (FVarId × MVarId) × Stats) := do
+    (mayCloseGoal := true) (stats : Stats := {}) (wellBehavedDischarge := false) : MetaM (Option (FVarId × MVarId) × Stats) := do
   mvarId.withContext do
     mvarId.checkNotAssigned `simp
     let type ← instantiateMVars (← fvarId.getType)
-    let (r, stats) ← simpStep mvarId (mkFVar fvarId) type ctx simprocs discharge? mayCloseGoal stats
+    let (r, stats) ← simpStep mvarId (mkFVar fvarId) type ctx simprocs discharge? mayCloseGoal stats wellBehavedDischarge
     return (← applySimpResultToLocalDeclCore mvarId fvarId r, stats)
 
 def simpGoal (mvarId : MVarId) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (discharge? : Option Simp.Discharge := none)

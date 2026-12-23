@@ -24,7 +24,12 @@ class type_checker {
 public:
     class state {
         typedef expr_map<expr> infer_cache;
-        typedef lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> expr_pair_set;
+        class expr_pair_set {
+            lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_set;
+        public:
+            bool contains(expr const & t, expr const & s) const;
+            void insert(expr const & t, expr const & s);
+        };
         environment               m_env;
         name_generator            m_ngen;
         infer_cache               m_infer_type[2];
@@ -40,6 +45,9 @@ public:
         expr_pair_set             m_success;
         expr_pair_set             m_failure;
         expr_map<expr>            m_unfold;
+        /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
+           structure fields, so without it the same type is analyzed over and over. */
+        expr_map<bool>            m_unit_like;
         friend type_checker;
     public:
         state(environment const & env);
@@ -63,6 +71,7 @@ private:
     names const *             m_lparams;
 
     expr ensure_sort_core(expr e, expr const & s);
+    expr whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool update_cache);
     expr ensure_pi_core(expr e, expr const & s);
     void check_level(level const & l);
     expr infer_fvar(expr const & e);
@@ -77,8 +86,9 @@ private:
     expr infer_type(expr const & e);
 
     enum class reduction_status { Continue, DefUnknown, DefEqual, DefDiff };
+    optional<expr> inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj);
     optional<expr> reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj);
-    optional<expr> reduce_proj_core(expr c, name const & sname, unsigned idx);
+    optional<expr> reduce_proj_core(expr c, name const & sname, size_t idx);
     optional<expr> reduce_proj(expr const & e, bool cheap_rec, bool cheap_proj);
     expr whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj);
     optional<constant_info> is_delta(expr const & e) const;
@@ -88,8 +98,10 @@ private:
     bool is_def_eq(level const & l1, level const & l2);
     bool is_def_eq(levels const & ls1, levels const & ls2);
     lbool quick_is_def_eq(expr const & t, expr const & s);
+    lbool quick_is_def_eq_core(expr const & t, expr const & s);
     lbool is_def_eq_offset(expr const & t, expr const & s);
     bool is_def_eq_args(expr t, expr s);
+    optional<expr> eta_expand_iota_reduce_recursor(expr const & s);
     bool try_eta_expansion_core(expr const & t, expr const & s);
     bool try_eta_expansion(expr const & t, expr const & s) {
         return try_eta_expansion_core(t, s) || try_eta_expansion_core(s, t);
@@ -98,20 +110,16 @@ private:
     bool try_eta_struct(expr const & t, expr const & s) {
         return try_eta_struct_core(t, s) || try_eta_struct_core(s, t);
     }
-    lbool try_string_lit_expansion_core(expr const & t, expr const & s);
-    lbool try_string_lit_expansion(expr const & t, expr const & s);
     bool is_def_eq_app(expr const & t, expr const & s);
     lbool is_def_eq_proof_irrel(expr const & t, expr const & s);
     bool is_unit_like(expr const & t);
+    bool is_unit_like_core(expr const & t);
     bool is_def_eq_unit_like(expr const & t, expr const & s);
-    bool failed_before(expr const & t, expr const & s) const;
-    void cache_failure(expr const & t, expr const & s);
-    bool succeeded_before(expr const & t, expr const & s) const;
-    void cache_success(expr const & t, expr const & s);
     reduction_status lazy_delta_reduction_step(expr & t_n, expr & s_n);
     lbool lazy_delta_reduction(expr & t_n, expr & s_n);
     bool lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const & sname, nat const & idx);
-    bool is_def_eq_core(expr const & t, expr const & s);
+    bool is_def_eq_core(expr const & t, expr const & s, bool update_cache = false);
+    bool is_def_eq_step(expr const & t, expr const & s);
     /** \brief Like \c check, but ignores undefined universes */
     expr check_ignore_undefined_universes(expr const & e);
     optional<expr> try_unfold_proj_app(expr const & e);
@@ -121,6 +129,8 @@ private:
     optional<expr> reduce_pow(expr const & e);
     optional<expr> reduce_shiftLeft(expr const & e);
     optional<expr> reduce_nat(expr const & e);
+    optional<expr> reduce_byte_array_size(expr const & e);
+    optional<expr> reduce_byte_array_get_as_nat(expr const & e);
 public:
     type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe);
     type_checker(environment const & env, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe):type_checker(env, local_ctx(), diag, ds) {}

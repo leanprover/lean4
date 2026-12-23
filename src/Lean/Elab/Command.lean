@@ -78,6 +78,11 @@ structure Context where
 
 abbrev CommandElabM := ReaderT Context $ StateRefT State $ EIO Exception
 abbrev CommandElab  := Syntax → CommandElabM Unit
+
+/-- Runs `x` without reporting deprecated constants and syntax, like `Term.withoutCheckDeprecated`. -/
+@[inline] def withoutCheckDeprecated (x : CommandElabM α) : CommandElabM α :=
+  withReader ({ · with checkDeprecated := .none }) x
+
 structure Linter where
   run : Syntax → CommandElabM Unit
   name : Name := by exact decl_name%
@@ -496,6 +501,10 @@ def wrapAsync {α β : Type} (act : α → CommandElabM β) (cancelTk? : Option 
   setDeclNGen parentDeclNGen
   let st ← get
   let st := { st with auxDeclNGen := childDeclNGen, ngen := childNGen }
+  Core.markPersistentForAsync { st with
+    snapshotTasks := #[], prevLinterStates := none, codeQualityEntryTasks := #[], infoState := {} }
+    (← getOptions)
+  Core.markPersistentForAsync ctx (← getOptions)
   return (act · |>.run ctx |>.run' st)
 
 open Language in

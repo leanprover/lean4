@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Author: Markus Himmel
+Author: Julia Himmel
 -/
 module
 
@@ -23,7 +23,7 @@ In compiled code, calls to {name}`ByteArray.append` are replaced with the much m
 {name (scope:="Init.Data.ByteArray.Basic")}`ByteArray.fastAppend`.
 -/
 @[expose, implicit_reducible]
-protected def append (a b : ByteArray) : ByteArray :=
+protected noncomputable def append (a b : ByteArray) : ByteArray :=
   ⟨⟨a.data.toList ++ b.data.toList⟩⟩
 
 @[simp]
@@ -51,9 +51,13 @@ where
     have ⟨xs⟩ := xs
     simp [Array.push, List.concat_eq_append]
 
+private theorem Array.ext_of_toList_eq : {x y : Array UInt8} → x.toList = y.toList → x = y
+  | ⟨_⟩, ⟨_⟩, rfl => rfl
+
 theorem List.toByteArray_append' {l l' : List UInt8} :
     (l ++ l').toByteArray = l.toByteArray.append l'.toByteArray :=
-  ByteArray.ext (ext (by simp))
-where
-  ext : {x y : Array UInt8} → x.toList = y.toList → x = y
-  | ⟨_⟩, ⟨_⟩, rfl => rfl
+  ByteArray.ext (Array.ext_of_toList_eq (by simp))
+
+theorem List.utf8Encode_eq_toByteArray {l : List Char} :
+    l.utf8Encode = (l.flatMap String.utf8EncodeChar).toByteArray :=
+  ByteArray.ext (Array.ext_of_toList_eq (by simp [List.utf8Encode]))

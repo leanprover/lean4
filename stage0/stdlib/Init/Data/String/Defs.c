@@ -18,14 +18,14 @@ lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* l_List_foldl___redArg(lean_object*, lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
-lean_object* lean_string_push(lean_object*, uint32_t);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
 uint8_t lean_string_get_byte_fast(lean_object*, lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
 lean_object* l_String_toRawSubstring_x27(lean_object*);
+lean_object* lean_string_push(lean_object*, uint32_t);
 lean_object* lean_string_from_utf8_unchecked(lean_object*);
-lean_object* l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_string_to_utf8(lean_object*);
 LEAN_EXPORT lean_object* l_String_fromUTF8___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_String_fromUTF8(lean_object*, lean_object*);
@@ -47,8 +47,8 @@ LEAN_EXPORT lean_object* l_String_pushn___lam__0(uint32_t, lean_object*);
 LEAN_EXPORT lean_object* l_String_pushn___lam__0___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_pushn(lean_object*, uint32_t, lean_object*);
 LEAN_EXPORT lean_object* l_String_pushn___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop___at___00String_Internal_pushnImpl_spec__0(uint32_t, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop___at___00String_Internal_pushnImpl_spec__0___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop___at___00String_Internal_pushnImpl_spec__0(uint32_t, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop___at___00String_Internal_pushnImpl_spec__0___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lean_string_pushn(lean_object*, uint32_t, lean_object*);
 LEAN_EXPORT lean_object* l_String_Internal_pushnImpl___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_String_isEmpty(lean_object*);
@@ -302,7 +302,7 @@ lean_object* v___x_41_; lean_object* v___f_42_; lean_object* v___x_43_;
 v___x_41_ = lean_box_uint32(v_c_39_);
 v___f_42_ = lean_alloc_closure((void*)(l_String_pushn___lam__0___boxed), 2, 1);
 lean_closure_set(v___f_42_, 0, v___x_41_);
-v___x_43_ = l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop(lean_box(0), v___f_42_, v_n_40_, v_s_38_);
+v___x_43_ = l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop(lean_box(0), v___f_42_, v_n_40_, v_s_38_);
 return v___x_43_;
 }
 }
@@ -316,7 +316,7 @@ v_res_48_ = l_String_pushn(v_s_44_, v_c_boxed_47_, v_n_46_);
 return v_res_48_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop___at___00String_Internal_pushnImpl_spec__0(uint32_t v_c_49_, lean_object* v_x_50_, lean_object* v_x_51_){
+LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop___at___00String_Internal_pushnImpl_spec__0(uint32_t v_c_49_, lean_object* v_x_50_, lean_object* v_x_51_){
 _start:
 {
 lean_object* v_zero_52_; uint8_t v_isZero_53_; 
@@ -340,13 +340,13 @@ goto _start;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop___at___00String_Internal_pushnImpl_spec__0___boxed(lean_object* v_c_58_, lean_object* v_x_59_, lean_object* v_x_60_){
+LEAN_EXPORT lean_object* l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop___at___00String_Internal_pushnImpl_spec__0___boxed(lean_object* v_c_58_, lean_object* v_x_59_, lean_object* v_x_60_){
 _start:
 {
 uint32_t v_c_boxed_61_; lean_object* v_res_62_; 
 v_c_boxed_61_ = lean_unbox_uint32(v_c_58_);
 lean_dec(v_c_58_);
-v_res_62_ = l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop___at___00String_Internal_pushnImpl_spec__0(v_c_boxed_61_, v_x_59_, v_x_60_);
+v_res_62_ = l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop___at___00String_Internal_pushnImpl_spec__0(v_c_boxed_61_, v_x_59_, v_x_60_);
 return v_res_62_;
 }
 }
@@ -354,7 +354,7 @@ LEAN_EXPORT lean_object* lean_string_pushn(lean_object* v_s_63_, uint32_t v_c_64
 _start:
 {
 lean_object* v___x_66_; 
-v___x_66_ = l___private_Init_Data_Nat_Basic_0__Nat_repeatTR_loop___at___00String_Internal_pushnImpl_spec__0(v_c_64_, v_n_65_, v_s_63_);
+v___x_66_ = l___private_Init_Data_Nat_Basic_0__Nat_iterateTR_loop___at___00String_Internal_pushnImpl_spec__0(v_c_64_, v_n_65_, v_s_63_);
 return v___x_66_;
 }
 }
@@ -986,7 +986,7 @@ _start:
 lean_object* v___x_305_; lean_object* v___x_306_; lean_object* v___x_307_; lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v___x_310_; 
 v___x_305_ = ((lean_object*)(l_String_Slice_getUTF8Byte_x21___closed__2));
 v___x_306_ = lean_unsigned_to_nat(4u);
-v___x_307_ = lean_unsigned_to_nat(539u);
+v___x_307_ = lean_unsigned_to_nat(543u);
 v___x_308_ = ((lean_object*)(l_String_Slice_getUTF8Byte_x21___closed__1));
 v___x_309_ = ((lean_object*)(l_String_Slice_getUTF8Byte_x21___closed__0));
 v___x_310_ = l_mkPanicMessageWithDecl(v___x_309_, v___x_308_, v___x_307_, v___x_306_, v___x_305_);

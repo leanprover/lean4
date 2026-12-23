@@ -8,6 +8,7 @@ Author: Leonardo de Moura
 #include <cstdlib>
 #include <new>
 #include <tuple>
+#include <utility>
 #include "runtime/interrupt.h"
 #include "kernel/expr.h"
 #include "kernel/expr_maps.h"
@@ -15,7 +16,7 @@ Author: Leonardo de Moura
 
 namespace lean {
 /* The cache of `replace_rec_fn` and similar traversals: maps a subterm (by address) and an offset to
-   its result. Open addressing, as `std::unordered_map` allocates a node per entry. Keys are not
+   its result. The first entries are stored in a flat array, then moved to an open-addressed table. Keys are not
    reference counted: they are subterms of the traversed term. Inserting an existing key keeps the
    old value. */
 class replace_cache {
@@ -24,11 +25,11 @@ class replace_cache {
         unsigned      m_offset;
         lean_object * m_val; // owned
     };
-    static constexpr size_t initial_capacity = 16;
-    // Most traversals cache only a few subterms, so the first slots need no allocation.
-    slot   m_initial[initial_capacity] = {};
-    slot * m_slots = m_initial;
-    size_t m_mask  = initial_capacity - 1;
+    // Small traversals need neither hashing nor a zero-initialized table.
+    static constexpr size_t initial_capacity = 8;
+    slot   m_initial[initial_capacity];
+    slot * m_slots = nullptr;
+    size_t m_mask  = 0;
     size_t m_size  = 0;
 
     static size_t hash_of(lean_object * k, unsigned offset) {
@@ -44,31 +45,44 @@ class replace_cache {
     }
     void grow() {
         slot * old = m_slots;
-        size_t old_cap = m_mask + 1;
-        size_t cap = 2 * old_cap;
+        size_t old_cap = old ? m_mask + 1 : initial_capacity;
+        // The initial array grows when full, the hash table when half full.
+        size_t cap = 4 * m_size;
         slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
         if (!slots)
             throw std::bad_alloc();
         m_slots = slots;
         m_mask = cap - 1;
+        slot * entries = old ? old : m_initial;
         for (size_t i = 0; i < old_cap; i++)
-            if (old[i].m_key)
-                place(old[i].m_key, old[i].m_offset, old[i].m_val);
-        if (old != m_initial)
-            std::free(old);
+            if (entries[i].m_key)
+                place(entries[i].m_key, entries[i].m_offset, entries[i].m_val);
+        std::free(old);
+    }
+    lean_object * find_initial(lean_object * k, unsigned offset) const {
+        for (size_t i = 0; i < m_size; i++)
+            if (m_initial[i].m_key == k && m_initial[i].m_offset == offset)
+                return m_initial[i].m_val;
+        return nullptr;
     }
 public:
     replace_cache() {}
     replace_cache(replace_cache const &) = delete;
     ~replace_cache() {
+        if (!m_slots) {
+            for (size_t i = 0; i < m_size; i++)
+                lean_dec(m_initial[i].m_val);
+            return;
+        }
         for (size_t i = 0; i <= m_mask; i++)
             if (m_slots[i].m_key)
                 lean_dec(m_slots[i].m_val);
-        if (m_slots != m_initial)
-            std::free(m_slots);
+        std::free(m_slots);
     }
     /* The cached result for `k` at `offset`, or `nullptr`; borrowed. */
     lean_object * find(lean_object * k, unsigned offset = 0) const {
+        if (!m_slots)
+            return find_initial(k, offset);
         size_t i = hash_of(k, offset) & m_mask;
         while (lean_object * key = m_slots[i].m_key) {
             if (key == k && m_slots[i].m_offset == offset)
@@ -78,7 +92,14 @@ public:
         return nullptr;
     }
     void insert(lean_object * k, unsigned offset, object_ref const & v) {
-        if (2 * (m_size + 1) > m_mask + 1)
+        if (!m_slots && m_size < initial_capacity) {
+            if (!find_initial(k, offset)) {
+                lean_inc(v.raw());
+                m_initial[m_size++] = slot{k, offset, v.raw()};
+            }
+            return;
+        }
+        if (!m_slots || 2 * (m_size + 1) > m_mask + 1)
             grow();
         size_t i = hash_of(k, offset) & m_mask;
         while (lean_object * key = m_slots[i].m_key) {
@@ -127,29 +148,25 @@ class replace_rec_fn {
             case expr_kind::BVar:  case expr_kind::Lit:
             case expr_kind::MVar:  case expr_kind::FVar:
                 return save_result(e, offset, e, shared);
-            case expr_kind::MData: {
-                expr new_e = apply(mdata_expr(e), offset);
-                return save_result(e, offset, update_mdata(e, new_e), shared);
-            }
-            case expr_kind::Proj: {
-                expr new_e = apply(proj_expr(e), offset);
-                return save_result(e, offset, update_proj(e, new_e), shared);
-            }
+            case expr_kind::MData:
+                return save_result(e, offset, update_mdata(e, apply(mdata_expr(e), offset)), shared);
+            case expr_kind::Proj:
+                return save_result(e, offset, update_proj(e, apply(proj_expr(e), offset)), shared);
             case expr_kind::App: {
                 expr new_f = apply(app_fn(e), offset);
                 expr new_a = apply(app_arg(e), offset);
-                return save_result(e, offset, update_app(e, new_f, new_a), shared);
+                return save_result(e, offset, update_app(e, std::move(new_f), std::move(new_a)), shared);
             }
             case expr_kind::Pi: case expr_kind::Lambda: {
                 expr new_d = apply(binding_domain(e), offset);
                 expr new_b = apply(binding_body(e), offset+1);
-                return save_result(e, offset, update_binding(e, new_d, new_b), shared);
+                return save_result(e, offset, update_binding(e, std::move(new_d), std::move(new_b)), shared);
             }
             case expr_kind::Let: {
                 expr new_t = apply(let_type(e), offset);
                 expr new_v = apply(let_value(e), offset);
                 expr new_b = apply(let_body(e), offset+1);
-                return save_result(e, offset, update_let(e, new_t, new_v, new_b), shared);
+                return save_result(e, offset, update_let(e, std::move(new_t), std::move(new_v), std::move(new_b)), shared);
             }
             }
             lean_unreachable();

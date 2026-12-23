@@ -14,7 +14,6 @@ public import Lean.Data.NameTrie
 public import Lean.Setup
 public import Lean.LocalContext
 public import Lean.Util.Path
-public import Lean.Util.FindExpr
 public import Lean.Util.Profile
 public import Lean.Util.InstantiateLevelParams
 public import Lean.Util.FoldConsts
@@ -157,8 +156,10 @@ structure EnvironmentHeader where
   isModule     : Bool         := false
   /-- Direct imports -/
   imports      : Array Import := #[]
-  /-- Compacted regions for all imported modules. Objects in compacted memory regions do no require any memory management. -/
+  /-- Compacted regions for all imported modules. Objects in these regions are not reference counted. -/
   regions      : Array CompactedRegion := #[]
+  /-- Whether the imported regions are guaranteed to stay mapped until process exit. -/
+  importsPermanent : Bool := false
   /--
   Direct and transitive imports. Modules are given with their effective import modifiers, not their
   original ones. Each module is listed at most once. The index of a module in the array equals the
@@ -294,8 +295,9 @@ deriving Nonempty
 
 namespace Environment
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_environment_find]
-def find? (env : Environment) (n : Name) : Option ConstantInfo :=
+def find? (env : @& Environment) (n : @& Name) : Option ConstantInfo :=
   /- Check the (small) local map first: local lookups stay cheap and imported lookups only pay a
      single extra probe, while a local name missing in `map₁` would walk a trie path. -/
   env.constants.find? n
@@ -328,8 +330,9 @@ def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
 private def markQuotInit (env : Environment) : Environment :=
   { env with quotInit := true }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_environment_quot_init]
-private def isQuotInit (env : Environment) : Bool :=
+private def isQuotInit (env : @& Environment) : Bool :=
   env.quotInit
 
 /-- Type check given declaration and add it to the environment -/
@@ -351,8 +354,9 @@ opaque addDeclWithoutChecking (env : Environment) (decl : @& Declaration) : Exce
 private def add (env : Environment) (cinfo : ConstantInfo) : Environment :=
   { env with constants := env.constants.insert cinfo.name cinfo }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_diag_is_enabled]
-def Diagnostics.isEnabled (d : Diagnostics) : Bool :=
+def Diagnostics.isEnabled (d : @& Diagnostics) : Bool :=
   d.enabled
 
 /-- Enables/disables kernel diagnostics. -/
@@ -373,8 +377,9 @@ def Diagnostics.recordUnfold (d : Diagnostics) (declName : Name) : Diagnostics :
   else
     d
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_get_diag]
-def getDiagnostics (env : Environment) : Diagnostics :=
+def getDiagnostics (env : @& Environment) : Diagnostics :=
   env.diagnostics
 
 @[export lean_kernel_set_diag]
@@ -738,6 +743,11 @@ def header (env : Environment) : EnvironmentHeader :=
   -- can be assumed to be in sync with `env.checked`; see `setMainModule`, the only modifier of the header
   env.base.private.header
 
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_environment_imports_permanent]
+private def importsPermanent (env : @& Environment) : Bool :=
+  env.header.importsPermanent
+
 def imports (env : Environment) : Array Import :=
   env.header.imports
 
@@ -754,8 +764,9 @@ accessible in both the private and public scope. All other data is empty.
 def ofKernelEnv (env : Kernel.Environment) : Environment :=
   { base.private := env, base.public := env, importRealizationCtx? := none }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_elab_environment_to_kernel_env]
-def toKernelEnv (env : Environment) : Kernel.Environment :=
+def toKernelEnv (env : @& Environment) : Kernel.Environment :=
   env.checked.get
 
 /-- Updates `env.isExporting`. Ignored if `env.header.isModule` is false. -/
@@ -916,9 +927,8 @@ private def lakeAdd (env : Environment) (cinfo : ConstantInfo) : Environment :=
   }
 
 -- forward reference due to too many cyclic dependencies
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_is_reserved_name"]
-private opaque isReservedName (env : Environment) (name : Name) : Bool
+private opaque isReservedName (env : @& Environment) (name : @& Name) : Bool
 
 @[inline] private def findAsyncConst? (env : Environment) (n : Name) (skipRealize := false) :
     Option AsyncConst := do
@@ -2177,8 +2187,9 @@ def readModuleData (fname : @& System.FilePath) : IO (ModuleData × CompactedReg
   unsafe CompactedRegion.read fname #[]
 
 /--
-  Free compacted regions of imports. No live references to imported objects may exist at the time of invocation; in
-  particular, `env` should be the last reference to any `Environment` derived from these imports. -/
+  Free compacted regions of imports. Requires `env.header.importsPermanent = false`.
+  No live references to imported objects may remain. In particular, `env` should be the last
+  reference to any `Environment` derived from these imports. -/
 @[noinline, export lean_environment_free_regions]
 unsafe def Environment.freeRegions (env : Environment) : IO Unit :=
   /-
@@ -2203,7 +2214,6 @@ def OLeanLevel.adjustFileName (base : System.FilePath) : OLeanLevel → System.F
   | .server   => base.addExtension "server"
   | .private  => base.addExtension "private"
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_get_ir_extra_const_names"]
 private opaque getIRExtraConstNames (env : Environment) (level : OLeanLevel) (includeDecls := false) : Array Name
 
@@ -2249,7 +2259,9 @@ def mkModuleData (env : Environment) (level : OLeanLevel := .private)
     kenv.constants.foldStage2 (fun cs _ c => cs.push c) #[]
   else
     constNames.filterMap (fun n =>
-        env.find? n)
+        -- Realizations triggered only from other environment branches such as proofs are not
+        -- exported; importers realize them again on demand.
+        env.find? (skipRealize := true) n)
       -- While `constants.foldStage2` itself results in a deterministic ordering, then filtering out
       -- some elements leaves the order of remaining dependent on those filtered elements, which
       -- would make `.olean` output dependent on `.olean.private`, so we re-sort them here.
@@ -2262,7 +2274,6 @@ def mkModuleData (env : Environment) (level : OLeanLevel := .private)
     constNames, constants, entries
   }
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_ir_export_entries"]
 private opaque exportIREntries (env : Environment) : Array (Name × Array EnvExtensionEntry)
 
@@ -2346,7 +2357,6 @@ private def setImportedIREntries (states : Array EnvExtensionState) (mods : Arra
           { s with importedEntries := importedEntries.set! modIdx entries }
   return states
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
   "Forward declaration" needed for updating the attribute table with user-defined attributes.
   User-defined attributes are declared using the `initialize` command. The `initialize` command is just syntax sugar for the `init` attribute.
@@ -2358,11 +2368,9 @@ set_option compiler.ignoreBorrowAnnotation true in
 -/
 @[extern "lean_update_env_attributes"] opaque updateEnvAttributes : Environment → IO Environment
 
-set_option compiler.ignoreBorrowAnnotation true in
 /-- "Forward declaration" for retrieving the number of builtin attributes. -/
 @[extern "lean_get_num_attributes"] opaque getNumBuiltinAttributes : IO Nat
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_run_init_attrs"]
 private opaque runInitAttrs (env : Environment) (opts : Options) : IO Unit
 
@@ -2443,15 +2451,24 @@ private def ImportedModule.serverData? (self : ImportedModule) (level : OLeanLev
 /--
 The module data that should be used for accessing IR for interpretation (lean) or compilation
 (leanir; loadIRSig = true). -/
-private def ImportedModule.irData? (self : ImportedModule) (loadIRSig : Bool := false) : Option ModuleData :=
+private def ImportedModule.irData? (self : ImportedModule) (loadIRSig : Bool := false) (loadCodegenIR : Bool := false) : Option ModuleData :=
   if self.irParts.isEmpty || !self.mainModule?.any (·.isModule) then
     self.mainModule?
   else
-    -- leanir: for `import all` modules, use `.ir`; otherwise prefer `.ir.sig`
-    if !loadIRSig || self.importAll then
+    -- leanir/in-process codegen: prefer the leaner `.ir.sig` (signatures + opaque stubs, matching the
+    -- `.olean` view) for runtime-only modules; `import all` and any module needing comptime (`meta`)
+    -- IR require the full `.ir`, which retains the comptime/private declarations the interpreter needs.
+    -- A module loaded without its `.olean` uses its `.ir` as `mainModule?` and must do so here too.
+    if (!loadIRSig && !loadCodegenIR) || self.importAll || self.irPhases != .runtime || !self.hasData then
       self.irParts.back?.map (·.1)
     else
-      self.irParts[0]?.map (·.1)
+      let sig? := self.irParts[0]?.map (·.1)
+      -- A module that generated its code during elaboration has only a placeholder `.ir.sig`; its
+      -- signatures are in the `.olean`.
+      if !loadIRSig && sig?.any (!·.isModule) then
+        self.mainModule?
+      else
+        sig?
 
 structure ImportState where
   private moduleNameMap : Std.HashMap Name ImportedModule := {}
@@ -2491,16 +2508,25 @@ private def readModuleDataPartsOfMod (mod : Name) : IO (Array (ModuleData × Com
   let priv ← unsafe CompactedRegion.read (α := ModuleData) pFile #[main.2, server.2]
   return #[main, server, priv]
 
-private def readIRPartsOfMod (mod : Name) : IO (Array (ModuleData × CompactedRegion)) := do
+/--
+Reads the `.ir.sig` of a module and, if `full`, its `.ir`. `loaded` is the result of a previous call
+without `full`, whose `.ir.sig` must be reused as its region is the base of the `.ir`.
+-/
+private def readIRPartsOfMod (mod : Name) (full := true)
+    (loaded : Array (ModuleData × CompactedRegion) := #[]) :
+    IO (Array (ModuleData × CompactedRegion)) := do
   let mFile ← findOLean mod
-  let irSigFile := mFile.withExtension "ir.sig"
-  -- TODO: we don't (necessarily) know whether the module is a `module` or not, but file existence
-  -- checks are not great in the face of module-ness changes
-  unless (← irSigFile.pathExists) do
-    return #[]
-  let irSig ← unsafe CompactedRegion.read (α := ModuleData) irSigFile #[]
-  -- Opportunistically load all available parts.
-  -- Necessary because the import level may be upgraded a later import.
+  let mut irSig? := loaded[0]?
+  if irSig?.isNone then
+    let irSigFile := mFile.withExtension "ir.sig"
+    -- TODO: we don't (necessarily) know whether the module is a `module` or not, but file existence
+    -- checks are not great in the face of module-ness changes
+    unless (← irSigFile.pathExists) do
+      return #[]
+    irSig? := some (← unsafe CompactedRegion.read (α := ModuleData) irSigFile #[])
+  let some irSig := irSig? | return #[]
+  unless full do
+    return #[irSig]
   let irFile := mFile.withExtension "ir"
   let ir ← unsafe CompactedRegion.read (α := ModuleData) irFile #[irSig.2]
   return #[irSig, ir]
@@ -2510,7 +2536,11 @@ partial def importModulesCore
     (arts : NameMap ImportArtifacts := {}) (isExported : Bool := globalLevel < .private)
     -- leanir: ensure (at least) `.ir.sig` is loaded for every module with data; also ignore `meta`
     -- on imports
-    (loadIRSig : Bool := false) :
+    (loadIRSig : Bool := false)
+    -- in-process codegen (`compiler.postponeCompile = false`): like `loadIRSig`, load `.ir.sig` for
+    -- every module with data so imported LCNF signatures/bodies are available, but *keep* loading
+    -- transitive `meta` IR (do not suppress `needsIRTrans`) since elaboration still runs meta code
+    (loadCodegenIR : Bool := false) :
     ImportStateM Unit := do
   go imports (importAll := true) (isExported := isExported) (needsData := true) (needsIRTrans := false)
   if globalLevel < .private then
@@ -2588,7 +2618,9 @@ where
       let needsIRTrans := needsIRTrans || (!loadIRSig && needsData && i.isMeta)
       -- `loadIRSig` only loads `.ir.sig` for modules whose `.olean` is also loaded
       -- (i.e., `needsData`), preserving the invariant that IR is never present without its olean.
-      let needsIR := needsIRTrans || importAll || globalLevel > .exported || (loadIRSig && needsData)
+      -- Otherwise at most the `.ir.sig` is needed.
+      let needsFullIR := needsIRTrans || importAll || globalLevel > .exported
+      let needsIR := needsFullIR || ((loadIRSig || loadCodegenIR) && needsData)
       if !needsData && !needsIR then
         continue
 
@@ -2607,10 +2639,15 @@ where
         let isExported := isExported || mod.isExported
         let needsData := needsData || mod.hasData
         let needsIRTrans := needsIRTrans || mod.needsIRTrans
-        let needsIR := needsIRTrans || importAll || (loadIRSig && needsData)
+        let needsFullIR := needsIRTrans || importAll
+        let needsIR := needsFullIR || ((loadIRSig || loadCodegenIR) && needsData)
         let irPhases := if irPhases == mod.irPhases then irPhases else .all
         let parts ← if needsData && mod.parts.isEmpty then loadData i else pure mod.parts
-        let irParts ← if needsIR && mod.irParts.isEmpty then loadIR i else pure mod.irParts
+        let irParts ←
+          if needsIR && (mod.irParts.isEmpty || needsFullIR && mod.irParts.size < 2) then
+            loadIR i needsFullIR mod.irParts
+          else
+            pure mod.irParts
         if importAll != mod.importAll || isExported != mod.isExported ||
             needsIRTrans != mod.needsIRTrans || needsData != mod.hasData || irPhases != mod.irPhases then
           modify fun s => { s with moduleNameMap := s.moduleNameMap.insert i.module { mod with
@@ -2621,7 +2658,7 @@ where
 
       -- newly discovered module
       let parts ← if needsData then loadData i else pure #[]
-      let irParts ← if needsIR then loadIR i else pure #[]
+      let irParts ← if needsIR then loadIR i needsFullIR else pure #[]
       let mod := { i with importAll, isExported, irPhases, parts, irParts, needsIRTrans, hasData := needsData }
       goRec mod
       modify fun s => { s with
@@ -2638,13 +2675,13 @@ where
     else
       readModuleDataPartsOfMod i.module
   -- .ir.sig + .ir (optional)
-  loadIR i := do
+  loadIR i (full : Bool) (loaded : Array (ModuleData × CompactedRegion) := #[]) := do
     if let some arts := arts.find? i.module then
       -- Opportunistically load all available parts.
       -- Producer (e.g., Lake) should limit parts to the proper import level.
-      readModuleDataParts arts.irParts
+      if loaded.isEmpty then readModuleDataParts arts.irParts else pure loaded
     else
-      readIRPartsOfMod i.module
+      readIRPartsOfMod i.module full loaded
 
 /--
 Returns `true` if `cinfo₁` and `cinfo₂` represent the same theorem/axiom, with `cinfo₁` potentially
@@ -2776,9 +2813,8 @@ private def checkImportConflicts (s : ImportState) (imports : Array Import)
   let dups := ImportedConsts.collectDuplicates
     (moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!)) covered
   unless dups.isEmpty do
-    let firstDecls := ImportedConsts.mergeModuleTreesLazy
+    let find? := ConstTrie.findFirst?
       (moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!))
-    let find? := firstDecls.find?
     for dup in dups do
       let some (c₀, i₀) := dup.entries[0]? | continue
       let mut winner := c₀
@@ -2796,7 +2832,9 @@ See also `importModules` for parameter documentation.
 def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (trustLevel : UInt32 := 0)
     (leakEnv loadExts : Bool) (level := OLeanLevel.private) (isModule := level != .private)
     -- If true, prefer loading `.ir.sig` over `.ir` unless `import all`ed; used by leanir
-    (loadIRSig := false) :
+    (loadIRSig := false)
+    -- In-process native codegen: prefer `.ir.sig` for runtime-only modules, see `importModulesCore`
+    (loadCodegenIR := false) :
     IO Environment := do
   let modules := s.moduleNames.filterMap (s.moduleNameMap[·]?)
   let moduleData ← modules.mapM fun mod => do
@@ -2804,7 +2842,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
       throw <| IO.userError s!"missing data file for module {mod.module}"
     return data
   let irData ← modules.mapM fun mod => do
-    let some data := mod.irData? loadIRSig |
+    let some data := mod.irData? loadIRSig loadCodegenIR |
       throw <| IO.userError s!"missing IR data file for module {mod.module}"
     return data
   -- Merge the region-resident per-module prefix trees lazily; only name prefixes shared between
@@ -2812,14 +2850,13 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   -- resolution cannot fail.
   checkImportConflicts s imports modules moduleData
   let privTrees := moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!)
-  -- the first declaration of each name in module order, for resolving heads of declarations
-  let privFind? := (ImportedConsts.mergeModuleTreesLazy privTrees).find?
   -- The `ImportedConsts` of an environment that may be freed own their lookup caches, which are
   -- thus freed together with the import set; leaked environments use the cheaper global cache.
   let withCache {α : Type} (t : ImportedConsts α) : BaseIO (ImportedConsts α) :=
     if leakEnv then pure t else ImportedConsts.withCache t
   let privImported ← withCache <|
-    ImportedConsts.mergeModuleTreesLazy privTrees (resolveImportedEntry privFind?)
+    ImportedConsts.mergeModuleTreesLazy privTrees
+      (resolveImportedEntry (ConstTrie.findFirst? privTrees))
   let importedExtraConsts ← withCache <|
     ImportedConsts.mergeModuleTreesLazy <|
       irData.mapIdx fun modIdx data => (modIdx, data.extraConstTrie?.get!)
@@ -2830,9 +2867,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
       if mod.isExported then
         if let some data := mod.publicModule? then
           publicTrees := publicTrees.push (modIdx, data.constTrie?.get!)
-  let publicFind? := (ImportedConsts.mergeModuleTreesLazy publicTrees).find?
   let publicImported ← withCache <|
-    ImportedConsts.mergeModuleTreesLazy publicTrees (resolveImportedEntry publicFind?)
+    ImportedConsts.mergeModuleTreesLazy publicTrees
+      (resolveImportedEntry (ConstTrie.findFirst? publicTrees))
 
   let exts ← mkInitialExtensionStates
   let privateBase : Kernel.Environment := {
@@ -2844,8 +2881,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
     extGens         := ← EnvExtension.ensureGensArraySize #[]
     header     := {
       trustLevel, imports, moduleData, isModule
-      modules      := modules.map (·.toEffectiveImport)
-      regions      := modules.flatMap (·.parts.map (·.2)) ++ modules.flatMap (·.irParts.map (·.2))
+      modules          := modules.map (·.toEffectiveImport)
+      regions          := modules.flatMap (·.parts.map (·.2)) ++ modules.flatMap (·.irParts.map (·.2))
+      importsPermanent := leakEnv
     }
   }
   let publicBase := { privateBase with constants := { map₁ := publicImported }, header.regions := #[] }
@@ -2879,7 +2917,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
        `markPersistent` multiple times like this.
 
        Safety: There are no concurrent accesses to `env` at this point. -/
-    env ← unsafe Runtime.markPersistent env
+    env ← unsafe Runtime.markPersistentUnshared env
   if loadExts then
     env ← finalizePersistentExtensions env moduleData opts
     if leakEnv then
@@ -2888,7 +2926,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
 
         Safety: There are no concurrent accesses to `env` at this point, assuming
         extensions' `addImportFn`s did not spawn any unbound tasks. -/
-      env ← unsafe Runtime.markPersistent env
+      env ← unsafe Runtime.markPersistentUnshared env
   return { env with importRealizationCtx? := some {
     -- safety: `RealizationContext` is private
     env := unsafe unsafeCast env
@@ -2917,15 +2955,15 @@ as if no `module` annotations were present in the imports.
 -/
 def importModules (imports : Array Import) (opts : Options) (trustLevel : UInt32 := 0)
     (plugins : Array Plugin := #[]) (leakEnv := false) (loadExts := false)
-    (level := OLeanLevel.private) (arts : NameMap ImportArtifacts := {})
+    (level := OLeanLevel.private) (arts : NameMap ImportArtifacts := {}) (loadCodegenIR := false)
     : IO Environment := profileitIO "import" opts do
   for imp in imports do
     if imp.module matches .anonymous then
       throw <| IO.userError "import failed, trying to import module with anonymous name"
   withImporting do
     plugins.forM fun {path, initFn?} => Lean.loadPlugin path initFn?
-    let (_, s) ← importModulesCore (globalLevel := level) imports arts |>.run
-    finalizeImport (leakEnv := leakEnv) (loadExts := loadExts) (level := level)
+    let (_, s) ← importModulesCore (globalLevel := level) (loadCodegenIR := loadCodegenIR) imports arts |>.run
+    finalizeImport (leakEnv := leakEnv) (loadExts := loadExts) (level := level) (loadCodegenIR := loadCodegenIR)
       s imports opts trustLevel
 
 /--
@@ -2984,9 +3022,8 @@ def displayStats (env : Environment) : IO Unit := do
 @[extern "lean_eval_const"]
 private unsafe opaque evalConstCore (α) (env : @& Environment) (opts : @& Options) (constName : @& Name) : Except String α
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_eval_check_meta"]
-private opaque evalCheckMeta (env : Environment) (constName : Name) : Except String Unit
+private opaque evalCheckMeta (env : @& Environment) (constName : @& Name) : Except String Unit
 
 /--
 Evaluates the given declaration under the given environment to a value of the given type.
@@ -3042,9 +3079,20 @@ def replayConsts (dest : Environment) (oldEnv newEnv : Environment) (skipExistin
         allRealizations.insert c.constInfo.name c
   }
 where
+  /--
+  Returns `kenv` extended with the constants `consts`.
+
+  - `doCheck = true`: the kernel type checks each constant before adding it to `kenv`.
+  - `doCheck = false`: each constant is added to `kenv` as is. The kernel does not look at it.
+
+  `oldEnv` and `newEnv` are not modified, and no constant is read from them. They are the kernel
+  environments from before and after the code that created `consts` ran, and are only used to copy
+  the changes that this code made to the environment extensions.
+  -/
   replayKernel (oldEnv newEnv : Kernel.Environment)
       (exts : Array (EnvExtension EnvExtensionState)) (consts : List AsyncConst)
-      (kenv : Kernel.Environment) : Except Kernel.Exception Kernel.Environment := do
+      (kenv : Kernel.Environment) (doCheck := true) :
+      Except Kernel.Exception Kernel.Environment := do
     let mut kenv := kenv
     -- replay extensions first in case kernel checking needs them (`IR.declMapExt`)
     for ext in exts do
@@ -3077,7 +3125,13 @@ where
           return panic! s!"{c.constInfo.name} must be definition/theorem"
       -- realized kernel additions cannot be interrupted - which would be bad anyway as they can be
       -- reused between snapshots
-      kenv ← ofExcept <| kenv.addDeclCore 0 0 decl none
+      kenv ← ofExcept <|
+        if doCheck then
+          -- Type check `decl`, and then add it.
+          kenv.addDeclCore 0 0 decl none
+        else
+          -- Add `decl` without type checking it.
+          kenv.addDeclWithoutChecking decl
     return kenv
 
 /-- Like `evalConst`, but first check that `constName` indeed is a declaration of type `typeName`.
@@ -3172,7 +3226,17 @@ deriving BEq, Hashable, TypeName
 /-- Realization results, to be replayed onto other branches. -/
 private structure RealizeConstResult where
   newConsts : VisibilityMap (List AsyncConst)
-  replayKernel : Kernel.Environment → Task (Except Kernel.Exception Kernel.Environment)
+  /--
+  `replayKernel doCheck kenv` returns `kenv` extended with the constants `newConsts`.
+
+  - `doCheck = true`: the kernel type checks each constant before adding it to `kenv`.
+  - `doCheck = false`: each constant is added to `kenv` as is. The kernel does not look at it.
+
+  It also applies to `kenv` the changes that the realization made to the environment extensions.
+  The result is a `Task` because it waits for the kernel environments of the realization.
+  -/
+  replayKernel : (doCheck : Bool) → Kernel.Environment →
+    Task (Except Kernel.Exception Kernel.Environment)
   dyn : Dynamic
 deriving Nonempty, TypeName
 
@@ -3218,10 +3282,11 @@ def realizeConst (env : Environment) (forConst : Name) (constName : Name)
     -- CI build.
     let oldChecked := realizeEnv.checked
     let newChecked := realizeEnv'.checked
-    let replayKernel := fun kenv =>
+    let replayKernel := fun doCheck kenv =>
       oldChecked.bind (sync := true) fun oldKEnv =>
         newChecked.map fun newKEnv =>
           replayConsts.replayKernel (skipExisting := true) oldKEnv newKEnv exts newPrivateConsts kenv
+            doCheck
     let res : RealizeConstResult := {
       newConsts.private := newPrivateConsts
       newConsts.public := newPublicConsts
@@ -3251,8 +3316,23 @@ def realizeConst (env : Environment) (forConst : Name) (constName : Name)
         else
           consts.add c
     }
+    /-
+    Add the constants of the realization to `kenv`, the kernel environment of `env`
+    (`env.checked` is a task that produces it).
+    `env` is the environment that requested the realization. There are two cases.
+
+    1. `env.isRealizing` is `false`: the request did not come from inside another realization.
+       The kernel type checks the constants here.
+
+    2. `env.isRealizing` is `true`: the request came from inside another realization `R`, and `env`
+       is the environment `R` is running in. The constants are added to `kenv` without type
+       checking.
+       The kernel type checks them later: when `R` finishes, its result contains every constant
+       added to `env` while `R` ran (see `newPrivateConsts` above), including the ones added here,
+       and this code runs again for the environment that requested `R`.
+    -/
     checked := (← BaseIO.bindTask (t := env.checked) (sync := true) fun kenv =>
-      BaseIO.mapTask (t := res.replayKernel kenv) fun
+      BaseIO.mapTask (t := res.replayKernel (doCheck := !env.isRealizing) kenv) fun
         | .ok kenv' => return kenv'
         | .error e => do
           exPromise.resolve e

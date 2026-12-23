@@ -34,6 +34,9 @@ string(APPEND TEST_VARS " SCRIPT_DIR='${MANGLED_SOURCE_DIR}/../script'")
 # Use the current stage's lean binary instead of whatever lake thinks we want
 string(APPEND TEST_VARS " PATH='${LEAN_BIN}':\"$PATH\"")
 
+# The tests read and write more than Lake's sandbox lets a project's code reach
+string(APPEND TEST_VARS " LAKE_INADVISABLY_NO_SANDBOX=1")
+
 string(APPEND TEST_VARS " LEANC_OPTS='${LEANC_OPTS}'")
 
 # LEANC_OPTS in CXX is necessary for macOS c++ to find its headers
@@ -137,6 +140,18 @@ function(add_combined_measurements OUTPUT)
   )
 endfunction()
 
+function(add_bolt_profile_run DIR MEASUREMENTS_FILE)
+  list(TRANSFORM ARGN PREPEND "'")
+  list(TRANSFORM ARGN APPEND "'")
+  list(JOIN ARGN " " ARGS)
+  # The measurements of a profiled run would otherwise count as up to date for the bench targets
+  set_property(
+    GLOBAL
+    APPEND
+    PROPERTY BOLT_PROFILE_RUNS "(cd '${DIR}' && bash '${WITH_BENCH_ENV}' ${ARGS})\nrm -f '${MEASUREMENTS_FILE}'"
+  )
+endfunction()
+
 # A test pile is a directory containing many test files, each of which
 # represents a separate test (or benchmark). The directory may also contain
 # additional files or subdirectories required by the individual test files.
@@ -198,6 +213,10 @@ function(add_test_pile DIR GLOB)
         COMMAND bash "${WITH_BENCH_ENV}" "${RUN_BENCH}" "${FILE_IN_DIR}"
       )
     endif()
+
+    if(RUN_BENCH_EXISTS AND EXISTS "${FILE}.bolt")
+      add_bolt_profile_run("${DIR}" "${FILE}.measurements.jsonl" "${RUN_BENCH}" "${FILE_IN_DIR}")
+    endif()
   endforeach()
 
   # Combine measurements
@@ -242,6 +261,9 @@ function(add_test_dir DIR)
       # On Windows, we can't call the file directly, hence we always use bash.
       COMMAND bash "${WITH_BENCH_ENV}" "${RUN_BENCH}"
     )
+    if(EXISTS "${DIR}/bolt")
+      add_bolt_profile_run("${DIR}" "${MEASUREMENTS_FILE}" "${RUN_BENCH}")
+    endif()
   endif()
 endfunction()
 
@@ -284,8 +306,10 @@ set(PART2 "")
 # bootstrap: too slow
 # toolchain: requires elan to download toolchain
 # online: downloads remote repositories
+# samply: requires advanced permissions
 option(LAKE_CI "Enable full Lake test suite (use `lake-ci` label on PRs)" OFF)
-set(LAKE_TEST_GLOBS
+set(
+  LAKE_TEST_GLOBS
   "${LEAN_SOURCE_DIR}/../tests/lake/examples/test.sh"
   "${LEAN_SOURCE_DIR}/../tests/lake/tests/test.sh"
 )
@@ -295,7 +319,7 @@ if(LAKE_CI)
 endif()
 file(GLOB_RECURSE LEANLAKETESTS ${LAKE_TEST_GLOBS})
 foreach(T ${LEANLAKETESTS})
-  if(NOT T MATCHES ".*(lake-packages|bootstrap|toolchain|online).*")
+  if(NOT T MATCHES ".*(lake-packages|bootstrap|toolchain|online|/samply/).*")
     get_filename_component(T_DIR ${T} DIRECTORY)
     get_filename_component(DIR_NAME ${T_DIR} NAME)
     cmake_path(RELATIVE_PATH T BASE_DIRECTORY ${LEAN_SOURCE_DIR}/.. OUTPUT_VARIABLE T_PATH)
@@ -312,33 +336,71 @@ foreach(T ${LEANLAKETESTS})
   endif()
 endforeach(T)
 
+# The bundled checkers `con-leche` and `con-ron` pin definitions that `Init` may change, so the
+# tests running them are labelled `noncritical`: CI runs them in a step that may fail.
+# `check-paranoid` runs them in a part of its own, registered as a second test.
+set_tests_properties(
+  "tests/lake/tests/check-paranoid/test.sh"
+  PROPERTIES ENVIRONMENT "CHECK_PARANOID_PART=stubs" RESOURCE_LOCK check-paranoid
+)
+add_test(
+  NAME "tests/lake/tests/check-paranoid/bundled"
+  WORKING_DIRECTORY "${LEAN_SOURCE_DIR}/../tests/lake/tests/check-paranoid"
+  COMMAND
+    bash -c
+    "
+           set -eu
+           export ${TEST_VARS}
+           LAKE=lake ./test.sh"
+)
+set_tests_properties(
+  "tests/lake/tests/check-paranoid/bundled"
+  PROPERTIES
+    ENVIRONMENT "CHECK_PARANOID_PART=bundled"
+    RESOURCE_LOCK check-paranoid
+    LABELS noncritical
+)
+
 # Lint test suite and parts of the repository.
 add_test(NAME lint.py COMMAND python3 lint.py WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_test_pile(../doc/examples *.lean)
-add_test_pile(compile *.lean BENCH PART2)
-add_test_pile(compile_bench *.lean BENCH PART2)
-add_test_pile(docparse *.txt)
+add_test_pile(async/compile *.lean BENCH PART2)
+add_test_pile(async/compile_bench *.lean BENCH PART2)
 add_test_pile(
-  elab
+  async/elab
   *.lean
   EXCEPT
     async_select_channel.lean # Flaky
     sync_mutex.lean # Flaky
-  ${ELAB_FIXTURES}
+    ${ELAB_FIXTURES}
 )
-add_test_pile(elab_bench *.lean BENCH PART2 ${ELAB_FIXTURES})
+add_test_pile(compile *.lean BENCH PART2)
+add_test_pile(deprecated/elab *.lean)
+add_test_pile(compile_bench *.lean BENCH PART2)
+add_test_pile(docparse *.txt)
+add_test_pile(elab *.lean ${ELAB_FIXTURES})
+add_test_pile(elab_bench *.lean BENCH PART1 ${ELAB_FIXTURES})
 add_test_pile(elab_fail *.lean ${ELAB_FIXTURES})
+add_test_pile(fmt *.lean)
 add_test_pile(misc *.sh)
 add_test_pile(misc_bench *.sh BENCH PART2)
-add_test_pile(server *.lean)
+if(WIN32)
+  # Uses a shell script as the file worker.
+  set(SERVER_EXCEPT EXCEPT closed_stdout_worker.lean)
+endif()
+add_test_pile(server *.lean ${SERVER_EXCEPT})
 add_test_pile(server_interactive *.lean)
 
+add_test_dir(markdown_conformance)
 add_test_dir(../doc/examples/compiler)
 add_test_dir(bench/build BENCH PART1)
+add_test_dir(bench/completion BENCH PART2)
 add_test_dir(bench/vcgen BENCH PART2)
 add_test_dir(bench/size BENCH PART1)
 add_test_dir(lake_bench/inundation BENCH PART2)
+add_test_dir(verif)
+set_tests_properties(verif PROPERTIES SKIP_RETURN_CODE 77)
 
 add_dir_of_test_dirs(misc_dir)
 add_dir_of_test_dirs(
@@ -348,6 +410,7 @@ add_dir_of_test_dirs(
     test_extern # Flaky
     user_ext # Test started being nondeterministic
 )
+set_tests_properties(pkg/con-leche pkg/con-ron PROPERTIES LABELS noncritical)
 
 #######################
 ## Benchmark targets ##
@@ -364,3 +427,26 @@ add_combined_measurements("${BENCH_MEASUREMENTS}" "${BENCH_MEASUREMENTS_PART1}" 
 add_custom_target(bench-part1 DEPENDS lean "${BENCH_MEASUREMENTS_PART1}" COMMENT "Run benchmarks (part 1)")
 add_custom_target(bench-part2 DEPENDS lean "${BENCH_MEASUREMENTS_PART2}" COMMENT "Run benchmarks (part 2)")
 add_custom_target(bench DEPENDS lean "${BENCH_MEASUREMENTS}" COMMENT "Run all benchmarks")
+
+if(LEAN_BOLT)
+  get_property(BOLT_PROFILE_RUNS GLOBAL PROPERTY BOLT_PROFILE_RUNS)
+  if(NOT BOLT_PROFILE_RUNS)
+    message(FATAL_ERROR "LEAN_BOLT is set but no benchmark is marked with a `.bolt` file")
+  endif()
+  list(JOIN BOLT_PROFILE_RUNS "\n" BOLT_PROFILE_RUNS)
+  set(BOLT_PROFILE_DRIVER "${CMAKE_CURRENT_BINARY_DIR}/bolt_profile.sh")
+  file(WRITE "${BOLT_PROFILE_DRIVER}" "set -e\n${BOLT_PROFILE_RUNS}\n")
+  add_custom_target(
+    bolt-profile
+    DEPENDS lean
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${BOLT_PROFILE_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${BOLT_PROFILE_DIR}"
+    COMMAND "${PERF}" record -q -e cycles:u -j any,u -c 100003 -o "${BOLT_PROFILE_DIR}/bench.perf.data" -- bash "${BOLT_PROFILE_DRIVER}"
+    COMMENT "Record the BOLT profile"
+    VERBATIM
+  )
+  # Benchmark the optimized library that is shipped
+  add_dependencies(bench-part1 bolt)
+  add_dependencies(bench-part2 bolt)
+  add_dependencies(bench bolt)
+endif()

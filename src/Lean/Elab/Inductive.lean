@@ -36,6 +36,7 @@ private def inductiveSyntaxToView (modifiers : Modifiers) (decl : Syntax) (isCoi
     if modifiers.isMeta then
       modifyEnv (markMeta · declName)
     addDeclarationRangesForBuiltin declName modifiers.stx decl
+    Term.addDeclInfoWithoutValue declName modifiers.stx decl
     /-
       Relates to issue
       https://github.com/leanprover/lean4/issues/10503
@@ -98,7 +99,6 @@ private def inductiveSyntaxToView (modifiers : Modifiers) (decl : Syntax) (isCoi
       shortDeclName   := name
       derivingClasses := classes
       allowIndices    := true
-      allowSortPolymorphism := true
       declId, modifiers, isClass, declName, levelNames
       binders, type?, ctors
       computedFields

@@ -8,6 +8,9 @@ prelude
 public import Lean.Meta.UnificationHint
 public import Lean.Util.OccursCheck
 import Lean.Meta.WHNF
+import Lean.Meta.ForEachExpr
+import Lean.Meta.LitValues
+import Lean.Meta.Sym.ExprPtr
 public section
 namespace Lean.Meta
 
@@ -61,6 +64,21 @@ register_builtin_option backward.isDefEq.respectTransparency.types : Bool := {
 }
 
 /--
+Controls whether, when checking the type of an assignment to a metavariable whose type is a class
+(or a function type with a class codomain), the transparency is capped at `.instances` so an ambient
+`.default`/`.all` does not let semireducible definitions be unfolded. This applies to metavariables
+of every kind: synthetic ones for instance-implicit (`[..]`) arguments, natural ones such as those
+for `{..}` binders, and synthetic opaque ones such as `?_` and postponed tactic blocks.
+
+This option only has an effect when `backward.isDefEq.respectTransparency.types` is `true`.
+-/
+register_builtin_option backward.isDefEq.preventMistypedInstances : Bool := {
+  defValue := false
+  descr    := "if true, cap transparency at `.instances` when checking the type \
+  of an assignment to a metavariable whose type is a class"
+}
+
+/--
 Controls whether non-instance implicit arguments get their transparency bumped to
 `TransparencyMode.implicit` during `isDefEq`.
 
@@ -107,7 +125,8 @@ has the type tye metavariable was created with, at instance transparency (instea
 transparency, which is the default).
 
 This prevents type class search from assigning an instance whose type not as expected.
-See issue #9077.
+See issue #9077. When `backward.isDefEq.preventMistypedInstances` is `true`, the option
+concerns every metavariable of class type during instance search instead (see `isInstanceMVar`).
 
 With `true` (the default), assignments to such instance-typed metavariables are guarded by a type
 check at instance transparency. If that check fails, Lean tries to synthesize the metavariable,
@@ -188,8 +207,8 @@ where
         k a' b'
 
   go ctorVal us := do
-    if !isNonRecStructure (← getEnv) ctorVal.induct then
-      trace[Meta.isDefEq.eta.struct] "failed, type is not a structure{indentExpr b}"
+    if !hasEta (← getEnv) ctorVal.induct then
+      trace[Meta.isDefEq.eta.struct] "failed, type is not a structure with eta{indentExpr b}"
       return false
     if !(← isDefEq (← inferType a) (← inferType b)) then
       return false
@@ -212,9 +231,30 @@ where
           return false
       return true
 
-/--
-  Try to solve `a := (fun x => t) =?= b` by eta-expanding `b`,
+/-- Partial applications of recursors of k-like and structure types may progress from getting eta-expanded.
+  See https://github.com/leanprover/lean4/issues/12520.
+  If `a` is a partial recursor call who can reduce on a neutral major, returns the eta-expanded, iota-reduced form of `a`.
+-/
+private def etaReduceRecursor? (a : Expr) : MetaM (Option Expr) := do
+  let afn := a.getAppFn
+  let some a_name := afn.constName? | return none
+  let .recInfo recVal ← getConstInfo a_name | return none
+  unless recVal.k || hasEta (← getEnv) recVal.getMajorInduct do
+    return none
+  let args := a.getAppArgs
+  if args.size > recVal.getMajorIdx then
+    return none
+  let nExps := recVal.getMajorIdx + 1 - args.size
+  let aType ← inferType a
+  withTransparency .default do
+    forallBoundedTelescope (whnfType := true) aType (some nExps) fun xs _ => do
+      if xs.size != nExps then
+        return none
+      reduceRec recVal afn.constLevels! (args ++ xs) (fun _ => pure none) (fun e => return (← mkLambdaFVars xs e))
+
+/-- Try to solve `a := (fun x => t) =?= b` by eta-expanding `b`,
   resulting in `t =?= b x` (with a fresh free variable `x`).
+  We also eta-expand `b` when it is a partial application of a recursor of k-like and structure type.
 
   Remark: eta-reduction is not a good alternative even in a system without universe cumulativity like Lean.
   Example:
@@ -228,7 +268,7 @@ where
   Backtracking after η-expansion results in lots of duplicate δ-reductions,
   because we can δ-reduce `a` before and after the η-expansion.
   The fresh free variable `x` also busts the cache.
-  See https://github.com/leanprover/lean4/pull/2002 -/
+  See https://github.com/leanprover/lean4/pull/2002-/
 private def isDefEqEta (a b : Expr) : MetaM LBool := do
   if a.isLambda && !b.isLambda then
     let bType ← inferType b
@@ -238,6 +278,8 @@ private def isDefEqEta (a b : Expr) : MetaM LBool := do
       let b' := mkLambda n c d (mkApp b (mkBVar 0))
       toLBoolM <| Meta.isExprDefEqAux a b'
     | _ => return .undef
+  else if let some b ← etaReduceRecursor? b then
+    toLBoolM <| Meta.isExprDefEqAux a b
   else
     return .undef
 
@@ -255,15 +297,25 @@ def isDefEqNat (s t : Expr) : MetaM LBool := do
     | none,   some t => isDefEq s t
     | none,   none   => pure LBool.undef
 
-/-- Support for constraints of the form `("..." =?= String.ofList cs)` -/
-def isDefEqStringLit (s t : Expr) : MetaM LBool := do
-  let isDefEq (s t) : MetaM LBool := toLBoolM <| Meta.isExprDefEqAux s t
-  if s.isStringLit && t.isAppOf ``String.ofList then
-    isDefEq (← s.toCtorIfLit) t
-  else if s.isAppOf ``String.ofList && t.isStringLit then
-    isDefEq s (← t.toCtorIfLit)
-  else
-    pure LBool.undef
+/-- Cheap syntactic filter for `isDefEqFloatLit`. -/
+private def isFloatLitCandidate (e : Expr) : Bool :=
+  e.isApp &&
+  (e.isAppOf ``OfNat.ofNat || e.isAppOf ``OfScientific.ofScientific || e.isAppOf ``Neg.neg) &&
+    let type := e.getArg! 0
+    type.isConstOf ``Float || type.isConstOf ``Float32
+
+/--
+Support for constraints between `Float`/`Float32` literals, such as `5 =?= 1.0`, decided by
+comparing their values. Lazy delta reduction would unfold the float model on both sides in
+lockstep, which can take exponential time even though the kernel decides these quickly.
+Equal values are only reported as defeq at default transparency or above.
+-/
+def isDefEqFloatLit (s t : Expr) : MetaM LBool := do
+  unless isFloatLitCandidate s && isFloatLitCandidate t do return .undef
+  let some eq ← floatLitValuesEq? s t | return .undef
+  if !eq then return .false
+  if (← getTransparency) matches .default | .all then return .true
+  return .undef
 
 /--
   Return `true` if `e` is of the form `fun (x_1 ... x_n) => ?m x_1 ... x_n)`, and `?m` is unassigned.
@@ -279,11 +331,32 @@ def isEtaUnassignedMVar (e : Expr) : MetaM Bool := do
       pure true
   | _   => pure false
 
-private def trySynthPending (e : Expr) : MetaM Bool := do
-  let mvarId? ← getStuckMVar? e
-  match mvarId? with
-  | some mvarId => Meta.synthPending mvarId
-  | none        => pure false
+/--
+Try to synthesize the metavariable blocking an instance argument.
+Only `[...]` binders request synthesis, even when an ordinary implicit has class type.
+-/
+@[inline] private def ParamInfo.trySynthPending (info : ParamInfo) (arg : Expr) : MetaM Unit := do
+  if info.isInstImplicit then
+    if let some mvarId ← getStuckMVar? arg then
+      discard <| Meta.synthPending mvarId
+
+/--
+Instance search can return an application whose instance argument is an ordinary
+metavariable from a class projection. Retry it before abstracting over local instances.
+-/
+def synthPendingImplicits (e : Expr) : MetaM Unit := do
+  unless e.hasExprMVar do return
+  forEachExprNoPartialApps' e fun e => do
+    unless e.hasExprMVar do return false
+    if e.isApp then
+      e.withApp fun f args => do
+        unless args.any (·.hasExprMVar) do return
+        let info ← getFunInfoNArgs f args.size
+        args.size.forRevM fun i h => do
+          if args[i].hasExprMVar then
+            if let some param := info.paramInfo[i]? then
+              param.trySynthPending args[i]
+    return true
 
 /--
   Result type for `isDefEqArgsFirstPass`.
@@ -322,23 +395,6 @@ inductive DefEqArgsFirstPassResult where
   a simple check.
   -/
   | ok (postponedImplicit : Array Nat) (postponedHO : Array Nat)
-
-/--
-Ensure `MetaM` configuration is strong enough for checking definitional equality of
-implicit and instance-implict arguments as well as assigned mvar types. Bumps transparency to at
-least `.implicit`, so both `[instance_reducible]` and `[implicit_reducible]` unfold.
--/
-@[inline] def withImplicitConfig (x : MetaM α) : MetaM α := do
-  let old ← getTransparency
-  if old.lt .implicit then
-    trace[Meta.isDefEq.transparency]
-      "raising transparency {toString old} → implicit"
-  withAtLeastTransparency .implicit do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
-      x
-    else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
 
 /--
   First pass for `isDefEqArgs`. We unify explicit arguments, *and* easy cases
@@ -416,19 +472,6 @@ private def isDefEqArgsFirstPass
       postponedImplicit := postponedImplicit.push i
   return .ok postponedImplicit postponedHO
 
-/--
-Like `withImplicitConfig`, but sets transparency to exactly `.instances`: instance-typed
-metavariable assignments must preserve the type at `.instances` even when the ambient
-transparency is higher.
--/
-@[inline] def withExactInstancesConfig (x : MetaM α) : MetaM α := do
-  withTransparency .instances do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
-      x
-    else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
-
 private partial def isDefEqArgs (f : Expr) (args₁ args₂ : Array Expr) : MetaM Bool := do
   unless args₁.size == args₂.size do return false
   let finfo ← getFunInfoNArgs f args₁.size
@@ -453,15 +496,8 @@ private partial def isDefEqArgs (f : Expr) (args₁ args₂ : Array Expr) : Meta
     let a₁   := args₁[i]!
     let a₂   := args₂[i]!
     let info := finfo.paramInfo[i]!
-    /-
-    **Note**: We use `binderInfo.isInstImplicit` (the `[..]` annotation) rather than
-    `info.isInstance` (whether the type is a class). Type class synthesis should only
-    be triggered for parameters explicitly marked for instance resolution, not merely
-    for parameters whose types happen to be class types.
-    -/
-    if info.binderInfo.isInstImplicit then
-      discard <| trySynthPending a₁
-      discard <| trySynthPending a₂
+    info.trySynthPending a₁
+    info.trySynthPending a₂
     if respectTransparency && (info.binderInfo.isInstImplicit || implicitBump) then
       -- Bump to `.implicit` so that `[instance_reducible]` and `[implicit_reducible]` definitions
       -- both unfold. For instance-implicit arguments, this is especially necessary for diamond
@@ -539,23 +575,39 @@ private partial def isDefEqBindingAux (lctx : LocalContext) (fvars : Array Expr)
   isDefEqBindingAux lctx #[] a b #[]
 
 /--
-Returns `true` if both `backward.isDefEq.respectTransparency` and `backward.isDefEq.respectTransparency.types` is true.
+Returns `true` if assignments to `mvarId` take the instance path of `checkTypesAndAssign`: their type
+is compared with `isInstanceTypeDefEqWith`, which holds the class application to exactly
+`.instances` transparency, and if that fails, the instance is synthesized
+(`synthInstanceTypedMVarAndUnify`).
 
-The option `backward.isDefEq.respectTransparency.types` is newer than ``backward.isDefEq.respectTransparency`,
-and is used to enable the transparency bump when checking metavariable assignments.
+While `backward.isDefEq.preventMistypedInstances` is `false`, these are the metavariables that
+instance search marks as instance-typed (`MVarId.markInstanceTyped`), under
+`backward.isDefEq.respectTransparency.instanceSearchTypes`.
 
-If `backward.isDefEq.respectTransparency` is `false`, then we automatically disable
-`backward.isDefEq.respectTransparency.types` too.
+While it is `true`, the decision depends on the type of `mvarId` (a class, or a function type with a
+class codomain) and on whether instance search is running, not on the mark or the kind of
+`mvarId`. During instance search, every metavariable of class type counts under
+`backward.isDefEq.respectTransparency.instanceSearchTypes`, and outside of it every one counts.
+Types exempted by `toleratesMistypedInstanceType` never count: their metavariables get the ordinary check of
+`checkTypesAndAssign` (at `.implicit`, or at `.default` under
+`backward.isDefEq.respectTransparency.types false`).
 -/
-abbrev respectTransparencyAtTypes : CoreM Bool := do
+private def isInstanceMVar (mvarId : MVarId) : MetaM Bool := do
   let flags ← getOptionFlags
-  return flags.respectTransparencyTypes && flags.respectTransparency
+  unless flags.preventMistypedInstances do
+    return flags.respectTransparencyInstanceSearchTypes && (← mvarId.isInstanceTyped)
+  if (← read).inTypeClassResolution && !flags.respectTransparencyInstanceSearchTypes then
+    return false
+  let type := (← mvarId.getDecl).type
+  let some className ← isClass? type | return false
+  return !(← toleratesMistypedInstanceType className type)
 
 /--
 Returns `true` if all metavariables whose types influence the type of `e`, a value assigned to an
 instance-typed metavariable unter `backward.isDefEq.respectTransparency.instanceSearchTypes`, are admissible. Admissible are:
 
-* instance-typed metavariables: their own assignments are subject to the same restriction;
+* instance-typed metavariables (see `isInstanceMVar`): their own assignments are subject to the
+  same restriction;
 * metavariables `isDefEq` cannot assign (from an outer `MetavarContext` depth, or synthetic
   opaque): the current instance search cannot commit them to a wrong-typed value, and their
   eventual assignment is governed by whoever created them.
@@ -586,7 +638,7 @@ where
       if let some d ← getDelayedMVarAssignment? mvarId then
         go (mkMVar d.mvarIdPending)
       else
-        mvarId.isInstanceTyped <||> mvarId.isReadOnlyOrSyntheticOpaque
+        mvarId.isReadOnlyOrSyntheticOpaque <||> isInstanceMVar mvarId
     | .app f _ => go f
     | .lam _ _ b _ => go b
     | .letE _ _ v b _ => go v <&&> go b
@@ -595,55 +647,45 @@ where
     | _ => return true
 
 /--
-Type check for assignments to instance-typed metavariables: the value's type must agree with
-the metavariable's type at `.instances` transparency.
-
-When the types are function types We accept the value as long as the codomain agrees at
-`.instances` for the metavariable type's own binders. Without this, eta reduction would change
-whether an instance is accepted. The full types must still agree at the ordinary transparency,
-ensuring the assignment remains type-correct.
-
-The reason for being lenient with regard to the binder types is that `tryResolve` eta-reduces
-answers, so `fun i : α => inst i` becomes `inst`, whose inferred type might have a different
-binder type.
--/
-private def checkTypesForInstanceTypedMVarAssignment (mvarType vType v : Expr) : MetaM Bool := do
-  if (← withExactInstancesConfig <| Meta.isExprDefEqAux mvarType vType) then
-    return true
-
-  unless mvarType.isForall do return false
-  let okAtHigherTransparency ←
-    if (← respectTransparencyAtTypes) then
-      withImplicitConfig <| Meta.isExprDefEqAux mvarType vType
-    else
-      withInferTypeConfig <| Meta.isExprDefEqAux mvarType vType
-  unless okAtHigherTransparency do return false
-  forallTelescope mvarType fun xs body => do
-    withExactInstancesConfig <| Meta.isExprDefEqAux body (← inferType (mkAppN v xs))
-
-/--
-Fallback for assignments to instance-typed metavariables under
-`backward.isDefEq.respectTransparency.instanceSearchTypes` when the candidate value `v` is not directly acceptable:
-synthesize the instance for the metavariable's type, assign it, and require `v` to be
-definitionally equal to the synthesized instance. Fails without modifying the state if synthesis
-fails or if `v` does not match the synthesized instance.
+Fallback for assignments to metavariables for which `isInstanceMVar` holds, when the candidate value
+`v` is not directly acceptable: synthesize the instance for the metavariable's type, assign it, and
+require `v` to be definitionally equal to the synthesized instance. Fails without modifying the
+state if synthesis fails or if `v` does not match the synthesized instance.
 
 This fallback helps when we try to assign an instance to a metavariable that technically has the
 wrong type, but which is definitionally equal to an instance of the right type. Without the
 fallback, assigning the metavariable would fail, surprising to the user.
 -/
 private def synthInstanceTypedMVarAndUnify (mvar v : Expr) : MetaM Bool := do
+  -- The option that decides whether `isInstanceMVar` holds, for the diagnostics below.
+  let option := if (← read).inTypeClassResolution then
+    `backward.isDefEq.respectTransparency.instanceSearchTypes
+  else
+    `backward.isDefEq.preventMistypedInstances
   checkpointDefEq do
-    unless (← Meta.synthPending mvar.mvarId!) do
+    let mvarId := mvar.mvarId!
+    -- `synthPending` does not synthesize synthetic opaque metavariables, so synthesize into a fresh
+    -- synthetic one with the same context and type.
+    let synthesized ← if (← mvarId.getKind).isSyntheticOpaque then
+        let decl ← mvarId.getDecl
+        let aux ← mkFreshExprMVarAt decl.lctx decl.localInstances decl.type .synthetic
+        if (← Meta.synthPending aux.mvarId!) then
+          mvarId.assign (← instantiateMVars aux)
+          pure true
+        else
+          pure false
+      else
+        Meta.synthPending mvarId
+    unless synthesized do
       if (← isDiagnosticsEnabled) then
-        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe candidate value{indentExpr v}\nwas rejected and the instance could not be synthesized directly.\nWorkaround: `set_option backward.isDefEq.respectTransparency.instanceSearchTypes false`"
+        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe candidate value{indentExpr v}\nwas rejected and the instance could not be synthesized directly.\nWorkaround: `set_option {option} false`"
       return false
     let inst ← instantiateMVars mvar
     if (← Meta.isExprDefEqAux v inst) then
       return true
     else
       if (← isDiagnosticsEnabled) then
-        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe rejected candidate value{indentExpr v}\nis not definitionally equal to the synthesized instance{indentExpr inst}\nWorkaround: `set_option backward.isDefEq.respectTransparency.instanceSearchTypes false`"
+        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe rejected candidate value{indentExpr v}\nis not definitionally equal to the synthesized instance{indentExpr inst}\nWorkaround: `set_option {option} false`"
       return false
 
 private def checkTypesAndAssign (mvar : Expr) (v : Expr) : MetaM Bool :=
@@ -651,7 +693,7 @@ private def checkTypesAndAssign (mvar : Expr) (v : Expr) : MetaM Bool :=
     if !mvar.isMVar then
       trace[Meta.isDefEq.assign.checkTypes] "metavariable expected"
       return false
-    if (← mvar.mvarId!.isInstanceTyped) && (← getOptionFlags).respectTransparencyInstanceSearchTypes then
+    if (← isInstanceMVar mvar.mvarId!) then
       -- The value assigned to an instance-typed metavariable must have the expected type up to
       -- instance transparency: either the candidate value `v` already is such a value, or we
       -- synthesize the instance now and require the candidate to be definitionally equal to the
@@ -663,7 +705,7 @@ private def checkTypesAndAssign (mvar : Expr) (v : Expr) : MetaM Bool :=
       if (← spineMVarsAdmissible v) then
         let mvarType ← inferType mvar
         let vType ← inferType v
-        if (← checkTypesForInstanceTypedMVarAssignment mvarType vType v) then
+        if (← isInstanceTypeDefEqWith Meta.isExprDefEqAux mvarType vType) then
           mvar.mvarId!.assign v
           return true
       synthInstanceTypedMVarAndUnify mvar v
@@ -973,6 +1015,23 @@ where
 def mkAuxMVar (lctx : LocalContext) (localInsts : LocalInstances) (type : Expr) (numScopeArgs : Nat := 0) : MetaM Expr := do
   mkFreshExprMVarAt lctx localInsts type MetavarKind.natural Name.anonymous numScopeArgs
 
+/--
+Like `mkAuxMVar`, but for a metavariable that is meant to stand in for or replace `mvarId`.
+For example, sometimes we want to replace a metavariable with one that has a smaller context
+or fewer arguments. We therefore create the new, more restricted, metavariable with `mkAuxMVarFor`
+and assign it to the old one.
+
+Other than with `mkAuxMVar`, the new metavariable inherits the instance-typed mark of `mvarId`,
+so that the type check for instance-typed metavariables cannot be bypassed by assigning the
+replacement metavariable instead. See `MetavarContext.instanceTypedMVars`.
+-/
+def mkAuxMVarFor (mvarId : MVarId) (lctx : LocalContext) (localInsts : LocalInstances) (type : Expr)
+    (numScopeArgs : Nat := 0) : MetaM Expr := do
+  let newMVar ← mkAuxMVar lctx localInsts type numScopeArgs
+  if (← mvarId.isInstanceTyped) then
+    newMVar.mvarId!.markInstanceTyped
+  return newMVar
+
 namespace CheckAssignment
 
 builtin_initialize checkAssignmentExceptionId : InternalExceptionId ← registerInternalExceptionId `checkAssignment
@@ -1106,7 +1165,7 @@ mutual
     /- Compute new set of local instances. -/
     let localInsts := mvarDecl.localInstances.eraseAll toErase.contains
     let mvarType ← check mvarDecl.type
-    let newMVar ← mkAuxMVar lctx localInsts mvarType mvarDecl.numScopeArgs
+    let newMVar ← mkAuxMVarFor mvarId lctx localInsts mvarType mvarDecl.numScopeArgs
     mvarId.assign newMVar
     return newMVar
 
@@ -1147,7 +1206,7 @@ mutual
             /- Create an auxiliary metavariable with a smaller context and "checked" type, assign `?f := fun _ => ?newMVar`
                Note that `mvarType` may be different from `eType`. -/
             let ctx ← read
-            let newMVar ← mkAuxMVar ctx.mvarDecl.lctx ctx.mvarDecl.localInstances mvarType
+            let newMVar ← mkAuxMVarFor f.mvarId! ctx.mvarDecl.lctx ctx.mvarDecl.localInstances mvarType
             if (← assignToConstFun f args.size newMVar) then
               pure newMVar
             else
@@ -1344,7 +1403,7 @@ def checkAssignment (mvarId : MVarId) (fvars : Array Expr) (v : Expr) : MetaM (O
       return none
     return some v
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 -- Implementation for `_root_.Lean.MVarId.checkedAssign`
 @[export lean_checked_assign]
 def checkedAssignImpl (mvarId : MVarId) (val : Expr) : MetaM Bool := do
@@ -1972,7 +2031,7 @@ private def isDefEqMVarSelf (mvar : Expr) (args₁ args₂ : Array Expr) : MetaM
     let mvarDecl ← mvarId.getDecl
     if mvarDecl.numScopeArgs == args₁.size || cfg.constApprox then
       let type ← inferType (mkAppN mvar args₁)
-      let auxMVar ← mkAuxMVar mvarDecl.lctx mvarDecl.localInstances type
+      let auxMVar ← mkAuxMVarFor mvarId mvarDecl.lctx mvarDecl.localInstances type
       assignConst mvar args₁.size auxMVar
     else
       pure false
@@ -2346,48 +2405,16 @@ private def isDefEqApp (t s : Expr) : MetaM Bool := do
   else
     checkpointDefEq (Meta.isExprDefEqAux tFn s.getAppFn <&&> isDefEqArgs tFn t.getAppArgs s.getAppArgs)
 
-@[inline] private def cachedUnitLike? (key : ExprConfigCacheKey) : MetaM (Option Bool) := do
-  return (← get).cache.isUnitLike.find? key
-
-private def cacheUnitLike (key : ExprConfigCacheKey) (b : Bool) : MetaM Bool := do
-  modify fun s => { s with cache.isUnitLike := s.cache.isUnitLike.insert key b }
-  return b
-
-/-- Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type-/
-private partial def isUnitLikeType (e : Expr) : MetaM Bool :=
-  forallTelescopeReducing (whnfType := true) e fun _ tType => do
-    let hd := tType.getAppFn
-    matchConstNonRecStructure hd (fun _ => pure false) fun _ _ ctorVal => do
-      unless ← useEtaStruct ctorVal.induct do
-        return false
-      let ctorType := ctorVal.type
-          |>.instantiateLevelParams ctorVal.levelParams hd.constLevels!
-          -- `tType` is a structure, and in particular has no indices. Furthermore, it is a type, so `tType.getAppNumArgs = (← getConstInfoInduct ctorVal.induct).numParams`
-          |>.getForallBodyMaxDepth tType.getAppNumArgs
-          |>.instantiateRev tType.getAppArgs
-      forallTelescope ctorType fun xs _ =>
-        xs.allM fun e => do
-          let ty ← e.fvarId!.getType
-          isProp ty <||> isUnitLikeType ty
-
-/--
-  Return `true` if the types of the given expressions is a non-recursive, non-indexed inductive datatype
-  with a single constructor for which all fields are unit-like or Prop types,
-  or a dependent arrow for which the codomain is unit-like.
--/
+/-- Return `true` if the type of the given expression is an inductive datatype with a single constructor with no fields. -/
 private def isDefEqUnitLike (t : Expr) (s : Expr) : MetaM Bool := do
-  let tType ← inferType t
-  let useCache := !tType.hasFVar && !tType.hasExprMVar && (← read).customCanUnfoldPredicate?.isNone
-  let isUnit ←
-    if useCache then do
-      let key ← mkExprConfigCacheKey tType
-      match (← cachedUnitLike? key) with
-      | some b => pure b
-      | none => cacheUnitLike key (← isUnitLikeType tType)
+  let tType ← whnf (← inferType t)
+  matchConstNonRecStructure tType.getAppFn (fun _ => return false) fun _ _ ctorVal => do
+    if ctorVal.numFields != 0 then
+      return false
+    else if (← useEtaStruct ctorVal.induct) then
+      Meta.isExprDefEqAux tType (← inferType s) -- TODO: Should we recover the old state if this fails?
     else
-      isUnitLikeType tType
-  if !isUnit then return false
-  Meta.isExprDefEqAux tType (← inferType s)
+      return false
 
 /--
   The `whnf` procedure has support for unfolding class projections when the
@@ -2414,9 +2441,7 @@ is a decline (the rule does not apply), not a negative verdict, hence `.undef`.
 private def isDefEqLateSpecialCases (t s : Expr) : MetaM LBool := do
   match (← isDefEqProjInst t s) with
   | .undef =>
-    match (← isDefEqStringLit t s) with
-    | .undef => return if (← isDefEqUnitLike t s) then .true else .undef
-    | r      => return r
+    return if (← isDefEqUnitLike t s) then .true else .undef
   | r => return r
 
 /--
@@ -2448,17 +2473,44 @@ private def isDefEqAppFallback (t : Expr) (s : Expr) : MetaM Bool := do
       Meta.throwIsDefEqStuck
     return false
 
+/--
+For nested types such as `List (List α)` and `List (List β)`, the general `isDefEq` procedure
+tries proof irrelevance and head reduction at each layer. Applications of inductive type
+formers are already in WHNF and cannot be proofs. When both sides have the same inductive
+head, we can skip this work and let `isDefEqApp` compare the arguments and universe levels.
+-/
+private def sameInductive (t s : Expr) : MetaM Bool := do
+  unless t.isApp && s.isApp do return false
+  let .const n _ := t.getAppFn | return false
+  unless s.isAppOf n do return false
+  return (← getEnv).find? n matches some (.inductInfo _)
+
+/--
+`isDefEq` tries `whnfCore` before consulting its cache and again after instantiating
+metavariables. For a constant-headed application, a `noIota` hit tells us that
+`whnfCore` would return the application unchanged. We may still need to reduce
+numerals or unfold the head definition later.
+-/
+private def noCoreReduction (e : Expr) : MetaM Bool := do
+  match e with
+  | .const .. | .sort .. | .forallE .. | .lam .. | .lit .. => return true
+  | .app f _ =>
+    let .const n _ := f.getAppFn | return false
+    return (← get).cache.noIota.contains (← getEnv) n
+  | _ => return false
+
 private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
   whenUndefDo (isDefEqEta t s) do
   whenUndefDo (isDefEqEta s t) do
   if (← isDefEqProj t s) then return true
-  let t' ← whnfCore t
-  let s' ← whnfCore s
+  let t' ← if (← noCoreReduction t) then pure t else whnfCore t
+  let s' ← if (← noCoreReduction s) then pure s else whnfCore s
   if t != t' || s != s' then
     Meta.isExprDefEqAux t' s'
   else
     whenUndefDo (isDefEqNat t s) do
     whenUndefDo (isDefEqOffset t s) do
+    whenUndefDo (isDefEqFloatLit t s) do
     whenUndefDo (isDefEqDelta t s) do
     -- We try structure eta *after* lazy delta reduction;
     -- otherwise we would end up applying it at every step of a reduction chain
@@ -2518,11 +2570,21 @@ private def cacheResult (keyInfo : DefEqCacheKeyInfo) (result : Bool) : MetaM Un
     let key ← mkDefEqCacheKey (← instantiateMVars key.lhs) (← instantiateMVars key.rhs)
     modifyDefEqTransientCache fun c => c.insert key result
 
-private def whnfCoreAtDefEq (e : Expr) : MetaM Expr := do
-  if (← getOptionFlags).lazyWhnfCore then
-    withConfig (fun ctx => { ctx with proj := .yesWithDeltaI }) <| whnfCore e
+/--
+Apply `whnfCore` to both sides of a definitional equality constraint.
+With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency at
+`.instances` when reducing the structure in a projection. Sharing the configuration
+avoids computing its cache key twice.
+-/
+private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
+  if (← noCoreReduction t) && (← noCoreReduction s) then
+    return (t, s)
+  let reduce (_ : Unit) : MetaM (Expr × Expr) := do
+    return (← whnfCore t, ← whnfCore s)
+  if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then
+    withConfig (fun ctx => { ctx with proj := .yesWithDeltaI }) <| reduce ()
   else
-    whnfCore e
+    reduce ()
 
 set_option compiler.ignoreBorrowAnnotation true in
 @[export lean_is_expr_def_eq]
@@ -2535,72 +2597,80 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       return m!"{t} =?= {s}") do
   checkSystem "isDefEq"
   whenUndefDo (isDefEqQuick t s) do
-  whenUndefDo (isDefEqProofIrrel t s) do
-  /-
-    We also reduce projections here to prevent expensive defeq checks when unifying TC operations.
-    When unifying e.g. `(@Field.toNeg α inst1).1 =?= (@Field.toNeg α inst2).1`,
-    we only want to unify negation (and not all other field operations as well).
-    Unifying the field instances slowed down unification: https://github.com/leanprover/lean4/issues/1986
-
-    Note that we use `proj := .yesWithDeltaI` to ensure `whnfAtMostI` is used to reduce the projection structure.
-    We added this refinement to address a performance issue in code such as
-    ```
-    let val : Test := bar c1 key
-    have : val.1 = (bar c1 key).1 := rfl
-    ```
-    where `bar` is a complex function that takes a long time to be reduced.
-
-    Note that the current solution times out at unification problems such as
-    `(f x).1 =?= (g x).1` where `f`, `g` are defined as
-    ```
-    structure Foo where
-      x : Nat
-      y : Nat
-
-    def f (x : Nat) : Foo :=
-      { x, y := ack 10 10 }
-
-    def g (x : Nat) : Foo :=
-      { x, y := ack 10 11 }
-    ```
-    and `ack` is ackermann. We claim this is an abuse of the unifier.
-    That being said, we could in principle address this issue by implementing
-    lazy-delta reduction at `isDefEqProj`.
-
-    The current solution should be sufficient. In the past, we have used
-    `whnfCore t (config := { proj := .yes })` which more conservative than `.yesWithDeltaI`,
-    and it only created performance issues when handling TC unification problems.
-  -/
-  let t' ← whnfCoreAtDefEq t
-  let s' ← whnfCoreAtDefEq s
-  if t != t' || s != s' then
-    isExprDefEqAuxImpl t' s'
-  else
+  let rigid ← sameInductive t s
+  unless rigid do
+    match ← isDefEqProofIrrel t s with
+    | .true => return true
+    | .false => return false
+    | .undef => pure ()
     /-
-      TODO: check whether the following `instantiateMVar`s are expensive or not in practice.
-      Lean 3 does not use them, and may miss caching opportunities since it is not safe to cache when `t` and `s` may contain mvars.
-      The unit test `tryHeuristicPerfIssue2.lean` cannot be solved without these two `instantiateMVar`s.
-      If it becomes a problem, we may use store a flag in the context indicating whether we have already used `instantiateMVar` in
-      outer invocations or not. It is not perfect (we may assign mvars in nested calls), but it should work well enough in practice,
-      and prevent repeated traversals in nested calls.
+      We also reduce projections here to prevent expensive defeq checks when unifying TC operations.
+      When unifying e.g. `(@Field.toNeg α inst1).1 =?= (@Field.toNeg α inst2).1`,
+      we only want to unify negation (and not all other field operations as well).
+      Unifying the field instances slowed down unification: https://github.com/leanprover/lean4/issues/1986
+
+      Note that we use `proj := .yesWithDeltaI` to ensure `whnfAtMostI` is used to reduce the projection structure.
+      We added this refinement to address a performance issue in code such as
+      ```
+      let val : Test := bar c1 key
+      have : val.1 = (bar c1 key).1 := rfl
+      ```
+      where `bar` is a complex function that takes a long time to be reduced.
+
+      Note that the current solution times out at unification problems such as
+      `(f x).1 =?= (g x).1` where `f`, `g` are defined as
+      ```
+      structure Foo where
+        x : Nat
+        y : Nat
+
+      def f (x : Nat) : Foo :=
+        { x, y := ack 10 10 }
+
+      def g (x : Nat) : Foo :=
+        { x, y := ack 10 11 }
+      ```
+      and `ack` is ackermann. We claim this is an abuse of the unifier.
+      That being said, we could in principle address this issue by implementing
+      lazy-delta reduction at `isDefEqProj`.
+
+      The current solution should be sufficient. In the past, we have used
+      `whnfCore t (config := { proj := .yes })` which more conservative than `.yesWithDeltaI`,
+      and it only created performance issues when handling TC unification problems.
     -/
-    let t ← instantiateMVars t
-    let s ← instantiateMVars s
-    let numPostponed ← getNumPostponed
-    let k ← mkCacheKey t s
-    match (← getCachedResult k) with
-    | .true  =>
-      trace[Meta.isDefEq.cache] "cache hit 'true' for {t} =?= {s}"
-      return true
-    | .false =>
-      trace[Meta.isDefEq.cache] "cache hit 'false' for {t} =?= {s}"
-      return false
-    | .undef =>
-      let result ← isExprDefEqExpensive t s
-      if numPostponed == (← getNumPostponed) then
-        trace[Meta.isDefEq.cache] "cache {result} for {t} =?= {s}"
-        cacheResult k result
-      return result
+    let (t', s') ← whnfCoreAtDefEq t s
+    if t != t' || s != s' then
+      return ← isExprDefEqAuxImpl t' s'
+  /-
+    TODO: check whether the following `instantiateMVar`s are expensive or not in practice.
+    Lean 3 does not use them, and may miss caching opportunities since it is not safe to cache when `t` and `s` may contain mvars.
+    The unit test `tryHeuristicPerfIssue2.lean` cannot be solved without these two `instantiateMVar`s.
+    If it becomes a problem, we may use store a flag in the context indicating whether we have already used `instantiateMVar` in
+    outer invocations or not. It is not perfect (we may assign mvars in nested calls), but it should work well enough in practice,
+    and prevent repeated traversals in nested calls.
+  -/
+  let t' ← instantiateMVars t
+  let s' ← instantiateMVars s
+  let changed := !Sym.isSameExpr t t' || !Sym.isSameExpr s s'
+  if changed && t' == s' then
+    return true
+  let numPostponed ← getNumPostponed
+  let k ← mkCacheKey t' s'
+  match (← getCachedResult k) with
+  | .true  =>
+    trace[Meta.isDefEq.cache] "cache hit 'true' for {t'} =?= {s'}"
+    return true
+  | .false =>
+    trace[Meta.isDefEq.cache] "cache hit 'false' for {t'} =?= {s'}"
+    return false
+  | .undef =>
+    let result ← if rigid then do
+      if (← isDefEqApp t' s') then pure true else isDefEqAppFallback t' s'
+    else isExprDefEqExpensive t' s'
+    if numPostponed == (← getNumPostponed) then
+      trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
+      cacheResult k result
+    return result
 
 builtin_initialize
   registerTraceClass `Meta.isDefEq
@@ -2615,6 +2685,7 @@ builtin_initialize
   registerTraceClass `Meta.isDefEq.delta.unfoldRight (inherited := true)
   registerTraceClass `Meta.isDefEq.delta.unfoldLeftRight (inherited := true)
   registerTraceClass `Meta.isDefEq.assign
+  registerTraceClass `Meta.isDefEq.eta
   registerTraceClass `Meta.isDefEq.assign.checkTypes (inherited := true)
   registerTraceClass `Meta.isDefEq.assign.outOfScopeFVar (inherited := true)
   registerTraceClass `Meta.isDefEq.assign.beforeMkLambda (inherited := true)

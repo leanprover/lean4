@@ -110,7 +110,7 @@ def getCharLit (fvarId : FVarId) : CompilerM (Option Char) := do
   -/
   match (← findLetValue? (pu := .pure) fvarId) with
   | some (.lit (.uint32 v)) =>
-    unless v.toNat.isValidChar do return none
+    unless v.toNat.IsValidChar do return none
     return Char.ofNat v.toNat
   | some (.const ``Char.ofNat _ #[.fvar natFVarId]) =>
     let some n ← getNatLit natFVarId | return none
@@ -143,6 +143,8 @@ instance : Literal UInt8 := mkUIntInstance (fun | .uint8 x => some x | _ => none
 instance : Literal UInt16 := mkUIntInstance (fun | .uint16 x => some x | _ => none) .uint16
 instance : Literal UInt32 := mkUIntInstance (fun | .uint32 x => some x | _ => none) .uint32
 instance : Literal UInt64 := mkUIntInstance (fun | .uint64 x => some x | _ => none) .uint64
+instance : Literal Float := mkUIntInstance (fun | .float x => some (Float.ofBits x) | _ => none) (.float ·.toBits)
+instance : Literal Float32 := mkUIntInstance (fun | .float32 x => some (Float32.ofBits x) | _ => none) (.float32 ·.toBits)
 
 def getUSizeLit (fvarId : FVarId) : CompilerM (Option UInt64) := do
   let some (.lit (.usize n)) ← findLetValue? (pu := .pure) fvarId | return none
@@ -526,6 +528,22 @@ def foldNatPow (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) :=
     return .some (.lit (.nat (value₁ ^ value₂)))
   else
     return none
+-- TODO: add option for controlling the limit
+def natShiftLeftThreshold := 65536
+
+/--
+Folds `Nat.shiftLeft` on literals when the shift amount is below `natShiftLeftThreshold`.
+The threshold must fit in 32 bits: the runtime implementation of `Nat.shiftLeft` aborts the process
+on larger shift amounts.
+-/
+def foldNatShiftLeft (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) := do
+  let #[.fvar fvarId₁, .fvar fvarId₂] := args | return none
+  let some value₁ ← getNatLit fvarId₁ | return none
+  let some value₂ ← getNatLit fvarId₂ | return none
+  if value₂ < natShiftLeftThreshold then
+    return .some (.lit (.nat (value₁ <<< value₂)))
+  else
+    return none
 
 /--
 Folder for ofNat operations on fixed-sized integer types.
@@ -554,7 +572,7 @@ def Folder.toNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) 
   match lit with
   | .uint8 v | .uint16 v | .uint32 v | .uint64 v => return some (.lit (.nat v.toNat))
   | .usize v => if v.toUInt32.toUInt64 == v then return some (.lit (.nat v.toNat)) else return none
-  | .nat _ | .str _ => return none
+  | .nat _ | .str _ | .byteArray _ | .float _ | .float32 _ => return none
 
 def Folder.getObjTagNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) := do
   let #[_, .fvar fvarId] := args | return none
@@ -616,7 +634,7 @@ def arithmeticFolders : List (Name × Folder) := [
   (``UInt64.mod,  Folder.first #[Folder.mkBinary UInt64.mod, Folder.rightNeutral (0 : UInt64) (· % ·) @UInt64.mod_zero, Folder.leftAnnihilator (0 : UInt64) 0 (· % ·) @UInt64.zero_mod, Folder.rightAnnihilator (1 : UInt64) 0 (· % ·) @UInt64.mod_one, Folder.sameArg (0 : UInt64) (· % ·) @UInt64.mod_self]),
   (``USize.mod,  Folder.first #[Folder.mkBinaryUSize UInt64.mod UInt32.mod, Folder.rightNeutralUSize 0 0, Folder.leftAnnihilatorUSize 0 0 0 0, Folder.rightAnnihilatorUSize 1 1 0 0, Folder.sameArgUSize 0 0]),
 
-  (``Nat.shiftLeft, Folder.first #[Folder.mkBinary Nat.shiftLeft, Folder.rightNeutral 0 Nat.shiftLeft (by intros; rfl), Folder.leftAnnihilator 0 0 Nat.shiftLeft Nat.zero_shiftLeft]),
+  (``Nat.shiftLeft, Folder.first #[foldNatShiftLeft, Folder.rightNeutral 0 Nat.shiftLeft (by intros; rfl), Folder.leftAnnihilator 0 0 Nat.shiftLeft Nat.zero_shiftLeft]),
   (``UInt8.shiftLeft, Folder.first #[Folder.mkBinary UInt8.shiftLeft, Folder.rightNeutral 0 UInt8.shiftLeft @UInt8.shiftLeft_zero, Folder.leftAnnihilator (0 : UInt8) 0 UInt8.shiftLeft @UInt8.zero_shiftLeft]),
   (``UInt16.shiftLeft, Folder.first #[Folder.mkBinary UInt16.shiftLeft, Folder.rightNeutral 0 UInt16.shiftLeft @UInt16.shiftLeft_zero, Folder.leftAnnihilator (0 : UInt16) 0 UInt16.shiftLeft @UInt16.zero_shiftLeft]),
   (``UInt32.shiftLeft, Folder.first #[Folder.mkBinary UInt32.shiftLeft, Folder.rightNeutral 0 UInt32.shiftLeft @UInt32.shiftLeft_zero, Folder.leftAnnihilator (0 : UInt32) 0 UInt32.shiftLeft @UInt32.zero_shiftLeft]),
@@ -775,6 +793,27 @@ def charFolders : List (Name × Folder) := [
   (``Char.utf8Size, Folder.mkUnary Char.utf8Size)
 ]
 
+@[specialize]
+def Folder.ofScientific [Literal α] (f : Nat → Bool → Nat → α) : Folder := fun args => do
+  let #[.fvar mFVarId, .fvar sFVarId, .fvar eFVarId] := args | return none
+  let some m ← getNatLit mFVarId | return none
+  let some s ← getBoolLit sFVarId | return none
+  let some e ← getNatLit eFVarId | return none
+  mkLit (f m s e)
+
+def floatFolders : List (Name × Folder) := [
+  (``Float.ofScientific, Folder.ofScientific Float.ofScientific),
+  (``Float32.ofScientific, Folder.ofScientific Float32.ofScientific),
+  (``Float.ofNat, Folder.mkUnary Float.ofNat),
+  (``Float32.ofNat, Folder.mkUnary Float32.ofNat),
+  (``Float.ofBits, Folder.mkUnary Float.ofBits),
+  (``Float32.ofBits, Folder.mkUnary Float32.ofBits),
+  (``Float.toBits, Folder.mkUnary Float.toBits),
+  (``Float32.toBits, Folder.mkUnary Float32.toBits),
+  (``Float.neg, Folder.mkUnary Float.neg),
+  (``Float32.neg, Folder.mkUnary Float32.neg)
+]
+
 /--
 Apply all known folders to `decl`.
 -/
@@ -805,6 +844,7 @@ def builtinFolders : SMap Name Folder :=
     ++ stringFolders
     ++ hashFolders
     ++ charFolders
+    ++ floatFolders
     ++ taskFolders).foldl (init := {}) fun s (declName, folder) =>
     s.insert declName folder
 

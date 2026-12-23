@@ -19,7 +19,11 @@ inductive Entry (α : Type) where
   | scoped : Name → α → Entry α
 
 structure State (σ : Type) where
-  state        : σ
+  /--
+  The state in effect. The imported state of a simple extension is computed on first access; see
+  `SimpleScopedEnvExtension.Descr.importGlobals?`.
+  -/
+  state        : Thunk σ
   activeScopes : NameSet := {}
   delimitsLocal : Bool := true -- used for implementing `end_local_scope`.
   /--
@@ -37,6 +41,10 @@ structure State (σ : Type) where
   -/
   scopeChangedDecls : Array Name := #[]
 
+/-- Applies `f` to the state in effect. -/
+def State.modify (s : State σ) (f : σ → σ) : State σ :=
+  { s with state := .pure (f s.state.get) }
+
 structure ScopedEntries (β : Type) where
   map : SMap Name (PArray β) := {}
   deriving Inhabited
@@ -46,12 +54,27 @@ structure StateStack (α : Type) (β : Type) (σ : Type) where
   newEntries    : List (Entry α) := []
   deriving Inhabited
 
+/--
+Adds the global entries of the imported modules, given in module order, one by one to `mkInitial`;
+the default of `Descr.importGlobals`.
+-/
+def addImportedGlobals (mkInitial : IO σ) (ofOLeanEntry : σ → α → ImportM β)
+    (addImportedEntry : σ → β → σ) (as : Array (Array (Entry α))) : ImportM σ := do
+  let mut s ← mkInitial
+  for a in as do
+    for e in a do
+      if let .global a := e then
+        s := addImportedEntry s (← ofOLeanEntry s a)
+  return s
+
 structure Descr (α : Type) (β : Type) (σ : Type) where
   name           : Name := by exact decl_name%
   mkInitial      : IO σ
   ofOLeanEntry   : σ → α → ImportM β
   toOLeanEntry   : β → α
   addEntry       : σ → β → σ
+  /-- Adds a global entry of an imported module. -/
+  addImportedEntry : σ → β → σ := addEntry
   finalizeImport : σ → σ := id
   exportEntry?   : Environment → α → OLeanEntries (Option α) := fun _ a => .uniform (some a)
   /-- See `PersistentEnvExtensionDescrCore.trackGen`. -/
@@ -63,6 +86,13 @@ structure Descr (α : Type) (β : Type) (σ : Type) where
   operations adding or removing entries log their declarations (`Environment.logDeclChange`).
   -/
   entryDecl? : Option (β → Name) := none
+  /--
+  Creates the initial state at import from the global entries of all imported modules, which are
+  given in module order. The default adds them one by one to `mkInitial` using `ofOLeanEntry` and
+  `addImportedEntry`. Environments without imports start from `mkInitial`.
+  -/
+  importGlobals : Array (Array (Entry α)) → ImportM σ :=
+    addImportedGlobals mkInitial ofOLeanEntry addImportedEntry
 
 /--
 Whether scope operations that change the effective state must be recorded like content changes;
@@ -92,7 +122,7 @@ instance [Inhabited α] : Inhabited (Descr α β σ) where
   }
 
 def mkInitial (descr : Descr α β σ) : IO (StateStack α β σ) :=
-  return { stateStack := [ { state := (← descr.mkInitial ) } ] }
+  return { stateStack := [ { state := .pure (← descr.mkInitial ) } ] }
 
 def ScopedEntries.insert (scopedEntries : ScopedEntries β) (ns : Name) (b : β) : ScopedEntries β :=
   match scopedEntries.map.find? ns with
@@ -100,19 +130,33 @@ def ScopedEntries.insert (scopedEntries : ScopedEntries β) (ns : Name) (b : β)
   | some bs => { map := scopedEntries.map.insert ns <| bs.push b }
 
 def addImportedFn (descr : Descr α β σ) (as : Array (Array (Entry α))) : ImportM (StateStack α β σ) := do
-  let mut s ← descr.mkInitial
+  let mut s ← descr.importGlobals as
   let mut scopedEntries : ScopedEntries β := {}
   for a in as do
     for e in a do
-      match e with
-      | Entry.global a =>
-        let b ← descr.ofOLeanEntry s a
-        s := descr.addEntry s b
-      | Entry.scoped ns a =>
+      if let Entry.scoped ns a := e then
         let b ← descr.ofOLeanEntry s a
         scopedEntries := scopedEntries.insert ns b
   s := descr.finalizeImport s
-  return { stateStack := [ { state := s } ], scopedEntries := scopedEntries }
+  return { stateStack := [ { state := .pure s } ], scopedEntries := scopedEntries }
+
+/--
+Variant of `addImportedFn` for simple extensions without `SimpleScopedEnvExtension.Descr.importGlobals?`
+that adds the global entries only when the state is first accessed.
+-/
+private def addImportedFnLazy (initial : σ) (addImportedEntry : σ → α → σ) (finalizeImport : σ → σ)
+    (as : Array (Array (Entry α))) : ImportM (StateStack α α σ) := do
+  let state := Thunk.mk fun _ =>
+    finalizeImport <| as.foldl (init := initial) fun s a =>
+      a.foldl (init := s) fun
+        | s, .global a => addImportedEntry s a
+        | s, .scoped .. => s
+  let mut scopedEntries : ScopedEntries α := {}
+  for a in as do
+    for e in a do
+      if let Entry.scoped ns a := e then
+        scopedEntries := scopedEntries.insert ns a
+  return { stateStack := [ { state } ], scopedEntries := scopedEntries }
 
 def addEntryFn (descr : Descr α β σ) (s : StateStack α β σ) (e : Entry β) : StateStack α β σ :=
   match s with
@@ -121,7 +165,7 @@ def addEntryFn (descr : Descr α β σ) (s : StateStack α β σ) (e : Entry β)
     | Entry.global b => {
         scopedEntries := scopedEntries
         newEntries    := (Entry.global (descr.toOLeanEntry b)) :: newEntries
-        stateStack    := stateStack.map fun s => { s with state := descr.addEntry s.state b }
+        stateStack    := stateStack.map (·.modify (descr.addEntry · b))
       }
     | Entry.«scoped» ns b =>
       {
@@ -129,7 +173,7 @@ def addEntryFn (descr : Descr α β σ) (s : StateStack α β σ) (e : Entry β)
         newEntries    := (Entry.«scoped» ns (descr.toOLeanEntry b)) :: newEntries
         stateStack    := stateStack.map fun s =>
           if s.activeScopes.contains ns then
-            descr.noteScopeChange { s with state := descr.addEntry s.state b } b
+            descr.noteScopeChange (s.modify (descr.addEntry · b)) b
           else
             s
       }
@@ -163,14 +207,16 @@ structure ScopedEnvExtension (α : Type) (β : Type) (σ : Type) where
 
 builtin_initialize scopedEnvExtensionsRef : IO.Ref (Array (ScopedEnvExtension EnvExtensionEntry EnvExtensionEntry EnvExtensionState)) ← IO.mkRef #[]
 
-unsafe def registerScopedEnvExtensionUnsafe (descr : Descr α β σ) : IO (ScopedEnvExtension α β σ) := do
+private unsafe def registerScopedEnvExtensionCoreUnsafe (descr : Descr α β σ)
+    (addImported : Array (Array (Entry α)) → ImportM (StateStack α β σ)) :
+    IO (ScopedEnvExtension α β σ) := do
   if descr.logWrites && descr.entryDecl?.isNone then
     throw <| IO.userError s!"scoped environment extension `{descr.name}` with `logWrites` \
       must set `entryDecl?`"
   let ext ← registerPersistentEnvExtension {
     name            := descr.name
     mkInitial       := mkInitial descr
-    addImportedFn   := addImportedFn descr
+    addImportedFn   := addImported
     addEntryFn      := addEntryFn descr
     exportEntriesFnEx := exportEntriesFn descr
     statsFn         := fun s => format "number of local entries: " ++ format s.newEntries.length
@@ -186,8 +232,14 @@ unsafe def registerScopedEnvExtensionUnsafe (descr : Descr α β σ) : IO (Scope
   scopedEnvExtensionsRef.modify fun exts => exts.push (unsafeCast ext)
   return ext
 
-@[implemented_by registerScopedEnvExtensionUnsafe]
-opaque registerScopedEnvExtension (descr : Descr α β σ) : IO (ScopedEnvExtension α β σ)
+/-- Registers a scoped environment extension that creates its imported state using `addImported`. -/
+@[implemented_by registerScopedEnvExtensionCoreUnsafe]
+private opaque registerScopedEnvExtensionCore (descr : Descr α β σ)
+    (addImported : Array (Array (Entry α)) → ImportM (StateStack α β σ)) :
+    IO (ScopedEnvExtension α β σ)
+
+def registerScopedEnvExtension (descr : Descr α β σ) : IO (ScopedEnvExtension α β σ) :=
+  registerScopedEnvExtensionCore descr (addImportedFn descr)
 
 /--
 Applies a scope-stack operation `f`. `changed` must be set exactly when `f` changes the state in
@@ -258,7 +310,7 @@ def stateStackModify (ext : ScopedEnvExtension α β σ) (states : List (State �
   match states with
   | [] => states
   | top :: states =>
-    let top := ext.descr.noteScopeChange { top with state := ext.descr.addEntry top.state b } b
+    let top := ext.descr.noteScopeChange (top.modify (ext.descr.addEntry · b)) b
     let bot := if top.delimitsLocal then states else stateStackModify ext states b
     top :: bot
 
@@ -281,7 +333,7 @@ def ScopedEnvExtension.getState [Inhabited σ] (ext : ScopedEnvExtension α β �
     (env : Environment) (asyncMode := ext.ext.toEnvExtension.asyncMode)
     (genRecorded := false) : σ :=
   match ext.ext.getState (asyncMode := asyncMode) (genRecorded := genRecorded) env |>.stateStack with
-  | top :: _ => top.state
+  | top :: _ => top.state.get
   | _        => unreachable!
 
 def ScopedEnvExtension.activateScoped (ext : ScopedEnvExtension α β σ) (env : Environment)
@@ -294,7 +346,7 @@ def ScopedEnvExtension.activateScoped (ext : ScopedEnvExtension α β σ) (env :
   let bs? := s.scopedEntries.map.find? namespaceName
   let top := if let some bs := bs? then
     bs.foldl (init := { top with activeScopes, delimitsLocal := true }) fun top b =>
-      ext.descr.noteScopeChange { top with state := ext.descr.addEntry top.state b } b
+      ext.descr.noteScopeChange (top.modify (ext.descr.addEntry · b)) b
   else
     { top with activeScopes }
   let decls := match bs?, ext.descr.entryDecl? with
@@ -308,7 +360,7 @@ def ScopedEnvExtension.modifyState (ext : ScopedEnvExtension α β σ) (env : En
     match s.stateStack with
     | top :: stack =>
       let scopeChanged := top.scopeChanged || ext.descr.tracksScopes
-      { s with stateStack := { top with state := f top.state, scopeChanged } :: stack }
+      { s with stateStack := { top.modify f with scopeChanged } :: stack }
     | _ => s
 
 def pushScope [Monad m] [MonadEnv m] [MonadLiftT (ST IO.RealWorld) m] : m Unit := do
@@ -335,6 +387,8 @@ abbrev SimpleScopedEnvExtension (α : Type) (σ : Type) := ScopedEnvExtension α
 structure SimpleScopedEnvExtension.Descr (α : Type) (σ : Type) where
   name           : Name := by exact decl_name%
   addEntry       : σ → α → σ
+  /-- See `ScopedEnvExtension.Descr.addImportedEntry`. -/
+  addImportedEntry : σ → α → σ := addEntry
   initial        : σ
   finalizeImport : σ → σ := id
   exportEntry?   : Environment → α → OLeanEntries (Option α) := fun _ a => .uniform (some a)
@@ -344,12 +398,20 @@ structure SimpleScopedEnvExtension.Descr (α : Type) (σ : Type) where
   logWrites : Bool := false
   /-- See `ScopedEnvExtension.Descr.entryDecl?`. -/
   entryDecl? : Option (α → Name) := none
+  /--
+  Creates the initial state at import from the global entries of all imported modules, which are
+  given in module order; `finalizeImport` is applied to the result. If `none`, the entries are added
+  one by one to `initial` using `addImportedEntry`, and only when the state is first read or
+  modified in the importing module.
+  -/
+  importGlobals? : Option (Array (Array (Entry α)) → ImportM σ) := none
 
 def registerSimpleScopedEnvExtension (descr : SimpleScopedEnvExtension.Descr α σ) : IO (SimpleScopedEnvExtension α σ) := do
-  registerScopedEnvExtension {
+  let coreDescr : ScopedEnvExtension.Descr α α σ := {
     name           := descr.name
     mkInitial      := return descr.initial
     addEntry       := descr.addEntry
+    addImportedEntry := descr.addImportedEntry
     toOLeanEntry   := id
     ofOLeanEntry   := fun _ a => return a
     finalizeImport := descr.finalizeImport
@@ -358,5 +420,51 @@ def registerSimpleScopedEnvExtension (descr : SimpleScopedEnvExtension.Descr α 
     logWrites      := descr.logWrites
     entryDecl?     := descr.entryDecl?
   }
+  match descr.importGlobals? with
+  | some importGlobals => registerScopedEnvExtension { coreDescr with importGlobals }
+  | none =>
+    registerScopedEnvExtensionCore coreDescr
+      (addImportedFnLazy descr.initial descr.addImportedEntry descr.finalizeImport)
+
+/--
+Registers a simple scoped environment extension (see `registerSimpleScopedEnvExtension`) whose
+imported global entries are added using per-module summaries instead of one by one.
+
+When a module is exported, `build` summarizes the global entries it exports at each olean level, if
+any; the summaries are stored by a separate persistent extension. On import, `addImported` adds the
+global entries of all imported modules to the initial state, given in module order, each with its
+entries and its summary (`none` for modules without global entries).
+-/
+def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
+    (descr : SimpleScopedEnvExtension.Descr α σ) (build : Environment → Array α → ι)
+    (addImported : σ → Array (Option ι × Array (Entry α)) → ImportM σ) :
+    IO (SimpleScopedEnvExtension α σ) := do
+  let summaryName := descr.name ++ `moduleSummary
+  let ext ← registerSimpleScopedEnvExtension { descr with
+    importGlobals? := some fun as => do
+      -- Looked up by name, as referencing the summary extension from here would create a cycle
+      -- through the export function below, which the compactor cannot save (e.g. in
+      -- `--incr-header-save` snapshots).
+      let some summaryExt := (← persistentEnvExtensionsRef.get).find? (·.name == summaryName)
+        | throw <| .userError s!"summary extension '{summaryName}' is not registered"
+      let env := (← read).env
+      addImported descr.initial <| as.mapIdx fun i a =>
+        let summary? : Option EnvExtensionEntry :=
+          (summaryExt.getModuleEntries env (i : ModuleIdx))[0]?
+        ((unsafe unsafeCast summary? : Option ι), a) }
+  let _ : PersistentEnvExtension ι Unit Unit ← registerPersistentEnvExtension {
+    name := summaryName
+    mkInitial := pure ()
+    addImportedFn := fun _ => pure ()
+    addEntryFn := fun s _ => s
+    exportEntriesFnEx := fun env _ =>
+      let es := exportEntriesFn ext.descr env (ext.ext.getState env)
+      let summarize (es : Array (Entry α)) :=
+        let globals := es.filterMap fun | .global e => some e | _ => none
+        if globals.isEmpty then #[] else #[build env globals]
+      { exported := summarize es.exported, server := summarize es.server
+        «private» := summarize es.private }
+  }
+  return ext
 
 end Lean

@@ -1,6 +1,8 @@
 import Std.Tactic.Do
 import Std.WP
 
+set_option sym.debug true
+
 /-!
 `vcgen` weakens a concrete exception postcondition of a spec with pointwise verification
 conditions: for a bare `ε → Prop` such as the one of `Except ε`, and for a type such as `Thrown`
@@ -27,7 +29,7 @@ a✝ : a✝¹ = "x"
 -/
 #guard_msgs in
 example : ⦃True⦄ fails ⦃fun _ => False; fun e => e = "x" ∨ e = "y"⦄ := by
-  vcgen
+  vcgen -simp
   trace_state
   grind
 
@@ -62,11 +64,8 @@ inductive Prog (α : Type) where
 
 instance : WP (Prog α) α Prop Thrown where
   trans
-    | .ret a => ⟨fun post _ => post a⟩
-    | .throw e => ⟨fun _ epost => epost.onThrow e⟩
-  trans_monotone
-    | .ret _ => fun _ _ _ _ _ hpost => hpost _
-    | .throw e => fun _ _ _ _ hepost _ => hepost e
+    | .ret a => PredTrans.mk (fun post _ => post a) fun hpost _ => hpost a
+    | .throw e => PredTrans.mk (fun _ epost => epost.onThrow e) fun _ hepost => hepost e
 
 axiom Q : String → Prop
 
@@ -88,7 +87,7 @@ a✝ : a✝¹ = "boom"
 -/
 #guard_msgs in
 example : ⦃True⦄ boom ⦃fun _ => True; { onThrow e := e = "boom" ∨ e = "crash" }⦄ := by
-  vcgen
+  vcgen -simp
   trace_state
   grind
 
@@ -138,4 +137,3 @@ def boomC : Prog Unit ensures _ => True throws e => e = "boom" := .throw "boom"
 
 example : ⦃True⦄ boomC ⦃fun _ => True; { onThrow e := e = "boom" ∨ e = "x" }⦄ := by
   vcgen
-  grind

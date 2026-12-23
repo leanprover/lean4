@@ -261,14 +261,14 @@ inductive SpecTheoremKind where
 inductive SpecProof where
   | global (declName : Name)
   | local (fvarId : FVarId)
-  | stx (id : Name) (ref : Syntax) (proof : Expr)
+  | stx (id : Name) (ref : Syntax) (levelParams : List Name) (proof : Expr)
   deriving Inhabited, BEq
 
 /-- A unique identifier corresponding to the origin. -/
 def SpecProof.key : SpecProof → Name
   | .global declName => declName
   | .local fvarId => fvarId.name
-  | .stx id _ _ => id
+  | .stx id .. => id
 
 /-- Convert a simp `Origin` to a `SpecProof`. -/
 def SpecProof.ofOrigin : Origin → Option SpecProof
@@ -277,7 +277,7 @@ def SpecProof.ofOrigin : Origin → Option SpecProof
   | _ => none
 
 def SpecProof.getProof : SpecProof → MetaM (List Name × Expr)
-  | .stx _ _ proof => pure ([], proof)
+  | .stx _ _ levelParams proof => pure (levelParams, proof)
   | .local fvarId => pure ([], mkFVar fvarId)
   | .global declName => do
     let info := (← getAsyncConstInfo declName).toConstantVal
@@ -298,7 +298,7 @@ def tripleToWpProof? (proof type : Expr) : MetaM (Option (Expr × Expr)) := do
   if type.isAppOfArity ``Triple 11 then
     -- Build the `Triple.le_wp` projection application explicitly from the `Triple` type's own
     -- arguments rather than via `mkAppM`. `mkAppM` would re-synthesise the instance arguments
-    -- (`Monad m`, `WPMonad m …`), which fails for transformer specs whose monad is a partially
+    -- (`Monad m`, `MonadicWP m …`), which fails for transformer specs whose monad is a partially
     -- applied transformer with still-unassigned parameters (e.g. `ExceptT ?ε ?m` in
     -- `Spec.monadLift_ExceptT`): synthesis of `Monad (ExceptT ?ε ?m)` is attempted before the
     -- caller has unified the spec's program against the goal. Reusing the type's arguments keeps
@@ -316,7 +316,8 @@ def SpecProof.instantiate (proof : SpecProof) : MetaM (Array Expr × Array Binde
   let prf ← match proof with
     | .global declName => mkConstWithFreshMVarLevels declName
     | .local fvarId => pure <| mkFVar fvarId
-    | .stx _ _ proof => pure proof
+    | .stx _ _ levelParams proof =>
+      pure <| proof.instantiateLevelParams levelParams (← mkFreshLevelMVars levelParams.length)
   let type ← instantiateMVars (← inferType prf)
   let (xs, bs, type) ← forallMetaTelescope type
   return (xs, bs, prf.beta xs, type)
@@ -325,7 +326,7 @@ instance : ToMessageData SpecProof where
   toMessageData := fun
     | .global declName => m!"SpecProof.global {declName}"
     | .local fvarId => m!"SpecProof.local {mkFVar fvarId}"
-    | .stx _ ref proof => m!"SpecProof.stx _ {ref} {proof}"
+    | .stx _ ref _ proof => m!"SpecProof.stx _ {ref} {proof}"
 
 structure SpecTheorem where
   /--
@@ -496,9 +497,10 @@ def mkSpecTheoremFromLocal (fvar : FVarId) (prio : Nat := eval_prio default) : M
   let some decl ← fvar.findDecl? | throwError "invalid 'spec', local declaration {fvar.name} not found"
   mkSpecTheorem decl.type (.local fvar) prio
 
-def mkSpecTheoremFromStx (ref : Syntax) (proof : Expr) (prio : Nat := eval_prio default) : MetaM (Option SpecTheorem) := do
+def mkSpecTheoremFromStx (ref : Syntax) (proof : Expr) (levelParams : List Name := [])
+    (prio : Nat := eval_prio default) : MetaM (Option SpecTheorem) := do
   let type ← inferType proof
-  mkSpecTheorem type (.stx (← mkFreshId) ref proof) prio
+  mkSpecTheorem type (.stx (← mkFreshId) ref levelParams proof) prio
 
 /--
 Eta-expand a pattern for a function-level equation.
@@ -541,9 +543,12 @@ discrimination-tree key includes all arguments. Returns `none` for no-op equatio
 syntactically the RHS.
 -/
 def mkSpecTheoremFromSimpDecl? (declName : Name) (prio : Nat) : MetaM (Option SpecTheorem) := do
-  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromDeclWithKey declName fun body => do
-    let_expr Eq eqTy lhs rhs := body | throwError "conclusion is not an equality{indentExpr body}"
-    return (lhs, (eqTy, rhs))
+  -- The RHS of an unfold equation is the whole program. Zeta-reducing it copies each join point
+  -- `have __do_jp := …` into all its jumps.
+  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromDeclWithKey (zetaReduceLHSOnly := true) declName
+    fun body => do
+      let_expr Eq eqTy lhs rhs := body | throwError "conclusion is not an equality{indentExpr body}"
+      return (lhs, (eqTy, rhs))
   -- Skip no-op equations whose preprocessed LHS key is syntactically the RHS, so rewriting makes no
   -- progress (e.g. `getThe.eq_1 : getThe σ = MonadStateOf.get` after reducible unfolding).
   if pattern.pattern == rhs then return none
@@ -558,12 +563,13 @@ names. Returns `none` for a no-op equation whose LHS key equals its RHS.
 -/
 def mkSpecTheoremFromSimpExpr? (ref : Syntax) (proof : Expr) (levelParams : List Name := [])
     (prio : Nat := eval_prio default) : MetaM (Option SpecTheorem) := do
-  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromExprWithKey proof levelParams fun body => do
+  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromExprWithKey proof levelParams
+      (zetaReduceLHSOnly := true) fun body => do
     let_expr Eq eqTy lhs rhs := body | throwError "conclusion is not an equality{indentExpr body}"
     return (lhs, (eqTy, rhs))
   if pattern.pattern == rhs then return none
   let (pattern, etaArgs) := etaExpandEqPattern pattern eqTy
-  return some { pattern, proof := .stx (← mkFreshId) ref proof, kind := .simp etaArgs,
+  return some { pattern, proof := .stx (← mkFreshId) ref levelParams proof, kind := .simp etaArgs,
                 priority := prio, conjunctivePre := true }
 
 /--

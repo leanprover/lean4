@@ -63,8 +63,6 @@ static lean_once_cell_t l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compile
 static lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go___closed__0;
 LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_attachCodeDecls(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_attachCodeDecls___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_markUsedFVar___redArg(lean_object* v_fvarId_1_, lean_object* v_a_2_){
@@ -1300,111 +1298,29 @@ lean_dec_ref(v_decls_472_);
 return v_res_483_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go_match__1_splitter___redArg(lean_object* v_decl_484_, lean_object* v_h__1_485_, lean_object* v_h__2_486_, lean_object* v_h__3_487_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_attachCodeDecls(lean_object* v_decls_484_, lean_object* v_code_485_, lean_object* v_a_486_, lean_object* v_a_487_, lean_object* v_a_488_, lean_object* v_a_489_, lean_object* v_a_490_, lean_object* v_a_491_, lean_object* v_a_492_){
 _start:
 {
-switch(lean_obj_tag(v_decl_484_))
-{
-case 0:
-{
-lean_object* v_decl_488_; lean_object* v___x_489_; 
-lean_dec(v_h__3_487_);
-lean_dec(v_h__2_486_);
-v_decl_488_ = lean_ctor_get(v_decl_484_, 0);
-lean_inc_ref(v_decl_488_);
-lean_dec_ref_known(v_decl_484_, 1);
-v___x_489_ = lean_apply_1(v_h__1_485_, v_decl_488_);
-return v___x_489_;
-}
-case 1:
-{
-lean_object* v_decl_490_; lean_object* v___x_491_; 
-lean_dec(v_h__3_487_);
-lean_dec(v_h__1_485_);
-v_decl_490_ = lean_ctor_get(v_decl_484_, 0);
-lean_inc_ref(v_decl_490_);
-lean_dec_ref_known(v_decl_484_, 1);
-v___x_491_ = lean_apply_1(v_h__2_486_, v_decl_490_);
-return v___x_491_;
-}
-default: 
-{
-lean_object* v_decl_492_; lean_object* v___x_493_; 
-lean_dec(v_h__2_486_);
-lean_dec(v_h__1_485_);
-v_decl_492_ = lean_ctor_get(v_decl_484_, 0);
-lean_inc_ref(v_decl_492_);
-lean_dec_ref_known(v_decl_484_, 1);
-v___x_493_ = lean_apply_1(v_h__3_487_, v_decl_492_);
-return v___x_493_;
+lean_object* v___x_494_; lean_object* v___x_495_; 
+v___x_494_ = lean_array_get_size(v_decls_484_);
+v___x_495_ = l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go(v_decls_484_, v___x_494_, v_code_485_, v_a_486_, v_a_487_, v_a_488_, v_a_489_, v_a_490_, v_a_491_, v_a_492_);
+return v___x_495_;
 }
 }
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go_match__1_splitter(lean_object* v_motive_494_, lean_object* v_decl_495_, lean_object* v_h__1_496_, lean_object* v_h__2_497_, lean_object* v_h__3_498_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_attachCodeDecls___boxed(lean_object* v_decls_496_, lean_object* v_code_497_, lean_object* v_a_498_, lean_object* v_a_499_, lean_object* v_a_500_, lean_object* v_a_501_, lean_object* v_a_502_, lean_object* v_a_503_, lean_object* v_a_504_, lean_object* v_a_505_){
 _start:
 {
-switch(lean_obj_tag(v_decl_495_))
-{
-case 0:
-{
-lean_object* v_decl_499_; lean_object* v___x_500_; 
-lean_dec(v_h__3_498_);
-lean_dec(v_h__2_497_);
-v_decl_499_ = lean_ctor_get(v_decl_495_, 0);
-lean_inc_ref(v_decl_499_);
-lean_dec_ref_known(v_decl_495_, 1);
-v___x_500_ = lean_apply_1(v_h__1_496_, v_decl_499_);
-return v___x_500_;
-}
-case 1:
-{
-lean_object* v_decl_501_; lean_object* v___x_502_; 
-lean_dec(v_h__3_498_);
-lean_dec(v_h__1_496_);
-v_decl_501_ = lean_ctor_get(v_decl_495_, 0);
-lean_inc_ref(v_decl_501_);
-lean_dec_ref_known(v_decl_495_, 1);
-v___x_502_ = lean_apply_1(v_h__2_497_, v_decl_501_);
-return v___x_502_;
-}
-default: 
-{
-lean_object* v_decl_503_; lean_object* v___x_504_; 
-lean_dec(v_h__2_497_);
-lean_dec(v_h__1_496_);
-v_decl_503_ = lean_ctor_get(v_decl_495_, 0);
-lean_inc_ref(v_decl_503_);
-lean_dec_ref_known(v_decl_495_, 1);
-v___x_504_ = lean_apply_1(v_h__3_498_, v_decl_503_);
-return v___x_504_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_attachCodeDecls(lean_object* v_decls_505_, lean_object* v_code_506_, lean_object* v_a_507_, lean_object* v_a_508_, lean_object* v_a_509_, lean_object* v_a_510_, lean_object* v_a_511_, lean_object* v_a_512_, lean_object* v_a_513_){
-_start:
-{
-lean_object* v___x_515_; lean_object* v___x_516_; 
-v___x_515_ = lean_array_get_size(v_decls_505_);
-v___x_516_ = l___private_Lean_Compiler_LCNF_Simp_Used_0__Lean_Compiler_LCNF_Simp_attachCodeDecls_go(v_decls_505_, v___x_515_, v_code_506_, v_a_507_, v_a_508_, v_a_509_, v_a_510_, v_a_511_, v_a_512_, v_a_513_);
-return v___x_516_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_Simp_attachCodeDecls___boxed(lean_object* v_decls_517_, lean_object* v_code_518_, lean_object* v_a_519_, lean_object* v_a_520_, lean_object* v_a_521_, lean_object* v_a_522_, lean_object* v_a_523_, lean_object* v_a_524_, lean_object* v_a_525_, lean_object* v_a_526_){
-_start:
-{
-lean_object* v_res_527_; 
-v_res_527_ = l_Lean_Compiler_LCNF_Simp_attachCodeDecls(v_decls_517_, v_code_518_, v_a_519_, v_a_520_, v_a_521_, v_a_522_, v_a_523_, v_a_524_, v_a_525_);
-lean_dec(v_a_525_);
-lean_dec_ref(v_a_524_);
-lean_dec(v_a_523_);
-lean_dec_ref(v_a_522_);
-lean_dec_ref(v_a_521_);
-lean_dec(v_a_520_);
-lean_dec_ref(v_a_519_);
-lean_dec_ref(v_decls_517_);
-return v_res_527_;
+lean_object* v_res_506_; 
+v_res_506_ = l_Lean_Compiler_LCNF_Simp_attachCodeDecls(v_decls_496_, v_code_497_, v_a_498_, v_a_499_, v_a_500_, v_a_501_, v_a_502_, v_a_503_, v_a_504_);
+lean_dec(v_a_504_);
+lean_dec_ref(v_a_503_);
+lean_dec(v_a_502_);
+lean_dec_ref(v_a_501_);
+lean_dec_ref(v_a_500_);
+lean_dec(v_a_499_);
+lean_dec_ref(v_a_498_);
+lean_dec_ref(v_decls_496_);
+return v_res_506_;
 }
 }
 lean_object* runtime_initialize_Lean_Compiler_LCNF_Simp_SimpM(uint8_t builtin);

@@ -10,6 +10,7 @@ prelude
 public import Lean.Widget
 import Lean.Server.FileWorker.WidgetRequests
 public import Lean.Server.GoTo
+import Init.Data.List.Sort.Impl
 
 public section
 open Lean
@@ -449,8 +450,8 @@ def processEdit : RunnerM Unit := do
     | throw <| IO.userError s!"failed to parse {insert}"
   let params : DidChangeTextDocumentParams := {
     textDocument := {
-      uri      := s.uri
-      version? := s.versionNo
+      uri     := s.uri
+      version := s.versionNo
     }
     contentChanges := #[
       TextDocumentContentChangeEvent.rangeChange {

@@ -83,6 +83,9 @@ instance : FileSource SemanticTokensRangeParams :=
 instance : FileSource FoldingRangeParams :=
   ⟨fun p => fileSource p.textDocument⟩
 
+instance : FileSource ExtraFoldingRangeParams :=
+  ⟨fun p => fileSource p.textDocument⟩
+
 instance : FileSource PlainGoalParams :=
   ⟨fun p => fileSource p.textDocument⟩
 
@@ -111,6 +114,9 @@ instance : FileSource SignatureHelpParams where
   fileSource p := fileSource p.textDocument
 
 instance : FileSource DocumentColorParams where
+  fileSource p := fileSource p.textDocument
+
+instance : FileSource DocumentFormattingParams where
   fileSource p := fileSource p.textDocument
 
 /--

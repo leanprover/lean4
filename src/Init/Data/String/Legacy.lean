@@ -41,9 +41,9 @@ characters in a row satisfy `p`, then the resulting list will contain empty stri
 This is a legacy function. Use `String.split` instead.
 
 Examples:
-* `"coffee tea water".split (·.isWhitespace) = ["coffee", "tea", "water"]`
-* `"coffee  tea  water".split (·.isWhitespace) = ["coffee", "", "tea", "", "water"]`
-* `"fun x =>\n  x + 1\n".split (· == '\n') = ["fun x =>", "  x + 1", ""]`
+* `"coffee tea water".splitToList (·.isWhitespace) = ["coffee", "tea", "water"]`
+* `"coffee  tea  water".splitToList (·.isWhitespace) = ["coffee", "", "tea", "", "water"]`
+* `"fun x =>\n  x + 1\n".splitToList (· == '\n') = ["fun x =>", "  x + 1", ""]`
 -/
 @[inline] def splitToList (s : String) (p : Char → Bool) : List String :=
   splitAux s p 0 0 []
@@ -84,7 +84,7 @@ decreasing_by
     rw [show (j₀.next sep).byteDistance (i₀.next s) = j₀.byteDistance i₀ by
       change (_ + Char.utf8Size _) - (_ + Char.utf8Size _) = _
       rw [(beq_iff_eq ..).1 eq, Nat.add_sub_add_right]; rfl]
-    right; exact Nat.sub_lt_sub_left
+    apply Prod.Lex.right; exact Nat.sub_lt_sub_left
       (Nat.lt_of_le_of_lt (Nat.le_add_right ..) (Nat.gt_of_not_le (mt decide_eq_true h')))
       (Pos.Raw.lt_next sep _)
   focus

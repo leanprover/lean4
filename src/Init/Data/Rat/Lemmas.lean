@@ -106,7 +106,7 @@ theorem maybeNormalize_eq_normalize {num : Int} {den g : Nat} (dvd_num dvd_den d
   congr 1; exact Nat.div_mul_cancel hd
 
 @[simp] theorem normalize_eq_zero (d0 : d ≠ 0) : normalize n d d0 = 0 ↔ n = 0 := by
-  have' := normalize_eq_iff d0 Nat.one_ne_zero
+  have := normalize_eq_iff (n₁ := n) (n₂ := 0) d0 Nat.one_ne_zero
   rw [normalize_zero (d := 1)] at this; rw [this]; simp
 
 theorem normalize_num_den' (num den nz) : ∃ d : Nat, d ≠ 0 ∧
@@ -146,6 +146,8 @@ theorem mk_eq_mkRat (num den nz c) : ⟨num, den, nz, c⟩ = mkRat num den := by
 @[simp] theorem zero_mkRat (n) : mkRat 0 n = 0 := by simp [mkRat_def]
 
 @[simp] theorem mkRat_zero (n) : mkRat n 0 = 0 := by simp [mkRat_def]
+
+theorem mkRat_one (x : Int) : mkRat x 1 = x := by rw [← Rat.mk_den_one, Rat.mk_eq_mkRat]
 
 theorem mkRat_eq_zero (d0 : d ≠ 0) : mkRat n d = 0 ↔ n = 0 := by simp [mkRat_def, d0]
 

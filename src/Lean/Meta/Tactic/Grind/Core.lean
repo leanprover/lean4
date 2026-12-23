@@ -367,7 +367,7 @@ where
       Solvers.internalize p none
       addEqCore lhs rhs proof isHEq
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_grind_process_to_do]
 private def processToDoImpl : GoalM Unit := do
   repeat
@@ -380,6 +380,9 @@ private def processToDoImpl : GoalM Unit := do
     | .eq lhs rhs proof isHEq => addEqStep lhs rhs proof isHEq
     | .fact prop proof gen => addFactStep prop proof gen
     | .propagateUp e => propagateUp e
+    | .internalizeRhsAddEq lhs rhs proof gen =>
+      internalize rhs gen
+      addEqStep lhs rhs proof false
     | .solverEq id lhs rhs => Solvers.newEq id lhs rhs
     | .solverDiseq id lhs rhs => Solvers.newDiseq id lhs rhs
 

@@ -64,9 +64,9 @@ example (hFalse : False) : ⦃ True ⦄ (pure 3 : Id Nat) ⦃ fun r => r = 3 ⦄
 example (hFalse : false = true) : ⦃ True ⦄ (pure 3 : Id Nat) ⦃ fun r => r = 3 ⦄ := by
   vcgen with finish
 
-/-! A lifted equation `x = t` on a local variable `x` replaces `x` by `t` in the rest of the goal.
-The postcondition `r = 41 ∧ s = 41` of `peek_spec` is split into its conjuncts, and `r = 41` pins
-`r`, so `bump_41` applies to `bump r`. `sym.debug` checks the `SymM` invariants of both steps. -/
+/-! The postcondition `r = 41 ∧ s = 41` of `peek_spec` is split into the hypotheses `r = 41` and
+`s = 41`. No spec matches `bump r`, so `vcgen` substitutes `r = 41`, and `bump_41` applies to
+`bump 41`. `sym.debug` checks the `SymM` invariants of both steps. -/
 
 set_option sym.debug true
 
@@ -82,3 +82,46 @@ def bump (n : Nat) : StateM Nat Nat := pure (n + 1)
 
 example : ⦃ fun s => s = 41 ⦄ (do let r ← peek; bump r) ⦃ fun r s => r = 42 ∧ s = 41 ⦄ := by
   vcgen with finish
+
+/-! `vcgen` rewrites with the hypothesis `r = 3` when no other hypothesis mentions `r`. In the first
+VC, `r < 5` mentions `r`, so the target stays `r = 4`. In the second VC, the target `r = 4` becomes
+`3 = 4`, which simplifies to `False`. The hypothesis `r = 3` stays. -/
+
+def three : StateM Nat Nat := pure 3
+
+@[spec] theorem three_spec : ⦃ fun _ => True ⦄ three ⦃ fun r _ => r < 5 ∧ r = 3 ⦄ := by
+  vcgen [three] with finish
+
+def threeEq : StateM Nat Nat := pure 3
+
+@[spec] theorem threeEq_spec : ⦃ fun _ => True ⦄ threeEq ⦃ fun r _ => r = 3 ⦄ := by
+  vcgen [threeEq] with finish
+
+/--
+trace: case vc1
+s✝¹ a✝ s✝ : Nat
+left✝ : a✝ < 5
+right✝ : a✝ = 3
+⊢ a✝ = 4
+---
+warning: declaration uses `sorry`
+-/
+#guard_msgs in
+example : ⦃ fun _ => True ⦄ three ⦃ fun r _ => r = 4 ⦄ := by
+  vcgen
+  trace_state
+  all_goals sorry
+
+/--
+trace: case vc1
+s✝¹ a✝¹ s✝ : Nat
+a✝ : a✝¹ = 3
+⊢ False
+---
+warning: declaration uses `sorry`
+-/
+#guard_msgs in
+example : ⦃ fun _ => True ⦄ threeEq ⦃ fun r _ => r = 4 ⦄ := by
+  vcgen
+  trace_state
+  all_goals sorry

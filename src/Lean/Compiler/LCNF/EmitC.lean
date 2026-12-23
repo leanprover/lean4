@@ -231,6 +231,17 @@ def quoteString (s : String) : String :=
     q;
   q ++ "\""
 
+/-- Quotes arbitrary bytes as a C string literal, escaping everything but alphanumerics. -/
+def quoteBytes (b : ByteArray) : String :=
+  let q := b.foldl (init := "\"") fun q c =>
+    let n := c.toNat
+    if ('0'.toNat ≤ n && n ≤ '9'.toNat) || ('a'.toNat ≤ n && n ≤ 'z'.toNat) ||
+        ('A'.toNat ≤ n && n ≤ 'Z'.toNat) || n == ' '.toNat then
+      q.push (Char.ofNat n)
+    else
+      q ++ "\\" ++ toDigit (n / 64) ++ toDigit ((n / 8) % 8) ++ toDigit (n % 8)
+  q ++ "\""
+
 def throwInvalidExportName (n : Name) : EmitM α :=
   throwError s!"invalid export name '{n}'"
 
@@ -703,10 +714,16 @@ where
       | .nat v =>
         if v < UInt32.size then
           emit "lean_unsigned_to_nat("; emit v; emit "u)"
+        else if v < UInt64.size then
+          emit "lean_uint64_to_nat("; emit v; emit "ULL)"
         else
           emit "lean_cstr_to_nat(\""; emit v; emit "\")"
       | .str v =>
         emitCApp3 "lean_mk_string_unchecked" (quoteString v) v.utf8ByteSize v.length
+      | .byteArray v =>
+        emitCApp2 "lean_mk_byte_array_unchecked" (quoteBytes v) v.size
+      | .float v => emit "lean_float_of_bits("; emit v; emit "ULL)"
+      | .float32 v => emit "lean_float32_of_bits("; emit v; emit "U)"
 
   emitErased : EmitM Unit := do
     withEmitAssignment do
@@ -862,7 +879,9 @@ where
 
   emitTag (fvarId : FVarId) : EmitM Unit := do
     let type ← getType fvarId
-    if type.isObj then do
+    if type == ImpureType.object then
+      emitCApp1 "lean_ptr_tag" fvarId
+    else if type.isObj then do
       emitCApp1 "lean_obj_tag" fvarId
     else
       emit fvarId
@@ -1004,6 +1023,12 @@ def emitDeclInit (decl : Decl .impure) (isBuiltin : Bool) : EmitM Unit := do
       emitCName decl.name; emit " = "; emitCInitName decl.name; emitLn "();"
       emitMarkPersistent decl
 
+/--
+Emits the module initializer for the given phases. Across all phases, the initializers of a module
+reference those of every direct import, so its native code cannot be loaded without theirs;
+outside of stage 0, `runInitAttrs` relies on this to skip looking up initializers of modules
+importing interpreted ones.
+-/
 def emitInitFn (phases : IRPhases) : EmitM Unit := do
   let env ← getEnv
   let impInitFns ← env.imports.filterMapM fun imp => do
@@ -1143,10 +1168,12 @@ where
       "  if (lean_io_result_is_ok(res)) {",
       "    int ret = " ++ if hasExitCode then "lean_unbox_uint32(lean_io_result_get_value(res));" else "0;",
       "    lean_dec_ref(res);",
+      "    lean_finalize_for_exit_with_code(ret);",
       "    return ret;",
       "  } else {",
       "    lean_io_result_show_error(res);",
       "    lean_dec_ref(res);",
+      "    lean_finalize_for_exit_with_code(1);",
       "    return 1;",
       "  }"]
     emitLn "}"

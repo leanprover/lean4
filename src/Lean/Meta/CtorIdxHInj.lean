@@ -55,15 +55,16 @@ where
       mvarId.refl
 
 
-builtin_initialize registerReservedNamePredicate fun env n =>
+builtin_initialize registerReservedNamePredicate (· == "hinj") fun env n =>
   match n with
-  | .str p "hinj" => (isCtorIdxCore? env p).isSome
+  | .str p "hinj" => (isCtorIdxCore? env p).isSome && env.contains p
   | _ => false
 
 builtin_initialize
   registerReservedNameAction fun name => do
     let .str p "hinj" := name | return false
     let some indVal := isCtorIdxCore? (← getEnv) p | return false
+    unless (← getEnv).contains p do return false
     MetaM.run' do
     realizeConst p name do
       let thmVal ← mkHInjectiveTheorem? name indVal

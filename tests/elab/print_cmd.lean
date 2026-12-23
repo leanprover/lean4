@@ -91,17 +91,15 @@ rules:
 
 /-! Recursive inductive predicate, with indices and parameters -/
 /--
-info: recursor Acc.rec.{u_1, u} {α : Sort u} {r : α → α → Prop} {motive : (a : α) → Acc r a → Sort u_1}
-  (intro : (x : α) → (h : ∀ (y : α), r y x → Acc r y) → ((y : α) → (a : r y x) → motive y ⋯) → motive x ⋯) {a✝ : α}
+info: recursor Acc.rec.{u} {α : Sort u} {r : α → α → Prop} {motive : (a : α) → Acc r a → Prop}
+  (intro : ∀ (x : α) (h : ∀ (y : α), r y x → Acc r y), (∀ (y : α) (a : r y x), motive y ⋯) → motive x ⋯) {a✝ : α}
   (t : Acc r a✝) : motive a✝ t
 number of parameters: 2 (positions 1–2)
 number of motives: 1 (position 3)
 number of minor premises: 1 (position 4)
 number of indices: 1 (position 5)
 major premise position: 6
-rules:
-  Acc.rec intro (Acc.intro x h)
-    ==> intro x h fun y a => Acc.rec intro (h y a)
+rules: (none)
 -/
 #guard_msgs in #print Acc.rec
 
@@ -249,8 +247,8 @@ number of minor premises: 3 (positions 4–6)
 number of indices: 0
 major premise position: 7
 rules:
-  Nested.rec mk vnil vcons (Nested.mk xs)
-    ==> mk xs (Nested.rec_1 mk vnil vcons xs)
+  Nested.rec mk vnil (@vcons) (Nested.mk xs)
+    ==> mk xs (Nested.rec_1 mk vnil (@vcons) xs)
 -/
 #guard_msgs in #print Nested.rec
 /--
@@ -267,10 +265,10 @@ number of minor premises: 3 (positions 4–6)
 number of indices: 1 (position 7)
 major premise position: 8
 rules:
-  Nested.rec_1 mk vnil vcons MyVect.vnil
+  Nested.rec_1 mk vnil (@vcons) MyVect.vnil
     ==> vnil
-  Nested.rec_1 mk vnil vcons (MyVect.vcons x xs)
-    ==> vcons x xs (Nested.rec mk vnil vcons x) (Nested.rec_1 mk vnil vcons xs)
+  Nested.rec_1 mk vnil (@vcons) (MyVect.vcons x xs)
+    ==> vcons x xs (Nested.rec mk vnil (@vcons) x) (Nested.rec_1 mk vnil (@vcons) xs)
 -/
 #guard_msgs in #print Nested.rec_1
 

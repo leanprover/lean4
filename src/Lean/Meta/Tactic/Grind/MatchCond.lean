@@ -309,6 +309,7 @@ where
     if root.ctor then
       let some ctorLhs ← isConstructorApp? root.self | return none
       let some ctorRhs ← isConstructorApp? rhs | return none
+      unless (← isLargeEliminating ctorLhs.induct) do return none
       -- See comment on `shareCommon` above.
       -- Recall that `match`-expression conditions always have `False` as their conclusion.
       let h ← mkNoConfusion (← getFalseExpr) h
@@ -323,6 +324,8 @@ where
             return some (mkApp h (← mkLambdaFVars xs hx))
           return none
     else if root.interpreted then
+      -- `rhs` may be a pattern variable, as in `3 ≍ x` from `(3, false) = (x, true)` (issue #16168).
+      unless (← isLitValue rhs) do return none
       if (← normLitValue root.self) != (← normLitValue rhs) then
         let hne ← mkDecideProof (mkNot (← mkEq root.self rhs))
         return some (mkApp hne h)

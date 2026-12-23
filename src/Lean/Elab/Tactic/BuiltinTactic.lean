@@ -426,11 +426,7 @@ where
   match stx with
   | `(tactic| clear $hs*) => do
     let fvarIds ← getFVarIds hs
-    let fvarIds ← withMainContext <| sortFVarIds fvarIds
-    for fvarId in fvarIds.reverse do
-      withMainContext do
-        let mvarId ← (← getMainGoal).clear fvarId
-        replaceMainGoal [mvarId]
+    liftMetaTactic1 (·.clearMany fvarIds)
   | _ => throwUnsupportedSyntax
 
 @[builtin_tactic Lean.Parser.Tactic.clearValue] def evalClearValue : Tactic := fun stx => do

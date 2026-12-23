@@ -48,6 +48,7 @@ extern "C" {
 #define LEAN_CLOSURE_MAX_ARGS      16
 #define LEAN_OBJECT_SIZE_DELTA     8
 #define LEAN_MAX_SMALL_OBJECT_SIZE 4096
+#define LEAN_MAX_SMALL_NAT         (SIZE_MAX >> 1)
 
 #ifdef _MSC_VER
 #define LEAN_ALLOCA(s) _alloca(s)
@@ -1125,12 +1126,23 @@ static inline b_lean_obj_res lean_array_uget_borrowed(b_lean_obj_arg a, size_t i
     return lean_array_get_core(a, i);
 }
 
+/* These operations require i < a.size. Since the size fits in a scalar Nat,
+   so do the index and its successor. */
+static inline size_t lean_unbox_array_idx(b_lean_obj_arg i) {
+    assert(lean_is_scalar(i));
+    LEAN_ASSUME(((size_t)i & 1) == 1);
+    size_t idx = lean_unbox(i);
+    assert(idx < LEAN_MAX_SMALL_NAT);
+    LEAN_ASSUME(idx < LEAN_MAX_SMALL_NAT);
+    return idx;
+}
+
 static inline lean_obj_res lean_array_fget(b_lean_obj_arg a, b_lean_obj_arg i) {
-    return lean_array_uget(a, lean_unbox(i));
+    return lean_array_uget(a, lean_unbox_array_idx(i));
 }
 
 static inline lean_obj_res lean_array_fget_borrowed(b_lean_obj_arg a, b_lean_obj_arg i) {
-    return lean_array_get_core(a, lean_unbox(i));
+    return lean_array_get_core(a, lean_unbox_array_idx(i));
 }
 
 LEAN_EXPORT lean_obj_res lean_array_get_panic(lean_obj_arg def_val);
@@ -1196,7 +1208,7 @@ static inline lean_object * lean_array_uset(lean_obj_arg a, size_t i, lean_obj_a
 }
 
 static inline lean_object * lean_array_fset(lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
-    return lean_array_uset(a, lean_unbox(i), v);
+    return lean_array_uset(a, lean_unbox_array_idx(i), v);
 }
 
 LEAN_EXPORT lean_obj_res lean_array_set_panic(lean_obj_arg a, lean_obj_arg v);
@@ -1232,7 +1244,7 @@ static inline lean_object * lean_array_uswap(lean_obj_arg a, size_t i, size_t j)
 }
 
 static inline lean_object * lean_array_fswap(lean_obj_arg a, b_lean_obj_arg i, b_lean_obj_arg j) {
-    return lean_array_uswap(a, lean_unbox(i), lean_unbox(j));
+    return lean_array_uswap(a, lean_unbox_array_idx(i), lean_unbox_array_idx(j));
 }
 
 static inline lean_object * lean_array_swap(lean_obj_arg a, b_lean_obj_arg i, b_lean_obj_arg j) {
@@ -1981,8 +1993,6 @@ static inline lean_object * lean_set_external_data(lean_object * o, void * data)
 }
 
 /* Natural numbers */
-
-#define LEAN_MAX_SMALL_NAT (SIZE_MAX >> 1)
 
 LEAN_EXPORT lean_object * lean_nat_big_succ(lean_object * a);
 LEAN_EXPORT lean_object * lean_nat_big_add(lean_object * a1, lean_object * a2);

@@ -12,6 +12,8 @@ import Lean.Data.Name
 import Std.Data.HashMap.Basic
 import Std.Data.HashSet.Basic
 import Init.Data.Array.QSort
+import Init.Data.ByteArray.Extra
+import Init.Data.Nat.Log2
 import Init.While
 import Init.Omega
 import Init.Data.Array.Lemmas
@@ -411,23 +413,65 @@ structure SortElem (cands : Array (Nat × ConstTrie α)) where
   c : {c // IsCandChild cands c}
 
 /--
+Before sorting a wide node, group its children approximately by the low bits of their key hashes.
+A bucket can be skipped if it contains just one child or if all its modules share an import.
+Collisions can only force extra work. Use a power of two with at least four buckets per child.
+-/
+@[inline] def bucketCount (total : Nat) : Nat :=
+  1 <<< (total.log2 + 3)
+
+@[inline] def bucketIdx (hash : UInt64) (n : Nat) : Nat :=
+  (hash &&& (n.toUInt64 - 1)).toNat
+
+/--
+A fresh bucket contains 255. Intersect the low seven bits of the modules' coverage masks.
+Reserve 128 for a single child without any such bits. A second child clears that flag.
+-/
+@[inline] def updateMask (old mask : UInt8) : UInt8 :=
+  if old == 255 && mask == 0 then 128 else old &&& mask
+
+@[inline] def addMask (mask : UInt8) (masks : ByteArray) (c : ConstTrie α) : ByteArray :=
+  let i := bucketIdx c.key.hash masks.size
+  if h : i < masks.size then masks.set i (updateMask masks[i] mask) h else masks
+
+def childMasks (cands : Array (Nat × ConstTrie α)) (covered : Array UInt64) (n : Nat) :
+    ByteArray :=
+  cands.foldl (init := ByteArray.replicate n 255) fun masks p =>
+    p.2.children.foldl (addMask (covered[p.1]!.toUInt8 &&& 127)) masks
+
+@[inline] def needsCheck (masks : ByteArray) (hash : UInt64) : Bool :=
+  if masks.isEmpty then true else
+    let i := bucketIdx hash masks.size
+    if h : i < masks.size then masks[i] == 0 else true
+
+@[inline] def masksFor (cands : Array (Nat × ConstTrie α)) (covered : Array UInt64) (total : Nat) :
+    ByteArray :=
+  if covered.isEmpty || total < 64 then ByteArray.empty
+  else childMasks cands covered (bucketCount total)
+
+/--
 Folds over the children of `cands`, the nodes of several modules for one name prefix, grouped by
 key in key hash order. `single` receives a child whose key occurs in only one of the modules,
-`multi` the children sharing a key, with their module indices in module order.
+`multi` the children sharing a key, with their module indices in module order. With a nonempty
+`covered`, groups that cannot contain an unchecked duplicate may be skipped.
 -/
 @[inline] def foldChildGroups (cands : Array (Nat × ConstTrie α)) (init : σ)
     (single : σ → Nat → ConstTrie α → σ)
     (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
-      (∀ x ∈ g, IsCandChild cands x.2) → σ) : σ := Id.run do
+      (∀ x ∈ g, IsCandChild cands x.2) → σ) (covered : Array UInt64 := #[]) : σ := Id.run do
   -- Flatten the candidates' children with their key hashes so that sort comparisons stay within
   -- the flattened elements, then sort by (hash, module order).
   let mut total := 0
   for (_, t) in cands do
     total := total + t.children.size
+  let masks := masksFor cands covered total
   let mut all : Array (SortElem cands) := .mkEmpty total
   for h : p in cands do
     for h' : c in p.2.children do
-      all := all.push ⟨c.key.hash, p.1, ⟨c, p, h, h'⟩⟩
+      let hash := c.key.hash
+      all := if needsCheck masks hash then
+        all.push ⟨hash, p.1, ⟨c, p, h, h'⟩⟩
+      else all
   let sorted := all.qsort fun a b => a.hash < b.hash || (a.hash == b.hash && a.idx < b.idx)
   return go sorted 0 init
 where
@@ -531,7 +575,7 @@ def collectDupsAux (covered : Array UInt64) (key : Name)
     acc := acc.push { name := key, entries }
   -- no duplicate can hide below a single-module subtree, so those are skipped without a visit
   return foldChildGroups cands acc (fun acc _ _ => acc)
-    (fun acc g _ _ => collectDupsAux covered g[0]!.2.key g acc)
+    (fun acc g _ _ => collectDupsAux covered g[0]!.2.key g acc) covered
 termination_by maxSize cands
 decreasing_by exact maxSize_lt ‹_› ‹_›
 

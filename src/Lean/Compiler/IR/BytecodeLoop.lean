@@ -552,13 +552,7 @@ c_fn natSub fp a0 a1 := "(uint64_t)lean_nat_sub((lean_object *)#2, (lean_object 
 c_fn natDecEq fp a0 a1 := "(uint64_t)lean_nat_dec_eq((lean_object *)#2, (lean_object *)#3)"
 c_fn natDecLt fp a0 a1 := "(uint64_t)lean_nat_dec_lt((lean_object *)#2, (lean_object *)#3)"
 c_fn natDecLe fp a0 a1 := "(uint64_t)lean_nat_dec_le((lean_object *)#2, (lean_object *)#3)"
-c_fn uint32Add fp a0 a1 := "(uint64_t)lean_uint32_add((uint32_t)#2, (uint32_t)#3)"
-c_fn uint32Sub fp a0 a1 := "(uint64_t)lean_uint32_sub((uint32_t)#2, (uint32_t)#3)"
-c_fn uint32DecEq fp a0 a1 := "(uint64_t)lean_uint32_dec_eq((uint32_t)#2, (uint32_t)#3)"
-c_fn uint32DecLt fp a0 a1 := "(uint64_t)lean_uint32_dec_lt((uint32_t)#2, (uint32_t)#3)"
 c_fn uint32ToNat fp a0 := "(uint64_t)lean_uint32_to_nat((uint32_t)#2)"
-c_fn uint64DecEq fp a0 a1 := "(uint64_t)lean_uint64_dec_eq(#2, #3)"
-c_fn uint64DecLt fp a0 a1 := "(uint64_t)lean_uint64_dec_lt(#2, #3)"
 c_fn unboxUInt64 fp a0 := "(uint64_t)lean_unbox_uint64((lean_object *)#2)"
 c_fn boxUInt64 fp a0 := "(uint64_t)lean_box_uint64(#2)"
 c_fn arrayGetSize fp a0 := "(uint64_t)lean_array_get_size((lean_object *)#2)"
@@ -570,18 +564,6 @@ c_fn stringLength fp a0 := "(uint64_t)lean_string_length((lean_object *)#2)"
 c_fn natMul fp a0 a1 := "(uint64_t)lean_nat_mul((lean_object *)#2, (lean_object *)#3)"
 c_fn natMod fp a0 a1 := "(uint64_t)lean_nat_mod((lean_object *)#2, (lean_object *)#3)"
 c_fn intDecEq fp a0 a1 := "(uint64_t)lean_int_dec_eq((lean_object *)#2, (lean_object *)#3)"
-c_fn uint32Mul fp a0 a1 := "(uint64_t)lean_uint32_mul((uint32_t)#2, (uint32_t)#3)"
-c_fn uint32ShiftRight fp a0 a1 := "(uint64_t)lean_uint32_shift_right((uint32_t)#2, (uint32_t)#3)"
-c_fn uint32DecLe fp a0 a1 := "(uint64_t)lean_uint32_dec_le((uint32_t)#2, (uint32_t)#3)"
-c_fn uint64Add fp a0 a1 := "(uint64_t)lean_uint64_add(#2, #3)"
-c_fn uint64Mul fp a0 a1 := "(uint64_t)lean_uint64_mul(#2, #3)"
-c_fn uint64Xor fp a0 a1 := "(uint64_t)lean_uint64_xor(#2, #3)"
-c_fn uint64ShiftRight fp a0 a1 := "(uint64_t)lean_uint64_shift_right(#2, #3)"
-c_fn uint64ToUSize fp a0 := "(uint64_t)lean_uint64_to_usize(#2)"
-c_fn usizeAdd fp a0 a1 := "(uint64_t)lean_usize_add((size_t)#2, (size_t)#3)"
-c_fn usizeSub fp a0 a1 := "(uint64_t)lean_usize_sub((size_t)#2, (size_t)#3)"
-c_fn usizeLAnd fp a0 a1 := "(uint64_t)lean_usize_land((size_t)#2, (size_t)#3)"
-c_fn usizeDecLt fp a0 a1 := "(uint64_t)lean_usize_dec_lt((size_t)#2, (size_t)#3)"
 c_fn usizeOfNat fp a0 := "(uint64_t)lean_usize_of_nat((lean_object *)#2)"
 c_fn arrayUGetBorrowed fp a0 a1 :=
   "(uint64_t)lean_array_uget_borrowed((lean_object *)#2, (size_t)#3)"
@@ -737,31 +719,27 @@ closure is consumed as by `lean_apply_m`. -/
   linkCall s := s.withResult (Raw.linkCall s.fp (s.ip - rtLinkOff))
   unreachable s := Raw.unreachable s.fp
   prim s p x :=
+    let u32 i := (x i).toUInt32
+    let usize i := (x i).toUSize
     s.withResult <| match p with
       | .natAdd => Raw.natAdd s.fp (x 0) (x 1) | .natSub => Raw.natSub s.fp (x 0) (x 1)
       | .natDecEq => Raw.natDecEq s.fp (x 0) (x 1) | .natDecLt => Raw.natDecLt s.fp (x 0) (x 1)
-      | .natDecLe => Raw.natDecLe s.fp (x 0) (x 1) | .uint32Add => Raw.uint32Add s.fp (x 0) (x 1)
-      | .uint32Sub => Raw.uint32Sub s.fp (x 0) (x 1)
-      | .uint32DecEq => Raw.uint32DecEq s.fp (x 0) (x 1)
-      | .uint32DecLt => Raw.uint32DecLt s.fp (x 0) (x 1)
-      | .uint32ToNat => Raw.uint32ToNat s.fp (x 0)
-      | .uint64DecEq => Raw.uint64DecEq s.fp (x 0) (x 1)
-      | .uint64DecLt => Raw.uint64DecLt s.fp (x 0) (x 1)
+      | .natDecLe => Raw.natDecLe s.fp (x 0) (x 1) | .uint32Add => (u32 0 + u32 1).toUInt64
+      | .uint32Sub => (u32 0 - u32 1).toUInt64 | .uint32DecEq => toU64 (u32 0 == u32 1)
+      | .uint32DecLt => toU64 (u32 0 < u32 1) | .uint32ToNat => Raw.uint32ToNat s.fp (x 0)
+      | .uint64DecEq => toU64 (x 0 == x 1) | .uint64DecLt => toU64 (x 0 < x 1)
       | .unboxUInt64 => Raw.unboxUInt64 s.fp (x 0) | .boxUInt64 => Raw.boxUInt64 s.fp (x 0)
       | .arrayGetSize => Raw.arrayGetSize s.fp (x 0)
       | .arrayGetBorrowed => Raw.arrayGetBorrowed s.fp (x 0) (x 1) (x 2)
       | .arrayFGetBorrowed => Raw.arrayFGetBorrowed s.fp (x 0) (x 1)
       | .stringLength => Raw.stringLength s.fp (x 0) | .natMul => Raw.natMul s.fp (x 0) (x 1)
       | .natMod => Raw.natMod s.fp (x 0) (x 1) | .intDecEq => Raw.intDecEq s.fp (x 0) (x 1)
-      | .uint32Mul => Raw.uint32Mul s.fp (x 0) (x 1)
-      | .uint32ShiftRight => Raw.uint32ShiftRight s.fp (x 0) (x 1)
-      | .uint32DecLe => Raw.uint32DecLe s.fp (x 0) (x 1)
-      | .uint64Add => Raw.uint64Add s.fp (x 0) (x 1) | .uint64Mul => Raw.uint64Mul s.fp (x 0) (x 1)
-      | .uint64Xor => Raw.uint64Xor s.fp (x 0) (x 1)
-      | .uint64ShiftRight => Raw.uint64ShiftRight s.fp (x 0) (x 1)
-      | .uint64ToUSize => Raw.uint64ToUSize s.fp (x 0) | .usizeAdd => Raw.usizeAdd s.fp (x 0) (x 1)
-      | .usizeSub => Raw.usizeSub s.fp (x 0) (x 1) | .usizeLAnd => Raw.usizeLAnd s.fp (x 0) (x 1)
-      | .usizeDecLt => Raw.usizeDecLt s.fp (x 0) (x 1) | .usizeOfNat => Raw.usizeOfNat s.fp (x 0)
+      | .uint32Mul => (u32 0 * u32 1).toUInt64 | .uint32ShiftRight => (u32 0 >>> u32 1).toUInt64
+      | .uint32DecLe => toU64 (u32 0 ≤ u32 1) | .uint64Add => x 0 + x 1 | .uint64Mul => x 0 * x 1
+      | .uint64Xor => x 0 ^^^ x 1 | .uint64ShiftRight => x 0 >>> x 1
+      | .uint64ToUSize => (usize 0).toUInt64 | .usizeAdd => (usize 0 + usize 1).toUInt64
+      | .usizeSub => (usize 0 - usize 1).toUInt64 | .usizeLAnd => (usize 0 &&& usize 1).toUInt64
+      | .usizeDecLt => toU64 (usize 0 < usize 1) | .usizeOfNat => Raw.usizeOfNat s.fp (x 0)
       | .arrayUGetBorrowed => Raw.arrayUGetBorrowed s.fp (x 0) (x 1)
       | .arrayUSet => Raw.arrayUSet s.fp (x 0) (x 1) (x 2)
       | .arraySet => Raw.arraySet s.fp (x 0) (x 1) (x 2)

@@ -9,7 +9,6 @@ Author: Sofia Rodrigues
 #include <limits>
 #include <memory>
 #include <new>
-#include <string>
 #include "runtime/uv/system.h"
 #include "runtime/uv/util.h"
 #if !defined(LEAN_WINDOWS)
@@ -118,13 +117,9 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_cpu_info() {
     return lean_io_result_mk_ok(lean_cpu_infos);
 }
 
-// Read a path out of a libuv getter that writes into a caller-supplied buffer.
-//
-// A path is not bounded by `PATH_MAX`: a directory nested past it is reachable by relative `chdir`,
-// and the bound is 1024 on macOS against 4096 on Linux, so a fixed buffer makes the same directory
-// work on one platform and fail on the other. libuv reports a buffer that is too small as
-// `UV_ENOBUFS`, setting `*size` to what it needs; `uv_cwd` on POSIX instead forwards `getcwd`'s
-// `UV_ERANGE` without setting `*size`, so that case grows the buffer itself.
+// Reads a path from a libuv getter, growing the buffer until it fits: `PATH_MAX` does not bound a
+// working directory reached by relative `chdir`. libuv reports a short buffer as `UV_ENOBUFS` with
+// the size it needs, except `uv_cwd` on POSIX, which forwards `getcwd`'s `UV_ERANGE` with no size.
 static lean_obj_res uv_read_path(int (*get)(char*, size_t*)) {
     size_t capacity = PATH_MAX;
 
@@ -525,8 +520,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_real_path(b_obj_arg path) {
 }
 
 // Std.Internal.UV.System.readDir : @& ByteArray → IO (Array (ByteArray × UInt8))
-// Entry kinds, shared with `lstatKind`: 0 not recorded (for `lstatKind`: missing), 1 file,
-// 2 directory, 3 symbolic link, 4 anything else.
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
     std::string path_str;
 
@@ -542,7 +535,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
         return io_result_mk_path_error(result, path);
     }
 
-    // libuv leaves out `.` and `..`.
     lean_object* entries = lean_alloc_array(0, result);
     uv_dirent_t entry;
 

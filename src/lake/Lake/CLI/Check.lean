@@ -15,7 +15,6 @@ public import Lean.Data.Json.FromToJson
 import Lean.Environment
 import Lean.Replay
 import Init.Data.String.Search
-import Init.Data.String.Lossy
 import Init.Data.String.TakeDrop
 import Init.Data.ToString.Macro
 import Init.System.IO

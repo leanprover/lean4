@@ -9,7 +9,6 @@ prelude
 public import Std.Time
 public import Std.Internal.UV.System
 public import Std.Data.HashMap
-public import Init.Data.String.Lossy
 
 public section
 

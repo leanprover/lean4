@@ -119,12 +119,12 @@ end PProd
 section Prod
 
 variable {β : Type v} [CompleteLattice β]
+variable {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
 /-- The order on `α × β` is the order on `α ×' β` at the two components. -/
 private theorem prod_le_iff (p q : α × β) :
     p ⊑ q ↔ (⟨p.fst, p.snd⟩ : α ×' β) ⊑ ⟨q.fst, q.snd⟩ := Iff.rfl
 
-instance {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
-    (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] :
+instance (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] :
     PreservesSup (Prod.map f g) where
   map_sup s := by
     show (f (CompleteLattice.sup s).1, g (CompleteLattice.sup s).2) = _
@@ -173,6 +173,7 @@ instance (a : Unit) : PreservesSup (meet a) where
 namespace PreservesSup
 
 variable {β : Type v} [CompleteLattice β]
+variable {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
 
 /-- `upperAdjoint f b` is the least upper bound of `{x | f x ⊑ b}` by definition. -/
 theorem upperAdjoint_spec (f : α → β) (b : β) : is_sup (fun x : α => f x ⊑ b) (upperAdjoint f b) :=
@@ -221,7 +222,6 @@ theorem upperAdjoint_comp_apply {ε : Type w} (f : α → β) [PreservesSup f] (
     exact h e
 
 theorem upperAdjoint_prodMap_fst
-    {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
     (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] (E : γ × δ) :
     (upperAdjoint (Prod.map f g) E).fst = upperAdjoint f E.fst := by
   apply PartialOrder.rel_antisymm
@@ -238,7 +238,6 @@ theorem upperAdjoint_prodMap_fst
     exact h.left
 
 theorem upperAdjoint_prodMap_snd
-    {γ : Type w₁} {δ : Type w₂} [CompleteLattice γ] [CompleteLattice δ]
     (f : α → γ) (g : β → δ) [PreservesSup f] [PreservesSup g] (E : γ × δ) :
     (upperAdjoint (Prod.map f g) E).snd = upperAdjoint g E.snd := by
   apply PartialOrder.rel_antisymm

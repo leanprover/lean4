@@ -1657,8 +1657,9 @@ template<typename T> static std::string shortest_decimal(T a) {
     for (int digits = 1; digits < std::numeric_limits<T>::max_digits10; digits++) {
         snprintf(buf, sizeof(buf), "%.*e", digits - 1, static_cast<double>(a));
         if (reads_back(buf, a)) return buf;
-        // Above a power of two, floats are twice as far apart as below it.  So the next decimal can
-        // read back as `a` even though the closest one, which is below `a`, does not.
+        // If `a` is a power of two, its neighbour away from zero is twice as far off as the one
+        // towards zero.  So the decimal just beyond `a` can read back as `a` even when the closest
+        // decimal, just short of `a`, does not.
         std::string next = buf;
         if (next_decimal(next) && reads_back(next.c_str(), a)) return next;
     }
@@ -1684,10 +1685,10 @@ template<typename T> static std::string float_to_string(T a) {
     for (size_t i = 0; i < e; i++)
         if ('0' <= decimal[i] && decimal[i] <= '9') digits += decimal[i];
     int exp = std::stoi(decimal.substr(e + 1));
-    // the value is `0.<digits> * 10^point`
     int n = static_cast<int>(digits.size());
+    // the value is `0.<digits> * 10^point`
     int point = exp + 1;
-    if (point <= -4 || point > 16) {
+    if (exp < -4 || exp >= 16) {
         out += digits[0];
         if (n > 1) {
             out += '.';

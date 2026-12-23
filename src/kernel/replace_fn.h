@@ -158,6 +158,10 @@ class replace_rec_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, offset, shared);
+    }
+
+    expr visit(expr const & e, unsigned offset, bool shared) {
         if (optional<expr> r = m_f(e, offset)) {
             return save_result(e, offset, std::move(*r), shared);
         } else {
@@ -193,7 +197,12 @@ class replace_rec_fn {
 public:
     replace_rec_fn(F const & f, S const & skip, bool use_cache):m_f(f), m_skip(skip), m_use_cache(use_cache) {}
 
-    expr operator()(expr const & e) { return apply(e, 0); }
+    expr operator()(expr const & e) {
+        // The root can only occur once in its own traversal.
+        if (m_skip(e, 0))
+            return e;
+        return visit(e, 0, false);
+    }
 };
 
 /** \brief `replace` for a statically known `f`, avoiding the `std::function` indirection at every visited node.

@@ -35,7 +35,10 @@ class replace_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, shared);
+    }
 
+    expr visit(expr const & e, bool shared) {
         lean_inc(e.raw());
         lean_inc_ref(m_f);
         lean_object * r = lean_apply_1(m_f, e.raw());
@@ -74,7 +77,7 @@ class replace_fn {
     }
 public:
     replace_fn(lean_object * f):m_f(f) {}
-    expr operator()(expr const & e) { return apply(e); }
+    expr operator()(expr const & e) { return visit(e, false); }
 };
 
 extern "C" LEAN_EXPORT obj_res lean_replace_expr(b_obj_arg f, b_obj_arg e) {
@@ -131,7 +134,7 @@ class instantiate_level_params_fn {
         return same ? e : mk_const(const_name(e), levels(new_ls));
     }
 
-    expr apply(expr const & e) {
+    LEAN_ALWAYS_INLINE expr apply(expr const & e) {
         // cheaper than consulting the cache
         if (!has_param_univ(e))
             return e;
@@ -142,7 +145,10 @@ class instantiate_level_params_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, shared);
+    }
 
+    expr visit(expr const & e, bool shared) {
         switch (e.kind()) {
         case expr_kind::Const:
             return save_result(e, instantiate_const(e), shared);
@@ -175,7 +181,7 @@ class instantiate_level_params_fn {
     }
 public:
     instantiate_level_params_fn(b_obj_arg ps, b_obj_arg us):m_ps(ps), m_us(us) {}
-    expr operator()(expr const & e) { return apply(e); }
+    expr operator()(expr const & e) { return has_param_univ(e) ? visit(e, false) : e; }
 };
 
 /* instantiateLevelParamsImpl (e : @& Expr) (paramNames : @& List Name) (lvls : @& List Level) : Expr */

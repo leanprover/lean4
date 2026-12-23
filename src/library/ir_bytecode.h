@@ -60,7 +60,20 @@ static inline u64 * bc_header(u64 * fp) { return reinterpret_cast<u64 *>(reinter
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
+/* Windows charges a process for its committed memory, so the first access to a chunk of a value stack
+   commits the chunk. */
+static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
+    EXCEPTION_RECORD * r = info->ExceptionRecord;
+    if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !g_bc_stack) return EXCEPTION_CONTINUE_SEARCH;
+    u64 addr = r->ExceptionInformation[1];
+    if (addr - reinterpret_cast<u64>(g_bc_stack) >= BC_STACK_SIZE - BC_STACK_GUARD ||
+        !VirtualAlloc(reinterpret_cast<void *>(addr & ~(BC_STACK_CHUNK - 1)), BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE))
+        return EXCEPTION_CONTINUE_SEARCH;
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
 static void * bc_reserve_stack() {
+    static void * const handler = AddVectoredExceptionHandler(1, bc_commit_chunk);
+    if (!handler) return nullptr;
     // another thread can take the aligned address between the release and the second reservation
     for (int i = 0; i < 16; i++) {
         void * p = VirtualAlloc(nullptr, 2 * BC_STACK_SIZE, MEM_RESERVE, PAGE_NOACCESS);
@@ -76,17 +89,6 @@ static void * bc_reserve_stack() {
     return nullptr;
 }
 static void bc_release_stack(void * s) { VirtualFree(s, 0, MEM_RELEASE); }
-/* Windows charges a process for its committed memory, so the first access to a chunk of a value stack
-   commits the chunk. */
-static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
-    EXCEPTION_RECORD * r = info->ExceptionRecord;
-    if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !g_bc_stack) return EXCEPTION_CONTINUE_SEARCH;
-    u64 addr = r->ExceptionInformation[1];
-    if (addr - reinterpret_cast<u64>(g_bc_stack) >= BC_STACK_SIZE - BC_STACK_GUARD ||
-        !VirtualAlloc(reinterpret_cast<void *>(addr & ~(BC_STACK_CHUNK - 1)), BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE))
-        return EXCEPTION_CONTINUE_SEARCH;
-    return EXCEPTION_CONTINUE_EXECUTION;
-}
 #else
 static void * bc_reserve_stack() {
     void * p = mmap(nullptr, 2 * BC_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
@@ -261,9 +263,6 @@ struct bc_state {
         m_link_op = lean_bc_link_op(box(0));
         g_bc_fn_table = new bc_fn *[BC_MAX_FNS];
         bc_rt_table = static_cast<bc_rt *>(calloc(BC_MAX_FNS, sizeof(bc_rt)));
-#ifdef LEAN_WINDOWS
-        AddVectoredExceptionHandler(1, bc_commit_chunk);
-#endif
     }
 };
 static bc_state * g_bc = nullptr; // set by the first call of `bc_init`

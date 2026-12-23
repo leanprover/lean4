@@ -25,6 +25,11 @@ private def check (p : Bool) : IO Unit := do
   check (t.abstractRange (2^80) xs == expected)
   check (t.abstractRange 2 xs ==
     mkLambda `a .default (mkBVar 1) (mkApp4 f (mkBVar 1) (mkBVar 2) z (mkBVar 0)))
+  check (t.abstractRange 1 xs ==
+    mkLambda `a .default (mkBVar 0) (mkApp4 f m (mkBVar 1) z (mkBVar 0)))
+  check (t.abstract #[m] ==
+    mkLambda `a .default x (mkApp4 f (mkBVar 1) x z (mkBVar 0)))
+  check (unsafe ptrEq (m.abstract #[x]) m)
   check (unsafe ptrEq (t.abstract #[]) t)
   check (unsafe ptrEq (t.abstractRange 0 xs) t)
   check (unsafe ptrEq (u.abstract xs) u)

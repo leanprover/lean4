@@ -36,6 +36,18 @@ static object * lean_expr_abstract_core(object * e0, size_t n, object * subst) {
         lean_inc(e0);
         return e0;
     }
+    if (n == 1) {
+        object * first = lean_array_get_core(subst, 0);
+        if (is_fvar_core(first)) {
+            unsigned h = hash(TO_REF(expr, first));
+            expr r = replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
+                    if (is_fvar(m) && hash(m) == h && fvar_name(m) == fvar_name_core(first))
+                        return some_expr(mk_bvar(offset));
+                    return none_expr();
+                }, true, [](expr const & m, unsigned) { return !has_fvar(m); });
+            return r.steal();
+        }
+    }
     expr r = replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
             bool fv = is_fvar(m);
             bool mv = is_mvar(m);

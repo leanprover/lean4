@@ -407,6 +407,7 @@ LEAN_THREAD_PTR(interpreter, g_interpreter);
 struct bc_fn;
 bool bc_enabled();
 bc_fn * bc_get(interpreter & interp, decl const & d);
+bool bc_eval_const(decl const & d, value & r);
 union value;
 value bc_invoke(bc_fn * f, value const * args, size_t n);
 /* the closure of `d` applied to `args` that enters `d` through bytecode, or `nullptr` */
@@ -992,8 +993,12 @@ private:
 
     /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
     value eval_decl_body(decl const & d) {
-        // the body of a constant has no loop and its value is cached, so its lowering costs more than it saves
-        if (m_caches->m_can_retain && bc_enabled() && decl_params(d).size() > 0) {
+        value r;
+        if (decl_params(d).size() == 0 && bc_enabled()) {
+            check_system();
+            if (bc_eval_const(d, r)) return r;
+        }
+        if (m_caches->m_can_retain && bc_enabled()) {
             if (bc_fn * f = bc_get(*this, d))
                 return bc_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, decl_params(d).size());
         }
@@ -1580,6 +1585,7 @@ void interpreter::leave_caches(caches * c) {
 #else
 bool bc_enabled() { return false; }
 bc_fn * bc_get(interpreter &, decl const &) { return nullptr; }
+bool bc_eval_const(decl const &, value &) { return false; }
 value bc_invoke(bc_fn *, value const *, size_t) { lean_unreachable(); }
 object * bc_mk_closure(interpreter &, decl const &, unsigned, object **) { return nullptr; }
 /* the symbols that `Lean.IR.BytecodeLoop` and `Lean.IR.BytecodeLower` refer to; nothing calls them */

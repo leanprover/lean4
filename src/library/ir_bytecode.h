@@ -123,6 +123,9 @@ struct bc_helpers {
     static u64 load(u64 site, u64 * fp);
     static u64 pap(u64 site, u64 * fp);
     static void sync_consts(interpreter & i, u64 * hdr);
+    static u64 eval_load(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) { return g_interpreter->load(TO_REF(name, fn), mod, to_type(ty)).m_num; }
+    static u64 eval_call(b_obj_arg fn, b_obj_arg mod, u64 args, size_t n) { return g_interpreter->call_values(TO_REF(name, fn), mod, reinterpret_cast<value const *>(args), n).m_num; }
+    static u64 eval_pap(b_obj_arg fn, b_obj_arg mod, u64 args, size_t n) { return reinterpret_cast<u64>(g_interpreter->mk_pap(TO_REF(name, fn), mod, n, reinterpret_cast<object **>(args))); }
     static object * call_closure(bc_fn * f, elab_environment const & env, options const & opts, object * const * args, size_t n);
     static void set_closure_ctx(interpreter & i, object * cls);
 };
@@ -251,6 +254,8 @@ extern "C" uint8_t lean_bc_lower(uint32_t f, obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
 extern "C" uint8_t lean_bc_closure_ok(obj_arg d);
+extern "C" uint8_t lean_bc_can_eval(b_obj_arg b);
+extern "C" uint64_t lean_bc_eval_const(uint64_t fp, uint64_t top, b_obj_arg b);
 
 /* ---------------------------------------------------------------------------------------------
    Lowering of IR to bytecode */
@@ -383,6 +388,22 @@ bc_fn * bc_get(interpreter & interp, decl const & d) {
     c.link(f);
     return f->m_supported ? f : nullptr;
 }
+
+/* evaluates the constant `d` without bytecode, see `Lean.IR.BytecodeConst`; `false` if it cannot */
+bool bc_eval_const(decl const & d, value & r) {
+    object * b = decl_fun_body(d).raw();
+    if (!lean_bc_can_eval(b)) return false;
+    u64 * s;
+    try { s = bc_stack(); } catch (exception &) { return false; }
+    u64 fp = s[0], top = fp + 8 * decl_max_var(d).get_small_value();
+    if ((top & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT) bc_stack_overflow();
+    flet<u64> frame(s[0], top); // calls overwrite their arguments at `top` only after they have read them
+    r = value(lean_bc_eval_const(fp, top, b));
+    return true;
+}
+extern "C" uint64_t lean_bc_eval_load(uint64_t, b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) { return bc_helpers::eval_load(fn, mod, ty); }
+extern "C" uint64_t lean_bc_eval_call(b_obj_arg fn, b_obj_arg mod, uint64_t args, uint64_t n) { return bc_helpers::eval_call(fn, mod, args, n); }
+extern "C" uint64_t lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, uint64_t args, uint64_t n) { return bc_helpers::eval_pap(fn, mod, args, n); }
 
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args) {
     if (!lean_bc_closure_ok(d.to_obj_arg())) return nullptr;

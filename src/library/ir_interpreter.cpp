@@ -992,7 +992,8 @@ private:
 
     /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
     value eval_decl_body(decl const & d) {
-        if (m_caches->m_can_retain && bc_enabled()) {
+        // the body of a constant has no loop and its value is cached, so its lowering costs more than it saves
+        if (m_caches->m_can_retain && bc_enabled() && decl_params(d).size() > 0) {
             if (bc_fn * f = bc_get(*this, d))
                 return bc_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, decl_params(d).size());
         }

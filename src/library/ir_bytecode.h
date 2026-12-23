@@ -266,7 +266,8 @@ class bc_lowering {
             object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
             return is_scalar(cname.raw()) ? nullptr : lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
         }
-        if (!sym.m_native.m_addr) return nullptr;
+        // a function without a boxed version has only one address
+        if (!sym.m_native.m_boxed) return sym.m_native.m_addr;
         std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
         if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
         return lookup_symbol_in_cur_exe(sym_name.c_str());

@@ -1,12 +1,12 @@
 module
 
 public import LAsm.MemCfg.Impl.Semantics
-
-@[expose] public section
+import all LAsm.Impl.Ops
+import all LAsm.Ops
 
 namespace LAsm.MemCfg.Impl.Interp
 
-open LAsm.Impl
+@[expose] public section
 
 inductive Res (α : Type) : Type
   | ok (v : α)
@@ -77,160 +77,180 @@ def f32ToBits (x : Float32) : BitVec 32 :=
 def f64ToBits (x : Float) : BitVec 64 :=
   if x.isNaN then 0x7ff8000000000000#64 else x.toBits.toBitVec
 
-def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Interp argts → vars Ty.Interp ts
-  | _, .const c, () => (c, ())
+end
+
+private def interpOp {as ts : List Ty} :
+    Impl.Op as ts → vars Ty.Interp as → vars Ty.Interp ts
+  | .const c, () => (c, ())
   -- arithmetic
-  | _, .add, (a, b, ()) => (a + b, ())
-  | _, .sub, (a, b, ()) => (a - b, ())
-  | _, .mul, (a, b, ()) => (a * b, ())
-  | _, .sdiv, (a, b, ()) => (BitVec.sdiv a b, ())
-  | _, .neg, (a, ()) => (-a, ())
-  | _, .umulx, (a, b, ()) =>
+  | .add, (a, b, ()) => (a + b, ())
+  | .sub, (a, b, ()) => (a - b, ())
+  | .mul, (a, b, ()) => (a * b, ())
+  | .sdiv, (a, b, ()) => (BitVec.sdiv a b, ())
+  | .neg, (a, ()) => (-a, ())
+  | .umulx, (a, b, ()) =>
     let (lo, hi) := bvUmulx a b
     (lo, hi, ())
-  | _, .smulx, (a, b, ()) =>
+  | .smulx, (a, b, ()) =>
     let (lo, hi) := bvSmulx a b
     (lo, hi, ())
-  | _, .udiv, (a, b, ()) => (a / b, ())
-  | _, .srem, (a, b, ()) => (BitVec.srem a b, ())
-  | _, .urem, (a, b, ()) => (a % b, ())
-  | _, @Op.ashr w, (a, b, ()) => (BitVec.sshiftRight a (b.toNat % w.bits), ())
-  | _, @Op.lshr w, (a, b, ()) => (a >>> (b.toNat % w.bits), ())
-  | _, @Op.shl w, (a, b, ()) => (a <<< (b.toNat % w.bits), ())
-  | _, @Op.rotl w, (a, b, ()) => (BitVec.rotateLeft a (b.toNat % w.bits), ())
-  | _, @Op.rotr w, (a, b, ()) => (BitVec.rotateRight a (b.toNat % w.bits), ())
+  | .udiv, (a, b, ()) => (a / b, ())
+  | .srem, (a, b, ()) => (BitVec.srem a b, ())
+  | .urem, (a, b, ()) => (a % b, ())
+  | @Impl.Op.ashr w, (a, b, ()) => (BitVec.sshiftRight a (b.toNat % w.bits), ())
+  | @Impl.Op.lshr w, (a, b, ()) => (a >>> (b.toNat % w.bits), ())
+  | @Impl.Op.shl w, (a, b, ()) => (a <<< (b.toNat % w.bits), ())
+  | @Impl.Op.rotl w, (a, b, ()) => (BitVec.rotateLeft a (b.toNat % w.bits), ())
+  | @Impl.Op.rotr w, (a, b, ()) => (BitVec.rotateRight a (b.toNat % w.bits), ())
   -- bitwise for all base types
-  | _, .or, (a, b, ()) => (a ||| b, ())
-  | _, .xor, (a, b, ()) => (a ^^^ b, ())
-  | _, .and, (a, b, ()) => (a &&& b, ())
+  | .or, (a, b, ()) => (a ||| b, ())
+  | .xor, (a, b, ()) => (a ^^^ b, ())
+  | .and, (a, b, ()) => (a &&& b, ())
   -- float arithmetic
-  | _, @Op.fadd .Fp32, (a, b, ()) =>
+  | @Impl.Op.fadd .Fp32, (a, b, ()) =>
     (f32ToBits (Float32.ofBits (UInt32.ofBitVec a) + Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.fadd .Fp64, (a, b, ()) =>
+  | @Impl.Op.fadd .Fp64, (a, b, ()) =>
     (f64ToBits (Float.ofBits (UInt64.ofBitVec a) + Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.fsub .Fp32, (a, b, ()) =>
+  | @Impl.Op.fsub .Fp32, (a, b, ()) =>
     (f32ToBits (Float32.ofBits (UInt32.ofBitVec a) - Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.fsub .Fp64, (a, b, ()) =>
+  | @Impl.Op.fsub .Fp64, (a, b, ()) =>
     (f64ToBits (Float.ofBits (UInt64.ofBitVec a) - Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.fmul .Fp32, (a, b, ()) =>
+  | @Impl.Op.fmul .Fp32, (a, b, ()) =>
     (f32ToBits (Float32.ofBits (UInt32.ofBitVec a) * Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.fmul .Fp64, (a, b, ()) =>
+  | @Impl.Op.fmul .Fp64, (a, b, ()) =>
     (f64ToBits (Float.ofBits (UInt64.ofBitVec a) * Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.fdiv .Fp32, (a, b, ()) =>
+  | @Impl.Op.fdiv .Fp32, (a, b, ()) =>
     (f32ToBits (Float32.ofBits (UInt32.ofBitVec a) / Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.fdiv .Fp64, (a, b, ()) =>
+  | @Impl.Op.fdiv .Fp64, (a, b, ()) =>
     (f64ToBits (Float.ofBits (UInt64.ofBitVec a) / Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.ffma .Fp32, (a, b, c, ()) =>
+  | @Impl.Op.ffma .Fp32, (a, b, c, ()) =>
     (f32ToBits (Float32.fma (Float32.ofBits (UInt32.ofBitVec a))
       (Float32.ofBits (UInt32.ofBitVec b)) (Float32.ofBits (UInt32.ofBitVec c))), ())
-  | _, @Op.ffma .Fp64, (a, b, c, ()) =>
+  | @Impl.Op.ffma .Fp64, (a, b, c, ()) =>
     (f64ToBits (Float.fma (Float.ofBits (UInt64.ofBitVec a))
       (Float.ofBits (UInt64.ofBitVec b)) (Float.ofBits (UInt64.ofBitVec c))), ())
-  | _, @Op.fsqrt .Fp32, (a, ()) =>
+  | @Impl.Op.fsqrt .Fp32, (a, ()) =>
     (f32ToBits (Float32.ofBits (UInt32.ofBitVec a)).sqrt, ())
-  | _, @Op.fsqrt .Fp64, (a, ()) =>
+  | @Impl.Op.fsqrt .Fp64, (a, ()) =>
     (f64ToBits (Float.ofBits (UInt64.ofBitVec a)).sqrt, ())
-  | _, @Op.fneg .Fp32, (a, ()) => (a ^^^ 0x80000000#32, ())
-  | _, @Op.fneg .Fp64, (a, ()) => (a ^^^ 0x8000000000000000#64, ())
-  | _, @Op.fabs .Fp32, (a, ()) => (a &&& 0x7fffffff#32, ())
-  | _, @Op.fabs .Fp64, (a, ()) => (a &&& 0x7fffffffffffffff#64, ())
+  | @Impl.Op.fneg .Fp32, (a, ()) => (a ^^^ 0x80000000#32, ())
+  | @Impl.Op.fneg .Fp64, (a, ()) => (a ^^^ 0x8000000000000000#64, ())
+  | @Impl.Op.fabs .Fp32, (a, ()) => (a &&& 0x7fffffff#32, ())
+  | @Impl.Op.fabs .Fp64, (a, ()) => (a &&& 0x7fffffffffffffff#64, ())
   -- comparisons eq/ne for all types
-  | _, .eq, (a, b, ()) => (BitVec.ofBool (a == b), ())
-  | _, .ne, (a, b, ()) => (BitVec.ofBool (a != b), ())
+  | .eq, (a, b, ()) => (BitVec.ofBool (a == b), ())
+  | .ne, (a, b, ()) => (BitVec.ofBool (a != b), ())
   -- signed and unsigned int comparisons
-  | _, .sle, (a, b, ()) => (BitVec.ofBool (BitVec.sle a b), ())
-  | _, .slt, (a, b, ()) => (BitVec.ofBool (BitVec.slt a b), ())
-  | _, .sge, (a, b, ()) => (BitVec.ofBool (BitVec.sle b a), ())
-  | _, .sgt, (a, b, ()) => (BitVec.ofBool (BitVec.slt b a), ())
-  | _, .ule, (a, b, ()) => (BitVec.ofBool (BitVec.ule a b), ())
-  | _, .ult, (a, b, ()) => (BitVec.ofBool (BitVec.ult a b), ())
-  | _, .uge, (a, b, ()) => (BitVec.ofBool (BitVec.ule b a), ())
-  | _, .ugt, (a, b, ()) => (BitVec.ofBool (BitVec.ult b a), ())
+  | .sle, (a, b, ()) => (BitVec.ofBool (BitVec.sle a b), ())
+  | .slt, (a, b, ()) => (BitVec.ofBool (BitVec.slt a b), ())
+  | .sge, (a, b, ()) => (BitVec.ofBool (BitVec.sle b a), ())
+  | .sgt, (a, b, ()) => (BitVec.ofBool (BitVec.slt b a), ())
+  | .ule, (a, b, ()) => (BitVec.ofBool (BitVec.ule a b), ())
+  | .ult, (a, b, ()) => (BitVec.ofBool (BitVec.ult a b), ())
+  | .uge, (a, b, ()) => (BitVec.ofBool (BitVec.ule b a), ())
+  | .ugt, (a, b, ()) => (BitVec.ofBool (BitVec.ult b a), ())
   -- float comparisons
-  | _, @Op.feq .Fp32, (a, b, ()) =>
+  | @Impl.Op.feq .Fp32, (a, b, ()) =>
     (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) == Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.feq .Fp64, (a, b, ()) =>
+  | @Impl.Op.feq .Fp64, (a, b, ()) =>
     (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) == Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.fne .Fp32, (a, b, ()) =>
+  | @Impl.Op.fne .Fp32, (a, b, ()) =>
     (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) != Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.fne .Fp64, (a, b, ()) =>
+  | @Impl.Op.fne .Fp64, (a, b, ()) =>
     (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) != Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.funo .Fp32, (a, b, ()) =>
+  | @Impl.Op.funo .Fp32, (a, b, ()) =>
     (BitVec.ofBool ((Float32.ofBits (UInt32.ofBitVec a)).isNaN || (Float32.ofBits (UInt32.ofBitVec b)).isNaN), ())
-  | _, @Op.funo .Fp64, (a, b, ()) =>
+  | @Impl.Op.funo .Fp64, (a, b, ()) =>
     (BitVec.ofBool ((Float.ofBits (UInt64.ofBitVec a)).isNaN || (Float.ofBits (UInt64.ofBitVec b)).isNaN), ())
-  | _, @Op.flt .Fp32, (a, b, ()) =>
+  | @Impl.Op.flt .Fp32, (a, b, ()) =>
     (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) < Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.flt .Fp64, (a, b, ()) =>
+  | @Impl.Op.flt .Fp64, (a, b, ()) =>
     (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) < Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.fle .Fp32, (a, b, ()) =>
+  | @Impl.Op.fle .Fp32, (a, b, ()) =>
     (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) ≤ Float32.ofBits (UInt32.ofBitVec b)), ())
-  | _, @Op.fle .Fp64, (a, b, ()) =>
+  | @Impl.Op.fle .Fp64, (a, b, ()) =>
     (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) ≤ Float.ofBits (UInt64.ofBitVec b)), ())
-  | _, @Op.fgt .Fp32, (a, b, ()) =>
+  | @Impl.Op.fgt .Fp32, (a, b, ()) =>
     (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec b) < Float32.ofBits (UInt32.ofBitVec a)), ())
-  | _, @Op.fgt .Fp64, (a, b, ()) =>
+  | @Impl.Op.fgt .Fp64, (a, b, ()) =>
     (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec b) < Float.ofBits (UInt64.ofBitVec a)), ())
-  | _, @Op.fge .Fp32, (a, b, ()) =>
+  | @Impl.Op.fge .Fp32, (a, b, ()) =>
     (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec b) ≤ Float32.ofBits (UInt32.ofBitVec a)), ())
-  | _, @Op.fge .Fp64, (a, b, ()) =>
+  | @Impl.Op.fge .Fp64, (a, b, ()) =>
     (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec b) ≤ Float.ofBits (UInt64.ofBitVec a)), ())
   -- float extend and truncate
-  | _, .exts, (a, ()) => (f64ToBits (Float32.ofBits (UInt32.ofBitVec a)).toFloat, ())
-  | _, .truncd, (a, ()) => (f32ToBits (Float.ofBits (UInt64.ofBitVec a)).toFloat32, ())
+  | .exts, (a, ()) => (f64ToBits (Float32.ofBits (UInt32.ofBitVec a)).toFloat, ())
+  | .truncd, (a, ()) => (f32ToBits (Float.ofBits (UInt64.ofBitVec a)).toFloat32, ())
   -- int extend and truncate
-  | _, @Op.sext _ w₂, (a, ()) => (BitVec.signExtend w₂.bits a, ())
-  | _, @Op.zext _ w₂, (a, ()) => (BitVec.zeroExtend w₂.bits a, ())
+  | @Impl.Op.sext _ w₂, (a, ()) => (BitVec.signExtend w₂.bits a, ())
+  | @Impl.Op.zext _ w₂, (a, ()) => (BitVec.zeroExtend w₂.bits a, ())
   -- conversions between float and int
-  | _, @Op.ftosi .Fp32 .W32, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toInt32.toBitVec, ())
-  | _, @Op.ftosi .Fp32 .W64, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toInt64.toBitVec, ())
-  | _, @Op.ftosi .Fp64 .W32, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toInt32.toBitVec, ())
-  | _, @Op.ftosi .Fp64 .W64, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toInt64.toBitVec, ())
-  | _, @Op.ftoui .Fp32 .W32, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toUInt32.toBitVec, ())
-  | _, @Op.ftoui .Fp32 .W64, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toUInt64.toBitVec, ())
-  | _, @Op.ftoui .Fp64 .W32, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toUInt32.toBitVec, ())
-  | _, @Op.ftoui .Fp64 .W64, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toUInt64.toBitVec, ())
-  | _, @Op.sitof .W32 .Fp32, (a, ()) => (f32ToBits (Int32.ofBitVec a).toFloat32, ())
-  | _, @Op.sitof .W64 .Fp32, (a, ()) => (f32ToBits (Int64.ofBitVec a).toFloat32, ())
-  | _, @Op.sitof .W32 .Fp64, (a, ()) => (f64ToBits (Int32.ofBitVec a).toFloat, ())
-  | _, @Op.sitof .W64 .Fp64, (a, ()) => (f64ToBits (Int64.ofBitVec a).toFloat, ())
-  | _, @Op.uitof .W32 .Fp32, (a, ()) => (f32ToBits (UInt32.ofBitVec a).toFloat32, ())
-  | _, @Op.uitof .W64 .Fp32, (a, ()) => (f32ToBits (UInt64.ofBitVec a).toFloat32, ())
-  | _, @Op.uitof .W32 .Fp64, (a, ()) => (f64ToBits (UInt32.ofBitVec a).toFloat, ())
-  | _, @Op.uitof .W64 .Fp64, (a, ()) => (f64ToBits (UInt64.ofBitVec a).toFloat, ())
+  | @Impl.Op.ftosi .Fp32 .W32, (a, ()) =>
+    ((Float32.ofBits (UInt32.ofBitVec a)).toInt32.toBitVec, ())
+  | @Impl.Op.ftosi .Fp32 .W64, (a, ()) =>
+    ((Float32.ofBits (UInt32.ofBitVec a)).toInt64.toBitVec, ())
+  | @Impl.Op.ftosi .Fp64 .W32, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toInt32.toBitVec, ())
+  | @Impl.Op.ftosi .Fp64 .W64, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toInt64.toBitVec, ())
+  | @Impl.Op.ftoui .Fp32 .W32, (a, ()) =>
+    ((Float32.ofBits (UInt32.ofBitVec a)).toUInt32.toBitVec, ())
+  | @Impl.Op.ftoui .Fp32 .W64, (a, ()) =>
+    ((Float32.ofBits (UInt32.ofBitVec a)).toUInt64.toBitVec, ())
+  | @Impl.Op.ftoui .Fp64 .W32, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toUInt32.toBitVec, ())
+  | @Impl.Op.ftoui .Fp64 .W64, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toUInt64.toBitVec, ())
+  | @Impl.Op.sitof .W32 .Fp32, (a, ()) => (f32ToBits (Int32.ofBitVec a).toFloat32, ())
+  | @Impl.Op.sitof .W64 .Fp32, (a, ()) => (f32ToBits (Int64.ofBitVec a).toFloat32, ())
+  | @Impl.Op.sitof .W32 .Fp64, (a, ()) => (f64ToBits (Int32.ofBitVec a).toFloat, ())
+  | @Impl.Op.sitof .W64 .Fp64, (a, ()) => (f64ToBits (Int64.ofBitVec a).toFloat, ())
+  | @Impl.Op.uitof .W32 .Fp32, (a, ()) => (f32ToBits (UInt32.ofBitVec a).toFloat32, ())
+  | @Impl.Op.uitof .W64 .Fp32, (a, ()) => (f32ToBits (UInt64.ofBitVec a).toFloat32, ())
+  | @Impl.Op.uitof .W32 .Fp64, (a, ()) => (f64ToBits (UInt32.ofBitVec a).toFloat, ())
+  | @Impl.Op.uitof .W64 .Fp64, (a, ()) => (f64ToBits (UInt64.ofBitVec a).toFloat, ())
   -- copy & select
-  | _, .copy, (a, ()) => (a, ())
-  | _, .select, (c, a, b, ()) => (if c == 1#1 then a else b, ())
+  | .copy, (a, ()) => (a, ())
+  | .select, (c, a, b, ()) => (if c == 1#1 then a else b, ())
   -- counting operations
-  | _, .ctz, (a, ()) => (BitVec.ctz a, ())
-  | _, .clz, (a, ()) => (BitVec.clz a, ())
-  | _, .popcnt, (a, ()) => (BitVec.cpop a, ())
+  | .ctz, (a, ()) => (BitVec.ctz a, ())
+  | .clz, (a, ()) => (BitVec.clz a, ())
+  | .popcnt, (a, ()) => (BitVec.cpop a, ())
   -- add with carry / sub with borrow
-  | _, .addc, (a, b, cin, ()) =>
+  | .addc, (a, b, cin, ()) =>
     let (s, c) := bvAddc a b cin
     (s, c, ())
-  | _, .subb, (a, b, bin, ()) =>
+  | .subb, (a, b, bin, ()) =>
     let (d, c) := bvSubb a b bin
     (d, c, ())
 
-def MemOp.interp {w : AddrWidth} {ts : List Ty} (env : Body.Env w) (state : Body.State w) :
-    (argts : List Ty) → MemOp argts ts → vars Ty.Interp argts →
-      (Body.State w × Option (vars Ty.Interp ts))
-  | _, .load mW dst ext, (a, ()) =>
+private def interpMemOp {w : AddrWidth} {as ts : List Ty} (env : Body.Env w)
+    (state : Body.State w) :
+    Impl.MemOp as ts → vars Ty.Interp as → Body.State w × Option (vars Ty.Interp ts)
+  | .load mW dst ext, (a, ()) =>
     if a.toNat < 2 ^ w.bits then
       let addr := a.setWidth w.bits
       match state.mem.loadBytes addr mW.bytes <|> env.romem.loadBytes addr mW.bytes with
       | none => (state, .none)
       | some bs => (state, .some (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ()))
     else (state, .none)
-  | _, .store mW _, (a, v, ()) =>
+  | .store mW _, (a, v, ()) =>
     if a.toNat < 2 ^ w.bits then
       let addr := a.setWidth w.bits
       match state.mem.loadBytes addr mW.bytes with
       | none => (state, .none)
       | some _ => (⟨state.mem.storeBytes addr (Nat.toBytes mW.bytes v.toNat)⟩, .some ())
     else (state, .none)
-  | _, .prefetch _, (_, ()) => (state, .some ())
+  | .prefetch _, (_, ()) => (state, .some ())
+
+public section
+
+def Op.interp {as ts : List Ty} (op : Op as ts) (xs : vars Ty.Interp as) : vars Ty.Interp ts :=
+  interpOp op.impl xs
+
+def MemOp.interp {w : AddrWidth} {as ts : List Ty} (env : Body.Env w) (state : Body.State w)
+    (op : MemOp as ts) (xs : vars Ty.Interp as) : Body.State w × Option (vars Ty.Interp ts) :=
+  interpMemOp env state op.impl xs
+
+end
+
+@[expose] public section
 
 abbrev FnValRes (w : AddrWidth) (argts : List Ty) (t_r : List Ty) : Type :=
   Nat → Body.Env w → BitVec w.bits → Body.State w → vars Ty.Interp argts →
@@ -247,9 +267,10 @@ def Body.interp {w : AddrWidth} :
   | _ + 1, t, _, _, state, .ret v => .ok ⟨state, t, evalArgs v⟩
   | fuel + 1, _, env, sp, state, .call f x k =>
     (f fuel env sp state (evalArgs x)).bind fun (state', r) => interp fuel env sp state' (k r)
-  | fuel + 1, _, env, sp, state, .letin args op k => interp fuel env sp state (k (Op.interp _ op (evalArgs args)))
+  | fuel + 1, _, env, sp, state, .letin args op k =>
+    interp fuel env sp state (k (Op.interp op (evalArgs args)))
   | fuel + 1, _, env, sp, state, .memop args op k =>
-    match MemOp.interp env state _ op (evalArgs args) with
+    match MemOp.interp env state op (evalArgs args) with
     | (_, .none) => .stuck
     | (state', .some x) => interp fuel env sp state' (k x)
   | fuel + 1, _, env, sp, state, .ite c e_t e_f =>
@@ -391,5 +412,7 @@ def findFuelAux (P : Nat → Bool) (n : Nat) (h : Acc (findFuelRel P) n) :
 
 def findFuel (P : Nat → Bool) (h : ∃ k, P k = true) : {k // P k = true} :=
   findFuelAux P 0 (let ⟨k, hk⟩ := h; Nat.sub_self k ▸ findFuel_acc P hk k (Nat.le_refl k))
+
+end
 
 end LAsm.MemCfg.Impl.Interp

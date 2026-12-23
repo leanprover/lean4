@@ -1,39 +1,15 @@
 module
 
-public import LAsm.BitVec
-public import LAsm.FloatFmt
-
-@[expose] public section
+import LAsm.Types
+import LAsm.BitVec
+import LAsm.FloatFmt
+import LAsm.Mem
 
 -- injective coercions only
 attribute [-instance] BitVec.instNatCast
 attribute [-instance] BitVec.instIntCast
 
 namespace LAsm.Impl
-
-inductive Arg (val : Ty → Type) : Ty → Type
-  | var {t : Ty} (v : val t) : Arg val t
-  | imm {t : Ty} (c : t.Interp) : Arg val t
-
-def Arg.eval {t : Ty} (a : Arg Ty.Interp t) : t.Interp :=
-  match a with
-  | .var v => v
-  | .imm c => c
-
-def evalArgs {ts : List Ty} (xs : vars (Arg Ty.Interp) ts) : vars Ty.Interp ts :=
-  match ts, xs with
-  | [], () => ()
-  | _ :: _, (a, as) => (a.eval, evalArgs as)
-
-def varArgs {val : Ty → Type} {ts : List Ty} (xs : vars val ts) : vars (Arg val) ts :=
-  match ts, xs with
-  | [], () => ()
-  | _ :: _, (v, vs) => (.var v, varArgs vs)
-
-theorem evalArgs_varArgs {ts : List Ty} (xs : vars Ty.Interp ts) : evalArgs (varArgs xs) = xs :=
-  match ts, xs with
-  | [], () => rfl
-  | _ :: _, (_, xs) => congrArg (Prod.mk _) (evalArgs_varArgs xs)
 
 inductive Op: List Ty → List Ty → Type
   | const {t} : t.Interp → Op [] [t]
@@ -116,8 +92,8 @@ inductive MemOp : List Ty → List Ty → Type
   | store {w : AddrWidth} (mW : MemWidth) (src : DataWidth) : MemOp [w, src] []
   | prefetch {w : AddrWidth} (hint : UInt8) : MemOp [w] []
 
-def Op.Wp {ts : List Ty} (argts : List Ty) (op : Op argts ts)
-    (args : vars Ty.Interp argts) (Q : vars Ty.Interp ts → Prop) : Prop :=
+def Op.Wp {as ts : List Ty} (op : Op as ts)
+    (args : vars Ty.Interp as) (Q : vars Ty.Interp ts → Prop) : Prop :=
   match op, args with
   | .const c, () => Q (c, ())
   | .add, (a, b, ()) => Q (a + b, ())
@@ -189,5 +165,20 @@ def Op.Wp {ts : List Ty} (argts : List Ty) (op : Op argts ts)
   | .subb, (a, b, c, ()) =>
     let v := a - b - .ofNat _ c.toNat
     Q (v, .ofBool (v.unsigned ≠ a.unsigned - b.unsigned - c.unsigned), ())
+
+def MemOp.Wp {w : AddrWidth} {as ts : List Ty} (romem m : Mem w.bits)
+    (op : MemOp as ts) (args : vars Ty.Interp as)
+    (Q : Mem w.bits → vars Ty.Interp ts → Prop) : Prop :=
+  match op, args with
+  | .load mW dst ext, (a, ()) =>
+    a.toNat < 2 ^ w.bits ∧
+      let p := a.setWidth w.bits
+      ∃ bs, (m.loadBytes p mW.bytes = some bs ∨ romem.loadBytes p mW.bytes = some bs) ∧
+        Q m (ext.extend dst.bits (.ofNat mW.bits (Nat.ofBytes bs)), ())
+  | .store mW _, (a, x, ()) =>
+    a.toNat < 2 ^ w.bits ∧
+      let p := a.setWidth w.bits
+      (m.loadBytes p mW.bytes).isSome ∧ Q (m.storeBytes p (Nat.toBytes mW.bytes x.toNat)) ()
+  | .prefetch _, (_, ()) => Q m ()
 
 end LAsm.Impl

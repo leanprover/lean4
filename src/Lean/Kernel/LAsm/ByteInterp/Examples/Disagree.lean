@@ -4,10 +4,11 @@ import all LAsm.ByteInterp.Prog
 import LAsm.ByteInterp.Encode
 import LAsm.ByteInterp.BoxedLemmas
 import LAsm.ByteInterp.BoxedToPacked
-import LAsm.MemCfg.Impl.Interp
+import all LAsm.MemCfg.Impl.Interp
 import all LAsm.Types
 import all LAsm.Align
 import LAsm.TypesLemmas
+import all LAsm.Ops
 import LAsm.MemLemmas
 meta import all LAsm.ByteInterp.Prog
 meta import LAsm.ByteInterp.Encode
@@ -15,7 +16,7 @@ meta import LAsm.MemCfg.Impl.Interp
 
 namespace LAsm.ByteInterp.Examples.Disagree
 
-open LAsm LAsm.Impl LAsm.MemCfg.Impl
+open LAsm LAsm.MemCfg.Impl
 
 private def writeByteFn (var : Var) : FuncDef .W64 var [] [] :=
   .stackalloc 1 .a1 fun p =>
@@ -232,8 +233,9 @@ private theorem memCfg_wp_true :
   · intro a b _ hb _ _ mb _
     obtain ⟨x, hx⟩ := ba_singleton hb
     refine Body.Wp.memop (Q' := fun s' _ => s' = ⟨[0x42].At a⟩) ?_ fun _ _ hs => ?_
-    · exact ⟨a.isLt, by simp [Arg.eval, mb, hx, load1],
-        by simp [Arg.eval, mb, hx, toBytes1_66, store1_eq]⟩
+    · refine MemOp.Wp.store ?_ ?_
+      · simp [Arg.eval, mb, hx, load1]
+      · simp [Arg.eval, mb, hx, toBytes1_66, store1_eq]
     · subst hs
       exact Body.Wp.ret ⟨∅, ⟨#[0x42]⟩, rfl, Mem.inter_empty_left _, by
         simp [ByteArray.toList_eq_data_toList], rfl⟩
@@ -242,7 +244,9 @@ private theorem memCfg_wp_true :
     intro a b _ hb _ _ mb _
     obtain ⟨x, hx⟩ := ba_singleton hb
     refine Body.Wp.memop (Q' := fun s' _ => s' = ⟨[x].At a⟩) ?_ fun _ _ hs => ?_
-    · exact ⟨a.isLt, [x], .inl (by simp [Arg.eval, mb, hx, load1]), by simp [mb, hx]⟩
+    · refine MemOp.Wp.load_mem (bs := [x]) ?_ ?_
+      · simp [Arg.eval, mb, hx, load1]
+      · simp [mb, hx]
     · subst hs
       exact Body.Wp.ret ⟨∅, b, hb, Mem.inter_empty_left _, by simp [hx], trivial⟩
 

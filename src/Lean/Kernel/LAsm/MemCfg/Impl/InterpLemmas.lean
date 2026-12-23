@@ -8,12 +8,13 @@ public import LAsm.MemCfg.Impl.SemanticsLemmas
 public import LAsm.MemCfg.Impl.Interp
 public import LAsm.MemCfg.Impl.SyntaxRelations
 import all LAsm.Align
+import all LAsm.Impl.Ops
+import all LAsm.MemCfg.Impl.Interp
+import all LAsm.Ops
 
 @[expose] public section
 
 namespace LAsm.MemCfg.Impl.Interp
-
-open LAsm.Impl
 
 theorem ByteArray.mk_toList (b : ByteArray) : ByteArray.mk (Array.mk b.toList) = b := by
   rw [_root_.ByteArray.toList_eq_data_toList]
@@ -93,8 +94,10 @@ private theorem f64_unpack_ofBits (a : BitVec 64) :
     (Float.ofBits (UInt64.ofBitVec a)).toModel.unpack = FloatFmt.Fp64.unpack a :=
   FloatFmt.unpack_pack_unpack .Fp64 a
 
-theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q) :
-    Q (Op.interp argts op args) := by
+theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp args Q) :
+    Q (Op.interp op args) := by
+  rcases op with ⟨op⟩
+  dsimp only [Op.Wp, Op.interp] at h ⊢
   cases op with
   | const _ => rcases args with ⟨⟩; exact h
   | neg | sext | zext | copy | ctz | clz | popcnt =>
@@ -106,68 +109,72 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q)
     rcases args with ⟨a, ⟨⟩⟩; cases f <;> exact h
   | umulx | rotl | rotr =>
     rcases args with ⟨a, b, ⟨⟩⟩
-    simpa [Op.Wp, Op.interp, bvUmulx_eq,
+    simpa [LAsm.Impl.Op.Wp, interpOp, bvUmulx_eq,
       BitVec.rotateLeft_mod_eq_rotateLeft, BitVec.rotateRight_mod_eq_rotateRight] using h
   | @smulx w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; dsimp only [Op.Wp, Op.interp] at h ⊢
+    rcases args with ⟨a, b, ⟨⟩⟩; dsimp only [LAsm.Impl.Op.Wp, interpOp] at h ⊢
     rwa [bvSmulx_eq]
   | @fsqrt f =>
     rcases args with ⟨a, ⟨⟩⟩; cases f
-    · simp only [Op.Wp, Op.interp, Float32.sqrt, Float32.Model.sqrt, f32_unpack_ofBits] at h ⊢
+    · simp only [LAsm.Impl.Op.Wp, interpOp, Float32.sqrt, Float32.Model.sqrt,
+        f32_unpack_ofBits] at h ⊢
       exact f32ToBits_packOrQNaN _ h
-    · simp only [Op.Wp, Op.interp, Float.sqrt, Float.Model.sqrt, f64_unpack_ofBits] at h ⊢
+    · simp only [LAsm.Impl.Op.Wp, interpOp, Float.sqrt, Float.Model.sqrt,
+        f64_unpack_ofBits] at h ⊢
       exact f64ToBits_packOrQNaN _ h
   | @fadd f | @fsub f | @fmul f | @fdiv f =>
     rcases args with ⟨a, b, ⟨⟩⟩; cases f
-    · simp only [Op.Wp, Op.interp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul, Mul.mul,
-        HDiv.hDiv, Div.div, Float32.add, Float32.sub, Float32.mul, Float32.div,
+    · simp only [LAsm.Impl.Op.Wp, interpOp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul,
+        Mul.mul, HDiv.hDiv, Div.div, Float32.add, Float32.sub, Float32.mul, Float32.div,
         Float32.Model.add, Float32.Model.sub, Float32.Model.mul, Float32.Model.div,
         f32_unpack_ofBits] at h ⊢
       exact f32ToBits_packOrQNaN _ h
-    · simp only [Op.Wp, Op.interp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul, Mul.mul,
-        HDiv.hDiv, Div.div, Float.add, Float.sub, Float.mul, Float.div, Float.Model.add,
+    · simp only [LAsm.Impl.Op.Wp, interpOp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul,
+        Mul.mul, HDiv.hDiv, Div.div, Float.add, Float.sub, Float.mul, Float.div, Float.Model.add,
         Float.Model.sub, Float.Model.mul, Float.Model.div, f64_unpack_ofBits] at h ⊢
       exact f64ToBits_packOrQNaN _ h
   | @ffma f =>
     rcases args with ⟨a, b, c, ⟨⟩⟩; cases f
-    · simp only [Op.Wp, Op.interp, Float32.fma, Float32.Model.fma, f32_unpack_ofBits] at h ⊢
+    · simp only [LAsm.Impl.Op.Wp, interpOp, Float32.fma, Float32.Model.fma,
+        f32_unpack_ofBits] at h ⊢
       exact f32ToBits_packOrQNaN _ h
-    · simp only [Op.Wp, Op.interp, Float.fma, Float.Model.fma, f64_unpack_ofBits] at h ⊢
+    · simp only [LAsm.Impl.Op.Wp, interpOp, Float.fma, Float.Model.fma, f64_unpack_ofBits] at h ⊢
       exact f64ToBits_packOrQNaN _ h
   | eq | ne =>
     rcases args with ⟨a, b, ⟨⟩⟩
-    simpa [Op.Wp, Op.interp, show (a == b) = decide (a = b) from Bool.eq_iff_iff.mpr (by simp),
+    simpa [LAsm.Impl.Op.Wp, interpOp,
+      show (a == b) = decide (a = b) from Bool.eq_iff_iff.mpr (by simp),
       show (a != b) = decide (a ≠ b) from Bool.eq_iff_iff.mpr (by simp)] using h
   | @feq f | @fne f | @funo f | @flt f | @fgt f | @fle f | @fge f =>
     rcases args with ⟨a, b, ⟨⟩⟩; cases f
-    · simpa [Op.Wp, Op.interp, BEq.beq, bne, LT.lt, LE.le, Float32.beq, Float32.Model.beq,
+    · simpa [LAsm.Impl.Op.Wp, interpOp, BEq.beq, bne, LT.lt, LE.le, Float32.beq, Float32.Model.beq,
         Float32.isNaN, Float32.Model.isNaN, Float32.lt, Float32.Model.lt, Float32.le,
         Float32.Model.le, f32_unpack_ofBits] using h
-    · simpa [Op.Wp, Op.interp, BEq.beq, bne, LT.lt, LE.le, Float.beq, Float.Model.beq,
+    · simpa [LAsm.Impl.Op.Wp, interpOp, BEq.beq, bne, LT.lt, LE.le, Float.beq, Float.Model.beq,
         Float.isNaN, Float.Model.isNaN, Float.lt, Float.Model.lt, Float.le,
         Float.Model.le, f64_unpack_ofBits] using h
   | exts =>
     rcases args with ⟨a, ⟨⟩⟩
-    simp only [Op.Wp, Op.interp, Float32.toFloat, Float32.Model.toFloat,
+    simp only [LAsm.Impl.Op.Wp, interpOp, Float32.toFloat, Float32.Model.toFloat,
       f32_unpack_ofBits] at h ⊢
     exact f64ToBits_packOrQNaN _ h
   | truncd =>
     rcases args with ⟨a, ⟨⟩⟩
-    simp only [Op.Wp, Op.interp, Float.toFloat32, Float.Model.toFloat32,
+    simp only [LAsm.Impl.Op.Wp, interpOp, Float.toFloat32, Float.Model.toFloat32,
       f64_unpack_ofBits] at h ⊢
     exact f32ToBits_packOrQNaN _ h
   | @ftosi f w =>
     rcases args with ⟨a, ⟨⟩⟩
     have hq := FloatFmt.truncTo_toInt f w a (Q := fun r => Q (r, ())) h
     cases f <;> cases w <;>
-      simpa [Op.interp, Float32.toInt32, Float32.toInt64, Float.toInt32, Float.toInt64,
+      simpa [interpOp, Float32.toInt32, Float32.toInt64, Float.toInt32, Float.toInt64,
         Float32.Model.toInt32, Float32.Model.toInt64, Float.Model.toInt32, Float.Model.toInt64,
         f32_unpack_ofBits, f64_unpack_ofBits] using hq
   | @ftoui f w =>
     rcases args with ⟨a, ⟨⟩⟩
     have hq := FloatFmt.truncTo_toUInt f w a (Q := fun r => Q (r, ())) h
     cases f <;> cases w <;>
-      simpa [Op.interp, Float32.toUInt32, Float32.toUInt64, Float.toUInt32, Float.toUInt64,
+      simpa [interpOp, Float32.toUInt32, Float32.toUInt64, Float.toUInt32, Float.toUInt64,
         Float32.Model.toUInt32, Float32.Model.toUInt64, Float.Model.toUInt32, Float.Model.toUInt64,
         f32_unpack_ofBits, f64_unpack_ofBits] using hq
   | @sitof w f =>
@@ -190,32 +197,34 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q)
         rwa [f64ToBits_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp64 (a.toNat : Int))]
   | select =>
     rcases args with ⟨c, a, b, ⟨⟩⟩
-    simpa [Op.Wp, Op.interp, BitVec.ofBool] using h
+    simpa [LAsm.Impl.Op.Wp, interpOp, BitVec.ofBool] using h
   | @addc w | @subb w =>
     rcases args with ⟨a, b, c, ⟨⟩⟩
-    dsimp only [Op.Wp, Op.interp, bvAddc, bvSubb] at h ⊢
+    dsimp only [LAsm.Impl.Op.Wp, interpOp, bvAddc, bvSubb] at h ⊢
     rw [BitVec.zeroExtend, ← BitVec.ofNat_toNat]
     cases w <;> grind [BitVec.ofBool]
 
 theorem MemOp.Wp_interp {w : AddrWidth} {ts argts} (env : Body.Env w) (state : Body.State w)
-    (op : MemOp argts ts) args Q
+    (op : MemOp argts ts) args (Q : Body.State w → vars Ty.Interp ts → Prop)
     (hdisj : env.romem.inter state.mem = ∅)
-    (h : MemOp.Wp env state argts op args Q) :
-    ∃ state' x, MemOp.interp env state argts op args = (state', some x) ∧ Q state' x ∧
+    (h : MemOp.Wp env.romem state.mem op args (fun m' r => Q ⟨m'⟩ r)) :
+    ∃ state' x, MemOp.interp env state op args = (state', some x) ∧ Q state' x ∧
       (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
+  rcases op with ⟨op⟩
+  dsimp only [MemOp.Wp, MemOp.interp] at h ⊢
   cases op with
   | load mW dst ext =>
     rcases args with ⟨a, ⟨⟩⟩
     obtain ⟨ha, bs, hm | hro, hq⟩ := h
-    · exact ⟨state, _, by simp only [MemOp.interp, ha, ↓reduceIte, hm]; rfl, hq, fun _ hk => hk⟩
+    · exact ⟨state, _, by simp only [interpMemOp, ha, ↓reduceIte, hm]; rfl, hq, fun _ hk => hk⟩
     · have hnone := Mem.loadBytes_disjoint_none (Mem.inter_symm_empty hdisj) mW.bytes_pos hro
-      exact ⟨state, _, by simp only [MemOp.interp, ha, ↓reduceIte, hnone, hro]; rfl,
+      exact ⟨state, _, by simp only [interpMemOp, ha, ↓reduceIte, hnone, hro]; rfl,
         hq, fun _ hk => hk⟩
   | store mW src =>
     rcases args with ⟨a, v, ⟨⟩⟩
     obtain ⟨ha, hok, hq⟩ := h
     obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.mp hok
-    refine ⟨_, (), by simp [MemOp.interp, ha, hbs], hq, fun k hk => ?_⟩
+    refine ⟨_, (), by simp [interpMemOp, ha, hbs], hq, fun k hk => ?_⟩
     exact Mem.storeBytes_mem_of_loadBytes_isSome
       (by simpa [Nat.toBytes_length] using hok) hk
   | prefetch hint =>
@@ -811,7 +820,7 @@ private theorem Body.instFuel_interp_mono {w : AddrWidth} : ∀ k₁ k₂, k₁ 
     | memop hx hk_rel =>
       rw [Args.Forall₂_eq_iff] at hx; subst hx
       simp only [Body.instFuel, Body.interp] at hok ⊢
-      cases hstep : MemOp.interp env state _ _ _ with
+      cases hstep : MemOp.interp env state _ _ with
       | mk _ ox =>
         rw [hstep] at hok
         cases ox with
@@ -965,11 +974,11 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
       rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @letin _ _ _ _ _ k_fit _ _ hk_fit =>
-        let x := Op.interp argts op (evalArgs args)
+        let x := Op.interp op (evalArgs args)
         have h_mono_k : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ x) (k₂ x) :=
           fun a b hab => by cases h_mono a b hab with | letin _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
         obtain ⟨n, state', v, hok, hq, hsub⟩ :=
-          ih (Op.interp argts op (evalArgs args)) (Op.Wp_interp op (evalArgs args) (Q' state) hop) hb
+          ih (Op.interp op (evalArgs args)) (Op.Wp_interp op (evalArgs args) (Q' state) hop) hb
             (hk_fit (varsUnit _) _ (varsUnit_rel _ _))
             (hrel_k _ _ (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hsp
         exact ⟨n + 1, state', v,

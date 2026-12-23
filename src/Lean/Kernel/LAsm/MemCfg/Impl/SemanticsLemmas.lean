@@ -8,12 +8,9 @@ public import LAsm.MemCfg.Impl.Interp
 
 namespace LAsm.MemCfg.Impl
 
-open LAsm.Impl
-
-
 theorem Body.Wp.letin_cps {w t t' argts args} {op : Op argts t'} {k}
     {Q : Body.State w → vars Ty.Interp t → Prop} {env : Body.Env w} {state : Body.State w} :
-  op.Wp argts (evalArgs args) (fun x => Body.Wp env state (k x) Q) →
+  op.Wp (evalArgs args) (fun x => Body.Wp env state (k x) Q) →
   Body.Wp env state (.letin args op k) Q :=
   fun h =>
     @Body.Wp.letin w t env state t' k Q

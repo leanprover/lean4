@@ -2,6 +2,8 @@ module
 
 import all LAsm.Impl.Types
 import all LAsm.Types
+import all LAsm.Impl.Ops
+import all LAsm.Ops
 import LAsm.MemCfg.Impl.SyntaxRelations
 import LAsm.MemLemmas
 import LAsm.ToBytes
@@ -12,7 +14,6 @@ import LAsm.ByteInterp.FloatLemmas
 
 namespace LAsm.ByteInterp
 
-open LAsm.Impl hiding MemWidth
 open LAsm.MemCfg.Impl
 
 @[inline] def encTy {t : Ty} (v : t.Interp) : UInt64 :=
@@ -224,87 +225,87 @@ def emitOp (dst tmp : Nat) {as ts : List Ty} (op : Op as ts)
     (args : vars (Arg CompileVal) as) : List Instr × Nat :=
   let d := UInt16.ofNat dst
   let d1 := UInt16.ofNat (dst + 1)
-  match op, args with
+  match op.impl, args with
   | .const c, () => ([.hot (.movi d (encTy c))], max tmp (dst + 1))
-  | @Op.add w, (a, b, ()) => emitAddSub false d tmp w a b
-  | @Op.sub w, (a, b, ()) => emitAddSub true d tmp w a b
-  | @Op.mul w, (a, b, ()) =>
+  | @Impl.Op.add w, (a, b, ()) => emitAddSub false d tmp w a b
+  | @Impl.Op.sub w, (a, b, ()) => emitAddSub true d tmp w a b
+  | @Impl.Op.mul w, (a, b, ()) =>
     emitBinMat tmp a b (fun sa sb =>
       .hot (match w with | .W32 => .mulzw d sa sb | .W64 => .mul d sa sb))
-  | @Op.neg w, (a, ()) =>
+  | @Impl.Op.neg w, (a, ()) =>
     match a with
     | .imm c => ([.hot (.movi d (encTy (t := w) (-c)))], max tmp (dst + 1))
     | _ =>
       emitBinMat tmp (Arg.imm (t := w) 0) a (fun z sa =>
         .hot (match w with | .W32 => .subzw d z sa | .W64 => .sub d z sa))
-  | @Op.umulx w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .hot (.umulw d d1 sa sb w))
-  | @Op.smulx w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.smulw d d1 sa sb w))
-  | @Op.udiv w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 0))
-  | @Op.urem w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 1))
-  | @Op.sdiv w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 2))
-  | @Op.srem w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 3))
-  | @Op.shl w, (a, b, ()) => emitShiftOp d tmp w .slli .sllzw .sll a b
-  | @Op.lshr w, (a, b, ()) => emitShiftOp d tmp w .srli .srlzw .srl a b
-  | @Op.ashr w, (a, b, ()) => emitShiftOp d tmp w .srai .srazw .sra a b
-  | @Op.rotl w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.rotl d sa sb w))
-  | @Op.rotr w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.rotr d sa sb w))
+  | @Impl.Op.umulx w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .hot (.umulw d d1 sa sb w))
+  | @Impl.Op.smulx w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.smulw d d1 sa sb w))
+  | @Impl.Op.udiv w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 0))
+  | @Impl.Op.urem w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 1))
+  | @Impl.Op.sdiv w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 2))
+  | @Impl.Op.srem w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.divRem d sa sb w 3))
+  | @Impl.Op.shl w, (a, b, ()) => emitShiftOp d tmp w .slli .sllzw .sll a b
+  | @Impl.Op.lshr w, (a, b, ()) => emitShiftOp d tmp w .srli .srlzw .srl a b
+  | @Impl.Op.ashr w, (a, b, ()) => emitShiftOp d tmp w .srai .srazw .sra a b
+  | @Impl.Op.rotl w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.rotl d sa sb w))
+  | @Impl.Op.rotr w, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .slow (.rotr d sa sb w))
   | .and, (a, b, ()) => emitBitImm d tmp .and .andi a b
   | .or, (a, b, ()) => emitBitImm d tmp .or .ori a b
   | .xor, (a, b, ()) => emitBitImm d tmp .xor .xori a b
-  | @Op.fadd f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 0 f d sa sb))
-  | @Op.fsub f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 1 f d sa sb))
-  | @Op.fmul f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 2 f d sa sb))
-  | @Op.fdiv f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 3 f d sa sb))
-  | @Op.ffma f, (a, b, c, ()) => emitTriMat tmp a b c (fun sa sb sc => .fp (.fma f d sa sb sc))
-  | @Op.fsqrt f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.un 0 f d sa))
-  | @Op.fneg f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.un 1 f d sa))
-  | @Op.fabs f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.un 2 f d sa))
+  | @Impl.Op.fadd f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 0 f d sa sb))
+  | @Impl.Op.fsub f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 1 f d sa sb))
+  | @Impl.Op.fmul f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 2 f d sa sb))
+  | @Impl.Op.fdiv f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.bin 3 f d sa sb))
+  | @Impl.Op.ffma f, (a, b, c, ()) => emitTriMat tmp a b c (fun sa sb sc => .fp (.fma f d sa sb sc))
+  | @Impl.Op.fsqrt f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.un 0 f d sa))
+  | @Impl.Op.fneg f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.un 1 f d sa))
+  | @Impl.Op.fabs f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.un 2 f d sa))
   | .eq, (a, b, ()) => emitEqOp 0 d tmp a b
   | .ne, (a, b, ()) => emitEqOp 1 d tmp a b
-  | @Op.ult w, (a, b, ()) => emitCmpInt 2 d tmp w a b
-  | @Op.ule w, (a, b, ()) => emitCmpInt 3 d tmp w a b
-  | @Op.ugt w, (a, b, ()) => emitCmpInt 4 d tmp w a b
-  | @Op.uge w, (a, b, ()) => emitCmpInt 5 d tmp w a b
-  | @Op.slt w, (a, b, ()) => emitCmpInt 6 d tmp w a b
-  | @Op.sle w, (a, b, ()) => emitCmpInt 7 d tmp w a b
-  | @Op.sgt w, (a, b, ()) => emitCmpInt 8 d tmp w a b
-  | @Op.sge w, (a, b, ()) => emitCmpInt 9 d tmp w a b
-  | @Op.feq f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .eq f d sa sb))
-  | @Op.fne f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .ne f d sa sb))
-  | @Op.funo f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .uno f d sa sb))
-  | @Op.flt f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .lt f d sa sb))
-  | @Op.fle f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .le f d sa sb))
-  | @Op.fgt f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .gt f d sa sb))
-  | @Op.fge f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .ge f d sa sb))
+  | @Impl.Op.ult w, (a, b, ()) => emitCmpInt 2 d tmp w a b
+  | @Impl.Op.ule w, (a, b, ()) => emitCmpInt 3 d tmp w a b
+  | @Impl.Op.ugt w, (a, b, ()) => emitCmpInt 4 d tmp w a b
+  | @Impl.Op.uge w, (a, b, ()) => emitCmpInt 5 d tmp w a b
+  | @Impl.Op.slt w, (a, b, ()) => emitCmpInt 6 d tmp w a b
+  | @Impl.Op.sle w, (a, b, ()) => emitCmpInt 7 d tmp w a b
+  | @Impl.Op.sgt w, (a, b, ()) => emitCmpInt 8 d tmp w a b
+  | @Impl.Op.sge w, (a, b, ()) => emitCmpInt 9 d tmp w a b
+  | @Impl.Op.feq f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .eq f d sa sb))
+  | @Impl.Op.fne f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .ne f d sa sb))
+  | @Impl.Op.funo f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .uno f d sa sb))
+  | @Impl.Op.flt f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .lt f d sa sb))
+  | @Impl.Op.fle f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .le f d sa sb))
+  | @Impl.Op.fgt f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .gt f d sa sb))
+  | @Impl.Op.fge f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .ge f d sa sb))
   | .exts, (a, ()) => emitUnMat tmp a (fun sa => .fp (.cvt .Fp32 .Fp64 d sa))
   | .truncd, (a, ()) => emitUnMat tmp a (fun sa => .fp (.cvt .Fp64 .Fp32 d sa))
-  | @Op.sext w₁ w₂, (a, ()) =>
+  | @Impl.Op.sext w₁ w₂, (a, ()) =>
     match w₁, w₂ with
     | .W32, .W64 => emitUnMat tmp a (fun sa => .hot (.extNarrow d sa .W64 .W32 true))
     | .W64, .W32 => emitUnMat tmp a (fun sa => .hot (.andi d sa 0xffffffff))
     | .W32, .W32 | .W64, .W64 => (emitCopyTo dst a, max tmp (dst + 1))
-  | @Op.zext w₁ w₂, (a, ()) =>
+  | @Impl.Op.zext w₁ w₂, (a, ()) =>
     match w₁, w₂ with
     | .W64, .W32 => emitUnMat tmp a (fun sa => .hot (.andi d sa 0xffffffff))
     | .W32, .W64 | .W32, .W32 | .W64, .W64 => (emitCopyTo dst a, max tmp (dst + 1))
-  | @Op.ftosi f w, (a, ()) => emitUnMat tmp a (fun sa => .fp (.fptosi f w d sa))
-  | @Op.ftoui f w, (a, ()) => emitUnMat tmp a (fun sa => .fp (.fptoui f w d sa))
-  | @Op.sitof w f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.sitofp w f d sa))
-  | @Op.uitof w f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.uitofp w f d sa))
+  | @Impl.Op.ftosi f w, (a, ()) => emitUnMat tmp a (fun sa => .fp (.fptosi f w d sa))
+  | @Impl.Op.ftoui f w, (a, ()) => emitUnMat tmp a (fun sa => .fp (.fptoui f w d sa))
+  | @Impl.Op.sitof w f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.sitofp w f d sa))
+  | @Impl.Op.uitof w f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.uitofp w f d sa))
   | .copy, (a, ()) => (emitCopyTo dst a, max tmp (dst + 1))
   | .select, (c, a, b, ()) => emitTriMat tmp c a b (fun sc sa sb => .hot (.select d sc sa sb))
-  | @Op.clz w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 0))
-  | @Op.ctz w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 1))
-  | @Op.popcnt w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 2))
-  | @Op.addc w, (a, b, c, ()) =>
+  | @Impl.Op.clz w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 0))
+  | @Impl.Op.ctz w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 1))
+  | @Impl.Op.popcnt w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 2))
+  | @Impl.Op.addc w, (a, b, c, ()) =>
     emitTriMat tmp a b c (fun sa sb sc => .hot (.addc d d1 sa sb sc w))
-  | @Op.subb w, (a, b, c, ()) =>
+  | @Impl.Op.subb w, (a, b, c, ()) =>
     emitTriMat tmp a b c (fun sa sb sc => .hot (.subb d d1 sa sb sc w))
 
 def emitMemOp (dst tmp : Nat) {as ts : List Ty} (op : MemOp as ts)
     (args : vars (Arg CompileVal) as) : List Instr × Nat :=
   let d := UInt16.ofNat dst
-  match op, args with
+  match op.impl, args with
   | .load mW dstW ext, (a, ()) =>
     let (sa, ca, t1) := materializeArg tmp a
     let extIns :=
@@ -1091,8 +1092,10 @@ theorem emitOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {a
     (hms : (emitOp dst tmp op args).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitOp dst tmp op args).1)
     (hrel : Args.Forall₂ (ValRel P s.frame depth) as args vs)
-    (hwp : op.Wp as (evalArgs vs) Q) :
+    (hwp : op.Wp (evalArgs vs) Q) :
     OpOk P s depth dst (emitOp dst tmp op args).1.length Q := by
+  rcases op with ⟨op⟩
+  dsimp only [Op.Wp] at hwp
   cases op with
   | const c =>
     refine (ev_step1_dst hsz hslice hdd (by simp only [emitOp] at hms; omega) hfl rfl).mono
@@ -1351,11 +1354,13 @@ theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
     (hdisj : s.romem.inter s.m = ∅)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitMemOp dst tmp op args).1)
     (hrel : Args.Forall₂ (ValRel P s.frame depth) as args vs)
-    (hwp : MemOp.Wp ⟨romem⟩ ⟨m⟩ as op (evalArgs vs) Q) :
+    (hwp : MemOp.Wp romem m op (evalArgs vs) (fun m' r => Q ⟨m'⟩ r)) :
     Eventually (Boxed.stepWp P) (fun s' =>
       ∃ m' : Mem w.bits, s'.m = embedMem m' ∧
         OpPost s s' (emitMemOp dst tmp op args).1.length depth s'.m ∧
         (∀ k, k ∈ m' → k ∈ m) ∧ ∃ r, SlotsMatch s'.frame dst r ∧ Q ⟨m'⟩ r) s := by
+  rcases op with ⟨op⟩
+  dsimp only [MemOp.Wp] at hwp
   cases op with
   | load mW dstW ext =>
     rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩

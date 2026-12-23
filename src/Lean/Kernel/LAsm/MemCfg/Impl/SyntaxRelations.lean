@@ -6,8 +6,6 @@ public import LAsm.MemCfg.Impl.Semantics
 
 namespace LAsm.MemCfg.Impl
 
-open LAsm.Impl
-
 section
 variable {V₁ V₂ : Ty → Type} {L₁ L₂ : List Ty → Type} {F₁ F₂ : List Ty → List Ty → Type}
 

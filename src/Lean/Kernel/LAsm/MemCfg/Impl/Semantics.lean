@@ -7,8 +7,6 @@ public import LAsm.MemCfg.Impl.Syntax
 
 namespace LAsm.MemCfg.Impl
 
-open LAsm.Impl
-
 structure Module.State (w : AddrWidth) where
   mem : Mem w.bits
   romem : Mem w.bits
@@ -26,23 +24,6 @@ def FnWp (w : AddrWidth) (argts : List Ty) (t_r : List Ty) : Type :=
     (Body.State w → vars Ty.Interp t_r → Prop) → Prop
 
 variable {w : AddrWidth}
-
-def MemOp.Wp {ts : List Ty} (env : Body.Env w) (s : Body.State w) :
-    (argts : List Ty) → (op : MemOp argts ts) →
-      (args : vars Ty.Interp argts) → (Q : Body.State w → vars Ty.Interp ts → Prop) → Prop
-  | _, .load mW dst ext, (a, ()), Q =>
-    a.toNat < 2 ^ w.bits ∧
-      let addr := a.setWidth w.bits
-      ∃ bs, (s.mem.loadBytes addr mW.bytes = .some bs ∨
-          env.romem.loadBytes addr mW.bytes = .some bs) ∧
-        Q s (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ())
-  | _, .store mW _, (a, x, ()), Q =>
-    a.toNat < 2 ^ w.bits ∧
-      let addr := a.setWidth w.bits
-      (s.mem.loadBytes addr mW.bytes).isSome ∧
-        Q ⟨s.mem.storeBytes addr (Nat.toBytes mW.bytes x.toNat)⟩ ()
-  | _, .prefetch _, (_, ()), Q => Q s ()
-
 abbrev Pre (w : AddrWidth) : List Ty → Type := fun t => Body.State w → vars Ty.Interp t → Prop
 
 abbrev WpVar (w : AddrWidth) : Var := ⟨ Ty.Interp, Pre w, FnWp w ⟩
@@ -54,12 +35,14 @@ inductive Body.Wp {t : List Ty} (env : Body.Env w) :
     f env state (evalArgs x) Q' →
     (∀ state' r, Q' state' r → Wp env state' (k r) Q) →
     Wp env state (.call f x k) Q
-  | letin {state} {t' k Q} {Q' : Body.State w → vars Ty.Interp t' → Prop} {argts args op} :
-    (op.Wp argts (evalArgs args) (Q' state)) →
+  | letin {state} {t' k Q} {Q' : Body.State w → vars Ty.Interp t' → Prop} {argts args}
+      {op : Op argts t'} :
+    op.Wp (evalArgs args) (Q' state) →
     (∀ x, Q' state x → Wp env state (k x) Q) →
     Wp env state (.letin args op k) Q
-  | memop {state t' k Q} {Q' : Body.State w → vars Ty.Interp t' → Prop} {argts args op} :
-    (MemOp.Wp env state argts op (evalArgs args) Q') →
+  | memop {state t' k Q} {Q' : Body.State w → vars Ty.Interp t' → Prop} {argts args}
+      {op : MemOp argts t'} :
+    MemOp.Wp env.romem state.mem op (evalArgs args) (fun m' r => Q' ⟨m'⟩ r) →
     (∀ state' x, Q' state' x → Wp env state' (k x) Q) →
     Wp env state (.memop args op k) Q
   | ite {state} {c : Arg Ty.Interp .bool} {Q e_t e_f} :

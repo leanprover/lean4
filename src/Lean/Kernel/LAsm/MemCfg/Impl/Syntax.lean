@@ -1,13 +1,35 @@
 module
 
 public import LAsm.Align
-public import LAsm.Impl.Ops
+public import LAsm.Ops
 
 @[expose] public section
 
 namespace LAsm.MemCfg.Impl
 
-open LAsm.Impl
+inductive Arg (val : Ty → Type) : Ty → Type
+  | var {t : Ty} (v : val t) : Arg val t
+  | imm {t : Ty} (c : t.Interp) : Arg val t
+
+def Arg.eval {t : Ty} (a : Arg Ty.Interp t) : t.Interp :=
+  match a with
+  | .var v => v
+  | .imm c => c
+
+def evalArgs {ts : List Ty} (xs : vars (Arg Ty.Interp) ts) : vars Ty.Interp ts :=
+  match ts, xs with
+  | [], () => ()
+  | _ :: _, (a, as) => (a.eval, evalArgs as)
+
+def varArgs {val : Ty → Type} {ts : List Ty} (xs : vars val ts) : vars (Arg val) ts :=
+  match ts, xs with
+  | [], () => ()
+  | _ :: _, (v, vs) => (.var v, varArgs vs)
+
+theorem evalArgs_varArgs {ts : List Ty} (xs : vars Ty.Interp ts) : evalArgs (varArgs xs) = xs :=
+  match ts, xs with
+  | [], () => rfl
+  | _ :: _, (_, xs) => congrArg (Prod.mk _) (evalArgs_varArgs xs)
 
 section body
 variable (var : Var) (t : List Ty)

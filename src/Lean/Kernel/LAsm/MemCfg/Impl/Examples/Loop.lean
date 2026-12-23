@@ -1,12 +1,16 @@
 module
 
-public import LAsm.MemCfg.Impl.Semantics
-public import LAsm.MemCfg.Impl.SemanticsLemmas
-public import LAsm.MemCfg.Impl.Interp
+import LAsm.MemCfg.Impl.Semantics
+import LAsm.MemCfg.Impl.SemanticsLemmas
+import all LAsm.MemCfg.Impl.Interp
+import all LAsm.Ops
 
-open LAsm LAsm.Impl LAsm.MemCfg.Impl
+open LAsm LAsm.MemCfg.Impl
 
-local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [evalArgs, Arg.eval, Op.Wp]))
+local macro "step" : tactic =>
+  `(tactic| (refine Body.Wp.letin_cps ?_;
+             dsimp only [evalArgs, Arg.eval];
+             first | apply Op.Wp.const | apply Op.Wp.eq | apply Op.Wp.add))
 
 variable (var : Var)
 

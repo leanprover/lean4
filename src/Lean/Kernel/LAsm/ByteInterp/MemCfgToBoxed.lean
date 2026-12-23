@@ -13,7 +13,7 @@ import LAsm.MemLemmas
 
 namespace LAsm.ByteInterp
 
-open LAsm.Impl LAsm.MemCfg.Impl
+open LAsm.MemCfg.Impl
 
 structure CompileLabel (ts : List Ty) where
   pc        : Nat

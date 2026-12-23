@@ -31,3 +31,27 @@ run_meta do
     let r := t.instantiateLevelParams [`u] [1]
     checkCopies r.bindingDomain! n (arg 1 x)
     unless unsafe ptrEq r.bindingDomain! r.bindingBody! do throwError "lost sharing in level substitution"
+
+-- Earlier results remain reachable through their parents while later siblings allocate.
+private def checkNested (n : Nat) : MetaM Unit := do
+  let nat := mkConst ``Nat
+  let x := mkFVar ⟨`x⟩
+  let wrap (i : Nat) (e : Expr) :=
+    let p := mkProj `P i (mkMData {} e)
+    mkLet `v nat p (mkLambda `w .default nat (mkApp2 (mkConst `g) (mkBVar 0) p))
+  let leaf (i : Nat) (e : Expr) := mkApp (mkConst (.num `c i) [.param `u]) e
+  let xs := (Array.range n).map fun i => wrap i (leaf i x)
+  let t := mkAppN (mkConst `f) (xs ++ xs)
+  let r := t.replace fun e => if e == x then some (mkNatLit 42) else none
+  checkCopies r n fun i => wrap i (leaf i (mkNatLit 42))
+  for node in r.getAppArgs do
+    unless unsafe ptrEq node.letValue! node.letBody!.bindingBody!.appArg! do
+      throwError "lost sharing across a let and a lambda"
+  let r := t.abstract #[x]
+  let r := r.instantiate1 (mkNatLit 43)
+  checkCopies r n fun i => wrap i (leaf i (mkNatLit 43))
+  let r := t.instantiateLevelParams [`u] [1]
+  checkCopies r n fun i => wrap i (mkApp (mkConst (.num `c i) [1]) x)
+
+run_meta do
+  for n in [1, 2, 8, 9, 31, 128] do checkNested n

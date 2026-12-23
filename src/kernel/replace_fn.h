@@ -20,11 +20,12 @@ namespace lean {
    table. Keys are borrowed from the traversed term.
    `insert_new` requires the key to be absent. For an existing key, `insert` keeps the
    old value. */
-class replace_cache {
+template<bool own_values>
+class replace_cache_core {
     struct slot {
         lean_object * m_key; // `nullptr` if empty
         unsigned      m_offset;
-        lean_object * m_val; // owned
+        lean_object * m_val;
     };
     // Small traversals need neither hashing nor a zero-initialized table.
     static constexpr size_t initial_capacity = 8;
@@ -67,18 +68,20 @@ class replace_cache {
         return nullptr;
     }
 public:
-    replace_cache() {}
-    replace_cache(replace_cache const &) = delete;
-    ~replace_cache() {
-        if (!m_slots) {
+    replace_cache_core() {}
+    replace_cache_core(replace_cache_core const &) = delete;
+    ~replace_cache_core() {
+        if (m_slots) {
+            if constexpr (own_values) {
+                for (size_t i = 0; i <= m_mask; i++)
+                    if (m_slots[i].m_key)
+                        lean_dec(m_slots[i].m_val);
+            }
+            std::free(m_slots);
+        } else if constexpr (own_values) {
             for (size_t i = 0; i < m_size; i++)
                 lean_dec(m_initial[i].m_val);
-            return;
         }
-        for (size_t i = 0; i <= m_mask; i++)
-            if (m_slots[i].m_key)
-                lean_dec(m_slots[i].m_val);
-        std::free(m_slots);
     }
     /* The cached result for `k` at `offset`, or `nullptr`; borrowed. */
     lean_object * find(lean_object * k, unsigned offset = 0) const {
@@ -97,7 +100,7 @@ private:
     void insert_core(lean_object * k, unsigned offset, object_ref const & v) {
         if (!m_slots && m_size < initial_capacity) {
             if (fresh || !find_initial(k, offset)) {
-                lean_inc(v.raw());
+                if constexpr (own_values) lean_inc(v.raw());
                 m_initial[m_size++] = slot{k, offset, v.raw()};
             }
             return;
@@ -110,7 +113,7 @@ private:
                 return;
             i = (i + 1) & m_mask;
         }
-        lean_inc(v.raw());
+        if constexpr (own_values) lean_inc(v.raw());
         m_slots[i] = slot{k, offset, v.raw()};
         m_size++;
     }
@@ -123,6 +126,14 @@ public:
         insert_core<true>(k, offset, v);
     }
 };
+
+using replace_cache = replace_cache_core<true>;
+
+// A single top-down replacement keeps every visited result alive. A sibling sits in a
+// local variable until update_* either reuses its parent or transfers it to a new one.
+// In both cases the result retains all visited children. Traversals that discard children
+// (e.g. beta reduction after instantiating metavariables) must use the owning cache.
+using borrowed_replace_cache = replace_cache_core<false>;
 
 /* The default `skip` of `replace_tpl`: no subterm is skipped. */
 struct replace_skip_none {
@@ -147,7 +158,7 @@ struct replace_skip_none {
     Returning `false` or `nullptr` continues with the usual lookup and visit. */
 template<typename F, typename S>
 class replace_rec_fn {
-    replace_cache m_cache;
+    borrowed_replace_cache m_cache;
     F const & m_f;
     S         m_skip;
     bool      m_use_cache;
@@ -216,7 +227,9 @@ class replace_rec_fn {
 public:
     replace_rec_fn(F const & f, S const & skip, bool use_cache):m_f(f), m_skip(skip), m_use_cache(use_cache) {}
 
-    expr operator()(expr const & e) {
+    /* `&&` guards against reusing a named visitor for a second root. Once the first
+       input or result is released, the cache may contain dangling pointers. */
+    expr operator()(expr const & e) && {
         // The root can only occur once in its own traversal.
         if (expr const * r = reuse(e, m_skip(e, 0)))
             return *r;

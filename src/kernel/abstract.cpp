@@ -17,10 +17,11 @@ expr abstract(expr const & e, size_t n, expr const * subst) {
         return e;
     return replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
             if (is_fvar(m)) {
+                unsigned h = hash(m);
                 size_t i = n;
                 while (i > 0) {
                     --i;
-                    if (fvar_name(subst[i]) == fvar_name(m))
+                    if (hash(subst[i]) == h && (is_eqp(subst[i], m) || fvar_name(subst[i]) == fvar_name(m)))
                         return some_expr(mk_bvar(offset + n - i - 1));
                 }
                 return none_expr();
@@ -49,19 +50,18 @@ static object * lean_expr_abstract_core(object * e0, size_t n, object * subst) {
         }
     }
     expr r = replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
-            bool fv = is_fvar(m);
-            bool mv = is_mvar(m);
-            if (fv || mv) {
+            if (is_fvar(m) || is_mvar(m)) {
+                unsigned h = hash(m);
                 size_t i = n;
                 while (i > 0) {
                     --i;
                     object * v = lean_array_get_core(subst, i);
-                    if (fv && is_fvar_core(v) && fvar_name_core(v) == fvar_name(m))
-                        return some_expr(mk_bvar(offset + n - i - 1));
-                    if (mv && is_mvar_core(v) && mvar_name_core(v) == mvar_name(m))
+                    if (hash(TO_REF(expr, v)) != h || expr::kind(v) != m.kind())
+                        continue;
+                    if (v == m.raw() ||
+                        (is_fvar(m) ? fvar_name_core(v) == fvar_name(m) : mvar_name_core(v) == mvar_name(m)))
                         return some_expr(mk_bvar(offset + n - i - 1));
                 }
-                return none_expr();
             }
             return none_expr();
         }, true, [](expr const & m, unsigned) { return !has_fvar(m) && !has_expr_mvar(m); });

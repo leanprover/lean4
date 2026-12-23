@@ -230,6 +230,9 @@ jobs:
           if [[ '${{ matrix.bolt }}' == true ]]; then
             OPTIONS+=(-DLEAN_BOLT=ON)
           fi
+          if [[ '${{ matrix.lto }}' == true ]]; then
+            OPTIONS+=(-DLEAN_LTO=ON)
+          fi
           if [[ '${{ matrix.libuv-tsan }}' == true ]]; then
             # stage0 is not built with TSan, so it keeps the usual libuv
             OPTIONS+=(-DLIBUV_LIB="$RUNNER_TEMP/libuv-tsan/lib/libuv.a" -DLIBUV_INCLUDE_DIR="$RUNNER_TEMP/libuv-tsan/include")

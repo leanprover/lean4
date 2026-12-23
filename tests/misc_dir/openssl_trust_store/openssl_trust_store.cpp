@@ -1223,15 +1223,16 @@ TEST(the_systems_verdicts_are_read_back) {
         CHECK(refused.chain == nullptr && refused.error == c.error, "the system's refusal was not told apart");
     }
 
-    // A chain that reaches its root and is refused for a fault of a certificate is rejected. The system may
-    // accept a fault OpenSSL refuses, which the OpenSSL pass along its chain then reports.
+    // A chain that reaches its root and is refused for a fault of a certificate is rejected, or, for a key
+    // usage, refused for a use the certificate does not allow. The system may accept a fault OpenSSL
+    // refuses, which the OpenSSL pass along its chain then reports.
     for (fault const & f : faults()) {
         faulty_chain faulty = make_faulty(f);
         evaluation refused = evaluate_anchored({faulty.leaf.get(), faulty.inter.get()}, faulty.root.get());
-        if (refused.chain == nullptr && refused.error != X509_V_ERR_CERT_REJECTED) {
-            std::printf("  %s: got %d\n", f.what, refused.error);
-        }
-        CHECK(refused.chain != nullptr || refused.error == X509_V_ERR_CERT_REJECTED, "a faulty chain to its root was not rejected");
+        bool told = refused.error == X509_V_ERR_CERT_REJECTED ||
+                    (refused.error == X509_V_ERR_INVALID_PURPOSE && f.inter.usage != nullptr);
+        if (refused.chain == nullptr && !told) std::printf("  %s: got %d\n", f.what, refused.error);
+        CHECK(refused.chain != nullptr || told, "a faulty chain to its root was not rejected");
         evaluation unknown = evaluate_anchored({faulty.leaf.get(), faulty.inter.get()}, stranger.get());
         CHECK(unknown.chain == nullptr && unknown.error == X509_V_ERR_CERT_UNTRUSTED, "a faulty chain to no anchor was not untrusted");
     }

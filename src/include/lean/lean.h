@@ -1126,9 +1126,9 @@ static inline b_lean_obj_res lean_array_uget_borrowed(b_lean_obj_arg a, size_t i
     return lean_array_get_core(a, i);
 }
 
-/* These operations require i < a.size. Since the size fits in a scalar Nat,
-   so do the index and its successor. */
-static inline size_t lean_unbox_array_idx(b_lean_obj_arg i) {
+/* The index is strictly below an array size or a string byte size.
+   Since the size fits in a scalar Nat, so do the index and its successor. */
+static inline size_t lean_unbox_bounded_idx(b_lean_obj_arg i) {
     assert(lean_is_scalar(i));
     LEAN_ASSUME(((size_t)i & 1) == 1);
     size_t idx = lean_unbox(i);
@@ -1138,11 +1138,11 @@ static inline size_t lean_unbox_array_idx(b_lean_obj_arg i) {
 }
 
 static inline lean_obj_res lean_array_fget(b_lean_obj_arg a, b_lean_obj_arg i) {
-    return lean_array_uget(a, lean_unbox_array_idx(i));
+    return lean_array_uget(a, lean_unbox_bounded_idx(i));
 }
 
 static inline lean_obj_res lean_array_fget_borrowed(b_lean_obj_arg a, b_lean_obj_arg i) {
-    return lean_array_get_core(a, lean_unbox_array_idx(i));
+    return lean_array_get_core(a, lean_unbox_bounded_idx(i));
 }
 
 LEAN_EXPORT lean_obj_res lean_array_get_panic(lean_obj_arg def_val);
@@ -1208,7 +1208,7 @@ static inline lean_object * lean_array_uset(lean_obj_arg a, size_t i, lean_obj_a
 }
 
 static inline lean_object * lean_array_fset(lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
-    return lean_array_uset(a, lean_unbox_array_idx(i), v);
+    return lean_array_uset(a, lean_unbox_bounded_idx(i), v);
 }
 
 LEAN_EXPORT lean_obj_res lean_array_set_panic(lean_obj_arg a, lean_obj_arg v);
@@ -1244,7 +1244,7 @@ static inline lean_object * lean_array_uswap(lean_obj_arg a, size_t i, size_t j)
 }
 
 static inline lean_object * lean_array_fswap(lean_obj_arg a, b_lean_obj_arg i, b_lean_obj_arg j) {
-    return lean_array_uswap(a, lean_unbox_array_idx(i), lean_unbox_array_idx(j));
+    return lean_array_uswap(a, lean_unbox_bounded_idx(i), lean_unbox_bounded_idx(j));
 }
 
 static inline lean_object * lean_array_swap(lean_obj_arg a, b_lean_obj_arg i, b_lean_obj_arg j) {
@@ -1819,14 +1819,14 @@ LEAN_EXPORT uint32_t  lean_string_utf8_get(b_lean_obj_arg s, b_lean_obj_arg i);
 LEAN_EXPORT uint32_t lean_string_utf8_get_fast_cold(char const * str, size_t i, size_t size, unsigned char c);
 static inline uint32_t lean_string_utf8_get_fast(b_lean_obj_arg s, b_lean_obj_arg i) {
   char const * str = lean_string_cstr(s);
-  size_t idx = lean_unbox(i);
+  size_t idx = lean_unbox_bounded_idx(i);
   unsigned char c = (unsigned char)(str[idx]);
   if ((c & 0x80) == 0) return c;
   return lean_string_utf8_get_fast_cold(str, idx, lean_string_size(s), c);
 }
 static inline uint8_t lean_string_get_byte_fast(b_lean_obj_arg s, b_lean_obj_arg i) {
   char const * str = lean_string_cstr(s);
-  size_t idx = lean_unbox(i);
+  size_t idx = lean_unbox_bounded_idx(i);
   return str[idx];
 }
 static inline uint8_t lean_string_uget_byte_fast(b_lean_obj_arg s, size_t i) {
@@ -1837,7 +1837,7 @@ LEAN_EXPORT lean_obj_res lean_string_utf8_next(b_lean_obj_arg s, b_lean_obj_arg 
 LEAN_EXPORT lean_obj_res lean_string_utf8_next_fast_cold(size_t i, unsigned char c);
 static inline lean_obj_res lean_string_utf8_next_fast(b_lean_obj_arg s, b_lean_obj_arg i) {
   char const * str = lean_string_cstr(s);
-  size_t idx = lean_unbox(i);
+  size_t idx = lean_unbox_bounded_idx(i);
   unsigned char c = (unsigned char)(str[idx]);
   if ((c & 0x80) == 0) return lean_box(idx+1);
   return lean_string_utf8_next_fast_cold(idx, c);

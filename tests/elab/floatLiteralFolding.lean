@@ -6,19 +6,19 @@ values, and how those are printed in LCNF and IR.
 /--
 trace: [Compiler.result] size: 14
     def lits x : Float :=
-      let _x.1 := 2.500000;
+      let _x.1 := 2.5;
       let _x.2 := Float.mul x _x.1;
-      let _x.3 := 3.000000;
+      let _x.3 := 3.0;
       let _x.4 := Float.add _x.2 _x.3;
-      let _x.5 := 0.001000;
+      let _x.5 := 0.001;
       let _x.6 := Float.sub _x.4 _x.5;
-      let _x.7 := -0.000000;
+      let _x.7 := -0.0;
       let _x.8 := Float.add _x.6 _x.7;
       let _x.9 := inf;
       let _x.10 := Float.add _x.8 _x.9;
       let _x.11 := NaN;
       let _x.12 := Float.add _x.10 _x.11;
-      let _x.13 := 0.000000;
+      let _x.13 := 5e-324;
       let _x.14 := Float.add _x.12 _x.13;
       return _x.14
 [Compiler.result] size: 4
@@ -37,13 +37,13 @@ def lits (x : Float) : Float :=
 /--
 trace: [Compiler.result] size: 8
     def lits32 x : Float32 :=
-      let _x.1 := 2.500000;
+      let _x.1 := 2.5;
       let _x.2 := Float32.mul x _x.1;
-      let _x.3 := -7.000000;
+      let _x.3 := -7.0;
       let _x.4 := Float32.add _x.2 _x.3;
       let _x.5 := inf;
       let _x.6 := Float32.add _x.4 _x.5;
-      let _x.7 := 0.000000;
+      let _x.7 := 1e-45;
       let _x.8 := Float32.add _x.6 _x.7;
       return _x.8
 [Compiler.result] size: 4
@@ -92,9 +92,9 @@ def bits : UInt64 × UInt32 :=
 /--
 trace: [Compiler.IR] [result]
     def irLits (x_1 : float) (x_2 : float32) : obj :=
-      let x_3 : float := 0.100000;
+      let x_3 : float := 0.1;
       let x_4 : float := Float.add x_1 x_3;
-      let x_5 : float32 := 0.100000;
+      let x_5 : float32 := 0.1;
       let x_6 : float32 := Float32.add x_2 x_5;
       let x_7 : tobj := box x_4;
       let x_8 : tobj := box x_6;

@@ -2497,7 +2497,7 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     int rc = lean_internal_get_rc(a);
     if (rc == 1) {
         // Transfer ownership of the elements to the new array.
-        if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
+        memcpy(dest, it, sz * sizeof(object *));
         lean_dealloc(a, lean_array_byte_size(a));
     } else if (rc == 0) {
         // Elements of a persistent array are scalars, persistent objects, or frozen objects.

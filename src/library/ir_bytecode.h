@@ -71,24 +71,24 @@ static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
         return EXCEPTION_CONTINUE_SEARCH;
     return EXCEPTION_CONTINUE_EXECUTION;
 }
+[[noreturn]] static void bc_throw_stack_error(char const * step) {
+    DWORD error = GetLastError();
+    throw exception(sstream() << "cannot " << step << " the value stack of the interpreter, Windows error " << error);
+}
 static void * bc_reserve_stack() {
     static void * const handler = AddVectoredExceptionHandler(1, bc_commit_chunk);
-    if (!handler) return nullptr;
-    // another thread can take the aligned address between the release and the second reservation
-    for (int i = 0; i < 16; i++) {
-        void * p = VirtualAlloc(nullptr, 2 * BC_STACK_SIZE, MEM_RESERVE, PAGE_NOACCESS);
-        if (!p) return nullptr;
-        u64 base = (reinterpret_cast<u64>(p) + BC_STACK_SIZE - 1) & ~(BC_STACK_SIZE - 1);
-        VirtualFree(p, 0, MEM_RELEASE);
-        if (void * s = VirtualAlloc(reinterpret_cast<void *>(base), BC_STACK_SIZE, MEM_RESERVE, PAGE_NOACCESS)) {
-            if (VirtualAlloc(s, BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE)) return s;
-            VirtualFree(s, 0, MEM_RELEASE);
-            return nullptr;
-        }
-    }
-    return nullptr;
+    if (!handler) bc_throw_stack_error("handle page faults of");
+    void * p = VirtualAlloc(nullptr, 2 * BC_STACK_SIZE, MEM_RESERVE, PAGE_NOACCESS);
+    if (!p) bc_throw_stack_error("reserve");
+    // the reservation stays larger than the stack: Windows can only release it as a whole
+    void * s = reinterpret_cast<void *>((reinterpret_cast<u64>(p) + BC_STACK_SIZE - 1) & ~(BC_STACK_SIZE - 1));
+    if (!VirtualAlloc(s, BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE)) bc_throw_stack_error("commit");
+    return s;
 }
-static void bc_release_stack(void * s) { VirtualFree(s, 0, MEM_RELEASE); }
+static void bc_release_stack(void * s) {
+    MEMORY_BASIC_INFORMATION info;
+    if (VirtualQuery(s, &info, sizeof(info))) VirtualFree(info.AllocationBase, 0, MEM_RELEASE);
+}
 #else
 static void * bc_reserve_stack() {
     void * p = mmap(nullptr, 2 * BC_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);

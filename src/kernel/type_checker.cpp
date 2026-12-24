@@ -9,11 +9,14 @@ Author: Leonardo de Moura
 #include <limits>
 #include <climits>
 #include <cstdlib>
+#include <cstring>
+#include <atomic>
 #include "runtime/interrupt.h"
 #include "runtime/sstream.h"
 #include "runtime/flet.h"
 #include "util/lbool.h"
 #include "kernel/type_checker.h"
+#include "kernel/init_module.h"
 #include "kernel/expr_maps.h"
 #include "kernel/instantiate.h"
 #include "kernel/kernel_exception.h"
@@ -28,6 +31,12 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_nbe_reduce   = nullptr;
+static expr * g_decide       = nullptr;
+static expr * g_eq_bool      = nullptr;
+static nbe_eval_fn g_eval_bool = nullptr;
+static bool g_check_nbe = false;
+static std::atomic<bool> g_disable_nbe{false};
 static name * g_string       = nullptr;
 static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
@@ -196,6 +205,77 @@ static bool is_eager_reduce(expr const & e) {
     return is_app(e) && is_app(app_fn(e)) && is_const(app_fn(app_fn(e)), *g_eager_reduce);
 }
 
+expr mk_bool_true();
+expr mk_bool_false();
+
+void set_nbe_evaluator(nbe_eval_fn eval) {
+    char const * mode = std::getenv("LEAN_KERNEL_NBE");
+    g_check_nbe = mode && std::strcmp(mode, "check") == 0;
+    if (g_check_nbe || (mode && std::strcmp(mode, "on") == 0))
+        g_eval_bool = eval;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_kernel_disable_nbe() {
+    g_disable_nbe = true;
+    return lean_box(0);
+}
+
+// Do not unwind a C++ exception through the Lean evaluator. The caller checks again on return.
+extern "C" LEAN_EXPORT uint8_t lean_kernel_nbe_poll() {
+    try {
+        check_system("kernel NbE", true);
+        return 1;
+    } catch (interrupted const &) {
+        return 0;
+    } catch (throwable const &) {
+        return 0;
+    }
+}
+
+bool type_checker::try_nbe(expr const & inferred, expr const & expected, bool eager) {
+    if (g_disable_nbe || !is_app(expected) || !is_app(app_fn(expected)) ||
+        app_fn(app_fn(expected)) != *g_eq_bool)
+        return false;
+    expr const & lhs = app_arg(app_fn(expected));
+    // Only eagerReduce arguments can certify arbitrary closed Booleans.
+    if (!eager && (!is_app(lhs) || !is_app(app_fn(lhs)) || app_fn(app_fn(lhs)) != *g_decide))
+        return false;
+    // Different applications in a grind proof often need the same certificate.
+    if (m_st->m_success.contains(inferred, expected))
+        return true;
+    // The hint is untrusted. Replacing just the LHS by true must give the inferred type.
+    expr t = mk_bool_true();
+    if (lhs == t || app_arg(expected) != t || inferred != mk_app(*g_eq_bool, t, t))
+        return false;
+    expr d = lhs;
+    if (eager && has_fvar(lhs)) {
+        // Ring proofs share closed polynomials via lets. One zeta pass suffices for
+        // these inputs. get_value hides the values of nondependent lets (have).
+        d = replace_tpl(lhs, [&](expr const & e, unsigned) {
+            check_system("kernel NbE", true);
+            if (is_fvar(e)) {
+                if (auto decl = m_lctx.find_local_decl(e))
+                    return decl->get_value();
+            }
+            return none_expr();
+        }, true, [](expr const & e, unsigned) { return !has_fvar(e); });
+    }
+    if (has_fvar(d) || has_mvar(d) || has_loose_bvars(d))
+        return false;
+    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size);
+    check_system("kernel NbE", true);
+    // Lean.LBool has tags false = 0, true = 1, undef = 2.
+    if (g_check_nbe) {
+        if (r <= 1 && whnf(lhs) != (r == 1 ? t : mk_bool_false()))
+            throw kernel_exception(env(), "kernel NbE disagrees with whnf");
+        return false;
+    }
+    if (r != 1)
+        return false;
+    m_st->m_success.insert(inferred, expected);
+    return true;
+}
+
 expr type_checker::infer_app(expr const & e, bool infer_only) {
     // Check a shared prefix separately so other uses can reuse its checked type.
     buffer<expr const *, 8> apps;
@@ -219,8 +299,11 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
         if (!infer_only) {
             expr a_type = infer_type_core(arg, false);
             expr d_type = instantiate_rev(binding_domain(f_type), args);
-            flet<bool> scope(m_eager_reduce, m_eager_reduce || is_eager_reduce(arg));
-            if (!is_def_eq(a_type, d_type))
+            bool eager = is_eager_reduce(arg);
+            bool nbe = g_eval_bool && (eager || (is_app(app_fn(app)) && is_const(app_fn(app_fn(app)), *g_nbe_reduce))) &&
+                try_nbe(a_type, d_type, eager);
+            flet<bool> scope(m_eager_reduce, m_eager_reduce || eager);
+            if (!nbe && !is_def_eq(a_type, d_type))
                 throw app_type_mismatch_exception(env(), m_lctx, app, instantiate_rev(f_type, args), a_type);
         }
         args.push_back(arg);
@@ -637,9 +720,6 @@ optional<expr> type_checker::unfold_definition(expr const & e) {
         return unfold_definition_core(e);
     }
 }
-
-expr mk_bool_true();
-expr mk_bool_false();
 
 static inline bool is_nat_lit_ext(expr const & e) { return e == *g_nat_zero || is_nat_lit(e); }
 static inline nat get_nat_val(expr const & e) {
@@ -1372,6 +1452,10 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_nbe_reduce   = new name{"nbeReduce"};
+    g_decide       = new_persistent_expr_const({"Decidable", "decide"});
+    g_eq_bool      = new expr(mk_app(mk_const("Eq", {mk_level_one()}), mk_const("Bool")));
+    mark_persistent(g_eq_bool->raw());
     g_string       = new name{"String"};
     mark_persistent(g_string->raw());
     g_byte_array   = new name{"ByteArray"};
@@ -1402,6 +1486,9 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_nbe_reduce;
+    delete g_decide;
+    delete g_eq_bool;
     delete g_string;
     delete g_byte_array;
     delete g_dont_care;

@@ -513,8 +513,8 @@ OPTIONS:
   --solution-from-export=<file>
                              judge this export as the solution, instead of
                              building and exporting `solution_module`
-  --paranoid                 also run all external checkers bundled with Lean
-                             besides Lean's own kernel: `leanchecker-paranoid`,
+  --paranoid                 disable NbE during kernel replay and also run
+                             the bundled checkers `leanchecker-paranoid`,
                              `con-leche` and `con-ron`. `con-leche` also
                              compares the statements.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
@@ -658,8 +658,8 @@ Building the project once is enough to write one.
 OPTIONS:
   --from-export=<file>       check this export, instead of building and
                              exporting the project (see below)
-  --paranoid                 also run all external checkers bundled with Lean
-                             besides Lean's own kernel: `leanchecker-paranoid`,
+  --paranoid                 disable NbE during kernel replay and also run
+                             the bundled checkers `leanchecker-paranoid`,
                              `con-leche` and `con-ron`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert

@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.Machine
+
+/-!
+The optimized evaluator and the soundness proof share these properties of the abstract machine.
+`lookup_save` describes cache collisions and `eval_le` bounds the remaining fuel.
+-/
+
+namespace Lean.Kernel.Nbe.Machine
+
+theorem baseLevels_eq {us vs : List Level} (hu : baseLevels us) (hv : baseLevels vs)
+    (h : us.length = vs.length) : us = vs := by
+  induction us generalizing vs with
+  | nil => cases vs <;> simp_all
+  | cons u us ih =>
+    cases vs with
+    | nil => simp at h
+    | cons v vs =>
+      cases u <;> try contradiction
+      cases v <;> try contradiction
+      exact congrArg (Level.zero :: ·) (ih hu hv (Nat.succ.inj h))
+
+theorem same_eq {e f : Expr} {n : Nat} (h : small n e) (hf : small n f)
+    (g : same e f) : e = f := by
+  induction n generalizing e f with
+  | zero => contradiction
+  | succ n ih =>
+    cases e <;> try contradiction
+    case app a b =>
+      cases f <;> try contradiction
+      simp only [small, same, Bool.and_eq_true] at h hf g
+      rw [ih h.1 hf.1 g.1, ih h.2 hf.2 g.2]
+    case const =>
+      cases f <;> try contradiction
+      simp only [same, Bool.and_eq_true, beq_iff_eq] at g
+      rw [g.1, baseLevels_eq (by exact h) (by exact hf) g.2]
+    case lit l =>
+      cases l <;> try contradiction
+      cases f <;> try contradiction
+      case lit l =>
+        cases l <;> try contradiction
+        simp only [same, beq_iff_eq] at g
+        rw [g]
+
+instance : LawfulBEq Key where
+  eq_of_beq := by
+    intro x y he
+    cases x <;> cases y <;> try contradiction
+    · exact congrArg Key.fresh (beq_iff_eq.mp he)
+    · exact congrArg Key.recent (beq_iff_eq.mp he)
+    · rename_i e h f hf
+      cases same_eq h hf he
+      rfl
+  rfl := by
+    intro x
+    cases x with
+    | fresh i | recent i => exact beq_self_eq_true i
+    | fixed e h => exact same_refl h
+
+attribute [local instance 5] instDecidableEqOfLawfulBEq
+
+theorem local?_eq {α : Type} (locals : Array α) (i : Nat) :
+    local? locals i = if i < locals.size then locals[locals.size - 1 - i]? else none := by
+  unfold local?
+  split
+  · rw [Array.getElem?_eq_getElem (by omega)]
+  · rfl
+
+theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size := by
+  cases key with
+  | fresh k =>
+    have hw : window size < size - reservedSlots size := by
+      unfold window reservedSlots
+      split <;> unfold recentSlots fixedSlots at * <;> omega
+    have hd : 0 < dynamicSlots size := Nat.sub_pos_of_lt hw
+    have hm := Nat.mod_lt k hd
+    by_cases hk : k < dynamicSlots size <;>
+      simp only [slot, hk, ↓reduceIte] <;> split <;> unfold dynamicSlots at * <;> omega
+  | recent k =>
+    have hm := Nat.mod_lt k (by decide : 0 < recentSlots)
+    simp only [slot]
+    split
+    · have hp : 0 < size - reservedSlots size := by unfold reservedSlots; omega
+      have := Nat.mod_lt k hp
+      omega
+    · rename_i hw
+      unfold window at hw
+      split at hw
+      · unfold reservedSlots; omega
+      · contradiction
+  | fixed e _ =>
+    exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (reservedSlots size)))
+      (by unfold reservedSlots; omega)
+
+theorem box_eq (k : Key) (v : Value) : box k v = Value.boxed k v := by
+  cases k <;> rfl
+
+theorem direct_inj (size : Nat) (i j : Key) (v : Value) (hi : direct size i v)
+    (hj : direct size j v) (he : slot size i = slot size j) : i = j := by
+  cases v <;> try contradiction
+  all_goals
+    cases i <;> cases j <;> try contradiction
+    simp only [direct, decide_eq_true_eq] at hi hj
+    simp only [slot, ite_eq_left hi, ite_eq_left hj] at he
+    congr 1
+    split at he <;> split at he <;> omega
+
+theorem Value.get_entry (size : Nat) (k i : Key) (v : Value)
+    (he : slot size i = slot size k) :
+    (entry size i v).get size k = if k = i then some v else none := by
+  unfold entry
+  rw [box_eq]
+  split
+  · rename_i hi
+    have hk : direct size k v = true ↔ k = i :=
+      ⟨fun h => (direct_inj size i k v hi h he).symm, fun h => h ▸ hi⟩
+    cases v <;> try contradiction
+    all_goals simp only [get, hk]
+  · rename_i hi
+    simp only [get, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true']
+    split
+    · rename_i h
+      rw [ite_eq_left h.1]
+    · rename_i h
+      have hne : k ≠ i := fun e => h ⟨e, by simpa [e] using hi⟩
+      simp [hne]
+
+theorem Value.entry_get {size : Nat} {key : Key} {entry v : Value}
+    (h : entry.get size key = some v) : entry = Value.entry size key v := by
+  cases entry <;> simp only [get, beq_iff_eq, Bool.and_eq_true, Bool.not_eq_true'] at h
+  case boxed k w =>
+    split at h <;> try contradiction
+    rename_i hp
+    cases h
+    simp [Value.entry, box_eq, ← hp.1, hp.2]
+  all_goals first | contradiction | split at h <;> simp_all [Value.entry]
+
+theorem lookup_empty (key : Key) (size : Nat) :
+    lookup (Array.replicate size .empty) key = none := by
+  cases size with
+  | zero =>
+    simp [lookup]
+    rfl
+  | succ size =>
+    have h := slot_lt key (Nat.succ_pos size)
+    simp [lookup, h]
+    rfl
+
+-- Collisions can evict a result but cannot return it for a different binding.
+theorem lookup_save (cache : Cache) (key : Key) (v : Value) (other : Key) (h : key ≠ .fresh 0)
+    (hs : 0 < cache.size) :
+    lookup (save cache key v) other =
+      if key = other then some v
+      else if slot cache.size key = slot cache.size other then none
+      else lookup cache other := by
+  have hi := slot_lt key hs
+  simp only [save, lookup, beq_iff_eq, h, ↓reduceIte, Array.getElem?_setIfInBounds,
+    Array.size_setIfInBounds, hi]
+  split
+  · rename_i he
+    change (Value.entry cache.size key v).get cache.size other = _
+    rw [Value.get_entry _ _ _ _ he]
+    simp only [eq_comm]
+  · rename_i hm
+    have hne : key ≠ other := fun he => hm (congrArg (slot cache.size) he)
+    rw [ite_eq_right hne]
+
+theorem eval_le (ctx : Context) {n : Nat} {a : Action} {v : Value} {r : Nat}
+    {cache cache' : Heap}
+    (h : eval ctx n a cache = some (v, r, cache')) : r ≤ n := by
+  induction n using Nat.strongRecOn generalizing a cache with
+  | ind n ih =>
+    cases n with
+    | zero => simp [eval] at h
+    | succ n =>
+      cases a with
+      | stuck => simp [eval] at h
+      | done w =>
+        simp [eval] at h
+        exact h.2.1 ▸ Nat.le_succ _
+      | eval c args | delay c k =>
+        rw [eval] at h
+        exact Nat.le_succ_of_le (ih n (Nat.lt_succ_self _) h)
+      | force c k =>
+        rw [eval] at h
+        split at h
+        · contradiction
+        · split at h
+          · rename_i _ _ left _ _ hle
+            exact Nat.le_trans (ih left (Nat.lt_succ_of_le hle) h) (Nat.le_succ_of_le hle)
+          · contradiction
+
+end Lean.Kernel.Nbe.Machine

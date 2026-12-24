@@ -1,0 +1,298 @@
+/-
+Copyright (c) 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import Lean.Kernel.Nbe.Machine
+import Init.Data.Array.Bootstrap
+import all Lean.Kernel.Nbe.Compiler
+import all Lean.Kernel.Nbe.Machine
+
+/-!
+The optimized evaluator implements the reduction rules of `Lean.Kernel.Nbe.Machine`.
+It fuses sequences of reductions, uses compiled constants from `Lean.Kernel.Nbe.Compiler`,
+and allocates cache slots only as needed. See `Lean.Kernel.NbeProofs` for correctness.
+
+Set `LEAN_KERNEL_NBE=on` to try the evaluator on `decide +kernel` proofs and on
+`eagerReduce` arguments of type `true = true` checked against `e = true`. The Boolean
+`e` must be closed, possibly after one pass substituting visible local let-definitions.
+Set `LEAN_KERNEL_NBE=check` to compare each definite answer with kernel WHNF on the
+original expression and check the proof as usual.
+The default is `off`. The standalone checker also accepts `--no-nbe` to disable both modes.
+-/
+
+namespace Lean.Kernel.Nbe
+
+open Machine hiding evalBool
+
+namespace Fast
+
+-- Preserve the machine's remaining fuel after each block, including all delayed arguments.
+structure Block (ctx : Context) (limit : Nat) where
+  left : Nat
+  next : Nat
+  action : Action
+  table : Table ctx
+  le : left ≤ limit
+
+@[inline] def extend (locals : Array Closure) (x : Closure) :=
+  if locals.size == 0 then (Array.emptyWithCapacity 6).push x else locals.push x
+
+inductive Target where
+  | next (a : Action)
+  | jump (cost : Nat) (a : Action)
+
+-- Demanding an already evaluated natural takes force, eval, and done.
+@[inline] def advance (a : Action) : Target :=
+  match a with
+  | .force (.nat x) k => .jump 3 (k (.nat x))
+  | _ => .next a
+
+@[inline] def target {ctx : Context} (code : Code ctx) (args : Args) : Target :=
+  match code with
+  | .body _ (some sel) =>
+    match args with
+    | [x] => if delays x then .next (code.run args) else .jump sel.cost (.force x sel.k)
+    | _ => .next (code.run args)
+  | .projection _ p c _ => .jump 1 (p.apply ctx args c)
+  | _ => advance (code.run args)
+
+@[inline] def head (ctx : Context) (table : Table ctx) (e : Expr) (locals : Array Closure)
+    (args : Args) : Target × Table ctx :=
+  match e with
+  | .const name us =>
+    let (code, table) := resolve table name us.length
+    (target code args, table)
+  | .bvar i => match local? locals i with
+    | some x => (.next (applyClosure x args), table)
+    | none => (.next .stuck, table)
+  | _ => (.next (enter ctx e locals args), table)
+
+-- Allocate a delayed argument with its key in one step. A forwarded variable may
+-- already name a shared thunk, in which case it must keep its original key.
+@[inline] def capture (e : Expr) (locals : Array Closure) (key : Nat) : Bool × Closure :=
+  match e with
+  | .bvar .. =>
+    let x := close e locals
+    if delays x then (true, .shared key x) else (false, x)
+  | .app .. | .letE .. | .proj .. =>
+    let captured := if e.hasLooseBVars then trim e locals else #[]
+    (true, .thunk key e captured)
+  | _ => (false, close e locals)
+
+-- Limit the number of machine steps between opportunities to poll the kernel.
+-- The other recursive calls are structural, just as in `enter`.
+def dispatch (ctx : Context) (table : Table ctx) {limit : Nat}
+    (e : Expr) (locals : Array Closure) (args : Args) (n next : Nat)
+    (h : n ≤ limit) : Block ctx limit :=
+  if limit - n ≥ 16 then ⟨n, next, enter ctx e locals args, table, h⟩ else
+  match e with
+  | .app f a =>
+    let (fresh, x) := capture a locals next
+    if fresh then
+      match n with
+      | 0 => ⟨0, next, .stuck, table, h⟩
+      | n+1 => dispatch ctx table f locals (x :: args) n (next+1) (Nat.le_of_succ_le h)
+    else dispatch ctx table f locals (x :: args) n next h
+  | .letE _ _ v b _ =>
+    let (fresh, x) := capture v locals next
+    if fresh then
+      match n with
+      | 0 => ⟨0, next, .stuck, table, h⟩
+      | n+1 => dispatch ctx table b (extend locals x) args n (next+1) (Nat.le_of_succ_le h)
+    else dispatch ctx table b (extend locals x) args n next h
+  | .lam _ _ b _ =>
+    match args with
+    | [] => ⟨n, next, .stuck, table, h⟩
+    | x :: xs => dispatch ctx table b (extend locals x) xs n next h
+  | .mdata _ b => dispatch ctx table b locals args n next h
+  | _ =>
+    let p := head ctx table e locals args
+    let table := p.2
+    match p.1 with
+    | .jump cost a => ⟨n - cost, next, a, table, Nat.le_trans (Nat.sub_le ..) h⟩
+    | .next (.eval (.mk f xs) ys) =>
+      match n with
+      | 0 => ⟨0, next, .stuck, table, h⟩
+      | n+1 => dispatch ctx table f xs ys n next (Nat.le_of_succ_le h)
+    | .next (.eval (.thunk _ f xs) (y :: ys)) =>
+      match n with
+      | 0 | 1 => ⟨0, next, .stuck, table, Nat.zero_le _⟩
+      | n+2 => dispatch ctx table f xs (y :: ys) n next
+          (Nat.le_of_succ_le (Nat.le_of_succ_le h))
+    | .next a => ⟨n, next, a, table, h⟩
+termination_by (n, sizeOf e)
+decreasing_by
+  all_goals simp_wf <;> first | apply Prod.Lex.left; omega | apply Prod.Lex.right; omega
+
+inductive Frames where
+  | nil
+  | fresh (i : Nat) (p : Hint) (k : Value → Action) (rest : Frames)
+  | other (key : Key) (p : Hint) (k : Value → Action) (rest : Frames)
+
+@[inline] def Frames.push (key : Key) (p : Hint) (k : Value → Action) (rest : Frames) :=
+  match key with
+  | .fresh i => Frames.fresh i p k rest
+  | _ => Frames.other key p k rest
+
+-- Absent slots are empty. Materialize them on the first write outside the initial prefix.
+def initial (size : Nat) : Cache := Array.replicate (min size 512) .empty
+
+-- Passing `read size xs` as `get` lets the machine steps use the partially allocated cache.
+@[inline] def read (size : Nat) (xs : Cache) (key : Key) : Option Value := do
+  Value.get (max size xs.size) key (← xs[slot (max size xs.size) key]?)
+
+-- Fill in place so the new slots do not require a separate temporary array.
+def fill (xs : Cache) : Nat → Cache
+  | 0 => xs
+  | n+1 => fill (xs.push .empty) n
+
+-- Grow geometrically, allowing a single large jump when many steps pass between writes.
+def grow (size : Nat) (xs : Cache) (i : Nat) : Cache :=
+  fill xs (min size (max (i+1) (2 * xs.size)) - xs.size)
+
+@[inline] def store (size : Nat) (xs : Cache) (key : Key) (v : Value) : Cache :=
+  if key == .fresh 0 then xs else
+  let i := slot (max size xs.size) key
+  if h : i < xs.size then xs.set i (.entry (max size xs.size) key v)
+  else (grow size xs i).setIfInBounds i (.entry (max size xs.size) key v)
+
+-- Only a dynamic key outside the initial prefix can move between regions on a hit.
+@[inline] def storeHit (size : Nat) (xs : Cache) (key : Key) (p : Hint) (next : Nat)
+    (v : Value) : Cache :=
+  match key with
+  | .fresh i => if i < recentSlots then xs else store size xs (place key p next v) v
+  | _ => xs
+
+-- Bypass construction of the intermediate eval action on a miss.
+@[inline] def resumeThunk (ctx : Context) (table : Table ctx) (e : Expr)
+    (locals : Array Closure) (args : Args) (n next : Nat) : Block ctx n :=
+  match n with
+  | 0 => ⟨0, next, .stuck, table, Nat.le_refl 0⟩
+  | n+1 => dispatch ctx table e locals args n next (Nat.le_succ n)
+
+@[inline] def getThunk (get : Key → Option Value) (id : Nat) (e : Expr) (empty : Bool) :=
+  if empty && e.isApp then
+    if h : small 6 e then get (.fixed e h) else probeKey get (.fresh id)
+  else probeKey get (.fresh id)
+
+@[inline] def probe (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Bool)
+    (k : Value → Action) (ks : Frames) : Sum Frames Value :=
+  if empty && e.isApp then
+    if h : small 6 e then apply (.fixed e h) else apply (.fresh id)
+  else apply (.fresh id)
+where
+  @[inline] apply (key : Key) :=
+    match probeKey (read size cache) key with
+    | none => Sum.inl (Frames.push key (hint e) k ks)
+    | some v => Sum.inr v
+
+@[inline] def fetch (ctx : Context) (table : Table ctx) (get : Key → Option Value)
+    (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n next : Nat) : Block ctx n :=
+  if args.isEmpty then
+    match getThunk get key e locals.isEmpty with
+    | some v => ⟨n, next, .done v, table, Nat.le_refl n⟩
+    | none => resumeThunk ctx table e locals args n next
+  else resumeThunk ctx table e locals args n next
+
+@[inline] def demandCode {ctx : Context} (table : Table ctx) (code : Code ctx)
+    (n next : Nat) : Block ctx n :=
+  match code with
+  | .ready _ v _ => ⟨n-1, next, .done v, table, Nat.sub_le ..⟩
+  | _ => ⟨n, next, code.run [], table, Nat.le_refl n⟩
+
+@[inline] def demand (ctx : Context) (table : Table ctx) (get : Key → Option Value)
+    (c : Closure) (n next : Nat) : Block ctx n :=
+  match c with
+  | .mk (.const name us) _ =>
+    let p := resolve table name us.length
+    demandCode p.2 p.1 n next
+  | _ => ⟨n, next, stepWith ctx get c [], table, Nat.le_refl n⟩
+
+-- The recursion counter bounds the number of blocks. Keys and exhaustion use the exact
+-- machine step count, which can decrease by several steps within a block.
+@[specialize] def execute {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
+    (next : Nat) : m Result :=
+  match count, fuel with
+  | 0, _ | _, 0 => pure none
+  | count+1, fuel+1 => do
+    unless ← poll count do return none
+    match a with
+    | .stuck => return none
+    | .done v => match ks with
+      | .nil => return some (v, fuel, ⟨cache, next⟩)
+      | .fresh i p k ks =>
+        let key := place (.fresh i) p next v
+        execute ctx poll size count fuel (k v) ks (store size cache key v) table next
+      | .other key p k ks =>
+        execute ctx poll size count fuel (k v) ks
+          (store size cache (place key p next v) v) table next
+    | .eval (.mk e locals) args =>
+      let b := dispatch ctx table e locals args fuel next (Nat.le_refl fuel)
+      execute ctx poll size count b.left b.action ks cache b.table b.next
+    | .eval (.thunk key e locals) args =>
+      let b := fetch ctx table (read size cache) key e locals args fuel next
+      execute ctx poll size count b.left b.action ks cache b.table b.next
+    | .eval c args =>
+      execute ctx poll size count fuel (stepWith ctx (read size cache) c args) ks cache table next
+    | .delay c k => execute ctx poll size count fuel (k (.shared next c)) ks cache table (next+1)
+    | .force c k =>
+      match fuel with
+      | 0 => return none
+      | n+1 =>
+        if let .thunk id e locals := c then
+          match probe size cache id e locals.isEmpty k ks with
+          | .inr v => match n with
+            | 0 => return none
+            | n+1 =>
+              let xs := storeHit size cache (keyFor id e locals.isEmpty) (hint e) next v
+              execute ctx poll size count n (k v) ks xs table next
+          | .inl fs =>
+            let b := resumeThunk ctx table e locals [] n next
+            execute ctx poll size count b.left b.action fs cache b.table b.next
+        else
+          let b := demand ctx table (read size cache) c n next
+          match b.action with
+          | .done v =>
+            match b.left with
+            | 0 => return none
+            | n+1 =>
+              execute ctx poll size count n (k v) ks
+                (store size cache (place c.key c.hint b.next v) v) b.table b.next
+          | a => execute ctx poll size count b.left a (.push c.key c.hint k ks) cache b.table b.next
+
+end Fast
+
+/-- Evaluate a closed Boolean. Unsupported reductions and fuel exhaustion give `.undef`. -/
+public def evalBool (env : Environment) (e : Expr) (fuel := 10000000)
+    (maxBytes := 134217728) (cacheSize := 8192) : LBool :=
+  if closed e then
+    observe (Fast.execute (m := Id) ⟨env, maxBytes⟩ (fun _ => true) cacheSize fuel fuel
+      (.eval (.mk e #[]) []) .nil (Fast.initial cacheSize) (Fast.emptyTable _) 1)
+  else .undef
+
+@[extern "lean_kernel_nbe_poll"]
+opaque poll : BaseIO Bool
+
+def checkSystem (n : Nat) : BaseIO Bool :=
+  if n % 64 == 0 then poll else pure true
+
+-- Whole-program checks can take hundreds of millions of steps. Keep the
+-- cache bounded independently of fuel and allocate only the prefix in use.
+def kernelFuel := 400000000
+def kernelCacheSize := fixedSlots + recentSlots + 16000000 + 1
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_kernel_nbe_eval_bool]
+def evalBoolForKernel (env : @& Environment) (e : @& Expr) (maxBytes : USize) : BaseIO LBool := do
+  unless closed e do return .undef
+  let size := kernelCacheSize
+  return observe (← Fast.execute ⟨env, maxBytes.toNat⟩ checkSystem size
+    kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil
+    (Fast.initial size) (Fast.emptyTable _) 1)
+
+end Lean.Kernel.Nbe

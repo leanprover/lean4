@@ -197,6 +197,7 @@ structure Context where
   lakeHome : System.FilePath
   whichLean4Export : System.FilePath
   whichLeanChecker : System.FilePath
+  paranoid : Bool
   whichEnvBin : System.FilePath
   externalKernels : Std.TreeMap String ExternalKernel
   /-- The checkers `--paranoid` adds, each as a name and a kernel as for `externalKernels`. -/
@@ -893,7 +894,10 @@ where
 def builtinKernelName : String := "Lean default"
 
 def runBuiltinKernel (solutionPath : System.FilePath) : M (Option String) := do
-  let cmd := #[(← read).whichLeanChecker.toString, "--silent", "--from-export"]
+  let ctx ← read
+  let cmd := #[ctx.whichLeanChecker.toString, "--silent"]
+  let cmd := if ctx.paranoid then cmd.push "--no-nbe" else cmd
+  let cmd := cmd.push "--from-export"
   runExternalKernel builtinKernelName { command := cmd } solutionPath
 
 def runKernels (exportPath : System.FilePath) (challengePath? : Option System.FilePath := none) :
@@ -1170,7 +1174,7 @@ The checkers release toolchains bundle besides `leanchecker`, each as a name and
 def bundledKernels (lean : LeanInstall) (compare : Bool) : Array (String × ExternalKernel) :=
   let exe (name : String) := lean.binDir / name |>.addExtension System.FilePath.exeExtension |>.toString
   #[
-    ("Lean paranoid", { command := #[exe "leanchecker-paranoid", "--silent", "--from-export"] }),
+    ("Lean paranoid", { command := #[exe "leanchecker-paranoid", "--silent", "--no-nbe", "--from-export"] }),
     -- lean4lean and nanoda: disabled until caught up with the kernel renovation
     -- ("lean4lean", { command := #[exe "lean4lean", "--import"] }),
     -- ("nanoda", { command := #[exe "nanoda_bin"] }),
@@ -1248,6 +1252,7 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (js
     lakeHome := lake.home
     whichLean4Export
     whichLeanChecker
+    paranoid
     whichEnvBin := envBinPath
     externalKernels := {}
     bundledKernels

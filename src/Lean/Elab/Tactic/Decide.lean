@@ -115,9 +115,11 @@ where
         diagnose expectedType dec r
 
   doKernel (expectedType : Expr) : TacticM Expr := do
-    let pf ← mkDecideProof expectedType
-    -- Get instance from `pf`
-    let s := pf.appFn!.appArg!
+    let dec ← mkDecide expectedType
+    let s := dec.appArg!
+    let eq := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) dec (mkConst ``Bool.true)
+    let refl := mkApp2 (mkConst ``nbeReduce [0]) eq reflBoolTrue
+    let pf := mkApp3 (mkConst ``of_decide_eq_true) expectedType s refl
     -- Reduce `decide p` to (hopefully!) `true` by passing `pf` to the kernel.
     -- The `mkAuxLemma` function caches the result in two ways:
     -- 1. First, the function makes use of a `type`-indexed cache per module.
@@ -135,7 +137,6 @@ where
         -- Report original kernel exception if elab fails as well
         tryCatchRuntimeEx
           (do
-            let dec := mkApp2 (mkConst ``Decidable.decide) expectedType s
             let r ← withAtLeastTransparency .default <| whnf dec
             if r.isConstOf ``true then
               return m!"\

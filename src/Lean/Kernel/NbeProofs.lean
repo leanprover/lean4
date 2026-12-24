@@ -1,0 +1,540 @@
+/-
+Copyright (c) 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import Lean.Kernel.Nbe
+import Init.ByCases
+import Init.Data.Array.Bootstrap
+import all Init.System.ST
+import all Lean.Kernel.Nbe
+import all Lean.Kernel.Nbe.Compiler
+import all Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.MachineProofs
+
+/-!
+Correctness of the optimized evaluator in `Lean.Kernel.Nbe`.
+
+`run_eq` relates the explicit-stack machine to the recursive evaluator `Machine.eval`.
+`Fast.execute_correct` proves that the optimized machine preserves its results,
+including remaining fuel and cache contents. The exported evaluator can also
+stop early when the kernel's resource checks fail.
+-/
+
+namespace Lean.Kernel.Nbe
+
+open Machine hiding evalBool
+
+abbrev Stack := List (Key × Hint × (Value → Action))
+
+-- A single machine step with the pending continuations made explicit.
+def run (ctx : Context) : Nat → Action → Stack → Heap → Result
+  | 0, _, _, _ => none
+  | fuel+1, a, ks, cache =>
+    match a with
+    | .stuck => none
+    | .done v => match ks with
+      | [] => some (v, fuel, cache)
+      | (key, p, k) :: ks => run ctx fuel (k v) ks (cache.write (place key p cache.next v) v)
+    | .eval c args => run ctx fuel (step ctx cache.cells c args) ks cache
+    | .delay c k => run ctx fuel (k (.shared cache.next c)) ks cache.advance
+    | .force c k => run ctx fuel (.eval c []) ((c.key, c.hint, k) :: ks) cache
+
+def resume (ctx : Context) (ks : Stack) : Result → Result
+  | none => none
+  | some (v, n, cache) => match ks with
+    | [] => some (v, n, cache)
+    | (key, p, k) :: ks => run ctx n (k v) ks (cache.write (place key p cache.next v) v)
+
+theorem run_eq (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap) :
+    run ctx n a ks cache = resume ctx ks (Machine.eval ctx n a cache) := by
+  induction n using Nat.strongRecOn generalizing a ks cache with
+  | ind n ih =>
+    cases n with
+    | zero => (rw [Machine.eval]; rfl)
+    | succ n =>
+      cases a with
+      | stuck => (rw [Machine.eval]; rfl)
+      | done v => cases ks <;> (rw [Machine.eval]; rfl)
+      | eval c args =>
+        rw [Machine.eval]
+        exact ih n (Nat.lt_succ_self _) (step ctx cache.cells c args) ks cache
+      | delay c k =>
+        rw [Machine.eval]
+        exact ih n (Nat.lt_succ_self _) (k (.shared cache.next c)) ks cache.advance
+      | force c k =>
+        change run ctx n (.eval c []) ((c.key, c.hint, k) :: ks) cache = _
+        rw [Machine.eval, ih n (Nat.lt_succ_self _)]
+        cases h : Machine.eval ctx n (.eval c []) cache with
+        | none => rfl
+        | some p =>
+          obtain ⟨v, left, cache'⟩ := p
+          have hle := Machine.eval_le ctx h
+          simp only [resume, dite_eq_left hle]
+          exact ih left (Nat.lt_succ_of_le hle) _ _ _
+
+namespace Fast
+
+theorem extend_eq (locals : Array Closure) (x : Closure) :
+    extend locals x = locals.push x := by
+  simp [extend]
+  intro h
+  simp [h]
+
+def Target.run (t : Target) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap) : Result :=
+  match t with
+  | .next a => Nbe.run ctx n a ks cache
+  | .jump cost a => Nbe.run ctx (n - cost) a ks cache
+
+theorem advance_eq (ctx : Context) (a : Action) (n : Nat) (ks : Stack) (cache : Heap) :
+    (advance a).run ctx n ks cache = run ctx n a ks cache := by
+  unfold advance
+  split
+  · match n with
+    | 0 | 1 | 2 | _+3 => rfl
+  · rfl
+
+theorem target_eq {ctx : Context} (code : Code ctx) (args : Args) (n : Nat) (ks : Stack)
+    (cache : Heap) :
+    (target code args).run ctx n ks cache = run ctx n (code.run args) ks cache := by
+  unfold target
+  split
+  · rename_i e sel
+    split
+    · rename_i x
+      split
+      · rfl
+      · rename_i hx
+        simp only [Target.run, Code.run, run_eq, sel.valid x (Bool.not_eq_true .. |>.mp hx)]
+    · rfl
+  · rename_i e p c hp
+    simp only [Target.run, Code.run, projection_eq ctx 16 e #[] args p hp c]
+    cases n <;> rfl
+  · exact advance_eq ..
+
+theorem head_eq (ctx : Context) (table : Table ctx) (e : Expr) (locals : Array Closure)
+    (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
+    (head ctx table e locals args).1.run ctx n ks cache =
+      run ctx n (enter ctx e locals args) ks cache := by
+  cases e with
+  | const name us => simp only [head, target_eq, resolve_eq, enter]
+  | bvar i =>
+    simp only [head, enter]
+    cases local? locals i <;> rfl
+  | _ => rfl
+
+theorem capture_eq (e : Expr) (locals : Array Closure) (key : Nat) :
+    capture e locals key =
+      if delays (close e locals) then (true, .shared key (close e locals))
+      else (false, close e locals) := by
+  cases e <;> try rfl
+  all_goals simp only [capture, close]; split <;> rfl
+
+theorem dispatch_eq (ctx : Context) (table : Table ctx) {limit : Nat}
+    (e : Expr) (locals : Array Closure) (args : Args) (n : Nat) (h : n ≤ limit)
+    (ks : Stack) (cache : Heap) :
+    let b := dispatch ctx table e locals args n cache.next h
+    run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
+      run ctx n (enter ctx e locals args) ks cache := by
+  rw [dispatch.eq_def]
+  split
+  · rfl
+  cases e with
+  | app f a =>
+    simp only [enter, bindArg, capture_eq]
+    split <;> simp only [Bool.false_eq_true, ↓reduceIte]
+    · cases n with
+      | zero => rfl
+      | succ n => exact dispatch_eq ctx table f _ _ n (Nat.le_of_succ_le h) ks cache.advance
+    · exact dispatch_eq ctx table f _ _ n h ks cache
+  | letE _ _ v b _ =>
+    simp only [enter, bindArg, capture_eq]
+    split <;> simp only [Bool.false_eq_true, ↓reduceIte]
+    · cases n with
+      | zero => rfl
+      | succ n =>
+        simp only [extend_eq]
+        exact dispatch_eq ctx table b _ _ n (Nat.le_of_succ_le h) ks cache.advance
+    · simp only [extend_eq]
+      exact dispatch_eq ctx table b _ _ n h ks cache
+  | lam _ _ b _ =>
+    cases args with
+    | nil => rfl
+    | cons x xs =>
+      simp only [enter, extend_eq]
+      exact dispatch_eq ctx table b _ _ n h ks cache
+  | mdata _ b => exact dispatch_eq ctx table b _ _ n h ks cache
+  | _ =>
+    rw [← head_eq ctx table]
+    simp only
+    generalize (head ctx table _ locals args).1 = target
+    cases target with
+    | jump => rfl
+    | next a =>
+      cases a <;> try rfl
+      case eval c ys =>
+        cases c <;> try rfl
+        case mk f xs =>
+          cases n with
+          | zero => rfl
+          | succ n => exact dispatch_eq ctx _ f xs ys n (Nat.le_of_succ_le h) ks cache
+        case thunk key f xs =>
+          cases ys with
+          | nil => rfl
+          | cons y ys =>
+            match n with
+            | 0 => rfl
+            | 1 => rfl
+            | n+2 =>
+              exact dispatch_eq ctx _ f xs (y :: ys) n
+                (Nat.le_of_succ_le (Nat.le_of_succ_le h)) ks cache
+termination_by (n, sizeOf e)
+decreasing_by
+  all_goals simp_wf <;> first | apply Prod.Lex.left; omega | apply Prod.Lex.right; omega
+
+def Frames.toStack : Frames → Stack
+  | .nil => []
+  | .fresh i p k rest => (.fresh i, p, k) :: rest.toStack
+  | .other key p k rest => (key, p, k) :: rest.toStack
+
+theorem Frames.toStack_push (key : Key) (p : Hint) (k : Value → Action) (ks : Frames) :
+    (Frames.push key p k ks).toStack = (key, p, k) :: ks.toStack := by
+  cases key <;> rfl
+
+-- Expand the allocated prefix to the abstract machine's fixed-size cache.
+def expand (size : Nat) (xs : Cache) : Cache :=
+  xs ++ Array.replicate (size - xs.size) .empty
+
+theorem size_expand (size : Nat) (xs : Cache) : (expand size xs).size = max size xs.size := by
+  simp [expand]
+  omega
+
+theorem expand_init (size : Nat) :
+    expand size (initial size) = Array.replicate size .empty := by
+  simp only [initial, expand, Array.size_replicate, Array.replicate_append_replicate,
+    Nat.add_sub_of_le (Nat.min_le_left ..)]
+
+theorem read_eq (size : Nat) (xs : Cache) :
+    read size xs = lookup (expand size xs) := by
+  funext key
+  unfold read lookup
+  rw [size_expand]
+  generalize slot (max size xs.size) key = i
+  simp only [expand, Array.getElem?_append]
+  split
+  · rfl
+  · rename_i h
+    rw [Array.getElem?_eq_none (Nat.le_of_not_gt h), Array.getElem?_replicate]
+    split <;> rfl
+
+theorem fill_eq (xs : Cache) (n : Nat) : fill xs n = xs ++ Array.replicate n .empty := by
+  induction n generalizing xs with
+  | zero => simp [fill]
+  | succ n ih =>
+    rw [fill, ih, Array.replicate_succ', ← Array.append_assoc, Array.push_eq_append]
+
+theorem size_grow (size : Nat) (xs : Cache) (i : Nat) :
+    (grow size xs i).size = max (min size (max (i+1) (2 * xs.size))) xs.size := by
+  rw [grow, fill_eq]
+  exact size_expand _ _
+
+theorem expand_grow (size : Nat) (xs : Cache) (i : Nat) :
+    expand size (grow size xs i) = expand size xs := by
+  simp only [grow, fill_eq, expand, Array.size_append, Array.size_replicate, Array.append_assoc,
+    Array.replicate_append_replicate]
+  congr 2
+  omega
+
+theorem expand_set (size : Nat) (xs : Cache) (i : Nat) (v : Value) (h : i < xs.size) :
+    expand size (xs.set i v) = (expand size xs).setIfInBounds i v := by
+  simp only [expand, Array.size_set, Array.setIfInBounds_append_left h]
+  simp [Array.setIfInBounds, h]
+
+theorem store_eq (size : Nat) (xs : Cache) (key : Key) (v : Value) :
+    expand size (store size xs key v) = save (expand size xs) key v := by
+  simp only [store, save, size_expand]
+  split
+  · rfl
+  · split
+    · exact expand_set ..
+    · rename_i h
+      by_cases hs : 0 < max size xs.size
+      · have hi := slot_lt key hs
+        generalize slot (max size xs.size) key = i at *
+        have hg : i < (grow size xs i).size := by rw [size_grow]; omega
+        rw [Array.setIfInBounds, dite_eq_left hg, expand_set, expand_grow]
+      · have hsize : size = 0 := by omega
+        have hx : xs = #[] := by simpa using show xs.size = 0 by omega
+        subst size xs
+        rfl
+
+attribute [local instance 5] instDecidableEqOfLawfulBEq in
+theorem save_hit {cache : Cache} {key : Key} {v : Value} (h : lookup cache key = some v) :
+    save cache key v = cache := by
+  unfold lookup at h
+  cases hget : cache[slot cache.size key]? with
+  | none => simp [hget, Bind.bind, Option.bind] at h
+  | some entry =>
+    have he : entry = Value.entry cache.size key v := by
+      simp only [hget, Bind.bind, Option.bind] at h
+      exact Value.entry_get h
+    subst entry
+    obtain ⟨hi, hentry⟩ := Array.getElem?_eq_some_iff.mp hget
+    simp [save, Array.setIfInBounds, hi, ← hentry]
+
+theorem storeHit_eq {size : Nat} {xs : Cache} {key : Key} {v : Value} (p : Hint) (next : Nat)
+    (h : probeKey (lookup (expand size xs)) key = some v) :
+    expand size (storeHit size xs key p next v) = save (expand size xs) (place key p next v) v := by
+  cases key with
+  | fresh i =>
+    by_cases hi : i < recentSlots
+    · simp [probeKey, hi] at h
+      simp [storeHit, hi, place, save_hit h]
+    · simp only [storeHit, hi, ↓reduceIte, store_eq]
+  | _ => exact (save_hit h).symm
+
+def expandResult (size : Nat) : Result → Result
+  | none => none
+  | some (v, fuel, xs) => some (v, fuel, ⟨expand size xs.cells, xs.next⟩)
+
+theorem observe_expand (size : Nat) (r : Result) :
+    observe (expandResult size r) = observe r := by
+  match r with
+  | none => rfl
+  | some (v, fuel, xs) => rfl
+
+theorem resumeThunk_eq (ctx : Context) (table : Table ctx) (e : Expr)
+    (locals : Array Closure) (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
+    let b := resumeThunk ctx table e locals args n cache.next
+    run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
+      run ctx n (.eval (.mk e locals) args) ks cache := by
+  cases n with
+  | zero => rfl
+  | succ n => exact dispatch_eq ctx table e locals args n (Nat.le_succ n) ks cache
+
+theorem getThunk_eq (get : Key → Option Value) (id : Nat) (e : Expr) (empty : Bool) :
+    getThunk get id e empty = probeKey get (keyFor id e empty) := by
+  unfold getThunk keyFor
+  split <;> try rfl
+  split <;> rfl
+
+theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Bool)
+    (k : Value → Action) (ks : Frames) :
+    probe size cache id e empty k ks =
+      let key := keyFor id e empty
+      match probeKey (read size cache) key with
+      | none => Sum.inl (Frames.push key (hint e) k ks)
+      | some v => Sum.inr v := by
+  unfold probe keyFor
+  split <;> try rfl
+  split <;> rfl
+
+theorem fetch_eq (ctx : Context) (table : Table ctx) (get : Key → Option Value)
+    (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n : Nat)
+    (ks : Stack) (cache : Heap) :
+    let b := fetch ctx table get key e locals args n cache.next
+    run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
+      run ctx n (stepWith ctx get (.thunk key e locals) args) ks cache := by
+  cases args with
+  | nil =>
+    simp only [fetch, getThunk_eq, stepWith, List.isEmpty_nil, ↓reduceIte]
+    cases probeKey get (keyFor key e locals.isEmpty) with
+    | none => exact resumeThunk_eq ..
+    | some => rfl
+  | cons => exact resumeThunk_eq ..
+
+theorem demandCode_eq {ctx : Context} (table : Table ctx) (code : Code ctx)
+    (n : Nat) (ks : Stack) (cache : Heap) :
+    let b := demandCode table code n cache.next
+    run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
+      run ctx n (code.run []) ks cache := by
+  cases code <;> try rfl
+  case ready e v h =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      change run ctx n (.done v) ks cache = run ctx n (enter ctx e #[] []) ks cache
+      rw [h]
+
+theorem demand_eq (ctx : Context) (table : Table ctx) (get : Key → Option Value)
+    (c : Closure) (n : Nat) (ks : Stack) (cache : Heap) :
+    let b := demand ctx table get c n cache.next
+    run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
+      run ctx n (stepWith ctx get c []) ks cache := by
+  unfold demand
+  split
+  · simp only [demandCode_eq, resolve_eq, stepWith, enter]
+  · rfl
+
+end Fast
+
+theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (size : Nat) (ok : m Result → Result → Prop)
+    (ret : ∀ r, ok (pure r) (expandResult size r))
+    (tick : ∀ n (next : m Result) r, ok next r →
+      ok (do
+        unless ← poll n do return none
+        next) r)
+    (count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat)
+    (h : fuel ≤ count) :
+    ok (execute ctx poll size count fuel a ks cache table next)
+      (run ctx fuel a ks.toStack ⟨expand size cache, next⟩) := by
+  induction count generalizing fuel a ks cache table next with
+  | zero =>
+    have : fuel = 0 := Nat.eq_zero_of_le_zero h
+    subst fuel
+    exact ret none
+  | succ count ih =>
+    cases fuel with
+    | zero => exact ret none
+    | succ n =>
+      have hn := Nat.le_of_succ_le_succ h
+      unfold execute
+      apply tick
+      cases a with
+      | stuck => exact ret none
+      | done v =>
+        cases ks with
+        | nil => exact ret (some (v, n, ⟨cache, next⟩))
+        | fresh i p k ks =>
+          have he := ih n (k v) ks (store size cache (place (.fresh i) p next v) v) table next hn
+          rw [store_eq] at he
+          exact he
+        | other key p k ks =>
+          have he := ih n (k v) ks (store size cache (place key p next v) v) table next hn
+          rw [store_eq] at he
+          exact he
+      | delay c k => exact ih n (k (.shared next c)) ks cache table (next+1) hn
+      | eval c args =>
+        cases c with
+        | mk e locals =>
+          let b := dispatch ctx table e locals args n next (Nat.le_refl n)
+          have he := dispatch_eq ctx table e locals args n (Nat.le_refl n) ks.toStack
+            ⟨expand size cache, next⟩
+          change ok _ (run ctx n (enter ctx e locals args) ks.toStack ⟨expand size cache, next⟩)
+          rw [← he]
+          exact ih b.left b.action ks cache b.table b.next (Nat.le_trans b.le hn)
+        | thunk key e locals =>
+          let b := fetch ctx table (read size cache) key e locals args n next
+          have he := fetch_eq ctx table (read size cache) key e locals args n ks.toStack
+            ⟨expand size cache, next⟩
+          change ok _ (run ctx n (stepWith ctx (lookup (expand size cache)) _ _)
+            ks.toStack ⟨expand size cache, next⟩)
+          rw [← read_eq, ← he]
+          exact ih b.left b.action ks cache b.table b.next (Nat.le_trans b.le hn)
+        | _ =>
+          simp only [read_eq]
+          exact ih n _ ks cache table next hn
+      | force c k =>
+        cases n with
+        | zero => exact ret none
+        | succ n =>
+          have hn := Nat.le_of_succ_le hn
+          change ok _ (run ctx n (stepWith ctx (lookup (expand size cache)) c [])
+            ((c.key, c.hint, k) :: ks.toStack) ⟨expand size cache, next⟩)
+          simp only [read_eq]
+          split
+          · rename_i id e locals
+            simp only [probe_eq, read_eq, stepWith, List.isEmpty_nil, ↓reduceIte, Closure.key,
+              Closure.hint]
+            generalize keyFor id e locals.isEmpty = key
+            cases hv : probeKey (lookup (expand size cache)) key with
+            | none =>
+              let b := resumeThunk ctx table e locals [] n next
+              have he := resumeThunk_eq ctx table e locals [] n ((key, hint e, k) :: ks.toStack)
+                ⟨expand size cache, next⟩
+              simp only
+              rw [← he]
+              have hh := ih b.left b.action (.push key (hint e) k ks) cache b.table b.next
+                (Nat.le_trans b.le hn)
+              rw [Frames.toStack_push] at hh
+              exact hh
+            | some v =>
+              cases n with
+              | zero => exact ret none
+              | succ n =>
+                have hh := ih n (k v) ks (storeHit size cache key (hint e) next v)
+                  table next (Nat.le_of_succ_le hn)
+                rw [storeHit_eq _ _ hv] at hh
+                exact hh
+          · rw [← demand_eq ctx table]
+            simp only
+            generalize demand ctx table (lookup (expand size cache)) c n next = b
+            have hb := Nat.le_trans b.le hn
+            cases ha : b.action with
+            | done v =>
+              cases hl : b.left with
+              | zero => exact ret none
+              | succ m =>
+                rw [hl] at hb
+                have he := ih m (k v) ks (store size cache (place c.key c.hint b.next v) v)
+                  b.table b.next (Nat.le_of_succ_le hb)
+                rw [store_eq] at he
+                exact he
+            | _ =>
+              rw [← Frames.toStack_push]
+              exact ih b.left _ (.push c.key c.hint k ks) cache b.table b.next hb
+
+theorem Fast.execute_eq (ctx : Context) (n : Nat) (a : Action) (size : Nat) :
+    expandResult size (execute (m := Id) ctx (fun _ => true) size n n a .nil
+      (initial size) (emptyTable ctx) 1) = run ctx n a [] ⟨Array.replicate size .empty, 1⟩ := by
+  rw [← expand_init size]
+  exact execute_correct (m := Id) ctx (fun _ => true) size (fun v r => expandResult size v = r)
+    (fun _ => rfl) (fun _ _ _ h => h) n n a .nil (initial size) (emptyTable ctx) 1 (Nat.le_refl n)
+
+public theorem evalBool_eq_machine (env : Environment) (e : Expr) (fuel maxBytes : Nat)
+    (cacheSize := 8192) :
+    evalBool env e fuel maxBytes cacheSize = Machine.evalBool env e fuel maxBytes cacheSize := by
+  unfold evalBool Machine.evalBool
+  rw [← Fast.observe_expand cacheSize, Fast.execute_eq, run_eq]
+  split
+  · cases Machine.eval _ _ _ _ <;> rfl
+  · rfl
+
+theorem bind_val {α β} (x : BaseIO α) (f : α → BaseIO β) (s : ST.Internal.Void IO.RealWorld) :
+    ((x >>= f) s).val = (f (x s).val (x s).state).val := rfl
+
+theorem Fast.execute_refines (ctx : Context) (check : Nat → BaseIO Bool) (n : Nat) (a : Action)
+    (size : Nat) (s : ST.Internal.Void IO.RealWorld) :
+    (execute ctx check size n n a .nil (initial size) (emptyTable ctx) 1 s).val = none ∨
+    expandResult size (execute ctx check size n n a .nil (initial size) (emptyTable ctx) 1 s).val =
+      run ctx n a [] ⟨Array.replicate size .empty, 1⟩ := by
+  let ok := fun (x : BaseIO Result) (v : Result) =>
+    ∀ s, (x s).val = none ∨ expandResult size (x s).val = v
+  rw [← expand_init size]
+  refine execute_correct ctx check size ok (fun _ _ => .inr rfl) ?_ n n a .nil (initial size)
+    (emptyTable ctx) 1 (Nat.le_refl n) s
+  intro i next r h s
+  simp only [bind_val]
+  cases (check i s).val with
+  | false => exact .inl rfl
+  | true => exact h (check i s).state
+
+/-- Resource checks may cause the exported evaluator to decline a reduction. -/
+theorem evalBoolForKernel_refines (env : Environment) (e : Expr) (maxBytes : USize)
+    (s : ST.Internal.Void IO.RealWorld) :
+    (evalBoolForKernel env e maxBytes s).val = .undef ∨
+    (evalBoolForKernel env e maxBytes s).val =
+      Machine.evalBool env e kernelFuel maxBytes.toNat kernelCacheSize := by
+  rw [← evalBool_eq_machine env e kernelFuel maxBytes.toNat kernelCacheSize]
+  unfold evalBoolForKernel evalBool
+  cases closed e with
+  | false => exact .inl rfl
+  | true =>
+    simp only [↓reduceIte, bind_val]
+    conv =>
+      rhs
+      rhs
+      rw [← Fast.observe_expand kernelCacheSize, Fast.execute_eq]
+    rcases Fast.execute_refines ⟨env, maxBytes.toNat⟩ checkSystem kernelFuel
+        (.eval (.mk e #[]) []) kernelCacheSize s with h | h
+    · rw [h]
+      exact .inl rfl
+    · right
+      rw [← h, Fast.observe_expand]
+      rfl
+
+end Lean.Kernel.Nbe

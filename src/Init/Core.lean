@@ -55,6 +55,13 @@ definitionally equal to `true = true`.
 def eagerReduce {α : Sort u} (a : α) : α := a
 
 /--
+The identity function used by `decide +kernel` to hint that the kernel can evaluate
+the closed Boolean in `@nbeReduce (decide p = true) (Eq.refl true)` by normalization
+by evaluation. Checkers that ignore the hint can check the same proof by reduction.
+-/
+def nbeReduce {α : Sort u} (a : α) : α := a
+
+/--
 `flip f a b` is `f b a`. It is useful for "point-free" programming,
 since it can sometimes be used to avoid introducing variables.
 For example, `(·<·)` is the less-than relation,

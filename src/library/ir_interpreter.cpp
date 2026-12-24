@@ -494,11 +494,31 @@ void reset_non_native_modules() {
     g_non_native_modules->clear();
 }
 
+// The IR manages reference counts explicitly. Popping a frame only moves the
+// stack top, and the next call can reuse the slots without resizing the vector.
+template<typename T>
+class slot_stack {
+    std::vector<T> m_slots;
+    size_t m_top = 0;
+public:
+    size_t size() const { return m_top; }
+    T & operator[](size_t i) {
+        lean_assert(i < m_top);
+        return m_slots[i];
+    }
+    void resize(size_t n) {
+        if (n > m_slots.size()) m_slots.resize(n);
+        m_top = n;
+    }
+    void shrink(size_t n) {
+        lean_assert(n <= m_top);
+        m_top = n;
+    }
+};
+
 class interpreter {
-    // stack of IR variable slots
-    std::vector<value> m_arg_stack;
-    // stack of join points
-    std::vector<fn_body const *> m_jp_stack;
+    slot_stack<value> m_arg_stack;
+    slot_stack<fn_body const *> m_jp_stack;
     struct frame {
         // The symbol cache or the calling closure stub owns the declaration throughout the call.
         name const & m_fn;
@@ -590,7 +610,6 @@ class interpreter {
     inline value & var(var_id const & v) {
         // variables are 1-indexed
         size_t i = get_frame().m_arg_bp + v.get_small_value() - 1;
-        lean_assert(i < m_arg_stack.size());
         return m_arg_stack[i];
     }
 
@@ -598,7 +617,6 @@ class interpreter {
     inline fn_body const * & get_jp(jp_id const & j) {
         // join points are 1-indexed
         size_t i = get_frame().m_jp_bp + j.get_small_value() - 1;
-        lean_assert(i < m_jp_stack.size());
         return m_jp_stack[i];
     }
 
@@ -622,6 +640,13 @@ private:
     value eval_arg(arg const & a) {
         // an "irrelevant" argument is type- or proof-erased; we can use an arbitrary value for it
         return arg_is_irrelevant(a) ? box(0) : var(arg_var_id(a));
+    }
+
+    void push_args(array_ref<arg> const & args) {
+        size_t start = m_arg_stack.size();
+        m_arg_stack.resize(start + args.size());
+        for (size_t i = 0; i < args.size(); i++)
+            m_arg_stack[start + i] = eval_arg(args[i]);
     }
 
     /** \brief Allocate constructor object with given tag and arguments */
@@ -839,14 +864,12 @@ private:
                         array_ref<arg> const & args = expr_fap_args(e);
                         // argument and parameter slots may overlap, so first copy arguments to end of stack
                         size_t old_size = m_arg_stack.size();
-                        for (const auto & arg : args) {
-                            m_arg_stack.push_back(eval_arg(arg));
-                        }
+                        push_args(args);
                         // now copy to parameter slots
                         for (size_t i = 0; i < args.size(); i++) {
                             m_arg_stack[get_frame().m_arg_bp + i] = m_arg_stack[old_size + i];
                         }
-                        m_arg_stack.resize(old_size);
+                        m_arg_stack.shrink(old_size);
                         b = b0;
                         check_system();
                         break;
@@ -996,8 +1019,8 @@ private:
     }
 
     void pop_frame(value DEBUG_CODE(r), type DEBUG_CODE(t)) {
-        m_arg_stack.resize(get_frame().m_arg_bp);
-        m_jp_stack.resize(get_frame().m_jp_bp);
+        m_arg_stack.shrink(get_frame().m_arg_bp);
+        m_jp_stack.shrink(get_frame().m_jp_bp);
         m_call_stack.pop_back();
         DEBUG_CODE({
             lean_trace(*g_interpreter_call,
@@ -1259,9 +1282,7 @@ private:
                                           << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
             }
             // evaluate args in old stack frame
-            for (const auto & arg : args) {
-                m_arg_stack.push_back(eval_arg(arg));
-            }
+            push_args(args);
             push_frame(e.m_decl, old_size);
             r = eval_decl_body(e.m_decl);
         }
@@ -1273,9 +1294,9 @@ private:
     object * stub_m(object ** args) {
         decl d(args[2]);
         size_t old_size = m_arg_stack.size();
-        for (size_t i = 0; i < decl_params(d).size(); i++) {
-            m_arg_stack.push_back(args[3 + i]);
-        }
+        m_arg_stack.resize(old_size + decl_params(d).size());
+        for (size_t i = 0; i < decl_params(d).size(); i++)
+            m_arg_stack[old_size + i] = args[3 + i];
         push_frame(d, old_size);
         object * r = eval_decl_body(d).m_obj;
         pop_frame(r, type::TObject);

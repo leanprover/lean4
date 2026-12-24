@@ -87,7 +87,10 @@ def applyImplementedBy? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) :=
   let some declNameNew := getImplementedBy? (← getEnv) declName | failure
   return .const declNameNew us args
 
-/-- Try to apply simple simplifications. -/
+/-- Try only the simplifications that can match the outer constructor of `e`. -/
 def simpValue? (e : LetValue .pure) : SimpM (Option (LetValue .pure)) :=
-  -- TODO: more simplifications
-  simpProj? e <|> simpAppApp? e <|> simpCtorDiscr? e <|> simpNatSuccLe? e <|> applyImplementedBy? e
+  match e with
+  | .proj .. => simpProj? e
+  | .fvar .. => simpAppApp? e
+  | .const .. => simpCtorDiscr? e <|> simpNatSuccLe? e <|> applyImplementedBy? e
+  | .lit .. | .erased => return none

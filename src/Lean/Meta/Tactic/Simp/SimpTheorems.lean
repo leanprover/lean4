@@ -730,12 +730,20 @@ def SimpTheorems.addSimpTheorem (d : SimpTheorems) (e : SimpTheorem) : SimpTheor
   -- Erase the converse, if it exists
   let d := eraseFwdIfBwd d e
   if e.post then
-    { d with post := d.post.insertKeyValue e.keys e, lemmaNames := updateLemmaNames d.lemmaNames }
+    { d with post := d.post.insertKeyValuePersistent e.keys e, lemmaNames := updateLemmaNames d.lemmaNames }
   else
-    { d with pre := d.pre.insertKeyValue e.keys e, lemmaNames := updateLemmaNames d.lemmaNames }
+    { d with pre := d.pre.insertKeyValuePersistent e.keys e, lemmaNames := updateLemmaNames d.lemmaNames }
 where
   updateLemmaNames (s : SimpLemmaNames) : SimpLemmaNames :=
     s.insert e.origin
+
+/-- Replay builds the index from scratch, so keep the children in sorted arrays. -/
+private def SimpTheorems.addImportedSimpTheorem (d : SimpTheorems) (e : SimpTheorem) : SimpTheorems :=
+  let d := eraseFwdIfBwd d e
+  if e.post then
+    { d with post := d.post.insertKeyValue e.keys e, lemmaNames := d.lemmaNames.insert e.origin }
+  else
+    { d with pre := d.pre.insertKeyValue e.keys e, lemmaNames := d.lemmaNames.insert e.origin }
 
 def SimpTheorems.addDeclToUnfoldCore (d : SimpTheorems) (declName : Name) : SimpTheorems :=
   { d with toUnfold := d.toUnfold.insert declName }
@@ -834,6 +842,7 @@ def SimpModuleSummary.addImported (d : SimpTheorems)
     -- Adding a theorem erases its converse (`eraseFwdIfBwd`), so we add all entries in order. This
     -- does not happen in core, which has no backward simp theorems, or in Mathlib.
     return mods.foldl (init := d) fun d (_, es) => es.foldl (init := d) fun d e => match e with
+      | .global (.thm e) => d.addImportedSimpTheorem e
       | .global e => d.addSimpEntry e
       | _ => d
   let d := { d with

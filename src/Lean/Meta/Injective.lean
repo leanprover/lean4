@@ -10,7 +10,7 @@ import Lean.Meta.Tactic.Refl
 import Lean.Meta.Tactic.Assumption
 import Lean.Meta.SameCtorUtils
 import Init.Omega
-import Lean.Meta.Tactic.Injection
+import Lean.Meta.Tactic.Subst
 import Lean.Meta.Tactic.Simp.Attr
 public section
 namespace Lean.Meta
@@ -41,44 +41,6 @@ private def mkEqs (args1 args2 : Array Expr) (skipIfPropOrEq : Bool := true) : M
       eqs := eqs.push (← mkEqHEq arg1 arg2)
   return eqs
 
-private def mkInjectiveTheoremTypeCore? (ctorVal : ConstructorVal) (useEq : Bool) : MetaM (Option Expr) := do
-  let us := ctorVal.levelParams.map mkLevelParam
-  let type ← elimOptParam ctorVal.type
-  forallBoundedTelescope type ctorVal.numParams fun params type =>
-  forallTelescope type fun args1 resultType => do
-    let k (args2 args2New : Array Expr) : MetaM (Option Expr) := do
-      let lhs := mkAppN (mkAppN (mkConst ctorVal.name us) params) args1
-      let rhs := mkAppN (mkAppN (mkConst ctorVal.name us) params) args2
-      let eq ← mkEq lhs rhs
-      let eqs ← mkEqs args1 args2
-      if let some andEqs := mkAnd? eqs then
-        let result ← if useEq then
-          mkEq eq andEqs
-        else
-          mkArrow eq andEqs
-        mkForallFVars params (← mkForallFVars args1 (← mkForallFVars args2New result))
-      else
-        return none
-    let rec mkArgs2 (i : Nat) (type : Expr) (args2 args2New : Array Expr) : MetaM (Option Expr) := do
-      if h : i < args1.size then
-        let .forallE n d b _  ← whnf type | throwError "unexpected constructor type for `{ctorVal.name}`"
-        let arg1 := args1[i]
-        if occursOrInType (← getLCtx) arg1 resultType then
-          mkArgs2 (i + 1) (b.instantiate1 arg1) (args2.push arg1) args2New
-        else
-          withLocalDecl n (if useEq then BinderInfo.default else BinderInfo.implicit) d fun arg2 =>
-            mkArgs2 (i + 1) (b.instantiate1 arg2) (args2.push arg2) (args2New.push arg2)
-      else
-        k args2 args2New
-    if useEq then
-      mkArgs2 0 type #[] #[]
-    else
-      withImplicitBinderInfos (params ++ args1) do
-        mkArgs2 0 type #[] #[]
-
-private def mkInjectiveTheoremType? (ctorVal : ConstructorVal) : MetaM (Option Expr) :=
-  mkInjectiveTheoremTypeCore? ctorVal false
-
 private def injTheoremFailureHeader (ctorName : Name) : MessageData :=
   m!"failed to prove injectivity theorem for constructor `{ctorName}`, use 'set_option genInjectivity false' to disable the generation"
 
@@ -90,92 +52,116 @@ private def splitAndAssumption (mvarId : MVarId) (ctorName : Name) : MetaM Unit 
     unless (← mvarId.assumptionCore) do
       throwInjectiveTheoremFailure ctorName mvarId
 
-private def solveEqOfCtorEq (ctorName : Name) (mvarId : MVarId) (h : FVarId) : MetaM Unit := do
-  trace[Meta.injective] "solving injectivity goal for {ctorName} with hypothesis {mkFVar h} at\n{mvarId}"
-  match (← injection mvarId h) with
-  | InjectionResult.solved => unreachable!
-  | InjectionResult.subgoal mvarId .. => splitAndAssumption mvarId ctorName
-
-private def mkInjectiveTheoremValue (ctorName : Name) (targetType : Expr) : MetaM Expr :=
-  forallTelescopeReducing targetType fun xs type => do
-    let mvar ← mkFreshExprSyntheticOpaqueMVar type
-    solveEqOfCtorEq ctorName mvar.mvarId! xs.back!.fvarId!
-    mkLambdaFVars xs mvar
-
 def mkInjectiveTheoremNameFor (ctorName : Name) : Name :=
   ctorName ++ `inj
-
-private def mkInjectiveTheorem (ctorVal : ConstructorVal) : MetaM Unit := do
-  let name := mkInjectiveTheoremNameFor ctorVal.name
-  withTraceNode `Meta.injective (msg := (fun _ => return m!"generating `{name}`")) do
-  let some type ← mkInjectiveTheoremType? ctorVal
-    | return ()
-  trace[Meta.injective] "type: {type}"
-  let value ← mkInjectiveTheoremValue ctorVal.name type
-  addDecl <| Declaration.thmDecl {
-    name
-    levelParams := ctorVal.levelParams
-    type        := (← instantiateMVars type)
-    value       := (← instantiateMVars value)
-  }
 
 def mkInjectiveEqTheoremNameFor (ctorName : Name) : Name :=
   ctorName ++ `injEq
 
-private def mkInjectiveEqTheoremType? (ctorVal : ConstructorVal) : MetaM (Option Expr) :=
-  mkInjectiveTheoremTypeCore? ctorVal true
+/-!
+For each constructor, `mkInjectiveTheoremsFor` builds a single telescope for `.inj` and `.injEq`.
+It contains the parameters, the arguments on the left, and fresh arguments on the right for
+fields that are not fixed by the result indices. Both sides share the remaining arguments.
 
-/--
-Collects all components of a nested `And`, as projections.
-(Avoids the binders that `MVarId.casesAnd` would introduce.)
+While the telescope is open, we build the equality of constructor applications `eq` and the
+conjunction of field equalities `andEqs` once. We use them to construct both the statements
+and proofs of `.inj` (`eq → andEqs`) and `.injEq` (`eq = andEqs`) without reopening either
+theorem type. Only `.inj` makes all the binders implicit.
 -/
-private partial def andProjections (e : Expr) : MetaM (Array Expr) := do
-  let rec go (e : Expr) (t : Expr) (acc : Array Expr) : MetaM (Array Expr) := do
-    match_expr t with
-    | And t1 t2 =>
-      let acc ← go (mkProj ``And 0 e) t1 acc
-      let acc ← go (mkProj ``And 0 e) t2 acc
-      return acc
-    | _ =>
-      return acc.push e
-  go e (← inferType e) #[]
 
-private def mkInjectiveEqTheoremValue (ctorVal : ConstructorVal) (targetType : Expr) : MetaM Expr := do
-  forallTelescopeReducing targetType fun xs type => do
-    let mvar ← mkFreshExprSyntheticOpaqueMVar type
-    let [mvarId₁, mvarId₂] ← mvar.mvarId!.apply (mkConst ``Eq.propIntro)
-      | throwError "unexpected number of subgoals when proving injective theorem for constructor `{ctorVal.name}`"
-    let injPrf := mkConst (mkInjectiveTheoremNameFor ctorVal.name) (ctorVal.levelParams.map mkLevelParam)
-    let injPrf := mkAppN injPrf xs
-    mvarId₁.assign injPrf
-    let mut mvarId₂ := mvarId₂
-    while true do
-      let t ← mvarId₂.getType
-      let some (conj, body) := t.arrow?  | break
-      match_expr conj with
-      | And lhs rhs =>
-        let [mvarId₂'] ← mvarId₂.applyN (mkApp3 (mkConst `Lean.injEq_helper) lhs rhs body) 1
-            | throwError "unexpected number of goals after applying `Lean.and_imp`"
-        mvarId₂ := mvarId₂'
-      | _ => pure ()
-      (_, mvarId₂) ← introSubstEq mvarId₂
-    try mvarId₂.refl catch _ => throwError (injTheoremFailureHeader ctorVal.name)
-    mkLambdaFVars xs mvar
+private def mkInjectiveTheorem (ctorVal : ConstructorVal) (xs : Array Expr)
+    (eq andEqs : Expr) : MetaM Unit := do
+  let name := mkInjectiveTheoremNameFor ctorVal.name
+  withTraceNode `Meta.injective (msg := (fun _ => return m!"generating `{name}`")) do
+  withImplicitBinderInfos xs do
+  let type ← mkForallFVars xs (← mkArrow eq andEqs)
+  trace[Meta.injective] "type: {type}"
+  let value ← withLocalDeclD (← mkFreshUserName `x) eq fun h => do
+    let nc ← withTransparency .default <| mkNoConfusion andEqs h
+    let kType := (← whnfForall (← inferType nc)).bindingDomain!
+    forallTelescope kType fun hs _ => do
+      let mut proofs := #[]
+      for h in hs do
+        let t ← inferType h
+        -- Fields fixed by the result indices have no conjunct in the conclusion.
+        if let some (_, a, b) := t.eq? then
+          if a == b then continue
+        else if let some (α, a, β, b) := t.heq? then
+          if a == b then continue
+          if ← isDefEq α β then
+            proofs := proofs.push (← mkEqOfHEq h (check := false))
+            continue
+        proofs := proofs.push h
+      let k ← mkLambdaFVars hs (← mkAndIntroN proofs.toList)
+      mkLambdaFVars (xs.push h) (mkApp nc k)
+  addDecl <| .thmDecl { name, levelParams := ctorVal.levelParams, type, value }
 
-private def mkInjectiveEqTheorem (ctorVal : ConstructorVal) : MetaM Unit := do
+/-- For independent fields, apply congruence to the constructor one argument at a time. -/
+private def mkCtorCongr (ctor andEqs : Expr) (numFields : Nat) : MetaM Expr :=
+  withLocalDeclD `h andEqs fun h => do
+    let mut proof ← mkEqRefl ctor
+    let mut eqs := h
+    for _ in [:numFields - 1] do
+      proof ← mkCongr proof (mkProj ``And 0 eqs)
+      eqs := mkProj ``And 1 eqs
+    mkLambdaFVars #[h] (← mkCongr proof eqs)
+
+private def mkCtorEqBySubst (ctorName : Name) (eq andEqs : Expr) : MetaM Expr := do
+  let mvar ← mkFreshExprSyntheticOpaqueMVar (← mkArrow andEqs eq)
+  let mut goal := mvar.mvarId!
+  while true do
+    let t ← goal.getType
+    let some (conj, body) := t.arrow? | break
+    match_expr conj with
+    | And lhs rhs =>
+      let [goal'] ← goal.applyN (mkApp3 (mkConst `Lean.injEq_helper) lhs rhs body) 1
+        | throwError (injTheoremFailureHeader ctorName)
+      goal := goal'
+    | _ => pure ()
+    (_, goal) ← introSubstEq goal
+  try goal.refl catch _ => throwError (injTheoremFailureHeader ctorName)
+  instantiateMVars mvar
+
+private def mkInjectiveEqTheorem (ctorVal : ConstructorVal) (xs : Array Expr)
+    (ctor eq andEqs : Expr) (useCongr : Bool) : MetaM Unit := do
   let name := mkInjectiveEqTheoremNameFor ctorVal.name
   withTraceNode `Meta.injective (msg := (fun _ => return m!"generating `{name}`")) do
-  let some type ← mkInjectiveEqTheoremType? ctorVal
-    | return ()
+  let type ← mkForallFVars xs (← mkEq eq andEqs)
   trace[Meta.injective] "type: {type}"
-  let value ← mkInjectiveEqTheoremValue ctorVal type
-  addDecl <| Declaration.thmDecl {
-    name
-    levelParams := ctorVal.levelParams
-    type        := (← instantiateMVars type)
-    value       := (← instantiateMVars value)
-  }
+  let inj := mkConst (mkInjectiveTheoremNameFor ctorVal.name) (ctorVal.levelParams.map mkLevelParam)
+  let rev ← if useCongr then
+    mkCtorCongr ctor andEqs ctorVal.numFields
+  else
+    mkCtorEqBySubst ctorVal.name eq andEqs
+  let value ← mkLambdaFVars xs (mkApp4 (mkConst ``Eq.propIntro) eq andEqs (mkAppN inj xs) rev)
+  addDecl <| .thmDecl { name, levelParams := ctorVal.levelParams, type, value }
   addSimpTheorem (ext := simpExtension) name (post := true) (inv := false) AttributeKind.global (prio := eval_prio default)
+
+private def mkInjectiveTheoremsFor (ctorVal : ConstructorVal) : MetaM Unit := do
+  let us := ctorVal.levelParams.map mkLevelParam
+  let ctorType ← elimOptParam ctorVal.type
+  forallBoundedTelescope ctorType ctorVal.numParams fun params type =>
+  forallTelescope type fun args1 resultType => do
+    let rec mkArgs2 (i : Nat) (type : Expr) (args2 args2New : Array Expr) (nondep : Bool) : MetaM Unit := do
+      if h : i < args1.size then
+        let .forallE n d b _ ← whnf type | throwError "unexpected constructor type for `{ctorVal.name}`"
+        let arg1 := args1[i]
+        if occursOrInType (← getLCtx) arg1 resultType then
+          mkArgs2 (i+1) (b.instantiate1 arg1) (args2.push arg1) args2New false
+        else
+          withLocalDeclD n d fun arg2 =>
+            mkArgs2 (i+1) (b.instantiate1 arg2) (args2.push arg2) (args2New.push arg2)
+              (nondep && type.isArrow)
+      else
+        let eqs ← mkEqs args1 args2
+        let some andEqs := mkAnd? eqs | return
+        let ctor := mkAppN (mkConst ctorVal.name us) params
+        let eq ← mkEq (mkAppN ctor args1) (mkAppN ctor args2)
+        let xs := params ++ args1 ++ args2New
+        mkInjectiveTheorem ctorVal xs eq andEqs
+        mkInjectiveEqTheorem ctorVal xs ctor eq andEqs (nondep && eqs.size == ctorVal.numFields)
+    -- An optional parameter's default can depend on an earlier field in the actual constructor.
+    mkArgs2 0 type #[] #[] (ctorType == ctorVal.type)
 
 register_builtin_option genInjectivity : Bool := {
   defValue := true
@@ -190,18 +176,13 @@ def mkInjectiveTheorems (declName : Name) : MetaM Unit := do
     withTraceNode `Meta.injective (fun _ => return m!"{declName}") do
     let info ← getConstInfoInduct declName
     unless info.isUnsafe do
-      -- We need to reset the local context here because `solveEqOfCtorEq` uses
-      -- `assumptionCore`, which can reference "outside" free variables that
-      -- were not introduced by `mkInjective(Eq)Theorem` and are not abstracted
-      -- by `mkLambdaFVars`, thus adding a declaration with free variables.
-      -- See https://github.com/leanprover/lean4/issues/2188
+      -- Generated proofs must not capture hypotheses from the surrounding context (#2188).
       withLCtx {} {} do
       for ctor in info.ctors do
         withExporting (isExporting := !isPrivateName ctor) do
           let ctorVal ← getConstInfoCtor ctor
           if ctorVal.numFields > 0 then
-            mkInjectiveTheorem ctorVal
-            mkInjectiveEqTheorem ctorVal
+            mkInjectiveTheoremsFor ctorVal
 
 builtin_initialize
   registerTraceClass `Meta.injective

@@ -14,7 +14,8 @@ namespace Lean.Meta.DiscrTree
   (Imperfect) discrimination trees.
   We use a hybrid representation.
   - A `PersistentHashMap` for the root node which usually contains many children.
-  - A sorted array of key/node pairs for inner nodes.
+  - Sorted arrays of key/node pairs for inner nodes, with ordered maps for updates to
+    wide nodes in persistent indexes.
 
   The edges are labeled by keys:
   - Constant names (and arity). Universe levels are ignored.

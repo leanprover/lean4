@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Expr
+public import Std.Data.TreeMap.Raw.Basic
 public section
 namespace Lean.Meta
 /-! See file `DiscrTree.lean` for the actual implementation and documentation. -/
@@ -34,6 +35,22 @@ protected def Key.hash : Key → UInt64
 
 instance : Hashable Key := ⟨Key.hash⟩
 
+/-- Three-way comparison in the same order as the sorted child arrays. -/
+def Key.quickCmp : Key → Key → Ordering
+  | .lit v₁,        .lit v₂        => compareOfLessAndBEq v₁ v₂
+  | .fvar n₁ a₁,    .fvar n₂ a₂    => (n₁.name.quickCmp n₂.name).then (compare a₁ a₂)
+  | .const n₁ a₁,   .const n₂ a₂   => (n₁.quickCmp n₂).then (compare a₁ a₂)
+  | .proj s₁ i₁ a₁, .proj s₂ i₂ a₂ => ((s₁.quickCmp s₂).then (compare i₁ i₂)).then (compare a₁ a₂)
+  | k₁,             k₂             => compare k₁.ctorIdx k₂.ctorIdx
+
+/--
+Keep the sorted child array shared and record only the children changed since the first
+persistent update. Even a temporary extension such as `simp [h]` can touch a large imported node.
+-/
+structure WideChildren (α : Type) where
+  base : Array (Key × α)
+  updates : Std.TreeMap.Raw Key α Key.quickCmp := {}
+
 /--
 Discrimination tree trie. See `DiscrTree`.
 -/
@@ -57,6 +74,10 @@ inductive Trie (α : Type) where
     instead of one per key, as `keys` is usually shared with `v`'s own keys.
     -/
   | suffix (keys : Array Key) (i : Nat) (v : α) : Trie α
+    /--
+    A `node` with many children, used for persistent updates of instance and simp indexes.
+    -/
+  | wide (vs : Array α) (children : WideChildren (Trie α)) : Trie α
 
 end DiscrTree
 

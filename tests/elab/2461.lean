@@ -101,7 +101,7 @@ class SMulZeroClass (M A : Type) extends SMul M A where
 class SMulWithZero (R M : Type) extends SMulZeroClass R M where
 
 instance MulZeroClass.toSMulWithZero (R : Type) [Mul R] [Zero R] : SMulWithZero R R where
-  smul := (· * ·)
+  sMul := (· * ·)
 
 end HSMul_stuff
 
@@ -113,7 +113,7 @@ class Algebra (R A : Type) [CommSemiring R] [Semiring A] extends SMul R A,
 -- needed for troublesome `Algebra.instid`
 def RingHom.toAlgebra' {R S : Type} [CommSemiring R] [Semiring S] (i : R →+* S)
     : Algebra R S where
-  smul c x := i c * x
+  sMul c x := i c * x
   toRingHom := i
 
 -- needed for troublesome `Algebra.instid`

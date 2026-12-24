@@ -730,6 +730,8 @@ private:
                 emit_const_obj(dst, lit_val_byte_array(l).raw());
                 emit(BC_OP_inc_ref, {dst});
                 return;
+            case lit_val_kind::Float: emit_const(dst, lit_val_float_bits(l)); return;
+            case lit_val_kind::Float32: emit_const(dst, lit_val_float32_bits(l)); return;
             }
             unsupported("literal");
         }

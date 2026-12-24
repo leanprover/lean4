@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Markus Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -1181,12 +1181,21 @@ theorem insertManyIfNew_eq_insertListIfNewₘ_toListModel [BEq α] [Hashable α]
     simp only [List.foldl_cons]
     apply ih
 
-theorem union_eq_unionₘ [BEq α] [Hashable α] (m₁ m₂ : Raw₀ α β) :
+theorem union_eq_unionₘ [BEq α] [Hashable α] (m₁ m₂ : Raw₀ α β)
+    (h₁ : Raw.WFImp m₁.1) (h₂ : Raw.WFImp m₂.1) :
     union m₁ m₂ = unionₘ m₁ m₂ := by
   rw [union, unionₘ]
   split
-  · rw [insertManyIfNew_eq_insertListIfNewₘ_toListModel]
-  · rw [insertMany_eq_insertListₘ_toListModel]
+  · split
+    · rename_i h
+      rw [List.length_eq_zero_iff.mp (h₁.size_eq.symm.trans (eq_of_beq h))]
+      rfl
+    · rw [insertManyIfNew_eq_insertListIfNewₘ_toListModel]
+  · split
+    · rename_i h
+      rw [List.length_eq_zero_iff.mp (h₂.size_eq.symm.trans (eq_of_beq h))]
+      rfl
+    · rw [insertMany_eq_insertListₘ_toListModel]
 
 theorem toListModel_unionₘ [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α]
     {m₁ m₂ : Raw₀ α β} (h₁ : Raw.WFImp m₁.1) (h₂ : Raw.WFImp m₂.1) :
@@ -1463,15 +1472,19 @@ theorem wf_union₀ [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α]
     (Raw₀.union ⟨m₁, h₁⟩ ⟨m₂, h₂⟩).1.WF := by
   rw [union]
   split
-  · exact wf_insertManyIfNew₀ ‹_›
-  · exact wf_insertMany₀ ‹_›
+  · split
+    · exact h'₂
+    · exact wf_insertManyIfNew₀ ‹_›
+  · split
+    · exact h'₁
+    · exact wf_insertMany₀ ‹_›
 
 
 theorem toListModel_union [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α] {m₁ m₂ : Raw₀ α β}
     (h₁ : Raw.WFImp m₁.1) (h₂ : Raw.WFImp m₂.1) :
     Perm (toListModel (m₁.union m₂).1.buckets)
       (List.insertList (toListModel m₁.1.buckets) (toListModel m₂.1.buckets)) := by
-  rw [union_eq_unionₘ]
+  rw [union_eq_unionₘ _ _ h₁ h₂]
   exact toListModel_unionₘ h₁ h₂
 
 

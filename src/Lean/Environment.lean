@@ -989,14 +989,16 @@ negative lookups are as fast as positive ones.
 
 Use `findTask` instead if any blocking should be avoided.
 -/
-def findAsync? (env : Environment) (n : Name) (skipRealize := false) : Option AsyncConstantInfo := do
+def findAsync? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Option AsyncConstantInfo := do
   -- Avoid going through `AsyncConstantInfo` for `base` access
   if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
     return .ofConstantInfo c
   findAsyncCore? (skipRealize := skipRealize) env n
 
 /-- Like `findAsync?` but returns a task instead of resorting to blocking. -/
-def findTask (env : Environment) (n : Name) (skipRealize := false) : Task (Option AsyncConstantInfo) := Id.run do
+def findTask (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Task (Option AsyncConstantInfo) := Id.run do
   -- Avoid going through `AsyncConstantInfo` for `base` access
   if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
     return .pure <| some <| .ofConstantInfo c
@@ -1006,14 +1008,16 @@ def findTask (env : Environment) (n : Name) (skipRealize := false) : Task (Optio
 Like `findAsync` but blocks on everything but the constant's body (if any), which is not accessible
 through the result.
 -/
-def findConstVal? (env : Environment) (n : Name) (skipRealize := false) : Option ConstantVal := do
+def findConstVal? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Option ConstantVal := do
   -- Avoid going through `AsyncConstantInfo` for `base` access
   if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
     return c.toConstantVal
   env.findAsyncCore? n (skipRealize := skipRealize) |>.map (·.toConstantVal)
 
 /-- Like `findAsync?`, but blocks until the constant's info is fully available.  -/
-def find? (env : Environment) (n : Name) (skipRealize := false) : Option ConstantInfo := do
+def find? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Option ConstantInfo := do
   if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
     return c
   env.findAsyncCore? n (skipRealize := skipRealize) |>.map (·.toConstantInfo)
@@ -1336,8 +1340,9 @@ NOTE: Unlike `findAsync`, this function defaults `skipRealize` to `true` to avoi
 blocking on realizations, which should always be brought into scope by running `realizeConst`, which
 does its own, optimized existence check.
 -/
-def contains (env : Environment) (n : Name) (skipRealize := true) : Bool :=
-  env.findAsync? (skipRealize := skipRealize) n |>.isSome
+def contains (env : @& Environment) (n : @& Name) (skipRealize := true) : Bool :=
+  -- Inlining avoids constructing the tasks in `AsyncConstantInfo` on imported hits.
+  (inline <| env.findAsync? (skipRealize := skipRealize) n).isSome
 
 /--
 Checks whether the given declaration is known on the current branch, in which case `findAsync?` will
@@ -1756,7 +1761,7 @@ different environment branches are reconciled.
 
 -- `unsafe` fails to infer `Nonempty` here
 private unsafe def getStateUnsafe {σ : Type} [Inhabited σ] (ext : EnvExtension σ)
-    (env : Environment) (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous)
+    (env : @& Environment) (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous)
     (genRecorded := false) : σ := Id.run do
   if env.isRecordingDeps && (if ext.isGenTracked then !genRecorded else !ext.logWrites) then
     return panicUnrecordedRead ext
@@ -1824,7 +1829,7 @@ computation (`Lean.recordExtGenAccess`), which reading a generation-tracked exte
 `Environment.isRecordingDeps` is set requires.
 -/
 @[implemented_by getStateUnsafe]
-opaque getState {σ : Type} [Inhabited σ] (ext : EnvExtension σ) (env : Environment)
+opaque getState {σ : Type} [Inhabited σ] (ext : EnvExtension σ) (env : @& Environment)
   (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous) (genRecorded := false) : σ
 
 /--
@@ -2012,6 +2017,9 @@ instance {α β σ} [Inhabited σ] : Inhabited (PersistentEnvExtension α β σ)
 
 namespace PersistentEnvExtension
 
+-- Inline the projection and lookup together so the successful bounds check can borrow
+-- the extension state even though the panic fallback returns an owned value.
+set_option compiler.small 2 in
 /--
 Returns the data saved by `ext.exportEntriesFn` when `m` was elaborated. See docs on the function for
 details. When using the module system, `level` can be used to select the level of data to retrieve,
@@ -2045,9 +2053,9 @@ def getModuleIREntries {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExte
 Get the current state of the given extension in the given environment. For `genRecorded`, see
 `EnvExtension.getState`.
 -/
-def getState {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExtension α β σ) (env : Environment)
-    (asyncMode := ext.toEnvExtension.asyncMode) (asyncDecl : Name := .anonymous)
-    (genRecorded := false) : σ :=
+@[inline] def getState {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExtension α β σ)
+    (env : Environment) (asyncMode := ext.toEnvExtension.asyncMode)
+    (asyncDecl : Name := .anonymous) (genRecorded := false) : σ :=
   (ext.toEnvExtension.getState (asyncMode := asyncMode) (asyncDecl := asyncDecl)
     (genRecorded := genRecorded) env).state
 
@@ -2917,7 +2925,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
        `markPersistent` multiple times like this.
 
        Safety: There are no concurrent accesses to `env` at this point. -/
-    env ← unsafe Runtime.markPersistent env
+    env ← unsafe Runtime.markPersistentUnshared env
   if loadExts then
     env ← finalizePersistentExtensions env moduleData opts
     if leakEnv then
@@ -2926,7 +2934,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
 
         Safety: There are no concurrent accesses to `env` at this point, assuming
         extensions' `addImportFn`s did not spawn any unbound tasks. -/
-      env ← unsafe Runtime.markPersistent env
+      env ← unsafe Runtime.markPersistentUnshared env
   return { env with importRealizationCtx? := some {
     -- safety: `RealizationContext` is private
     env := unsafe unsafeCast env

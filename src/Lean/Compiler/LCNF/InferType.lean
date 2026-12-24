@@ -117,6 +117,8 @@ def inferLitValueType (value : LitValue) : Expr :=
   | .uint32 .. => mkConst ``UInt32
   | .uint64 .. => mkConst ``UInt64
   | .usize .. => mkConst ``USize
+  | .float .. => mkConst ``Float
+  | .float32 .. => mkConst ``Float32
 
 mutual
   partial def inferArgType (arg : Arg .pure) : InferTypeM Expr :=

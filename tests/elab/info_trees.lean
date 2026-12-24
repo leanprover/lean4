@@ -20,7 +20,7 @@ info: • [Command] @ ⟨80, 0⟩-⟨80, 40⟩ @ Lean.Elab.Command.elabDeclarati
           • [Term] n : Nat @ ⟨80, 26⟩-⟨80, 27⟩ @ Lean.Elab.Term.elabIdent
             • [Completion-Id] n : none @ ⟨80, 26⟩-⟨80, 27⟩
             • [Term] n : Nat @ ⟨80, 26⟩-⟨80, 27⟩
-  • [CustomInfo(Lean.Elab.Term.DeclValueInfo)]
+  • [CustomInfo(Lean.Elab.Term.DeclInfo)]
   • [CustomInfo(Lean.Elab.Term.AsyncBodyInfo)]
     • [Term] n (isBinder := true) : Nat @ ⟨80, 11⟩-⟨80, 12⟩
     • [CustomInfo(Lean.Elab.Term.BodyInfo)]

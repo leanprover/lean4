@@ -75,6 +75,8 @@ option(SPLIT_STACK "SPLIT_STACK" OFF)
 # When OFF we disable LLVM support
 option(LLVM "LLVM" OFF)
 option(STRIP_BINARIES "Strip produced binaries" ON)
+option(LEAN_BOLT "Link libleanshared for post-link optimization with llvm-bolt (Linux only)" OFF)
+option(LEAN_LTO "Optimize the Lean libraries and the runtime in libleanshared with ThinLTO" OFF)
 
 # When ON we include githash in the version string
 option(USE_GITHASH "GIT_HASH" ON)
@@ -450,6 +452,35 @@ else()
   message(WARNING "Disabling LLVM support")
 endif()
 
+if(LEAN_LTO)
+  if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
+    message(FATAL_ERROR "LEAN_LTO is only supported on Linux")
+  endif()
+  if(NOT USE_LAKE)
+    message(FATAL_ERROR "LEAN_LTO requires USE_LAKE")
+  endif()
+  # We use ThinLTO to remain scalable
+  # We use fat LTO objects so ThinLTO has more optimization opportunities
+  set(LEAN_LTO_CC_FLAGS "-flto=thin -ffat-lto-objects")
+endif()
+
+if(LEAN_BOLT)
+  if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
+    message(FATAL_ERROR "LEAN_BOLT is only supported on Linux")
+  endif()
+  if(STRIP_BINARIES)
+    message(FATAL_ERROR "LEAN_BOLT requires STRIP_BINARIES=OFF as llvm-bolt needs the local symbols")
+  endif()
+  cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH CXX_COMPILER_DIR)
+  foreach(tool llvm-bolt perf2bolt merge-fdata perf)
+    string(TOUPPER "${tool}" tool_var)
+    string(REPLACE "-" "_" tool_var "${tool_var}")
+    find_program(${tool_var} ${tool} HINTS "${CXX_COMPILER_DIR}" REQUIRED)
+  endforeach()
+  message(STATUS "BOLT tools: ${LLVM_BOLT} ${PERF2BOLT} ${MERGE_FDATA} ${PERF}")
+  set(BOLT_PROFILE_DIR "${CMAKE_BINARY_DIR}/bolt")
+endif()
+
 # libleancpp/Lean as well as libleanrt/Init are cyclically dependent. This works by default on macOS, which also doesn't like
 # the linker flags necessary on other platforms.
 # Furthermore, add LLVM flags into the list of flags we need when linking.
@@ -561,6 +592,13 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
   string(APPEND LEANSHARED_2_LINKER_FLAGS " -Wl,-soname=libleanshared_2.so")
   string(APPEND LEANSHARED_3_LINKER_FLAGS " -Wl,-soname=libleanshared_3.so")
   string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,-soname=libleanshared.so")
+  if(LEAN_LTO)
+    string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--fat-lto-objects -Wl,--lto-O3")
+  endif()
+  if(LEAN_BOLT)
+    # BOLT can only reorder functions in binaries that retain their static relocations
+    string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--emit-relocs")
+  endif()
   string(
     APPEND LAKESHARED_LINKER_FLAGS
     " -Wl,--whole-archive ${CMAKE_BINARY_DIR}/lib/lean/libLake.a.export -Wl,--no-whole-archive ${CMAKE_BINARY_DIR}/lib/lean/libLeanExport.a.export -Wl,-soname=libLake_shared.so"
@@ -1162,6 +1200,21 @@ add_custom_target(
 
 add_custom_target(clean-olean DEPENDS clean-stdlib)
 
+if(LEAN_BOLT)
+  set(
+    BOLT_LEANSHARED
+    ${CMAKE_COMMAND} -E env LLVM_BOLT=${LLVM_BOLT} PERF2BOLT=${PERF2BOLT} MERGE_FDATA=${MERGE_FDATA} PERF=${PERF}
+    bash "${LEAN_SOURCE_DIR}/../script/bolt-leanshared.sh"
+  )
+  add_custom_target(
+    bolt
+    COMMAND ${BOLT_LEANSHARED} "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared${CMAKE_SHARED_LIBRARY_SUFFIX}" "${BOLT_PROFILE_DIR}"
+    VERBATIM
+  )
+  add_dependencies(bolt-profile leanshared)
+  add_dependencies(bolt bolt-profile)
+endif()
+
 if(USE_LAKE_CACHE)
   add_custom_target(
     cache-get
@@ -1179,6 +1232,18 @@ install(
   PATTERN "*.rsp" EXCLUDE
   PATTERN "*.filelist" EXCLUDE
 )
+
+if(LEAN_LTO)
+  # When installing/packaging for release we strip the fat LTO bitcode out to not blow up install size.
+  install(
+    CODE "
+    file(GLOB _lean_archives \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/lean/*.a\")
+    foreach(_archive IN LISTS _lean_archives)
+      execute_process(COMMAND \"${CMAKE_OBJCOPY}\" --remove-section=.llvm.lto \"\${_archive}\" COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+  "
+  )
+endif()
 
 # symlink source into expected installation location for go-to-definition, if file system allows it
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/src)
@@ -1268,7 +1333,7 @@ string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_CC "${LEANC_CC}")
 string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_INTERNAL_FLAGS "${LEANC_INTERNAL_FLAGS}")
 
 toml_escape("${LEAN_EXTRA_OPTS}" LEAN_EXTRA_OPTS_TOML)
-toml_escape("${LEANC_EXTRA_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
+toml_escape("${LEANC_EXTRA_CC_FLAGS} ${LEAN_LTO_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
 # These are passed as untraced arguments because they include the sysroot path.
 # However, as they are untraced, Lake will not invalidate build artifacts if the sysroot changes.
 # As such, care must be taken when changing sysroots. Locally, artifacts can be manually cleaned via

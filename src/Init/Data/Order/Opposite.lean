@@ -199,9 +199,9 @@ scoped instance (priority := low) instLEReflOpposite {i : LE α} [Refl (α := α
 scoped instance (priority := low) instLESymmOpposite {i : LE α} [Symm (α := α) (· ≤ ·)] :
     haveI := i.opposite
     Symm (α := α) (· ≤ ·) :=
-  { symm a b hab := by
+  { symm hab := by
       simp [LE.le] at hab ⊢
-      exact Symm.symm b a hab }
+      exact Symm.symm hab }
 
 scoped instance (priority := low) instLEAntisymmOpposite {i : LE α} [Antisymm (α := α) (· ≤ ·)] :
     haveI := i.opposite

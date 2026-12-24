@@ -714,10 +714,10 @@ function at `y` given a proof of `h y < h x`.
 The kernel can reduce a call when `h x` evaluates to a numeral, even if `x` itself contains
 variables. `WellFounded.Nat.eager` delays unfolding until the initial fuel `h x + 1` is known.
 
-Each recursive call consumes one unit of fuel. Since the measure can decrease by more than
-one, the remaining fuel may exceed the initial fuel for a fresh call at `y`.
-`WellFounded.Nat.fix.go_congr` shows that any sufficient amount of fuel gives the same result,
-which yields the unfolding equation `WellFounded.Nat.fix_eq`.
+Each recursive call consumes one unit of fuel. The recursive calls discard the decrease
+proof so the kernel can share reductions at the same input and fuel across different paths.
+The zero case uses `WellFounded.Nat.fix.go`, which tracks the proof that the fuel suffices.
+Since the measure strictly decreases, reduction from the initial fuel never needs this case.
 -/
 @[implicit_reducible]
 def Nat.fix : (x : α) → motive x :=
@@ -725,7 +725,10 @@ def Nat.fix : (x : α) → motive x :=
     Nat.rec
       (fun _ hfuel => (Nat.not_succ_le_zero _ hfuel).elim)
       (fun _ ih x hfuel => F x (fun y hy => ih y (Nat.lt_of_lt_of_le hy (Nat.le_of_lt_succ hfuel))))
-  fun x => go (Nat.eager (h x + 1)) x (Nat.eager_eq _ ▸ Nat.lt_add_one _)
+  fun x => Nat.rec (motive := fun _ => (x : α) → motive x)
+    (fun x => go (h x + 1) x (Nat.lt_add_one _))
+    (fun _ ih x => F x (fun y _ => ih y))
+    (Nat.eager (h x + 1)) x
 
 attribute [implicit_reducible] Nat.fix.go
 
@@ -741,8 +744,14 @@ protected theorem Nat.fix.go_congr (x : α) (fuel₁ fuel₂ : Nat) (h₁ : h x 
 
 theorem Nat.fix_eq (x : α) :
     Nat.fix h F x = F x (fun y _ => Nat.fix h F y) := by
-  unfold Nat.fix
-  simp [Nat.eager_eq]
+  have eq (x : α) : Nat.fix h F x = Nat.fix.go h F (h x + 1) x (Nat.lt_add_one _) := by
+    unfold Nat.fix
+    generalize Nat.eager (h x + 1) = fuel
+    induction fuel generalizing x with
+    | zero => rfl
+    | succ fuel ih =>
+      exact congrArg (F x) (funext fun y => funext fun hy => (ih y).trans (Nat.fix.go_congr ..))
+  simp only [eq]
   exact congrArg (F x) (funext fun _ => funext fun _ => Nat.fix.go_congr ..)
 
 end WellFounded

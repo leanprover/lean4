@@ -2720,10 +2720,10 @@ theorem foldr_map_hom {g : α → β} {f : α → α → α} {f' : β → β →
     (l ++ l').foldrM f b = l'.foldrM f b >>= l.foldrM f := by
   induction l <;> simp [*]
 
-@[simp, grind _=_] theorem foldl_append {β : Type _} {f : β → α → β} {b : β} {l l' : List α} :
+@[simp, grind =] theorem foldl_append {β : Type _} {f : β → α → β} {b : β} {l l' : List α} :
     (l ++ l').foldl f b = l'.foldl f (l.foldl f b) := by simp [foldl_eq_foldlM, -foldlM_pure]
 
-@[simp, grind _=_] theorem foldr_append {f : α → β → β} {b : β} {l l' : List α} :
+@[simp, grind =] theorem foldr_append {f : α → β → β} {b : β} {l l' : List α} :
     (l ++ l').foldr f b = l.foldr f (l'.foldr f b) := by simp [foldr_eq_foldrM, -foldrM_pure]
 
 theorem foldl_flatMap {f : α → List β} {g : γ → β → γ} {l : List α} {init : γ} :

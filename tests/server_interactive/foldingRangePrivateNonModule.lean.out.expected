@@ -1,0 +1,10 @@
+{"textDocument": {"uri": "file:///foldingRangePrivateNonModule.lean"},
+ "position": {"line": 0, "character": 2}}
+[{"startLine": 2, "kind": "comment", "endLine": 5},
+ {"startLine": 7, "kind": "region", "endLine": 8},
+ {"startLine": 10, "kind": "region", "endLine": 11},
+ {"startLine": 13, "kind": "proof", "endLine": 14},
+ {"startLine": 16, "kind": "proof", "endLine": 17}]
+{"textDocument": {"uri": "file:///foldingRangePrivateNonModule.lean"},
+ "position": {"line": 0, "character": 2}}
+[{"startLine": 10, "kind": "private", "endLine": 14}]

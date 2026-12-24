@@ -140,6 +140,18 @@ function(add_combined_measurements OUTPUT)
   )
 endfunction()
 
+function(add_bolt_profile_run DIR MEASUREMENTS_FILE)
+  list(TRANSFORM ARGN PREPEND "'")
+  list(TRANSFORM ARGN APPEND "'")
+  list(JOIN ARGN " " ARGS)
+  # The measurements of a profiled run would otherwise count as up to date for the bench targets
+  set_property(
+    GLOBAL
+    APPEND
+    PROPERTY BOLT_PROFILE_RUNS "(cd '${DIR}' && bash '${WITH_BENCH_ENV}' ${ARGS})\nrm -f '${MEASUREMENTS_FILE}'"
+  )
+endfunction()
+
 # A test pile is a directory containing many test files, each of which
 # represents a separate test (or benchmark). The directory may also contain
 # additional files or subdirectories required by the individual test files.
@@ -201,6 +213,10 @@ function(add_test_pile DIR GLOB)
         COMMAND bash "${WITH_BENCH_ENV}" "${RUN_BENCH}" "${FILE_IN_DIR}"
       )
     endif()
+
+    if(RUN_BENCH_EXISTS AND EXISTS "${FILE}.bolt")
+      add_bolt_profile_run("${DIR}" "${FILE}.measurements.jsonl" "${RUN_BENCH}" "${FILE_IN_DIR}")
+    endif()
   endforeach()
 
   # Combine measurements
@@ -245,6 +261,9 @@ function(add_test_dir DIR)
       # On Windows, we can't call the file directly, hence we always use bash.
       COMMAND bash "${WITH_BENCH_ENV}" "${RUN_BENCH}"
     )
+    if(EXISTS "${DIR}/bolt")
+      add_bolt_profile_run("${DIR}" "${MEASUREMENTS_FILE}" "${RUN_BENCH}")
+    endif()
   endif()
 endfunction()
 
@@ -287,6 +306,7 @@ set(PART2 "")
 # bootstrap: too slow
 # toolchain: requires elan to download toolchain
 # online: downloads remote repositories
+# samply: requires advanced permissions
 option(LAKE_CI "Enable full Lake test suite (use `lake-ci` label on PRs)" OFF)
 set(
   LAKE_TEST_GLOBS
@@ -299,7 +319,7 @@ if(LAKE_CI)
 endif()
 file(GLOB_RECURSE LEANLAKETESTS ${LAKE_TEST_GLOBS})
 foreach(T ${LEANLAKETESTS})
-  if(NOT T MATCHES ".*(lake-packages|bootstrap|toolchain|online).*")
+  if(NOT T MATCHES ".*(lake-packages|bootstrap|toolchain|online|/samply/).*")
     get_filename_component(T_DIR ${T} DIRECTORY)
     get_filename_component(DIR_NAME ${T_DIR} NAME)
     cmake_path(RELATIVE_PATH T BASE_DIRECTORY ${LEAN_SOURCE_DIR}/.. OUTPUT_VARIABLE T_PATH)
@@ -365,7 +385,11 @@ add_test_pile(elab_fail *.lean ${ELAB_FIXTURES})
 add_test_pile(fmt *.lean)
 add_test_pile(misc *.sh)
 add_test_pile(misc_bench *.sh BENCH PART2)
-add_test_pile(server *.lean)
+if(WIN32)
+  # Uses a shell script as the file worker.
+  set(SERVER_EXCEPT EXCEPT closed_stdout_worker.lean)
+endif()
+add_test_pile(server *.lean ${SERVER_EXCEPT})
 add_test_pile(server_interactive *.lean)
 
 add_test_dir(markdown_conformance)
@@ -403,3 +427,26 @@ add_combined_measurements("${BENCH_MEASUREMENTS}" "${BENCH_MEASUREMENTS_PART1}" 
 add_custom_target(bench-part1 DEPENDS lean "${BENCH_MEASUREMENTS_PART1}" COMMENT "Run benchmarks (part 1)")
 add_custom_target(bench-part2 DEPENDS lean "${BENCH_MEASUREMENTS_PART2}" COMMENT "Run benchmarks (part 2)")
 add_custom_target(bench DEPENDS lean "${BENCH_MEASUREMENTS}" COMMENT "Run all benchmarks")
+
+if(LEAN_BOLT)
+  get_property(BOLT_PROFILE_RUNS GLOBAL PROPERTY BOLT_PROFILE_RUNS)
+  if(NOT BOLT_PROFILE_RUNS)
+    message(FATAL_ERROR "LEAN_BOLT is set but no benchmark is marked with a `.bolt` file")
+  endif()
+  list(JOIN BOLT_PROFILE_RUNS "\n" BOLT_PROFILE_RUNS)
+  set(BOLT_PROFILE_DRIVER "${CMAKE_CURRENT_BINARY_DIR}/bolt_profile.sh")
+  file(WRITE "${BOLT_PROFILE_DRIVER}" "set -e\n${BOLT_PROFILE_RUNS}\n")
+  add_custom_target(
+    bolt-profile
+    DEPENDS lean
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${BOLT_PROFILE_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${BOLT_PROFILE_DIR}"
+    COMMAND "${PERF}" record -q -e cycles:u -j any,u -c 100003 -o "${BOLT_PROFILE_DIR}/bench.perf.data" -- bash "${BOLT_PROFILE_DRIVER}"
+    COMMENT "Record the BOLT profile"
+    VERBATIM
+  )
+  # Benchmark the optimized library that is shipped
+  add_dependencies(bench-part1 bolt)
+  add_dependencies(bench-part2 bolt)
+  add_dependencies(bench bolt)
+endif()

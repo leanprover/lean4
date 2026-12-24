@@ -955,9 +955,10 @@ instance : BEq (CongrKey enodeMap) where
 abbrev CongrTable (enodeMap : ENodeMap) := PHashSet (CongrKey enodeMap)
 
 /-
-**Note**: If inserting elements in a `ParentSet` becomes a performance bottleneck,
-we can add an extra field `Std.HashSet ExprPtr` for detecting whether the `ParentSet` already
-contains an element or not.
+**Note**: A `ParentSet` stores its elements in a list, and uses the set `elemSet` only to detect
+whether an element has already been inserted. The elements are hash-consed, so the set uses
+pointer equality. A function symbol is a child of every application of it, and may have thousands
+of parents.
 
 **Note**: We used to implement `ParentSet`s as
 ```abbrev ParentSet := Std.TreeSet Expr Expr.quickComp```
@@ -977,10 +978,15 @@ free variable IDs, which in turn affects the result of Expr.comp :(
 -/
 structure ParentSet where
   parents : List Expr := []
+  /-- The elements of `parents`. -/
+  elemSet : PHashSet ExprPtr := {}
   deriving Inhabited
 
 def ParentSet.insert (ps : ParentSet) (p : Expr) : ParentSet :=
-  { ps with parents := ps.parents.insert p }
+  if ps.elemSet.contains { expr := p } then
+    ps
+  else
+    { parents := p :: ps.parents, elemSet := ps.elemSet.insert { expr := p } }
 
 def ParentSet.isEmpty (ps : ParentSet) : Bool :=
   ps.parents.isEmpty
@@ -1299,6 +1305,8 @@ structure GoalState where
   facts        : PArray Expr := {}
   /-- Cached extensionality theorems for types. -/
   extThms      : PHashMap ExprPtr (Array Ext.ExtTheorem) := {}
+  /-- Number of extensionality theorem instances generated so far. See `Grind.Config.extInstances`. -/
+  numExtInstances : Nat := 0
   /-- State of the E-matching module. -/
   ematch       : EMatch.State
   /-- State of the injective function procedure. -/
@@ -1710,6 +1718,10 @@ def getNumTheoremInstances : GoalM Nat := do
 /-- Returns `true` if the maximum number of instances has been reached. -/
 def checkMaxInstancesExceeded : GoalM Bool := do
   return (← get).ematch.numInstances >= (← getConfig).instances
+
+/-- Returns `true` if the maximum number of extensionality theorem instances has been reached. -/
+def checkMaxExtInstancesExceeded : GoalM Bool := do
+  return (← get).numExtInstances >= (← getConfig).extInstances
 
 /-- Returns `true` if the maximum number of branches has been reached. -/
 def checkMaxCaseSplit : GoalM Bool := do

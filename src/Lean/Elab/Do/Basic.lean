@@ -1043,7 +1043,10 @@ partial def elabDoElems1 (doElems : Array DoElem) (cont : DoElemCont) (catchExPo
   else
   let back := doElems.back
   let initCont ← DoElemCont.mkUnit (fun _ => throwError "always replaced")
-  let mkCont el k := { initCont with k }
+  -- `k` elaborates the elements after `el`. It runs inside the elaborator of `el`, but at the recursion
+  -- depth of the whole sequence, so `maxRecDepth` bounds nesting and not the length of the sequence.
+  let recDepth ← MonadRecDepth.getRecDepth
+  let mkCont el k := { initCont with k := MonadRecDepth.withRecDepth recDepth k }
   let init := (back, elabDoElem back cont catchExPostpone)
   let (_, res) := doElems.pop.foldr (init := init) fun el (prev, k) =>
     (el, elabDoElem el (mkCont prev k) catchExPostpone)

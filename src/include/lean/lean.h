@@ -844,6 +844,7 @@ static inline void lean_mark_linear_core(u_lean_obj_arg o) {
 
 LEAN_EXPORT void lean_mark_mt(lean_object * o);
 LEAN_EXPORT void lean_mark_persistent(lean_object * o);
+LEAN_EXPORT void lean_mark_persistent_shared(lean_object * o);
 
 static inline void lean_set_st_header(lean_object * o, unsigned tag, unsigned other) {
     lean_internal_set_rc(o, 1);
@@ -3778,7 +3779,11 @@ static inline size_t lean_float_to_isize(double a) {
         return (size_t)result;
     }
 }
-LEAN_EXPORT double lean_float_of_bits(uint64_t u);
+static inline double lean_float_of_bits(uint64_t u) {
+    double r;
+    __builtin_memcpy(&r, &u, sizeof(r));
+    return __builtin_isnan(r) ? __builtin_nan("") : r;
+}
 LEAN_EXPORT uint64_t lean_float_to_bits(double d);
 static inline double lean_float_add(double a, double b) { return a + b; }
 static inline double lean_float_sub(double a, double b) { return a - b; }
@@ -3939,7 +3944,11 @@ static inline size_t lean_float32_to_isize(float a) {
         return (size_t)result;
     }
 }
-LEAN_EXPORT float lean_float32_of_bits(uint32_t u);
+static inline float lean_float32_of_bits(uint32_t u) {
+    float r;
+    __builtin_memcpy(&r, &u, sizeof(r));
+    return __builtin_isnan(r) ? __builtin_nanf("") : r;
+}
 LEAN_EXPORT uint32_t lean_float32_to_bits(float d);
 static inline float lean_float32_add(float a, float b) { return a + b; }
 static inline float lean_float32_sub(float a, float b) { return a - b; }

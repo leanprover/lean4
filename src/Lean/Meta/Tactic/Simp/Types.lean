@@ -69,7 +69,14 @@ def Result.mkEqSymm (e : Expr) (r : Simp.Result) : MetaM Simp.Result :=
   | none   => return { r with expr := e }
   | some p => return { r with expr := e, proof? := some (← Meta.mkEqSymm p) }
 
--- We use `SExprMap` because we want to discard cached results after a `discharge?`
+/--
+We use `SExprMap` so we can discard entries added by `discharge?`.
+
+The cache identifies alpha-equivalent expressions, so `simp` does not always preserve
+binder names or binder annotations (e.g., whether an argument is implicit). This can
+also affect other hypotheses when `simpGoal` shares results. We should revisit this
+if it causes problems in practice.
+-/
 abbrev Cache := SExprMap Result
 
 abbrev CongrCache := ExprMap (Option CongrTheorem)
@@ -271,6 +278,9 @@ structure Diagnostics where
 
 structure State where
   cache        : Cache := {}
+  /-- Results from earlier hypotheses in `simpGoal`. Keys use structural equality, but
+  results may already reflect alpha-equivalent matches on subterms. See `Cache`. -/
+  hypCache     : ExprStructMap Result := {}
   congrCache   : CongrCache := {}
   dsimpCache   : ExprStructMap Expr := {}
   usedTheorems : UsedSimps := {}
@@ -353,9 +363,9 @@ opaque dsimp (e : Expr) : SimpM Expr
 
 @[inline] def modifyDiag (f : Diagnostics → Diagnostics) : SimpM Unit := do
   if (← isDiagnosticsEnabled) then
-    modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag, numRefused,
+    modify fun { cache, hypCache, congrCache, dsimpCache, usedTheorems, numSteps, diag, numRefused,
                  refusal?, resumeRewrite?, lastRewrite?, nextGuard? } =>
-      { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag, numRefused,
+      { cache, hypCache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag, numRefused,
         refusal?, resumeRewrite?, lastRewrite?, nextGuard? }
 
 /--
@@ -558,9 +568,10 @@ def inDSimp : SimpM Bool :=
 Save current cache, reset it, execute `x`, and then restore original cache.
 -/
 @[inline] def withFreshCache (x : SimpM α) : SimpM α := do
-  let cacheSaved := (← get).cache
-  modify fun s => { s with cache := {} }
-  try x finally modify fun s => { s with cache := cacheSaved }
+  let cache := (← get).cache
+  let hypCache := (← get).hypCache
+  modify fun s => { s with cache := {}, hypCache := {} }
+  try x finally modify fun s => { s with cache, hypCache }
 
 @[inline] def withDischarger (discharge? : Expr → SimpM (Option Expr)) (wellBehavedDischarge : Bool) (x : SimpM α) : SimpM α :=
   withFreshCache <|

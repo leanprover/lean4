@@ -14,7 +14,7 @@ open Std Do
 
 namespace Nodup
 
--- Inspired by Markus' `pairsSumToZero`.
+-- Inspired by Julia Himmel's `pairsSumToZero`.
 
 def nodup (l : List Int) : Bool := Id.run do
   let mut seen : HashSet Int := ∅

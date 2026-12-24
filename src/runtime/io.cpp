@@ -164,6 +164,16 @@ extern "C" LEAN_EXPORT obj_res lean_get_set_stderr(obj_arg h) {
     return r;
 }
 
+/* Sets the stdin and stdout streams that threads start with. Threads read these when they first use
+   their own stdin or stdout stream, so this must be called before other threads can do so. */
+extern "C" LEAN_EXPORT obj_res lean_set_default_stdin_stdout(obj_arg in, obj_arg out) {
+    mark_persistent(in);
+    mark_persistent(out);
+    g_stream_stdin  = in;
+    g_stream_stdout = out;
+    return box(0);
+}
+
 static FILE * io_get_handle(lean_object * hfile) {
     return static_cast<FILE *>(lean_get_external_data(hfile));
 }
@@ -1696,6 +1706,11 @@ extern "C" LEAN_EXPORT obj_res lean_runtime_mark_multi_threaded(obj_arg a) {
 }
 
 extern "C" LEAN_EXPORT obj_res lean_runtime_mark_persistent(obj_arg a) {
+    lean_mark_persistent_shared(a);
+    return a;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_runtime_mark_persistent_unshared(obj_arg a) {
     lean_mark_persistent(a);
     return a;
 }

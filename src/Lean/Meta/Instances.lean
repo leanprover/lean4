@@ -110,7 +110,10 @@ def addImportedInstanceEntry (d : Instances) (e : InstanceEntry) : Instances :=
   | none   => { d with discrTree := d.discrTree.insertKeyValue e.keys e }
 
 def addInstanceEntry (d : Instances) (e : InstanceEntry) : Instances :=
-  addImportedInstanceEntry (d.logChange e.keyClass (.add e.val e.priority e.synthOrder)) e
+  let d := d.logChange e.keyClass (.add e.val e.priority e.synthOrder)
+  match e.globalName? with
+  | some n => { d with discrTree := d.discrTree.insertKeyValuePersistent e.keys e, instanceNames := d.instanceNames.insert n e, erased := d.erased.erase n }
+  | none   => { d with discrTree := d.discrTree.insertKeyValuePersistent e.keys e }
 
 def Instances.eraseCore (d : Instances) (declName : Name) : Instances :=
   let d := match d.instanceNames.find? declName with

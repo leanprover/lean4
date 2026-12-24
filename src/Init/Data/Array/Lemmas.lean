@@ -3437,11 +3437,11 @@ theorem foldrM_append [Monad m] [LawfulMonad m] {f : α → β → m β} {b} {xs
     (xs ++ ys).foldr f b start 0 = xs.foldr f (ys.foldr f b) :=
   foldrM_append' w
 
-@[grind _=_] theorem foldl_append {β : Type _} {f : β → α → β} {b} {xs ys : Array α} :
+@[grind =] theorem foldl_append {β : Type _} {f : β → α → β} {b} {xs ys : Array α} :
     (xs ++ ys).foldl f b = ys.foldl f (xs.foldl f b) :=
   foldlM_append
 
-@[grind _=_] theorem foldr_append {f : α → β → β} {b} {xs ys : Array α} :
+@[grind =] theorem foldr_append {f : α → β → β} {b} {xs ys : Array α} :
     (xs ++ ys).foldr f b = xs.foldr f (ys.foldr f b) :=
   foldrM_append
 

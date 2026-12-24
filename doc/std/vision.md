@@ -1,6 +1,6 @@
 # The Lean 4 standard library
 
-Maintainer team (in alphabetical order): Henrik Böving, Markus Himmel
+Maintainer team (in alphabetical order): Henrik Böving, Julia Himmel
 (community contact & external contribution coordinator), Kim Morrison, Paul
 Reichert, Sofia Rodrigues.
 
@@ -85,7 +85,7 @@ concepts.
 **If you would like to contribute code to the standard library but don’t know
 what to work on:** we are always excited to meet motivated community members
 who would like to contribute, and there is always impactful work that is
-suitable for new contributors. Please reach out to Markus Himmel on Zulip to
+suitable for new contributors. Please reach out to Julia Himmel on Zulip to
 discuss possible contributions.
 
 As laid out in the [project-wide External Contribution

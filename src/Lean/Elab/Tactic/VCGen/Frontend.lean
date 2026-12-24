@@ -123,7 +123,7 @@ public def mkContext (lemmas : Syntax) (goal : MVarId) (ignoreStarArg := false) 
         -- Mirror `simp`: elaborate once, register a spec proof as a spec, and any other proof as a
         -- simp lemma (which `addSimpSpecs` turns into an equational spec).
         if let some (levelParams, proof) ← elabProofArg term then
-          if let some thm ← mkSpecTheoremFromStx term proof explicitSpecPrio then
+          if let some thm ← mkSpecTheoremFromStx term proof levelParams.toList explicitSpecPrio then
             specThms := specThms.insert thm
           else
             let thms ← mkSimpTheoremFromExpr (.stx (← mkFreshId) arg) levelParams proof

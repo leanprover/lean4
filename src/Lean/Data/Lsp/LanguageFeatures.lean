@@ -655,13 +655,20 @@ inductive FoldingRangeKind where
   kind is a Lean-specific extension of LSP.
   -/
   | proof
+  /--
+  Code that importers of the module cannot see: the value of a public declaration that is not
+  exposed, or, in `$/lean/extraFoldingRanges`, a run of commands whose declarations are all private
+  or that are commands such as `#eval`. This kind is a Lean-specific extension of LSP.
+  -/
+  | «private»
 
 instance : ToJson FoldingRangeKind where
   toJson
-    | FoldingRangeKind.comment => "comment"
-    | FoldingRangeKind.imports => "imports"
-    | FoldingRangeKind.region  => "region"
-    | FoldingRangeKind.proof   => "proof"
+    | FoldingRangeKind.comment   => "comment"
+    | FoldingRangeKind.imports   => "imports"
+    | FoldingRangeKind.region    => "region"
+    | FoldingRangeKind.proof     => "proof"
+    | FoldingRangeKind.«private» => "private"
 
 structure FoldingRange where
   startLine : Nat

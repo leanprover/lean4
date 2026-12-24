@@ -75,6 +75,8 @@ def evalLit (fp : UInt64) (ty : @& IRType) (v : @& LitVal) : UInt64 :=
     | _ => obj fp n
   | .str s => obj fp s
   | .byteArray b => obj fp b
+  | .float bits => bits
+  | .float32 bits => bits.toUInt64
 
 /-- the value of `e : ty`; the words from `top` on are free -/
 def evalExpr (fp top : UInt64) (ty : @& IRType) (e : @& Expr) : UInt64 :=

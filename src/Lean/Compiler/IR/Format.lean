@@ -27,6 +27,8 @@ private def formatLitVal : LitVal → Format
   | LitVal.num v => format v
   | LitVal.str v => repr v
   | LitVal.byteArray v => repr v
+  | LitVal.float v => toString (Float.ofBits v)
+  | LitVal.float32 v => toString (Float32.ofBits v)
 
 instance : ToFormat LitVal := ⟨private_decl% formatLitVal⟩
 

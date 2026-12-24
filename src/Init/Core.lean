@@ -1374,6 +1374,22 @@ theorem recSubsingleton
   | isTrue h  => h₃ h
   | isFalse h => h₄ h
 
+namespace Std
+variable {α : Sort u}
+
+/-- `Refl r` means the binary relation `r` is reflexive, that is, `r x x` always holds. -/
+class Refl (r : α → α → Prop) : Prop where
+  /-- A reflexive relation satisfies `r a a`. -/
+  refl : ∀ a, r a a
+
+/-- `Symm r` means that the binary relation `r` is symmetric, that is, `r a b → r b a`.  -/
+class Symm (r : α → α → Prop) : Prop where
+  /-- A symmetric relation satisfies `r a b → r b a`. -/
+  symm : ∀ {a b}, r a b → r b a
+
+/-- `Std.Trans r` means that the binary relation `r` is transitive. -/
+protected abbrev Trans (r : α → α → Prop) := _root_.Trans r r r
+
 /--
 An equivalence relation `r : α → α → Prop` is a relation that is
 
@@ -1384,13 +1400,12 @@ An equivalence relation `r : α → α → Prop` is a relation that is
 Equality is an equivalence relation, and equivalence relations share many of the properties of
 equality.
 -/
-structure Equivalence {α : Sort u} (r : α → α → Prop) : Prop where
-  /-- An equivalence relation is reflexive: `r x x` -/
-  refl  : ∀ x, r x x
-  /-- An equivalence relation is symmetric: `r x y` implies `r y x` -/
-  symm  : ∀ {x y}, r x y → r y x
-  /-- An equivalence relation is transitive: `r x y` and `r y z` implies `r x z` -/
-  trans : ∀ {x y z}, r x y → r y z → r x z
+class Equiv (r : α → α → Prop) : Prop extends Refl r, Symm r, Std.Trans r
+
+end Std
+
+@[deprecated Std.Equiv (since := "2026-12-21")]
+abbrev Equivalence {α : Sort u} (r : α → α → Prop) := Std.Equiv r
 
 /-- The empty relation is the relation on `α` which is always `False`. -/
 def emptyRelation {α : Sort u} (_ _ : α) : Prop :=
@@ -1612,12 +1627,23 @@ The `Quotient` type constructor requires a `Setoid` instance.
 -/
 class Setoid (α : Sort u) where
   /-- `x ≈ y` is the distinguished equivalence relation of a setoid. -/
-  r : α → α → Prop
+  Rel : α → α → Prop
   /-- The relation `x ≈ y` is an equivalence relation. -/
-  iseqv : Equivalence r
+  equiv : Std.Equiv Rel
+
+attribute [deprecated_arg r Rel (since := "2026-12-21")] Setoid.mk
+attribute [deprecated_arg iseqv equiv (since := "2026-12-21")] Setoid.mk
+
+@[deprecated Setoid.Rel (since := "2026-12-21")]
+abbrev Setoid.r := @Setoid.Rel
+
+@[deprecated Setoid.equiv (since := "2026-12-21")]
+abbrev Setoid.iseqv := @Setoid.equiv
+
+attribute [instance] Setoid.equiv
 
 instance {α : Sort u} [Setoid α] : HasEquiv α :=
-  ⟨Setoid.r⟩
+  ⟨Setoid.Rel⟩
 
 namespace Setoid
 
@@ -1625,15 +1651,15 @@ variable {α : Sort u} [Setoid α]
 
 /-- A setoid's equivalence relation is reflexive. -/
 theorem refl (a : α) : a ≈ a :=
-  iseqv.refl a
+  equiv.refl a
 
 /-- A setoid's equivalence relation is symmetric. -/
 theorem symm {a b : α} (hab : a ≈ b) : b ≈ a :=
-  iseqv.symm hab
+  equiv.symm hab
 
 /-- A setoid's equivalence relation is transitive. -/
 theorem trans {a b c : α} (hab : a ≈ b) (hbc : b ≈ c) : a ≈ c :=
-  iseqv.trans hab hbc
+  equiv.trans hab hbc
 
 end Setoid
 
@@ -1959,9 +1985,9 @@ equivalence relation are considered equal. The equivalence relation is given by 
 `Setoid`.
 
 Set-theoretically, `Quotient s` can seen as the set of equivalence classes of `α` modulo the
-`Setoid` instance's relation `s.r`. Functions from `Quotient s` must prove that they respect `s.r`:
+`Setoid` instance's relation `s.Rel`. Functions from `Quotient s` must prove that they respect `s.Rel`:
 to define a function `f : Quotient s → β`, it is necessary to provide `f' : α → β` and prove that
-for all `x : α` and `y : α`, `s.r x y → f' x = f' y`. `Quotient.lift` implements this operation.
+for all `x : α` and `y : α`, `s.Rel x y → f' x = f' y`. `Quotient.lift` implements this operation.
 
 The key quotient operators are:
  * `Quotient.mk` places elements of the underlying type `α` into the quotient.
@@ -1975,7 +2001,7 @@ that the relation is an equivalence relation. `Quotient` should be used instead 
 relations that actually are equivalence relations.
 -/
 def Quotient {α : Sort u} (s : Setoid α) :=
-  @Quot α Setoid.r
+  @Quot α Setoid.Rel
 
 namespace Quotient
 
@@ -1986,12 +2012,12 @@ relation.
 The setoid instance is provided explicitly. `Quotient.mk'` uses instance synthesis instead.
 
 Given `v : α`, `Quotient.mk s v : Quotient s` is like `v`, except all observations of `v`'s value
-must respect `s.r`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
-as the mapping respects `s.r`.
+must respect `s.Rel`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
+as the mapping respects `s.Rel`.
 -/
 @[inline]
 protected def mk {α : Sort u} (s : Setoid α) (a : α) : Quotient s :=
-  Quot.mk Setoid.r a
+  Quot.mk Setoid.Rel a
 
 /--
 Places an element of a type into the quotient that equates terms according to an equivalence
@@ -2001,8 +2027,8 @@ The equivalence relation is found by synthesizing a `Setoid` instance. `Quotient
 the instance to be provided explicitly.
 
 Given `v : α`, `Quotient.mk' v : Quotient s` is like `v`, except all observations of `v`'s value
-must respect `s.r`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
-as the mapping respects `s.r`.
+must respect `s.Rel`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
+as the mapping respects `s.Rel`.
 
 -/
 @[implicit_reducible]
@@ -2024,7 +2050,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's equivalence relation.
 
 Given `s : Setoid α` and a quotient `Quotient s`, applying a function `f : α → β` requires a proof
-`h` that `f` respects the equivalence relation `s.r`. In this case, the function
+`h` that `f` respects the equivalence relation `s.Rel`. In this case, the function
 `Quotient.lift f h : Quotient s → β` computes the same values as `f`.
 
 `Quotient.liftOn` is a version of this operation that takes the quotient value as its first explicit
@@ -2045,7 +2071,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's equivalence relation.
 
 Given `s : Setoid α` and a quotient value `q : Quotient s`, applying a function `f : α → β` requires
-a proof `c` that `f` respects the equivalence relation `s.r`. In this case, the term
+a proof `c` that `f` respects the equivalence relation `s.Rel`. In this case, the term
 `Quotient.liftOn q f h : β` reduces to the result of applying `f` to the underlying `α` value.
 
 `Quotient.lift` is a version of this operation that takes the quotient value last, rather than
@@ -2318,12 +2344,17 @@ instance Pi.instSubsingleton {α : Sort u} {β : α → Sort v} [∀ a, Subsingl
 
 /-! # Squash -/
 
-theorem equivalence_true (α : Sort u) : Equivalence fun _ _ : α => True :=
-  ⟨fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
+instance True.equiv (α : Sort u) : Std.Equiv fun _ _ : α => True where
+  refl _ := trivial
+  symm _ := trivial
+  trans _ _ := trivial
+
+@[deprecated True.equiv (since := "2026-12-21")]
+theorem equivalence_true (α : Sort u) : Std.Equiv fun _ _ : α => True := True.equiv α
 
 /-- Always-true relation as a `Setoid`. -/
 protected def Setoid.trivial (α : Sort u) : Setoid α :=
-  ⟨_, equivalence_true α⟩
+  ⟨_, True.equiv α⟩
 
 /--
 The quotient of `α` by the universal relation. The elements of `Squash α` are those of `α`, but all
@@ -2482,11 +2513,6 @@ instance : Commutative Or := ⟨fun _ _ => propext or_comm⟩
 instance : Commutative And := ⟨fun _ _ => propext and_comm⟩
 instance : Commutative Iff := ⟨fun _ _ => propext iff_comm⟩
 
-/-- `Refl r` means the binary relation `r` is reflexive, that is, `r x x` always holds. -/
-class Refl (r : α → α → Prop) : Prop where
-  /-- A reflexive relation satisfies `r a a`. -/
-  refl : ∀ a, r a a
-
 /-- `Antisymm r` says that `r` is antisymmetric, that is, `r a b → r b a → a = b`. -/
 class Antisymm (r : α → α → Prop) : Prop where
   /-- An antisymmetric relation `r` satisfies `r a b → r b a → a = b`. -/
@@ -2496,11 +2522,6 @@ class Antisymm (r : α → α → Prop) : Prop where
 class Asymm (r : α → α → Prop) : Prop where
   /-- An asymmetric relation satisfies `r a b → ¬ r b a`. -/
   asymm : ∀ a b, r a b → ¬r b a
-
-/-- `Symm r` means that the binary relation `r` is symmetric, that is, `r a b → r b a`.  -/
-class Symm (r : α → α → Prop) : Prop where
-  /-- A symmetric relation satisfies `r a b → r b a`. -/
-  symm : ∀ a b, r a b → r b a
 
 /-- `Total X r` means that the binary relation `r` on `X` is total, that is, `r a b` or `r b a`. -/
 class Total (r : α → α → Prop) : Prop where

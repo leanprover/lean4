@@ -562,6 +562,8 @@ def lowerLit (dst : UInt32) (ty : IRType) : LitVal → LowerM Unit
     | _ => unsupported
   | .str s => emitObj dst s
   | .byteArray b => emitObj dst b
+  | .float bits => emitConst dst bits
+  | .float32 bits => emitConst dst bits.toUInt64
 
 def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
   freeTemps

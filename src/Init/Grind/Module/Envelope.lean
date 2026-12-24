@@ -237,7 +237,7 @@ Helper definitions and theorems for proving `toQ` is injective when
 `CommSemiring` has the right_cancel property
 -/
 
-private def rel (h : Equivalence (r α)) (q₁ q₂ : Q α) : Prop :=
+private def rel (h : Std.Equiv (r α)) (q₁ q₂ : Q α) : Prop :=
   Q.liftOn₂ q₁ q₂
     (fun a₁ a₂ => r α a₁ a₂)
     (by intro a₁ b₁ a₂ b₂ h₁ h₂
@@ -245,16 +245,16 @@ private def rel (h : Equivalence (r α)) (q₁ q₂ : Q α) : Prop :=
         next => intro h₃; exact h.trans (h.symm h₁) (h.trans h₃ h₂)
         next => intro h₃; exact h.trans h₁ (h.trans h₃ (h.symm h₂)))
 
-private theorem rel_rfl (h : Equivalence (r α)) (q : Q α) : rel h q q := by
+private theorem rel_rfl (h : Std.Equiv (r α)) (q : Q α) : rel h q q := by
   induction q using Quot.ind
   simp [rel, AddCommMonoid.add_comm]
 
-private theorem helper (h : Equivalence (r α)) (q₁ q₂ : Q α) : q₁ = q₂ → rel h q₁ q₂ := by
+private theorem helper (h : Std.Equiv (r α)) (q₁ q₂ : Q α) : q₁ = q₂ → rel h q₁ q₂ := by
   intro h; subst q₁; apply rel_rfl h
 
 theorem Q.exact : Q.mk a = Q.mk b → r α a b := by
   apply helper
-  constructor; exact r_rfl; exact r_sym; exact r_trans
+  exact { refl := r_rfl, symm := r_sym, trans := r_trans }
 
 -- If the `NatModule` has the `AddRightCancel` property then `toQ` is injective
 theorem toQ_inj [AddRightCancel α] {a b : α} : toQ a = toQ b → a = b := by

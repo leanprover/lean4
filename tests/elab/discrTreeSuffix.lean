@@ -22,6 +22,7 @@ where
     | .suffix .. => n + 1
     | .chain _ c => go n c
     | .node _ cs => cs.foldl (fun n (_, c) => go n c) n
+    | .wide _ cs => cs.toArray.foldl (fun n (_, c) => go n c) n
     | .lazy t => go n t.get
 
 def fE (x y : Expr) : Expr := mkApp2 (mkConst ``f) x y

@@ -240,18 +240,16 @@ structure Entry (ctx : Context) where
 
 abbrev Table (ctx : Context) := Array (Option (Entry ctx))
 
--- Use two power-of-two banks. On the first double collision, start fresh
--- with larger banks. Further collisions preserve the first occupant so a
--- cheap miss cannot repeatedly evict an expensive selector.
-def tableSize : UInt64 := 512
+-- Double collisions grow both banks from 64 to 512 to 4096 slots. At the
+-- limit preserve the first occupant to protect expensive selectors.
+def tableSize : UInt64 := 4096
 def initialSize : UInt64 := 64
 
 def emptyTable (ctx : Context) : Table ctx := Array.replicate (2 * initialSize.toNat) none
 
 @[inline] def resolve {ctx : Context} (table : Table ctx) (name : Name) (arity : Nat) :
     Code ctx × Table ctx :=
-  let small := table.size == 2 * initialSize.toNat
-  let size := if small then initialSize else tableSize
+  let size := table.size.toUInt64 >>> 1
   let slot := (name.hash &&& (size - 1)).toNat
   match table[slot]? with
   | some (some e) =>
@@ -261,8 +259,9 @@ def emptyTable (ctx : Context) : Table ctx := Array.replicate (2 * initialSize.t
       match table[alt]? with
       | some (some e) =>
         if e.name == name && e.arity == arity then (e.code, table)
-        else if small then
-          insert (Array.replicate (2 * tableSize.toNat) none) (name.hash % tableSize).toNat
+        else if size < tableSize then
+          let larger := if size == initialSize then 512 else tableSize
+          insert (Array.replicate (2 * larger.toNat) none) (name.hash % larger).toNat
         else insert table alt
       | _ => insert table alt
   | _ => insert table slot

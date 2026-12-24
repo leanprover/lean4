@@ -145,6 +145,19 @@ def initial (size : Nat) : Cache := Array.replicate (min size 512) .empty
 @[inline] def read (size : Nat) (xs : Cache) (key : Key) : Option Value := do
   Value.get (max size xs.size) key (← xs[slot (max size xs.size) key]?)
 
+-- Specialize the probes by key kind once, outside the execution loop.
+@[noinline] def readDynamic (size : Nat) (xs : Cache) (i : Nat) :=
+  probeKey (read size xs) (.fresh i)
+
+@[noinline] def readFixed (size : Nat) (xs : Cache) (e : Expr) (ok : small 6 e) :=
+  read size xs (.fixed e ok)
+
+@[inline] def readKey (size : Nat) (xs : Cache) (key : Key) :=
+  match key with
+  | .fresh i => readDynamic size xs i
+  | .fixed e ok => readFixed size xs e ok
+  | .recent _ => read size xs key
+
 -- Fill in place so the new slots do not require a separate temporary array.
 def fill (xs : Cache) : Nat → Cache
   | 0 => xs
@@ -154,17 +167,26 @@ def fill (xs : Cache) : Nat → Cache
 def grow (size : Nat) (xs : Cache) (i : Nat) : Cache :=
   fill xs (min size (max (i+1) (2 * xs.size)) - xs.size)
 
-@[inline] def store (size : Nat) (xs : Cache) (key : Key) (v : Value) : Cache :=
+def store (size : Nat) (xs : Cache) (key : Key) (v : Value) : Cache :=
   if key == .fresh 0 then xs else
   let i := slot (max size xs.size) key
   if h : i < xs.size then xs.set i (.entry (max size xs.size) key v)
   else (grow size xs i).setIfInBounds i (.entry (max size xs.size) key v)
 
+-- Choose the destination before building the key, so each store can
+-- specialize on the key constructor.
+@[noinline] def storeBinding (size : Nat) (xs : Cache) (i : Nat) (p : Hint) (next : Nat)
+    (v : Value) : Cache :=
+  if i < initialSlots || retain p (next - i) v then
+    inline <| store size xs (.fresh i) v
+  else
+    inline <| store size xs (.recent i) v
+
 -- Only a dynamic key outside the initial prefix can move between regions on a hit.
 @[inline] def storeHit (size : Nat) (xs : Cache) (key : Key) (p : Hint) (next : Nat)
     (v : Value) : Cache :=
   match key with
-  | .fresh i => if i < recentSlots then xs else store size xs (place key p next v) v
+  | .fresh i => if i < initialSlots then xs else storeBinding size xs i p next v
   | _ => xs
 
 -- Bypass construction of the intermediate eval action on a miss.
@@ -174,11 +196,6 @@ def grow (size : Nat) (xs : Cache) (i : Nat) : Cache :=
   | 0 => ⟨0, next, .stuck, table, Nat.le_refl 0⟩
   | n+1 => dispatch ctx table e locals args n next (Nat.le_succ n)
 
-@[inline] def getThunk (get : Key → Option Value) (id : Nat) (e : Expr) (empty : Bool) :=
-  if empty && e.isApp then
-    if h : small 6 e then get (.fixed e h) else probeKey get (.fresh id)
-  else probeKey get (.fresh id)
-
 @[inline] def probe (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Bool)
     (k : Value → Action) (ks : Frames) : Sum Frames Value :=
   if empty && e.isApp then
@@ -186,14 +203,14 @@ def grow (size : Nat) (xs : Cache) (i : Nat) : Cache :=
   else apply (.fresh id)
 where
   @[inline] apply (key : Key) :=
-    match probeKey (read size cache) key with
+    match readKey size cache key with
     | none => Sum.inl (Frames.push key (hint e) k ks)
     | some v => Sum.inr v
 
-@[inline] def fetch (ctx : Context) (table : Table ctx) (get : Key → Option Value)
+@[inline] def fetch (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
     (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n next : Nat) : Block ctx n :=
   if args.isEmpty then
-    match getThunk get key e locals.isEmpty with
+    match readKey size xs (keyFor key e locals.isEmpty) with
     | some v => ⟨n, next, .done v, table, Nat.le_refl n⟩
     | none => resumeThunk ctx table e locals args n next
   else resumeThunk ctx table e locals args n next
@@ -226,8 +243,7 @@ where
     | .done v => match ks with
       | .nil => return some (v, fuel, ⟨cache, next⟩)
       | .fresh i p k ks =>
-        let key := place (.fresh i) p next v
-        execute ctx poll size count fuel (k v) ks (store size cache key v) table next
+        execute ctx poll size count fuel (k v) ks (storeBinding size cache i p next v) table next
       | .other key p k ks =>
         execute ctx poll size count fuel (k v) ks
           (store size cache (place key p next v) v) table next
@@ -235,7 +251,7 @@ where
       let b := dispatch ctx table e locals args fuel next (Nat.le_refl fuel)
       execute ctx poll size count b.left b.action ks cache b.table b.next
     | .eval (.thunk key e locals) args =>
-      let b := fetch ctx table (read size cache) key e locals args fuel next
+      let b := fetch ctx table size cache key e locals args fuel next
       execute ctx poll size count b.left b.action ks cache b.table b.next
     | .eval c args =>
       execute ctx poll size count fuel (stepWith ctx (read size cache) c args) ks cache table next

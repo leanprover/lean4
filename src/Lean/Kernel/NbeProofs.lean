@@ -286,15 +286,22 @@ theorem save_hit {cache : Cache} {key : Key} {v : Value} (h : lookup cache key =
     obtain ⟨hi, hentry⟩ := Array.getElem?_eq_some_iff.mp hget
     simp [save, Array.setIfInBounds, hi, ← hentry]
 
+theorem storeBinding_eq (size : Nat) (xs : Cache) (i : Nat) (p : Hint) (next : Nat) (v : Value) :
+    expand size (storeBinding size xs i p next v) =
+      save (expand size xs) (place (.fresh i) p next v) v := by
+  rw [← store_eq]
+  simp only [storeBinding, place, inline]
+  split <;> rfl
+
 theorem storeHit_eq {size : Nat} {xs : Cache} {key : Key} {v : Value} (p : Hint) (next : Nat)
     (h : probeKey (lookup (expand size xs)) key = some v) :
     expand size (storeHit size xs key p next v) = save (expand size xs) (place key p next v) v := by
   cases key with
   | fresh i =>
-    by_cases hi : i < recentSlots
+    by_cases hi : i < initialSlots
     · simp [probeKey, hi] at h
       simp [storeHit, hi, place, save_hit h]
-    · simp only [storeHit, hi, ↓reduceIte, store_eq]
+    · simp only [storeHit, hi, ↓reduceIte, storeBinding_eq]
   | _ => exact (save_hit h).symm
 
 def expandResult (size : Nat) : Result → Result
@@ -316,11 +323,9 @@ theorem resumeThunk_eq (ctx : Context) (table : Table ctx) (e : Expr)
   | zero => rfl
   | succ n => exact dispatch_eq ctx table e locals args n (Nat.le_succ n) ks cache
 
-theorem getThunk_eq (get : Key → Option Value) (id : Nat) (e : Expr) (empty : Bool) :
-    getThunk get id e empty = probeKey get (keyFor id e empty) := by
-  unfold getThunk keyFor
-  split <;> try rfl
-  split <;> rfl
+theorem readKey_eq (size : Nat) (xs : Cache) (key : Key) :
+    readKey size xs key = probeKey (read size xs) key := by
+  cases key <;> rfl
 
 theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Bool)
     (k : Value → Action) (ks : Frames) :
@@ -333,16 +338,16 @@ theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Boo
   split <;> try rfl
   split <;> rfl
 
-theorem fetch_eq (ctx : Context) (table : Table ctx) (get : Key → Option Value)
+theorem fetch_eq (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
     (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n : Nat)
     (ks : Stack) (cache : Heap) :
-    let b := fetch ctx table get key e locals args n cache.next
+    let b := fetch ctx table size xs key e locals args n cache.next
     run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
-      run ctx n (stepWith ctx get (.thunk key e locals) args) ks cache := by
+      run ctx n (stepWith ctx (read size xs) (.thunk key e locals) args) ks cache := by
   cases args with
   | nil =>
-    simp only [fetch, getThunk_eq, stepWith, List.isEmpty_nil, ↓reduceIte]
-    cases probeKey get (keyFor key e locals.isEmpty) with
+    simp only [fetch, readKey_eq, stepWith, List.isEmpty_nil, ↓reduceIte]
+    cases probeKey (read size xs) (keyFor key e locals.isEmpty) with
     | none => exact resumeThunk_eq ..
     | some => rfl
   | cons => exact resumeThunk_eq ..
@@ -401,8 +406,8 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
         cases ks with
         | nil => exact ret (some (v, n, ⟨cache, next⟩))
         | fresh i p k ks =>
-          have he := ih n (k v) ks (store size cache (place (.fresh i) p next v) v) table next hn
-          rw [store_eq] at he
+          have he := ih n (k v) ks (storeBinding size cache i p next v) table next hn
+          rw [storeBinding_eq] at he
           exact he
         | other key p k ks =>
           have he := ih n (k v) ks (store size cache (place key p next v) v) table next hn
@@ -419,8 +424,8 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
           rw [← he]
           exact ih b.left b.action ks cache b.table b.next (Nat.le_trans b.le hn)
         | thunk key e locals =>
-          let b := fetch ctx table (read size cache) key e locals args n next
-          have he := fetch_eq ctx table (read size cache) key e locals args n ks.toStack
+          let b := fetch ctx table size cache key e locals args n next
+          have he := fetch_eq ctx table size cache key e locals args n ks.toStack
             ⟨expand size cache, next⟩
           change ok _ (run ctx n (stepWith ctx (lookup (expand size cache)) _ _)
             ks.toStack ⟨expand size cache, next⟩)

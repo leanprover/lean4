@@ -100,7 +100,9 @@ inductive Value where
   | ctor (name : Name) (fields : Args)
   -- Cache markers. A result fitting its own slot can be stored there directly.
   | empty
-  | boxed (key : Key) (v : Value)
+  | saved (id : Nat) (v : Value)
+  | recent (id : Nat) (v : Value)
+  | fixed (e : Expr) (ok : small 6 e) (v : Value)
 
 inductive Action where
   | stuck
@@ -389,24 +391,23 @@ def fixedSlots : Nat := 128
 
 @[inline] def reservedSlots (size : Nat) := min fixedSlots (size / 4)
 
--- A small window for transient results. Leave the first window of fresh ids
--- contiguous so that small evaluations can allocate only the prefix they use.
-def recentSlots := 65536
+-- Keep the first bindings contiguous and directly addressable. Beyond this
+-- prefix, a much smaller window gives transient results good cache locality.
+def initialSlots := 524288
+def recentSlots := 1024
 
 @[inline] def window (size : Nat) :=
-  if 4 * (recentSlots + fixedSlots) ≤ size then recentSlots else 0
+  if 4 * (initialSlots + fixedSlots) ≤ size then recentSlots else 0
 
 @[inline] def dynamicSlots (size : Nat) := size - reservedSlots size - window size
 
 inductive Hint where
   | projection
-  | projectedFn
   | unary
   | other
 
 @[inline] def hint : Expr → Hint
-  | .proj .. => .projection
-  | .app (.proj ..) _ => .projectedFn
+  | .proj .. | .app (.proj ..) _ => .projection
   | .app (.const ..) (.bvar _) => .unary
   | _ => .other
 
@@ -414,30 +415,29 @@ inductive Hint where
   | .thunk _ e _ => Machine.hint e
   | _ => .other
 
--- Age counts bindings allocated since the thunk was created. Keep shared
--- spines and costly scalar applications out of the transient window.
+-- Age counts bindings allocated since the thunk was created. Keep results
+-- that span a traversal. Evicting a record can also lose the identities of
+-- its delayed fields, so promote multi-field constructors sooner.
 @[inline] def retain (h : Hint) (age : Nat) : Value → Bool
   | .ctor _ (_ :: _ :: _) =>
-    if age ≥ 2048 then true else
     match h with
     | .projection => true
-    | .projectedFn => age < 32
-    | _ => false
+    | _ => age ≥ 48
   | .nat _ => match h with
     | .unary => age ≥ 64
-    | _ => false
-  | _ => false
+    | _ => age ≥ 256
+  | _ => age ≥ 256
 
 @[inline] def place (key : Key) (h : Hint) (next : Nat) (v : Value) : Key :=
   match key with
   | .fresh i =>
-    if i < recentSlots || retain h (next - i) v then .fresh i else .recent i
+    if i < initialSlots || retain h (next - i) v then .fresh i else .recent i
   | k => k
 
 @[inline] def probeKey (get : Key → Option Value) (key : Key) : Option Value :=
   match key with
   | .fresh i =>
-    if i < recentSlots then get key else
+    if i < initialSlots then get key else
       match get (.recent i) with
       | some v => some v
       | none => get key
@@ -448,34 +448,34 @@ inductive Hint where
   | .fresh k =>
     let n := dynamicSlots size
     let j := if k < n then k else k % n
-    reservedSlots size + j + (if j < recentSlots then 0 else window size)
+    reservedSlots size + j + (if j < initialSlots then 0 else window size)
   | .recent k =>
     if window size = 0 then reservedSlots size + k % (size - reservedSlots size)
-    else reservedSlots size + recentSlots + k % recentSlots
+    else reservedSlots size + initialSlots + k % recentSlots
   | .fixed e _ => e.hash.toNat % max 1 (reservedSlots size)
 
 @[inline] def direct (size : Nat) (key : Key) (v : Value) : Bool :=
   match v with
-  | .empty | .boxed .. => false
+  | .empty | .saved .. | .recent .. | .fixed .. => false
   | _ => match key with
     | .fresh i => i < dynamicSlots size
     | .fixed .. | .recent .. => false
 
--- Build the key only on the collision path.
-@[noinline] def wrap (id : Nat) (v : Value) := Value.boxed (.fresh id) v
-
+-- Store the payload of the key in the cache marker itself.
 @[inline] def box (k : Key) (v : Value) :=
   match k with
-  | .fresh i => wrap i v
-  | .recent i => Value.boxed (.recent i) v
-  | .fixed e h => Value.boxed (.fixed e h) v
+  | .fresh i => Value.saved i v
+  | .recent i => Value.recent i v
+  | .fixed e h => Value.fixed e h v
 
 @[inline] def Value.entry (size : Nat) (key : Key) (v : Value) :=
   if direct size key v then v else box key v
 
 @[inline] def Value.get (size : Nat) (k : Key) : Value → Option Value
   | .empty => none
-  | .boxed key v => if k == key && !direct size k v then some v else none
+  | .saved i v => if k == .fresh i && !direct size k v then some v else none
+  | .recent i v => if k == .recent i then some v else none
+  | .fixed e h v => if k == .fixed e h then some v else none
   | v => if direct size k v then some v else none
 
 @[inline] def lookup (cache : Cache) (key : Key) : Option Value := do

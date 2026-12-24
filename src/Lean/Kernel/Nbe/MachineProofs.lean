@@ -79,7 +79,8 @@ theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size :
   | fresh k =>
     have hw : window size < size - reservedSlots size := by
       unfold window reservedSlots
-      split <;> unfold recentSlots fixedSlots at * <;> omega
+      unfold recentSlots initialSlots fixedSlots
+      split <;> omega
     have hd : 0 < dynamicSlots size := Nat.sub_pos_of_lt hw
     have hm := Nat.mod_lt k hd
     by_cases hk : k < dynamicSlots size <;>
@@ -94,14 +95,18 @@ theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size :
     · rename_i hw
       unfold window at hw
       split at hw
-      · unfold reservedSlots; omega
+      · unfold reservedSlots; unfold recentSlots initialSlots at *; omega
       · contradiction
   | fixed e _ =>
     exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (reservedSlots size)))
       (by unfold reservedSlots; omega)
 
-theorem box_eq (k : Key) (v : Value) : box k v = Value.boxed k v := by
-  cases k <;> rfl
+theorem Value.get_box (size : Nat) (k i : Key) (v : Value) (h : ¬direct size i v) :
+    (box i v).get size k = if k = i then some v else none := by
+  cases i with
+  | fresh j =>
+    by_cases he : k = .fresh j <;> simp [box, get, he, h]
+  | _ => simp [box, get]
 
 theorem direct_inj (size : Nat) (i j : Key) (v : Value) (hi : direct size i v)
     (hj : direct size j v) (he : slot size i = slot size j) : i = j := by
@@ -117,30 +122,29 @@ theorem Value.get_entry (size : Nat) (k i : Key) (v : Value)
     (he : slot size i = slot size k) :
     (entry size i v).get size k = if k = i then some v else none := by
   unfold entry
-  rw [box_eq]
   split
   · rename_i hi
     have hk : direct size k v = true ↔ k = i :=
       ⟨fun h => (direct_inj size i k v hi h he).symm, fun h => h ▸ hi⟩
     cases v <;> try contradiction
     all_goals simp only [get, hk]
-  · rename_i hi
-    simp only [get, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true']
-    split
-    · rename_i h
-      rw [ite_eq_left h.1]
-    · rename_i h
-      have hne : k ≠ i := fun e => h ⟨e, by simpa [e] using hi⟩
-      simp [hne]
+  · rename_i h
+    exact get_box size k i v h
 
 theorem Value.entry_get {size : Nat} {key : Key} {entry v : Value}
     (h : entry.get size key = some v) : entry = Value.entry size key v := by
   cases entry <;> simp only [get, beq_iff_eq, Bool.and_eq_true, Bool.not_eq_true'] at h
-  case boxed k w =>
+  case saved i w =>
     split at h <;> try contradiction
     rename_i hp
     cases h
-    simp [Value.entry, box_eq, ← hp.1, hp.2]
+    rw [Value.entry, ite_eq_right (by simp [hp.2]), hp.1]
+    rfl
+  case recent | fixed =>
+    split at h <;> try contradiction
+    cases h
+    subst key
+    cases v <;> rfl
   all_goals first | contradiction | split at h <;> simp_all [Value.entry]
 
 theorem lookup_empty (key : Key) (size : Nat) :

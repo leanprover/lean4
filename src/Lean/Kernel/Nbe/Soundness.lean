@@ -313,7 +313,7 @@ theorem Valid.save (h : Valid ctx w cache) (rel : Related w c t) (hv : ValRel w 
     (ok : Gives (call ctx t []) b) (next : Nat) :
     Valid ctx w (Machine.save cache (place c.key c.hint next v) v) := by
   by_cases hk : c.key = .fresh 0
-  · simpa [Machine.save, hk, place, recentSlots]
+  · simpa [Machine.save, hk, place, initialSlots]
   have key : denotation w (place c.key c.hint next v) = some t := by
     rw [denotation_place]
     cases rel <;> first | exact absurd rfl hk | assumption

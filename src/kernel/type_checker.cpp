@@ -523,10 +523,11 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
     case expr_kind::App: {
-        buffer<expr> args;
-        expr f0 = get_app_rev_args(e, args);
+        expr const & f0 = get_app_fn(e);
         expr f = whnf_core(f0, cheap_rec, cheap_proj);
         if (is_lambda(f)) {
+            buffer<expr> args;
+            get_app_rev_args(e, args);
             size_t m = 1;
             size_t num_args = args.size();
             while (is_lambda(binding_body(f)) && m < num_args) {
@@ -549,6 +550,8 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
                 return e;
             }
         } else {
+            buffer<expr> args;
+            get_app_rev_args(e, args);
             r = whnf_core_cached(mk_rev_app(f, args.size(), args.data()), cheap_rec, cheap_proj, false);
         }
         break;

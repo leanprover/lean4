@@ -60,7 +60,7 @@ extern "C" __attribute__((weak)) lean_obj_res lean_demangle_bt_line_cstr(lean_ob
 
 #if !defined(__STDC_VERSION_STDLIB_H__) || __STDC_VERSION_STDLIB_H__ < 202311L
 extern "C" LEAN_EXPORT
-#if defined(__GLIBC__) && (defined(__GNUC__) || defined(__clang__))
+#if defined(__GLIBC__)
 // glibc tacks on `__attribute__((nothrow))` to its declarations. In C++ this requires either
 // `__attribute__((nothrow))` to be present or `noexcept`.
 __attribute__((nothrow))

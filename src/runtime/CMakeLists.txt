@@ -40,10 +40,7 @@ if(USE_MIMALLOC)
 
   # `local-exec` matches the `leanrt` rationale below: those copies are only ever linked into an
   # executable, never into `leanshared`.
-  set(MIMALLOC_LOCAL_EXEC_OPTS "")
-  if(NOT MSVC)
-    list(APPEND MIMALLOC_LOCAL_EXEC_OPTS -ftls-model=local-exec)
-  endif()
+  set(MIMALLOC_LOCAL_EXEC_OPTS -ftls-model=local-exec)
 
   # Level 4 buys encoded free lists, which turn a stale reference-count operation on a freed object
   # into a checked abort rather than silent heap corruption, and the padding it implies, which
@@ -117,9 +114,7 @@ set_target_properties(leanrt_initial-exec PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${
 # the runtime again with the more restrictive `local-exec` and use it when linking Lean code statically, i.e. not against `leanshared`.
 add_library(leanrt STATIC ${RUNTIME_OBJS})
 set_target_properties(leanrt PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY})
-if(NOT MSVC)
-  target_compile_options(leanrt PRIVATE -ftls-model=local-exec)
-endif()
+target_compile_options(leanrt PRIVATE -ftls-model=local-exec)
 # adds each variant's object to the archive; its `PRIVATE` flags do not propagate to the rest
 if(USE_MIMALLOC)
   add_mimalloc_variant(mimalloc_initial-exec OBJECT ${LEAN_MI_SECURE})

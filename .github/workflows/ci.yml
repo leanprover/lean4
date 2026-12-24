@@ -363,8 +363,8 @@ jobs:
                 // * `verif` only checks proofs, which takes over 7 minutes under the sanitizers
                 // * vcgenSepLogic is too big
                 // * do_scaling is too big
-                // * rawTermRoundtrip runs out of memory
-                "CTEST_OPTIONS": "-E 'StackOverflow|interactive|async_select_channel|9366|elab/grind|pkg/|lake/|kernelMaxRecDepth|bench/|elab/try_|treeMap2|docparse/|async_|^verif$|vcgenSepLogic|do_scaling|rawTermRoundtrip'"
+                // * rawTermRoundtrip, sym_arith_ground and sym_arith_module run out of memory
+                "CTEST_OPTIONS": "-E 'StackOverflow|interactive|async_select_channel|9366|elab/grind|pkg/|lake/|kernelMaxRecDepth|bench/|elab/try_|treeMap2|docparse/|async_|^verif$|vcgenSepLogic|do_scaling|rawTermRoundtrip|sym_arith_ground|sym_arith_module.lean'"
               },
               {
                 "name": "Linux tsanitize",

@@ -64,8 +64,8 @@ run_meta do
     throwError "expected fewer allocations than the unfused machine, got {fast} vs {baseline}"
 
   -- Populate every slot with the same valid entry to force a collision independently of the hash.
-  let entry : Fast.Entry ctx := ⟨``argOrder, 0, Fast.compile ctx ``argOrder 0, rfl⟩
-  let table : Fast.Table ctx := Array.replicate (Fast.emptyTable ctx).size (some entry)
+  let entry : Fast.Entry ctx := .entry ``argOrder 0 (Fast.compile ctx ``argOrder 0) rfl
+  let table : Fast.Table ctx := Array.replicate (Fast.emptyTable ctx).size entry
   let .eval .. := (Fast.resolve table ``argOrder 0).1.run [] | throwError "missed definition"
   let .stuck := (Fast.resolve table ``argOrder 1).1.run [] | throwError "accepted wrong arity"
   let .done (.nat (.lit 0)) := (Fast.resolve table ``Nat.zero 0).1.run []
@@ -98,8 +98,8 @@ run_meta do
     unless evalBool ctx.env e == .true && Machine.evalBool ctx.env e == .true do
       throwError "unexpected result for {e}"
   let k := fun (v : Value) => Action.done v
-  let branch : Fast.Selector.Branch ctx k := ⟨``Color.red, .done (.ctor ``Color.red []), rfl⟩
-  let table := Array.replicate Fast.Selector.tableSize.toNat (some branch)
+  let branch : Fast.Selector.Branch ctx k := .entry ``Color.red (.done (.ctor ``Color.red [])) rfl
+  let table := Array.replicate Fast.Selector.tableSize.toNat branch
   let .done (.ctor ``Color.cyan []) := Fast.Selector.lookup k table (.ctor ``Color.cyan [])
     | throwError "branch cache returned an entry for a different constructor"
   for (i, ctor, branch) in [(0, ``Color.red, 9), (5, ``Color.silver, 0), (11, ``Color.cyan, 11)] do
@@ -331,3 +331,68 @@ run_meta do
   let used := (← IO.getNumHeartbeats) - start
   unless r == .true && used < 1000 do
     throwError "expected a lazy reduction of an ignored argument, got {r} in {used} allocations"
+
+-- Cross the dispatch boundary with both delayed and forwarded arguments.
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  for arity in [2, 3, 4, 5, 6, 8, 15, 16, 17, 33, 65] do
+    let mut body := mkApp2 (mkConst ``Nat.beq) (mkBVar (arity-1)) (mkBVar 0)
+    for _ in [:arity] do body := mkLambda `x .default (mkConst ``Nat) body
+    for i in [:arity] do
+      body := mkApp body (if i%3 == 1 then mkBVar 0 else
+        mkApp (mkConst ``Nat.succ) (mkRawNatLit (if i+1 == arity then 7 else i)))
+    body := mkLet `a (mkConst ``Nat) (mkApp (mkConst ``Nat.succ) (mkRawNatLit 2)) body
+    let a := Action.eval (.mk body #[]) []
+    let some (_, left, expected) := Machine.eval ctx 128 a ⟨#[], 1⟩
+      | throwError "reference failed on {arity} arguments"
+    for fuel in [0, 1, 127-left, 128-left, 129-left, 2^80] do
+      let r := Fast.execute (m := Id) ctx (fun _ => true) 0 fuel fuel a .nil #[] (Fast.emptyTable ctx) 1
+      if fuel < 128-left then
+        unless r.isNone do throwError "expected exhaustion on {arity} arguments"
+      else
+        let some (.ctor ``Bool.false [], m, heap) := r | throwError "bad arguments at {arity}"
+        unless m + (128-left) == fuel && heap.next == expected.next do
+          throwError "incorrect binding count at {arity}"
+
+def subtractThree (a b c : Nat) := (a - b) - c
+
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let a := Closure.nat (.lit 25)
+  let b := Closure.nat (.lit 7)
+  let c := Closure.nat (.lit 6)
+  let fn := Fast.compile ctx ``subtractThree 0
+  let .lambda _ 3 .. := fn | throwError "expected arity 3"
+  let .enter 0 _ xs stack [.nat (.lit 11)] := Fast.invoke fn #[c, b, a] [.nat (.lit 11)]
+    | throwError "lost trailing argument"
+  let [.nat (.lit 25), .nat (.lit 7), .nat (.lit 6)] := xs.toList
+    | throwError "reversed telescope"
+  unless stack.isEmpty do throwError "consumed arguments still pending"
+  let .enter 0 _ #[] pending [] := Fast.invoke fn #[b, a] []
+    | throwError "unexpected partial application"
+  unless pending.size == 2 do throwError "partial application discarded arguments"
+  let ctor := Fast.compile ctx ``Prod.mk 2
+  let .stop 0 (.done (.ctor ``Prod.mk [.nat (.lit 25), .nat (.lit 7)])) :=
+      Fast.invoke ctor #[b, a, c, c] [] | throwError "incorrect constructor fields"
+  for ys in [#[a], #[a, b, c], #[a, b, c, c, c]] do
+    let .stop 0 .stuck := Fast.invoke ctor ys [] | throwError "accepted malformed constructor"
+  let f := mkLambda `x .default (mkConst ``Nat) (mkBVar 0)
+  let .eval (.nat (.lit 25)) [.nat (.lit 7), .nat (.lit 6)] :=
+      Fast.bindSpine #[c, b, a] [c] 2 f [] | throwError "short rule telescope"
+
+-- A single call can supply more arguments than the telescope binds.
+-- The surplus goes before any arguments inherited from the caller.
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let nat := fun n => Closure.nat (.lit n)
+  let fn := Fast.compile ctx ``subtractThree 0
+  let xs := #[nat 5, nat 4, nat 3, nat 2, nat 1]
+  let .enter 0 _ locals #[] [.nat (.lit 4), .nat (.lit 5), .nat (.lit 6)] :=
+      Fast.invoke fn xs [nat 6] | throwError "expected bulk binding with trailing arguments"
+  let [.nat (.lit 1), .nat (.lit 2), .nat (.lit 3)] := locals.toList
+    | throwError "bad telescope prefix"
+  let .stop 1 (.force (.nat (.lit 2)) _) :=
+      Fast.invoke (Fast.compile ctx ``Ops.apply 0) xs [nat 6] | throwError "bad projection major"
+  let f := mkLambda `x .default (mkConst ``Nat) (mkBVar 0)
+  let .eval (.nat (.lit 1)) [.nat (.lit 2), .nat (.lit 4), .nat (.lit 5), .nat (.lit 6)] :=
+      Fast.bindSpine xs [nat 4, nat 5, nat 6] 2 f [] | throwError "bad rule fallback"

@@ -101,6 +101,14 @@ inductive Closure where
   | byteList (b : ByteArray) (i : Nat)
   | thunk (key : Nat) (e : Expr) (locals : Array Closure)
 
+-- Each byte has a fixed key even at depth zero in callKey. No fresh
+-- binding is needed for the closed UInt8.ofNat application.
+def byteTable : Array Closure :=
+  Array.ofFn fun i : Fin 256 => .thunk 0 (mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit i.val)) #[]
+
+def byteHead (x : UInt8) : Closure :=
+  byteTable[x.toNat]'(by simp [byteTable]; exact x.toFin.isLt)
+
 @[inline] def Closure.shared (key : Nat) (c : Closure) : Closure :=
   match c with
   | .mk e locals => .thunk key e locals
@@ -158,20 +166,52 @@ def callKey (id : Nat) (e : Expr) (locals : Array Closure) : Nat → Key
       else .fresh id
     | _ => keyFor id e locals.isEmpty
 
+-- Recover a small closed application from the current substitution.
+-- Only inspect the syntax of a captured argument, never its environment.
+def closeSmall? (xs : Array Closure) : Nat → Expr → Option Expr
+  | 0, _ => none
+  | n+1, e =>
+    match e with
+    | .app f x => do
+      let x ← closeSmall? xs n x
+      let f ← closeSmall? xs n f
+      return .app f x
+    | .bvar i =>
+      match local? xs i with
+      | some (.mk x _) | some (.thunk _ x _) =>
+        if small 6 x then some x else none
+      | _ => none
+    | .const .. | .lit .. => some e
+    | _ => none
+
+-- Look for repeated multi-argument calls only when the last argument
+-- is a thunk with no captures, e.g. a byte from a literal.
+@[inline] def closedCallKey (id : Nat) (e : Expr) (locals : Array Closure) : Key :=
+  if let .app (.app ..) (.bvar i) := e then
+    match local? locals i with
+    | some (.thunk _ _ xs) =>
+      if !xs.isEmpty then .fresh id else
+      match closeSmall? locals 6 e with
+      | some f => keyFor id f true
+      | none => .fresh id
+    | _ => .fresh id
+  else .fresh id
+
 @[inline] def withBindingKey {α : Type} (id : Nat) (e : Expr) (locals : Array Closure)
     (k : Key → α) : α :=
   match e with
   | .app f (.bvar _) =>
-    if f.hasLooseBVars then k (.fresh id) else k (callKey id e locals 2)
+    if f.hasLooseBVars then k (closedCallKey id e locals) else k (callKey id e locals 2)
   | _ => k (keyFor id e locals.isEmpty)
 
 @[inline] def bindingKey (i : Nat) (e : Expr) (locals : Array Closure) : Key :=
   withBindingKey i e locals id
 
--- Keep the innermost binders in their original order, so no indices need shifting.
+-- Keep the innermost binders in their original order. Share the array
+-- when copying it would release only a few references.
 @[inline] def trim (e : Expr) (locals : Array Closure) : Array Closure :=
   let n := e.looseBVarRange
-  if n < locals.size then locals.extract (locals.size - n) locals.size else locals
+  if n + 3 < locals.size then locals.extract (locals.size - n) locals.size else locals
 
 @[inline] def close (e : Expr) (locals : Array Closure) : Closure :=
   match e with
@@ -264,8 +304,8 @@ def recInduct? (ctx : Context) (recVal : RecursorVal) : Option InductiveVal := d
   -- Only the separate Eq.rec primitive checks for K reduction.
   if recVal.k || !ind.hasLargeElim || !u.isNeverZero then none else some ind
 
-def applyRuleWith (recVal : RecursorVal) (ind : InductiveVal) (args extra : Args) (v : Value) :
-    Action := Id.run do
+@[inline] def selectRule (recVal : RecursorVal) (ind : InductiveVal)
+    (bind : Expr → Args → Action) (v : Value) : Action := Id.run do
   let (ctor, fields) ← match v with
     | .ctor ctor fields => pure (ctor, fields)
     | .nat n =>
@@ -280,7 +320,11 @@ def applyRuleWith (recVal : RecursorVal) (ind : InductiveVal) (args extra : Args
     | _ => return .stuck
   let some rule := recVal.rules.find? (·.ctor == ctor) | return .stuck
   if rule.nfields != fields.length then return .stuck
-  return bindRule rule.rhs recVal.getFirstIndexIdx args fields extra
+  return bind rule.rhs fields
+
+def applyRuleWith (recVal : RecursorVal) (ind : InductiveVal) (args extra : Args) (v : Value) :
+    Action :=
+  selectRule recVal ind (fun e fields => bindRule e recVal.getFirstIndexIdx args fields extra) v
 
 def applyRule (r : RecursorVal) (ind : InductiveVal) (args : Args) : Value → Action :=
   applyRuleWith r ind args (args.drop (r.getMajorIdx + 1))
@@ -443,7 +487,7 @@ def fixedSlots : Nat := 4096
 
 -- Keep the first bindings contiguous and directly addressable. Beyond this
 -- prefix, a much smaller window gives transient results good cache locality.
-def initialSlots := 524288
+def initialSlots := 131072
 def recentSlots := 1024
 
 @[inline] def window (size : Nat) :=
@@ -472,11 +516,11 @@ inductive Hint where
   | .ctor _ (_ :: _ :: _) =>
     match h with
     | .projection => true
-    | _ => age ≥ 48
+    | _ => age ≥ 64
   | .nat _ => match h with
     | .unary => age ≥ 64
-    | _ => age ≥ 256
-  | _ => age ≥ 256
+    | _ => age ≥ 1024
+  | _ => age ≥ 1024
 
 @[inline] def place (key : Key) (h : Hint) (next : Nat) (v : Value) : Key :=
   match key with
@@ -501,10 +545,10 @@ inductive Hint where
     reservedSlots size + j + (if j < initialSlots then 0 else window size)
   | .recent k =>
     if window size = 0 then reservedSlots size + k % (size - reservedSlots size)
-    else reservedSlots size + initialSlots + k % recentSlots
+    else reservedSlots size + initialSlots + (k.toUInt32 % UInt32.ofNat recentSlots).toNat
   -- The low word suffices for the small table and avoids allocating a large Nat.
   | .app f _ arg => (mixHash f.hash arg.hash).toUInt32.toNat % max 1 (reservedSlots size)
-  | .fixed e _ => e.hash.toNat % max 1 (reservedSlots size)
+  | .fixed e _ => e.hash.toUInt32.toNat % max 1 (reservedSlots size)
 
 @[inline] def direct (size : Nat) (key : Key) (v : Value) : Bool :=
   match v with
@@ -557,8 +601,7 @@ inductive Hint where
   | .byteList b i =>
     if !args.isEmpty then .stuck
     else if h : i < b.size then
-      let head := mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit b[i].toNat)
-      .done (.ctor ``List.cons [.mk head #[], .byteList b (i+1)])
+      .done (.ctor ``List.cons [byteHead b[i], .byteList b (i+1)])
     else .done (.ctor ``List.nil [])
 
 @[inline] def step (ctx : Context) (cache : Cache) (c : Closure) (args : Args) : Action :=

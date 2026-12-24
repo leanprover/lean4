@@ -380,3 +380,53 @@ run_meta do
       throwError "recomputed a call under a binder"
     unless evalBool env (mkApp (mkConst ``distinct) x) 3000 (cacheSize := size) == .false do
       throwError "confused two inputs under a binder"
+
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let (code, empty) := Fast.resolve (ctx := ctx) #[] ``Bool.true 0
+  let .done (.ctor ``Bool.true []) := code.run [] | throwError "expected uncached constructor"
+  unless empty.isEmpty do throwError "unexpected write past end of table"
+  let k := fun (_ : Value) => Action.stuck
+  let .stuck := Fast.Selector.lookup (ctx := ctx) k #[] (.ctor ``Tag.middle [])
+    | throwError "expected selector fallback"
+  let xs := #[Fast.Selector.Slot.input, .known (.mk (mkConst ``Tag.left) #[])]
+  let .input := Fast.Selector.argument (mkBVar 1) xs | throwError "missing selector input"
+  let .known (.mk (.const ``Tag.left _) _) := Fast.Selector.argument (mkBVar 0) xs
+    | throwError "missing fixed selector argument"
+  for e in [mkBVar 2, mkBVar 65535, mkApp (mkConst ``id) (mkBVar 0)] do
+    let .invalid := Fast.Selector.argument e xs | throwError "expected invalid selector argument"
+
+-- A byte from a literal can reuse a closed application, including one created
+-- outside the byte array. A one-slot cache forces all distinct bytes to collide.
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let bytes := ByteArray.mk #[0, 255, 0, 127, 255]
+  let mut cache := Array.replicate 1 Value.empty
+  for i in [:bytes.size] do
+    let .done (.ctor ``List.cons [x, .byteList _ j]) := step ctx cache (.byteList bytes i) []
+      | throwError "expected byte list"
+    unless j == i + 1 do throwError "wrong tail"
+    let n := bytes[i]!.toNat
+    let e := mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit n)
+    unless x.key == bindingKey 42 e #[] do throwError "missing closed byte key"
+    unless (lookup cache x.key).isNone do throwError "aliased distinct bytes"
+    cache := save cache x.key (.nat (.lit n))
+    let .done (.nat (.lit k)) := step ctx cache x [] | throwError "byte cache miss"
+    unless k == n do throwError "wrong byte"
+
+-- Closed arguments may occur beneath different numbers of binders. Never
+-- identify two open calls by their application syntax alone.
+run_meta do
+  let f := mkConst ``Nat.beq
+  let arg := fun i n => Closure.thunk i (mkApp (mkConst ``Nat.succ) (mkRawNatLit n)) #[]
+  let call := fun id a b xs => bindingKey id (mkApp2 f (mkBVar a) (mkBVar b)) xs
+  let x := arg 11 4
+  let y := arg 12 5
+  let k := call 30 1 0 #[x, y]
+  let k' := call 31 2 1 #[arg 13 4, arg 14 5, x]
+  unless k == k' do throwError "missed closed binary application"
+  let cache := save (Array.replicate 1 .empty) k (.nat (.lit 42))
+  let openArg := Closure.thunk 17 (mkApp (mkConst ``Nat.succ) (mkBVar 0)) #[x]
+  for k'' in [call 32 0 1 #[x, y], call 33 1 0 #[x, x], call 34 1 0 #[openArg, y],
+      call 35 1 0 #[x, openArg], call 36 2 0 #[x, y]] do
+    unless (lookup cache k'').isNone do throwError "confused binary applications"

@@ -116,15 +116,205 @@ theorem target_eq {ctx : Context} (code : Code ctx) (args : Args) (n : Nat) (ks 
     cases n <;> rfl
   · exact advance_eq ..
 
-theorem head_eq (ctx : Context) (table : Table ctx) (e : Expr) (locals : Array Closure)
+theorem spill_eq (pending : Array Closure) (args : Args) :
+    spill pending args = pending.toList.reverse ++ args := by
+  unfold spill
+  erw [Array.foldl_cons_eq_append (f := id) rfl]
+  simp
+
+theorem spill_push (pending : Array Closure) (x : Closure) (args : Args) :
+    spill (pending.push x) args = x :: spill pending args := by
+  simp [spill_eq]
+
+theorem spill_pop (pending : Array Closure) (args : Args) (h : 0 < pending.size) :
+    spill pending args = pending.back :: spill pending.pop args := by
+  obtain ⟨xs, x, rfl⟩ := Array.exists_push_of_size_pos h
+  simp [spill_push, Array.back]
+
+theorem spill_fields (pending : Array Closure) (params fields : Nat)
+    (h : pending.size = params + fields) :
+    pending.foldl (fun xs x => x :: xs) [] 0 fields = (spill pending []).drop params := by
+  erw [Array.foldl_eq_foldl_extract, Array.foldl_cons_eq_append (f := id) rfl]
+  simp [spill_eq, List.drop_reverse, h]
+
+def Transfer.run (t : Transfer) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap) : Result :=
+  match t with
+  | .stop cost a => Nbe.run ctx (n-cost) a ks cache
+  | .enter extra e xs pending args =>
+    Nbe.run ctx (n-1-extra) (Machine.enter ctx e xs (spill pending args)) ks cache
+
+theorem transfer_eq (t : Target) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap) :
+    (transfer t).run ctx n ks cache = t.run ctx n ks cache := by
+  unfold transfer
+  split <;> try rfl
+  cases n <;> rfl
+
+theorem telescope_ge (e : Expr) (n : Nat) : n ≤ (telescope e n).1 := by
+  cases e <;> try exact Nat.le_refl _
+  case lam _ _ body _ => exact Nat.le_trans (Nat.le_succ _) (telescope_ge body _)
+termination_by sizeOf e
+decreasing_by simp; omega
+
+theorem enter_telescope (ctx : Context) (e : Expr) (arity : Nat) (locals : Array Closure)
+    (xs args : Args) (body : Expr) (h : telescope e arity = (arity + xs.length, body)) :
+    enter ctx e locals (xs ++ args) = enter ctx body (locals ++ xs.toArray) args := by
+  induction xs generalizing e arity locals with
+  | nil =>
+    cases e <;> simp [telescope] at h <;> try simp [← h]
+    case lam _ _ f _ =>
+      have hn := telescope_ge f (arity+1)
+      rw [h] at hn
+      exact False.elim (Nat.not_succ_le_self _ hn)
+  | cons x xs ih =>
+    cases e <;> simp [telescope] at h
+    case lam b t f bi =>
+      rw [List.cons_append, enter]
+      rw [ih f (arity+1) (locals.push x) (by rwa [Nat.add_right_comm])]
+      congr 1
+      apply Array.toList_inj.mp
+      simp
+
+theorem beta_skip (e body : Expr) (locals : Array Closure) (xs args : Args)
+    (h : skipBinders e xs.length = some body) :
+    beta e locals (xs ++ args) = beta body (locals ++ xs.toArray) args := by
+  induction xs generalizing e locals with
+  | nil =>
+    simp [skipBinders] at h
+    simp [h]
+  | cons x xs ih =>
+    cases e <;> try contradiction
+    case lam _ _ f _ =>
+      rw [List.cons_append, beta, ih f (locals.push x) h]
+      congr 1
+      apply Array.toList_inj.mp
+      simp
+
+theorem trailing_eq (pending : Array Closure) (used : Nat) (args : Args)
+    (h : used ≤ pending.size) :
+    trailing pending used args = (spill pending args).drop used := by
+  have hl : used ≤ pending.toList.reverse.length := by simpa
+  unfold trailing
+  split
+  · rename_i he
+    simp [spill_eq, beq_iff_eq.mp he]
+  · erw [Array.foldl_eq_foldl_extract, Array.foldl_cons_eq_append (f := id) rfl]
+    rw [spill_eq, List.drop_append_of_le_length hl]
+    simp [List.drop_reverse]
+
+theorem spill_major (pending : Array Closure) (args : Args) (idx : Nat)
+    (h : idx < pending.size) :
+    (spill pending args).drop idx =
+      pending[pending.size - (idx+1)] :: trailing pending (idx+1) args := by
+  have hl : idx < pending.toList.reverse.length := by simpa
+  rw [trailing_eq pending _ _ h, List.drop_eq_getElem_cons (by simp [spill_eq]; omega)]
+  simp [spill_eq, List.getElem_append_left hl, List.getElem_reverse, Nat.sub_sub, Nat.add_comm 1 idx]
+
+theorem spill_take (pending : Array Closure) (args : Args) (n : Nat) (h : n ≤ pending.size) :
+    (spill pending args).take n = (pending.reverse.shrink n).toList := by
+  rw [spill_eq, List.take_append_of_le_length (by simpa)]
+  simp
+
+theorem bindSpine_eq (pending : Array Closure) (args extra : Args) (idx : Nat)
+    (h : idx ≤ pending.size) (e : Expr) (fields : Args) :
+    bindSpine pending extra idx e fields =
+      bindRule e idx (spill pending args) fields extra := by
+  unfold bindSpine
+  split
+  · rw [← bindRule_eq]
+    unfold bindRule
+    rw [spill_take _ _ _ h, spill_take _ _ _ h]
+  · rename_i body he
+    rw [bindRule, spill_take _ _ _ h, List.append_assoc,
+      beta_skip e body _ _ _ (by simpa [Array.size_shrink, Nat.min_eq_left h] using he)]
+    rw [Array.toArray_toList (xs := pending.reverse.shrink idx)]
+    cases extra <;> simp
+
+theorem runRule_eq (r : RecursorVal) (ind : InductiveVal) (pending : Array Closure)
+    (args extra : Args) (idx : Nat) (h : idx ≤ pending.size) (hi : r.getFirstIndexIdx = idx) :
+    runRule r ind pending extra = applyRuleWith r ind (spill pending args) extra := by
+  funext v
+  unfold runRule applyRuleWith
+  rw [hi]
+  exact congrArg (fun k => selectRule r ind k v) (funext fun e =>
+    funext fun fields => bindSpine_eq pending args extra idx h e fields)
+
+theorem invoke_eq {ctx : Context} (code : Code ctx) (pending : Array Closure)
     (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
-    (head ctx table e locals args).1.run ctx n ks cache =
-      run ctx n (enter ctx e locals args) ks cache := by
+    (invoke code pending args).run ctx n ks cache =
+      run ctx n (code.run (spill pending args)) ks cache := by
+  unfold invoke
+  split
+  · rename_i f arity body ok
+    split
+    · rename_i h
+      cases n with
+      | zero => rfl
+      | succ n =>
+        simp only [Transfer.run, Code.run, Nat.succ_sub_one, Nat.sub_zero]
+        rw [run]
+        simp only [step, stepWith, trailing_eq _ _ _ h, Array.emptyWithCapacity_eq]
+        have he : arity ≤ (spill pending args).length := by simp [spill_eq]; omega
+        conv => rhs; rw [← List.take_append_drop arity (spill pending args)]
+        rw [enter_telescope ctx f 0 _ _ _ body (by simpa [List.length_take, Nat.min_eq_left he] using ok),
+          spill_take _ _ _ h, Array.toArray_toList (xs := pending.reverse.shrink arity)]
+        simp [spill_eq]
+    · cases n <;> rfl
+  · cases n <;> rfl
+  · rename_i r ind idx
+    split
+    · rename_i h
+      simp only
+      rw [runRule_eq r ind pending args _ idx (Nat.le_of_lt h.1) h.2]
+      simp only [Transfer.run, Code.run, spill_major pending args idx h.1, Nat.sub_zero]
+    · rfl
+  · rename_i e p c ok
+    split
+    · rename_i h
+      rw [← target_eq]
+      simp only [target, Target.run, Transfer.run, Projection.apply, spill_major pending args p.skip h]
+    · rw [transfer_eq, target_eq]
+  · rename_i name params fields
+    split
+    · rename_i h
+      simp only [Bool.and_eq_true, List.isEmpty_iff, beq_iff_eq] at h
+      obtain ⟨rfl, h⟩ := h
+      rw [spill_fields pending params fields h]
+      simp [Code.run, Transfer.run, spill_eq, h]
+    · rfl
+  · rw [transfer_eq, target_eq]
+
+theorem forward_eq (c : Closure) (pending : Array Closure) (args : Args) (ctx : Context)
+    (n : Nat) (ks : Stack) (cache : Heap) :
+    (forward c pending args).run ctx n ks cache =
+      run ctx n (applyClosure c (spill pending args)) ks cache := by
+  unfold forward
+  split
+  · cases n <;> rfl
+  · split
+    · rename_i h
+      simp only [Bool.and_eq_true, Array.isEmpty_iff, List.isEmpty_iff] at h
+      obtain ⟨rfl, rfl⟩ := h
+      rfl
+    · rename_i h
+      cases he : spill pending args with
+      | nil =>
+        simp [spill_eq] at he
+        simp [he] at h
+      | cons x xs =>
+        simp only [Transfer.run, he]
+        match n with
+        | 0 | 1 | _+2 => rfl
+  · rfl
+
+theorem head_eq (ctx : Context) (table : Table ctx) (e : Expr) (locals pending : Array Closure)
+    (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
+    (head ctx table e locals pending args).1.run ctx n ks cache =
+      run ctx n (enter ctx e locals (spill pending args)) ks cache := by
   cases e with
-  | const name us => simp only [head, target_eq, resolve_eq, enter]
+  | const name us => simp only [head, invoke_eq, resolve_eq, enter]
   | bvar i =>
     simp only [head, enter]
-    cases local? locals i <;> rfl
+    cases local? locals i <;> simp only [forward_eq] <;> rfl
   | _ => rfl
 
 theorem capture_eq (e : Expr) (locals : Array Closure) (key : Nat) :
@@ -134,67 +324,80 @@ theorem capture_eq (e : Expr) (locals : Array Closure) (key : Nat) :
   cases e <;> try rfl
   all_goals simp only [capture, close]; split <;> rfl
 
+theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
+    (e : Expr) (locals pending : Array Closure) (args : Args) (n : Nat) (h : n ≤ limit)
+    (ks : Stack) (cache : Heap) :
+    let b := dispatchSpine ctx table e locals pending args n cache.next h
+    run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
+      run ctx n (enter ctx e locals (spill pending args)) ks cache := by
+  rw [dispatchSpine.eq_def]
+  cases e with
+  | app f a =>
+    simp only [enter, bindArg, capture_eq]
+    split <;> simp only [Bool.false_eq_true, ↓reduceIte]
+    · split
+      · rfl
+      cases n with
+      | zero => rfl
+      | succ n =>
+        rw [run, ← spill_push]
+        exact dispatchSpine_eq ctx table f _ _ _ n (Nat.le_of_succ_le h) ks cache.advance
+    · rw [← spill_push]
+      exact dispatchSpine_eq ctx table f _ _ _ n h ks cache
+  | letE _ _ v b _ =>
+    simp only [enter, bindArg, capture_eq]
+    split <;> simp only [Bool.false_eq_true, ↓reduceIte]
+    · split
+      · rfl
+      cases n with
+      | zero => rfl
+      | succ n =>
+        simp only [extend_eq]
+        exact dispatchSpine_eq ctx table b _ _ _ n (Nat.le_of_succ_le h) ks cache.advance
+    · simp only [extend_eq]
+      exact dispatchSpine_eq ctx table b _ _ _ n h ks cache
+  | lam _ _ b _ =>
+    simp only
+    split
+    · rename_i hp
+      rw [spill_pop _ _ hp]
+      simp only [enter, extend_eq]
+      exact dispatchSpine_eq ctx table b _ _ _ n h ks cache
+    · rename_i hp
+      have he : pending = #[] := by simp_all
+      subst pending
+      cases args with
+      | nil => rfl
+      | cons x xs =>
+        simp only [extend_eq]
+        exact dispatchSpine_eq ctx table b _ #[] xs n h ks cache
+  | mdata _ b => exact dispatchSpine_eq ctx table b _ _ _ n h ks cache
+  | _ =>
+    try simp only
+    split
+    · rfl
+    rw [← head_eq ctx table]
+    try simp only
+    generalize (head ctx table _ locals pending args).1 = t
+    cases t with
+    | stop => rfl
+    | enter extra f xs stack ys =>
+      cases n with
+      | zero => simp [Transfer.run, run]
+      | succ n =>
+        exact dispatchSpine_eq ctx _ f xs stack ys (n-extra)
+          (Nat.le_trans (Nat.sub_le ..) (Nat.le_of_succ_le h)) ks cache
+termination_by (n, sizeOf e)
+decreasing_by
+  all_goals simp_wf <;> first | apply Prod.Lex.left; omega | apply Prod.Lex.right; omega
+
 theorem dispatch_eq (ctx : Context) (table : Table ctx) {limit : Nat}
     (e : Expr) (locals : Array Closure) (args : Args) (n : Nat) (h : n ≤ limit)
     (ks : Stack) (cache : Heap) :
     let b := dispatch ctx table e locals args n cache.next h
     run ctx b.left b.action ks ⟨cache.cells, b.next⟩ =
-      run ctx n (enter ctx e locals args) ks cache := by
-  rw [dispatch.eq_def]
-  split
-  · rfl
-  cases e with
-  | app f a =>
-    simp only [enter, bindArg, capture_eq]
-    split <;> simp only [Bool.false_eq_true, ↓reduceIte]
-    · cases n with
-      | zero => rfl
-      | succ n => exact dispatch_eq ctx table f _ _ n (Nat.le_of_succ_le h) ks cache.advance
-    · exact dispatch_eq ctx table f _ _ n h ks cache
-  | letE _ _ v b _ =>
-    simp only [enter, bindArg, capture_eq]
-    split <;> simp only [Bool.false_eq_true, ↓reduceIte]
-    · cases n with
-      | zero => rfl
-      | succ n =>
-        simp only [extend_eq]
-        exact dispatch_eq ctx table b _ _ n (Nat.le_of_succ_le h) ks cache.advance
-    · simp only [extend_eq]
-      exact dispatch_eq ctx table b _ _ n h ks cache
-  | lam _ _ b _ =>
-    cases args with
-    | nil => rfl
-    | cons x xs =>
-      simp only [enter, extend_eq]
-      exact dispatch_eq ctx table b _ _ n h ks cache
-  | mdata _ b => exact dispatch_eq ctx table b _ _ n h ks cache
-  | _ =>
-    rw [← head_eq ctx table]
-    simp only
-    generalize (head ctx table _ locals args).1 = target
-    cases target with
-    | jump => rfl
-    | next a =>
-      cases a <;> try rfl
-      case eval c ys =>
-        cases c <;> try rfl
-        case mk f xs =>
-          cases n with
-          | zero => rfl
-          | succ n => exact dispatch_eq ctx _ f xs ys n (Nat.le_of_succ_le h) ks cache
-        case thunk key f xs =>
-          cases ys with
-          | nil => rfl
-          | cons y ys =>
-            match n with
-            | 0 => rfl
-            | 1 => rfl
-            | n+2 =>
-              exact dispatch_eq ctx _ f xs (y :: ys) n
-                (Nat.le_of_succ_le (Nat.le_of_succ_le h)) ks cache
-termination_by (n, sizeOf e)
-decreasing_by
-  all_goals simp_wf <;> first | apply Prod.Lex.left; omega | apply Prod.Lex.right; omega
+      run ctx n (enter ctx e locals args) ks cache :=
+  dispatchSpine_eq ctx table e locals #[] args n h ks cache
 
 def Frames.toStack : Frames → Stack
   | .nil => []

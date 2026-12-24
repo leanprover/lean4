@@ -60,16 +60,88 @@ inductive Target where
   | .projection _ p c _ => .jump 1 (p.apply ctx args c)
   | _ => advance (code.run args)
 
-@[inline] def head (ctx : Context) (table : Table ctx) (e : Expr) (locals : Array Closure)
-    (args : Args) : Target × Table ctx :=
+-- Pending applications are stored right-to-left. Only materialize the list
+-- when a machine operation needs it after the current block.
+def spill (pending : Array Closure) (args : Args) : Args :=
+  pending.foldl (fun xs x => x :: xs) args
+
+-- Only arguments beyond the telescope must move to the caller's list.
+@[inline] def trailing (pending : Array Closure) (used : Nat) (args : Args) : Args :=
+  if used == pending.size then args
+  else pending.foldl (fun xs x => x :: xs) args 0 (pending.size - used)
+
+def skipBinders (e : @& Expr) (n : Nat) : Option Expr :=
+  match n, e with
+  | 0, _ => some e
+  | n+1, .lam _ _ body _ => skipBinders body n
+  | _, _ => none
+
+-- With no indices between the minor premises and the major, the pending
+-- array already contains the rule's local environment in reverse order.
+@[inline] def bindSpine (pending : Array Closure) (extra : Args) (n : Nat)
+    (e : Expr) (fields : Args) : Action :=
+  match skipBinders e n with
+  | none => bindRuleFast e n (spill pending extra) fields extra
+  | some body => beta body (pending.reverse.shrink n) (if extra.isEmpty then fields else fields ++ extra)
+
+def runRule (r : RecursorVal) (ind : InductiveVal) (pending : Array Closure) (extra : Args)
+    (v : Value) : Action :=
+  selectRule r ind (bindSpine pending extra r.getFirstIndexIdx) v
+
+inductive Transfer where
+  | enter (extra : Nat) (e : Expr) (locals : Array Closure) (pending : Array Closure) (args : Args)
+  | stop (cost : Nat) (a : Action)
+
+@[inline] def transfer (t : Target) : Transfer :=
+  match t with
+  | .jump cost a => .stop cost a
+  | .next (.eval (.mk f xs) ys) => .enter 0 f xs #[] ys
+  | .next a => .stop 0 a
+
+@[inline] def invoke {ctx : Context} (code : Code ctx) (pending : Array Closure)
+    (args : Args) : Transfer :=
+  match code with
+  | .lambda f arity body _ =>
+    if arity ≤ pending.size then
+      .enter 0 body (pending.reverse.shrink arity) (Array.emptyWithCapacity 6)
+        (trailing pending arity args)
+    else .enter 0 f #[] pending args
+  | .body f none => .enter 0 f #[] pending args
+  | .recursor r ind idx =>
+    if h : idx < pending.size ∧ r.getFirstIndexIdx = idx then
+      let extra := trailing pending (idx+1) args
+      .stop 0 (.force pending[pending.size - (idx+1)] (runRule r ind pending extra))
+    else .stop 0 (code.run (spill pending args))
+  | .projection _ p c _ =>
+    if h : p.skip < pending.size then
+      let extra := trailing pending (p.skip+1) args
+      .stop 1 (.force pending[pending.size - (p.skip+1)] (c.project p.index extra))
+    else transfer (target code (spill pending args))
+  | .ctor name params fields =>
+    if args.isEmpty && pending.size == params + fields then
+      let cs := pending.foldl (fun xs x => x :: xs) [] 0 fields
+      .stop 0 (.done (.ctor name cs))
+    else .stop 0 (code.run (spill pending args))
+  | _ => transfer (target code (spill pending args))
+
+@[inline] def forward (c : Closure) (pending : Array Closure) (args : Args) : Transfer :=
+  match c with
+  | .mk f xs => .enter 0 f xs pending args
+  | .thunk _ f xs =>
+    if pending.isEmpty && args.isEmpty then .stop 0 (.force c .done)
+    else .enter 1 f xs pending args
+  | _ => .stop 0 (applyClosure c (spill pending args))
+
+@[inline] def head (ctx : Context) (table : Table ctx) (e : Expr) (locals pending : Array Closure)
+    (args : Args) : Transfer × Table ctx :=
   match e with
   | .const name us =>
     let (code, table) := resolve table name us.length
-    (target code args, table)
+    (invoke code pending args, table)
   | .bvar i => match local? locals i with
-    | some x => (.next (applyClosure x args), table)
-    | none => (.next .stuck, table)
-  | _ => (.next (enter ctx e locals args), table)
+    | some x => (forward x pending args, table)
+    | none => (.stop 0 .stuck, table)
+  | _ => (.stop 0 (enter ctx e locals (spill pending args)), table)
 
 -- Allocate a delayed argument with its key in one step. A forwarded variable may
 -- already name a shared thunk, in which case it must keep its original key.
@@ -83,50 +155,53 @@ inductive Target where
     (true, .thunk key e captured)
   | _ => (false, close e locals)
 
--- Limit the number of machine steps between opportunities to poll the kernel.
--- The other recursive calls are structural, just as in `enter`.
-def dispatch (ctx : @& Context) (table : Table ctx) {limit : Nat}
-    (e : @& Expr) (locals : Array Closure) (args : Args) (n next : Nat)
+-- Carry the pending spine through delta and beta steps. A transfer to
+-- another expression consumes one eval step in addition to its extra cost.
+def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
+    (e : @& Expr) (locals pending : Array Closure) (args : Args) (n next : Nat)
     (h : n ≤ limit) : Block ctx limit :=
-  if limit - n ≥ 16 then ⟨n, next, enter ctx e locals args, table, h⟩ else
   match e with
   | .app f a =>
     let (fresh, x) := capture a locals next
     if fresh then
+      if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
       match n with
       | 0 => ⟨0, next, .stuck, table, h⟩
-      | n+1 => dispatch ctx table f locals (x :: args) n (next+1) (Nat.le_of_succ_le h)
-    else dispatch ctx table f locals (x :: args) n next h
+      | n+1 => dispatchSpine ctx table f locals (pending.push x) args n (next+1) (Nat.le_of_succ_le h)
+    else dispatchSpine ctx table f locals (pending.push x) args n next h
   | .letE _ _ v b _ =>
     let (fresh, x) := capture v locals next
     if fresh then
+      if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
       match n with
       | 0 => ⟨0, next, .stuck, table, h⟩
-      | n+1 => dispatch ctx table b (extend locals x) args n (next+1) (Nat.le_of_succ_le h)
-    else dispatch ctx table b (extend locals x) args n next h
+      | n+1 => dispatchSpine ctx table b (extend locals x) pending args n (next+1) (Nat.le_of_succ_le h)
+    else dispatchSpine ctx table b (extend locals x) pending args n next h
   | .lam _ _ b _ =>
-    match args with
-    | [] => ⟨n, next, .stuck, table, h⟩
-    | x :: xs => dispatch ctx table b (extend locals x) xs n next h
-  | .mdata _ b => dispatch ctx table b locals args n next h
+    if hp : 0 < pending.size then
+      dispatchSpine ctx table b (extend locals pending.back) pending.pop args n next h
+    else match args with
+      | [] => ⟨n, next, .stuck, table, h⟩
+      | x :: xs => dispatchSpine ctx table b (extend locals x) pending xs n next h
+  | .mdata _ b => dispatchSpine ctx table b locals pending args n next h
   | _ =>
-    let p := head ctx table e locals args
-    let table := p.2
-    match p.1 with
-    | .jump cost a => ⟨n - cost, next, a, table, Nat.le_trans (Nat.sub_le ..) h⟩
-    | .next (.eval (.mk f xs) ys) =>
+    if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
+    let (t, table) := head ctx table e locals pending args
+    match t with
+    | .stop cost a => ⟨n - cost, next, a, table, Nat.le_trans (Nat.sub_le ..) h⟩
+    | .enter extra f xs stack ys =>
       match n with
       | 0 => ⟨0, next, .stuck, table, h⟩
-      | n+1 => dispatch ctx table f xs ys n next (Nat.le_of_succ_le h)
-    | .next (.eval (.thunk _ f xs) (y :: ys)) =>
-      match n with
-      | 0 | 1 => ⟨0, next, .stuck, table, Nat.zero_le _⟩
-      | n+2 => dispatch ctx table f xs (y :: ys) n next
-          (Nat.le_of_succ_le (Nat.le_of_succ_le h))
-    | .next a => ⟨n, next, a, table, h⟩
+      | n+1 => dispatchSpine ctx table f xs stack ys (n-extra) next
+          (Nat.le_trans (Nat.sub_le ..) (Nat.le_of_succ_le h))
 termination_by (n, sizeOf e)
 decreasing_by
   all_goals simp_wf <;> first | apply Prod.Lex.left; omega | apply Prod.Lex.right; omega
+
+@[inline] def dispatch (ctx : @& Context) (table : Table ctx) {limit : Nat}
+    (e : @& Expr) (locals : Array Closure) (args : Args) (n next : Nat)
+    (h : n ≤ limit) : Block ctx limit :=
+  dispatchSpine ctx table e locals (Array.emptyWithCapacity 6) args n next h
 
 inductive Frames where
   | nil
@@ -300,7 +375,7 @@ public def evalBool (env : Environment) (e : Expr) (fuel := 10000000)
 opaque poll : BaseIO Bool
 
 def checkSystem (n : Nat) : BaseIO Bool :=
-  if n % 64 == 0 then poll else pure true
+  if (n.toUInt32 &&& 63) == 0 then poll else pure true
 
 -- Whole-program checks can take hundreds of millions of steps. Keep the
 -- cache bounded independently of fuel and allocate only the prefix in use.

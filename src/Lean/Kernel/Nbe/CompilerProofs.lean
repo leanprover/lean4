@@ -25,25 +25,30 @@ open Machine
 
 namespace Selector
 
-def subst (x : Closure) (s : Slot) := s.getD x
+def subst (x : Closure) : Slot → Closure
+  | .known c => c
+  | _ => x
 
-theorem argument_eq (e : Expr) (locals : Array Slot) (s : Slot) (h : argument e locals = some s)
-    (x : Closure) (ok : delays x = false) (clean : ∀ c, some c ∈ locals → delays c = false) :
+theorem argument_eq (e : Expr) (locals : Array Slot) (s : Slot) (h : argument e locals = s) (hv : s.valid)
+    (x : Closure) (ok : delays x = false) (clean : ∀ c, .known c ∈ locals → delays c = false) :
     close e (locals.map (subst x)) = subst x s ∧ delays (subst x s) = false := by
   unfold argument at h
   split at h
   · rename_i i
     unfold local? at h
-    split at h <;> try contradiction
+    split at h
+    case isFalse => subst s; contradiction
+    simp only [Option.getD_some] at h
     rename_i hi
-    have he := Option.some.inj h
-    have hm : s ∈ locals := he ▸ Array.getElem_mem ..
-    simp [close, local?, hi, he]
+    have hm : s ∈ locals := h ▸ Array.getElem_mem ..
+    simp [close, local?, hi, h]
     cases s with
-    | none => exact ok
-    | some c => exact clean c hm
+    | invalid => contradiction
+    | input => exact ok
+    | known c => exact clean c hm
   · simp only at h
-    split at h <;> try contradiction
+    split at h
+    case isTrue => subst s; contradiction
     rename_i he
     cases h
     simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at he
@@ -58,11 +63,12 @@ theorem staticArgs_eq (xs : List Slot) (cs : Args) (h : staticArgs xs = some cs)
   | nil => contradiction
   | cons s xs ih =>
     cases s with
-    | none =>
+    | invalid => contradiction
+    | input =>
       cases xs <;> simp [staticArgs] at h
       subst cs
       rfl
-    | some c =>
+    | known c =>
       cases hd : staticArgs xs with
       | none => simp [staticArgs, hd] at h
       | some ds =>
@@ -97,19 +103,19 @@ theorem compact_eq (ctx : Context) (a : Action) (n : Nat) (cache : Heap) :
     rw [Machine.eval, Machine.eval, step, step, stepWith, stepWith, he]
     cases c <;> first | rfl | exact False.elim (hn _ _ _ rfl)
 
-theorem lookup_eq {ctx : Context} (k : Value → Action) (table : Array (Option (Branch ctx k)))
+theorem lookup_eq {ctx : Context} (k : Value → Action) (table : Array (Branch ctx k))
     (v : Value) (n : Nat) (cache : Heap) :
     Machine.eval ctx n (lookup k table v) cache = Machine.eval ctx n (k v) cache := by
   unfold lookup
   split <;> try rfl
   split <;> try rfl
-  rename_i b _
+  rename_i ok _
   split <;> try rfl
   rename_i h
-  rw [← beq_iff_eq.mp h, b.ok]
+  rw [← beq_iff_eq.mp h, ok]
   exact compact_eq ..
 
-theorem force_eq {ctx : Context} (k : Value → Action) (table : Array (Option (Branch ctx k)))
+theorem force_eq {ctx : Context} (k : Value → Action) (table : Array (Branch ctx k))
     (x : Closure) (n : Nat) (cache : Heap) :
     Machine.eval ctx n (.force x k) cache =
       Machine.eval ctx n (.force x (lookup k table)) cache := by
@@ -142,8 +148,8 @@ theorem finish_eq (ctx : Context) (r : RecursorVal) (args : List Slot) (p : Plan
 theorem trace_eq (ctx : Context) (budget : Nat) (e : Expr) (locals : Array Slot)
     (args : List Slot) (p : Plan) (h : trace ctx budget e locals args = some p)
     (x : Closure) (ok : delays x = false)
-    (hl : ∀ c, some c ∈ locals → delays c = false)
-    (ha : ∀ c, some c ∈ args → delays c = false) (n : Nat) (cache : Heap) :
+    (hl : ∀ c, .known c ∈ locals → delays c = false)
+    (ha : ∀ c, .known c ∈ args → delays c = false) (n : Nat) (cache : Heap) :
     Machine.eval ctx n (enter ctx e (locals.map (subst x)) (args.map (subst x))) cache =
       Machine.eval ctx (n - p.1) (.force x p.2) cache := by
   induction budget generalizing e locals args p n with
@@ -154,13 +160,14 @@ theorem trace_eq (ctx : Context) (budget : Nat) (e : Expr) (locals : Array Slot)
     case app f a =>
       simp only at h
       split at h <;> try contradiction
-      rename_i s hs
-      have ⟨hc, hd⟩ := argument_eq a locals s hs x ok hl
+      rename_i hs
+      generalize he : argument a locals = s at hs h
+      have ⟨hc, hd⟩ := argument_eq a locals s he hs x ok hl
       rw [enter, hc, bindArg, ite_eq_right (by simp [hd])]
       apply ih f locals (s :: args) p h hl
       intro c he
       rcases List.mem_cons.mp he with he | he
-      · subst s; exact hd
+      · rw [← he] at hd; exact hd
       · exact ha c he
     case lam _ _ body _ =>
       cases args with
@@ -213,7 +220,7 @@ theorem Compiled.valid {ctx : Context} {e : Expr} (sel : Compiled ctx e)
     rw [Machine.eval, Nat.succ_sub_succ_eq_sub]
     simpa only [step, stepWith, Array.map_empty, List.map_cons, List.map_nil, subst,
       Option.getD_none] using
-      trace_eq ctx _ e #[] [none] (cost, sel.k) h x ok (by simp) (by simp) n cache
+      trace_eq ctx _ e #[] [.input] (cost, sel.k) h x ok (by simp) (by simp) n cache
 
 end Selector
 
@@ -272,10 +279,7 @@ theorem compileRec_eq (ctx : Context) (r : RecursorVal) (args : Args) :
 theorem compileBody_eq (ctx : Context) (e : Expr) (args : Args) :
     (compileBody ctx e).run args = .eval (.mk e #[]) args := by
   unfold compileBody
-  split
-  · split <;> rfl
-  · split <;> try rfl
-    split <;> rfl
+  repeat' first | rfl | split
 
 theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
     (compile ctx name arity).run args = constant ctx name arity args := by
@@ -308,9 +312,9 @@ theorem resolve_eq {ctx : Context} (table : Table ctx) (name : Name) (arity : Na
   simp only [resolve]
   repeat' first | exact compile_eq .. | split
   all_goals
-    rename_i e _ h
+    rename_i he _ h
     simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rw [← h.1, ← h.2, e.ok]
+    rw [← h.1, ← h.2, he]
     exact compile_eq ..
 
 end Lean.Kernel.Nbe.Fast

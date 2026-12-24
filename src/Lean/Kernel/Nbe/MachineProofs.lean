@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Kernel.Nbe.Machine
 import all Lean.Kernel.Nbe.Machine
+import Init.Data.UInt.Lemmas
 
 /-!
 The optimized evaluator and the soundness proof share these properties of the abstract machine.
@@ -99,7 +100,7 @@ theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size :
     by_cases hk : k < dynamicSlots size <;>
       simp only [slot, hk, ↓reduceIte] <;> split <;> unfold dynamicSlots at * <;> omega
   | recent k =>
-    have hm := Nat.mod_lt k (by decide : 0 < recentSlots)
+    have hm := UInt32.toNat_mod_lt k.toUInt32 (by decide : 0 < recentSlots)
     simp only [slot]
     split
     · have hp : 0 < size - reservedSlots size := by unfold reservedSlots; omega

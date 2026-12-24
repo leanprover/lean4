@@ -118,19 +118,20 @@ inductive Related (w : World) : Closure → Spec.Term → Prop where
   | nat {n} : Related w (.nat n) (.lit (.natVal n.val))
   | bytes {a i} : Related w (.byteList a i) (.byteList a i)
   | shared {k : Nat} {e : Expr} {locals : Array Closure} {t : Spec.Term}
-      (key : w k = some t)
+      (key : denotation w (bindingKey k e locals) = some t)
+      (nested : ∀ n, denotation w (callKey k e locals n) = some t)
       (body : Related w (.mk e locals) t) : Related w (.thunk k e locals) t
 
 theorem Related.closed (h : Related w c t) : Closed t := by
   induction h with
   | expr hc => exact read_closed _ _ hc
-  | shared _ _ ih => exact ih
+  | shared _ _ _ ih => exact ih
   | _ => intro x d; rfl
 
 theorem Related.ext (h : Related w c t) (g : Ext w u) : Related u c t := by
   induction h with
   | expr hc _ ih => exact .expr hc ih
-  | shared key _ ih => exact .shared (g key) ih
+  | shared key nested _ ih => exact .shared (g.key key) (fun n => g.key (nested n)) ih
   | nat => exact .nat
   | bytes => exact .bytes
 
@@ -147,9 +148,9 @@ theorem baseKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some
 
 theorem callKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some t)
     (body : Related w (.mk e xs) t) (n : Nat) : denotation w (callKey id e xs n) = some t := by
-  induction n generalizing id e xs t with
+  cases n with
   | zero => exact baseKey_eq key body
-  | succ n ih =>
+  | succ n =>
     unfold callKey
     split
     · rename_i f i
@@ -161,8 +162,8 @@ theorem callKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some
           cases body with
           | @expr _ _ σ _ bound =>
             cases bound i _ hl with
-            | shared hk hb =>
-              simp only [denotation, ih hk hb, Spec.read, Nat.not_lt_zero, ↓reduceIte,
+            | shared _ nested _ =>
+              simp only [denotation, nested n, Spec.read, Nat.not_lt_zero, ↓reduceIte,
                 Nat.sub_zero, Option.map_some]
               rw [read_small hf σ]
               rfl
@@ -185,12 +186,55 @@ theorem callKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some
       · exact key
     · exact baseKey_eq key body
 
+theorem closeSmall?_eq {xs : Array Closure} {σ : Nat → Spec.Term}
+    (bound : ∀ i c, local? xs i = some c → Related w c (σ i)) {n : Nat} {e f : Expr}
+    (h : closeSmall? xs n e = some f) : Spec.term f = Spec.read e 0 σ := by
+  induction n generalizing e f with
+  | zero => contradiction
+  | succ n ih =>
+    cases e <;> try contradiction
+    case app a b =>
+      rw [closeSmall?] at h
+      cases hb : closeSmall? xs n b <;> rw [hb] at h
+      · contradiction
+      cases ha : closeSmall? xs n a <;> rw [ha] at h
+      · contradiction
+      cases h
+      exact congr (congrArg Spec.Term.app (ih ha)) (ih hb)
+    case bvar i =>
+      simp only [closeSmall?] at h
+      split at h <;> try contradiction
+      all_goals
+        rename_i hl
+        split at h <;> try contradiction
+        rename_i hs
+        cases h
+        simp only [Spec.read, Nat.not_lt_zero, ↓reduceIte, Nat.sub_zero]
+        have hr := bound i _ hl
+        generalize σ i = t' at hr ⊢
+        cases hr
+        first
+        | exact read_small hs _ _
+        | cases ‹Related w (.mk f _) _›; exact read_small hs _ _
+    all_goals cases h; rfl
+
+theorem closedCallKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some t)
+    (body : Related w (.mk e xs) t) : denotation w (closedCallKey id e xs) = some t := by
+  unfold closedCallKey
+  repeat' first | exact key | split
+  rename_i f hf
+  unfold keyFor
+  split <;> try exact key
+  split <;> try exact key
+  cases body with
+  | expr _ bound => exact congrArg some (closeSmall?_eq bound hf)
+
 theorem Related.key {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some t)
     (body : Related w (.mk e xs) t) : denotation w (bindingKey id e xs) = some t := by
   unfold bindingKey withBindingKey
   split
   · split
-    · exact key
+    · exact closedCallKey_eq key body
     · exact callKey_eq key body _
   · exact baseKey_eq key body
 
@@ -328,7 +372,8 @@ theorem Sim.bindArg {k : Closure → Action} (h : Related w c t)
     have he := h.ext (Ext.add hi t)
     cases c with
     | mk e locals =>
-      exact .shared (by simp [add]) he
+      have key : add w i t i = some t := by simp [add]
+      exact .shared (Related.key key he) (callKey_eq key he) he
     | _ => exact he
   · exact next _ _ (.refl _) h
 
@@ -375,7 +420,7 @@ theorem Valid.save (h : Valid ctx w cache) (rel : Related w c t) (hv : ValRel w 
   · simpa [Machine.save, hk, place, initialSlots]
   have key : denotation w (place c.key c.hint next v) = some t := by
     rw [denotation_place]
-    cases rel <;> first | exact absurd rfl hk | exact Related.key (by assumption) (by assumption)
+    cases rel <;> first | exact absurd rfl hk | exact ‹denotation w (bindingKey ..) = some t›
   have hn : place c.key c.hint next v ≠ .fresh 0 := by
     generalize c.key = k at hk ⊢
     cases k <;> simp only [place] <;> try exact hk
@@ -551,7 +596,7 @@ theorem Related.isAppOfArity (h : Related w c t) {name : Name} {k : Nat} (hc : c
     t.isAppOfArity name k := by
   induction h with
   | expr => exact read_isAppOfArity _ _ hc
-  | shared _ _ ih => exact ih hc
+  | shared _ _ _ ih => exact ih hc
   | _ => contradiction
 
 theorem sim_eqRec (args : ArgsRel w cs ts) :
@@ -774,25 +819,25 @@ theorem sim_rule (r : RecursorVal) (ind : InductiveVal) (args : ArgsRel w cs ts)
     rename_i m
     cases he : m.val with
     | zero =>
-      simp only [applyRule, applyRuleWith, Number.leFrom_eq, he]
+      simp only [applyRule, applyRuleWith, selectRule, Number.leFrom_eq, he]
       exact sim_branch _ _ args .nil
     | succ n =>
       have h : Related w (.nat m.pred) (.lit (.natVal n)) := by
         simpa only [Number.val_pred, he, Nat.add_sub_cancel] using
           (Related.nat (w := w) (n := m.pred))
-      simp only [applyRule, applyRuleWith, Number.leFrom_eq, he, Nat.succ_le_succ_iff, Nat.zero_le,
+      simp only [applyRule, applyRuleWith, selectRule, Number.leFrom_eq, he, Nat.succ_le_succ_iff, Nat.zero_le,
         decide_true, ↓reduceIte]
       exact sim_branch _ _ args (.cons h .nil)
   | str =>
     rename_i s
-    simp only [applyRule, applyRuleWith, Spec.unpack]
+    simp only [applyRule, applyRuleWith, selectRule, Spec.unpack]
     split
     · exact sim_branch _ _ args (.cons (.term _ (.lit (.byteArrayVal s.toUTF8)))
         (.cons (.term _ (.proj ``String 1 (.lit (.strVal s)))) .nil))
     · exact .stuck
   | bytes =>
     rename_i a
-    simp only [applyRule, applyRuleWith, Spec.unpack]
+    simp only [applyRule, applyRuleWith, selectRule, Spec.unpack]
     split
     · exact sim_branch _ _ args
         (.cons (.term _ (.proj ``ByteArray 0 (.lit (.byteArrayVal a)))) .nil)
@@ -956,9 +1001,11 @@ theorem sim_step (valid : Valid ctx w cache) (rel : Related w c t) (args : ArgsR
         ↓reduceIte]
       split
       · let e := mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit a[i].toNat)
-        exact .pure (.ctor (.cons (.term w e) (.cons .bytes .nil)))
+        simp only [byteHead, byteTable, Array.getElem_ofFn]
+        exact .pure (.ctor (.cons (.shared rfl (fun n => by cases n <;> rfl) (.term w e))
+          (.cons .bytes .nil)))
       · exact .pure (.ctor .nil)
-  | shared key body =>
+  | shared key _ body =>
     cases args with
     | cons h tail => exact .call body (.cons h tail)
     | nil =>
@@ -966,7 +1013,7 @@ theorem sim_step (valid : Valid ctx w cache) (rel : Related w c t) (args : ArgsR
       split
       · rename_i v hv
         obtain ⟨s, b, hs, rv, ok⟩ := valid.probe hv
-        rw [Related.key key body] at hs
+        rw [key] at hs
         cases hs
         exact .done rv ok
       · exact .call body .nil

@@ -77,10 +77,43 @@ where
         | .code code =>
           guard (!decl.recursive && decl.getArity == args.size)
           let params := decl.instantiateParamsLevelParams us
+          let code := pruneCode (← getEnv) code projs
           let code := code.instantiateValueLevelParams decl.levelParams us
           let code ← betaReduce params code args (mustInline := true)
           visitCode code projs
         | .extern .. => failure
+
+  /--
+  Removes the declarations of the instance `code` that the field `projs.head` does not use, so that
+  `betaReduce` does not copy them.
+  -/
+  pruneCode (env : Environment) (code : Code .pure) (projs : List Nat) : Code .pure := Id.run do
+    let i :: _ := projs | return code
+    let some (decls, fvarId) := splitCode code #[] | return code
+    let some k := decls.findIdx? (·.fvarId == fvarId) | return code
+    let .let ctor := decls[k]! | return code
+    let .const declName us args := ctor.value | return code
+    let some (.ctorInfo ctorVal) := env.find? declName | return code
+    let args := args.mapIdx fun j arg => if j == ctorVal.numParams + i then arg else .erased
+    let ctor := { ctor with value := .const declName us args }
+    let mut used := CodeDecl.let ctor |>.collectUsed
+    let mut result := .let ctor (.return fvarId)
+    for decl in decls.extract 0 k |>.reverse do
+      if used.contains decl.fvarId then
+        used := decl.collectUsed used
+        result := match decl with
+          | .let decl => .let decl result
+          | .fun decl _ => .fun decl result
+          | _ => result
+    return result
+
+  splitCode (code : Code .pure) (decls : Array (CodeDecl .pure)) :
+      Option (Array (CodeDecl .pure) × FVarId) :=
+    match code with
+    | .let decl k => splitCode k (decls.push (.let decl))
+    | .fun decl k _ => splitCode k (decls.push (.fun decl))
+    | .return fvarId => some (decls, fvarId)
+    | _ => none
 
   visitCode (code : Code .pure) (projs : List Nat) : OptionT (StateRefT (Array (CodeDecl .pure)) SimpM) FVarId := do
     match code with

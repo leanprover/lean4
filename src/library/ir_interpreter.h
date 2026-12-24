@@ -15,6 +15,8 @@ object * run_boxed(elab_environment const & env, options const & opts, name cons
 LEAN_EXPORT uint32 run_main(elab_environment const & env, options const & opts, list_ref<string_ref> const & args);
 /** \brief Forget which modules were found to have no native code, as a newly loaded library may provide it. */
 void reset_non_native_modules();
+/** \brief Forget the bytecode of the declarations in the memory from `begin` to `end`, before it is freed. */
+void forget_region(char const * begin, char const * end);
 }
 void initialize_ir_interpreter();
 void finalize_ir_interpreter();

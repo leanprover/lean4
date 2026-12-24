@@ -4,103 +4,142 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 A bytecode interpreter for λRC IR.
 
-A declaration becomes bytecode at its first call, in two steps.
-1. `bc_lowering::lower_fn` translates the IR body into a vector of `bc_instr`, each one an op (a
-   handler of `bytecode/handlers.cpp`) with its operands. Every IR variable has a slot in the frame
-   of the function, and join points become labels.
-2. `bc_lowering::encode` writes the bytecode: per instruction the address of the handler of its
-   op, then its operands, branch targets and callees.
+A declaration becomes bytecode at its first call: `Lean.IR.BytecodeLower.lower` translates its IR
+body, and the loop `Lean.IR.BytecodeLoop.run` runs the bytecode. This file holds the parts that these
+two Lean modules call: the table of bytecode functions and their linking, the value stacks, the
+closures of bytecode functions, and the call sites of the helpers.
 
 Bytecode functions take a pointer `fp` to their frame on a separate value stack. A bytecode function
 calls another one directly: the caller writes the arguments right after its own frame, which
 becomes the frame of the callee. Calls of native functions pass unboxed arguments in registers.
-Everything else goes through C++ helpers that reuse the tree interpreter: partial applications,
-nullary constants and calls that cannot pass their arguments in registers. Declarations that the
-lowering does not support stay with the tree interpreter. `LEAN_BYTECODE=0` turns the bytecode
-interpreter off.
+C++ helpers evaluate constants and calls that cannot pass their arguments in registers.
 
 This file is part of `ir_interpreter.cpp`.
 */
 
 extern "C" [[noreturn]] void bc_stack_overflow() { throw stack_space_exception("interpreter"); }
 
-#define BC_OP_NAME(n) #n,
-#define BC_OP_NAME_EXT(f) BC_OP_NAME(ext_##f)
-static char const * const bc_op_names[] = { BC_OPS(BC_OP_NAME) BC_EXT_FNS(BC_OP_NAME_EXT) };
+typedef uint64_t u64;
 
-/* the op field of an instruction: the address of the handler of `op`, see `BC_OPW` */
-static void bc_write_op(uint32_t * p, unsigned op) {
-    uint64_t h = reinterpret_cast<uint64_t>(bc_handlers[op]);
-    memcpy(p, &h, 8);
-}
+/* The value stack of each thread is a reservation of `BC_STACK_SIZE` bytes aligned to its size; its
+   last `BC_STACK_GUARD` bytes are inaccessible. Bytecode throws a stack space exception when a frame
+   would start beyond `BC_STACK_LIMIT`, or when the native stack pointer is below the limit in word 2
+   of the header. */
+static constexpr u64 BC_STACK_SIZE = 64ull << 20;
+static constexpr u64 BC_STACK_LIMIT = 48ull << 20;
+static constexpr u64 BC_STACK_GUARD = 1ull << 20;
+#ifdef LEAN_WINDOWS
+static constexpr u64 BC_STACK_CHUNK = 1ull << 16;
+#endif
+/* The return record of a bytecode call, in the last `BC_RECORD` bytes of the caller's frame, right
+   below the callee's frame: the caller's `fp` and `kp`, the address of the next instruction and the
+   address of the result slot. */
+static constexpr u64 BC_RECORD = 32;
 
-static constexpr unsigned BC_NUM_OPERANDS = BC_OPND_X15 + 1;
-static constexpr uint32_t BC_CALLEE_SLOT = 0x80000000u; // operand flag: offset after the frame
-static constexpr unsigned BC_MAX_NCALL_ARGS = 12;
-static constexpr unsigned BC_MAX_CALL_ARGS = 8; // `pcallN`
+/* The runtime record of a bytecode function: its bytecode and constant pool. Until its first call,
+   `code` is `link`, the bytecode of one `link` instruction. `consts` is written before `code`, so a
+   reader that loads `code` first with acquire order sees the matching `consts`. */
+struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; };
+#define BC_RT_CODE(rt) __atomic_load_n(&(rt)->code, __ATOMIC_ACQUIRE)
+#define BC_RT_CONSTS(rt) __atomic_load_n(&(rt)->consts, __ATOMIC_ACQUIRE)
+extern "C" { bc_rt * bc_rt_table; }
 
-struct bc_fn;
-struct bc_site;
-typedef buffer<uint32_t> bc_slots; // slot operands of one instruction
+/* checks that `Lean.IR.BytecodeLoop` has the same constants */
+extern "C" uint8_t lean_bc_layout_matches(u64 stack_size, u64 stack_limit, u64 stack_guard, u64 record,
+                                          u64 rt_size, u64 rt_consts, u64 rt_link);
+/* the op number of `link` */
+extern "C" uint32_t lean_bc_link_op(lean_object *);
+/* a call from C, see `Lean.IR.BytecodeLoop.Raw.enterFromC` */
+extern "C" size_t lean_bc_enter(size_t fp, size_t ip, size_t kp);
 
-struct bc_instr {
-    uint16_t m_op;
-    int32_t  m_label = -1;      // `TARGET`
-    uint32_t m_ops[BC_NUM_OPERANDS] = {}; // `A` .. `X15`
-    u64      m_k = 0;           // `K`
-    void *   m_f = nullptr;     // `F`
-    bc_fn *  m_callee = nullptr; // `FN`
-};
+static inline u64 * bc_header(u64 * fp) { return reinterpret_cast<u64 *>(reinterpret_cast<uintptr_t>(fp) & ~(BC_STACK_SIZE - 1)); }
 
 /* ---------------------------------------------------------------------------------------------
    Value stacks: a thread's stack is a `BC_STACK_SIZE` reservation aligned to its size. Its first
    word holds the first free slot. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
+#ifdef LEAN_WINDOWS
+/* Windows charges a process for its committed memory, so the first access to a chunk of a value stack
+   commits the chunk. */
+static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
+    EXCEPTION_RECORD * r = info->ExceptionRecord;
+    if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !g_bc_stack) return EXCEPTION_CONTINUE_SEARCH;
+    u64 addr = r->ExceptionInformation[1];
+    if (addr - reinterpret_cast<u64>(g_bc_stack) >= BC_STACK_SIZE - BC_STACK_GUARD ||
+        !VirtualAlloc(reinterpret_cast<void *>(addr & ~(BC_STACK_CHUNK - 1)), BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE))
+        return EXCEPTION_CONTINUE_SEARCH;
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+[[noreturn]] static void bc_throw_stack_error(char const * step) {
+    DWORD error = GetLastError();
+    throw exception(sstream() << "cannot " << step << " the value stack of the interpreter, Windows error " << error);
+}
+static void * bc_reserve_stack() {
+    static void * const handler = AddVectoredExceptionHandler(1, bc_commit_chunk);
+    if (!handler) bc_throw_stack_error("handle page faults of");
+    void * p = VirtualAlloc(nullptr, 2 * BC_STACK_SIZE, MEM_RESERVE, PAGE_NOACCESS);
+    if (!p) bc_throw_stack_error("reserve");
+    // the reservation stays larger than the stack: Windows can only release it as a whole
+    void * s = reinterpret_cast<void *>((reinterpret_cast<u64>(p) + BC_STACK_SIZE - 1) & ~(BC_STACK_SIZE - 1));
+    if (!VirtualAlloc(s, BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE)) bc_throw_stack_error("commit");
+    return s;
+}
+static void bc_release_stack(void * s) {
+    MEMORY_BASIC_INFORMATION info;
+    if (VirtualQuery(s, &info, sizeof(info))) VirtualFree(info.AllocationBase, 0, MEM_RELEASE);
+}
+#else
+static void * bc_reserve_stack() {
+    void * p = mmap(nullptr, 2 * BC_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (p == MAP_FAILED) return nullptr;
+    char * lo = static_cast<char *>(p);
+    char * base = reinterpret_cast<char *>((reinterpret_cast<u64>(p) + BC_STACK_SIZE - 1) & ~(BC_STACK_SIZE - 1));
+    // keep only the aligned reservation: address space can be limited (`ulimit -v`)
+    if (base > lo) munmap(lo, base - lo);
+    if (lo + BC_STACK_SIZE > base) munmap(base + BC_STACK_SIZE, lo + BC_STACK_SIZE - base);
+    if (mprotect(base, BC_STACK_SIZE - BC_STACK_GUARD, PROT_READ | PROT_WRITE) != 0) {
+        munmap(base, BC_STACK_SIZE);
+        return nullptr;
+    }
+    return base;
+}
+static void bc_release_stack(void * s) { munmap(s, BC_STACK_SIZE); }
+#endif
+
 static u64 * bc_stack() {
     if (u64 * s = g_bc_stack) return s;
-    void * p = mmap(nullptr, 2 * BC_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-    if (p == MAP_FAILED) throw exception("cannot allocate the bytecode value stack");
-    uintptr_t lo = reinterpret_cast<uintptr_t>(p);
-    uintptr_t base = (lo + BC_STACK_SIZE - 1) & ~uintptr_t(BC_STACK_SIZE - 1);
-    // keep only the aligned reservation: address space can be limited (`ulimit -v`)
-    if (base > lo) munmap(p, base - lo);
-    if (lo + 2 * BC_STACK_SIZE > base + BC_STACK_SIZE)
-        munmap(reinterpret_cast<void *>(base + BC_STACK_SIZE), lo + BC_STACK_SIZE - base);
-    // the last MiB stays inaccessible as a guard against overflow
-    if (mprotect(reinterpret_cast<void *>(base), BC_STACK_SIZE - (1u << 20), PROT_READ | PROT_WRITE) != 0)
-        throw exception("cannot allocate the bytecode value stack");
-    u64 * s = reinterpret_cast<u64 *>(base);
+    u64 * s = static_cast<u64 *>(bc_reserve_stack());
+    if (!s) throw exception("cannot allocate the value stack of the interpreter");
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+    __lsan_register_root_region(s, BC_STACK_SIZE - BC_STACK_GUARD);
+#endif
+#endif
     s[0] = reinterpret_cast<u64>(s + 8);
-    s[2] = 0;
-    pthread_attr_t attr;
-    if (pthread_getattr_np(pthread_self(), &attr) == 0) {
-        void * lo; size_t size;
-        if (pthread_attr_getstack(&attr, &lo, &size) == 0)
-            s[2] = reinterpret_cast<u64>(lo) + LEAN_STACK_BUFFER_SPACE;
-        pthread_attr_destroy(&attr);
-    }
+    s[2] = get_stack_threshold();
     g_bc_stack = s;
+    register_thread_finalizer([](void * s) {
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+        __lsan_unregister_root_region(s, BC_STACK_SIZE - BC_STACK_GUARD);
+#endif
+#endif
+        g_bc_stack = nullptr;
+        bc_release_stack(s);
+    }, s);
     return s;
 }
 
 struct bc_fn {
     unsigned m_index;
     decl     m_decl;
-    name     m_name;
     bc_rt *  m_rt;
-    bool     m_supported = true;
     bool     m_linked = false;  // has bytecode; else `m_rt->code` is the `link` placeholder
     unsigned m_num_params = 0;
-    uint32_t m_frame_bytes = 0;
     std::vector<uint32_t> m_bc;       // bytecode
     std::vector<u64> m_consts;        // constant pool of the bytecode (`K`, `F`)
-    /* The context of the interpreter that lowered this function, see `same_context`. Only the thread
-       of that interpreter copies it, so it keeps the reference counts of its objects. */
-    elab_environment m_env;
-    options m_opts;
-    bc_fn(unsigned idx, decl const & d, elab_environment const & env, options const & opts):
-        m_index(idx), m_decl(d), m_name(decl_fun_id(d)), m_rt(&bc_rt_table[idx]), m_env(env), m_opts(opts) {}
+    bc_fn(unsigned idx, decl const & d): m_index(idx), m_decl(d), m_rt(&bc_rt_table[idx]) {}
 };
 
 /* bytecode functions by index: the first fixed argument of a bytecode closure is the boxed index */
@@ -110,18 +149,17 @@ static size_t g_bc_num_fns = 0;
 static inline u64 bc_run(bc_fn * f, u64 * fp) {
     bc_rt const * rt = f->m_rt;
     uint32_t const * c = BC_RT_CODE(rt);
-    return bc_interp_enter(fp, c, BC_RT_CONSTS(rt), fp);
+    return lean_bc_enter(reinterpret_cast<size_t>(fp), reinterpret_cast<size_t>(c), reinterpret_cast<size_t>(BC_RT_CONSTS(rt)));
 }
 
 static object * bc_call_closure_core(bc_fn * f, object * const * args, size_t n);
 struct bc_helpers {
-    static u64 call_decl(interpreter & i, bc_fn * f, value const * vals);
-    static bool same_context(interpreter & i, bc_fn * f);
     static u64 call(u64 site, u64 * fp);
-    static u64 interp(u64 site, u64 * fp);
     static u64 load(u64 site, u64 * fp);
-    static u64 pap(u64 site, u64 * fp);
     static void sync_consts(interpreter & i, u64 * hdr);
+    static u64 eval_load(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) { return g_interpreter->load(TO_REF(name, fn), mod, to_type(ty)).m_num; }
+    static u64 eval_call(b_obj_arg fn, b_obj_arg mod, u64 args, size_t n) { return g_interpreter->call_values(TO_REF(name, fn), mod, reinterpret_cast<value const *>(args), n).m_num; }
+    static u64 eval_pap(b_obj_arg fn, b_obj_arg mod, u64 args, size_t n) { return reinterpret_cast<u64>(g_interpreter->mk_pap(TO_REF(name, fn), mod, n, reinterpret_cast<object **>(args))); }
     static object * call_closure(bc_fn * f, elab_environment const & env, options const & opts, object * const * args, size_t n);
     static void set_closure_ctx(interpreter & i, object * cls);
 };
@@ -175,7 +213,7 @@ static object * bc_cstub_m(object ** args) {
     return bc_call_closure(args[0], args[1], args[2], args + BC_CLOSURE_FIXED, f->m_num_params);
 }
 
-/* the C function of a closure of a bytecode function by arity (the index included), see `BC_APPLY_FAST` */
+/* the C function of a closure of a bytecode function by arity (the index included), see `Lean.IR.BytecodeLoop.Raw.papplyRt` */
 extern "C" void * const bc_cstub_table[] = {nullptr, nullptr, nullptr, nullptr, reinterpret_cast<void *>(bc_cstub_4), reinterpret_cast<void *>(bc_cstub_5), reinterpret_cast<void *>(bc_cstub_6), reinterpret_cast<void *>(bc_cstub_7), reinterpret_cast<void *>(bc_cstub_8), reinterpret_cast<void *>(bc_cstub_9), reinterpret_cast<void *>(bc_cstub_10), reinterpret_cast<void *>(bc_cstub_11), reinterpret_cast<void *>(bc_cstub_12), reinterpret_cast<void *>(bc_cstub_13), reinterpret_cast<void *>(bc_cstub_14), reinterpret_cast<void *>(bc_cstub_15), reinterpret_cast<void *>(bc_cstub_16)};
 static void * bc_cstub(unsigned arity) {
     return arity <= LEAN_CLOSURE_MAX_ARGS ? bc_cstub_table[arity] : reinterpret_cast<void *>(bc_cstub_m);
@@ -190,834 +228,233 @@ struct bc_site {
     object_ref m_mod;
     type m_type = type::Object;
     std::vector<uint32_t> m_args; // slot byte offsets, `UINT32_MAX` for irrelevant arguments
-    bc_fn * m_callee = nullptr;
     uint32_t m_const_idx = 0; // index of a constant site in the constant tables
 };
 
-/* what calls of a native function compile to, see `bc_lowering::native_target`; `m_decl` keeps the
-   key of the cache entry alive */
-struct bc_native_target {
-    decl m_decl;
-    bool m_cname = false; // an `extern` with a C name
-    int m_ext_op = -1;
-    void * m_addr = nullptr;
+/* the cached `Lean.IR.BytecodeLower.Symbol` of a declaration; it keeps the key of the cache entry alive */
+struct bc_symbol {
+    void * m_boxed_addr;
+    object_ref m_symbol;
 };
 
-struct bc_unsupported {};
-
-value bc_invoke(bc_fn * f, value const * args, size_t n) {
-    bc_entry_scope scope;
-    u64 * fp = scope.fp();
-    for (size_t i = 0; i < n; i++) fp[i] = args[i].m_num;
-    return value(bc_run(f, fp));
-}
+class bc_lowering;
 
 /* ---------------------------------------------------------------------------------------------
    Global state */
 struct bc_state {
     std::recursive_mutex m_mutex;
     std::unordered_map<lean_object *, bc_fn *> m_fns; // keyed by `decl`
-    std::unordered_map<lean_object *, bc_native_target> m_native_targets; // keyed by `decl`
-    std::unordered_map<std::string, uint16_t> m_ops;
+    std::unordered_map<lean_object *, bc_symbol> m_symbols; // keyed by `decl`
+    /* the output of `lean_bc_lower`: the first `m_num_words` elements of `m_words`, and `m_consts` */
+    std::vector<uint32_t> m_words;
+    size_t m_num_words;
+    std::vector<u64> m_consts;
     std::deque<bc_site> m_sites;
-    // buffers of `bc_lowering` that keep their capacity across functions
-    std::vector<bc_instr> m_code_buf;
-    std::vector<int32_t> m_label_buf;
+    /* the keys of `m_fns` and `m_symbols` that can lie in a region that is freed, see `forget_region` */
+    std::set<lean_object *> m_freeable;
+    bc_lowering * m_lowering = nullptr; // runs `lean_bc_lower`
+    uint32_t m_link_op;
     bc_state() {
-        for (unsigned i = 0; i < BC_OP_COUNT; i++) m_ops[bc_op_names[i]] = i;
+        if (sizeof(void *) != 8) throw exception("the interpreter needs a 64-bit platform");
+        static_assert(offsetof(bc_rt, code) == 0, "`bc_rt` layout");
+        if (!lean_bc_layout_matches(BC_STACK_SIZE, BC_STACK_LIMIT, BC_STACK_GUARD, BC_RECORD, sizeof(bc_rt),
+                                    offsetof(bc_rt, consts), offsetof(bc_rt, link)))
+            lean_internal_panic("the constants of `Lean.IR.BytecodeLoop` differ from `ir_bytecode.h`");
+        m_link_op = lean_bc_link_op(box(0));
         g_bc_fn_table = new bc_fn *[BC_MAX_FNS];
         bc_rt_table = static_cast<bc_rt *>(calloc(BC_MAX_FNS, sizeof(bc_rt)));
     }
-    int op(std::string const & n) {
-        auto it = m_ops.find(n);
-        return it == m_ops.end() ? -1 : it->second;
-    }
 };
-static bc_state * g_bc = nullptr;
-
-bool bc_enabled() {
-    // initialization of a local static is thread-safe; `g_bc` is set before any thread sees `true`
-    static bool const enabled = [] {
-        char const * e = getenv("LEAN_BYTECODE");
-        bool on = !e || strcmp(e, "0") != 0;
-        if (on) g_bc = new bc_state();
-        return on;
-    }();
-    return enabled;
+static bc_state * g_bc = nullptr; // set by the first call of `bc_init`
+static void bc_init() {
+    static bool const init = [] { __atomic_store_n(&g_bc, new bc_state(), __ATOMIC_RELEASE); return true; }();
+    (void) init;
 }
 
-static bool type_is_int_class(type t) {
-    return t != type::Float && t != type::Float32 && t != type::Struct && t != type::Union;
-}
+/* see `Lean.IR.BytecodeLower` */
+extern "C" uint8_t lean_bc_lower(obj_arg d);
+extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
+extern "C" object * lean_bc_extern_c_name(obj_arg d);
+extern "C" uint8_t lean_bc_can_eval(b_obj_arg b);
+extern "C" uint64_t lean_bc_eval_const(uint64_t fp, uint64_t top, b_obj_arg b);
 
 /* ---------------------------------------------------------------------------------------------
    Lowering of IR to bytecode */
 class bc_lowering {
     interpreter & m_interp;
     bc_state & m_st;
-    // the function being lowered
-    bc_fn * m_fn = nullptr;
-    unsigned m_num_vars = 0, m_cur_temps = 0, m_max_temps = 0;
-    int32_t m_entry_label = -1;
-    std::vector<std::pair<int32_t, fn_body const *>> m_jps; // by join point index: its label and its `jdecl`
 
-    [[noreturn]] void unsupported(char const *) { throw bc_unsupported(); }
-
-    uint32_t slot(var_id const & v) {
-        size_t i = v.get_small_value();
-        if (i == 0 || i > m_num_vars) unsupported("variable index out of range");
-        return (i - 1) * 8;
-    }
-    uint32_t temp() {
-        uint32_t t = (m_num_vars + m_cur_temps++) * 8;
-        m_max_temps = std::max(m_max_temps, m_cur_temps);
-        return t;
-    }
-    std::vector<bc_instr> m_code;    // the instructions of `m_fn`
-    std::vector<int32_t> m_label_pos; // the instruction index of each label
-    int32_t new_label() { m_label_pos.push_back(-1); return m_label_pos.size() - 1; }
-    void place(int32_t l) { m_label_pos[l] = m_code.size(); }
-
-    bc_instr & emit(bc_op op, std::initializer_list<uint32_t> ops = {}) { return emit_op(op, ops); }
-    bc_instr & emit_op(int o, std::initializer_list<uint32_t> ops) {
-        bc_instr & i = m_code.emplace_back();
-        i.m_op = o;
-        unsigned k = 0;
-        for (uint32_t v : ops) i.m_ops[k++] = v;
-        return i;
-    }
-    /* the op `<first>n` of the consecutive ops `<first>1`, `<first>2`, .. */
-    bc_instr & emit_n(bc_op first, size_t n, std::initializer_list<uint32_t> ops = {}) {
-        lean_assert(1 <= n && n <= 8);
-        return emit_op(first + n - 1, ops);
-    }
-    void emit_jmp(int32_t l) { emit(BC_OP_jmp).m_label = l; }
-
-    /* the slot of `a`; an irrelevant argument becomes a temporary holding `box(0)` */
-    uint32_t arg_slot(arg const & a) {
-        if (arg_is_irrelevant(a)) {
-            uint32_t t = temp();
-            emit(BC_OP_movi, {t, 1});
-            return t;
+    /* the address of the C function of an `extern` declaration or of the unboxed version of a compiled
+       function */
+    void * native_addr(interpreter::symbol_cache_entry const & sym, name const & fn) {
+        if (decl_tag(sym.m_decl) == decl_kind::Extern) {
+            object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
+            return is_scalar(cname.raw()) ? nullptr : lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
         }
-        return slot(arg_var_id(a));
-    }
-    /* the parallel move `dsts[i] := srcs[i]` followed by `op` (`jmp_movN`, `tailcall_movN`) */
-    bc_instr * emit_move_op(bc_op op, bc_slots const & dsts, array_ref<arg> const & args) {
-        if (args.size() > 8) return nullptr;
-        std::vector<std::pair<uint32_t, uint32_t>> mv;
-        for (size_t i = 0; i < args.size(); i++) {
-            uint32_t src = arg_slot(args[i]);
-            if (src != dsts[i]) mv.push_back({dsts[i], src});
-        }
-        if (mv.empty()) return nullptr;
-        bc_instr & in = emit_n(op, mv.size());
-        for (size_t i = 0; i < mv.size(); i++) {
-            in.m_ops[BC_OPND_X0 + i] = mv[i].first;
-            in.m_ops[BC_OPND_X0 + 8 + i] = mv[i].second;
-        }
-        return &in;
+        // a function without a boxed version has only one address
+        if (!sym.m_native.m_boxed) return sym.m_native.m_addr;
+        std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
+        if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
+        return lookup_symbol_in_cur_exe(sym_name.c_str());
     }
 
-    void emit_const(uint32_t dst, u64 k) {
-        if (k <= 0x7fffffffu) emit(BC_OP_movi, {dst, static_cast<uint32_t>(k)});
-        else emit(BC_OP_movk, {dst}).m_k = k;
-    }
-    void emit_const_obj(uint32_t dst, object * o) {
-        if (is_scalar(o)) return emit_const(dst, reinterpret_cast<u64>(o));
-        bc_instr & i = emit(BC_OP_movk, {dst});
-        i.m_k = reinterpret_cast<u64>(o);
+    void add_key(decl const & d) {
+        if (!m_interp.m_caches->m_can_retain) m_st.m_freeable.insert(d.raw());
     }
 
-    /* `dsts[i] := args[i]` for all `i` at once */
-    void parallel_move(bc_slots const & dsts, array_ref<arg> const & args) {
-        bool conflict = false;
-        for (size_t i = 0; i < args.size() && !conflict; i++)
-            if (!arg_is_irrelevant(args[i])) {
-                uint32_t s = slot(arg_var_id(args[i]));
-                if (s != dsts[i] && std::find(dsts.begin(), dsts.end(), s) != dsts.end()) conflict = true;
+public:
+    bc_lowering(interpreter & i, bc_state & st): m_interp(i), m_st(st) {}
+
+    bc_fn * get_fn(decl const & d) {
+        auto it = m_st.m_fns.find(d.raw());
+        if (it != m_st.m_fns.end()) return it->second;
+        if (g_bc_num_fns >= BC_MAX_FNS) throw exception("too many bytecode functions");
+        bc_fn * f = new bc_fn(g_bc_num_fns, d);
+        g_bc_fn_table[g_bc_num_fns++] = f;
+        f->m_num_params = decl_params(d).size(); // `bc_cstub_m` reads it before the first call
+        m_st.m_fns[d.raw()] = f;
+        add_key(d);
+        // linked on its first call, see `link`
+        f->m_rt->link = m_st.m_link_op;
+        __atomic_store_n(&f->m_rt->code, &f->m_rt->link, __ATOMIC_RELEASE);
+        return f;
+    }
+
+    /* `Lean.IR.BytecodeLower.Symbol`, or `none` */
+    object * symbol(name const & fn, b_obj_arg mod) {
+        try {
+            auto const & sym = m_interp.lookup_symbol(fn, mod);
+            void * boxed = sym.m_native.m_addr;
+            auto it = m_st.m_symbols.find(sym.m_decl.raw());
+            if (it == m_st.m_symbols.end() || it->second.m_boxed_addr != boxed) {
+                object_ref s(lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(boxed), reinterpret_cast<size_t>(native_addr(sym, fn))));
+                it = m_st.m_symbols.insert_or_assign(sym.m_decl.raw(), bc_symbol{boxed, s}).first;
+                add_key(sym.m_decl);
             }
-        if (!conflict) {
-            for (size_t i = 0; i < args.size(); i++) {
-                if (arg_is_irrelevant(args[i])) emit(BC_OP_movi, {dsts[i], 1});
-                else if (slot(arg_var_id(args[i])) != dsts[i]) emit(BC_OP_mov, {dsts[i], slot(arg_var_id(args[i]))});
-            }
-            return;
+            return it->second.m_symbol.to_obj_arg();
+        } catch (exception &) {
+            return box(0);
         }
-        uint32_t max_dst = 0;
-        for (uint32_t d : dsts) max_dst = std::max(max_dst, d);
-        bc_slots tmps;
-        for (size_t i = 0; i < args.size(); i++) {
-            uint32_t t = temp();
-            while (t <= max_dst) t = temp();
-            tmps.push_back(t);
-            if (arg_is_irrelevant(args[i])) emit(BC_OP_movi, {tmps[i], 1});
-            else emit(BC_OP_mov, {tmps[i], slot(arg_var_id(args[i]))});
-        }
-        for (size_t i = 0; i < args.size(); i++) emit(BC_OP_mov, {dsts[i], tmps[i]});
     }
-
-    bc_site & new_site(name const & fn, b_obj_arg mod) {
+    uint32_t fn_index(decl const & d) { return get_fn(d)->m_index; }
+    /* a call-site record of a helper call */
+    bc_site & site(name const & fn, b_obj_arg mod) {
         m_st.m_sites.emplace_back();
         bc_site & s = m_st.m_sites.back();
         s.m_fn = fn;
         s.m_mod = object_ref(mod, true);
         return s;
     }
-    bc_instr & emit_helper(uint32_t dst, u64 (*h)(u64, u64 *), bc_site & s, bc_op op = BC_OP_helper) {
-        bc_instr & i = emit(op, {dst});
-        i.m_f = reinterpret_cast<void *>(h);
-        i.m_k = reinterpret_cast<u64>(&s);
-        return i;
-    }
-
-public:
-    bc_fn * get_fn(decl const & d) {
-        auto it = m_st.m_fns.find(d.raw());
-        if (it != m_st.m_fns.end()) return it->second;
-        if (g_bc_num_fns >= BC_MAX_FNS) throw exception("too many bytecode functions");
-        bc_fn * f = new bc_fn(g_bc_num_fns, d, m_interp.m_env, m_interp.m_opts);
-        g_bc_fn_table[g_bc_num_fns++] = f;
-        f->m_num_params = decl_params(d).size(); // `bc_cstub_m` reads it before the first call
-        m_st.m_fns[d.raw()] = f;
-        // linked on its first call, see `link`
-        bc_write_op(f->m_rt->link, BC_OP_link);
-        __atomic_store_n(&f->m_rt->code, f->m_rt->link, __ATOMIC_RELEASE);
-        return f;
-    }
-
-private:
-    /* the C name of a standard `extern` entry for the C backend */
-    optional<std::string> extern_c_name(decl const & d) {
-        object * ext = cnstr_get(d.raw(), 3);
-        object * entries = ext;
-        if (!is_scalar(ext) && cnstr_tag(ext) == 0) entries = cnstr_get(ext, 0);
-        for (object * l = entries; !is_scalar(l); l = cnstr_get(l, 1)) {
-            object * e = cnstr_get(l, 0);
-            if (is_scalar(e)) continue; // `opaque`
-            name backend(cnstr_get(e, 0), true);
-            if (backend != name("c") && backend != name("all")) continue;
-            if (cnstr_tag(e) == 2) return optional<std::string>(string_to_std(cnstr_get(e, 1)));
-            return optional<std::string>();
-        }
-        return optional<std::string>();
-    }
-
-    static unsigned ncall_variant(type t) {
-        switch (t) {
-        case type::UInt8: return BC_OP_ncall0_u8 - BC_OP_ncall0_u64;
-        case type::UInt16: return BC_OP_ncall0_u16 - BC_OP_ncall0_u64;
-        case type::UInt32: return BC_OP_ncall0_u32 - BC_OP_ncall0_u64;
-        default: return 0;
-        }
-    }
-
-    /* `dst := f(args)` for a native function `f` with integer-class parameters */
-    bool try_ncall(uint32_t dst, void * f, type ret, bc_slots const & args) {
-        if (args.size() > BC_MAX_NCALL_ARGS) return false;
-        static_assert(BC_OP_ncall1_u64 - BC_OP_ncall0_u64 == 4 && BC_OP_ncall12_u8 - BC_OP_ncall0_u64 == 4 * BC_MAX_NCALL_ARGS + 3,
-                      "`ncall<n>_<t>` ops are ordered by `n`, then by `t`");
-        bc_instr & i = emit_op(BC_OP_ncall0_u64 + 4 * args.size() + ncall_variant(ret), {dst});
-        for (size_t k = 0; k < args.size(); k++) i.m_ops[BC_OPND_X0 + k] = args[k];
-        i.m_f = f;
-        return true;
-    }
-
-    void emit_slow_call(uint32_t dst, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
-        bc_site & s = new_site(fn, mod);
-        for (arg const & a : args)
-            s.m_args.push_back(arg_is_irrelevant(a) ? UINT32_MAX : slot(arg_var_id(a)));
-        emit_helper(dst, bc_helpers::call, s);
-    }
-
-    /* the op of an `extern` function, and the address of its C function or of the unboxed version
-       of a compiled function */
-    bc_native_target const & native_target(interpreter::symbol_cache_entry const & sym, name const & fn) {
-        auto it = m_st.m_native_targets.find(sym.m_decl.raw());
-        if (it != m_st.m_native_targets.end()) return it->second;
-        bc_native_target t;
-        t.m_decl = sym.m_decl;
-        if (decl_tag(sym.m_decl) == decl_kind::Extern) {
-            if (optional<std::string> cname = extern_c_name(sym.m_decl)) {
-                t.m_cname = true;
-                t.m_ext_op = m_st.op("ext_" + *cname);
-                if (t.m_ext_op < 0) t.m_addr = lookup_symbol_in_cur_exe(cname->c_str());
-            }
-        } else if (sym.m_native.m_addr) {
-            std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
-            if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
-            t.m_addr = lookup_symbol_in_cur_exe(sym_name.c_str());
-        }
-        return m_st.m_native_targets.emplace(sym.m_decl.raw(), std::move(t)).first->second;
-    }
-
-    void lower_call(uint32_t dst, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
-        auto const & sym = m_interp.lookup_symbol(fn, mod);
-        decl const & d = sym.m_decl;
-        array_ref<param> const & ps = decl_params(d);
-        if (ps.size() != args.size()) unsupported("arity mismatch");
-        if (decl_tag(d) == decl_kind::Extern) {
-            bc_native_target const & t = native_target(sym, fn);
-            if (t.m_cname) {
-                bc_slots xs;
-                bool int_class = type_is_int_class(decl_type(d));
-                for (size_t i = 0; i < ps.size(); i++) {
-                    type t = param_type(ps[i]);
-                    if (t == type::Irrelevant || t == type::Void) continue;
-                    if (!type_is_int_class(t)) int_class = false;
-                    xs.push_back(arg_slot(args[i]));
-                }
-                int o = t.m_ext_op;
-                if (o >= 0) {
-                    bc_instr & i = emit_op(o, {dst});
-                    for (size_t k = 0; k < xs.size(); k++) i.m_ops[BC_OPND_X0 + k] = xs[k];
-                    return;
-                }
-                if (int_class && t.m_addr && try_ncall(dst, t.m_addr, decl_type(d), xs)) return;
-            }
-            if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without op");
-            emit_slow_call(dst, fn, mod, args);
-            return;
-        }
-        if (sym.m_native.m_addr) {
-            // a compiled function: call its unboxed version
-            bool int_class = type_is_int_class(decl_type(d));
-            for (size_t i = 0; i < ps.size(); i++)
-                if (!type_is_int_class(param_type(ps[i]))) int_class = false;
-            if (int_class) {
-                if (void * p = native_target(sym, fn).m_addr) {
-                    bc_slots xs;
-                    for (size_t i = 0; i < ps.size(); i++)
-                        if (param_type(ps[i]) != type::Void) xs.push_back(arg_slot(args[i]));
-                    if (try_ncall(dst, p, decl_type(d), xs)) return;
-                }
-            }
-            emit_slow_call(dst, fn, mod, args);
-            return;
-        }
-        // an interpreted function: lower it as well
-        bc_fn * g = get_fn(d);
-        if (args.size() >= 1 && args.size() <= BC_MAX_CALL_ARGS) {
-            bc_slots xs;
-            for (arg const & a : args) xs.push_back(arg_slot(a));
-            bc_instr & i = emit_n(BC_OP_pcall1, args.size(), {dst, BC_CALLEE_SLOT});
-            for (size_t k = 0; k < xs.size(); k++) i.m_ops[BC_OPND_X0 + k] = xs[k];
-            i.m_callee = g;
-            return;
-        }
-        for (size_t i = 0; i < args.size(); i++) {
-            uint32_t to = BC_CALLEE_SLOT | (i * 8);
-            if (arg_is_irrelevant(args[i])) emit(BC_OP_movi, {to, 1});
-            else emit(BC_OP_mov, {to, slot(arg_var_id(args[i]))});
-        }
-        bc_instr & i = emit(BC_OP_call, {dst, BC_CALLEE_SLOT});
-        i.m_callee = g;
-    }
-
-    /* a closure of a native function or a bytecode function, allocated inline */
-    bool lower_pap(uint32_t dst, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
-        auto const & sym = m_interp.lookup_symbol(fn, mod);
-        decl const & d = sym.m_decl;
-        unsigned arity = decl_params(d).size();
-        size_t extra = 0;
-        if (sym.m_native.m_addr) {
-            bc_instr & ac = emit(BC_OP_alloc_closure, {dst, arity, static_cast<uint32_t>(args.size())});
-            ac.m_k = reinterpret_cast<u64>(sym.m_native.m_addr);
-        } else {
-            if (!closure_ok(d)) return false;
-            bc_fn * g = get_fn(d);
-            unsigned fixed = BC_CLOSURE_FIXED;
-            bc_instr & ac = emit(BC_OP_alloc_closure, {dst, arity + fixed, static_cast<uint32_t>(args.size() + fixed)});
-            ac.m_k = reinterpret_cast<u64>(bc_cstub(arity + fixed));
-            uint32_t t = temp();
-            bc_instr & bx = emit(BC_OP_movk, {t});
-            bx.m_k = reinterpret_cast<u64>(box(g->m_index));
-            emit(BC_OP_store64, {dst, closure_field(0), t});
-            emit(BC_OP_set_ctx, {dst});
-            extra = fixed;
-        }
-        for (size_t k = 0; k < args.size(); k++)
-            emit(BC_OP_store64, {dst, closure_field(k + extra), arg_slot(args[k])});
-        return true;
-    }
-public:
-    /* whether a closure of `d` can enter the bytecode of `d`, see `bc_cstub` */
-    static bool closure_ok(decl const & d) {
-        if (decl_tag(d) != decl_kind::Fun) return false;
-        for (param const & p : decl_params(d))
-            if (type_is_scalar(param_type(p))) return false;
-        return true;
-    }
-private:
-    static uint32_t closure_field(size_t i) { return offsetof(lean_closure_object, m_objs) + 8 * i; }
-
-    void lower_load(uint32_t dst, type ty, name const & fn, b_obj_arg mod) {
-        bc_site & s = new_site(fn, mod);
-        s.m_type = ty;
-        s.m_const_idx = g_bc_num_consts++;
-        emit_helper(dst, bc_helpers::load, s, BC_OP_ldconst).m_ops[1] = s.m_const_idx;
-    }
-
-    void emit_ctor_fields(uint32_t dst, array_ref<arg> const & args) {
-        for (size_t i = 0; i < args.size(); i++)
-            emit(BC_OP_store64, {dst, static_cast<uint32_t>(8 + 8 * i), arg_slot(args[i])});
-    }
-    void emit_alloc_ctor(uint32_t dst, ctor_info const & c) {
-        size_t tag = ctor_info_tag(c).get_small_value();
-        size_t size = ctor_info_size(c).get_small_value();
-        size_t usize = ctor_info_usize(c).get_small_value();
-        size_t ssize = ctor_info_ssize(c).get_small_value();
-        emit(BC_OP_alloc_ctor, {dst, static_cast<uint32_t>(tag), static_cast<uint32_t>(size), static_cast<uint32_t>(usize * 8 + ssize)});
-    }
-
-    bc_op load_op(type t) {
-        switch (t) {
-        case type::Float: case type::UInt64: case type::USize: return BC_OP_load64;
-        case type::Float32: case type::UInt32: return BC_OP_load32;
-        case type::UInt16: return BC_OP_load16;
-        case type::UInt8: return BC_OP_load8;
-        default: unsupported("sproj type");
-        }
-    }
-    bc_op store_op(type t) {
-        switch (t) {
-        case type::Float: case type::UInt64: case type::USize: return BC_OP_store64;
-        case type::Float32: case type::UInt32: return BC_OP_store32;
-        case type::UInt16: return BC_OP_store16;
-        case type::UInt8: return BC_OP_store8;
-        default: unsupported("sset type");
-        }
-    }
-
-    void lower_expr(uint32_t dst, type ty, expr const & e) {
-        if (ty == type::Struct || ty == type::Union) unsupported("struct/union value");
-        switch (expr_tag(e)) {
-        case expr_kind::Ctor: {
-            ctor_info const & c = expr_ctor_info(e);
-            if (ctor_info_size(c).get_small_value() == 0 && ctor_info_usize(c).get_small_value() == 0 &&
-                ctor_info_ssize(c).get_small_value() == 0) {
-                emit_const(dst, reinterpret_cast<u64>(box(ctor_info_tag(c).get_small_value())));
-            } else if (size_t n = expr_ctor_args(e).size(); n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
-                bc_slots xs;
-                for (arg const & a : expr_ctor_args(e)) xs.push_back(arg_slot(a));
-                uint32_t ssz = ctor_info_usize(c).get_small_value() * 8 + ctor_info_ssize(c).get_small_value();
-                bc_instr & in = emit_n(BC_OP_ctor1, n, {dst, static_cast<uint32_t>(ctor_info_tag(c).get_small_value()), ssz});
-                for (size_t k = 0; k < n; k++) in.m_ops[BC_OPND_X0 + k] = xs[k];
-            } else {
-                emit_alloc_ctor(dst, c);
-                emit_ctor_fields(dst, expr_ctor_args(e));
-            }
-            return;
-        }
-        case expr_kind::Reset:
-            emit(BC_OP_reset, {dst, slot(expr_reset_obj(e)), static_cast<uint32_t>(expr_reset_num_objs(e).get_small_value())});
-            return;
-        case expr_kind::Reuse: {
-            uint32_t x = slot(expr_reuse_obj(e));
-            ctor_info const & c = expr_reuse_ctor(e);
-            if (size_t n = expr_reuse_args(e).size(); n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
-                bc_slots xs;
-                for (arg const & a : expr_reuse_args(e)) xs.push_back(arg_slot(a));
-                uint32_t ssz = ctor_info_usize(c).get_small_value() * 8 + ctor_info_ssize(c).get_small_value();
-                uint32_t tc = ctor_info_tag(c).get_small_value() | (expr_reuse_update_header(e) ? 0x100 : 0);
-                bc_instr & in = emit_n(BC_OP_reuse1, n, {dst, x, tc, ssz});
-                for (size_t k = 0; k < n; k++) in.m_ops[BC_OPND_X0 + k] = xs[k];
-                return;
-            }
-            int32_t l_alloc = new_label(), l_done = new_label();
-            emit(BC_OP_br_scalar, {x}).m_label = l_alloc;
-            if (expr_reuse_update_header(e)) emit(BC_OP_set_tag, {x, static_cast<uint32_t>(ctor_info_tag(c).get_small_value())});
-            emit(BC_OP_mov, {dst, x});
-            emit_jmp(l_done);
-            place(l_alloc);
-            emit_alloc_ctor(dst, c);
-            place(l_done);
-            emit_ctor_fields(dst, expr_reuse_args(e));
-            return;
-        }
-        case expr_kind::Proj: {
-            uint32_t x = slot(expr_proj_obj(e)), off = 8 + 8 * expr_proj_idx(e).get_small_value();
-            emit(BC_OP_load64, {dst, x, off});
-            return;
-        }
-        case expr_kind::UProj:
-            emit(BC_OP_load64, {dst, slot(expr_uproj_obj(e)), static_cast<uint32_t>(8 + 8 * expr_uproj_idx(e).get_small_value())});
-            return;
-        case expr_kind::SProj: {
-            size_t off = 8 + 8 * expr_sproj_idx(e).get_small_value() + expr_sproj_offset(e).get_small_value();
-            emit(load_op(ty), {dst, slot(expr_sproj_obj(e)), static_cast<uint32_t>(off)});
-            return;
-        }
-        case expr_kind::FAp:
-            if (expr_fap_args(e).size()) lower_call(dst, expr_fap_fun(e), expr_app_mod(e), expr_fap_args(e));
-            else lower_load(dst, ty, expr_fap_fun(e), expr_app_mod(e));
-            return;
-        case expr_kind::PAp: {
-            if (lower_pap(dst, expr_pap_fun(e), expr_app_mod(e), expr_pap_args(e))) return;
-            bc_site & s = new_site(expr_pap_fun(e), expr_app_mod(e));
-            for (arg const & a : expr_pap_args(e))
-                s.m_args.push_back(arg_is_irrelevant(a) ? UINT32_MAX : slot(arg_var_id(a)));
-            emit_helper(dst, bc_helpers::pap, s);
-            return;
-        }
-        case expr_kind::Ap: {
-            array_ref<arg> const & args = expr_ap_args(e);
-            uint32_t f = slot(expr_ap_fun(e));
-            size_t n = args.size();
-            if (n <= 4) {
-                if (n == 0) unsupported("application without arguments");
-                uint32_t xs[4];
-                for (size_t k = 0; k < n; k++) xs[k] = arg_slot(args[k]);
-                bc_instr & i = emit_n(BC_OP_papply_1, n, {dst, f});
-                for (size_t k = 0; k < n; k++) i.m_ops[BC_OPND_X0 + k] = xs[k];
-            } else {
-                bc_slots ts;
-                for (size_t k = 0; k < n; k++) ts.push_back(temp());
-                for (size_t k = 0; k < n; k++) {
-                    if (arg_is_irrelevant(args[k])) emit(BC_OP_movi, {ts[k], 1});
-                    else emit(BC_OP_mov, {ts[k], slot(arg_var_id(args[k]))});
-                }
-                emit(BC_OP_apply_n, {dst, f, static_cast<uint32_t>(n), ts[0]});
-            }
-            return;
-        }
-        case expr_kind::Box: {
-            uint32_t x = slot(expr_box_obj(e));
-            switch (expr_box_type(e)) {
-            case type::UInt8: case type::UInt16: case type::UInt32: emit(BC_OP_box, {dst, x}); return;
-            case type::UInt64: emit(BC_OP_ext_lean_box_uint64, {dst, 0, 0, 0, 0, x}); return;
-            case type::USize: emit(BC_OP_ext_lean_box_usize, {dst, 0, 0, 0, 0, x}); return;
-            case type::Float: emit(BC_OP_box_float, {dst, x}); return;
-            case type::Float32: emit(BC_OP_box_float32, {dst, x}); return;
-            case type::Struct: case type::Union: unsupported("box struct");
-            default: if (dst != x) emit(BC_OP_mov, {dst, x}); return;
-            }
-        }
-        case expr_kind::Unbox: {
-            uint32_t x = slot(expr_unbox_obj(e));
-            switch (ty) {
-            case type::UInt8: case type::UInt16: case type::UInt32: emit(BC_OP_unbox, {dst, x}); return;
-            case type::UInt64: emit(BC_OP_ext_lean_unbox_uint64, {dst, 0, 0, 0, 0, x}); return;
-            case type::USize: emit(BC_OP_ext_lean_unbox_usize, {dst, 0, 0, 0, 0, x}); return;
-            case type::Float: emit(BC_OP_unbox_float, {dst, x}); return;
-            case type::Float32: emit(BC_OP_unbox_float32, {dst, x}); return;
-            default: unsupported("unbox type");
-            }
-        }
-        case expr_kind::Lit: {
-            lit_val const & l = expr_lit_val(e);
-            switch (lit_val_tag(l)) {
-            case lit_val_kind::Num: {
-                nat const & n = lit_val_num(l);
-                switch (ty) {
-                case type::Float: { double d = lean_float_of_nat(n.raw()); u64 k; memcpy(&k, &d, 8); emit_const(dst, k); return; }
-                case type::Float32: { float f = lean_float32_of_nat(n.raw()); uint32_t k; memcpy(&k, &f, 4); emit_const(dst, k); return; }
-                case type::UInt8: case type::UInt16: case type::UInt32: case type::USize:
-                    emit_const(dst, lean_usize_of_nat(n.raw())); return;
-                case type::UInt64: emit_const(dst, lean_uint64_of_nat(n.raw())); return;
-                case type::Object: case type::Tagged: case type::TObject:
-                    emit_const_obj(dst, n.raw());
-                    if (!is_scalar(n.raw())) emit(BC_OP_inc_ref, {dst});
-                    return;
-                default: unsupported("literal type");
-                }
-            }
-            case lit_val_kind::Str:
-                emit_const_obj(dst, lit_val_str(l).raw());
-                emit(BC_OP_inc_ref, {dst});
-                return;
-            case lit_val_kind::ByteArray:
-                emit_const_obj(dst, lit_val_byte_array(l).raw());
-                emit(BC_OP_inc_ref, {dst});
-                return;
-            case lit_val_kind::Float: emit_const(dst, lit_val_float_bits(l)); return;
-            case lit_val_kind::Float32: emit_const(dst, lit_val_float32_bits(l)); return;
-            }
-            unsupported("literal");
-        }
-        case expr_kind::IsShared: emit(BC_OP_is_shared, {dst, slot(expr_is_shared_obj(e))}); return;
-        case expr_kind::IsTaggedPtr: emit(BC_OP_is_tagged_ptr, {dst, slot(expr_is_tagged_ptr_obj(e))}); return;
-        }
-        unsupported("expression");
-    }
-
-    /* the bytecode function of a tail call target, if it is interpreted */
-    bc_fn * tail_callee(name const & fn, b_obj_arg mod, size_t nargs) {
-        auto const & sym = m_interp.lookup_symbol(fn, mod);
-        if (decl_tag(sym.m_decl) == decl_kind::Extern || sym.m_native.m_addr) return nullptr;
-        if (decl_params(sym.m_decl).size() != nargs) return nullptr;
-        return get_fn(sym.m_decl);
-    }
-
-    void lower_body(fn_body const & b0) {
-        std::reference_wrapper<fn_body const> b(b0);
-        while (true) {
-            m_cur_temps = 0;
-            switch (fn_body_tag(b)) {
-            case fn_body_kind::VDecl: {
-                expr const & e = fn_body_vdecl_expr(b);
-                fn_body const & cont = fn_body_vdecl_cont(b);
-                if (expr_tag(e) == expr_kind::FAp && expr_fap_args(e).size() &&
-                    fn_body_tag(cont) == fn_body_kind::Ret && !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
-                    arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b)) {
-                    array_ref<arg> const & args = expr_fap_args(e);
-                    bc_slots dsts;
-                    for (size_t i = 0; i < args.size(); i++) dsts.push_back(i * 8);
-                    if (expr_fap_fun(e) == m_fn->m_name) {
-                        if (bc_instr * in = emit_move_op(BC_OP_jmp_mov1, dsts, args)) { in->m_label = m_entry_label; return; }
-                        parallel_move(dsts, args);
-                        emit_jmp(m_entry_label);
-                        return;
-                    }
-                    if (bc_fn * g = tail_callee(expr_fap_fun(e), expr_app_mod(e), args.size())) {
-                        if (bc_instr * in = emit_move_op(BC_OP_tailcall_mov1, dsts, args)) { in->m_callee = g; return; }
-                        parallel_move(dsts, args);
-                        emit(BC_OP_tailcall).m_callee = g;
-                        return;
-                    }
-                }
-                if (expr_tag(e) == expr_kind::Proj && fn_body_tag(cont) == fn_body_kind::Inc &&
-                    fn_body_inc_var(cont) == fn_body_vdecl_var(b) && fn_body_inc_val(cont).get_small_value() == 1) {
-                    emit(BC_OP_proj_inc, {slot(fn_body_vdecl_var(b)), slot(expr_proj_obj(e)), static_cast<uint32_t>(8 + 8 * expr_proj_idx(e).get_small_value())});
-                    b = fn_body_inc_cont(cont);
-                    break;
-                }
-                lower_expr(slot(fn_body_vdecl_var(b)), fn_body_vdecl_type(b), e);
-                b = cont;
-                break;
-            }
-            case fn_body_kind::JDecl: {
-                int32_t l = new_label();
-                size_t j = fn_body_jdecl_id(b).get_small_value();
-                if (j >= m_jps.size()) m_jps.resize(j + 1, {-1, nullptr});
-                m_jps[j] = {l, &b.get()};
-                lower_body(fn_body_jdecl_cont(b));
-                place(l);
-                b = fn_body_jdecl_body(b);
-                break;
-            }
-            case fn_body_kind::Set:
-                emit(BC_OP_store64, {slot(fn_body_set_var(b)), static_cast<uint32_t>(8 + 8 * fn_body_set_idx(b).get_small_value()),
-                                 arg_slot(fn_body_set_arg(b))});
-                b = fn_body_set_cont(b);
-                break;
-            case fn_body_kind::SetTag:
-                emit(BC_OP_set_tag, {slot(fn_body_set_tag_var(b)), static_cast<uint32_t>(fn_body_set_tag_cidx(b).get_small_value())});
-                b = fn_body_set_tag_cont(b);
-                break;
-            case fn_body_kind::USet:
-                emit(BC_OP_store64, {slot(fn_body_uset_target(b)), static_cast<uint32_t>(8 + 8 * fn_body_uset_idx(b).get_small_value()),
-                                 slot(fn_body_uset_source(b))});
-                b = fn_body_uset_cont(b);
-                break;
-            case fn_body_kind::SSet: {
-                size_t off = 8 + 8 * fn_body_sset_idx(b).get_small_value() + fn_body_sset_offset(b).get_small_value();
-                emit(store_op(fn_body_sset_type(b)), {slot(fn_body_sset_target(b)), static_cast<uint32_t>(off), slot(fn_body_sset_source(b))});
-                b = fn_body_sset_cont(b);
-                break;
-            }
-            case fn_body_kind::Inc: {
-                // `inc x n c persistent`: field 2 is `c`, the scalar check
-                uint32_t x = slot(fn_body_inc_var(b));
-                size_t n = fn_body_inc_val(b).get_small_value();
-                bool checked = get_bool_field(b.get().raw(), 3);
-                if (n == 1) emit(checked ? BC_OP_inc : BC_OP_inc_ref, {x});
-                else if (n > 1) emit(checked ? BC_OP_inc_n : BC_OP_inc_ref_n, {x, static_cast<uint32_t>(n)});
-                b = fn_body_inc_cont(b);
-                break;
-            }
-            case fn_body_kind::Dec: {
-                uint32_t x = slot(fn_body_dec_var(b));
-                size_t n = fn_body_dec_val(b).get_small_value();
-                bool checked = get_bool_field(b.get().raw(), 3);
-                for (size_t i = 0; i < n; i++) emit(checked ? BC_OP_dec : BC_OP_dec_ref, {x});
-                b = fn_body_dec_cont(b);
-                break;
-            }
-            case fn_body_kind::Del:
-                emit(BC_OP_del, {slot(fn_body_del_var(b))});
-                b = fn_body_del_cont(b);
-                break;
-            case fn_body_kind::Case: {
-                array_ref<alt_core> const & alts = fn_body_case_alts(b);
-                uint32_t x = slot(fn_body_case_var(b));
-                bool scalar = type_is_scalar(fn_body_case_var_type(b));
-                if (alts.size() == 0) { emit(BC_OP_unreachable); return; }
-                // test all alternatives but the last one, which is the fallthrough
-                size_t last = alts.size() - 1;
-                for (size_t i = 0; i < alts.size(); i++)
-                    if (alt_core_tag(alts[i]) == alt_core_kind::Default) { last = i; break; }
-                std::vector<int32_t> labels;
-                for (size_t i = 0; i < last; i++) {
-                    labels.push_back(new_label());
-                    uint32_t tag = ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value();
-                    emit(scalar ? BC_OP_br_eq : BC_OP_br_tag_eq, {x, tag}).m_label = labels[i];
-                }
-                fn_body const & last_body = alt_core_tag(alts[last]) == alt_core_kind::Default
-                    ? alt_core_default_cont(alts[last]) : alt_core_ctor_cont(alts[last]);
-                lower_body(last_body);
-                for (size_t i = 0; i < last; i++) {
-                    place(labels[i]);
-                    lower_body(alt_core_ctor_cont(alts[i]));
-                }
-                return;
-            }
-            case fn_body_kind::Ret: {
-                arg const & a = fn_body_ret_arg(b);
-                if (arg_is_irrelevant(a)) emit(BC_OP_reti, {1});
-                else emit(BC_OP_ret, {slot(arg_var_id(a))});
-                return;
-            }
-            case fn_body_kind::Jmp: {
-                size_t j = fn_body_jmp_jp(b).get_small_value();
-                if (j >= m_jps.size() || !m_jps[j].second) unsupported("unknown join point");
-                bc_slots dsts;
-                for (param const & p : fn_body_jdecl_params(*m_jps[j].second)) dsts.push_back(slot(param_var(p)));
-                if (bc_instr * in = emit_move_op(BC_OP_jmp_mov1, dsts, fn_body_jmp_args(b))) { in->m_label = m_jps[j].first; return; }
-                parallel_move(dsts, fn_body_jmp_args(b));
-                emit_jmp(m_jps[j].first);
-                return;
-            }
-            case fn_body_kind::Unreachable:
-                emit(BC_OP_unreachable);
-                return;
-            }
-        }
-    }
-
-    void lower_fn(bc_fn * f) {
-        m_fn = f;
-        m_jps.clear();
-        m_max_temps = m_cur_temps = 0;
-        decl const & d = f->m_decl;
-        array_ref<param> const & ps = decl_params(d);
-        f->m_num_params = ps.size();
-        try {
-            if (decl_tag(d) != decl_kind::Fun) unsupported("not a function");
-            for (size_t i = 0; i < ps.size(); i++) {
-                if (param_var(ps[i]).get_small_value() != i + 1) unsupported("parameter numbering");
-                (void)param_type(ps[i]);
-            }
-            m_num_vars = decl_max_var(d).get_small_value();
-            // the stacks are checked in `bc_interp_enter` and `pcallN`
-            m_entry_label = new_label();
-            place(m_entry_label);
-            lower_body(decl_fun_body(d));
-            // the frame ends with the return record of `pcallN`
-            f->m_frame_bytes = (m_num_vars + m_max_temps) * 8 + BC_RECORD;
-            if (f->m_frame_bytes > BC_MAX_FRAME) unsupported("frame size");
-        } catch (bc_unsupported &) {
-            to_interp_thunk(f);
-        } catch (exception &) {
-            to_interp_thunk(f);
-        }
-    }
-
-    /* the code of a function that the lowering does not support: it calls the tree interpreter */
-    void to_interp_thunk(bc_fn * f) {
-        f->m_supported = false;
-        m_code.clear();
-        m_label_pos.clear();
-        m_num_vars = std::max<unsigned>(f->m_num_params, 1);
-        bc_site & s = new_site(f->m_name, box(0));
-        s.m_callee = f;
-        emit_helper(0, bc_helpers::interp, s);
-        emit(BC_OP_ret, {0});
-        f->m_frame_bytes = m_num_vars * 8;
-    }
-
-    /* -----------------------------------------------------------------------------------------
-       Encoding */
-    uint32_t resolve(bc_fn * f, uint32_t v) {
-        return (v & BC_CALLEE_SLOT) ? f->m_frame_bytes + (v & ~BC_CALLEE_SLOT) : v;
-    }
-
-    static uint32_t operand_mask(uint16_t op) { return bc_op_masks[op]; }
-
-    /* the bytecode of `f`: per instruction the op, then one word per operand of the op */
-    void encode(bc_fn * f) {
-        size_t n = m_code.size();
-        std::vector<int32_t> word_of(n + 1, -1);
-        std::vector<bool> fall(n, false);
-        // a jump to the next instruction disappears
-        for (size_t i = n; i-- > 0;) {
-            bc_instr const & in = m_code[i];
-            if (in.m_op != BC_OP_jmp) continue;
-            size_t to = m_label_pos[in.m_label];
-            bool ft = to > i;
-            for (size_t k = i + 1; ft && k < to; k++) ft = fall[k];
-            fall[i] = ft;
-        }
-        size_t w = 0;
-        for (size_t i = 0; i < n; i++) {
-            word_of[i] = w;
-            if (!fall[i]) w += BC_OPW + __builtin_popcount(operand_mask(m_code[i].m_op));
-        }
-        word_of[n] = w;
-        f->m_bc.resize(w);
-        uint32_t * out = f->m_bc.data();
-        for (size_t i = 0; i < n; i++) {
-            if (fall[i]) continue;
-            bc_instr & in = m_code[i];
-            in.m_ops[BC_OPND_E] = f->m_frame_bytes;
-            uint32_t mask = operand_mask(in.m_op);
-            bc_write_op(out, in.m_op);
-            out += BC_OPW;
-            for (uint32_t m = mask; m; m &= m - 1) {
-                unsigned h = __builtin_ctz(m);
-                uint32_t v;
-                if (h < BC_NUM_OPERANDS) v = resolve(f, in.m_ops[h]);
-                else if (h == BC_OPND_K) { v = f->m_consts.size(); f->m_consts.push_back(in.m_k); }
-                else if (h == BC_OPND_F) { v = f->m_consts.size(); f->m_consts.push_back(reinterpret_cast<u64>(in.m_f)); }
-                else if (h == BC_OPND_FN) v = in.m_callee->m_index;
-                else if (h == BC_OPND_TARGET) v = static_cast<uint32_t>(word_of[m_label_pos[in.m_label]] - word_of[i]);
-                else lean_unreachable();
-                *out++ = v;
-            }
-        }
-        bc_publish_bc(f);
-    }
-
-public:
-    bc_lowering(interpreter & i, bc_state & st): m_interp(i), m_st(st) {}
 
     /* the bytecode of `f` */
     void link(bc_fn * f) {
         if (f->m_linked) return;
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
-        m_code.swap(m_st.m_code_buf);
-        m_label_pos.swap(m_st.m_label_buf);
-        lower_fn(f);
-        encode(f);
-        m_code.clear();
-        m_label_pos.clear();
-        m_code.swap(m_st.m_code_buf);
-        m_label_pos.swap(m_st.m_label_buf);
+        flet<bc_lowering *> set(m_st.m_lowering, this);
+        m_st.m_num_words = 0;
+        m_st.m_consts.clear();
+        if (!lean_bc_lower(f->m_decl.to_obj_arg())) {
+            decl_fun_body(f->m_decl); // throws if there is no body
+            throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(f->m_decl) << "', its IR is not supported or it has too many variables");
+        }
+        f->m_bc.assign(m_st.m_words.begin(), m_st.m_words.begin() + m_st.m_num_words);
+        f->m_consts = m_st.m_consts;
+        bc_publish_bc(f);
     }
 };
 
-/* the bytecode function of `d`, linked; `nullptr` if `d` stays with the tree interpreter */
-bc_fn * bc_get(interpreter & interp, decl const & d) {
-    if (!g_bc_stack) {
-        try { bc_stack(); } catch (exception &) { return nullptr; } // the tree interpreter needs no value stack
-    }
-    std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
-    bc_lowering c(interp, *g_bc);
-    bc_fn * f = c.get_fn(d);
-    c.link(f);
-    return f->m_supported ? f : nullptr;
+/* The functions that `Lean.IR.BytecodeLower` calls. They run in `bc_lowering::link`. */
+__attribute__((noinline)) static void bc_grow_words() { g_bc->m_words.resize(2 * g_bc->m_words.size() + 1024); }
+extern "C" object * lean_bc_word(uint32_t w) {
+    if (LEAN_UNLIKELY(g_bc->m_num_words == g_bc->m_words.size())) bc_grow_words();
+    g_bc->m_words[g_bc->m_num_words++] = w;
+    return box(0);
+}
+extern "C" object * lean_bc_const(uint64_t v) {
+    lean_bc_word(g_bc->m_consts.size());
+    g_bc->m_consts.push_back(v);
+    return box(0);
+}
+extern "C" uint32_t lean_bc_num_words() { return g_bc->m_num_words; }
+extern "C" uint32_t lean_bc_word_at(uint32_t i) { return g_bc->m_words[i]; }
+extern "C" object * lean_bc_patch(uint32_t i, uint32_t w) { g_bc->m_words[i] = w; return box(0); }
+extern "C" object * lean_bc_shrink(uint32_t n) { g_bc->m_num_words = n; return box(0); }
+extern "C" object * lean_bc_symbol(b_obj_arg fn, b_obj_arg mod) { return g_bc->m_lowering->symbol(TO_REF(name, fn), mod); }
+extern "C" uint32_t lean_bc_fn_index(b_obj_arg d) { return g_bc->m_lowering->fn_index(TO_REF(decl, d)); }
+extern "C" uint64_t lean_bc_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg args) {
+    bc_site & s = g_bc->m_lowering->site(TO_REF(name, fn), mod);
+    for (size_t i = 0; i < lean_array_size(args); i++) s.m_args.push_back(lean_unbox_uint32(lean_array_get_core(args, i)));
+    return reinterpret_cast<uint64_t>(&s);
+}
+extern "C" uint64_t lean_bc_const_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
+    bc_site & s = g_bc->m_lowering->site(TO_REF(name, fn), mod);
+    s.m_type = to_type(ty);
+    s.m_const_idx = g_bc_num_consts++;
+    return reinterpret_cast<uint64_t>(&s);
+}
+extern "C" uint32_t lean_bc_const_index(uint64_t site) { return reinterpret_cast<bc_site *>(site)->m_const_idx; }
+extern "C" uint64_t lean_bc_cstub_addr(uint32_t arity) { return reinterpret_cast<uint64_t>(bc_cstub(arity)); }
+extern "C" uint64_t lean_bc_helper_addr(uint8_t h) {
+    u64 (*const fs[])(u64, u64 *) = { bc_helpers::call, bc_helpers::load };
+    return reinterpret_cast<uint64_t>(fs[h]);
 }
 
-object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args) {
-    if (!bc_lowering::closure_ok(d)) return nullptr;
+value bc_call(interpreter & interp, decl const & d, value const * args) {
+    bc_init();
     bc_fn * f;
     {
         std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
-        if (g_bc_num_fns >= BC_MAX_FNS) return nullptr;
+        bc_lowering c(interp, *g_bc);
+        f = c.get_fn(d);
+        c.link(f);
+    }
+    bc_entry_scope scope;
+    u64 * fp = scope.fp();
+    for (size_t i = 0; i < f->m_num_params; i++) fp[i] = args[i].m_num;
+    return value(bc_run(f, fp));
+}
+
+void forget_region(char const * begin, char const * end) {
+    bc_state * st = __atomic_load_n(&g_bc, __ATOMIC_ACQUIRE);
+    if (!st) return;
+    std::lock_guard<std::recursive_mutex> lock(st->m_mutex);
+    auto lo = st->m_freeable.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
+    auto hi = st->m_freeable.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(end)));
+    for (auto it = lo; it != hi; ++it) {
+        auto f = st->m_fns.find(*it);
+        if (f != st->m_fns.end()) {
+            g_bc_fn_table[f->second->m_index] = nullptr;
+            delete f->second;
+            st->m_fns.erase(f);
+        }
+        st->m_symbols.erase(*it);
+    }
+    st->m_freeable.erase(lo, hi);
+}
+
+/* see `Lean.IR.BytecodeConst` */
+bool bc_eval_const(decl const & d, value & r) {
+    object * b = decl_fun_body(d).raw();
+    if (!lean_bc_can_eval(b)) return false;
+    u64 * s = bc_stack();
+    u64 fp = s[0], top = fp + 8 * decl_max_var(d).get_small_value();
+    if ((top & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT) bc_stack_overflow();
+    flet<u64> frame(s[0], top); // calls overwrite their arguments at `top` only after they have read them
+    r = value(lean_bc_eval_const(fp, top, b));
+    return true;
+}
+extern "C" uint64_t lean_bc_eval_load(uint64_t, b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) { return bc_helpers::eval_load(fn, mod, ty); }
+extern "C" uint64_t lean_bc_eval_call(b_obj_arg fn, b_obj_arg mod, uint64_t args, uint64_t n) { return bc_helpers::eval_call(fn, mod, args, n); }
+extern "C" uint64_t lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, uint64_t args, uint64_t n) { return bc_helpers::eval_pap(fn, mod, args, n); }
+
+object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args) {
+    bc_init();
+    bc_fn * f;
+    {
+        std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
         f = bc_lowering(interp, *g_bc).get_fn(d);
     }
-    if (f->m_linked && !f->m_supported) return nullptr;
     unsigned fixed = BC_CLOSURE_FIXED;
     unsigned arity = decl_params(d).size() + fixed;
     object * cls = alloc_closure(bc_cstub(arity), arity, n + fixed);
@@ -1028,26 +465,15 @@ object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object 
 }
 
 /* the first call of the function of `rt` on the frame `fp`, see the `link` op: it links the function
-   and enters its code, or runs the call in the tree interpreter if the current interpreter has another
-   context than the one that created the function */
+   and enters its code */
 extern "C" u64 bc_link_call(bc_rt * rt, u64 * fp) {
     bc_fn * f = g_bc_fn_table[rt - bc_rt_table];
-    interpreter * cur = g_interpreter;
-    if (cur && bc_helpers::same_context(*cur, f)) {
-        {
-            std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
-            bc_lowering c(*cur, *g_bc);
-            c.link(f);
-        }
-        return bc_run(f, fp);
+    {
+        std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
+        bc_lowering c(*g_interpreter, *g_bc);
+        c.link(f);
     }
-    size_t n = f->m_num_params;
-    value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value) + 1));
-    for (size_t i = 0; i < n; i++) vals[i] = value(fp[i]);
-    bc_stack()[0] = reinterpret_cast<u64>(fp); // the arguments are copied, so nested frames can start at `fp`
-    // bytecode runs in the context of an interpreter, see `bc_call_closure`
-    lean_assert(cur);
-    return bc_helpers::call_decl(*cur, f, vals);
+    return bc_run(f, fp);
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -1063,18 +489,6 @@ u64 bc_helpers::call(u64 site, u64 * fp) {
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
     for (size_t i = 0; i < n; i++) vals[i] = site_arg(s, fp, i);
     return g_interpreter->call_values(s.m_fn, s.m_mod.raw(), vals, n).m_num;
-}
-
-u64 bc_helpers::call_decl(interpreter & i, bc_fn * f, value const * vals) {
-    return i.call_decl_values(f->m_decl, vals, f->m_num_params).m_num;
-}
-
-u64 bc_helpers::interp(u64 site, u64 * fp) {
-    bc_site & s = to_site(site);
-    bc_fn * f = s.m_callee;
-    value * vals = static_cast<value *>(LEAN_ALLOCA(f->m_num_params * sizeof(value) + 1));
-    for (size_t i = 0; i < f->m_num_params; i++) vals[i] = value(fp[i]);
-    return g_interpreter->call_decl_values(f->m_decl, vals, f->m_num_params).m_num;
 }
 
 void bc_helpers::sync_consts(interpreter & i, u64 * hdr) {
@@ -1105,18 +519,10 @@ u64 bc_helpers::load(u64 site, u64 *) {
     return v.m_num;
 }
 
-u64 bc_helpers::pap(u64 site, u64 * fp) {
-    bc_site & s = to_site(site);
-    size_t n = s.m_args.size();
-    object ** args = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1));
-    for (size_t i = 0; i < n; i++) args[i] = site_arg(s, fp, i).m_obj;
-    return reinterpret_cast<u64>(g_interpreter->mk_pap(s.m_fn, s.m_mod.raw(), n, args));
-}
-
 object * bc_helpers::call_closure(bc_fn * f, elab_environment const & env, options const & opts, object * const * args, size_t n) {
     interpreter * cur = g_interpreter;
     if (cur && is_eqp(cur->m_env, env) && is_eqp(cur->m_opts, opts)) return bc_call_closure_core(f, args, n);
-    return interpreter::with_interpreter<object *>(env, opts, f->m_name, [&](interpreter &) {
+    return interpreter::with_interpreter<object *>(env, opts, decl_fun_id(f->m_decl), [&](interpreter &) {
         return bc_call_closure_core(f, args, n);
     });
 }
@@ -1124,8 +530,4 @@ object * bc_helpers::call_closure(bc_fn * f, elab_environment const & env, optio
 void bc_helpers::set_closure_ctx(interpreter & i, object * cls) {
     closure_set(cls, 1, i.m_env.to_obj_arg());
     closure_set(cls, 2, i.m_opts.to_obj_arg());
-}
-
-bool bc_helpers::same_context(interpreter & i, bc_fn * f) {
-    return is_eqp(i.m_env, f->m_env) && is_eqp(i.m_opts, f->m_opts);
 }

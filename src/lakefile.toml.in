@@ -70,6 +70,7 @@ defaultFacets = ["static", "static.export"]
 [[lean_lib]]
 name = "Lean"
 defaultFacets = ["static", "static.export"]
+moreLeancArgs = [${LEAN_LIB_LEANC_ARGS_TOML}]
 globs = [
   # Library root
   "Lean",

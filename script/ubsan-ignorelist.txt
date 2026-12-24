@@ -1,0 +1,4 @@
+# The interpreter loop calls native functions with integer parameters through function pointers that take
+# objects.
+[function]
+src:*/Lean/Compiler/IR/BytecodeLoop.c

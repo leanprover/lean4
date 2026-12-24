@@ -464,6 +464,19 @@ if(LEAN_LTO)
   set(LEAN_LTO_CC_FLAGS "-flto=thin -ffat-lto-objects")
 endif()
 
+# Tail-duplicate the dispatch of the interpreter loop in `Lean.Compiler.IR.BytecodeLoop`.
+set(BYTECODE_LOOP_FLAGS "-mllvm -tail-dup-pred-size=1000 -mllvm -tail-dup-succ-size=1000")
+include(CheckCSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS "${BYTECODE_LOOP_FLAGS}")
+# Do not link: the compiler of a release build does not find the C library on every host.
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+check_c_source_compiles("int main(void) { return 0; }" HAVE_BYTECODE_LOOP_FLAGS)
+unset(CMAKE_REQUIRED_FLAGS)
+unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
+if(NOT HAVE_BYTECODE_LOOP_FLAGS)
+  set(BYTECODE_LOOP_FLAGS "")
+endif()
+
 if(LEAN_BOLT)
   if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
     message(FATAL_ERROR "LEAN_BOLT is only supported on Linux")
@@ -594,6 +607,9 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
   string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,-soname=libleanshared.so")
   if(LEAN_LTO)
     string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--fat-lto-objects -Wl,--lto-O3")
+    # with ThinLTO, the link step generates the machine code
+    string(REGEX REPLACE "-mllvm ([^ ]+)" "-Wl,-mllvm,\\1" BYTECODE_LOOP_LINKER_FLAGS "${BYTECODE_LOOP_FLAGS}")
+    string(APPEND LEANSHARED_LINKER_FLAGS " ${BYTECODE_LOOP_LINKER_FLAGS}")
   endif()
   if(LEAN_BOLT)
     # BOLT can only reorder functions in binaries that retain their static relocations
@@ -1334,6 +1350,7 @@ string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_INTERNAL_FLAGS "${LEANC_INTERN
 
 toml_escape("${LEAN_EXTRA_OPTS}" LEAN_EXTRA_OPTS_TOML)
 toml_escape("${LEANC_EXTRA_CC_FLAGS} ${LEAN_LTO_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
+toml_escape("${BYTECODE_LOOP_FLAGS}" LEAN_LIB_LEANC_ARGS_TOML)
 # These are passed as untraced arguments because they include the sysroot path.
 # However, as they are untraced, Lake will not invalidate build artifacts if the sysroot changes.
 # As such, care must be taken when changing sysroots. Locally, artifacts can be manually cleaned via

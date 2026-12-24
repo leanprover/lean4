@@ -273,6 +273,10 @@ jobs:
             const isPr = "${{ github.event_name }}" == "pull_request";
             const isPushToMaster = "${{ github.event_name }}" == "push" && "${{ github.ref_name }}" == "master";
             const chonk = ${{ steps.runner-fallback.outputs.use-runner }};
+            // PRs from forks must not use the self-hosted runners, which kill such jobs. A deleted
+            // fork has no head repo and counts as a fork.
+            const isFork = isPr && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}";
+            const chonkRelease = isFork ? "nscloud-ubuntu-24.04-amd64-8x16" : ["self-hosted", "chonk-release"];
             let matrix = [
               /* TODO: to be updated to new LLVM
               {
@@ -290,7 +294,7 @@ jobs:
               {
                 // portable release build: use channel with older glibc (2.26)
                 "name": "Linux release",
-                "os": large ? (stamped ? ["self-hosted", "chonk-release"] : chonk) : "ubuntu-latest",
+                "os": large ? (stamped ? chonkRelease : chonk) : "ubuntu-latest",
                 "release": stamped,
                 // Unstamped builds are published too (`pr-release.yml`, `grove.yml`), so always pack
                 // and upload the artifact.
@@ -308,8 +312,11 @@ jobs:
                 "llvm-url": "https://github.com/leanprover/lean-llvm/releases/download/23.1.3-1/lean-llvm-x86_64-linux-gnu.tar.zst",
                 "prepare-llvm": "../script/prepare-llvm-linux.sh lean-llvm*",
                 "binary-check": "ldd -v",
-                // Bolt requires LBR perf information which is available on stamped runners only
-                "bolt": large && stamped,
+                // Bolt requires LBR perf information which is available on the `chonk-release`
+                // runner only
+                "bolt": large && stamped && !isFork,
+                // We only want LTO in release mode
+                "lto": large && stamped,
                 // We are not warning-free yet on all platforms, start with Linux
                 // A stamped build would reject the `.olean`s the cache holds from other commits, so
                 // it neither enables the cache for the build nor transfers it.
@@ -356,8 +363,8 @@ jobs:
                 // * `verif` only checks proofs, which takes over 7 minutes under the sanitizers
                 // * vcgenSepLogic is too big
                 // * do_scaling is too big
-                // * rawTermRoundtrip runs out of memory
-                "CTEST_OPTIONS": "-E 'StackOverflow|interactive|async_select_channel|9366|elab/grind|pkg/|lake/|kernelMaxRecDepth|bench/|elab/try_|treeMap2|docparse/|async_|^verif$|vcgenSepLogic|do_scaling|rawTermRoundtrip'"
+                // * rawTermRoundtrip, sym_arith_ground and sym_arith_module run out of memory
+                "CTEST_OPTIONS": "-E 'StackOverflow|interactive|async_select_channel|9366|elab/grind|pkg/|lake/|kernelMaxRecDepth|bench/|elab/try_|treeMap2|docparse/|async_|^verif$|vcgenSepLogic|do_scaling|rawTermRoundtrip|sym_arith_ground|sym_arith_module.lean'"
               },
               {
                 "name": "Linux tsanitize",

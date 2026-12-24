@@ -76,6 +76,7 @@ option(SPLIT_STACK "SPLIT_STACK" OFF)
 option(LLVM "LLVM" OFF)
 option(STRIP_BINARIES "Strip produced binaries" ON)
 option(LEAN_BOLT "Link libleanshared for post-link optimization with llvm-bolt (Linux only)" OFF)
+option(LEAN_LTO "Optimize the Lean libraries and the runtime in libleanshared with ThinLTO" OFF)
 
 # When ON we include githash in the version string
 option(USE_GITHASH "GIT_HASH" ON)
@@ -451,6 +452,18 @@ else()
   message(WARNING "Disabling LLVM support")
 endif()
 
+if(LEAN_LTO)
+  if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
+    message(FATAL_ERROR "LEAN_LTO is only supported on Linux")
+  endif()
+  if(NOT USE_LAKE)
+    message(FATAL_ERROR "LEAN_LTO requires USE_LAKE")
+  endif()
+  # We use ThinLTO to remain scalable
+  # We use fat LTO objects so ThinLTO has more optimization opportunities
+  set(LEAN_LTO_CC_FLAGS "-flto=thin -ffat-lto-objects")
+endif()
+
 if(LEAN_BOLT)
   if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
     message(FATAL_ERROR "LEAN_BOLT is only supported on Linux")
@@ -579,6 +592,9 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
   string(APPEND LEANSHARED_2_LINKER_FLAGS " -Wl,-soname=libleanshared_2.so")
   string(APPEND LEANSHARED_3_LINKER_FLAGS " -Wl,-soname=libleanshared_3.so")
   string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,-soname=libleanshared.so")
+  if(LEAN_LTO)
+    string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--fat-lto-objects -Wl,--lto-O3")
+  endif()
   if(LEAN_BOLT)
     # BOLT can only reorder functions in binaries that retain their static relocations
     string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--emit-relocs")
@@ -1246,6 +1262,18 @@ if(STAGE GREATER 0 AND NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten" AND NOT CMAKE_
   )
 endif()
 
+if(LEAN_LTO)
+  # When installing/packaging for release we strip the fat LTO bitcode out to not blow up install size.
+  install(
+    CODE "
+    file(GLOB _lean_archives \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/lean/*.a\")
+    foreach(_archive IN LISTS _lean_archives)
+      execute_process(COMMAND \"${CMAKE_OBJCOPY}\" --remove-section=.llvm.lto \"\${_archive}\" COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+  "
+  )
+endif()
+
 # symlink source into expected installation location for go-to-definition, if file system allows it
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/src)
 # get rid of all files in `src/lean` that may have been loaded from the cache
@@ -1334,7 +1362,7 @@ string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_CC "${LEANC_CC}")
 string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_INTERNAL_FLAGS "${LEANC_INTERNAL_FLAGS}")
 
 toml_escape("${LEAN_EXTRA_OPTS}" LEAN_EXTRA_OPTS_TOML)
-toml_escape("${LEANC_EXTRA_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
+toml_escape("${LEANC_EXTRA_CC_FLAGS} ${LEAN_LTO_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
 # These are passed as untraced arguments because they include the sysroot path.
 # However, as they are untraced, Lake will not invalidate build artifacts if the sysroot changes.
 # As such, care must be taken when changing sysroots. Locally, artifacts can be manually cleaned via

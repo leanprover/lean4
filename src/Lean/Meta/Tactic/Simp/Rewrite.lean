@@ -629,15 +629,14 @@ It uses the `seval` theorems and simprocs.
 def seval (e : Expr) : SimpM Result := do
   let m ← mkSEvalMethods
   let ctx ← mkSEvalContext
-  let cacheSaved := (← get).cache
   let usedTheoremsSaved := (← get).usedTheorems
   try
     withReader (fun _ => m.toMethodsRef) do
     withTheReader Simp.Context (fun _ => ctx) do
-    modify fun s => { s with cache := {}, usedTheorems := {} }
-    simp e
+    modify fun s => { s with usedTheorems := {} }
+    withFreshCache <| simp e
   finally
-    modify fun s => { s with cache := cacheSaved, usedTheorems := usedTheoremsSaved }
+    modify fun s => { s with usedTheorems := usedTheoremsSaved }
 
 /--
 Try to unfold ground term in the ground/symbolic evaluator.

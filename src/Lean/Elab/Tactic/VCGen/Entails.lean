@@ -61,12 +61,12 @@ def refoldHimpUpperAdjoint? (goal : MVarId) (rhs : Expr) :
     VCGenM (Option (MVarId × Expr)) :=
   rhs.withApp fun head args => do
     unless head.isConstOf ``Lean.Order.PreservesSup.upperAdjoint do return none
-    let some slice := args[2]? | return none
+    let some slice := args[4]? | return none
     unless slice.isAppOf ``Lean.Order.meet do return none
-    let some Q := args[3]? | return none
-    let himp ← mkAppNS (← mkConstS ``Lean.Order.himp head.constLevels!)
-      #[args[0]!, args[1]!, slice.appArg!, Q]
-    let rhs' ← mkAppNS himp (args.extract 4 args.size)
+    let some Q := args[5]? | return none
+    let himp ← mkAppNS (← mkConstS ``Lean.Order.himp (head.constLevels!.take 1))
+      #[args[0]!, args[2]!, slice.appArg!, Q]
+    let rhs' ← mkAppNS himp (args.extract 6 args.size)
     let target ← goal.getType
     let newTarget ← mkAppNS target.getAppFn (target.getAppArgs.set! 3 rhs')
     return some (← goal.replaceTargetDefEqFast newTarget, rhs')

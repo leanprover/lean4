@@ -194,6 +194,12 @@ def fileName (p : FilePath) : Option String :=
     | none        => p.toString
   if lastPart.isEmpty || lastPart == "." || lastPart == ".." then none else some lastPart
 
+private def stem (fname : String) : String :=
+  match posOfLastAscii fname (· == extSeparator.toUInt8) |>.map String.Pos.offset with
+  | some ⟨0⟩ => fname
+  | some pos => String.Pos.Raw.extract fname 0 pos
+  | none     => fname
+
 /--
 Extracts the stem (non-extension) part of `p.fileName`.
 
@@ -207,11 +213,7 @@ Examples:
  * `("files/picture.jpg" : System.FilePath).fileStem = some "picture"`
 -/
 def fileStem (p : FilePath) : Option String :=
-  p.fileName.map fun fname =>
-    match posOfLastAscii fname (· == extSeparator.toUInt8) |>.map String.Pos.offset with
-    | some ⟨0⟩ => fname
-    | some pos => String.Pos.Raw.extract fname 0 pos
-    | none     => fname
+  p.fileName.map stem
 
 /--
 Extracts the extension part of `p.fileName`.
@@ -243,6 +245,22 @@ def withFileName (p : FilePath) (fname : String) : FilePath :=
   | none => ⟨fname⟩
   | some p => p / fname
 
+private def setExtension (p : FilePath) (ext : String) (replace : Bool) : FilePath :=
+  match p.fileName with
+  | none => p
+  | some fname =>
+    let base := if replace then stem fname else fname
+    let dirSize := p.toString.utf8ByteSize - fname.utf8ByteSize
+    -- Rejoining can change the separator on Windows, and a child of "/" is joined with "//".
+    if isWindows || dirSize == 1 then
+      p.withFileName (appendExt base)
+    else if base.utf8ByteSize == fname.utf8ByteSize then
+      ⟨appendExt p.toString⟩
+    else
+      ⟨appendExt (String.Pos.Raw.extract p.toString 0 ⟨dirSize + base.utf8ByteSize⟩)⟩
+where
+  appendExt (s : String) := if ext.isEmpty then s else s ++ "." ++ ext
+
 /--
 Appends the extension `ext` to a path `p`.
 
@@ -252,9 +270,7 @@ Appends the extension `ext` to a path `p`.
 Unlike `System.FilePath.withExtension`, this does not remove any existing extension.
 -/
 def addExtension (p : FilePath) (ext : String) : FilePath :=
-  match p.fileName with
-  | none => p
-  | some fname => p.withFileName (if ext.isEmpty then fname else fname ++ "." ++ ext)
+  p.setExtension ext false
 
 /--
 Replaces the current extension in a path `p` with `ext`, adding it if there is no extension. If the
@@ -270,9 +286,7 @@ Examples:
 * `("files/archive.tar.gz" : System.FilePath).withExtension "xz" = ⟨"files.tar.xz"⟩`
 -/
 def withExtension (p : FilePath) (ext : String) : FilePath :=
-  match p.fileStem with
-  | none => p
-  | some stem => p.withFileName (if ext.isEmpty then stem else stem ++ "." ++ ext)
+  p.setExtension ext true
 
 /--
 Splits a path into a list of individual file names at the platform-specific path separator.

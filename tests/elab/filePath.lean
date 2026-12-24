@@ -73,3 +73,13 @@ def testParentAcrossOS (p : FilePath) (windowsParent : Option String) (unixParen
 #guard FilePath.extension "α/.目录" == none
 #guard FilePath.extension "🚀." == some ""
 #guard FilePath.extension "α.β/γ" == none
+
+private def checkExtensions (p : FilePath) (ext : String) : Bool :=
+  let setName := fun (name : Option String) =>
+    match name with
+    | some f => p.withFileName (if ext.isEmpty then f else f ++ "." ++ ext)
+    | none => p
+  p.addExtension ext == setName p.fileName && p.withExtension ext == setName p.fileStem
+
+#guard ["", ".", "..", "a/.", "/", "/x", "a/", "a.b/c", "a//c.d", "C:\\α", "a/b:c", "🚀"].all fun p =>
+  ["", "txt", "a/b", "α.β"].all fun ext => checkExtensions p ext

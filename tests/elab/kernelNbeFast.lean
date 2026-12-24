@@ -64,8 +64,7 @@ run_meta do
     throwError "expected fewer allocations than the unfused machine, got {fast} vs {baseline}"
 
   -- Populate every slot with the same valid entry to force a collision independently of the hash.
-  let entry : Fast.Entry ctx :=
-    ⟨``argOrder, 0, Fast.compile ctx ``argOrder 0, Fast.compile_eq ctx ``argOrder 0⟩
+  let entry : Fast.Entry ctx := ⟨``argOrder, 0, Fast.compile ctx ``argOrder 0, rfl⟩
   let table : Fast.Table ctx := Array.replicate (Fast.emptyTable ctx).size (some entry)
   let .eval .. := (Fast.resolve table ``argOrder 0).1.run [] | throwError "missed definition"
   let .stuck := (Fast.resolve table ``argOrder 1).1.run [] | throwError "accepted wrong arity"
@@ -99,8 +98,7 @@ run_meta do
     unless evalBool ctx.env e == .true && Machine.evalBool ctx.env e == .true do
       throwError "unexpected result for {e}"
   let k := fun (v : Value) => Action.done v
-  let branch : Fast.Selector.Branch ctx k :=
-    ⟨``Color.red, .done (.ctor ``Color.red []), fun _ _ => rfl⟩
+  let branch : Fast.Selector.Branch ctx k := ⟨``Color.red, .done (.ctor ``Color.red []), rfl⟩
   let table := Array.replicate Fast.Selector.tableSize.toNat (some branch)
   let .done (.ctor ``Color.cyan []) := Fast.Selector.lookup k table (.ctor ``Color.cyan [])
     | throwError "branch cache returned an entry for a different constructor"

@@ -12,6 +12,7 @@ import Init.Data.Array.Bootstrap
 import all Init.System.ST
 import all Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Compiler
+import all Lean.Kernel.Nbe.CompilerProofs
 import all Lean.Kernel.Nbe.Machine
 import all Lean.Kernel.Nbe.MachineProofs
 

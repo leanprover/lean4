@@ -1876,8 +1876,35 @@ extern "C" LEAN_EXPORT object * lean_string_append(object * s1, object * s2) {
     return r;
 }
 
+// Compare `[0, sz)` using two overlapping end loads; requires `sizeof(T) <= sz <= 2 * sizeof(T)`.
+template <typename T>
+static inline bool mem_eq_ends(char const * p1, char const * p2, size_t sz) {
+    lean_assert(sizeof(T) <= sz && sz <= 2 * sizeof(T));
+    T a1, a2, b1, b2;
+    memcpy(&a1, p1, sizeof(T));
+    memcpy(&a2, p2, sizeof(T));
+    memcpy(&b1, p1 + sz - sizeof(T), sizeof(T));
+    memcpy(&b2, p2 + sz - sizeof(T), sizeof(T));
+    return ((a1 ^ a2) | (b1 ^ b2)) == 0;
+}
+
+// Inline short-string comparison (`sz <= 16`) to avoid `memcmp` call overhead in string equality
+// and `lean_name_eq` (which inlines `lean_string_eq_cold`).
+static inline bool string_bytes_eq_short(char const * p1, char const * p2, size_t sz) {
+    lean_assert(sz <= 16);
+    if (sz >= 8) return mem_eq_ends<uint64_t>(p1, p2, sz);
+    if (sz >= 4) return mem_eq_ends<uint32_t>(p1, p2, sz);
+    if (sz >= 2) return mem_eq_ends<uint16_t>(p1, p2, sz);
+    return sz == 0 || p1[0] == p2[0];
+}
+
 extern "C" LEAN_EXPORT bool lean_string_eq_cold(b_lean_obj_arg s1, b_lean_obj_arg s2) {
-    return std::memcmp(lean_string_cstr(s1), lean_string_cstr(s2), lean_string_size(s1)) == 0;
+    size_t sz = lean_string_size(s1);
+    char const * p1 = lean_string_cstr(s1);
+    char const * p2 = lean_string_cstr(s2);
+    if (LEAN_LIKELY(sz <= 16))
+        return string_bytes_eq_short(p1, p2, sz);
+    return std::memcmp(p1, p2, sz) == 0;
 }
 
 extern "C" LEAN_EXPORT bool lean_sarray_eq_cold(b_lean_obj_arg a1, b_lean_obj_arg a2) {

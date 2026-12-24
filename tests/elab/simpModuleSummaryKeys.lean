@@ -6,6 +6,17 @@ import Lean
 
 open Lean Meta
 
+example (consts : ImportedConsts ConstantInfo)
+    (mods : Array (Option SimpModuleSummary × Array (ScopedEnvExtension.Entry SimpEntry))) :
+    ImportedDeclKeyedMap.ofModules' consts
+      (mods.map fun (idx?, _) => idx?.map (·.owned) |>.getD #[])
+      (mods.filterMap (·.1)) (·.foreign) =
+    ImportedDeclKeyedMap.ofModules consts
+      (mods.map fun (idx?, _) => (idx?.map (·.owned) |>.getD #[], #[]))
+      ((mods.filterMap (·.1)).map (·.foreign, #[])) := by
+  rw [ImportedDeclKeyedMap.ofModules'_eq_ofModules, Array.map_map]
+  rfl
+
 private def summary (i : Nat) : Option SimpModuleSummary :=
   if i % 6 == 0 then
     some { (default : SimpModuleSummary) with

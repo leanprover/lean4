@@ -412,11 +412,29 @@ structure SortElem (cands : Array (Nat × ConstTrie α)) where
   idx : Nat
   c : {c // IsCandChild cands c}
 
-/--
-Before sorting a wide node, group its children approximately by the low bits of their key hashes.
-A bucket can be skipped if it contains just one child or if all its modules share an import.
-Collisions can only force extra work. Use a power of two with at least four buckets per child.
+/-!
+## Filtering children before sorting
+
+When checking imports for duplicate declarations, we can skip a name prefix if only one module
+contributes to it or if some direct import already checked all contributing modules together.
+Bit `i` of `covered[m]` means that direct import `i` loaded module `m` at the required visibility
+level or higher. For example, suppose our direct imports are `A` and `B`. If `A` covers `X` and
+`Y`, while `B` covers `Y` and `Z`, the masks for `X`, `Y` and `Z` are `01`, `11` and `10` in
+binary. Only `X` and `Z` still need to be checked against each other.
+
+At a wide node, a linear pass identifies many such prefixes before we sort the children.
+We group children into buckets by the low bits of their key hashes and use one byte per bucket.
+The low seven bits record the intersection of the children's coverage masks. The high bit lets
+us recognize a singleton even when the child has no coverage bits among the first seven.
+Only children in buckets whose byte is zero need to be sorted.
+
+Two children with the same key always land in the same bucket, so the singleton flag is clear.
+If their coverage masks are disjoint, the intersection is zero. Discarding higher coverage bits
+and including unrelated children through hash collisions can only clear bits. We may therefore
+sort extra children, but we never discard an unchecked duplicate.
 -/
+
+/-- Use a power of two with at least four buckets per child. -/
 @[inline] def bucketCount (total : Nat) : Nat :=
   1 <<< (total.log2 + 3)
 

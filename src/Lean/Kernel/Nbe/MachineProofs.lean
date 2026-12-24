@@ -50,20 +50,33 @@ theorem same_eq {e f : Expr} {n : Nat} (h : small n e) (hf : small n f)
         simp only [same, beq_iff_eq] at g
         rw [g]
 
+theorem beq_key (x y : Key) : (x == y) = x.same y := by
+  cases x <;> cases y <;> rfl
+
 instance : LawfulBEq Key where
   eq_of_beq := by
     intro x y he
-    cases x <;> cases y <;> try contradiction
+    induction x generalizing y <;> cases y <;> try contradiction
     · exact congrArg Key.fresh (beq_iff_eq.mp he)
     · exact congrArg Key.recent (beq_iff_eq.mp he)
     · rename_i e h f hf
       cases same_eq h hf he
       rfl
+    · rename_i e h x ih f hf y
+      change (matchesExpr e f h && x.same y) = true at he
+      obtain ⟨he, hy⟩ := Bool.and_eq_true _ _ |>.mp he
+      cases same_eq h hf he
+      cases ih (y := y) ((beq_key _ _).trans hy)
+      rfl
   rfl := by
     intro x
-    cases x with
+    induction x with
     | fresh i | recent i => exact beq_self_eq_true i
     | fixed e h => exact same_refl h
+    | app f h x ih =>
+      change (matchesExpr f f h && x.same x) = true
+      rw [← beq_key]
+      exact Bool.and_eq_true _ _ |>.mpr ⟨same_refl h, ih⟩
 
 attribute [local instance 5] instDecidableEqOfLawfulBEq
 
@@ -97,7 +110,7 @@ theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size :
       split at hw
       · unfold reservedSlots; unfold recentSlots initialSlots at *; omega
       · contradiction
-  | fixed e _ =>
+  | fixed | app =>
     exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (reservedSlots size)))
       (by unfold reservedSlots; omega)
 
@@ -140,7 +153,7 @@ theorem Value.entry_get {size : Nat} {key : Key} {entry v : Value}
     cases h
     rw [Value.entry, ite_eq_right (by simp [hp.2]), hp.1]
     rfl
-  case recent | fixed =>
+  case recent | fixed | app =>
     split at h <;> try contradiction
     cases h
     subst key

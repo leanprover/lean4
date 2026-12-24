@@ -19,7 +19,8 @@ We only observe constructors and literals. In particular there is no quotation p
 
 `eval` evaluates demands recursively and caches results for demands with no
 pending arguments. A key identifies either a dynamic binding or a small closed
-application. Dynamic bindings can be found in a recent window or in the main
+application. A short chain of calls can be identified by the functions and the
+argument they share. Dynamic bindings can be found in a recent window or in the main
 table. Eviction can affect fuel exhaustion, so the cache size is explicit.
 
 `Lean.Kernel.Nbe.MachineProofs` proves properties of cache lookup and fuel consumption.
@@ -67,12 +68,27 @@ inductive Key where
   | fresh (id : Nat)
   | recent (id : Nat)
   | fixed (e : Expr) (ok : small 6 e)
+  | app (f : Expr) (ok : small 6 f) (arg : Key)
 
+@[inline] def Key.sameBase : Key → Key → Bool
+  | .fresh i, .fresh j | .recent i, .recent j => i == j
+  | .fixed e ok, .fixed f _ => matchesExpr e f ok
+  | _, _ => false
+
+def Key.same : Key → Key → Bool
+  | .app f ok x, .app g _ y => matchesExpr f g ok && x.same y
+  | a, b => a.sameBase b
+
+-- The hot dynamic probes can compare IDs without allocating keys.
 @[inline] instance : BEq Key where
   beq
-    | .fresh i, .fresh j | .recent i, .recent j => i == j
-    | .fixed e ok, .fixed f _ => matchesExpr e f ok
-    | _, _ => false
+    | .app f ok x, .app g _ y => matchesExpr f g ok && x.same y
+    | a, b => a.sameBase b
+
+def Key.hash : Key → UInt64
+  | .fresh i | .recent i => i.toUInt64
+  | .fixed e _ => e.hash
+  | .app f _ x => mixHash f.hash x.hash
 
 @[inline] def keyFor (id : Nat) (e : Expr) (empty : Bool) : Key :=
   if empty && e.isApp then
@@ -103,6 +119,7 @@ inductive Value where
   | saved (id : Nat) (v : Value)
   | recent (id : Nat) (v : Value)
   | fixed (e : Expr) (ok : small 6 e) (v : Value)
+  | app (f : Expr) (ok : small 6 f) (arg : Key) (v : Value)
 
 inductive Action where
   | stuck
@@ -117,6 +134,39 @@ structure Context where
 
 @[inline] def local? {α : Type} (locals : Array α) (i : Nat) : Option α :=
   if h : i < locals.size then some (getElem locals (locals.size - 1 - i) (by omega)) else none
+
+-- Unary operations on a loop variable often have a new input every iteration.
+-- Give partially applied functions a shorter wait before sharing their results.
+@[inline] def shareCall (id : Nat) (f : Expr) (k : Nat) (xs : Array Closure) : Bool :=
+  k < 1024 || id - k ≥ (if f.isConst then 16 else 6) || xs.isEmpty
+
+-- Look through two delayed arguments at most. A repeated call such as f (g x)
+-- can have fresh bindings for both applications and still share the binding of x.
+def callKey (id : Nat) (e : Expr) (locals : Array Closure) : Nat → Key
+  | 0 => keyFor id e locals.isEmpty
+  | n+1 =>
+    match e with
+    | .app f (.bvar i) =>
+      if h : small 6 f then
+        match local? locals i with
+        | some (.thunk k g xs) =>
+          if shareCall id f k xs then .app f h (callKey k g xs n)
+          else .fresh id
+        | some (.mk g _) =>
+          if hg : small 6 g then .app f h (.fixed g hg) else .fresh id
+        | _ => .fresh id
+      else .fresh id
+    | _ => keyFor id e locals.isEmpty
+
+@[inline] def withBindingKey {α : Type} (id : Nat) (e : Expr) (locals : Array Closure)
+    (k : Key → α) : α :=
+  match e with
+  | .app f (.bvar _) =>
+    if f.hasLooseBVars then k (.fresh id) else k (callKey id e locals 2)
+  | _ => k (keyFor id e locals.isEmpty)
+
+@[inline] def bindingKey (i : Nat) (e : Expr) (locals : Array Closure) : Key :=
+  withBindingKey i e locals id
 
 -- Keep the innermost binders in their original order, so no indices need shifting.
 @[inline] def trim (e : Expr) (locals : Array Closure) : Array Closure :=
@@ -387,7 +437,7 @@ structure Heap where
 def emptyHeap : Heap := ⟨Array.replicate capacity .empty, 1⟩
 
 -- Keep closed applications separate from dynamically allocated bindings.
-def fixedSlots : Nat := 128
+def fixedSlots : Nat := 4096
 
 @[inline] def reservedSlots (size : Nat) := min fixedSlots (size / 4)
 
@@ -452,20 +502,23 @@ inductive Hint where
   | .recent k =>
     if window size = 0 then reservedSlots size + k % (size - reservedSlots size)
     else reservedSlots size + initialSlots + k % recentSlots
+  -- The low word suffices for the small table and avoids allocating a large Nat.
+  | .app f _ arg => (mixHash f.hash arg.hash).toUInt32.toNat % max 1 (reservedSlots size)
   | .fixed e _ => e.hash.toNat % max 1 (reservedSlots size)
 
 @[inline] def direct (size : Nat) (key : Key) (v : Value) : Bool :=
   match v with
-  | .empty | .saved .. | .recent .. | .fixed .. => false
+  | .app .. | .empty | .saved .. | .recent .. | .fixed .. => false
   | _ => match key with
     | .fresh i => i < dynamicSlots size
-    | .fixed .. | .recent .. => false
+    | .app .. | .fixed .. | .recent .. => false
 
 -- Store the payload of the key in the cache marker itself.
 @[inline] def box (k : Key) (v : Value) :=
   match k with
   | .fresh i => Value.saved i v
   | .recent i => Value.recent i v
+  | .app f h x => Value.app f h x v
   | .fixed e h => Value.fixed e h v
 
 @[inline] def Value.entry (size : Nat) (key : Key) (v : Value) :=
@@ -475,6 +528,7 @@ inductive Hint where
   | .empty => none
   | .saved i v => if k == .fresh i && !direct size k v then some v else none
   | .recent i v => if k == .recent i then some v else none
+  | .app f h x v => if k == .app f h x then some v else none
   | .fixed e h v => if k == .fixed e h then some v else none
   | v => if direct size k v then some v else none
 
@@ -486,7 +540,7 @@ inductive Hint where
   else cache.setIfInBounds (slot cache.size key) (.entry cache.size key v)
 
 @[inline] def Closure.key : Closure → Key
-  | .thunk key e locals => keyFor key e locals.isEmpty
+  | .thunk key e locals => bindingKey key e locals
   | _ => .fresh 0
 
 @[inline] def stepWith (ctx : Context) (get : Key → Option Value) (c : Closure)
@@ -497,7 +551,7 @@ inductive Hint where
   | .thunk key e locals =>
     let body := Closure.mk e locals
     if args.isEmpty then
-      if let some v := probeKey get (keyFor key e locals.isEmpty) then .done v else .eval body []
+      if let some v := probeKey get (bindingKey key e locals) then .done v else .eval body []
     else .eval body args
   -- The kernel expands the data field into an array of UInt8.ofNat applications.
   | .byteList b i =>

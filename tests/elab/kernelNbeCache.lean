@@ -298,9 +298,10 @@ run_meta do
       let cache := save (Array.replicate size .empty) key .empty
       let some .empty := lookup cache key | throwError "empty value treated as an empty cell"
       let fixed := keyFor 1 (mkNatLit 17) true
-      for inner in [Key.fresh 12, .recent 12, fixed] do
+      let app := bindingKey 7 (mkApp (mkConst ``Nat.succ) (mkBVar 0)) #[.mk (mkRawNatLit 17) #[]]
+      for inner in [Key.fresh 12, .recent 12, fixed, app] do
         let v := box inner (.nat (.lit 10))
-        for outer in [key, .recent i, fixed] do
+        for outer in [key, .recent i, fixed, app] do
           let cache := save cache outer v
           let some w := lookup cache outer | throwError "nested entry treated as a cache key"
           unless ptrEq v w do throwError "unwrapped a nested entry"
@@ -318,3 +319,64 @@ run_meta do
         unless hit.isSome == (size > 0 && i != 0) do throwError "wrong binding at {size}, {i}"
         if let some w := hit then
           unless ptrEq v w do throwError "lost the stored value"
+
+-- Two copies of f (g x) need only agree on the binding of x. The remaining
+-- locals, the two intermediate bindings and their de Bruijn indices may differ.
+run_meta do
+  let root := fun i => Closure.thunk i (mkApp (mkConst ``Nat.succ) (mkBVar 0)) #[.nat (.lit i)]
+  let call := fun id f i xs => Closure.thunk id (mkApp f (mkBVar i)) xs
+  let f := mkConst ``Nat.succ
+  let g := mkApp (mkConst ``Nat.add) (mkRawNatLit 2)
+  let a := call 20 f 0 #[call 12 g 0 #[root 5]]
+  let b := call 21 f 1 #[call 13 g 1 #[root 5, root 6], root 7]
+  unless a.key == b.key do throwError "missed a repeated call under a binder"
+  let cache := save (Array.replicate 1 .empty) a.key (.nat (.lit 9))
+  let some (.nat (.lit 9)) := lookup cache b.key | throwError "failed to reuse a call"
+  for c in [call 22 f 0 #[call 14 g 0 #[root 6]], call 22 g 0 #[call 12 g 0 #[root 5]],
+      call 22 f 0 #[call 14 f 0 #[root 5]], call 22 f 0 #[root 5],
+      call 22 f 1 #[root 5], call 22 (mkBVar 1) 0 #[root 5, root 6]] do
+    unless (lookup cache c.key).isNone do throwError "aliased unrelated calls"
+  let closed := fun id n => Closure.thunk id (mkApp f (mkRawNatLit n)) #[]
+  let d := call 24 g 0 #[closed 18 42]
+  let e := call 25 g 0 #[closed 19 42]
+  let z := call 26 g 0 #[closed 19 43]
+  unless d.key == e.key && d.key != z.key do throwError "bad closed argument key"
+  let raw := fun i n => call i g 0 #[.mk (mkRawNatLit n) #[]]
+  unless (raw 30 17).key == (raw 31 17).key && (raw 30 17).key != (raw 31 18).key do
+    throwError "incorrect key for a literal argument"
+  let localFn := fun id n => call id f 0 #[.mk (mkBVar 0) #[.nat (.lit n)]]
+  unless (localFn 32 17).key != (localFn 33 18).key do throwError "forgot a captured local"
+
+-- A stream of short-lived calls should not evict the earlier shared computation.
+run_meta do
+  let arg := fun i => Closure.thunk i (mkApp (mkConst ``Nat.succ) (mkBVar 0)) #[.nat (.lit i)]
+  let ref := fun i x => Closure.thunk i (mkApp (mkConst ``Nat.succ) (mkBVar 0)) #[arg x]
+  let x := ref 42 17
+  let y := ref 20000 17
+  let mut cache := save (Array.replicate 8192 .empty) x.key (.nat (.lit 19))
+  for i in [2000:16000] do
+    cache := save cache (ref (i+10) i).key (.nat (.lit (i+2)))
+  let some (.nat (.lit 19)) := lookup cache y.key | throwError "evicted shared call"
+
+def countSteps (n : Nat) := n.rec (motive := fun _ => Nat) 0 fun _ i => Nat.succ i
+
+def repeated (x : Nat) : Bool :=
+  let y := countSteps x
+  Nat.beq y (countSteps x)
+
+def distinct (x : Nat) : Bool :=
+  let y := countSteps x
+  Nat.beq y (countSteps (Nat.succ x))
+
+-- The budget covers one traversal. The second call occurs under the binder for y.
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let x := mkApp (mkConst ``Nat.succ) (mkRawNatLit 80)
+  let e := mkApp (mkConst ``repeated) x
+  unless evalBool env e 1200 (cacheSize := 0) == .undef do
+    throwError "the test no longer needs sharing"
+  for size in [1, 8192] do
+    unless evalBool env e 1200 (cacheSize := size) == .true do
+      throwError "recomputed a call under a binder"
+    unless evalBool env (mkApp (mkConst ``distinct) x) 3000 (cacheSize := size) == .false do
+      throwError "confused two inputs under a binder"

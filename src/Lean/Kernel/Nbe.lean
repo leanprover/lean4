@@ -85,8 +85,8 @@ inductive Target where
 
 -- Limit the number of machine steps between opportunities to poll the kernel.
 -- The other recursive calls are structural, just as in `enter`.
-def dispatch (ctx : Context) (table : Table ctx) {limit : Nat}
-    (e : Expr) (locals : Array Closure) (args : Args) (n next : Nat)
+def dispatch (ctx : @& Context) (table : Table ctx) {limit : Nat}
+    (e : @& Expr) (locals : Array Closure) (args : Args) (n next : Nat)
     (h : n ≤ limit) : Block ctx limit :=
   if limit - n ≥ 16 then ⟨n, next, enter ctx e locals args, table, h⟩ else
   match e with
@@ -139,7 +139,7 @@ inductive Frames where
   | _ => Frames.other key p k rest
 
 -- Absent slots are empty. Materialize them on the first write outside the initial prefix.
-def initial (size : Nat) : Cache := Array.replicate (min size 512) .empty
+def initial (size : Nat) : Cache := Array.replicate (min size (fixedSlots + 512)) .empty
 
 -- Passing `read size xs` as `get` lets the machine steps use the partially allocated cache.
 @[inline] def read (size : Nat) (xs : Cache) (key : Key) : Option Value := do
@@ -156,7 +156,7 @@ def initial (size : Nat) : Cache := Array.replicate (min size 512) .empty
   match key with
   | .fresh i => readDynamic size xs i
   | .fixed e ok => readFixed size xs e ok
-  | .recent _ => read size xs key
+  | .app .. | .recent _ => read size xs key
 
 -- Fill in place so the new slots do not require a separate temporary array.
 def fill (xs : Cache) : Nat → Cache
@@ -182,12 +182,15 @@ def store (size : Nat) (xs : Cache) (key : Key) (v : Value) : Cache :=
   else
     inline <| store size xs (.recent i) v
 
--- Only a dynamic key outside the initial prefix can move between regions on a hit.
-@[inline] def storeHit (size : Nat) (xs : Cache) (key : Key) (p : Hint) (next : Nat)
+-- Only dynamic bindings outside the initial prefix can move on a hit.
+-- Carry the index through the probe so we never reconstruct an application key.
+@[inline] def refreshIndex : Key → Nat
+  | .fresh i => i
+  | _ => 0
+
+@[inline] def storeHit (size : Nat) (xs : Cache) (i : Nat) (p : Hint) (next : Nat)
     (v : Value) : Cache :=
-  match key with
-  | .fresh i => if i < initialSlots then xs else storeBinding size xs i p next v
-  | _ => xs
+  if i < initialSlots then xs else storeBinding size xs i p next v
 
 -- Bypass construction of the intermediate eval action on a miss.
 @[inline] def resumeThunk (ctx : Context) (table : Table ctx) (e : Expr)
@@ -196,21 +199,23 @@ def store (size : Nat) (xs : Cache) (key : Key) (v : Value) : Cache :=
   | 0 => ⟨0, next, .stuck, table, Nat.le_refl 0⟩
   | n+1 => dispatch ctx table e locals args n next (Nat.le_succ n)
 
-@[inline] def probe (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Bool)
-    (k : Value → Action) (ks : Frames) : Sum Frames Value :=
-  if empty && e.isApp then
-    if h : small 6 e then apply (.fixed e h) else apply (.fresh id)
-  else apply (.fresh id)
+inductive Probe where
+  | miss (fs : Frames)
+  | hit (v : Value) (refresh : Nat)
+
+@[inline] def probe (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (locals : Array Closure)
+    (k : Value → Action) (ks : Frames) : Probe :=
+  withBindingKey id e locals apply
 where
   @[inline] apply (key : Key) :=
     match readKey size cache key with
-    | none => Sum.inl (Frames.push key (hint e) k ks)
-    | some v => Sum.inr v
+    | none => .miss (Frames.push key (hint e) k ks)
+    | some v => .hit v (refreshIndex key)
 
 @[inline] def fetch (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
-    (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n next : Nat) : Block ctx n :=
+    (key : Nat) (e : @& Expr) (locals : Array Closure) (args : Args) (n next : Nat) : Block ctx n :=
   if args.isEmpty then
-    match readKey size xs (keyFor key e locals.isEmpty) with
+    match readKey size xs (bindingKey key e locals) with
     | some v => ⟨n, next, .done v, table, Nat.le_refl n⟩
     | none => resumeThunk ctx table e locals args n next
   else resumeThunk ctx table e locals args n next
@@ -261,13 +266,13 @@ where
       | 0 => return none
       | n+1 =>
         if let .thunk id e locals := c then
-          match probe size cache id e locals.isEmpty k ks with
-          | .inr v => match n with
+          match probe size cache id e locals k ks with
+          | .hit v i => match n with
             | 0 => return none
             | n+1 =>
-              let xs := storeHit size cache (keyFor id e locals.isEmpty) (hint e) next v
+              let xs := storeHit size cache i (hint e) next v
               execute ctx poll size count n (k v) ks xs table next
-          | .inl fs =>
+          | .miss fs =>
             let b := resumeThunk ctx table e locals [] n next
             execute ctx poll size count b.left b.action fs cache b.table b.next
         else

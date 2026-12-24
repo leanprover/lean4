@@ -295,13 +295,13 @@ theorem storeBinding_eq (size : Nat) (xs : Cache) (i : Nat) (p : Hint) (next : N
 
 theorem storeHit_eq {size : Nat} {xs : Cache} {key : Key} {v : Value} (p : Hint) (next : Nat)
     (h : probeKey (lookup (expand size xs)) key = some v) :
-    expand size (storeHit size xs key p next v) = save (expand size xs) (place key p next v) v := by
+    expand size (storeHit size xs (refreshIndex key) p next v) = save (expand size xs) (place key p next v) v := by
   cases key with
   | fresh i =>
     by_cases hi : i < initialSlots
     · simp [probeKey, hi] at h
-      simp [storeHit, hi, place, save_hit h]
-    · simp only [storeHit, hi, ↓reduceIte, storeBinding_eq]
+      simp [refreshIndex, storeHit, hi, place, save_hit h]
+    · simp only [refreshIndex, storeHit, hi, ↓reduceIte, storeBinding_eq]
   | _ => exact (save_hit h).symm
 
 def expandResult (size : Nat) : Result → Result
@@ -327,16 +327,19 @@ theorem readKey_eq (size : Nat) (xs : Cache) (key : Key) :
     readKey size xs key = probeKey (read size xs) key := by
   cases key <;> rfl
 
-theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (empty : Bool)
+theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (locals : Array Closure)
     (k : Value → Action) (ks : Frames) :
-    probe size cache id e empty k ks =
-      let key := keyFor id e empty
+    probe size cache id e locals k ks =
+      let key := bindingKey id e locals
       match probeKey (read size cache) key with
-      | none => Sum.inl (Frames.push key (hint e) k ks)
-      | some v => Sum.inr v := by
-  unfold probe keyFor
-  split <;> try rfl
-  split <;> rfl
+      | none => Probe.miss (Frames.push key (hint e) k ks)
+      | some v => Probe.hit v (refreshIndex key) := by
+  have eq (k : Key → Probe) :
+      withBindingKey id e locals k = k (bindingKey id e locals) := by
+    unfold bindingKey withBindingKey
+    split <;> first | rfl | split <;> rfl
+  simp only [probe, eq, probe.apply, readKey_eq]
+  cases probeKey (read size cache) (bindingKey id e locals) <;> rfl
 
 theorem fetch_eq (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
     (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n : Nat)
@@ -347,7 +350,7 @@ theorem fetch_eq (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
   cases args with
   | nil =>
     simp only [fetch, readKey_eq, stepWith, List.isEmpty_nil, ↓reduceIte]
-    cases probeKey (read size xs) (keyFor key e locals.isEmpty) with
+    cases probeKey (read size xs) (bindingKey key e locals) with
     | none => exact resumeThunk_eq ..
     | some => rfl
   | cons => exact resumeThunk_eq ..
@@ -446,7 +449,7 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
           · rename_i id e locals
             simp only [probe_eq, read_eq, stepWith, List.isEmpty_nil, ↓reduceIte, Closure.key,
               Closure.hint]
-            generalize keyFor id e locals.isEmpty = key
+            generalize bindingKey id e locals = key
             cases hv : probeKey (lookup (expand size cache)) key with
             | none =>
               let b := resumeThunk ctx table e locals [] n next
@@ -462,7 +465,7 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
               cases n with
               | zero => exact ret none
               | succ n =>
-                have hh := ih n (k v) ks (storeHit size cache key (hint e) next v)
+                have hh := ih n (k v) ks (storeHit size cache (refreshIndex key) (hint e) next v)
                   table next (Nat.le_of_succ_le hn)
                 rw [storeHit_eq _ _ hv] at hh
                 exact hh

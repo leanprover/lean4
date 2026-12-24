@@ -229,6 +229,15 @@ Reduce `e` until we get an irreducible term (modulo current reducibility setting
 is a bad key (see comment at `isBadKey`).
 We use this method instead of `reduce` for root terms at `pushArgs`. -/
 private partial def reduceUntilBadKey (e : Expr) : MetaM Expr := do
+  -- With projection reduction disabled (as in `simp`'s index), unfolding a structure
+  -- projection stops at a `.proj`, so we can reuse the `whnf` cache across lookups.
+  -- A partial application would unfold to a lambda, a bad root key.
+  if (← getConfig).proj matches .no then
+    if let .const n _ := e.getAppFn then
+      if let some info ← getProjectionFnInfo? n then
+        unless info.fromClass do
+          if e.getAppNumArgs ≤ info.numParams then return e
+          return ← whnf e
   let e ← step e
   match e.etaExpandedStrict? with
   | some e => reduceUntilBadKey e
@@ -491,6 +500,8 @@ def getMatchN (d : DiscrTree α) (es : Array Expr) : MetaM (Array α) :=
   Similar to `getMatch`, but returns solutions that are prefixes of `e`.
   We store the number of ignored arguments in the result.-/
 partial def getMatchWithExtra (d : DiscrTree α) (e : Expr) : MetaM (Array (α × Nat)) := do
+  -- In particular, `simp only` usually has empty simproc trees.
+  if d.root.isEmpty then return #[]
   let (k, result) ← getMatchCore d e
   let result := result.map (·, 0)
   if !e.isApp then

@@ -1130,6 +1130,15 @@ static inline b_lean_obj_res lean_array_uget_borrowed(b_lean_obj_arg a, size_t i
    Since the size fits in a scalar Nat, so do the index and its successor. */
 static inline size_t lean_unbox_bounded_idx(b_lean_obj_arg i) {
     assert(lean_is_scalar(i));
+    /* Lean erases the proof that the index is in bounds. These assumptions let
+       the C compiler use two consequences of that proof after inlining.
+       For example, the partition loop in Array.qpartition reads as[k] and
+       then recurs with k + 1.
+
+       The scalar tag tells the compiler that lean_dec(k) is a no-op and that
+       lean_nat_add can skip the case where k is a big Nat. The tag alone still
+       allows k == LEAN_MAX_SMALL_NAT. Since k < as.size <= LEAN_MAX_SMALL_NAT,
+       the compiler can also eliminate the overflow path for k + 1. */
     LEAN_ASSUME(((size_t)i & 1) == 1);
     size_t idx = lean_unbox(i);
     assert(idx < LEAN_MAX_SMALL_NAT);

@@ -1,5 +1,5 @@
 module
-meta import all Lean.Compiler.LCNF.EmitC
+meta import Lean.Compiler.LCNF.EmitUtil
 
 /-! Check ownership transfer only for reads and writes of the same array slot. -/
 
@@ -29,7 +29,21 @@ set_option compiler.postponeCompile false
   let zs := ys.set i x
   (v, zs)
 
+@[noinline] public def reuseValue (xs : Array Nat) (i : Nat) (h : i < xs.size) :=
+  let v := xs[i]
+  (v, xs.set i v)
+
 run_meta do
-  let c ← emitC (← getMainModule)
-  unless (c.splitOn "lean_array_set_core(").length == 4 do
-    throwError "expected transfers for modify, set and uset"
+  for name in [``change, ``natural, ``machine, ``otherSlot, ``otherArray, ``reuseValue] do
+    let (_, sigs) ← collectUsedDecls #[name]
+    let calls := sigs.map (·.name)
+    let natIndex := name == ``change || name == ``natural
+    let usizeIndex := name == ``machine
+    unless calls.contains ``Array.ensureExclusive == (natIndex || usizeIndex) &&
+           calls.contains ``Array.setExclusiveNoDec == natIndex &&
+           calls.contains ``Array.usetExclusiveNoDec == usizeIndex do
+      throwError "unexpected array operations in {name}: {calls}"
+    if natIndex || usizeIndex then
+      let get := if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed
+      unless calls.contains get do
+        throwError "expected a borrowed read in {name}"

@@ -47,6 +47,39 @@ structure State where
 abbrev M := StateRefT State CompilerM
 
 /--
+An owned array read increments the element's reference count and a write to the same slot
+decrements it. Obtain an exclusive array first, then transfer the slot's reference to the
+reader with a borrowed read and a write that skips the decrement. This also works when
+obtaining exclusivity copies the array, since the copy owns its own reference to the element.
+-/
+def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
+    Option (CompilerM (Code .impure)) := do
+  let .fap get #[.erased, .fvar xs, .fvar i, .erased] := read.value | none
+  guard (get == ``Array.getInternal || get == ``Array.uget)
+  -- Array.modify inserts a scalar placeholder between the read and the write.
+  let (placeholder?, k) := match k with
+    | .let d rest =>
+      match d.value with
+      | .ctor info #[] => if info.isScalar then (some d, rest) else (none, k)
+      | _ => (none, k)
+    | _ => (none, k)
+  let .let write rest := k | none
+  let .fap put #[.erased, .fvar ys, .fvar j, .fvar v, .erased] := write.value | none
+  let natIndex := get == ``Array.getInternal
+  guard (xs == ys && i == j && v != read.fvarId)
+  guard (put == (if natIndex then ``Array.set else ``Array.uset))
+  return do
+    let arr ← mkLetDecl (← mkFreshBinderName `xs) write.type
+      (.fap ``Array.ensureExclusive #[.erased, .fvar xs])
+    let get := if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed
+    let put := if natIndex then ``Array.setExclusiveNoDec else ``Array.usetExclusiveNoDec
+    let read ← read.updateValue (.fap get #[.erased, .fvar arr.fvarId, .fvar i, .erased])
+    let write ← write.updateValue (.fap put #[.erased, .fvar arr.fvarId, .fvar i, .fvar v, .erased])
+    let k := Code.let write rest
+    let k := if let some d := placeholder? then .let d k else k
+    return .let arr (.let read k)
+
+/--
 Coalesce inc/dec operations within individual basic blocks.
 -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
@@ -72,8 +105,10 @@ where
         return .dec fvarId s.decTotal[fvarId]! check persistent objs? k
       else
         return k
-    | .let _ k =>
+    | .let decl k =>
       let k ← go k
+      if let some exchange := coalesceArrayExchange? decl k then
+        return ← exchange
       return code.updateCont! k
     | .jp decl k =>
       let value ← decl.value.coalesceRC

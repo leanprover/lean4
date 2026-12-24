@@ -801,8 +801,6 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   | .let decl k =>
     if ← isTailCall code then
       emitTailCall decl
-    else if let some action := emitArrayExchange? decl k then
-      emitBasicBlock (← action)
     else
       emitLetDecl decl
       emitBasicBlock k
@@ -832,35 +830,6 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   | .jmp fvarId args => emitJmp fvarId args
   | .unreach .. => emitUnreach
 where
-  /--
-  Transfer the slot's reference directly to the result of an owned read followed by a write.
-  The exclusive array owns that reference even if obtaining it required copying the array.
-  -/
-  emitArrayExchange? (decl : LetDecl .impure) (k : Code .impure) :
-      Option (EmitM (Code .impure)) := do
-    let .fap get #[.erased, .fvar xs, .fvar i, .erased] := decl.value | none
-    guard (get == ``Array.getInternal || get == ``Array.uget)
-    -- Array.modify inserts a scalar placeholder between the read and the write.
-    let (placeholder?, k) := match k with
-      | .let d rest =>
-        match d.value with
-        | .ctor info #[] => if info.isScalar then (some d, rest) else (none, k)
-        | _ => (none, k)
-      | _ => (none, k)
-    let .let set rest := k | none
-    let .fap put #[.erased, .fvar ys, .fvar j, .fvar v, .erased] := set.value | none
-    let natIndex := get == ``Array.getInternal
-    guard (xs == ys && i == j && v != decl.fvarId)
-    guard (put == (if natIndex then ``Array.set else ``Array.uset))
-    return do
-      if let some d := placeholder? then emitLetDecl d
-      emit set.binderName; emit " = "; emitCApp1 "lean_ensure_exclusive_array" xs; emitLn ";"
-      let idx ← EmitToString.toEmitString i
-      let idx := if natIndex then "lean_unbox_bounded_idx(" ++ idx ++ ")" else idx
-      emit decl.binderName; emit " = "; emitCApp2 "lean_array_get_core" set.binderName idx; emitLn ";"
-      emitCApp3 "lean_array_set_core" set.binderName idx v; emitLn ";"
-      return rest
-
   emitInc (fvarId : FVarId) (n : Nat) (check : Bool) : EmitM Unit := do
     if n == 1 then
       let incFn := if check then "lean_inc" else "lean_inc_ref"

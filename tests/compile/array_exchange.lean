@@ -20,6 +20,9 @@ module
 @[noinline] def nested (xs : Array (Array Nat)) (i x : Nat) :=
   xs.modify i fun ys => ys.push x
 
+@[noinline] def modifyUnique (xs : Array (Array Nat)) (i x : Nat) :=
+  xs.modify i fun row => (dbgTraceIfShared "unexpectedly shared row" row).push x
+
 @[noinline] def shared (xs : Array Nat) (i : Nat) (h : i < xs.size) :=
   let v := xs[i]
   (v, xs.set i v)
@@ -38,6 +41,9 @@ public def main : IO Unit := do
     unless otherSlot ys 0 1 0 (by simp [ys]) (by simp [ys]) == (n, #[n, 0]) do
       throw <| IO.userError "distinct slots"
     unless shared ys 1 (by simp [ys]) == (n + 1, ys) do throw <| IO.userError "alias"
+    let (old, same) := natural ys 0 n (by simp [ys])
+    unless old == n && same == ys do throw <| IO.userError "aliased replacement"
+    unless modifyUnique #[#[n]] 0 n == #[#[n, n]] do throw <| IO.userError "unique row"
     let rows := #[ys, ys]
     unless nested rows 0 n == #[ys.push n, ys] && nested rows 3 n == rows do
       throw <| IO.userError "nested"

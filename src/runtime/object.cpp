@@ -266,12 +266,9 @@ extern "C" LEAN_EXPORT size_t lean_object_data_byte_size(lean_object * o) {
     }
 }
 
+#ifndef LEAN_MIMALLOC
 extern "C" LEAN_EXPORT void lean_dealloc(void * o, size_t sz) {
-#ifdef LEAN_MIMALLOC
-    mi_free_size(o, sz);
-#else
     free_sized(o, sz);
-#endif
 }
 
 extern "C" LEAN_EXPORT void lean_free_object(lean_object * o) {
@@ -283,6 +280,7 @@ extern "C" LEAN_EXPORT void lean_free_object(lean_object * o) {
     default:              return lean_free_small_object(o);
     }
 }
+#endif
 
 static inline lean_object * get_next(lean_object * o) {
     if (sizeof(void*) == 8) {

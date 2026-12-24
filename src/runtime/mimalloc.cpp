@@ -56,3 +56,19 @@ extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_co
     o->m_cs_sz = sz;
     return o;
 }
+
+static inline void lean_mi_free_fast(void * o) {
+    lean_assert(o != NULL);
+    mi_page_t * page = NULL;
+    if (mi_likely(mi_ptr_page_is_valid_ex(o, "lean_mi_free_fast", false, false, &page))) {
+        mi_free_nonnull(o, page, NULL, true);
+    }
+}
+
+extern "C" LEAN_EXPORT void lean_dealloc(void * o, size_t) {
+    lean_mi_free_fast(o);
+}
+
+extern "C" LEAN_EXPORT void lean_free_object(lean_object * o) {
+    lean_mi_free_fast(o);
+}

@@ -193,6 +193,11 @@ This avoids overhead due to unboxing a `Nat` used as an index.
 def uset (xs : Array α) (i : USize) (v : α) (h : i.toNat < xs.size) : Array α :=
   xs.set i.toNat v h
 
+/-- Variant of `Array.setExclusiveNoDec` for a `USize` index, for use by the compiler. -/
+@[extern "lean_array_uset_exclusive_no_dec"]
+unsafe opaque usetExclusiveNoDec (xs : Array α) (i : USize) (v : α) (h : i.toNat < xs.size) :
+    Array α := xs.uset i v h
+
 /--
 Removes the last element of an array. If the array is empty, then it is returned unmodified. The
 modification is performed in-place when the reference to the array is unique.

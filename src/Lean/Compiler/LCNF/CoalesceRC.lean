@@ -47,6 +47,112 @@ structure State where
 abbrev M := StateRefT State CompilerM
 
 /--
+Transfer an array slot's reference to the result of an owned read when the next operation
+replaces that slot. For example, consider this fragment of impure LCNF.
+
+```
+let old := Array.getInternal ◾ xs i ◾
+let ys := Array.set ◾ xs i x ◾
+```
+
+The read increments the reference count of `old` so the caller owns a reference to it.
+The write obtains an exclusive array and decrements the reference count of the element
+it overwrites. Both operations affect the same element, but the `inc` and `dec` are hidden
+inside the array primitives. We eliminate the pair by rewriting the fragment to
+
+```
+let arr := Array.ensureExclusive ◾ xs
+let old := Array.getInternalBorrowed ◾ arr i ◾
+let ys := Array.setExclusiveNoDec ◾ arr i x ◾
+```
+
+Why obtain exclusivity first? If `xs` is exclusive, `arr` is `xs` itself. If `xs` is shared,
+copying it gives `arr` its own reference to each element. In either case, the slot `arr[i]`
+keeps `old` alive during the borrow. When the write overwrites the slot without decrementing
+the old element, `old` takes ownership of that reference. Any other slots that point to the
+same element retain their references. The rest of the block can use `old` and `ys` unchanged.
+
+The same rewrite applies to `xs.modify i (fun row => row.push x)`. Here `Array.modify`
+already writes a placeholder `tmp` into the slot before calling `Array.push`. This lets
+`Array.push` update `row` in place when the slot was its only owner and `row` has
+spare capacity. The second write puts `row'` back into the outer array.
+
+**Before `coalesceRC`**, the in-bounds branch reads `row` and clears its slot.
+
+```
+let row := Array.getInternal ◾ xs i ◾
+let tmp := ctor_0[PUnit.unit]
+let ys := Array.set ◾ xs i tmp ◾
+let row' := Array.push ◾ row x
+let zs := Array.set ◾ ys i row' ◾
+```
+
+**After `coalesceRC`**, the first write transfers the slot's reference to `row`.
+
+```
+let arr := Array.ensureExclusive ◾ xs
+let row := Array.getInternalBorrowed ◾ arr i ◾
+let tmp := ctor_0[PUnit.unit]
+let ys := Array.setExclusiveNoDec ◾ arr i tmp ◾
+let row' := Array.push ◾ row x
+let zs := Array.set ◾ ys i row' ◾
+```
+
+Suppose `xs` is exclusive and `row` has reference count 1. Before the rewrite, the read
+raises the count to 2 and the first write brings it back to 1. After the rewrite, the count
+stays at 1 throughout. The placeholder, `Array.push` and the final `Array.set` are unchanged.
+We can look past the definition of `tmp` because a nullary scalar constructor cannot observe
+the borrow or change any reference counts. We allow no other intervening instructions.
+
+In both examples, the read and the first write must use the same array and index variables.
+We exclude writes of the read result itself so the write never consumes the result while it
+is still borrowed. By this point `ExplicitRC` has selected separate primitives for borrowed
+reads, which have no increment to eliminate. The same transformation applies to `Array.uget`
+and `Array.uset` with a `USize` index.
+
+Matching is pure. On success we return a `CompilerM` action that introduces the fresh binder
+for `arr` and updates the two existing declarations in the local context, preserving their
+`FVarId`s so we need no substitutions in the continuation.
+-/
+def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
+    Option (CompilerM (Code .impure)) := do
+  /- The type and bounds proof have been erased. The function name still tells us whether
+     the read owns its result, since `ExplicitRC` uses separate names for borrowed reads. -/
+  let .fap get #[.erased, .fvar xs, .fvar i, .erased] := read.value | none
+  guard (get == ``Array.getInternal || get == ``Array.uget)
+  /- In `Array.modify`, the next declaration can be the `PUnit.unit` used to clear the slot.
+     Look past one scalar constructor with no arguments, keeping its declaration in scope
+     for the write and the rest of the block. -/
+  let (placeholder?, k) := match k with
+    | .let d rest =>
+      match d.value with
+      | .ctor info #[] => if info.isScalar then (some d, rest) else (none, k)
+      | _ => (none, k)
+    | _ => (none, k)
+  let .let write rest := k | none
+  let .fap put #[.erased, .fvar ys, .fvar j, .fvar v, .erased] := write.value | none
+  let natIndex := get == ``Array.getInternal
+  /- Comparing the array and index `FVarId`s guarantees that the write removes the reference
+     we just read. The replacement must supply its own reference. It may point to the same
+     object at runtime, but we exclude using the read result itself. -/
+  guard (xs == ys && i == j && v != read.fvarId)
+  guard (put == (if natIndex then ``Array.set else ``Array.uset))
+  return do
+    /- Move the copy-on-write step out of the write. Both operations must use `arr` so that
+       even when a copy is needed, we borrow from the slot we are about to overwrite. -/
+    let arr ← mkLetDecl (← mkFreshBinderName `xs) write.type
+      (.fap ``Array.ensureExclusive #[.erased, .fvar xs])
+    let get := if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed
+    let put := if natIndex then ``Array.setExclusiveNoDec else ``Array.usetExclusiveNoDec
+    /- Change only the right-hand sides. At the start of `rest`, the original read binder
+       now owns the slot's old reference and the write binder names the updated array. -/
+    let read ← read.updateValue (.fap get #[.erased, .fvar arr.fvarId, .fvar i, .erased])
+    let write ← write.updateValue (.fap put #[.erased, .fvar arr.fvarId, .fvar i, .fvar v, .erased])
+    let k := Code.let write rest
+    let k := if let some d := placeholder? then .let d k else k
+    return .let arr (.let read k)
+
+/--
 Coalesce inc/dec operations within individual basic blocks.
 -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
@@ -72,8 +178,12 @@ where
         return .dec fvarId s.decTotal[fvarId]! check persistent objs? k
       else
         return k
-    | .let _ k =>
+    | .let decl k =>
       let k ← go k
+      /- Coalescing the continuation can remove intervening RC instructions and expose a
+         matching write. The replacement reuses the already processed tail of `k`. -/
+      if let some exchange := coalesceArrayExchange? decl k then
+        return ← exchange
       return code.updateCont! k
     | .jp decl k =>
       let value ← decl.value.coalesceRC

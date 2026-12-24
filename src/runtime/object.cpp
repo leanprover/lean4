@@ -2493,16 +2493,32 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     object * r     = lean_alloc_array(sz, cap);
     if (lean_array_is_marked_linear(a)) lean_array_mark_linear_core(r);
     object ** it   = lean_array_cptr(a);
-    object ** end  = it + sz;
     object ** dest = lean_array_cptr(r);
-    if (lean_is_exclusive(a)) {
-        // transfer ownership of elements directly instead of inc+dec
+    int rc = lean_internal_get_rc(a);
+    if (rc == 1) {
+        // Transfer ownership of the elements to the new array.
         memcpy(dest, it, sz * sizeof(object *));
         lean_dealloc(a, lean_array_byte_size(a));
+    } else if (rc == 0) {
+        // Elements of a persistent array are scalars, persistent objects, or frozen objects.
+        if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
     } else {
-        for (; it != end; ++it, ++dest) {
-            *dest = *it;
-            lean_inc(*it);
+        auto copy = [&](size_t i) {
+            object * v = it[i];
+            dest[i] = v;
+            lean_inc(v);
+        };
+        // Unroll only for multiples of four to cover common 32-element PersistentHashMap
+        // nodes without the overhead of handling a remainder on small arrays.
+        if (sz % 4 == 0) {
+            for (size_t i = 0; i < sz; i += 4) {
+                copy(i);
+                copy(i + 1);
+                copy(i + 2);
+                copy(i + 3);
+            }
+        } else {
+            for (size_t i = 0; i < sz; ++i) copy(i);
         }
         lean_dec(a);
     }

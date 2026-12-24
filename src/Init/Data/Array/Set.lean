@@ -31,6 +31,18 @@ def Array.set (xs : Array α) (i : @& Nat) (v : α) (h : i < xs.size := by get_e
     Array α where
   toList := xs.toList.set i v
 
+/-- Compiler primitive that copies the array if necessary to obtain exclusive ownership. -/
+@[extern "lean_ensure_exclusive_array"]
+unsafe opaque Array.ensureExclusive (xs : Array α) : Array α := xs
+
+/--
+Compiler primitive for replacing an element of an exclusive array. The caller takes ownership
+of the old element via a preceding borrowed read, so the write must not decrement it.
+-/
+@[extern "lean_array_fset_exclusive_no_dec"]
+unsafe opaque Array.setExclusiveNoDec (xs : Array α) (i : @& Nat) (v : α) (h : i < xs.size) :
+    Array α := xs.set i v h
+
 /--
 Replaces the element at the provided index in an array. The array is returned unmodified if the
 index is out of bounds.

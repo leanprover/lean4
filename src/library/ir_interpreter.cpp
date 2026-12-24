@@ -408,7 +408,8 @@ enum class prim_kind : uint8_t {
     uint64_add, uint64_sub, uint64_mul, uint64_div, uint64_mod, uint64_land, uint64_lor, uint64_xor,
     uint64_shift_left, uint64_shift_right, uint64_dec_eq, uint64_dec_lt, uint64_dec_le,
     uint64_to_usize,
-    array_uget, array_uget_borrowed, array_uset, array_usize
+    array_uget, array_uget_borrowed, array_uset, array_usize,
+    array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -445,7 +446,10 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Array", "uget", prim_kind::array_uget},
     {"Array", "ugetBorrowed", prim_kind::array_uget_borrowed},
     {"Array", "uset", prim_kind::array_uset},
-    {"Array", "usize", prim_kind::array_usize}
+    {"Array", "usize", prim_kind::array_usize},
+    {"Array", "ensureExclusive", prim_kind::array_ensure_exclusive},
+    {"Array", "setExclusiveNoDec", prim_kind::array_set_exclusive_no_dec},
+    {"Array", "usetExclusiveNoDec", prim_kind::array_uset_exclusive_no_dec}
 };
 
 static prim_kind find_prim(name const & fn) {
@@ -1198,6 +1202,13 @@ private:
             return const_cast<object *>(lean_array_uget_borrowed(eval_arg(args[1]).m_obj, n(2)));
         case prim_kind::array_uset: return lean_array_uset(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
         case prim_kind::array_usize: return lean_array_size(eval_arg(args[1]).m_obj);
+        case prim_kind::array_ensure_exclusive:
+            return lean_ensure_exclusive_array(eval_arg(args[1]).m_obj);
+        case prim_kind::array_set_exclusive_no_dec:
+            return lean_array_fset_exclusive_no_dec(
+                eval_arg(args[1]).m_obj, eval_arg(args[2]).m_obj, eval_arg(args[3]).m_obj);
+        case prim_kind::array_uset_exclusive_no_dec:
+            return lean_array_uset_exclusive_no_dec(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
         case prim_kind::none: break;
         }
         lean_unreachable();

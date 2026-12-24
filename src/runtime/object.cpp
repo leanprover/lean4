@@ -2508,6 +2508,8 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
             dest[i] = v;
             lean_inc(v);
         };
+        // Unroll only for multiples of four to cover common 32-element PersistentHashMap
+        // nodes without the overhead of handling a remainder on small arrays.
         if (sz % 4 == 0) {
             for (size_t i = 0; i < sz; i += 4) {
                 copy(i);

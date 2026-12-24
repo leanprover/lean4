@@ -5,6 +5,7 @@ import all Lean.Meta.DiscrTree.Types
 import all Lean.Expr
 import all Lean.Data.Name
 import all Init.Data.Array.BinSearch
+import all Init.Data.Ord.Basic
 import Init.Data.Vector.Perm
 import Init.Data.Array.Perm
 import Std.Data.HashMap.Lemmas
@@ -177,6 +178,30 @@ theorem Key.lt_total {a b : Key} (h : a ≠ b) : a < b ∨ b < a := by
   rw [Key.lt_iff, Key.lt_iff]
   cases h₁ : a.lt b <;> cases h₂ : b.lt a <;> simp_all
   exact h (Key.eq_of_not_lt h₁ h₂)
+
+private theorem Name.quickCmp_eq_iff {a b : Name} : a.quickCmp b = .eq ↔ a = b := by
+  constructor
+  · intro h
+    exact Name.eq_of_not_quickLt (by simp [Name.quickLt, h])
+      (by simp [Name.quickLt, Name.quickCmp_swap (n := b), h])
+  · rintro rfl; exact Std.ReflCmp.compare_self
+
+/-- The ordered updates of a wide node use the same order as its base array. -/
+theorem Key.quickCmp_spec (a b : Key) : a.quickCmp b = compareOfLessAndBEq a b := by
+  have fvar_eq : ∀ {x y : FVarId}, x.name = y.name ↔ x = y := by
+    intro x y; cases x; cases y; simp
+  have hlt : a.quickCmp b = .lt ↔ a < b := by
+    cases a <;> cases b <;>
+      simp [Nat.compare_eq_lt, Key.quickCmp, Key.lt_iff, Key.lt, Key.ctorIdx, compareOfLessAndBEq,
+        Ordering.then_eq_lt, Name.quickCmp_eq_iff, Name.quickLt, ← fvar_eq, and_assoc]
+    grind
+  have heq : a.quickCmp b = .eq ↔ a = b := by
+    cases a <;> cases b <;>
+      simp [Key.quickCmp, Key.ctorIdx, compareOfLessAndBEq, Ordering.then_eq_eq, Name.quickCmp_eq_iff,
+        ← fvar_eq, and_assoc]
+    grind [Literal.lt_irrefl, Literal.lt_iff]
+  unfold compareOfLessAndBEq
+  cases h : a.quickCmp b <;> simp_all
 
 end DiscrTreeMergeSpec
 
@@ -1603,7 +1628,7 @@ theorem seqSpec_insertKeyValue (laws : MapLaws (Trie α)) {d : DiscrTree α} {L 
     SeqSpec (L ++ [e]) ((d.insertKeyValue e.1 e.2).root.find? k) k := by
   have hne : e.1.isEmpty = false := by
     rw [Bool.eq_false_iff]; intro h; rw [Array.isEmpty_iff] at h; simp [h] at he
-  simp only [insertKeyValue, hne, Bool.false_eq_true, ↓reduceIte, laws.find?_alter]
+  simp only [insertKeyValue, insertKeyValueCore, hne, Bool.false_eq_true, ↓reduceIte, laws.find?_alter]
   rw [getElem!_pos e.1 0 he]
   by_cases hk : e.1[0] = k
   · subst hk

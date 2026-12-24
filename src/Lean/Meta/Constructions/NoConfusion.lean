@@ -21,12 +21,12 @@ open Meta
 Constructs a lambda expression that returns the argument to the `noConfusion` principle for a given
 constructor. In particular, returns
 ```
-fun params x1 x2 x3 x1' x2' x3' => (x1 = x1' → x2 = x2' → x3 = x3' → P)
+fun P params x1 x2 x3 params' x1' x2' x3' => (x1 = x1' → x2 = x2' → x3 = x3' → P)
 ```
-where `x1 x2 x3` and `x1' x2' x3'` are the parameters and  fields of a constructor application of
-`ctorName`, omitting equalities between propositions and using `HEq` where needed.
+The two constructor applications have fields `x1 x2 x3` and `x1' x2' x3'`. Omit equalities
+between proofs and use `HEq` where needed.
 -/
-def mkNoConfusionCtorArg (ctorName : Name) (P : Expr) : MetaM Expr := do
+def mkNoConfusionCtorArg (P : Expr) (ctorName : Name) : MetaM Expr := do
   let ctorInfo ← getConstInfoCtor ctorName
   -- We bring the constructor's parameters into scope abstractly, this way
   -- we can check if we need to use HEq. (The concrete fields could allow Eq)
@@ -43,7 +43,7 @@ def mkNoConfusionCtorArg (ctorName : Name) (P : Expr) : MetaM Expr := do
       let name := (← f1.fvarId!.getUserName).appendAfter "_eq"
       let eq ← mkEqHEq f1 f2
       t := mkForall name .default eq t
-    mkLambdaFVars (xs1 ++ fields1 ++ xs2 ++ fields2) t
+    mkLambdaFVars (#[P] ++ xs1 ++ fields1 ++ xs2 ++ fields2) t
 
 register_builtin_option backward.linearNoConfusionType : Bool := {
   defValue := true
@@ -69,9 +69,9 @@ def mkIfNatEq (P : Expr) (e1 e2 : Expr) («then» : Expr → MetaM Expr) («else
   let e := mkApp e (← withLocalDeclD `h (mkNot heq) (fun h => do mkLambdaFVars #[h] (← «else» h)))
   pure e
 
-def mkNoConfusionType (indName : Name) : MetaM Unit := do
+def mkNoConfusionType (info : InductiveVal) (ctorArgs : Array Expr) : MetaM Unit := do
+  let indName := info.name
   let declName := mkNoConfusionTypeName indName
-  let ConstantInfo.inductInfo info ← getConstInfo indName | unreachable!
   let useLinearConstruction :=
     (info.numCtors > 2) &&
     backward.linearNoConfusionType.get (← getOptions) &&
@@ -109,13 +109,12 @@ def mkNoConfusionType (indName : Name) : MetaM Unit := do
                 let e := mkAppN e (xs2 ++ #[motive2] ++ ysx2 ++ #[h])
                 let e := mkApp e <|
                   ← forallTelescopeReducing ((← whnf (← inferType e)).bindingDomain!) fun zs2 _ => do
-                    let k := (← mkNoConfusionCtorArg conName P).beta (xs1 ++ zs1 ++ xs2 ++ zs2)
+                    let k := ctorArgs[i]!.beta (#[P] ++ xs1 ++ zs1 ++ xs2 ++ zs2)
                     let t ← mkArrow k P
                     mkLambdaFVars zs2 t
                 pure e
               mkLambdaFVars zs1 alt
             else
-              let conName := info.ctors[i]!
               let alt := mkConst casesOnName (v.succ :: us)
               let alt := mkAppN alt (xs2 ++ #[motive2] ++ ysx2)
               let t2 ← inferType alt
@@ -123,7 +122,7 @@ def mkNoConfusionType (indName : Name) : MetaM Unit := do
               let alts2 ← altTypes2.mapIdxM fun j altType2 => do
                 forallTelescope altType2 fun zs2 _ => do
                   if i = j then
-                    let k := (← mkNoConfusionCtorArg conName P).beta (xs1 ++ zs1 ++ xs2 ++ zs2)
+                    let k := ctorArgs[i]!.beta (#[P] ++ xs1 ++ zs1 ++ xs2 ++ zs2)
                     let t ← mkArrow k P
                     mkLambdaFVars zs2 t
                   else
@@ -191,6 +190,8 @@ def mkEqNDRecTelescope (motive : Expr) (e : Expr) (xs ys : Array Expr) : MetaM E
   trace[Meta.mkNoConfusion] m!"mkEqNDRecTelescope: {e}, xs = {xs}, ys = {ys}"
   assert! xs.size == ys.size
   withEqTelescope xs ys fun eqs => do
+    if eqs.size == 1 then
+      return ← mkLambdaFVars eqs (← mkEqNDRec motive e eqs[0]!)
     let result ← mkFreshExprMVar (motive.beta ys)
     let mut mvarId := result.mvarId!
     let mut subst := {}
@@ -207,10 +208,10 @@ def mkEqNDRecTelescope (motive : Expr) (e : Expr) (xs ys : Array Expr) : MetaM E
     mkLambdaFVars eqs (← instantiateMVars result)
 
 
-def mkNoConfusionCoreImp (indName : Name) : MetaM Unit := do
+def mkNoConfusionCoreImp (info : InductiveVal) (ctorArgs : Array Expr) : MetaM Unit := do
+  let indName := info.name
   let declName := Name.mkStr indName "noConfusion"
   let noConfusionTypeName := mkNoConfusionTypeName indName
-  let ConstantInfo.inductInfo info ← getConstInfo indName | unreachable!
   let casesOnName := mkCasesOnName indName
   let casesOnInfo ← getConstVal casesOnName
   let v::us := casesOnInfo.levelParams.map mkLevelParam | panic! "unexpected universe levels on `casesOn`"
@@ -224,10 +225,10 @@ def mkNoConfusionCoreImp (indName : Name) : MetaM Unit := do
       let ysx1    : Array Expr := xs1[info.numParams:]
       let target1 := mkAppN (mkConst noConfusionTypeName (v :: us)) (#[P] ++ xs1 ++ xs1)
       let motive1 ← mkLambdaFVars ysx1 target1
-      let alts ← info.ctors.mapM fun ctor => do
+      let alts ← info.ctors.toArray.mapIdxM fun i ctor => do
         let ctorType ← inferType (mkAppN (mkConst ctor us) params1)
         forallTelescopeReducing ctorType fun fs1 _ => do
-          let kType := (← mkNoConfusionCtorArg ctor P).beta (params1 ++ fs1 ++ params1 ++ fs1)
+          let kType := ctorArgs[i]!.beta (#[P] ++ params1 ++ fs1 ++ params1 ++ fs1)
           withLocalDeclD `k kType fun k => do
             let mut e := k
             let eqns ← arrowDomainsN kType.getNumHeadForalls kType
@@ -286,18 +287,14 @@ to phrase this theroem with a homogeneous equality, this would force those const
 appear in indices to be equal, which is too strong: we can have homogenenous equalities between
 two constructor applications with different fields but same indices.
 -/
-def mkNoConfusionCtors (declName : Name) : MetaM Unit := do
-  let .inductInfo indVal ← getConstInfo declName | return
-  unless (← isLargeEliminating declName) do return
-  if (← isPropFormerType indVal.type) then return
-  let recInfo ← getConstInfo (mkRecName declName)
-  let noConfusionName := Name.mkStr declName "noConfusion"
+def mkNoConfusionCtors (indVal : InductiveVal) (recInfo : ConstantVal) (ctorArgs : Array Expr) : MetaM Unit := do
+  let noConfusionName := Name.mkStr indVal.name "noConfusion"
 
   -- We take the level names from `.rec`, as that conveniently has an extra level parameter that
   -- is distinct from the ones from the inductive
   let (v::us) := recInfo.levelParams.map mkLevelParam | throwError "unexpected number of level parameters in {recInfo.name}"
 
-  for ctor in indVal.ctors do
+  for ctor in indVal.ctors, ctorArg in ctorArgs do
     let ctorInfo ← getConstInfoCtor ctor
     if ctorInfo.numFields > 0 then
       forallBoundedTelescope ctorInfo.type ctorInfo.numParams fun xs t => do
@@ -313,8 +310,7 @@ def mkNoConfusionCtors (declName : Name) : MetaM Unit := do
         withNeededEqTelescope (is1.push ctor1) (is2.push ctor2) fun eqvs eqs => do
           -- When the kernel checks this definition, it will perform the potentially expensive
           -- computation that `noConfusionType h` is equal to `$kType → P`
-          let kType ← mkNoConfusionCtorArg ctor P
-          let kType := kType.beta (xs ++ fields1 ++ xs ++ fields2)
+          let kType := ctorArg.beta (#[P] ++ xs ++ fields1 ++ xs ++ fields2)
           -- TODO: Turn HEq to Eq in kType
           withLocalDeclD `k kType fun k => do
             let mut e := mkConst noConfusionName (v :: us)
@@ -357,9 +353,13 @@ def mkNoConfusionCore (declName : Name) : MetaM Unit := do
   unless (← isLargeEliminating declName) do return
   if (← isPropFormerType indVal.type) then return
 
-  mkNoConfusionType declName
-  mkNoConfusionCoreImp declName
-  mkNoConfusionCtors declName
+  let recInfo ← getConstVal (mkRecName declName)
+  let v :: _ := recInfo.levelParams | throwError "unexpected number of level parameters in {recInfo.name}"
+  let ctorArgs ← withLocalDeclD `P (mkSort (mkLevelParam v)) fun P =>
+    indVal.ctors.toArray.mapM (mkNoConfusionCtorArg P)
+  mkNoConfusionType indVal ctorArgs
+  mkNoConfusionCoreImp indVal ctorArgs
+  mkNoConfusionCtors indVal recInfo ctorArgs
 
 def mkNoConfusionEnum (enumName : Name) : MetaM Unit := do
   -- A sort-polymorphic enum such as `inductive T : Sort u | a | b` passes `isEnumType`, but has no

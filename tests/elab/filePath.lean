@@ -1,3 +1,5 @@
+/-! Test file path operations on both platform-specific and UTF-8 paths. -/
+
 open System
 open System.Platform
 
@@ -54,3 +56,20 @@ def testParentAcrossOS (p : FilePath) (windowsParent : Option String) (unixParen
 #eval norm <| FilePath.withExtension "a/b" "tar.gz"
 
 #eval norm <| FilePath.addExtension "a/b.tar.gz" "bak"
+
+#guard FilePath.fileName "" == none
+#guard FilePath.fileName "🚀" == some "🚀"
+#guard FilePath.fileName "目录/α🚀.txt" == some "α🚀.txt"
+#guard FilePath.fileName "目录/α🚀/" == none
+#guard FilePath.fileName "目录/.." == none
+#guard FilePath.fileName "α/β\\γ" == some (if isWindows then "γ" else "β\\γ")
+#guard testParentAcrossOS "α/β\\γ" "α/β" "α"
+#guard testParentAcrossOS "/α/β🚀" "/α" "/α"
+#guard testParentAcrossOS "/🚀" "/" "/"
+#guard FilePath.parent "🚀" == none
+#guard FilePath.fileStem "目录/α.β.γ" == some "α.β"
+#guard FilePath.extension "目录/α.β.γ" == some "γ"
+#guard FilePath.fileStem "α/.目录" == some ".目录"
+#guard FilePath.extension "α/.目录" == none
+#guard FilePath.extension "🚀." == some ""
+#guard FilePath.extension "α.β/γ" == none

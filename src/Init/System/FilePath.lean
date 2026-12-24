@@ -136,8 +136,21 @@ instance : Div FilePath where
 instance : HDiv FilePath String FilePath where
   hDiv p sub := FilePath.join p ⟨sub⟩
 
+-- ASCII bytes cannot occur inside a multibyte UTF-8 character.
+@[inline] private def posOfLastAscii (s : String) (p : UInt8 → Bool) : Option s.Pos :=
+  go s.utf8ByteSize (Nat.le_refl _)
+where
+  @[specialize] go (i : Nat) (h : i ≤ s.utf8ByteSize) : Option s.Pos :=
+    match i with
+    | 0 => none
+    | i + 1 =>
+      if p (s.getUTF8Byte ⟨i⟩ h) then
+        s.pos? ⟨i⟩
+      else
+        go i (Nat.le_of_succ_le h)
+
 private def posOfLastSep (p : FilePath) : Option p.toString.Pos :=
-  p.toString.revFind? pathSeparators.contains
+  posOfLastAscii p.toString fun b => b == '/'.toUInt8 || (isWindows && b == '\\'.toUInt8)
 
 private def afterRootDirectory (p : FilePath) : p.toString.Pos :=
   if pathSeparators.contains p.toString.front then
@@ -152,13 +165,14 @@ If the path is that of the root directory or the root of a drive letter, `none` 
 Otherwise, the path's parent directory is returned.
 -/
 def parent (p : FilePath) : Option FilePath :=
-  let extractParentPath := FilePath.mk <$> String.Slice.copy <$> String.sliceTo _ <$> posOfLastSep p
+  let lastSep := posOfLastSep p
+  let extractParentPath := FilePath.mk <$> String.Slice.copy <$> String.sliceTo _ <$> lastSep
   if p.isAbsolute then
     let afterRootDirectory := afterRootDirectory p
     if afterRootDirectory.IsAtEnd then
       -- `p` is a root directory
       none
-    else if (posOfLastSep p).bind String.Pos.next? = some afterRootDirectory then
+    else if lastSep.bind String.Pos.next? = some afterRootDirectory then
       -- `p` is a direct child of the root
       some ⟨String.sliceTo _ afterRootDirectory |>.copy⟩
     else
@@ -194,7 +208,7 @@ Examples:
 -/
 def fileStem (p : FilePath) : Option String :=
   p.fileName.map fun fname =>
-    match fname.revFind? '.' |>.map String.Pos.offset with
+    match posOfLastAscii fname (· == extSeparator.toUInt8) |>.map String.Pos.offset with
     | some ⟨0⟩ => fname
     | some pos => String.Pos.Raw.extract fname 0 pos
     | none     => fname
@@ -213,7 +227,7 @@ Examples:
 -/
 def extension (p : FilePath) : Option String :=
   p.fileName.bind fun fname =>
-    match fname.revFind? '.' |>.map String.Pos.offset with
+    match posOfLastAscii fname (· == extSeparator.toUInt8) |>.map String.Pos.offset with
     | some 0   => none
     | some pos => some <| String.Pos.Raw.extract fname (pos + '.') fname.rawEndPos
     | none     => none

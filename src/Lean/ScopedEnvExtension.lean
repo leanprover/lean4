@@ -448,6 +448,9 @@ def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
       let some summaryExt := (← persistentEnvExtensionsRef.get).find? (·.name == summaryName)
         | throw <| .userError s!"summary extension '{summaryName}' is not registered"
       let env := (← read).env
+      /- Read the summary table once to avoid looking up the extension state for each module.
+         During import there is only one environment branch, so `asyncMode := .local` reads
+         the same entries as `getModuleEntries` at level `.exported`. -/
       let summaries := (summaryExt.toEnvExtension.getState env (asyncMode := .local)).importedEntries
       addImported descr.initial <| as.mapIdx fun i a =>
         let summary? : Option EnvExtensionEntry := summaries[i]![0]?

@@ -2494,12 +2494,14 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     if (lean_array_is_marked_linear(a)) lean_array_mark_linear_core(r);
     object ** it   = lean_array_cptr(a);
     object ** dest = lean_array_cptr(r);
-    unsigned rc = static_cast<unsigned>(lean_internal_get_rc(a));
-    if (rc <= 1) {
-        // Exclusive arrays transfer ownership. Persistent arrays contain only scalars
-        // and objects whose reference counts need no adjustment.
+    int rc = lean_internal_get_rc(a);
+    if (rc == 1) {
+        // Transfer ownership of the elements to the new array.
         if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
-        if (rc == 1) lean_dealloc(a, lean_array_byte_size(a));
+        lean_dealloc(a, lean_array_byte_size(a));
+    } else if (rc == 0) {
+        // Elements of a persistent array are scalars, persistent objects, or frozen objects.
+        if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
     } else {
         auto copy = [&](size_t i) {
             object * v = it[i];

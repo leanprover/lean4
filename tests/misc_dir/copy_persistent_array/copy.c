@@ -6,6 +6,19 @@ void lean_initialize_runtime_module(void);
 
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); return 1; } } while (0)
 
+static int check_exclusive(void) {
+    lean_object *v = lean_alloc_ctor(0, 0, 0);
+    lean_object *a = lean_alloc_array(1, 1);
+    lean_inc_ref(v);
+    lean_array_set_core(a, 0, v);
+    lean_object *b = lean_copy_expand_array(a, true);
+    CHECK(lean_array_cptr(b)[0] == v && lean_internal_get_rc(v) == 2);
+    lean_dec(b);
+    CHECK(lean_is_exclusive(v));
+    lean_dec(v);
+    return 0;
+}
+
 static int check(unsigned mode, bool expand) {
     lean_object *v = lean_alloc_ctor(0, 0, 0);
     lean_object *a = lean_alloc_array(3, 5);
@@ -38,6 +51,7 @@ static int check(unsigned mode, bool expand) {
 
 int main(void) {
     lean_initialize_runtime_module();
+    CHECK(check_exclusive() == 0);
     for (unsigned mode = 0; mode < 4; mode++) {
         CHECK(check(mode, false) == 0);
         CHECK(check(mode, true) == 0);

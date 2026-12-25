@@ -143,6 +143,23 @@ function capture_and_measure {
   fi
 }
 
+# Bring the built library files into a fixed page cache state. The bench environment calls this
+# before every benchmark: most of the `maxrss` of a benchmark that loads `.olean` files is
+# mapped library files, and that part varies with the page cache state that the build and
+# earlier benchmarks left behind.
+# The globs cover the files that `lean` loads at run time. They leave out the rest of the
+# directory, such as static libraries and `.ilean` files, to keep the reset short.
+# The marker file limits the full reset to the first benchmark after a build. Later benchmarks
+# only reset the files that changed or that the kernel dropped from the page cache.
+# A benchmark that loads a file it wrote itself must call `evict.py --read-back` on that file.
+function recache_lib {
+  "$TEST_DIR/evict.py" --read-back --marker "$BUILD_DIR/recache.marker" \
+    "$BUILD_DIR/lib/lean/**/*.olean*" \
+    "$BUILD_DIR/lib/lean/**/*.ir" \
+    "$BUILD_DIR/lib/lean/**/*.sig" \
+    "$BUILD_DIR/lib/lean/*.so"
+}
+
 function source_init {
   if [[ -f "$1.init.sh" ]]; then
     source "$1.init.sh"

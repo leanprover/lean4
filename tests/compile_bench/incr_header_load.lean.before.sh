@@ -4,3 +4,5 @@
 set -euo pipefail
 echo "import Lean" > _tmp_incr_header_load_src.lean
 lean --incr-header-save=_tmp_incr_header_load.snap _tmp_incr_header_load_src.lean
+# Reset the page cache state of the snapshot, like `recache_lib` in `util.sh` does for the library.
+"$TEST_DIR/evict.py" --read-back _tmp_incr_header_load.snap

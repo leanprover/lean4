@@ -103,7 +103,8 @@ def getSplitter (matchDeclName : Name) (us : List Level) : MetaM Splitter := do
   let name ← getSplitterFor matchDeclName prop
   let some altInfos := (matchEqnsExt.getState (asyncMode := .async .asyncEnv) (asyncDecl := name)
       (← getEnv)).splitterAltInfos.find? name
-    | throwError "failed to retrieve the splitter of `{matchDeclName}` after realization"
+    | throwError "failed to retrieve the splitter `{name}` of `{matchDeclName}` after realization; \
+        is there another declaration of that name?"
   return { name, levels, uElimPos?, altInfos }
 
 /--

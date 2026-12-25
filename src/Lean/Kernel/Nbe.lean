@@ -362,6 +362,7 @@ where
       match fuel with
       | 0 => return none
       | n+1 =>
+        let c := c.forDemand ctx
         if let .thunk id e locals := c then
           match probe size cache id e locals k ks with
           | .hit v i => match n with

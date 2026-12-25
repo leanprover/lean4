@@ -126,12 +126,37 @@ where
     | 0 => 0
     | i+1 => if proofField env c.type (c.numParams + i) then countData c i else i+1
 
+-- The kernel computes field zero of string and byte-array literals.
+-- Compare that field only when eta holds and all later fields are proofs.
+def literalLayout (env : Decls) (name ctor : Name) (fields : Nat) : Bool := Id.run do
+  let some (.inductInfo i) := env.find? name | return false
+  let some (.ctorInfo c) := env.find? ctor | return false
+  return i.hasEta && c.induct == name && i.ctors == [ctor] && c.numParams == 0 &&
+    c.numFields == fields && dataFields env ctor fields == 1
+
 -- Compare fully evaluated data only. Erased terms have lost their types and
 -- universe arguments, so equality of their syntax would not justify K.
+set_option backward.match.sparseCases false in
 def compareHead (env : Decls) : Value → Value → Option (List Term × List Term)
   | .nat x, .nat y => if x == y then some ([], []) else none
   | .str x, .str y => if x == y then some ([], []) else none
   | .bytes x, .bytes y => if x == y then some ([], []) else none
+  | .str text, .ctor c xs =>
+    if xs.length == 2 && c == ``String.ofByteArray && literalLayout env ``String c 2 then
+      some ([.lit (.byteArrayVal text.toUTF8)], xs.take 1)
+    else none
+  | .ctor c xs, .str text =>
+    if xs.length == 2 && c == ``String.ofByteArray && literalLayout env ``String c 2 then
+      some (xs.take 1, [.lit (.byteArrayVal text.toUTF8)])
+    else none
+  | .bytes bs, .ctor c xs =>
+    if xs.length == 1 && c == ``ByteArray.mk && literalLayout env ``ByteArray c 1 then
+      some ([.proj ``ByteArray 0 (.lit (.byteArrayVal bs))], xs.take 1)
+    else none
+  | .ctor c xs, .bytes bs =>
+    if xs.length == 1 && c == ``ByteArray.mk && literalLayout env ``ByteArray c 1 then
+      some (xs.take 1, [.proj ``ByteArray 0 (.lit (.byteArrayVal bs))])
+    else none
   -- Compare representatives by conversion. The quotient relation alone does not suffice.
   | .quot x, .quot y => some ([x], [y])
   | .type n xs, .type m ys => if n == m then some (xs, ys) else none

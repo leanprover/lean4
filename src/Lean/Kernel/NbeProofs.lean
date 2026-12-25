@@ -44,7 +44,9 @@ def run (ctx : Context) : Nat → Action → Stack → Heap → Result
       | (key, p, k) :: ks => run ctx fuel (k v) ks (cache.write (place key p cache.next v) v)
     | .eval c args => run ctx fuel (step ctx cache.cells c args) ks cache
     | .delay c k => run ctx fuel (k (.shared cache.next c)) ks cache.advance
-    | .force c k => run ctx fuel (.eval c []) ((c.key, c.hint, k) :: ks) cache
+    | .force c k =>
+      let c := c.forDemand ctx
+      run ctx fuel (.eval c []) ((c.key, c.hint, k) :: ks) cache
 
 def resume (ctx : Context) (ks : Stack) : Result → Result
   | none => none
@@ -69,9 +71,10 @@ theorem run_eq (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap
         rw [Machine.eval]
         exact ih n (Nat.lt_succ_self _) (k (.shared cache.next c)) ks cache.advance
       | force c k =>
-        change run ctx n (.eval c []) ((c.key, c.hint, k) :: ks) cache = _
+        change run ctx n (.eval (c.forDemand ctx) []) (((c.forDemand ctx).key, (c.forDemand ctx).hint, k) :: ks) cache = _
         rw [Machine.eval, ih n (Nat.lt_succ_self _)]
-        cases h : Machine.eval ctx n (.eval c []) cache with
+        dsimp only
+        cases h : Machine.eval ctx n (.eval (c.forDemand ctx) []) cache with
         | none => rfl
         | some p =>
           obtain ⟨v, left, cache'⟩ := p
@@ -685,9 +688,10 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
         | zero => exact ret none
         | succ n =>
           have hn := Nat.le_of_succ_le hn
-          change ok _ (run ctx n (stepWith ctx (lookup (expand size cache)) c [])
-            ((c.key, c.hint, k) :: ks.toStack) ⟨expand size cache, next⟩)
+          change ok _ (run ctx n (stepWith ctx (lookup (expand size cache)) (c.forDemand ctx) [])
+            (((c.forDemand ctx).key, (c.forDemand ctx).hint, k) :: ks.toStack) ⟨expand size cache, next⟩)
           simp only [read_eq]
+          generalize c.forDemand ctx = c
           split
           · rename_i id e locals
             simp only [probe_eq, read_eq, stepWith, List.isEmpty_nil, ↓reduceIte, Closure.key,

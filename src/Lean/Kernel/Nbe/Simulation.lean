@@ -289,6 +289,13 @@ theorem Related.key {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = som
 theorem Related.term (w : World) (e : Expr) : Related w (.mk e #[]) (Spec.term e) :=
   .expr (fun _ _ _ => rfl) (by simp [local?_eq])
 
+theorem Related.forDemand (h : Related w c t) (ctx : Context) : Related w (c.forDemand ctx) t := by
+  unfold Closure.forDemand
+  split <;> try exact h
+  split <;> try exact h
+  cases h
+  exact .shared rfl (fun n => by cases n <;> rfl) (.term _ _)
+
 inductive ArgsRel (w : World) : Args → List Spec.Term → Prop where
   | nil : ArgsRel w [] []
   | cons {c : Closure} {t : Spec.Term} {cs : Args} {ts : List Spec.Term}
@@ -533,6 +540,9 @@ theorem simulate
         exact ⟨u, b, g.trans g', p⟩
       | @force _ c t k _ rel next =>
         rw [Machine.eval] at h
+        dsimp only at h
+        have rel := rel.forDemand ctx
+        generalize c.forDemand ctx = c at rel h
         cases he : Machine.eval ctx n (.eval c []) cache with
         | none => simp [he] at h
         | some res =>
@@ -646,6 +656,18 @@ theorem compareHead_sim {v' b' cs'} (hx : ValRel w v b) (hy : ValRel w v' b')
     ∃ ts ts', Spec.compareHead ctx.env b b' = some (ts, ts') ∧
       ArgsRel w cs ts ∧ ArgsRel w cs' ts' := by
   cases hx <;> cases hy <;> simp only [compareHead, Number.equal_eq] at h <;> try contradiction
+  case str.ctor | bytes.ctor =>
+    rename_i fields
+    split at h <;> try contradiction
+    rename_i e; cases h
+    exact ⟨_, _, by simp only [Spec.compareHead, ← fields.length, e, ↓reduceIte, Spec.term, Spec.read],
+      .cons (.term _ _) .nil, fields.take _⟩
+  case ctor.str | ctor.bytes =>
+    rename_i fields _
+    split at h <;> try contradiction
+    rename_i e; cases h
+    exact ⟨_, _, by simp only [Spec.compareHead, ← fields.length, e, ↓reduceIte, Spec.term, Spec.read],
+      fields.take _, .cons (.term _ _) .nil⟩
   case type.type _ _ _ a _ _ _ b =>
     split at h <;> try contradiction
     rename_i he

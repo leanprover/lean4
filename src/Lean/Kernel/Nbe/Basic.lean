@@ -80,7 +80,7 @@ def Key.hash : Key → UInt64
   | .app f _ x => mixHash f.hash x.hash
 
 @[inline] def keyFor (id : Nat) (e : Expr) (empty : Bool) : Key :=
-  if empty && e.isApp then
+  if empty && (e.isApp || e.isConst) then
     if h : small 6 e then .fixed e h else .fresh id
   else .fresh id
 
@@ -368,10 +368,43 @@ def reduceRec (ctx : Context) (r : RecursorVal) (args : Args) : Action := Id.run
   let some ind := recInduct? ctx r | return .stuck
   return .force major (applyRule r ind args)
 
+-- Skip the small constructor applications the compiler already precomputes.
+@[noinline] def shareGlobal (ctx : @& Context) (name : @& Name) : Bool :=
+  match ctx.env.find? name with
+  | some (.defnInfo d) =>
+    if d.value.isApp && d.value.approxDepth ≤ 16 then
+      match d.value.getAppFn with
+      | .const head _ => !(ctx.env.find? head).any (·.isCtor)
+      | _ => true
+    else d.value.isLet || d.value.isApp || d.value.isProj
+  | _ => false
+
+@[inline] def Closure.forDemand (c : Closure) (ctx : Context) : Closure :=
+  match c with
+  | .mk e@(.const name []) _ => if shareGlobal ctx name then .thunk 0 e #[] else c
+  | _ => c
+
+set_option backward.match.sparseCases false in
 def compareHead (ctx : Context) : Value → Value → Option (Args × Args)
   | .nat x, .nat y => if x.equal y then some ([], []) else none
   | .str x, .str y => if x == y then some ([], []) else none
   | .bytes x, .bytes y => if x == y then some ([], []) else none
+  | .str text, .ctor c xs =>
+    if xs.length == 2 && c == ``String.ofByteArray && Spec.literalLayout ctx.env ``String c 2 then
+      some ([.mk (.lit (.byteArrayVal text.toUTF8)) #[]], xs.take 1)
+    else none
+  | .ctor c xs, .str text =>
+    if xs.length == 2 && c == ``String.ofByteArray && Spec.literalLayout ctx.env ``String c 2 then
+      some (xs.take 1, [.mk (.lit (.byteArrayVal text.toUTF8)) #[]])
+    else none
+  | .bytes bs, .ctor c xs =>
+    if xs.length == 1 && c == ``ByteArray.mk && Spec.literalLayout ctx.env ``ByteArray c 1 then
+      some ([.mk (.proj ``ByteArray 0 (.lit (.byteArrayVal bs))) #[]], xs.take 1)
+    else none
+  | .ctor c xs, .bytes bs =>
+    if xs.length == 1 && c == ``ByteArray.mk && Spec.literalLayout ctx.env ``ByteArray c 1 then
+      some (xs.take 1, [.mk (.proj ``ByteArray 0 (.lit (.byteArrayVal bs))) #[]])
+    else none
   | .quot x, .quot y => some ([x], [y])
   | .type n xs, .type m ys => if n == m then some (xs, ys) else none
   | .ctor c xs, .ctor d ys =>

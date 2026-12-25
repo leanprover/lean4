@@ -112,9 +112,18 @@ theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size :
       split at hw
       · unfold reservedSlots; unfold recentSlots initialSlots at *; omega
       · contradiction
-  | fixed | app =>
-    exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (reservedSlots size)))
-      (by unfold reservedSlots; omega)
+  | app =>
+    exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (applicationSlots size)))
+      (by unfold applicationSlots reservedSlots; omega)
+  | fixed e _ =>
+    simp only [slot, Bool.and_eq_true, decide_eq_true_eq]
+    split
+    · rename_i h
+      have := Nat.mod_lt e.hash.toUInt32.toNat h.2
+      unfold reservedSlots at *
+      omega
+    · exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (applicationSlots size)))
+        (by unfold applicationSlots reservedSlots; omega)
 
 theorem Value.get_box (size : Nat) (k i : Key) (v : Value) (h : ¬direct size i v) :
     (box i v).get size k = if k = i then some v else none := by
@@ -209,6 +218,7 @@ theorem eval_le (ctx : Context) {n : Nat} {a : Action} {v : Value} {r : Nat}
         exact Nat.le_succ_of_le (ih n (Nat.lt_succ_self _) h)
       | force c k =>
         rw [eval] at h
+        dsimp only at h
         split at h
         · contradiction
         · split at h

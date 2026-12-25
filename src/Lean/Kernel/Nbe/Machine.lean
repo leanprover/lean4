@@ -1184,6 +1184,9 @@ inductive Hint where
       | none => get key
   | _ => get key
 
+-- Keep frequently allocated application keys from evicting global values.
+@[inline] def applicationSlots (size : Nat) := reservedSlots size - reservedSlots size / 8
+
 @[inline] def slot (size : Nat) (key : Key) : Nat :=
   match key with
   | .fresh k =>
@@ -1194,8 +1197,12 @@ inductive Hint where
     if window size = 0 then reservedSlots size + k % (size - reservedSlots size)
     else reservedSlots size + initialSlots + (k.toUInt32 % UInt32.ofNat recentSlots).toNat
   -- The low word suffices for the small table and avoids allocating a large Nat.
-  | .app f _ arg => (mixHash f.hash arg.hash).toUInt32.toNat % max 1 (reservedSlots size)
-  | .fixed e _ => e.hash.toUInt32.toNat % max 1 (reservedSlots size)
+  | .app f _ arg => (mixHash f.hash arg.hash).toUInt32.toNat % max 1 (applicationSlots size)
+  | .fixed e _ =>
+    let n := reservedSlots size
+    let j := n / 8
+    if e.isConst && j > 0 then n - j + e.hash.toUInt32.toNat % j
+    else e.hash.toUInt32.toNat % max 1 (applicationSlots size)
 
 @[inline] def direct (size : Nat) (key : Key) (v : Value) : Bool :=
   match v with
@@ -1292,6 +1299,7 @@ def eval (ctx : Context) : Nat → Action → Heap → Result
     | .eval c args => eval ctx fuel (step ctx cache.cells c args) cache
     | .delay c k => eval ctx fuel (k (.shared cache.next c)) cache.advance
     | .force c k =>
+      let c := c.forDemand ctx
       match eval ctx fuel (.eval c []) cache with
       | none => none
       | some (v, left, cache) =>

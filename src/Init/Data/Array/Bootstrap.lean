@@ -114,7 +114,10 @@ grind_pattern append_assoc => xs ++ (ys ++ zs) where
 
 @[simp, grind =] theorem toList_appendList {xs : Array α} {l : List α} :
     (xs ++ l).toList = xs.toList ++ l := by
-  rw [← appendList_eq_append]; unfold Array.appendList
-  induction l generalizing xs <;> simp [*]
+  rw [← appendList_eq_append]
+  match l with
+  | [] => simp [Array.appendList]
+  | [_] => simp [Array.appendList]
+  | _ :: _ :: _ => rfl
 
 end Array

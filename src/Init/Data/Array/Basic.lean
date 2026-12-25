@@ -358,14 +358,42 @@ Examples:
  * `Array.ofFn (n := 3) toString = #["0", "1", "2"]`
  * `Array.ofFn (fun i => #["red", "green", "blue"].get i.val i.isLt) = #["red", "green", "blue"]`
 -/
-@[expose] def ofFn {n} (f : Fin n → α) : Array α := go (emptyWithCapacity n) n (Nat.le_refl n) where
-  /-- Auxiliary for `ofFn`. `ofFn.go f acc i h = acc ++ #[f (n - i), ..., f(n - 1)]` -/
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear in `n`: it accumulates a reversed list and converts it once, avoiding a chain of
+-- `push`es. Compiled code uses `ofFnImpl`, via the `@[csimp]` lemma `ofFn_eq_ofFnImpl`.
+@[expose] noncomputable def ofFn {n} (f : Fin n → α) : Array α :=
+  (go [] n (Nat.le_refl n)).reverse.toArray
+where
+  /-- Auxiliary for `ofFn`. `ofFn.go f acc i h = [f (n - 1), ..., f (n - i)] ++ acc` -/
+  go (acc : List α) : (i : Nat) → i ≤ n → List α
+  | i + 1, h =>
+     have w : n - i - 1 < n :=
+       Nat.lt_of_lt_of_le (Nat.sub_one_lt (Nat.sub_ne_zero_iff_lt.mpr h)) (Nat.sub_le n i)
+     go (f ⟨n - i - 1, w⟩ :: acc) i (Nat.le_of_succ_le h)
+  | 0, _ => acc
+
+/-- Compiled implementation of `ofFn`. -/
+@[expose] def ofFnImpl {n} (f : Fin n → α) : Array α := go (emptyWithCapacity n) n (Nat.le_refl n) where
+  /-- Auxiliary for `ofFnImpl`. `ofFnImpl.go f acc i h = acc ++ #[f (n - i), ..., f(n - 1)]` -/
   go (acc : Array α) : (i : Nat) → i ≤ n → Array α
   | i + 1, h =>
      have w : n - i - 1 < n :=
        Nat.lt_of_lt_of_le (Nat.sub_one_lt (Nat.sub_ne_zero_iff_lt.mpr h)) (Nat.sub_le n i)
      go (acc.push (f ⟨n - i - 1, w⟩)) i (Nat.le_of_succ_le h)
   | 0, _ => acc
+
+private theorem toList_ofFnImpl_go {f : Fin n → α} :
+    ∀ (i : Nat) (h : i ≤ n) (acc : Array α) (l : List α), l.reverse = acc.toList →
+      (ofFnImpl.go f acc i h).toList = (ofFn.go f l i h).reverse
+  | 0, _, _, _, e => by simp only [ofFnImpl.go, ofFn.go, e]
+  | i + 1, h, acc, l, e => by
+    simp only [ofFnImpl.go, ofFn.go]
+    apply toList_ofFnImpl_go
+    simp only [List.reverse_cons, e, push, List.concat_eq_append]
+
+@[csimp] theorem ofFn_eq_ofFnImpl : @ofFn = @ofFnImpl :=
+  funext fun _ => funext fun n => funext fun _ =>
+    ext' (toList_ofFnImpl_go n (Nat.le_refl n) (emptyWithCapacity n) [] rfl).symm
 
 -- See also `Array.ofFnM` defined in `Init.Data.Array.OfFn`.
 
@@ -377,6 +405,7 @@ Examples:
  * `Array.range 0 := #[]`
  * `Array.range 1 := #[0]`
 -/
+@[expose]
 def range (n : Nat) : Array Nat :=
   ofFn fun (i : Fin n) => i
 
@@ -392,6 +421,7 @@ Examples:
  * `Array.range' 0 4 (step := 2) = #[0, 2, 4, 6]`
  * `Array.range' 3 4 (step := 2) = #[3, 5, 7, 9]`
 -/
+@[expose]
 def range' (start size : Nat) (step : Nat := 1) : Array Nat :=
   ofFn fun (i : Fin size) => start + step * i
 
@@ -1134,6 +1164,66 @@ Examples:
 def foldr {α : Type u} {β : Type v} (f : α → β → β) (init : β) (as : Array α) (start := as.size) (stop := 0) : β :=
   Id.run <| as.foldrM (pure <| f · ·) init start stop
 
+/-!
+Private facts used to prove the `@[csimp]` lemmas for the operations defined below by `foldl`.
+`Init.Data.List.Lemmas` and `Init.Data.Array.Bootstrap` import this file, so they are not
+available here.
+-/
+
+private theorem length_drop_aux : ∀ (l : List α) (j : Nat), (l.drop j).length = l.length - j
+  | [], j => by simp only [List.drop_nil, List.length_nil, Nat.zero_sub]
+  | _ :: _, 0 => rfl
+  | _ :: l, j + 1 => by
+    simp only [List.drop_succ_cons, List.length_cons, Nat.succ_sub_succ]
+    exact length_drop_aux l j
+
+private theorem take_of_length_le_aux : ∀ {l : List α} {k : Nat}, l.length ≤ k → l.take k = l
+  | [], _, _ => List.take_nil
+  | _ :: _, 0, h => absurd h (Nat.not_succ_le_zero _)
+  | _ :: _, _ + 1, h => congrArg _ (take_of_length_le_aux (Nat.le_of_succ_le_succ h))
+
+private theorem foldl_loop_zero (f : β → α → β) (as : Array α) (s : Nat) (h : s ≤ as.size)
+    (j : Nat) (b : β) : (foldlM.loop (m := Id) (fun b a => pure (f b a)) as s h 0 j b).run = b := by
+  unfold foldlM.loop; split <;> rfl
+
+private theorem foldl_loop_eq (f : β → α → β) (as : Array α) (s : Nat) (h : s ≤ as.size) :
+    ∀ (i j : Nat) (b : β), j + i = s →
+      (foldlM.loop (m := Id) (fun b a => pure (f b a)) as s h i j b).run =
+        ((as.toList.drop j).take i).foldl f b
+  | 0, j, b, _ => foldl_loop_zero f as s h j b
+  | i + 1, j, b, e => by
+    have hs : j < s := e ▸ Nat.lt_add_of_pos_right (Nat.zero_lt_succ i)
+    have hj : j < as.toList.length := Nat.lt_of_lt_of_le hs h
+    unfold foldlM.loop
+    rw [dite_eq_left hs, ← List.getElem_cons_drop hj, List.take_succ_cons, List.foldl_cons]
+    exact foldl_loop_eq f as s h i (j + 1) _ (by rw [Nat.add_assoc, Nat.add_comm 1 i]; exact e)
+
+private theorem foldl_eq_foldl_take_drop (f : β → α → β) (init : β) (as : Array α)
+    (start stop : Nat) :
+    as.foldl f init start stop = ((as.toList.drop start).take (stop - start)).foldl f init := by
+  unfold foldl foldlM
+  dsimp only
+  split
+  case isTrue h =>
+    cases Nat.decLe start stop with
+    | isTrue hle => exact foldl_loop_eq f as stop h _ _ _ (Nat.add_sub_of_le hle)
+    | isFalse hle =>
+      rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt (Nat.gt_of_not_le hle))]
+      exact foldl_loop_zero f as stop h _ _
+  case isFalse h =>
+    cases Nat.decLe start as.size with
+    | isTrue hle =>
+      rw [foldl_loop_eq f as as.size (Nat.le_refl _) _ _ _ (Nat.add_sub_of_le hle),
+        take_of_length_le_aux (l := as.toList.drop start) (by
+          rw [length_drop_aux]; exact Nat.le_refl _),
+        take_of_length_le_aux (l := as.toList.drop start) (by
+          rw [length_drop_aux]
+          exact Nat.sub_le_sub_right (Nat.le_of_lt (Nat.gt_of_not_le h)) _)]
+    | isFalse hle =>
+      rw [Nat.sub_eq_zero_of_le (Nat.le_of_lt (Nat.gt_of_not_le hle)), foldl_loop_zero,
+        List.drop_eq_nil_of_le (Nat.le_of_lt (Nat.gt_of_not_le hle)), List.take_nil]
+      rfl
+
 /--
 Computes the sum of the elements of an array.
 
@@ -1526,6 +1616,18 @@ protected def append (as : Array α) (bs : Array α) : Array α :=
 
 instance : Append (Array α) := ⟨Array.append⟩
 
+private theorem toList_foldl_push : ∀ (l : List α) (acc : Array α),
+    (l.foldl (fun xs v => xs.push v) acc).toList = acc.toList ++ l
+  | [], _ => (List.append_nil _).symm
+  | a :: l, acc => by
+    rw [List.foldl_cons, toList_foldl_push l]
+    simp [push, List.append_assoc]
+
+private theorem toList_append_aux (as bs : Array α) : (as ++ bs).toList = as.toList ++ bs.toList := by
+  show (bs.foldl (fun xs v => xs.push v) as 0 bs.size).toList = _
+  rw [foldl_eq_foldl_take_drop, Nat.sub_zero, List.drop_zero,
+    take_of_length_le_aux (l := bs.toList) (k := bs.size) (Nat.le_refl _), toList_foldl_push]
+
 /--
 Appends an array and a list.
 
@@ -1536,8 +1638,28 @@ Examples:
   * `#[].appendList [4, 5] = #[4, 5]`.
   * `#[1, 2, 3].appendList [] = #[1, 2, 3]`.
 -/
-protected def appendList (as : Array α) (bs : List α) : Array α :=
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) does
+-- not build a chain of `push`es. It matches on `bs` first so that `as ++ ([] : List α)` reduces to
+-- `as` and `as ++ [a]` reduces to `as.push a` even when `as` is not a literal. Compiled code uses
+-- `appendListImpl`, via the `@[csimp]` lemma `appendList_eq_appendListImpl`.
+@[expose]
+protected noncomputable def appendList (as : Array α) (bs : List α) : Array α :=
+  match bs with
+  | [] => as
+  | [a] => as.push a
+  | _ :: _ :: _ => ⟨as.toList ++ bs⟩
+
+/-- Compiled implementation of `Array.appendList`. -/
+protected def appendListImpl (as : Array α) (bs : List α) : Array α :=
   bs.foldl (init := as) fun xs v => xs.push v
+
+@[csimp] theorem appendList_eq_appendListImpl : @Array.appendList = @Array.appendListImpl :=
+  funext fun _ => funext fun as => funext fun bs => ext' (by
+    rw [Array.appendListImpl, toList_foldl_push]
+    match bs with
+    | [] => exact (List.append_nil _).symm
+    | [_] => exact List.concat_eq_append
+    | _ :: _ :: _ => rfl)
 
 instance : HAppend (Array α) (List α) (Array α) := ⟨Array.appendList⟩
 
@@ -1558,9 +1680,29 @@ Examples:
 * `#[2, 3, 2].flatMap Array.range = #[0, 1, 0, 1, 2, 0, 1]`
 * `#[['a', 'b'], ['c', 'd', 'e']].flatMap List.toArray = #['a', 'b', 'c', 'd', 'e']`
 -/
-@[inline, expose]
-def flatMap (f : α → Array β) (as : Array α) : Array β :=
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear. Compiled code uses `flatMapImpl`, via the `@[csimp]` lemma `flatMap_eq_flatMapImpl`.
+@[expose]
+noncomputable def flatMap (f : α → Array β) (as : Array α) : Array β :=
+  ⟨as.toList.flatMap fun a => (f a).toList⟩
+
+/-- Compiled implementation of `flatMap`. -/
+@[inline]
+def flatMapImpl (f : α → Array β) (as : Array α) : Array β :=
   as.foldl (init := empty) fun bs a => bs ++ f a
+
+private theorem toList_foldl_flatMap (f : α → Array β) : ∀ (l : List α) (acc : Array β),
+    (l.foldl (fun bs a => bs ++ f a) acc).toList = acc.toList ++ l.flatMap fun a => (f a).toList
+  | [], _ => (List.append_nil _).symm
+  | a :: l, acc => by
+    rw [List.foldl_cons, toList_foldl_flatMap f l, toList_append_aux, List.flatMap_cons,
+      List.append_assoc]
+
+@[csimp] theorem flatMap_eq_flatMapImpl : @flatMap = @flatMapImpl :=
+  funext fun _ => funext fun _ => funext fun f => funext fun as => ext' (by
+    rw [flatMapImpl, foldl_eq_foldl_take_drop, Nat.sub_zero, List.drop_zero,
+      take_of_length_le_aux (l := as.toList) (k := as.size) (Nat.le_refl _), toList_foldl_flatMap]
+    rfl)
 
 /--
 Appends the contents of array of arrays into a single array. The resulting array contains the same
@@ -1571,8 +1713,27 @@ Examples:
  * `#[#[0, 1], #[], #[2], #[1, 0, 1]].flatten = #[0, 1, 2, 1, 0, 1]`
  * `(#[] : Array Nat).flatten = #[]`
 -/
-@[inline, expose] def flatten (xss : Array (Array α)) : Array α :=
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear. Compiled code uses `flattenImpl`, via the `@[csimp]` lemma `flatten_eq_flattenImpl`.
+@[expose] noncomputable def flatten (xss : Array (Array α)) : Array α :=
+  ⟨(xss.toList.map toList).flatten⟩
+
+/-- Compiled implementation of `flatten`. -/
+@[inline] def flattenImpl (xss : Array (Array α)) : Array α :=
   xss.foldl (init := empty) fun acc xs => acc ++ xs
+
+private theorem toList_foldl_flatten : ∀ (l : List (Array α)) (acc : Array α),
+    (l.foldl (fun acc xs => acc ++ xs) acc).toList = acc.toList ++ (l.map toList).flatten
+  | [], _ => (List.append_nil _).symm
+  | xs :: l, acc => by
+    rw [List.foldl_cons, toList_foldl_flatten l, toList_append_aux, List.map_cons,
+      List.flatten_cons, List.append_assoc]
+
+@[csimp] theorem flatten_eq_flattenImpl : @flatten = @flattenImpl :=
+  funext fun _ => funext fun xss => ext' (by
+    rw [flattenImpl, foldl_eq_foldl_take_drop, Nat.sub_zero, List.drop_zero,
+      take_of_length_le_aux (l := xss.toList) (k := xss.size) (Nat.le_refl _), toList_foldl_flatten]
+    rfl)
 
 /--
 Reverses an array by repeatedly swapping elements.
@@ -1617,10 +1778,29 @@ Examples:
 * `#[1, 2, 5, 2, 7, 7].filter (fun _ => true) (start := 3) = #[2, 7, 7]`
 * `#[1, 2, 5, 2, 7, 7].filter (fun _ => true) (stop := 3) = #[1, 2, 5]`
 -/
-@[inline, expose]
-def filter (p : α → Bool) (as : Array α) (start := 0) (stop := as.size) : Array α :=
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear. Compiled code uses `filterImpl`, via the `@[csimp]` lemma `filter_eq_filterImpl`.
+@[expose]
+noncomputable def filter (p : α → Bool) (as : Array α) (start := 0) (stop := as.size) : Array α :=
+  ⟨((as.toList.drop start).take (stop - start)).filter p⟩
+
+/-- Compiled implementation of `filter`. -/
+@[inline]
+def filterImpl (p : α → Bool) (as : Array α) (start := 0) (stop := as.size) : Array α :=
   as.foldl (init := #[]) (start := start) (stop := stop) fun acc a =>
     if p a then acc.push a else acc
+
+private theorem toList_foldl_filter (p : α → Bool) : ∀ (l : List α) (acc : Array α),
+    (l.foldl (fun acc a => if p a then acc.push a else acc) acc).toList =
+      acc.toList ++ l.filter p
+  | [], _ => (List.append_nil _).symm
+  | a :: l, acc => by
+    rw [List.foldl_cons, toList_foldl_filter p l]
+    cases h : p a <;> simp [h, List.filter, push, List.append_assoc]
+
+@[csimp] theorem filter_eq_filterImpl : @filter = @filterImpl :=
+  funext fun _ => funext fun p => funext fun as => funext fun start => funext fun stop => ext' (by
+    rw [filterImpl, foldl_eq_foldl_take_drop, toList_foldl_filter]; rfl)
 
 /--
 Applies the monadic predicate `p` to every element in the array, in order from left to right, and
@@ -1730,9 +1910,32 @@ Example:
 #[10, 14, 14]
 ```
 -/
-@[inline, expose]
-def filterMap (f : α → Option β) (as : Array α) (start := 0) (stop := as.size) : Array β :=
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear. Compiled code uses `filterMapImpl`, via the `@[csimp]` lemma `filterMap_eq_filterMapImpl`.
+@[expose]
+noncomputable def filterMap (f : α → Option β) (as : Array α) (start := 0) (stop := as.size) :
+    Array β :=
+  ⟨((as.toList.drop start).take (stop - start)).filterMap f⟩
+
+/-- Compiled implementation of `filterMap`. -/
+@[inline]
+def filterMapImpl (f : α → Option β) (as : Array α) (start := 0) (stop := as.size) : Array β :=
   Id.run <| as.filterMapM (pure <| f ·) (start := start) (stop := stop)
+
+private theorem toList_foldl_filterMap (f : α → Option β) : ∀ (l : List α) (acc : Array β),
+    (l.foldl (fun bs a => match f a with | some b => bs.push b | none => bs) acc).toList =
+      acc.toList ++ l.filterMap f
+  | [], _ => (List.append_nil _).symm
+  | a :: l, acc => by
+    rw [List.foldl_cons, toList_foldl_filterMap f l]
+    cases h : f a <;> simp [h, List.filterMap, push, List.append_assoc]
+
+@[csimp] theorem filterMap_eq_filterMapImpl : @filterMap = @filterMapImpl :=
+  funext fun _ => funext fun _ => funext fun f => funext fun as => funext fun start =>
+    funext fun stop => ext' (by
+      show _ = (as.foldl (fun bs a => match f a with | some b => bs.push b | none => bs)
+        #[] start stop).toList
+      rw [foldl_eq_foldl_take_drop, toList_foldl_filterMap]; rfl)
 
 /--
 Returns the largest element of the array, as determined by the comparison `lt`, or `none` if
@@ -2024,32 +2227,6 @@ def zipWithMAux {m : Type v → Type w} [Monad m] (as : Array α) (bs : Array β
 decreasing_by simp_wf; decreasing_trivial_pre_omega
 
 /--
-Applies a function to the corresponding elements of two arrays, stopping at the end of the shorter
-array.
-
-Examples:
-* `#[1, 2].zipWith (· + ·) #[5, 6] = #[6, 8]`
-* `#[1, 2, 3].zipWith (· + ·) #[5, 6, 10] = #[6, 8, 13]`
-* `#[].zipWith (· + ·) #[5, 6] = #[]`
-* `#[x₁, x₂, x₃].zipWith f #[y₁, y₂, y₃, y₄] = #[f x₁ y₁, f x₂ y₂, f x₃ y₃]`
--/
-@[inline, expose] def zipWith (f : α → β → γ) (as : Array α) (bs : Array β) : Array γ :=
-  Id.run (zipWithMAux as bs (pure <| f · ·) 0 #[])
-
-/--
-Combines two arrays into an array of pairs in which the first and second components are the
-corresponding elements of each input array. The resulting array is the length of the shorter of the
-input arrays.
-
-Examples:
-* `#["Mon", "Tue", "Wed"].zip #[1, 2, 3] = #[("Mon", 1), ("Tue", 2), ("Wed", 3)]`
-* `#["Mon", "Tue", "Wed"].zip #[1, 2] = #[("Mon", 1), ("Tue", 2)]`
-* `#[x₁, x₂, x₃].zip #[y₁, y₂, y₃, y₄] = #[(x₁, y₁), (x₂, y₂), (x₃, y₃)]`
--/
-def zip (as : Array α) (bs : Array β) : Array (α × β) :=
-  zipWith Prod.mk as bs
-
-/--
 Applies a function to the corresponding elements of both arrays, stopping when there are no more
 elements in either array. If one array is shorter than the other, the function is passed `none` for
 the missing elements.
@@ -2075,8 +2252,91 @@ where go (as : Array α) (bs : Array β) (i : Nat) (cs : Array γ) :=
 Applies a monadic function to the corresponding elements of two arrays, left-to-right, stopping at
 the end of the shorter array. `zipWithM f as bs` is equivalent to `mapM id (zipWith f as bs)`.
 -/
-@[inline] def zipWithM {m : Type v → Type w} [Monad m] (f : α → β → m γ) (as : Array α) (bs : Array β) : m (Array γ) :=
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear. It performs the same `bind`s and `pure`s as `zipWithMAux`, for every monad.
+-- Compiled code uses `zipWithMImpl`, via the `@[csimp]` lemma `zipWithM_eq_zipWithMImpl`.
+@[expose] noncomputable def zipWithM {m : Type v → Type w} [Monad m] (f : α → β → m γ)
+    (as : Array α) (bs : Array β) : m (Array γ) :=
+  go as.toList bs.toList []
+where
+  /-- Auxiliary for `zipWithM`: `acc` holds the results so far, in reverse order. -/
+  go : List α → List β → List γ → m (Array γ)
+  | a :: as, b :: bs, acc => do go as bs ((← f a b) :: acc)
+  | [], _, acc => pure acc.reverse.toArray
+  | _ :: _, [], acc => pure acc.reverse.toArray
+
+/-- Compiled implementation of `zipWithM`. -/
+@[inline] def zipWithMImpl {m : Type v → Type w} [Monad m] (f : α → β → m γ) (as : Array α)
+    (bs : Array β) : m (Array γ) :=
   zipWithMAux as bs f 0 #[]
+
+private theorem zipWithMAux_eq_go {m : Type v → Type w} [Monad m] (as : Array α) (bs : Array β)
+    (f : α → β → m γ) (i : Nat) (cs : Array γ) (acc : List γ) (e : acc.reverse = cs.toList) :
+    zipWithMAux as bs f i cs = zipWithM.go f (as.toList.drop i) (bs.toList.drop i) acc := by
+  fun_induction zipWithMAux as bs f i cs generalizing acc with
+  | case1 i cs ha a hb b ih =>
+    rw [← List.getElem_cons_drop ha, ← List.getElem_cons_drop hb, zipWithM.go]
+    exact congrArg (bind _) (funext fun x => ih x (x :: acc)
+      (by rw [List.reverse_cons, e]; simp [push]))
+  | case2 i cs ha hb =>
+    rw [← List.getElem_cons_drop ha,
+      List.drop_eq_nil_of_le (Nat.le_of_not_lt hb), zipWithM.go, e]
+  | case3 i cs ha =>
+    rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt ha), zipWithM.go, e]
+
+@[csimp] theorem zipWithM_eq_zipWithMImpl : @zipWithM = @zipWithMImpl :=
+  funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun f =>
+    funext fun as => funext fun bs => (zipWithMAux_eq_go as bs f 0 #[] [] rfl).symm
+
+/--
+Applies a function to the corresponding elements of two arrays, stopping at the end of the shorter
+array.
+
+Examples:
+* `#[1, 2].zipWith (· + ·) #[5, 6] = #[6, 8]`
+* `#[1, 2, 3].zipWith (· + ·) #[5, 6, 10] = #[6, 8, 13]`
+* `#[].zipWith (· + ·) #[5, 6] = #[]`
+* `#[x₁, x₂, x₃].zipWith f #[y₁, y₂, y₃, y₄] = #[f x₁ y₁, f x₂ y₂, f x₃ y₃]`
+-/
+-- This is the reference implementation, chosen so that kernel reduction (`decide`, `rfl`) is
+-- linear. Compiled code uses `zipWithImpl`, via the `@[csimp]` lemma `zipWith_eq_zipWithImpl`.
+@[expose] noncomputable def zipWith (f : α → β → γ) (as : Array α) (bs : Array β) : Array γ :=
+  ⟨List.zipWith f as.toList bs.toList⟩
+
+/-- Compiled implementation of `zipWith`. -/
+@[inline] def zipWithImpl (f : α → β → γ) (as : Array α) (bs : Array β) : Array γ :=
+  Id.run (zipWithMAux as bs (pure <| f · ·) 0 #[])
+
+private theorem zipWithM_go_id (f : α → β → γ) : ∀ (l₁ : List α) (l₂ : List β) (acc : List γ),
+    (zipWithM.go (m := Id) (pure <| f · ·) l₁ l₂ acc).run =
+      ⟨acc.reverse ++ List.zipWith f l₁ l₂⟩
+  | a :: l₁, b :: l₂, acc => by
+    rw [zipWithM.go]
+    show (zipWithM.go (m := Id) (pure <| f · ·) l₁ l₂ (f a b :: acc)).run = _
+    rw [zipWithM_go_id f l₁ l₂, List.reverse_cons, List.zipWith_cons_cons, List.append_assoc]
+    rfl
+  | [], _, acc => by rw [zipWithM.go, List.zipWith_nil_left, List.append_nil]; rfl
+  | _ :: _, [], acc => by rw [zipWithM.go, List.zipWith_nil_right, List.append_nil]; rfl
+
+@[csimp] theorem zipWith_eq_zipWithImpl : @zipWith = @zipWithImpl :=
+  funext fun _ => funext fun _ => funext fun _ => funext fun f => funext fun as => funext fun bs => by
+    rw [zipWithImpl, zipWithMAux_eq_go as bs _ 0 #[] [] rfl, List.drop_zero, List.drop_zero,
+      zipWithM_go_id]
+    rfl
+
+/--
+Combines two arrays into an array of pairs in which the first and second components are the
+corresponding elements of each input array. The resulting array is the length of the shorter of the
+input arrays.
+
+Examples:
+* `#["Mon", "Tue", "Wed"].zip #[1, 2, 3] = #[("Mon", 1), ("Tue", 2), ("Wed", 3)]`
+* `#["Mon", "Tue", "Wed"].zip #[1, 2] = #[("Mon", 1), ("Tue", 2)]`
+* `#[x₁, x₂, x₃].zip #[y₁, y₂, y₃, y₄] = #[(x₁, y₁), (x₂, y₂), (x₃, y₃)]`
+-/
+@[expose]
+def zip (as : Array α) (bs : Array β) : Array (α × β) :=
+  zipWith Prod.mk as bs
 
 /--
 Separates an array of pairs into two arrays that contain the respective first and second components.

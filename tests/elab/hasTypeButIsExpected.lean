@@ -60,9 +60,9 @@ error: Application type mismatch: The argument
   IO.println ""
 has type
   IO Unit
-of sort `Type` but is expected to have type
+but is expected to have type
   Sort _
-of sort `Type _` in the application
+in the application
   Function.const (IO.println "")
 -/
 #guard_msgs in

@@ -1,6 +1,8 @@
 module
 
-/-! # Tests for the "has type ... but is expected to have type" error messages -/
+/-!
+# Tests for the "has type ... but is expected to have type" error messages
+-/
 
 set_option pp.mvars false
 

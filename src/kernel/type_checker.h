@@ -100,7 +100,7 @@ private:
     expr infer_constant(expr const & e, bool infer_only);
     expr infer_lambda(expr const & e, bool infer_only);
     expr infer_pi(expr const & e, bool infer_only);
-    bool try_nbe(expr const & inferred, expr const & expected, bool eager);
+    bool try_nbe(expr const & inferred, expr const & expected);
     expr infer_app(expr const & e, bool infer_only);
     expr infer_proj(expr const & e, bool infer_only);
     expr infer_let(expr const & e, bool infer_only);

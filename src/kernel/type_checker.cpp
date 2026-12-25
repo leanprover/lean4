@@ -251,24 +251,22 @@ static bool is_decide_hint(expr const & e) {
     return is_const(f, *g_nbe_reduce) || (f == *g_id_prop && app_arg(e) == *g_refl_true);
 }
 
-bool type_checker::try_nbe(expr const & inferred, expr const & expected, bool eager) {
+bool type_checker::try_nbe(expr const & inferred, expr const & expected) {
     if (g_disable_nbe || !is_app(expected) || !is_app(app_fn(expected)) ||
         app_fn(app_fn(expected)) != *g_eq_bool)
         return false;
     expr const & lhs = app_arg(app_fn(expected));
-    // Only eagerReduce arguments can certify arbitrary closed Booleans.
-    if (!eager && (!is_app(lhs) || !is_app(app_fn(lhs)) || app_fn(app_fn(lhs)) != *g_decide))
+    if (!is_app(lhs) || !is_app(app_fn(lhs)) || app_fn(app_fn(lhs)) != *g_decide)
         return false;
-    // Different applications in a grind proof often need the same certificate.
     if (m_st->m_success.contains(inferred, expected))
         return true;
     // The hint is untrusted. Replacing just the LHS by true must give the inferred type.
     expr t = mk_bool_true();
-    if (lhs == t || app_arg(expected) != t || inferred != mk_app(*g_eq_bool, t, t))
+    if (app_arg(expected) != t || inferred != mk_app(*g_eq_bool, t, t))
         return false;
     expr d = lhs;
     if (has_fvar(lhs)) {
-        // Decision procedures and ring proofs can share inputs via lets.
+        // Decision procedures can refer to local let-definitions.
         // get_value hides the values of nondependent lets (have).
         d = replace_tpl(lhs, [&](expr const & e, unsigned) {
             check_system("kernel NbE", true);
@@ -325,8 +323,8 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
             expr a_type = infer_type_core(arg, false);
             expr d_type = instantiate_rev(binding_domain(f_type), args);
             bool eager = is_eager_reduce(arg);
-            bool nbe = g_eval_bool && (eager || is_decide_hint(app)) && try_nbe(a_type, d_type, eager);
             flet<bool> scope(m_eager_reduce, m_eager_reduce || eager);
+            bool nbe = !eager && g_eval_bool && is_decide_hint(app) && try_nbe(a_type, d_type);
             if (!nbe && !is_def_eq(a_type, d_type))
                 throw app_type_mismatch_exception(env(), m_lctx, app, instantiate_rev(f_type, args), a_type);
         }

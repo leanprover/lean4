@@ -7,7 +7,8 @@ meta import Lean.Kernel.Nbe.Spec
 
 /-!
 Compare the specification, abstract machine, and optimized evaluator with kernel reduction.
-Exercise the hints produced by `decide +kernel` and `grind` and reject invalid certificates.
+Check the hints produced by `decide` and `decide +kernel`. Eager arguments in
+`grind` proofs must still use ordinary kernel conversion.
 -/
 
 open Lean Meta
@@ -228,7 +229,8 @@ run_meta do
   let p := mkConst ``True
   let d ← mkDecide p
   let eq ← mkEq d (mkConst ``Bool.true)
-  for (hint, proof) in [(``id, reflBoolTrue), (``nbeReduce, reflBoolTrue), (``id, mkConst ``otherRefl)] do
+  for (hint, proof) in [(``id, reflBoolTrue), (``nbeReduce, reflBoolTrue), (``id, mkConst ``otherRefl),
+      (``id, eagerReflBoolTrue), (``nbeReduce, eagerReflBoolTrue)] do
     let h := mkApp2 (mkConst hint [0]) eq proof
     let value := mkApp3 (mkConst ``of_decide_eq_true) p d.appArg! h
     let decl := Declaration.thmDecl { name := `checked, levelParams := [], type := p, value }
@@ -258,7 +260,6 @@ run_meta do
 open Int.Internal.Linear (Poly of_var_eq_mul of_var_eq_mul_cert) in
 run_meta do
   let env := ((← getEnv).toKernelEnv.enableDiag true).resetDiag
-  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
   withLocalDeclD `ctx (mkConst ``Int.Internal.Linear.Context) fun ctx => do
     for k in [(3 : Int), -7, 0] do
       for valid in [true, false] do
@@ -274,8 +275,7 @@ run_meta do
             if checked.isOk then throwError "accepted an invalid polynomial"
             continue
           let checked ← ofExceptKernelException checked
-          let fast := enabled && arg == eagerReflBoolTrue
-          if checked.getDiagnostics.unfoldCounter.contains ``of_var_eq_mul_cert == fast then
+          unless checked.getDiagnostics.unfoldCounter.contains ``of_var_eq_mul_cert do
             throwError "unexpected certificate reduction path for {arg}"
 
 -- An eager argument alone cannot justify a different equality. Unsupported reductions
@@ -295,16 +295,17 @@ run_meta do
   check ``hiddenTransport ``Bool.true eagerReflBoolTrue true
   check ``unknownBool ``Bool.true eagerReflBoolTrue false
 
--- The same type comparison can recur in different applications in one proof.
+-- An unhinted argument can reuse the comparison established by the first decision.
 run_meta do
   let env := ((← getEnv).toKernelEnv.enableDiag true).resetDiag
-  let eq ← mkEq (mkConst ``bigNat) (mkConst ``Bool.true)
+  let eq ← mkEq (← mkDecide (mkConst ``True)) (mkConst ``Bool.true)
   let type := mkApp2 (mkConst ``And) eq eq
-  let value := mkApp4 (mkConst ``And.intro) eq eq eagerReflBoolTrue reflBoolTrue
+  let first := mkApp2 (mkConst ``id [0]) eq reflBoolTrue
+  let value := mkApp4 (mkConst ``And.intro) eq eq first reflBoolTrue
   let decl := Declaration.thmDecl { name := `repeated, levelParams := [], type, value }
   let checked ← ofExceptKernelException (env.addDeclCore 0 0 decl none)
   let enabled := (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
-  if checked.getDiagnostics.unfoldCounter.contains ``bigNat == enabled then
+  if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == enabled then
     throwError "expected the kernel to reuse the first successful comparison"
 
 def openCert (_ : Nat) := true
@@ -317,7 +318,6 @@ theorem useFlag (b : Bool) (_ : flagCert b = true) : True := trivial
 
 run_meta do
   let env := ((← getEnv).toKernelEnv.enableDiag true).resetDiag
-  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
   for nondep in [false, true] do
     for b in [true, false] do
       let body := mkApp2 (mkConst ``useFlag) (mkBVar 0) eagerReflBoolTrue
@@ -328,7 +328,7 @@ run_meta do
         if checked.isOk then throwError "accepted a hidden or false certificate input"
       else
         let checked ← ofExceptKernelException checked
-        if checked.getDiagnostics.unfoldCounter.contains ``flagCert == enabled then
+        unless checked.getDiagnostics.unfoldCounter.contains ``flagCert do
           throwError "unexpected reduction path for a let-bound input"
 
 example : transported = true := by decide +kernel

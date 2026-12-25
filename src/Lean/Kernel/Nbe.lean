@@ -26,12 +26,11 @@ Set `LEAN_KERNEL_NBE=on` to try the evaluator during elaboration of `by decide`.
 It respects the elaborator's transparency and numeral limits and falls back to
 ordinary reduction on an inconclusive result. The kernel recognizes the existing
 `@id (decide p = true) (Eq.refl true)` proof and the `nbeReduce` hint emitted by
-`decide +kernel`.
+`decide +kernel`. The decision must be closed, possibly after substituting
+visible local let-definitions.
 
-The kernel also tries the evaluator on `eagerReduce` arguments of type `true = true`
-checked against `e = true`. The Boolean `e` must be closed, possibly after substituting
-visible local let-definitions. Set `LEAN_KERNEL_NBE=check` to compare results with
-ordinary reduction in the elaborator and kernel and check the proof as usual.
+Set `LEAN_KERNEL_NBE=check` to compare results with ordinary reduction in the
+elaborator and kernel and check the proof as usual.
 The default is `off`. The standalone checker also accepts `--no-nbe` to disable both modes.
 -/
 
@@ -439,8 +438,6 @@ def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
   return observe (← Fast.executeWith ctx checkSystem (fun table r => do ref.set table; return r)
     size kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial size) table 1)
 
--- Only the decision procedure selects a shortcut. Certificate terms and
--- other computations go directly to the sharing evaluator.
 @[inline] def evalDecision (env : Decls) (e : Expr) (maxBytes : USize)
     (full : BaseIO LBool) : BaseIO LBool :=
   match Light.route e with

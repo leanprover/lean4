@@ -54,7 +54,7 @@ run_meta do
     let node? ← SynthInstance.mkGeneratorNode? expected goal
     guard (node?.isSome == hasInstance)
     if let some node := node? then
-      guard (!node.typeHasMVars)
+      guard (node.resolvedType? == some expected)
       guard (node.mctx.eAssignment.find? α.mvarId! == some (mkConst ty))
     match ← trySynthInstance expected with
     | .some e =>

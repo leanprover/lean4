@@ -245,6 +245,13 @@ def withFileName (p : FilePath) (fname : String) : FilePath :=
   | none => ⟨fname⟩
   | some p => p / fname
 
+/--
+Appends `ext` to the file name of `p`, first removing the last extension if `replace` is `true`.
+An empty `ext` adds nothing. A path without a file name is returned unchanged.
+
+To avoid rebuilding the parent directory, append directly to the original path or to the prefix
+ending at the stem whenever this produces exactly the same path as `withFileName`.
+-/
 private def setExtension (p : FilePath) (ext : String) (replace : Bool) : FilePath :=
   match p.fileName with
   | none => p

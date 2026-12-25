@@ -7,6 +7,7 @@ rm -f "$1.measurements.jsonl"
 
 # `--root` to infer same private names as in the server
 # Elab.inServer to allow for arbitrary `#eval`
+MEASURE_ARGS=("${RECACHE_LIB_ARGS[@]}")
 capture_and_measure "$1" "$TOPIC" \
   lean --root=.. -DprintMessageEndPos=true "${LEAN_LINTER_ARGS[@]}" -DElab.inServer=true "${TEST_LEAN_ARGS[@]}" "$1"
 normalize_mvar_suffixes

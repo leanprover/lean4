@@ -43,6 +43,7 @@ if [[ -n $DO_INTERPRET ]]; then
 
   TOPIC="interpreted/$(basename "$1" .lean)"
 
+  MEASURE_ARGS=("${RECACHE_LIB_ARGS[@]}")
   capture_and_measure "$1" "$TOPIC" \
     lean "${LEAN_LINTER_ARGS[@]}" "${TEST_LEANI_ARGS[@]}" --run "$1" "${TEST_ARGS[@]}"
   check_exit_is "${TEST_EXIT:-0}"

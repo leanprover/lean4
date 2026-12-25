@@ -453,32 +453,28 @@ theorem monotone_foldrM
 @[partial_fixpoint_monotone]
 theorem monotone_mapM (xs : Array α) (f : γ → α → m β) (hmono : monotone f) :
     monotone (fun x => xs.mapM (f x)) := by
-  suffices ∀ i r, monotone (fun x => Array.mapM.map (f x) xs i r) by apply this
-  intro i r
-  induction i, r using Array.mapM.map.induct xs
-  case case1 ih =>
-    unfold Array.mapM.map
-    simp only [↓reduceDIte, *]
+  suffices ∀ l r, monotone (fun x => Array.mapM.go (f x) l r) by apply this
+  intro l r
+  induction l generalizing r with
+  | nil => apply monotone_const
+  | cons a l ih =>
     apply monotone_bind
     · apply monotone_apply
       apply hmono
     · intro y
       apply monotone_of_monotone_apply
-      apply ih
-  case case2 =>
-    unfold Array.mapM.map
-    simp only [↓reduceDIte, *]
-    apply monotone_const
+      exact fun b => ih _
 
 @[partial_fixpoint_monotone]
 theorem monotone_mapFinIdxM (xs : Array α) (f : γ → (i : Nat) → α → i < xs.size → m β)
     (hmono : monotone f) : monotone (fun x => xs.mapFinIdxM (f x)) := by
-  suffices ∀ i j (h : i + j = xs.size) r, monotone (fun x => Array.mapFinIdxM.map xs (f x) i j h r) by apply this
-  intro i j h r
-  induction i, j, h, r using Array.mapFinIdxM.map.induct xs
-  case case1 =>
-    apply monotone_const
-  case case2 ih =>
+  suffices ∀ l j (h : j + l.length = xs.size) r,
+      monotone (fun x => Array.mapFinIdxM.go xs (f x) l j h r) by apply this
+  intro l
+  induction l with
+  | nil => intro j h r; apply monotone_const
+  | cons a l ih =>
+    intro j h r
     apply monotone_bind
     · apply monotone_apply
       apply monotone_apply
@@ -486,7 +482,7 @@ theorem monotone_mapFinIdxM (xs : Array α) (f : γ → (i : Nat) → α → i <
       apply hmono
     · intro y
       apply monotone_of_monotone_apply
-      apply ih
+      exact fun b => ih _ _ _
 
 @[partial_fixpoint_monotone]
 theorem monotone_findSomeM?

@@ -1174,16 +1174,13 @@ theorem mapM_eq_foldlM [Monad m] [LawfulMonad m] {f : α → m β} {xs : Array �
     xs.mapM f = xs.foldlM (fun bs a => bs.push <$> f a) #[] := by
   rw [mapM, aux, ← foldlM_toList]; rfl
 where
-  aux (i bs) :
-      mapM.map f xs i bs = (xs.toList.drop i).foldlM (fun bs a => bs.push <$> f a) bs := by
-    unfold mapM.map; split
-    · rw [← List.getElem_cons_drop ‹_›]
-      simp only [aux (i + 1), map_eq_pure_bind, List.foldlM_cons, bind_assoc,
-        pure_bind]
-      rfl
-    · rw [List.drop_of_length_le (Nat.ge_of_not_lt ‹_›)]; rfl
-  termination_by xs.size - i
-  decreasing_by decreasing_trivial_pre_omega
+  aux (l : List α) (acc : List β) :
+      mapM.go f l acc = l.foldlM (fun bs a => bs.push <$> f a) acc.reverse.toArray := by
+    induction l generalizing acc with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [mapM.go, ih, map_eq_pure_bind, List.foldlM_cons, bind_assoc, pure_bind,
+        List.reverse_cons, List.push_toArray]
 
 @[simp] theorem toList_map {f : α → β} {xs : Array α} : (xs.map f).toList = xs.toList.map f := by
   rw [map, mapM_eq_foldlM]
@@ -1212,8 +1209,7 @@ where
   simp [getElem?_def]
 
 -- The argument `f : α → m β` is explicit, as otherwise the monad may not be inferred.
-@[simp] theorem mapM_empty [Monad m] (f : α → m β) : mapM f #[] = pure #[] := by
-  rw [mapM, mapM.map]; rfl
+@[simp] theorem mapM_empty [Monad m] (f : α → m β) : mapM f #[] = pure #[] := rfl
 
 @[grind =] theorem map_empty {f : α → β} : map f #[] = #[] := by simp
 

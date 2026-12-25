@@ -171,42 +171,40 @@ expr type_checker::infer_pi(expr const & _e, bool infer_only) {
 
 /* Returns `true` if `e` is of the form `eagerReduce _ _` */
 static bool is_eager_reduce(expr const & e) {
-    return is_const(get_app_fn(e), *g_eager_reduce) && get_app_num_args(e) == 2;
+    return is_app(e) && is_app(app_fn(e)) && is_const(app_fn(app_fn(e)), *g_eager_reduce);
 }
 
 expr type_checker::infer_app(expr const & e, bool infer_only) {
-    if (!infer_only) {
-        expr f_type = ensure_pi_core(infer_type_core(app_fn(e), infer_only), e);
-        expr a_type = infer_type_core(app_arg(e), infer_only);
-        expr d_type = binding_domain(f_type);
-        if (is_eager_reduce(app_arg(e))) {
-            // If argument is of the form `eagerReduce`, set m_eager_reduction mode
-            flet<bool> scope(m_eager_reduce, true);
-            if (!is_def_eq(a_type, d_type)) {
-                throw app_type_mismatch_exception(env(), m_lctx, e, f_type, a_type);
-            }
-        } else if (!is_def_eq(a_type, d_type)) {
-            throw app_type_mismatch_exception(env(), m_lctx, e, f_type, a_type);
+    // Check a shared prefix separately so other uses can reuse its checked type.
+    buffer<expr const *, 8> apps;
+    expr const * f = &e;
+    do {
+        apps.push_back(f);
+        f = &app_fn(*f);
+    } while (is_app(*f) && (infer_only || is_likely_unshared(*f)));
+
+    expr f_type = infer_type_core(*f, infer_only);
+    // Keep the substitution pending while the codomain exposes another Pi.
+    buffer<expr> args;
+    while (!apps.empty()) {
+        expr const & app = *apps.back();
+        apps.pop_back();
+        if (!is_pi(f_type)) {
+            f_type = ensure_pi_core(instantiate_rev(f_type, args), infer_only ? e : app);
+            args.clear();
         }
-        return instantiate(binding_body(f_type), app_arg(e));
-    } else {
-        buffer<expr> args;
-        expr const & f = get_app_args(e, args);
-        expr f_type    = infer_type_core(f, true);
-        size_t j        = 0;
-        size_t nargs    = args.size();
-        for (size_t i = 0; i < nargs; i++) {
-            if (is_pi(f_type)) {
-                f_type = binding_body(f_type);
-            } else {
-                f_type = instantiate_rev(f_type, i-j, args.data()+j);
-                f_type = ensure_pi_core(f_type, e);
-                f_type = binding_body(f_type);
-                j = i;
-            }
+        expr const & arg = app_arg(app);
+        if (!infer_only) {
+            expr a_type = infer_type_core(arg, false);
+            expr d_type = instantiate_rev(binding_domain(f_type), args);
+            flet<bool> scope(m_eager_reduce, m_eager_reduce || is_eager_reduce(arg));
+            if (!is_def_eq(a_type, d_type))
+                throw app_type_mismatch_exception(env(), m_lctx, app, instantiate_rev(f_type, args), a_type);
         }
-        return instantiate_rev(f_type, nargs-j, args.data()+j);
+        args.push_back(arg);
+        f_type = binding_body(f_type);
     }
+    return instantiate_rev(f_type, args);
 }
 
 expr type_checker::infer_let(expr const & _e, bool infer_only) {

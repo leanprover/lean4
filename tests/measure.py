@@ -11,9 +11,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # keep `__pycache__` out of the source tree
-import evict  # noqa: E402
-
 
 @dataclass
 class PerfMetric:
@@ -186,6 +183,11 @@ def main(
     perf_events = {PERF_METRICS[metric].event for metric in perf_metrics}
 
     if recache:
+        # Not a top-level import: the build benchmark loads this module once per built file, and
+        # its instruction count includes that.
+        sys.dont_write_bytecode = True  # keep `__pycache__` out of the source tree
+        import evict
+
         evict.recache(recache, recache_marker)
 
     measured = measure_perf(

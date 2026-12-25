@@ -21,6 +21,7 @@ import all Lean.Kernel.Nbe
 import all Lean.Kernel.NbeProofs
 import all Lean.Kernel.Nbe.Number
 import all Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.Light
 import all Lean.Kernel.Nbe.MachineProofs
 import all Lean.Kernel.Nbe.Spec
 
@@ -59,12 +60,12 @@ variable {w u z : World} {ctx : Context} {c : Closure} {t : Spec.Term}
   {cs : Args} {ts : List Spec.Term} {v : Value} {b : Spec.Value}
 variable {cache : Cache} {ρ : Array Closure} {σ : Nat → Spec.Term}
 
-theorem sim_ordinary (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
-    Sim ctx w (ordinary ctx name arity cs) (fun n =>
+theorem sim_ordinaryWith (specialize : Bool) (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
+    Sim ctx w (ordinaryWith specialize ctx name arity cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
-  have hp := primitives ctx name arity
-  unfold ordinary Spec.constant
-  generalize primitive? ctx name arity = p at *
+  have hp := primitives ctx name arity specialize
+  unfold ordinaryWith Spec.constant
+  generalize primitive? ctx name arity specialize = p at *
   generalize Spec.primitive? ctx.env ctx.maxBytes name arity = q at *
   cases p <;> cases q <;> try contradiction
   case some.some => exact hp args
@@ -81,6 +82,7 @@ theorem sim_ordinary (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
     rename_i h
     simp [bne] at h
     simp only [h, ↓reduceIte]
+    split <;> try exact .call (.term w d.value) args
     cases he : Builtin.compile? ctx d.value with
     | none =>
       cases hp : Formula.compile? ctx d.value with
@@ -117,6 +119,11 @@ theorem sim_ordinary (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
       simp only [call] at hi
       simp only [hi n hn]
       rfl
+
+theorem sim_ordinary (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
+    Sim ctx w (ordinary ctx name arity cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) :=
+  sim_ordinaryWith true name arity args
 
 theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
     Sim ctx w (constant ctx name arity cs) (fun n =>
@@ -238,6 +245,77 @@ theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args 
       simp only [he, hx, guard, h, beq_self_eq_true, ↓reduceIte, bind, Option.bind]
       exact .applyClosure rel (args.ext g)
   all_goals exact .stuck
+
+theorem sim_light_enter (hw : w.ctx = ctx) (n : Nat) (e : Expr) (locals : Locals w ρ σ)
+    (args : ArgsRel w cs ts) :
+    Sim ctx w (Light.enter ctx n e ρ cs) (call ctx (Spec.read e 0 σ) ts) := by
+  induction n generalizing e ρ σ cs ts with
+  | zero => exact .call (.expr locals.closed locals.bound) args
+  | succ n ih =>
+    cases e <;> try exact sim_enter hw _ locals args
+    case app f a =>
+      exact .step (ih f locals (.cons (locals.close a) args))
+    case lam _ _ body _ =>
+      cases args with
+      | nil => exact .stuck
+      | cons h tail =>
+        simp only [Light.enter, Spec.read]
+        apply Sim.step
+        simp only [Spec.step, read_push _ _ locals.closed]
+        exact ih body (locals.push h) tail
+    case letE _ _ value body _ =>
+      simp only [Light.enter, Spec.read]
+      apply Sim.step
+      simp only [Spec.step]
+      apply Sim.step
+      simp only [Spec.step, read_push _ _ locals.closed]
+      exact ih body (locals.push (locals.close value)) args
+    case mdata _ body => exact ih body locals args
+    case const name us =>
+      simp only [Light.enter, Spec.read]
+      split
+      · exact .stuck
+      · exact .step (sim_ordinaryWith false name us.length args)
+
+-- No bindings are allocated, so all forces run in the same world.
+theorem simulate_light (hw : w.ctx = ctx) {a : Action} {j : Job} {left : Nat}
+    (sim : Sim ctx w a j) (n : Nat) (h : Light.eval ctx n a = some (v, left)) :
+    ∃ b, ValRel w v b ∧ Gives j b := by
+  induction n using Nat.strongRecOn generalizing a j v left with
+  | ind n ih =>
+    cases n with
+    | zero => simp [Light.eval] at h
+    | succ n =>
+      cases sim with
+      | stuck | delay => simp [Light.eval] at h
+      | done rel ok =>
+        rw [Light.eval] at h
+        cases h
+        exact ⟨_, rel, ok⟩
+      | eval rel args ok =>
+        cases rel <;> try solve | simp [Light.eval] at h
+        case expr hc bound =>
+          rw [Light.eval] at h
+          obtain ⟨b, hv, hb⟩ := ih n (Nat.lt_succ_self _)
+            (sim_light_enter hw 16 _ ⟨hc, bound⟩ args) h
+          exact ⟨b, hv, ok b hb⟩
+        case nat =>
+          cases args with
+          | cons => simp [Light.eval] at h
+          | nil =>
+            rw [Light.eval] at h
+            cases h
+            exact ⟨_, .nat, ok _ ⟨1, fun k hk => by cases k <;> first | contradiction | rfl⟩⟩
+      | @force _ c t k _ rel next =>
+        rw [Light.eval] at h
+        cases he : Light.eval ctx n (.eval c []) with
+        | none => simp [he] at h
+        | some res =>
+          obtain ⟨x, m⟩ := res
+          simp only [he] at h
+          split at h <;> try contradiction
+          obtain ⟨y, hv, hy⟩ := ih n (Nat.lt_succ_self _) (.call rel .nil) he
+          exact ih m (Nat.lt_succ_of_le (by assumption)) (next w x y (.refl _) hv hy) h
 
 theorem sim_step (hw : w.ctx = ctx) (valid : Valid ctx w cache) (rel : Related w c t) (args : ArgsRel w cs ts) :
     Sim ctx w (step ctx cache c cs) (call ctx t ts) := by
@@ -432,5 +510,53 @@ theorem evalBoolCached_sound {env : Environment} {max : USize} {ref : CodeCache 
   rcases evalBoolCached_refines env e max ref s with stop | ok
   · exact False.elim (hr (h.symm.trans stop))
   · exact Machine.evalBool_sound (ok.symm.trans h) hr
+
+public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
+    (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n maxBytes = r := by
+  unfold evalBoolLight at h
+  cases hc : closed e with
+  | false => simp [hc] at h; exact False.elim (hr h.symm)
+  | true =>
+    simp only [hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+    let ctx : Context := ⟨env, maxBytes⟩
+    let w : World := ⟨ctx, fun _ => none⟩
+    cases he : Light.eval ctx fuel (.eval (.mk e #[]) []) with
+    | none => rw [he] at h; exact False.elim (hr h.symm)
+    | some res =>
+      obtain ⟨v, left⟩ := res
+      rw [he] at h
+      obtain ⟨b, rel, k, hk⟩ := simulate_light (w := w) rfl (.call (.term w e) .nil) fuel he
+      simp [closed] at hc
+      refine ⟨k, ?_⟩
+      simp [Spec.evalBool, hc]
+      rw [show Spec.eval env maxBytes k (Spec.term e) [] = some b from hk k (Nat.le_refl k)]
+      apply (observe_eq rel left ⟨#[], 1⟩).trans
+      cases v <;> try exact h
+      case ctor name fields =>
+        cases fields <;> simp only [observe] at * <;> try exact h
+        split at h <;> simp_all
+
+theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {full : BaseIO LBool}
+    (hf : (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
+    (h : (evalDecision env e max full s).val = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool env e n max.toNat = r := by
+  unfold evalDecision at h
+  cases he : Light.route e <;> rw [he] at h
+  · exact False.elim (hr h.symm)
+  · cases hl : evalBoolLight env e Light.fuel max.toNat <;> rw [hl] at h
+    · exact evalBoolLight_sound (hl.trans h) hr
+    · exact evalBoolLight_sound (hl.trans h) hr
+    · exact hf h hr
+  · exact hf h hr
+
+public theorem evalDecisionWith_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
+    {check : Nat → BaseIO Bool} (h : (evalDecisionWith env e max check s).val = r)
+    (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n max.toNat = r :=
+  evalDecision_sound (fun he => evalBoolWith_sound he) h hr
+
+theorem evalDecisionCached_sound {env : Environment} {max : USize} {ref : CodeCache env max}
+    {s : ST.Internal.Void IO.RealWorld} (h : (evalDecisionCached env e max ref s).val = r)
+    (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n max.toNat = r :=
+  evalDecision_sound (env := env) (fun he => evalBoolCached_sound he) h hr
 
 end Lean.Kernel.Nbe

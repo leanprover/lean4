@@ -489,10 +489,10 @@ def decode (ctx : Context) (n : Name) (arity : Nat) : Primitive :=
     | _ => .stuck
   | _, _ => .absent
 
-def primitive? (ctx : Context) (n : Name) (arity : Nat) : Option (Args → Action) :=
+def primitive? (ctx : Context) (n : Name) (arity : Nat) (specialize := true) : Option (Args → Action) :=
   match decode ctx n arity with
   | .binary op =>
-    let checked := checkedNatLiteral ctx
+    let checked := specialize && checkedNatLiteral ctx
     some fun args => binary ctx checked args op
   | .other op => some op
   | .absent => none

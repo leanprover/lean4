@@ -6,17 +6,21 @@ Authors: Leonardo de Moura
 module
 
 prelude
-public import Lean.Kernel.Nbe.Machine
+public import Lean.Kernel.Nbe.Light
 import Init.Data.Array.Bootstrap
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Compiler
+import all Lean.Kernel.Nbe.Light
 import all Lean.Kernel.Nbe.Machine
 
 /-!
 The optimized evaluator implements the reduction rules of `Lean.Kernel.Nbe.Machine`.
 It fuses sequences of reductions, uses compiled constants from `Lean.Kernel.Nbe.Compiler`,
-and allocates cache slots only as needed. See `Lean.Kernel.NbeProofs` for correctness.
+and allocates cache slots only as needed. For decisions, `Lean.Kernel.Nbe.Light`
+selects ordinary reduction for simple literals and tries a bounded, cache-free
+evaluation on selected comparisons before starting the full evaluator.
+See `Lean.Kernel.Nbe.Soundness` for the refinement proofs.
 
 Set `LEAN_KERNEL_NBE=on` to try the evaluator during elaboration of `by decide`.
 It respects the elaborator's transparency and numeral limits and falls back to
@@ -425,8 +429,6 @@ def evalBoolForKernel (env : @& Environment) (e : @& Expr) (maxBytes : USize) : 
 abbrev CodeCache (env : Environment) (maxBytes : USize) :=
   IO.Ref (Fast.Table ⟨env, maxBytes.toNat⟩)
 
-set_option compiler.exportBorrowAnnotation true in
-@[export lean_kernel_nbe_eval_cached]
 def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
     (ref : @& CodeCache env maxBytes) : BaseIO LBool := do
   unless closed e do return .undef
@@ -436,5 +438,28 @@ def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
   let table := if table.isEmpty then Fast.emptyTable ctx else table
   return observe (← Fast.executeWith ctx checkSystem (fun table r => do ref.set table; return r)
     size kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial size) table 1)
+
+-- Only the decision procedure selects a shortcut. Certificate terms and
+-- other computations go directly to the sharing evaluator.
+@[inline] def evalDecision (env : Decls) (e : Expr) (maxBytes : USize)
+    (full : BaseIO LBool) : BaseIO LBool :=
+  match Light.route e with
+  | .whnf => pure .undef
+  | .light =>
+    match evalBoolLight env e Light.fuel maxBytes.toNat with
+    | .undef => full
+    | r => pure r
+  | .full => full
+
+/-- Try NbE during elaboration. An inconclusive result requests ordinary reduction. -/
+public def evalDecisionWith (env : Decls) (e : Expr) (maxBytes : USize)
+    (check : Nat → BaseIO Bool) : BaseIO LBool :=
+  evalDecision env e maxBytes (evalBoolWith env e maxBytes check)
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_kernel_nbe_eval_cached]
+def evalDecisionCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
+    (ref : @& CodeCache env maxBytes) : BaseIO LBool :=
+  evalDecision env e maxBytes (evalBoolCached env e maxBytes ref)
 
 end Lean.Kernel.Nbe

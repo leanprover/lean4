@@ -139,6 +139,9 @@ run_meta do
     check e expected
     let r := Kernel.Nbe.Spec.evalBool kenv e 1500
     unless r == expected do throwError "expected {expected}, got {r} by substitution for {e}"
+    let light := Kernel.Nbe.evalBoolLight kenv e 256
+    unless light == .undef || light == r do
+      throwError "lightweight reduction returned {light}, expected {r} for {e}"
   for n in [``Bool.true, ``lazyBranch, ``higherOrder, ``shadowing, ``pairProj, ``appliedProj,
       ``boolCases, ``pairCases, ``proofCases, ``natCases, ``listCases, ``decision, ``bigNat, ``divZero, ``subZero,
       ``bigPow, ``shift, ``bytes, ``utf8, ``utf8List, ``emptyBytes, ``byteList, ``stringNe,

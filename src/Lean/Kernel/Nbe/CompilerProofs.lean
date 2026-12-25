@@ -86,27 +86,27 @@ theorem compileBody_eq (ctx : Context) (e : Expr) (args : Args) :
 
 theorem compileOrdinary_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
     (compileOrdinary ctx name arity).run args = ordinary ctx name arity args := by
-  unfold compileOrdinary
+  unfold compileOrdinary ordinary
   split
   · rename_i h
-    rw [ordinary, primitive?, h]
+    rw [ordinaryWith, primitive?, h]
     rfl
   · rename_i h
-    rw [ordinary, primitive?, h]
+    rw [ordinaryWith, primitive?, h]
     rfl
   · rename_i h
     have hp : primitive? ctx name arity = none := by rw [primitive?, h]
     split
     · rename_i hf
-      rw [ordinary, hp]
+      rw [ordinaryWith, hp]
       simp [hf, Code.run]
     · rename_i info hf
       split
       · rename_i ha
-        simp [ordinary, hp, hf, ha, Code.run]
+        simp [ordinaryWith, hp, hf, ha, Code.run]
       · rename_i ha
         cases info <;> try rfl
-        all_goals simp only [ordinary, hp, hf, ha, Bool.false_eq_true, ↓reduceIte] <;> try rfl
+        all_goals simp only [ordinaryWith, hp, hf, ha, Bool.false_eq_true, ↓reduceIte] <;> try rfl
         case recInfo r => exact compileRec_eq ctx r args
         case defnInfo d =>
           split

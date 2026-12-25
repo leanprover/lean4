@@ -35,8 +35,9 @@ in `Lean.Kernel.Nbe.Spec`. The latter's correspondence to kernel conversion is t
 
 namespace Lean.Kernel.Nbe.Machine
 
-def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
-  match primitive? ctx n arity with
+@[inline] def ordinaryWith (specialize : Bool) (ctx : Context) (n : Name) (arity : Nat)
+    (args : Args) : Action :=
+  match primitive? ctx n arity specialize with
   | some op => op args
   | none => Id.run do
     let some info := ctx.env.find? n | return .stuck
@@ -44,6 +45,7 @@ def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
     match info with
     | .defnInfo d =>
       if d.safety != .safe then return .stuck
+      unless specialize do return .eval (.mk d.value #[]) args
       match Builtin.compile? ctx d.value with
       | some code => return code.run d.value args
       | none =>
@@ -66,6 +68,9 @@ def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
           | _ => .stuck
       | _, _ => return .stuck
     | _ => return .stuck
+
+def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
+  ordinaryWith true ctx n arity args
 
 -- A recursive call keeps only its live inputs. Its sharing key is assigned
 -- when the enclosing delay is processed, just as for expression closures.

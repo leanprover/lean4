@@ -610,14 +610,22 @@ theorem Sim.operand {k : Number → Action} (h : Related w c t)
     have hc := ‹∀ (i : Nat), Closed ((_ : Nat → Spec.Term) i)›
     exact next _ _ (.refl _) (natLiteral_ok check (read_closed _ _ hc) (read_closed _ _ hc))
 
-theorem sim_binary {op : Number → Number → Action} {op' : Nat → Nat → Option Spec.Value}
+theorem Sim.operandWith (specialize : Bool) {k : Number → Action} (h : Related w c t)
+    (next : ∀ u (a : Number), Ext w u → Gives (Soundness.call ctx t []) (.nat a.val) →
+      Sim ctx u (k a) j) :
+    Sim ctx w (Machine.operand ctx (specialize && checkedNatLiteral ctx) c k) j := by
+  cases specialize
+  · exact .forceNat h next
+  · exact .operand h next
+
+theorem sim_binary (specialize : Bool) {op : Number → Number → Action} {op' : Nat → Nat → Option Spec.Value}
     (h : ∀ {w}, ∀ a b, Sim ctx w (op a b) (fun _ => op' a.val b.val)) (args : ArgsRel w cs ts) :
-    Sim ctx w (binary ctx (checkedNatLiteral ctx) cs op) (fun n =>
+    Sim ctx w (binary ctx (specialize && checkedNatLiteral ctx) cs op) (fun n =>
       Spec.binary op' (Spec.eval ctx.env ctx.maxBytes n) ts) := by
   rcases args with _ | ⟨hx, _ | ⟨hy, _ | _⟩⟩ <;> try exact .stuck
-  refine .operand hx ?_
+  refine .operandWith specialize hx ?_
   rintro u a g ⟨i, hi⟩
-  refine .operand (hy.ext g) ?_
+  refine .operandWith specialize (hy.ext g) ?_
   rintro z b _ ⟨k, hk⟩
   apply (h a b).same
   refine ⟨max i k, fun n hn => ?_⟩
@@ -774,14 +782,14 @@ def PrimsAgree (ctx : Context) (p : Option (Args → Action))
       Sim ctx w (f cs) (fun n => g (Spec.eval ctx.env ctx.maxBytes n) ts)
   | _, _ => False
 
-theorem primitives (ctx : Context) (name : Name) (arity : Nat) :
-    PrimsAgree ctx (primitive? ctx name arity) (Spec.primitive? ctx.env ctx.maxBytes name arity) := by
+theorem primitives (ctx : Context) (name : Name) (arity : Nat) (specialize := true) :
+    PrimsAgree ctx (primitive? ctx name arity specialize) (Spec.primitive? ctx.env ctx.maxBytes name arity) := by
   unfold Spec.primitive?
   split <;> simp only [primitive?, decode, PrimsAgree]
   all_goals first
     | trivial
-    | intro w cs ts args; exact sim_binary (fun _ _ => sim_numeral _) args
-    | intro w cs ts args; exact sim_binary (fun _ _ => sim_bool _) args
+    | intro w cs ts args; exact sim_binary specialize (fun _ _ => sim_numeral _) args
+    | intro w cs ts args; exact sim_binary specialize (fun _ _ => sim_bool _) args
     | cases h : Spec.hasEqRec ctx.env <;> simp only [Bool.false_eq_true, ↓reduceIte] <;>
         first | trivial | intro w cs ts args; exact sim_eqRec args
     | skip
@@ -796,37 +804,37 @@ theorem primitives (ctx : Context) (name : Name) (arity : Nat) :
     cases hv <;> try exact .stuck
     rename_i a
     simpa only [Number.val_succ] using sim_result (ctx := ctx) (w := u) a.succ
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     rw [Number.equal_eq]
     exact sim_bool _
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     rw [Number.ble_eq]
     exact sim_bool _
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simpa only [Number.val_add] using sim_result (ctx := ctx) (w := u) (a.add b)
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simpa only [Number.val_sub] using sim_result (ctx := ctx) (w := u) (a.sub b.val)
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simpa only [Number.val_mul] using sim_result (ctx := ctx) (w := u) (a.mul b)
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simpa only [Number.val_div] using sim_result (ctx := ctx) (w := u) (a.div b.val)
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     rw [Number.mod_eq]
     exact sim_numeral _
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simp only [pow, show Spec.numBytes = numBytes from rfl]
     split
     · exact .stuck
     split <;> first | exact .stuck | exact sim_numeral _
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simp only [shiftLeft, Number.shiftTooBig_eq, show Spec.numBytes = numBytes from rfl]
     split
@@ -834,7 +842,7 @@ theorem primitives (ctx : Context) (name : Name) (arity : Nat) :
     split
     · simpa only [Number.val_shiftLeft] using sim_result (ctx := ctx) (w := u) (a.shiftLeft b.val)
     · exact .stuck
-  · refine sim_binary ?_ args
+  · refine sim_binary specialize ?_ args
     intro u a b
     simpa only [Number.val_shiftRight] using sim_result (ctx := ctx) (w := u)
       (a.shiftRight b.val)

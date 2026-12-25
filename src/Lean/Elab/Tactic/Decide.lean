@@ -112,7 +112,7 @@ private def decideNbe (dec : Expr) : MetaM LBool := do
     if let some tk := core.cancelTk? then
       if ← tk.isSet then return false
     return core.maxHeartbeats == 0 || (← IO.getNumHeartbeats) - core.initHeartbeats ≤ core.maxHeartbeats
-  let r ← Kernel.Nbe.evalBoolWith (.custom lookup maxExponent maxShift) dec (← getNbeMaxBytes) check
+  let r ← Kernel.Nbe.evalDecisionWith (.custom lookup maxExponent maxShift) dec (← getNbeMaxBytes) check
   Core.checkSystem "decide"
   return r
 

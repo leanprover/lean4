@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
 import argparse
-import ctypes
 import glob
+import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,43 +44,27 @@ def evict(patterns: list[str]) -> None:
     evict_files(matching_files(patterns))
 
 
-SYS_CACHESTAT = 451  # the same number on all architectures, Linux 6.5 and newer
-
-
-class CachestatRange(ctypes.Structure):
-    _fields_ = [("off", ctypes.c_uint64), ("len", ctypes.c_uint64)]
-
-
-class Cachestat(ctypes.Structure):
-    _fields_ = [
-        ("nr_cache", ctypes.c_uint64),
-        ("nr_dirty", ctypes.c_uint64),
-        ("nr_writeback", ctypes.c_uint64),
-        ("nr_evicted", ctypes.c_uint64),
-        ("nr_recently_evicted", ctypes.c_uint64),
-    ]
-
-
-try:
-    libc_syscall = ctypes.CDLL(None, use_errno=True).syscall
-except (OSError, AttributeError):
-    libc_syscall = None
-PAGE_SIZE = os.sysconf("SC_PAGESIZE")
-
-
-def fully_cached(path: str) -> bool:
-    """Whether all pages of the file are in the page cache. False if that is unknown."""
-    if libc_syscall is None:
-        return False
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        whole_file = CachestatRange(0, 0)
-        stat = Cachestat()
-        if libc_syscall(SYS_CACHESTAT, fd, ctypes.byref(whole_file), ctypes.byref(stat), 0) != 0:
-            return False
-        return stat.nr_cache >= (os.fstat(fd).st_size + PAGE_SIZE - 1) // PAGE_SIZE
-    finally:
-        os.close(fd)
+def fully_cached(files: list[str]) -> set[str]:
+    """The files whose pages are all in the page cache, according to `fincore` from util-linux."""
+    page_size = os.sysconf("SC_PAGESIZE")
+    cached = set()
+    for i in range(0, len(files), 1000):
+        try:
+            # `fincore` exits with an error if it cannot open a file, but still reports the rest.
+            output = subprocess.run(
+                ["fincore", "--bytes", "--json", "--output", "PAGES,SIZE,FILE", *files[i : i + 1000]],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            ).stdout
+            rows = json.loads(output)["fincore"]
+        except (OSError, ValueError, KeyError):
+            # Without `fincore`, no file counts as cached, and every call resets all files.
+            return set()
+        for row in rows:
+            if int(row["pages"]) >= (int(row["size"]) + page_size - 1) // page_size:
+                cached.add(row["file"])
+    return cached
 
 
 def marker_text(patterns: list[str], marker: Path) -> str:
@@ -98,11 +83,9 @@ def stale_files(files: list[str], patterns: list[str], marker: Path) -> list[str
         last_reset = marker.stat().st_mtime_ns
     except OSError:
         return files
-    return [
-        path
-        for path in files
-        if os.stat(path).st_ctime_ns >= last_reset or not fully_cached(path)
-    ]
+    unchanged = [path for path in files if os.stat(path).st_ctime_ns < last_reset]
+    cached = fully_cached(unchanged)
+    return [path for path in files if path not in cached]
 
 
 def recache(patterns: list[str], marker: Path | None = None) -> int:
@@ -117,7 +100,7 @@ def recache(patterns: list[str], marker: Path | None = None) -> int:
 
     Evicting and reading all files takes seconds. With a marker file, only the first call does
     that. Later calls skip the files that did not change since the previous call and that are
-    still fully cached. The kernel does not report how a file got into the page cache, so a
+    still fully cached. `fincore` does not report how a file got into the page cache, so a
     file that was evicted and then loaded again in full by something else passes as unchanged.
     Files from a build do not, because they are newer than the marker.
     """

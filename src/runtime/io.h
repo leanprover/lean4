@@ -26,6 +26,9 @@ inline lean_obj_res io_result_mk_enomem() { return io_result_mk_error(decode_io_
 // Whether `str` contains NUL bytes and so cannot be passed on as a C string.
 LEAN_EXPORT bool string_has_nul(b_lean_obj_arg str);
 LEAN_EXPORT lean_obj_res mk_embedded_nul_error(b_lean_obj_arg str);
+// Copies the bytes of the `ByteArray` `bytes` into `out`, to pass them on as a C string. Returns the
+// `IO` error to raise if they contain a NUL byte, which C would read as their end, and null otherwise.
+LEAN_EXPORT lean_obj_res byte_array_to_cstr(b_lean_obj_arg bytes, std::string & out);
 // Whether a variable can have the name `name`. `getenv` may match a name only up to its first `=`, so
 // a name no variable has can find another variable instead.
 LEAN_EXPORT bool is_env_var_name(char const * name);

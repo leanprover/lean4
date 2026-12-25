@@ -29,7 +29,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_tmpdir();
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_get_passwd();
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_get_group(b_obj_arg gid);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_environ();
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getenv(b_obj_arg name);
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getenv_bytes(b_obj_arg name);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_setenv(b_obj_arg name, b_obj_arg value);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_unsetenv(b_obj_arg name);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_gethostname();
@@ -44,5 +44,10 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_get_free_memory();
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_get_total_memory();
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_get_constrained_memory();
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_get_available_memory();
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_real_path(b_obj_arg path);
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path);
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_lstat_kind(b_obj_arg path);
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_link(b_obj_arg path);
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_is_executable_file(b_obj_arg path);
 
 }

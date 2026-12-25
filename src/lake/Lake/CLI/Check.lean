@@ -867,7 +867,7 @@ def runExternalKernel (kernelName : String) (kernel : ExternalKernel)
       readablePaths := #[configPath, solutionPath, kernelExe, ← getLeanPrefix] ++ challengePath?.toArray
       writablePaths := #[]
       tmpfsPaths := ← forbiddenPaths
-      cwd := some (← Std.Internal.UV.System.osTmpdir)
+      cwd := some ⟨String.fromUTF8Lossy (← Std.Internal.UV.System.osTmpdir)⟩
     }
     try
       let ret ← runSandBoxedExitCode spawnArgs

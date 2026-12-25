@@ -15060,7 +15060,7 @@ lean_object* v_a_4637_; lean_object* v_liaReorderCases_4638_; uint8_t v___x_4639
 v_a_4637_ = lean_ctor_get(v___x_4636_, 0);
 lean_inc(v_a_4637_);
 lean_dec_ref_known(v___x_4636_, 1);
-v_liaReorderCases_4638_ = lean_ctor_get(v_a_4637_, 12);
+v_liaReorderCases_4638_ = lean_ctor_get(v_a_4637_, 13);
 lean_inc(v_liaReorderCases_4638_);
 lean_dec(v_a_4637_);
 v___x_4639_ = lean_nat_dec_lt(v_liaReorderCases_4638_, v___x_4635_);
@@ -34795,7 +34795,7 @@ lean_object* v_a_10931_; uint8_t v_qlia_10932_;
 v_a_10931_ = lean_ctor_get(v___x_10930_, 0);
 lean_inc(v_a_10931_);
 lean_dec_ref_known(v___x_10930_, 1);
-v_qlia_10932_ = lean_ctor_get_uint8(v_a_10931_, sizeof(void*)*18 + 18);
+v_qlia_10932_ = lean_ctor_get_uint8(v_a_10931_, sizeof(void*)*19 + 18);
 lean_dec(v_a_10931_);
 if (v_qlia_10932_ == 0)
 {
@@ -35603,7 +35603,7 @@ goto v_resetjp_11124_;
 v_resetjp_11124_:
 {
 lean_object* v_liaSteps_11127_; lean_object* v_steps_11128_; uint8_t v___x_11129_; 
-v_liaSteps_11127_ = lean_ctor_get(v_a_11123_, 10);
+v_liaSteps_11127_ = lean_ctor_get(v_a_11123_, 11);
 lean_inc(v_liaSteps_11127_);
 lean_dec(v_a_11123_);
 v_steps_11128_ = lean_ctor_get(v_a_11121_, 15);

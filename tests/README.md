@@ -204,6 +204,26 @@ In practice this means:
   copy. Lake tests have `copy_to_work` in [`lake/tests/common.sh`](lake/tests/common.sh) for this;
   it copies into the ignored `work/` directory and `cd`s there.
 
+### Keep side effects out of the editor
+
+The language server elaborates a test file that a person opens in an editor. It then runs each
+`#eval` of the file, and it runs them again after each edit. So an `#eval` that changes files,
+starts a process or starts a task must not run there.
+
+For the tests of the language server, `Lean.Server.Test.Basic` has the command `in_test_run`. It
+runs the command after it only while the environment variable `LEAN_TEST_RUN` is set, which
+[`util.sh`](util.sh) does for each test run. Without the variable, it runs nothing and logs a note.
+Put it before the `#eval` of such a scenario and before its `#guard_msgs`:
+
+```lean
+in_test_run
+/-- info: files left: #[] -/
+#guard_msgs in
+#eval cleanup
+```
+
+To run such a test by hand without its run script, set `LEAN_TEST_RUN=1`.
+
 ## How to write a benchmark?
 
 When writing a benchmark, consider that most benchmarks are also executed as tests.
@@ -322,6 +342,12 @@ Building the snapshots and wiring them into the ctest suite (as the `build_lean_
 Use of the snapshots at runtime is further controlled by the `LEAN_HEADER_SNAPSHOTS` environment variable:
 set it to `0` to force them off, or to `1` to force them on (if enabled at build time).
 By default, they are turned on only when running under ctest.
+The tests that start a language server use a base file of the reference index for the core library of the build,
+`lib/lean/lean-index/core.db` in the build directory of the stage.
+The `build_core_reference_index` setup fixture writes it before these tests, and writes it again when a module artifact (`.ilean` file) of core is newer.
+With the base file, a server does not index the core modules in each new workspace.
+A manual run of a test works without the base file, but the server then indexes the core modules itself, which takes some seconds.
+
 To use the pre-built snapshots when manually running tests,
 run `tests/with_stage1_test_env.sh tests/build_lean_header_snapshots.sh`
 before running the test itself with `LEAN_HEADER_SNAPSHOTS=1` set.

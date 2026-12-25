@@ -10927,7 +10927,6 @@ lean_inc(v_mainModuleName_3264_);
 lean_inc_ref(v___x_3201_);
 v___x_3267_ = l_Lean_Elab_runFrontend(v___y_3263_, v___x_3201_, v___y_3262_, v_mainModuleName_3264_, v_trustLevel_3168_, v_oleanFileName_x3f_3171_, v_ileanFileName_x3f_3172_, v_jsonOutput_3175_, v_errorOnKinds_3176_, v___x_3266_, v_printStats_3177_, v___y_3260_, v_incrSaveFileName_x3f_3179_, v_incrLoadFileName_x3f_3180_, v_incrHeaderSaveFileName_x3f_3181_);
 lean_dec_ref(v_errorOnKinds_3176_);
-lean_dec(v_ileanFileName_x3f_3172_);
 if (lean_obj_tag(v___x_3267_) == 0)
 {
 lean_object* v_a_3268_; lean_object* v___x_3270_; uint8_t v_isShared_3271_; uint8_t v_isSharedCheck_3294_; 

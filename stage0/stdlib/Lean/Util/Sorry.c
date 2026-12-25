@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Lean.Util.Sorry
-// Imports: public import Lean.Util.FindExpr public import Lean.Declaration
+// Imports: public import Lean.Declaration
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -1269,7 +1269,6 @@ v_r_411_ = lean_box(v_res_410_);
 return v_r_411_;
 }
 }
-lean_object* runtime_initialize_Lean_Util_FindExpr(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Declaration(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
@@ -1278,9 +1277,6 @@ lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
 lean_initialize_runtime_module();
-res = runtime_initialize_Lean_Util_FindExpr(builtin);
-if (lean_io_result_is_error(res)) return res;
-lean_dec_ref(res);
 res = runtime_initialize_Lean_Declaration(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
@@ -1293,16 +1289,12 @@ if (_G_meta_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_meta_initialized = true;
 return lean_io_result_mk_ok(lean_box(0));
 }
-lean_object* initialize_Lean_Util_FindExpr(uint8_t builtin);
 lean_object* initialize_Lean_Declaration(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Lean_Util_Sorry(uint8_t builtin) {
 lean_object * res;
 if (_G_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_initialized = true;
-res = initialize_Lean_Util_FindExpr(builtin);
-if (lean_io_result_is_error(res)) return res;
-lean_dec_ref(res);
 res = initialize_Lean_Declaration(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);

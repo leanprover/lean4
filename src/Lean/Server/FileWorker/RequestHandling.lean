@@ -13,6 +13,7 @@ public import Lean.Server.FileWorker.SemanticHighlighting
 public import Lean.Server.FileWorker.SignatureHelp
 public import Lean.Server.Completion
 public import Lean.Server.References
+public import Lean.Server.ReferenceIndex.WorkerIndex
 public import Lean.Server.Completion.CompletionItemCompression
 
 public import Lean.Widget.Diff
@@ -117,19 +118,58 @@ def handleHover (p : HoverParams)
 
       return none
 
+/--
+The URI of `module`. The module of the document `doc` gets the URI under which the client opened
+it.
+-/
+private def findUriOfModule? (doc : EditableDocument) (module : Name) : IO (Option DocumentUri) := do
+  if module == doc.meta.mod then
+    return some doc.meta.uri
+  documentUriFromModule? module
+
+/--
+Replaces the target of `ll`, a location link to a declaration, with the position of the definition
+of this declaration in the reference index. For a declaration in an open file, the reference index
+has the position as of the last write of the file worker of this file, while the declaration ranges
+of `.olean` files are as of their last build. Right after an edit of an open file, until the first
+batch of the new document version, the reference index still has the position as of the document
+version before. If the reference index has no definition of this declaration, `ll` keeps its range.
+-/
+private def bendLocationLink
+    (s : ReferenceIndex.RequestSession) (doc : EditableDocument) (ll : LeanLocationLink)
+    : CancellableM LocationLink := do
+  let some ident := ll.ident?
+    | return ll.toLocationLink
+  let some d ← s.findDefinition? (.const ident.module.toString ident.decl.toString)
+    | return ll.toLocationLink
+  let some uri ← findUriOfModule? doc d.module
+    | return ll.toLocationLink
+  return { ll.toLocationLink with targetUri := uri, targetRange := d.range, targetSelectionRange := d.range }
+
+/--
+The locations of the definitions of the identifiers at `pos` in the document `doc`, from the
+reference index. A request for definitions uses them at positions where the info trees of `doc` only
+give fallback location links.
+-/
+private def findDefinitionsAt
+    (s : ReferenceIndex.RequestSession) (doc : EditableDocument) (pos : Lsp.Position)
+    : CancellableM (Array Location) := do
+  (← s.findAt doc.meta.mod pos).filterMapM fun { ident, .. } => do
+    let some d ← s.findDefinition? ident
+      | return none
+    let some uri ← findUriOfModule? doc d.module
+      | return none
+    return some { uri, range := d.range : Location }
+
 open Elab GoToKind in
--- The `LeanLocationLink`s in this request get converted to `LocationLink` by the Watchdog process.
--- In doing so, it updates the position information in the location link using the .ilean data
--- it has available (which includes .ilean update notifications, i.e. position information
--- for the unsaved & unbuilt state of open files).
 def handleDefinition (kind : GoToKind) (p : TextDocumentPositionParams)
-    : RequestM (RequestTask (Array LeanLocationLink)) := do
+    : RequestM (RequestTask DefinitionResult) := do
   let doc ← readDoc
   let text := doc.meta.text
   let hoverPos := text.lspPosToUtf8Pos p.position
 
   withWaitFindSnap doc (fun s => s.endPos >= hoverPos)
-    (notFoundX := pure #[]) fun snap => do
+    (notFoundX := readDefinitions doc #[]) fun snap => do
       let filter ctx info _ results := do
         let .ofTermInfo ti := info
           | return results
@@ -140,8 +180,27 @@ def handleDefinition (kind : GoToKind) (p : TextDocumentPositionParams)
             return ! (← isInstanceProjectionInfoFor kind ti childTi)
       let some info ← snap.infoTree.hoverableInfoAtM? (m := IO) hoverPos
           (includeStop := true) (filter := filter)
-        | return #[]
-      locationLinksOfInfo doc.meta kind info snap.infoTree
+        | readDefinitions doc #[]
+      readDefinitions doc (← locationLinksOfInfo doc.meta kind info snap.infoTree)
+where
+  /--
+  The definitions at the position `p.position` of the document `doc` from the reference index, given
+  the location links `lls` of the info trees of `doc`. `lls` answer the request for definitions `p`
+  if the reference index fails.
+  -/
+  readDefinitions (doc : EditableDocument) (lls : Array LeanLocationLink)
+      : RequestM DefinitionResult := do
+    try
+      (← read).referenceIndex.withRequestSession (Result := DefinitionResult) fun s => do
+        if lls.all (·.isDefault) then
+          let definitions ← findDefinitionsAt s doc p.position
+          if !definitions.isEmpty then
+            return .locations definitions
+        return .links (← lls.mapM (bendLocationLink s doc))
+    catch e =>
+      if e.code == .requestCancelled then
+        throw e
+      return .links (lls.map (·.toLocationLink))
 
 open Language in
 def findGoalsAt? (doc : EditableDocument) (hoverPos : String.Pos.Raw) : ServerTask (Option (List Elab.GoalsAtResult)) :=
@@ -677,17 +736,17 @@ builtin_initialize
   registerLspRequestHandler
     "textDocument/declaration"
     TextDocumentPositionParams
-    (Array LeanLocationLink)
+    DefinitionResult
     (handleDefinition GoToKind.declaration)
   registerLspRequestHandler
     "textDocument/definition"
     TextDocumentPositionParams
-    (Array LeanLocationLink)
+    DefinitionResult
     (handleDefinition GoToKind.definition)
   registerLspRequestHandler
     "textDocument/typeDefinition"
     TextDocumentPositionParams
-    (Array LeanLocationLink)
+    DefinitionResult
     (handleDefinition GoToKind.type)
   registerLspRequestHandler
     "textDocument/documentHighlight"

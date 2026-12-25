@@ -1348,9 +1348,9 @@ goto _start;
 LEAN_EXPORT lean_object* l_List_allM___at___00Lean_isEnumType___at___00Lean_Server_Completion_getCompletionKindForDecl_spec__1_spec__2___boxed(lean_object* v___x_403_, lean_object* v_x_404_, lean_object* v___y_405_, lean_object* v___y_406_, lean_object* v___y_407_, lean_object* v___y_408_, lean_object* v___y_409_){
 _start:
 {
-uint8_t v___x_6710__boxed_410_; lean_object* v_res_411_; 
-v___x_6710__boxed_410_ = lean_unbox(v___x_403_);
-v_res_411_ = l_List_allM___at___00Lean_isEnumType___at___00Lean_Server_Completion_getCompletionKindForDecl_spec__1_spec__2(v___x_6710__boxed_410_, v_x_404_, v___y_405_, v___y_406_, v___y_407_, v___y_408_);
+uint8_t v___x_6725__boxed_410_; lean_object* v_res_411_; 
+v___x_6725__boxed_410_ = lean_unbox(v___x_403_);
+v_res_411_ = l_List_allM___at___00Lean_isEnumType___at___00Lean_Server_Completion_getCompletionKindForDecl_spec__1_spec__2(v___x_6725__boxed_410_, v_x_404_, v___y_405_, v___y_406_, v___y_407_, v___y_408_);
 lean_dec(v___y_408_);
 lean_dec_ref(v___y_407_);
 lean_dec(v___y_406_);

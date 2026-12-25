@@ -2621,6 +2621,7 @@ v___x_847_ = lean_nat_dec_lt(v_a_840_, v_upperBound_836_);
 if (v___x_847_ == 0)
 {
 lean_dec(v_a_840_);
+lean_dec_ref(v_param_838_);
 lean_inc_ref(v_b_841_);
 return v_b_841_;
 }
@@ -2665,6 +2666,7 @@ lean_object* v___x_851_; lean_object* v_type_852_; lean_object* v_fvarId_853_; u
 v___x_851_ = lean_array_fget_borrowed(v___x_837_, v_a_840_);
 v_type_852_ = lean_ctor_get(v___x_851_, 2);
 v_fvarId_853_ = lean_ctor_get(v_param_838_, 0);
+lean_inc(v_fvarId_853_);
 v___x_854_ = l_Lean_Expr_containsFVar(v_type_852_, v_fvarId_853_);
 if (v___x_854_ == 0)
 {
@@ -2675,6 +2677,7 @@ else
 {
 lean_object* v___x_855_; lean_object* v___x_856_; lean_object* v___x_857_; 
 lean_dec(v_a_840_);
+lean_dec_ref(v_param_838_);
 v___x_855_ = lean_box(v___x_847_);
 v___x_856_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_856_, 0, v___x_855_);
@@ -2718,7 +2721,6 @@ lean_object* v_res_869_;
 v_res_869_ = l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Compiler_LCNF_SpecInfo_0__Lean_Compiler_LCNF_hasFwdDeps_spec__0___redArg(v_upperBound_863_, v___x_864_, v_param_865_, v_paramsInfo_866_, v_a_867_, v_b_868_);
 lean_dec_ref(v_b_868_);
 lean_dec_ref(v_paramsInfo_866_);
-lean_dec_ref(v_param_865_);
 lean_dec_ref(v___x_864_);
 lean_dec(v_upperBound_863_);
 return v_res_869_;
@@ -2744,6 +2746,7 @@ v___x_878_ = lean_nat_add(v_j_873_, v___x_877_);
 v___x_879_ = lean_array_get_size(v_params_875_);
 v___x_880_ = ((lean_object*)(l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Compiler_LCNF_SpecInfo_0__Lean_Compiler_LCNF_hasFwdDeps_spec__0___redArg___closed__0));
 v_param_881_ = lean_array_get_borrowed(v___x_876_, v_params_875_, v_j_873_);
+lean_inc(v_param_881_);
 v___x_882_ = l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Compiler_LCNF_SpecInfo_0__Lean_Compiler_LCNF_hasFwdDeps_spec__0___redArg(v___x_879_, v_params_875_, v_param_881_, v_paramsInfo_872_, v___x_878_, v___x_880_);
 v_fst_883_ = lean_ctor_get(v___x_882_, 0);
 lean_inc(v_fst_883_);
@@ -2793,7 +2796,6 @@ lean_object* v_res_911_;
 v_res_911_ = l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Compiler_LCNF_SpecInfo_0__Lean_Compiler_LCNF_hasFwdDeps_spec__0(v_upperBound_902_, v___x_903_, v_param_904_, v_paramsInfo_905_, v_inst_906_, v_R_907_, v_a_908_, v_b_909_, v_c_910_);
 lean_dec_ref(v_b_909_);
 lean_dec_ref(v_paramsInfo_905_);
-lean_dec_ref(v_param_904_);
 lean_dec_ref(v___x_903_);
 lean_dec(v_upperBound_902_);
 return v_res_911_;

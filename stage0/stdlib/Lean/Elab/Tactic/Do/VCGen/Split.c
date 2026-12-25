@@ -4547,16 +4547,16 @@ goto v_reusejp_2090_;
 }
 v_reusejp_2090_:
 {
-lean_object* v___x_2092_; lean_object* v___x_2093_; lean_object* v___x_2756__overap_2094_; lean_object* v___x_2095_; 
+lean_object* v___x_2092_; lean_object* v___x_2093_; lean_object* v___x_2762__overap_2094_; lean_object* v___x_2095_; 
 v___x_2092_ = l_Lean_Meta_Match_instInhabitedAltParamInfo_default;
 v___x_2093_ = l_instInhabitedOfMonad___redArg(v___x_2091_, v___x_2092_);
-v___x_2756__overap_2094_ = lean_panic_fn_borrowed(v___x_2093_, v_msg_2046_);
+v___x_2762__overap_2094_ = lean_panic_fn_borrowed(v___x_2093_, v_msg_2046_);
 lean_dec(v___x_2093_);
 lean_inc(v___y_2050_);
 lean_inc_ref(v___y_2049_);
 lean_inc(v___y_2048_);
 lean_inc_ref(v___y_2047_);
-v___x_2095_ = lean_apply_5(v___x_2756__overap_2094_, v___y_2047_, v___y_2048_, v___y_2049_, v___y_2050_, lean_box(0));
+v___x_2095_ = lean_apply_5(v___x_2762__overap_2094_, v___y_2047_, v___y_2048_, v___y_2049_, v___y_2050_, lean_box(0));
 return v___x_2095_;
 }
 }

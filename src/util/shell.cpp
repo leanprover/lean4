@@ -191,6 +191,7 @@ static struct option g_long_options[] = {
     {"json",         no_argument,       0, 'J'},
     {"print-prefix", no_argument,       0, 'x'},
     {"print-libdir", no_argument,       0, 'L'},
+    {"ilean-index",  no_argument,       0, 'K'},
     {"incr-save",    required_argument, 0, 'Y'},
     {"incr-load",    required_argument, 0, 'Z'},
     {"incr-header-save", required_argument, 0, 'H'},

@@ -145,8 +145,8 @@ def protocolOverview : Array MessageOverview := #[
     responseType := Option Empty
     description :=
       "Emitted by the language server after receiving the `initialized` notification to register \
-        file watchers for `.lean` and `.ilean` files using the `workspace/didChangeWatchedFiles` \
-        registration."
+        file watchers for `.lean` files, `.ilean` files and the base files of the reference index \
+        (`lean-index/core.db`) using the `workspace/didChangeWatchedFiles` registration."
   },
   .notification {
     method := "textDocument/didOpen"
@@ -207,6 +207,24 @@ def protocolOverview : Array MessageOverview := #[
         \nIf the client sets `LeanClientCapabilities.incrementalDiagnosticSupport` and \
         `isIncremental` is `true`, the diagnostics in the notification should be appended to the \
         existing diagnostics for the same document version rather than replacing them."
+  },
+  .request {
+    method := "window/workDoneProgress/create"
+    direction := .serverToClient
+    kinds := #[.standard]
+    parameterType := WorkDoneProgressCreateParams
+    responseType := Option Empty
+    description := "Emitted by the language server when the first build of the reference index starts, if the client supports `window.workDoneProgress`. It creates the progress with the token `lean/referenceIndex`."
+  },
+  .notification {
+    method := "$/progress"
+    direction := .serverToClient
+    kinds := #[.standard]
+    parameterType := NestedType #[
+      ProgressParams WorkDoneProgressBegin, ProgressParams WorkDoneProgressReport,
+      ProgressParams WorkDoneProgressEnd
+    ]
+    description := "Emitted by the language server during the first build of the reference index, with the token `lean/referenceIndex`: a `begin` value, then a `report` value with the number of indexed modules whenever it changes, and an `end` value when the build is done."
   },
   .notification {
     method := "$/lean/fileProgress"
@@ -591,9 +609,11 @@ def protocolOverview : Array MessageOverview := #[
     responseType := WaitForILeans
     description :=
       "Not used in the editor.\
-        \nEmitted in interactive tests to wait for all .ileans in the project to be loaded.\
-        \nIf `uri?` and `version?` are given, it also waits for the .ilean of that version of the \
-        given file to be loaded."
+        \nEmitted in interactive tests to wait until the reference index holds all .ileans that \
+        the server knows of.\
+        \nIf `uri?` and `version?` are given, it also waits until that version of the given file \
+        is final in the reference index.\
+        \nA server that is not the indexer of its workspace does not wait for the .ileans."
   },
   .request {
     method := "$/lean/rpc/connect"

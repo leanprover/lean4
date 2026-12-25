@@ -1,19 +1,62 @@
 {"textDocument": {"uri": "file:///rename.lean"},
  "position": {"line": 5, "character": 14}}
-null
+{"start": {"line": 5, "character": 14}, "end": {"line": 5, "character": 15}}
 {"textDocument": {"uri": "file:///rename.lean"},
  "position": {"line": 5, "character": 14},
  "newName": "blue"}
-{"changes": {}}
+{"changes":
+ {"file:///rename.lean":
+  [{"range":
+    {"start": {"line": 5, "character": 6}, "end": {"line": 5, "character": 7}},
+    "newText": "blue"},
+   {"range":
+    {"start": {"line": 5, "character": 14},
+     "end": {"line": 5, "character": 15}},
+    "newText": "blue"}]}}
 {"textDocument": {"uri": "file:///rename.lean"},
  "position": {"line": 9, "character": 10},
  "newName": "Bar"}
-{"changes": {}}
+{"changes":
+ {"file:///rename.lean":
+  [{"range":
+    {"start": {"line": 9, "character": 10},
+     "end": {"line": 9, "character": 13}},
+    "newText": "Bar"}]}}
 {"textDocument": {"uri": "file:///rename.lean"},
  "position": {"line": 23, "character": 6},
  "newName": "z"}
-{"changes": {}}
+{"changes":
+ {"file:///rename.lean":
+  [{"range":
+    {"start": {"line": 22, "character": 11},
+     "end": {"line": 22, "character": 12}},
+    "newText": "z"},
+   {"range":
+    {"start": {"line": 23, "character": 6},
+     "end": {"line": 23, "character": 7}},
+    "newText": "z"}]}}
 {"textDocument": {"uri": "file:///rename.lean"},
  "position": {"line": 30, "character": 12},
  "newName": "X"}
-{"changes": {}}
+{"changes":
+ {"file:///rename.lean":
+  [{"range":
+    {"start": {"line": 30, "character": 12},
+     "end": {"line": 30, "character": 15}},
+    "newText": "X"},
+   {"range":
+    {"start": {"line": 34, "character": 18},
+     "end": {"line": 34, "character": 21}},
+    "newText": "X"},
+   {"range":
+    {"start": {"line": 34, "character": 25},
+     "end": {"line": 34, "character": 28}},
+    "newText": "X"},
+   {"range":
+    {"start": {"line": 38, "character": 16},
+     "end": {"line": 38, "character": 23}},
+    "newText": "X"},
+   {"range":
+    {"start": {"line": 38, "character": 27},
+     "end": {"line": 38, "character": 34}},
+    "newText": "X"}]}}

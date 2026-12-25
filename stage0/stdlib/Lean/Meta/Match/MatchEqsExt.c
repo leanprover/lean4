@@ -2095,10 +2095,10 @@ return v___x_736_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Match_getSplitter_spec__0_spec__0___redArg___boxed(lean_object* v_x_737_, lean_object* v_x_738_, lean_object* v_x_739_){
 _start:
 {
-size_t v_x_3612__boxed_740_; lean_object* v_res_741_; 
-v_x_3612__boxed_740_ = lean_unbox_usize(v_x_738_);
+size_t v_x_3621__boxed_740_; lean_object* v_res_741_; 
+v_x_3621__boxed_740_ = lean_unbox_usize(v_x_738_);
 lean_dec(v_x_738_);
-v_res_741_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Match_getSplitter_spec__0_spec__0___redArg(v_x_737_, v_x_3612__boxed_740_, v_x_739_);
+v_res_741_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Match_getSplitter_spec__0_spec__0___redArg(v_x_737_, v_x_3621__boxed_740_, v_x_739_);
 lean_dec(v_x_739_);
 lean_dec_ref(v_x_737_);
 return v_res_741_;
@@ -2514,10 +2514,10 @@ return v___x_882_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Match_getSplitter_spec__0_spec__0___boxed(lean_object* v_00_u03b2_883_, lean_object* v_x_884_, lean_object* v_x_885_, lean_object* v_x_886_){
 _start:
 {
-size_t v_x_3887__boxed_887_; lean_object* v_res_888_; 
-v_x_3887__boxed_887_ = lean_unbox_usize(v_x_885_);
+size_t v_x_3896__boxed_887_; lean_object* v_res_888_; 
+v_x_3896__boxed_887_ = lean_unbox_usize(v_x_885_);
 lean_dec(v_x_885_);
-v_res_888_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Match_getSplitter_spec__0_spec__0(v_00_u03b2_883_, v_x_884_, v_x_3887__boxed_887_, v_x_886_);
+v_res_888_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Match_getSplitter_spec__0_spec__0(v_00_u03b2_883_, v_x_884_, v_x_3896__boxed_887_, v_x_886_);
 lean_dec(v_x_886_);
 lean_dec_ref(v_x_884_);
 return v_res_888_;

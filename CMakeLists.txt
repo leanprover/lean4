@@ -172,6 +172,17 @@ if(USE_MIMALLOC)
   FetchContent_MakeAvailable(mimalloc)
 endif()
 
+# The SQLite amalgamation for the reference index of the language server. `src/library/sqlite.c`
+# includes it from here in all stages.
+FetchContent_Declare(
+  sqlite
+  URL https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+  URL_HASH SHA3_256=92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30
+  DOWNLOAD_EXTRACT_TIMESTAMP ON
+  SOURCE_DIR "${CMAKE_BINARY_DIR}/sqlite"
+)
+FetchContent_MakeAvailable(sqlite)
+
 if(NOT STAGE1_PREV_STAGE)
   ExternalProject_Add(
     stage0

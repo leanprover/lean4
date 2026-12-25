@@ -7743,6 +7743,7 @@ goto v_resetjp_2471_;
 v_resetjp_2471_:
 {
 uint8_t v___x_2474_; 
+lean_inc(v_fst_2468_);
 v___x_2474_ = l_Lean_Expr_containsFVar(v_snd_2470_, v_fst_2468_);
 if (v___x_2474_ == 0)
 {

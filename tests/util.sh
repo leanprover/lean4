@@ -13,6 +13,14 @@ LEAN_LINTER_ARGS=(-Dlinter.all=false -Dlinter.deprecated=true -Dlinter.deprecate
 TMP_DIR="$(mktemp --tmpdir --directory lean4-test-suite.XXXXXXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# A language server outside a Lake workspace keeps its reference index in the cache directory, which
+# must not be the one of the user.
+export XDG_CACHE_HOME="$TMP_DIR/cache"
+
+# The scenarios of tests that change files or start processes run only with this variable
+# (`in_test_run`), so that they do not run when a person opens the test file in an editor.
+export LEAN_TEST_RUN=1
+
 function fail {
   echo "TEST FAILED: $1"
   exit 1
@@ -143,6 +151,17 @@ function capture_and_measure {
   fi
 }
 
+# Ends a test as passed while `lean` cannot read the module artifacts of core in its build. The
+# previous stage writes these artifacts, so after a change of `Ilean.formatVersion` they have the
+# old version until the next update of stage0. A test that needs them calls this function in its
+# `.init.sh` file.
+function skip_unless_core_artifacts_are_current {
+  if ! lean --run "$TEST_DIR/core_artifacts_are_current.lean"; then
+    echo "Skipped: the module artifacts of core have another format version"
+    exit 0
+  fi
+}
+
 function source_init {
   if [[ -f "$1.init.sh" ]]; then
     source "$1.init.sh"
@@ -194,6 +213,13 @@ function normalize_mvar_suffixes {
 # similarly, links to the language reference may have URL components depending on the toolchain, so normalize those
 function normalize_reference_urls {
   perl -p -i -e 's#https://lean-lang\.org/doc/reference/(v?[0-9.]+(-rc[0-9]+)?|latest)#REFERENCE#g' "$CAPTURED.out.produced"
+}
+
+# Removes the line with which a language server reports that the module artifacts of core have
+# another format version than it reads (see `skip_unless_core_artifacts_are_current`). After a
+# change of `Ilean.formatVersion`, this line is in the output of each test that starts a server.
+function normalize_core_artifact_version {
+  perl -n -i -e 'print unless /^skipping .*: unsupported \.ilean format version \d+ \(expected \d+\)$/' "$CAPTURED.out.produced"
 }
 
 function normalize_measurements {

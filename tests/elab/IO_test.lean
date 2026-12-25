@@ -177,6 +177,7 @@ def testHardLink : IO Unit := do
   hardLink fn linkFn
   check_eq "2" 2 (← fn.metadata).numLinks
   check_eq "3" 2 (← linkFn.metadata).numLinks
+  check_eq "fileId" (← fn.metadata).fileId (← linkFn.metadata).fileId
   removeFile fn
   assert! !(← System.FilePath.pathExists fn)
   assert! (← System.FilePath.pathExists linkFn)
@@ -185,6 +186,62 @@ def testHardLink : IO Unit := do
 
 #guard_msgs in
 #eval testHardLink
+
+def testReplaceFile : IO Unit := do
+  let src : System.FilePath := "IO_test.lean.dir/replaceSrc.txt"
+  let dst : System.FilePath := "IO_test.lean.dir/replaceDst.txt"
+  writeFile dst "old"
+  writeFile src "new"
+  let srcId := (← src.metadata).fileId
+  -- A reader that holds `dst` open keeps the old content. On Windows, `Handle.mk` does not share
+  -- delete access, which blocks the replacement.
+  let h? ← if System.Platform.isWindows then pure none else some <$> Handle.mk dst .read
+  replaceFile src dst
+  assert! !(← src.pathExists)
+  check_eq "replaced" "new" (← readFile dst)
+  check_eq "replaced fileId" srcId (← dst.metadata).fileId
+  if let some h := h? then
+    check_eq "old reader" "old" (← h.readToEnd)
+  -- `dst` does not have to exist
+  writeFile src "newer"
+  removeFile dst
+  replaceFile src dst
+  check_eq "created" "newer" (← readFile dst)
+  -- A read-only `dst` is replaced too, as by a POSIX rename
+  writeFile src "newest"
+  IO.setAccessRights dst { user := { read := true } }
+  replaceFile src dst
+  check_eq "replaced read-only" "newest" (← readFile dst)
+
+#guard_msgs in
+#eval testReplaceFile
+
+def testReadBinFileShared : IO Unit := do
+  let fn : System.FilePath := "IO_test.lean.dir/shared.bin"
+  let content := ByteArray.mk ((List.range 100000).map (·.toUInt8)).toArray
+  writeBinFile fn content
+  check_eq "whole file" content.toList (← readBinFileShared fn).toList
+  check_eq "prefix" (content.extract 0 32).toList (← readBinFileShared fn 32).toList
+  writeBinFile fn .empty
+  check_eq "empty file" 0 (← readBinFileShared fn).size
+  removeFile fn
+  match ← (readBinFileShared fn).toBaseIO with
+  | .error (.noFileOrDirectory ..) => pure ()
+  | r => throw <| .userError s!"expected a missing file, got {r.toOption.map (·.size)}"
+
+#guard_msgs in
+#eval testReadBinFileShared
+
+def testIsNetworkFileSystem : IO Unit := do
+  -- The checkout can be on a local disk or on a network file system, so only an error counts.
+  discard <| isNetworkFileSystem "IO_test.lean.dir"
+  match ← (isNetworkFileSystem "IO_test.lean.dir/missing").toBaseIO with
+  | .error (.noFileOrDirectory ..) => pure ()
+  | .error e => throw e
+  | .ok r => unless System.Platform.isWindows do throw <| .userError s!"expected an error, got {r}"
+
+#guard_msgs in
+#eval testIsNetworkFileSystem
 
 def testRemoveFile : IO Unit := do
   -- `removeFile` should remove read-only files

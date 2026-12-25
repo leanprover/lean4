@@ -220,6 +220,38 @@ structure DefinitionParams extends TextDocumentPositionParams
 structure TypeDefinitionParams extends TextDocumentPositionParams
   deriving FromJson, ToJson
 
+/--
+The result of the requests `textDocument/declaration`, `textDocument/definition` and
+`textDocument/typeDefinition`: location links, or locations.
+
+[reference](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_definition)
+-/
+inductive DefinitionResult where
+  /--
+  The location links `lls` as the result of a request for definitions. In the language server, they
+  come from the info trees of a document, and their targets come from the reference index where it
+  has them.
+  -/
+  | links (lls : Array LocationLink)
+  /--
+  The locations `ls` as the result of a request for definitions. In the language server, they come
+  from the reference index, for a position where the info trees of a document only give fallback
+  location links.
+  -/
+  | locations (ls : Array Location)
+
+instance : ToJson DefinitionResult where
+  toJson
+    | .links lls => toJson lls
+    | .locations ls => toJson ls
+
+/--
+Reads a `DefinitionResult` as location links, else as locations, so that a chained request handler
+can read the result of a request for definitions.
+-/
+instance : FromJson DefinitionResult where
+  fromJson? j := (.links <$> fromJson? j) <|> (.locations <$> fromJson? j)
+
 structure ReferenceContext where
   includeDeclaration : Bool
   deriving FromJson, ToJson

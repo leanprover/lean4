@@ -1,5 +1,5 @@
--- Note: these tests do not work in the current test suite, you have
--- to run them inside a project
+-- The renames wait for the index, which holds the rows of this file only once it is elaborated.
+--^ waitForILeans
 
 variable (a : Nat)
 def foo :=

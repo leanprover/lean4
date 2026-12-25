@@ -43,6 +43,8 @@ structure ShowDocumentClientCapabilities where
 
 structure WindowClientCapabilities where
   showDocument? : Option ShowDocumentClientCapabilities := none
+  /-- Whether the client supports server-initiated progress with `window/workDoneProgress/create`. -/
+  workDoneProgress? : Option Bool := none
   deriving ToJson, FromJson
 
 structure ChangeAnnotationSupport where
@@ -58,9 +60,17 @@ structure WorkspaceEditClientCapabilities where
   resourceOperations?      : Option (Array String) := none
   deriving ToJson, FromJson
 
+/-- The capabilities of a client for `workspace/didChangeWatchedFiles`. -/
+structure DidChangeWatchedFilesClientCapabilities where
+  /-- Whether the client supports the dynamic registration of file watchers. -/
+  dynamicRegistration? : Option Bool := none
+  deriving ToJson, FromJson
+
 structure WorkspaceClientCapabilities where
   applyEdit? : Option Bool := none
   workspaceEdit? : Option WorkspaceEditClientCapabilities := none
+  /-- The capabilities of the client for the notification `workspace/didChangeWatchedFiles`. -/
+  didChangeWatchedFiles? : Option DidChangeWatchedFilesClientCapabilities := none
   deriving ToJson, FromJson
 
 structure LeanClientCapabilities where

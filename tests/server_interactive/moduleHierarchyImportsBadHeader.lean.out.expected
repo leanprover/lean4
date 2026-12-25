@@ -1,0 +1,6 @@
+{"item":
+ {"module":
+  {"uri": "file:///moduleHierarchyImportsBadHeader.lean",
+   "name": "«external:file:///moduleHierarchyImportsBadHeader.lean»"},
+  "kind": {"metaKind": "full", "isPrivate": false, "isAll": false}},
+ "children": []}

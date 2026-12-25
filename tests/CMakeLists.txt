@@ -292,6 +292,25 @@ if(LEAN_HEADER_SNAPSHOTS)
   set(ELAB_FIXTURES FIXTURES_REQUIRED lean_header_snapshot)
 endif()
 
+# Write the base file of the reference index for the core library directory of the build, so that
+# the language servers of the tests do not index the core modules in each new workspace, which
+# takes most of the time and memory of such a test in a build with sanitizers. Run as a CTest setup
+# fixture, so it runs only after `lean` is built. The script does nothing if the base file is newer
+# than each artifact. A base file that is older than an artifact is safe: the server then takes the
+# module from the artifact.
+if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten" AND NOT CMAKE_CROSSCOMPILING)
+  add_test(
+    NAME build_core_reference_index
+    COMMAND
+      "${CMAKE_COMMAND}" "-DLEAN=${CMAKE_BINARY_DIR}/bin/lean${CMAKE_EXECUTABLE_SUFFIX}"
+      "-DLIB_DIR=${CMAKE_BINARY_DIR}/lib/lean" "-DSOURCE_DIR=${LEAN_SOURCE_DIR}"
+      "-DLIST_FILE=${CMAKE_BINARY_DIR}/lib/temp/core-reference-index.list" -DKEEP_ARTIFACTS=ON -P
+      "${LEAN_SOURCE_DIR}/cmake/CoreReferenceIndex.cmake"
+  )
+  set_tests_properties(build_core_reference_index PROPERTIES FIXTURES_SETUP core_reference_index)
+  set(SERVER_FIXTURES FIXTURES_REQUIRED core_reference_index)
+endif()
+
 # Benchmarks are split into two parts which should be roughly equal in total runtime.
 # In radar, each part is run on a different runner.
 set(PART1 "")
@@ -389,8 +408,8 @@ if(WIN32)
   # Uses a shell script as the file worker.
   set(SERVER_EXCEPT EXCEPT closed_stdout_worker.lean)
 endif()
-add_test_pile(server *.lean ${SERVER_EXCEPT})
-add_test_pile(server_interactive *.lean)
+add_test_pile(server *.lean ${SERVER_EXCEPT} ${SERVER_FIXTURES})
+add_test_pile(server_interactive *.lean ${SERVER_FIXTURES})
 
 add_test_dir(markdown_conformance)
 add_test_dir(../doc/examples/compiler)
@@ -403,6 +422,21 @@ add_test_dir(verif)
 set_tests_properties(verif PROPERTIES SKIP_RETURN_CODE 77)
 
 add_dir_of_test_dirs(misc_dir)
+# These tests start a language server too.
+foreach(
+  SERVER_TEST
+  IN
+  ITEMS
+    compile_bench/identifier_completion.lean
+    compile_bench/server_startup.lean
+    compile_bench/watchdogRss.lean
+    misc_dir/server_project
+    tests/lake/tests/serve/test.sh
+)
+  if(SERVER_FIXTURES AND TEST "${SERVER_TEST}")
+    set_tests_properties("${SERVER_TEST}" PROPERTIES ${SERVER_FIXTURES})
+  endif()
+endforeach()
 add_dir_of_test_dirs(
   pkg
   EXCEPT

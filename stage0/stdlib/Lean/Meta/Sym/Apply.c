@@ -840,7 +840,6 @@ v___x_250_ = l_Lean_instInhabitedExpr;
 v___x_251_ = lean_array_get_borrowed(v___x_250_, v_argTypes_234_, v_a_238_);
 v___x_252_ = l_Lean_Expr_fvarId_x21(v___x_235_);
 v___x_253_ = l_Lean_Expr_containsFVar(v___x_251_, v___x_252_);
-lean_dec(v___x_252_);
 if (v___x_253_ == 0)
 {
 v_a_241_ = v_b_239_;

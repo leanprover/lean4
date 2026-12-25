@@ -3206,7 +3206,7 @@ _start:
 lean_object* v___x_936_; lean_object* v___x_937_; lean_object* v___x_938_; lean_object* v___x_939_; lean_object* v___x_940_; lean_object* v___x_941_; 
 v___x_936_ = ((lean_object*)(l___private_Lean_Meta_Check_0__Lean_Meta_addPPExplicitToExposeDiff_visit___lam__1___closed__2));
 v___x_937_ = lean_unsigned_to_nat(17u);
-v___x_938_ = lean_unsigned_to_nat(1976u);
+v___x_938_ = lean_unsigned_to_nat(2003u);
 v___x_939_ = ((lean_object*)(l___private_Lean_Meta_Check_0__Lean_Meta_addPPExplicitToExposeDiff_visit___lam__1___closed__1));
 v___x_940_ = ((lean_object*)(l___private_Lean_Meta_Check_0__Lean_Meta_addPPExplicitToExposeDiff_visit___lam__1___closed__0));
 v___x_941_ = l_mkPanicMessageWithDecl(v___x_940_, v___x_939_, v___x_938_, v___x_937_, v___x_936_);
@@ -6932,10 +6932,10 @@ return v___x_2110_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_mkUnfoldAxiomsNote_spec__0_spec__0___redArg___boxed(lean_object* v_x_2111_, lean_object* v_x_2112_, lean_object* v_x_2113_){
 _start:
 {
-size_t v_x_10437__boxed_2114_; lean_object* v_res_2115_; 
-v_x_10437__boxed_2114_ = lean_unbox_usize(v_x_2112_);
+size_t v_x_10440__boxed_2114_; lean_object* v_res_2115_; 
+v_x_10440__boxed_2114_ = lean_unbox_usize(v_x_2112_);
 lean_dec(v_x_2112_);
-v_res_2115_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_mkUnfoldAxiomsNote_spec__0_spec__0___redArg(v_x_2111_, v_x_10437__boxed_2114_, v_x_2113_);
+v_res_2115_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_mkUnfoldAxiomsNote_spec__0_spec__0___redArg(v_x_2111_, v_x_10440__boxed_2114_, v_x_2113_);
 lean_dec(v_x_2113_);
 lean_dec_ref(v_x_2111_);
 return v_res_2115_;
@@ -7988,10 +7988,10 @@ return v___x_2447_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_mkUnfoldAxiomsNote_spec__0_spec__0___boxed(lean_object* v_00_u03b2_2448_, lean_object* v_x_2449_, lean_object* v_x_2450_, lean_object* v_x_2451_){
 _start:
 {
-size_t v_x_10920__boxed_2452_; lean_object* v_res_2453_; 
-v_x_10920__boxed_2452_ = lean_unbox_usize(v_x_2450_);
+size_t v_x_10923__boxed_2452_; lean_object* v_res_2453_; 
+v_x_10923__boxed_2452_ = lean_unbox_usize(v_x_2450_);
 lean_dec(v_x_2450_);
-v_res_2453_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_mkUnfoldAxiomsNote_spec__0_spec__0(v_00_u03b2_2448_, v_x_2449_, v_x_10920__boxed_2452_, v_x_2451_);
+v_res_2453_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_mkUnfoldAxiomsNote_spec__0_spec__0(v_00_u03b2_2448_, v_x_2449_, v_x_10923__boxed_2452_, v_x_2451_);
 lean_dec(v_x_2451_);
 lean_dec_ref(v_x_2449_);
 return v_res_2453_;

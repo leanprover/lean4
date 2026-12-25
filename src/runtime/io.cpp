@@ -8,6 +8,8 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #include <icu.h>
 #include <windows.h>
 #include <io.h>
+#include <cstddef>
+#include <vector>
 #define NOMINMAX // prevent ntdef.h from defining min/max macros
 #include <ntdef.h>
 #include <bcrypt.h>
@@ -31,12 +33,19 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #endif
 #include <dirent.h>
 #include <fcntl.h>
+#if defined(__APPLE__)
+#include <sys/param.h>
+#include <sys/mount.h>
+#elif defined(__linux__) && !defined(LEAN_EMSCRIPTEN)
+#include <sys/vfs.h>
+#endif
 #include <iostream>
 #include <chrono>
 #include <sstream>
 #include <fstream>
 #include <iomanip>
 #include <string>
+#include <algorithm>
 #include <cstdlib>
 #include <cctype>
 #include <cmath>
@@ -1156,6 +1165,8 @@ structure Metadata where
   accessed : SystemTime
   modified : SystemTime
   byteSize : UInt64
+  numLinks : UInt64
+  fileId   : UInt64
   type     : FileType
 
 constant metadata : @& FilePath → IO IO.FS.Metadata
@@ -1168,12 +1179,14 @@ static obj_res timespec_to_obj(uv_timespec_t const & ts) {
 }
 
 static obj_res metadata_core(uv_stat_t const & st) {
-    object * mdata = alloc_cnstr(0, 2, 2 * sizeof(uint64) + sizeof(uint8));
+    object * mdata = alloc_cnstr(0, 2, 3 * sizeof(uint64) + sizeof(uint8));
     cnstr_set(mdata, 0, timespec_to_obj(st.st_atim));
     cnstr_set(mdata, 1, timespec_to_obj(st.st_mtim));
     cnstr_set_uint64(mdata, 2 * sizeof(object *), st.st_size);
     cnstr_set_uint64(mdata, 2 * sizeof(object *) + sizeof(uint64), st.st_nlink);
-    cnstr_set_uint8(mdata, 2 * sizeof(object *) + 2 * sizeof(uint64),
+    // The inode, or the NTFS file index on Windows.
+    cnstr_set_uint64(mdata, 2 * sizeof(object *) + 2 * sizeof(uint64), st.st_ino);
+    cnstr_set_uint8(mdata, 2 * sizeof(object *) + 3 * sizeof(uint64),
                     S_ISDIR(st.st_mode) ? 0 :
                     S_ISREG(st.st_mode) ? 1 :
 #ifndef LEAN_WINDOWS
@@ -1278,6 +1291,255 @@ extern "C" LEAN_EXPORT obj_res lean_io_rename(b_obj_arg from, b_obj_arg to) {
     }
 #endif
     return io_result_mk_ok(box(0));
+}
+
+/* readBinFileShared : (fname : @& FilePath) → (maxBytes : UInt64) → IO ByteArray */
+extern "C" LEAN_EXPORT obj_res lean_io_read_bin_file_shared(b_obj_arg filename, uint64_t max_bytes) {
+    const char* fname = string_cstr(filename);
+    if (strlen(fname) != lean_string_size(filename) - 1) {
+        return mk_embedded_nul_error(filename);
+    }
+    uint64_t size_hint = 0;
+#ifdef LEAN_WINDOWS
+    // Unlike the CRT `open`, this shares delete access, so that another process can delete or
+    // replace the file while it is open.
+    HANDLE h = CreateFile(fname, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                          NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        // A typed error, for example "permission denied" for a file that another process deletes.
+        return io_result_mk_error(decode_uv_error(uv_translate_sys_error(GetLastError()), filename));
+    }
+    LARGE_INTEGER size;
+    if (GetFileSizeEx(h, &size)) {
+        size_hint = static_cast<uint64_t>(size.QuadPart);
+    }
+#else
+    int fd = open(fname, O_RDONLY | O_CLOEXEC);
+    if (fd == -1) {
+        return io_result_mk_error(decode_io_error(errno, filename));
+    }
+    struct stat st;
+    if (fstat(fd, &st) == 0) {
+        size_hint = static_cast<uint64_t>(st.st_size);
+    }
+#endif
+    // One byte more than the size, so that the read that finds the end needs no larger buffer.
+    size_t capacity = static_cast<size_t>(std::min<uint64_t>(size_hint + 1, max_bytes));
+    object * arr = lean_alloc_sarray(1, 0, capacity);
+    size_t len = 0;
+    // The file can grow while it is read, so this reads until the end or `max_bytes`.
+    while (len < max_bytes) {
+        if (len == capacity) {
+            size_t new_capacity = static_cast<size_t>(std::min<uint64_t>(capacity * 2, max_bytes));
+            object * new_arr = lean_alloc_sarray(1, len, new_capacity);
+            memcpy(lean_sarray_cptr(new_arr), lean_sarray_cptr(arr), len);
+            lean_dec(arr);
+            arr = new_arr;
+            capacity = new_capacity;
+        }
+        // At most 1 GiB in one read: Windows takes a 32-bit count, and macOS rejects a count above
+        // `INT_MAX`.
+        size_t want = std::min<size_t>(capacity - len, 0x40000000);
+#ifdef LEAN_WINDOWS
+        DWORD got = 0;
+        if (!ReadFile(h, lean_sarray_cptr(arr) + len, static_cast<DWORD>(want), &got, NULL)) {
+            DWORD err = GetLastError();
+            CloseHandle(h);
+            lean_dec(arr);
+            return io_result_mk_error(decode_uv_error(uv_translate_sys_error(err), filename));
+        }
+#else
+        ssize_t got = read(fd, lean_sarray_cptr(arr) + len, want);
+        if (got < 0) {
+            if (errno == EINTR) continue;
+            int errnum = errno;
+            close(fd);
+            lean_dec(arr);
+            return io_result_mk_error(decode_io_error(errnum, filename));
+        }
+#endif
+        if (got == 0) {
+            break;
+        }
+        len += static_cast<size_t>(got);
+        lean_to_sarray(arr)->m_size = len;
+    }
+#ifdef LEAN_WINDOWS
+    CloseHandle(h);
+#else
+    close(fd);
+#endif
+    return io_result_mk_ok(arr);
+}
+
+/* isNetworkFileSystem : (path : @& FilePath) → IO Bool */
+extern "C" LEAN_EXPORT obj_res lean_io_is_network_file_system(b_obj_arg path) {
+    const char* p = string_cstr(path);
+    if (strlen(p) != lean_string_size(path) - 1) {
+        return mk_embedded_nul_error(path);
+    }
+#if defined(LEAN_WINDOWS)
+    char root[MAX_PATH + 1];
+    if (!GetVolumePathNameA(p, root, sizeof(root))) {
+        return io_result_mk_error((sstream() << "failed to find the volume of '" << p << "': " << GetLastError()).str());
+    }
+    return io_result_mk_ok(box(GetDriveTypeA(root) == DRIVE_REMOTE));
+#elif defined(__APPLE__)
+    struct statfs st;
+    if (statfs(p, &st) != 0) {
+        return io_result_mk_error(decode_io_error(errno, path));
+    }
+    return io_result_mk_ok(box((st.f_flags & MNT_LOCAL) == 0));
+#elif defined(__linux__) && !defined(LEAN_EMSCRIPTEN)
+    struct statfs st;
+    if (statfs(p, &st) != 0) {
+        return io_result_mk_error(decode_io_error(errno, path));
+    }
+    switch (static_cast<unsigned long>(st.f_type) & 0xFFFFFFFFul) {
+    case 0x6969ul:      // NFS
+    case 0x517Bul:      // SMB
+    case 0xFF534D42ul:  // CIFS
+    case 0xFE534D42ul:  // SMB2
+    case 0x5346414Ful:  // AFS (OpenAFS)
+    case 0x6B414653ul:  // AFS (kAFS)
+    case 0x73757245ul:  // Coda
+    case 0x00C36400ul:  // Ceph
+    case 0x01021997ul:  // 9P
+    case 0x0BD00BD0ul:  // Lustre
+    case 0x47504653ul:  // GPFS
+    case 0x564Cul:      // NCP
+    case 0x7461636Ful:  // OCFS2
+    case 0x01161970ul:  // GFS2
+    case 0x19830326ul:  // BeeGFS
+    case 0x786F4256ul:  // VirtualBox shared folders
+    case 0xBACBACBCul:  // VMware shared folders
+    // sshfs, virtiofs, the mounts of Docker Desktop, GlusterFS and other FUSE file systems
+    case 0x65735546ul:
+        return io_result_mk_ok(box(1));
+    default:
+        return io_result_mk_ok(box(0));
+    }
+#else
+    return io_result_mk_ok(box(0));
+#endif
+}
+
+#ifdef LEAN_WINDOWS
+/*
+Renames `from` to `to` with POSIX semantics (`FileRenameInfoEx`), which replaces `to` in one step,
+also while other processes hold it open with delete sharing: they keep the previous file. Needs
+Windows 10 1607 or later and NTFS. From Windows 10 1809 on, it also replaces a read-only `to`. Sets
+`err` on failure.
+*/
+static bool win_posix_rename(const char * from, const char * to, DWORD & err) {
+    // The new name must be an absolute wide path.
+    int to_size = MultiByteToWideChar(CP_UTF8, 0, to, -1, NULL, 0);
+    if (to_size <= 0) {
+        err = GetLastError();
+        return false;
+    }
+    std::vector<WCHAR> to_wide(to_size);
+    MultiByteToWideChar(CP_UTF8, 0, to, -1, to_wide.data(), to_size);
+    DWORD full_size = GetFullPathNameW(to_wide.data(), 0, NULL, NULL);
+    if (full_size == 0) {
+        err = GetLastError();
+        return false;
+    }
+    std::vector<WCHAR> to_full(full_size);
+    DWORD full_len = GetFullPathNameW(to_wide.data(), full_size, to_full.data(), NULL);
+    if (full_len == 0 || full_len >= full_size) {
+        err = full_len == 0 ? GetLastError() : ERROR_INSUFFICIENT_BUFFER;
+        return false;
+    }
+    HANDLE h = CreateFile(from, DELETE | SYNCHRONIZE,
+                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                          NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        err = GetLastError();
+        return false;
+    }
+    // `FILE_RENAME_INFO` with the `Flags` member, which older headers lack.
+    struct rename_info {
+        DWORD Flags;
+        HANDLE RootDirectory;
+        DWORD FileNameLength;
+        WCHAR FileName[1];
+    };
+    size_t info_size = offsetof(rename_info, FileName) + (full_len + 1) * sizeof(WCHAR);
+    std::vector<char> buffer(info_size, 0);
+    rename_info * info = reinterpret_cast<rename_info *>(buffer.data());
+    info->RootDirectory = NULL;
+    info->FileNameLength = full_len * sizeof(WCHAR);
+    memcpy(info->FileName, to_full.data(), (full_len + 1) * sizeof(WCHAR));
+    // FileRenameInfoEx
+    FILE_INFO_BY_HANDLE_CLASS info_class = static_cast<FILE_INFO_BY_HANDLE_CLASS>(22);
+    // FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS, first with
+    // FILE_RENAME_FLAG_IGNORE_READONLY_ATTRIBUTE, which replaces a read-only `to` as a POSIX rename
+    // does. Windows before 10 1809 rejects this flag as an invalid parameter.
+    const DWORD flag_sets[] = {0x1 | 0x2 | 0x40, 0x1 | 0x2};
+    bool ok = false;
+    for (DWORD flags : flag_sets) {
+        info->Flags = flags;
+        ok = SetFileInformationByHandle(h, info_class, info, static_cast<DWORD>(info_size)) != 0;
+        if (ok) {
+            break;
+        }
+        err = GetLastError();
+        if (err != ERROR_INVALID_PARAMETER) {
+            break;
+        }
+    }
+    CloseHandle(h);
+    return ok;
+}
+#endif
+
+/* replaceFile : (src dst : @& FilePath) → IO Unit */
+extern "C" LEAN_EXPORT obj_res lean_io_replace_file(b_obj_arg from, b_obj_arg to) {
+    const char* from_str = string_cstr(from);
+    if (strlen(from_str) != lean_string_size(from) - 1) {
+        return mk_embedded_nul_error(from);
+    }
+    const char* to_str = string_cstr(to);
+    if (strlen(to_str) != lean_string_size(to) - 1) {
+        return mk_embedded_nul_error(to);
+    }
+#ifdef LEAN_WINDOWS
+    // `to` is never deleted first, so a failure leaves it in place, and readers never find it
+    // missing. A process that holds `from` or `to` open without delete sharing, for example a virus
+    // scanner, blocks the rename, so we wait a little for it.
+    for (unsigned attempt = 0;; attempt++) {
+        DWORD err = 0;
+        if (win_posix_rename(from_str, to_str, err)) {
+            return io_result_mk_ok(box(0));
+        }
+        if (err == ERROR_INVALID_PARAMETER || err == ERROR_INVALID_FUNCTION
+                || err == ERROR_NOT_SUPPORTED) {
+            // No POSIX rename on this system or file system. The plain rename replaces `to` only
+            // while no process holds it open.
+            if (MoveFileEx(from_str, to_str, MOVEFILE_REPLACE_EXISTING) != 0) {
+                return io_result_mk_ok(box(0));
+            }
+            err = GetLastError();
+        }
+        if ((err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION) || attempt >= 200) {
+            // A typed error, as on POSIX systems, for example "permission denied".
+            std::ostringstream s;
+            s << from_str << " and/or " << to_str;
+            object_ref out{mk_string(s.str())};
+            return io_result_mk_error(decode_uv_error(uv_translate_sys_error(err), out.raw()));
+        }
+        Sleep(5);
+    }
+#else
+    if (std::rename(from_str, to_str) != 0) {
+        std::ostringstream s;
+        s << from_str << " and/or " << to_str;
+        object_ref out{mk_string(s.str())};
+        return io_result_mk_error(decode_io_error(errno, out.raw()));
+    }
+    return io_result_mk_ok(box(0));
+#endif
 }
 
 extern "C" LEAN_EXPORT obj_res lean_io_rename_if_new(b_obj_arg from, b_obj_arg to) {

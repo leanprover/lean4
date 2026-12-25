@@ -1,0 +1,36 @@
+#[(-5, 2.500000, "héllo", [0, 1, 255], none, Lean.SQLite.ColumnType.null),
+  (1099511627776, 0.000000, "", [], some 7, Lean.SQLite.ColumnType.integer)]
+values ok
+batch write: #[(-3, (some -30)), (1, (some 10)), (2, none)]
+batch write with a failing row: error 19
+batch write after the close: error 21
+batch writes ok
+syntax: error 1
+constraint: error 19
+view: error 1
+closed: error 21
+errors ok
+read-only: error 8
+missing file: error 14
+files ok
+fts5 ok
+edge row: -9223372036854775808, 0.000000, 3 bytes "a\x00b", blob 1000000 bytes, real
+  as other types: 0, 0.000000, "-9223372036854775808"; missing column: 0, "", 0
+edge row: 9223372036854775807, inf, 5 bytes "12abc", blob 0 bytes, real
+  as other types: 12, 12.000000, "9223372036854775807"; missing column: 0, "", 0
+edge row: 3, -inf, 0 bytes "", blob 0 bytes, real
+  as other types: 0, 0.000000, "3"; missing column: 0, "", 0
+edge row: 0, 0.000000, 1 bytes "x", blob 0 bytes, null
+  as other types: 0, 0.000000, "0"; missing column: 0, "", 0
+too big result: error 18
+too big parameter: error 18
+edges ok
+write during a read: error 5
+write after the close of the reading connection: ok
+step after the close: error 21
+bind after the close: error 21
+batch read after the close: error 21
+close with statements ok
+close during use ok
+errors on a shared connection ok
+wal files ok

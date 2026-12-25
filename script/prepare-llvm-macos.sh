@@ -48,6 +48,9 @@ echo -n " -DLEAN_STANDALONE=ON"
 echo -n " -DLEAN_EXTRA_CXX_FLAGS='${EXTRA_FLAGS:-}'"
 if [[ -L llvm-host ]]; then
   echo -n " -DCMAKE_C_COMPILER=$PWD/stage1/bin/clang"
+  # The copy of clang lacks the builtin headers of clang, such as `stdarg.h`, which C code (the
+  # SQLite binding) needs.
+  echo -n " -DCMAKE_C_FLAGS='-resource-dir $(ls -d $PWD/llvm/lib/clang/* | head -1) ${EXTRA_FLAGS:-}'"
   gcp $LIBUV/lib/libuv.a stage1/lib/
   gcp $OPENSSL/lib/libssl.a $OPENSSL/lib/libcrypto.a stage1/lib/
   # compile against the bundled OpenSSL's headers, not those of whichever OpenSSL is linked into

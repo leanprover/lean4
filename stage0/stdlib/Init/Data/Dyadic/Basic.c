@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.Dyadic.Basic
-// Imports: public import Init.Data.Int.Bitwise.Lemmas public import Init.Data.Order.Classes public import Init.Data.Rat.Basic import Init.ByCases import Init.Data.Int.DivMod.Lemmas import Init.Data.Int.Pow import Init.Data.Nat.Bitwise.Lemmas import Init.Data.Option.Lemmas import Init.Data.Rat.Lemmas import Init.Omega
+// Imports: public import Init.Data.Int.Bitwise.Lemmas public import Init.Data.Order.Classes public import Init.Data.Ord.Basic public import Init.Data.Rat.Basic import Init.ByCases import Init.Data.Int.DivMod.Lemmas import Init.Data.Int.Pow import Init.Data.Nat.Bitwise.Lemmas import Init.Data.Option.Lemmas import Init.Data.Rat.Lemmas import Init.Omega
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -21,14 +21,14 @@ uint8_t lean_int_dec_eq(lean_object*, lean_object*);
 lean_object* lean_int_trailing_zeros(lean_object*);
 lean_object* l_Int_shiftRight(lean_object*, lean_object*);
 lean_object* lean_int_sub(lean_object*, lean_object*);
-lean_object* lean_obj_tag_nat(lean_object*);
-lean_object* lean_int_neg(lean_object*);
 uint8_t lean_int_dec_lt(lean_object*, lean_object*);
 lean_object* lean_nat_abs(lean_object*);
 lean_object* l_Int_shiftLeft(lean_object*, lean_object*);
-lean_object* lean_int_ediv(lean_object*, lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
+lean_object* lean_obj_tag_nat(lean_object*);
+lean_object* lean_int_neg(lean_object*);
+lean_object* lean_int_ediv(lean_object*, lean_object*);
 lean_object* lean_nat_shiftl(lean_object*, lean_object*);
 lean_object* lean_nat_pow(lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
@@ -131,6 +131,11 @@ LEAN_EXPORT uint8_t l_Dyadic_instDecidableLT(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Dyadic_instDecidableLT___boxed(lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Dyadic_instDecidableLE(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Dyadic_instDecidableLE___boxed(lean_object*, lean_object*);
+LEAN_EXPORT uint8_t l_Dyadic_instOrd___lam__0(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Dyadic_instOrd___lam__0___boxed(lean_object*, lean_object*);
+static const lean_closure_object l_Dyadic_instOrd___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Dyadic_instOrd___lam__0___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
+static const lean_object* l_Dyadic_instOrd___closed__0 = (const lean_object*)&l_Dyadic_instOrd___closed__0_value;
+LEAN_EXPORT const lean_object* l_Dyadic_instOrd = (const lean_object*)&l_Dyadic_instOrd___closed__0_value;
 LEAN_EXPORT lean_object* l_Dyadic_roundUp(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Dyadic_roundUp___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Dyadic_ctorIdx___impl(lean_object* v_x_1_){
@@ -1433,57 +1438,99 @@ v_r_396_ = lean_box(v_res_395_);
 return v_r_396_;
 }
 }
-LEAN_EXPORT lean_object* l_Dyadic_roundUp(lean_object* v_x_397_, lean_object* v_prec_398_){
+LEAN_EXPORT uint8_t l_Dyadic_instOrd___lam__0(lean_object* v_x_397_, lean_object* v_y_398_){
 _start:
 {
-if (lean_obj_tag(v_x_397_) == 0)
+uint8_t v___x_399_; 
+v___x_399_ = l_Dyadic_blt(v_x_397_, v_y_398_);
+if (v___x_399_ == 0)
 {
-return v_x_397_;
+uint8_t v___x_400_; 
+v___x_400_ = l_instDecidableEqDyadic_decEq(v_x_397_, v_y_398_);
+if (v___x_400_ == 0)
+{
+uint8_t v___x_401_; 
+v___x_401_ = 2;
+return v___x_401_;
 }
 else
 {
-lean_object* v_n_399_; lean_object* v_k_400_; lean_object* v___x_401_; lean_object* v_intZero_402_; uint8_t v_isNeg_403_; 
-v_n_399_ = lean_ctor_get(v_x_397_, 0);
-v_k_400_ = lean_ctor_get(v_x_397_, 1);
-v___x_401_ = lean_int_sub(v_k_400_, v_prec_398_);
-v_intZero_402_ = lean_obj_once(&l_Dyadic_ofIntWithPrec___closed__0, &l_Dyadic_ofIntWithPrec___closed__0_once, _init_l_Dyadic_ofIntWithPrec___closed__0);
-v_isNeg_403_ = lean_int_dec_lt(v___x_401_, v_intZero_402_);
-if (v_isNeg_403_ == 0)
-{
-lean_object* v_a_404_; lean_object* v___x_405_; lean_object* v___x_406_; lean_object* v___x_407_; lean_object* v___x_408_; 
-v_a_404_ = lean_nat_abs(v___x_401_);
-lean_dec(v___x_401_);
-v___x_405_ = lean_int_neg(v_n_399_);
-v___x_406_ = l_Int_shiftRight(v___x_405_, v_a_404_);
-lean_dec(v_a_404_);
-lean_dec(v___x_405_);
-v___x_407_ = lean_int_neg(v___x_406_);
-lean_dec(v___x_406_);
-v___x_408_ = l_Dyadic_ofIntWithPrec(v___x_407_, v_prec_398_);
-lean_dec(v___x_407_);
-return v___x_408_;
+uint8_t v___x_402_; 
+v___x_402_ = 1;
+return v___x_402_;
+}
 }
 else
 {
-lean_dec(v___x_401_);
-lean_inc_ref(v_x_397_);
-return v_x_397_;
+uint8_t v___x_403_; 
+v___x_403_ = 0;
+return v___x_403_;
 }
 }
 }
-}
-LEAN_EXPORT lean_object* l_Dyadic_roundUp___boxed(lean_object* v_x_409_, lean_object* v_prec_410_){
+LEAN_EXPORT lean_object* l_Dyadic_instOrd___lam__0___boxed(lean_object* v_x_404_, lean_object* v_y_405_){
 _start:
 {
-lean_object* v_res_411_; 
-v_res_411_ = l_Dyadic_roundUp(v_x_409_, v_prec_410_);
-lean_dec(v_prec_410_);
-lean_dec(v_x_409_);
-return v_res_411_;
+uint8_t v_res_406_; lean_object* v_r_407_; 
+v_res_406_ = l_Dyadic_instOrd___lam__0(v_x_404_, v_y_405_);
+lean_dec(v_y_405_);
+lean_dec(v_x_404_);
+v_r_407_ = lean_box(v_res_406_);
+return v_r_407_;
+}
+}
+LEAN_EXPORT lean_object* l_Dyadic_roundUp(lean_object* v_x_410_, lean_object* v_prec_411_){
+_start:
+{
+if (lean_obj_tag(v_x_410_) == 0)
+{
+return v_x_410_;
+}
+else
+{
+lean_object* v_n_412_; lean_object* v_k_413_; lean_object* v___x_414_; lean_object* v_intZero_415_; uint8_t v_isNeg_416_; 
+v_n_412_ = lean_ctor_get(v_x_410_, 0);
+v_k_413_ = lean_ctor_get(v_x_410_, 1);
+v___x_414_ = lean_int_sub(v_k_413_, v_prec_411_);
+v_intZero_415_ = lean_obj_once(&l_Dyadic_ofIntWithPrec___closed__0, &l_Dyadic_ofIntWithPrec___closed__0_once, _init_l_Dyadic_ofIntWithPrec___closed__0);
+v_isNeg_416_ = lean_int_dec_lt(v___x_414_, v_intZero_415_);
+if (v_isNeg_416_ == 0)
+{
+lean_object* v_a_417_; lean_object* v___x_418_; lean_object* v___x_419_; lean_object* v___x_420_; lean_object* v___x_421_; 
+v_a_417_ = lean_nat_abs(v___x_414_);
+lean_dec(v___x_414_);
+v___x_418_ = lean_int_neg(v_n_412_);
+v___x_419_ = l_Int_shiftRight(v___x_418_, v_a_417_);
+lean_dec(v_a_417_);
+lean_dec(v___x_418_);
+v___x_420_ = lean_int_neg(v___x_419_);
+lean_dec(v___x_419_);
+v___x_421_ = l_Dyadic_ofIntWithPrec(v___x_420_, v_prec_411_);
+lean_dec(v___x_420_);
+return v___x_421_;
+}
+else
+{
+lean_dec(v___x_414_);
+lean_inc_ref(v_x_410_);
+return v_x_410_;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Dyadic_roundUp___boxed(lean_object* v_x_422_, lean_object* v_prec_423_){
+_start:
+{
+lean_object* v_res_424_; 
+v_res_424_ = l_Dyadic_roundUp(v_x_422_, v_prec_423_);
+lean_dec(v_prec_423_);
+lean_dec(v_x_422_);
+return v_res_424_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Int_Bitwise_Lemmas(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Order_Classes(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_Ord_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Rat_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_ByCases(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Int_DivMod_Lemmas(uint8_t builtin);
@@ -1503,6 +1550,9 @@ res = runtime_initialize_Init_Data_Int_Bitwise_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Order_Classes(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_Data_Ord_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Rat_Basic(builtin);
@@ -1544,6 +1594,7 @@ return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Init_Data_Int_Bitwise_Lemmas(uint8_t builtin);
 lean_object* initialize_Init_Data_Order_Classes(uint8_t builtin);
+lean_object* initialize_Init_Data_Ord_Basic(uint8_t builtin);
 lean_object* initialize_Init_Data_Rat_Basic(uint8_t builtin);
 lean_object* initialize_Init_ByCases(uint8_t builtin);
 lean_object* initialize_Init_Data_Int_DivMod_Lemmas(uint8_t builtin);
@@ -1561,6 +1612,9 @@ res = initialize_Init_Data_Int_Bitwise_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_Order_Classes(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_Data_Ord_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_Rat_Basic(builtin);

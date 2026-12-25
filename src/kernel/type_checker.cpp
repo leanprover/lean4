@@ -171,7 +171,7 @@ expr type_checker::infer_pi(expr const & _e, bool infer_only) {
 
 /* Returns `true` if `e` is of the form `eagerReduce _ _` */
 static bool is_eager_reduce(expr const & e) {
-    return is_const(get_app_fn(e), *g_eager_reduce) && get_app_num_args(e) == 2;
+    return is_app(e) && is_app(app_fn(e)) && is_const(app_fn(app_fn(e)), *g_eager_reduce);
 }
 
 expr type_checker::infer_app(expr const & e, bool infer_only) {

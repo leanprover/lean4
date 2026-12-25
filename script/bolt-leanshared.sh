@@ -41,6 +41,8 @@ llvm_bolt_args=(
   -split-all-cold
   # Safe identical code folding
   -icf=safe
+  # Back hot code with 2MB huge pages
+  -hugify
 )
 
 export PATH="$(dirname "$PERF"):$PATH"

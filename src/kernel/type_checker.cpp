@@ -126,8 +126,32 @@ expr type_checker::infer_constant(expr const & e, bool infer_only) {
     return instantiate_type_lparams(info, ls);
 }
 
+class type_checker::binder_scope {
+    type_checker & m_tc;
+    flet<local_ctx> m_save;
+    buffer<binder_family *> m_bound;
+public:
+    explicit binder_scope(type_checker & tc):m_tc(tc), m_save(tc.m_lctx, tc.m_lctx) {}
+
+    ~binder_scope() {
+        for (auto * family : m_bound)
+            --family->m_active;
+    }
+
+    expr bind(expr const & e, expr const & type) {
+        auto & family = m_tc.m_st->m_binders[type];
+        if (family.m_active == family.m_vars.size())
+            family.m_vars.push_back(mk_fvar(m_tc.m_st->m_ngen.next()));
+        m_bound.push_back(&family);
+        expr const & var = family.m_vars[family.m_active++];
+        lean_assert(!m_tc.m_lctx.find_local_decl(var));
+        m_tc.m_lctx.mk_local_decl(fvar_name(var), binding_name(e), type, binding_info(e));
+        return var;
+    }
+};
+
 expr type_checker::infer_lambda(expr const & _e, bool infer_only) {
-    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    binder_scope scope(*this);
     buffer<expr> fvars;
     expr e = _e;
     while (is_lambda(e)) {
@@ -136,8 +160,7 @@ expr type_checker::infer_lambda(expr const & _e, bool infer_only) {
             ensure_sort_core(infer_type_core(d, infer_only), d);
         }
         /* Extend the local context only after `d` has been checked, as `infer_pi` does. */
-        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(e), d, binding_info(e));
-        fvars.push_back(fvar);
+        fvars.push_back(scope.bind(e, d));
         e = binding_body(e);
     }
     expr r = infer_type_core(instantiate_rev(e, fvars.size(), fvars.data()), infer_only);
@@ -146,7 +169,7 @@ expr type_checker::infer_lambda(expr const & _e, bool infer_only) {
 }
 
 expr type_checker::infer_pi(expr const & _e, bool infer_only) {
-    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    binder_scope scope(*this);
     buffer<expr> fvars;
     buffer<level> us;
     expr e = _e;
@@ -154,8 +177,7 @@ expr type_checker::infer_pi(expr const & _e, bool infer_only) {
         expr d  = instantiate_rev(binding_domain(e), fvars.size(), fvars.data());
         expr t1 = ensure_sort_core(infer_type_core(d, infer_only), d);
         us.push_back(sort_level(t1));
-        expr fvar  = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(e), d, binding_info(e));
-        fvars.push_back(fvar);
+        fvars.push_back(scope.bind(e, d));
         e = binding_body(e);
     }
     e = instantiate_rev(e, fvars.size(), fvars.data());
@@ -787,7 +809,7 @@ expr type_checker::whnf(expr const & e) {
 bool type_checker::is_def_eq_binding(expr t, expr s) {
     lean_assert(t.kind() == s.kind());
     lean_assert(is_binding(t));
-    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    binder_scope scope(*this);
     expr_kind k = t.kind();
     buffer<expr> subst;
     do {
@@ -802,7 +824,7 @@ bool type_checker::is_def_eq_binding(expr t, expr s) {
             // free variable is used inside t or s
             if (!var_s_type)
                 var_s_type = instantiate_rev(binding_domain(s), subst.size(), subst.data());
-            subst.push_back(m_lctx.mk_local_decl(m_st->m_ngen, binding_name(s), *var_s_type, binding_info(s)));
+            subst.push_back(scope.bind(s, *var_s_type));
         } else {
             subst.push_back(*g_dont_care); // don't care
         }

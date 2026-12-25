@@ -159,8 +159,7 @@ with a non-zero code. So a background `--watch` finishing = all checks done; che
 
 ## Mathlib Bump Branches
 
-Mathlib `bump/v4.X.0` branches live on the **fork** `leanprover-community/mathlib4-nightly-testing`,
-NOT on `leanprover-community/mathlib4`.
+Mathlib `bump/v4.X.0` branches live on `leanprover-community/mathlib4`.
 
 ## Never Force-Update Remote Refs Without Confirmation
 

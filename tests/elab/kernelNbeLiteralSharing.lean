@@ -17,6 +17,16 @@ noncomputable def transport {α : Type} {a b : α} (e : a = b) : Bool :=
 def dataBytes : ByteArray := ⟨#[206, 187, 0, 97]⟩
 def dataString := (String.fromUTF8? dataBytes).getD ""
 
+-- Derived equality transports the remaining fields after comparing the strings.
+inductive Entry where
+  | text (s : String) (index : Nat)
+  | empty
+  deriving DecidableEq
+
+def sameEntry := decide (some (Entry.text dataString 7) = some (.text "λ\x00a" 7))
+def otherIndex := decide ([Entry.text "λ\x00a" 7] = [.text dataString 8])
+def otherString := decide (Entry.text dataString 7 = .text "λ\x00b" 7)
+
 theorem bytesEq : dataBytes = b"\xCE\xBB\x00a" := by rfl
 theorem stringEq : dataString = "λ\x00a" := by rfl
 axiom wrongBytes : dataBytes = b"\xCE\xBB\x00b"
@@ -35,7 +45,8 @@ run_meta do
   let k := (← getEnv).toKernelEnv
   for (n, expected) in [(``leftString, LBool.true), (``rightString, .true),
       (``leftBytes, .true), (``rightBytes, .true), (``badString, .undef),
-      (``badBytes, .undef), (``badLength, .undef)] do
+      (``badBytes, .undef), (``badLength, .undef), (``sameEntry, .true),
+      (``otherIndex, .false), (``otherString, .false)] do
     let e := mkConst n
     for slots in [0, 1, 7, 32, 8192] do
       let v := evalBool k e 100000 (cacheSize := slots)

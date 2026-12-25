@@ -9,6 +9,7 @@ prelude
 public import Init.Control.Do
 public import Init.GetElem
 public import Init.Data.List.ToArrayImpl
+public import Init.Data.List.Basic
 import all Init.Data.List.ToArrayImpl
 public import Init.Data.Array.Set
 import all Init.Data.Array.Set
@@ -611,20 +612,15 @@ def modifyOp (xs : Array α) (idx : Nat) (f : α → α) : Array α :=
       pure b
   loop 0 b
 
-/-- Reference implementation for `forIn'` -/
+/--
+Reference implementation for `forIn'`.
+
+It iterates over `as.toList`, so that kernel reduction (`decide`, `rfl`) takes time linear in the
+size of the array; indexing `as[i]` would take `O(i)` time.
+-/
 @[implemented_by Array.forIn'Unsafe, expose]
 protected def forIn' {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (as : Array α) (b : β) (f : (a : α) → a ∈ as → β → m (ForInStep β)) : m β :=
-  let rec loop (i : Nat) (h : i ≤ as.size) (b : β) : m β := do
-    match i, h with
-    | 0,   _ => pure b
-    | i+1, h =>
-      have h' : i < as.size            := Nat.lt_of_lt_of_le (Nat.lt_succ_self i) h
-      have : as.size - 1 < as.size     := Nat.sub_lt (Nat.zero_lt_of_lt h') (by decide)
-      have : as.size - 1 - i < as.size := Nat.lt_of_le_of_lt (Nat.sub_le (as.size - 1) i) this
-      match (← f as[as.size - 1 - i] (getElem_mem this) b) with
-      | ForInStep.done b  => pure b
-      | ForInStep.yield b => loop i (Nat.le_of_lt h') b
-  loop as.size (Nat.le_refl _) b
+  as.toList.forIn' b fun a h => f a (Array.Mem.mk h)
 
 instance [Monad m] : ForIn' m (Array α) α inferInstance where
   forIn' := Array.forIn'
@@ -680,24 +676,13 @@ example [Monad m] (f : α → β → m α) :
   := by rfl
 ```
 -/
--- Reference implementation for `foldlM`
+-- Reference implementation for `foldlM`.
+-- It folds over a sublist of `as.toList`, so that kernel reduction (`decide`, `rfl`) takes time
+-- linear in the size of the array; indexing `as[i]` would take `O(i)` time.
+-- `List.foldlM` performs the same `bind`s and `pure`s as the compiled loop, for every monad.
 @[implemented_by foldlMUnsafe, expose]
 def foldlM {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (f : β → α → m β) (init : β) (as : Array α) (start := 0) (stop := as.size) : m β :=
-  let fold (stop : Nat) (h : stop ≤ as.size) :=
-    let rec loop (i : Nat) (j : Nat) (b : β) : m β := do
-      if hlt : j < stop then
-        match i with
-        | 0    => pure b
-        | i'+1 =>
-          have : j < as.size := Nat.lt_of_lt_of_le hlt h
-          loop i' (j+1) (← f b as[j])
-      else
-        pure b
-    loop (stop - start) start init
-  if h : stop ≤ as.size then
-    fold stop h
-  else
-    fold as.size (Nat.le_refl _)
+  ((as.toList.drop start).take (stop - start)).foldlM f init
 
 /-- See comment at `forIn'Unsafe` -/
 @[inline]
@@ -745,26 +730,12 @@ example [Monad m] (f : α → β → m β) :
   := by rfl
 ```
 -/
--- Reference implementation for `foldrM`
+-- Reference implementation for `foldrM`.
+-- It folds over a sublist of `as.toList` (see `foldlM`); the elements with indices in
+-- `[stop, min start as.size)` are visited from right to left.
 @[implemented_by foldrMUnsafe, expose]
 def foldrM {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (f : α → β → m β) (init : β) (as : Array α) (start := as.size) (stop := 0) : m β :=
-  let rec fold (i : Nat) (h : i ≤ as.size) (b : β) : m β := do
-    if i == stop then
-      pure b
-    else match i, h with
-      | 0, _   => pure b
-      | i+1, h =>
-        have : i < as.size := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) h
-        fold i (Nat.le_of_lt this) (← f as[i] b)
-  if h : start ≤ as.size then
-    if stop < start then
-      fold start h init
-    else
-      pure init
-  else if stop < as.size then
-    fold as.size (Nat.le_refl _) init
-  else
-    pure init
+  ((as.toList.drop stop).take (start - stop)).foldrM f init
 
 /-- See comment at `forIn'Unsafe` -/
 @[inline]
@@ -922,7 +893,7 @@ Almost! 5
 some 1
 ```
 -/
-@[inline]
+@[inline, expose]
 def findM? {α : Type} [Monad m] (p : α → m Bool) (as : Array α) : m (Option α) := do
   for a in as do
     if (← p a) then
@@ -934,7 +905,7 @@ Finds the index of the first element of an array for which the monadic predicate
 Elements are examined in order from left to right, and the search is terminated when an element that
 satisfies `p` is found. If no such element exists in the array, then `none` is returned.
 -/
-@[inline]
+@[inline, expose]
 def findIdxM? [Monad m] (p : α → m Bool) (as : Array α) : m (Option Nat) := do
   let mut i := 0
   for a in as do
@@ -972,24 +943,19 @@ The optional parameters `start` and `stop` control the region of the array to be
 elements with indices from `start` (inclusive) to `stop` (exclusive) are checked. By default, the
 entire array is checked.
 -/
+-- The reference implementation iterates over a sublist of `as.toList` (see `foldlM`).
 @[implemented_by anyMUnsafe, expose]
 def anyM {α : Type u} {m : Type → Type w} [Monad m] (p : α → m Bool) (as : Array α) (start := 0) (stop := as.size) : m Bool :=
-  let any (stop : Nat) (h : stop ≤ as.size) :=
-    let rec loop (j : Nat) : m Bool := do
-      if hlt : j < stop then
-        have : j < as.size := Nat.lt_of_lt_of_le hlt h
-        if (← p as[j]) then
-          pure true
-        else
-          loop (j+1)
+  go ((as.toList.drop start).take (stop - start))
+where
+  /-- Auxiliary for `anyM`. -/
+  go : List α → m Bool
+    | [] => pure false
+    | a :: l => do
+      if (← p a) then
+        pure true
       else
-        pure false
-      decreasing_by simp_wf; decreasing_trivial_pre_omega
-    loop start
-  if h : stop ≤ as.size then
-    any stop h
-  else
-    any as.size (Nat.le_refl _)
+        go l
 
 /--
 Returns `true` if the monadic predicate `p` returns `true` for every element of `as`.
@@ -1001,7 +967,7 @@ The optional parameters `start` and `stop` control the region of the array to be
 elements with indices from `start` (inclusive) to `stop` (exclusive) are checked. By default, the
 entire array is checked.
 -/
-@[inline]
+@[inline, expose]
 def allM {α : Type u} {m : Type → Type w} [Monad m] (p : α → m Bool) (as : Array α) (start := 0) (stop := as.size) : m Bool :=
   return !(← as.anyM (start := start) (stop := stop) fun v => return !(← p v))
 
@@ -1096,7 +1062,7 @@ The optional parameters `start` and `stop` control the region of the array to wh
 applied. Iteration proceeds from `start` (exclusive) to `stop` (inclusive), so no `f` is not invoked
 unless `start > stop`. By default, the entire array is used.
 -/
-@[inline]
+@[inline, expose]
 def forRevM {α : Type u} {m : Type v → Type w} [Monad m] (f : α → m PUnit) (as : Array α) (start := as.size) (stop := 0) : m PUnit :=
   as.foldrM (fun a _ => f a) ⟨⟩ start stop
 
@@ -1458,7 +1424,7 @@ Examples:
 * `#[2, 4, 6].all (· % 2 = 0) = true`
 * `#[2, 4, 5, 6].all (· % 2 = 0) = false`
 -/
-@[inline, suggest_for Array.every]
+@[inline, expose, suggest_for Array.every]
 def all (as : Array α) (p : α → Bool) (start := 0) (stop := as.size) : Bool :=
   Id.run <| as.allM (pure <| p ·) start stop
 
@@ -1486,6 +1452,7 @@ Example:
 * `Array.elem 3 #[1, 4, 2, 3, 3, 7] = true`
 * `Array.elem 5 #[1, 4, 2, 3, 3, 7] = false`
 -/
+@[expose]
 def elem [BEq α] (a : α) (as : Array α) : Bool :=
   as.contains a
 

@@ -568,76 +568,45 @@ instance {xs : Array α} {p : α → Prop} [DecidablePred p] :
 
 /-! ### any / all -/
 
-theorem anyM_eq_anyM_loop [Monad m] {p : α → m Bool} {as : Array α} {start stop} :
-    anyM p as start stop = anyM.loop p as (min stop as.size) (Nat.min_le_right ..) start := by
-  simp only [anyM, Nat.min_def]; split <;> rfl
+theorem anyM_go_eq_anyM [Monad m] {p : α → m Bool} {l : List α} : anyM.go p l = l.anyM p := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [anyM.go, List.anyM, ih]
+    congr 1
+    funext b
+    cases b <;> rfl
+
+theorem anyM_eq_anyM_take_drop [Monad m] {p : α → m Bool} {as : Array α} {start stop} :
+    anyM p as start stop = ((as.toList.drop start).take (stop - start)).anyM p :=
+  anyM_go_eq_anyM
 
 theorem anyM_stop_le_start [Monad m] {p : α → m Bool} {as : Array α} {start stop}
     (h : min stop as.size ≤ start) : anyM p as start stop = pure false := by
-  rw [anyM_eq_anyM_loop, anyM.loop, dite_eq_right (Nat.not_lt.2 h)]
-
-theorem anyM_loop_cons [Monad m] {p : α → m Bool} {a : α} {as : List α} {stop start : Nat}
-    (h : stop + 1 ≤ (a :: as).length) :
-    anyM.loop p ⟨a :: as⟩ (stop + 1) h (start + 1) =
-      anyM.loop p ⟨as⟩ stop (by simpa using h) start := by
-  rw [anyM.loop]
-  conv => rhs; rw [anyM.loop]
-  split <;> rename_i h'
-  · simp only [Nat.add_lt_add_iff_right] at h'
-    rw [dite_eq_left h', anyM_loop_cons]
-    simp
-  · rw [dite_eq_right]
-    omega
+  rw [anyM_eq_anyM_take_drop, List.eq_nil_of_length_eq_zero (l := List.take _ _) (by simp; omega)]
+  rfl
 
 @[simp, grind =] theorem anyM_toList [Monad m] {p : α → m Bool} {as : Array α} :
-    as.toList.anyM p = as.anyM p :=
-  match as with
-  | ⟨[]⟩  => by simp [anyM, anyM.loop]
-  | ⟨a :: as⟩ => by
-    simp only [List.anyM, anyM, List.size_toArray, List.length_cons, Nat.le_refl, ↓reduceDIte]
-    rw [anyM.loop, dite_eq_left (by omega)]
-    congr 1
-    funext b
-    split
-    · simp
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [anyM_loop_cons]
-      simpa [anyM] using! anyM_toList
-
--- Auxiliary for `any_iff_exists`.
-theorem anyM_loop_iff_exists {p : α → Bool} {as : Array α} {start stop} (h : stop ≤ as.size) :
-    (anyM.loop (m := Id) (pure <| p ·) as stop h start).run = true ↔
-      ∃ (i : Nat) (_ : i < as.size), start ≤ i ∧ i < stop ∧ p as[i] = true := by
-  unfold anyM.loop
-  split <;> rename_i h₁
-  · dsimp
-    split <;> rename_i h₂
-    · simp only [true_iff, Id.run_pure]
-      refine ⟨start, by omega, by omega, by omega, h₂⟩
-    · rw [anyM_loop_iff_exists]
-      constructor
-      · rintro ⟨i, hi, ge, lt, h⟩
-        have : start ≠ i := by rintro rfl; omega
-        exact ⟨i, by omega, by omega, lt, h⟩
-      · rintro ⟨i, hi, ge, lt, h⟩
-        have : start ≠ i := by rintro rfl; erw [h] at h₂; simp_all
-        exact ⟨i, by omega, by omega, lt, h⟩
-  · simp
-    omega
-termination_by stop - start
+    as.toList.anyM p = as.anyM p := by
+  rw [anyM_eq_anyM_take_drop, List.drop_zero, Nat.sub_zero, size, List.take_length]
 
 -- This could also be proved from `SatisfiesM_anyM_iff_exists` in `Batteries.Data.Array.Init.Monadic`
 theorem any_iff_exists {p : α → Bool} {as : Array α} {start stop} :
     as.any p start stop ↔ ∃ (i : Nat) (_ : i < as.size), start ≤ i ∧ i < stop ∧ p as[i] := by
-  dsimp [any, anyM]
-  split
-  · rw [anyM_loop_iff_exists (p := p)]
-  · rw [anyM_loop_iff_exists]
-    constructor
-    · rintro ⟨i, hi, ge, _, h⟩
-      exact ⟨i, by omega, by omega, by omega, h⟩
-    · rintro ⟨i, hi, ge, _, h⟩
-      exact ⟨i, by omega, by omega, by omega, h⟩
+  have : as.any p start stop = ((as.toList.drop start).take (stop - start)).any p := by
+    rw [any, anyM_eq_anyM_take_drop, List.anyM_pure]; rfl
+  rw [this, List.any_eq_true]
+  constructor
+  · rintro ⟨x, hx, px⟩
+    obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hx
+    simp only [List.length_take, List.length_drop, length_toList] at hj
+    refine ⟨start + j, by omega, by omega, by omega, ?_⟩
+    simpa using px
+  · rintro ⟨i, hi, ge, lt, h⟩
+    refine ⟨as[i], List.mem_iff_getElem.2 ⟨i - start, by simp; omega, ?_⟩, h⟩
+    simp only [List.getElem_take, List.getElem_drop, getElem_toList]
+    congr 1
+    omega
 
 @[simp] theorem any_eq_true {p : α → Bool} {as : Array α} :
     as.any p = true ↔ ∃ (i : Nat) (_ : i < as.size), p as[i] := by
@@ -2937,81 +2906,13 @@ theorem toList_shrink {xs : Array α} {i : Nat} : (xs.shrink i).toList = xs.toLi
 
 theorem foldlM_start_stop {m} [Monad m] {xs : Array α} {f : β → α → m β} {b} {start stop : Nat} :
     xs.foldlM f b start stop = (xs.extract start stop).foldlM f b := by
-  unfold foldlM
-  simp only [Nat.sub_zero, size_extract, Nat.le_refl, ↓reduceDIte]
-  suffices foldlM.loop f xs (min stop xs.size) (by omega) (min stop xs.size - start) start b =
-      foldlM.loop f (xs.extract start stop) (min stop xs.size - start) (by simp) (min stop xs.size - start) 0 b by
-    split
-    · have : min stop xs.size = stop := by omega
-      simp_all
-    · have : min stop xs.size = xs.size := by omega
-      simp_all
-  revert b
-  suffices ∀ (b : β) (i k) (w : i + k = min stop xs.size - start),
-    foldlM.loop f xs (min stop xs.size) (by omega) i (start + k) b =
-      foldlM.loop f (xs.extract start stop) (min stop xs.size - start) (by simp) i k b by
-    intro b
-    simpa using this b (min stop xs.size - start) 0 (by omega)
-  intro b i k w
-  induction i generalizing b k with
-  | zero =>
-    simp only [Nat.zero_add] at w
-    subst k
-    simp [foldlM.loop]
-  | succ i ih =>
-    unfold foldlM.loop
-    rw [dite_eq_left (by omega), dite_eq_left (by omega)]
-    split <;> rename_i h
-    · rfl
-    · simp at h
-      subst h
-      simp only [getElem_extract]
-      congr
-      funext b
-      specialize ih b (k + 1) (by omega)
-      simp [← Nat.add_assoc] at ih
-      rw [ih]
+  rw [← foldlM_toList (xs := xs.extract start stop), toList_extract]
+  rfl
 
 theorem foldrM_start_stop {m} [Monad m] {xs : Array α} {f : α → β → m β} {b} {start stop : Nat} :
     xs.foldrM f b start stop = (xs.extract stop start).foldrM f b := by
-  unfold foldrM
-  simp only [size_extract, Nat.le_refl, ↓reduceDIte]
-  suffices stop ≤ min start xs.size →
-      foldrM.fold f xs stop (min start xs.size) (by omega) b =
-        foldrM.fold f (xs.extract stop start) 0 (min start xs.size - stop) (by simp) b by
-    split
-    · split
-      · rw [ite_eq_left (by omega)]
-        have h : min start xs.size = start := by omega
-        specialize this (by omega)
-        simp_all
-      · rw [ite_eq_right (by omega)]
-    · split
-      · rw [ite_eq_left (by omega)]
-        have h : min start xs.size = xs.size := by omega
-        specialize this (by omega)
-        simp_all
-      · rw [ite_eq_right (by omega)]
-  revert b
-  suffices ∀ (b : β) (i) (w : stop + i ≤ min start xs.size),
-      foldrM.fold f xs stop (stop + i) (by omega) b =
-        foldrM.fold f (xs.extract stop start) 0 i (by simp; omega) b by
-    intro b w
-    specialize this b (min start xs.size - stop)
-    have h : stop + (min start xs.size - stop) = min start xs.size := by omega
-    simp_all
-  intro b i w
-  induction i generalizing b with
-  | zero =>
-    unfold foldrM.fold
-    simp
-  | succ i ih =>
-    unfold foldrM.fold
-    simp only [beq_iff_eq, Nat.add_eq_left, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_eq,
-      getElem_extract]
-    congr
-    funext b
-    simp [ih b (by omega)]
+  rw [← foldrM_toList (xs := xs.extract stop start), toList_extract]
+  rfl
 
 @[congr] theorem foldlM_congr {m} [Monad m] {f g : β → α → m β} {b : β} {xs xs' : Array α}
     (w : xs = xs')
@@ -3054,27 +2955,9 @@ theorem foldlM_append [Monad m] [LawfulMonad m] {f : β → α → m β} {b} {xs
     (xs ++ xs').foldlM f b = xs.foldlM f b >>= xs'.foldlM f := by
   simp
 
-@[simp] theorem foldlM_loop_empty [Monad m] {f : β → α → m β} {init : β} {i j : Nat} :
-    foldlM.loop f #[] s h i j init = pure init := by
-  unfold foldlM.loop; split
-  · split
-    · rfl
-    · simp at h
-      omega
-  · rfl
-
 @[simp] theorem foldlM_empty [Monad m] {f : β → α → m β} {init : β} :
     foldlM f init #[] start stop = return init := by
   simp [foldlM]
-
-@[simp] theorem foldrM_fold_empty [Monad m] {f : α → β → m β} {init : β} {i j : Nat} (h) :
-    foldrM.fold f #[] i j h init = pure init := by
-  unfold foldrM.fold
-  split <;> rename_i h₁
-  · rfl
-  · split <;> rename_i h₂
-    · rfl
-    · simp at h₂
 
 @[simp, grind =] theorem foldrM_empty [Monad m] {f : α → β → m β} {init : β} {start stop : Nat} :
     foldrM f init #[] start stop = return init := by
@@ -3190,30 +3073,30 @@ theorem foldl_induction
     {as : Array α} (motive : Nat → β → Prop) {init : β} (h0 : motive 0 init) {f : β → α → β}
     (hf : ∀ i : Fin as.size, ∀ b, motive i.1 b → motive (i.1 + 1) (f b as[i])) :
     motive as.size (as.foldl f init) := by
-  let rec go {i j b} (h₁ : j ≤ as.size) (h₂ : as.size ≤ i + j) (H : motive j b) :
-    (motive as.size) (foldlM.loop (m := Id) f as as.size (Nat.le_refl _) i j b) := by
-    unfold foldlM.loop; split
-    next hj =>
-      split
-      · cases Nat.not_le_of_gt (by simp [hj]) h₂
-      · exact go hj (by rwa [Nat.succ_add] at h₂) (hf ⟨j, hj⟩ b H)
-    next hj => exact Nat.le_antisymm h₁ (Nat.ge_of_not_lt hj) ▸ H
-  simpa [foldl, foldlM] using! go (Nat.zero_le _) (Nat.le_refl _) h0
+  let rec go (j : Nat) (b : β) (hj : j ≤ as.size) (H : motive j b) :
+      motive as.size ((as.toList.drop j).foldl f b) := by
+    if h : j < as.size then
+      rw [List.drop_eq_getElem_cons (by simpa using h), List.foldl_cons]
+      exact go (j + 1) _ h (hf ⟨j, h⟩ b H)
+    else
+      rw [List.drop_of_length_le (by simp; omega), List.foldl_nil]
+      exact Nat.le_antisymm hj (Nat.ge_of_not_lt h) ▸ H
+  termination_by as.size - j
+  simpa [← foldl_toList] using go 0 init (Nat.zero_le _) h0
 
 theorem foldr_induction
     {as : Array α} (motive : Nat → β → Prop) {init : β} (h0 : motive as.size init) {f : α → β → β}
     (hf : ∀ i : Fin as.size, ∀ b, motive (i.1 + 1) b → motive i.1 (f as[i] b)) :
     motive 0 (as.foldr f init) := by
-  let rec go {i b} (hi : i ≤ as.size) (H : motive i b) :
-    (motive 0) (foldrM.fold (m := Id) f as 0 i hi b) := by
-    unfold foldrM.fold; simp; split
-    next hi => exact (hi ▸ H)
-    next hi =>
-      split; {simp at hi}
-      next i hi' =>
-        exact go _ (hf ⟨i, hi'⟩ b H)
-  simp [foldr, foldrM]; split; {exact go _ h0}
-  next h => exact (Nat.eq_zero_of_not_pos h ▸ h0)
+  let rec go (i : Nat) (hi : i ≤ as.size) : motive i ((as.toList.drop i).foldr f init) := by
+    if h : i < as.size then
+      rw [List.drop_eq_getElem_cons (by simpa using h), List.foldr_cons]
+      exact hf ⟨i, h⟩ _ (go (i + 1) h)
+    else
+      rw [List.drop_of_length_le (by simp; omega), List.foldr_nil]
+      exact (Nat.le_antisymm hi (Nat.ge_of_not_lt h)).symm ▸ h0
+  termination_by as.size - i
+  simpa [← foldr_toList] using go 0 (Nat.zero_le _)
 
 @[congr]
 theorem foldl_congr {as bs : Array α} (h₀ : as = bs) {f g : β → α → β} (h₁ : f = g)

@@ -4,42 +4,40 @@ instead of one per type, and still names each instance after its own type.
 -/
 
 /--
-trace: [Elab.Deriving.repr]
-    [mutual
-       @[no_expose✝]
-       partial def instReprA.repr_1 (x✝ : @A✝) (prec✝ : Nat✝) : Format✝ :=
-         let localinst✝ : Repr✝ (@A✝) := ⟨instReprA.repr_1⟩;
-         let localinst✝¹ : Repr✝ (@B✝) := ⟨instReprA.repr_2⟩;
-         match x✝ with
-         | @A.a a✝ =>
-           Repr.addAppParen✝
-             (Format.group✝
-               (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "A.a" ++ Format.line✝ ++ reprArg✝ a✝)))
-             prec✝
-         | @A.leaf =>
-           Repr.addAppParen✝ (Format.group✝ (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "A.leaf")))
-             prec✝
-       @[no_expose✝]
-       partial def instReprA.repr_2 (x✝¹ : @B✝) (prec✝ : Nat✝) : Format✝ :=
-         let localinst✝² : Repr✝ (@A✝) := ⟨instReprA.repr_1⟩;
-         let localinst✝³ : Repr✝ (@B✝) := ⟨instReprA.repr_2⟩;
-         match x✝¹ with
-         | @B.b a✝¹ =>
-           Repr.addAppParen✝
-             (Format.group✝
-               (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "B.b" ++ Format.line✝ ++ reprArg✝ a✝¹)))
-             prec✝
-         | @B.leaf =>
-           Repr.addAppParen✝ (Format.group✝ (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "B.leaf")))
-             prec✝
-     end,
-     instance instReprA : Repr✝ (@A✝) :=
-       ⟨instReprA.repr_1⟩,
-     instance instReprB : Repr✝ (@B✝) :=
-       ⟨instReprA.repr_2⟩]
+trace: [Elab.Deriving] ✅️ running deriving handlers for `Repr`
+  [Elab.Deriving] Instance declaration `instReprA` of type
+        Repr A
+      and value
+        { reprPrec := instReprA.reprPrec }
+  [Elab.Deriving] Instance declaration `instReprB` of type
+        Repr B
+      and value
+        { reprPrec := instReprB.reprPrec }
+  [Elab.Deriving] Helper declaration `instReprA.reprPrec` of type
+        A → Nat → Std.Format
+      and value
+        fun t =>
+          t.casesOn
+            (fun b prec =>
+              Repr.addAppParen
+                (Std.Format.nest (if 1024 ≤ prec then 1 else 2)
+                    (Std.Format.text "A.a" ++ (Std.Format.line ++ instReprB.reprPrec b 1024))).group
+                prec)
+            fun prec => Std.Format.text "A.leaf"
+  [Elab.Deriving] Helper declaration `instReprB.reprPrec` of type
+        B → Nat → Std.Format
+      and value
+        fun t =>
+          t.casesOn
+            (fun a prec =>
+              Repr.addAppParen
+                (Std.Format.nest (if 1024 ≤ prec then 1 else 2)
+                    (Std.Format.text "B.b" ++ (Std.Format.line ++ instReprA.reprPrec a 1024))).group
+                prec)
+            fun prec => Std.Format.text "B.leaf"
 -/
-#guard_msgs (whitespace := lax) in
-set_option trace.Elab.Deriving.repr true in
+#guard_msgs in
+set_option trace.Elab.Deriving true in
 mutual
 inductive A where
   | a (b : B)
@@ -51,10 +49,10 @@ inductive B where
   deriving Repr
 end
 
-/-- info: A.a (B.b (A.leaf)) -/
+/-- info: A.a (B.b A.leaf) -/
 #guard_msgs in #eval A.a (.b .leaf)
 
-/-- info: B.b (A.a (B.leaf)) -/
+/-- info: B.b (A.a B.leaf) -/
 #guard_msgs in #eval B.b (.a .leaf)
 
 example : Repr A := instReprA
@@ -76,10 +74,10 @@ inductive E where
 
 deriving instance Repr for C, E, D
 
-/-- info: C.c (D.d (C.leaf)) -/
+/-- info: C.c (D.d C.leaf) -/
 #guard_msgs in #eval C.c (.d .leaf)
 
-/-- info: D.d (C.c (D.leaf)) -/
+/-- info: D.d (C.c D.leaf) -/
 #guard_msgs in #eval D.d (.c .leaf)
 
 /-- info: E.e 3 -/

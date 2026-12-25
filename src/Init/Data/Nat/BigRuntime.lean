@@ -262,8 +262,21 @@ characters.
 @[inline, expose] public def natOverflowMul (a b : USize) : Nat :=
   R.ofBigNat (mul (ofUInt64 a.toUInt64) (ofUInt64 b.toUInt64)).get
 
+/--
+`a / b`; a dividend of at most two digits by a divisor of one digit is divided by `UInt64.divWide`
+without allocating more than the result.
+-/
 @[inline, expose] public def natDiv (a b : Nat) : Nat :=
-  if R.isZero b then R.box 0 else R.ofBigNat (divMod (R.toBigNat a) (R.toBigNat b)).get.1
+  if R.isZero b then R.box 0 else
+  let ma := R.toBigNat a
+  let mb := R.toBigNat b
+  if mb.usize == 1 && ma.usize ≤ 2 then
+    let d := low64 mb
+    let a1 := getOr0 ma 1
+    let q1 := a1 / d
+    let q0 := UInt64.divWide (a1 % d) (low64 ma) d
+    if q1 == 0 then R.uint64ToNat q0 else R.ofBig (ofWords2 q0 q1)
+  else R.ofBigNat (div ma mb).get
 
 @[inline, expose] public def natMod (a b : Nat) : Nat :=
   if R.isZero b then a else R.ofBigNat (divMod (R.toBigNat a) (R.toBigNat b)).get.2
@@ -312,9 +325,14 @@ characters.
   else if R.isScalar m && R.unbox m == 1 then R.box 0
   else R.ofBigNat (powMod (R.toBigNat b) (R.toBigNat e) (R.toBigNat m)).get
 
+/-- `Nat.gcd`; operands of at most one digit go to `gcdDigit`, without allocating a `BigNat`. -/
 @[inline, expose] public def natGcd (a b : Nat) : Nat :=
   if R.isScalar a && R.isScalar b then R.box (gcdUSize (R.unbox a) (R.unbox b))
-  else R.ofBigNat (gcd (R.toBigNat a) (R.toBigNat b)).get
+  else
+    let ma := R.toBigNat a
+    let mb := R.toBigNat b
+    if ma.usize ≤ 1 && mb.usize ≤ 1 then R.uint64ToNat (gcdDigit (low64 ma) (low64 mb))
+    else R.ofBigNat (gcd ma mb).get
 
 @[inline, expose] public def natLog2 (a : Nat) : Nat :=
   if R.isScalar a then R.box (log2USize (R.unbox a)) else (log2 (R.toBigNat a)).toNat

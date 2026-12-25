@@ -264,9 +264,7 @@ def getInstancesLazy (type : Expr) : MetaM (Array Instance) := do
 def getInstances (type : Expr) : MetaM (Array Instance) := do
   (← getInstancesLazy type).mapM fun inst => return { inst with val := (← inst.getVal), freshLevels := false }
 
-def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
-  let mvarType  ← inferType mvar
-  let mvarType  ← instantiateMVars mvarType
+private def mkGeneratorNodeForType? (key mvar mvarType : Expr) : MetaM (Option GeneratorNode) := do
   let instances ← getInstancesLazy mvarType
   if instances.isEmpty then
     return none
@@ -278,12 +276,12 @@ def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
       currInstanceIdx := instances.size
     }
 
-/--
-  Create a new generator node for `mvar` and add `waiter` as its waiter.
-  `key` must be `mkTableKey mctx mvarType`. -/
-def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Waiter) : SynthM Unit :=
-  withMCtx mctx do withTraceNode' `Meta.synthInstance do
-    match (← mkGeneratorNode? key mvar) with
+def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
+  mkGeneratorNodeForType? key mvar (← instantiateMVars (← inferType mvar))
+
+private def newSubgoalCore (key : Expr) (waiter : Waiter) (mkNode : MetaM (Option GeneratorNode)) : SynthM Unit :=
+  withTraceNode' `Meta.synthInstance do
+    match (← mkNode) with
     | none      => pure ((), m!"no instances for {key}")
     | some node =>
       let entry : TableEntry := { waiters := #[waiter] }
@@ -292,6 +290,12 @@ def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Wait
          generatorStack := s.generatorStack.push node
          tableEntries   := s.tableEntries.insert key entry }
       pure ((), m!"new goal {key}")
+
+/--
+  Create a new generator node for `mvar` and add `waiter` as its waiter.
+  Build `key` with `mkTableKey` on the instantiated type of `mvar` in `mctx`. -/
+def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Waiter) : SynthM Unit :=
+  withMCtx mctx <| newSubgoalCore key waiter (mkGeneratorNode? key mvar)
 
 def findEntry? (key : Expr) : SynthM (Option TableEntry) := do
   return (← get).tableEntries[key]?
@@ -516,9 +520,9 @@ private def hasUnusedArguments : Expr → Bool
   | _ => false
 
 /--
-  If the type of the metavariable `mvar` has unused argument, return a pair `(α, transformer)`
+  If the instantiated type `mvarType` of a subgoal has unused arguments, return a pair `(α, transformer)`
   where `α` is a new type without the unused arguments and the `transformer` is a function for converting a
-  solution with type `α` into a value that can be assigned to `mvar`.
+  solution with type `α` into a value of type `mvarType`.
   Example: suppose `mvar` has type `(a : A) → (b : B a) → (c : C a) → D a c`, the result is the pair
   ```
   ((a : A) → (c : C a) → D a c,
@@ -537,26 +541,24 @@ private def hasUnusedArguments : Expr → Bool
   just get it as normal, but if not first remove all unused arguments producing `E'`. Now we look up the table again but
   for `E'`. If it exists, use the transformer to create E. If it does not exists, create a new goal `E'`.
 -/
-private def removeUnusedArguments? (mctx : MetavarContext) (mvar : Expr) : MetaM (Option (Expr × Expr)) :=
-  withMCtx mctx do
-    let mvarType ← instantiateMVars (← inferType mvar)
-    if !hasUnusedArguments mvarType then
-      return none
-    else
-      forallTelescope mvarType fun xs body => do
-        let ys ← xs.foldrM (init := []) fun x ys => do
-          if body.containsFVar x.fvarId! then
-            return x :: ys
-          else if (← ys.anyM fun y => return (← inferType y).containsFVar x.fvarId!) then
-            return x :: ys
-          else
-            return ys
-        let ys := ys.toArray
-        let mvarType' ← mkForallFVars ys body
-        withLocalDeclD `redf mvarType' fun f => do
-          let transformer ← mkLambdaFVars #[f] (← mkLambdaFVars xs (mkAppN f ys) (etaReduce := true)) (etaReduce := true)
-          trace[Meta.synthInstance.unusedArgs] "{mvarType}\nhas unused arguments, reduced type{indentExpr mvarType'}\nTransformer{indentExpr transformer}"
-          return some (mvarType', transformer)
+private def removeUnusedArguments? (mvarType : Expr) : MetaM (Option (Expr × Expr)) := do
+  if !hasUnusedArguments mvarType then
+    return none
+  else
+    forallTelescope mvarType fun xs body => do
+      let ys ← xs.foldrM (init := []) fun x ys => do
+        if body.containsFVar x.fvarId! then
+          return x :: ys
+        else if (← ys.anyM fun y => return (← inferType y).containsFVar x.fvarId!) then
+          return x :: ys
+        else
+          return ys
+      let ys := ys.toArray
+      let mvarType' ← mkForallFVars ys body
+      withLocalDeclD `redf mvarType' fun f => do
+        let transformer ← mkLambdaFVars #[f] (← mkLambdaFVars xs (mkAppN f ys) (etaReduce := true)) (etaReduce := true)
+        trace[Meta.synthInstance.unusedArgs] "{mvarType}\nhas unused arguments, reduced type{indentExpr mvarType'}\nTransformer{indentExpr transformer}"
+        return some (mvarType', transformer)
 
 /-- Process the next subgoal in the given consumer node. -/
 def consume (cNode : ConsumerNode) : SynthM Unit := do
@@ -577,15 +579,17 @@ def consume (cNode : ConsumerNode) : SynthM Unit := do
   }
   match cNode.subgoals with
   | []      => addAnswer cNode
-  | mvar::_ =>
+  | mvar::_ => withMCtx cNode.mctx do
      let waiter := Waiter.consumerNode cNode
-     let key ← mkTableKeyFor cNode.mctx mvar
+     -- The key renames unassigned metavariables. Instance lookup needs their original identities.
+     let mvarType ← instantiateMVars (← inferType mvar)
+     let key ← mkTableKey mvarType
      let entry? ← findEntry? key
      match entry? with
      | none       =>
        -- Remove unused arguments and try again, see comment at `removeUnusedArguments?`
-       match (← removeUnusedArguments? cNode.mctx mvar) with
-       | none => newSubgoal cNode.mctx key mvar waiter
+       match (← removeUnusedArguments? mvarType) with
+       | none => newSubgoalCore key waiter (mkGeneratorNodeForType? key mvar mvarType)
        | some (mvarType', transformer) =>
          let key' ← withMCtx cNode.mctx <| mkTableKey mvarType'
          match (← findEntry? key') with

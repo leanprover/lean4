@@ -1,0 +1,154 @@
+{"version": 1,
+ "uri": "file:///vcgenNoteAttribution.lean",
+ "isIncremental": false,
+ "diagnostics":
+ [{"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 16, "character": 2},
+    "end": {"line": 16, "character": 14}},
+   "message":
+   "unproved verification conditions for the contract of `assertThenReturn`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc1\nx : Nat\n⊢ x < 5",
+   "fullRange":
+   {"start": {"line": 16, "character": 2},
+    "end": {"line": 16, "character": 14}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 18, "character": 2},
+    "end": {"line": 18, "character": 10}},
+   "message":
+   "unproved verification conditions for the contract of `assertThenReturn`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc2\nx : Nat\na✝ : x < 5\n⊢ x = x + 1",
+   "fullRange":
+   {"start": {"line": 18, "character": 2},
+    "end": {"line": 18, "character": 10}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 21, "character": 0}, "end": {"line": 22, "character": 0}},
+   "message":
+   "unproved verification conditions for the contract of `assertThenPure`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc1\nx : Nat\n⊢ x = x + 1",
+   "fullRange":
+   {"start": {"line": 21, "character": 0},
+    "end": {"line": 24, "character": 8}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 26, "character": 0}, "end": {"line": 27, "character": 0}},
+   "message":
+   "unproved verification conditions for the contract of `assertInState`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc2\nx s✝ : Nat\na✝ : s✝ = x\n⊢ x = x + 1",
+   "fullRange":
+   {"start": {"line": 26, "character": 0},
+    "end": {"line": 31, "character": 8}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 28, "character": 2},
+    "end": {"line": 28, "character": 19}},
+   "message":
+   "unproved verification conditions for the contract of `assertInState`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc1\nx s✝ : Nat\n⊢ s✝ = x",
+   "fullRange":
+   {"start": {"line": 28, "character": 2},
+    "end": {"line": 28, "character": 19}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 35, "character": 0}, "end": {"line": 36, "character": 0}},
+   "message":
+   "unproved verification conditions for the contract of `nestedReturn`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc1\nx : Nat\n⊢ x + x = x + 1",
+   "fullRange":
+   {"start": {"line": 35, "character": 0},
+    "end": {"line": 38, "character": 14}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 47, "character": 4},
+    "end": {"line": 47, "character": 12}},
+   "message":
+   "unproved verification conditions for the contract of `sameReturn`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc1\nc : Bool\nh✝ : ¬c = true\n⊢ c = true",
+   "fullRange":
+   {"start": {"line": 47, "character": 4},
+    "end": {"line": 47, "character": 12}}},
+  {"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 53, "character": 2},
+    "end": {"line": 53, "character": 22}},
+   "message":
+   "unproved verification conditions for the contract of `nestedBy`; discharge them in a `where finally | spec => ...` section of the definition\ncase vc1\nn : Nat\nh : 0 < n\n⊢ n = n + 1",
+   "fullRange":
+   {"start": {"line": 53, "character": 2},
+    "end": {"line": 53, "character": 22}}},
+  {"source": "Lean 4",
+   "severity": 3,
+   "range":
+   {"start": {"line": 70, "character": 0}, "end": {"line": 71, "character": 0}},
+   "message": "Goals accomplished!",
+   "leanTags": [2],
+   "isSilent": true,
+   "fullRange":
+   {"start": {"line": 70, "character": 0},
+    "end": {"line": 71, "character": 27}}},
+  {"source": "Lean 4",
+   "severity": 3,
+   "range":
+   {"start": {"line": 85, "character": 0}, "end": {"line": 86, "character": 0}},
+   "message": "Goals accomplished!",
+   "leanTags": [2],
+   "isSilent": true,
+   "fullRange":
+   {"start": {"line": 85, "character": 0},
+    "end": {"line": 89, "character": 13}}},
+  {"source": "Lean 4",
+   "severity": 3,
+   "range":
+   {"start": {"line": 101, "character": 0},
+    "end": {"line": 102, "character": 0}},
+   "message": "Goals accomplished!",
+   "leanTags": [2],
+   "isSilent": true,
+   "fullRange":
+   {"start": {"line": 101, "character": 0},
+    "end": {"line": 105, "character": 13}}}]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 16, "character": 5}}
+{"rendered": "```lean\ncase vc1\nx : Nat\n⊢ x < 5\n```",
+ "goals": ["case vc1\nx : Nat\n⊢ x < 5"]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 18, "character": 5}}
+{"rendered": "```lean\ncase vc2\nx : Nat\na✝ : x < 5\n⊢ x = x + 1\n```",
+ "goals": ["case vc2\nx : Nat\na✝ : x < 5\n⊢ x = x + 1"]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 28, "character": 5}}
+{"rendered": "```lean\ncase vc1\nx s✝ : Nat\n⊢ s✝ = x\n```",
+ "goals": ["case vc1\nx s✝ : Nat\n⊢ s✝ = x"]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 53, "character": 5}}
+{"rendered": "```lean\ncase vc1\nn : Nat\nh : 0 < n\n⊢ n = n + 1\n```",
+ "goals": ["case vc1\nn : Nat\nh : 0 < n\n⊢ n = n + 1"]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 53, "character": 16}}
+{"rendered": "```lean\nn : Nat\nh : 0 < n\n⊢ 0 < n\n```",
+ "goals": ["n : Nat\nh : 0 < n\n⊢ 0 < n"]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 62, "character": 9}}
+null
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 64, "character": 9}}
+null
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 87, "character": 3}}
+{"rendered":
+ "```lean\ncase vc1\nn : Nat\n⊢ n ≤ n\n```\n---\n```lean\ncase vc4\nn b✝ mb✝ : Nat\nleft✝ : mb✝ = b✝\nright✝ : b✝ ≤ n\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ i ≤ n\n```\n---\n```lean\ncase vc5\nn b✝ mb✝ : Nat\nleft✝ : mb✝ = b✝\nright✝ : b✝ ≤ n\nh✝ : ¬0 < b✝\n⊢ b✝ = 0\n```",
+ "goals":
+ ["case vc1\nn : Nat\n⊢ n ≤ n",
+  "case vc4\nn b✝ mb✝ : Nat\nleft✝ : mb✝ = b✝\nright✝ : b✝ ≤ n\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ i ≤ n",
+  "case vc5\nn b✝ mb✝ : Nat\nleft✝ : mb✝ = b✝\nright✝ : b✝ ≤ n\nh✝ : ¬0 < b✝\n⊢ b✝ = 0"]}
+{"textDocument": {"uri": "file:///vcgenNoteAttribution.lean"},
+ "position": {"line": 103, "character": 3}}
+{"rendered":
+ "```lean\ncase vc1\nxs : Array Nat\n⊢ WhileInvariant.mk (fun x r => r ≤ xs.size) false 0\n```\n---\n```lean\ncase vc4\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : WhileInvariant.mk (fun x r => r ≤ xs.size) false b✝\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ WhileInvariant.mk (fun x r => r ≤ xs.size) false i\n```\n---\n```lean\ncase vc5\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : WhileInvariant.mk (fun x r => r ≤ xs.size) false b✝\nh✝ : ¬b✝ < xs.size\n⊢ WhileInvariant.mk (fun x r => r ≤ xs.size) true b✝\n```",
+ "goals":
+ ["case vc1\nxs : Array Nat\n⊢ WhileInvariant.mk (fun x r => r ≤ xs.size) false 0",
+  "case vc4\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : WhileInvariant.mk (fun x r => r ≤ xs.size) false b✝\nh✝¹ : b✝ < xs.size\nh✝ : ¬xs[b✝]! = 0\ni : Nat := b✝ + 1\n⊢ WhileInvariant.mk (fun x r => r ≤ xs.size) false i",
+  "case vc5\nxs : Array Nat\nb✝ mb✝ : Nat\nleft✝ : mb✝ = xs.size - b✝\nright✝ : WhileInvariant.mk (fun x r => r ≤ xs.size) false b✝\nh✝ : ¬b✝ < xs.size\n⊢ WhileInvariant.mk (fun x r => r ≤ xs.size) true b✝"]}

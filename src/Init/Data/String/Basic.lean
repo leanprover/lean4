@@ -1128,7 +1128,7 @@ theorem Slice.Pos.utf8Encode_get_eq_extract {s : Slice} (pos : s.Pos) (h : pos â
 
 /-- Returns the character at the given position in the string, or `none` if the position is the end
 position. -/
-@[expose]
+@[inline, expose]
 def Slice.Pos.get? {s : Slice} (pos : s.Pos) : Option Char :=
   if h : pos = s.endPos then none else some (pos.get h)
 

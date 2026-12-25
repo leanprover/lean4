@@ -8,7 +8,7 @@ module
 prelude
 import Init.ByCases
 import Init.Data.Bool
-import Init.Data.Nat.Bitwise.Basic
+import Init.Data.Nat.Bitwise.Lemmas
 import Init.Data.Nat.Lemmas
 import Init.Data.Int.Pow
 import Init.Omega
@@ -179,7 +179,9 @@ def succ (x : Number) : Number :=
   match x with
   | .lit n => if n < 2^63 then .lit (n+1) else .above n 1
   | .above n k => .above n (k+1)
-  | .below n k => if 0 < k && k ≤ n then .below n (k-1) else .lit (x.val+1)
+  | .below n k =>
+    if k == 1 && n > 0 then .lit n
+    else if 0 < k && k ≤ n then .below n (k-1) else .lit (x.val+1)
   | .shl n k => if k < 63 then .prod n (2^k) 1 else .lit (x.val+1)
   | .prod n k a => .prod n k (a+1)
   | .quot n d => .succQuot n d
@@ -195,7 +197,8 @@ theorem val_succ (x : Number) : x.succ.val = x.val + 1 := by
   cases x <;> try rfl
   · simp only [succ]; split <;> rfl
   · simp only [succ]
-    split <;> simp_all [val] <;> omega
+    repeat' split
+    all_goals simp_all [val] <;> omega
   · simp only [succ]
     split <;> simp [val, Nat.shiftRight_eq_div_pow]
   · simp only [succ]
@@ -227,7 +230,7 @@ def add (x y : Number) : Number :=
     if d < 2^63 then .above n (k+d) else .lit (x.val+y.val)
   | .below n k, .lit d | .lit d, .below n k =>
     if k ≤ n then
-      if d ≤ k then .below n (k-d) else .above n (d-k)
+      if d = k then .lit n else if d ≤ k then .below n (k-d) else .above n (d-k)
     else .lit d
   | .prod n k a, .lit d | .lit d, .prod n k a =>
     if d < 2^63 then .prod n k (a+d) else .lit (x.val+y.val)
@@ -270,13 +273,14 @@ theorem val_shiftLeft (x : Number) (k : Nat) : (x.shiftLeft k).val = x.val <<< k
     · rw [val_times, Nat.shiftLeft_eq]
     · rfl
 
--- Accumulate a one-word multiplier. Powers of two can be accumulated as
--- shifts for as long as the runtime's shift count fits.
+-- Defer small factors so that at least two digits can share one multiplier.
+-- Powers of two only need a shift count.
 def scale (x : Number) (d : Nat) : Number :=
   if d == 0 then .lit 0
   else if d == 1 then x
   else if d ≥ 2^63 then .lit (x.val * d)
   else if 2^d.log2 == d then x.shiftLeft d.log2
+  else if d ≥ 2^31 then .lit (x.val * d)
   else x.times d
 
 theorem val_scale (x : Number) (d : Nat) : (x.scale d).val = x.val * d := by
@@ -289,6 +293,8 @@ theorem val_scale (x : Number) (d : Nat) : (x.scale d).val = x.val * d := by
   · rfl
   split
   · rename_i h; rw [val_shiftLeft, Nat.shiftLeft_eq, beq_iff_eq.mp h]
+  split
+  · rfl
   · exact val_times ..
 
 def mul (x y : Number) : Number :=
@@ -307,6 +313,26 @@ theorem val_mul (x y : Number) : (x.mul y).val = x.val * y.val := by
   all_goals repeat' split
   all_goals first | rfl | rw [val_scale]
   all_goals first | rfl | exact Nat.mul_comm ..
+
+-- Mask a wide dividend when extracting the low bits of a word.
+def mod (x : Number) (d : Nat) : Nat :=
+  let n := x.val
+  if n < d then n
+  else if n < 2^63 || d.log2 > 256 then n % d
+  else if d == 2^d.log2 then n &&& (d-1)
+  else n % d
+
+theorem mod_eq (x : Number) (d : Nat) : x.mod d = x.val % d := by
+  unfold mod
+  dsimp only
+  split
+  · exact (Nat.mod_eq_of_lt (by assumption)).symm
+  split
+  · rfl
+  split
+  · rename_i h
+    rw [beq_iff_eq.mp h, Nat.and_two_pow_sub_one_eq_mod]
+  · rfl
 
 def shiftRight (x : Number) (k : Nat) : Number :=
   match x with

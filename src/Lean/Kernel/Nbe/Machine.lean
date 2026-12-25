@@ -6,9 +6,14 @@ Authors: Leonardo de Moura
 module
 
 prelude
-public import Lean.Environment
-public import Lean.Data.LBool
+import all Lean.Kernel.Nbe.ByteFold
+import all Lean.Kernel.Nbe.Formula
+public import Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Numeric
+import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Number
+import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.Spec
 
 /-!
@@ -30,384 +35,7 @@ in `Lean.Kernel.Nbe.Spec`. The latter's correspondence to kernel conversion is t
 
 namespace Lean.Kernel.Nbe.Machine
 
--- Small closed applications can share a result across dynamic bindings. Their
--- keys carry a structural check excluding variables, binders and metadata.
-def baseLevels : List Level → Bool
-  | [] => true
-  | .zero :: us => baseLevels us
-  | _ => false
-
-def small : Nat → Expr → Bool
-  | 0, _ => false
-  | n+1, .app f a => small n f && small n a
-  | _+1, .const _ us => baseLevels us
-  | _+1, .lit (.natVal _) => true
-  | _, _ => false
-
-def same : Expr → Expr → Bool
-  | .app f a, .app g b => same f g && same a b
-  | .const n us, .const m vs => n == m && us.length == vs.length
-  | .lit (.natVal a), .lit (.natVal b) => a == b
-  | _, _ => false
-
-theorem same_refl {e : Expr} {n : Nat} (h : small n e) : same e e = true := by
-  induction n generalizing e with
-  | zero => contradiction
-  | succ n ih =>
-    cases e <;> try contradiction
-    case app =>
-      simp only [small, Bool.and_eq_true] at h
-      simp [same, ih h.1, ih h.2]
-    case const => simp [same]
-    case lit l => cases l <;> first | contradiction | simp [same]
-
-@[inline] def matchesExpr (e f : Expr) (ok : small 6 e) : Bool :=
-  withPtrEq e f (fun _ => same e f) fun h => h ▸ same_refl ok
-
-inductive Key where
-  | fresh (id : Nat)
-  | recent (id : Nat)
-  | fixed (e : Expr) (ok : small 6 e)
-  | app (f : Expr) (ok : small 6 f) (arg : Key)
-
-@[inline] def Key.sameBase : Key → Key → Bool
-  | .fresh i, .fresh j | .recent i, .recent j => i == j
-  | .fixed e ok, .fixed f _ => matchesExpr e f ok
-  | _, _ => false
-
-def Key.same : Key → Key → Bool
-  | .app f ok x, .app g _ y => matchesExpr f g ok && x.same y
-  | a, b => a.sameBase b
-
--- The hot dynamic probes can compare IDs without allocating keys.
-@[inline] instance : BEq Key where
-  beq
-    | .app f ok x, .app g _ y => matchesExpr f g ok && x.same y
-    | a, b => a.sameBase b
-
-def Key.hash : Key → UInt64
-  | .fresh i | .recent i => i.toUInt64
-  | .fixed e _ => e.hash
-  | .app f _ x => mixHash f.hash x.hash
-
-@[inline] def keyFor (id : Nat) (e : Expr) (empty : Bool) : Key :=
-  if empty && e.isApp then
-    if h : small 6 e then .fixed e h else .fresh id
-  else .fresh id
-
-inductive Closure where
-  | mk (e : Expr) (locals : Array Closure)
-  | nat (n : Number)
-  | byteList (b : ByteArray) (i : Nat)
-  | thunk (key : Nat) (e : Expr) (locals : Array Closure)
-
--- Each byte has a fixed key even at depth zero in callKey. No fresh
--- binding is needed for the closed UInt8.ofNat application.
-def byteTable : Array Closure :=
-  Array.ofFn fun i : Fin 256 => .thunk 0 (mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit i.val)) #[]
-
-def byteHead (x : UInt8) : Closure :=
-  byteTable[x.toNat]'(by simp [byteTable]; exact x.toFin.isLt)
-
-@[inline] def Closure.shared (key : Nat) (c : Closure) : Closure :=
-  match c with
-  | .mk e locals => .thunk key e locals
-  | _ => c
-
-abbrev Args := List Closure
-
-inductive Value where
-  | nat (n : Number)
-  | str (s : String)
-  | bytes (b : ByteArray)
-  | quot (x : Closure)
-  | ctor (name : Name) (fields : Args)
-  -- Cache markers. A result fitting its own slot can be stored there directly.
-  | empty
-  | saved (id : Nat) (v : Value)
-  | recent (id : Nat) (v : Value)
-  | fixed (e : Expr) (ok : small 6 e) (v : Value)
-  | app (f : Expr) (ok : small 6 f) (arg : Key) (v : Value)
-
-inductive Action where
-  | stuck
-  | done (v : Value)
-  | eval (c : Closure) (args : Args)
-  | force (c : Closure) (k : Value → Action)
-  | delay (c : Closure) (k : Closure → Action)
-
-structure Context where
-  env : Environment
-  maxBytes : Nat
-
-@[inline] def local? {α : Type} (locals : Array α) (i : Nat) : Option α :=
-  if h : i < locals.size then some (getElem locals (locals.size - 1 - i) (by omega)) else none
-
--- Unary operations on a loop variable often have a new input every iteration.
--- Give partially applied functions a shorter wait before sharing their results.
-@[inline] def shareCall (id : Nat) (f : Expr) (k : Nat) (xs : Array Closure) : Bool :=
-  k < 1024 || id - k ≥ (if f.isConst then 16 else 6) || xs.isEmpty
-
--- Look through two delayed arguments at most. A repeated call such as f (g x)
--- can have fresh bindings for both applications and still share the binding of x.
-def callKey (id : Nat) (e : Expr) (locals : Array Closure) : Nat → Key
-  | 0 => keyFor id e locals.isEmpty
-  | n+1 =>
-    match e with
-    | .app f (.bvar i) =>
-      if h : small 6 f then
-        match local? locals i with
-        | some (.thunk k g xs) =>
-          if shareCall id f k xs then .app f h (callKey k g xs n)
-          else .fresh id
-        | some (.mk g _) =>
-          if hg : small 6 g then .app f h (.fixed g hg) else .fresh id
-        | _ => .fresh id
-      else .fresh id
-    | _ => keyFor id e locals.isEmpty
-
--- Recover a small closed application from the current substitution.
--- Only inspect the syntax of a captured argument, never its environment.
-def closeSmall? (xs : Array Closure) : Nat → Expr → Option Expr
-  | 0, _ => none
-  | n+1, e =>
-    match e with
-    | .app f x => do
-      let x ← closeSmall? xs n x
-      let f ← closeSmall? xs n f
-      return .app f x
-    | .bvar i =>
-      match local? xs i with
-      | some (.mk x _) | some (.thunk _ x _) =>
-        if small 6 x then some x else none
-      | _ => none
-    | .const .. | .lit .. => some e
-    | _ => none
-
--- Look for repeated multi-argument calls only when the last argument
--- is a thunk with no captures, e.g. a byte from a literal.
-@[inline] def closedCallKey (id : Nat) (e : Expr) (locals : Array Closure) : Key :=
-  if let .app (.app ..) (.bvar i) := e then
-    match local? locals i with
-    | some (.thunk _ _ xs) =>
-      if !xs.isEmpty then .fresh id else
-      match closeSmall? locals 6 e with
-      | some f => keyFor id f true
-      | none => .fresh id
-    | _ => .fresh id
-  else .fresh id
-
-@[inline] def withBindingKey {α : Type} (id : Nat) (e : Expr) (locals : Array Closure)
-    (k : Key → α) : α :=
-  match e with
-  | .app f (.bvar _) =>
-    if f.hasLooseBVars then k (closedCallKey id e locals) else k (callKey id e locals 2)
-  | _ => k (keyFor id e locals.isEmpty)
-
-@[inline] def bindingKey (i : Nat) (e : Expr) (locals : Array Closure) : Key :=
-  withBindingKey i e locals id
-
--- Keep the innermost binders in their original order. Share the array
--- when copying it would release only a few references.
-@[inline] def trim (e : Expr) (locals : Array Closure) : Array Closure :=
-  let n := e.looseBVarRange
-  if n + 3 < locals.size then locals.extract (locals.size - n) locals.size else locals
-
-@[inline] def close (e : Expr) (locals : Array Closure) : Closure :=
-  match e with
-  | .bvar i => (local? locals i).getD (.mk e locals)
-  | _ => if e.hasLooseBVars then .mk e (trim e locals) else .mk e #[]
-
-@[inline] def bool (b : Bool) : Action :=
-  .done (.ctor (if b then ``Bool.true else ``Bool.false) [])
-
-@[inline] def result (ctx : Context) (n : Number) : Action :=
-  if n.fits ctx.maxBytes then .done (.nat n) else .stuck
-
-@[inline] def numeral (ctx : Context) (n : Nat) : Action :=
-  if numBytes n ≤ ctx.maxBytes then .done (.nat (.lit n)) else .stuck
-
-@[inline] def forceNat (ctx : Context) (x : Closure) (k : Number → Action) : Action :=
-  match x with
-  | .nat n => k n
-  | .mk (.lit (.natVal n)) _ => if numBytes n ≤ ctx.maxBytes then k (.lit n) else .stuck
-  | _ => .force x fun
-    | .nat n => k n
-    | _ => .stuck
-
-@[inline] def binary (ctx : Context) (args : Args) (op : Number → Number → Action) : Action :=
-  match args with
-  | [x, y] => forceNat ctx x fun a => forceNat ctx y fun b => op a b
-  | _ => .stuck
-
--- Check the count and size before calling the runtime, as in type_checker::reduce_pow.
-def pow (ctx : Context) (a b : Nat) : Action :=
-  if b > 0xffffffff || (a > 1 && numBytes a * b > ctx.maxBytes) then .stuck
-  else numeral ctx (a ^ b)
-
-def shiftLeft (ctx : Context) (a : Number) (b : Nat) : Action :=
-  if b > 0xffffffff || a.shiftTooBig b ctx.maxBytes then .stuck
-  else result ctx (a.shiftLeft b)
-
--- A projected field or forwarded variable can be demanded along many paths.
--- Share the result only when no arguments remain to be applied.
-@[inline] def applyClosure (c : Closure) (args : Args) : Action :=
-  match c, args with
-  | .thunk .., [] => .force c .done
-  | _, _ => .eval c args
-
--- Bind the recursor parameters, motives, minor premises and fields before resuming the machine.
-def beta (e : @& Expr) (locals : Array Closure) (args : Args) : Action :=
-  match e with
-  | .lam _ _ body _ => match args with
-    | [] => .stuck
-    | x :: xs => beta body (locals.push x) xs
-  | .bvar i => match local? locals i with
-    | some x => applyClosure x args
-    | none => .stuck
-  | _ => .eval (.mk e locals) args
-
-noncomputable def bindRule (e : Expr) (n : Nat) (args fields extra : Args) : Action :=
-  beta e #[] (args.take n ++ fields ++ extra)
-
--- Copy directly to the environment, without constructing the intermediate argument list.
-def bindPrefix (e : @& Expr) (locals : Array Closure) (n : Nat)
-    (args fields extra : Args) : Action :=
-  match n, args, e with
-  | 0, _, _ => beta e locals (if extra.isEmpty then fields else fields ++ extra)
-  | n+1, x::xs, .lam _ _ body _ => bindPrefix body (locals.push x) n xs fields extra
-  | _, _, _ => beta e locals (args.take n ++ fields ++ extra)
-termination_by structural n
-
-theorem bindPrefix_eq (e : Expr) (locals : Array Closure) (n : Nat) (args fields extra : Args) :
-    bindPrefix e locals n args fields extra =
-      beta e locals (args.take n ++ fields ++ extra) := by
-  induction n generalizing e locals args with
-  | zero => cases extra <;> simp [bindPrefix]
-  | succ n ih =>
-    cases args with
-    | nil => rfl
-    | cons x xs =>
-      cases e <;> try rfl
-      exact ih _ _ _
-
-def bindRuleFast (e : Expr) (n : Nat) (args fields extra : Args) : Action :=
-  bindPrefix e (Array.emptyWithCapacity 6) n args fields extra
-
-@[local csimp] theorem bindRule_eq : bindRule = bindRuleFast := by
-  funext e n args fields extra
-  simp [bindRule, bindRuleFast, bindPrefix_eq]
-
-def recInduct? (ctx : Context) (recVal : RecursorVal) : Option InductiveVal := do
-  let some (.inductInfo ind) := ctx.env.find? recVal.getMajorInduct | none
-  let .sort u := ind.type.getForallBody | none
-  -- Only the separate Eq.rec primitive checks for K reduction.
-  if recVal.k || !ind.hasLargeElim || !u.isNeverZero then none else some ind
-
-@[inline] def selectRule (recVal : RecursorVal) (ind : InductiveVal)
-    (bind : Expr → Args → Action) (v : Value) : Action := Id.run do
-  let (ctor, fields) ← match v with
-    | .ctor ctor fields => pure (ctor, fields)
-    | .nat n =>
-      if n.leFrom 1 then pure (``Nat.succ, [.nat n.pred]) else pure (``Nat.zero, [])
-    | .str s =>
-      unless ind.hasEta && ind.name == ``String do return .stuck
-      let valid := Expr.proj ``String 1 (.lit (.strVal s))
-      pure (``String.ofByteArray, [.mk (.lit (.byteArrayVal s.toUTF8)) #[], .mk valid #[]])
-    | .bytes b =>
-      unless ind.hasEta && ind.name == ``ByteArray do return .stuck
-      pure (``ByteArray.mk, [.mk (.proj ``ByteArray 0 (.lit (.byteArrayVal b))) #[]])
-    | _ => return .stuck
-  let some rule := recVal.rules.find? (·.ctor == ctor) | return .stuck
-  if rule.nfields != fields.length then return .stuck
-  return bind rule.rhs fields
-
-def applyRuleWith (recVal : RecursorVal) (ind : InductiveVal) (args extra : Args) (v : Value) :
-    Action :=
-  selectRule recVal ind (fun e fields => bindRule e recVal.getFirstIndexIdx args fields extra) v
-
-def applyRule (r : RecursorVal) (ind : InductiveVal) (args : Args) : Value → Action :=
-  applyRuleWith r ind args (args.drop (r.getMajorIdx + 1))
-
-def reduceRec (ctx : Context) (r : RecursorVal) (args : Args) : Action := Id.run do
-  let some major := args[r.getMajorIdx]? | return .stuck
-  let some ind := recInduct? ctx r | return .stuck
-  return .force major (applyRule r ind args)
-
-def compareHead (ctx : Context) : Value → Value → Option (Args × Args)
-  | .nat x, .nat y => if x.equal y then some ([], []) else none
-  | .str x, .str y => if x == y then some ([], []) else none
-  | .bytes x, .bytes y => if x == y then some ([], []) else none
-  | .ctor c xs, .ctor d ys =>
-    if c == d && xs.length == ys.length then
-      let n := Spec.dataFields ctx.env c xs.length
-      some (xs.take n, ys.take n)
-    else none
-  | _, _ => none
-
-def checkData (ctx : Context) (ok : Action) : Nat → Args → Args → Action
-  | _, [], [] => ok
-  | n+1, x::xs, y::ys =>
-    .force x fun a => .force y fun b =>
-      match compareHead ctx a b with
-      | some (as, bs) => checkData ctx ok n (as ++ xs) (bs ++ ys)
-      | none => .stuck
-  | _, _, _ => .stuck
-
-def Closure.isAppOfArity : Closure → Name → Nat → Bool
-  | .mk e _, name, k | .thunk _ e _, name, k => e.isAppOfArity name k
-  | _, _, _ => false
-
-def eqRec (ctx : Context) : Args → Action
-  | ty::x::_::refl::y::pf::extra =>
-    if pf.isAppOfArity ``Eq.refl 2 || ty.isAppOfArity ``Eq 3 then .eval refl extra
-    else checkData ctx (.eval refl extra) Spec.maxDataChecks [x] [y]
-  | _ => .stuck
-
-def unfoldBytes (ctx : Context) (name : Name) (args : Args) : Action := Id.run do
-  let some (.defnInfo d) := ctx.env.find? name | return .stuck
-  unless d.safety == .safe && d.levelParams.isEmpty do return .stuck
-  return .eval (.mk d.value #[]) args
-
-def primitive? (ctx : Context) (n : Name) (arity : Nat) : Option (Args → Action) :=
-  match n, arity with
-  | ``Nat.zero, 0 => some fun args => if args.isEmpty then .done (.nat (.lit 0)) else .stuck
-  | ``Nat.succ, 0 => some fun args => match args with
-    | [a] => .force a fun
-      | .nat a => result ctx a.succ
-      | _ => .stuck
-    | _ => .stuck
-  | ``Nat.beq, 0 => some fun args => binary ctx args fun a b => bool (a.equal b)
-  | ``Nat.ble, 0 => some fun args => binary ctx args fun a b => bool (a.ble b)
-  | ``Nat.add, 0 => some fun args => binary ctx args fun a b => result ctx (a.add b)
-  | ``Nat.sub, 0 => some fun args => binary ctx args fun a b => result ctx (a.sub b.val)
-  | ``Nat.mul, 0 => some fun args => binary ctx args fun a b => result ctx (a.mul b)
-  | ``Nat.div, 0 => some fun args => binary ctx args fun a b => result ctx (a.div b.val)
-  | ``Nat.mod, 0 => some fun args => binary ctx args fun a b => numeral ctx (a.val % b.val)
-  | ``Nat.gcd, 0 => some fun args => binary ctx args fun a b => numeral ctx (a.val.gcd b.val)
-  | ``Nat.land, 0 => some fun args => binary ctx args fun a b => numeral ctx (a.val &&& b.val)
-  | ``Nat.lor, 0 => some fun args => binary ctx args fun a b => numeral ctx (a.val ||| b.val)
-  | ``Nat.xor, 0 => some fun args => binary ctx args fun a b => numeral ctx (a.val ^^^ b.val)
-  | ``Nat.pow, 0 => some fun args => binary ctx args fun a b => pow ctx a.val b.val
-  | ``Nat.shiftLeft, 0 => some fun args => binary ctx args fun a b => shiftLeft ctx a b.val
-  | ``Nat.shiftRight, 0 =>
-    some fun args => binary ctx args fun a b => result ctx (a.shiftRight b.val)
-  | ``Eq.rec, 2 => if Spec.hasEqRec ctx.env then some (eqRec ctx) else none
-  | ``ByteArray.size, 0 => some fun args => match args with
-    | [a] => .force a fun
-      | .bytes b => numeral ctx b.size
-      | _ => unfoldBytes ctx n args
-    | _ => .stuck
-  | ``ByteArray.getAsNat!, 0 => some fun args => match args with
-    | [a, i] => .force a fun
-      | .bytes b => .force i fun
-        | .nat j => numeral ctx (if h : j.val < b.size then b[j.val].toNat else 0)
-        | _ => .stuck
-      | _ => unfoldBytes ctx n args
-    | _ => .stuck
-  | _, _ => none
-
-def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
+def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
   match primitive? ctx n arity with
   | some op => op args
   | none => Id.run do
@@ -417,7 +45,12 @@ def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
     match info with
     | .defnInfo d =>
       if d.safety != .safe then return .stuck
-      return .eval (.mk d.value #[]) args
+      match Builtin.compile? ctx d.value with
+      | some code => return code.run d.value args
+      | none =>
+        match Formula.compile? ctx d.value with
+        | some plan => return plan.run ctx d.value args
+        | none => return .eval (.mk d.value #[]) args
     | .ctorInfo c =>
       if args.length != c.numParams + c.numFields then return .stuck
       return .done (.ctor n (args.drop c.numParams))
@@ -432,12 +65,1002 @@ def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
       | _, _ => return .stuck
     | _ => return .stuck
 
-@[inline] def delays : Closure → Bool
-  | .mk (.app ..) _ | .mk (.proj ..) _ | .mk (.letE ..) _ => true
+-- A recursive call keeps only its live inputs. Its sharing key is assigned
+-- when the enclosing delay is processed, just as for expression closures.
+def mapHead : Expr := .app (.bvar 1) (.bvar 0)
+
+def foldHead : Expr := .app (.app (.bvar 2) (.bvar 1)) (.bvar 0)
+
+def predicateResult (op : Derive.Loop) (h tail : Closure) (b : Bool) : Action :=
+  match op, b with
+  | .all, false | .any, true => bool b
+  | .filter, true => .delay tail fun y => .done (.ctor ``List.cons [h,y])
+  | _, _ => .delay tail fun y => .eval y []
+
+-- Only a constant result is independent of every captured variable and field.
+def selectTag (s : Builtin.Switch) (e : Expr) : Option Name := do
+  let .input 0 := s.major | none
+  let .const name us := e.getAppFn | none
+  let some ⟨_,_,code,some (arity,total)⟩ :=
+    s.rules.get? Builtin.Branch.name name | none
+  let some (.leaf (.ctor n [])) := code.get | none
+  if arity != us.length || total != e.getAppNumArgs then none else some n
+
+def specializeTest (ctx : Context) (fn : Closure) : Closure :=
+  match fn with
+  | .mk e _ | .thunk _ e _ =>
+    match Builtin.derive (Builtin.subplan ctx 1) 0 32 ctx 128 (.node e []) [.input 0] with
+    | some s => .selector fn (selectTag s)
+    | none => fn
+  | _ => fn
+
+def testTag (f h : Closure) (k : Value → Action) : Action :=
+  let fallback := fun (fn : Closure) => Action.force (.mk mapHead #[fn,h]) k
+  match f with
+  | .selector fn test =>
+    match h with
+    | .mk e _ | .thunk _ e _ =>
+      match test e with
+      | some n => k (.ctor n [])
+      | none => fallback fn
+    | _ => fallback fn
+  | _ => fallback f
+
+-- Keep predicate continuations out of the allocation path for the other loops.
+@[noinline] def testBool (op : Derive.Loop) (f h tail : Closure) : Action :=
+  .force (.mk mapHead #[f,h]) fun
+    | .ctor ``Bool.true [] => predicateResult op h tail true
+    | .ctor ``Bool.false [] => predicateResult op h tail false
+    | _ => .stuck
+
+@[noinline] def testFilterMap (f h tail : Closure) : Action :=
+  testTag f h fun
+    | .ctor ``Option.none [] => .delay tail fun y => .eval y []
+    | .ctor ``Option.some [a] => .delay tail fun y => .done (.ctor ``List.cons [a,y])
+    | _ => .stuck
+
+def loopStep (ctx : Context) (op : Derive.Loop) (f z : Closure) : Value → Action
+  | .ctor ``List.nil [] =>
+    match op with
+    | .all => bool true
+    | .any => bool false
+    | .map | .filterMap | .take | .drop | .filter | .flatten => .done (.ctor ``List.nil [])
+    | .append | .foldr | .foldl => applyClosure z []
+    | .length => numeral ctx 0
+  | .ctor ``List.cons [h,t] =>
+    let tail := Closure.loop 0 op f z t
+    match op with
+    | .append | .take => .delay tail fun y => .done (.ctor ``List.cons [h,y])
+    | .drop => .delay tail fun y => .eval y []
+    | .map => bindArg (.mk mapHead #[f,h]) fun x =>
+      .delay tail fun y => .done (.ctor ``List.cons [x,y])
+    | .foldr => .delay tail fun y => applyClosure f [h,y]
+    | .foldl => bindArg (.mk foldHead #[f,z,h]) fun acc =>
+      .delay (.loop 0 .foldl f acc t) fun y => .eval y []
+    | .filterMap => testFilterMap f h tail
+    | .all | .any | .filter => testBool op f h tail
+    | .flatten => .delay tail fun y => .eval (.mk (.const ``List.append [.zero]) #[]) [f,h,y]
+    | .length => .delay tail fun y => .force y fun
+      | .nat n => result ctx n.succ
+      | _ => .stuck
+  | _ => .stuck
+
+-- The loop checker validates the constructor once. Expose a syntactic
+-- cons without materializing its parameter, a cache entry or a force frame.
+def forceList (xs : Closure) (k : Value → Action) : Action :=
+  match xs with
+  | .mk (.app (.app (.app (.const ``List.cons [_]) _) h) t) ls
+  | .thunk _ (.app (.app (.app (.const ``List.cons [_]) _) h) t) ls =>
+    k (.ctor ``List.cons [close h ls, close t ls])
+  | _ => .force xs k
+
+def lookupLoop : Nat → Nat → Closure → Action
+  | 0, _, _ => .stuck
+  | fuel+1, i, xs => forceList xs fun
+    | .ctor ``List.nil [] => .done (.ctor ``Option.none [])
+    | .ctor ``List.cons [h,t] =>
+      if i == 0 then .done (.ctor ``Option.some [h])
+      else if fuel % 32 == 0 then .delay (.nat (.lit 0)) fun _ => lookupLoop fuel (i-1) t
+      else lookupLoop fuel (i-1) t
+    | _ => .stuck
+
+def indexList (ctx : Context) : Args → Action
+  | [_,xs,i] => forceNat ctx i fun n =>
+    if n.fits ctx.maxBytes then lookupLoop 100000000 n.val xs else .stuck
+  | _ => .stuck
+
+-- Keep the right operands of nested appends on a shared stack. Suspend
+-- occasionally even when an entire path can be read without forcing a thunk.
+def cursor : Nat → Closure → List Closure → (Value → Action) → Action
+  | 0, x, zs, k => .force (.cursor x zs) k
+  | n+1, .loop _ .append _ z xs, zs, k => cursor n xs (z::zs) k
+  | _+1, xs, [], k => forceList xs k
+  | n+1, xs, z::zs, k => forceList xs fun
+    | .ctor ``List.nil [] => cursor n z zs k
+    | .ctor ``List.cons [h,t] =>
+      .delay (.nat (.lit 0)) fun _ => k (.ctor ``List.cons [h,.cursor t (z::zs)])
+    | _ => .stuck
+
+def stream (xs : Closure) (k : Value → Action) : Action :=
+  match xs with
+  | .loop _ .append _ z xs => cursor 256 xs [z] k
+  | .cursor x zs => cursor 256 x zs k
+  | _ => forceList xs k
+
+def listIHStep (f xs : Closure) (k : Closure → Closure → Action) : Action :=
+  forceList xs fun
+  | .ctor ``List.nil [] => k .nil (.mk (.const ``PUnit.unit [.zero]) #[])
+  | .ctor ``List.cons [h,t] => .delay (.listIH 0 f t) fun ih => k (.cell h t) ih
+  | _ => .stuck
+
+def listIHHead : Expr := .app (.app (.bvar 2) (.bvar 1)) (.bvar 0)
+
+def listIHValue (f xs : Closure) : Action :=
+  listIHStep f xs fun cell ih =>
+    bindArg (.mk listIHHead #[f,cell,ih]) fun v => .done (.ctor ``PProd.mk [v,ih])
+
+def listRec : Args → Action
+  | [_,_,xs,f] => listIHValue f xs
+  | _ => .stuck
+
+def treeStep (s : Derive.TreeRec) (f t : Closure) (k : Closure → Closure → Action) : Action :=
+  .force t fun
+  | .ctor name [] =>
+    if name == s.tip then k (.record name []) (.mk (.const ``PUnit.unit [.zero]) #[])
+    else .stuck
+  | .ctor name [sz,key,v,l,r] =>
+    if name == s.node then
+      .delay (.treeIH 0 s f l) fun left =>
+      .delay (.treeIH 0 s f r) fun right =>
+        k (.record name [sz,key,v,l,r]) (.record ``PProd.mk [left,right])
+    else .stuck
+  | _ => .stuck
+
+def treeValue (s : Derive.TreeRec) (f t : Closure) : Action :=
+  treeStep s f t fun cell ih =>
+    bindArg (.mk listIHHead #[f,cell,ih]) fun v => .done (.ctor ``PProd.mk [v,ih])
+
+def treeRec (s : Derive.TreeRec) : Args → Action
+  | [_,_,_,t,f] => treeValue s f t
+  | _ => .stuck
+
+def againCons (h t : Closure) : Closure :=
+  .mk (mkApp3 (mkConst ``List.cons [.zero]) (.bvar 2) (.bvar 1) (.bvar 0)) #[Builtin.dead,h,t]
+
+def mergeKey (pairs : Bool) (x : Closure) : Closure :=
+  if pairs then .mk (.proj ``Prod 0 (.bvar 0)) #[x] else x
+
+def mergeStep (ctx : Context) (pairs : Bool) (fuel : Nat) (xs ys : Closure) : Action :=
+  match fuel with
+  | 0 => .eval (.mk (.const ``List.append [.zero]) #[]) [Builtin.dead,xs,ys]
+  | n+1 =>
+    if numBytes (n+1) > ctx.maxBytes then .stuck else
+    forceList xs fun
+    | .ctor ``List.nil [] => applyClosure ys []
+    | .ctor ``List.cons [x,xt] => forceList ys fun
+      | .ctor ``List.nil [] => .done (.ctor ``List.cons [x,xt])
+      | .ctor ``List.cons [y,yt] =>
+        forceNat ctx (mergeKey pairs x) fun a =>
+        forceNat ctx (mergeKey pairs y) fun b =>
+          if a.ble b then
+            .delay (.merge 0 pairs n xt (againCons y yt)) fun t => .done (.ctor ``List.cons [x,t])
+          else
+            .delay (.merge 0 pairs n (againCons x xt) yt) fun t => .done (.ctor ``List.cons [y,t])
+      | _ => .stuck
+    | _ => .stuck
+
+def merge (ctx : Context) (pairs : Bool) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [n,xs,ys] => forceNat ctx n fun fuel => mergeStep ctx pairs fuel.val xs ys
+  | _ => slow args
+
+-- Decorate once, then use the same split points, comparison and recursion
+-- depth as the checked program. Keep the original elements for the result.
+namespace Sorted
+
+abbrev Item := Nat × Closure
+
+def mergeRev : Nat → List Item → List Item → List Item → List Item
+  | 0, xs, ys, acc => acc.reverse ++ (xs ++ ys)
+  | _+1, [], ys, acc => acc.reverse ++ ys
+  | _+1, xs, [], acc => acc.reverse ++ xs
+  | n+1, a::xs, b::ys, acc =>
+    if a.1.ble b.1 then mergeRev n xs (b::ys) (a::acc)
+    else mergeRev n (a::xs) ys (b::acc)
+
+def merge (n : Nat) (xs ys : List Item) := mergeRev n xs ys []
+
+def sort : Nat → List Item → List Item
+  | 0, xs => xs
+  | n+1, xs =>
+    let k := xs.length
+    if k ≤ 1 then xs else
+      merge k (sort n (xs.take (k/2))) (sort n (xs.drop (k/2)))
+
+def pack (xs : List Item) : Closure :=
+  xs.reverse.foldl (fun t x => .cell x.2 t) .nil
+
+def collect (ctx : Context) (pairs : Bool) (depth : Nat) :
+    Nat → List Item → Closure → Action
+  | 0, _, _ => .stuck
+  | n+1, acc, xs => forceList xs fun
+    | .ctor ``List.nil [] => .eval (pack (sort depth acc.reverse)) []
+    | .ctor ``List.cons [h,t] =>
+      forceNat ctx (mergeKey pairs h) fun key =>
+        let next := (key.val,h)::acc
+        if n % 16 == 0 then .delay h fun _ => collect ctx pairs depth n next t
+        else collect ctx pairs depth n next t
+    | _ => .stuck
+
+def apply (ctx : Context) (pairs : Bool) (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [n,xs] => forceNat ctx n fun fuel =>
+    if fuel.val == 0 then applyClosure xs [] else
+    if fuel.val ≤ 64 && 64 ≤ ctx.maxBytes then collect ctx pairs fuel.val 131073 [] xs
+    else fallback args
+  | _ => fallback args
+
+end Sorted
+
+def decideHead : Expr := .proj ``Decidable 0 mapHead
+
+def decision (b : Bool) : Action :=
+  .done (.ctor ``Decidable.intro [.mk (.const (Derive.DecideList.boolName b) []) #[], Builtin.dead])
+
+def decideLoop : Nat → Closure → Closure → Action
+  | 0, _, _ => .stuck
+  | n+1, f, xs => stream xs fun
+    | .ctor ``List.nil [] => decision true
+    | .ctor ``List.cons [h,t] =>
+      .force (.mk decideHead #[f,h]) fun
+        | .ctor ``Bool.true [] => decideLoop n f t
+        | .ctor ``Bool.false [] => decision false
+        | _ => .stuck
+    | _ => .stuck
+
+def decideList (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,_,f,xs] => decideLoop 10000000 f xs
+  | _ => fallback args
+
+@[inline] def baseInstance (base : Name) : Closure → Bool
+  | .mk (.const n []) _ | .thunk _ (.const n []) _ => base == n
   | _ => false
 
-@[inline] def bindArg (x : Closure) (k : Closure → Action) : Action :=
-  if delays x then .delay x k else k x
+def accepts (m : Derive.Method) : Closure → Bool
+  | .mk (.app (.app (.const n [_]) _) i) ls
+  | .thunk _ (.app (.app (.const n [_]) _) i) ls =>
+    m.wrapper == n && baseInstance m.base (close i ls)
+  | _ => false
+
+namespace ByteData
+open Derive
+
+def comparator : Derive.Method := ⟨``instBEqOfDecidableEq, ``instDecidableEqUInt8⟩
+
+def comparison : Pattern :=
+  let v := Pattern.app (.const ``UInt8.ofNat 0) (.hole 3)
+  let self := Pattern.app (.app (.const comparator.wrapper 1) (.hole 1)) (.const comparator.base 0)
+  .app (.app (.app (.app (.const ``BEq.beq 1) (.hole 0)) self) v) v
+
+def reflexive (ctx : Context) : Bool :=
+  match run ctx.env ctx.maxBytes [] comparison with
+  | some (.op ``Nat.beq [x,y]) => byte ctx x && byte ctx y
+  | _ => false
+
+end ByteData
+
+def isByteList : Closure → Bool
+  | .byteList .. => true
+  | _ => false
+
+def sameBytes (self : Closure) : Closure → Closure → Bool
+  | .byteList b i, .byteList c j =>
+    i == j && accepts ByteData.comparator self && decide (b = c)
+  | _, _ => false
+
+def equalHead : Expr :=
+  mkApp4 (.const ``BEq.beq [.zero]) (.bvar 3) (.bvar 2) (.bvar 1) (.bvar 0)
+
+-- A failed first comparison can rule out every subsequent list with the same
+-- head. Even the element comparator may be a user-defined instance.
+namespace Miss
+open Derive
+
+def input : Pattern :=
+  .app (.app (.app (.app (.const ``BEq.beq 1) (.hole 0))
+    (.app (.app (.const ``List.instBEq 1) (.hole 7)) (.hole 1))) (.hole 2)) (.hole 3)
+
+def mismatch : Case :=
+  [⟨.call 2 [], ``List.cons, [.hole 4,.hole 6]⟩,
+   ⟨.call 3 [], ``List.cons, [.hole 5,.hole 8]⟩,
+   ⟨.apply ``BEq.beq 1 [.hole 7,.hole 1,.hole 4,.hole 5], ``Bool.false, []⟩]
+
+def check (ctx : Context) : Bool :=
+  decide (run ctx.env ctx.maxBytes mismatch input = some (.ctor ``Bool.false []))
+
+def text := Pattern.app (.const ``String.toList 0) (.hole 3)
+
+def first : Case :=
+  [⟨.jump (.proj ``Array 0 (.proj ``ByteArray 0 (.proj ``String 0 (.hole 3)))),
+    ``List.cons, [.hole 5,.hole 6]⟩,
+   ⟨.apply ``ByteArray.Internal.parseFirstByte 0 [.hole 5], ``ByteArray.Internal.FirstByte.done, []⟩]
+
+def keepByte (i : Nat) : Pattern := if i == 5 then .hole 5 else .stuck
+
+def onlyByte : Pattern → Bool
+  | .hole i => i == 5
+  | .app f x => onlyByte f && onlyByte x
+  | .proj _ _ x | .lam x => onlyByte x
+  | _ => true
+
+def textHead? (ctx : Context) : Option Pattern :=
+  match ctx.env.find? ``Array.mk with
+  | some (.ctorInfo info) =>
+    if info.induct != ``Array then none else
+    match run ctx.env ctx.maxBytes first text with
+    | some (.ctor ``List.cons [h,l]) => if onlyByte h && l.bounded 0 then some h else none
+    | _ => none
+  | _ => none
+
+def unstring : Closure → Option UInt8
+  | .mk (.lit (.strVal s)) _ | .thunk _ (.lit (.strVal s)) _ => s.toUTF8[0]?
+  | _ => none
+
+def byte? : Closure → Option UInt8
+  | .mk (.app f s) ls | .thunk _ (.app f s) ls =>
+    if baseInstance ``String.toList (close f ls) then unstring (close s ls) else none
+  | _ => none
+
+def first? : Closure → Option Expr
+  | .mk (.app (.app (.app (.const ``List.cons [_]) _) h) _) _
+  | .thunk _ (.app (.app (.app (.const ``List.cons [_]) _) h) _) _ =>
+    if small 6 h then some h else none
+  | _ => none
+
+abbrev Reject := Closure → Bool
+def never : Reject := fun _ => false
+
+def prepare (ctx : Context) (candidate : Closure) (k : Reject → Action) : Action :=
+  if let some e := first? candidate then
+    k fun x => match first? x with
+      | some f => same e f
+      | none => false
+  else if let some b := byte? candidate then
+    if let some _ := textHead? ctx then
+      .force (.mk (.app (.const ``ByteArray.Internal.parseFirstByte []) (.bvar 0)) #[byteHead b]) fun
+        | .ctor ``ByteArray.Internal.FirstByte.done [] => k fun x => byte? x == some b
+        | _ => k never
+    else k never
+  else k never
+
+def quoteSmall? : Closure → Option Pattern
+  | .thunk _ e _ | .mk e _ => if small 8 e then some (raw [] 0 e) else none
+  | _ => none
+
+def byteArg (d : UInt8) : Pattern := .app (.const ``UInt8.ofNat 0) (.lit (.natVal d.toNat))
+
+-- Verify the comparison at the first literal. Only an observed mismatch
+-- with a decoded head independent of the tail can reject further inputs.
+def direct? (ctx : Context) (inst a h : Closure) : Option UInt8 := do
+  let d ← byte? h
+  let x ← quoteSmall? a
+  let .app _ (.lit _) := x | none
+  let i ← quoteSmall? inst
+  let t ← textHead? ctx
+  guard (t.bounded 0)
+  let eval := run ctx.env ctx.maxBytes []
+  let byte := byteArg d
+  guard (decide (eval (.app (.const ``ByteArray.Internal.parseFirstByte 0) byte) =
+    some (.ctor ``ByteArray.Internal.FirstByte.done [])))
+  let y := t.replace fun j => if j == 5 then byte else .stuck
+  let cmp := Pattern.app (.app (.app (.app (.const ``BEq.beq 1) (.hole 0)) i) x) y
+  guard (decide (eval cmp = some (.ctor ``Bool.false [])))
+  return d
+
+def inspect (ctx : Context) (el inst needle xs : Closure) (k : Reject → Action) : Action :=
+  if !check ctx then k never else
+  forceList xs fun
+  | .ctor ``List.cons [h,_] =>
+    forceList needle fun
+    | .ctor ``List.cons [a,_] =>
+      if let some d := direct? ctx inst a h then k fun x => byte? x == some d else
+      forceList h fun
+      | .ctor ``List.cons [b,_] =>
+        .force (.mk equalHead #[el,inst,a,b]) fun
+          | .ctor ``Bool.false [] => prepare ctx h k
+          | _ => k never
+      | _ => k never
+    | _ => k never
+  | _ => k never
+
+def start (ctx : Context) (self needle xs : Closure) (k : Reject → Action) : Action :=
+  match self with
+  | .thunk _ (.app (.app (.const ``List.instBEq [_]) el) inst) ls
+  | .mk (.app (.app (.const ``List.instBEq [_]) el) inst) ls =>
+    inspect ctx (close el ls) (close inst ls) needle xs k
+  | _ => k never
+
+def test (reject : Reject) (ty self needle h : Closure) (k : Value → Action) : Action :=
+  if reject h then .delay (.nat (.lit 0)) fun _ => k (.ctor ``Bool.false [])
+  else .force (.mk equalHead #[ty,self,needle,h]) k
+
+end Miss
+
+namespace Text
+open Derive
+
+def decode (i : Nat) : Case :=
+  [⟨.call i [], ``String.ofByteArray, [.hole (i+2), .proj ``String 1 (.hole i)]⟩,
+   ⟨.call (i+2) [], ``ByteArray.mk, [.hole (i+4)]⟩,
+   ⟨.call (i+4) [], ``Array.mk, [.hole (i+6)]⟩,
+   ⟨.call (i+6) [], ``List.cons, [.app (.const ``UInt8.ofNat 0) (.hole (i+8)),.hole (i+10)]⟩]
+
+def bytes : Pattern := .app (.app (.app (.app (.const ``instDecidableEqList 1)
+  (.const ``UInt8 0)) (.const ``instDecidableEqUInt8 0)) (.hole 6)) (.hole 7)
+
+def entry (name : Name) : Pattern := .app (.app (.const name 0) (.hole 0)) (.hole 1)
+
+def returnsFalse : Option Head → Bool
+  | some (.ctor ``Decidable.intro [.const ``Bool.false 0, pf]) => pf.bounded 0
+  | _ => false
+
+def check (ctx : Context) (name : Name) (arity : Nat) : Bool := Id.run do
+  unless arity == 0 && (name == ``instDecidableEqString || name == ``String.decEq) do return false
+  let some (.ctorInfo info) := ctx.env.find? ``Decidable.intro | return false
+  unless info.induct == ``Decidable do return false
+  let eval := run ctx.env ctx.maxBytes
+  let c := decode 0 ++ decode 1
+  let some (.test ``Nat.beq [x,y]) := eval c bytes | return false
+  unless ByteData.byte ctx x 8 && ByteData.byte ctx y 9 do return false
+  let hc : Assumption := ⟨.op ``Nat.beq [x,y], ``Bool.false, []⟩
+  let hd : Assumption := ⟨.jump (.proj ``Decidable 0 bytes), ``Bool.false, []⟩
+  return decide (eval [] (.const ``Bool.false 0) = some (.ctor ``Bool.false [])) &&
+    returnsFalse (eval (hc::c) bytes) && returnsFalse (eval (hd::c) (entry name))
+
+def apply (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [x,y] =>
+    match Miss.unstring x, Miss.unstring y with
+    | some a, some b => if a != b then decision false else fallback args
+    | _, _ => fallback args
+  | _ => fallback args
+
+end Text
+
+def elemLoop (reject : Miss.Reject) : Nat → Closure → Closure → Closure → Closure → Action
+  | 0, _, _, _, _ => .stuck
+  | n+1, ty, self, needle, xs => forceList xs fun
+    | .ctor ``List.nil [] => bool false
+    | .ctor ``List.cons [h,t] =>
+      Miss.test reject ty self needle h fun
+        | .ctor ``Bool.true [] => bool true
+        | .ctor ``Bool.false [] => elemLoop reject n ty self needle t
+        | _ => .stuck
+    | _ => .stuck
+
+def elem (ctx : Context) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [ty, self, needle, xs] => Miss.start ctx self needle xs fun reject => elemLoop reject 10000000 ty self needle xs
+  | _ => slow args
+
+def equalLoop : Nat → Bool → Closure → Closure → Closure → Closure → Action
+  | 0, _, _, _, _, _ => .stuck
+  | n+1, packed, ty, self, xs, ys =>
+    if packed && sameBytes self xs ys then bool true else
+    forceList xs fun
+      | .ctor ``List.nil [] => forceList ys fun
+        | .ctor ``List.nil [] => bool true
+        | .ctor ``List.cons [_,_] => bool false
+        | _ => .stuck
+      | .ctor ``List.cons [a,as] => forceList ys fun
+        | .ctor ``List.nil [] => bool false
+        | .ctor ``List.cons [b,bs] =>
+          .force (.mk equalHead #[ty,self,a,b]) fun
+            | .ctor ``Bool.true [] => equalLoop n (packed && !isByteList xs) ty self as bs
+            | .ctor ``Bool.false [] => bool false
+            | _ => .stuck
+        | _ => .stuck
+      | _ => .stuck
+
+def equal (packed : Bool) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [ty, self, xs, ys] => equalLoop 10000000 packed ty self xs ys
+  | _ => slow args
+
+def loopBody (ctx : Context) (op : Derive.Loop) (f z xs : Closure) : Action :=
+  if op.slice then
+    forceNat ctx f fun n =>
+      if n.leFrom 1 then
+        if n.fits ctx.maxBytes then forceList xs (loopStep ctx op (.nat n.pred) z) else .stuck
+      else if op = .drop then applyClosure xs [] else .done (.ctor ``List.nil [])
+  else stream xs (loopStep ctx op f z)
+
+def lengthLoop (ctx : Context) : Nat → Nat → Closure → Action
+  | 0, _, _ => .stuck
+  | n+1, acc, xs => stream xs fun
+    | .ctor ``List.nil [] => numeral ctx acc
+    | .ctor ``List.cons [_,t] =>
+      if n % 16 == 0 then .delay (.nat (.lit acc)) fun _ => lengthLoop ctx n (acc+1) t
+      else lengthLoop ctx n (acc+1) t
+    | _ => .stuck
+
+def startLoop (ctx : Context) (op : Derive.Loop) (fallback : Args → Action) (args : Args) : Action :=
+  match op, args with
+  | .append, [_,xs,z] => stream xs (loopStep ctx .append z z)
+  | .map, [_,_,f,xs] => stream xs (loopStep ctx .map f f)
+  | .filterMap, [_,_,f,xs] => stream xs (loopStep ctx .filterMap (specializeTest ctx f) f)
+  | .foldr, [_,_,f,z,xs] => stream xs (loopStep ctx .foldr f z)
+  | .foldl, [_,_,f,z,xs] => stream xs (loopStep ctx .foldl f z)
+  | .length, [_,xs] => lengthLoop ctx 100000000 0 xs
+  | .take, [a,n,xs] => loopBody ctx .take n a xs
+  | .drop, [a,n,xs] => loopBody ctx .drop n a xs
+  | .all, [_,xs,f] => stream xs (loopStep ctx .all f f)
+  | .any, [_,xs,f] => stream xs (loopStep ctx .any f f)
+  | .filter, [_,f,xs] => stream xs (loopStep ctx .filter f f)
+  | .flatten, [a,xs] => stream xs (loopStep ctx .flatten a a)
+  | _, _ => fallback args
+
+structure Method where
+  spec : Derive.Method
+  op : Args → Action
+
+def method? (ctx : Context) (name : Name) (arity : Nat) : Option Method := do
+  guard (arity == 3)
+  let m ← Derive.Method.candidate name
+  let some (.binary prim) := Derive.run ctx.env ctx.maxBytes [] (m.test name) | none
+  let op ← primitive? ctx prim 0
+  return ⟨m, op⟩
+
+def Method.run (m : Method) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,_,_,self,x,y] => if accepts m.spec self then m.op [x,y] else slow args
+  | _ => slow args
+
+namespace Order
+
+open Derive
+
+def start :=
+  Pattern.app (.app (.app (.app (.const ``Ord.compare 1) (.hole 0))
+    (.const ``instOrdNat 0)) (.hole 1)) (.hole 2)
+
+def test (lt eq : Bool) : Case :=
+  [⟨.op ``Nat.ble [.app (.const ``Nat.succ 0) (.hole 1), .hole 2],
+    if lt then ``Bool.true else ``Bool.false, []⟩,
+   ⟨.op ``Nat.beq [.hole 1, .hole 2], if eq then ``Bool.true else ``Bool.false, []⟩]
+
+def wrapped : Pattern :=
+  let f := Pattern.app (.app (.const ``Ord.compare 1) (.hole 5)) (.hole 4)
+  let self := Pattern.app (.app (.const ``Ord.mk 1) (.hole 3)) f
+  .app (.app (.app (.app (.const ``Ord.compare 1) (.hole 0)) self) (.hole 1)) (.hole 2)
+
+def byKey : Pattern :=
+  .app (.app (.app (.app (.app (.app (.const ``compareOn 2) (.hole 0)) (.hole 3))
+    (.hole 4)) (.hole 5)) (.hole 1)) (.hole 2)
+
+def getter : Pattern :=
+  .app (.app (.app (.app (.const ``Ord.compare 1) (.hole 0)) (.hole 6)) (.hole 1)) (.hole 2)
+
+def projection : Pattern := .app (.app (.proj ``Ord 0 (.hole 6)) (.hole 1)) (.hole 2)
+
+def layout (ctx : Context) : Bool :=
+  match ctx.env.find? ``Ord.mk with
+  | some (.ctorInfo info) => info.induct == ``Ord
+  | _ => false
+
+def record : Pattern := .app (.app (.const ``Ord.mk 1) (.hole 0)) (.hole 1)
+
+def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
+  ((name == ``Ord.compare && arity == 1 &&
+    decide (run ctx.env ctx.maxBytes [] wrapped =
+      some (.apply ``Ord.compare 1 [.hole 5,.hole 4,.hole 1,.hole 2])) &&
+    layout ctx && decide (run ctx.env ctx.maxBytes [] getter = some (.jump projection)) &&
+    decide (run ctx.env ctx.maxBytes [] record = some (.ctor ``Ord.mk [.hole 1]))) ||
+   (name == ``compareOn && arity == 2)) &&
+  decide (run ctx.env ctx.maxBytes [] byKey =
+    some (.apply ``Ord.compare 1 [.hole 0,.hole 4,.app (.hole 5) (.hole 1),.app (.hole 5) (.hole 2)])) &&
+  decide (run ctx.env ctx.maxBytes (test true false) start = some (.ctor ``Ordering.lt [])) &&
+  decide (run ctx.env ctx.maxBytes (test false true) start = some (.ctor ``Ordering.eq [])) &&
+  decide (run ctx.env ctx.maxBytes (test false false) start = some (.ctor ``Ordering.gt []))
+
+def compare (ctx : Context) (a b : Number) : Action :=
+  if a.succ.fits ctx.maxBytes then
+    .done (.ctor (if a.val < b.val then ``Ordering.lt
+      else if a.val == b.val then ``Ordering.eq else ``Ordering.gt) [])
+  else .stuck
+
+def numbers (ctx : Context) (checked : Bool) (x y : Closure) : Action :=
+  operand ctx checked x fun a => operand ctx checked y fun b => compare ctx a b
+
+def method? : Closure → Option Closure
+  | .mk (.app (.app (.const ``Ord.mk [_]) _) f) ls
+  | .thunk _ (.app (.app (.const ``Ord.mk [_]) _) f) ls => some (close f ls)
+  | _ => none
+
+def unwrap? : Closure → Option (Closure × Closure)
+  | .mk (.app (.app (.const ``Ord.compare [_]) t) i) ls
+  | .thunk _ (.app (.app (.const ``Ord.compare [_]) t) i) ls => some (close t ls, close i ls)
+  | _ => none
+
+-- Keep a constant function in the head position for the ordinary unary call cache.
+def mapped (f x : Closure) : Closure :=
+  match f with
+  | .mk (.const n us) _ => .mk (.app (.const n us) (.bvar 0)) #[x]
+  | _ => .mk mapHead #[f,x]
+
+def keys (ctx : Context) (checked : Bool) (f x y : Closure) : Action :=
+  bindArg (mapped f x) fun a => bindArg (mapped f y) fun b => numbers ctx checked a b
+
+def lookupKey? (ctx : Context) (name : Name) : Option Closure := do
+  let some (.defnInfo d) := ctx.env.find? name | none
+  let .app (.app (.const ``Ord.mk [_]) _)
+      (.app (.app (.app (.app (.const ``compareOn [_,_]) _) _) (.const ``instOrdNat [])) f) :=
+    d.value | none
+  guard (d.safety == .safe && d.levelParams.length == 0 &&
+    (Spec.primitive? ctx.env ctx.maxBytes name 0).isNone)
+  return .mk f #[]
+
+def key? (ctx : Context) : Closure → Option Closure
+  | .mk (.const name []) _ | .thunk _ (.const name []) _ => lookupKey? ctx name
+  | _ => none
+
+def direct (ctx : Context) (checked : Bool) (fallback : Args → Action)
+    (ty self x y : Closure) : Action :=
+  if baseInstance ``instOrdNat self then numbers ctx checked x y else
+  match key? ctx self with
+  | some f => keys ctx checked f x y
+  | none => fallback [ty,self,x,y]
+
+def apply (ctx : Context) (checked keys : Bool) (fallback : Args → Action) (args : Args) : Action :=
+  if keys then
+    match args with
+    | [_,_,self,f,x,y] =>
+      if baseInstance ``instOrdNat self then
+        Order.keys ctx checked f x y
+      else fallback args
+    | _ => fallback args
+  else
+    match args with
+    | [ty,self,x,y] =>
+      match (method? self).bind unwrap? with
+      | some (t,i) => direct ctx checked fallback t i x y
+      | none => direct ctx checked fallback ty self x y
+    | _ => fallback args
+
+end Order
+
+def natZero : Closure → Bool
+  | .mk e _ | .thunk _ e _ => small 6 e && same e Derive.NatSum.zero
+  | _ => false
+
+namespace Mapper
+open Derive
+
+-- Evaluate a unary function on a saturated constructor with one hole per
+-- argument. A projected field is usable only if the actual argument is a numeral.
+def pattern (name : Name) (arity : Nat) : Nat → Pattern
+  | 0 => .const name arity
+  | n+1 => .app (pattern name arity n) (.hole n)
+
+structure Rule (ctx : Context) (fn : Name) (u : Nat) where
+  name : Name
+  arity : Nat
+  size : Nat
+  result : Thunk (Option Head)
+  ok : result.get = run ctx.env ctx.maxBytes [] (.app (.const fn u) (pattern name arity size))
+
+def compile (ctx : Context) (fn : Name) (u : Nat) (name : Name) : Option (Rule ctx fn u) := do
+  let some (.ctorInfo info) := ctx.env.find? name | none
+  let arity := info.levelParams.length
+  let size := info.numParams + info.numFields
+  guard (size ≤ 32)
+  let result := Thunk.mk fun _ =>
+    run ctx.env ctx.maxBytes [] (.app (.const fn u) (pattern name arity size))
+  return ⟨name, arity, size, result, rfl⟩
+
+def table (ctx : Context) (fn : Name) (us : List Level) : List (Rule ctx fn us.length) := Id.run do
+  let some s := Builtin.derive (Builtin.subplan ctx 1) 0 32 ctx 128
+    (.node (.const fn us) []) [.input 0] | return []
+  if s.ind.ctors.length > 32 then return []
+  return s.ind.ctors.filterMap (compile ctx fn us.length)
+
+def getArg : Nat → Expr → Expr
+  | 0, .app _ x => x
+  | n+1, .app f _ => getArg n f
+  | _, e => e
+
+def number (ctx : Context) (checked : Bool) : Expr → Option Nat
+  | .lit (.natVal n) => if numBytes n ≤ ctx.maxBytes then some n else none
+  | .app (.app (.app (.const ``OfNat.ofNat [_]) _) _) (.app (.const ``instOfNatNat []) (.lit (.natVal n))) =>
+    if checked && numBytes n ≤ ctx.maxBytes then some n else none
+  | _ => none
+
+def select (ctx : Context) (checked : Bool) {f : Name} {u : Nat} (rules : List (Rule ctx f u)) (e : Expr) : Option Nat := do
+  let .const name us := e.getAppFn | none
+  let r ← rules.find? (·.name == name)
+  guard (r.arity == us.length && r.size == e.getAppNumArgs)
+  match ← r.result.get with
+  | .num n => return n
+  | .call i [] =>
+    guard (i < r.size)
+    number ctx checked (getArg (r.size-1-i) e)
+  | _ => none
+
+def apply (ctx : Context) (checked : Bool) {f : Name} {u : Nat} (rules : List (Rule ctx f u))
+    (fn x : Closure) : Closure :=
+  match x with
+  | .mk e _ | .thunk _ e _ =>
+    match select ctx checked rules e with
+    | some n => .known (.lit n)
+    | none => .mk mapHead #[fn,x]
+  | _ => .mk mapHead #[fn,x]
+
+-- Store the partial application so the compiler cannot sink table construction into the loop.
+structure Plan where
+  map : Closure → Closure
+
+def prepare (ctx : Context) (fn : Closure) : Plan :=
+  match fn with
+  | .mk (.const name us) _ | .thunk _ (.const name us) _ =>
+    ⟨apply ctx (checkedNatLiteral ctx) (table ctx name us) fn⟩
+  | _ => ⟨fun h => .mk mapHead #[fn,h]⟩
+
+end Mapper
+
+def sumLoop (ctx : Context) (mapper : Closure → Closure) : Nat → Nat → Closure → Action
+  | 0, _, _ => .stuck
+  | n+1, acc, xs => stream xs fun
+    | .ctor ``List.nil [] => numeral ctx acc
+    | .ctor ``List.cons [h,t] => .force (mapper h) fun
+      | .nat v =>
+        let a := v.val + acc
+        if numBytes a ≤ ctx.maxBytes then sumLoop ctx mapper n a t else .stuck
+      | _ => .stuck
+    | _ => .stuck
+
+def sum (ctx : Context) (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,inst,z,xs] =>
+    if baseInstance ``instAddNat inst && natZero z then
+      match xs with
+      | .thunk _ (.app (.app (.app (.app (.const ``List.map [_,_]) _) _) f) x) ls =>
+        let fn := close f ls
+        sumLoop ctx (Mapper.prepare ctx fn).map 100000000 0 (close x ls)
+      | _ => sumLoop ctx id 100000000 0 xs
+    else fallback args
+  | _ => fallback args
+
+namespace Word
+open Derive
+
+def literal (inst : Name) : Pattern :=
+  .app (.app (.app (.const ``OfNat.ofNat 1) (.hole 1)) (.hole 2)) (.app (.const inst 0) (.hole 3))
+
+def input (toBits inst : Name) : Pattern :=
+  .app (.app (.const ``BitVec.toNat 0) (.hole 0)) (.app (.const toBits 0) (literal inst))
+
+def check (ctx : Context) (toBits inst : Name) (width : Nat) : Bool := Id.run do
+  let eval := run ctx.env ctx.maxBytes []
+  let some (.op ``Nat.mod [x,m]) := eval (input toBits inst) | return false
+  let some (.op ``Nat.pow [a,b]) := eval m | return false
+  return decide (eval x = some (.call 3 [])) &&
+    decide (eval a = some (.num 2)) && decide (eval b = some (.num width))
+
+structure Plan where
+  toBits : Name
+  inst : Name
+  width : Nat
+
+def valid (ctx : Context) (p : Plan) : Bool :=
+  p.width ≤ 64 && 512 ≤ ctx.maxBytes && check ctx p.toBits p.inst p.width
+
+-- A proof need only inspect the conversions for the word widths it uses.
+abbrev Plans := List (Plan × Thunk Bool)
+
+def plans (ctx : Context) : Plans :=
+  [⟨``Int64.toBitVec, ``Int64.instOfNat, 64⟩, ⟨``UInt64.toBitVec, ``UInt64.instOfNat, 64⟩,
+   ⟨``Int32.toBitVec, ``Int32.instOfNat, 32⟩, ⟨``UInt32.toBitVec, ``UInt32.instOfNat, 32⟩,
+   ⟨``Int16.toBitVec, ``Int16.instOfNat, 16⟩, ⟨``UInt16.toBitVec, ``UInt16.instOfNat, 16⟩,
+   ⟨``Int8.toBitVec, ``Int8.instOfNat, 8⟩, ⟨``UInt8.toBitVec, ``UInt8.instOfNat, 8⟩].map (fun p : Plan => (p, Thunk.mk fun _ => valid ctx p))
+
+def numeral? (ps : Plans) (toBits : Name) : Closure → Option Nat
+  | .mk (.app (.app (.app (.const ``OfNat.ofNat [_]) _) _) (.app (.const inst []) (.lit (.natVal n)))) _
+  | .thunk _ (.app (.app (.app (.const ``OfNat.ofNat [_]) _) _) (.app (.const inst []) (.lit (.natVal n)))) _ =>
+    (ps.find? fun (p, ok) => p.toBits == toBits && p.inst == inst && ok.get).map
+      (fun (p, _) => n % (2^p.width))
+  | _ => none
+
+def unbox? (ps : Plans) : Closure → Option Nat
+  | .mk (.app (.const toBits []) x) ls | .thunk _ (.app (.const toBits []) x) ls =>
+    numeral? ps toBits (close x ls)
+  | _ => none
+
+def apply (ctx : Context) (ps : Plans) (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,x] =>
+    match unbox? ps x with
+    | some n => numeral ctx n
+    | none => fallback args
+  | _ => fallback args
+
+end Word
+namespace Scalar
+
+-- A collision with this marker only sends the original closure to forceNat.
+-- Keep the hot recursive path free of Option allocations.
+def invalid : Number := .below 0 1
+@[inline] def missing : Number → Bool
+  | .below 0 1 => true
+  | _ => false
+
+def eval (ctx : Context) (ps : Word.Plans) : Nat → Expr → Array Closure → Number
+  | 0, _, _ => invalid
+  | n+1, e, ls =>
+    match e with
+    | .lit (.natVal x) => if numBytes x ≤ ctx.maxBytes then .lit x else invalid
+    | .bvar i =>
+      match local? ls i with
+      | some (.nat k) | some (.known k) => k
+      | some (.mk f xs) | some (.thunk _ f xs) => eval ctx ps n f xs
+      | _ => invalid
+    | .app (.app (.app (.const ``OfNat.ofNat [_]) _) _) (.app (.const ``instOfNatNat []) (.lit (.natVal x))) =>
+      if numBytes x ≤ ctx.maxBytes then .lit x else invalid
+    | .app (.const ``Nat.succ []) a =>
+      let x := eval ctx ps n a ls
+      if missing x then invalid else
+      let v := x.succ
+      if v.fits ctx.maxBytes then v else invalid
+    | .app (.app (.const ``BitVec.toNat []) _) (.app (.const toBits []) x) =>
+      ((Word.numeral? ps toBits (close x ls)).map Number.lit).getD invalid
+    | .app (.app (.const op []) a) b =>
+      let x := eval ctx ps n a ls
+      if missing x then invalid else
+      let y := eval ctx ps n b ls
+      if missing y then invalid else (calculate ctx op x y).getD invalid
+    | _ => invalid
+
+@[inline] def demand (ctx : Context) (ps : Word.Plans) (x : Closure) (k : Number → Action) : Action :=
+  let v := match x with
+    | .nat x | .known x => x
+    | .thunk _ e ls | .mk e ls => eval ctx ps 5 e ls
+    | _ => invalid
+  if missing v then forceNat ctx x k else k v
+
+def compare (ctx : Context) (ps : Word.Plans) (x y : Closure) : Action :=
+  demand ctx ps x fun a => demand ctx ps y fun b => bool (a.equal b)
+
+def test (ctx : Context) (ps : Word.Plans) : Args → Action
+  | [x,y] => compare ctx ps x y
+  | _ => .stuck
+
+end Scalar
+
+namespace Strict
+open Derive
+
+def entry (name : Name) : Pattern :=
+  .app (.app (.app (.const name 0) (.hole 0)) (.hole 2)) (.hole 3)
+
+def check (ctx : Context) (name : Name) : Bool := Id.run do
+  let eval := run ctx.env ctx.maxBytes
+  let p := entry name
+  let some (.call 3 [z]) := eval Loop.zeroCase p | return false
+  let some (.call 3 [s]) := eval Loop.succCase p | return false
+  return z.bounded 0 && s.bounded 0 &&
+    decide (eval [] z = some (.num 0)) && decide (eval [] s = some (.inc (.hole 7)))
+
+def detect (ctx : Context) (name : Name) (arity : Nat) : Bool := Id.run do
+  unless arity == 0 do return false
+  let some (.defnInfo d) := ctx.env.find? name | return false
+  let .lam _ _ (.lam _ _ (.lam _ _ body _) _) _ := d.value | return false
+  unless body.getAppNumArgs == 4 && body.appFn!.appFn!.appArg!.isBVar do return false
+  return check ctx name && checkedNatLiteral ctx
+
+def apply (ctx : Context) (ps : Word.Plans) (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,x,k] => Scalar.demand ctx ps x fun n =>
+    if n.fits ctx.maxBytes then applyClosure k [.known n] else .stuck
+  | _ => fallback args
+
+end Strict
+
+namespace Search
+
+def inspect (s : Derive.Search) (tree : Closure) (k : Value → Action) : Action :=
+  let slow := fun (_ : Unit) => Action.force tree k
+  match tree with
+  | .mk (.app (.app (.app (.app (.const name []) key) v) l) r) ls
+  | .thunk _ (.app (.app (.app (.app (.const name []) key) v) l) r) ls =>
+    if s.node == name then k (.ctor name [close key ls,close v ls,close l ls,close r ls])
+    else slow ()
+  | _ => slow ()
+
+def find (ctx : Context) (s : Derive.Search) (checked : Bool) (needle : Number) :
+    Nat → Closure → Action
+  | 0, _ => .stuck
+  | n+1, tree => inspect s tree fun
+    | .ctor name [] => if s.empty == name then .done (.ctor ``Option.none []) else .stuck
+    | .ctor name [key,v,l,r] =>
+      if s.node == name then
+        operand ctx checked key fun k =>
+          if needle.equal k then .done (.ctor ``Option.some [v])
+          else find ctx s checked needle n (if needle.ble k then l else r)
+      else .stuck
+    | _ => .stuck
+
+def apply (ctx : Context) (s : Derive.Search) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [key,tree] => forceNat ctx key fun needle => find ctx s (checkedNatLiteral ctx) needle 128 tree
+  | _ => slow args
+
+end Search
+
+namespace DecideNat
+open Derive
+
+def start (n : Name) : Pattern :=
+  .app (.app (.const ``Decidable.decide 0) (.hole 0)) (.app (.app (.const n 0) (.hole 1)) (.hole 2))
+
+def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
+  if name != ``Decidable.decide || arity != 0 then false else
+  let eval := run ctx.env ctx.maxBytes []
+  decide (eval (start ``Nat.decLt) = some (.op ``Nat.ble [.app (.const ``Nat.succ 0) (.hole 1),.hole 2])) &&
+  decide (eval (start ``Nat.decLe) = some (.op ``Nat.ble [.hole 1,.hole 2])) &&
+  decide (eval (start ``Nat.decEq) = some (.op ``Nat.beq [.hole 1,.hole 2])) &&
+  decide (eval (start ``instDecidableEqNat) = some (.op ``Nat.beq [.hole 1,.hole 2]))
+
+def apply (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_, .mk (.app (.app (.const f []) x) y) ls]
+  | [_, .thunk _ (.app (.app (.const f []) x) y) ls] =>
+    match f with
+    | ``Nat.decLt => .eval (.mk (.const ``Nat.ble []) #[]) [close (.app (.const ``Nat.succ []) x) ls,close y ls]
+    | ``Nat.decLe => .eval (.mk (.const ``Nat.ble []) #[]) [close x ls,close y ls]
+    | ``Nat.decEq | ``instDecidableEqNat => .eval (.mk (.const ``Nat.beq []) #[]) [close x ls,close y ls]
+    | _ => slow args
+  | _ => slow args
+
+end DecideNat
+
+def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
+  if let some s := Derive.TreeRec.detect? ctx.env ctx.maxBytes n arity then treeRec s args else
+  if DecideNat.check ctx n arity then DecideNat.apply (ordinary ctx n arity) args else
+  if Derive.Lookup.check ctx.env ctx.maxBytes n arity then indexList ctx args else
+  if Derive.ListRec.check ctx.env ctx.maxBytes n arity then listRec args else
+  if n == ``Nat.beq && arity == 0 && checkedNatLiteral ctx then Scalar.test ctx (Word.plans ctx) args
+  else if n == ``BitVec.toNat && arity == 0 then
+    Word.apply ctx (Word.plans ctx) (ordinary ctx n arity) args
+  else if Strict.detect ctx n arity then Strict.apply ctx (Word.plans ctx) (ordinary ctx n arity) args
+  else
+  if let some s := Derive.Search.detect? ctx.env ctx.maxBytes n arity then
+    Search.apply ctx s (ordinary ctx n arity) args
+  else
+  if let some pairs := Derive.SortLoop.detect? ctx.env ctx.maxBytes n arity then
+    Sorted.apply ctx pairs (ordinary ctx n arity) args
+  else
+  if let some pairs := Derive.Merge.detect? ctx.env ctx.maxBytes n arity then
+    merge ctx pairs (ordinary ctx n arity) args
+  else
+  if Derive.NatSum.check ctx.env ctx.maxBytes n arity then sum ctx (ordinary ctx n arity) args else
+  if Derive.DecideList.check ctx.env ctx.maxBytes n arity then decideList (ordinary ctx n arity) args else
+  if Text.check ctx n arity then Text.apply (ordinary ctx n arity) args else
+  if Derive.Elem.check ctx.env ctx.maxBytes n arity then elem ctx (ordinary ctx n arity) args else
+  if Derive.Equal.check ctx.env ctx.maxBytes n arity then
+    equal (ByteData.reflexive ctx) (ordinary ctx n arity) args
+  else
+  match Derive.Loop.detect? ctx.env ctx.maxBytes n arity with
+  | some op => startLoop ctx op (ordinary ctx n arity) args
+  | none =>
+    match method? ctx n arity with
+    | some m => m.run (ordinary ctx n arity) args
+    | none =>
+      if Order.check ctx n arity then Order.apply ctx (checkedNatLiteral ctx)
+        (n == ``compareOn) (ordinary ctx n arity) args else
+      if let some plan := ByteFold.compile? ctx n arity then plan.run ctx (ordinary ctx n arity) args else
+      match Numeric.compile? ctx n arity with
+      | some code => code.run ctx (ordinary ctx n arity) args
+      | none => ordinary ctx n arity args
 
 def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Action
   | .str t =>
@@ -452,6 +1075,17 @@ def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Actio
     let some field := fields[i]? | return .stuck
     return applyClosure field args
   | _ => .stuck
+
+-- Applied first projections can pass arguments straight to the minor premise.
+-- Bare projections retain the shared result for any subsequent use.
+@[inline] def projectWith (s : Name) (i : Nat) (args : Args) (c : Closure)
+    (k : Value → Action) : Action :=
+  match c with
+  | .listIH _ f xs =>
+    if s == ``PProd && i == 0 && !args.isEmpty then
+      listIHStep f xs fun cell ih => .eval f (cell::ih::args)
+    else .force c k
+  | _ => .force c k
 
 def enter (ctx : Context) (e : Expr) (locals : Array Closure) (args : Args) : Action :=
   match e with
@@ -468,7 +1102,8 @@ def enter (ctx : Context) (e : Expr) (locals : Array Closure) (args : Args) : Ac
   | .lit (.natVal n) => if args.isEmpty then numeral ctx n else .stuck
   | .lit (.strVal s) => if args.isEmpty then .done (.str s) else .stuck
   | .lit (.byteArrayVal b) => if args.isEmpty then .done (.bytes b) else .stuck
-  | .proj s i e => .force (close e locals) (project ctx s i args)
+  | .proj s i e =>
+    projectWith s i args (close e locals) (project ctx s i args)
   | _ => .stuck
 
 abbrev Cache := Array Value
@@ -496,17 +1131,18 @@ def recentSlots := 1024
 @[inline] def dynamicSlots (size : Nat) := size - reservedSlots size - window size
 
 inductive Hint where
-  | projection
+  | fields
   | unary
   | other
 
 @[inline] def hint : Expr → Hint
-  | .proj .. | .app (.proj ..) _ => .projection
+  | .proj .. | .app (.proj ..) _ => .fields
   | .app (.const ..) (.bvar _) => .unary
   | _ => .other
 
 @[inline] def Closure.hint : Closure → Hint
   | .thunk _ e _ => Machine.hint e
+  | .loop .. | .merge .. => .fields
   | _ => .other
 
 -- Age counts bindings allocated since the thunk was created. Keep results
@@ -515,7 +1151,7 @@ inductive Hint where
 @[inline] def retain (h : Hint) (age : Nat) : Value → Bool
   | .ctor _ (_ :: _ :: _) =>
     match h with
-    | .projection => true
+    | .fields => true
     | _ => age ≥ 64
   | .nat _ => match h with
     | .unary => age ≥ 64
@@ -585,19 +1221,41 @@ inductive Hint where
 
 @[inline] def Closure.key : Closure → Key
   | .thunk key e locals => bindingKey key e locals
+  | .loop key .. | .treeIH key .. | .listIH key .. | .merge key .. => .fresh key
   | _ => .fresh 0
 
 @[inline] def stepWith (ctx : Context) (get : Key → Option Value) (c : Closure)
     (args : Args) : Action :=
   match c with
   | .mk e locals => enter ctx e locals args
-  | .nat n => if args.isEmpty then .done (.nat n) else .stuck
+  | .nat n | .known n => if args.isEmpty then .done (.nat n) else .stuck
+  | .selector fn _ => .eval fn args
   | .thunk key e locals =>
     let body := Closure.mk e locals
     if args.isEmpty then
       if let some v := probeKey get (bindingKey key e locals) then .done v else .eval body []
     else .eval body args
+  | .record name fs => if args.isEmpty then .done (.ctor name fs) else .stuck
+  | .treeIH key s f t =>
+    if args.isEmpty then
+      if let some v := probeKey get (.fresh key) then .done v else treeValue s f t
+    else .stuck
+  | .listIH key f xs =>
+    if args.isEmpty then
+      if let some v := probeKey get (.fresh key) then .done v else listIHValue f xs
+    else .stuck
+  | .merge key pairs n x y =>
+    if args.isEmpty then
+      if let some v := probeKey get (.fresh key) then .done v else mergeStep ctx pairs n x y
+    else .stuck
+  | .loop key op f z xs =>
+    if args.isEmpty then
+      if let some v := probeKey get (.fresh key) then .done v else loopBody ctx op f z xs
+    else .stuck
   -- The kernel expands the data field into an array of UInt8.ofNat applications.
+  | .nil => if args.isEmpty then .done (.ctor ``List.nil []) else .stuck
+  | .cursor x zs => if args.isEmpty then cursor 256 x zs .done else .stuck
+  | .cell h t => if args.isEmpty then .done (.ctor ``List.cons [h,t]) else .stuck
   | .byteList b i =>
     if !args.isEmpty then .stuck
     else if h : i < b.size then

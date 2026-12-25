@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Machine
 import Init.Data.UInt.Lemmas
 
@@ -166,7 +167,6 @@ theorem lookup_empty (key : Key) (size : Nat) :
   cases size with
   | zero =>
     simp [lookup]
-    rfl
   | succ size =>
     have h := slot_lt key (Nat.succ_pos size)
     simp [lookup, h]

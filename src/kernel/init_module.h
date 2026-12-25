@@ -8,7 +8,7 @@ Author: Leonardo de Moura
 #include "runtime/object.h"
 
 namespace lean {
-using nbe_eval_fn = uint8_t (*)(b_obj_arg, b_obj_arg, size_t);
+using nbe_eval_fn = uint8_t (*)(b_obj_arg, b_obj_arg, size_t, b_obj_arg);
 LEAN_EXPORT void set_nbe_evaluator(nbe_eval_fn eval);
 LEAN_EXPORT void initialize_kernel_module();
 LEAN_EXPORT void finalize_kernel_module();

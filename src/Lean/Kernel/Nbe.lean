@@ -8,6 +8,8 @@ module
 prelude
 public import Lean.Kernel.Nbe.Machine
 import Init.Data.Array.Bootstrap
+import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Compiler
 import all Lean.Kernel.Nbe.Machine
 
@@ -53,10 +55,6 @@ inductive Target where
 
 @[inline] def target {ctx : Context} (code : Code ctx) (args : Args) : Target :=
   match code with
-  | .body _ (some sel) =>
-    match args with
-    | [x] => if delays x then .next (code.run args) else .jump sel.cost (.force x sel.k)
-    | _ => .next (code.run args)
   | .projection _ p c _ => .jump 1 (p.apply ctx args c)
   | _ => advance (code.run args)
 
@@ -70,12 +68,6 @@ def spill (pending : Array Closure) (args : Args) : Args :=
   if used == pending.size then args
   else pending.foldl (fun xs x => x :: xs) args 0 (pending.size - used)
 
-def skipBinders (e : @& Expr) (n : Nat) : Option Expr :=
-  match n, e with
-  | 0, _ => some e
-  | n+1, .lam _ _ body _ => skipBinders body n
-  | _, _ => none
-
 -- With no indices between the minor premises and the major, the pending
 -- array already contains the rule's local environment in reverse order.
 @[inline] def bindSpine (pending : Array Closure) (extra : Args) (n : Nat)
@@ -84,9 +76,10 @@ def skipBinders (e : @& Expr) (n : Nat) : Option Expr :=
   | none => bindRuleFast e n (spill pending extra) fields extra
   | some body => beta body (pending.reverse.shrink n) (if extra.isEmpty then fields else fields ++ extra)
 
-def runRule (r : RecursorVal) (ind : InductiveVal) (pending : Array Closure) (extra : Args)
+def runRule (r : RecursorVal) (ind : InductiveVal) (rules : Builtin.Index RecursorRule)
+    (pending : Array Closure) (extra : Args)
     (v : Value) : Action :=
-  selectRule r ind (bindSpine pending extra r.getFirstIndexIdx) v
+  selectWith (rules.get? RecursorRule.ctor) ind (bindSpine pending extra r.getFirstIndexIdx) v
 
 inductive Transfer where
   | enter (extra : Nat) (e : Expr) (locals : Array Closure) (pending : Array Closure) (args : Args)
@@ -95,27 +88,47 @@ inductive Transfer where
 @[inline] def transfer (t : Target) : Transfer :=
   match t with
   | .jump cost a => .stop cost a
-  | .next (.eval (.mk f xs) ys) => .enter 0 f xs #[] ys
+  | .next (.eval (.mk f xs) ys) => .enter 0 f xs (Array.emptyWithCapacity 6) ys
   | .next a => .stop 0 a
+
+-- Reuse the pending array when an elimination gets the rest of its inputs
+-- from the caller. The combined spine must still be in de Bruijn order.
+def gather (pending : Array Closure) (args : Args) : Array Closure :=
+  (args.foldl (fun ar arg => ar.push arg) pending.reverse).reverse
 
 @[inline] def invoke {ctx : Context} (code : Code ctx) (pending : Array Closure)
     (args : Args) : Transfer :=
   match code with
+  | .compareNat plans =>
+    if h : pending.size = 2 ∧ args.isEmpty then
+      .stop 0 (Scalar.compare ctx plans pending[1] pending[0])
+    else .stop 0 (code.run (spill pending args))
+  | .binary checked op =>
+    if h : pending.size = 2 ∧ args.isEmpty then
+      .stop 0 (operand ctx checked pending[1] fun a => operand ctx checked pending[0] fun b => op a b)
+    else .stop 0 (code.run (spill pending args))
   | .lambda f arity body _ =>
     if arity ≤ pending.size then
       .enter 0 body (pending.reverse.shrink arity) (Array.emptyWithCapacity 6)
         (trailing pending arity args)
     else .enter 0 f #[] pending args
-  | .body f none => .enter 0 f #[] pending args
-  | .recursor r ind idx =>
+  | .builtin e plan =>
+    if plan.arity == pending.size then
+      .stop 0 (plan.switch.run pending args)
+    else if plan.arity == pending.size + args.length then
+      .stop 0 (plan.switch.run (gather pending args) [])
+    else transfer (target (.builtin (ctx := ctx) e plan) (spill pending args))
+  | .body f => .enter 0 f #[] pending args
+  | .recursor r ind idx rules =>
     if h : idx < pending.size ∧ r.getFirstIndexIdx = idx then
       let extra := trailing pending (idx+1) args
-      .stop 0 (.force pending[pending.size - (idx+1)] (runRule r ind pending extra))
+      .stop 0 (.force pending[pending.size - (idx+1)] (runRule r ind rules pending extra))
     else .stop 0 (code.run (spill pending args))
   | .projection _ p c _ =>
     if h : p.skip < pending.size then
       let extra := trailing pending (p.skip+1) args
-      .stop 1 (.force pending[pending.size - (p.skip+1)] (c.project p.index extra))
+      .stop 1 (projectWith p.typeName p.index extra pending[pending.size - (p.skip+1)]
+        (c.project p.index extra))
     else transfer (target code (spill pending args))
   | .ctor name params fields =>
     if args.isEmpty && pending.size == params + fields then
@@ -307,12 +320,13 @@ where
   | .mk (.const name us) _ =>
     let p := resolve table name us.length
     demandCode p.2 p.1 n next
+  | .mk e xs => dispatch ctx table e xs [] n next (Nat.le_refl n)
   | _ => ⟨n, next, stepWith ctx get c [], table, Nat.le_refl n⟩
 
 -- The recursion counter bounds the number of blocks. Keys and exhaustion use the exact
 -- machine step count, which can decrease by several steps within a block.
-@[specialize] def execute {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
+@[specialize] def executeWith {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (finish : Table ctx → Result → m Result) (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
     (next : Nat) : m Result :=
   match count, fuel with
   | 0, _ | _, 0 => pure none
@@ -321,21 +335,21 @@ where
     match a with
     | .stuck => return none
     | .done v => match ks with
-      | .nil => return some (v, fuel, ⟨cache, next⟩)
+      | .nil => finish table (some (v, fuel, ⟨cache, next⟩))
       | .fresh i p k ks =>
-        execute ctx poll size count fuel (k v) ks (storeBinding size cache i p next v) table next
+        executeWith ctx poll finish size count fuel (k v) ks (storeBinding size cache i p next v) table next
       | .other key p k ks =>
-        execute ctx poll size count fuel (k v) ks
+        executeWith ctx poll finish size count fuel (k v) ks
           (store size cache (place key p next v) v) table next
     | .eval (.mk e locals) args =>
       let b := dispatch ctx table e locals args fuel next (Nat.le_refl fuel)
-      execute ctx poll size count b.left b.action ks cache b.table b.next
+      executeWith ctx poll finish size count b.left b.action ks cache b.table b.next
     | .eval (.thunk key e locals) args =>
       let b := fetch ctx table size cache key e locals args fuel next
-      execute ctx poll size count b.left b.action ks cache b.table b.next
+      executeWith ctx poll finish size count b.left b.action ks cache b.table b.next
     | .eval c args =>
-      execute ctx poll size count fuel (stepWith ctx (read size cache) c args) ks cache table next
-    | .delay c k => execute ctx poll size count fuel (k (.shared next c)) ks cache table (next+1)
+      executeWith ctx poll finish size count fuel (stepWith ctx (read size cache) c args) ks cache table next
+    | .delay c k => executeWith ctx poll finish size count fuel (k (.shared next c)) ks cache table (next+1)
     | .force c k =>
       match fuel with
       | 0 => return none
@@ -346,10 +360,10 @@ where
             | 0 => return none
             | n+1 =>
               let xs := storeHit size cache i (hint e) next v
-              execute ctx poll size count n (k v) ks xs table next
+              executeWith ctx poll finish size count n (k v) ks xs table next
           | .miss fs =>
             let b := resumeThunk ctx table e locals [] n next
-            execute ctx poll size count b.left b.action fs cache b.table b.next
+            executeWith ctx poll finish size count b.left b.action fs cache b.table b.next
         else
           let b := demand ctx table (read size cache) c n next
           match b.action with
@@ -357,9 +371,14 @@ where
             match b.left with
             | 0 => return none
             | n+1 =>
-              execute ctx poll size count n (k v) ks
+              executeWith ctx poll finish size count n (k v) ks
                 (store size cache (place c.key c.hint b.next v) v) b.table b.next
-          | a => execute ctx poll size count b.left a (.push c.key c.hint k ks) cache b.table b.next
+          | a => executeWith ctx poll finish size count b.left a (.push c.key c.hint k ks) cache b.table b.next
+
+@[inline] def execute {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
+    (next : Nat) : m Result :=
+  executeWith ctx poll (fun _ r => pure r) size count fuel a ks cache table next
 
 end Fast
 
@@ -390,5 +409,22 @@ def evalBoolForKernel (env : @& Environment) (e : @& Expr) (maxBytes : USize) : 
   return observe (← Fast.execute ⟨env, maxBytes.toNat⟩ checkSystem size
     kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil
     (Fast.initial size) (Fast.emptyTable _) 1)
+
+-- A table is tied to one immutable environment and numeral limit. The binding
+-- cache and fresh counter are local to each reduction.
+abbrev CodeCache (env : Environment) (maxBytes : USize) :=
+  IO.Ref (Fast.Table ⟨env, maxBytes.toNat⟩)
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_kernel_nbe_eval_cached]
+def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
+    (ref : @& CodeCache env maxBytes) : BaseIO LBool := do
+  unless closed e do return .undef
+  let table ← ref.swap #[]
+  let ctx : Context := ⟨env, maxBytes.toNat⟩
+  let size := kernelCacheSize
+  let table := if table.isEmpty then Fast.emptyTable ctx else table
+  return observe (← Fast.executeWith ctx checkSystem (fun table r => do ref.set table; return r)
+    size kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial size) table 1)
 
 end Lean.Kernel.Nbe

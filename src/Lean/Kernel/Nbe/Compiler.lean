@@ -6,131 +6,25 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.ByteFold
+import all Lean.Kernel.Nbe.Formula
+import all Lean.Kernel.Nbe.Derive
+import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Numeric
+import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Machine
 
 /-!
 Compile constants on demand and cache the code by name and universe arity.
-A definition can have a precomputed constructor, a projection, or a selector
-with fixed branches. `Lean.Kernel.Nbe.CompilerProofs` proves that these shortcuts
+A definition can have a precomputed constructor, a projection, or a specialized
+case distinction. `Lean.Kernel.Nbe.CompilerProofs` proves that these shortcuts
 preserve the behavior of the abstract machine.
 -/
 
 namespace Lean.Kernel.Nbe.Fast
 
 open Machine
-
-namespace Selector
-
-inductive Slot where
-  | input
-  | known (c : Closure)
-  | invalid
-
-def Slot.valid : Slot → Bool
-  | .invalid => false
-  | _ => true
-
-def argument (e : Expr) (locals : Array Slot) : Slot :=
-  match e with
-  | .bvar i => (local? locals i).getD .invalid
-  | _ =>
-    let c := Closure.mk e #[]
-    if e.hasLooseBVars || delays c then .invalid else .known c
-
-def staticArgs : List Slot → Option Args
-  | [.input] => some []
-  | .known c :: xs => (staticArgs xs).map (c :: ·)
-  | _ => none
-
--- Repack the selected branch as a single variable lookup, preserving its eval step.
-def compact (ctx : Context) (a : Action) : Action :=
-  match a with
-  | .eval (.mk f locals) args =>
-    match enter ctx f locals args with
-    | .eval (.thunk ..) [] => a
-    | .eval c [] => .eval (.mk (.bvar 0) #[c]) []
-    | _ => a
-  | _ => a
-
-inductive Branch (ctx : Context) (k : Value → Action) where
-  | empty
-  | entry (ctor : Name) (a : Action) (ok : a = compact ctx (k (.ctor ctor [])))
-
-def tableSize : UInt64 := 512
-
-def index (name : Name) : Nat := (name.hash % tableSize).toNat
-
-def branches (ctx : Context) (r : RecursorVal) (k : Value → Action) :
-    Array (Branch ctx k) :=
-  -- Each precomputed branch may visit the entire argument list. Bound this work
-  -- even for large recursors. A miss uses the original continuation.
-  (r.rules.take 256).foldl (init := Array.replicate tableSize.toNat .empty) fun table rule =>
-    if rule.nfields == 0 then
-      let a := k (.ctor rule.ctor [])
-      table.setIfInBounds (index rule.ctor) (.entry rule.ctor (compact ctx a) rfl)
-    else table
-
-def lookup {ctx : Context} (k : Value → Action) (table : Array (Branch ctx k))
-    (v : Value) : Action :=
-  match v with
-  | .ctor name [] =>
-    match table[index name]? with
-    | some (.entry ctor a _) => if ctor == name then a else k v
-    | _ => k v
-  | _ => k v
-
-abbrev Plan := Nat × (Value → Action)
-
-def finish (ctx : Context) (r : RecursorVal) (args : List Slot) : Option Plan :=
-  match recInduct? ctx r, staticArgs args with
-  | some ind, some cs =>
-    if cs.length = r.getMajorIdx ∧ r.getFirstIndexIdx ≤ cs.length then
-      let k := applyRule r ind cs
-      some (0, lookup k (branches ctx r k))
-    else none
-  | _, _ => none
-
--- Only follow prefixes that neither delay nor force an argument. Delta steps
--- count against the original fuel, even when the compiled selector runs.
-def trace (ctx : Context) : Nat → Expr → Array Slot → List Slot → Option Plan
-  | 0, _, _, _ => none
-  | n+1, e, locals, args =>
-    match e with
-    | .app f a =>
-      let s := argument a locals
-      if s.valid then trace ctx n f locals (s :: args) else none
-    | .lam _ _ b _ =>
-      match args with
-      | s :: args => trace ctx n b (locals.push s) args
-      | [] => none
-    | .const name us =>
-      match primitive? ctx name us.length, ctx.env.find? name with
-      | none, some info =>
-        if info.levelParams.length != us.length then none else
-        match info with
-        | .defnInfo d =>
-          if d.safety != .safe then none else
-          match trace ctx n d.value #[] args with
-          | some (cost, k) => some (cost+1, k)
-          | none => none
-        | .recInfo r => finish ctx r args
-        | _ => none
-      | _, _ => none
-    | _ => none
-
-def traceLimit := 1024
-
-structure Compiled (ctx : Context) (e : Expr) where
-  cost : Nat
-  k : Value → Action
-  ok : ∃ n, trace ctx traceLimit e #[] [.input] = some (n, k) ∧ cost = n + 1
-
-def compile (ctx : Context) (e : Expr) : Option (Compiled ctx e) :=
-  match h : trace ctx traceLimit e #[] [.input] with
-  | none => none
-  | some (cost, k) => some ⟨cost+1, k, cost, h, rfl⟩
-
-end Selector
+attribute [local csimp] bindRule_eq
 
 -- Recognize a projection by its body, independently of names and instance arguments.
 structure Projection where
@@ -172,7 +66,7 @@ def KnownCtor.project {ctx : Context} {s : Name} (c : KnownCtor ctx s)
     (c : KnownCtor ctx p.typeName) : Action :=
   match args.drop p.skip with
   | [] => .stuck
-  | x :: xs => .force x (c.project p.index xs)
+  | x :: xs => projectWith p.typeName p.index xs x (c.project p.index xs)
 
 def telescope (e : @& Expr) (arity : Nat) : Nat × Expr :=
   match e with
@@ -180,30 +74,72 @@ def telescope (e : @& Expr) (arity : Nat) : Nat × Expr :=
   | _ => (arity, e)
 
 inductive Code (ctx : Context) where
-  | body (e : Expr) (sel : Option (Selector.Compiled ctx e))
+  | formula (e : Expr) (plan : Formula.Plan)
+  | body (e : Expr)
+  | byteFold (plan : ByteFold.Plan) (fallback : Args → Action)
+  | word (plans : Word.Plans) (fallback : Args → Action)
+  | listRec
+  | compareNat (plans : Word.Plans)
+  | strictNat (plans : Word.Plans) (fallback : Args → Action)
+  | search (s : Derive.Search) (fallback : Args → Action)
+  | sortLoop (pairs : Bool) (fallback : Args → Action)
+  | merge (pairs : Bool) (fallback : Args → Action)
+  | sum (fallback : Args → Action)
+  | decideList (fallback : Args → Action)
+  | text (fallback : Args → Action)
+  | elem (fallback : Args → Action)
+  | equal (packed : Bool) (fallback : Args → Action)
+  | order (checked keys : Bool) (fallback : Args → Action)
+  | numeric (plan : Numeric.Plan) (fallback : Args → Action)
+  | method (m : Method) (fallback : Args → Action)
+  | loop (op : Derive.Loop) (fallback : Args → Action)
+  | builtin (e : Expr) (plan : Builtin.Plan)
   | projection (e : Expr) (p : Projection) (c : KnownCtor ctx p.typeName)
       (ok : projection? 16 e = some p)
   | ctor (name : Name) (params fields : Nat)
   | lambda (e : Expr) (arity : Nat) (body : Expr) (ok : telescope e 0 = (arity, body))
+  | binary (checked : Bool) (op : Number → Number → Action)
   | apply (f : Args → Action)
   | recursor (r : RecursorVal) (ind : InductiveVal) (idx : Nat)
+      (rules : Builtin.Index RecursorRule)
   | ready (e : Expr) (v : Value) (ok : enter ctx e #[] [] = .done v)
 
 @[inline] def Code.run {ctx : Context} (code : Code ctx) (args : Args) : Action :=
   match code with
-  | .lambda e .. | .body e _ | .ready e .. | .projection e .. => .eval (.mk e #[]) args
+  | .formula e plan => plan.run ctx e args
+  | .builtin e plan => plan.run e args
+  | .byteFold plan fallback => plan.run ctx fallback args
+  | .word ps fallback => Word.apply ctx ps fallback args
+  | .listRec => Machine.listRec args
+  | .compareNat plans => Scalar.test ctx plans args
+  | .strictNat plans fallback => Strict.apply ctx plans fallback args
+  | .search s fallback => Search.apply ctx s fallback args
+  | .sortLoop pairs fallback => Sorted.apply ctx pairs fallback args
+  | .merge pairs fallback => Machine.merge ctx pairs fallback args
+  | .sum fallback => Machine.sum ctx fallback args
+  | .decideList fallback => Machine.decideList fallback args
+  | .text fallback => Text.apply fallback args
+  | .elem fallback => Machine.elem ctx fallback args
+  | .equal packed fallback => Machine.equal packed fallback args
+  | .order checked keys fallback => Order.apply ctx checked keys fallback args
+  | .numeric plan fallback => plan.run ctx fallback args
+  | .method m fallback => m.run fallback args
+  | .loop op fallback => startLoop ctx op fallback args
+  | .lambda e .. | .body e | .ready e .. | .projection e .. => .eval (.mk e #[]) args
   | .ctor name params fields =>
     if args.length != params + fields then .stuck else .done (.ctor name (args.drop params))
+  | .binary checked op => Machine.binary ctx checked args op
   | .apply f => f args
-  | .recursor r ind idx =>
+  | .recursor r ind idx rules =>
     match args.drop idx with
-    | major :: extra => .force major (applyRuleWith r ind args extra)
+    | major :: extra => .force major (selectWith (rules.get? RecursorRule.ctor) ind fun e fields =>
+      bindRule e r.getFirstIndexIdx args fields extra)
     | [] => .stuck
 
 -- Keep the checked inductive and major index in the table across calls.
 def compileRec (ctx : Context) (r : RecursorVal) : Code ctx :=
   match recInduct? ctx r with
-  | some ind => .recursor r ind r.getMajorIdx
+  | some ind => .recursor r ind r.getMajorIdx (Builtin.index RecursorRule.ctor r.rules)
   | none => .apply fun _ => .stuck
 
 def constructorApp (ctx : Context) (e : Expr) : Bool :=
@@ -217,24 +153,22 @@ def compileBody (ctx : Context) (e : Expr) : Code ctx :=
   if constructorApp ctx e then
     match h : enter ctx e #[] [] with
     | .done v => .ready e v h
-    | _ => .body e none
+    | _ => .body e
   else match h : projection? 16 e with
     | some p =>
       match knownCtor ctx p.typeName with
       | some c => .projection e p c h
-      | none => .body e none
+      | none => .body e
     | none =>
-      match Selector.compile ctx e with
-      | some sel => .body e (some sel)
-      | none =>
-        match h : telescope e 0 with
-        | (0, _) => .body e none
-        | (n+1, body) => .lambda e (n+1) body h
+      match h : telescope e 0 with
+      | (0, _) => .body e
+      | (n+1, body) => .lambda e (n+1) body h
 
-def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
-  match primitive? ctx name arity with
-  | some op => .apply op
-  | none =>
+def compileOrdinary (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
+  match decode ctx name arity with
+  | .binary op => .binary (checkedNatLiteral ctx) op
+  | .other op => .apply op
+  | .absent =>
     match ctx.env.find? name with
     | none => .apply fun _ => .stuck
     | some info =>
@@ -242,10 +176,58 @@ def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
       else match info with
       | .defnInfo d =>
         if d.safety != .safe then .apply fun _ => .stuck
-        else compileBody ctx d.value
+        else match Builtin.compile? ctx d.value with
+          | some plan => .builtin d.value plan
+          | none =>
+            match Formula.compile? ctx d.value with
+            | some p => .formula d.value p
+            | none => compileBody ctx d.value
       | .ctorInfo c => .ctor name c.numParams c.numFields
       | .recInfo r => compileRec ctx r
-      | _ => .apply (constant ctx name arity)
+      | _ => .apply (ordinary ctx name arity)
+
+def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
+  if let some s := Derive.TreeRec.detect? ctx.env ctx.maxBytes name arity then .apply (treeRec s) else
+  if DecideNat.check ctx name arity then
+    let slow := Thunk.mk fun _ => compileOrdinary ctx name arity
+    .apply (DecideNat.apply fun args => slow.get.run args)
+  else
+  if Derive.Lookup.check ctx.env ctx.maxBytes name arity then .apply (indexList ctx) else
+  if Derive.ListRec.check ctx.env ctx.maxBytes name arity then .listRec else
+  if name == ``Nat.beq && arity == 0 && checkedNatLiteral ctx then .compareNat (Word.plans ctx)
+  else if name == ``BitVec.toNat && arity == 0 then
+    .word (Word.plans ctx) (compileOrdinary ctx name arity).run
+  else if Strict.detect ctx name arity then .strictNat (Word.plans ctx) (compileOrdinary ctx name arity).run
+  else
+  if let some s := Derive.Search.detect? ctx.env ctx.maxBytes name arity then
+    .search s (ordinary ctx name arity)
+  else
+  if let some pairs := Derive.SortLoop.detect? ctx.env ctx.maxBytes name arity then
+    .sortLoop pairs (ordinary ctx name arity)
+  else
+  if let some pairs := Derive.Merge.detect? ctx.env ctx.maxBytes name arity then
+    .merge pairs (ordinary ctx name arity)
+  else
+  if Derive.NatSum.check ctx.env ctx.maxBytes name arity then .sum (ordinary ctx name arity) else
+  if Derive.DecideList.check ctx.env ctx.maxBytes name arity then .decideList (ordinary ctx name arity) else
+  if Text.check ctx name arity then .text (compileOrdinary ctx name arity).run else
+  if Derive.Elem.check ctx.env ctx.maxBytes name arity then .elem (ordinary ctx name arity) else
+  if Derive.Equal.check ctx.env ctx.maxBytes name arity then
+    .equal (ByteData.reflexive ctx) (ordinary ctx name arity)
+  else
+  match Derive.Loop.detect? ctx.env ctx.maxBytes name arity with
+  | some op => .loop op (ordinary ctx name arity)
+  | none =>
+    match method? ctx name arity with
+    | some m => .method m (compileOrdinary ctx name arity).run
+    | none =>
+      if Order.check ctx name arity then
+        .order (checkedNatLiteral ctx) (name == ``compareOn) (compileOrdinary ctx name arity).run
+      else
+      if let some plan := ByteFold.compile? ctx name arity then .byteFold plan (ordinary ctx name arity) else
+      match Numeric.compile? ctx name arity with
+      | some code => .numeric code (ordinary ctx name arity)
+      | none => compileOrdinary ctx name arity
 
 -- The environment is fixed for the lifetime of the table.
 inductive Entry (ctx : Context) where
@@ -261,6 +243,20 @@ def initialSize : UInt64 := 64
 
 def emptyTable (ctx : Context) : Table ctx := Array.replicate (2 * initialSize.toNat) .empty
 
+-- A first-bank slot cannot collide with another first-bank slot on growth.
+-- Visit it before the alternate bank to keep the more expensive plans resident.
+def grow {ctx : Context} (table : Table ctx) (size : UInt64) : Table ctx := Id.run do
+  let mut out : Table ctx := Array.replicate (2 * size.toNat) .empty
+  for entry in table do
+    if let .entry name .. := entry then
+      let i := (name.hash &&& (size - 1)).toNat
+      if let some .empty := out[i]? then
+        out := out.setIfInBounds i entry
+      else
+        let j := size.toNat + ((name.hash >>> 32) &&& (size - 1)).toNat
+        out := out.setIfInBounds j entry
+  return out
+
 @[inline] def resolve {ctx : Context} (table : Table ctx) (name : Name) (arity : Nat) :
     Code ctx × Table ctx :=
   let size := table.size.toUInt64 >>> 1
@@ -275,7 +271,10 @@ def emptyTable (ctx : Context) : Table ctx := Array.replicate (2 * initialSize.t
         if key == name && n == arity then (code, table)
         else if size < tableSize then
           let larger := if size == initialSize then 512 else tableSize
-          insert (Array.replicate (2 * larger.toNat) .empty) (name.hash % larger).toNat
+          let table := grow table larger
+          let i := (name.hash &&& (larger - 1)).toNat
+          let j := larger.toNat + ((name.hash >>> 32) &&& (larger - 1)).toNat
+          insert table (if let some .empty := table[i]? then i else j)
         else insert table alt
       | _ => insert table alt
   | _ => insert table slot

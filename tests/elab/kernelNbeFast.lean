@@ -1,6 +1,8 @@
 module
 import Lean
 meta import Lean.Kernel.Nbe.Spec
+import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe
 import all Lean.Kernel.NbeProofs
 import all Lean.Kernel.Nbe.Compiler
@@ -91,16 +93,14 @@ noncomputable def withField (x : Mixed) : Nat :=
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
   for c in [``Color.ctorIdx, ``reordered, ``indirect, ``withField] do
-    let .body _ (some _) := Fast.compile ctx c 0 | throwError "expected compiled selector {c}"
+    let .builtin .. := Fast.compile ctx c 0 | throwError "expected compiled selector {c}"
   let x := mkApp (mkConst ``Mixed.payload) (mkRawNatLit 17)
   for (input, value) in [(x, 17), (mkConst ``Mixed.empty, 5)] do
     let e := mkApp2 (mkConst ``Nat.beq) (mkApp (mkConst ``withField) input) (mkRawNatLit value)
     unless evalBool ctx.env e == .true && Machine.evalBool ctx.env e == .true do
       throwError "unexpected result for {e}"
-  let k := fun (v : Value) => Action.done v
-  let branch : Fast.Selector.Branch ctx k := .entry ``Color.red (.done (.ctor ``Color.red [])) rfl
-  let table := Array.replicate Fast.Selector.tableSize.toNat branch
-  let .done (.ctor ``Color.cyan []) := Fast.Selector.lookup k table (.ctor ``Color.cyan [])
+  let branch : Builtin.Branch := ⟨``Color.red, 0, Thunk.mk fun _ => some (.leaf (.ctor ``Color.red [])), none⟩
+  let .stuck := Builtin.fire [] (Builtin.index Builtin.Branch.name [branch]) #[] [] ``Color.cyan []
     | throwError "branch cache returned an entry for a different constructor"
   for (i, ctor, branch) in [(0, ``Color.red, 9), (5, ``Color.silver, 0), (11, ``Color.cyan, 11)] do
     for (fn, v) in [(``Color.ctorIdx, i), (``reordered, branch), (``indirect, branch)] do
@@ -396,3 +396,26 @@ run_meta do
   let f := mkLambda `x .default (mkConst ``Nat) (mkBVar 0)
   let .eval (.nat (.lit 1)) [.nat (.lit 2), .nat (.lit 4), .nat (.lit 5), .nat (.lit 6)] :=
       Fast.bindSpine xs [nat 4, nat 5, nat 6] 2 f [] | throwError "bad rule fallback"
+
+run_meta do
+  let nat := fun n => Closure.nat (.lit n)
+  for n in List.range 11 do
+    let args := (List.range 10).map nat
+    let stack := (args.take n).reverse.toArray
+    let all := Fast.gather stack (args.drop n)
+    let values := all.toList.filterMap fun c => match c with
+      | .nat (.lit k) => some k
+      | _ => none
+    unless values == (List.range 10).reverse do throwError "incorrect spine order at split {n}"
+
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let fn := Fast.compile ctx ``Nat.sub 0
+  let .binary .. := fn | throwError "expected binary primitive"
+  let a := Closure.nat (.lit 25)
+  let b := Closure.nat (.lit 7)
+  for (xs, args) in [(#[b, a], []), (#[a], [b]), (#[], [a, b])] do
+    let .stop 0 (.done (.nat n)) := Fast.invoke fn xs args | throwError "failed arithmetic"
+    unless n.val == 18 do throwError "reversed operands"
+  for (xs, args) in [(#[a], []), (#[b, a], [b]), (#[a, b, a], [])] do
+    let .stop 0 .stuck := Fast.invoke fn xs args | throwError "accepted malformed arithmetic"

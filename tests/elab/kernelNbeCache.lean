@@ -1,5 +1,9 @@
 module
 import Lean
+import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Derive
+import all Lean.Kernel.Nbe.Symbolic
+import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Number
 import all Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Compiler
@@ -19,7 +23,7 @@ inductive Tag where
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
   let (selector, table) := Fast.resolve (Fast.emptyTable ctx) ``Tag.ctorIdx 0
-  let .body _ (some _) := selector | throwError "expected a compiled selector"
+  let .builtin .. := selector | throwError "expected a compiled selector"
   let (bad, table) := Fast.resolve table ``Tag.ctorIdx 1
   let .stuck := bad.run [] | throwError "invalid arity hit the selector"
   let (again, table) := Fast.resolve table ``Tag.ctorIdx 0
@@ -28,6 +32,8 @@ run_meta do
   let .stuck := bad'.run [] | throwError "wrong code after a collision"
   let (_, expanded) := Fast.resolve table ``Tag.ctorIdx 2
   unless expanded.size > table.size do throwError "third collision did not grow the table"
+  let (kept, _) := Fast.resolve expanded ``Tag.ctorIdx 0
+  unless ptrEq selector kept do throwError "table growth discarded the selector"
   let (_, expanded') := Fast.resolve expanded ``Tag.ctorIdx 3
   let (_, large) := Fast.resolve expanded' ``Tag.ctorIdx 4
   unless large.size > expanded.size do throwError "persistent collisions did not grow the table"
@@ -105,7 +111,7 @@ run_meta do
     let some (.nat (.lit 23)) := probeKey (Fast.read size cells) (.fresh i)
       | throwError "missed a recent binding"
     if i == first then
-      let k := place (.fresh (i+1)) .projection (i+2) retained
+      let k := place (.fresh (i+1)) .fields (i+2) retained
       unless k == .fresh (i+1) do throwError "discarded a projected constructor"
       cells := Fast.store size cells k retained
   unless (probeKey (Fast.read size cells) (.fresh first)).isNone do throwError "stale binding"
@@ -210,7 +216,7 @@ run_meta do
 
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
-  let .recursor r ind idx := Fast.compile ctx ``Nat.rec 1
+  let .recursor r ind idx _ := Fast.compile ctx ``Nat.rec 1
     | throwError "expected a prechecked recursor"
   unless r.name == ``Nat.rec && ind.name == ``Nat && idx == 3 do
     throwError "bad recursor header"
@@ -386,15 +392,15 @@ run_meta do
   let (code, empty) := Fast.resolve (ctx := ctx) #[] ``Bool.true 0
   let .done (.ctor ``Bool.true []) := code.run [] | throwError "expected uncached constructor"
   unless empty.isEmpty do throwError "unexpected write past end of table"
-  let k := fun (_ : Value) => Action.stuck
-  let .stuck := Fast.Selector.lookup (ctx := ctx) k #[] (.ctor ``Tag.middle [])
-    | throwError "expected selector fallback"
-  let xs := #[Fast.Selector.Slot.input, .known (.mk (mkConst ``Tag.left) #[])]
-  let .input := Fast.Selector.argument (mkBVar 1) xs | throwError "missing selector input"
-  let .known (.mk (.const ``Tag.left _) _) := Fast.Selector.argument (mkBVar 0) xs
+  let .stuck := Builtin.fire [] (Builtin.index Builtin.Branch.name []) #[] [] ``Tag.middle []
+    | throwError "expected missing branch"
+  let xs := [Builtin.Slot.fixed (.mk (mkConst ``Tag.left) #[]), .input 0]
+  let .input 0 := Builtin.capture (mkBVar 1) xs | throwError "missing selector input"
+  let .fixed (.mk (.const ``Tag.left _) _) := Builtin.capture (mkBVar 0) xs
     | throwError "missing fixed selector argument"
-  for e in [mkBVar 2, mkBVar 65535, mkApp (mkConst ``id) (mkBVar 0)] do
-    let .invalid := Fast.Selector.argument e xs | throwError "expected invalid selector argument"
+  for i in [2, 65535] do
+    let .node (.bvar j) [] := Builtin.capture (mkBVar i) xs | throwError "bound missing variable"
+    unless i == j do throwError "wrong variable index"
 
 -- A byte from a literal can reuse a closed application, including one created
 -- outside the byte array. A one-slot cache forces all distinct bytes to collide.
@@ -430,3 +436,78 @@ run_meta do
   for k'' in [call 32 0 1 #[x, y], call 33 1 0 #[x, x], call 34 1 0 #[openArg, y],
       call 35 1 0 #[x, openArg], call 36 2 0 #[x, y]] do
     unless (lookup cache k'').isNone do throwError "confused binary applications"
+
+-- A second traversal should see the same delayed fields after the recent window wraps.
+run_meta do
+  let size := kernelCacheSize
+  let i := initialSlots + 47
+  let x := Closure.nat (.lit 10)
+  let c := Closure.loop i .map x x x
+  let fields := Value.ctor ``List.cons [x, c]
+  let cache := Fast.storeBinding size (Fast.initial size) i c.hint (i+2) fields
+  let cache := Fast.storeBinding size cache (i+recentSlots) .other (i+recentSlots+1) (.nat (.lit 0))
+  let some (.ctor ``List.cons [_,.loop id ..]) := Fast.readDynamic size cache i
+    | throwError "discarded fields of a shared tail"
+  unless id == i do throwError "wrong recursive key"
+
+-- Exercise widely separated indices and a capture below a binder.
+run_meta do
+  for n in [7,15,32,63] do
+    let body := mkLambda `x .default (mkConst ``Nat)
+      (mkApp2 (mkConst ``Nat.add) (mkBVar 1) (mkBVar n))
+    let inputs := (List.range n).map Builtin.Slot.input
+    let .sparse _ capture := Builtin.lower (.node body inputs) | throwError "expected sparse captures"
+    let xs := (Array.range n).map fun i => Closure.nat (.lit i)
+    let ls := capture xs []
+    unless ls.size == n do throwError "wrong capture size"
+    for i in [:n] do
+      if i == 0 || i == n - 1 then
+        let some (.nat (.lit j)) := local? ls i | throwError "lost live variable"
+        unless j == n-1-i do throwError "wrong variable"
+      else
+        let some (.mk (.bvar 0) #[]) := local? ls i | throwError "retained dead variable"
+
+def localTruth : Bool := true
+def localFlip : Bool := Bool.not localTruth
+
+-- A query can survive unrelated declarations, but every definition it
+-- unfolded must come from the same imports, including transitive lookups.
+open Lean.Kernel.Nbe.Derive in
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let r : Cache.Request := ⟨134217728, [], .const ``Bool.true 0⟩
+  let some e := (Cache.fresh env r).insert | throwError "expected an imported result"
+  let replay := Cache.answer env r (some e)
+  unless replay.insert.isNone && ptrEq (replay.result.getD .successor) e.result do
+    throwError "missed an imported result"
+  let other := { r with p := .const ``Bool.false 0 }
+  let some (.ctor ``Bool.false []) := (Cache.answer env other (some e)).result
+    | throwError "reused a colliding entry"
+  let bad := { r with p := .const ``Bool.true 1 }
+  unless (Cache.answer env bad (some e)).result.isNone do throwError "ignored universe arity"
+  for c in [``localTruth, ``localFlip] do
+    let res := Cache.fresh env { r with p := .const c 0 }
+    unless res.result.isSome && res.insert.isNone do throwError "cached local definition {c}"
+  for _ in [:4] do
+    let some (.ctor ``Bool.true []) := Derive.run env r.limit [] r.p
+      | throwError "bad cached constructor"
+    unless (Derive.run env bad.limit [] bad.p).isNone do throwError "wrong hit on collision"
+
+-- Expressions spanning the mask boundary, including through a let and a lambda.
+run_meta do
+  for i in [0,1,7,61,62,63,64,65,123] do
+    let body := mkLambda `x .default (mkConst ``Nat)
+      (mkLet `y (mkConst ``Nat) (mkBVar 1) (mkApp (mkBVar 0) (mkBVar (i+2))))
+    let inputs := (List.range (i+1)).map Builtin.Slot.input
+    let .sparse _ capture := Builtin.lower (.node body inputs) | throwError "expected sparse capture"
+    let xs := (Array.range (i+1)).map fun j => Closure.nat (.lit j)
+    let ls := capture xs []
+    for j in [0,i] do
+      let some (.nat (.lit k)) := local? ls j | throwError "lost variable {j} at width {i+1}"
+      unless k+j == i do throwError "shifted a binder"
+
+run_meta do
+  let a := Derive.Pattern.app (.const ``Bool.not 0) (.hole 5)
+  unless Miss.onlyByte (.lam (.proj ``Prod 0 a)) do throwError "failed to recognize byte dependency"
+  for i in [0,1,4,6,7,123] do
+    if Miss.onlyByte (.app a (.lam (.hole i))) then throwError "lost a dependency on {i}"

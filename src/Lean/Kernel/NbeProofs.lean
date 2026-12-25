@@ -9,6 +9,8 @@ prelude
 public import Lean.Kernel.Nbe
 import Init.ByCases
 import Init.Data.Array.Bootstrap
+import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Builtin
 import all Init.System.ST
 import all Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Compiler
@@ -103,14 +105,6 @@ theorem target_eq {ctx : Context} (code : Code ctx) (args : Args) (n : Nat) (ks 
     (target code args).run ctx n ks cache = run ctx n (code.run args) ks cache := by
   unfold target
   split
-  · rename_i e sel
-    split
-    · rename_i x
-      split
-      · rfl
-      · rename_i hx
-        simp only [Target.run, Code.run, run_eq, sel.valid x (Bool.not_eq_true .. |>.mp hx)]
-    · rfl
   · rename_i e p c hp
     simp only [Target.run, Code.run, projection_eq ctx 16 e #[] args p hp c]
     cases n <;> rfl
@@ -229,14 +223,21 @@ theorem bindSpine_eq (pending : Array Closure) (args extra : Args) (idx : Nat)
     rw [Array.toArray_toList (xs := pending.reverse.shrink idx)]
     cases extra <;> simp
 
-theorem runRule_eq (r : RecursorVal) (ind : InductiveVal) (pending : Array Closure)
+theorem runRule_eq (r : RecursorVal) (ind : InductiveVal) (rules : Builtin.Index RecursorRule)
+    (pending : Array Closure)
     (args extra : Args) (idx : Nat) (h : idx ≤ pending.size) (hi : r.getFirstIndexIdx = idx) :
-    runRule r ind pending extra = applyRuleWith r ind (spill pending args) extra := by
+    runRule r ind rules pending extra = selectWith (rules.get? RecursorRule.ctor) ind (fun e fields =>
+      bindRule e r.getFirstIndexIdx (spill pending args) fields extra) := by
   funext v
-  unfold runRule applyRuleWith
+  unfold runRule
   rw [hi]
-  exact congrArg (fun k => selectRule r ind k v) (funext fun e =>
+  exact congrArg (fun k => selectWith (rules.get? RecursorRule.ctor) ind k v) (funext fun e =>
     funext fun fields => bindSpine_eq pending args extra idx h e fields)
+
+theorem gather_eq (pending : Array Closure) (args : Args) :
+    gather pending args = (spill pending args).reverse.toArray := by
+  apply Array.toList_inj.mp
+  simp [gather, spill_eq]
 
 theorem invoke_eq {ctx : Context} (code : Code ctx) (pending : Array Closure)
     (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
@@ -244,6 +245,30 @@ theorem invoke_eq {ctx : Context} (code : Code ctx) (pending : Array Closure)
       run ctx n (code.run (spill pending args)) ks cache := by
   unfold invoke
   split
+  · rename_i plans
+    split
+    · rename_i h
+      have ⟨len, hargs⟩ := h
+      obtain ⟨xs, a, rfl⟩ := Array.exists_push_of_size_pos (xs := pending) (by omega)
+      simp only [Array.size_push] at len
+      obtain ⟨ys, b, rfl⟩ := Array.exists_push_of_size_pos (xs := xs) (by omega)
+      simp only [Array.size_push] at len
+      obtain rfl := Array.eq_empty_of_size_eq_zero (xs := ys) (by omega)
+      obtain rfl := List.isEmpty_iff.mp hargs
+      simp [spill_eq, Code.run, Scalar.test, Transfer.run]
+    · rfl
+  · rename_i checked op
+    split
+    · rename_i h
+      have ⟨len, hargs⟩ := h
+      obtain ⟨xs, a, rfl⟩ := Array.exists_push_of_size_pos (xs := pending) (by omega)
+      simp only [Array.size_push] at len
+      obtain ⟨ys, b, rfl⟩ := Array.exists_push_of_size_pos (xs := xs) (by omega)
+      simp only [Array.size_push] at len
+      obtain rfl := Array.eq_empty_of_size_eq_zero (xs := ys) (by omega)
+      obtain rfl := List.isEmpty_iff.mp hargs
+      simp [spill_eq, Code.run, binary, Transfer.run]
+    · rfl
   · rename_i f arity body ok
     split
     · rename_i h
@@ -259,12 +284,25 @@ theorem invoke_eq {ctx : Context} (code : Code ctx) (pending : Array Closure)
           spill_take _ _ _ h, Array.toArray_toList (xs := pending.reverse.shrink arity)]
         simp [spill_eq]
     · cases n <;> rfl
+  · rename_i e plan
+    split
+    · rename_i h
+      have ha := beq_iff_eq.mp h
+      simp only [Transfer.run, Code.run, Builtin.Plan.run, spill_eq, ha, List.length_append,
+        List.length_reverse, Array.length_toList, Nat.le_add_right, ↓reduceIte, Nat.sub_zero]
+      rw [← show pending.toList.reverse.length = pending.size by simp,
+        List.take_left, List.drop_left, List.reverse_reverse, Array.toArray_toList]
+    · split
+      · rename_i h
+        have ha : plan.arity = (spill pending args).length := by simpa [spill_eq] using beq_iff_eq.mp h
+        simp [Transfer.run, Code.run, Builtin.Plan.run, ha, gather_eq]
+      · rw [transfer_eq, target_eq]
   · cases n <;> rfl
-  · rename_i r ind idx
+  · rename_i r ind idx rules
     split
     · rename_i h
       simp only
-      rw [runRule_eq r ind pending args _ idx (Nat.le_of_lt h.1) h.2]
+      rw [runRule_eq r ind rules pending args _ idx (Nat.le_of_lt h.1) h.2]
       simp only [Transfer.run, Code.run, spill_major pending args idx h.1, Nat.sub_zero]
     · rfl
   · rename_i e p c ok
@@ -579,20 +617,22 @@ theorem demand_eq (ctx : Context) (table : Table ctx) (get : Key → Option Valu
   unfold demand
   split
   · simp only [demandCode_eq, resolve_eq, stepWith, enter]
+  · exact dispatch_eq ctx table _ _ [] n (Nat.le_refl _) ks cache
   · rfl
 
 end Fast
 
 theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (size : Nat) (ok : m Result → Result → Prop)
+    (finish : Table ctx → Result → m Result) (size : Nat) (ok : m Result → Result → Prop)
     (ret : ∀ r, ok (pure r) (expandResult size r))
+    (done : ∀ t r, ok (finish t r) (expandResult size r))
     (tick : ∀ n (next : m Result) r, ok next r →
       ok (do
         unless ← poll n do return none
         next) r)
     (count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat)
     (h : fuel ≤ count) :
-    ok (execute ctx poll size count fuel a ks cache table next)
+    ok (executeWith ctx poll finish size count fuel a ks cache table next)
       (run ctx fuel a ks.toStack ⟨expand size cache, next⟩) := by
   induction count generalizing fuel a ks cache table next with
   | zero =>
@@ -604,13 +644,13 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
     | zero => exact ret none
     | succ n =>
       have hn := Nat.le_of_succ_le_succ h
-      unfold execute
+      unfold executeWith
       apply tick
       cases a with
       | stuck => exact ret none
       | done v =>
         cases ks with
-        | nil => exact ret (some (v, n, ⟨cache, next⟩))
+        | nil => exact done table (some (v, n, ⟨cache, next⟩))
         | fresh i p k ks =>
           have he := ih n (k v) ks (storeBinding size cache i p next v) table next hn
           rw [storeBinding_eq] at he
@@ -694,8 +734,8 @@ theorem Fast.execute_eq (ctx : Context) (n : Nat) (a : Action) (size : Nat) :
     expandResult size (execute (m := Id) ctx (fun _ => true) size n n a .nil
       (initial size) (emptyTable ctx) 1) = run ctx n a [] ⟨Array.replicate size .empty, 1⟩ := by
   rw [← expand_init size]
-  exact execute_correct (m := Id) ctx (fun _ => true) size (fun v r => expandResult size v = r)
-    (fun _ => rfl) (fun _ _ _ h => h) n n a .nil (initial size) (emptyTable ctx) 1 (Nat.le_refl n)
+  exact execute_correct (m := Id) ctx (fun _ => true) (fun _ r => r) size (fun v r => expandResult size v = r)
+    (fun _ => rfl) (fun _ _ => rfl) (fun _ _ _ h => h) n n a .nil (initial size) (emptyTable ctx) 1 (Nat.le_refl n)
 
 public theorem evalBool_eq_machine (env : Environment) (e : Expr) (fuel maxBytes : Nat)
     (cacheSize := 8192) :
@@ -710,15 +750,16 @@ theorem bind_val {α β} (x : BaseIO α) (f : α → BaseIO β) (s : ST.Internal
     ((x >>= f) s).val = (f (x s).val (x s).state).val := rfl
 
 theorem Fast.execute_refines (ctx : Context) (check : Nat → BaseIO Bool) (n : Nat) (a : Action)
-    (size : Nat) (s : ST.Internal.Void IO.RealWorld) :
-    (execute ctx check size n n a .nil (initial size) (emptyTable ctx) 1 s).val = none ∨
-    expandResult size (execute ctx check size n n a .nil (initial size) (emptyTable ctx) 1 s).val =
+    (size : Nat) (table : Table ctx) (finish : Table ctx → Result → BaseIO Result)
+    (hf : ∀ t r s, (finish t r s).val = r) (s : ST.Internal.Void IO.RealWorld) :
+    (executeWith ctx check finish size n n a .nil (initial size) table 1 s).val = none ∨
+    expandResult size (executeWith ctx check finish size n n a .nil (initial size) table 1 s).val =
       run ctx n a [] ⟨Array.replicate size .empty, 1⟩ := by
   let ok := fun (x : BaseIO Result) (v : Result) =>
     ∀ s, (x s).val = none ∨ expandResult size (x s).val = v
   rw [← expand_init size]
-  refine execute_correct ctx check size ok (fun _ _ => .inr rfl) ?_ n n a .nil (initial size)
-    (emptyTable ctx) 1 (Nat.le_refl n) s
+  refine execute_correct ctx check finish size ok (fun _ _ => .inr rfl)
+    (fun t r s => .inr (by rw [hf])) ?_ n n a .nil (initial size) table 1 (Nat.le_refl n) s
   intro i next r h s
   simp only [bind_val]
   cases (check i s).val with
@@ -742,7 +783,34 @@ theorem evalBoolForKernel_refines (env : Environment) (e : Expr) (maxBytes : USi
       rhs
       rw [← Fast.observe_expand kernelCacheSize, Fast.execute_eq]
     rcases Fast.execute_refines ⟨env, maxBytes.toNat⟩ checkSystem kernelFuel
-        (.eval (.mk e #[]) []) kernelCacheSize s with h | h
+        (.eval (.mk e #[]) []) kernelCacheSize (Fast.emptyTable _) (fun _ r => pure r)
+        (fun _ _ _ => rfl) s with h | h
+    · rw [Fast.execute, h]
+      exact .inl rfl
+    · right
+      rw [Fast.execute, ← h, Fast.observe_expand]
+      rfl
+
+theorem evalBoolCached_refines (env : Environment) (e : Expr) (maxBytes : USize)
+    (ref : CodeCache env maxBytes) (s : ST.Internal.Void IO.RealWorld) :
+    (evalBoolCached env e maxBytes ref s).val = .undef ∨
+    (evalBoolCached env e maxBytes ref s).val =
+      Machine.evalBool env e kernelFuel maxBytes.toNat kernelCacheSize := by
+  rw [← evalBool_eq_machine env e kernelFuel maxBytes.toNat kernelCacheSize]
+  unfold evalBoolCached evalBool
+  cases closed e with
+  | false => exact .inl rfl
+  | true =>
+    simp only [↓reduceIte, bind_val]
+    conv =>
+      rhs
+      rhs
+      rw [← Fast.observe_expand kernelCacheSize, Fast.execute_eq]
+    let t := ((ref.swap #[] : BaseIO (Fast.Table _)) s).val
+    let ctx : Context := ⟨env, maxBytes.toNat⟩
+    rcases Fast.execute_refines ctx checkSystem kernelFuel (.eval (.mk e #[]) []) kernelCacheSize
+        (if t.isEmpty then Fast.emptyTable ctx else t) (fun table r => do ref.set table; return r)
+        (fun _ _ _ => rfl) ((ref.swap #[] : BaseIO (Fast.Table _)) s).state with h | h
     · rw [h]
       exact .inl rfl
     · right

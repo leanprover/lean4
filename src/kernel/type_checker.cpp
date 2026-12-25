@@ -262,7 +262,13 @@ bool type_checker::try_nbe(expr const & inferred, expr const & expected, bool ea
     }
     if (has_fvar(d) || has_mvar(d) || has_loose_bvars(d))
         return false;
-    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size);
+    // CodeCache is indexed by the exact environment and the process-wide numeral limit.
+    // Keep it within the checker lifetime, before any imported regions can be unmapped.
+    if (m_st->m_nbe_env.raw() != env().raw()) {
+        m_st->m_nbe_env = env();
+        m_st->m_nbe_code = object_ref(st_mk_ref(mk_empty_array()));
+    }
+    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size, m_st->m_nbe_code.raw());
     check_system("kernel NbE", true);
     // Lean.LBool has tags false = 0, true = 1, undef = 2.
     if (g_check_nbe) {

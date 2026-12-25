@@ -56,7 +56,7 @@ run_meta do
         for (y, m) in samples do
           unless x.equal y == decide (n = m) && x.ble y == decide (n ≤ m) &&
               (x.sub y.val).val == n - m && (x.add y).val == n + m &&
-              (x.div y.val).val == n / m && (x.mul y).val == n*m &&
+              (x.div y.val).val == n / m && x.mod m == n % m && (x.mul y).val == n*m &&
               (x.shiftLeft (m%81)).val == n <<< (m%81) &&
               (x.shiftRight y.val).val == n >>> m do
             throwError "arithmetic mismatch on {n}, {m}"
@@ -68,7 +68,17 @@ run_meta do
   let .shr .. := ((Number.lit (2^1024)).div 8).shiftRight 10 | throwError "eager shift"
   let .quot .. := ((Number.lit (2^1024)).div 3).div 5 | throwError "eager division"
   let big := Number.lit (2^1024)
+  for cancelled in [big.pred.succ, (big.sub 7).add (.lit 7), (Number.lit 7).add (big.sub 7)] do
+    let .lit n := cancelled | throwError "retained a cancelled offset"
+    unless n == big.val do throwError "changed a cancelled offset"
   let .prod _ 77 0 := (big.mul (.lit 7)).mul (.lit 11) | throwError "eager product"
+  let .lit _ := big.mul (.lit (2^32 + 1)) | throwError "deferred wide product"
+  let .shl _ 32 := big.mul (.lit (2^32)) | throwError "eager word shift"
+  for d in [2^31 - 1, 2^31, 2^31 + 1, 2^32 + 1, 2^63 - 1, 2^63] do
+    let z := big.val * d
+    for p in [big.mul (.lit d), (Number.lit d).mul big] do
+      unless p.val == z && p.fits (numBytes z) && !(p.fits (numBytes z - 1)) do
+        throwError "incorrect product at {d}"
   for d in [2, 3, 10, 17, 1000000000] do
     let mut digits := big
     let mut z := big.val

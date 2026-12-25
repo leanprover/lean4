@@ -283,6 +283,8 @@ A test driver can be configured by either setting the 'testDriver'
 package configuration option or by tagging a script, executable, or library
 `@[test_driver]`. A definition in a dependency can be used as a test driver
 by using the `<pkg>/<name>` syntax for the 'testDriver' configuration option.
+Several drivers can be listed in the 'testDrivers' option; they run in order
+after 'testDriver' (if set), and the first non-zero exit code stops the run.
 
 A script test driver will be run with the  package configuration's
 `testDriverArgs` plus the CLI `args`. An executable test driver will be

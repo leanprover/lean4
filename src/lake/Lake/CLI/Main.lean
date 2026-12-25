@@ -1315,7 +1315,7 @@ protected def checkTest : CliM PUnit := do
   processOptions lakeOption
   sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
-  noArgsRem do exit <| if pkg.testDriver.isEmpty then 1 else 0
+  noArgsRem do exit <| if pkg.testDriver.isEmpty && pkg.testDrivers.isEmpty then 1 else 0
 
 def runBuiltinLint
     (opts : LakeOptions) (ws : Workspace) (specifiedMods : Array Lean.Name)

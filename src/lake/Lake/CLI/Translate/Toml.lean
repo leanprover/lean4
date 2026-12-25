@@ -231,7 +231,7 @@ gen_toml_encoders%
 /-- Create a TOML table that encodes the declarative configuration of the package. -/
 public def Package.mkTomlConfig (pkg : Package) (t : Table := {}) : Table :=
   let cfg : PackageConfig pkg.keyName pkg.origName :=
-    {pkg.config with testDriver := pkg.testDriver, lintDriver := pkg.lintDriver}
+    {pkg.config with testDriver := pkg.testDriver, testDrivers := pkg.testDrivers, lintDriver := pkg.lintDriver}
   have : SmartInsert CacheServiceMap :=
     ⟨fun k v t => t.insertUnless v.isEmpty k <| v.foldl (fun a n s => a.push (s.toToml n.getString!)) #[]⟩
   cfg.toToml t

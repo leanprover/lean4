@@ -67,13 +67,10 @@ structure GeneratorNode where
   instances       : Array Instance
   currInstanceIdx : Nat
   /--
-  `typeHasMVars := true` if type of `mvar` contains metavariables.
-  We store this information to implement an optimization that relies on the fact
-  that instances are "morally canonical."
-  That is, we need to find at most one answer for this generator node if the type
-  does not have metavariables.
+  The instantiated goal type if it contains no metavariables. We reuse it when matching
+  candidates and can stop after the first fully resolved answer for canonical instances.
   -/
-  typeHasMVars    : Bool
+  resolvedType?   : Option Expr
   deriving Inhabited
 
 structure ConsumerNode where
@@ -272,7 +269,7 @@ private def mkGeneratorNodeForType? (key mvar mvarType : Expr) : MetaM (Option G
     let mctx ← getMCtx
     return some {
       mvar, key, mctx, instances
-      typeHasMVars := mvarType.hasMVar
+      resolvedType? := if mvarType.hasMVar then none else some mvarType
       currInstanceIdx := instances.size
     }
 
@@ -366,16 +363,14 @@ def getSubgoals (lctx : LocalContext) (localInsts : LocalInstances) (xs : Array 
     subgoals := inst.synthOrder.map (mvars[·]!) |>.toList
   }
 
-/--
-  Try to synthesize metavariable `mvar` using the instance `inst`.
-  Remark: `mctx` is set using `withMCtx`.
-  If it succeeds, the result is a new updated metavariable context and a new list of subgoals.
-  A subgoal is created for each instance implicit parameter of `inst`. -/
-def tryResolve (mvar : Expr) (inst : Instance) : MetaM (Option (MetavarContext × List Expr)) := do
+private def tryResolveCore (mvar : Expr) (inst : Instance) (type? : Option Expr) :
+    MetaM (Option (MetavarContext × List Expr)) := do
   if (← isDiagnosticsEnabled) then
     if let .const declName _ := inst.val.getAppFn then
       recordInstance declName
-  let mvarType   ← inferType mvar
+  let mvarType ← match type? with
+    | some type => pure type
+    | none => inferType mvar
   let lctx       ← getLCtx
   let localInsts ← getLocalInstances
   forallTelescopeReducing mvarType fun xs mvarTypeBody => do
@@ -449,6 +444,14 @@ def tryResolve (mvar : Expr) (inst : Instance) : MetaM (Option (MetavarContext �
         unless (← isDefEq mvar instVal) do return none
       return some ((← getMCtx), subgoals)
     return none
+
+/--
+  Try to synthesize metavariable `mvar` using the instance `inst`.
+  Remark: `mctx` is set using `withMCtx`.
+  If it succeeds, the result is a new updated metavariable context and a new list of subgoals.
+  A subgoal is created for each instance implicit parameter of `inst`. -/
+def tryResolve (mvar : Expr) (inst : Instance) : MetaM (Option (MetavarContext × List Expr)) :=
+  tryResolveCore mvar inst none
 
 /--
   Assign a precomputed answer to `mvar`.
@@ -629,9 +632,8 @@ def generate : SynthM Unit := do
     let inst := gNode.instances[idx]!
     let mctx := gNode.mctx
     let mvar := gNode.mvar
-    /- See comment at `typeHasMVars` -/
     if (← getRecordedOption backward.synthInstance.canonInstances) then
-      unless gNode.typeHasMVars do
+      if gNode.resolvedType?.isSome then
         if let some entry := (← get).tableEntries[key]? then
           if entry.answers.any fun answer => answer.result.numMVars == 0 then
             /-
@@ -651,7 +653,7 @@ def generate : SynthM Unit := do
       withTraceNode `Meta.synthInstance.apply
         (fun _ => return m!"apply {inst.val} to {← instantiateMVars (← inferType mvar)}") do
       modifyTop fun gNode => { gNode with currInstanceIdx := idx }
-      if let some (mctx, subgoals) ← tryResolve mvar inst then
+      if let some (mctx, subgoals) ← tryResolveCore mvar inst gNode.resolvedType? then
         consume { key, mvar, subgoals, mctx, size := 0 }
         return some ()
       return none

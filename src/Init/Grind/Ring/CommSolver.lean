@@ -987,7 +987,9 @@ where
       bif k == 0 then
         .num 1
       else match a with
-      | .num n => .num ((n^k) % c)
+      | .num n => .num (((n.bmod c)^k) % c)
+      | .natCast n => .num ((((n : Int).bmod c)^k) % c)
+      | .intCast n => .num (((n.bmod c)^k) % c)
       | .var x => Poly.ofMon (.mult {x, k} .unit)
       | _ => (go a).powC k c
 
@@ -1007,7 +1009,9 @@ where
       bif k == 0 then
         .num 1
       else match a with
-      | .num n => .num ((n^k) % c)
+      | .num n => .num (((n.bmod c)^k) % c)
+      | .natCast n => .num ((((n : Int).bmod c)^k) % c)
+      | .intCast n => .num (((n.bmod c)^k) % c)
       | .var x => Poly.ofMon (.mult {x, k} .unit)
       | _ => (go a).powC_nc k c
 
@@ -1193,8 +1197,9 @@ noncomputable def Expr.toPolyC_k (e : Expr) (c : Nat) : Poly :=
     (fun _ _ ih₁ ih₂ => ih₁.combineC_k c (ih₂.mulConstC_k (Int.negSucc 0) c))
     (fun _ _ ih₁ ih₂ => ih₁.mulC_k ih₂ c)
     (fun a k ih => Bool.rec
-      (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k n k) (Int.ofNat c)))
-        (fun _ => ih.powC_k k c) (fun _ => ih.powC_k k c)
+      (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
+        (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k (Int.ofNat n) c) k) (Int.ofNat c)))
+        (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
         (fun x => .ofMon (.mult {x, k} .unit)) (fun _ _ => ih.powC_k k c)
         (fun _ _ _ _ => ih.powC_k k c)
         (fun _ _ _ _ => ih.powC_k k c)
@@ -1227,15 +1232,18 @@ noncomputable def Expr.toPolyC_k (e : Expr) (c : Nat) : Poly :=
       show Bool.rec (motive := fun _ => Poly) _ _ (k.beq 0) = _
       rw [h]; dsimp only
       show
-        (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k n k) (Int.ofNat c)))
-          (fun _ => (a.toPolyC_k c).powC_k k c) (fun _ => (a.toPolyC_k c).powC_k k c)
+        (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
+          (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k (Int.ofNat n) c) k) (Int.ofNat c)))
+          (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
           (fun x => .ofMon (.mult {x, k} .unit)) (fun _ _ => (a.toPolyC_k c).powC_k k c)
           (fun _ _ _ _ => (a.toPolyC_k c).powC_k k c)
           (fun _ _ _ _ => (a.toPolyC_k c).powC_k k c)
           (fun _ _ _ _ => (a.toPolyC_k c).powC_k k c)
           (fun _ _ _ => (a.toPolyC_k c).powC_k k c)
           a) = match a with
-            | .num n => Poly.num ((n ^ k) % c)
+            | .num n => Poly.num (((n.bmod c) ^ k) % c)
+            | .natCast n => Poly.num ((((n : Int).bmod c) ^ k) % c)
+            | .intCast n => Poly.num (((n.bmod c) ^ k) % c)
             | .var x => Poly.ofMon (Mon.mult { x := x, k := k } Mon.unit)
             | _ => (toPolyC.go c a).powC k c
       cases a <;> simp [*, Int.pow_k_eq, Int.emod_k_eq, Poly.powC_k_eq_powC] <;> rfl
@@ -1472,8 +1480,9 @@ noncomputable def Expr.toPolyC_nc_k (e : Expr) (c : Nat) : Poly :=
     (fun _ _ ih₁ ih₂ => ih₁.combineC_k c (ih₂.mulConstC_k (Int.negSucc 0) c))
     (fun _ _ ih₁ ih₂ => ih₁.mulC_nc_k ih₂ c)
     (fun a k ih => Bool.rec
-      (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k n k) (Int.ofNat c)))
-        (fun _ => ih.powC_nc_k k c) (fun _ => ih.powC_nc_k k c)
+      (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
+        (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k (Int.ofNat n) c) k) (Int.ofNat c)))
+        (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
         (fun x => .ofMon (.mult {x, k} .unit)) (fun _ _ => ih.powC_nc_k k c)
         (fun _ _ _ _ => ih.powC_nc_k k c)
         (fun _ _ _ _ => ih.powC_nc_k k c)
@@ -1506,15 +1515,18 @@ noncomputable def Expr.toPolyC_nc_k (e : Expr) (c : Nat) : Poly :=
       show Bool.rec (motive := fun _ => Poly) _ _ (k.beq 0) = _
       rw [h]; dsimp only
       show
-        (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k n k) (Int.ofNat c)))
-          (fun _ => (a.toPolyC_nc_k c).powC_nc_k k c) (fun _ => (a.toPolyC_nc_k c).powC_nc_k k c)
+        (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
+          (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k (Int.ofNat n) c) k) (Int.ofNat c)))
+          (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
           (fun x => .ofMon (.mult {x, k} .unit)) (fun _ _ => (a.toPolyC_nc_k c).powC_nc_k k c)
           (fun _ _ _ _ => (a.toPolyC_nc_k c).powC_nc_k k c)
           (fun _ _ _ _ => (a.toPolyC_nc_k c).powC_nc_k k c)
           (fun _ _ _ _ => (a.toPolyC_nc_k c).powC_nc_k k c)
           (fun _ _ _ => (a.toPolyC_nc_k c).powC_nc_k k c)
           a) = match a with
-            | .num n => Poly.num ((n ^ k) % c)
+            | .num n => Poly.num (((n.bmod c) ^ k) % c)
+            | .natCast n => Poly.num ((((n : Int).bmod c) ^ k) % c)
+            | .intCast n => Poly.num (((n.bmod c) ^ k) % c)
             | .var x => Poly.ofMon (Mon.mult { x := x, k := k } Mon.unit)
             | _ => (toPolyC_nc.go c a).powC_nc k c
       cases a <;> simp [*, Int.pow_k_eq, Int.emod_k_eq, Poly.powC_nc_k_eq_powC_nc] <;> rfl
@@ -2061,7 +2073,9 @@ theorem Expr.denote_toPolyC {α c} [CommRing α] [IsCharP α c] (ctx : Context �
   next => rw [intCast_neg, neg_mul, intCast_one, one_mul]
   next => rw [intCast_neg, neg_mul, intCast_one, one_mul, sub_eq_add_neg]
   next a k h => simp at h; simp [h, Semiring.pow_zero, Ring.intCast_one]
-  next => rw [IsCharP.intCast_emod, intCast_pow]
+  next => rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod]
+  next => rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod, Ring.intCast_natCast]
+  next => rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod]
   next => simp [Poly.denote_ofMon, Mon.denote, Power.denote_eq, mul_one]
 
 theorem Expr.denote_toPolyC_nc {α c} [Ring α] [IsCharP α c] (ctx : Context α) (e : Expr)
@@ -2076,7 +2090,9 @@ theorem Expr.denote_toPolyC_nc {α c} [Ring α] [IsCharP α c] (ctx : Context α
   next => rw [intCast_neg, neg_mul, intCast_one, one_mul]
   next => rw [intCast_neg, neg_mul, intCast_one, one_mul, sub_eq_add_neg]
   next a k h => simp at h; simp [h, Semiring.pow_zero, Ring.intCast_one]
-  next => rw [IsCharP.intCast_emod, intCast_pow]
+  next => rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod]
+  next => rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod, Ring.intCast_natCast]
+  next => rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod]
   next => simp [Poly.denote_ofMon, Mon.denote, Power.denote_eq, mul_one]
 
 theorem Expr.eq_of_toPolyC_eq {α c} [CommRing α] [IsCharP α c] (ctx : Context α) (a b : Expr)
@@ -2515,8 +2531,9 @@ noncomputable def Poly.powBC_k (p : Poly) (k : Nat) (c : Nat) : Poly :=
 /-- The polynomial of `a ^ k` in characteristic `c`, where `p` is the polynomial of `a`. -/
 noncomputable def Expr.powLeafBC_k (a : Expr) (k : Nat) (c : Nat) (p : Poly) : Poly :=
   Bool.rec
-    (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k n k) (Int.ofNat c)))
-      (fun _ => p.powBC_k k c) (fun _ => p.powBC_k k c)
+    (Expr.rec (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
+      (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k (Int.ofNat n) c) k) (Int.ofNat c)))
+      (fun n => .num (Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c)))
       (fun x => .ofMon (.mult {x, k} .unit)) (fun _ _ => p.powBC_k k c)
       (fun _ _ _ _ => p.powBC_k k c)
       (fun _ _ _ _ => p.powBC_k k c)
@@ -2608,8 +2625,17 @@ theorem Expr.denote_powLeafBC_k (a : Expr) (k : Nat) (p : Poly) (h : p.denote ct
     dsimp only
     cases a with
     | num n =>
-      show ((Int.emod_k (Int.pow_k n k) (Int.ofNat c) : Int) : α) = _
-      rw [Int.emod_k_eq, Int.pow_k_eq, Int.ofNat_eq_natCast, IsCharP.intCast_emod, intCast_pow]; simp [Expr.denote, denoteInt_eq]
+      show ((Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c) : Int) : α) = _
+      simp only [Int.emod_k_eq, Int.pow_k_eq, Int.bmod_k_eq, Int.ofNat_eq_natCast]
+      rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod]; simp [Expr.denote, denoteInt_eq]
+    | natCast n =>
+      show ((Int.emod_k (Int.pow_k (Int.bmod_k (Int.ofNat n) c) k) (Int.ofNat c) : Int) : α) = _
+      simp only [Int.emod_k_eq, Int.pow_k_eq, Int.bmod_k_eq, Int.ofNat_eq_natCast]
+      rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod, Ring.intCast_natCast]; rfl
+    | intCast n =>
+      show ((Int.emod_k (Int.pow_k (Int.bmod_k n c) k) (Int.ofNat c) : Int) : α) = _
+      simp only [Int.emod_k_eq, Int.pow_k_eq, Int.bmod_k_eq, Int.ofNat_eq_natCast]
+      rw [IsCharP.intCast_emod, intCast_pow, IsCharP.intCast_bmod]; rfl
     | var x => simp [Expr.denote, Poly.denote_ofMon, Mon.denote, Power.denote_eq, mul_one]
     | _ => rw [Poly.denote_powBC_k, h]
   · have hk : k = 0 := Nat.eq_of_beq_eq_true hk

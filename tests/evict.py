@@ -144,13 +144,21 @@ if __name__ == "__main__":
         help="read the files back in after evicting them, for a fixed warm page cache state",
     )
     parser.add_argument(
+        "--marker",
+        type=Path,
+        metavar="FILE",
+        help="with --read-back, record the reset in this file and, when it exists, only reset the files that changed after it was written or that are no longer fully in the page cache",
+    )
+    parser.add_argument(
         "globs",
         nargs="+",
         metavar="GLOB",
         help="glob patterns to evict (`**` is recursive)",
     )
     args = parser.parse_args()
+    if args.marker is not None and not args.read_back:
+        parser.error("--marker requires --read-back")
     if args.read_back:
-        recache(args.globs)
+        recache(args.globs, args.marker)
     else:
         evict(args.globs)

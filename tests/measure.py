@@ -176,19 +176,9 @@ def main(
     append: bool = True,
     capture: bool = False,
     allow_failure: bool = False,
-    recache: list[str] | None = None,
-    recache_marker: Path | None = None,
 ) -> tuple[str, str]:
     perf_metrics, rusage_metrics, timed_metrics = resolve_metrics(metrics)
     perf_events = {PERF_METRICS[metric].event for metric in perf_metrics}
-
-    if recache:
-        # Not a top-level import: the build benchmark loads this module once per built file, and
-        # its instruction count includes that.
-        sys.dont_write_bytecode = True  # keep `__pycache__` out of the source tree
-        import evict
-
-        evict.recache(recache, recache_marker)
 
     measured = measure_perf(
         cmd, perf_events, capture=capture, allow_failure=allow_failure
@@ -218,8 +208,6 @@ class Args:
     output: Path
     append: bool
     allow_failure: bool
-    recache: list[str]
-    recache_marker: Path | None
     cmd: str
     args: list[str]
 
@@ -269,19 +257,6 @@ if __name__ == "__main__":
         help="record measurements even if the measured command exits with a non-zero status",
     )
     parser.add_argument(
-        "--recache",
-        action="append",
-        default=[],
-        metavar="GLOB",
-        help="evict the files matching this glob (`**` is recursive) from the page cache and read them back in before running the command, so that `maxrss` does not depend on the page cache state that earlier commands left behind. Can be specified multiple times.",
-    )
-    parser.add_argument(
-        "--recache-marker",
-        type=Path,
-        metavar="FILE",
-        help="with --recache, record the reset in this file and, when it exists, only reset the files that changed after it was written or that are no longer fully in the page cache. Without it, every run resets all files.",
-    )
-    parser.add_argument(
         "cmd",
         help="command to measure the resource usage of",
     )
@@ -304,6 +279,4 @@ if __name__ == "__main__":
         metrics=metrics,
         append=args.append,
         allow_failure=args.allow_failure,
-        recache=args.recache,
-        recache_marker=args.recache_marker,
     )

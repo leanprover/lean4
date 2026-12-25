@@ -128,7 +128,6 @@ function capture_exit {
 # The first argument specifies the output file path.
 # The second argument specifies the topic for the measurements.
 # The remaining arguments are the command to run.
-# Additional arguments for `measure.py` can be specified in the `MEASURE_ARGS` array.
 # Sets $EXIT to the exit code and $CAPTURED to the output file path.
 function capture_and_measure {
   local file="$1" topic="$2"; shift 2
@@ -137,28 +136,29 @@ function capture_and_measure {
       "$TEST_DIR/repeatedly.py" -n "$TEST_REPEAT" \
       -H "${TEST_REPEAT_DROP_HIGHEST:-0}" -L "${TEST_REPEAT_DROP_LOWEST:-0}" \
       -o "$file.measurements.jsonl" -- \
-      "$TEST_DIR/measure.py" -t "$topic" -o "$file.measurements.jsonl" -d "${MEASURE_ARGS[@]}" -- "$@"
+      "$TEST_DIR/measure.py" -t "$topic" -o "$file.measurements.jsonl" -d -- "$@"
   else
     capture_only "$file" \
-      "$TEST_DIR/measure.py" -t "$topic" -o "$file.measurements.jsonl" -a -d "${MEASURE_ARGS[@]}" -- "$@"
+      "$TEST_DIR/measure.py" -t "$topic" -o "$file.measurements.jsonl" -a -d -- "$@"
   fi
 }
 
-# Arguments for `measure.py` that bring the built library files into a fixed page cache state
-# before the measured command runs. Use them for benchmarks that load `.olean` files: most of
-# the `maxrss` of such a benchmark is mapped library files, and that part varies with the page
-# cache state that the build and earlier benchmarks left behind.
+# Bring the built library files into a fixed page cache state. The bench environment calls this
+# before every benchmark: most of the `maxrss` of a benchmark that loads `.olean` files is
+# mapped library files, and that part varies with the page cache state that the build and
+# earlier benchmarks left behind.
 # The globs cover the files that `lean` loads at run time. They leave out the rest of the
 # directory, such as static libraries and `.ilean` files, to keep the reset short.
 # The marker file limits the full reset to the first benchmark after a build. Later benchmarks
 # only reset the files that changed or that the kernel dropped from the page cache.
-RECACHE_LIB_ARGS=(
-  --recache-marker "$BUILD_DIR/recache.marker"
-  --recache "$BUILD_DIR/lib/lean/**/*.olean*"
-  --recache "$BUILD_DIR/lib/lean/**/*.ir"
-  --recache "$BUILD_DIR/lib/lean/**/*.sig"
-  --recache "$BUILD_DIR/lib/lean/*.so"
-)
+# A benchmark that loads a file it wrote itself must call `evict.py --read-back` on that file.
+function recache_lib {
+  "$TEST_DIR/evict.py" --read-back --marker "$BUILD_DIR/recache.marker" \
+    "$BUILD_DIR/lib/lean/**/*.olean*" \
+    "$BUILD_DIR/lib/lean/**/*.ir" \
+    "$BUILD_DIR/lib/lean/**/*.sig" \
+    "$BUILD_DIR/lib/lean/*.so"
+}
 
 function source_init {
   if [[ -f "$1.init.sh" ]]; then

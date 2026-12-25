@@ -402,12 +402,14 @@ where
   parseHeader (old? : Option HeaderParsedSnapshot) : LeanProcessingM HeaderParsedSnapshot := do
     let ctx ← read
     let ictx := ctx.toInputContext
-    let unchanged old newStx newParserState :=
+    let unchanged old newStx newParserState (reuseCmds : Bool) :=
       -- when header syntax is unchanged, reuse import processing task as is and continue with
       -- parsing the first command, synchronously if possible
       -- NOTE: even if the syntax tree is functionally unchanged, its concrete structure and the new
       -- parser state may still have changed because of trailing whitespace and comments etc., so
       -- they are passed separately from `old`
+      -- `reuseCmds` must be false if the text of the header changed: the old commands are then
+      -- discarded like after any other change before them
       if let some oldSuccess := old.result? then
         -- make sure to update ranges of all reused tasks
         let progressRange? := .some ⟨newParserState.pos, ctx.endPos⟩
@@ -423,10 +425,8 @@ where
             processedSnap := (← oldSuccess.processedSnap.bindIO
                 (cancelTk? := none) (reportingRange := progressRange?) (sync := true) fun oldProcessed => do
               if let some oldProcSuccess := oldProcessed.result? then
-                -- also wait on old command parse snapshot as parsing is cheap and may allow for
-                -- elaboration reuse
-                oldProcSuccess.firstCmdSnap.bindIO (sync := true)
-                    (cancelTk? := none) (reportingRange := progressRange?) fun oldCmd => do
+                let next (oldCmd? : Option CommandParsedSnapshot) :
+                    BaseIO HeaderProcessedSnapshot := do
                   let prom ← IO.Promise.new
                   let cancelTk ← IO.CancelToken.new
                   -- the header may have moved, so its info tree must be rebuilt from `newStx`
@@ -434,8 +434,8 @@ where
                     ⟨newStx.unsetTrailing⟩
                   let cmdState := { oldProcSuccess.cmdState with
                     infoState.trees := #[infoTree].toPArray' }
-                  parseCmd oldCmd newParserState cmdState prom (sync := true) cancelTk [] ctx
-                  return .finished none {
+                  parseCmd oldCmd? newParserState cmdState prom (sync := true) cancelTk [] ctx
+                  return {
                     diagnostics := .empty
                     metaSnap := .finished newStx {
                       diagnostics := oldProcessed.diagnostics
@@ -444,6 +444,15 @@ where
                     result? := some {
                       cmdState
                       firstCmdSnap := { stx? := none, task := prom.result!, cancelTk? := cancelTk } } }
+                if reuseCmds then
+                  -- also wait on old command parse snapshot as parsing is cheap and may allow for
+                  -- elaboration reuse
+                  oldProcSuccess.firstCmdSnap.bindIO (sync := true)
+                      (cancelTk? := none) (reportingRange := progressRange?) fun oldCmd =>
+                    return .finished none (← next oldCmd)
+                else
+                  oldProcSuccess.firstCmdSnap.cancelRec
+                  return .finished none (← next none)
               else
                 return .finished newStx oldProcessed) } }
       else return old
@@ -457,7 +466,7 @@ where
             if let some nextNextCom ← nextCom.nextCmdSnap?.bindM (·.get?) then
               if (← isBeforeEditPos nextNextCom.parserState.pos) then
                 -- ...go immediately to next snapshot
-                return (← unchanged old old.stx oldSuccess.parserState)
+                return (← unchanged old old.stx oldSuccess.parserState (reuseCmds := true))
 
     withHeaderExceptions ({ · with ictx, stx := .missing, result? := none, metaSnap := default }) do
       -- parsing the header should be cheap enough to do synchronously
@@ -484,7 +493,16 @@ where
         if trimmedStx.eqWithInfo old.stx.unsetTrailing then
           -- Here we must make sure to pass the *new* syntax and parser state; see NOTE in
           -- `unchanged`
-          return (← unchanged old stx parserState)
+          return (← unchanged old stx parserState (reuseCmds := true))
+        -- Import processing does not depend on source info, so we also reuse a header that differs
+        -- in nothing else, e.g. because of a new comment above the imports. Diagnostics of the old
+        -- header would keep their positions in the old text, so we do not reuse it if it has any.
+        if trimmedStx.structEq old.stx then
+          if let some oldSuccess := old.result? then
+            if let some oldProcessed ← oldSuccess.processedSnap.get? then
+              if oldProcessed.result?.isSome &&
+                  oldProcessed.diagnostics.msgLog.reportedPlusUnreported.isEmpty then
+                return (← unchanged old stx parserState (reuseCmds := false))
         -- on first change, make sure to cancel old invocation
         old.result?.forM (·.processedSnap.cancelRec)
       return {

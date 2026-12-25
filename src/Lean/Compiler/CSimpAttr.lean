@@ -12,6 +12,7 @@ public import Lean.Linter.Init
 import Lean.Compiler.NoncomputableAttr
 import Lean.ProjFns
 import Lean.ExtraModUses
+import Lean.Util.CollectAxioms
 
 public section
 
@@ -81,7 +82,47 @@ private def lintComputable (fromDeclName : Name) : CoreM Unit := do
     m!"`{.ofConstName fromDeclName}` is replaced by a `@[csimp]` theorem but is not marked \
       `noncomputable`, so code compiled before this theorem may still use the slow definition."
 
+/-- The axioms a `@[csimp]` theorem may depend on. -/
+private def standardAxioms : List Name := [``propext, ``Quot.sound, ``Classical.choice]
+
+private def notAProofHint : MessageData :=
+  m!"`@[csimp]` theorems must be proofs, because the compiler uses them to replace code that \
+    `native_decide` trusts. Use `@[implemented_by]` for an unchecked replacement."
+
+/--
+Checks that `declName` is a theorem or a safe definition whose proof uses only the standard axioms.
+Under the module system, the proofs of imported theorems are not loaded, so the axioms they use are
+not checked here.
+
+Returns `false` if the proof contains an elaboration error, which has already been reported.
+-/
+private def checkProof (declName : Name) : CoreM Bool := do
+  -- Under the module system, theorems are exported as axioms; look at the private view.
+  let info ← withoutExporting <| getConstInfo declName
+  let value ← match info with
+    | .thmInfo thm => pure thm.value
+    | .defnInfo defn@{ safety := .safe, .. } => pure defn.value
+    | _ =>
+      let what :=
+        if info.isUnsafe then m!"an `unsafe` declaration"
+        else if info.isPartial then m!"a `partial` declaration"
+        else m!"not a theorem or definition"
+      throwError m!"invalid `@[csimp]` theorem `{.ofConstName declName}`: it is {what}.\n\n\
+        {notAProofHint}"
+  let { axioms, .. } ← collectAxiomsCore declName
+  let axioms := axioms.filter (!standardAxioms.contains ·)
+  if axioms.isEmpty then
+    return true
+  if axioms.contains ``sorryAx && value.hasSyntheticSorry then
+    return false
+  let axs := MessageData.andList (axioms.toList.map (m!"`{.ofConstName ·}`"))
+  throwError m!"invalid `@[csimp]` theorem `{.ofConstName declName}`: it depends on the \
+    {if axioms.size == 1 then "axiom" else "axioms"} {axs}, but only `propext`, `Quot.sound` \
+    and `Classical.choice` are allowed.\n\n\
+    {notAProofHint}"
+
 def add (declName : Name) (kind : AttributeKind) : CoreM Unit := do
+  unless ← checkProof declName do return
   if let some entry ← isConstantReplacement? declName then
     lintComputable entry.fromDeclName
     ext.add entry kind
@@ -99,8 +140,11 @@ where `f` and `g` may be arbitrary constants. In functions defined after the the
 `@[csimp]`, any occurrence of `f` is replaced with `g` in compiled code, but not in the type
 theory. In this sense, `@[csimp]` is a safer alternative to `@[implemented_by]`.
 
-However it is still possible to register unsound `@[csimp]` lemmas by using `unsafe` or unsound
-axioms (like `sorryAx`).
+Because `native_decide` trusts compiled code, a `@[csimp]` declaration must be a theorem or a
+definition that is neither `unsafe` nor `partial`, and its proof must use no axioms other than
+`propext`, `Quot.sound` and `Classical.choice`. In particular, `sorryAx`, `Lean.ofReduceBool` and `Lean.trustCompiler` are
+rejected. Under the module system, the proofs of imported theorems are not loaded, so the axioms
+they use are not checked. Use `@[implemented_by]` for a replacement that is not checked.
 -/
 @[builtin_init, builtin_doc]
 private def initFn :=

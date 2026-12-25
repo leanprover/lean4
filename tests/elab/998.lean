@@ -7,7 +7,7 @@ import all Lean.ResolveName
 /-! Regression test for #998. Register nested recursive functions as simp lemmas. -/
 
 set_option maxHeartbeats 100000
-attribute [simp] Array.findIdx?.loop
+attribute [simp] Array.findIdx?Impl.loop
 attribute [simp] Lean.resolveLocalNameCore.loop
 
 -- Mathlib

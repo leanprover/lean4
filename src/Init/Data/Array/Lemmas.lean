@@ -4683,18 +4683,12 @@ namespace Array
 /-! ### unzip -/
 
 @[simp] theorem fst_unzip {xs : Array (α × β)} : (Array.unzip xs).fst = xs.map Prod.fst := by
-  simp only [unzip]
-  rcases xs with ⟨xs⟩
-  simp only [List.foldl_toArray']
-  rw [← List.foldl_hom (f := Prod.fst) (g₂ := fun bs x => bs.push x.1) (H := by simp), ← List.foldl_map]
-  simp
+  apply ext'
+  simp [unzip]
 
 @[simp] theorem snd_unzip {xs : Array (α × β)} : (Array.unzip xs).snd = xs.map Prod.snd := by
-  simp only [unzip]
-  rcases xs with ⟨xs⟩
-  simp only [List.foldl_toArray']
-  rw [← List.foldl_hom (f := Prod.snd) (g₂ := fun bs x => bs.push x.2) (H := by simp), ← List.foldl_map]
-  simp
+  apply ext'
+  simp [unzip]
 
 theorem toList_fst_unzip {xs : Array (α × β)} :
     xs.unzip.1.toList = xs.toList.unzip.1 := by simp
@@ -4733,26 +4727,11 @@ namespace List
     as.toArray.unzip = Prod.map List.toArray List.toArray as.unzip := by
   ext1 <;> simp
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp, grind =] theorem firstM_toArray [Alternative m] {as : List α} {f : α → m β} :
     as.toArray.firstM f = as.firstM f := by
   unfold Array.firstM
-  suffices ∀ i, i ≤ as.length → firstM.go f as.toArray (as.length - i) = firstM f (as.drop (as.length - i)) by
-    specialize this as.length
-    simpa
-  intro i
-  induction i with
-  | zero => simp [firstM.go]
-  | succ i ih =>
-    unfold firstM.go
-    split <;> rename_i h
-    · rw [drop_eq_getElem_cons h]
-      intro h'
-      specialize ih (by omega)
-      have : as.length - (i + 1) + 1 = as.length - i := by omega
-      simp_all
-    · simp only [size_toArray, Nat.not_lt] at h
-      have : as.length = 0 := by omega
-      simp_all
+  induction as with
+  | nil => rfl
+  | cons a l ih => simp only [Array.firstM.go, List.firstM, ih]
 
 end List

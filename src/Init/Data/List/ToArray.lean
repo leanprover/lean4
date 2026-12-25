@@ -236,22 +236,19 @@ theorem forM_toArray [Monad m] (l : List α) (f : α → m PUnit) :
     congr
     ext1 (_|_) <;> simp [ih]
 
-private theorem findSomeRevM?_find_toArray [Monad m] [LawfulMonad m] (f : α → m (Option β)) (l : List α)
-    (i : Nat) (h) :
-    findSomeRevM?.find f l.toArray i h = (l.take i).reverse.findSomeM? f := by
-  induction i generalizing l with
-  | zero => simp [Array.findSomeRevM?.find]
-  | succ i ih =>
-    rw [size_toArray] at h
-    rw [Array.findSomeRevM?.find, take_add_one, getElem?_eq_getElem (by omega)]
-    simp only [ih, reverse_append]
+private theorem findSomeRevM?_go_eq [Monad m] [LawfulMonad m] (f : α → m (Option β)) (l : List α) :
+    findSomeRevM?.go f l = l.findSomeM? f := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [findSomeRevM?.go, findSomeM?_cons, ih]
     congr
     ext1 (_|_) <;> simp
 
 -- This is not marked as `@[simp]` as later we simplify all occurrences of `findSomeRevM?`.
 theorem findSomeRevM?_toArray [Monad m] [LawfulMonad m] (f : α → m (Option β)) (l : List α) :
     l.toArray.findSomeRevM? f = l.reverse.findSomeM? f := by
-  simp [Array.findSomeRevM?, findSomeRevM?_find_toArray]
+  simp [Array.findSomeRevM?, findSomeRevM?_go_eq]
 
 -- This is not marked as `@[simp]` as later we simplify all occurrences of `findRevM?`.
 theorem findRevM?_toArray [Monad m] [LawfulMonad m] (f : α → m Bool) (l : List α) :
@@ -283,75 +280,14 @@ theorem findRevM?_toArray [Monad m] [LawfulMonad m] (f : α → m Bool) (l : Lis
     simp only [forIn_cons, find?]
     by_cases f a <;> simp_all
 
-set_option backward.isDefEq.respectTransparency false in
-private theorem findFinIdx?_loop_toArray (w : l' = l.drop j) :
-    Array.findFinIdx?.loop p l.toArray j = List.findFinIdx?.go p l l' j h := by
-  unfold findFinIdx?.loop
-  unfold findFinIdx?.go
-  split <;> rename_i h'
-  · cases l' with
-    | nil =>
-      simp at h h'
-      omega
-    | cons a l' =>
-      have : l[j] = a := by
-        rw [drop_eq_getElem_cons] at w
-        simp only [cons.injEq] at w
-        exact w.1.symm
-      simp only [getElem_toArray, this]
-      split
-      · rfl
-      · simp only [length_cons] at h
-        have : l.length - (j + 1) < l.length - j := by omega
-        rw [findFinIdx?_loop_toArray]
-        rw [drop_add_one_eq_tail_drop, ← w, tail_cons]
-  · have : l' = [] := by simp_all
-    subst this
-    simp
-termination_by l.length - j
-
 @[simp, grind =] theorem findFinIdx?_toArray (p : α → Bool) (l : List α) :
-    l.toArray.findFinIdx? p = l.findFinIdx? p := by
-  rw [Array.findFinIdx?, findFinIdx?, findFinIdx?_loop_toArray]
-  simp
+    l.toArray.findFinIdx? p = l.findFinIdx? p := rfl
 
 @[simp, grind =] theorem findIdx?_toArray (p : α → Bool) (l : List α) :
-    l.toArray.findIdx? p = l.findIdx? p := by
-  rw [Array.findIdx?_eq_map_findFinIdx?_val, findIdx?_eq_map_findFinIdx?_val]
-  simp [Array.size]
-
-set_option backward.isDefEq.respectTransparency false in
-private theorem idxAuxOf_toArray [BEq α] (a : α) (l : List α) (j : Nat) (w : l' = l.drop j) (h) :
-    l.toArray.idxOfAux a j = findFinIdx?.go (fun x => x == a) l l' j h := by
-  unfold idxOfAux
-  unfold findFinIdx?.go
-  split <;> rename_i h'
-  · cases l' with
-    | nil =>
-      simp at h h'
-      omega
-    | cons b l' =>
-      simp at h'
-      have : l[j] = b := by
-        rw [drop_eq_getElem_cons h'] at w
-        simp only [cons.injEq] at w
-        exact w.1.symm
-      simp only [getElem_toArray, this]
-      split
-      · rfl
-      · simp only [length_cons] at h
-        have : l.length - (j + 1) < l.length - j := by omega
-        rw [idxAuxOf_toArray]
-        rw [drop_add_one_eq_tail_drop, ← w, tail_cons]
-  · have : l' = [] := by simp_all
-    subst this
-    simp
-termination_by l.length - j
+    l.toArray.findIdx? p = l.findIdx? p := rfl
 
 @[simp, grind =] theorem finIdxOf?_toArray [BEq α] (a : α) (l : List α) :
-    l.toArray.finIdxOf? a = l.finIdxOf? a := by
-  rw [Array.finIdxOf?, finIdxOf?, findFinIdx?]
-  simp [idxAuxOf_toArray]
+    l.toArray.finIdxOf? a = l.finIdxOf? a := rfl
 
 @[simp, grind =] theorem idxOf?_toArray [BEq α] (a : α) (l : List α) :
     l.toArray.idxOf? a = l.idxOf? a := by
@@ -402,7 +338,7 @@ theorem isPrefixOfAux_toArray_zero [BEq α] (l₁ l₂ : List α) (hle : l₁.le
     l₁.toArray.isPrefixOf l₂.toArray = l₁.isPrefixOf l₂ := by
   rw [Array.isPrefixOf]
   split <;> rename_i h
-  · simp [isPrefixOfAux_toArray_zero]
+  · rfl
   · simp only [Bool.false_eq]
     induction l₁ generalizing l₂ with
     | nil => simp at h
@@ -454,43 +390,8 @@ theorem zipWithMAux_toArray_zero {m : Type u → Type v} [Monad m] [LawfulMonad 
     Array.zip as.toArray bs.toArray = (List.zip as bs).toArray := by
   simp [Array.zip, zipWith_toArray, zip]
 
-private theorem zipWithAll_go_toArray (as : List α) (bs : List β) (f : Option α → Option β → γ) (i : Nat) (xs : Array γ) :
-    zipWithAll.go f as.toArray bs.toArray i xs = xs ++ (List.zipWithAll f (as.drop i) (bs.drop i)).toArray := by
-  unfold zipWithAll.go
-  split <;> rename_i h
-  · rw [zipWithAll_go_toArray]
-    simp at h
-    simp only [getElem?_toArray, push_append_toArray]
-    if ha : i < as.length then
-      if hb : i < bs.length then
-        rw [List.drop_eq_getElem_cons ha, List.drop_eq_getElem_cons hb]
-        simp only [ha, hb, getElem?_eq_getElem, zipWithAll_cons_cons]
-      else
-        simp only [Nat.not_lt] at hb
-        rw [List.drop_eq_getElem_cons ha]
-        rw [(drop_eq_nil_iff (l := bs)).mpr (by omega), (drop_eq_nil_iff (l := bs)).mpr (by omega)]
-        simp only [zipWithAll_nil, map_drop, map_cons]
-        rw [getElem?_eq_getElem ha]
-        rw [getElem?_eq_none hb]
-    else
-      if hb : i < bs.length then
-        simp only [Nat.not_lt] at ha
-        rw [List.drop_eq_getElem_cons hb]
-        rw [(drop_eq_nil_iff (l := as)).mpr (by omega), (drop_eq_nil_iff (l := as)).mpr (by omega)]
-        simp only [nil_zipWithAll, map_drop, map_cons]
-        rw [getElem?_eq_getElem hb]
-        rw [getElem?_eq_none ha]
-      else
-        omega
-  · simp only [size_toArray, Nat.not_lt] at h
-    rw [drop_eq_nil_of_le (by omega), drop_eq_nil_of_le (by omega)]
-    simp
-  termination_by max as.length bs.length - i
-  decreasing_by simp_wf; decreasing_trivial_pre_omega
-
 @[simp, grind =] theorem zipWithAll_toArray (f : Option α → Option β → γ) (as : List α) (bs : List β) :
-    Array.zipWithAll f as.toArray bs.toArray = (List.zipWithAll f as bs).toArray := by
-  simp [Array.zipWithAll, zipWithAll_go_toArray]
+    Array.zipWithAll f as.toArray bs.toArray = (List.zipWithAll f as bs).toArray := rfl
 
 @[simp, grind =] theorem zipWithM_toArray {m : Type u → Type v} [Monad m] [LawfulMonad m] (f : α → β → m γ) (as : List α) (bs : List β) :
     Array.zipWithM f as.toArray bs.toArray = do return (← List.zipWithM f as bs).toArray := by
@@ -506,52 +407,11 @@ private theorem zipWithAll_go_toArray (as : List α) (bs : List β) (f : Option 
   apply ext'
   simp
 
-private theorem takeWhile_go_succ (p : α → Bool) (a : α) (l : List α) (i : Nat) :
-    takeWhile.go p (a :: l).toArray (i+1) r = takeWhile.go p l.toArray i r := by
-  rw [takeWhile.go, takeWhile.go]
-  simp only [size_toArray, length_cons, Nat.add_lt_add_iff_right,
-    getElem_toArray, getElem_cons_succ]
-  split
-  · rw [takeWhile_go_succ]
-  · rfl
-
-private theorem takeWhile_go_toArray (p : α → Bool) (l : List α) (i : Nat) :
-    Array.takeWhile.go p l.toArray i r = r ++ (takeWhile p (l.drop i)).toArray := by
-  induction l generalizing i r with
-  | nil => simp [takeWhile.go]
-  | cons a l ih =>
-    rw [takeWhile.go]
-    cases i with
-    | zero =>
-      simp [takeWhile_go_succ, ih, takeWhile_cons]
-      split <;> simp
-    | succ i =>
-      simp only [size_toArray, length_cons, Nat.add_lt_add_iff_right,
-        getElem_toArray, getElem_cons_succ, drop_succ_cons]
-      split <;> rename_i h₁
-      · rw [takeWhile_go_succ, ih]
-        rw [← getElem_cons_drop h₁, takeWhile_cons]
-        split <;> simp_all
-      · simp_all [drop_eq_nil_of_le]
-
 @[simp, grind =] theorem takeWhile_toArray (p : α → Bool) (l : List α) :
-    l.toArray.takeWhile p = (l.takeWhile p).toArray := by
-  simp [Array.takeWhile, takeWhile_go_toArray]
-
-private theorem popWhile_toArray_aux (p : α → Bool) (l : List α) :
-    l.reverse.toArray.popWhile p = (l.dropWhile p).reverse.toArray := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    unfold popWhile
-    simp [ih, dropWhile_cons]
-    split
-    · rfl
-    · simp
+    l.toArray.takeWhile p = (l.takeWhile p).toArray := rfl
 
 @[simp, grind =] theorem popWhile_toArray (p : α → Bool) (l : List α) :
-    l.toArray.popWhile p = (l.reverse.dropWhile p).reverse.toArray := by
-  simp [← popWhile_toArray_aux]
+    l.toArray.popWhile p = (l.reverse.dropWhile p).reverse.toArray := rfl
 
 @[simp, grind =] theorem setIfInBounds_toArray (l : List α) (i : Nat) (a : α) :
     l.toArray.setIfInBounds i a  = (l.set i a).toArray := by

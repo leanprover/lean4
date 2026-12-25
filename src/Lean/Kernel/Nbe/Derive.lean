@@ -129,7 +129,7 @@ def literalFields : Head := .ctor ``List.cons [.hole 1, .hole 2]
 
 -- Simultaneously check the first step and the induction invariant. Renaming
 -- the recursive template back must recover the entire unevaluated tail.
-def check (env : Environment) (limit : Nat) (op : Loop) : Option Pattern := do
+def check (env : Decls) (limit : Nat) (op : Loop) : Option Pattern := do
   let step ← run env limit op.consCase op.start
   let t ← op.tail? step
   let body := t.replace (fun i => .hole (if i == 6 then 4 else if i == 7 then 2 else if i < 5 then i else 0))
@@ -163,7 +163,7 @@ def find? : Name → Nat → Option Loop
   | ``List.flatten, 1 => some .flatten
   | _, _ => none
 
-def detect? (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Option Loop := do
+def detect? (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Option Loop := do
   let op ← find? name arity
   guard (op.check env limit).isSome
   return op
@@ -177,12 +177,12 @@ def start : Pattern :=
 
 def rename (i : Nat) : Pattern := .hole (if i == 6 then 4 else if i == 7 then 2 else 0)
 
-def equations (env : Environment) (limit : Nat) (body p : Pattern) : Bool :=
+def equations (env : Decls) (limit : Nat) (body p : Pattern) : Bool :=
   decide (run env limit [Loop.nilInput] p = some (.ctor ``Option.none [])) &&
   decide (run env limit (Loop.consInput :: Loop.zeroCase) p = some (.ctor ``Option.some [.hole 5])) &&
   decide (run env limit (Loop.consInput :: Loop.succCase) p = some (.jump (body.replace Loop.drop.update)))
 
-def check (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
   if name != ``List.get?Internal || arity != 1 then false else
   match run env limit (Loop.consInput :: Loop.succCase) start with
   | some (.jump t) =>
@@ -207,7 +207,7 @@ def both (b : Bool) : Case :=
   [leftCons, rightCons, ⟨.apply ``BEq.beq 1 [.hole 0,.hole 1,.hole 4,.hole 5],
     if b then ``Bool.true else ``Bool.false, []⟩]
 
-def step (env : Environment) (limit : Nat) (p tail : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (p tail : Pattern) : Bool :=
   decide (run env limit [leftNil,rightNil] p = some (.ctor ``Bool.true [])) &&
   decide (run env limit [leftNil,rightCons] p = some (.ctor ``Bool.false [])) &&
   decide (run env limit [leftCons,rightNil] p = some (.ctor ``Bool.false [])) &&
@@ -228,7 +228,7 @@ def update : Nat → Pattern
   | 3 => .hole 7
   | _ => .stuck
 
-def check (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
   name == ``List.beq && arity == 1 &&
   match run env limit (both true) start with
   | some (.jump t) =>
@@ -257,7 +257,7 @@ def result (b : Bool) : Option Head → Bool
   | some (.ctor ``Decidable.intro [v,pf]) => decide (v = .const (boolName b) 0) && pf.bounded 0
   | _ => false
 
-def step (env : Environment) (limit : Nat) (p t : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (p t : Pattern) : Bool :=
   let eval := run env limit
   result true (eval [Loop.nilInput] p) && result false (eval (test false) p) &&
   result true (eval (again t true) p) && result false (eval (again t false) p)
@@ -276,7 +276,7 @@ def update : Nat → Pattern
   | 4 => .hole 6
   | _ => .stuck
 
-def check (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
   name == ``List.decidableBAll && arity == 1 &&
   match run env limit (test true) start with
   | some (.test _ [t]) =>
@@ -293,12 +293,12 @@ def start := Pattern.app (.app (.app (.app (.const ``List.elem 1) (.hole 0)) (.h
 def test (b : Bool) : Case :=
   [Loop.consInput, ⟨.apply ``BEq.beq 1 [.hole 0,.hole 1,.hole 2,.hole 5],
     if b then ``Bool.true else ``Bool.false, []⟩]
-def step (env : Environment) (limit : Nat) (p t : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (p t : Pattern) : Bool :=
   decide (run env limit [Loop.nilInput] p = some (.ctor ``Bool.false [])) &&
   decide (run env limit (test true) p = some (.ctor ``Bool.true [])) &&
   decide (run env limit (test false) p = some (.jump t))
 
-def check (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
   name == ``List.elem && arity == 1 &&
   match run env limit (test false) start with
   | some (.jump t) =>
@@ -329,7 +329,7 @@ def update : Nat → Pattern
   | 4 => .hole 6
   | _ => .stuck
 
-def check (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
   name == ``List.sum && arity == 1 &&
   match run env limit [Loop.consInput] start with
   | some (.op ``Nat.add [.hole 5,t]) =>
@@ -386,7 +386,7 @@ def checkRight (f : Pattern) : Option Head → Bool
       ty) (.hole 3)) (.hole 5))) (.hole 6)]) => decide (g = f.replace advance) && ty.bounded 0
   | _ => false
 
-def step (env : Environment) (limit : Nat) (pairs : Bool) (p f : Pattern) : Bool := Id.run do
+def step (env : Decls) (limit : Nat) (pairs : Bool) (p f : Pattern) : Bool := Id.run do
   let eval := run env limit
   let some (.test ``Nat.ble [a,b]) := eval both p | return false
   return checkZero (eval zero p) &&
@@ -396,7 +396,7 @@ def step (env : Environment) (limit : Nat) (pairs : Bool) (p f : Pattern) : Bool
     decide (eval [] b = some (key pairs 4)) &&
     checkLeft f (eval (cmp a b true) p) && checkRight f (eval (cmp a b false) p)
 
-def check (env : Environment) (limit : Nat) (name : Name) : Option Bool := do
+def check (env : Decls) (limit : Nat) (name : Name) : Option Bool := do
   let eval := run env limit
   let p := entry name
   let .test ``Nat.ble [a,b] ← eval both p | none
@@ -409,7 +409,7 @@ def check (env : Environment) (limit : Nat) (name : Name) : Option Bool := do
   guard (decide (eval [] Loop.literalCons = some Loop.literalFields))
   return pairs
 
-def detect? (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Option Bool := do
+def detect? (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Option Bool := do
   guard (arity == 0)
   let some (.defnInfo d) := env.find? name | none
   let .lam _ _ (.lam _ _ (.lam _ _ body _) _) _ := d.value | none
@@ -446,12 +446,12 @@ structure Plan where
   merge : Name
   body : Pattern
 
-def step (env : Environment) (limit : Nat) (s : Plan) (q : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (s : Plan) (q : Pattern) : Bool :=
   decide (run env limit Loop.zeroCase q = some (.call 4 [])) &&
   decide (run env limit (cmp s.ty s.one true) q = some (.call 4 [])) &&
   decide (run env limit (cmp s.ty s.one false) q = some (branch s.merge s.body s.ty s.half))
 
-def valid (env : Environment) (limit : Nat) (name : Name) (s : Plan) : Bool :=
+def valid (env : Decls) (limit : Nat) (name : Name) (s : Plan) : Bool :=
   s.ty.bounded 0 && s.body.bounded 0 && s.half.bounded 0 &&
   decide (run env limit [] s.one = some (.num 1)) &&
   decide (run env limit [] s.half = some (.op ``Nat.div [count s.ty, s.two])) &&
@@ -461,7 +461,7 @@ def valid (env : Environment) (limit : Nat) (name : Name) (s : Plan) : Bool :=
   decide (Loop.detect? env limit ``List.take 1 = some .take) &&
   decide (Loop.detect? env limit ``List.drop 1 = some .drop)
 
-def discover? (env : Environment) (limit : Nat) (name : Name) : Option Plan := do
+def discover? (env : Decls) (limit : Nat) (name : Name) : Option Plan := do
   let eval := run env limit
   let p := entry name
   let .test ``Nat.ble [.app (.app (.const ``List.length 1) ty) (.hole 4), b] ← eval Loop.succCase p | none
@@ -469,7 +469,7 @@ def discover? (env : Environment) (limit : Nat) (name : Name) : Option Plan := d
   let .op ``Nat.div [_,two] ← eval [] half | none
   return ⟨ty,b,half,two,m,g.replace Merge.rename⟩
 
-def detect? (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Option Bool := do
+def detect? (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Option Bool := do
   guard (arity == 0)
   let some (.defnInfo d) := env.find? name | none
   let .lam _ _ (.lam _ _ body _) _ := d.value | none
@@ -525,14 +525,14 @@ def miss (s : Search) (left : Bool) : Case :=
 def descend (left : Bool) (i : Nat) : Pattern :=
   if i == 0 then .hole 0 else .hole (if left then 6 else 7)
 
-def step (env : Environment) (limit : Nat) (s : Search) (body q : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (s : Search) (body q : Pattern) : Bool :=
   let eval := fun c => run env limit c q
   decide (eval s.leaf = some (.ctor ``Option.none [])) &&
   decide (eval s.hit = some (.ctor ``Option.some [.hole 3])) &&
   decide (eval (s.miss true) = some (.jump (body.replace (descend true)))) &&
   decide (eval (s.miss false) = some (.jump (body.replace (descend false))))
 
-def check (env : Environment) (limit : Nat) (name : Name) (s : Search) : Option Pattern := do
+def check (env : Decls) (limit : Nat) (name : Name) (s : Search) : Option Pattern := do
   let .jump p ← run env limit (s.miss true) (start name) | none
   let body := p.replace (fun i => if i == 0 then .hole 0 else .hole 1)
   guard (body.bounded 0)
@@ -541,7 +541,7 @@ def check (env : Environment) (limit : Nat) (name : Name) (s : Search) : Option 
   guard (decide (run env limit [] s.literal = some (.ctor s.node fields)))
   return body
 
-def detect? (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Option Search := do
+def detect? (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Option Search := do
   guard (arity == 0)
   let some (.defnInfo d) := env.find? name | none
   let .lam _ (.const ``Nat []) (.lam _ (.const ty []) (.app (.app _ (.bvar 0)) _) _) _ :=
@@ -569,11 +569,11 @@ def pair (xs ih : Pattern) : Head := .ctor ``PProd.mk [.app (.app (.hole 2) xs) 
 -- The first field applies the minor premise to a reconstructed list and the
 -- table of earlier results. The second field is that exact table, even when
 -- the minor premise does not use it.
-def step (env : Environment) (limit : Nat) (p tail : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (p tail : Pattern) : Bool :=
   decide (run env limit [Loop.nilInput] p = some (pair nil (.const ``PUnit.unit 1))) &&
   decide (run env limit [Loop.consInput] p = some (pair cons tail))
 
-def check (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
   name == ``List.brecOn.go && arity == 2 &&
   match run env limit [Loop.consInput] start, env.find? ``PProd.mk with
   | some (.ctor _ [_,t]), some (.ctorInfo info) =>
@@ -612,11 +612,11 @@ def pair (x ih : Pattern) : Head := .ctor ``PProd.mk [.app (.app (.hole 3) x) ih
 def use (child i : Nat) : Pattern :=
   if i < 4 then .hole i else if child = 4 ∨ i = 4 then .hole child else .stuck
 
-def step (env : Environment) (limit : Nat) (s : TreeRec) (q ih : Pattern) : Bool :=
+def step (env : Decls) (limit : Nat) (s : TreeRec) (q ih : Pattern) : Bool :=
   decide (run env limit s.empty q = some (pair (literal s.tip) (.const ``PUnit.unit 1))) &&
   decide (run env limit s.branch q = some (pair s.inner ih))
 
-def check (env : Environment) (limit : Nat) (name : Name) (s : TreeRec) : Bool :=
+def check (env : Decls) (limit : Nat) (name : Name) (s : TreeRec) : Bool :=
   let q := start name
   let eval := run env limit []
   match run env limit s.branch q with
@@ -632,7 +632,7 @@ def check (env : Environment) (limit : Nat) (name : Name) (s : TreeRec) : Bool :
     | _ => false
   | _ => false
 
-def detect? (env : Environment) (limit : Nat) (name : Name) (arity : Nat) : Option TreeRec := do
+def detect? (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Option TreeRec := do
   let .str (.str ty "brecOn") "go" := name | none
   guard (arity == 3)
   let some (.inductInfo info) := env.find? ty | none

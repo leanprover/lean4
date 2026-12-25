@@ -31,6 +31,25 @@ noncomputable def badString := transport wrongString
 noncomputable def badBytes := transport wrongBytes
 -- Neither propositional extensionality nor quotient soundness makes the endpoints convertible.
 noncomputable def propTransport := transport (and_true True)
+theorem sameQuot : Quot.mk (fun _ _ : List Nat => True) [1 + 1] = Quot.mk _ [2] := rfl
+noncomputable def quotTransport := transport sameQuot
+theorem sameSubtype : (⟨1 + 1, by decide⟩ : { n : Nat // n > 0 }) = ⟨2, by decide⟩ := rfl
+noncomputable def subtypeTransport := transport sameSubtype
+axiom hiddenProof : True
+theorem sameTrue : hiddenProof = True.intro := rfl
+noncomputable def trueTransport := Eq.rec (motive := fun _ _ => Bool) true sameTrue
+axiom mismatch : (⟨0, false⟩ : Σ _ : Nat, Bool) = ⟨0, true⟩
+noncomputable def badSigma := transport mismatch
+theorem sameArrow : (Fin (1 + 1) → Nat) = (Fin 2 → Nat) := rfl
+noncomputable def arrowTransport := Eq.rec (motive := fun _ _ => Bool) true sameArrow
+axiom differentDomain : (Fin 1 → Nat) = (Fin 2 → Nat)
+axiom differentRange : (Nat → Int) = (Nat → Nat)
+noncomputable def badDomain := Eq.rec (motive := fun _ _ => Bool) true differentDomain
+noncomputable def badRange := Eq.rec (motive := fun _ _ => Bool) true differentRange
+-- Computing the dependent quotient eliminator does not require comparing functions.
+noncomputable def quotFunction : Bool :=
+  Quot.rec (motive := fun _ : Quot (@Eq (Nat → Nat)) => Bool)
+    (fun f => f 2 == 3) (by intro a b h; subst b; rfl) (Quot.mk _ Nat.succ)
 noncomputable def badQuot := transport (Quot.sound (r := fun _ _ : Nat => True)
   (a := 0) (b := 1) trivial)
 noncomputable def opaqueTransport := transport (Eq.refl unknownBool)
@@ -47,6 +66,11 @@ def shadowing := (fun x : Nat => (fun y : Nat => x - y == 1) 3) 4
 def pairProj := (unknownBool, true).2
 def appliedProj := ((fun x : Nat => x + 1), false).1 2 == 3
 noncomputable def boolCases := Bool.rec (motive := fun _ => Bool) false true true
+def pairOfSorts : PSigma (fun _ : Nat => Nat) := ⟨7, 11⟩
+noncomputable def pairCases := PSigma.rec (motive := fun _ => Bool) (fun x y => x < y) pairOfSorts
+set_option linter.defProp false in
+def pairOfProofs : PSigma (fun _ : True => True) := ⟨trivial, trivial⟩
+noncomputable def proofCases := PSigma.rec (motive := fun _ => Bool) (fun _ _ => true) pairOfProofs
 def natCases := Nat.rec (motive := fun _ => Bool) false (fun _ x => !x) 5
 def listCases := ([1, 2, 3].map (· + 1)).sum == 9
 def decision := decide (∀ n < 4, n + 1 ≤ 4)
@@ -85,6 +109,18 @@ def separateCalls (x : Nat) := let y := x + 1; y + y
 def separate := separateCalls 5 == separateCalls 6
 def hugePow := Nat.beq (Nat.pow 3 4294967296) 0
 def hugeShift := Nat.beq (Nat.shiftLeft 1 4294967296) 0
+open Nat.Internal.Linear in
+noncomputable def polyCancel : Bool :=
+  let c : ExprCnstr := ⟨false, .add (.add (.var 1) (.var 0)) (.num 1), .var 2⟩
+  let d : ExprCnstr := ⟨false, .add (.add (.var 0) (.var 1)) (.num 1), .var 2⟩
+  c.toNormPoly_k.beq'_k d.toPoly_k
+
+open Nat.Internal.Linear in
+noncomputable def polyValid : Bool :=
+  let s : Nat.Internal.Linear.Expr := .add (.add (.add (.num 1) (.var 1)) (.var 2)) (.var 3)
+  let c : ExprCnstr := ⟨false, .add s (.num 1), .add (.add s (.num 1)) (.num 1)⟩
+  c.toNormPoly_k.isValid_k
+
 def bitOps := Nat.ble (Nat.xor (Nat.land 15 3) (Nat.lor 4 1)) 5
 
 run_meta do
@@ -104,10 +140,10 @@ run_meta do
     let r := Kernel.Nbe.Spec.evalBool kenv e 1500
     unless r == expected do throwError "expected {expected}, got {r} by substitution for {e}"
   for n in [``Bool.true, ``lazyBranch, ``higherOrder, ``shadowing, ``pairProj, ``appliedProj,
-      ``boolCases, ``natCases, ``listCases, ``decision, ``bigNat, ``divZero, ``subZero,
+      ``boolCases, ``pairCases, ``proofCases, ``natCases, ``listCases, ``decision, ``bigNat, ``divZero, ``subZero,
       ``bigPow, ``shift, ``bytes, ``utf8, ``utf8List, ``emptyBytes, ``byteList, ``stringNe,
       ``byteCases, ``quotYes, ``setYes, ``transported, ``builtSize, ``builtGet, ``opaqueTransport,
-      ``proofTransport] do
+      ``proofTransport, ``quotTransport, ``subtypeTransport, ``trueTransport, ``arrowTransport, ``quotFunction] do
     checkSmall (mkConst n) .true
   checkSmall (mkApp (mkConst ``sharedLet) (mkNatLit 6)) .true
   for n in [``Bool.false, ``logicalFalse, ``rejected, ``bitOps, ``stringEq, ``quotNo, ``mapNo,
@@ -115,7 +151,7 @@ run_meta do
     checkSmall (mkConst n) .false
   for e in [mkConst ``unknownBool, mkConst ``unknownQuot, mkConst ``quotUnknown,
       mkConst ``badNat, mkConst ``badTag, mkConst ``badField, mkConst ``badString, mkConst ``badBytes,
-      mkConst ``propTransport, mkConst ``badQuot,
+      mkConst ``propTransport, mkConst ``badQuot, mkConst ``badSigma, mkConst ``badDomain, mkConst ``badRange,
       mkConst ``hiddenTransport, mkConst ``hugePow, mkConst ``hugeShift,
       mkNatLit 5, mkBVar 0, mkFVar ⟨`x⟩, mkMVar ⟨`m⟩, mkConst ``Bool.true [.mvar ⟨`u⟩],
       mkApp (mkConst ``Bool.true) (mkConst ``Bool.true), .proj ``Bool 0 (mkConst ``Bool.true)] do
@@ -142,6 +178,8 @@ run_meta do
     unless Kernel.Nbe.evalBool kenv (mkConst ``decision) (fuel := fuel) == .undef do
       throwError "expected to run out of fuel at {fuel}"
   check (mkConst ``separate) .false
+  check (mkConst ``polyCancel) .true
+  check (mkConst ``polyValid) .true
   for n in [``sharedDiv, ``sharedLog, ``sharedSet] do
     let e := mkConst n
     unless Kernel.Nbe.evalBool kenv e 250000 == .true do
@@ -166,31 +204,35 @@ run_meta do
   unless aux.value.appArg!.isAppOfArity ``nbeReduce 2 do
     throwError "missing NbE hint"
   let falseCases ← [``unknownBool, ``logicalFalse, ``separate, ``mapNo, ``quotNo, ``stringEq,
-      ``badNat, ``badTag, ``badField, ``badString, ``badBytes, ``propTransport, ``badQuot].mapM
+      ``badNat, ``badTag, ``badField, ``badString, ``badBytes, ``propTransport, ``badQuot,
+      ``badSigma, ``badDomain, ``badRange].mapM
     fun n => mkEq (mkConst n) (mkConst ``Bool.true)
   for p in mkConst ``False :: falseCases do
     let d ← mkDecide p
     let eq ← mkEq d (mkConst ``Bool.true)
-    let h := mkApp2 (mkConst ``nbeReduce [0]) eq reflBoolTrue
-    let value := mkApp3 (mkConst ``of_decide_eq_true) p d.appArg! h
-    let decl := Declaration.thmDecl { name := `bad, levelParams := [], type := p, value }
-    if (env.toKernelEnv.addDeclCore 0 0 decl none).isOk then
-      throwError "the kernel accepted {p}"
+    for hint in [``id, ``nbeReduce] do
+      let h := mkApp2 (mkConst hint [0]) eq reflBoolTrue
+      let value := mkApp3 (mkConst ``of_decide_eq_true) p d.appArg! h
+      let decl := Declaration.thmDecl { name := `bad, levelParams := [], type := p, value }
+      if (env.toKernelEnv.addDeclCore 0 0 decl none).isOk then
+        throwError "the kernel accepted {p} using {hint}"
 
--- Only the hinted proof should avoid unfolding the decision procedure in the C++ checker.
+theorem otherRefl : true = true := rfl
+
+-- The two decide hints avoid unfolding the decision procedure in the C++ checker.
 run_meta do
   let env := ((← getEnv).toKernelEnv.enableDiag true).resetDiag
   let p := mkConst ``True
   let d ← mkDecide p
   let eq ← mkEq d (mkConst ``Bool.true)
-  for hint in [``id, ``nbeReduce] do
-    let h := mkApp2 (mkConst hint [0]) eq reflBoolTrue
+  for (hint, proof) in [(``id, reflBoolTrue), (``nbeReduce, reflBoolTrue), (``id, mkConst ``otherRefl)] do
+    let h := mkApp2 (mkConst hint [0]) eq proof
     let value := mkApp3 (mkConst ``of_decide_eq_true) p d.appArg! h
     let decl := Declaration.thmDecl { name := `checked, levelParams := [], type := p, value }
     let checked ← ofExceptKernelException (env.addDeclCore 0 0 decl none)
-    let fast := hint == ``nbeReduce && (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
+    let fast := proof == reflBoolTrue && (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
     if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == fast then
-      throwError "unexpected reduction path for {hint}"
+      throwError "unexpected reduction path for {h}"
   let eq ← mkEq (mkConst ``bigNat) (mkConst ``Bool.true)
   let value := mkApp2 (mkConst ``nbeReduce [0]) eq reflBoolTrue
   let decl := Declaration.thmDecl { name := `checked, levelParams := [], type := eq, value }
@@ -203,10 +245,11 @@ run_meta do
   let p := mkConst ``True
   let d ← mkDecide p
   let eq ← mkEq d (mkConst ``Bool.false)
-  let h := mkApp2 (mkConst ``nbeReduce [0]) eq reflBoolTrue
-  let decl := Declaration.thmDecl { name := `wrongRhs, levelParams := [], type := eq, value := h }
-  if ((← getEnv).toKernelEnv.addDeclCore 0 0 decl none).isOk then
-    throwError "the hint bypassed a mismatch on the right-hand side"
+  for hint in [``id, ``nbeReduce] do
+    let h := mkApp2 (mkConst hint [0]) eq reflBoolTrue
+    let decl := Declaration.thmDecl { name := `wrongRhs, levelParams := [], type := eq, value := h }
+    if ((← getEnv).toKernelEnv.addDeclCore 0 0 decl none).isOk then
+      throwError "{hint} bypassed a mismatch on the right-hand side"
 
 -- Cutsat inlines the polynomial and variable indices. The context can still be open.
 open Int.Internal.Linear (Poly of_var_eq_mul of_var_eq_mul_cert) in

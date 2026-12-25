@@ -18,11 +18,16 @@ The optimized evaluator implements the reduction rules of `Lean.Kernel.Nbe.Machi
 It fuses sequences of reductions, uses compiled constants from `Lean.Kernel.Nbe.Compiler`,
 and allocates cache slots only as needed. See `Lean.Kernel.NbeProofs` for correctness.
 
-Set `LEAN_KERNEL_NBE=on` to try the evaluator on `decide +kernel` proofs and on
-`eagerReduce` arguments of type `true = true` checked against `e = true`. The Boolean
-`e` must be closed, possibly after one pass substituting visible local let-definitions.
-Set `LEAN_KERNEL_NBE=check` to compare each definite answer with kernel WHNF on the
-original expression and check the proof as usual.
+Set `LEAN_KERNEL_NBE=on` to try the evaluator during elaboration of `by decide`.
+It respects the elaborator's transparency and numeral limits and falls back to
+ordinary reduction on an inconclusive result. The kernel recognizes the existing
+`@id (decide p = true) (Eq.refl true)` proof and the `nbeReduce` hint emitted by
+`decide +kernel`.
+
+The kernel also tries the evaluator on `eagerReduce` arguments of type `true = true`
+checked against `e = true`. The Boolean `e` must be closed, possibly after substituting
+visible local let-definitions. Set `LEAN_KERNEL_NBE=check` to compare results with
+ordinary reduction in the elaborator and kernel and check the proof as usual.
 The default is `off`. The standalone checker also accepts `--no-nbe` to disable both modes.
 -/
 
@@ -383,7 +388,7 @@ where
 end Fast
 
 /-- Evaluate a closed Boolean. Unsupported reductions and fuel exhaustion give `.undef`. -/
-public def evalBool (env : Environment) (e : Expr) (fuel := 10000000)
+public def evalBool (env : Decls) (e : Expr) (fuel := 10000000)
     (maxBytes := 134217728) (cacheSize := 8192) : LBool :=
   if closed e then
     observe (Fast.execute (m := Id) ⟨env, maxBytes⟩ (fun _ => true) cacheSize fuel fuel
@@ -401,14 +406,19 @@ def checkSystem (n : Nat) : BaseIO Bool :=
 def kernelFuel := 400000000
 def kernelCacheSize := fixedSlots + recentSlots + 16000000 + 1
 
-set_option compiler.exportBorrowAnnotation true in
-@[export lean_kernel_nbe_eval_bool]
-def evalBoolForKernel (env : @& Environment) (e : @& Expr) (maxBytes : USize) : BaseIO LBool := do
+/-- Poll for cancellation or exhaustion of the caller's resource budget during evaluation. -/
+public def evalBoolWith (env : Decls) (e : Expr) (maxBytes : USize)
+    (check : Nat → BaseIO Bool) : BaseIO LBool := do
   unless closed e do return .undef
   let size := kernelCacheSize
-  return observe (← Fast.execute ⟨env, maxBytes.toNat⟩ checkSystem size
+  return observe (← Fast.execute ⟨env, maxBytes.toNat⟩ check size
     kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil
     (Fast.initial size) (Fast.emptyTable _) 1)
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_kernel_nbe_eval_bool]
+def evalBoolForKernel (env : @& Environment) (e : @& Expr) (maxBytes : USize) : BaseIO LBool :=
+  evalBoolWith env e maxBytes checkSystem
 
 -- A table is tied to one immutable environment and numeral limit. The binding
 -- cache and fresh counter are local to each reduction.

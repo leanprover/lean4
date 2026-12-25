@@ -93,6 +93,12 @@ theorem sim_ordinary (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
     simp [args.length] at h
     simp only [h, beq_self_eq_true, ↓reduceIte]
     exact .pure (.ctor (args.drop _))
+  case inductInfo i =>
+    split <;> try exact .stuck
+    rename_i h
+    simp only [args.length] at h
+    simp only [h, ↓reduceIte]
+    exact .pure (.type args)
   case recInfo r => exact sim_recursor r args
   case quotInfo q =>
     cases q.kind <;> try exact .stuck
@@ -185,6 +191,13 @@ theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args 
     · rename_i c hi
       exact .applyClosure (locals.bound i c hi) args
     · exact .stuck
+  case forallE _ d b _ _ _ =>
+    split <;> try exact .stuck
+    rename_i h
+    apply Sim.step
+    have he : ts.isEmpty = cs.isEmpty := by cases args <;> rfl
+    simp only [Spec.step, he, h, read_push _ _ locals.closed]
+    exact .pure (.type (.cons (locals.close d) (.cons ((locals.push (.term w (.sort .zero))).close b) .nil)))
   case const name us => exact .step (sim_constant hw name us.length args)
   case lit l =>
     cases l <;> cases args <;> try exact .stuck
@@ -357,7 +370,7 @@ end Soundness
 
 open Soundness
 
-variable {env : Environment} {e : Expr} {fuel maxBytes cacheSize : Nat} {r : LBool}
+variable {env : Decls} {e : Expr} {fuel maxBytes cacheSize : Nat} {r : LBool}
 
 theorem Machine.evalBool_eventually (h : Machine.evalBool env e fuel maxBytes cacheSize = r)
     (hr : r ≠ .undef) : ∃ k, ∀ n ≥ k, Spec.evalBool env e n maxBytes = r := by
@@ -400,14 +413,19 @@ public theorem evalBool_sound (h : evalBool env e fuel maxBytes cacheSize = r)
   exact Machine.evalBool_sound h hr
 
 /-- Polling can interrupt the exported evaluator, but cannot change a definite answer. -/
-theorem evalBoolForKernel_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
-    (h : (evalBoolForKernel env e max s).val = r) (hr : r ≠ .undef) :
+public theorem evalBoolWith_sound {check : Nat → BaseIO Bool} {max : USize} {s : ST.Internal.Void IO.RealWorld}
+    (h : (evalBoolWith env e max check s).val = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n max.toNat = r := by
-  rcases evalBoolForKernel_refines env e max s with stop | ok
+  rcases evalBoolWith_refines env e max check s with stop | ok
   · exact False.elim (hr (h.symm.trans stop))
   · exact Machine.evalBool_sound (ok.symm.trans h) hr
 
-theorem evalBoolCached_sound {max : USize} {ref : CodeCache env max}
+theorem evalBoolForKernel_sound {env : Environment} {max : USize} {s : ST.Internal.Void IO.RealWorld}
+    (h : (evalBoolForKernel env e max s).val = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool env e n max.toNat = r :=
+  evalBoolWith_sound (env := env) (check := checkSystem) h hr
+
+theorem evalBoolCached_sound {env : Environment} {max : USize} {ref : CodeCache env max}
     {s : ST.Internal.Void IO.RealWorld}
     (h : (evalBoolCached env e max ref s).val = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n max.toNat = r := by

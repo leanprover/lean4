@@ -32,6 +32,8 @@ static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
 static name * g_nbe_reduce   = nullptr;
+static expr * g_id_prop      = nullptr;
+static expr * g_refl_true    = nullptr;
 static expr * g_decide       = nullptr;
 static expr * g_eq_bool      = nullptr;
 static nbe_eval_fn g_eval_bool = nullptr;
@@ -215,6 +217,15 @@ void set_nbe_evaluator(nbe_eval_fn eval) {
         g_eval_bool = eval;
 }
 
+// Lean.Elab.Tactic.NbeMode has tags off = 0, on = 1, check = 2.
+extern "C" LEAN_EXPORT uint8_t lean_kernel_nbe_mode() {
+    return !g_eval_bool || g_disable_nbe ? 0 : g_check_nbe ? 2 : 1;
+}
+
+extern "C" LEAN_EXPORT size_t lean_kernel_nbe_max_bytes() {
+    return g_nat_max_size;
+}
+
 extern "C" LEAN_EXPORT obj_res lean_kernel_disable_nbe() {
     g_disable_nbe = true;
     return lean_box(0);
@@ -230,6 +241,14 @@ extern "C" LEAN_EXPORT uint8_t lean_kernel_nbe_poll() {
     } catch (throwable const &) {
         return 0;
     }
+}
+
+// Ordinary decide uses @id (decide p = true) (Eq.refl true). The type
+// comparison in try_nbe checks the decision procedure and both equalities.
+static bool is_decide_hint(expr const & e) {
+    if (!is_app(app_fn(e))) return false;
+    expr const & f = app_fn(app_fn(e));
+    return is_const(f, *g_nbe_reduce) || (f == *g_id_prop && app_arg(e) == *g_refl_true);
 }
 
 bool type_checker::try_nbe(expr const & inferred, expr const & expected, bool eager) {
@@ -248,9 +267,9 @@ bool type_checker::try_nbe(expr const & inferred, expr const & expected, bool ea
     if (lhs == t || app_arg(expected) != t || inferred != mk_app(*g_eq_bool, t, t))
         return false;
     expr d = lhs;
-    if (eager && has_fvar(lhs)) {
-        // Ring proofs share closed polynomials via lets. One zeta pass suffices for
-        // these inputs. get_value hides the values of nondependent lets (have).
+    if (has_fvar(lhs)) {
+        // Decision procedures and ring proofs can share inputs via lets.
+        // get_value hides the values of nondependent lets (have).
         d = replace_tpl(lhs, [&](expr const & e, unsigned) {
             check_system("kernel NbE", true);
             if (is_fvar(e)) {
@@ -306,8 +325,7 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
             expr a_type = infer_type_core(arg, false);
             expr d_type = instantiate_rev(binding_domain(f_type), args);
             bool eager = is_eager_reduce(arg);
-            bool nbe = g_eval_bool && (eager || (is_app(app_fn(app)) && is_const(app_fn(app_fn(app)), *g_nbe_reduce))) &&
-                try_nbe(a_type, d_type, eager);
+            bool nbe = g_eval_bool && (eager || is_decide_hint(app)) && try_nbe(a_type, d_type, eager);
             flet<bool> scope(m_eager_reduce, m_eager_reduce || eager);
             if (!nbe && !is_def_eq(a_type, d_type))
                 throw app_type_mismatch_exception(env(), m_lctx, app, instantiate_rev(f_type, args), a_type);
@@ -1459,6 +1477,10 @@ void initialize_type_checker() {
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
     g_nbe_reduce   = new name{"nbeReduce"};
+    g_id_prop      = new expr(mk_const("id", {mk_level_zero()}));
+    mark_persistent(g_id_prop->raw());
+    g_refl_true    = new expr(mk_app(mk_const({"Eq", "refl"}, {mk_level_one()}), mk_const("Bool"), mk_const(*g_bool_true)));
+    mark_persistent(g_refl_true->raw());
     g_decide       = new_persistent_expr_const({"Decidable", "decide"});
     g_eq_bool      = new expr(mk_app(mk_const("Eq", {mk_level_one()}), mk_const("Bool")));
     mark_persistent(g_eq_bool->raw());
@@ -1493,6 +1515,8 @@ void finalize_type_checker() {
     delete g_bool_true;
     delete g_eager_reduce;
     delete g_nbe_reduce;
+    delete g_id_prop;
+    delete g_refl_true;
     delete g_decide;
     delete g_eq_bool;
     delete g_string;

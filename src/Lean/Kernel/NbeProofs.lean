@@ -737,7 +737,7 @@ theorem Fast.execute_eq (ctx : Context) (n : Nat) (a : Action) (size : Nat) :
   exact execute_correct (m := Id) ctx (fun _ => true) (fun _ r => r) size (fun v r => expandResult size v = r)
     (fun _ => rfl) (fun _ _ => rfl) (fun _ _ _ h => h) n n a .nil (initial size) (emptyTable ctx) 1 (Nat.le_refl n)
 
-public theorem evalBool_eq_machine (env : Environment) (e : Expr) (fuel maxBytes : Nat)
+public theorem evalBool_eq_machine (env : Decls) (e : Expr) (fuel maxBytes : Nat)
     (cacheSize := 8192) :
     evalBool env e fuel maxBytes cacheSize = Machine.evalBool env e fuel maxBytes cacheSize := by
   unfold evalBool Machine.evalBool
@@ -767,13 +767,13 @@ theorem Fast.execute_refines (ctx : Context) (check : Nat → BaseIO Bool) (n : 
   | true => exact h (check i s).state
 
 /-- Resource checks may cause the exported evaluator to decline a reduction. -/
-theorem evalBoolForKernel_refines (env : Environment) (e : Expr) (maxBytes : USize)
+theorem evalBoolWith_refines (env : Decls) (e : Expr) (maxBytes : USize) (check : Nat → BaseIO Bool)
     (s : ST.Internal.Void IO.RealWorld) :
-    (evalBoolForKernel env e maxBytes s).val = .undef ∨
-    (evalBoolForKernel env e maxBytes s).val =
+    (evalBoolWith env e maxBytes check s).val = .undef ∨
+    (evalBoolWith env e maxBytes check s).val =
       Machine.evalBool env e kernelFuel maxBytes.toNat kernelCacheSize := by
   rw [← evalBool_eq_machine env e kernelFuel maxBytes.toNat kernelCacheSize]
-  unfold evalBoolForKernel evalBool
+  unfold evalBoolWith evalBool
   cases closed e with
   | false => exact .inl rfl
   | true =>
@@ -782,7 +782,7 @@ theorem evalBoolForKernel_refines (env : Environment) (e : Expr) (maxBytes : USi
       rhs
       rhs
       rw [← Fast.observe_expand kernelCacheSize, Fast.execute_eq]
-    rcases Fast.execute_refines ⟨env, maxBytes.toNat⟩ checkSystem kernelFuel
+    rcases Fast.execute_refines ⟨env, maxBytes.toNat⟩ check kernelFuel
         (.eval (.mk e #[]) []) kernelCacheSize (Fast.emptyTable _) (fun _ r => pure r)
         (fun _ _ _ => rfl) s with h | h
     · rw [Fast.execute, h]

@@ -16,13 +16,29 @@ depth. The interpreter is intended for reasoning and small examples. It bounds c
 numerals but accepts literal inputs and predecessors directly.
 -/
 
-namespace Lean.Kernel.Nbe.Spec
+namespace Lean.Kernel.Nbe
+
+/-- Kernel checking uses the full environment. Elaboration can restrict lookup to
+visible, transparent declarations without waiting for unrelated asynchronous proofs. -/
+public inductive Decls where
+  | kernel (env : Environment)
+  | custom (lookup : Name → Option ConstantInfo) (maxExponent maxShift : Nat)
+
+public instance : Coe Environment Decls := ⟨.kernel⟩
+
+@[inline] def Decls.find? (decls : Decls) (n : Name) : Option ConstantInfo :=
+  match decls with
+  | .kernel env => env.find? n
+  | .custom lookup .. => lookup n
+
+namespace Spec
 
 -- Keep only computational syntax. Byte lists represent the data of byte array literals.
 inductive Term where
   | var (i : Nat)
   | app (f x : Term)
   | lam (body : Term)
+  | pi (dependent : Bool) (dom body : Term)
   | const (name : Name) (arity : Nat)
   | lit (v : Literal)
   | proj (s : Name) (i : Nat) (e : Term)
@@ -34,6 +50,7 @@ def read (e : Expr) (depth : Nat) (free : Nat → Term) : Term :=
   | .bvar i => if i < depth then .var i else free (i - depth)
   | .app f x => .app (read f depth free) (read x depth free)
   | .lam _ _ b _ => .lam (read b (depth+1) free)
+  | .forallE _ d b _ => .pi (b.hasLooseBVar 0) (read d depth free) (read b (depth+1) free)
   | .letE _ _ x b _ => .app (.lam (read b (depth+1) free)) (read x depth free)
   | .const n us => .const n us.length
   | .lit v => .lit v
@@ -49,6 +66,7 @@ def subst (body : Term) (x : Term) (depth := 0) : Term :=
   | .var i => if i == depth then x else .var i
   | .app f a => .app (subst f x depth) (subst a x depth)
   | .lam b => .lam (subst b x (depth+1))
+  | .pi dep a b => .pi dep (subst a x depth) (subst b x (depth+1))
   | .proj s i e => .proj s i (subst e x depth)
   | e => e
 
@@ -57,6 +75,9 @@ inductive Value where
   | str (s : String)
   | bytes (b : ByteArray)
   | quot (x : Term)
+  -- Only nondependent arrows (none) and monomorphic inductives retain enough
+  -- information to compare types after erasure of universes.
+  | type (head : Option Name) (args : List Term)
   | ctor (name : Name) (fields : List Term)
 
 abbrev Eval := Term → List Term → Option Value
@@ -76,23 +97,44 @@ def binary (op : Nat → Nat → Option Value) (eval : Eval) (args : List Term) 
   let .nat b ← eval y [] | none
   op a b
 
--- Constructor parameters are fixed by the common type of the two endpoints.
--- A trailing proof (e.g. Fin.isLt) is irrelevant once the earlier fields agree.
-def dataFields (env : Environment) (ctor : Name) (size : Nat) : Nat := Id.run do
+def returnsProp (type : Expr) (arity : Nat) : Bool :=
+  type.getForallBodyMaxDepth arity matches .sort .zero
+
+def propConst (env : Decls) (n : Name) (arity : Nat) : Bool :=
+  (env.find? n).any fun info => returnsProp info.type arity
+
+-- The predicate in a proof field such as Subtype.property can be a parameter
+-- of the constructor. Its binder is counted from the current field, not the result.
+def proofField (env : Decls) (type : Expr) (field : Nat) : Bool := Id.run do
+  let .forallE _ dom _ _ := type.getForallBodyMaxDepth field | return false
+  match dom.getAppFn with
+  | .const n _ => return propConst env n dom.getAppNumArgs
+  | .bvar i =>
+    if i ≥ field then return false
+    let .forallE _ pred _ _ := type.getForallBodyMaxDepth (field - i - 1) | return false
+    return returnsProp pred dom.getAppNumArgs
+  | _ => return false
+
+-- Parameters are fixed by the common type. Once earlier fields agree, any
+-- trailing proofs have convertible types and can be skipped by proof irrelevance.
+def dataFields (env : Decls) (ctor : Name) (size : Nat) : Nat := Id.run do
   if size == 0 then return 0
   let some (.ctorInfo c) := env.find? ctor | return size
-  let .forallE _ dom _ _ := c.type.getForallBodyMaxDepth (c.numParams + size - 1) | return size
-  let .const n _ := dom.getAppFn | return size
-  let some info := env.find? n | return size
-  let .sort .zero := info.type.getForallBodyMaxDepth dom.getAppNumArgs | return size
-  return size - 1
+  return countData c size
+where
+  countData (c : ConstructorVal) : Nat → Nat
+    | 0 => 0
+    | i+1 => if proofField env c.type (c.numParams + i) then countData c i else i+1
 
 -- Compare fully evaluated data only. Erased terms have lost their types and
 -- universe arguments, so equality of their syntax would not justify K.
-def compareHead (env : Environment) : Value → Value → Option (List Term × List Term)
+def compareHead (env : Decls) : Value → Value → Option (List Term × List Term)
   | .nat x, .nat y => if x == y then some ([], []) else none
   | .str x, .str y => if x == y then some ([], []) else none
   | .bytes x, .bytes y => if x == y then some ([], []) else none
+  -- Compare representatives by conversion. The quotient relation alone does not suffice.
+  | .quot x, .quot y => some ([x], [y])
+  | .type n xs, .type m ys => if n == m then some (xs, ys) else none
   | .ctor c xs, .ctor d ys =>
     if c == d && xs.length == ys.length then
       let n := dataFields env c xs.length
@@ -100,7 +142,7 @@ def compareHead (env : Environment) : Value → Value → Option (List Term × L
     else none
   | _, _ => none
 
-def sameData (env : Environment) (eval : Eval) : Nat → List Term → List Term → Bool
+def sameData (env : Decls) (eval : Eval) : Nat → List Term → List Term → Bool
   | _, [], [] => true
   | n+1, x::xs, y::ys =>
     match eval x [], eval y [] with
@@ -121,29 +163,63 @@ def maxDataChecks := 65536
 
 -- Adding Quot checks the types of Eq and its sole constructor (kernel/quot.cpp).
 -- Also check the constructor name and argument layout used by the shortcut.
-def hasEqRec (env : Environment) : Bool := Id.run do
+def hasEqRec (env : Decls) : Bool := Id.run do
   let some (.quotInfo _) := env.find? ``Quot | return false
   let some (.recInfo r) := env.find? ``Eq.rec | return false
   let [rule] := r.rules | return false
   return r.k && !r.isUnsafe && r.levelParams.length == 2 && r.numParams == 2 &&
     r.numMotives == 1 && r.numMinors == 1 && r.numIndices == 1 && rule.ctor == ``Eq.refl
 
--- Explicit reflexivity and equality between two proofs of the same equality
+def Term.isProp (env : Decls) : Term → Nat → Bool
+  | .const n _, k => propConst env n k
+  | .app f _, k => f.isProp env (k+1)
+  | _, _ => false
+
+-- Quot.rec transports along (Quot.lift (Quot.indep f) _ q).1 = q.
+-- When q reduces to Quot.mk _ a, both sides reduce to Quot.mk _ a, even
+-- for function-valued representatives. Check the equation and both definitions
+-- in the supplied environment before using the computation rule.
+def hasQuotTransport (env : Decls) : Bool := Id.run do
+  let some thm := env.find? ``Quot.liftIndepPr1 | return false
+  let eq := thm.type.getForallBodyMaxDepth 6
+  unless eq.isAppOfArity ``Eq 3 && eq.appArg! == .bvar 0 do return false
+  let lhs := eq.appFn!.appArg!
+  unless lhs.isAppOfArity ``PSigma.fst 3 do return false
+  let lift := lhs.appArg!
+  unless lift.isAppOfArity ``Quot.lift 6 && lift.appArg! == .bvar 0 &&
+    (lift.getArg! 3 6).isAppOfArity ``Quot.indep 4 do return false
+  let some (.defnInfo fst) := env.find? ``PSigma.fst | return false
+  unless fst.safety == .safe && fst.value.getNumHeadLambdas == 3 &&
+    fst.value.getLambdaBody == .proj ``PSigma 0 (.bvar 0) do return false
+  let some (.defnInfo f) := env.find? ``Quot.indep | return false
+  let pair := f.value.getLambdaBody
+  unless f.safety == .safe && f.value.getNumHeadLambdas == 5 &&
+    pair.isAppOfArity ``PSigma.mk 4 do return false
+  let some (.ctorInfo c) := env.find? ``PSigma.mk | return false
+  let x := pair.appFn!.appArg!
+  return c.induct == ``PSigma && c.numParams == 2 && c.numFields == 2 &&
+    x.isAppOfArity ``Quot.mk 3 && x.appArg! == .bvar 0
+
+def isQuot (eval : Eval) (y : Term) : Bool :=
+  eval y [] matches some (.quot _)
+
+-- Explicit reflexivity and equality between two proofs of the same proposition
 -- need no evaluation of the endpoints.
-def eqRec (env : Environment) (eval : Eval) (args : List Term) : Option Value := do
+def eqRec (env : Decls) (eval : Eval) (args : List Term) : Option Value := do
   let ty::x::_::refl::y::pf::extra := args | none
-  guard (pf.isAppOfArity ``Eq.refl 2 || ty.isAppOfArity ``Eq 3 ||
+  guard (pf.isAppOfArity ``Eq.refl 2 || ty.isProp env 0 ||
+    (pf.isAppOfArity ``Quot.liftIndepPr1 6 && hasQuotTransport env && isQuot eval y) ||
     sameData env eval maxDataChecks [x] [y])
   eval refl extra
 
 -- Unfold the ordinary definition when the argument is a constructed byte array.
-def unfoldBytes (env : Environment) (eval : Eval) (name : Name) (args : List Term) :
+def unfoldBytes (env : Decls) (eval : Eval) (name : Name) (args : List Term) :
     Option Value := do
   let some (.defnInfo d) := env.find? name | none
   guard (d.safety == .safe && d.levelParams.isEmpty)
   eval (term d.value) args
 
-def primitive? (env : Environment) (limit : Nat) (n : Name) (arity : Nat) :
+def primitive? (env : Decls) (limit : Nat) (n : Name) (arity : Nat) :
     Option (Eval → List Term → Option Value) :=
   match n, arity with
   | ``Nat.zero, 0 => some fun _ args => if args.isEmpty then some (.nat 0) else none
@@ -200,16 +276,21 @@ def branch (eval : Eval) (r : RecursorVal) (args : List Term)
   guard (rule.nfields == fields.length)
   eval (term rule.rhs) (args.take r.getFirstIndexIdx ++ fields ++ args.drop (r.getMajorIdx + 1))
 
-def recursor (env : Environment) (eval : Eval) (r : RecursorVal) (args : List Term) :
+-- For a structure with eta, the kernel can expand the major to its constructor
+-- and project its fields even when the structure lives in Prop.
+def canReduceRec (r : RecursorVal) (ind : InductiveVal) (u : Level) : Bool :=
+  !r.k && ind.hasLargeElim && (u.isNeverZero || ind.hasEta)
+
+def recursor (env : Decls) (eval : Eval) (r : RecursorVal) (args : List Term) :
     Option Value := do
   let major ← args[r.getMajorIdx]?
   let some (.inductInfo ind) := env.find? r.getMajorInduct | none
   let .sort u := ind.type.getForallBody | none
-  guard (!r.k && ind.hasLargeElim && u.isNeverZero)
+  guard (canReduceRec r ind u)
   let (ctor, fields) ← unpack ind (← eval major [])
   branch eval r args ctor fields
 
-def constant (env : Environment) (limit : Nat) (eval : Eval) (n : Name) (arity : Nat)
+def constant (env : Decls) (limit : Nat) (eval : Eval) (n : Name) (arity : Nat)
     (args : List Term) : Option Value := do
   if let some op := primitive? env limit n arity then return ← op eval args
   let info ← env.find? n
@@ -221,6 +302,9 @@ def constant (env : Environment) (limit : Nat) (eval : Eval) (n : Name) (arity :
   | .ctorInfo c =>
     guard (args.length == c.numParams + c.numFields)
     return .ctor n (args.drop c.numParams)
+  | .inductInfo i =>
+    guard (arity == 0 && args.length == i.numParams + i.numIndices)
+    return .type (some n) args
   | .recInfo r => recursor env eval r args
   | .quotInfo q =>
     match q.kind, args with
@@ -231,7 +315,7 @@ def constant (env : Environment) (limit : Nat) (eval : Eval) (n : Name) (arity :
     | _, _ => none
   | _ => none
 
-def project (env : Environment) (eval : Eval) (s : Name) (i : Nat) (args : List Term) :
+def project (env : Decls) (eval : Eval) (s : Name) (i : Nat) (args : List Term) :
     Value → Option Value
   | .str t =>
     if s == ``String && i == 0 && args.isEmpty then some (.bytes t.toUTF8) else none
@@ -245,13 +329,15 @@ def project (env : Environment) (eval : Eval) (s : Name) (i : Nat) (args : List 
     eval (← fields[i]?) args
   | _ => none
 
-def step (env : Environment) (limit : Nat) (eval : Eval) (e : Term) (args : List Term) :
+def step (env : Decls) (limit : Nat) (eval : Eval) (e : Term) (args : List Term) :
     Option Value :=
   match e with
   | .app f x => eval f (x :: args)
   | .lam b => match args with
     | x :: xs => eval (subst b x) xs
     | [] => none
+  | .pi dep a b =>
+    if dep || !args.isEmpty then none else some (.type none [a, subst b .stuck])
   | .const n arity => constant env limit eval n arity args
   | .proj s i e => (eval e []).bind (project env eval s i args)
   | .lit (.natVal n) => if args.isEmpty then some (.nat n) else none
@@ -265,7 +351,7 @@ def step (env : Environment) (limit : Nat) (eval : Eval) (e : Term) (args : List
     else some (.ctor ``List.nil [])
   | _ => none
 
-def eval (env : Environment) (limit : Nat) : Nat → Eval
+def eval (env : Decls) (limit : Nat) : Nat → Eval
   | 0 => fun _ _ => none
   | fuel+1 => step env limit (eval env limit fuel)
 
@@ -275,9 +361,10 @@ def observe : Option Value → LBool
   | _ => .undef
 
 /-- Evaluate by direct substitution with a recursion depth bound. -/
-public def evalBool (env : Environment) (e : Expr) (fuel : Nat)
+public def evalBool (env : Decls) (e : Expr) (fuel : Nat)
     (maxBytes := 134217728) : LBool :=
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then .undef
   else observe (eval env maxBytes fuel (term e) [])
 
-end Lean.Kernel.Nbe.Spec
+end Spec
+end Lean.Kernel.Nbe

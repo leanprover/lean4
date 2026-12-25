@@ -351,6 +351,7 @@ inductive ValRel (w : World) : Value → Spec.Value → Prop where
   | nat {n} : ValRel w (.nat n) (.nat n.val)
   | str {s} : ValRel w (.str s) (.str s)
   | bytes {a} : ValRel w (.bytes a) (.bytes a)
+  | type {n cs ts} (h : ArgsRel w cs ts) : ValRel w (.type n cs) (.type n ts)
   | quot {c : Closure} {t : Spec.Term} (h : Related w c t) : ValRel w (.quot c) (.quot t)
   | ctor {n : Name} {cs : Args} {ts : List Spec.Term} (h : ArgsRel w cs ts) :
       ValRel w (.ctor n cs) (.ctor n ts)
@@ -361,6 +362,7 @@ theorem ValRel.ext (h : ValRel w v b) (g : Ext w u) : ValRel u v b := by
   | str => exact .str
   | bytes => exact .bytes
   | quot h => exact .quot (h.ext g)
+  | type h => exact .type (h.ext g)
   | ctor h => exact .ctor (h.ext g)
 
 -- A force can allocate more bindings before resuming the continuation. Its result
@@ -636,6 +638,14 @@ theorem compareHead_sim {v' b' cs'} (hx : ValRel w v b) (hy : ValRel w v' b')
     ∃ ts ts', Spec.compareHead ctx.env b b' = some (ts, ts') ∧
       ArgsRel w cs ts ∧ ArgsRel w cs' ts' := by
   cases hx <;> cases hy <;> simp only [compareHead, Number.equal_eq] at h <;> try contradiction
+  case type.type _ _ _ a _ _ _ b =>
+    split at h <;> try contradiction
+    rename_i he
+    cases h
+    exact ⟨_, _, by simp only [Spec.compareHead, he, ↓reduceIte], a, b⟩
+  case quot.quot _ _ x _ _ y =>
+    cases h
+    exact ⟨_, _, rfl, .cons x .nil, .cons y .nil⟩
   all_goals
     split at h <;> try contradiction
     rename_i he
@@ -699,6 +709,19 @@ theorem Related.isAppOfArity (h : Related w c t) {name : Name} {k : Nat} (hc : c
   | shared _ _ _ ih => exact ih hc
   | _ => contradiction
 
+theorem read_propApp (env : Decls) (σ : Nat → Spec.Term) {e : Expr} {k : Nat}
+    (h : propApp env e k) : (Spec.read e 0 σ).isProp env k := by
+  induction e generalizing k <;> try contradiction
+  case const => exact h
+  case app ih _ => exact ih h
+
+theorem Related.isProofType (h : Related w c t) {env : Decls} (hc : c.isProofType env) :
+    t.isProp env 0 := by
+  induction h with
+  | expr => exact read_propApp _ _ hc
+  | shared _ _ _ ih => exact ih hc
+  | _ => contradiction
+
 theorem sim_eqRec (args : ArgsRel w cs ts) :
     Sim ctx w (eqRec ctx (ByteData.check ctx) cs) (fun n =>
       Spec.eqRec ctx.env (Spec.eval ctx.env ctx.maxBytes n) ts) := by
@@ -711,7 +734,17 @@ theorem sim_eqRec (args : ArgsRel w cs ts) :
     refine ⟨0, fun n _ => ?_⟩
     rcases Bool.or_eq_true _ _ |>.mp h with hp | ht
     · simp [Spec.eqRec, guard, pf.isAppOfArity hp, call]
-    · simp [Spec.eqRec, guard, ty.isAppOfArity ht, call]
+    · simp [Spec.eqRec, guard, ty.isProofType ht, call]
+  split
+  · rename_i hq
+    have ⟨hp, ht⟩ := Bool.and_eq_true _ _ |>.mp hq
+    refine .force y ?_
+    rintro u v b g hv ⟨k, hk⟩
+    cases hv <;> try exact .stuck
+    apply (Sim.call (ctx := ctx) (f.ext g) (extra.ext g)).same
+    refine ⟨k, fun n hn => ?_⟩
+    simp only [call] at hk
+    simp [Spec.eqRec, guard, pf.isAppOfArity hp, ht, Spec.isQuot, hk n hn, call]
   · apply (sim_checkData (ctx := ctx) Spec.maxDataChecks (.cons x .nil) (.cons y .nil) f extra).map
     rintro b ⟨i, hi⟩
     refine ⟨i, fun n hn => ?_⟩
@@ -790,13 +823,17 @@ theorem primitives (ctx : Context) (name : Name) (arity : Nat) :
   · refine sim_binary ?_ args
     intro u a b
     simp only [pow, show Spec.numBytes = numBytes from rfl]
+    split
+    · exact .stuck
     split <;> first | exact .stuck | exact sim_numeral _
   · refine sim_binary ?_ args
     intro u a b
     simp only [shiftLeft, Number.shiftTooBig_eq, show Spec.numBytes = numBytes from rfl]
     split
     · exact .stuck
+    split
     · simpa only [Number.val_shiftLeft] using sim_result (ctx := ctx) (w := u) (a.shiftLeft b.val)
+    · exact .stuck
   · refine sim_binary ?_ args
     intro u a b
     simpa only [Number.val_shiftRight] using sim_result (ctx := ctx) (w := u)
@@ -918,7 +955,7 @@ theorem sim_rule (r : RecursorVal) (ind : InductiveVal) (args : ArgsRel w cs ts)
       Spec.branch (Spec.eval ctx.env ctx.maxBytes n) r ts ctor fields) := by
   cases hv with
   | ctor h => exact sim_branch _ _ args h
-  | quot => exact .stuck
+  | quot | type => exact .stuck
   | nat =>
     rename_i m
     cases he : m.val with
@@ -964,7 +1001,6 @@ theorem sim_recursor (r : RecursorVal) (args : ArgsRel w cs ts) :
   split at hi <;> try contradiction
   rename_i hp
   cases hi
-  simp at hp
   refine .force rel ?_
   rintro z v b g hv ⟨i, hi⟩
   apply (sim_rule r ind (args.ext g) hv).same

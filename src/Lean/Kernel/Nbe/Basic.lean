@@ -6,7 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
-public import Lean.Environment
+public import Lean.Kernel.Nbe.Spec
 public import Lean.Data.LBool
 import all Lean.Kernel.Nbe.Number
 import all Lean.Kernel.Nbe.Derive
@@ -124,6 +124,7 @@ inductive Value where
   | str (s : String)
   | bytes (b : ByteArray)
   | quot (x : Closure)
+  | type (head : Option Name) (args : Args)
   | ctor (name : Name) (fields : Args)
   -- Cache markers. A result fitting its own slot can be stored there directly.
   | empty
@@ -140,7 +141,7 @@ inductive Action where
   | delay (c : Closure) (k : Closure → Action)
 
 structure Context where
-  env : Environment
+  env : Decls
   maxBytes : Nat
 
 @[inline] def local? {α : Type} (locals : Array α) (i : Nat) : Option α :=
@@ -260,14 +261,24 @@ def checkedNatLiteral (ctx : Context) : Bool :=
   | [x, y] => operand ctx checked x fun a => operand ctx checked y fun b => op a b
   | _ => .stuck
 
+def Context.allowShift (ctx : Context) (a : Number) (b : Nat) : Bool :=
+  match ctx.env with
+  | .kernel _ => true
+  | .custom _ _ limit => b ≤ limit || a.val == 0
+
+def Context.allowExponent (ctx : Context) (b : Nat) : Bool :=
+  match ctx.env with
+  | .kernel _ => true
+  | .custom _ limit _ => b ≤ limit
+
 -- Check the count and size before calling the runtime, as in type_checker::reduce_pow.
 def pow (ctx : Context) (a b : Nat) : Action :=
   if b > 0xffffffff || (a > 1 && numBytes a * b > ctx.maxBytes) then .stuck
-  else numeral ctx (a ^ b)
+  else if ctx.allowExponent b then numeral ctx (a ^ b) else .stuck
 
 def shiftLeft (ctx : Context) (a : Number) (b : Nat) : Action :=
   if b > 0xffffffff || a.shiftTooBig b ctx.maxBytes then .stuck
-  else result ctx (a.shiftLeft b)
+  else if ctx.allowShift a b then result ctx (a.shiftLeft b) else .stuck
 
 -- A projected field or forwarded variable can be demanded along many paths.
 -- Share the result only when no arguments remain to be applied.
@@ -322,7 +333,7 @@ def recInduct? (ctx : Context) (recVal : RecursorVal) : Option InductiveVal := d
   let some (.inductInfo ind) := ctx.env.find? recVal.getMajorInduct | none
   let .sort u := ind.type.getForallBody | none
   -- Only the separate Eq.rec primitive checks for K reduction.
-  if recVal.k || !ind.hasLargeElim || !u.isNeverZero then none else some ind
+  if Spec.canReduceRec recVal ind u then some ind else none
 
 @[inline] def selectWith (lookup : Name → Option RecursorRule) (ind : InductiveVal)
     (bind : Expr → Args → Action) (v : Value) : Action := Id.run do
@@ -361,6 +372,8 @@ def compareHead (ctx : Context) : Value → Value → Option (Args × Args)
   | .nat x, .nat y => if x.equal y then some ([], []) else none
   | .str x, .str y => if x == y then some ([], []) else none
   | .bytes x, .bytes y => if x == y then some ([], []) else none
+  | .quot x, .quot y => some ([x], [y])
+  | .type n xs, .type m ys => if n == m then some (xs, ys) else none
   | .ctor c xs, .ctor d ys =>
     if c == d && xs.length == ys.length then
       let n := Spec.dataFields ctx.env c xs.length
@@ -409,9 +422,22 @@ def Closure.isAppOfArity : Closure → Name → Nat → Bool
   | .mk e _, name, k | .thunk _ e _, name, k => e.isAppOfArity name k
   | _, _, _ => false
 
+def propApp (env : Decls) : Expr → Nat → Bool
+  | .const n _, k => Spec.propConst env n k
+  | .app f _, k => propApp env f (k+1)
+  | _, _ => false
+
+def Closure.isProofType (env : Decls) : Closure → Bool
+  | .mk e _ | .thunk _ e _ => propApp env e 0
+  | _ => false
+
 def eqRec (ctx : Context) (packed : Bool) : Args → Action
   | ty::x::_::refl::y::pf::extra =>
-    if pf.isAppOfArity ``Eq.refl 2 || ty.isAppOfArity ``Eq 3 then .eval refl extra
+    if pf.isAppOfArity ``Eq.refl 2 || ty.isProofType ctx.env then .eval refl extra
+    else if pf.isAppOfArity ``Quot.liftIndepPr1 6 && Spec.hasQuotTransport ctx.env then
+      .force y fun
+        | .quot _ => .eval refl extra
+        | _ => .stuck
     else checkData ctx packed (.eval refl extra) Spec.maxDataChecks [x] [y]
   | _ => .stuck
 

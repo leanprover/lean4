@@ -41,7 +41,6 @@ def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
   | none => Id.run do
     let some info := ctx.env.find? n | return .stuck
     if info.levelParams.length != arity then return .stuck
-    -- The general recursor path requires data at every universe instantiation.
     match info with
     | .defnInfo d =>
       if d.safety != .safe then return .stuck
@@ -54,6 +53,9 @@ def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
     | .ctorInfo c =>
       if args.length != c.numParams + c.numFields then return .stuck
       return .done (.ctor n (args.drop c.numParams))
+    | .inductInfo i =>
+      if arity == 0 && args.length == i.numParams + i.numIndices then return .done (.type (some n) args)
+      else return .stuck
     | .recInfo r => return reduceRec ctx r args
     | .quotInfo q =>
       match q.kind, args with
@@ -389,6 +391,7 @@ def first : Case :=
 def keepByte (i : Nat) : Pattern := if i == 5 then .hole 5 else .stuck
 
 def onlyByte : Pattern → Bool
+  | .pi .. => false
   | .hole i => i == 5
   | .app f x => onlyByte f && onlyByte x
   | .proj _ _ x | .lam x => onlyByte x
@@ -1098,6 +1101,9 @@ def enter (ctx : Context) (e : Expr) (locals : Array Closure) (args : Args) : Ac
     | some x => applyClosure x args
     | none => .stuck
   | .mdata _ e => enter ctx e locals args
+  | .forallE _ d b _ =>
+    if b.hasLooseBVar 0 || !args.isEmpty then .stuck
+    else .done (.type none [close d locals, close b (locals.push (.mk (.sort .zero) #[]))])
   | .const n us => constant ctx n us.length args
   | .lit (.natVal n) => if args.isEmpty then numeral ctx n else .stuck
   | .lit (.strVal s) => if args.isEmpty then .done (.str s) else .stuck
@@ -1300,7 +1306,7 @@ def closed (e : Expr) : Bool :=
   !e.hasLooseBVars && !e.hasFVar && !e.hasMVar
 
 /-- Abstract machine for closed, well-typed Boolean expressions. -/
-public def evalBool (env : Environment) (e : Expr) (fuel := 10000000)
+public def evalBool (env : Decls) (e : Expr) (fuel := 10000000)
     (maxBytes := 134217728) (cacheSize := 8192) : LBool :=
   if closed e then
     observe (eval ⟨env, maxBytes⟩ fuel (.eval (.mk e #[]) [])

@@ -139,7 +139,7 @@ theorem calculate_ok (ha : Computes ctx t α.val) (hb : Computes ctx s β.val)
     try exact ite_eq_left hs
   · rename_i h
     simp [Number.shiftTooBig_eq] at h
-    simp [hs,show ¬β.val > 0xffffffff by omega, h.2]
+    simp [hs,show ¬β.val > 0xffffffff by omega, h.1.2]
   rename_i h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   simp [hs, show ¬β.val > 0xffffffff by omega, show ¬numBytes α.val * β.val > ctx.maxBytes by omega]

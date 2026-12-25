@@ -27,7 +27,7 @@ theorem Refines.bind {α β : Type} {x y : Option α} {k l : α → Option β} (
 
 abbrev Extends (f g : Eval) := ∀ t ts, Refines (f t ts) (g t ts)
 
-variable {f g : Eval} {env : Environment} {limit : Nat}
+variable {f g : Eval} {env : Decls} {limit : Nat}
 
 theorem sameData_mono (h : Extends f g) (k : Nat) (xs ys : List Term)
     (he : sameData env f k xs ys) : sameData env g k xs ys := by
@@ -43,15 +43,22 @@ theorem sameData_mono (h : Extends f g) (k : Nat) (xs ys : List Term)
     rename_i hc
     simp [hc, ih _ _ he]
 
+theorem isQuot_mono (h : Extends f g) (y : Term) (he : isQuot f y) : isQuot g y := by
+  unfold isQuot at *
+  split at he <;> try contradiction
+  rename_i hq
+  rw [h _ _ hq]
+
 theorem eqRec_mono (h : Extends f g) (ts : List Term) :
     Refines (eqRec env f ts) (eqRec env g ts) := by
   unfold eqRec
   split <;> try exact .refl
   intro b hb
-  simp only [guard, Bool.or_eq_true] at hb ⊢
+  simp only [guard, Bool.or_eq_true, Bool.and_eq_true] at hb ⊢
   split at hb <;> try contradiction
   rename_i hd
-  rw [ite_eq_left (hd.imp_right (sameData_mono h _ _ _))]
+  rw [ite_eq_left (hd.imp (fun hp => hp.imp_right (fun hq => hq.imp_right (isQuot_mono h _)))
+    (sameData_mono h _ _ _))]
   exact h _ _ hb
 
 theorem binary_mono (h : Extends f g) (op : Nat → Nat → Option Value) (ts : List Term) :
@@ -113,7 +120,7 @@ theorem project_mono (h : Extends f g) (s : Name) (i : Nat) (ts : List Term) (v 
   rw [project, project]
   split <;> first | exact .refl | exact Refines.refl.bind fun _ => Refines.refl.bind fun _ => h _ _
 
-theorem eval_mono (env : Environment) (limit : Nat) {n m : Nat} (le : n ≤ m) :
+theorem eval_mono (env : Decls) (limit : Nat) {n m : Nat} (le : n ≤ m) :
     Extends (eval env limit n) (eval env limit m) := by
   induction n generalizing m with
   | zero => intro t ts v h; contradiction

@@ -185,9 +185,10 @@ def branchWith (more : Next) (offset budget : Nat) (ctx : Context) (n : Nat)
       | some k => some (.nested k)
       | none =>
         let leaf := finish ctx 512 head args
-        if fits 1024 leaf.slots then
-          some (.leaf leaf.lower)
-        else none
+        -- Beta reduction can duplicate a large substitution. In that case
+        -- leave the unexpanded rule to the machine.
+        let leaf := if fits 1024 leaf.slots then leaf else .call head args
+        some (.leaf leaf.lower)
   ⟨rule.ctor, rule.nfields, code, layout? ctx rule.ctor rule.nfields⟩
 
 def branch (more : Next) (offset budget : Nat) (ctx : Context) (r : RecursorVal)
@@ -289,7 +290,9 @@ def switch? (more : Next) (offset budget : Nat) (ctx : Context)
     (r : RecursorVal) (ys : Slots) : Option Switch :=
   match recInduct? ctx r, ys[r.getMajorIdx]? with
   | some ind, some i =>
-    if r.getFirstIndexIdx ≤ ys.length ∧ fits 256 [i] ∧ r.rules.length ≤ budget ∧
+    -- Bound the captured arguments before committing to a switch. Each
+    -- unexpanded rule adds at most one head and 128 fields.
+    if r.getFirstIndexIdx ≤ ys.length ∧ fits 256 [i] ∧ fits 1024 ys ∧ r.rules.length ≤ budget ∧
         r.rules.all (·.nfields ≤ 128) then
       let locals := (ys.take r.getFirstIndexIdx).reverse
       let rest := ys.drop (r.getMajorIdx + 1)

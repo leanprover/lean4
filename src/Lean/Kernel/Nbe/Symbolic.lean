@@ -29,6 +29,7 @@ inductive Pattern where
   | var (i : Nat)
   | app (f x : Pattern)
   | lam (body : Pattern)
+  | pi (dependent : Bool) (dom body : Pattern)
   | const (name : Name) (arity : Nat)
   | lit (v : Literal)
   | proj (s : Name) (i : Nat) (e : Pattern)
@@ -40,6 +41,7 @@ def quoteTerm : Spec.Term → Pattern
   | .var i => .var i
   | .app f x => .app (quoteTerm f) (quoteTerm x)
   | .lam b => .lam (quoteTerm b)
+  | .pi dep a b => .pi dep (quoteTerm a) (quoteTerm b)
   | .const n k => .const n k
   | .lit v => .lit v
   | .proj s i e => .proj s i (quoteTerm e)
@@ -50,6 +52,7 @@ def Pattern.subst (x : Pattern) (d : Nat) : Pattern → Pattern
   | .var i => if i == d then x else .var i
   | .app f a => .app (Pattern.subst x d f) (Pattern.subst x d a)
   | .lam b => .lam (Pattern.subst x (d+1) b)
+  | .pi dep a b => .pi dep (Pattern.subst x d a) (Pattern.subst x (d+1) b)
   | .proj s i e => .proj s i (Pattern.subst x d e)
   | e => e
 
@@ -57,6 +60,7 @@ def Pattern.replace (f : Nat → Pattern) : Pattern → Pattern
   | .hole i => f i
   | .app g a => .app (g.replace f) (a.replace f)
   | .lam b => .lam (b.replace f)
+  | .pi dep a b => .pi dep (a.replace f) (b.replace f)
   | .proj s i e => .proj s i (e.replace f)
   | e => e
 
@@ -90,7 +94,7 @@ def expose (c : Case) (h : Head) : Option (Name × List Pattern) :=
 def measure (e : Expr) (n : Nat) : Nat :=
   if n == 0 then 0 else
   match e with
-  | .app f x | .letE _ _ f x _ => measure x (measure f (n-1))
+  | .app f x | .letE _ _ f x _ | .forallE _ f x _ => measure x (measure f (n-1))
   | .lam _ _ b _ | .proj _ _ b | .mdata _ b => measure b (n-1)
   | _ => n - 1
 
@@ -99,7 +103,7 @@ def fits (n : Nat) (es : List Expr) : Bool := es.foldl (fun m e => measure e m) 
 def Pattern.measure (p : Pattern) (n : Nat) : Nat :=
   if n == 0 then 0 else
   match p with
-  | .app f x => x.measure (f.measure (n-1))
+  | .app f x | .pi _ f x => x.measure (f.measure (n-1))
   | .lam b | .proj _ _ b => b.measure (n-1)
   | _ => n - 1
 
@@ -109,6 +113,7 @@ def Pattern.bounded (d : Nat) : Pattern → Bool
   | .var i => i < d
   | .app f x => f.bounded d && x.bounded d
   | .lam b => b.bounded (d+1)
+  | .pi _ a b => a.bounded d && b.bounded (d+1)
   | .proj _ _ b => b.bounded d
   | _ => true
 
@@ -117,6 +122,7 @@ def raw (xs : List Pattern) (d : Nat) : Expr → Pattern
   | .bvar i => if i < d then .var i else (xs[i-d]?).getD .stuck
   | .app f x => .app (raw xs d f) (raw xs d x)
   | .lam _ _ b _ => .lam (raw xs (d+1) b)
+  | .forallE _ a b _ => .pi (b.hasLooseBVar 0) (raw xs d a) (raw xs (d+1) b)
   | .letE _ _ x b _ => .app (.lam (raw xs (d+1) b)) (raw xs d x)
   | .const n us => .const n us.length
   | .lit v => .lit v
@@ -174,7 +180,7 @@ structure Budget where
   reads : List Name
 
 -- The second counter limits total work across recursive calls on the major premise.
-def reduce (env : Environment) (maxBytes : Nat) (c : Case) (ground : Bool) :
+def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
     Nat → Budget → Pattern → List Pattern → Option (Head × Budget)
   | 0, _, _, _ | _, ⟨0,_⟩, _, _ => none
   | _+1, ⟨left+1, reads⟩, .hole i, args => some (.call i args, ⟨left,reads⟩)
@@ -248,7 +254,7 @@ def reduce (env : Environment) (maxBytes : Nat) (c : Case) (ground : Bool) :
         let reads := r.getMajorInduct :: reads
         let .inductInfo ind ← env.find? r.getMajorInduct | none
         let .sort u := ind.type.getForallBody | none
-        guard (!r.k && ind.hasLargeElim && u.isNeverZero)
+        guard (Spec.canReduceRec r ind u)
         let (head, ⟨left,reads⟩) ← reduce env maxBytes c ground n ⟨left,reads⟩ major []
         let some (name, fs) := expose c head
           | match head with
@@ -266,7 +272,7 @@ def reduce (env : Environment) (maxBytes : Nat) (c : Case) (ground : Bool) :
       | _ => none
   | _, _, _, _ => none
 
-def trace (env : Environment) (limit : Nat) (c : Case) (p : Pattern) : Option (Head × Budget) := do
+def trace (env : Decls) (limit : Nat) (c : Case) (p : Pattern) : Option (Head × Budget) := do
   let n := if literalCall p then 2048 else 256
   let (h, b) ← reduce env limit c (literalCall p) 256 ⟨n,[]⟩ p []
   match h with
@@ -277,14 +283,14 @@ def trace (env : Environment) (limit : Nat) (c : Case) (p : Pattern) : Option (H
 
 namespace Cache
 
-variable {env env' : Environment} {reads : List Name}
+variable {env env' : Decls} {reads : List Name}
 
-def Agree (env env' : Environment) (reads : List Name) :=
+def Agree (env env' : Decls) (reads : List Name) :=
   ∀ n ∈ reads, env.find? n = env'.find? n
 
 abbrev Output := Option (Head × Budget)
 
-def Replay (env env' : Environment) (reads : List Name) (a b : Output) :=
+def Replay (env env' : Decls) (reads : List Name) (a b : Output) :=
   ∀ h d, a = some (h,d) → Agree env env' d.reads →
     Agree env env' reads ∧ b = some (h,d)
 
@@ -424,7 +430,7 @@ abbrev Imports := ImportedConsts ConstantInfo
 def clear (env : Environment) (reads : List Name) : Bool :=
   reads.all (fun n => (env.constants.map₂.find? n).isNone)
 
-theorem agree_of_clear {names : List Name}
+theorem agree_of_clear {env env' : Environment} {names : List Name}
     (hb : env.constants.map₁ = env'.constants.map₁)
     (h : clear env names) (h' : clear env' names) : Agree env env' names := by
   intro n hn
@@ -439,7 +445,7 @@ structure Request where
   p : Pattern
   deriving DecidableEq
 
-def compute (env : Environment) (r : Request) : Option Head :=
+def compute (env : Decls) (r : Request) : Option Head :=
   (trace env r.limit r.c r.p).map Prod.fst
 
 -- An entry may outlive the local declaration map. It must not retain an
@@ -513,13 +519,15 @@ opaque query (env : @& Environment) (r : @& Request) (base : @& Imports)
 
 end Cache
 
-def executeQuery (env : Environment) (r : Cache.Request) : {v // Cache.compute env r = v} :=
-  Cache.query env r env.constants.map₁ env.header.importsPermanent r.hash rfl rfl (Cache.answer env r)
+def executeQuery (env : Decls) (r : Cache.Request) : {v // Cache.compute env r = v} :=
+  match env with
+  | .kernel k => Cache.query k r k.constants.map₁ k.header.importsPermanent r.hash rfl rfl (Cache.answer k r)
+  | .custom f a b => ⟨Cache.compute (.custom f a b) r, rfl⟩
 
-def run (env : Environment) (limit : Nat) (c : Case) (p : Pattern) : Option Head :=
+def run (env : Decls) (limit : Nat) (c : Case) (p : Pattern) : Option Head :=
   (executeQuery env ⟨limit,c,p⟩).val
 
-theorem run_eq (env : Environment) (limit : Nat) (c : Case) (p : Pattern) :
+theorem run_eq (env : Decls) (limit : Nat) (c : Case) (p : Pattern) :
     run env limit c p = (trace env limit c p).map Prod.fst :=
   (executeQuery env ⟨limit,c,p⟩).property.symm
 

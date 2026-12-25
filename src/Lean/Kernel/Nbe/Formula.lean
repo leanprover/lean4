@@ -22,7 +22,9 @@ namespace Scalar
     | ``Nat.xor => some (.lit (x.val ^^^ y.val))
     | ``Nat.lor => some (.lit (x.val ||| y.val))
     | ``Nat.shiftLeft =>
-      if y.val ≤ 0xffffffff && !x.shiftTooBig y.val ctx.maxBytes then some (x.shiftLeft y.val) else none
+      if y.val ≤ 0xffffffff && !x.shiftTooBig y.val ctx.maxBytes && ctx.allowShift x y.val then
+        some (x.shiftLeft y.val)
+      else none
     | ``Nat.add => some (x.add y)
     | ``Nat.sub => some (x.sub y.val)
     | ``Nat.mul => some (x.mul y)

@@ -443,8 +443,10 @@ theorem sim_fire (ok : ValidNext ctx more) (r : RecursorVal) (name : Name) (h : 
       cases heq
       simpa only [BranchBody.run, List.append_assoc] using ok hm' (fun s => (hl s).captureHead body) args hx
     · split at heq <;> cases heq
-      have h' := sim_finish (ctx := ctx) 512 ((hl []).captureHead body) (args []) hx
-      simpa only [BranchBody.run, List.append_nil, List.append_assoc] using h'
+      · simpa only [BranchBody.run, List.append_nil, List.append_assoc] using
+          sim_finish (ctx := ctx) 512 ((hl []).captureHead body) (args []) hx
+      · simpa only [BranchBody.run, List.append_nil, List.append_assoc] using
+          sim_leaf_call (ctx := ctx) ((hl []).captureHead body) (args []) hx
 
 theorem sim_resume (ok : ValidNext ctx more) (r : RecursorVal) (ind : InductiveVal) (i : Slot)
     (h : Stable w xs prior ys ts) (hi : r.getFirstIndexIdx ≤ ts.length)
@@ -454,7 +456,7 @@ theorem sim_resume (ok : ValidNext ctx more) (r : RecursorVal) (ind : InductiveV
         Spec.branch (Spec.eval ctx.env ctx.maxBytes n) r (ts ++ us) ctor fields) := by
   cases hv with
   | ctor hf => exact sim_fire ok r _ h hi hm hx hf
-  | quot => exact .stuck
+  | quot | type => exact .stuck
   | nat =>
     rename_i m
     cases he : m.val with
@@ -626,7 +628,6 @@ theorem sim_switch (ok : ValidNext ctx more) {r : RecursorVal} {s : Switch}
   split at hi <;> try contradiction
   rename_i hp
   cases hi
-  simp at hp
   refine Literal.sim_choose (Literal.valid _ _ _ _ _ _ _) (lower_slot rel) ?_
   rintro z v b g hv ⟨k, hk⟩
   apply (sim_resume ok r ind (lower i) (h.ext g) hn hm (hx.ext g) hv).same

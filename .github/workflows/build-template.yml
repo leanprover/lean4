@@ -67,7 +67,7 @@ jobs:
       # the PR head, like the sources, while this workflow is always taken from the merge commit.
       # So steps here must keep working with the scripts and Nix shells of all open PR heads.
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # the default is to use a virtual merge commit between the PR and master: just use the PR
           ref: ${{ github.event.pull_request.head.sha }}

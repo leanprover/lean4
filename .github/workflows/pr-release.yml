@@ -182,7 +182,7 @@ jobs:
 
       - name: Checkout upstream repo
         if: ${{ steps.workflow-info.outputs.pullRequestNumber != '' }}
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           path: upstream
           filter: tree:0
@@ -204,7 +204,7 @@ jobs:
 
       - name: Checkout downstream repo
         if: ${{ steps.workflow-info.outputs.pullRequestNumber != '' }}
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: leanprover/downstream-lean4
           ref: green

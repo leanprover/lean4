@@ -21,7 +21,7 @@ jobs:
       )
     steps:
       # The action fetches the commits it needs itself, so a shallow checkout suffices.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           token: ${{ secrets.BACKPORT_TOKEN }}
       - uses: korthout/backport-action@ad272ff24e4a8593bf18a951a154ae6af93b26b8 # v5.0.0

@@ -622,6 +622,49 @@ private def withUsed {α} (vars : Array Expr) (headers : Array DefViewElabHeader
   let (lctx, localInsts, vars) ← removeUnusedVars vars headers values toLift
   withLCtx lctx localInsts <| k vars
 
+/--
+Returns the first error produced by elaborating the section variables of `sc` while exporting, provided
+that elaborating them without exporting produces no error. Such an error comes from a reference to a
+private declaration, which `runTermElabM` does not report again because elaborating the `variable`
+command itself succeeded.
+-/
+private def exportOnlySectionVarError? (sc : Command.Scope) : TermElabM (Option Message) := do
+  let firstError? (exporting : Bool) : TermElabM (Option Message) := do
+    let saved ← saveState
+    try
+      withExporting (isExporting := exporting) do
+        Core.resetMessageLog
+        try
+          withAutoBoundImplicit <| elabBinders sc.varDecls fun _ =>
+            synthesizeSyntheticMVarsNoPostponing
+        catch ex =>
+          logException ex
+        return (← Core.getMessageLog).toList.find? (·.severity == .error)
+    finally
+      saved.restore (restoreInfo := true)
+  let some err ← firstError? true | return none
+  if (← firstError? false).isSome then
+    return none
+  return some err
+
+/--
+Throws an error if one of the section variables `vars` used by a public declaration was elaborated
+to `sorry` because it refers to a private declaration, which would otherwise be silently replaced.
+-/
+private def checkSectionVarsExportable (vars : Array Expr) (sc : Command.Scope)
+    (headers : Array DefViewElabHeader) : TermElabM Unit := do
+  unless (← getEnv).header.isModule do return
+  let some header := headers[0]? | return
+  for var in vars do
+    let decl ← var.fvarId!.getDecl
+    unless (← instantiateMVars decl.type).hasSyntheticSorry do
+      continue
+    let some err ← exportOnlySectionVarError? sc | return
+    throwErrorAt header.declId m!"section variable `{decl.userName}` refers to a private \
+      declaration, so it cannot be used by the public declaration `{header.declName}`. Make the \
+      declarations it refers to public, or make `{header.declName}` private. Error when elaborating \
+      the variable for export:{indentD err.data}"
+
 private def isExample (views : Array DefView) : Bool :=
   views.any (·.kind.isExample)
 
@@ -1492,6 +1535,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
        -- do not repeat checks already done in `elabFunValues`
        withHeaderSecVars (check := false) vars sc headers
      else withUsed vars headers values letRecsToLift) fun vars => do
+      checkSectionVarsExportable vars sc headers
       let preDefs ← MutualClosure.main vars headers funFVars values letRecsToLift
       -- If there are any unassigned mvars left, they are errors. Check in `addPreDefinitions`.
       -- Be aware that delayed assignments `?m := fun ... f => ?n ... f` in a let-recs `f` are even
@@ -1652,7 +1696,12 @@ def elabMutualDef (ds : Array Syntax) : CommandElabM Unit := do
   let sc ← getScope
   -- use hash of all names as stable quot context
   withInitQuotContext (some (hash (views.map (·.declId[0].getId)))) do
-  runTermElabM fun vars => do
+  let env ← getEnv
+  withExporting (isExporting := views.any fun view =>
+    (view.kind != .example || view.modifiers.isPublic) &&
+    view.modifiers.visibility.isInferredPublic env) do
+  -- Restore the scope's visibility before expanding the individual declaration names.
+  runTermElabM fun vars => withExporting (isExporting := env.isExporting) do
     Term.elabMutualDef vars sc views postBodyPromise?
     Term.logGoalsAccomplishedSnapshotTask views defsParsedSnap
 

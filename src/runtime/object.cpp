@@ -7,6 +7,9 @@ Author: Leonardo de Moura
 #include <atomic>
 #include <bit>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <limits>
 #include <string>
 #include <algorithm>
 #include <vector>
@@ -1625,13 +1628,88 @@ extern "C" LEAN_EXPORT isize lean_isize_of_big_int(b_obj_arg a) {
 // =======================================
 // Float
 
-extern "C" LEAN_EXPORT lean_obj_res lean_float_to_string(double a) {
+static bool reads_back(char const * s, double a) { return strtod(s, nullptr) == a; }
+static bool reads_back(char const * s, float a) { return strtof(s, nullptr) == a; }
+
+// Replaces the decimal `[-]d[.ddd]e(+|-)xx` by the next one away from zero with as many digits.
+// Returns false if there is none because all digits are 9.
+static bool next_decimal(std::string & s) {
+    for (size_t i = s.find('e'); i-- > 0;) {
+        if ('0' <= s[i] && s[i] <= '8') {
+            s[i]++;
+            return true;
+        }
+        if (s[i] == '9') s[i] = '0';
+    }
+    return false;
+}
+
+// Returns the shortest decimal that reads back as `a`, in the form `[-]d[.ddd]e(+|-)xx`.  If there
+// are several, returns the one closest to `a`.  `std::to_chars` does the same, but Apple's libc++
+// has it for floating-point numbers only from macOS 13.3 on.
+template<typename T> static std::string shortest_decimal(T a) {
+    char buf[32];
+    for (int digits = 1; digits < std::numeric_limits<T>::max_digits10; digits++) {
+        snprintf(buf, sizeof(buf), "%.*e", digits - 1, static_cast<double>(a));
+        if (reads_back(buf, a)) return buf;
+        // If `a` is a power of two, its neighbour away from zero is twice as far off as the one
+        // towards zero.  So the decimal just beyond `a` can read back as `a` even when the closest
+        // decimal, just short of `a`, does not.
+        std::string next = buf;
+        if (next_decimal(next) && reads_back(next.c_str(), a)) return next;
+    }
+    // `max_digits10` digits always read back
+    snprintf(buf, sizeof(buf), "%.*e", std::numeric_limits<T>::max_digits10 - 1, static_cast<double>(a));
+    return buf;
+}
+
+// Writes `a` as the shortest decimal that reads back to the same value, laid out as Python's
+// `repr` does: positional notation when `1e-4 <= |a| < 1e16`, scientific notation otherwise.
+// The result always contains a `.` or an `e`, so it reads back as a float literal.
+template<typename T> static std::string float_to_string(T a) {
     if (isnan(a))
         // override NaN because we don't want NaNs to be distinguishable
         // because the sign bit / payload bits can be architecture-dependent
-        return mk_ascii_string_unchecked("NaN");
-    else
-        return mk_ascii_string_unchecked(std::to_string(a));
+        return "NaN";
+    if (isinf(a))
+        return a < 0 ? "-inf" : "inf";
+    std::string decimal = shortest_decimal(a);
+    std::string out = decimal[0] == '-' ? "-" : "";
+    std::string digits;
+    size_t e = decimal.find('e');
+    for (size_t i = 0; i < e; i++)
+        if ('0' <= decimal[i] && decimal[i] <= '9') digits += decimal[i];
+    int exp = std::stoi(decimal.substr(e + 1));
+    int n = static_cast<int>(digits.size());
+    // the value is `0.<digits> * 10^point`
+    int point = exp + 1;
+    if (exp < -4 || exp >= 16) {
+        out += digits[0];
+        if (n > 1) {
+            out += '.';
+            out.append(digits, 1);
+        }
+        out += exp < 0 ? "e-" : "e+";
+        if (-10 < exp && exp < 10) out += '0';
+        out += std::to_string(exp < 0 ? -exp : exp);
+    } else if (point <= 0) {
+        out += "0.";
+        out.append(-point, '0');
+        out += digits;
+    } else if (point >= n) {
+        out += digits;
+        out.append(point - n, '0');
+        out += ".0";
+    } else {
+        out.append(digits, 0, point);
+        out += '.';
+        out.append(digits, point);
+    }
+    return out;
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_float_to_string(double a) {
+    return mk_ascii_string_unchecked(float_to_string(a));
 }
 
 extern "C" LEAN_EXPORT double lean_float_scaleb(double a, b_lean_obj_arg b) {
@@ -1670,12 +1748,7 @@ extern "C" LEAN_EXPORT uint64_t lean_float_to_bits(double d)
 // Float32
 
 extern "C" LEAN_EXPORT lean_obj_res lean_float32_to_string(float a) {
-    if (isnan(a))
-        // override NaN because we don't want NaNs to be distinguishable
-        // because the sign bit / payload bits can be architecture-dependent
-        return mk_ascii_string_unchecked("NaN");
-    else
-        return mk_ascii_string_unchecked(std::to_string(a));
+    return mk_ascii_string_unchecked(float_to_string(a));
 }
 
 extern "C" LEAN_EXPORT float lean_float32_scaleb(float a, b_lean_obj_arg b) {

@@ -13,17 +13,33 @@ Author: Leonardo de Moura
 
 namespace lean {
 
+/* Why the traversals here and `replace_rec_fn` can use `borrowed_replace_cache`.
+   The input root keeps the keys alive. For the values, the key property of top-down
+   replacement is that we decide whether to replace a node before visiting its children.
+   If we replace it, we never visit its children. Otherwise we keep every child result.
+
+   For example, when visiting `f a`, the local `new_f` owns the result for `f` while we
+   visit `a`. A cache hit in `a` takes its own reference. Then `update_app` either builds
+   a new application that owns both results or reuses the original application, in which
+   case both results are pointer-identical to its children. The same argument applies
+   at each parent, so every cached result stays alive through the last possible lookup.
+
+   This argument would fail if we reduced the application after visiting the children.
+   For example, reducing `(fun _ => 42) a` can discard the only reference to the result
+   for `a` while a later lookup is still possible. Such traversals need an owning cache. */
+
 expr replace(expr const & e, std::function<optional<expr>(expr const &, unsigned)> const & f, bool use_cache) {
     return replace_tpl(e, f, use_cache);
 }
 
 class replace_fn {
-    replace_cache m_cache;
+    borrowed_replace_cache m_cache;
     lean_object * m_f;
 
+    // See `replace_rec_fn::save_result` for why `insert_new` is safe here.
     expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert_new(e.raw(), 0, r);
         return r;
     }
 
@@ -34,7 +50,10 @@ class replace_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, shared);
+    }
 
+    expr visit(expr const & e, bool shared) {
         lean_inc(e.raw());
         lean_inc_ref(m_f);
         lean_object * r = lean_apply_1(m_f, e.raw());
@@ -73,7 +92,9 @@ class replace_fn {
     }
 public:
     replace_fn(lean_object * f):m_f(f) {}
-    expr operator()(expr const & e) { return apply(e); }
+    /* `&&` guards against reusing a named visitor for a second root. Once the first
+       input or result is released, the cache may contain dangling pointers. */
+    expr operator()(expr const & e) && { return visit(e, false); }
 };
 
 extern "C" LEAN_EXPORT obj_res lean_replace_expr(b_obj_arg f, b_obj_arg e) {
@@ -87,13 +108,14 @@ extern "C" object * lean_level_instantiate_params(obj_arg u, b_obj_arg ps, b_obj
    inlined, so that the traversal and the result are the same as with `Expr.replace`. Levels are
    instantiated by `Level.instantiateParams`. */
 class instantiate_level_params_fn {
-    replace_cache m_cache;
+    borrowed_replace_cache m_cache;
     b_obj_arg m_ps;
     b_obj_arg m_us;
 
+    // See `replace_rec_fn::save_result` for why `insert_new` is safe here.
     expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert_new(e.raw(), 0, r);
         return r;
     }
 
@@ -129,7 +151,7 @@ class instantiate_level_params_fn {
         return same ? e : mk_const(const_name(e), levels(new_ls));
     }
 
-    expr apply(expr const & e) {
+    LEAN_ALWAYS_INLINE expr apply(expr const & e) {
         // cheaper than consulting the cache
         if (!has_param_univ(e))
             return e;
@@ -140,7 +162,10 @@ class instantiate_level_params_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, shared);
+    }
 
+    expr visit(expr const & e, bool shared) {
         switch (e.kind()) {
         case expr_kind::Const:
             return save_result(e, instantiate_const(e), shared);
@@ -173,12 +198,16 @@ class instantiate_level_params_fn {
     }
 public:
     instantiate_level_params_fn(b_obj_arg ps, b_obj_arg us):m_ps(ps), m_us(us) {}
-    expr operator()(expr const & e) { return apply(e); }
+    /* As in `replace_fn`, `&&` guards against reusing the borrowed cache across roots. */
+    expr operator()(expr const & e) && { return visit(e, false); }
 };
 
 /* instantiateLevelParamsImpl (e : @& Expr) (paramNames : @& List Name) (lvls : @& List Level) : Expr */
 extern "C" LEAN_EXPORT obj_res lean_expr_instantiate_level_params(b_obj_arg e, b_obj_arg ps, b_obj_arg us) {
-    expr r = instantiate_level_params_fn(ps, us)(TO_REF(expr, e));
+    expr const & a = TO_REF(expr, e);
+    if (!has_param_univ(a))
+        return a.to_obj_arg();
+    expr r = instantiate_level_params_fn(ps, us)(a);
     return r.steal();
 }
 }

@@ -21,6 +21,8 @@ public structure BuildConfig extends LogConfig where
   trustHash : Bool := true
   /-- Module to compile with its imports into one shared library for use by its importers. -/
   precompileModule? : Option Lean.Name := none
+  /-- Default to synchronous elaboration in Lean subprocesses while still building modules concurrently. -/
+  noAsyncElab : Bool := false
   /-- Early exit if a target has to be rebuilt. -/
   noBuild : Bool := false
   /-- Stop scheduling new build jobs after the first required target failure. -/

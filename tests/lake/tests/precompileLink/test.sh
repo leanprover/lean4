@@ -6,7 +6,11 @@ source ../common.sh
 PKG=precompileArgs
 
 # Load a single bundle for direct and indirect importers.
+test_run --no-async-elab --precompile-module=Bundle.Init build Bundle
+test_cmd grep -F '"Elab.async": false' .lake/build/ir/Bundle.setup.json
+test_run --no-async-elab --precompile-module=Bundle.Init build Bundle --no-build
 test_run --precompile-module=Bundle.Init build Bundle
+test_cmd_fails grep -F '"Elab.async"' .lake/build/ir/Bundle.setup.json
 test_run --precompile-module=Bundle.Init build Bundle --no-build
 test_out 'Bundle_Init_bundle.' --precompile-module=Bundle.Init setup-file Bundle.lean
 test_out 'Bundle_Init_bundle.' --precompile-module=Bundle.Init setup-file Bundle/Indirect.lean

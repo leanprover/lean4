@@ -66,6 +66,7 @@ public structure LakeOptions where
   oldMode : Bool := false
   trustHash : Bool := true
   precompileModule? : Option Lean.Name := none
+  noAsyncElab : Bool := false
   allowEmpty : Bool := false
   noBuild : Bool := false
   failFast : Bool := false
@@ -171,6 +172,7 @@ def LakeOptions.mkBuildConfig
   oldMode := opts.oldMode
   trustHash := opts.trustHash
   precompileModule? := opts.precompileModule?
+  noAsyncElab := opts.noAsyncElab
   noBuild := opts.noBuild
   failFast := opts.failFast
   verbosity := opts.verbosity
@@ -348,6 +350,7 @@ def lakeLongOption : (opt : String) → CliM PUnit
 | "--fail-fast"   => modifyThe LakeOptions ({· with failFast := true})
 | "--no-cache"    => modifyThe LakeOptions ({· with noCache := true})
 | "--try-cache"   => modifyThe LakeOptions ({· with noCache := false})
+| "--no-async-elab" => modifyThe LakeOptions ({· with noAsyncElab := true})
 | "--precompile-module" => do
   let mod ← takeOptArg "--precompile-module" "module name"
   if mod.isEmpty then error "expected a module name"

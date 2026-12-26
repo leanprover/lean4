@@ -64,6 +64,8 @@ public:
         expr_pair_set             m_success;
         expr_pair_set             m_failure;
         expr_map<expr>            m_unfold;
+        object_ref                m_nbe_env;
+        object_ref                m_nbe_code;
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */
         expr_map<bool>            m_unit_like;
@@ -98,6 +100,7 @@ private:
     expr infer_constant(expr const & e, bool infer_only);
     expr infer_lambda(expr const & e, bool infer_only);
     expr infer_pi(expr const & e, bool infer_only);
+    bool try_nbe(expr const & inferred, expr const & expected);
     expr infer_app(expr const & e, bool infer_only);
     expr infer_proj(expr const & e, bool infer_only);
     expr infer_let(expr const & e, bool infer_only);

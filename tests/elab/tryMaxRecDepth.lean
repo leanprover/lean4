@@ -34,9 +34,11 @@ variable (lo hi : UInt64) (h : lo ≤ hi)
 include h
 
 /-
-Here `impossible by decide` exceeds the maximum recursion depth evaluating
-`UInt64.instDecidableForall`; `try?` used to abort with that error.
+Keep division irreducible so `decide` falls back to whnf. Evaluating
+`UInt64.instDecidableForall` then exceeds the maximum recursion depth,
+which tests that `try?` recovers from that error.
 -/
+attribute [local irreducible] UInt64.div in
 /--
 error: Tactic `try?` failed: consider using `grind` manually, or `try? +missing` for partial proofs containing `sorry`
 

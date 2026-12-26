@@ -55,7 +55,7 @@ for f in "$SYSROOT"/*; do
   [ "${f##*/}" = bin ] || ln -s "$f" "$STUB_SYSROOT/"
 done
 for f in "$SYSROOT"/bin/*; do
-  ln -s "$f" "$STUB_SYSROOT/bin/"
+  [ "${f##*/}" = leanchecker ] || ln -s "$f" "$STUB_SYSROOT/bin/"
 done
 for exe in "${BUNDLED[@]}"; do
   rm -f "$STUB_SYSROOT/bin/$exe"
@@ -73,12 +73,19 @@ fi
 EOF
   chmod +x "$STUB_SYSROOT/bin/$exe"
 done
+cat > "$STUB_SYSROOT/bin/leanchecker" <<EOF
+#!/bin/sh
+echo "leanchecker args: \$*"
+exec "$SYSROOT/bin/leanchecker" "\$@"
+EOF
+chmod +x "$STUB_SYSROOT/bin/leanchecker"
 export LAKE_OVERRIDE_LEAN=true LEAN_SYSROOT="$STUB_SYSROOT"
 
 # `lake check` exports every axiom in scope, used or not, so a checker that polices axioms itself
 # skips the ones not permitted and fails only on a use.
 test_status_out 0 'Uses axioms: propext, Classical.choice, Quot.sound' check --paranoid
-match_text 'leanchecker-paranoid stub got: --silent --from-export /' produced.out
+match_text 'leanchecker-paranoid stub got: --silent --no-nbe --from-export /' produced.out
+match_text 'leanchecker args: --silent --no-nbe --from-export /' produced.out
 # lean4lean and nanoda: disabled until caught up with the kernel renovation
 # match_text 'lean4lean stub got: --import /' produced.out
 # match_text 'nanoda_bin stub got: /' produced.out
@@ -96,6 +103,7 @@ done
 # `lake comparator` holds such a checker to the challenge's permitted axioms.
 # `con-leche` both compares and checks in one run.
 test_status_out 0 'Your solution is okay!' comparator --config config.json --paranoid
+match_text 'leanchecker args: --silent --no-nbe --from-export /' produced.out
 match_text 'con-leche stub got: --compare /' produced.out
 [ "$(grep -c 'con-leche stub got' produced.out)" = 1 ]
 match_text 'con-leche kernel accepts the solution and its statements' produced.out
@@ -127,6 +135,7 @@ rm work/reject-con-leche-compare
 # Without `--paranoid`, only `leanchecker` runs.
 test_status_out 0 'Lean default kernel accepts the solution' comparator --config config.json
 no_match_text 'stub got:' produced.out
+match_text 'leanchecker args: --silent --from-export /' produced.out
 
 # A toolchain missing one of them fails the run rather than passing it with fewer checkers, and only
 # with `--paranoid`.

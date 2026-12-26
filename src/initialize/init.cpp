@@ -18,6 +18,7 @@ namespace lean {
 extern "C" object* initialize_Init(uint8_t);
 extern "C" object* initialize_Std(uint8_t);
 extern "C" object* initialize_Lean(uint8_t);
+extern "C" uint8_t lean_kernel_nbe_eval_cached(b_obj_arg, b_obj_arg, size_t, b_obj_arg);
 extern "C" object* initialize_Lean_Compiler_ExportAttr(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_CompilerM(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_EmitLLVM(uint8_t);
@@ -108,6 +109,8 @@ static void initialize_impl(bool minimal) {
            for them of resolving the above issues to allow for leaner linking and so we make an
            exception only for the separately linked, never-elaborating paranoid build as above. */
         consume_io_result(initialize_Lean(builtin));
+        // Keep the evaluator out of the statically linked paranoid checker.
+        set_nbe_evaluator(lean_kernel_nbe_eval_cached);
     }
 #endif
     initialize_kernel_module();

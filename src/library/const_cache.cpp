@@ -81,10 +81,31 @@ struct table {
     table * m_prev;
 };
 
+// Symbolic reduction results share the lifetime of the imported constants.
+// Pin the tree, not the owning ImportedConsts, to avoid a reference cycle.
+struct query_entry {
+    uint64_t m_hash;
+    lean_object * m_tree;
+    lean_object * m_value;
+    ~query_entry() {
+        lean_dec(m_tree);
+        lean_dec(m_value);
+    }
+};
+
+struct query_table {
+    static constexpr size_t capacity = 2048;
+    std::atomic<query_entry *> m_slots[capacity]{};
+    ~query_table() {
+        for (auto & slot : m_slots) delete slot.load();
+    }
+};
+
 struct cache {
     std::atomic<table *> m_table;
     // all entries inserted into some table of an owned cache
     std::atomic<entry *> m_entries;
+    std::atomic<query_table *> m_queries{nullptr};
 };
 
 std::atomic<entry *> g_global_slots[global_initial_num_slots];
@@ -147,6 +168,7 @@ void cache_finalize(void * p) {
         delete t;
         t = prev;
     }
+    delete c->m_queries.load();
     delete c;
 }
 
@@ -265,6 +287,64 @@ static lean_obj_res find_cached(b_lean_obj_arg opt, b_lean_obj_arg root, b_lean_
         return find_cached_in<true, idx_only>(*c, root, n, core);
     }
     return find_cached_in<false, idx_only>(g_global_cache, root, n, core);
+}
+
+/* Derive.Cache.query: The owning cache and tree together identify the exact
+   ImportedConsts indexing the Lean entry. The hash only proposes a candidate.
+   Lean checks the full request and local dependencies before accepting it. */
+extern "C" LEAN_EXPORT lean_obj_res lean_kernel_nbe_query(b_lean_obj_arg, b_lean_obj_arg request,
+        b_lean_obj_arg root, uint8_t permanent, uint64_t hash, lean_obj_arg k) {
+    auto opt = lean_ctor_get(root, 0);
+    auto tree = lean_ctor_get(root, 1);
+    cache * owner = !lean_is_scalar(opt) ?
+        static_cast<cache *>(lean_get_external_data(lean_ctor_get(opt, 0))) :
+        permanent ? &g_global_cache : nullptr;
+    lean_object * hit = lean_box(0);
+    std::atomic<query_entry *> * empty = nullptr;
+    if (owner) {
+        auto t = owner->m_queries.load();
+        if (!t) {
+            auto fresh = new query_table();
+            if (owner->m_queries.compare_exchange_strong(t, fresh))
+                t = fresh;
+            else
+                delete fresh;
+        }
+        for (size_t i = 0; i < probe_window; i++) {
+            auto & slot = t->m_slots[(hash + i) & (query_table::capacity - 1)];
+            auto e = slot.load();
+            if (!e) {
+                empty = &slot;
+                break;
+            }
+            if (e->m_tree == tree && e->m_hash == hash) {
+                hit = e->m_value;
+                lean_inc(hit);
+                break;
+            }
+        }
+    }
+    // A racing insertion must not affect heartbeats or exclusivity.
+    uint64_t heartbeats = get_num_heartbeats();
+    lean_mark_mt(request);
+    auto reply = lean_apply_1(k, hit);
+    auto result = lean_ctor_get(reply, 0);
+    auto insert = lean_ctor_get(reply, 1);
+    lean_inc(result);
+    lean_mark_mt(result);
+    if (empty && !lean_is_scalar(insert)) {
+        lean_mark_mt(tree);
+        lean_mark_mt(insert);
+        lean_inc(tree);
+        lean_inc(insert);
+        auto ne = new query_entry{hash, tree, insert};
+        query_entry * expected = nullptr;
+        if (!empty->compare_exchange_strong(expected, ne))
+            delete ne;
+    }
+    lean_dec(reply);
+    set_heartbeats(heartbeats);
+    return result;
 }
 
 /* ImportedConsts.findConstEntryCachedImpl (cache? : @& Option LookupCache)

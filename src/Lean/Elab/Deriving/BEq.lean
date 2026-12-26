@@ -207,7 +207,7 @@ def mkMutualBlock (ctx : Context) : TermElabM Syntax := do
     end)
 
 def mkBEqInstanceCmds (ctx : Context) (declNames : Array Name) : TermElabM (Array Syntax) := do
-  let cmds := #[← mkMutualBlock ctx] ++ (← mkInstanceCmds ctx `BEq declNames)
+  let cmds := #[← mkMutualBlock ctx] ++ (← mkInstanceCmds ctx `BEq declNames (methodSpecs := true))
   trace[Elab.Deriving.beq] "\n{cmds}"
   return cmds
 
@@ -216,7 +216,7 @@ def mkBEqEnumFun (ctx : Context) (name : Name) : TermElabM Syntax := do
   `(def $(mkIdent auxFunName):ident  (x y : $(mkCIdent name)) : Bool := x.ctorIdx == y.ctorIdx)
 
 def mkBEqEnumCmd (ctx : Context) (name : Name): TermElabM (Array Syntax) := do
-  let cmds := #[← mkBEqEnumFun ctx name] ++ (← mkInstanceCmds ctx `BEq #[name])
+  let cmds := #[← mkBEqEnumFun ctx name] ++ (← mkInstanceCmds ctx `BEq #[name] (methodSpecs := true))
   trace[Elab.Deriving.beq] "\n{cmds}"
   return cmds
 
@@ -232,12 +232,7 @@ def mkBEqInstance (declNames : Array Name) : CommandElabM Unit := do
         mkBEqEnumCmd ctx declName
       else
         mkBEqInstanceCmds ctx declNames
-    -- `mkInstName` picks names still free, so compute them before adding the instances.
-    let instNames ← liftTermElabM <| declNames.mapM (mkInstName ``BEq)
     cmds.forM elabCommand
-    unless ctx.usePartial do
-      for instName in instNames do
-        elabCommand (← `(attribute [method_specs] $(mkIdent instName):ident))
 
 def mkBEqInstanceHandler (declNames : Array Name) : CommandElabM Bool := do
   if (← declNames.allM isInductive) then

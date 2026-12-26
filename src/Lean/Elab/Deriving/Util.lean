@@ -152,7 +152,17 @@ def mkLet (letDecls : Array (TSyntax ``Parser.Term.letDecl)) (body : Term) : Ter
     `(let $letDecl:letDecl; $body)
 
 open TSyntax.Compat in
-def mkInstanceCmds (ctx : Context) (className : Name) (typeNames : Array Name) (useAnonCtor := true) : TermElabM (Array Command) := do
+/--
+Makes the instances of `className` for `typeNames` from the auxiliary functions in `ctx`.
+
+`methodSpecs` adds `@[method_specs]` to them, unless the auxiliary functions are `partial`.
+-/
+def mkInstanceCmds (ctx : Context) (className : Name) (typeNames : Array Name) (useAnonCtor := true)
+    (methodSpecs := false) : TermElabM (Array Command) := do
+  let attrs? ← if methodSpecs && !ctx.usePartial then
+      some <$> `(Parser.Term.attributes| @[method_specs])
+    else
+      pure none
   let mut instances := #[]
   for i in *...ctx.typeInfos.size do
     let indVal       := ctx.typeInfos[i]!
@@ -167,7 +177,7 @@ def mkInstanceCmds (ctx : Context) (className : Name) (typeNames : Array Name) (
       if useAnonCtor then
         val ← `(⟨$val⟩)
       let instName     ← mkInstName className indVal.name
-      let instCmd ← `(instance $(mkIdent instName):ident $binders:implicitBinder* : $type := $val)
+      let instCmd ← `($[$attrs?:attributes]? instance $(mkIdent instName):ident $binders:implicitBinder* : $type := $val)
       instances := instances.push instCmd
   return instances
 

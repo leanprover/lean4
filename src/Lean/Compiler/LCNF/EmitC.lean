@@ -16,7 +16,6 @@ import Lean.Compiler.LCNF.SimpleGroundExpr
 import Lean.Compiler.ClosedTermCache
 import Lean.Runtime
 import Lean.Compiler.LCNF.Internalize
-import Lean.Compiler.LCNF.FVarUtil
 import Lean.Compiler.InitAttr
 import Init.Omega
 import Init.While
@@ -120,14 +119,12 @@ structure Context where
   The parameters of the function that is currently being emitted.
   -/
   currParams : Array (Param .impure) := #[]
-  pairResults? : Option (Std.HashSet FVarId) := none
 
 structure State where
   buf : String := ""
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
-  emittedPairType : Bool := false
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
 
@@ -539,89 +536,11 @@ def offsetExpression (i : Nat) (offset : Nat) : String :=
   else
     s!"{offset}"
 
-/-- A default alternative can hide the nullary constructor of a two-constructor type. -/
-def otherScalarTag? (env : Environment) (ctorName : Name) : Option Nat := do
-  let .ctorInfo ctor ← env.find? ctorName | none
-  let .inductInfo ind ← env.find? ctor.induct | none
-  let [a, b] := ind.ctors | none
-  let .ctorInfo other ← env.find? (if ctorName == a then b else a) | none
-  guard (other.numFields == 0)
-  return other.cidx
-
 def isTailCall (code : Code .impure) : EmitM Bool  :=
   match code with
   | .let { fvarId := fvarId, value := .fap declName _, .. } (.return fvarId') =>
     return fvarId == fvarId' && (← getCurrFn) == declName
   | _ => return false
-
-structure RefProjection where
-  ref : FVarId
-  index : Nat
-  next? : Option Nat
-  field : LetDecl .impure
-  rest : Code .impure
-
-/-- A reference read followed by one or two projections, each consuming its parent. -/
-def refProjection? (decl : LetDecl .impure) (k : Code .impure) :
-    Option RefProjection := do
-  let .fap ``ST.Prim.Ref.get #[.erased, .erased, .fvar r, .erased] := decl.value | none
-  let (i, field, rest) ← project? decl.fvarId k
-  if let some (j, field, rest) := project? field.fvarId rest then
-    return ⟨r, i, some j, field, rest⟩
-  return ⟨r, i, none, field, rest⟩
-where
-  project? (x : FVarId) (k : Code .impure) : Option (Nat × LetDecl .impure × Code .impure) := do
-    let .let field (.inc y 1 _ false (.dec z 1 _ false _ rest)) := k | none
-    let .oproj i parent := field.value | none
-    guard (z == x && parent == x && field.fvarId == y)
-    return (i, field, rest)
-
-/--
-The public entry point still returns a heap object. A recursive worker can return the fields
-in registers if every result is a fresh pair and recursive results are only projected,
-released or returned intact. In particular, reject reuse, sharing and escaping results.
--/
-partial def pairResults? (fn : Name) (code : Code .impure) : Option (Std.HashSet FVarId) := do
-  let (_, (pairs, fresh)) := (code.forM fun c => do
-    let .let d k := c | return
-    match d.value with
-    | .fap f _ =>
-      if f == fn && !k.isReturnOf d.fvarId then
-        modify fun (pairs, fresh) => (pairs.insert d.fvarId, fresh)
-    | .ctor .. =>
-      if k.isReturnOf d.fvarId then modify fun (pairs, _) => (pairs, true)
-    | _ => pure () : StateM (Std.HashSet FVarId × Bool) Unit).run ({}, false)
-  guard (fresh && !pairs.isEmpty && valid pairs code)
-  return pairs
-where
-  valid (pairs : Std.HashSet FVarId) (c : Code .impure) : Bool :=
-    match c with
-    | .let d k =>
-      let safe := match d.value with
-        | .oproj i x => i < 2 || !pairs.contains x
-        | v => (v.forFVarM (fun x => guard (!pairs.contains x)) : Option Unit).isSome
-      safe && (if k.isReturnOf d.fvarId then
-        match d.value with
-        | .ctor info args =>
-          info.cidx == 0 && info.size == 2 && info.usize == 0 && info.ssize == 0 && args.size == 2
-        | .fap f _ => f == fn
-        | _ => false
-      else valid pairs k)
-    | .jp d k => valid pairs d.value && valid pairs k
-    | .cases cs => !pairs.contains cs.discr && cs.alts.all (valid pairs ·.getCode)
-    | .jmp _ args => args.all fun arg => match arg with
-      | .fvar f => !pairs.contains f
-      | .erased => true
-    | .return x => pairs.contains x
-    | .unreach .. => true
-    | .dec _ 1 _ false _ k => valid pairs k
-    | .dec (k := k) .. | .inc (k := k) .. | .del (k := k) .. | .setTag (k := k) ..
-    | .oset (k := k) .. | .uset (k := k) .. | .sset (k := k) .. =>
-      let used := c.toCodeDecl!.collectUsed
-      !pairs.any (used.contains ·) && valid pairs k
-
-@[inline] def isPairResult (x : FVarId) : EmitM Bool := do
-  return (← read).pairResults?.any (·.contains x)
 
 def declareVars (code : Code .impure) : EmitM Bool :=
   go code false
@@ -631,16 +550,6 @@ where
     | .let decl k =>
       if ← isTailCall code then
         return didChange
-      else if (← read).pairResults?.isSome && k.isReturnOf decl.fvarId then
-        return didChange
-      else if ← isPairResult decl.fvarId then
-        emit "lean_pair_result "; emit decl.binderName; emit "; "
-        go k true
-      else if let some p := refProjection? decl k then
-        -- A nested read also elides the variable for the intermediate field.
-        if p.next?.isSome then
-          if let .let _ rest := k then return ← go rest didChange
-        go k didChange
       else
         declareVar decl.binderName decl.type
         go k true
@@ -676,14 +585,7 @@ def emitLetDecl (decl : LetDecl .impure) : EmitM Unit := do
   | .erased => emitErased
 where
   emitAllocCtor (info : CtorInfo) : EmitM Unit :=
-    match info.cidx, info.size, info.usize, info.ssize with
-    | 0, 1, 0, 0 => emit "lean_alloc_ctor_0_1_0()"
-    | 1, 1, 0, 0 => emit "lean_alloc_ctor_1_1_0()"
-    | 0, 2, 0, 0 => emit "lean_alloc_ctor_0_2_0()"
-    | 1, 2, 0, 0 => emit "lean_alloc_ctor_1_2_0()"
-    | 5, 2, 0, 8 => emit "lean_alloc_ctor_5_2_8()"
-    | _, _, _, _ =>
-      emitCApp3 "lean_alloc_ctor" info.cidx info.size (ctorScalarSizeExpression info.usize info.ssize)
+    emitCApp3 "lean_alloc_ctor" info.cidx info.size (ctorScalarSizeExpression info.usize info.ssize)
 
   emitCtorSetArgs (targetId : FVarId) (args : Array (Arg .impure)) : EmitM Unit := do
     for h : i in 0...args.size do
@@ -722,10 +624,7 @@ where
 
   emitOproj (i : Nat) (fvarId : FVarId) : EmitM Unit := do
     withEmitAssignment do
-      if ← isPairResult fvarId then
-        emit fvarId; emit (if i == 0 then ".fst" else ".snd")
-      else
-        emitCApp2 "lean_ctor_get" fvarId i
+      emitCApp2 "lean_ctor_get" fvarId i
 
   emitUproj (i : Nat) (fvarId : FVarId) : EmitM Unit := do
     withEmitAssignment do
@@ -766,7 +665,6 @@ where
       | some (.inline _ pat) =>
         emit (expandExternPattern pat (← toStringArgs args))
       | some .opaque | none =>
-        if ← isPairResult decl.fvarId then emit "lean_pair_worker_"
         emitLeanFunReference decl.type fn
         if args.size > 0 then
           let (_, args) :=
@@ -895,74 +793,12 @@ where
     | .erased => false
 
 
-structure ProjectedField where
-  decl : LetDecl .impure
-  n : Nat
-  check : Bool
-
-/-- Projections whose increments can be supplied in part by the reference owned by their parent. -/
-structure ProjectedDrop where
-  fields : Array ProjectedField
-  kept : Nat
-  size? : Option Nat
-  k : Code .impure
-
-/--
-Recognize runs of `let z := oproj[i] x; inc[n] z` immediately followed by a drop of `x`.
-Each field can pay for one of the increments. Only look at small constructors to limit
-code growth from unrolling the decrements of fields left behind.
--/
-def projectedDrop? (parent : FVarId) (code : Code .impure) : Option ProjectedDrop :=
-  go 8 code #[] 0
-where
-  go (fuel : Nat) (code : Code .impure) (fields : Array ProjectedField)
-      (kept : Nat) : Option ProjectedDrop := do
-    match code with
-    | .let decl (.inc z n check false k) =>
-      let fuel + 1 := fuel | none
-      let .oproj i x := decl.value | none
-      guard (parent == x && decl.fvarId == z && n > 0 && i < 8 && !kept.testBit i)
-      go fuel k (fields.push ⟨decl, n, check⟩) (kept ||| (1 <<< i))
-    | .dec x 1 _ false size? k =>
-      -- Avoid duplicating every increment across both branches if none can be eliminated.
-      guard (parent == x && fields.any (·.n == 1))
-      match size? with
-      | some n => guard (n ≤ 8 && kept < 1 <<< n)
-      | none => guard (fields.size == 1 || kept + 1 == 1 <<< fields.size)
-      return { fields, kept, size?, k }
-    | _ => none
-
 mutual
 
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
-  if let .let decl k := code then
-    -- A fully initialized application can tail-call the allocator with all three fields.
-    if let .sset target 2 0 data uint64 rest := k then
-      if let .ctor info #[x, y] := decl.value then
-        if target == decl.fvarId && info.cidx == 5 && info.size == 2 &&
-            info.usize == 0 && info.ssize == 8 then
-          emit decl.binderName; emit " = "
-          emitCApp3 "lean_mk_ctor_5_2_8" x y data
-          emitLn ";"
-          return ← emitBasicBlock rest
   match code with
   | .jp (k := k) .. => emitBasicBlock k
   | .let decl k =>
-    if (← read).pairResults?.isSome && k.isReturnOf decl.fvarId then
-      if let .ctor _ #[x, y] := decl.value then
-        emit "{ lean_pair_result _r = { "; emit x; emit ", "; emit y; emitLn " }; return _r; }"
-        return
-    if let some p := refProjection? decl k then
-      emit p.field.binderName; emit " = "
-      if let some j := p.next? then
-        emitCApp3 "lean_st_ref_get_proj2" p.ref p.index j
-      else
-        emitCApp2 "lean_st_ref_get_proj" p.ref p.index
-      emitLn ";"
-      return ← emitBasicBlock p.rest
-    if let .oproj _ x := decl.value then
-      if let some drop := projectedDrop? x code then
-        return ← emitBasicBlock (← emitProjectedDrop x drop)
     if ← isTailCall code then
       emitTailCall decl
     else
@@ -1003,67 +839,9 @@ where
       emitCApp2 incFn fvarId n
     emitLn ";"
 
-  /--
-  An exclusive parent transfers its fields to the projections. For one projection from an
-  unknown shape, leave the size check and the release of unused fields to the runtime.
-  -/
-  emitProjectedDrop (x : FVarId) (drop : ProjectedDrop) : EmitM (Code .impure) := do
-    if ← isPairResult x then
-      for ⟨decl, n, check⟩ in drop.fields do
-        emitLetDecl decl
-        if n > 1 then emitInc decl.fvarId (n - 1) check
-      emitDropPair x drop.kept
-      return drop.k
-    if drop.size?.isNone then
-      if let #[⟨decl, _, _⟩] := drop.fields then
-        let .oproj i _ := decl.value | unreachable!
-        let take : EmitM Unit := do
-          emit decl.binderName; emit " = "; emitCApp2 "lean_ctor_take" x i; emitLn ";"
-        -- A shared parent keeps the intermediate constructor alive through the second projection.
-        if let some ⟨#[⟨field, 1, check⟩], _, none, rest⟩ := projectedDrop? decl.fvarId drop.k then
-          let .oproj j parent := field.value | unreachable!
-          emit "if ("; emitCApp1 "lean_is_exclusive" x; emitLn ")"
-          withEmitBlock do
-            take
-            emit field.binderName; emit " = "; emitCApp2 "lean_ctor_take" parent j; emitLn ";"
-          emitLn "else"
-          withEmitBlock do
-            emitLetDecl decl
-            emitLetDecl field
-            emitInc field.fvarId 1 check
-            emitDec x 1 false none
-          return rest
-        take
-        return drop.k
-    for ⟨decl, _, _⟩ in drop.fields do
-      emitLetDecl decl
-    emit "if ("; emitCApp1 "lean_is_exclusive" x
-    if drop.size?.isNone then
-      emit " && "; emitCApp1 "lean_ctor_num_objs" x; emit " == "; emit drop.fields.size
-    emitLn ")"
-    withEmitBlock do
-      for ⟨decl, n, check⟩ in drop.fields do
-        if n > 1 then emitInc decl.fvarId (n - 1) check
-      if let some size := drop.size? then
-        for i in 0...size do
-          unless drop.kept.testBit i do
-            emit "lean_dec("; emitCApp2 "lean_ctor_get" x i; emitLn ");"
-      emitCApp1 "lean_free_ctor" x; emitLn ";"
-    emitLn "else"
-    withEmitBlock do
-      for ⟨decl, n, check⟩ in drop.fields do
-        emitInc decl.fvarId n check
-      emitDec x 1 false none
-    return drop.k
-
-  emitDropPair (x : FVarId) (kept : Nat) : EmitM Unit := do
-    unless kept.testBit 0 do emit "lean_dec("; emit x; emitLn ".fst);"
-    unless kept.testBit 1 do emit "lean_dec("; emit x; emitLn ".snd);"
-
   emitDec (fvarId : FVarId) (n : Nat) (check : Bool) (objs? : Option Nat) : EmitM Unit := do
     -- Anything else is unsupported at the moment
     assert! n == 1
-    if ← isPairResult fvarId then return ← emitDropPair fvarId 0
     match objs? with
     | some objs =>
       emitCApp2 "lean_dec_ref_known" fvarId objs
@@ -1092,6 +870,14 @@ where
     emitCApp3 ty.ssetOpName fvarId (offsetExpression i offset) y
     emitLn ";"
 
+  isIf (cs : Cases .impure) : EmitM (Option (Nat × Code .impure × Code .impure)) := do
+    if h : cs.alts.size = 2 then
+      match cs.alts[0] with
+      | .ctorAlt info k => return some (info.cidx, k, cs.alts[1].getCode)
+      | _ => return none
+    else
+      return none
+
   isOneObjectCases (cs : Cases .impure) : EmitM (Option (Alt .impure × Array (Alt .impure))) := do
     if isRuntimeBuiltinType cs.typeName || cs.alts.size < 2 then
       return none
@@ -1113,33 +899,14 @@ where
     | some objectAlt => return some (objectAlt, scalarAlts)
     | none => return none
 
-  emitTag (fvarId : FVarId) (type : Expr) : EmitM Unit := do
-    if type.isDefiniteRef then
+  emitTag (fvarId : FVarId) : EmitM Unit := do
+    let type ← getType fvarId
+    if type == ImpureType.object then
       emitCApp1 "lean_ptr_tag" fvarId
-    else if type.isObj then
+    else if type.isObj then do
       emitCApp1 "lean_obj_tag" fvarId
     else
       emit fvarId
-
-  emitTest (x : FVarId) (type : Expr) (info : CtorInfo) (other : Alt .impure) : EmitM Unit := do
-    -- A constructor without stored fields is represented by its boxed index.
-    if type.isObj then
-      if info.isScalar then
-        emit x; emit " == "; emitCApp1 "lean_box" info.cidx
-        return
-      if let .ctorAlt info _ := other then
-        if info.isScalar then
-          emit x; emit " != "; emitCApp1 "lean_box" info.cidx
-          return
-      -- Scalar alternatives cannot match this constructor with stored fields.
-      unless type.isDefiniteRef do
-        if let some i := otherScalarTag? (← getEnv) info.name then
-          emit x; emit " != "; emitCApp1 "lean_box" i
-          return
-        emit "!"; emitCApp1 "lean_is_scalar" x; emit " && "; emitCApp1 "lean_ptr_tag" x
-        emit " == "; emit info.cidx
-        return
-    emitTag x type; emit " == "; emit info.cidx
 
   emitCases (cs : Cases .impure) : EmitM Unit := do
     let emitSwitchCases (alts : Array (Alt .impure)) : EmitM Unit := do
@@ -1155,14 +922,7 @@ where
             emitLn "default: ";
             emitCode k
 
-    -- A polymorphic projection may hide the heap representation known at the match.
-    let type ← if cs.typeName == ImpureType.object.constName! then pure ImpureType.object else getType cs.discr
-    if let #[.ctorAlt info t, other] := cs.alts then
-      emit "if ("; emitTest cs.discr type info other; emitLn ")"
-      emitCode t
-      emitLn "else"
-      emitCode other.getCode
-    else if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
+    if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
       emit "if (!"; emitCApp1 "lean_is_scalar" cs.discr; emitLn ")";
       emitCode objAlt.getCode
       emitLn "else"
@@ -1171,8 +931,13 @@ where
       else
         emit "switch("; emitCApp1 "lean_unbox" cs.discr; emitLn ")"
         emitSwitchCases scalarAlts
+    else if let some (tag, t, e) ← isIf cs then
+      emit "if ("; emitTag cs.discr; emit " == "; emit tag; emitLn ")";
+      emitCode t
+      emitLn "else"
+      emitCode e
     else
-      emit "switch("; emitTag cs.discr type; emitLn ")"
+      emit "switch("; emitTag cs.discr; emitLn ")"
       emitSwitchCases cs.alts
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
@@ -1218,19 +983,29 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
   | .code code =>
     let baseName ← toCName decl.name
     let ps := decl.params
-    let pairs? :=
-      if decl.recursive && decl.type.isObj && !ps.isEmpty && !isBoxedName decl.name &&
-          (getExternAttrData? env decl.name).isNone then
-        pairResults? decl.name code
-      else none
-    if pairs?.isSome then
-      unless (← get).emittedPairType do
-        emitLn "typedef struct { lean_object *fst; lean_object *snd; } lean_pair_result;"
-        modify fun s => { s with emittedPairType := true }
-      emit "static lean_pair_result lean_pair_worker_"; emit baseName
-      emitParams ps
+    if ps.isEmpty then
+      emit "static "
     else
-      emitSignature baseName
+      -- make the symbol visible to the interpreter for native execution
+      emit "LEAN_EXPORT "
+
+    emit decl.type.toCType; emit " "
+
+    if ps.isEmpty then
+      emitCInitName decl.name
+      emit "(void)"
+    else
+      emit baseName
+      emit "("
+      let ps := paramsWithoutVoid ps
+      if ps.size > closureMaxArgs && isBoxedName decl.name then
+        emit "lean_object** _args"
+      else
+        ps.size.forM fun i _ => do
+          if i > 0 then emit ", "
+          let p := ps[i]
+          emit p.type.toCType; emit " "; emit p.binderName
+      emit ")"
 
     withEmitBlock do
       if ps.size > closureMaxArgs && isBoxedName decl.name then
@@ -1239,44 +1014,8 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
       -- goto marker for tail recursion
       emitLn "_start:"
-      withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps, pairResults? := pairs? }) do
+      withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do
         emitCode code
-    if pairs?.isSome then
-      emitSignature baseName
-      withEmitBlock do
-        emit "lean_pair_result _r = lean_pair_worker_"; emit baseName; emit "("
-        let ps := paramsWithoutVoid ps
-        ps.size.forM fun i _ => do
-          if i > 0 then emit ", "
-          emit ps[i].binderName
-        emitLn ");"
-        emitLn "lean_object* _p = lean_alloc_ctor(0, 2, 0);"
-        emitLn "lean_ctor_set(_p, 0, _r.fst);"
-        emitLn "lean_ctor_set(_p, 1, _r.snd);"
-        emitLn "return _p;"
-where
-  emitParams (params : Array (Param .impure)) : EmitM Unit := do
-    emit "("
-    let ps := paramsWithoutVoid params
-    if ps.size > closureMaxArgs && isBoxedName decl.name then
-      emit "lean_object** _args"
-    else
-      ps.size.forM fun i _ => do
-        if i > 0 then emit ", "
-        let p := ps[i]
-        emit p.type.toCType; emit " "; emit p.binderName
-    emit ")"
-
-  emitSignature (baseName : String) : EmitM Unit := do
-    if decl.params.isEmpty then
-      emit "static "; emit decl.type.toCType; emit " "
-      emitCInitName decl.name
-      emit "(void)"
-    else
-      -- Make the symbol visible to the interpreter for native execution.
-      emit "LEAN_EXPORT "; emit decl.type.toCType; emit " "
-      emit baseName
-      emitParams decl.params
 
 def emitFns : EmitM Unit := do
   (← getLocalDecls).forM go

@@ -455,30 +455,6 @@ extern "C" LEAN_EXPORT void lean_free_ctor(lean_object * o) {
     return lean_free_small_object(o);
 }
 
-__attribute__((noinline))
-static lean_obj_res take_exclusive(lean_obj_arg o, unsigned i) {
-    lean_object * v = lean_ctor_get(o, i);
-    unsigned n = lean_ctor_num_objs(o);
-    if (n > 2) {
-        // Let the deletion worklist release all other fields.
-        lean_ctor_set(o, i, lean_box(0));
-        lean_dec_ref_cold(o);
-    } else {
-        if (n == 2) lean_dec(lean_ctor_get(o, 1 - i));
-        lean_free_ctor(o);
-    }
-    return v;
-}
-
-extern "C" LEAN_EXPORT lean_obj_res lean_ctor_take(lean_obj_arg o, unsigned i) {
-    if (lean_is_exclusive(o))
-        return take_exclusive(o, i);
-    lean_object * v = lean_ctor_get(o, i);
-    lean_inc(v);
-    lean_dec_ref(o);
-    return v;
-}
-
 // sync with tests/verif/Verif/runtime/RC.lean (`incRefHugeN`)
 extern "C" LEAN_EXPORT void lean_inc_ref_huge_n(lean_object * o, size_t n) {
     // `n` is above what `lean_inc_ref_n` adjusts by inline. Only `lean_mk_array` gets here.

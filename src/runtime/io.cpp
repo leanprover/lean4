@@ -1538,54 +1538,30 @@ static inline atomic<object*> * mt_ref_val_addr(object * o) {
 */
 static inline bool ref_maybe_mt(b_obj_arg ref) { return lean_is_mt(ref) || lean_is_persistent(ref); }
 
-__attribute__((noinline))
-static obj_res ref_get_shared(b_obj_arg ref) {
-    atomic<object *> * val_addr = mt_ref_val_addr(ref);
-    while (true) {
-        // Take ownership while incrementing the value so a concurrent writer cannot free it.
-        object * val = val_addr->exchange(nullptr);
-        if (val != nullptr) {
-            inc(val);
-            object * tmp = val_addr->exchange(val);
-            lean_assert(tmp == nullptr);
-            (void)tmp;
-            return val;
-        }
-    }
-}
-
 extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
-    if (LEAN_UNLIKELY(ref_maybe_mt(ref)))
-        return ref_get_shared(ref);
-    object * val = lean_to_ref(ref)->m_value;
-    if (LEAN_UNLIKELY(val == nullptr))
-        lean_internal_panic("null reference read");
-    inc(val);
-    return val;
-}
-
-template<bool NESTED>
-static inline obj_res ref_get_proj(b_obj_arg ref, unsigned i, unsigned j) {
-    // A concurrent writer could free the parent before we acquire the field.
     if (ref_maybe_mt(ref)) {
-        object * field = lean_ctor_take(lean_st_ref_get(ref), i);
-        return NESTED ? lean_ctor_take(field, j) : field;
+        atomic<object *> * val_addr = mt_ref_val_addr(ref);
+        while (true) {
+            /*
+              We cannot simply read `val` from the ref and `inc` it like in the `else` branch since someone else could
+              write to the ref in between and remove the last owning reference to the object. Instead, we must take
+              ownership of the RC token in the ref via `exchange`, duplicate it, then put one RC token back. */
+            object * val = val_addr->exchange(nullptr);
+            if (val != nullptr) {
+                inc(val);
+                object * tmp = val_addr->exchange(val);
+                lean_assert(tmp == nullptr);
+                (void)tmp;
+                return val;
+            }
+        }
+    } else {
+        object * val = lean_to_ref(ref)->m_value;
+        if (val == nullptr)
+            lean_internal_panic("null reference read");
+        inc(val);
+        return val;
     }
-    object * parent = lean_to_ref(ref)->m_value;
-    if (parent == nullptr)
-        lean_internal_panic("null reference read");
-    object * field = lean_ctor_get(parent, i);
-    if (NESTED) field = lean_ctor_get(field, j);
-    inc(field);
-    return field;
-}
-
-extern "C" LEAN_EXPORT obj_res lean_st_ref_get_proj(b_obj_arg ref, unsigned i) {
-    return ref_get_proj<false>(ref, i, 0);
-}
-
-extern "C" LEAN_EXPORT obj_res lean_st_ref_get_proj2(b_obj_arg ref, unsigned i, unsigned j) {
-    return ref_get_proj<true>(ref, i, j);
 }
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {

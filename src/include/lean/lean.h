@@ -913,36 +913,10 @@ static inline lean_object * lean_alloc_ctor(unsigned tag, unsigned num_objs, uns
     return o;
 }
 
-/* Keep in sync with EmitC.emitLetDecl's emitAllocCtor. The three arguments are the
-   constructor tag, the number of object fields and the number of scalar bytes. */
-#define LEAN_FOR_EACH_SPECIALIZED_CTOR(M) \
-    M(0, 1, 0) M(1, 1, 0) M(0, 2, 0) M(1, 2, 0) M(5, 2, 8)
-
-#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
-#define LEAN_SPECIALIZE_CTOR(t, n, b) \
-    LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor_##t##_##n##_##b(void); \
-    static inline lean_object * lean_alloc_ctor_##t##_##n##_##b(void) { \
-        lean_object * o = lean_alloc_small_ctor_##t##_##n##_##b(); \
-        LEAN_ASSUME(o->m_rc == 1); \
-        return o; \
-    }
-#else
-#define LEAN_SPECIALIZE_CTOR(t, n, b) \
-    static inline lean_object * lean_alloc_ctor_##t##_##n##_##b(void) { \
-        return lean_alloc_ctor(t, n, b); \
-    }
-#endif
-
-LEAN_FOR_EACH_SPECIALIZED_CTOR(LEAN_SPECIALIZE_CTOR)
-#undef LEAN_SPECIALIZE_CTOR
-
 static inline b_lean_obj_res lean_ctor_get(b_lean_obj_arg o, unsigned i) {
     assert(i < lean_ctor_num_objs(o));
     return lean_ctor_obj_cptr(o)[i];
 }
-
-/* Consume a constructor and return an owning reference to field `i`. */
-LEAN_EXPORT lean_obj_res lean_ctor_take(lean_obj_arg o, unsigned i);
 
 static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
     assert(!lean_is_scalar(o));
@@ -1036,18 +1010,6 @@ static inline void lean_ctor_set_uint64(b_lean_obj_arg o, unsigned offset, uint6
     assert(offset >= lean_ctor_num_objs(o) * sizeof(void*));
     *((uint64_t*)((uint8_t*)(lean_ctor_obj_cptr(o)) + offset)) = v;
 }
-
-#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
-LEAN_EXPORT lean_obj_res lean_mk_ctor_5_2_8(lean_obj_arg x, lean_obj_arg y, uint64_t z);
-#else
-static inline lean_obj_res lean_mk_ctor_5_2_8(lean_obj_arg x, lean_obj_arg y, uint64_t z) {
-    lean_object * o = lean_alloc_ctor_5_2_8();
-    lean_ctor_set(o, 0, x);
-    lean_ctor_set(o, 1, y);
-    lean_ctor_set_uint64(o, 2 * sizeof(void *), z);
-    return o;
-}
-#endif
 
 static inline void lean_ctor_set_float(b_lean_obj_arg o, unsigned offset, double v) {
     assert(offset >= lean_ctor_num_objs(o) * sizeof(void*));
@@ -3777,8 +3739,6 @@ LEAN_EXPORT lean_obj_res lean_mk_io_user_error(lean_obj_arg str);
 /* ST Ref primitives */
 LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_get(b_lean_obj_arg);
-LEAN_EXPORT lean_obj_res lean_st_ref_get_proj(b_lean_obj_arg ref, unsigned i);
-LEAN_EXPORT lean_obj_res lean_st_ref_get_proj2(b_lean_obj_arg ref, unsigned i, unsigned j);
 LEAN_EXPORT lean_obj_res lean_st_ref_put(b_lean_obj_arg, lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_take(b_lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);

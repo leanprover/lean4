@@ -581,10 +581,9 @@ class interpreter {
         decl_mod m_mod;
         native_symbol_cache_entry m_native;
     };
-    /* Direct-mapped cache in front of `m_symbol_cache`, keyed by the address of persistent names
-       (e.g. those in IR loaded from .oleans). They outlive the interpreter, so an address cannot
-       be reused by another name while it runs. Entries point into the node-based `m_symbol_cache`,
-       which is never erased from. */
+    /* Keys must outlive this cache. Persistent names do, as do keys owned by the
+       node-based `m_symbol_cache`, which never erases entries. A name equal to a
+       stored key can have a different address, so check identity before caching it. */
     struct symbol_ptr_cache_entry {
         lean_object * m_key = nullptr;
         symbol_cache_entry const * m_val = nullptr;
@@ -613,7 +612,7 @@ class interpreter {
         name_hash_map<constant_cache_entry> m_constant_cache;
         // caches symbol lookup successes _and_ failures
         name_hash_map<symbol_cache_entry> m_symbol_cache;
-        // allocated on the first persistent lookup
+        // allocated on the first cacheable lookup
         std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
         /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;
@@ -1072,23 +1071,33 @@ private:
     /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
     const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
         lean_object * k = fn.raw();
-        if (lean_is_scalar(k) || !lean_is_persistent(k))
-            return lookup_symbol_core(fn, mod);
-        if (!m_symbol_ptr_cache)
-            m_symbol_ptr_cache = std::make_unique<symbol_ptr_cache_entry[]>(symbol_ptr_cache_size);
-        symbol_ptr_cache_entry & c = m_symbol_ptr_cache[(reinterpret_cast<size_t>(k) >> 4) & (symbol_ptr_cache_size - 1)];
-        if (c.m_key == k)
-            return *c.m_val;
-        symbol_cache_entry const & e = lookup_symbol_core(fn, mod);
-        c.m_key = k;
-        c.m_val = &e;
-        return e;
+        size_t i = (reinterpret_cast<size_t>(k) >> 4) & (symbol_ptr_cache_size - 2);
+        if (m_symbol_ptr_cache && m_symbol_ptr_cache[i].m_key == k)
+            return *m_symbol_ptr_cache[i].m_val;
+        return lookup_symbol_miss(fn, mod, i);
     }
 
-    const symbol_cache_entry& lookup_symbol_core(name const & fn, b_obj_arg mod) {
+    __attribute__((noinline))
+    symbol_cache_entry const & lookup_symbol_miss(name const & fn, b_obj_arg mod, size_t i) {
+        lean_object * k = fn.raw();
+        // Odd slots hold keys owned by m_symbol_cache.
+        size_t j = (lean_name_hash(k) & (symbol_ptr_cache_size - 1)) | 1;
+        if (!m_symbol_ptr_cache)
+            m_symbol_ptr_cache = std::make_unique<symbol_ptr_cache_entry[]>(symbol_ptr_cache_size);
+        auto & slot = m_symbol_ptr_cache[j];
+        if (!slot.m_key || !lean_name_eq(slot.m_key, k)) {
+            auto const & entry = lookup_symbol_core(fn, mod);
+            slot = { entry.first.raw(), &entry.second };
+        }
+        if (slot.m_key == k || (!lean_is_scalar(k) && lean_is_persistent(k)))
+            m_symbol_ptr_cache[i] = { k, slot.m_val };
+        return *slot.m_val;
+    }
+
+    name_hash_map<symbol_cache_entry>::value_type const & lookup_symbol_core(name const & fn, b_obj_arg mod) {
         auto e = m_symbol_cache.find(fn);
         if (e != m_symbol_cache.end()) {
-            return e->second;
+            return *e;
         }
         // Both the thread-local and global symbol caches can be warmed by other tasks.
         scope_restore_num_heartbeats restore;
@@ -1097,7 +1106,7 @@ private:
         if (ne != g_native_symbol_cache->end()) {
             std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
-            return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+            return *m_symbol_cache.emplace(fn, std::move(e_new)).first;
         }
         lock.unlock();
         std::unique_lock<std::shared_mutex> unique_lock(*g_native_symbol_cache_mutex);
@@ -1105,7 +1114,7 @@ private:
         if (ne != g_native_symbol_cache->end()) {
             std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
-            return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+            return *m_symbol_cache.emplace(fn, std::move(e_new)).first;
         }
         std::pair<decl, decl_mod> d = get_decl(fn, mod);
         symbol_cache_entry e_new { d.first, d.second, {nullptr, false} };
@@ -1134,7 +1143,7 @@ private:
         // The name itself may live in a compacted region of the environment.
         if (m_caches->m_can_retain)
             g_native_symbol_cache->insert({ fn, e_new.m_native });
-        return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+        return *m_symbol_cache.emplace(fn, std::move(e_new)).first;
     }
 
     /** \brief Whether `mod` is an imported module without native code. Requires `g_native_symbol_cache_mutex`. */

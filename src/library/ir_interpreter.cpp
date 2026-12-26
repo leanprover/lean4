@@ -416,9 +416,8 @@ value bc_invoke(bc_fn * f, value const * args, size_t n);
 /* the closure of `d` applied to `args` that enters `d` through bytecode, or `nullptr` */
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
 
-/* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
-   that implements them natively, instead of calling their boxed wrappers, which box scalar
-   arguments and results on the heap. */
+/* Evaluate common `extern` primitives directly using their native implementations
+   to avoid setting up a frame and calling a boxed wrapper. */
 enum class prim_kind : uint8_t {
     none,
     usize_add, usize_sub, usize_mul, usize_div, usize_mod, usize_land, usize_lor, usize_xor,
@@ -427,8 +426,10 @@ enum class prim_kind : uint8_t {
     uint64_add, uint64_sub, uint64_mul, uint64_div, uint64_mod, uint64_land, uint64_lor, uint64_xor,
     uint64_shift_left, uint64_shift_right, uint64_dec_eq, uint64_dec_lt, uint64_dec_le,
     uint64_to_usize,
-    array_uget, array_uget_borrowed, array_uset, array_usize,
-    array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec
+    array_uget, array_uget_borrowed, array_uset, array_usize, array_size,
+    array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec,
+    nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
+    string_dec_eq, string_utf8_byte_size, uint32_dec_eq
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -468,7 +469,21 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Array", "usize", prim_kind::array_usize},
     {"Array", "ensureExclusive", prim_kind::array_ensure_exclusive},
     {"Array", "setExclusiveNoDec", prim_kind::array_set_exclusive_no_dec},
-    {"Array", "usetExclusiveNoDec", prim_kind::array_uset_exclusive_no_dec}
+    {"Array", "usetExclusiveNoDec", prim_kind::array_uset_exclusive_no_dec},
+    {"Array", "size", prim_kind::array_size},
+    {"Nat", "add", prim_kind::nat_add},
+    {"Nat", "sub", prim_kind::nat_sub},
+    {"Nat", "mul", prim_kind::nat_mul},
+    {"Nat", "decLt", prim_kind::nat_dec_lt},
+    {"Nat", "decLe", prim_kind::nat_dec_le},
+    {"Nat", "decEq", prim_kind::nat_dec_eq},
+    {"Nat", "beq", prim_kind::nat_dec_eq},
+    {"Nat", "ble", prim_kind::nat_dec_le},
+    {"Nat", "div", prim_kind::nat_div},
+    {"Nat", "mod", prim_kind::nat_mod},
+    {"String", "decEq", prim_kind::string_dec_eq},
+    {"String", "utf8ByteSize", prim_kind::string_utf8_byte_size},
+    {"UInt32", "decEq", prim_kind::uint32_dec_eq}
 };
 
 static prim_kind find_prim(name const & fn) {
@@ -1233,6 +1248,7 @@ private:
        its parameters: see `Array.uget [◾, &obj, usize, ◾] tobj` etc. */
     value eval_prim(prim_kind k, array_ref<arg> const & args) {
         auto n = [&](size_t i) { return eval_arg(args[i]).m_num; };
+        auto obj = [&](size_t i) { return eval_arg(args[i]).m_obj; };
         switch (k) {
         case prim_kind::usize_add: return lean_usize_add(n(0), n(1));
         case prim_kind::usize_sub: return lean_usize_sub(n(0), n(1));
@@ -1247,7 +1263,7 @@ private:
         case prim_kind::usize_dec_eq: return lean_usize_dec_eq(n(0), n(1));
         case prim_kind::usize_dec_lt: return lean_usize_dec_lt(n(0), n(1));
         case prim_kind::usize_dec_le: return lean_usize_dec_le(n(0), n(1));
-        case prim_kind::usize_of_nat: return lean_usize_of_nat(eval_arg(args[0]).m_obj);
+        case prim_kind::usize_of_nat: return lean_usize_of_nat(obj(0));
         case prim_kind::usize_to_nat: return lean_usize_to_nat(n(0));
         case prim_kind::usize_to_uint64: return lean_usize_to_uint64(n(0));
         case prim_kind::uint64_add: return lean_uint64_add(n(0), n(1));
@@ -1264,18 +1280,29 @@ private:
         case prim_kind::uint64_dec_lt: return lean_uint64_dec_lt(n(0), n(1));
         case prim_kind::uint64_dec_le: return lean_uint64_dec_le(n(0), n(1));
         case prim_kind::uint64_to_usize: return lean_uint64_to_usize(n(0));
-        case prim_kind::array_uget: return lean_array_uget(eval_arg(args[1]).m_obj, n(2));
+        case prim_kind::array_uget: return lean_array_uget(obj(1), n(2));
         case prim_kind::array_uget_borrowed:
-            return const_cast<object *>(lean_array_uget_borrowed(eval_arg(args[1]).m_obj, n(2)));
-        case prim_kind::array_uset: return lean_array_uset(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
-        case prim_kind::array_usize: return lean_array_size(eval_arg(args[1]).m_obj);
+            return const_cast<object *>(lean_array_uget_borrowed(obj(1), n(2)));
+        case prim_kind::array_uset: return lean_array_uset(obj(1), n(2), obj(3));
+        case prim_kind::array_usize: return lean_array_size(obj(1));
+        case prim_kind::array_size: return lean_array_get_size(obj(1));
         case prim_kind::array_ensure_exclusive:
-            return lean_ensure_exclusive_array(eval_arg(args[1]).m_obj);
+            return lean_ensure_exclusive_array(obj(1));
         case prim_kind::array_set_exclusive_no_dec:
-            return lean_array_fset_exclusive_no_dec(
-                eval_arg(args[1]).m_obj, eval_arg(args[2]).m_obj, eval_arg(args[3]).m_obj);
+            return lean_array_fset_exclusive_no_dec(obj(1), obj(2), obj(3));
         case prim_kind::array_uset_exclusive_no_dec:
-            return lean_array_uset_exclusive_no_dec(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
+            return lean_array_uset_exclusive_no_dec(obj(1), n(2), obj(3));
+        case prim_kind::nat_add: return lean_nat_add(obj(0), obj(1));
+        case prim_kind::nat_sub: return lean_nat_sub(obj(0), obj(1));
+        case prim_kind::nat_mul: return lean_nat_mul(obj(0), obj(1));
+        case prim_kind::nat_dec_lt: return lean_nat_dec_lt(obj(0), obj(1));
+        case prim_kind::nat_dec_le: return lean_nat_dec_le(obj(0), obj(1));
+        case prim_kind::nat_dec_eq: return lean_nat_dec_eq(obj(0), obj(1));
+        case prim_kind::nat_div: return lean_nat_div(obj(0), obj(1));
+        case prim_kind::nat_mod: return lean_nat_mod(obj(0), obj(1));
+        case prim_kind::string_dec_eq: return lean_string_dec_eq(obj(0), obj(1));
+        case prim_kind::string_utf8_byte_size: return lean_string_utf8_byte_size(obj(0));
+        case prim_kind::uint32_dec_eq: return lean_uint32_dec_eq(n(0), n(1));
         case prim_kind::none: break;
         }
         lean_unreachable();

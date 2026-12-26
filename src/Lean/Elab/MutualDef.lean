@@ -1298,16 +1298,11 @@ where
 
     let mut numPreBodyTasks := 0
     if let (#[view], #[declId]) := (views, expandedDeclIds) then
-      -- A private theorem under `privateInPublic` must export its signature even though
-      -- `finishElab` disables exports from the proof body.
-      let opts ← getOptions
-      let splitProof := Elab.async.get opts ||
-        (isPrivateName declId.declName && ResolveName.backward.privateInPublic.get opts)
-      if splitProof && view.kind.isTheorem &&
+      if Elab.async.get (← getOptions) && view.kind.isTheorem &&
           !deprecated.oldSectionVars.get (← getOptions) &&
           -- holes in theorem types is not a fatal error, but it does make parallelism impossible
           !headers[0]!.type.hasMVar then
-        numPreBodyTasks ← elabWithSeparateProof headers[0]! exposedByDefault[0]! view declId
+        numPreBodyTasks ← elabAsync headers[0]! exposedByDefault[0]! view declId
       else elabSync headers exposedByDefault
     else elabSync headers exposedByDefault
 
@@ -1336,7 +1331,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
   elabSync headers exposedByDefault := do
     finishElab headers exposedByDefault
     processDeriving headers
-  elabWithSeparateProof header exposedByDefault view declId := do
+  elabAsync header exposedByDefault view declId := do
     assert! view.kind.isTheorem
     let env ← getEnv
     -- Private theorems are exported, as axioms, only under `privateInPublic`.
@@ -1379,16 +1374,15 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
     let oldAttrs := header.modifiers.attrs
     let header := { header with modifiers.attrs := #[] }
 
-    let useAsync := Elab.async.get (← getOptions)
+    -- insert a hole for the proof info trees in the main info tree
+    let infoHole ← mkFreshMVarId
     let infoPromise ← IO.Promise.new
-    if useAsync then
-      let infoHole ← mkFreshMVarId
-      modifyInfoState fun s => { s with
-        trees := s.trees.push <| .hole infoHole
-        lazyAssignment := s.lazyAssignment.insert infoHole <| infoPromise.resultD default
-      }
+    modifyInfoState fun s => { s with
+      trees := s.trees.push <| .hole infoHole
+      lazyAssignment := s.lazyAssignment.insert infoHole <| infoPromise.resultD default
+    }
 
-    -- Elaborate the proof in the environment with the signature already committed.
+    -- now start new thread for body elaboration, then nested thread for kernel checking
     let cancelTk ← IO.CancelToken.new
     let asyncPostBodyPromise ← IO.Promise.new
     let act ←
@@ -1414,15 +1408,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
         -- move tasks logged after the body such as kernel checking into `postBodySnap`
         asyncPostBodyPromise.resolve <|
           .mk { diagnostics := .empty } (← Core.getAndEmptySnapshotTasks)
-    let task ← if useAsync then
-      BaseIO.asTask (act ())
-    else
-      let snap ← act ()
-      -- Synchronous linters read the tree without substituting lazy assignments.
-      if ← infoPromise.isResolved then
-        pushInfoTree (infoPromise.resultD default).get
-      pure (Task.pure snap)
-    Core.logSnapshotTask { stx? := none, task, cancelTk? := cancelTk }
+    Core.logSnapshotTask { stx? := none, task := (← BaseIO.asTask (act ())), cancelTk? := cancelTk }
     -- excluded from `postBodySnap` as it also elaborates the body, which a new version may reuse
     let numPreBodyTasks := (← getThe Core.State).snapshotTasks.size
     if postBodySnap?.isSome then

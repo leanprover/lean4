@@ -19,8 +19,6 @@ public structure BuildConfig extends LogConfig where
   oldMode : Bool := false
   /-- Whether to trust `.hash` files. -/
   trustHash : Bool := true
-  /-- Default to synchronous elaboration in Lean subprocesses while still building modules concurrently. -/
-  noAsyncElab : Bool := false
   /-- Early exit if a target has to be rebuilt. -/
   noBuild : Bool := false
   /-- Stop scheduling new build jobs after the first required target failure. -/

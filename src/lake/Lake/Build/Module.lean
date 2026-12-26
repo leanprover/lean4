@@ -756,9 +756,6 @@ def Module.recFetchPreSetup (mod : Module) : FetchM (Job ModulePreSetup) := ensu
   -/
   let extra := (← getLeanOptOverrides).find? mod.pkg.baseName |>.getD {}
   let leanOptions := mod.leanOptions ++ extra
-  let leanOptions := if (← getBuildConfig).noAsyncElab && !leanOptions.values.contains `Elab.async then
-    leanOptions ++ #[{name := `Elab.async, value := false : LeanOption}]
-  else leanOptions
   let impInfoJob ← mod.elabImportInfo.fetch
   let postpones := Compiler.compiler.postponeCompile.get leanOptions.toOptions
   -- A module that generates code during its own elaboration reads the `.ir.sig` of its imports,

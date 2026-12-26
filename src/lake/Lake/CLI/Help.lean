@@ -54,7 +54,6 @@ BASIC OPTIONS:
   --file, -f=file       use a specific file for the package configuration
   -K key[=value]        set the configuration file option named key
   --old                 only rebuild modified modules (ignore transitive deps)
-  --no-async-elab       default to synchronous elaboration within each module
   --rehash, -H          hash all files for traces (do not trust `.hash` files)
   --update              update dependencies on load (e.g., before a build)
   --packages=file       JSON file of package entries that override the manifest

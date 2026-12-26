@@ -5,14 +5,6 @@ source ../common.sh
 
 PKG=precompileArgs
 
-# Check synchronous elaboration and trace invalidation when changing the setting.
-test_run --no-async-elab build +PlatformIndependent
-test_cmd grep -F '"Elab.async": false' .lake/build/ir/PlatformIndependent.setup.json
-test_run --no-async-elab build +PlatformIndependent --no-build
-test_run build +PlatformIndependent
-test_cmd_fails grep -F '"Elab.async"' .lake/build/ir/PlatformIndependent.setup.json
-test_run build +PlatformIndependent --no-build
-
 # Test that precompilation works with a Lake import
 # https://github.com/leanprover/lean4/issues/7388
 test_run -v build LakeTest

@@ -65,7 +65,6 @@ public structure LakeOptions where
   reconfigure : Bool := false
   oldMode : Bool := false
   trustHash : Bool := true
-  noAsyncElab : Bool := false
   allowEmpty : Bool := false
   noBuild : Bool := false
   failFast : Bool := false
@@ -170,7 +169,6 @@ def LakeOptions.mkBuildConfig
   maxRevs := opts.maxRevs
   oldMode := opts.oldMode
   trustHash := opts.trustHash
-  noAsyncElab := opts.noAsyncElab
   noBuild := opts.noBuild
   failFast := opts.failFast
   verbosity := opts.verbosity
@@ -348,7 +346,6 @@ def lakeLongOption : (opt : String) → CliM PUnit
 | "--fail-fast"   => modifyThe LakeOptions ({· with failFast := true})
 | "--no-cache"    => modifyThe LakeOptions ({· with noCache := true})
 | "--try-cache"   => modifyThe LakeOptions ({· with noCache := false})
-| "--no-async-elab" => modifyThe LakeOptions ({· with noAsyncElab := true})
 | "--rehash"      => modifyThe LakeOptions ({· with trustHash := false})
 | "--offline"     => modifyThe LakeOptions ({· with offline := true})
 | "--wfail"       => modifyThe LakeOptions ({· with failLv := .warning})

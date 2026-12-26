@@ -62,6 +62,7 @@ def addImportedGlobals (mkInitial : IO σ) (ofOLeanEntry : σ → α → ImportM
     (addImportedEntry : σ → β → σ) (as : Array (Array (Entry α))) : ImportM σ := do
   let mut s ← mkInitial
   for a in as do
+    if a.isEmpty then continue
     for e in a do
       if let .global a := e then
         s := addImportedEntry s (← ofOLeanEntry s a)
@@ -133,6 +134,7 @@ def addImportedFn (descr : Descr α β σ) (as : Array (Array (Entry α))) : Imp
   let mut s ← descr.importGlobals as
   let mut scopedEntries : ScopedEntries β := {}
   for a in as do
+    if a.isEmpty then continue
     for e in a do
       if let Entry.scoped ns a := e then
         let b ← descr.ofOLeanEntry s a
@@ -153,6 +155,7 @@ private def addImportedFnLazy (initial : σ) (addImportedEntry : σ → α → �
         | s, .scoped .. => s
   let mut scopedEntries : ScopedEntries α := {}
   for a in as do
+    if a.isEmpty then continue
     for e in a do
       if let Entry.scoped ns a := e then
         scopedEntries := scopedEntries.insert ns a

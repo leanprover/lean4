@@ -9,9 +9,9 @@ A simple interpreter for evaluating λRC IR code.
 Motivation
 ==========
 
-Even with a JIT compiler, we still have a need for a simpler interpreter on platforms LLVM JIT does not support (i.e.
-WebAssembly). Because this is mostly an edge case, we strive for simplicity instead of performance and thus reuse the
-existing compiler IR instead of inventing something like a new bytecode format.
+The interpreter executes compiler IR directly. For frequently executed functions it caches a
+linear sequence of operations in the interpreter's symbol table. The cached operations borrow
+their operands from the original IR, which remains available for tracing and error reporting.
 
 Implementation
 ==============
@@ -595,12 +595,32 @@ class interpreter {
       bool m_is_scalar;
       value m_val;
     };
+    struct symbol_cache_entry;
+    enum class op : uint8_t {
+        expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, move, branch, tag, ret, ret_unit,
+        apply, call, constant, tail, unreachable,
+        usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le, aget, array_size, array_usize, nat_add, nat_sub, nat_dec_eq, nat_dec_lt, nat_dec_le,
+        name_eq, string_eq, string_size, uint32_dec_eq, uint8_dec_eq, uint64_xor, uint64_shift_right
+    };
+    struct instruction {
+        op kind;
+        uint32_t dst = 0;
+        uint32_t a = 0;
+        uint32_t b = 0;
+        fn_body const * form = nullptr;
+        symbol_cache_entry const * callee = nullptr;
+        value literal = value(box(0));
+        explicit instruction(op k): kind(k) {}
+    };
+    using program = std::vector<instruction>;
     struct symbol_cache_entry {
         // looking up IR from .oleans is slow enough to warrant its own cache; but as local IR can
         // be backtracked, this cache needs to be local as well.
         decl m_decl;
         decl_mod m_mod;
         native_symbol_cache_entry m_native;
+        mutable unsigned warmup = 5;
+        mutable std::unique_ptr<program> code = nullptr;
     };
     /* Keys must outlive this cache. Persistent names do, as do keys owned by the
        node-based `m_symbol_cache`, which never erases entries. A name equal to a
@@ -914,7 +934,307 @@ private:
         }
     }
 
-    value eval_body(fn_body const & b0) {
+    void eval_sset(fn_body const & b) {
+        object * o = var(fn_body_sset_target(b)).m_obj;
+        size_t offset = fn_body_sset_idx(b).get_small_value() * sizeof(void *) +
+                        fn_body_sset_offset(b).get_small_value();
+        value v = var(fn_body_sset_source(b));
+        lean_assert(is_exclusive(o));
+        switch (fn_body_sset_type(b)) {
+            case type::Float: cnstr_set_float(o, offset, v.m_float); break;
+            case type::Float32: cnstr_set_float32(o, offset, v.m_float32); break;
+            case type::UInt8: cnstr_set_uint8(o, offset, v.m_num); break;
+            case type::UInt16: cnstr_set_uint16(o, offset, v.m_num); break;
+            case type::UInt32: cnstr_set_uint32(o, offset, v.m_num); break;
+            case type::UInt64: cnstr_set_uint64(o, offset, v.m_num); break;
+            case type::USize:
+            case type::Irrelevant:
+            case type::Void:
+            case type::Object:
+            case type::Tagged:
+            case type::TObject:
+            case type::Struct:
+            case type::Union:
+                throw exception(sstream() << "invalid instruction");
+        }
+    }
+
+    // Flatten branches and resolve local jumps, leaving symbol resolution until a call executes.
+    std::unique_ptr<program> decode(decl const & d) {
+        if (decl_max_var(d).get_small_value() > UINT32_MAX ||
+            decl_max_jp(d).get_small_value() > 65536) return nullptr;
+        auto code = std::make_unique<program>();
+        code->reserve(64);
+        auto & out = *code;
+        struct target { unsigned pc; fn_body const * jp; };
+        std::vector<target> joins(decl_max_jp(d).get_small_value());
+        auto reg = [](var_id const & v) { return static_cast<uint32_t>(v.get_small_value() - 1); };
+        auto arg_reg = [&](arg const & a) { return arg_is_irrelevant(a) ? UINT32_MAX : reg(arg_var_id(a)); };
+        auto block = [&](auto & self, fn_body const & start, unsigned depth) -> bool {
+            if (depth >= 128) return false;
+            if (depth % 16 == 0) check_system();
+            auto * pc = &start;
+            while (out.size() < 16384) {
+                auto & b = *pc;
+                switch (fn_body_tag(b)) {
+                case fn_body_kind::VDecl: {
+                    auto & e = fn_body_vdecl_expr(b);
+                    auto & next = fn_body_vdecl_cont(b);
+                    instruction ins(op::expr);
+                    ins.dst = reg(fn_body_vdecl_var(b));
+                    ins.form = pc;
+                    if (expr_tag(e) == expr_kind::Proj && expr_proj_idx(e).get_small_value() <= UINT32_MAX) {
+                        ins.kind = op::proj;
+                        ins.a = reg(expr_proj_obj(e));
+                        ins.b = expr_proj_idx(e).get_small_value();
+                    } else if (expr_tag(e) == expr_kind::FAp) {
+                        auto & args = expr_fap_args(e);
+                        if (fn_body_tag(next) == fn_body_kind::Ret && arg_reg(fn_body_ret_arg(next)) == ins.dst &&
+                            expr_fap_fun(e) == decl_fun_id(d)) {
+                            ins.kind = op::tail;
+                            out.push_back(ins);
+                            return true;
+                        }
+                        ins.kind = op::apply;
+                        if (args.size() > 0) ins.a = arg_reg(args[0]);
+                        if (args.size() > 1) ins.b = arg_reg(args[1]);
+                    }
+                    out.push_back(ins);
+                    pc = &next;
+                    break;
+                }
+                case fn_body_kind::Set:
+                    out.emplace_back(op::set);
+                    out.back().dst = reg(fn_body_set_var(b));
+                    out.back().a = arg_reg(fn_body_set_arg(b));
+                    out.back().b = fn_body_set_idx(b).get_small_value();
+                    pc = &fn_body_set_cont(b);
+                    break;
+                case fn_body_kind::SetTag:
+                    out.emplace_back(op::set_tag);
+                    out.back().dst = reg(fn_body_set_tag_var(b));
+                    out.back().b = fn_body_set_tag_cidx(b).get_small_value();
+                    pc = &fn_body_set_tag_cont(b);
+                    break;
+                case fn_body_kind::USet:
+                    out.emplace_back(op::uset);
+                    out.back().dst = reg(fn_body_uset_target(b));
+                    out.back().a = reg(fn_body_uset_source(b));
+                    out.back().b = fn_body_uset_idx(b).get_small_value();
+                    pc = &fn_body_uset_cont(b);
+                    break;
+                case fn_body_kind::SSet:
+                    out.emplace_back(op::sset);
+                    out.back().form = pc;
+                    pc = &fn_body_sset_cont(b);
+                    break;
+                case fn_body_kind::Inc:
+                    if (fn_body_inc_val(b).get_small_value() > UINT32_MAX) return false;
+                    out.emplace_back(op::inc);
+                    out.back().a = reg(fn_body_inc_var(b));
+                    out.back().b = fn_body_inc_val(b).get_small_value();
+                    pc = &fn_body_inc_cont(b);
+                    break;
+                case fn_body_kind::Dec:
+                    if (fn_body_dec_val(b).get_small_value() > UINT32_MAX) return false;
+                    out.emplace_back(op::dec);
+                    out.back().a = reg(fn_body_dec_var(b));
+                    out.back().b = fn_body_dec_val(b).get_small_value();
+                    pc = &fn_body_dec_cont(b);
+                    break;
+                case fn_body_kind::Del:
+                    out.emplace_back(op::del);
+                    out.back().a = reg(fn_body_del_var(b));
+                    pc = &fn_body_del_cont(b);
+                    break;
+                case fn_body_kind::JDecl: {
+                    unsigned i = out.size();
+                    out.emplace_back(op::jump);
+                    auto j = fn_body_jdecl_id(b).get_small_value() - 1;
+                    if (j >= joins.size()) return false;
+                    joins[j] = {i + 1, pc};
+                    if (!self(self, fn_body_jdecl_body(b), depth+1)) return false;
+                    out[i].dst = out.size();
+                    pc = &fn_body_jdecl_cont(b);
+                    break;
+                }
+                case fn_body_kind::Jmp: {
+                    auto j = fn_body_jmp_jp(b).get_small_value() - 1;
+                    if (j >= joins.size() || !joins[j].jp) return false;
+                    auto & args = fn_body_jmp_args(b);
+                    auto & params = fn_body_jdecl_params(*joins[j].jp);
+                    for (size_t i = 0; i < args.size(); ++i) {
+                        out.emplace_back(op::move);
+                        out.back().dst = reg(param_var(params[i]));
+                        out.back().a = arg_reg(args[i]);
+                    }
+                    out.emplace_back(op::jump);
+                    out.back().dst = joins[j].pc;
+                    return true;
+                }
+                case fn_body_kind::Case: {
+                    auto & alts = fn_body_case_alts(b);
+                    if (!is_scalar(cnstr_get(b.raw(), 2))) return false;
+                    bool scalar = type_is_scalar(fn_body_case_var_type(b));
+                    for (auto & alt : alts) {
+                        if (alt_core_tag(alt) == alt_core_kind::Default)
+                            return self(self, alt_core_default_cont(alt), depth+1);
+                        unsigned i = out.size();
+                        out.emplace_back(scalar ? op::branch : op::tag);
+                        out.back().a = reg(fn_body_case_var(b));
+                        out.back().b = ctor_info_tag(alt_core_ctor_info(alt)).get_small_value();
+                        if (!self(self, alt_core_ctor_cont(alt), depth+1)) return false;
+                        out[i].dst = out.size();
+                    }
+                    out.emplace_back(op::unreachable);
+                    return true;
+                }
+                case fn_body_kind::Ret:
+                    out.emplace_back(arg_is_irrelevant(fn_body_ret_arg(b)) ? op::ret_unit : op::ret);
+                    out.back().a = arg_reg(fn_body_ret_arg(b));
+                    return true;
+                case fn_body_kind::Unreachable:
+                    out.emplace_back(op::unreachable);
+                    return true;
+                default: return false;
+                }
+            }
+            return false;
+        };
+        if (!block(block, decl_fun_body(d), 0)) return nullptr;
+        return code;
+    }
+
+    void resolve(instruction & ins) {
+        auto & b = *ins.form;
+        auto & e = fn_body_vdecl_expr(b);
+        auto & args = expr_fap_args(e);
+        if (args.size() == 0) {
+            ins.literal = load(expr_fap_fun(e), expr_app_mod(e), fn_body_vdecl_type(b));
+            ins.kind = op::constant;
+            return;
+        }
+        auto & sym = lookup_symbol(expr_fap_fun(e), expr_app_mod(e));
+        ins.callee = &sym;
+        switch (sym.m_native.m_prim) {
+        case prim_kind::name_eq: ins.kind = op::name_eq; break;
+        case prim_kind::string_dec_eq: ins.kind = op::string_eq; break;
+        case prim_kind::string_utf8_byte_size: ins.kind = op::string_size; break;
+        case prim_kind::uint32_dec_eq: ins.kind = op::uint32_dec_eq; break;
+        case prim_kind::uint8_dec_eq: ins.kind = op::uint8_dec_eq; break;
+        case prim_kind::uint64_xor: ins.kind = op::uint64_xor; break;
+        case prim_kind::uint64_shift_right: ins.kind = op::uint64_shift_right; break;
+        case prim_kind::usize_add: ins.kind = op::usize_add; break;
+        case prim_kind::usize_sub: ins.kind = op::usize_sub; break;
+        case prim_kind::usize_dec_eq: ins.kind = op::usize_dec_eq; break;
+        case prim_kind::usize_dec_lt: ins.kind = op::usize_dec_lt; break;
+        case prim_kind::usize_dec_le: ins.kind = op::usize_dec_le; break;
+        case prim_kind::nat_add: ins.kind = op::nat_add; break;
+        case prim_kind::nat_sub: ins.kind = op::nat_sub; break;
+        case prim_kind::nat_dec_eq: ins.kind = op::nat_dec_eq; break;
+        case prim_kind::nat_dec_lt: ins.kind = op::nat_dec_lt; break;
+        case prim_kind::nat_dec_le: ins.kind = op::nat_dec_le; break;
+        case prim_kind::array_size: ins.kind = op::array_size; break;
+        case prim_kind::array_usize: ins.kind = op::array_usize; break;
+        case prim_kind::array_uget_borrowed:
+            ins.kind = op::aget;
+            ins.a = ins.b;
+            ins.b = arg_var_id(args[2]).get_small_value()-1;
+            break;
+        default: ins.kind = op::call; break;
+        }
+    }
+
+    value run(program & code) {
+        auto * start = code.data();
+        auto * pc = start;
+        size_t bp = get_frame().m_arg_bp;
+        check_system();
+        while (true) {
+            instruction & i = *pc++;
+            value * r = m_arg_stack.data() + bp;
+            switch (i.kind) {
+            case op::proj: r[i.dst] = cnstr_get(r[i.a].m_obj, i.b); break;
+            case op::inc: inc(r[i.a].m_obj, i.b); break;
+            case op::dec: {
+                object * o = r[i.a].m_obj;
+                for (unsigned k = 0; k < i.b; ++k) dec(o);
+                break;
+            }
+            case op::set:
+                cnstr_set(r[i.dst].m_obj, i.b, i.a == UINT32_MAX ? box(0) : r[i.a].m_obj);
+                break;
+            case op::set_tag: cnstr_set_tag(r[i.dst].m_obj, i.b); break;
+            case op::uset: cnstr_set_usize(r[i.dst].m_obj, i.b, r[i.a].m_num); break;
+            case op::sset: eval_sset(*i.form); break;
+            case op::del: lean_del_object(r[i.a].m_obj); break;
+            case op::jump: pc = start + i.dst; break;
+            case op::move: r[i.dst] = i.a == UINT32_MAX ? value(box(0)) : r[i.a]; break;
+            case op::branch: if (static_cast<unsigned>(r[i.a].m_num) != i.b) pc = start + i.dst; break;
+            case op::tag: if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; break;
+            case op::ret: return r[i.a];
+            case op::ret_unit: return box(0);
+            case op::unreachable: throw exception("unreachable code");
+            case op::expr: {
+                auto & b = *i.form;
+                auto v = eval_expr(fn_body_vdecl_expr(b), fn_body_vdecl_type(b));
+                m_arg_stack[bp + i.dst] = v;
+                break;
+            }
+            case op::apply: resolve(i); --pc; break;
+            case op::call: {
+                auto & e = fn_body_vdecl_expr(*i.form);
+                auto v = call_symbol(*i.callee, expr_fap_fun(e), expr_fap_args(e));
+                m_arg_stack[bp + i.dst] = v;
+                break;
+            }
+            case op::constant: r[i.dst] = i.literal; break;
+            case op::tail: {
+                auto & args = expr_fap_args(fn_body_vdecl_expr(*i.form));
+                size_t n = args.size();
+                if (m_tail_args.size() < n) m_tail_args.resize(n);
+                eval_args(args, r, m_tail_args.data());
+                std::copy_n(m_tail_args.data(), n, r);
+                pc = start;
+                check_system();
+                break;
+            }
+            case op::string_eq: r[i.dst] = lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::name_eq: r[i.dst] = lean_name_eq(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::string_size: r[i.dst] = lean_string_utf8_byte_size(r[i.a].m_obj); break;
+            case op::uint32_dec_eq: r[i.dst] = lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
+            case op::uint8_dec_eq: r[i.dst] = lean_uint8_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
+            case op::uint64_xor: r[i.dst] = lean_uint64_xor(r[i.a].m_num, r[i.b].m_num); break;
+            case op::uint64_shift_right: r[i.dst] = lean_uint64_shift_right(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_add: r[i.dst] = lean_usize_add(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_sub: r[i.dst] = lean_usize_sub(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_dec_eq: r[i.dst] = lean_usize_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_dec_lt: r[i.dst] = lean_usize_dec_lt(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_dec_le: r[i.dst] = lean_usize_dec_le(r[i.a].m_num, r[i.b].m_num); break;
+            case op::aget: r[i.dst] = const_cast<object *>(lean_array_uget_borrowed(r[i.a].m_obj, r[i.b].m_num)); break;
+            case op::array_size: r[i.dst] = lean_array_get_size(r[i.b].m_obj); break;
+            case op::array_usize: r[i.dst] = lean_array_size(r[i.b].m_obj); break;
+            case op::nat_add: r[i.dst] = lean_nat_add(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::nat_sub: r[i.dst] = lean_nat_sub(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::nat_dec_eq: r[i.dst] = lean_nat_dec_eq(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::nat_dec_lt: r[i.dst] = lean_nat_dec_lt(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::nat_dec_le: r[i.dst] = lean_nat_dec_le(r[i.a].m_obj, r[i.b].m_obj); break;
+            default: lean_unreachable();
+            }
+        }
+    }
+
+    program * get_program(symbol_cache_entry const * entry) {
+        if (!entry) return nullptr;
+        if (entry->warmup && --entry->warmup == 0)
+            entry->code = decode(entry->m_decl);
+        return entry->code.get();
+    }
+
+    value eval_body(fn_body const & b0, symbol_cache_entry const * entry) {
+#ifndef LEAN_DEBUG
+        if (auto * code = get_program(entry)) return run(*code);
+#endif
         check_system();
 
         // make reference reassignable...
@@ -939,6 +1259,9 @@ private:
                         eval_args(args, base, tmp);
                         std::copy_n(tmp, n, base);
                         b = b0;
+#ifndef LEAN_DEBUG
+                        if (auto * code = get_program(entry)) return run(*code);
+#endif
                         check_system();
                         break;
                     }
@@ -985,28 +1308,7 @@ private:
                     break;
                 }
                 case fn_body_kind::SSet: { // set other unboxed field of unique reference
-                    object * o = var(fn_body_sset_target(b)).m_obj;
-                    size_t offset = fn_body_sset_idx(b).get_small_value() * sizeof(void *) +
-                                    fn_body_sset_offset(b).get_small_value();
-                    value v = var(fn_body_sset_source(b));
-                    lean_assert(is_exclusive(o));
-                    switch (fn_body_sset_type(b)) {
-                        case type::Float: cnstr_set_float(o, offset, v.m_float); break;
-                        case type::Float32: cnstr_set_float32(o, offset, v.m_float32); break;
-                        case type::UInt8: cnstr_set_uint8(o, offset, v.m_num); break;
-                        case type::UInt16: cnstr_set_uint16(o, offset, v.m_num); break;
-                        case type::UInt32: cnstr_set_uint32(o, offset, v.m_num); break;
-                        case type::UInt64: cnstr_set_uint64(o, offset, v.m_num); break;
-                        case type::USize:
-                        case type::Irrelevant:
-                        case type::Void:
-                        case type::Object:
-                        case type::Tagged:
-                        case type::TObject:
-                        case type::Struct:
-                        case type::Union:
-                            throw exception(sstream() << "invalid instruction");
-                    }
+                    eval_sset(b);
                     b = fn_body_sset_cont(b);
                     break;
                 }
@@ -1062,11 +1364,11 @@ private:
     }
 
     /** \brief Call the body of `d`, assuming that its slots and frame have been pushed. */
-    value eval_decl_body(decl const & d) {
+    value eval_decl_body(decl const & d, symbol_cache_entry const * entry = nullptr) {
         fn_body const & b = decl_fun_body(d);
         lean_assert(m_arg_stack.size() >= get_frame().m_arg_bp + decl_max_var(d).get_small_value());
         m_jp_stack.resize(get_frame().m_jp_bp + decl_max_jp(d).get_small_value());
-        return eval_body(b);
+        return eval_body(b, entry);
     }
 
     // specify argument base pointer explicitly because we've usually already pushed some function arguments
@@ -1258,7 +1560,7 @@ private:
         size_t arg_bp = m_arg_stack.size();
         alloc_slots(e.m_decl, 0);
         push_frame(e.m_decl, arg_bp);
-        value r = eval_decl_body(e.m_decl);
+        value r = eval_decl_body(e.m_decl, &e);
         pop_frame(r, t);
         m_constant_cache.insert({ fn, constant_cache_entry { type_is_scalar(t), r } });
         return r;
@@ -1336,9 +1638,12 @@ private:
     }
 
     value call(name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
+        return call_symbol(lookup_symbol(fn, mod), fn, args);
+    }
+
+    value call_symbol(symbol_cache_entry const & e, name const & fn, array_ref<arg> const & args) {
         size_t old_size = m_arg_stack.size();
         value r;
-        const symbol_cache_entry& e = lookup_symbol(fn, mod);
         if (e.m_native.m_prim != prim_kind::none)
             return eval_prim(e.m_native.m_prim, args);
         type t = decl_type(e.m_decl);
@@ -1391,7 +1696,7 @@ private:
             alloc_slots(e.m_decl, args.size());
             eval_args(args, slots(), m_arg_stack.data() + old_size);
             push_frame(e.m_decl, old_size);
-            r = eval_decl_body(e.m_decl);
+            r = eval_decl_body(e.m_decl, &e);
         }
         pop_frame(r, t);
         return r;

@@ -1317,7 +1317,7 @@ LEAN_EXPORT uint8_t l___private_Lean_Meta_Tactic_Grind_Arith_Cutsat_0__Lean_Meta
 _start:
 {
 uint8_t v_lia_626_; 
-v_lia_626_ = lean_ctor_get_uint8(v_x_625_, sizeof(void*)*18 + 25);
+v_lia_626_ = lean_ctor_get_uint8(v_x_625_, sizeof(void*)*19 + 25);
 return v_lia_626_;
 }
 }

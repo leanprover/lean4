@@ -1260,6 +1260,7 @@ _start:
 lean_object* v_res_422_; 
 v_res_422_ = l_Lean_getClosedTermName_x3f(v_env_420_, v_e_421_);
 lean_dec_ref(v_e_421_);
+lean_dec_ref(v_env_420_);
 return v_res_422_;
 }
 }
@@ -1287,6 +1288,7 @@ _start:
 uint8_t v_res_435_; lean_object* v_r_436_; 
 v_res_435_ = l_Lean_isClosedTermName(v_env_433_, v_n_434_);
 lean_dec(v_n_434_);
+lean_dec_ref(v_env_433_);
 v_r_436_ = lean_box(v_res_435_);
 return v_r_436_;
 }

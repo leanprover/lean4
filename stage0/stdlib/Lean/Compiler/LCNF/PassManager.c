@@ -3735,6 +3735,7 @@ v___x_1340_ = l_Lean_Core_instMonadOptionsCoreM_checkedOptions(v_a_1335_);
 v___x_1341_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_PassManager_0__Lean_Compiler_LCNF_PassInstaller_getPassInstallerUnsafe___closed__3));
 v___x_1342_ = l_Lean_Environment_evalConstCheck___redArg(v_env_1339_, v___x_1340_, v___x_1341_, v_declName_1334_);
 lean_dec_ref(v___x_1340_);
+lean_dec_ref(v_env_1339_);
 v___x_1343_ = l_Lean_ofExcept___at___00__private_Lean_Compiler_LCNF_PassManager_0__Lean_Compiler_LCNF_PassInstaller_getPassInstallerUnsafe_spec__0___redArg(v___x_1342_, v_a_1335_, v_a_1336_);
 return v___x_1343_;
 }

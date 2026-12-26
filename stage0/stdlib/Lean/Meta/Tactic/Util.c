@@ -3125,6 +3125,7 @@ v_a_1111_ = lean_ctor_get(v___x_1110_, 0);
 lean_inc(v_a_1111_);
 lean_dec_ref_known(v___x_1110_, 1);
 v___x_1112_ = l_Lean_Expr_headBeta(v_a_1111_);
+lean_dec(v_a_1111_);
 v___x_1113_ = l_Lean_MVarId_setType___redArg(v_mvarId_1104_, v___x_1112_, v_a_1106_);
 return v___x_1113_;
 }

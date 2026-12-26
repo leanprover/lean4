@@ -3168,7 +3168,6 @@ lean_object* v_type_784_; lean_object* v_type_x27_785_; uint8_t v___x_786_;
 v_type_784_ = lean_expr_instantiate_rev(v_type_757_, v_xs_758_);
 lean_dec_ref(v_xs_758_);
 lean_dec_ref(v_type_757_);
-lean_inc_ref(v_type_784_);
 v_type_x27_785_ = l_Lean_Expr_headBeta(v_type_784_);
 v___x_786_ = lean_expr_eqv(v_type_x27_785_, v_type_784_);
 lean_dec_ref(v_type_784_);
@@ -3243,6 +3242,7 @@ _start:
 uint8_t v_res_826_; lean_object* v_r_827_; 
 v_res_826_ = l_Lean_Compiler_LCNF_isEtaExpandCandidateCore(v_type_824_, v_params_825_);
 lean_dec_ref(v_params_825_);
+lean_dec_ref(v_type_824_);
 v_r_827_ = lean_box(v_res_826_);
 return v_r_827_;
 }
@@ -3252,12 +3252,8 @@ _start:
 {
 lean_object* v_params_829_; lean_object* v_type_830_; uint8_t v___x_831_; 
 v_params_829_ = lean_ctor_get(v_decl_828_, 2);
-lean_inc_ref(v_params_829_);
 v_type_830_ = lean_ctor_get(v_decl_828_, 3);
-lean_inc_ref(v_type_830_);
-lean_dec_ref(v_decl_828_);
 v___x_831_ = l_Lean_Compiler_LCNF_isEtaExpandCandidateCore(v_type_830_, v_params_829_);
-lean_dec_ref(v_params_829_);
 return v___x_831_;
 }
 }
@@ -3266,6 +3262,7 @@ _start:
 {
 uint8_t v_res_833_; lean_object* v_r_834_; 
 v_res_833_ = l_Lean_Compiler_LCNF_FunDecl_isEtaExpandCandidate(v_decl_832_);
+lean_dec_ref(v_decl_832_);
 v_r_834_ = lean_box(v_res_833_);
 return v_r_834_;
 }
@@ -3688,7 +3685,6 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_etaExpandCore_x3f(lean_object* v_t
 _start:
 {
 uint8_t v___x_988_; 
-lean_inc_ref(v_type_980_);
 v___x_988_ = l_Lean_Compiler_LCNF_isEtaExpandCandidateCore(v_type_980_, v_params_981_);
 if (v___x_988_ == 0)
 {

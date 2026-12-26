@@ -2464,6 +2464,7 @@ v___x_393_ = l_Lean_declRangeExt;
 v___x_394_ = lean_box(1);
 v___x_395_ = 0;
 v___x_396_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_393_, v_val_391_, v_val_392_, v___x_394_, v___x_395_);
+lean_dec(v_val_391_);
 if (lean_obj_tag(v___x_396_) == 0)
 {
 lean_object* v___x_397_; 
@@ -2719,6 +2720,7 @@ v___x_474_ = l_Lean_declRangeExt;
 v___x_475_ = lean_box(1);
 v___x_476_ = 0;
 v___x_477_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_474_, v_val_472_, v_val_473_, v___x_475_, v___x_476_);
+lean_dec(v_val_472_);
 if (lean_obj_tag(v___x_477_) == 0)
 {
 lean_object* v___x_478_; 

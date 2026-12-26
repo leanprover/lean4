@@ -2140,11 +2140,11 @@ LEAN_EXPORT uint8_t l_Std_Http_Protocol_H1_Reader_noMoreInput(lean_object* v_rea
 _start:
 {
 uint8_t v_peerClosed_681_; 
-v_peerClosed_681_ = lean_ctor_get_uint8(v_reader_680_, sizeof(void*)*6);
+v_peerClosed_681_ = lean_ctor_get_uint8(v_reader_680_, sizeof(void*)*7);
 if (v_peerClosed_681_ == 0)
 {
 uint8_t v_inputStopped_682_; 
-v_inputStopped_682_ = lean_ctor_get_uint8(v_reader_680_, sizeof(void*)*6 + 1);
+v_inputStopped_682_ = lean_ctor_get_uint8(v_reader_680_, sizeof(void*)*7 + 1);
 return v_inputStopped_682_;
 }
 else
@@ -2187,63 +2187,66 @@ return v_res_693_;
 LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_Reader_feed(lean_object* v_data_694_, lean_object* v_reader_695_){
 _start:
 {
-lean_object* v_state_696_; lean_object* v_input_697_; lean_object* v_messageCount_698_; lean_object* v_bodyBytesRead_699_; lean_object* v_headerBytesRead_700_; uint8_t v_peerClosed_701_; uint8_t v_inputStopped_702_; lean_object* v_lineScan_703_; lean_object* v___x_705_; uint8_t v_isShared_706_; uint8_t v_isSharedCheck_711_; 
+lean_object* v_state_696_; lean_object* v_input_697_; lean_object* v_messageCount_698_; lean_object* v_bodyBytesRead_699_; lean_object* v_headerBytesRead_700_; uint8_t v_peerClosed_701_; lean_object* v_trailers_702_; uint8_t v_inputStopped_703_; lean_object* v_lineScan_704_; lean_object* v___x_706_; uint8_t v_isShared_707_; uint8_t v_isSharedCheck_712_; 
 v_state_696_ = lean_ctor_get(v_reader_695_, 0);
 v_input_697_ = lean_ctor_get(v_reader_695_, 1);
 v_messageCount_698_ = lean_ctor_get(v_reader_695_, 2);
 v_bodyBytesRead_699_ = lean_ctor_get(v_reader_695_, 3);
 v_headerBytesRead_700_ = lean_ctor_get(v_reader_695_, 4);
-v_peerClosed_701_ = lean_ctor_get_uint8(v_reader_695_, sizeof(void*)*6);
-v_inputStopped_702_ = lean_ctor_get_uint8(v_reader_695_, sizeof(void*)*6 + 1);
-v_lineScan_703_ = lean_ctor_get(v_reader_695_, 5);
-v_isSharedCheck_711_ = !lean_is_exclusive(v_reader_695_);
-if (v_isSharedCheck_711_ == 0)
+v_peerClosed_701_ = lean_ctor_get_uint8(v_reader_695_, sizeof(void*)*7);
+v_trailers_702_ = lean_ctor_get(v_reader_695_, 5);
+v_inputStopped_703_ = lean_ctor_get_uint8(v_reader_695_, sizeof(void*)*7 + 1);
+v_lineScan_704_ = lean_ctor_get(v_reader_695_, 6);
+v_isSharedCheck_712_ = !lean_is_exclusive(v_reader_695_);
+if (v_isSharedCheck_712_ == 0)
 {
-v___x_705_ = v_reader_695_;
-v_isShared_706_ = v_isSharedCheck_711_;
-goto v_resetjp_704_;
+v___x_706_ = v_reader_695_;
+v_isShared_707_ = v_isSharedCheck_712_;
+goto v_resetjp_705_;
 }
 else
 {
-lean_inc(v_lineScan_703_);
+lean_inc(v_lineScan_704_);
+lean_inc(v_trailers_702_);
 lean_inc(v_headerBytesRead_700_);
 lean_inc(v_bodyBytesRead_699_);
 lean_inc(v_messageCount_698_);
 lean_inc(v_input_697_);
 lean_inc(v_state_696_);
 lean_dec(v_reader_695_);
-v___x_705_ = lean_box(0);
-v_isShared_706_ = v_isSharedCheck_711_;
-goto v_resetjp_704_;
+v___x_706_ = lean_box(0);
+v_isShared_707_ = v_isSharedCheck_712_;
+goto v_resetjp_705_;
 }
-v_resetjp_704_:
+v_resetjp_705_:
 {
-lean_object* v___x_707_; lean_object* v___x_709_; 
-v___x_707_ = l_Std_Http_Protocol_H1_Input_append(v_input_697_, v_data_694_);
-if (v_isShared_706_ == 0)
+lean_object* v___x_708_; lean_object* v___x_710_; 
+v___x_708_ = l_Std_Http_Protocol_H1_Input_append(v_input_697_, v_data_694_);
+if (v_isShared_707_ == 0)
 {
-lean_ctor_set(v___x_705_, 1, v___x_707_);
-v___x_709_ = v___x_705_;
-goto v_reusejp_708_;
+lean_ctor_set(v___x_706_, 1, v___x_708_);
+v___x_710_ = v___x_706_;
+goto v_reusejp_709_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_710_; 
-v_reuseFailAlloc_710_ = lean_alloc_ctor(0, 6, 2);
-lean_ctor_set(v_reuseFailAlloc_710_, 0, v_state_696_);
-lean_ctor_set(v_reuseFailAlloc_710_, 1, v___x_707_);
-lean_ctor_set(v_reuseFailAlloc_710_, 2, v_messageCount_698_);
-lean_ctor_set(v_reuseFailAlloc_710_, 3, v_bodyBytesRead_699_);
-lean_ctor_set(v_reuseFailAlloc_710_, 4, v_headerBytesRead_700_);
-lean_ctor_set(v_reuseFailAlloc_710_, 5, v_lineScan_703_);
-lean_ctor_set_uint8(v_reuseFailAlloc_710_, sizeof(void*)*6, v_peerClosed_701_);
-lean_ctor_set_uint8(v_reuseFailAlloc_710_, sizeof(void*)*6 + 1, v_inputStopped_702_);
-v___x_709_ = v_reuseFailAlloc_710_;
-goto v_reusejp_708_;
+lean_object* v_reuseFailAlloc_711_; 
+v_reuseFailAlloc_711_ = lean_alloc_ctor(0, 7, 2);
+lean_ctor_set(v_reuseFailAlloc_711_, 0, v_state_696_);
+lean_ctor_set(v_reuseFailAlloc_711_, 1, v___x_708_);
+lean_ctor_set(v_reuseFailAlloc_711_, 2, v_messageCount_698_);
+lean_ctor_set(v_reuseFailAlloc_711_, 3, v_bodyBytesRead_699_);
+lean_ctor_set(v_reuseFailAlloc_711_, 4, v_headerBytesRead_700_);
+lean_ctor_set(v_reuseFailAlloc_711_, 5, v_trailers_702_);
+lean_ctor_set(v_reuseFailAlloc_711_, 6, v_lineScan_704_);
+lean_ctor_set_uint8(v_reuseFailAlloc_711_, sizeof(void*)*7, v_peerClosed_701_);
+lean_ctor_set_uint8(v_reuseFailAlloc_711_, sizeof(void*)*7 + 1, v_inputStopped_703_);
+v___x_710_ = v_reuseFailAlloc_711_;
+goto v_reusejp_709_;
 }
-v_reusejp_708_:
+v_reusejp_709_:
 {
-return v___x_709_;
+return v___x_710_;
 }
 }
 }

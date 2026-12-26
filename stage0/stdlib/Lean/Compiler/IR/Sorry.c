@@ -246,6 +246,7 @@ v___x_26_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_25_, v_f_6_);
 lean_inc(v_f_6_);
 v___x_27_ = l_Lean_IR_findRecordedSorryDep_x3f(v_env_25_, v_f_6_, v___x_26_);
 lean_dec(v___x_26_);
+lean_dec_ref(v_env_25_);
 if (lean_obj_tag(v___x_27_) == 1)
 {
 lean_object* v_val_28_; 

@@ -831,7 +831,7 @@ goto v_resetjp_252_;
 v_resetjp_252_:
 {
 lean_object* v_liaSteps_255_; lean_object* v_steps_256_; lean_object* v_steps_257_; lean_object* v___x_258_; uint8_t v___x_259_; lean_object* v___x_260_; lean_object* v___x_262_; 
-v_liaSteps_255_ = lean_ctor_get(v_a_251_, 10);
+v_liaSteps_255_ = lean_ctor_get(v_a_251_, 11);
 lean_inc(v_liaSteps_255_);
 lean_dec(v_a_251_);
 v_steps_256_ = lean_ctor_get(v_a_248_, 15);
@@ -1464,7 +1464,7 @@ goto v_resetjp_525_;
 v_resetjp_525_:
 {
 lean_object* v_liaReorders_528_; lean_object* v_numReorderRequests_529_; uint8_t v___x_530_; 
-v_liaReorders_528_ = lean_ctor_get(v_a_524_, 11);
+v_liaReorders_528_ = lean_ctor_get(v_a_524_, 12);
 lean_inc(v_liaReorders_528_);
 lean_dec(v_a_524_);
 v_numReorderRequests_529_ = lean_ctor_get(v_a_522_, 17);
@@ -1847,9 +1847,9 @@ return v___x_639_;
 LEAN_EXPORT lean_object* l_Lean_addTrace___at___00Lean_Meta_Grind_Arith_Cutsat_requestReorder_spec__0___boxed(lean_object* v_cls_640_, lean_object* v_msg_641_, lean_object* v___y_642_, lean_object* v___y_643_, lean_object* v___y_644_, lean_object* v___y_645_, lean_object* v___y_646_, lean_object* v___y_647_, lean_object* v___y_648_, lean_object* v___y_649_, lean_object* v___y_650_, lean_object* v___y_651_, lean_object* v___y_652_, lean_object* v___y_653_, lean_object* v___y_654_){
 _start:
 {
-uint8_t v___y_24232__boxed_655_; lean_object* v_res_656_; 
-v___y_24232__boxed_655_ = lean_unbox(v___y_642_);
-v_res_656_ = l_Lean_addTrace___at___00Lean_Meta_Grind_Arith_Cutsat_requestReorder_spec__0(v_cls_640_, v_msg_641_, v___y_24232__boxed_655_, v___y_643_, v___y_644_, v___y_645_, v___y_646_, v___y_647_, v___y_648_, v___y_649_, v___y_650_, v___y_651_, v___y_652_, v___y_653_);
+uint8_t v___y_24235__boxed_655_; lean_object* v_res_656_; 
+v___y_24235__boxed_655_ = lean_unbox(v___y_642_);
+v_res_656_ = l_Lean_addTrace___at___00Lean_Meta_Grind_Arith_Cutsat_requestReorder_spec__0(v_cls_640_, v_msg_641_, v___y_24235__boxed_655_, v___y_643_, v___y_644_, v___y_645_, v___y_646_, v___y_647_, v___y_648_, v___y_649_, v___y_650_, v___y_651_, v___y_652_, v___y_653_);
 lean_dec(v___y_653_);
 lean_dec_ref(v___y_652_);
 lean_dec(v___y_651_);

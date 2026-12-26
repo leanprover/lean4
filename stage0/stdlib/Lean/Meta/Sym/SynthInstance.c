@@ -6262,8 +6262,6 @@ case 4:
 {
 lean_object* v_declName_1799_; uint8_t v___x_1800_; uint8_t v___x_1801_; 
 v_declName_1799_ = lean_ctor_get(v_x_1798_, 0);
-lean_inc(v_declName_1799_);
-lean_dec_ref_known(v_x_1798_, 2);
 v___x_1800_ = 1;
 v___x_1801_ = l_Lean_Environment_contains(v_env_1797_, v_declName_1799_, v___x_1800_);
 return v___x_1801_;
@@ -6272,16 +6270,10 @@ case 5:
 {
 lean_object* v_fn_1802_; lean_object* v_arg_1803_; uint8_t v___x_1804_; 
 v_fn_1802_ = lean_ctor_get(v_x_1798_, 0);
-lean_inc_ref(v_fn_1802_);
 v_arg_1803_ = lean_ctor_get(v_x_1798_, 1);
-lean_inc_ref(v_arg_1803_);
-lean_dec_ref_known(v_x_1798_, 2);
-lean_inc_ref(v_env_1797_);
 v___x_1804_ = l___private_Lean_Meta_Sym_SynthInstance_0__Lean_Meta_Sym_isDeclared(v_env_1797_, v_fn_1802_);
 if (v___x_1804_ == 0)
 {
-lean_dec_ref(v_arg_1803_);
-lean_dec_ref(v_env_1797_);
 return v___x_1804_;
 }
 else
@@ -6293,8 +6285,6 @@ goto _start;
 default: 
 {
 uint8_t v___x_1806_; 
-lean_dec_ref(v_x_1798_);
-lean_dec_ref(v_env_1797_);
 v___x_1806_ = 1;
 return v___x_1806_;
 }
@@ -6306,6 +6296,8 @@ _start:
 {
 uint8_t v_res_1809_; lean_object* v_r_1810_; 
 v_res_1809_ = l___private_Lean_Meta_Sym_SynthInstance_0__Lean_Meta_Sym_isDeclared(v_env_1807_, v_x_1808_);
+lean_dec_ref(v_x_1808_);
+lean_dec_ref(v_env_1807_);
 v_r_1810_ = lean_box(v_res_1809_);
 return v_r_1810_;
 }
@@ -6459,8 +6451,8 @@ v___x_1880_ = lean_st_ref_get(v___y_1879_);
 v_env_1881_ = lean_ctor_get(v___x_1880_, 0);
 lean_inc_ref(v_env_1881_);
 lean_dec(v___x_1880_);
-lean_inc_ref(v_inst_1875_);
 v___x_1882_ = l___private_Lean_Meta_Sym_SynthInstance_0__Lean_Meta_Sym_isDeclared(v_env_1881_, v_inst_1875_);
+lean_dec_ref(v_env_1881_);
 if (v___x_1882_ == 0)
 {
 lean_object* v___x_1883_; lean_object* v___x_1884_; 
@@ -6938,8 +6930,8 @@ v_val_2054_ = lean_ctor_get(v_val_2046_, 0);
 v_env_2055_ = lean_ctor_get(v___x_2050_, 0);
 lean_inc_ref(v_env_2055_);
 lean_dec(v___x_2050_);
-lean_inc(v_val_2054_);
 v___x_2056_ = l___private_Lean_Meta_Sym_SynthInstance_0__Lean_Meta_Sym_isDeclared(v_env_2055_, v_val_2054_);
+lean_dec_ref(v_env_2055_);
 if (v___x_2056_ == 0)
 {
 lean_dec_ref_known(v_val_2046_, 1);

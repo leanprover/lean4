@@ -919,8 +919,6 @@ else
 lean_object* v___x_227_; uint8_t v___x_228_; 
 lean_inc_ref(v_env_223_);
 v___x_227_ = l_Lean_Environment_setExporting(v_env_223_, v___x_224_);
-lean_inc(v_declHint_218_);
-lean_inc_ref(v___x_227_);
 v___x_228_ = l_Lean_Environment_contains(v___x_227_, v_declHint_218_, v_isExporting_225_);
 if (v___x_228_ == 0)
 {
@@ -1363,8 +1361,8 @@ v_env_403_ = lean_ctor_get(v___x_402_, 0);
 lean_inc_ref(v_env_403_);
 lean_dec(v___x_402_);
 v___x_404_ = 0;
-lean_inc(v_constName_398_);
 v___x_405_ = l_Lean_Environment_find_x3f(v_env_403_, v_constName_398_, v___x_404_);
+lean_dec_ref(v_env_403_);
 if (lean_obj_tag(v___x_405_) == 0)
 {
 lean_object* v___x_406_; 
@@ -1789,6 +1787,7 @@ _start:
 {
 uint8_t v_res_620_; lean_object* v_r_621_; 
 v_res_620_ = l_Lean_hasMatchPatternAttribute(v_env_618_, v_n_619_);
+lean_dec_ref(v_env_618_);
 v_r_621_ = lean_box(v_res_620_);
 return v_r_621_;
 }

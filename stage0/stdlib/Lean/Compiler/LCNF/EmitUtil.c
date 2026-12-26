@@ -467,7 +467,7 @@ lean_object* v___x_139_; lean_object* v_val_141_; lean_object* v_env_146_; lean_
 lean_dec_ref_known(v___x_138_, 1);
 v___x_139_ = lean_st_ref_get(v___y_93_);
 v_env_146_ = lean_ctor_get(v___x_139_, 0);
-lean_inc_ref_n(v_env_146_, 2);
+lean_inc_ref(v_env_146_);
 lean_dec(v___x_139_);
 v_name_147_ = lean_ctor_get(v_toSignature_133_, 0);
 lean_inc_n(v_name_147_, 2);

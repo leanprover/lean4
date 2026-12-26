@@ -6550,7 +6550,7 @@ v_val_1942_ = lean_ctor_get(v_parentDecl_x3f_1935_, 0);
 lean_inc_n(v_val_1942_, 2);
 lean_dec_ref_known(v_parentDecl_x3f_1935_, 1);
 v_env_1943_ = lean_ctor_get(v_toCommandContextInfo_1934_, 0);
-lean_inc_ref_n(v_env_1943_, 2);
+lean_inc_ref(v_env_1943_);
 lean_dec_ref(v_toCommandContextInfo_1934_);
 v___x_1944_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_1943_, v_val_1942_);
 v___x_1945_ = l_Lean_isMarkedMeta(v_env_1943_, v_val_1942_, v___x_1944_);
@@ -6857,8 +6857,6 @@ v_determineInsertion_2055_ = lean_ctor_get(v_a_2025_, 2);
 v_env_2056_ = lean_ctor_get(v_toCommandContextInfo_2046_, 0);
 v___x_2057_ = lean_unsigned_to_nat(0u);
 v___x_2058_ = lean_nat_dec_lt(v___x_2057_, v___x_2026_);
-lean_inc(v_decl_2048_);
-lean_inc_ref(v_env_2056_);
 v___x_2137_ = l_Lean_Environment_contains(v_env_2056_, v_decl_2048_, v___x_2042_);
 if (v___x_2137_ == 0)
 {
@@ -8141,7 +8139,6 @@ lean_object* v_a_2447_; uint8_t v___x_2451_;
 v___x_2451_ = lean_usize_dec_lt(v_i_2444_, v_sz_2443_);
 if (v___x_2451_ == 0)
 {
-lean_dec_ref(v_a_2441_);
 lean_inc_ref(v_b_2445_);
 return v_b_2445_;
 }
@@ -8164,13 +8161,10 @@ lean_object* v_ctx_2457_; lean_object* v_toCommandContextInfo_2458_; lean_object
 v_ctx_2457_ = lean_ctor_get(v_a_2441_, 1);
 v_toCommandContextInfo_2458_ = lean_ctor_get(v_ctx_2457_, 0);
 v_env_2459_ = lean_ctor_get(v_toCommandContextInfo_2458_, 0);
-lean_inc(v_decl_2453_);
-lean_inc_ref(v_env_2459_);
 v___x_2460_ = l_Lean_Environment_contains(v_env_2459_, v_decl_2453_, v_isExactMatch_2454_);
 if (v___x_2460_ == 0)
 {
 lean_object* v___x_2461_; lean_object* v___x_2462_; lean_object* v___x_2463_; 
-lean_dec_ref(v_a_2441_);
 lean_inc(v_a_2452_);
 v___x_2461_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_2461_, 0, v_a_2452_);
@@ -8210,6 +8204,7 @@ lean_dec(v_i_2467_);
 v_res_2471_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f_spec__0(v_a_2464_, v_as_2465_, v_sz_boxed_2469_, v_i_boxed_2470_, v_b_2468_);
 lean_dec_ref(v_b_2468_);
 lean_dec_ref(v_as_2465_);
+lean_dec_ref(v_a_2464_);
 return v_res_2471_;
 }
 }
@@ -8730,7 +8725,6 @@ v___x_2646_ = lean_box(0);
 v___x_2647_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f_spec__0___closed__0));
 v_sz_2648_ = lean_array_size(v___x_2644_);
 v___x_2649_ = ((size_t)0ULL);
-lean_inc(v_a_2643_);
 v___x_2650_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f_spec__0(v_a_2643_, v___x_2644_, v_sz_2648_, v___x_2649_, v___x_2647_);
 v_fst_2651_ = lean_ctor_get(v___x_2650_, 0);
 v_isSharedCheck_2702_ = !lean_is_exclusive(v___x_2650_);

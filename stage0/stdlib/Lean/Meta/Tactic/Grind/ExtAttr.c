@@ -335,6 +335,7 @@ lean_inc_ref(v_env_77_);
 lean_dec(v___x_76_);
 lean_inc(v_declName_66_);
 v___x_78_ = l_Lean_isStructure(v_env_77_, v_declName_66_);
+lean_dec_ref(v_env_77_);
 if (v___x_78_ == 0)
 {
 lean_object* v___x_79_; lean_object* v___x_80_; lean_object* v___x_81_; lean_object* v___x_82_; lean_object* v___x_83_; lean_object* v___x_84_; 

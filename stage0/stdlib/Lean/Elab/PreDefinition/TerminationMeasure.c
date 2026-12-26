@@ -653,9 +653,9 @@ return v___x_200_;
 LEAN_EXPORT lean_object* l_Lean_Elab_TerminationMeasure_elab___lam__0___boxed(lean_object* v_ys_201_, lean_object* v_xs_202_, lean_object* v_a_203_, lean_object* v___x_204_, lean_object* v_zs_205_, lean_object* v_x_206_, lean_object* v___y_207_, lean_object* v___y_208_, lean_object* v___y_209_, lean_object* v___y_210_, lean_object* v___y_211_, lean_object* v___y_212_, lean_object* v___y_213_){
 _start:
 {
-uint8_t v___x_5564__boxed_214_; lean_object* v_res_215_; 
-v___x_5564__boxed_214_ = lean_unbox(v___x_204_);
-v_res_215_ = l_Lean_Elab_TerminationMeasure_elab___lam__0(v_ys_201_, v_xs_202_, v_a_203_, v___x_5564__boxed_214_, v_zs_205_, v_x_206_, v___y_207_, v___y_208_, v___y_209_, v___y_210_, v___y_211_, v___y_212_);
+uint8_t v___x_5567__boxed_214_; lean_object* v_res_215_; 
+v___x_5567__boxed_214_ = lean_unbox(v___x_204_);
+v_res_215_ = l_Lean_Elab_TerminationMeasure_elab___lam__0(v_ys_201_, v_xs_202_, v_a_203_, v___x_5567__boxed_214_, v_zs_205_, v_x_206_, v___y_207_, v___y_208_, v___y_209_, v___y_210_, v___y_211_, v___y_212_);
 lean_dec(v___y_212_);
 lean_dec_ref(v___y_211_);
 lean_dec(v___y_210_);
@@ -1548,10 +1548,10 @@ return v___x_482_;
 LEAN_EXPORT lean_object* l_Lean_Elab_TerminationMeasure_elab___lam__1___boxed(lean_object* v_body_542_, lean_object* v___x_543_, lean_object* v_ys_544_, lean_object* v_vars_545_, lean_object* v_extraParams_546_, lean_object* v_structural_547_, lean_object* v_ref_548_, lean_object* v_xs_549_, lean_object* v_type_x27_550_, lean_object* v___y_551_, lean_object* v___y_552_, lean_object* v___y_553_, lean_object* v___y_554_, lean_object* v___y_555_, lean_object* v___y_556_, lean_object* v___y_557_){
 _start:
 {
-uint8_t v___x_5967__boxed_558_; uint8_t v_structural_boxed_559_; lean_object* v_res_560_; 
-v___x_5967__boxed_558_ = lean_unbox(v___x_543_);
+uint8_t v___x_5970__boxed_558_; uint8_t v_structural_boxed_559_; lean_object* v_res_560_; 
+v___x_5970__boxed_558_ = lean_unbox(v___x_543_);
 v_structural_boxed_559_ = lean_unbox(v_structural_547_);
-v_res_560_ = l_Lean_Elab_TerminationMeasure_elab___lam__1(v_body_542_, v___x_5967__boxed_558_, v_ys_544_, v_vars_545_, v_extraParams_546_, v_structural_boxed_559_, v_ref_548_, v_xs_549_, v_type_x27_550_, v___y_551_, v___y_552_, v___y_553_, v___y_554_, v___y_555_, v___y_556_);
+v_res_560_ = l_Lean_Elab_TerminationMeasure_elab___lam__1(v_body_542_, v___x_5970__boxed_558_, v_ys_544_, v_vars_545_, v_extraParams_546_, v_structural_boxed_559_, v_ref_548_, v_xs_549_, v_type_x27_550_, v___y_551_, v___y_552_, v___y_553_, v___y_554_, v___y_555_, v___y_556_);
 lean_dec(v___y_556_);
 lean_dec_ref(v___y_555_);
 lean_dec(v___y_554_);
@@ -1596,9 +1596,9 @@ return v___x_581_;
 LEAN_EXPORT lean_object* l_Lean_Elab_TerminationMeasure_elab___lam__2___boxed(lean_object* v_hint_582_, lean_object* v___x_583_, lean_object* v_extraParams_584_, lean_object* v_ys_585_, lean_object* v_type_x27_586_, lean_object* v___y_587_, lean_object* v___y_588_, lean_object* v___y_589_, lean_object* v___y_590_, lean_object* v___y_591_, lean_object* v___y_592_, lean_object* v___y_593_){
 _start:
 {
-uint8_t v___x_6147__boxed_594_; lean_object* v_res_595_; 
-v___x_6147__boxed_594_ = lean_unbox(v___x_583_);
-v_res_595_ = l_Lean_Elab_TerminationMeasure_elab___lam__2(v_hint_582_, v___x_6147__boxed_594_, v_extraParams_584_, v_ys_585_, v_type_x27_586_, v___y_587_, v___y_588_, v___y_589_, v___y_590_, v___y_591_, v___y_592_);
+uint8_t v___x_6150__boxed_594_; lean_object* v_res_595_; 
+v___x_6150__boxed_594_ = lean_unbox(v___x_583_);
+v_res_595_ = l_Lean_Elab_TerminationMeasure_elab___lam__2(v_hint_582_, v___x_6150__boxed_594_, v_extraParams_584_, v_ys_585_, v_type_x27_586_, v___y_587_, v___y_588_, v___y_589_, v___y_590_, v___y_591_, v___y_592_);
 lean_dec(v___y_592_);
 lean_dec_ref(v___y_591_);
 lean_dec(v___y_590_);
@@ -1988,9 +1988,9 @@ return v___x_700_;
 LEAN_EXPORT lean_object* l_Lean_Elab_TerminationMeasure_elab___lam__3___boxed(lean_object* v___x_726_, lean_object* v_hint_727_, lean_object* v_arity_728_, lean_object* v_extraParams_729_, lean_object* v_type_730_, lean_object* v___f_731_, lean_object* v_funName_732_, lean_object* v___y_733_, lean_object* v___y_734_, lean_object* v___y_735_, lean_object* v___y_736_, lean_object* v___y_737_, lean_object* v___y_738_, lean_object* v___y_739_){
 _start:
 {
-uint8_t v___x_6239__boxed_740_; lean_object* v_res_741_; 
-v___x_6239__boxed_740_ = lean_unbox(v___x_726_);
-v_res_741_ = l_Lean_Elab_TerminationMeasure_elab___lam__3(v___x_6239__boxed_740_, v_hint_727_, v_arity_728_, v_extraParams_729_, v_type_730_, v___f_731_, v_funName_732_, v___y_733_, v___y_734_, v___y_735_, v___y_736_, v___y_737_, v___y_738_);
+uint8_t v___x_6242__boxed_740_; lean_object* v_res_741_; 
+v___x_6242__boxed_740_ = lean_unbox(v___x_726_);
+v_res_741_ = l_Lean_Elab_TerminationMeasure_elab___lam__3(v___x_6242__boxed_740_, v_hint_727_, v_arity_728_, v_extraParams_729_, v_type_730_, v___f_731_, v_funName_732_, v___y_733_, v___y_734_, v___y_735_, v___y_736_, v___y_737_, v___y_738_);
 lean_dec(v___y_738_);
 lean_dec_ref(v___y_737_);
 lean_dec(v___y_736_);

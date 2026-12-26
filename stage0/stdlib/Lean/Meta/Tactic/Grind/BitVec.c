@@ -16705,6 +16705,7 @@ lean_inc_n(v_a_5196_, 2);
 lean_inc_ref(v_arg_5181_);
 v___x_5218_ = l_Lean_mkAppB(v_arg_5181_, v_a_5196_, v_a_5187_);
 v___x_5219_ = l_Lean_Expr_headBeta(v___x_5218_);
+lean_dec_ref(v___x_5218_);
 v___x_5220_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_BitVec_0__Lean_Meta_Grind_unaryOp___closed__11, &l___private_Lean_Meta_Tactic_Grind_BitVec_0__Lean_Meta_Grind_unaryOp___closed__11_once, _init_l___private_Lean_Meta_Tactic_Grind_BitVec_0__Lean_Meta_Grind_unaryOp___closed__11);
 lean_inc_n(v_a_5212_, 2);
 lean_inc_ref(v_arg_5182_);

@@ -14538,8 +14538,8 @@ else
 lean_inc_ref(v_cache_279_);
 lean_inc(v_pos_278_);
 lean_inc(v_lhsPrec_277_);
-lean_inc_ref(v_stxStack_276_);
 lean_inc(v_errorMsg_275_);
+lean_inc_ref(v_stxStack_276_);
 lean_dec_ref(v_s_274_);
 lean_dec(v___y_266_);
 lean_dec(v_iniSz_242_);

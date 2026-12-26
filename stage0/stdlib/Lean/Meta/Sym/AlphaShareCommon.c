@@ -723,7 +723,6 @@ _start:
 {
 uint8_t v___x_185_; 
 lean_inc(v_declName_184_);
-lean_inc_ref(v_env_183_);
 v___x_185_ = l_Lean_getReducibilityStatusCore(v_env_183_, v_declName_184_);
 if (v___x_185_ == 0)
 {
@@ -748,7 +747,6 @@ else
 {
 uint8_t v___x_189_; 
 lean_dec(v_declName_184_);
-lean_dec_ref(v_env_183_);
 v___x_189_ = 0;
 return v___x_189_;
 }
@@ -757,7 +755,6 @@ else
 {
 uint8_t v___x_190_; 
 lean_dec(v_declName_184_);
-lean_dec_ref(v_env_183_);
 v___x_190_ = 0;
 return v___x_190_;
 }
@@ -768,6 +765,7 @@ _start:
 {
 uint8_t v_res_193_; lean_object* v_r_194_; 
 v_res_193_ = l_Lean_Meta_Sym_isUnfoldReducibleCandidate(v_env_191_, v_declName_192_);
+lean_dec_ref(v_env_191_);
 v_r_194_ = lean_box(v_res_193_);
 return v_r_194_;
 }
@@ -817,15 +815,12 @@ v_checkReducible_213_ = lean_ctor_get_uint8(v_ctx_211_, sizeof(void*)*1);
 if (v_checkReducible_213_ == 0)
 {
 lean_dec(v_declName_212_);
-lean_dec_ref(v_ctx_211_);
 return v_checkReducible_213_;
 }
 else
 {
 lean_object* v_env_214_; uint8_t v___x_215_; 
 v_env_214_ = lean_ctor_get(v_ctx_211_, 0);
-lean_inc_ref(v_env_214_);
-lean_dec_ref(v_ctx_211_);
 v___x_215_ = l_Lean_Meta_Sym_isUnfoldReducibleCandidate(v_env_214_, v_declName_212_);
 return v___x_215_;
 }
@@ -836,6 +831,7 @@ _start:
 {
 uint8_t v_res_218_; lean_object* v_r_219_; 
 v_res_218_ = l___private_Lean_Meta_Sym_AlphaShareCommon_0__Lean_Meta_Sym_isReducible(v_ctx_216_, v_declName_217_);
+lean_dec_ref(v_ctx_216_);
 v_r_219_ = lean_box(v_res_218_);
 return v_r_219_;
 }
@@ -2472,7 +2468,6 @@ if (lean_obj_tag(v___x_833_) == 0)
 {
 uint8_t v___x_834_; 
 lean_inc(v_declName_830_);
-lean_inc_ref(v_a_828_);
 v___x_834_ = l___private_Lean_Meta_Sym_AlphaShareCommon_0__Lean_Meta_Sym_isReducible(v_a_828_, v_declName_830_);
 if (v___x_834_ == 0)
 {
@@ -3850,7 +3845,6 @@ else
 uint8_t v___x_1244_; 
 lean_dec_ref(v___x_1239_);
 lean_inc(v_declName_1235_);
-lean_inc_ref(v_a_1233_);
 v___x_1244_ = l___private_Lean_Meta_Sym_AlphaShareCommon_0__Lean_Meta_Sym_isReducible(v_a_1233_, v_declName_1235_);
 if (v___x_1244_ == 0)
 {

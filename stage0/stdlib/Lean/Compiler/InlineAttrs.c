@@ -328,6 +328,7 @@ LEAN_EXPORT lean_object* l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_
 LEAN_EXPORT lean_object* l_Lean_Compiler_setInlineAttribute(lean_object*, lean_object*, uint8_t);
 LEAN_EXPORT lean_object* l_Lean_Compiler_setInlineAttribute___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_getInlineAttribute_x3f(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Compiler_getInlineAttribute_x3f___boxed(lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(lean_object*, uint8_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Lean_Compiler_hasInlineAttribute(lean_object*, lean_object*);
@@ -1040,8 +1041,6 @@ else
 lean_object* v___x_253_; uint8_t v___x_254_; 
 lean_inc_ref(v_env_249_);
 v___x_253_ = l_Lean_Environment_setExporting(v_env_249_, v___x_250_);
-lean_inc(v_declHint_244_);
-lean_inc_ref(v___x_253_);
 v___x_254_ = l_Lean_Environment_contains(v___x_253_, v_declHint_244_, v_isExporting_251_);
 if (v___x_254_ == 0)
 {
@@ -1446,8 +1445,8 @@ v_env_408_ = lean_ctor_get(v___x_407_, 0);
 lean_inc_ref(v_env_408_);
 lean_dec(v___x_407_);
 v___x_409_ = 0;
-lean_inc(v_constName_403_);
 v___x_410_ = l_Lean_Environment_find_x3f(v_env_408_, v_constName_403_, v___x_409_);
+lean_dec_ref(v_env_408_);
 if (lean_obj_tag(v___x_410_) == 0)
 {
 lean_object* v___x_411_; 
@@ -2414,6 +2413,7 @@ lean_inc_ref(v_env_762_);
 lean_dec(v___x_761_);
 lean_inc(v_declName_727_);
 v___x_763_ = l_Lean_Compiler_checkIsDefinition(v_env_762_, v_declName_727_);
+lean_dec_ref(v_env_762_);
 if (lean_obj_tag(v___x_763_) == 0)
 {
 uint8_t v___x_764_; lean_object* v___x_765_; lean_object* v___x_766_; lean_object* v___x_767_; lean_object* v___x_768_; lean_object* v___x_769_; lean_object* v___x_770_; 
@@ -2451,6 +2451,7 @@ v_a_773_ = lean_ctor_get(v___x_772_, 0);
 lean_inc(v_a_773_);
 lean_dec_ref_known(v___x_772_, 1);
 v___x_774_ = l_Lean_Compiler_checkIsDefinition(v_a_773_, v_declName_727_);
+lean_dec(v_a_773_);
 if (lean_obj_tag(v___x_774_) == 0)
 {
 lean_object* v_a_775_; lean_object* v___x_777_; uint8_t v_isShared_778_; uint8_t v_isSharedCheck_789_; 
@@ -2824,132 +2825,147 @@ v___x_986_ = l_Lean_EnumAttributes_getValue___redArg(v___x_985_, v___x_984_, v_e
 return v___x_986_;
 }
 }
-LEAN_EXPORT uint8_t l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(lean_object* v_env_987_, uint8_t v_kind_988_, lean_object* v_declName_989_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_getInlineAttribute_x3f___boxed(lean_object* v_env_987_, lean_object* v_declName_988_){
 _start:
 {
-uint8_t v___x_990_; lean_object* v___x_991_; lean_object* v___x_992_; lean_object* v___x_993_; 
-v___x_990_ = 0;
-v___x_991_ = l_Lean_Compiler_inlineAttrs;
-v___x_992_ = lean_box(v___x_990_);
-v___x_993_ = l_Lean_EnumAttributes_getValue___redArg(v___x_992_, v___x_991_, v_env_987_, v_declName_989_);
-if (lean_obj_tag(v___x_993_) == 1)
+lean_object* v_res_989_; 
+v_res_989_ = l_Lean_Compiler_getInlineAttribute_x3f(v_env_987_, v_declName_988_);
+lean_dec_ref(v_env_987_);
+return v_res_989_;
+}
+}
+LEAN_EXPORT uint8_t l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(lean_object* v_env_990_, uint8_t v_kind_991_, lean_object* v_declName_992_){
+_start:
 {
-lean_object* v_val_994_; uint8_t v___x_995_; uint8_t v___x_996_; 
-v_val_994_ = lean_ctor_get(v___x_993_, 0);
-lean_inc(v_val_994_);
-lean_dec_ref_known(v___x_993_, 1);
-v___x_995_ = lean_unbox(v_val_994_);
-lean_dec(v_val_994_);
-v___x_996_ = l_Lean_Compiler_instBEqInlineAttributeKind_beq(v_kind_988_, v___x_995_);
-return v___x_996_;
+uint8_t v___x_993_; lean_object* v___x_994_; lean_object* v___x_995_; lean_object* v___x_996_; 
+v___x_993_ = 0;
+v___x_994_ = l_Lean_Compiler_inlineAttrs;
+v___x_995_ = lean_box(v___x_993_);
+v___x_996_ = l_Lean_EnumAttributes_getValue___redArg(v___x_995_, v___x_994_, v_env_990_, v_declName_992_);
+if (lean_obj_tag(v___x_996_) == 1)
+{
+lean_object* v_val_997_; uint8_t v___x_998_; uint8_t v___x_999_; 
+v_val_997_ = lean_ctor_get(v___x_996_, 0);
+lean_inc(v_val_997_);
+lean_dec_ref_known(v___x_996_, 1);
+v___x_998_ = lean_unbox(v_val_997_);
+lean_dec(v_val_997_);
+v___x_999_ = l_Lean_Compiler_instBEqInlineAttributeKind_beq(v_kind_991_, v___x_998_);
+return v___x_999_;
 }
 else
 {
-uint8_t v___x_997_; 
-lean_dec(v___x_993_);
-v___x_997_ = 0;
-return v___x_997_;
+uint8_t v___x_1000_; 
+lean_dec(v___x_996_);
+v___x_1000_ = 0;
+return v___x_1000_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore___boxed(lean_object* v_env_998_, lean_object* v_kind_999_, lean_object* v_declName_1000_){
+LEAN_EXPORT lean_object* l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore___boxed(lean_object* v_env_1001_, lean_object* v_kind_1002_, lean_object* v_declName_1003_){
 _start:
 {
-uint8_t v_kind_boxed_1001_; uint8_t v_res_1002_; lean_object* v_r_1003_; 
-v_kind_boxed_1001_ = lean_unbox(v_kind_999_);
-v_res_1002_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_998_, v_kind_boxed_1001_, v_declName_1000_);
-v_r_1003_ = lean_box(v_res_1002_);
-return v_r_1003_;
+uint8_t v_kind_boxed_1004_; uint8_t v_res_1005_; lean_object* v_r_1006_; 
+v_kind_boxed_1004_ = lean_unbox(v_kind_1002_);
+v_res_1005_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1001_, v_kind_boxed_1004_, v_declName_1003_);
+lean_dec_ref(v_env_1001_);
+v_r_1006_ = lean_box(v_res_1005_);
+return v_r_1006_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasInlineAttribute(lean_object* v_env_1004_, lean_object* v_declName_1005_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasInlineAttribute(lean_object* v_env_1007_, lean_object* v_declName_1008_){
 _start:
 {
-uint8_t v___x_1006_; uint8_t v___x_1007_; 
-v___x_1006_ = 0;
-v___x_1007_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1004_, v___x_1006_, v_declName_1005_);
-return v___x_1007_;
+uint8_t v___x_1009_; uint8_t v___x_1010_; 
+v___x_1009_ = 0;
+v___x_1010_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1007_, v___x_1009_, v_declName_1008_);
+return v___x_1010_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasInlineAttribute___boxed(lean_object* v_env_1008_, lean_object* v_declName_1009_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasInlineAttribute___boxed(lean_object* v_env_1011_, lean_object* v_declName_1012_){
 _start:
 {
-uint8_t v_res_1010_; lean_object* v_r_1011_; 
-v_res_1010_ = l_Lean_Compiler_hasInlineAttribute(v_env_1008_, v_declName_1009_);
-v_r_1011_ = lean_box(v_res_1010_);
-return v_r_1011_;
+uint8_t v_res_1013_; lean_object* v_r_1014_; 
+v_res_1013_ = l_Lean_Compiler_hasInlineAttribute(v_env_1011_, v_declName_1012_);
+lean_dec_ref(v_env_1011_);
+v_r_1014_ = lean_box(v_res_1013_);
+return v_r_1014_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasInlineIfReduceAttribute(lean_object* v_env_1012_, lean_object* v_declName_1013_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasInlineIfReduceAttribute(lean_object* v_env_1015_, lean_object* v_declName_1016_){
 _start:
 {
-uint8_t v___x_1014_; uint8_t v___x_1015_; 
-v___x_1014_ = 3;
-v___x_1015_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1012_, v___x_1014_, v_declName_1013_);
-return v___x_1015_;
+uint8_t v___x_1017_; uint8_t v___x_1018_; 
+v___x_1017_ = 3;
+v___x_1018_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1015_, v___x_1017_, v_declName_1016_);
+return v___x_1018_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasInlineIfReduceAttribute___boxed(lean_object* v_env_1016_, lean_object* v_declName_1017_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasInlineIfReduceAttribute___boxed(lean_object* v_env_1019_, lean_object* v_declName_1020_){
 _start:
 {
-uint8_t v_res_1018_; lean_object* v_r_1019_; 
-v_res_1018_ = l_Lean_Compiler_hasInlineIfReduceAttribute(v_env_1016_, v_declName_1017_);
-v_r_1019_ = lean_box(v_res_1018_);
-return v_r_1019_;
+uint8_t v_res_1021_; lean_object* v_r_1022_; 
+v_res_1021_ = l_Lean_Compiler_hasInlineIfReduceAttribute(v_env_1019_, v_declName_1020_);
+lean_dec_ref(v_env_1019_);
+v_r_1022_ = lean_box(v_res_1021_);
+return v_r_1022_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasNoInlineAttribute(lean_object* v_env_1020_, lean_object* v_declName_1021_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasNoInlineAttribute(lean_object* v_env_1023_, lean_object* v_declName_1024_){
 _start:
 {
-uint8_t v___x_1022_; uint8_t v___x_1023_; 
-v___x_1022_ = 1;
-v___x_1023_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1020_, v___x_1022_, v_declName_1021_);
-return v___x_1023_;
+uint8_t v___x_1025_; uint8_t v___x_1026_; 
+v___x_1025_ = 1;
+v___x_1026_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1023_, v___x_1025_, v_declName_1024_);
+return v___x_1026_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasNoInlineAttribute___boxed(lean_object* v_env_1024_, lean_object* v_declName_1025_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasNoInlineAttribute___boxed(lean_object* v_env_1027_, lean_object* v_declName_1028_){
 _start:
 {
-uint8_t v_res_1026_; lean_object* v_r_1027_; 
-v_res_1026_ = l_Lean_Compiler_hasNoInlineAttribute(v_env_1024_, v_declName_1025_);
-v_r_1027_ = lean_box(v_res_1026_);
-return v_r_1027_;
+uint8_t v_res_1029_; lean_object* v_r_1030_; 
+v_res_1029_ = l_Lean_Compiler_hasNoInlineAttribute(v_env_1027_, v_declName_1028_);
+lean_dec_ref(v_env_1027_);
+v_r_1030_ = lean_box(v_res_1029_);
+return v_r_1030_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasMacroInlineAttribute(lean_object* v_env_1028_, lean_object* v_declName_1029_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasMacroInlineAttribute(lean_object* v_env_1031_, lean_object* v_declName_1032_){
 _start:
 {
-uint8_t v___x_1030_; uint8_t v___x_1031_; 
-v___x_1030_ = 2;
-v___x_1031_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1028_, v___x_1030_, v_declName_1029_);
-return v___x_1031_;
+uint8_t v___x_1033_; uint8_t v___x_1034_; 
+v___x_1033_ = 2;
+v___x_1034_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1031_, v___x_1033_, v_declName_1032_);
+return v___x_1034_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasMacroInlineAttribute___boxed(lean_object* v_env_1032_, lean_object* v_declName_1033_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasMacroInlineAttribute___boxed(lean_object* v_env_1035_, lean_object* v_declName_1036_){
 _start:
 {
-uint8_t v_res_1034_; lean_object* v_r_1035_; 
-v_res_1034_ = l_Lean_Compiler_hasMacroInlineAttribute(v_env_1032_, v_declName_1033_);
-v_r_1035_ = lean_box(v_res_1034_);
-return v_r_1035_;
+uint8_t v_res_1037_; lean_object* v_r_1038_; 
+v_res_1037_ = l_Lean_Compiler_hasMacroInlineAttribute(v_env_1035_, v_declName_1036_);
+lean_dec_ref(v_env_1035_);
+v_r_1038_ = lean_box(v_res_1037_);
+return v_r_1038_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasAlwaysInlineAttribute(lean_object* v_env_1036_, lean_object* v_declName_1037_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasAlwaysInlineAttribute(lean_object* v_env_1039_, lean_object* v_declName_1040_){
 _start:
 {
-uint8_t v___x_1038_; uint8_t v___x_1039_; 
-v___x_1038_ = 4;
-v___x_1039_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1036_, v___x_1038_, v_declName_1037_);
-return v___x_1039_;
+uint8_t v___x_1041_; uint8_t v___x_1042_; 
+v___x_1041_ = 4;
+v___x_1042_ = l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_hasInlineAttrCore(v_env_1039_, v___x_1041_, v_declName_1040_);
+return v___x_1042_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasAlwaysInlineAttribute___boxed(lean_object* v_env_1040_, lean_object* v_declName_1041_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasAlwaysInlineAttribute___boxed(lean_object* v_env_1043_, lean_object* v_declName_1044_){
 _start:
 {
-uint8_t v_res_1042_; lean_object* v_r_1043_; 
-v_res_1042_ = l_Lean_Compiler_hasAlwaysInlineAttribute(v_env_1040_, v_declName_1041_);
-v_r_1043_ = lean_box(v_res_1042_);
-return v_r_1043_;
+uint8_t v_res_1045_; lean_object* v_r_1046_; 
+v_res_1045_ = l_Lean_Compiler_hasAlwaysInlineAttribute(v_env_1043_, v_declName_1044_);
+lean_dec_ref(v_env_1043_);
+v_r_1046_ = lean_box(v_res_1045_);
+return v_r_1046_;
 }
 }
 lean_object* runtime_initialize_Lean_Attributes(uint8_t builtin);

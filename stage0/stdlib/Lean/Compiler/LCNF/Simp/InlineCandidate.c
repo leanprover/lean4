@@ -1234,6 +1234,7 @@ lean_inc_ref(v_env_358_);
 lean_dec(v___x_354_);
 v___x_359_ = 0;
 v___x_360_ = l_Lean_Environment_findAsync_x3f(v_env_358_, v_constName_345_, v___x_359_);
+lean_dec_ref(v_env_358_);
 if (lean_obj_tag(v___x_360_) == 1)
 {
 lean_object* v_val_361_; lean_object* v___x_363_; uint8_t v_isShared_364_; uint8_t v_isSharedCheck_380_; 
@@ -1367,6 +1368,7 @@ lean_dec_ref(v___y_385_);
 lean_dec_ref(v___y_384_);
 lean_dec(v___y_383_);
 lean_dec_ref(v___y_382_);
+lean_dec(v_constName_381_);
 return v_res_390_;
 }
 }
@@ -1549,7 +1551,7 @@ if (lean_obj_tag(v_value_844_) == 3)
 {
 lean_object* v_declName_845_; lean_object* v_us_846_; lean_object* v_args_847_; lean_object* v___x_848_; 
 v_declName_845_ = lean_ctor_get(v_value_844_, 0);
-lean_inc_n(v_declName_845_, 2);
+lean_inc(v_declName_845_);
 v_us_846_ = lean_ctor_get(v_value_844_, 1);
 lean_inc(v_us_846_);
 v_args_847_ = lean_ctor_get(v_value_844_, 2);

@@ -18650,8 +18650,6 @@ else
 lean_object* v___x_5091_; uint8_t v___x_5092_; 
 lean_inc_ref(v_env_5087_);
 v___x_5091_ = l_Lean_Environment_setExporting(v_env_5087_, v___x_5088_);
-lean_inc(v_declHint_5082_);
-lean_inc_ref(v___x_5091_);
 v___x_5092_ = l_Lean_Environment_contains(v___x_5091_, v_declHint_5082_, v_isExporting_5089_);
 if (v___x_5092_ == 0)
 {
@@ -19187,8 +19185,8 @@ v_env_5306_ = lean_ctor_get(v___x_5305_, 0);
 lean_inc_ref(v_env_5306_);
 lean_dec(v___x_5305_);
 v___x_5307_ = 0;
-lean_inc(v_constName_5301_);
 v___x_5308_ = l_Lean_Environment_find_x3f(v_env_5306_, v_constName_5301_, v___x_5307_);
+lean_dec_ref(v_env_5306_);
 if (lean_obj_tag(v___x_5308_) == 0)
 {
 lean_object* v___x_5309_; 
@@ -19868,6 +19866,7 @@ lean_inc_ref(v_env_5456_);
 lean_dec(v___x_5453_);
 lean_inc(v_declName_5445_);
 v___x_5457_ = l_Lean_isStructure(v_env_5456_, v_declName_5445_);
+lean_dec_ref(v_env_5456_);
 if (v___x_5457_ == 0)
 {
 lean_object* v___x_5458_; lean_object* v___x_5459_; 
@@ -20849,7 +20848,7 @@ _start:
 lean_object* v___x_5841_; lean_object* v_env_5842_; lean_object* v_ref_5843_; lean_object* v___x_5844_; lean_object* v___x_5845_; lean_object* v___x_5846_; 
 v___x_5841_ = lean_st_ref_get(v___y_5839_);
 v_env_5842_ = lean_ctor_get(v___x_5841_, 0);
-lean_inc_ref_n(v_env_5842_, 2);
+lean_inc_ref(v_env_5842_);
 lean_dec(v___x_5841_);
 v_ref_5843_ = lean_ctor_get(v___y_5838_, 2);
 v___x_5844_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_metaIntToBitVecName));
@@ -20895,6 +20894,7 @@ v_resetjp_5851_:
 lean_object* v___x_5854_; lean_object* v___x_5855_; lean_object* v___x_5856_; 
 v___x_5854_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_symIntToBitVecName));
 v___x_5855_ = l_Lean_getAttributeImpl(v_env_5842_, v___x_5854_);
+lean_dec_ref(v_env_5842_);
 v___x_5856_ = l_IO_ofExcept___at___00__private_Lean_Meta_Tactic_BVDecide_Attr_0__Lean_Meta_Tactic_BVDecide_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Attr_846454893____hygCtx___hyg_2__spec__0___redArg(v___x_5855_);
 if (lean_obj_tag(v___x_5856_) == 0)
 {

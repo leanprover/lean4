@@ -6627,7 +6627,7 @@ if (lean_obj_tag(v___x_2488_) == 0)
 {
 lean_object* v_a_2489_; lean_object* v___x_2490_; 
 v_a_2489_ = lean_ctor_get(v___x_2488_, 0);
-lean_inc_n(v_a_2489_, 2);
+lean_inc(v_a_2489_);
 lean_dec_ref_known(v___x_2488_, 1);
 v___x_2490_ = l_Lean_Elab_Tactic_VCGen_reduceHead_x3f(v_a_2489_, v___y_2226_, v___y_2227_, v___y_2228_, v___y_2229_, v___y_2230_, v___y_2231_);
 if (lean_obj_tag(v___x_2490_) == 0)

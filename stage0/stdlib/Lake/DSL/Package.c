@@ -3323,6 +3323,7 @@ lean_dec(v___x_1084_);
 v___x_1086_ = l_Lake_nameExt;
 v_asyncMode_1087_ = lean_ctor_get(v___x_1086_, 2);
 v___x_1088_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_685_, v___x_1086_, v_env_1085_, v_asyncMode_1087_, v___x_684_, v___y_1071_);
+lean_dec_ref(v_env_1085_);
 v_snd_1089_ = lean_ctor_get(v___x_1088_, 1);
 if (lean_obj_tag(v_snd_1089_) == 0)
 {

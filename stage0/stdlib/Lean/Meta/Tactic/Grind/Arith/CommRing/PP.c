@@ -7854,7 +7854,7 @@ goto v_resetjp_2549_;
 v_resetjp_2549_:
 {
 lean_object* v_ringSteps_2552_; lean_object* v_steps_2553_; uint8_t v___x_2554_; lean_object* v___x_2555_; lean_object* v___x_2557_; 
-v_ringSteps_2552_ = lean_ctor_get(v_c_2544_, 8);
+v_ringSteps_2552_ = lean_ctor_get(v_c_2544_, 9);
 v_steps_2553_ = lean_ctor_get(v_a_2548_, 8);
 lean_inc(v_steps_2553_);
 lean_dec(v_a_2548_);

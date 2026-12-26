@@ -8830,6 +8830,8 @@ lean_inc_ref(v_env_2904_);
 lean_dec(v___x_2903_);
 v___x_2905_ = 0;
 v___x_2906_ = l_Lean_Environment_find_x3f(v_env_2904_, v_declName_2901_, v___x_2905_);
+lean_dec(v_declName_2901_);
+lean_dec_ref(v_env_2904_);
 if (lean_obj_tag(v___x_2906_) == 0)
 {
 lean_dec(v_us_2902_);

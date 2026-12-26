@@ -1644,6 +1644,7 @@ v_env_479_ = lean_ctor_get(v___x_478_, 0);
 lean_inc_ref(v_env_479_);
 lean_dec(v___x_478_);
 v___x_480_ = l_Lean_Meta_Sym_DSimp_getSymDSimpVariant_x3f(v_env_479_, v_name_415_);
+lean_dec_ref(v_env_479_);
 if (lean_obj_tag(v___x_480_) == 0)
 {
 lean_dec(v_id_414_);

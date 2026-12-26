@@ -541,8 +541,6 @@ else
 lean_object* v___x_124_; uint8_t v___x_125_; 
 lean_inc_ref(v_env_120_);
 v___x_124_ = l_Lean_Environment_setExporting(v_env_120_, v___x_121_);
-lean_inc(v_declHint_115_);
-lean_inc_ref(v___x_124_);
 v___x_125_ = l_Lean_Environment_contains(v___x_124_, v_declHint_115_, v_isExporting_122_);
 if (v___x_125_ == 0)
 {
@@ -947,8 +945,8 @@ v_env_279_ = lean_ctor_get(v___x_278_, 0);
 lean_inc_ref(v_env_279_);
 lean_dec(v___x_278_);
 v___x_280_ = 0;
-lean_inc(v_constName_274_);
 v___x_281_ = l_Lean_Environment_find_x3f(v_env_279_, v_constName_274_, v___x_280_);
+lean_dec_ref(v_env_279_);
 if (lean_obj_tag(v___x_281_) == 0)
 {
 lean_object* v___x_282_; 
@@ -1372,6 +1370,7 @@ _start:
 {
 uint8_t v_res_497_; lean_object* v_r_498_; 
 v_res_497_ = l_Lean_IR_UnboxResult_hasUnboxAttr(v_env_495_, v_n_496_);
+lean_dec_ref(v_env_495_);
 v_r_498_ = lean_box(v_res_497_);
 return v_r_498_;
 }

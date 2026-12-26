@@ -120,9 +120,7 @@ v___x_19_ = l_Lean_Expr_isErased(v_b_17_);
 if (v___x_19_ == 0)
 {
 lean_object* v_a_x27_20_; lean_object* v_b_x27_21_; uint8_t v___x_22_; 
-lean_inc_ref(v_a_16_);
 v_a_x27_20_ = l_Lean_Expr_headBeta(v_a_16_);
-lean_inc_ref(v_b_17_);
 v_b_x27_21_ = l_Lean_Expr_headBeta(v_b_17_);
 v___x_22_ = lean_expr_eqv(v_a_16_, v_a_x27_20_);
 if (v___x_22_ == 0)
@@ -406,6 +404,7 @@ v_resetjp_72_:
 {
 lean_object* v___x_75_; 
 v___x_75_ = l_Lean_Expr_headBeta(v_a_71_);
+lean_dec(v_a_71_);
 if (lean_obj_tag(v___x_75_) == 7)
 {
 lean_object* v_binderName_76_; lean_object* v_binderType_77_; uint8_t v_binderInfo_78_; lean_object* v___x_79_; lean_object* v___x_80_; lean_object* v___x_81_; lean_object* v___x_82_; lean_object* v___x_84_; 
@@ -729,9 +728,7 @@ v___x_212_ = l_Lean_Expr_isErased(v_b_169_);
 if (v___x_212_ == 0)
 {
 lean_object* v_a_x27_213_; lean_object* v_b_x27_214_; uint8_t v___x_215_; 
-lean_inc_ref(v_a_168_);
 v_a_x27_213_ = l_Lean_Expr_headBeta(v_a_168_);
-lean_inc_ref(v_b_169_);
 v_b_x27_214_ = l_Lean_Expr_headBeta(v_b_169_);
 v___x_215_ = lean_expr_eqv(v_a_168_, v_a_x27_213_);
 if (v___x_215_ == 0)

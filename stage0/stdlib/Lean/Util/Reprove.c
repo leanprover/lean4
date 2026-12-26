@@ -939,8 +939,8 @@ v_env_264_ = lean_ctor_get(v___x_263_, 0);
 lean_inc_ref(v_env_264_);
 lean_dec(v___x_263_);
 v___x_265_ = 0;
-lean_inc(v_declName_258_);
 v___x_266_ = l_Lean_Environment_find_x3f(v_env_264_, v_declName_258_, v___x_265_);
+lean_dec_ref(v_env_264_);
 if (lean_obj_tag(v___x_266_) == 1)
 {
 lean_object* v_val_267_; lean_object* v___x_269_; uint8_t v_isShared_270_; uint8_t v_isSharedCheck_314_; 

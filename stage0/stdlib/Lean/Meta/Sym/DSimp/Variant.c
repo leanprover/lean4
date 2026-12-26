@@ -818,6 +818,7 @@ _start:
 lean_object* v_res_266_; 
 v_res_266_ = l_Lean_Meta_Sym_DSimp_getSymDSimpVariant_x3f(v_env_264_, v_name_265_);
 lean_dec(v_name_265_);
+lean_dec_ref(v_env_264_);
 return v_res_266_;
 }
 }

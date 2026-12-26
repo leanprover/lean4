@@ -1559,7 +1559,6 @@ goto v_resetjp_436_;
 v_resetjp_436_:
 {
 lean_object* v___x_439_; lean_object* v___x_440_; lean_object* v___x_441_; lean_object* v___x_442_; lean_object* v___x_443_; lean_object* v___x_444_; lean_object* v___x_445_; lean_object* v___x_446_; lean_object* v___x_448_; 
-lean_inc(v_a_423_);
 v___x_439_ = l_Lean_Parser_getTokenTable(v_a_423_);
 v___x_440_ = ((lean_object*)(l_Lean_Parser_parseHeader___closed__0));
 lean_inc_ref(v_fn_428_);
@@ -2176,7 +2175,6 @@ lean_ctor_set(v_s_631_, 3, v___x_629_);
 lean_ctor_set(v_s_631_, 4, v___x_630_);
 lean_ctor_set(v_s_631_, 5, v___x_627_);
 v___x_632_ = ((lean_object*)(l___private_Lean_Parser_Module_0__Lean_Parser_consumeInput___closed__1));
-lean_inc_ref(v_env_625_);
 v___x_633_ = l_Lean_Parser_getTokenTable(v_env_625_);
 v_s_634_ = l_Lean_Parser_ParserFn_run(v___x_632_, v_inputCtx_621_, v_pmctx_622_, v___x_633_, v_s_631_);
 v_errorMsg_635_ = lean_ctor_get(v_s_634_, 4);
@@ -2507,7 +2505,6 @@ lean_object* v_env_751_; lean_object* v_inputString_752_; lean_object* v___x_753
 v_env_751_ = lean_ctor_get(v_pmctx_728_, 0);
 v_inputString_752_ = lean_ctor_get(v_inputCtx_727_, 0);
 v___x_753_ = lean_obj_once(&l___private_Init_While_0__repeatM_erased___at___00Lean_Parser_parseCommand_spec__1___redArg___closed__0, &l___private_Init_While_0__repeatM_erased___at___00Lean_Parser_parseCommand_spec__1___redArg___closed__0_once, _init_l___private_Init_While_0__repeatM_erased___at___00Lean_Parser_parseCommand_spec__1___redArg___closed__0);
-lean_inc_ref(v_env_751_);
 v___x_754_ = l_Lean_Parser_getTokenTable(v_env_751_);
 v___x_755_ = l_Lean_Parser_SyntaxStack_empty;
 v___x_756_ = lean_unsigned_to_nat(0u);

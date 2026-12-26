@@ -331,7 +331,6 @@ lean_dec_ref(v___x_93_);
 if (v_isModule_94_ == 0)
 {
 uint8_t v___x_95_; 
-lean_dec_ref(v_env_91_);
 v___x_95_ = 1;
 return v___x_95_;
 }
@@ -386,6 +385,7 @@ _start:
 uint8_t v_res_112_; lean_object* v_r_113_; 
 v_res_112_ = l_Lean_Compiler_LCNF_isDeclPublic(v_env_110_, v_declName_111_);
 lean_dec(v_declName_111_);
+lean_dec_ref(v_env_110_);
 v_r_113_ = lean_box(v_res_112_);
 return v_r_113_;
 }
@@ -447,7 +447,6 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_setDeclPublic(lean_object* v_env_1
 _start:
 {
 uint8_t v___x_129_; 
-lean_inc_ref(v_env_127_);
 v___x_129_ = l_Lean_Compiler_LCNF_isDeclPublic(v_env_127_, v_declName_128_);
 if (v___x_129_ == 0)
 {

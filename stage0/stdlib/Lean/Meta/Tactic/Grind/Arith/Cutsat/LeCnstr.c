@@ -11702,7 +11702,7 @@ goto v_resetjp_3727_;
 v_resetjp_3727_:
 {
 uint8_t v_lia_3730_; 
-v_lia_3730_ = lean_ctor_get_uint8(v_a_3726_, sizeof(void*)*18 + 25);
+v_lia_3730_ = lean_ctor_get_uint8(v_a_3726_, sizeof(void*)*19 + 25);
 lean_dec(v_a_3726_);
 if (v_lia_3730_ == 0)
 {

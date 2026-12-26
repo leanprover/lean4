@@ -216,6 +216,7 @@ v_asyncMode_66_ = lean_ctor_get(v_toEnvExtension_65_, 2);
 v___x_67_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_63_, v_declName_59_);
 v___x_68_ = l_Lean_TagDeclarationExtension_isTagged(v___x_64_, v_env_63_, v_declName_59_, v_asyncMode_66_, v___x_67_);
 lean_dec(v___x_67_);
+lean_dec_ref(v_env_63_);
 v___x_69_ = lean_box(v___x_68_);
 v___x_70_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_70_, 0, v___x_69_);

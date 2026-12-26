@@ -1448,6 +1448,7 @@ v_asyncMode_479_ = lean_ctor_get(v_ext_472_, 2);
 v___x_480_ = lean_box(0);
 v___x_481_ = 0;
 v___x_482_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_476_, v_ext_472_, v_env_478_, v_asyncMode_479_, v___x_480_, v___x_481_);
+lean_dec_ref(v_env_478_);
 v_snd_483_ = lean_ctor_get(v___x_482_, 1);
 lean_inc(v_snd_483_);
 lean_dec(v___x_482_);

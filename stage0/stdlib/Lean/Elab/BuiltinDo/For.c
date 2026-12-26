@@ -7142,8 +7142,8 @@ v___x_2163_ = lean_st_ref_get(v_a_2149_);
 v_env_2164_ = lean_ctor_get(v___x_2163_, 0);
 lean_inc_ref(v_env_2164_);
 lean_dec(v___x_2163_);
-lean_inc(v___y_2153_);
 v___x_2165_ = l_Lean_Environment_contains(v_env_2164_, v___y_2153_, v___y_2152_);
+lean_dec_ref(v_env_2164_);
 if (v___x_2165_ == 0)
 {
 lean_object* v___x_2166_; lean_object* v___x_2167_; 
@@ -7695,6 +7695,7 @@ lean_dec(v___x_2353_);
 v___x_2355_ = ((lean_object*)(l___private_Lean_Elab_BuiltinDo_For_0__Lean_Elab_Do_assertionLanguage_x3f___closed__2));
 v___x_2356_ = 1;
 v___x_2357_ = l_Lean_Environment_contains(v_env_2354_, v___x_2355_, v___x_2356_);
+lean_dec_ref(v_env_2354_);
 if (v___x_2357_ == 0)
 {
 lean_object* v___x_2358_; lean_object* v___x_2359_; 
@@ -10194,8 +10195,8 @@ v_env_3625_ = lean_ctor_get(v___x_3624_, 0);
 lean_inc_ref(v_env_3625_);
 lean_dec(v___x_3624_);
 v___x_3626_ = 1;
-lean_inc(v_gadget_3531_);
 v___x_3627_ = l_Lean_Environment_contains(v_env_3625_, v_gadget_3531_, v___x_3626_);
+lean_dec_ref(v_env_3625_);
 if (v___x_3627_ == 0)
 {
 lean_object* v___x_3628_; lean_object* v___x_3629_; lean_object* v_a_3630_; lean_object* v___x_3632_; uint8_t v_isShared_3633_; uint8_t v_isSharedCheck_3637_; 

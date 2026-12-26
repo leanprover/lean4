@@ -4164,7 +4164,6 @@ v_declName_1202_ = lean_ctor_get(v___x_1200_, 0);
 lean_inc_n(v_declName_1202_, 2);
 lean_dec_ref_known(v___x_1200_, 2);
 v_env_1203_ = lean_ctor_get(v_toCommandContextInfo_1201_, 0);
-lean_inc_ref(v_env_1203_);
 v___x_1204_ = l_Lean_isStructure(v_env_1203_, v_declName_1202_);
 if (v___x_1204_ == 0)
 {

@@ -2896,9 +2896,8 @@ v_fst_810_ = lean_ctor_get(v_head_797_, 0);
 v___x_811_ = 1;
 v___x_812_ = lean_st_ref_get(v___y_794_);
 v_env_849_ = lean_ctor_get(v___x_812_, 0);
-lean_inc_ref_n(v_env_849_, 2);
+lean_inc_ref(v_env_849_);
 lean_dec(v___x_812_);
-lean_inc(v_fst_810_);
 v___x_850_ = l_Lean_Environment_contains(v_env_849_, v_fst_810_, v___x_811_);
 if (v___x_850_ == 0)
 {
@@ -3394,6 +3393,7 @@ lean_inc(v_openDecls_944_);
 lean_inc(v_currNamespace_943_);
 v_res_946_ = l_Lean_ResolveName_resolveGlobalName(v_env_942_, v___x_945_, v_currNamespace_943_, v_openDecls_944_, v_id_935_);
 lean_dec_ref(v___x_945_);
+lean_dec_ref(v_env_942_);
 v___x_947_ = lean_st_ref_get(v___y_938_);
 if (v_enableLog_936_ == 0)
 {
@@ -3928,8 +3928,6 @@ else
 lean_object* v___x_1111_; uint8_t v___x_1112_; 
 lean_inc_ref(v_env_1107_);
 v___x_1111_ = l_Lean_Environment_setExporting(v_env_1107_, v___x_1108_);
-lean_inc(v_declHint_1102_);
-lean_inc_ref(v___x_1111_);
 v___x_1112_ = l_Lean_Environment_contains(v___x_1111_, v_declHint_1102_, v_isExporting_1109_);
 if (v___x_1112_ == 0)
 {

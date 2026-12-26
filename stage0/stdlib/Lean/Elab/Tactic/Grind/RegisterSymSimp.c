@@ -2449,6 +2449,7 @@ v_env_663_ = lean_ctor_get(v___x_662_, 0);
 lean_inc_ref(v_env_663_);
 lean_dec(v___x_662_);
 v___x_664_ = l_Lean_Meta_Sym_Simp_getSymSimpVariant_x3f(v_env_663_, v_name_584_);
+lean_dec_ref(v_env_663_);
 if (lean_obj_tag(v___x_664_) == 0)
 {
 lean_dec(v_id_583_);

@@ -11013,7 +11013,7 @@ goto v_resetjp_3571_;
 v_resetjp_3571_:
 {
 uint8_t v_trace_3574_; 
-v_trace_3574_ = lean_ctor_get_uint8(v_a_3570_, sizeof(void*)*18);
+v_trace_3574_ = lean_ctor_get_uint8(v_a_3570_, sizeof(void*)*19);
 lean_dec(v_a_3570_);
 if (v_trace_3574_ == 0)
 {

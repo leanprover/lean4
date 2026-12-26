@@ -873,7 +873,6 @@ goto v___jp_272_;
 else
 {
 lean_object* v___x_304_; 
-lean_inc_ref(v_e_257_);
 v___x_304_ = l_Lean_Meta_Sym_instantiateAssignedMVarHeadS_x3f(v_e_257_, v_a_261_, v_a_262_, v_a_263_, v_a_264_, v_a_265_, v_a_266_);
 if (lean_obj_tag(v___x_304_) == 0)
 {

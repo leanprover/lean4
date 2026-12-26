@@ -222,11 +222,13 @@ v_asyncMode_10_ = lean_ctor_get(v_toEnvExtension_9_, 2);
 v___x_11_ = 0;
 lean_inc(v_declName_1_);
 v___x_12_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_8_, v_env_5_, v_declName_1_, v_asyncMode_10_, v___x_11_);
+lean_dec_ref(v_env_5_);
 if (lean_obj_tag(v___x_12_) == 0)
 {
 uint8_t v___x_13_; lean_object* v___x_14_; lean_object* v___x_15_; 
 v___x_13_ = 1;
 v___x_14_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_8_, v_env_7_, v_declName_1_, v_asyncMode_10_, v___x_13_);
+lean_dec_ref(v_env_7_);
 v___x_15_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_15_, 0, v___x_14_);
 return v___x_15_;
@@ -260,6 +262,7 @@ v_env_25_ = lean_ctor_get(v___x_24_, 0);
 lean_inc_ref(v_env_25_);
 lean_dec(v___x_24_);
 v___x_26_ = l_Lean_isRecCore(v_env_25_, v_declName_21_);
+lean_dec_ref(v_env_25_);
 v___x_27_ = lean_box(v___x_26_);
 v___x_28_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_28_, 0, v___x_27_);
@@ -272,6 +275,7 @@ _start:
 lean_object* v_res_32_; 
 v_res_32_ = l_Lean_isRec___at___00Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0_spec__0___redArg(v_declName_29_, v___y_30_);
 lean_dec(v___y_30_);
+lean_dec(v_declName_29_);
 return v_res_32_;
 }
 }
@@ -281,19 +285,20 @@ _start:
 lean_object* v_ranges_38_; lean_object* v___x_44_; lean_object* v_env_45_; lean_object* v___x_46_; lean_object* v_a_47_; uint8_t v___x_52_; 
 v___x_44_ = lean_st_ref_get(v___y_35_);
 v_env_45_ = lean_ctor_get(v___x_44_, 0);
-lean_inc_ref_n(v_env_45_, 2);
+lean_inc_ref(v_env_45_);
 lean_dec(v___x_44_);
-lean_inc_n(v_declName_33_, 2);
 v___x_46_ = l_Lean_isRec___at___00Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0_spec__0___redArg(v_declName_33_, v___y_35_);
 v_a_47_ = lean_ctor_get(v___x_46_, 0);
 lean_inc(v_a_47_);
 lean_dec_ref(v___x_46_);
+lean_inc(v_declName_33_);
 v___x_52_ = l_Lean_isAuxRecursor(v_env_45_, v_declName_33_);
 if (v___x_52_ == 0)
 {
 uint8_t v___x_53_; 
 lean_inc(v_declName_33_);
 v___x_53_ = l_Lean_isNoConfusion(v_env_45_, v_declName_33_);
+lean_dec_ref(v_env_45_);
 if (v___x_53_ == 0)
 {
 uint8_t v___x_54_; 
@@ -775,6 +780,7 @@ lean_object* v_res_253_;
 v_res_253_ = l_Lean_isRec___at___00Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0_spec__0(v_declName_249_, v___y_250_, v___y_251_);
 lean_dec(v___y_251_);
 lean_dec_ref(v___y_250_);
+lean_dec(v_declName_249_);
 return v_res_253_;
 }
 }

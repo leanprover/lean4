@@ -2414,6 +2414,7 @@ v___jp_772_:
 {
 lean_object* v___x_774_; lean_object* v___x_776_; 
 v___x_774_ = l_Lean_Expr_headBeta(v___y_773_);
+lean_dec_ref(v___y_773_);
 if (v_isShared_771_ == 0)
 {
 lean_ctor_set(v___x_770_, 0, v___x_774_);

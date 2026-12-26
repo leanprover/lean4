@@ -1544,6 +1544,7 @@ v_env_451_ = lean_ctor_get(v___x_450_, 0);
 lean_inc_ref(v_env_451_);
 lean_dec(v___x_450_);
 v___x_452_ = l_Lean_Parser_getTokenTable(v_env_451_);
+lean_dec_ref(v_env_451_);
 v___x_453_ = lean_box(0);
 v___x_454_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_454_, 0, v___x_453_);

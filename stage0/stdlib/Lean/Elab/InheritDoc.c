@@ -1883,8 +1883,6 @@ else
 lean_object* v___x_504_; uint8_t v___x_505_; 
 lean_inc_ref(v_env_500_);
 v___x_504_ = l_Lean_Environment_setExporting(v_env_500_, v___x_501_);
-lean_inc(v_declHint_495_);
-lean_inc_ref(v___x_504_);
 v___x_505_ = l_Lean_Environment_contains(v___x_504_, v_declHint_495_, v_isExporting_502_);
 if (v___x_505_ == 0)
 {
@@ -2318,8 +2316,8 @@ v_env_677_ = lean_ctor_get(v___x_676_, 0);
 lean_inc_ref(v_env_677_);
 lean_dec(v___x_676_);
 v___x_678_ = 0;
-lean_inc(v_constName_672_);
 v___x_679_ = l_Lean_Environment_findConstVal_x3f(v_env_677_, v_constName_672_, v___x_678_);
+lean_dec_ref(v_env_677_);
 if (lean_obj_tag(v___x_679_) == 0)
 {
 lean_object* v___x_680_; 
@@ -2596,6 +2594,7 @@ v_asyncMode_908_ = lean_ctor_get(v_toEnvExtension_907_, 2);
 v___x_909_ = 1;
 lean_inc(v_declName_748_);
 v___x_910_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_906_, v_env_905_, v_declName_748_, v_asyncMode_908_, v___x_909_);
+lean_dec_ref(v_env_905_);
 if (lean_obj_tag(v___x_910_) == 0)
 {
 lean_object* v___x_911_; lean_object* v_env_912_; 
@@ -2749,6 +2748,7 @@ lean_dec(v___x_785_);
 v_ref_787_ = lean_ctor_get(v___y_781_, 2);
 lean_inc(v_target_749_);
 v___x_788_ = l_Lean_findInternalDocString_x3f(v_env_786_, v_target_749_, v___x_784_);
+lean_dec_ref(v_env_786_);
 if (lean_obj_tag(v___x_788_) == 0)
 {
 lean_object* v_a_789_; lean_object* v___x_791_; uint8_t v_isShared_792_; uint8_t v_isSharedCheck_874_; 
@@ -3143,6 +3143,7 @@ v_asyncMode_894_ = lean_ctor_get(v_toEnvExtension_893_, 2);
 v___x_895_ = 1;
 lean_inc(v_target_749_);
 v___x_896_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_892_, v_____do__lift_889_, v_target_749_, v_asyncMode_894_, v___x_895_);
+lean_dec_ref(v_____do__lift_889_);
 lean_inc(v_declName_748_);
 v___x_897_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_897_, 0, v_declName_748_);
@@ -3243,6 +3244,7 @@ lean_dec(v___x_967_);
 v_ref_969_ = lean_ctor_get(v___y_965_, 2);
 lean_inc(v___y_963_);
 v___x_970_ = l_Lean_findInternalDocString_x3f(v_env_968_, v___y_963_, v___y_966_);
+lean_dec_ref(v_env_968_);
 if (lean_obj_tag(v___x_970_) == 0)
 {
 lean_object* v_a_971_; 

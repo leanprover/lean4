@@ -124,6 +124,7 @@ lean_dec(v___x_20_);
 v___x_22_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_ReflCmp_0__Lean_Meta_Grind_getReflCmpThm_x3f_go_x3f___closed__2));
 v___x_23_ = 1;
 v___x_24_ = l_Lean_Environment_contains(v_env_21_, v___x_22_, v___x_23_);
+lean_dec_ref(v_env_21_);
 if (v___x_24_ == 0)
 {
 lean_object* v___x_25_; lean_object* v___x_26_; 

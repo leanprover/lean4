@@ -5343,6 +5343,7 @@ v_env_1561_ = lean_ctor_get(v___x_1560_, 0);
 lean_inc_ref(v_env_1561_);
 lean_dec(v___x_1560_);
 v___x_1562_ = l_Lean_isInstanceReducibleCore(v_env_1561_, v_declName_1557_);
+lean_dec_ref(v_env_1561_);
 v___x_1563_ = lean_box(v___x_1562_);
 v___x_1564_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_1564_, 0, v___x_1563_);

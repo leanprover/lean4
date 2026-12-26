@@ -2319,6 +2319,7 @@ lean_inc_ref(v_env_590_);
 lean_dec(v___x_587_);
 lean_inc(v_c_581_);
 v___x_591_ = l_Lean_IR_findEnvDecl(v_env_590_, v_c_581_);
+lean_dec_ref(v_env_590_);
 if (lean_obj_tag(v___x_591_) == 0)
 {
 lean_object* v___x_592_; uint8_t v___x_593_; lean_object* v___x_594_; lean_object* v___x_595_; lean_object* v___x_596_; lean_object* v___x_597_; lean_object* v___x_598_; 

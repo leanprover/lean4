@@ -4273,6 +4273,7 @@ v_a_1351_ = lean_ctor_get(v___x_1350_, 0);
 lean_inc(v_a_1351_);
 lean_dec_ref_known(v___x_1350_, 1);
 v___x_1352_ = l_Lean_Expr_headBeta(v_a_1351_);
+lean_dec(v_a_1351_);
 v___x_1353_ = lean_box(0);
 v___x_1354_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_1354_, 0, v_a_1338_);
@@ -5161,6 +5162,7 @@ v_resetjp_1714_:
 {
 lean_object* v___x_1717_; lean_object* v___x_1719_; 
 v___x_1717_ = l_Lean_Expr_headBeta(v_a_1713_);
+lean_dec(v_a_1713_);
 if (v_isShared_1716_ == 0)
 {
 lean_ctor_set(v___x_1715_, 0, v___x_1717_);
@@ -5390,6 +5392,7 @@ v_resetjp_1844_:
 {
 lean_object* v___x_1847_; lean_object* v___x_1848_; uint8_t v___x_1849_; lean_object* v___x_1851_; 
 v___x_1847_ = l_Lean_Expr_headBeta(v_a_1843_);
+lean_dec(v_a_1843_);
 v___x_1848_ = lean_box(0);
 v___x_1849_ = 0;
 if (v_isShared_1846_ == 0)
@@ -7941,6 +7944,7 @@ v_a_2879_ = lean_ctor_get(v___x_2878_, 0);
 lean_inc(v_a_2879_);
 lean_dec_ref(v___x_2878_);
 v___x_2880_ = l_Lean_Expr_headBeta(v_a_2879_);
+lean_dec(v_a_2879_);
 v___x_2881_ = lean_box(0);
 v___x_2882_ = ((lean_object*)(l_Lean_Elab_LibrarySearch_elabExact_x3fTerm___lam__2___closed__6));
 v___x_2883_ = l_Lean_Meta_Tactic_TryThis_addTermSuggestion(v_stx_2842_, v___x_2880_, v___x_2881_, v___x_2882_, v___x_2881_, v___y_2845_, v___y_2846_, v___y_2847_, v___y_2848_);

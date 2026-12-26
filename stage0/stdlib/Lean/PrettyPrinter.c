@@ -1569,8 +1569,8 @@ v_env_453_ = lean_ctor_get(v___x_452_, 0);
 lean_inc_ref(v_env_453_);
 lean_dec(v___x_452_);
 v___x_454_ = 0;
-lean_inc(v_constName_446_);
 v___x_455_ = l_Lean_Environment_find_x3f(v_env_453_, v_constName_446_, v___x_454_);
+lean_dec_ref(v_env_453_);
 if (lean_obj_tag(v___x_455_) == 1)
 {
 lean_object* v_val_456_; lean_object* v___x_457_; lean_object* v___x_458_; lean_object* v___x_459_; lean_object* v___x_460_; lean_object* v___x_461_; lean_object* v___x_462_; lean_object* v___x_463_; 
@@ -2130,8 +2130,6 @@ else
 lean_object* v___x_646_; uint8_t v___x_647_; 
 lean_inc_ref(v_env_642_);
 v___x_646_ = l_Lean_Environment_setExporting(v_env_642_, v___x_643_);
-lean_inc(v_declHint_637_);
-lean_inc_ref(v___x_646_);
 v___x_647_ = l_Lean_Environment_contains(v___x_646_, v_declHint_637_, v_isExporting_644_);
 if (v___x_647_ == 0)
 {
@@ -2691,8 +2689,8 @@ v_env_893_ = lean_ctor_get(v___x_892_, 0);
 lean_inc_ref(v_env_893_);
 lean_dec(v___x_892_);
 v___x_894_ = 0;
-lean_inc(v_constName_886_);
 v___x_895_ = l_Lean_Environment_find_x3f(v_env_893_, v_constName_886_, v___x_894_);
+lean_dec_ref(v_env_893_);
 if (lean_obj_tag(v___x_895_) == 0)
 {
 lean_object* v___x_896_; 

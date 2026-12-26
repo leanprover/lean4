@@ -37,7 +37,6 @@ _start:
 {
 lean_object* v___y_9_; lean_object* v___x_34_; 
 lean_inc(v_declName_2_);
-lean_inc_ref(v_env_1_);
 v___x_34_ = l_Lean_Parser_Tactic_Doc_alternativeOfTactic(v_env_1_, v_declName_2_);
 if (lean_obj_tag(v___x_34_) == 0)
 {
@@ -58,7 +57,6 @@ v___jp_8_:
 {
 lean_object* v_exts_10_; lean_object* v_spellings_11_; lean_object* v___x_12_; lean_object* v___x_13_; 
 lean_inc_n(v___y_9_, 2);
-lean_inc_ref_n(v_env_1_, 2);
 v_exts_10_ = l_Lean_Parser_Tactic_Doc_getTacticExtensionString(v_env_1_, v___y_9_);
 v_spellings_11_ = l_Lean_Parser_Term_Doc_getRecommendedSpellingString(v_env_1_, v___y_9_);
 v___x_12_ = lean_box(0);

@@ -13235,8 +13235,8 @@ v_env_4017_ = lean_ctor_get(v___x_4016_, 0);
 lean_inc_ref(v_env_4017_);
 lean_dec(v___x_4016_);
 v___x_4018_ = 1;
-lean_inc(v_nm_4012_);
 v___x_4019_ = l_Lean_Environment_contains(v_env_4017_, v_nm_4012_, v___x_4018_);
+lean_dec_ref(v_env_4017_);
 if (v___x_4019_ == 0)
 {
 lean_object* v___x_4020_; lean_object* v___x_4021_; 
@@ -13431,8 +13431,8 @@ v_env_4116_ = lean_ctor_get(v___x_4115_, 0);
 lean_inc_ref(v_env_4116_);
 lean_dec(v___x_4115_);
 v___x_4117_ = 1;
-lean_inc(v_lemmaName_4111_);
 v___x_4118_ = l_Lean_Environment_contains(v_env_4116_, v_lemmaName_4111_, v___x_4117_);
+lean_dec_ref(v_env_4116_);
 if (v___x_4118_ == 0)
 {
 lean_object* v___x_4119_; lean_object* v___x_4120_; 

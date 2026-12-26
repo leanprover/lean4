@@ -668,6 +668,7 @@ v___x_235_ = l_Lean_Elab_Tactic_Grind_symDSimprocElabAttribute;
 lean_inc_n(v_stx_223_, 2);
 v___x_236_ = l_Lean_Syntax_getKind(v_stx_223_);
 v___x_237_ = l_Lean_KeyedDeclsAttribute_getEntries___redArg(v___x_235_, v_env_234_, v___x_236_);
+lean_dec_ref(v_env_234_);
 v___x_238_ = ((lean_object*)(l_List_forIn_x27_loop___at___00Lean_Elab_Tactic_Grind_elabSymDSimproc_spec__0___redArg___closed__0));
 v___x_239_ = l_List_forIn_x27_loop___at___00Lean_Elab_Tactic_Grind_elabSymDSimproc_spec__0___redArg(v_stx_223_, v___x_237_, v___x_238_, v_a_224_, v_a_225_, v_a_226_, v_a_227_, v_a_228_, v_a_229_, v_a_230_, v_a_231_);
 lean_dec(v___x_237_);

@@ -792,6 +792,7 @@ v_env_208_ = lean_ctor_get(v___x_207_, 0);
 lean_inc_ref(v_env_208_);
 lean_dec(v___x_207_);
 v___x_209_ = l_Lean_isDeclMeta(v_env_208_, v_k_202_);
+lean_dec_ref(v_env_208_);
 if (v___x_209_ == 0)
 {
 lean_object* v___x_210_; 
@@ -1250,6 +1251,7 @@ v___x_361_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_334_, v___x_335_);
 lean_inc(v___x_335_);
 v___x_362_ = l_Lean_isMarkedMeta(v_env_334_, v___x_335_, v___x_361_);
 lean_dec(v___x_361_);
+lean_dec_ref(v_env_334_);
 if (v___x_362_ == 0)
 {
 lean_dec(v___x_335_);
@@ -1518,7 +1520,6 @@ _start:
 lean_object* v___x_419_; uint8_t v___x_420_; uint8_t v___x_421_; uint8_t v___x_422_; 
 v___x_419_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_417_, v_declName_418_);
 lean_inc(v_declName_418_);
-lean_inc_ref(v_env_417_);
 v___x_420_ = l_Lean_getIRPhases(v_env_417_, v_declName_418_, v___x_419_);
 lean_dec(v___x_419_);
 v___x_421_ = 0;

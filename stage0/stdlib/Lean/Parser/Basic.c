@@ -16735,7 +16735,6 @@ v_asyncMode_5190_ = lean_ctor_get(v___x_5189_, 2);
 v___f_5191_ = ((lean_object*)(l_Lean_Parser_categoryParserFn___closed__1));
 v___x_5192_ = lean_box(0);
 v___x_5193_ = 0;
-lean_inc_ref(v_env_5188_);
 v___x_21__overap_5194_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___f_5191_, v___x_5189_, v_env_5188_, v_asyncMode_5190_, v___x_5192_, v___x_5193_);
 v___x_5195_ = lean_apply_3(v___x_21__overap_5194_, v_catName_5184_, v_ctx_5185_, v_s_5186_);
 return v___x_5195_;

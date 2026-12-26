@@ -362,8 +362,6 @@ lean_object* v_env_49_; lean_object* v_opts_50_; uint8_t v___x_51_; lean_object*
 v_env_49_ = lean_ctor_get(v_a_47_, 0);
 v_opts_50_ = lean_ctor_get(v_a_47_, 1);
 v___x_51_ = 0;
-lean_inc(v_declName_46_);
-lean_inc_ref(v_env_49_);
 v___x_52_ = l_Lean_Environment_find_x3f(v_env_49_, v_declName_46_, v___x_51_);
 if (lean_obj_tag(v___x_52_) == 0)
 {
@@ -785,6 +783,7 @@ _start:
 {
 lean_object* v_res_197_; 
 v_res_197_ = l_Lean_Elab_Tactic_VCGen_getFrameProcs___redArg___lam__0(v___x_194_, v_toPure_195_, v_____do__lift_196_);
+lean_dec_ref(v_____do__lift_196_);
 lean_dec_ref(v___x_194_);
 return v_res_197_;
 }

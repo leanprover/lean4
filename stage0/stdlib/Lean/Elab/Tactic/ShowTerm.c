@@ -382,6 +382,7 @@ v_resetjp_105_:
 lean_object* v_ref_108_; lean_object* v___x_109_; lean_object* v___x_111_; 
 v_ref_108_ = lean_ctor_get(v___y_91_, 2);
 v___x_109_ = l_Lean_Expr_headBeta(v_a_104_);
+lean_dec(v_a_104_);
 lean_inc(v_ref_108_);
 if (v_isShared_107_ == 0)
 {
@@ -844,6 +845,7 @@ v_resetjp_341_:
 lean_object* v_ref_344_; lean_object* v___x_345_; lean_object* v___x_347_; 
 v_ref_344_ = lean_ctor_get(v_a_324_, 2);
 v___x_345_ = l_Lean_Expr_headBeta(v_a_340_);
+lean_dec(v_a_340_);
 lean_inc(v_ref_344_);
 if (v_isShared_343_ == 0)
 {

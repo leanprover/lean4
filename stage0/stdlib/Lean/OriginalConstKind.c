@@ -82,8 +82,8 @@ v_fst_13_ = lean_ctor_get(v___x_12_, 0);
 v___x_14_ = 1;
 lean_inc_ref(v_env_1_);
 v___x_15_ = l_Lean_Environment_setExporting(v_env_1_, v___x_14_);
-lean_inc(v_fst_13_);
 v___x_16_ = l_Lean_Environment_contains(v___x_15_, v_fst_13_, v___x_14_);
+lean_dec_ref(v___x_15_);
 if (v___x_16_ == 0)
 {
 v___y_7_ = v_b_5_;
@@ -173,8 +173,6 @@ if (v___x_49_ == 0)
 lean_object* v___x_50_; lean_object* v_fst_51_; uint8_t v___x_52_; 
 v___x_50_ = lean_array_uget_borrowed(v_as_40_, v_i_41_);
 v_fst_51_ = lean_ctor_get(v___x_50_, 0);
-lean_inc(v_fst_51_);
-lean_inc_ref(v_env_39_);
 v___x_52_ = l_Lean_Environment_contains(v_env_39_, v_fst_51_, v___x_49_);
 if (v___x_52_ == 0)
 {
@@ -192,7 +190,6 @@ goto v___jp_44_;
 }
 else
 {
-lean_dec_ref(v_env_39_);
 return v_b_43_;
 }
 v___jp_44_:
@@ -216,6 +213,7 @@ v_stop_boxed_60_ = lean_unbox_usize(v_stop_57_);
 lean_dec(v_stop_57_);
 v_res_61_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_OriginalConstKind_0__Lean_initFn_00___x40_Lean_OriginalConstKind_661381987____hygCtx___hyg_2__spec__2(v_env_54_, v_as_55_, v_i_boxed_59_, v_stop_boxed_60_, v_b_58_);
 lean_dec_ref(v_as_55_);
+lean_dec_ref(v_env_54_);
 return v_res_61_;
 }
 }
@@ -239,7 +237,6 @@ else
 size_t v___x_80_; size_t v___x_81_; lean_object* v___x_82_; 
 v___x_80_ = ((size_t)0ULL);
 v___x_81_ = lean_usize_of_nat(v___x_77_);
-lean_inc_ref(v_env_63_);
 v___x_82_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_OriginalConstKind_0__Lean_initFn_00___x40_Lean_OriginalConstKind_661381987____hygCtx___hyg_2__spec__2(v_env_63_, v___x_76_, v___x_80_, v___x_81_, v___x_78_);
 lean_dec_ref(v___x_76_);
 v___y_66_ = v___x_82_;
@@ -333,7 +330,6 @@ v___x_127_ = l___private_Lean_OriginalConstKind_0__Lean_privateConstKindsExt;
 v___x_128_ = lean_box(1);
 v___x_129_ = 0;
 lean_inc(v_declName_126_);
-lean_inc_ref(v_env_125_);
 v___x_130_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_127_, v_env_125_, v_declName_126_, v___x_128_, v___x_129_);
 if (lean_obj_tag(v___x_130_) == 0)
 {
@@ -341,6 +337,8 @@ uint8_t v___x_131_; lean_object* v___x_132_; lean_object* v___x_133_;
 v___x_131_ = 0;
 v___x_132_ = l_Lean_Environment_setExporting(v_env_125_, v___x_131_);
 v___x_133_ = l_Lean_Environment_findAsync_x3f(v___x_132_, v_declName_126_, v___x_131_);
+lean_dec(v_declName_126_);
+lean_dec_ref(v___x_132_);
 if (lean_obj_tag(v___x_133_) == 0)
 {
 return v___x_130_;

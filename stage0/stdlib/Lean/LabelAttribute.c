@@ -1139,6 +1139,7 @@ lean_dec(v___x_287_);
 v_asyncMode_291_ = lean_ctor_get(v_toEnvExtension_289_, 2);
 v___x_292_ = 0;
 v___x_293_ = l_Lean_ScopedEnvExtension_getState___redArg(v___x_282_, v_ext_281_, v_env_290_, v_asyncMode_291_, v___x_292_);
+lean_dec_ref(v_env_290_);
 v___f_294_ = lean_alloc_closure((void*)(l_Lean_mkLabelAttr___lam__2___boxed), 3, 2);
 lean_closure_set(v___f_294_, 0, v___x_293_);
 lean_closure_set(v___f_294_, 1, v_declName_283_);
@@ -2682,6 +2683,7 @@ lean_inc(v_asyncMode_1021_);
 v___x_1022_ = 0;
 v___x_1023_ = l_Lean_ScopedEnvExtension_getState___redArg(v___x_1005_, v_val_1013_, v_env_1020_, v_asyncMode_1021_, v___x_1022_);
 lean_dec(v_asyncMode_1021_);
+lean_dec_ref(v_env_1020_);
 lean_dec(v_val_1013_);
 if (v_isShared_1016_ == 0)
 {

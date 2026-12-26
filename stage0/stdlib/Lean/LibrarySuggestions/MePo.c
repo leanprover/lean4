@@ -8793,7 +8793,6 @@ lean_object* v___x_2769_; uint8_t v___x_2770_; uint8_t v___x_2771_;
 v___x_2769_ = l_Lean_ConstantInfo_name(v_ci_2765_);
 v___x_2770_ = 0;
 lean_inc(v___x_2769_);
-lean_inc_ref(v_env_2764_);
 v___x_2771_ = l_Lean_LibrarySuggestions_isDeniedPremise(v_env_2764_, v___x_2769_, v___x_2770_);
 if (v___x_2771_ == 0)
 {

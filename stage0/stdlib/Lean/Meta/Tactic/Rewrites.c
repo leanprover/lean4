@@ -1535,6 +1535,7 @@ lean_dec(v___y_427_);
 lean_dec_ref(v___y_426_);
 lean_dec(v___y_425_);
 lean_dec_ref(v___y_424_);
+lean_dec_ref(v_type_423_);
 lean_dec_ref(v_x_422_);
 return v_res_429_;
 }
@@ -1718,10 +1719,10 @@ return v___x_454_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Rewrites_0__Lean_Meta_Rewrites_addImport___lam__1___boxed(lean_object* v___x_481_, lean_object* v_type_482_, lean_object* v___f_483_, lean_object* v___x_484_, lean_object* v___y_485_, lean_object* v___y_486_, lean_object* v___y_487_, lean_object* v___y_488_, lean_object* v___y_489_){
 _start:
 {
-uint8_t v___x_5039__boxed_490_; uint8_t v___x_5041__boxed_491_; lean_object* v_res_492_; 
-v___x_5039__boxed_490_ = lean_unbox(v___x_481_);
-v___x_5041__boxed_491_ = lean_unbox(v___x_484_);
-v_res_492_ = l___private_Lean_Meta_Tactic_Rewrites_0__Lean_Meta_Rewrites_addImport___lam__1(v___x_5039__boxed_490_, v_type_482_, v___f_483_, v___x_5041__boxed_491_, v___y_485_, v___y_486_, v___y_487_, v___y_488_);
+uint8_t v___x_5042__boxed_490_; uint8_t v___x_5044__boxed_491_; lean_object* v_res_492_; 
+v___x_5042__boxed_490_ = lean_unbox(v___x_481_);
+v___x_5044__boxed_491_ = lean_unbox(v___x_484_);
+v_res_492_ = l___private_Lean_Meta_Tactic_Rewrites_0__Lean_Meta_Rewrites_addImport___lam__1(v___x_5042__boxed_490_, v_type_482_, v___f_483_, v___x_5044__boxed_491_, v___y_485_, v___y_486_, v___y_487_, v___y_488_);
 lean_dec(v___y_488_);
 lean_dec_ref(v___y_487_);
 lean_dec(v___y_486_);
@@ -1745,6 +1746,7 @@ v_env_522_ = lean_ctor_get(v___x_521_, 0);
 lean_inc_ref(v_env_522_);
 lean_dec(v___x_521_);
 v___x_523_ = l_Lean_Meta_allowCompletion(v_env_522_, v_name_497_);
+lean_dec_ref(v_env_522_);
 if (v___x_523_ == 0)
 {
 lean_object* v___x_524_; lean_object* v___x_525_; 
@@ -1765,6 +1767,7 @@ lean_inc_ref(v_env_530_);
 lean_dec(v___x_526_);
 lean_inc(v_name_497_);
 v___x_531_ = l_Lean_Linter_isDeprecated(v_env_530_, v_name_497_);
+lean_dec_ref(v_env_530_);
 if (v___x_531_ == 0)
 {
 if (lean_obj_tag(v_name_497_) == 1)
@@ -2080,6 +2083,7 @@ v_a_610_ = lean_ctor_get(v___x_609_, 0);
 lean_inc(v_a_610_);
 lean_dec_ref_known(v___x_609_, 1);
 v___x_611_ = l_Lean_Expr_getAppFnArgs(v_a_610_);
+lean_dec(v_a_610_);
 v_fst_612_ = lean_ctor_get(v___x_611_, 0);
 lean_inc(v_fst_612_);
 if (lean_obj_tag(v_fst_612_) == 1)

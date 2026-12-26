@@ -1571,6 +1571,7 @@ v_resetjp_449_:
 {
 lean_object* v___x_452_; lean_object* v___x_460_; lean_object* v_a_461_; 
 v___x_452_ = l_Lean_Expr_headBeta(v_a_448_);
+lean_dec(v_a_448_);
 v___x_460_ = l_Lean_Elab_Term_getCalcRelation_x3f___redArg(v___x_452_);
 v_a_461_ = lean_ctor_get(v___x_460_, 0);
 lean_inc(v_a_461_);
@@ -6214,6 +6215,7 @@ v_a_1920_ = lean_ctor_get(v___x_1919_, 0);
 lean_inc(v_a_1920_);
 lean_dec_ref(v___x_1919_);
 v___x_1921_ = l_Lean_Expr_headBeta(v_a_1920_);
+lean_dec(v_a_1920_);
 v___x_1944_ = l_Lean_Elab_Term_getCalcRelation_x3f___redArg(v___x_1921_);
 v_a_1945_ = lean_ctor_get(v___x_1944_, 0);
 lean_inc(v_a_1945_);

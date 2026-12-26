@@ -271,6 +271,7 @@ v_env_5_ = lean_ctor_get(v___x_4_, 0);
 lean_inc_ref(v_env_5_);
 lean_dec(v___x_4_);
 v___x_6_ = l_Lean_getReducibilityStatusCore(v_env_5_, v_declName_1_);
+lean_dec_ref(v_env_5_);
 v___x_7_ = lean_box(v___x_6_);
 v___x_8_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_8_, 0, v___x_7_);
@@ -725,6 +726,7 @@ lean_dec(v___x_225_);
 v___x_227_ = l_Lean_ConstantInfo_name(v_info_214_);
 lean_inc(v___x_227_);
 v___x_228_ = l_Lean_hasMatchPatternAttribute(v_env_226_, v___x_227_);
+lean_dec_ref(v_env_226_);
 if (v___x_228_ == 0)
 {
 lean_object* v___x_229_; uint8_t v___x_230_; 
@@ -1845,8 +1847,6 @@ else
 lean_object* v___x_538_; uint8_t v___x_539_; 
 lean_inc_ref(v_env_534_);
 v___x_538_ = l_Lean_Environment_setExporting(v_env_534_, v___x_535_);
-lean_inc(v_declHint_529_);
-lean_inc_ref(v___x_538_);
 v___x_539_ = l_Lean_Environment_contains(v___x_538_, v_declHint_529_, v_isExporting_536_);
 if (v___x_539_ == 0)
 {
@@ -2238,8 +2238,8 @@ v_env_696_ = lean_ctor_get(v___x_695_, 0);
 lean_inc_ref(v_env_696_);
 lean_dec(v___x_695_);
 v___x_697_ = 0;
-lean_inc(v_constName_689_);
 v___x_698_ = l_Lean_Environment_findAsync_x3f(v_env_696_, v_constName_689_, v___x_697_);
+lean_dec_ref(v_env_696_);
 if (lean_obj_tag(v___x_698_) == 1)
 {
 lean_object* v_val_699_; lean_object* v___x_701_; uint8_t v_isShared_702_; uint8_t v_isSharedCheck_732_; 
@@ -2551,8 +2551,8 @@ v_env_837_ = lean_ctor_get(v___x_836_, 0);
 lean_inc_ref(v_env_837_);
 lean_dec(v___x_836_);
 v___x_838_ = 0;
-lean_inc(v_constName_830_);
 v___x_839_ = l_Lean_Environment_findAsync_x3f(v_env_837_, v_constName_830_, v___x_838_);
+lean_dec_ref(v_env_837_);
 if (lean_obj_tag(v___x_839_) == 1)
 {
 lean_object* v_val_840_; lean_object* v___x_842_; uint8_t v_isShared_843_; uint8_t v_isSharedCheck_891_; 

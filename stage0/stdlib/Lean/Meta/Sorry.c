@@ -156,6 +156,7 @@ v_env_6_ = lean_ctor_get(v___x_5_, 0);
 lean_inc_ref(v_env_6_);
 lean_dec(v___x_5_);
 v___x_7_ = l_Lean_Environment_contains(v_env_6_, v_constName_1_, v_skipRealize_2_);
+lean_dec_ref(v_env_6_);
 v___x_8_ = lean_box(v___x_7_);
 v___x_9_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_9_, 0, v___x_8_);
@@ -169,6 +170,7 @@ uint8_t v_skipRealize_boxed_14_; lean_object* v_res_15_;
 v_skipRealize_boxed_14_ = lean_unbox(v_skipRealize_11_);
 v_res_15_ = l_Lean_hasConst___at___00Lean_Meta_mkSorry_spec__0___redArg(v_constName_10_, v_skipRealize_boxed_14_, v___y_12_);
 lean_dec(v___y_12_);
+lean_dec(v_constName_10_);
 return v_res_15_;
 }
 }
@@ -190,6 +192,7 @@ lean_dec(v___y_29_);
 lean_dec_ref(v___y_28_);
 lean_dec(v___y_27_);
 lean_dec_ref(v___y_26_);
+lean_dec(v_constName_24_);
 return v_res_32_;
 }
 }

@@ -10,11 +10,16 @@ Author: Leonardo de Moura
 
 namespace lean {
 extern "C" object * lean_mk_local_decl(object * index, object * fvarid, object * user_name, object * type, uint8 bi);
-extern "C" object * lean_mk_let_decl(object * index, object * fvarid, object * user_name, object * type, object * val);
+extern "C" object * lean_mk_let_decl(object * index, object * fvarid, object * user_name, object * type, object * val, uint8 nondep);
 extern "C" uint8 lean_local_decl_binder_info(b_obj_arg d);
+extern "C" uint8 lean_local_decl_nondep(b_obj_arg d);
 
-local_decl::local_decl(size_t idx, name const & n, name const & un, expr const & t, expr const & v):
-    object_ref(lean_mk_let_decl(nat(idx).to_obj_arg(), n.to_obj_arg(), un.to_obj_arg(), t.to_obj_arg(), v.to_obj_arg())) {
+local_decl::local_decl(size_t idx, name const & n, name const & un, expr const & t, expr const & v, bool nondep):
+    object_ref(lean_mk_let_decl(nat(idx).to_obj_arg(), n.to_obj_arg(), un.to_obj_arg(), t.to_obj_arg(), v.to_obj_arg(), nondep)) {
+}
+
+bool local_decl::is_nondep() const {
+    return lean_local_decl_nondep(raw());
 }
 
 local_decl::local_decl(size_t idx, name const & n, name const & un, expr const & t, binder_info bi):
@@ -38,10 +43,10 @@ extern "C" object * lean_local_ctx_find(b_obj_arg lctx, b_obj_arg name);
 local_ctx::local_ctx():object_ref(lean_mk_empty_local_ctx(box(0))) {
 }
 
-local_decl local_ctx::mk_local_decl(name const & n, name const & un, expr const & type, expr const & value) {
+local_decl local_ctx::mk_local_decl(name const & n, name const & un, expr const & type, expr const & value, bool nondep) {
     size_t idx = unbox(lean_local_ctx_num_indices(raw()));
-    m_obj = lean_local_ctx_mk_let_decl(raw(), n.to_obj_arg(), un.to_obj_arg(), type.to_obj_arg(), value.to_obj_arg(), false);
-    return local_decl(idx, n, un, type, value);
+    m_obj = lean_local_ctx_mk_let_decl(raw(), n.to_obj_arg(), un.to_obj_arg(), type.to_obj_arg(), value.to_obj_arg(), nondep);
+    return local_decl(idx, n, un, type, value, nondep);
 }
 
 local_decl local_ctx::mk_local_decl(name const & n, name const & un, expr const & type, binder_info bi) {
@@ -70,11 +75,11 @@ expr local_ctx::mk_binding(size_t num, expr const * fvars, expr const & b, bool 
     while (i > 0) {
         --i;
         local_decl const & decl = get_local_decl(fvar_name(fvars[i]));
-        if (optional<expr> const & opt_val = decl.get_value()) {
+        if (optional<expr> const & opt_val = decl.get_value(true)) {
             if (!remove_dead_let || has_loose_bvar(r, 0)) {
                 expr type  = abstract(decl.get_type(), i, fvars);
                 expr value = abstract(*opt_val, i, fvars);
-                r = ::lean::mk_let(decl.get_user_name(), type, value, r);
+                r = ::lean::mk_let(decl.get_user_name(), type, value, r, decl.is_nondep());
             } else {
                 r = lower_loose_bvars(r, 1, 1);
             }

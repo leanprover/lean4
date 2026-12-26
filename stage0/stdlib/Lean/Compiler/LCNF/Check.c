@@ -1342,8 +1342,6 @@ else
 lean_object* v___x_300_; uint8_t v___x_301_; 
 lean_inc_ref(v_env_296_);
 v___x_300_ = l_Lean_Environment_setExporting(v_env_296_, v___x_297_);
-lean_inc(v_declHint_291_);
-lean_inc_ref(v___x_300_);
 v___x_301_ = l_Lean_Environment_contains(v___x_300_, v_declHint_291_, v_isExporting_298_);
 if (v___x_301_ == 0)
 {
@@ -1748,8 +1746,8 @@ v_env_455_ = lean_ctor_get(v___x_454_, 0);
 lean_inc_ref(v_env_455_);
 lean_dec(v___x_454_);
 v___x_456_ = 0;
-lean_inc(v_constName_450_);
 v___x_457_ = l_Lean_Environment_find_x3f(v_env_455_, v_constName_450_, v___x_456_);
+lean_dec_ref(v_env_455_);
 if (lean_obj_tag(v___x_457_) == 0)
 {
 lean_object* v___x_458_; 
@@ -2587,6 +2585,7 @@ lean_object* v___x_782_; lean_object* v___x_783_; lean_object* v___x_784_;
 v___x_782_ = lean_box(0);
 v___x_783_ = lean_array_fget_borrowed(v_args_735_, v_a_737_);
 v___x_784_ = l_Lean_Expr_headBeta(v_fst_776_);
+lean_dec(v_fst_776_);
 if (lean_obj_tag(v___x_784_) == 7)
 {
 lean_object* v_binderType_785_; lean_object* v_body_786_; lean_object* v___x_788_; 
@@ -2630,6 +2629,7 @@ lean_inc_ref(v_args_735_);
 v___x_791_ = l_Lean_Compiler_LCNF_instantiateRevRangeArgs___redArg(v___x_784_, v_snd_777_, v_a_737_, v_args_735_);
 lean_dec_ref(v___x_784_);
 v___x_792_ = l_Lean_Expr_headBeta(v___x_791_);
+lean_dec_ref(v___x_791_);
 if (lean_obj_tag(v___x_792_) == 7)
 {
 lean_object* v_binderType_793_; lean_object* v_body_794_; lean_object* v___x_796_; 
@@ -5551,8 +5551,6 @@ else
 lean_object* v___x_1946_; uint8_t v___x_1947_; 
 lean_inc_ref(v_env_1942_);
 v___x_1946_ = l_Lean_Environment_setExporting(v_env_1942_, v___x_1943_);
-lean_inc(v_declHint_1937_);
-lean_inc_ref(v___x_1946_);
 v___x_1947_ = l_Lean_Environment_contains(v___x_1946_, v_declHint_1937_, v_isExporting_1944_);
 if (v___x_1947_ == 0)
 {
@@ -5962,8 +5960,8 @@ v_env_2142_ = lean_ctor_get(v___x_2141_, 0);
 lean_inc_ref(v_env_2142_);
 lean_dec(v___x_2141_);
 v___x_2143_ = 0;
-lean_inc(v_constName_2132_);
 v___x_2144_ = l_Lean_Environment_find_x3f(v_env_2142_, v_constName_2132_, v___x_2143_);
+lean_dec_ref(v_env_2142_);
 if (lean_obj_tag(v___x_2144_) == 0)
 {
 lean_object* v___x_2145_; 

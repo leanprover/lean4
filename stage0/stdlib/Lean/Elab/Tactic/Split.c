@@ -965,9 +965,9 @@ return v___x_289_;
 LEAN_EXPORT lean_object* l___private_Lean_Elab_Tactic_Split_0__Lean_Elab_Tactic_evalSplit_throwTermUnsupported___lam__0___boxed(lean_object* v___x_290_, lean_object* v_t_291_, lean_object* v_error_292_, lean_object* v_loc_293_, lean_object* v___y_294_, lean_object* v___y_295_, lean_object* v___y_296_, lean_object* v___y_297_, lean_object* v___y_298_, lean_object* v___y_299_, lean_object* v___y_300_, lean_object* v___y_301_, lean_object* v___y_302_){
 _start:
 {
-uint8_t v___x_6367__boxed_303_; lean_object* v_res_304_; 
-v___x_6367__boxed_303_ = lean_unbox(v___x_290_);
-v_res_304_ = l___private_Lean_Elab_Tactic_Split_0__Lean_Elab_Tactic_evalSplit_throwTermUnsupported___lam__0(v___x_6367__boxed_303_, v_t_291_, v_error_292_, v_loc_293_, v___y_294_, v___y_295_, v___y_296_, v___y_297_, v___y_298_, v___y_299_, v___y_300_, v___y_301_);
+uint8_t v___x_6370__boxed_303_; lean_object* v_res_304_; 
+v___x_6370__boxed_303_ = lean_unbox(v___x_290_);
+v_res_304_ = l___private_Lean_Elab_Tactic_Split_0__Lean_Elab_Tactic_evalSplit_throwTermUnsupported___lam__0(v___x_6370__boxed_303_, v_t_291_, v_error_292_, v_loc_293_, v___y_294_, v___y_295_, v___y_296_, v___y_297_, v___y_298_, v___y_299_, v___y_300_, v___y_301_);
 lean_dec(v___y_301_);
 lean_dec_ref(v___y_300_);
 lean_dec(v___y_299_);
@@ -1505,7 +1505,7 @@ lean_inc_n(v_declName_631_, 2);
 lean_dec_ref_known(v___x_630_, 2);
 v___x_632_ = lean_st_ref_get(v___y_601_);
 v_env_633_ = lean_ctor_get(v___x_632_, 0);
-lean_inc_ref_n(v_env_633_, 2);
+lean_inc_ref(v_env_633_);
 lean_dec(v___x_632_);
 v___x_634_ = l_Lean_isStructure(v_env_633_, v_declName_631_);
 if (v___x_634_ == 0)
@@ -1520,6 +1520,7 @@ else
 lean_object* v___x_635_; lean_object* v___x_636_; lean_object* v___x_637_; uint8_t v___x_638_; 
 v___x_635_ = lean_unsigned_to_nat(0u);
 v___x_636_ = l_Lean_getStructureFields(v_env_633_, v_declName_631_);
+lean_dec_ref(v_env_633_);
 v___x_637_ = lean_array_get_size(v___x_636_);
 lean_dec_ref(v___x_636_);
 v___x_638_ = lean_nat_dec_lt(v___x_635_, v___x_637_);

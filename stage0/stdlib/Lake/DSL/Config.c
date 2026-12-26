@@ -1786,7 +1786,7 @@ v___x_540_ = lean_box(0);
 v___x_541_ = ((lean_object*)(l___private_Lake_DSL_Config_0__Lake_DSL_elabNameConst___closed__4));
 v___x_542_ = lean_st_ref_get(v_a_515_);
 v_env_543_ = lean_ctor_get(v___x_542_, 0);
-lean_inc_ref_n(v_env_543_, 2);
+lean_inc_ref(v_env_543_);
 lean_dec(v___x_542_);
 v___x_560_ = l_Lake_DSL_packageDeclName;
 v___x_561_ = 1;
@@ -1879,6 +1879,7 @@ v___x_551_ = l_Lake_nameExt;
 v_asyncMode_552_ = lean_ctor_get(v___x_551_, 2);
 v___x_553_ = 0;
 v___x_554_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_541_, v___x_551_, v_env_543_, v_asyncMode_552_, v___x_540_, v___x_553_);
+lean_dec_ref(v_env_543_);
 v_snd_555_ = lean_ctor_get(v___x_554_, 1);
 if (lean_obj_tag(v_snd_555_) == 0)
 {
@@ -2099,6 +2100,7 @@ v_asyncMode_788_ = lean_ctor_get(v___x_787_, 2);
 v___x_789_ = lean_box(0);
 v___x_790_ = 0;
 v___x_791_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_777_, v___x_787_, v_env_786_, v_asyncMode_788_, v___x_789_, v___x_790_);
+lean_dec_ref(v_env_786_);
 if (lean_obj_tag(v___x_791_) == 1)
 {
 lean_object* v_val_792_; lean_object* v___x_793_; lean_object* v___x_794_; lean_object* v___x_795_; lean_object* v___x_796_; lean_object* v___x_797_; lean_object* v___x_798_; lean_object* v___x_799_; lean_object* v___x_800_; 
@@ -2348,6 +2350,7 @@ v_asyncMode_1053_ = lean_ctor_get(v___x_1052_, 2);
 v___x_1054_ = lean_box(0);
 v___x_1055_ = 0;
 v___x_1056_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_1037_, v___x_1052_, v_env_1051_, v_asyncMode_1053_, v___x_1054_, v___x_1055_);
+lean_dec_ref(v_env_1051_);
 if (lean_obj_tag(v___x_1056_) == 1)
 {
 lean_object* v_val_1057_; lean_object* v___x_1058_; lean_object* v___x_1059_; 

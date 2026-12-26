@@ -1905,6 +1905,7 @@ v_deBruijnIndex_588_ = lean_ctor_get(v_v_580_, 0);
 lean_inc(v_deBruijnIndex_588_);
 lean_dec_ref_known(v_v_580_, 1);
 v___x_589_ = l_Lean_Expr_headBeta(v_b_581_);
+lean_dec_ref(v_b_581_);
 switch(lean_obj_tag(v___x_589_))
 {
 case 6:

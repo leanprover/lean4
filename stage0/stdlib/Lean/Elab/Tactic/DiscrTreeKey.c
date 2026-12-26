@@ -1425,8 +1425,6 @@ else
 lean_object* v___x_386_; uint8_t v___x_387_; 
 lean_inc_ref(v_env_382_);
 v___x_386_ = l_Lean_Environment_setExporting(v_env_382_, v___x_383_);
-lean_inc(v_declHint_377_);
-lean_inc_ref(v___x_386_);
 v___x_387_ = l_Lean_Environment_contains(v___x_386_, v_declHint_377_, v_isExporting_384_);
 if (v___x_387_ == 0)
 {
@@ -1847,8 +1845,8 @@ v_env_577_ = lean_ctor_get(v___x_576_, 0);
 lean_inc_ref(v_env_577_);
 lean_dec(v___x_576_);
 v___x_578_ = 0;
-lean_inc(v_constName_568_);
 v___x_579_ = l_Lean_Environment_findConstVal_x3f(v_env_577_, v_constName_568_, v___x_578_);
+lean_dec_ref(v_env_577_);
 if (lean_obj_tag(v___x_579_) == 0)
 {
 lean_object* v___x_580_; 

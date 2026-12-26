@@ -1130,8 +1130,6 @@ else
 lean_object* v___x_274_; uint8_t v___x_275_; 
 lean_inc_ref(v_env_270_);
 v___x_274_ = l_Lean_Environment_setExporting(v_env_270_, v___x_271_);
-lean_inc(v_declHint_266_);
-lean_inc_ref(v___x_274_);
 v___x_275_ = l_Lean_Environment_contains(v___x_274_, v_declHint_266_, v_isExporting_272_);
 if (v___x_275_ == 0)
 {

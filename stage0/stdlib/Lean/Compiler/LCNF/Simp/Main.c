@@ -2067,6 +2067,7 @@ v_env_564_ = lean_ctor_get(v___x_563_, 0);
 lean_inc_ref(v_env_564_);
 lean_dec(v___x_563_);
 v___x_565_ = l_Lean_isInstanceReducibleCore(v_env_564_, v_declName_560_);
+lean_dec_ref(v_env_564_);
 v___x_566_ = lean_box(v___x_565_);
 v___x_567_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_567_, 0, v___x_566_);
@@ -2200,8 +2201,8 @@ v_env_641_ = lean_ctor_get(v___x_640_, 0);
 lean_inc_ref(v_env_641_);
 lean_dec(v___x_640_);
 v___x_642_ = 0;
-lean_inc(v_declName_634_);
 v___x_643_ = l_Lean_Environment_find_x3f(v_env_641_, v_declName_634_, v___x_642_);
+lean_dec_ref(v_env_641_);
 if (lean_obj_tag(v___x_643_) == 1)
 {
 lean_object* v_val_644_; lean_object* v___x_645_; lean_object* v___x_646_; 
@@ -4885,7 +4886,7 @@ _start:
 lean_object* v___x_1518_; lean_object* v___x_1519_; lean_object* v___x_1520_; lean_object* v___x_1521_; lean_object* v___x_1522_; lean_object* v___x_1523_; 
 v___x_1518_ = ((lean_object*)(l_Lean_Compiler_LCNF_Simp_simp___closed__2));
 v___x_1519_ = lean_unsigned_to_nat(9u);
-v___x_1520_ = lean_unsigned_to_nat(660u);
+v___x_1520_ = lean_unsigned_to_nat(664u);
 v___x_1521_ = ((lean_object*)(l_Lean_Compiler_LCNF_Simp_simp___closed__1));
 v___x_1522_ = ((lean_object*)(l_Lean_Compiler_LCNF_Simp_simp___closed__0));
 v___x_1523_ = l_mkPanicMessageWithDecl(v___x_1522_, v___x_1521_, v___x_1520_, v___x_1519_, v___x_1518_);
@@ -5346,7 +5347,7 @@ if (lean_obj_tag(v___x_1654_) == 0)
 {
 lean_object* v_a_1655_; lean_object* v___x_1656_; uint8_t v___x_1657_; 
 v_a_1655_ = lean_ctor_get(v___x_1654_, 0);
-lean_inc_n(v_a_1655_, 2);
+lean_inc(v_a_1655_);
 lean_dec_ref_known(v___x_1654_, 1);
 v___x_1656_ = l_Lean_Expr_headBeta(v_a_1655_);
 v___x_1657_ = l_Lean_Expr_isForall(v___x_1656_);
@@ -6873,8 +6874,8 @@ v_env_1986_ = lean_ctor_get(v___x_1985_, 0);
 lean_inc_ref(v_env_1986_);
 lean_dec(v___x_1985_);
 v___x_1987_ = l_Lean_Compiler_LCNF_Simp_CtorInfo_getName(v_val_1981_);
-lean_inc(v___x_1987_);
 v___x_1988_ = l_Lean_Environment_find_x3f(v_env_1986_, v___x_1987_, v___x_1970_);
+lean_dec_ref(v_env_1986_);
 if (lean_obj_tag(v___x_1988_) == 1)
 {
 lean_object* v_val_1989_; lean_object* v___x_1991_; uint8_t v_isShared_1992_; uint8_t v_isSharedCheck_2199_; 
@@ -9300,7 +9301,6 @@ goto v___jp_2470_;
 else
 {
 uint8_t v___x_2510_; 
-lean_inc_ref(v_type_2503_);
 v___x_2510_ = l_Lean_Compiler_LCNF_isEtaExpandCandidateCore(v_type_2503_, v_params_2502_);
 if (v___x_2510_ == 0)
 {

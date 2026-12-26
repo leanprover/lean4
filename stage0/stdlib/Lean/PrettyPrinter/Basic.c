@@ -869,8 +869,6 @@ else
 lean_object* v___x_221_; uint8_t v___x_222_; 
 lean_inc_ref(v_env_217_);
 v___x_221_ = l_Lean_Environment_setExporting(v_env_217_, v___x_218_);
-lean_inc(v_declHint_212_);
-lean_inc_ref(v___x_221_);
 v___x_222_ = l_Lean_Environment_contains(v___x_221_, v_declHint_212_, v_isExporting_219_);
 if (v___x_222_ == 0)
 {
@@ -1313,8 +1311,8 @@ v_env_397_ = lean_ctor_get(v___x_396_, 0);
 lean_inc_ref(v_env_397_);
 lean_dec(v___x_396_);
 v___x_398_ = 0;
-lean_inc(v_constName_392_);
 v___x_399_ = l_Lean_Environment_find_x3f(v_env_397_, v_constName_392_, v___x_398_);
+lean_dec_ref(v_env_397_);
 if (lean_obj_tag(v___x_399_) == 0)
 {
 lean_object* v___x_400_; 
@@ -1403,6 +1401,7 @@ v_env_436_ = lean_ctor_get(v___x_435_, 0);
 lean_inc_ref(v_env_436_);
 lean_dec(v___x_435_);
 v___x_437_ = l_Lean_KeyedDeclsAttribute_getValues___redArg(v_attr_429_, v_env_436_, v_k_430_);
+lean_dec_ref(v_env_436_);
 if (lean_obj_tag(v___x_437_) == 1)
 {
 lean_object* v_head_438_; lean_object* v___x_439_; 

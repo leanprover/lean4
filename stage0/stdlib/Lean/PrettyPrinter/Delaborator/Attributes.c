@@ -250,6 +250,7 @@ _start:
 {
 uint8_t v_res_134_; lean_object* v_r_135_; 
 v_res_134_ = l_Lean_hasPPUsingAnonymousConstructorAttribute(v_env_132_, v_declName_133_);
+lean_dec_ref(v_env_132_);
 v_r_135_ = lean_box(v_res_134_);
 return v_r_135_;
 }
@@ -268,6 +269,7 @@ _start:
 {
 uint8_t v_res_142_; lean_object* v_r_143_; 
 v_res_142_ = l_Lean_hasPPNoDotAttribute(v_env_140_, v_declName_141_);
+lean_dec_ref(v_env_140_);
 v_r_143_ = lean_box(v_res_142_);
 return v_r_143_;
 }

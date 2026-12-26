@@ -1919,6 +1919,7 @@ v_env_600_ = lean_ctor_get(v___x_599_, 0);
 lean_inc_ref(v_env_600_);
 lean_dec(v___x_599_);
 v___x_601_ = l_Lean_hasNeverExtractAttribute(v_env_600_, v_declName_598_);
+lean_dec_ref(v_env_600_);
 v___x_602_ = lean_box(v___x_601_);
 v___x_603_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_603_, 0, v___x_602_);

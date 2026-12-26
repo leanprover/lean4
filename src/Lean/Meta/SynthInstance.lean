@@ -975,8 +975,17 @@ private def validEnvDeps (env : Environment) (deps : RecordedDeps) : Bool :=
       (unsafe ptrEq l' l) || l' == l) &&
     env.checkDeclChangeLog deps.baseChangeLogPos deps.baseConstGen
 
+private def sameInstanceClasses (d : RecordedDeps) : Bool :=
+  if h : d.localInstClasses.size = d.instClassChanges.size then go h 0 else false
+where
+  go (h : d.localInstClasses.size = d.instClassChanges.size) (i : Nat) : Bool :=
+    if hi : i < d.localInstClasses.size then
+      have : i < d.instClassChanges.size := h ▸ hi
+      d.localInstClasses[i] == d.instClassChanges[i].1 && go h (i + 1)
+    else true
+
 /-- Adds the dependencies of a nested query or a used cache entry to those of the enclosing query. -/
-private def _root_.Lean.RecordedDeps.mergeInto (child parent : RecordedDeps) : RecordedDeps :=
+private def _root_.Lean.RecordedDeps.mergeInto (child : @& RecordedDeps) (parent : RecordedDeps) : RecordedDeps :=
   let options := child.options.foldl (init := parent.options) fun l n =>
     -- A lookup answering differently from the parent's `base` was served by a write the parent
     -- itself opened, so it is not a dependency of the parent.
@@ -984,6 +993,17 @@ private def _root_.Lean.RecordedDeps.mergeInto (child parent : RecordedDeps) : R
   -- Keep the parent's earlier generation, as in `recordExtGenAccess`.
   let extGens := child.extGens.foldl (init := parent.extGens) fun l d =>
     if l.any (·.1 == d.1) then l else l.push d
+  -- Local and global instance lookups usually come in pairs. For large batches, check
+  -- their order once so we can share the membership test for each incoming class.
+  if child.localInstClasses.size >= 16 && sameInstanceClasses child && sameInstanceClasses parent then Id.run do
+    let mut localInstClasses := parent.localInstClasses
+    let mut instClassChanges := parent.instClassChanges
+    for d in child.instClassChanges do
+      unless localInstClasses.contains d.1 do
+        localInstClasses := localInstClasses.push d.1
+        instClassChanges := instClassChanges.push d
+    return { parent with options, extGens, localInstClasses, instClassChanges }
+  else
   let localInstClasses := child.localInstClasses.foldl (init := parent.localInstClasses) fun l n =>
     if l.contains n then l else l.push n
   let instClassChanges := child.instClassChanges.foldl (init := parent.instClassChanges) fun l d =>

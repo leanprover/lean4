@@ -75,17 +75,20 @@ class expr_eq_fn {
                 const_name(a) == const_name(b) &&
                 compare(const_levels(a), const_levels(b), [](level const & l1, level const & l2) { return l1 == l2; });
         case expr_kind::App: {
-            if (!apply(app_arg(a), app_arg(b))) return false;
-            expr const * curr_a = &app_fn(a);
-            expr const * curr_b = &app_fn(b);
+            b_obj_arg curr_a = a.raw();
+            b_obj_arg curr_b = b.raw();
             while (true) {
-                if (!is_app(*curr_a)) break;
-                if (!is_app(*curr_b)) return false;
-                if (!apply(app_arg(*curr_a), app_arg(*curr_b))) return false;
-                curr_a = &app_fn(*curr_a);
-                curr_b = &app_fn(*curr_b);
+                expr const & x = TO_REF(expr, curr_a);
+                expr const & y = TO_REF(expr, curr_b);
+                if (!apply(app_arg(x), app_arg(y))) return false;
+                curr_a = app_fn(x).raw();
+                curr_b = app_fn(y).raw();
+                if (curr_a == curr_b) return true;
+                expr const & fn_a = TO_REF(expr, curr_a);
+                expr const & fn_b = TO_REF(expr, curr_b);
+                if (!is_app(fn_a)) return apply(fn_a, fn_b);
+                if (!is_app(fn_b)) return false;
             }
-            return apply(*curr_a, *curr_b);
         }
         case expr_kind::Lambda: case expr_kind::Pi:
             return
@@ -249,6 +252,10 @@ class budgeted_expr_eq_fn {
     bool apply(expr const & a, expr const & b, bool root = false) {
         if (is_eqp(a, b))          return true;
         if (hash(a) != hash(b))    return false;
+        return apply_core(a, b, root);
+    }
+
+    bool apply_core(expr const & a, expr const & b, bool root) {
         if (a.kind() != b.kind())  return false;
         switch (a.kind()) {
         case expr_kind::BVar: return bvar_idx(a) == bvar_idx(b);
@@ -283,18 +290,21 @@ class budgeted_expr_eq_fn {
                 const_name(a) == const_name(b) &&
                 compare(const_levels(a), const_levels(b), [](level const & l1, level const & l2) { return l1 == l2; });
         case expr_kind::App: {
-            if (!apply(app_arg(a), app_arg(b))) return false;
-            expr const * curr_a = &app_fn(a);
-            expr const * curr_b = &app_fn(b);
+            b_obj_arg curr_a = a.raw();
+            b_obj_arg curr_b = b.raw();
             while (true) {
-                if (!is_app(*curr_a)) break;
-                if (!is_app(*curr_b)) return false;
+                expr const & x = TO_REF(expr, curr_a);
+                expr const & y = TO_REF(expr, curr_b);
+                if (!apply(app_arg(x), app_arg(y))) return false;
+                curr_a = app_fn(x).raw();
+                curr_b = app_fn(y).raw();
+                if (curr_a == curr_b) return true;
+                expr const & fn_a = TO_REF(expr, curr_a);
+                expr const & fn_b = TO_REF(expr, curr_b);
+                if (!is_app(fn_a)) return apply(fn_a, fn_b);
+                if (!is_app(fn_b)) return false;
                 if (!consume()) return false;
-                if (!apply(app_arg(*curr_a), app_arg(*curr_b))) return false;
-                curr_a = &app_fn(*curr_a);
-                curr_b = &app_fn(*curr_b);
             }
-            return apply(*curr_a, *curr_b);
         }
         case expr_kind::Lambda: case expr_kind::Pi:
             return
@@ -325,11 +335,20 @@ public:
     }
 };
 
+// Keep the pair table out of the stack frame for pointer-identical roots.
+template<bool CompareBinderInfo>
+__attribute__((noinline))
+static uint8 compare_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
+    return static_cast<uint8>(budgeted_expr_eq_fn<CompareBinderInfo>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+}
+
 extern "C" LEAN_EXPORT uint8 lean_expr_eqv_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(budgeted_expr_eq_fn<false>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+    if (a == b) return static_cast<uint8>(budgeted_eq_result::True);
+    return compare_budgeted<false>(a, b, budget);
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_equal_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(budgeted_expr_eq_fn<true>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+    if (a == b) return static_cast<uint8>(budgeted_eq_result::True);
+    return compare_budgeted<true>(a, b, budget);
 }
 }

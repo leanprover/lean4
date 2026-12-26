@@ -36,6 +36,9 @@ private def check (ok : Bool) (msg : String) : IO Unit :=
 private def lookup (c : TestCache) (key : Key) (budget : USize) : BaseIO (Option Nat × TestCache) :=
   (c.find? key set budget : StateT TestCache BaseIO (Option Nat)).run c
 
+private def lookupWithModify (c : TestCache) (key : Key) (budget : USize) : BaseIO (Option Nat × TestCache) :=
+  (c.findWithModify? key modify budget : StateT TestCache BaseIO (Option Nat)).run c
+
 private def checkLayout (hashes : Array UInt64) : IO Unit := do
   let e₁ ← chain 32
   let e₂ ← chain 32
@@ -51,6 +54,11 @@ private def checkLayout (hashes : Array UInt64) : IO Unit := do
   check ((← lookup original oldKey 0).1 == some oldKey.id) "snapshot survives erasure"
   for k in keys[1:] do
     check ((← lookup evicted k 0).1 == some k.id) "erasure preserves neighboring hashes"
+  let (miss, updated) ← lookupWithModify original newKey 8
+  check miss.isNone "exhaustion must miss with modify"
+  check (← lookup updated oldKey 0).1.isNone "modify must remove the old key"
+  for k in keys[1:] do
+    check ((← lookupWithModify updated k 0).1 == some k.id) "modify preserves neighboring hashes"
   let replaced := original.insert newKey 99
   check ((← lookup replaced newKey 0).1 == some 99) "insertion replaces both key and value"
   check ((← lookup original oldKey 0).1 == some oldKey.id) "snapshot survives replacement"
@@ -84,3 +92,10 @@ public def main : IO Unit := do
   check ((← writes.get) == 0) "hits and ordinary misses must not update state"
   discard <| c.find? copy onEvict 0
   check ((← writes.get) == 1) "exhaustion must update state once"
+  let modifyCache := fun (_ : TestCache → TestCache) => writes.modify (· + 1)
+  discard <| c.findWithModify? key modifyCache 0
+  discard <| c.findWithModify? { key with hashValue := 1 } modifyCache 0
+  discard <| c.findWithModify? { key with id := 1 } modifyCache 0
+  check ((← writes.get) == 1) "ordinary lookups must not call modify"
+  discard <| c.findWithModify? copy modifyCache 0
+  check ((← writes.get) == 2) "exhaustion must call modify once"

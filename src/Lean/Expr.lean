@@ -1296,13 +1296,20 @@ Note that `f` may be an application.
 The resulting array has size `n` even if `f.getAppNumArgs < n`.
 -/
 @[inline] def getAppArgsN (e : Expr) (n : Nat) : Array Expr :=
-  let dummy := mkSort Level.zero
-  loop n e (.replicate n dummy)
+  if n == 0 then #[]
+  else if n < UInt64.size then
+    let n := n.toUInt64
+    loop n n e
+  else
+    -- An application cannot have `2^64` arguments.
+    panic! "too few arguments at"
 where
-  loop : Nat → Expr → Array Expr → Array Expr
-    | 0,   _,        as => as
-    | i+1, .app f a, as => loop i f (as.set! i a)
-    | _,   _,        _  => panic! "too few arguments at"
+  /-- Auxiliary definition for `getAppArgsN`. See `getAppArgsAux`. -/
+  loop (cap : UInt64) (i : UInt64) (e : @& Expr) : Array Expr :=
+    if i == 0 then .emptyWithCapacity cap.toNat
+    else match e with
+      | .app f a => (loop cap (i-1) f).push a
+      | _        => panic! "too few arguments at"
 
 /--
 Given `e` of the form `f a_1 ... a_n`, return `f`.

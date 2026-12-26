@@ -94,8 +94,16 @@ the type of each argument once the preceding arguments agree.
 
 namespace Lean.Kernel.Nbe
 
-/-- Kernel checking uses the full environment. Elaboration can restrict lookup to
-visible, transparent declarations without waiting for unrelated asynchronous proofs. -/
+/--
+The specification only needs declaration lookup. We keep the environment in
+`.kernel` so `Derive.executeQuery` can reuse symbolic reduction results across
+NbE calls. Reuse requires the same imported declaration map and a check that
+no local declaration shadows a dependency.
+
+Elaboration uses `.custom` to restrict lookup to visible, transparent declarations
+without waiting for unrelated asynchronous proofs. A lookup function alone
+cannot support these cache checks, so we bypass the symbolic reduction cache.
+-/
 public inductive Decls where
   | kernel (env : Environment)
   | custom (lookup : Name → Option ConstantInfo) (maxExponent maxShift : Nat)

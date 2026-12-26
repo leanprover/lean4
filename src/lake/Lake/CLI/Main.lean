@@ -65,7 +65,6 @@ public structure LakeOptions where
   reconfigure : Bool := false
   oldMode : Bool := false
   trustHash : Bool := true
-  precompileModule? : Option Lean.Name := none
   noAsyncElab : Bool := false
   allowEmpty : Bool := false
   noBuild : Bool := false
@@ -171,7 +170,6 @@ def LakeOptions.mkBuildConfig
   maxRevs := opts.maxRevs
   oldMode := opts.oldMode
   trustHash := opts.trustHash
-  precompileModule? := opts.precompileModule?
   noAsyncElab := opts.noAsyncElab
   noBuild := opts.noBuild
   failFast := opts.failFast
@@ -351,10 +349,6 @@ def lakeLongOption : (opt : String) → CliM PUnit
 | "--no-cache"    => modifyThe LakeOptions ({· with noCache := true})
 | "--try-cache"   => modifyThe LakeOptions ({· with noCache := false})
 | "--no-async-elab" => modifyThe LakeOptions ({· with noAsyncElab := true})
-| "--precompile-module" => do
-  let mod ← takeOptArg "--precompile-module" "module name"
-  if mod.isEmpty then error "expected a module name"
-  modifyThe LakeOptions ({· with precompileModule? := some mod.toName})
 | "--rehash"      => modifyThe LakeOptions ({· with trustHash := false})
 | "--offline"     => modifyThe LakeOptions ({· with offline := true})
 | "--wfail"       => modifyThe LakeOptions ({· with failLv := .warning})

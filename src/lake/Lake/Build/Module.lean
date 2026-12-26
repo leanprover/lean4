@@ -137,9 +137,9 @@ public def Module.transImportsFacetConfig : ModuleFacetConfig transImportsFacet 
 def computePrecompileImportsAux
   (fileName : String) (imports : Array Module)
 : FetchM (Job (Array Module)) := do
-  let root? := (← getBuildConfig).precompileModule?
   collectImportsAux fileName imports fun imp =>
-    (imp.lib.shouldPrecompile || root? == some imp.name, ·) <$> imp.precompileImports.fetch
+    -- `imp.shouldPrecompile` implies `imp.lib.shouldPrecompile`
+    (imp.lib.shouldPrecompile, ·) <$> imp.precompileImports.fetch
 
 /-- Recursively compute a module's precompiled imports. -/
 def Module.recComputePrecompileImports (mod : Module) : FetchM (Job (Array Module)) := ensureJob do
@@ -158,11 +158,8 @@ def Module.fetchImportLibs
   (self : Module) (imps : Array Module)
   (precompileModules : Bool) (precompileImports : Bool)
 : FetchM (Array (Job Dynlib)) := do
-  let root? := (← getBuildConfig).precompileModule?
   let (_, jobs) ← imps.foldlM (init := (({} : NameSet), #[])) fun (libs, jobs) imp => do
-    if root? == some imp.name && !precompileImports && !imp.lib.shouldPrecompile then
-      return (libs, jobs.push (← imp.bundle.fetch))
-    else if libs.contains imp.lib.name then
+    if libs.contains imp.lib.name then
       return (libs, jobs)
     else if self.lib.name = imp.lib.name then
       -- The library as a whole cannot be loaded here, as it includes the module itself.
@@ -185,11 +182,8 @@ Modules are loaded as part of their whole library.
 def fetchImportLibs
   (mods : Array Module) : FetchM (Job (Array Dynlib))
 := do
-  let root? := (← getBuildConfig).precompileModule?
   let (_, jobs) ← mods.foldlM (init := (({} : NameSet), #[])) fun (libs, jobs) imp => do
-    if root? == some imp.name && !imp.lib.shouldPrecompile then
-      return (libs, jobs.push (← imp.bundle.fetch))
-    else if libs.contains imp.lib.name then
+    if libs.contains imp.lib.name then
       return (libs, jobs)
     else if imp.lib.shouldPrecompile then
       let jobs ← jobs.push <$> imp.lib.shared.fetch
@@ -1739,43 +1733,6 @@ def Module.recBuildDynlib (mod : Module) : FetchM (Job Dynlib) :=
   buildLeanSharedLib mod.dynlibName mod.dynlibFile objJobs libJobs
     mod.weakLinkArgs mod.linkArgs (plugin := true)
 
-/--
-Link just the selected module and its imports. In contrast to a module plugin, the
-bundle is loaded as a dynlib so that Lean runs initializers in the usual import order.
--/
-def Module.recBuildBundle (mod : Module) : FetchM (Job Dynlib) :=
-  withRegisterJob s!"{mod.name}:bundle" <| withCurrPackage mod.pkg do
-  let mods := (← (← mod.transImports.fetch).await).push mod
-  let mut objJobs := #[]
-  let mut libJobs := #[]
-  let mut libs := NameSet.empty
-  let mut pkgs := NameSet.empty
-  for imp in mods do
-    if imp.lib.shouldPrecompile then
-      unless libs.contains imp.lib.name do
-        libs := libs.insert imp.lib.name
-        libJobs := libJobs.push (← imp.lib.shared.fetch)
-      continue
-    for facet in imp.nativeFacets true do
-      objJobs := objJobs.push (← facet.fetch imp)
-    unless libs.contains imp.lib.name do
-      libs := libs.insert imp.lib.name
-      for obj in imp.lib.moreLinkObjs do
-        objJobs := objJobs.push (← obj.fetchIn imp.pkg)
-      for lib in imp.lib.moreLinkLibs do
-        libJobs := libJobs.push (← lib.fetchIn imp.pkg)
-    unless pkgs.contains imp.pkg.keyName do
-      pkgs := pkgs.insert imp.pkg.keyName
-      for lib in imp.pkg.externLibs do
-        libJobs := libJobs.push (← lib.dynlib.fetch)
-  let name := mod.dynlibName ++ "_bundle"
-  buildLeanSharedLib name (mod.pkg.leanLibDir / s!"{name}.{sharedLibExt}") objJobs libJobs
-    mod.weakLinkArgs mod.linkArgs
-
-/-- The `ModuleFacetConfig` for the builtin `bundleFacet`. -/
-public def Module.bundleFacetConfig : ModuleFacetConfig bundleFacet :=
-  mkFacetJobConfig recBuildBundle
-
 /-- The `ModuleFacetConfig` for the builtin `dynlibFacet`. -/
 public def Module.dynlibFacetConfig : ModuleFacetConfig dynlibFacet :=
   mkFacetJobConfig recBuildDynlib
@@ -1826,7 +1783,6 @@ public def Module.initFacetConfigs : DNameMap ModuleFacetConfig :=
   |>.insert linkInfoExportFacet linkInfoExportFacetConfig
   |>.insert linkInfoNoExportFacet linkInfoNoExportFacetConfig
   |>.insert dynlibFacet dynlibFacetConfig
-  |>.insert bundleFacet bundleFacetConfig
 
 @[inherit_doc Module.initFacetConfigs]
 public abbrev initModuleFacetConfigs := Module.initFacetConfigs

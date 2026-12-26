@@ -31,5 +31,3 @@ lean_lib LibImportsDep
 
 lean_lib PlatformIndependent where
   platformIndependent := if get_config? platformIndependent |>.isSome then true else none
-
-lean_lib Bundle

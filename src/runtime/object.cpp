@@ -378,12 +378,20 @@ extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #endif
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+#define LEAN_NOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define LEAN_NOINLINE __declspec(noinline)
+#else
+#define LEAN_NOINLINE
+#endif
+
 static void deactivate_task(lean_task_object * t);
 static void deactivate_promise(lean_promise_object * t);
 
 /* The deletion worklist is passed by value and returned rather than by reference so that it can
    live in a register across the constructor loop, which is by far the hottest deletion path. */
-static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
+static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     switch (tag) {
     case LeanClosure: {
         object ** it  = lean_closure_arg_cptr(o);
@@ -430,27 +438,51 @@ static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     return todo;
 }
 
-static object * lean_del_core(object * o, object * todo) {
-    uint8 tag = lean_ptr_tag(o);
-    if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-        object ** fields = lean_ctor_obj_cptr(o);
-        unsigned n = lean_ctor_num_objs(o);
-        // Keep the common two-field case separate to avoid the loop exit check.
-        if (n == 2) {
-            dec(fields[0], todo);
-            dec(fields[1], todo);
-        } else if (n > 2) {
-            dec(fields[0], todo);
-            dec(fields[1], todo);
-            for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
-        } else if (n == 1) {
-            dec(fields[0], todo);
-        }
-        lean_free_small_object(o);
-        return todo;
-    } else {
-        return lean_del_core_other(o, tag, todo);
+static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo) {
+    object ** fields = lean_ctor_obj_cptr(o);
+    unsigned n = lean_ctor_num_objs(o);
+    // Keep the common two-field case separate to avoid the loop exit check.
+    if (n == 2) {
+        dec(fields[0], todo);
+        dec(fields[1], todo);
+    } else if (n > 2) {
+        dec(fields[0], todo);
+        dec(fields[1], todo);
+        for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
+    } else if (n == 1) {
+        dec(fields[0], todo);
     }
+    return todo;
+}
+
+LEAN_NOINLINE
+static void lean_del_worklist(object * todo) {
+    do {
+        object * o = pop_back(todo);
+        uint8 tag = lean_ptr_tag(o);
+        if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
+            todo = lean_dec_ctor_fields(o, todo);
+            // set_next may have overwritten the size needed by lean_free_ctor.
+            lean_free_small_object(o);
+        } else {
+            todo = lean_del_core_other(o, tag, todo);
+        }
+    } while (todo != nullptr);
+}
+
+// Free the root here so the single-object case can tail-call the allocator
+// without saving the worklist across the call.
+LEAN_NOINLINE
+static void lean_del_ctor_and_children(object * o, object * todo) {
+    lean_free_ctor(o);
+    lean_del_worklist(todo);
+}
+
+LEAN_NOINLINE
+static void lean_del_other_root(object * o) {
+    object * todo = lean_del_core_other(o, lean_ptr_tag(o), nullptr);
+    if (todo != nullptr)
+        lean_del_worklist(todo);
 }
 
 // sync with tests/verif/Verif/runtime/RC.lean (`incRefHugeN`)
@@ -485,13 +517,12 @@ extern "C" LEAN_EXPORT void lean_dec_ref_cold(lean_object * o) {
         if (std::atomic_fetch_add_explicit(lean_get_rc_mt_addr(o), 1, std::memory_order_acq_rel) != -1)
             return;
     }
-    object * todo = nullptr;
-    while (true) {
-        todo = lean_del_core(o, todo);
-        if (todo == nullptr)
-            return;
-        o = pop_back(todo);
-    }
+    if (LEAN_UNLIKELY(!lean_is_ctor(o)))
+        return lean_del_other_root(o);
+    object * todo = lean_dec_ctor_fields(o, nullptr);
+    if (LEAN_LIKELY(todo == nullptr))
+        return lean_free_ctor(o);
+    lean_del_ctor_and_children(o, todo);
 }
 
 
@@ -649,14 +680,6 @@ static bool freeze_rc(object * o) {
     }
 }
 
-#if defined(__GNUC__) || defined(__clang__)
-#define LEAN_MARK_NOINLINE __attribute__((noinline))
-#elif defined(_MSC_VER)
-#define LEAN_MARK_NOINLINE __declspec(noinline)
-#else
-#define LEAN_MARK_NOINLINE
-#endif
-
 // Whether `o` can hold child object pointers to traverse. Reads only the 8-byte object header
 // already touched when updating `m_rc`, so leaves (`LeanString`, `LeanScalarArray`, 0-object
 // constructors) are marked in place without entering the worklist.
@@ -695,7 +718,7 @@ static inline bool mark_persistent_rc_and_has_children(object * o) {
 // Outlined from the exported entry points so early exits on scalars, already-marked objects, and
 // leaves avoid setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
 template<bool SHARED>
-LEAN_MARK_NOINLINE
+LEAN_NOINLINE
 static void mark_persistent_core(object * cur) {
     buffer<object*> todo;
     while (true) {
@@ -821,7 +844,7 @@ static inline bool mark_mt_rc_and_has_children(object * o) {
 
 // Outlined from `lean_mark_mt` so early exits on scalars, already-shared objects, and leaves avoid
 // setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
-LEAN_MARK_NOINLINE
+LEAN_NOINLINE
 static void mark_mt_core(object * cur) {
     buffer<object*> todo;
     while (true) {

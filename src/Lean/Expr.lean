@@ -1212,20 +1212,24 @@ def isAppOfArity' : Expr → Name → Nat → Bool
   | app f _,    n, a+1 => isAppOfArity' f n a
   | _,          _,  _   => false
 
-private def getAppNumArgsAux : Expr → Nat → Nat
+/--
+Auxiliary definition for `getAppNumArgs`. The counter is a `UInt64`. Each application is a distinct
+heap object, so it cannot overflow.
+-/
+private def getAppNumArgsAux : Expr → UInt64 → UInt64
   | app f _, n => getAppNumArgsAux f (n+1)
   | _,       n => n
 
 /-- Counts the number `n` of arguments for an expression `f a₁ .. aₙ`. -/
 def getAppNumArgs (e : Expr) : Nat :=
-  getAppNumArgsAux e 0
+  (getAppNumArgsAux e 0).toNat
 
 /-- Like `getAppNumArgs` but ignores metadata. -/
 def getAppNumArgs' (e : Expr) : Nat :=
-  go e 0
+  (go e 0).toNat
 where
-  /-- Auxiliary definition for `getAppNumArgs'`. -/
-  go : Expr → Nat → Nat
+  /-- Auxiliary definition for `getAppNumArgs'`. See `getAppNumArgsAux` for the `UInt64` counter. -/
+  go : Expr → UInt64 → UInt64
     | mdata _ b, n => go b n
     | app f _  , n => go f (n + 1)
     | _        , n => n

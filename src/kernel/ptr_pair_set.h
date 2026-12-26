@@ -20,9 +20,10 @@ class ptr_pair_set {
     };
     static constexpr size_t initial_capacity = 16;
     // Most traversals insert only a few elements, so the first slots need no allocation.
-    slot   m_initial[initial_capacity] = {};
+    slot   m_initial[initial_capacity];
     slot * m_slots = m_initial;
-    size_t m_mask  = initial_capacity - 1;
+    // A zero mask defers initializing the slots until the first insertion.
+    size_t m_mask  = 0;
     size_t m_size  = 0;
 
     static size_t hash_of(void const * p, uintptr_t w) {
@@ -59,8 +60,14 @@ public:
     }
     /* Inserts `(p, w)`, returning whether it was absent. */
     bool insert(void const * p, uintptr_t w) {
-        if (2 * (m_size + 1) > m_mask + 1)
-            grow();
+        if (2 * (m_size + 1) > m_mask + 1) {
+            if (!m_mask) {
+                for (auto & e : m_initial) e = {};
+                m_mask = initial_capacity - 1;
+            } else {
+                grow();
+            }
+        }
         size_t i = hash_of(p, w) & m_mask;
         while (void const * q = m_slots[i].m_ptr) {
             if (q == p && m_slots[i].m_word == w)

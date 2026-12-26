@@ -1270,46 +1270,41 @@ end CheckAssignment
 
 namespace CheckAssignmentQuick
 
-unsafe def checkImpl
-    (hasCtxLocals : Bool)
-    (mctx : MetavarContext) (lctx : LocalContext) (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
-  let rec visit (e : Expr) : StateM (PtrSet Expr) Bool := do
-    if !e.hasExprMVar && !e.hasFVar then
-      return true
-    if (← get).contains e then
-      return true
-    modify fun visited => visited.insert e
-    match e with
-    | .mdata _ b       => visit b
-    | .proj _ _ s      => visit s
-    | .app f a         => visit f <&&> visit a
-    | .lam _ d b _     => visit d <&&> visit b
-    | .forallE _ d b _ => visit d <&&> visit b
-    | .letE _ t v b _  => visit t <&&> visit v <&&> visit b
-    | .bvar .. | .sort .. | .const ..
-    | .lit .. => return true
-    | .fvar fvarId ..  =>
-      if mvarDecl.lctx.contains fvarId then
-        return true
-      /-
-      Recall: if `nondep := true` then the ldecl is locally a cdecl. See comment in `CheckAssignment.checkFVar`.
-      -/
-      if let some (LocalDecl.ldecl (nondep := false) ..) := lctx.find? fvarId then
-        return false -- need expensive CheckAssignment.check
-      if fvars.any fun x => x.fvarId! == fvarId then
-        return true
-      return false -- We could throw an exception here, but we would have to use ExceptM. So, we let CheckAssignment.check do it
-    | .mvar mvarId'    =>
-      let none := mctx.getExprAssignmentCore? mvarId' | return false -- use CheckAssignment.check to instantiate
-      if mvarId' == mvarId then return false -- occurs check failed, use CheckAssignment.check to throw exception
-      let some mvarDecl' := mctx.findDecl? mvarId' | return false
-      if hasCtxLocals then return false -- use CheckAssignment.check
-      if !mvarDecl'.lctx.isSubPrefixOf mvarDecl.lctx fvars then return false -- use CheckAssignment.check
-      let none := mctx.getDelayedMVarAssignmentCore? mvarId' | return false -- use CheckAssignment.check
-      return true
+@[inline] private def invalidFVar (lctx : LocalContext) (mvarDecl : MetavarDecl)
+    (fvars : Array Expr) (id : FVarId) : Bool := Id.run do
+  if mvarDecl.lctx.contains id then return false
+  -- Nondependent let declarations count as local constants here, as in `CheckAssignment.checkFVar`.
+  if let some (LocalDecl.ldecl (nondep := false) ..) := lctx.find? id then return true
+  return !fvars.any fun x => x.fvarId! == id
+
+@[inline] private def invalidMVar (hasCtxLocals : Bool) (mctx : MetavarContext)
+    (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (id : MVarId) : Bool := Id.run do
+  if hasCtxLocals || id == mvarId then return true
+  let none := mctx.getExprAssignmentCore? id | return true
+  let some decl := mctx.findDecl? id | return true
+  if !decl.lctx.isSubPrefixOf mvarDecl.lctx fvars then return true
+  return (mctx.getDelayedMVarAssignmentCore? id).isSome
+
+unsafe def checkImpl (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext)
+    (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
   if !e.hasExprMVar && !e.hasFVar then
     true
+  -- At this depth both predicates use direct recursion, avoiding a visited set.
+  else if e.approxDepth < 6 then
+    !e.hasAnyFVar (invalidFVar lctx mvarDecl fvars) &&
+      !e.hasAnyMVar (invalidMVar hasCtxLocals mctx mvarDecl mvarId fvars)
   else
+    let rec visit (e : @& Expr) : StateM (PtrSet Expr) Bool := do
+      if !e.hasExprMVar && !e.hasFVar then return true
+      unless isExclusiveUnsafe e do
+        if ← modifyGet (fun s => s.containsThenInsert e) then return true
+      match e with
+      | .mdata _ b | .proj _ _ b => visit b
+      | .app f a | .lam _ f a _ | .forallE _ f a _ => visit f <&&> visit a
+      | .letE _ t v b _ => visit t <&&> visit v <&&> visit b
+      | .mvar id => return !invalidMVar hasCtxLocals mctx mvarDecl mvarId fvars id
+      | .fvar id => return !invalidFVar lctx mvarDecl fvars id
+      | _ => return true
     visit e |>.run' mkPtrSet
 
 def check (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext) (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=

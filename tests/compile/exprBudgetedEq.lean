@@ -31,6 +31,10 @@ private unsafe def expectDistinct (a b : Expr) : IO Unit := do
       else mkApp (mkConst `f) e
   r.get
 
+@[noinline] private def extend (e : Expr) : IO Expr := do
+  let r ← IO.mkRef e
+  return mkApp (← r.get) (mkBVar 0)
+
 @[noinline] private def longName (n : Nat) : IO Name := do
   let r ← IO.mkRef Name.anonymous
   for _ in [:n] do
@@ -268,6 +272,17 @@ public unsafe def main : IO Unit := do
   expectDistinct a b
   expectBoth "function spine below budget" a b 7 .undef
   expectBoth "function spine exact budget" a b 8 .true
+  let headFn ← chain 1024 true
+  let a ← extend headFn
+  let b ← extend headFn
+  expectDistinct a b
+  expectBoth "shared function prefix below budget" a b 0 .undef
+  expectBoth "shared function prefix" a b 1 .true
+  let a ← extend a
+  let b ← extend b
+  expectDistinct a b
+  expectBoth "two arguments below budget" a b 1 .undef
+  expectBoth "two arguments after a shared prefix" a b 2 .true
   let a ← chain 40 false true
   let b ← chain 40 false true
   expectDistinct a b

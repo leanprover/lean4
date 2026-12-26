@@ -42,20 +42,31 @@ instance : EmptyCollection (BudgetedCache α β) := ⟨default⟩
   { map := c.map.insert key value }
 
 /--
-Finds a cached value with the given comparison budget, as interpreted by `BudgetedBEq`.
-On exhaustion, calls `onEvict` with the cache after erasing the candidate. The caller
-must retain this update. Hits, absent hashes, and definite inequality do not call `onEvict`.
+Find a candidate as in `find?`, passing the eviction to `modifyCache` as an update.
+The caller must apply the update to the same cache. This lets a mutable reference
+release its copy before erasing the candidate.
 -/
-@[inline] def find? {β : Type} [BudgetedBEq α] {m : Type → Type w} [Monad m] [MonadLiftT BaseIO m]
-    (c : BudgetedCache α β) (key : α) (onEvict : BudgetedCache α β → m Unit)
+@[inline] def findWithModify? {β : Type} [BudgetedBEq α] {m : Type → Type w} [Monad m] [MonadLiftT BaseIO m]
+    (c : BudgetedCache α β) (key : α)
+    (modifyCache : (BudgetedCache α β → BudgetedCache α β) → m Unit)
     (budget : USize := 64) : m (Option β) := do
   let some (stored, value) := c.map.findEntry? key | return none
   match ← BudgetedBEq.beq key stored budget with
   | .true => return some value
   | .false => return none
   | .undef =>
-    onEvict { map := c.map.erase key }
+    modifyCache fun c => { map := c.map.erase key }
     return none
+
+/--
+Finds a cached value with the given comparison budget, as interpreted by `BudgetedBEq`.
+On exhaustion, calls `onEvict` with the cache after erasing the candidate. The caller
+must retain this update. Hits, absent hashes, and definite inequality do not call `onEvict`.
+-/
+@[inline] def find? {β : Type} [BudgetedBEq α] {m : Type → Type w} [Monad m] [MonadLiftT BaseIO m]
+    (c : BudgetedCache α β) (key : α) (onEvict : BudgetedCache α β → m Unit)
+    (budget : USize := 64) : m (Option β) :=
+  c.findWithModify? key (fun f => onEvict (f c)) budget
 
 end BudgetedCache
 end Lean

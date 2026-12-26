@@ -123,7 +123,7 @@ trace: [Compiler.pushProj] size: 14
           let _x.7 : tobj := Nat.add val.5 val.6;
           let _x.8 : obj := ctor_1[Option.some] _x.7;
           return _x.8
-[Compiler.pushProj] size: 48
+[Compiler.pushProj] size: 55
     def test3 a b : tobj :=
       cases a : tobj
       | Option.none =>
@@ -156,30 +156,38 @@ trace: [Compiler.pushProj] size: 14
             goto resetjp.2 ◾ isSharedCheck.10
         | Option.some =>
           let val.11 : tobj := oproj[0] a;
-          inc val.11;
-          dec[ref][1 objs] a;
-          let val.12 : tobj := oproj[0] b;
-          jp resetjp.13 _x.14 isShared.15 : tobj :=
-            let _x.16 : tobj := Nat.add val.11 val.12;
-            dec val.12;
-            dec val.11;
-            jp reusejp.17 _x.18 : tobj :=
-              return _x.18;
-            cases isShared.15 : tobj
+          jp dropjp.12 : tobj :=
+            let val.13 : tobj := oproj[0] b;
+            jp resetjp.14 _x.15 isShared.16 : tobj :=
+              let _x.17 : tobj := Nat.add val.11 val.13;
+              dec val.13;
+              dec val.11;
+              jp reusejp.18 _x.19 : tobj :=
+                return _x.19;
+              cases isShared.16 : tobj
+              | Bool.false =>
+                oset _x.15 [0] := _x.17;
+                goto reusejp.18 _x.15
+              | Bool.true =>
+                let reuseFailAlloc.20 : obj := ctor_1[Option.some] _x.17;
+                goto reusejp.18 reuseFailAlloc.20;
+            let isSharedCheck.21 : UInt8 := isShared b;
+            cases isSharedCheck.21 : tobj
             | Bool.false =>
-              oset _x.14 [0] := _x.16;
-              goto reusejp.17 _x.14
+              goto resetjp.14 b isSharedCheck.21
             | Bool.true =>
-              let reuseFailAlloc.19 : obj := ctor_1[Option.some] _x.16;
-              goto reusejp.17 reuseFailAlloc.19;
-          let isSharedCheck.20 : UInt8 := isShared b;
-          cases isSharedCheck.20 : tobj
+              inc val.13;
+              dec b;
+              goto resetjp.14 ◾ isSharedCheck.21;
+          let isSharedCheck.22 : UInt8 := isShared a;
+          cases isSharedCheck.22 : tobj
           | Bool.false =>
-            goto resetjp.13 b isSharedCheck.20
+            del a;
+            goto dropjp.12
           | Bool.true =>
-            inc val.12;
-            dec b;
-            goto resetjp.13 ◾ isSharedCheck.20
+            inc val.11;
+            dec a;
+            goto dropjp.12
 -/
 #guard_msgs in
 set_option pp.letVarTypes true in
@@ -217,7 +225,7 @@ trace: [Compiler.pushProj] size: 18
             let _x.8 : tobj := Nat.add val.6 val.7;
             let _x.9 : obj := ctor_1[Option.some] _x.8;
             return _x.9
-[Compiler.pushProj] size: 54
+[Compiler.pushProj] size: 61
     def test4 a b c : tobj :=
       cases a : tobj
       | Option.none =>
@@ -257,30 +265,38 @@ trace: [Compiler.pushProj] size: 18
             return _x.11
           | Bool.true =>
             let val.12 : tobj := oproj[0] a;
-            inc val.12;
-            dec[ref][1 objs] a;
-            let val.13 : tobj := oproj[0] b;
-            jp resetjp.14 _x.15 isShared.16 : tobj :=
-              let _x.17 : tobj := Nat.add val.12 val.13;
-              dec val.13;
-              dec val.12;
-              jp reusejp.18 _x.19 : tobj :=
-                return _x.19;
-              cases isShared.16 : tobj
+            jp dropjp.13 : tobj :=
+              let val.14 : tobj := oproj[0] b;
+              jp resetjp.15 _x.16 isShared.17 : tobj :=
+                let _x.18 : tobj := Nat.add val.12 val.14;
+                dec val.14;
+                dec val.12;
+                jp reusejp.19 _x.20 : tobj :=
+                  return _x.20;
+                cases isShared.17 : tobj
+                | Bool.false =>
+                  oset _x.16 [0] := _x.18;
+                  goto reusejp.19 _x.16
+                | Bool.true =>
+                  let reuseFailAlloc.21 : obj := ctor_1[Option.some] _x.18;
+                  goto reusejp.19 reuseFailAlloc.21;
+              let isSharedCheck.22 : UInt8 := isShared b;
+              cases isSharedCheck.22 : tobj
               | Bool.false =>
-                oset _x.15 [0] := _x.17;
-                goto reusejp.18 _x.15
+                goto resetjp.15 b isSharedCheck.22
               | Bool.true =>
-                let reuseFailAlloc.20 : obj := ctor_1[Option.some] _x.17;
-                goto reusejp.18 reuseFailAlloc.20;
-            let isSharedCheck.21 : UInt8 := isShared b;
-            cases isSharedCheck.21 : tobj
+                inc val.14;
+                dec b;
+                goto resetjp.15 ◾ isSharedCheck.22;
+            let isSharedCheck.23 : UInt8 := isShared a;
+            cases isSharedCheck.23 : tobj
             | Bool.false =>
-              goto resetjp.14 b isSharedCheck.21
+              del a;
+              goto dropjp.13
             | Bool.true =>
-              inc val.13;
-              dec b;
-              goto resetjp.14 ◾ isSharedCheck.21
+              inc val.12;
+              dec a;
+              goto dropjp.13
 [Compiler.pushProj] size: 2
     def test4._boxed a b c : tobj :=
       let c.boxed : UInt8 := unbox c;

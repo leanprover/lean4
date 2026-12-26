@@ -36,23 +36,84 @@ extern "C" void lean_mi_theap_cache_init(void) {
     lean_g_tls.mi_theap_default = mi_theap_get_default();
 }
 
-extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_core(unsigned sz) {
+static inline mi_theap_t * prepare_small_alloc(size_t sz) {
     lean_runtime_tls * tls = &lean_g_tls;
     tls->heartbeat++;
     lean_assert(sz > 0 && sz % LEAN_OBJECT_SIZE_DELTA == 0 && sz <= MI_SMALL_SIZE_MAX);
-    /* `lean_alloc_small_object` already aligns `sz`. In mimalloc's inlined fast path,
-       `mi_wsize_from_size` rounds the byte count up to whole words to index `pages_free_direct`.
-       Stating the alignment on the widened `size_t` lets Clang simplify the byte offset
-       `((size + 7) / 8) * 8` to `size` in x86-64 release builds. */
-    size_t size = sz;
-    LEAN_ASSUME(size % LEAN_OBJECT_SIZE_DELTA == 0);
+    /* Alignment makes mimalloc's byte offset for `pages_free_direct` equal to `sz` on x86-64. */
+    LEAN_ASSUME(sz % LEAN_OBJECT_SIZE_DELTA == 0);
     /* Feeding the cached theap into mimalloc saves the load of mimalloc's own thread-local: the
        heartbeat update and the theap read share one TLS address computation. */
-    void * mem = mi_theap_malloc_small(tls->mi_theap_default, size);
+    return tls->mi_theap_default;
+}
+
+static inline lean_object * alloc_small(mi_theap_t * theap, size_t sz) {
+    void * mem = mi_theap_malloc_small(theap, sz);
     if (LEAN_UNLIKELY(mem == NULL)) lean_internal_panic_out_of_memory();
-    lean_object * o = (lean_object *)mem;
+    return (lean_object *)mem;
+}
+
+extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_core(unsigned sz) {
+    lean_object * o = alloc_small(prepare_small_alloc(sz), sz);
     /* `m_cs_sz` must be the exact (aligned) requested size, not mimalloc's potentially larger
        block size: `lean_small_object_size` and `leangz` rely on it. */
     o->m_cs_sz = sz;
     return o;
 }
+
+static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header) {
+    size_t sz = header.size;
+    lean_object * o = alloc_small(theap, sz);
+    *o = { 1, header.size, header.num_objs, header.tag };
+    return o;
+}
+
+static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header,
+                                            lean_obj_arg x, lean_obj_arg y, uint64_t z) {
+    lean_object * o = alloc_small_ctor(theap, header);
+    lean_ctor_set(o, 0, x);
+    lean_ctor_set(o, 1, y);
+    lean_ctor_set_uint64(o, 2 * sizeof(void *), z);
+    return o;
+}
+
+template<typename... Fields>
+static mi_decl_noinline lean_object * alloc_small_ctor_slow(Fields... fields, lean_ctor_header header, mi_theap_t * theap) {
+    return alloc_small_ctor(theap, header, fields...);
+}
+
+template<typename... Fields>
+static inline lean_object * alloc_ctor_core(lean_ctor_header header, Fields... fields) {
+    // Pass fields first so they stay in their incoming registers up to the refill tail call.
+    size_t sz = header.size;
+    mi_theap_t * theap = prepare_small_alloc(sz);
+    auto * page = mi_theap_get_free_small_page(theap, sz + MI_PADDING_SIZE, false);
+    if (LEAN_UNLIKELY(page->free == nullptr)) return alloc_small_ctor_slow<Fields...>(fields..., header, theap);
+    return alloc_small_ctor(theap, header, fields...);
+}
+
+extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header) {
+    return alloc_ctor_core(header);
+}
+
+template<typename... Fields>
+static inline lean_object * alloc_fixed_ctor(uint8_t tag, uint8_t num_objs, unsigned scalar_sz, Fields... fields) {
+    unsigned sz = sizeof(lean_ctor_object) + num_objs * sizeof(void*) + scalar_sz;
+    unsigned aligned = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
+    lean_object * o = alloc_ctor_core({(uint16_t)aligned, num_objs, tag}, fields...);
+    lean_init_ctor_padding(o, sz, aligned);
+    return o;
+}
+
+#define LEAN_DEFINE_CTOR(t, n, b) \
+    extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor_##t##_##n##_##b(void) { \
+        return alloc_fixed_ctor(t, n, b); \
+    }
+LEAN_FOR_EACH_SPECIALIZED_CTOR(LEAN_DEFINE_CTOR)
+#undef LEAN_DEFINE_CTOR
+
+#ifndef LEAN_TSAN
+extern "C" LEAN_EXPORT lean_obj_res lean_mk_ctor_5_2_8(lean_obj_arg x, lean_obj_arg y, uint64_t z) {
+    return alloc_fixed_ctor(5, 2, 8, x, y, z);
+}
+#endif

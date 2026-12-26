@@ -79,10 +79,15 @@ static void test_cascade_leaves_never_freed_counts(void) {
         CHECK_RC(child, g_never_freed[i]);
         release(child);
     }
-    lean_object * shared = leaf(-2);
-    lean_dec(box1(shared));
-    CHECK_RC(shared, -1);
-    lean_dec(shared);
+    for (int n = 1; n <= 5; n++) {
+        lean_object * shared = leaf(-n - 1);
+        lean_object * parent = lean_alloc_ctor(0, n, 0);
+        for (int j = 0; j < n; j++)
+            lean_ctor_set(parent, j, shared);
+        lean_dec(parent);
+        CHECK_RC(shared, -1);
+        lean_dec(shared);
+    }
 }
 
 /* Each field queues a separate box for deletion. Keep one reference to each leaf to check the cascade. */

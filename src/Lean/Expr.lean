@@ -1328,13 +1328,13 @@ def traverseApp {M} [Monad M]
   (f : Expr → M Expr) (e : Expr) : M Expr :=
   e.withApp fun fn args => mkAppN <$> f fn <*> args.mapM f
 
-@[specialize] private def withAppRevAux (k : Expr → Array Expr → α) : Expr → Array Expr → α
+@[specialize] private def withAppRevAux (k : Expr → Array Expr → α) : (@& Expr) → Array Expr → α
   | app f a, as => withAppRevAux k f (as.push a)
   | f,       as => k f as
 
 /-- Same as `withApp` but with arguments reversed. -/
 @[inline] def withAppRev (e : Expr) (k : Expr → Array Expr → α) : α :=
-  withAppRevAux k e (Array.mkEmpty e.getAppNumArgs)
+  if e.isApp then withAppRevAux k e (.emptyWithCapacity e.getAppNumArgs) else k e #[]
 
 def getRevArgD : Expr → Nat → Expr → Expr
   | app _ a, 0,   _ => a

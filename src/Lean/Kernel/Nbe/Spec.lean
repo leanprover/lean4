@@ -10,10 +10,86 @@ public import Lean.Environment
 public import Lean.Data.LBool
 
 /-!
-A call-by-name specification for evaluating closed Booleans. β- and ζ-reduction use
-direct substitution. There is no sharing, and fuel bounds recursion
-depth. The interpreter is intended for reasoning and small examples. It bounds computed
-numerals but accepts literal inputs and predecessors directly.
+# Specification for evaluating closed Booleans
+
+For a closed, well-typed `e : Bool`, we trust that if `Spec.evalBool` returns
+`.true` or `.false`, then `e` is definitionally equal to that Boolean. We assume
+a kernel-checked environment with Lean's usual primitives. Lookup may omit
+declarations but must agree with the environment on every hit.
+
+The argument below is informal. `evalBool_sound` in `Soundness.lean` proves
+that if the optimized evaluator returns a definite answer, this call-by-name
+interpreter returns the same answer for some fuel.
+
+## Reduction
+
+`read` translates Lean expressions to `Term`. It drops metadata, which the
+kernel ignores, and the binder types of lambdas and lets, which β- and
+ζ-reduction never inspect. Universe instantiation affects only sorts and
+constants. Since `read` maps sorts to `.stuck` and keeps only a constant's
+name and universe arity, we can unfold safe definitions and use recursor
+rules without instantiating their universe parameters.
+
+We argue by induction on fuel. If `eval` succeeds, the original expression
+applied to the pending arguments is definitionally equal to a term represented
+by the result. For `.ctor c fs`, this means an application of `c` whose fields
+translate to `fs`. Its type determines the omitted parameters and universes.
+`.quot` records the representative of a `Quot.mk` application. Literals
+represent themselves. `.type` records an arrow or an applied inductive type.
+`observe` accepts only `Bool.true` and `Bool.false`. Bounds on recursion
+depth and computed numerals can cause `.undef` but cannot change a Boolean.
+
+Moving an argument to the stack preserves the application. We never
+evaluate under a binder. The argument of a lambda and the value of a
+`letE` are therefore closed, and the body has no free variables beyond the
+binder we eliminate. There is no need to lift the argument or decrement
+indices referring to outer binders. Thus `subst` on the translated terms
+gives the translation of the kernel's β- or ζ-reduct.
+
+By induction we can replace a major premise by the constructor application
+it evaluates to. A projection then selects the corresponding field, and a
+recursor applies the ι-rule in the environment to the parameters, motives,
+minor premises and fields. `Quot.lift f _ (Quot.mk _ a)` reduces to `f a`.
+
+Like the kernel, we require large elimination. The kernel skips evaluation
+of a major premise that is a proof. By typing, the recursor determines the
+inductive type of the major premise. `canReduceRec` checks its declaration
+to ensure it lives outside `Prop` at every universe instantiation or admits
+structure η. In the η case the kernel can expand the major premise using
+projections, each definitionally equal to the field we use.
+
+Literal reductions follow `reduce_nat` and `reduce_proj_core` in `kernel/type_checker.cpp`.
+Field zero of a string literal is its UTF-8 byte array. Field zero of a byte
+array literal is `Array.mk [UInt8.ofNat b₁, …]`. `byteList b i` stands for
+the suffix of this list starting at `i`.
+
+## Equality elimination (K)
+
+To reduce `Eq.rec` to its minor premise, we must justify replacing the
+equality proof by reflexivity. If the endpoints are definitionally equal,
+the two proofs have convertible types and proof irrelevance applies.
+This holds for an explicit `Eq.refl` and when both endpoints are proofs of
+the same proposition. For the transport in `Quot.rec`, we check that `q`
+evaluates to `Quot.mk _ a`. Then `(Quot.lift (Quot.indep f) _ q).1` and `q`
+both reduce to `Quot.mk _ a`.
+
+Otherwise `sameData` compares the evaluated endpoints. Equality of erased
+syntax would be insufficient. For matching constructors, the common type
+fixes the universes and parameters by injectivity of the inductive type
+former. We compare fields in order, so agreement on earlier fields makes
+the types of later fields convertible. We can then skip trailing proofs by
+proof irrelevance. For quotients the common type fixes the carrier and
+relation, and we compare the representatives.
+
+To compare a string or byte array literal with a constructor application,
+`literalLayout` checks that structure η holds and all fields after the
+first are proofs. It therefore suffices to compare the first projections.
+
+Type comparison must work without assuming a common sort. Two arrows in
+the same universe can have domains in different universes. We compare the
+domains and codomains of nondependent arrows recursively. The only other
+case is a fully applied monomorphic inductive type. Its declaration fixes
+the type of each argument once the preceding arguments agree.
 -/
 
 namespace Lean.Kernel.Nbe

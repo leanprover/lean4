@@ -138,10 +138,24 @@ class instantiate_level_params_fn {
         return level(lean_level_instantiate_params(l.to_obj_arg(), m_ps, m_us));
     }
 
+    // Both lists live as long as the input and output expressions, respectively.
+    lean_object * m_last_levels = nullptr;
+    lean_object * m_last_result = nullptr;
+
     // Keep the level buffer out of the recursive traversal's stack frame.
     __attribute__((noinline))
+    levels instantiate_levels(levels const & ls) {
+        return map_reuse(ls, [&](level const & l) { return instantiate(l); });
+    }
+
     expr instantiate_const(expr const & e) {
-        return update_const(e, map_reuse(const_levels(e), [&](level const & l) { return instantiate(l); }));
+        levels const & ls = const_levels(e);
+        if (ls.raw() == m_last_levels)
+            return update_const(e, levels(m_last_result, true));
+        levels r = instantiate_levels(ls);
+        m_last_levels = ls.raw();
+        m_last_result = r.raw();
+        return update_const(e, std::move(r));
     }
 
     LEAN_ALWAYS_INLINE expr apply(expr const & e) {

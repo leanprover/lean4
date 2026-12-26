@@ -26,3 +26,8 @@ run_meta do
   let r := c.instantiateLevelParams [`u] [1]
   unless unsafe ptrEq r.constLevels!.tail c.constLevels!.tail do
     throwError "rebuilt an unchanged suffix"
+  let us := [u, v]
+  let e := mkApp (mkConst `f us) (mkConst `a us)
+  let r := e.instantiateLevelParams [`u, `v] [0, 1]
+  unless unsafe ptrEq r.appFn!.constLevels! r.appArg!.constLevels! do
+    throwError "lost sharing between constants"

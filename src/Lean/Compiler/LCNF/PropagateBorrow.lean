@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
+import Lean.Compiler.LCNF.BorrowedProjection
 import Lean.Compiler.LCNF.PhaseExt
 
 /-!
@@ -108,25 +109,13 @@ where
     | .oproj _ parent _ =>
       let parentVal ← getOwnedness parent
       join z parentVal
-    -- Keep in sync with ExplicitRC, InferBorrow
-    | .fap ``Array.getInternal args =>
-      if let .fvar parent := args[1]! then
-        let parentVal ← getOwnedness parent
-        join z parentVal
-    | .fap ``Array.get!Internal args =>
-      if let .fvar parent := args[1]! then
-        let parentVal ← getOwnedness parent
-        join z parentVal
-      if let .fvar parent := args[2]! then
-        let parentVal ← getOwnedness parent
-        join z parentVal
-    | .fap ``Array.uget args =>
-      if let .fvar parent := args[1]! then
-        let parentVal ← getOwnedness parent
-        join z parentVal
-    | .fap _ args =>
-      let value := if args.isEmpty then .borrow else .own
-      join z value
+    | .fap f args =>
+      if let some proj := getBorrowedProjection? (← getEnv) f then
+        for i in proj.parents do
+          if let .fvar parent := args[i]! then
+            join z (← getOwnedness parent)
+      else
+        join z (if args.isEmpty then .borrow else .own)
     | .ctor i _ =>
       let value := if i.isScalar then .borrow else .own
       join z value

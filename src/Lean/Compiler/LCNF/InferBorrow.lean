@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
+import Lean.Compiler.LCNF.BorrowedProjection
 import Lean.Compiler.ExportAttr
 import Lean.Compiler.LCNF.MonadScope
 import Lean.Compiler.LCNF.FVarUtil
@@ -390,22 +391,13 @@ where
     | .oproj _ x _ =>
       if ← isOwned x then ownFVar z (.forwardProjectionProp z)
       if ← isOwned z then ownFVar x (.backwardProjectionProp z)
-    -- Keep in sync with ExplicitRC, PropagateBorrow
-    | .fap ``Array.getInternal args =>
-      if let .fvar parent := args[1]! then
-        if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
-    | .fap ``Array.get!Internal args =>
-      if let .fvar parent := args[1]! then
-        if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
-      if let .fvar parent := args[2]! then
-        if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
-    | .fap ``Array.uget args =>
-      if let .fvar parent := args[1]! then
-        if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
     | .fap f args =>
-      -- Constants remain alive at least until the end of execution and can thus effectively be seen
-      -- as a "borrowed" read.
-      if args.size > 0 then
+      if let some proj := getBorrowedProjection? (← getEnv) f then
+        for i in proj.parents do
+          if let .fvar parent := args[i]! then
+            if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
+      else if args.size > 0 then
+        -- Constants stay alive until the end of execution, so their reads can borrow.
         let ps ← getParamInfo (.decl f)
         ownFVar z (.functionCallResult z)
         ownArgsUsingParams args ps (.functionCallArg z)

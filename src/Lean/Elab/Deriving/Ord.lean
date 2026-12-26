@@ -71,8 +71,8 @@ where
             ctorArgs1 := ctorArgs1.push a
             ctorArgs2 := ctorArgs2.push b
             rhsCont := fun rhs => `(Ordering.then (compare $a $b) $rhs) >>= rhsCont
-        let lPat ← `(@$(mkIdent ctorName):ident $ctorArgs1:term*)
-        let rPat ← `(@$(mkIdent ctorName):ident $ctorArgs2:term*)
+        let lPat ← `(@$(mkCIdent ctorName):ident $ctorArgs1:term*)
+        let rPat ← `(@$(mkCIdent ctorName):ident $ctorArgs2:term*)
         let patterns := indPatterns ++ #[lPat, rPat]
         let ltPatterns := indPatterns ++ #[lPat, ←`(_)]
         let gtPatterns := indPatterns ++ #[←`(_), lPat] -- Use the lPat again, we don’t want the `.(a)` pattern here

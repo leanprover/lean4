@@ -79,7 +79,7 @@ where
               rhs ← `($rhs ++ Format.line ++ "_")
             else
               rhs ← `($rhs ++ Format.line ++ reprArg $a)
-        patterns := patterns.push (← `(@$(mkIdent ctorName):ident $ctorArgs:term*))
+        patterns := patterns.push (← `(@$(mkCIdent ctorName):ident $ctorArgs:term*))
         `(matchAltExpr| | $[$patterns:term],* => Repr.addAppParen (Format.group (Format.nest (if prec >= max_prec then 1 else 2) ($rhs:term))) prec)
       alts := alts.push alt
     return alts

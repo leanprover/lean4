@@ -11,12 +11,12 @@ trace: [Elab.Deriving.repr]
          let localinst✝ : Repr✝ (@A✝) := ⟨instReprA.repr_1⟩;
          let localinst✝¹ : Repr✝ (@B✝) := ⟨instReprA.repr_2⟩;
          match x✝ with
-         | @A.a a✝ =>
+         | @A.a✝ a✝ =>
            Repr.addAppParen✝
              (Format.group✝
                (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "A.a" ++ Format.line✝ ++ reprArg✝ a✝)))
              prec✝
-         | @A.leaf =>
+         | @A.leaf✝ =>
            Repr.addAppParen✝ (Format.group✝ (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "A.leaf")))
              prec✝
        @[no_expose✝]
@@ -24,12 +24,12 @@ trace: [Elab.Deriving.repr]
          let localinst✝² : Repr✝ (@A✝) := ⟨instReprA.repr_1⟩;
          let localinst✝³ : Repr✝ (@B✝) := ⟨instReprA.repr_2⟩;
          match x✝¹ with
-         | @B.b a✝¹ =>
+         | @B.b✝ a✝¹ =>
            Repr.addAppParen✝
              (Format.group✝
                (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "B.b" ++ Format.line✝ ++ reprArg✝ a✝¹)))
              prec✝
-         | @B.leaf =>
+         | @B.leaf✝ =>
            Repr.addAppParen✝ (Format.group✝ (Format.nest✝ (if prec✝ ≥ max_prec then 1 else 2) (Format.text✝ "B.leaf")))
              prec✝
      end,

@@ -164,9 +164,7 @@ def mkMutualBlock (ctx : Context) : TermElabM Syntax := do
 
 def mkOrdInstanceCmds (declName : Name) : TermElabM (Array Syntax) := do
   let ctx ← mkContext ``Ord "ord" declName (supportsRec := false)
-  let mut cmds := #[← mkMutualBlock ctx] ++ (← mkInstanceCmds ctx `Ord #[declName])
-  unless ctx.usePartial do
-    cmds := cmds.push (← `(command| attribute [method_specs] $(mkIdent ctx.instName):ident))
+  let cmds := #[← mkMutualBlock ctx] ++ (← mkInstanceCmds ctx `Ord #[declName] (methodSpecs := true))
   trace[Elab.Deriving.ord] "\n{cmds}"
   return cmds
 

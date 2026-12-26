@@ -225,7 +225,12 @@ a `NameGenerator`.
 -/
 structure FVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable
+  deriving Inhabited, Hashable
+
+@[expose] section
+deriving instance BEq for FVarId
+attribute [inline] instBEqFVarId.beq
+end
 
 instance : Repr FVarId where
   reprPrec n p := reprPrec n.name p
@@ -273,7 +278,12 @@ instance : Inhabited (FVarIdMap α) where
 /-- Expression metavariable Id   -/
 structure MVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable
+  deriving Inhabited, Hashable
+
+@[expose] section
+deriving instance BEq for MVarId
+attribute [inline] instBEqMVarId.beq
+end
 
 instance : Repr MVarId where
   reprPrec n p := reprPrec n.name p

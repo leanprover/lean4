@@ -780,7 +780,7 @@ structure Context where
   cacheInferType : Bool := true
 deriving Inhabited
 
-def Context.config (c : Context) : Config := c.keyedConfig.config
+@[inline] def Context.config (c : Context) : Config := c.keyedConfig.config
 def Context.configKey (c : Context) : UInt64 := c.keyedConfig.key
 
 /--

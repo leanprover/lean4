@@ -21,6 +21,7 @@ public import Lean.Compiler.LCNF.Visibility
 public import Lean.Compiler.LCNF.Simp
 public import Lean.Compiler.LCNF.ToImpure
 public import Lean.Compiler.LCNF.PushProj
+public import Lean.Compiler.LCNF.SinkClosures
 public import Lean.Compiler.LCNF.ResetReuse
 public import Lean.Compiler.LCNF.SimpCase
 public import Lean.Compiler.LCNF.InferBorrow
@@ -143,6 +144,7 @@ def builtinPassManager : PassManager := {
   ]
   impurePasses := #[
     pushProj (occurrence := 0),
+    sinkClosures,
     insertResetReuse,
     elimDeadVars (phase := .impure) (occurrence := 0),
     simpCase,

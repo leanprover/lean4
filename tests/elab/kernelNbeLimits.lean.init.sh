@@ -1,2 +1,1 @@
-export LEAN_KERNEL_NBE="${LEAN_KERNEL_NBE:-on}"
 export LEAN_NAT_MAX_SIZE=16

@@ -28,7 +28,7 @@ local elab "#bench_decide " large?:(&"large")? name:ident " : " p:term : command
     throwError "missing hint on {name}"
   let decl := Declaration.thmDecl { aux with name := `replay }
   let env := (← getEnv).toKernelEnv
-  if (← IO.getEnv "LEAN_KERNEL_NBE") == some "on" then
+  if (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on" then
     let diag := (env.enableDiag true).resetDiag
     let checked ← ofExceptKernelException (diag.addDeclCore 0 0 decl none)
     if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide then

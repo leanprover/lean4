@@ -42,7 +42,7 @@ set_option maxRecDepth 8192 in
 theorem midpoint : ¬ midpointClaim := by decide
 
 run_cmd do
-  if (← IO.getEnv "LEAN_KERNEL_NBE") == some "on" then
+  if (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on" then
     Elab.Command.elabCommand (← `(example : ¬ midpointClaim := by decide))
 
 -- Ordinary conversion can compare an opaque term to itself without evaluating it.

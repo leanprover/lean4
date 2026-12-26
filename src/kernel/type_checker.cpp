@@ -213,7 +213,7 @@ expr mk_bool_false();
 void set_nbe_evaluator(nbe_eval_fn eval) {
     char const * mode = std::getenv("LEAN_KERNEL_NBE");
     g_check_nbe = mode && std::strcmp(mode, "check") == 0;
-    if (g_check_nbe || (mode && std::strcmp(mode, "on") == 0))
+    if (!mode || g_check_nbe || std::strcmp(mode, "on") == 0)
         g_eval_bool = eval;
 }
 

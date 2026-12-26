@@ -1,1 +1,0 @@
-export LEAN_KERNEL_NBE="${LEAN_KERNEL_NBE:-on}"

@@ -22,16 +22,16 @@ selects ordinary reduction for simple literals and tries a bounded, cache-free
 evaluation on selected comparisons before starting the full evaluator.
 See `Lean.Kernel.Nbe.Soundness` for the refinement proofs.
 
-Set `LEAN_KERNEL_NBE=on` to try the evaluator during elaboration of `by decide`.
+By default, the elaborator tries the evaluator for `by decide`.
 It respects the elaborator's transparency and numeral limits and falls back to
 ordinary reduction on an inconclusive result. The kernel recognizes the existing
 `@id (decide p = true) (Eq.refl true)` proof and the `nbeReduce` hint emitted by
 `decide +kernel`. The decision must be closed, possibly after substituting
 visible local let-definitions.
 
-Set `LEAN_KERNEL_NBE=check` to compare results with ordinary reduction in the
-elaborator and kernel and check the proof as usual.
-The default is `off`. The standalone checker also accepts `--no-nbe` to disable both modes.
+Set `LEAN_KERNEL_NBE=off` to disable NbE in the elaborator and kernel.
+Set `LEAN_KERNEL_NBE=check` to compare results with ordinary reduction and
+check the proof as usual. The standalone checker accepts `--no-nbe` to disable NbE.
 -/
 
 namespace Lean.Kernel.Nbe

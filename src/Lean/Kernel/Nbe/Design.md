@@ -65,6 +65,6 @@ For simple comparisons, [Light.lean](Light.lean) selects ordinary
 reduction or tries a small evaluator without compilation or caching.
 Ordinary reduction handles 459 of the 465 Mathlib proofs above.
 
-`LEAN_KERNEL_NBE=on` enables NbE for `by decide` and `by decide +kernel`.
-The default is `off`. In `check` mode, the kernel compares definite answers
-with ordinary reduction.
+NbE is enabled by default for `by decide` and `by decide +kernel`.
+Set `LEAN_KERNEL_NBE=off` to disable it or `LEAN_KERNEL_NBE=check` to compare
+definite answers with ordinary reduction.

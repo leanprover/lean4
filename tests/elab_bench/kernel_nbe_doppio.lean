@@ -109,7 +109,7 @@ open Lean in
 run_meta do
   let env := (← getEnv).toKernelEnv
   let count := if (← IO.getEnv "TEST_BENCH") == some "1" then 10 else 1
-  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
+  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on"
   for name in [``start_nodup, ``start_ro_data, ``noInstr, ``verdict, ``verdictLabel,
       ``startRodata0, ``startRodata1, ``rodata22] do
     let .thmInfo thm ← getConstInfo name | throwError "expected theorem {name}"

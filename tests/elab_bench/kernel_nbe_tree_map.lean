@@ -69,6 +69,6 @@ run_cmd do
   let env := ((← getEnv).toKernelEnv.enableDiag true).resetDiag
   let decl := Declaration.thmDecl { aux with name := `replay }
   let checked ← ofExceptKernelException (env.addDeclCore 0 0 decl none)
-  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
+  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on"
   if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == enabled then
     throwError "unexpected reduction path for {name}"

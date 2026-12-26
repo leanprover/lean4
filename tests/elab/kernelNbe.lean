@@ -235,7 +235,7 @@ run_meta do
     let value := mkApp3 (mkConst ``of_decide_eq_true) p d.appArg! h
     let decl := Declaration.thmDecl { name := `checked, levelParams := [], type := p, value }
     let checked ← ofExceptKernelException (env.addDeclCore 0 0 decl none)
-    let fast := proof == reflBoolTrue && (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
+    let fast := proof == reflBoolTrue && (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on"
     if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == fast then
       throwError "unexpected reduction path for {h}"
   let eq ← mkEq (mkConst ``bigNat) (mkConst ``Bool.true)
@@ -304,7 +304,7 @@ run_meta do
   let value := mkApp4 (mkConst ``And.intro) eq eq first reflBoolTrue
   let decl := Declaration.thmDecl { name := `repeated, levelParams := [], type, value }
   let checked ← ofExceptKernelException (env.addDeclCore 0 0 decl none)
-  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE") == some "on"
+  let enabled := (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on"
   if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == enabled then
     throwError "expected the kernel to reuse the first successful comparison"
 

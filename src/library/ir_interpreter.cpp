@@ -40,6 +40,16 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <dlfcn.h>
 #endif
 #include "library/ir_interpreter.h"
+#include "library/bytecode/platform.h"
+#ifdef LEAN_BC_SUPPORTED
+#include <sys/mman.h>
+#include <pthread.h>
+#include <atomic>
+#include <deque>
+#include <unordered_map>
+#include "library/bytecode/common.h"
+#include "runtime/buffer.h"
+#endif
 #include "runtime/flet.h"
 #include "runtime/apply.h"
 #include "runtime/interrupt.h"
@@ -397,6 +407,15 @@ void * lookup_symbol_in_cur_exe(char const * sym) {
 class interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
+/* the bytecode interpreter, see `ir_bytecode.h` */
+struct bc_fn;
+bool bc_enabled();
+bc_fn * bc_get(interpreter & interp, decl const & d);
+union value;
+value bc_invoke(bc_fn * f, value const * args, size_t n);
+/* the closure of `d` applied to `args` that enters `d` through bytecode, or `nullptr` */
+object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
+
 /* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
    that implements them natively, instead of calling their boxed wrappers, which box scalar
    arguments and results on the heap. */
@@ -495,6 +514,8 @@ void reset_non_native_modules() {
 }
 
 class interpreter {
+    friend class bc_lowering;
+    friend struct bc_helpers;
     // stack of IR variable slots
     std::vector<value> m_arg_stack;
     // stack of join points
@@ -542,7 +563,7 @@ class interpreter {
     Cache entries can point into imported .olean regions. For example, `withImportModules` unmaps
     those regions when its callback returns, even if a cache still holds a reference to the
     environment. Only environments with permanent imports may leave caches in the thread-local
-    slot or add names to the global native symbol cache.
+    slot, add names to the global native symbol cache or run bytecode, whose functions are global.
 
     Releasing cached values can run Lean code synchronously. `leave_caches` installs the incoming
     caches before releasing the old ones. At thread exit the finalizer empties the slot and
@@ -558,6 +579,11 @@ class interpreter {
         name_hash_map<symbol_cache_entry> m_symbol_cache;
         // allocated on the first persistent lookup
         std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+        // the values of constants loaded by bytecode, as `{loaded, value}` pairs indexed by constant
+        // site; a grown table replaces `m_bc_consts`, older tables stay valid until destruction
+        std::vector<std::unique_ptr<uint64[]>> m_bc_const_tables;
+        uint64 * m_bc_consts = nullptr;
+        size_t m_bc_num_consts = 0;
         /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;
         caches * m_next = nullptr;
@@ -580,6 +606,9 @@ class interpreter {
     name_hash_map<constant_cache_entry> & m_constant_cache;
     name_hash_map<symbol_cache_entry> & m_symbol_cache;
     std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
+    std::vector<std::unique_ptr<uint64[]>> & m_bc_const_tables;
+    uint64 *& m_bc_consts;
+    size_t & m_bc_num_consts;
 
     /** \brief Get current stack frame */
     inline frame & get_frame() {
@@ -648,6 +677,8 @@ private:
     /** \brief Return closure pointing to interpreter stub taking interpreter data, declaration to be called, and partially
         applied arguments. */
     object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
+        if (m_caches->m_can_retain && bc_enabled())
+            if (object * cls = bc_mk_closure(*this, d, n, args)) return cls;
         unsigned cls_size = 3 + decl_params(d).size();
         object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
         closure_set(cls, 0, m_env.to_obj_arg());
@@ -975,6 +1006,10 @@ private:
 
     /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
     value eval_decl_body(decl const & d) {
+        if (m_caches->m_can_retain && bc_enabled()) {
+            if (bc_fn * f = bc_get(*this, d))
+                return bc_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, decl_params(d).size());
+        }
         fn_body const & b = decl_fun_body(d);
         m_arg_stack.resize(get_frame().m_arg_bp + decl_max_var(d).get_small_value());
         m_jp_stack.resize(get_frame().m_jp_bp + decl_max_jp(d).get_small_value());
@@ -1250,14 +1285,8 @@ private:
                 r = o;
             }
         } else {
-            if (decl_tag(e.m_decl) == decl_kind::Extern) {
-                string_ref mangled = get_symbol_stem(m_env, e.m_mod, fn);
-                string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
-                throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
-                                          << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
-                                          << "For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` "
-                                          << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
-            }
+            if (decl_tag(e.m_decl) == decl_kind::Extern)
+                throw_missing_extern(fn, e.m_mod);
             // evaluate args in old stack frame
             for (const auto & arg : args) {
                 m_arg_stack.push_back(eval_arg(arg));
@@ -1267,6 +1296,71 @@ private:
         }
         pop_frame(r, t);
         return r;
+    }
+
+    [[noreturn]] void throw_missing_extern(name const & fn, decl_mod mod) {
+        string_ref mangled = get_symbol_stem(m_env, mod, fn);
+        string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
+        throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
+                                  << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
+                                  << "For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` "
+                                  << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
+    }
+
+    /* `call` with evaluated arguments */
+    value call_values(name const & fn, b_obj_arg mod, value const * vals, size_t n) {
+        size_t old_size = m_arg_stack.size();
+        value r;
+        const symbol_cache_entry& e = lookup_symbol(fn, mod);
+        type t = decl_type(e.m_decl);
+        if (e.m_native.m_addr) {
+            object ** args2 = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1)); // NOLINT
+            for (size_t i = 0; i < n; i++) {
+                type t = param_type(decl_params(e.m_decl)[i]);
+                args2[i] = box_t(vals[i], t);
+                if (e.m_native.m_boxed && param_borrow(decl_params(e.m_decl)[i])) {
+                    lean_assert(!type_is_scalar(t));
+                    inc(args2[i]);
+                }
+            }
+            push_frame(e.m_decl, old_size);
+            object * o = curry(e.m_native.m_addr, n, args2);
+            if (type_is_scalar(t)) {
+                r = unbox_t(o, t);
+                lean_dec(o);
+            } else {
+                r = o;
+            }
+        } else {
+            if (decl_tag(e.m_decl) == decl_kind::Extern)
+                throw_missing_extern(fn, e.m_mod);
+            for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
+            push_frame(e.m_decl, old_size);
+            r = eval_decl_body(e.m_decl);
+        }
+        pop_frame(r, t);
+        return r;
+    }
+
+    /* the interpreted body of `d` applied to `vals` */
+    value call_decl_values(decl const & d, value const * vals, size_t n) {
+        size_t old_size = m_arg_stack.size();
+        for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
+        push_frame(d, old_size);
+        value r = eval_decl_body(d);
+        pop_frame(r, decl_type(d));
+        return r;
+    }
+
+    /* the partial application of `fn` to `args` */
+    object * mk_pap(name const & fn, b_obj_arg mod, size_t n, object ** args) {
+        const symbol_cache_entry& sym = lookup_symbol(fn, mod);
+        if (sym.m_native.m_addr) {
+            object * cls = alloc_closure(sym.m_native.m_addr, decl_params(sym.m_decl).size(), n);
+            for (size_t i = 0; i < n; i++) closure_set(cls, i, args[i]);
+            return cls;
+        }
+        return mk_stub_closure(sym.m_decl, n, args);
     }
 
     // closure stub
@@ -1335,7 +1429,9 @@ public:
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
         m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
-        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {}
+        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache),
+        m_bc_const_tables(m_caches->m_bc_const_tables), m_bc_consts(m_caches->m_bc_consts),
+        m_bc_num_consts(m_caches->m_bc_num_consts) {}
 
     interpreter(interpreter const &) = delete;
 
@@ -1498,6 +1594,15 @@ void interpreter::leave_caches(caches * c) {
     // Dropping a cached value can synchronously reenter the interpreter.
     delete std::exchange(left, c);
 }
+
+#ifdef LEAN_BC_SUPPORTED
+#include "library/ir_bytecode.h"
+#else
+bool bc_enabled() { return false; }
+bc_fn * bc_get(interpreter &, decl const &) { return nullptr; }
+value bc_invoke(bc_fn *, value const *, size_t) { lean_unreachable(); }
+object * bc_mk_closure(interpreter &, decl const &, unsigned, object **) { return nullptr; }
+#endif
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 

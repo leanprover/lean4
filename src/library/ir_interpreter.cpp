@@ -27,6 +27,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 `call/lookup_symbol` below.
 
 */
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <memory>
@@ -139,6 +140,24 @@ alt_core_kind alt_core_tag(alt_core const & a) { return static_cast<alt_core_kin
 ctor_info const & alt_core_ctor_info(alt_core const & a) { lean_assert(alt_core_tag(a) == alt_core_kind::Ctor); return cnstr_get_ref_t<ctor_info>(a, 0); }
 fn_body const & alt_core_ctor_cont(alt_core const & a) { lean_assert(alt_core_tag(a) == alt_core_kind::Ctor); return cnstr_get_ref_t<fn_body>(a, 1); }
 fn_body const & alt_core_default_cont(alt_core const & a) { lean_assert(alt_core_tag(a) == alt_core_kind::Default); return cnstr_get_ref_t<fn_body>(a, 0); }
+
+static fn_body const & case_cont(array_ref<alt_core> const & alts, unsigned tag) {
+    auto match = [&](alt_core const & a) -> fn_body const * {
+        if (alt_core_tag(a) == alt_core_kind::Default)
+            return &alt_core_default_cont(a);
+        if (tag == ctor_info_tag(alt_core_ctor_info(a)).get_small_value())
+            return &alt_core_ctor_cont(a);
+        return nullptr;
+    };
+    if (LEAN_LIKELY(alts.size() == 2)) {
+        if (auto * next = match(alts[0])) return *next;
+        if (auto * next = match(alts[1])) return *next;
+    } else {
+        for (auto const & a : alts)
+            if (auto * next = match(a)) return *next;
+    }
+    throw exception("incomplete case");
+}
 
 enum class fn_body_kind { VDecl, JDecl, Set, SetTag, USet, SSet, Inc, Dec, Del, Case, Ret, Jmp, Unreachable };
 fn_body_kind fn_body_tag(fn_body const & a) { return is_scalar(a.raw()) ? static_cast<fn_body_kind>(unbox(a.raw())) : static_cast<fn_body_kind>(cnstr_tag(a.raw())); }
@@ -516,6 +535,7 @@ class slot_stack {
     std::vector<T> m_slots;
     size_t m_top = 0;
 public:
+    T * data() { return m_slots.data(); }
     size_t size() const { return m_top; }
     T & operator[](size_t i) {
         lean_assert(i < m_top);
@@ -534,6 +554,7 @@ public:
 class interpreter {
     slot_stack<value> m_arg_stack;
     slot_stack<fn_body const *> m_jp_stack;
+    std::vector<value> m_tail_args;
     struct frame {
         // The symbol cache or the calling closure stub owns the declaration throughout the call.
         name const & m_fn;
@@ -621,12 +642,19 @@ class interpreter {
         return m_call_stack.back();
     }
 
-    /** \brief Get reference to stack slot of IR variable */
-    inline value & var(var_id const & v) {
-        // variables are 1-indexed
-        size_t i = get_frame().m_arg_bp + v.get_small_value() - 1;
-        return m_arg_stack[i];
+    inline value * slots() {
+        return m_arg_stack.data() + get_frame().m_arg_bp;
     }
+
+    /** \brief Get reference to stack slot of IR variable */
+    inline value & var(var_id const & v, value * base) {
+        // variables are 1-indexed
+        size_t i = v.get_small_value() - 1;
+        lean_assert(i < m_arg_stack.size() - get_frame().m_arg_bp);
+        return base[i];
+    }
+
+    inline value & var(var_id const & v) { return var(v, slots()); }
 
     /** \brief Get reference to stack slot of a join point */
     inline fn_body const * & get_jp(jp_id const & j) {
@@ -652,16 +680,17 @@ public:
     }
 
 private:
-    value eval_arg(arg const & a) {
+    value eval_arg(arg const & a, value * base) {
         // an "irrelevant" argument is type- or proof-erased; we can use an arbitrary value for it
-        return arg_is_irrelevant(a) ? box(0) : var(arg_var_id(a));
+        return arg_is_irrelevant(a) ? box(0) : var(arg_var_id(a), base);
     }
 
-    void push_args(array_ref<arg> const & args) {
-        size_t start = m_arg_stack.size();
-        m_arg_stack.resize(start + args.size());
-        for (size_t i = 0; i < args.size(); i++)
-            m_arg_stack[start + i] = eval_arg(args[i]);
+    value eval_arg(arg const & a) { return eval_arg(a, slots()); }
+
+    void eval_args(array_ref<arg> const & args, value * base, value * dst) {
+        size_t n = args.size();
+        for (size_t i = 0; i < n; i++)
+            dst[i] = eval_arg(args[i], base);
     }
 
     /** \brief Allocate constructor object with given tag and arguments */
@@ -696,6 +725,34 @@ private:
         for (unsigned i = 0; i < n ; i++)
             closure_set(cls, 3 + i, args[i]);
         return cls;
+    }
+
+    // Keep variable-sized argument buffers out of the common expression evaluation path.
+    value eval_pap(expr const & e) {
+        symbol_cache_entry const & sym = lookup_symbol(expr_pap_fun(e), expr_app_mod(e));
+        if (sym.m_native.m_addr) {
+            // point closure directly at native symbol
+            object * cls = alloc_closure(sym.m_native.m_addr, decl_params(sym.m_decl).size(), expr_pap_args(e).size());
+            for (unsigned i = 0; i < expr_pap_args(e).size(); i++) {
+                closure_set(cls, i, eval_arg(expr_pap_args(e)[i]).m_obj);
+            }
+            return cls;
+        } else {
+            // point closure at interpreter stub
+            object ** args = static_cast<object **>(LEAN_ALLOCA(expr_pap_args(e).size() * sizeof(object *))); // NOLINT
+            for (size_t i = 0; i < expr_pap_args(e).size(); i++) {
+                args[i] = eval_arg(expr_pap_args(e)[i]).m_obj;
+            }
+            return mk_stub_closure(sym.m_decl, expr_pap_args(e).size(), args);
+        }
+    }
+
+    value eval_ap(expr const & e) {
+        object ** args = static_cast<object **>(LEAN_ALLOCA(expr_ap_args(e).size() * sizeof(object *))); // NOLINT
+        for (size_t i = 0; i < expr_ap_args(e).size(); i++) {
+            args[i] = eval_arg(expr_ap_args(e)[i]).m_obj;
+        }
+        return apply_n(var(expr_ap_fun(e)).m_obj, expr_ap_args(e).size(), args);
     }
 
     value eval_expr(expr const & e, type t) {
@@ -766,32 +823,10 @@ private:
                     return load(expr_fap_fun(e), expr_app_mod(e), t);
                 }
             }
-            case expr_kind::PAp: { // unsatured (partial) application of top-level function
-                const symbol_cache_entry& sym = lookup_symbol(expr_pap_fun(e), expr_app_mod(e));
-                if (sym.m_native.m_addr) {
-                    // point closure directly at native symbol
-                    object * cls = alloc_closure(sym.m_native.m_addr, decl_params(sym.m_decl).size(), expr_pap_args(e).size());
-                    for (unsigned i = 0; i < expr_pap_args(e).size(); i++) {
-                        closure_set(cls, i, eval_arg(expr_pap_args(e)[i]).m_obj);
-                    }
-                    return cls;
-                } else {
-                    // point closure at interpreter stub
-                    object ** args = static_cast<object **>(LEAN_ALLOCA(expr_pap_args(e).size() * sizeof(object *))); // NOLINT
-                    for (size_t i = 0; i < expr_pap_args(e).size(); i++) {
-                        args[i] = eval_arg(expr_pap_args(e)[i]).m_obj;
-                    }
-                    return mk_stub_closure(sym.m_decl, expr_pap_args(e).size(), args);
-                }
-            }
-            case expr_kind::Ap: { // (saturated or unsatured) application of closure; mostly handled by runtime
-                object ** args = static_cast<object **>(LEAN_ALLOCA(expr_ap_args(e).size() * sizeof(object *))); // NOLINT
-                for (size_t i = 0; i < expr_ap_args(e).size(); i++) {
-                    args[i] = eval_arg(expr_ap_args(e)[i]).m_obj;
-                }
-                object * r = apply_n(var(expr_ap_fun(e)).m_obj, expr_ap_args(e).size(), args);
-                return r;
-            }
+            case expr_kind::PAp:
+                return eval_pap(e);
+            case expr_kind::Ap:
+                return eval_ap(e);
             case expr_kind::Box: // box unboxed value
                 return box_t(var(expr_box_obj(e)).m_num, expr_box_type(e));
             case expr_kind::Unbox: // unbox boxed value
@@ -870,26 +905,27 @@ private:
                 case fn_body_kind::VDecl: { // variable declaration
                     expr const & e = fn_body_vdecl_expr(b);
                     fn_body const & cont = fn_body_vdecl_cont(b);
-                    // tail recursion?
-                    if (expr_tag(e) == expr_kind::FAp && fn_body_tag(cont) == fn_body_kind::Ret &&
+                    bool returns_result = fn_body_tag(cont) == fn_body_kind::Ret &&
                         !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
-                        arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b) &&
-                        expr_fap_fun(e) == get_frame().m_fn) {
-                        // tail recursion! copy argument values to parameter slots and reset `b`
+                        arg_var_id(fn_body_ret_arg(cont)).get_small_value() == fn_body_vdecl_var(b).get_small_value();
+                    if (returns_result && expr_tag(e) == expr_kind::FAp && expr_fap_fun(e) == get_frame().m_fn) {
                         array_ref<arg> const & args = expr_fap_args(e);
-                        // argument and parameter slots may overlap, so first copy arguments to end of stack
-                        size_t old_size = m_arg_stack.size();
-                        push_args(args);
-                        // now copy to parameter slots
-                        for (size_t i = 0; i < args.size(); i++) {
-                            m_arg_stack[get_frame().m_arg_bp + i] = m_arg_stack[old_size + i];
-                        }
-                        m_arg_stack.shrink(old_size);
+                        // Argument and parameter slots may overlap. Reading the arguments cannot reenter the interpreter.
+                        size_t n = args.size();
+                        if (m_tail_args.size() < n) m_tail_args.resize(n);
+                        value * base = slots();
+                        value * tmp = m_tail_args.data();
+                        eval_args(args, base, tmp);
+                        std::copy_n(tmp, n, base);
                         b = b0;
                         check_system();
                         break;
                     }
-                    value v = eval_expr(fn_body_vdecl_expr(b), fn_body_vdecl_type(b));
+#ifndef LEAN_DEBUG
+                    // Keep both interpreter steps visible when tracing in debug builds.
+                    if (returns_result) return eval_expr(e, fn_body_vdecl_type(b));
+#endif
+                    value v = eval_expr(e, fn_body_vdecl_type(b));
                     // NOTE: `var` must be called *after* `eval_expr` because the stack may get resized and invalidate
                     // the pointer
                     var(fn_body_vdecl_var(b)) = v;
@@ -978,21 +1014,8 @@ private:
                     } else {
                         tag = lean_obj_tag(v.m_obj);
                     }
-                    for (alt_core const & a : alts) {
-                        switch (alt_core_tag(a)) {
-                            case alt_core_kind::Ctor:
-                                if (tag == ctor_info_tag(alt_core_ctor_info(a)).get_small_value()) {
-                                    b = alt_core_ctor_cont(a);
-                                    goto done;
-                                }
-                                break;
-                            case alt_core_kind::Default:
-                                b = alt_core_default_cont(a);
-                                goto done;
-                        }
-                    }
-                    throw exception("incomplete case");
-                    done: break;
+                    b = case_cont(alts, tag);
+                    break;
                 }
                 case fn_body_kind::Ret:
                     return eval_arg(fn_body_ret_arg(b));
@@ -1011,10 +1034,16 @@ private:
         }
     }
 
-    /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
+    void alloc_slots(decl const & d, size_t nargs) {
+        // A dummy extern declaration may have parameters but a zero maxVar.
+        size_t top = m_arg_stack.size() + std::max(nargs, decl_max_var(d).get_small_value());
+        m_arg_stack.resize(top);
+    }
+
+    /** \brief Call the body of `d`, assuming that its slots and frame have been pushed. */
     value eval_decl_body(decl const & d) {
         fn_body const & b = decl_fun_body(d);
-        m_arg_stack.resize(get_frame().m_arg_bp + decl_max_var(d).get_small_value());
+        lean_assert(m_arg_stack.size() >= get_frame().m_arg_bp + decl_max_var(d).get_small_value());
         m_jp_stack.resize(get_frame().m_jp_bp + decl_max_jp(d).get_small_value());
         return eval_body(b);
     }
@@ -1025,7 +1054,7 @@ private:
             lean_trace(*g_interpreter_call,
                        tout() << std::string(m_call_stack.size(), ' ')
                               << decl_fun_id(d);
-                       for (size_t i = arg_bp; i < m_arg_stack.size(); i++) {
+                       for (size_t i = arg_bp; i < m_arg_stack.size() && i - arg_bp < decl_params(d).size(); i++) {
                            tout() << " "; print_value(tout(), m_arg_stack[i], param_type(decl_params(d)[i - arg_bp]));
                        }
                        tout() << "\n";);
@@ -1195,7 +1224,9 @@ private:
         if (fn_body_tag(decl_fun_body(e.m_decl)) == fn_body_kind::Unreachable)
             throw exception(sstream() << "interpreter: cannot evaluate '" << fn
                 << "', its IR body is unreachable (likely a dummy extern from incorrect `meta` phase setup)");
-        push_frame(e.m_decl, m_arg_stack.size());
+        size_t arg_bp = m_arg_stack.size();
+        alloc_slots(e.m_decl, 0);
+        push_frame(e.m_decl, arg_bp);
         value r = eval_decl_body(e.m_decl);
         pop_frame(r, t);
         m_constant_cache.insert({ fn, constant_cache_entry { type_is_scalar(t), r } });
@@ -1273,7 +1304,17 @@ private:
         if (e.m_native.m_prim != prim_kind::none)
             return eval_prim(e.m_native.m_prim, args);
         type t = decl_type(e.m_decl);
-        if (e.m_native.m_addr) {
+        if (e.m_native.m_addr && !e.m_native.m_boxed && args.size() == 2) {
+            // With no boxed wrapper, the native function accepts and returns objects directly.
+            lean_assert(!type_is_scalar(t));
+            lean_assert(!type_is_scalar(param_type(decl_params(e.m_decl)[0])));
+            lean_assert(!type_is_scalar(param_type(decl_params(e.m_decl)[1])));
+            object * x = eval_arg(args[0]).m_obj;
+            object * y = eval_arg(args[1]).m_obj;
+            push_frame(e.m_decl, old_size);
+            using fn2 = object * (*)(object *, object *);
+            r = reinterpret_cast<fn2>(e.m_native.m_addr)(x, y);
+        } else if (e.m_native.m_addr) {
             object ** args2 = static_cast<object **>(LEAN_ALLOCA(args.size() * sizeof(object *))); // NOLINT
             for (size_t i = 0; i < args.size(); i++) {
                 type t = param_type(decl_params(e.m_decl)[i]);
@@ -1309,7 +1350,8 @@ private:
                                           << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
             }
             // evaluate args in old stack frame
-            push_args(args);
+            alloc_slots(e.m_decl, args.size());
+            eval_args(args, slots(), m_arg_stack.data() + old_size);
             push_frame(e.m_decl, old_size);
             r = eval_decl_body(e.m_decl);
         }
@@ -1321,9 +1363,10 @@ private:
     object * stub_m(object ** args) {
         decl d(args[2]);
         size_t old_size = m_arg_stack.size();
-        m_arg_stack.resize(old_size + decl_params(d).size());
-        for (size_t i = 0; i < decl_params(d).size(); i++)
+        alloc_slots(d, decl_params(d).size());
+        for (size_t i = 0; i < decl_params(d).size(); i++) {
             m_arg_stack[old_size + i] = args[3 + i];
+        }
         push_frame(d, old_size);
         object * r = eval_decl_body(d).m_obj;
         pop_frame(r, type::TObject);

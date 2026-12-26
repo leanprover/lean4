@@ -111,6 +111,9 @@ builtin_facet precompileImports : Module => Array Module
 /-- Shared library for `--load-dynlib`. -/
 builtin_facet dynlib : Module => Dynlib
 
+/-- A shared library containing this module and its transitive imports. -/
+builtin_facet bundle : Module => Dynlib
+
 /-- A Lean library's Lean modules. -/
 builtin_facet modules : LeanLib => Array Module
 
@@ -265,6 +268,9 @@ public abbrev leanArts (self : Module) :=
 
 @[inherit_doc dynlibFacet] public abbrev dynlib (self : Module) :=
   self.facetCore dynlibFacet
+
+@[inherit_doc bundleFacet] public abbrev bundle (self : Module) :=
+  self.facetCore bundleFacet
 
 end Module
 

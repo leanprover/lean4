@@ -5,6 +5,14 @@ source ../common.sh
 
 PKG=precompileArgs
 
+# Load a single bundle for direct and indirect importers.
+test_run --precompile-module=Bundle.Init build Bundle
+test_run --precompile-module=Bundle.Init build Bundle --no-build
+test_out 'Bundle_Init_bundle.' --precompile-module=Bundle.Init setup-file Bundle.lean
+test_out 'Bundle_Init_bundle.' --precompile-module=Bundle.Init setup-file Bundle/Indirect.lean
+test_out '"dynlibs":[]' --precompile-module=Bundle.Init setup-file Bundle/Init.lean
+test_out '"dynlibs":[]' setup-file Bundle.lean
+
 # Test that precompilation works with a Lake import
 # https://github.com/leanprover/lean4/issues/7388
 test_run -v build LakeTest

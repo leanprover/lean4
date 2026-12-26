@@ -19,6 +19,8 @@ public structure BuildConfig extends LogConfig where
   oldMode : Bool := false
   /-- Whether to trust `.hash` files. -/
   trustHash : Bool := true
+  /-- Module to compile with its imports into one shared library for use by its importers. -/
+  precompileModule? : Option Lean.Name := none
   /-- Early exit if a target has to be rebuilt. -/
   noBuild : Bool := false
   /-- Stop scheduling new build jobs after the first required target failure. -/

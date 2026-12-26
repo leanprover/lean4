@@ -13,7 +13,7 @@ up this reduction for closed terms.
 
 We use specification-driven development. [Spec.lean](Spec.lean) contains
 a call-by-name interpreter in fewer than 400 lines of Lean. It implements
-β-reduction by substitution.
+β- and ζ-reduction by substitution.
 
 The specification is the only part of the Lean evaluator we need to trust.
 We assume that if `Spec.evalBool` returns a Boolean, the well-typed closed

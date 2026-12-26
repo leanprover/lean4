@@ -293,8 +293,7 @@ theorem sim_finish (n : Nat) (hf : Related w (f.build xs fs) t)
             exact ih (h'.captureHead b) ht
       case letE _ _ x b _ =>
         apply Sim.step
-        apply Sim.step
-        simp only [finish, Spec.step, read_push _ _ hl.closed]
+        simp only [finish, Spec.read, Spec.step, read_push _ _ hl.closed]
         have h' : Locals w (bindings xs fs (capture x ls::ls)) _ := hl.push (hl.captureSlot x)
         exact ih (h'.captureSlot b) hy
       case const name levels =>

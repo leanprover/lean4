@@ -144,9 +144,11 @@ theorem onlyByte_ok {p : Pattern} (h : onlyByte p) : p = p.replace keepByte := b
   induction p <;> simp only [onlyByte, Pattern.replace, Bool.and_eq_true, beq_iff_eq] at *
   case hole => simp [h,keepByte]
   case pi => contradiction
-  case app ih₁ ih₂ => congr 1
-                      · exact ih₁ h.1
-                      · exact ih₂ h.2
+  case app | letE =>
+    rename_i ih₁ ih₂
+    congr 1
+    · exact ih₁ h.1
+    · exact ih₂ h.2
   all_goals first | rfl | congr 1; solve_by_elim
 
 theorem text_ok {d : UInt8} {p : Pattern} (ht : textHead? ctx = some p)

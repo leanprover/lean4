@@ -29,6 +29,7 @@ inductive Pattern where
   | var (i : Nat)
   | app (f x : Pattern)
   | lam (body : Pattern)
+  | letE (value body : Pattern)
   | pi (dependent : Bool) (dom body : Pattern)
   | const (name : Name) (arity : Nat)
   | lit (v : Literal)
@@ -41,6 +42,7 @@ def quoteTerm : Spec.Term → Pattern
   | .var i => .var i
   | .app f x => .app (quoteTerm f) (quoteTerm x)
   | .lam b => .lam (quoteTerm b)
+  | .letE a b => .letE (quoteTerm a) (quoteTerm b)
   | .pi dep a b => .pi dep (quoteTerm a) (quoteTerm b)
   | .const n k => .const n k
   | .lit v => .lit v
@@ -52,6 +54,7 @@ def Pattern.subst (x : Pattern) (d : Nat) : Pattern → Pattern
   | .var i => if i == d then x else .var i
   | .app f a => .app (Pattern.subst x d f) (Pattern.subst x d a)
   | .lam b => .lam (Pattern.subst x (d+1) b)
+  | .letE a b => .letE (Pattern.subst x d a) (Pattern.subst x (d+1) b)
   | .pi dep a b => .pi dep (Pattern.subst x d a) (Pattern.subst x (d+1) b)
   | .proj s i e => .proj s i (Pattern.subst x d e)
   | e => e
@@ -60,6 +63,7 @@ def Pattern.replace (f : Nat → Pattern) : Pattern → Pattern
   | .hole i => f i
   | .app g a => .app (g.replace f) (a.replace f)
   | .lam b => .lam (b.replace f)
+  | .letE a b => .letE (a.replace f) (b.replace f)
   | .pi dep a b => .pi dep (a.replace f) (b.replace f)
   | .proj s i e => .proj s i (e.replace f)
   | e => e
@@ -103,7 +107,7 @@ def fits (n : Nat) (es : List Expr) : Bool := es.foldl (fun m e => measure e m) 
 def Pattern.measure (p : Pattern) (n : Nat) : Nat :=
   if n == 0 then 0 else
   match p with
-  | .app f x | .pi _ f x => x.measure (f.measure (n-1))
+  | .app f x | .letE f x | .pi _ f x => x.measure (f.measure (n-1))
   | .lam b | .proj _ _ b => b.measure (n-1)
   | _ => n - 1
 
@@ -113,7 +117,7 @@ def Pattern.bounded (d : Nat) : Pattern → Bool
   | .var i => i < d
   | .app f x => f.bounded d && x.bounded d
   | .lam b => b.bounded (d+1)
-  | .pi _ a b => a.bounded d && b.bounded (d+1)
+  | .letE a b | .pi _ a b => a.bounded d && b.bounded (d+1)
   | .proj _ _ b => b.bounded d
   | _ => true
 
@@ -123,7 +127,7 @@ def raw (xs : List Pattern) (d : Nat) : Expr → Pattern
   | .app f x => .app (raw xs d f) (raw xs d x)
   | .lam _ _ b _ => .lam (raw xs (d+1) b)
   | .forallE _ a b _ => .pi (b.hasLooseBVar 0) (raw xs d a) (raw xs (d+1) b)
-  | .letE _ _ x b _ => .app (.lam (raw xs (d+1) b)) (raw xs d x)
+  | .letE _ _ x b _ => .letE (raw xs d x) (raw xs (d+1) b)
   | .const n us => .const n us.length
   | .lit v => .lit v
   | .proj s i e => .proj s i (raw xs d e)
@@ -185,7 +189,8 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
   | 0, _, _, _ | _, ⟨0,_⟩, _, _ => none
   | _+1, ⟨left+1, reads⟩, .hole i, args => some (.call i args, ⟨left,reads⟩)
   | n+1, ⟨left+1, reads⟩, .app f x, args => reduce env maxBytes c ground n ⟨left,reads⟩ f (x :: args)
-  | n+1, ⟨left+1, reads⟩, .lam b, x::args => do
+  | n+1, ⟨left+1, reads⟩, .lam b, x::args
+  | n+1, ⟨left+1, reads⟩, .letE x b, args => do
     guard (Pattern.fits 2048 [b])
     reduce env maxBytes c ground n ⟨left,reads⟩ (Pattern.subst x 0 b) args
   | _+1, ⟨left+1, reads⟩, .lit (.natVal n), [] => some (.num n, ⟨left,reads⟩)
@@ -351,6 +356,7 @@ theorem reduce_replay (hs : Spec.hasEqRec env = Spec.hasEqRec env') (limit : Nat
       cases ps <;> simp only [reduce]
       · exact .fail
       · apply Replay.fixed; intro; exact ih _ _ _
+    case letE => apply Replay.fixed; intro; exact ih _ _ _
     case lit v => cases v <;> cases ps <;> simp only [reduce] <;> first | exact .fail | exact .done
     case proj =>
       split

@@ -507,7 +507,13 @@ run_meta do
       unless k+j == i do throwError "shifted a binder"
 
 run_meta do
+  let f := Derive.Pattern.letE (.hole 4) (.lam (.app (.var 1) (.var 0)))
+  let some (.call 4 [.hole 5]) := Derive.run (← getEnv).toKernelEnv 1024 [] (.app f (.hole 5))
+    | throwError "incorrect symbolic substitution under a lambda"
   let a := Derive.Pattern.app (.const ``Bool.not 0) (.hole 5)
   unless Miss.onlyByte (.lam (.proj ``Prod 0 a)) do throwError "failed to recognize byte dependency"
+  unless Miss.onlyByte (.letE a (.var 0)) do throwError "lost byte dependency under let"
   for i in [0,1,4,6,7,123] do
     if Miss.onlyByte (.app a (.lam (.hole i))) then throwError "lost a dependency on {i}"
+    if Miss.onlyByte (.letE (.hole i) a) || Miss.onlyByte (.letE a (.hole i)) then
+      throwError "lost a let dependency on {i}"

@@ -398,7 +398,7 @@ def keepByte (i : Nat) : Pattern := if i == 5 then .hole 5 else .stuck
 def onlyByte : Pattern → Bool
   | .pi .. => false
   | .hole i => i == 5
-  | .app f x => onlyByte f && onlyByte x
+  | .app f x | .letE f x => onlyByte f && onlyByte x
   | .proj _ _ x | .lam x => onlyByte x
   | _ => true
 

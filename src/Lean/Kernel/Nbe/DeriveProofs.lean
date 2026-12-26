@@ -48,6 +48,7 @@ def fill (σ : Nat → Spec.Term) : Pattern → Spec.Term
   | .var i => .var i
   | .app f x => .app (fill σ f) (fill σ x)
   | .lam b => .lam (fill σ b)
+  | .letE a b => .letE (fill σ a) (fill σ b)
   | .pi dep a b => .pi dep (fill σ a) (fill σ b)
   | .const n k => .const n k
   | .lit v => .lit v
@@ -78,7 +79,9 @@ theorem fill_closed (hs : ∀ i, Closed (σ i)) (hp : p.bounded 0) : Closed (fil
   case var i => simp [show i ≠ k by omega]
   case app ih ig => rw [ih _ _ _ hk hb.1, ig _ _ _ hk hb.2]
   case lam ih => rw [ih _ _ _ (Nat.succ_le_succ hk) hb]
-  case pi ih ig => rw [ih _ _ _ hk hb.1, ig _ _ _ (Nat.succ_le_succ hk) hb.2]
+  case letE | pi =>
+    rename_i ih ig
+    rw [ih _ _ _ hk hb.1, ig _ _ _ (Nat.succ_le_succ hk) hb.2]
   case proj ih => rw [ih _ _ _ hk hb]
 
 def job (ctx : Context) (σ : Nat → Spec.Term) : Head → Job
@@ -304,6 +307,12 @@ theorem reduce_ok {ground : Bool} (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ
           have g := ih he.2 ok
           rw [fill_subst hs] at g
           exact g
+      case letE =>
+        rw [guarded] at he
+        apply Gives.step
+        have g := ih he.2 ok
+        rw [fill_subst hs] at g
+        exact g
       case lit l =>
         cases l <;> cases ps <;> simp only [reduce] at he <;> try contradiction
         cases he

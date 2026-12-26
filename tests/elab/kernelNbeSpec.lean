@@ -24,6 +24,8 @@ example (env : Kernel.Environment) (e : Expr) (n bytes slots : Nat) (r : LBool)
 def twice :=
   let x := Nat.add (nat_lit 20) (nat_lit 1)
   Nat.beq (Nat.add x x) (nat_lit 42)
+def dependentLet := let α := Bool; @id α true
+def appliedLet := (let f := fun x : Bool => x; f) false
 def nested := (fun x : Nat => let f := fun y : Nat => x - y; (fun x => f x) 2) 7 == 5
 def applied := ((fun x : Nat => fun y : Nat => x + y), false).1 2 3 == 6
 def recursive := ([2, 3, 5].map (· * 2)).sum == 20
@@ -35,7 +37,11 @@ def lazyTest := if true then nested else hidden
 
 run_meta do
   let env := (← getEnv).toKernelEnv
+  let e := mkLet `x (mkConst ``Bool) (mkConst ``Bool.true) (mkBVar 0)
+  unless Spec.evalBool env e 1 == .undef && Spec.evalBool env e 2 == .true do
+    throwError "expected one ζ-step followed by the constructor"
   for (c, expected) in [(``twice, LBool.true), (``nested, .true), (``applied, .false),
+      (``dependentLet, .true), (``appliedLet, .false),
       (``recursive, .true), (``bytes, .true), (``lifted, .false), (``hidden, .undef),
       (``lazyTest, .true)] do
     let e := mkConst c

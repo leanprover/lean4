@@ -190,8 +190,6 @@ theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args 
       exact ih hw (locals.push h) tail
   case letE _ _ value body _ _ _ ih =>
     apply Sim.step
-    simp only [Spec.step]
-    apply Sim.step
     simp only [Spec.step, read_push _ _ locals.closed]
     exact .bindArg (locals.close value) (fun u x g r =>
       ih (g.1.symm.trans hw) ((locals.ext g).push r) (args.ext g))
@@ -268,8 +266,6 @@ theorem sim_light_enter (hw : w.ctx = ctx) (n : Nat) (e : Expr) (locals : Locals
         exact ih body (locals.push h) tail
     case letE _ _ value body _ =>
       simp only [Light.enter, Spec.read]
-      apply Sim.step
-      simp only [Spec.step]
       apply Sim.step
       simp only [Spec.step, read_push _ _ locals.closed]
       exact ih body (locals.push (locals.close value)) args

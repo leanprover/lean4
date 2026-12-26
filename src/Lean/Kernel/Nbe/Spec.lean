@@ -10,8 +10,8 @@ public import Lean.Environment
 public import Lean.Data.LBool
 
 /-!
-A call-by-name specification for evaluating closed Booleans. Beta reduction substitutes
-the argument directly into the body. There is no sharing, and fuel bounds recursion
+A call-by-name specification for evaluating closed Booleans. β- and ζ-reduction use
+direct substitution. There is no sharing, and fuel bounds recursion
 depth. The interpreter is intended for reasoning and small examples. It bounds computed
 numerals but accepts literal inputs and predecessors directly.
 -/
@@ -38,6 +38,7 @@ inductive Term where
   | var (i : Nat)
   | app (f x : Term)
   | lam (body : Term)
+  | letE (value body : Term)
   | pi (dependent : Bool) (dom body : Term)
   | const (name : Name) (arity : Nat)
   | lit (v : Literal)
@@ -51,7 +52,7 @@ def read (e : Expr) (depth : Nat) (free : Nat → Term) : Term :=
   | .app f x => .app (read f depth free) (read x depth free)
   | .lam _ _ b _ => .lam (read b (depth+1) free)
   | .forallE _ d b _ => .pi (b.hasLooseBVar 0) (read d depth free) (read b (depth+1) free)
-  | .letE _ _ x b _ => .app (.lam (read b (depth+1) free)) (read x depth free)
+  | .letE _ _ x b _ => .letE (read x depth free) (read b (depth+1) free)
   | .const n us => .const n us.length
   | .lit v => .lit v
   | .proj s i e => .proj s i (read e depth free)
@@ -66,6 +67,7 @@ def subst (body : Term) (x : Term) (depth := 0) : Term :=
   | .var i => if i == depth then x else .var i
   | .app f a => .app (subst f x depth) (subst a x depth)
   | .lam b => .lam (subst b x (depth+1))
+  | .letE a b => .letE (subst a x depth) (subst b x (depth+1))
   | .pi dep a b => .pi dep (subst a x depth) (subst b x (depth+1))
   | .proj s i e => .proj s i (subst e x depth)
   | e => e
@@ -361,6 +363,7 @@ def step (env : Decls) (limit : Nat) (eval : Eval) (e : Term) (args : List Term)
   | .lam b => match args with
     | x :: xs => eval (subst b x) xs
     | [] => none
+  | .letE a b => eval (subst b a) args
   | .pi dep a b =>
     if dep || !args.isEmpty then none else some (.type none [a, subst b .stuck])
   | .const n arity => constant env limit eval n arity args

@@ -1,0 +1,3 @@
+request after the failed start: 1: error -32902: Server process for file:///noWorker.lean could not be started
+request after an edit: 2: error -32902: Server process for file:///noWorker.lean could not be started
+watchdog exit code: 0

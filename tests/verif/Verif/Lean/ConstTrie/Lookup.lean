@@ -1267,7 +1267,7 @@ theorem foldChildGroups_eq (single : σ → Nat → ConstTrie α → σ)
       all.toList.map (fun x => (x.1, pr x)) =
         (flatPairs cands).map (fun z => (z.2.key.hash, z)) := by
   refine ⟨_, fun init => rfl, ?_⟩
-  simp
+  simp [needsCheck, masksFor, ByteArray.isEmpty]
   rw [show cands.size = cands.attach.size by simp, ← Array.foldl_toList]
   change List.map _ (Array.toList (List.foldl _ _ _)) = _
   rw [foldl_append_toList]

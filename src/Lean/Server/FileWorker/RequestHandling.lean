@@ -374,53 +374,104 @@ where
             return ← toDocumentSymbols text stxs (syms.push sym) stack
         toDocumentSymbols text stxs syms stack
 
+/--
+Waits for the command snapshot `cmdParsed` and all later ones, and for the result of `f` on each of
+them. Returns these results in reverse order, in front of `acc`.
+-/
+private partial def mapCmdSnapsFrom {Result : Type}
+    (f : Language.Lean.CommandParsedSnapshot → Task Result) (acc : List Result)
+    (cmdParsed : Language.Lean.CommandParsedSnapshot) : Task (List Result) :=
+  f cmdParsed |>.bind (sync := true) fun result =>
+    -- A list: a `bind` on a pending task keeps its closure, which shares `acc`, so an array would
+    -- be copied at each push.
+    let acc := result :: acc
+    match cmdParsed.nextCmdSnap? with
+    | some next => next.task.bind (sync := true) (mapCmdSnapsFrom f acc)
+    | none      => .pure acc
+
+/-- Waits for the snapshots of all commands and for the result of `f` on each of them. -/
+private def mapCmdSnaps {Result : Type} (initSnap : Language.Lean.InitialSnapshot)
+    (f : Language.Lean.CommandParsedSnapshot → Task Result) : Task (Array Result) := Id.run do
+  let some headerParsed := initSnap.result? | .pure #[]
+  headerParsed.processedSnap.task.bind (sync := true) fun headerProcessed => Id.run do
+    let some headerSuccess := headerProcessed.result? | .pure #[]
+    headerSuccess.firstCmdSnap.task.bind (sync := true) fun cmdParsed =>
+      mapCmdSnapsFrom f [] cmdParsed |>.map (sync := true) (·.toArray.reverse)
+
+/-- The syntax and the partial info trees of a command. -/
+private structure CommandInfoTrees where
+  /-- The syntax of the command. -/
+  stx : Syntax
+  /--
+  The info trees of the command. They contain holes for asynchronous elaboration, for example of
+  proofs.
+  -/
+  trees : PersistentArray Elab.InfoTree
+
+/--
+Waits for the syntax and the info trees of all commands. The info trees are partial: they contain
+holes for asynchronous elaboration, for example of proofs, and we do not wait for these holes.
+`DeclInfo` nodes are outside of the holes.
+-/
+private def waitPartialInfoTrees (initSnap : Language.Lean.InitialSnapshot) :
+    Task (Array CommandInfoTrees) :=
+  mapCmdSnaps initSnap fun cmdParsed =>
+    cmdParsed.elabSnap.resultSnap.task.map (sync := true)
+      ({ stx := cmdParsed.stx, trees := ·.cmdState.infoState.trees })
+
+/--
+Whether `stx` is a command such as `#eval`, possibly after `set_option ... in`, `open ... in` or
+`#guard_msgs in`.
+-/
+private partial def isHashCommand (stx : Syntax) : Bool :=
+  if stx.isOfKind ``Parser.Command.in then
+    isHashCommand stx[2]
+  else if stx.isOfKind ``Lean.guardMsgsCmd then
+    isHashCommand stx[4]
+  else match stx.getHead? with
+    | some (.atom _ val) => val.startsWith "#"
+    | _ => false
+
+/--
+Whether importers of the module cannot see the effects of the command `cmd`: either it is a command
+such as `#eval`, or it has declarations and all of them are private.
+-/
+private def isPrivateCmd (cmd : CommandInfoTrees) : Bool := Id.run do
+  if isHashCommand cmd.stx then
+    return true
+  let mut hasDecl := false
+  for tree in cmd.trees do
+    let decls := tree.foldInfo (init := #[]) fun _ info decls =>
+      match info with
+      | .ofCustomInfo { value, .. } => (value.get? Elab.Term.DeclInfo).elim decls decls.push
+      | _ => decls
+    for decl in decls do
+      if decl.isPublic then
+        return false
+      hasDecl := true
+  return hasDecl
+
 partial def handleFoldingRange (_ : FoldingRangeParams)
   : RequestM (RequestTask (Array FoldingRange)) := do
   let doc ← readDoc
   let text := doc.meta.text
   mapTaskCostly (waitCmdStxs doc.initSnap).asServerTask fun stxs => do
     let (_, ranges) ← StateT.run (addRanges text [] stxs.toList) #[]
-    let trees ← IO.wait (waitPartialInfoTrees doc.initSnap)
-    let (_, proofRanges) ← StateT.run (s := #[]) do
-      for cmdTrees in trees do
+    let cmds ← IO.wait (waitPartialInfoTrees doc.initSnap)
+    let (_, valueRanges) ← StateT.run (s := #[]) do
+      for cmd in cmds do
         RequestM.checkCancelled
-        for tree in cmdTrees do
-          addProofRanges text tree
+        for tree in cmd.trees do
+          addValueRanges text tree
     -- VS Code keeps only one of multiple folding ranges with the same start line, so we prefer
-    -- the proof over the region of its declaration
-    let proofStartLines : Std.HashSet Nat :=
-      proofRanges.foldl (init := {}) (·.insert ·.startLine)
-    return ranges.filter (!proofStartLines.contains ·.startLine) ++ proofRanges
+    -- the value over the region of its declaration
+    let valueStartLines : Std.HashSet Nat := Std.HashSet.emptyWithCapacity.insertMany
+      (valueRanges.map (·.startLine))
+    return ranges.filter (!valueStartLines.contains ·.startLine) ++ valueRanges
   where
     /-- Waits for the syntax of the header and of all commands. -/
     waitCmdStxs (initSnap : Language.Lean.InitialSnapshot) : Task (Array Syntax) :=
       mapCmdSnaps initSnap (.pure ·.stx) |>.map (sync := true) (#[initSnap.stx] ++ ·)
-
-    /--
-    Waits for the info trees of all commands. The info trees are partial: they contain holes for
-    asynchronous elaboration, for example of proofs, and we do not wait for these holes.
-    `DeclValueInfo` nodes are outside of the holes.
-    -/
-    waitPartialInfoTrees (initSnap : Language.Lean.InitialSnapshot) :
-        Task (Array (PersistentArray Elab.InfoTree)) :=
-      mapCmdSnaps initSnap fun cmdParsed =>
-        cmdParsed.elabSnap.resultSnap.task.map (sync := true) (·.cmdState.infoState.trees)
-
-    /-- Waits for the snapshots of all commands and for the result of `f` on each of them. -/
-    mapCmdSnaps {β : Type} (initSnap : Language.Lean.InitialSnapshot)
-        (f : Language.Lean.CommandParsedSnapshot → Task β) : Task (Array β) := Id.run do
-      let some headerParsed := initSnap.result? | .pure #[]
-      headerParsed.processedSnap.task.bind (sync := true) fun headerProcessed => Id.run do
-        let some headerSuccess := headerProcessed.result? | .pure #[]
-        headerSuccess.firstCmdSnap.task.bind (sync := true) (mapCmdSnapsFrom f #[])
-
-    mapCmdSnapsFrom {β : Type} (f : Language.Lean.CommandParsedSnapshot → Task β) (acc : Array β)
-        (cmdParsed : Language.Lean.CommandParsedSnapshot) : Task (Array β) :=
-      f cmdParsed |>.bind (sync := true) fun b =>
-        let acc := acc.push b
-        match cmdParsed.nextCmdSnap? with
-        | some next => next.task.bind (sync := true) (mapCmdSnapsFrom f acc)
-        | none      => .pure acc
 
     isImport stx := stx.isOfKind ``Lean.Parser.Module.header || stx.isOfKind ``Lean.Parser.Command.open
 
@@ -484,14 +535,24 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
       | _ =>
         addRangeFromSyntax text FoldingRangeKind.region stx
 
-    addProofRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
+    /--
+    Adds a folding range of kind `proof` for each proof, and a folding range of kind `private` for
+    each value of a public declaration that importers of the module cannot see.
+    -/
+    addValueRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
       tree.foldInfoM (init := ()) fun _ info _ => do
-        let .ofCustomInfo { stx, value } := info | return
-        let some { headerRef, isProof := true, .. } := value.get? Elab.Term.DeclValueInfo | return
-        -- Starting at the end of the header lets folding hide the full proof, even if it starts
+        let .ofCustomInfo { value, .. } := info | return
+        let some decl := value.get? Elab.Term.DeclInfo | return
+        let some declValue := decl.value? | return
+        let kind? : Option FoldingRangeKind :=
+          if declValue.isProof then some .proof
+          else if decl.isPublic && !declValue.isExposed then some .private
+          else none
+        let some kind := kind? | return
+        -- Starting at the end of the header lets folding hide the full value, even if it starts
         -- on a new line
-        addRange text FoldingRangeKind.proof (headerRef.getTailPos? (canonicalOnly := true))
-          (stx.getTailPos? (canonicalOnly := true))
+        addRange text kind (decl.headerRef.getTailPos? (canonicalOnly := true))
+          (declValue.ref.getTailPos? (canonicalOnly := true))
 
     addRangeFromSyntax (text : FileMap) kind stx := addRange text kind stx.getPos? stx.getTailPos?
 
@@ -504,6 +565,34 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
             { startLine := startP.line
               endLine := endP.line
               kind? := some kind }
+
+/--
+Handles `$/lean/extraFoldingRanges`: reports a folding range of kind `private` for each maximal run
+of commands that importers of the module cannot see.
+-/
+def handleExtraFoldingRanges (_ : ExtraFoldingRangeParams) :
+    RequestM (RequestTask (Array FoldingRange)) := do
+  let doc ← readDoc
+  let text := doc.meta.text
+  mapTaskCostly (waitPartialInfoTrees doc.initSnap).asServerTask fun cmds => do
+    let mut runs : Array Syntax.Range := #[]
+    let mut run? : Option Syntax.Range := none
+    for cmd in cmds do
+      RequestM.checkCancelled
+      if isPrivateCmd cmd then
+        if let some range := cmd.stx.getRange? then
+          run? := some <| match run? with
+            | some run => { run with stop := range.stop }
+            | none     => range
+      else if let some run := run? then
+        runs := runs.push run
+        run? := none
+    if let some run := run? then
+      runs := runs.push run
+    return runs.filterMap fun run =>
+      let startLine := (text.utf8PosToLspPos run.start).line
+      let endLine := (text.utf8PosToLspPos run.stop).line
+      if startLine < endLine then some { startLine, endLine, kind? := some .private } else none
 
 def handleSignatureHelp (p : SignatureHelpParams) : RequestM (RequestTask (Option SignatureHelp)) := do
   let doc ← readDoc
@@ -615,6 +704,11 @@ builtin_initialize
     FoldingRangeParams
     (Array FoldingRange)
     handleFoldingRange
+  registerLspRequestHandler
+    "$/lean/extraFoldingRanges"
+    ExtraFoldingRangeParams
+    (Array FoldingRange)
+    handleExtraFoldingRanges
   registerLspRequestHandler
     "textDocument/signatureHelp"
     SignatureHelpParams

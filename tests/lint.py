@@ -134,6 +134,7 @@ for dir in (
 for pattern, drop in (
     ("**/*.no_test", 1),
     ("**/*.no_bench", 1),
+    ("**/*.bolt", 1),
     ("**/*.do_compile", 1),
     ("**/*.do_compile", 1),
     ("**/*.do_compile_test", 1),

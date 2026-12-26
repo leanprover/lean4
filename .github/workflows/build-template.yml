@@ -165,6 +165,10 @@ jobs:
           echo "$LIBUV_SRC_SHA256  libuv.tar.gz" | sha256sum -c
           tar xf libuv.tar.gz
           cd "libuv-$LIBUV_SRC_VERSION"
+          # Older PR heads may lack the backport of https://github.com/libuv/libuv/pull/5554.
+          if [[ -f "$GITHUB_WORKSPACE/script/libuv-tsan.patch" ]]; then
+            patch -p1 --fuzz=0 < "$GITHUB_WORKSPACE/script/libuv-tsan.patch"
+          fi
           ./configure --prefix="$RUNNER_TEMP/libuv-tsan" --disable-shared --enable-static --with-pic CFLAGS="-O2 -g -fsanitize=thread"
           make -j"$(nproc)"
           make install
@@ -222,6 +226,12 @@ jobs:
             # Replace the system-wide cache with a job-level one to avoid ingesting mismatched
             # oleans from other builds on self-hosted runners.
             echo "LAKE_CACHE_DIR=" >> "$GITHUB_ENV"
+          fi
+          if [[ '${{ matrix.bolt }}' == true ]]; then
+            OPTIONS+=(-DLEAN_BOLT=ON)
+          fi
+          if [[ '${{ matrix.lto }}' == true ]]; then
+            OPTIONS+=(-DLEAN_LTO=ON)
           fi
           if [[ '${{ matrix.libuv-tsan }}' == true ]]; then
             # stage0 is not built with TSan, so it keeps the usual libuv
@@ -370,6 +380,16 @@ jobs:
           cargo --version  # fails step if not found
           # nanoda: disabled until caught up with the kernel renovation
           make -C build/$TARGET_STAGE con-ron
+      - name: Lower perf_event_paranoid
+        # Best-effort: some runners lack sudo or won't allow this. The `lake samply` recording test
+        # skips if perf permissions are unavailable, while the BOLT step below fails.
+        run: command -v sudo && sudo -n sysctl -w kernel.perf_event_paranoid=1 || true
+        if: runner.os == 'Linux' && (matrix.test || matrix.bolt)
+      # Before installing and testing so that both use the optimized `libleanshared`
+      - name: Optimize with BOLT
+        if: matrix.bolt
+        run: |
+          time make -C build/$TARGET_STAGE bolt
       - name: Install
         run: |
           make -C build/$TARGET_STAGE install
@@ -414,11 +434,6 @@ jobs:
           git ls-files -z | xargs -0 chmod a-w
         if: matrix.test
 
-      - name: Lower perf_event_paranoid for samply
-        # Best-effort: some runners lack sudo or won't allow this. The `lake samply`
-        # recording test skips if perf permissions are unavailable.
-        run: command -v sudo && sudo -n sysctl -w kernel.perf_event_paranoid=1 || true
-        if: runner.os == 'Linux' && matrix.test
       - name: Test
         id: test
         run: |

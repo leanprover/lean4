@@ -80,7 +80,7 @@ public def LatticeOp.exists : LatticeOp :=
 /-- The magic-wand residual `upperAdjoint f b`: framed for its excess state arguments, closes with
 `le_upperAdjoint`. -/
 public def LatticeOp.upperAdjoint : LatticeOp :=
-  { head := ``Lean.Order.PreservesSup.upperAdjoint,
+  { head := ``Lean.Order.PreservesSup.upperAdjoint, numConst := 4,
     rewrites := #[``Lean.Order.FrameOp.upperAdjoint_pointwise_apply, ``Lean.Order.FrameOp.upperAdjoint_ignore],
     terminal? := ``Lean.Order.PreservesSup.le_upperAdjoint }
 /-- Indexed infimum `iInf`/`⨅`: distributes via `iInf_apply`, closes with `le_iInf`. -/
@@ -104,7 +104,7 @@ def projectsRewritableOperand (rhs : Expr) : Bool :=
     | .const ``Lean.Order.bot _ | .const ``Lean.Order.top _
     | .const ``Lean.Order.FrameOp.prod _ => true
     | .const ``Lean.Order.PreservesSup.upperAdjoint _ =>
-      eposts.getAppArgs[2]?.any (·.isAppOf ``Lean.Order.FrameOp.prod)
+      eposts.getAppArgs[4]?.any (·.isAppOf ``Lean.Order.FrameOp.prod)
     | _ => false
 
 public def LatticeOp.fst : LatticeOp :=

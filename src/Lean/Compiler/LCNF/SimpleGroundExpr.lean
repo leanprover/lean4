@@ -208,6 +208,9 @@ where
       | .uint32 v => record decl.fvarId (.uint32 v)
       | .uint64 v => record decl.fvarId (.uint64 v)
       | .usize v => record decl.fvarId (.usize v)
+      -- Float/Float32 are treated just like their integer counterparts in this fragment for now
+      | .float v => record decl.fvarId (.uint64 v)
+      | .float32 v => record decl.fvarId (.uint32 v)
       | .str .. | .byteArray .. => failure
       go k
     | .ctor i objArgs =>

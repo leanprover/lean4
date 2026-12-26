@@ -17,6 +17,8 @@ In a test pile, individual files can be excluded from testing or benchmarking
 by creating a `<file>.no_test` or `<file>.no_bench` file next to the test file.
 If a test must run serially (i.e. not in parallel with any other tests),
 create a `<file>.serial` file next to the test file.
+Benchmarks used to collect the profile for `LEAN_BOLT` builds are marked
+by a `<file>.bolt` file in a pile or a `bolt` file in a test directory.
 These auxiliary files should be avoided if possible.
 When used, they should contain a short comment describing why.
 

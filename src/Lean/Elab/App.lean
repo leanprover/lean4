@@ -2119,7 +2119,7 @@ where
           |>.map Prod.fst
         if !candidates.isEmpty then
           candidates.mapM fun resolvedName => return (← mkConst resolvedName explicitUnivs, ← getRef, [], [])
-        else if let some (fvar, []) ← resolveLocalName fullName then
+        else if let some (fvar, []) ← resolveLocalNameCached fullName then
           unless explicitUnivs.isEmpty do
             throwInvalidExplicitUniversesForLocal fvar
           return [(fvar, ← getRef, [], [])]

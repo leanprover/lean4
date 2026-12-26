@@ -1751,7 +1751,7 @@ class HomogeneousPow (α : Type u) where
 class SMul (M : Type u) (α : Type v) where
   /-- `m • a : α` denotes the product of `m : M` and `a : α`. The meaning of this notation is type-dependent,
   but it is intended to be used for left actions. -/
-  smul : M → α → α
+  sMul : M → α → α
 
 /-- The homogeneous version of `HAppend`: `a ++ b : α` where `a b : α`. -/
 class Append (α : Type u) where
@@ -1846,10 +1846,10 @@ instance [HomogeneousPow α] : Pow α α where
 
 @[default_instance]
 instance instHSMul {α β} [SMul α β] : HSMul α β β where
-  hSMul := SMul.smul
+  hSMul := SMul.sMul
 
 instance (priority := 1100) {α : Type u} [Mul α] : SMul α α where
-  smul x y := Mul.mul x y
+  sMul x y := Mul.mul x y
 
 @[default_instance]
 instance [Append α] : HAppend α α α where

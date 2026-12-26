@@ -414,8 +414,8 @@ def Zag (j₁ j₂ : J) : Prop := sorry
 def Zigzag : J → J → Prop := sorry
 
 def Zigzag.setoid (J : Type u₂) [Category.{v₁} J] : Setoid J where
-  r := Zigzag
-  iseqv := sorry
+  Rel := Zigzag
+  equiv := sorry
 
 end CategoryTheory
 

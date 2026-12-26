@@ -138,6 +138,44 @@ example : IO Unit := do
   let mut x := 0
   withOptFin (do← x := x + 3) (fin := pure ())
 
+/-! ### Monad-specific wrappers -/
+
+def withIO (body : IO α) : IO α := body
+
+/-- info: 2 -/
+#guard_msgs in
+#eval show IO Nat from do
+  let mut a := 1
+  withIO do←
+    a := 2
+  return a
+
+def withInjectedIO (x : Nat) (k : Nat → IO α) : IO α := k x
+
+-- `break` and reassignment cross a wrapper whose body slot takes an argument.
+/-- info: 3 -/
+#guard_msgs in
+#eval show IO Nat from do
+  let mut total := 0
+  for i in [1, 2, 3, 4] do
+    withInjectedIO i fun y => do←
+      if y > 2 then break
+      total := total + y
+  return total
+
+abbrev CounterM := StateT Nat IO
+
+def withBump (body : CounterM α) : CounterM α := do
+  modify (· + 1)
+  body
+
+-- Early `return` crosses a wrapper over a reducible abbreviation of a transformer stack.
+/-- info: (42, 1) -/
+#guard_msgs in
+#eval show IO (Nat × Nat) from StateT.run (s := 0) (show CounterM Nat from do
+  withBump do← return 42
+  return 0)
+
 /-! ### Wrapper validation
 
 The wrapper's signature must shape up to `(… → m α) → m α` for some `α` that is universally

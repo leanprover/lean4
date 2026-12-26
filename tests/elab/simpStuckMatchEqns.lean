@@ -72,6 +72,17 @@ example (op : Op) (h : op ≠ .inc) : (match hop : op with | .inc => 1 | _ => 2)
 example (n : Nat) (h : n ≠ 0) : (match n with | 0 => 1 | _ => 2) = 2 := by
   simp
 
+-- A captured local definition introduces a `let` before the motive in the matcher's type.
+def testLet (n : Nat) (P : Fin (n + 1) → Prop) : Option {i // P i} → Nat := by
+  let k := n + 1
+  exact fun (x : Option {i : Fin k // P i}) => match x with
+    | none => 0
+    | _ => 1
+
+example (n : Nat) (P : Fin (n + 1) → Prop) (x : Option {i // P i}) (h : x ≠ none) :
+    testLet n P x = 1 := by
+  simp [testLet.eq_def]
+
 /-!
 `simp` does not fail on a stuck `match` whose equation theorems cannot be generated
 (see `issue2237.lean`).

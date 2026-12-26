@@ -20,6 +20,7 @@ import Lean.Compiler.InitAttr
 import Init.Omega
 import Init.While
 import Lean.Compiler.LCNF.PrettyPrinter
+import Lean.Compiler.LCNF.Util
 
 namespace Lean.Compiler.LCNF
 
@@ -721,6 +722,8 @@ where
         emitCApp3 "lean_mk_string_unchecked" (quoteString v) v.utf8ByteSize v.length
       | .byteArray v =>
         emitCApp2 "lean_mk_byte_array_unchecked" (quoteBytes v) v.size
+      | .float v => emit "lean_float_of_bits("; emit v; emit "ULL)"
+      | .float32 v => emit "lean_float32_of_bits("; emit v; emit "U)"
 
   emitErased : EmitM Unit := do
     withEmitAssignment do
@@ -874,24 +877,40 @@ where
     else
       return none
 
+  isOneObjectCases (cs : Cases .impure) : EmitM (Option (Alt .impure × Array (Alt .impure))) := do
+    if isRuntimeBuiltinType cs.typeName || cs.alts.size < 2 then
+      return none
+    let mut objectAlt? := none
+    let mut scalarAlts := #[]
+    for alt in cs.alts do
+      match alt with
+      | .default .. => return none
+      | .ctorAlt info .. =>
+        if info.isScalar then
+          scalarAlts := scalarAlts.push alt
+        else if info.isRef then
+          if objectAlt?.isSome then return none
+          objectAlt? := some alt
+        else
+          unreachable!
+
+    match objectAlt? with
+    | some objectAlt => return some (objectAlt, scalarAlts)
+    | none => return none
+
   emitTag (fvarId : FVarId) : EmitM Unit := do
     let type ← getType fvarId
-    if type.isObj then do
+    if type == ImpureType.object then
+      emitCApp1 "lean_ptr_tag" fvarId
+    else if type.isObj then do
       emitCApp1 "lean_obj_tag" fvarId
     else
       emit fvarId
 
   emitCases (cs : Cases .impure) : EmitM Unit := do
-    match ← isIf cs with
-    | some (tag, t, e) =>
-      emit "if ("; emitTag cs.discr; emit " == "; emit tag; emitLn ")";
-      emitCode t
-      emitLn "else"
-      emitCode e
-    | none =>
-      emit "switch("; emitTag cs.discr; emitLn ")"
+    let emitSwitchCases (alts : Array (Alt .impure)) : EmitM Unit := do
       withEmitBlock do
-        cs.alts.forM fun alt => do
+        alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
@@ -900,8 +919,26 @@ where
             emitLn "default: ";
             emitCode k
         -- Without a default, `simpCase` has removed only alternatives that are unreachable.
-        unless cs.alts.any (· matches .default ..) do
+        unless alts.any (· matches .default ..) do
           emitLn "default: LEAN_UNREACHABLE();"
+
+    if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
+      emit "if (!"; emitCApp1 "lean_is_scalar" cs.discr; emitLn ")";
+      emitCode objAlt.getCode
+      emitLn "else"
+      if h : scalarAlts.size = 1 then
+        emitCode scalarAlts[0].getCode
+      else
+        emit "switch("; emitCApp1 "lean_unbox" cs.discr; emitLn ")"
+        emitSwitchCases scalarAlts
+    else if let some (tag, t, e) ← isIf cs then
+      emit "if ("; emitTag cs.discr; emit " == "; emit tag; emitLn ")";
+      emitCode t
+      emitLn "else"
+      emitCode e
+    else
+      emit "switch("; emitTag cs.discr; emitLn ")"
+      emitSwitchCases cs.alts
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"

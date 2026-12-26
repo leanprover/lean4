@@ -213,7 +213,7 @@ where
 def ofLCNFLit : LCNF.LitValue → Value
 | .nat n => ofNat n
 -- TODO: Make this work for other numeric literal types.
-| .uint8 _ | .uint16 _ | .uint32 _ | .uint64 _ | .usize _ => .top
+| .uint8 _ | .uint16 _ | .uint32 _ | .uint64 _ | .usize _ | .float _ | .float32 _ => .top
 -- TODO: We could make this much more precise but the payoff is questionable
 | .str .. | .byteArray .. => .top
 

@@ -84,9 +84,15 @@ where the tail of the lists are not necessarily the same.
     List.recOn l nil fun x xs ih => cons x (.refl xs) ih
   Perm.recOn p nil cons (fun x y l => swap' x y (.refl l) (motive_refl l)) trans
 
-theorem Perm.eqv (α) : Equivalence (@Perm α) := ⟨.refl, .symm, .trans⟩
+instance Perm.equiv (α) : Std.Equiv (@Perm α) where
+  refl := .refl
+  symm := .symm
+  trans := .trans
 
-instance isSetoid (α) : Setoid (List α) := .mk Perm (Perm.eqv α)
+@[deprecated Perm.equiv (since := "2026-12-21")]
+theorem Perm.eqv (α) : Std.Equiv (@Perm α) := Perm.equiv α
+
+instance isSetoid (α) : Setoid (List α) := .mk Perm (Perm.equiv α)
 
 theorem Perm.mem_iff {a : α} {l₁ l₂ : List α} (p : l₁ ~ l₂) : a ∈ l₁ ↔ a ∈ l₂ := by
   induction p with

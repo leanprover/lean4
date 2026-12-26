@@ -27,12 +27,12 @@ instance : Inhabited (DiscrTree α) where
 
 def empty : DiscrTree α := { root := {} }
 
-/-- Whether `t` is a `chain` or `node`. -/
+/-- Whether `t` is a `chain`, `node` or `wide`. -/
 @[expose, inline] def Trie.isForced : Trie α → Bool
-  | .chain .. | .node .. => true
+  | .chain .. | .node .. | .wide .. => true
   | .lazy _ | .suffix .. => false
 
-/-- A `chain` or `node`, as returned by `Trie.force`. -/
+/-- A `chain`, `node` or `wide`, as returned by `Trie.force`. -/
 abbrev Trie.Forced (α : Type) := { t : Trie α // t.isForced }
 
 instance : Inhabited (Trie.Forced α) := ⟨⟨.node #[] #[], rfl⟩⟩
@@ -53,8 +53,8 @@ private def Trie.unfoldSuffix (ks : Array Key) (i : Nat) (v : α) : Trie.Forced 
   | t => if h : t.isForced then ⟨t, h⟩ else default  -- unreachable
 
 /--
-The node `t` stands for as a `chain` or `node`: merges a `lazy` node and unfolds the first key of a
-`suffix`.
+The node `t` stands for as a `chain`, `node` or `wide`. Merges a `lazy` node and unfolds the first
+key of a `suffix`.
 -/
 @[inline] def Trie.force (t : Trie α) : Trie.Forced α :=
   if h : t.isForced then ⟨t, h⟩ else t.forceSlow
@@ -93,12 +93,51 @@ def Key.format : Key → Format
 
 instance : ToFormat Key := ⟨Key.format⟩
 
+namespace WideChildren
+
+@[inline] def isEmpty (cs : WideChildren α) : Bool :=
+  cs.base.isEmpty && cs.updates.isEmpty
+
+private def findBase? [Inhabited α] (cs : WideChildren α) (k : Key) : Option α :=
+  (cs.base.binSearch (k, default) (fun a b => a.1 < b.1)).map (·.2)
+
+def get? [Inhabited α] (cs : WideChildren α) (k : Key) : Option α :=
+  cs.updates.get? k <|> cs.findBase? k
+
+private def update [Inhabited α] (cs : WideChildren α) (k : Key) (f : Option α → α) :
+    WideChildren α :=
+  { cs with updates := cs.updates.alter k fun v => some (f (v <|> cs.findBase? k)) }
+
+/--
+Visit children in key order without constructing a merged array. If a key occurs in both
+`base` and `updates`, visit only the child in `updates`.
+-/
+@[specialize] def foldlM [Monad m] (f : σ → Key → α → m σ) (init : σ) (cs : WideChildren α) :
+    m σ := do
+  let (i, s) ← cs.updates.foldlM (init := (0, init)) fun (i, s) k v => do
+    let mut i := i
+    let mut s := s
+    for h : j in [i:cs.base.size] do
+      let (k', v') := cs.base[j]
+      if k < k' then break
+      i := j + 1
+      if k == k' then break
+      s ← f s k' v'
+    return (i, ← f s k v)
+  cs.base.foldlM (init := s) (start := i) fun s (k, v) => f s k v
+
+def toArray (cs : WideChildren α) : Array (Key × α) :=
+  Id.run <| cs.foldlM (fun a k v => pure (a.push (k, v))) #[]
+
+end WideChildren
+
 partial def Trie.format [ToFormat α] : Trie α → Format
   | .chain k c => Format.group $ Format.paren $
     "chain " ++ Std.format k ++ " => " ++ format c
   | .node vs cs => Format.group $ Format.paren $
     "node" ++ (if vs.isEmpty then Format.nil else " " ++ Std.format vs)
     ++ Format.join (cs.toList.map fun ⟨k, c⟩ => Format.line ++ Format.paren (Std.format k ++ " => " ++ format c))
+  | .wide vs cs => format (.node vs cs.toArray)
   | .lazy t => format t.get
   | t@(.suffix ..) => format t.force.1
 
@@ -185,12 +224,23 @@ where
       vs.push v
   termination_by vs.size - i
 
-private def insertAux [BEq α] (keys : Array Key) (v : α) (i : Nat) (t : Trie α) : Trie α :=
+/--
+Set `persistent` when retaining earlier versions of the tree. In this mode, insertion can
+promote a `node` with many children to `wide` and share its child array across versions.
+With the default `false`, insertion updates existing `wide` nodes but never creates new ones.
+This keeps the trees built by `moduleRootsOf` free of `wide` nodes.
+-/
+private def insertAux [BEq α] (keys : Array Key) (v : α) (i : Nat) (t : Trie α)
+    (persistent := false) : Trie α :=
+  let updateWide (vs : Array α) (cs : WideChildren (Trie α)) (h : i < keys.size) :=
+    Trie.wide vs <| cs.update keys[i] fun
+      | some c => insertAux keys v (i+1) c persistent
+      | none => createNodes keys v (i+1)
   match t.force with
   | ⟨.chain k c, _⟩ =>
     if h : i < keys.size then
       if keys[i] == k then
-        .chain k (insertAux keys v (i+1) c)
+        .chain k (insertAux keys v (i+1) c persistent)
       else
         .node #[] <|
           #[(k, c)].binInsert (fun a b => a.1 < b.1) (keys[i], createNodes keys v (i+1))
@@ -198,26 +248,47 @@ private def insertAux [BEq α] (keys : Array Key) (v : α) (i : Nat) (t : Trie �
       .node #[v] #[(k, c)]
   | ⟨.node vs cs, _⟩ =>
     if h : i < keys.size then
-      let k := keys[i]
-      let c := Id.run $ cs.binInsertM
+      -- The cutoff is a performance heuristic. Copying a small array can be cheaper
+      -- than maintaining a separate map of updates.
+      if persistent && cs.size ≥ 256 then
+        updateWide vs { base := cs } h
+      else
+        let k := keys[i]
+        let c := Id.run $ cs.binInsertM
           (fun a b => a.1 < b.1)
-          (fun ⟨_, s⟩ => let c := insertAux keys v (i+1) s; (k, c)) -- merge with existing
+          (fun ⟨_, s⟩ => let c := insertAux keys v (i+1) s persistent; (k, c)) -- merge with existing
           (fun _ => let c := createNodes keys v (i+1); (k, c))
           (k, default)
-      .node vs c
+        .node vs c
     else
       .node (insertVal vs v) cs
+  | ⟨.wide vs cs, _⟩ =>
+    if h : i < keys.size then
+      updateWide vs cs h
+    else
+      .wide (insertVal vs v) cs
 termination_by keys.size - i
 
-def insertKeyValue [BEq α] (d : DiscrTree α) (keys : Array Key) (v : α) : DiscrTree α :=
+private def insertKeyValueCore [BEq α] (d : DiscrTree α) (keys : Array Key) (v : α)
+    (persistent : Bool) : DiscrTree α :=
   if keys.isEmpty then panic! "invalid key sequence"
   else
     let k := keys[0]!
     { d with root :=
         d.root.alter k fun
           | none => some <| createNodes keys v 1
-          | some c => insertAux keys v 1 c
+          | some c => insertAux keys v 1 c persistent
     }
+
+def insertKeyValue [BEq α] (d : DiscrTree α) (keys : Array Key) (v : α) : DiscrTree α :=
+  insertKeyValueCore d keys v false
+
+/--
+Like `insertKeyValue`, but store updates to wide nodes in ordered maps. Use this when retaining earlier
+versions of the tree to avoid copying large arrays of children on every insertion.
+-/
+def insertKeyValuePersistent [BEq α] (d : DiscrTree α) (keys : Array Key) (v : α) : DiscrTree α :=
+  insertKeyValueCore d keys v true
 
 /--
 Termination measure of `mergeTries`: the number of nodes of a trie, counting each remaining key of a
@@ -226,20 +297,26 @@ Termination measure of `mergeTries`: the number of nodes of a trie, counting eac
 private noncomputable def Trie.weight : Trie α → Nat
   | .chain _ c => weight c + 1
   | .node _ ⟨cs⟩ => weights cs + 1
-  | .lazy _ => 0
+  | .lazy _ | .wide .. => 0
   | .suffix ks i _ => ks.size - i + 1
 where
   weights : List (Key × Trie α) → Nat
     | [] => 0
     | (_, c) :: cs => weight c + weights cs
 
-/-- The values and children of `t`, unfolding the first key of a `suffix`. -/
+/--
+The values and children of `t`, unfolding the first key of a `suffix`.
+
+`mergeTries` only unfolds subtrees of the trees produced by `moduleRootsOf`.
+Since `moduleRootsOf` starts with an empty tree and uses ordinary `insertKeyValue`,
+these subtrees contain neither `lazy` nor `wide` nodes.
+-/
 private def Trie.unfold : Trie α → Array α × Array (Key × Trie α)
   | .chain k c => (#[], #[(k, c)])
   | .node vs cs => (vs, cs)
   | .suffix ks i v =>
     if h : i < ks.size then (#[], #[(ks[i], .suffix ks (i + 1) v)]) else (#[v], #[])
-  | .lazy _ => unreachable!
+  | .lazy _ | .wide .. => unreachable!
 
 private theorem Trie.weight_lt_of_mem_unfold {t : Trie α} (h : p ∈ t.unfold.2) :
     p.2.weight < t.weight := by
@@ -253,7 +330,7 @@ private theorem Trie.weight_lt_of_mem_unfold {t : Trie α} (h : p ∈ t.unfold.2
     | nil => simp at h
     | cons q cs ih => cases List.mem_cons.1 h <;> simp_all [weight.weights] <;> omega
   | .suffix ks i v => simp only [unfold] at h; split at h <;> simp_all [weight]; omega
-  | .lazy _ => simp [unfold, panicWithPosWithDecl, panic, panicCore, default, Array.empty] at h
+  | .lazy _ | .wide .. => simp [unfold, panicWithPosWithDecl, panic, panicCore, default, Array.empty] at h
 
 /-- Termination measure of `mergeTries`: the maximal weight of the given tries. -/
 private noncomputable def maxWeight (ts : Array (Trie α)) : Nat :=
@@ -305,8 +382,8 @@ private def groupByKey (ts : Array (Array (Key × Trie α))) (P : Trie α → Pr
 mutual
 /--
 Merges tries of several modules, given in module order, as if their entries had been inserted in
-this order. Only the root node is merged eagerly; see `mergeGroup`. The given tries must not contain
-`lazy` nodes.
+this order. Only the root node is merged eagerly; see `mergeGroup`. The given tries come from
+`moduleRootsOf`, so contain neither `lazy` nor `wide` nodes.
 -/
 private def mergeTries [BEq α] (ts : Array (Trie α)) : Trie α :=
   let nodes := ts.map Trie.unfold
@@ -350,7 +427,8 @@ def moduleRootsOf [BEq α] (entries : Array (Array Key × α)) : Array (Key × T
 Merges per-module trees, given as `moduleRootsOf` in module order, into a tree equal to the one
 obtained by inserting the entries of all modules in this order, down to the iteration order of its
 root. Only the root is built eagerly: subtrees occurring in a single module are shared with the given
-tries, and nodes occurring in several modules are merged on first access.
+tries, and nodes occurring in several modules are merged on first access. The input tries
+must be in `moduleRootsOf` format, without `lazy` or `wide` nodes.
 -/
 def ofModuleRoots [BEq α] (mods : Array (Array (Key × Trie α))) : DiscrTree α :=
   -- `PersistentHashMap.alter` moves updated keys to the end of their collision node, so inserting
@@ -378,6 +456,13 @@ private def getEntriesWithKeysAux (keys : Array Key) (i : Nat) (t : Trie α) : A
       match cs.binSearch (k, default) (fun a b => a.1 < b.1) with
       | none => #[]
       | some (_, t) => getEntriesWithKeysAux keys (i + 1) t
+    else
+      vs
+  | ⟨.wide vs cs, _⟩ =>
+    if h : i < keys.size then
+      match cs.get? keys[i] with
+      | none => #[]
+      | some t => getEntriesWithKeysAux keys (i + 1) t
     else
       vs
 termination_by keys.size - i

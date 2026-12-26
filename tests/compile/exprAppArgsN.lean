@@ -2,8 +2,9 @@ module
 import Lean.Expr
 
 /-!
-Check `Expr.getAppArgsN` on shared and fresh applications: argument order, a prefix that is itself
-an application, and the cases with zero and with all arguments.
+Check `Expr.getAppArgsN` and `Expr.getBoundedAppArgs` on shared and fresh applications: argument
+order, a prefix that is itself an application, the cases with zero and with all arguments, and a
+bound larger than the number of arguments.
 -/
 
 open Lean
@@ -27,5 +28,9 @@ public def main : IO Unit := do
         unless e.getAppArgsN n == expected && collectFresh args n == expected &&
             collectVia Expr.getAppArgsN e n == expected do
           throw <| IO.userError s!"incorrect arguments for {n} of {total}"
+    for maxArgs in [0, 1, total / 2, total, total + 1, 2 * total + 3] do
+      let expected := args.extract (total - min maxArgs total) total
+      unless e.getBoundedAppArgs maxArgs == expected do
+        throw <| IO.userError s!"incorrect bounded arguments for {maxArgs} of {total}"
     unless e.getAppArgs == args && e.getAppFn == head do
       throw <| IO.userError "shared application modified"

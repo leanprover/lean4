@@ -1259,21 +1259,6 @@ private def getAppArgsAux (cap : @& Nat) : (@& Expr) → Array Expr
 @[inline] def getAppArgs (e : Expr) : Array Expr :=
   if e.isApp then getAppArgsAux e.getAppNumArgs e else #[]
 
-private def getBoundedAppArgsAux : Expr → Array Expr → Nat → Array Expr
-  | app f a, as, i + 1 => getBoundedAppArgsAux f (as.set! i a) i
-  | _,       as, _     => as
-
-/--
-Like `Lean.Expr.getAppArgs` but returns up to `maxArgs` arguments.
-
-In particular, given `f a₁ a₂ ... aₙ`, returns `#[aₖ₊₁, ..., aₙ]`
-where `k` is minimal such that the size of this array is at most `maxArgs`.
--/
-@[inline] def getBoundedAppArgs (maxArgs : Nat) (e : Expr) : Array Expr :=
-  let dummy := mkSort Level.zero
-  let nargs := min maxArgs e.getAppNumArgs
-  getBoundedAppArgsAux e (.replicate nargs dummy) nargs
-
 private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr
   | app f a, as => getAppRevArgsAux f (as.push a)
   | _,       as => as
@@ -1310,6 +1295,15 @@ where
     else match e with
       | .app f a => (loop cap (i-1) f).push a
       | _        => panic! "too few arguments at"
+
+/--
+Like `Lean.Expr.getAppArgs` but returns up to `maxArgs` arguments.
+
+In particular, given `f a₁ a₂ ... aₙ`, returns `#[aₖ₊₁, ..., aₙ]`
+where `k` is minimal such that the size of this array is at most `maxArgs`.
+-/
+@[inline] def getBoundedAppArgs (maxArgs : Nat) (e : Expr) : Array Expr :=
+  e.getAppArgsN (min maxArgs e.getAppNumArgs)
 
 /--
 Given `e` of the form `f a_1 ... a_n`, return `f`.

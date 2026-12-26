@@ -10,8 +10,9 @@ The target is **fewer than 40,000,000,000,000 user-space instructions** for a fr
 | Lean revision | User-space instructions | Trillions | Source modules |
 | --- | ---: | ---: | ---: |
 | `59bad040d4` (fetched master) | 52,807,559,342,419 | 52.808 | 9,230 |
+| `cff1970973` (optimized release) | **38,813,021,929,925** | **38.813** | 9,230 |
 
-Reaching the target requires a reduction of more than 24.25%. The clean build of `cff1970973` with the upstream C emitter and ownership transfer in impure LCNF is running.
+The optimized build used **26.50% fewer instructions** than fetched master, finishing 1,186,978,070,075 below the target. Both `instructions:u` counters ran for 100% of enabled time. The separate count including kernel execution was 51,018,924,793,780 on the optimized build. The release used ThinLTO, CPU tuning and a profile collected from Lean sources.
 
 ## Development samples
 

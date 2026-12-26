@@ -9,6 +9,7 @@ module
 prelude
 public import Lean.Data.Json.Basic
 public import Std.Internal.Parsec
+import Init.Data.UInt.Lemmas
 
 public section
 
@@ -72,22 +73,45 @@ def escapedChar : Parser Char := do
       return ⟨val.toUInt32, Or.inr ⟨Nat.not_lt.mp h', Nat.lt_trans val.toFin.isLt (by decide)⟩⟩
   | _ => fail "illegal \\u escape"
 
-partial def strCore (acc : String) : Parser String := do
-  let c ← peek!
-  if c == '"' then
-    skip
-    return acc
+private def chunkEnd {s : String} (p : s.Pos) : s.Pos :=
+  let size := s.utf8ByteSize.toUSize
+  if hsize : size.toNat = s.utf8ByteSize then
+    let rec go (i : USize) : USize :=
+      if h : i < size then
+        let b := String.Internal.ugetUTF8Byte s i (Nat.lt_of_lt_of_le h (Nat.le_of_eq hsize))
+        if b == '"'.toUInt8 || b == '\\'.toUInt8 || b < 0x20 then i
+        else go (i + 1)
+      else i
+    termination_by size.toNat - i.toNat
+    decreasing_by
+      have h' : i.toNat + 1 < USize.size :=
+        Nat.lt_of_le_of_lt (Nat.succ_le_of_lt h) size.toNat_lt_size
+      rw [USize.toNat_add, USize.toNat_one, Nat.mod_eq_of_lt h']
+      exact Nat.sub_lt_sub_left h (Nat.lt_succ_self _)
+    -- ASCII delimiters cannot occur inside a multibyte UTF-8 character.
+    let stop : String.Pos.Raw := ⟨(go p.offset.byteIdx.toUSize).toNat⟩
+    if stop == p.offset then p
+    else if h : stop.IsValid s then s.pos stop h else p
+  else p
+
+@[inline] partial def strCore (acc : String) : Parser String := fun it =>
+  -- Copy the initial run in one slice. After an escape, keep appending to the same buffer.
+  if !acc.isEmpty then go acc it
   else
+    let stop := chunkEnd it.2
+    if it.2 == stop then go acc it
+    else go (String.extract it.2 stop) ⟨it.1, stop⟩
+where
+  go (acc : String) : Parser String := do
     let c ← any
-    if c == '\\' then
-      strCore (acc.push (← escapedChar))
-    -- as to whether c.val > 0xffff should be split up and encoded with multiple \u,
-    -- the JSON standard is not definite: both directly printing the character
-    -- and encoding it with multiple \u is allowed. we choose the former.
-    else if 0x0020 <= c.val && c.val <= 0x10ffff then
-      strCore (acc.push c)
-    else
+    if c == '"' then
+      return acc
+    else if c == '\\' then
+      go (acc.push (← escapedChar))
+    else if c.val < 0x20 then
       fail "unexpected character in string"
+    else
+      go (acc.push c)
 
 @[inline] def str : Parser String := strCore ""
 

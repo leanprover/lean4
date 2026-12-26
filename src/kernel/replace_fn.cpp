@@ -141,14 +141,7 @@ class instantiate_level_params_fn {
     // Keep the level buffer out of the recursive traversal's stack frame.
     __attribute__((noinline))
     expr instantiate_const(expr const & e) {
-        buffer<level> new_ls;
-        bool same = true;
-        for (level const & l : const_levels(e)) {
-            level new_l = instantiate(l);
-            same = same && is_eqp(new_l, l);
-            new_ls.push_back(new_l);
-        }
-        return same ? e : mk_const(const_name(e), levels(new_ls));
+        return update_const(e, map_reuse(const_levels(e), [&](level const & l) { return instantiate(l); }));
     }
 
     LEAN_ALWAYS_INLINE expr apply(expr const & e) {

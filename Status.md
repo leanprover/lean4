@@ -11,7 +11,7 @@ The target is **fewer than 40,000,000,000,000 user-space instructions** for a fr
 | --- | ---: | ---: | ---: |
 | `59bad040d4` (fetched master) | 52,807,559,342,419 | 52.808 | 9,230 |
 
-Reaching the target requires a reduction of more than 24.25%. Rebuilding with the upstream C emitter and an ownership transfer in impure LCNF. No complete run of this variant yet.
+Reaching the target requires a reduction of more than 24.25%. The clean build of `cff1970973` with the upstream C emitter and ownership transfer in impure LCNF is running.
 
 ## Development samples
 
@@ -21,8 +21,9 @@ These runs replay 96 files with existing imports. They exclude the cost of build
 | --- | ---: |
 | `59bad040d4` | 476,568,278,667 |
 | First stage1, upstream emitter and decoded IR interpreter | 416,408,725,104 |
+| `cff1970973`, rebuilt with the new compiler, profile feedback and ThinLTO | 346,560,794,428 |
 
-This first stage1 was itself compiled by the checked-in stage0. Its 12.62% reduction precedes regenerating Lean with the new compiler, profile feedback and ThinLTO.
+This first stage1 was itself compiled by the checked-in stage0. Its 12.62% reduction precedes regenerating Lean with the new compiler, profile feedback and ThinLTO. The second replay is 27.28% below the master replay. Neither replay includes the cost of building the imports.
 
 ## Projection benchmark
 

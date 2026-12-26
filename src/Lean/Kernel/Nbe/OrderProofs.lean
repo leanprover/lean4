@@ -26,38 +26,93 @@ open Machine Derive
 
 variable {ctx : Context} {w : World} {ts : List Spec.Term}
 
-theorem order_holds {σ : Nat → Spec.Term} {x y : Number}
-    (hx : Gives (call ctx (σ 1) []) (.nat x.val))
-    (hy : Gives (call ctx (σ 2) []) (.nat y.val))
-    (hb : x.succ.fits ctx.maxBytes) :
-    holds ctx σ (Order.test (decide (x.val < y.val)) (x.val == y.val)) := by
-  obtain ⟨i,hi⟩ := hx
-  obtain ⟨j,hj⟩ := hy
-  rw [Number.fits_eq, Number.val_succ, decide_eq_true_eq] at hb
+theorem order_holds {σ : Nat → Spec.Term} {x y u v : Pattern} {m n : Nat}
+    (hx : Gives (call ctx (fill σ x) []) (.nat m))
+    (hy : Gives (call ctx (fill σ y) []) (.nat n))
+    (hu : Gives (call ctx (fill σ u) []) (.nat m))
+    (hv : Gives (call ctx (fill σ v) []) (.nat n))
+    (hb : numBytes (m+1) ≤ ctx.maxBytes) :
+    holds ctx σ (Order.testWith x y u v (decide (m < n)) (m == n)) := by
   intro d hd
-  simp only [Order.test, List.mem_cons, List.not_mem_nil, or_false] at hd
-  simp only [call] at hi hj
+  simp only [Order.testWith, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl
-  · refine ⟨.ctor (if x.val < y.val then ``Bool.true else ``Bool.false) [], ?_, fun _ => ?_⟩
+  · obtain ⟨i,hi⟩ := hx
+    obtain ⟨j,hj⟩ := hy
+    simp only [call] at hi hj
+    refine ⟨.ctor (if m < n then ``Bool.true else ``Bool.false) [], ?_, fun _ => ?_⟩
     · simp only [job, List.map_cons, List.map_nil, fill]
       apply Gives.step
-      refine ⟨max (i+2) j, fun n hn => ?_⟩
-      have h : Spec.eval ctx.env ctx.maxBytes n (.app (.const ``Nat.succ 0) (σ 1)) [] =
-          some (.nat (x.val+1)) := by
-        obtain _ | _ | n := n <;> try omega
+      refine ⟨max (i+2) j, fun k hk => ?_⟩
+      have h : Spec.eval ctx.env ctx.maxBytes k (.app (.const ``Nat.succ 0) (fill σ x)) [] =
+          some (.nat (m+1)) := by
+        obtain _ | _ | k := k <;> try omega
         change (do
-          let .nat a ← Spec.eval ctx.env ctx.maxBytes n (σ 1) [] | none
+          let .nat a ← Spec.eval ctx.env ctx.maxBytes k (fill σ x) [] | none
           Spec.numeral ctx.maxBytes (a + 1)) = _
-        simp [hi n (by omega), bind, Option.bind, Spec.numeral, show Spec.numBytes = numBytes from rfl, hb]
-      simp [Spec.step, Spec.constant, Spec.primitive?, Spec.binary, h, hj n (by omega), Spec.bool,
+        simp [hi k (by omega), bind, Option.bind, Spec.numeral, show Spec.numBytes = numBytes from rfl, hb]
+      simp [Spec.step, Spec.constant, Spec.primitive?, Spec.binary, h, hj k (by omega), Spec.bool,
         bind, Option.bind, Nat.succ_le_iff]
     · simp [shape, Spec.unpack]
-  · refine ⟨.ctor (if x.val == y.val then ``Bool.true else ``Bool.false) [], ?_, fun _ => rfl⟩
-    simp only [job, List.map_cons, List.map_nil, fill]
+  · obtain ⟨i,hi⟩ := hu
+    obtain ⟨j,hj⟩ := hv
+    simp only [call] at hi hj
+    refine ⟨.ctor (if m == n then ``Bool.true else ``Bool.false) [], ?_, fun _ => rfl⟩
+    simp only [job, List.map_cons, List.map_nil]
     apply Gives.step
-    refine ⟨max i j, fun n hn => ?_⟩
-    simp [Spec.step, Spec.constant, Spec.primitive?, Spec.binary, hi n (by omega), hj n (by omega),
+    refine ⟨max i j, fun k hk => ?_⟩
+    simp [Spec.step, Spec.constant, Spec.primitive?, Spec.binary, hi k (by omega), hj k (by omega),
       Spec.bool, bind, Option.bind]
+
+def orderName (m n : Nat) : Name :=
+  if m < n then ``Ordering.lt else if m == n then ``Ordering.eq else ``Ordering.gt
+
+theorem order_result {σ : Nat → Spec.Term} {x y u v p : Pattern} {m n : Nat}
+    (hs : ∀ i, Closed (σ i))
+    (hx : Gives (call ctx (fill σ x) []) (.nat m))
+    (hy : Gives (call ctx (fill σ y) []) (.nat n))
+    (hu : Gives (call ctx (fill σ u) []) (.nat m))
+    (hv : Gives (call ctx (fill σ v) []) (.nat n))
+    (hb : numBytes (m+1) ≤ ctx.maxBytes)
+    (hlt : run ctx.env ctx.maxBytes (Order.testWith x y u v true false) p = some (.ctor ``Ordering.lt []))
+    (heq : run ctx.env ctx.maxBytes (Order.testWith x y u v false true) p = some (.ctor ``Ordering.eq []))
+    (hgt : run ctx.env ctx.maxBytes (Order.testWith x y u v false false) p = some (.ctor ``Ordering.gt [])) :
+    Gives (call ctx (fill σ p) []) (.ctor (orderName m n) []) := by
+  refine run_ok hs (order_holds hx hy hu hv hb) (h := .ctor (orderName m n) []) ?_ ⟨0,fun _ _ => rfl⟩
+  unfold orderName
+  by_cases lt : m < n
+  · simp only [lt, decide_true, beq_eq_false_iff_ne.mpr (Nat.ne_of_lt lt), ↓reduceIte]
+    exact hlt
+  · simp only [lt, decide_false, ↓reduceIte]
+    cases m == n
+    · exact hgt
+    · exact heq
+
+def byteVal (t : Spec.Term) : Spec.Term := .proj ``Fin 0 (.proj ``BitVec 0 (.proj ``UInt8 0 t))
+
+theorem byte_order {a t s : Spec.Term} {m n : Nat}
+    (hc : Order.checkByte ctx) (ha : Closed a) (ht : Closed t) (hs : Closed s)
+    (hx : Gives (call ctx (byteVal t) []) (.nat m))
+    (hy : Gives (call ctx (byteVal s) []) (.nat n))
+    (hb : numBytes (m+1) ≤ ctx.maxBytes) :
+    Gives (call ctx (.app (.app (.const ``Ord.compare 1) a) (.const ``UInt8.instOrd 0)) [t,s])
+      (.ctor (orderName m n) []) := by
+  simp only [Order.checkByte, Id.run, pure] at hc
+  split at hc <;> try contradiction
+  split at hc <;> try contradiction
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨h₁,h₂⟩,h₃⟩,h₄⟩,hlt⟩,heq⟩,hgt⟩ := hc
+  have hσ := slots_closed ha ht hs ha ha ha ha
+  have r := order_result hσ (run_ok hσ (by simp [holds]) h₁ hx)
+    (run_ok hσ (by simp [holds]) h₂ hy) (run_ok hσ (by simp [holds]) h₃ hx)
+    (run_ok hσ (by simp [holds]) h₄ hy) hb hlt heq hgt
+  exact r.unapp.unapp
+
+theorem unbox_eq {c : Closure} {t : Spec.Term} (h : Related w c t) :
+    Related w (Order.unbox c) (byteVal t) := by
+  have empty : Locals w #[] (fun _ => .stuck) :=
+    ⟨fun _ _ _ => rfl, by simp [local?_eq]⟩
+  have l := empty.push h
+  exact Related.expr (e := .proj ``Fin 0 (.proj ``BitVec 0 (.proj ``UInt8 0 (.bvar 0)))) l.closed l.bound
 
 abbrev Ordered (ctx : Context) (name : Name) (arity : Nat) (args : List Spec.Term) : Job :=
   fun n => Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity args
@@ -80,15 +135,10 @@ theorem sim_numbers {cx cy : Closure} {ty a b : Spec.Term}
     (x := .stuck) (t := .stuck) (fun _ _ => rfl) (fun _ _ => rfl)
     (fun _ _ => rfl) (fun _ _ => rfl)
   refine .done (.ctor .nil) ?_
-  have step := fun {v h} => run_ok (ctx := ctx) (v := v) (h := h) (p := Order.start) hs
-    (order_holds hx hy hb)
-  by_cases lt : m.val < n.val
-  · simp only [lt, decide_true, beq_eq_false_iff_ne.mpr (Nat.ne_of_lt lt), ↓reduceIte] at step ⊢
-    exact (step (v := .ctor ``Ordering.lt []) hlt ⟨0,fun _ _ => rfl⟩).unapp.unapp.unapp.unapp.constant
-  · simp only [lt, decide_false, ↓reduceIte] at step ⊢
-    cases he : (m.val == n.val) <;> rw [he] at step
-    · exact (step (v := .ctor ``Ordering.gt []) hgt ⟨0,fun _ _ => rfl⟩).unapp.unapp.unapp.unapp.constant
-    · exact (step (v := .ctor ``Ordering.eq []) heq ⟨0,fun _ _ => rfl⟩).unapp.unapp.unapp.unapp.constant
+  rw [Number.fits_eq, Number.val_succ, decide_eq_true_eq] at hb
+  have r := order_result (x := .hole 1) (y := .hole 2) (u := .hole 1) (v := .hole 2)
+    hs hx hy hx hy hb hlt heq hgt
+  exact r.unapp.unapp.unapp.unapp.constant
 
 theorem method_eq {self f : Closure} {s : Spec.Term} (h : Related w self s)
     (e : Order.method? self = some f) :
@@ -180,7 +230,8 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
     {fallback : Args → Action} (hm : Order.check ctx name arity)
     (args : ArgsRel w cs ts)
     (slow : ∀ {ds us}, ArgsRel w ds us → Sim ctx w (fallback ds) (Ordered ctx name arity us)) :
-    Sim ctx w (Order.apply ctx (checkedNatLiteral ctx) (name == ``compareOn) fallback cs)
+    Sim ctx w (Order.apply ctx (checkedNatLiteral ctx) (name == ``compareOn)
+      (Thunk.mk fun _ => Order.checkByte ctx) fallback cs)
       (Ordered ctx name arity ts) := by
   simp only [Order.check, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hm
   obtain ⟨⟨⟨⟨cases',hk⟩,hlt⟩,heq⟩,hgt⟩ := hm
@@ -199,7 +250,8 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
   have original := slow args
   rcases cases' with ⟨⟨⟨⟨⟨rfl,rfl⟩,hw⟩,hl⟩,hg⟩,hr⟩ | ⟨rfl,rfl⟩
   · have direct : ∀ {a s x y t u v z}, Related w a t → Related w s u → Related w x v → Related w y z →
-        Sim ctx w (Order.direct ctx (checkedNatLiteral ctx) fallback a s x y)
+        Sim ctx w (Order.direct ctx (checkedNatLiteral ctx)
+          (Thunk.mk fun _ => Order.checkByte ctx) fallback a s x y)
           (Ordered ctx ``Ord.compare 1 [t,u,v,z]) := by
       intro _ _ _ _ _ _ _ _ ha hs hx hy
       unfold Order.direct
@@ -207,6 +259,19 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
       · rename_i h
         rw [baseInstance_eq hs h]
         exact sim_numbers hlt heq hgt ha.closed hx hy
+      split
+      · rename_i h
+        rw [Bool.and_eq_true] at h
+        rw [baseInstance_eq hs h.1]
+        refine .operand (unbox_eq hx) ?_
+        intro u m g hm
+        refine .operand ((unbox_eq hy).ext g) ?_
+        intro _ n _ hn
+        unfold Order.compare
+        split <;> try exact .stuck
+        rename_i hb
+        rw [Number.fits_eq, Number.val_succ, decide_eq_true_eq] at hb
+        exact .done (.ctor .nil) (byte_order h.2 ha.closed hx.closed hy.closed hm hn hb).unapp.unapp.constant
       split <;> try exact slow (.cons ha (.cons hs (.cons hx (.cons hy .nil))))
       rename_i e
       obtain ⟨_,_,_,hc,hd,hf,hself⟩ := key_eq hs hr e

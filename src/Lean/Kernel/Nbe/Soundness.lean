@@ -8,6 +8,7 @@ module
 prelude
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.ByteFoldProofs
+import all Lean.Kernel.Nbe.ByteLexProofs
 import all Lean.Kernel.Nbe.FormulaProofs
 public import Lean.Kernel.NbeProofs
 public import Lean.Kernel.Nbe.Spec
@@ -153,6 +154,8 @@ theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : Args
   · exact sim_sum hw (by assumption) args (sim_ordinary name arity args)
   split
   · exact sim_decideList hw (by assumption) args (sim_ordinary name arity args)
+  split
+  · exact ByteLexProof.sim (by assumption) args (fun _ e => sim_ordinary name arity (args.ext e))
   split
   · exact sim_text (by assumption) args (sim_ordinary name arity args)
   split

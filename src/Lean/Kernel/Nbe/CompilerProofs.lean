@@ -155,6 +155,8 @@ theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
   split
   · simp only [Code.run, he]
   split
+  · simp only [Code.run, he]
+  split
   · rfl
   split
   · rfl

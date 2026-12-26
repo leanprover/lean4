@@ -86,10 +86,11 @@ inductive Code (ctx : Context) where
   | merge (pairs : Bool) (fallback : Args → Action)
   | sum (fallback : Args → Action)
   | decideList (fallback : Args → Action)
+  | byteLex (checked : Thunk Bool) (fallback : Args → Action)
   | text (fallback : Args → Action)
   | elem (fallback : Args → Action)
   | equal (packed : Bool) (fallback : Args → Action)
-  | order (checked keys : Bool) (fallback : Args → Action)
+  | order (checked keys : Bool) (bytes : Thunk Bool) (fallback : Args → Action)
   | numeric (plan : Numeric.Plan) (fallback : Args → Action)
   | method (m : Method) (fallback : Args → Action)
   | loop (op : Derive.Loop) (fallback : Args → Action)
@@ -118,10 +119,11 @@ inductive Code (ctx : Context) where
   | .merge pairs fallback => Machine.merge ctx pairs fallback args
   | .sum fallback => Machine.sum ctx fallback args
   | .decideList fallback => Machine.decideList fallback args
+  | .byteLex checked fallback => ByteLex.apply checked fallback args
   | .text fallback => Text.apply fallback args
   | .elem fallback => Machine.elem ctx fallback args
   | .equal packed fallback => Machine.equal packed fallback args
-  | .order checked keys fallback => Order.apply ctx checked keys fallback args
+  | .order checked keys bytes fallback => Order.apply ctx checked keys bytes fallback args
   | .numeric plan fallback => plan.run ctx fallback args
   | .method m fallback => m.run fallback args
   | .loop op fallback => startLoop ctx op fallback args
@@ -210,6 +212,9 @@ def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
   else
   if Derive.NatSum.check ctx.env ctx.maxBytes name arity then .sum (ordinary ctx name arity) else
   if Derive.DecideList.check ctx.env ctx.maxBytes name arity then .decideList (ordinary ctx name arity) else
+  if name == ``List.compareLex && arity == 1 then
+    .byteLex (Thunk.mk fun _ => ByteLex.check ctx) (compileOrdinary ctx name arity).run
+  else
   if Text.check ctx name arity then .text (compileOrdinary ctx name arity).run else
   if Derive.Elem.check ctx.env ctx.maxBytes name arity then .elem (ordinary ctx name arity) else
   if Derive.Equal.check ctx.env ctx.maxBytes name arity then
@@ -222,7 +227,8 @@ def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
     | some m => .method m (compileOrdinary ctx name arity).run
     | none =>
       if Order.check ctx name arity then
-        .order (checkedNatLiteral ctx) (name == ``compareOn) (compileOrdinary ctx name arity).run
+        .order (checkedNatLiteral ctx) (name == ``compareOn) (Thunk.mk fun _ => Order.checkByte ctx)
+          (compileOrdinary ctx name arity).run
       else
       if let some plan := ByteFold.compile? ctx name arity then .byteFold plan (ordinary ctx name arity) else
       match Numeric.compile? ctx name arity with

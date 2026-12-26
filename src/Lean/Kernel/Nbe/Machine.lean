@@ -633,10 +633,12 @@ def start :=
   Pattern.app (.app (.app (.app (.const ``Ord.compare 1) (.hole 0))
     (.const ``instOrdNat 0)) (.hole 1)) (.hole 2)
 
-def test (lt eq : Bool) : Case :=
-  [⟨.op ``Nat.ble [.app (.const ``Nat.succ 0) (.hole 1), .hole 2],
+def testWith (x y u v : Pattern) (lt eq : Bool) : Case :=
+  [⟨.op ``Nat.ble [.app (.const ``Nat.succ 0) x,y],
     if lt then ``Bool.true else ``Bool.false, []⟩,
-   ⟨.op ``Nat.beq [.hole 1, .hole 2], if eq then ``Bool.true else ``Bool.false, []⟩]
+   ⟨.op ``Nat.beq [u,v], if eq then ``Bool.true else ``Bool.false, []⟩]
+
+def test := testWith (.hole 1) (.hole 2) (.hole 1) (.hole 2)
 
 def wrapped : Pattern :=
   let f := Pattern.app (.app (.const ``Ord.compare 1) (.hole 5)) (.hole 4)
@@ -681,6 +683,29 @@ def compare (ctx : Context) (a b : Number) : Action :=
 def numbers (ctx : Context) (checked : Bool) (x y : Closure) : Action :=
   operand ctx checked x fun a => operand ctx checked y fun b => compare ctx a b
 
+def byteValue (x : Pattern) : Pattern := .proj ``Fin 0 (.proj ``BitVec 0 (.proj ``UInt8 0 x))
+
+def byteStart : Pattern :=
+  .app (.app (.app (.app (.const ``Ord.compare 1) (.hole 0))
+    (.const ``UInt8.instOrd 0)) (.hole 1)) (.hole 2)
+
+-- The less-than and equality tests use different definitions to access the same fields.
+def checkByte (ctx : Context) : Bool := Id.run do
+  let eval := run ctx.env ctx.maxBytes
+  let some (.test ``Nat.ble [.app (.const ``Nat.succ 0) x,y]) := eval [] byteStart | return false
+  let lt : Assumption := ⟨.op ``Nat.ble [.app (.const ``Nat.succ 0) x,y], ``Bool.false, []⟩
+  let some (.test ``Nat.beq [u,v]) := eval [lt] byteStart | return false
+  let branch := testWith x y u v
+  return decide (eval [] x = some (.jump (byteValue (.hole 1)))) &&
+    decide (eval [] y = some (.jump (byteValue (.hole 2)))) &&
+    decide (eval [] u = some (.jump (byteValue (.hole 1)))) &&
+    decide (eval [] v = some (.jump (byteValue (.hole 2)))) &&
+    decide (eval (branch true false) byteStart = some (.ctor ``Ordering.lt [])) &&
+    decide (eval (branch false true) byteStart = some (.ctor ``Ordering.eq [])) &&
+    decide (eval (branch false false) byteStart = some (.ctor ``Ordering.gt []))
+
+def unbox (x : Closure) : Closure := .mk (.proj ``Fin 0 (.proj ``BitVec 0 (.proj ``UInt8 0 (.bvar 0)))) #[x]
+
 def method? : Closure → Option Closure
   | .mk (.app (.app (.const ``Ord.mk [_]) _) f) ls
   | .thunk _ (.app (.app (.const ``Ord.mk [_]) _) f) ls => some (close f ls)
@@ -713,14 +738,16 @@ def key? (ctx : Context) : Closure → Option Closure
   | .mk (.const name []) _ | .thunk _ (.const name []) _ => lookupKey? ctx name
   | _ => none
 
-def direct (ctx : Context) (checked : Bool) (fallback : Args → Action)
+def direct (ctx : Context) (checked : Bool) (bytes : Thunk Bool) (fallback : Args → Action)
     (ty self x y : Closure) : Action :=
   if baseInstance ``instOrdNat self then numbers ctx checked x y else
+  if baseInstance ``UInt8.instOrd self && bytes.get then numbers ctx checked (unbox x) (unbox y) else
   match key? ctx self with
   | some f => keys ctx checked f x y
   | none => fallback [ty,self,x,y]
 
-def apply (ctx : Context) (checked keys : Bool) (fallback : Args → Action) (args : Args) : Action :=
+def apply (ctx : Context) (checked keys : Bool) (bytes : Thunk Bool)
+    (fallback : Args → Action) (args : Args) : Action :=
   if keys then
     match args with
     | [_,_,self,f,x,y] =>
@@ -732,11 +759,98 @@ def apply (ctx : Context) (checked keys : Bool) (fallback : Args → Action) (ar
     match args with
     | [ty,self,x,y] =>
       match (method? self).bind unwrap? with
-      | some (t,i) => direct ctx checked fallback t i x y
-      | none => direct ctx checked fallback ty self x y
+      | some (t,i) => direct ctx checked bytes fallback t i x y
+      | none => direct ctx checked bytes fallback ty self x y
     | _ => fallback args
 
 end Order
+
+namespace ByteLex
+open Derive Derive.Equal
+
+def start : Pattern :=
+  .app (.app (.app (.app (.const ``List.compareLex 1) (.hole 0)) (.hole 1)) (.hole 2)) (.hole 3)
+
+def both (result : Name) : Case :=
+  [leftCons, rightCons, ⟨.call 1 [.hole 4,.hole 5], result, []⟩]
+
+def step (ctx : Context) (p tail : Pattern) : Bool :=
+  let eval := run ctx.env ctx.maxBytes
+  decide (eval [leftNil,rightNil] p = some (.ctor ``Ordering.eq [])) &&
+  decide (eval [leftNil,rightCons] p = some (.ctor ``Ordering.lt [])) &&
+  decide (eval [leftCons,rightNil] p = some (.ctor ``Ordering.gt [])) &&
+  decide (eval (both ``Ordering.lt) p = some (.ctor ``Ordering.lt [])) &&
+  decide (eval (both ``Ordering.gt) p = some (.ctor ``Ordering.gt [])) &&
+  decide (eval (both ``Ordering.eq) p = some (.jump tail))
+
+def check (ctx : Context) : Bool :=
+  Order.checkByte ctx &&
+  ByteData.byte ctx (Order.byteValue (.app (.const ``UInt8.ofNat 0) (.hole 3))) &&
+  match run ctx.env ctx.maxBytes (both ``Ordering.eq) start with
+  | some (.jump t) =>
+    let body := t.replace rename
+    let tail := body.replace update
+    step ctx start tail && step ctx body tail
+  | _ => false
+
+-- Forcing the initial list exposes a head and a packed tail. Check the head
+-- separately since it need not have come from the same buffer as the tail.
+inductive View where
+  | nil
+  | cons (n : Nat) (buf : ByteArray) (i : Nat)
+
+def view? : Value → Option View
+  | .ctor ``List.nil [] => some .nil
+  | .ctor ``List.cons [.thunk _ (.app (.const ``UInt8.ofNat []) (.lit (.natVal n))) _, .byteList b i] =>
+    some (.cons (n % 256) b i)
+  | _ => none
+
+abbrev Next := ByteArray → Nat → ByteArray → Nat → Action
+
+@[inline] def compareHeads (next : Next) : View → View → Action
+  | .nil, .nil => .done (.ctor ``Ordering.eq [])
+  | .nil, .cons .. => .done (.ctor ``Ordering.lt [])
+  | .cons .., .nil => .done (.ctor ``Ordering.gt [])
+  | .cons x a i, .cons y b j =>
+    if x < y then .done (.ctor ``Ordering.lt [])
+    else if x == y then next a i b j
+    else .done (.ctor ``Ordering.gt [])
+
+@[inline] def advance (a : ByteArray) (i : Nat) (b : ByteArray) (j : Nat) (next : Next) : Action :=
+  if h : i < a.size then
+    if k : j < b.size then
+      compareHeads next (.cons a[i].toNat a (i+1)) (.cons b[j].toNat b (j+1))
+    else .done (.ctor ``Ordering.gt [])
+  else if j < b.size then .done (.ctor ``Ordering.lt []) else .done (.ctor ``Ordering.eq [])
+
+-- Pass the buffers and offsets directly around the loop. Yield periodically
+-- so long common prefixes still consume fuel and allow interruption.
+def scan : Nat → Next
+  | 0, _, _, _, _ => .stuck
+  | fuel+1, a, i, b, j =>
+    advance a i b j fun u m v n =>
+      if fuel % 256 == 0 then .delay (.nat (.lit 0)) fun _ => scan fuel u m v n
+      else scan fuel u m v n
+
+def tails (a : ByteArray) (i : Nat) (b : ByteArray) (j : Nat) : Action :=
+  scan (a.size - i + 1) a i b j
+
+def apply (checked : Thunk Bool) (fallback : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,cmp,x,y] =>
+    match Order.unwrap? cmp with
+    | none => fallback args
+    | some (_,inst) =>
+      if baseInstance ``UInt8.instOrd inst && checked.get then
+        .force x fun vx => match view? vx with
+          | none => fallback args
+          | some a => .force y fun vy => match view? vy with
+            | none => fallback args
+            | some b => compareHeads tails a b
+      else fallback args
+  | _ => fallback args
+
+end ByteLex
 
 def natZero : Closure → Bool
   | .mk e _ | .thunk _ e _ => small 6 e && same e Derive.NatSum.zero
@@ -1052,6 +1166,9 @@ def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
   else
   if Derive.NatSum.check ctx.env ctx.maxBytes n arity then sum ctx (ordinary ctx n arity) args else
   if Derive.DecideList.check ctx.env ctx.maxBytes n arity then decideList (ordinary ctx n arity) args else
+  if n == ``List.compareLex && arity == 1 then
+    ByteLex.apply (Thunk.mk fun _ => ByteLex.check ctx) (ordinary ctx n arity) args
+  else
   if Text.check ctx n arity then Text.apply (ordinary ctx n arity) args else
   if Derive.Elem.check ctx.env ctx.maxBytes n arity then elem ctx (ordinary ctx n arity) args else
   if Derive.Equal.check ctx.env ctx.maxBytes n arity then
@@ -1064,7 +1181,7 @@ def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
     | some m => m.run (ordinary ctx n arity) args
     | none =>
       if Order.check ctx n arity then Order.apply ctx (checkedNatLiteral ctx)
-        (n == ``compareOn) (ordinary ctx n arity) args else
+        (n == ``compareOn) (Thunk.mk fun _ => Order.checkByte ctx) (ordinary ctx n arity) args else
       if let some plan := ByteFold.compile? ctx n arity then plan.run ctx (ordinary ctx n arity) args else
       match Numeric.compile? ctx n arity with
       | some code => code.run ctx (ordinary ctx n arity) args

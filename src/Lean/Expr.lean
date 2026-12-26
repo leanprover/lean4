@@ -1282,15 +1282,9 @@ private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr
 @[inline] def getAppRevArgs (e : Expr) : Array Expr :=
   if e.isApp then getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs) else #[]
 
-@[specialize] def withAppAux (k : Expr → Array Expr → α) : Expr → Array Expr → Nat → α
-  | app f a, as, i => withAppAux k f (as.set! i a) (i-1)
-  | f,       as, _ => k f as
-
 /-- Given `e = f a₁ a₂ ... aₙ`, returns `k f #[a₁, ..., aₙ]`. -/
 @[inline] def withApp (e : Expr) (k : Expr → Array Expr → α) : α :=
-  let dummy := mkSort Level.zero
-  let nargs := e.getAppNumArgs
-  withAppAux k e (.replicate nargs dummy) (nargs-1)
+  k e.getAppFn e.getAppArgs
 
 /-- Return the function (name) and arguments of an application. -/
 def getAppFnArgs (e : Expr) : Name × Array Expr :=

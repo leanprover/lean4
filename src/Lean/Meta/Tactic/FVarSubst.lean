@@ -67,12 +67,24 @@ def domain (s : FVarSubst) : List FVarId :=
 def any (p : FVarId → Expr → Bool) (s : FVarSubst) : Bool :=
   s.map.any p
 
+private def affects (s t : FVarSubst) : Bool :=
+  t.any fun _ e => e.hasLooseBVars || e.hasAnyFVar s.contains
+
 /--
 Constructs a substitution consisting of `s` followed by `t`.
 This satisfies `(s.append t).apply e = t.apply (s.apply e)`
 -/
 def append (s t : FVarSubst) : FVarSubst :=
-  s.1.foldl (fun s' k v => s'.insert k (t.apply v)) t
+  match s.map with
+  | .nil => t
+  | .cons k v .nil => if t.isEmpty then s else t.insert k (t.apply v)
+  | _ =>
+    if s.affects t || s.affects s then
+      s.map.foldl (fun r k v => r.insert k (t.apply v)) t
+    else
+      -- No key of `s` occurs in any value, including those produced by applying `t`.
+      s.map.foldl (fun r k v =>
+        if r.contains k then r else { map := r.map.insertNew k (t.apply v) }) t
 
 end FVarSubst
 end Meta

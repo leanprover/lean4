@@ -128,7 +128,7 @@ class instantiate_level_params_fn {
             b_obj_arg ps = m_ps;
             b_obj_arg us = m_us;
             while (!lean_is_scalar(ps) && !lean_is_scalar(us)) {
-                if (lean_name_eq(lean_ctor_get(ps, 0), param_id(l).raw()))
+                if (lean_name_eq_fast(lean_ctor_get(ps, 0), param_id(l).raw()))
                     return level(lean_ctor_get(us, 0), true);
                 ps = lean_ctor_get(ps, 1);
                 us = lean_ctor_get(us, 1);

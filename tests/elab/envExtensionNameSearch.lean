@@ -52,3 +52,9 @@ private def checkSearches (entries : Array (Name × Nat)) (queries : Array Name)
   for size in #[127, 128, 129, 255, 256, 257, 1023, 1024, 1025] do
     checkSearches ((Array.range size).map fun i => (.num `large i, i))
       #[.num `large 0, .num `large (size / 2), .num `large (size - 1), .num `large size]
+  -- Large numeric components can have equal hashes without being equal.
+  let colliding := (Array.range 32).map fun i => Name.num `prefix (2^64 + i)
+  let nested := colliding.map fun n => Name.str n "suffix"
+  let queries := colliding ++ nested
+  for size in [1, 2, 3, 15, 16, 31, 32, 63, 64] do
+    checkSearches ((queries.take size).mapIdx fun i n => (n, i)) queries

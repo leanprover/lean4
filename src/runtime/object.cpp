@@ -2034,14 +2034,13 @@ extern "C" LEAN_EXPORT bool lean_byte_array_lt(object * a1, object * a2) {
 
 // Constructor indices of `Ordering`: lt = 0, eq = 1, gt = 2.
 extern "C" LEAN_EXPORT uint8_t lean_string_compare(b_obj_arg s1, b_obj_arg s2) {
-    size_t sz1 = lean_string_size(s1) - 1; // ignore null char in the end
-    size_t sz2 = lean_string_size(s2) - 1; // ignore null char in the end
-    int r      = std::memcmp(lean_string_cstr(s1), lean_string_cstr(s2), std::min(sz1, sz2));
+    if (s1 == s2) return 1;
+    size_t sz1 = lean_string_size(s1);
+    size_t sz2 = lean_string_size(s2);
+    int r = std::memcmp(lean_string_cstr(s1), lean_string_cstr(s2), std::min(sz1, sz2) - 1);
     if (r < 0) return 0;
     if (r > 0) return 2;
-    if (sz1 < sz2) return 0;
-    if (sz1 > sz2) return 2;
-    return 1;
+    return 1 + (sz1 > sz2) - (sz1 < sz2);
 }
 
 extern "C" LEAN_EXPORT uint8_t lean_byte_array_compare(b_obj_arg a1, b_obj_arg a2) {
@@ -2689,22 +2688,44 @@ extern "C" LEAN_EXPORT object * lean_array_push(obj_arg a, obj_arg v) {
 // Name primitives
 
 extern "C" LEAN_EXPORT uint8 lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) {
-    if (n1 == n2)
-        return true;
-    if (lean_is_scalar(n1) != lean_is_scalar(n2) || lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
-        return false;
+    return lean_name_eq_fast(n1, n2);
+}
+
+// Fixed-size string comparisons let the short-component loop compile without calls.
+// Switch to the general loop at most once, for a long string or numeric comparison.
+template<bool small>
+static uint8 name_eq_loop(b_lean_obj_arg n1, b_lean_obj_arg n2) {
     while (true) {
         lean_assert(!lean_is_scalar(n1));
         lean_assert(!lean_is_scalar(n2));
         lean_assert(n1 && n2);
         if (lean_ptr_tag(n1) != lean_ptr_tag(n2))
             return false;
-        if (lean_ptr_tag(n1) == 1) {
-            if (!lean_string_eq(lean_ctor_get(n1, 1), lean_ctor_get(n2, 1)))
+        object * x = lean_ctor_get(n1, 1);
+        object * y = lean_ctor_get(n2, 1);
+        if (x != y) {
+            if constexpr (small) {
+                if (lean_ptr_tag(n1) != 1)
+                    return name_eq_loop<false>(n1, n2);
+                size_t n = lean_string_size(x);
+                if (n != lean_string_size(y))
+                    return false;
+                if (n > 17) {
+                    if (n > 33)
+                        return name_eq_loop<false>(n1, n2);
+                    // The last 16 bytes of the payload end just before the common terminator.
+                    char const * a = lean_string_cstr(x);
+                    char const * b = lean_string_cstr(y);
+                    bool first = std::memcmp(a, b, 16) == 0;
+                    bool last = std::memcmp(a + (n - 17), b + (n - 17), 16) == 0;
+                    if (!first || !last)
+                        return false;
+                } else if (!lean_string_eq_cold(x, y)) {
+                    return false;
+                }
+            } else if (!(lean_ptr_tag(n1) == 1 ? lean_string_eq(x, y) : lean_nat_eq(x, y))) {
                 return false;
-        } else {
-            if (!lean_nat_eq(lean_ctor_get(n1, 1), lean_ctor_get(n2, 1)))
-                return false;
+            }
         }
         n1 = lean_ctor_get(n1, 0);
         n2 = lean_ctor_get(n2, 0);
@@ -2712,12 +2733,11 @@ extern "C" LEAN_EXPORT uint8 lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) 
             return true;
         if (lean_is_scalar(n1) != lean_is_scalar(n2))
             return false;
-        /*
-        // The `return false` in the following `if` is seldom reached.
-        if (lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
-            return false;
-        */
     }
+}
+
+extern "C" LEAN_EXPORT uint8 lean_name_eq_cold(b_lean_obj_arg n1, b_lean_obj_arg n2) {
+    return name_eq_loop<true>(n1, n2);
 }
 
 // =======================================

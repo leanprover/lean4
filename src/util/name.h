@@ -32,7 +32,7 @@ enum class name_kind { ANONYMOUS, STRING, NUMERAL };
 class LEAN_EXPORT name : public object_ref {
 public:
     /* Low level primitives */
-    static bool eq(b_obj_arg n1, b_obj_arg n2) { return lean_name_eq(n1, n2); }
+    static bool eq(b_obj_arg n1, b_obj_arg n2) { return lean_name_eq_fast(n1, n2); }
     static name_kind kind(object * o) { return static_cast<name_kind>(obj_tag(o)); }
     static bool is_anonymous(object * o) { return is_scalar(o); }
     static object * get_prefix(object * o) { return cnstr_get(o, 0); }

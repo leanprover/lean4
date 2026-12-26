@@ -190,7 +190,7 @@ static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache &
             // entries are only inserted at the window's first empty slot, so stop searching
             break;
         }
-        if (e->m_root == root && lean_name_eq(e->m_key, n)) {
+        if (e->m_root == root && lean_name_eq_fast(e->m_key, n)) {
             if (idx_only)
                 return mod_idx_of(e->m_val);
             // the value is pinned by the entry and multi-threaded

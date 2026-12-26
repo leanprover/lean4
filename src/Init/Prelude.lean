@@ -5016,7 +5016,7 @@ abbrev mkSimple (s : String) : Name :=
   .str (.str (.str (.str (.str (.str (.str (.str .anonymous s₁) s₂) s₃) s₄) s₅) s₆) s₇) s₈
 
 /-- (Boolean) equality comparator for names. -/
-@[extern "lean_name_eq"]
+@[extern "lean_name_eq_fast"]
 protected def beq : (@& Name) → (@& Name) → Bool
   | anonymous, anonymous => true
   | str p₁ s₁, str p₂ s₂ => and (BEq.beq s₁ s₂) (Name.beq p₁ p₂)

@@ -3788,10 +3788,19 @@ static inline size_t lean_ptr_addr(b_lean_obj_arg a) { return (size_t)a; }
 
 /* Name primitives */
 LEAN_EXPORT uint8_t lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2);
+LEAN_EXPORT uint8_t lean_name_eq_cold(b_lean_obj_arg n1, b_lean_obj_arg n2);
 
 static inline uint64_t lean_name_hash_ptr(b_lean_obj_arg n) {
     assert(!lean_is_scalar(n));
     return lean_ctor_get_uint64(n, sizeof(lean_object*)*2);
+}
+
+static inline uint8_t lean_name_eq_fast(b_lean_obj_arg n1, b_lean_obj_arg n2) {
+    if (n1 == n2) return true;
+    // The only scalar name is anonymous.
+    if (lean_is_scalar(n1) != lean_is_scalar(n2) || lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
+        return false;
+    return lean_name_eq_cold(n1, n2);
 }
 
 static inline uint64_t lean_name_hash(b_lean_obj_arg n) {

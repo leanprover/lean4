@@ -1245,15 +1245,19 @@ def getBoundedAppFn : (maxArgs : Nat) → Expr → Expr
   | maxArgs' + 1, .app f _ => getBoundedAppFn maxArgs' f
   | _, e => e
 
-private def getAppArgsAux : Expr → Array Expr → Nat → Array Expr
-  | app f a, as, i => getAppArgsAux f (as.set! i a) (i-1)
-  | _,       as, _ => as
+/--
+Collects the arguments of an application into an array with capacity `cap`.
+
+The array is created at the head of the application, not passed as an accumulator. An accumulator
+would be inferred as borrowed, and every `push` would then copy the array.
+-/
+private def getAppArgsAux (cap : @& Nat) : (@& Expr) → Array Expr
+  | app f a => (getAppArgsAux cap f).push a
+  | _       => .emptyWithCapacity cap
 
 /-- Given `f a₁ a₂ ... aₙ`, returns `#[a₁, ..., aₙ]` -/
 @[inline] def getAppArgs (e : Expr) : Array Expr :=
-  let dummy := mkSort Level.zero
-  let nargs := e.getAppNumArgs
-  getAppArgsAux e (.replicate nargs dummy) (nargs-1)
+  if e.isApp then getAppArgsAux e.getAppNumArgs e else #[]
 
 private def getBoundedAppArgsAux : Expr → Array Expr → Nat → Array Expr
   | app f a, as, i + 1 => getBoundedAppArgsAux f (as.set! i a) i
@@ -1270,13 +1274,13 @@ where `k` is minimal such that the size of this array is at most `maxArgs`.
   let nargs := min maxArgs e.getAppNumArgs
   getBoundedAppArgsAux e (.replicate nargs dummy) nargs
 
-private def getAppRevArgsAux : Expr → Array Expr → Array Expr
+private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr
   | app f a, as => getAppRevArgsAux f (as.push a)
   | _,       as => as
 
 /-- Same as `getAppArgs` but reverse the output array. -/
 @[inline] def getAppRevArgs (e : Expr) : Array Expr :=
-  getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs)
+  if e.isApp then getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs) else #[]
 
 @[specialize] def withAppAux (k : Expr → Array Expr → α) : Expr → Array Expr → Nat → α
   | app f a, as, i => withAppAux k f (as.set! i a) (i-1)

@@ -1212,9 +1212,42 @@ def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Actio
     else .force c k
   | _ => .force c k
 
+-- Only build a binding when the closed application fits in a fixed cache key.
+@[noinline] def closedCall? (e : Expr) (locals : Array Closure) : Option Expr :=
+  match closeSmall? locals 6 e with
+  | some g => if small 6 g then some g else none
+  | none => none
+
+-- In `xs.any (fun x => f x)`, the call `f x` has no binding of its own.
+-- Substitute the argument into the callback body so that this case and
+-- `xs.any f` use the same key. Bound the work on unsuccessful attempts.
+@[noinline] def callback? (locals : Array Closure) (i j : Nat) : Option Expr :=
+  match local? locals i, local? locals j with
+  | some (.mk (.lam _ _ b _) xs), some x =>
+    if b.isApp && b.approxDepth ≤ 4 then closedCall? b (xs.push x) else none
+  | _, _ => closedCall? (.app (.bvar i) (.bvar j)) locals
+
+@[inline] def shareApp? (e : Expr) (locals : Array Closure) (noArgs : Bool) : Option Expr :=
+  if !noArgs then none else
+  match e with
+  | .app (.bvar i) (.bvar j) => callback? locals i j
+  | .app (.app (.bvar _) (.bvar _)) (.bvar i) =>
+    match local? locals i with
+    | some (.thunk _ _ xs) => if xs.isEmpty then closedCall? e locals else none
+    | _ => none
+  | .app (.app _ (.bvar _)) (.const ..) => closedCall? e locals
+  | _ => none
+
+-- On a miss we enter the closed application with empty locals.
+@[inline] def demandCall (e : Expr) : Action :=
+  bindArg (.mk e #[]) fun v => .force v .done
+
 def enter (ctx : Context) (e : Expr) (locals : Array Closure) (args : Args) : Action :=
   match e with
-  | .app f a => bindArg (close a locals) fun x => enter ctx f locals (x :: args)
+  | .app f a =>
+    match shareApp? e locals args.isEmpty with
+    | some g => demandCall g
+    | none => bindArg (close a locals) fun x => enter ctx f locals (x :: args)
   | .lam _ _ body _ => match args with
     | x :: xs => enter ctx body (locals.push x) xs
     | [] => .stuck
@@ -1314,6 +1347,7 @@ inductive Hint where
     if window size = 0 then reservedSlots size + k % (size - reservedSlots size)
     else reservedSlots size + initialSlots + (k.toUInt32 % UInt32.ofNat recentSlots).toNat
   -- The low word suffices for the small table and avoids allocating a large Nat.
+  | .projected t => (hash t).toUInt32.toNat % max 1 (applicationSlots size)
   | .app f _ arg => (mixHash f.hash arg.hash).toUInt32.toNat % max 1 (applicationSlots size)
   | .fixed e _ =>
     let n := reservedSlots size
@@ -1323,10 +1357,10 @@ inductive Hint where
 
 @[inline] def direct (size : Nat) (key : Key) (v : Value) : Bool :=
   match v with
-  | .app .. | .empty | .saved .. | .recent .. | .fixed .. => false
+  | .projected .. | .app .. | .empty | .saved .. | .recent .. | .fixed .. => false
   | _ => match key with
     | .fresh i => i < dynamicSlots size
-    | .app .. | .fixed .. | .recent .. => false
+    | .app .. | .fixed .. | .recent .. | .projected .. => false
 
 -- Store the payload of the key in the cache marker itself.
 @[inline] def box (k : Key) (v : Value) :=
@@ -1335,6 +1369,7 @@ inductive Hint where
   | .recent i => Value.recent i v
   | .app f h x => Value.app f h x v
   | .fixed e h => Value.fixed e h v
+  | .projected t => Value.projected t v
 
 @[inline] def Value.entry (size : Nat) (key : Key) (v : Value) :=
   if direct size key v then v else box key v
@@ -1344,6 +1379,7 @@ inductive Hint where
   | .saved i v => if k == .fresh i && !direct size k v then some v else none
   | .recent i v => if k == .recent i then some v else none
   | .app f h x v => if k == .app f h x then some v else none
+  | .projected t v => if k == .projected t then some v else none
   | .fixed e h v => if k == .fixed e h then some v else none
   | v => if direct size k v then some v else none
 

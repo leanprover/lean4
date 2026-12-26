@@ -183,13 +183,16 @@ def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
     (h : n ≤ limit) : Block ctx limit :=
   match e with
   | .app f a =>
-    let (fresh, x) := capture a locals next
-    if fresh then
-      if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
-      match n with
-      | 0 => ⟨0, next, .stuck, table, h⟩
-      | n+1 => dispatchSpine ctx table f locals (pending.push x) args n (next+1) (Nat.le_of_succ_le h)
-    else dispatchSpine ctx table f locals (pending.push x) args n next h
+    match shareApp? e locals (pending.isEmpty && args.isEmpty) with
+    | some g => ⟨n, next, demandCall g, table, h⟩
+    | none =>
+      let (fresh, x) := capture a locals next
+      if fresh then
+        if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
+        match n with
+        | 0 => ⟨0, next, .stuck, table, h⟩
+        | n+1 => dispatchSpine ctx table f locals (pending.push x) args n (next+1) (Nat.le_of_succ_le h)
+      else dispatchSpine ctx table f locals (pending.push x) args n next h
   | .letE _ _ v b _ =>
     let (fresh, x) := capture v locals next
     if fresh then
@@ -252,7 +255,7 @@ def initial (size : Nat) : Cache := Array.replicate (min size (fixedSlots + 512)
   match key with
   | .fresh i => readDynamic size xs i
   | .fixed e ok => readFixed size xs e ok
-  | .app .. | .recent _ => read size xs key
+  | .app .. | .projected .. | .recent _ => read size xs key
 
 -- Fill in place so the new slots do not require a separate temporary array.
 def fill (xs : Cache) : Nat → Cache

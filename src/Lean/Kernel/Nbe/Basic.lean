@@ -53,15 +53,39 @@ theorem same_refl {e : Expr} {n : Nat} (h : small n e) : same e e = true := by
 @[inline] def matchesExpr (e f : Expr) (ok : small 6 e) : Bool :=
   withPtrEq e f (fun _ => same e f) fun h => h ▸ same_refl ok
 
+-- Keep a closed subexpression in the key without copying its tree.
+structure ClosedArg where
+  expr : Expr
+  ok : small 8 expr
+
+instance : Hashable ClosedArg := ⟨fun a => a.expr.hash⟩
+
+instance : BEq ClosedArg where
+  beq a b := withPtrEq a.expr b.expr (fun _ => same a.expr b.expr) fun h => h ▸ same_refl a.ok
+
+-- A key for a call through a local function. A reference identifies a
+-- delayed binding, even if its value has been evicted from the cache.
+inductive CallTerm where
+  | ref (id : Nat)
+  | var (i : Nat)
+  | app (f x : CallTerm)
+  | lam (body : CallTerm)
+  | const (name : Name) (arity : Nat)
+  | nat (n : Nat)
+  | closed (a : ClosedArg)
+  deriving BEq, Hashable
+
 inductive Key where
   | fresh (id : Nat)
   | recent (id : Nat)
   | fixed (e : Expr) (ok : small 6 e)
   | app (f : Expr) (ok : small 6 f) (arg : Key)
+  | projected (t : CallTerm)
 
 @[inline] def Key.sameBase : Key → Key → Bool
   | .fresh i, .fresh j | .recent i, .recent j => i == j
   | .fixed e ok, .fixed f _ => matchesExpr e f ok
+  | .projected a, .projected b => a == b
   | _, _ => false
 
 def Key.same : Key → Key → Bool
@@ -77,6 +101,7 @@ def Key.same : Key → Key → Bool
 def Key.hash : Key → UInt64
   | .fresh i | .recent i => i.toUInt64
   | .fixed e _ => e.hash
+  | .projected t => Hashable.hash t
   | .app f _ x => mixHash f.hash x.hash
 
 @[inline] def keyFor (id : Nat) (e : Expr) (empty : Bool) : Key :=
@@ -132,6 +157,7 @@ inductive Value where
   | recent (id : Nat) (v : Value)
   | fixed (e : Expr) (ok : small 6 e) (v : Value)
   | app (f : Expr) (ok : small 6 f) (arg : Key) (v : Value)
+  | projected (t : CallTerm) (v : Value)
 
 inductive Action where
   | stuck
@@ -201,11 +227,46 @@ def closeSmall? (xs : Array Closure) : Nat → Expr → Option Expr
     | _ => .fresh id
   else .fresh id
 
+-- A partial application can have a fresh binding each time it is passed
+-- to a higher-order function. Follow it in function position. For arguments
+-- with captures, use the binding id. Both branches share the node budget.
+def projectCall (xs : Array Closure) (d : Nat) (fnPos : Bool) : Nat → Expr → Option (CallTerm × Nat)
+  | 0, _ => none
+  | n+1, .const name us => some (.const name us.length, n)
+  | n+1, .lit (.natVal m) => some (.nat m, n)
+  | n+1, .lam _ _ b _ => do
+    let (b, r) ← projectCall xs (d+1) true n b
+    return (.lam b, r)
+  | n+1, e@(.app f x) =>
+    if h : !e.hasLooseBVars && e.approxDepth < 8 && small 8 e then
+      some (.closed ⟨e, (Bool.and_eq_true _ _ |>.mp h).2⟩, n)
+    else do
+      let (f, r) ← projectCall xs d true n f
+      let (x, r) ← projectCall xs d false (min n r) x
+      return (.app f x, r)
+  | n+1, .bvar i =>
+    if i < d then some (.var i, n) else
+    match local? xs (i-d) with
+    | some (.mk x ys) => projectCall ys 0 fnPos n x
+    | some (.thunk k x ys) =>
+      if ys.isEmpty || fnPos then projectCall ys 0 fnPos n x else some (.ref k, n)
+    | some (.nat m) => some (.nat m.val, n)
+    | _ => none
+  | _, _ => none
+termination_by n _ => n
+decreasing_by all_goals first | exact Nat.lt_succ_self _ | exact Nat.lt_succ_of_le (Nat.min_le_left ..)
+
+@[noinline] def projectedKey (id : Nat) (e : Expr) (locals : Array Closure) : Key :=
+  match projectCall locals 0 true 384 e with
+  | some (t, _) => .projected t
+  | none => .fresh id
+
 @[inline] def withBindingKey {α : Type} (id : Nat) (e : Expr) (locals : Array Closure)
     (k : Key → α) : α :=
   match e with
   | .app f (.bvar _) =>
     if f.hasLooseBVars then k (closedCallKey id e locals) else k (callKey id e locals 2)
+  | .app (.bvar _) (.app ..) => k (projectedKey id e locals)
   | _ => k (keyFor id e locals.isEmpty)
 
 @[inline] def bindingKey (i : Nat) (e : Expr) (locals : Array Closure) : Key :=

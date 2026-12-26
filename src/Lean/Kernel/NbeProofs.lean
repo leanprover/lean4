@@ -119,6 +119,11 @@ theorem spill_eq (pending : Array Closure) (args : Args) :
   erw [Array.foldl_cons_eq_append (f := id) rfl]
   simp
 
+theorem spill_isEmpty (pending : Array Closure) (args : Args) :
+    (spill pending args).isEmpty = (pending.isEmpty && args.isEmpty) := by
+  rw [Bool.eq_iff_iff]
+  simp [spill_eq, Array.isEmpty]
+
 theorem spill_push (pending : Array Closure) (x : Closure) (args : Args) :
     spill (pending.push x) args = x :: spill pending args := by
   simp [spill_eq]
@@ -374,7 +379,10 @@ theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
   rw [dispatchSpine.eq_def]
   cases e with
   | app f a =>
-    simp only [enter, bindArg, capture_eq]
+    simp only [enter, spill_isEmpty]
+    cases shareApp? (.app f a) locals (pending.isEmpty && args.isEmpty)
+    case some => rfl
+    simp only [bindArg, capture_eq]
     split <;> simp only [Bool.false_eq_true, ↓reduceIte]
     · split
       · rfl

@@ -62,6 +62,24 @@ run_meta do
   let y := Closure.shared 9 (.mk openExpr #[.nat (.lit 7)])
   unless x.key != y.key && x.key != a.key do throwError "shared an open expression"
 
+-- A fresh partial application of the same function can reuse a previous result.
+run_meta do
+  let e := mkApp (mkBVar 0) (mkApp (mkConst ``Nat.succ) (mkBVar 1))
+  let partialFn := mkApp (mkConst ``Nat.add) (mkBVar 0)
+  let key := fun id k m =>
+    let arg := Closure.thunk k (mkApp (mkConst ``Nat.succ) (mkBVar 0)) #[.nat (.lit m)]
+    let fn := Closure.thunk id partialFn #[.nat (.lit id), arg]
+    bindingKey (id+1) e #[.nat (.lit 2), fn]
+  let k := key 20 9 10
+  let .projected _ := k | throwError "missing projected key"
+  unless k == key 30 9 10 do throwError "included an unused binding"
+  let cache := save (Array.replicate 1 .empty) k (.nat (.lit 14))
+  let some (.nat (.lit 14)) := lookup cache (key 30 9 10) | throwError "missed a repeated call"
+  unless (lookup cache (key 40 11 12)).isNone do throwError "ignored a captured binding"
+  let huge := (List.range 512).foldl (fun x _ => mkApp (mkConst ``Nat.succ) x) (mkBVar 1)
+  unless bindingKey 42 (mkApp (mkBVar 0) huge) #[.nat (.lit 0), .mk (mkConst ``Nat.succ) #[]] ==
+      .fresh 42 do throwError "exceeded the key budget"
+
 -- A cached field must not keep the older, unreachable part of its environment alive.
 run_meta do
   let locals := (List.range 12).toArray.map fun i => Closure.nat (.lit i)
@@ -517,3 +535,52 @@ run_meta do
     if Miss.onlyByte (.app a (.lam (.hole i))) then throwError "lost a dependency on {i}"
     if Miss.onlyByte (.letE (.hole i) a) || Miss.onlyByte (.letE a (.hole i)) then
       throwError "lost a let dependency on {i}"
+
+namespace RepeatedLookup
+
+def hits (k : Nat) := (List.range 64).contains k
+def keys := List.replicate 64 64
+def bare := keys.any (fun k => hits k)
+def wrapped := keys.any (fun k => id (hits k))
+def eta := keys.any hits
+def data := List.range 64
+def findKey (xs : List Nat) (k : Nat) := xs.contains k
+def partialApp := keys.any (findKey data)
+def captured (xs : List Nat) := keys.any (fun k => findKey xs k)
+def closed := captured data
+def missing := 64
+def ignoreKey (xs : List Nat) := keys.any (fun _ => findKey xs missing)
+def ignoreKeyId (xs : List Nat) := keys.any (fun _ => id (findKey xs missing))
+def constant := ignoreKey data
+def constantId := ignoreKeyId data
+def sameMiss (x y : Nat) := (x == y) && hits y
+def anyPair (p : Nat → Nat → Bool) : List Nat → Bool
+  | [] => false
+  | x :: xs => p x x || anyPair p xs
+def binary := anyPair sameMiss keys
+def different := (64 :: 63 :: keys).any (fun k => hits k)
+def other := [64]
+def differentList := captured data || captured other
+def repeatAt (f : Nat → Bool) (x : Nat) := keys.any fun _ => id (f (Nat.succ x))
+def withList (xs : List Nat) (x : Nat) := repeatAt (fun y => findKey xs y) x
+def projected := withList data 63
+def differentClosure := withList data 63 || withList other 63
+def differentArg := withList data 63 || withList data 62
+
+-- One traversal fits in the budget. Repeating it 64 times does not.
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (n, want) in [(``bare, LBool.false), (``wrapped, .false), (``eta, .false),
+      (``partialApp, .false), (``closed, .false), (``constant, .false), (``constantId, .false),
+      (``binary, .false), (``different, .true), (``differentList, .true),
+      (``projected, .false), (``differentClosure, .true), (``differentArg, .true)] do
+    let e := mkConst n
+    for slots in [0, 1, 8192] do
+      let v := evalBool env e 20000 (cacheSize := slots)
+      let w := Machine.evalBool env e 20000 (cacheSize := slots)
+      if v != w then throwError "disagreement for {n} with {slots} slots"
+      if slots == 8192 && v != want then logError m!"failed to share {n} with {slots} slots"
+      if slots == 0 && n == ``bare && v != .undef then throwError "too much fuel"
+      if v != .undef && v != want then throwError "incorrect reuse for {n} with {slots} slots"
+
+end RepeatedLookup

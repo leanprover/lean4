@@ -174,10 +174,55 @@ theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : Args
         · exact sim_numeric (by assumption) args (sim_ordinary name arity args)
         · exact sim_ordinary name arity args
 
+theorem sim_closedCall {e g : Expr} (locals : Locals w ρ σ) (h : closedCall? e ρ = some g) :
+    Sim ctx w (demandCall g) (call ctx (Spec.read e 0 σ) []) := by
+  unfold closedCall? at h
+  split at h <;> try contradiction
+  rename_i x hx
+  split at h <;> try contradiction
+  cases h
+  rw [← closeSmall?_eq locals.bound hx]
+  exact .bindArg (.term w _) fun _ _ _ r => .force r fun _ _ _ _ hv ok => .done hv ok
+
+theorem sim_callback {i j : Nat} {g : Expr} (locals : Locals w ρ σ)
+    (h : callback? ρ i j = some g) :
+    Sim ctx w (demandCall g) (call ctx (Spec.read (.app (.bvar i) (.bvar j)) 0 σ) []) := by
+  unfold callback? at h
+  split at h
+  · rename_i _ _ b _ xs x hi hj
+    split at h <;> try contradiction
+    have fn := locals.bound i _ hi
+    have arg := locals.bound j _ hj
+    simp only [Spec.read, Nat.not_lt_zero, ↓reduceIte, Nat.sub_zero]
+    generalize σ i = f at fn ⊢
+    cases fn with
+    | @expr _ _ τ closed bound =>
+      apply Sim.step
+      apply Sim.step
+      simp only [Spec.read, Spec.step, read_push _ _ closed]
+      exact sim_closedCall ((Locals.mk closed bound).push arg) h
+  · exact sim_closedCall locals h
+
+theorem sim_shareApp {e g : Expr} (locals : Locals w ρ σ) (args : ArgsRel w cs ts)
+    (h : shareApp? e ρ cs.isEmpty = some g) :
+    Sim ctx w (demandCall g) (call ctx (Spec.read e 0 σ) ts) := by
+  cases args with
+  | cons => contradiction
+  | nil =>
+    simp only [shareApp?, List.isEmpty, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+    split at h <;> try contradiction
+    · exact sim_callback locals h
+    · split at h <;> try contradiction
+      split at h <;> try contradiction
+      exact sim_closedCall locals h
+    · exact sim_closedCall locals h
+
 theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args : ArgsRel w cs ts) :
     Sim ctx w (enter ctx e ρ cs) (call ctx (Spec.read e 0 σ) ts) := by
   induction e generalizing w ρ σ cs ts <;> simp only [enter, Spec.read]
   case app f a ih _ =>
+    split
+    · exact sim_shareApp locals args (by assumption)
     apply Sim.step
     exact .bindArg (locals.close a) (fun u x g r =>
       ih (g.1.symm.trans hw) (locals.ext g) (.cons r (args.ext g)))

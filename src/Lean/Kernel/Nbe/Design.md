@@ -47,6 +47,9 @@ We have two implementations. Neither needs to be trusted.
 
 * β-reduction extends a closure's environment. A bounded cache stores
   argument values for reuse.
+* We also cache selected calls to functions passed as arguments.
+  The key includes only the bindings used by the call. For example,
+  `xs.any (fun x => f x)` can reuse the result of `f x` for repeated entries.
 * The kernel [compiles definitions](Compiler.lean) on demand and reuses
   the code across decisions in the same environment.
 * The evaluator [checks the defining equations](Derive.lean) before

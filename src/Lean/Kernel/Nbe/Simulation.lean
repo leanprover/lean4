@@ -59,18 +59,47 @@ theorem Ext.add {k : Nat} (h : w k = none) (t : Spec.Term) : Ext w (add w k t) :
   · subst i; simp [h] at hi
   · simp [Soundness.add, e, hi]
 
-theorem read_small {e : Expr} {n : Nat} (h : small n e)
-    (σ τ : Nat → Spec.Term) : Spec.read e 0 σ = Spec.read e 0 τ := by
+theorem read_small_depth {e : Expr} {n : Nat} (h : small n e) (σ : Nat → Spec.Term) (d : Nat) :
+    Spec.term e = Spec.read e d σ := by
   induction n generalizing e with
   | zero => contradiction
   | succ n ih =>
     cases e <;> try first | contradiction | rfl
     simp only [small, Bool.and_eq_true] at h
-    simp only [Spec.read, ih h.1, ih h.2]
+    exact congr (congrArg Spec.Term.app (ih h.1)) (ih h.2)
+
+theorem read_small {e : Expr} {n : Nat} (h : small n e)
+    (σ τ : Nat → Spec.Term) : Spec.read e 0 σ = Spec.read e 0 τ :=
+  (read_small_depth h σ 0).symm.trans (read_small_depth h τ 0)
+
+def readCall (w : World) : CallTerm → Option Spec.Term
+  | .ref i => w i
+  | .closed a => some (Spec.term a.expr)
+  | .var i => some (.var i)
+  | .const n u => some (.const n u)
+  | .nat n => some (.lit (.natVal n))
+  | .app f x => return .app (← readCall w f) (← readCall w x)
+  | .lam b => return .lam (← readCall w b)
+
+theorem Ext.readCall_eq {p : CallTerm} (g : Ext w u) (h : readCall w p = some t) :
+    readCall u p = some t := by
+  induction p generalizing t with
+  | ref => exact g.2 h
+  | app f x ihf ihx =>
+    cases hf : readCall w f <;> cases hx : readCall w x <;>
+      simp only [readCall, hf, hx, bind, Option.bind] at h <;> try contradiction
+    simp only [readCall, ihf hf, ihx hx, bind, Option.bind]
+    exact h
+  | lam b ih =>
+    cases hb : readCall w b <;> simp only [readCall, hb, bind, Option.bind] at h <;> try contradiction
+    simp only [readCall, ih hb, bind, Option.bind]
+    exact h
+  | _ => exact h
 
 def denotation (w : World) : Key → Option Spec.Term
   | .fresh i | .recent i => w i
   | .fixed e _ => some (Spec.term e)
+  | .projected p => readCall w p
   | .app f _ x => (denotation w x).map (.app (Spec.term f) ·)
 
 theorem Ext.key {k : Key} (g : Ext w u) (h : denotation w k = some t) :
@@ -78,6 +107,7 @@ theorem Ext.key {k : Key} (g : Ext w u) (h : denotation w k = some t) :
   induction k generalizing t with
   | fresh | recent => exact g.2 h
   | fixed => exact h
+  | projected => exact g.readCall_eq h
   | app f _ x ih =>
     cases hx : denotation w x with
     | none => simp [denotation, hx] at h
@@ -277,6 +307,78 @@ theorem closedCallKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id 
   cases body with
   | expr _ bound => exact congrArg some (closeSmall?_eq bound hf)
 
+theorem projectCall_eq {xs : Array Closure} {σ : Nat → Spec.Term}
+    (bound : ∀ i c, local? xs i = some c → Related w c (σ i))
+    {d n r : Nat} {fnPos : Bool} {e : Expr} {p : CallTerm}
+    (h : projectCall xs d fnPos n e = some (p, r)) :
+    readCall w p = some (Spec.read e d σ) := by
+  induction n using Nat.strongRecOn generalizing e xs σ d fnPos p r with
+  | ind n ih =>
+    rw [projectCall.eq_def] at h
+    split at h <;> try contradiction
+    · cases h; rfl
+    · cases h; rfl
+    · rename_i n _ _ b _
+      cases hb : projectCall xs (d+1) true n b with
+      | none => simp [hb] at h
+      | some v =>
+        obtain ⟨b', r'⟩ := v
+        simp only [hb, bind, Option.bind, pure, Pure.pure, Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        simp [readCall, ih _ (Nat.lt_succ_self _) bound hb, Spec.read]
+    · rename_i n f x
+      split at h
+      · rename_i hs
+        cases h
+        exact congrArg some (read_small_depth (Bool.and_eq_true _ _ |>.mp hs).2 σ d)
+      cases hf : projectCall xs d true n f with
+      | none => simp [hf] at h
+      | some v =>
+        obtain ⟨f', r'⟩ := v
+        cases hx : projectCall xs d false (min n r') x with
+        | none => simp [hf, hx] at h
+        | some v =>
+          obtain ⟨x', r''⟩ := v
+          simp only [hf, hx, bind, Option.bind, pure, Pure.pure, Option.some.injEq, Prod.mk.injEq] at h
+          obtain ⟨rfl, rfl⟩ := h
+          simp [readCall, ih _ (Nat.lt_succ_self _) bound hf,
+            ih _ (Nat.lt_succ_of_le (Nat.min_le_left ..)) bound hx, Spec.read]
+    · rename_i n i
+      simp only [Spec.read]
+      split at h
+      · rename_i hi
+        cases h
+        simp [hi, readCall]
+      rename_i hi
+      rw [ite_eq_right hi]
+      split at h <;> try contradiction
+      all_goals
+        rename_i hc
+        have rel := bound (i-d) _ hc
+        generalize σ (i-d) = t' at rel ⊢
+      · cases rel with
+        | expr _ bx => exact ih _ (Nat.lt_succ_self _) bx h
+      · cases rel with
+        | shared _ keys body =>
+          split at h
+          · cases body with
+            | expr _ bx => exact ih _ (Nat.lt_succ_self _) bx h
+          · rename_i he
+            simp at he
+            cases h
+            simpa [callKey, keyFor, he.1, readCall, denotation] using keys 0
+      · cases rel
+        cases h
+        rfl
+
+theorem projectedKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some t)
+    (body : Related w (.mk e xs) t) : denotation w (projectedKey id e xs) = some t := by
+  unfold projectedKey
+  split
+  · cases body with
+    | expr _ bound => exact projectCall_eq bound (by assumption)
+  · exact key
+
 theorem Related.key {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some t)
     (body : Related w (.mk e xs) t) : denotation w (bindingKey id e xs) = some t := by
   unfold bindingKey withBindingKey
@@ -284,6 +386,7 @@ theorem Related.key {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = som
   · split
     · exact closedCallKey_eq key body
     · exact callKey_eq key body _
+  · exact projectedKey_eq key body
   · exact baseKey_eq key body
 
 theorem Related.term (w : World) (e : Expr) : Related w (.mk e #[]) (Spec.term e) :=

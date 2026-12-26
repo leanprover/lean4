@@ -52,6 +52,36 @@ theorem same_eq {e f : Expr} {n : Nat} (h : small n e) (hf : small n f)
         simp only [same, beq_iff_eq] at g
         rw [g]
 
+instance : LawfulBEq ClosedArg where
+  eq_of_beq := by
+    rintro ⟨a, ha⟩ ⟨b, hb⟩ he
+    cases same_eq ha hb he
+    rfl
+  rfl := by intro a; exact same_refl a.ok
+
+instance : LawfulBEq CallTerm where
+  eq_of_beq := by
+    intro x y he
+    induction x generalizing y <;> cases y <;> try contradiction
+    · exact congrArg CallTerm.ref (beq_iff_eq.mp he)
+    · exact congrArg CallTerm.var (beq_iff_eq.mp he)
+    · rename_i _ _ ihf ihx _ _
+      obtain ⟨hf, hx⟩ := Bool.and_eq_true _ _ |>.mp he
+      rw [ihf hf, ihx hx]
+    · rename_i _ ih _
+      exact congrArg CallTerm.lam (ih he)
+    · obtain ⟨hn, hu⟩ := Bool.and_eq_true _ _ |>.mp he
+      rw [beq_iff_eq.mp hn, beq_iff_eq.mp hu]
+    · exact congrArg CallTerm.nat (beq_iff_eq.mp he)
+    · exact congrArg CallTerm.closed (beq_iff_eq.mp he)
+  rfl := by
+    intro x
+    induction x with
+    | ref i | var i | nat i | closed i => exact beq_self_eq_true i
+    | app f x ihf ihx => exact Bool.and_eq_true _ _ |>.mpr ⟨ihf, ihx⟩
+    | lam _ ih => exact ih
+    | const n k => exact Bool.and_eq_true _ _ |>.mpr ⟨beq_self_eq_true n, beq_self_eq_true k⟩
+
 theorem beq_key (x y : Key) : (x == y) = x.same y := by
   cases x <;> cases y <;> rfl
 
@@ -70,11 +100,13 @@ instance : LawfulBEq Key where
       cases same_eq h hf he
       cases ih (y := y) ((beq_key _ _).trans hy)
       rfl
+    · exact congrArg Key.projected (beq_iff_eq.mp he)
   rfl := by
     intro x
     induction x with
     | fresh i | recent i => exact beq_self_eq_true i
     | fixed e h => exact same_refl h
+    | projected t => exact beq_self_eq_true t
     | app f h x ih =>
       change (matchesExpr f f h && x.same x) = true
       rw [← beq_key]
@@ -112,7 +144,7 @@ theorem slot_lt {size : Nat} (key : Key) (h : 0 < size) : slot size key < size :
       split at hw
       · unfold reservedSlots; unfold recentSlots initialSlots at *; omega
       · contradiction
-  | app =>
+  | app | projected =>
     exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega : 0 < max 1 (applicationSlots size)))
       (by unfold applicationSlots reservedSlots; omega)
   | fixed e _ =>
@@ -164,7 +196,7 @@ theorem Value.entry_get {size : Nat} {key : Key} {entry v : Value}
     cases h
     rw [Value.entry, ite_eq_right (by simp [hp.2]), hp.1]
     rfl
-  case recent | fixed | app =>
+  case recent | fixed | app | projected =>
     split at h <;> try contradiction
     cases h
     subst key

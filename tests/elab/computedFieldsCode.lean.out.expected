@@ -17,12 +17,20 @@
         ret x_5
       Exp.app →
         let x_6 : tobj := proj[0] x_1;
-        inc x_6;
         let x_7 : tobj := proj[1] x_1;
-        inc x_7;
-        dec x_1;
-        let x_8 : tobj := app x_2 x_6 x_7;
-        ret x_8
+        block_1 :=
+          let x_8 : tobj := app x_2 x_6 x_7;
+          ret x_8;
+        let x_9 : u8 := isShared x_1;
+        case x_9 : u8 of
+        Bool.false →
+          del x_1;
+          jmp block_1
+        Bool.true →
+          inc x_7;
+          inc x_6;
+          dec x_1;
+          jmp block_1
       default →
         dec x_1;
         ret x_2
@@ -103,12 +111,20 @@
       Exp.app._impl →
         dec x_2;
         let x_12 : tobj := proj[0] x_1;
-        inc x_12;
         let x_13 : tobj := proj[1] x_1;
-        inc x_13;
-        dec x_1;
-        let x_14 : tobj := app x_3 x_12 x_13;
-        ret x_14
+        block_1 :=
+          let x_14 : tobj := app x_3 x_12 x_13;
+          ret x_14;
+        let x_15 : u8 := isShared x_1;
+        case x_15 : u8 of
+        Bool.false →
+          del x_1;
+          jmp block_1
+        Bool.true →
+          inc x_13;
+          inc x_12;
+          dec x_1;
+          jmp block_1
       Exp.a1._impl →
         dec x_3;
         dec x_2;
@@ -155,12 +171,20 @@
       Exp.app._impl →
         dec x_3;
         let x_13 : tobj := proj[0] x_2;
-        inc x_13;
         let x_14 : tobj := proj[1] x_2;
-        inc x_14;
-        dec x_2;
-        let x_15 : tobj := app x_4 x_13 x_14;
-        ret x_15
+        block_1 :=
+          let x_15 : tobj := app x_4 x_13 x_14;
+          ret x_15;
+        let x_16 : u8 := isShared x_2;
+        case x_16 : u8 of
+        Bool.false →
+          del x_2;
+          jmp block_1
+        Bool.true →
+          inc x_14;
+          inc x_13;
+          dec x_2;
+          jmp block_1
       Exp.a1._impl →
         dec x_4;
         dec x_3;

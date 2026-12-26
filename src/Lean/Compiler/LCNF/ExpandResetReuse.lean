@@ -50,6 +50,11 @@ the projections because the reference coming from `orig` will keep all of the pr
 naturally (a form of "dynamic derived borrows" if you wish). On the cold path the reference counts
 still have to happen though.
 
+The same ownership transfer applies when a constructor is dropped after projecting fields.
+On the exclusive path we can delete the constructor after releasing its unused fields. If we
+do not know the layout, clear the transferred slots and let the ordinary decrement release
+the remaining fields. On the shared path we need the original increments and decrement.
+
 For `resetjp` we frequently encounter the pattern:
 ```
 let final := reuse token args
@@ -66,30 +71,34 @@ namespace Lean.Compiler.LCNF
 
 open ImpureType
 
-abbrev Mask := Array (Option FVarId)
+/-- For each transferred field, record the projection and whether its increment needs a scalar check. -/
+abbrev Mask := Array (Option (FVarId × Bool))
 
 /--
 Try to erase `inc` instructions on projections of `targetId` occurring in the tail of `ds`.
-Return the updated `ds` and mask containing the `FVarId`s whose `inc` was removed.
+Return the updated `ds` and mask of removed increments.
 -/
-partial def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (CodeDecl .impure)) :
+partial def eraseProjIncFor (nFields? : Option Nat) (targetId : FVarId) (ds : Array (CodeDecl .impure)) :
     CompilerM (Array (CodeDecl .impure) × Mask) := do
   let mut ds := ds
   let mut keep := #[]
-  let mut mask := Array.replicate nFields none
+  let mut mask := Array.replicate (nFields?.getD 0) none
   while ds.size ≥ 2 do
     let d := ds.back!
     match d with
     | .let { value := .sproj .., .. } | .let { value := .uproj .., .. } =>
       ds := ds.pop
       keep := keep.push d
-    | .inc z n c p =>
+    | .inc z n c false =>
       assert! n > 0 -- 0 incs should not be happening
       let d' := ds[ds.size - 2]!
       let .let { fvarId := w, value := .oproj i x _, .. } := d'
         | break
       if !(w == z && targetId == x) then
         break
+      if i ≥ mask.size then
+        assert! nFields?.isNone
+        mask := mask ++ Array.replicate (i + 1 - mask.size) none
       if mask[i]!.isSome then
         /-
         Suppose we encounter a situation like
@@ -115,9 +124,10 @@ partial def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (Cod
       We keep `proj`, and `inc` when `n > 1`
       -/
       ds := ds.pop.pop
-      mask := mask.set! i (some z)
+      mask := mask.set! i (some (z, c))
+      if n > 1 then
+        keep := keep.push (.inc z (n - 1) c false)
       keep := keep.push d'
-      keep := if n == 1 then keep else keep.push (.inc z (n - 1) c p)
     | _ => break
 
   return (ds ++ keep.reverse, mask)
@@ -295,6 +305,28 @@ partial def Code.expandResetReuse (code : Code .impure) (ds : Array (CodeDecl .i
     match decl.value with
     | .reset nFields origAllocId => expand ds decl nFields origAllocId k
     | _ => collectAndGo code ds k
+  | .dec x 1 _ false objs? k =>
+    unless ds.back? matches some (.inc ..) do
+      return ← collectAndGo code ds k
+    let (ds', mask) ← eraseProjIncFor objs? x ds
+    unless mask.any Option.isSome do
+      return ← collectAndGo code ds k
+    let k ← k.expandResetReuse #[] currentRetType
+    let cont ← mkFunDecl (← mkFreshBinderName `dropjp) currentRetType #[] k
+    let jmp := Code.jmp cont.fvarId #[]
+    let shared ← mkLetDecl (← mkFreshBinderName `isSharedCheck) uint8 (.isShared x)
+    let slowPath ← mkSlowPath x mask jmp
+    -- Avoid unrolling a large number of decrements for a sparse projection.
+    let fastPath ← if objs?.isSome && mask.countP Option.isNone ≤ mask.countP Option.isSome then
+        mkFastPath x mask (.del x jmp)
+      else do
+        let mut code := .dec x 1 false false none jmp
+        for h : i in 0...mask.size do
+          if mask[i].isSome then
+            code := .oset x i .erased code
+        pure code
+    let drop ← mkIf shared.fvarId uint8 currentRetType slowPath fastPath
+    return attachCodeDecls ds' (.jp cont (.let shared drop))
   | .jp decl k =>
     let value ← decl.value.expandResetReuse #[] decl.type
     let decl ← decl.updateValue value
@@ -314,7 +346,7 @@ where
   -/
   expand (ds : Array (CodeDecl .impure)) (decl : LetDecl .impure) (nFields : Nat)
       (origAllocId : FVarId) (k : Code .impure) : CompilerM (Code .impure) := do
-    let (ds, mask) ← eraseProjIncFor nFields origAllocId ds
+    let (ds, mask) ← eraseProjIncFor (some nFields) origAllocId ds
     let isSharedParam ← mkParam (← mkFreshBinderName `isShared) uint8 false
     let k ← processResetCont decl.fvarId k origAllocId isSharedParam.fvarId currentRetType
     let k ← k.expandResetReuse #[] currentRetType
@@ -326,39 +358,26 @@ where
     }
     let resetJp ← mkFunDecl (← mkFreshBinderName `resetjp) currentRetType #[allocParam, isSharedParam] k
     let isSharedDecl ← mkLetDecl (← mkFreshBinderName `isSharedCheck) uint8 (.isShared origAllocId)
-    let slowPath ← mkSlowPath origAllocId mask resetJp.fvarId isSharedDecl.fvarId
-    let fastPath ← mkFastPath origAllocId mask resetJp.fvarId isSharedDecl.fvarId
+    let slowPath ← mkSlowPath origAllocId mask
+      (.jmp resetJp.fvarId #[.erased, .fvar isSharedDecl.fvarId])
+    let fastPath ← mkFastPath origAllocId mask
+      (.jmp resetJp.fvarId #[.fvar origAllocId, .fvar isSharedDecl.fvarId])
     let mut reset ← mkIf isSharedDecl.fvarId uint8 currentRetType slowPath fastPath
     reset := .let isSharedDecl reset
     eraseLetDecl decl
     return attachCodeDecls ds (.jp resetJp reset)
 
-  /--
-  On the slow path we cannot reuse the allocation, this means we have to:
-  1. Increments all variables projected from `origAllocId` that have not been incremented yet by
-     the shared prologue. On the fast path they are kept alive naturally by the original allocation
-     but here that is not necessarily the case.
-  2. Decrement the value being reset (the natural behavior of a failed reset)
-  3. Pass box(0) as a reuse value into the continuation join point
-  -/
-  mkSlowPath (origAllocId : FVarId) (mask : Mask) (resetJpId : FVarId) (isSharedId : FVarId) :
-      CompilerM (Code .impure) := do
-    let mut code := .jmp resetJpId #[.erased, .fvar isSharedId]
-    code := .dec origAllocId 1 true false none code
-    for fvarId? in mask do
-      let some fvarId := fvarId? | continue
-      code := .inc fvarId 1 true false code
+  /-- A shared constructor keeps its references, so restore the projection increments. -/
+  mkSlowPath (origAllocId : FVarId) (mask : Mask) (k : Code .impure) : CompilerM (Code .impure) := do
+    let mut code := .dec origAllocId 1 true false none k
+    for field? in mask do
+      let some (fvarId, check) := field? | continue
+      code := .inc fvarId 1 check false code
     return code
 
-  /--
-  On the fast path we can reuse the allocation, this means we have to:
-  1. decrement all unread fields as their parent allocation would usually be dropped at this point
-     and we want to be garbage free.
-  2. Pass the original allocation as a reuse value into the continuation join point
-  -/
-  mkFastPath (origAllocId : FVarId) (mask : Mask) (resetJpId : FVarId) (isSharedId : FVarId) :
-      CompilerM (Code .impure) := do
-    let mut code := .jmp resetJpId #[.fvar origAllocId, .fvar isSharedId]
+  /-- Release only the fields of an exclusive constructor that were not transferred. -/
+  mkFastPath (origAllocId : FVarId) (mask : Mask) (k : Code .impure) : CompilerM (Code .impure) := do
+    let mut code := k
     for h : idx in 0...mask.size do
       if mask[idx].isSome then
         continue

@@ -381,24 +381,24 @@ extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 static void deactivate_task(lean_task_object * t);
 static void deactivate_promise(lean_promise_object * t);
 
+static LEAN_ALWAYS_INLINE object * lean_dec_fields(object ** it, size_t n, object * todo) {
+    object ** end = it + n;
+    for (; it != end; ++it) dec(*it, todo);
+    return todo;
+}
+
 /* The deletion worklist is passed by value and returned rather than by reference so that it can
    live in a register across the constructor loop, which is by far the hottest deletion path. */
 static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     switch (tag) {
-    case LeanClosure: {
-        object ** it  = lean_closure_arg_cptr(o);
-        object ** end = it + lean_closure_num_fixed(o);
-        for (; it != end; ++it) dec(*it, todo);
+    case LeanClosure:
+        todo = lean_dec_fields(lean_closure_arg_cptr(o), lean_closure_num_fixed(o), todo);
         lean_dealloc(o, lean_closure_byte_size(o));
         break;
-    }
-    case LeanArray: {
-        object ** it  = lean_array_cptr(o);
-        object ** end = it + lean_array_size(o);
-        for (; it != end; ++it) dec(*it, todo);
+    case LeanArray:
+        todo = lean_dec_fields(lean_array_cptr(o), lean_array_size(o), todo);
         lean_dealloc(o, lean_array_byte_size(o));
         break;
-    }
     case LeanScalarArray:
         lean_dealloc(o, lean_sarray_byte_size(o));
         break;
@@ -430,27 +430,63 @@ static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     return todo;
 }
 
-static object * lean_del_core(object * o, object * todo) {
-    uint8 tag = lean_ptr_tag(o);
-    if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-        object ** fields = lean_ctor_obj_cptr(o);
-        unsigned n = lean_ctor_num_objs(o);
-        // Keep the common two-field case separate to avoid the loop exit check.
-        if (n == 2) {
-            dec(fields[0], todo);
-            dec(fields[1], todo);
-        } else if (n > 2) {
-            dec(fields[0], todo);
-            dec(fields[1], todo);
-            for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
-        } else if (n == 1) {
-            dec(fields[0], todo);
-        }
-        lean_free_small_object(o);
-        return todo;
-    } else {
-        return lean_del_core_other(o, tag, todo);
+static LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo) {
+    object ** it  = lean_ctor_obj_cptr(o);
+    unsigned n = lean_ctor_num_objs(o);
+    if (LEAN_LIKELY(n > 0)) dec(it[0], todo);
+    if (LEAN_LIKELY(n > 1)) dec(it[1], todo);
+    if (n > 2) dec(it[2], todo);
+    for (unsigned i = 3; i < n; ++i) dec(it[i], todo);
+    return todo;
+}
+
+__attribute__((noinline))
+static void lean_del_many(object * o, object * todo) {
+    // A nonempty worklist contains the children of the first object.
+    if (todo != nullptr) {
+#ifdef LEAN_MIMALLOC
+        mi_free(o);
+#else
+        lean_free_object(o);
+#endif
+        o = pop_back(todo);
     }
+    while (true) {
+        uint8 tag = lean_ptr_tag(o);
+        if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
+            todo = lean_dec_ctor_fields(o, todo);
+            lean_free_small_object(o);
+        } else {
+            todo = lean_del_core_other(o, tag, todo);
+        }
+        if (todo == nullptr)
+            return;
+        o = pop_back(todo);
+    }
+}
+
+__attribute__((noinline))
+static void lean_del_other_root(object * o) {
+    object * todo = nullptr;
+    if (lean_is_array(o)) {
+        todo = lean_dec_fields(lean_array_cptr(o), lean_array_size(o), nullptr);
+        if (LEAN_LIKELY(todo == nullptr)) return lean_dealloc(o, lean_array_byte_size(o));
+    } else if (lean_is_closure(o)) {
+        todo = lean_dec_fields(lean_closure_arg_cptr(o), lean_closure_num_fixed(o), nullptr);
+        if (LEAN_LIKELY(todo == nullptr)) return lean_dealloc(o, lean_closure_byte_size(o));
+    }
+    lean_del_many(o, todo);
+}
+
+extern "C" LEAN_EXPORT void lean_free_ctor(lean_object * o) {
+    lean_assert(lean_is_ctor(o));
+#ifdef LEAN_MIMALLOC
+    // The worklist overwrites this size in queued objects.
+    unsigned size = lean_small_object_size(o);
+    if (LEAN_LIKELY(size != 0 && size <= MI_SMALL_SIZE_MAX))
+        return mi_free_small_nonnull(o);
+#endif
+    return lean_free_small_object(o);
 }
 
 // sync with tests/verif/Verif/runtime/RC.lean (`incRefHugeN`)
@@ -485,13 +521,12 @@ extern "C" LEAN_EXPORT void lean_dec_ref_cold(lean_object * o) {
         if (std::atomic_fetch_add_explicit(lean_get_rc_mt_addr(o), 1, std::memory_order_acq_rel) != -1)
             return;
     }
-    object * todo = nullptr;
-    while (true) {
-        todo = lean_del_core(o, todo);
-        if (todo == nullptr)
-            return;
-        o = pop_back(todo);
-    }
+    if (LEAN_UNLIKELY(!lean_is_ctor(o)))
+        return lean_del_other_root(o);
+    object * todo = lean_dec_ctor_fields(o, nullptr);
+    if (LEAN_LIKELY(todo == nullptr))
+        return lean_free_ctor(o);
+    lean_del_many(o, todo);
 }
 
 

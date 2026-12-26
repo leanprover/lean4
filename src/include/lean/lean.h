@@ -613,8 +613,7 @@ void free_sized(void* ptr, size_t);
 
 static inline void lean_free_small_object(lean_object * o) {
 #ifdef LEAN_MIMALLOC
-    // We must NOT use `m_cs_sz` here as it is repurposed for the deletion list; as `mi_free_size`
-    // is no different from `mi_free` at the time of writing, we don't lose anything from that.
+    // Objects queued for deletion can have a worklist link in place of `m_cs_sz`.
     mi_free((void *)o);
 #else
     size_t* ptr = (size_t*)o - 1;
@@ -809,10 +808,13 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
     }
 }
 
+/* Release an unqueued constructor whose fields have already been consumed. */
+LEAN_EXPORT void lean_free_ctor(lean_object * o);
+
 static inline void lean_del_object(lean_object * o) {
     if (!lean_is_scalar(o)) {
         assert(lean_is_ctor(o));
-        lean_free_small_object(o);
+        lean_free_ctor(o);
     }
 }
 
@@ -900,7 +902,7 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
         for(unsigned i = 0; i < objs; i++) {
             lean_dec(lean_ctor_get(o, i));
         }
-        lean_free_small_object(o);
+        lean_free_ctor(o);
     } else {
         lean_dec_ref(o);
     }

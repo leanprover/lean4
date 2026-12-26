@@ -8,6 +8,7 @@ Author: Leonardo de Moura
 #include <unordered_set>
 #include <memory>
 #include <utility>
+#include <vector>
 #include <algorithm>
 #include "runtime/flet.h"
 #include "util/lbool.h"
@@ -21,6 +22,23 @@ namespace lean {
 /** \brief Lean Type Checker. It can also be used to infer types, check whether a
     type \c A is convertible to a type \c B, etc. */
 class type_checker {
+    /** \brief Reusable free variables for binders with structurally equal instantiated domains.
+
+        The first `m_active` entries of `m_vars` are in scope. Opening a binder takes the
+        next entry, allocating it if necessary. Leaving the scope releases the entry for
+        reuse. Thus `fun x : Nat => f x` and `fun (b : Bool) (y : Nat) => g (f y)` open
+        with the same ID for `x` and `y`, so the two applications of `f` share a cache key.
+
+        This is sound because simultaneously live binders have distinct IDs and each ID
+        always denotes a variable of the same type, including its dependencies on outer
+        locals. Renaming a binder or adding unrelated locals preserves typing and
+        definitional equality. `let` and `have` declarations get fresh IDs since their
+        values and the visibility of those values can affect reduction. */
+    struct binder_family {
+        std::vector<expr> m_vars;
+        size_t m_active = 0;
+    };
+    class binder_scope;
 public:
     class state {
         typedef expr_map<expr> infer_cache;
@@ -32,11 +50,12 @@ public:
         };
         environment               m_env;
         name_generator            m_ngen;
+        expr_map<binder_family>   m_binders;
         infer_cache               m_infer_type[2];
         expr_map<expr>            m_whnf_core;
         expr_map<expr>            m_whnf;
         /* Positive and negative caches for `is_def_eq`. Since kernel expressions contain no
-           metavariables and free variables are globally unique with fixed types, the result of
+           metavariables and each free variable ID has a fixed type and optional value, the result of
            `is_def_eq` is a function of its two arguments, so both results can be cached and shared
            across calls. We intentionally use plain pair sets (not an equivalence-closure/union-find
            structure): `is_def_eq` is a sound but incomplete semi-decision procedure and is therefore
@@ -132,6 +151,10 @@ private:
     optional<expr> reduce_byte_array_size(expr const & e);
     optional<expr> reduce_byte_array_get_as_nat(expr const & e);
 public:
+    /** \warning Reusing a local context from a kernel exception is unsafe. It may contain
+        `_kernel_fresh` IDs that this checker will generate again, causing variable capture.
+        This cannot affect the soundness of declaration checking, which starts with an
+        empty local context. */
     type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe);
     type_checker(environment const & env, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe):type_checker(env, local_ctx(), diag, ds) {}
     type_checker(type_checker const &) = delete;

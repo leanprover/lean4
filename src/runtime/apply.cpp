@@ -141,7 +141,8 @@ static obj* apply_oversat(obj* f, obj** as, unsigned n) {
   }
   return lean_apply_n(new_f, n+fixed-arity, &as[arity-fixed]);
 }
-extern "C" LEAN_EXPORT obj* lean_apply_1(obj* f, obj* a1) {
+__attribute__((noinline))
+static obj* apply_1_general(obj* f, obj* a1) {
 if (lean_is_scalar(f)) { lean_dec(a1); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -193,6 +194,39 @@ if (arity == fixed + 1) {
 } else {
   return fix_args(f, {a1});
 }
+}
+
+/*
+`lean_apply_1` supplies one new argument, but the closure may supply many more.
+Handling all arities in one function can make even a call with no captures pay
+for the largest cases. For example, on x86-64 Clang can push six registers and
+reserve 152 bytes of stack space before it even checks the arity.
+
+Two patterns are particularly common during elaboration. A traversal such as
+`e.find? (·.isLet)` calls the same persistent unary predicate at every node it
+visits. Reusing a partially applied binary function `g x` gives us a shared
+closure with one fixed argument. In both cases we can tail-call the target
+without freeing the closure.
+
+Keep `apply_1_general` out of line so these calls avoid its stack frame. Every
+other call pays for the checks below, so keep the list of special cases short.
+*/
+extern "C" LEAN_EXPORT obj* lean_apply_1(obj* f, obj* a1) {
+  if (!lean_is_scalar(f)) {
+    unsigned arity = lean_closure_arity(f);
+    if (arity == 1 && lean_is_persistent(f)) return FN1(f)(a1);
+    if (arity == 2 && lean_closure_num_fixed(f) == 1 && (lean_is_shared(f) || lean_is_persistent(f))) {
+      auto func = FN2(f);
+      obj* x = fx(0);
+      // A locally shared or persistent f stays alive and still owns x, so we can
+      // drop our reference to f before acquiring the callee's reference to x.
+      // For a multithreaded closure, our reference could be the last one.
+      lean_dec_ref(f);
+      lean_inc(x);
+      return func(x, a1);
+    }
+  }
+  return apply_1_general(f, a1);
 }
 extern "C" LEAN_EXPORT obj* lean_apply_2(obj* f, obj* a1, obj* a2) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); return f; } // f is an erased proof

@@ -427,7 +427,8 @@ enum class prim_kind : uint8_t {
     uint64_add, uint64_sub, uint64_mul, uint64_div, uint64_mod, uint64_land, uint64_lor, uint64_xor,
     uint64_shift_left, uint64_shift_right, uint64_dec_eq, uint64_dec_lt, uint64_dec_le,
     uint64_to_usize,
-    array_uget, array_uget_borrowed, array_uset, array_usize
+    array_uget, array_uget_borrowed, array_uset, array_usize,
+    array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -464,7 +465,10 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Array", "uget", prim_kind::array_uget},
     {"Array", "ugetBorrowed", prim_kind::array_uget_borrowed},
     {"Array", "uset", prim_kind::array_uset},
-    {"Array", "usize", prim_kind::array_usize}
+    {"Array", "usize", prim_kind::array_usize},
+    {"Array", "ensureExclusive", prim_kind::array_ensure_exclusive},
+    {"Array", "setExclusiveNoDec", prim_kind::array_set_exclusive_no_dec},
+    {"Array", "usetExclusiveNoDec", prim_kind::array_uset_exclusive_no_dec}
 };
 
 static prim_kind find_prim(name const & fn) {
@@ -509,15 +513,37 @@ void reset_non_native_modules() {
     g_non_native_modules->clear();
 }
 
+// The IR manages reference counts explicitly. Popping a frame only moves the
+// stack top, and the next call can reuse the slots without resizing the vector.
+template<typename T>
+class slot_stack {
+    std::vector<T> m_slots;
+    size_t m_top = 0;
+public:
+    size_t size() const { return m_top; }
+    T const * data() const { return m_slots.data(); }
+    T & operator[](size_t i) {
+        lean_assert(i < m_top);
+        return m_slots[i];
+    }
+    void resize(size_t n) {
+        if (n > m_slots.size()) m_slots.resize(n);
+        m_top = n;
+    }
+    void shrink(size_t n) {
+        lean_assert(n <= m_top);
+        m_top = n;
+    }
+};
+
 class interpreter {
     friend class bc_lowering;
     friend struct bc_helpers;
-    // stack of IR variable slots
-    std::vector<value> m_arg_stack;
-    // stack of join points
-    std::vector<fn_body const *> m_jp_stack;
+    slot_stack<value> m_arg_stack;
+    slot_stack<fn_body const *> m_jp_stack;
     struct frame {
-        name m_fn;
+        // The symbol cache or the calling closure stub owns the declaration throughout the call.
+        name const & m_fn;
         // base pointers into the stack above
         size_t m_arg_bp;
         size_t m_jp_bp;
@@ -614,7 +640,6 @@ class interpreter {
     inline value & var(var_id const & v) {
         // variables are 1-indexed
         size_t i = get_frame().m_arg_bp + v.get_small_value() - 1;
-        lean_assert(i < m_arg_stack.size());
         return m_arg_stack[i];
     }
 
@@ -622,7 +647,6 @@ class interpreter {
     inline fn_body const * & get_jp(jp_id const & j) {
         // join points are 1-indexed
         size_t i = get_frame().m_jp_bp + j.get_small_value() - 1;
-        lean_assert(i < m_jp_stack.size());
         return m_jp_stack[i];
     }
 
@@ -646,6 +670,19 @@ private:
     value eval_arg(arg const & a) {
         // an "irrelevant" argument is type- or proof-erased; we can use an arbitrary value for it
         return arg_is_irrelevant(a) ? box(0) : var(arg_var_id(a));
+    }
+
+    void push_args(array_ref<arg> const & args) {
+        size_t start = m_arg_stack.size();
+        m_arg_stack.resize(start + args.size());
+        for (size_t i = 0; i < args.size(); i++)
+            m_arg_stack[start + i] = eval_arg(args[i]);
+    }
+
+    void push_values(value const * vals, size_t n) {
+        size_t start = m_arg_stack.size();
+        m_arg_stack.resize(start + n);
+        for (size_t i = 0; i < n; i++) m_arg_stack[start + i] = vals[i];
     }
 
     /** \brief Allocate constructor object with given tag and arguments */
@@ -857,21 +894,20 @@ private:
                     expr const & e = fn_body_vdecl_expr(b);
                     fn_body const & cont = fn_body_vdecl_cont(b);
                     // tail recursion?
-                    if (expr_tag(e) == expr_kind::FAp && expr_fap_fun(e) == get_frame().m_fn &&
-                        fn_body_tag(cont) == fn_body_kind::Ret && !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
-                        arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b)) {
+                    if (expr_tag(e) == expr_kind::FAp && fn_body_tag(cont) == fn_body_kind::Ret &&
+                        !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
+                        arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b) &&
+                        expr_fap_fun(e) == get_frame().m_fn) {
                         // tail recursion! copy argument values to parameter slots and reset `b`
                         array_ref<arg> const & args = expr_fap_args(e);
                         // argument and parameter slots may overlap, so first copy arguments to end of stack
                         size_t old_size = m_arg_stack.size();
-                        for (const auto & arg : args) {
-                            m_arg_stack.push_back(eval_arg(arg));
-                        }
+                        push_args(args);
                         // now copy to parameter slots
                         for (size_t i = 0; i < args.size(); i++) {
                             m_arg_stack[get_frame().m_arg_bp + i] = m_arg_stack[old_size + i];
                         }
-                        m_arg_stack.resize(old_size);
+                        m_arg_stack.shrink(old_size);
                         b = b0;
                         check_system();
                         break;
@@ -1025,8 +1061,8 @@ private:
     }
 
     void pop_frame(value DEBUG_CODE(r), type DEBUG_CODE(t)) {
-        m_arg_stack.resize(get_frame().m_arg_bp);
-        m_jp_stack.resize(get_frame().m_jp_bp);
+        m_arg_stack.shrink(get_frame().m_arg_bp);
+        m_jp_stack.shrink(get_frame().m_jp_bp);
         m_call_stack.pop_back();
         DEBUG_CODE({
             lean_trace(*g_interpreter_call,
@@ -1233,6 +1269,13 @@ private:
             return const_cast<object *>(lean_array_uget_borrowed(eval_arg(args[1]).m_obj, n(2)));
         case prim_kind::array_uset: return lean_array_uset(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
         case prim_kind::array_usize: return lean_array_size(eval_arg(args[1]).m_obj);
+        case prim_kind::array_ensure_exclusive:
+            return lean_ensure_exclusive_array(eval_arg(args[1]).m_obj);
+        case prim_kind::array_set_exclusive_no_dec:
+            return lean_array_fset_exclusive_no_dec(
+                eval_arg(args[1]).m_obj, eval_arg(args[2]).m_obj, eval_arg(args[3]).m_obj);
+        case prim_kind::array_uset_exclusive_no_dec:
+            return lean_array_uset_exclusive_no_dec(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
         case prim_kind::none: break;
         }
         lean_unreachable();
@@ -1275,9 +1318,7 @@ private:
             if (decl_tag(e.m_decl) == decl_kind::Extern)
                 throw_missing_extern(fn, e.m_mod);
             // evaluate args in old stack frame
-            for (const auto & arg : args) {
-                m_arg_stack.push_back(eval_arg(arg));
-            }
+            push_args(args);
             push_frame(e.m_decl, old_size);
             r = eval_decl_body(e.m_decl);
         }
@@ -1321,7 +1362,7 @@ private:
         } else {
             if (decl_tag(e.m_decl) == decl_kind::Extern)
                 throw_missing_extern(fn, e.m_mod);
-            for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
+            push_values(vals, n);
             push_frame(e.m_decl, old_size);
             r = eval_decl_body(e.m_decl);
         }
@@ -1332,7 +1373,7 @@ private:
     /* the interpreted body of `d` applied to `vals` */
     value call_decl_values(decl const & d, value const * vals, size_t n) {
         size_t old_size = m_arg_stack.size();
-        for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
+        push_values(vals, n);
         push_frame(d, old_size);
         value r = eval_decl_body(d);
         pop_frame(r, decl_type(d));
@@ -1354,9 +1395,9 @@ private:
     object * stub_m(object ** args) {
         decl d(args[2]);
         size_t old_size = m_arg_stack.size();
-        for (size_t i = 0; i < decl_params(d).size(); i++) {
-            m_arg_stack.push_back(args[3 + i]);
-        }
+        m_arg_stack.resize(old_size + decl_params(d).size());
+        for (size_t i = 0; i < decl_params(d).size(); i++)
+            m_arg_stack[old_size + i] = args[3 + i];
         push_frame(d, old_size);
         object * r = eval_decl_body(d).m_obj;
         pop_frame(r, type::TObject);

@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
+import Lean.Compiler.LCNF.BorrowedProjection
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PrettyPrinter
 
@@ -194,27 +195,21 @@ def Context.addDerivedLetValue (ctx : Context) (parents : Array FVarId) (decl : 
     let parents := parents.filter fun parent => (ctx.varMap.get? parent).any (·.isPossibleRef)
     ctx.addDerivedValue parents decl.fvarId
 
-def Context.addDerivedLetDecl (ctx : Context) (decl : LetDecl .impure) : Context :=
+def Context.addDerivedLetDecl (ctx : Context) (env : Environment) (decl : LetDecl .impure) : Context :=
   match decl.value with
   | .oproj _ parent =>
     ctx.addDerivedLetValue #[parent] decl
-  -- Keep in sync with PropagateBorrow, InferBorrow
-  | .fap ``Array.getInternal args =>
-    if let .fvar parent := args[1]! then ctx.addDerivedLetValue #[parent] decl else ctx
-  | .fap ``Array.get!Internal args =>
-    /-
-    Because execution may continue after a panic, the value resulting from a get!InternalBorrowed
-    may be derived from either the `Inhabited` instance or the `Array` argument.
-    -/
-    let parents := #[args[1]!, args[2]!].filterMap fun
-      | .fvar parent => some parent
-      | .erased => none
-    ctx.addDerivedLetValue parents decl
-  | .fap ``Array.uget args =>
-    if let .fvar parent := args[1]! then ctx.addDerivedLetValue #[parent] decl else ctx
   | .fap _ #[] =>
     ctx.addDerivedLetValue #[] decl |>.addUnconditionalBorrow decl.fvarId
-  | .fap .. | .ctor .. | .reuse ..  =>
+  | .fap f args =>
+    let parents := match getBorrowedProjection? env f with
+      | none => #[]
+      | some proj => proj.parents.filterMap fun i =>
+        match args[i]! with
+        | .fvar parent => some parent
+        | .erased => none
+    ctx.addDerivedLetValue parents decl
+  | .ctor .. | .reuse .. =>
     ctx.addDerivedLetValue #[] decl
   | _ => ctx
 
@@ -236,6 +231,7 @@ def withParams (ps : Array (Param .impure)) (x : RcM α) : RcM α := do
 
 @[inline]
 def withLetDecl (decl : LetDecl .impure) (x : RcM α) : RcM α := do
+  let env ← getEnv
   let ctorInfo :=
     match decl.value with
     | .ctor ctorInfo .. => some ctorInfo
@@ -249,7 +245,7 @@ def withLetDecl (decl : LetDecl .impure) (x : RcM α) : RcM α := do
       ctorInfo := ctorInfo
     }
     let ctx := { ctx with varMap := ctx.varMap.insert decl.fvarId varInfo, idx := ctx.idx + 1 }
-    ctx.addDerivedLetDecl decl
+    ctx.addDerivedLetDecl env decl
   withReader update do
     x
 
@@ -555,15 +551,12 @@ def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code 
     | .fap f args =>
       let ps := (← getImpureSignature? f).get!.params
       let k ← addDecAfterFullApp args ps k
-      let value ←
-        if f == ``Array.getInternal && (← isBorrowed decl.fvarId) then
-          pure <| .fap ``Array.getInternalBorrowed args
-        else if f == ``Array.get!Internal && (← isBorrowed decl.fvarId) then
-          pure <| .fap ``Array.get!InternalBorrowed args
-        else if f == ``Array.uget && (← isBorrowed decl.fvarId) then
-          pure <| .fap ``Array.ugetBorrowed args
+      let value ← do
+        let some proj := getBorrowedProjection? (← getEnv) f | pure decl.value
+        if ← isBorrowed decl.fvarId then
+          pure <| .fap proj.impl args
         else
-          pure <| decl.value
+          pure decl.value
       let decl ← decl.updateValue value
       let k := code.updateLet! decl k
       addIncBefore args ps k

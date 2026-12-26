@@ -227,6 +227,17 @@ expr const & get_app_fn(expr const & e) {
     return *it;
 }
 
+extern "C" LEAN_EXPORT b_obj_res lean_expr_get_app_fn_borrowed(b_obj_arg e) {
+    return get_app_fn(TO_REF(expr, e)).raw();
+}
+
+extern "C" LEAN_EXPORT b_obj_res lean_expr_consume_mdata_borrowed(b_obj_arg e) {
+    while (is_mdata(TO_REF(expr, e))) {
+        e = mdata_expr(TO_REF(expr, e)).raw();
+    }
+    return e;
+}
+
 size_t get_app_num_args(expr const & e) {
     expr const * it = &e;
     size_t n = 0;

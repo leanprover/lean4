@@ -1129,9 +1129,15 @@ def letNondep! : Expr → Bool
   | letE _ _ _ _ nondep => nondep
   | _                   => panic! "let expression expected"
 
-def consumeMData : Expr → Expr
+def consumeMData : (@& Expr) → Expr
   | mdata _ e => consumeMData e
   | e         => e
+
+/--
+Version of `consumeMData` that borrows its result from `e`. Only the compiler should use this.
+-/
+@[extern "lean_expr_consume_mdata_borrowed"]
+unsafe opaque consumeMDataBorrowed (e : @& Expr) : Expr := e.consumeMData
 
 def mdataExpr! : Expr → Expr
   | mdata _ e => e
@@ -1178,9 +1184,15 @@ If the given expression is a sequence of
 function applications `f a₁ .. aₙ`, return `f`.
 Otherwise return the input expression.
 -/
-def getAppFn : Expr → Expr
+def getAppFn : (@& Expr) → Expr
   | app f _ => getAppFn f
   | e         => e
+
+/--
+Version of `getAppFn` that borrows its result from `e`. Only the compiler should use this.
+-/
+@[extern "lean_expr_get_app_fn_borrowed"]
+unsafe opaque getAppFnBorrowed (e : @& Expr) : Expr := e.getAppFn
 
 /--
 Similar to `getAppFn`, but skips `mdata`

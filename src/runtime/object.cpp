@@ -433,9 +433,19 @@ static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
 static object * lean_del_core(object * o, object * todo) {
     uint8 tag = lean_ptr_tag(o);
     if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-        object ** it  = lean_ctor_obj_cptr(o);
-        object ** end = it + lean_ctor_num_objs(o);
-        for (; it != end; ++it) dec(*it, todo);
+        object ** fields = lean_ctor_obj_cptr(o);
+        unsigned n = lean_ctor_num_objs(o);
+        // Keep the common two-field case separate to avoid the loop exit check.
+        if (n == 2) {
+            dec(fields[0], todo);
+            dec(fields[1], todo);
+        } else if (n > 2) {
+            dec(fields[0], todo);
+            dec(fields[1], todo);
+            for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
+        } else if (n == 1) {
+            dec(fields[0], todo);
+        }
         lean_free_small_object(o);
         return todo;
     } else {

@@ -410,7 +410,9 @@ enum class prim_kind : uint8_t {
     array_uget, array_uget_borrowed, array_uset, array_usize, array_size,
     array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec,
     nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
-    string_dec_eq, string_utf8_byte_size, uint32_dec_eq
+    string_dec_eq, string_utf8_byte_size, uint32_dec_eq,
+    array_fget, array_fget_borrowed, array_get, array_get_borrowed,
+    name_eq, string_memcmp, uint8_dec_eq
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -464,14 +466,34 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Nat", "mod", prim_kind::nat_mod},
     {"String", "decEq", prim_kind::string_dec_eq},
     {"String", "utf8ByteSize", prim_kind::string_utf8_byte_size},
-    {"UInt32", "decEq", prim_kind::uint32_dec_eq}
+    {"UInt32", "decEq", prim_kind::uint32_dec_eq},
+    {"UInt8", "decEq", prim_kind::uint8_dec_eq},
+    {"Array", "getInternal", prim_kind::array_fget},
+    {"Array", "getInternalBorrowed", prim_kind::array_fget_borrowed},
+    {"Array", "get!Internal", prim_kind::array_get},
+    {"Array", "get!InternalBorrowed", prim_kind::array_get_borrowed}
 };
 
 static prim_kind find_prim(name const & fn) {
+    if (fn.is_string() && fn.get_prefix().is_string() && !fn.get_prefix().is_atomic()) {
+        auto part = [](name const & n, char const * s) {
+            return n.is_string() && n.get_string().num_bytes() == strlen(s) && strcmp(n.get_string().data(), s) == 0;
+        };
+        auto const & p = fn.get_prefix();
+        auto const & q = p.get_prefix();
+        if (part(fn, "beq") && part(p, "Name") && part(q, "Lean") && q.is_atomic())
+            return prim_kind::name_eq;
+        if (part(fn, "memcmpStr") && part(p, "Internal") && part(q, "Pattern") &&
+            part(q.get_prefix(), "Slice") && part(q.get_prefix().get_prefix(), "String") &&
+            q.get_prefix().get_prefix().is_atomic())
+            return prim_kind::string_memcmp;
+    }
     if (!fn.is_string() || !fn.get_prefix().is_string() || !fn.get_prefix().is_atomic())
         return prim_kind::none;
     char const * prefix = fn.get_prefix().get_string().data();
     char const * s = fn.get_string().data();
+    if (strlen(prefix) != fn.get_prefix().get_string().num_bytes() || strlen(s) != fn.get_string().num_bytes())
+        return prim_kind::none;
     for (auto const & p : g_prims)
         if (strcmp(p.m_prefix, prefix) == 0 && strcmp(p.m_fn, s) == 0)
             return p.m_kind;
@@ -1261,6 +1283,13 @@ private:
         case prim_kind::string_dec_eq: return lean_string_dec_eq(obj(0), obj(1));
         case prim_kind::string_utf8_byte_size: return lean_string_utf8_byte_size(obj(0));
         case prim_kind::uint32_dec_eq: return lean_uint32_dec_eq(n(0), n(1));
+        case prim_kind::array_fget: return lean_array_fget(obj(1), obj(2));
+        case prim_kind::array_fget_borrowed: return lean_array_fget_borrowed(obj(1), obj(2));
+        case prim_kind::array_get: return lean_array_get(obj(1), obj(2), obj(3));
+        case prim_kind::array_get_borrowed: return lean_array_get_borrowed(obj(1), obj(2), obj(3));
+        case prim_kind::name_eq: return lean_name_eq(obj(0), obj(1));
+        case prim_kind::string_memcmp: return lean_string_memcmp(obj(0), obj(1), obj(2), obj(3), obj(4));
+        case prim_kind::uint8_dec_eq: return lean_uint8_dec_eq(n(0), n(1));
         case prim_kind::none: break;
         }
         lean_unreachable();

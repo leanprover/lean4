@@ -85,6 +85,24 @@ static void test_cascade_leaves_never_freed_counts(void) {
     lean_dec(shared);
 }
 
+/* Each field queues a separate box for deletion. Keep one reference to each leaf to check the cascade. */
+static void test_cascade_ctor_fields(void) {
+    enum { max_fields = 5 };
+    for (unsigned n = 0; n <= max_fields; ++n) {
+        lean_object * parent = lean_alloc_ctor(0, n, 0);
+        lean_object * leaves[max_fields];
+        for (unsigned i = 0; i < n; ++i) {
+            leaves[i] = leaf(2);
+            lean_ctor_set(parent, i, box1(leaves[i]));
+        }
+        lean_dec(parent);
+        for (unsigned i = 0; i < n; ++i) {
+            CHECK_RC(leaves[i], 1);
+            release(leaves[i]);
+        }
+    }
+}
+
 /* Counts no increment may adjust: persistent, and frozen ones. */
 static const int g_never_incremented[] = {0, LEAN_RC_STICKY, LEAN_RC_STICKY - 1, INT_MIN + 1, INT_MIN};
 
@@ -165,6 +183,7 @@ int main(void) {
     lean_initialize_runtime_module();
     test_drop_leaves_never_freed_counts();
     test_cascade_leaves_never_freed_counts();
+    test_cascade_ctor_fields();
     test_inc_leaves_frozen_counts();
     test_mark_mt_freezes_large_counts();
     test_mark_mt_after_overflow();

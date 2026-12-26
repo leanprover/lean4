@@ -63,7 +63,7 @@ public inductive Op where
   | uint32ShiftLeft | uint8DecEq | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul
   | floatDiv | floatDecLt | floatDecLe | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd
   | intSub | intMul | intDecLt | byteArrayFGet | byteArrayUGet | stringGetFast | stringNextFast
-  | uint8Add | uint8Sub
+  | uint8Add | uint8Sub | arrayEnsureExclusive | arrayFSetExclusiveNoDec | arrayUSetExclusiveNoDec
   deriving Inhabited
 
 /-- the functions of `lean.h` that `step` runs itself, see `Op` -/
@@ -79,11 +79,13 @@ public inductive Prim where
   | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul | floatDiv | floatDecLt | floatDecLe
   | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd | intSub | intMul | intDecLt
   | byteArrayFGet | byteArrayUGet | stringGetFast | stringNextFast | uint8Add | uint8Sub
+  | arrayEnsureExclusive | arrayFSetExclusiveNoDec | arrayUSetExclusiveNoDec
 
 @[inline] public def Prim.arity : Prim → Nat
   | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength | .uint64ToUSize
-  | .usizeOfNat | .usizeToNat => 1
-  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap | .arrayFSet => 3
+  | .usizeOfNat | .usizeToNat | .arrayEnsureExclusive => 1
+  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap | .arrayFSet
+  | .arrayFSetExclusiveNoDec | .arrayUSetExclusiveNoDec => 3
   | _ => 2
 
 /-- the width of a scalar in bytes -/
@@ -440,6 +442,9 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .stringGetFast => k <| primOp s .stringGetFast
   | .stringNextFast => k <| primOp s .stringNextFast | .uint8Add => k <| primOp s .uint8Add
   | .uint8Sub => k <| primOp s .uint8Sub
+  | .arrayEnsureExclusive => k <| primOp s .arrayEnsureExclusive
+  | .arrayFSetExclusiveNoDec => k <| primOp s .arrayFSetExclusiveNoDec
+  | .arrayUSetExclusiveNoDec => k <| primOp s .arrayUSetExclusiveNoDec
 
 /-! The constants that `src/library/ir_bytecode.h` shares, see `layoutMatches` -/
 
@@ -633,6 +638,12 @@ c_fn arrayFGet fp a0 a1 := "(uint64_t)lean_array_fget((lean_object *)#2, (lean_o
 c_fn arrayUGet fp a0 a1 := "(uint64_t)lean_array_uget((lean_object *)#2, (size_t)#3)"
 c_fn arrayFSet fp a0 a1 a2 :=
   "(uint64_t)lean_array_fset((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
+c_fn arrayEnsureExclusive fp a0 := "(uint64_t)lean_ensure_exclusive_array((lean_object *)#2)"
+c_fn arrayFSetExclusiveNoDec fp a0 a1 a2 :=
+  "(uint64_t)lean_array_fset_exclusive_no_dec((lean_object *)#2, (lean_object *)#3, \
+    (lean_object *)#4)"
+c_fn arrayUSetExclusiveNoDec fp a0 a1 a2 :=
+  "(uint64_t)lean_array_uset_exclusive_no_dec((lean_object *)#2, (size_t)#3, (lean_object *)#4)"
 c_fn usizeToNat fp a0 := "(uint64_t)lean_usize_to_nat((size_t)#2)"
 c_fn intAdd fp a0 a1 := "(uint64_t)lean_int_add((lean_object *)#2, (lean_object *)#3)"
 c_fn intSub fp a0 a1 := "(uint64_t)lean_int_sub((lean_object *)#2, (lean_object *)#3)"
@@ -840,6 +851,9 @@ closure is consumed as by `lean_apply_m`. -/
       | .stringGetFast => Raw.stringGetFast s.fp (x 0) (x 1)
       | .stringNextFast => Raw.stringNextFast s.fp (x 0) (x 1) | .uint8Add => (u8 0 + u8 1).toUInt64
       | .uint8Sub => (u8 0 - u8 1).toUInt64
+      | .arrayEnsureExclusive => Raw.arrayEnsureExclusive s.fp (x 0)
+      | .arrayFSetExclusiveNoDec => Raw.arrayFSetExclusiveNoDec s.fp (x 0) (x 1) (x 2)
+      | .arrayUSetExclusiveNoDec => Raw.arrayUSetExclusiveNoDec s.fp (x 0) (x 1) (x 2)
 
 @[export lean_bc_run]
 partial def run (fp ip kp base : UInt64) : UInt64 :=

@@ -154,6 +154,11 @@ def prim? : String → Option (Prim × Op)
   | "lean_string_utf8_next_fast" => some (.stringNextFast, .stringNextFast)
   | "lean_uint8_add" => some (.uint8Add, .uint8Add)
   | "lean_uint8_sub" => some (.uint8Sub, .uint8Sub)
+  | "lean_ensure_exclusive_array" => some (.arrayEnsureExclusive, .arrayEnsureExclusive)
+  | "lean_array_fset_exclusive_no_dec" =>
+    some (.arrayFSetExclusiveNoDec, .arrayFSetExclusiveNoDec)
+  | "lean_array_uset_exclusive_no_dec" =>
+    some (.arrayUSetExclusiveNoDec, .arrayUSetExclusiveNoDec)
   | _ => none
 
 /-- the C name of the standard `extern` entry of `d` for the C backend -/

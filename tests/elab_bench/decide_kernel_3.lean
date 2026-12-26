@@ -11,6 +11,8 @@ public import Std.Data.DTreeMap.Basic
 
 /-! Benchmark `decide +kernel` on the C preprocessor certificate for `return_zero`. -/
 
+-- Finish checking the fixture declarations before the timed theorem.
+set_option Elab.async false
 set_option warn.sorry false
 
 namespace Q.Examples.Fixtures.Platforms
@@ -5324,7 +5326,6 @@ open Q.Examples.Fixtures.Platforms (referenceClang)
 
 set_option maxRecDepth 100000
 
-set_option Elab.async false
 set_option maxHeartbeats 0
 
 #time theorem return_zero_preprocessed :

@@ -11,6 +11,8 @@ public import Std.Data.DTreeMap.Basic
 
 /-! Benchmark `decide +kernel` on the C preprocessor certificate for `br`. -/
 
+-- Finish checking the fixture declarations before the timed theorem.
+set_option Elab.async false
 set_option warn.sorry false
 
 namespace Q.Examples.Fixtures.Platforms
@@ -5827,7 +5829,6 @@ set_option maxRecDepth 100000
 
 def brText : List UInt8 := S1.unchunk Generated.Certified.BrNumbered.source
 
-set_option Elab.async false
 set_option maxHeartbeats 0
 
 #time theorem br_preprocessed :

@@ -7,6 +7,7 @@ module
 
 prelude
 public import Init.Data.Ord.Basic
+public import Init.Data.UInt.Basic
 public import Init.Data.Iterators.Consumers.Loop
 import Init.Data.Iterators.Consumers.Collect
 import Init.Data.String.TakeDrop
@@ -211,7 +212,7 @@ def quickCmpAux : Name → Name → Ordering
     | Ordering.eq => n.quickCmpAux n'
     | ord => ord
 
-private def quickCmpImpl (n₁ n₂ : Name) : Ordering :=
+@[inline] private def quickCmpImpl (n₁ n₂ : Name) : Ordering :=
   if unsafe ptrEq n₁ n₂ then
     Ordering.eq
   else
@@ -225,7 +226,7 @@ def quickCmp (n₁ n₂ : Name) : Ordering :=
   | Ordering.eq => quickCmpAux n₁ n₂
   | ord => ord
 
-def quickLt (n₁ n₂ : Name) : Bool :=
+@[inline] def quickLt (n₁ n₂ : Name) : Bool :=
   quickCmp n₁ n₂ == Ordering.lt
 
 /-- The frontend does not allow user declarations to start with `_` in any of its parts.

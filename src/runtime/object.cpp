@@ -2017,14 +2017,13 @@ extern "C" LEAN_EXPORT bool lean_byte_array_lt(object * a1, object * a2) {
 
 // Constructor indices of `Ordering`: lt = 0, eq = 1, gt = 2.
 extern "C" LEAN_EXPORT uint8_t lean_string_compare(b_obj_arg s1, b_obj_arg s2) {
-    size_t sz1 = lean_string_size(s1) - 1; // ignore null char in the end
-    size_t sz2 = lean_string_size(s2) - 1; // ignore null char in the end
-    int r      = std::memcmp(lean_string_cstr(s1), lean_string_cstr(s2), std::min(sz1, sz2));
+    if (s1 == s2) return 1;
+    size_t sz1 = lean_string_size(s1);
+    size_t sz2 = lean_string_size(s2);
+    int r = std::memcmp(lean_string_cstr(s1), lean_string_cstr(s2), std::min(sz1, sz2) - 1);
     if (r < 0) return 0;
     if (r > 0) return 2;
-    if (sz1 < sz2) return 0;
-    if (sz1 > sz2) return 2;
-    return 1;
+    return 1 + (sz1 > sz2) - (sz1 < sz2);
 }
 
 extern "C" LEAN_EXPORT uint8_t lean_byte_array_compare(b_obj_arg a1, b_obj_arg a2) {

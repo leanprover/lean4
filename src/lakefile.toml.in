@@ -51,7 +51,7 @@ leanOptions.linter.coreInternal = true
 # Uncomment to limit number of reported errors further in case of overwhelming cmdline output
 #weakLeanArgs = ["-DmaxErrors=1"]
 
-# CMake's `LEANC_EXTRA_CC_FLAGS`
+# Toolchain-specific and public C compiler flags
 moreLeancArgs = [${LEAN_MORE_LEANC_ARGS_TOML}]
 
 # CMake's `LEANC_INTERNAL_FLAGS`

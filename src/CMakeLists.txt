@@ -54,6 +54,12 @@ set(
   "Additional flags used by the C++ compiler. Unlike `CMAKE_CXX_FLAGS`, these will not be used to build e.g. cadical."
 )
 set(
+  LEAN_EXTRA_LEANC_FLAGS
+  ""
+  CACHE STRING
+  "Extra C flags for Lake's build of Lean itself. These are private to the toolchain build."
+)
+set(
   LEAN_TEST_VARS
   "LEAN_CC=${CMAKE_C_COMPILER}"
   CACHE STRING
@@ -1325,7 +1331,7 @@ configure_file(${LEAN_SOURCE_DIR}/stdlib.make.in ${CMAKE_BINARY_DIR}/stdlib.make
 function(toml_escape IN OUTVAR)
   string(STRIP "${IN}" OUT)
   if(OUT)
-    string(REPLACE " " "\", \"" OUT "${OUT}")
+    string(REGEX REPLACE " +" "\", \"" OUT "${OUT}")
     set(${OUTVAR} "\"${OUT}\"" PARENT_SCOPE)
   endif()
 endfunction()
@@ -1333,7 +1339,7 @@ string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_CC "${LEANC_CC}")
 string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_INTERNAL_FLAGS "${LEANC_INTERNAL_FLAGS}")
 
 toml_escape("${LEAN_EXTRA_OPTS}" LEAN_EXTRA_OPTS_TOML)
-toml_escape("${LEANC_EXTRA_CC_FLAGS} ${LEAN_LTO_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
+toml_escape("${LEAN_EXTRA_LEANC_FLAGS} ${LEANC_EXTRA_CC_FLAGS} ${LEAN_LTO_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
 # These are passed as untraced arguments because they include the sysroot path.
 # However, as they are untraced, Lake will not invalidate build artifacts if the sysroot changes.
 # As such, care must be taken when changing sysroots. Locally, artifacts can be manually cleaned via

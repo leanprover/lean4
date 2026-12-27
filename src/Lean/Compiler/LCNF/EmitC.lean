@@ -125,6 +125,8 @@ structure Context where
   nullableFns : NameSet := {}
   /-- Local functions whose only normal return is a fresh success constructor. -/
   successFns : NameSet := {}
+  /-- The worker returns an owned success payload or an intact error. -/
+  stepFns : NameSet := {}
   /-- Suffix of the private entry point being emitted, if any. -/
   resultSuffix : String := ""
 
@@ -312,6 +314,17 @@ def emitFileHeader : EmitM Unit := do
     "extern \"C\" {",
     "#endif"
   ]
+  unless (← read).stepFns.isEmpty do
+    emitLns [
+      "typedef struct { lean_object *value; lean_object *error; } lean_step_t;",
+      "static inline lean_step_t lean_step_ok(lean_object *v) {",
+      "    lean_step_t r = {v, NULL}; return r;",
+      "}",
+      "static inline lean_step_t lean_step_of_result(lean_object *v) {",
+      "    if (lean_io_result_is_ok(v)) return lean_step_ok(lean_io_result_take_value(v));",
+      "    lean_step_t r = {NULL, v}; return r;",
+      "}"
+    ]
 
 def ctorScalarSizeExpression (usize : Nat) (ssize : Nat) : String :=
   if usize == 0 then
@@ -515,8 +528,11 @@ where
     if (← read).successFns.contains sig.name then
       emit "static "
       emitFnDeclAux sig (cppBaseName ++ "___success") true
+    if (← read).stepFns.contains sig.name then
+      emit "static "
+      emitFnDeclAux sig (cppBaseName ++ "___step") true true
 
-  emitFnDeclAux (sig : Signature .impure) (cppBaseName : String) (isExternal : Bool) :
+  emitFnDeclAux (sig : Signature .impure) (cppBaseName : String) (isExternal : Bool) (step := false) :
       EmitM Unit := do
     let ps := sig.params
     let env ← getEnv
@@ -528,7 +544,7 @@ where
         emit "LEAN_EXPORT "
     else if !isExternal then
       emit "LEAN_EXPORT "
-    emit <| sig.type.toCType ++ " " ++ cppBaseName
+    emit <| (if step then "lean_step_t" else sig.type.toCType) ++ " " ++ cppBaseName
     unless ps.isEmpty do
       emit "("
       -- We omit void parameters, note that they are guaranteed not to occur in boxed functions
@@ -813,7 +829,10 @@ where
 
   @[inline]
   withEmitAssignment {α : Type} (x : EmitM α) : EmitM α := do
-    emitLhs decl.binderName
+    if suffix == "___step" then
+      emit "lean_step_t "; emit decl.binderName; emit "step = "
+    else
+      emitLhs decl.binderName
     let ret ← x
     emitLn ";"
     return ret
@@ -967,7 +986,17 @@ def successMatch? (d : LetDecl .impure) (k : Code .impure) : Option SuccessMatch
   guard (src == d.fvarId && x == src && y == field.fvarId)
   return { fn, field, rest, hasCases }
 
-def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet := Id.run do
+def directPayload? (d : LetDecl .impure) (k : Code .impure) : Option FVarId := do
+  let .ctor info #[.fvar x] := d.value | none
+  guard (info.name == ``EST.Out.ok && k.isReturnOf d.fvarId)
+  return x
+
+def hasPayloadReturn (code : Code .impure) : Bool :=
+  (code.forM fun c => do
+    if let .let d k := c then
+      if (directPayload? d k).isSome then set true : StateM Bool Unit).run false |>.2
+
+def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet × NameSet := Id.run do
   let (_, (options, successes)) := (do
     for decl in decls do
       if let .code c := decl.value then
@@ -979,6 +1008,7 @@ def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet := Id.run 
               modify fun (s, t) => (s, t.insert m.fn) : StateM (NameSet × NameSet) Unit).run ({}, {})
   let mut nullable := {}
   let mut success := {}
+  let mut step := {}
   for decl in decls do
     if decl.params.isEmpty || isBoxedName decl.name then continue
     if let .code c := decl.value then
@@ -986,7 +1016,9 @@ def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet := Id.run 
         nullable := NameSet.insert nullable decl.name
       if successes.contains decl.name && returnsFreshResult true decl.name c then
         success := NameSet.insert success decl.name
-  return (nullable, success)
+      else if successes.contains decl.name && c.sizeLe 256 && hasPayloadReturn c then
+        step := NameSet.insert step decl.name
+  return (nullable, success, step)
 
 /-- An effect can keep a constant result in the function until after closed-term extraction.
 Only replace a final allocation so no subsequent operation can mutate the static object. -/
@@ -1043,9 +1075,12 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   match code with
   | .jp (k := k) .. => emitBasicBlock k
   | .let decl k =>
+    let suffix := (← read).resultSuffix
     if ← isTailCall code then
       emitTailCall decl
-    else if !(← read).resultSuffix.isEmpty && k.isReturnOf decl.fvarId then
+    else if let some x := (if suffix == "___step" then directPayload? decl k else none) then
+      emit "return "; emitCApp1 "lean_step_ok" x; emitLn ";"
+    else if !suffix.isEmpty && suffix != "___step" && k.isReturnOf decl.fvarId then
       emit decl.binderName; emit " = "
       match decl.value with
       | .ctor _ #[] => emit "NULL"
@@ -1072,6 +1107,22 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
       if m.hasCases then emit "lean_object* "
       emit m.field.binderName; emit " = "; emit decl.binderName; emitLn ";"
       if m.hasCases then emitCode m.rest else emitBasicBlock m.rest
+    else if let some m := (successMatch? decl k).filter ((← read).stepFns.contains ·.fn) then
+      if let .cases cs := k then
+        if let some failure := cs.alts.find? (fun
+            | .ctorAlt info _ => info.name == ``EST.Out.error
+            | .default _ => true) then
+          emitLetDecl decl (suffix := "___step")
+          emit decl.binderName; emit " = "; emit decl.binderName; emitLn "step.error;"
+          emit "if ("; emit decl.binderName; emitLn " == NULL)"
+          withEmitBlock do
+            emit "lean_object* "; emit m.field.binderName; emit " = "; emit decl.binderName; emitLn "step.value;"
+            emitCode m.rest
+          emitLn "else"
+          emitCode failure.getCode
+          return
+      emitLetDecl decl
+      emitBasicBlock k
     else if let some r := refRead? decl k then
       let emitReads := fun (get : String) => do
         emit decl.binderName; emit " = "; emitCApp1 get r.ref; emitLn ";"
@@ -1242,7 +1293,10 @@ where
       emitSwitchCases cs.alts
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
-    emit "return "; emit fvarId; emitLn ";"
+    emit "return "
+    if (← read).resultSuffix == "___step" then emitCApp1 "lean_step_of_result" fvarId
+    else emit fvarId
+    emitLn ";"
 
   emitJmp (fvarId : FVarId) (args : Array (Arg .impure)) : EmitM Unit := do
     let some jpDecl ← findFunDecl? (pu := .impure) fvarId | unreachable!
@@ -1290,7 +1344,8 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
       -- make the symbol visible to the interpreter for native execution
       emit "LEAN_EXPORT "
 
-    emit decl.type.toCType; emit " "
+    if (← read).resultSuffix == "___step" then emit "lean_step_t " else
+      emit decl.type.toCType; emit " "
 
     if ps.isEmpty then
       emitCInitName decl.name
@@ -1334,6 +1389,8 @@ where
         withReader (fun ctx => { ctx with resultSuffix := "___nullable" }) do emitDecl decl
       if (← read).successFns.contains decl.name then
         withReader (fun ctx => { ctx with resultSuffix := "___success" }) do emitDecl decl
+      if (← read).stepFns.contains decl.name then
+        withReader (fun ctx => { ctx with resultSuffix := "___step" }) do emitDecl decl
     catch err =>
       throwError m!"{err.toMessageData}\ncompiling:\n{decl.name}"
 
@@ -1546,10 +1603,10 @@ public def emitCForDecls (modName : Name) (decls : Array Name) : CoreM String :=
   let env ← getEnv
   let indexMap := getImpureDeclIndices env decls
   let localDecls := localDecls.qsort fun l r => indexMap[l.name]! < indexMap[r.name]!
-  let (nullableFns, successFns) := findResultFns localDecls
+  let (nullableFns, successFns, stepFns) := findResultFns localDecls
   let (_, { buf, .. }) ←
     main
-      |>.run { localDecls, otherModuleDecls, modName, nullableFns, successFns }
+      |>.run { localDecls, otherModuleDecls, modName, nullableFns, successFns, stepFns }
       |>.run {}
       |>.run (phase := .impure)
   return buf

@@ -72,7 +72,7 @@ static mi_decl_noinline lean_object * alloc_small_ctor_slow(lean_ctor_header hea
     return alloc_small_ctor(theap, header);
 }
 
-extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header) {
+static inline lean_object * alloc_ctor_core(lean_ctor_header header) {
     size_t sz = header.size;
     mi_theap_t * theap = prepare_small_alloc(sz);
     // Mirror mi_theap_malloc_small's page lookup so Clang can tail-call the refill path
@@ -82,3 +82,22 @@ extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean
     if (LEAN_UNLIKELY(page->free == nullptr)) return alloc_small_ctor_slow(header, theap);
     return alloc_small_ctor(theap, header);
 }
+
+extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header) {
+    return alloc_ctor_core(header);
+}
+
+static inline lean_object * alloc_fixed_ctor(uint8_t tag, uint8_t num_objs, unsigned scalar_sz) {
+    unsigned sz = sizeof(lean_ctor_object) + num_objs * sizeof(void*) + scalar_sz;
+    unsigned aligned = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
+    lean_object * o = alloc_ctor_core({(uint16_t)aligned, num_objs, tag});
+    lean_init_ctor_padding(o, sz, aligned);
+    return o;
+}
+
+#define LEAN_DEFINE_CTOR(t, n, b) \
+    extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor_##t##_##n##_##b(void) { \
+        return alloc_fixed_ctor(t, n, b); \
+    }
+LEAN_FOR_EACH_SPECIALIZED_CTOR(LEAN_DEFINE_CTOR)
+#undef LEAN_DEFINE_CTOR

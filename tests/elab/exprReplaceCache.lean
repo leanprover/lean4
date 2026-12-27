@@ -55,3 +55,18 @@ private def checkNested (n : Nat) : MetaM Unit := do
 
 run_meta do
   for n in [1, 2, 8, 9, 31, 128] do checkNested n
+
+-- Keep a shared open term at many binder depths, even after repeated table growth.
+run_meta do
+  let x := mkFVar ⟨`depthTest⟩
+  let shared := mkApp (mkConst `id) x
+  let mut t := shared
+  for _ in [:192] do
+    t := mkForall `x .default (mkApp2 (mkConst `pair) shared shared) t
+  let mut r := t.abstract #[x]
+  for i in [:192] do
+    let args := r.bindingDomain!.getAppArgs
+    unless args[0]! == mkApp (mkConst `id) (mkBVar i) && (unsafe ptrEq args[0]! args[1]!) do
+      throwError "incorrect cache entry at depth {i}"
+    r := r.bindingBody!
+  unless r == mkApp (mkConst `id) (mkBVar 192) do throwError "incorrect final binder depth"

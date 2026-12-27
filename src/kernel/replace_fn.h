@@ -35,9 +35,9 @@ class replace_cache_core {
     size_t m_size  = 0;
 
     static size_t hash_of(lean_object * k, unsigned offset) {
-        uint64_t h = (reinterpret_cast<uint64_t>(k) >> 3) ^ (static_cast<uint64_t>(offset) * 0x9E3779B97F4A7C15ull);
+        uint64_t h = reinterpret_cast<uintptr_t>(k) ^ static_cast<uint64_t>(offset);
         h *= 0xBF58476D1CE4E5B9ull;
-        return static_cast<size_t>(h ^ (h >> 31));
+        return static_cast<size_t>(h >> 23);
     }
     void place(lean_object * k, unsigned offset, lean_object * v) {
         size_t i = hash_of(k, offset) & m_mask;

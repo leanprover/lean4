@@ -1556,11 +1556,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
             }
         }
     } else {
-        object * val = lean_to_ref(ref)->m_value;
-        if (val == nullptr)
-            lean_internal_panic("null reference read");
-        inc(val);
-        return val;
+        return lean_st_ref_get_local(ref);
     }
 }
 
@@ -1573,11 +1569,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
                 return val;
         }
     } else {
-        object * val = lean_to_ref(ref)->m_value;
-        if (val == nullptr)
-            lean_internal_panic("null reference read");
-        lean_to_ref(ref)->m_value = nullptr;
-        return val;
+        return lean_st_ref_take_local(ref);
     }
 }
 
@@ -1595,10 +1587,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
         (void)old_a;
         return box(0);
     } else {
-        if (lean_to_ref(ref)->m_value != nullptr)
-            dec(lean_to_ref(ref)->m_value);
-        lean_to_ref(ref)->m_value = a;
-        return box(0);
+        return lean_st_ref_put_local(ref, a);
     }
 }
 

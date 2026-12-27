@@ -688,7 +688,10 @@ where
     let ps := sig.params
     withEmitAssignment do
       match getExternAttrData? (← getEnv) fn |>.bind (getExternEntryFor · `c) with
-      | some (.standard _ fn) =>
+      | some (.standard _ cname) =>
+        let fn := match fn with
+          | ``ST.Prim.Ref.get | ``ST.Prim.Ref.take | ``ST.Prim.Ref.put => cname ++ "_inline"
+          | _ => cname
         let (_, args) :=
           ps.zip args
             |>.filter (fun (p, _) => !(p.type.isVoid || p.type.isErased))

@@ -3775,6 +3775,39 @@ LEAN_EXPORT lean_obj_res lean_st_ref_put(b_lean_obj_arg, lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_take(b_lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);
 
+static inline lean_obj_res lean_st_ref_get_local(b_lean_obj_arg ref) {
+    lean_object * value = lean_st_ref_get_borrowed(ref);
+    lean_inc(value);
+    return value;
+}
+
+static inline lean_obj_res lean_st_ref_take_local(b_lean_obj_arg ref) {
+    lean_object * value = lean_st_ref_get_borrowed(ref);
+    lean_to_ref(ref)->m_value = NULL;
+    return value;
+}
+
+static inline lean_obj_res lean_st_ref_put_local(b_lean_obj_arg ref, lean_obj_arg value) {
+    assert(lean_is_st(ref));
+    lean_object * old = lean_to_ref(ref)->m_value;
+    if (old != NULL) lean_dec(old);
+    lean_to_ref(ref)->m_value = value;
+    return lean_box(0);
+}
+
+/* Shared and persistent references must retain the runtime's synchronized access protocol. */
+static inline lean_obj_res lean_st_ref_get_inline(b_lean_obj_arg ref) {
+    return LEAN_LIKELY(lean_is_st(ref)) ? lean_st_ref_get_local(ref) : lean_st_ref_get(ref);
+}
+
+static inline lean_obj_res lean_st_ref_take_inline(b_lean_obj_arg ref) {
+    return LEAN_LIKELY(lean_is_st(ref)) ? lean_st_ref_take_local(ref) : lean_st_ref_take(ref);
+}
+
+static inline lean_obj_res lean_st_ref_put_inline(b_lean_obj_arg ref, lean_obj_arg value) {
+    return LEAN_LIKELY(lean_is_st(ref)) ? lean_st_ref_put_local(ref, value) : lean_st_ref_put(ref, value);
+}
+
 /* pointer address unsafe primitive  */
 static inline size_t lean_ptr_addr(b_lean_obj_arg a) { return (size_t)a; }
 

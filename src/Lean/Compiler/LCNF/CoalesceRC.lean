@@ -171,8 +171,37 @@ def coalesceRefField? (read : LetDecl .impure) (k : Code .impure) :
     return .let idx (.let field rest)
 
 /--
-Coalesce inc/dec operations within individual basic blocks.
+Keep the root of a projection chain alive through its last read. In
+`p := proj x; inc p; dec x; q := proj p; inc q; dec p`, the reference from
+`x` suffices to read `q`. Acquire `q` before releasing `x`. Only cross field
+reads and unboxing, so no intervening call can observe a change of ownership.
 -/
+partial def borrowProjectionChain? (d : LetDecl .impure) (k : Code .impure) :
+    Option (Code .impure) := do
+  let .oproj _ x := d.value | none
+  let .inc y 1 _ false drop := k | none
+  let .dec z 1 _ false _ rest := drop | none
+  guard (x == z && y == d.fvarId)
+  go drop y rest
+where
+  go (drop : Code .impure) (parent : FVarId) (code : Code .impure) :
+      Option (Code .impure) := do
+    let .let next k := code | none
+    match next.value with
+    | .oproj _ x =>
+      let .inc y n _ false (.dec z 1 _ false _ rest) := k | none
+      guard (x == parent && z == parent && y == next.fvarId)
+      if n == 1 then
+        if let some tail := go drop y rest then
+          return .let next tail
+      return .let next (k.updateCont! (drop.updateCont! rest))
+    | .unbox x | .uproj _ x | .sproj _ _ x =>
+      let .dec z 1 _ false _ rest := k | none
+      guard (x == parent && z == parent)
+      return .let next (drop.updateCont! rest)
+    | _ => none
+
+/-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
   go code |>.run' {}
 where
@@ -197,6 +226,7 @@ where
       else
         return k
     | .let decl k =>
+      let k := (borrowProjectionChain? decl k).getD k
       let k ← go k
       if let some field := coalesceRefField? decl k then
         return ← field

@@ -1297,6 +1297,14 @@ private:
             instruction & i = *pc++;
             // Calls may grow the stack. Reload the base before reading the next instruction.
             value * r = m_arg_stack.data() + bp;
+            auto store_bool = [&](uint8_t result) {
+                r[i.dst] = result;
+                // A comparison always has a continuation. Its next branch may test a different slot.
+                if (pc->kind == op::branch) {
+                    auto & branch = *pc++;
+                    if (static_cast<unsigned>(r[branch.a].m_num) != branch.b) pc = start + branch.dst;
+                }
+            };
             switch (i.kind) {
             case op::proj:
                 r[i.dst] = cnstr_get(r[i.a].m_obj, i.b);
@@ -1361,7 +1369,7 @@ private:
                 break;
             }
             case op::owned_literal: inc(i.literal.m_obj); r[i.dst] = i.literal; break;
-            case op::shared: r[i.dst] = !is_exclusive(r[i.a].m_obj); break;
+            case op::shared: store_bool(!is_exclusive(r[i.a].m_obj)); break;
             case op::box_small: r[i.dst] = box(r[i.a].m_num); break;
             case op::constant: r[i.dst] = i.literal; break;
             case op::tail: {
@@ -1372,9 +1380,9 @@ private:
                 check_system();
                 break;
             }
-            case op::string_eq: r[i.dst] = lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::string_eq: store_bool(lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
             case op::string_size: r[i.dst] = lean_string_utf8_byte_size(r[i.a].m_obj); break;
-            case op::uint32_dec_eq: r[i.dst] = lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
+            case op::uint32_dec_eq: store_bool(lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num)); break;
             case op::uint64_xor: r[i.dst] = lean_uint64_xor(r[i.a].m_num, r[i.b].m_num); break;
             case op::uint64_shift_right: r[i.dst] = lean_uint64_shift_right(r[i.a].m_num, r[i.b].m_num); break;
             case op::nat_mul: r[i.dst] = lean_nat_mul(r[i.a].m_obj, r[i.b].m_obj); break;
@@ -1395,11 +1403,11 @@ private:
             }
             case op::usize_add: r[i.dst] = lean_usize_add(r[i.a].m_num, r[i.b].m_num); break;
             case op::usize_sub: r[i.dst] = lean_usize_sub(r[i.a].m_num, r[i.b].m_num); break;
-            case op::usize_dec_eq: r[i.dst] = lean_usize_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
-            case op::usize_dec_lt: r[i.dst] = lean_usize_dec_lt(r[i.a].m_num, r[i.b].m_num); break;
-            case op::usize_dec_le: r[i.dst] = lean_usize_dec_le(r[i.a].m_num, r[i.b].m_num); break;
-            case op::name_eq: r[i.dst] = lean_name_eq(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::uint8_dec_eq: r[i.dst] = lean_uint8_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_dec_eq: store_bool(lean_usize_dec_eq(r[i.a].m_num, r[i.b].m_num)); break;
+            case op::usize_dec_lt: store_bool(lean_usize_dec_lt(r[i.a].m_num, r[i.b].m_num)); break;
+            case op::usize_dec_le: store_bool(lean_usize_dec_le(r[i.a].m_num, r[i.b].m_num)); break;
+            case op::name_eq: store_bool(lean_name_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
+            case op::uint8_dec_eq: store_bool(lean_uint8_dec_eq(r[i.a].m_num, r[i.b].m_num)); break;
             case op::array_fget: r[i.dst] = lean_array_fget(r[i.a].m_obj, r[i.b].m_obj); break;
             case op::array_fget_borrowed: r[i.dst] = lean_array_fget_borrowed(r[i.a].m_obj, r[i.b].m_obj); break;
             case op::array_uget: r[i.dst] = lean_array_uget(r[i.a].m_obj, r[i.b].m_num); break;
@@ -1408,9 +1416,9 @@ private:
             case op::array_usize: r[i.dst] = lean_array_size(r[i.b].m_obj); break;
             case op::nat_add: r[i.dst] = lean_nat_add(r[i.a].m_obj, r[i.b].m_obj); break;
             case op::nat_sub: r[i.dst] = lean_nat_sub(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::nat_dec_eq: r[i.dst] = lean_nat_dec_eq(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::nat_dec_lt: r[i.dst] = lean_nat_dec_lt(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::nat_dec_le: r[i.dst] = lean_nat_dec_le(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::nat_dec_eq: store_bool(lean_nat_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
+            case op::nat_dec_lt: store_bool(lean_nat_dec_lt(r[i.a].m_obj, r[i.b].m_obj)); break;
+            case op::nat_dec_le: store_bool(lean_nat_dec_le(r[i.a].m_obj, r[i.b].m_obj)); break;
             default: lean_unreachable();
             }
         }

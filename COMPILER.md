@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**36,430,073,823,353 user-space instructions** for a clean Mathlib build at `8ea4144d29`, down 23.90% from the original 47.87T measurement. Going below 30T needs another **6,430,073,823,354 instructions** (17.65%). The earlier 35T stretch goal needs a further 3.93%.
+**36,109,835,491,854 user-space instructions** for a clean Mathlib build at `8ea4144d29`, down 24.57% from the original 47.87T measurement. Going below 30T needs another **6,109,835,491,855 instructions** (16.92%). The earlier 35T stretch goal needs a further 3.07%.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, ThinLTO and host-specific CPU flags. The ordinary release at the same commit took **41.73T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, ThinLTO and host-specific CPU flags. The ordinary release at the same commit took **41.73T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -22,11 +22,12 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, Th
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
 | Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | 37,276,464,452,382 | 45,924,469,353,207 |
-| Combined compiler with profile feedback and ThinLTO `8ea4144d29` | **36,430,073,823,353** | **47,712,268,720,127** |
+| Combined compiler with profile feedback and ThinLTO `8ea4144d29` | 36,430,073,823,353 | 47,712,268,720,127 |
+| Same build with local profile paths remapped | **36,109,835,491,854** | **44,885,088,904,650** |
 
-With the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler saved 5,302,756,685,970 (12.71%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+Before remapping paths, with the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler including the remapping saved 5,622,995,017,469 (13.47%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
-I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** All 5,440 tests passed on the measured tuned compiler, including runtime verification and the three heartbeat tests that failed at `79da8cfcb9`.
+I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** All 5,440 tests passed on the 36.43T compiler, including runtime verification and the three heartbeat tests that failed at `79da8cfcb9`. The same 5,440 tests also passed on the 36.11T compiler.
 
 ## Measurement
 
@@ -294,7 +295,16 @@ flags="-march=native -fno-semantic-interposition"
 )
 (
   cd "$tuned"
-  flags="$flags -fprofile-use=$profile/train.profdata"
+  # Match local functions in the two absolute checkout paths (without spaces).
+  llvm-profdata show --all-functions "$profile/train.profdata" |
+    awk -v old="$instrumented/" -v new="$tuned/" '
+      index($1,old)==1 && NF==1 && /:$/ {
+        key=substr($1,1,length($1)-1)
+        print key, new substr(key,length(old)+1)
+      }' > "$profile/paths.map"
+  llvm-profdata merge --remapping-file="$profile/paths.map" \
+    -o "$profile/tuned.profdata" "$profile/train.profdata"
+  flags="$flags -fprofile-use=$profile/tuned.profdata"
   cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
     "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags" "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags" \
     -DSTAGE1_LEAN_LTO=ON -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=16
@@ -619,3 +629,13 @@ A scan for this pattern in the first branches of generated Lean C went from 17 m
 ### Follow-up on borrowed workers
 
 With the visibility fix in place, projection workers with scalar or persistent defaults built successfully. They took 485,022,837,033 and 484,987,334,335 instructions on 96 modules. Allowing calls to other certified projection workers as well took 485,148,150,262 and 485,154,708,047. Both results slightly exceeded the 484.89B average of the control. Neither extension is included.
+
+### Profile feedback for file-local functions
+
+The earlier LLVM recipe trained in one checkout and optimized in another. LLVM includes the absolute source path in local function names. This affected 48,677 entries in the profile of `8ea4144d29`, including the deletion worklist with a maximum block count of 133,739,587. I changed only the checkout prefix in the profile, leaving the counts and the 14 training inputs unchanged. The recipe above now includes this step. For the earlier numbers use `train.profdata` directly.
+
+On 96 modules this took 418,971,680,815 and 418,731,188,497 instructions (−1.02%). The full build used 36,109,835,491,854 user instructions, saving 320,238,331,499 (0.879%) versus the original profile. All 18,477 jobs completed. I checked the stage 2 path, compiler revision and module counts. C, IR, IR signature and `.ilean` hashes all matched the earlier tuned build on all 8,797 Mathlib modules. The five LLVM warnings for unrelated `main` functions were unchanged.
+
+### Constructor padding on 32-bit targets · `c98f3e6f28`
+
+On 32-bit targets the final eight-byte allocation unit may include a four-byte object pointer. Zeroing the entire unit after initializing a one-field constructor could overwrite its payload. The helper now clears only the machine words containing padding. A freestanding i386 test of the helper failed on the original version and passed with the fix. The native C allocator test also passed. The i386 check covers the layout calculation in isolation. I have not built a complete 32-bit compiler.

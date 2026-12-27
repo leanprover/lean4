@@ -62,6 +62,13 @@ public def endBuildSession : IO Unit := do
   -- The workers wait for this lock. Each removes its socket before it exits.
   lock.unlock
   waitForWorkers dir 2000
+  -- for experiments: keep what the workers wrote to their standard error
+  if let some logFile ← IO.getEnv "LAKE_LEAN_WORKER_LOG" then
+    let mut log := ""
+    for entry in (← dir.readDir) do
+      if entry.path.extension == some "log" then
+        log := log ++ (← IO.FS.readFile entry.path)
+    IO.FS.writeFile logFile log
   IO.FS.removeDirAll dir
 
 end Lake

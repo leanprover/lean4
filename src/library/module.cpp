@@ -653,6 +653,8 @@ static object * compacted_region_read_core(b_obj_arg ofname, b_obj_arg odep_regi
    one process. Compacted regions are then read once per file and never freed, so all importers
    share one mapping at the file's base address. Without the cache, a second read of the same file
    cannot map at the base address and falls back to a private relocated copy. */
+extern "C" size_t lean_request_suspend();
+extern "C" object * lean_request_resume(size_t token);
 static std::atomic<bool> g_shared_process(false);
 static std::atomic<size_t> g_region_cache_hits(0);
 static std::atomic<size_t> g_region_cache_misses(0);
@@ -661,8 +663,22 @@ extern "C" LEAN_EXPORT uint8_t lean_is_shared_process() {
     return g_shared_process.load(std::memory_order_relaxed);
 }
 
+/* Whether a shared process frees the data of an elaboration when it ends. With
+   `LEAN_BUILD_WORKER_LEAK`, it keeps the data forever, as a `lean` process that elaborates one
+   file does: header environments are leaked, the state of asynchronous tasks is marked
+   persistent, and the snapshot tree is forgotten. */
+static std::atomic<bool> g_shared_process_freeing(false);
+
+extern "C" LEAN_EXPORT uint8_t lean_is_shared_process_freeing() {
+    return g_shared_process_freeing.load(std::memory_order_relaxed);
+}
+
 extern "C" LEAN_EXPORT obj_res lean_enable_shared_process() {
     g_shared_process.store(true);
+    char const * leak = getenv("LEAN_BUILD_WORKER_LEAK");
+    // with request heaps, an elaboration keeps its data until its heap is destroyed
+    char const * heaps = getenv("LEAN_BUILD_WORKER_HEAPS");
+    g_shared_process_freeing.store(!(leak && *leak) && !(heaps && *heaps));
     return box(0);
 }
 
@@ -702,7 +718,13 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
         g_region_cache_hits.fetch_add(1, std::memory_order_relaxed);
         return lean_io_result_mk_ok(it->second);
     }
-    object * r = compacted_region_read_core(ofname, odep_regions);
+    // The region handle and the result pair outlive the request that reads the file first.
+    size_t token = lean_request_suspend();
+    // the handle keeps the file name
+    object * oname = lean_mk_string(fn.c_str());
+    object * r = compacted_region_read_core(oname, odep_regions);
+    lean_dec(oname);
+    lean_request_resume(token);
     if (io_result_is_ok(r)) {
         g_region_cache_misses.fetch_add(1, std::memory_order_relaxed);
         object * v = io_result_get_value(r);

@@ -480,6 +480,8 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
 }
 
 extern "C" void lean_shared_region_cache_counts(size_t * hits, size_t * misses);
+extern "C" void lean_request_counts(size_t * started, size_t * destroyed);
+extern "C" size_t lean_request_num_escapes();
 
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Listens on `sock` and exits the process once the session lock next to it is released. */
@@ -523,7 +525,10 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
         }
         size_t hits = 0, misses = 0;
         lean_shared_region_cache_counts(&hits, &misses);
-        fprintf(stderr, "build worker: session ended; region cache hits %zu, misses %zu\n", hits, misses);
+        size_t started = 0, destroyed = 0;
+        lean_request_counts(&started, &destroyed);
+        fprintf(stderr, "build worker: session ended; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu, escaped values %zu\n",
+                hits, misses, started, destroyed, lean_request_num_escapes());
         unlink(sock.c_str());
         _exit(0);
     }).detach();

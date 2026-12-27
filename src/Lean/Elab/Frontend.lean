@@ -443,7 +443,7 @@ def runFrontend
 
   -- no point in freeing the snapshot graph and all referenced data this close to process exit
   -- PROTOTYPE (shared build process): the process continues with other modules
-  unless (← isSharedProcess) do
+  unless (← isSharedProcessFreeing) do
     Runtime.forget snaps
   return some env
 

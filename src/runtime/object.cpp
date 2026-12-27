@@ -329,9 +329,16 @@ extern "C" LEAN_EXPORT void * lean_alloc_memory(size_t sz) {
 #endif
 }
 
+// PROTOTYPE (request heaps): the request this thread currently works for, see below
+struct lean_request;
+LEAN_THREAD_PTR(lean_request, g_request);
+static lean_request * request_enter(lean_request * r);
+static bool request_owns(lean_request * r, void * p);
+
 extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #ifdef LEAN_MIMALLOC
-    void * r = mi_malloc(sz);
+    // PROTOTYPE (request heaps): big objects go to the heap of the request as well
+    void * r = g_request ? mi_theap_malloc(lean_g_tls.mi_theap_default, sz) : mi_malloc(sz);
     if (r == nullptr) lean_internal_panic_out_of_memory();
     lean_object * o = (lean_object*)r;
     // not a small object
@@ -568,7 +575,13 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         // Which thread first forces a shared thunk depends on scheduling, so its evaluation must not
         // count toward that thread's heartbeats.
         uint64_t heartbeats = shared ? get_num_heartbeats() : 0;
+        // PROTOTYPE (request heaps): the value of a thunk that does not belong to the request of
+        // this thread, such as one of the main heap, outlives the request
+        lean_request * req = g_request;
+        bool foreign = req && !request_owns(req, t);
+        if (foreign) request_enter(nullptr);
         object * r = lean_apply_1(c, lean_box(0));
+        if (foreign) request_enter(req);
         lean_assert(r != nullptr); /* Closure must return a valid lean object */
         lean_assert(lean_to_thunk(t)->m_value == nullptr);
         // Marking `t` later also marks its value, so the value only needs marking now if `t` is
@@ -889,6 +902,170 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
     mark_mt_core(o);
 }
 
+
+// =======================================
+// PROTOTYPE: request heaps
+//
+// In a shared build process, the Lean objects of one elaboration ("request") can live in a heap of
+// their own that is destroyed as a whole when the request and all its tasks have finished. The
+// request then does not free its data, like a `lean` process that elaborates one file.
+// A thread allocates Lean objects from the heap of the request it currently works for. C++ data
+// always lives in the main heap. No object of the main heap may point into a request heap when
+// that heap is destroyed.
+
+struct lean_request {
+    mi_heap_t *           m_heap;
+    // the request thread plus the queued and running tasks of the request
+    std::atomic<size_t>   m_refs{1};
+    // an environment that contains all imports, for closures created by initializers
+    std::atomic<object *> m_env{nullptr};
+    std::atomic<object *> m_opts{nullptr};
+    // idle interpreter caches of this request, freed with it
+    std::mutex            m_pool_mutex;
+    std::vector<void *>   m_pool;
+    void               (* m_pool_free)(void *) = nullptr;
+};
+
+// the request of this thread while it runs code that must allocate in the main heap
+LEAN_THREAD_PTR(lean_request, g_suspended_request);
+static std::atomic<size_t> g_num_requests(0);
+static std::atomic<size_t> g_num_destroyed_requests(0);
+
+static lean_request * request_enter(lean_request * r) {
+    lean_request * prev = g_request;
+    g_request = r;
+    lean_g_tls.mi_theap_default = r ? mi_heap_theap(r->m_heap) : mi_theap_get_default();
+    return prev;
+}
+
+static bool request_owns(lean_request * r, void * p) {
+    return mi_heap_contains(r->m_heap, p);
+}
+
+static void request_release(lean_request * r) {
+    if (r->m_refs.fetch_sub(1) != 1)
+        return;
+    lean_assert(g_request != r);
+    // the caches hold objects of the request; free them while the objects are valid
+    for (void * c : r->m_pool)
+        r->m_pool_free(c);
+    mi_heap_destroy(r->m_heap);
+    delete r;
+    g_num_destroyed_requests++;
+}
+
+extern "C" LEAN_EXPORT void * lean_request_current() {
+    return g_request ? g_request : g_suspended_request;
+}
+
+/* Whether `p` is an object of the heap of this thread's request. */
+extern "C" LEAN_EXPORT bool lean_request_owns(void * p) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    return r && mi_heap_contains(r->m_heap, p);
+}
+
+extern "C" LEAN_EXPORT bool lean_request_active() {
+    return g_request != nullptr;
+}
+
+/* Whether this thread runs code of a request in the main heap, such as initializers. */
+extern "C" LEAN_EXPORT bool lean_request_is_suspended() {
+    return g_suspended_request != nullptr;
+}
+
+/* The environment and options of the current request for closures of initializers, borrowed. */
+extern "C" LEAN_EXPORT bool lean_request_get_env(object ** env, object ** opts) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    if (!r || !r->m_env.load()) return false;
+    *env = r->m_env.load();
+    *opts = r->m_opts.load();
+    return true;
+}
+
+extern "C" LEAN_EXPORT void * lean_request_pool_take(bool (*matches)(void *, void *), void * arg) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    if (!r) return nullptr;
+    std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+    for (size_t i = 0; i < r->m_pool.size(); i++) {
+        if (matches(r->m_pool[i], arg)) {
+            void * c = r->m_pool[i];
+            r->m_pool[i] = r->m_pool.back();
+            r->m_pool.pop_back();
+            return c;
+        }
+    }
+    return nullptr;
+}
+
+extern "C" LEAN_EXPORT void lean_request_pool_put(void * c, void (*free_fn)(void *)) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    lean_assert(r);
+    std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+    r->m_pool_free = free_fn;
+    r->m_pool.push_back(c);
+}
+
+/* requestBegin : BaseIO Unit -- the calling thread starts a request */
+extern "C" LEAN_EXPORT obj_res lean_request_begin() {
+    lean_request * r = new lean_request();
+    r->m_heap = mi_heap_new();
+    g_num_requests++;
+    request_enter(r);
+    return box(0);
+}
+
+/* requestEnd : BaseIO Unit -- the calling thread ends its request */
+extern "C" LEAN_EXPORT obj_res lean_request_end() {
+    lean_request * r = g_request;
+    if (r) {
+        request_enter(nullptr);
+        request_release(r);
+    }
+    return box(0);
+}
+
+/* requestSetEnv (env : @& Environment) (opts : @& Options) : BaseIO Unit */
+extern "C" LEAN_EXPORT obj_res lean_request_set_env(b_obj_arg env, b_obj_arg opts) {
+    if (lean_request * r = g_request) {
+        // never released: the objects die with the heap
+        lean_inc(env);
+        lean_inc(opts);
+        r->m_env.store(env);
+        r->m_opts.store(opts);
+    }
+    return box(0);
+}
+
+/* requestSuspend : BaseIO USize -- allocate in the main heap until `requestResume` */
+extern "C" LEAN_EXPORT size_t lean_request_suspend() {
+    lean_request * r = request_enter(nullptr);
+    if (r) g_suspended_request = r;
+    // zero if there is no request or it is suspended already
+    return reinterpret_cast<size_t>(r);
+}
+
+/* requestResume (token : USize) : BaseIO Unit */
+extern "C" LEAN_EXPORT obj_res lean_request_resume(size_t token) {
+    if (lean_request * r = reinterpret_cast<lean_request *>(token)) {
+        g_suspended_request = nullptr;
+        request_enter(r);
+    }
+    return box(0);
+}
+
+/* requestStats : BaseIO (Nat × Nat) -- requests started and heaps destroyed */
+extern "C" LEAN_EXPORT obj_res lean_request_stats() {
+    object * r = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(r, 0, lean_usize_to_nat(g_num_requests.load()));
+    lean_ctor_set(r, 1, lean_usize_to_nat(g_num_destroyed_requests.load()));
+    return r;
+}
+
+extern "C" LEAN_EXPORT void lean_request_counts(size_t * started, size_t * destroyed) {
+    *started = g_num_requests.load();
+    *destroyed = g_num_destroyed_requests.load();
+}
+
 // =======================================
 // Tasks
 
@@ -903,6 +1080,7 @@ static lean_task_imp * alloc_task_imp(obj_arg c, unsigned prio, bool keep_alive)
     imp->m_canceled    = false;
     imp->m_keep_alive  = keep_alive;
     imp->m_deleted     = false;
+    imp->m_request     = g_request;
     return imp;
 }
 
@@ -972,6 +1150,8 @@ class task_manager {
             run_task(lock, t);
             return;
         }
+        if (imp->m_request)
+            static_cast<lean_request *>(imp->m_request)->m_refs++;
         if (prio > LEAN_MAX_PRIO) {
             spawn_dedicated_worker(t);
             return;
@@ -1039,7 +1219,16 @@ class task_manager {
 
                 lean_task_object * t = dequeue();
                 m_idle_std_workers--;
+                lean_request * r = static_cast<lean_request *>(t->m_imp.load(std::memory_order_relaxed)->m_request);
+                lean_request * prev = request_enter(r);
                 run_task(lock, t);
+                request_enter(prev);
+                if (r) {
+                    // may destroy the heap; this thread holds no object of the request any more
+                    lock.unlock();
+                    request_release(r);
+                    lock.lock();
+                }
                 m_idle_std_workers++;
                 reset_heartbeat();
             }
@@ -1053,11 +1242,15 @@ class task_manager {
         lthread([this, t]() {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
+            lean_request * r = static_cast<lean_request *>(t->m_imp.load(std::memory_order_relaxed)->m_request);
+            request_enter(r);
             run_task(lock, t);
+            request_enter(nullptr);
             // The thread finalizers can free Lean objects. They must finish before `~task_manager`
             // stops waiting for this worker, which can be right before the process exits.
             lock.unlock();
             run_thread_finalizers();
+            if (r) request_release(r);
             lock.lock();
             m_num_dedicated_workers--;
             m_dedicated_finished_cv.notify_all();
@@ -2810,7 +3003,10 @@ void unlock_simple_atomic(std::atomic<int>& lock) {
 extern "C" LEAN_EXPORT lean_object* lean_obj_once_cold(lean_object** loc, lean_once_cell_t* tok, lean_object* (*init)(void)) {
     lock_simple_atomic(tok->lock);
     if (tok->state.load() != 1) {
+        // PROTOTYPE (request heaps): the constant outlives the request that first uses it
+        lean_request * req = request_enter(nullptr);
         *loc = init();
+        request_enter(req);
         lean_mark_persistent(*loc);
         tok->state.store(1);
     }

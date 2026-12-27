@@ -271,7 +271,8 @@ PROTOTYPE (shared build process). Runs `x` while holding the process-wide initia
 -/
 private def withInitAttrsLock (x : IO α) : IO α := do
   initAttrsLock
-  try x finally initAttrsUnlock
+  -- the results of initializers outlive the elaboration that runs them
+  try withMainHeap x finally initAttrsUnlock
 
 @[export lean_run_init_attrs]
 private unsafe def runInitAttrs (env : Environment) (opts : Options) : IO Unit := do

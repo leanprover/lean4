@@ -23,8 +23,48 @@ under a process-wide lock.
 @[extern "lean_is_shared_process"]
 opaque isSharedProcess : BaseIO Bool
 
+/--
+PROTOTYPE (shared build process). Returns whether this is a shared process that frees the data of
+an elaboration when it ends. If not, the process keeps all data, as one that elaborates a single
+file does.
+-/
+@[extern "lean_is_shared_process_freeing"]
+opaque isSharedProcessFreeing : BaseIO Bool
+
 @[extern "lean_enable_shared_process"]
 private opaque enableSharedProcessCore : BaseIO Unit
+
+/-!
+PROTOTYPE (request heaps). In a shared process, the Lean objects of one elaboration (a request)
+can live in a heap of their own, which is destroyed as a whole when the request and its tasks have
+finished; see `runtime/object.cpp`. The functions do nothing on a thread without a request.
+-/
+
+/-- Makes the calling thread start a request with a new heap. -/
+@[extern "lean_request_begin"]
+opaque requestBegin : BaseIO Unit
+
+/-- Ends the request of the calling thread. Its heap is destroyed once its tasks have finished. -/
+@[extern "lean_request_end"]
+opaque requestEnd : BaseIO Unit
+
+@[extern "lean_request_suspend"]
+private opaque requestSuspend : BaseIO USize
+
+@[extern "lean_request_resume"]
+private opaque requestResume (token : USize) : BaseIO Unit
+
+/--
+Runs `x` with allocations in the main heap. Used for code whose results outlive the request, such
+as initializers.
+-/
+def withMainHeap (x : IO α) : IO α := do
+  let token ← requestSuspend
+  try x finally requestResume token
+
+/-- Returns the numbers of requests started and of request heaps destroyed. -/
+@[extern "lean_request_stats"]
+opaque requestStats : BaseIO (Nat × Nat)
 
 private builtin_initialize runInitializersRef : IO.Ref Bool ← IO.mkRef false
 

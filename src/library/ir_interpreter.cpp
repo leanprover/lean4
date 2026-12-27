@@ -228,6 +228,32 @@ DEBUG_CODE(static name * g_interpreter_call = nullptr;)
 
 // constants (lacking native declarations) initialized by `lean_run_init`
 // We can assume this variable is never written to and read from in parallel; see `enableInitializersExecution`.
+/* PROTOTYPE (request heaps), see `runtime/object.cpp` */
+extern "C" void * lean_request_current();
+extern "C" bool lean_request_get_env(object ** env, object ** opts);
+extern "C" void * lean_request_pool_take(bool (*matches)(void *, void *), void * arg);
+extern "C" void lean_request_pool_put(void * c, void (*free_fn)(void *));
+extern "C" size_t lean_request_suspend();
+extern "C" object * lean_request_resume(size_t token);
+extern "C" bool lean_request_is_suspended();
+extern "C" object * lean_request_copy_out(object * a);
+
+/* Copies `n` into the main heap if this thread works for a request. */
+static name to_main_heap(name const & n) {
+    if (!lean_request_current() || n.is_anonymous()) return n;
+    size_t token = lean_request_suspend();
+    std::vector<name> parts;
+    for (name it = n; !it.is_anonymous(); it = it.get_prefix()) parts.push_back(it);
+    name r;
+    for (size_t i = parts.size(); i-- > 0;) {
+        name const & p = parts[i];
+        if (p.is_string()) r = name(r, string_ref(std::string(p.get_string().data())));
+        else r = name(r, p.get_numeral());
+    }
+    lean_request_resume(token);
+    return r;
+}
+
 static name_hash_map<object *> * g_init_globals;
 // PROTOTYPE (shared build process): several elaborations read `g_init_globals` while an import in
 // another thread runs initializers, so accesses are locked.
@@ -505,7 +531,7 @@ extern "C" obj_res lean_ir_get_module_name_at(b_obj_arg env, b_obj_arg mod);
 /* markNonNativeModule (mod : @& Name) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
     std::unique_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
-    g_non_native_modules->insert({TO_REF(name, mod), true});
+    g_non_native_modules->insert({to_main_heap(TO_REF(name, mod)), true});
     return box(0);
 }
 
@@ -695,8 +721,15 @@ private:
     object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
         unsigned cls_size = 3 + decl_params(d).size();
         object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
-        closure_set(cls, 0, m_env.to_obj_arg());
-        closure_set(cls, 1, m_opts.to_obj_arg());
+        if (lean_request_is_suspended()) {
+            // Closures created by an initializer of a request outlive the request and its
+            // environment; see `stub_m_aux`.
+            closure_set(cls, 0, box(0));
+            closure_set(cls, 1, box(0));
+        } else {
+            closure_set(cls, 0, m_env.to_obj_arg());
+            closure_set(cls, 1, m_opts.to_obj_arg());
+        }
         closure_set(cls, 2, d.to_obj_arg());
         for (unsigned i = 0; i < n ; i++)
             closure_set(cls, 3 + i, args[i]);
@@ -1116,7 +1149,7 @@ private:
         }
         // The name itself may live in a compacted region of the environment.
         if (m_caches->m_can_retain)
-            g_native_symbol_cache->insert({ fn, e_new.m_native });
+            g_native_symbol_cache->insert({ to_main_heap(fn), e_new.m_native });
         return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
     }
 
@@ -1340,6 +1373,19 @@ private:
 
     // static closure stub
     static object * stub_m_aux(object ** args) {
+        if (lean_is_scalar(args[0])) {
+            // A closure created by an initializer in a process with request heaps. Its code is
+            // imported code, so any environment of the request that calls it will do.
+            if (g_interpreter)
+                return g_interpreter->stub_m(args);
+            object * oenv; object * oopts;
+            if (!lean_request_get_env(&oenv, &oopts))
+                lean_internal_panic("initializer closure called without a request environment");
+            return with_interpreter<object *>(TO_REF(elab_environment, oenv), TO_REF(options, oopts),
+                    decl_fun_id(TO_REF(decl, args[2])), [&](interpreter & interp) {
+                return interp.stub_m(args);
+            });
+        }
         elab_environment env(args[0]);
         options opts(args[1]);
         return with_interpreter<object *>(env, opts, decl_fun_id(TO_REF(decl, args[2])), [&](interpreter & interp) {
@@ -1482,6 +1528,16 @@ public:
             object * r = call_boxed(init_decl, 1, args, mod);
             if (io_result_is_ok(r)) {
                 object * o = io_result_get_value(r);
+                // PROTOTYPE (request heaps): the value outlives the request that initializes it
+                lean_inc(o);
+                object * copy = lean_request_copy_out(o);
+                if (copy != o) {
+                    lean_dec(r);
+                    r = lean_io_result_mk_ok(copy);
+                    o = copy;
+                } else {
+                    lean_dec(o);
+                }
                 if (lean_is_shared_process()) {
                     // other threads may already use objects reachable from `o`, e.g. via `IO.Ref`s
                     lean_mark_persistent_shared(o);
@@ -1537,6 +1593,17 @@ interpreter::caches *& interpreter::left_caches() {
 }
 
 interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
+    if (lean_request_current()) {
+        // PROTOTYPE (request heaps): idle caches belong to the request, which frees them before
+        // its heap, instead of to a thread that may never see the request again.
+        std::pair<object *, bool> key(env, prefer_native);
+        void * c = lean_request_pool_take([](void * c, void * k) {
+            std::pair<object *, bool> * key = static_cast<std::pair<object *, bool> *>(k);
+            caches * cs = static_cast<caches *>(c);
+            return cs->m_env == key->first && cs->m_prefer_native == key->second;
+        }, &key);
+        return c ? static_cast<caches *>(c) : new caches(env, prefer_native);
+    }
     caches *& left = left_caches();
     caches * c = left;
     if (c && c->m_env == env && c->m_prefer_native == prefer_native) {
@@ -1547,6 +1614,10 @@ interpreter::caches * interpreter::take_caches(object * env, bool prefer_native)
 }
 
 void interpreter::leave_caches(caches * c) {
+    if (lean_request_current()) {
+        lean_request_pool_put(c, [](void * c) { delete static_cast<caches *>(c); });
+        return;
+    }
     caches *& left = left_caches();
     LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
     if (!g_finalizer_registered) {

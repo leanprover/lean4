@@ -700,30 +700,43 @@ opaque buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : 
 Serves the `lean` processes of a build session on the socket `sock`; see `run_in_build_session`
 in `shell.cpp`. Each connection carries one command line. The process exits when the session ends.
 -/
+def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
+  let bOut ← IO.mkRef {}
+  let bErr ← IO.mkRef {}
+  try
+    let req ← buildWorkerRecv fd
+    -- Paths in the request are relative to the working directory of the client.
+    if req[0]? != some cwd then
+      buildWorkerSend fd 1 0 .empty .empty
+    else
+      let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
+        runBuildWorkerRequest (req.extract 1 req.size)
+      buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
+  catch e =>
+    -- decline, so that the client does the work itself
+    IO.eprintln s!"build worker: {e}"
+    buildWorkerSend fd 1 0 .empty .empty
+
 partial def buildSessionWorkerMain (sock : String) : IO UInt32 := do
   unsafe enableSharedProcess
-  let cwd ← IO.currentDir
+  let cwd := (← IO.currentDir).toString
+  -- PROTOTYPE (request heaps): each request allocates in a heap of its own
+  let heaps := (← IO.getEnv "LEAN_BUILD_WORKER_HEAPS").isSome
   let listenFd ← buildWorkerListen sock
   repeat
     let fd ← buildWorkerAccept listenFd
     -- Each request gets its own thread: it mostly waits for elaboration tasks, and its
     -- standard streams are thread-local.
     discard <| IO.asTask (prio := .dedicated) do
-      let bOut ← IO.mkRef {}
-      let bErr ← IO.mkRef {}
-      try
-        let req ← buildWorkerRecv fd
-        -- Paths in the request are relative to the working directory of the client.
-        if req[0]? != some cwd.toString then
-          buildWorkerSend fd 1 0 .empty .empty
-        else
-          let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
-            runBuildWorkerRequest (req.extract 1 req.size)
-          buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
-      catch e =>
-        -- decline, so that the client does the work itself
-        IO.eprintln s!"build worker: {e}"
-        buildWorkerSend fd 1 0 .empty .empty
+      if heaps then
+        requestBegin
+        -- no object of the request may be in use after `requestEnd`
+        match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with
+        | .ok _ => pure ()
+        | .error _ => pure ()
+        requestEnd
+      else
+        serveBuildWorkerRequest fd cwd
   return 0
 
 partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do

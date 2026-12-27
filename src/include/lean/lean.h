@@ -1237,12 +1237,20 @@ static inline lean_obj_res lean_array_propagate_mark(b_lean_obj_arg src, lean_ob
     return lean_array_mark_linear(dst);
 }
 
-static inline lean_object * lean_array_uset(lean_obj_arg a, size_t i, lean_obj_arg v) {
-    lean_object * r   = lean_ensure_exclusive_array(a);
-    lean_object ** it = lean_array_cptr(r) + i;
+static inline lean_obj_res lean_array_uset_exclusive(u_lean_obj_arg a, size_t i, lean_obj_arg v) {
+    assert(lean_is_exclusive(a));
+    lean_object ** it = lean_array_cptr(a) + i;
     lean_dec(*it);
     *it = v;
-    return r;
+    return a;
+}
+
+static inline lean_obj_res lean_array_fset_exclusive(u_lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
+    return lean_array_uset_exclusive(a, lean_unbox_bounded_idx(i), v);
+}
+
+static inline lean_object * lean_array_uset(lean_obj_arg a, size_t i, lean_obj_arg v) {
+    return lean_array_uset_exclusive(lean_ensure_exclusive_array(a), i, v);
 }
 
 static inline lean_object * lean_array_fset(lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
@@ -1306,6 +1314,15 @@ static inline lean_object * lean_array_swap(lean_obj_arg a, b_lean_obj_arg i, b_
 }
 
 LEAN_EXPORT lean_object * lean_array_push(lean_obj_arg a, lean_obj_arg v);
+
+static inline lean_obj_res lean_array_push_exclusive(u_lean_obj_arg a, lean_obj_arg v) {
+    assert(lean_is_exclusive(a));
+    size_t sz = lean_array_size(a);
+    if (sz == lean_array_capacity(a)) a = lean_copy_expand_array(a, true);
+    lean_array_cptr(a)[sz] = v;
+    lean_array_set_size(a, sz + 1);
+    return a;
+}
 LEAN_EXPORT lean_object * lean_mk_array(lean_obj_arg n, lean_obj_arg v);
 
 /* Array of scalars */

@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.CompilerM
 import Lean.Compiler.LCNF.EmitUtil
+import Lean.Compiler.LCNF.ExclusiveArray
 import Lean.Compiler.NameMangling
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.ExportAttr
@@ -119,6 +120,7 @@ structure Context where
   The parameters of the function that is currently being emitted.
   -/
   currParams : Array (Param .impure) := #[]
+  exclusiveWrites : FVarIdHashSet := {}
 
 structure State where
   buf : String := ""
@@ -653,6 +655,7 @@ where
     withEmitAssignment do
       match getExternAttrData? (← getEnv) fn |>.bind (getExternEntryFor · `c) with
       | some (.standard _ fn) =>
+        let fn := if (← read).exclusiveWrites.contains decl.fvarId then fn ++ "_exclusive" else fn
         let (_, args) :=
           ps.zip args
             |>.filter (fun (p, _) => !(p.type.isVoid || p.type.isErased))
@@ -1014,7 +1017,8 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
       -- goto marker for tail recursion
       emitLn "_start:"
-      withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do
+      let exclusiveWrites := findExclusiveArrayWrites code
+      withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps, exclusiveWrites }) do
         emitCode code
 
 def emitFns : EmitM Unit := do

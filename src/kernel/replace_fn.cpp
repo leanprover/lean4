@@ -145,6 +145,11 @@ class instantiate_level_params_fn {
     // Keep the level buffer out of the recursive traversal's stack frame.
     __attribute__((noinline))
     levels instantiate_levels(levels const & ls) {
+        if (!is_nil(ls) && is_nil(tail(ls))) {
+            level l = instantiate(head(ls));
+            if (l.raw() == head(ls).raw()) return ls;
+            return levels(mk_cnstr(1, l.steal(), box(0)).steal());
+        }
         return map_reuse(ls, [&](level const & l) { return instantiate(l); });
     }
 

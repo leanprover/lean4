@@ -186,9 +186,9 @@ partial def eqCnstr? (e : Expr) : M (Option (Int.Internal.Linear.Expr × Int.Int
 
 partial def leCnstr? (e : Expr) : M (Option (Int.Internal.Linear.Expr × Int.Internal.Linear.Expr)) := OptionT.run do
   match_expr e with
-  | Int.le a b =>
+  | Int.LE a b =>
     return (← toLinearExpr a, ← toLinearExpr b)
-  | Int.lt a b =>
+  | Int.LT a b =>
     return (.add (← toLinearExpr a) (.num 1), ← toLinearExpr b)
   | LE.le α i a b =>
     let_expr Int ← α | failure

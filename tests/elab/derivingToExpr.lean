@@ -1,4 +1,4 @@
-import Lean.Elab.Deriving.ToExpr
+import Lean.ToExpr
 
 /-!
 # Tests for the `ToExpr` deriving handler

@@ -114,12 +114,7 @@ v_name_3_ = lean_ctor_get(v_opt_2_, 0);
 v_defValue_4_ = lean_ctor_get(v_opt_2_, 1);
 v_map_5_ = lean_ctor_get(v_opts_1_, 0);
 v___x_6_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_map_5_, v_name_3_);
-if (lean_obj_tag(v___x_6_) == 0)
-{
-lean_inc(v_defValue_4_);
-return v_defValue_4_;
-}
-else
+if (!lean_is_scalar(v___x_6_))
 {
 lean_object* v_val_7_; 
 v_val_7_ = lean_ctor_get(v___x_6_, 0);
@@ -139,6 +134,11 @@ lean_dec(v_val_7_);
 lean_inc(v_defValue_4_);
 return v_defValue_4_;
 }
+}
+else
+{
+lean_inc(v_defValue_4_);
+return v_defValue_4_;
 }
 }
 }
@@ -336,7 +336,7 @@ lean_object* v___x_79_; uint32_t v___x_80_; lean_object* v___x_81_;
 v___x_79_ = lean_unsigned_to_nat(0u);
 v___x_80_ = 0;
 v___x_81_ = l_Lean_mkEmptyEnvironment(v___x_80_);
-if (lean_obj_tag(v___x_81_) == 0)
+if (lean_ptr_tag(v___x_81_) == 0)
 {
 lean_object* v_a_82_; lean_object* v___x_84_; uint8_t v_isShared_85_; uint8_t v_isSharedCheck_210_; 
 v_a_82_ = lean_ctor_get(v___x_81_, 0);
@@ -586,7 +586,7 @@ lean_ctor_set_uint8(v___x_155_, sizeof(void*)*3 + 3, v_checkDeprecated_151_);
 lean_ctor_set_uint8(v___x_155_, sizeof(void*)*3 + 4, v_isRecordingDeps_152_);
 v___x_156_ = l_Lake_Toml_elabToml(v___x_116_, v___x_155_, v___x_136_);
 lean_dec_ref_known(v___x_155_, 3);
-if (lean_obj_tag(v___x_156_) == 0)
+if (lean_ptr_tag(v___x_156_) == 0)
 {
 lean_object* v_a_157_; lean_object* v___x_159_; uint8_t v_isShared_160_; uint8_t v_isSharedCheck_170_; 
 lean_dec_ref(v_ictx_77_);
@@ -687,6 +687,7 @@ v_resetjp_172_:
 {
 lean_object* v___x_175_; lean_object* v___x_176_; lean_object* v___x_177_; lean_object* v___x_179_; 
 v___x_175_ = l_Lake_mkExceptionMessage(v_ictx_77_, v_a_171_);
+lean_dec(v_a_171_);
 v___x_176_ = l_Lean_MessageLog_empty;
 v___x_177_ = l_Lean_MessageLog_add(v___x_175_, v___x_176_);
 if (v_isShared_174_ == 0)

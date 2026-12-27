@@ -8,13 +8,13 @@ def singleByte := ByteArray.mk #[42]
 
 -- Basic slicing tests (existing)
 /--
-info: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+info: b"\x01\x02\x03\x04\x05\x06\x07\x08\t\n"
 -/
 #guard_msgs in
 #eval bb[10...20] |>.toByteArray
 
 /--
-info: [3, 4]
+info: b"\x03\x04"
 -/
 #guard_msgs in
 #eval bb[10...20][2...4] |>.toByteArray
@@ -165,7 +165,7 @@ info: 0
 #eval ByteSlice.empty.size
 
 /--
-info: []
+info: b""
 -/
 #guard_msgs in
 #eval ByteSlice.empty.toByteArray
@@ -178,19 +178,19 @@ info: false
 
 -- Edge case: slice bounds clamping
 /--
-info: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+info: b"\x01\x02\x03\x04\x05\x06\x07\x08\t\n"
 -/
 #guard_msgs in
 #eval ba[0...100].toByteArray
 
 /--
-info: []
+info: b""
 -/
 #guard_msgs in
 #eval ba[100...200].toByteArray
 
 /--
-info: [6, 7, 8, 9, 10]
+info: b"\x06\x07\x08\t\n"
 -/
 #guard_msgs in
 #eval ba[5...100].toByteArray
@@ -249,7 +249,7 @@ info: 5
 
 -- Boundary testing with single elements
 /--
-info: [10]
+info: b"\n"
 -/
 #guard_msgs in
 #eval ba[9...10].toByteArray
@@ -268,7 +268,7 @@ info: 10
 
 -- Out of bounds slice handling
 /--
-info: []
+info: b""
 -/
 #guard_msgs in
 #eval ba[15...20].toByteArray
@@ -280,7 +280,7 @@ info: 0
 #eval ba[15...20].size
 
 /--
-info: []
+info: b""
 -/
 #guard_msgs in
 #eval ba.toByteSlice.slice 8 3 |>.toByteArray
@@ -292,7 +292,7 @@ info: 0
 #eval ba.toByteSlice.slice 8 3 |>.size
 
 /--
-info: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+info: b"\x01\x02\x03\x04\x05\x06\x07\x08\t\n"
 -/
 #guard_msgs in
 #eval ba.toByteSlice.slice 0 10 |>.toByteArray
@@ -304,7 +304,7 @@ info: true
 #eval bb[0...10] == bb[10...20]
 
 /--
-info: [1, 2, 3]
+info: b"\x01\x02\x03"
 -/
 #guard_msgs in
 #eval bb[10...13].toByteArray
@@ -337,7 +337,7 @@ info: 384
 #eval maxByteArray.toByteSlice.foldr (fun b acc => b.toNat + acc) 0
 
 /--
-info: [255, 0]
+info: b"\xff\x00"
 -/
 #guard_msgs in
 #eval maxByteArray[0...2].toByteArray

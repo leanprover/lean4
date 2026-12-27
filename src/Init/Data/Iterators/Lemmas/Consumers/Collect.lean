@@ -184,8 +184,8 @@ theorem Iter.getElem?_toList_eq_atIdxSlow? {α β}
     · cases k <;> simp [ihy h, atIdxSlow?]
     · simp [ihs h, atIdxSlow?]
     · simp
-  · apply InvImage.wf
-    exact WellFoundedRelation.wf
+  · apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
 
 theorem Iter.toList_eq_of_atIdxSlow?_eq {α₁ α₂ β}
     [Iterator α₁ Id β] [Finite α₁ Id]

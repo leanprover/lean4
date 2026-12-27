@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Lean.Elab.Do
-// Imports: public import Lean.Elab.Do.Basic public import Lean.Elab.Do.InferControlInfo public import Lean.Elab.Do.PatternVar public import Lean.Elab.Do.Control public import Lean.Elab.Do.Switch public import Lean.Elab.Do.Legacy
+// Imports: public import Lean.Elab.Do.Basic public import Lean.Elab.Do.InferControlInfo public import Lean.Elab.Do.NestedActions public import Lean.Elab.Do.PatternVar public import Lean.Elab.Do.Control public import Lean.Elab.Do.Switch public import Lean.Elab.Do.Legacy
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -15,6 +15,7 @@ extern "C" {
 #endif
 lean_object* runtime_initialize_Lean_Elab_Do_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Do_InferControlInfo(uint8_t builtin);
+lean_object* runtime_initialize_Lean_Elab_Do_NestedActions(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Do_PatternVar(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Do_Control(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Do_Switch(uint8_t builtin);
@@ -30,6 +31,9 @@ res = runtime_initialize_Lean_Elab_Do_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lean_Elab_Do_InferControlInfo(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Lean_Elab_Do_NestedActions(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lean_Elab_Do_PatternVar(builtin);
@@ -55,6 +59,7 @@ return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Lean_Elab_Do_Basic(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Do_InferControlInfo(uint8_t builtin);
+lean_object* initialize_Lean_Elab_Do_NestedActions(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Do_PatternVar(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Do_Control(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Do_Switch(uint8_t builtin);
@@ -68,6 +73,9 @@ res = initialize_Lean_Elab_Do_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_Elab_Do_InferControlInfo(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lean_Elab_Do_NestedActions(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_Elab_Do_PatternVar(builtin);

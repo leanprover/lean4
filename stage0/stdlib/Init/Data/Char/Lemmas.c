@@ -13,33 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Char_leTrans;
-LEAN_EXPORT lean_object* l_Char_ltTrans;
-LEAN_EXPORT lean_object* l_Char_notLTTrans;
-static lean_object* _init_l_Char_leTrans(void){
-_start:
-{
-lean_object* v___x_1_; 
-v___x_1_ = lean_box(0);
-return v___x_1_;
-}
-}
-static lean_object* _init_l_Char_ltTrans(void){
-_start:
-{
-lean_object* v___x_2_; 
-v___x_2_ = lean_box(0);
-return v___x_2_;
-}
-}
-static lean_object* _init_l_Char_notLTTrans(void){
-_start:
-{
-lean_object* v___x_3_; 
-v___x_3_ = lean_box(0);
-return v___x_3_;
-}
-}
 lean_object* runtime_initialize_Init_Data_Char_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Char_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Ext(uint8_t builtin);
@@ -63,9 +36,6 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data_UInt_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-l_Char_leTrans = _init_l_Char_leTrans();
-l_Char_ltTrans = _init_l_Char_ltTrans();
-l_Char_notLTTrans = _init_l_Char_notLTTrans();
 return lean_io_result_mk_ok(lean_box(0));
 }
 static bool _G_meta_initialized = false;

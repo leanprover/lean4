@@ -1,0 +1,4 @@
+sleep one: got 100 of 100, exit code 7
+sleep tryOne: got 100 of 100, exit code 7
+signal one: got 100 of 100, exit code 7
+signal tryOne: got 100 of 100, exit code 7

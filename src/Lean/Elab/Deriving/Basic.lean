@@ -266,6 +266,7 @@ def processDefDeriving (view : DerivingClassView) (decl : Expr) (isNoncomputable
   else
     registerInstance instName AttributeKind.global (eval_prio default)
   addDeclarationRangesFromSyntax instName (← getRef)
+  enableRealizationsForConst instName
 
 end Term
 

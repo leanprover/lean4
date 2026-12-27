@@ -14,6 +14,7 @@ public import Lean.Elab.PreDefinition.Structural.IndPred
 public import Lean.Elab.PreDefinition.Structural.Eqns
 public import Lean.Elab.PreDefinition.Structural.SmartUnfolding
 public import Lean.Meta.Tactic.TryThis
+import Lean.Meta.IndPredBelow
 
 public section
 
@@ -46,7 +47,7 @@ private def elimMutualRecursion (preDefs : Array PreDefinition) (fixedParamPerms
   let positions : Positions := .groupAndSort (·.indIdx) recArgInfos (Array.range indInfo.numTypeFormers)
   trace[Elab.definition.structural] "assignments of type formers of {indInfo.name} to functions: {positions}"
 
-  let isIndPred ← isInductivePredicate indInfo.name
+  let isIndPred ← IndPredBelow.usesIndPredBelow indInfo.name
 
   let withFunTypesAndMotives (k : Array Expr → Array Expr → MetaM (Array PreDefinition)) :
       MetaM (Array PreDefinition) := do
@@ -132,10 +133,10 @@ private def elimMutualRecursion (preDefs : Array PreDefinition) (fixedParamPerms
 private def inferRecArgPos (preDefs : Array PreDefinition) (termMeasure?s : Array (Option TerminationMeasure)) :
     MetaM (Array Nat × Array PreDefinition × FixedParamPerms) := do
   let fnNames := preDefs.map (·.declName)
-  let numSectionVars := preDefs[0]!.numSectionVars
+  let fns := preDefs.map fun preDef => (preDef.declName, preDef.numSectionVars)
   let preDefs ← withRecFunsAsAxioms preDefs do
     preDefs.mapM fun preDef =>
-      return { preDef with value := (← preprocess preDef.value fnNames numSectionVars) }
+      return { preDef with value := (← preprocess preDef.value fns) }
   let fixedParamPerms ← withRecFunsAsAxioms preDefs do
     getFixedParamPerms preDefs
 

@@ -35,6 +35,9 @@ as vectors of bits into proofs about Lean `BitVec` values.
 The module is named for the bit-blasting operation in an SMT solver that converts bitvector
 expressions into expressions about individual bits in each vector.
 
+The circuit definitions, and the lemmas relating them to the corresponding `BitVec` operations,
+live in the `BitVec.Bitblast` namespace.
+
 ### Example: How bit blasting works for multiplication
 
 We explain how the lemmas here are used for bit blasting,
@@ -251,12 +254,16 @@ theorem toNat_add_of_and_eq_zero {x y : BitVec w} (h : x &&& y = 0#w) :
   rw [← carry_width]
   simp [carry_of_and_eq_zero h]
 
+namespace Bitblast
+
 /-- Carry function for bitwise addition. -/
 def adcb (x y c : Bool) : Bool × Bool := (atLeastTwo x y c, x ^^ (y ^^ c))
 
 /-- Bitwise addition implemented via a ripple carry adder. -/
 def adc (x y : BitVec w) : Bool → Bool × BitVec w :=
   iunfoldr fun (i : Fin w) c => adcb (x.getLsbD i) (y.getLsbD i) c
+
+end Bitblast
 
 theorem getLsbD_add_add_bool {i : Nat} (i_lt : i < w) (x y : BitVec w) (c : Bool) :
     getLsbD (x + y + setWidth w (ofBool c)) i =
@@ -295,6 +302,8 @@ theorem getElem_add {i : Nat} (i_lt : i < w) (x y : BitVec w) :
     (x + y)[i] = (x[i] ^^ (y[i] ^^ carry i x y false)) := by
   simpa using getElem_add_add_bool i_lt x y false
 
+namespace Bitblast
+
 theorem adc_spec (x y : BitVec w) (c : Bool) :
     adc x y c = (carry w x y c, x + y + setWidth w (ofBool c)) := by
   simp only [adc]
@@ -310,6 +319,8 @@ theorem adc_spec (x y : BitVec w) (c : Bool) :
 
 theorem add_eq_adc (w : Nat) (x y : BitVec w) : x + y = (adc x y false).snd := by
   simp [adc_spec]
+
+end Bitblast
 
 /-! ### add -/
 
@@ -328,6 +339,7 @@ theorem msb_add {w : Nat} {x y: BitVec w} :
     simp [show w > 0 by omega]
     omega
 
+open Bitblast in
 /-- Adding a bitvector to its own complement yields the all ones bitpattern -/
 @[simp] theorem add_not_self (x : BitVec w) : x + ~~~x = allOnes w := by
   rw [add_eq_adc, adc, iunfoldr_replace (fun _ => false) (allOnes w)]
@@ -338,6 +350,7 @@ theorem msb_add {w : Nat} {x y: BitVec w} :
 theorem allOnes_sub_eq_not (x : BitVec w) : allOnes w - x = ~~~x := by
   rw [← add_not_self x, BitVec.add_comm, add_sub_cancel]
 
+open Bitblast in
 /-- Addition of bitvectors is the same as bitwise or, if bitwise and is zero. -/
 theorem add_eq_or_of_and_eq_zero {w : Nat} (x y : BitVec w)
     (h : x &&& y = 0#w) : x + y = x ||| y := by
@@ -379,6 +392,8 @@ theorem msb_sub {x y: BitVec w} :
 
 /-! ### Negation -/
 
+namespace Bitblast
+
 theorem bit_not_testBit (x : BitVec w) (i : Fin w) :
   (((iunfoldr (fun (i : Fin w) c => (c, !(x[i.val])))) ()).snd)[i.val] = !(getLsbD x i.val) := by
   apply iunfoldr_getLsbD (fun _ => ()) i (by simp)
@@ -402,6 +417,8 @@ theorem bit_neg_eq_neg (x : BitVec w) : -x = (adc (((iunfoldr (fun (i : Fin w) c
   · rw [BitVec.eq_sub_iff_add_eq.mpr (bit_not_add_self x), sub_eq_add_neg, BitVec.add_comm _ (-x)]
     simp [← sub_eq_add_neg, BitVec.sub_add_cancel]
   · simp [bit_not_testBit x _]
+
+end Bitblast
 
 /--
 Remember that negating a bitvector is equal to incrementing the complement
@@ -588,6 +605,8 @@ theorem neg_sle_zero (h : 0 < w) {x : BitVec w} :
 
 /-! ### mul recurrence for bit blasting -/
 
+namespace Bitblast
+
 /--
 A recurrence that describes multiplication as repeated addition.
 
@@ -605,6 +624,8 @@ theorem mulRec_zero_eq (x y : BitVec w) :
 
 theorem mulRec_succ_eq (x y : BitVec w) (s : Nat) :
     mulRec x y (s + 1) = mulRec x y s + if y.getLsbD (s + 1) then (x <<< (s + 1)) else 0 := rfl
+
+end Bitblast
 
 /--
 Recurrence lemma: truncating to `i+1` bits and then zero extending to `w`
@@ -631,6 +652,8 @@ theorem setWidth_setWidth_succ_eq_setWidth_setWidth_add_twoPow (x : BitVec w) (i
     simp only [and_twoPow,
       ]
     by_cases hi : x.getLsbD i <;> simp [hi] <;> omega
+
+namespace Bitblast
 
 /--
 Recurrence lemma: multiplying `x` with the first `s` bits of `y` is the
@@ -681,15 +704,19 @@ theorem getElem_mul {x y : BitVec w} {i : Nat} (h : i < w) :
     (x * y)[i] = (mulRec x y w)[i] := by
   simp [mulRec_eq_mul_signExtend_setWidth]
 
+end Bitblast
+
 /-! ## shiftLeft recurrence for bit blasting -/
+
+namespace Bitblast
 
 /--
 Shifts `x` to the left by the first `n` bits of `y`.
 
-The theorem `BitVec.shiftLeft_eq_shiftLeftRec` proves the equivalence of `(x <<< y)` and
-`BitVec.shiftLeftRec x y`.
+The theorem `BitVec.Bitblast.shiftLeft_eq_shiftLeftRec` proves the equivalence of `(x <<< y)` and
+`BitVec.Bitblast.shiftLeftRec x y`.
 
-Together with equations `BitVec.shiftLeftRec_zero` and `BitVec.shiftLeftRec_succ`, this allows
+Together with equations `BitVec.Bitblast.shiftLeftRec_zero` and `BitVec.Bitblast.shiftLeftRec_succ`, this allows
 `BitVec.shiftLeft` to be unfolded into a circuit for bit blasting.
  -/
 def shiftLeftRec (x : BitVec w₁) (y : BitVec w₂) (n : Nat) : BitVec w₁ :=
@@ -708,6 +735,8 @@ theorem shiftLeftRec_succ {x : BitVec w₁} {y : BitVec w₂} :
     shiftLeftRec x y (n + 1) = (shiftLeftRec x y n) <<< (y &&& twoPow w₂ (n + 1)) := by
   simp [shiftLeftRec]
 
+end Bitblast
+
 /--
 If `y &&& z = 0`, `x <<< (y ||| z) = x <<< y <<< z`.
 This follows as `y &&& z = 0` implies `y ||| z = y + z`,
@@ -719,6 +748,8 @@ theorem shiftLeft_or_of_and_eq_zero {x : BitVec w₁} {y z : BitVec w₂}
   rw [← add_eq_or_of_and_eq_zero _ _ h,
     shiftLeft_eq', toNat_add_of_and_eq_zero h]
   simp [shiftLeft_add]
+
+namespace Bitblast
 
 /--
 `shiftLeftRec x y n` shifts `x` to the left by the first `n` bits of `y`.
@@ -751,6 +782,8 @@ theorem shiftLeft_eq_shiftLeftRec (x : BitVec w₁) (y : BitVec w₂) :
   rcases w₂ with rfl | w₂
   · simp [of_length_zero]
   · simp [shiftLeftRec_eq]
+
+end Bitblast
 
 /-! # udiv/urem recurrence for bit blasting
 
@@ -824,6 +857,8 @@ theorem umod_eq_of_mul_add_toNat {d n q r : BitVec w} (hrd : r < d)
   rw [Nat.mod_eq_of_lt hrd] at hdqnr
   simp [hdqnr]
 
+namespace Bitblast
+
 /-! ### DivModState -/
 
 /-- `DivModState` is a structure that maintains the state of recursive `divrem` calls. -/
@@ -893,7 +928,7 @@ def DivModState.init (w : Nat) : DivModState w := {
 /-- The initial state is lawful. -/
 theorem DivModState.lawful_init {w : Nat} (args : DivModArgs w) (hd : 0#w < args.d) :
     DivModState.Lawful args (DivModState.init w) := by
-  simp only [BitVec.DivModState.init]
+  simp only [DivModState.init]
   exact {
     hwrn := by simp only; omega,
     hdPos := by assumption
@@ -1145,14 +1180,18 @@ theorem getMsbD_udiv (n d : BitVec w) (hd : 0#w < d)  (i : Nat) :
     (n / d).getMsbD i = (decide (i < w) && (divRec w {n, d} (DivModState.init w)).q.getMsbD i) := by
   simp [getMsbD_eq_getLsbD, udiv_eq_divRec (by assumption)]
 
+end Bitblast
+
 /- ### Arithmetic shift right (sshiftRight) recurrence -/
+
+namespace Bitblast
 
 /--
 Shifts `x` arithmetically (signed) to the right by the first `n` bits of `y`.
 
-The theorem `BitVec.sshiftRight_eq_sshiftRightRec` proves the equivalence of `(x.sshiftRight y)` and
-`BitVec.sshiftRightRec x y`. Together with equations `BitVec.sshiftRightRec_zero`, and
-`BitVec.sshiftRightRec_succ`, this allows `BitVec.sshiftRight` to be unfolded into a circuit for
+The theorem `BitVec.Bitblast.sshiftRight_eq_sshiftRightRec` proves the equivalence of `(x.sshiftRight y)` and
+`BitVec.Bitblast.sshiftRightRec x y`. Together with equations `BitVec.Bitblast.sshiftRightRec_zero_eq`, and
+`BitVec.Bitblast.sshiftRightRec_succ_eq`, this allows `BitVec.sshiftRight` to be unfolded into a circuit for
 bit blasting.
 -/
 def sshiftRightRec (x : BitVec w₁) (y : BitVec w₂) (n : Nat) : BitVec w₁ :=
@@ -1171,6 +1210,8 @@ theorem sshiftRightRec_succ_eq (x : BitVec w₁) (y : BitVec w₂) (n : Nat) :
     sshiftRightRec x y (n + 1) = (sshiftRightRec x y n).sshiftRight' (y &&& twoPow w₂ (n + 1)) := by
   simp [sshiftRightRec]
 
+end Bitblast
+
 /--
 If `y &&& z = 0`, `x.sshiftRight (y ||| z) = (x.sshiftRight y).sshiftRight z`.
 This follows as `y &&& z = 0` implies `y ||| z = y + z`,
@@ -1181,6 +1222,8 @@ theorem sshiftRight'_or_of_and_eq_zero {x : BitVec w₁} {y z : BitVec w₂}
     x.sshiftRight' (y ||| z) = (x.sshiftRight' y).sshiftRight' z := by
   simp [sshiftRight', ← add_eq_or_of_and_eq_zero _ _ h,
     toNat_add_of_and_eq_zero h, sshiftRight_add]
+
+namespace Bitblast
 
 theorem sshiftRightRec_eq (x : BitVec w₁) (y : BitVec w₂) (n : Nat) :
     sshiftRightRec x y n = x.sshiftRight' ((y.setWidth (n + 1)).setWidth w₂) := by
@@ -1208,15 +1251,19 @@ theorem sshiftRight_eq_sshiftRightRec (x : BitVec w₁) (y : BitVec w₂) :
   · simp [of_length_zero]
   · simp [sshiftRightRec_eq]
 
+end Bitblast
+
 /- ### Logical shift right (ushiftRight) recurrence for bit blasting -/
+
+namespace Bitblast
 
 /--
 Shifts `x` logically to the right by the first `n` bits of `y`.
 
-The theorem `BitVec.shiftRight_eq_ushiftRightRec` proves the equivalence
-of `(x >>> y)` and `BitVec.ushiftRightRec`.
+The theorem `BitVec.Bitblast.shiftRight_eq_ushiftRightRec` proves the equivalence
+of `(x >>> y)` and `BitVec.Bitblast.ushiftRightRec`.
 
-Together with equations `BitVec.ushiftRightRec_zero` and `BitVec.ushiftRightRec_succ`,
+Together with equations `BitVec.Bitblast.ushiftRightRec_zero` and `BitVec.Bitblast.ushiftRightRec_succ`,
 this allows `BitVec.ushiftRight` to be unfolded into a circuit for bit blasting.
 -/
 def ushiftRightRec (x : BitVec w₁) (y : BitVec w₂) (n : Nat) : BitVec w₁ :=
@@ -1235,6 +1282,8 @@ theorem ushiftRightRec_succ (x : BitVec w₁) (y : BitVec w₂) :
     ushiftRightRec x y (n + 1) = (ushiftRightRec x y n) >>> (y &&& twoPow w₂ (n + 1)) := by
   simp [ushiftRightRec]
 
+end Bitblast
+
 /--
 If `y &&& z = 0`, `x >>> (y ||| z) = x >>> y >>> z`.
 This follows as `y &&& z = 0` implies `y ||| z = y + z`,
@@ -1244,6 +1293,8 @@ theorem ushiftRight'_or_of_and_eq_zero {x : BitVec w₁} {y z : BitVec w₂}
     (h : y &&& z = 0#w₂) :
     x >>> (y ||| z) = x >>> y >>> z := by
   simp [← add_eq_or_of_and_eq_zero _ _ h, toNat_add_of_and_eq_zero h, shiftRight_add]
+
+namespace Bitblast
 
 theorem ushiftRightRec_eq (x : BitVec w₁) (y : BitVec w₂) (n : Nat) :
     ushiftRightRec x y n = x >>> (y.setWidth (n + 1)).setWidth w₂ := by
@@ -1270,6 +1321,8 @@ theorem shiftRight_eq_ushiftRightRec (x : BitVec w₁) (y : BitVec w₂) :
   rcases w₂ with rfl | w₂
   · simp [of_length_zero]
   · simp [ushiftRightRec_eq]
+
+end Bitblast
 
 /-! ### Overflow definitions -/
 
@@ -1374,6 +1427,8 @@ theorem smulOverflow_eq {w : Nat} (x y : BitVec w) :
 
 /- ### umod -/
 
+namespace Bitblast
+
 theorem getElem_umod {n d : BitVec w} (hi : i < w) :
     (n % d)[i]
       = if d = 0#w then n[i]
@@ -1381,7 +1436,7 @@ theorem getElem_umod {n d : BitVec w} (hi : i < w) :
   by_cases hd : d = 0#w
   · simp [hd]
   · have := (BitVec.not_le (x := d) (y := 0#w)).mp
-    rw [← BitVec.umod_eq_divRec (by simp [hd, this])]
+    rw [← umod_eq_divRec (by simp [hd, this])]
     simp [hd]
 
 theorem getLsbD_umod {n d : BitVec w}:
@@ -1401,6 +1456,8 @@ theorem getMsbD_umod {n d : BitVec w}:
     simp [BitVec.getMsbD_eq_getLsbD, hi]
   · simp [show w ≤ i by omega]
 
+
+end Bitblast
 
 /-! ### Mappings to and from BitVec -/
 
@@ -2179,6 +2236,8 @@ The computation of the preliminary overflow flag `resRec` relies on two quantiti
   and the `i`-th bit in the second operand.
 -/
 
+namespace Bitblast
+
 /--
   `uppcRec` is the unsigned parallel prefix, `x.uppcRec s = true` iff `x.toNat` is greater or equal
   than `2 ^ (w - 1 - (s - 1))`.
@@ -2289,7 +2348,7 @@ theorem resRec_true_iff (x y : BitVec w) (s : Nat) (hs : s < w) (hs' : 0 < s) :
           · exists s + 1 + 1 + 1, by omega, by omega
         · intro h
           obtain ⟨k, hk, hk', hk''⟩ := h
-          by_cases h' : x.aandRec y (s + 1 + 1 + 1) (by omega) = true
+          by_cases h' : aandRec x y (s + 1 + 1 + 1) (by omega) = true
           · simp [h']
           · simp only [h', false_eq_true, _root_.or_false]
             by_cases h'' : k ≤ s + 1 + 1
@@ -2323,7 +2382,7 @@ theorem resRec_of_clz_le {x y : BitVec w} (hw : 1 < w) (hx : x ≠ 0#w) (hy : y 
 -/
 theorem fastUmulOverflow (x y : BitVec w) :
     umulOverflow x y = if hw : w ≤ 1 then false
-      else (setWidth (w + 1) x * setWidth (w + 1) y)[w] || x.resRec y (w - 1) (by omega) (by omega) := by
+      else (setWidth (w + 1) x * setWidth (w + 1) y)[w] || resRec x y (w - 1) (by omega) (by omega) := by
   rcases w with _|_|w
   · simp [of_length_zero, umulOverflow]
   · have hx : x.toNat ≤ 1 := by omega
@@ -2389,7 +2448,11 @@ theorem fastUmulOverflow (x y : BitVec w) :
         simp [← Nat.pow_add, show w + 1 - (k - 1) + k = w + 1 + 1 by omega] at this
         omega
 
+end Bitblast
+
 /-! ### Population Count -/
+
+namespace Bitblast
 
 /-- Extract the `k`-th bit from `x` and extend it to have length `len`. -/
 def extractAndExtendBit (idx len : Nat) (x : BitVec w) : BitVec len :=
@@ -2448,7 +2511,7 @@ termination_by len
 -/
 def cpopRec (x : BitVec w) : BitVec w :=
   if hw : 1 < w then
-    let extendedBits := x.extractAndExtend w
+    let extendedBits := extractAndExtend w x
     (cpopTree extendedBits).cast (by simp)
   else if hw' : 0 < w then
     x
@@ -2459,7 +2522,7 @@ def cpopRec (x : BitVec w) : BitVec w :=
 private def addRecAux (x : BitVec (l * w)) (rem : Nat) (acc : BitVec w) : BitVec w :=
   match rem with
   | 0 => acc
-  | n + 1 => x.addRecAux n (acc + x.extractLsb' (n * w) w)
+  | n + 1 => addRecAux x n (acc + x.extractLsb' (n * w) w)
 
 /-- Recursive addition of the elements in a flattened bitvec. -/
 private def addRec (x : BitVec (l * w)) : BitVec w := addRecAux x l 0#w
@@ -2525,7 +2588,7 @@ theorem extractLsb'_cpopLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec (old
     (∀ i (_hi: i < iterNum),
       newLayer.extractLsb' (i * w) w =
       oldLayer.extractLsb' ((2 * i) * w) w + (oldLayer.extractLsb' ((2 * i + 1) * w) w)) →
-    extractLsb' (i * w) w (oldLayer.cpopLayer newLayer hold) =
+    extractLsb' (i * w) w (cpopLayer oldLayer newLayer hold) =
       extractLsb' (2 * i * w) w oldLayer + extractLsb' ((2 * i + 1) * w) w oldLayer := by
   intro proof_addition
   rw [cpopLayer]
@@ -2564,7 +2627,7 @@ theorem getLsbD_cpopLayer {w iterNum: Nat} {oldLayer : BitVec (oldLen * w)}
     (∀ i (_hi: i < iterNum),
           newLayer.extractLsb' (i * w) w =
           oldLayer.extractLsb' ((2 * i) * w) w + (oldLayer.extractLsb' ((2 * i + 1) * w) w)) →
-    (oldLayer.cpopLayer newLayer hold).getLsbD k =
+    (cpopLayer oldLayer newLayer hold).getLsbD k =
       (extractLsb' (2 * ((k - k % w) / w) * w) w oldLayer +
         extractLsb' ((2 * ((k - k % w) / w) + 1) * w) w oldLayer).getLsbD (k % w) := by
   intro proof_addition
@@ -2580,14 +2643,14 @@ theorem getLsbD_cpopLayer {w iterNum: Nat} {oldLayer : BitVec (oldLen * w)}
 
 @[simp]
 private theorem addRecAux_zero {x : BitVec (l * w)} {acc : BitVec w} :
-    x.addRecAux 0 acc = acc := rfl
+    addRecAux x 0 acc = acc := rfl
 
 @[simp]
 private theorem addRecAux_succ {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
-    x.addRecAux (n + 1) acc = x.addRecAux n (acc + extractLsb' (n * w) w x) := rfl
+    addRecAux x (n + 1) acc = addRecAux x n (acc + extractLsb' (n * w) w x) := rfl
 
 private theorem addRecAux_eq {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
-     x.addRecAux n acc = x.addRecAux n 0#w + acc := by
+     addRecAux x n acc = addRecAux x n 0#w + acc := by
   induction n generalizing acc
   · case zero =>
     simp
@@ -2597,7 +2660,7 @@ private theorem addRecAux_eq {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
     rw [BitVec.add_comm (x := acc)]
 
 private theorem extractLsb'_addRecAux_of_le {x : BitVec (len * w)} (h : r ≤ k):
-    (extractLsb' 0 (k * w) x).addRecAux r 0#w = x.addRecAux r 0#w := by
+    addRecAux (extractLsb' 0 (k * w) x) r 0#w = addRecAux x r 0#w := by
   induction r generalizing x len k
   · case zero =>
     simp [addRecAux]
@@ -2625,10 +2688,10 @@ private theorem extractLsb'_extractAndExtend_eq {i len : Nat} {x : BitVec w} :
     · omega
 
 private theorem addRecAux_append_extractLsb' {x : BitVec (len * w)} (ha : 0 < len) :
-    ((x.extractLsb' ((len - 1) * w) w ++
-      x.extractLsb' 0 ((len - 1) * w)).cast (m := len * w) hcast).addRecAux len 0#w =
+    addRecAux ((x.extractLsb' ((len - 1) * w) w ++
+      x.extractLsb' 0 ((len - 1) * w)).cast (m := len * w) hcast) len 0#w =
     x.extractLsb' ((len - 1) * w) w +
-      (x.extractLsb' 0 ((len - 1) * w)).addRecAux (len - 1) 0#w := by
+      addRecAux (x.extractLsb' 0 ((len - 1) * w)) (len - 1) 0#w := by
   simp only [extractLsb'_addRecAux_of_le (k := len - 1) (r := len - 1) (by omega),
     BitVec.append_extractLsb'_of_lt (hcast := hcast)]
   have hsucc := addRecAux_succ (x := x) (acc := 0#w) (n := len - 1)
@@ -2650,7 +2713,7 @@ private theorem addRecAux_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
     (hlen : len = (len' + 1) / 2) :
     (∀ (i : Nat) (_h : i < (len' + 1) / 2),
       extractLsb' (i * w) w x = extractLsb' (2 * i * w) w y + extractLsb' ((2 * i + 1) * w) w y) →
-    x.addRecAux len 0#w = y.addRecAux len' 0#w := by
+    addRecAux x len 0#w = addRecAux y len' 0#w := by
   intro hadd
   induction len generalizing len' y
   · case zero =>
@@ -2712,17 +2775,17 @@ private theorem addRecAux_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
             hadd (_h := by omega)]
 
 private theorem getLsbD_extractAndExtend_of_lt {x : BitVec w} (hk : k < v) :
-    (x.extractAndExtend v).getLsbD (pos * v + k) = (extractAndExtendBit pos v x).getLsbD k := by
+    (extractAndExtend v x).getLsbD (pos * v + k) = (extractAndExtendBit pos v x).getLsbD k := by
   simp [← extractLsb'_extractAndExtend_eq (w := w) (len := v) (i := pos) (x := x)]
   omega
 
 /--
-  Extracting a bit from a `BitVec.extractAndExtend` is the same as extracting a bit
+  Extracting a bit from a `BitVec.Bitblast.extractAndExtend` is the same as extracting a bit
   from a zero-extended bit at a certain position in the original bitvector.
 -/
 theorem getLsbD_extractAndExtend {x : BitVec w} (hv : 0 < v) :
-    (BitVec.extractAndExtend v x).getLsbD k =
-    (BitVec.extractAndExtendBit ((k - (k % v)) / v) v x).getLsbD (k % v):= by
+    (extractAndExtend v x).getLsbD k =
+    (extractAndExtendBit ((k - (k % v)) / v) v x).getLsbD (k % v):= by
   rw [← getLsbD_extractAndExtend_of_lt (by exact mod_lt k hv)]
   congr
   by_cases hmod : k % v = 0
@@ -2732,7 +2795,7 @@ theorem getLsbD_extractAndExtend {x : BitVec w} (hv : 0 < v) :
     exact Eq.symm (div_add_mod' k v)
 
 private theorem addRecAux_extractAndExtend_eq_cpopNatRec {x : BitVec w} :
-    (extractAndExtend w x).addRecAux n 0#w = x.cpopNatRec n 0 := by
+    addRecAux (extractAndExtend w x) n 0#w = x.cpopNatRec n 0 := by
   induction n
   · case zero =>
     simp
@@ -2755,7 +2818,7 @@ private theorem addRecAux_extractAndExtend_eq_cpopNatRec {x : BitVec w} :
       omega
 
 private theorem addRecAux_extractAndExtend_eq_cpop {x : BitVec w} :
-    (extractAndExtend w x).addRecAux w 0#w = x.cpop := by
+    addRecAux (extractAndExtend w x) w 0#w = x.cpop := by
   simp only [cpop]
   apply addRecAux_extractAndExtend_eq_cpopNatRec
 
@@ -2772,21 +2835,21 @@ private theorem addRecAux_cpopTree {x : BitVec (len * w)} :
       simp only [addRecAux_succ, Nat.zero_mul, BitVec.zero_add, addRecAux_zero, h']
       ext; simp
     · rw [addRecAux_cpopTree]
-      apply BitVec.addRecAux_eq_of (x := cpopLayer x 0#(0 * w) (by omega)) (y := x)
+      apply addRecAux_eq_of (x := cpopLayer x 0#(0 * w) (by omega)) (y := x)
       · rfl
       · intros j hj
         simp [extractLsb'_cpopLayer]
 termination_by len
 
 private theorem addRecAux_eq_cpopTree {x : BitVec (len * w)} :
-    x.addRecAux len 0#w = (x.cpopTree).cast (by simp) := by
+    addRecAux x len 0#w = (cpopTree x).cast (by simp) := by
   rw [← addRecAux_cpopTree, addRecAux_succ, Nat.zero_mul, BitVec.zero_add, addRecAux_zero]
   ext k hk
   simp [← getLsbD_eq_getElem, hk]
 
 theorem cpop_eq_cpopRec {x : BitVec w} :
-    BitVec.cpop x = BitVec.cpopRec x := by
-  unfold BitVec.cpopRec
+    BitVec.cpop x = cpopRec x := by
+  unfold cpopRec
   split
   · simp [← addRecAux_extractAndExtend_eq_cpop, addRecAux_eq_cpopTree (x := extractAndExtend w x)]
   · split
@@ -2796,5 +2859,242 @@ theorem cpop_eq_cpopRec {x : BitVec w} :
     · have hw : w = 0 := by omega
       subst hw
       simp [of_length_zero]
+
+end Bitblast
+
+section Deprecated
+
+set_option linter.defProp false
+set_option linter.missingDocs false
+
+@[deprecated Bitblast.adcb (since := "2026-12-08")]
+abbrev adcb := @Bitblast.adcb
+
+@[deprecated Bitblast.adc (since := "2026-12-08")]
+abbrev adc := @Bitblast.adc
+
+@[deprecated Bitblast.adc_spec (since := "2026-12-08")]
+def adc_spec := @Bitblast.adc_spec
+
+@[deprecated Bitblast.add_eq_adc (since := "2026-12-08")]
+def add_eq_adc := @Bitblast.add_eq_adc
+
+@[deprecated Bitblast.bit_not_testBit (since := "2026-12-08")]
+def bit_not_testBit := @Bitblast.bit_not_testBit
+
+@[deprecated Bitblast.bit_not_add_self (since := "2026-12-08")]
+def bit_not_add_self := @Bitblast.bit_not_add_self
+
+@[deprecated Bitblast.bit_not_eq_not (since := "2026-12-08")]
+def bit_not_eq_not := @Bitblast.bit_not_eq_not
+
+@[deprecated Bitblast.bit_neg_eq_neg (since := "2026-12-08")]
+def bit_neg_eq_neg := @Bitblast.bit_neg_eq_neg
+
+@[deprecated Bitblast.mulRec (since := "2026-12-08")]
+abbrev mulRec := @Bitblast.mulRec
+
+@[deprecated Bitblast.mulRec_zero_eq (since := "2026-12-08")]
+def mulRec_zero_eq := @Bitblast.mulRec_zero_eq
+
+@[deprecated Bitblast.mulRec_succ_eq (since := "2026-12-08")]
+def mulRec_succ_eq := @Bitblast.mulRec_succ_eq
+
+@[deprecated Bitblast.mulRec_eq_mul_signExtend_setWidth (since := "2026-12-08")]
+def mulRec_eq_mul_signExtend_setWidth := @Bitblast.mulRec_eq_mul_signExtend_setWidth
+
+@[deprecated Bitblast.getLsbD_mul (since := "2026-12-08")]
+def getLsbD_mul := @Bitblast.getLsbD_mul
+
+@[deprecated Bitblast.mul_eq_mulRec (since := "2026-12-08")]
+def mul_eq_mulRec := @Bitblast.mul_eq_mulRec
+
+@[deprecated Bitblast.getMsbD_mul (since := "2026-12-08")]
+def getMsbD_mul := @Bitblast.getMsbD_mul
+
+@[deprecated Bitblast.getElem_mul (since := "2026-12-08")]
+def getElem_mul := @Bitblast.getElem_mul
+
+@[deprecated Bitblast.shiftLeftRec (since := "2026-12-08")]
+abbrev shiftLeftRec := @Bitblast.shiftLeftRec
+
+@[deprecated Bitblast.shiftLeftRec_zero (since := "2026-12-08")]
+def shiftLeftRec_zero := @Bitblast.shiftLeftRec_zero
+
+@[deprecated Bitblast.shiftLeftRec_succ (since := "2026-12-08")]
+def shiftLeftRec_succ := @Bitblast.shiftLeftRec_succ
+
+@[deprecated Bitblast.shiftLeftRec_eq (since := "2026-12-08")]
+def shiftLeftRec_eq := @Bitblast.shiftLeftRec_eq
+
+@[deprecated Bitblast.shiftLeft_eq_shiftLeftRec (since := "2026-12-08")]
+def shiftLeft_eq_shiftLeftRec := @Bitblast.shiftLeft_eq_shiftLeftRec
+
+@[deprecated Bitblast.DivModState (since := "2026-12-08")]
+abbrev DivModState := @Bitblast.DivModState
+
+@[deprecated Bitblast.DivModArgs (since := "2026-12-08")]
+abbrev DivModArgs := @Bitblast.DivModArgs
+
+@[deprecated Bitblast.DivModState.Lawful (since := "2026-12-08")]
+abbrev DivModState.Lawful := @Bitblast.DivModState.Lawful
+
+@[deprecated Bitblast.DivModState.Lawful.hw (since := "2026-12-08")]
+def DivModState.Lawful.hw := @Bitblast.DivModState.Lawful.hw
+
+@[deprecated Bitblast.DivModState.init (since := "2026-12-08")]
+abbrev DivModState.init := @Bitblast.DivModState.init
+
+@[deprecated Bitblast.DivModState.lawful_init (since := "2026-12-08")]
+def DivModState.lawful_init := @Bitblast.DivModState.lawful_init
+
+@[deprecated Bitblast.DivModState.udiv_eq_of_lawful (since := "2026-12-08")]
+def DivModState.udiv_eq_of_lawful := @Bitblast.DivModState.udiv_eq_of_lawful
+
+@[deprecated Bitblast.DivModState.umod_eq_of_lawful (since := "2026-12-08")]
+def DivModState.umod_eq_of_lawful := @Bitblast.DivModState.umod_eq_of_lawful
+
+@[deprecated Bitblast.DivModState.Poised (since := "2026-12-08")]
+abbrev DivModState.Poised := @Bitblast.DivModState.Poised
+
+@[deprecated Bitblast.DivModState.wr_lt_w (since := "2026-12-08")]
+def DivModState.wr_lt_w := @Bitblast.DivModState.wr_lt_w
+
+@[deprecated Bitblast.divSubtractShift (since := "2026-12-08")]
+abbrev divSubtractShift := @Bitblast.divSubtractShift
+
+@[deprecated Bitblast.DivModState.toNat_shiftRight_sub_one_eq (since := "2026-12-08")]
+def DivModState.toNat_shiftRight_sub_one_eq := @Bitblast.DivModState.toNat_shiftRight_sub_one_eq
+
+@[deprecated Bitblast.lawful_divSubtractShift (since := "2026-12-08")]
+def lawful_divSubtractShift := @Bitblast.lawful_divSubtractShift
+
+@[deprecated Bitblast.divRec (since := "2026-12-08")]
+abbrev divRec := @Bitblast.divRec
+
+@[deprecated Bitblast.divRec_zero (since := "2026-12-08")]
+def divRec_zero := @Bitblast.divRec_zero
+
+@[deprecated Bitblast.divRec_succ (since := "2026-12-08")]
+def divRec_succ := @Bitblast.divRec_succ
+
+@[deprecated Bitblast.lawful_divRec (since := "2026-12-08")]
+def lawful_divRec := @Bitblast.lawful_divRec
+
+@[deprecated Bitblast.wn_divRec (since := "2026-12-08")]
+def wn_divRec := @Bitblast.wn_divRec
+
+@[deprecated Bitblast.udiv_eq_divRec (since := "2026-12-08")]
+def udiv_eq_divRec := @Bitblast.udiv_eq_divRec
+
+@[deprecated Bitblast.umod_eq_divRec (since := "2026-12-08")]
+def umod_eq_divRec := @Bitblast.umod_eq_divRec
+
+@[deprecated Bitblast.divRec_succ' (since := "2026-12-08")]
+def divRec_succ' := @Bitblast.divRec_succ'
+
+@[deprecated Bitblast.getElem_udiv (since := "2026-12-08")]
+def getElem_udiv := @Bitblast.getElem_udiv
+
+@[deprecated Bitblast.getLsbD_udiv (since := "2026-12-08")]
+def getLsbD_udiv := @Bitblast.getLsbD_udiv
+
+@[deprecated Bitblast.getMsbD_udiv (since := "2026-12-08")]
+def getMsbD_udiv := @Bitblast.getMsbD_udiv
+
+@[deprecated Bitblast.sshiftRightRec (since := "2026-12-08")]
+abbrev sshiftRightRec := @Bitblast.sshiftRightRec
+
+@[deprecated Bitblast.sshiftRightRec_zero_eq (since := "2026-12-08")]
+def sshiftRightRec_zero_eq := @Bitblast.sshiftRightRec_zero_eq
+
+@[deprecated Bitblast.sshiftRightRec_succ_eq (since := "2026-12-08")]
+def sshiftRightRec_succ_eq := @Bitblast.sshiftRightRec_succ_eq
+
+@[deprecated Bitblast.sshiftRightRec_eq (since := "2026-12-08")]
+def sshiftRightRec_eq := @Bitblast.sshiftRightRec_eq
+
+@[deprecated Bitblast.sshiftRight_eq_sshiftRightRec (since := "2026-12-08")]
+def sshiftRight_eq_sshiftRightRec := @Bitblast.sshiftRight_eq_sshiftRightRec
+
+@[deprecated Bitblast.ushiftRightRec (since := "2026-12-08")]
+abbrev ushiftRightRec := @Bitblast.ushiftRightRec
+
+@[deprecated Bitblast.ushiftRightRec_zero (since := "2026-12-08")]
+def ushiftRightRec_zero := @Bitblast.ushiftRightRec_zero
+
+@[deprecated Bitblast.ushiftRightRec_succ (since := "2026-12-08")]
+def ushiftRightRec_succ := @Bitblast.ushiftRightRec_succ
+
+@[deprecated Bitblast.ushiftRightRec_eq (since := "2026-12-08")]
+def ushiftRightRec_eq := @Bitblast.ushiftRightRec_eq
+
+@[deprecated Bitblast.shiftRight_eq_ushiftRightRec (since := "2026-12-08")]
+def shiftRight_eq_ushiftRightRec := @Bitblast.shiftRight_eq_ushiftRightRec
+
+@[deprecated Bitblast.getElem_umod (since := "2026-12-08")]
+def getElem_umod := @Bitblast.getElem_umod
+
+@[deprecated Bitblast.getLsbD_umod (since := "2026-12-08")]
+def getLsbD_umod := @Bitblast.getLsbD_umod
+
+@[deprecated Bitblast.getMsbD_umod (since := "2026-12-08")]
+def getMsbD_umod := @Bitblast.getMsbD_umod
+
+@[deprecated Bitblast.uppcRec (since := "2026-12-08")]
+abbrev uppcRec := @Bitblast.uppcRec
+
+@[deprecated Bitblast.uppcRec_true_iff (since := "2026-12-08")]
+def uppcRec_true_iff := @Bitblast.uppcRec_true_iff
+
+@[deprecated Bitblast.aandRec (since := "2026-12-08")]
+abbrev aandRec := @Bitblast.aandRec
+
+@[deprecated Bitblast.resRec (since := "2026-12-08")]
+abbrev resRec := @Bitblast.resRec
+
+@[deprecated Bitblast.resRec_true_iff (since := "2026-12-08")]
+def resRec_true_iff := @Bitblast.resRec_true_iff
+
+@[deprecated Bitblast.resRec_of_clz_le (since := "2026-12-08")]
+def resRec_of_clz_le := @Bitblast.resRec_of_clz_le
+
+@[deprecated Bitblast.fastUmulOverflow (since := "2026-12-08")]
+def fastUmulOverflow := @Bitblast.fastUmulOverflow
+
+@[deprecated Bitblast.extractAndExtendBit (since := "2026-12-08")]
+abbrev extractAndExtendBit := @Bitblast.extractAndExtendBit
+
+@[deprecated Bitblast.extractAndExtendAux (since := "2026-12-08")]
+abbrev extractAndExtendAux := @Bitblast.extractAndExtendAux
+
+@[deprecated Bitblast.extractAndExtend (since := "2026-12-08")]
+abbrev extractAndExtend := @Bitblast.extractAndExtend
+
+@[deprecated Bitblast.cpopLayer (since := "2026-12-08")]
+abbrev cpopLayer := @Bitblast.cpopLayer
+
+@[deprecated Bitblast.cpopTree (since := "2026-12-08")]
+abbrev cpopTree := @Bitblast.cpopTree
+
+@[deprecated Bitblast.cpopRec (since := "2026-12-08")]
+abbrev cpopRec := @Bitblast.cpopRec
+
+@[deprecated Bitblast.getLsbD_extractAndExtendBit (since := "2026-12-08")]
+def getLsbD_extractAndExtendBit := @Bitblast.getLsbD_extractAndExtendBit
+
+@[deprecated Bitblast.extractLsb'_cpopLayer (since := "2026-12-08")]
+def extractLsb'_cpopLayer := @Bitblast.extractLsb'_cpopLayer
+
+@[deprecated Bitblast.getLsbD_cpopLayer (since := "2026-12-08")]
+def getLsbD_cpopLayer := @Bitblast.getLsbD_cpopLayer
+
+@[deprecated Bitblast.getLsbD_extractAndExtend (since := "2026-12-08")]
+def getLsbD_extractAndExtend := @Bitblast.getLsbD_extractAndExtend
+
+@[deprecated Bitblast.cpop_eq_cpopRec (since := "2026-12-08")]
+def cpop_eq_cpopRec := @Bitblast.cpop_eq_cpopRec
+
+end Deprecated
 
 end BitVec

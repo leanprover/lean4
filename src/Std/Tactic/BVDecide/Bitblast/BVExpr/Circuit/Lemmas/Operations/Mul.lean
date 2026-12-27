@@ -22,8 +22,8 @@ This module contains the verification of the bitblaster for `BitVec.mul` from `I
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
-open Std.Sat.AIG
+open Std.Internal.Sat
+open Std.Internal.Sat.AIG
 
 variable [Hashable α] [DecidableEq α]
 
@@ -39,7 +39,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α) (curr : Nat) (hcurr : curr + 1 ≤
     (hacc : ∀ (idx : Nat) (hidx : idx < w),
                 ⟦aig, acc.get idx hidx, assign⟧
                   =
-                (BitVec.mulRec lexpr rexpr curr).getLsbD idx) :
+                (BitVec.Bitblast.mulRec lexpr rexpr curr).getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < w),
         ⟦
           (go aig lhs rhs (curr + 1) acc).aig,
@@ -47,7 +47,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α) (curr : Nat) (hcurr : curr + 1 ≤
           assign
         ⟧
           =
-        (BitVec.mulRec lexpr rexpr w).getLsbD idx := by
+        (BitVec.Bitblast.mulRec lexpr rexpr w).getLsbD idx := by
   intro idx hidx
   generalize hgo: go aig lhs rhs (curr + 1) acc = res
   unfold go at hgo
@@ -60,7 +60,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α) (curr : Nat) (hcurr : curr + 1 ≤
       · exact hleft
       · exact hright
       · intro idx hidx
-        rw [BitVec.mulRec_succ_eq]
+        rw [BitVec.Bitblast.mulRec_succ_eq]
         have : rexpr.getLsbD (curr + 1) = false := by
           rw [← hright _ ‹curr + 1 < w›]
           exact of_isConstant hconstant
@@ -88,7 +88,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α) (curr : Nat) (hcurr : curr + 1 ≤
           repeat apply AIG.LawfulVecOperator.lt_size_of_lt_aig_size
           exact Ref.hgate _
       · intro idx hidx
-        rw [BitVec.mulRec_succ_eq]
+        rw [BitVec.Bitblast.mulRec_succ_eq]
         simp only [RefVec.denote_ite, RefVec.get_cast, Ref.cast_eq, BitVec.ofNat_eq_ofNat]
         split
         next hdiscr =>
@@ -133,7 +133,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α) (curr : Nat) (hcurr : curr + 1 ≤
     subst this
     rw [← hgo]
     rw [hacc]
-    rw [BitVec.mulRec_succ_eq]
+    rw [BitVec.Bitblast.mulRec_succ_eq]
     have : rexpr.getLsbD (curr + 1) = false := by
       apply BitVec.getLsbD_of_ge
       omega
@@ -149,7 +149,7 @@ theorem denote_blast (aig : AIG α) (lhs rhs : BitVec w) (assign : α → Bool)
           =
         (lhs * rhs).getLsbD idx := by
   intro idx hidx
-  rw [BitVec.getLsbD_mul]
+  rw [BitVec.Bitblast.getLsbD_mul]
   generalize hb : blast aig input = res
   unfold blast at hb
   dsimp only at hb
@@ -171,7 +171,7 @@ theorem denote_blast (aig : AIG α) (lhs rhs : BitVec w) (assign : α → Bool)
       · simp [hright]
       · simp [Ref.hgate]
     · intro idx hidx
-      rw [BitVec.mulRec_zero_eq]
+      rw [BitVec.Bitblast.mulRec_zero_eq]
       simp only [Nat.succ_eq_add_one, RefVec.denote_ite,
         denote_blastConst,
         BitVec.ofNat_eq_ofNat, BitVec.getLsbD_zero, Bool.ite_false_right,

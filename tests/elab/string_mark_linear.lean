@@ -7,7 +7,7 @@ unmarked version of the same declaration, which is still optimized.
 /--
 trace: [Compiler.extractClosed] size: 3
     def markedGreeting._closed_0 : List UInt32 :=
-      let _x.1 := [] ◾;
+      let _x.1 := List.nil ◾;
       let _x.2 := 105;
       let _x.3 := List.cons ◾ _x.2 _x.1;
       return _x.3
@@ -37,7 +37,7 @@ trace: [Compiler.extractClosed] size: 6
     def greeting : String :=
       let _x.1 := 104;
       let _x.2 := 105;
-      let _x.3 := [] ◾;
+      let _x.3 := List.nil ◾;
       let _x.4 := markedGreeting._closed_0;
       let _x.5 := markedGreeting._closed_1;
       let _x.6 := markedGreeting._closed_2;

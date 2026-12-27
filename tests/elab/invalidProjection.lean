@@ -80,13 +80,17 @@ which has propositional type
 #guard_msgs in
 def witness : Nat := (⟨1, Nat.le_refl _⟩ : ∃ x, x ≥ 1).1
 
--- Projection to the property as well (it could contain the witness projection).
-/--
-error: (kernel) invalid projection
-  h.2
--/
+/- Projection to the property are elaborated away into recursor call.
+Though using a real projection here would be incorrect,
+the recursor translation is valid. -/
 #guard_msgs in
-theorem witness_eq (h : ∃ x : Nat, True) : h.2 = h.2 := rfl
+theorem witness_eq (h : ∃ _ : Nat, True) : h.2 = h.2 := rfl
+
+/- Such projections also work for recursive types. -/
+inductive T (p : Prop) : Prop where
+  | mk (h : p) (n : Nat) (c : Fin n → T p)
+
+example {p : Prop} (t : T p) : p := t.1
 
 /--
 error: Invalid projection: Cannot project a value of non-propositional type

@@ -39,16 +39,16 @@ theorem le_def {a b : Int} : a ≤ b ↔ NonNeg (b - a) := .rfl
 
 theorem lt_iff_add_one_le {a b : Int} : a < b ↔ a + 1 ≤ b := .rfl
 
-theorem le.intro_sub {a b : Int} (n : Nat) (h : b - a = n) : a ≤ b := by
+theorem le_of_sub_eq {a b : Int} (n : Nat) (h : b - a = n) : a ≤ b := by
   simp [le_def, h]; constructor
 
-theorem le.intro {a b : Int} (n : Nat) (h : a + n = b) : a ≤ b :=
-  le.intro_sub n <| by rw [← h, Int.add_comm]; simp [Int.sub_eq_add_neg, Int.add_assoc, Int.add_right_neg]
+theorem le_of_add_eq {a b : Int} (n : Nat) (h : a + n = b) : a ≤ b :=
+  Int.le_of_sub_eq n <| by rw [← h, Int.add_comm]; simp [Int.sub_eq_add_neg, Int.add_assoc, Int.add_right_neg]
 
-theorem le.dest_sub {a b : Int} (h : a ≤ b) : ∃ n : Nat, b - a = n := nonneg_def.1 h
+theorem exists_sub_eq_of_le {a b : Int} (h : a ≤ b) : ∃ n : Nat, b - a = n := nonneg_def.1 h
 
-theorem le.dest {a b : Int} (h : a ≤ b) : ∃ n : Nat, a + n = b :=
-  let ⟨n, h₁⟩ := le.dest_sub h
+theorem exists_add_eq_of_le {a b : Int} (h : a ≤ b) : ∃ n : Nat, a + n = b :=
+  let ⟨n, h₁⟩ := Int.exists_sub_eq_of_le h
   ⟨n, by rw [← h₁, Int.add_comm]; simp [Int.sub_eq_add_neg, Int.add_assoc, Int.add_left_neg]⟩
 
 protected theorem le_total (a b : Int) : a ≤ b ∨ b ≤ a :=
@@ -57,27 +57,45 @@ protected theorem le_total (a b : Int) : a ≤ b ∨ b ≤ a :=
 
 @[simp, norm_cast] theorem ofNat_le {m n : Nat} : (↑m : Int) ≤ ↑n ↔ m ≤ n :=
   ⟨fun h =>
-    let ⟨k, hk⟩ := le.dest h
-    Nat.le.intro <| Int.ofNat.inj <| (Int.natCast_add m k).trans hk,
+    let ⟨k, hk⟩ := Int.exists_add_eq_of_le h
+    Nat.le_of_add_eq <| Int.ofNat.inj <| (Int.natCast_add m k).trans hk,
   fun h =>
-    let ⟨k, (hk : m + k = n)⟩ := Nat.le.dest h
-    le.intro k (by rw [← hk]; rfl)⟩
+    let ⟨k, (hk : m + k = n)⟩ := Nat.exists_add_eq_of_le h
+    Int.le_of_add_eq k (by rw [← hk]; rfl)⟩
 
 theorem eq_ofNat_of_zero_le {a : Int} (h : 0 ≤ a) : ∃ n : Nat, a = n := by
-  have t := le.dest_sub h; rwa [Int.sub_zero] at t
+  have t := Int.exists_sub_eq_of_le h; rwa [Int.sub_zero] at t
 
 theorem eq_succ_of_zero_lt {a : Int} (h : 0 < a) : ∃ n : Nat, a = n + 1 :=
-  let ⟨n, (h : ↑(1 + n) = a)⟩ := le.dest h
+  let ⟨n, (h : ↑(1 + n) = a)⟩ := Int.exists_add_eq_of_le h
   ⟨n, by rw [Nat.add_comm] at h; exact h.symm⟩
 
 theorem lt_add_succ (a : Int) (n : Nat) : a < a + (n + 1) :=
-  le.intro n <| by rw [Int.add_comm, Int.add_left_comm]
+  Int.le_of_add_eq n <| by rw [Int.add_comm, Int.add_left_comm]
 
-theorem lt.intro {a b : Int} {n : Nat} (h : a + (n + 1) = b) : a < b :=
+theorem lt_of_add_add_one_eq {a b : Int} {n : Nat} (h : a + (n + 1) = b) : a < b :=
   h ▸ lt_add_succ a n
 
-theorem lt.dest {a b : Int} (h : a < b) : ∃ n : Nat, a + Nat.succ n = b :=
-  let ⟨n, h⟩ := le.dest h; ⟨n, by rwa [Int.add_comm, Int.add_left_comm] at h⟩
+theorem exists_add_add_one_eq_of_lt {a b : Int} (h : a < b) : ∃ n : Nat, a + Nat.succ n = b :=
+  let ⟨n, h⟩ := Int.exists_add_eq_of_le h; ⟨n, by rwa [Int.add_comm, Int.add_left_comm] at h⟩
+
+@[deprecated Int.le_of_sub_eq (since := "2026-12-11")]
+theorem le.intro_sub {a b : Int} (n : Nat) (h : b - a = n) : a ≤ b := Int.le_of_sub_eq n h
+
+@[deprecated Int.le_of_add_eq (since := "2026-12-11")]
+theorem le.intro {a b : Int} (n : Nat) (h : a + n = b) : a ≤ b := Int.le_of_add_eq n h
+
+@[deprecated Int.exists_sub_eq_of_le (since := "2026-12-11")]
+theorem le.dest_sub {a b : Int} (h : a ≤ b) : ∃ n : Nat, b - a = n := Int.exists_sub_eq_of_le h
+
+@[deprecated Int.exists_add_eq_of_le (since := "2026-12-11")]
+theorem le.dest {a b : Int} (h : a ≤ b) : ∃ n : Nat, a + n = b := Int.exists_add_eq_of_le h
+
+@[deprecated Int.lt_of_add_add_one_eq (since := "2026-12-11")]
+theorem lt.intro {a b : Int} {n : Nat} (h : a + (n + 1) = b) : a < b := Int.lt_of_add_add_one_eq h
+
+@[deprecated Int.exists_add_add_one_eq_of_lt (since := "2026-12-11")]
+theorem lt.dest {a b : Int} (h : a < b) : ∃ n : Nat, a + Nat.succ n = b := Int.exists_add_add_one_eq_of_lt h
 
 @[simp, norm_cast] theorem ofNat_lt {n m : Nat} : (↑n : Int) < ↑m ↔ n < m := by
   rw [lt_iff_add_one_le, ← natCast_succ, ofNat_le]; rfl
@@ -98,7 +116,7 @@ theorem ofNat_nonneg (n : Nat) : 0 ≤ (n : Int) := ⟨_⟩
 theorem ofNat_succ_pos (n : Nat) : 0 < (succ n : Int) := ofNat_lt.2 <| Nat.succ_pos _
 
 @[simp] protected theorem le_refl (a : Int) : a ≤ a :=
-  le.intro _ (Int.add_zero a)
+  Int.le_of_add_eq _ (Int.add_zero a)
 
 protected theorem le_rfl {a : Int} : a ≤ a := a.le_refl
 
@@ -106,11 +124,11 @@ protected theorem le_of_eq {a b : Int} (hab : a = b) : a ≤ b := by rw [hab]; e
 protected theorem ge_of_eq {a b : Int} (hab : a = b) : b ≤ a := Int.le_of_eq hab.symm
 
 protected theorem le_trans {a b c : Int} (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c :=
-  let ⟨n, hn⟩ := le.dest h₁; let ⟨m, hm⟩ := le.dest h₂
-  le.intro (n + m) <| by rw [← hm, ← hn, Int.add_assoc, natCast_add]
+  let ⟨n, hn⟩ := Int.exists_add_eq_of_le h₁; let ⟨m, hm⟩ := Int.exists_add_eq_of_le h₂
+  Int.le_of_add_eq (n + m) <| by rw [← hm, ← hn, Int.add_assoc, natCast_add]
 
 protected theorem le_antisymm {a b : Int} (h₁ : a ≤ b) (h₂ : b ≤ a) : a = b := by
-  let ⟨n, hn⟩ := le.dest h₁; let ⟨m, hm⟩ := le.dest h₂
+  let ⟨n, hn⟩ := Int.exists_add_eq_of_le h₁; let ⟨m, hm⟩ := Int.exists_add_eq_of_le h₂
   have := hn; rw [← hm, Int.add_assoc, ← natCast_add] at this
   have := Int.ofNat.inj <| Int.add_left_cancel <| this.trans (Int.add_zero _).symm
   rw [← hn, Nat.eq_zero_of_add_eq_zero_left this, ofNat_zero, Int.add_zero a]
@@ -119,7 +137,7 @@ protected theorem le_antisymm_iff {a b : Int} : a = b ↔ a ≤ b ∧ b ≤ a :=
   ⟨fun h ↦ ⟨Int.le_of_eq h, Int.ge_of_eq h⟩, fun h ↦ Int.le_antisymm h.1 h.2⟩
 
 @[simp] protected theorem lt_irrefl (a : Int) : ¬a < a := fun H =>
-  let ⟨n, hn⟩ := lt.dest H
+  let ⟨n, hn⟩ := Int.exists_add_add_one_eq_of_lt H
   have : (a+Nat.succ n) = a+0 := by
     rw [hn, Int.add_zero]
   have : Nat.succ n = 0 := Int.ofNat.inj (Int.add_left_cancel this)
@@ -131,13 +149,13 @@ protected theorem ne_of_lt {a b : Int} (h : a < b) : a ≠ b := fun e => by
 protected theorem ne_of_gt {a b : Int} (h : b < a) : a ≠ b := (Int.ne_of_lt h).symm
 
 protected theorem le_of_lt {a b : Int} (h : a < b) : a ≤ b :=
-  let ⟨_, hn⟩ := lt.dest h; le.intro _ hn
+  let ⟨_, hn⟩ := Int.exists_add_add_one_eq_of_lt h; Int.le_of_add_eq _ hn
 
 protected theorem lt_iff_le_and_ne {a b : Int} : a < b ↔ a ≤ b ∧ a ≠ b := by
   refine ⟨fun h => ⟨Int.le_of_lt h, Int.ne_of_lt h⟩, fun ⟨aleb, aneb⟩ => ?_⟩
-  let ⟨n, hn⟩ := le.dest aleb
+  let ⟨n, hn⟩ := Int.exists_add_eq_of_le aleb
   have : n ≠ 0 := aneb.imp fun eq => by rw [← hn, eq, ofNat_zero, Int.add_zero]
-  apply lt.intro; rwa [← Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero this)] at hn
+  apply Int.lt_of_add_add_one_eq; rwa [← Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero this)] at hn
 
 protected theorem lt_succ (a : Int) : a < a + 1 := Int.le_refl _
 
@@ -255,7 +273,7 @@ theorem negSucc_le_zero (n : Nat) : -[n+1] ≤ 0 :=
   simp only [Int.not_le, iff_false]; exact Int.negSucc_lt_zero n
 
 protected theorem add_le_add_left {a b : Int} (h : a ≤ b) (c : Int) : c + a ≤ c + b :=
-  let ⟨n, hn⟩ := le.dest h; le.intro n <| by rw [Int.add_assoc, hn]
+  let ⟨n, hn⟩ := Int.exists_add_eq_of_le h; Int.le_of_add_eq n <| by rw [Int.add_assoc, hn]
 
 protected theorem add_lt_add_left {a b : Int} (h : a < b) (c : Int) : c + a < c + b :=
   Int.lt_iff_le_and_ne.2 ⟨Int.add_le_add_left (Int.le_of_lt h) _, fun heq =>
@@ -1379,7 +1397,7 @@ theorem neg_of_sign_eq_neg_one : ∀ {a : Int}, sign a = -1 → a < 0
 @[simp] theorem sign_neg_iff : sign x < 0 ↔ x < 0 := by
   match x with
   | 0 => simp
-  | .ofNat (_ + 1) => simpa using le.intro_sub _ rfl
+  | .ofNat (_ + 1) => simpa using Int.le_of_sub_eq _ rfl
   | .negSucc _ => simp
 
 @[simp] theorem mul_sign_self : ∀ i : Int, i * sign i = natAbs i

@@ -659,8 +659,8 @@ Propositional inequality of natural numbers implies Boolean inequality.
 -/
 theorem Nat.ble_eq_true_of_le (h : LE.le n m) : Eq (Nat.ble n m) true :=
   match h with
-  | Nat.le.refl   => Nat.ble_self_eq_true n
-  | Nat.le.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
+  | Nat.LE.refl   => Nat.ble_self_eq_true n
+  | Nat.LE.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
 ```
 
 
@@ -759,13 +759,8 @@ Equality is an equivalence relation, and equivalence relations share many of
 the properties of equality. In particular, `Quot α r` is most well behaved
 when `r` is an equivalence relation. In this case, use `Quotient` instead.
 -/
-structure Equivalence {α : Sort u} (r : α → α → Prop) : Prop where
-  /-- An equivalence relation is reflexive: `x ~ x`. -/
-  refl  : ∀ x, r x x
-  /-- An equivalence relation is symmetric: `x ~ y` implies `y ~ x`. -/
-  symm  : ∀ {x y}, r x y → r y x
-  /-- An equivalence relation is transitive: `x ~ y` and `y ~ z` implies `x ~ z`. -/
-  trans : ∀ {x y z}, r x y → r y z → r x z
+class Std.Equiv {α : Sort u} (r : α → α → Prop) : Prop
+    extends Std.Refl r, Std.Symm r, Std.Trans r
 
 /--
 Lexicographical order for products.

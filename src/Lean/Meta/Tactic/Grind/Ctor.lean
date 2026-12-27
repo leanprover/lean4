@@ -72,6 +72,7 @@ private def propagateCtorHetero (a b : Expr) : GoalM Unit := do
   let .ctorInfo ctorVal₁ ← getConstInfo ctorName₁ | return ()
   let .ctorInfo ctorVal₂ ← getConstInfo ctorName₂ | return ()
   unless ctorVal₁.induct == ctorVal₂.induct do return ()
+  unless (← isLargeEliminating ctorVal₁.induct) do return ()
   let params₁ := args₁[*...ctorVal₁.numParams]
   let params₂ := args₂[*...ctorVal₂.numParams]
   if  params₁.size ≠ params₂.size then return () else

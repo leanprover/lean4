@@ -16,7 +16,7 @@ public section
 namespace Lean
 
 /-- Simple `PersistentEnvExtension` that implements `exportEntriesFn` using a list of entries. -/
-@[expose] def SimplePersistentEnvExtension (α σ : Type) := PersistentEnvExtension α α (List α × σ)
+@[expose] def SimplePersistentEnvExtension (α σ : Type) := PersistentEnvExtension α α (List α × Thunk σ)
 
 @[specialize] def mkStateFromImportedEntries {α σ : Type} (addEntryFn : σ → α → σ) (initState : σ) (as : Array (Array α)) : σ :=
   as.foldl (fun r es => es.foldl (fun r e => addEntryFn r e) r) initState
@@ -24,6 +24,10 @@ namespace Lean
 structure SimplePersistentEnvExtensionDescr (α σ : Type) where
   name          : Name := by exact decl_name%
   addEntryFn    : σ → α → σ
+  /--
+  Creates the state from the entries of all imported modules. The state of an importing module is
+  computed only when the extension is first read or modified.
+  -/
   addImportedFn : Array (Array α) → σ
   toArrayFn     : List α → Array α := fun es => es.toArray
   exportEntriesFnEx? :
@@ -47,26 +51,26 @@ def SimplePersistentEnvExtension.replayOfFilter (p : σ → α → Bool)
 def registerSimplePersistentEnvExtension {α σ : Type} [Inhabited σ] (descr : SimplePersistentEnvExtensionDescr α σ) : IO (SimplePersistentEnvExtension α σ) :=
   registerPersistentEnvExtension {
     name            := descr.name,
-    mkInitial       := pure ([], descr.addImportedFn #[]),
-    addImportedFn   := fun as => pure ([], descr.addImportedFn as),
+    mkInitial       := pure ([], .pure (descr.addImportedFn #[])),
+    addImportedFn   := fun as => pure ([], .mk fun _ => descr.addImportedFn as),
     addEntryFn      := fun s e => match s with
-      | (entries, s) => (e::entries, descr.addEntryFn s e),
+      | (entries, s) => (e::entries, .pure (descr.addEntryFn s.get e)),
     exportEntriesFnEx env s := match descr.exportEntriesFnEx? with
-      | some fn => fn env s.2 s.1.reverse
+      | some fn => fn env s.2.get s.1.reverse
       | none    => .uniform (descr.toArrayFn s.1.reverse)
     statsFn := fun s => format "number of local entries: " ++ format s.1.length
     asyncMode := descr.asyncMode
     logWrites := descr.logWrites
     replay? := descr.replay?.map fun replay oldState newState _ (entries, s) =>
       let newEntries := takeNewEntries newState.1 oldState.1
-      let (newEntries, s) := replay newEntries newState.2 s
-      (newEntries ++ entries, s)
+      let (newEntries, s) := replay newEntries newState.2.get s.get
+      (newEntries ++ entries, .pure s)
   }
 
 namespace SimplePersistentEnvExtension
 
 instance {α σ : Type} [Inhabited σ] : Inhabited (SimplePersistentEnvExtension α σ) :=
-  inferInstanceAs (Inhabited (PersistentEnvExtension α α (List α × σ)))
+  inferInstanceAs (Inhabited (PersistentEnvExtension α α (List α × Thunk σ)))
 
 /-- Get the list of values used to update the state of the given
 `SimplePersistentEnvExtension` in the current file. -/
@@ -75,26 +79,27 @@ def getEntries {α σ : Type} [Inhabited σ] (ext : SimplePersistentEnvExtension
   (PersistentEnvExtension.getState (asyncMode := asyncMode) ext env).1
 
 /-- Get the current state of the given `SimplePersistentEnvExtension`. -/
-def getState {α σ : Type} [Inhabited σ] (ext : SimplePersistentEnvExtension α σ) (env : Environment)
-    (asyncMode := ext.toEnvExtension.asyncMode) (asyncDecl : Name := .anonymous) : σ :=
-  (PersistentEnvExtension.getState (asyncMode := asyncMode) (asyncDecl := asyncDecl) ext env).2
+@[inline] def getState {α σ : Type} [Inhabited σ] (ext : SimplePersistentEnvExtension α σ)
+    (env : Environment) (asyncMode := ext.toEnvExtension.asyncMode)
+    (asyncDecl : Name := .anonymous) : σ :=
+  (PersistentEnvExtension.getState (asyncMode := asyncMode) (asyncDecl := asyncDecl) ext env).2.get
 
 /-- Set the current state of the given `SimplePersistentEnvExtension`. This change is *not* persisted across files. -/
 def setState {α σ : Type} (ext : SimplePersistentEnvExtension α σ) (env : Environment) (s : σ) : Environment :=
-  PersistentEnvExtension.modifyState ext env (fun ⟨entries, _⟩ => (entries, s))
+  PersistentEnvExtension.modifyState ext env (fun ⟨entries, _⟩ => (entries, .pure s))
 
 /-- Modify the state of the given extension in the given environment by applying the given function. This change is *not* persisted across files. -/
 def modifyState {α σ : Type} (ext : SimplePersistentEnvExtension α σ) (env : Environment) (f : σ → σ) : Environment :=
-  PersistentEnvExtension.modifyState ext env (fun ⟨entries, s⟩ => (entries, f s))
+  PersistentEnvExtension.modifyState ext env (fun ⟨entries, s⟩ => (entries, .pure (f s.get)))
 
 end SimplePersistentEnvExtension
 
 /--
-`entries.binSearch (declName, default) (fun a b => Name.quickLt a.1 b.1)` with the same probes, but
-comparing the names directly: one `Name.quickCmp` per probe instead of up to two calls of a closure.
-The USize cutoff keeps `lo + hi` below `USize.size`, including on 32-bit platforms.
+Search entries sorted by `Name.quickLt` on their keys. Use the same probes as `Array.binSearch`
+with one `Name.quickCmp` per probe. The cutoff keeps `lo + hi` below `USize.size` on 32-bit platforms.
 -/
-def findSortedByName? (entries : Array (Name × α)) (declName : Name) : Option (Name × α) :=
+@[specialize] def findSortedByNameCore? (key : α → Name) (entries : Array α) (declName : Name) :
+    Option α :=
   if h : 0 < entries.size then
     if hs : entries.size < 2147483647 then
       goUSize hs 0 (USize.ofNat32 (entries.size - 1) (by omega)) (by simp) (by simp; omega)
@@ -102,8 +107,8 @@ def findSortedByName? (entries : Array (Name × α)) (declName : Name) : Option 
       go 0 (entries.size - 1) (by omega) (by omega)
   else none
 where
-  goUSize (hsize : entries.size < 2147483647) (lo hi : USize)
-      (hlo : lo.toNat ≤ hi.toNat) (hhi : hi.toNat < entries.size) : Option (Name × α) :=
+  @[specialize] goUSize (hsize : entries.size < 2147483647) (lo hi : USize)
+      (hlo : lo.toNat ≤ hi.toNat) (hhi : hi.toNat < entries.size) : Option α :=
     let m := (lo + hi) / 2
     have hs : 4294967296 ≤ 2 ^ System.Platform.numBits := USize.le_size
     have htwo : (2 : USize).toNat = 2 := by simp
@@ -113,7 +118,7 @@ where
     have hnext : (m + 1).toNat = m.toNat + 1 := by
       rw [USize.toNat_add, USize.toNat_one, Nat.mod_eq_of_lt (by omega)]
     let e := entries.uget m (by omega)
-    match Name.quickCmp e.1 declName with
+    match Name.quickCmp (key e) declName with
     | .lt => if h : m + 1 ≤ hi then goUSize hsize (m + 1) hi h hhi else none
     | .gt =>
       if h : lo < m then
@@ -133,14 +138,18 @@ where
     · rw [hp]
       omega
 
-  go (lo hi : Nat) (hlo : lo ≤ hi) (hhi : hi < entries.size) : Option (Name × α) :=
+  @[specialize] go (lo hi : Nat) (hlo : lo ≤ hi) (hhi : hi < entries.size) : Option α :=
     let m := (lo + hi) / 2
     let e := entries[m]'(by omega)
-    match Name.quickCmp e.1 declName with
+    match Name.quickCmp (key e) declName with
     | .lt => if h : m + 1 ≤ hi then go (m + 1) hi h hhi else none
     | .gt => if h : m = 0 ∨ m - 1 < lo then none else go lo (m - 1) (by omega) (by omega)
     | .eq => some e
   termination_by hi + 1 - lo
+
+/-- Look up `declName` in entries sorted by `Name.quickLt` on the first component. -/
+def findSortedByName? (entries : Array (Name × α)) (declName : Name) : Option (Name × α) :=
+  findSortedByNameCore? Prod.fst entries declName
 
 /-- `entries.find? (·.1 == declName)`, without calling a closure on each entry. -/
 def findByName? (entries : Array (Name × α)) (declName : Name) : Option (Name × α) :=
@@ -238,9 +247,14 @@ def tag (ext : TagDeclarationExtension) (env : Environment) (declName : Name) : 
     else
       ext.addEntry (asyncDecl := declName) (log := .decl declName) env declName
 
+/--
+Checks whether `declName` is tagged. `modIdx?` is the imported module that declares `declName`, or
+`none` for the current module.
+-/
 def isTagged (ext : TagDeclarationExtension) (env : Environment) (declName : Name)
-    (asyncMode := ext.toEnvExtension.asyncMode) : Bool :=
-  match env.getModuleIdxFor? declName with
+    (asyncMode := ext.toEnvExtension.asyncMode)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : Bool :=
+  match modIdx? with
   | some modIdx => containsSortedName (ext.getModuleEntries env modIdx) declName
   | none        => (ext.getState (asyncMode := asyncMode) (asyncDecl := declName) env).contains declName
 

@@ -130,7 +130,7 @@ v_results_30_ = l_List_filterMapTR_go___redArg(v___x_27_, v___x_29_, v___x_28_);
 if (lean_obj_tag(v_results_30_) == 1)
 {
 lean_dec_ref(v_range_19_);
-if (lean_obj_tag(v_i_21_) == 4)
+if (lean_ptr_tag(v_i_21_) == 4)
 {
 lean_object* v_head_31_; lean_object* v___x_33_; uint8_t v_isShared_34_; uint8_t v_isSharedCheck_47_; 
 v_head_31_ = lean_ctor_get(v_results_30_, 0);
@@ -279,7 +279,7 @@ goto v___jp_24_;
 }
 else
 {
-if (lean_obj_tag(v_i_21_) == 4)
+if (lean_ptr_tag(v_i_21_) == 4)
 {
 lean_object* v_i_60_; lean_object* v___x_62_; uint8_t v_isShared_63_; uint8_t v_isSharedCheck_72_; 
 v_i_60_ = lean_ctor_get(v_i_21_, 0);
@@ -504,7 +504,7 @@ return v___x_126_;
 LEAN_EXPORT lean_object* l_Lean_Linter_getDeclsByBody___lam__0(lean_object* v_ctx_136_, lean_object* v_i_137_, lean_object* v_x_138_, lean_object* v_decls_139_){
 _start:
 {
-if (lean_obj_tag(v_i_137_) == 10)
+if (lean_ptr_tag(v_i_137_) == 10)
 {
 lean_object* v_i_140_; lean_object* v_value_141_; lean_object* v___x_143_; uint8_t v_isShared_144_; uint8_t v_isSharedCheck_153_; 
 v_i_140_ = lean_ctor_get(v_i_137_, 0);
@@ -610,7 +610,7 @@ return v___x_163_;
 LEAN_EXPORT lean_object* l_Lean_Linter_getNewDecls___lam__0(lean_object* v_x_164_, lean_object* v_i_165_, lean_object* v_x_166_, lean_object* v_acc_167_){
 _start:
 {
-if (lean_obj_tag(v_i_165_) == 1)
+if (lean_ptr_tag(v_i_165_) == 1)
 {
 lean_object* v_i_168_; uint8_t v_isBinder_169_; 
 v_i_168_ = lean_ctor_get(v_i_165_, 0);
@@ -668,14 +668,7 @@ return v___x_182_;
 LEAN_EXPORT lean_object* l_Lean_Linter_findMatchingDecl_x3f___redArg___lam__0(lean_object* v_toPure_183_, lean_object* v_____s_184_){
 _start:
 {
-if (lean_obj_tag(v_____s_184_) == 0)
-{
-lean_object* v___x_185_; lean_object* v___x_186_; 
-v___x_185_ = lean_box(0);
-v___x_186_ = lean_apply_2(v_toPure_183_, lean_box(0), v___x_185_);
-return v___x_186_;
-}
-else
+if (!lean_is_scalar(v_____s_184_))
 {
 lean_object* v_val_187_; lean_object* v___x_189_; uint8_t v_isShared_190_; uint8_t v_isSharedCheck_196_; 
 v_val_187_ = lean_ctor_get(v_____s_184_, 0);
@@ -721,6 +714,13 @@ v___x_194_ = lean_apply_2(v_toPure_183_, lean_box(0), v___x_193_);
 return v___x_194_;
 }
 }
+}
+else
+{
+lean_object* v___x_185_; lean_object* v___x_186_; 
+v___x_185_ = lean_box(0);
+v___x_186_ = lean_apply_2(v_toPure_183_, lean_box(0), v___x_185_);
+return v___x_186_;
 }
 }
 }
@@ -797,11 +797,7 @@ lean_inc_ref(v_endPos_227_);
 v___x_231_ = l_Lean_Position_lt(v_endPos_229_, v_endPos_227_);
 if (v___x_231_ == 0)
 {
-if (lean_obj_tag(v___y_202_) == 0)
-{
-goto v___jp_217_;
-}
-else
+if (!lean_is_scalar(v___y_202_))
 {
 lean_object* v_val_232_; lean_object* v_snd_233_; lean_object* v_pos_234_; uint8_t v___x_235_; 
 v_val_232_ = lean_ctor_get(v___y_202_, 0);
@@ -827,6 +823,10 @@ else
 lean_dec_ref_known(v___y_202_, 1);
 goto v___jp_217_;
 }
+}
+else
+{
+goto v___jp_217_;
 }
 }
 else
@@ -1205,17 +1205,7 @@ return v_res_397_;
 LEAN_EXPORT lean_object* l_Lean_Linter_findCodeQualitySource___redArg___lam__2(lean_object* v_inst_398_, lean_object* v_toBind_399_, lean_object* v___f_400_, lean_object* v_toPure_401_, lean_object* v_____do__lift_402_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_402_) == 0)
-{
-lean_object* v_getEnv_403_; lean_object* v___x_404_; 
-lean_dec(v_toPure_401_);
-v_getEnv_403_ = lean_ctor_get(v_inst_398_, 0);
-lean_inc(v_getEnv_403_);
-lean_dec_ref(v_inst_398_);
-v___x_404_ = lean_apply_4(v_toBind_399_, lean_box(0), lean_box(0), v_getEnv_403_, v___f_400_);
-return v___x_404_;
-}
-else
+if (!lean_is_scalar(v_____do__lift_402_))
 {
 lean_object* v_val_405_; lean_object* v_getEnv_406_; lean_object* v___f_407_; lean_object* v___x_408_; 
 lean_dec(v___f_400_);
@@ -1230,6 +1220,16 @@ lean_closure_set(v___f_407_, 0, v_val_405_);
 lean_closure_set(v___f_407_, 1, v_toPure_401_);
 v___x_408_ = lean_apply_4(v_toBind_399_, lean_box(0), lean_box(0), v_getEnv_406_, v___f_407_);
 return v___x_408_;
+}
+else
+{
+lean_object* v_getEnv_403_; lean_object* v___x_404_; 
+lean_dec(v_toPure_401_);
+v_getEnv_403_ = lean_ctor_get(v_inst_398_, 0);
+lean_inc(v_getEnv_403_);
+lean_dec_ref(v_inst_398_);
+v___x_404_ = lean_apply_4(v_toBind_399_, lean_box(0), lean_box(0), v_getEnv_403_, v___f_400_);
+return v___x_404_;
 }
 }
 }

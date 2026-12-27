@@ -134,3 +134,16 @@ s
    "fullRange":
    {"start": {"line": 3, "character": 8}, "end": {"line": 3, "character": 21}},
    "code": "lean.unknownIdentifier"}]}
+f 0
+{"version": 2,
+ "uri": "file:///incrementalTactic.lean",
+ "isIncremental": false,
+ "diagnostics":
+ [{"source": "Lean 4",
+   "severity": 1,
+   "range":
+   {"start": {"line": 2, "character": 28}, "end": {"line": 2, "character": 39}},
+   "message": "oops\n⊢ True",
+   "fullRange":
+   {"start": {"line": 2, "character": 28},
+    "end": {"line": 2, "character": 39}}}]}

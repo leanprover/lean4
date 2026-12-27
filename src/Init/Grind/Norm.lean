@@ -59,10 +59,10 @@ theorem cond_eq_ite (c : Bool) (a b : α) : cond c a b = ite c a b := by
   cases c <;> simp [*]
 
 theorem Nat.lt_eq (a b : Nat) : (a < b) = (a + 1 ≤ b) := by
-  simp [Nat.lt, LT.lt]
+  simp [Nat.LT, LT.lt]
 
 theorem Int.lt_eq (a b : Int) : (a < b) = (a + 1 ≤ b) := by
-  simp [Int.lt, LT.lt]
+  simp [Int.LT, LT.lt]
 
 theorem beq_eq_decide_eq {_ : BEq α} [LawfulBEq α] [DecidableEq α] (a b : α) : (a == b) = (decide (a = b)) := by
   by_cases a = b

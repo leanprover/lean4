@@ -279,7 +279,7 @@ def tickFrameProc : FrameInferenceProc := fun i => do
     let costL := op.getAppArgs[0]!
     let costInst := op.getAppArgs[1]!
     let us := op.getAppFn.constLevels!
-    let φ ← mkAppNS (← mkConstS ``Nat.le) #[shift, ticks]
+    let φ ← mkAppNS (← mkConstS ``Nat.LE) #[shift, ticks]
     -- A nested `Grind.main` run on a probe metavariable can discharge the guard here. The demo
     -- keeps it as a subgoal.
     let hle ← share (← mkFreshExprSyntheticOpaqueMVar φ)
@@ -384,7 +384,7 @@ cost `n` held fixed. -/
   intro r
   refine PartialOrder.rel_trans ?_
     ((MonadicWP.le_wp_monadLift_StateT_apply x (fun a m => ⌜r ≤ m⌝ ⊓ Q a (m - r))) (n + r))
-  refine WP.wp_monotone_post (fun a => ?_)
+  refine WP.wp_mono_post (fun a => ?_)
   rw [show n + r - r = n by omega]
   exact le_meet _ _ _ (CompleteLattice.le_ofProp _ _ (by omega)) PartialOrder.rel_refl
 

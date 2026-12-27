@@ -194,6 +194,10 @@ instance : ToExpr String where
   toExpr     := mkStrLit
   toTypeExpr := mkConst ``String
 
+instance : ToExpr ByteArray where
+  toExpr b   := .lit (.byteArrayVal b)
+  toTypeExpr := mkConst ``ByteArray
+
 instance : ToExpr Unit where
   toExpr     := fun _ => mkConst `Unit.unit
   toTypeExpr := mkConst ``Unit
@@ -264,6 +268,7 @@ instance : ToExpr Literal where
   toExpr l   := match l with
    | .natVal _ => mkApp (mkConst ``Literal.natVal) (.lit l)
    | .strVal _ => mkApp (mkConst ``Literal.strVal) (.lit l)
+   | .byteArrayVal _ => mkApp (mkConst ``Literal.byteArrayVal) (.lit l)
 
 instance : ToExpr FVarId where
   toTypeExpr    := mkConst ``FVarId

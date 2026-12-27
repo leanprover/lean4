@@ -7,3 +7,7 @@ globs = 'TBA.*'
 [[lean_lib]]
 name = 'Test'
 globs = ['Test.+']
+
+[[lean_lib]]
+name = 'Sorted'
+globs = ['Sorted.+']

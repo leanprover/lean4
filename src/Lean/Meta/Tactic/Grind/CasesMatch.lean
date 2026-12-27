@@ -75,8 +75,8 @@ def casesMatch (mvarId : MVarId) (e : Expr) : MetaM (List MVarId) := mvarId.with
   let mut us := app.matcherLevels
   if let some i := app.uElimPos? then
     us := us.set! i (← getLevel target)
-  let splitterName := (← Match.getEquationsFor app.matcherName).splitterName
-  let splitterApp := mkConst splitterName us.toList
+  let splitter ← Match.getSplitter app.matcherName us.toList
+  let splitterApp := mkConst splitter.name splitter.levels
   let splitterApp := mkAppN splitterApp app.params
   let splitterApp := mkApp splitterApp motive
   let splitterApp := mkAppN splitterApp app.discrs

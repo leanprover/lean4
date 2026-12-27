@@ -1,7 +1,7 @@
 example : Nat := ( .zero : Nat)
 example : Nat := ( .zero : _)
 example : Nat := ( .zero :) -- fail
-example : Nat := by have' := .zero; exact this -- fail
+example : Nat := by have := .zero; exact this -- fail
 
 def add (x y : Nat) := x + y
 

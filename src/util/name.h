@@ -21,10 +21,9 @@ Author: Leonardo de Moura
 namespace lean {
 constexpr char const * lean_name_separator = ".";
 
-extern "C" uint64_t lean_name_hash_exported(lean_obj_arg n);
+extern "C" uint64_t lean_name_hash_exported(b_lean_obj_arg n);
 
 inline uint64_t lean_name_hash_exported_b(b_lean_obj_arg n) {
-    lean_inc(n);
     return lean_name_hash_exported(n);
 }
 

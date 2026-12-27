@@ -10,7 +10,7 @@ Hint: Using one of these would be unambiguous:
   [apply] `System.Uri.UriEscape.zero`
   [apply] `Lean.Grind.IntModule.OfNatModule.zero`
   [apply] `Lean.Grind.Linarith.Expr.zero`
-emptyTypeAscription.lean:4:29-4:34: error(lean.invalidDottedIdent): Invalid dotted identifier notation: The expected type of `.zero` could not be determined
+emptyTypeAscription.lean:4:28-4:33: error(lean.invalidDottedIdent): Invalid dotted identifier notation: The expected type of `.zero` could not be determined
 
 Hint: Using one of these would be unambiguous:
   [apply] `BitVec.zero`
@@ -22,6 +22,8 @@ Hint: Using one of these would be unambiguous:
   [apply] `System.Uri.UriEscape.zero`
   [apply] `Lean.Grind.IntModule.OfNatModule.zero`
   [apply] `Lean.Grind.Linarith.Expr.zero`
+emptyTypeAscription.lean:4:17-4:45: error: unsolved goals
+⊢ Nat
 emptyTypeAscription.lean:9:63-9:70: error: invalid `▸` notation, expected result type of cast is 
   w = add x y
 however, the equality 

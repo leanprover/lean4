@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Henrik Böving, Markus Himmel
+Authors: Henrik Böving, Julia Himmel
 -/
 module
 
@@ -66,9 +66,9 @@ instance [Pure m] :
 
 private def finitenessRelation [Pure m] :
     Std.Iterators.FinitenessRelation (PosIterator s) m where
-  Rel := InvImage WellFoundedRelation.rel
+  Rel := InvImage WellFoundedRelation.Rel
       (fun it => s.utf8ByteSize - it.internalState.currPos.offset.byteIdx)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -154,9 +154,9 @@ instance [Pure m] :
 
 private def finitenessRelation [Pure m] :
     Std.Iterators.FinitenessRelation (RevPosIterator s) m where
-  Rel := InvImage WellFoundedRelation.rel
+  Rel := InvImage WellFoundedRelation.Rel
       (fun it => it.internalState.currPos.offset.byteIdx)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -228,9 +228,9 @@ instance [Pure m] : Std.Iterator ByteIterator m UInt8 where
 
 private def finitenessRelation [Pure m] :
     Std.Iterators.FinitenessRelation (ByteIterator) m where
-  Rel := InvImage WellFoundedRelation.rel
+  Rel := InvImage WellFoundedRelation.Rel
       (fun it => it.internalState.s.utf8ByteSize - it.internalState.offset.byteIdx)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -307,9 +307,9 @@ instance [Pure m] : Std.Iterator RevByteIterator m UInt8 where
 
 private def finitenessRelation [Pure m] :
     Std.Iterators.FinitenessRelation (RevByteIterator) m where
-  Rel := InvImage WellFoundedRelation.rel
+  Rel := InvImage WellFoundedRelation.Rel
       (fun it => it.internalState.offset.byteIdx)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

@@ -8,7 +8,7 @@ deprecated_module (since := "30-03-2026")
 /--
 info: Deprecated modules
 
-'elab.deprecatedModule' deprecates to
+`elab.deprecatedModule` deprecates to
 #[Std.Data]
 with no message
 -/
@@ -22,7 +22,7 @@ deprecated_module "custom message" (since := "30-03-2026")
 /--
 info: Deprecated modules
 
-'elab.deprecatedModule' deprecates to
+`elab.deprecatedModule` deprecates to
 #[Std.Data]
 with message 'custom message'
 -/

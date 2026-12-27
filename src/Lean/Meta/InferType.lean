@@ -103,7 +103,7 @@ namespace Meta
 def throwFunctionExpected {α} (f : Expr) : MetaM α :=
   throwError "function expected{indentExpr f}"
 
-private def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
+def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
   let mut fType ← inferType f
   let mut j := 0
   for i in *...args.size do
@@ -150,7 +150,7 @@ private def inferConstTypeLazy (c : Name) (us : List Level) : MetaM (Expr × Lev
   else
     throwIncorrectNumberOfLevels c us
 
-private def inferProjType (structName : Name) (idx : Nat) (e : Expr) : MetaM Expr := do
+def inferProjType (structName : Name) (idx : Nat) (e : Expr): MetaM Expr := do
   let structType ← inferType e
   let structType ← whnf structType
   let failed {α} : Unit → MetaM α := fun _ => do
@@ -158,24 +158,23 @@ private def inferProjType (structName : Name) (idx : Nat) (e : Expr) : MetaM Exp
   matchConstStructure structType.getAppFn failed fun structVal structLvls ctorVal => do
     unless structVal.name == structName do
       failed ()
-    let structTypeArgs := structType.getAppArgs
-    if structVal.numParams + structVal.numIndices != structTypeArgs.size then
+    unless structVal.hasProjections do
       failed ()
-    else do
-      let mut ctorType ← inferAppType (mkConst ctorVal.name structLvls) structTypeArgs[*...<structVal.numParams]
-      for i in *...idx do
-        ctorType ← whnf ctorType
-        match ctorType with
-        | .forallE _ _ body _ =>
-          if body.hasLooseBVars then
-            ctorType := body.instantiate1 <| mkProj structName i e
-          else
-            ctorType := body
-        | _ => failed ()
+    let structTypeArgs := structType.getAppArgs
+    let mut ctorType ← inferAppType (mkConst ctorVal.name structLvls) structTypeArgs[*...<structVal.numParams]
+    for i in *...idx do
       ctorType ← whnf ctorType
       match ctorType with
-      | .forallE _ d _ _ => return d.consumeTypeAnnotations
-      | _                => failed ()
+      | .forallE _ _ body _ =>
+        if body.hasLooseBVars then
+          ctorType := body.instantiate1 <| mkProj structName i e
+        else
+          ctorType := body
+      | _ => failed ()
+    ctorType ← whnf ctorType
+    match ctorType with
+    | .forallE _ d _ _ => return d.consumeTypeAnnotations
+    | _                => failed ()
 
 def throwTypeExpected {α} (type : Expr) : MetaM α :=
   throwError "type expected{indentExpr type}"
@@ -258,7 +257,7 @@ because it overrides unrelated configurations.
     else
       withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta, etaStruct := .all }) x
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_infer_type]
 def inferTypeImp (e : Expr) : MetaM Expr :=
   let rec infer (e : Expr) :  MetaM Expr := do
@@ -362,6 +361,16 @@ def isProp (e : Expr) : MetaM Bool := do
     match type with
     | Expr.sort u => return isAlwaysZero (← instantiateLevelMVars u)
     | _           => return false
+
+/--
+Returns `true` if instances of `type`, an application of the class `className` or a function type
+with such a codomain, are exempt from the strict defeq check at `.instances` transparency: the
+class is marked `@[tolerate_mistyped_instances]` (see `toleratesMistypedInstances`), or `type` is a
+proposition, where proof irrelevance makes a stale instance argument harmless. `isProp` reduces
+`type` if necessary, so a result sort written through a definition of `Prop` counts as well.
+-/
+def toleratesMistypedInstanceType (className : Name) (type : Expr) : MetaM Bool := do
+  return toleratesMistypedInstances (← getEnv) className || (← isProp type)
 
 /-- Return type for the auxiliary function `isArrowProposition'` -/
 private inductive ArrowPropResult where
@@ -628,5 +637,86 @@ Infers the types of the next `n` parameters that `e` expects. See `arrowDomainsN
 -/
 def inferArgumentTypesN (n : Nat) (e : Expr) : MetaM (Array Expr) := do
   arrowDomainsN n (← inferType e)
+
+/--
+Ensure `MetaM` configuration is strong enough for checking definitional equality of
+implicit and instance-implict arguments as well as assigned mvar types. Bumps transparency to at
+least `.implicit`, so both `[instance_reducible]` and `[implicit_reducible]` unfold.
+-/
+@[inline] def withImplicitConfig (x : MetaM α) : MetaM α := do
+  let old ← getTransparency
+  if old.lt .implicit then
+    trace[Meta.isDefEq.transparency]
+      "raising transparency {toString old} → implicit"
+  withAtLeastTransparency .implicit do
+    let cfg ← getConfig
+    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
+      x
+    else
+      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
+
+/--
+Like `withImplicitConfig`, but sets transparency to exactly `.instances`: instance-typed
+metavariable assignments must preserve the type at `.instances` even when the ambient
+transparency is higher.
+-/
+@[inline] def withExactInstancesConfig (x : MetaM α) : MetaM α := do
+  withTransparency .instances do
+    let cfg ← getConfig
+    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
+      x
+    else
+      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
+
+/--
+Returns `true` if both `backward.isDefEq.respectTransparency` and `backward.isDefEq.respectTransparency.types` is true.
+
+The option `backward.isDefEq.respectTransparency.types` is newer than ``backward.isDefEq.respectTransparency`,
+and is used to enable the transparency bump when checking metavariable assignments.
+
+If `backward.isDefEq.respectTransparency` is `false`, then we automatically disable
+`backward.isDefEq.respectTransparency.types` too.
+-/
+abbrev respectTransparencyAtTypes : CoreM Bool := do
+  let flags ← getOptionFlags
+  return flags.respectTransparencyTypes && flags.respectTransparency
+
+/--
+Compares the type `vType` of an instance value with its expected type `expectedType`. This is
+the one comparison of instance types that all strict instance checks use: the assignment of
+instance metavariables (`checkTypesAndAssign`, also during instance search) and the
+instance-argument check of `simp` and `dsimp` (`backward.dsimp.preventMistypedInstances`).
+
+Only the class applications must agree at `.instances` transparency. For an instance family, i.e.
+when `expectedType` is a function type with a class codomain, the full types must agree at the
+ordinary transparency for types (`.implicit`, or `.default` under
+`backward.isDefEq.respectTransparency.types false`), and the codomains must agree at `.instances`
+under the binders of `expectedType`: the codomain of `vType` is instantiated with those binders. So a binder type such as `Fin n` against `Fin 0` is not held
+to `.instances` transparency. This also keeps eta reduction from changing the outcome:
+`tryResolve` eta-reduces answers, so `fun i : α => inst i` becomes `inst`, whose inferred type can
+have another binder type.
+
+`defEq` is the definitional equality test to use: `Meta.isExprDefEqAux` inside `isDefEq`,
+`isDefEq` elsewhere (see `isInstanceTypeDefEq`).
+-/
+@[specialize] def isInstanceTypeDefEqWith (defEq : Expr → Expr → MetaM Bool)
+    (expectedType vType : Expr) : MetaM Bool := do
+  if (← withExactInstancesConfig <| defEq expectedType vType) then
+    return true
+  unless expectedType.isForall do return false
+  let okAtHigherTransparency ←
+    if (← respectTransparencyAtTypes) then
+      withImplicitConfig <| defEq expectedType vType
+    else
+      withInferTypeConfig <| defEq expectedType vType
+  unless okAtHigherTransparency do return false
+  forallTelescope expectedType fun xs body => do
+    -- At least `.default`, as `inferType` would use, because the ambient transparency can be lower.
+    let vBody ← withInferTypeConfig <| instantiateForall vType xs
+    withExactInstancesConfig <| defEq body vBody
+
+/-- `isInstanceTypeDefEqWith` for callers outside of `isDefEq`. -/
+def isInstanceTypeDefEq (expectedType vType : Expr) : MetaM Bool :=
+  isInstanceTypeDefEqWith (fun a b => isDefEq a b) expectedType vType
 
 end Lean.Meta

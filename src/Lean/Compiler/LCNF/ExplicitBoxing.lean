@@ -308,7 +308,7 @@ where
         return currentType
       else
         return tagged
-    | .lit (.str ..) =>
+    | .lit (.str ..) | .lit (.byteArray ..) =>
       return object
     | .ctor i _ => return i.type
     | .fvar .. | .lit .. | .sproj .. | .oproj .. | .reset .. | .reuse .. =>

@@ -43,3 +43,20 @@ public def ByteArray.toUInt64BE! (bs : ByteArray) : UInt64 :=
   (bs.get! 5).toUInt64 <<< 0x10 |||
   (bs.get! 6).toUInt64 <<< 0x8  |||
   (bs.get! 7).toUInt64
+
+/--
+Returns an array of {name}`n` bytes, each equal to {name}`v`.
+-/
+@[extern "lean_byte_array_replicate"]
+public def ByteArray.replicate (n : @& Nat) (v : UInt8) : ByteArray :=
+  ⟨Array.replicate n v⟩
+
+/--
+Returns the first {name}`n` bytes of {name}`a`, or {name}`a` itself if it has at most {name}`n`
+bytes.
+
+If there are no other references to the array, it is shrunk in-place without copying.
+-/
+@[extern "lean_byte_array_shrink"]
+public def ByteArray.shrink (a : ByteArray) (n : @& Nat) : ByteArray :=
+  a.extract 0 n

@@ -103,7 +103,7 @@ def simpCore (e : Expr) : GrindM Simp.Result := do
 def dsimpCore (e : Expr) : GrindM Expr := do
   if (← isLegacyNormalizer) then legacyDSimpCore e else symDSimpCore e
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 Preprocesses `e` using `grind` normalization theorems and simprocs,
 and then applies several other preprocessing steps.

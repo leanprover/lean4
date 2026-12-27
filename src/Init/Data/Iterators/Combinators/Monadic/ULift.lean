@@ -97,8 +97,8 @@ instance ULiftIterator.instIterator [Iterator α m β] [Monad n] :
 
 private def ULiftIterator.instFinitenessRelation [Iterator α m β] [Finite α m] [Monad n] :
     FinitenessRelation (ULiftIterator α m n β lift) n where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState.inner.finitelyManySteps)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState.inner.finitelyManySteps)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation h := by
     rcases h with ⟨_, hs, step, hp, rfl⟩
     cases step <;> cases hs
@@ -113,8 +113,8 @@ instance ULiftIterator.instFinite [Iterator α m β] [Finite α m] [Monad n] :
 
 private def ULiftIterator.instProductivenessRelation [Iterator α m β] [Productive α m] [Monad n] :
     ProductivenessRelation (ULiftIterator α m n β lift) n where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState.inner.finitelyManySkips)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState.inner.finitelyManySkips)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation h := by
     rcases h with ⟨step, hp, hs⟩
     cases step <;> cases hs

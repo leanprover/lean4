@@ -21,8 +21,8 @@ where
   collectFnBody : FnBody → StateM NameSet Unit
     | .vdecl _ _ v b   =>
       match v with
-      | .fap f _ => collect f *> collectFnBody b
-      | .pap f _ => collect f *> collectFnBody b
+      | .fap f .. => collect f *> collectFnBody b
+      | .pap f .. => collect f *> collectFnBody b
       | _        => collectFnBody b
     | .jdecl _ _ v b   => collectFnBody v *> collectFnBody b
     | .case _ _ _ alts => alts.forM fun alt => collectFnBody alt.body
@@ -48,13 +48,14 @@ partial def inferMeta (decls : Array Decl) : CompilerM Unit := do
       modifyEnv (setDeclMeta · decl.name)
       setClosureMeta decl
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Checks meta availability just before `evalConst`. This is a "last line of defense" as accesses
 should have been checked at declaration time in case of attributes. We do not solely want to rely on
 errors from the interpreter itself as those depend on whether we are running in the server.
 -/
 @[export lean_eval_check_meta]
-private partial def evalCheckMeta (env : Environment) (declName : Name) : Except String Unit := do
+private partial def evalCheckMeta (env : @& Environment) (declName : @& Name) : Except String Unit := do
   if getIRPhases env declName == .runtime then
       throw s!"Cannot evaluate constant `{declName}` as it is neither marked nor imported as `meta`"
 

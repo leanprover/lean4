@@ -7,9 +7,8 @@ application tree of depth `d` built with pointer sharing: tree size `2^d`, DAG s
 
 The `let` value mentions `yo` (so the `hasFVar` bit is set on every node) but none of the
 inner binders. At each of the `m` inner binder exits, `flushDecls` runs `hasAnyFVar` on
-the value; the answer is `false`, and since `hasAnyFVar` has no visited-cache, the
-traversal visits the entire `2^d` tree. Time quadruples for every +2 in `d` while the
-term's DAG grows by one node per level.
+the value. The answer is `false`, so the search must exhaust the DAG. It should visit
+each shared subtree only once per search.
 -/
 
 set_option maxHeartbeats 400000000

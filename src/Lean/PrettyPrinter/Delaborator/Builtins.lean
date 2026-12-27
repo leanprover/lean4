@@ -35,14 +35,20 @@ def withTypeAscription (d : Delab) (cond : Bool := true) : Delab := do
   else
     return stx
 
+def addBlockImplicit (stx : Term) : DelabM Term := do
+  if !stx.raw.isOfKind ``Lean.Parser.Term.explicit then `(@$stx) else pure stx
+
 /--
 Wraps the identifier (or identifier with explicit universe levels) with `@` if `pp.analysis.blockImplicit` is set to true.
 -/
-def maybeAddBlockImplicit (identLike : Syntax) : DelabM Syntax := do
+def maybeAddBlockImplicit (identLike : Term) : DelabM Term := do
   if ← getPPOption getPPAnalysisBlockImplicit then `(@$identLike) else pure identLike
 
-@[builtin_delab fvar]
-def delabFVar : Delab := do
+/--
+Delaborator for fvars, without taking into account `@` insertion.
+The `delabFVar` delaborator handles this.
+-/
+def delabFVarCore : Delab := do
   let Expr.fvar fvarId ← getExpr | unreachable!
   try
     let l ← fvarId.getDecl
@@ -83,9 +89,9 @@ def delabSort : Delab := do
 
 /--
 Delaborator for `const` expressions.
-This is not registered as a delaborator, as `const` is not an expression kind
+This is not registered as a delaborator.
+Rather, it is called through the `app` delaborator
 (see [delab] description and `Lean.PrettyPrinter.Delaborator.getExprKind`).
-Rather, it is called through the `app` delaborator.
 -/
 def delabConst : Delab := do
   let Expr.const c₀ ls ← getExpr | unreachable!
@@ -175,9 +181,17 @@ def ParamKind.isRegularExplicit (param : ParamKind) : Bool :=
   param.bInfo.isExplicit && !param.isAutoParam && param.defVal.isNone
 
 /--
+When finding parameter kinds for parameters after the supplied arguments, the maximum number
+of delta reductions to try before giving up.
+-/
+private def getParamKinds.MAX_EXTRA_REDUCTIONS := 50
+
+/--
 Given a function `f` supplied with arguments `args`, returns an array whose n-th element
-is set to the kind of the n-th argument's associated parameter.
-We do not assume the expression `mkAppN f args` is sensical,
+is set to the kind of the n-th argument's associated parameter, along with a flag denoting
+whether or not this array is complete.
+
+We do not assume the expression `mkAppN f args` is type correct,
 and this function captures errors (except for panics) and returns the empty array in that case.
 
 The returned array might be longer than the number of arguments.
@@ -189,27 +203,50 @@ This function properly handles "overapplied" functions.
 For example, while `id` takes one explicit argument, it can take more than one explicit
 argument when its arguments are specialized to function types, like in `id id 2`.
 -/
-def getParamKinds (f : Expr) (args : Array Expr) : MetaM (Array ParamKind) := do
+partial def getParamKinds (f : Expr) (args : Array Expr) : MetaM (Bool × Array ParamKind) := do
+  if f.hasLooseBVars then
+    return (false, #[])
+  let mut result : Array ParamKind := Array.mkEmpty args.size
+  let mut fnType ← try inferType f catch _ => return (false, #[])
+  let mut j := 0
+  for i in *...args.size do
+    unless fnType.isForall do
+      fnType := fnType.instantiateRevRange j i args
+      if fnType.hasLooseBVars then
+        return (false, result)
+      fnType ← try withTransparency .all <| whnf fnType catch _ => return (false, result)
+      j := i
+    let .forallE n t b bi := fnType | return (false, result)
+    let defVal := t.getOptParamDefault? |>.map (·.instantiateRevRange j i args)
+    result := result.push { name := n, bInfo := bi, defVal, isAutoParam := t.isAutoParam }
+    fnType := b
+  fnType := fnType.instantiateRevRange j args.size args
+  if fnType.hasLooseBVars then
+    return (false, result)
+  -- We still want to consider parameters past the ones for the supplied arguments for analysis
+  -- of trailing implicits and of optParam/autoParam
   try
-    let mut result : Array ParamKind := Array.mkEmpty args.size
-    let mut fnType ← inferType f
-    let mut j := 0
-    for i in *...args.size do
-      unless fnType.isForall do
-        fnType ← withTransparency .all <| whnf (fnType.instantiateRevRange j i args)
-        j := i
-      let .forallE n t b bi := fnType | failure
-      let defVal := t.getOptParamDefault? |>.map (·.instantiateRevRange j i args)
-      result := result.push { name := n, bInfo := bi, defVal, isAutoParam := t.isAutoParam }
-      fnType := b
-    fnType := fnType.instantiateRevRange j args.size args
-    -- We still want to consider parameters past the ones for the supplied arguments for analysis.
-    forallTelescopeReducing fnType fun xs _ => do
-      xs.foldlM (init := result) fun result x => do
-        let l ← x.fvarId!.getDecl
-        -- Warning: the defVal might refer to fvars that are only valid in this context
-        pure <| result.push { name := l.userName, bInfo := l.binderInfo, defVal := l.type.getOptParamDefault?, isAutoParam := l.type.isAutoParam }
-  catch _ => pure #[] -- recall that expr may be nonsensical
+    collectExtraParams result 0 fnType
+  catch _ =>
+    return (false, result)
+where
+  collectExtraParams (result : Array ParamKind) (n : Nat) (fnType : Expr) :
+      MetaM (Bool × Array ParamKind) := do
+    if n >= getParamKinds.MAX_EXTRA_REDUCTIONS then
+      return (false, result)
+    else
+      forallTelescope fnType fun xs fnType' => do
+        let result ← xs.foldlM (init := result) fun result x => do
+          let l ← x.fvarId!.getDecl
+          -- Warning: the defVal might refer to fvars that are only valid in this context
+          pure <| result.push { name := l.userName, bInfo := l.binderInfo, defVal := l.type.getOptParamDefault?, isAutoParam := l.type.isAutoParam }
+        let fnType' ← whnfCore fnType'
+        if fnType'.isForall then
+          collectExtraParams result n fnType'
+        else if let some fnType' ← unfoldDefinition? fnType' then
+          collectExtraParams result (n + 1) fnType'
+        else
+          return (true, result)
 
 def shouldShowMotive (motive : Expr) (opts : Options) : MetaM Bool := do
   pure (getPPMotivesAll opts)
@@ -273,15 +310,16 @@ private partial def stripParentProjections (s : Term) : DelabM Term :=
 In explicit mode, decides whether or not the applied function needs `@`,
 where `numArgs` is the number of arguments actually supplied to `f`.
 -/
-def needsExplicit (f : Expr) (numArgs : Nat) (paramKinds : Array ParamKind) : Bool :=
-  if paramKinds.size == 0 && 0 < numArgs && f matches .const _ [] then
-    -- Error calculating ParamKinds,
-    -- but we presume that the universe list has been intentionally erased, for example by LCNF.
-    -- The arguments in this case are *only* the explicit arguments, so we don't want to prefix with `@`.
+def needsExplicit (f : Expr) (numArgs : Nat) (paramKindsComplete : Bool) (paramKinds : Array ParamKind) : Bool :=
+  if f.isConst && !paramKindsComplete && paramKinds.size == 0 then
+    -- Some of Lean's messages include non-existent constants.
+    -- To keep the output from being unnecessarily noisy, we presume all the parameters are explicit
+    -- and skip prefixing with `@`.
     false
   else
     -- Error calculating ParamKinds, so return `true` to be safe
     paramKinds.size < numArgs
+    || !paramKindsComplete
     -- One of the supplied parameters isn't explicit
     || paramKinds[*...numArgs].any (fun param => !param.bInfo.isExplicit)
     -- The next parameter is implicit or inst implicit
@@ -295,8 +333,11 @@ Delaborates a function application in explicit mode.
 * If `fieldNotation` is true, then allows the application to be pretty printed using field notation.
   Field notation will not be used when `insertExplicit` is true.
 -/
-def delabAppExplicitCore (fieldNotation : Bool) (numArgs : Nat) (delabHead : (insertExplicit : Bool) → Delab) (paramKinds : Array ParamKind) : Delab := do
-  let insertExplicit := needsExplicit ((← getExpr).getBoundedAppFn numArgs) numArgs paramKinds
+def delabAppExplicitCore (fieldNotation : Bool) (numArgs : Nat)
+    (delabHead : (insertExplicit : Bool) → Delab)
+    (paramKindsComplete : Bool)
+    (paramKinds : Array ParamKind) : Delab := do
+  let insertExplicit := needsExplicit ((← getExpr).getBoundedAppFn numArgs) numArgs paramKindsComplete paramKinds
   let fieldNotation ← pure (fieldNotation && !insertExplicit) <&&> getPPOption getPPFieldNotation
     <&&> not <$> getPPOption getPPAnalysisNoDot
     <&&> withBoundedAppFn numArgs do
@@ -518,10 +559,10 @@ def delabAppCore (maxArgs : Nat) (delabHead : (insertExplicit : Bool) → Delab)
   let e ← getExpr
   let fn := e.getBoundedAppFn maxArgs
   let args := e.getBoundedAppArgs maxArgs
-  let paramKinds ← getParamKinds fn args
-  if (← useAppExplicit args.size paramKinds) then
+  let (paramKindsComplete, paramKinds) ← getParamKinds fn args
+  if (← pure !paramKindsComplete <||> useAppExplicit args.size paramKinds) then
     -- Don't use field notation when `pp.tagAppFns` is true since that obscures the head application.
-    delabAppExplicitCore (fieldNotation := unexpand && !tagAppFn) args.size delabHead' paramKinds
+    delabAppExplicitCore (fieldNotation := unexpand && !tagAppFn) args.size delabHead' paramKindsComplete paramKinds
   else
     delabAppImplicitCore (unexpand := unexpand) args.size (delabHead' false) paramKinds
 
@@ -535,10 +576,30 @@ def delabApp : Delab := do
     let stx ←
       if ← pure e.consumeMData.isConst <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
         withMDatasOptions delabConst
+      else if ← pure e.consumeMData.isFVar <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
+        -- Delaborate without inserting any `@`, since it might not be appropriate
+        withMDatasOptions <| withAnnotateTermInfoUnlessAnnotated delabFVarCore
       else
         delab
-    if insertExplicit && !stx.raw.isOfKind ``Lean.Parser.Term.explicit then `(@$stx) else pure stx
+    if insertExplicit then addBlockImplicit stx else pure stx
   delabAppCore (← getExpr).getAppNumArgs delabAppFn (unexpand := true)
+
+/--
+Delaborator for unapplied fvars. Inserts `@` as necessary.
+-/
+@[builtin_delab fvar]
+def delabFVar : Delab := do
+  let e ← getExpr
+  if (← e.fvarId!.findDecl?).isNone then
+    -- Nonexistent fvars only should appear due to metaprogramming errors, or in debug output
+    -- (like with `_tc.nnn` variables in typeclass instance synthesis).
+    -- Skip adding `@` in these cases to keep the output less noisy.
+    delabFVarCore
+  else
+    let (paramKindsComplete, paramKinds) ← getParamKinds (← getExpr) #[]
+    let insertExplicit := needsExplicit (← getExpr) 0 paramKindsComplete paramKinds
+    let stx ← delabFVarCore
+    if insertExplicit then addBlockImplicit stx else pure stx
 
 /--
 The `withOverApp` combinator allows delaborators to handle "over-application" by using the core
@@ -695,48 +756,56 @@ structure AppMatchState where
   /-- The `matcherTy` instantiated with universe levels and the matcher parameters, with a position at the type of
   this application prefix. -/
   matcherTy : SubExpr
-  /-- The motive, with the pi type version delaborated and the original expression version.
+  /-- The motive subexpression.
   Once `AppMatchState` is complete, this is not `none`. -/
-  motive      : Option (Term × Expr) := none
+  motive      : Option SubExpr := none
   /-- Whether `pp.analysis.namedArg` was set for the motive argument. -/
   motiveNamed : Bool := false
   /-- The delaborated discriminants, without `h :` annotations. -/
   discrs      : Array Term := #[]
-  /-- The collection of names used for the `h :` discriminant annotations, in order.
-  Uniquified names are constructed after the first phase. -/
-  hNames?     : Array (Option Name) := #[]
+  /-- The collection of identifiers used for `h :` discriminant annotations, in order.
+  Uniquified names are constructed after the first phase.
+  In the second phase,
+  they are annotated with `TermInfo`s from the first alternative. -/
+  hNames?     : Array (Option Ident) := #[]
   /-- Lambda subexpressions for each alternate. -/
   alts        : Array SubExpr := #[]
   /-- For each match alternative, the names to use for the pattern variables.
-  Each ends with `hNames?.filterMap id` exactly. -/
+  Each ends with `hNames?.filterMap id |>.map (·.getId)` exactly. -/
   varNames    : Array (Array Name) := #[]
   /-- The delaborated right-hand sides for each match alternative. -/
   rhss        : Array Term := #[]
 
 /--
-Skips `numParams` binders, and execute `x varNames` where `varNames` contains the new binder names.
-The `hNames` array is used for the last params.
+Skips `numParams` binders, and executes `x varIdents` where `varIdents` contains the new binder identifiers.
+The `hNames` array is used for the last params;
+when `recordHIdents` is true, those binders are annotated with `TermInfo`.
 Helper for `delabAppMatch`.
 -/
-private partial def skippingBinders {α} (numParams : Nat) (hNames : Array Name) (x : Array Name → DelabM α) : DelabM α := do
+private partial def skippingBinders {α} (numParams : Nat) (hNames : Array Name)
+    (recordHIdents : Bool) (x : Array Ident → DelabM α) : DelabM α := do
   loop 0 #[]
 where
-  loop (i : Nat) (varNames : Array Name) : DelabM α := do
+  loop (i : Nat) (varIdents : Array Ident) : DelabM α := do
     let rec visitLambda : DelabM α := do
       let varName := (← getExpr).bindingName!.eraseMacroScopes
       if numParams - hNames.size ≤ i then
         -- It is an "h annotation", so use the one we have already chosen.
         let varName := hNames[i + hNames.size - numParams]!
-        withBindingBody varName do
-          loop (i + 1) (varNames.push varName)
-      else if varNames.contains varName then
+        if recordHIdents then
+          withBindingBody' varName (mkAnnotatedIdent varName) fun hIdent =>
+            loop (i + 1) (varIdents.push hIdent)
+        else
+          withBindingBody varName do
+            loop (i + 1) (varIdents.push (mkIdent varName))
+      else if varIdents.any (·.getId == varName) then
         -- Pattern variables must not shadow each other, so ensure a unique name
         let varName := (← getLCtx).getUnusedName varName
         withBindingBody varName do
-          loop (i + 1) (varNames.push varName)
+          loop (i + 1) (varIdents.push (mkIdent varName))
       else
         withBindingBodyUnusedName fun id => do
-          loop (i + 1) (varNames.push id.getId)
+          loop (i + 1) (varIdents.push ⟨id⟩)
     if i < numParams then
       let e ← getExpr
       if e.isLambda then
@@ -753,7 +822,7 @@ where
           else
             mkLambdaFVars xs (mkAppN e xs)
         withTheReader SubExpr (fun ctx => { ctx with expr := e }) visitLambda
-    else x varNames
+    else x varIdents
 
 /--
 Delaborates applications of "matchers" such as
@@ -782,15 +851,8 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
         return { info, matcherTy })
       (fun st => do
         if st.motive.isNone then
-          -- A motive for match notation is a type, so need to delaborate the lambda motive as a pi type.
-          let lamMotive ← getExpr
-          let piMotive ← lambdaTelescope lamMotive fun xs body => mkForallFVars xs body
-          -- TODO: pp.analyze has not analyzed `piMotive`, only `lamMotive`
-          -- Thus the binder types won't have any annotations.
-          -- Though, by using the same position we can use the body annotations
-          let piStx ← withTheReader SubExpr (fun cfg => { cfg with expr := piMotive }) delab
           let named ← getPPOption getPPAnalysisNamedArg
-          return { st with motive := (piStx, lamMotive), motiveNamed := named }
+          return { st with motive := some (← readThe SubExpr), motiveNamed := named }
         else if st.discrs.size < st.info.numDiscrs then
           return { st with discrs := st.discrs.push (← delab) }
         else if st.alts.size < st.info.numAlts then
@@ -804,14 +866,32 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
     -- come *last* in each alternative.
     let st ← withDummyBinders (st.info.discrInfos.map (·.hName?)) (← getExpr) fun hNames? => do
       let hNames := hNames?.filterMap id
-      let mut st := {st with hNames? := hNames?}
+      let mut st := { st with hNames? := hNames?.map (Option.map mkIdent) }
       for i in *...st.alts.size do
         st ← withTheReader SubExpr (fun _ => st.alts[i]!) do
           -- We save the variables names here to be able to implement safe shadowing.
           -- The pattern delaboration must use the names saved here.
-          skippingBinders st.info.altNumParams[i]! hNames fun varNames => do
+          skippingBinders st.info.altNumParams[i]! hNames (recordHIdents := i == 0) fun varIdents => do
             let rhs ← delab
-            return { st with rhss := st.rhss.push rhs, varNames := st.varNames.push varNames }
+            let mut hNames? := st.hNames?
+            if i == 0 then
+              -- In the first alternative,
+              -- we copy `h :` discriminant binder idents
+              -- which are annotated with equality `TermInfo`.
+              let mut hIdx := varIdents.size - hNames.size
+              let mut newHNames? := Array.mkEmpty hNames?.size
+              for hIdent? in hNames? do
+                match hIdent? with
+                | none => newHNames? := newHNames?.push none
+                | some hIdent =>
+                  newHNames? := newHNames?.push (some (varIdents[hIdx]?.getD hIdent))
+                  hIdx := hIdx + 1
+              hNames? := newHNames?
+            return { st with
+              rhss := st.rhss.push rhs
+              varNames := st.varNames.push (varIdents.map (·.getId))
+              hNames?
+            }
       return st
 
     if st.rhss.isEmpty then
@@ -836,11 +916,17 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
       let discrs ← st.hNames?.zipWithM (bs := st.discrs) fun hName? discr =>
         match hName? with
         | none => `(matchDiscr| $discr:term)
-        | some hName => `(matchDiscr| $(mkIdent hName) : $discr)
-      let (piStx, lamMotive) := st.motive.get!
+        | some hName => `(matchDiscr| $hName:ident : $discr)
+      let motive := st.motive.get!
       let opts ← getOptions
       -- TODO: disable the match if other implicits are needed?
-      if ← pure st.motiveNamed <||> shouldShowMotive lamMotive opts then
+      if ← pure st.motiveNamed <||> shouldShowMotive motive.expr opts then
+        -- A motive for match notation is a type, so need to delaborate the lambda motive as a pi type.
+        let piMotive ← lambdaTelescope motive.expr fun xs body => mkForallFVars xs body
+        -- TODO: pp.analyze has not analyzed `piMotive`, only `motive.expr`
+        -- Thus the binder types won't have any annotations.
+        -- Though, by using the same position we can use the body annotations
+        let piStx ← withTheReader SubExpr (fun _ => { motive with expr := piMotive }) delab
         `(match (motive := $piStx) $[$discrs:matchDiscr],* with $[| $pats,* => $st.rhss]*)
       else
         `(match $[$discrs:matchDiscr],* with $[| $pats,* => $st.rhss]*)
@@ -994,8 +1080,9 @@ private partial def delabLamAux (allNames : NameSet) : Delab := do
           | BinderInfo.instImplicit, _ =>
             -- here `curNames.size == 1`
             -- Approximation: if the name does not appear in the pretty printed body
-            -- then don't use the name, even if it is dependent.
-            if dep && curNames.any (fun n => stxBody.raw.hasIdent n.getId) then
+            -- or in a later binder's type, then don't use the name, even if it is dependent.
+            if dep && curNames.any (fun n =>
+                stxBody.raw.hasIdent n.getId || binders.any (fun binder => binder.raw.hasIdent n.getId)) then
               `(funBinder| [$curNames.back! : $(← mstxT)])
             else
               `(funBinder| [$(← mstxT)])
@@ -1044,11 +1131,18 @@ private partial def delabForallBinders (prop : Bool) (delabGroup : Array Syntax 
       let (stx, stxN) ← withBindingBodyUnusedName (preserveName := preserve) fun stxN => return (← delab, stxN)
       delabGroup (curNames.push stxN) curDep stx
 
+private def evalTacticSyntaxConstant (constName : Name) :
+    DelabM (TSyntax ``Parser.Tactic.tacticSeq) := do
+  let env ← getEnv
+  let opts ← getOptions
+  ofExcept <| unsafe env.evalConstCheck Syntax opts ``Syntax constName
+
 @[builtin_delab forallE]
 def delabForall : Delab := do
   let prop ← try isProp (← getExpr) catch _ => pure false
   delabForallBinders prop fun curNames dependent stxBody => do
     let e ← getExpr
+    -- Monadic value since we do not always make use of the binder type
     let mstxT := withBindingDomain delab
     let group ← match e.binderInfo with
     | BinderInfo.implicit       => `(bracketedBinderF|{$curNames* : $(← mstxT)})
@@ -1061,13 +1155,25 @@ def delabForall : Delab := do
         -- omit the binder name if it's not used and not accessible
         `(bracketedBinderF|[$(← mstxT)])
     | BinderInfo.default        =>
-      -- NOTE: non-dependent arrows are available only for the default binder info
-      if dependent then
+      -- Analyze optParam/autoParam. If either is present, we treat it like a dependent argument
+      if e.bindingDomain!.isOptParam then
+        withBindingDomain do
+          let stxV ← withAppArg delab
+          let stxT ← withAppFn <| withAppArg delab
+          `(bracketedBinderF|($curNames* : $stxT := $stxV))
+      else if let some (.const tacticDecl _) := e.bindingDomain!.getAutoParamTactic? then
+        withBindingDomain do
+          let tacticSyntax ← evalTacticSyntaxConstant tacticDecl
+          let stxT ← withAppFn <| withAppArg delab
+          `(bracketedBinderF|($curNames* : $stxT := by $tacticSyntax))
+      else if dependent then
         if prop && !(← getPPOption getPPPiBinderTypes) && (← getPPOption getPPForalls) then
+          -- Immediately construct forall using multiple identifiers and return
           return ← `(∀ $curNames:ident*, $stxBody)
         else
           `(bracketedBinderF|($curNames* : $(← mstxT)))
       else
+        -- NOTE: non-dependent arrows are available only for the default binder info
         let stxT ← mstxT
         return ← curNames.foldrM (fun _ stxBody => `($stxT → $stxBody)) stxBody
     if prop && (← getPPOption getPPForalls) then
@@ -1113,6 +1219,7 @@ def delabLit : Delab := do
     else
       return quote n
   | Literal.strVal s => return quote s
+  | Literal.byteArrayVal b => return quote b
 
 /--
 Core function that delaborates a natural number (an `OfNat.ofNat` literal).
@@ -1266,15 +1373,15 @@ def delabDIte : Delab := whenNotPPOption getPPExplicit <| whenPPOption getPPNota
   let c ← withAppFn $ withAppFn $ withAppFn $ withAppArg delab
   let (t, h) ← withAppFn $ withAppArg $ delabBranch none
   let (e, _) ← withAppArg $ delabBranch h
-  `(if $(mkIdent h):ident : $c then $t else $e)
+  `(if $h:ident : $c then $t else $e)
 where
-  delabBranch (h? : Option Name) : DelabM (Syntax × Name) := do
+  delabBranch (h? : Option Ident) : DelabM (Term × Ident) := do
     let e ← getExpr
     guard e.isLambda
     match h? with
-    | some h => return (← withBindingBody h delab, h)
+    | some h => return (← withBindingBody h.getId delab, h)
     | none   => withBindingBodyUnusedName fun h => do
-      return (← delab, h.getId)
+      return (← delab, ⟨h⟩)
 
 @[builtin_delab app.cond]
 def delabCond : Delab := whenNotPPOption getPPExplicit <| whenPPOption getPPNotation <| withOverApp 4 do
@@ -1457,13 +1564,14 @@ partial def delabDoElems : DelabM (List Syntax) := do
     let n ← getUnusedName n b
     let stxT ← descend t 0 delab
     let stxV ← descend v 1 delab
-    withLetDecl n t v (nondep := nondep) fun fvar =>
+    withLetDecl n t v (nondep := nondep) fun fvar => do
+      let stxN ← mkAnnotatedIdent n fvar
       let b := b.instantiate1 fvar
       descend b 2 $
         if nondep then
-          prependAndRec `(doElem|have $(mkIdent n) : $stxT := $stxV)
+          prependAndRec `(doElem|have $stxN : $stxT := $stxV)
         else
-          prependAndRec `(doElem|let $(mkIdent n) : $stxT := $stxV)
+          prependAndRec `(doElem|let $stxN : $stxT := $stxV)
   else
     let stx ← delab
     return [← `(doElem|$stx:term)]
@@ -1541,12 +1649,6 @@ def delabSorry : Delab := whenPPOption getPPNotation <| whenNotPPOption getPPExp
   else
     withOverApp 2 `(sorry)
 
-private unsafe def evalSyntaxConstantUnsafe (env : Environment) (opts : Options) (constName : Name) : ExceptT String Id Syntax :=
-  env.evalConstCheck Syntax opts ``Syntax constName
-
-@[implemented_by evalSyntaxConstantUnsafe]
-private opaque evalSyntaxConstant (env : Environment) (opts : Options) (constName : Name) : ExceptT String Id Syntax := throw ""
-
 /--
 Pretty-prints the parameters of a `forall`. The pretty-printed parameters are passed to
 `delabForall` at the end.
@@ -1615,7 +1717,7 @@ where
             pure fun curIds => `(bracketedBinderF|($curIds* : $ty := $val))
           else if let some (.const tacticDecl _) := d.getAutoParamTactic? then
             let ty ← withAppFn <| withAppArg delabTy
-            let tacticSyntax ← ofExcept <| evalSyntaxConstant (← getEnv) (← getOptions) tacticDecl
+            let tacticSyntax ← evalTacticSyntaxConstant tacticDecl
             pure fun curIds => `(bracketedBinderF|($curIds* : $ty := by $tacticSyntax))
           else
             let ty ← delabTy

@@ -33,7 +33,7 @@ instance smulWithZero (R) [Zip R] [∀ i, Zip (f i)] [∀ i, SMulWithZero R (f i
     smul_zero := sorry }
 
 instance mulAction (R) [∀ i, MulAction R (f i)] : MulAction R (∀ i : I, f i) where
-  smul := (· • ·)
+  sMul := (· • ·)
 
 instance mulActionWithZero (R) [Zip R] [∀ i, Zip (f i)] [∀ i, MulActionWithZero R (f i)] :
     MulActionWithZero R (∀ i, f i) :=

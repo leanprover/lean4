@@ -80,9 +80,9 @@ where
       if let some old := snap.old? then
         -- `tac` must be unchanged given the narrow above; let's reuse `finished`'s state!
         -- (access to `raw`: as above)
-        let oldParsed := old.val.get.transformed.raw
-        if let some state := oldParsed.finished.get.state? then
-          reusableResult? := some ((), state)
+        let oldFinished := old.val.get.transformed.raw.finished.get
+        if let some state := oldFinished.state? then
+          reusableResult? := some (oldFinished.exception?, state)
           -- only allow `next` reuse in this case
           oldNext? := old.val.get.next[0]?.map (⟨old.stx, ·⟩)
 
@@ -118,18 +118,23 @@ where
       -- producing at most one info tree as otherwise `getInfoTreeWithContext?` would panic.
       let trees ← getResetInfoTrees
       try
-        let (_, state) ← withRestoreOrSaveFull reusableResult?
+        let (exception?, state) ← withRestoreOrSaveFull reusableResult?
             -- set up nested reuse; `evalTactic` will check for `isIncrementalElab`
             (tacSnap? := some { old? := oldInner?, new := inner }) do
           Term.withReuseContext tac do
-            evalTactic tac
+            -- Failures are saved for reuse as well, keeping the state at the point of the throw.
+            -- Interrupts are not caught and thus never reused.
+            tryCatchRuntimeEx (do evalTactic tac; return none) (return some ·)
         finished.resolve {
           diagnostics := (← Language.Snapshot.Diagnostics.ofMessageLog
             (← Core.getAndEmptyMessageLog))
           infoTree? := (← Term.getInfoTreeWithContext?)
           state? := state
+          exception?
           moreSnaps := (← Core.getAndEmptySnapshotTasks)
         }
+        if let some ex := exception? then
+          throw ex
       finally
         -- New trees are not guarded by a transformation here so add back trailing eagerly. Unlikely
         -- to be a bottleneck but could be optimized by adding a transformation node to `InfoTree`.
@@ -322,12 +327,29 @@ partial def evalChoiceAux (choiceStx : Syntax) (i : Nat) : TacticM Unit :=
   -- Allow assigning synthetic opaque so that it is as capable as `exact rfl`.
   liftMetaTactic fun mvarId => do withAssignableSyntheticOpaque mvarId.refl; pure []
 
+private def introIds (ids : Array Syntax) : TacticM Unit := do
+  let fvars ← liftMetaTacticAux fun mvarId => do
+    let (fvars, mvarId) ← mvarId.introN ids.size (ids.map getNameOfIdent').toList
+    return (fvars, [mvarId])
+  withMainContext do
+    for stx in ids, fvar in fvars do
+      Term.addLocalVarInfo stx (mkFVar fvar)
+
 @[builtin_tactic Lean.Parser.Tactic.intro] def evalIntro : Tactic := fun stx => do
   match stx with
   | `(tactic| intro) =>
     -- `intro` is implicitly `intro _`
     introStep stx `_
   | `(tactic| intro%$tk $ts:term*) =>
+    -- Keep intermediate goals for names that the infoview can select.
+    let saveSteps := (← getInfoState).enabled && !Lean.internal.cmdlineSnapshots.get (← getOptions)
+    if ts.size > 1 && ts.all (canBatch saveSteps) then
+      -- Stay within the visible telescope. Between arguments, `intro` can expose a
+      -- `let` by head beta reduction that `introN` would unfold. This also keeps
+      -- errors on the first excess argument, with the preceding names in scope.
+      let type ← withRef ts[0]! do return (← getMainDecl).type
+      if ts.size ≤ getIntrosSize type then
+        return ← introIds ts.raw
     for t in ts, i in 0...* do
       -- We want `intro` and `intro h` to have similar tactic info so that the goal states
       -- are similar at each position, so we include `intro` with the first argument for the tactic info range.
@@ -335,6 +357,9 @@ partial def evalChoiceAux (choiceStx : Syntax) (i : Nat) : TacticM Unit :=
       withTacticInfoContext ctxRef <| withRef t do evalArg t
   | _ => throwUnsupportedSyntax
 where
+  canBatch (saveSteps : Bool) (t : Term) : Bool :=
+    (!saveSteps || (t.raw.getPos? (canonicalOnly := true)).isNone) &&
+    ((t.raw.isIdent && t.raw.getId != `rfl) || t.raw.isOfKind ``Parser.Term.hole)
   /--
   Evaluates an `intro` argument.
   -/
@@ -401,13 +426,7 @@ where
   | `(tactic| intros) => liftMetaTactic fun mvarId => do
     let (_, mvarId) ← mvarId.intros
     return [mvarId]
-  | `(tactic| intros $ids*) => do
-    let fvars ← liftMetaTacticAux fun mvarId => do
-      let (fvars, mvarId) ← mvarId.introN ids.size (ids.map getNameOfIdent').toList
-      return (fvars, [mvarId])
-    withMainContext do
-      for stx in ids, fvar in fvars do
-        Term.addLocalVarInfo stx (mkFVar fvar)
+  | `(tactic| intros $ids*) => introIds ids
   | _ => throwUnsupportedSyntax
 
 @[builtin_tactic Lean.Parser.Tactic.revert] def evalRevert : Tactic := fun stx =>
@@ -421,11 +440,7 @@ where
   match stx with
   | `(tactic| clear $hs*) => do
     let fvarIds ← getFVarIds hs
-    let fvarIds ← withMainContext <| sortFVarIds fvarIds
-    for fvarId in fvarIds.reverse do
-      withMainContext do
-        let mvarId ← (← getMainGoal).clear fvarId
-        replaceMainGoal [mvarId]
+    liftMetaTactic1 (·.clearMany fvarIds)
   | _ => throwUnsupportedSyntax
 
 @[builtin_tactic Lean.Parser.Tactic.clearValue] def evalClearValue : Tactic := fun stx => do

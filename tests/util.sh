@@ -4,8 +4,10 @@ ulimit -S -s ${TEST_STACK_SIZE:-8192}
 
 DIFF="diff -au --strip-trailing-cr --color=always"
 
-# Linter options for running test files. The piles under `deprecated` override them.
-LEAN_LINTER_ARGS=(-Dlinter.all=false)
+# Linter options for running test files: all linters are disabled except for the deprecation
+# linters, so that tests do not silently rely on deprecated API that may be removed later.
+# The piles under `deprecated` override them.
+LEAN_LINTER_ARGS=(-Dlinter.all=false -Dlinter.deprecated=true -Dlinter.deprecated.syntax=true -Dlinter.deprecatedCoercions=true)
 
 # Temporary directory to store unnamed output files
 TMP_DIR="$(mktemp --tmpdir --directory lean4-test-suite.XXXXXXXXXX)"
@@ -139,6 +141,23 @@ function capture_and_measure {
     capture_only "$file" \
       "$TEST_DIR/measure.py" -t "$topic" -o "$file.measurements.jsonl" -a -d -- "$@"
   fi
+}
+
+# Bring the built library files into a fixed page cache state. The bench environment calls this
+# before every benchmark: most of the `maxrss` of a benchmark that loads `.olean` files is
+# mapped library files, and that part varies with the page cache state that the build and
+# earlier benchmarks left behind.
+# The globs cover the files that `lean` loads at run time. They leave out the rest of the
+# directory, such as static libraries and `.ilean` files, to keep the reset short.
+# The marker file limits the full reset to the first benchmark after a build. Later benchmarks
+# only reset the files that changed or that the kernel dropped from the page cache.
+# A benchmark that loads a file it wrote itself must call `evict.py --read-back` on that file.
+function recache_lib {
+  "$TEST_DIR/evict.py" --read-back --marker "$BUILD_DIR/recache.marker" \
+    "$BUILD_DIR/lib/lean/**/*.olean*" \
+    "$BUILD_DIR/lib/lean/**/*.ir" \
+    "$BUILD_DIR/lib/lean/**/*.sig" \
+    "$BUILD_DIR/lib/lean/*.so"
 }
 
 function source_init {

@@ -3,7 +3,8 @@ partial_fixpoint
 
 /--
 info: loop.fixpoint_induct (motive : (Nat → Unit) → Prop) (adm : Lean.Order.admissible motive)
-  (h : ∀ (loop : Nat → Unit), motive loop → motive fun x => loop (x + 1)) : motive loop
+  (h : ∀ (loop' : Nat → Unit), Lean.Order.PartialOrder.rel loop' loop → motive loop' → motive fun x => loop' (x + 1)) :
+  motive loop
 -/
 #guard_msgs in #check loop.fixpoint_induct
 
@@ -21,7 +22,10 @@ partial_fixpoint
 
 /--
 info: find.fixpoint_induct (P : Nat → Bool) (motive : (Nat → Option Nat) → Prop) (adm : Lean.Order.admissible motive)
-  (h : ∀ (find : Nat → Option Nat), motive find → motive fun x => if P x = true then some x else find (x + 1)) :
+  (h :
+    ∀ (find' : Nat → Option Nat),
+      Lean.Order.PartialOrder.rel find' (find P) →
+        motive find' → motive fun x => if P x = true then some x else find' (x + 1)) :
   motive (find P)
 -/
 #guard_msgs in #check find.fixpoint_induct
@@ -29,9 +33,10 @@ info: find.fixpoint_induct (P : Nat → Bool) (motive : (Nat → Option Nat) →
 /--
 info: find.partial_correctness (P : Nat → Bool) (motive : Nat → Nat → Prop)
   (h :
-    ∀ (find : Nat → Option Nat),
-      (∀ (x r : Nat), find x = some r → motive x r) →
-        ∀ (x r : Nat), (if P x = true then some x else find (x + 1)) = some r → motive x r)
+    ∀ (find' : Nat → Option Nat),
+      (∀ (x r : Nat), find' x = some r → find P x = some r) →
+        (∀ (x r : Nat), find' x = some r → motive x r) →
+          ∀ (x r : Nat), (if P x = true then some x else find' (x + 1)) = some r → motive x r)
   (x r✝ : Nat) : find P x = some r✝ → motive x r✝
 -/
 #guard_msgs in #check find.partial_correctness
@@ -48,7 +53,9 @@ where
 /--
 info: fib.go.fixpoint_induct (n : Nat) (motive : (Nat → Nat → Nat → Nat) → Prop) (adm : Lean.Order.admissible motive)
   (h :
-    ∀ (go : Nat → Nat → Nat → Nat), motive go → motive fun i fip fi => if i = n then fi else go (i + 1) fi (fi + fip)) :
+    ∀ (go' : Nat → Nat → Nat → Nat),
+      Lean.Order.PartialOrder.rel go' (fib.go n) →
+        motive go' → motive fun i fip fi => if i = n then fi else go' (i + 1) fi (fi + fip)) :
   motive (fib.go n)
 -/
 #guard_msgs in #check fib.go.fixpoint_induct
@@ -77,22 +84,28 @@ info: dependent2''a.mutual_fixpoint_induct (m : Nat) (b : Bool) (motive_1 : (Nat
   (motive_3 : (Fin (m + 1) → Nat → if b = true then Nat else Bool) → Prop) (adm_1 : Lean.Order.admissible motive_1)
   (adm_2 : Lean.Order.admissible motive_2) (adm_3 : Lean.Order.admissible motive_3)
   (h_1 :
-    ∀ (dependent2''a : Nat → if b = true then Nat else Bool)
-      (dependent2''b : Nat → Nat → if b = true then Nat else Bool),
-      motive_1 dependent2''a →
-        motive_2 dependent2''b →
-          motive_1 fun n => if x : b = true then dependent2''a (n + 1) else dependent2''b m (n + m))
+    ∀ (dependent2''a' : Nat → if b = true then Nat else Bool)
+      (dependent2''b' : Nat → Nat → if b = true then Nat else Bool),
+      (Lean.Order.PartialOrder.rel dependent2''a' fun n => dependent2''a m n b) →
+        (Lean.Order.PartialOrder.rel dependent2''b' fun k n => dependent2''b m k n b) →
+          motive_1 dependent2''a' →
+            motive_2 dependent2''b' →
+              motive_1 fun n => if x : b = true then dependent2''a' (n + 1) else dependent2''b' m (n + m))
   (h_2 :
-    ∀ (dependent2''b : Nat → Nat → if b = true then Nat else Bool)
-      (dependent2''c : Fin (m + 1) → Nat → if b = true then Nat else Bool),
-      motive_2 dependent2''b →
-        motive_3 dependent2''c →
-          motive_2 fun k n => if b = true then dependent2''b k n else dependent2''c (Fin.last m) (n + m))
+    ∀ (dependent2''b' : Nat → Nat → if b = true then Nat else Bool)
+      (dependent2''c' : Fin (m + 1) → Nat → if b = true then Nat else Bool),
+      (Lean.Order.PartialOrder.rel dependent2''b' fun k n => dependent2''b m k n b) →
+        (Lean.Order.PartialOrder.rel dependent2''c' fun i n => dependent2''c m i n b) →
+          motive_2 dependent2''b' →
+            motive_3 dependent2''c' →
+              motive_2 fun k n => if b = true then dependent2''b' k n else dependent2''c' (Fin.last m) (n + m))
   (h_3 :
-    ∀ (dependent2''a : Nat → if b = true then Nat else Bool)
-      (dependent2''c : Fin (m + 1) → Nat → if b = true then Nat else Bool),
-      motive_1 dependent2''a →
-        motive_3 dependent2''c → motive_3 fun i n => if b = true then dependent2''c i n else dependent2''a ↑i) :
+    ∀ (dependent2''a' : Nat → if b = true then Nat else Bool)
+      (dependent2''c' : Fin (m + 1) → Nat → if b = true then Nat else Bool),
+      (Lean.Order.PartialOrder.rel dependent2''a' fun n => dependent2''a m n b) →
+        (Lean.Order.PartialOrder.rel dependent2''c' fun i n => dependent2''c m i n b) →
+          motive_1 dependent2''a' →
+            motive_3 dependent2''c' → motive_3 fun i n => if b = true then dependent2''c' i n else dependent2''a' ↑i) :
   (motive_1 fun n => dependent2''a m n b) ∧
     (motive_2 fun k n => dependent2''b m k n b) ∧ motive_3 fun i n => dependent2''c m i n b
 -/
@@ -115,28 +128,39 @@ info: dependent3''a.mutual_partial_correctness (m : Nat) (b : Bool) (motive_1 : 
   (motive_2 : Nat → Nat → (if b = true then Nat else Bool) → Prop)
   (motive_3 : Fin (m + 1) → Nat → (if b = true then Nat else Bool) → Prop)
   (h_1 :
-    ∀ (dependent3''a : Nat → Option (if b = true then Nat else Bool))
-      (dependent3''b : Nat → Nat → Option (if b = true then Nat else Bool)),
-      (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a n = some r → motive_1 n r) →
-        (∀ (k n : Nat) (r : if b = true then Nat else Bool), dependent3''b k n = some r → motive_2 k n r) →
-          ∀ (n : Nat) (r : if b = true then Nat else Bool),
-            (if x : b = true then dependent3''a (n + 1) else dependent3''b m (n + m)) = some r → motive_1 n r)
+    ∀ (dependent3''a' : Nat → Option (if b = true then Nat else Bool))
+      (dependent3''b' : Nat → Nat → Option (if b = true then Nat else Bool)),
+      (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a' n = some r → dependent3''a m n b = some r) →
+        (∀ (k n : Nat) (r : if b = true then Nat else Bool),
+            dependent3''b' k n = some r → dependent3''b m k n b = some r) →
+          (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a' n = some r → motive_1 n r) →
+            (∀ (k n : Nat) (r : if b = true then Nat else Bool), dependent3''b' k n = some r → motive_2 k n r) →
+              ∀ (n : Nat) (r : if b = true then Nat else Bool),
+                (if x : b = true then dependent3''a' (n + 1) else dependent3''b' m (n + m)) = some r → motive_1 n r)
   (h_2 :
-    ∀ (dependent3''b : Nat → Nat → Option (if b = true then Nat else Bool))
-      (dependent3''c : Fin (m + 1) → Nat → Option (if b = true then Nat else Bool)),
-      (∀ (k n : Nat) (r : if b = true then Nat else Bool), dependent3''b k n = some r → motive_2 k n r) →
+    ∀ (dependent3''b' : Nat → Nat → Option (if b = true then Nat else Bool))
+      (dependent3''c' : Fin (m + 1) → Nat → Option (if b = true then Nat else Bool)),
+      (∀ (k n : Nat) (r : if b = true then Nat else Bool),
+          dependent3''b' k n = some r → dependent3''b m k n b = some r) →
         (∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
-            dependent3''c i n = some r → motive_3 i n r) →
-          ∀ (k n : Nat) (r : if b = true then Nat else Bool),
-            (if b = true then dependent3''b k n else dependent3''c (Fin.last m) (n + m)) = some r → motive_2 k n r)
+            dependent3''c' i n = some r → dependent3''c m i n b = some r) →
+          (∀ (k n : Nat) (r : if b = true then Nat else Bool), dependent3''b' k n = some r → motive_2 k n r) →
+            (∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
+                dependent3''c' i n = some r → motive_3 i n r) →
+              ∀ (k n : Nat) (r : if b = true then Nat else Bool),
+                (if b = true then dependent3''b' k n else dependent3''c' (Fin.last m) (n + m)) = some r →
+                  motive_2 k n r)
   (h_3 :
-    ∀ (dependent3''a : Nat → Option (if b = true then Nat else Bool))
-      (dependent3''c : Fin (m + 1) → Nat → Option (if b = true then Nat else Bool)),
-      (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a n = some r → motive_1 n r) →
+    ∀ (dependent3''a' : Nat → Option (if b = true then Nat else Bool))
+      (dependent3''c' : Fin (m + 1) → Nat → Option (if b = true then Nat else Bool)),
+      (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a' n = some r → dependent3''a m n b = some r) →
         (∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
-            dependent3''c i n = some r → motive_3 i n r) →
-          ∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
-            (if b = true then dependent3''c i n else dependent3''a ↑i) = some r → motive_3 i n r) :
+            dependent3''c' i n = some r → dependent3''c m i n b = some r) →
+          (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a' n = some r → motive_1 n r) →
+            (∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
+                dependent3''c' i n = some r → motive_3 i n r) →
+              ∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
+                (if b = true then dependent3''c' i n else dependent3''a' ↑i) = some r → motive_3 i n r) :
   (∀ (n : Nat) (r : if b = true then Nat else Bool), dependent3''a m n b = some r → motive_1 n r) ∧
     (∀ (k n : Nat) (r : if b = true then Nat else Bool), dependent3''b m k n b = some r → motive_2 k n r) ∧
       ∀ (i : Fin (m + 1)) (n : Nat) (r : if b = true then Nat else Bool),
@@ -158,14 +182,15 @@ partial_fixpoint
 /--
 info: List.findIndex.partial_correctness.{u_1} {α : Type u_1} (p : α → Bool) (motive : List α → Nat → Prop)
   (h :
-    ∀ (findIndex : List α → Option Nat),
-      (∀ (xs : List α) (r : Nat), findIndex xs = some r → motive xs r) →
-        ∀ (xs : List α) (r : Nat),
-          (match xs with
-              | [] => none
-              | x :: ys => if p x = true then some 0 else (fun x => x + 1) <$> findIndex ys) =
-              some r →
-            motive xs r)
+    ∀ (findIndex' : List α → Option Nat),
+      (∀ (xs : List α) (r : Nat), findIndex' xs = some r → xs.findIndex p = some r) →
+        (∀ (xs : List α) (r : Nat), findIndex' xs = some r → motive xs r) →
+          ∀ (xs : List α) (r : Nat),
+            (match xs with
+                | [] => none
+                | x :: ys => if p x = true then some 0 else (fun x => x + 1) <$> findIndex' ys) =
+                some r →
+              motive xs r)
   (xs : List α) (r✝ : Nat) : xs.findIndex p = some r✝ → motive xs r✝
 -/
 #guard_msgs in
@@ -174,7 +199,7 @@ info: List.findIndex.partial_correctness.{u_1} {α : Type u_1} (p : α → Bool)
 theorem List.findIndex_implies_pred (xs : List α) (p : α → Bool) :
     xs.findIndex p = some i → xs[i]?.any p := by
   apply List.findIndex.partial_correctness (motive := fun xs i => xs[i]?.any p)
-  intro findIndex ih xs r hsome
+  intro findIndex _ ih xs r hsome
   split at hsome
   next => contradiction
   next x ys =>
@@ -200,12 +225,14 @@ end
 /--
 info: f.mutual_partial_correctness (motive_1 motive_2 : Nat → Nat → Prop)
   (h_1 :
-    ∀ (g : Nat → Option Nat),
-      (∀ (n r : Nat), g n = some r → motive_2 n r) → ∀ (n r : Nat), g (n + 1) = some r → motive_1 n r)
+    ∀ (g' : Nat → Option Nat),
+      (∀ (n r : Nat), g' n = some r → g n = some r) →
+        (∀ (n r : Nat), g' n = some r → motive_2 n r) → ∀ (n r : Nat), g' (n + 1) = some r → motive_1 n r)
   (h_2 :
-    ∀ (f : Nat → Option Nat),
-      (∀ (n r : Nat), f n = some r → motive_1 n r) →
-        ∀ (n r : Nat), (if n = 0 then none else f (n + 1)) = some r → motive_2 n r) :
+    ∀ (f' : Nat → Option Nat),
+      (∀ (n r : Nat), f' n = some r → f n = some r) →
+        (∀ (n r : Nat), f' n = some r → motive_1 n r) →
+          ∀ (n r : Nat), (if n = 0 then none else f' (n + 1)) = some r → motive_2 n r) :
   (∀ (n r : Nat), f n = some r → motive_1 n r) ∧ ∀ (n r : Nat), g n = some r → motive_2 n r
 -/
 #guard_msgs in
@@ -214,12 +241,14 @@ info: f.mutual_partial_correctness (motive_1 motive_2 : Nat → Nat → Prop)
 /--
 info: f.partial_correctness (motive_1 motive_2 : Nat → Nat → Prop)
   (h_1 :
-    ∀ (g : Nat → Option Nat),
-      (∀ (n r : Nat), g n = some r → motive_2 n r) → ∀ (n r : Nat), g (n + 1) = some r → motive_1 n r)
+    ∀ (g' : Nat → Option Nat),
+      (∀ (n r : Nat), g' n = some r → g n = some r) →
+        (∀ (n r : Nat), g' n = some r → motive_2 n r) → ∀ (n r : Nat), g' (n + 1) = some r → motive_1 n r)
   (h_2 :
-    ∀ (f : Nat → Option Nat),
-      (∀ (n r : Nat), f n = some r → motive_1 n r) →
-        ∀ (n r : Nat), (if n = 0 then none else f (n + 1)) = some r → motive_2 n r)
+    ∀ (f' : Nat → Option Nat),
+      (∀ (n r : Nat), f' n = some r → f n = some r) →
+        (∀ (n r : Nat), f' n = some r → motive_1 n r) →
+          ∀ (n r : Nat), (if n = 0 then none else f' (n + 1)) = some r → motive_2 n r)
   (n r✝ : Nat) : f n = some r✝ → motive_1 n r✝
 -/
 #guard_msgs in

@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Meta.Tactic.FVarSubst
 public import Lean.Meta.CollectFVars
+public import Lean.Meta.Match.MatcherInfo
 import Lean.Meta.Match.Value
 import Lean.Meta.AppBuilder
 import Lean.Meta.Match.NamedPatterns
@@ -264,6 +265,8 @@ structure MatcherResult where
   counterExamples : Array CounterExample
   unusedAltIdxs   : List Nat
   addMatcher      : MetaM Unit
+  /-- The parameter structure of the alternatives of the matcher, see `AltParamInfo`. -/
+  altInfos        : Array AltParamInfo := #[]
 
 /--
   Convert a expression occurring as the argument of a `match` motive application back into a `Pattern`

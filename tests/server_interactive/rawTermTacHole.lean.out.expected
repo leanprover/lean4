@@ -1,0 +1,13 @@
+{"textDocument": {"uri": "file:///rawTermTacHole.lean"},
+ "position": {"line": 2, "character": 69}}
+{"rendered": "```lean\np : Prop\nh : p\n⊢ p\n```",
+ "goals": ["p : Prop\nh : p\n⊢ p"]}
+{"textDocument": {"uri": "file:///rawTermTacHole.lean"},
+ "position": {"line": 4, "character": 75}}
+{"range":
+ {"start": {"line": 4, "character": 75}, "end": {"line": 4, "character": 76}},
+ "contents": {"value": "```lean\nh : p\n```", "kind": "markdown"}}
+{"textDocument": {"uri": "file:///rawTermTacHole.lean"},
+ "position": {"line": 9, "character": 35}}
+{"rendered": "```lean\ncase right\n⊢ True\n```",
+ "goals": ["case right\n⊢ True"]}

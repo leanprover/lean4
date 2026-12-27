@@ -309,6 +309,7 @@ where
     if root.ctor then
       let some ctorLhs ← isConstructorApp? root.self | return none
       let some ctorRhs ← isConstructorApp? rhs | return none
+      unless (← isLargeEliminating ctorLhs.induct) do return none
       -- See comment on `shareCommon` above.
       -- Recall that `match`-expression conditions always have `False` as their conclusion.
       let h ← mkNoConfusion (← getFalseExpr) h

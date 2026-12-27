@@ -1,0 +1,16 @@
+close: recv: invalid argument
+close: send: succeeded or invalid argument
+close: shutdown: succeeded or invalid argument
+main returns
+Child.wait: canceled
+Child.exitCode: canceled
+Child.tryWait: canceled
+Child.exitCode after cancellation: canceled
+timer started before main returned: canceled
+Timer.next started before main returned: resolved
+accept: canceled
+select on a sleep: canceled
+send: finished
+spawn after main returned: canceled
+kill after main returned: succeeded
+Loop.alive after main returned: false

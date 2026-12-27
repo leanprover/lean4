@@ -22,6 +22,9 @@ inductive Literal where
   | natVal (val : Nat)
   /-- String literal -/
   | strVal (val : String)
+  /-- Byte array literal. The kernel evaluates `ByteArray.size` and `ByteArray.getAsNat!` on these
+  natively. -/
+  | byteArrayVal (val : ByteArray)
   deriving Inhabited, BEq, Repr
 
 /--
@@ -34,17 +37,22 @@ opaque Literal.natHash (n : @& Nat) : UInt64
 protected def Literal.hash : Literal → UInt64
   | .natVal v => Literal.natHash v
   | .strVal v => hash v
+  | .byteArrayVal v => hash v
 
 instance : Hashable Literal := ⟨Literal.hash⟩
 
 /--
 Total order on `Expr` literal values.
-Natural number values are smaller than string literal values.
+Natural number values are smaller than string literal values, which are smaller than byte array
+literal values.
 -/
 def Literal.lt : Literal → Literal → Bool
   | .natVal _,  .strVal _  => true
+  | .natVal _,  .byteArrayVal _ => true
+  | .strVal _,  .byteArrayVal _ => true
   | .natVal v₁, .natVal v₂ => v₁ < v₂
   | .strVal v₁, .strVal v₂ => v₁ < v₂
+  | .byteArrayVal v₁, .byteArrayVal v₂ => v₁ < v₂
   | _,                 _   => false
 
 instance : LT Literal := ⟨fun a b => a.lt b⟩
@@ -217,7 +225,12 @@ a `NameGenerator`.
 -/
 structure FVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable
+  deriving Inhabited, Hashable
+
+-- Expose the derived comparison so it inlines to name equality in importing modules.
+@[expose] section
+deriving instance BEq for FVarId
+end
 
 instance : Repr FVarId where
   reprPrec n p := reprPrec n.name p
@@ -265,7 +278,11 @@ instance : Inhabited (FVarIdMap α) where
 /-- Expression metavariable Id   -/
 structure MVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable
+  deriving Inhabited, Hashable
+
+@[expose] section
+deriving instance BEq for MVarId
+end
 
 instance : Repr MVarId where
   reprPrec n p := reprPrec n.name p
@@ -631,9 +648,11 @@ def mkConst (declName : Name) (us : List Level := []) : Expr :=
 def Literal.type : Literal → Expr
   | .natVal _ => mkConst `Nat
   | .strVal _ => mkConst `String
+  | .byteArrayVal _ => mkConst ``ByteArray
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_lit_type]
-def Literal.typeEx : Literal → Expr := Literal.type
+def Literal.typeEx : @& Literal → Expr := Literal.type
 
 /-- `.bvar idx` is now the preferred form. -/
 def mkBVar (idx : Nat) : Expr :=
@@ -1015,6 +1034,10 @@ def isStringLit : Expr → Bool
   | lit (Literal.strVal _) => true
   | _                      => false
 
+def isByteArrayLit : Expr → Bool
+  | lit (Literal.byteArrayVal _) => true
+  | _                            => false
+
 def isCharLit : Expr → Bool
   | app (const c _) a => c == ``Char.ofNat && a.isRawNatLit
   | _                 => false
@@ -1198,20 +1221,24 @@ def isAppOfArity' : Expr → Name → Nat → Bool
   | app f _,    n, a+1 => isAppOfArity' f n a
   | _,          _,  _   => false
 
-private def getAppNumArgsAux : Expr → Nat → Nat
+/--
+Auxiliary definition for `getAppNumArgs`. The counter is a `UInt64`. Each application is a distinct
+heap object, so it cannot overflow.
+-/
+private def getAppNumArgsAux : Expr → UInt64 → UInt64
   | app f _, n => getAppNumArgsAux f (n+1)
   | _,       n => n
 
 /-- Counts the number `n` of arguments for an expression `f a₁ .. aₙ`. -/
 def getAppNumArgs (e : Expr) : Nat :=
-  getAppNumArgsAux e 0
+  (getAppNumArgsAux e 0).toNat
 
 /-- Like `getAppNumArgs` but ignores metadata. -/
 def getAppNumArgs' (e : Expr) : Nat :=
-  go e 0
+  (go e 0).toNat
 where
-  /-- Auxiliary definition for `getAppNumArgs'`. -/
-  go : Expr → Nat → Nat
+  /-- Auxiliary definition for `getAppNumArgs'`. See `getAppNumArgsAux` for the `UInt64` counter. -/
+  go : Expr → UInt64 → UInt64
     | mdata _ b, n => go b n
     | app f _  , n => go f (n + 1)
     | _        , n => n
@@ -1227,48 +1254,31 @@ def getBoundedAppFn : (maxArgs : Nat) → Expr → Expr
   | maxArgs' + 1, .app f _ => getBoundedAppFn maxArgs' f
   | _, e => e
 
-private def getAppArgsAux : Expr → Array Expr → Nat → Array Expr
-  | app f a, as, i => getAppArgsAux f (as.set! i a) (i-1)
-  | _,       as, _ => as
+/--
+Collects the arguments of an application into an array with capacity `cap`.
+
+The array is created at the head of the application, not passed as an accumulator. An accumulator
+would be inferred as borrowed, and every `push` would then copy the array.
+-/
+private def getAppArgsAux (cap : @& Nat) : (@& Expr) → Array Expr
+  | app f a => (getAppArgsAux cap f).push a
+  | _       => .emptyWithCapacity cap
 
 /-- Given `f a₁ a₂ ... aₙ`, returns `#[a₁, ..., aₙ]` -/
 @[inline] def getAppArgs (e : Expr) : Array Expr :=
-  let dummy := mkSort Level.zero
-  let nargs := e.getAppNumArgs
-  getAppArgsAux e (.replicate nargs dummy) (nargs-1)
+  if e.isApp then getAppArgsAux e.getAppNumArgs e else #[]
 
-private def getBoundedAppArgsAux : Expr → Array Expr → Nat → Array Expr
-  | app f a, as, i + 1 => getBoundedAppArgsAux f (as.set! i a) i
-  | _,       as, _     => as
-
-/--
-Like `Lean.Expr.getAppArgs` but returns up to `maxArgs` arguments.
-
-In particular, given `f a₁ a₂ ... aₙ`, returns `#[aₖ₊₁, ..., aₙ]`
-where `k` is minimal such that the size of this array is at most `maxArgs`.
--/
-@[inline] def getBoundedAppArgs (maxArgs : Nat) (e : Expr) : Array Expr :=
-  let dummy := mkSort Level.zero
-  let nargs := min maxArgs e.getAppNumArgs
-  getBoundedAppArgsAux e (.replicate nargs dummy) nargs
-
-private def getAppRevArgsAux : Expr → Array Expr → Array Expr
+private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr
   | app f a, as => getAppRevArgsAux f (as.push a)
   | _,       as => as
 
 /-- Same as `getAppArgs` but reverse the output array. -/
 @[inline] def getAppRevArgs (e : Expr) : Array Expr :=
-  getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs)
-
-@[specialize] def withAppAux (k : Expr → Array Expr → α) : Expr → Array Expr → Nat → α
-  | app f a, as, i => withAppAux k f (as.set! i a) (i-1)
-  | f,       as, _ => k f as
+  if e.isApp then getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs) else #[]
 
 /-- Given `e = f a₁ a₂ ... aₙ`, returns `k f #[a₁, ..., aₙ]`. -/
 @[inline] def withApp (e : Expr) (k : Expr → Array Expr → α) : α :=
-  let dummy := mkSort Level.zero
-  let nargs := e.getAppNumArgs
-  withAppAux k e (.replicate nargs dummy) (nargs-1)
+  k e.getAppFn e.getAppArgs
 
 /-- Return the function (name) and arguments of an application. -/
 def getAppFnArgs (e : Expr) : Name × Array Expr :=
@@ -1280,13 +1290,29 @@ Note that `f` may be an application.
 The resulting array has size `n` even if `f.getAppNumArgs < n`.
 -/
 @[inline] def getAppArgsN (e : Expr) (n : Nat) : Array Expr :=
-  let dummy := mkSort Level.zero
-  loop n e (.replicate n dummy)
+  if n == 0 then #[]
+  else if n < UInt64.size then
+    let n := n.toUInt64
+    loop n n e
+  else
+    -- An application cannot have `2^64` arguments.
+    panic! "too few arguments at"
 where
-  loop : Nat → Expr → Array Expr → Array Expr
-    | 0,   _,        as => as
-    | i+1, .app f a, as => loop i f (as.set! i a)
-    | _,   _,        _  => panic! "too few arguments at"
+  /-- Auxiliary definition for `getAppArgsN`. See `getAppArgsAux`. -/
+  loop (cap : UInt64) (i : UInt64) (e : @& Expr) : Array Expr :=
+    if i == 0 then .emptyWithCapacity cap.toNat
+    else match e with
+      | .app f a => (loop cap (i-1) f).push a
+      | _        => panic! "too few arguments at"
+
+/--
+Like `Lean.Expr.getAppArgs` but returns up to `maxArgs` arguments.
+
+In particular, given `f a₁ a₂ ... aₙ`, returns `#[aₖ₊₁, ..., aₙ]`
+where `k` is minimal such that the size of this array is at most `maxArgs`.
+-/
+@[inline] def getBoundedAppArgs (maxArgs : Nat) (e : Expr) : Array Expr :=
+  e.getAppArgsN (min maxArgs e.getAppNumArgs)
 
 /--
 Given `e` of the form `f a_1 ... a_n`, return `f`.
@@ -1311,13 +1337,13 @@ def traverseApp {M} [Monad M]
   (f : Expr → M Expr) (e : Expr) : M Expr :=
   e.withApp fun fn args => mkAppN <$> f fn <*> args.mapM f
 
-@[specialize] private def withAppRevAux (k : Expr → Array Expr → α) : Expr → Array Expr → α
+@[specialize] private def withAppRevAux (k : Expr → Array Expr → α) : (@& Expr) → Array Expr → α
   | app f a, as => withAppRevAux k f (as.push a)
   | f,       as => k f as
 
 /-- Same as `withApp` but with arguments reversed. -/
 @[inline] def withAppRev (e : Expr) (k : Expr → Array Expr → α) : α :=
-  withAppRevAux k e (Array.mkEmpty e.getAppNumArgs)
+  if e.isApp then withAppRevAux k e (.emptyWithCapacity e.getAppNumArgs) else k e #[]
 
 def getRevArgD : Expr → Nat → Expr → Expr
   | app _ a, 0,   _ => a
@@ -1418,6 +1444,17 @@ def inferImplicit (e : Expr) (numParams : Nat) (considerRange : Bool) : Expr :=
     let newInfo := if bi.isExplicit && hasLooseBVarInExplicitDomain b 0 considerRange then BinderInfo.implicit else bi
     mkForall n newInfo d b
   | e, _ => e
+
+/--
+Given an `n`-ary lambda or forall expression, replaces explicit binder infos in any of the `n`
+binders with implicit binder infos.
+-/
+def explicitToImplicit : Expr → Expr
+  | .forallE nm t b bi =>
+    .forallE nm t b.explicitToImplicit (if bi.isExplicit then .implicit else bi)
+  | .lam nm t b bi =>
+    .lam nm t b.explicitToImplicit (if bi.isExplicit then .implicit else bi)
+  | e => e
 
 /--
 Uses `binderInfos?` to update the binder infos of the corresponding forall expressions.
@@ -1865,37 +1902,64 @@ def int? (e : Expr) : Option Int :=
   | some 0 => none
   | some n => some (-n)
 
+@[extern "lean_find_expr"]
+opaque findImpl? (p : @& (Expr → Bool)) (e : @& Expr) : Option Expr
+
+/-- Find the first subterm of `e` satisfying `p`, including partial applications. -/
+@[inline] def find? (p : Expr → Bool) (e : Expr) : Option Expr := findImpl? p e
+
+/-- The action to take at a subterm during `findExt?`. -/
+inductive FindStep where
+  | /-- Found desired subterm -/ found
+  | /-- Search subterms -/ visit
+  | /-- Do not search subterms -/ done
+
+@[extern "lean_find_ext_expr"]
+opaque findExtImpl? (p : @& (Expr → FindStep)) (e : @& Expr) : Option Expr
+
+/--
+Find the first subterm of `e` for which `p` returns `.found`.
+Return `.visit` to search the children or `.done` to skip them.
+Unlike `find?`, this search skips partial applications. Both searches cache shared subterms.
+-/
+@[inline] def findExt? (p : Expr → FindStep) (e : Expr) : Option Expr := findExtImpl? p e
+
+/-- Returns true if `e` occurs in `t`. -/
+def occurs (e : Expr) (t : Expr) : Bool :=
+  (t.find? fun s => s == e).isSome
+
+@[inline] private def hasAnyVar (e : Expr) (hasVar test : Expr → Bool) : Bool :=
+  let rec @[specialize] visit (e : Expr) := if !hasVar e then false else
+    match e with
+    | .forallE _ d b _ | .lam _ d b _ => visit d || visit b
+    | .mdata _ b | .proj _ _ b => visit b
+    | .letE _ t v b _ => visit t || visit v || visit b
+    | .app f a => visit f || visit a
+    | _ => test e
+  if !hasVar e then false
+  -- On shallow terms direct recursion is cheaper than setting up the cached traversal.
+  else if e.approxDepth < 6 then visit e
+  else
+    (e.findExt? fun e =>
+      if !hasVar e then .done
+      else if test e then .found
+      else .visit).isSome
+
 /-- Return true iff `e` contains a free variable which satisfies `p`. -/
 @[inline] def hasAnyFVar (e : Expr) (p : FVarId → Bool) : Bool :=
-  let rec @[specialize] visit (e : Expr) := if !e.hasFVar then false else
-    match e with
-    | Expr.forallE _ d b _   => visit d || visit b
-    | Expr.lam _ d b _       => visit d || visit b
-    | Expr.mdata _ e         => visit e
-    | Expr.letE _ t v b _    => visit t || visit v || visit b
-    | Expr.app f a           => visit f || visit a
-    | Expr.proj _ _ e        => visit e
-    | Expr.fvar fvarId       => p fvarId
-    | _                      => false
-  visit e
+  hasAnyVar e hasFVar fun
+    | .fvar x => p x
+    | _ => false
 
 /-- Return `true` if `e` contains the given free variable. -/
 def containsFVar (e : Expr) (fvarId : FVarId) : Bool :=
   e.hasAnyFVar (· == fvarId)
 
-/-- Return true iff `e` contains a metavariable which satisfies `p` -/
+/-- Return true iff `e` contains an expression metavariable which satisfies `p`. -/
 @[inline] def hasAnyMVar (e : Expr) (p : MVarId → Bool) : Bool :=
-  let rec @[specialize] visit (e : Expr) := if !e.hasExprMVar then false else
-    match e with
-    | Expr.forallE _ d b _   => visit d || visit b
-    | Expr.lam _ d b _       => visit d || visit b
-    | Expr.mdata _ e         => visit e
-    | Expr.letE _ t v b _    => visit t || visit v || visit b
-    | Expr.app f a           => visit f || visit a
-    | Expr.proj _ _ e        => visit e
-    | Expr.mvar mvarId       => p mvarId
-    | _                      => false
-  visit e
+  hasAnyVar e hasExprMVar fun
+    | .mvar x => p x
+    | _ => false
 
 /-- Return `true` if `e` contains the given metavariable. -/
 def containsMVar (e : Expr) (mvarId : MVarId) : Bool :=

@@ -118,13 +118,7 @@ LEAN_EXPORT lean_object* l_Lean_isAutoDeclOrPrivate__Internal___boxed(lean_objec
 LEAN_EXPORT uint8_t l_List_elem___at___00Lean_isAutoDeclOrPrivate__Internal_spec__0(lean_object* v_a_1_, lean_object* v_x_2_){
 _start:
 {
-if (lean_obj_tag(v_x_2_) == 0)
-{
-uint8_t v___x_3_; 
-v___x_3_ = 0;
-return v___x_3_;
-}
-else
+if (!lean_is_scalar(v_x_2_))
 {
 lean_object* v_head_4_; lean_object* v_tail_5_; uint8_t v___x_6_; 
 v_head_4_ = lean_ctor_get(v_x_2_, 0);
@@ -139,6 +133,12 @@ else
 {
 return v___x_6_;
 }
+}
+else
+{
+uint8_t v___x_3_; 
+v___x_3_ = 0;
+return v___x_3_;
 }
 }
 }
@@ -216,9 +216,8 @@ if (v___x_93_ == 0)
 lean_object* v___x_94_; lean_object* v_env_95_; uint8_t v___x_96_; 
 v___x_94_ = lean_st_ref_get(v_a_89_);
 v_env_95_ = lean_ctor_get(v___x_94_, 0);
-lean_inc_ref_n(v_env_95_, 2);
+lean_inc_ref(v_env_95_);
 lean_dec(v___x_94_);
-lean_inc(v_decl_88_);
 v___x_96_ = lean_is_reserved_name(v_env_95_, v_decl_88_);
 if (v___x_96_ == 0)
 {
@@ -252,8 +251,6 @@ v___jp_99_:
 lean_object* v___x_101_; lean_object* v___x_102_; lean_object* v___x_103_; 
 v___x_101_ = ((lean_object*)(l_Lean_isAutoDeclOrPrivate__Internal___redArg___closed__0));
 v___x_102_ = l_Lean_Name_str___override(v_pre_97_, v___x_101_);
-lean_inc(v___x_102_);
-lean_inc_ref(v_env_95_);
 v___x_103_ = l_Lean_Environment_find_x3f(v_env_95_, v___x_102_, v___y_100_);
 if (lean_obj_tag(v___x_103_) == 1)
 {
@@ -317,6 +314,8 @@ if (v___x_116_ == 0)
 lean_object* v___x_117_; uint8_t v___x_118_; 
 v___x_117_ = l_Lean_Name_str___override(v___x_102_, v_str_98_);
 v___x_118_ = l_Lean_Environment_isConstructor(v_env_95_, v___x_117_);
+lean_dec(v___x_117_);
+lean_dec_ref(v_env_95_);
 if (v___x_118_ == 0)
 {
 lean_object* v___x_119_; lean_object* v___x_121_; 
@@ -557,7 +556,6 @@ v___x_157_ = lean_box(0);
 lean_inc_ref(v_str_98_);
 v___x_158_ = l_Lean_Name_str___override(v___x_157_, v_str_98_);
 lean_inc(v_pre_97_);
-lean_inc_ref(v_env_95_);
 v___x_159_ = l_Lean_isSubobjectField_x3f(v_env_95_, v_pre_97_, v___x_158_);
 if (lean_obj_tag(v___x_159_) == 1)
 {
@@ -660,8 +658,6 @@ return v___x_177_;
 v___jp_178_:
 {
 lean_object* v___x_180_; 
-lean_inc(v_pre_97_);
-lean_inc_ref(v_env_95_);
 v___x_180_ = l_Lean_Environment_find_x3f(v_env_95_, v_pre_97_, v___y_179_);
 if (lean_obj_tag(v___x_180_) == 1)
 {
@@ -763,8 +759,6 @@ goto v___jp_99_;
 v___jp_197_:
 {
 uint8_t v___x_199_; 
-lean_inc(v_pre_97_);
-lean_inc_ref(v_env_95_);
 v___x_199_ = l_Lean_Environment_isConstructor(v_env_95_, v_pre_97_);
 if (v___x_199_ == 0)
 {

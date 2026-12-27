@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Julia M. Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -19,3 +19,4 @@ public import Init.Data.Float.Model.Unpacked.Operations.Status
 public import Init.Data.Float.Model.Unpacked.Operations.OfNat
 public import Init.Data.Float.Model.Unpacked.Operations.ToNat
 public import Init.Data.Float.Model.Unpacked.Operations.OfScientific
+public import Init.Data.Float.Model.Unpacked.Operations.Convert

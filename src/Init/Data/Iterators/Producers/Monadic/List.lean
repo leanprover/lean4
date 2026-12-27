@@ -65,8 +65,8 @@ instance ListIterator.instIterator {α : Type w} [Pure m] : Iterator (ListIterat
 
 private def ListIterator.instFinitenessRelation [Pure m] :
     FinitenessRelation (ListIterator α) m where
-  Rel := InvImage WellFoundedRelation.rel (ListIterator.list ∘ IterM.internalState)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (ListIterator.list ∘ IterM.internalState)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

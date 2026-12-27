@@ -46,6 +46,7 @@ v___x_10_ = l_Lake_joinRelative(v_wsDir_7_, v___x_9_);
 v___x_11_ = ((lean_object*)(l_Lake_LoadConfig_configDir___closed__0));
 v___x_12_ = l_Lake_joinRelative(v___x_10_, v___x_11_);
 v___x_13_ = l_Nat_reprFast(v_pkgIdx_8_);
+lean_dec(v_pkgIdx_8_);
 v___x_14_ = l_Lake_joinRelative(v___x_12_, v___x_13_);
 return v___x_14_;
 }

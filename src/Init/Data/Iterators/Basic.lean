@@ -742,11 +742,11 @@ Given this typeclass, termination proofs for well-founded recursion over an iter
 -/
 class Iterators.Finite (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β] : Prop where
   /-- The relation of plausible successors is well-founded. -/
-  wf : WellFounded (IterM.IsPlausibleSuccessorOf (α := α) (m := m))
+  wellFounded : WellFounded (IterM.IsPlausibleSuccessorOf (α := α) (m := m))
 
-theorem Iterators.Finite.wf_of_id {α : Type w} {β : Type w} [Iterator α Id β] [Finite α Id] :
+theorem Iterators.Finite.wellFounded_of_id {α : Type w} {β : Type w} [Iterator α Id β] [Finite α Id] :
     WellFounded (Iter.IsPlausibleSuccessorOf (α := α)) := by
-  simpa [Iter.isPlausibleSuccessorOf_eq_invImage] using InvImage.wf _ Finite.wf
+  simpa [Iter.isPlausibleSuccessorOf_eq_invImage] using WellFounded.invImage _ Finite.wellFounded
 
 /--
 This type is a wrapper around `IterM` so that it becomes a useful termination measure for
@@ -774,8 +774,8 @@ def IterM.TerminationMeasures.Finite.Rel
 instance IterM.TerminationMeasures.instWellFoundedRelationFinite {α : Type w} {m : Type w → Type w'}
     {β : Type w} [Iterator α m β] [Iterators.Finite α m] :
     WellFoundedRelation (IterM.TerminationMeasures.Finite α m) where
-  rel := IterM.TerminationMeasures.Finite.Rel
-  wf := by exact (InvImage.wf _ Iterators.Finite.wf).transGen
+  Rel := IterM.TerminationMeasures.Finite.Rel
+  wellFounded := by exact (WellFounded.invImage _ Iterators.Finite.wellFounded).transGen
 
 /--
 Termination measure to be used in well-founded recursive functions recursing over a finite iterator
@@ -882,7 +882,7 @@ Given this typeclass, termination proofs for well-founded recursion over an iter
 -/
 class Iterators.Productive (α m) {β} [Iterator α m β] : Prop where
   /-- The relation of plausible successors during skips is well-founded. -/
-  wf : WellFounded (IterM.IsPlausibleSkipSuccessorOf (α := α) (m := m))
+  wellFounded : WellFounded (IterM.IsPlausibleSkipSuccessorOf (α := α) (m := m))
 
 /--
 This type is a wrapper around `IterM` so that it becomes a useful termination measure for
@@ -928,8 +928,8 @@ theorem IterM.TerminationMeasures.Finite.Rel.of_productive
 instance IterM.TerminationMeasures.instWellFoundedRelationProductive {α : Type w}
     {m : Type w → Type w'} {β : Type w} [Iterator α m β] [Iterators.Productive α m] :
     WellFoundedRelation (IterM.TerminationMeasures.Productive α m) where
-  rel := IterM.TerminationMeasures.Productive.Rel
-  wf := by exact (InvImage.wf _ Iterators.Productive.wf).transGen
+  Rel := IterM.TerminationMeasures.Productive.Rel
+  wellFounded := by exact (WellFounded.invImage _ Iterators.Productive.wellFounded).transGen
 
 /--
 Termination measure to be used in well-founded recursive functions recursing over a productive
@@ -992,11 +992,11 @@ macro_rules | `(tactic| decreasing_trivial) => `(tactic|
 
 instance Iterators.instProductiveOfFinte [Iterator α m β] [Iterators.Finite α m] :
     Iterators.Productive α m where
-  wf := by
-    apply Subrelation.wf (r := IterM.IsPlausibleSuccessorOf)
+  wellFounded := by
+    apply WellFounded.subrelation (r := IterM.IsPlausibleSuccessorOf)
     · intro it' it h
       exact IterM.isPlausibleSuccessorOf_of_skip h
-    · exact Iterators.Finite.wf
+    · exact Iterators.Finite.wellFounded
 
 end Productive
 
@@ -1031,20 +1031,20 @@ structure FinitenessRelation (α : Type w) (m : Type w → Type w') {β : Type w
   -/
   Rel (it' it : IterM (α := α) m β) : Prop
   /-- `Rel` is well-founded. -/
-  wf : WellFounded Rel
+  wellFounded : WellFounded Rel
   /-- If `it'` is a successor iterator of `it`, then `Rel it' it`. -/
   subrelation : ∀ {it it'}, it'.IsPlausibleSuccessorOf it → Rel it' it
 
 theorem Finite.of_finitenessRelation
     {α : Type w} {m : Type w → Type w'} {β : Type w}
     [Iterator α m β] (r : FinitenessRelation α m) : Finite α m where
-  wf := by
-    refine Subrelation.wf (r := r.Rel) ?_ ?_
+  wellFounded := by
+    refine WellFounded.subrelation (r := r.Rel) ?_ ?_
     · intro x y h
       apply FinitenessRelation.subrelation
       exact h
-    · apply InvImage.wf
-      exact r.wf
+    · apply WellFounded.invImage
+      exact r.wellFounded
 
 /--
 This structure provides a more convenient way to define `Productive α m` instances using
@@ -1057,19 +1057,42 @@ structure ProductivenessRelation (α : Type w) (m : Type w → Type w') {β : Ty
   -/
   Rel : (IterM (α := α) m β) → (IterM (α := α) m β) → Prop
   /-- `Rel` is well-founded. -/
-  wf : WellFounded Rel
+  wellFounded : WellFounded Rel
   /-- If `it'` is obtained from `it` by skipping, then `Rel it' it`. -/
   subrelation : ∀ {it it'}, it'.IsPlausibleSkipSuccessorOf it → Rel it' it
 
 theorem Productive.of_productivenessRelation
     {α : Type w} {m : Type w → Type w'} {β : Type w}
     [Iterator α m β] (r : ProductivenessRelation α m) : Productive α m where
-  wf := by
-    refine Subrelation.wf (r := r.Rel) ?_ ?_
+  wellFounded := by
+    refine WellFounded.subrelation (r := r.Rel) ?_ ?_
     · intro x y h
       apply ProductivenessRelation.subrelation
       exact h
-    · apply InvImage.wf
-      exact r.wf
+    · apply WellFounded.invImage
+      exact r.wellFounded
+
+attribute [deprecated_arg wf wellFounded (since := "2026-12-15")] Finite.mk
+
+@[deprecated Finite.wellFounded (since := "2026-12-15")]
+abbrev Finite.wf := @Finite.wellFounded
+
+attribute [deprecated_arg wf wellFounded (since := "2026-12-15")] Productive.mk
+
+@[deprecated Productive.wellFounded (since := "2026-12-15")]
+abbrev Productive.wf := @Productive.wellFounded
+
+attribute [deprecated_arg wf wellFounded (since := "2026-12-15")] FinitenessRelation.mk
+
+@[deprecated FinitenessRelation.wellFounded (since := "2026-12-15")]
+abbrev FinitenessRelation.wf := @FinitenessRelation.wellFounded
+
+attribute [deprecated_arg wf wellFounded (since := "2026-12-15")] ProductivenessRelation.mk
+
+@[deprecated ProductivenessRelation.wellFounded (since := "2026-12-15")]
+abbrev ProductivenessRelation.wf := @ProductivenessRelation.wellFounded
+
+@[deprecated Finite.wellFounded_of_id (since := "2026-12-15")]
+abbrev Finite.wf_of_id := @Finite.wellFounded_of_id
 
 end Std.Iterators

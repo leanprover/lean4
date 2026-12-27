@@ -210,6 +210,7 @@ def reduceCtorEq : Simproc := fun e => do
   let some c₁ ← isConstructorApp? lhs | return .rfl
   let some c₂ ← isConstructorApp? rhs | return .rfl
   if c₁.name == c₂.name then return .rfl
+  unless (← isLargeEliminating c₁.induct) do return .rfl
   let h ← withLocalDeclD `h e fun h => do
     withDefault <| mkEqFalse' (← mkLambdaFVars #[h] (← mkNoConfusion (mkConst ``False) h))
   return .step (← getFalseExpr) h (done := true)

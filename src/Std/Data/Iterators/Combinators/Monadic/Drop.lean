@@ -90,9 +90,9 @@ private def Drop.instFinitenessRelation [Iterator α m β] [Monad m]
     [Finite α m] :
     FinitenessRelation (Drop α m β) m where
   Rel := Drop.FiniteRel m
-  wf := by
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
@@ -117,7 +117,7 @@ instance Drop.instFinite [Iterator α m β] [Monad m] [Finite α m] :
 
 private def Drop.ProductiveRel (m : Type w → Type w') [Iterator α m β] [Productive α m] :
     IterM (α := Drop α m β) m β → IterM (α := Drop α m β) m β → Prop :=
-  InvImage (Prod.Lex Nat.lt_wfRel.rel IterM.TerminationMeasures.Productive.Rel)
+  InvImage (Prod.Lex Nat.wellFoundedRelation.Rel IterM.TerminationMeasures.Productive.Rel)
     (fun it => (it.internalState.remaining, it.internalState.inner.finitelyManySkips))
 
 private theorem Drop.productiveRel_of_remaining [Monad m] [Iterator α m β] [Productive α m]
@@ -135,9 +135,9 @@ private def Drop.instProductivenessRelation [Iterator α m β] [Monad m]
     [Productive α m] :
     ProductivenessRelation (Drop α m β) m where
   Rel := Drop.ProductiveRel m
-  wf := by
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     rw [IterM.IsPlausibleSkipSuccessorOf] at h
     cases h

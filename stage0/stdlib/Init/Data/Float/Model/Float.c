@@ -679,8 +679,6 @@ lean_object* v___x_215_; lean_object* v___x_216_; lean_object* v___x_217_; uint6
 v___x_215_ = l_Float_Model_unpack(v_a_213_);
 v___x_216_ = l_Float_Model_unpack(v_b_214_);
 v___x_217_ = l_Float_Model_UnpackedFloat_minimum(v___x_215_, v___x_216_);
-lean_dec(v___x_216_);
-lean_dec(v___x_215_);
 v___x_218_ = l_Float_Model_pack(v___x_217_);
 lean_dec(v___x_217_);
 return v___x_218_;
@@ -706,8 +704,6 @@ lean_object* v___x_227_; lean_object* v___x_228_; lean_object* v___x_229_; uint6
 v___x_227_ = l_Float_Model_unpack(v_a_225_);
 v___x_228_ = l_Float_Model_unpack(v_b_226_);
 v___x_229_ = l_Float_Model_UnpackedFloat_minimumNumber(v___x_227_, v___x_228_);
-lean_dec(v___x_228_);
-lean_dec(v___x_227_);
 v___x_230_ = l_Float_Model_pack(v___x_229_);
 lean_dec(v___x_229_);
 return v___x_230_;
@@ -733,8 +729,6 @@ lean_object* v___x_239_; lean_object* v___x_240_; lean_object* v___x_241_; uint6
 v___x_239_ = l_Float_Model_unpack(v_a_237_);
 v___x_240_ = l_Float_Model_unpack(v_b_238_);
 v___x_241_ = l_Float_Model_UnpackedFloat_maximum(v___x_239_, v___x_240_);
-lean_dec(v___x_240_);
-lean_dec(v___x_239_);
 v___x_242_ = l_Float_Model_pack(v___x_241_);
 lean_dec(v___x_241_);
 return v___x_242_;
@@ -760,8 +754,6 @@ lean_object* v___x_251_; lean_object* v___x_252_; lean_object* v___x_253_; uint6
 v___x_251_ = l_Float_Model_unpack(v_a_249_);
 v___x_252_ = l_Float_Model_unpack(v_b_250_);
 v___x_253_ = l_Float_Model_UnpackedFloat_maximumNumber(v___x_251_, v___x_252_);
-lean_dec(v___x_252_);
-lean_dec(v___x_251_);
 v___x_254_ = l_Float_Model_pack(v___x_253_);
 lean_dec(v___x_253_);
 return v___x_254_;

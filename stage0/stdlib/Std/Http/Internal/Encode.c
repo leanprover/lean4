@@ -404,9 +404,9 @@ return v___x_132_;
 LEAN_EXPORT lean_object* l_Std_Http_Internal_instEncodeV11Version___lam__0___boxed(lean_object* v_out_133_, lean_object* v_x_134_){
 _start:
 {
-uint8_t v_x_195__boxed_135_; lean_object* v_res_136_; 
-v_x_195__boxed_135_ = lean_unbox(v_x_134_);
-v_res_136_ = l_Std_Http_Internal_instEncodeV11Version___lam__0(v_out_133_, v_x_195__boxed_135_);
+uint8_t v_x_191__boxed_135_; lean_object* v_res_136_; 
+v_x_191__boxed_135_ = lean_unbox(v_x_134_);
+v_res_136_ = l_Std_Http_Internal_instEncodeV11Version___lam__0(v_out_133_, v_x_191__boxed_135_);
 return v_res_136_;
 }
 }

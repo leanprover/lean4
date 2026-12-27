@@ -340,7 +340,7 @@ v_tk_54_ = l_Lean_Syntax_getArg(v_stx_40_, v___x_53_);
 lean_dec(v_stx_40_);
 v___x_55_ = l_Lean_Elab_Do_DoElemCont_ensureUnitAt(v_dec_41_, v_tk_54_, v_a_42_, v_a_43_, v_a_44_, v_a_45_, v_a_46_, v_a_47_, v_a_48_);
 lean_dec(v_tk_54_);
-if (lean_obj_tag(v___x_55_) == 0)
+if (lean_ptr_tag(v___x_55_) == 0)
 {
 lean_object* v_a_56_; lean_object* v___x_57_; 
 v_a_56_ = lean_ctor_get(v___x_55_, 0);
@@ -452,7 +452,7 @@ lean_dec(v_stx_99_);
 lean_inc_ref(v_dec_100_);
 lean_inc(v_e_113_);
 v___x_114_ = l_Lean_Elab_Do_tryElabForwardApp_x3f(v_e_113_, v_dec_100_, v_a_101_, v_a_102_, v_a_103_, v_a_104_, v_a_105_, v_a_106_, v_a_107_);
-if (lean_obj_tag(v___x_114_) == 0)
+if (lean_ptr_tag(v___x_114_) == 0)
 {
 lean_object* v_a_115_; lean_object* v___x_117_; uint8_t v_isShared_118_; uint8_t v_isSharedCheck_137_; 
 v_a_115_ = lean_ctor_get(v___x_114_, 0);
@@ -508,7 +508,7 @@ lean_dec(v_a_115_);
 v_resultType_123_ = lean_ctor_get(v_dec_100_, 1);
 lean_inc_ref(v_resultType_123_);
 v___x_124_ = l_Lean_Elab_Do_mkMonadApp(v_resultType_123_, v_a_101_, v_a_102_, v_a_103_, v_a_104_, v_a_105_, v_a_106_, v_a_107_);
-if (lean_obj_tag(v___x_124_) == 0)
+if (lean_ptr_tag(v___x_124_) == 0)
 {
 lean_object* v_a_125_; lean_object* v___x_127_; uint8_t v_isShared_128_; uint8_t v_isSharedCheck_136_; 
 v_a_125_ = lean_ctor_get(v___x_124_, 0);
@@ -549,7 +549,7 @@ v_reusejp_129_:
 lean_object* v___x_131_; lean_object* v___x_132_; 
 v___x_131_ = lean_box(0);
 v___x_132_ = l_Lean_Elab_Term_elabTermEnsuringType(v_e_113_, v___x_130_, v___x_110_, v___x_110_, v___x_131_, v_a_102_, v_a_103_, v_a_104_, v_a_105_, v_a_106_, v_a_107_);
-if (lean_obj_tag(v___x_132_) == 0)
+if (lean_ptr_tag(v___x_132_) == 0)
 {
 lean_object* v_a_133_; lean_object* v___x_134_; 
 v_a_133_ = lean_ctor_get(v___x_132_, 0);
@@ -859,9 +859,9 @@ return v___x_357_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Do_elabDoDbgTrace___lam__0___boxed(lean_object* v___x_358_, lean_object* v___x_359_, lean_object* v___x_360_, lean_object* v___x_361_, lean_object* v_a_362_, lean_object* v___x_363_, lean_object* v_body_364_, lean_object* v___y_365_, lean_object* v___y_366_, lean_object* v___y_367_, lean_object* v___y_368_, lean_object* v___y_369_, lean_object* v___y_370_, lean_object* v___y_371_, lean_object* v___y_372_){
 _start:
 {
-uint8_t v___x_3473__boxed_373_; lean_object* v_res_374_; 
-v___x_3473__boxed_373_ = lean_unbox(v___x_363_);
-v_res_374_ = l_Lean_Elab_Do_elabDoDbgTrace___lam__0(v___x_358_, v___x_359_, v___x_360_, v___x_361_, v_a_362_, v___x_3473__boxed_373_, v_body_364_, v___y_365_, v___y_366_, v___y_367_, v___y_368_, v___y_369_, v___y_370_, v___y_371_);
+uint8_t v___x_2848__boxed_373_; lean_object* v_res_374_; 
+v___x_2848__boxed_373_ = lean_unbox(v___x_363_);
+v_res_374_ = l_Lean_Elab_Do_elabDoDbgTrace___lam__0(v___x_358_, v___x_359_, v___x_360_, v___x_361_, v_a_362_, v___x_2848__boxed_373_, v_body_364_, v___y_365_, v___y_366_, v___y_367_, v___y_368_, v___y_369_, v___y_370_, v___y_371_);
 lean_dec(v___y_371_);
 lean_dec_ref(v___y_370_);
 lean_dec(v___y_369_);
@@ -910,7 +910,7 @@ v___x_406_ = l_Lean_Syntax_getArg(v_stx_386_, v___x_405_);
 lean_dec(v_stx_386_);
 lean_inc_ref(v_doBlockResultType_402_);
 v___x_407_ = l_Lean_Elab_Do_mkMonadApp(v_doBlockResultType_402_, v_a_388_, v_a_389_, v_a_390_, v_a_391_, v_a_392_, v_a_393_, v_a_394_);
-if (lean_obj_tag(v___x_407_) == 0)
+if (lean_ptr_tag(v___x_407_) == 0)
 {
 lean_object* v_a_408_; lean_object* v___x_409_; lean_object* v___f_410_; lean_object* v___x_411_; 
 v_a_408_ = lean_ctor_get(v___x_407_, 0);
@@ -926,7 +926,7 @@ lean_closure_set(v___f_410_, 4, v_a_408_);
 lean_closure_set(v___f_410_, 5, v___x_409_);
 v___x_411_ = l_Lean_Elab_Do_DoElemCont_ensureUnitAt(v_dec_387_, v_tk_404_, v_a_388_, v_a_389_, v_a_390_, v_a_391_, v_a_392_, v_a_393_, v_a_394_);
 lean_dec(v_tk_404_);
-if (lean_obj_tag(v___x_411_) == 0)
+if (lean_ptr_tag(v___x_411_) == 0)
 {
 lean_object* v_a_412_; lean_object* v___x_413_; lean_object* v___x_414_; lean_object* v___x_415_; lean_object* v___x_416_; 
 v_a_412_ = lean_ctor_get(v___x_411_, 0);
@@ -1055,9 +1055,9 @@ return v___x_478_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Do_elabDoAssert___lam__0___boxed(lean_object* v___x_479_, lean_object* v___x_480_, lean_object* v___x_481_, lean_object* v___x_482_, lean_object* v_a_483_, lean_object* v___x_484_, lean_object* v_body_485_, lean_object* v___y_486_, lean_object* v___y_487_, lean_object* v___y_488_, lean_object* v___y_489_, lean_object* v___y_490_, lean_object* v___y_491_, lean_object* v___y_492_, lean_object* v___y_493_){
 _start:
 {
-uint8_t v___x_3462__boxed_494_; lean_object* v_res_495_; 
-v___x_3462__boxed_494_ = lean_unbox(v___x_484_);
-v_res_495_ = l_Lean_Elab_Do_elabDoAssert___lam__0(v___x_479_, v___x_480_, v___x_481_, v___x_482_, v_a_483_, v___x_3462__boxed_494_, v_body_485_, v___y_486_, v___y_487_, v___y_488_, v___y_489_, v___y_490_, v___y_491_, v___y_492_);
+uint8_t v___x_2837__boxed_494_; lean_object* v_res_495_; 
+v___x_2837__boxed_494_ = lean_unbox(v___x_484_);
+v_res_495_ = l_Lean_Elab_Do_elabDoAssert___lam__0(v___x_479_, v___x_480_, v___x_481_, v___x_482_, v_a_483_, v___x_2837__boxed_494_, v_body_485_, v___y_486_, v___y_487_, v___y_488_, v___y_489_, v___y_490_, v___y_491_, v___y_492_);
 lean_dec(v___y_492_);
 lean_dec_ref(v___y_491_);
 lean_dec(v___y_490_);
@@ -1106,7 +1106,7 @@ v___x_527_ = l_Lean_Syntax_getArg(v_stx_507_, v___x_526_);
 lean_dec(v_stx_507_);
 lean_inc_ref(v_doBlockResultType_523_);
 v___x_528_ = l_Lean_Elab_Do_mkMonadApp(v_doBlockResultType_523_, v_a_509_, v_a_510_, v_a_511_, v_a_512_, v_a_513_, v_a_514_, v_a_515_);
-if (lean_obj_tag(v___x_528_) == 0)
+if (lean_ptr_tag(v___x_528_) == 0)
 {
 lean_object* v_a_529_; lean_object* v___x_530_; lean_object* v___f_531_; lean_object* v___x_532_; 
 v_a_529_ = lean_ctor_get(v___x_528_, 0);
@@ -1122,7 +1122,7 @@ lean_closure_set(v___f_531_, 4, v_a_529_);
 lean_closure_set(v___f_531_, 5, v___x_530_);
 v___x_532_ = l_Lean_Elab_Do_DoElemCont_ensureUnitAt(v_dec_508_, v_tk_525_, v_a_509_, v_a_510_, v_a_511_, v_a_512_, v_a_513_, v_a_514_, v_a_515_);
 lean_dec(v_tk_525_);
-if (lean_obj_tag(v___x_532_) == 0)
+if (lean_ptr_tag(v___x_532_) == 0)
 {
 lean_object* v_a_533_; lean_object* v___x_534_; lean_object* v___x_535_; lean_object* v___x_536_; lean_object* v___x_537_; 
 v_a_533_ = lean_ctor_get(v___x_532_, 0);
@@ -1251,9 +1251,9 @@ return v___x_599_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Do_elabDoDebugAssert___lam__0___boxed(lean_object* v___x_600_, lean_object* v___x_601_, lean_object* v___x_602_, lean_object* v___x_603_, lean_object* v_a_604_, lean_object* v___x_605_, lean_object* v_body_606_, lean_object* v___y_607_, lean_object* v___y_608_, lean_object* v___y_609_, lean_object* v___y_610_, lean_object* v___y_611_, lean_object* v___y_612_, lean_object* v___y_613_, lean_object* v___y_614_){
 _start:
 {
-uint8_t v___x_3462__boxed_615_; lean_object* v_res_616_; 
-v___x_3462__boxed_615_ = lean_unbox(v___x_605_);
-v_res_616_ = l_Lean_Elab_Do_elabDoDebugAssert___lam__0(v___x_600_, v___x_601_, v___x_602_, v___x_603_, v_a_604_, v___x_3462__boxed_615_, v_body_606_, v___y_607_, v___y_608_, v___y_609_, v___y_610_, v___y_611_, v___y_612_, v___y_613_);
+uint8_t v___x_2837__boxed_615_; lean_object* v_res_616_; 
+v___x_2837__boxed_615_ = lean_unbox(v___x_605_);
+v_res_616_ = l_Lean_Elab_Do_elabDoDebugAssert___lam__0(v___x_600_, v___x_601_, v___x_602_, v___x_603_, v_a_604_, v___x_2837__boxed_615_, v_body_606_, v___y_607_, v___y_608_, v___y_609_, v___y_610_, v___y_611_, v___y_612_, v___y_613_);
 lean_dec(v___y_613_);
 lean_dec_ref(v___y_612_);
 lean_dec(v___y_611_);
@@ -1302,7 +1302,7 @@ v___x_648_ = l_Lean_Syntax_getArg(v_stx_628_, v___x_647_);
 lean_dec(v_stx_628_);
 lean_inc_ref(v_doBlockResultType_644_);
 v___x_649_ = l_Lean_Elab_Do_mkMonadApp(v_doBlockResultType_644_, v_a_630_, v_a_631_, v_a_632_, v_a_633_, v_a_634_, v_a_635_, v_a_636_);
-if (lean_obj_tag(v___x_649_) == 0)
+if (lean_ptr_tag(v___x_649_) == 0)
 {
 lean_object* v_a_650_; lean_object* v___x_651_; lean_object* v___f_652_; lean_object* v___x_653_; 
 v_a_650_ = lean_ctor_get(v___x_649_, 0);
@@ -1318,7 +1318,7 @@ lean_closure_set(v___f_652_, 4, v_a_650_);
 lean_closure_set(v___f_652_, 5, v___x_651_);
 v___x_653_ = l_Lean_Elab_Do_DoElemCont_ensureUnitAt(v_dec_629_, v_tk_646_, v_a_630_, v_a_631_, v_a_632_, v_a_633_, v_a_634_, v_a_635_, v_a_636_);
 lean_dec(v_tk_646_);
-if (lean_obj_tag(v___x_653_) == 0)
+if (lean_ptr_tag(v___x_653_) == 0)
 {
 lean_object* v_a_654_; lean_object* v___x_655_; lean_object* v___x_656_; lean_object* v___x_657_; lean_object* v___x_658_; 
 v_a_654_ = lean_ctor_get(v___x_653_, 0);

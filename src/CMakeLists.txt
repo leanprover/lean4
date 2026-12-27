@@ -8,7 +8,7 @@ endif()
 include(ExternalProject)
 project(LEAN CXX C)
 set(LEAN_VERSION_MAJOR 4)
-set(LEAN_VERSION_MINOR 38)
+set(LEAN_VERSION_MINOR 39)
 set(LEAN_VERSION_PATCH 0)
 set(LEAN_VERSION_IS_RELEASE 0 CACHE STRING "") # This number is 1 in the release revision, and 0 otherwise.
 set(LEAN_SPECIAL_VERSION_DESC "" CACHE STRING "Additional version description like 'nightly-2018-03-11'")
@@ -75,6 +75,8 @@ option(SPLIT_STACK "SPLIT_STACK" OFF)
 # When OFF we disable LLVM support
 option(LLVM "LLVM" OFF)
 option(STRIP_BINARIES "Strip produced binaries" ON)
+option(LEAN_BOLT "Link libleanshared for post-link optimization with llvm-bolt (Linux only)" OFF)
+option(LEAN_LTO "Optimize the Lean libraries and the runtime in libleanshared with ThinLTO" OFF)
 
 # When ON we include githash in the version string
 option(USE_GITHASH "GIT_HASH" ON)
@@ -100,10 +102,6 @@ option(SAVE_INFO "SAVE_INFO" ON)
 option(MMAP "MMAP" ON)
 option(RUNTIME_STATS "RUNTIME_STATS" OFF)
 option(BSYMBOLIC "Link with -Bsymbolic to reduce call overhead in shared libraries (Linux)" ON)
-option(USE_GMP "USE_GMP" ON)
-# GMP versions before 6.3.0 contain bugs that can make Lean produce unsound results.
-# When ON, build against whatever GMP is available even if it is older than 6.3.0.
-option(FORCE_GMP "Build against the available GMP even if older than the required 6.3.0" OFF)
 option(USE_MIMALLOC "use mimalloc" ON)
 set(LEAN_MI_SECURE 0 CACHE STRING "Configure mimalloc memory safety mitigations (https://github.com/microsoft/mimalloc/blob/v2.2.7/include/mimalloc/types.h#L56-L60)")
 
@@ -290,61 +288,9 @@ elseif(MULTI_THREAD)
   set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/MT ${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
 endif()
 
-if(USE_GMP MATCHES "ON")
-  set(CMAKE_CXX_FLAGS "-D LEAN_USE_GMP ${CMAKE_CXX_FLAGS}")
-  if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
-    include_directories(${GMP_INSTALL_PREFIX}/include)
-    set(GMP_LIBRARIES "${GMP_INSTALL_PREFIX}/lib/libgmp.a")
-  else()
-    # GMP. Versions before 6.3.0 contain bugs that can make Lean produce unsound
-    # results, so require 6.3.0 unless the user opts out via FORCE_GMP.
-    if(FORCE_GMP)
-      find_package(GMP REQUIRED)
-      if(NOT GMP_VERSION OR GMP_VERSION VERSION_LESS 6.3.0)
-        if(GMP_VERSION)
-          set(_gmp_forced_version "GMP ${GMP_VERSION}")
-        else()
-          set(_gmp_forced_version "a GMP whose version could not be determined")
-        endif()
-        message(WARNING
-          "FORCE_GMP is set: building against ${_gmp_forced_version}, which does not meet the "
-          "required GMP 6.3.0. Versions before 6.3.0 contain bugs that can cause Lean to produce "
-          "UNSOUND (i.e., INCORRECT) results in corner cases. Independent kernels that do not depend "
-          "on GMP will catch the unsoundness. Build only if you understand the risk.")
-      endif()
-    else()
-      find_package(GMP 6.3.0)
-      # An undetermined version is conservatively treated as too old;
-      # find_package would otherwise accept it since VERSION_VAR is empty.
-      if(NOT GMP_FOUND OR NOT GMP_VERSION)
-        if(NOT GMP_INCLUDE_DIR)
-          set(_gmp_detail "no GMP was found")
-        elseif(GMP_VERSION)
-          set(_gmp_detail "found GMP ${GMP_VERSION}")
-        elseif(NOT PKG_CONFIG_FOUND)
-          set(_gmp_detail "found a GMP, but no pkg-config to read its version with")
-        else()
-          set(_gmp_detail "found a GMP, but no `gmp.pc` reporting its version")
-        endif()
-        message(FATAL_ERROR
-          "Lean requires GMP 6.3.0 or newer (${_gmp_detail}). "
-          "GMP versions before 6.3.0 contain bugs that can cause Lean to produce UNSOUND "
-          "(i.e., INCORRECT) results in corner cases. Independent kernels that do not depend on GMP "
-          "will catch the unsoundness.\n"
-          "Choose one of:\n"
-          "  * Install GMP >= 6.3.0, then reconfigure; or\n"
-          "  * -DUSE_GMP=OFF   use Lean's built-in bignum implementation (safest; some performance cost); or\n"
-          "  * -DFORCE_GMP=ON  build against the GMP that is present anyway (NOT recommended: Lean may produce unsound results).")
-      endif()
-    endif()
-    include_directories(${GMP_INCLUDE_DIR})
-  endif()
-  if(NOT LEAN_STANDALONE)
-    string(APPEND LEAN_EXTRA_LINKER_FLAGS " ${GMP_LIBRARIES}")
-  endif()
-endif()
-
 # LibUV
+set(LIBUV_LIB "" CACHE FILEPATH "Path to a libuv library to link instead of the one found by pkg-config")
+set(LIBUV_INCLUDE_DIR "" CACHE PATH "Directory containing uv.h for LIBUV_LIB")
 if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   # Only on WebAssembly we compile LibUV ourselves
   set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS}")
@@ -398,6 +344,9 @@ index 5e8e0166..f3b29134 100644
   )
   set(LIBUV_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/libuv/src/libuv/include")
   set(LIBUV_LDFLAGS "${CMAKE_BINARY_DIR}/libuv/src/libuv/libuv.a")
+elseif(LIBUV_LIB)
+  set(LIBUV_INCLUDE_DIRS "${LIBUV_INCLUDE_DIR}")
+  set(LIBUV_LDFLAGS "${LIBUV_LIB}")
 else()
   find_package(LibUV 1.0.0 REQUIRED)
 endif()
@@ -503,6 +452,35 @@ else()
   message(WARNING "Disabling LLVM support")
 endif()
 
+if(LEAN_LTO)
+  if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
+    message(FATAL_ERROR "LEAN_LTO is only supported on Linux")
+  endif()
+  if(NOT USE_LAKE)
+    message(FATAL_ERROR "LEAN_LTO requires USE_LAKE")
+  endif()
+  # We use ThinLTO to remain scalable
+  # We use fat LTO objects so ThinLTO has more optimization opportunities
+  set(LEAN_LTO_CC_FLAGS "-flto=thin -ffat-lto-objects")
+endif()
+
+if(LEAN_BOLT)
+  if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
+    message(FATAL_ERROR "LEAN_BOLT is only supported on Linux")
+  endif()
+  if(STRIP_BINARIES)
+    message(FATAL_ERROR "LEAN_BOLT requires STRIP_BINARIES=OFF as llvm-bolt needs the local symbols")
+  endif()
+  cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH CXX_COMPILER_DIR)
+  foreach(tool llvm-bolt perf2bolt merge-fdata perf)
+    string(TOUPPER "${tool}" tool_var)
+    string(REPLACE "-" "_" tool_var "${tool_var}")
+    find_program(${tool_var} ${tool} HINTS "${CXX_COMPILER_DIR}" REQUIRED)
+  endforeach()
+  message(STATUS "BOLT tools: ${LLVM_BOLT} ${PERF2BOLT} ${MERGE_FDATA} ${PERF}")
+  set(BOLT_PROFILE_DIR "${CMAKE_BINARY_DIR}/bolt")
+endif()
+
 # libleancpp/Lean as well as libleanrt/Init are cyclically dependent. This works by default on macOS, which also doesn't like
 # the linker flags necessary on other platforms.
 # Furthermore, add LLVM flags into the list of flags we need when linking.
@@ -531,8 +509,16 @@ if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
 endif()
 
 if(CADICAL_LIB)
-  string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
-  string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+  if(CMAKE_SYSTEM_NAME MATCHES "Linux")
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical -Wl,--exclude-libs,libcadical.a")
+  elseif(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -Wl,-hidden-lcadical")
+  else()
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+  endif()
 endif()
 
 string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " ${LEAN_CXX_STDLIB}")
@@ -606,6 +592,13 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
   string(APPEND LEANSHARED_2_LINKER_FLAGS " -Wl,-soname=libleanshared_2.so")
   string(APPEND LEANSHARED_3_LINKER_FLAGS " -Wl,-soname=libleanshared_3.so")
   string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,-soname=libleanshared.so")
+  if(LEAN_LTO)
+    string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--fat-lto-objects -Wl,--lto-O3")
+  endif()
+  if(LEAN_BOLT)
+    # BOLT can only reorder functions in binaries that retain their static relocations
+    string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--emit-relocs")
+  endif()
   string(
     APPEND LAKESHARED_LINKER_FLAGS
     " -Wl,--whole-archive ${CMAKE_BINARY_DIR}/lib/lean/libLake.a.export -Wl,--no-whole-archive ${CMAKE_BINARY_DIR}/lib/lean/libLeanExport.a.export -Wl,-soname=libLake_shared.so"
@@ -865,8 +858,6 @@ else()
   set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:kernel>)
   add_subdirectory(library)
   set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:library>)
-  add_subdirectory(library/constructions)
-  set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:constructions>)
 
   # leancpp without `initialize` (see `leaninitialize` above)
   add_library(leancpp_1 STATIC ${LEAN_OBJS})
@@ -1076,7 +1067,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX nanoda
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/nomeata/nanoda_lib
-    GIT_TAG 831ba4e661ab5af55a6b1dcf69fa86c0f81f1332
+    GIT_TAG 382140ec28ad1f87248adbdcd6a1a6d66da2cb6f
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
     BUILD_IN_SOURCE ON
@@ -1094,7 +1085,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG 6810492c1ccc325b4a2bbf9dfe70bd07fd933da2
+    GIT_TAG 2605918cd2ebcb897eb357b29d3a3b7f8298a31e
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1111,7 +1102,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
       PREFIX lean-beam-native
       EXCLUDE_FROM_ALL ON
       GIT_REPOSITORY https://github.com/leanprover/lean-beam
-      GIT_TAG 10c7238efd7915bba2a7cca951c32b8485b8fa2e
+      GIT_TAG af3ebb9e7a45ce788762ce1739c5bd0ec165c647
       CONFIGURE_COMMAND ""
       BUILD_COMMAND ${CMAKE_COMMAND}
         -DLEAN_PREFIX=${CMAKE_BINARY_DIR}
@@ -1132,7 +1123,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG 42a086407cab3c400b359f75b5d24942825626b5
+    GIT_TAG 204009c7a601a060ccbbfb5c823013f36bf48591
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
@@ -1209,6 +1200,21 @@ add_custom_target(
 
 add_custom_target(clean-olean DEPENDS clean-stdlib)
 
+if(LEAN_BOLT)
+  set(
+    BOLT_LEANSHARED
+    ${CMAKE_COMMAND} -E env LLVM_BOLT=${LLVM_BOLT} PERF2BOLT=${PERF2BOLT} MERGE_FDATA=${MERGE_FDATA} PERF=${PERF}
+    bash "${LEAN_SOURCE_DIR}/../script/bolt-leanshared.sh"
+  )
+  add_custom_target(
+    bolt
+    COMMAND ${BOLT_LEANSHARED} "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared${CMAKE_SHARED_LIBRARY_SUFFIX}" "${BOLT_PROFILE_DIR}"
+    VERBATIM
+  )
+  add_dependencies(bolt-profile leanshared)
+  add_dependencies(bolt bolt-profile)
+endif()
+
 if(USE_LAKE_CACHE)
   add_custom_target(
     cache-get
@@ -1226,6 +1232,18 @@ install(
   PATTERN "*.rsp" EXCLUDE
   PATTERN "*.filelist" EXCLUDE
 )
+
+if(LEAN_LTO)
+  # When installing/packaging for release we strip the fat LTO bitcode out to not blow up install size.
+  install(
+    CODE "
+    file(GLOB _lean_archives \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/lean/*.a\")
+    foreach(_archive IN LISTS _lean_archives)
+      execute_process(COMMAND \"${CMAKE_OBJCOPY}\" --remove-section=.llvm.lto \"\${_archive}\" COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+  "
+  )
+endif()
 
 # symlink source into expected installation location for go-to-definition, if file system allows it
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/src)
@@ -1258,14 +1276,14 @@ add_custom_target(
   lean-headers
   COMMAND
     ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/include/lean/lean.h"
-    "${CMAKE_SOURCE_DIR}/include/lean/lean_gmp.h" "${CMAKE_SOURCE_DIR}/include/lean/lean_libuv.h"
+    "${CMAKE_SOURCE_DIR}/include/lean/lean_libuv.h"
     "${CMAKE_BINARY_DIR}/include/lean"
 )
 
 set(LEAN_HEADER_CONSUMERS initialize leanshell make_stdlib)
 if(NOT STAGE GREATER 1)
   # Later stages reuse the previous stage's C++ artifacts instead of compiling them
-  list(APPEND LEAN_HEADER_CONSUMERS leanrt leanrt_initial-exec util kernel library constructions)
+  list(APPEND LEAN_HEADER_CONSUMERS leanrt leanrt_initial-exec util kernel library)
 endif()
 foreach(T ${LEAN_HEADER_CONSUMERS})
   add_dependencies(${T} lean-headers)
@@ -1315,7 +1333,7 @@ string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_CC "${LEANC_CC}")
 string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_INTERNAL_FLAGS "${LEANC_INTERNAL_FLAGS}")
 
 toml_escape("${LEAN_EXTRA_OPTS}" LEAN_EXTRA_OPTS_TOML)
-toml_escape("${LEANC_EXTRA_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
+toml_escape("${LEANC_EXTRA_CC_FLAGS} ${LEAN_LTO_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
 # These are passed as untraced arguments because they include the sysroot path.
 # However, as they are untraced, Lake will not invalidate build artifacts if the sysroot changes.
 # As such, care must be taken when changing sysroots. Locally, artifacts can be manually cleaned via

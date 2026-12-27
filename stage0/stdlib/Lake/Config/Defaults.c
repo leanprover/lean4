@@ -56,6 +56,8 @@ LEAN_EXPORT const lean_object* l_Lake_defaultBinDir = (const lean_object*)&l_Lak
 static const lean_string_object l_Lake_defaultIrDir___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "ir"};
 static const lean_object* l_Lake_defaultIrDir___closed__0 = (const lean_object*)&l_Lake_defaultIrDir___closed__0_value;
 LEAN_EXPORT const lean_object* l_Lake_defaultIrDir = (const lean_object*)&l_Lake_defaultIrDir___closed__0_value;
+LEAN_EXPORT lean_object* l_Lake_defaultMaxRevs;
+LEAN_EXPORT lean_object* l_Lake_defaultMaxTransfers;
 static lean_object* _init_l_Lake_defaultPackagesDir___closed__1(void){
 _start:
 {
@@ -146,6 +148,22 @@ v___x_31_ = lean_obj_once(&l_Lake_defaultLeanLibDir___closed__1, &l_Lake_default
 return v___x_31_;
 }
 }
+static lean_object* _init_l_Lake_defaultMaxRevs(void){
+_start:
+{
+lean_object* v___x_37_; 
+v___x_37_ = lean_unsigned_to_nat(100u);
+return v___x_37_;
+}
+}
+static lean_object* _init_l_Lake_defaultMaxTransfers(void){
+_start:
+{
+lean_object* v___x_38_; 
+v___x_38_ = lean_unsigned_to_nat(100u);
+return v___x_38_;
+}
+}
 lean_object* runtime_initialize_Init_System_FilePath(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
@@ -167,6 +185,10 @@ l_Lake_defaultBuildDir = _init_l_Lake_defaultBuildDir();
 lean_mark_persistent(l_Lake_defaultBuildDir);
 l_Lake_defaultLeanLibDir = _init_l_Lake_defaultLeanLibDir();
 lean_mark_persistent(l_Lake_defaultLeanLibDir);
+l_Lake_defaultMaxRevs = _init_l_Lake_defaultMaxRevs();
+lean_mark_persistent(l_Lake_defaultMaxRevs);
+l_Lake_defaultMaxTransfers = _init_l_Lake_defaultMaxTransfers();
+lean_mark_persistent(l_Lake_defaultMaxTransfers);
 return lean_io_result_mk_ok(lean_box(0));
 }
 static bool _G_meta_initialized = false;

@@ -197,6 +197,17 @@ public protected def await (self : Job α) : LogIO α := do
     log.replay
     return a
 
+/--
+Wait for a job to complete and return the produced value.
+Throws if there was an error.
+
+Unlike `await`, this does not replay the job's log.
+-/
+public protected def awaitNoLog (self : Job α) : LogIO α := do
+  match (← self.wait) with
+  | .error .. => failure
+  | .ok a _ => return a
+
 /-- Fail the current job as canceled (no log entry; see `JobState.canceled`). -/
 public def cancelJob : JobM α := do
   modify ({· with canceled := true})

@@ -17,7 +17,7 @@ namespace Lean.IR
 /-- Return true iff `b` is of the form `let x := g ys; ret x` -/
 def isTailCallTo (g : Name) (b : FnBody) : Bool :=
   match b with
-  | FnBody.vdecl x _ (Expr.fap f _) (FnBody.ret (.var y)) => x == y && f == g
+  | FnBody.vdecl x _ (Expr.fap f ..) (FnBody.ret (.var y)) => x == y && f == g
   | _  => false
 
 def usesModuleFrom (env : Environment) (modulePrefix : Name) : Bool :=
@@ -42,8 +42,8 @@ abbrev M := ReaderT Environment (StateM State)
 partial def collectFnBody : FnBody → M Unit
   | .vdecl _ _ v b   =>
     match v with
-    | .fap f _ => collect f *> collectFnBody b
-    | .pap f _ => collect f *> collectFnBody b
+    | .fap f .. => collect f *> collectFnBody b
+    | .pap f .. => collect f *> collectFnBody b
     | _        => collectFnBody b
   | .jdecl _ _ v b   => collectFnBody v *> collectFnBody b
   | .case _ _ _ alts => alts.forM fun alt => collectFnBody alt.body

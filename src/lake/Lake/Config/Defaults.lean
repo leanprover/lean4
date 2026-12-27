@@ -48,3 +48,11 @@ public def defaultBinDir : FilePath := "bin"
 
 /-- The default IR directory for packages. -/
 public def defaultIrDir : FilePath := "ir"
+
+/-- The default maximum number of revisions Lake searches for cached build outputs. -/
+public def defaultMaxRevs : Nat := 100
+
+/-- The default maximum number of transfers `curl` performs simultaneously in a batch transfer. -/
+-- Each transfer can hold open two file descriptors (a socket and a file),
+-- and the default limit on a process's open file descriptors is 256 on macOS.
+public def defaultMaxTransfers : Nat := 100

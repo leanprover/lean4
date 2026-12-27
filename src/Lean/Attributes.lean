@@ -61,6 +61,12 @@ structure AttributeImpl extends AttributeImplCore where
   -/
   add (decl : Name) (stx : Syntax) (kind : AttributeKind) : AttrM Unit
   erase (decl : Name) : AttrM Unit := throwError "Attribute `[{name}]` cannot be erased"
+  /--
+  The `attrInstance`s that `add` applies to the declaration in addition to this attribute, given the
+  same `stx` as `add`. Checks such as the suppression of deprecation warnings in declarations marked
+  `@[deprecated]` also look at these attributes.
+  -/
+  forwardedAttrs (stx : Syntax) : Array Syntax := #[]
   deriving Inhabited
 
 builtin_initialize attributeMapRef : IO.Ref (Std.HashMap Name AttributeImpl) ← IO.mkRef {}
@@ -339,10 +345,15 @@ def registerParametricAttribute (impl : ParametricAttributeImpl α) : IO (Parame
 
 namespace ParametricAttribute
 
+/--
+Returns the parameter of `decl`. `modIdx?` is the imported module that declares `decl`, or `none`
+for the current module.
+-/
 def getParamFromExt? [Inhabited α]
     (ext : PersistentEnvExtension (Name × α) (Name × α) (List Name × NameMap α))
-    (preserveOrder : Bool) (env : Environment) (decl : Name) : Option α :=
-  match env.getModuleIdxFor? decl with
+    (preserveOrder : Bool) (env : Environment) (decl : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? decl) : Option α :=
+  match modIdx? with
   | some modIdx =>
     let entry? := if preserveOrder then
       findByName? (ext.getModuleEntries env modIdx) decl
@@ -353,8 +364,10 @@ def getParamFromExt? [Inhabited α]
     | none          => none
   | none        => (ext.getState env).2.find? decl
 
-def getParam? [Inhabited α] (attr : ParametricAttribute α) (env : Environment) (decl : Name) : Option α :=
-  getParamFromExt? attr.ext attr.preserveOrder env decl
+@[inherit_doc getParamFromExt?]
+def getParam? [Inhabited α] (attr : ParametricAttribute α) (env : Environment) (decl : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? decl) : Option α :=
+  getParamFromExt? attr.ext attr.preserveOrder env decl modIdx?
 
 def setParamFromExt
   (ext : PersistentEnvExtension (Name × α) (Name × α) (List Name × NameMap α)) (attr : AttributeImpl) (env : Environment) (decl : Name) (param : α) : Except String Environment :=

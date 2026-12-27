@@ -7,7 +7,7 @@
    "range":
    {"start": {"line": 3, "character": 10}, "end": {"line": 3, "character": 13}},
    "message":
-   "Constructor field `bar` of `Bar.mk` contains universe level metavariables at the expression\n  {β : Sort ?u} → {γ : Sort ?u} → α → β → γ → Bar x\nin its type\n  {β : Sort ?u} → {γ : Sort ?u} → α → β → γ → Bar x",
+   "Constructor field `@bar` of `Bar.mk` contains universe level metavariables at the expression\n  {β : Sort ?u} → {γ : Sort ?u} → α → β → γ → Bar x\nin its type\n  {β : Sort ?u} → {γ : Sort ?u} → α → β → γ → Bar x",
    "fullRange":
    {"start": {"line": 3, "character": 10},
     "end": {"line": 3, "character": 13}}},

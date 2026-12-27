@@ -52,7 +52,7 @@ def checkCodomains (names : Array Name) (fixedParamPerms : FixedParamPerms) (fix
 /--
 If the `termMeasures` map the packed argument `argType` to `β`, then this function passes to the
 continuation a value of type `WellFoundedRelation argType` that is derived from the instance
-for `WellFoundedRelation β` using `invImage`.
+for `WellFoundedRelation β` using `WellFoundedRelation.invImage`.
 -/
 def elabWFRel (declNames : Array Name) (unaryPreDefName : Name) (fixedParamPerms : FixedParamPerms)
     (fixedArgs : Array Expr) (argsPacker : ArgsPacker) (argType : Expr) (termMeasures : TerminationMeasures)
@@ -65,7 +65,7 @@ def elabWFRel (declNames : Array Name) (unaryPreDefName : Name) (fixedParamPerms
     fixedParamPerms.perms[i]!.instantiateLambda measure.fn fixedArgs
   let packedF ← argsPacker.uncurryND fns
   let inst ← synthInstance (.app (.const ``WellFoundedRelation [v]) β)
-  let rel ← instantiateMVars (mkApp4 (.const ``invImage [u,v]) α β packedF inst)
+  let rel ← instantiateMVars (mkApp4 (.const ``WellFoundedRelation.invImage [u,v]) α β packedF inst)
   k rel
 
 end Lean.Elab.WF

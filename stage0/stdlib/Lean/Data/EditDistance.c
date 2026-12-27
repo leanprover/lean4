@@ -22,12 +22,12 @@ lean_object* lean_string_utf8_next_fast(lean_object*, lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
+uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 uint32_t lean_string_utf8_get_fast(lean_object*, lean_object*);
 uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 size_t lean_usize_add(size_t, size_t);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* lean_array_uget_borrowed(lean_object*, size_t);
-uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 size_t lean_usize_of_nat(lean_object*);
 lean_object* lean_string_length(lean_object*);
@@ -240,7 +240,7 @@ goto v___jp_35_;
 v___jp_54_:
 {
 uint8_t v___x_56_; 
-v___x_56_ = lean_nat_dec_le(v___x_51_, v___x_53_);
+v___x_56_ = lean_nat_dec_lt(v___x_50_, v___x_53_);
 if (v___x_56_ == 0)
 {
 lean_dec(v___x_51_);
@@ -1216,7 +1216,17 @@ v___x_327_ = l___private_Init_While_0__repeatM_erased___at___00Lean_EditDistance
 lean_dec(v___x_314_);
 lean_dec(v___x_317_);
 v_fst_328_ = lean_ctor_get(v___x_327_, 0);
-if (lean_obj_tag(v_fst_328_) == 0)
+if (!lean_is_scalar(v_fst_328_))
+{
+lean_object* v_val_333_; 
+lean_inc_ref(v_fst_328_);
+lean_dec_ref(v___x_327_);
+v_val_333_ = lean_ctor_get(v_fst_328_, 0);
+lean_inc(v_val_333_);
+lean_dec_ref_known(v_fst_328_, 1);
+return v_val_333_;
+}
+else
 {
 lean_object* v_snd_329_; lean_object* v_fst_330_; lean_object* v___x_331_; lean_object* v___x_332_; 
 v_snd_329_ = lean_ctor_get(v___x_327_, 1);
@@ -1230,16 +1240,6 @@ lean_dec(v_fst_330_);
 v___x_332_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_332_, 0, v___x_331_);
 return v___x_332_;
-}
-else
-{
-lean_object* v_val_333_; 
-lean_inc_ref(v_fst_328_);
-lean_dec_ref(v___x_327_);
-v_val_333_ = lean_ctor_get(v_fst_328_, 0);
-lean_inc(v_val_333_);
-lean_dec_ref_known(v_fst_328_, 1);
-return v_val_333_;
 }
 }
 else

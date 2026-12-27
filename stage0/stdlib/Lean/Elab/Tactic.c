@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Lean.Elab.Tactic
-// Imports: public import Lean.Elab.Tactic.Basic public import Lean.Elab.Tactic.ElabTerm public import Lean.Elab.Tactic.Induction public import Lean.Elab.Tactic.Generalize public import Lean.Elab.Tactic.Injection public import Lean.Elab.Tactic.Match public import Lean.Elab.Tactic.Rewrite public import Lean.Elab.Tactic.Rwa public import Lean.Elab.Tactic.Location public import Lean.Elab.Tactic.SimpTrace public import Lean.Elab.Tactic.Simp public import Lean.Elab.Tactic.Simproc public import Lean.Elab.Tactic.CbvSimproc public import Lean.Elab.Tactic.BuiltinTactic public import Lean.Elab.Tactic.Split public import Lean.Elab.Tactic.Conv public import Lean.Elab.Tactic.Delta public import Lean.Elab.Tactic.Meta public import Lean.Elab.Tactic.Unfold public import Lean.Elab.Tactic.Calc public import Lean.Elab.Tactic.Congr public import Lean.Elab.Tactic.Guard public import Lean.Elab.Tactic.RCases public import Lean.Elab.Tactic.Repeat public import Lean.Elab.Tactic.Ext public import Lean.Elab.Tactic.Change public import Lean.Elab.Tactic.FalseOrByContra public import Lean.Elab.Tactic.Omega public import Lean.Elab.Tactic.Simpa public import Lean.Elab.Tactic.NormCast public import Lean.Elab.Tactic.Symm public import Lean.Elab.Tactic.SolveByElim public import Lean.Elab.Tactic.LibrarySearch public import Lean.Elab.Tactic.ShowTerm public import Lean.Elab.Tactic.Rfl public import Lean.Elab.Tactic.Rewrites public import Lean.Elab.Tactic.DiscrTreeKey public import Lean.Elab.Tactic.BVDecide public import Lean.Elab.Tactic.BoolToPropSimps public import Lean.Elab.Tactic.Classical public import Lean.Elab.Tactic.Impossible public import Lean.Elab.Tactic.Grind public import Lean.Elab.Tactic.Monotonicity public import Lean.Elab.Tactic.Try public import Lean.Elab.Tactic.AutoTry public import Lean.Elab.Tactic.AsAuxLemma public import Lean.Elab.Tactic.TreeTacAttr public import Lean.Elab.Tactic.ExposeNames public import Lean.Elab.Tactic.SimpArith public import Lean.Elab.Tactic.Show public import Lean.Elab.Tactic.Lets public import Lean.Elab.Tactic.Do public import Lean.Elab.Tactic.VCGen public import Lean.Elab.Tactic.Decide public import Lean.Elab.Tactic.Cbv public import Lean.Elab.Tactic.Epr
+// Imports: public import Lean.Elab.Tactic.Basic public import Lean.Elab.Tactic.ElabTerm public import Lean.Elab.Tactic.Induction public import Lean.Elab.Tactic.Generalize public import Lean.Elab.Tactic.Injection public import Lean.Elab.Tactic.Match public import Lean.Elab.Tactic.Rewrite public import Lean.Elab.Tactic.Rwa public import Lean.Elab.Tactic.Location public import Lean.Elab.Tactic.SimpTrace public import Lean.Elab.Tactic.Simp public import Lean.Elab.Tactic.Simproc public import Lean.Elab.Tactic.CbvSimproc public import Lean.Elab.Tactic.BuiltinTactic public import Lean.Elab.Tactic.Split public import Lean.Elab.Tactic.Conv public import Lean.Elab.Tactic.Delta public import Lean.Elab.Tactic.Meta public import Lean.Elab.Tactic.Unfold public import Lean.Elab.Tactic.Calc public import Lean.Elab.Tactic.Congr public import Lean.Elab.Tactic.Guard public import Lean.Elab.Tactic.RCases public import Lean.Elab.Tactic.Repeat public import Lean.Elab.Tactic.Ext public import Lean.Elab.Tactic.Change public import Lean.Elab.Tactic.FalseOrByContra public import Lean.Elab.Tactic.Omega public import Lean.Elab.Tactic.Simpa public import Lean.Elab.Tactic.NormCast public import Lean.Elab.Tactic.Symm public import Lean.Elab.Tactic.SolveByElim public import Lean.Elab.Tactic.LibrarySearch public import Lean.Elab.Tactic.ShowTerm public import Lean.Elab.RawTerm public import Lean.Elab.RawTerm.Roundtrip public import Lean.Elab.Tactic.Rfl public import Lean.Elab.Tactic.Rewrites public import Lean.Elab.Tactic.DiscrTreeKey public import Lean.Elab.Tactic.BVDecide public import Lean.Elab.Tactic.BoolToPropSimps public import Lean.Elab.Tactic.Classical public import Lean.Elab.Tactic.Impossible public import Lean.Elab.Tactic.Grind public import Lean.Elab.Tactic.Monotonicity public import Lean.Elab.Tactic.Try public import Lean.Elab.Tactic.AutoTry public import Lean.Elab.Tactic.AsAuxLemma public import Lean.Elab.Tactic.TreeTacAttr public import Lean.Elab.Tactic.ExposeNames public import Lean.Elab.Tactic.SimpArith public import Lean.Elab.Tactic.Show public import Lean.Elab.Tactic.Lets public import Lean.Elab.Tactic.Do public import Lean.Elab.Tactic.VCGen public import Lean.Elab.Tactic.Decide public import Lean.Elab.Tactic.Cbv public import Lean.Elab.Tactic.Epr
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -47,6 +47,8 @@ lean_object* runtime_initialize_Lean_Elab_Tactic_Symm(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Tactic_SolveByElim(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Tactic_LibrarySearch(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Tactic_ShowTerm(uint8_t builtin);
+lean_object* runtime_initialize_Lean_Elab_RawTerm(uint8_t builtin);
+lean_object* runtime_initialize_Lean_Elab_RawTerm_Roundtrip(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Tactic_Rfl(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Tactic_Rewrites(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab_Tactic_DiscrTreeKey(uint8_t builtin);
@@ -178,6 +180,12 @@ lean_dec_ref(res);
 res = runtime_initialize_Lean_Elab_Tactic_ShowTerm(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
+res = runtime_initialize_Lean_Elab_RawTerm(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Lean_Elab_RawTerm_Roundtrip(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
 res = runtime_initialize_Lean_Elab_Tactic_Rfl(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
@@ -287,6 +295,8 @@ lean_object* initialize_Lean_Elab_Tactic_Symm(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Tactic_SolveByElim(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Tactic_LibrarySearch(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Tactic_ShowTerm(uint8_t builtin);
+lean_object* initialize_Lean_Elab_RawTerm(uint8_t builtin);
+lean_object* initialize_Lean_Elab_RawTerm_Roundtrip(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Tactic_Rfl(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Tactic_Rewrites(uint8_t builtin);
 lean_object* initialize_Lean_Elab_Tactic_DiscrTreeKey(uint8_t builtin);
@@ -414,6 +424,12 @@ res = initialize_Lean_Elab_Tactic_LibrarySearch(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_Elab_Tactic_ShowTerm(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lean_Elab_RawTerm(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lean_Elab_RawTerm_Roundtrip(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_Elab_Tactic_Rfl(builtin);

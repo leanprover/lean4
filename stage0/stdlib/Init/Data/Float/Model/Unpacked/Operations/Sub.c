@@ -50,11 +50,6 @@ uint8_t v_sign_16_; uint8_t v___y_18_;
 v_sign_16_ = lean_ctor_get_uint8(v_x_10_, 0);
 switch(lean_obj_tag(v_x_11_))
 {
-case 1:
-{
-lean_dec_ref_known(v_x_10_, 0);
-return v_x_11_;
-}
 case 0:
 {
 uint8_t v_sign_25_; 
@@ -74,6 +69,11 @@ v___x_27_ = 0;
 v___y_18_ = v___x_27_;
 goto v___jp_17_;
 }
+}
+case 1:
+{
+lean_dec_ref_known(v_x_10_, 0);
+return v_x_11_;
 }
 default: 
 {

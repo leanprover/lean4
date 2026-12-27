@@ -108,7 +108,7 @@ x : Nat
 ⊢ ?_ x
 ---
 trace: a : Bool
-f : optParam Nat 0 → Nat := fun x => x
+f : (x : Nat := 0) → Nat := fun x => x
 ⊢ True
 -/
 #guard_msgs in

@@ -338,124 +338,73 @@ State.step.match_9.eq_3 : ∀ (motive : State → Sort u_1) (p₁ p₂ : Program
     | s@h:(State.error a a_1 a_2) => h_30 s a a_1 a_2 h
     | s@h:(State.done a a_1) => h_31 s a a_1 h) =
     h_3 p₁ p₂ c k
-State.step.match_9.splitter : (motive : State → Sort u_1) →
-  (x : State) →
-    ((c : Context) → (k : Continuation) → motive (State.prog Program.skip c k)) →
-      ((e : Expression) → (c : Context) → (k : Continuation) → motive (State.prog (Program.eval e) c k)) →
-        ((p₁ p₂ : Program) → (c : Context) → (k : Continuation) → motive (State.prog (p₁.seq p₂) c k)) →
-          ((n : String) →
-              (p : Program) → (c : Context) → (k : Continuation) → motive (State.prog (Program.decl n p) c k)) →
-            ((e : Expression) →
-                (pT pF : Program) →
-                  (c : Context) → (k : Continuation) → motive (State.prog (Program.fork e pT pF) c k)) →
-              ((e : Expression) →
-                  (p : Program) → (c : Context) → (k : Continuation) → motive (State.prog (Program.loop e p) c k)) →
-                ((e : Expression) → (c : Context) → (k : Continuation) → motive (State.prog (Program.print e) c k)) →
-                  ((l : Literal) → (c : Context) → (k : Continuation) → motive (State.expr (Expression.lit l) c k)) →
-                    ((l : List Literal) →
-                        (c : Context) → (k : Continuation) → motive (State.expr (Expression.list l) c k)) →
-                      ((n : String) → (c : Context) → (k : Continuation) → motive (State.expr (Expression.var n) c k)) →
-                        ((l : Lambda) →
-                            (c : Context) → (k : Continuation) → motive (State.expr (Expression.lam l) c k)) →
-                          ((e : Expression) →
-                              (es : NEList Expression) →
-                                (c : Context) → (k : Continuation) → motive (State.expr (e.app es) c k)) →
-                            ((o : UnOp) →
-                                (e : Expression) →
-                                  (c : Context) → (k : Continuation) → motive (State.expr (Expression.unOp o e) c k)) →
-                              ((o : BinOp) →
-                                  (e₁ e₂ : Expression) →
-                                    (c : Context) →
-                                      (k : Continuation) → motive (State.expr (Expression.binOp o e₁ e₂) c k)) →
-                                ((v : Value) → (c : Context) → motive (State.ret v c Continuation.exit)) →
-                                  ((v : Value) → (c : Context) → (k : Continuation) → motive (State.ret v c k.print)) →
-                                    ((a : Value) →
-                                        (c : Context) →
-                                          (p : Program) →
-                                            (k : Continuation) → motive (State.ret a c (Continuation.seq p k))) →
-                                      ((v : Value) →
-                                          (a c : Context) →
-                                            (k : Continuation) → motive (State.ret v a (Continuation.block c k))) →
-                                        ((v : Value) →
-                                            (c : Context) →
-                                              (e : Expression) →
-                                                (es : NEList Expression) →
-                                                  (k : Continuation) →
-                                                    motive (State.ret v c (Continuation.app e es k))) →
-                                          ((c : Context) →
-                                              (a : Expression) →
-                                                (pT a_1 : Program) →
-                                                  (k : Continuation) →
+State.step.match_9.splitter : ∀ (motive : State → Prop) (x : State),
+  (∀ (c : Context) (k : Continuation), motive (State.prog Program.skip c k)) →
+    (∀ (e : Expression) (c : Context) (k : Continuation), motive (State.prog (Program.eval e) c k)) →
+      (∀ (p₁ p₂ : Program) (c : Context) (k : Continuation), motive (State.prog (p₁.seq p₂) c k)) →
+        (∀ (n : String) (p : Program) (c : Context) (k : Continuation), motive (State.prog (Program.decl n p) c k)) →
+          (∀ (e : Expression) (pT pF : Program) (c : Context) (k : Continuation),
+              motive (State.prog (Program.fork e pT pF) c k)) →
+            (∀ (e : Expression) (p : Program) (c : Context) (k : Continuation),
+                motive (State.prog (Program.loop e p) c k)) →
+              (∀ (e : Expression) (c : Context) (k : Continuation), motive (State.prog (Program.print e) c k)) →
+                (∀ (l : Literal) (c : Context) (k : Continuation), motive (State.expr (Expression.lit l) c k)) →
+                  (∀ (l : List Literal) (c : Context) (k : Continuation), motive (State.expr (Expression.list l) c k)) →
+                    (∀ (n : String) (c : Context) (k : Continuation), motive (State.expr (Expression.var n) c k)) →
+                      (∀ (l : Lambda) (c : Context) (k : Continuation), motive (State.expr (Expression.lam l) c k)) →
+                        (∀ (e : Expression) (es : NEList Expression) (c : Context) (k : Continuation),
+                            motive (State.expr (e.app es) c k)) →
+                          (∀ (o : UnOp) (e : Expression) (c : Context) (k : Continuation),
+                              motive (State.expr (Expression.unOp o e) c k)) →
+                            (∀ (o : BinOp) (e₁ e₂ : Expression) (c : Context) (k : Continuation),
+                                motive (State.expr (Expression.binOp o e₁ e₂) c k)) →
+                              (∀ (v : Value) (c : Context), motive (State.ret v c Continuation.exit)) →
+                                (∀ (v : Value) (c : Context) (k : Continuation), motive (State.ret v c k.print)) →
+                                  (∀ (a : Value) (c : Context) (p : Program) (k : Continuation),
+                                      motive (State.ret a c (Continuation.seq p k))) →
+                                    (∀ (v : Value) (a c : Context) (k : Continuation),
+                                        motive (State.ret v a (Continuation.block c k))) →
+                                      (∀ (v : Value) (c : Context) (e : Expression) (es : NEList Expression)
+                                          (k : Continuation), motive (State.ret v c (Continuation.app e es k))) →
+                                        (∀ (c : Context) (a : Expression) (pT a_1 : Program) (k : Continuation),
+                                            motive
+                                              (State.ret (Value.lit (Literal.bool true)) c
+                                                (Continuation.fork a pT a_1 k))) →
+                                          (∀ (c : Context) (a : Expression) (a_1 pF : Program) (k : Continuation),
+                                              motive
+                                                (State.ret (Value.lit (Literal.bool false)) c
+                                                  (Continuation.fork a a_1 pF k))) →
+                                            (∀ (v : Value) (c : Context) (e : Expression) (a a_1 : Program)
+                                                (a_2 : Continuation),
+                                                (v = Value.lit (Literal.bool true) → False) →
+                                                  (v = Value.lit (Literal.bool false) → False) →
+                                                    motive (State.ret v c (Continuation.fork e a a_1 a_2))) →
+                                              (∀ (c : Context) (e : Expression) (p : Program) (k : Continuation),
+                                                  motive
+                                                    (State.ret (Value.lit (Literal.bool true)) c
+                                                      (Continuation.loop e p k))) →
+                                                (∀ (c : Context) (a : Expression) (a_1 : Program) (k : Continuation),
                                                     motive
-                                                      (State.ret (Value.lit (Literal.bool true)) c
-                                                        (Continuation.fork a pT a_1 k))) →
-                                            ((c : Context) →
-                                                (a : Expression) →
-                                                  (a_1 pF : Program) →
-                                                    (k : Continuation) →
-                                                      motive
-                                                        (State.ret (Value.lit (Literal.bool false)) c
-                                                          (Continuation.fork a a_1 pF k))) →
-                                              ((v : Value) →
-                                                  (c : Context) →
-                                                    (e : Expression) →
-                                                      (a a_1 : Program) →
-                                                        (a_2 : Continuation) →
-                                                          (v = Value.lit (Literal.bool true) → False) →
-                                                            (v = Value.lit (Literal.bool false) → False) →
-                                                              motive (State.ret v c (Continuation.fork e a a_1 a_2))) →
-                                                ((c : Context) →
-                                                    (e : Expression) →
-                                                      (p : Program) →
-                                                        (k : Continuation) →
-                                                          motive
-                                                            (State.ret (Value.lit (Literal.bool true)) c
-                                                              (Continuation.loop e p k))) →
-                                                  ((c : Context) →
-                                                      (a : Expression) →
-                                                        (a_1 : Program) →
-                                                          (k : Continuation) →
-                                                            motive
-                                                              (State.ret (Value.lit (Literal.bool false)) c
-                                                                (Continuation.loop a a_1 k))) →
-                                                    ((v : Value) →
-                                                        (c : Context) →
-                                                          (e : Expression) →
-                                                            (a : Program) →
-                                                              (a_1 : Continuation) →
-                                                                (v = Value.lit (Literal.bool true) → False) →
-                                                                  (v = Value.lit (Literal.bool false) → False) →
-                                                                    motive
-                                                                      (State.ret v c (Continuation.loop e a a_1))) →
-                                                      ((v : Value) →
-                                                          (c : Context) →
-                                                            (n : String) →
-                                                              (k : Continuation) →
-                                                                motive (State.ret v c (Continuation.decl n k))) →
-                                                        ((v : Value) →
-                                                            (c : Context) →
-                                                              (o : UnOp) →
-                                                                (e : Expression) →
-                                                                  (k : Continuation) →
-                                                                    motive (State.ret v c (Continuation.unOp o e k))) →
-                                                          ((v₁ : Value) →
-                                                              (c : Context) →
-                                                                (o : BinOp) →
-                                                                  (e₂ : Expression) →
-                                                                    (k : Continuation) →
-                                                                      motive
-                                                                        (State.ret v₁ c (Continuation.binOp₁ o e₂ k))) →
-                                                            ((v₂ : Value) →
-                                                                (c : Context) →
-                                                                  (o : BinOp) →
-                                                                    (v₁ : Value) →
-                                                                      (k : Continuation) →
-                                                                        motive
-                                                                          (State.ret v₂ c
-                                                                            (Continuation.binOp₂ o v₁ k))) →
-                                                              ((a : ErrorType) →
-                                                                  (a_1 : Context) →
-                                                                    (a_2 : String) → motive (State.error a a_1 a_2)) →
-                                                                ((a : Value) →
-                                                                    (a_1 : Context) → motive (State.done a a_1)) →
-                                                                  motive x
+                                                      (State.ret (Value.lit (Literal.bool false)) c
+                                                        (Continuation.loop a a_1 k))) →
+                                                  (∀ (v : Value) (c : Context) (e : Expression) (a : Program)
+                                                      (a_1 : Continuation),
+                                                      (v = Value.lit (Literal.bool true) → False) →
+                                                        (v = Value.lit (Literal.bool false) → False) →
+                                                          motive (State.ret v c (Continuation.loop e a a_1))) →
+                                                    (∀ (v : Value) (c : Context) (n : String) (k : Continuation),
+                                                        motive (State.ret v c (Continuation.decl n k))) →
+                                                      (∀ (v : Value) (c : Context) (o : UnOp) (e : Expression)
+                                                          (k : Continuation),
+                                                          motive (State.ret v c (Continuation.unOp o e k))) →
+                                                        (∀ (v₁ : Value) (c : Context) (o : BinOp) (e₂ : Expression)
+                                                            (k : Continuation),
+                                                            motive (State.ret v₁ c (Continuation.binOp₁ o e₂ k))) →
+                                                          (∀ (v₂ : Value) (c : Context) (o : BinOp) (v₁ : Value)
+                                                              (k : Continuation),
+                                                              motive (State.ret v₂ c (Continuation.binOp₂ o v₁ k))) →
+                                                            (∀ (a : ErrorType) (a_1 : Context) (a_2 : String),
+                                                                motive (State.error a a_1 a_2)) →
+                                                              (∀ (a : Value) (a_1 : Context),
+                                                                  motive (State.done a a_1)) →
+                                                                motive x

@@ -15,7 +15,7 @@ import Init.Omega
 
 /-!
 This module contains the implementation of a bitblaster for `BitVec.mul`. The implemented
-circuit mirrors the behavior of `BitVec.mulRec`.
+circuit mirrors the behavior of `BitVec.Bitblast.mulRec`.
 
 Note that the implementation performs a symbolic branch over the bits of the right hand side.
 Thus if the right hand side is (partially) known through constant propagation etc. the symbolic
@@ -26,7 +26,7 @@ this reason.
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 
 variable [Hashable α] [DecidableEq α]
 

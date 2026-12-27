@@ -22,6 +22,7 @@ uint8_t lean_string_any(lean_object*, lean_object*);
 lean_object* lean_uint32_to_nat(uint32_t);
 lean_object* lean_uint8_to_nat(uint8_t);
 lean_object* lean_usize_to_nat(size_t);
+lean_object* l_Nat_reprFast___boxed(lean_object*);
 extern lean_object* l_Std_Format_defWidth;
 lean_object* l_Std_Format_pretty(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Repr_addAppParen(lean_object*, lean_object*);
@@ -84,7 +85,7 @@ LEAN_EXPORT const lean_object* l_instToStringPUnit = (const lean_object*)&l_inst
 LEAN_EXPORT lean_object* l_instToStringULift___redArg___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_instToStringULift___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_instToStringULift(lean_object*, lean_object*);
-static const lean_closure_object l_instToStringNat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Nat_reprFast, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_closure_object l_instToStringNat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Nat_reprFast___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_instToStringNat___closed__0 = (const lean_object*)&l_instToStringNat___closed__0_value;
 LEAN_EXPORT const lean_object* l_instToStringNat = (const lean_object*)&l_instToStringNat___closed__0_value;
 LEAN_EXPORT const lean_object* l_instToStringRaw__1 = (const lean_object*)&l_instToStringNat___closed__0_value;
@@ -532,6 +533,7 @@ _start:
 lean_object* v___x_113_; lean_object* v___x_114_; 
 v___x_113_ = lean_uint32_to_nat(v_n_112_);
 v___x_114_ = l_Nat_reprFast(v___x_113_);
+lean_dec(v___x_113_);
 return v___x_114_;
 }
 }
@@ -551,6 +553,7 @@ _start:
 lean_object* v___x_121_; lean_object* v___x_122_; 
 v___x_121_ = lean_uint64_to_nat(v_n_120_);
 v___x_122_ = l_Nat_reprFast(v___x_121_);
+lean_dec(v___x_121_);
 return v___x_122_;
 }
 }
@@ -570,6 +573,7 @@ _start:
 lean_object* v___x_129_; lean_object* v___x_130_; 
 v___x_129_ = lean_usize_to_nat(v_n_128_);
 v___x_130_ = l_Nat_reprFast(v___x_129_);
+lean_dec(v___x_129_);
 return v___x_130_;
 }
 }
@@ -712,14 +716,7 @@ return v_s_161_;
 LEAN_EXPORT lean_object* l_instToStringOption___redArg___lam__0(lean_object* v_inst_177_, lean_object* v_x_178_){
 _start:
 {
-if (lean_obj_tag(v_x_178_) == 0)
-{
-lean_object* v___x_179_; 
-lean_dec_ref(v_inst_177_);
-v___x_179_ = ((lean_object*)(l_instToStringOption___redArg___lam__0___closed__0));
-return v___x_179_;
-}
-else
+if (!lean_is_scalar(v_x_178_))
 {
 lean_object* v_val_180_; lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; lean_object* v___x_184_; lean_object* v___x_185_; lean_object* v___x_186_; 
 v_val_180_ = lean_ctor_get(v_x_178_, 0);
@@ -733,6 +730,13 @@ lean_dec_ref(v___x_183_);
 v___x_185_ = ((lean_object*)(l_addParenHeuristic___closed__5));
 v___x_186_ = lean_string_append(v___x_184_, v___x_185_);
 return v___x_186_;
+}
+else
+{
+lean_object* v___x_179_; 
+lean_dec_ref(v_inst_177_);
+v___x_179_ = ((lean_object*)(l_instToStringOption___redArg___lam__0___closed__0));
+return v___x_179_;
 }
 }
 }
@@ -757,7 +761,7 @@ return v___f_191_;
 LEAN_EXPORT lean_object* l_instToStringSum___redArg___lam__0(lean_object* v_inst_194_, lean_object* v_inst_195_, lean_object* v_x_196_){
 _start:
 {
-if (lean_obj_tag(v_x_196_) == 0)
+if (lean_ptr_tag(v_x_196_) == 0)
 {
 lean_object* v_val_197_; lean_object* v___x_198_; lean_object* v___x_199_; lean_object* v___x_200_; lean_object* v___x_201_; lean_object* v___x_202_; lean_object* v___x_203_; 
 lean_dec_ref(v_inst_195_);
@@ -926,7 +930,7 @@ return v___f_274_;
 LEAN_EXPORT lean_object* l_instToStringExcept___redArg___lam__0(lean_object* v_inst_277_, lean_object* v_inst_278_, lean_object* v_x_279_){
 _start:
 {
-if (lean_obj_tag(v_x_279_) == 0)
+if (lean_ptr_tag(v_x_279_) == 0)
 {
 lean_object* v_a_280_; lean_object* v___x_281_; lean_object* v___x_282_; lean_object* v___x_283_; 
 lean_dec_ref(v_inst_278_);
@@ -977,7 +981,7 @@ return v___f_295_;
 LEAN_EXPORT lean_object* l_instReprExcept___redArg___lam__0(lean_object* v_inst_302_, lean_object* v_inst_303_, lean_object* v_x_304_, lean_object* v_x_305_){
 _start:
 {
-if (lean_obj_tag(v_x_304_) == 0)
+if (lean_ptr_tag(v_x_304_) == 0)
 {
 lean_object* v_a_306_; lean_object* v___x_307_; lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v___x_310_; lean_object* v___x_311_; 
 lean_dec_ref(v_inst_303_);

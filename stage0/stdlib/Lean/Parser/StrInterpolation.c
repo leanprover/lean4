@@ -111,36 +111,36 @@ return v_r_8_;
 LEAN_EXPORT uint8_t l_instBEqOption_beq___at___00__private_Lean_Parser_StrInterpolation_0__Lean_Parser_interpolatedStrFn_parse_spec__0(lean_object* v_x_9_, lean_object* v_x_10_){
 _start:
 {
-if (lean_obj_tag(v_x_9_) == 0)
+if (!lean_is_scalar(v_x_9_))
 {
-if (lean_obj_tag(v_x_10_) == 0)
-{
-uint8_t v___x_11_; 
-v___x_11_ = 1;
-return v___x_11_;
-}
-else
-{
-uint8_t v___x_12_; 
-v___x_12_ = 0;
-return v___x_12_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_10_) == 0)
-{
-uint8_t v___x_13_; 
-v___x_13_ = 0;
-return v___x_13_;
-}
-else
+if (!lean_is_scalar(v_x_10_))
 {
 lean_object* v_val_14_; lean_object* v_val_15_; uint8_t v___x_16_; 
 v_val_14_ = lean_ctor_get(v_x_9_, 0);
 v_val_15_ = lean_ctor_get(v_x_10_, 0);
 v___x_16_ = l_Lean_Parser_instBEqError_beq(v_val_14_, v_val_15_);
 return v___x_16_;
+}
+else
+{
+uint8_t v___x_13_; 
+v___x_13_ = 0;
+return v___x_13_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_10_))
+{
+uint8_t v___x_12_; 
+v___x_12_ = 0;
+return v___x_12_;
+}
+else
+{
+uint8_t v___x_11_; 
+v___x_11_ = 1;
+return v___x_11_;
 }
 }
 }

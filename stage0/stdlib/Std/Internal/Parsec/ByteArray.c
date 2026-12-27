@@ -345,7 +345,7 @@ _start:
 lean_object* v___x_76_; lean_object* v___x_77_; 
 v___x_76_ = l_ByteArray_mkIterator(v_arr_75_);
 v___x_77_ = lean_apply_1(v_p_74_, v___x_76_);
-if (lean_obj_tag(v___x_77_) == 0)
+if (lean_ptr_tag(v___x_77_) == 0)
 {
 lean_object* v_res_78_; lean_object* v___x_79_; 
 v_res_78_ = lean_ctor_get(v___x_77_, 1);
@@ -368,6 +368,7 @@ lean_inc(v_idx_82_);
 lean_dec(v_pos_80_);
 v___x_83_ = ((lean_object*)(l_Std_Internal_Parsec_ByteArray_Parser_run___redArg___closed__0));
 v___x_84_ = l_Nat_reprFast(v_idx_82_);
+lean_dec(v_idx_82_);
 v___x_85_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_85_, 0, v___x_84_);
 v___x_86_ = l_Std_Format_defWidth;
@@ -377,20 +378,20 @@ v___x_89_ = lean_string_append(v___x_83_, v___x_88_);
 lean_dec_ref(v___x_88_);
 v___x_90_ = ((lean_object*)(l_Std_Internal_Parsec_ByteArray_Parser_run___redArg___closed__1));
 v___x_91_ = lean_string_append(v___x_89_, v___x_90_);
-if (lean_obj_tag(v_err_81_) == 0)
-{
-lean_object* v___x_96_; 
-v___x_96_ = ((lean_object*)(l_Std_Internal_Parsec_ByteArray_Parser_run___redArg___closed__2));
-v___y_93_ = v___x_96_;
-goto v___jp_92_;
-}
-else
+if (!lean_is_scalar(v_err_81_))
 {
 lean_object* v_s_97_; 
 v_s_97_ = lean_ctor_get(v_err_81_, 0);
 lean_inc_ref(v_s_97_);
 lean_dec_ref_known(v_err_81_, 1);
 v___y_93_ = v_s_97_;
+goto v___jp_92_;
+}
+else
+{
+lean_object* v___x_96_; 
+v___x_96_ = ((lean_object*)(l_Std_Internal_Parsec_ByteArray_Parser_run___redArg___closed__2));
+v___y_93_ = v___x_96_;
 goto v___jp_92_;
 }
 v___jp_92_:
@@ -782,7 +783,7 @@ lean_inc_ref(v_s_227_);
 v_utf8_229_ = lean_string_to_utf8(v_s_227_);
 v___x_230_ = l_Std_Internal_Parsec_ByteArray_skipBytes(v_utf8_229_, v_a_228_);
 lean_dec_ref(v_utf8_229_);
-if (lean_obj_tag(v___x_230_) == 0)
+if (lean_ptr_tag(v___x_230_) == 0)
 {
 lean_object* v_pos_231_; lean_object* v___x_233_; uint8_t v_isShared_234_; uint8_t v_isSharedCheck_238_; 
 v_pos_231_ = lean_ctor_get(v___x_230_, 0);
@@ -882,7 +883,7 @@ lean_object* v_utf8_251_; lean_object* v___x_252_;
 v_utf8_251_ = lean_string_to_utf8(v_s_249_);
 v___x_252_ = l_Std_Internal_Parsec_ByteArray_skipBytes(v_utf8_251_, v_a_250_);
 lean_dec_ref(v_utf8_251_);
-if (lean_obj_tag(v___x_252_) == 0)
+if (lean_ptr_tag(v___x_252_) == 0)
 {
 lean_object* v_pos_253_; lean_object* v___x_255_; uint8_t v_isShared_256_; uint8_t v_isSharedCheck_261_; 
 v_pos_253_ = lean_ctor_get(v___x_252_, 0);

@@ -15,16 +15,29 @@ def expect (cond : Bool) (msg : String) : IO Unit :=
   let names := (RequestTarget.parse! "/?b=1&a&b=2&c=&a=3&%61").query.names.map toString
   expect (names == #["b", "a", "c", "%61"]) s!"names {names}"
 
--- A quadratic deduplication takes seconds here; a linear one, milliseconds.
+-- A linear cost is about the same for one long query as for 16 queries of a sixteenth of its length; a
+-- quadratic one is over 10 times higher. Comparing the two, and more than once, tolerates a slow or
+-- busy machine.
 #eval show IO Unit from do
   let n := 40000
-  let query := (List.range n).foldl (fun q i => q.insert s!"k{i}" "v") URI.Query.empty
-  let start ← IO.monoMsNow
-  let names ← IO.lazyPure fun _ => query.names
-  -- Checked before the clock is read again, so the names are computed in between.
-  expect (names.size == n) s!"{names.size} names"
-  let elapsed := (← IO.monoMsNow) - start
-  expect (elapsed < 2000) s!"Query.names took {elapsed} ms for {n} distinct names"
+  let queryOf (n : Nat) : URI.Query :=
+    (List.range n).foldl (fun q i => q.insert s!"k{i}" "v") URI.Query.empty
+  let time (query : URI.Query) (runs : Nat) : IO Nat := do
+    let start ← IO.monoNanosNow
+    for _ in [0:runs] do
+      let names ← IO.lazyPure fun _ => query.names
+      -- Checked before the clock is read again, so the names are computed in between.
+      expect (names.size == query.size) s!"{names.size} names"
+    return (← IO.monoNanosNow) - start
+  let short := queryOf (n / 16)
+  let long := queryOf n
+  let mut times := #[]
+  for _ in [0:5] do
+    let shortTime ← time short 16
+    let longTime ← time long 1
+    if longTime < 5 * shortTime then return
+    times := times.push (shortTime / 1000, longTime / 1000)
+  throw <| IO.userError s!"Query.names is not linear: 16 short and one long query took {times} µs"
 
 -- `String`-keyed lookups compare a name as it decodes, byte by byte without decoding it into a new
 -- string; this must agree with decoding and comparing.

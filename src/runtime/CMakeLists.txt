@@ -16,6 +16,12 @@ if(USE_MIMALLOC)
     # compiling with -fPIC unless told that no symbol will be interposed (clang's default)
     list(APPEND MIMALLOC_OPTS -fno-semantic-interposition)
   endif()
+  if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+    # Without this, a MinGW build runs mimalloc's process init twice, first from its TLS callback
+    # and for the second time from a constructor. The second run prints a stray newline to stderr.
+    # (clearly a double initialization isn't supposed to happen)
+    list(APPEND MIMALLOC_OPTS -DMI_MINGW_UCRT64=1)
+  endif()
 
   # One target per (mitigation level, TLS model) the build needs, each carrying its own
   # `target_compile_options`.
@@ -39,11 +45,11 @@ if(USE_MIMALLOC)
     list(APPEND MIMALLOC_LOCAL_EXEC_OPTS -ftls-model=local-exec)
   endif()
 
-  # Level 3 buys encoded free lists, which turn a stale reference-count operation on a freed object
+  # Level 4 buys encoded free lists, which turn a stale reference-count operation on a freed object
   # into a checked abort rather than silent heap corruption, and the padding it implies, which
-  # catches writes past an object. Level 4 adds only a double-free check that reports and continues.
+  # catches writes past an object.
   # a real archive rather than an object library: the link rule refers to it as `-lmimalloc_paranoid`
-  add_mimalloc_variant(mimalloc_paranoid STATIC 3 ${MIMALLOC_LOCAL_EXEC_OPTS})
+  add_mimalloc_variant(mimalloc_paranoid STATIC 4 ${MIMALLOC_LOCAL_EXEC_OPTS})
   # only `leanchecker-paranoid` consumes it, and that target is not built by default
   set_target_properties(
     mimalloc_paranoid
@@ -61,7 +67,6 @@ set(
   RUNTIME_OBJS
   debug.cpp
   thread.cpp
-  mpz.cpp
   utf8.cpp
   object.cpp
   apply.cpp
@@ -81,7 +86,6 @@ set(
   stack_overflow.cpp
   process.cpp
   object_ref.cpp
-  mpn.cpp
   mutex.cpp
   libuv.cpp
   uv/net_addr.cpp
@@ -122,6 +126,14 @@ if(USE_MIMALLOC)
   add_mimalloc_variant(mimalloc_local-exec OBJECT ${LEAN_MI_SECURE} ${MIMALLOC_LOCAL_EXEC_OPTS})
   target_link_libraries(leanrt_initial-exec PRIVATE mimalloc_initial-exec)
   target_link_libraries(leanrt PRIVATE mimalloc_local-exec)
+endif()
+# Optimize the runtime together with the Lean libraries when linking `libleanshared`
+if(LEAN_LTO)
+  separate_arguments(LEAN_LTO_CC_FLAGS_LIST UNIX_COMMAND "${LEAN_LTO_CC_FLAGS}")
+  target_compile_options(leanrt_initial-exec PRIVATE ${LEAN_LTO_CC_FLAGS_LIST})
+  if(USE_MIMALLOC)
+    target_compile_options(mimalloc_initial-exec PRIVATE ${LEAN_LTO_CC_FLAGS_LIST})
+  endif()
 endif()
 # We do not export Lean symbols when statically linking on Windows.
 if(CMAKE_SYSTEM_NAME MATCHES "Windows")

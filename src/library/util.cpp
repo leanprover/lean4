@@ -10,14 +10,6 @@ Author: Leonardo de Moura
 #include "library/constants.h"
 
 namespace lean {
-expr mk_unit(level const & l) {
-    return mk_constant(get_punit_name(), {l});
-}
-
-expr mk_unit_mk(level const & l) {
-    return mk_constant(get_punit_unit_name(), {l});
-}
-
 static expr * g_bool_true = nullptr;
 static expr * g_bool_false = nullptr;
 

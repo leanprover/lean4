@@ -227,7 +227,7 @@ theorem Lex.mono_left (hr : ∀ a b, r₁ a b → r₂ a b) (h : Lex r₁ s x y)
 theorem Lex.mono_right (hs : ∀ a b, s₁ a b → s₂ a b) (h : Lex r s₁ x y) : Lex r s₂ x y :=
   h.mono (fun _ _ => id) hs
 
-theorem lex_acc_inl (aca : Acc r a) : Acc (Lex r s) (inl a) := by
+theorem acc_lex_inl (aca : Acc r a) : Acc (Lex r s) (inl a) := by
   induction aca with
   | intro _ _ IH =>
     constructor
@@ -235,7 +235,7 @@ theorem lex_acc_inl (aca : Acc r a) : Acc (Lex r s) (inl a) := by
     cases h with
     | inl h' => exact IH _ h'
 
-theorem lex_acc_inr (aca : ∀ a, Acc (Lex r s) (inl a)) {b} (acb : Acc s b) :
+theorem acc_lex_inr (aca : ∀ a, Acc (Lex r s) (inl a)) {b} (acb : Acc s b) :
     Acc (Lex r s) (inr b) := by
   induction acb with
   | intro _ _ IH =>
@@ -245,9 +245,18 @@ theorem lex_acc_inr (aca : ∀ a, Acc (Lex r s) (inl a)) {b} (acb : Acc s b) :
     | inr h' => exact IH _ h'
     | sep => exact aca _
 
-theorem lex_wf (ha : WellFounded r) (hb : WellFounded s) : WellFounded (Lex r s) :=
-  have aca : ∀ a, Acc (Lex r s) (inl a) := fun a => lex_acc_inl (ha.apply a)
-  ⟨fun x => Sum.recOn x aca fun b => lex_acc_inr aca (hb.apply b)⟩
+theorem wellFounded_lex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (Lex r s) :=
+  have aca : ∀ a, Acc (Lex r s) (inl a) := fun a => acc_lex_inl (ha.acc a)
+  ⟨fun x => Sum.recOn x aca fun b => acc_lex_inr aca (hb.acc b)⟩
+
+@[deprecated acc_lex_inl (since := "2026-12-15")]
+abbrev lex_acc_inl := @acc_lex_inl
+
+@[deprecated acc_lex_inr (since := "2026-12-15")]
+abbrev lex_acc_inr := @acc_lex_inr
+
+@[deprecated wellFounded_lex (since := "2026-12-15")]
+abbrev lex_wf := @wellFounded_lex
 
 end Lex
 

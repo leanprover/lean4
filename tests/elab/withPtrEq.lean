@@ -3,9 +3,10 @@ import Lean.Expr
 
 /-!
 Tests the compiler's check of the types at which the safe `withPtrEq` is used: it must accept types
-whose values cannot contain types or type formers (which are erased at runtime), and reject all
-other types, including polymorphic uses. Also tests that accepted uses short-circuit on
-pointer-equal arguments. The unsoundness that the check rules out was the reason for #15252.
+whose values cannot contain types or type formers (which are erased at runtime) or functions (whose
+closures can capture erased values, #16939), and reject all other types, including polymorphic uses.
+Also tests that accepted uses short-circuit on pointer-equal arguments. The unsoundness that the
+check rules out was the reason for #15252.
 -/
 
 /-! ## Runtime behavior -/
@@ -71,10 +72,7 @@ def atNat (a b : Nat) : Bool := withPtrEq a b k fun _ => hk
 def atString (a b : String) : Bool := withPtrEq a b k fun _ => hk
 def atFloat (a b : Float) : Bool := withPtrEq a b k fun _ => hk
 def atArray (a b : Array (List (Option (Nat × Int)))) : Bool := withPtrEq a b k fun _ => hk
-def atThunk (a b : Thunk String) : Bool := withPtrEq a b k fun _ => hk
 def atTask (a b : Task Char) : Bool := withPtrEq a b k fun _ => hk
-def atFun (a b : Nat → String → Point) : Bool := withPtrEq a b k fun _ => hk
-def atFunOfType (a b : Type → Nat) : Bool := withPtrEq a b k fun _ => hk
 def atSubtype (a b : { n : Nat // n % 2 = 0 }) : Bool := withPtrEq a b k fun _ => hk
 def atQuot (a b : Quot (fun (x y : Nat) => x % 2 = y % 2)) : Bool := withPtrEq a b k fun _ => hk
 def atULift.{u} (a b : ULift.{u} Nat) : Bool := withPtrEq a b k fun _ => hk
@@ -92,6 +90,13 @@ def atTagged (β : Type) (a b : Tagged β) : Bool := withPtrEq a b k fun _ => hk
 
 /-- Fields whose type is a type variable of `Prop` are proofs. -/
 def atPSigma (q : Prop) (a b : PSigma fun (_ : q) => Nat) : Bool := withPtrEq a b k fun _ => hk
+
+/-- Proofs are fine even if their type is a function type. -/
+structure Bounded where
+  n : Nat
+  le : ∀ m, m < n → m < 100
+
+def atBounded (a b : Bounded) : Bool := withPtrEq a b k fun _ => hk
 
 /-- Type definitions are unfolded. -/
 def Tup : Nat → Type
@@ -135,7 +140,7 @@ error: failed to compile definition, `withPtrEq` cannot be used at type
   Prop
 because values of this type are erased at runtime.
 
-Note: `withPtrEq` is implemented by a pointer equality check, which is only correct if pointer-equal values are equal. This is not the case for values that contain types or type formers, since these are erased at runtime. Therefore, `withPtrEq` can only be used at types for which the compiler can check that their values do not contain types or type formers; in particular, it cannot be used polymorphically.
+Note: `withPtrEq` is implemented by a pointer equality check, which is only correct if pointer-equal values are equal. This is not the case for values that contain types or type formers, since these are erased at runtime, or functions, since closures can capture erased values. Therefore, `withPtrEq` can only be used at types for which the compiler can check that their values do not contain types, type formers or functions; in particular, it cannot be used polymorphically.
 
 Hint: In `unsafe` code, `withPtrEqUnsafe` can be used instead.
 -/
@@ -247,17 +252,155 @@ which are erased at runtime (in field `p` of constructor `Pred.mk`).
 #guard_msgs (substring := true) in
 def atPred (a b : Option Pred) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
+/-!
+## Functions
+
+Functions are rejected, since a closure can capture erased values: `evalAt True` and `evalAt False`
+are different functions, but they are the same object at runtime (#16939).
+-/
+
+def evalAt (P : Prop) : (Prop → Bool) → Bool :=
+  fun g => g P
+
+theorem evalAt_ne : evalAt True ≠ evalAt False := by
+  intro h
+  classical
+  have h1 := congrFun h (fun P => decide P)
+  simp [evalAt] at h1
+
+/-- info: true -/
+#guard_msgs in
+#eval unsafe withPtrEqUnsafe (evalAt True) (evalAt False) (fun _ => false)
+  (fun h => absurd h evalAt_ne)
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  (Prop → Bool) → Bool
+because values of this type are functions.
+
+Note: `withPtrEq` is implemented by a pointer equality check, which is only correct if pointer-equal values are equal. This is not the case for values that contain types or type formers, since these are erased at runtime, or functions, since closures can capture erased values. Therefore, `withPtrEq` can only be used at types for which the compiler can check that their values do not contain types, type formers or functions; in particular, it cannot be used polymorphically.
+
+Hint: In `unsafe` code, `withPtrEqUnsafe` can be used instead.
+-/
+#guard_msgs in
+def atEvalAt : Bool :=
+  withPtrEq (evalAt True) (evalAt False) (fun _ => false) (fun h => absurd h evalAt_ne)
+
+example : atEvalAt = false := rfl
+
+/-! The same use through a function that is polymorphic in the domain. -/
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  α → Bool
+because values of this type are functions.
+-/
+#guard_msgs (substring := true) in
+def atFunTypeVar {α : Type} (a b : α → Bool) (k : Unit → Bool) (h : a = b → k () = true) : Bool :=
+  withPtrEq a b k h
+
+/-! Function types are rejected regardless of their domain and codomain. -/
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Nat → String → Point
+because values of this type are functions.
+-/
+#guard_msgs (substring := true) in
+def atFun (a b : Nat → String → Point) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Unit → Nat
+because values of this type are functions.
+-/
+#guard_msgs (substring := true) in
+def atFunOfUnit (a b : Unit → Nat) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Type → Nat
+because values of this type are functions.
+-/
+#guard_msgs (substring := true) in
+def atFunOfType (a b : Type → Nat) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
   Nat → Packed
-because it contains values of type
-  Type
-which are erased at runtime (in field `ty` of constructor `Packed.mk`).
+because values of this type are functions.
 -/
 #guard_msgs (substring := true) in
 def atFunToType (a b : Nat → Packed) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
-/-! Polymorphic uses are rejected. -/
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  (n : Nat) → Fin (n + 1)
+because values of this type are functions.
+-/
+#guard_msgs (substring := true) in
+def atDepFun (a b : (n : Nat) → Fin (n + 1)) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/-! Function types are found by unfolding definitions. -/
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  StateM Nat String
+because values of this type are functions.
+-/
+#guard_msgs (substring := true) in
+def atStateM (a b : StateM Nat String) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/-! Functions in fields, which includes `Thunk`. -/
+
+structure Callback where
+  name : String
+  run : Nat → Nat
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Array Callback
+because it contains values of type
+  Nat → Nat
+which are functions (in field `run` of constructor `Callback.mk`).
+-/
+#guard_msgs (substring := true) in
+def atCallback (a b : Array Callback) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Thunk String
+because it contains values of type
+  Unit → String
+which are functions (in field `fn` of constructor `Thunk.mk`).
+-/
+#guard_msgs (substring := true) in
+def atThunk (a b : Thunk String) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  { f // f 0 = 0 }
+because it contains values of type
+  Nat → Nat
+which are functions (in field `val` of constructor `Subtype.mk`).
+-/
+#guard_msgs (substring := true) in
+def atSubtypeFun (a b : { f : Nat → Nat // f 0 = 0 }) : Bool :=
+  withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/-! Through the underlying type of a quotient. -/
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Squash (Nat → Nat)
+because it contains values of type
+  Nat → Nat
+which are functions.
+-/
+#guard_msgs (substring := true) in
+def atSquashFun (a b : Squash (Nat → Nat)) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+
+/-! ## Polymorphic uses -/
 
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
@@ -280,9 +423,7 @@ def atListTypeVar {α : Type} (a b : List α) : Bool := withPtrEq a b (fun _ => 
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
   (β : Type) → β → β
-because it contains values of type
-  β
-which cannot be checked since `β` is a type variable.
+because values of this type are functions.
 -/
 #guard_msgs (substring := true) in
 def atPolyFun (a b : (β : Type) → β → β) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
@@ -303,12 +444,12 @@ error: failed to compile definition, `withPtrEq` cannot be used at type
 def unapplied : {α : Type} → (a b : α) → (k : Unit → Bool) → (a = b → k () = true) → Bool :=
   withPtrEq
 
-/-! Types that do not reduce to an inductive type, a function type or a quotient are rejected. -/
+/-! Types that do not reduce to an inductive type or a quotient are rejected. -/
 
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
   Tup n
-because values of this type cannot be checked since the type does not reduce to an inductive type, a function type or a quotient.
+because values of this type cannot be checked since the type does not reduce to an inductive type or a quotient.
 -/
 #guard_msgs (substring := true) in
 def atTupVar (n : Nat) (a b : Tup n) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
@@ -318,7 +459,7 @@ error: failed to compile definition, `withPtrEq` cannot be used at type
   IO.Ref Nat
 because it contains values of type
   ST.RefPointed.type
-which cannot be checked since the type does not reduce to an inductive type, a function type or a quotient (in field `ref` of constructor `ST.Ref.mk`).
+which cannot be checked since the type does not reduce to an inductive type or a quotient (in field `ref` of constructor `ST.Ref.mk`).
 -/
 #guard_msgs (substring := true) in
 def atRef (a b : IO.Ref Nat) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
@@ -351,7 +492,7 @@ theorem projTrue_ne_projFalse : projTrue ≠ projFalse := by
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
   OpaqueProp.val
-because values of this type cannot be checked since the type does not reduce to an inductive type, a function type or a quotient.
+because values of this type cannot be checked since the type does not reduce to an inductive type or a quotient.
 -/
 #guard_msgs (substring := true) in
 def atOpaqueProj : Bool :=
@@ -378,7 +519,7 @@ theorem typeTrue_ne_typeFalse : typeTrue ≠ typeFalse := by
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
   OpaqueType
-because values of this type cannot be checked since the type does not reduce to an inductive type, a function type or a quotient.
+because values of this type cannot be checked since the type does not reduce to an inductive type or a quotient.
 -/
 #guard_msgs (substring := true) in
 def atOpaqueType : Bool :=
@@ -405,7 +546,7 @@ theorem nonemptyTrue_ne_nonemptyFalse : nonemptyTrue ≠ nonemptyFalse := by
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
   OpaqueNonempty.type
-because values of this type cannot be checked since the type does not reduce to an inductive type, a function type or a quotient.
+because values of this type cannot be checked since the type does not reduce to an inductive type or a quotient.
 -/
 #guard_msgs (substring := true) in
 def atOpaqueNonempty : Bool :=
@@ -428,7 +569,7 @@ structure Good where
   s : String
 
 structure Inner (α : Type) where
-  f : Nat → Option α
+  x : Nat × Option α
 
 inductive Middle (α : Type) where
   | leaf
@@ -439,21 +580,21 @@ structure Outer (α : Type) where
   middle : Middle α
 
 def OuterList (α : Type) := List (Outer α)
-abbrev OuterThunk (α : Type) := Thunk (OuterList α)
+abbrev OuterTask (α : Type) := Task (OuterList α)
 
-/-! Through an abbreviation, a definition, a builtin type, a nested inductive and a function. -/
+/-! Through an abbreviation, a definition, a builtin type and a nested inductive. -/
 
 /--
 error: failed to compile definition, `withPtrEq` cannot be used at type
-  OuterThunk Bad
+  OuterTask Bad
 because it contains values of type
   Prop
 which are erased at runtime (in field `p` of constructor `Bad.mk`).
 -/
 #guard_msgs (substring := true) in
-def atOuterThunk (a b : OuterThunk Bad) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+def atOuterTask (a b : OuterTask Bad) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
-def atOuterThunkOk (a b : OuterThunk Good) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+def atOuterTaskOk (a b : OuterTask Good) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
 def Twice (F : Type → Type) (α : Type) : Type := F (F α)
 def Pairs (α : Type) : Type := List (α × α)
@@ -470,7 +611,7 @@ which are erased at runtime (in field `fst` of constructor `Prod.mk`).
 #guard_msgs (substring := true) in
 def atTwice (a b : Twice Pairs (Nat → Prop)) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
-def atTwiceOk (a b : Twice Pairs (Nat → Fin 3)) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
+def atTwiceOk (a b : Twice Pairs (Nat × Fin 3)) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
 def Nest (base : Type) : Nat → Type
   | 0 => base
@@ -495,7 +636,7 @@ inductive Forest (α : Type) where
   | nil
   | cons (t : PTree α) (f : Forest α)
 inductive PTree (α : Type) where
-  | node (label : Nat) (data : Nat → α) (children : Forest α)
+  | node (label : Nat) (data : α) (children : Forest α)
 end
 
 /-! Through a mutual inductive type. -/
@@ -504,7 +645,7 @@ end
 error: failed to compile definition, `withPtrEq` cannot be used at type
   Forest Prop
 because it contains values of type
-  Nat → Prop
+  Prop
 which are erased at runtime (in field `data` of constructor `PTree.node`).
 -/
 #guard_msgs (substring := true) in
@@ -606,7 +747,7 @@ structure Dep where
 
 structure DepOk where
   n : Nat
-  xs : Fin n → String
+  xs : Vector String n
 
 /-! A field type that depends on an earlier field and therefore does not reduce. -/
 
@@ -615,7 +756,7 @@ error: failed to compile definition, `withPtrEq` cannot be used at type
   Option Dep
 because it contains values of type
   Tup n
-which cannot be checked since the type does not reduce to an inductive type, a function type or a quotient (in field `xs` of constructor `Dep.mk`).
+which cannot be checked since the type does not reduce to an inductive type or a quotient (in field `xs` of constructor `Dep.mk`).
 -/
 #guard_msgs (substring := true) in
 def atDep (a b : Option Dep) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
@@ -629,7 +770,7 @@ error: failed to compile definition, `withPtrEq` cannot be used at type
   Array (Option (String × IO.Ref Nat))
 because it contains values of type
   ST.RefPointed.type
-which cannot be checked since the type does not reduce to an inductive type, a function type or a quotient (in field `ref` of constructor `ST.Ref.mk`).
+which cannot be checked since the type does not reduce to an inductive type or a quotient (in field `ref` of constructor `ST.Ref.mk`).
 -/
 #guard_msgs (substring := true) in
 def atRefDeep (a b : Array (Option (String × IO.Ref Nat))) : Bool :=
@@ -638,14 +779,14 @@ def atRefDeep (a b : Array (Option (String × IO.Ref Nat))) : Bool :=
 structure L3 (α : Type) where
   z : List α
 structure L2 (α : Type) where
-  y : Nat → Option (L3 α)
+  y : Nat × Option (L3 α)
 structure L1 (α : Type) where
   x : Array (L2 α)
 
 structure P3 (α : Type) where
   z : List (Tagged α)
 structure P2 (α : Type) where
-  y : Nat → Option (P3 α)
+  y : Nat × Option (P3 α)
 structure P1 (α : Type) where
   x : Array (P2 α)
 
@@ -670,3 +811,18 @@ def atHashMap (a b : Std.HashMap String (Array (Option Float))) : Bool :=
 def atExpr (a b : Lean.Expr) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)
 
 end Deep
+
+/-! Unnamed constructor arguments are referred to by position. -/
+
+inductive Unnamed where
+  | mk : Nat → Prop → Unnamed
+
+/--
+error: failed to compile definition, `withPtrEq` cannot be used at type
+  Unnamed
+because it contains values of type
+  Prop
+which are erased at runtime (in field #2 of constructor `Unnamed.mk`).
+-/
+#guard_msgs (substring := true) in
+def atUnnamed (a b : Unnamed) : Bool := withPtrEq a b (fun _ => true) (fun _ => rfl)

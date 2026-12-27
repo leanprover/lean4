@@ -66,7 +66,7 @@ mutual
 
 partial def shouldExtractLetValue (isRoot : Bool) (v : LetValue .pure) : M Bool := do
   match v with
-  | .lit (.str _) => return true
+  | .lit (.str _) | .lit (.byteArray _) => return true
   | .lit (.nat v) =>
     -- The old compiler's implementation used the runtime's `is_scalar` function, which
     -- introduces a dependency on the architecture used by the compiler.

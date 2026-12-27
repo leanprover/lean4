@@ -418,7 +418,7 @@ def match_non_tail_induct
   {motive : Nat → Prop}
   (case1 : forall n, (IH : match n with | 0 => True | n+1 => motive n) → motive n)
   (n : Nat) : motive n :=
-  WellFounded.fix Nat.lt_wfRel.wf (fun n IH =>
+  WellFounded.fix Nat.wellFoundedRelation.wellFounded (fun n IH =>
     match n with
     | 0 => case1 0 True.intro
     | n+1 =>

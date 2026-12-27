@@ -43,10 +43,10 @@ LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instIteratorLoop___redArg_
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instIteratorLoop___redArg___lam__2(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instIteratorLoop___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instIteratorLoop(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation___redArg();
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___redArg();
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___redArg___boxed(lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instProductivenessRelation___redArg();
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instProductivenessRelation___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instProductivenessRelation(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -88,7 +88,7 @@ return v_res_16_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_ctorElim___redArg(lean_object* v_t_17_, lean_object* v_k_18_){
 _start:
 {
-if (lean_obj_tag(v_t_17_) == 0)
+if (lean_ptr_tag(v_t_17_) == 0)
 {
 lean_object* v_a_19_; lean_object* v_a_20_; lean_object* v___x_21_; 
 v_a_19_ = lean_ctor_get(v_t_17_, 0);
@@ -444,7 +444,7 @@ return v___x_156_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instIterator___redArg___lam__2(lean_object* v_toPure_157_, lean_object* v_inst_158_, lean_object* v_toBind_159_, lean_object* v_inst_160_, lean_object* v___f_161_, lean_object* v_x_162_){
 _start:
 {
-if (lean_obj_tag(v_x_162_) == 0)
+if (lean_ptr_tag(v_x_162_) == 0)
 {
 lean_object* v_a_163_; lean_object* v_a_164_; lean_object* v___f_165_; lean_object* v___x_166_; lean_object* v___x_167_; 
 lean_dec(v___f_161_);
@@ -524,7 +524,7 @@ return v___f_190_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instIteratorLoop___redArg___lam__0(lean_object* v_toPure_191_, lean_object* v_recur_192_, lean_object* v_it_193_, lean_object* v_____do__lift_194_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_194_) == 0)
+if (lean_ptr_tag(v_____do__lift_194_) == 0)
 {
 lean_object* v_a_195_; lean_object* v___x_196_; 
 lean_dec_ref(v_it_193_);
@@ -610,7 +610,7 @@ lean_closure_set(v___f_227_, 1, v_recur_223_);
 lean_closure_set(v___f_227_, 2, v___y_215_);
 lean_closure_set(v___f_227_, 3, v_acc_221_);
 lean_closure_set(v___f_227_, 4, v_toBind_216_);
-if (lean_obj_tag(v_it_220_) == 0)
+if (lean_ptr_tag(v_it_220_) == 0)
 {
 lean_object* v_a_228_; lean_object* v_a_229_; lean_object* v___f_230_; lean_object* v___x_231_; lean_object* v___x_232_; lean_object* v___x_233_; 
 lean_dec(v_inst_219_);
@@ -691,7 +691,7 @@ lean_closure_set(v___f_268_, 3, v_inst_267_);
 return v___f_268_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation___redArg(){
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___redArg(){
 _start:
 {
 lean_object* v___x_270_; 
@@ -699,15 +699,15 @@ v___x_270_ = lean_box(0);
 return v___x_270_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation___redArg___boxed(lean_object* v___dummy_271_){
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___redArg___boxed(lean_object* v___dummy_271_){
 _start:
 {
 lean_object* v_res_272_; 
-v_res_272_ = l_Std_Iterators_Types_Append_instFinitenessRelation___redArg();
+v_res_272_ = l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___redArg();
 return v_res_272_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation(lean_object* v_00_u03b1_u2081_273_, lean_object* v_00_u03b1_u2082_274_, lean_object* v_m_275_, lean_object* v_00_u03b2_276_, lean_object* v_inst_277_, lean_object* v_inst_278_, lean_object* v_inst_279_, lean_object* v_inst_280_, lean_object* v_inst_281_){
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation(lean_object* v_00_u03b1_u2081_273_, lean_object* v_00_u03b1_u2082_274_, lean_object* v_m_275_, lean_object* v_00_u03b2_276_, lean_object* v_inst_277_, lean_object* v_inst_278_, lean_object* v_inst_279_, lean_object* v_inst_280_, lean_object* v_inst_281_){
 _start:
 {
 lean_object* v___x_282_; 
@@ -715,11 +715,11 @@ v___x_282_ = lean_box(0);
 return v___x_282_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Iterators_Types_Append_instFinitenessRelation___boxed(lean_object* v_00_u03b1_u2081_283_, lean_object* v_00_u03b1_u2082_284_, lean_object* v_m_285_, lean_object* v_00_u03b2_286_, lean_object* v_inst_287_, lean_object* v_inst_288_, lean_object* v_inst_289_, lean_object* v_inst_290_, lean_object* v_inst_291_){
+LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation___boxed(lean_object* v_00_u03b1_u2081_283_, lean_object* v_00_u03b1_u2082_284_, lean_object* v_m_285_, lean_object* v_00_u03b2_286_, lean_object* v_inst_287_, lean_object* v_inst_288_, lean_object* v_inst_289_, lean_object* v_inst_290_, lean_object* v_inst_291_){
 _start:
 {
 lean_object* v_res_292_; 
-v_res_292_ = l_Std_Iterators_Types_Append_instFinitenessRelation(v_00_u03b1_u2081_283_, v_00_u03b1_u2082_284_, v_m_285_, v_00_u03b2_286_, v_inst_287_, v_inst_288_, v_inst_289_, v_inst_290_, v_inst_291_);
+v_res_292_ = l___private_Init_Data_Iterators_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instFinitenessRelation(v_00_u03b1_u2081_283_, v_00_u03b1_u2082_284_, v_m_285_, v_00_u03b2_286_, v_inst_287_, v_inst_288_, v_inst_289_, v_inst_290_, v_inst_291_);
 lean_dec(v_inst_289_);
 lean_dec(v_inst_288_);
 lean_dec_ref(v_inst_287_);

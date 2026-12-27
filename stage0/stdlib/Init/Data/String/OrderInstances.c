@@ -308,7 +308,6 @@ static const lean_string_object l_String_Internal___aux__Init__Data__String__Ord
 static const lean_object* l_String_Internal___aux__Init__Data__String__OrderInstances______macroRules__String__Internal__tacticOrder__1___closed__91 = (const lean_object*)&l_String_Internal___aux__Init__Data__String__OrderInstances______macroRules__String__Internal__tacticOrder__1___closed__91_value;
 LEAN_EXPORT lean_object* l_String_Internal___aux__Init__Data__String__OrderInstances______macroRules__String__Internal__tacticOrder__1(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_Internal___aux__Init__Data__String__OrderInstances______macroRules__String__Internal__tacticOrder__1___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_String_Pos_Raw_instTransLe;
 LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__0___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__1(lean_object*, lean_object*);
@@ -332,15 +331,7 @@ static lean_object* l_String_Pos_Raw_instLinearOrderPackage___closed__7;
 static lean_once_cell_t l_String_Pos_Raw_instLinearOrderPackage___closed__8_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_String_Pos_Raw_instLinearOrderPackage___closed__8;
 LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage;
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe___redArg();
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe(lean_object*);
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_String_Pos_instLinearOrderPackage(lean_object*);
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe___redArg();
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe(lean_object*);
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_String_Slice_Pos_instLinearOrderPackage(lean_object*);
 static lean_object* _init_l_String_Internal___aux__Init__Data__String__OrderInstances______macroRules__String__Internal__tacticOrder__1___closed__12(void){
 _start:
@@ -662,266 +653,192 @@ lean_dec_ref(v_a_382_);
 return v_res_384_;
 }
 }
-static lean_object* _init_l_String_Pos_Raw_instTransLe(void){
+LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__0(lean_object* v_a_385_, lean_object* v_b_386_){
 _start:
 {
-lean_object* v___x_385_; 
-v___x_385_ = lean_box(0);
-return v___x_385_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__0(lean_object* v_a_386_, lean_object* v_b_387_){
-_start:
+uint8_t v___x_387_; 
+v___x_387_ = lean_nat_dec_le(v_a_385_, v_b_386_);
+if (v___x_387_ == 0)
 {
-uint8_t v___x_388_; 
-v___x_388_ = lean_nat_dec_le(v_a_386_, v_b_387_);
-if (v___x_388_ == 0)
-{
-lean_inc(v_b_387_);
-return v_b_387_;
+lean_inc(v_b_386_);
+return v_b_386_;
 }
 else
 {
-lean_inc(v_a_386_);
-return v_a_386_;
+lean_inc(v_a_385_);
+return v_a_385_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__0___boxed(lean_object* v_a_389_, lean_object* v_b_390_){
+LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__0___boxed(lean_object* v_a_388_, lean_object* v_b_389_){
 _start:
 {
-lean_object* v_res_391_; 
-v_res_391_ = l_String_Pos_Raw_instLinearOrderPackage___lam__0(v_a_389_, v_b_390_);
-lean_dec(v_b_390_);
-lean_dec(v_a_389_);
-return v_res_391_;
+lean_object* v_res_390_; 
+v_res_390_ = l_String_Pos_Raw_instLinearOrderPackage___lam__0(v_a_388_, v_b_389_);
+lean_dec(v_b_389_);
+lean_dec(v_a_388_);
+return v_res_390_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__1(lean_object* v_a_392_, lean_object* v_b_393_){
+LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__1(lean_object* v_a_391_, lean_object* v_b_392_){
 _start:
 {
-uint8_t v___x_394_; 
-v___x_394_ = lean_nat_dec_le(v_b_393_, v_a_392_);
-if (v___x_394_ == 0)
+uint8_t v___x_393_; 
+v___x_393_ = lean_nat_dec_le(v_b_392_, v_a_391_);
+if (v___x_393_ == 0)
 {
-lean_inc(v_b_393_);
-return v_b_393_;
+lean_inc(v_b_392_);
+return v_b_392_;
 }
 else
 {
-lean_inc(v_a_392_);
-return v_a_392_;
+lean_inc(v_a_391_);
+return v_a_391_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__1___boxed(lean_object* v_a_395_, lean_object* v_b_396_){
+LEAN_EXPORT lean_object* l_String_Pos_Raw_instLinearOrderPackage___lam__1___boxed(lean_object* v_a_394_, lean_object* v_b_395_){
 _start:
 {
-lean_object* v_res_397_; 
-v_res_397_ = l_String_Pos_Raw_instLinearOrderPackage___lam__1(v_a_395_, v_b_396_);
-lean_dec(v_b_396_);
-lean_dec(v_a_395_);
-return v_res_397_;
+lean_object* v_res_396_; 
+v_res_396_ = l_String_Pos_Raw_instLinearOrderPackage___lam__1(v_a_394_, v_b_395_);
+lean_dec(v_b_395_);
+lean_dec(v_a_394_);
+return v_res_396_;
 }
 }
 static lean_object* _init_l_String_Pos_Raw_instLinearOrderPackage___closed__3(void){
 _start:
 {
-lean_object* v___x_401_; lean_object* v___f_402_; 
-v___x_401_ = lean_alloc_closure((void*)(l_instDecidableEqRaw___boxed), 2, 0);
-v___f_402_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_402_, 0, v___x_401_);
-return v___f_402_;
+lean_object* v___x_400_; lean_object* v___f_401_; 
+v___x_400_ = lean_alloc_closure((void*)(l_instDecidableEqRaw___boxed), 2, 0);
+v___f_401_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_401_, 0, v___x_400_);
+return v___f_401_;
 }
 }
 static lean_object* _init_l_String_Pos_Raw_instLinearOrderPackage___closed__6(void){
 _start:
 {
-lean_object* v___x_406_; lean_object* v_this_407_; lean_object* v___f_408_; lean_object* v_this_409_; lean_object* v_this_410_; lean_object* v___x_411_; 
-v___x_406_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__4));
-v_this_407_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__2));
-v___f_408_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__3, &l_String_Pos_Raw_instLinearOrderPackage___closed__3_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__3);
+lean_object* v___x_405_; lean_object* v_this_406_; lean_object* v___f_407_; lean_object* v_this_408_; lean_object* v_this_409_; lean_object* v___x_410_; 
+v___x_405_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__4));
+v_this_406_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__2));
+v___f_407_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__3, &l_String_Pos_Raw_instLinearOrderPackage___closed__3_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__3);
+v_this_408_ = lean_box(0);
 v_this_409_ = lean_box(0);
-v_this_410_ = lean_box(0);
-v___x_411_ = lean_alloc_ctor(0, 5, 0);
-lean_ctor_set(v___x_411_, 0, v_this_410_);
-lean_ctor_set(v___x_411_, 1, v_this_409_);
-lean_ctor_set(v___x_411_, 2, v___f_408_);
-lean_ctor_set(v___x_411_, 3, v_this_407_);
-lean_ctor_set(v___x_411_, 4, v___x_406_);
-return v___x_411_;
+v___x_410_ = lean_alloc_ctor(0, 5, 0);
+lean_ctor_set(v___x_410_, 0, v_this_409_);
+lean_ctor_set(v___x_410_, 1, v_this_408_);
+lean_ctor_set(v___x_410_, 2, v___f_407_);
+lean_ctor_set(v___x_410_, 3, v_this_406_);
+lean_ctor_set(v___x_410_, 4, v___x_405_);
+return v___x_410_;
 }
 }
 static lean_object* _init_l_String_Pos_Raw_instLinearOrderPackage___closed__7(void){
 _start:
 {
-lean_object* v___f_412_; lean_object* v___x_413_; lean_object* v___x_414_; 
-v___f_412_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__5));
-v___x_413_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__6, &l_String_Pos_Raw_instLinearOrderPackage___closed__6_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__6);
-v___x_414_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_414_, 0, v___x_413_);
-lean_ctor_set(v___x_414_, 1, v___f_412_);
-return v___x_414_;
+lean_object* v___f_411_; lean_object* v___x_412_; lean_object* v___x_413_; 
+v___f_411_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__5));
+v___x_412_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__6, &l_String_Pos_Raw_instLinearOrderPackage___closed__6_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__6);
+v___x_413_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_413_, 0, v___x_412_);
+lean_ctor_set(v___x_413_, 1, v___f_411_);
+return v___x_413_;
 }
 }
 static lean_object* _init_l_String_Pos_Raw_instLinearOrderPackage___closed__8(void){
 _start:
 {
-lean_object* v___f_415_; lean_object* v___f_416_; lean_object* v___x_417_; lean_object* v___x_418_; 
-v___f_415_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__1));
-v___f_416_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__0));
-v___x_417_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__7, &l_String_Pos_Raw_instLinearOrderPackage___closed__7_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__7);
-v___x_418_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_418_, 0, v___x_417_);
-lean_ctor_set(v___x_418_, 1, v___f_416_);
-lean_ctor_set(v___x_418_, 2, v___f_415_);
-return v___x_418_;
+lean_object* v___f_414_; lean_object* v___f_415_; lean_object* v___x_416_; lean_object* v___x_417_; 
+v___f_414_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__1));
+v___f_415_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__0));
+v___x_416_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__7, &l_String_Pos_Raw_instLinearOrderPackage___closed__7_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__7);
+v___x_417_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_417_, 0, v___x_416_);
+lean_ctor_set(v___x_417_, 1, v___f_415_);
+lean_ctor_set(v___x_417_, 2, v___f_414_);
+return v___x_417_;
 }
 }
 static lean_object* _init_l_String_Pos_Raw_instLinearOrderPackage(void){
 _start:
 {
-lean_object* v___x_419_; 
-v___x_419_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__8, &l_String_Pos_Raw_instLinearOrderPackage___closed__8_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__8);
-return v___x_419_;
+lean_object* v___x_418_; 
+v___x_418_ = lean_obj_once(&l_String_Pos_Raw_instLinearOrderPackage___closed__8, &l_String_Pos_Raw_instLinearOrderPackage___closed__8_once, _init_l_String_Pos_Raw_instLinearOrderPackage___closed__8);
+return v___x_418_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe___redArg(){
+LEAN_EXPORT lean_object* l_String_Pos_instLinearOrderPackage(lean_object* v_s_419_){
 _start:
 {
-lean_object* v___x_421_; 
-v___x_421_ = lean_box(0);
-return v___x_421_;
+lean_object* v___f_420_; lean_object* v___f_421_; lean_object* v_this_422_; lean_object* v_this_423_; lean_object* v_this_424_; lean_object* v___x_425_; lean_object* v___f_426_; lean_object* v___x_427_; lean_object* v___f_428_; lean_object* v___x_429_; lean_object* v___x_430_; lean_object* v___x_431_; 
+v___f_420_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__0));
+v___f_421_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__1));
+v_this_422_ = lean_box(0);
+lean_inc_ref_n(v_s_419_, 2);
+v_this_423_ = lean_alloc_closure((void*)(l_String_instDecidableLePos___boxed), 3, 1);
+lean_closure_set(v_this_423_, 0, v_s_419_);
+v_this_424_ = lean_box(0);
+v___x_425_ = lean_alloc_closure((void*)(l_String_instDecidableEqPos___boxed), 3, 1);
+lean_closure_set(v___x_425_, 0, v_s_419_);
+v___f_426_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_426_, 0, v___x_425_);
+v___x_427_ = lean_alloc_closure((void*)(l_String_instDecidableLtPos___boxed), 3, 1);
+lean_closure_set(v___x_427_, 0, v_s_419_);
+lean_inc_ref(v_this_423_);
+v___f_428_ = lean_alloc_closure((void*)(l_Std_FactoryInstances_instOrdOfDecidableLE___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_428_, 0, v_this_423_);
+v___x_429_ = lean_alloc_ctor(0, 5, 0);
+lean_ctor_set(v___x_429_, 0, v_this_422_);
+lean_ctor_set(v___x_429_, 1, v_this_424_);
+lean_ctor_set(v___x_429_, 2, v___f_426_);
+lean_ctor_set(v___x_429_, 3, v_this_423_);
+lean_ctor_set(v___x_429_, 4, v___x_427_);
+v___x_430_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_430_, 0, v___x_429_);
+lean_ctor_set(v___x_430_, 1, v___f_428_);
+v___x_431_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_431_, 0, v___x_430_);
+lean_ctor_set(v___x_431_, 1, v___f_420_);
+lean_ctor_set(v___x_431_, 2, v___f_421_);
+return v___x_431_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe___redArg___boxed(lean_object* v___dummy_422_){
+LEAN_EXPORT lean_object* l_String_Slice_Pos_instLinearOrderPackage(lean_object* v_s_432_){
 _start:
 {
-lean_object* v_res_423_; 
-v_res_423_ = l_String_Pos_instTransLe___redArg();
-return v_res_423_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe(lean_object* v_s_424_){
-_start:
-{
-lean_object* v___x_425_; 
-v___x_425_ = lean_box(0);
-return v___x_425_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Pos_instTransLe___boxed(lean_object* v_s_426_){
-_start:
-{
-lean_object* v_res_427_; 
-v_res_427_ = l_String_Pos_instTransLe(v_s_426_);
-lean_dec_ref(v_s_426_);
-return v_res_427_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Pos_instLinearOrderPackage(lean_object* v_s_428_){
-_start:
-{
-lean_object* v___f_429_; lean_object* v___f_430_; lean_object* v_this_431_; lean_object* v_this_432_; lean_object* v_this_433_; lean_object* v___x_434_; lean_object* v___f_435_; lean_object* v___x_436_; lean_object* v___f_437_; lean_object* v___x_438_; lean_object* v___x_439_; lean_object* v___x_440_; 
-v___f_429_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__0));
-v___f_430_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__1));
-v_this_431_ = lean_box(0);
-lean_inc_ref_n(v_s_428_, 2);
-v_this_432_ = lean_alloc_closure((void*)(l_String_instDecidableLePos___boxed), 3, 1);
-lean_closure_set(v_this_432_, 0, v_s_428_);
-v_this_433_ = lean_box(0);
-v___x_434_ = lean_alloc_closure((void*)(l_String_instDecidableEqPos___boxed), 3, 1);
-lean_closure_set(v___x_434_, 0, v_s_428_);
-v___f_435_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_435_, 0, v___x_434_);
-v___x_436_ = lean_alloc_closure((void*)(l_String_instDecidableLtPos___boxed), 3, 1);
-lean_closure_set(v___x_436_, 0, v_s_428_);
-lean_inc_ref(v_this_432_);
-v___f_437_ = lean_alloc_closure((void*)(l_Std_FactoryInstances_instOrdOfDecidableLE___redArg___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_437_, 0, v_this_432_);
-v___x_438_ = lean_alloc_ctor(0, 5, 0);
-lean_ctor_set(v___x_438_, 0, v_this_431_);
-lean_ctor_set(v___x_438_, 1, v_this_433_);
-lean_ctor_set(v___x_438_, 2, v___f_435_);
-lean_ctor_set(v___x_438_, 3, v_this_432_);
-lean_ctor_set(v___x_438_, 4, v___x_436_);
-v___x_439_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_439_, 0, v___x_438_);
-lean_ctor_set(v___x_439_, 1, v___f_437_);
-v___x_440_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_440_, 0, v___x_439_);
-lean_ctor_set(v___x_440_, 1, v___f_429_);
-lean_ctor_set(v___x_440_, 2, v___f_430_);
-return v___x_440_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe___redArg(){
-_start:
-{
-lean_object* v___x_442_; 
-v___x_442_ = lean_box(0);
-return v___x_442_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe___redArg___boxed(lean_object* v___dummy_443_){
-_start:
-{
-lean_object* v_res_444_; 
-v_res_444_ = l_String_Slice_Pos_instTransLe___redArg();
-return v_res_444_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe(lean_object* v_s_445_){
-_start:
-{
-lean_object* v___x_446_; 
-v___x_446_ = lean_box(0);
-return v___x_446_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instTransLe___boxed(lean_object* v_s_447_){
-_start:
-{
-lean_object* v_res_448_; 
-v_res_448_ = l_String_Slice_Pos_instTransLe(v_s_447_);
-lean_dec_ref(v_s_447_);
-return v_res_448_;
-}
-}
-LEAN_EXPORT lean_object* l_String_Slice_Pos_instLinearOrderPackage(lean_object* v_s_449_){
-_start:
-{
-lean_object* v___f_450_; lean_object* v___f_451_; lean_object* v_this_452_; lean_object* v_this_453_; lean_object* v_this_454_; lean_object* v___x_455_; lean_object* v___f_456_; lean_object* v___x_457_; lean_object* v___f_458_; lean_object* v___x_459_; lean_object* v___x_460_; lean_object* v___x_461_; 
-v___f_450_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__0));
-v___f_451_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__1));
-v_this_452_ = lean_box(0);
-lean_inc_ref_n(v_s_449_, 2);
-v_this_453_ = lean_alloc_closure((void*)(l_String_instDecidableLePos__1___boxed), 3, 1);
-lean_closure_set(v_this_453_, 0, v_s_449_);
-v_this_454_ = lean_box(0);
-v___x_455_ = lean_alloc_closure((void*)(l_String_Slice_instDecidableEqPos___boxed), 3, 1);
-lean_closure_set(v___x_455_, 0, v_s_449_);
-v___f_456_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_456_, 0, v___x_455_);
-v___x_457_ = lean_alloc_closure((void*)(l_String_instDecidableLtPos__1___boxed), 3, 1);
-lean_closure_set(v___x_457_, 0, v_s_449_);
-lean_inc_ref(v_this_453_);
-v___f_458_ = lean_alloc_closure((void*)(l_Std_FactoryInstances_instOrdOfDecidableLE___redArg___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_458_, 0, v_this_453_);
-v___x_459_ = lean_alloc_ctor(0, 5, 0);
-lean_ctor_set(v___x_459_, 0, v_this_452_);
-lean_ctor_set(v___x_459_, 1, v_this_454_);
-lean_ctor_set(v___x_459_, 2, v___f_456_);
-lean_ctor_set(v___x_459_, 3, v_this_453_);
-lean_ctor_set(v___x_459_, 4, v___x_457_);
-v___x_460_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_460_, 0, v___x_459_);
-lean_ctor_set(v___x_460_, 1, v___f_458_);
-v___x_461_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_461_, 0, v___x_460_);
-lean_ctor_set(v___x_461_, 1, v___f_450_);
-lean_ctor_set(v___x_461_, 2, v___f_451_);
-return v___x_461_;
+lean_object* v___f_433_; lean_object* v___f_434_; lean_object* v_this_435_; lean_object* v_this_436_; lean_object* v_this_437_; lean_object* v___x_438_; lean_object* v___f_439_; lean_object* v___x_440_; lean_object* v___f_441_; lean_object* v___x_442_; lean_object* v___x_443_; lean_object* v___x_444_; 
+v___f_433_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__0));
+v___f_434_ = ((lean_object*)(l_String_Pos_Raw_instLinearOrderPackage___closed__1));
+v_this_435_ = lean_box(0);
+lean_inc_ref_n(v_s_432_, 2);
+v_this_436_ = lean_alloc_closure((void*)(l_String_instDecidableLePos__1___boxed), 3, 1);
+lean_closure_set(v_this_436_, 0, v_s_432_);
+v_this_437_ = lean_box(0);
+v___x_438_ = lean_alloc_closure((void*)(l_String_Slice_instDecidableEqPos___boxed), 3, 1);
+lean_closure_set(v___x_438_, 0, v_s_432_);
+v___f_439_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_439_, 0, v___x_438_);
+v___x_440_ = lean_alloc_closure((void*)(l_String_instDecidableLtPos__1___boxed), 3, 1);
+lean_closure_set(v___x_440_, 0, v_s_432_);
+lean_inc_ref(v_this_436_);
+v___f_441_ = lean_alloc_closure((void*)(l_Std_FactoryInstances_instOrdOfDecidableLE___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_441_, 0, v_this_436_);
+v___x_442_ = lean_alloc_ctor(0, 5, 0);
+lean_ctor_set(v___x_442_, 0, v_this_435_);
+lean_ctor_set(v___x_442_, 1, v_this_437_);
+lean_ctor_set(v___x_442_, 2, v___f_439_);
+lean_ctor_set(v___x_442_, 3, v_this_436_);
+lean_ctor_set(v___x_442_, 4, v___x_440_);
+v___x_443_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_443_, 0, v___x_442_);
+lean_ctor_set(v___x_443_, 1, v___f_441_);
+v___x_444_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_444_, 0, v___x_443_);
+lean_ctor_set(v___x_444_, 1, v___f_433_);
+lean_ctor_set(v___x_444_, 2, v___f_434_);
+return v___x_444_;
 }
 }
 lean_object* runtime_initialize_Init_Data_String_Defs(uint8_t builtin);
@@ -955,7 +872,6 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Order_PackageFactories(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-l_String_Pos_Raw_instTransLe = _init_l_String_Pos_Raw_instTransLe();
 l_String_Pos_Raw_instLinearOrderPackage = _init_l_String_Pos_Raw_instLinearOrderPackage();
 lean_mark_persistent(l_String_Pos_Raw_instLinearOrderPackage);
 return lean_io_result_mk_ok(lean_box(0));

@@ -13,17 +13,33 @@ Author: Leonardo de Moura
 
 namespace lean {
 
+/* Why the traversals here and `replace_rec_fn` can use `borrowed_replace_cache`.
+   The input root keeps the keys alive. For the values, the key property of top-down
+   replacement is that we decide whether to replace a node before visiting its children.
+   If we replace it, we never visit its children. Otherwise we keep every child result.
+
+   For example, when visiting `f a`, the local `new_f` owns the result for `f` while we
+   visit `a`. A cache hit in `a` takes its own reference. Then `update_app` either builds
+   a new application that owns both results or reuses the original application, in which
+   case both results are pointer-identical to its children. The same argument applies
+   at each parent, so every cached result stays alive through the last possible lookup.
+
+   This argument would fail if we reduced the application after visiting the children.
+   For example, reducing `(fun _ => 42) a` can discard the only reference to the result
+   for `a` while a later lookup is still possible. Such traversals need an owning cache. */
+
 expr replace(expr const & e, std::function<optional<expr>(expr const &, unsigned)> const & f, bool use_cache) {
     return replace_tpl(e, f, use_cache);
 }
 
 class replace_fn {
-    replace_cache m_cache;
+    borrowed_replace_cache m_cache;
     lean_object * m_f;
 
-    expr save_result(expr const & e, expr const & r, bool shared) {
+    // See `replace_rec_fn::save_result` for why `insert_new` is safe here.
+    expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert_new(e.raw(), 0, r);
         return r;
     }
 
@@ -34,14 +50,17 @@ class replace_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, shared);
+    }
 
+    expr visit(expr const & e, bool shared) {
         lean_inc(e.raw());
         lean_inc_ref(m_f);
         lean_object * r = lean_apply_1(m_f, e.raw());
         if (!lean_is_scalar(r)) {
             expr e_new(lean_ctor_get(r, 0), true);
             lean_dec_ref(r);
-            return save_result(e, e_new, shared);
+            return save_result(e, std::move(e_new), shared);
         }
 
         switch (e.kind()) {
@@ -49,35 +68,33 @@ class replace_fn {
         case expr_kind::BVar:  case expr_kind::Lit:
         case expr_kind::MVar:  case expr_kind::FVar:
             return save_result(e, e, shared);
-        case expr_kind::MData: {
-            expr new_e = apply(mdata_expr(e));
-            return save_result(e, update_mdata(e, new_e), shared);
-        }
-        case expr_kind::Proj: {
-            expr new_e = apply(proj_expr(e));
-            return save_result(e, update_proj(e, new_e), shared);
-        }
+        case expr_kind::MData:
+            return save_result(e, update_mdata(e, apply(mdata_expr(e))), shared);
+        case expr_kind::Proj:
+            return save_result(e, update_proj(e, apply(proj_expr(e))), shared);
         case expr_kind::App: {
             expr new_f = apply(app_fn(e));
             expr new_a = apply(app_arg(e));
-            return save_result(e, update_app(e, new_f, new_a), shared);
+            return save_result(e, update_app(e, std::move(new_f), std::move(new_a)), shared);
         }
         case expr_kind::Pi: case expr_kind::Lambda: {
             expr new_d = apply(binding_domain(e));
             expr new_b = apply(binding_body(e));
-            return save_result(e, update_binding(e, new_d, new_b), shared);
+            return save_result(e, update_binding(e, std::move(new_d), std::move(new_b)), shared);
         }
         case expr_kind::Let: {
             expr new_t = apply(let_type(e));
             expr new_v = apply(let_value(e));
             expr new_b = apply(let_body(e));
-            return save_result(e, update_let(e, new_t, new_v, new_b), shared);
+            return save_result(e, update_let(e, std::move(new_t), std::move(new_v), std::move(new_b)), shared);
         }}
         lean_unreachable();
     }
 public:
     replace_fn(lean_object * f):m_f(f) {}
-    expr operator()(expr const & e) { return apply(e); }
+    /* `&&` guards against reusing a named visitor for a second root. Once the first
+       input or result is released, the cache may contain dangling pointers. */
+    expr operator()(expr const & e) && { return visit(e, false); }
 };
 
 extern "C" LEAN_EXPORT obj_res lean_replace_expr(b_obj_arg f, b_obj_arg e) {
@@ -85,19 +102,20 @@ extern "C" LEAN_EXPORT obj_res lean_replace_expr(b_obj_arg f, b_obj_arg e) {
     return r.steal();
 }
 
-extern "C" object * lean_level_instantiate_params(obj_arg u, obj_arg ps, obj_arg us);
+extern "C" object * lean_level_instantiate_params(obj_arg u, b_obj_arg ps, b_obj_arg us);
 
 /* `Expr.instantiateLevelParams`: `replace_fn` with `Expr.instantiateLevelParamsCore.replaceFn`
    inlined, so that the traversal and the result are the same as with `Expr.replace`. Levels are
    instantiated by `Level.instantiateParams`. */
 class instantiate_level_params_fn {
-    replace_cache m_cache;
+    borrowed_replace_cache m_cache;
     b_obj_arg m_ps;
     b_obj_arg m_us;
 
-    expr save_result(expr const & e, expr const & r, bool shared) {
+    // See `replace_rec_fn::save_result` for why `insert_new` is safe here.
+    expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert_new(e.raw(), 0, r);
         return r;
     }
 
@@ -117,25 +135,30 @@ class instantiate_level_params_fn {
             }
             return l;
         }
-        lean_inc(m_ps);
-        lean_inc(m_us);
         return level(lean_level_instantiate_params(l.to_obj_arg(), m_ps, m_us));
     }
 
+    // Both lists live as long as the input and output expressions, respectively.
+    lean_object * m_last_levels = nullptr;
+    lean_object * m_last_result = nullptr;
+
     // Keep the level buffer out of the recursive traversal's stack frame.
     __attribute__((noinline))
-    expr instantiate_const(expr const & e) {
-        buffer<level> new_ls;
-        bool same = true;
-        for (level const & l : const_levels(e)) {
-            level new_l = instantiate(l);
-            same = same && is_eqp(new_l, l);
-            new_ls.push_back(new_l);
-        }
-        return same ? e : mk_constant(const_name(e), levels(new_ls));
+    levels instantiate_levels(levels const & ls) {
+        return map_reuse(ls, [&](level const & l) { return instantiate(l); });
     }
 
-    expr apply(expr const & e) {
+    expr instantiate_const(expr const & e) {
+        levels const & ls = const_levels(e);
+        if (ls.raw() == m_last_levels)
+            return update_const(e, levels(m_last_result, true));
+        levels r = instantiate_levels(ls);
+        m_last_levels = ls.raw();
+        m_last_result = r.raw();
+        return update_const(e, std::move(r));
+    }
+
+    LEAN_ALWAYS_INLINE expr apply(expr const & e) {
         // cheaper than consulting the cache
         if (!has_param_univ(e))
             return e;
@@ -146,51 +169,52 @@ class instantiate_level_params_fn {
                 return expr(r, true);
             shared = true;
         }
+        return visit(e, shared);
+    }
 
+    expr visit(expr const & e, bool shared) {
         switch (e.kind()) {
         case expr_kind::Const:
             return save_result(e, instantiate_const(e), shared);
-        case expr_kind::Sort: {
-            level new_l = instantiate(sort_level(e));
-            return save_result(e, is_eqp(new_l, sort_level(e)) ? e : mk_sort(new_l), shared);
-        }
+        case expr_kind::Sort:
+            return save_result(e, update_sort(e, instantiate(sort_level(e))), shared);
         case expr_kind::BVar: case expr_kind::Lit:
         case expr_kind::MVar: case expr_kind::FVar:
             return save_result(e, e, shared);
-        case expr_kind::MData: {
-            expr new_e = apply(mdata_expr(e));
-            return save_result(e, update_mdata(e, new_e), shared);
-        }
-        case expr_kind::Proj: {
-            expr new_e = apply(proj_expr(e));
-            return save_result(e, update_proj(e, new_e), shared);
-        }
+        case expr_kind::MData:
+            return save_result(e, update_mdata(e, apply(mdata_expr(e))), shared);
+        case expr_kind::Proj:
+            return save_result(e, update_proj(e, apply(proj_expr(e))), shared);
         case expr_kind::App: {
             expr new_f = apply(app_fn(e));
             expr new_a = apply(app_arg(e));
-            return save_result(e, update_app(e, new_f, new_a), shared);
+            return save_result(e, update_app(e, std::move(new_f), std::move(new_a)), shared);
         }
         case expr_kind::Pi: case expr_kind::Lambda: {
             expr new_d = apply(binding_domain(e));
             expr new_b = apply(binding_body(e));
-            return save_result(e, update_binding(e, new_d, new_b), shared);
+            return save_result(e, update_binding(e, std::move(new_d), std::move(new_b)), shared);
         }
         case expr_kind::Let: {
             expr new_t = apply(let_type(e));
             expr new_v = apply(let_value(e));
             expr new_b = apply(let_body(e));
-            return save_result(e, update_let(e, new_t, new_v, new_b), shared);
+            return save_result(e, update_let(e, std::move(new_t), std::move(new_v), std::move(new_b)), shared);
         }}
         lean_unreachable();
     }
 public:
     instantiate_level_params_fn(b_obj_arg ps, b_obj_arg us):m_ps(ps), m_us(us) {}
-    expr operator()(expr const & e) { return apply(e); }
+    /* As in `replace_fn`, `&&` guards against reusing the borrowed cache across roots. */
+    expr operator()(expr const & e) && { return visit(e, false); }
 };
 
 /* instantiateLevelParamsImpl (e : @& Expr) (paramNames : @& List Name) (lvls : @& List Level) : Expr */
 extern "C" LEAN_EXPORT obj_res lean_expr_instantiate_level_params(b_obj_arg e, b_obj_arg ps, b_obj_arg us) {
-    expr r = instantiate_level_params_fn(ps, us)(TO_REF(expr, e));
+    expr const & a = TO_REF(expr, e);
+    if (!has_param_univ(a))
+        return a.to_obj_arg();
+    expr r = instantiate_level_params_fn(ps, us)(a);
     return r.steal();
 }
 }

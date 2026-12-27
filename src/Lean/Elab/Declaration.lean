@@ -106,6 +106,7 @@ def elabAxiom (modifiers : Modifiers) (stx : Syntax) : CommandElabM Unit := do
     let scopeLevelNames ← Term.getLevelNames
     let ⟨shortName, declName, allUserLevelNames, docString?⟩ ← Term.expandDeclId (← getCurrNamespace) scopeLevelNames declId modifiers
     addDeclarationRangesForBuiltin declName modifiers.stx stx
+    Term.addDeclInfoWithoutValue declName modifiers.stx stx
     Term.withAutoBoundImplicit do
     Term.withAutoBoundImplicitForbiddenPred (fun n => shortName == n) do
     Term.withDeprecationContextFromAttrs modifiers.attrs <| Term.withDeclName declName <| Term.withLevelNames allUserLevelNames <| Term.elabBinders binders.getArgs fun xs => do
@@ -330,7 +331,7 @@ def elabMutual : CommandElab := fun stx => do
     let declName ← ensureNonAmbiguous ident declNames
     let automationAttrs ← attrs.filterM (isAutomationAttr ·.name)
     -- Tagging a deprecated declaration with an automation attribute is reported below instead
-    let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.name == `deprecated)
+    let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.marksDeprecated)
     unless attrs.isEmpty || (isDeprecated && !automationAttrs.isEmpty) do
       Linter.checkDeprecatedAt ident declName
     withExporting (isExporting := !isPrivateName declName && attrs.any (·.kind != .local)) do

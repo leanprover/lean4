@@ -6,6 +6,7 @@ Authors: Siddhartha Gadgil, Mario Carneiro, Kim Morrison
 module
 prelude
 public import Lean.Meta.Reduce
+public import Lean.Meta.Tactic.Apply
 public import Lean.Meta.Tactic.Replace
 public import Lean.Meta.DiscrTree.Main
 import Lean.Meta.AppBuilder
@@ -51,6 +52,12 @@ builtin_initialize registerBuiltinAttribute {
     symmExt.add (decl, key) kind
 }
 
+/--
+This error is a consistency check. It should not fire unless `@[symm]` erroneously admitted the lemma.
+-/
+private def throwInvalidSymmLemma {α} (lem : Name) : MetaM α :=
+  throwError m!"Invalid symmetry lemma `{.ofConstName lem}`. (Please report this issue.)"
+
 end Lean.Meta.Symm
 
 open Lean.Meta.Symm
@@ -63,20 +70,53 @@ def getSymmLems (tgt : Expr) : MetaM (Array Name) := do
     | throwError "Symmetry lemmas only apply to binary relations, not{indentExpr tgt}"
   (symmExt.getState (← getEnv)).getMatch rel
 
-/-- Given a term `e : a ~ b`, construct a term in `b ~ a` using `@[symm]` lemmas. -/
-def applySymm (e : Expr) : MetaM Expr := do
-  let tgt <- instantiateMVars (← inferType e)
-  let lems ← getSymmLems tgt
+private def postprocessSymmArgs (lem : Name) (g? : Option MVarId)
+    (xs : Array Expr) (bis : Array BinderInfo) : MetaM (Option MessageData) := do
+  try
+    synthAppInstances `symm g? xs bis (synthAssignedInstances := true) (allowSynthFailures := false)
+  catch ex =>
+    return m!"Cannot apply symmetry lemma `{.ofConstName lem}`: {ex.toMessageData}"
+  unless ← xs.allM (fun g => g.mvarId!.isAssigned) do
+    return m!"Cannot solve for all arguments of symmetry lemma `{.ofConstName lem}`."
+  return none
+
+private def throwSymmErrors {α} (errors : Array MessageData) (tgt : Expr) : MetaM α := do
+  if errors.isEmpty then
+    throwError m!"No applicable symmetry lemma found for{indentExpr tgt}"
+      ++ .note m!"Additional symmetry lemmas can be registered using the `[symm]` attribute"
+  else
+    throwError MessageData.joinSep errors.toList "\n\n"
+
+/--
+Given a term `e : a ~ b`, construct a term of type `b ~ a` using `@[symm]` lemmas.
+
+If `synthInstances` is true (default: true), then tries synthesizing instance arguments and
+then checks that every argument is solved for. Otherwise, if it is false, no synthesis or checking
+is done — the resulting lemma may have new metavariables that the caller must solve for.
+-/
+def applySymm (e : Expr) (synthInstances : Bool := true) : MetaM Expr := do
+  let tgt := (← instantiateMVars (← inferType e)).cleanupAnnotations
+  let lems ← tgt.getSymmLems
   let s ← saveState
-  let act lem := do
-        restoreState s
-        let lem ← mkConstWithFreshMVarLevels lem
-        let (args, _, body) ← withReducible <| forallMetaTelescopeReducing (← inferType lem)
-        let .true ← isDefEq args.back! e | failure
-        mkExpectedTypeHint (mkAppN lem args) (← instantiateMVars body)
-  lems.toList.firstM act
-    <|> throwError m!"No applicable symmetry lemma found for{indentExpr tgt}"
-          ++ .note m!"Additional symmetry lemmas can be registered using the `[symm]` attribute"
+  let mut errors := #[]
+  for lem in lems do
+    restoreState s
+    let lem' ← mkConstWithFreshMVarLevels lem
+    let (xs, bis, _) ← withReducible <| forallMetaTelescopeReducing (← inferType lem')
+    let some h := Expr.mvarId! <$> xs.back? | throwInvalidSymmLemma lem
+    let hTy ← h.getType
+    unless ← isDefEq hTy tgt do
+      errors := errors.push <| ← addMessageContext m!"\
+        Cannot apply symmetry lemma `{.ofConstName lem}`. \
+        Expression {← mkHasTypeButIsExpectedMsg tgt hTy}"
+      continue
+    h.assign e
+    if synthInstances then
+      if let some error ← postprocessSymmArgs lem none xs.pop bis.pop then
+        errors := errors.push <| ← addMessageContext error
+        continue
+    return ← instantiateMVars <| mkAppN lem' xs
+  throwSymmErrors errors tgt
 
 end Lean.Expr
 
@@ -89,18 +129,26 @@ The type of `g` should be of the form `a ~ b`, and is used to index the symm lem
 -/
 def applySymm (g : MVarId) : MetaM MVarId := do
   let tgt := (← instantiateMVars (← g.getType)).cleanupAnnotations
-  let lems ← Expr.getSymmLems tgt
-  let act lem : MetaM MVarId := do
-        let lem ← mkConstWithFreshMVarLevels lem
-        let (args, _, body) ← withReducible <| forallMetaTelescopeReducing (← inferType lem)
-        let .true ← isDefEq (← g.getType) body | failure
-        g.assign (mkAppN lem args)
-        let g' := args.back!.mvarId!
-        g'.setTag (← g.getTag)
-        pure g'
-  lems.toList.firstM act
-    <|> throwError m!"No applicable symmetry lemma found for{indentExpr tgt}"
-          ++ .note m!"Additional symmetry lemmas can be registered using the `[symm]` attribute"
+  let lems ← tgt.getSymmLems
+  let state ← saveState
+  let mut errors := #[]
+  for lem in lems do
+    restoreState state
+    let lem' ← mkConstWithFreshMVarLevels lem
+    let (xs, bis, ty) ← withReducible <| forallMetaTelescopeReducing (← inferType lem')
+    let some g' := Expr.mvarId! <$> xs.back? | throwInvalidSymmLemma lem
+    g'.setTag (← g.getTag)
+    unless ← isDefEq tgt ty do
+      errors := errors.push <| ← addMessageContext m!"\
+        Cannot apply symmetry lemma `{.ofConstName lem}`. \
+        Goal {← mkHasTypeButIsExpectedMsg tgt ty}"
+      continue
+    g.assign (mkAppN lem' xs)
+    if let some error ← Expr.postprocessSymmArgs lem g xs.pop bis.pop then
+      errors := errors.push <| ← addMessageContext error
+      continue
+    return g'
+  Expr.throwSymmErrors errors tgt
 
 /-- Use a symmetry lemma (i.e. marked with `@[symm]`) to replace a hypothesis in a goal. -/
 def applySymmAt (h : FVarId) (g : MVarId) : MetaM MVarId := do

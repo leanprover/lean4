@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2018 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Leonardo de Moura, Mario Carneiro, Markus Himmel
+Authors: Leonardo de Moura, Mario Carneiro, Julia Himmel
 -/
 module
 
@@ -491,7 +491,10 @@ def interSmaller [BEq α] [Hashable α] (m₁ : Raw₀ α β) (m₂ : Raw α β)
 
 /-- Internal implementation detail of the hash map -/
 @[inline] def union [BEq α] [Hashable α] (m₁ m₂ : Raw₀ α β) : Raw₀ α β :=
-  if m₁.1.size ≤ m₂.1.size then (m₂.insertManyIfNew m₁.1).1 else (m₁.insertMany m₂.1).1
+  if m₁.1.size ≤ m₂.1.size then
+    if m₁.1.size == 0 then m₂ else (m₂.insertManyIfNew m₁.1).1
+  else
+    if m₂.1.size == 0 then m₁ else (m₁.insertMany m₂.1).1
 
 /-- Internal implementation detail of the hash map -/
 def inter [BEq α] [Hashable α] (m₁ m₂ : Raw₀ α β) : Raw₀ α β :=

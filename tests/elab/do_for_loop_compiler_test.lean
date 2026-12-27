@@ -41,7 +41,7 @@ trace: [Compiler.saveMono] size: 7
         let _x.6 := Nat.add _x.5 _x.3;
         let _x.7 := Nat.sub _x.6 _x.3;
         let _x.8 := Nat.add head.1 _x.7;
-        let _x.9 := [] ◾;
+        let _x.9 := List.nil ◾;
         let _x.10 := List.range'TR.go _x.3 _x.7 _x.8 _x.9;
         let _x.11 := List.newForIn._at_.testing.spec_0._at_.List.newForIn._at_.testing.spec_1.spec_2 tail.2 head.1 _x.10 b;
         return _x.11
@@ -51,7 +51,7 @@ trace: [Compiler.saveMono] size: 7
       let _x.1 := 1;
       let _x.2 := 2;
       let _x.3 := 3;
-      let _x.4 := [] ◾;
+      let _x.4 := List.nil ◾;
       let _x.5 := List.cons ◾ _x.3 _x.4;
       let _x.6 := List.cons ◾ _x.2 _x.5;
       let _x.7 := List.cons ◾ _x.1 _x.6;
@@ -114,7 +114,7 @@ trace: [Compiler.saveMono] size: 7
         let _x.7 := Nat.add _x.6 _x.3;
         let _x.8 := Nat.sub _x.7 _x.3;
         let _x.9 := Nat.add head.1 _x.8;
-        let _x.10 := [] ◾;
+        let _x.10 := List.nil ◾;
         let _x.11 := List.range'TR.go _x.3 _x.8 _x.9 _x.10;
         let _x.12 := List.newForIn._at_.testing.spec_0._at_.List.newForIn._at_.testing2.spec_0.spec_1 tail.2 head.1 _x.11 x;
         return _x.12
@@ -124,7 +124,7 @@ trace: [Compiler.saveMono] size: 7
       let _x.1 := 1;
       let _x.2 := 2;
       let _x.3 := 3;
-      let _x.4 := [] ◾;
+      let _x.4 := List.nil ◾;
       let _x.5 := List.cons ◾ _x.3 _x.4;
       let _x.6 := List.cons ◾ _x.2 _x.5;
       let _x.7 := List.cons ◾ _x.1 _x.6;
@@ -189,7 +189,7 @@ trace: [Compiler.saveMono] size: 9
         let _x.6 := Nat.add _x.5 _x.3;
         let _x.7 := Nat.sub _x.6 _x.3;
         let _x.8 := Nat.add head.1 _x.7;
-        let _x.9 := [] ◾;
+        let _x.9 := List.nil ◾;
         let _x.10 := List.range'TR.go _x.3 _x.7 _x.8 _x.9;
         let _x.11 := List.newForIn._at_.testing3.spec_0._at_.List.newForIn._at_.testing3.spec_1.spec_2 tail.2 b head.1 _x.10 b;
         return _x.11
@@ -199,7 +199,7 @@ trace: [Compiler.saveMono] size: 9
       let _x.1 := 1;
       let _x.2 := 2;
       let _x.3 := 3;
-      let _x.4 := [] ◾;
+      let _x.4 := List.nil ◾;
       let _x.5 := List.cons ◾ _x.3 _x.4;
       let _x.6 := List.cons ◾ _x.2 _x.5;
       let _x.7 := List.cons ◾ _x.1 _x.6;

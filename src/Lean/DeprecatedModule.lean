@@ -43,7 +43,7 @@ def formatDeprecatedModuleWarning (env : Environment) (idx : ModuleIdx) (modName
   let lines := replacements.foldl (init := "") fun acc imp =>
     acc ++ s!"import {imp.module}\n"
   s!"{msg}\n\
-    '{modName}' has been deprecated: please replace this import by\n\n\
+    `{modName}` has been deprecated: please replace this import by\n\n\
     {lines}"
 
 end Lean

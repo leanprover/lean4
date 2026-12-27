@@ -266,6 +266,30 @@ private def setMainModule (snap : Language.Lean.InitialSnapshot) (m : Name) :
     result? := some { parsed with
       processedSnap := .finished none newProcessed } }
 
+/--
+Replaces the header syntax of the loaded snapshot `snap` with that of the new input if the two
+differ in source info only, e.g. because of a comment above the imports, so that
+`Language.Lean.process` reuses the imported environment instead of importing again. The commands
+of `snap` are dropped in that case.
+-/
+private def adoptHeaderSyntax (snap : Language.Lean.InitialSnapshot)
+    (inputCtx : Parser.InputContext) : IO Language.Lean.InitialSnapshot := do
+  let some parsed := snap.result? | return snap
+  let processed := parsed.processedSnap.get
+  -- diagnostics would keep the positions of the old header
+  unless processed.result?.isSome &&
+      processed.diagnostics.msgLog.reportedPlusUnreported.isEmpty do
+    return snap
+  let (stx, _, msgLog) ← Parser.parseHeader inputCtx
+  if msgLog.hasErrors then
+    return snap
+  let stx := stx.raw.unsetTrailing
+  if stx.eqWithInfo snap.stx.unsetTrailing || !stx.structEq snap.stx then
+    return snap
+  -- The text above the commands changed, so their messages may hold stale line numbers even
+  -- where their own positions are unchanged.
+  return Language.Lean.truncateToHeader { snap with stx }
+
 def runFrontend
     (input : String)
     (opts : Options)
@@ -284,6 +308,9 @@ def runFrontend
     (incrHeaderSaveFileName? : Option System.FilePath := none)
     : IO (Option Environment) := do
   let startTime := (← IO.monoNanosNow).toFloat / 1000000000
+  restrictMetaIfRequested opts
+  if let some setup := setup? then
+    restrictMetaIfRequested setup.options.toOptions
   let inputCtx := Parser.mkInputContext input fileName
   -- default `cmdlineSnapshots` to true (not done as default value for API back-compat reasons)
   -- except when full-snapshotting so that enough information for resumption is available
@@ -317,6 +344,7 @@ def runFrontend
     -- on stdin) and so bake in a different `mainModule`. Patch it to match this invocation
     -- so generated names like `_private.<mainModule>.<hash>...` stay consistent.
     let snap := setMainModule incr.snap mainModuleName
+    let snap ← adoptHeaderSyntax snap inputCtx
     if let some res := snap.processedResult.get then
       withImporting do
         -- The central incr HACK:
@@ -408,7 +436,7 @@ def runFrontend
     let traceStates := snaps.getAll.map (·.traces)
     let profile ← Firefox.Profile.export mainModuleName.toString startTime traceStates opts
     IO.FS.writeFile ⟨out⟩ <| Json.compress <| toJson profile
-  else if trace.profiler.serve.get finalOpts then
+  else if trace.profiler.serve.get opts then
     let traceStates := snaps.getAll.map (·.traces)
     let profile ← Firefox.Profile.export mainModuleName.toString startTime traceStates opts
     Firefox.Profile.serve <| Json.compress <| toJson profile

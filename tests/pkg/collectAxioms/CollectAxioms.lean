@@ -5,6 +5,9 @@ public import CollectAxioms.Right
 public import CollectAxioms.Chain.Top
 public import CollectAxioms.Chain.Middle
 public import CollectAxioms.Chain.Bottom
+import CollectAxioms.EvalSorry
+import CollectAxioms.CycleUse
+import CollectAxioms.OnUnresolved
 
 /-! ## Diamond imports with same-named private axioms
 

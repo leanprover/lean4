@@ -1,0 +1,2 @@
+TEST_LEAN_ARGS+=(-Dmeta.restrict=true)
+LEAN_HEADER_SNAPSHOTS=0

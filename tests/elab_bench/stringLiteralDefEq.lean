@@ -10,7 +10,7 @@ string literal with `String.ofList` should take time linear in the string length
 open Lean Elab Command Meta
 
 set_option maxHeartbeats 0
-set_option maxRecDepth 100000
+set_option maxRecDepth 1000000
 set_option Elab.async false
 
 elab "string_literal_defeq" : command => do

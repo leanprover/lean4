@@ -32,14 +32,14 @@ _start:
 {
 lean_object* v___x_12_; 
 v___x_12_ = l_Lean_Meta_getFVarFromUserName(v___x_1_, v___y_7_, v___y_8_, v___y_9_, v___y_10_);
-if (lean_obj_tag(v___x_12_) == 0)
+if (lean_ptr_tag(v___x_12_) == 0)
 {
 lean_object* v_a_13_; lean_object* v___x_14_; 
 v_a_13_ = lean_ctor_get(v___x_12_, 0);
 lean_inc(v_a_13_);
 lean_dec_ref_known(v___x_12_, 1);
 v___x_14_ = l_Lean_Elab_Term_addLocalVarInfo(v_x_2_, v_a_13_, v___y_5_, v___y_6_, v___y_7_, v___y_8_, v___y_9_, v___y_10_);
-if (lean_obj_tag(v___x_14_) == 0)
+if (lean_ptr_tag(v___x_14_) == 0)
 {
 lean_object* v___x_15_; 
 lean_dec_ref_known(v___x_14_, 1);
@@ -168,15 +168,7 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Do_elabDoIdDecl(lean_object* v_x_73_, lean_
 _start:
 {
 lean_object* v___y_87_; 
-if (lean_obj_tag(v_xType_x3f_74_) == 0)
-{
-uint8_t v___x_98_; lean_object* v___x_99_; 
-v___x_98_ = 0;
-v___x_99_ = l_Lean_mkHole(v_x_73_, v___x_98_);
-v___y_87_ = v___x_99_;
-goto v___jp_86_;
-}
-else
+if (!lean_is_scalar(v_xType_x3f_74_))
 {
 lean_object* v_val_100_; 
 v_val_100_ = lean_ctor_get(v_xType_x3f_74_, 0);
@@ -185,11 +177,19 @@ lean_dec_ref_known(v_xType_x3f_74_, 1);
 v___y_87_ = v_val_100_;
 goto v___jp_86_;
 }
+else
+{
+uint8_t v___x_98_; lean_object* v___x_99_; 
+v___x_98_ = 0;
+v___x_99_ = l_Lean_mkHole(v_x_73_, v___x_98_);
+v___y_87_ = v___x_99_;
+goto v___jp_86_;
+}
 v___jp_86_:
 {
 lean_object* v___x_88_; 
 v___x_88_ = l_Lean_Elab_Term_elabType(v___y_87_, v_a_79_, v_a_80_, v_a_81_, v_a_82_, v_a_83_, v_a_84_);
-if (lean_obj_tag(v___x_88_) == 0)
+if (lean_ptr_tag(v___x_88_) == 0)
 {
 lean_object* v_a_89_; lean_object* v_lctx_90_; lean_object* v_ref_91_; lean_object* v___x_92_; lean_object* v___f_93_; lean_object* v___f_94_; lean_object* v___x_95_; uint8_t v___x_96_; lean_object* v___x_97_; 
 v_a_89_ = lean_ctor_get(v___x_88_, 0);

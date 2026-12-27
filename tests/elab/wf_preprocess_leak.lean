@@ -12,7 +12,7 @@ def Tree.isLeaf (t : Tree α) := t.cs.isEmpty
 trace: α : Type
 n : Nat
 cs : List (Tree α)
-x✝ : (y : (_ : Nat) ×' Tree α) → WellFoundedRelation.rel y ⟨n.succ, { cs := cs }⟩ → Tree α
+x✝ : (y : (_ : Nat) ×' Tree α) → WellFoundedRelation.Rel y ⟨n.succ, { cs := cs }⟩ → Tree α
 ⊢ Prod.Lex (fun a₁ a₂ => a₁ < a₂) (fun a₁ a₂ => sizeOf a₁ < sizeOf a₂)
     (n, { cs := List.map (fun x => x✝ ⟨n + 1, x.val⟩ ⋯) cs.attach }) (n.succ, { cs := cs })
 -/
@@ -39,30 +39,19 @@ info: Tree.revrev.induct {α : Type} (motive : Nat → Tree α → Prop) (case1 
   (case2 :
     ∀ (n : Nat) (cs : List (Tree α)),
       (∀ (x : Tree α), x ∈ cs → motive (n + 1) x) →
-        (∀ (x : Subtype (Membership.mem cs)), motive (n + 1) x.val) →
-          motive n
-              {
-                cs :=
-                  List.map
-                    (fun x =>
-                      match x with
-                      | ⟨x, h⟩ => Tree.revrev (n + 1) x)
-                    cs.attach } →
-            motive n.succ { cs := cs })
+        motive n
+            {
+              cs :=
+                List.map
+                  (fun x =>
+                    match x with
+                    | ⟨x, h⟩ => Tree.revrev (n + 1) x)
+                  cs.attach } →
+          motive n.succ { cs := cs })
   (n : Nat) (t : Tree α) : motive n t
 -/
 #guard_msgs in
 #check Tree.revrev.induct
-
--- Tangent: Why three IHs here? Because in the termination proof, the `
---    match x with | ⟨x, h⟩ => Tree.revrev (n + 1) x)
--- was replaced by
---    Tree.revrev (n + 1) ↑x
--- (maybe due to split/simpMatch) and funind picks up that recursive call as a separate one.
--- See
--- set_option pp.proofs true in #print Tree.revrev._unary
--- set_option pp.proofs true in #print Tree.revrev._unary.proof_3
-
 
 -- It does not show up in the equational theorems:
 
@@ -96,9 +85,9 @@ example (n : Nat) (t : Tree α) : sizeOf (Tree.revrev n t) = sizeOf t := by
   induction n, t using Tree.revrev.induct with
   | case1 =>
     simp [Tree.revrev]
-  | case2 n cs ih1 ih2 ih3 =>
+  | case2 n cs ih1 ih2 =>
     simp [Tree.revrev]
-    simp only [Subtype.forall, List.map_subtype, List.unattach_attach, Tree.mk.sizeOf_spec] at *
-    rw [ih3]; clear ih3
+    simp only [List.map_subtype, List.unattach_attach, Tree.mk.sizeOf_spec] at *
+    rw [ih2]; clear ih2
     rw [sizeOf_map]
     · assumption

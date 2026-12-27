@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Meta.InferType
 import Init.Data.Range.Polymorphic.Iterators
+import Lean.Util.CollectFVars
 
 public section
 
@@ -38,25 +39,10 @@ deriving BEq, Hashable, TypeName
     modify fun s => { s with cache := { s.cache with funInfo := s.cache.funInfo.insert key finfo } }
     return finfo
 
-@[inline] private def whenHasVar {α} (e : Expr) (deps : α) (k : α → α) : α :=
-  if e.hasFVar then k deps else deps
-
+/-- Returns the sorted indices of the variables in `fvars` that occur in `e`. -/
 private def collectDeps (fvars : Array Expr) (e : Expr) : Array Nat :=
-  let rec visit (e : Expr) (deps : Array Nat) : Array Nat :=
-    match e with
-    | .app f a         => whenHasVar e deps (visit a ∘ visit f)
-    | .forallE _ d b _ => whenHasVar e deps (visit b ∘ visit d)
-    | .lam _ d b _     => whenHasVar e deps (visit b ∘ visit d)
-    | .letE _ t v b _  => whenHasVar e deps (visit b ∘ visit v ∘ visit t)
-    | .proj _ _ e      => visit e deps
-    | .mdata _ e       => visit e deps
-    | .fvar ..         =>
-      match fvars.idxOf? e with
-      | none   => deps
-      | some i => if deps.contains i then deps else deps.push i
-    | _ => deps
-  let deps := visit e #[]
-  deps.qsort (fun i j => i < j)
+  let fvarSet := (collectFVars {} e).fvarSet
+  (Array.range fvars.size).filter fun i => fvarSet.contains fvars[i]!.fvarId!
 
 /-- Update `hasFwdDeps` fields using new `backDeps` -/
 private def updateHasFwdDeps (pinfo : Array ParamInfo) (backDeps : Array Nat) : Array ParamInfo :=

@@ -1,0 +1,69 @@
+name: Update bundled tools
+
+# Opens a PR that bumps the bundled external tools to their latest upstream
+# versions, one commit per tool. See `script/update-tools.py`.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: update-tools
+  cancel-in-progress: true
+
+# Everything uses `UPDATE_TOOLS_TOKEN`, not `github.token`.
+permissions: {}
+
+jobs:
+  update-tools:
+    runs-on: ubuntu-latest
+    if: github.repository == 'leanprover/lean4'
+    env:
+      GH_TOKEN: ${{ secrets.UPDATE_TOOLS_TOKEN }}
+      BRANCH: update-tools
+    steps:
+      - name: Check token
+        if: env.GH_TOKEN == ''
+        run: |
+          echo "::error::The UPDATE_TOOLS_TOKEN secret is not set."
+          exit 1
+      - name: Check branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::Run this workflow from ${{ github.event.repository.default_branch }}, not $GITHUB_REF_NAME."
+          exit 1
+      - name: Check for an open PR
+        id: open-pr
+        run: |
+          url=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+            --json url,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .url')
+          if [ -n "$url" ]; then
+            echo "::notice::A tool update PR is already open: $url. Close it to regenerate it."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.open-pr.outputs.exists != 'true'
+        with:
+          token: ${{ env.GH_TOKEN }}
+      - name: Configure git
+        if: steps.open-pr.outputs.exists != 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Update tools and open PR
+        if: steps.open-pr.outputs.exists != 'true'
+        run: |
+          base=$(git rev-parse HEAD)
+          script/update-tools.py -a
+          if [ "$(git rev-parse HEAD)" = "$base" ]; then
+            exit 0
+          fi
+          body="This PR updates the bundled external tools to their latest upstream versions."$'\n\n'
+          for c in $(git rev-list --reverse "$base..HEAD"); do
+            # the first line of the commit body is the upstream compare URL
+            body+="* $(git log -1 --format=%s "$c" | sed 's/^chore: update bundled //') ([diff]($(git log -1 --format=%b "$c" | head -n1)))"$'\n'
+          done
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          gh pr create --head "$BRANCH" --base "$GITHUB_REF_NAME" \
+            --title "chore: update bundled tools" --body "$body" --label release-ci

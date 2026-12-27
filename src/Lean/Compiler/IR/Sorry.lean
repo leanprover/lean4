@@ -20,8 +20,8 @@ structure State where
 abbrev M := StateT State CompilerM
 
 def visitExpr : Expr → ExceptT Name M Unit
-  | Expr.fap f _  => getSorryDepFor? f
-  | Expr.pap f _  => getSorryDepFor? f
+  | Expr.fap f .. => getSorryDepFor? f
+  | Expr.pap f .. => getSorryDepFor? f
   | _             => return ()
 where
   getSorryDepFor? (f : Name) : ExceptT Name M Unit := do
@@ -36,7 +36,9 @@ where
       found g
     else match (← findDecl f) with
       | some (.fdecl (info := { sorryDep? := some g, .. }) ..) => found g
-      | _ => return ()
+      | _ =>
+        if let some g := findRecordedSorryDep? (← getEnv) f then
+          found g
 
 partial def visitFnBody (b : FnBody) : ExceptT Name M Unit := do
   match b with

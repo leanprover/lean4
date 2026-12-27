@@ -320,7 +320,7 @@ v___x_80_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_80_, 0, v_s_78_);
 lean_ctor_set(v___x_80_, 1, v___x_79_);
 v___x_81_ = lean_apply_1(v_p_77_, v___x_80_);
-if (lean_obj_tag(v___x_81_) == 0)
+if (lean_ptr_tag(v___x_81_) == 0)
 {
 lean_object* v_res_82_; lean_object* v___x_83_; 
 v_res_82_ = lean_ctor_get(v___x_81_, 1);
@@ -343,6 +343,7 @@ lean_inc(v_snd_86_);
 lean_dec(v_pos_84_);
 v___x_87_ = ((lean_object*)(l_Std_Internal_Parsec_String_Parser_run___redArg___closed__0));
 v___x_88_ = l_Nat_reprFast(v_snd_86_);
+lean_dec(v_snd_86_);
 v___x_89_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_89_, 0, v___x_88_);
 v___x_90_ = l_Std_Format_defWidth;
@@ -351,20 +352,20 @@ v___x_92_ = lean_string_append(v___x_87_, v___x_91_);
 lean_dec_ref(v___x_91_);
 v___x_93_ = ((lean_object*)(l_Std_Internal_Parsec_String_Parser_run___redArg___closed__1));
 v___x_94_ = lean_string_append(v___x_92_, v___x_93_);
-if (lean_obj_tag(v_err_85_) == 0)
-{
-lean_object* v___x_99_; 
-v___x_99_ = ((lean_object*)(l_Std_Internal_Parsec_String_Parser_run___redArg___closed__2));
-v___y_96_ = v___x_99_;
-goto v___jp_95_;
-}
-else
+if (!lean_is_scalar(v_err_85_))
 {
 lean_object* v_s_100_; 
 v_s_100_ = lean_ctor_get(v_err_85_, 0);
 lean_inc_ref(v_s_100_);
 lean_dec_ref_known(v_err_85_, 1);
 v___y_96_ = v_s_100_;
+goto v___jp_95_;
+}
+else
+{
+lean_object* v___x_99_; 
+v___x_99_ = ((lean_object*)(l_Std_Internal_Parsec_String_Parser_run___redArg___closed__2));
+v___y_96_ = v___x_99_;
 goto v___jp_95_;
 }
 v___jp_95_:
@@ -492,7 +493,7 @@ _start:
 {
 lean_object* v___x_136_; 
 v___x_136_ = l_Std_Internal_Parsec_String_pstring(v_s_134_, v_a_135_);
-if (lean_obj_tag(v___x_136_) == 0)
+if (lean_ptr_tag(v___x_136_) == 0)
 {
 lean_object* v_pos_137_; lean_object* v___x_139_; uint8_t v_isShared_140_; uint8_t v_isSharedCheck_145_; 
 v_pos_137_ = lean_ctor_get(v___x_136_, 0);

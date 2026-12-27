@@ -8,9 +8,9 @@ Authors: Leonardo de Moura
 #include "library/elab_environment.h"
 
 namespace lean {
-extern "C" object* lean_get_init_fn_name_for(object* env, object* fn);
+extern "C" object* lean_get_init_fn_name_for(b_obj_arg env, b_obj_arg fn);
 
 optional<name> get_init_fn_name_for(elab_environment const & env, name const & n) {
-    return to_optional<name>(lean_get_init_fn_name_for(env.to_obj_arg(), n.to_obj_arg()));
+    return to_optional<name>(lean_get_init_fn_name_for(env.raw(), n.raw()));
 }
 }

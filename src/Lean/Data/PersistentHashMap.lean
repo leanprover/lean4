@@ -146,13 +146,21 @@ partial def insertAux [BEq α] [Hashable α] : Node α β → USize → USize �
 def insert {_ : BEq α} {_ : Hashable α} : PersistentHashMap α β → α → β → PersistentHashMap α β
   | { root }, k, v => { root := insertAux root (hash k |>.toUSize) 1 k v }
 
-partial def findAtAux [BEq α] (keys : Array α) (vals : Array β) (heq : keys.size = vals.size) (i : Nat) (k : α) : Option β :=
-  if h : i < keys.size then
-    let k' := keys[i]
-    have : i < vals.size := by rw [←heq]; assumption
-    if k == k' then some vals[i]
-    else findAtAux keys vals heq (i+1) k
-  else none
+@[inline] private partial def lookupCollision [BEq α] (keys : Array α) (vals : Array β)
+    (heq : keys.size = vals.size) (start : Nat) (k : α) (miss : γ) (hit : α → β → γ) : γ :=
+  let rec @[specialize] go (i : USize) : γ :=
+    if h : i < keys.usize then
+      have hi : i.toNat < keys.size := Nat.lt_of_lt_of_le h (Nat.mod_le ..)
+      let key := keys.uget i hi
+      if k == key then hit key (vals.uget i (heq ▸ hi)) else go (i + 1)
+    else miss
+  -- An oversized starting index must not wrap around to a valid slot.
+  let i := start.toUSize
+  if i.toNat == start then go i else miss
+
+@[inline] def findAtAux [BEq α] (keys : Array α) (vals : Array β)
+    (heq : keys.size = vals.size) (i : Nat) (k : α) : Option β :=
+  lookupCollision keys vals heq i k none fun _ v => some v
 
 partial def findAux [BEq α] : @&Node α β → USize → α → Option β
   | Node.entries entries, h, k =>
@@ -177,13 +185,9 @@ instance {_ : BEq α} {_ : Hashable α} : GetElem (PersistentHashMap α β) α (
   | some b => b
   | none   => panic! "key is not in the map"
 
-partial def findEntryAtAux [BEq α] (keys : Array α) (vals : Array β) (heq : keys.size = vals.size) (i : Nat) (k : α) : Option (α × β) :=
-  if h : i < keys.size then
-    let k' := keys[i]
-    have : i < vals.size := by rw [←heq]; assumption
-    if k == k' then some (k', vals[i])
-    else findEntryAtAux keys vals heq (i+1) k
-  else none
+@[inline] def findEntryAtAux [BEq α] (keys : Array α) (vals : Array β)
+    (heq : keys.size = vals.size) (i : Nat) (k : α) : Option (α × β) :=
+  lookupCollision keys vals heq i k none fun k v => some (k, v)
 
 partial def findEntryAux [BEq α] : @&Node α β → USize → α → Option (α × β)
   | Node.entries entries, h, k =>
@@ -197,12 +201,9 @@ partial def findEntryAux [BEq α] : @&Node α β → USize → α → Option (α
 def findEntry? {_ : BEq α} {_ : Hashable α} : @&PersistentHashMap α β → α → Option (α × β)
   | { root }, k => findEntryAux root (hash k |>.toUSize) k
 
-partial def findKeyDAtAux [BEq α] (keys : Array α) (vals : Array β) (heq : keys.size = vals.size) (i : Nat) (k : α) (k₀ : α) : α :=
-  if h : i < keys.size then
-    let k' := keys[i]
-    if k == k' then k'
-    else findKeyDAtAux keys vals heq (i+1) k k₀
-  else k₀
+@[inline] def findKeyDAtAux [BEq α] (keys : Array α) (vals : Array β)
+    (heq : keys.size = vals.size) (i : Nat) (k : α) (k₀ : α) : α :=
+  lookupCollision keys vals heq i k k₀ fun k _ => k
 
 partial def findKeyDAux [BEq α] : Node α β → USize → α → α → α
   | .entries entries, h, k, k₀ =>
@@ -219,12 +220,9 @@ A more efficient `m.findEntry? a |>.map (·.1) |>.getD a₀`
 @[inline] def findKeyD {_ : BEq α} {_ : Hashable α} (m : PersistentHashMap α β) (a : α) (a₀ : α) : α :=
   findKeyDAux m.root (hash a |>.toUSize) a a₀
 
-partial def containsAtAux [BEq α] (keys : Array α) (vals : Array β) (heq : keys.size = vals.size) (i : Nat) (k : α) : Bool :=
-  if h : i < keys.size then
-    let k' := keys[i]
-    if k == k' then true
-    else containsAtAux keys vals heq (i+1) k
-  else false
+@[inline] def containsAtAux [BEq α] (keys : Array α) (vals : Array β)
+    (heq : keys.size = vals.size) (i : Nat) (k : α) : Bool :=
+  lookupCollision keys vals heq i k false fun _ _ => true
 
 partial def containsAux [BEq α] : Node α β → USize → α → Bool
   | Node.entries entries, h, k =>

@@ -202,7 +202,7 @@ _start:
 {
 lean_object* v___x_11_; 
 v___x_11_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_4_, v_a_5_);
-if (lean_obj_tag(v___x_11_) == 0)
+if (lean_ptr_tag(v___x_11_) == 0)
 {
 lean_object* v_a_12_; lean_object* v___x_14_; uint8_t v_isShared_15_; uint8_t v_isSharedCheck_25_; 
 v_a_12_ = lean_ctor_get(v___x_11_, 0);
@@ -358,7 +358,7 @@ _start:
 {
 lean_object* v___x_58_; 
 v___x_58_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_55_, v_a_56_);
-if (lean_obj_tag(v___x_58_) == 0)
+if (lean_ptr_tag(v___x_58_) == 0)
 {
 lean_object* v_a_59_; lean_object* v___x_61_; uint8_t v_isShared_62_; uint8_t v_isSharedCheck_70_; 
 v_a_59_ = lean_ctor_get(v___x_58_, 0);
@@ -483,7 +483,7 @@ _start:
 {
 lean_object* v___x_103_; 
 v___x_103_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_100_, v_a_101_);
-if (lean_obj_tag(v___x_103_) == 0)
+if (lean_ptr_tag(v___x_103_) == 0)
 {
 lean_object* v_a_104_; lean_object* v___x_106_; uint8_t v_isShared_107_; uint8_t v_isSharedCheck_115_; 
 v_a_104_ = lean_ctor_get(v___x_103_, 0);
@@ -608,7 +608,7 @@ _start:
 {
 lean_object* v___x_148_; 
 v___x_148_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_145_, v_a_146_);
-if (lean_obj_tag(v___x_148_) == 0)
+if (lean_ptr_tag(v___x_148_) == 0)
 {
 lean_object* v_a_149_; lean_object* v___x_151_; uint8_t v_isShared_152_; uint8_t v_isSharedCheck_160_; 
 v_a_149_ = lean_ctor_get(v___x_148_, 0);
@@ -733,7 +733,7 @@ _start:
 {
 lean_object* v___x_195_; 
 v___x_195_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_192_, v_a_193_);
-if (lean_obj_tag(v___x_195_) == 0)
+if (lean_ptr_tag(v___x_195_) == 0)
 {
 lean_object* v_a_196_; lean_object* v___x_198_; uint8_t v_isShared_199_; uint8_t v_isSharedCheck_207_; 
 v_a_196_ = lean_ctor_get(v___x_195_, 0);
@@ -858,7 +858,7 @@ _start:
 {
 lean_object* v___x_241_; 
 v___x_241_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_238_, v_a_239_);
-if (lean_obj_tag(v___x_241_) == 0)
+if (lean_ptr_tag(v___x_241_) == 0)
 {
 lean_object* v_a_242_; lean_object* v___x_244_; uint8_t v_isShared_245_; uint8_t v_isSharedCheck_253_; 
 v_a_242_ = lean_ctor_get(v___x_241_, 0);
@@ -983,7 +983,7 @@ _start:
 {
 lean_object* v___x_286_; 
 v___x_286_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_283_, v_a_284_);
-if (lean_obj_tag(v___x_286_) == 0)
+if (lean_ptr_tag(v___x_286_) == 0)
 {
 lean_object* v_a_287_; lean_object* v___x_289_; uint8_t v_isShared_290_; uint8_t v_isSharedCheck_298_; 
 v_a_287_ = lean_ctor_get(v___x_286_, 0);
@@ -1108,7 +1108,7 @@ _start:
 {
 lean_object* v___x_335_; 
 v___x_335_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_328_, v_a_329_);
-if (lean_obj_tag(v___x_335_) == 0)
+if (lean_ptr_tag(v___x_335_) == 0)
 {
 lean_object* v_a_336_; lean_object* v___x_337_; uint8_t v___x_338_; 
 v_a_336_ = lean_ctor_get(v___x_335_, 0);
@@ -1244,7 +1244,7 @@ _start:
 {
 lean_object* v___x_382_; 
 v___x_382_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_375_, v_a_376_);
-if (lean_obj_tag(v___x_382_) == 0)
+if (lean_ptr_tag(v___x_382_) == 0)
 {
 lean_object* v_a_383_; lean_object* v___x_384_; uint8_t v___x_385_; 
 v_a_383_ = lean_ctor_get(v___x_382_, 0);
@@ -1380,7 +1380,7 @@ _start:
 {
 lean_object* v___x_429_; 
 v___x_429_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_422_, v_a_423_);
-if (lean_obj_tag(v___x_429_) == 0)
+if (lean_ptr_tag(v___x_429_) == 0)
 {
 lean_object* v_a_430_; lean_object* v___x_431_; uint8_t v___x_432_; 
 v_a_430_ = lean_ctor_get(v___x_429_, 0);
@@ -1516,7 +1516,7 @@ _start:
 {
 lean_object* v___x_476_; 
 v___x_476_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_469_, v_a_470_);
-if (lean_obj_tag(v___x_476_) == 0)
+if (lean_ptr_tag(v___x_476_) == 0)
 {
 lean_object* v_a_477_; lean_object* v___x_478_; uint8_t v___x_479_; 
 v_a_477_ = lean_ctor_get(v___x_476_, 0);
@@ -1652,7 +1652,7 @@ _start:
 {
 lean_object* v___x_523_; 
 v___x_523_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_516_, v_a_517_);
-if (lean_obj_tag(v___x_523_) == 0)
+if (lean_ptr_tag(v___x_523_) == 0)
 {
 lean_object* v_a_524_; lean_object* v___x_525_; uint8_t v___x_526_; 
 v_a_524_ = lean_ctor_get(v___x_523_, 0);
@@ -1788,7 +1788,7 @@ _start:
 {
 lean_object* v___x_570_; 
 v___x_570_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_563_, v_a_564_);
-if (lean_obj_tag(v___x_570_) == 0)
+if (lean_ptr_tag(v___x_570_) == 0)
 {
 lean_object* v_a_571_; lean_object* v___x_572_; uint8_t v___x_573_; 
 v_a_571_ = lean_ctor_get(v___x_570_, 0);
@@ -1924,7 +1924,7 @@ _start:
 {
 lean_object* v___x_617_; 
 v___x_617_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_610_, v_a_611_);
-if (lean_obj_tag(v___x_617_) == 0)
+if (lean_ptr_tag(v___x_617_) == 0)
 {
 lean_object* v_a_618_; lean_object* v___x_619_; uint8_t v___x_620_; 
 v_a_618_ = lean_ctor_get(v___x_617_, 0);
@@ -2073,7 +2073,7 @@ _start:
 {
 lean_object* v___x_662_; 
 v___x_662_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_659_, v_a_660_);
-if (lean_obj_tag(v___x_662_) == 0)
+if (lean_ptr_tag(v___x_662_) == 0)
 {
 lean_object* v_a_663_; lean_object* v___x_665_; uint8_t v_isShared_666_; uint8_t v_isSharedCheck_674_; 
 v_a_663_ = lean_ctor_get(v___x_662_, 0);
@@ -2198,7 +2198,7 @@ _start:
 {
 lean_object* v___x_707_; 
 v___x_707_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_704_, v_a_705_);
-if (lean_obj_tag(v___x_707_) == 0)
+if (lean_ptr_tag(v___x_707_) == 0)
 {
 lean_object* v_a_708_; lean_object* v___x_710_; uint8_t v_isShared_711_; uint8_t v_isSharedCheck_719_; 
 v_a_708_ = lean_ctor_get(v___x_707_, 0);
@@ -2323,7 +2323,7 @@ _start:
 {
 lean_object* v___x_753_; 
 v___x_753_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_750_, v_a_751_);
-if (lean_obj_tag(v___x_753_) == 0)
+if (lean_ptr_tag(v___x_753_) == 0)
 {
 lean_object* v_a_754_; lean_object* v___x_756_; uint8_t v_isShared_757_; uint8_t v_isSharedCheck_765_; 
 v_a_754_ = lean_ctor_get(v___x_753_, 0);
@@ -2448,7 +2448,7 @@ _start:
 {
 lean_object* v___x_799_; 
 v___x_799_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_796_, v_a_797_);
-if (lean_obj_tag(v___x_799_) == 0)
+if (lean_ptr_tag(v___x_799_) == 0)
 {
 lean_object* v_a_800_; lean_object* v___x_802_; uint8_t v_isShared_803_; uint8_t v_isSharedCheck_811_; 
 v_a_800_ = lean_ctor_get(v___x_799_, 0);
@@ -2573,7 +2573,7 @@ _start:
 {
 lean_object* v___x_848_; 
 v___x_848_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_841_, v_a_842_);
-if (lean_obj_tag(v___x_848_) == 0)
+if (lean_ptr_tag(v___x_848_) == 0)
 {
 lean_object* v_a_849_; lean_object* v___x_850_; uint8_t v___x_851_; 
 v_a_849_ = lean_ctor_get(v___x_848_, 0);
@@ -2710,7 +2710,7 @@ _start:
 lean_object* v___x_891_; 
 lean_inc_ref(v_e_885_);
 v___x_891_ = l_Lean_Meta_Structural_isInstAddNat___redArg(v_e_885_, v_a_887_);
-if (lean_obj_tag(v___x_891_) == 0)
+if (lean_ptr_tag(v___x_891_) == 0)
 {
 lean_object* v_a_892_; uint8_t v___x_893_; 
 v_a_892_ = lean_ctor_get(v___x_891_, 0);
@@ -2754,7 +2754,7 @@ _start:
 lean_object* v___x_909_; 
 lean_inc_ref(v_e_903_);
 v___x_909_ = l_Lean_Meta_Structural_isInstHAddNat___redArg(v_e_903_, v_a_905_);
-if (lean_obj_tag(v___x_909_) == 0)
+if (lean_ptr_tag(v___x_909_) == 0)
 {
 lean_object* v_a_910_; uint8_t v___x_911_; 
 v_a_910_ = lean_ctor_get(v___x_909_, 0);
@@ -2798,7 +2798,7 @@ _start:
 lean_object* v___x_927_; 
 lean_inc_ref(v_e_921_);
 v___x_927_ = l_Lean_Meta_Structural_isInstMulNat___redArg(v_e_921_, v_a_923_);
-if (lean_obj_tag(v___x_927_) == 0)
+if (lean_ptr_tag(v___x_927_) == 0)
 {
 lean_object* v_a_928_; uint8_t v___x_929_; 
 v_a_928_ = lean_ctor_get(v___x_927_, 0);
@@ -2842,7 +2842,7 @@ _start:
 lean_object* v___x_945_; 
 lean_inc_ref(v_e_939_);
 v___x_945_ = l_Lean_Meta_Structural_isInstHMulNat___redArg(v_e_939_, v_a_941_);
-if (lean_obj_tag(v___x_945_) == 0)
+if (lean_ptr_tag(v___x_945_) == 0)
 {
 lean_object* v_a_946_; uint8_t v___x_947_; 
 v_a_946_ = lean_ctor_get(v___x_945_, 0);
@@ -2886,7 +2886,7 @@ _start:
 lean_object* v___x_963_; 
 lean_inc_ref(v_e_957_);
 v___x_963_ = l_Lean_Meta_Structural_isInstLTNat___redArg(v_e_957_, v_a_959_);
-if (lean_obj_tag(v___x_963_) == 0)
+if (lean_ptr_tag(v___x_963_) == 0)
 {
 lean_object* v_a_964_; uint8_t v___x_965_; 
 v_a_964_ = lean_ctor_get(v___x_963_, 0);
@@ -2930,7 +2930,7 @@ _start:
 lean_object* v___x_981_; 
 lean_inc_ref(v_e_975_);
 v___x_981_ = l_Lean_Meta_Structural_isInstLENat___redArg(v_e_975_, v_a_977_);
-if (lean_obj_tag(v___x_981_) == 0)
+if (lean_ptr_tag(v___x_981_) == 0)
 {
 lean_object* v_a_982_; uint8_t v___x_983_; 
 v_a_982_ = lean_ctor_get(v___x_981_, 0);

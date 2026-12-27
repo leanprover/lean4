@@ -352,13 +352,7 @@ v_m_90_ = l_Lean_KVMap_insert(v___x_87_, v___x_88_, v___x_89_);
 v___x_91_ = 0;
 v___x_92_ = l_Lean_Syntax_getPos_x3f(v_stx_86_, v___x_91_);
 lean_dec(v_stx_86_);
-if (lean_obj_tag(v___x_92_) == 0)
-{
-lean_object* v___x_93_; 
-v___x_93_ = l_Lean_mkMData(v_m_90_, v_e_84_);
-return v___x_93_;
-}
-else
+if (!lean_is_scalar(v___x_92_))
 {
 lean_object* v_val_94_; lean_object* v___x_96_; uint8_t v_isShared_97_; uint8_t v_isSharedCheck_104_; 
 v_val_94_ = lean_ctor_get(v___x_92_, 0);
@@ -404,12 +398,18 @@ return v___x_102_;
 }
 }
 }
+else
+{
+lean_object* v___x_93_; 
+v___x_93_ = l_Lean_mkMData(v_m_90_, v_e_84_);
+return v___x_93_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_getRecAppSyntax_x3f(lean_object* v_e_105_){
 _start:
 {
-if (lean_obj_tag(v_e_105_) == 10)
+if (lean_ptr_tag(v_e_105_) == 10)
 {
 lean_object* v_data_106_; lean_object* v___x_107_; lean_object* v___x_108_; 
 v_data_106_ = lean_ctor_get(v_e_105_, 0);
@@ -518,7 +518,7 @@ return v_r_128_;
 LEAN_EXPORT uint8_t l_Lean_hasRecAppSyntax(lean_object* v_e_129_){
 _start:
 {
-if (lean_obj_tag(v_e_129_) == 10)
+if (lean_ptr_tag(v_e_129_) == 10)
 {
 lean_object* v_data_130_; uint8_t v___x_131_; 
 v_data_130_ = lean_ctor_get(v_e_129_, 0);

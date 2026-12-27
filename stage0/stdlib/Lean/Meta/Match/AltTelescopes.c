@@ -213,18 +213,18 @@ v___f_14_ = lean_alloc_closure((void*)(l___private_Lean_Meta_Match_AltTelescopes
 lean_closure_set(v___f_14_, 0, v_h_13_);
 v___x_15_ = lean_find_expr(v___f_14_, v_type_12_);
 lean_dec_ref(v___f_14_);
-if (lean_obj_tag(v___x_15_) == 0)
-{
-uint8_t v___x_16_; 
-v___x_16_ = 0;
-return v___x_16_;
-}
-else
+if (!lean_is_scalar(v___x_15_))
 {
 uint8_t v___x_17_; 
 lean_dec_ref_known(v___x_15_, 1);
 v___x_17_ = 1;
 return v___x_17_;
+}
+else
+{
+uint8_t v___x_16_; 
+v___x_16_ = 0;
+return v___x_16_;
 }
 }
 }
@@ -241,14 +241,14 @@ return v_r_21_;
 LEAN_EXPORT lean_object* l_panic___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__4(lean_object* v_msg_23_, lean_object* v___y_24_, lean_object* v___y_25_, lean_object* v___y_26_, lean_object* v___y_27_){
 _start:
 {
-lean_object* v___f_29_; lean_object* v___x_2007__overap_30_; lean_object* v___x_31_; 
+lean_object* v___f_29_; lean_object* v___x_1926__overap_30_; lean_object* v___x_31_; 
 v___f_29_ = ((lean_object*)(l_panic___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__4___closed__0));
-v___x_2007__overap_30_ = lean_panic_fn_borrowed(v___f_29_, v_msg_23_);
+v___x_1926__overap_30_ = lean_panic_fn_borrowed(v___f_29_, v_msg_23_);
 lean_inc(v___y_27_);
 lean_inc_ref(v___y_26_);
 lean_inc(v___y_25_);
 lean_inc_ref(v___y_24_);
-v___x_31_ = lean_apply_5(v___x_2007__overap_30_, v___y_24_, v___y_25_, v___y_26_, v___y_27_, lean_box(0));
+v___x_31_ = lean_apply_5(v___x_1926__overap_30_, v___y_24_, v___y_25_, v___y_26_, v___y_27_, lean_box(0));
 return v___x_31_;
 }
 }
@@ -335,13 +335,7 @@ _start:
 {
 lean_object* v___x_64_; 
 v___x_64_ = l_Array_finIdxOf_x3f___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__1(v_xs_62_, v_v_63_);
-if (lean_obj_tag(v___x_64_) == 0)
-{
-lean_object* v___x_65_; 
-v___x_65_ = lean_box(0);
-return v___x_65_;
-}
-else
+if (!lean_is_scalar(v___x_64_))
 {
 lean_object* v_val_66_; lean_object* v___x_68_; uint8_t v_isShared_69_; uint8_t v_isSharedCheck_73_; 
 v_val_66_ = lean_ctor_get(v___x_64_, 0);
@@ -381,6 +375,12 @@ v_reusejp_70_:
 return v___x_71_;
 }
 }
+}
+else
+{
+lean_object* v___x_65_; 
+v___x_65_ = lean_box(0);
+return v___x_65_;
 }
 }
 }
@@ -532,7 +532,7 @@ lean_object* v___f_152_; lean_object* v___x_153_;
 v___f_152_ = lean_alloc_closure((void*)(l_Lean_Meta_withLocalDecl___at___00Lean_Meta_withLocalDeclD___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__5_spec__7___redArg___lam__0___boxed), 7, 1);
 lean_closure_set(v___f_152_, 0, v_k_145_);
 v___x_153_ = l___private_Lean_Meta_Basic_0__Lean_Meta_withLocalDeclImp(lean_box(0), v_name_142_, v_bi_143_, v_type_144_, v___f_152_, v_kind_146_, v___y_147_, v___y_148_, v___y_149_, v___y_150_);
-if (lean_obj_tag(v___x_153_) == 0)
+if (lean_ptr_tag(v___x_153_) == 0)
 {
 lean_object* v_a_154_; lean_object* v___x_156_; uint8_t v_isShared_157_; uint8_t v_isSharedCheck_161_; 
 v_a_154_ = lean_ctor_get(v___x_153_, 0);
@@ -847,7 +847,7 @@ _start:
 lean_object* v___x_309_; lean_object* v___x_318_; 
 v___x_309_ = lean_expr_instantiate1(v_body_293_, v_y_303_);
 v___x_318_ = l_Lean_Meta_matchEq_x3f(v_a_302_, v___y_304_, v___y_305_, v___y_306_, v___y_307_);
-if (lean_obj_tag(v___x_318_) == 0)
+if (lean_ptr_tag(v___x_318_) == 0)
 {
 lean_object* v_a_319_; 
 v_a_319_ = lean_ctor_get(v___x_318_, 0);
@@ -932,7 +932,7 @@ v___x_337_ = ((size_t)0ULL);
 lean_inc_n(v_snd_323_, 2);
 v___x_338_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__3(v_fst_322_, v_snd_323_, v_sz_336_, v___x_337_, v_args_295_);
 v___x_339_ = l_Lean_Meta_mkEqRefl(v_snd_323_, v___y_304_, v___y_305_, v___y_306_, v___y_307_);
-if (lean_obj_tag(v___x_339_) == 0)
+if (lean_ptr_tag(v___x_339_) == 0)
 {
 lean_object* v_a_340_; lean_object* v___x_341_; lean_object* v___x_342_; lean_object* v___x_343_; lean_object* v___x_344_; lean_object* v___x_345_; lean_object* v___x_346_; lean_object* v___x_347_; lean_object* v___x_348_; lean_object* v___x_349_; lean_object* v___x_350_; lean_object* v___x_351_; 
 v_a_340_ = lean_ctor_get(v___x_339_, 0);
@@ -1028,7 +1028,7 @@ lean_dec(v_snd_323_);
 lean_dec(v_fst_322_);
 v___x_360_ = lean_obj_once(&l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___closed__3, &l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___closed__3_once, _init_l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___closed__3);
 v___x_361_ = l_panic___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__4(v___x_360_, v___y_304_, v___y_305_, v___y_306_, v___y_307_);
-if (lean_obj_tag(v___x_361_) == 0)
+if (lean_ptr_tag(v___x_361_) == 0)
 {
 lean_dec_ref_known(v___x_361_, 1);
 goto v___jp_310_;
@@ -1092,7 +1092,7 @@ lean_dec(v_snd_323_);
 lean_dec(v_fst_322_);
 v___x_370_ = lean_obj_once(&l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___closed__4, &l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___closed__4_once, _init_l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___closed__4);
 v___x_371_ = l_panic___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__4(v___x_370_, v___y_304_, v___y_305_, v___y_306_, v___y_307_);
-if (lean_obj_tag(v___x_371_) == 0)
+if (lean_ptr_tag(v___x_371_) == 0)
 {
 lean_dec_ref_known(v___x_371_, 1);
 goto v___jp_310_;
@@ -1225,9 +1225,9 @@ return v___x_317_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___boxed(lean_object* v_body_388_, lean_object* v_ys_389_, lean_object* v_args_390_, lean_object* v_mask_391_, lean_object* v___x_392_, lean_object* v_i_393_, lean_object* v_altType_394_, lean_object* v_altInfo_395_, lean_object* v_k_396_, lean_object* v_a_397_, lean_object* v_y_398_, lean_object* v___y_399_, lean_object* v___y_400_, lean_object* v___y_401_, lean_object* v___y_402_, lean_object* v___y_403_){
 _start:
 {
-uint8_t v___x_4083__boxed_404_; lean_object* v_res_405_; 
-v___x_4083__boxed_404_ = lean_unbox(v___x_392_);
-v_res_405_ = l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0(v_body_388_, v_ys_389_, v_args_390_, v_mask_391_, v___x_4083__boxed_404_, v_i_393_, v_altType_394_, v_altInfo_395_, v_k_396_, v_a_397_, v_y_398_, v___y_399_, v___y_400_, v___y_401_, v___y_402_);
+uint8_t v___x_3507__boxed_404_; lean_object* v_res_405_; 
+v___x_3507__boxed_404_ = lean_unbox(v___x_392_);
+v_res_405_ = l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0(v_body_388_, v_ys_389_, v_args_390_, v_mask_391_, v___x_3507__boxed_404_, v_i_393_, v_altType_394_, v_altInfo_395_, v_k_396_, v_a_397_, v_y_398_, v___y_399_, v___y_400_, v___y_401_, v___y_402_);
 lean_dec(v___y_402_);
 lean_dec_ref(v___y_401_);
 lean_dec(v___y_400_);
@@ -1242,7 +1242,7 @@ _start:
 {
 lean_object* v___x_419_; 
 v___x_419_ = l_Lean_Meta_whnfForall(v_type_413_, v_a_414_, v_a_415_, v_a_416_, v_a_417_);
-if (lean_obj_tag(v___x_419_) == 0)
+if (lean_ptr_tag(v___x_419_) == 0)
 {
 lean_object* v_a_420_; lean_object* v_numFields_421_; uint8_t v___x_422_; 
 v_a_420_ = lean_ctor_get(v___x_419_, 0);
@@ -1257,7 +1257,7 @@ lean_dec(v_i_412_);
 lean_dec_ref(v_altInfo_407_);
 lean_dec_ref(v_altType_406_);
 v___x_423_ = l_Lean_Meta_Match_unfoldNamedPattern(v_a_420_, v_a_414_, v_a_415_, v_a_416_, v_a_417_);
-if (lean_obj_tag(v___x_423_) == 0)
+if (lean_ptr_tag(v___x_423_) == 0)
 {
 lean_object* v_a_424_; lean_object* v___x_425_; 
 v_a_424_ = lean_ctor_get(v___x_423_, 0);
@@ -1329,7 +1329,7 @@ v_body_436_ = lean_ctor_get(v_a_420_, 2);
 lean_inc_ref(v_body_436_);
 lean_dec_ref_known(v_a_420_, 3);
 v___x_437_ = l_Lean_Meta_Match_unfoldNamedPattern(v_binderType_435_, v_a_414_, v_a_415_, v_a_416_, v_a_417_);
-if (lean_obj_tag(v___x_437_) == 0)
+if (lean_ptr_tag(v___x_437_) == 0)
 {
 lean_object* v_a_438_; lean_object* v___x_439_; lean_object* v___f_440_; lean_object* v___x_441_; 
 v_a_438_ = lean_ctor_get(v___x_437_, 0);
@@ -1414,6 +1414,7 @@ lean_dec_ref(v_k_408_);
 lean_dec_ref(v_altInfo_407_);
 v___x_450_ = lean_obj_once(&l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___closed__1, &l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___closed__1_once, _init_l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___closed__1);
 v___x_451_ = l_Nat_reprFast(v_numFields_421_);
+lean_dec(v_numFields_421_);
 v___x_452_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_452_, 0, v___x_451_);
 v___x_453_ = l_Lean_MessageData_ofFormat(v___x_452_);
@@ -1568,14 +1569,14 @@ return v_res_559_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_Meta_Match_forallAltVarsTelescope_spec__0___redArg(lean_object* v_msg_560_, lean_object* v___y_561_, lean_object* v___y_562_, lean_object* v___y_563_, lean_object* v___y_564_){
 _start:
 {
-lean_object* v___f_566_; lean_object* v___x_403__overap_567_; lean_object* v___x_568_; 
+lean_object* v___f_566_; lean_object* v___x_385__overap_567_; lean_object* v___x_568_; 
 v___f_566_ = ((lean_object*)(l_panic___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__4___closed__0));
-v___x_403__overap_567_ = lean_panic_fn_borrowed(v___f_566_, v_msg_560_);
+v___x_385__overap_567_ = lean_panic_fn_borrowed(v___f_566_, v_msg_560_);
 lean_inc(v___y_564_);
 lean_inc_ref(v___y_563_);
 lean_inc(v___y_562_);
 lean_inc_ref(v___y_561_);
-v___x_568_ = lean_apply_5(v___x_403__overap_567_, v___y_561_, v___y_562_, v___y_563_, v___y_564_, lean_box(0));
+v___x_568_ = lean_apply_5(v___x_385__overap_567_, v___y_561_, v___y_562_, v___y_563_, v___y_564_, lean_box(0));
 return v___x_568_;
 }
 }
@@ -1678,14 +1679,14 @@ else
 lean_object* v___x_635_; 
 lean_dec_ref(v_altInfo_620_);
 v___x_635_ = l_Lean_Meta_whnfForall(v_altType_619_, v_a_622_, v_a_623_, v_a_624_, v_a_625_);
-if (lean_obj_tag(v___x_635_) == 0)
+if (lean_ptr_tag(v___x_635_) == 0)
 {
 lean_object* v_a_636_; lean_object* v___x_637_; 
 v_a_636_ = lean_ctor_get(v___x_635_, 0);
 lean_inc(v_a_636_);
 lean_dec_ref_known(v___x_635_, 1);
 v___x_637_ = l_Lean_Meta_Match_unfoldNamedPattern(v_a_636_, v_a_622_, v_a_623_, v_a_624_, v_a_625_);
-if (lean_obj_tag(v___x_637_) == 0)
+if (lean_ptr_tag(v___x_637_) == 0)
 {
 lean_object* v_a_638_; lean_object* v___x_639_; lean_object* v___x_640_; 
 v_a_638_ = lean_ctor_get(v___x_637_, 0);
@@ -1693,7 +1694,7 @@ lean_inc(v_a_638_);
 lean_dec_ref_known(v___x_637_, 1);
 v___x_639_ = lean_obj_once(&l_Lean_Meta_Match_forallAltVarsTelescope___redArg___closed__8, &l_Lean_Meta_Match_forallAltVarsTelescope___redArg___closed__8_once, _init_l_Lean_Meta_Match_forallAltVarsTelescope___redArg___closed__8);
 v___x_640_ = l_Lean_Meta_instantiateForall(v_a_638_, v___x_639_, v_a_622_, v_a_623_, v_a_624_, v_a_625_);
-if (lean_obj_tag(v___x_640_) == 0)
+if (lean_ptr_tag(v___x_640_) == 0)
 {
 lean_object* v_a_641_; lean_object* v___x_642_; lean_object* v___x_643_; lean_object* v___x_644_; 
 v_a_641_ = lean_ctor_get(v___x_640_, 0);
@@ -1909,7 +1910,7 @@ _start:
 {
 lean_object* v___x_735_; 
 v___x_735_ = l_Lean_Meta_whnfForall(v_type_729_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_735_) == 0)
+if (lean_ptr_tag(v___x_735_) == 0)
 {
 lean_object* v_a_736_; uint8_t v___x_737_; 
 v_a_736_ = lean_ctor_get(v___x_735_, 0);
@@ -1923,7 +1924,7 @@ lean_dec(v_i_728_);
 lean_dec(v_numDiscrEqs_722_);
 lean_dec_ref(v_altType_721_);
 v___x_738_ = l_Lean_Meta_Match_unfoldNamedPattern(v_a_736_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_738_) == 0)
+if (lean_ptr_tag(v___x_738_) == 0)
 {
 lean_object* v_a_739_; lean_object* v___x_740_; 
 v_a_739_ = lean_ctor_get(v___x_738_, 0);
@@ -1996,7 +1997,7 @@ v_body_751_ = lean_ctor_get(v_a_736_, 2);
 lean_inc_ref(v_body_751_);
 lean_dec_ref_known(v_a_736_, 3);
 v___x_760_ = l_Lean_Meta_matchEq_x3f(v_binderType_750_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_760_) == 0)
+if (lean_ptr_tag(v___x_760_) == 0)
 {
 lean_object* v_a_761_; 
 v_a_761_ = lean_ctor_get(v___x_760_, 0);
@@ -2015,7 +2016,7 @@ v_snd_764_ = lean_ctor_get(v_snd_763_, 1);
 lean_inc(v_snd_764_);
 lean_dec(v_snd_763_);
 v___x_765_ = l_Lean_Meta_mkEqRefl(v_snd_764_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_765_) == 0)
+if (lean_ptr_tag(v___x_765_) == 0)
 {
 lean_object* v_a_766_; 
 v_a_766_ = lean_ctor_get(v___x_765_, 0);
@@ -2087,7 +2088,7 @@ lean_object* v___x_775_;
 lean_dec(v_a_761_);
 lean_inc_ref(v_binderType_750_);
 v___x_775_ = l_Lean_Meta_matchHEq_x3f(v_binderType_750_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_775_) == 0)
+if (lean_ptr_tag(v___x_775_) == 0)
 {
 lean_object* v_a_776_; 
 v_a_776_ = lean_ctor_get(v___x_775_, 0);
@@ -2109,7 +2110,7 @@ v_snd_780_ = lean_ctor_get(v_snd_779_, 1);
 lean_inc(v_snd_780_);
 lean_dec(v_snd_779_);
 v___x_781_ = l_Lean_Meta_mkHEqRefl(v_snd_780_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_781_) == 0)
+if (lean_ptr_tag(v___x_781_) == 0)
 {
 lean_object* v_a_782_; 
 v_a_782_ = lean_ctor_get(v___x_781_, 0);
@@ -2186,7 +2187,7 @@ v___x_793_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_793_, 0, v___x_791_);
 lean_ctor_set(v___x_793_, 1, v___x_792_);
 v___x_794_ = l_Lean_throwError___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__6___redArg(v___x_793_, v_a_730_, v_a_731_, v_a_732_, v_a_733_);
-if (lean_obj_tag(v___x_794_) == 0)
+if (lean_ptr_tag(v___x_794_) == 0)
 {
 lean_object* v_a_795_; 
 v_a_795_ = lean_ctor_get(v___x_794_, 0);
@@ -2389,6 +2390,7 @@ lean_dec_ref(v_ys_724_);
 lean_dec_ref(v_k_723_);
 v___x_820_ = lean_obj_once(&l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___closed__1, &l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___closed__1_once, _init_l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___closed__1);
 v___x_821_ = l_Nat_reprFast(v_numDiscrEqs_722_);
+lean_dec(v_numDiscrEqs_722_);
 v___x_822_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_822_, 0, v___x_821_);
 v___x_823_ = l_Lean_MessageData_ofFormat(v___x_822_);

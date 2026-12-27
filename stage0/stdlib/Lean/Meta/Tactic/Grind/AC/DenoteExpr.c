@@ -140,7 +140,7 @@ lean_inc(v_toBind_44_);
 v_toPure_45_ = lean_ctor_get(v_toApplicative_43_, 1);
 lean_inc(v_toPure_45_);
 v___x_46_ = l_Lean_instInhabitedExpr;
-if (lean_obj_tag(v_s_42_) == 0)
+if (lean_ptr_tag(v_s_42_) == 0)
 {
 lean_object* v_x_47_; lean_object* v___f_48_; lean_object* v___x_49_; 
 lean_dec_ref(v_inst_40_);
@@ -253,7 +253,7 @@ return v___x_97_;
 LEAN_EXPORT lean_object* l_Lean_Grind_AC_Expr_denoteExpr___redArg(lean_object* v_inst_98_, lean_object* v_inst_99_, lean_object* v_e_100_){
 _start:
 {
-if (lean_obj_tag(v_e_100_) == 0)
+if (lean_ptr_tag(v_e_100_) == 0)
 {
 lean_object* v_toApplicative_101_; lean_object* v_toBind_102_; lean_object* v_toPure_103_; lean_object* v_x_104_; lean_object* v___x_105_; lean_object* v___f_106_; lean_object* v___x_107_; 
 v_toApplicative_101_ = lean_ctor_get(v_inst_98_, 0);

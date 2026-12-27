@@ -37,8 +37,8 @@ The integers.
 
 This type is special-cased by the compiler and overridden with an efficient implementation. The
 runtime has a special representation for `Int` that stores “small” signed numbers directly, while
-larger numbers use a fast arbitrary-precision arithmetic library (usually
-[GMP](https://gmplib.org/)). A “small number” is an integer that can be encoded with one fewer bits
+larger numbers use an arbitrary-precision arithmetic implementation written in Lean
+(`Init.Data.Nat.Big`). A “small number” is an integer that can be encoded with one fewer bits
 than the platform's pointer size (i.e. 63 bits on 64-bit architectures and 31 bits on 32-bit
 architectures).
 -/
@@ -225,20 +225,26 @@ Non-strict inequality of integers, usually accessed via the `≤` operator.
 
 `a ≤ b` is defined as `b - a ≥ 0`, using `Int.NonNeg`.
 -/
-protected def le (a b : Int) : Prop := NonNeg (b - a)
+protected def LE (a b : Int) : Prop := NonNeg (b - a)
 
 instance instLEInt : LE Int where
-  le := Int.le
+  le := Int.LE
 
 /--
 Strict inequality of integers, usually accessed via the `<` operator.
 
 `a < b` when `a + 1 ≤ b`.
 -/
-protected def lt (a b : Int) : Prop := (a + 1) ≤ b
+protected def LT (a b : Int) : Prop := (a + 1) ≤ b
 
 instance instLTInt : LT Int where
-  lt := Int.lt
+  lt := Int.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int.LE (since := "2026-12-11")] protected abbrev le := @Int.LE
+
+set_option linter.missingDocs false in
+@[deprecated Int.LT (since := "2026-12-11")] protected abbrev lt := @Int.LT
 
 set_option bootstrap.genMatcherCode false in
 /--

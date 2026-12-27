@@ -140,3 +140,21 @@ def inheritedDoc (x : Nat) := x
 -- Test: Verso doc comments with interpolated content are not empty
 /-- See {name}`hasDoc` for details. -/
 def versoDoc (x : Nat) := x
+
+-- Test: deprecated declarations need no doc string
+@[deprecated hasDoc (since := "2026-01-01")]
+def deprecatedDef (x : Nat) := x
+
+@[deprecated "use something else" (since := "2026-01-01")]
+inductive DeprecatedInd where
+  | ctor
+
+@[deprecated "use something else" (since := "2026-01-01")]
+structure DeprecatedStruct where
+  field : Nat
+
+@[deprecated "use something else" (since := "2026-01-01")]
+notation:20 "deprecated_nota" x y => Nat.add x y
+
+@[deprecated "use something else" (since := "2026-01-01")]
+macro "deprecated_macro" : term => `(my_elab)

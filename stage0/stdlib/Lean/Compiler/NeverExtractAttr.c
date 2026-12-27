@@ -151,7 +151,6 @@ _start:
 lean_object* v___x_73_; uint8_t v___x_74_; 
 v___x_73_ = l_Lean_neverExtractAttr;
 lean_inc(v_n_72_);
-lean_inc_ref(v_env_71_);
 v___x_74_ = l_Lean_TagAttribute_hasTag(v___x_73_, v_env_71_, v_n_72_);
 if (v___x_74_ == 0)
 {
@@ -160,7 +159,6 @@ v___x_75_ = l_Lean_Name_isInternal(v_n_72_);
 if (v___x_75_ == 0)
 {
 lean_dec(v_n_72_);
-lean_dec_ref(v_env_71_);
 return v___x_75_;
 }
 else
@@ -175,7 +173,6 @@ goto _start;
 else
 {
 lean_dec(v_n_72_);
-lean_dec_ref(v_env_71_);
 return v___x_74_;
 }
 }
@@ -185,6 +182,7 @@ _start:
 {
 uint8_t v_res_80_; lean_object* v_r_81_; 
 v_res_80_ = l___private_Lean_Compiler_NeverExtractAttr_0__Lean_hasNeverExtractAttribute_visit(v_env_78_, v_n_79_);
+lean_dec_ref(v_env_78_);
 v_r_81_ = lean_box(v_res_80_);
 return v_r_81_;
 }
@@ -202,6 +200,7 @@ _start:
 {
 uint8_t v_res_87_; lean_object* v_r_88_; 
 v_res_87_ = l_Lean_hasNeverExtractAttribute(v_env_85_, v_n_86_);
+lean_dec_ref(v_env_85_);
 v_r_88_ = lean_box(v_res_87_);
 return v_r_88_;
 }

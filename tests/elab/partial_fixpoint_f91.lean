@@ -11,7 +11,7 @@ section partial_correctness
 theorem f91_partial_spec (n r : Nat) :
     f91 n = some r → r = if n > 100 then n - 10 else 91 := by
   apply f91.partial_correctness
-  intro f91 ih n r h
+  intro f91 _ ih n r h
   split at *
   · simp_all
   · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h

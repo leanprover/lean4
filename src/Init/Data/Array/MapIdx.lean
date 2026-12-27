@@ -450,7 +450,7 @@ namespace List
   let rec go (i : Nat) (acc : Array β) (inv : i + acc.size = l.length) :
       Array.mapFinIdxM.map l.toArray f i acc.size inv acc
       = toArray <$> mapFinIdxM.go l f (l.drop acc.size) acc
-        (by simp [Nat.sub_add_cancel (Nat.le.intro (Nat.add_comm _ _ ▸ inv))]) := by
+        (by simp [Nat.sub_add_cancel (Nat.le_of_add_eq (Nat.add_comm _ _ ▸ inv))]) := by
     match i with
     | 0 =>
       rw [Nat.zero_add] at inv

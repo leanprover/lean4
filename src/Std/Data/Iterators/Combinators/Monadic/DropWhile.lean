@@ -242,11 +242,11 @@ instance DropWhile.instIterator [Monad m] [Iterator α m β] {P} :
 private def DropWhile.instFinitenessRelation [Monad m] [Iterator α m β]
     [Finite α m] {P} :
     FinitenessRelation (DropWhile α m β P) m where
-  Rel := InvImage WellFoundedRelation.rel
+  Rel := InvImage WellFoundedRelation.Rel
       (IterM.finitelyManySteps ∘ DropWhile.inner ∘ IterM.internalState)
-  wf := by
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'

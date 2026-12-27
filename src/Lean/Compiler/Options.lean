@@ -41,6 +41,13 @@ register_builtin_option compiler.ignoreBorrowAnnotation : Bool := {
     forward declarations"
 }
 
+register_builtin_option compiler.exportBorrowAnnotation : Bool := {
+  defValue := false
+  descr := "Make borrow annotations on the parameters of `@[export]` declarations part of their \
+    exported ABI instead of rejecting them. Foreign code calling such a declaration must pass these \
+    arguments borrowed."
+}
+
 register_builtin_option compiler.postponeCompile : Bool := {
   defValue := false
   descr := "Internal. Toggle experimental `leanir` separate compilation."

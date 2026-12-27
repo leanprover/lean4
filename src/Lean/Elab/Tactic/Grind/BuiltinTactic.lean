@@ -26,6 +26,7 @@ import Lean.Elab.Tactic.Grind.Anchor
 import Lean.Elab.Tactic.Grind.ShowState
 import Lean.Elab.Tactic.Grind.Config
 import Lean.Elab.Tactic.Grind.Param
+import Lean.Meta.Tactic.Grind.EMatchTheoremParam
 namespace Lean.Elab.Tactic.Grind
 
 def showStateAt (ref : Syntax) (filter? : Option (TSyntax `grind_filter)) : GrindTacticM Unit := do
@@ -148,28 +149,34 @@ def ematchThms (only : Bool) (thms : Array EMatchTheorem) : GrindTacticM Unit :=
     let thms ← thms.mapM (preprocessTheorem · 0)
     if only then ematchOnly thms else ematch thms
   unless progress do
-    throwError "`instantiate` tactic failed to instantiate new facts, use `show_patterns` to see active theorems and their patterns."
+    throwError (m!"`instantiate` tactic failed to instantiate new facts" ++ .note m!"\
+      No pattern may match the goal, or every match may already have been instantiated. \
+      Use `show_patterns` or `show_patterns [thm₁, ...]` to inspect the patterns, and \
+      `set_option trace.grind.ematch.instance true` to see the instances that are generated.")
   liftAction Action.assertAll
 
-@[builtin_grind_tactic instantiate] def evalInstantiate : GrindTactic := fun stx => withMainContext do
-  let `(grind| instantiate $[ only%$only ]? $[ approx ]? $[ [ $[$thmRefs?:thm],* ] ]?) := stx | throwUnsupportedSyntax
-  let goal ← getMainGoal
-  let only := only.isSome
-  let initThms ← if only then goal.getActiveMatchEqTheorems else pure #[]
-  let mut thms := initThms
-  if let some thmRefs := thmRefs? then
-    for thmRef in thmRefs do
-      match thmRef with
-      -- **Note**: Delete `namespace` modifier. We should use a custom `grind` attribute for this.
-      | `(Parser.Tactic.Grind.thm| namespace $ns:ident) =>
-        let namespaceName := ns.getId
-        let scopedThms ← Grind.grindExt.getEMatchTheoremsForNamespace namespaceName
-        thms := thms ++ scopedThms
-      | `(Parser.Tactic.Grind.thm| #$anchor:hexnum) => thms := thms ++ (← withRef thmRef <| elabLocalEMatchTheorem anchor)
-      | `(Parser.Tactic.Grind.thm| $[$mod?:grindMod]? $id:ident) => thms := thms ++ (← withRef thmRef <| elabThm mod? id false)
-      | `(Parser.Tactic.Grind.thm| ! $[$mod?:grindMod]? $id:ident) => thms := thms ++ (← withRef thmRef <| elabThm mod? id true)
-      | _ => throwErrorAt thmRef "unexpected theorem reference"
-  ematchThms only thms
+/--
+Resolves theorem references without internalizing their patterns or activating the theorems.
+
+If `preferActive := true`, a global theorem referenced without a modifier is first looked up among
+the goal's active E-matching theorems, which include the theorems supplied as `grind` parameters.
+This is used by `show_patterns`, so that it reports the patterns `grind` is actually using.
+-/
+def elabEMatchTheoremRefs (thmRefs : TSyntaxArray ``Parser.Tactic.Grind.thm)
+    (preferActive := false) : GrindTacticM (Array EMatchTheorem) := do
+  let mut thms := #[]
+  for thmRef in thmRefs do
+    match thmRef with
+    -- **Note**: Delete `namespace` modifier. We should use a custom `grind` attribute for this.
+    | `(Parser.Tactic.Grind.thm| namespace $ns:ident) =>
+      let namespaceName := ns.getId
+      let scopedThms ← Grind.grindExt.getEMatchTheoremsForNamespace namespaceName
+      thms := thms ++ scopedThms
+    | `(Parser.Tactic.Grind.thm| #$anchor:hexnum) => thms := thms ++ (← withRef thmRef <| elabLocalEMatchTheorem anchor)
+    | `(Parser.Tactic.Grind.thm| $[$mod?:grindMod]? $id:ident) => thms := thms ++ (← withRef thmRef <| elabThm mod? id false preferActive)
+    | `(Parser.Tactic.Grind.thm| ! $[$mod?:grindMod]? $id:ident) => thms := thms ++ (← withRef thmRef <| elabThm mod? id true preferActive)
+    | _ => throwErrorAt thmRef "unexpected theorem reference"
+  return thms
 where
   collectThms (anchorRef : AnchorRef) (thms : PArray EMatchTheorem) : StateT (Array EMatchTheorem) GrindTacticM Unit := do
     let mut found : Std.HashSet Expr := {}
@@ -231,7 +238,7 @@ where
   elabThm
       (mod? : Option (TSyntax `Lean.Parser.Attr.grindMod))
       (id : TSyntax `ident)
-      (minIndexable : Bool) : GrindTacticM (Array EMatchTheorem) := do
+      (minIndexable : Bool) (preferActive : Bool) : GrindTacticM (Array EMatchTheorem) := do
     let declName ← realizeGlobalConstNoOverloadWithInfo id
     -- Definitions are unfolded, acting on occurrences that are already in the goal.
     unless (← isDefn? declName).isSome do
@@ -250,6 +257,16 @@ where
       elabEMatchTheorem declName kind minIndexable
     | .infer =>
       let goal ← getMainGoal
+      if preferActive then
+        -- A theorem supplied as a parameter without `!` may still have been given
+        -- `minIndexable` patterns when they were selected, so only `!` restricts the search.
+        let isActive (thm : EMatchTheorem) : Bool :=
+          (!minIndexable || thm.minIndexable) && match thm.origin with
+            | .decl n => n == declName
+            | _ => false
+        let thms := goal.ematch.thms.toArray.filter isActive ++ goal.ematch.newThms.toArray.filter isActive
+        unless thms.isEmpty do
+          return thms
       -- Registered theorems are reused only if they match the requested `!` modifier.
       let thms := goal.ematch.thmMap.find (.decl declName) |>.filter (·.minIndexable == minIndexable)
       if thms.isEmpty then
@@ -258,6 +275,32 @@ where
         return thms.toArray
     | .cases _ | .intro | .inj | .ext | .symbol _ | .funCC | .norm .. | .unfold | .homo .. | .homoPred =>
       throwError "invalid modifier"
+
+@[builtin_grind_tactic instantiate] def evalInstantiate : GrindTactic := fun stx => withMainContext do
+  let `(grind| instantiate $[ only%$only ]? $[ approx ]? $[ [ $[$thmRefs?:thm],* ] ]?) := stx | throwUnsupportedSyntax
+  let goal ← getMainGoal
+  let only := only.isSome
+  let mut thms ← if only then goal.getActiveMatchEqTheorems else pure #[]
+  if let some thmRefs := thmRefs? then
+    thms := thms ++ (← elabEMatchTheoremRefs thmRefs)
+  ematchThms only thms
+
+@[builtin_grind_tactic showPatterns] def evalShowPatterns : GrindTactic := fun stx => withMainContext do
+  let `(grind| show_patterns $[ [ $[$thmRefs?:thm],* ] ]?) := stx | throwUnsupportedSyntax
+  let goal ← getMainGoal
+  let thms ← if let some thmRefs := thmRefs? then
+    elabEMatchTheoremRefs thmRefs (preferActive := true)
+  else
+    pure <| goal.ematch.thms.toArray ++ goal.ematch.newThms.toArray
+  -- Local theorems are labelled with the anchors that `show_local_thms` displays,
+  -- since the anchor is how they are referenced in `show_patterns [...]` and `instantiate [...]`.
+  let numDigits := getNumDigitsForAnchors (← liftGrindM <| getLocalTheoremAnchors goal)
+  let anchors ← thms.mapM fun thm => do
+    if thm.origin matches .decl _ then
+      return none
+    let anchor ← liftGrindM <| getAnchor (← inferType thm.proof)
+    return some (anchorToString numDigits anchor)
+  logInfo (← ppEMatchTheorems thms (collapsed := false) (anchors := anchors))
 
 def logAnchor (c : SplitInfo) : TermElabM Unit := do
   let e := c.getExpr

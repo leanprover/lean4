@@ -130,6 +130,11 @@ def propagateBoolDiseq (eq : Expr) (a b : Expr) : GoalM Unit := do
   else if (← isEqv a tt) then
     pushEqBoolFalse b <| mkApp2 (mkConst ``Grind.Bool.eq_false_of_not_eq_true') b (← mkDiseqProofUsing b tt eq)
 
+/-- Returns `true` if `e` is an application of a constructor of a large-eliminating type. -/
+private def isLargeElimCtorApp (e : Expr) : MetaM Bool := do
+  let some ctorVal ← isConstructorAppCore? e | return false
+  isLargeEliminating ctorVal.induct
+
 /-- Propagates `Eq` upwards -/
 builtin_grind_propagator propagateEqUp ↑Eq := fun e => do
   let_expr Eq α a b := e | return ()
@@ -188,6 +193,7 @@ builtin_grind_propagator propagateEqUp ↑Eq := fun e => do
           let hf ← mkNoConfusion (← getFalseExpr) hf
           mkLambdaFVars #[hab] hf
       if (← hasSameType aRoot.self bRoot.self) then
+        unless (← isLargeElimCtorApp aRoot.self) do return
         let hne ← mkNe aRoot.self bRoot.self
         pushEqFalse e <| mkApp2 (mkConst ``eq_false) e hne
       else
@@ -201,6 +207,7 @@ builtin_grind_propagator propagateEqUp ↑Eq := fun e => do
             unless bNode'.ctor do return false
             if aNode'.self.getAppFn == bNode'.self.getAppFn then return false
             unless (← hasSameType aNode'.self bNode'.self) do return false
+            unless (← isLargeElimCtorApp aNode'.self) do return false
             let hne ← mkNe aNode'.self bNode'.self
             pushEqFalse e <| mkApp2 (mkConst ``eq_false) e hne
             return true

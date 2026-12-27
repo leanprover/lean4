@@ -306,9 +306,9 @@ from the program and proves it; at runtime the element does nothing.
 @[builtin_doElem_parser] def doWhile       := leading_parser
   "while " >> withForbiddens #["do", "invariant", "decreasing"] doIfCond >>
     optional doLoopInvariant >> optional doLoopDecreasing >> " do " >> doSeq
-@[builtin_doElem_parser] def doRepeatUntil := leading_parser
+@[builtin_doElem_parser] def doRepeatUntil := leading_parser withPosition <|
   "repeat " >> optional doLoopInvariant >> optional doLoopDecreasing >> doSeq >>
-    ppDedent ppLine >> "until " >> termParser
+    ppDedent ppLine >> checkColGe "'until' in 'do' must be indented" >> "until " >> termParser
 
 /-
 We use `notFollowedBy` to avoid counterintuitive behavior.

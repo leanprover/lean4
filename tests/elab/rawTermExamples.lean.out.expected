@@ -1,0 +1,4 @@
+Try this:
+  [apply] raw⟦ raw_let $ofNat_1 := (@OfNat.ofNat.{0} @Rat);
+  raw_let $ofNat := fun (n : @Nat) => ($ofNat_1 n (@Rat.instOfNat n));
+  fun (x : @Rat) => (@HAdd.hAdd.{0, 0, 0} @Rat @Rat @Rat (@instHAdd.{0} @Rat @Rat.instAdd) (@HMul.hMul.{0, 0, 0} @Rat @Rat @Rat (@instHMul.{0} @Rat @Rat.instMul) x x) (@HDiv.hDiv.{0, 0, 0} @Rat @Rat @Rat (@instHDiv.{0} @Rat @Rat.instDiv) ($ofNat 3) ($ofNat 4))) ⟧

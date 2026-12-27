@@ -121,14 +121,15 @@ opaque cancelAccept (socket : @& Socket) : IO Unit
 /--
 Shuts down an incoming connection on a listening TCP socket.
 
-Throws if a shutdown was already requested for this socket, whether or not it has finished.
+Throws if a shutdown was already requested for this socket, whether or not it has finished, and
+throws `ENOTCONN` while a `connect` on the socket is pending.
 -/
 @[extern "lean_uv_tcp_shutdown"]
 opaque shutdown (socket : @& Socket) : IO (IO.Promise (Except IO.Error Unit))
 
 /--
-Closes a TCP socket. A pending read or accept fails, pending writes and shutdowns are cancelled, and
-every later operation on the socket fails. Closing a closed socket does nothing.
+Closes a TCP socket. Pending reads, accepts, connects, writes and shutdowns fail with `EBADF`, as
+does every later operation on the socket. Closing a closed socket does nothing.
 -/
 @[extern "lean_uv_tcp_close"]
 opaque close (socket : @& Socket) : IO Unit

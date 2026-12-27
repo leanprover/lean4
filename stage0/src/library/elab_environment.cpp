@@ -42,9 +42,9 @@ extern "C" LEAN_EXPORT object * lean_elab_add_decl_without_checking(object * env
         });
 }
 
-extern "C" obj_res lean_elab_environment_to_kernel_env(obj_arg);
+extern "C" obj_res lean_elab_environment_to_kernel_env(b_obj_arg);
 environment elab_environment::to_kernel_env() const {
-    return environment(lean_elab_environment_to_kernel_env(to_obj_arg()));
+    return environment(lean_elab_environment_to_kernel_env(raw()));
 }
 
 extern "C" LEAN_EXPORT lean_object * lean_kernel_is_def_eq(lean_object * obj_env, lean_object * lctx, lean_object * a, lean_object * b) {

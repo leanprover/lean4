@@ -185,10 +185,10 @@ conjunction.
 
 section
 
-variable {α : Type u} [CompleteLattice α]
+variable {α : Type u} {β : Type v} [CompleteLattice α] [CompleteLattice β]
 
 /--
-`f : α → α` *preserves suprema* if it distributes over arbitrary suprema:
+`f : α → β` *preserves suprema* if it distributes over arbitrary suprema:
 `f (sup s) = sup { f x | x ∈ s }`. Equivalently `f` is a lower adjoint, so it has an upper adjoint
 `PreservesSup.upperAdjoint f`.
 
@@ -197,7 +197,8 @@ A frame operator acts by a supremum-preserving map for each resource `r`: the la
 or a cost combinator `(costConj r)` for a counter resource. The upper adjoint is the corresponding
 implication: Heyting `⇨` for the meet, a magic wand for separating conjunction.
 -/
-class PreservesSup {α : Type u} [CompleteLattice α] (f : α → α) : Prop where
+class PreservesSup {α : Type u} {β : Type v} [CompleteLattice α] [CompleteLattice β] (f : α → β) :
+    Prop where
   /-- `f` preserves joins. -/
   map_sup (s : α → Prop) :
     f (CompleteLattice.sup s) = CompleteLattice.sup (fun y => ∃ x, s x ∧ y = f x)
@@ -206,11 +207,11 @@ namespace PreservesSup
 
 /-- The upper adjoint of `f`: the join of all `x` with `f x ⊑ b`. For `f = (a ⊓ ·)` this is Heyting
 implication `a ⇨ ·`. -/
-noncomputable def upperAdjoint (f : α → α) (b : α) : α := CompleteLattice.sup (fun x => f x ⊑ b)
+noncomputable def upperAdjoint (f : α → β) (b : β) : α := CompleteLattice.sup (fun x => f x ⊑ b)
 
 /-- Unit, free from the definition of `upperAdjoint`: `f x ⊑ b → x ⊑ upperAdjoint f b`. Needs only
 `CompleteLattice`. -/
-theorem le_upperAdjoint (f : α → α) {b x : α} (h : f x ⊑ b) : x ⊑ upperAdjoint f b :=
+theorem le_upperAdjoint (f : α → β) {b : β} {x : α} (h : f x ⊑ b) : x ⊑ upperAdjoint f b :=
   le_sup (c := fun x : α => f x ⊑ b) h
 
 end PreservesSup

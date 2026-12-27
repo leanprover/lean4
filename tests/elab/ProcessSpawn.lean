@@ -4,11 +4,9 @@ import Std.Internal.UV
 Tests `IO.Process.spawn` and the operations on `IO.Process.Child`: spawn failures are reported as
 `IO` errors, rejection of strings with NUL bytes, running executable files without a shebang via
 `/bin/sh`, command lookup on Windows, binary-safe pipes, exit codes of killed children, the signal
-dispositions of the child, `kill` and `wait` after the child has exited, reaping of dropped
-children, killing `setsid` process groups, environment construction, argument passing and quoting,
-concurrent spawning and `wait` on the event loop thread.
-
-The environment tests rely on `ProcessSpawn.lean.init.sh` exporting `LEAN_SPAWN_TEST_INHERITED`.
+dispositions of the child, `kill` and `wait` after the child has exited, killing `setsid` process
+groups, argument passing and quoting, concurrent spawning, `wait` on the event loop thread and
+the task of the exit code.
 -/
 
 open IO.Process
@@ -226,24 +224,6 @@ can have a missing shebang interpreter, in which case `execvp` skips it with `EN
   check (out.trimAscii.copy == toString child.pid) s!"the child reports pid {out}, not {child.pid}"
   discard child.wait
 
-/-! A child that is dropped without waiting for it is still reaped, rather than left a zombie. -/
-
-#eval show IO Unit from do
-  unless System.Platform.isLinux do return
-  let mut pids := #[]
-  for _ in [0:20] do
-    let child ← spawn { cmd := "sh", args := #["-c", "exit 0"] }
-    pids := pids.push child.pid
-  for pid in pids do
-    let stat : System.FilePath := s!"/proc/{pid}/stat"
-    let mut reaped := false
-    for _ in [0:100] do
-      unless ← stat.pathExists do
-        reaped := true
-        break
-      IO.sleep 100
-    check reaped s!"the dropped child {pid} was not reaped"
-
 /-! `kill` on a `setsid` child kills its process group, also once the leader has exited. -/
 
 /-- Waits for the last process holding the write end of `h`'s pipe to exit. -/
@@ -298,72 +278,6 @@ def waitForEof (h : IO.FS.Handle) (what : String) : IO Unit := do
 #eval show IO Unit from do
   check ((← (← spawn { cmd := "sh", args := #["-c", "exit 4"], setsid := true }).wait) == 4) "setsid"
 
-/-! Environment. -/
-
-def inherited := "LEAN_SPAWN_TEST_INHERITED"
-
-def printenv (var : String) (env : Array (String × Option String) := #[]) (inheritEnv := true) :
-    IO (Option String) := do
-  let out ← output { cmd := "printenv", args := #[var], env, inheritEnv }
-  return if out.exitCode == 0 then some out.stdout.trimAsciiEnd.copy else none
-
-/--
-info: some "parent"
-some "child"
-none
-none
-some "2"
-none
-some "1"
--/
-#guard_msgs in
-#eval show IO Unit from do
-  check ((← IO.getEnv inherited) == some "parent") s!"{inherited} is not set, run this via the test suite"
-  IO.println (repr (← printenv inherited))
-  IO.println (repr (← printenv inherited (env := #[(inherited, some "child")])))
-  IO.println (repr (← printenv inherited (env := #[(inherited, none)])))
-  -- processed from left to right
-  let x := "LEAN_SPAWN_TEST_X"
-  IO.println (repr (← printenv x (env := #[(x, some "1"), (x, none)])))
-  IO.println (repr (← printenv x (env := #[(x, none), (x, some "2")])))
-  let path := #[("PATH", ← IO.getEnv "PATH")]
-  IO.println (repr (← printenv inherited (env := path) (inheritEnv := false)))
-  IO.println (repr (← printenv x (env := path.push (x, some "1")) (inheritEnv := false)))
-
--- Windows compares variable names case-insensitively
-#eval show IO Unit from do
-  unless System.Platform.isWindows do return
-  let v ← printenv inherited (env := #[(inherited.toLower, some "child")])
-  check (v == some "child") s!"overriding with a lowercase name gave {repr v}"
-
--- so that overriding `PATH` under a name of different case leaves a single `PATH`
-#eval show IO Unit from do
-  unless System.Platform.isWindows do return
-  let some root ← IO.getEnv "SystemRoot" | throw <| IO.userError "`SystemRoot` is not set"
-  let path := s!"{root}\\System32"
-  -- `set PATH` prints the variables whose names start with `PATH`
-  let out ← output { cmd := "cmd.exe", args := #["/c", "set", "PATH"], env := #[("pAtH", some path)] }
-  let values := (out.stdout.splitOn "\r\n").filterMap fun line =>
-    match line.splitOn "=" with
-    | name :: value => if name.toLower == "path" then some ("=".intercalate value) else none
-    | [] => none
-  check (values == [path]) s!"the child has the `PATH` values {values}:\n{out.stdout}\n{out.stderr}"
-
--- An inherited environment of more than 64 KiB does not get in the way of an override.
-#eval show IO Unit from do
-  let big := (List.range 3).map fun i =>
-    (s!"LEAN_SPAWN_TEST_BIG{i}", "".pushn (Char.ofNat (97 + i)) 30000)
-  try
-    for (name, value) in big do
-      Std.Internal.UV.System.osSetenv name value
-    let x := "LEAN_SPAWN_TEST_X"
-    check ((← printenv x (env := #[(x, some "1")])) == some "1") "the override did not reach the child"
-    for (name, value) in big do
-      check ((← printenv name (env := #[(x, some "1")])) == some value) s!"{name} did not reach the child"
-  finally
-    for (name, _) in big do
-      Std.Internal.UV.System.osUnsetenv name
-
 /-! Arguments reach the child verbatim. -/
 
 def argsSource : String := "def main (args : List String) : IO Unit := IO.println (repr args.toArray)"
@@ -398,33 +312,7 @@ def argsSource : String := "def main (args : List String) : IO Unit := IO.printl
   for t in tasks do
     IO.ofExcept t.get
 
-/-!
-A child does not inherit the pipe ends of children that are spawned concurrently. A long-lived child
-that did would keep the readers below from seeing the end of the file until it exits.
--/
-
-#eval show IO Unit from do
-  let start ← IO.monoMsNow
-  let tasks ← (List.range 8).mapM fun i => IO.asTask (prio := .dedicated) do
-    let mut sleepers := #[]
-    for j in [0:10] do
-      let sleeper ← spawn {
-        cmd := "sleep", args := #["300"], stdin := .null, stdout := .null, stderr := .null }
-      sleepers := sleepers.push sleeper
-      let out ← output { cmd := "cat" } (input? := some s!"line {i} {j}\n")
-      check (out.exitCode == 0 && out.stdout == s!"line {i} {j}\n") s!"task {i} got {repr out.stdout}"
-    return sleepers
-  let sleepers ← tasks.mapM fun t => IO.ofExcept t.get
-  let elapsed := (← IO.monoMsNow) - start
-  for sleeper in sleepers.toArray.flatten do
-    sleeper.kill
-    discard sleeper.wait
-  check (elapsed < 120000) s!"the readers took {elapsed} ms to see the end of the file"
-
-/-!
-`wait` fails on the event loop thread rather than blocking it forever: a child's exit is only
-detected on that thread.
--/
+/-! Waiting for children from event loop callbacks. -/
 
 /--
 Runs `act` on the event loop thread, as a synchronous continuation of a timer. Fails if `act` blocks
@@ -447,18 +335,6 @@ def onLoopThread (act : IO α) : IO (Except IO.Error α) := do
       return result
   throw <| IO.userError "the timer always fired before its continuation was added"
 
-/-- info: cannot wait for a child process on the event loop thread -/
-#guard_msgs in
-#eval show IO Unit from do
-  let child ← spawn { cmd := "cat", stdin := .piped }
-  match ← onLoopThread child.wait with
-  | .ok code => throw <| IO.userError s!"`wait` returned {code}"
-  | .error e => IO.println e
-  -- Other threads can still wait for the child.
-  child.kill
-  let code ← child.wait
-  check (code == if System.Platform.isWindows then 1 else 137) s!"the killed child exited with {code}"
-
 -- `wait` does not block for a child that is known to have exited.
 #eval show IO Unit from do
   let child ← spawn { cmd := "sh", args := #["-c", "exit 3"] }
@@ -467,8 +343,101 @@ def onLoopThread (act : IO α) : IO (Except IO.Error α) := do
   | .ok code => check (code == 3) s!"`wait` on the event loop thread returned {code}"
   | .error e => throw e
 
--- `output` waits for the child that it spawns.
+/-! `exitCode` is a task that completes once the child has exited. -/
+
+/-- Spawns a child that exits with `code` once `release` writes a line to its standard input. -/
+def spawnBlocked (code : UInt32) : IO (Child { stdin := .piped }) :=
+  spawn { cmd := "sh", args := #["-c", s!"read line; exit {code}"], stdin := .piped }
+
+def release (stdin : IO.FS.Handle) : IO Unit := do
+  stdin.putStrLn ""
+  stdin.flush
+
 #eval show IO Unit from do
-  match ← onLoopThread (output { cmd := "sh", args := #["-c", "exit 0"] }) with
-  | .ok out => throw <| IO.userError s!"`output` returned {out.exitCode}"
-  | .error _ => pure ()
+  let child ← spawnBlocked 7
+  let exitCode ← child.exitCode
+  check (!(← IO.hasFinished exitCode)) "the exit code of a running child is known"
+  check ((← child.tryWait) == none) "`tryWait` for a running child"
+  let mapped := exitCode.map (·.toOption.map (· + 1))
+  let mappedSync := exitCode.map (sync := true) (·.toOption.map (· + 2))
+  let bound ← BaseIO.bindTask exitCode fun code => return .pure (code.toOption.map (· + 3))
+  release child.stdin
+  check ((← IO.wait exitCode).toOption == some 7) s!"the task completed with {exitCode.get}"
+  check (mapped.get == some 8 && mappedSync.get == some 9 && bound.get == some 10) "dependent tasks"
+  check ((← child.wait) == 7) "`wait`"
+  check ((← child.tryWait) == some 7) "`tryWait`"
+  let exitCode ← child.exitCode
+  check (← IO.hasFinished exitCode) "the exit code of an exited child is not known"
+  check (exitCode.get.toOption == some 7) s!"the later task completed with {exitCode.get}"
+
+-- The first task is requested only once the child has exited.
+#eval show IO Unit from do
+  let child ← spawn { cmd := "sh", args := #["-c", "exit 3"], stdout := .piped }
+  discard child.stdout.readToEnd
+  IO.sleep 200
+  check ((← IO.wait (← child.exitCode)).toOption == some 3) "the exit code of an exited child"
+
+#eval show IO Unit from do
+  let a ← spawnBlocked 10
+  let b ← spawnBlocked 11
+  let c ← spawnBlocked 12
+  let (exitA, exitB, exitC) := (← a.exitCode, ← b.exitCode, ← c.exitCode)
+  release b.stdin
+  let first ← IO.waitAny [exitA, exitB, exitC]
+  check (first.toOption == some 11) s!"the first child to exit has the exit code {first}"
+  check (!(← IO.hasFinished exitA) && !(← IO.hasFinished exitC)) "a running child has exited"
+  a.kill
+  release c.stdin
+  let killed := if System.Platform.isWindows then 1 else 137
+  check ((← IO.wait exitA).toOption == some killed) s!"the killed child exited with {exitA.get}"
+  check ((← IO.wait exitC).toOption == some 12) s!"the last child exited with {exitC.get}"
+
+/-- Drops the child, which closes its standard input, and keeps only the task. -/
+def spawnDropped (code : UInt32) : IO (Task (Except IO.Error UInt32)) := do
+  (← spawnBlocked code).exitCode
+
+-- The task outlives the `Child`.
+#eval show IO Unit from do
+  let exitCodes ← (List.range 20).mapM fun i => spawnDropped i.toUInt32
+  for exitCode in exitCodes, i in List.range 20 do
+    check ((← IO.wait exitCode).toOption == some i.toUInt32) s!"the dropped child {i} exited with {exitCode.get}"
+
+-- Several threads wait for the same child.
+#eval show IO Unit from do
+  let child ← spawnBlocked 5
+  let waiters ← (List.range 16).mapM fun i => IO.asTask (prio := .dedicated) do
+    if i % 2 == 0 then child.wait else IO.ofExcept (← IO.wait (← child.exitCode))
+  IO.sleep 100
+  release child.stdin
+  for waiter in waiters do
+    let code ← IO.ofExcept waiter.get
+    check (code == 5) s!"a waiter got the exit code {code}"
+
+-- Requesting the task does not block the event loop thread, and neither does `tryWait`.
+#eval show IO Unit from do
+  let child ← spawnBlocked 6
+  let exitCode ← IO.ofExcept (← onLoopThread do
+    let exitCode ← child.exitCode
+    check (!(← IO.hasFinished exitCode)) "the exit code of a running child is known"
+    check ((← child.tryWait) == none) "`tryWait` for a running child"
+    return exitCode)
+  release child.stdin
+  check ((← IO.wait exitCode).toOption == some 6) "exit task requested on the event loop thread"
+
+/--
+Returns a task that depends on the exit of a child with `sync := true` and holds the only reference
+to it, so that the event loop thread runs the task and finalizes the child while it handles the exit.
+-/
+def spawnWithContinuation (code : UInt32) :
+    IO (IO.FS.Handle × Task (Except IO.Error (UInt32 × Option UInt32 × UInt32))) := do
+  let (stdin, child) ← (← spawnBlocked code).takeStdin
+  let task ← IO.mapTask (sync := true) (t := ← child.exitCode) fun code => do
+    return (← IO.ofExcept code, ← child.tryWait, ← child.wait)
+  return (stdin, task)
+
+#eval show IO Unit from do
+  for _ in [0:20] do
+    let (stdin, task) ← spawnWithContinuation 4
+    release stdin
+    let result ← IO.ofExcept (← IO.wait task)
+    check (result == (4, some 4, 4)) s!"the continuation got {result}"

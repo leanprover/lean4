@@ -8,6 +8,7 @@ prelude
 public import Lean.Meta.DiscrTree.Main
 import Init.Data.Range.Polymorphic.Iterators
 import Lean.Meta.FunInfo
+import Lean.Meta.Sym.ExprPtr
 public section
 namespace Lean
 
@@ -36,6 +37,8 @@ inductive ReduceMode where
 private def config : ConfigWithKey :=
   { transparency := .reducible, iota := false, proj := .no : Config }.toConfigWithKey
 
+private abbrev CompareM := StateRefT (Std.HashMap Sym.ExprPtr Expr) MetaM
+
 mutual
 
 /--
@@ -55,21 +58,27 @@ mutual
    - We ignore universe parameters at constants.
 -/
 partial def main (a b : Expr) (mode : ReduceMode := .none) : MetaM Bool := do
-  lt a b
+  (lt a b).run' {}
 where
-  reduce (e : Expr) : MetaM Expr := do
+  reduce (e : Expr) : CompareM Expr := do
     if e.hasLooseBVars then
       -- We don't reduce terms occurring inside binders.
       -- See issue #1841.
       -- TODO: investigate whether we have to create temporary fresh free variables in practice.
       -- Drawback: cost.
       return e
-    else match mode with
-      | .reduce => DiscrTree.reduce e
-      | .reduceSimpleOnly => withConfigWithKey config <| DiscrTree.reduce e
-      | .none => return e
+    if let .none := mode then return e
+    -- A child can be compared with many opponents during one ordering query.
+    let key : Sym.ExprPtr := ⟨e⟩
+    if let some r := (← get).get? key then return r
+    let r ← if let .reduceSimpleOnly := mode then
+      withConfigWithKey config <| DiscrTree.reduce e
+    else
+      DiscrTree.reduce e
+    modify fun cache => cache.insert key r
+    return r
 
-  lt (a b : Expr) : MetaM Bool := do
+  lt (a b : Expr) : CompareM Bool := do
     if a == b then
       -- We used to have an "optimization" using only pointer equality.
       -- This was a bad idea, `==` is often much cheaper than `acLt`.
@@ -82,7 +91,7 @@ where
     else
       lpo (← reduce a) (← reduce b)
 
-  ltPair (a₁ a₂ b₁ b₂ : Expr) : MetaM Bool := do
+  ltPair (a₁ a₂ b₁ b₂ : Expr) : CompareM Bool := do
     if (← lt a₁ b₁) then
       return true
     else if (← lt b₁ a₁) then
@@ -100,7 +109,7 @@ where
     else
       return (← getFunInfoNArgs f numArgs).paramInfo
 
-  ltApp (a b : Expr) : MetaM Bool := do
+  ltApp (a b : Expr) : CompareM Bool := do
     let aFn := a.getAppFn
     let bFn := b.getAppFn
     if (← lt aFn bFn) then
@@ -130,7 +139,7 @@ where
             return false
         return false
 
-  lexSameCtor (a b : Expr) : MetaM Bool :=
+  lexSameCtor (a b : Expr) : CompareM Bool :=
     match a with
     -- Atomic
     | .bvar i ..    => return i < b.bvarIdx!
@@ -151,7 +160,7 @@ where
     -- See main function
     | .mdata ..         => unreachable!
 
-  allChildrenLt (a b : Expr) : MetaM Bool :=
+  allChildrenLt (a b : Expr) : CompareM Bool :=
     match a with
     | .proj _ _ e ..    => lt e b
     | .app ..           =>
@@ -171,10 +180,10 @@ where
     | .letE _ _ v e ..  => lt v b <&&> lt e b
     | _ => return true
 
-  someChildGe (a b : Expr) : MetaM Bool :=
+  someChildGe (a b : Expr) : CompareM Bool :=
     return !(← allChildrenLt a b)
 
-  lpo (a b : Expr) : MetaM Bool := do
+  lpo (a b : Expr) : CompareM Bool := do
     checkSystem "Lean.Meta.acLt"
     -- Case 1: `a < b` if for some child `b_i` of `b`, we have `b_i >= a`
     if (← someChildGe b a) then

@@ -66,7 +66,17 @@ def mkFixEq (declNameNonRec : Name) : MetaM Name := do
       let lhs := mkAppN (mkConst declNameNonRec us) xs
       let rhs := mkApp (mkAppN (mkConst functionalName us) xs) lhs
       let thm := if body.isAppOf ``Order.fix then ``Order.fix_eq else ``Order.lfp_monotone_fix
-      let value := mkAppN (mkConst thm body.getAppFn.constLevels!) body.getAppArgs
+      -- `fixEq : body = F body`
+      let fixEq := mkAppN (mkConst thm body.getAppFn.constLevels!) body.getAppArgs
+      -- Rewrite `body` to `lhs` with the motive `fun z => z = _functional xs z`, instead of letting
+      -- the kernel check `F body` against `_functional xs lhs`: there it would compare the bodies of
+      -- `F` that differ in the recursive calls, unfolding every matcher in `F` (#17078).
+      let packedType ← inferType lhs
+      let u ← getLevel packedType
+      let motive ← withLocalDeclD `z packedType fun z => do
+        mkLambdaFVars #[z] (← mkEq z (mkApp (mkAppN (mkConst functionalName us) xs) z))
+      let value := mkApp6 (mkConst ``Eq.ndrec [0, u]) packedType body motive fixEq lhs
+        (mkApp2 (mkConst ``Eq.refl [u]) packedType body)
       return (← mkForallFVars xs (← mkEq lhs rhs), ← mkLambdaFVars xs value)
     addDecl <| (← mkThmOrUnsafeDef { name, type, value, levelParams := info.levelParams })
     return name

@@ -374,7 +374,7 @@ public abbrev MonadLog.ofMonadState [MonadStateOf Log m] : MonadLog m := ⟨push
 @[inline] public def getLogPos [Functor m] [MonadStateOf Log m] : m Log.Pos :=
   (·.endPos) <$> getLog
 
-/-- Removes the section monad's log starting and returns it. -/
+/-- Removes the monad's log and returns it. -/
 @[inline] public def takeLog [MonadStateOf Log m] : m Log :=
   modifyGet fun log => (log, {})
 

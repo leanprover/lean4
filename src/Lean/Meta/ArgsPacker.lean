@@ -97,9 +97,10 @@ where
 /--
 Unpacks a unary packed argument created with `Unary.pack`.
 
-Throws an error if the expression is not of that form.
+Components are taken from manifest `PSigma.mk` applications where possible, and otherwise via
+projections.
 -/
-def unpack (arity : Nat) (e : Expr) : Option (Array Expr) := do
+def unpack (arity : Nat) (e : Expr) : Array Expr := Id.run do
   if arity = 0 then return #[]
   let mut e := e
   let mut args := #[]
@@ -108,7 +109,10 @@ def unpack (arity : Nat) (e : Expr) : Option (Array Expr) := do
       args := args.push (e.getArg! 2)
       e := e.getArg! 3
     else
-      none
+      -- A tail consisting only of proofs is itself a proof, so it may have been abstracted into an
+      -- auxiliary lemma or cast by `simp`, and no longer be a `PSigma.mk` application.
+      args := args.push (.proj ``PSigma 0 e)
+      e := .proj ``PSigma 1 e
   args := args.push e
   return args
 
@@ -494,14 +498,12 @@ def pack (argsPacker : ArgsPacker) (domain : Expr) (fidx : Nat) (args : Array Ex
 Given the packed argument of a (possibly) mutual and (possibly) nary call,
 return the function index that is called and the arguments individually.
 
-We expect precisely the expressions produced by `pack`, with manifest
-`PSum.inr`, `PSum.inl` and `PSigma.mk` constructors, and thus take them apart
-rather than using projections.
+We expect the expressions produced by `pack`, with manifest `PSum.inr` and `PSum.inl`
+constructors. The arguments are taken apart as described at `Unary.unpack`.
 -/
 def unpack (argsPacker : ArgsPacker) (e : Expr) : Option (Nat × Array Expr) := do
   let (funidx, e) ← Mutual.unpack argsPacker.numFuncs e
-  let args ← Unary.unpack argsPacker.varNamess[funidx]!.size e
-  return (funidx, args)
+  return (funidx, Unary.unpack argsPacker.varNamess[funidx]!.size e)
 
 /--
 Given types `(x : A) → (y : B[x]) → R₁[x,y]` and `(z : C) → R₂[z]`, returns the type uncurried type

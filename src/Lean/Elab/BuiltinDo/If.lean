@@ -42,8 +42,7 @@ If the given syntax is a `doIf`, return an equivalent `doIf` that has an `else` 
 
 @[builtin_doElem_elab Lean.Parser.Term.doIf] def elabDoIf : DoElab := fun stx dec => do
   let `(doIf|if $cond:doIfCond then $thenSeq else $elseSeq) := stx | throwUnsupportedSyntax
-  let cache := (← read).controlInfoCache
-  let info := (← inferControlInfoSeq thenSeq cache).alternative (← inferControlInfoSeq elseSeq cache)
+  let info := (← inferControlInfoSeq thenSeq).alternative (← inferControlInfoSeq elseSeq)
   dec.withDuplicableCont info fun dec => do
   match cond with
   | `(doIfCond|$cond) => elabIte cond thenSeq elseSeq dec
@@ -59,6 +58,7 @@ where
     Term.elabTermEnsuringType (← `(if $cond then $then_ else $else_)) mγ
 
   elabDite h cond thenSeq elseSeq dec := do
+    if let `($h:ident) := h then checkMutVarsForShadowingOne h
     let elabDiteBranch (then_ : Bool) : DoElabM Expr := do
       elabDoSeq (if then_ then thenSeq else elseSeq) dec
     doElabToSyntax "then branch of if with condition {cond}" (elabDiteBranch true) fun then_ => do

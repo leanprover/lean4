@@ -9,6 +9,8 @@ module
 prelude
 public import Lean.Data.Json.Basic
 public import Std.Internal.Parsec
+import Init.Data.String.Bootstrap
+import Init.While
 
 public section
 
@@ -39,7 +41,7 @@ def finishSurrogatePair (low : UInt16) : Parser Char := do
   let val := (u2 <<< 8) ||| (u3 <<< 4) ||| u4
   if val < 0xC00 then fail "" -- low or not a surrogate
   let charVal := (((low.toUInt32 &&& 0x3FF) <<< 10) ||| (val.toUInt32 &&& 0x3FF)) + 0x10000
-  if h : charVal.isValidChar then
+  if h : charVal.IsValidChar then
     return ⟨charVal, h⟩
   else
     fail "" -- should be unreachable
@@ -89,7 +91,31 @@ partial def strCore (acc : String) : Parser String := do
     else
       fail "unexpected character in string"
 
-@[inline] def str : Parser String := strCore ""
+/--
+Finds the first double quote, backslash or control byte below `0x20` at or after `start`,
+returning the end of the string if none occurs. If the byte size does not fit in `USize`,
+returns `start` so `strCore` handles the entire string.
+
+These bytes are all ASCII, so the scan cannot stop inside a multibyte UTF-8 character.
+-/
+private def strPrefixEnd {s : String} (start : s.Pos) : s.Pos := Id.run do
+  let size := s.utf8ByteSize.toUSize
+  if hsize : size.toNat = s.utf8ByteSize then
+    let mut i := start.offset.byteIdx.toUSize
+    while h : i < size do
+      let b := String.Internal.ugetUTF8Byte s i (Nat.lt_of_lt_of_le h (Nat.le_of_eq hsize))
+      if b == '"'.toUInt8 || b == '\\'.toUInt8 || b < 0x20 then break
+      i := i + 1
+    let stop : String.Pos.Raw := ⟨i.toNat⟩
+    if h : stop.IsValid s then return s.pos stop h
+  return start
+
+@[inline] def str : Parser String := fun it =>
+  -- Copy the unescaped prefix in bulk and let `strCore` handle escapes and errors.
+  -- For strings without escapes, `strCore` only has to consume the closing quote.
+  let stop := strPrefixEnd it.2
+  if stop == it.2 then strCore "" it
+  else strCore (String.extract it.2 stop) ⟨_, stop⟩
 
 partial def natCore (acc : Nat) : Parser Nat := do
   if ← isEof then

@@ -20,7 +20,7 @@ R A : Type
 inst✝² : One R
 inst✝¹ : One A
 inst✝ : OneHom R A
-⊢ ∀ (r : R), ?_ R A _example (OneHom.toFun r)
+⊢ ∀ (r : R), ?_ R A (@_example) (OneHom.toFun r)
 ---
 error: don't know how to synthesize placeholder
 context:

@@ -70,7 +70,7 @@ set_option linter.deprecated false in
 notation (name := notationNew) "notation_new" => oldConst
 
 /--
-warning: syntax 'notationOld' has been deprecated: use `newConst` instead
+warning: syntax `notationOld` has been deprecated: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -78,7 +78,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 example : Nat := notation_old
 
 /--
-warning: syntax 'macroOld' has been deprecated: use `newConst + x` instead
+warning: syntax `macroOld` has been deprecated: use `newConst + x` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -87,7 +87,7 @@ example : Nat := macro_old 1
 
 -- A deprecated constant written by the user in an argument is reported.
 /--
-warning: syntax 'macroOld' has been deprecated: use `newConst + x` instead
+warning: syntax `macroOld` has been deprecated: use `newConst + x` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -101,11 +101,11 @@ example : Nat := macro_old oldConst
 
 -- Deprecated syntax written by the user in an argument is reported.
 /--
-warning: syntax 'macroOld' has been deprecated: use `newConst + x` instead
+warning: syntax `macroOld` has been deprecated: use `newConst + x` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
-warning: syntax 'notationOld' has been deprecated: use `newConst` instead
+warning: syntax `notationOld` has been deprecated: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -113,7 +113,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 example : Nat := macro_old notation_old
 
 /--
-warning: syntax 'addOld' has been deprecated: use `+` instead
+warning: syntax `addOld` has been deprecated: use `+` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -122,7 +122,7 @@ example : Nat := 1 +' 2
 
 open Foo in
 /--
-warning: syntax 'Foo.sInterOld' has been deprecated: use `⋂` instead
+warning: syntax `Foo.sInterOld` has been deprecated: use `⋂` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -131,7 +131,7 @@ example : Nat := ⋂₀ 3
 
 open Foo in
 /--
-warning: syntax 'Foo.sInterOld' has been deprecated: use `⋂` instead
+warning: syntax `Foo.sInterOld` has been deprecated: use `⋂` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -142,7 +142,7 @@ example : Nat := ⋂₀ (Class.sInter 3)
 
 -- Deprecated syntax produced by the expansion of deprecated syntax is not reported.
 /--
-warning: syntax 'macroBodyOld' has been deprecated: use `newConst` instead
+warning: syntax `macroBodyOld` has been deprecated: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -150,7 +150,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 example : Nat := macro_body_old
 
 /--
-warning: syntax 'elabOld' has been deprecated: use `newConst` instead
+warning: syntax `elabOld` has been deprecated: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -159,7 +159,7 @@ example : Nat := elab_old
 
 -- The tactic block produced by the expansion is elaborated after the expansion.
 /--
-warning: syntax 'byOld' has been deprecated: use `trivial` instead
+warning: syntax `byOld` has been deprecated: use `trivial` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -168,7 +168,7 @@ example : True := by_old
 
 -- Operands of binary operators are expanded by the elaborator of the operator.
 /--
-warning: syntax 'notationOld' has been deprecated: use `newConst` instead
+warning: syntax `notationOld` has been deprecated: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -176,7 +176,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 example : Nat := 1 + notation_old
 
 /--
-warning: syntax 'doOld' has been deprecated: use `pure` instead
+warning: syntax `doOld` has been deprecated: use `pure` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -184,7 +184,7 @@ Note: This linter can be disabled with `set_option linter.deprecated.syntax fals
 example : Id Nat := do do_old 1
 
 /--
-warning: syntax 'doOld' has been deprecated: use `pure` instead
+warning: syntax `doOld` has been deprecated: use `pure` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -198,7 +198,7 @@ example : Id Nat := do do_old oldConst
 
 -- The rest of the `do` block is not part of the deprecated `do` element.
 /--
-warning: syntax 'doSkipOld' has been deprecated: use `pure ()` instead
+warning: syntax `doSkipOld` has been deprecated: use `pure ()` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---

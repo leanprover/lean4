@@ -129,6 +129,7 @@ Assumes `e` has no assigned metavariables.
 def isInterpreted (e : Expr) : MetaM Bool := do
   if e.isTrue || e.isFalse then return true
   if let .lit (.strVal _) := e then return true
+  if let .lit (.byteArrayVal _) := e then return true
   if e.consumeMData.isRawNatLit then return true
   match_expr e with
   | OfNat.ofNat type n _ =>
@@ -954,9 +955,10 @@ instance : BEq (CongrKey enodeMap) where
 abbrev CongrTable (enodeMap : ENodeMap) := PHashSet (CongrKey enodeMap)
 
 /-
-**Note**: If inserting elements in a `ParentSet` becomes a performance bottleneck,
-we can add an extra field `Std.HashSet ExprPtr` for detecting whether the `ParentSet` already
-contains an element or not.
+**Note**: A `ParentSet` stores its elements in a list, and uses the set `elemSet` only to detect
+whether an element has already been inserted. The elements are hash-consed, so the set uses
+pointer equality. A function symbol is a child of every application of it, and may have thousands
+of parents.
 
 **Note**: We used to implement `ParentSet`s as
 ```abbrev ParentSet := Std.TreeSet Expr Expr.quickComp```
@@ -976,10 +978,15 @@ free variable IDs, which in turn affects the result of Expr.comp :(
 -/
 structure ParentSet where
   parents : List Expr := []
+  /-- The elements of `parents`. -/
+  elemSet : PHashSet ExprPtr := {}
   deriving Inhabited
 
 def ParentSet.insert (ps : ParentSet) (p : Expr) : ParentSet :=
-  { ps with parents := ps.parents.insert p }
+  if ps.elemSet.contains { expr := p } then
+    ps
+  else
+    { parents := p :: ps.parents, elemSet := ps.elemSet.insert { expr := p } }
 
 def ParentSet.isEmpty (ps : ParentSet) : Bool :=
   ps.parents.isEmpty
@@ -1298,6 +1305,8 @@ structure GoalState where
   facts        : PArray Expr := {}
   /-- Cached extensionality theorems for types. -/
   extThms      : PHashMap ExprPtr (Array Ext.ExtTheorem) := {}
+  /-- Number of extensionality theorem instances generated so far. See `Grind.Config.extInstances`. -/
+  numExtInstances : Nat := 0
   /-- State of the E-matching module. -/
   ematch       : EMatch.State
   /-- State of the injective function procedure. -/
@@ -1710,6 +1719,10 @@ def getNumTheoremInstances : GoalM Nat := do
 def checkMaxInstancesExceeded : GoalM Bool := do
   return (← get).ematch.numInstances >= (← getConfig).instances
 
+/-- Returns `true` if the maximum number of extensionality theorem instances has been reached. -/
+def checkMaxExtInstancesExceeded : GoalM Bool := do
+  return (← get).numExtInstances >= (← getConfig).extInstances
+
 /-- Returns `true` if the maximum number of branches has been reached. -/
 def checkMaxCaseSplit : GoalM Bool := do
   return (← getThe State).numBranches >= (← getConfig).branches
@@ -2039,7 +2052,6 @@ partial def getCongrRoot (e : Expr) : GoalM Expr := do
 def isInconsistent : GoalM Bool :=
   return (← get).inconsistent
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Returns a proof that `a = b`.
 It assumes `a` and `b` are in the same equivalence class, and have the same type.
@@ -2048,7 +2060,6 @@ It assumes `a` and `b` are in the same equivalence class, and have the same type
 @[extern "lean_grind_mk_eq_proof"]
 opaque mkEqProof (a b : Expr) : GoalM Expr
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Returns a proof that `a ≍ b`.
 It assumes `a` and `b` are in the same equivalence class.
@@ -2058,17 +2069,14 @@ It assumes `a` and `b` are in the same equivalence class.
 opaque mkHEqProof (a b : Expr) : GoalM Expr
 
 -- Forward definition
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_grind_process_to_do"]
 opaque processToDo : GoalM Unit
 
 -- Forward definition
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_grind_internalize"]
 opaque internalize (e : Expr) (generation : Nat) (parent? : Option Expr := none) : GoalM Unit
 
 -- Forward definition
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_grind_preprocess"]
 opaque preprocess : Expr → GoalM Simp.Result
 

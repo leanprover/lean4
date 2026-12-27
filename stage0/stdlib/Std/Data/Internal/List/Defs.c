@@ -20,13 +20,7 @@ LEAN_EXPORT lean_object* l_Std_Internal_List_values(lean_object*, lean_object*, 
 LEAN_EXPORT lean_object* l_Std_Internal_List_keys___redArg(lean_object* v_x_1_){
 _start:
 {
-if (lean_obj_tag(v_x_1_) == 0)
-{
-lean_object* v___x_2_; 
-v___x_2_ = lean_box(0);
-return v___x_2_;
-}
-else
+if (!lean_is_scalar(v_x_1_))
 {
 lean_object* v_head_3_; lean_object* v_tail_4_; lean_object* v___x_6_; uint8_t v_isShared_7_; uint8_t v_isSharedCheck_13_; 
 v_head_3_ = lean_ctor_get(v_x_1_, 0);
@@ -76,6 +70,12 @@ return v___x_11_;
 }
 }
 }
+else
+{
+lean_object* v___x_2_; 
+v___x_2_ = lean_box(0);
+return v___x_2_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Std_Internal_List_keys(lean_object* v_00_u03b1_14_, lean_object* v_00_u03b2_15_, lean_object* v_x_16_){
@@ -89,13 +89,7 @@ return v___x_17_;
 LEAN_EXPORT lean_object* l_Std_Internal_List_values___redArg(lean_object* v_x_18_){
 _start:
 {
-if (lean_obj_tag(v_x_18_) == 0)
-{
-lean_object* v___x_19_; 
-v___x_19_ = lean_box(0);
-return v___x_19_;
-}
-else
+if (!lean_is_scalar(v_x_18_))
 {
 lean_object* v_head_20_; lean_object* v_tail_21_; lean_object* v___x_23_; uint8_t v_isShared_24_; uint8_t v_isSharedCheck_30_; 
 v_head_20_ = lean_ctor_get(v_x_18_, 0);
@@ -144,6 +138,12 @@ v_reusejp_27_:
 return v___x_28_;
 }
 }
+}
+else
+{
+lean_object* v___x_19_; 
+v___x_19_ = lean_box(0);
+return v___x_19_;
 }
 }
 }

@@ -234,3 +234,26 @@ cancelled!
  "uri": "file:///cancellation.lean",
  "isIncremental": false,
  "diagnostics": []}
+blocked!
+cancelled!
+{"version": 2,
+ "uri": "file:///cancellation.lean",
+ "isIncremental": false,
+ "diagnostics":
+ [{"source": "Lean 4",
+   "severity": 3,
+   "range":
+   {"start": {"line": 10, "character": 0},
+    "end": {"line": 10, "character": 27}},
+   "message": "Goals accomplished!",
+   "leanTags": [2],
+   "isSilent": true,
+   "fullRange":
+   {"start": {"line": 10, "character": 0},
+    "end": {"line": 10, "character": 27}}}]}
+blocked!
+cancelled!
+{"version": 2,
+ "uri": "file:///cancellation.lean",
+ "isIncremental": false,
+ "diagnostics": []}

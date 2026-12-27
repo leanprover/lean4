@@ -81,25 +81,31 @@ inductive LitValue where
   | uint64 (val : UInt64)
   -- USize has a maximum size of 64 bits
   | usize (val : UInt64)
-  -- TODO: add constructors for `Int`, `Float`, ...
+  | byteArray (val : ByteArray)
+  | float (bits : UInt64)
+  | float32 (bits : UInt32)
+  -- TODO: add constructors for `Int`, ...
   deriving Inhabited, BEq, Hashable
 
 def Nat.isPossibleRef (n : Nat) : Bool :=
   n > 2^31 - 1
 
 def LitValue.isPossibleRef : LitValue → Bool
-  | .str .. => true
+  | .str .. | .byteArray .. => true
   | .nat val => Nat.isPossibleRef val
   | _ => false
 
 def LitValue.toExpr : LitValue → Expr
   | .nat v => .lit (.natVal v)
   | .str v => .lit (.strVal v)
+  | .byteArray v => .lit (.byteArrayVal v)
   | .uint8 v => .app (.const ``UInt8.ofNat []) (.lit (.natVal (UInt8.toNat v)))
   | .uint16 v => .app (.const ``UInt16.ofNat []) (.lit (.natVal (UInt16.toNat v)))
   | .uint32 v => .app (.const ``UInt32.ofNat []) (.lit (.natVal (UInt32.toNat v)))
   | .uint64 v => .app (.const ``UInt64.ofNat []) (.lit (.natVal (UInt64.toNat v)))
   | .usize v => .app (.const ``USize.ofNat []) (.lit (.natVal (UInt64.toNat v)))
+  | .float v => .app (.const ``Float.ofBits []) (.app (.const ``UInt64.ofNat []) (.lit (.natVal v.toNat)))
+  | .float32 v => .app (.const ``Float32.ofBits []) (.app (.const ``UInt32.ofNat []) (.lit (.natVal v.toNat)))
 
 def LitValue.impureTypeScalarNumLit (e : Expr) (n : Nat) : LitValue :=
   match e with

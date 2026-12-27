@@ -58,15 +58,15 @@ codeblockTest 4 5
 def codeblockTest (x y : Nat) := x + y
 
 /--
-info: ```
+info: ```lean
 example : codeblockTest 4 5 = 9 := by rfl
 ```
 
-```
+```lean
 codeblockTest 4 5
 ```
 
-```
+```lean
 #eval codeblockTest 4 5
 ```
 

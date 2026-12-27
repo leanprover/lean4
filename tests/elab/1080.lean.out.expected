@@ -12,6 +12,6 @@ Bar.check.match_1.eq_2.{u_1} (motive : (f : Box) → Bar f → Sort u_1) (f✝ :
     | .(f.foo), f_1.bar₁ => h_1 f f_1
     | .(f.foo), f_1.bar₂ => h_2 f f_1) =
     h_2 f✝ f
-Bar.check.match_1.splitter.{u_1} (motive : (f : Box) → Bar f → Sort u_1) (f✝ : Box) (x✝ : Bar f✝)
-  (h_1 : (f : Box) → (f_1 : Bar f) → motive f.foo f_1.bar₁) (h_2 : (f : Box) → (f_1 : Bar f) → motive f.foo f_1.bar₂) :
+Bar.check.match_1.splitter (motive : (f : Box) → Bar f → Prop) (f✝ : Box) (x✝ : Bar f✝)
+  (h_1 : ∀ (f : Box) (f_1 : Bar f), motive f.foo f_1.bar₁) (h_2 : ∀ (f : Box) (f_1 : Bar f), motive f.foo f_1.bar₂) :
   motive f✝ x✝

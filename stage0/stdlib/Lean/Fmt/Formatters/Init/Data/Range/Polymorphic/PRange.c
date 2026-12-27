@@ -211,7 +211,7 @@ _start:
 {
 lean_object* v___x_9_; 
 v___x_9_ = l_Lean_Fmt_fmt(v_lhs_4_, v_a_7_, v_a_8_);
-if (lean_obj_tag(v___x_9_) == 0)
+if (lean_ptr_tag(v___x_9_) == 0)
 {
 lean_object* v_a_10_; lean_object* v_a_11_; lean_object* v___x_12_; 
 v_a_10_ = lean_ctor_get(v___x_9_, 0);
@@ -220,7 +220,7 @@ v_a_11_ = lean_ctor_get(v___x_9_, 1);
 lean_inc(v_a_11_);
 lean_dec_ref_known(v___x_9_, 2);
 v___x_12_ = l_Lean_Fmt_fmt(v_op_5_, v_a_7_, v_a_11_);
-if (lean_obj_tag(v___x_12_) == 0)
+if (lean_ptr_tag(v___x_12_) == 0)
 {
 lean_object* v_a_13_; lean_object* v_a_14_; lean_object* v___x_15_; 
 v_a_13_ = lean_ctor_get(v___x_12_, 0);
@@ -229,7 +229,7 @@ v_a_14_ = lean_ctor_get(v___x_12_, 1);
 lean_inc(v_a_14_);
 lean_dec_ref_known(v___x_12_, 2);
 v___x_15_ = l_Lean_Fmt_fmt(v_rhs_6_, v_a_7_, v_a_14_);
-if (lean_obj_tag(v___x_15_) == 0)
+if (lean_ptr_tag(v___x_15_) == 0)
 {
 lean_object* v_a_16_; lean_object* v_a_17_; lean_object* v___x_19_; uint8_t v_isShared_20_; uint8_t v_isSharedCheck_33_; 
 v_a_16_ = lean_ctor_get(v___x_15_, 0);
@@ -319,7 +319,7 @@ _start:
 {
 lean_object* v___x_44_; 
 v___x_44_ = l_Lean_Fmt_fmt(v_op_40_, v_a_42_, v_a_43_);
-if (lean_obj_tag(v___x_44_) == 0)
+if (lean_ptr_tag(v___x_44_) == 0)
 {
 lean_object* v_a_45_; lean_object* v_a_46_; lean_object* v___x_47_; 
 v_a_45_ = lean_ctor_get(v___x_44_, 0);
@@ -328,7 +328,7 @@ v_a_46_ = lean_ctor_get(v___x_44_, 1);
 lean_inc(v_a_46_);
 lean_dec_ref_known(v___x_44_, 2);
 v___x_47_ = l_Lean_Fmt_fmt(v_rhs_41_, v_a_42_, v_a_46_);
-if (lean_obj_tag(v___x_47_) == 0)
+if (lean_ptr_tag(v___x_47_) == 0)
 {
 lean_object* v_a_48_; lean_object* v_a_49_; lean_object* v___x_51_; uint8_t v_isShared_52_; uint8_t v_isSharedCheck_60_; 
 v_a_48_ = lean_ctor_get(v___x_47_, 0);
@@ -404,7 +404,7 @@ _start:
 {
 lean_object* v___x_70_; 
 v___x_70_ = l_Lean_Fmt_fmt(v_lhs_66_, v_a_68_, v_a_69_);
-if (lean_obj_tag(v___x_70_) == 0)
+if (lean_ptr_tag(v___x_70_) == 0)
 {
 lean_object* v_a_71_; lean_object* v_a_72_; lean_object* v___x_73_; 
 v_a_71_ = lean_ctor_get(v___x_70_, 0);
@@ -413,7 +413,7 @@ v_a_72_ = lean_ctor_get(v___x_70_, 1);
 lean_inc(v_a_72_);
 lean_dec_ref_known(v___x_70_, 2);
 v___x_73_ = l_Lean_Fmt_fmt(v_op_67_, v_a_68_, v_a_72_);
-if (lean_obj_tag(v___x_73_) == 0)
+if (lean_ptr_tag(v___x_73_) == 0)
 {
 lean_object* v_a_74_; lean_object* v_a_75_; lean_object* v___x_77_; uint8_t v_isShared_78_; uint8_t v_isSharedCheck_86_; 
 v_a_74_ = lean_ctor_get(v___x_73_, 0);

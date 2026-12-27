@@ -28,6 +28,7 @@ def injection? (mvarId : MVarId) (fvarId : FVarId) : MetaM (Option MVarId) := mv
   match (← isConstructorAppCore? a), (← isConstructorAppCore? b) with
   | some aCtor, some bCtor =>
     if aCtor.name != bCtor.name then return none -- Simplifier handles this case
+    unless (← isLargeEliminating aCtor.induct) do return none
     let target ← mvarId.getType
     let val ← mkNoConfusion target (mkFVar fvarId)
     let .forallE _ targetNew _ _ ← whnfD (← inferType val) | return none

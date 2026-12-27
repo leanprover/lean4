@@ -97,6 +97,8 @@ private def checkLetConfigInDo (config : Term.LetConfig) : DoElabM Unit := do
     throwError "`+postponeValue` is not supported in `do` blocks"
   if config.generalize then
     throwError "`+generalize` is not supported in `do` blocks"
+  if let some h := config.eq? then
+    checkMutVarsForShadowingOne h
 
 /-- Wrap an erased binding `x : t := e` as `x : Erased t := Erased.mk e`. For a reassignment,
 `pushTypeIntoReassignment` has already checked the ascription and pinned `t`. -/
@@ -141,6 +143,7 @@ partial def elabDoLetOrReassign (config : Term.LetConfig) (letOrReassign : LetOr
         | $pattern:term => $body)
     Term.withMacroExpansion (← getRef) term do Term.elabTermEnsuringType term (some mγ)
   | `(letDecl| $decl:letIdDecl) =>
+    Term.checkLetIdDeclParenBinder decl
     let { id, binders, type, value } := Term.mkLetIdDeclView decl
     let id ← if id.isIdent then pure id else Term.mkFreshIdent id (canonical := true)
     let nondep := config.nondep || letOrReassign matches .have
@@ -217,6 +220,7 @@ private def getLetConfigAndCheckMut (letConfigStx : TSyntax ``Parser.Term.letCon
   let `(doLetRec| let%$tk rec $decls:letRecDecls) := stx | throwUnsupportedSyntax
   let dec ← dec.ensureUnitAt tk
   let vars ← getLetRecDeclsVars decls
+  checkMutVarsForShadowing vars
   let mγ ← mkMonadApp (← read).doBlockResultType
   doElabToSyntax m!"let rec body of group {vars}" dec.continueWithUnit fun body => do
     -- Let recs may never have nested actions. We expand just for the sake of error messages.

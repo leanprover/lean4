@@ -61,8 +61,8 @@ Thus, we store the information to be propagated into a list.
 See field `propagate` in `State`.
 -/
 inductive ToPropagate where
-  | eqTrue (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k k' : Weight)
-  | eqFalse (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k k' : Weight)
+  | eqTrue (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k' : Weight)
+  | eqFalse (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k' : Weight)
   | eq (u v : NodeId)
   deriving Inhabited
 
@@ -85,22 +85,42 @@ structure Struct where
   -/
   cnstrsOf           : PHashMap (NodeId × NodeId) (List (Cnstr NodeId × Expr)) := {}
   /--
+  `cnstrPeers[u]` contains the nodes `v` such that `cnstrsOf` has an entry for `(u, v)` or `(v, u)`.
+  -/
+  cnstrPeers         : PArray (List NodeId) := {}
+  /--
+  The node of the numeral `0`, if the structure is a ring and the node has been created.
+  A constraint with a numeral on one side, e.g., `x ≤ 5`, is an edge to or from this node.
+  Thus, every pair of terms with numeric bounds is connected by a path through it.
+  The tables `sources`, `targets`, and `proofs` do not store these paths: they only contain the
+  shortest paths that do not have `zero?` as an intermediate node. The shortest path from `u` to
+  `v` is the one in the tables or the concatenation of the ones from `u` to `zero?` and from
+  `zero?` to `v`. See `getDist?`.
+  -/
+  zero?              : Option NodeId := none
+  /--
+  Mapping from `k` to the nodes `u` such that the shortest paths from `u` to `zero?` and
+  from `zero?` to `u` have weights `k` and `-k`. That is, `u = k`.
+  We use this mapping to propagate equalities between nodes that are equal to the same numeral.
+  -/
+  fixed              : PHashMap Int (List NodeId) := {}
+  /--
   For each node with id `u`, `sources[u]` contains
   pairs `(v, k)` s.t. there is a path from `v` to `u` with weight `k`.
   -/
-  sources            : PArray (AssocList NodeId Weight) := {}
+  sources            : PArray (PHashMap NodeId Weight) := {}
   /--
   For each node with id `u`, `targets[u]` contains
   pairs `(v, k)` s.t. there is a path from `u` to `v` with weight `k`.
   -/
-  targets            : PArray (AssocList NodeId Weight) := {}
+  targets            : PArray (PHashMap NodeId Weight) := {}
   /--
   Proof reconstruction information. For each node with id `u`, `proofs[u]` contains
   pairs `(v, { w, proof })` s.t. there is a path from `u` to `v`, and
   `w` is the penultimate node in the path, and `proof` is the justification for
   the last edge.
   -/
-  proofs             : PArray (AssocList NodeId ProofInfo) := {}
+  proofs             : PArray (PHashMap NodeId ProofInfo) := {}
   /-- Truth values and equalities to propagate to core. -/
   propagate          : List ToPropagate := []
   deriving Inhabited

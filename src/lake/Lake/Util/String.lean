@@ -42,7 +42,7 @@ def lowerHexByte (n : UInt8) : UInt8 :=
   else
     n + 87 -- + ('a' - 10)
 
-theorem isValidChar_of_lt_256 (h : n < 256) : isValidChar n :=
+theorem isValidChar_of_lt_256 {n : UInt32} (h : n < 256) : n.IsValidChar :=
   Or.inl <| Nat.lt_trans h (by decide)
 
 def lowerHexChar (n : UInt8) : Char :=

@@ -41,6 +41,10 @@ static lean_once_cell_t l_ByteArray_toUInt64BE_x21___closed__1_once = LEAN_ONCE_
 static lean_object* l_ByteArray_toUInt64BE_x21___closed__1;
 LEAN_EXPORT uint64_t l_ByteArray_toUInt64BE_x21(lean_object*);
 LEAN_EXPORT lean_object* l_ByteArray_toUInt64BE_x21___boxed(lean_object*);
+lean_object* lean_byte_array_replicate(lean_object*, uint8_t);
+LEAN_EXPORT lean_object* l_ByteArray_replicate___boxed(lean_object*, lean_object*);
+lean_object* lean_byte_array_shrink(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_shrink___boxed(lean_object*, lean_object*);
 LEAN_EXPORT uint64_t l_panic___at___00ByteArray_toUInt64LE_x21_spec__0(lean_object* v_msg_3_){
 _start:
 {
@@ -237,6 +241,25 @@ v_res_132_ = l_ByteArray_toUInt64BE_x21(v_bs_131_);
 lean_dec_ref(v_bs_131_);
 v_r_133_ = lean_box_uint64(v_res_132_);
 return v_r_133_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_replicate___boxed(lean_object* v_n_136_, lean_object* v_v_137_){
+_start:
+{
+uint8_t v_v_boxed_138_; lean_object* v_res_139_; 
+v_v_boxed_138_ = lean_unbox(v_v_137_);
+v_res_139_ = lean_byte_array_replicate(v_n_136_, v_v_boxed_138_);
+lean_dec(v_n_136_);
+return v_res_139_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_shrink___boxed(lean_object* v_a_142_, lean_object* v_n_143_){
+_start:
+{
+lean_object* v_res_144_; 
+v_res_144_ = lean_byte_array_shrink(v_a_142_, v_n_143_);
+lean_dec(v_n_143_);
+return v_res_144_;
 }
 }
 lean_object* runtime_initialize_Init_Data_ByteArray_Basic(uint8_t builtin);

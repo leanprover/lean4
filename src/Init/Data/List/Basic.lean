@@ -233,9 +233,9 @@ Lexicographic ordering of lists with respect to an ordering on their elements.
  * both `as` and `bs` are non-empty, their heads are equal, and the tail of `as` is less than the
    tail of `bs`.
 -/
-protected abbrev lt [LT α] : List α → List α → Prop := Lex (· < ·)
+protected abbrev LT [LT α] : List α → List α → Prop := Lex (· < ·)
 
-instance instLT [LT α] : LT (List α) := ⟨List.lt⟩
+instance instLT [LT α] : LT (List α) := ⟨List.LT⟩
 
 /-- Decidability of lexicographic ordering. -/
 instance decidableLT [DecidableEq α] [LT α] [DecidableLT α] (l₁ l₂ : List α) :
@@ -257,9 +257,15 @@ and only if:
  * both `as` and `bs` are non-empty, their heads are equal, and the tail of `as` is less than or
    equal to the tail of `bs`.
 -/
-@[reducible] protected def le [LT α] (as bs : List α) : Prop := ¬ bs < as
+@[reducible] protected def LE [LT α] (as bs : List α) : Prop := ¬ bs < as
 
-instance instLE [LT α] : LE (List α) := ⟨List.le⟩
+instance instLE [LT α] : LE (List α) := ⟨List.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated List.LT (since := "2026-12-11")] protected abbrev lt := @List.LT
+
+set_option linter.missingDocs false in
+@[deprecated List.LE (since := "2026-12-11")] protected abbrev le := @List.LE
 
 instance decidableLE [DecidableEq α] [LT α] [DecidableLT α] (l₁ l₂ : List α) :
     Decidable (l₁ ≤ l₂) :=

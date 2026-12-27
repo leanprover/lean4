@@ -919,8 +919,8 @@ theorem normalizing_step : ∀ t, Normalizing t → ∀ t', beta t t' → Normal
 
 /-- Well-founded relation on normalizing terms -/
 instance : WellFoundedRelation { t : Term // Normalizing t } where
-  rel := fun ⟨t', _⟩ ⟨t, _⟩ => beta t t'
-  wf := ⟨fun ⟨t, hn⟩ =>
+  Rel := fun ⟨t', _⟩ ⟨t, _⟩ => beta t t'
+  wellFounded := ⟨fun ⟨t, hn⟩ =>
     hn.recOn (motive := fun t _ => Acc (fun (p' p : { t : Term // Normalizing t }) => beta p.1 p'.1) ⟨t, ‹_›⟩)
       (fun h ih => Acc.intro _ (fun ⟨t', _⟩ hred => ih t' hred))⟩
 

@@ -134,6 +134,11 @@ structure BVDecideConfig where
   Guide the MBQI procedure for EPR problems with Z3 style instantiation sets and projections.
   -/
   eprProjections : Bool := true
+  /--
+  Make EPR problems whose functions form cycles between sorts stratified by dropping the facts that
+  mention some of the functions involved. If disabled, such problems are rejected with an error.
+  -/
+  eprRepairStratification : Bool := true
 
 /--
 Configuration for the `epr` tactic.

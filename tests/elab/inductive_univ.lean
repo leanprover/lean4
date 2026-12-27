@@ -222,17 +222,14 @@ inductive E2 : Type where
   | mk {α} (x : α)
 
 /-!
-`Sort` polymorphism is not allowed.
+`Sort` polymorphism is allowed.
 -/
-/--
-error: Invalid universe polymorphic resulting type: The resulting universe is not `Prop`, but it may be `Prop` for some parameter values:
-  Sort u
-
-Hint: A possible solution is to use levels of the form `max 1 _` or `_ + 1` to ensure the universe is of the form `Type _`
--/
-#guard_msgs in
 inductive P (α : Sort u) : Sort u where
   | mk (x : α)
+
+/-- info: P.{u} (α : Sort u) : Sort u -/
+#guard_msgs in
+#check P
 
 /-!
 Errors for `structure` are specialized to talking about fields.

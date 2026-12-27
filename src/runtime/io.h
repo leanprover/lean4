@@ -16,6 +16,10 @@ inline lean_obj_res io_result_mk_error(lean_obj_arg e) { return lean_io_result_m
 LEAN_EXPORT lean_obj_res io_result_mk_error(char const * msg);
 LEAN_EXPORT lean_obj_res io_result_mk_error(std::string const & msg);
 inline lean_obj_res decode_io_error(int errnum, b_lean_obj_arg fname) { return lean_decode_io_error(errnum, fname); }
+// The status of an event loop operation canceled because the program is finishing, which decodes to
+// the error `IO.Error.isCanceled` matches by this value. libuv has no code of this value, so it never
+// reports it, unlike `UV_ECANCELED`.
+constexpr int LEAN_UV_ESTOPPED = -5000;
 inline lean_obj_res decode_uv_error(int errnum, b_lean_obj_arg fname) { return lean_decode_uv_error(errnum, fname); }
 inline lean_obj_res io_result_mk_uv_error(int errnum) { return io_result_mk_error(decode_uv_error(errnum, nullptr)); }
 inline lean_obj_res io_result_mk_enomem() { return io_result_mk_error(decode_io_error(ENOMEM, nullptr)); }
@@ -26,6 +30,12 @@ LEAN_EXPORT lean_obj_res mk_embedded_nul_error(b_lean_obj_arg str);
 // a name no variable has can find another variable instead.
 LEAN_EXPORT bool is_env_var_name(char const * name);
 LEAN_EXPORT lean_obj_res io_wrap_handle(FILE * hfile);
+extern "C" [[noreturn]] LEAN_EXPORT lean_obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms);
+// Ends the process with `code` without `exit()`, which must not run while other threads still use
+// what it finalizes. Flushes standard output and error first.
+[[noreturn]] LEAN_EXPORT void exit_without_finalization(int code);
+// The default `gracePeriodMs` of `IO.Process.exit`, and how long pending writes get when `main` returns.
+constexpr uint32_t g_exit_grace_period_ms = 2000;
 void initialize_io();
 void finalize_io();
 }

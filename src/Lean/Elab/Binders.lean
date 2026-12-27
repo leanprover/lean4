@@ -882,6 +882,28 @@ def mkLetIdDeclView (letIdDecl : Syntax) : LetIdDeclView :=
   let value   := letIdDecl[4]
   { id, binders, type, value }
 
+/--
+Throws an error on `let (x : T) := v` when `x` is a local variable. This declaration parses as
+`let this (x : T) := v`, so `x` in the body refers to the outer `x`.
+-/
+def checkLetIdDeclParenBinder (letIdDecl : Syntax) : MetaM Unit := do
+  unless letIdDecl[0][0].isOfKind hygieneInfoKind && letIdDecl[2].isNone do return
+  let #[binder] := letIdDecl[1].getArgs | return
+  unless binder.isOfKind ``Parser.Term.explicitBinder do return
+  let #[x] := binder[1].getArgs | return
+  unless x.isIdent && !binder[2].isNone && binder[3].isNone do return
+  unless (← getLCtx).findFromUserName? x.getId |>.isSome do return
+  let hint ← do
+    if let (.original .., some startPos, some stopPos) :=
+        (binder.getHeadInfo, x.getPos?, binder[2].getTailPos?) then
+      let text := Substring.Raw.toString { str := (← getFileMap).source, startPos, stopPos }
+      MessageData.hint m!"Remove the parentheses to declare the local variable `{x}`:"
+        #[{ suggestion := text, span? := binder }]
+    else
+      pure <| MessageData.hint' m!"Remove the parentheses to declare the local variable `{x}`."
+  throwErrorAt binder m!"This declaration declares a local function `this` with parameter `{x}`, \
+    and `{x}` in its body refers to the outer local variable `{x}`." ++ hint
+
 def expandLetEqnsDecl (letDecl : Syntax) (useExplicit := true) : MacroM Syntax := do
   let ref       := letDecl
   let matchAlts := letDecl[3]
@@ -896,6 +918,7 @@ def elabLetDeclCore (stx : Syntax) (expectedType? : Option Expr) (initConfig : L
   let letDecl   := stx[declIdx][0]
   let body      := stx[declIdx + 2]
   if letDecl.getKind == ``Lean.Parser.Term.letIdDecl then
+    checkLetIdDeclParenBinder letDecl
     let { id, binders, type, value } := mkLetIdDeclView letDecl
     let id ← if id.isIdent then pure id else mkFreshIdent id (canonical := true)
     elabLetDeclAux id binders type value body expectedType? config

@@ -30,7 +30,7 @@ LEAN_EXPORT lean_object* l_Lean_Markdown_parseDocument___boxed(lean_object*, lea
 LEAN_EXPORT lean_object* l_Lean_Markdown_parseInlinesInBlock(lean_object* v_s_1_, lean_object* v_refs_2_, lean_object* v_block_3_, uint8_t v_extensions_4_){
 _start:
 {
-switch(lean_obj_tag(v_block_3_))
+switch(lean_ptr_tag(v_block_3_))
 {
 case 0:
 {

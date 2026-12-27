@@ -266,14 +266,14 @@ def splitNewlines (str : String) : Array String :=
 
 /--
 Produces a fenced code block as a line array (with no surrounding blank lines), with a sufficiently
-long fence.
+long fence and the given [info string](https://spec.commonmark.org/0.31.2/#info-string).
 -/
-def codeBlockLines (str : String) : Array String := Id.run do
+public def codeBlockLines (str : String) (info : String := "") : Array String := Id.run do
   let fence := fenceFor 2 str
   let body := splitNewlines str
   -- Drop a trailing empty so the closing fence isn't preceded by a blank line.
   let body := if body.size > 0 && body.back!.isEmpty then body.pop else body
-  #[fence] ++ body ++ #[fence]
+  #[fence ++ info] ++ body ++ #[fence]
 
 /--
 Splits off the leading run of whitespace from an inline tree, returning the whitespace as a plain

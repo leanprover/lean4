@@ -49,3 +49,4 @@ public import Init.Task
 public import Init.MethodSpecsSimp
 public import Init.LawfulBEqTactics
 public import Init.LetFun
+import Init.Data.Nat.BigRuntime  -- shake: keep (the runtime calls its exported functions)

@@ -33,18 +33,18 @@ example (α : Type) (a b c d : α) (P Q R : α → Prop) (h1 : a = b) (h2 : ∀ 
 -- it, but `β` is still split.
 /--
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b₁]
-  [Meta.Tactic.bv.epr] sort 1 : β with elements [b₂]
-  [Meta.Tactic.bv.epr] sort 2 : α with elements [a₁, a₂]
-  [Meta.Tactic.bv.epr] predicate P₁ over [(2, α)]
-  [Meta.Tactic.bv.epr] predicate P₂ over [(2, α)]
-  [Meta.Tactic.bv.epr] predicate Q₁ over [(0, β)]
-  [Meta.Tactic.bv.epr] predicate Q₂ over [(1, β)]
+  [Meta.Tactic.bv.epr] sort 0 : α with elements [a₁, a₂]
+  [Meta.Tactic.bv.epr] sort 2 : β with elements [b₁]
+  [Meta.Tactic.bv.epr] sort 3 : β with elements [b₂]
+  [Meta.Tactic.bv.epr] predicate P₁ over [(0, α)]
+  [Meta.Tactic.bv.epr] predicate P₂ over [(0, α)]
+  [Meta.Tactic.bv.epr] predicate Q₁ over [(2, β)]
+  [Meta.Tactic.bv.epr] predicate Q₂ over [(3, β)]
   [Meta.Tactic.bv.epr] ground fact: P₁ a₁
   [Meta.Tactic.bv.epr] ground fact: P₂ a₂
   [Meta.Tactic.bv.epr] ground fact: Q₁ b₁
   [Meta.Tactic.bv.epr] ground fact: Q₂ b₂
-  [Meta.Tactic.bv.epr] quantified fact [2, 2] : ∀ (x y : α), x = y
+  [Meta.Tactic.bv.epr] quantified fact [0, 0] : ∀ (x y : α), x = y
 -/
 #guard_msgs (trace, drop warning) in
 example (α β : Type) (a₁ a₂ : α) (b₁ b₂ : β) (P₁ P₂ : α → Prop) (Q₁ Q₂ : β → Prop)

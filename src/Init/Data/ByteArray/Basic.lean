@@ -29,9 +29,11 @@ instance : BEq ByteArray where
 
 attribute [ext] ByteArray
 
+-- Compares the lists of bytes, so that the kernel takes linear time.
 @[extern "lean_sarray_dec_eq"]
 def decEq (lhs rhs : @& ByteArray) : Decidable (lhs = rhs) :=
-  decidable_of_decidable_of_iff ByteArray.ext_iff.symm
+  decidable_of_decidable_of_iff (p := lhs.data.toList = rhs.data.toList)
+    ⟨fun h => ByteArray.ext (Array.ext' h), fun h => h ▸ rfl⟩
 
 instance : DecidableEq ByteArray := decEq
 
@@ -157,7 +159,7 @@ Copies the slice at `[srcOff, srcOff + len)` in {name}`src` to `[destOff, destOf
 will be doubled when grown.
 -/
 @[extern "lean_byte_array_copy_slice"]
-def copySlice (src : @& ByteArray) (srcOff : Nat) (dest : ByteArray) (destOff len : Nat) (exact : Bool := true) : ByteArray :=
+def copySlice (src : @& ByteArray) (srcOff : @& Nat) (dest : ByteArray) (destOff len : @& Nat) (exact : Bool := true) : ByteArray :=
   ⟨dest.data.extract 0 destOff ++ src.data.extract srcOff (srcOff + len) ++ dest.data.extract (destOff + min len (src.data.size - srcOff)) dest.data.size⟩
 
 /--

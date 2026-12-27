@@ -43,8 +43,8 @@ instance RepeatIterator.instIterator : Iterator (RepeatIterator α f) Id α wher
 
 private def RepeatIterator.instProductivenessRelation :
     ProductivenessRelation (RepeatIterator α f) Id where
-  Rel := emptyWf.rel
-  wf := emptyWf.wf
+  Rel := WellFoundedRelation.empty.Rel
+  wellFounded := WellFoundedRelation.empty.wellFounded
   subrelation {it it'} h := by cases h
 
 instance RepeatIterator.instProductive :

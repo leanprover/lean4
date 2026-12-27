@@ -192,6 +192,36 @@ elab_rules : tactic
   dbg_trace "blocked!"
   log "blocked"
 
+/--
+Like `wait_for_cancel_once_async` but as an attribute, i.e. run after elaboration of the definition
+body.
+-/
+meta initialize registerBuiltinAttribute {
+  name := `wait_for_cancel_once
+  descr := "test helper: spawn a task that waits for its cancellation"
+  add := fun _ _ _ => do
+    let prom ← IO.Promise.new
+    if let some t := (← onceRef.modifyGet (fun old => (old, old.getD prom.result!))) then
+      IO.wait t
+      return
+
+    let cancelTk ← IO.CancelToken.new
+    let act ← Core.wrapAsyncAsSnapshot (cancelTk? := cancelTk) fun _ => do
+      while true do
+        if (← cancelTk.isSet) then
+          break
+        IO.sleep 30
+      IO.eprintln "cancelled!"
+      logInfo "cancelled (should never be visible)"
+      prom.resolve ()
+      Core.checkInterrupted
+    let t ← BaseIO.asTask (act ())
+    Core.logSnapshotTask { stx? := none, task := t, cancelTk? := cancelTk }
+
+    dbg_trace "blocked!"
+    logInfo "blocked"
+}
+
 meta initialize cmdOnceRef : IO.Ref (Option (Task Unit)) ← IO.mkRef none
 
 /--

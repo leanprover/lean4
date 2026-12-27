@@ -59,6 +59,7 @@ v_env_5_ = lean_ctor_get(v___x_4_, 0);
 lean_inc_ref(v_env_5_);
 lean_dec(v___x_4_);
 v___x_6_ = l_Lean_isInductiveCore(v_env_5_, v_declName_1_);
+lean_dec_ref(v_env_5_);
 v___x_7_ = lean_box(v___x_6_);
 v___x_8_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_8_, 0, v___x_7_);
@@ -71,6 +72,7 @@ _start:
 lean_object* v_res_12_; 
 v_res_12_ = l_Lean_isInductive___at___00Lean_Elab_Deriving_SizeOf_mkSizeOfHandler_spec__1___redArg(v_declName_9_, v___y_10_);
 lean_dec(v___y_10_);
+lean_dec(v_declName_9_);
 return v_res_12_;
 }
 }
@@ -89,6 +91,7 @@ lean_object* v_res_22_;
 v_res_22_ = l_Lean_isInductive___at___00Lean_Elab_Deriving_SizeOf_mkSizeOfHandler_spec__1(v_declName_18_, v___y_19_, v___y_20_);
 lean_dec(v___y_20_);
 lean_dec_ref(v___y_19_);
+lean_dec(v_declName_18_);
 return v_res_22_;
 }
 }
@@ -118,9 +121,9 @@ return v___x_32_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Deriving_SizeOf_mkSizeOfHandler___lam__0___boxed(lean_object* v_____do__lift_33_, lean_object* v___y_34_, lean_object* v___y_35_, lean_object* v___y_36_){
 _start:
 {
-uint8_t v_____do__lift_1794__boxed_37_; lean_object* v_res_38_; 
-v_____do__lift_1794__boxed_37_ = lean_unbox(v_____do__lift_33_);
-v_res_38_ = l_Lean_Elab_Deriving_SizeOf_mkSizeOfHandler___lam__0(v_____do__lift_1794__boxed_37_, v___y_34_, v___y_35_);
+uint8_t v_____do__lift_1299__boxed_37_; lean_object* v_res_38_; 
+v_____do__lift_1299__boxed_37_ = lean_unbox(v_____do__lift_33_);
+v_res_38_ = l_Lean_Elab_Deriving_SizeOf_mkSizeOfHandler___lam__0(v_____do__lift_1299__boxed_37_, v___y_34_, v___y_35_);
 lean_dec(v___y_35_);
 lean_dec_ref(v___y_34_);
 return v_res_38_;
@@ -136,9 +139,8 @@ if (v___x_45_ == 0)
 uint8_t v___x_46_; lean_object* v___x_47_; lean_object* v___x_48_; 
 v___x_46_ = 1;
 v___x_47_ = lean_array_uget_borrowed(v_as_39_, v_i_40_);
-lean_inc(v___x_47_);
 v___x_48_ = l_Lean_isInductive___at___00Lean_Elab_Deriving_SizeOf_mkSizeOfHandler_spec__1___redArg(v___x_47_, v___y_43_);
-if (lean_obj_tag(v___x_48_) == 0)
+if (lean_ptr_tag(v___x_48_) == 0)
 {
 lean_object* v_a_49_; lean_object* v___x_51_; uint8_t v_isShared_52_; uint8_t v_isSharedCheck_61_; 
 v_a_49_ = lean_ctor_get(v___x_48_, 0);
@@ -273,7 +275,7 @@ v___x_104_ = lean_alloc_closure((void*)(l_Lean_Elab_Command_liftTermElabM___boxe
 lean_closure_set(v___x_104_, 0, lean_box(0));
 lean_closure_set(v___x_104_, 1, v___f_103_);
 v___x_105_ = l_Lean_Elab_Deriving_withoutExposeFromCtors___redArg(v_a_102_, v___x_104_, v___y_96_, v___y_97_);
-if (lean_obj_tag(v___x_105_) == 0)
+if (lean_ptr_tag(v___x_105_) == 0)
 {
 size_t v___x_106_; size_t v___x_107_; 
 lean_dec_ref_known(v___x_105_, 1);
@@ -331,7 +333,7 @@ size_t v___x_154_; size_t v___x_155_; lean_object* v___x_156_;
 v___x_154_ = ((size_t)0ULL);
 v___x_155_ = lean_usize_of_nat(v___x_151_);
 v___x_156_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Elab_Deriving_SizeOf_mkSizeOfHandler_spec__2(v_declNames_119_, v___x_154_, v___x_155_, v_a_120_, v_a_121_);
-if (lean_obj_tag(v___x_156_) == 0)
+if (lean_ptr_tag(v___x_156_) == 0)
 {
 lean_object* v_a_157_; uint8_t v___x_158_; lean_object* v___x_159_; 
 v_a_157_ = lean_ctor_get(v___x_156_, 0);
@@ -357,7 +359,7 @@ v___x_125_ = lean_box(0);
 v_sz_126_ = lean_array_size(v_declNames_119_);
 v___x_127_ = ((size_t)0ULL);
 v___x_128_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Deriving_SizeOf_mkSizeOfHandler_spec__0(v_declNames_119_, v_sz_126_, v___x_127_, v___x_125_, v_a_120_, v_a_121_);
-if (lean_obj_tag(v___x_128_) == 0)
+if (lean_ptr_tag(v___x_128_) == 0)
 {
 lean_object* v___x_130_; uint8_t v_isShared_131_; uint8_t v_isSharedCheck_136_; 
 v_isSharedCheck_136_ = !lean_is_exclusive(v___x_128_);

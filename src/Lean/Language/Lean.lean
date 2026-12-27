@@ -222,11 +222,11 @@ second task will only be cancelled after redoing the synchronous work up to the 
 tactic. However, as tactics such as `bv_decide` that do significant kernel work do so synchronously
 at the moment in order to post-process any failures and as the most significant async work, that of
 checking/compiling/linting/... the top-level definition, is interrupted immediately when the mutual
-def elaborator notices that the body syntax has changed, this should not be a significant issue in
-practice. If we do want to optimize this, instead of cancelling subtrees of the snapshot tree, we
-would likely have to store an asynchronously resolved list of cancellation tokens associated with
-the tactic snapshot at hand *and all further snapshots* so that we can cancel them eagerly instead
-of waiting for elaboration to visit those later snapshots.
+def elaborator starts elaborating a new version of the definition, this should not be a significant
+issue in practice. If we do want to optimize this, instead of cancelling subtrees of the snapshot
+tree, we would likely have to store an asynchronously resolved list of cancellation tokens
+associated with the tactic snapshot at hand *and all further snapshots* so that we can cancel them
+eagerly instead of waiting for elaboration to visit those later snapshots.
 -/
 
 open Lean
@@ -364,6 +364,14 @@ register_builtin_option experimental.module : Bool := {
   descr := "no-op, deprecated"
 }
 
+/-- The info tree of the header, which is determined by its syntax and the imported environment. -/
+private def mkHeaderInfoTree (env : Environment) (fileMap : FileMap) (stx : HeaderSyntax) :
+    Elab.InfoTree :=
+  .context (.commandCtx { env, fileMap, ngen := { namePrefix := `_import } }) <|
+    .node (.ofCommandInfo { elaborator := `header, stx })
+      (stx.raw[2].getArgs.toList.map fun importStx =>
+        .node (.ofCommandInfo { elaborator := `import, stx := importStx }) #[].toPArray').toPArray'
+
 /--
 Entry point of the Lean language processor.
 
@@ -421,15 +429,20 @@ where
                     (cancelTk? := none) (reportingRange := progressRange?) fun oldCmd => do
                   let prom ← IO.Promise.new
                   let cancelTk ← IO.CancelToken.new
-                  parseCmd oldCmd newParserState oldProcSuccess.cmdState prom (sync := true)
-                    cancelTk [] ctx
+                  -- the header may have moved, so its info tree must be rebuilt from `newStx`
+                  let infoTree := mkHeaderInfoTree oldProcSuccess.cmdState.env ctx.fileMap
+                    ⟨newStx.unsetTrailing⟩
+                  let cmdState := { oldProcSuccess.cmdState with
+                    infoState.trees := #[infoTree].toPArray' }
+                  parseCmd oldCmd newParserState cmdState prom (sync := true) cancelTk [] ctx
                   return .finished none {
                     diagnostics := .empty
                     metaSnap := .finished newStx {
                       diagnostics := oldProcessed.diagnostics
+                      infoTree? := infoTree
                     }
                     result? := some {
-                      cmdState := oldProcSuccess.cmdState
+                      cmdState
                       firstCmdSnap := { stx? := none, task := prom.result!, cancelTk? := cancelTk } } }
               else
                 return .finished newStx oldProcessed) } }
@@ -524,19 +537,7 @@ where
       let cmdState := { cmdState with
         infoState := {
           enabled := true
-          trees := #[Elab.InfoTree.context (.commandCtx {
-            env     := headerEnv
-            fileMap := ctx.fileMap
-            ngen    := { namePrefix := `_import }
-          }) (Elab.InfoTree.node
-              (Elab.Info.ofCommandInfo { elaborator := `header, stx })
-              (stx.raw[2].getArgs.toList.map (fun importStx =>
-                Elab.InfoTree.node (Elab.Info.ofCommandInfo {
-                  elaborator := `import
-                  stx := importStx
-                }) #[].toPArray'
-              )).toPArray'
-          )].toPArray'
+          trees := #[mkHeaderInfoTree headerEnv ctx.fileMap stx].toPArray'
         }
         traceState
       }

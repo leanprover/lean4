@@ -4,6 +4,7 @@ import SimpModuleSummary.N
 
 /-!
 `B` adds `p_q` backward, which erases the forward theorem from `A`, so imported entries are replayed.
+Check that replay keeps the children in an array and a subsequent insertion shares that array.
 -/
 
 open Lean Meta
@@ -19,6 +20,14 @@ example (n : Nat) : SMI.q n = SMI.p n := by simp
   unless d.erased.contains (.decl ``SMI.p_q) do throwError "forward `p_q` not erased"
   unless (← d.post.getMatch (mkApp (mkConst ``SMI.f) (mkNatLit 0))).any (·.priority == 2000) do
     throwError "`f_zero` priority not replaced"
+  let key := DiscrTree.Key.const ``Eq 3
+  let some (.node _ cs) := d.post.root.find? key
+    | throwError "expected an ordinary Eq node after import replay"
+  let d ← d.addConst ``Nat.succ.injEq
+  let some (.wide _ children) := d.post.root.find? key
+    | throwError "expected a wide Eq node after adding a simp theorem"
+  unless children.base.size == cs.size && children.updates.size == 1 do
+    throwError "expected a single update to the imported Eq node"
 
 example : SMI.C.c Nat = 2 := rfl
 example : SMI.C.c Int = 3 := rfl

@@ -60,12 +60,13 @@ exactly.
 instance : OfScientific Float where
   ofScientific := Float.ofScientific
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Converts a natural number into the closest-possible 64-bit floating-point number, or an infinite
 floating-point value if the range of `Float` is exceeded.
 -/
 @[export lean_float_of_nat, expose]
-protected def Float.ofNat (n : Nat) : Float :=
+protected def Float.ofNat (n : @& Nat) : Float :=
   OfScientific.ofScientific n false 0
 
 /--
@@ -110,12 +111,13 @@ exactly.
 instance : OfScientific Float32 where
   ofScientific := Float32.ofScientific
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Converts a natural number into the closest-possible 32-bit floating-point number, or an infinite
 floating-point value if the range of `Float32` is exceeded.
 -/
 @[export lean_float32_of_nat, expose]
-protected def Float32.ofNat (n : Nat) : Float32 :=
+protected def Float32.ofNat (n : @& Nat) : Float32 :=
   OfScientific.ofScientific n false 0
 
 /--

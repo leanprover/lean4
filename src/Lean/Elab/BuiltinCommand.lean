@@ -790,7 +790,7 @@ def elabShowDeprecatedModules : CommandElab := fun _ => do
         | none => "no message"
       let replacements := env.header.moduleData[idx]!.imports.filter fun imp =>
         imp.module != `Init
-      parts := parts.push s!"'{modName}' deprecates to\n{replacements.map (·.module)}\nwith {msg}\n"
+      parts := parts.push s!"`{modName}` deprecates to\n{replacements.map (·.module)}\nwith {msg}\n"
   -- Also show the current module's deprecation if set.
   if let some entry := deprecatedModuleExt.getState env then
     let modName := env.mainModule
@@ -799,7 +799,7 @@ def elabShowDeprecatedModules : CommandElab := fun _ => do
       | none => "no message"
     let replacements := env.imports.filter fun imp =>
       imp.module != `Init
-    parts := parts.push s!"'{modName}' deprecates to\n{replacements.map (·.module)}\nwith {msg}\n"
+    parts := parts.push s!"`{modName}` deprecates to\n{replacements.map (·.module)}\nwith {msg}\n"
   logInfo (String.intercalate "\n" parts.toList)
 
 open Parser.Term in

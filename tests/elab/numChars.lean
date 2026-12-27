@@ -4,6 +4,8 @@ Tests well-founded recursion over `String.Pos` whose termination proof is discha
 resulting functions can be evaluated and compiled.
 -/
 
+set_option trustEvalAsAxioms true
+
 def numChars (s : String) : Nat :=
   go s.startPos
 where

@@ -25,7 +25,7 @@ deprecated_syntax oldNum "use `43` instead" (since := "2026-10-23")
   | stx => nonmetaReplacement stx
 
 /--
-warning: syntax 'oldNum' has been deprecated: use `42` instead
+warning: syntax `oldNum` has been deprecated: use `42` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵n̵u̵m̵4̲2̲

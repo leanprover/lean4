@@ -22,8 +22,8 @@ def stringMatch : Option Nat :=
 error: Failed to compile pattern matching: Stuck at
   remaining variables: [x✝:(Char)]
   alternatives:
-    [valid✝:(UInt32.isValidChar 5)]
-    |- [(Char.mk 5 valid✝)] => h_1 valid✝
+    [isValidChar_val✝:(UInt32.IsValidChar 5)]
+    |- [(Char.mk 5 isValidChar_val✝)] => h_1 isValidChar_val✝
     |- ['A'] => h_2 ()
     |- [.(x✝)] => h_3 x✝
   examples:_

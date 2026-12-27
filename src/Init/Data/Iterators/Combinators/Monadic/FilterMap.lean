@@ -180,7 +180,7 @@ private def FilterMap.instFinitenessRelation {α β γ : Type w} {m : Type w →
     {f : β → PostconditionT n (Option γ)} [Finite α m] :
     FinitenessRelation (FilterMap α m n lift f) n where
   Rel := InvImage IterM.IsPlausibleSuccessorOf (FilterMap.inner ∘ IterM.internalState)
-  wf := InvImage.wf _ Finite.wf
+  wellFounded := WellFounded.invImage _ Finite.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
@@ -211,7 +211,7 @@ private def Map.instProductivenessRelation {α β γ : Type w} {m : Type w → T
     {f : β → PostconditionT n γ} [Productive α m] :
     ProductivenessRelation (Map α m n lift f) n where
   Rel := InvImage IterM.IsPlausibleSkipSuccessorOf (FilterMap.inner ∘ IterM.internalState)
-  wf := InvImage.wf _ Productive.wf
+  wellFounded := WellFounded.invImage _ Productive.wellFounded
   subrelation {it it'} h := by
     cases h
     case yieldNone it' out h h' =>

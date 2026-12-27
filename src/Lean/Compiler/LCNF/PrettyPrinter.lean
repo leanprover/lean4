@@ -63,7 +63,10 @@ def ppArgs (args : Array (Arg pu)) : M Format := do
 def ppLitValue (lit : LitValue) : M Format := do
   match lit with
   | .nat v | .uint8 v | .uint16 v | .uint32 v | .uint64 v | .usize v => return format v
-  | .str v => return format (repr v)
+  | .str v => return repr v
+  | .byteArray v => return repr v
+  | .float v => return toString (Float.ofBits v)
+  | .float32 v => return toString (Float32.ofBits v)
 
 private def formatCtorInfo : CtorInfo → Format
   | { name := name, cidx := cidx, usize := usize, ssize := ssize, .. } => Id.run do

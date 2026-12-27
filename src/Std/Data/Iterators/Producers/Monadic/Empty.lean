@@ -49,7 +49,7 @@ instance Empty.instIterator [Monad m] : Iterator (Empty m β) m β where
 private def Empty.instFinitenessRelation [Monad m] :
     FinitenessRelation (Empty m β) m where
   Rel := emptyRelation
-  wf := emptyWf.wf
+  wellFounded := WellFoundedRelation.empty.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'

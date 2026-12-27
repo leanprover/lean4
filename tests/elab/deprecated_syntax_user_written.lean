@@ -20,7 +20,7 @@ deprecated_syntax oldExact "use `exact` instead" (since := "2026-10-21")
 
 -- A deprecated constant written in the argument of a deprecated tactic is reported.
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -39,11 +39,11 @@ macro_rules | `(old_true) => `(newTrue)
 deprecated_syntax oldTrueTerm "use `newTrue` instead" (since := "2026-10-21")
 
 /--
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
-warning: syntax 'oldTrueTerm' has been deprecated: use `newTrue` instead
+warning: syntax `oldTrueTerm` has been deprecated: use `newTrue` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -57,7 +57,7 @@ macro_rules | `(tactic| old_trivial) => `(tactic| exact oldTrue)
 deprecated_syntax oldTrivial "use `exact newTrue` instead" (since := "2026-10-21")
 
 /--
-warning: syntax 'oldTrivial' has been deprecated: use `exact newTrue` instead
+warning: syntax `oldTrivial` has been deprecated: use `exact newTrue` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -77,11 +77,11 @@ macro_rules | `(tactic| old_seq $seq) => `(tactic| (old_skip; ($seq)))
 deprecated_syntax oldSeq "use `(...)` instead" (since := "2026-10-21")
 
 /--
-warning: syntax 'oldSeq' has been deprecated: use `(...)` instead
+warning: syntax `oldSeq` has been deprecated: use `(...)` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
-warning: syntax 'oldExact' has been deprecated: use `exact` instead
+warning: syntax `oldExact` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -103,7 +103,7 @@ elab_rules : tactic
 deprecated_syntax oldExactElab "use `exact` instead" (since := "2026-10-21")
 
 /--
-warning: syntax 'oldExactElab' has been deprecated: use `exact` instead
+warning: syntax `oldExactElab` has been deprecated: use `exact` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -129,7 +129,7 @@ macro_rules | `(tactic| old_grind [$i]) => `(tactic| grind [$i:ident])
 deprecated_syntax oldGrind "use `grind` instead" (since := "2026-10-21")
 
 /--
-warning: syntax 'oldGrind' has been deprecated: use `grind` instead
+warning: syntax `oldGrind` has been deprecated: use `grind` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
@@ -160,11 +160,11 @@ macro_rules | `(grind| old_then $seq) => `(grind| (old_grind_skip; ($seq)))
 deprecated_syntax oldThen "use `(...)` instead" (since := "2026-10-21")
 
 /--
-warning: syntax 'oldThen' has been deprecated: use `(...)` instead
+warning: syntax `oldThen` has been deprecated: use `(...)` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 ---
-warning: syntax 'oldFinish' has been deprecated: use `finish` instead
+warning: syntax `oldFinish` has been deprecated: use `finish` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/

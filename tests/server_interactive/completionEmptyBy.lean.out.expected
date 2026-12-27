@@ -52,6 +52,13 @@
    "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -90,6 +97,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 74, "character": 21}}
@@ -130,6 +145,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -169,6 +191,14 @@ Resolution of intro:
 {"label": "intro",
  "kind": 14,
  "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 92, "character": 21}}
 {"items": [], "isIncomplete": true}
@@ -205,6 +235,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -243,6 +280,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 106, "character": 0}}
@@ -286,6 +331,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -324,6 +376,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 134, "character": 0}}

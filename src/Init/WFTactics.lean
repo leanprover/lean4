@@ -19,7 +19,10 @@ user, and this tactic should no longer be necessary. Calls to `simp_wf` can be r
 by plain calls to `simp`.
 -/
 macro "simp_wf" : tactic =>
-  `(tactic| try simp +unfoldPartialApp +zetaDelta [invImage, InvImage, Prod.lex, sizeOfWFRel, measure, Nat.lt_wfRel, WellFoundedRelation.rel])
+  `(tactic| try simp +unfoldPartialApp +zetaDelta
+    [WellFoundedRelation.invImage, InvImage, WellFoundedRelation.prodLex,
+     WellFoundedRelation.sizeOf, WellFoundedRelation.measure, Nat.wellFoundedRelation,
+     WellFoundedRelation.Rel])
 
 /--
 This tactic is used internally by lean before presenting the proof obligations from a well-founded
@@ -27,8 +30,10 @@ definition to the user via `decreasing_by`. It is not necessary to use this tact
 -/
 macro "clean_wf" : tactic =>
   `(tactic| simp +unfoldPartialApp +zetaDelta -failIfUnchanged
-     only [invImage, InvImage, Prod.lex, sizeOfWFRel, measure, Nat.lt_wfRel,
-           WellFoundedRelation.rel, sizeOf_nat, reduceCtorEq])
+     only [WellFoundedRelation.invImage, InvImage, WellFoundedRelation.prodLex,
+           WellFoundedRelation.sizeOf, WellFoundedRelation.measure, Nat.wellFoundedRelation,
+           WellFoundedRelation.rel, -- stage0 emits the deprecated projection
+           WellFoundedRelation.Rel, sizeOf_nat, reduceCtorEq])
 
 /-- Extensible helper tactic for `decreasing_tactic`. This handles the "base case"
 reasoning after applying lexicographic order lemmas.

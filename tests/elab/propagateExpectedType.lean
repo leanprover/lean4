@@ -9,7 +9,8 @@ inductive rel : α → α → Prop
 | symm {x y} : rel x y → rel y x
 | trans {x y z} : rel x y → rel y z → rel x z
 
-def thing : Setoid α := ⟨rel r π, ⟨rel.refl, rel.symm, rel.trans⟩⟩
+def thing : Setoid α :=
+  ⟨rel r π, { refl := rel.refl, symm := rel.symm, trans := rel.trans }⟩
 
 def β := Quotient (thing r π)
 

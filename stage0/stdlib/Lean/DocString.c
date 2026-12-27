@@ -37,14 +37,8 @@ _start:
 {
 lean_object* v___y_9_; lean_object* v___x_34_; 
 lean_inc(v_declName_2_);
-lean_inc_ref(v_env_1_);
 v___x_34_ = l_Lean_Parser_Tactic_Doc_alternativeOfTactic(v_env_1_, v_declName_2_);
-if (lean_obj_tag(v___x_34_) == 0)
-{
-v___y_9_ = v_declName_2_;
-goto v___jp_8_;
-}
-else
+if (!lean_is_scalar(v___x_34_))
 {
 lean_object* v_val_35_; 
 lean_dec(v_declName_2_);
@@ -54,27 +48,25 @@ lean_dec_ref_known(v___x_34_, 1);
 v___y_9_ = v_val_35_;
 goto v___jp_8_;
 }
+else
+{
+v___y_9_ = v_declName_2_;
+goto v___jp_8_;
+}
 v___jp_8_:
 {
 lean_object* v_exts_10_; lean_object* v_spellings_11_; lean_object* v___x_12_; lean_object* v___x_13_; 
 lean_inc_n(v___y_9_, 2);
-lean_inc_ref_n(v_env_1_, 2);
 v_exts_10_ = l_Lean_Parser_Tactic_Doc_getTacticExtensionString(v_env_1_, v___y_9_);
 v_spellings_11_ = l_Lean_Parser_Term_Doc_getRecommendedSpellingString(v_env_1_, v___y_9_);
 v___x_12_ = lean_box(0);
 v___x_13_ = l_Lean_findSimpleDocString_x3f(v_env_1_, v___y_9_, v_includeBuiltin_3_, v_options_4_, v_currNamespace_5_, v_openDecls_6_, v___x_12_);
-if (lean_obj_tag(v___x_13_) == 0)
+if (lean_ptr_tag(v___x_13_) == 0)
 {
 lean_object* v_a_14_; 
 v_a_14_ = lean_ctor_get(v___x_13_, 0);
 lean_inc(v_a_14_);
-if (lean_obj_tag(v_a_14_) == 0)
-{
-lean_dec_ref(v_spellings_11_);
-lean_dec_ref(v_exts_10_);
-return v___x_13_;
-}
-else
+if (!lean_is_scalar(v_a_14_))
 {
 lean_object* v___x_16_; uint8_t v_isShared_17_; uint8_t v_isSharedCheck_32_; 
 v_isSharedCheck_32_ = !lean_is_exclusive(v___x_13_);
@@ -159,6 +151,12 @@ return v___x_28_;
 }
 }
 }
+}
+else
+{
+lean_dec_ref(v_spellings_11_);
+lean_dec_ref(v_exts_10_);
+return v___x_13_;
 }
 }
 else

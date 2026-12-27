@@ -11,6 +11,7 @@ public import Lean.Elab.Do.ForwardSyntax
 import Lean.Util.PtrSet
 meta import Lean.Parser.Do
 import Lean.Elab.Do.PatternVar
+import Lean.Elab.Do.NestedActions
 
 public section
 
@@ -107,26 +108,6 @@ instance : ToMessageData ControlInfo where
     returnsEarly: {info.returnsEarly}, numRegularExits: {info.numRegularExits},
     noFallthrough: {info.noFallthrough}, reassigns: {info.reassigns.toList}"
 
-/-- A handler for inferring `ControlInfo` from a `doElem` syntax. Register with `@[doElem_control_info parserName]`. -/
-abbrev ControlInfoHandler := DoElem → TermElabM ControlInfo
-
-unsafe def mkControlInfoElemAttributeUnsafe (ref : Name) : IO (KeyedDeclsAttribute ControlInfoHandler) :=
-  mkElabAttribute ControlInfoHandler `builtin_doElem_control_info `doElem_control_info
-    `Lean.Parser.Term.doElem ``Lean.Elab.Do.ControlInfoHandler "control info inference" ref
-
-@[implemented_by mkControlInfoElemAttributeUnsafe]
-opaque mkControlInfoElemAttribute (ref : Name) : IO (KeyedDeclsAttribute ControlInfoHandler)
-
-/--
-Registers a `ControlInfo` inference handler for the given `doElem` syntax node kind.
-
-A handler should have type `ControlInfoHandler` (i.e. `DoElem → TermElabM ControlInfo`).
-For pure handlers, use `fun stx => return ControlInfo.pure`.
--/
-@[builtin_doc]
-builtin_initialize controlInfoElemAttribute : KeyedDeclsAttribute ControlInfoHandler ←
-  mkControlInfoElemAttribute decl_name%
-
 private opaque ControlInfoMapPointed : NonemptyType.{0}
 
 /-- A map from `doSeq` nodes, compared by pointer, to their `ControlInfo`. -/
@@ -150,9 +131,29 @@ structure ControlInfoCache where
 def ControlInfoCache.new : BaseIO ControlInfoCache :=
   return ⟨← IO.mkRef .empty⟩
 
-namespace InferControlInfo
+abbrev InferControlInfo.InferM := ReaderT ControlInfoCache TermElabM
 
-abbrev InferM := ReaderT ControlInfoCache TermElabM
+/-- A handler for inferring `ControlInfo` from a `doElem` syntax. Register with `@[doElem_control_info parserName]`. -/
+abbrev ControlInfoHandler := DoElem → InferControlInfo.InferM ControlInfo
+
+unsafe def mkControlInfoElemAttributeUnsafe (ref : Name) : IO (KeyedDeclsAttribute ControlInfoHandler) :=
+  mkElabAttribute ControlInfoHandler `builtin_doElem_control_info `doElem_control_info
+    `Lean.Parser.Term.doElem ``Lean.Elab.Do.ControlInfoHandler "control info inference" ref
+
+@[implemented_by mkControlInfoElemAttributeUnsafe]
+opaque mkControlInfoElemAttribute (ref : Name) : IO (KeyedDeclsAttribute ControlInfoHandler)
+
+/--
+Registers a `ControlInfo` inference handler for the given `doElem` syntax node kind.
+
+A handler should have type `ControlInfoHandler` (i.e. `DoElem → InferControlInfo.InferM ControlInfo`).
+For pure handlers, use `fun stx => return ControlInfo.pure`.
+-/
+@[builtin_doc]
+builtin_initialize controlInfoElemAttribute : KeyedDeclsAttribute ControlInfoHandler ←
+  mkControlInfoElemAttribute decl_name%
+
+namespace InferControlInfo
 
 open InternalSyntax in
 mutual
@@ -164,6 +165,11 @@ partial def ofElem (stx : DoElem) : InferM ControlInfo := do
     some <$> (liftMacroM <| liftExcept stxNew? : TermElabM Syntax)
   if let some stxNew := stxNew? then
     return ← ofElem ⟨stxNew⟩
+
+  -- `elabDoElem` elaborates the lifted nested actions in front of `stx'`.
+  let (lifts, stx') ← expandNestedActions stx
+  unless lifts.isEmpty do
+    return ← (lifts.push stx').foldlM (fun info elem => info.sequence <$> ofElem elem) .pure
 
   match stx with
   | `(doElem| break) => return { breaks := true, numRegularExits := 0, noFallthrough := true }
@@ -318,12 +324,10 @@ end
 
 end InferControlInfo
 
-/-- Infer the `ControlInfo` of `doSeq`, reusing the results stored in `cache?`. -/
-def inferControlInfoSeq (doSeq : DoSeq) (cache? : Option ControlInfoCache := none) :
-    TermElabM ControlInfo := do
-  InferControlInfo.ofSeq doSeq |>.run (← cache?.getDM ControlInfoCache.new)
+/-- Infer the `ControlInfo` of `doSeq`. -/
+def inferControlInfoSeq (doSeq : DoSeq) : InferControlInfo.InferM ControlInfo :=
+  InferControlInfo.ofSeq doSeq
 
-/-- Infer the `ControlInfo` of a single doElem, reusing the results stored in `cache?`. -/
-def inferControlInfoElem (doElem : DoElem) (cache? : Option ControlInfoCache := none) :
-    TermElabM ControlInfo := do
-  InferControlInfo.ofElem doElem |>.run (← cache?.getDM ControlInfoCache.new)
+/-- Infer the `ControlInfo` of a single doElem. -/
+def inferControlInfoElem (doElem : DoElem) : InferControlInfo.InferM ControlInfo :=
+  InferControlInfo.ofElem doElem

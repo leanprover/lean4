@@ -115,3 +115,15 @@ example : True := by
 --^ sync
 --^ delete: "d"
 --^ collectDiagnostics
+
+/-!
+A failing tactic should be reused like a succeeding one instead of being run again on each edit
+below it (#17113).
+-/
+-- RESET
+def failing : True := by
+  first | (dbg_trace "f 0"; fail "oops")
+  skip
+      --^ sync
+      --^ insert: "; skip"
+      --^ collectDiagnostics

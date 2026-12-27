@@ -65,7 +65,9 @@ Furthermore calling this function in parallel with `waitReadable` is not support
 
 A datagram larger than `size` is discarded in its entirety, and the promise resolves to an
 `IO.Error.resourceExhausted` instead of a truncated prefix. The socket stays usable, so a receive
-loop should handle the error per datagram.
+loop should handle that error per datagram, but stop on others: once `main` returns, every receive
+fails with an error for which `IO.Error.isCanceled` holds, and a loop that retries it keeps the
+program from ending.
 
 Throws an `IO.Error.invalidArgument` if `size` is 0 or at least 4 GiB.
 -/

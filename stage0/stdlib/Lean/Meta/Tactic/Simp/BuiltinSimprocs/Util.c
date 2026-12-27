@@ -168,7 +168,7 @@ _start:
 lean_object* v___x_47_; 
 lean_inc_ref(v_p_40_);
 v___x_47_ = l_Lean_Meta_mkDecide(v_p_40_, v_a_42_, v_a_43_, v_a_44_, v_a_45_);
-if (lean_obj_tag(v___x_47_) == 0)
+if (lean_ptr_tag(v___x_47_) == 0)
 {
 lean_object* v_a_48_; uint8_t v___x_49_; 
 v_a_48_ = lean_ctor_get(v___x_47_, 0);
@@ -180,7 +180,7 @@ if (v_result_41_ == 0)
 lean_object* v___x_50_; lean_object* v___x_51_; 
 v___x_50_ = lean_obj_once(&l_Lean_Meta_Simp_evalPropStep___redArg___closed__3, &l_Lean_Meta_Simp_evalPropStep___redArg___closed__3_once, _init_l_Lean_Meta_Simp_evalPropStep___redArg___closed__3);
 v___x_51_ = l_Lean_Meta_mkEqRefl(v___x_50_, v_a_42_, v_a_43_, v_a_44_, v_a_45_);
-if (lean_obj_tag(v___x_51_) == 0)
+if (lean_ptr_tag(v___x_51_) == 0)
 {
 lean_object* v_a_52_; lean_object* v___x_54_; uint8_t v_isShared_55_; uint8_t v_isSharedCheck_71_; 
 v_a_52_ = lean_ctor_get(v___x_51_, 0);
@@ -290,7 +290,7 @@ else
 lean_object* v___x_80_; lean_object* v___x_81_; 
 v___x_80_ = lean_obj_once(&l_Lean_Meta_Simp_evalPropStep___redArg___closed__12, &l_Lean_Meta_Simp_evalPropStep___redArg___closed__12_once, _init_l_Lean_Meta_Simp_evalPropStep___redArg___closed__12);
 v___x_81_ = l_Lean_Meta_mkEqRefl(v___x_80_, v_a_42_, v_a_43_, v_a_44_, v_a_45_);
-if (lean_obj_tag(v___x_81_) == 0)
+if (lean_ptr_tag(v___x_81_) == 0)
 {
 lean_object* v_a_82_; lean_object* v___x_84_; uint8_t v_isShared_85_; uint8_t v_isSharedCheck_101_; 
 v_a_82_ = lean_ctor_get(v___x_81_, 0);
@@ -513,7 +513,7 @@ lean_inc(v_a_172_);
 lean_inc_ref(v_a_171_);
 lean_inc(v_a_170_);
 v___x_179_ = lean_apply_8(v_mkNeProof_169_, v_a_170_, v_a_171_, v_a_172_, v_a_173_, v_a_174_, v_a_175_, v_a_176_, lean_box(0));
-if (lean_obj_tag(v___x_179_) == 0)
+if (lean_ptr_tag(v___x_179_) == 0)
 {
 lean_object* v_a_180_; lean_object* v___x_182_; uint8_t v_isShared_183_; uint8_t v_isSharedCheck_193_; 
 v_a_180_ = lean_ctor_get(v___x_179_, 0);
@@ -737,7 +737,7 @@ lean_inc(v_a_248_);
 lean_inc_ref(v_a_247_);
 lean_inc(v_a_246_);
 v___x_280_ = lean_apply_8(v_mkNeProof_245_, v_a_246_, v_a_247_, v_a_248_, v_a_249_, v_a_250_, v_a_251_, v_a_252_, lean_box(0));
-if (lean_obj_tag(v___x_280_) == 0)
+if (lean_ptr_tag(v___x_280_) == 0)
 {
 lean_object* v_a_281_; lean_object* v___x_283_; uint8_t v_isShared_284_; uint8_t v_isSharedCheck_294_; 
 v_a_281_ = lean_ctor_get(v___x_280_, 0);

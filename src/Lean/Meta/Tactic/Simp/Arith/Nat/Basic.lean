@@ -140,9 +140,9 @@ partial def toLinearCnstr? (e : Expr) : M (Option LinearCnstr) := OptionT.run do
   | Eq α a b =>
     let_expr Nat ← α | failure
     return { eq := true, lhs := (← toLinearExpr a), rhs := (← toLinearExpr b) }
-  | Nat.le a b =>
+  | Nat.LE a b =>
     return { eq := false, lhs := (← toLinearExpr a), rhs := (← toLinearExpr b) }
-  | Nat.lt a b =>
+  | Nat.LT a b =>
     return { eq := false, lhs := (← toLinearExpr a).inc, rhs := (← toLinearExpr b) }
   | LE.le α i a b =>
     let_expr Nat ← α | failure

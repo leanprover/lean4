@@ -8,8 +8,8 @@ public meta import Lean.Elab.Tactic.Basic
 -/
 
 meta def resetExtraModUses : Lean.CoreM Unit := do
-  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.extraModUses · ⟨[], ∅⟩)
-  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.isExtraRevModUseExt · ⟨[], ()⟩)
+  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.extraModUses · ⟨[], .pure ∅⟩)
+  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.isExtraRevModUseExt · ⟨[], .pure ()⟩)
 
 meta def Lean.ExtraModUse.toImport (e : ExtraModUse) : Import :=
   { e with }

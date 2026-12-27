@@ -16,13 +16,15 @@ open ShareCommon
 namespace Lean.ShareCommon
 
 def objectFactory :=
-  StateFactory.mk {
+  -- Safety: `Std.HashMap`/`Std.HashSet` are lawful maps/sets.
+  unsafe StateFactory.mk {
     Map := Std.HashMap, mkMap := (Std.HashMap.emptyWithCapacity ·), mapFind? := (·.get?), mapInsert := (·.insert)
     Set := Std.HashSet, mkSet := (Std.HashSet.emptyWithCapacity ·), setFind? := (·.get?), setInsert := (·.insert)
   }
 
 def persistentObjectFactory :=
-  StateFactory.mk {
+  -- Safety: `PersistentHashMap`/`PersistentHashSet` are lawful maps/sets.
+  unsafe StateFactory.mk {
     Map := PersistentHashMap, mkMap := fun _ => .empty, mapFind? := (·.find?), mapInsert := (·.insert)
     Set := PersistentHashSet, mkSet := fun _ => .empty, setFind? := (·.find?), setInsert := (·.insert)
   }
@@ -48,5 +50,3 @@ instance PShareCommonT.monadShareCommon [Monad m] : MonadShareCommon (PShareComm
 @[inline] def PShareCommonT.run [Monad m] : PShareCommonT m α → m α := _root_.ShareCommonT.run
 @[inline] def ShareCommonM.run : ShareCommonM α → α := ShareCommonT.run
 @[inline] def PShareCommonM.run : PShareCommonM α → α := PShareCommonT.run
-
-def shareCommon (a : α) : α := (withShareCommon a : ShareCommonM α).run

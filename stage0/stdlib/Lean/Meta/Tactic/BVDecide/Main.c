@@ -179,12 +179,14 @@ _start:
 lean_object* v___x_51_; lean_object* v___x_52_; lean_object* v___x_53_; 
 v___x_51_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_bvDecide_x27___closed__7));
 v___x_52_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_bvDecide_x27___closed__4, &l_Lean_Meta_Tactic_BVDecide_bvDecide_x27___closed__4_once, _init_l_Lean_Meta_Tactic_BVDecide_bvDecide_x27___closed__4);
-v___x_53_ = lean_alloc_ctor(0, 5, 0);
+v___x_53_ = lean_alloc_ctor(0, 7, 0);
 lean_ctor_set(v___x_53_, 0, v___x_52_);
 lean_ctor_set(v___x_53_, 1, v___x_52_);
 lean_ctor_set(v___x_53_, 2, v___x_52_);
-lean_ctor_set(v___x_53_, 3, v___x_51_);
+lean_ctor_set(v___x_53_, 3, v___x_52_);
 lean_ctor_set(v___x_53_, 4, v___x_51_);
+lean_ctor_set(v___x_53_, 5, v___x_51_);
+lean_ctor_set(v___x_53_, 6, v___x_52_);
 return v___x_53_;
 }
 }
@@ -219,7 +221,7 @@ lean_ctor_set(v___x_75_, 4, v___x_74_);
 lean_ctor_set_uint8(v___x_75_, sizeof(void*)*5, v___x_73_);
 v___x_76_ = lean_st_mk_ref(v___x_75_);
 v___x_81_ = l_Lean_Meta_Tactic_BVDecide_Normalize_bvNormalize(v___x_69_, v___x_68_, v___x_76_, v_a_58_, v_a_59_, v_a_60_, v_a_61_, v_a_62_, v_a_63_, v_a_64_, v_a_65_, v_a_66_);
-if (lean_obj_tag(v___x_81_) == 0)
+if (lean_ptr_tag(v___x_81_) == 0)
 {
 lean_object* v_a_82_; uint8_t v___x_83_; 
 v_a_82_ = lean_ctor_get(v___x_81_, 0);
@@ -232,7 +234,7 @@ if (v___x_83_ == 0)
 lean_object* v___x_84_; 
 v___x_84_ = l_Lean_Meta_Tactic_BVDecide_Normalize_normalizeEprQuantifiers(v___x_68_, v___x_76_, v_a_58_, v_a_59_, v_a_60_, v_a_61_, v_a_62_, v_a_63_, v_a_64_, v_a_65_, v_a_66_);
 lean_dec_ref(v___x_68_);
-if (lean_obj_tag(v___x_84_) == 0)
+if (lean_ptr_tag(v___x_84_) == 0)
 {
 lean_object* v___x_85_; lean_object* v_eprBvProblem_86_; lean_object* v___x_87_; lean_object* v_target_88_; lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v_hypotheses_91_; lean_object* v___x_92_; 
 lean_dec_ref_known(v___x_84_, 1);
@@ -251,7 +253,7 @@ v_hypotheses_91_ = lean_ctor_get(v___x_90_, 3);
 lean_inc_ref(v_hypotheses_91_);
 lean_dec(v___x_90_);
 v___x_92_ = l___private_Lean_Meta_Tactic_BVDecide_Main_0__Lean_Meta_Tactic_BVDecide_bvUnsat(v___x_89_, v_hypotheses_91_, v_ctx_57_, v_eprBvProblem_86_, v_a_58_, v_a_59_, v_a_60_, v_a_61_, v_a_62_, v_a_63_, v_a_64_, v_a_65_, v_a_66_);
-if (lean_obj_tag(v___x_92_) == 0)
+if (lean_ptr_tag(v___x_92_) == 0)
 {
 lean_object* v_a_93_; 
 v_a_93_ = lean_ctor_get(v___x_92_, 0);
@@ -624,7 +626,7 @@ lean_closure_set(v___f_233_, 3, v___y_225_);
 lean_closure_set(v___f_233_, 4, v___y_226_);
 lean_closure_set(v___f_233_, 5, v___y_227_);
 v___x_234_ = l___private_Lean_Meta_Basic_0__Lean_Meta_withMVarContextImp(lean_box(0), v_mvarId_221_, v___f_233_, v___y_228_, v___y_229_, v___y_230_, v___y_231_);
-if (lean_obj_tag(v___x_234_) == 0)
+if (lean_ptr_tag(v___x_234_) == 0)
 {
 return v___x_234_;
 }
@@ -825,7 +827,7 @@ _start:
 {
 lean_object* v___x_344_; 
 v___x_344_ = l_Lean_Meta_Tactic_BVDecide_explainCounterExampleQuality(v_a_333_, v___y_339_, v___y_340_, v___y_341_, v___y_342_);
-if (lean_obj_tag(v___x_344_) == 0)
+if (lean_ptr_tag(v___x_344_) == 0)
 {
 lean_object* v_a_345_; lean_object* v___x_346_; lean_object* v_a_347_; lean_object* v___x_348_; 
 v_a_345_ = lean_ctor_get(v___x_344_, 0);
@@ -903,7 +905,7 @@ _start:
 {
 lean_object* v___x_381_; 
 v___x_381_ = l_Lean_Meta_Tactic_BVDecide_bvDecide_x27(v_target_369_, v_ctx_370_, v_a_371_, v_a_372_, v_a_373_, v_a_374_, v_a_375_, v_a_376_, v_a_377_, v_a_378_, v_a_379_);
-if (lean_obj_tag(v___x_381_) == 0)
+if (lean_ptr_tag(v___x_381_) == 0)
 {
 lean_object* v_a_382_; lean_object* v___x_384_; uint8_t v_isShared_385_; uint8_t v_isSharedCheck_394_; 
 v_a_382_ = lean_ctor_get(v___x_381_, 0);

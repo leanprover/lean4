@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Markus Himmel, Paul Reichert
+Authors: Julia Himmel, Paul Reichert
 -/
 module
 
@@ -6132,8 +6132,8 @@ section Equiv
 @[instance_reducible]
 def isSetoid (α : Type u) (β : α → Type v) (cmp : α → α → Ordering := by exact compare) :
     Setoid (Std.DTreeMap α β cmp) where
-  r := Equiv
-  iseqv := {
+  Rel := Equiv
+  equiv := {
     refl _ := .rfl
     symm := .symm
     trans := .trans

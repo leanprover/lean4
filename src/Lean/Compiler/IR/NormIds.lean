@@ -67,8 +67,8 @@ def normExpr : Expr → M Expr
   | Expr.proj i x,       m => Expr.proj i (normVar x m)
   | Expr.uproj i x,      m => Expr.uproj i (normVar x m)
   | Expr.sproj n o x,    m => Expr.sproj n o (normVar x m)
-  | Expr.fap c ys,       m => Expr.fap c (normArgs ys m)
-  | Expr.pap c ys,       m => Expr.pap c (normArgs ys m)
+  | Expr.fap c ys mod,   m => Expr.fap c (normArgs ys m) mod
+  | Expr.pap c ys mod,   m => Expr.pap c (normArgs ys m) mod
   | Expr.ap x ys,        m => Expr.ap (normVar x m) (normArgs ys m)
   | Expr.box t x,        m => Expr.box t (normVar x m)
   | Expr.unbox x,        m => Expr.unbox (normVar x m)
@@ -144,8 +144,8 @@ def mapExpr (f : VarId → VarId) : Expr → Expr
   | Expr.proj i x       => Expr.proj i (f x)
   | Expr.uproj i x      => Expr.uproj i (f x)
   | Expr.sproj n o x    => Expr.sproj n o (f x)
-  | Expr.fap c ys       => Expr.fap c (mapArgs f ys)
-  | Expr.pap c ys       => Expr.pap c (mapArgs f ys)
+  | Expr.fap c ys mod   => Expr.fap c (mapArgs f ys) mod
+  | Expr.pap c ys mod   => Expr.pap c (mapArgs f ys) mod
   | Expr.ap x ys        => Expr.ap (f x) (mapArgs f ys)
   | Expr.box t x        => Expr.box t (f x)
   | Expr.unbox x        => Expr.unbox (f x)

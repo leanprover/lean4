@@ -55,12 +55,11 @@ private def SigmaIterator.instFinitenessRelation {γ : Type w} {α : γ → Type
       (β := fun param : γ => IterM (α := α param) m β)
       (fun _ => InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps))
     (fun it => ⟨it.internalState.parameter, (.mk it.internalState.inner : IterM m β)⟩)
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun ⟨param, it⟩ => ?_⟩
-    apply PSigma.lexAccessible
-    · exact emptyWf.wf.apply param
-    · exact fun param' => InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    apply PSigma.wellFounded_lex
+    · exact WellFoundedRelation.empty.wellFounded
+    · exact fun param' => WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨_, hs, step, h', rfl⟩ := h
     cases step using PlausibleIterStep.casesOn
@@ -85,12 +84,11 @@ private def SigmaIterator.instProductivenessRelation {γ : Type w} {α : γ → 
       (β := fun param : γ => IterM (α := α param) m β)
       (fun _ => InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips))
     (fun it => ⟨it.internalState.parameter, (.mk it.internalState.inner : IterM m β)⟩)
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun ⟨param, it⟩ => ?_⟩
-    apply PSigma.lexAccessible
-    · exact emptyWf.wf.apply param
-    · exact fun param' => InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    apply PSigma.wellFounded_lex
+    · exact WellFoundedRelation.empty.wellFounded
+    · exact fun param' => WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, hs⟩ := h
     cases step using PlausibleIterStep.casesOn

@@ -62,7 +62,7 @@ structure Bar where
 def bar : Bar := {
   x := _ + 1
   y := by
-    refine' neq3 -- captures the underscore above
+    refine neq3 -- captures the underscore above
     exact 0 -- solves it
 }
 

@@ -64,6 +64,7 @@ def noArgs : Nat := 0
 #since_hint @[deprecated]
 def noArgs : Nat := 0
 
+set_option linter.deprecated false in
 /--
 warning: `[deprecated]` attribute should specify the date or library version at which the deprecation was introduced, using `(since := "...")`
 

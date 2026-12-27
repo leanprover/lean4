@@ -45,7 +45,7 @@
       return _x.4
 [Compiler.extractClosed] size: 5
     def foo._closed_9 : Syntax :=
-      let _x.1 := [] ◾;
+      let _x.1 := List.nil ◾;
       let _x.2 := foo._closed_8;
       let _x.3 := foo._closed_6;
       let _x.4 := foo._closed_0;

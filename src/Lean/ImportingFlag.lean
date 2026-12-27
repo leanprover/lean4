@@ -11,7 +11,20 @@ public import Init.System.IO
 public section
 namespace Lean
 
-private builtin_initialize importingRef : IO.Ref Bool ← IO.mkRef false
+/-- Number of running `withImporting` blocks. -/
+private builtin_initialize importingRef : IO.Ref Nat ← IO.mkRef 0
+
+/--
+PROTOTYPE (shared build process). Returns whether this process elaborates many modules, possibly
+in parallel. Imported compacted regions then are read once per file, shared between all
+environments, and never freed. Initializer execution stays enabled, and `[init]` declarations run
+under a process-wide lock.
+-/
+@[extern "lean_is_shared_process"]
+opaque isSharedProcess : BaseIO Bool
+
+@[extern "lean_enable_shared_process"]
+private opaque enableSharedProcessCore : BaseIO Unit
 
 private builtin_initialize runInitializersRef : IO.Ref Bool ← IO.mkRef false
 
@@ -34,12 +47,17 @@ unsafe def enableInitializersExecution : BaseIO Unit :=
 def isInitializerExecutionEnabled : BaseIO Bool :=
   runInitializersRef.get
 
+/-- PROTOTYPE (shared build process). Switches this process to the mode of `isSharedProcess`. -/
+unsafe def enableSharedProcess : BaseIO Unit := do
+  enableSharedProcessCore
+  enableInitializersExecution
+
 /--
 We say Lean is "initializing" when it is executing `builtin_initialize` declarations or importing modules.
 Recall that Lean executes `initialize` declarations while importing modules.
 -/
 def initializing : BaseIO Bool :=
-  IO.initializing <||> importingRef.get
+  IO.initializing <||> (· > 0) <$> importingRef.get
 
 /--
 Execute `x` with "importing" flag turned on.
@@ -53,11 +71,15 @@ one execution thread accessing the global references.
 -/
 def withImporting (x : IO α) : IO α :=
   try
-    importingRef.set true
+    importingRef.modify (· + 1)
     x
   finally
-    importingRef.set false
-    runInitializersRef.set false
+    if (← isSharedProcess) then
+      -- Other threads may be importing as well, and the next import needs the initializers again.
+      importingRef.modify (· - 1)
+    else
+      importingRef.set 0
+      runInitializersRef.set false
 
 /--
 Toggle the "importing" flag.
@@ -68,6 +90,6 @@ the global references.
 -/
 @[export lean_set_initializing]
 private def setInitializing (initializing : Bool) : BaseIO Unit :=
-  importingRef.set initializing
+  importingRef.set (if initializing then 1 else 0)
 
 end Lean

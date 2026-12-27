@@ -229,6 +229,11 @@ DEBUG_CODE(static name * g_interpreter_call = nullptr;)
 // constants (lacking native declarations) initialized by `lean_run_init`
 // We can assume this variable is never written to and read from in parallel; see `enableInitializersExecution`.
 static name_hash_map<object *> * g_init_globals;
+// PROTOTYPE (shared build process): several elaborations read `g_init_globals` while an import in
+// another thread runs initializers, so accesses are locked.
+static std::shared_mutex * g_init_globals_mutex;
+extern "C" uint8_t lean_is_shared_process();
+extern "C" void lean_mark_persistent_shared(object * o);
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
@@ -1142,11 +1147,14 @@ private:
             auto cached = cached_entry->second;
             return cached.m_val;
         }
-        auto o_entry = g_init_globals->find(fn);
-        if (o_entry != g_init_globals->end()) {
-            // persistent, so no `inc` needed
-            auto o = o_entry->second;
-            return type_is_scalar(t) ? unbox_t(o, t) : o;
+        {
+            std::shared_lock<std::shared_mutex> lock(*g_init_globals_mutex);
+            auto o_entry = g_init_globals->find(fn);
+            if (o_entry != g_init_globals->end()) {
+                // persistent, so no `inc` needed
+                auto o = o_entry->second;
+                return type_is_scalar(t) ? unbox_t(o, t) : o;
+            }
         }
 
         const symbol_cache_entry& e = lookup_symbol(fn, mod);
@@ -1474,12 +1482,18 @@ public:
             object * r = call_boxed(init_decl, 1, args, mod);
             if (io_result_is_ok(r)) {
                 object * o = io_result_get_value(r);
-                mark_persistent(o);
+                if (lean_is_shared_process()) {
+                    // other threads may already use objects reachable from `o`, e.g. via `IO.Ref`s
+                    lean_mark_persistent_shared(o);
+                } else {
+                    mark_persistent(o);
+                }
                 dec_ref(r);
                 const symbol_cache_entry& e = lookup_symbol(decl, mod);
                 if (e.m_native.m_addr) {
                     *((object **)e.m_native.m_addr) = o;
                 } else {
+                    std::unique_lock<std::shared_mutex> lock(*g_init_globals_mutex);
                     g_init_globals->insert({ decl, o });
                 }
                 return lean_io_result_mk_ok(box(0));
@@ -1596,6 +1610,21 @@ extern "C" LEAN_EXPORT obj_res lean_run_mod_init_core(b_obj_arg  sym) {
     }
 }
 
+/* PROTOTYPE (shared build process): serializes the execution of `[init]` declarations.
+   initAttrsLock : BaseIO Unit, initAttrsUnlock : BaseIO Unit */
+static std::recursive_mutex & init_attrs_mutex() {
+    static std::recursive_mutex * m = new std::recursive_mutex();
+    return *m;
+}
+extern "C" LEAN_EXPORT obj_res lean_init_attrs_lock() {
+    init_attrs_mutex().lock();
+    return box(0);
+}
+extern "C" LEAN_EXPORT obj_res lean_init_attrs_unlock() {
+    init_attrs_mutex().unlock();
+    return box(0);
+}
+
 extern "C" LEAN_EXPORT object * lean_run_init(object * env, object * opts, object * mod, object * decl, object * init_decl) {
     return interpreter::with_interpreter<object *>(TO_REF(elab_environment, env), TO_REF(options, opts), TO_REF(name, decl), [&](interpreter & interp) {
         return interp.run_init(TO_REF(name, decl), TO_REF(name, init_decl), mod);
@@ -1621,6 +1650,7 @@ void initialize_ir_interpreter() {
     ir::g_interpreter_prefer_native = new name({"interpreter", "prefer_native"});
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
+    ir::g_init_globals_mutex = new std::shared_mutex();
     register_bool_option(*ir::g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE, "(interpreter) whether to use precompiled code where available");
     DEBUG_CODE({
         ir::g_interpreter_call = new name({"interpreter", "call"});

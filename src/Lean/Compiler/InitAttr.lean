@@ -244,13 +244,28 @@ private unsafe def runInitAttrForMod
       runInit env opts mod.module decl initDecl
   return true
 
+@[extern "lean_init_attrs_lock"]
+private opaque initAttrsLock : BaseIO Unit
+
+@[extern "lean_init_attrs_unlock"]
+private opaque initAttrsUnlock : BaseIO Unit
+
+/--
+PROTOTYPE (shared build process). Runs `x` while holding the process-wide initializer lock, as
+`[init]` declarations update global state without synchronization.
+-/
+private def withInitAttrsLock (x : IO α) : IO α := do
+  initAttrsLock
+  try x finally initAttrsUnlock
+
 @[export lean_run_init_attrs]
 private unsafe def runInitAttrs (env : Environment) (opts : Options) : IO Unit := do
   if !(← isInitializerExecutionEnabled) then
     throw <| IO.userError "`enableInitializersExecution` must be run before calling `importModules (loadExts := true)`"
-  let mut noNative := Array.emptyWithCapacity env.header.modules.size
-  for mod in env.header.modules, modIdx in 0...* do
-    noNative := noNative.push (← runInitAttrForMod env opts mod modIdx noNative)
+  withInitAttrsLock do
+    let mut noNative := Array.emptyWithCapacity env.header.modules.size
+    for mod in env.header.modules, modIdx in 0...* do
+      noNative := noNative.push (← runInitAttrForMod env opts mod modIdx noNative)
 
 /--
 Like `runInitAttrs`, but walks only the given module indices. Used by `--incr-load`: the indices
@@ -263,9 +278,10 @@ unsafe def runInitAttrsForModules
     (env : Environment) (modIdxs : Array Nat) (opts : Options) : IO Unit := do
   if !(← isInitializerExecutionEnabled) then
     throw <| IO.userError "`enableInitializersExecution` must be run before reusing a `--incr-load` snapshot"
-  for modIdx in modIdxs do
-    if h : modIdx < env.header.modules.size then
-      discard <| runInitAttrForMod env opts env.header.modules[modIdx] modIdx
+  withInitAttrsLock do
+    for modIdx in modIdxs do
+      if h : modIdx < env.header.modules.size then
+        discard <| runInitAttrForMod env opts env.header.modules[modIdx] modIdx
 
 /--
 Returns the indices of modules in `env.header.modules` whose `regularInitAttr` has non-empty

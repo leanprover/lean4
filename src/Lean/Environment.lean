@@ -2239,6 +2239,9 @@ Returns an `OLeanEntries` of arrays mapping extension names to their exported da
 private def computeExtEntries (env : Environment) :
     IO (OLeanEntries (Array (Name × Array EnvExtensionEntry))) := do
   let pExts ← persistentEnvExtensionsRef.get
+  -- PROTOTYPE (shared build process): another elaboration in this process may have registered
+  -- extensions after `env` was created; `env` has no state and thus no entries for them.
+  let pExts := pExts.filter (·.toEnvExtension.idx < env.base.private.extensions.size)
   let allEntries := pExts.map fun pExt =>
     let asyncMode := match pExt.toEnvExtension.asyncMode with
       | .async _ => .sync
@@ -2333,16 +2336,24 @@ def mkExtNameMap (startingAt : Nat) : IO (Std.HashMap Name Nat) := do
   return result
 
 private def setImportedEntries (states : Array EnvExtensionState) (mods : Array ModuleData)
-    (startingAt : Nat := 0) : IO (Array EnvExtensionState) := do
+    (startingAt : Nat := 0)
+    -- PROTOTYPE (shared build process): the snapshot of `persistentEnvExtensionsRef` to use, as
+    -- other threads may register further extensions `states` has no entry for yet
+    (extDescrs? : Option (Array (PersistentEnvExtension EnvExtensionEntry EnvExtensionEntry EnvExtensionState)) := none) :
+    IO (Array EnvExtensionState) := do
   let mut states := states
-  let extDescrs ← persistentEnvExtensionsRef.get
+  let extDescrs ← match extDescrs? with
+    | some extDescrs => pure extDescrs
+    | none => persistentEnvExtensionsRef.get
   /- For extensions starting at `startingAt`, ensure their `importedEntries` array have size `mods.size`. -/
   for extDescr in extDescrs[startingAt...*] do
     -- safety: as in `modifyState`
     states := unsafe extDescr.toEnvExtension.modifyStateImpl states fun s =>
       { s with importedEntries := .replicate mods.size #[] }
   /- For each module `mod`, and `mod.entries`, if the extension name is one of the extensions after `startingAt`, set `entries` -/
-  let extNameIdx ← mkExtNameMap startingAt
+  let mut extNameIdx : Std.HashMap Name Nat := {}
+  for h : i in startingAt...extDescrs.size do
+    extNameIdx := extNameIdx.insert extDescrs[i].name i
   for h : modIdx in *...mods.size do
     let mod := mods[modIdx]
     for (extName, entries) in mod.entries do
@@ -2394,37 +2405,47 @@ private def ensureExtensionsArraySize (env : Environment) : IO Environment := do
   let extGens ← EnvExtension.ensureGensArraySize env.base.private.extGens
   return env.modifyCheckedAsync ({ · with extensions := exts, extGens })
 
-private partial def finalizePersistentExtensions (env : Environment) (mods : Array ModuleData) (opts : Options) : IO Environment := do
-  loop 0 env
+private partial def finalizePersistentExtensions (env : Environment) (mods : Array ModuleData)
+    (opts : Options)
+    -- number of persistent extensions the imported entries of `env` have been set for so far
+    (knownSize : Nat) : IO Environment := do
+  loop 0 knownSize (← getNumBuiltinAttributes) env
 where
-  loop (i : Nat) (env : Environment) : IO Environment := do
+  /-
+  `knownSize` and `knownAttrSize` are the numbers of persistent extensions and attributes `env`
+  has been set up for. Both can grow when we import user-defined extensions and attributes, and
+  (PROTOTYPE, shared build process) when another thread of this process does so at any time.
+  -/
+  loop (i knownSize knownAttrSize : Nat) (env : Environment) : IO Environment := do
     -- Recall that the size of the array stored `persistentEnvExtensionRef` may increase when we import user-defined environment extensions.
     let pExtDescrs ← persistentEnvExtensionsRef.get
+    let attrSize ← getNumBuiltinAttributes
+    let mut env := env
+    if pExtDescrs.size > knownSize || attrSize > knownAttrSize then
+      -- This branch is executed after `pExtDescrs[i - 1]` was the extension associated with the
+      -- `init` attribute, and a user-defined persistent extension is imported.
+      -- Thus, we invoke `setImportedEntries` to update the array `importedEntries` with the entries for the new extensions.
+      -- `envExtensionsRef` is updated before `persistentEnvExtensionsRef`, so the states of all of
+      -- `pExtDescrs` exist after this call.
+      env ← ensureExtensionsArraySize env
+      env := env.setCheckedSync { env.base.private with extensions := (← setImportedEntries env.base.private.extensions mods knownSize pExtDescrs) }
+      -- See comment at `updateEnvAttributesRef`
+      env ← updateEnvAttributes env
     if h : i < pExtDescrs.size then
       let extDescr := pExtDescrs[i]
       -- Use `sync` to avoid `async` checks; there is only one environment branch at this point
       -- anyway.
       let s := extDescr.toEnvExtension.getState (asyncMode := .sync) env
-      let prevSize := (← persistentEnvExtensionsRef.get).size
-      let prevAttrSize ← getNumBuiltinAttributes
       let newState ← extDescr.addImportedFn s.importedEntries { env := env, opts := opts }
       -- unlogged: nothing has been recorded against this environment yet
-      let mut env := extDescr.toEnvExtension.setState (asyncMode := .sync) (log := .unlogged) env
+      env := extDescr.toEnvExtension.setState (asyncMode := .sync) (log := .unlogged) env
         { s with state := newState }
       if extDescr.name == `Lean.regularInitAttr then
         -- Run `[init]` attributes now. We do this after `setState` so `runInitAttrs` can access
         -- `getModule(IR)Entries` but we should also do it before attempting to run user-defined
         -- extensions further down in `pExtDescrs` so they can access initialized declarations.
         runInitAttrs env opts
-      env ← ensureExtensionsArraySize env
-      if (← persistentEnvExtensionsRef.get).size > prevSize || (← getNumBuiltinAttributes) > prevAttrSize then
-        -- This branch is executed when `pExtDescrs[i]` is the extension associated with the `init` attribute, and
-        -- a user-defined persistent extension is imported.
-        -- Thus, we invoke `setImportedEntries` to update the array `importedEntries` with the entries for the new extensions.
-        env := env.setCheckedSync { env.base.private with extensions := (← setImportedEntries env.base.private.extensions mods prevSize) }
-        -- See comment at `updateEnvAttributesRef`
-        env ← updateEnvAttributes env
-      loop (i + 1) env
+      loop (i + 1) pExtDescrs.size attrSize env
     else
       return env
 
@@ -2879,6 +2900,13 @@ private def checkImportConflicts (s : ImportState) (imports : Array Import)
           throwAlreadyImported s i₀ i dup.name
 
 /--
+PROTOTYPE (shared build process). In a shared process, `env` can reach objects other threads use,
+such as extension descriptors and initializer results.
+-/
+private def markPersistent (shared : Bool) (env : Environment) : BaseIO Environment :=
+  if shared then Runtime.markPersistent env else unsafe Runtime.markPersistentUnshared env
+
+/--
 Constructs environment from `importModulesCore` results.
 
 See also `importModules` for parameter documentation.
@@ -2925,6 +2953,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
     ImportedConsts.mergeModuleTreesLazy publicTrees
       (resolveImportedEntry (ConstTrie.findFirst? publicTrees))
 
+  let shared ← isSharedProcess
+  -- Take the snapshot before creating the states so that there is a state for each descriptor.
+  let pExtDescrs ← persistentEnvExtensionsRef.get
   let exts ← mkInitialExtensionStates
   let privateBase : Kernel.Environment := {
     constants := { map₁ := privImported }
@@ -2937,11 +2968,12 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
       trustLevel, imports, moduleData, isModule
       modules          := modules.map (·.toEffectiveImport)
       regions          := modules.flatMap (·.parts.map (·.2)) ++ modules.flatMap (·.irParts.map (·.2))
-      importsPermanent := leakEnv
+      -- PROTOTYPE (shared build process): regions are never freed
+      importsPermanent := leakEnv || shared
     }
   }
   let publicBase := { privateBase with constants := { map₁ := publicImported }, header.regions := #[] }
-  let extensions ← setImportedEntries privateBase.extensions moduleData
+  let extensions ← setImportedEntries privateBase.extensions moduleData (extDescrs? := pExtDescrs)
   -- fall back to basic data when not in server
   let serverData := modules.mapIdx (fun idx mod => mod.serverData? level |>.getD moduleData[idx]!)
   -- `serverData?` selects a different part than `mainModule?` only at `.server`: at `.private`,
@@ -2950,7 +2982,8 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   let serverIsMain := level != .server
   let irBaseExts ← setImportedIREntries privateBase.extensions irData
   let serverBaseExts ←
-    if serverIsMain then pure extensions else setImportedEntries privateBase.extensions serverData
+    if serverIsMain then pure extensions else
+      setImportedEntries privateBase.extensions serverData (extDescrs? := pExtDescrs)
   let privateBase := { privateBase with extensions, irBaseExts }
   let mut env : Environment := {
     base.private := privateBase
@@ -2971,16 +3004,16 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
        `markPersistent` multiple times like this.
 
        Safety: There are no concurrent accesses to `env` at this point. -/
-    env ← unsafe Runtime.markPersistentUnshared env
+    env ← markPersistent shared env
   if loadExts then
-    env ← finalizePersistentExtensions env moduleData opts
+    env ← finalizePersistentExtensions env moduleData opts pExtDescrs.size
     if leakEnv then
       /- Ensure the final environment including environment extension states is
         marked persistent as documented.
 
         Safety: There are no concurrent accesses to `env` at this point, assuming
         extensions' `addImportFn`s did not spawn any unbound tasks. -/
-      env ← unsafe Runtime.markPersistentUnshared env
+      env ← markPersistent shared env
   return { env with importRealizationCtx? := some {
     -- safety: `RealizationContext` is private
     env := unsafe unsafeCast env
@@ -3150,6 +3183,11 @@ where
     let mut kenv := kenv
     -- replay extensions first in case kernel checking needs them (`IR.declMapExt`)
     for ext in exts do
+      -- PROTOTYPE (shared build process): skip extensions registered by another elaboration in
+      -- this process after the environment was created
+      if ext.idx ≥ kenv.extensions.size || ext.idx ≥ oldEnv.extensions.size ||
+          ext.idx ≥ newEnv.extensions.size then
+        continue
       if let some replay := ext.replay? then
         kenv := { kenv with
           -- safety: like in `modifyState`, but that one takes an elab env instead of a kernel env

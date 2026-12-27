@@ -512,7 +512,10 @@ where
       let startTime := (← IO.monoNanosNow).toFloat / 1000000000
       let mut opts := setup.opts
       -- allows `headerEnv` to be leaked, which would live until the end of the process anyway
-      let (headerEnv, msgLog) ← Elab.processHeaderCore (leakEnv := true)
+      -- PROTOTYPE (shared build process): the process outlives the environment by far, so free it
+      -- unless asked to trade memory for cheaper reference counting.
+      let leakEnv ← pure !(← isSharedProcess) <||> (·.isSome) <$> IO.getEnv "LEAN_BUILD_WORKER_LEAK"
+      let (headerEnv, msgLog) ← Elab.processHeaderCore (leakEnv := leakEnv)
         stx.startPos setup.imports setup.isModule setup.opts .empty ctx.toInputContext
         setup.trustLevel setup.plugins setup.mainModuleName setup.package? setup.importArts
         (headerStx? := stx) (origHeaderStx? := origStx)

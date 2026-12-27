@@ -180,6 +180,8 @@ inductive ShellComponent
 | frontend
 | watchdog
 | worker
+/-- PROTOTYPE (shared build process): serve module build requests from standard input. -/
+| buildWorker
 
 builtin_initialize maxMemory : Lean.Option Nat ←
   Lean.Option.register `max_memory {defValue := Internal.getDefaultMaxMemory ()}
@@ -393,6 +395,8 @@ def ShellOptions.process (opts : ShellOptions)
     return {opts with component := .watchdog}
   | 'W' => -- `--worker`
     return {opts with component := .worker}
+  | 'K' => -- `--build-worker`
+    return {opts with component := .buildWorker}
   | 'P' => -- `--profile`
     return {opts with leanOpts := profiler.set opts.leanOpts true}
   | 'B' => -- `--debug=tag`
@@ -455,8 +459,12 @@ where
     eprint s!"error: argument value for '-{opt}' is too large\n"
     throw 1
 
-@[export lean_shell_main]
-def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
+/--
+Runs the frontend on the given command line. If `noExit` is set, returns after an elaboration
+instead of exiting the process without garbage collection.
+-/
+def shellMainCore (args : List String) (opts : ShellOptions) (noExit := false)
+    (buildWorkerMain : ShellOptions → IO UInt32 := fun _ => pure 1) : IO UInt32 := do
   let opts := { opts with leanOpts := opts.leanOpts.mergeBy (fun _ _ v => v) (Internal.getOptionOverrides ()) }
   if opts.printPrefix then
     IO.println (← getBuildDir)
@@ -477,6 +485,8 @@ def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
     return ← Server.Watchdog.watchdogMain opts.forwardedArgs.toList
   | .worker =>
     return ← Server.FileWorker.workerMain opts.leanOpts
+  | .buildWorker =>
+    return ← buildWorkerMain opts
   if opts.onlyDeps && opts.depsJson then
     let fns ←
       if opts.useStdin then
@@ -560,7 +570,7 @@ def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
       profileitIO "LLVM code generation" opts.leanOpts do
         emitLLVM env mainModuleName bc
   displayCumulativeProfilingTimes
-  if Internal.hasAddressSanitizer () then
+  if noExit || Internal.hasAddressSanitizer () then
     return if env?.isSome then 0 else 1
   else
     -- When not using the address/leak sanitizer, we interrupt execution without garbage collecting.
@@ -579,3 +589,142 @@ where
       if ← tempName.pathExists then
         IO.FS.removeFile tempName
       throw e
+
+/-! ## PROTOTYPE: shared build process
+
+`lean --build-worker` reads one JSON request per line from standard input,
+`{"id": <nat>, "args": [<lean command-line arguments>]}`, elaborates the requests concurrently in
+this process, and writes one JSON response per line to standard output,
+`{"id": <nat>, "exitCode": <nat>, "stdout": <string>, "stderr": <string>}`.
+All requests share the memory-mapped `.olean` files and the process-wide initialization.
+-/
+
+/-- Returns `(hits, misses)` of the shared region cache. -/
+@[extern "lean_shared_region_cache_stats"]
+opaque sharedRegionCacheStats : BaseIO (Nat × Nat)
+
+/-- Long options a build request may use, with their short option and whether they take a value. -/
+def buildWorkerLongOpts : List (String × Char × Bool) := [
+  ("setup", 'u', true), ("json", 'J', false), ("error", 'E', true), ("root", 'R', true),
+  ("o", 'o', true), ("i", 'i', true), ("c", 'c', true), ("bc", 'b', true), ("stats", 'a', false),
+  ("quiet", 'q', false), ("profile", 'P', false), ("trust", 't', true), ("memory", 'M', true),
+  ("timeout", 'T', true), ("plugin", 'p', true), ("load-dynlib", 'l', true)]
+
+/-- Short options of a build request that take a value. -/
+def buildWorkerShortOptsWithArg : List Char :=
+  ['o', 'i', 'c', 'b', 'R', 'D', 'E', 't', 'M', 'T', 'p', 'l']
+
+/-- Parses the command line of a build request, which `getopt` handles in a regular `lean` run. -/
+partial def parseBuildWorkerArgs (args : List String) (opts : ShellOptions := {})
+    (files : Array String := #[]) : EIO UInt32 (ShellOptions × List String) := do
+  match args with
+  | [] => return (opts, files.toList)
+  | arg :: args =>
+    if arg.startsWith "--" then
+      let body := (arg.drop 2).copy
+      let pos := body.find '='
+      let (name, val?) :=
+        if h : pos.IsAtEnd then
+          (body, none)
+        else
+          ((body.sliceTo pos).copy, some (body.sliceFrom (pos.next h)).copy)
+      let some (_, c, hasArg) := buildWorkerLongOpts.find? (·.1 == name)
+        | unknown arg
+      if !hasArg then
+        parseBuildWorkerArgs args (← opts.process c none) files
+      else if let some val := val? then
+        parseBuildWorkerArgs args (← opts.process c (some val)) files
+      else match args with
+        | val :: args => parseBuildWorkerArgs args (← opts.process c (some val)) files
+        | [] => unknown arg
+    else if arg.startsWith "-" && arg.length > 1 then
+      let some c := (buildWorkerShortOptsWithArg ++ ['q', 'a']).find? fun c =>
+          arg.startsWith ("-" ++ c.toString)
+        | unknown arg
+      let rest := (arg.drop 2).copy
+      if buildWorkerShortOptsWithArg.contains c then
+        if !rest.isEmpty then
+          parseBuildWorkerArgs args (← opts.process c (some rest)) files
+        else match args with
+          | val :: args => parseBuildWorkerArgs args (← opts.process c (some val)) files
+          | [] => unknown arg
+      else if rest.isEmpty && (c == 'q' || c == 'a') then
+        parseBuildWorkerArgs args (← opts.process c none) files
+      else
+        unknown arg
+    else
+      parseBuildWorkerArgs args opts (files.push arg)
+where
+  unknown {α} (arg : String) : EIO UInt32 α := do
+    (IO.eprintln s!"build worker: unsupported command-line argument '{arg}'").catchExceptions
+      fun _ => pure ()
+    throw 1
+
+structure BuildWorkerRequest where
+  id : Nat
+  args : Array String
+  deriving FromJson
+
+structure BuildWorkerResponse where
+  id : Nat
+  exitCode : Nat
+  stdout : String
+  stderr : String
+  deriving ToJson
+
+def runBuildWorkerRequest (args : Array String) : IO UInt32 := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error rc => return rc
+  | .ok (opts, files) =>
+    try
+      shellMainCore files opts (noExit := true)
+    catch e =>
+      IO.eprintln s!"error: {e}"
+      return 1
+
+partial def buildWorkerMain (_opts : ShellOptions) : IO UInt32 := do
+  unsafe enableSharedProcess
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  let stderr ← IO.getStderr
+  let tasksRef ← IO.mkRef (#[] : Array (Task (Except IO.Error Unit)))
+  let rec loop : IO Unit := do
+    let line ← stdin.getLine
+    if line.isEmpty then
+      -- end of input: finish the requests in flight
+      for task in (← tasksRef.get) do
+        discard <| IO.wait task
+      return
+    match Json.parse line >>= fromJson? (α := BuildWorkerRequest) with
+    | .error e =>
+      stderr.putStrLn s!"build worker: invalid request: {e}"
+    | .ok req =>
+      -- Each request gets its own thread: it mostly waits for elaboration tasks, and its
+      -- standard streams are thread-local.
+      let task ← IO.asTask (prio := .dedicated) do
+        let bOut ← IO.mkRef {}
+        let bErr ← IO.mkRef {}
+        let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
+          runBuildWorkerRequest req.args
+        let resp : BuildWorkerResponse := {
+          id := req.id, exitCode := exitCode.toNat
+          stdout := String.fromUTF8Lossy (← bOut.get).data
+          stderr := String.fromUTF8Lossy (← bErr.get).data
+        }
+        -- one call, so that the stream lock keeps concurrent responses apart
+        stdout.putStr ((toJson resp).compress ++ "\n")
+        stdout.flush
+      let tasks ← (← tasksRef.get).filterM fun task => return !(← IO.hasFinished task)
+      tasksRef.set (tasks.push task)
+    loop
+  loop
+  if (← IO.getEnv "LEAN_BUILD_WORKER_STATS").isSome then
+    let (hits, misses) ← sharedRegionCacheStats
+    stderr.putStrLn s!"build worker: region cache hits {hits}, misses {misses}"
+  IO.Process.exit 0
+
+@[export lean_shell_main]
+def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 :=
+  shellMainCore args opts (buildWorkerMain := buildWorkerMain)
+
+end Lean

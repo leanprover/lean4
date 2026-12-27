@@ -183,6 +183,7 @@ static struct option g_long_options[] = {
     {"tstack",       required_argument, 0, 's'},
     {"server",       no_argument,       0, 'S'},
     {"worker",       no_argument,       0, 'W'},
+    {"build-worker", no_argument,       0, 'K'},
 #endif
     {"plugin",       required_argument, 0, 'p'},
     {"load-dynlib",  required_argument, 0, 'l'},

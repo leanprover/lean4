@@ -1,7 +1,7 @@
 import Std.Tactic.BVDecide
 
 /-!
-Prove that `lean_expr_mk_app_data` in `src/kernel/expr.cpp`, which combines the depth, flags and
+Prove that `lean_expr_mk_app_data_core` in `src/include/lean/lean.h`, which combines the depth, flags and
 loose bound variable range in the upper 32 bits, computes the same value as a field-by-field
 implementation. The hash function is uninterpreted.
 -/

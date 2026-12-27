@@ -81,6 +81,17 @@ static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_heade
     return o;
 }
 
+struct app_fields {
+    lean_obj_arg fn;
+    lean_obj_arg arg;
+};
+
+static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header, app_fields fields) {
+    lean_object * o = alloc_small_ctor(theap, header);
+    lean_init_expr_app(o, fields.fn, fields.arg);
+    return o;
+}
+
 template<typename... Fields>
 static mi_decl_noinline lean_object * alloc_small_ctor_slow(Fields... fields, lean_ctor_header header, mi_theap_t * theap) {
     return alloc_small_ctor(theap, header, fields...);
@@ -120,6 +131,10 @@ LEAN_FOR_EACH_SPECIALIZED_CTOR(LEAN_DEFINE_CTOR)
 #undef LEAN_DEFINE_CTOR
 
 #ifndef LEAN_TSAN
+extern "C" LEAN_EXPORT lean_obj_res lean_mk_expr_app(lean_obj_arg f, lean_obj_arg a) {
+    return alloc_fixed_ctor(5, 2, 8, app_fields{f, a});
+}
+
 extern "C" LEAN_EXPORT lean_obj_res lean_mk_ctor_0_1_0(lean_obj_arg x) {
     return alloc_fixed_ctor(0, 1, 0, x);
 }

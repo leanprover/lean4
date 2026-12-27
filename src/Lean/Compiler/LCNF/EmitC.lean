@@ -971,6 +971,21 @@ where
     | some .erased => return some 0
     | _ => return none
 
+/-- Match the complete computed-field implementation, including the argument order.
+The final return ensures there are no other uses of the metadata temporaries. -/
+def appFields? (code : Code .impure) : Option (FVarId × FVarId) := do
+  let .let fData (.let aData (.let data (.let obj k))) := code | none
+  let .fap ``Lean.Expr.data #[.fvar f] := fData.value | none
+  let .fap ``Lean.Expr.data #[.fvar a] := aData.value | none
+  let .fap ``Lean.Expr.mkAppData #[.fvar u, .fvar v] := data.value | none
+  guard (u == fData.fvarId && v == aData.fvarId)
+  let .ctor info #[.fvar x, .fvar y] := obj.value | none
+  guard (info.name == ``Lean.Expr.app._impl && info.cidx == 5 && info.size == 2 &&
+    info.usize == 0 && info.ssize == 8 && f == x && a == y)
+  let .sset target 2 0 rhs uint64 rest := k | none
+  guard (target == obj.fvarId && rhs == data.fvarId && rest.isReturnOf target)
+  return (f, a)
+
 mutual
 
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
@@ -1237,6 +1252,9 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
         ps.size.forM fun i _ => do
           let p := ps[i]
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
+      if let some (f, a) := appFields? code then
+        emit "return "; emitCApp2 "lean_mk_expr_app" f a; emitLn ";"
+        return
       -- goto marker for tail recursion
       emitLn "_start:"
       withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do

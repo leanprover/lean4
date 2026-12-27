@@ -4203,6 +4203,35 @@ static inline uint8_t lean_expr_equal_inline(b_lean_obj_arg a, b_lean_obj_arg b)
     return lean_expr_equal_cold(a, b);
 }
 
+static inline uint64_t lean_expr_mk_app_data_core(uint64_t fData, uint64_t aData) {
+    uint32_t f = fData >> 32;
+    uint32_t a = aData >> 32;
+    uint32_t depth = (f & 255) > (a & 255) ? (f & 255) : (a & 255);
+    depth = depth + 1 > 255 ? 255 : depth + 1;
+    uint32_t flags = (f | a) & 0xf00;
+    /* The range occupies the most significant bits, so take the maximum before masking. */
+    uint32_t range = (f > a ? f : a) & 0xfffff000;
+    uint32_t h = lean_uint32_mix_hash((uint32_t)fData, (uint32_t)aData);
+    return ((uint64_t)(range | flags | depth) << 32) | h;
+}
+
+static inline void lean_init_expr_app(lean_object * o, lean_obj_arg f, lean_obj_arg a) {
+    lean_ctor_set(o, 0, f);
+    lean_ctor_set(o, 1, a);
+    lean_ctor_set_uint64(o, 2 * sizeof(void *),
+        lean_expr_mk_app_data_core(lean_expr_data(f), lean_expr_data(a)));
+}
+
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+LEAN_EXPORT lean_obj_res lean_mk_expr_app(lean_obj_arg f, lean_obj_arg a);
+#else
+static inline lean_obj_res lean_mk_expr_app(lean_obj_arg f, lean_obj_arg a) {
+    lean_object * o = lean_alloc_ctor_5_2_8();
+    lean_init_expr_app(o, f, a);
+    return o;
+}
+#endif
+
 /* Ends the `-Wconversion` exemption from the top of this file. This must precede the pragma below, which would be undone by a later `pop`. */
 #ifdef __clang__
 #pragma clang diagnostic pop

@@ -113,14 +113,7 @@ extern "C" LEAN_EXPORT uint64_t lean_expr_mk_data(uint32_t hash, object * bvarRa
 }
 
 extern "C" LEAN_EXPORT uint64_t lean_expr_mk_app_data(uint64_t fData, uint64_t aData) {
-    uint32_t f = fData >> 32;
-    uint32_t a = aData >> 32;
-    uint32_t depth = std::min(std::max(f & 255, a & 255) + 1, 255u);
-    uint32_t flags = (f | a) & 0xf00;
-    // The range occupies the most significant bits, so we can take the maximum before masking.
-    uint32_t range = std::max(f, a) & 0xfffff000;
-    uint32_t h = lean_uint32_mix_hash(static_cast<uint32_t>(fData), static_cast<uint32_t>(aData));
-    return (static_cast<uint64_t>(range | flags | depth) << 32) | h;
+    return lean_expr_mk_app_data_core(fData, aData);
 }
 
 // =======================================

@@ -330,3 +330,44 @@ I tested this last rule in the emitter. It checks for an array passed linearly t
 I tried freeing the last child of a constructor directly on the next iteration of the worklist loop, avoiding a push and pop. A shared-tree test fell from 874,629,842 to 808,144,602 instructions and an expression-spine test from 878,712,859 to 857,813,899. Two 96-module replays took 515,768,711,564 and 515,805,060,513 against the earlier interpreter experiment's matched 514,947,156,897 and 515,060,977,632. I rejected this change.
 
 A second variant kept one pending child in a register for one- and two-field constructors, preserving the order of finalization. It took 815,134,396 instructions on the shared-tree test and 835,499,990 on expression spines. I also rejected this variant after it took 516,333,732,805 and 516,648,061,121 instructions on the same 96 modules.
+
+## The 30T goal
+
+The next goal requires saving **8,501,193,941,504** more user instructions from the best complete build, or just over 22.08%. The clean build above remains the reference. These new measurements use the same 96 modules for screening. A replay result does not establish a new clean-build total.
+
+### Where the work goes
+
+I replayed the same modules with their headers and imports intact and the remaining declarations removed. I redirected the output and adjusted the source root to keep module names intact. All 96 ran successfully. With the tuned compiler this cost 52,321,753,346 instructions, 11.71% of the 446,802,934,392.5 instruction mean for full modules. The estimate includes process startup and writing the nearly empty modules. There is more work to save during elaboration, checking and compilation than during imports.
+
+### Interpreted calls
+
+These comparisons use the same self-hosted C output as the earlier interpreter primitive experiments. Only the C++ interpreter changed. This separates the effect of the interpreter from additional changes to the C emitter.
+
+| Interpreter | Run 1 | Run 2 | Change from preceding mean |
+| --- | ---: | ---: | ---: |
+| Primitive specializations | 514,947,156,897 | 515,060,977,632 | |
+| Frame allocation and argument moves · `9700409d6d` | 512,444,894,779 | 512,369,758,191 | −0.50% |
+| Predecoded call arguments · `02437d15ce` | 512,050,679,788 | 512,001,736,941 | −0.07% |
+
+The first change adapts the earlier call frame experiment from `a4237c8a2d` to the decoded interpreter. Size the frame once before copying the arguments. Keep scratch storage for overlapping tail moves and return immediate results directly outside debug builds. All 44 selected tests passed, including the five new tests.
+
+The second change records the source slots for hot calls and self-tail calls. An erased argument gets a sentinel and the copy uses a boxed zero. A growing stack can move the caller's slots, so both source and target addresses are computed after reserving space. The 45 selected tests passed. Both versions matched all 96 control C files and all 96 control `.ilean` files.
+
+### Sampling allocation sites
+
+A stack profile lost 26.49% of samples and usually lacked the caller of generated code. To identify callers I used a separate instrumented copy of the ordinary stage 2 runtime. I recorded return addresses every 16,381 small constructor allocations and every 251 non-linear array copies, with counters local to each thread. Sampling starts at the 145th event. All 96 modules completed. These are approximate site frequencies. Fixed sampling intervals and short-lived threads can bias them. No timing or instruction totals from this instrumented runtime enter the comparisons.
+
+| Tag | Object fields | Aligned bytes | Samples |
+| ---: | ---: | ---: | ---: |
+| 0 | 1 | 16 | 23,078 |
+| 1 | 1 | 16 | 15,514 |
+| 5 | 2 | 32 | 10,269 |
+| 0 | 2 | 24 | 10,097 |
+| 1 | 2 | 24 | 3,883 |
+| Other | | | 23,614 |
+
+The five layouts cover 62,841 out of 86,455 samples (72.69%). The single largest identified caller was `lean_expr_mk_app` with 9,457 samples. Of 2,947,886 elements across 195,793 sampled array copies, 1,769,344 belonged to 32-element arrays. Callers with `PersistentHashMap` in their symbol accounted for 1,775,468 elements. These categories overlap.
+
+### Release array elements in groups of four · `8e1bda36f5`
+
+The runtime already copied arrays in groups of four when their size is a multiple of four. I tried the same loop structure for dropping elements, preserving their order on the deletion worklist. This avoids a remainder loop on the common 32-element nodes. The matched 96-module replays took 510,688,657,280 and 510,649,870,610 instructions, down 0.26% from the predecoded-call control. All 105 focused tests passed, including the new mixed-element array test, persistent copies and sticky reference counts. All 96 C and `.ilean` outputs matched.

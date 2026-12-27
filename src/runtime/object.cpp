@@ -10,6 +10,7 @@ Author: Leonardo de Moura
 #include <string>
 #include <algorithm>
 #include <vector>
+#include <utility>
 #include <deque>
 #include <cmath>
 #include <lean/lean.h>
@@ -248,6 +249,24 @@ extern "C" LEAN_EXPORT void lean_free_object(lean_object * o) {
     case LeanClosure:     return lean_dealloc(o, lean_closure_byte_size(o));
     default:              return lean_free_small_object(o);
     }
+}
+
+// The only field is an immediate, so the whole table can remain persistent.
+template<size_t... I>
+static lean_object * byte_result(uint8_t value, std::index_sequence<I...>) {
+    struct entry {
+        lean_object header;
+        lean_object * fields[1];
+    };
+    static_assert(offsetof(entry, fields) == offsetof(lean_ctor_object, m_objs));
+    static const entry table[] = {
+        {{0, sizeof(entry), 1, 0}, {reinterpret_cast<lean_object *>((I << 1) | 1)}}...
+    };
+    return const_cast<lean_object *>(&table[value].header);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_ctor_0_uint8(uint8_t value) {
+    return byte_result(value, std::make_index_sequence<256>{});
 }
 
 static inline lean_object * get_next(lean_object * o) {

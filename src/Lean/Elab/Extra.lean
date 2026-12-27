@@ -255,6 +255,125 @@ where
     let info ← getResetInfoTrees
     return .term s info e
 
+namespace CoeSearch
+
+private def rigid (t : Expr) : MetaM Bool := do
+  let .const c _ := t.getAppFn | return false
+  unless (← getReducibilityStatus c) matches .semireducible | .irreducible do return false
+  if (← getConstInfo c) matches .recInfo .. then return false
+  return !(← isMatcher c) && (← getProjectionFnInfo? c).isNone
+
+-- Use only the rigid part of an instance's source as a discrimination tree
+-- query. The fresh variables stand for all possible solutions of its premises.
+private def pattern (t : Expr) (depth : Nat) : MetaM Expr := do
+  let depth+1 := depth | return ← mkFreshExprMVar (← inferType t)
+  let t ← withReducible <| DiscrTree.reduce t
+  let .const c _ := t.getAppFn | return ← mkFreshExprMVar (← inferType t)
+  unless (← rigid t) || (← isImplicitReducible c) do return ← mkFreshExprMVar (← inferType t)
+  return mkAppN t.getAppFn (← t.getAppArgs.mapM (pattern · depth))
+
+private def standard (cls : Name) (args : Array Expr) (allowed : List Name) : MetaM Bool := do
+  if (← getLocalInstances).any (·.className == cls) then return false
+  let g := mkAppN (← mkConstWithFreshMVarLevels cls) args
+  let candidates ← (← getGlobalInstancesIndex).getUnify g
+  return candidates.all fun inst => allowed.contains (inst.val.constName?.getD .anonymous)
+
+-- Bound the number of instances inspected across all branches.
+private abbrev SearchM := StateRefT Nat MetaM
+
+private def exhausted : SearchM Bool := do
+  let n+1 ← get | return true
+  set n
+  return false
+
+-- CoeHead and CoeOut can change the source type. Try only the first
+-- prerequisite of each candidate. Any possible solution requires full search.
+private def outgoing (mvar : Expr) (fuel : Nat) : SearchM Bool := do
+  let fuel+1 := fuel | return true
+  let type ← instantiateMVars (← inferType mvar)
+  unless type.getAppFn.isConst do return true
+  let insts ← SynthInstance.getInstancesLazy type
+  for inst in insts do
+    if ← exhausted then return true
+    let possible ← withoutModifyingMCtx do
+      let some (ctx, goals) ← SynthInstance.tryResolve mvar inst | return false
+      let g::_ := goals | return true
+      withMCtx ctx do
+        if ← g.mvarId!.isAssigned then return true
+        outgoing g fuel
+    if possible then return true
+  return false
+
+-- With no CoeHead or CoeOut, a path consists of zero or more Coe steps
+-- followed by an optional CoeTail. Walk it backwards. We generalize each
+-- instance independently, so revisiting it cannot add a new predecessor.
+private inductive Phase where
+  | start | afterTail | chain
+  deriving BEq
+
+private def path (a b : Expr) (phase : Phase) (seen : List Name) (fuel : Nat) : SearchM Bool := do
+  let fuel+1 := fuel | return true
+  if phase != .start then
+    unless (← rigid b) && b.getAppFn.constName? != a.getAppFn.constName? do return true
+  let b ← if phase == .start then pure b else pattern b 3
+  if phase == .start then
+    unless ← standard ``CoeHTCT #[a,b]
+        [``instCoeHTCTOfCoeTailOfCoeHTC, ``instCoeHTCTOfCoeHTC, ``instCoeHTCT] do return true
+  if phase != .chain then
+    unless ← standard ``CoeHTC #[a,b]
+        [``instCoeHTCOfCoeHeadOfCoeOTC, ``instCoeHTCOfCoeOTC, ``instCoeHTC] do return true
+    unless ← standard ``CoeOTC #[a,b]
+        [``instCoeOTCOfCoeOut, ``instCoeOTCOfCoeTC, ``instCoeOTC] do return true
+  unless ← standard ``CoeTC #[a,b] [``instCoeTCOfCoe, ``instCoeTCOfCoe_1, ``instCoeTC] do return true
+  let x ← mkFreshExprMVar (mkSort (← mkFreshLevelMVar))
+  for cls in (if phase == .start then [``Coe, ``CoeTail] else [``Coe]) do
+    if (← getLocalInstances).any (·.className == cls) then return true
+    let g := mkApp2 (← mkConstWithFreshMVarLevels cls) x b
+    let insts ← (← getGlobalInstancesIndex).getUnify g
+    for inst in insts do
+      if ← exhausted then return true
+      let .const name _ := inst.val | return true
+      if seen.contains name then continue
+      let (_, _, ty) ← forallMetaTelescope (← inferType (← mkConstWithFreshMVarLevels name))
+      unless ty.isAppOfArity cls 2 do return true
+      let next := if cls == ``Coe then Phase.chain else .afterTail
+      if ← path a ty.appFn!.appArg! next (name::seen) fuel then return true
+  return false
+
+-- A product of rectangular matrices can spend most of its elaboration time
+-- trying to coerce one shape to another. Check both directions together.
+private def possibleCore (a b : Expr) : SearchM Bool := do
+  try
+    withConfig (fun _ => { isDefEqStuckEx := true, transparency := .instances, foApprox := true,
+                           ctxApprox := true, constApprox := false, univApprox := false }) do
+    withInTypeClassResolution do
+    withNewMCtxDepth do
+      if ← isDefEq a b then return true
+      let f := a.getAppFn
+      let (xs, _, _) ← forallMetaTelescope (← inferType f)
+      unless xs.size == a.getAppNumArgs do return true
+      let t := mkAppN f xs
+      let x ← mkFreshExprMVar t
+      unless ← standard ``CoeT #[t,x,t] [``instCoeTOfCoeHTCT, ``instCoeTOfCoeDep, ``instCoeT] do return true
+      unless ← standard ``CoeDep #[t,x,t] [] do return true
+      for cls in [``CoeHead, ``CoeOut] do
+        for ty in [a,b] do
+          let v ← mkFreshLevelMVar
+          let y ← mkFreshExprMVar (mkSort v)
+          let goal := mkApp2 (Lean.mkConst cls [← getLevel ty,v]) ty y
+          if ← outgoing (← mkFreshExprMVar goal) 5 then return true
+      path t t .start [] 6
+  catch _ => return true
+
+private def possible (a b : Expr) : MetaM Bool := do
+  unless a.isApp && a.getAppFn == b.getAppFn && a.getAppNumArgs == b.getAppNumArgs do return true
+  if a.hasMVar || b.hasMVar || a.hasFVar || b.hasFVar then return true
+  unless ← rigid a do return true
+  (possibleCore a b).run' 64
+
+end CoeSearch
+
+
 -- Auxiliary function used at `analyze`
 private def hasCoe (fromType toType : Expr) : TermElabM Bool := do
   if (← getEnv).contains ``CoeT then
@@ -332,7 +451,9 @@ where
               instead of unfolding definitions.
              -/
              unless (← withNewMCtxDepth <| withConfig (fun config => { config with isDefEqStuckEx := true }) <| isDefEqGuarded max type) do
-               if (← hasCoe type max) then
+               if !(← CoeSearch.possible type max) then
+                 modify fun s => { s with hasUncomparable := true }
+               else if (← hasCoe type max) then
                  return ()
                else if (← hasCoe max type) then
                  modify fun s => { s with max? := type }

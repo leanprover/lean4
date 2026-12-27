@@ -18,6 +18,7 @@ unset LAKE_LEAN_WORKER LEAN_BUILD_WORKER_LEAK
 case $MODE in
   worker) export LAKE_LEAN_WORKER=1 LEAN_BUILD_WORKER_STATS=1 ;;
   w[0-9]*) export LAKE_LEAN_WORKER=${MODE#w} LEAN_BUILD_WORKER_STATS=1 ;;
+  c[0-9]*) export LAKE_LEAN_WORKER=${MODE#c} LEAN_BUILD_WORKER_HEADER_CACHE=1 ;;
   leak)   export LAKE_LEAN_WORKER=1 LEAN_BUILD_WORKER_STATS=1 LEAN_BUILD_WORKER_LEAK=1 ;;
 esac
 # peak memory of the whole build: poll the cgroup-independent sum of RSS of our process tree

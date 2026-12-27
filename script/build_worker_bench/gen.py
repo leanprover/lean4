@@ -10,6 +10,9 @@ layers = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 width = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 is_module = len(sys.argv) > 4 and sys.argv[4] == "module"
 heavy = int(sys.argv[5]) if len(sys.argv) > 5 else 0
+# "umbrella": each module imports one module per lower layer that imports that whole layer, so
+# all modules of a layer have the same header
+umbrella = len(sys.argv) > 6 and sys.argv[6] == "umbrella"
 
 os.makedirs(os.path.join(d, "WB"), exist_ok=True)
 open(os.path.join(d, "lakefile.toml"), "w").write('name = "wb"\ndefaultTargets = ["WB"]\n\n[[lean_lib]]\nname = "WB"\n')
@@ -46,9 +49,12 @@ for l in range(layers):
         deps = []
         if l > 0:
             deps = sorted({f"L{l-1}M{(m + k * 7) % width}" for k in range(3)})
-            imports += [f"{pub}import WB.{x}" for x in deps]
+            if umbrella:
+                imports.append(f"{pub}import WB.Layer{l-1}")
+            else:
+                imports += [f"{pub}import WB.{x}" for x in deps]
         use_ext = m % 2 == 0
-        if use_ext:
+        if use_ext or umbrella:
             imports.append(f"{pub}import WB.Ext")
         body = [hdr + "\n".join(imports), sec, f"namespace WB.{name}", ""]
         body.append(f"def f (n : Nat) : Nat := n + {m + 1}")
@@ -67,6 +73,10 @@ for l in range(layers):
         body.append(f"\nend WB.{name}\n")
         open(os.path.join(d, "WB", name + ".lean"), "w").write("\n".join(body))
 
+if umbrella:
+    for l in range(layers):
+        open(os.path.join(d, "WB", f"Layer{l}.lean"), "w").write(
+            hdr + "\n".join(f"{pub}import WB.L{l}M{m}" for m in range(width)) + "\n")
 open(os.path.join(d, "WB.lean"), "w").write(
     hdr + "\n".join(f"{pub}import WB.{n}" for n in names) + "\n")
 print(f"{len(names) + 2} modules in {d}")

@@ -975,6 +975,15 @@ private def findTaskCore (env : Environment) (n : Name) (skipRealize := false) :
     -- see `findAsyncCore?`
     .pure <| .ofConstantInfo <$> (env.base.get env |>.constants.map₂.find? n)
 
+/-- Like `findAsync?`, but avoid allocating tasks for the type and body of an imported constant. -/
+@[inline] def withAsyncConst (env : @& Environment) (n : @& Name)
+    (onImported : ConstantInfo → α) (onLocal : Option AsyncConstantInfo → α)
+    (skipRealize := false) : α :=
+  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
+    onImported c
+  else
+    onLocal (env.findAsyncCore? n (skipRealize := skipRealize))
+
 /--
 Looks up the given declaration name in the environment, avoiding forcing any in-progress elaboration
 tasks unless necessary. This can usually be done efficiently because `addConstAsync` ensures that
@@ -990,11 +999,8 @@ negative lookups are as fast as positive ones.
 Use `findTask` instead if any blocking should be avoided.
 -/
 def findAsync? (env : @& Environment) (n : @& Name) (skipRealize := false) :
-    Option AsyncConstantInfo := do
-  -- Avoid going through `AsyncConstantInfo` for `base` access
-  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
-    return .ofConstantInfo c
-  findAsyncCore? (skipRealize := skipRealize) env n
+    Option AsyncConstantInfo :=
+  env.withAsyncConst n (fun c => some (.ofConstantInfo c)) id skipRealize
 
 /-- Like `findAsync?` but returns a task instead of resorting to blocking. -/
 def findTask (env : @& Environment) (n : @& Name) (skipRealize := false) :
@@ -1009,18 +1015,13 @@ Like `findAsync` but blocks on everything but the constant's body (if any), whic
 through the result.
 -/
 def findConstVal? (env : @& Environment) (n : @& Name) (skipRealize := false) :
-    Option ConstantVal := do
-  -- Avoid going through `AsyncConstantInfo` for `base` access
-  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
-    return c.toConstantVal
-  env.findAsyncCore? n (skipRealize := skipRealize) |>.map (·.toConstantVal)
+    Option ConstantVal :=
+  env.withAsyncConst n (fun c => some c.toConstantVal) (fun c? => c?.map (·.toConstantVal)) skipRealize
 
 /-- Like `findAsync?`, but blocks until the constant's info is fully available.  -/
 def find? (env : @& Environment) (n : @& Name) (skipRealize := false) :
-    Option ConstantInfo := do
-  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
-    return c
-  env.findAsyncCore? n (skipRealize := skipRealize) |>.map (·.toConstantInfo)
+    Option ConstantInfo :=
+  env.withAsyncConst n some (fun c? => c?.map (·.toConstantInfo)) skipRealize
 
 /-- Checks if, in the public scope (`Environment.isExporting`), the given name refers to a
 definition with a visible body, i.e. `ConstantInfo.hasValue`. Recall that outside the module

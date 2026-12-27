@@ -67,29 +67,39 @@ def canUnfold (info : ConstantInfo) : MetaM Bool := do
     | .default => canUnfoldDefault cfg info
     | .atMatcher => canUnfoldAtMatcher cfg info
 
+@[inline] private def getUnfoldableConstCore? (name : Name)
+    (onMissing onAxiom : MetaM (Option ConstantInfo)) : MetaM (Option ConstantInfo) := do
+  let env ← getEnv
+  env.withAsyncConst name
+    (fun c => visit (.ofConstantInfo c) (fun _ => c))
+    (fun
+      | some ci => visit ci.kind (fun _ => ci.toConstantInfo)
+      | none => onMissing)
+where
+  @[inline] visit (kind : ConstantKind) (getInfo : Unit → ConstantInfo) : MetaM (Option ConstantInfo) := do
+    match kind with
+    | .defn =>
+      let info := getInfo ()
+      if (← canUnfold info) then return some info
+      return none
+    | .axiom => onAxiom
+    | _ => return none
+
 /--
 Look up a constant name, returning the `ConstantInfo`
-if it is a def/theorem that should be unfolded at the current reducibility settings,
+if it is a definition that should be unfolded at the current reducibility settings,
 or `none` otherwise.
 
 This is part of the implementation of `whnf`.
 External users wanting to look up names should be using `Lean.getConstInfo`.
 -/
-def getUnfoldableConst? (constName : Name) : MetaM (Option ConstantInfo) := do
-  let some ainfo := (← getEnv).findAsync? constName | throwUnknownConstantAt (← getRef) constName
-  match ainfo.kind with
-  | .thm => return none
-  | .defn => if (← canUnfold ainfo.toConstantInfo) then return ainfo.toConstantInfo else return none
-  | _ => return none
+def getUnfoldableConst? (constName : Name) : MetaM (Option ConstantInfo) :=
+  getUnfoldableConstCore? constName (do throwUnknownConstantAt (← getRef) constName) (pure none)
 
 /--
 As with `getUnfoldableConst?` but return `none` instead of failing if the constant is not found.
 -/
-def getUnfoldableConstNoEx? (constName : Name) : MetaM (Option ConstantInfo) := do
-  let some ainfo := (← getEnv).findAsync? constName | return none
-  match ainfo.kind with
-  | .defn => if (← canUnfold ainfo.toConstantInfo) then return ainfo.toConstantInfo else return none
-  | .axiom => recordUnfoldAxiom constName; return none
-  | _ => return none
+def getUnfoldableConstNoEx? (constName : Name) : MetaM (Option ConstantInfo) :=
+  getUnfoldableConstCore? constName (pure none) (do recordUnfoldAxiom constName; return none)
 
 end Meta

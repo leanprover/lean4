@@ -8,6 +8,7 @@ module
 prelude
 public import Lake.Util.Log
 import Lake.Util.Proc
+import Lake.Build.LeanWorker
 import Lake.Util.FilePath
 import Lake.Util.IO
 import Lake.Util.Url
@@ -68,13 +69,23 @@ public def compileLeanModule
   args := args ++ #["--setup", setupFile.toString]
   args := args.push "--json"
   withLogErrorPos do
-  let out ← rawProc {
-    args
-    cmd := lean.toString
-    env := #[
-      ("LEAN_PATH", leanPath.toString)
-    ]
-  }
+  -- PROTOTYPE (shared build process): with `LAKE_LEAN_WORKER` set, all module builds are requests
+  -- to one `lean --build-worker` process.
+  let out ←
+    if (← IO.getEnv "LAKE_LEAN_WORKER").isSome then
+      logVerbose s!"lean build worker request: {args}"
+      let act := do (← getLeanWorker lean leanPath.toString).request args
+      match (← act.toBaseIO) with
+      | .ok out => pure out
+      | .error err => error s!"failed to execute '{lean}' in a build worker: {err}"
+    else
+      rawProc {
+        args
+        cmd := lean.toString
+        env := #[
+          ("LEAN_PATH", leanPath.toString)
+        ]
+      }
   let outLogPos ← getLogPos
   unless out.stdout.isEmpty do
     let txt ← out.stdout.split '\n' |>.foldM (init := "") fun (txt : String) ln => do

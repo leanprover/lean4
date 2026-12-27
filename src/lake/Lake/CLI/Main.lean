@@ -31,6 +31,7 @@ import Lake.CLI.Actions
 import Lake.CLI.Translate
 import Lake.CLI.Serve
 import Lake.Build.Module
+import Lake.Build.LeanWorker
 import Lean.Util.CollectAxioms
 public import Lake.CLI.BuiltinLint
 import Lake.CLI.Samply
@@ -1683,5 +1684,8 @@ def lake : CliM PUnit := do
       else
         throw <| CliError.missingCommand
 
-public def cli (args : List String) : BaseIO ExitCode :=
-  inline <| (lake).run args
+public def cli (args : List String) : BaseIO ExitCode := do
+  let rc ← inline <| (lake).run args
+  -- PROTOTYPE (shared build process): let the workers finish before the process exits
+  shutdownLeanWorkers.catchExceptions fun _ => pure ()
+  return rc

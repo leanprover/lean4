@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**38,501,193,941,503 user-space instructions** for a clean Mathlib build with the self-hosted compiler at `7f35408e04`. This is 1.50T below the 40T target and 19.57% below the original 47.87T measurement. The 35T stretch goal remains open.
+**38,501,193,941,503 user-space instructions** for a clean Mathlib build with the self-hosted compiler at `7f35408e04`. This is 1.50T below the 40T target and 19.57% below the original 47.87T measurement. The current target is below 30T.
 
-Reaching 38.50T required LLVM profile feedback, ThinLTO and host-specific CPU flags. The ordinary release took **43.98T**. The measurements include compiler passes, C emission, runtime and IR interpreter changes. The local `Option` optimization in `16bf65250e` came later and has separate replay results below.
+Reaching 38.50T required LLVM profile feedback, ThinLTO and host-specific CPU flags. The corresponding ordinary release took **43.98T**. The newer ordinary build at `79da8cfcb9` reached **42.48T**. The measurements include compiler passes, C emission, runtime and IR interpreter changes. The local `Option` optimization in `16bf65250e` came later and has separate replay results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -17,12 +17,13 @@ Reaching 38.50T required LLVM profile feedback, ThinLTO and host-specific CPU fl
 | First seven optimizations `71171a571b` | 46,899,023,229,310 | 58,333,083,213,755 |
 | Seven plus small-result inlining, rejected | 46,948,348,309,766 | 60,011,012,725,101 |
 | Combined compiler, ordinary release `7f35408e04` | 43,977,477,635,283 | 55,661,271,261,884 |
+| Combined compiler, ordinary release `79da8cfcb9` | 42,475,294,986,279 | 51,994,881,711,945 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | **38,501,193,941,503** | **48,514,800,750,808** |
 
-With the same tuning on both compilers, the source changes saved **4,097,881,845,109 instructions (9.62%)**. In ordinary releases they saved **3,932,052,876,233 (8.21%)**. Tuning the combined compiler saved 5,476,283,693,780 (12.45%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+At `7f35408e04`, with the same tuning on both compilers, the source changes saved **4,097,881,845,109 instructions (9.62%)**. In ordinary releases they saved **3,932,052,876,233 (8.21%)**. Tuning the combined compiler saved 5,476,283,693,780 (12.45%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
-I checked all 18,477 jobs in the tuned run. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The build log contained no warnings or errors. The ordinary and tuned combined builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. The tuned stage 2 compiler passed all 5,398 tests.
+I checked all 18,477 jobs in the tuned run at `7f35408e04`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The build log contained no warnings or errors. The ordinary and tuned combined builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. The tuned stage 2 compiler passed all 5,398 tests.
 
 ## Measurement
 
@@ -454,3 +455,47 @@ The 1,508 Lean C files contained 96,793 negated exclusivity tests before this ch
 ### Combined candidate for the next clean build
 
 I pinned `79da8cfcb93c7d59ad1b56e83ccf690722a5df92` for the next combined measurement. The interpreter and C emission experiments above used separate controls. Their percentages cannot be added to infer a clean build result. The ordinary and profile-guided builds both use the same snapshot of the new stage 1 compiler.
+
+The combined ordinary release at `79da8cfcb9` took 493,861,567,567 and 493,922,655,798 user instructions on the 96 modules, **3.24% below** the two ordinary `7f35408e04` totals of 510,447,154,393 and 510,450,956,094. The 96 `.ilean` files matched and 26 generated C files differed.
+
+### Eliminate successful IO wrappers · `2a7389835b`
+
+After erasure, an IO call that cannot fail can still heap-allocate its single result field. Sometimes the caller no longer tests the tag but still increments the payload and drops the wrapper. I added a private entry point for functions where all normal exits construct a fresh `EST.Out.ok` or tail-call themselves. It returns the owned payload. A local caller uses the entry point only if it immediately takes that field and drops the parent. The normal entry point remains available for escaping results and indirect callers.
+
+The C under `Lean/` has 2,608 calls to 1,345 such workers. Compared with the unchanged-constructor experiment, the totals fell from 497,653,709,302 and 497,825,208,681 to 494,423,939,543 and 494,856,091,770 (−0.62%). The comparison uses the interpreter from `7f52fe52cf` on both sides. It is separate from the combined `79da8cfcb9` build. All 64 focused tests passed and all 96 `.ilean` files matched. Four C files differed.
+
+### Skip unchanged tail arguments · `341dfeda33`
+
+In interpreted tail calls an argument often stays in its current slot. Record just the changed moves when no destination overwrites a source needed by a later move. Keep the temporary frame for overlaps, including cycles. This preserves the calling convention for existing modules.
+
+The 96-module results were 505,611,401,614 and 505,839,594,885 user instructions. The previous two counts were 505,920,257,743 and 505,697,688,169. To distinguish this small gain from run-to-run variation, I compared 384 modules. The total fell from 1,833,730,510,055 to 1,832,193,394,438 (−0.084%). The C and `.ilean` files matched on both samples. All 81 selected tests passed.
+
+### Fuse expression application allocation and metadata · `79b7830227`
+
+The earlier allocator that took a computed metadata argument did not help. Computing the metadata inside the allocator lets it keep just the two expression pointers live across allocation. The emitter checks the full body of the computed field implementation in impure LCNF, including operand order, scalar layout and the final return. The runtime and kernel now use the same inline calculation. In the generated `Lean/Expr.c`, `l_Lean_Expr_app___override` directly returns `lean_mk_expr_app(fn, arg)`.
+
+The ordinary stage 2 experiment based on `79da8cfcb9` took 492,397,408,962 and 492,467,950,999 instructions for 96 modules, down **0.30%**. All 73 focused tests passed. The 96 Mathlib C and `.ilean` files were identical. The change is to the C used to build Lean itself.
+
+### Projection types and direct IO calls across imports
+
+A polymorphic field must accept both pointers and tagged values. At some projection sites the instantiated field type lets the compiler specialize the RC operation. The initial implementation passed 475 selected tests but panicked during the bootstrap of `Lean.Fmt.Core.Basic`. I reduced the failure to a polymorphic tree with a computed field and derived `Repr`. Synthesized case fields can still contain loose type variables. Keeping the original layout for unresolved types fixed both reproductions. Native execution, interpreted execution and the 475 tests passed after the change.
+
+For cross-module IO calls I tested recording a certificate for public definitions that always return fresh success values. The caller keeps its ordinary call when the certificate is absent. A producer and a separate consumer exercised direct calls, closures and failure propagation. All 61 selected tests passed. The cross-module experiment still needs a matched stage 2 comparison.
+
+With the guard for unresolved types, the projection change (`ffa251bfe3`) took 490,863,241,015 and 490,750,434,359 instructions for the 96 modules, **0.33% less** than the expression allocation experiment. All 96 `.ilean` files matched and seven C files differed. The two last experiments here use the ordinary release without either direct IO payloads or changed-slot-only tail calls.
+
+### Put join bodies after their continuations · `8fa016656e`
+
+A join declaration used to execute an unconditional jump over its body, even on paths that never reached the join. Decode the continuation first and link the incoming jumps using their destination fields until the target is known. The interpreter still executes jumps that actually enter the join with their argument moves. The test exercises three nested join points and different incoming branches.
+
+The 96-module totals were 505,240,167,024 and 505,359,645,148 instructions, down 0.084% from the changed-slot tail-call variant. On 384 modules the total fell from 1,832,193,394,438 to 1,831,361,861,283 (−0.045%). C and `.ilean` outputs matched at both sample sizes. All 82 selected tests passed.
+
+### Full ordinary build at `79da8cfcb9`
+
+The new ordinary stage 2 compiler built Mathlib from scratch in **42,475,294,986,279 user instructions**, saving 1,502,182,649,004 (3.42%) over the 43.977T ordinary build at `7f35408e04` and 5,434,235,525,237 (11.34%) over the stock self-hosted compiler. Including kernel work, `perf` counted 51,994,881,711,945 instructions. Lake completed all 18,477 jobs. I checked all 8,797 Mathlib modules and 430 dependencies for a single successful build with the expected compiler. There were no warnings or errors. All 8,797 Mathlib `.ilean` hashes matched the previous ordinary build. The C hashes differed for 2,903 modules and all IR and IR signature hashes differed.
+
+The profile-guided stage 2 build at the same commit used the same stage 1 snapshot. The generated C for Lean was compiled with the profile trained on the 14 Lean repository files listed above. The 96-module totals were 433,581,611,879 and 433,698,368,780, down 2.95% from 446,798,121,917 and 446,807,746,868 with the previous tuned compiler. All 96 `.ilean` files matched and 26 C files changed.
+
+### Matched control for the next experiments
+
+I combined direct local IO payloads, changed-slot tail calls, expression application allocation and projection specialization on top of `79da8cfcb9`. The stage 1 snapshot uses `341dfeda33` plus the two compiler patches now in `79b7830227` and `ffa251bfe3`. This excludes the interpreter join layout change. The ordinary self-hosted compiler took 487,229,634,053 and 487,136,804,855 instructions for 96 modules. The mean is 1.36% below the ordinary `79da8cfcb9` build. All 96 `.ilean` files matched, and seven C files differed.

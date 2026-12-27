@@ -600,7 +600,7 @@ class interpreter {
     struct symbol_cache_entry;
     enum class op : uint8_t {
         expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, move, branch, tag, ret, ret_unit,
-        apply, call, invoke, constant, tail, unreachable,
+        apply, call, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
         nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
         array_fget, array_fget_borrowed, array_uget, array_uget_borrowed, array_size, array_usize,
@@ -978,6 +978,31 @@ private:
         }
     }
 
+    // Only immediates can use the constant opcode without acquiring a reference.
+    static void decode_literal(instruction & ins, lit_val const & lit, type t) {
+        if (lit_val_tag(lit) != lit_val_kind::Num) return;
+        object * n = lit_val_num(lit).raw();
+        switch (t) {
+        case type::UInt8:
+        case type::UInt16:
+        case type::UInt32:
+        case type::USize:
+            ins.literal = lean_usize_of_nat(n);
+            break;
+        case type::UInt64:
+            ins.literal = lean_uint64_of_nat(n);
+            break;
+        case type::Object:
+        case type::TObject:
+        case type::Tagged:
+            ins.literal = n;
+            ins.kind = is_scalar(n) ? op::constant : op::owned_literal;
+            return;
+        default: return;
+        }
+        ins.kind = op::constant;
+    }
+
     // Flatten branches and resolve local jumps, leaving symbol resolution until a call executes.
     std::unique_ptr<program> decode(decl const & d) {
         if (decl_max_var(d).get_small_value() > UINT32_MAX ||
@@ -1006,6 +1031,15 @@ private:
                         ins.kind = op::proj;
                         ins.a = reg(expr_proj_obj(e));
                         ins.b = expr_proj_idx(e).get_small_value();
+                    } else if (expr_tag(e) == expr_kind::Lit) {
+                        decode_literal(ins, expr_lit_val(e), fn_body_vdecl_type(b));
+                    } else if (expr_tag(e) == expr_kind::IsShared) {
+                        ins.kind = op::shared;
+                        ins.a = reg(expr_is_shared_obj(e));
+                    } else if (expr_tag(e) == expr_kind::Box &&
+                               (expr_box_type(e) == type::UInt8 || expr_box_type(e) == type::UInt16)) {
+                        ins.kind = op::box_small;
+                        ins.a = reg(expr_box_obj(e));
                     } else if (expr_tag(e) == expr_kind::FAp) {
                         auto & args = expr_fap_args(e);
                         if (fn_body_tag(next) == fn_body_kind::Ret && arg_reg(fn_body_ret_arg(next)) == ins.dst &&
@@ -1277,6 +1311,9 @@ private:
                 m_arg_stack[bp + i.dst] = v;
                 break;
             }
+            case op::owned_literal: inc(i.literal.m_obj); r[i.dst] = i.literal; break;
+            case op::shared: r[i.dst] = !is_exclusive(r[i.a].m_obj); break;
+            case op::box_small: r[i.dst] = box(r[i.a].m_num); break;
             case op::constant: r[i.dst] = i.literal; break;
             case op::tail: {
                 if (m_tail_args.size() < i.b) m_tail_args.resize(i.b);

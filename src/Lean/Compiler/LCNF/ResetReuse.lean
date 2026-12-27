@@ -67,6 +67,17 @@ structure Context where
 
 abbrev ReuseM := ReaderT Context CompilerM
 
+/-- Keep final allocations that the C emitter can replace by an immutable result.
+At this stage, byte arguments have not yet been boxed. -/
+def isStaticReturn (info : CtorInfo) (args : Array (Arg .impure)) : CompilerM Bool := do
+  unless info.size == 1 && info.usize == 0 && info.ssize == 0 do return false
+  let #[.fvar x] := args | return false
+  if info.cidx == 0 && (← getType x) == ImpureType.uint8 then return true
+  match ← findLetValue? (pu := .impure) x with
+  | some (.ctor i #[]) => return i.size == 0 && i.usize == 0 && i.ssize == 0
+  | some (.lit (.nat n)) => return !Nat.isPossibleRef n
+  | _ => return false
+
 def mayReuse (c₁ c₂ : CtorInfo) : ReuseM Bool :=
   return c₁.size == c₂.size && c₁.usize == c₂.usize && c₁.ssize == c₂.ssize &&
   /- The following condition is a heuristic.
@@ -101,7 +112,7 @@ where
       return (c.updateCont! k, changed)
     match c with
     | .let decl@{ value := .ctor info' ys _, .. } k =>
-      if ← mayReuse info info' then
+      if (← mayReuse info info') && !(k.isReturnOf decl.fvarId && (← isStaticReturn info' ys)) then
         let updateNecessary := info.cidx != info'.cidx
         let code := .let (← decl.update decl.type (.reuse w info' updateNecessary ys)) k
         return (code, true)

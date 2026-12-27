@@ -6,6 +6,7 @@ Authors: Henrik Böving
 module
 
 prelude
+import Init.While
 public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
 
@@ -183,19 +184,60 @@ where
       return .let next (drop.updateCont! rest)
     | _ => none
 
+/--
+The references stored in a fresh constructor keep its fields alive through scalar stores and
+a tag test. Delay extra references until a branch needs them, cancelling matching drops at
+branch entry. No call, ownership test, or release of the constructor may intervene.
+-/
+partial def sinkCtorIncs? (code : Code .impure) : Option (Code .impure) := do
+  let mut fields := #[]
+  let mut cont := code
+  while let .inc x 1 check false rest := cont do
+    fields := fields.push (x, check)
+    cont := rest
+  let .let d k := cont | none
+  let .ctor _ args := d.value | none
+  guard (!fields.isEmpty && fields.all fun (x, _) => args.contains (.fvar x))
+  return cont.updateCont! (← sink fields d.fvarId k)
+where
+  sink (fields : Array (FVarId × Bool)) (parent : FVarId) (code : Code .impure) :
+      Option (Code .impure) := do
+    match code with
+    | .uset x _ _ k | .sset x _ _ _ _ k =>
+      guard (x == parent)
+      return code.updateCont! (← sink fields parent k)
+    | .cases cs =>
+      guard (cs.alts.size == 2)
+      let mut alts := #[]
+      let mut changed := false
+      for alt in cs.alts do
+        let mut pending := fields
+        let mut k := alt.getCode
+        while let .dec x 1 check false _ rest := k do
+          unless pending.contains (x, check) do break
+          changed := true
+          pending := pending.erase (x, check)
+          k := rest
+        let k' := pending.foldr (fun (x, check) k => .inc x 1 check false k) k
+        alts := alts.push (alt.updateCode k')
+      guard changed
+      return code.updateAlts! alts
+    | _ => none
+
 /-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
   go code |>.run' {}
 where
-  go (code : Code .impure) : M (Code .impure) := do
+  go (code : Code .impure) (afterInc := false) : M (Code .impure) := do
     match code with
     | .inc fvarId n check persistent k _ =>
       modify fun s => { s with incTotal := s.incTotal.alter fvarId (fun v? => some ((v?.getD 0) + n)) }
-      let k ← go k
+      let k ← go k true
       modify fun s => { s with incAccum := s.incAccum.alter fvarId (fun v? => some ((v?.getD 0) + n)) }
       let s ← get
       if s.incAccum[fvarId]! == s.incTotal[fvarId]! then
-        return .inc fvarId s.incTotal[fvarId]! check persistent k
+        let result := Code.inc fvarId s.incTotal[fvarId]! check persistent k
+        return if afterInc then result else (sinkCtorIncs? result).getD result
       else
         return k
     | .dec fvarId n check persistent objs? k _ =>

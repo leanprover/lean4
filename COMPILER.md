@@ -14,6 +14,7 @@ The goal is to build Mathlib from scratch in fewer than **40 trillion user-space
 | Unmodified stage 2 `9268a9d916` | 47,909,530,511,516 | 58,772,464,823,678 |
 | First seven optimizations `71171a571b` | 46,899,023,229,310 | 58,333,083,213,755 |
 | Seven plus small-result inlining, rejected | 46,948,348,309,766 | 60,011,012,725,101 |
+| Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 
 The first seven changes saved 1,010,507,282,206 instructions (2.11%) relative to the self-hosted control. The 96-module replay predicted a 2.06% reduction. Total instructions include kernel work and overlap the user-space count.
 
@@ -227,3 +228,65 @@ Each row in the following table uses four concurrent Lean processes. The origina
 The decoded-interpreter measurement preceded a guard against erased operands. The primitive trial includes that guard. An alternative cache for equal but separately allocated function names took 518,700,604,671 and 518,960,552,721 instructions versus the decoded interpreter. I dropped that alternative. The small benefit of direct native calls is close to the observed variation across runs.
 
 After removing small-result inlining, the release build and all 442 compiler, interpreter and related tests passed together. These checks preceded the additional primitive change.
+
+## Combined compiler at `7f35408e04`
+
+The ordinary release replay retired 510,447,154,393 and 510,450,956,094 user instructions. The original compiler with profile feedback and ThinLTO took 490,111,470,798 and 490,334,921,599. All 96 `.ilean` files in both configurations matched the original release control. On the full build the tuned control still exceeded 40T by 2,599,075,786,612 instructions. All 8,797 Mathlib `.ilean` hashes matched the seven-change build.
+
+The suite on the combined compiler passed 5,397 tests. I ran the one test skipped by default, `verif`, separately with `LEAN_TEST_VERIF=1` on the self-hosted release. It passed. In a new profile of the 96 modules, 13,111 of 162,708 instruction samples (8.06%) fell in `lean_alloc_small_ctor`, 9,238 (5.68%) in `lean_del_worklist` and 5,155 (3.17%) in `lean_dec_ref_cold`. Removing short-lived objects still looks promising.
+
+### Reproducing the LLVM profile
+
+I used Clang, LLD and LLVM tools from LLVM 23.1.5 on Linux. The host CPU was an AMD EPYC 9455. The profile comes entirely from 14 Lean, Init and Std source files. The original compiler control has only the private CMake flag plumbing from `baf166387d`. I generated a separate profile from each compiler's own sources.
+
+Set `prev` to the absolute path of the completed first build's `build/release/stage1`. Set `instrumented` and `tuned` to two fresh checkouts of the same Lean revision as that build. The two commands below use those checkouts to produce independent stage 2 builds. The native CPU flags apply to this machine. The ordinary release build uses neither these flags nor profile feedback.
+
+```bash
+set -eu
+profile=$(mktemp -d)
+flags="-march=native -fno-semantic-interposition"
+(
+  cd "$instrumented"
+  cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
+    "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags -fprofile-generate" \
+    "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags -fprofile-generate" \
+    "-DSTAGE1_LEAN_EXTRA_LINKER_FLAGS=-fuse-ld=lld -fprofile-generate"
+  make -j$(nproc) -C build/release
+  export LEAN_SYSROOT="$instrumented/build/release/stage1"
+  export LEAN_PATH="$LEAN_SYSROOT/lib/lean" LEAN_NUM_THREADS=4
+  export LLVM_PROFILE_FILE="$profile/%m.profraw"
+  cd src
+  "$LEAN_SYSROOT/bin/lean" --version
+  for x in Lean/Meta/ExprDefEq Lean/Meta/Basic Lean/Meta/Tactic/Simp/Main \
+    Lean/Parser/Extension Lean/Elab/Term Lean/Elab/Command Lean/Elab/Tactic/Basic \
+    Lean/Environment Lean/Compiler/LCNF/EmitC Init/Data/List/Lemmas \
+    Init/Data/Array/Lemmas Std/Data/DHashMap/Lemmas Lean/Meta/SynthInstance Lean/Meta/WHNF
+  do
+    mkdir -p "$profile/$(dirname "$x")"
+    "$LEAN_SYSROOT/bin/lean" "$x.lean" --setup "$LEAN_SYSROOT/lib/temp/$x.setup.json" \
+      -o "$profile/$x.olean" -i "$profile/$x.ilean" -c "$profile/$x.c"
+  done
+  llvm-profdata merge -output="$profile/train.profdata" "$profile"/*.profraw
+)
+(
+  cd "$tuned"
+  flags="$flags -fprofile-use=$profile/train.profdata"
+  cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
+    "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags" "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags" \
+    -DSTAGE1_LEAN_LTO=ON -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=16
+  make -j$(nproc) -C build/release
+)
+export LEAN_SYSROOT="$tuned/build/release/stage1"
+```
+
+The measured builds reused the already downloaded mimalloc, CaDiCaL and leantar dependencies. The combined profile covered 305,490 functions. LLVM warned that some static value counters filled during training. The profile merge succeeded. LLVM discarded mismatched `main` counts for five auxiliary executables, including Lake. The 1,508 Lean module traces in the ordinary, instrumented, C-only and fully tuned builds all point to the same stage 1 compiler and have matching C hashes. The private flags were present in Lean's own Lake build and absent from the final `leanc -###` output. In the original stage 2 control, all 8,797 Mathlib C, IR, IR signature and `.ilean` hashes matched between ordinary and tuned builds.
+
+### Follow-up experiments
+
+The following experiments are separate from `7f35408e04` and its complete Mathlib measurements.
+
+**Direct optional results.** In the combined compiler's generated C, 3,874 calls immediately test an object and transfer its sole field, allowing up to two intervening drops on either side of the test. Of these, 628 call the same `NameMap.find?` specialization. The producer constructs a fresh `some` just before returning. The consumer extracts the payload and checks whether it can free the wrapper immediately.
+
+I tried a private calling convention that returns the owned payload directly. It reserves C `NULL` for failure. Lean's `none`, `false` and `0` all use the non-null tagged word `lean_box(0)`, so even a successful `some none` is distinct from failure. This applies the unwrapping idea in the Motoko example to one call boundary. Nested values, escaping results, partial applications and the C++ conversions in `src/runtime/object_ref.h` retain their usual representations. A local prototype reduced a million matches from 73,346,301 to 37,224,997 instructions. All nine focused tests passed, including the generated C and native checks. I also tested the native program with assertions enabled.
+
+**Conditional swaps.** The quicksort specialization for importing constants accounts for 1,738 samples. Some back edges skip a swap and pass the original array. On a deterministic sort of 200,000 `UInt64` values, the original took 126,035,856 instructions. A cached entry flag took 138,562,353. A separate worker skipping all checks on exclusive input took 131,308,268. The assembly showed extra index arithmetic on each iteration. In a generated C experiment, keeping the checks before jumps to join points and skipping them in the scan and final swaps took 120,899,706 instructions.

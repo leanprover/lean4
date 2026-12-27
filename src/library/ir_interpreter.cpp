@@ -22,8 +22,8 @@ slots by adding the current base pointer to the variable index. Frame sizes are 
 lowering computes for each declaration. Further stacks are used for storing join points and call
 stack metadata. The interpreted IR is taken directly from the elab_environment. Whenever possible, we try to switch to native
 code by checking for the mangled symbol via dlsym/GetProcAddress, which is also how we can call external functions
-(which only works if the file declaring them has already been compiled). We can call native functions with an all-object signature
-directly, and use their boxed wrappers for other signatures. See also
+(which only works if the file declaring them has already been compiled). For supported signatures we call native functions directly,
+and use their boxed wrappers for other signatures. See also
 `call/lookup_symbol` below.
 
 */
@@ -1514,10 +1514,13 @@ private:
         return e;
     }
 
-    static bool has_object_signature(decl const & d) {
+    static bool has_direct_signature(decl const & d) {
         auto const & ps = decl_params(d);
-        if (ps.size() == 0 || ps.size() > LEAN_CLOSURE_MAX_ARGS || type_is_scalar(decl_type(d)) ||
-            decl_type(d) == type::Void)
+        type result = decl_type(d);
+        if (ps.size() == 0 || ps.size() > LEAN_CLOSURE_MAX_ARGS || result == type::Void)
+            return false;
+        if (type_is_scalar(result) &&
+            !(ps.size() == 2 && (result == type::UInt8 || result == type::UInt32)))
             return false;
         for (size_t i = 0; i < ps.size(); i++) {
             type t = param_type(ps[i]);
@@ -1562,7 +1565,7 @@ private:
                 e_new.m_native.m_addr = p_boxed;
                 e_new.m_native.m_boxed = true;
                 // Extern functions may also omit erased parameters from their C signature.
-                if (!is_extern && has_object_signature(e_new.m_decl) &&
+                if (!is_extern && has_direct_signature(e_new.m_decl) &&
                     !get_export_name_for(m_env, e_new.m_mod, fn))
                     e_new.m_native.m_direct = lookup_symbol_in_cur_exe(mangled.data());
             } else {
@@ -1573,7 +1576,7 @@ private:
                 if (void *p = lookup_symbol_in_cur_exe(mangled.data())) {
                     // if there is no boxed version, there are no unboxed parameters, so use default version
                     e_new.m_native.m_addr = p;
-                    if (!is_extern && has_object_signature(e_new.m_decl))
+                    if (!is_extern && has_direct_signature(e_new.m_decl))
                         e_new.m_native.m_direct = p;
                 }
             }
@@ -1759,8 +1762,14 @@ private:
             object * x = eval_arg(args[0], base).m_obj;
             object * y = eval_arg(args[1], base).m_obj;
             push_frame(e.m_decl, old_size);
-            using fn2 = object * (*)(object *, object *);
-            r = reinterpret_cast<fn2>(e.m_native.m_direct)(x, y);
+            // The unboxed symbol uses the declared return type even on all-object inputs.
+            void * fn = e.m_native.m_direct;
+            if (t == type::UInt8)
+                r = reinterpret_cast<uint8_t (*)(object *, object *)>(fn)(x, y);
+            else if (t == type::UInt32)
+                r = reinterpret_cast<uint32_t (*)(object *, object *)>(fn)(x, y);
+            else
+                r = reinterpret_cast<object * (*)(object *, object *)>(fn)(x, y);
         } else if (e.m_native.m_direct) {
             lean_assert(args.size() == decl_params(e.m_decl).size());
             object ** argv = static_cast<object **>(LEAN_ALLOCA(args.size() * sizeof(object *))); // NOLINT

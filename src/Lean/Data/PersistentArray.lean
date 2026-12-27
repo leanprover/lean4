@@ -382,7 +382,8 @@ variable {β : Type u}
 end
 
 @[inline] def map {β} (f : α → β) (t : PersistentArray α) : PersistentArray β :=
-  Id.run $ t.mapM (pure <| f ·)
+  let root := if t.hasEmptyRoot then .node #[] else Id.run (mapMAux (pure <| f ·) t.root)
+  { t with root, tail := t.tail.map f }
 
 structure Stats where
   numNodes : Nat

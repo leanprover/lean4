@@ -6,7 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-The goal is to build Mathlib from scratch in fewer than **40 trillion user-space instructions**. I measure the complete Lake build with `perf` and a self-hosted Lean compiler. The latest candidate is `7f35408e04`. Its full ordinary release and profile-guided comparisons are pending.
+**38,501,193,941,503 user-space instructions** for a clean Mathlib build with the self-hosted compiler at `7f35408e04`. This is 1.50T below the 40T target and 19.57% below the original 47.87T measurement. The 35T stretch goal remains open.
+
+Reaching 38.50T required LLVM profile feedback, ThinLTO and host-specific CPU flags. The ordinary release took **43.98T**. The measurements include compiler passes, C emission, runtime and IR interpreter changes. The local `Option` optimization in `16bf65250e` came later and has separate replay results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -14,9 +16,13 @@ The goal is to build Mathlib from scratch in fewer than **40 trillion user-space
 | Unmodified stage 2 `9268a9d916` | 47,909,530,511,516 | 58,772,464,823,678 |
 | First seven optimizations `71171a571b` | 46,899,023,229,310 | 58,333,083,213,755 |
 | Seven plus small-result inlining, rejected | 46,948,348,309,766 | 60,011,012,725,101 |
+| Combined compiler, ordinary release `7f35408e04` | 43,977,477,635,283 | 55,661,271,261,884 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
+| Combined compiler with profile feedback and ThinLTO `7f35408e04` | **38,501,193,941,503** | **48,514,800,750,808** |
 
-The first seven changes saved 1,010,507,282,206 instructions (2.11%) relative to the self-hosted control. The 96-module replay predicted a 2.06% reduction. Total instructions include kernel work and overlap the user-space count.
+With the same tuning on both compilers, the source changes saved **4,097,881,845,109 instructions (9.62%)**. In ordinary releases they saved **3,932,052,876,233 (8.21%)**. Tuning the combined compiler saved 5,476,283,693,780 (12.45%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+
+I checked all 18,477 jobs in the tuned run. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The build log contained no warnings or errors. The ordinary and tuned combined builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. The tuned stage 2 compiler passed all 5,398 tests.
 
 ## Measurement
 
@@ -42,6 +48,8 @@ perf stat --no-big-num -e '{instructions,instructions:u}' -- \
 ```
 
 ## Self-hosted measurements
+
+The first seven changes saved 1,010,507,282,206 instructions (2.11%) relative to the self-hosted control. The 96-module replay predicted a 2.06% reduction.
 
 Each release build used the same configuration and a separate compiler snapshot. The control used unmodified Lean `9268a9d916`. With the first two commits, the generated C under `Lean/` used exclusive variants at 6,234 push sites, 2,881 machine-index writes and 228 natural-index writes. There were 975 functions with entry checks.
 
@@ -161,11 +169,11 @@ Both the release and self-hosted builds completed. The final selection covered 3
 
 The field-transfer optimization still allocates and frees the shell. In the final C under `Lean/`, 18,303 direct calls are immediately followed by a tag test whose first arm projects field zero and conditionally frees the shell. A stricter textual scan found 1,496 of these sites where every visible return in the callee directly builds a one-field result. For example, `Lean.Elab.Command.getRef` wraps a projected syntax object in a fresh success result.
 
-A further possibility is to pass the result tag and payload separately for suitable calls. First check all return paths in LCNF, including join points, shared results and tail calls. Many candidates cross modules, so callers need a reliable summary or a specialized entry point. The ordinary entry point must still serve indirect calls. These static counts do not establish how often the pattern runs and no savings from this idea are included in the measurements.
+The follow-up `Option` experiment below uses a null pointer to distinguish failure from a payload. The worker must account for all return paths in LCNF, including join points, shared results and tail calls. Many candidates cross modules, so callers need a reliable summary or a specialized entry point. The ordinary entry point must still serve indirect calls.
 
 ## Further experiments from 27 December
 
-The next target is a measured clean build under 40 trillion user-space instructions. I use the same module set for each replay and count the compiler and its children with `perf stat -e instructions:u`. A replay with any failed Lean process is invalid. Three Lean processes exited without producing diagnostics in the first small-inlining replay. I discarded the run and reduced the number of concurrent Lean processes from 16 to four for the comparisons. The final check still requires a fresh, complete build. All results below concern instructions.
+I use the same module set for each matched replay and count the compiler and its children with `perf stat -e instructions:u`. A replay with any failed Lean process is invalid. Three Lean processes exited without producing diagnostics in the first small-inlining replay. I discarded the run and reduced the number of concurrent Lean processes from 16 to four for the comparisons. The full-build results above come from fresh, complete builds.
 
 ### Inline a small result before inspecting it
 
@@ -231,9 +239,21 @@ After removing small-result inlining, the release build and all 442 compiler, in
 
 ## Combined compiler at `7f35408e04`
 
-The ordinary release replay retired 510,447,154,393 and 510,450,956,094 user instructions. The original compiler with profile feedback and ThinLTO took 490,111,470,798 and 490,334,921,599. All 96 `.ilean` files in both configurations matched the original release control. On the full build the tuned control still exceeded 40T by 2,599,075,786,612 instructions. All 8,797 Mathlib `.ilean` hashes matched the seven-change build.
+The combined compiler saved 3,932,052,876,233 instructions (8.21%) in an ordinary clean build relative to the original self-hosted compiler. It saved 2,921,545,594,027 (6.23%) relative to the first seven changes. This includes changes to the interpreter and runtime. The tuned control still exceeded 40T by 2,599,075,786,612 instructions. Both full builds compiled all modules exactly once with the intended compiler and no warnings or errors. Their 8,797 Mathlib `.ilean` hashes matched the seven-change build. The combined compiler changed 458 C hashes relative to that build.
 
-The suite on the combined compiler passed 5,397 tests. I ran the one test skipped by default, `verif`, separately with `LEAN_TEST_VERIF=1` on the self-hosted release. It passed. In a new profile of the 96 modules, 13,111 of 162,708 instruction samples (8.06%) fell in `lean_alloc_small_ctor`, 9,238 (5.68%) in `lean_del_worklist` and 5,155 (3.17%) in `lean_dec_ref_cold`. Removing short-lived objects still looks promising.
+| Stage 2 replay of 96 modules | Run 1 | Run 2 |
+| --- | ---: | ---: |
+| Original with native flags, profile and ThinLTO | 490,111,470,798 | 490,334,921,599 |
+| Combined, ordinary release | 510,447,154,393 | 510,450,956,094 |
+| Combined, native flags and profile for generated C only | 485,713,624,686 | 485,736,042,006 |
+| Combined with ThinLTO alone | 480,775,586,858 | 480,936,812,201 |
+| Combined with native flags, profile and ThinLTO | 446,798,121,917 | 446,807,746,868 |
+
+Applying the profile and native flags to generated C alone saved 4.84% relative to the ordinary combined release. ThinLTO alone saved 5.80%. Using all three settings on C and C++ saved 12.47%. Within the two fully tuned configurations the source changes reduced the mean by 8.86%. Every configuration matched all 96 original `.ilean` files. The combined builds also matched one another on all 96 C files.
+
+The suite on the combined compiler passed 5,397 tests. I ran the one test skipped by default, `verif`, separately with `LEAN_TEST_VERIF=1` on the self-hosted release. It passed. I also ran the full suite on the tuned stage 2 build with that flag enabled. **All 5,398 tests passed with zero skips.**
+
+In a new profile of the 96 modules, 13,111 of 162,708 instruction samples (8.06%) fell in `lean_alloc_small_ctor`, 9,238 (5.68%) in `lean_del_worklist` and 5,155 (3.17%) in `lean_dec_ref_cold`. Removing short-lived objects still looks promising.
 
 ### Reproducing the LLVM profile
 
@@ -289,4 +309,24 @@ The following experiments are separate from `7f35408e04` and its complete Mathli
 
 I tried a private calling convention that returns the owned payload directly. It reserves C `NULL` for failure. Lean's `none`, `false` and `0` all use the non-null tagged word `lean_box(0)`, so even a successful `some none` is distinct from failure. This applies the unwrapping idea in the Motoko example to one call boundary. Nested values, escaping results, partial applications and the C++ conversions in `src/runtime/object_ref.h` retain their usual representations. A local prototype reduced a million matches from 73,346,301 to 37,224,997 instructions. All nine focused tests passed, including the generated C and native checks. I also tested the native program with assertions enabled.
 
+The local experiment emitted 169 private workers with 245 calls under `Lean/`. It took 510,352,037,281 and 510,450,860,101 instructions on the 96 modules, a mean reduction of 0.009%. I expanded the replay to the first 384 modules of the same seeded shuffle and repeated the comparison.
+
+| Self-hosted compiler | 384 modules, run 1 | 384 modules, run 2 |
+| --- | ---: | ---: |
+| Combined release reference | 1,857,784,075,492 | 1,857,146,193,609 |
+| Local workers | 1,855,806,378,662 | 1,855,418,767,854 |
+| Cross-module workers | — | 1,857,045,071,678 |
+
+I kept the local variant in `16bf65250e`. It saved 0.106% and 0.093% on the larger sample. Only `Mathlib.Tactic.Bound` changed its C output in that sample. Every `.ilean` matched. The integrated release build and all 446 focused tests passed. This follow-up was measured separately from the full builds above.
+
+The cross-module experiment adds a worker in impure LCNF. A tagged fallback parameter flows only to a return or a self tail call. The C caller passes `NULL` and branches on the result. I checked a producer and a separately compiled caller on nested options and shared arrays. All 446 selected tests passed. It took 37,208,373 instructions on the million-match loop. A scan of `Lean/` found 565 workers, with 777 calls to 59 distinct workers. Of the calls, 567 came from the same `NameMap` specialization. The 96-module totals were 510,618,034,413 and 510,666,542,558. This was slightly more expensive than the ordinary release.
+
 **Conditional swaps.** The quicksort specialization for importing constants accounts for 1,738 samples. Some back edges skip a swap and pass the original array. On a deterministic sort of 200,000 `UInt64` values, the original took 126,035,856 instructions. A cached entry flag took 138,562,353. A separate worker skipping all checks on exclusive input took 131,308,268. The assembly showed extra index arithmetic on each iteration. In a generated C experiment, keeping the checks before jumps to join points and skipping them in the scan and final swaps took 120,899,706 instructions.
+
+I tested this last rule in the emitter. It checks for an array passed linearly through unary joins, recursive calls and returns. It dispatches to the worker once on entry if the input is exclusive. The compiler-generated version took 120,982,338 instructions (4.01% less than the original). Shared input, zero iterations and snapshots retained their original values. All 446 selected tests passed. I rejected this variant because the 96-module counts rose to 511,421,938,700 and 511,541,867,091, a mean increase of 0.20%.
+
+**Runtime deletion.** A new `perf record` profile of the tuned build recorded 140,389 samples. The deletion worklist accounted for 9,384 (6.68%), the decoded interpreter loop for 5,038 (3.59%) and `lean_is_expr_def_eq` for 4,363 (3.11%). Inlining can move samples from a helper to its caller.
+
+I tried freeing the last child of a constructor directly on the next iteration of the worklist loop, avoiding a push and pop. A shared-tree test fell from 874,629,842 to 808,144,602 instructions and an expression-spine test from 878,712,859 to 857,813,899. Two 96-module replays took 515,768,711,564 and 515,805,060,513 against the earlier interpreter experiment's matched 514,947,156,897 and 515,060,977,632. I rejected this change.
+
+A second variant kept one pending child in a register for one- and two-field constructors, preserving the order of finalization. It took 815,134,396 instructions on the shared-tree test and 835,499,990 on expression spines. I also rejected this variant after it took 516,333,732,805 and 516,648,061,121 instructions on the same 96 modules.

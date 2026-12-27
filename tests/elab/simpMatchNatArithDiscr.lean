@@ -201,3 +201,15 @@ abbrev hugeShift := Nat.shiftLeft (nat_lit 1) (nat_lit 65537)
 #guard_msgs in
 example (b : Bool) : mixed hugeShift b = mixed hugeShift b := by
   simp only [mixed.eq_def]
+
+/-! Unfolding `twice` produces a shared expression with exponentially many paths. -/
+
+def twice (x : Nat) := x + x
+def times32 (x : Nat) := twice (twice (twice (twice (twice x))))
+def shared := times32 (times32 (times32 (times32 (times32 1))))
+
+example (b : Bool) : mixed shared b = mixed shared b := by
+  simp only [shared, times32, twice, mixed.eq_def]
+
+example (x : Nat) (b : Bool) : mixed (x + shared) b = mixed (x + shared) b := by
+  simp only [shared, times32, twice, mixed.eq_def]

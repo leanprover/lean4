@@ -1,7 +1,7 @@
 import Lean
 /-!
-The equation theorems of a `match` are realized one at a time.
-`simp` visits the alternatives in order until an equation applies.
+The equation theorems of a `match` are realized one at a time, so `simp` only realizes the
+equation theorems of the alternatives that may rewrite a `match` application.
 -/
 open Lean
 
@@ -26,7 +26,7 @@ def Op.cost (op : Op) (n : Nat) : Nat :=
 theorem cost_eq (op : Op) (n : Nat) (h₁ : op ≠ .inc) (h₂ : op ≠ .dbl) : op.cost n = n := by
   simp only [Op.cost.eq_def]
 
-/-- info: [0, 1, 2] -/
+/-- info: [2] -/
 #guard_msgs in
 #eval realizedEqns ``Op.cost.match_1 3
 
@@ -41,7 +41,7 @@ def greet (s : String) : Nat :=
 theorem greet_c : greet "c" = 3 := by
   simp [greet]
 
-/-- info: [0, 1, 2] -/
+/-- info: [2] -/
 #guard_msgs in
 #eval realizedEqns ``greet.match_1 3
 
@@ -89,3 +89,38 @@ theorem kind_pos (op : Op) : 0 < op.kind := by
 /-- info: [1] -/
 #guard_msgs in
 #eval realizedEqns ``Op.kind.match_1 2
+
+/-! Standard instances can give different spellings of the same literal. -/
+
+def floatKey : Float → Nat
+  | 1.5 => 1
+  | 2.5 => 2
+  | _ => 3
+
+def bitVecKey : BitVec 8 → Nat
+  | 1#8 => 1
+  | 2#8 => 2
+  | _ => 3
+
+def byteKey : UInt8 → Nat
+  | 1 => 1
+  | 2 => 2
+  | _ => 3
+
+open Lean.Meta Lean.Meta.Simp in
+def checkLookup (fn arg : Expr) : MetaM Unit := do
+  let some e ← withDefault <| unfoldDefinition? (mkApp fn arg) | failure
+  let name := e.getAppFn.constName!
+  let ctx ← Simp.Context.mkDefault
+  discard <| SimpM.run ctx {} (mkDefaultMethodsCore #[]) (simpMatchCore name e)
+  let eqns ← realizedEqns name 3
+  guard (!eqns.contains 0 && eqns.contains 1)
+
+def flt : Float := 2.5
+def bits : BitVec 8 := 2
+def byte : UInt8 := 258
+
+run_meta do
+  checkLookup (mkConst ``floatKey) (← getConstInfo ``flt).value!
+  checkLookup (mkConst ``bitVecKey) (← getConstInfo ``bits).value!
+  checkLookup (mkConst ``byteKey) (← getConstInfo ``byte).value!

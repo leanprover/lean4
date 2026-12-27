@@ -402,57 +402,75 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
     r ← mkCongrFun r arg
   return some r
 
-/--
-Returns a normal form of `e` if it is a `match` value (e.g., a `String` or `Nat` literal).
-Two `match` values of the same type are different iff their normal forms are structurally different.
--/
-private def matchValueKey? (e : Expr) : MetaM (Option Expr) := do
-  if (← isMatchValue e) then
-    return some (← normMatchValue (← normLitValue e))
-  else
-    return none
+private inductive MatchKey where
+  | value (v : Expr)
+  | ctor (name : Name)
+  /-- The head cannot reduce to a constructor or literal. This excludes all primitives
+  evaluated by `reduceNat?`, even when their definitions are hidden. -/
+  | neutral
+  | other
+
+private def getMatchKey (env : Environment) (lctx : LocalContext) (e : Expr) : MatchKey := Id.run do
+  let e := e.consumeMData
+  let f := e.getAppFn'
+  if let .fvar id := f then
+    return if lctx.find? id matches some (.cdecl ..) then .neutral else .other
+  if let .const name _ := f then
+    match env.find? name with
+    | some (.ctorInfo c) =>
+      let some (.inductInfo ind) := env.find? c.induct | return .other
+      -- Proof irrelevance can identify constructors at any universe instance that yields `Prop`.
+      if ind.hasEta || !(typeFormerTypeLevelQuick ind.type).any (·.isNeverZero) then return .other
+      return .ctor name
+    | some (.axiomInfo _) | some (.opaqueInfo _) =>
+      -- Imported definitions such as `Nat.gcd` can appear as axioms and still compute.
+      if getOriginalConstKind? env name matches some .axiom | some .opaque then return .neutral
+    | _ => pure ()
+  if let some v := getMatchValueKey? e then return .value v
+  return .other
+
+-- A different head symbol alone does not rule out unification. For example,
+-- `isDefEqOffset` can identify `0 + 1` with the literal `1` at reducible transparency.
+private def MatchKey.incompatible (pattern discr : MatchKey) : Bool :=
+  match pattern, discr with
+  | .value v, .value w => v != w
+  | .ctor c, .ctor d => c != d
+  | .ctor _, .neutral | .value _, .neutral => true
+  | _, _ => false
+
+-- Captured local definitions introduce `let`s which do not count as matcher arguments.
+private def skipMatcherParams (type : Expr) (n : Nat) : Expr :=
+  match type, n with
+  | .letE _ _ _ b _, n => skipMatcherParams b n
+  | .forallE _ _ b _, n+1 => skipMatcherParams b n
+  | _, _ => type
 
 /--
-Returns `true` if the match equation `matchEq` cannot rewrite a matcher application whose
-discriminants are described by `discrValues`: one of the discriminants is a value, and the
-corresponding pattern of `matchEq` is a different value.
-`discrValues[j]` is `some v` if the `j`-th discriminant is a value, where `v` is its normal form
-(see `matchValueKey?`), and `none` otherwise.
-
-Example: given `match "b" with | "a" => 1 | "b" => 2 | _ => 3`, the equation for the alternative
-`"a"` is skipped. The equation for `_` is not, because its pattern is a variable.
--/
-private def skipMatchEqn (info : MatcherInfo) (discrValues : Array (Option Expr)) (matchEq : Name) : MetaM Bool := do
-  let some (_, lhs, _) := (← getConstVal matchEq).type.getForallBody.eq? | return false
-  let args := lhs.getAppArgs
-  for i in info.getDiscrRange, discrValue? in discrValues do
-    let some discrValue := discrValue? | continue
-    let some pat := args[i]? | continue
-    -- A pattern with loose bound variables is not a value.
-    if pat.hasLooseBVars then continue
-    let some patValue ← matchValueKey? pat | continue
-    if patValue != discrValue then return true
-  return false
-
-/--
-Rewrites the matcher application `e` using the first match equation of `matcherName` that applies.
-
-A `match` with many value alternatives has one equation per alternative, and each failed attempt
-instantiates the telescope of an equation, whose size is proportional to the number of
-alternatives. So, equations whose patterns are values different from the discriminants of `e`
-are skipped without trying them (see `skipMatchEqn`).
+Try the first applicable equation. Each equation quantifies over all alternatives, so
+generating and trying them all is quadratic on a stuck `match`. Read the patterns from
+the matcher type to rule out impossible alternatives before generating their equations.
 -/
 def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
   let some info ← getMatcherInfo? matcherName | return .continue
+  if e.getAppNumArgs < info.arity then return .continue
   let args := e.getAppArgs
-  let discrValues ← info.getDiscrRange.toArray.mapM fun i => do
-    let some discr := args[i]? | return none
-    matchValueKey? discr
-  let hasValue := discrValues.any (·.isSome)
+  let env ← getEnv
+  let lctx ← getLCtx
+  -- Compute each key at most once, and only when a pattern inspects that discriminant.
+  let discrs := info.getDiscrRange.toArray.map fun i => Thunk.mk fun _ => getMatchKey env lctx args[i]!
+  let mut type := skipMatcherParams (← getConstVal matcherName).type info.getFirstAltPos
   for altIdx in *...info.numAlts do
+    if let .forallE _ d b _ := type then
+      type := b
+      -- The type of an alternative is `∀ fields, motive patterns`.
+      let mut skip := false
+      for pat in d.getForallBody.getAppArgs, discr in discrs do
+        if pat.isBVar then continue
+        if (getMatchKey env lctx pat).incompatible discr.get then
+          skip := true
+          break
+      if skip then continue
     let matchEq ← Match.getEquationFor matcherName altIdx
-    if hasValue then
-      if (← skipMatchEqn info discrValues matchEq) then continue
     -- Try lemma
     match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()

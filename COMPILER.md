@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**37,276,464,452,382 user-space instructions** for a clean Mathlib build at `79da8cfcb9`, down 22.13% from the original 47.87T measurement. Going below 30T needs another **7,276,464,452,383 instructions** (19.52%). The earlier 35T stretch goal needs a further 6.11%.
+**36,430,073,823,353 user-space instructions** for a clean Mathlib build at `8ea4144d29`, down 23.90% from the original 47.87T measurement. Going below 30T needs another **6,430,073,823,354 instructions** (17.65%). The earlier 35T stretch goal needs a further 3.93%.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, ThinLTO and host-specific CPU flags. The ordinary release at the same commit took **42.48T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, ThinLTO and host-specific CPU flags. The ordinary release at the same commit took **41.73T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -18,13 +18,15 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, Th
 | Seven plus small-result inlining, rejected | 46,948,348,309,766 | 60,011,012,725,101 |
 | Combined compiler, ordinary release `7f35408e04` | 43,977,477,635,283 | 55,661,271,261,884 |
 | Combined compiler, ordinary release `79da8cfcb9` | 42,475,294,986,279 | 51,994,881,711,945 |
+| Combined compiler, ordinary release `8ea4144d29` | 41,732,830,509,323 | 51,440,009,506,540 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
-| Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | **37,276,464,452,382** | **45,924,469,353,207** |
+| Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | 37,276,464,452,382 | 45,924,469,353,207 |
+| Combined compiler with profile feedback and ThinLTO `8ea4144d29` | **36,430,073,823,353** | **47,712,268,720,127** |
 
-With the same tuning on the stock compiler and `79da8cfcb9`, the source changes saved **5,322,611,334,230 instructions (12.49%)**. In ordinary releases they saved **5,434,235,525,237 (11.34%)**. Tuning the combined compiler saved 5,198,830,533,897 (12.24%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+With the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler saved 5,302,756,685,970 (12.71%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
-I checked all 18,477 jobs in both runs at `79da8cfcb9`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The build logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. The previous tuned compiler at `7f35408e04` passed all 5,398 tests. **The 37.28T build is a measurement with a known timeout regression.** At `79da8cfcb9`, 5,419 of 5,422 tests passed, including runtime verification. Three heartbeat-sensitive tests failed. See the diagnosis and follow-up below.
+I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** The full Lean test suite is running on the measured compiler.
 
 ## Measurement
 
@@ -554,3 +556,54 @@ Against the matched 487.18B control, two 96-module runs used 486,514,625,526 and
 An immediate match on an IO result can avoid allocating the success constructor even if a function sometimes fails. A local worker returns either the owned payload or the complete error object. A forwarded result is unpacked only on success. Calls whose result escapes still use the ordinary entry point. In the generated Lean C I found 2,081 calls to 1,325 workers.
 
 The two 96-module counts were 486,697,558,871 and 486,767,241,437 (−0.093%). On 384 modules the total fell from 1,768,876,515,941 to 1,767,946,768,346 (−0.053%). All `.ilean` files matched. Two and eight C files changed respectively. The 63 focused tests and all 539 tests selected for the combined stage 1 compiler passed. I started ordinary and profile-guided stage 2 builds at this commit for the next full comparison.
+
+### Private borrowed workers across imports · `3787f55b61`
+
+I tried letting a projection worker return a persistent default or call another certified projection worker. Both trials passed the focused stage 1 tests, then failed when compiling `Lean.Elab.BuiltinTerm` at stage 2. Specializing `elabSetOption` exposed a call to a private helper, `ctorType?`. Its declaration was exported for compilation, but the borrowed worker was missing from the imported module's executable interface.
+
+A two-module test reproduced the same error with an ordinary projection loop at `8ea4144d29`. The compiler now checks for a visible impure signature as well as the borrowed-result certificate before choosing a worker. The reproduction emits a call to the ordinary function. All 540 selected tests passed. This fix follows the pin for the next clean comparison.
+
+### Expression replacement cache · `1abdc664a4`
+
+Abstraction and substitution remember shared subterms by expression address and binder depth. Combining these before a single multiplication saved work on lookups, insertions and table growth. A hit still requires an exact match on both fields. The test checks sharing and the result at 192 different depths.
+
+I used the same ordinary stage 2 control as for the deletion size flag. The two 96-module counts fell from 507,319,921,611 and 507,307,930,152 to 505,290,482,140 and 505,400,133,775 (−0.39%). On 384 modules, 1,842,514,465,429 fell to 1,837,458,615,731 (−0.27%). C and `.ilean` outputs matched throughout. All 125 selected tests passed.
+
+Using the upper 32 bits of the same product instead gave 505,409,028,469 and 505,627,563,316. Keeping a second multiplication for the offset gave 505,888,384,115 and 505,708,885,485. Bounding the first linear search with a compile-time constant cost an extra 0.31%. Using a stack-allocated hash table immediately cost 0.54%. I kept the existing small array.
+
+### More trials on the ordinary stage 2 compiler
+
+* The interpreter can dispatch the projections following either arm of a tag test directly. All 84 selected tests passed. The 96-module counts fell to 504,647,830,254 and 504,808,375,111. On 384 modules they went from 1,829,604,717,300 to 1,829,665,807,104 (+0.003%). I left the extra dispatch logic out.
+* I tried returning a marker for an unchanged child during expression replacement, acquiring its reference only when rebuilding a parent. This passed 126 tests. With tag dispatch held constant, the two 96-module counts rose to 506,041,829,873 and 506,156,298,871 (+0.27%). I rejected the change.
+* On the matched 487.18B control, eight spare constructors per aligned size raised the counts to 490,030,628,012 and 490,046,594,634 (+0.59%). A single spare per size did better, as detailed below.
+* I tried three orders of the decrement and zero tests in the deletion worklist. Against 507,047,122,650 and 506,979,618,627, subtracting first took 508,865,420,623 and 508,915,162,563. Testing for one first took 508,281,702,337 and 508,616,386,700. Testing for single-threaded objects before testing for one took 509,398,639,550 and 509,334,300,805. I left the order unchanged.
+
+### Clean comparison at `8ea4144d29`
+
+Both stage 2 compilers used the same stage 1 snapshot. The ordinary release used 485,042,756,772 and 485,021,668,937 instructions on 96 modules. Profile feedback with ThinLTO gave 423,192,511,373 and 423,103,198,038. Training used the same 14 files from Init, Std and Lean. LLVM reported a profile mismatch for the separate `main` functions of Leanc, LeanChecker, LeanIR, LakeMain and LeanExport when linking the tools.
+
+The complete tuned build saved **846,390,629,029 instructions (2.27%)** over `79da8cfcb9`. Across those revisions all 8,797 Mathlib `.ilean` hashes matched. 901 C files changed and all IR and IR signature hashes changed. The total including kernel instructions increased by 1.79T. The change in user-space instructions was consistent with the 2.42% reduction on 96 modules. The three timeout failures at `79da8cfcb9` are discussed above.
+
+Sampling the tuned compiler at one event per three million user instructions yielded 134,335 samples. The deletion worklist accounted for 8.18%, the interpreter loop 3.38%, the main definitional equality routine 2.64%, the cold decrement path 2.06% and array copying 1.92%. Inlining changes attribution, particularly for the small-object allocator.
+
+### Single-variable abstraction · `d7cc42ab73`
+
+When abstracting one free variable, skip other free variables with a different hash before the shared-expression cache lookup. A pointer comparison handles an exact hit. Separate objects with the same name also match.
+
+The 96-module control used 505,001,450,107 and 504,953,385,566 instructions. The change used 503,835,666,653 and 504,160,896,142 (−0.19%). On 384 modules the count fell from 1,829,604,717,300 to 1,826,706,801,088 (−0.16%). All 127 selected tests passed. C and `.ilean` outputs matched on both samples.
+
+### Singleton universe substitutions · `940bc426c8`
+
+When a constant has one universe argument, substitute it directly. Return the original list if the level did not change and transfer the new level directly to a fresh list cell otherwise. This avoids a temporary buffer.
+
+Against the same control as single-variable abstraction, the counts were 504,756,857,165 and 504,498,901,825 (−0.069%). On 384 modules the count was 1,828,664,559,892 (−0.051%). C and `.ilean` outputs matched. All 127 selected tests passed.
+
+### Reusing small constructors · `f29f4491db`
+
+A registered runtime thread can keep one spare per aligned constructor size up to 32 bytes. This only applies when the fields have already been released or moved and the header still records the size. The allocator initializes all header fields, still charges the heartbeat, and clears padding. The thread finalizer releases any remaining spares. The cache is inactive under allocator tracking.
+
+Against 487,229,634,053 and 487,136,804,855 with the ordinary stage 2 compiler, this used 486,928,188,424 and 486,459,611,096 (−0.10%). On 384 modules the count fell from 1,768,876,515,941 to 1,765,946,287,611 (−0.17%). C and `.ilean` outputs matched on both samples. All 53 selected tests passed, including repeated thread initialization and finalization, different field layouts of the same aligned size, and heartbeat accounting.
+
+### Mixed-field transfer trial
+
+With `3787f55b61` as the control, I tried moving loads of scalar fields ahead of the ownership transfer of an object's pointer fields. This covers the context used by definitional equality. The 96-module counts were 484,735,829,468 and 485,048,364,583 against 484,918,156,215 and 484,854,244,708. On 384 modules, 1,761,237,762,880 rose to 1,761,477,622,513 (+0.014%). All 542 selected tests passed and the larger sample had identical C and `.ilean` outputs. I left this out.

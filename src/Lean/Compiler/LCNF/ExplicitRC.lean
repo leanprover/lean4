@@ -547,7 +547,7 @@ def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code 
       addIncBeforeConsumeAll args (code.updateLet! decl k)
     | .oproj (var := fvarId) .. =>
       let k ← addDecIfNeeded fvarId k
-      let k ← if ← isBorrowed decl.fvarId then pure k else addInc decl.fvarId k
+      let k ← if !decl.type.isPossibleRef || (← isBorrowed decl.fvarId) then pure k else addInc decl.fvarId k
       pure <| code.updateLet! decl k
     | .uproj (var := fvarId) .. | .sproj (var := fvarId) .. | .unbox (fvarId := fvarId) .. =>
       let k ← addDecIfNeeded fvarId k

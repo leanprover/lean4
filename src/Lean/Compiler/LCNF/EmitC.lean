@@ -611,9 +611,15 @@ where
   emitCtor (info : CtorInfo) (args : Array (Arg .impure)) : EmitM Unit := do
     if info.size == 0 && info.usize == 0 && info.ssize == 0 then do
       withEmitAssignment do emitCApp1 "lean_box" info.cidx
-    else do
-      withEmitAssignment do emitAllocCtor info
-      emitCtorSetArgs decl.fvarId args
+    else
+      match info.cidx, info.size, info.usize, info.ssize, args with
+      | 0, 1, 0, 0, #[x] => withEmitAssignment do emitCApp1 "lean_mk_ctor_0_1_0" x
+      | 1, 1, 0, 0, #[x] => withEmitAssignment do emitCApp1 "lean_mk_ctor_1_1_0" x
+      | 0, 2, 0, 0, #[x, y] => withEmitAssignment do emitCApp2 "lean_mk_ctor_0_2_0" x y
+      | 1, 2, 0, 0, #[x, y] => withEmitAssignment do emitCApp2 "lean_mk_ctor_1_2_0" x y
+      | _, _, _, _, _ =>
+        withEmitAssignment do emitAllocCtor info
+        emitCtorSetArgs decl.fvarId args
 
   emitReset (n : Nat) (fvarId : FVarId) : EmitM Unit := do
     emit "if("; emitCApp1 "lean_is_exclusive" fvarId; emit ")"

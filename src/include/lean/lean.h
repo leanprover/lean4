@@ -969,6 +969,36 @@ static inline void lean_ctor_set(b_lean_obj_arg o, unsigned i, lean_obj_arg v) {
     lean_ctor_obj_cptr(o)[i] = v;
 }
 
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+LEAN_EXPORT lean_obj_res lean_mk_ctor_0_1_0(lean_obj_arg x);
+LEAN_EXPORT lean_obj_res lean_mk_ctor_1_1_0(lean_obj_arg x);
+LEAN_EXPORT lean_obj_res lean_mk_ctor_0_2_0(lean_obj_arg x, lean_obj_arg y);
+LEAN_EXPORT lean_obj_res lean_mk_ctor_1_2_0(lean_obj_arg x, lean_obj_arg y);
+#else
+static inline lean_obj_res lean_mk_ctor_0_1_0(lean_obj_arg x) {
+    lean_object * o = lean_alloc_ctor_0_1_0();
+    lean_ctor_set(o, 0, x);
+    return o;
+}
+static inline lean_obj_res lean_mk_ctor_1_1_0(lean_obj_arg x) {
+    lean_object * o = lean_alloc_ctor_1_1_0();
+    lean_ctor_set(o, 0, x);
+    return o;
+}
+static inline lean_obj_res lean_mk_ctor_0_2_0(lean_obj_arg x, lean_obj_arg y) {
+    lean_object * o = lean_alloc_ctor_0_2_0();
+    lean_ctor_set(o, 0, x);
+    lean_ctor_set(o, 1, y);
+    return o;
+}
+static inline lean_obj_res lean_mk_ctor_1_2_0(lean_obj_arg x, lean_obj_arg y) {
+    lean_object * o = lean_alloc_ctor_1_2_0();
+    lean_ctor_set(o, 0, x);
+    lean_ctor_set(o, 1, y);
+    return o;
+}
+#endif
+
 static inline void lean_ctor_set_tag(b_lean_obj_arg o, uint8_t new_tag) {
     assert(new_tag <= LeanMaxCtorTag);
     o->m_tag = new_tag;

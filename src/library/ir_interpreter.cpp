@@ -599,7 +599,7 @@ class interpreter {
     };
     struct symbol_cache_entry;
     enum class op : uint8_t {
-        expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, move, branch, tag, ret, ret_unit,
+        expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, branch, tag, ret, ret_unit,
         apply, call, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
         nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
@@ -1117,13 +1117,15 @@ private:
                     if (j >= joins.size() || !joins[j].jp) return false;
                     auto & args = fn_body_jmp_args(b);
                     auto & params = fn_body_jdecl_params(*joins[j].jp);
-                    for (size_t i = 0; i < args.size(); ++i) {
-                        out.emplace_back(op::move);
-                        out.back().dst = reg(param_var(params[i]));
-                        out.back().a = arg_reg(args[i]);
-                    }
-                    out.emplace_back(op::jump);
+                    if (args.size() > (UINT32_MAX - code->operands.size()) / 2) return false;
+                    out.emplace_back(args.size() ? op::jump_args : op::jump);
                     out.back().dst = joins[j].pc;
+                    out.back().a = code->operands.size();
+                    out.back().b = args.size();
+                    for (size_t i = 0; i < args.size(); ++i) {
+                        code->operands.push_back(reg(param_var(params[i])));
+                        code->operands.push_back(arg_reg(args[i]));
+                    }
                     return true;
                 }
                 case fn_body_kind::Case: {
@@ -1279,7 +1281,14 @@ private:
             case op::sset: eval_sset(*i.form); break;
             case op::del: lean_del_object(r[i.a].m_obj); break;
             case op::jump: pc = start + i.dst; break;
-            case op::move: r[i.dst] = i.a == UINT32_MAX ? value(box(0)) : r[i.a]; break;
+            case op::jump_args: {
+                // A join binds fresh variables. Keep the assignment order of the tree interpreter.
+                auto * pair = code.operands.data() + i.a;
+                for (unsigned n = i.b; n != 0; --n, pair += 2)
+                    r[pair[0]] = pair[1] == UINT32_MAX ? value(box(0)) : r[pair[1]];
+                pc = start + i.dst;
+                break;
+            }
             case op::branch: if (static_cast<unsigned>(r[i.a].m_num) != i.b) pc = start + i.dst; break;
             case op::tag: if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; break;
             case op::ret: return r[i.a];

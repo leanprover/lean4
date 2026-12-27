@@ -68,29 +68,46 @@ static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_heade
     return o;
 }
 
-static mi_decl_noinline lean_object * alloc_small_ctor_slow(lean_ctor_header header, mi_theap_t * theap) {
-    return alloc_small_ctor(theap, header);
+static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header, lean_obj_arg x) {
+    lean_object * o = alloc_small_ctor(theap, header);
+    lean_ctor_set(o, 0, x);
+    return o;
 }
 
-static inline lean_object * alloc_ctor_core(lean_ctor_header header) {
+static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header,
+                                            lean_obj_arg x, lean_obj_arg y) {
+    lean_object * o = alloc_small_ctor(theap, header, x);
+    lean_ctor_set(o, 1, y);
+    return o;
+}
+
+template<typename... Fields>
+static mi_decl_noinline lean_object * alloc_small_ctor_slow(Fields... fields, lean_ctor_header header, mi_theap_t * theap) {
+    return alloc_small_ctor(theap, header, fields...);
+}
+
+template<typename... Fields>
+static inline lean_object * alloc_ctor_core(lean_ctor_header header, Fields... fields) {
+    // Pass fields first so they stay in their incoming registers up to the refill tail call.
     size_t sz = header.size;
     mi_theap_t * theap = prepare_small_alloc(sz);
     // Mirror mi_theap_malloc_small's page lookup so Clang can tail-call the refill path
     // without saving the header on every allocation. Both paths use the same allocator,
     // so a change to mimalloc's lookup can only affect this optimization.
     auto * page = mi_theap_get_free_small_page(theap, sz + MI_PADDING_SIZE, false);
-    if (LEAN_UNLIKELY(page->free == nullptr)) return alloc_small_ctor_slow(header, theap);
-    return alloc_small_ctor(theap, header);
+    if (LEAN_UNLIKELY(page->free == nullptr)) return alloc_small_ctor_slow<Fields...>(fields..., header, theap);
+    return alloc_small_ctor(theap, header, fields...);
 }
 
 extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header) {
     return alloc_ctor_core(header);
 }
 
-static inline lean_object * alloc_fixed_ctor(uint8_t tag, uint8_t num_objs, unsigned scalar_sz) {
+template<typename... Fields>
+static inline lean_object * alloc_fixed_ctor(uint8_t tag, uint8_t num_objs, unsigned scalar_sz, Fields... fields) {
     unsigned sz = sizeof(lean_ctor_object) + num_objs * sizeof(void*) + scalar_sz;
     unsigned aligned = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
-    lean_object * o = alloc_ctor_core({(uint16_t)aligned, num_objs, tag});
+    lean_object * o = alloc_ctor_core({(uint16_t)aligned, num_objs, tag}, fields...);
     lean_init_ctor_padding(o, sz, aligned);
     return o;
 }
@@ -101,3 +118,21 @@ static inline lean_object * alloc_fixed_ctor(uint8_t tag, uint8_t num_objs, unsi
     }
 LEAN_FOR_EACH_SPECIALIZED_CTOR(LEAN_DEFINE_CTOR)
 #undef LEAN_DEFINE_CTOR
+
+#ifndef LEAN_TSAN
+extern "C" LEAN_EXPORT lean_obj_res lean_mk_ctor_0_1_0(lean_obj_arg x) {
+    return alloc_fixed_ctor(0, 1, 0, x);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_mk_ctor_1_1_0(lean_obj_arg x) {
+    return alloc_fixed_ctor(1, 1, 0, x);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_mk_ctor_0_2_0(lean_obj_arg x, lean_obj_arg y) {
+    return alloc_fixed_ctor(0, 2, 0, x, y);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_mk_ctor_1_2_0(lean_obj_arg x, lean_obj_arg y) {
+    return alloc_fixed_ctor(1, 2, 0, x, y);
+}
+#endif

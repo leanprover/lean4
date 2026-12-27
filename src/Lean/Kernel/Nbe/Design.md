@@ -85,5 +85,6 @@ reduction or tries a small evaluator without compilation or caching.
 Ordinary reduction handles 459 of the 465 Mathlib proofs above.
 
 NbE is enabled by default for `by decide` and `by decide +kernel`.
+Use `by decide -nbe` or `by decide -nbe +kernel` to disable it for one proof.
 Set `LEAN_KERNEL_NBE=off` to disable it or `LEAN_KERNEL_NBE=check` to compare
 definite answers with ordinary reduction.

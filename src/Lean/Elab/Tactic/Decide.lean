@@ -116,6 +116,10 @@ private def decideNbe (dec : Expr) : MetaM LBool := do
   Core.checkSystem "decide"
   return r
 
+-- A benchmark may check the same proposition with and without NbE.
+private builtin_initialize noNbeLemmasExt : EnvExtension AuxLemmas ←
+  registerEnvExtension (pure {}) (asyncMode := .local)
+
 def evalDecideCore (tacticName : Name) (cfg : Parser.Tactic.DecideConfig) : TacticM Unit := do
   if cfg.revert then
     -- In revert mode: clean up the local context and then revert everything that is left.
@@ -135,15 +139,16 @@ def evalDecideCore (tacticName : Name) (cfg : Parser.Tactic.DecideConfig) : Tact
       doElab expectedType
 where
   mkProof (p dec : Expr) : Expr :=
-    let eq := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) dec (mkConst ``Bool.true)
-    -- Keep ordinary proofs independent of the selected reduction engine.
-    let refl := if cfg.kernel then mkApp2 (mkConst ``nbeReduce [0]) eq reflBoolTrue
+    -- Both `nbeReduce` and the ordinary `id` hint trigger NbE in the kernel.
+    let refl := if !cfg.nbe then reflBoolTrue else
+      let eq := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) dec (mkConst ``Bool.true)
+      if cfg.kernel then mkApp2 (mkConst ``nbeReduce [0]) eq reflBoolTrue
       else mkExpectedPropHint reflBoolTrue eq
     mkApp3 (mkConst ``of_decide_eq_true) p dec.appArg! refl
 
   doElab (expectedType : Expr) : TacticM Expr := do
     let dec ← mkDecide expectedType
-    let mode ← getNbeMode
+    let mode ← if cfg.nbe then getNbeMode else pure NbeMode.off
     -- Instance synthesis can introduce a local let even when the goal is closed.
     let candidate ← if mode != .off && dec.hasFVar then zetaReduce dec else pure dec
     let result ← if mode == .off then pure LBool.undef else decideNbe candidate
@@ -173,7 +178,7 @@ where
     let lemmaLevels := (← Term.getLevelNames).reverse.filter levelsInType.contains
     try
       let lemmaName ← withOptions (Elab.async.set · false) do
-        mkAuxLemma lemmaLevels expectedType pf
+        mkAuxLemma lemmaLevels expectedType pf (cacheExt := if cfg.nbe then auxLemmasExt else noNbeLemmasExt)
       return mkConst lemmaName (lemmaLevels.map .param)
     catch ex =>
       -- Diagnose the failure, lazily so that there is no performance impact if `decide` isn't being used interactively.

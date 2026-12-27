@@ -11,6 +11,7 @@ open Lean Meta
 
 def twice (n : Nat) := n + n
 theorem plain : twice 7 = 14 := by decide
+theorem plainNoNbe : twice 7 = 14 := by decide -nbe
 theorem reverted (x : Nat) (h : x < 5) : x + 1 ≤ 5 := by decide +revert
 theorem zeta : True := by
   let n := 7
@@ -23,6 +24,34 @@ def nested := twice hidden
 example : nested = 14 := by
   fail_if_success decide
   decide +kernel
+
+example : nested = 14 := by
+  fail_if_success decide -nbe
+  decide -nbe +kernel
+
+-- Check the same proposition in both modes within one auxiliary lemma cache.
+theorem mixed : twice 8 = 16 ∧ twice 8 = 16 ∧ twice 8 = 16 := by
+  constructor
+  · decide +kernel
+  constructor
+  · decide -nbe +kernel
+  · decide +kernel
+
+run_meta do
+  let env ← getEnv
+  let proof := fun n => do
+    let some (.thmInfo thm) := env.find? n | throwError "expected theorem {n}"
+    pure thm.value
+  let p ← proof ``plainNoNbe
+  unless p.isAppOfArity ``of_decide_eq_true 3 && p.appArg! == reflBoolTrue do
+    throwError "unexpected reduction hint for decide -nbe"
+  let p ← proof ``mixed
+  let first := p.appFn!.appArg!
+  let second := p.appArg!.appFn!.appArg!
+  let third := p.appArg!.appArg!
+  unless first == third && (← proof first.constName!).appArg!.isAppOfArity ``nbeReduce 2 &&
+      (← proof second.constName!).appArg! == reflBoolTrue do
+    throwError "decide +kernel reused a proof from the wrong reduction mode"
 
 -- Preprocessing closes the goal, but instance synthesis can introduce a free variable.
 theorem localInst : 1 = 1 := by
@@ -40,6 +69,14 @@ abbrev midpointClaim := ∀ lo hi : UInt64, lo ≤ hi → lo ≤ (lo + hi) / 2 �
 
 set_option maxRecDepth 8192 in
 theorem midpoint : ¬ midpointClaim := by decide
+
+/--
+error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+-/
+#guard_msgs in
+example : ¬ midpointClaim := by decide -nbe
 
 run_cmd do
   if (← IO.getEnv "LEAN_KERNEL_NBE").getD "on" == "on" then

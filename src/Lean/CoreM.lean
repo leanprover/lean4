@@ -690,9 +690,13 @@ def throwMaxHeartbeat (moduleName : Name) (optionName : Name) (max : Nat) : Core
     {.note m!"Use `set_option {optionName} <num>` to set the limit."}\
     {useDiagnosticMsg}"
 
+/-- Charge one heartbeat even when the check and its caller allocate nothing. -/
+@[extern "lean_get_and_increment_heartbeats"]
+private opaque getAndIncrementHeartbeats : BaseIO Nat
+
 def checkMaxHeartbeatsCore (moduleName : String) (optionName : Name) (max : Nat) : CoreM Unit := do
   unless max == 0 do
-    let numHeartbeats ← IO.getNumHeartbeats
+    let numHeartbeats ← getAndIncrementHeartbeats
     if numHeartbeats - (← read).initHeartbeats > max then
       throwMaxHeartbeat (.mkSimple moduleName) optionName max
 

@@ -42,6 +42,10 @@ extern "C" LEAN_EXPORT void lean_inc_heartbeat() {
     add_heartbeats(1);
 }
 
+extern "C" LEAN_EXPORT lean_obj_res lean_get_and_increment_heartbeats() {
+    return lean_uint64_to_nat(lean_g_tls.heartbeat++);
+}
+
 uint64_t get_num_heartbeats() {
     return lean_g_tls.heartbeat;
 }

@@ -949,13 +949,22 @@ def findNullableFns (decls : Array (Decl .impure)) : NameSet := Id.run do
 
 /-- An effect can keep a constant result in the function until after closed-term extraction.
 Only replace a final allocation so no subsequent operation can mutate the static object. -/
-def staticResult? (d : LetDecl .impure) (k : Code .impure) : EmitM (Option String) := do
-  let .ctor info #[arg] := d.value | return none
+def emitStaticResult (d : LetDecl .impure) (k : Code .impure) : EmitM Bool := do
+  let .ctor info #[arg] := d.value | return false
   unless info.size == 1 && info.usize == 0 && info.ssize == 0 && k.isReturnOf d.fvarId do
-    return none
-  let some v ← tagged? arg | return none
-  let header := mkCtorHeader 1 0 0 info.cidx
-  return some s!"\{.m_header = {header}, .m_objs = \{{taggedLiteral v}}}"
+    return false
+  if let some v ← tagged? arg then
+    let header := mkCtorHeader 1 0 0 info.cidx
+    let lit := s!"\{.m_header = {header}, .m_objs = \{{taggedLiteral v}}}"
+    emitLn s!"static const lean_ctor_object _result = {lit};"
+    emit d.binderName; emitLn " = (lean_object*)&_result;"
+    return true
+  if info.cidx == 0 then
+    if let .fvar x := arg then
+      if let some (.box uint8 y) ← findLetValue? (pu := .impure) x then
+        emit d.binderName; emit " = "; emitCApp1 "lean_ctor_0_uint8" y; emitLn ";"
+        return true
+  return false
 where
   tagged? (arg : Arg .impure) : EmitM (Option Nat) := do
     let .fvar x := arg | return some 0
@@ -988,9 +997,7 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
       | _ => unreachable!
       emitLn ";"
       emitReturn decl.fvarId
-    else if let some lit ← staticResult? decl k then
-      emitLn s!"static const lean_ctor_object _result = {lit};"
-      emit decl.binderName; emitLn " = (lean_object*)&_result;"
+    else if ← emitStaticResult decl k then
       emitReturn decl.fvarId
     else if let some m := (optionMatch? decl k).filter ((← read).nullableFns.contains ·.fn) then
       emitLetDecl decl (nullableCall := true)

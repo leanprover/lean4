@@ -1,0 +1,3 @@
+*.olean*
+*.ir
+*.ir.sig

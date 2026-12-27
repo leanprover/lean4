@@ -35,18 +35,11 @@ protected:
     size_t m_set_size = 0;
     size_t m_set_mask = 0;
     void grow_set();
-    enum class intern_mode { lookup, insert, copy_small };
+    enum class intern_mode { insert, copy_small };
     template<intern_mode mode, unsigned num_objs = 0, unsigned scalar_sz = 0>
     lean_object * intern(lean_object * a);
     template<unsigned scalar_sz, typename... Fields>
     lean_object * save_small(lean_object * a, Fields... fields);
-    lean_object * lookup_shared(lean_object * a);
-    /*
-    If `true`, `check_cache` will also check `m_set`.
-    This is useful when the input term may contain terms that have already
-    been hashconsed.
-    */
-    bool m_check_set;
 
     lean_object * check_cache(lean_object * a);
     lean_object * save(lean_object * a, lean_object * new_a);
@@ -55,8 +48,6 @@ protected:
     lean_object * visit_ctor(lean_object * a);
     lean_object * visit(lean_object * a);
 public:
-    sharecommon_quick_fn(bool s = false):m_check_set(s) {}
-    void set_check_set(bool f) { m_check_set = f; }
     lean_object * operator()(lean_object * a) {
         return visit(a);
     }

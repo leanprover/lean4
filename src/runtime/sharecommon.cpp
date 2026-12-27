@@ -347,8 +347,6 @@ lean_object * sharecommon_quick_fn::intern(lean_object * a) {
             i = (i + 1) & m_set_mask;
         }
     }
-    if constexpr (mode == intern_mode::lookup)
-        return nullptr;
     if (3 * m_set_size >= 2 * m_set.size()) {
         grow_set();
         i = h & m_set_mask;
@@ -365,17 +363,6 @@ lean_object * sharecommon_quick_fn::intern(lean_object * a) {
     return a;
 }
 
-// Keep the optional structural lookup out of the pointer cache fast path.
-__attribute__((noinline))
-lean_object * sharecommon_quick_fn::lookup_shared(lean_object * a) {
-    lean_object * result = intern<intern_mode::lookup>(a);
-    if (result) {
-        lean_assert(lean_is_st(result));
-        inc_st(result);
-    }
-    return result;
-}
-
 lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
     if (!lean_is_exclusive(a)) {
         // We only check the cache if `a` is a shared object
@@ -388,8 +375,6 @@ lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
             inc_st(it->second);
             return it->second;
         }
-        if (m_check_set)
-            return lookup_shared(a);
     }
     return nullptr;
 }

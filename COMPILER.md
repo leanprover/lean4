@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**36,109,835,491,854 user-space instructions** for a clean Mathlib build at `8ea4144d29`, down 24.57% from the original 47.87T measurement. Going below 30T needs another **6,109,835,491,855 instructions** (16.92%). The earlier 35T stretch goal needs a further 3.07%.
+**36,037,573,324,644 user-space instructions** for a clean Mathlib build at `8ea4144d29`, down 24.72% from the original 47.87T measurement. Going below 30T needs another **6,037,573,324,645 instructions** (16.75%). The earlier 35T stretch goal needs a further 2.88%.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, ThinLTO and host-specific CPU flags. The ordinary release at the same commit took **41.73T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 300 and host-specific CPU flags. The ordinary release at the same commit took **41.73T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -23,11 +23,12 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
 | Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | 37,276,464,452,382 | 45,924,469,353,207 |
 | Combined compiler with profile feedback and ThinLTO `8ea4144d29` | 36,430,073,823,353 | 47,712,268,720,127 |
-| Same build with local profile paths remapped | **36,109,835,491,854** | **44,885,088,904,650** |
+| Same build with local profile paths remapped | 36,109,835,491,854 | 44,885,088,904,650 |
+| With remapping and a ThinLTO import limit of 300 | **36,037,573,324,644** | **45,745,154,124,139** |
 
-Before remapping paths, with the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler including the remapping saved 5,622,995,017,469 (13.47%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+Before remapping paths, with the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler including the remapping and higher import limit saved 5,695,257,184,679 (13.65%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
-I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** All 5,440 tests passed on the 36.43T compiler, including runtime verification and the three heartbeat tests that failed at `79da8cfcb9`. The same 5,440 tests also passed on the 36.11T compiler.
+I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** All 5,440 tests passed on the 36.43T compiler, including runtime verification and the three heartbeat tests that failed at `79da8cfcb9`. The same 5,440 tests also passed on both the 36.11T and 36.04T compilers.
 
 ## Measurement
 
@@ -307,7 +308,8 @@ flags="-march=native -fno-semantic-interposition"
   flags="$flags -fprofile-use=$profile/tuned.profdata"
   cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
     "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags" "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags" \
-    -DSTAGE1_LEAN_LTO=ON -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=16
+    -DSTAGE1_LEAN_LTO=ON \
+    -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=16,-mllvm,-import-instr-limit=300
   make -j$(nproc) -C build/release
 )
 export LEAN_SYSROOT="$tuned/build/release/stage1"
@@ -678,3 +680,7 @@ All 11 selected tests passed. The 96-module counts fell to 480,806,287,379 and 4
 ### Transferring fields at nonzero offsets
 
 There were 3,287 sites in the generated C for Lean where the program projected a field at a nonzero index, incremented it and released a parent with at most five object fields. I extended the emitter to transfer consecutive fields starting at any index and drop the rest in order. It passed 632 tests. On 96 modules this took 481,868,645,803 and 482,069,482,903, above the same control. Four C files changed and all `.ilean` files matched. I left out the extension.
+
+### ThinLTO import limit
+
+I kept the compiler, training data and profile remapping from the 36.11T build and increased LLVM's function import instruction limit to 300. The 96-module counts were 417,933,568,931 and 417,972,524,360 (−0.21%). The clean build saved 72,262,167,210 user instructions (0.20%). The total including the kernel rose by 860,065,219,489. All 18,477 jobs completed and the output hashes for C, IR, IR signatures and `.ilean` files matched across all 8,797 Mathlib modules. The five LLVM profile warnings about separate `main` functions were unchanged. To reproduce the previous build, omit `,-mllvm,-import-instr-limit=300` from the recipe.

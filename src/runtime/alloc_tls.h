@@ -34,6 +34,11 @@ extern "C" {
 typedef struct lean_runtime_tls {
     uint64_t heartbeat;
     struct mi_theap_s * mi_theap_default;
+#ifdef LEAN_MIMALLOC
+    // One spare per aligned constructor size up to 32 bytes.
+    void * spare_ctor[5];
+    bool keep_spares;
+#endif
 } lean_runtime_tls;
 #ifdef _MSC_VER
 extern __declspec(thread) lean_runtime_tls lean_g_tls;

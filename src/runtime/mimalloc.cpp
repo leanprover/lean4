@@ -20,6 +20,7 @@ compiled Lean code reaches the allocator, including the heartbeat update, with a
 #include <lean/lean.h>
 #include "runtime/alloc.h"
 #include "runtime/debug.h"
+#include "runtime/thread.h"
 
 /* The initial cache value is mimalloc's read-only empty theap — the same sentinel mimalloc uses
    for its own default-theap thread-local: its free-page lookup always misses, routing allocations
@@ -27,13 +28,41 @@ compiled Lean code reaches the allocator, including the heartbeat update, with a
    an initialization check while threads that skip `lean_mi_theap_cache_init` stay correct. The
    sentinel is internal to mimalloc but part of this translation unit. */
 #ifdef _MSC_VER
-extern "C" __declspec(thread) lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty };
+extern "C" __declspec(thread) lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty, {}, false };
 #else
-extern "C" __thread lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty };
+extern "C" __thread lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty, {}, false };
 #endif
+
+static void flush_ctor_spares(void *) {
+    lean_g_tls.keep_spares = false;
+    for (auto & p : lean_g_tls.spare_ctor) {
+        if (p) mi_free(p);
+        p = nullptr;
+    }
+}
 
 extern "C" void lean_mi_theap_cache_init(void) {
     lean_g_tls.mi_theap_default = mi_theap_get_default();
+    // Threads that never register a finalizer still release all their objects immediately.
+    if (!MI_TRACK_ENABLED && !lean_g_tls.keep_spares) {
+        lean::register_thread_finalizer(flush_ctor_spares, nullptr);
+        lean_g_tls.keep_spares = true;
+    }
+}
+
+extern "C" LEAN_EXPORT void lean_release_ctor(lean_object *o) {
+    unsigned sz = lean_small_object_size(o);
+    // Constructors carry the aligned size set by lean_alloc_ctor_memory or init_small_ctor.
+    lean_assert(sz % LEAN_OBJECT_SIZE_DELTA == 0);
+    LEAN_ASSUME(sz % LEAN_OBJECT_SIZE_DELTA == 0);
+    if (sz <= 4 * LEAN_OBJECT_SIZE_DELTA && lean_g_tls.keep_spares) {
+        void *& p = lean_g_tls.spare_ctor[sz / LEAN_OBJECT_SIZE_DELTA];
+        if (!p) {
+            p = o;
+            return;
+        }
+    }
+    mi_free_csize_nonnull(o, sz);
 }
 
 static inline mi_theap_t * prepare_small_alloc(size_t sz) {
@@ -61,22 +90,20 @@ extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_co
     return o;
 }
 
-static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header) {
-    size_t sz = header.size;
-    lean_object * o = alloc_small(theap, sz);
+static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header header) {
     *o = { 1, header.size, header.num_objs, header.tag };
     return o;
 }
 
-static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header, lean_obj_arg x) {
-    lean_object * o = alloc_small_ctor(theap, header);
+static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header header, lean_obj_arg x) {
+    init_small_ctor(o, header);
     lean_ctor_set(o, 0, x);
     return o;
 }
 
-static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header,
+static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header header,
                                             lean_obj_arg x, lean_obj_arg y) {
-    lean_object * o = alloc_small_ctor(theap, header, x);
+    init_small_ctor(o, header, x);
     lean_ctor_set(o, 1, y);
     return o;
 }
@@ -86,15 +113,15 @@ struct app_fields {
     lean_obj_arg arg;
 };
 
-static inline lean_object * alloc_small_ctor(mi_theap_t * theap, lean_ctor_header header, app_fields fields) {
-    lean_object * o = alloc_small_ctor(theap, header);
+static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header header, app_fields fields) {
+    init_small_ctor(o, header);
     lean_init_expr_app(o, fields.fn, fields.arg);
     return o;
 }
 
 template<typename... Fields>
 static mi_decl_noinline lean_object * alloc_small_ctor_slow(Fields... fields, lean_ctor_header header, mi_theap_t * theap) {
-    return alloc_small_ctor(theap, header, fields...);
+    return init_small_ctor(alloc_small(theap, header.size), header, fields...);
 }
 
 template<typename... Fields>
@@ -102,12 +129,20 @@ static inline lean_object * alloc_ctor_core(lean_ctor_header header, Fields... f
     // Pass fields first so they stay in their incoming registers up to the refill tail call.
     size_t sz = header.size;
     mi_theap_t * theap = prepare_small_alloc(sz);
+    if (sz <= 4 * LEAN_OBJECT_SIZE_DELTA) {
+        auto & p = lean_g_tls.spare_ctor[sz / LEAN_OBJECT_SIZE_DELTA];
+        if (p) {
+            auto * o = static_cast<lean_object *>(p);
+            p = nullptr;
+            return init_small_ctor(o, header, fields...);
+        }
+    }
     // Mirror mi_theap_malloc_small's page lookup so Clang can tail-call the refill path
     // without saving the header on every allocation. Both paths use the same allocator,
     // so a change to mimalloc's lookup can only affect this optimization.
     auto * page = mi_theap_get_free_small_page(theap, sz + MI_PADDING_SIZE, false);
     if (LEAN_UNLIKELY(page->free == nullptr)) return alloc_small_ctor_slow<Fields...>(fields..., header, theap);
-    return alloc_small_ctor(theap, header, fields...);
+    return init_small_ctor(alloc_small(theap, header.size), header, fields...);
 }
 
 extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header) {

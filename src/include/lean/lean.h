@@ -818,9 +818,15 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
     }
 }
 
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+LEAN_EXPORT void lean_release_ctor(lean_object *o);
+#endif
+
 /* Release an unqueued constructor whose fields have already been consumed. */
 static inline void lean_free_ctor(lean_object * o) {
-#ifdef LEAN_MIMALLOC
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+    lean_release_ctor(o);
+#elif defined(LEAN_MIMALLOC)
     mi_free_csize_nonnull(o, lean_small_object_size(o));
 #else
     lean_free_small_object(o);

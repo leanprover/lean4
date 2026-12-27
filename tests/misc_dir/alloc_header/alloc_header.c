@@ -80,8 +80,59 @@ static int check_fixed(lean_object *(*alloc)(void), unsigned tag, unsigned field
     return 0;
 }
 
+/* Alternate layouts of the same size and keep one live object across releases. */
+static int check_recycled(void) {
+    lean_object *keep = lean_mk_ctor_0_1_0(lean_box(42));
+    size_t before = heartbeats();
+    for (unsigned i = 0; i < 10000; ++i) {
+        lean_object *one = lean_mk_ctor_1_1_0(lean_box(i));
+        CHECK(one != keep && lean_ctor_get(one, 0) == lean_box(i));
+        lean_dec_ref_known(one, 1);
+        CHECK(check_ctor(5, 0, 1) == 0);
+        lean_object *two = lean_mk_ctor_0_2_0(lean_box(i), lean_box(23));
+        CHECK(lean_ctor_get(two, 0) == lean_box(i));
+        lean_dec_ref_known(two, 2);
+        CHECK(check_ctor(7, 1, 1) == 0);
+    }
+    CHECK(heartbeats() == before + 40000);
+    CHECK(lean_ctor_get(keep, 0) == lean_box(42));
+    lean_dec_ref_known(keep, 1);
+    return 0;
+}
+
+#if defined(__unix__) && !defined(__EMSCRIPTEN__)
+#include <pthread.h>
+void lean_initialize_thread(void);
+void lean_finalize_thread(void);
+
+static void *check_thread(void *arg) {
+    for (int i = 0; i < 3; ++i) {
+        lean_initialize_thread();
+        int failed = check_recycled();
+        lean_finalize_thread();
+        if (failed) return arg;
+    }
+    return NULL;
+}
+
+static int check_threads(void) {
+    pthread_t threads[4];
+    for (int i = 0; i < 4; ++i)
+        CHECK(pthread_create(&threads[i], NULL, check_thread, &threads[i]) == 0);
+    for (int i = 0; i < 4; ++i) {
+        void *result;
+        CHECK(pthread_join(threads[i], &result) == 0 && !result);
+    }
+    return 0;
+}
+#endif
+
 int main(void) {
     lean_initialize_runtime_module();
+    CHECK(check_recycled() == 0);
+#if defined(__unix__) && !defined(__EMSCRIPTEN__)
+    CHECK(check_threads() == 0);
+#endif
     CHECK(check_refills() == 0);
     CHECK(check_fixed(lean_alloc_ctor_0_1_0, 0, 1, 0) == 0);
     CHECK(check_fixed(lean_alloc_ctor_1_1_0, 1, 1, 0) == 0);

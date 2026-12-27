@@ -318,6 +318,14 @@
       default →
         inc x_1;
         ret x_1
+    def getAppFn._borrowed.0 (x_1 : @& tobj) : tobj :=
+      case x_1 : tobj of
+      Exp.app._impl →
+        let x_2 : tobj := proj[0] x_1;
+        let x_3 : tobj := getAppFn._borrowed.0 x_2;
+        ret x_3
+      default →
+        ret x_1
     def getAppFn._boxed (x_1 : tobj) : tobj :=
       let x_2 : tobj := getAppFn x_1;
       dec x_1;

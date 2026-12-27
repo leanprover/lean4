@@ -666,6 +666,11 @@ extern "C" LEAN_EXPORT obj_res lean_enable_shared_process() {
     return box(0);
 }
 
+extern "C" LEAN_EXPORT void lean_shared_region_cache_counts(size_t * hits, size_t * misses) {
+    *hits = g_region_cache_hits.load();
+    *misses = g_region_cache_misses.load();
+}
+
 /* Returns `(hits, misses)` of the shared region cache as a boxed pair of `Nat`s. */
 extern "C" LEAN_EXPORT obj_res lean_shared_region_cache_stats() {
     object * r = lean_alloc_ctor(0, 2, 0);

@@ -8,7 +8,7 @@ module
 prelude
 public import Lake.Util.Log
 import Lake.Util.Proc
-import Lake.Build.LeanWorker
+import Lake.Build.BuildSession
 import Lake.Util.FilePath
 import Lake.Util.IO
 import Lake.Util.Url
@@ -69,30 +69,17 @@ public def compileLeanModule
   args := args ++ #["--setup", setupFile.toString]
   args := args.push "--json"
   withLogErrorPos do
-  -- PROTOTYPE (shared build process): with `LAKE_LEAN_WORKER` set, all module builds are requests
-  -- to a few `lean --build-worker` processes.
-  let out ←
-    if let some numWorkers ← IO.getEnv "LAKE_LEAN_WORKER" then
-      logVerbose s!"lean build worker request: {args}"
-      -- `LAKE_LEAN_WORKER` is the number of workers, `LAKE_LEAN_WORKER_THREADS` the size of the
-      -- thread pool of each
-      let numWorkers := numWorkers.toNat?.getD 1 |>.max 1
-      let workerArgs := match (← IO.getEnv "LAKE_LEAN_WORKER_THREADS") with
-        | some n => #[s!"--threads={n}"]
-        | none => #[]
-      let act := do
-        (← getLeanWorker lean leanPath.toString numWorkers workerArgs).request args
-      match (← act.toBaseIO) with
-      | .ok out => pure out
-      | .error err => error s!"failed to execute '{lean}' in a build worker: {err}"
-    else
-      rawProc {
-        args
-        cmd := lean.toString
-        env := #[
-          ("LEAN_PATH", leanPath.toString)
-        ]
-      }
+  -- PROTOTYPE (shared build process): the build steps of one Lake process form a build session
+  let sessionEnv ← match (← getBuildSessionEnv.toBaseIO) with
+    | .ok env => pure env
+    | .error err => error s!"failed to create a build session: {err}"
+  let out ← rawProc {
+    args
+    cmd := lean.toString
+    env := #[
+      ("LEAN_PATH", some leanPath.toString)
+    ] ++ sessionEnv
+  }
   let outLogPos ← getLogPos
   unless out.stdout.isEmpty do
     let txt ← out.stdout.split '\n' |>.foldM (init := "") fun (txt : String) ln => do

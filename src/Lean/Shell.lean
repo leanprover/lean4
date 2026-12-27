@@ -241,6 +241,8 @@ structure ShellOptions where
   incrSaveFileName? : Option System.FilePath := none
   incrLoadFileName? : Option System.FilePath := none
   incrHeaderSaveFileName? : Option System.FilePath := none
+  /-- PROTOTYPE (shared build process): the socket a build worker serves, if not standard input. -/
+  buildWorkerSocket? : Option String := none
 
 @[export lean_shell_options_mk]
 def mkShellOptions (_ : Unit) : ShellOptions := {}
@@ -395,8 +397,8 @@ def ShellOptions.process (opts : ShellOptions)
     return {opts with component := .watchdog}
   | 'W' => -- `--worker`
     return {opts with component := .worker}
-  | 'K' => -- `--build-worker`
-    return {opts with component := .buildWorker}
+  | 'K' => -- `--build-worker[=socket]`
+    return {opts with component := .buildWorker, buildWorkerSocket? := optArg?}
   | 'P' => -- `--profile`
     return {opts with leanOpts := profiler.set opts.leanOpts true}
   | 'B' => -- `--debug=tag`
@@ -682,7 +684,51 @@ def runBuildWorkerRequest (args : Array String) : IO UInt32 := do
       IO.eprintln s!"error: {e}"
       return 1
 
-partial def buildWorkerMain (_opts : ShellOptions) : IO UInt32 := do
+@[extern "lean_build_worker_listen"]
+opaque buildWorkerListen (sock : @& String) : IO UInt32
+
+@[extern "lean_build_worker_accept"]
+opaque buildWorkerAccept (listenFd : UInt32) : IO UInt32
+
+@[extern "lean_build_worker_recv"]
+opaque buildWorkerRecv (fd : UInt32) : IO (Array String)
+
+@[extern "lean_build_worker_send"]
+opaque buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : IO Unit
+
+/--
+Serves the `lean` processes of a build session on the socket `sock`; see `run_in_build_session`
+in `shell.cpp`. Each connection carries one command line. The process exits when the session ends.
+-/
+partial def buildSessionWorkerMain (sock : String) : IO UInt32 := do
+  unsafe enableSharedProcess
+  let cwd ← IO.currentDir
+  let listenFd ← buildWorkerListen sock
+  repeat
+    let fd ← buildWorkerAccept listenFd
+    -- Each request gets its own thread: it mostly waits for elaboration tasks, and its
+    -- standard streams are thread-local.
+    discard <| IO.asTask (prio := .dedicated) do
+      let bOut ← IO.mkRef {}
+      let bErr ← IO.mkRef {}
+      try
+        let req ← buildWorkerRecv fd
+        -- Paths in the request are relative to the working directory of the client.
+        if req[0]? != some cwd.toString then
+          buildWorkerSend fd 1 0 .empty .empty
+        else
+          let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
+            runBuildWorkerRequest (req.extract 1 req.size)
+          buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
+      catch e =>
+        -- decline, so that the client does the work itself
+        IO.eprintln s!"build worker: {e}"
+        buildWorkerSend fd 1 0 .empty .empty
+  return 0
+
+partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
+  if let some sock := opts.buildWorkerSocket? then
+    return ← buildSessionWorkerMain sock
   unsafe enableSharedProcess
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout

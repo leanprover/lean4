@@ -183,7 +183,7 @@ static struct option g_long_options[] = {
     {"tstack",       required_argument, 0, 's'},
     {"server",       no_argument,       0, 'S'},
     {"worker",       no_argument,       0, 'W'},
-    {"build-worker", no_argument,       0, 'K'},
+    {"build-worker", optional_argument, 0, 'K'},
 #endif
     {"plugin",       required_argument, 0, 'p'},
     {"load-dynlib",  required_argument, 0, 'l'},
@@ -283,6 +283,301 @@ static void report_task_get_blocked_time(std::chrono::nanoseconds d) {
     }
 }
 
+namespace lean {
+/* PROTOTYPE (shared build process): build sessions.
+
+   A build tool that promises that no existing `.olean` file changes for some time sets
+   `LEAN_BUILD_SESSION=<dir>` for the `lean` processes of the build and holds an exclusive lock on
+   `<dir>/session.lock` for that time. A `lean` process that sees the variable forwards its
+   command line to a long-lived `lean --build-worker=<dir>/w<i>.sock` process of the session,
+   which it starts if needed, and relays the result. If anything goes wrong, or the worker
+   declines, the process continues as a regular `lean` process. `LEAN_BUILD_WORKERS` is the
+   number of workers of a session. A worker exits when the lock is released.
+
+   Request: cwd and arguments as length-prefixed strings after a count.
+   Response: status (0 done, 1 declined), exit code, stdout, stderr. */
+#if !defined(LEAN_WINDOWS) && !defined(LEAN_EMSCRIPTEN)
+}
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/file.h>
+#include <sys/wait.h>
+#include <fcntl.h>
+#include <thread>
+namespace lean {
+static bool write_all(int fd, void const * buf, size_t n) {
+    char const * p = static_cast<char const *>(buf);
+    while (n > 0) {
+        ssize_t r = write(fd, p, n);
+        if (r < 0) { if (errno == EINTR) continue; return false; }
+        p += r; n -= r;
+    }
+    return true;
+}
+
+static bool read_all(int fd, void * buf, size_t n) {
+    char * p = static_cast<char *>(buf);
+    while (n > 0) {
+        ssize_t r = read(fd, p, n);
+        if (r < 0) { if (errno == EINTR) continue; return false; }
+        if (r == 0) return false;
+        p += r; n -= r;
+    }
+    return true;
+}
+
+static bool write_u32(int fd, uint32_t v) { return write_all(fd, &v, sizeof(v)); }
+static bool read_u32(int fd, uint32_t & v) { return read_all(fd, &v, sizeof(v)); }
+static bool write_str(int fd, char const * s, size_t n) {
+    return write_u32(fd, static_cast<uint32_t>(n)) && write_all(fd, s, n);
+}
+static bool read_str(int fd, std::string & s) {
+    uint32_t n;
+    if (!read_u32(fd, n)) return false;
+    s.resize(n);
+    return n == 0 || read_all(fd, &s[0], n);
+}
+
+/* Test-only transport for environments without Unix sockets, such as some sandboxes: with
+   `LEAN_BUILD_SESSION_TCP` set, a worker listens on a loopback port and the socket path is a
+   regular file that holds the port. Any local user can connect to such a port. */
+static bool build_session_tcp() {
+    char const * v = getenv("LEAN_BUILD_SESSION_TCP");
+    return v && *v;
+}
+
+static int connect_unix(std::string const & path) {
+    if (build_session_tcp()) {
+        FILE * f = fopen(path.c_str(), "r");
+        if (!f) return -1;
+        int port = 0;
+        int n = fscanf(f, "%d", &port);
+        fclose(f);
+        if (n != 1) return -1;
+        int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+        if (fd < 0) return -1;
+        struct sockaddr_in addr;
+        memset(&addr, 0, sizeof(addr));
+        addr.sin_family = AF_INET;
+        addr.sin_port = htons(static_cast<uint16_t>(port));
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (connect(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
+            close(fd);
+            return -1;
+        }
+        return fd;
+    }
+    struct sockaddr_un addr;
+    if (path.size() >= sizeof(addr.sun_path)) return -1;
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    strcpy(addr.sun_path, path.c_str());
+    if (connect(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+/* Connects to the worker at `sock`, starting it first if it does not run. */
+static int connect_or_spawn_build_worker(std::string const & sock) {
+    int fd = connect_unix(sock);
+    if (fd >= 0) return fd;
+    // one client starts the worker; the others wait here
+    int lock_fd = open((sock + ".lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (lock_fd < 0) return -1;
+    if (flock(lock_fd, LOCK_EX) != 0) { close(lock_fd); return -1; }
+    fd = connect_unix(sock);
+    if (fd < 0) {
+        unlink(sock.c_str());
+        pid_t pid = fork();
+        if (pid == 0) {
+            // The worker outlives this client. `lock_fd` is closed on exec.
+            setsid();
+            int null_fd = open("/dev/null", O_RDONLY);
+            int log_fd = open((sock + ".log").c_str(), O_CREAT | O_WRONLY | O_APPEND, 0600);
+            if (null_fd >= 0) dup2(null_fd, 0);
+            if (log_fd >= 0) { dup2(log_fd, 1); dup2(log_fd, 2); }
+            // In particular, the worker must not inherit the session lock of the build tool.
+            for (int i = 3; i < 4096; i++) close(i);
+            std::string arg = "--build-worker=" + sock;
+            char * const args[] = { const_cast<char *>("lean"), const_cast<char *>(arg.c_str()), nullptr };
+            char exe[4096];
+            ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+            if (n <= 0) _exit(127);
+            exe[n] = 0;
+            execv(exe, args);
+            _exit(127);
+        }
+        if (pid > 0) {
+            // wait until the worker listens, which takes as long as its initialization
+            for (unsigned i = 0; i < 4000 && fd < 0; i++) {
+                usleep(2500);
+                fd = connect_unix(sock);
+                int status;
+                if (fd < 0 && waitpid(pid, &status, WNOHANG) == pid) break;
+            }
+        }
+    }
+    flock(lock_fd, LOCK_UN);
+    close(lock_fd);
+    return fd;
+}
+
+/* Runs this command line in a worker of the build session, if there is one and it accepts the
+   request. Returns false if this process has to do the work itself. Must not have written any
+   output in that case. */
+static bool run_in_build_session(int argc, char ** argv, int & rc) {
+    char const * dir = getenv("LEAN_BUILD_SESSION");
+    if (!dir || !*dir || argc < 2) return false;
+    // only elaborations of a file from disk
+    static char const * const unsupported_long[] = {
+        "--server", "--worker", "--build-worker", "--run", "--stdin", "--deps", "--src-deps",
+        "--version", "--help", "--githash", "--short-version", "--features", "--print-",
+        "--incr-", "--plugin", "--load-dynlib", "--threads", "--tstack", "--memory", "--timeout",
+        "--profile", "--stats", "--debug", "--exitOnPanic"
+    };
+    static char const * unsupported_short = "vhgVfrIdjsMTPapleYZHBON";
+    uint64_t h = 1469598103934665603ULL;
+    for (int i = 1; i < argc; i++) {
+        char const * arg = argv[i];
+        if (arg[0] == '-' && arg[1] == '-') {
+            for (char const * u : unsupported_long)
+                if (strncmp(arg, u, strlen(u)) == 0)
+                    return false;
+        } else if (arg[0] == '-' && arg[1] != 0 && strchr(unsupported_short, arg[1])) {
+            return false;
+        }
+        for (char const * c = arg; *c; c++) { h ^= static_cast<unsigned char>(*c); h *= 1099511628211ULL; }
+    }
+    unsigned num_workers = 1;
+    if (char const * n = getenv("LEAN_BUILD_WORKERS")) {
+        int v = atoi(n);
+        if (v > 1) num_workers = v;
+    }
+    std::string sock = std::string(dir) + "/w" + std::to_string(h % num_workers) + ".sock";
+    int fd = connect_or_spawn_build_worker(sock);
+    if (fd < 0) return false;
+    char cwd[4096];
+    bool ok = getcwd(cwd, sizeof(cwd)) != nullptr
+        && write_u32(fd, static_cast<uint32_t>(argc))
+        && write_str(fd, cwd, strlen(cwd));
+    for (int i = 1; ok && i < argc; i++)
+        ok = write_str(fd, argv[i], strlen(argv[i]));
+    uint32_t status = 1, code = 1;
+    std::string out, err;
+    ok = ok && read_u32(fd, status) && read_u32(fd, code) && read_str(fd, out) && read_str(fd, err);
+    close(fd);
+    if (!ok || status != 0) return false;
+    write_all(1, out.data(), out.size());
+    write_all(2, err.data(), err.size());
+    rc = static_cast<int>(code);
+    return true;
+}
+
+extern "C" void lean_shared_region_cache_counts(size_t * hits, size_t * misses);
+
+/* buildWorkerListen (sock : @& String) : IO UInt32
+   Listens on `sock` and exits the process once the session lock next to it is released. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
+    std::string sock(lean_string_cstr(osock));
+    int fd;
+    if (build_session_tcp()) {
+        struct sockaddr_in addr;
+        socklen_t len = sizeof(addr);
+        fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+        memset(&addr, 0, sizeof(addr));
+        addr.sin_family = AF_INET;
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (fd < 0 || bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || listen(fd, 512) != 0
+            || getsockname(fd, reinterpret_cast<struct sockaddr *>(&addr), &len) != 0)
+            return io_result_mk_error((sstream() << "build worker: cannot listen on a loopback port: " << strerror(errno)).str());
+        // clients must only see the complete file
+        std::string tmp = sock + ".tmp";
+        FILE * f = fopen(tmp.c_str(), "w");
+        if (!f) return io_result_mk_error("build worker: cannot write the port file");
+        fprintf(f, "%d\n", static_cast<int>(ntohs(addr.sin_port)));
+        fclose(f);
+        rename(tmp.c_str(), sock.c_str());
+    } else {
+        struct sockaddr_un addr;
+        if (sock.size() >= sizeof(addr.sun_path))
+            return io_result_mk_error("build worker: socket path too long");
+        fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+        memset(&addr, 0, sizeof(addr));
+        addr.sun_family = AF_UNIX;
+        strcpy(addr.sun_path, sock.c_str());
+        if (fd < 0 || bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || listen(fd, 512) != 0)
+            return io_result_mk_error((sstream() << "build worker: cannot listen on '" << sock << "': " << strerror(errno)).str());
+    }
+    std::string dir = sock.substr(0, sock.find_last_of('/'));
+    std::thread([=]() {
+        int lock_fd = open((dir + "/session.lock").c_str(), O_RDONLY | O_CLOEXEC);
+        // The build tool holds the lock exclusively; if the file is gone, so is the session.
+        if (lock_fd >= 0) {
+            while (flock(lock_fd, LOCK_SH) != 0 && errno == EINTR) {}
+        }
+        size_t hits = 0, misses = 0;
+        lean_shared_region_cache_counts(&hits, &misses);
+        fprintf(stderr, "build worker: session ended; region cache hits %zu, misses %zu\n", hits, misses);
+        unlink(sock.c_str());
+        _exit(0);
+    }).detach();
+    return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));
+}
+
+/* buildWorkerAccept (listenFd : UInt32) : IO UInt32 */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
+    while (true) {
+        int fd = accept4(static_cast<int>(listen_fd), nullptr, nullptr, SOCK_CLOEXEC);
+        if (fd >= 0) return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));
+        if (errno != EINTR && errno != ECONNABORTED)
+            return io_result_mk_error((sstream() << "build worker: accept failed: " << strerror(errno)).str());
+    }
+}
+
+/* buildWorkerRecv (fd : UInt32) : IO (Array String)
+   Returns the working directory of the client followed by its arguments. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t fd) {
+    uint32_t n;
+    if (!read_u32(static_cast<int>(fd), n) || n > 100000)
+        return io_result_mk_error("build worker: invalid request");
+    object * arr = lean_alloc_array(0, n);
+    for (uint32_t i = 0; i < n; i++) {
+        std::string s;
+        if (!read_str(static_cast<int>(fd), s)) {
+            lean_dec(arr);
+            return io_result_mk_error("build worker: truncated request");
+        }
+        arr = lean_array_push(arr, lean_mk_string_from_bytes(s.data(), s.size()));
+    }
+    return lean_io_result_mk_ok(arr);
+}
+
+/* buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : IO Unit
+   Sends the response and closes the connection. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t fd, uint32_t status, uint32_t code, b_obj_arg out, b_obj_arg err) {
+    int f = static_cast<int>(fd);
+    bool ok = write_u32(f, status) && write_u32(f, code)
+        && write_str(f, reinterpret_cast<char const *>(lean_sarray_cptr(out)), lean_sarray_size(out))
+        && write_str(f, reinterpret_cast<char const *>(lean_sarray_cptr(err)), lean_sarray_size(err));
+    close(f);
+    (void)ok; // the client has gone away
+    return lean_io_result_mk_ok(lean_box(0));
+}
+#else
+static bool run_in_build_session(int, char **, int &) { return false; }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t, uint32_t, uint32_t, b_obj_arg, b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
+#endif
+}
+
 extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
 #ifdef LEAN_EMSCRIPTEN
     // When running in command-line mode under Node.js, we make system directories available in the virtual filesystem.
@@ -309,6 +604,12 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
     // see https://github.com/leanprover/lean4/issues/4291
     SetConsoleOutputCP(CP_UTF8);
 #endif
+    {
+        // before any initialization: a client of a build session is as cheap as possible
+        int session_rc;
+        if (lean::run_in_build_session(argc, argv, session_rc))
+            return session_rc;
+    }
     auto init_start = std::chrono::steady_clock::now();
     lean::initializer init;
     second_duration init_time = std::chrono::steady_clock::now() - init_start;

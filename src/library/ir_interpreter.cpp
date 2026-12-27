@@ -600,7 +600,7 @@ class interpreter {
     struct symbol_cache_entry;
     enum class op : uint8_t {
         expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, tail_moves, branch, tag, ret, ret_unit,
-        apply, call, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
+        apply, call, direct_pair, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
         nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
         array_fget, array_fget_borrowed, array_uget, array_uget_borrowed, array_size, array_usize,
@@ -1221,6 +1221,11 @@ private:
         auto & sym = lookup_symbol(expr_fap_fun(e), expr_app_mod(e));
         ins.callee = &sym;
         auto prim = sym.m_native.m_prim;
+        if (prim == prim_kind::none && sym.m_native.m_direct && args.size() == 2 &&
+            ins.a != UINT32_MAX && ins.b != UINT32_MAX) {
+            ins.kind = op::direct_pair;
+            return;
+        }
         if (prim == prim_kind::none && !sym.m_native.m_direct && !sym.m_native.m_addr &&
             decl_tag(sym.m_decl) != decl_kind::Extern && save_operands(code, ins, args)) {
             ins.kind = op::invoke;
@@ -1359,6 +1364,15 @@ private:
                 push_frame(callee.m_decl, top);
                 value v = eval_decl_body(callee.m_decl, &callee);
                 pop_frame(v, decl_type(callee.m_decl));
+                m_arg_stack[bp + i.dst] = v;
+                break;
+            }
+            case op::direct_pair: {
+                auto & callee = *i.callee;
+                auto t = decl_type(callee.m_decl);
+                push_frame(callee.m_decl, m_arg_stack.size());
+                auto v = invoke_pair(callee.m_native.m_direct, t, r[i.a].m_obj, r[i.b].m_obj);
+                pop_frame(v, t);
                 m_arg_stack[bp + i.dst] = v;
                 break;
             }
@@ -1845,6 +1859,15 @@ private:
         return call_symbol(lookup_symbol(fn, mod), fn, args);
     }
 
+    // The unboxed symbol uses the declared return type even on all-object inputs.
+    static value invoke_pair(void * fn, type t, object * x, object * y) {
+        if (t == type::UInt8)
+            return reinterpret_cast<uint8_t (*)(object *, object *)>(fn)(x, y);
+        if (t == type::UInt32)
+            return reinterpret_cast<uint32_t (*)(object *, object *)>(fn)(x, y);
+        return reinterpret_cast<object * (*)(object *, object *)>(fn)(x, y);
+    }
+
     value call_symbol(symbol_cache_entry const & e, name const & fn, array_ref<arg> const & args) {
         size_t old_size = m_arg_stack.size();
         value r;
@@ -1856,14 +1879,7 @@ private:
             object * x = eval_arg(args[0], base).m_obj;
             object * y = eval_arg(args[1], base).m_obj;
             push_frame(e.m_decl, old_size);
-            // The unboxed symbol uses the declared return type even on all-object inputs.
-            void * fn = e.m_native.m_direct;
-            if (t == type::UInt8)
-                r = reinterpret_cast<uint8_t (*)(object *, object *)>(fn)(x, y);
-            else if (t == type::UInt32)
-                r = reinterpret_cast<uint32_t (*)(object *, object *)>(fn)(x, y);
-            else
-                r = reinterpret_cast<object * (*)(object *, object *)>(fn)(x, y);
+            r = invoke_pair(e.m_native.m_direct, t, x, y);
         } else if (e.m_native.m_direct) {
             lean_assert(args.size() == decl_params(e.m_decl).size());
             object ** argv = static_cast<object **>(LEAN_ALLOCA(args.size() * sizeof(object *))); // NOLINT

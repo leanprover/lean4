@@ -20,13 +20,14 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `79da8cfcb9` | 42,475,294,986,279 | 51,994,881,711,945 |
 | Combined compiler, ordinary release `8ea4144d29` | 41,732,830,509,323 | 51,440,009,506,540 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
+| Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
 | Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | 37,276,464,452,382 | 45,924,469,353,207 |
 | Combined compiler with profile feedback and ThinLTO `8ea4144d29` | 36,430,073,823,353 | 47,712,268,720,127 |
 | Same build with local profile paths remapped | 36,109,835,491,854 | 44,885,088,904,650 |
 | With remapping and a ThinLTO import limit of 300 | **36,037,573,324,644** | **45,745,154,124,139** |
 
-Before remapping paths, with the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler including the remapping and higher import limit saved 5,695,257,184,679 (13.65%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+With profile paths remapped and LLVM's default import limit, the source changes saved **5,883,854,599,961 instructions (14.01%)**. Before remapping paths, with the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler including the remapping and higher import limit saved 5,695,257,184,679 (13.65%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
 I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** All 5,440 tests passed on the 36.43T compiler, including runtime verification and the three heartbeat tests that failed at `79da8cfcb9`. The same 5,440 tests also passed on both the 36.11T and 36.04T compilers.
 
@@ -684,3 +685,37 @@ There were 3,287 sites in the generated C for Lean where the program projected a
 ### ThinLTO import limit
 
 I kept the compiler, training data and profile remapping from the 36.11T build and increased LLVM's function import instruction limit to 300. The 96-module counts were 417,933,568,931 and 417,972,524,360 (−0.21%). The clean build saved 72,262,167,210 user instructions (0.20%). The total including the kernel rose by 860,065,219,489. All 18,477 jobs completed and the output hashes for C, IR, IR signatures and `.ilean` files matched across all 8,797 Mathlib modules. The five LLVM profile warnings about separate `main` functions were unchanged. To reproduce the previous build, omit `,-mllvm,-import-instr-limit=300` from the recipe.
+
+### Decode arguments for native binary calls · `ff7f73c3cc`
+
+For an interpreted call to a native function with two object arguments, save both stack indices during decoding. The fast path keeps the usual call frame and dispatches on the declared result type. It applies only to direct calls with both arguments present and leaves specialized primitives alone.
+
+All 87 selected tests passed. The matched 96-module replays fell from 505,001,450,107 and 504,953,385,566 to 504,582,285,373 and 504,693,253,827. On 384 modules the count fell from 1,829,604,717,300 to 1,827,325,329,268 (−0.125%). Every C and `.ilean` file matched on both samples.
+
+### Transferring one field from a pair
+
+When the emitter knows the index of a projected field but lacks the layout of the parent, it can check for a two-field object at runtime. I tested transferring the live field and releasing the other one. A test returning the field twice in a pair initially triggered reset and reuse, so the final test passed it twice to a separate non-inlined function. All 633 selected tests passed. The 96-module counts rose to 482,313,019,119 and 482,193,184,880 (+0.17% against the control through `f8680e5c81`). Twenty-one C files changed and every `.ilean` file matched. I left this out.
+
+### Converting options in C++
+
+Both experiments constructed the C++ payload in place. The first also transferred it out of a unique Lean wrapper. The second kept the ordinary release path. A C++ test covered scalar and object payloads, absent values, borrowed reads and owned reads of both unique and shared wrappers. Each variant eliminated all 384 C++ wrapper copies in that test and passed 39 selected tests.
+
+| Conversion | 96 modules, run 1 | Run 2 | 384 modules |
+| --- | ---: | ---: | ---: |
+| Control | 486,928,188,424 | 486,459,611,096 | 1,765,946,287,611 |
+| In place and transfer | 486,708,230,893 | 486,548,355,760 | 1,766,575,106,706 |
+| In place only | 485,970,264,989 | 485,972,990,127 | 1,766,583,291,389 |
+
+The larger replay reversed the apparent improvement for the second variant. Both were 0.036% above the control. I left both out.
+
+### Matched stock build with remapped profile paths
+
+I applied only the build flag plumbing to `9268a9d916` and remapped 47,649 local function paths in its profile. The clean build fell from 42,599,075,786,612 to 41,993,690,091,815 user instructions (−1.42%). All 18,477 jobs completed with no errors or warnings in the Mathlib build. All 8,797 Mathlib modules and 430 dependency modules were built once using the expected compiler. Every Mathlib C, IR, IR signature and `.ilean` hash matched the earlier tuned stock build. Both stock runs used the default ThinLTO import limit.
+
+### Independent projections during reference reads
+
+I counted 1,025 sequences in Lean's generated C with two projections between the reference read and the increment of a field. The first projection can read a different object. Allowing such projections in the emitter's borrowed-read pattern passed 634 selected tests. The ordinary stage 2 control through `11151cc92e` used 479,392,479,301 and 479,597,667,108 instructions on 96 modules. With the extended pattern it used 479,595,181,050 and 479,684,666,696 (+0.03%). Four C files changed. All `.ilean` files matched. I left this out.
+
+### Inlining module extension lookups
+
+I tried inlining `PersistentEnvExtension.getModuleEntries` so a caller could borrow the imported array while reading it. All 12 focused tests passed. Replaying modules against older imports crashed the IR interpreter, including in `Mathlib.Algebra.Star.Module`. GDB showed an attempted reference count update at a code address. I discarded the replay. Rebuilding that module, `Mathlib.Algebra.Group.Subgroup.Order` and `Mathlib.Data.List.NatAntidiagonal` with fresh imports succeeded (2,316 jobs). This narrows the failure to the mixed build for those examples.

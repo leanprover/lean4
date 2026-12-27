@@ -402,8 +402,18 @@ static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 
     }
     case LeanArray: {
         object ** it  = lean_array_cptr(o);
-        object ** end = it + lean_array_size(o);
-        for (; it != end; ++it) dec(*it, todo);
+        size_t n = lean_array_size(o);
+        object ** end = it + n;
+        if (n % 4 == 0) {
+            for (; it != end; it += 4) {
+                dec(it[0], todo);
+                dec(it[1], todo);
+                dec(it[2], todo);
+                dec(it[3], todo);
+            }
+        } else {
+            for (; it != end; ++it) dec(*it, todo);
+        }
         lean_dealloc(o, lean_array_byte_size(o));
         break;
     }

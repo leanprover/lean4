@@ -73,13 +73,7 @@ return v___x_17_;
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Signal_next___lam__0(lean_object* v_val_18_, lean_object* v_x_19_){
 _start:
 {
-if (lean_obj_tag(v_x_19_) == 0)
-{
-lean_object* v___x_21_; 
-v___x_21_ = lean_box(0);
-return v___x_21_;
-}
-else
+if (!lean_is_scalar(v_x_19_))
 {
 lean_object* v_val_22_; 
 v_val_22_ = lean_ctor_get(v_x_19_, 0);
@@ -103,6 +97,12 @@ v___x_26_ = lean_io_promise_resolve(v_a_25_, v_val_18_);
 return v___x_26_;
 }
 }
+else
+{
+lean_object* v___x_21_; 
+v___x_21_ = lean_box(0);
+return v___x_21_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Signal_next___lam__0___boxed(lean_object* v_val_27_, lean_object* v_x_28_, lean_object* v___y_29_){
@@ -119,7 +119,7 @@ _start:
 {
 lean_object* v___x_33_; 
 v___x_33_ = lean_uv_signal_next(v_signal_31_);
-if (lean_obj_tag(v___x_33_) == 0)
+if (lean_ptr_tag(v___x_33_) == 0)
 {
 lean_object* v_a_34_; lean_object* v___x_36_; uint8_t v_isShared_37_; uint8_t v_isSharedCheck_47_; 
 v_a_34_ = lean_ctor_get(v___x_33_, 0);

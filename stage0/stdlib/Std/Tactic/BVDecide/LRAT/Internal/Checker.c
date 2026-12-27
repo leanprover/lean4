@@ -52,13 +52,7 @@ return v___x_2_;
 LEAN_EXPORT lean_object* l_List_filterMapTR_go___at___00__private_Std_Tactic_BVDecide_LRAT_Internal_Checker_0__Std_Tactic_BVDecide_LRAT_Internal_check_convertClause_spec__0(lean_object* v_a_3_, lean_object* v_a_4_){
 _start:
 {
-if (lean_obj_tag(v_a_3_) == 0)
-{
-lean_object* v___x_5_; 
-v___x_5_ = lean_array_to_list(v_a_4_);
-return v___x_5_;
-}
-else
+if (!lean_is_scalar(v_a_3_))
 {
 lean_object* v_head_6_; lean_object* v_tail_7_; lean_object* v___x_9_; uint8_t v_isShared_10_; uint8_t v_isSharedCheck_33_; 
 v_head_6_ = lean_ctor_get(v_a_3_, 0);
@@ -169,6 +163,12 @@ v_a_4_ = v___x_13_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_5_; 
+v___x_5_ = lean_array_to_list(v_a_4_);
+return v___x_5_;
 }
 }
 }

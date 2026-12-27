@@ -580,11 +580,7 @@ return v_res_152_;
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lake_modOfFilePath_spec__1(lean_object* v_x_153_, lean_object* v_x_154_){
 _start:
 {
-if (lean_obj_tag(v_x_154_) == 0)
-{
-return v_x_153_;
-}
-else
+if (!lean_is_scalar(v_x_154_))
 {
 lean_object* v_head_155_; lean_object* v_tail_156_; lean_object* v___x_157_; 
 v_head_155_ = lean_ctor_get(v_x_154_, 0);
@@ -596,6 +592,10 @@ v___x_157_ = l_Lean_Name_str___override(v_x_153_, v_head_155_);
 v_x_153_ = v___x_157_;
 v_x_154_ = v_tail_156_;
 goto _start;
+}
+else
+{
+return v_x_153_;
 }
 }
 }

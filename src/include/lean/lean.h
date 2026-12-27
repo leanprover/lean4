@@ -547,6 +547,16 @@ Requires `sz` to be a positive multiple of `LEAN_OBJECT_SIZE_DELTA` of at most
 `MI_SMALL_SIZE_MAX`. Initializes `m_cs_sz`.
 */
 LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_core(unsigned sz);
+
+/* Pack the variable part of the header into a single argument. The allocator supplies the
+   initial reference count. The size has the same alignment and bound as for small objects. */
+typedef struct {
+    uint16_t size;
+    uint8_t num_objs;
+    uint8_t tag;
+} lean_ctor_header;
+
+LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header);
 #endif
 
 #ifndef __cplusplus
@@ -576,23 +586,22 @@ static inline lean_object * lean_alloc_small_object(unsigned sz) {
 #endif
 }
 
+#ifdef LEAN_MIMALLOC
+static inline void lean_init_ctor_padding(lean_object * r, unsigned sz, unsigned aligned) {
+    if (aligned > sz) {
+        /* Sharing and compaction compare the full allocation, including padding. */
+        size_t * end = (size_t*)(((char*)r) + aligned);
+        for (unsigned i = 0; i < LEAN_OBJECT_SIZE_DELTA / sizeof(size_t); ++i)
+            *--end = 0;
+    }
+}
+#endif
+
 static inline lean_object * lean_alloc_ctor_memory(unsigned sz) {
 #ifdef LEAN_MIMALLOC
     unsigned sz1 = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
     lean_object* r = lean_alloc_small_object(sz);
-    if (sz1 > sz) {
-        /* Initialize last word.
-           In our runtime `lean_object_byte_size` is always
-           a multiple of the machine word size for constructors.
-
-           By setting the last word to 0, we make sure the sharing
-           maximizer procedures at `maxsharing.cpp` and `compact.cpp` are
-           not affected by uninitialized data at the (sz1 - sz) last bytes.
-           Otherwise, we may mistakenly assume to structurally equal
-           objects are not identical because of this uninitialized memory. */
-        size_t * end = (size_t*)(((char*)r) + sz1);
-        end[-1] = 0;
-    }
+    lean_init_ctor_padding(r, sz, sz1);
     return r;
 #else
     return lean_alloc_small_object(sz);
@@ -622,8 +631,7 @@ void free_sized(void* ptr, size_t);
 
 static inline void lean_free_small_object(lean_object * o) {
 #ifdef LEAN_MIMALLOC
-    // We must NOT use `m_cs_sz` here as it is repurposed for the deletion list; as `mi_free_size`
-    // is no different from `mi_free` at the time of writing, we don't lose anything from that.
+    // Objects queued for deletion can have a worklist link in place of `m_cs_sz`.
     mi_free((void *)o);
 #else
     size_t* ptr = (size_t*)o - 1;
@@ -818,10 +826,19 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
     }
 }
 
+/* Release an unqueued constructor whose fields have already been consumed. */
+static inline void lean_free_ctor(lean_object * o) {
+#ifdef LEAN_MIMALLOC
+    mi_free_csize_nonnull(o, lean_small_object_size(o));
+#else
+    lean_free_small_object(o);
+#endif
+}
+
 static inline void lean_del_object(lean_object * o) {
     if (!lean_is_scalar(o)) {
         assert(lean_is_ctor(o));
-        lean_free_small_object(o);
+        lean_free_ctor(o);
     }
 }
 
@@ -893,7 +910,19 @@ static inline uint8_t * lean_ctor_scalar_cptr(lean_object * o) {
 
 static inline lean_object * lean_alloc_ctor(unsigned tag, unsigned num_objs, unsigned scalar_sz) {
     assert(tag <= LeanMaxCtorTag && num_objs <= LEAN_MAX_CTOR_NUM_OBJS && scalar_sz <= LEAN_MAX_CTOR_SCALARS_SIZE);
-    lean_object * o = lean_alloc_ctor_memory(lean_usize_add_checked(lean_usize_add_checked(sizeof(lean_ctor_object), lean_usize_mul_checked(sizeof(void*), num_objs)), scalar_sz));
+    size_t sz = lean_usize_add_checked(lean_usize_add_checked(sizeof(lean_ctor_object),
+        lean_usize_mul_checked(sizeof(void*), num_objs)), scalar_sz);
+    /* TSan requires the atomic reference count store in lean_set_st_header. */
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+    if (LEAN_LIKELY(sz <= MI_SMALL_SIZE_MAX)) {
+        unsigned aligned = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
+        lean_ctor_header header = { (uint16_t)aligned, (uint8_t)num_objs, (uint8_t)tag };
+        lean_object * o = lean_alloc_small_ctor(header);
+        lean_init_ctor_padding(o, sz, aligned);
+        return o;
+    }
+#endif
+    lean_object * o = lean_alloc_ctor_memory(sz);
     lean_set_st_header(o, tag, num_objs);
     return o;
 }
@@ -909,7 +938,7 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
         for(unsigned i = 0; i < objs; i++) {
             lean_dec(lean_ctor_get(o, i));
         }
-        lean_free_small_object(o);
+        lean_free_ctor(o);
     } else {
         lean_dec_ref(o);
     }
@@ -3732,11 +3761,20 @@ LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);
 static inline size_t lean_ptr_addr(b_lean_obj_arg a) { return (size_t)a; }
 
 /* Name primitives */
-LEAN_EXPORT uint8_t lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2);
+LEAN_EXPORT uint8_t lean_name_eq_cold(b_lean_obj_arg n1, b_lean_obj_arg n2);
 
 static inline uint64_t lean_name_hash_ptr(b_lean_obj_arg n) {
     assert(!lean_is_scalar(n));
     return lean_ctor_get_uint64(n, sizeof(lean_object*)*2);
+}
+
+static inline uint8_t lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) {
+    if (n1 == n2) return true;
+    // The only scalar name is anonymous.
+    if (lean_is_scalar(n1) != lean_is_scalar(n2) ||
+        lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
+        return false;
+    return lean_name_eq_cold(n1, n2);
 }
 
 static inline uint64_t lean_name_hash(b_lean_obj_arg n) {

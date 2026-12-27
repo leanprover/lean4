@@ -384,7 +384,7 @@ return v___x_107_;
 LEAN_EXPORT lean_object* l_Lean_Elab_isAutoBoundImplicitLocalException_x3f(lean_object* v_ex_111_){
 _start:
 {
-if (lean_obj_tag(v_ex_111_) == 1)
+if (lean_ptr_tag(v_ex_111_) == 1)
 {
 lean_object* v_id_112_; lean_object* v_extra_113_; lean_object* v___x_114_; uint8_t v___x_115_; 
 v_id_112_ = lean_ctor_get(v_ex_111_, 0);
@@ -567,7 +567,7 @@ return v___x_177_;
 LEAN_EXPORT uint8_t l_Lean_Elab_isAbortTacticException(lean_object* v_ex_178_){
 _start:
 {
-if (lean_obj_tag(v_ex_178_) == 1)
+if (lean_ptr_tag(v_ex_178_) == 1)
 {
 lean_object* v_id_179_; lean_object* v___x_180_; uint8_t v___x_181_; 
 v_id_179_ = lean_ctor_get(v_ex_178_, 0);
@@ -635,7 +635,7 @@ return v_r_195_;
 LEAN_EXPORT uint8_t l_Lean_Elab_isAbortException(lean_object* v_ex_196_){
 _start:
 {
-if (lean_obj_tag(v_ex_196_) == 1)
+if (lean_ptr_tag(v_ex_196_) == 1)
 {
 lean_object* v_id_197_; uint8_t v___x_198_; 
 v_id_197_ = lean_ctor_get(v_ex_196_, 0);

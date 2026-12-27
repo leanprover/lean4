@@ -311,7 +311,7 @@ return v_res_30_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_waitShutdown___lam__0(lean_object* v_x_31_){
 _start:
 {
-if (lean_obj_tag(v_x_31_) == 0)
+if (lean_ptr_tag(v_x_31_) == 0)
 {
 lean_object* v_a_33_; lean_object* v___x_35_; uint8_t v_isShared_36_; uint8_t v_isSharedCheck_41_; 
 v_a_33_ = lean_ctor_get(v_x_31_, 0);
@@ -386,7 +386,7 @@ v___f_51_ = ((lean_object*)(l_Std_Http_Server_waitShutdown___closed__0));
 v___x_52_ = lean_unsigned_to_nat(0u);
 v___x_53_ = 0;
 v___x_58_ = l_Std_CancellationToken_wait(v_shutdownDone_50_);
-if (lean_obj_tag(v___x_58_) == 0)
+if (lean_ptr_tag(v___x_58_) == 0)
 {
 lean_object* v_a_59_; lean_object* v___x_61_; uint8_t v_isShared_62_; uint8_t v_isSharedCheck_66_; 
 v_a_59_ = lean_ctor_get(v___x_58_, 0);
@@ -504,7 +504,7 @@ return v___x_80_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_shutdownAndWait___lam__1(lean_object* v___f_81_, lean_object* v_shutdownDone_82_, lean_object* v_x_83_){
 _start:
 {
-if (lean_obj_tag(v_x_83_) == 0)
+if (lean_ptr_tag(v_x_83_) == 0)
 {
 lean_object* v___x_85_; 
 lean_dec_ref(v_shutdownDone_82_);
@@ -539,7 +539,7 @@ lean_object* v___x_89_; uint8_t v___x_90_; lean_object* v_val_92_; lean_object* 
 v___x_89_ = lean_unsigned_to_nat(0u);
 v___x_90_ = 0;
 v___x_95_ = l_Std_CancellationToken_wait(v_shutdownDone_82_);
-if (lean_obj_tag(v___x_95_) == 0)
+if (lean_ptr_tag(v___x_95_) == 0)
 {
 lean_object* v_a_96_; lean_object* v___x_98_; 
 v_a_96_ = lean_ctor_get(v___x_95_, 0);
@@ -689,7 +689,7 @@ return v_res_146_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___lam__2(lean_object* v_a_147_, lean_object* v_shutdownDone_148_, lean_object* v_x_149_){
 _start:
 {
-if (lean_obj_tag(v_x_149_) == 0)
+if (lean_ptr_tag(v_x_149_) == 0)
 {
 lean_object* v_a_153_; lean_object* v___x_155_; uint8_t v_isShared_156_; uint8_t v_isSharedCheck_161_; 
 lean_dec_ref(v_shutdownDone_148_);
@@ -826,7 +826,7 @@ return v_res_180_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___lam__3(lean_object* v_context_181_, lean_object* v_shutdownDone_182_, lean_object* v_x_183_){
 _start:
 {
-if (lean_obj_tag(v_x_183_) == 0)
+if (lean_ptr_tag(v_x_183_) == 0)
 {
 lean_object* v_a_185_; lean_object* v___x_187_; uint8_t v_isShared_188_; uint8_t v_isSharedCheck_193_; 
 lean_dec_ref(v_shutdownDone_182_);
@@ -989,7 +989,7 @@ return v_res_243_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___lam__6(lean_object* v___x_244_, lean_object* v___f_245_, lean_object* v___f_246_, lean_object* v___f_247_, lean_object* v___f_248_, lean_object* v_activeConnections_249_, lean_object* v_____r_250_, lean_object* v___y_251_){
 _start:
 {
-lean_object* v___x_253_; lean_object* v___x_1941__overap_254_; lean_object* v___x_255_; 
+lean_object* v___x_253_; lean_object* v___x_1817__overap_254_; lean_object* v___x_255_; 
 lean_inc_ref(v___x_244_);
 v___x_253_ = lean_alloc_closure((void*)(l_ReaderT_bind___boxed), 8, 7);
 lean_closure_set(v___x_253_, 0, lean_box(0));
@@ -999,9 +999,9 @@ lean_closure_set(v___x_253_, 3, lean_box(0));
 lean_closure_set(v___x_253_, 4, lean_box(0));
 lean_closure_set(v___x_253_, 5, v___f_245_);
 lean_closure_set(v___x_253_, 6, v___f_246_);
-v___x_1941__overap_254_ = l_Std_Mutex_atomically___redArg(v___x_244_, v___f_247_, v___f_248_, v_activeConnections_249_, v___x_253_);
+v___x_1817__overap_254_ = l_Std_Mutex_atomically___redArg(v___x_244_, v___f_247_, v___f_248_, v_activeConnections_249_, v___x_253_);
 lean_inc_ref(v___y_251_);
-v___x_255_ = lean_apply_2(v___x_1941__overap_254_, v___y_251_, lean_box(0));
+v___x_255_ = lean_apply_2(v___x_1817__overap_254_, v___y_251_, lean_box(0));
 return v___x_255_;
 }
 }
@@ -1017,7 +1017,7 @@ return v_res_265_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___lam__7(lean_object* v___f_266_, lean_object* v_a_267_, lean_object* v_x_268_){
 _start:
 {
-if (lean_obj_tag(v_x_268_) == 0)
+if (lean_ptr_tag(v_x_268_) == 0)
 {
 lean_object* v___x_270_; 
 lean_dec_ref(v___f_266_);
@@ -1138,7 +1138,7 @@ return v_res_310_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___lam__9(lean_object* v___f_311_, lean_object* v_action_312_, lean_object* v_a_313_, lean_object* v___f_314_, lean_object* v_x_315_){
 _start:
 {
-if (lean_obj_tag(v_x_315_) == 0)
+if (lean_ptr_tag(v_x_315_) == 0)
 {
 lean_object* v_a_317_; lean_object* v___x_319_; uint8_t v_isShared_320_; uint8_t v_isSharedCheck_325_; 
 lean_dec_ref(v___f_314_);
@@ -1199,7 +1199,7 @@ v___x_328_ = 0;
 lean_inc_ref(v_a_313_);
 v___x_329_ = lean_apply_1(v_action_312_, v_a_313_);
 v___x_330_ = l_Std_Async_EAsync_tryFinally_x27___redArg(v___x_329_, v___f_314_, v___x_327_, v___x_328_);
-if (lean_obj_tag(v___x_330_) == 0)
+if (lean_ptr_tag(v___x_330_) == 0)
 {
 lean_object* v_a_334_; 
 lean_dec_ref(v___x_326_);
@@ -1360,7 +1360,7 @@ return v_res_367_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg(lean_object* v_s_377_, uint8_t v_releaseConnectionPermit_378_, lean_object* v_action_379_, lean_object* v_a_380_){
 _start:
 {
-lean_object* v___x_382_; lean_object* v_context_383_; lean_object* v_activeConnections_384_; lean_object* v_connectionLimit_385_; lean_object* v_shutdownDone_386_; lean_object* v___f_387_; lean_object* v___f_388_; lean_object* v___f_389_; lean_object* v___f_390_; lean_object* v___f_391_; lean_object* v___f_392_; lean_object* v___f_393_; lean_object* v___f_394_; lean_object* v___f_395_; lean_object* v___x_396_; lean_object* v___f_397_; lean_object* v___f_398_; lean_object* v___x_399_; uint8_t v___x_400_; lean_object* v___x_1694__overap_401_; lean_object* v___x_402_; lean_object* v___x_403_; 
+lean_object* v___x_382_; lean_object* v_context_383_; lean_object* v_activeConnections_384_; lean_object* v_connectionLimit_385_; lean_object* v_shutdownDone_386_; lean_object* v___f_387_; lean_object* v___f_388_; lean_object* v___f_389_; lean_object* v___f_390_; lean_object* v___f_391_; lean_object* v___f_392_; lean_object* v___f_393_; lean_object* v___f_394_; lean_object* v___f_395_; lean_object* v___x_396_; lean_object* v___f_397_; lean_object* v___f_398_; lean_object* v___x_399_; uint8_t v___x_400_; lean_object* v___x_1570__overap_401_; lean_object* v___x_402_; lean_object* v___x_403_; 
 v___x_382_ = l_Std_Async_ContextAsync_instMonad;
 v_context_383_ = lean_ctor_get(v_s_377_, 0);
 lean_inc_ref(v_context_383_);
@@ -1407,8 +1407,8 @@ lean_closure_set(v___f_398_, 2, v_a_380_);
 lean_closure_set(v___f_398_, 3, v___f_397_);
 v___x_399_ = lean_unsigned_to_nat(0u);
 v___x_400_ = 0;
-v___x_1694__overap_401_ = l_Std_Mutex_atomically___redArg(v___x_382_, v___f_392_, v___f_393_, v_activeConnections_384_, v___f_387_);
-v___x_402_ = lean_apply_2(v___x_1694__overap_401_, v_a_380_, lean_box(0));
+v___x_1570__overap_401_ = l_Std_Mutex_atomically___redArg(v___x_382_, v___f_392_, v___f_393_, v_activeConnections_384_, v___f_387_);
+v___x_402_ = lean_apply_2(v___x_1570__overap_401_, v_a_380_, lean_box(0));
 v___x_403_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_399_, v___x_400_, v___x_402_, v___f_398_);
 return v___x_403_;
 }
@@ -1426,7 +1426,7 @@ return v_res_410_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation(lean_object* v_00_u03b1_411_, lean_object* v_s_412_, uint8_t v_releaseConnectionPermit_413_, lean_object* v_action_414_, lean_object* v_a_415_){
 _start:
 {
-lean_object* v___x_417_; lean_object* v_context_418_; lean_object* v_activeConnections_419_; lean_object* v_connectionLimit_420_; lean_object* v_shutdownDone_421_; lean_object* v___f_422_; lean_object* v___f_423_; lean_object* v___f_424_; lean_object* v___f_425_; lean_object* v___f_426_; lean_object* v___f_427_; lean_object* v___f_428_; lean_object* v___f_429_; lean_object* v___f_430_; lean_object* v___x_431_; lean_object* v___f_432_; lean_object* v___f_433_; lean_object* v___x_434_; uint8_t v___x_435_; lean_object* v___x_1846__overap_436_; lean_object* v___x_437_; lean_object* v___x_438_; 
+lean_object* v___x_417_; lean_object* v_context_418_; lean_object* v_activeConnections_419_; lean_object* v_connectionLimit_420_; lean_object* v_shutdownDone_421_; lean_object* v___f_422_; lean_object* v___f_423_; lean_object* v___f_424_; lean_object* v___f_425_; lean_object* v___f_426_; lean_object* v___f_427_; lean_object* v___f_428_; lean_object* v___f_429_; lean_object* v___f_430_; lean_object* v___x_431_; lean_object* v___f_432_; lean_object* v___f_433_; lean_object* v___x_434_; uint8_t v___x_435_; lean_object* v___x_1722__overap_436_; lean_object* v___x_437_; lean_object* v___x_438_; 
 v___x_417_ = l_Std_Async_ContextAsync_instMonad;
 v_context_418_ = lean_ctor_get(v_s_412_, 0);
 lean_inc_ref(v_context_418_);
@@ -1473,8 +1473,8 @@ lean_closure_set(v___f_433_, 2, v_a_415_);
 lean_closure_set(v___f_433_, 3, v___f_432_);
 v___x_434_ = lean_unsigned_to_nat(0u);
 v___x_435_ = 0;
-v___x_1846__overap_436_ = l_Std_Mutex_atomically___redArg(v___x_417_, v___f_427_, v___f_428_, v_activeConnections_419_, v___f_422_);
-v___x_437_ = lean_apply_2(v___x_1846__overap_436_, v_a_415_, lean_box(0));
+v___x_1722__overap_436_ = l_Std_Mutex_atomically___redArg(v___x_417_, v___f_427_, v___f_428_, v_activeConnections_419_, v___f_422_);
+v___x_437_ = lean_apply_2(v___x_1722__overap_436_, v_a_415_, lean_box(0));
 v___x_438_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_434_, v___x_435_, v___x_437_, v___f_433_);
 return v___x_438_;
 }
@@ -1510,7 +1510,7 @@ return v_res_456_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_shutdownOnCanceled___redArg___lam__1(lean_object* v___f_457_, lean_object* v_a_458_, lean_object* v_x_459_){
 _start:
 {
-if (lean_obj_tag(v_x_459_) == 0)
+if (lean_ptr_tag(v_x_459_) == 0)
 {
 lean_object* v_a_461_; lean_object* v___x_463_; uint8_t v_isShared_464_; uint8_t v_isSharedCheck_469_; 
 lean_dec_ref(v___f_457_);
@@ -1579,7 +1579,7 @@ return v_res_476_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Server_0__Std_Http_Server_shutdownOnCanceled___redArg___lam__2(lean_object* v_a_477_, lean_object* v_s_478_, lean_object* v_x_479_){
 _start:
 {
-if (lean_obj_tag(v_x_479_) == 0)
+if (lean_ptr_tag(v_x_479_) == 0)
 {
 lean_object* v_a_481_; lean_object* v___f_482_; uint8_t v___x_483_; 
 v_a_481_ = lean_ctor_get(v_x_479_, 0);
@@ -1790,7 +1790,7 @@ return v_res_561_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__7(lean_object* v_x_562_){
 _start:
 {
-if (lean_obj_tag(v_x_562_) == 0)
+if (lean_ptr_tag(v_x_562_) == 0)
 {
 lean_object* v_a_564_; lean_object* v___x_566_; uint8_t v_isShared_567_; uint8_t v_isSharedCheck_572_; 
 v_a_564_ = lean_ctor_get(v_x_562_, 0);
@@ -1896,7 +1896,7 @@ return v_res_586_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__4(lean_object* v_x_587_){
 _start:
 {
-if (lean_obj_tag(v_x_587_) == 0)
+if (lean_ptr_tag(v_x_587_) == 0)
 {
 lean_object* v___x_589_; 
 v___x_589_ = lean_alloc_ctor(0, 1, 0);
@@ -1923,7 +1923,7 @@ return v_res_593_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__5(lean_object* v_x_594_, lean_object* v_x_595_){
 _start:
 {
-if (lean_obj_tag(v_x_595_) == 0)
+if (lean_ptr_tag(v_x_595_) == 0)
 {
 lean_object* v_a_597_; lean_object* v___x_599_; uint8_t v_isShared_600_; uint8_t v_isSharedCheck_605_; 
 lean_dec_ref(v_x_594_);
@@ -2023,7 +2023,7 @@ return v_res_626_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__8(lean_object* v___x_627_, lean_object* v_x_628_){
 _start:
 {
-if (lean_obj_tag(v_x_628_) == 0)
+if (lean_ptr_tag(v_x_628_) == 0)
 {
 lean_object* v_a_630_; lean_object* v___x_632_; uint8_t v_isShared_633_; uint8_t v_isSharedCheck_638_; 
 v_a_630_ = lean_ctor_get(v_x_628_, 0);
@@ -2128,7 +2128,7 @@ return v_res_652_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__9(lean_object* v___f_653_, lean_object* v___y_654_, lean_object* v_x_655_){
 _start:
 {
-if (lean_obj_tag(v_x_655_) == 0)
+if (lean_ptr_tag(v_x_655_) == 0)
 {
 lean_object* v_a_657_; lean_object* v___x_659_; uint8_t v_isShared_660_; uint8_t v_isSharedCheck_665_; 
 lean_dec_ref(v___f_653_);
@@ -2197,7 +2197,7 @@ return v_res_672_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__12(lean_object* v___f_673_, lean_object* v_a_674_, lean_object* v_x_675_){
 _start:
 {
-if (lean_obj_tag(v_x_675_) == 0)
+if (lean_ptr_tag(v_x_675_) == 0)
 {
 lean_object* v___x_677_; 
 lean_dec_ref(v_a_674_);
@@ -2303,10 +2303,10 @@ return v___x_707_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__11___boxed(lean_object* v_permitAcquired_708_, lean_object* v___f_709_, lean_object* v___x_710_, lean_object* v_a_711_, lean_object* v_connectionLimit_712_, lean_object* v___x_713_, lean_object* v___x_714_, lean_object* v___f_715_, lean_object* v_opt_716_, lean_object* v___y_717_){
 _start:
 {
-uint8_t v_permitAcquired_boxed_718_; uint8_t v___x_12824__boxed_719_; lean_object* v_res_720_; 
+uint8_t v_permitAcquired_boxed_718_; uint8_t v___x_11353__boxed_719_; lean_object* v_res_720_; 
 v_permitAcquired_boxed_718_ = lean_unbox(v_permitAcquired_708_);
-v___x_12824__boxed_719_ = lean_unbox(v___x_714_);
-v_res_720_ = l_Std_Http_Server_serve___redArg___lam__11(v_permitAcquired_boxed_718_, v___f_709_, v___x_710_, v_a_711_, v_connectionLimit_712_, v___x_713_, v___x_12824__boxed_719_, v___f_715_, v_opt_716_);
+v___x_11353__boxed_719_ = lean_unbox(v___x_714_);
+v_res_720_ = l_Std_Http_Server_serve___redArg___lam__11(v_permitAcquired_boxed_718_, v___f_709_, v___x_710_, v_a_711_, v_connectionLimit_712_, v___x_713_, v___x_11353__boxed_719_, v___f_715_, v_opt_716_);
 lean_dec(v_opt_716_);
 return v_res_720_;
 }
@@ -2314,7 +2314,7 @@ return v_res_720_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__13(lean_object* v___f_721_, lean_object* v___x_722_, lean_object* v_inst_723_, lean_object* v_val_724_, lean_object* v_handler_725_, lean_object* v_config_726_, lean_object* v_extensions_727_, lean_object* v_a_728_, lean_object* v___f_729_, lean_object* v___x_730_, uint8_t v___x_731_, lean_object* v_x_732_){
 _start:
 {
-if (lean_obj_tag(v_x_732_) == 0)
+if (lean_ptr_tag(v_x_732_) == 0)
 {
 lean_object* v___x_734_; 
 lean_dec(v___x_730_);
@@ -2371,7 +2371,7 @@ lean_closure_set(v___x_739_, 7, v_extensions_727_);
 lean_closure_set(v___x_739_, 8, v_a_728_);
 lean_inc(v___x_730_);
 v___x_740_ = l_Std_Async_EAsync_tryFinally_x27___redArg(v___x_739_, v___f_729_, v___x_730_, v___x_731_);
-if (lean_obj_tag(v___x_740_) == 0)
+if (lean_ptr_tag(v___x_740_) == 0)
 {
 lean_object* v_a_746_; 
 lean_dec_ref(v___x_738_);
@@ -2542,16 +2542,16 @@ return v___x_744_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__13___boxed(lean_object* v___f_775_, lean_object* v___x_776_, lean_object* v_inst_777_, lean_object* v_val_778_, lean_object* v_handler_779_, lean_object* v_config_780_, lean_object* v_extensions_781_, lean_object* v_a_782_, lean_object* v___f_783_, lean_object* v___x_784_, lean_object* v___x_785_, lean_object* v_x_786_, lean_object* v___y_787_){
 _start:
 {
-uint8_t v___x_12874__boxed_788_; lean_object* v_res_789_; 
-v___x_12874__boxed_788_ = lean_unbox(v___x_785_);
-v_res_789_ = l_Std_Http_Server_serve___redArg___lam__13(v___f_775_, v___x_776_, v_inst_777_, v_val_778_, v_handler_779_, v_config_780_, v_extensions_781_, v_a_782_, v___f_783_, v___x_784_, v___x_12874__boxed_788_, v_x_786_);
+uint8_t v___x_11403__boxed_788_; lean_object* v_res_789_; 
+v___x_11403__boxed_788_ = lean_unbox(v___x_785_);
+v_res_789_ = l_Std_Http_Server_serve___redArg___lam__13(v___f_775_, v___x_776_, v_inst_777_, v_val_778_, v_handler_779_, v_config_780_, v_extensions_781_, v_a_782_, v___f_783_, v___x_784_, v___x_11403__boxed_788_, v_x_786_);
 return v_res_789_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__14(lean_object* v___f_790_, lean_object* v___f_791_, lean_object* v_activeConnections_792_, lean_object* v_a_793_, uint8_t v_permitAcquired_794_, lean_object* v___x_795_, lean_object* v_connectionLimit_796_, lean_object* v___x_797_, uint8_t v___x_798_, lean_object* v___f_799_, lean_object* v___x_800_, lean_object* v_inst_801_, lean_object* v_val_802_, lean_object* v_handler_803_, lean_object* v_config_804_, lean_object* v_extensions_805_, lean_object* v___f_806_){
 _start:
 {
-lean_object* v___x_808_; lean_object* v___f_809_; lean_object* v___f_810_; lean_object* v___f_811_; lean_object* v___f_812_; lean_object* v___x_813_; lean_object* v___x_814_; lean_object* v___f_815_; lean_object* v___x_816_; lean_object* v___f_817_; lean_object* v___x_12059__overap_818_; lean_object* v___x_819_; lean_object* v___x_820_; 
+lean_object* v___x_808_; lean_object* v___f_809_; lean_object* v___f_810_; lean_object* v___f_811_; lean_object* v___f_812_; lean_object* v___x_813_; lean_object* v___x_814_; lean_object* v___f_815_; lean_object* v___x_816_; lean_object* v___f_817_; lean_object* v___x_10588__overap_818_; lean_object* v___x_819_; lean_object* v___x_820_; 
 v___x_808_ = l_Std_Async_ContextAsync_instMonad;
 v___f_809_ = ((lean_object*)(l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___closed__5));
 v___f_810_ = ((lean_object*)(l___private_Std_Http_Server_0__Std_Http_Server_frameCancellation___redArg___closed__6));
@@ -2593,8 +2593,8 @@ lean_closure_set(v___f_817_, 7, v_a_793_);
 lean_closure_set(v___f_817_, 8, v___f_815_);
 lean_closure_set(v___f_817_, 9, v___x_797_);
 lean_closure_set(v___f_817_, 10, v___x_816_);
-v___x_12059__overap_818_ = l_Std_Mutex_atomically___redArg(v___x_808_, v___f_809_, v___f_810_, v_activeConnections_792_, v___f_806_);
-v___x_819_ = lean_apply_2(v___x_12059__overap_818_, v_a_793_, lean_box(0));
+v___x_10588__overap_818_ = l_Std_Mutex_atomically___redArg(v___x_808_, v___f_809_, v___f_810_, v_activeConnections_792_, v___f_806_);
+v___x_819_ = lean_apply_2(v___x_10588__overap_818_, v_a_793_, lean_box(0));
 v___x_820_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_797_, v___x_798_, v___x_819_, v___f_817_);
 return v___x_820_;
 }
@@ -2620,10 +2620,10 @@ lean_object* v___f_837_ = _args[16];
 lean_object* v___y_838_ = _args[17];
 _start:
 {
-uint8_t v_permitAcquired_boxed_839_; uint8_t v___x_12990__boxed_840_; lean_object* v_res_841_; 
+uint8_t v_permitAcquired_boxed_839_; uint8_t v___x_11519__boxed_840_; lean_object* v_res_841_; 
 v_permitAcquired_boxed_839_ = lean_unbox(v_permitAcquired_825_);
-v___x_12990__boxed_840_ = lean_unbox(v___x_829_);
-v_res_841_ = l_Std_Http_Server_serve___redArg___lam__14(v___f_821_, v___f_822_, v_activeConnections_823_, v_a_824_, v_permitAcquired_boxed_839_, v___x_826_, v_connectionLimit_827_, v___x_828_, v___x_12990__boxed_840_, v___f_830_, v___x_831_, v_inst_832_, v_val_833_, v_handler_834_, v_config_835_, v_extensions_836_, v___f_837_);
+v___x_11519__boxed_840_ = lean_unbox(v___x_829_);
+v_res_841_ = l_Std_Http_Server_serve___redArg___lam__14(v___f_821_, v___f_822_, v_activeConnections_823_, v_a_824_, v_permitAcquired_boxed_839_, v___x_826_, v_connectionLimit_827_, v___x_828_, v___x_11519__boxed_840_, v___f_830_, v___x_831_, v_inst_832_, v_val_833_, v_handler_834_, v_config_835_, v_extensions_836_, v___f_837_);
 return v_res_841_;
 }
 }
@@ -2659,7 +2659,7 @@ lean_closure_set(v___x_860_, 2, lean_box(0));
 lean_closure_set(v___x_860_, 3, v___f_854_);
 lean_inc(v___x_857_);
 v___x_861_ = l_Std_Async_EAsync_tryFinally_x27___redArg(v___f_855_, v___f_856_, v___x_857_, v___x_858_);
-if (lean_obj_tag(v___x_861_) == 0)
+if (lean_ptr_tag(v___x_861_) == 0)
 {
 lean_object* v_a_865_; 
 lean_dec_ref(v___x_860_);
@@ -2811,16 +2811,16 @@ return v___x_864_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__16___boxed(lean_object* v___f_892_, lean_object* v___f_893_, lean_object* v___f_894_, lean_object* v___x_895_, lean_object* v___x_896_, lean_object* v___y_897_){
 _start:
 {
-uint8_t v___x_13066__boxed_898_; lean_object* v_res_899_; 
-v___x_13066__boxed_898_ = lean_unbox(v___x_896_);
-v_res_899_ = l_Std_Http_Server_serve___redArg___lam__16(v___f_892_, v___f_893_, v___f_894_, v___x_895_, v___x_13066__boxed_898_);
+uint8_t v___x_11595__boxed_898_; lean_object* v_res_899_; 
+v___x_11595__boxed_898_ = lean_unbox(v___x_896_);
+v_res_899_ = l_Std_Http_Server_serve___redArg___lam__16(v___f_892_, v___f_893_, v___f_894_, v___x_895_, v___x_11595__boxed_898_);
 return v_res_899_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__17(lean_object* v___f_900_, lean_object* v___f_901_, lean_object* v_activeConnections_902_, uint8_t v_permitAcquired_903_, lean_object* v___x_904_, lean_object* v_connectionLimit_905_, lean_object* v___x_906_, uint8_t v___x_907_, lean_object* v___f_908_, lean_object* v___x_909_, lean_object* v_inst_910_, lean_object* v_val_911_, lean_object* v_handler_912_, lean_object* v_config_913_, lean_object* v_extensions_914_, lean_object* v___f_915_, lean_object* v___f_916_, lean_object* v_x_917_){
 _start:
 {
-if (lean_obj_tag(v_x_917_) == 0)
+if (lean_ptr_tag(v_x_917_) == 0)
 {
 lean_object* v_a_919_; lean_object* v___x_921_; uint8_t v_isShared_922_; uint8_t v_isSharedCheck_927_; 
 lean_dec_ref(v___f_916_);
@@ -2985,17 +2985,17 @@ lean_object* v_x_963_ = _args[17];
 lean_object* v___y_964_ = _args[18];
 _start:
 {
-uint8_t v_permitAcquired_boxed_965_; uint8_t v___x_13146__boxed_966_; lean_object* v_res_967_; 
+uint8_t v_permitAcquired_boxed_965_; uint8_t v___x_11675__boxed_966_; lean_object* v_res_967_; 
 v_permitAcquired_boxed_965_ = lean_unbox(v_permitAcquired_949_);
-v___x_13146__boxed_966_ = lean_unbox(v___x_953_);
-v_res_967_ = l_Std_Http_Server_serve___redArg___lam__17(v___f_946_, v___f_947_, v_activeConnections_948_, v_permitAcquired_boxed_965_, v___x_950_, v_connectionLimit_951_, v___x_952_, v___x_13146__boxed_966_, v___f_954_, v___x_955_, v_inst_956_, v_val_957_, v_handler_958_, v_config_959_, v_extensions_960_, v___f_961_, v___f_962_, v_x_963_);
+v___x_11675__boxed_966_ = lean_unbox(v___x_953_);
+v_res_967_ = l_Std_Http_Server_serve___redArg___lam__17(v___f_946_, v___f_947_, v_activeConnections_948_, v_permitAcquired_boxed_965_, v___x_950_, v_connectionLimit_951_, v___x_952_, v___x_11675__boxed_966_, v___f_954_, v___x_955_, v_inst_956_, v_val_957_, v_handler_958_, v_config_959_, v_extensions_960_, v___f_961_, v___f_962_, v_x_963_);
 return v_res_967_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__18(lean_object* v___x_968_, uint8_t v___x_969_, lean_object* v___f_970_, lean_object* v_x_971_){
 _start:
 {
-if (lean_obj_tag(v_x_971_) == 0)
+if (lean_ptr_tag(v_x_971_) == 0)
 {
 lean_object* v_a_973_; lean_object* v___x_975_; uint8_t v_isShared_976_; uint8_t v_isSharedCheck_981_; 
 lean_dec_ref(v___f_970_);
@@ -3093,9 +3093,9 @@ return v___x_990_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__18___boxed(lean_object* v___x_993_, lean_object* v___x_994_, lean_object* v___f_995_, lean_object* v_x_996_, lean_object* v___y_997_){
 _start:
 {
-uint8_t v___x_13236__boxed_998_; lean_object* v_res_999_; 
-v___x_13236__boxed_998_ = lean_unbox(v___x_994_);
-v_res_999_ = l_Std_Http_Server_serve___redArg___lam__18(v___x_993_, v___x_13236__boxed_998_, v___f_995_, v_x_996_);
+uint8_t v___x_11765__boxed_998_; lean_object* v_res_999_; 
+v___x_11765__boxed_998_ = lean_unbox(v___x_994_);
+v_res_999_ = l_Std_Http_Server_serve___redArg___lam__18(v___x_993_, v___x_11765__boxed_998_, v___f_995_, v_x_996_);
 return v_res_999_;
 }
 }
@@ -3161,10 +3161,10 @@ lean_object* v___y_1046_ = _args[17];
 lean_object* v___y_1047_ = _args[18];
 _start:
 {
-uint8_t v_permitAcquired_boxed_1048_; uint8_t v___x_13293__boxed_1049_; lean_object* v_res_1050_; 
+uint8_t v_permitAcquired_boxed_1048_; uint8_t v___x_11822__boxed_1049_; lean_object* v_res_1050_; 
 v_permitAcquired_boxed_1048_ = lean_unbox(v_permitAcquired_1032_);
-v___x_13293__boxed_1049_ = lean_unbox(v___x_1035_);
-v_res_1050_ = l_Std_Http_Server_serve___redArg___lam__19(v___f_1029_, v___f_1030_, v_activeConnections_1031_, v_permitAcquired_boxed_1048_, v___x_1033_, v_connectionLimit_1034_, v___x_13293__boxed_1049_, v___f_1036_, v___x_1037_, v_inst_1038_, v_val_1039_, v_handler_1040_, v_config_1041_, v___f_1042_, v___f_1043_, v___f_1044_, v_extensions_1045_, v___y_1046_);
+v___x_11822__boxed_1049_ = lean_unbox(v___x_1035_);
+v_res_1050_ = l_Std_Http_Server_serve___redArg___lam__19(v___f_1029_, v___f_1030_, v_activeConnections_1031_, v_permitAcquired_boxed_1048_, v___x_1033_, v_connectionLimit_1034_, v___x_11822__boxed_1049_, v___f_1036_, v___x_1037_, v_inst_1038_, v_val_1039_, v_handler_1040_, v_config_1041_, v___f_1042_, v___f_1043_, v___f_1044_, v_extensions_1045_, v___y_1046_);
 lean_dec_ref(v___y_1046_);
 return v_res_1050_;
 }
@@ -3172,7 +3172,7 @@ return v_res_1050_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__20(lean_object* v___f_1051_, lean_object* v___y_1052_, lean_object* v_x_1053_){
 _start:
 {
-if (lean_obj_tag(v_x_1053_) == 0)
+if (lean_ptr_tag(v_x_1053_) == 0)
 {
 lean_object* v_a_1055_; lean_object* v___x_1057_; uint8_t v_isShared_1058_; uint8_t v_isSharedCheck_1063_; 
 lean_dec_ref(v___f_1051_);
@@ -3261,7 +3261,7 @@ return v___x_1074_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__22(uint8_t v___x_1076_, lean_object* v___f_1077_, lean_object* v___x_1078_, lean_object* v___f_1079_, lean_object* v_x_1080_){
 _start:
 {
-if (lean_obj_tag(v_x_1080_) == 0)
+if (lean_ptr_tag(v_x_1080_) == 0)
 {
 lean_object* v_a_1082_; lean_object* v___x_1084_; uint8_t v_isShared_1085_; uint8_t v_isSharedCheck_1090_; 
 lean_dec_ref(v___f_1079_);
@@ -3386,16 +3386,16 @@ return v___x_1108_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__22___boxed(lean_object* v___x_1111_, lean_object* v___f_1112_, lean_object* v___x_1113_, lean_object* v___f_1114_, lean_object* v_x_1115_, lean_object* v___y_1116_){
 _start:
 {
-uint8_t v___x_13393__boxed_1117_; lean_object* v_res_1118_; 
-v___x_13393__boxed_1117_ = lean_unbox(v___x_1111_);
-v_res_1118_ = l_Std_Http_Server_serve___redArg___lam__22(v___x_13393__boxed_1117_, v___f_1112_, v___x_1113_, v___f_1114_, v_x_1115_);
+uint8_t v___x_11922__boxed_1117_; lean_object* v_res_1118_; 
+v___x_11922__boxed_1117_ = lean_unbox(v___x_1111_);
+v_res_1118_ = l_Std_Http_Server_serve___redArg___lam__22(v___x_11922__boxed_1117_, v___f_1112_, v___x_1113_, v___f_1114_, v_x_1115_);
 return v_res_1118_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__21(uint8_t v_permitAcquired_1119_, lean_object* v___f_1120_, lean_object* v___x_1121_, lean_object* v___y_1122_, lean_object* v_connectionLimit_1123_, uint8_t v___x_1124_, lean_object* v___f_1125_, lean_object* v___f_1126_, lean_object* v___f_1127_, lean_object* v_activeConnections_1128_, lean_object* v___f_1129_, lean_object* v___x_1130_, lean_object* v_inst_1131_, lean_object* v_handler_1132_, lean_object* v_config_1133_, lean_object* v___f_1134_, lean_object* v___f_1135_, lean_object* v___f_1136_, lean_object* v___x_1137_, lean_object* v_x_1138_){
 _start:
 {
-if (lean_obj_tag(v_x_1138_) == 0)
+if (lean_ptr_tag(v_x_1138_) == 0)
 {
 lean_object* v_a_1140_; lean_object* v___x_1142_; uint8_t v_isShared_1143_; uint8_t v_isSharedCheck_1148_; 
 lean_dec(v___x_1137_);
@@ -3475,111 +3475,7 @@ goto v_resetjp_1150_;
 }
 v_resetjp_1150_:
 {
-if (lean_obj_tag(v_a_1149_) == 0)
-{
-lean_dec(v___x_1137_);
-lean_dec_ref(v___f_1136_);
-lean_dec_ref(v___f_1135_);
-lean_dec_ref(v___f_1134_);
-lean_dec_ref(v_config_1133_);
-lean_dec(v_handler_1132_);
-lean_dec_ref(v_inst_1131_);
-lean_dec_ref(v___x_1130_);
-lean_dec_ref(v___f_1129_);
-lean_dec_ref(v_activeConnections_1128_);
-lean_dec_ref(v___f_1127_);
-lean_dec_ref(v___f_1126_);
-if (v_permitAcquired_1119_ == 0)
-{
-lean_object* v___x_1153_; 
-lean_del_object(v___x_1151_);
-lean_dec_ref(v___f_1125_);
-lean_dec(v_connectionLimit_1123_);
-lean_inc_ref(v___y_1122_);
-v___x_1153_ = lean_apply_3(v___f_1120_, v___x_1121_, v___y_1122_, lean_box(0));
-return v___x_1153_;
-}
-else
-{
-if (lean_obj_tag(v_connectionLimit_1123_) == 1)
-{
-lean_object* v_val_1154_; lean_object* v___x_1156_; uint8_t v_isShared_1157_; uint8_t v_isSharedCheck_1167_; 
-lean_dec_ref(v___f_1120_);
-v_val_1154_ = lean_ctor_get(v_connectionLimit_1123_, 0);
-v_isSharedCheck_1167_ = !lean_is_exclusive(v_connectionLimit_1123_);
-if (v_isSharedCheck_1167_ == 0)
-{
-v___x_1156_ = v_connectionLimit_1123_;
-v_isShared_1157_ = v_isSharedCheck_1167_;
-goto v_resetjp_1155_;
-}
-else
-{
-lean_inc(v_val_1154_);
-lean_dec(v_connectionLimit_1123_);
-v___x_1156_ = lean_box(0);
-v_isShared_1157_ = v_isSharedCheck_1167_;
-goto v_resetjp_1155_;
-}
-v_resetjp_1155_:
-{
-lean_object* v___x_1158_; lean_object* v___x_1159_; lean_object* v___x_1161_; 
-v___x_1158_ = lean_unsigned_to_nat(0u);
-v___x_1159_ = l_Std_Semaphore_release(v_val_1154_);
-if (v_isShared_1152_ == 0)
-{
-lean_ctor_set(v___x_1151_, 0, v___x_1159_);
-v___x_1161_ = v___x_1151_;
-goto v_reusejp_1160_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_1166_; 
-v_reuseFailAlloc_1166_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_1166_, 0, v___x_1159_);
-v___x_1161_ = v_reuseFailAlloc_1166_;
-goto v_reusejp_1160_;
-}
-v_reusejp_1160_:
-{
-lean_object* v___x_1163_; 
-if (v_isShared_1157_ == 0)
-{
-lean_ctor_set_tag(v___x_1156_, 0);
-lean_ctor_set(v___x_1156_, 0, v___x_1161_);
-v___x_1163_ = v___x_1156_;
-goto v_reusejp_1162_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_1165_; 
-v_reuseFailAlloc_1165_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_1165_, 0, v___x_1161_);
-v___x_1163_ = v_reuseFailAlloc_1165_;
-goto v_reusejp_1162_;
-}
-v_reusejp_1162_:
-{
-lean_object* v___x_1164_; 
-v___x_1164_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_1158_, v___x_1124_, v___x_1163_, v___f_1125_);
-return v___x_1164_;
-}
-}
-}
-}
-else
-{
-lean_object* v___x_1168_; 
-lean_del_object(v___x_1151_);
-lean_dec_ref(v___f_1125_);
-lean_dec(v_connectionLimit_1123_);
-lean_inc_ref(v___y_1122_);
-v___x_1168_ = lean_apply_3(v___f_1120_, v___x_1121_, v___y_1122_, lean_box(0));
-return v___x_1168_;
-}
-}
-}
-else
+if (!lean_is_scalar(v_a_1149_))
 {
 lean_object* v_val_1169_; lean_object* v___x_1171_; uint8_t v_isShared_1172_; uint8_t v_isSharedCheck_1206_; 
 lean_dec_ref(v___f_1125_);
@@ -3637,7 +3533,7 @@ lean_closure_set(v___f_1178_, 3, v___f_1176_);
 v___x_1179_ = lean_unsigned_to_nat(0u);
 v___x_1189_ = lean_uv_tcp_getpeername(v_val_1169_);
 lean_dec(v_val_1169_);
-if (lean_obj_tag(v___x_1189_) == 0)
+if (lean_ptr_tag(v___x_1189_) == 0)
 {
 lean_object* v_a_1190_; lean_object* v___x_1192_; uint8_t v_isShared_1193_; uint8_t v_isSharedCheck_1197_; 
 v_a_1190_ = lean_ctor_get(v___x_1189_, 0);
@@ -3768,6 +3664,110 @@ return v___x_1186_;
 }
 }
 }
+else
+{
+lean_dec(v___x_1137_);
+lean_dec_ref(v___f_1136_);
+lean_dec_ref(v___f_1135_);
+lean_dec_ref(v___f_1134_);
+lean_dec_ref(v_config_1133_);
+lean_dec(v_handler_1132_);
+lean_dec_ref(v_inst_1131_);
+lean_dec_ref(v___x_1130_);
+lean_dec_ref(v___f_1129_);
+lean_dec_ref(v_activeConnections_1128_);
+lean_dec_ref(v___f_1127_);
+lean_dec_ref(v___f_1126_);
+if (v_permitAcquired_1119_ == 0)
+{
+lean_object* v___x_1153_; 
+lean_del_object(v___x_1151_);
+lean_dec_ref(v___f_1125_);
+lean_dec(v_connectionLimit_1123_);
+lean_inc_ref(v___y_1122_);
+v___x_1153_ = lean_apply_3(v___f_1120_, v___x_1121_, v___y_1122_, lean_box(0));
+return v___x_1153_;
+}
+else
+{
+if (lean_obj_tag(v_connectionLimit_1123_) == 1)
+{
+lean_object* v_val_1154_; lean_object* v___x_1156_; uint8_t v_isShared_1157_; uint8_t v_isSharedCheck_1167_; 
+lean_dec_ref(v___f_1120_);
+v_val_1154_ = lean_ctor_get(v_connectionLimit_1123_, 0);
+v_isSharedCheck_1167_ = !lean_is_exclusive(v_connectionLimit_1123_);
+if (v_isSharedCheck_1167_ == 0)
+{
+v___x_1156_ = v_connectionLimit_1123_;
+v_isShared_1157_ = v_isSharedCheck_1167_;
+goto v_resetjp_1155_;
+}
+else
+{
+lean_inc(v_val_1154_);
+lean_dec(v_connectionLimit_1123_);
+v___x_1156_ = lean_box(0);
+v_isShared_1157_ = v_isSharedCheck_1167_;
+goto v_resetjp_1155_;
+}
+v_resetjp_1155_:
+{
+lean_object* v___x_1158_; lean_object* v___x_1159_; lean_object* v___x_1161_; 
+v___x_1158_ = lean_unsigned_to_nat(0u);
+v___x_1159_ = l_Std_Semaphore_release(v_val_1154_);
+if (v_isShared_1152_ == 0)
+{
+lean_ctor_set(v___x_1151_, 0, v___x_1159_);
+v___x_1161_ = v___x_1151_;
+goto v_reusejp_1160_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1166_; 
+v_reuseFailAlloc_1166_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1166_, 0, v___x_1159_);
+v___x_1161_ = v_reuseFailAlloc_1166_;
+goto v_reusejp_1160_;
+}
+v_reusejp_1160_:
+{
+lean_object* v___x_1163_; 
+if (v_isShared_1157_ == 0)
+{
+lean_ctor_set_tag(v___x_1156_, 0);
+lean_ctor_set(v___x_1156_, 0, v___x_1161_);
+v___x_1163_ = v___x_1156_;
+goto v_reusejp_1162_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1165_; 
+v_reuseFailAlloc_1165_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1165_, 0, v___x_1161_);
+v___x_1163_ = v_reuseFailAlloc_1165_;
+goto v_reusejp_1162_;
+}
+v_reusejp_1162_:
+{
+lean_object* v___x_1164_; 
+v___x_1164_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_1158_, v___x_1124_, v___x_1163_, v___f_1125_);
+return v___x_1164_;
+}
+}
+}
+}
+else
+{
+lean_object* v___x_1168_; 
+lean_del_object(v___x_1151_);
+lean_dec_ref(v___f_1125_);
+lean_dec(v_connectionLimit_1123_);
+lean_inc_ref(v___y_1122_);
+v___x_1168_ = lean_apply_3(v___f_1120_, v___x_1121_, v___y_1122_, lean_box(0));
+return v___x_1168_;
+}
+}
+}
 }
 }
 }
@@ -3796,10 +3796,10 @@ lean_object* v_x_1227_ = _args[19];
 lean_object* v___y_1228_ = _args[20];
 _start:
 {
-uint8_t v_permitAcquired_boxed_1229_; uint8_t v___x_13476__boxed_1230_; lean_object* v_res_1231_; 
+uint8_t v_permitAcquired_boxed_1229_; uint8_t v___x_12005__boxed_1230_; lean_object* v_res_1231_; 
 v_permitAcquired_boxed_1229_ = lean_unbox(v_permitAcquired_1208_);
-v___x_13476__boxed_1230_ = lean_unbox(v___x_1213_);
-v_res_1231_ = l_Std_Http_Server_serve___redArg___lam__21(v_permitAcquired_boxed_1229_, v___f_1209_, v___x_1210_, v___y_1211_, v_connectionLimit_1212_, v___x_13476__boxed_1230_, v___f_1214_, v___f_1215_, v___f_1216_, v_activeConnections_1217_, v___f_1218_, v___x_1219_, v_inst_1220_, v_handler_1221_, v_config_1222_, v___f_1223_, v___f_1224_, v___f_1225_, v___x_1226_, v_x_1227_);
+v___x_12005__boxed_1230_ = lean_unbox(v___x_1213_);
+v_res_1231_ = l_Std_Http_Server_serve___redArg___lam__21(v_permitAcquired_boxed_1229_, v___f_1209_, v___x_1210_, v___y_1211_, v_connectionLimit_1212_, v___x_12005__boxed_1230_, v___f_1214_, v___f_1215_, v___f_1216_, v_activeConnections_1217_, v___f_1218_, v___x_1219_, v_inst_1220_, v_handler_1221_, v_config_1222_, v___f_1223_, v___f_1224_, v___f_1225_, v___x_1226_, v_x_1227_);
 lean_dec_ref(v___y_1211_);
 return v_res_1231_;
 }
@@ -3807,7 +3807,7 @@ return v_res_1231_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__23(lean_object* v_a_1232_, lean_object* v___f_1233_, lean_object* v___f_1234_, uint8_t v___x_1235_, lean_object* v___f_1236_, lean_object* v_x_1237_){
 _start:
 {
-if (lean_obj_tag(v_x_1237_) == 0)
+if (lean_ptr_tag(v_x_1237_) == 0)
 {
 lean_object* v_a_1239_; lean_object* v___x_1241_; uint8_t v_isShared_1242_; uint8_t v_isSharedCheck_1247_; 
 lean_dec_ref(v___f_1236_);
@@ -3882,9 +3882,9 @@ return v___x_1258_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__23___boxed(lean_object* v_a_1259_, lean_object* v___f_1260_, lean_object* v___f_1261_, lean_object* v___x_1262_, lean_object* v___f_1263_, lean_object* v_x_1264_, lean_object* v___y_1265_){
 _start:
 {
-uint8_t v___x_13660__boxed_1266_; lean_object* v_res_1267_; 
-v___x_13660__boxed_1266_ = lean_unbox(v___x_1262_);
-v_res_1267_ = l_Std_Http_Server_serve___redArg___lam__23(v_a_1259_, v___f_1260_, v___f_1261_, v___x_13660__boxed_1266_, v___f_1263_, v_x_1264_);
+uint8_t v___x_12189__boxed_1266_; lean_object* v_res_1267_; 
+v___x_12189__boxed_1266_ = lean_unbox(v___x_1262_);
+v_res_1267_ = l_Std_Http_Server_serve___redArg___lam__23(v_a_1259_, v___f_1260_, v___f_1261_, v___x_12189__boxed_1266_, v___f_1263_, v_x_1264_);
 return v_res_1267_;
 }
 }
@@ -3962,10 +3962,10 @@ lean_object* v___y_1323_ = _args[21];
 lean_object* v___y_1324_ = _args[22];
 _start:
 {
-uint8_t v___x_13720__boxed_1325_; uint8_t v_permitAcquired_boxed_1326_; lean_object* v_res_1327_; 
-v___x_13720__boxed_1325_ = lean_unbox(v___x_1305_);
+uint8_t v___x_12249__boxed_1325_; uint8_t v_permitAcquired_boxed_1326_; lean_object* v_res_1327_; 
+v___x_12249__boxed_1325_ = lean_unbox(v___x_1305_);
 v_permitAcquired_boxed_1326_ = lean_unbox(v_permitAcquired_1322_);
-v_res_1327_ = l_Std_Http_Server_serve___redArg___lam__24(v___f_1302_, v___x_1303_, v_connectionLimit_1304_, v___x_13720__boxed_1325_, v___f_1306_, v___f_1307_, v_activeConnections_1308_, v___f_1309_, v___x_1310_, v_inst_1311_, v_handler_1312_, v_config_1313_, v___f_1314_, v___f_1315_, v___f_1316_, v___x_1317_, v_a_1318_, v___f_1319_, v___f_1320_, v___f_1321_, v_permitAcquired_boxed_1326_, v___y_1323_);
+v_res_1327_ = l_Std_Http_Server_serve___redArg___lam__24(v___f_1302_, v___x_1303_, v_connectionLimit_1304_, v___x_12249__boxed_1325_, v___f_1306_, v___f_1307_, v_activeConnections_1308_, v___f_1309_, v___x_1310_, v_inst_1311_, v_handler_1312_, v_config_1313_, v___f_1314_, v___f_1315_, v___f_1316_, v___x_1317_, v_a_1318_, v___f_1319_, v___f_1320_, v___f_1321_, v_permitAcquired_boxed_1326_, v___y_1323_);
 lean_dec_ref(v___y_1323_);
 return v_res_1327_;
 }
@@ -3973,7 +3973,7 @@ return v_res_1327_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__25(lean_object* v___f_1328_, lean_object* v___y_1329_, lean_object* v_x_1330_){
 _start:
 {
-if (lean_obj_tag(v_x_1330_) == 0)
+if (lean_ptr_tag(v_x_1330_) == 0)
 {
 lean_object* v_a_1332_; lean_object* v___x_1334_; uint8_t v_isShared_1335_; uint8_t v_isSharedCheck_1340_; 
 lean_dec_ref(v___y_1329_);
@@ -4041,7 +4041,7 @@ return v_res_1347_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__27(uint8_t v___x_1348_, uint8_t v___x_1349_, lean_object* v___f_1350_, lean_object* v_x_1351_){
 _start:
 {
-if (lean_obj_tag(v_x_1351_) == 0)
+if (lean_ptr_tag(v_x_1351_) == 0)
 {
 lean_object* v_a_1353_; lean_object* v___x_1355_; uint8_t v_isShared_1356_; uint8_t v_isSharedCheck_1361_; 
 lean_dec_ref(v___f_1350_);
@@ -4140,17 +4140,17 @@ return v___x_1370_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__27___boxed(lean_object* v___x_1374_, lean_object* v___x_1375_, lean_object* v___f_1376_, lean_object* v_x_1377_, lean_object* v___y_1378_){
 _start:
 {
-uint8_t v___x_13828__boxed_1379_; uint8_t v___x_13829__boxed_1380_; lean_object* v_res_1381_; 
-v___x_13828__boxed_1379_ = lean_unbox(v___x_1374_);
-v___x_13829__boxed_1380_ = lean_unbox(v___x_1375_);
-v_res_1381_ = l_Std_Http_Server_serve___redArg___lam__27(v___x_13828__boxed_1379_, v___x_13829__boxed_1380_, v___f_1376_, v_x_1377_);
+uint8_t v___x_12357__boxed_1379_; uint8_t v___x_12358__boxed_1380_; lean_object* v_res_1381_; 
+v___x_12357__boxed_1379_ = lean_unbox(v___x_1374_);
+v___x_12358__boxed_1380_ = lean_unbox(v___x_1375_);
+v_res_1381_ = l_Std_Http_Server_serve___redArg___lam__27(v___x_12357__boxed_1379_, v___x_12358__boxed_1380_, v___f_1376_, v_x_1377_);
 return v_res_1381_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__26(lean_object* v___f_1382_, uint8_t v___x_1383_, uint8_t v___x_1384_, lean_object* v___f_1385_, lean_object* v_x_1386_){
 _start:
 {
-if (lean_obj_tag(v_x_1386_) == 0)
+if (lean_ptr_tag(v_x_1386_) == 0)
 {
 lean_object* v_a_1388_; lean_object* v___x_1390_; uint8_t v_isShared_1391_; uint8_t v_isSharedCheck_1396_; 
 lean_dec_ref(v___f_1385_);
@@ -4216,10 +4216,10 @@ return v___x_1402_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__26___boxed(lean_object* v___f_1403_, lean_object* v___x_1404_, lean_object* v___x_1405_, lean_object* v___f_1406_, lean_object* v_x_1407_, lean_object* v___y_1408_){
 _start:
 {
-uint8_t v___x_13887__boxed_1409_; uint8_t v___x_13888__boxed_1410_; lean_object* v_res_1411_; 
-v___x_13887__boxed_1409_ = lean_unbox(v___x_1404_);
-v___x_13888__boxed_1410_ = lean_unbox(v___x_1405_);
-v_res_1411_ = l_Std_Http_Server_serve___redArg___lam__26(v___f_1403_, v___x_13887__boxed_1409_, v___x_13888__boxed_1410_, v___f_1406_, v_x_1407_);
+uint8_t v___x_12416__boxed_1409_; uint8_t v___x_12417__boxed_1410_; lean_object* v_res_1411_; 
+v___x_12416__boxed_1409_ = lean_unbox(v___x_1404_);
+v___x_12417__boxed_1410_ = lean_unbox(v___x_1405_);
+v_res_1411_ = l_Std_Http_Server_serve___redArg___lam__26(v___f_1403_, v___x_12416__boxed_1409_, v___x_12417__boxed_1410_, v___f_1406_, v_x_1407_);
 return v_res_1411_;
 }
 }
@@ -4309,9 +4309,9 @@ return v___x_1443_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__28___boxed(lean_object* v_connectionLimit_1444_, lean_object* v___x_1445_, lean_object* v___f_1446_, lean_object* v___f_1447_, lean_object* v___f_1448_, lean_object* v_u_1449_, lean_object* v_b_1450_, lean_object* v___y_1451_){
 _start:
 {
-uint8_t v___x_13934__boxed_1452_; lean_object* v_res_1453_; 
-v___x_13934__boxed_1452_ = lean_unbox(v___x_1445_);
-v_res_1453_ = l_Std_Http_Server_serve___redArg___lam__28(v_connectionLimit_1444_, v___x_13934__boxed_1452_, v___f_1446_, v___f_1447_, v___f_1448_, v_u_1449_, v_b_1450_);
+uint8_t v___x_12463__boxed_1452_; lean_object* v_res_1453_; 
+v___x_12463__boxed_1452_ = lean_unbox(v___x_1445_);
+v_res_1453_ = l_Std_Http_Server_serve___redArg___lam__28(v_connectionLimit_1444_, v___x_12463__boxed_1452_, v___f_1446_, v___f_1447_, v___f_1448_, v_u_1449_, v_b_1450_);
 return v_res_1453_;
 }
 }
@@ -4339,16 +4339,16 @@ return v___x_1468_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__29___boxed(lean_object* v___f_1469_, lean_object* v_connectionLimit_1470_, lean_object* v___x_1471_, lean_object* v___f_1472_, lean_object* v___f_1473_, lean_object* v___x_1474_, lean_object* v___f_1475_, lean_object* v___y_1476_, lean_object* v___y_1477_){
 _start:
 {
-uint8_t v___x_13998__boxed_1478_; lean_object* v_res_1479_; 
-v___x_13998__boxed_1478_ = lean_unbox(v___x_1471_);
-v_res_1479_ = l_Std_Http_Server_serve___redArg___lam__29(v___f_1469_, v_connectionLimit_1470_, v___x_13998__boxed_1478_, v___f_1472_, v___f_1473_, v___x_1474_, v___f_1475_, v___y_1476_);
+uint8_t v___x_12527__boxed_1478_; lean_object* v_res_1479_; 
+v___x_12527__boxed_1478_ = lean_unbox(v___x_1471_);
+v_res_1479_ = l_Std_Http_Server_serve___redArg___lam__29(v___f_1469_, v_connectionLimit_1470_, v___x_12527__boxed_1478_, v___f_1472_, v___f_1473_, v___x_1474_, v___f_1475_, v___y_1476_);
 return v_res_1479_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__30(lean_object* v___f_1486_, lean_object* v___f_1487_, lean_object* v___x_1488_, lean_object* v_inst_1489_, lean_object* v_handler_1490_, lean_object* v_config_1491_, lean_object* v___f_1492_, lean_object* v___f_1493_, lean_object* v___x_1494_, lean_object* v_a_1495_, lean_object* v___f_1496_, lean_object* v___f_1497_, lean_object* v___f_1498_, lean_object* v___f_1499_, lean_object* v___f_1500_, lean_object* v_x_1501_){
 _start:
 {
-if (lean_obj_tag(v_x_1501_) == 0)
+if (lean_ptr_tag(v_x_1501_) == 0)
 {
 lean_object* v___x_1503_; 
 lean_dec_ref(v___f_1500_);
@@ -4477,7 +4477,7 @@ return v_res_1546_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__31(lean_object* v___f_1547_, lean_object* v_config_1548_, lean_object* v_x_1549_){
 _start:
 {
-if (lean_obj_tag(v_x_1549_) == 0)
+if (lean_ptr_tag(v_x_1549_) == 0)
 {
 lean_object* v_a_1551_; lean_object* v___x_1553_; uint8_t v_isShared_1554_; uint8_t v_isSharedCheck_1559_; 
 lean_dec_ref(v_config_1548_);
@@ -4595,7 +4595,7 @@ return v_res_1581_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__32(lean_object* v___f_1582_, lean_object* v_a_1583_, lean_object* v_x_1584_){
 _start:
 {
-if (lean_obj_tag(v_x_1584_) == 0)
+if (lean_ptr_tag(v_x_1584_) == 0)
 {
 lean_object* v_a_1586_; lean_object* v___x_1588_; uint8_t v_isShared_1589_; uint8_t v_isSharedCheck_1594_; 
 lean_dec_ref(v___f_1582_);
@@ -4666,7 +4666,7 @@ lean_object* v___x_1598_; uint8_t v___x_1599_; lean_object* v_val_1601_; lean_ob
 v___x_1598_ = lean_unsigned_to_nat(0u);
 v___x_1599_ = 0;
 v___x_1604_ = lean_uv_tcp_getsockname(v_a_1583_);
-if (lean_obj_tag(v___x_1604_) == 0)
+if (lean_ptr_tag(v___x_1604_) == 0)
 {
 lean_object* v_a_1605_; lean_object* v___x_1607_; 
 v_a_1605_ = lean_ctor_get(v___x_1604_, 0);
@@ -4743,7 +4743,7 @@ return v_res_1619_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__33(lean_object* v___f_1620_, lean_object* v_a_1621_, lean_object* v_x_1622_){
 _start:
 {
-if (lean_obj_tag(v_x_1622_) == 0)
+if (lean_ptr_tag(v_x_1622_) == 0)
 {
 lean_object* v_a_1624_; lean_object* v___x_1626_; uint8_t v_isShared_1627_; uint8_t v_isSharedCheck_1632_; 
 lean_dec_ref(v___f_1620_);
@@ -4814,7 +4814,7 @@ lean_object* v___x_1636_; uint8_t v___x_1637_; lean_object* v_val_1639_; lean_ob
 v___x_1636_ = lean_unsigned_to_nat(0u);
 v___x_1637_ = 0;
 v___x_1642_ = lean_uv_tcp_nodelay(v_a_1621_);
-if (lean_obj_tag(v___x_1642_) == 0)
+if (lean_ptr_tag(v___x_1642_) == 0)
 {
 lean_object* v_a_1643_; lean_object* v___x_1645_; 
 v_a_1643_ = lean_ctor_get(v___x_1642_, 0);
@@ -4891,7 +4891,7 @@ return v_res_1657_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__34(lean_object* v___f_1658_, lean_object* v_a_1659_, uint32_t v_backlog_1660_, lean_object* v_x_1661_){
 _start:
 {
-if (lean_obj_tag(v_x_1661_) == 0)
+if (lean_ptr_tag(v_x_1661_) == 0)
 {
 lean_object* v_a_1663_; lean_object* v___x_1665_; uint8_t v_isShared_1666_; uint8_t v_isSharedCheck_1671_; 
 lean_dec_ref(v___f_1658_);
@@ -4962,7 +4962,7 @@ lean_object* v___x_1675_; uint8_t v___x_1676_; lean_object* v_val_1678_; lean_ob
 v___x_1675_ = lean_unsigned_to_nat(0u);
 v___x_1676_ = 0;
 v___x_1681_ = lean_uv_tcp_listen(v_a_1659_, v_backlog_1660_);
-if (lean_obj_tag(v___x_1681_) == 0)
+if (lean_ptr_tag(v___x_1681_) == 0)
 {
 lean_object* v_a_1682_; lean_object* v___x_1684_; 
 v_a_1682_ = lean_ctor_get(v___x_1681_, 0);
@@ -5041,7 +5041,7 @@ return v_res_1698_;
 LEAN_EXPORT lean_object* l_Std_Http_Server_serve___redArg___lam__35(lean_object* v___f_1699_, lean_object* v___f_1700_, lean_object* v___x_1701_, lean_object* v_inst_1702_, lean_object* v_handler_1703_, lean_object* v_config_1704_, lean_object* v___f_1705_, lean_object* v___f_1706_, lean_object* v___x_1707_, lean_object* v___f_1708_, lean_object* v___f_1709_, lean_object* v___f_1710_, lean_object* v___f_1711_, lean_object* v___f_1712_, uint32_t v_backlog_1713_, lean_object* v_addr_1714_, lean_object* v_x_1715_){
 _start:
 {
-if (lean_obj_tag(v_x_1715_) == 0)
+if (lean_ptr_tag(v_x_1715_) == 0)
 {
 lean_object* v_a_1717_; lean_object* v___x_1719_; uint8_t v_isShared_1720_; uint8_t v_isSharedCheck_1725_; 
 lean_dec_ref(v___f_1712_);
@@ -5157,7 +5157,7 @@ v___x_1736_ = lean_unsigned_to_nat(0u);
 v___x_1737_ = 0;
 v___x_1742_ = lean_uv_tcp_bind(v_a_1726_, v_addr_1714_);
 lean_dec(v_a_1726_);
-if (lean_obj_tag(v___x_1742_) == 0)
+if (lean_ptr_tag(v___x_1742_) == 0)
 {
 lean_object* v_a_1743_; lean_object* v___x_1745_; 
 v_a_1743_ = lean_ctor_get(v___x_1742_, 0);
@@ -5286,7 +5286,7 @@ lean_closure_set(v___f_1795_, 15, v_addr_1779_);
 v___x_1796_ = lean_unsigned_to_nat(0u);
 v___x_1797_ = 0;
 v___x_1802_ = lean_uv_tcp_new();
-if (lean_obj_tag(v___x_1802_) == 0)
+if (lean_ptr_tag(v___x_1802_) == 0)
 {
 lean_object* v_a_1803_; lean_object* v___x_1805_; uint8_t v_isShared_1806_; uint8_t v_isSharedCheck_1810_; 
 v_a_1803_ = lean_ctor_get(v___x_1802_, 0);

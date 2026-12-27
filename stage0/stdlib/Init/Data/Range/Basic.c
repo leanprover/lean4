@@ -693,7 +693,7 @@ return v___x_112_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___redArg___lam__0(lean_object* v_toPure_113_, lean_object* v_i_114_, lean_object* v_step_115_, lean_object* v_inst_116_, lean_object* v_range_117_, lean_object* v_f_118_, lean_object* v_____do__lift_119_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_119_) == 0)
+if (lean_ptr_tag(v_____do__lift_119_) == 0)
 {
 lean_object* v_a_120_; lean_object* v___x_121_; 
 lean_dec(v_f_118_);

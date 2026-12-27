@@ -345,7 +345,7 @@ return v___x_58_;
 LEAN_EXPORT lean_object* l_Lake_instReprGlob_repr(lean_object* v_x_71_, lean_object* v_prec_72_){
 _start:
 {
-switch(lean_obj_tag(v_x_71_))
+switch(lean_ptr_tag(v_x_71_))
 {
 case 0:
 {
@@ -491,11 +491,11 @@ return v_res_120_;
 LEAN_EXPORT uint8_t l_Lake_instDecidableEqGlob_decEq(lean_object* v_x_123_, lean_object* v_x_124_){
 _start:
 {
-switch(lean_obj_tag(v_x_123_))
+switch(lean_ptr_tag(v_x_123_))
 {
 case 0:
 {
-if (lean_obj_tag(v_x_124_) == 0)
+if (lean_ptr_tag(v_x_124_) == 0)
 {
 lean_object* v_a_125_; lean_object* v_a_126_; uint8_t v___x_127_; 
 v_a_125_ = lean_ctor_get(v_x_123_, 0);
@@ -512,7 +512,7 @@ return v___x_128_;
 }
 case 1:
 {
-if (lean_obj_tag(v_x_124_) == 1)
+if (lean_ptr_tag(v_x_124_) == 1)
 {
 lean_object* v_a_129_; lean_object* v_a_130_; uint8_t v___x_131_; 
 v_a_129_ = lean_ctor_get(v_x_123_, 0);
@@ -529,7 +529,7 @@ return v___x_132_;
 }
 default: 
 {
-if (lean_obj_tag(v_x_124_) == 2)
+if (lean_ptr_tag(v_x_124_) == 2)
 {
 lean_object* v_a_133_; lean_object* v_a_134_; uint8_t v___x_135_; 
 v_a_133_ = lean_ctor_get(v_x_123_, 0);
@@ -745,7 +745,7 @@ return v_res_340_;
 LEAN_EXPORT lean_object* l_Lake_Glob_toString(lean_object* v_x_341_){
 _start:
 {
-switch(lean_obj_tag(v_x_341_))
+switch(lean_ptr_tag(v_x_341_))
 {
 case 0:
 {
@@ -787,7 +787,7 @@ return v___x_354_;
 LEAN_EXPORT uint8_t l_Lake_Glob_matches(lean_object* v_m_357_, lean_object* v_x_358_){
 _start:
 {
-switch(lean_obj_tag(v_x_358_))
+switch(lean_ptr_tag(v_x_358_))
 {
 case 0:
 {
@@ -873,7 +873,7 @@ return v_res_392_;
 LEAN_EXPORT lean_object* l_Lake_Glob_forEachModuleIn___redArg(lean_object* v_inst_393_, lean_object* v_inst_394_, lean_object* v_dir_395_, lean_object* v_f_396_, lean_object* v_x_397_){
 _start:
 {
-switch(lean_obj_tag(v_x_397_))
+switch(lean_ptr_tag(v_x_397_))
 {
 case 0:
 {
@@ -931,7 +931,7 @@ return v___x_411_;
 LEAN_EXPORT lean_object* l_Lake_Glob_forEachModuleIn(lean_object* v_m_412_, lean_object* v_inst_413_, lean_object* v_inst_414_, lean_object* v_dir_415_, lean_object* v_f_416_, lean_object* v_x_417_){
 _start:
 {
-switch(lean_obj_tag(v_x_417_))
+switch(lean_ptr_tag(v_x_417_))
 {
 case 0:
 {

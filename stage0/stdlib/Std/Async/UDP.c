@@ -274,7 +274,7 @@ _start:
 {
 lean_object* v___x_49_; 
 v___x_49_ = lean_uv_udp_new();
-if (lean_obj_tag(v___x_49_) == 0)
+if (lean_ptr_tag(v___x_49_) == 0)
 {
 lean_object* v_a_50_; lean_object* v___x_52_; uint8_t v_isShared_53_; uint8_t v_isSharedCheck_57_; 
 v_a_50_ = lean_ctor_get(v___x_49_, 0);
@@ -405,21 +405,21 @@ return v_res_83_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_sendAll___lam__0(lean_object* v___x_84_, lean_object* v_x_85_){
 _start:
 {
-if (lean_obj_tag(v_x_85_) == 0)
-{
-lean_object* v___x_86_; lean_object* v___x_87_; 
-v___x_86_ = lean_mk_io_user_error(v___x_84_);
-v___x_87_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_87_, 0, v___x_86_);
-return v___x_87_;
-}
-else
+if (!lean_is_scalar(v_x_85_))
 {
 lean_object* v_val_88_; 
 lean_dec_ref(v___x_84_);
 v_val_88_ = lean_ctor_get(v_x_85_, 0);
 lean_inc(v_val_88_);
 return v_val_88_;
+}
+else
+{
+lean_object* v___x_86_; lean_object* v___x_87_; 
+v___x_86_ = lean_mk_io_user_error(v___x_84_);
+v___x_87_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_87_, 0, v___x_86_);
+return v___x_87_;
 }
 }
 }
@@ -435,7 +435,7 @@ return v_res_91_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_sendAll___lam__1(lean_object* v___f_92_, lean_object* v_x_93_){
 _start:
 {
-if (lean_obj_tag(v_x_93_) == 0)
+if (lean_ptr_tag(v_x_93_) == 0)
 {
 lean_object* v_a_95_; lean_object* v___x_97_; uint8_t v_isShared_98_; uint8_t v_isSharedCheck_103_; 
 lean_dec_ref(v___f_92_);
@@ -565,7 +565,7 @@ v___f_133_ = ((lean_object*)(l_Std_Async_UDP_Socket_sendAll___closed__2));
 v___x_134_ = lean_unsigned_to_nat(0u);
 v___x_135_ = 0;
 v___x_141_ = lean_uv_udp_send(v_s_129_, v_data_130_, v_addr_131_);
-if (lean_obj_tag(v___x_141_) == 0)
+if (lean_ptr_tag(v___x_141_) == 0)
 {
 lean_object* v_a_142_; lean_object* v___x_144_; uint8_t v_isShared_145_; uint8_t v_isSharedCheck_149_; 
 v_a_142_ = lean_ctor_get(v___x_141_, 0);
@@ -684,7 +684,7 @@ v___f_170_ = ((lean_object*)(l_Std_Async_UDP_Socket_sendAll___closed__2));
 v___x_171_ = lean_unsigned_to_nat(0u);
 v___x_172_ = 0;
 v___x_178_ = lean_uv_udp_send(v_s_163_, v___x_169_, v_addr_165_);
-if (lean_obj_tag(v___x_178_) == 0)
+if (lean_ptr_tag(v___x_178_) == 0)
 {
 lean_object* v_a_179_; lean_object* v___x_181_; uint8_t v_isShared_182_; uint8_t v_isSharedCheck_186_; 
 v_a_179_ = lean_ctor_get(v___x_178_, 0);
@@ -795,21 +795,21 @@ return v_res_199_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recv___lam__0(lean_object* v___x_200_, lean_object* v_x_201_){
 _start:
 {
-if (lean_obj_tag(v_x_201_) == 0)
-{
-lean_object* v___x_202_; lean_object* v___x_203_; 
-v___x_202_ = lean_mk_io_user_error(v___x_200_);
-v___x_203_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_203_, 0, v___x_202_);
-return v___x_203_;
-}
-else
+if (!lean_is_scalar(v_x_201_))
 {
 lean_object* v_val_204_; 
 lean_dec_ref(v___x_200_);
 v_val_204_ = lean_ctor_get(v_x_201_, 0);
 lean_inc(v_val_204_);
 return v_val_204_;
+}
+else
+{
+lean_object* v___x_202_; lean_object* v___x_203_; 
+v___x_202_ = lean_mk_io_user_error(v___x_200_);
+v___x_203_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_203_, 0, v___x_202_);
+return v___x_203_;
 }
 }
 }
@@ -825,7 +825,7 @@ return v_res_207_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recv___lam__1(lean_object* v___f_208_, lean_object* v_x_209_){
 _start:
 {
-if (lean_obj_tag(v_x_209_) == 0)
+if (lean_ptr_tag(v_x_209_) == 0)
 {
 lean_object* v_a_211_; lean_object* v___x_213_; uint8_t v_isShared_214_; uint8_t v_isSharedCheck_219_; 
 lean_dec_ref(v___f_208_);
@@ -955,7 +955,7 @@ v___f_247_ = ((lean_object*)(l_Std_Async_UDP_Socket_recv___closed__1));
 v___x_248_ = lean_unsigned_to_nat(0u);
 v___x_249_ = 0;
 v___x_255_ = lean_uv_udp_recv(v_s_244_, v_size_245_);
-if (lean_obj_tag(v___x_255_) == 0)
+if (lean_ptr_tag(v___x_255_) == 0)
 {
 lean_object* v_a_256_; lean_object* v___x_258_; uint8_t v_isShared_259_; uint8_t v_isSharedCheck_263_; 
 v_a_256_ = lean_ctor_get(v___x_255_, 0);
@@ -1067,7 +1067,7 @@ return v_res_276_;
 LEAN_EXPORT lean_object* l_MonadExcept_ofExcept___at___00Std_Async_UDP_Socket_recvSelector_spec__0___redArg(lean_object* v_x_277_){
 _start:
 {
-if (lean_obj_tag(v_x_277_) == 0)
+if (lean_ptr_tag(v_x_277_) == 0)
 {
 lean_object* v_a_279_; lean_object* v___x_281_; uint8_t v_isShared_282_; uint8_t v_isSharedCheck_286_; 
 v_a_279_ = lean_ctor_get(v_x_277_, 0);
@@ -1254,12 +1254,12 @@ else
 lean_object* v___x_338_; 
 lean_dec_ref(v_lose_321_);
 v___x_338_ = l_MonadExcept_ofExcept___at___00Std_Async_UDP_Socket_recvSelector_spec__0___redArg(v_val_317_);
-if (lean_obj_tag(v___x_338_) == 0)
+if (lean_ptr_tag(v___x_338_) == 0)
 {
 lean_object* v___x_339_; 
 lean_dec_ref_known(v___x_338_, 1);
 v___x_339_ = lean_uv_udp_recv(v___x_318_, v_size_319_);
-if (lean_obj_tag(v___x_339_) == 0)
+if (lean_ptr_tag(v___x_339_) == 0)
 {
 lean_object* v_a_340_; lean_object* v___x_342_; uint8_t v_isShared_343_; uint8_t v_isSharedCheck_354_; 
 lean_dec(v_promise_324_);
@@ -1350,7 +1350,7 @@ return v_res_367_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__0(lean_object* v_x_368_){
 _start:
 {
-if (lean_obj_tag(v_x_368_) == 0)
+if (lean_ptr_tag(v_x_368_) == 0)
 {
 lean_object* v_a_370_; lean_object* v___x_372_; uint8_t v_isShared_373_; uint8_t v_isSharedCheck_378_; 
 v_a_370_ = lean_ctor_get(v_x_368_, 0);
@@ -1454,7 +1454,7 @@ return v_res_391_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__1(lean_object* v_x_396_){
 _start:
 {
-if (lean_obj_tag(v_x_396_) == 0)
+if (lean_ptr_tag(v_x_396_) == 0)
 {
 lean_object* v_a_398_; lean_object* v___x_400_; uint8_t v_isShared_401_; uint8_t v_isSharedCheck_406_; 
 v_a_398_ = lean_ctor_get(v_x_396_, 0);
@@ -1520,7 +1520,7 @@ _start:
 {
 lean_object* v_val_414_; lean_object* v___x_416_; 
 v___x_416_ = lean_uv_udp_cancel_recv(v_s_411_);
-if (lean_obj_tag(v___x_416_) == 0)
+if (lean_ptr_tag(v___x_416_) == 0)
 {
 lean_object* v_a_417_; lean_object* v___x_419_; uint8_t v_isShared_420_; uint8_t v_isSharedCheck_424_; 
 v_a_417_ = lean_ctor_get(v___x_416_, 0);
@@ -1645,15 +1645,7 @@ LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__4(lean_objec
 _start:
 {
 lean_object* v_a_450_; 
-if (lean_obj_tag(v_a_447_) == 0)
-{
-lean_object* v___x_452_; 
-lean_dec_ref(v_waiter_446_);
-v___x_452_ = lean_box(0);
-v_a_450_ = v___x_452_;
-goto v___jp_449_;
-}
-else
+if (!lean_is_scalar(v_a_447_))
 {
 lean_object* v_val_453_; lean_object* v___f_454_; lean_object* v___x_455_; 
 v_val_453_ = lean_ctor_get(v_a_447_, 0);
@@ -1661,7 +1653,7 @@ lean_inc(v_val_453_);
 lean_dec_ref_known(v_a_447_, 1);
 v___f_454_ = ((lean_object*)(l_Std_Async_UDP_Socket_recvSelector___lam__4___closed__0));
 v___x_455_ = l_Std_Async_Waiter_race___at___00Std_Async_UDP_Socket_recvSelector_spec__1(v_val_453_, v_s_444_, v_size_445_, v_waiter_446_, v___f_454_);
-if (lean_obj_tag(v___x_455_) == 0)
+if (lean_ptr_tag(v___x_455_) == 0)
 {
 lean_object* v_a_456_; 
 v_a_456_ = lean_ctor_get(v___x_455_, 0);
@@ -1713,6 +1705,14 @@ return v___x_462_;
 }
 }
 }
+else
+{
+lean_object* v___x_452_; 
+lean_dec_ref(v_waiter_446_);
+v___x_452_ = lean_box(0);
+v_a_450_ = v___x_452_;
+goto v___jp_449_;
+}
 v___jp_449_:
 {
 lean_object* v___x_451_; 
@@ -1736,7 +1736,7 @@ return v_res_471_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__5(lean_object* v___f_476_, lean_object* v_x_477_){
 _start:
 {
-if (lean_obj_tag(v_x_477_) == 0)
+if (lean_ptr_tag(v_x_477_) == 0)
 {
 lean_object* v_a_479_; lean_object* v___x_481_; uint8_t v_isShared_482_; uint8_t v_isSharedCheck_487_; 
 lean_dec_ref(v___f_476_);
@@ -1822,7 +1822,7 @@ v___x_505_ = lean_unsigned_to_nat(0u);
 v___x_506_ = 0;
 v___x_511_ = lean_uv_udp_wait_readable(v_s_498_);
 lean_dec(v_s_498_);
-if (lean_obj_tag(v___x_511_) == 0)
+if (lean_ptr_tag(v___x_511_) == 0)
 {
 lean_object* v_a_512_; lean_object* v___x_514_; uint8_t v_isShared_515_; uint8_t v_isSharedCheck_519_; 
 v_a_512_ = lean_ctor_get(v___x_511_, 0);
@@ -1931,7 +1931,7 @@ return v_res_533_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__8(lean_object* v___f_534_, lean_object* v___x_535_, uint8_t v_a_536_, lean_object* v_x_537_){
 _start:
 {
-if (lean_obj_tag(v_x_537_) == 0)
+if (lean_ptr_tag(v_x_537_) == 0)
 {
 lean_object* v_a_539_; lean_object* v___x_541_; uint8_t v_isShared_542_; uint8_t v_isSharedCheck_547_; 
 lean_dec(v___x_535_);
@@ -2048,16 +2048,16 @@ return v___x_561_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__8___boxed(lean_object* v___f_562_, lean_object* v___x_563_, lean_object* v_a_564_, lean_object* v_x_565_, lean_object* v___y_566_){
 _start:
 {
-uint8_t v_a_2992__boxed_567_; lean_object* v_res_568_; 
-v_a_2992__boxed_567_ = lean_unbox(v_a_564_);
-v_res_568_ = l_Std_Async_UDP_Socket_recvSelector___lam__8(v___f_562_, v___x_563_, v_a_2992__boxed_567_, v_x_565_);
+uint8_t v_a_2608__boxed_567_; lean_object* v_res_568_; 
+v_a_2608__boxed_567_ = lean_unbox(v_a_564_);
+v_res_568_ = l_Std_Async_UDP_Socket_recvSelector___lam__8(v___f_562_, v___x_563_, v_a_2608__boxed_567_, v_x_565_);
 return v_res_568_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__7(lean_object* v___f_569_, lean_object* v_s_570_, lean_object* v___f_571_, uint64_t v_size_572_, lean_object* v_x_573_){
 _start:
 {
-if (lean_obj_tag(v_x_573_) == 0)
+if (lean_ptr_tag(v_x_573_) == 0)
 {
 lean_object* v_a_575_; lean_object* v___x_577_; uint8_t v_isShared_578_; uint8_t v_isSharedCheck_583_; 
 lean_dec_ref(v___f_571_);
@@ -2132,7 +2132,7 @@ lean_object* v___x_589_; lean_object* v_val_591_; lean_object* v___x_595_;
 lean_dec_ref(v___f_571_);
 v___x_589_ = lean_unsigned_to_nat(0u);
 v___x_595_ = lean_uv_udp_cancel_recv(v_s_570_);
-if (lean_obj_tag(v___x_595_) == 0)
+if (lean_ptr_tag(v___x_595_) == 0)
 {
 lean_object* v_a_596_; lean_object* v___x_598_; 
 v_a_596_ = lean_ctor_get(v___x_595_, 0);
@@ -2208,7 +2208,7 @@ lean_closure_set(v___f_607_, 0, v___f_606_);
 lean_closure_set(v___f_607_, 1, v___x_604_);
 lean_closure_set(v___f_607_, 2, v_a_584_);
 v___x_616_ = lean_uv_udp_recv(v_s_570_, v_size_572_);
-if (lean_obj_tag(v___x_616_) == 0)
+if (lean_ptr_tag(v___x_616_) == 0)
 {
 lean_object* v_a_617_; lean_object* v___x_619_; uint8_t v_isShared_620_; uint8_t v_isSharedCheck_624_; 
 v_a_617_ = lean_ctor_get(v___x_616_, 0);
@@ -2340,7 +2340,7 @@ return v_res_641_;
 LEAN_EXPORT lean_object* l_Std_Async_UDP_Socket_recvSelector___lam__9(lean_object* v___f_642_, lean_object* v_x_643_){
 _start:
 {
-if (lean_obj_tag(v_x_643_) == 0)
+if (lean_ptr_tag(v_x_643_) == 0)
 {
 lean_object* v_a_645_; lean_object* v___x_647_; uint8_t v_isShared_648_; uint8_t v_isSharedCheck_653_; 
 lean_dec_ref(v___f_642_);
@@ -2453,7 +2453,7 @@ lean_object* v___x_675_; uint8_t v___x_676_; lean_object* v_val_678_; lean_objec
 v___x_675_ = lean_unsigned_to_nat(0u);
 v___x_676_ = 0;
 v___x_681_ = lean_uv_udp_wait_readable(v_s_673_);
-if (lean_obj_tag(v___x_681_) == 0)
+if (lean_ptr_tag(v___x_681_) == 0)
 {
 lean_object* v_a_682_; lean_object* v___x_684_; uint8_t v_isShared_685_; uint8_t v_isSharedCheck_689_; 
 v_a_682_ = lean_ctor_get(v___x_681_, 0);

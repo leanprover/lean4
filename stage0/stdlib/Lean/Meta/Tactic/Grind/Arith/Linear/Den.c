@@ -75,7 +75,7 @@ lean_inc(v_c_5_);
 v_p_13_ = lean_apply_1(v_getPoly_3_, v_c_5_);
 lean_inc_ref(v_p_13_);
 v___x_14_ = l_Lean_Grind_CommRing_Poly_findInvNumeralVar_x3f___redArg(v_p_13_, v_a_6_, v_a_7_, v_a_8_, v_a_9_, v_a_10_, v_a_11_);
-if (lean_obj_tag(v___x_14_) == 0)
+if (lean_ptr_tag(v___x_14_) == 0)
 {
 lean_object* v_a_15_; lean_object* v___x_17_; uint8_t v_isShared_18_; uint8_t v_isSharedCheck_32_; 
 v_a_15_ = lean_ctor_get(v___x_14_, 0);
@@ -240,7 +240,7 @@ _start:
 {
 lean_object* v___x_101_; 
 v___x_101_ = l_Lean_Meta_Grind_Arith_Linear_LinearM_getStruct(v_a_89_, v_a_90_, v_a_91_, v_a_92_, v_a_93_, v_a_94_, v_a_95_, v_a_96_, v_a_97_, v_a_98_, v_a_99_);
-if (lean_obj_tag(v___x_101_) == 0)
+if (lean_ptr_tag(v___x_101_) == 0)
 {
 lean_object* v_a_102_; lean_object* v___x_104_; uint8_t v_isShared_105_; uint8_t v_isSharedCheck_123_; 
 v_a_102_ = lean_ctor_get(v___x_101_, 0);
@@ -263,32 +263,7 @@ v_resetjp_103_:
 {
 lean_object* v_fieldInst_x3f_106_; 
 v_fieldInst_x3f_106_ = lean_ctor_get(v_a_102_, 15);
-if (lean_obj_tag(v_fieldInst_x3f_106_) == 0)
-{
-lean_object* v___x_108_; 
-lean_dec(v_a_102_);
-lean_dec(v_updateCnstr_88_);
-lean_dec_ref(v_getPoly_87_);
-if (v_isShared_105_ == 0)
-{
-lean_ctor_set(v___x_104_, 0, v_c_86_);
-v___x_108_ = v___x_104_;
-goto v_reusejp_107_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_109_; 
-v_reuseFailAlloc_109_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_109_, 0, v_c_86_);
-v___x_108_ = v_reuseFailAlloc_109_;
-goto v_reusejp_107_;
-}
-v_reusejp_107_:
-{
-return v___x_108_;
-}
-}
-else
+if (!lean_is_scalar(v_fieldInst_x3f_106_))
 {
 lean_object* v_charInst_x3f_110_; 
 v_charInst_x3f_110_ = lean_ctor_get(v_a_102_, 16);
@@ -367,6 +342,31 @@ v_reusejp_120_:
 {
 return v___x_121_;
 }
+}
+}
+else
+{
+lean_object* v___x_108_; 
+lean_dec(v_a_102_);
+lean_dec(v_updateCnstr_88_);
+lean_dec_ref(v_getPoly_87_);
+if (v_isShared_105_ == 0)
+{
+lean_ctor_set(v___x_104_, 0, v_c_86_);
+v___x_108_ = v___x_104_;
+goto v_reusejp_107_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_109_; 
+v_reuseFailAlloc_109_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_109_, 0, v_c_86_);
+v___x_108_ = v_reuseFailAlloc_109_;
+goto v_reusejp_107_;
+}
+v_reusejp_107_:
+{
+return v___x_108_;
 }
 }
 }
@@ -629,7 +629,7 @@ lean_object* v___f_295_; lean_object* v___f_296_; lean_object* v___x_297_;
 v___f_295_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_RingDiseqCnstr_cleanupDenominators___closed__0));
 v___f_296_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_RingDiseqCnstr_cleanupDenominators___closed__1));
 v___x_297_ = l_Lean_Meta_Grind_Arith_Linear_LinearM_getStruct(v_a_283_, v_a_284_, v_a_285_, v_a_286_, v_a_287_, v_a_288_, v_a_289_, v_a_290_, v_a_291_, v_a_292_, v_a_293_);
-if (lean_obj_tag(v___x_297_) == 0)
+if (lean_ptr_tag(v___x_297_) == 0)
 {
 lean_object* v_a_298_; lean_object* v___x_300_; uint8_t v_isShared_301_; uint8_t v_isSharedCheck_307_; 
 v_a_298_ = lean_ctor_get(v___x_297_, 0);
@@ -654,7 +654,15 @@ lean_object* v_noNatDivInst_x3f_302_;
 v_noNatDivInst_x3f_302_ = lean_ctor_get(v_a_298_, 11);
 lean_inc(v_noNatDivInst_x3f_302_);
 lean_dec(v_a_298_);
-if (lean_obj_tag(v_noNatDivInst_x3f_302_) == 0)
+if (!lean_is_scalar(v_noNatDivInst_x3f_302_))
+{
+lean_object* v___x_306_; 
+lean_dec_ref_known(v_noNatDivInst_x3f_302_, 1);
+lean_del_object(v___x_300_);
+v___x_306_ = l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Den_0__Lean_Meta_Grind_Arith_Linear_cleanupDenominators_x27___redArg(v_c_282_, v___f_295_, v___f_296_, v_a_283_, v_a_284_, v_a_285_, v_a_286_, v_a_287_, v_a_288_, v_a_289_, v_a_290_, v_a_291_, v_a_292_, v_a_293_);
+return v___x_306_;
+}
+else
 {
 lean_object* v___x_304_; 
 if (v_isShared_301_ == 0)
@@ -675,14 +683,6 @@ v_reusejp_303_:
 {
 return v___x_304_;
 }
-}
-else
-{
-lean_object* v___x_306_; 
-lean_dec_ref_known(v_noNatDivInst_x3f_302_, 1);
-lean_del_object(v___x_300_);
-v___x_306_ = l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Den_0__Lean_Meta_Grind_Arith_Linear_cleanupDenominators_x27___redArg(v_c_282_, v___f_295_, v___f_296_, v_a_283_, v_a_284_, v_a_285_, v_a_286_, v_a_287_, v_a_288_, v_a_289_, v_a_290_, v_a_291_, v_a_292_, v_a_293_);
-return v___x_306_;
 }
 }
 }

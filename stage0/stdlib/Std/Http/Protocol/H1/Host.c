@@ -95,14 +95,14 @@ goto v___jp_13_;
 v___jp_8_:
 {
 uint8_t v___x_12_; 
-v___x_12_ = lean_uint8_dec_eq(v___y_11_, v___y_9_);
+v___x_12_ = lean_uint8_dec_eq(v___y_11_, v___y_10_);
 if (v___x_12_ == 0)
 {
 return v___x_7_;
 }
 else
 {
-return v___y_10_;
+return v___y_9_;
 }
 }
 v___jp_13_:
@@ -122,8 +122,8 @@ if (v___x_20_ == 0)
 uint8_t v___x_21_; 
 lean_dec(v___x_18_);
 v___x_21_ = 0;
-v___y_9_ = v___x_15_;
-v___y_10_ = v___x_16_;
+v___y_9_ = v___x_16_;
+v___y_10_ = v___x_15_;
 v___y_11_ = v___x_21_;
 goto v___jp_8_;
 }
@@ -131,8 +131,8 @@ else
 {
 uint8_t v___x_22_; 
 v___x_22_ = lean_string_get_byte_fast(v_s_1_, v___x_18_);
-v___y_9_ = v___x_15_;
-v___y_10_ = v___x_16_;
+v___y_9_ = v___x_16_;
+v___y_10_ = v___x_15_;
 v___y_11_ = v___x_22_;
 goto v___jp_8_;
 }
@@ -1039,16 +1039,16 @@ v___jp_279_:
 {
 lean_object* v___x_281_; 
 v___x_281_ = l_Std_Http_Header_Host_parse(v_v_278_);
-if (lean_obj_tag(v___x_281_) == 0)
-{
-return v___y_280_;
-}
-else
+if (!lean_is_scalar(v___x_281_))
 {
 uint8_t v___x_282_; 
 lean_dec_ref_known(v___x_281_, 1);
 v___x_282_ = 1;
 return v___x_282_;
+}
+else
+{
+return v___y_280_;
 }
 }
 v___jp_284_:
@@ -1059,7 +1059,7 @@ v___x_290_ = lean_nat_dec_le(v___y_288_, v___x_289_);
 if (v___x_290_ == 0)
 {
 lean_dec(v___y_288_);
-lean_dec(v___y_285_);
+lean_dec(v___y_287_);
 lean_dec_ref(v_v_278_);
 return v___x_290_;
 }
@@ -1073,7 +1073,7 @@ if (v___x_292_ == 0)
 {
 lean_dec(v_lastLabel_291_);
 lean_dec(v___y_288_);
-lean_dec(v___y_285_);
+lean_dec(v___y_287_);
 lean_dec_ref(v_v_278_);
 return v___x_292_;
 }
@@ -1086,19 +1086,19 @@ if (v___x_293_ == 0)
 {
 lean_object* v___x_294_; uint8_t v___x_295_; 
 v___x_294_ = lean_string_utf8_byte_size(v_v_278_);
-v___x_295_ = lean_nat_dec_eq(v___y_285_, v___x_294_);
+v___x_295_ = lean_nat_dec_eq(v___y_287_, v___x_294_);
 if (v___x_295_ == 0)
 {
 lean_object* v___x_296_; uint8_t v___x_297_; 
-v___x_296_ = lean_nat_add(v___y_285_, v___y_287_);
-lean_dec(v___y_285_);
+v___x_296_ = lean_nat_add(v___y_287_, v___y_285_);
+lean_dec(v___y_287_);
 v___x_297_ = l___private_Std_Http_Protocol_H1_Host_0__Std_Http_Protocol_H1_Host_isPort(v_v_278_, v___x_296_);
 lean_dec_ref(v_v_278_);
 return v___x_297_;
 }
 else
 {
-lean_dec(v___y_285_);
+lean_dec(v___y_287_);
 lean_dec_ref(v_v_278_);
 return v___x_295_;
 }
@@ -1106,7 +1106,7 @@ return v___x_295_;
 else
 {
 uint8_t v___x_298_; 
-lean_dec(v___y_285_);
+lean_dec(v___y_287_);
 lean_dec_ref(v_v_278_);
 v___x_298_ = 0;
 return v___x_298_;
@@ -1122,11 +1122,11 @@ v___x_305_ = lean_uint8_dec_eq(v___y_303_, v___x_304_);
 if (v___x_305_ == 0)
 {
 lean_dec(v___y_301_);
-lean_inc(v___y_300_);
+lean_inc(v___y_302_);
 v___y_285_ = v___y_300_;
 v___y_286_ = v___x_304_;
 v___y_287_ = v___y_302_;
-v___y_288_ = v___y_300_;
+v___y_288_ = v___y_302_;
 goto v___jp_284_;
 }
 else
@@ -1159,9 +1159,9 @@ if (v___x_312_ == 0)
 {
 uint8_t v___x_313_; 
 v___x_313_ = 0;
-v___y_300_ = v___y_307_;
+v___y_300_ = v___x_309_;
 v___y_301_ = v___x_310_;
-v___y_302_ = v___x_309_;
+v___y_302_ = v___y_307_;
 v___y_303_ = v___x_313_;
 goto v___jp_299_;
 }
@@ -1170,9 +1170,9 @@ else
 uint8_t v___x_314_; 
 lean_inc(v___x_310_);
 v___x_314_ = lean_string_get_byte_fast(v_v_278_, v___x_310_);
-v___y_300_ = v___y_307_;
+v___y_300_ = v___x_309_;
 v___y_301_ = v___x_310_;
-v___y_302_ = v___x_309_;
+v___y_302_ = v___y_307_;
 v___y_303_ = v___x_314_;
 goto v___jp_299_;
 }

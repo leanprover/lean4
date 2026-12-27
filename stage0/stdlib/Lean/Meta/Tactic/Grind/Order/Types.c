@@ -390,7 +390,7 @@ return v_res_86_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_ToPropagate_ctorElim___redArg(lean_object* v_t_87_, lean_object* v_k_88_){
 _start:
 {
-if (lean_obj_tag(v_t_87_) == 2)
+if (lean_ptr_tag(v_t_87_) == 2)
 {
 lean_object* v_u_89_; lean_object* v_v_90_; lean_object* v___x_91_; 
 v_u_89_ = lean_ctor_get(v_t_87_, 0);

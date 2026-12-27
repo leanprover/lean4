@@ -114,13 +114,7 @@ return v_r_9_;
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Impl_0__List_flatMapTR_go___at___00Lean_Lsp_instToJsonCancelParams_toJson_spec__0(lean_object* v_a_12_, lean_object* v_a_13_){
 _start:
 {
-if (lean_obj_tag(v_a_12_) == 0)
-{
-lean_object* v___x_14_; 
-v___x_14_ = lean_array_to_list(v_a_13_);
-return v___x_14_;
-}
-else
+if (!lean_is_scalar(v_a_12_))
 {
 lean_object* v_head_15_; lean_object* v_tail_16_; lean_object* v___x_17_; 
 v_head_15_ = lean_ctor_get(v_a_12_, 0);
@@ -132,6 +126,12 @@ v___x_17_ = l_List_foldl___at___00Array_appendList_spec__0___redArg(v_a_13_, v_h
 v_a_12_ = v_tail_16_;
 v_a_13_ = v___x_17_;
 goto _start;
+}
+else
+{
+lean_object* v___x_14_; 
+v___x_14_ = lean_array_to_list(v_a_13_);
+return v___x_14_;
 }
 }
 }
@@ -429,7 +429,7 @@ _start:
 lean_object* v___x_107_; lean_object* v___x_108_; 
 v___x_107_ = ((lean_object*)(l_Lean_Lsp_instToJsonCancelParams_toJson___closed__0));
 v___x_108_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_instFromJsonCancelParams_fromJson_spec__0(v_json_106_, v___x_107_);
-if (lean_obj_tag(v___x_108_) == 0)
+if (lean_ptr_tag(v___x_108_) == 0)
 {
 lean_object* v_a_109_; lean_object* v___x_111_; uint8_t v_isShared_112_; uint8_t v_isSharedCheck_118_; 
 v_a_109_ = lean_ctor_get(v___x_108_, 0);

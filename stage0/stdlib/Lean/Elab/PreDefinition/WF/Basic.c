@@ -113,7 +113,7 @@ lean_ctor_set(v___x_10_, 2, v___x_8_);
 lean_ctor_set(v___x_10_, 3, v_descr_6_);
 lean_ctor_set(v___x_10_, 4, v_deprecation_x3f_7_);
 v___x_11_ = lean_register_option(v_name_1_, v___x_10_);
-if (lean_obj_tag(v___x_11_) == 0)
+if (lean_ptr_tag(v___x_11_) == 0)
 {
 lean_object* v___x_13_; uint8_t v_isShared_14_; uint8_t v_isSharedCheck_19_; 
 v_isSharedCheck_19_ = !lean_is_exclusive(v___x_11_);
@@ -240,13 +240,7 @@ v_name_63_ = lean_ctor_get(v_opt_62_, 0);
 v_defValue_64_ = lean_ctor_get(v_opt_62_, 1);
 v_map_65_ = lean_ctor_get(v_opts_61_, 0);
 v___x_66_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_map_65_, v_name_63_);
-if (lean_obj_tag(v___x_66_) == 0)
-{
-uint8_t v___x_67_; 
-v___x_67_ = lean_unbox(v_defValue_64_);
-return v___x_67_;
-}
-else
+if (!lean_is_scalar(v___x_66_))
 {
 lean_object* v_val_68_; 
 v_val_68_ = lean_ctor_get(v___x_66_, 0);
@@ -266,6 +260,12 @@ lean_dec(v_val_68_);
 v___x_70_ = lean_unbox(v_defValue_64_);
 return v___x_70_;
 }
+}
+else
+{
+uint8_t v___x_67_; 
+v___x_67_ = lean_unbox(v_defValue_64_);
+return v___x_67_;
 }
 }
 }

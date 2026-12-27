@@ -41,22 +41,20 @@ uint8_t l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(lean_object*, lean_
 lean_object* l_Std_DTreeMap_Internal_Impl_insert___at___00Lean_NameMap_insert_spec__0___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr5(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_registerPersistentEnvExtensionUnsafe___redArg(lean_object*);
-uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
-lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_Lean_instInhabitedPersistentEnvExtensionState___redArg(lean_object*);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 size_t lean_array_size(lean_object*);
-lean_object* l_Lean_PersistentEnvExtension_getState___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(lean_object*, lean_object*);
+lean_object* lean_array_to_list(lean_object*);
+lean_object* l_List_reverse___redArg(lean_object*);
+lean_object* lean_string_append(lean_object*, lean_object*);
+lean_object* lean_string_utf8_byte_size(lean_object*);
+lean_object* l_String_Slice_posLE(lean_object*, lean_object*);
+lean_object* lean_string_utf8_extract_fast(lean_object*, lean_object*, lean_object*);
 lean_object* l_Array_push___boxed(lean_object*, lean_object*, lean_object*);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_panicUnloggedWrite(lean_object*, lean_object*, lean_object*);
-lean_object* l_List_reverse___redArg(lean_object*);
-lean_object* lean_string_utf8_byte_size(lean_object*);
-lean_object* l_String_Slice_posLE(lean_object*, lean_object*);
-lean_object* lean_array_to_list(lean_object*);
-lean_object* lean_string_utf8_extract_fast(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_Const_getD___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_initFn_00___x40_Lean_Parser_Term_Doc_383197578____hygCtx___hyg_2__spec__2___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_Const_getD___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_initFn_00___x40_Lean_Parser_Term_Doc_383197578____hygCtx___hyg_2__spec__2___redArg___boxed(lean_object*, lean_object*, lean_object*);
 static const lean_array_object l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_initFn_00___x40_Lean_Parser_Term_Doc_383197578____hygCtx___hyg_2__spec__3___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
@@ -176,6 +174,7 @@ LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Uns
 static lean_once_cell_t l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0;
 LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_Slice_Pos_skipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_indentLine_spec__0(lean_object*, lean_object*);
@@ -225,10 +224,11 @@ LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_Parser_Term_Doc_getReco
 static const lean_string_object l_Lean_Parser_Term_Doc_getRecommendedSpellingString___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 46, .m_capacity = 46, .m_length = 45, .m_data = "\n\nConventions for notations in identifiers:\n\n"};
 static const lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingString___closed__0 = (const lean_object*)&l_Lean_Parser_Term_Doc_getRecommendedSpellingString___closed__0_value;
 LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingString(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingString___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_Const_getD___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_initFn_00___x40_Lean_Parser_Term_Doc_383197578____hygCtx___hyg_2__spec__2___redArg(lean_object* v_t_1_, lean_object* v_k_2_, lean_object* v_fallback_3_){
 _start:
 {
-if (lean_obj_tag(v_t_1_) == 0)
+if (!lean_is_scalar(v_t_1_))
 {
 lean_object* v_k_4_; lean_object* v_v_5_; lean_object* v_l_6_; lean_object* v_r_7_; uint8_t v___x_8_; 
 v_k_4_ = lean_ctor_get(v_t_1_, 1);
@@ -346,7 +346,7 @@ return v___x_48_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_initFn_00___x40_Lean_Parser_Term_Doc_383197578____hygCtx___hyg_2__spec__0_spec__0(lean_object* v_init_49_, lean_object* v_x_50_){
 _start:
 {
-if (lean_obj_tag(v_x_50_) == 0)
+if (!lean_is_scalar(v_x_50_))
 {
 lean_object* v_k_51_; lean_object* v_v_52_; lean_object* v_l_53_; lean_object* v_r_54_; lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; 
 v_k_51_ = lean_ctor_get(v_x_50_, 1);
@@ -1195,22 +1195,23 @@ return v___x_424_;
 }
 else
 {
-lean_object* v___x_425_; uint8_t v___x_426_; 
+uint8_t v___x_425_; 
 lean_dec(v_x_409_);
-v___x_425_ = lean_nat_add(v_m_413_, v___x_412_);
-lean_dec(v_m_413_);
-v___x_426_ = lean_nat_dec_le(v___x_425_, v_x_410_);
-if (v___x_426_ == 0)
+v___x_425_ = lean_nat_dec_lt(v_m_413_, v_x_410_);
+if (v___x_425_ == 0)
 {
-lean_object* v___x_427_; 
-lean_dec(v___x_425_);
+lean_object* v___x_426_; 
+lean_dec(v_m_413_);
 lean_dec(v_x_410_);
-v___x_427_ = lean_box(0);
-return v___x_427_;
+v___x_426_ = lean_box(0);
+return v___x_426_;
 }
 else
 {
-v_x_409_ = v___x_425_;
+lean_object* v___x_427_; 
+v___x_427_ = lean_nat_add(v_m_413_, v___x_412_);
+lean_dec(v_m_413_);
+v_x_409_ = v___x_427_;
 goto _start;
 }
 }
@@ -1329,80 +1330,88 @@ return v___x_467_;
 LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName(lean_object* v_env_468_, lean_object* v_declName_469_){
 _start:
 {
-lean_object* v___x_470_; lean_object* v_toEnvExtension_471_; lean_object* v_asyncMode_472_; lean_object* v___x_473_; lean_object* v___x_474_; lean_object* v___x_475_; uint8_t v___x_476_; lean_object* v___x_477_; lean_object* v_importedEntries_478_; lean_object* v_spellings_479_; size_t v_sz_480_; size_t v___x_481_; lean_object* v___x_482_; lean_object* v___x_483_; lean_object* v___x_484_; 
+lean_object* v___x_470_; lean_object* v_toEnvExtension_471_; lean_object* v_asyncMode_472_; lean_object* v___x_473_; lean_object* v___x_474_; uint8_t v___x_475_; lean_object* v___x_476_; lean_object* v_importedEntries_477_; lean_object* v_state_478_; lean_object* v_spellings_479_; size_t v_sz_480_; size_t v___x_481_; lean_object* v___x_482_; lean_object* v___x_483_; 
 v___x_470_ = l_Lean_Parser_Term_Doc_recommendedSpellingByNameExt;
 v_toEnvExtension_471_ = lean_ctor_get(v___x_470_, 0);
 v_asyncMode_472_ = lean_ctor_get(v_toEnvExtension_471_, 2);
-v___x_473_ = lean_box(1);
-v___x_474_ = lean_obj_once(&l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0, &l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0_once, _init_l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0);
-v___x_475_ = lean_box(0);
-v___x_476_ = 0;
-lean_inc_ref(v_env_468_);
-v___x_477_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_474_, v_toEnvExtension_471_, v_env_468_, v_asyncMode_472_, v___x_475_, v___x_476_);
-v_importedEntries_478_ = lean_ctor_get(v___x_477_, 0);
-lean_inc_ref(v_importedEntries_478_);
-lean_dec(v___x_477_);
+v___x_473_ = lean_obj_once(&l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0, &l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0_once, _init_l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___closed__0);
+v___x_474_ = lean_box(0);
+v___x_475_ = 0;
+v___x_476_ = l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(v___x_473_, v_toEnvExtension_471_, v_env_468_, v_asyncMode_472_, v___x_474_, v___x_475_);
+v_importedEntries_477_ = lean_ctor_get(v___x_476_, 0);
+lean_inc_ref(v_importedEntries_477_);
+v_state_478_ = lean_ctor_get(v___x_476_, 1);
+lean_inc(v_state_478_);
+lean_dec(v___x_476_);
 v_spellings_479_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_initFn_00___x40_Lean_Parser_Term_Doc_383197578____hygCtx___hyg_2__spec__3___closed__0));
-v_sz_480_ = lean_array_size(v_importedEntries_478_);
+v_sz_480_ = lean_array_size(v_importedEntries_477_);
 v___x_481_ = ((size_t)0ULL);
 lean_inc(v_declName_469_);
-v___x_482_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__1(v_declName_469_, v_importedEntries_478_, v_sz_480_, v___x_481_, v_spellings_479_);
-lean_dec_ref(v_importedEntries_478_);
-v___x_483_ = l_Lean_PersistentEnvExtension_getState___redArg(v___x_473_, v___x_470_, v_env_468_, v_asyncMode_472_, v___x_475_, v___x_476_);
-v___x_484_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v___x_483_, v_declName_469_);
+v___x_482_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__1(v_declName_469_, v_importedEntries_477_, v_sz_480_, v___x_481_, v_spellings_479_);
+lean_dec_ref(v_importedEntries_477_);
+v___x_483_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_state_478_, v_declName_469_);
 lean_dec(v_declName_469_);
-lean_dec(v___x_483_);
-if (lean_obj_tag(v___x_484_) == 1)
+lean_dec(v_state_478_);
+if (lean_obj_tag(v___x_483_) == 1)
 {
-lean_object* v_val_485_; lean_object* v___x_486_; 
-v_val_485_ = lean_ctor_get(v___x_484_, 0);
-lean_inc(v_val_485_);
-lean_dec_ref_known(v___x_484_, 1);
-v___x_486_ = l_Array_append___redArg(v___x_482_, v_val_485_);
-lean_dec(v_val_485_);
-return v___x_486_;
+lean_object* v_val_484_; lean_object* v___x_485_; 
+v_val_484_ = lean_ctor_get(v___x_483_, 0);
+lean_inc(v_val_484_);
+lean_dec_ref_known(v___x_483_, 1);
+v___x_485_ = l_Array_append___redArg(v___x_482_, v_val_484_);
+lean_dec(v_val_484_);
+return v___x_485_;
 }
 else
 {
-lean_dec(v___x_484_);
+lean_dec(v___x_483_);
 return v___x_482_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0(lean_object* v_as_487_, lean_object* v_k_488_, lean_object* v_x_489_, lean_object* v_x_490_, lean_object* v_x_491_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName___boxed(lean_object* v_env_486_, lean_object* v_declName_487_){
 _start:
 {
-lean_object* v___x_492_; 
-v___x_492_ = l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0___redArg(v_as_487_, v_k_488_, v_x_489_, v_x_490_);
-return v___x_492_;
+lean_object* v_res_488_; 
+v_res_488_ = l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName(v_env_486_, v_declName_487_);
+lean_dec_ref(v_env_486_);
+return v_res_488_;
 }
 }
-LEAN_EXPORT lean_object* l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0___boxed(lean_object* v_as_493_, lean_object* v_k_494_, lean_object* v_x_495_, lean_object* v_x_496_, lean_object* v_x_497_){
+LEAN_EXPORT lean_object* l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0(lean_object* v_as_489_, lean_object* v_k_490_, lean_object* v_x_491_, lean_object* v_x_492_, lean_object* v_x_493_){
 _start:
 {
-lean_object* v_res_498_; 
-v_res_498_ = l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0(v_as_493_, v_k_494_, v_x_495_, v_x_496_, v_x_497_);
-lean_dec_ref(v_k_494_);
-lean_dec_ref(v_as_493_);
-return v_res_498_;
+lean_object* v___x_494_; 
+v___x_494_ = l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0___redArg(v_as_489_, v_k_490_, v_x_491_, v_x_492_);
+return v___x_494_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Slice_Pos_skipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_indentLine_spec__0(lean_object* v_s_499_, lean_object* v_pos_500_){
+LEAN_EXPORT lean_object* l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0___boxed(lean_object* v_as_495_, lean_object* v_k_496_, lean_object* v_x_497_, lean_object* v_x_498_, lean_object* v_x_499_){
 _start:
 {
-lean_object* v_str_501_; lean_object* v_startInclusive_502_; lean_object* v_endExclusive_503_; lean_object* v___x_504_; lean_object* v___x_513_; lean_object* v___x_514_; uint8_t v_decide_515_; 
-v_str_501_ = lean_ctor_get(v_s_499_, 0);
-v_startInclusive_502_ = lean_ctor_get(v_s_499_, 1);
-v_endExclusive_503_ = lean_ctor_get(v_s_499_, 2);
-v___x_504_ = lean_nat_add(v_startInclusive_502_, v_pos_500_);
+lean_object* v_res_500_; 
+v_res_500_ = l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0(v_as_495_, v_k_496_, v_x_497_, v_x_498_, v_x_499_);
+lean_dec_ref(v_k_496_);
+lean_dec_ref(v_as_495_);
+return v_res_500_;
+}
+}
+LEAN_EXPORT lean_object* l_String_Slice_Pos_skipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_indentLine_spec__0(lean_object* v_s_501_, lean_object* v_pos_502_){
+_start:
+{
+lean_object* v_str_503_; lean_object* v_startInclusive_504_; lean_object* v_endExclusive_505_; lean_object* v___x_506_; lean_object* v___x_513_; lean_object* v___x_514_; uint8_t v_decide_515_; 
+v_str_503_ = lean_ctor_get(v_s_501_, 0);
+v_startInclusive_504_ = lean_ctor_get(v_s_501_, 1);
+v_endExclusive_505_ = lean_ctor_get(v_s_501_, 2);
+v___x_506_ = lean_nat_add(v_startInclusive_504_, v_pos_502_);
 v___x_513_ = lean_unsigned_to_nat(0u);
-v___x_514_ = lean_nat_sub(v_endExclusive_503_, v___x_504_);
+v___x_514_ = lean_nat_sub(v_endExclusive_505_, v___x_506_);
 v_decide_515_ = lean_nat_dec_eq(v___x_513_, v___x_514_);
 lean_dec(v___x_514_);
 if (v_decide_515_ == 0)
 {
 uint32_t v___x_516_; uint32_t v___x_517_; uint8_t v___x_518_; 
-v___x_516_ = lean_string_utf8_get_fast(v_str_501_, v___x_504_);
+v___x_516_ = lean_string_utf8_get_fast(v_str_503_, v___x_506_);
 v___x_517_ = 32;
 v___x_518_ = lean_uint32_dec_eq(v___x_516_, v___x_517_);
 if (v___x_518_ == 0)
@@ -1422,55 +1431,52 @@ v___x_523_ = 10;
 v___x_524_ = lean_uint32_dec_eq(v___x_516_, v___x_523_);
 if (v___x_524_ == 0)
 {
-lean_dec(v___x_504_);
-return v_pos_500_;
+lean_dec(v___x_506_);
+return v_pos_502_;
 }
 else
 {
-goto v___jp_505_;
-}
-}
-else
-{
-goto v___jp_505_;
+goto v___jp_507_;
 }
 }
 else
 {
-goto v___jp_505_;
+goto v___jp_507_;
 }
 }
 else
 {
-goto v___jp_505_;
+goto v___jp_507_;
 }
 }
 else
 {
-lean_dec(v___x_504_);
-return v_pos_500_;
+goto v___jp_507_;
 }
-v___jp_505_:
+}
+else
 {
-lean_object* v___x_506_; lean_object* v___x_507_; lean_object* v___x_508_; lean_object* v___x_509_; lean_object* v___x_510_; uint8_t v___x_511_; 
-v___x_506_ = lean_string_utf8_next_fast(v_str_501_, v___x_504_);
-v___x_507_ = lean_nat_sub(v___x_506_, v___x_504_);
-lean_dec(v___x_504_);
-v___x_508_ = lean_nat_add(v_pos_500_, v___x_507_);
-lean_dec(v___x_507_);
-v___x_509_ = lean_unsigned_to_nat(1u);
-v___x_510_ = lean_nat_add(v_pos_500_, v___x_509_);
-v___x_511_ = lean_nat_dec_le(v___x_510_, v___x_508_);
-lean_dec(v___x_510_);
+lean_dec(v___x_506_);
+return v_pos_502_;
+}
+v___jp_507_:
+{
+lean_object* v___x_508_; lean_object* v___x_509_; lean_object* v___x_510_; uint8_t v___x_511_; 
+v___x_508_ = lean_string_utf8_next_fast(v_str_503_, v___x_506_);
+v___x_509_ = lean_nat_sub(v___x_508_, v___x_506_);
+lean_dec(v___x_506_);
+v___x_510_ = lean_nat_add(v_pos_502_, v___x_509_);
+lean_dec(v___x_509_);
+v___x_511_ = lean_nat_dec_lt(v_pos_502_, v___x_510_);
 if (v___x_511_ == 0)
 {
-lean_dec(v___x_508_);
-return v_pos_500_;
+lean_dec(v___x_510_);
+return v_pos_502_;
 }
 else
 {
-lean_dec(v_pos_500_);
-v_pos_500_ = v___x_508_;
+lean_dec(v_pos_502_);
+v_pos_502_ = v___x_510_;
 goto _start;
 }
 }
@@ -1568,7 +1574,7 @@ LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFi
 _start:
 {
 lean_object* v_it_559_; lean_object* v_startInclusive_560_; lean_object* v_endExclusive_561_; 
-if (lean_obj_tag(v_a_556_) == 0)
+if (!lean_is_scalar(v_a_556_))
 {
 lean_object* v_currPos_566_; lean_object* v_searcher_567_; lean_object* v___x_569_; uint8_t v_isShared_570_; uint8_t v_isSharedCheck_590_; 
 v_currPos_566_ = lean_ctor_get(v_a_556_, 0);
@@ -1714,13 +1720,7 @@ return v_res_596_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__3(lean_object* v_a_597_, lean_object* v_a_598_){
 _start:
 {
-if (lean_obj_tag(v_a_597_) == 0)
-{
-lean_object* v___x_599_; 
-v___x_599_ = l_List_reverse___redArg(v_a_598_);
-return v___x_599_;
-}
-else
+if (!lean_is_scalar(v_a_597_))
 {
 lean_object* v_head_600_; lean_object* v_tail_601_; lean_object* v___x_603_; uint8_t v_isShared_604_; uint8_t v_isSharedCheck_610_; 
 v_head_600_ = lean_ctor_get(v_a_597_, 0);
@@ -1769,6 +1769,12 @@ goto _start;
 }
 }
 }
+else
+{
+lean_object* v___x_599_; 
+v___x_599_ = l_List_reverse___redArg(v_a_598_);
+return v___x_599_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(lean_object* v_s_611_, lean_object* v_pos_612_){
@@ -1783,7 +1789,7 @@ v___x_617_ = lean_unsigned_to_nat(0u);
 v_decide_618_ = lean_nat_dec_eq(v___x_616_, v___x_617_);
 if (v_decide_618_ == 0)
 {
-lean_object* v___x_619_; lean_object* v___x_620_; lean_object* v___x_621_; lean_object* v___x_622_; lean_object* v___x_627_; uint32_t v___x_628_; uint32_t v___x_629_; uint8_t v___x_630_; 
+lean_object* v___x_619_; lean_object* v___x_620_; lean_object* v___x_621_; lean_object* v___x_622_; lean_object* v___x_626_; uint32_t v___x_627_; uint32_t v___x_628_; uint8_t v___x_629_; 
 lean_inc(v_startInclusive_614_);
 lean_inc_ref(v_str_613_);
 v___x_619_ = lean_alloc_ctor(0, 3, 0);
@@ -1795,27 +1801,27 @@ v___x_621_ = lean_nat_sub(v___x_616_, v___x_620_);
 lean_dec(v___x_616_);
 v___x_622_ = l_String_Slice_posLE(v___x_619_, v___x_621_);
 lean_dec_ref_known(v___x_619_, 3);
-v___x_627_ = lean_nat_add(v_startInclusive_614_, v___x_622_);
-v___x_628_ = lean_string_utf8_get_fast(v_str_613_, v___x_627_);
-lean_dec(v___x_627_);
-v___x_629_ = 32;
-v___x_630_ = lean_uint32_dec_eq(v___x_628_, v___x_629_);
-if (v___x_630_ == 0)
+v___x_626_ = lean_nat_add(v_startInclusive_614_, v___x_622_);
+v___x_627_ = lean_string_utf8_get_fast(v_str_613_, v___x_626_);
+lean_dec(v___x_626_);
+v___x_628_ = 32;
+v___x_629_ = lean_uint32_dec_eq(v___x_627_, v___x_628_);
+if (v___x_629_ == 0)
 {
-uint32_t v___x_631_; uint8_t v___x_632_; 
-v___x_631_ = 9;
-v___x_632_ = lean_uint32_dec_eq(v___x_628_, v___x_631_);
-if (v___x_632_ == 0)
+uint32_t v___x_630_; uint8_t v___x_631_; 
+v___x_630_ = 9;
+v___x_631_ = lean_uint32_dec_eq(v___x_627_, v___x_630_);
+if (v___x_631_ == 0)
 {
-uint32_t v___x_633_; uint8_t v___x_634_; 
-v___x_633_ = 13;
-v___x_634_ = lean_uint32_dec_eq(v___x_628_, v___x_633_);
-if (v___x_634_ == 0)
+uint32_t v___x_632_; uint8_t v___x_633_; 
+v___x_632_ = 13;
+v___x_633_ = lean_uint32_dec_eq(v___x_627_, v___x_632_);
+if (v___x_633_ == 0)
 {
-uint32_t v___x_635_; uint8_t v___x_636_; 
-v___x_635_ = 10;
-v___x_636_ = lean_uint32_dec_eq(v___x_628_, v___x_635_);
-if (v___x_636_ == 0)
+uint32_t v___x_634_; uint8_t v___x_635_; 
+v___x_634_ = 10;
+v___x_635_ = lean_uint32_dec_eq(v___x_627_, v___x_634_);
+if (v___x_635_ == 0)
 {
 lean_dec(v___x_622_);
 return v_pos_612_;
@@ -1841,11 +1847,9 @@ goto v___jp_623_;
 }
 v___jp_623_:
 {
-lean_object* v___x_624_; uint8_t v___x_625_; 
-v___x_624_ = lean_nat_add(v___x_622_, v___x_620_);
-v___x_625_ = lean_nat_dec_le(v___x_624_, v_pos_612_);
-lean_dec(v___x_624_);
-if (v___x_625_ == 0)
+uint8_t v___x_624_; 
+v___x_624_ = lean_nat_dec_lt(v___x_622_, v_pos_612_);
+if (v___x_624_ == 0)
 {
 lean_dec(v___x_622_);
 return v_pos_612_;
@@ -1866,300 +1870,309 @@ return v_pos_612_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2___boxed(lean_object* v_s_637_, lean_object* v_pos_638_){
+LEAN_EXPORT lean_object* l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2___boxed(lean_object* v_s_636_, lean_object* v_pos_637_){
 _start:
 {
-lean_object* v_res_639_; 
-v_res_639_ = l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(v_s_637_, v_pos_638_);
-lean_dec_ref(v_s_637_);
-return v_res_639_;
+lean_object* v_res_638_; 
+v_res_638_ = l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(v_s_636_, v_pos_637_);
+lean_dec_ref(v_s_636_);
+return v_res_638_;
 }
 }
-LEAN_EXPORT lean_object* l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(lean_object* v_x_640_, lean_object* v_x_641_){
+LEAN_EXPORT lean_object* l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(lean_object* v_x_639_, lean_object* v_x_640_){
 _start:
 {
-if (lean_obj_tag(v_x_641_) == 0)
+if (!lean_is_scalar(v_x_640_))
 {
-return v_x_640_;
+lean_object* v_head_641_; lean_object* v_tail_642_; lean_object* v___x_643_; 
+v_head_641_ = lean_ctor_get(v_x_640_, 0);
+v_tail_642_ = lean_ctor_get(v_x_640_, 1);
+v___x_643_ = lean_string_append(v_x_639_, v_head_641_);
+v_x_639_ = v___x_643_;
+v_x_640_ = v_tail_642_;
+goto _start;
 }
 else
 {
-lean_object* v_head_642_; lean_object* v_tail_643_; lean_object* v___x_644_; 
-v_head_642_ = lean_ctor_get(v_x_641_, 0);
-v_tail_643_ = lean_ctor_get(v_x_641_, 1);
-v___x_644_ = lean_string_append(v_x_640_, v_head_642_);
-v_x_640_ = v___x_644_;
-v_x_641_ = v_tail_643_;
+return v_x_639_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4___boxed(lean_object* v_x_645_, lean_object* v_x_646_){
+_start:
+{
+lean_object* v_res_647_; 
+v_res_647_ = l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(v_x_645_, v_x_646_);
+lean_dec(v_x_646_);
+return v_res_647_;
+}
+}
+LEAN_EXPORT lean_object* l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet(lean_object* v_spelling_658_){
+_start:
+{
+lean_object* v_notation_659_; lean_object* v_recommendedSpelling_660_; lean_object* v_additionalInformation_x3f_661_; lean_object* v___x_663_; uint8_t v_isShared_664_; uint8_t v_isSharedCheck_706_; 
+v_notation_659_ = lean_ctor_get(v_spelling_658_, 0);
+v_recommendedSpelling_660_ = lean_ctor_get(v_spelling_658_, 1);
+v_additionalInformation_x3f_661_ = lean_ctor_get(v_spelling_658_, 2);
+v_isSharedCheck_706_ = !lean_is_exclusive(v_spelling_658_);
+if (v_isSharedCheck_706_ == 0)
+{
+v___x_663_ = v_spelling_658_;
+v_isShared_664_ = v_isSharedCheck_706_;
+goto v_resetjp_662_;
+}
+else
+{
+lean_inc(v_additionalInformation_x3f_661_);
+lean_inc(v_recommendedSpelling_660_);
+lean_inc(v_notation_659_);
+lean_dec(v_spelling_658_);
+v___x_663_ = lean_box(0);
+v_isShared_664_ = v_isSharedCheck_706_;
+goto v_resetjp_662_;
+}
+v_resetjp_662_:
+{
+lean_object* v___x_665_; lean_object* v___x_666_; lean_object* v___x_667_; lean_object* v___x_668_; lean_object* v___x_669_; lean_object* v___x_670_; lean_object* v_firstLine_671_; 
+v___x_665_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__0));
+v___x_666_ = lean_string_append(v___x_665_, v_notation_659_);
+lean_dec_ref(v_notation_659_);
+v___x_667_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__1));
+v___x_668_ = lean_string_append(v___x_666_, v___x_667_);
+v___x_669_ = lean_string_append(v___x_668_, v_recommendedSpelling_660_);
+lean_dec_ref(v_recommendedSpelling_660_);
+v___x_670_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__2));
+v_firstLine_671_ = lean_string_append(v___x_669_, v___x_670_);
+if (!lean_is_scalar(v_additionalInformation_x3f_661_))
+{
+lean_object* v_val_675_; lean_object* v___x_676_; lean_object* v___x_677_; lean_object* v___x_679_; 
+v_val_675_ = lean_ctor_get(v_additionalInformation_x3f_661_, 0);
+lean_inc_n(v_val_675_, 2);
+lean_dec_ref_known(v_additionalInformation_x3f_661_, 1);
+v___x_676_ = lean_unsigned_to_nat(0u);
+v___x_677_ = lean_string_utf8_byte_size(v_val_675_);
+if (v_isShared_664_ == 0)
+{
+lean_ctor_set(v___x_663_, 2, v___x_677_);
+lean_ctor_set(v___x_663_, 1, v___x_676_);
+lean_ctor_set(v___x_663_, 0, v_val_675_);
+v___x_679_ = v___x_663_;
+goto v_reusejp_678_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_705_; 
+v_reuseFailAlloc_705_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v_reuseFailAlloc_705_, 0, v_val_675_);
+lean_ctor_set(v_reuseFailAlloc_705_, 1, v___x_676_);
+lean_ctor_set(v_reuseFailAlloc_705_, 2, v___x_677_);
+v___x_679_ = v_reuseFailAlloc_705_;
+goto v_reusejp_678_;
+}
+v_reusejp_678_:
+{
+lean_object* v___x_680_; lean_object* v___x_681_; lean_object* v___x_682_; lean_object* v___x_683_; 
+v___x_680_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__0___closed__0);
+v___x_681_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__4));
+v___x_682_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1___redArg(v_val_675_, v___x_679_, v___x_677_, v___x_680_, v___x_681_);
+lean_dec_ref(v___x_679_);
+v___x_683_ = lean_array_to_list(v___x_682_);
+if (!lean_is_scalar(v___x_683_))
+{
+lean_object* v_tail_684_; 
+v_tail_684_ = lean_ctor_get(v___x_683_, 1);
+if (lean_obj_tag(v_tail_684_) == 0)
+{
+lean_object* v_head_685_; lean_object* v___x_686_; lean_object* v___x_687_; lean_object* v___x_688_; lean_object* v___x_689_; lean_object* v___x_690_; lean_object* v___x_691_; lean_object* v___x_692_; lean_object* v___x_693_; lean_object* v___x_694_; lean_object* v___x_695_; 
+v_head_685_ = lean_ctor_get(v___x_683_, 0);
+lean_inc_n(v_head_685_, 2);
+lean_dec_ref_known(v___x_683_, 2);
+v___x_686_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__5));
+v___x_687_ = lean_string_utf8_byte_size(v_head_685_);
+v___x_688_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_688_, 0, v_head_685_);
+lean_ctor_set(v___x_688_, 1, v___x_676_);
+lean_ctor_set(v___x_688_, 2, v___x_687_);
+v___x_689_ = l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(v___x_688_, v___x_687_);
+lean_dec_ref_known(v___x_688_, 3);
+v___x_690_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_690_, 0, v_head_685_);
+lean_ctor_set(v___x_690_, 1, v___x_676_);
+lean_ctor_set(v___x_690_, 2, v___x_689_);
+v___x_691_ = l_String_Slice_toString(v___x_690_);
+lean_dec_ref_known(v___x_690_, 3);
+v___x_692_ = lean_string_append(v___x_686_, v___x_691_);
+lean_dec_ref(v___x_691_);
+v___x_693_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__6));
+v___x_694_ = lean_string_append(v___x_692_, v___x_693_);
+v___x_695_ = lean_string_append(v_firstLine_671_, v___x_694_);
+lean_dec_ref(v___x_694_);
+return v___x_695_;
+}
+else
+{
+lean_object* v___x_696_; lean_object* v___x_697_; lean_object* v___x_698_; lean_object* v___x_699_; lean_object* v___x_700_; lean_object* v___x_701_; lean_object* v___x_702_; lean_object* v___x_703_; lean_object* v___x_704_; 
+v___x_696_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__3));
+v___x_697_ = lean_string_append(v_firstLine_671_, v___x_696_);
+v___x_698_ = lean_box(0);
+v___x_699_ = l_List_mapTR_loop___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__3(v___x_683_, v___x_698_);
+v___x_700_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__7));
+v___x_701_ = l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(v___x_700_, v___x_699_);
+lean_dec(v___x_699_);
+v___x_702_ = lean_string_append(v___x_697_, v___x_701_);
+lean_dec_ref(v___x_701_);
+v___x_703_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__8));
+v___x_704_ = lean_string_append(v___x_702_, v___x_703_);
+return v___x_704_;
+}
+}
+else
+{
+goto v___jp_672_;
+}
+}
+}
+else
+{
+lean_del_object(v___x_663_);
+goto v___jp_672_;
+}
+v___jp_672_:
+{
+lean_object* v___x_673_; lean_object* v___x_674_; 
+v___x_673_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__3));
+v___x_674_ = lean_string_append(v_firstLine_671_, v___x_673_);
+return v___x_674_;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1(lean_object* v_val_707_, lean_object* v___x_708_, lean_object* v___x_709_, lean_object* v_inst_710_, lean_object* v_R_711_, lean_object* v_a_712_, lean_object* v_b_713_){
+_start:
+{
+lean_object* v___x_714_; 
+v___x_714_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1___redArg(v_val_707_, v___x_708_, v___x_709_, v_a_712_, v_b_713_);
+return v___x_714_;
+}
+}
+LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1___boxed(lean_object* v_val_715_, lean_object* v___x_716_, lean_object* v___x_717_, lean_object* v_inst_718_, lean_object* v_R_719_, lean_object* v_a_720_, lean_object* v_b_721_){
+_start:
+{
+lean_object* v_res_722_; 
+v_res_722_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1(v_val_715_, v___x_716_, v___x_717_, v_inst_718_, v_R_719_, v_a_720_, v_b_721_);
+lean_dec_ref(v___x_716_);
+return v_res_722_;
+}
+}
+LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_Parser_Term_Doc_getRecommendedSpellingString_spec__0(lean_object* v_a_723_, lean_object* v_a_724_){
+_start:
+{
+if (!lean_is_scalar(v_a_723_))
+{
+lean_object* v_head_726_; lean_object* v_tail_727_; lean_object* v___x_729_; uint8_t v_isShared_730_; uint8_t v_isSharedCheck_736_; 
+v_head_726_ = lean_ctor_get(v_a_723_, 0);
+v_tail_727_ = lean_ctor_get(v_a_723_, 1);
+v_isSharedCheck_736_ = !lean_is_exclusive(v_a_723_);
+if (v_isSharedCheck_736_ == 0)
+{
+v___x_729_ = v_a_723_;
+v_isShared_730_ = v_isSharedCheck_736_;
+goto v_resetjp_728_;
+}
+else
+{
+lean_inc(v_tail_727_);
+lean_inc(v_head_726_);
+lean_dec(v_a_723_);
+v___x_729_ = lean_box(0);
+v_isShared_730_ = v_isSharedCheck_736_;
+goto v_resetjp_728_;
+}
+v_resetjp_728_:
+{
+lean_object* v___x_731_; lean_object* v___x_733_; 
+v___x_731_ = l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet(v_head_726_);
+if (v_isShared_730_ == 0)
+{
+lean_ctor_set(v___x_729_, 1, v_a_724_);
+lean_ctor_set(v___x_729_, 0, v___x_731_);
+v___x_733_ = v___x_729_;
+goto v_reusejp_732_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_735_; 
+v_reuseFailAlloc_735_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_735_, 0, v___x_731_);
+lean_ctor_set(v_reuseFailAlloc_735_, 1, v_a_724_);
+v___x_733_ = v_reuseFailAlloc_735_;
+goto v_reusejp_732_;
+}
+v_reusejp_732_:
+{
+v_a_723_ = v_tail_727_;
+v_a_724_ = v___x_733_;
 goto _start;
 }
 }
 }
-LEAN_EXPORT lean_object* l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4___boxed(lean_object* v_x_646_, lean_object* v_x_647_){
+else
+{
+lean_object* v___x_725_; 
+v___x_725_ = l_List_reverse___redArg(v_a_724_);
+return v___x_725_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingString(lean_object* v_env_738_, lean_object* v_declName_739_){
 _start:
 {
-lean_object* v_res_648_; 
-v_res_648_ = l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(v_x_646_, v_x_647_);
-lean_dec(v_x_647_);
-return v_res_648_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet(lean_object* v_spelling_659_){
-_start:
+lean_object* v_spellings_740_; lean_object* v___x_741_; lean_object* v___x_742_; uint8_t v___x_743_; 
+v_spellings_740_ = l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName(v_env_738_, v_declName_739_);
+v___x_741_ = lean_array_get_size(v_spellings_740_);
+v___x_742_ = lean_unsigned_to_nat(0u);
+v___x_743_ = lean_nat_dec_eq(v___x_741_, v___x_742_);
+if (v___x_743_ == 0)
 {
-lean_object* v_notation_660_; lean_object* v_recommendedSpelling_661_; lean_object* v_additionalInformation_x3f_662_; lean_object* v___x_664_; uint8_t v_isShared_665_; uint8_t v_isSharedCheck_707_; 
-v_notation_660_ = lean_ctor_get(v_spelling_659_, 0);
-v_recommendedSpelling_661_ = lean_ctor_get(v_spelling_659_, 1);
-v_additionalInformation_x3f_662_ = lean_ctor_get(v_spelling_659_, 2);
-v_isSharedCheck_707_ = !lean_is_exclusive(v_spelling_659_);
-if (v_isSharedCheck_707_ == 0)
-{
-v___x_664_ = v_spelling_659_;
-v_isShared_665_ = v_isSharedCheck_707_;
-goto v_resetjp_663_;
-}
-else
-{
-lean_inc(v_additionalInformation_x3f_662_);
-lean_inc(v_recommendedSpelling_661_);
-lean_inc(v_notation_660_);
-lean_dec(v_spelling_659_);
-v___x_664_ = lean_box(0);
-v_isShared_665_ = v_isSharedCheck_707_;
-goto v_resetjp_663_;
-}
-v_resetjp_663_:
-{
-lean_object* v___x_666_; lean_object* v___x_667_; lean_object* v___x_668_; lean_object* v___x_669_; lean_object* v___x_670_; lean_object* v___x_671_; lean_object* v_firstLine_672_; 
-v___x_666_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__0));
-v___x_667_ = lean_string_append(v___x_666_, v_notation_660_);
-lean_dec_ref(v_notation_660_);
-v___x_668_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__1));
-v___x_669_ = lean_string_append(v___x_667_, v___x_668_);
-v___x_670_ = lean_string_append(v___x_669_, v_recommendedSpelling_661_);
-lean_dec_ref(v_recommendedSpelling_661_);
-v___x_671_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__2));
-v_firstLine_672_ = lean_string_append(v___x_670_, v___x_671_);
-if (lean_obj_tag(v_additionalInformation_x3f_662_) == 0)
-{
-lean_del_object(v___x_664_);
-goto v___jp_673_;
-}
-else
-{
-lean_object* v_val_676_; lean_object* v___x_677_; lean_object* v___x_678_; lean_object* v___x_680_; 
-v_val_676_ = lean_ctor_get(v_additionalInformation_x3f_662_, 0);
-lean_inc_n(v_val_676_, 2);
-lean_dec_ref_known(v_additionalInformation_x3f_662_, 1);
-v___x_677_ = lean_unsigned_to_nat(0u);
-v___x_678_ = lean_string_utf8_byte_size(v_val_676_);
-if (v_isShared_665_ == 0)
-{
-lean_ctor_set(v___x_664_, 2, v___x_678_);
-lean_ctor_set(v___x_664_, 1, v___x_677_);
-lean_ctor_set(v___x_664_, 0, v_val_676_);
-v___x_680_ = v___x_664_;
-goto v_reusejp_679_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_706_; 
-v_reuseFailAlloc_706_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v_reuseFailAlloc_706_, 0, v_val_676_);
-lean_ctor_set(v_reuseFailAlloc_706_, 1, v___x_677_);
-lean_ctor_set(v_reuseFailAlloc_706_, 2, v___x_678_);
-v___x_680_ = v_reuseFailAlloc_706_;
-goto v_reusejp_679_;
-}
-v_reusejp_679_:
-{
-lean_object* v___x_681_; lean_object* v___x_682_; lean_object* v___x_683_; lean_object* v___x_684_; 
-v___x_681_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__0___closed__0);
-v___x_682_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__4));
-v___x_683_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1___redArg(v_val_676_, v___x_680_, v___x_678_, v___x_681_, v___x_682_);
-lean_dec_ref(v___x_680_);
-v___x_684_ = lean_array_to_list(v___x_683_);
-if (lean_obj_tag(v___x_684_) == 0)
-{
-goto v___jp_673_;
-}
-else
-{
-lean_object* v_tail_685_; 
-v_tail_685_ = lean_ctor_get(v___x_684_, 1);
-if (lean_obj_tag(v_tail_685_) == 0)
-{
-lean_object* v_head_686_; lean_object* v___x_687_; lean_object* v___x_688_; lean_object* v___x_689_; lean_object* v___x_690_; lean_object* v___x_691_; lean_object* v___x_692_; lean_object* v___x_693_; lean_object* v___x_694_; lean_object* v___x_695_; lean_object* v___x_696_; 
-v_head_686_ = lean_ctor_get(v___x_684_, 0);
-lean_inc_n(v_head_686_, 2);
-lean_dec_ref_known(v___x_684_, 2);
-v___x_687_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__5));
-v___x_688_ = lean_string_utf8_byte_size(v_head_686_);
-v___x_689_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_689_, 0, v_head_686_);
-lean_ctor_set(v___x_689_, 1, v___x_677_);
-lean_ctor_set(v___x_689_, 2, v___x_688_);
-v___x_690_ = l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(v___x_689_, v___x_688_);
-lean_dec_ref_known(v___x_689_, 3);
-v___x_691_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_691_, 0, v_head_686_);
-lean_ctor_set(v___x_691_, 1, v___x_677_);
-lean_ctor_set(v___x_691_, 2, v___x_690_);
-v___x_692_ = l_String_Slice_toString(v___x_691_);
-lean_dec_ref_known(v___x_691_, 3);
-v___x_693_ = lean_string_append(v___x_687_, v___x_692_);
-lean_dec_ref(v___x_692_);
-v___x_694_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__6));
-v___x_695_ = lean_string_append(v___x_693_, v___x_694_);
-v___x_696_ = lean_string_append(v_firstLine_672_, v___x_695_);
-lean_dec_ref(v___x_695_);
-return v___x_696_;
-}
-else
-{
-lean_object* v___x_697_; lean_object* v___x_698_; lean_object* v___x_699_; lean_object* v___x_700_; lean_object* v___x_701_; lean_object* v___x_702_; lean_object* v___x_703_; lean_object* v___x_704_; lean_object* v___x_705_; 
-v___x_697_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__3));
-v___x_698_ = lean_string_append(v_firstLine_672_, v___x_697_);
-v___x_699_ = lean_box(0);
-v___x_700_ = l_List_mapTR_loop___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__3(v___x_684_, v___x_699_);
-v___x_701_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__7));
-v___x_702_ = l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(v___x_701_, v___x_700_);
-lean_dec(v___x_700_);
-v___x_703_ = lean_string_append(v___x_698_, v___x_702_);
-lean_dec_ref(v___x_702_);
-v___x_704_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__8));
-v___x_705_ = lean_string_append(v___x_703_, v___x_704_);
-return v___x_705_;
-}
-}
-}
-}
-v___jp_673_:
-{
-lean_object* v___x_674_; lean_object* v___x_675_; 
-v___x_674_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__3));
-v___x_675_ = lean_string_append(v_firstLine_672_, v___x_674_);
-return v___x_675_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1(lean_object* v_val_708_, lean_object* v___x_709_, lean_object* v___x_710_, lean_object* v_inst_711_, lean_object* v_R_712_, lean_object* v_a_713_, lean_object* v_b_714_){
-_start:
-{
-lean_object* v___x_715_; 
-v___x_715_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1___redArg(v_val_708_, v___x_709_, v___x_710_, v_a_713_, v_b_714_);
-return v___x_715_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1___boxed(lean_object* v_val_716_, lean_object* v___x_717_, lean_object* v___x_718_, lean_object* v_inst_719_, lean_object* v_R_720_, lean_object* v_a_721_, lean_object* v_b_722_){
-_start:
-{
-lean_object* v_res_723_; 
-v_res_723_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__1(v_val_716_, v___x_717_, v___x_718_, v_inst_719_, v_R_720_, v_a_721_, v_b_722_);
-lean_dec_ref(v___x_717_);
-return v_res_723_;
-}
-}
-LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_Parser_Term_Doc_getRecommendedSpellingString_spec__0(lean_object* v_a_724_, lean_object* v_a_725_){
-_start:
-{
-if (lean_obj_tag(v_a_724_) == 0)
-{
-lean_object* v___x_726_; 
-v___x_726_ = l_List_reverse___redArg(v_a_725_);
-return v___x_726_;
-}
-else
-{
-lean_object* v_head_727_; lean_object* v_tail_728_; lean_object* v___x_730_; uint8_t v_isShared_731_; uint8_t v_isSharedCheck_737_; 
-v_head_727_ = lean_ctor_get(v_a_724_, 0);
-v_tail_728_ = lean_ctor_get(v_a_724_, 1);
-v_isSharedCheck_737_ = !lean_is_exclusive(v_a_724_);
-if (v_isSharedCheck_737_ == 0)
-{
-v___x_730_ = v_a_724_;
-v_isShared_731_ = v_isSharedCheck_737_;
-goto v_resetjp_729_;
-}
-else
-{
-lean_inc(v_tail_728_);
-lean_inc(v_head_727_);
-lean_dec(v_a_724_);
-v___x_730_ = lean_box(0);
-v_isShared_731_ = v_isSharedCheck_737_;
-goto v_resetjp_729_;
-}
-v_resetjp_729_:
-{
-lean_object* v___x_732_; lean_object* v___x_734_; 
-v___x_732_ = l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet(v_head_727_);
-if (v_isShared_731_ == 0)
-{
-lean_ctor_set(v___x_730_, 1, v_a_725_);
-lean_ctor_set(v___x_730_, 0, v___x_732_);
-v___x_734_ = v___x_730_;
-goto v_reusejp_733_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_736_; 
-v_reuseFailAlloc_736_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_736_, 0, v___x_732_);
-lean_ctor_set(v_reuseFailAlloc_736_, 1, v_a_725_);
-v___x_734_ = v_reuseFailAlloc_736_;
-goto v_reusejp_733_;
-}
-v_reusejp_733_:
-{
-v_a_724_ = v_tail_728_;
-v_a_725_ = v___x_734_;
-goto _start;
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingString(lean_object* v_env_739_, lean_object* v_declName_740_){
-_start:
-{
-lean_object* v_spellings_741_; lean_object* v___x_742_; lean_object* v___x_743_; uint8_t v___x_744_; 
-v_spellings_741_ = l_Lean_Parser_Term_Doc_getRecommendedSpellingsForName(v_env_739_, v_declName_740_);
-v___x_742_ = lean_array_get_size(v_spellings_741_);
-v___x_743_ = lean_unsigned_to_nat(0u);
-v___x_744_ = lean_nat_dec_eq(v___x_742_, v___x_743_);
-if (v___x_744_ == 0)
-{
-lean_object* v___x_745_; lean_object* v___x_746_; lean_object* v___x_747_; lean_object* v___x_748_; lean_object* v___x_749_; lean_object* v___x_750_; lean_object* v___x_751_; lean_object* v___x_752_; lean_object* v___x_753_; lean_object* v___x_754_; lean_object* v___x_755_; 
-v___x_745_ = ((lean_object*)(l_Lean_Parser_Term_Doc_getRecommendedSpellingString___closed__0));
-v___x_746_ = lean_array_to_list(v_spellings_741_);
-v___x_747_ = lean_box(0);
-v___x_748_ = l_List_mapTR_loop___at___00Lean_Parser_Term_Doc_getRecommendedSpellingString_spec__0(v___x_746_, v___x_747_);
-v___x_749_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__7));
-v___x_750_ = l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(v___x_749_, v___x_748_);
-lean_dec(v___x_748_);
-v___x_751_ = lean_string_append(v___x_745_, v___x_750_);
+lean_object* v___x_744_; lean_object* v___x_745_; lean_object* v___x_746_; lean_object* v___x_747_; lean_object* v___x_748_; lean_object* v___x_749_; lean_object* v___x_750_; lean_object* v___x_751_; lean_object* v___x_752_; lean_object* v___x_753_; lean_object* v___x_754_; 
+v___x_744_ = ((lean_object*)(l_Lean_Parser_Term_Doc_getRecommendedSpellingString___closed__0));
+v___x_745_ = lean_array_to_list(v_spellings_740_);
+v___x_746_ = lean_box(0);
+v___x_747_ = l_List_mapTR_loop___at___00Lean_Parser_Term_Doc_getRecommendedSpellingString_spec__0(v___x_745_, v___x_746_);
+v___x_748_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__7));
+v___x_749_ = l_List_foldl___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__4(v___x_748_, v___x_747_);
+lean_dec(v___x_747_);
+v___x_750_ = lean_string_append(v___x_744_, v___x_749_);
+lean_dec_ref(v___x_749_);
+v___x_751_ = lean_string_utf8_byte_size(v___x_750_);
+lean_inc_ref(v___x_750_);
+v___x_752_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_752_, 0, v___x_750_);
+lean_ctor_set(v___x_752_, 1, v___x_742_);
+lean_ctor_set(v___x_752_, 2, v___x_751_);
+v___x_753_ = l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(v___x_752_, v___x_751_);
+lean_dec_ref_known(v___x_752_, 3);
+v___x_754_ = lean_string_utf8_extract_fast(v___x_750_, v___x_742_, v___x_753_);
+lean_dec(v___x_753_);
 lean_dec_ref(v___x_750_);
-v___x_752_ = lean_string_utf8_byte_size(v___x_751_);
-lean_inc_ref(v___x_751_);
-v___x_753_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_753_, 0, v___x_751_);
-lean_ctor_set(v___x_753_, 1, v___x_743_);
-lean_ctor_set(v___x_753_, 2, v___x_752_);
-v___x_754_ = l_String_Slice_Pos_revSkipWhile___at___00__private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet_spec__2(v___x_753_, v___x_752_);
-lean_dec_ref_known(v___x_753_, 3);
-v___x_755_ = lean_string_utf8_extract_fast(v___x_751_, v___x_743_, v___x_754_);
-lean_dec(v___x_754_);
-lean_dec_ref(v___x_751_);
+return v___x_754_;
+}
+else
+{
+lean_object* v___x_755_; 
+lean_dec_ref(v_spellings_740_);
+v___x_755_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__7));
 return v___x_755_;
 }
-else
-{
-lean_object* v___x_756_; 
-lean_dec_ref(v_spellings_741_);
-v___x_756_ = ((lean_object*)(l___private_Lean_Parser_Term_Doc_0__Lean_Parser_Term_Doc_getRecommendedSpellingString_bullet___closed__7));
-return v___x_756_;
 }
+}
+LEAN_EXPORT lean_object* l_Lean_Parser_Term_Doc_getRecommendedSpellingString___boxed(lean_object* v_env_756_, lean_object* v_declName_757_){
+_start:
+{
+lean_object* v_res_758_; 
+v_res_758_ = l_Lean_Parser_Term_Doc_getRecommendedSpellingString(v_env_756_, v_declName_757_);
+lean_dec_ref(v_env_756_);
+return v_res_758_;
 }
 }
 lean_object* runtime_initialize_Lean_Parser_Extension(uint8_t builtin);

@@ -73,7 +73,7 @@ lean_object* v___x_19_; lean_object* v_reportTk_20_; lean_object* v___x_21_;
 v___x_19_ = lean_unsigned_to_nat(0u);
 v_reportTk_20_ = l_Lean_Syntax_getArg(v_x_12_, v___x_19_);
 v___x_21_ = l_Lean_Fmt_fmt(v_reportTk_20_, v_a_13_, v_a_14_);
-if (lean_obj_tag(v___x_21_) == 0)
+if (lean_ptr_tag(v___x_21_) == 0)
 {
 lean_object* v_a_22_; lean_object* v_a_23_; lean_object* v___x_24_; lean_object* v___x_25_; lean_object* v___x_26_; 
 v_a_22_ = lean_ctor_get(v___x_21_, 0);

@@ -293,7 +293,7 @@ return v_intZero_2_;
 LEAN_EXPORT uint64_t l_Lean_Meta_Grind_Arith_Cutsat_instHashablePoly__lean_hash(lean_object* v_t_3_){
 _start:
 {
-if (lean_obj_tag(v_t_3_) == 0)
+if (lean_ptr_tag(v_t_3_) == 0)
 {
 lean_object* v_k_4_; uint64_t v___x_5_; lean_object* v_intZero_6_; uint8_t v_isNeg_7_; 
 v_k_4_ = lean_ctor_get(v_t_3_, 0);
@@ -610,7 +610,7 @@ return v_res_121_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Cutsat_EqCnstrProof_ctorElim___redArg(lean_object* v_t_122_, lean_object* v_k_123_){
 _start:
 {
-switch(lean_obj_tag(v_t_122_))
+switch(lean_ptr_tag(v_t_122_))
 {
 case 0:
 {
@@ -1203,7 +1203,7 @@ return v_res_372_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Cutsat_CooperSplitProof_ctorElim___redArg(lean_object* v_t_373_, lean_object* v_k_374_){
 _start:
 {
-if (lean_obj_tag(v_t_373_) == 0)
+if (lean_ptr_tag(v_t_373_) == 0)
 {
 lean_object* v_h_375_; lean_object* v___x_376_; 
 v_h_375_ = lean_ctor_get(v_t_373_, 0);
@@ -1294,7 +1294,7 @@ return v_res_411_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Cutsat_DvdCnstrProof_ctorElim___redArg(lean_object* v_t_412_, lean_object* v_k_413_){
 _start:
 {
-switch(lean_obj_tag(v_t_412_))
+switch(lean_ptr_tag(v_t_412_))
 {
 case 1:
 {
@@ -1643,7 +1643,7 @@ return v_res_565_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Cutsat_LeCnstrProof_ctorElim___redArg(lean_object* v_t_566_, lean_object* v_k_567_){
 _start:
 {
-switch(lean_obj_tag(v_t_566_))
+switch(lean_ptr_tag(v_t_566_))
 {
 case 1:
 {
@@ -2181,7 +2181,7 @@ return v_res_798_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Cutsat_DiseqCnstrProof_ctorElim___redArg(lean_object* v_t_799_, lean_object* v_k_800_){
 _start:
 {
-switch(lean_obj_tag(v_t_799_))
+switch(lean_ptr_tag(v_t_799_))
 {
 case 0:
 {
@@ -2445,7 +2445,7 @@ return v_res_912_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Cutsat_UnsatProof_ctorElim___redArg(lean_object* v_t_913_, lean_object* v_k_914_){
 _start:
 {
-if (lean_obj_tag(v_t_913_) == 4)
+if (lean_ptr_tag(v_t_913_) == 4)
 {
 lean_object* v_c_u2081_915_; lean_object* v_c_u2082_916_; lean_object* v_c_u2083_917_; lean_object* v___x_918_; 
 v_c_u2081_915_ = lean_ctor_get(v_t_913_, 0);

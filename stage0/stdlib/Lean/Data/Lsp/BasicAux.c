@@ -356,13 +356,7 @@ return v_r_48_;
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Impl_0__List_flatMapTR_go___at___00Lean_Lsp_instToJsonPosition_toJson_spec__0(lean_object* v_a_51_, lean_object* v_a_52_){
 _start:
 {
-if (lean_obj_tag(v_a_51_) == 0)
-{
-lean_object* v___x_53_; 
-v___x_53_ = lean_array_to_list(v_a_52_);
-return v___x_53_;
-}
-else
+if (!lean_is_scalar(v_a_51_))
 {
 lean_object* v_head_54_; lean_object* v_tail_55_; lean_object* v___x_56_; 
 v_head_54_ = lean_ctor_get(v_a_51_, 0);
@@ -374,6 +368,12 @@ v___x_56_ = l_List_foldl___at___00Array_appendList_spec__0___redArg(v_a_52_, v_h
 v_a_51_ = v_tail_55_;
 v_a_52_ = v___x_56_;
 goto _start;
+}
+else
+{
+lean_object* v___x_53_; 
+v___x_53_ = lean_array_to_list(v_a_52_);
+return v___x_53_;
 }
 }
 }
@@ -559,7 +559,7 @@ lean_object* v___x_134_; lean_object* v___x_135_;
 v___x_134_ = ((lean_object*)(l_Lean_Lsp_instToJsonPosition_toJson___closed__0));
 lean_inc(v_json_133_);
 v___x_135_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_instFromJsonPosition_fromJson_spec__0(v_json_133_, v___x_134_);
-if (lean_obj_tag(v___x_135_) == 0)
+if (lean_ptr_tag(v___x_135_) == 0)
 {
 lean_object* v_a_136_; lean_object* v___x_138_; uint8_t v_isShared_139_; uint8_t v_isSharedCheck_145_; 
 lean_dec(v_json_133_);
@@ -613,7 +613,7 @@ lean_inc(v_a_146_);
 lean_dec_ref_known(v___x_135_, 1);
 v___x_147_ = ((lean_object*)(l_Lean_Lsp_instToJsonPosition_toJson___closed__1));
 v___x_148_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_instFromJsonPosition_fromJson_spec__0(v_json_133_, v___x_147_);
-if (lean_obj_tag(v___x_148_) == 0)
+if (lean_ptr_tag(v___x_148_) == 0)
 {
 lean_object* v_a_149_; lean_object* v___x_151_; uint8_t v_isShared_152_; uint8_t v_isSharedCheck_158_; 
 lean_dec(v_a_146_);
@@ -1153,7 +1153,7 @@ lean_object* v___x_366_; lean_object* v___x_367_;
 v___x_366_ = ((lean_object*)(l_Lean_Lsp_instToJsonRange_toJson___closed__0));
 lean_inc(v_json_365_);
 v___x_367_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_instFromJsonRange_fromJson_spec__0(v_json_365_, v___x_366_);
-if (lean_obj_tag(v___x_367_) == 0)
+if (lean_ptr_tag(v___x_367_) == 0)
 {
 lean_object* v_a_368_; lean_object* v___x_370_; uint8_t v_isShared_371_; uint8_t v_isSharedCheck_377_; 
 lean_dec(v_json_365_);
@@ -1207,7 +1207,7 @@ lean_inc(v_a_378_);
 lean_dec_ref_known(v___x_367_, 1);
 v___x_379_ = ((lean_object*)(l_Lean_Lsp_instToJsonRange_toJson___closed__1));
 v___x_380_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_instFromJsonRange_fromJson_spec__0(v_json_365_, v___x_379_);
-if (lean_obj_tag(v___x_380_) == 0)
+if (lean_ptr_tag(v___x_380_) == 0)
 {
 lean_object* v_a_381_; lean_object* v___x_383_; uint8_t v_isShared_384_; uint8_t v_isSharedCheck_390_; 
 lean_dec(v_a_378_);

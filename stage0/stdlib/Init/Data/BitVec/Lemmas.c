@@ -34,25 +34,11 @@ LEAN_EXPORT lean_object* l_BitVec_clzAuxRec___boxed(lean_object*, lean_object*, 
 LEAN_EXPORT lean_object* l_BitVec_flattenList_toNatAux(lean_object* v_n_3_, lean_object* v_x_4_){
 _start:
 {
-if (lean_obj_tag(v_x_4_) == 0)
-{
-lean_object* v___x_5_; 
-v___x_5_ = lean_unsigned_to_nat(0u);
-return v___x_5_;
-}
-else
+if (!lean_is_scalar(v_x_4_))
 {
 lean_object* v_tail_6_; 
 v_tail_6_ = lean_ctor_get(v_x_4_, 1);
-if (lean_obj_tag(v_tail_6_) == 0)
-{
-lean_object* v_head_7_; 
-v_head_7_ = lean_ctor_get(v_x_4_, 0);
-lean_inc(v_head_7_);
-lean_dec_ref_known(v_x_4_, 2);
-return v_head_7_;
-}
-else
+if (!lean_is_scalar(v_tail_6_))
 {
 lean_object* v___x_8_; lean_object* v___x_9_; lean_object* v_mid_10_; lean_object* v___x_11_; lean_object* v___x_12_; lean_object* v___x_13_; lean_object* v___x_14_; lean_object* v___x_15_; lean_object* v___x_16_; lean_object* v___x_17_; lean_object* v___x_18_; lean_object* v___x_19_; 
 v___x_8_ = l_List_lengthTR___redArg(v_x_4_);
@@ -78,6 +64,20 @@ lean_dec(v___x_18_);
 lean_dec(v___x_17_);
 return v___x_19_;
 }
+else
+{
+lean_object* v_head_7_; 
+v_head_7_ = lean_ctor_get(v_x_4_, 0);
+lean_inc(v_head_7_);
+lean_dec_ref_known(v_x_4_, 2);
+return v_head_7_;
+}
+}
+else
+{
+lean_object* v___x_5_; 
+v___x_5_ = lean_unsigned_to_nat(0u);
+return v___x_5_;
 }
 }
 }

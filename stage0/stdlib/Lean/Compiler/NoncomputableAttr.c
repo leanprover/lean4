@@ -76,6 +76,7 @@ _start:
 uint8_t v_res_26_; lean_object* v_r_27_; 
 v_res_26_ = l_Lean_isNoncomputable(v_env_23_, v_declName_24_, v_asyncMode_25_);
 lean_dec(v_asyncMode_25_);
+lean_dec_ref(v_env_23_);
 v_r_27_ = lean_box(v_res_26_);
 return v_r_27_;
 }

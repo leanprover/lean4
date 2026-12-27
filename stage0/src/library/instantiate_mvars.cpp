@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 Authors: Joachim Breitner
 */
+#include <utility>
 #include <vector>
 #include <unordered_map>
 #include "util/name_set.h"
@@ -228,7 +229,7 @@ class instantiate_direct_fn {
         expr new_a = visit(app_arg(e));
         expr const & fn = app_fn(e);
         expr new_f = is_app(fn) ? visit_nonmvar_app(fn) : visit(fn);
-        return update_app(e, new_f, new_a);
+        return update_app(e, std::move(new_f), std::move(new_a));
     }
 
     /* Collect the application spine into a buffer and apply beta reduction. */
@@ -710,7 +711,7 @@ class instantiate_delayed_fn {
         expr new_a = visit(app_arg(e));
         expr const & fn = app_fn(e);
         expr new_f = is_app(fn) ? visit_nonmvar_app(fn) : visit(fn);
-        return update_app(e, new_f, new_a);
+        return update_app(e, std::move(new_f), std::move(new_a));
     }
 
     expr visit_app(expr const & e) {
@@ -812,7 +813,7 @@ public:
             m_depth++;
             expr b = visit(binding_body(e));
             m_depth--;
-            r = update_binding(e, d, b);
+            r = update_binding(e, std::move(d), std::move(b));
             break;
         }
         case expr_kind::Let: {
@@ -821,7 +822,7 @@ public:
             m_depth++;
             expr b = visit(let_body(e));
             m_depth--;
-            r = update_let(e, t, v, b);
+            r = update_let(e, std::move(t), std::move(v), std::move(b));
             break;
         }
         }

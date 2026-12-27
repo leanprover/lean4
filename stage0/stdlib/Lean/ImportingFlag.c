@@ -167,9 +167,9 @@ return v___x_48_;
 LEAN_EXPORT lean_object* l_Lean_withImporting___redArg___lam__0___boxed(lean_object* v___x_49_, lean_object* v___x_50_, lean_object* v_x_51_, lean_object* v___y_52_){
 _start:
 {
-uint8_t v___x_371__boxed_53_; lean_object* v_res_54_; 
-v___x_371__boxed_53_ = lean_unbox(v___x_50_);
-v_res_54_ = l_Lean_withImporting___redArg___lam__0(v___x_49_, v___x_371__boxed_53_, v_x_51_);
+uint8_t v___x_348__boxed_53_; lean_object* v_res_54_; 
+v___x_348__boxed_53_ = lean_unbox(v___x_50_);
+v_res_54_ = l_Lean_withImporting___redArg___lam__0(v___x_49_, v___x_348__boxed_53_, v_x_51_);
 lean_dec(v_x_51_);
 lean_dec(v___x_49_);
 return v_res_54_;
@@ -186,7 +186,7 @@ v___x_60_ = lean_box(v___x_58_);
 v___x_61_ = lean_st_ref_swap(v___x_57_, v___x_60_);
 lean_dec(v___x_61_);
 v_r_62_ = lean_apply_1(v_x_55_, lean_box(0));
-if (lean_obj_tag(v_r_62_) == 0)
+if (lean_ptr_tag(v_r_62_) == 0)
 {
 lean_object* v_a_63_; lean_object* v___x_65_; uint8_t v_isShared_66_; uint8_t v_isSharedCheck_79_; 
 v_a_63_ = lean_ctor_get(v_r_62_, 0);

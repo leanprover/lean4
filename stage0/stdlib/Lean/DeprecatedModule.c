@@ -94,9 +94,9 @@ static const lean_ctor_object l___private_Init_Data_Array_Basic_0__Array_foldlMU
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_formatDeprecatedModuleWarning_spec__1___closed__1 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_formatDeprecatedModuleWarning_spec__1___closed__1_value;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_formatDeprecatedModuleWarning_spec__1(lean_object*, size_t, size_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_formatDeprecatedModuleWarning_spec__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_string_object l_Lean_formatDeprecatedModuleWarning___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "\n'"};
+static const lean_string_object l_Lean_formatDeprecatedModuleWarning___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "\n`"};
 static const lean_object* l_Lean_formatDeprecatedModuleWarning___closed__0 = (const lean_object*)&l_Lean_formatDeprecatedModuleWarning___closed__0_value;
-static const lean_string_object l_Lean_formatDeprecatedModuleWarning___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 55, .m_capacity = 55, .m_length = 54, .m_data = "' has been deprecated: please replace this import by\n\n"};
+static const lean_string_object l_Lean_formatDeprecatedModuleWarning___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 55, .m_capacity = 55, .m_length = 54, .m_data = "` has been deprecated: please replace this import by\n\n"};
 static const lean_object* l_Lean_formatDeprecatedModuleWarning___closed__1 = (const lean_object*)&l_Lean_formatDeprecatedModuleWarning___closed__1_value;
 static const lean_string_object l_Lean_formatDeprecatedModuleWarning___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 1, .m_capacity = 1, .m_length = 0, .m_data = ""};
 static const lean_object* l_Lean_formatDeprecatedModuleWarning___closed__2 = (const lean_object*)&l_Lean_formatDeprecatedModuleWarning___closed__2_value;
@@ -124,7 +124,7 @@ lean_ctor_set(v___x_14_, 2, v___x_12_);
 lean_ctor_set(v___x_14_, 3, v_descr_10_);
 lean_ctor_set(v___x_14_, 4, v_deprecation_x3f_11_);
 v___x_15_ = lean_register_option(v_name_5_, v___x_14_);
-if (lean_obj_tag(v___x_15_) == 0)
+if (lean_ptr_tag(v___x_15_) == 0)
 {
 lean_object* v___x_17_; uint8_t v_isShared_18_; uint8_t v_isSharedCheck_23_; 
 v_isSharedCheck_23_ = !lean_is_exclusive(v___x_15_);
@@ -285,17 +285,17 @@ lean_object* v___x_84_; lean_object* v___x_85_; lean_object* v___x_86_;
 v___x_84_ = lean_box(0);
 v___x_85_ = l_Lean_deprecatedModuleExt;
 v___x_86_ = l_Lean_ModuleEnvExtension_getStateByIdx_x3f___redArg(v___x_84_, v___x_85_, v_env_82_, v_idx_83_);
-if (lean_obj_tag(v___x_86_) == 0)
-{
-return v___x_84_;
-}
-else
+if (!lean_is_scalar(v___x_86_))
 {
 lean_object* v_val_87_; 
 v_val_87_ = lean_ctor_get(v___x_86_, 0);
 lean_inc(v_val_87_);
 lean_dec_ref_known(v___x_86_, 1);
 return v_val_87_;
+}
+else
+{
+return v___x_84_;
 }
 }
 }
@@ -494,20 +494,20 @@ v_message_x3f_195_ = lean_ctor_get(v_entry_173_, 0);
 lean_inc(v_message_x3f_195_);
 lean_dec_ref(v_entry_173_);
 v___x_196_ = l_Lean_instInhabitedModuleData_default;
-if (lean_obj_tag(v_message_x3f_195_) == 0)
-{
-lean_object* v___x_210_; 
-v___x_210_ = ((lean_object*)(l_Lean_formatDeprecatedModuleWarning___closed__2));
-v___y_198_ = v___x_210_;
-goto v___jp_197_;
-}
-else
+if (!lean_is_scalar(v_message_x3f_195_))
 {
 lean_object* v_val_211_; 
 v_val_211_ = lean_ctor_get(v_message_x3f_195_, 0);
 lean_inc(v_val_211_);
 lean_dec_ref_known(v_message_x3f_195_, 1);
 v___y_198_ = v_val_211_;
+goto v___jp_197_;
+}
+else
+{
+lean_object* v___x_210_; 
+v___x_210_ = ((lean_object*)(l_Lean_formatDeprecatedModuleWarning___closed__2));
+v___y_198_ = v___x_210_;
 goto v___jp_197_;
 }
 v___jp_174_:

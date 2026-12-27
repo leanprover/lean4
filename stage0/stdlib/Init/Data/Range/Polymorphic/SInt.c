@@ -341,14 +341,7 @@ lean_inc_ref(v_succ_x3f_6_);
 lean_dec_ref(v_inst_2_);
 v___x_7_ = lean_apply_1(v_encode_4_, v_a_3_);
 v___x_8_ = lean_apply_1(v_succ_x3f_6_, v___x_7_);
-if (lean_obj_tag(v___x_8_) == 0)
-{
-lean_object* v___x_9_; 
-lean_dec(v_decode_5_);
-v___x_9_ = lean_box(0);
-return v___x_9_;
-}
-else
+if (!lean_is_scalar(v___x_8_))
 {
 lean_object* v_val_10_; lean_object* v___x_12_; uint8_t v_isShared_13_; uint8_t v_isSharedCheck_18_; 
 v_val_10_ = lean_ctor_get(v___x_8_, 0);
@@ -391,6 +384,13 @@ return v___x_16_;
 }
 }
 }
+else
+{
+lean_object* v___x_9_; 
+lean_dec(v_decode_5_);
+v___x_9_ = lean_box(0);
+return v___x_9_;
+}
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_Range_Polymorphic_SInt_0__HasModel_instUpwardEnumerable___redArg___lam__1(lean_object* v_m_19_, lean_object* v_inst_20_, lean_object* v_n_21_, lean_object* v_a_22_){
@@ -407,14 +407,7 @@ lean_inc_ref(v_succMany_x3f_25_);
 lean_dec_ref(v_inst_20_);
 v___x_26_ = lean_apply_1(v_encode_23_, v_a_22_);
 v___x_27_ = lean_apply_2(v_succMany_x3f_25_, v_n_21_, v___x_26_);
-if (lean_obj_tag(v___x_27_) == 0)
-{
-lean_object* v___x_28_; 
-lean_dec(v_decode_24_);
-v___x_28_ = lean_box(0);
-return v___x_28_;
-}
-else
+if (!lean_is_scalar(v___x_27_))
 {
 lean_object* v_val_29_; lean_object* v___x_31_; uint8_t v_isShared_32_; uint8_t v_isSharedCheck_37_; 
 v_val_29_ = lean_ctor_get(v___x_27_, 0);
@@ -456,6 +449,13 @@ v_reusejp_34_:
 return v___x_35_;
 }
 }
+}
+else
+{
+lean_object* v___x_28_; 
+lean_dec(v_decode_24_);
+v___x_28_ = lean_box(0);
+return v___x_28_;
 }
 }
 }

@@ -29,24 +29,7 @@ LEAN_EXPORT lean_object* l_List_flatMapMTR(lean_object*, lean_object*, lean_obje
 LEAN_EXPORT lean_object* l_List_flatMapMTR_loop___redArg(lean_object* v_inst_4_, lean_object* v_f_5_, lean_object* v_x_6_, lean_object* v_x_7_){
 _start:
 {
-if (lean_obj_tag(v_x_6_) == 0)
-{
-lean_object* v_toApplicative_8_; lean_object* v_toPure_9_; lean_object* v___x_10_; lean_object* v___x_11_; lean_object* v___x_12_; lean_object* v___x_13_; lean_object* v___x_14_; 
-v_toApplicative_8_ = lean_ctor_get(v_inst_4_, 0);
-lean_inc_ref(v_toApplicative_8_);
-lean_dec(v_f_5_);
-lean_dec_ref(v_inst_4_);
-v_toPure_9_ = lean_ctor_get(v_toApplicative_8_, 1);
-lean_inc(v_toPure_9_);
-lean_dec_ref(v_toApplicative_8_);
-v___x_10_ = l_List_reverse___redArg(v_x_7_);
-v___x_11_ = ((lean_object*)(l_List_flatMapMTR_loop___redArg___closed__0));
-v___x_12_ = ((lean_object*)(l_List_flatMapMTR_loop___redArg___closed__1));
-v___x_13_ = l___private_Init_Data_List_Impl_0__List_flatMapTR_go(lean_box(0), lean_box(0), v___x_11_, v___x_10_, v___x_12_);
-v___x_14_ = lean_apply_2(v_toPure_9_, lean_box(0), v___x_13_);
-return v___x_14_;
-}
-else
+if (!lean_is_scalar(v_x_6_))
 {
 lean_object* v_toBind_15_; lean_object* v_head_16_; lean_object* v_tail_17_; lean_object* v___f_18_; lean_object* v___x_19_; lean_object* v___x_20_; 
 v_toBind_15_ = lean_ctor_get(v_inst_4_, 1);
@@ -65,6 +48,23 @@ lean_closure_set(v___f_18_, 3, v_tail_17_);
 v___x_19_ = lean_apply_1(v_f_5_, v_head_16_);
 v___x_20_ = lean_apply_4(v_toBind_15_, lean_box(0), lean_box(0), v___x_19_, v___f_18_);
 return v___x_20_;
+}
+else
+{
+lean_object* v_toApplicative_8_; lean_object* v_toPure_9_; lean_object* v___x_10_; lean_object* v___x_11_; lean_object* v___x_12_; lean_object* v___x_13_; lean_object* v___x_14_; 
+v_toApplicative_8_ = lean_ctor_get(v_inst_4_, 0);
+lean_inc_ref(v_toApplicative_8_);
+lean_dec(v_f_5_);
+lean_dec_ref(v_inst_4_);
+v_toPure_9_ = lean_ctor_get(v_toApplicative_8_, 1);
+lean_inc(v_toPure_9_);
+lean_dec_ref(v_toApplicative_8_);
+v___x_10_ = l_List_reverse___redArg(v_x_7_);
+v___x_11_ = ((lean_object*)(l_List_flatMapMTR_loop___redArg___closed__0));
+v___x_12_ = ((lean_object*)(l_List_flatMapMTR_loop___redArg___closed__1));
+v___x_13_ = l___private_Init_Data_List_Impl_0__List_flatMapTR_go(lean_box(0), lean_box(0), v___x_11_, v___x_10_, v___x_12_);
+v___x_14_ = lean_apply_2(v_toPure_9_, lean_box(0), v___x_13_);
+return v___x_14_;
 }
 }
 }

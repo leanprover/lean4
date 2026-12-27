@@ -75,7 +75,7 @@ lean_dec(v___x_11_);
 v___x_13_ = lean_box_usize(v___x_12_);
 lean_inc_ref(v___x_5_);
 v___x_14_ = lean_apply_2(v___x_5_, v___x_13_, lean_box(0));
-if (lean_obj_tag(v___x_14_) == 0)
+if (lean_ptr_tag(v___x_14_) == 0)
 {
 lean_object* v_a_15_; lean_object* v___x_17_; uint8_t v_isShared_18_; uint8_t v_isSharedCheck_37_; 
 v_a_15_ = lean_ctor_get(v___x_14_, 0);
@@ -177,7 +177,7 @@ lean_dec_ref(v_h_43_);
 v___x_47_ = lean_usize_of_nat(v_nBytes_44_);
 v___x_48_ = lean_box_usize(v___x_47_);
 v___x_49_ = lean_apply_2(v_read_46_, v___x_48_, lean_box(0));
-if (lean_obj_tag(v___x_49_) == 0)
+if (lean_ptr_tag(v___x_49_) == 0)
 {
 lean_object* v_a_50_; lean_object* v___x_51_; 
 v_a_50_ = lean_ctor_get(v___x_49_, 0);
@@ -233,7 +233,7 @@ _start:
 {
 lean_object* v___x_74_; 
 v___x_74_ = l___private_Lean_Data_Json_Stream_0__Lean_IO_FS_Stream_readExactly(v_h_71_, v_nBytes_72_);
-if (lean_obj_tag(v___x_74_) == 0)
+if (lean_ptr_tag(v___x_74_) == 0)
 {
 lean_object* v_a_75_; lean_object* v___x_77_; uint8_t v_isShared_78_; uint8_t v_isSharedCheck_88_; 
 v_a_75_ = lean_ctor_get(v___x_74_, 0);
@@ -361,7 +361,7 @@ return v_res_100_;
 LEAN_EXPORT lean_object* l_IO_ofExcept___at___00Lean_IO_FS_Stream_readJson_spec__0___redArg(lean_object* v_e_101_){
 _start:
 {
-if (lean_obj_tag(v_e_101_) == 0)
+if (lean_ptr_tag(v_e_101_) == 0)
 {
 lean_object* v_a_103_; lean_object* v___x_105_; uint8_t v_isShared_106_; uint8_t v_isSharedCheck_111_; 
 v_a_103_ = lean_ctor_get(v_e_101_, 0);
@@ -478,7 +478,7 @@ _start:
 {
 lean_object* v___x_134_; 
 v___x_134_ = l___private_Lean_Data_Json_Stream_0__Lean_IO_FS_Stream_readExactly(v_h_131_, v_nBytes_132_);
-if (lean_obj_tag(v___x_134_) == 0)
+if (lean_ptr_tag(v___x_134_) == 0)
 {
 lean_object* v_a_135_; lean_object* v___x_137_; uint8_t v_isShared_138_; uint8_t v_isSharedCheck_147_; 
 v_a_135_ = lean_ctor_get(v___x_134_, 0);
@@ -600,7 +600,7 @@ lean_inc_ref(v_putStr_164_);
 lean_dec_ref(v_h_160_);
 v___x_165_ = l_Lean_Json_compress(v_j_161_);
 v___x_166_ = lean_apply_2(v_putStr_164_, v___x_165_, lean_box(0));
-if (lean_obj_tag(v___x_166_) == 0)
+if (lean_ptr_tag(v___x_166_) == 0)
 {
 lean_object* v___x_167_; 
 lean_dec_ref_known(v___x_166_, 1);

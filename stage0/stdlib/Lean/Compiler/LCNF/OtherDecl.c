@@ -88,7 +88,7 @@ lean_inc_ref(v_env_15_);
 lean_dec(v___x_14_);
 v___x_16_ = lean_st_ref_get(v___y_9_);
 v___x_17_ = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_8_);
-if (lean_obj_tag(v___x_17_) == 0)
+if (lean_ptr_tag(v___x_17_) == 0)
 {
 lean_object* v_a_18_; lean_object* v___x_20_; uint8_t v_isShared_21_; uint8_t v_isSharedCheck_40_; 
 v_a_18_ = lean_ctor_get(v___x_17_, 0);
@@ -282,7 +282,7 @@ _start:
 {
 lean_object* v___x_82_; 
 v___x_82_ = l_Lean_Compiler_LCNF_getPhase___redArg(v_a_77_);
-if (lean_obj_tag(v___x_82_) == 0)
+if (lean_ptr_tag(v___x_82_) == 0)
 {
 lean_object* v_a_83_; uint8_t v___x_84_; 
 v_a_83_ = lean_ctor_get(v___x_82_, 0);

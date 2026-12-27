@@ -185,7 +185,7 @@ lean_ctor_set(v___x_17_, 2, v___x_16_);
 lean_ctor_set(v___x_17_, 3, v_descr_14_);
 lean_ctor_set(v___x_17_, 4, v_deprecation_x3f_15_);
 v___x_18_ = lean_register_option(v_name_9_, v___x_17_);
-if (lean_obj_tag(v___x_18_) == 0)
+if (lean_ptr_tag(v___x_18_) == 0)
 {
 lean_object* v___x_20_; uint8_t v_isShared_21_; uint8_t v_isSharedCheck_26_; 
 v_isSharedCheck_26_ = !lean_is_exclusive(v___x_18_);
@@ -362,7 +362,7 @@ lean_ctor_set(v___x_120_, 2, v___x_118_);
 lean_ctor_set(v___x_120_, 3, v_descr_116_);
 lean_ctor_set(v___x_120_, 4, v_deprecation_x3f_117_);
 v___x_121_ = lean_register_option(v_name_111_, v___x_120_);
-if (lean_obj_tag(v___x_121_) == 0)
+if (lean_ptr_tag(v___x_121_) == 0)
 {
 lean_object* v___x_123_; uint8_t v_isShared_124_; uint8_t v_isSharedCheck_129_; 
 v_isSharedCheck_129_ = !lean_is_exclusive(v___x_121_);
@@ -546,12 +546,7 @@ v_name_237_ = lean_ctor_get(v_opt_236_, 0);
 v_defValue_238_ = lean_ctor_get(v_opt_236_, 1);
 v_map_239_ = lean_ctor_get(v_opts_235_, 0);
 v___x_240_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_map_239_, v_name_237_);
-if (lean_obj_tag(v___x_240_) == 0)
-{
-lean_inc(v_defValue_238_);
-return v_defValue_238_;
-}
-else
+if (!lean_is_scalar(v___x_240_))
 {
 lean_object* v_val_241_; 
 v_val_241_ = lean_ctor_get(v___x_240_, 0);
@@ -571,6 +566,11 @@ lean_dec(v_val_241_);
 lean_inc(v_defValue_238_);
 return v_defValue_238_;
 }
+}
+else
+{
+lean_inc(v_defValue_238_);
+return v_defValue_238_;
 }
 }
 }
@@ -592,13 +592,7 @@ v_name_248_ = lean_ctor_get(v_opt_247_, 0);
 v_defValue_249_ = lean_ctor_get(v_opt_247_, 1);
 v_map_250_ = lean_ctor_get(v_opts_246_, 0);
 v___x_251_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_map_250_, v_name_248_);
-if (lean_obj_tag(v___x_251_) == 0)
-{
-uint8_t v___x_252_; 
-v___x_252_ = lean_unbox(v_defValue_249_);
-return v___x_252_;
-}
-else
+if (!lean_is_scalar(v___x_251_))
 {
 lean_object* v_val_253_; 
 v_val_253_ = lean_ctor_get(v___x_251_, 0);
@@ -618,6 +612,12 @@ lean_dec(v_val_253_);
 v___x_255_ = lean_unbox(v_defValue_249_);
 return v___x_255_;
 }
+}
+else
+{
+uint8_t v___x_252_; 
+v___x_252_ = lean_unbox(v_defValue_249_);
+return v___x_252_;
 }
 }
 }

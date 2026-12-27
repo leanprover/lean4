@@ -101,7 +101,7 @@ _start:
 {
 lean_object* v___x_23_; 
 v___x_23_ = lean_apply_1(v_inst_18_, v_v_22_);
-if (lean_obj_tag(v___x_23_) == 0)
+if (lean_ptr_tag(v___x_23_) == 0)
 {
 lean_object* v_a_24_; lean_object* v___x_26_; uint8_t v_isShared_27_; uint8_t v_isSharedCheck_31_; 
 lean_dec_ref(v_k_21_);
@@ -196,7 +196,7 @@ _start:
 lean_object* v___x_63_; lean_object* v___x_64_; 
 v___x_63_ = ((lean_object*)(l___private_Lean_Data_Json_FromToJson_Extra_0__Lean_TreeMap_fromJson_x3f___redArg___closed__9));
 v___x_64_ = l_Lean_Json_getObj_x3f(v_j_62_);
-if (lean_obj_tag(v___x_64_) == 0)
+if (lean_ptr_tag(v___x_64_) == 0)
 {
 lean_object* v_a_65_; lean_object* v___x_67_; uint8_t v_isShared_68_; uint8_t v_isSharedCheck_72_; 
 lean_dec_ref(v_inst_61_);

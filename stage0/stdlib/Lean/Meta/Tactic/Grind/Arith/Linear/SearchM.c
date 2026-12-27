@@ -595,14 +595,14 @@ lean_inc(v_a_179_);
 v___f_191_ = lean_alloc_closure((void*)(l_Lean_Meta_Grind_Arith_Linear_mkCase___lam__0___boxed), 2, 1);
 lean_closure_set(v___f_191_, 0, v_a_179_);
 v___x_192_ = l_Lean_mkFreshFVarId___at___00Lean_Meta_Grind_Arith_Linear_mkCase_spec__0(v_a_178_, v_a_179_, v_a_180_, v_a_181_, v_a_182_, v_a_183_, v_a_184_, v_a_185_, v_a_186_, v_a_187_, v_a_188_, v_a_189_);
-if (lean_obj_tag(v___x_192_) == 0)
+if (lean_ptr_tag(v___x_192_) == 0)
 {
 lean_object* v_a_193_; lean_object* v___x_194_; 
 v_a_193_ = lean_ctor_get(v___x_192_, 0);
 lean_inc(v_a_193_);
 lean_dec_ref_known(v___x_192_, 1);
 v___x_194_ = l_Lean_Meta_Grind_Arith_Linear_LinearM_getStruct(v_a_179_, v_a_180_, v_a_181_, v_a_182_, v_a_183_, v_a_184_, v_a_185_, v_a_186_, v_a_187_, v_a_188_, v_a_189_);
-if (lean_obj_tag(v___x_194_) == 0)
+if (lean_ptr_tag(v___x_194_) == 0)
 {
 lean_object* v_a_195_; lean_object* v___x_196_; lean_object* v_cases_197_; lean_object* v_decVars_198_; lean_object* v___x_200_; uint8_t v_isShared_201_; uint8_t v_isSharedCheck_227_; 
 v_a_195_ = lean_ctor_get(v___x_194_, 0);
@@ -659,7 +659,7 @@ lean_object* v___x_207_; lean_object* v___x_208_; lean_object* v___x_209_;
 v___x_207_ = lean_st_ref_put(v_a_178_, v___x_206_);
 v___x_208_ = l_Lean_Meta_Grind_Arith_Linear_linearExt;
 v___x_209_ = l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_modifyStateImpl___redArg(v___x_208_, v___f_191_, v_a_180_);
-if (lean_obj_tag(v___x_209_) == 0)
+if (lean_ptr_tag(v___x_209_) == 0)
 {
 lean_object* v___x_211_; uint8_t v_isShared_212_; uint8_t v_isSharedCheck_216_; 
 v_isSharedCheck_216_ = !lean_is_exclusive(v___x_209_);

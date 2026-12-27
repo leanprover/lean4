@@ -585,7 +585,7 @@ v___x_137_ = l_Lean_mkNatLit(v_width_124_);
 v___x_138_ = l_Lean_mkNatLit(v___x_135_);
 v___x_139_ = l_Lean_mkAppB(v___x_136_, v___x_137_, v___x_138_);
 v___x_140_ = l_Lean_Meta_Sym_shareCommonInc(v___x_139_, v_a_126_, v_a_127_, v_a_128_, v_a_129_, v_a_130_, v_a_131_);
-if (lean_obj_tag(v___x_140_) == 0)
+if (lean_ptr_tag(v___x_140_) == 0)
 {
 lean_object* v_a_141_; lean_object* v___x_143_; uint8_t v_isShared_144_; uint8_t v_isSharedCheck_152_; 
 v_a_141_ = lean_ctor_get(v___x_140_, 0);
@@ -858,7 +858,7 @@ _start:
 {
 lean_object* v___x_337_; 
 v___x_337_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_326_, v_a_330_);
-if (lean_obj_tag(v___x_337_) == 0)
+if (lean_ptr_tag(v___x_337_) == 0)
 {
 lean_object* v_a_338_; lean_object* v___x_339_; uint8_t v___x_340_; 
 v_a_338_ = lean_ctor_get(v___x_337_, 0);
@@ -1235,7 +1235,7 @@ lean_closure_set(v___f_493_, 5, v___y_485_);
 lean_closure_set(v___f_493_, 6, v___y_486_);
 lean_closure_set(v___f_493_, 7, v___y_487_);
 v___x_494_ = l___private_Lean_Meta_Basic_0__Lean_Meta_withMVarContextImp(lean_box(0), v_mvarId_479_, v___f_493_, v___y_488_, v___y_489_, v___y_490_, v___y_491_);
-if (lean_obj_tag(v___x_494_) == 0)
+if (lean_ptr_tag(v___x_494_) == 0)
 {
 return v___x_494_;
 }
@@ -1382,7 +1382,7 @@ v___x_599_ = lean_box(0);
 v___x_600_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_addIntToBitVecLemmas_findNumBitsEq_spec__0___redArg___closed__0));
 lean_inc_ref(v_type_597_);
 v___x_601_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_type_597_, v___y_585_);
-if (lean_obj_tag(v___x_601_) == 0)
+if (lean_ptr_tag(v___x_601_) == 0)
 {
 lean_object* v_a_602_; lean_object* v___x_603_; uint8_t v___x_604_; 
 v_a_602_ = lean_ctor_get(v___x_601_, 0);
@@ -1467,7 +1467,7 @@ v_arg_617_ = lean_ctor_get(v___x_607_, 1);
 lean_inc_ref(v_arg_617_);
 lean_dec_ref(v___x_607_);
 v___x_618_ = l_Lean_Meta_getNatValue_x3f(v_arg_613_, v___y_584_, v___y_585_, v___y_586_, v___y_587_);
-if (lean_obj_tag(v___x_618_) == 0)
+if (lean_ptr_tag(v___x_618_) == 0)
 {
 lean_object* v_a_619_; lean_object* v___x_621_; uint8_t v_isShared_622_; uint8_t v_isSharedCheck_643_; 
 v_a_619_ = lean_ctor_get(v___x_618_, 0);
@@ -1641,7 +1641,7 @@ lean_dec_ref(v_arg_613_);
 lean_dec_ref(v___x_607_);
 v___x_652_ = l_Lean_Meta_getNatValue_x3f(v_arg_612_, v___y_584_, v___y_585_, v___y_586_, v___y_587_);
 lean_dec_ref(v_arg_612_);
-if (lean_obj_tag(v___x_652_) == 0)
+if (lean_ptr_tag(v___x_652_) == 0)
 {
 lean_object* v_a_653_; lean_object* v___x_655_; uint8_t v_isShared_656_; uint8_t v_isSharedCheck_675_; 
 v_a_653_ = lean_ctor_get(v___x_652_, 0);
@@ -1889,7 +1889,7 @@ v_sz_720_ = lean_array_size(v_hypotheses_717_);
 v___x_721_ = ((size_t)0ULL);
 v___x_722_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_addIntToBitVecLemmas_findNumBitsEq_spec__0___redArg(v_hypotheses_717_, v_sz_720_, v___x_721_, v___x_719_, v___y_711_, v___y_712_, v___y_713_, v___y_714_);
 lean_dec_ref(v_hypotheses_717_);
-if (lean_obj_tag(v___x_722_) == 0)
+if (lean_ptr_tag(v___x_722_) == 0)
 {
 lean_object* v_a_723_; lean_object* v___x_725_; uint8_t v_isShared_726_; uint8_t v_isSharedCheck_735_; 
 v_a_723_ = lean_ctor_get(v___x_722_, 0);
@@ -1914,29 +1914,7 @@ lean_object* v_fst_727_;
 v_fst_727_ = lean_ctor_get(v_a_723_, 0);
 lean_inc(v_fst_727_);
 lean_dec(v_a_723_);
-if (lean_obj_tag(v_fst_727_) == 0)
-{
-lean_object* v___x_729_; 
-if (v_isShared_726_ == 0)
-{
-lean_ctor_set(v___x_725_, 0, v___x_718_);
-v___x_729_ = v___x_725_;
-goto v_reusejp_728_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_730_; 
-v_reuseFailAlloc_730_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_730_, 0, v___x_718_);
-v___x_729_ = v_reuseFailAlloc_730_;
-goto v_reusejp_728_;
-}
-v_reusejp_728_:
-{
-return v___x_729_;
-}
-}
-else
+if (!lean_is_scalar(v_fst_727_))
 {
 lean_object* v_val_731_; lean_object* v___x_733_; 
 v_val_731_ = lean_ctor_get(v_fst_727_, 0);
@@ -1959,6 +1937,28 @@ goto v_reusejp_732_;
 v_reusejp_732_:
 {
 return v___x_733_;
+}
+}
+else
+{
+lean_object* v___x_729_; 
+if (v_isShared_726_ == 0)
+{
+lean_ctor_set(v___x_725_, 0, v___x_718_);
+v___x_729_ = v___x_725_;
+goto v_reusejp_728_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_730_; 
+v_reuseFailAlloc_730_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_730_, 0, v___x_718_);
+v___x_729_ = v_reuseFailAlloc_730_;
+goto v_reusejp_728_;
+}
+v_reusejp_728_:
+{
+return v___x_729_;
 }
 }
 }
@@ -2095,7 +2095,7 @@ v_val_840_ = lean_ctor_get(v_a_825_, 0);
 v_fst_841_ = lean_ctor_get(v_val_840_, 0);
 v_snd_842_ = lean_ctor_get(v_val_840_, 1);
 v___x_843_ = l_Lean_Meta_Sym_instantiateMVarsS(v___y_826_, v___y_830_, v___y_831_, v___y_832_, v___y_833_, v___y_834_, v___y_835_);
-if (lean_obj_tag(v___x_843_) == 0)
+if (lean_ptr_tag(v___x_843_) == 0)
 {
 lean_object* v_a_844_; lean_object* v___x_846_; uint8_t v_isShared_847_; uint8_t v_isSharedCheck_881_; 
 v_a_844_ = lean_ctor_get(v___x_843_, 0);
@@ -2382,7 +2382,7 @@ _start:
 lean_object* v___x_918_; 
 lean_inc_ref(v___y_907_);
 v___x_918_ = l_Lean_Meta_Sym_Simp_Theorems_rewrite(v_a_904_, v___y_905_, v___y_907_, v___y_908_, v___y_909_, v___y_910_, v___y_911_, v___y_912_, v___y_913_, v___y_914_, v___y_915_, v___y_916_);
-if (lean_obj_tag(v___x_918_) == 0)
+if (lean_ptr_tag(v___x_918_) == 0)
 {
 lean_object* v_a_919_; 
 v_a_919_ = lean_ctor_get(v___x_918_, 0);
@@ -2417,7 +2417,7 @@ uint8_t v_contextDependent_924_; lean_object* v___x_925_;
 v_contextDependent_924_ = lean_ctor_get_uint8(v_a_919_, 1);
 lean_dec_ref_known(v_a_919_, 0);
 v___x_925_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_toBitVecOfNatProc___redArg(v___y_907_, v___y_911_, v___y_912_, v___y_913_, v___y_914_, v___y_915_, v___y_916_);
-if (lean_obj_tag(v___x_925_) == 0)
+if (lean_ptr_tag(v___x_925_) == 0)
 {
 lean_object* v_a_926_; uint8_t v___y_928_; 
 v_a_926_ = lean_ctor_get(v___x_925_, 0);
@@ -2505,7 +2505,7 @@ v_resetjp_940_:
 lean_object* v___x_943_; 
 lean_inc_ref(v_e_x27_937_);
 v___x_943_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_toBitVecOfNatProc___redArg(v_e_x27_937_, v___y_911_, v___y_912_, v___y_913_, v___y_914_, v___y_915_, v___y_916_);
-if (lean_obj_tag(v___x_943_) == 0)
+if (lean_ptr_tag(v___x_943_) == 0)
 {
 lean_object* v_a_944_; lean_object* v___x_946_; uint8_t v_isShared_947_; uint8_t v_isSharedCheck_986_; 
 v_a_944_ = lean_ctor_get(v___x_943_, 0);
@@ -2614,7 +2614,7 @@ uint8_t v___x_962_; lean_object* v___x_963_;
 v___x_962_ = 0;
 lean_inc_ref(v_e_x27_957_);
 v___x_963_ = l_Lean_Meta_Sym_Simp_mkEqTrans(v___y_907_, v_e_x27_937_, v_proof_938_, v_e_x27_957_, v_proof_958_, v___y_911_, v___y_912_, v___y_913_, v___y_914_, v___y_915_, v___y_916_);
-if (lean_obj_tag(v___x_963_) == 0)
+if (lean_ptr_tag(v___x_963_) == 0)
 {
 lean_object* v_a_964_; lean_object* v___x_966_; uint8_t v_isShared_967_; uint8_t v_isSharedCheck_976_; 
 v_a_964_ = lean_ctor_get(v___x_963_, 0);
@@ -2797,7 +2797,7 @@ lean_inc_ref(v___y_1007_);
 lean_inc(v___y_1006_);
 lean_inc_ref(v___y_1005_);
 v___x_1017_ = lean_apply_11(v_pre_1003_, v___y_1005_, v___y_1006_, v___y_1007_, v___y_1008_, v___y_1009_, v___y_1010_, v___y_1011_, v___y_1012_, v___y_1013_, v___y_1014_, lean_box(0));
-if (lean_obj_tag(v___x_1017_) == 0)
+if (lean_ptr_tag(v___x_1017_) == 0)
 {
 lean_object* v_a_1018_; 
 v_a_1018_ = lean_ctor_get(v___x_1017_, 0);
@@ -2813,7 +2813,7 @@ lean_dec_ref_known(v___x_1017_, 1);
 v_contextDependent_1020_ = lean_ctor_get_uint8(v_a_1018_, 1);
 lean_dec_ref_known(v_a_1018_, 0);
 v___x_1021_ = lean_apply_12(v___f_1004_, v___x_1016_, v___y_1005_, v___y_1006_, v___y_1007_, v___y_1008_, v___y_1009_, v___y_1010_, v___y_1011_, v___y_1012_, v___y_1013_, v___y_1014_, lean_box(0));
-if (lean_obj_tag(v___x_1021_) == 0)
+if (lean_ptr_tag(v___x_1021_) == 0)
 {
 lean_object* v_a_1022_; uint8_t v___y_1024_; 
 v_a_1022_ = lean_ctor_get(v___x_1021_, 0);
@@ -2953,7 +2953,7 @@ lean_inc(v___y_1010_);
 lean_inc_ref(v___y_1009_);
 lean_inc_ref(v_e_x27_1037_);
 v___x_1043_ = lean_apply_12(v___f_1004_, v___x_1016_, v_e_x27_1037_, v___y_1006_, v___y_1007_, v___y_1008_, v___y_1009_, v___y_1010_, v___y_1011_, v___y_1012_, v___y_1013_, v___y_1014_, lean_box(0));
-if (lean_obj_tag(v___x_1043_) == 0)
+if (lean_ptr_tag(v___x_1043_) == 0)
 {
 lean_object* v_a_1044_; lean_object* v___x_1046_; uint8_t v_isShared_1047_; uint8_t v_isSharedCheck_1088_; 
 v_a_1044_ = lean_ctor_get(v___x_1043_, 0);
@@ -3076,7 +3076,7 @@ lean_dec(v___y_1012_);
 lean_dec_ref(v___y_1011_);
 lean_dec(v___y_1010_);
 lean_dec_ref(v___y_1009_);
-if (lean_obj_tag(v___x_1065_) == 0)
+if (lean_ptr_tag(v___x_1065_) == 0)
 {
 lean_object* v_a_1066_; lean_object* v___x_1068_; uint8_t v_isShared_1069_; uint8_t v_isSharedCheck_1078_; 
 v_a_1066_ = lean_ctor_get(v___x_1065_, 0);
@@ -3265,14 +3265,14 @@ _start:
 lean_object* v___x_1118_; lean_object* v___x_1119_; 
 v___x_1118_ = l_Lean_Meta_Tactic_BVDecide_symIntToBitVecExt;
 v___x_1119_ = l_Lean_Meta_Sym_Simp_SymSimpExtension_getTheorems___redArg(v___x_1118_, v_a_1116_);
-if (lean_obj_tag(v___x_1119_) == 0)
+if (lean_ptr_tag(v___x_1119_) == 0)
 {
 lean_object* v_a_1120_; lean_object* v___x_1121_; 
 v_a_1120_ = lean_ctor_get(v___x_1119_, 0);
 lean_inc(v_a_1120_);
 lean_dec_ref_known(v___x_1119_, 1);
 v___x_1121_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_addIntToBitVecLemmas_findNumBitsEq(v_goal_1104_, v_a_1106_, v_a_1107_, v_a_1108_, v_a_1109_, v_a_1110_, v_a_1111_, v_a_1112_, v_a_1113_, v_a_1114_, v_a_1115_, v_a_1116_);
-if (lean_obj_tag(v___x_1121_) == 0)
+if (lean_ptr_tag(v___x_1121_) == 0)
 {
 lean_object* v_a_1122_; lean_object* v___x_1124_; uint8_t v_isShared_1125_; uint8_t v_isSharedCheck_1141_; 
 v_a_1122_ = lean_ctor_get(v___x_1121_, 0);
@@ -3522,7 +3522,7 @@ lean_ctor_set(v___x_1218_, 0, v___f_1198_);
 lean_ctor_set(v___x_1218_, 1, v___f_1198_);
 lean_inc(v___x_1215_);
 v___x_1219_ = l_Lean_Meta_Tactic_BVDecide_Normalize_addIntToBitVecLemmas(v___x_1215_, v___x_1218_, v___y_1199_, v___y_1200_, v___y_1201_, v___y_1202_, v___y_1203_, v___y_1204_, v___y_1205_, v___y_1206_, v___y_1207_, v___y_1208_, v___y_1209_);
-if (lean_obj_tag(v___x_1219_) == 0)
+if (lean_ptr_tag(v___x_1219_) == 0)
 {
 lean_object* v_a_1220_; lean_object* v___x_1221_; lean_object* v___x_1222_; 
 v_a_1220_ = lean_ctor_get(v___x_1219_, 0);

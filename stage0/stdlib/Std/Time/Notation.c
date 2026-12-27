@@ -1953,7 +1953,7 @@ if (v___x_847_ == 0)
 {
 lean_object* v___x_848_; 
 v___x_848_ = l_Std_Time_TimeZone_Offset_fromOffset(v___y_844_);
-if (lean_obj_tag(v___x_848_) == 0)
+if (lean_ptr_tag(v___x_848_) == 0)
 {
 lean_dec_ref_known(v___x_848_, 1);
 return v___x_847_;
@@ -2032,12 +2032,12 @@ lean_object* v___x_1041_; lean_object* v___x_1042_;
 v___x_1041_ = l_Lean_TSyntax_getString(v_date_1036_);
 lean_inc_ref(v___x_1041_);
 v___x_1042_ = l_Std_Time_DateTime_fromLeanDateTimeWithZoneString(v___x_1041_);
-if (lean_obj_tag(v___x_1042_) == 0)
+if (lean_ptr_tag(v___x_1042_) == 0)
 {
 lean_object* v___x_1043_; 
 lean_dec_ref_known(v___x_1042_, 1);
 v___x_1043_ = l_Std_Time_DateTime_fromLeanDateTimeWithIdentifierString(v___x_1041_);
-if (lean_obj_tag(v___x_1043_) == 0)
+if (lean_ptr_tag(v___x_1043_) == 0)
 {
 lean_object* v_a_1044_; lean_object* v___x_1045_; lean_object* v___x_1046_; lean_object* v___x_1047_; 
 v_a_1044_ = lean_ctor_get(v___x_1043_, 0);
@@ -2225,7 +2225,7 @@ else
 lean_object* v___x_1094_; lean_object* v___x_1095_; 
 v___x_1094_ = l_Lean_TSyntax_getString(v_date_1089_);
 v___x_1095_ = l_Std_Time_PlainDateTime_fromLeanDateTimeString(v___x_1094_);
-if (lean_obj_tag(v___x_1095_) == 0)
+if (lean_ptr_tag(v___x_1095_) == 0)
 {
 lean_object* v_a_1096_; lean_object* v___x_1097_; lean_object* v___x_1098_; lean_object* v___x_1099_; 
 lean_dec(v_x_1081_);
@@ -2367,7 +2367,7 @@ else
 lean_object* v___x_1144_; lean_object* v___x_1145_; 
 v___x_1144_ = l_Lean_TSyntax_getString(v_date_1139_);
 v___x_1145_ = l_Std_Time_PlainDateTime_fromLeanDateTimeString(v___x_1144_);
-if (lean_obj_tag(v___x_1145_) == 0)
+if (lean_ptr_tag(v___x_1145_) == 0)
 {
 lean_object* v_a_1146_; lean_object* v___x_1147_; lean_object* v___x_1148_; lean_object* v___x_1149_; 
 v_a_1146_ = lean_ctor_get(v___x_1145_, 0);
@@ -2483,7 +2483,7 @@ else
 lean_object* v___x_1178_; lean_object* v___x_1179_; 
 v___x_1178_ = l_Lean_TSyntax_getString(v_date_1173_);
 v___x_1179_ = l_Std_Time_PlainDate_fromSQLDateString(v___x_1178_);
-if (lean_obj_tag(v___x_1179_) == 0)
+if (lean_ptr_tag(v___x_1179_) == 0)
 {
 lean_object* v_a_1180_; lean_object* v___x_1181_; lean_object* v___x_1182_; lean_object* v___x_1183_; 
 v_a_1180_ = lean_ctor_get(v___x_1179_, 0);
@@ -2600,7 +2600,7 @@ else
 lean_object* v___x_1212_; lean_object* v___x_1213_; 
 v___x_1212_ = l_Lean_TSyntax_getString(v_time_1207_);
 v___x_1213_ = l_Std_Time_PlainTime_fromLeanTime24Hour(v___x_1212_);
-if (lean_obj_tag(v___x_1213_) == 0)
+if (lean_ptr_tag(v___x_1213_) == 0)
 {
 lean_object* v_a_1214_; lean_object* v___x_1215_; lean_object* v___x_1216_; lean_object* v___x_1217_; 
 v_a_1214_ = lean_ctor_get(v___x_1213_, 0);
@@ -2716,7 +2716,7 @@ else
 lean_object* v___x_1246_; lean_object* v___x_1247_; 
 v___x_1246_ = l_Lean_TSyntax_getString(v_offset_1241_);
 v___x_1247_ = l_Std_Time_TimeZone_Offset_fromOffset(v___x_1246_);
-if (lean_obj_tag(v___x_1247_) == 0)
+if (lean_ptr_tag(v___x_1247_) == 0)
 {
 lean_object* v_a_1248_; lean_object* v___x_1249_; lean_object* v___x_1250_; lean_object* v___x_1251_; 
 v_a_1248_ = lean_ctor_get(v___x_1247_, 0);
@@ -2833,7 +2833,7 @@ else
 lean_object* v___x_1280_; lean_object* v___x_1281_; 
 v___x_1280_ = l_Lean_TSyntax_getString(v_tz_1275_);
 v___x_1281_ = l_Std_Time_TimeZone_fromTimeZone(v___x_1280_);
-if (lean_obj_tag(v___x_1281_) == 0)
+if (lean_ptr_tag(v___x_1281_) == 0)
 {
 lean_object* v_a_1282_; lean_object* v___x_1283_; lean_object* v___x_1284_; lean_object* v___x_1285_; 
 v_a_1282_ = lean_ctor_get(v___x_1281_, 0);

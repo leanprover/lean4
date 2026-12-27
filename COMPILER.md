@@ -371,3 +371,86 @@ The five layouts cover 62,841 out of 86,455 samples (72.69%). The single largest
 ### Release array elements in groups of four · `8e1bda36f5`
 
 The runtime already copied arrays in groups of four when their size is a multiple of four. I tried the same loop structure for dropping elements, preserving their order on the deletion worklist. This avoids a remainder loop on the common 32-element nodes. The matched 96-module replays took 510,688,657,280 and 510,649,870,610 instructions, down 0.26% from the predecoded-call control. All 105 focused tests passed, including the new mixed-element array test, persistent copies and sticky reference counts. All 96 C and `.ilean` outputs matched.
+
+### Constructor allocation and initialization
+
+For these trials I used both interpreter improvements together with the ordinary self-hosted compiler including local option workers. The unmodified control and the candidates in this table all exclude the array-release change. The compiler and runtime in each candidate were built together. The control's 96 C and `.ilean` files agree with the earlier option trial.
+
+| Ordinary stage 2 | Run 1 | Run 2 | Change from preceding mean |
+| --- | ---: | ---: | ---: |
+| Predecoded arguments with local option workers | 506,989,614,812 | 506,884,075,481 | |
+| Five fixed constructor layouts · `d0d0dfe39f` | 504,857,732,167 | 504,886,517,259 | −0.41% |
+
+The fixed-layout trial adapts `f23d8652b4`. The C emitter selects a dedicated allocator for the five frequent layouts. The page offset and the entire header become constants. The normal fallback still works without mimalloc and for ThreadSanitizer. All 34 selected tests passed, including repeated page refills and one heartbeat per allocation. Generated C changed in 26 modules and all 96 `.ilean` files matched.
+
+### Fuse construction of expression applications
+
+An experiment adapted from `95215f13c0` passed both children and the computed 64-bit metadata word directly to the allocator. It avoided saving three registers over the allocation call in `Expr.app`. The emitter required a single 64-bit scalar store at offset zero after the two object fields. All 35 focused tests passed. Both 96-module replays matched the preceding C and `.ilean` files, but the mean rose by 0.02% to 504,969,391,168.5 instructions. I dropped the change. The individual totals were 504,990,645,773 and 504,948,136,564.
+
+### Static scalar results · `072bcf0f25`
+
+I found 2,721 sequences where the generated C boxed zero, allocated a one-field constructor with tag zero, set the field and returned it. For example, an effectful function returning `IO Unit` may still allocate its constant success result after updating a reference. At this stage LCNF already knows which payloads are immediates. Use the same static layout as closed-term emission for a final constructor with a known immediate field. This leaves preceding effects intact and excludes allocations with any later mutation.
+
+The stage 2 trial emitted 4,645 such static objects across 670 Lean modules. It used the expression application experiment as its control. The totals fell to 502,828,995,977 and 502,783,473,742, saving **0.43%** on the mean. Three C files changed and all 96 `.ilean` files matched.
+
+The first version of the test omitted dependencies when asking for C code for a declaration. The resulting panic appeared on stderr with a zero exit status. The test harness caught it. I changed the test to pass the entire set returned by `collectUsedDecls`. All 50 selected stage 2 tests then passed.
+
+### Shared copies · `d86354914f`
+
+Increasing the shared-array copy group from four to eight reduced the two 96-module totals to 506,710,869,849 and 506,777,792,311 from 506,989,614,812 and 506,884,075,481. I repeated the comparison on 384 modules because the effect was small. The count fell from 1,841,890,107,032 to 1,841,195,371,051. Both comparisons saved about 0.038%. The 384 C files and 384 `.ilean` files matched. The 105 focused tests passed.
+
+### Hot interpreter operations · `7f52fe52cf`
+
+I instrumented the interpreter on a separate replay of 32 modules. Of 2,736 samples in the fallback for primitives, 467 involved substring comparison, 433 natural multiplication, 308 conversion to `USize` and 301 indexed array writes. Decoding these calls and the common machine-word masking and conversion operations reduced the 96-module totals to 510,148,735,813 and 510,062,995,910 from the grouped-release control's 510,688,657,280 and 510,649,870,610.
+
+Releasing the previous element in an array update can run a finalizer, which can reenter the interpreter. Reloading the destination after that call protects against stack reallocation. This version took 510,002,768,646 instructions and passed 77 focused tests. All 96 C and `.ilean` files matched the control.
+
+### Native scalar results · `3f86d3aabb`
+
+In the same profile, 781 of 2,474 samples of boxed native calls were `Syntax.isOfKind`. Another 471 were the implementation of `Name.quickCmp`. Both take two objects and return a byte. Allow native calls with two object parameters and a byte or 32-bit result to use the unboxed function, invoking the correct C function type for the result. The restrictions for externs, renamed exports and calls through closures remain in place. The totals fell to 508,623,371,467 and 508,617,883,085 from the 510,002,768,646-instruction control. All 77 focused tests passed and the C and `.ilean` files matched.
+
+### Decode literals and small boxes · `45bf3eb67d`
+
+The interpreter can keep numeric literals in the decoded program, using the owning declaration to keep large naturals alive. It acquires a reference on each use of a heap literal. Small boxing operations and checks for sharing can also read the decoded source slot directly. This took 506,263,631,308 and 506,113,359,264 instructions on 96 modules, down 0.48% from the two native scalar runs. The 78 selected tests passed. All C and `.ilean` files matched.
+
+### Copy join arguments together · `863600bcfb`
+
+I sampled 36,471 instruction sequences in the decoded interpreter. The first two operations were consecutive moves in 1,642 samples and a move followed by a jump in 1,208. Store pairs of slot indices on the jump and iterate over the pairs in assignment order. This took 505,894,915,148 and 505,921,473,043 instructions on the same 96 modules, down 0.055% from the literal optimization. All 79 tests passed. Both sets of files matched.
+
+### Initialize fields during allocation · `01827c31e0`
+
+Move the stores into the specialized allocator for layouts with tag 0 or 1, one or two object fields and no scalar fields. This can keep the fields in argument registers while the allocator selects a page. The fallback for other allocators and ThreadSanitizer still initializes the fields separately. All 35 selected tests passed.
+
+| Replay | Fixed layout | With field arguments |
+| --- | ---: | ---: |
+| 96, first | 504,857,732,167 | 504,671,274,141 |
+| 96, second | 504,886,517,259 | 504,558,264,747 |
+| 384 | 1,834,624,873,287 | 1,832,893,672,146 |
+
+The larger sample saved 0.094%. Among its 384 modules, 124 generated C files changed and all `.ilean` files matched.
+
+### Static byte results · `83ec16eb26`
+
+Extend the static result optimization to a tag-zero constructor whose sole field is a boxed byte. A table of 256 immutable objects covers all bytes including Boolean results. The x86-64 lookup compiles to a shift, two address calculations and a return. In the stage 2 control with field initialization, static constant results and hot interpreter primitives, the totals were 499,801,225,625 and 499,535,218,844 instructions. Adding byte lookup reduced them to 499,110,331,120 and 498,931,136,777, a saving of 0.13%. The 55 selected tests passed, including all 256 values. Two generated C files changed and all 96 `.ilean` files matched.
+
+### Dispatch consecutive projections together · `8b6bb48edd`
+
+In 1,826 of the 36,471 sampled interpreter sequences, two projections occur together. In 1,118 there are at least three in a row. The decoded interpreter now evaluates consecutive projections in order without reloading its stack base. A later projection can read the result of an earlier one.
+
+This yielded 505,920,257,743 and 505,697,688,169 instructions on 96 modules. The difference from the join change alone was small, so I checked 384 modules, where the total fell from 1,834,043,564,112 to 1,833,730,510,055 (−0.017%). All C and `.ilean` files matched and the 80 focused tests passed.
+
+### Keep static returns through reset and reuse · `f78e2cbbee`
+
+The reset pass can turn a fresh final result into an update on one path and a fallback allocation followed by a jump on the other. Neither path then has a final allocation that the C emitter can turn into a static result. I taught the pass to let these returns through. At this point in the pipeline the argument of a boxed byte is still a byte.
+
+Across 1,508 generated C files under `Lean/`, constant returns rose from 4,645 to 10,156 and byte lookups from 913 to 1,894. Two runs took 498,193,162,795 and 498,278,841,955 instructions, down **0.157%** from the static byte control. Three C files changed and all 96 `.ilean` files matched. The release build and 57 tests passed after removing a redundant visibility modifier flagged by the build.
+
+### Return unchanged constructors · `79da8cfcb9`
+
+In a bind, the success type can change while the failure alternative returns the same error. Before erasure the types can prevent the simplifier from returning the original value. After erasure the alternative often reads all its fields and immediately rebuilds the same constructor in the same order. Return the discriminant directly when the tag, layout and complete ordered list of object fields match. Exclude constructors containing scalar data. This removes the reuse branch and its fallback allocation together.
+
+The 1,508 Lean C files contained 96,793 negated exclusivity tests before this change and 57,219 after it. That is a large static difference. The execution profile gives a smaller gain because many eliminated branches deal with errors. The two measured totals were 497,653,709,302 and 497,825,208,681, down 0.100% from the static reuse variant. Five generated C files changed and all 96 `.ilean` files matched. All 61 focused tests passed, including cases with changed tags, repeated fields and swapped fields.
+
+### Combined candidate for the next clean build
+
+I pinned `79da8cfcb93c7d59ad1b56e83ccf690722a5df92` for the next combined measurement. The interpreter and C emission experiments above used separate controls. Their percentages cannot be added to infer a clean build result. The ordinary and profile-guided builds both use the same snapshot of the new stage 1 compiler.

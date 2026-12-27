@@ -7,6 +7,7 @@ module
 
 prelude
 import Lean.Compiler.LCNF.ToImpureType
+import Lean.Compiler.LCNF.Util
 public import Lean.Compiler.LCNF.PassManager
 import Lean.Compiler.LCNF.PhaseExt
 import Init.Data.Format.Macro
@@ -126,6 +127,18 @@ def litValueImpureType (v : LCNF.LitValue) : Expr :=
   | .usize .. => ImpureType.usize
   | .float .. => ImpureType.float
   | .float32 .. => ImpureType.float32
+
+/-- For a type with one scalar and one heap constructor, a wildcard after a constructor
+    identifies the other constructor. Recover its layout before erasing the inductive name
+    so RC insertion and the backend can use the representation in both branches. -/
+def refineDefault (typeName : Name) (alts : Array (Alt .impure)) : CoreM (Array (Alt .impure)) := do
+  let #[.ctorAlt ctor _, .default k] := alts | return alts
+  if isRuntimeBuiltinType typeName then return alts
+  let some (.inductInfo info) := (← getEnv).find? typeName | return alts
+  let [a, b] := info.ctors | return alts
+  let other := if ctor.name == a then b else a
+  let layout ← getCtorLayout other
+  return alts.set! 1 (.ctorAlt layout.ctorInfo k)
 
 mutual
 
@@ -300,7 +313,9 @@ partial def Code.toImpure (c : Code .pure) : ToImpureM (Code .impure) := do
       withNormFVarResult (← normFVar c.discr) fun discr => do
         let resultType ← toImpureType c.resultType
         let alts ← c.alts.mapM (·.toImpure discr)
-        return .cases ⟨(← nameToImpureType c.typeName).getAppFn.constName!, resultType, discr, alts⟩
+        let ty ← nameToImpureType c.typeName
+        let alts ← if ty == ImpureType.tobject then refineDefault c.typeName alts else pure alts
+        return .cases ⟨ty.getAppFn.constName!, resultType, discr, alts⟩
   | .return fvarId =>
     withNormFVarResult (← normFVar fvarId) fun fvarId => do
       return .return fvarId

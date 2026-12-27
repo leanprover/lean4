@@ -19,7 +19,7 @@ trace: [Compiler.explicitRc] size: 21
           let x.1 := oproj[0] tree;
           inc[ref] x.1;
           return x.1
-        | _ =>
+        | List.cons =>
           let _x.2 := instInhabitedNAryTree.default._closed_0;
           inc[persistent][ref] _x.2;
           return _x.2
@@ -33,7 +33,7 @@ trace: [Compiler.explicitRc] size: 21
           let _x.7 := Array.get!InternalBorrowed ◾ _x.6 ys.3 head.4;
           let _x.8 := followPath _x.7 tail.5;
           return _x.8
-        | _ =>
+        | List.nil =>
           let _x.9 := instInhabitedNAryTree.default._closed_0;
           inc[persistent][ref] _x.9;
           return _x.9

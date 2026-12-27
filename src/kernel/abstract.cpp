@@ -42,10 +42,13 @@ static object * lean_expr_abstract_core(object * e0, size_t n, object * subst) {
         if (is_fvar_core(first)) {
             unsigned h = hash(TO_REF(expr, first));
             expr r = replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
-                    if (is_fvar(m) && hash(m) == h && fvar_name(m) == fvar_name_core(first))
+                    if (is_fvar(m) && (m.raw() == first || fvar_name(m) == fvar_name_core(first)))
                         return some_expr(mk_bvar(offset));
                     return none_expr();
-                }, true, [](expr const & m, unsigned) { return !has_fvar(m); });
+                }, true, [=](expr const & m, unsigned) {
+                    // Reject other free variables before looking up their replacements.
+                    return !has_fvar(m) || (is_fvar(m) && hash(m) != h);
+                });
             return r.steal();
         }
     }

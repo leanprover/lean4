@@ -484,6 +484,8 @@ struct native_symbol_cache_entry {
     // true iff we chose the boxed version of a function where the IR uses the unboxed version
     bool m_boxed;
     prim_kind m_prim = prim_kind::none;
+    // Direct IR calls can use the original borrowing convention. Closures still need m_addr.
+    void * m_direct = nullptr;
 };
 
 // Caches native symbol lookup successes _and_ failures; we assume no native code is loaded or
@@ -1063,6 +1065,18 @@ private:
         return e;
     }
 
+    static bool has_object_signature(decl const & d) {
+        auto const & ps = decl_params(d);
+        if (ps.size() == 0 || ps.size() > LEAN_CLOSURE_MAX_ARGS || type_is_scalar(decl_type(d)) ||
+            decl_type(d) == type::Void)
+            return false;
+        for (size_t i = 0; i < ps.size(); i++) {
+            type t = param_type(ps[i]);
+            if (type_is_scalar(t) || t == type::Void) return false;
+        }
+        return true;
+    }
+
     const symbol_cache_entry& lookup_symbol_core(name const & fn, b_obj_arg mod) {
         auto e = m_symbol_cache.find(fn);
         if (e != m_symbol_cache.end()) {
@@ -1098,6 +1112,10 @@ private:
             if (void *p_boxed = lookup_symbol_in_cur_exe(boxed_mangled.data())) {
                 e_new.m_native.m_addr = p_boxed;
                 e_new.m_native.m_boxed = true;
+                // Extern functions may also omit erased parameters from their C signature.
+                if (!is_extern && has_object_signature(e_new.m_decl) &&
+                    !get_export_name_for(m_env, e_new.m_mod, fn))
+                    e_new.m_native.m_direct = lookup_symbol_in_cur_exe(mangled.data());
             } else {
                 // `@[export]` affects only the unboxed symbol name
                 if (optional<name> n = get_export_name_for(m_env, e_new.m_mod, fn)) {
@@ -1106,6 +1124,8 @@ private:
                 if (void *p = lookup_symbol_in_cur_exe(mangled.data())) {
                     // if there is no boxed version, there are no unboxed parameters, so use default version
                     e_new.m_native.m_addr = p;
+                    if (!is_extern && has_object_signature(e_new.m_decl))
+                        e_new.m_native.m_direct = p;
                 }
             }
         }
@@ -1273,7 +1293,14 @@ private:
         if (e.m_native.m_prim != prim_kind::none)
             return eval_prim(e.m_native.m_prim, args);
         type t = decl_type(e.m_decl);
-        if (e.m_native.m_addr) {
+        if (e.m_native.m_direct) {
+            lean_assert(args.size() == decl_params(e.m_decl).size());
+            object ** argv = static_cast<object **>(LEAN_ALLOCA(args.size() * sizeof(object *))); // NOLINT
+            for (size_t i = 0; i < args.size(); i++)
+                argv[i] = eval_arg(args[i]).m_obj;
+            push_frame(e.m_decl, old_size);
+            r = curry(e.m_native.m_direct, args.size(), argv);
+        } else if (e.m_native.m_addr) {
             object ** args2 = static_cast<object **>(LEAN_ALLOCA(args.size() * sizeof(object *))); // NOLINT
             for (size_t i = 0; i < args.size(); i++) {
                 type t = param_type(decl_params(e.m_decl)[i]);

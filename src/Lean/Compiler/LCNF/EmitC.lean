@@ -121,6 +121,10 @@ structure Context where
   -/
   currParams : Array (Param .impure) := #[]
   exclusiveWrites : ExclusiveArrayWrites := {}
+  /-- Local functions with a private entry point returning NULL or an owned payload. -/
+  nullableFns : NameSet := {}
+  /-- The current function is the private entry point. -/
+  nullableResult : Bool := false
 
 structure State where
   buf : String := ""
@@ -500,6 +504,9 @@ where
     let env ← getEnv
     let cppBaseName ← toCName sig.name
     emitFnDeclAux sig cppBaseName isExternal
+    if (← read).nullableFns.contains sig.name then
+      emit "static "
+      emitFnDeclAux sig (cppBaseName ++ "___nullable") true
 
   emitFnDeclAux (sig : Signature .impure) (cppBaseName : String) (isExternal : Bool) :
       EmitM Unit := do
@@ -603,7 +610,7 @@ where
   declareParams (ps : Array (Param .impure)) : EmitM Unit := do
     ps.forM fun p => declareVar p.binderName p.type
 
-def emitLetDecl (decl : LetDecl .impure) : EmitM Unit := do
+def emitLetDecl (decl : LetDecl .impure) (nullableCall := false) : EmitM Unit := do
   match decl.value with
   | .ctor info args => emitCtor info args
   | .reset n fvarId => emitReset n fvarId
@@ -713,6 +720,7 @@ where
         emit (expandExternPattern pat (← toStringArgs args))
       | some .opaque | none =>
         emitLeanFunReference decl.type fn
+        if nullableCall then emit "___nullable"
         if args.size > 0 then
           let (_, args) :=
             ps.zip args
@@ -873,6 +881,62 @@ where
       return { parent, fields, numObjs?, rest }
     | _ => none
 
+/-- A self tail call jumps to the same worker. Every other return must construct
+its option here so that the worker can transfer ownership of the payload. -/
+partial def returnsFreshOption (fn : Name) (c : Code .impure) : Bool :=
+  match c with
+  | .let d k =>
+    if k.isReturnOf d.fvarId then
+      match d.value with
+      | .ctor info #[] => info.name == ``Option.none
+      | .ctor info #[.fvar ..] => info.name == ``Option.some
+      | .fap f _ => f == fn
+      | _ => false
+    else
+      returnsFreshOption fn k
+  | .cases cs => cs.alts.all fun alt => returnsFreshOption fn alt.getCode
+  | .jp decl k => returnsFreshOption fn decl.value && returnsFreshOption fn k
+  | .jmp .. | .unreach .. => true
+  | .return .. => false
+  | .del (k := k) .. | .dec (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
+  | .sset (k := k) .. | .uset (k := k) .. | .oset (k := k) .. => returnsFreshOption fn k
+
+structure OptionMatch where
+  fn : Name
+  field : LetDecl .impure
+  success : Code .impure
+  failure : Code .impure
+
+/-- Require a single acquired reference and a dead parent in the successful arm. -/
+def optionMatch? (d : LetDecl .impure) (k : Code .impure) : Option OptionMatch := do
+  let .fap fn _ := d.value | none
+  let .cases cs := k | none
+  guard (cs.discr == d.fvarId)
+  let #[.ctorAlt i a, .ctorAlt j b] := cs.alts | none
+  let (i, a, j, b) := if i.name == ``Option.none then (j, b, i, a) else (i, a, j, b)
+  guard (i.name == ``Option.some && j.name == ``Option.none)
+  let .let field rest := a | none
+  let t ← fieldTransfer? field rest
+  guard (t.parent == d.fvarId && t.numObjs? == some 1)
+  let #[(_, 1, _)] := t.fields | none
+  return { fn, field, success := t.rest, failure := b }
+
+def findNullableFns (decls : Array (Decl .impure)) : NameSet := Id.run do
+  let (_, used) := (do
+    for decl in decls do
+      if let .code c := decl.value then
+        c.forM fun c => do
+          if let .let d k := c then
+            if let some m := optionMatch? d k then
+              modify fun s => s.insert m.fn : StateM NameSet Unit).run {}
+  let mut eligible := {}
+  for decl in decls do
+    if used.contains decl.name && !decl.params.isEmpty && !isBoxedName decl.name then
+      if let .code c := decl.value then
+        if returnsFreshOption decl.name c then
+          eligible := NameSet.insert eligible decl.name
+  return eligible
+
 mutual
 
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
@@ -881,6 +945,26 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   | .let decl k =>
     if ← isTailCall code then
       emitTailCall decl
+    else if (← read).nullableResult && k.isReturnOf decl.fvarId then
+      emit decl.binderName; emit " = "
+      match decl.value with
+      | .ctor _ #[] => emit "NULL"
+      | .ctor _ #[arg] => emit arg
+      | _ => unreachable!
+      emitLn ";"
+      emitReturn decl.fvarId
+    else if let some m := (optionMatch? decl k).filter ((← read).nullableFns.contains ·.fn) then
+      emitLetDecl decl (nullableCall := true)
+      emit "if ("; emit decl.binderName; emitLn " != NULL)"
+      withEmitBlock do
+        emit "lean_object* "; emit m.field.binderName; emit " = "; emit decl.binderName; emitLn ";"
+        emitCode m.success
+      emitLn "else"
+      withEmitBlock do
+        -- The failure arm may still use the original discriminant. A nested
+        -- option whose payload is none took the non-null branch above.
+        emit decl.binderName; emitLn " = lean_box(0);"
+        emitCode m.failure
     else if let some r := refRead? decl k then
       let emitReads := fun (get : String) => do
         emit decl.binderName; emit " = "; emitCApp1 get r.ref; emitLn ";"
@@ -1093,7 +1177,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
   | .code code =>
     let baseName ← toCName decl.name
     let ps := decl.params
-    if ps.isEmpty then
+    if ps.isEmpty || (← read).nullableResult then
       emit "static "
     else
       -- make the symbol visible to the interpreter for native execution
@@ -1106,6 +1190,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
       emit "(void)"
     else
       emit baseName
+      if (← read).nullableResult then emit "___nullable"
       emit "("
       let ps := paramsWithoutVoid ps
       if ps.size > closureMaxArgs && isBoxedName decl.name then
@@ -1135,6 +1220,8 @@ where
     let decl ← decl.internalize (uniqueIdents := true)
     try
       emitDecl decl
+      if (← read).nullableFns.contains decl.name then
+        withReader (fun ctx => { ctx with nullableResult := true }) do emitDecl decl
     catch err =>
       throwError m!"{err.toMessageData}\ncompiling:\n{decl.name}"
 
@@ -1349,7 +1436,7 @@ public def emitCForDecls (modName : Name) (decls : Array Name) : CoreM String :=
   let localDecls := localDecls.qsort fun l r => indexMap[l.name]! < indexMap[r.name]!
   let (_, { buf, .. }) ←
     main
-      |>.run { localDecls, otherModuleDecls, modName }
+      |>.run { localDecls, otherModuleDecls, modName, nullableFns := findNullableFns localDecls }
       |>.run {}
       |>.run (phase := .impure)
   return buf

@@ -26,7 +26,7 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, Th
 
 With the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler saved 5,302,756,685,970 (12.71%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
-I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** The full Lean test suite is running on the measured compiler.
+I checked all 18,477 jobs in each build at `8ea4144d29`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The Mathlib logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. **This measurement predates the visibility fix for private borrowed workers in `3787f55b61`.** All 5,440 tests passed on the measured tuned compiler, including runtime verification and the three heartbeat tests that failed at `79da8cfcb9`.
 
 ## Measurement
 
@@ -561,7 +561,7 @@ The two 96-module counts were 486,697,558,871 and 486,767,241,437 (−0.093%). O
 
 I tried letting a projection worker return a persistent default or call another certified projection worker. Both trials passed the focused stage 1 tests, then failed when compiling `Lean.Elab.BuiltinTerm` at stage 2. Specializing `elabSetOption` exposed a call to a private helper, `ctorType?`. Its declaration was exported for compilation, but the borrowed worker was missing from the imported module's executable interface.
 
-A two-module test reproduced the same error with an ordinary projection loop at `8ea4144d29`. The compiler now checks for a visible impure signature as well as the borrowed-result certificate before choosing a worker. The reproduction emits a call to the ordinary function. All 540 selected tests passed. This fix follows the pin for the next clean comparison.
+A two-module test reproduced the same error with an ordinary projection loop at `8ea4144d29`. The compiler now checks for a visible impure signature as well as the borrowed-result certificate before choosing a worker. The reproduction emits a call to the ordinary function. All 540 selected tests passed. The stage 2 compiler passed all 72 focused tests. Its 96 C and `.ilean` files matched those at `8ea4144d29`.
 
 ### Expression replacement cache · `1abdc664a4`
 
@@ -607,3 +607,15 @@ Against 487,229,634,053 and 487,136,804,855 with the ordinary stage 2 compiler, 
 ### Mixed-field transfer trial
 
 With `3787f55b61` as the control, I tried moving loads of scalar fields ahead of the ownership transfer of an object's pointer fields. This covers the context used by definitional equality. The 96-module counts were 484,735,829,468 and 485,048,364,583 against 484,918,156,215 and 484,854,244,708. On 384 modules, 1,761,237,762,880 rose to 1,761,477,622,513 (+0.014%). All 542 selected tests passed and the larger sample had identical C and `.ilean` outputs. I left this out.
+
+### Delay field increments past a branch · `f8680e5c81`
+
+In `isExprDefEqAuxImpl`, constructing the context for the next recursion depth acquired three extra references. The common path with tracing off immediately released them. The fresh constructor already owns the references needed to keep its fields alive. I moved the extra increments past the branch and cancelled them against matching drops at branch entry.
+
+This runs in impure LCNF in `CoalesceRC`. It accepts single increments of the fields of a fresh constructor and scalar writes to that constructor before a two-way branch. A call, an exclusivity test or a release between construction and the branch prevents the transformation. Tests check aliased arrays, a partially retained set of fields, both branches and a call that must block the optimization.
+
+A scan for this pattern in the first branches of generated Lean C went from 17 matching pairs to one. On 96 modules the counts fell from 484,918,156,215 and 484,854,244,708 to 484,524,925,659 and 484,613,418,483 (−0.065%). On 384 modules they fell from 1,761,237,762,880 to 1,760,704,607,045 (−0.030%). Two and three C files changed respectively. Every `.ilean` matched. All 542 selected tests passed in isolation. The combined stage 1 build through this commit passed 632 tests, including runtime verification.
+
+### Follow-up on borrowed workers
+
+With the visibility fix in place, projection workers with scalar or persistent defaults built successfully. They took 485,022,837,033 and 484,987,334,335 instructions on 96 modules. Allowing calls to other certified projection workers as well took 485,148,150,262 and 485,154,708,047. Both results slightly exceeded the 484.89B average of the control. Neither extension is included.

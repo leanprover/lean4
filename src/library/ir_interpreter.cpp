@@ -1010,7 +1010,7 @@ private:
         auto code = std::make_unique<program>();
         auto & out = code->code;
         out.reserve(64);
-        struct target { unsigned pc; fn_body const * jp; };
+        struct target { uint32_t first; fn_body const * jp; };
         std::vector<target> joins(decl_max_jp(d).get_small_value());
         auto reg = [](var_id const & v) { return static_cast<uint32_t>(v.get_small_value() - 1); };
         auto arg_reg = [&](arg const & a) { return arg_is_irrelevant(a) ? UINT32_MAX : reg(arg_var_id(a)); };
@@ -1120,15 +1120,21 @@ private:
                     pc = &fn_body_del_cont(b);
                     break;
                 case fn_body_kind::JDecl: {
-                    unsigned i = out.size();
-                    out.emplace_back(op::jump);
                     auto j = fn_body_jdecl_id(b).get_small_value() - 1;
                     if (j >= joins.size()) return false;
-                    joins[j] = {i + 1, pc};
+                    // Fall through into the continuation. Thread unresolved jumps through dst.
+                    auto prev = joins[j];
+                    joins[j] = {UINT32_MAX, pc};
+                    if (!self(self, fn_body_jdecl_cont(b), depth+1)) return false;
+                    uint32_t target_pc = out.size();
                     if (!self(self, fn_body_jdecl_body(b), depth+1)) return false;
-                    out[i].dst = out.size();
-                    pc = &fn_body_jdecl_cont(b);
-                    break;
+                    for (uint32_t k = joins[j].first; k != UINT32_MAX; ) {
+                        auto next = out[k].dst;
+                        out[k].dst = target_pc;
+                        k = next;
+                    }
+                    joins[j] = prev;
+                    return true;
                 }
                 case fn_body_kind::Jmp: {
                     auto j = fn_body_jmp_jp(b).get_small_value() - 1;
@@ -1137,7 +1143,8 @@ private:
                     auto & params = fn_body_jdecl_params(*joins[j].jp);
                     if (args.size() > (UINT32_MAX - code->operands.size()) / 2) return false;
                     out.emplace_back(args.size() ? op::jump_args : op::jump);
-                    out.back().dst = joins[j].pc;
+                    out.back().dst = joins[j].first;
+                    joins[j].first = out.size() - 1;
                     out.back().a = code->operands.size();
                     out.back().b = args.size();
                     for (size_t i = 0; i < args.size(); ++i) {

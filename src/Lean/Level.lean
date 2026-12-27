@@ -65,7 +65,11 @@ open Level
 /-- Universe level metavariable Id   -/
 structure LevelMVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable, Repr
+  deriving Inhabited, Hashable, Repr
+
+@[expose] section
+deriving instance BEq for LevelMVarId
+end
 
 /-- Short for `LevelMVarId` -/
 abbrev LMVarId := LevelMVarId

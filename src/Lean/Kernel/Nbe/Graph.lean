@@ -14,6 +14,8 @@ import Init.Data.List.Find
 import Init.Data.List.Range
 import Init.Data.List.TakeDrop
 import Init.Data.Array.Lemmas
+import all Lean.Kernel.Nbe.PArray
+import all Lean.Kernel.Nbe.ArrayOps
 import all Lean.Kernel.Nbe.Spec
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Symbolic
@@ -115,6 +117,9 @@ def erase (f x : Expr) : Bool :=
     | ``Nat.allLTTR.loop => i == 4
     | ``Nat.allLTTR.split => i == 5
     | ``Array.getInternal => i == 0 || i == 3
+    | ``Array.set => i == 0 || i == 4
+    | ``Array.swap => i == 0 || i ≥ 4
+    | ``Array.toList | ``Array.size | ``Array.push | ``Array.pop | ``Array.mk => i == 0
     | ``Fin.induction | ``Fin.cases => i == 1
     | ``Fin.cast => i < 3
     | _ => false
@@ -961,7 +966,8 @@ inductive Code where
   | lookup
   | eqInt
   | listAll
-  | listGet
+  | listGet (arrays : Bool)
+  | listLength (d : Def)
   | atFin
   | text
   | select (ts : List Select.Table) (d : Def)
@@ -986,7 +992,9 @@ def generate (ctx : Context) (s : Name) (u : Nat) (pairs := false) : Code :=
     .scan (compile (.proj plan.defaultClass 0 (.bvar 0))) (compile partialOp)
   else
   if Derive.DecideList.check ctx.env ctx.maxBytes s u then .listAll else
-  if s == ``List.get && u == 1 && Get.check ctx then .listGet else
+  if s == ``List.get && u == 1 && Get.check ctx then .listGet (ArrayOps.toList ctx) else
+  if s == ``List.length && u == 1 && ArrayOps.toList ctx &&
+      Derive.Loop.detect? ctx.env ctx.maxBytes s u == some .length then .listLength (resolve ctx s u) else
   if FinElim.detect s && FinElim.check ctx s u false && FinElim.check ctx s u true then .atFin else
   if pairs && u == 0 && (s == ``Int.add || s == ``Int.mul || s == ``Int.sub) then
     .pairs (resolve ctx s u)
@@ -1056,7 +1064,12 @@ abbrev Scope := List Axis
 
 end Grid
 
+structure Arrays.View where
+  data : PArray Cell
+  rest : Option Cell
+
 inductive Slot where
+  | view (key : Cell) (v : Arrays.View)
   | scalar (c : C) (k : UInt64) (v : Option Int)
   | tuple (c : C) (k : UInt64) (v : Cell)
   | numPair (s : Name) (x y : Int) (z : V)
@@ -1081,6 +1094,7 @@ def Method.resolve (ctx : Context) (k : Method) (pairs : Bool) : Option (Name ×
 
 inductive Entry (ctx : Context) where
   | empty
+  | arrayRule (op : ArrayOps.Op) (b : Bool) (ok : b = ArrayOps.check ctx op)
   | method (key : Method) (v : Option (Name × Code)) (ok : ∃ p, v = key.resolve ctx p)
   | cached (name : Name) (arity : Nat) (d : Code) (ok : ∃ p, d = generate ctx name arity p)
 
@@ -1383,12 +1397,106 @@ def allList (go : Eval ctx) (f : Cell) (uniform : Bool) : Nat → Cell → M ctx
       if result then allList go f uniform n t else return answer false
     | _ => return .bad
 
-def seek (go : Eval ctx) : Nat → Cell → M ctx V
+def seek (go : Eval ctx) : Nat → Cell → M ctx (Option Cell)
   | i,xs => do
-    let .ctor ``List.cons [x,rest] ← force go xs | return .bad
+    let .ctor ``List.cons [x,rest] ← force go xs | return none
     match i with
-    | 0 => force go x
+    | 0 => return some x
     | n+1 => seek go n rest
+
+namespace Arrays
+
+-- A request for position i only needs the prefix through i. Keep the
+-- remaining spine suspended. A request for the size runs through nil.
+def extend (go : Eval ctx) (want : Nat) : Nat → View → M ctx (Option View)
+  | 0,_ => pure none
+  | fuel+1,v => do
+    let some tail := v.rest | return some v
+    if want < v.data.size then return some v
+    match ← force go tail with
+    | .ctor ``List.nil [] => return some ⟨v.data, none⟩
+    | .ctor ``List.cons [x,xs] => extend go want fuel ⟨v.data.push x, some xs⟩
+    | _ => return none
+
+-- Only inspect the small applications in the fields of Array.mk.
+def args? (xs : Args) : Nat → C → Args → Option (Name × Args)
+  | _+1,.decl s 1,as => some (s,as)
+  | n+1,.app f x ..,as => args? xs n f (delay x xs :: as)
+  | _,_,_ => none
+
+def call? : Cell → Option (Name × Args)
+  | .ref e xs _ => args? xs 5 e []
+  | _ => none
+
+def rule (op : ArrayOps.Op) : M ctx Bool := fun st =>
+  let i : Nat := match op with | .set => 41 | .push => 42 | .pop => 43
+  let miss := fun _ : Unit =>
+    let b := ArrayOps.check ctx op
+    (b,cacheDecl st i (.arrayRule op b rfl))
+  match st.decls[i]? with
+  | some (.arrayRule o b _) => if op == o then (b,st) else miss ()
+  | _ => miss ()
+
+-- Bound the number of cells added by one traversal, including cache hits.
+def limit := 1048576
+
+abbrev Read (ctx : Context) := Nat → Cell → M ctx (Option View)
+
+-- An edit past the available prefix changes the delayed tail. In that case
+-- get the prefix and its new tail by reducing the original field.
+def edit (go : Eval ctx) (read : Read ctx) (want : Nat) (xs : Cell) : M ctx (Option View) := do
+  let prefixView := extend go want limit ⟨.empty, some xs⟩
+  match call? xs with
+  | some (``List.set,[_,base,idx,x]) =>
+    unless ← rule .set do return none
+    let .num i ← force go idx | return none
+    let some ⟨a,rest⟩ ← read want base | return none
+    if i < a.size then return some ⟨a.set i x, rest⟩ else prefixView
+  | some (``List.concat,[_,base,x]) =>
+    unless ← rule .push do return none
+    let some ⟨a,none⟩ ← read want base | prefixView
+    return some ⟨a.push x, none⟩
+  | some (``List.dropLast,[_,base]) =>
+    unless ← rule .pop do return none
+    let some ⟨a,none⟩ ← read (want+1) base | prefixView
+    return some ⟨a.pop, none⟩
+  | _ => prefixView
+
+def compute (go : Eval ctx) (read : Read ctx) (want : Nat) (xs : Cell) : M ctx (Option View) := do
+  let .ctor ``Array.mk [ys] ← force go xs | return none
+  edit go read want ys
+
+def resume (go : Eval ctx) (want : Nat) (xs : Cell) (miss : M ctx (Option View))
+    (slot : Option Slot) : M ctx (Option View) :=
+  match slot with
+  | some (.view key v) =>
+    if xs.h >>> 48 < weightLimit && matchesCell xs key then extend go want limit v else miss
+  | _ => miss
+
+def memo (go : Eval ctx) (want : Nat) (xs : Cell) (miss : M ctx (Option View)) (i : Nat) :
+    M ctx (Option View) := fun st =>
+  match resume go want xs miss st.memo[i]? st with
+  | (some v, st) => (some v, {st with memo := st.memo.setIfInBounds i (.view xs v)})
+  | (none, st) => (none, st)
+
+def read (go : Eval ctx) : Nat → Read ctx
+  | 0,_,_ => pure none
+  | n+1,want,xs => do
+    -- Share the view across size, get and set even when each call uses
+    -- a different expression for the projection.
+    let some (``Array.toList,[_,a]) := call? xs | return none
+    memo go want a (compute go (read go n) want a) (index (mix a.h 137))
+
+def lookup (go : Eval ctx) (arrays : Bool) (i : Nat) (xs : Cell) : M ctx (Option Cell) := do
+  if arrays then
+    if let some v ← read go 1024 i xs then return v.data.get? i
+  if i ≤ 4096 then seek go i xs else return none
+
+def length (go : Eval ctx) (xs : Cell) : M ctx V := do
+  let some ⟨a, none⟩ ← read go 1024 limit xs | return .bad
+  if Spec.numBytes a.size ≤ ctx.maxBytes then return .num a.size else return .bad
+
+end Arrays
 
 @[inline] def readInt (go : Eval ctx) (v : V) : M ctx V := do
   match v with
@@ -1661,11 +1769,16 @@ def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
   | .listAll => do
     let [_,_,f,xs] := args | return .bad
     allList go f (← probe go f xs) 8192 xs
-  | .listGet => do
+  | .listLength d => do
+    let [_,xs] := args | return .bad
+    let v ← Arrays.length go xs
+    if v matches .bad then execute go s args d else return v
+  | .listGet arrays => do
     let [_,xs,i] := args | return .bad
     let .ctor ``Fin.mk [u,_] ← force go i | return .bad
     let .num j ← force go u | return .bad
-    if j ≤ 4096 then seek go j xs else return .bad
+    let some x ← Arrays.lookup go arrays j xs | return .bad
+    force go x
   | .eqInt => do
     let [x,y] := args | return .bad
     let .int a i ← asInt go x | return .bad
@@ -2533,10 +2646,10 @@ def prepare (ctx : Context) (e : Expr) : Option (Expr × Nat) := do
   return (t,a.size)
 end Batch
 
-def beginEval (ctx : Context) (e : Expr) (n : Nat) (w : Watch) : V × S ctx :=
+def beginEval (ctx : Context) (e : Expr) (n : Nat) (w : Watch) (depth := 8192) : V × S ctx :=
   let s := initial ctx n w
   match Batch.prepare ctx e with
-  | none => Walk.tryEval (eval ctx 8192) e s
+  | none => Walk.tryEval (eval ctx depth) e s
   | some (t,k) =>
     let (v,st) := eval ctx 8192 (compile t) ((List.range k).map Cell.label) [] s
     match v with
@@ -2549,14 +2662,42 @@ def evalBool (env : Decls) (e : Expr) (steps : Nat) (maxBytes := 134217728) : LB
   observe (beginEval ctx e steps .none).1
 
 def evalWith (env : Decls) (e : Expr) (steps maxBytes : Nat)
-    (check : Nat → BaseIO Bool) : BaseIO (Option LBool) := fun world =>
+    (check : Nat → BaseIO Bool) (depth := 8192) : BaseIO (Option LBool) := fun world =>
   if e.hasLooseBVars || e.hasFVar || e.hasMVar || !fits e then ⟨some .undef, world⟩ else
   let ctx := Context.mk env maxBytes
-  let (v,s) := beginEval ctx e steps (.active check world)
+  let (v,s) := beginEval ctx e steps (.active check world) depth
   match s.watch with
   | .active _ w => ⟨some (observe v), w⟩
   | .cancelled w => ⟨none, w⟩
   | .none => ⟨none, world⟩
+
+-- Inspect the operands and the bodies of their head definitions. Stop after
+-- a bounded number of nodes even when the expression is a shared DAG.
+def Arrays.scan : Nat → Expr → Option Nat
+  | 0,_ => some 0
+  | n+1,.app f x | n+1,.letE _ _ f x _ => (scan n f).bind (scan · x)
+  | n+1,.lam _ _ b _ | n+1,.mdata _ b | n+1,.proj _ _ b => scan n b
+  | n+1,.const s _ =>
+    match s with
+    | ``Array | ``Array.size | ``Array.getInternal | ``Array.set | ``Array.push | ``Array.pop => none
+    | _ => some n
+  | n+1,_ => some n
+
+def Arrays.operand (env : Decls) (e : Expr) : Bool :=
+  if (scan 128 e).isNone then true else
+  match e.getAppFn with
+  | .const s _ =>
+    match env.find? s with
+    | some (.defnInfo d) => (scan 256 d.value).isNone
+    | _ => false
+  | _ => false
+
+def Arrays.candidate (env : Decls) : Expr → Bool
+  | .app (.app (.const ``Decidable.decide []) p) _ =>
+    match p with
+    | .app (.app (.app (.const ``Eq _) _) x) y => operand env x || operand env y
+    | _ => (scan 128 p).isNone
+  | _ => false
 
 -- Nested finite quantification repeats calls under different substitutions.
 def candidate (e : Expr) : Bool :=
@@ -2567,5 +2708,12 @@ def candidate (e : Expr) : Bool :=
        (p.appFn!.appArg!.appArg!.isAppOfArity ``List.finRange 1 ||
         (p.appFn!.appArg!.isAppOfArity ``List.all 3 && p.appFn!.appArg!.appFn!.appArg!.isConst)))
   | _ => false
+
+-- A chain of checked updates forces each preceding size before constructing
+-- the next array. The budget counts applications and binders as well as calls.
+def decisionDepth (env : Decls) (e : Expr) : Option Nat :=
+  if candidate e then some 8192
+  else if Arrays.candidate env e then some 65536
+  else none
 
 end Lean.Kernel.Nbe.Graph

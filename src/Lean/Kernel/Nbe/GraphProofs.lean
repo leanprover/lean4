@@ -21,6 +21,10 @@ import all Lean.Kernel.Nbe.Spec
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.DeriveProofs
 import all Lean.Kernel.Nbe.Graph
+import all Lean.Kernel.Nbe.PArray
+import all Lean.Kernel.Nbe.PArrayProofs
+import all Lean.Kernel.Nbe.ArrayOps
+import all Lean.Kernel.Nbe.ArrayOpsProofs
 import all Lean.Kernel.Nbe.ByteEq
 import all Lean.Kernel.Nbe.ByteEqProofs
 import all Lean.Kernel.Nbe.ListDecisionProofs
@@ -385,7 +389,14 @@ inductive Normal (ctx : Context) (t : Spec.Term) : Cell → Prop where
   | dead : Normal ctx t .dead
   | tuple {s fs} : Fact.Holds ctx t (.tuple s fs) → Normal ctx t (.fact (.tuple s fs))
 
+def Arrays.View.Represents (ctx : Context) (v : Arrays.View) (t : Spec.Term) :=
+  ∃ xs, v.data.Models xs ∧ ArrayOps.Spine ctx (Rep ctx) xs v.rest t
+
+def Arrays.View.ArrayRep (ctx : Context) (v : Arrays.View) (t : Spec.Term) :=
+  ∃ u, Gives (call ctx t []) (.ctor ``Array.mk [u]) ∧ v.Represents ctx u
+
 def Slot.Valid (ctx : Context) : Slot → Prop
+  | .view a v => ∀ t, Rep ctx a t → v.ArrayRep ctx t
   | .empty => True
   | .scalar c k o => ∀ t, Rep ctx (.ref c (Walk.decode 16 k) 0) t → ∀ z, o = some z →
       Returns ctx (call ctx t []) (Grid.enc z)
@@ -2418,6 +2429,304 @@ theorem fin_ok (hg : Correct go) (ha : Many ctx arg ts)
         (.cons he .nil) h₁ hx hu
     · simp at hlen; omega
 
+namespace Arrays
+open Derive ArrayOps
+
+variable {want n : Nat} {view : View}
+
+def Result (ctx : Context) (t : Spec.Term) (r : Option View) :=
+  ∀ v, r = some v → v.Represents ctx t
+
+theorem none_ok : Ens (pure none : M ctx (Option View)) (Result ctx t) :=
+  .pure (by intro _ h; contradiction)
+
+theorem args_ok {e : Expr} {σ : Nat → Spec.Term} {n : Nat}
+    (hs : ∀ i, Closed (σ i)) (hb : Bound ctx (compile e).free xs σ)
+    (ha : Many ctx arg ts) (he : args? xs n (compile e) arg = some (s,ys)) :
+    ∃ us, Many ctx ys us ∧ ts.foldl .app (Spec.read e 0 σ) = us.foldl .app (.const s 1) := by
+  induction e generalizing n arg ts with
+  | mdata _ _ ih => exact ih hb ha he
+  | app f x ih _ =>
+    cases n with
+    | zero => simp [args?] at he
+    | succ n =>
+      simp only [compile] at he hb
+      split at he <;> try contradiction
+      rename_i hk
+      simp only [hk] at hb
+      rw [args?] at he
+      refine ih hb.left (.cons ?_ ha) he
+      split
+      · exact .dead (read_closed _ _ hs)
+      · rename_i hn
+        simp only [hn] at hb
+        exact delay_ok hs hb.right
+  | const name us =>
+    simp only [compile] at he
+    rw [args?.eq_def] at he
+    split at he <;> try contradiction
+    simp_all [Spec.read]
+    exact ⟨_,ha,rfl⟩
+  | lit l => cases l <;> cases n <;> simp [args?,compile] at he
+  | _ => cases n <;> simp [args?,compile] at he
+
+theorem call_ok (h : Rep ctx a t) (he : call? a = some (s,ys)) :
+    ∃ us, Many ctx ys us ∧ t = us.foldl .app (.const s 1) := by
+  cases h <;> try contradiction
+  exact args_ok (by assumption) (by assumption) .nil he
+
+theorem rule_ok (ctx : Context) (op : ArrayOps.Op) :
+    Ens (rule op : M ctx Bool) (fun b => b = ArrayOps.check ctx op) := by
+  intro st hv
+  simp only [rule]
+  split
+  · rename_i o b h he
+    split
+    · rename_i eq
+      rw [eq_of_beq eq]
+      exact ⟨hv,h⟩
+    · exact ⟨hv,rfl⟩
+  · exact ⟨hv,rfl⟩
+
+theorem extend_ok (hg : Correct go) (hv : view.Represents ctx t) :
+    Ens (extend go want n view) (Result ctx t) := by
+  induction n generalizing view with
+  | zero => exact none_ok
+  | succ n ih =>
+    rw [extend]
+    split <;> try exact .pure (by intro v h; cases h; exact hv)
+    rename_i c he
+    split
+    · exact .pure (by intro v h; cases h; exact hv)
+    obtain ⟨xs,hm,hs⟩ := hv
+    rw [he] at hs
+    have hc : ∃ u, Rep ctx c u := by
+      clear hm ih
+      induction xs generalizing t with
+      | nil => cases hs with | more hr _ => exact ⟨_,hr⟩
+      | cons x xs ih => cases hs with | cons _ _ _ _ ht => exact ih ht
+    have hf : Ens (force go c) (fun v => ∀ u, Rep ctx c u → Returns ctx (call ctx u []) v) :=
+      fun st h => ⟨(hg.force hc.choose_spec st h).1,fun _ hu => (hg.force hu st h).2⟩
+    apply hf.bind
+    intro w hw
+    split
+    · apply Ens.pure
+      intro v eq
+      cases eq
+      refine ⟨xs,hm,?_⟩
+      rw [← List.append_nil xs]
+      apply hs.extend
+      intro u hu
+      obtain ⟨_,h,hg⟩ := hw u hu (by simp)
+      cases h; rename_i h; cases h
+      exact .nil hg
+    · rename_i x rest
+      apply ih
+      refine ⟨xs ++ [x],hm.push _,hs.extend ?_⟩
+      intro u hu
+      obtain ⟨_,h,hg⟩ := hw u hu (by simp)
+      cases h; rename_i h; cases h; rename_i hx h; cases h; rename_i hr h; cases h
+      exact .cons hx hx.closed hr.closed hg (.more hr (fun _ h => h))
+    · exact none_ok
+
+def Sound (read : Read ctx) :=
+  ∀ {xs : Cell} {t : Spec.Term}, Rep ctx xs t → ∀ want, Ens (read want xs) (Result ctx t)
+
+theorem edit_ok {read : Read ctx} (hg : Correct go) (hr : Sound read) (ha : Rep ctx a t) :
+    Ens (edit go read want a) (Result ctx t) := by
+  have slow : Ens (extend go want limit ⟨.empty, some a⟩) (Result ctx t) :=
+    extend_ok hg ⟨[],PArray.Models.empty,.more ha (fun _ h => h)⟩
+  simp only [edit]
+  split
+  · rename_i ty base idx x he
+    obtain ⟨_,hs,rfl⟩ := call_ok ha he
+    cases hs; rename_i hty hs; cases hs; rename_i hb hs; cases hs; rename_i hi hs
+    cases hs; rename_i hx hs; cases hs
+    apply (rule_ok ctx .set).bind
+    rintro _ rfl
+    split <;> try exact none_ok
+    rename_i ok
+    apply (hg.force hi).bind
+    intro w hw
+    split <;> try exact none_ok
+    obtain ⟨_,h,hn⟩ := hw (by simp)
+    cases h
+    apply (hr hb want).bind
+    intro v hv
+    split <;> first | exact none_ok | exact slow | skip
+    obtain ⟨xs,hm,hl⟩ := hv _ rfl
+    split <;> try exact slow
+    rename_i lt
+    apply Ens.pure
+    intro v heq
+    cases heq
+    obtain ⟨p,bd,eq,inv,_⟩ := checked ok
+    refine ⟨_,hm.set _ _,hl.setAux hty.closed hb.closed hi.closed hx.closed hx hn ?_ bd inv eq ?_⟩
+    · rwa [← hm.1]
+    · intro _ _ _ _ _ _ _ _; rfl
+  · rename_i ty base x he
+    obtain ⟨_,hs,rfl⟩ := call_ok ha he
+    cases hs; rename_i hty hs; cases hs; rename_i hb hs; cases hs; rename_i hx hs; cases hs
+    apply (rule_ok ctx .push).bind
+    rintro _ rfl
+    split <;> try exact none_ok
+    rename_i ok
+    apply (hr hb want).bind
+    intro v hv
+    split <;> first | exact none_ok | exact slow | skip
+    obtain ⟨xs,hm,hl⟩ := hv _ rfl
+    apply Ens.pure
+    intro v heq
+    cases heq
+    obtain ⟨p,bd,eq,inv,hn⟩ := checked ok
+    exact ⟨_,hm.push _,hl.pushAux hty.closed hb.closed hx.closed hx (hn rfl) bd inv eq
+      (by intro _ _ _ _ _ _ _ _; rfl)⟩
+  · rename_i ty base he
+    obtain ⟨_,hs,rfl⟩ := call_ok ha he
+    cases hs; rename_i hty hs; cases hs; rename_i hb hs; cases hs
+    apply (rule_ok ctx .pop).bind
+    rintro _ rfl
+    split <;> try exact none_ok
+    rename_i ok
+    apply (hr hb (want+1)).bind
+    intro v hv
+    split <;> first | exact none_ok | exact slow | skip
+    obtain ⟨xs,hm,hl⟩ := hv _ rfl
+    apply Ens.pure
+    intro v heq
+    cases heq
+    obtain ⟨p,bd,eq,inv,_⟩ := checked ok
+    exact ⟨_,hm.pop,hl.popAux hty.closed hb.closed bd inv eq (by intro _ _ _ _ _ _ _ _; rfl)⟩
+  · exact slow
+
+def ArrayResult (ctx : Context) (t : Spec.Term) (r : Option View) :=
+  ∀ v, r = some v → v.ArrayRep ctx t
+
+theorem compute_ok {read : Read ctx} (hg : Correct go) (hr : Sound read) (ha : Rep ctx a t) :
+    Ens (compute go read want a) (ArrayResult ctx t) := by
+  simp only [compute]
+  apply (hg.force ha).bind
+  intro w hw
+  split <;> try exact .pure (by intro _ h; contradiction)
+  obtain ⟨_,h,hg'⟩ := hw (by simp)
+  cases h; rename_i h; cases h; rename_i hy h; cases h
+  apply (edit_ok hg hr hy).mono
+  exact fun _ hv _ he => ⟨_,hg',hv _ he⟩
+
+theorem memo_ok {i : Nat} {miss : M ctx (Option View)} (hg : Correct go) (ha : Rep ctx a t)
+    (hm : ∀ u, Rep ctx a u → Ens miss (ArrayResult ctx u)) :
+    Ens (memo go want a miss i) (ArrayResult ctx t) := by
+  intro st hv
+  simp only [memo]
+  let act := resume go want a miss st.memo[i]?
+  have he' (u : Spec.Term) (h : Rep ctx a u) : Ens act (ArrayResult ctx u) := by
+    unfold act resume
+    split
+    · rename_i k v eq
+      split
+      · rename_i same
+        have h' := hv _ _ eq
+        simp only [Slot.Valid] at h'
+        obtain ⟨_,hg',hr⟩ := h' _ (h.transfer (Bool.and_eq_true _ _ |>.mp same).2)
+        apply (extend_ok hg hr).mono
+        exact fun _ hv _ he => ⟨_,hg',hv _ he⟩
+      · exact hm _ h
+    · exact hm _ h
+  have h := (he' t ha st hv).1
+  generalize eq : resume go want a miss st.memo[i]? st = res
+  change act st = res at eq
+  cases res with
+  | mk r st' =>
+    rw [eq] at h
+    change Valid st' at h
+    cases r with
+    | none => exact ⟨h,by intro v he; contradiction⟩
+    | some v =>
+      have valid (u : Spec.Term) (hu : Rep ctx a u) := (he' u hu st hv).2 v (by rw [eq])
+      exact ⟨h.insert _ (a := .view a v) valid,by intro w e; cases e; exact valid _ ha⟩
+
+theorem read_ok (hg : Correct go) (ok : ArrayOps.toList ctx) (n : Nat) :
+    Sound (read go n) := by
+  induction n with
+  | zero => intro a t ha want; exact none_ok
+  | succ n ih =>
+    intro a t ha want
+    rw [read]
+    split <;> try exact none_ok
+    rename_i ty base he
+    obtain ⟨_,hs,rfl⟩ := call_ok ha he
+    cases hs; rename_i hty hs; cases hs; rename_i hb hs; cases hs
+    apply (memo_ok hg hb (fun _ h => compute_ok hg ih h)).mono
+    intro v hv r heq
+    obtain ⟨_,hg',xs,hm,hl⟩ := hv _ heq
+    exact ⟨xs,hm,hl.lift (projection ok hty.closed hb.closed hg')⟩
+
+def Found (ctx : Context) (t : Spec.Term) (n : Nat) (r : Option Cell) :=
+  ∀ c, r = some c → ∃ xs rest, Spine ctx (Rep ctx) xs rest t ∧ xs[n]? = some c
+
+theorem seek_ok (hg : Correct go) (ha : Rep ctx a t) :
+    Ens (seek go n a) (Found ctx t n) := by
+  induction n generalizing a t with
+  | zero =>
+    rw [seek]
+    apply (hg.force ha).bind
+    intro w hw
+    split <;> try exact .pure (by intro _ h; contradiction)
+    obtain ⟨_,h,hg⟩ := hw (by simp)
+    cases h; rename_i h; cases h; rename_i hx h; cases h; rename_i hr h; cases h
+    apply Ens.pure
+    intro c he
+    cases he
+    exact ⟨[_],_,.cons hx hx.closed hr.closed hg (.more hr (fun _ h => h)),rfl⟩
+  | succ n ih =>
+    rw [seek]
+    apply (hg.force ha).bind
+    intro w hw
+    split <;> try exact .pure (by intro _ h; contradiction)
+    obtain ⟨_,h,hg⟩ := hw (by simp)
+    cases h; rename_i h; cases h; rename_i hx h; cases h; rename_i hr h; cases h
+    apply (ih hr).mono
+    intro _ h c hc
+    obtain ⟨xs,rest,hs,eq⟩ := h c hc
+    exact ⟨_::xs,rest,.cons hx hx.closed hr.closed hg hs,eq⟩
+
+theorem lookup_ok (hg : Correct go) (ha : Rep ctx a t) :
+    Ens (lookup go (ArrayOps.toList ctx) n a) (Found ctx t n) := by
+  simp only [lookup]
+  split
+  · rename_i ok
+    apply (read_ok hg ok _ ha _).bind
+    intro r hr
+    split
+    · obtain ⟨xs,hm,hl⟩ := hr _ rfl
+      exact .pure (fun c h => ⟨xs,_,hl,(hm.read _).symm.trans h⟩)
+    · split
+      · exact seek_ok hg ha
+      · exact .pure (by intro _ h; contradiction)
+  · split
+    · exact seek_ok hg ha
+    · exact .pure (by intro _ h; contradiction)
+
+theorem length_ok (hg : Correct go) (ha : Rep ctx a t) (ht : Closed u)
+    (ok : ArrayOps.toList ctx)
+    (hd : Loop.detect? ctx.env ctx.maxBytes ``List.length 1 = some .length) :
+    Ens (length go a) (Returns ctx (call ctx (.const ``List.length 1) [u,t])) := by
+  simp only [length]
+  apply (read_ok hg ok _ ha _).bind
+  intro r hr
+  split <;> try exact .bad
+  obtain ⟨xs,hm,hl⟩ := hr _ rfl
+  split <;> try exact .bad
+  rename_i hsz
+  obtain ⟨_,p,spec,hn,hs,_⟩ := detect_ok hd
+  have eq := hm.1
+  simp only at eq
+  rw [eq] at hsz ⊢
+  have h := hl.lengthAux ht ha.closed hsz spec hn hs (by intro _ _; rfl)
+  exact .pure (fun _ => ⟨_,.num,h.unapp.unapp⟩)
+
+end Arrays
+
 namespace Get
 variable {p q : Pattern}
 
@@ -2434,27 +2743,26 @@ theorem fresh (p : Pattern) : Fresh (.app (p.replace rename) (.hole 3)) := by
   match i with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | _+7 => rfl
 
-theorem loop {a b c d t : Spec.Term} {xs : Cell}
+theorem loop {a b c d t : Spec.Term} {xs : Args} {rest : Option Cell} {cell : Cell}
     (hg : Correct go) (ha : Closed a) (inv : equations ctx (.app (p.replace rename) (.hole 3))
       ((p.replace rename).replace update))
-    (n : Nat) (hx : Rep ctx xs t) (hb : Closed b) (hc : Closed c) (hd : Closed d)
+    (n : Nat) (hx : ArrayOps.Spine ctx (Rep ctx) xs rest t) (ht : Closed t)
+    (hget : xs[n]? = some cell) (hb : Closed b) (hc : Closed c) (hd : Closed d)
     (hi : Gives (call ctx d []) (.ctor ``Fin.mk [b,c])) (hn : Gives (call ctx b []) (.nat n))
     (first : equations ctx q ((p.replace rename).replace update)) (fq : Fresh q) :
-    Ens (seek go n xs) (Returns ctx (call ctx (fill (slots a b c d t) q) [])) := by
+    Ens (force go cell) (Returns ctx (call ctx (fill (slots a b c d t) q) [])) := by
   induction n generalizing xs t b c d q with
   | zero =>
     simp only [equations,Id.run,pure] at first
     split at first <;> try contradiction
     split at first <;> try contradiction
     simp only [Bool.and_eq_true,decide_eq_true_eq] at first
-    rw [seek]
-    apply (hg.force hx).bind
-    intro w hw
-    split <;> try exact .bad
-    obtain ⟨_,h,hlist⟩ := hw (by intro e; cases e)
-    cases h; rename_i h; cases h; rename_i x _ he h; cases h; rename_i y _ hr h; cases h
+    cases hx <;> try contradiction
+    rename_i x y he cx cy htail hlist
+    simp at hget
+    subst cell
     rw [← fq a b c d t x y .stuck]
-    have hs := slots_closed ha hb hc hd hx.closed he.closed hr.closed
+    have hs := slots_closed ha hb hc hd ht cx cy
     apply (hg.force he).lift
     intro u hu
     refine run_ok hs ?_ first.2 hu
@@ -2472,19 +2780,15 @@ theorem loop {a b c d t : Spec.Term} {xs : Cell}
     rename_i pf hidx
     simp only [Bool.and_eq_true,decide_eq_true_eq] at first
     obtain ⟨⟨⟨rfl,hclosed⟩,hp⟩,_⟩ := first
-    rw [seek]
-    apply (hg.force hx).bind
-    intro w hw
-    split <;> try exact .bad
-    obtain ⟨_,h,hlist⟩ := hw (by intro e; cases e)
-    cases h; rename_i h; cases h; rename_i x _ he h; cases h; rename_i y _ hr h; cases h
+    cases hx <;> try contradiction
+    rename_i x y he cx cy htail hlist
     let l := Spec.Term.lit (.natVal n)
     let σ := slots a b c d t x y l
     have hl : Closed l := fun _ _ => rfl
-    have hs : ∀ i, Closed (σ i) := slots_closed ha hb hc hd hx.closed he.closed hr.closed l hl
+    have hs : ∀ i, Closed (σ i) := slots_closed ha hb hc hd ht cx cy l hl
     have hfin : Gives (call ctx (fill σ idx) []) (.ctor ``Fin.mk [l,fill σ pf]) :=
       run_ok hs (by simp [holds]) hidx ⟨0,fun _ _ => rfl⟩
-    apply (ih hr hl (fill_closed hs hp) (fill_closed hs hclosed) hfin
+    apply (ih htail cy hget hl (fill_closed hs hp) (fill_closed hs hclosed) hfin
       (.step ⟨0,fun _ _ => rfl⟩) inv (fresh _)).lift
     intro u hu
     rw [← fq a b c d t x y l]
@@ -2508,7 +2812,8 @@ theorem loop {a b c d t : Spec.Term} {xs : Cell}
 end Get
 
 theorem get_ok (hg : Correct go) (ha : Many ctx arg ts) (hd : Get.check ctx) :
-    Ens (runCode go ``List.get arg .listGet) (Returns ctx (call ctx (.const ``List.get 1) ts)) := by
+    Ens (runCode go ``List.get arg (.listGet (ArrayOps.toList ctx)))
+      (Returns ctx (call ctx (.const ``List.get 1) ts)) := by
   simp only [runCode]
   split <;> try exact .bad
   cases ha; rename_i a ha; cases ha; rename_i xs ha; cases ha; rename_i i ha; cases ha
@@ -2523,13 +2828,30 @@ theorem get_ok (hg : Correct go) (ha : Many ctx arg ts) (hd : Get.check ctx) :
   obtain ⟨_,h,hu⟩ := hr (by intro eq; cases eq)
   cases h
   dsimp only
+  apply (Arrays.lookup_ok hg xs).bind
+  intro o ho
   split <;> try exact .bad
+  obtain ⟨cs,rest,sp,he⟩ := ho _ rfl
   simp only [Get.check] at hd
   split at hd <;> try contradiction
   rw [Bool.and_eq_true] at hd
-  apply (Get.loop hg a.closed hd.2 _ xs u.closed v.closed i.closed hfin hu hd.1
+  apply (Get.loop hg a.closed hd.2 _ sp xs.closed he u.closed v.closed i.closed hfin hu hd.1
     (by intro _ _ _ _ _ _ _ _; rfl)).lift
   exact fun _ h => h.unapp.unapp.unapp
+
+theorem listLength_ok {d : Def} (hg : Correct go) (ha : Many ctx arg ts)
+    (ok : ArrayOps.toList ctx)
+    (hd : Loop.detect? ctx.env ctx.maxBytes ``List.length 1 = some .length)
+    (base : Ens (execute go ``List.length arg d) (Returns ctx (call ctx (.const ``List.length 1) ts))) :
+    Ens (runCode go ``List.length arg (.listLength d)) (Returns ctx (call ctx (.const ``List.length 1) ts)) := by
+  simp only [runCode]
+  split <;> try exact .bad
+  cases ha; rename_i hty ha; cases ha; rename_i hx ha; cases ha
+  apply (Arrays.length_ok hg hx hty.closed ok hd).bind
+  intro v hv
+  split
+  · exact base
+  · exact .pure hv
 
 namespace ForallList
 open Derive.DecideList Soundness.DecideListProof
@@ -3562,6 +3884,11 @@ theorem generate_ok {pairs : Bool} (hg : Correct go) (ha : Many ctx arg ts) :
     simp only [Bool.and_eq_true,beq_iff_eq] at h
     obtain ⟨⟨rfl,rfl⟩,hd⟩ := h
     exact get_ok hg ha hd
+  split
+  · rename_i h
+    simp only [Bool.and_eq_true,beq_iff_eq] at h
+    obtain ⟨⟨⟨rfl,rfl⟩,ok⟩,hd⟩ := h
+    exact listLength_ok hg ha ok hd base
   split
   · rename_i h
     simp only [Bool.and_eq_true] at h
@@ -6582,14 +6909,14 @@ theorem prepare_ok (h : prepare ctx x = some (t,n)) (ok : Accepts ctx t n) :
 
 end Batch
 
-theorem beginEval_ok (ctx : Context) (e : Expr) (steps : Nat) (w : Watch) {v : V}
-    (h : (beginEval ctx e steps w).1 = v) (hv : v ≠ .bad) :
+theorem beginEval_ok (depth : Nat) (ctx : Context) (e : Expr) (steps : Nat) (w : Watch) {v : V}
+    (h : (beginEval ctx e steps w depth).1 = v) (hv : v ≠ .bad) :
     ∃ a, Spec.observe (some a) = observe v ∧ Gives (call ctx (Spec.term e) []) a := by
   letI : Labels := ⟨#[],by simp⟩
   subst v
   unfold beginEval at *
   split
-  · have he := (Walk.tryEval_ok (e := e) (correct ctx 8192) (initial ctx steps w) (.initial ctx steps w)).2
+  · have he := (Walk.tryEval_ok (e := e) (correct ctx depth) (initial ctx steps w) (.initial ctx steps w)).2
     obtain ⟨a,ha,hg⟩ := he (by simp_all)
     exact ⟨a,observe_ok ha,hg⟩
   · rename_i t n hr
@@ -6611,7 +6938,7 @@ theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   simp at hc
   dsimp only at h
   let ctx := Context.mk env maxBytes
-  obtain ⟨w,hw,k,hk⟩ := beginEval_ok ctx e steps .none rfl (by
+  obtain ⟨w,hw,k,hk⟩ := beginEval_ok 8192 ctx e steps .none rfl (by
     intro eq; apply hr; rw [← h,eq]; rfl)
   refine ⟨k,?_⟩
   simp only [Spec.evalBool,hc,Bool.or_self,Bool.false_eq_true,↓reduceIte]
@@ -6619,9 +6946,9 @@ theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   rw [hg,hw]
   exact h
 
-theorem evalWith_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
+theorem evalWith_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
     {check : Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
-    (h : (evalWith env e steps maxBytes check world).val = some r) (hr : r ≠ .undef) :
+    (h : (evalWith env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n maxBytes = r := by
   unfold evalWith at h
   split at h
@@ -6632,8 +6959,8 @@ theorem evalWith_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   let w := Watch.active check world
   dsimp only at h
   split at h <;> try contradiction
-  have hv : observe (beginEval ctx e steps w).1 = r := Option.some.inj h
-  obtain ⟨a,ha,k,hk⟩ := beginEval_ok ctx e steps w rfl
+  have hv : observe (beginEval ctx e steps w depth).1 = r := Option.some.inj h
+  obtain ⟨a,ha,k,hk⟩ := beginEval_ok depth ctx e steps w rfl
     (by intro eq; apply hr; rw [← hv,eq]; rfl)
   refine ⟨k,?_⟩
   simp only [Spec.evalBool,hc,Bool.or_self,Bool.false_eq_true,↓reduceIte]

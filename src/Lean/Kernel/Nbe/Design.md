@@ -42,8 +42,8 @@ Each evaluator has a soundness proof with respect to the specification.
   and executes multiple steps per iteration.
   [`evalBool_eq_machine`](../NbeProofs.lean) proves that both pure evaluators
   agree at the same fuel and cache size.
-* [Graph.lean](Graph.lean) handles selected finite quantifiers and list
-  traversals. It shares computations across different substitutions.
+* [Graph.lean](Graph.lean) handles selected finite quantifiers, list
+  traversals, and array operations. It shares computations across different substitutions.
   [`Graph.evalWith_sound`](GraphProofs.lean) proves soundness directly.
   If this evaluator returns `.undef`, we try the abstract machine.
 
@@ -57,6 +57,12 @@ Each evaluator has a soundness proof with respect to the specification.
 * The graph evaluator computes a bit mask of free variables for each
   subterm. Two closures with the same code can share a result if their
   environments agree on these variables. We bound the cost of this check.
+* We cache the evaluated prefix of an array in a [persistent array](PArray.lean)
+  of thunks. An indexed read extends the prefix as needed. Computing the size
+  traverses the remaining list without evaluating the elements. Updates share
+  unchanged subtrees with the previous version. We [check the equations](ArrayOps.lean)
+  for `List.set`, `List.concat`, and `List.dropLast` before using this representation
+  for `Array.set`, `Array.push`, and `Array.pop`. A swap uses two updates.
 * For sparse dot products, the graph evaluator checks which entries of a
   row are zero once and reuses the answers for each column.
 * For repeated `Eq.rec` applications, we can reuse a successful comparison

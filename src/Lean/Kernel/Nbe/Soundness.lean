@@ -684,6 +684,27 @@ public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
         cases fields <;> simp only [observe] at * <;> try exact h
         split at h <;> simp_all
 
+theorem evalShared_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {full : BaseIO LBool}
+    {check : Nat → BaseIO Bool} (hf : ∀ s, (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
+    (h : (evalShared env e max check full s).val = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool env e n max.toNat = r := by
+  unfold evalShared at h
+  cases hc : Graph.decisionDepth env e <;> rw [hc] at h
+  · exact hf _ h hr
+  rename_i depth
+  dsimp only at h
+  cases hg : Graph.evalWith env e 32000000 max.toNat check depth s with
+  | mk res w =>
+    rw [hg] at h
+    cases res with
+    | none => exact False.elim (hr h.symm)
+    | some v =>
+      have he : (Graph.evalWith env e 32000000 max.toNat check depth s).val = some v := by rw [hg]
+      cases v
+      · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
+      · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
+      · exact hf _ h hr
+
 theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {full : BaseIO LBool}
     {check : Nat → BaseIO Bool} (hf : ∀ s, (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
     (h : (evalDecision env e max check full s).val = r) (hr : r ≠ .undef) :
@@ -694,20 +715,8 @@ theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {fu
   · cases hl : evalBoolLight env e (Light.budget e) max.toNat <;> rw [hl] at h
     · exact evalBoolLight_sound (hl.trans h) hr
     · exact evalBoolLight_sound (hl.trans h) hr
-    · exact hf _ h hr
-  · cases hc : Graph.candidate e <;> simp only [hc, Bool.false_eq_true, ↓reduceIte] at h
-    · exact hf _ h hr
-    cases hg : Graph.evalWith env e 32000000 max.toNat check s with
-    | mk res w =>
-      rw [hg] at h
-      cases res with
-      | none => exact False.elim (hr h.symm)
-      | some v =>
-        have he : (Graph.evalWith env e 32000000 max.toNat check s).val = some v := by rw [hg]
-        cases v
-        · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
-        · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
-        · exact hf _ h hr
+    · exact evalShared_sound hf h hr
+  · exact evalShared_sound hf h hr
 
 public theorem evalDecisionWith_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
     {check : Nat → BaseIO Bool} (h : (evalDecisionWith env e max check s).val = r)

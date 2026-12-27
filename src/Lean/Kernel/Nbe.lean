@@ -447,22 +447,25 @@ def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
   return observe (← Fast.executeWith ctx checkSystem (fun table r => do ref.set table; return r)
     size kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial size) table 1)
 
+@[inline] def evalShared (env : Decls) (e : Expr) (maxBytes : USize)
+    (check : Nat → BaseIO Bool) (full : BaseIO LBool) : BaseIO LBool :=
+  if let some depth := Graph.decisionDepth env e then
+    fun world =>
+      match Graph.evalWith env e 32000000 maxBytes.toNat check depth world with
+      | ⟨none, w⟩ => ⟨.undef, w⟩
+      | ⟨some .undef, w⟩ => full w
+      | ⟨some r, w⟩ => ⟨r, w⟩
+  else full
+
 @[inline] def evalDecision (env : Decls) (e : Expr) (maxBytes : USize)
     (check : Nat → BaseIO Bool) (full : BaseIO LBool) : BaseIO LBool :=
   match Light.route e with
   | .whnf => pure .undef
   | .light =>
     match evalBoolLight env e (Light.budget e) maxBytes.toNat with
-    | .undef => full
+    | .undef => evalShared env e maxBytes check full
     | r => pure r
-  | .full =>
-    if Graph.candidate e then
-      fun world =>
-        match Graph.evalWith env e 32000000 maxBytes.toNat check world with
-        | ⟨none, w⟩ => ⟨.undef, w⟩
-        | ⟨some .undef, w⟩ => full w
-        | ⟨some r, w⟩ => ⟨r, w⟩
-    else full
+  | .full => evalShared env e maxBytes check full
 
 /-- Try NbE during elaboration. An inconclusive result requests ordinary reduction. -/
 public def evalDecisionWith (env : Decls) (e : Expr) (maxBytes : USize)

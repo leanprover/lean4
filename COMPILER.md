@@ -526,3 +526,31 @@ All 110 selected tests passed. Against the matched control for the next experime
 The tuned `79da8cfcb9` build passed 5,419 tests including `verif`. The three failures were reproducible. In `elab/3554.lean`, recursion depth ran out before a 100-heartbeat budget. At 50, the timeout and the separate recursion-depth test behaved as expected on six builds. I adjusted only the timeout test in `3a6202d3f7`. The ordinary stage 2 run passed all 11 heartbeat tests selected for that check.
 
 Both Verso custom renderer tests exposed a different problem. A renderer that checked its budget 100 million times reached its final return. A smaller loop of 4,096 calls to `Core.checkSystem` consumed a total of one heartbeat on both ordinary and tuned stage 2. The C for the success path now returns a static object, so checks alone no longer allocate. I am testing a combined read and increment when a heartbeat budget is active. The renderer tests and their budgets remain unchanged. The full 37.28T measurement predates this fix.
+
+### Keep the allocation size class during deletion · `5d7050475d`
+
+The 64-bit deletion worklist overwrites the size field of a queued constructor with the next pointer. The low bit is free because every link points to an aligned object or is null. Save the answer to the small-page size check there and mask it out when reading the next pointer. This lets the runtime use the small-object free function for eligible queued constructors as well as roots.
+
+With the same generated C and interpreter, the baseline took 507,319,921,611 and 507,307,930,152 instructions. The new version took 507,047,122,650 and 506,979,618,627 (−0.059%). On 384 modules the total fell from 1,842,514,465,429 to 1,841,521,199,323 (−0.054%). All C and `.ilean` files matched. All 112 selected tests passed.
+
+### Skip the decrement on a cleared slot · `ce24ad072e`
+
+During an array update, replacing a scalar placeholder cannot drop a reference. Remember the index of the read-and-clear operation and require the same index, the same indexing primitive and a proof of continued exclusivity at the replacement. A different index or a replacement of a non-scalar still requires the decrement.
+
+The comparison includes `950c6b7539` on both sides. The 96-module counts rose to 486,849,062,288 and 486,754,059,521 (+0.011%). The larger samples both improved. On seed 40, 384 modules fell from 1,768,605,049,791 to 1,767,749,997,735 (−0.048%). On seed 41, 384 modules fell from 1,707,340,350,221 to 1,706,459,378,190 (−0.052%). All `.ilean` files matched. One, two and six C files changed respectively. All 111 selected tests passed.
+
+### Charge explicit checks · `67fd56aa31`
+
+When a heartbeat budget is active, read the old count for the comparison and increment the counter in the same runtime operation. The 4,096-check loop, both unchanged renderer tests and `3554.lean` passed. The stage 2 build based on `79da8cfcb9` with the heartbeat changes passed all 522 selected tests including verification. With the new check the 96-module totals were 493,761,484,624 and 493,556,375,489 versus 493,861,567,567 and 493,922,655,798. All C and `.ilean` files matched.
+
+### Borrow contexts in definitional equality · `d5e8a2c903`
+
+The recursive implementation updates the core context when it increases recursion depth. It can borrow the meta context and both state references. I gave this path an explicit calling convention, retained opacity in Lean and preserved the consuming C entry point. The regression test checks both compiled signatures and runs successful and failed comparisons under a changed transparency setting.
+
+Against the matched 487.18B control, two 96-module runs used 486,514,625,526 and 486,391,729,428 instructions (−0.15%). On 384 modules the total fell from 1,768,876,515,941 to 1,767,267,232,184 (−0.091%). All C and `.ilean` files matched. All 89 selected tests passed.
+
+### Transfer payloads from fallible IO calls · `8ea4144d29`
+
+An immediate match on an IO result can avoid allocating the success constructor even if a function sometimes fails. A local worker returns either the owned payload or the complete error object. A forwarded result is unpacked only on success. Calls whose result escapes still use the ordinary entry point. In the generated Lean C I found 2,081 calls to 1,325 workers.
+
+The two 96-module counts were 486,697,558,871 and 486,767,241,437 (−0.093%). On 384 modules the total fell from 1,768,876,515,941 to 1,767,946,768,346 (−0.053%). All `.ilean` files matched. Two and eight C files changed respectively. The 63 focused tests and all 539 tests selected for the combined stage 1 compiler passed. I started ordinary and profile-guided stage 2 builds at this commit for the next full comparison.

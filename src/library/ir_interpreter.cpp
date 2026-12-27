@@ -599,7 +599,7 @@ class interpreter {
     };
     struct symbol_cache_entry;
     enum class op : uint8_t {
-        expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, branch, tag, ret, ret_unit,
+        expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, tail_moves, branch, tag, ret, ret_unit,
         apply, call, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
         nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
@@ -1044,8 +1044,26 @@ private:
                         auto & args = expr_fap_args(e);
                         if (fn_body_tag(next) == fn_body_kind::Ret && arg_reg(fn_body_ret_arg(next)) == ins.dst &&
                             expr_fap_fun(e) == decl_fun_id(d)) {
-                            if (!save_operands(*code, ins, args)) return false;
-                            ins.kind = op::tail;
+                            // Copy directly if no argument reads a slot changed by an earlier move.
+                            bool direct = args.size() <= (UINT32_MAX - code->operands.size()) / 2;
+                            for (size_t i = 0; direct && i < args.size(); ++i) {
+                                unsigned src = arg_reg(args[i]);
+                                if (src < i && arg_reg(args[src]) != src) direct = false;
+                            }
+                            if (direct) {
+                                ins.kind = op::tail_moves;
+                                ins.a = code->operands.size();
+                                for (size_t i = 0; i < args.size(); ++i) {
+                                    unsigned src = arg_reg(args[i]);
+                                    if (src == i) continue;
+                                    code->operands.push_back(i);
+                                    code->operands.push_back(src);
+                                    ++ins.b;
+                                }
+                            } else {
+                                if (!save_operands(*code, ins, args)) return false;
+                                ins.kind = op::tail;
+                            }
                             out.push_back(ins);
                             return true;
                         }
@@ -1177,6 +1195,13 @@ private:
         }
     }
 
+    static void move_slots(program const & code, instruction const & i, value * r) {
+        for (unsigned n = 0; n < i.b; ++n) {
+            auto * pair = code.operands.data() + i.a + 2 * n;
+            r[pair[0]] = pair[1] == UINT32_MAX ? value(box(0)) : r[pair[1]];
+        }
+    }
+
     void resolve(program & code, instruction & ins) {
         auto & b = *ins.form;
         auto & e = fn_body_vdecl_expr(b);
@@ -1288,14 +1313,15 @@ private:
             case op::sset: eval_sset(*i.form); break;
             case op::del: lean_del_object(r[i.a].m_obj); break;
             case op::jump: pc = start + i.dst; break;
-            case op::jump_args: {
-                // A join binds fresh variables. Keep the assignment order of the tree interpreter.
-                auto * pair = code.operands.data() + i.a;
-                for (unsigned n = i.b; n != 0; --n, pair += 2)
-                    r[pair[0]] = pair[1] == UINT32_MAX ? value(box(0)) : r[pair[1]];
+            case op::jump_args:
+                move_slots(code, i, r);
                 pc = start + i.dst;
                 break;
-            }
+            case op::tail_moves:
+                move_slots(code, i, r);
+                pc = start;
+                check_system();
+                break;
             case op::branch: if (static_cast<unsigned>(r[i.a].m_num) != i.b) pc = start + i.dst; break;
             case op::tag: if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; break;
             case op::ret: return r[i.a];

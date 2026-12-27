@@ -1307,7 +1307,14 @@ where
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
-partial def whnfImp (e : Expr) : MetaM Expr :=
+partial def whnfImp (e : Expr) : MetaM Expr := do
+  -- Imported inductives and constructors are already in weak head normal form
+  -- except for numeral reduction at `Nat.succ`.
+  if let .const n _ := e.getAppFn then
+    match (← getEnv).withAsyncConst n some (fun _ => none) with
+    | some (.inductInfo _) => return e
+    | some (.ctorInfo _) => if n != ``Nat.succ then return e
+    | _ => pure ()
   withIncRecDepth <| whnfEasyCases e fun e => do
     if (← useWHNFCache e) then
       -- one key for the lookup and the insertion: the configuration does not change in between

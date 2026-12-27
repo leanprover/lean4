@@ -583,10 +583,10 @@ static inline lean_object * lean_alloc_small_object(unsigned sz) {
 #ifdef LEAN_MIMALLOC
 static inline void lean_init_ctor_padding(lean_object * r, unsigned sz, unsigned aligned) {
     if (aligned > sz) {
-        /* Sharing and compaction compare the full allocation, including padding. */
-        size_t * end = (size_t*)(((char*)r) + aligned);
-        for (unsigned i = 0; i < LEAN_OBJECT_SIZE_DELTA / sizeof(size_t); ++i)
-            *--end = 0;
+        /* Sharing compares the padding. On 32-bit targets the last alignment
+           unit can also contain an already initialized object field. */
+        for (size_t i = sz / sizeof(size_t); i < aligned / sizeof(size_t); ++i)
+            ((size_t*)r)[i] = 0;
     }
 }
 #endif

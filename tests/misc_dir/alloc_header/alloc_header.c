@@ -80,8 +80,33 @@ static int check_fixed(lean_object *(*alloc)(void), unsigned tag, unsigned field
     return 0;
 }
 
+/* A 32-bit pointer can occupy the first half of the final alignment unit. */
+static int check_initialized_padding(void) {
+#ifdef LEAN_MIMALLOC
+    for (unsigned fields = 1; fields <= 5; ++fields) {
+        for (unsigned bytes = 0; bytes < 16; ++bytes) {
+            lean_object *o = lean_alloc_ctor(0, fields, bytes);
+            for (unsigned i = 0; i < fields; ++i)
+                lean_ctor_set(o, i, lean_box(i + 1));
+            unsigned sz = sizeof(lean_ctor_object) + fields * sizeof(void *) + bytes;
+            unsigned aligned = lean_small_object_size(o);
+            for (unsigned i = sz; i < aligned; ++i)
+                ((unsigned char *)o)[i] = 0xff;
+            lean_init_ctor_padding(o, sz, aligned);
+            for (unsigned i = 0; i < fields; ++i)
+                CHECK(lean_ctor_get(o, i) == lean_box(i + 1));
+            for (unsigned i = sz; i < aligned; ++i)
+                CHECK(((unsigned char *)o)[i] == 0);
+            lean_dec_ref_known(o, fields);
+        }
+    }
+#endif
+    return 0;
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    CHECK(check_initialized_padding() == 0);
     CHECK(check_refills() == 0);
     CHECK(check_fixed(lean_alloc_ctor_0_1_0, 0, 1, 0) == 0);
     CHECK(check_fixed(lean_alloc_ctor_1_1_0, 1, 1, 0) == 0);

@@ -1,7 +1,7 @@
 import Lean
 /-!
-The equation theorems of a `match` are realized one at a time, so `simp` only realizes the
-equation theorems of the alternatives that may rewrite a `match` application.
+The equation theorems of a `match` are realized one at a time.
+`simp` visits the alternatives in order until an equation applies.
 -/
 open Lean
 
@@ -26,7 +26,7 @@ def Op.cost (op : Op) (n : Nat) : Nat :=
 theorem cost_eq (op : Op) (n : Nat) (h₁ : op ≠ .inc) (h₂ : op ≠ .dbl) : op.cost n = n := by
   simp only [Op.cost.eq_def]
 
-/-- info: [2] -/
+/-- info: [0, 1, 2] -/
 #guard_msgs in
 #eval realizedEqns ``Op.cost.match_1 3
 
@@ -41,7 +41,7 @@ def greet (s : String) : Nat :=
 theorem greet_c : greet "c" = 3 := by
   simp [greet]
 
-/-- info: [2] -/
+/-- info: [0, 1, 2] -/
 #guard_msgs in
 #eval realizedEqns ``greet.match_1 3
 

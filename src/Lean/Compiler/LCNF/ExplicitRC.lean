@@ -10,6 +10,7 @@ public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PrettyPrinter
+import Lean.Compiler.LCNF.BorrowResult
 
 /-!
 This pass inserts explicit reference counting instructions. It assumes the input does not yet
@@ -235,7 +236,7 @@ def withParams (ps : Array (Param .impure)) (x : RcM α) : RcM α := do
   withReader update x
 
 @[inline]
-def withLetDecl (decl : LetDecl .impure) (x : RcM α) : RcM α := do
+def withLetDecl (decl : LetDecl .impure) (borrowedFn? : Option Name) (x : RcM α) : RcM α := do
   let ctorInfo :=
     match decl.value with
     | .ctor ctorInfo .. => some ctorInfo
@@ -249,7 +250,9 @@ def withLetDecl (decl : LetDecl .impure) (x : RcM α) : RcM α := do
       ctorInfo := ctorInfo
     }
     let ctx := { ctx with varMap := ctx.varMap.insert decl.fvarId varInfo, idx := ctx.idx + 1 }
-    ctx.addDerivedLetDecl decl
+    match decl.value, borrowedFn? with
+    | .fap _ #[.fvar parent], some _ => ctx.addDerivedLetValue #[parent] decl
+    | _, _ => ctx.addDerivedLetDecl decl
   withReader update do
     x
 
@@ -533,7 +536,8 @@ def addDecForDeadParams (ps : Array (Param .impure)) (k : Code .impure) : RcM (C
     bindVar p.fvarId
     return k
 
-def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code .impure) :
+def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code .impure)
+    (borrowedFn? : Option Name) :
     RcM (Code .impure) := do
   /-
   `decl.fvarId` can be unused in `k` so we might have to drop it. Note that we do not remove the let
@@ -556,7 +560,9 @@ def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code 
       let ps := (← getImpureSignature? f).get!.params
       let k ← addDecAfterFullApp args ps k
       let value ←
-        if f == ``Array.getInternal && (← isBorrowed decl.fvarId) then
+        if let some fn := borrowedFn? then
+          if ← isBorrowed decl.fvarId then pure <| .fap fn args else pure decl.value
+        else if f == ``Array.getInternal && (← isBorrowed decl.fvarId) then
           pure <| .fap ``Array.getInternalBorrowed args
         else if f == ``Array.get!Internal && (← isBorrowed decl.fvarId) then
           pure <| .fap ``Array.get!InternalBorrowed args
@@ -580,9 +586,15 @@ def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code 
 partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
   match code with
   | .let decl k =>
-    withLetDecl decl do
+    let borrowedFn? ← match decl.value with
+      | .fap f #[.fvar _] =>
+        if decl.type.isPossibleRef && !k.isReturnOf decl.fvarId then
+          pure <| borrowedResult? (← getEnv) f
+        else pure none
+      | _ => pure none
+    withLetDecl decl borrowedFn? do
       let k ← k.explicitRc
-      let k ← decl.explicitRc code k
+      let k ← decl.explicitRc code k borrowedFn?
       return k
   | .jp decl k =>
     let (decl, jpLive) ←
@@ -666,10 +678,19 @@ where
       addDecForDeadParams decl.params code
 
 public def runExplicitRc (decls : Array (Decl .impure)) : CompilerM (Array (Decl .impure)) := do
-  decls.mapM (·.explicitRc)
+  let mut result := #[]
+  for decl in decls do
+    checkSystem "LCNF compiler"
+    result := result.push (← decl.explicitRc)
+    if let some worker ← mkBorrowedResult? decl then
+      result := result.push worker
+  return result
 
-public def explicitRc : Pass :=
-  .mkPerDeclaration `explicitRc .impure Decl.explicitRc
+public def explicitRc : Pass where
+  name := `explicitRc
+  phase := .impure
+  phaseOut := .impure
+  run := runExplicitRc
 
 builtin_initialize
   registerTraceClass `Compiler.explicitRc (inherited := true)

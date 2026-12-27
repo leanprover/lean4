@@ -733,6 +733,8 @@ where
         let writes := (← read).exclusiveWrites
         if writes.afterEntry.contains decl.fvarId then
           emit "_first ? "; call fn; emit " : "; call (fn ++ "_exclusive")
+        else if writes.noDec.contains decl.fvarId then
+          call (fn ++ "_exclusive_no_dec")
         else if writes.always.contains decl.fvarId then
           call (fn ++ "_exclusive")
         else

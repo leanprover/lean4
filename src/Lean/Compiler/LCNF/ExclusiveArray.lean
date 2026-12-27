@@ -18,10 +18,14 @@ def returnsExclusiveArray (fn : Name) : Bool :=
 
 public structure ExclusiveArrayWrites where
   always : FVarIdHashSet := {}
+  noDec : FVarIdHashSet := {}
   afterEntry : FVarIdHashSet := {}
 
 structure Facts where
   writes : FVarIdHashSet := {}
+  noDec : FVarIdHashSet := {}
+  /-- A scalar written by the read-and-clear sequence of Array.modify. -/
+  cleared : FVarIdMap (Name × FVarId) := {}
   /-- Captured arrays still exclusive at every incoming jump seen so far. -/
   captures : FVarIdMap (List FVarId) := {}
   /-- Parameters supplied with an exclusive value on every back edge so far. -/
@@ -47,13 +51,20 @@ public partial def findExclusiveArrayWrites (fnName : Name) (ps : Array (Param .
   let s := go code [] {}
   -- Prove the invariant with no assumptions about the parameters, then use it
   -- only on iterations entered through the C emitter's tail-call jump.
-  let some (x :: xs) := s.backEdge? | return { always := s.writes }
+  let some (x :: xs) := s.backEdge? | return { always := s.writes, noDec := s.noDec }
   let all := (go code (x :: xs) {}).writes
-  return { always := s.writes, afterEntry := all.diff s.writes }
+  return { always := s.writes, noDec := s.noDec, afterEntry := all.diff s.writes }
 where
   go (code : Code .impure) (unique : List FVarId) (s : Facts) : Facts :=
     match code with
     | .let d k => Id.run do
+      if let .ctor info #[] := d.value then
+        if info.isScalar then
+          if let .let w _ := k then
+            if let .fap put #[_, _, .fvar i, .fvar v, _] := w.value then
+              if v == d.fvarId && (put == ``Array.setExclusiveNoDec || put == ``Array.usetExclusiveNoDec) then
+                let set := if put == ``Array.setExclusiveNoDec then ``Array.set else ``Array.uset
+                return go k unique { s with cleared := s.cleared.insert w.fvarId (set, i) }
       let .fap fn args := d.value | return go k unique s
       if fn == fnName && k.isReturnOf d.fvarId then
         return s.addBackEdge ps args unique
@@ -62,7 +73,11 @@ where
       let mut s := s
       if fn == ``Array.push || fn == ``Array.set || fn == ``Array.uset then
         if let .fvar xs := args[1]! then
-          if unique.contains xs then s := { s with writes := s.writes.insert d.fvarId }
+          if unique.contains xs then
+            s := { s with writes := s.writes.insert d.fvarId }
+            if let some (set, i) := s.cleared.get? xs then
+              if fn == set && args[2]? == some (.fvar i) then
+                s := { s with noDec := s.noDec.insert d.fvarId }
       let unique := unique.filter fun x => !args.contains (.fvar x)
       let unique := if returnsExclusiveArray fn then d.fvarId :: unique else unique
       return go k unique s

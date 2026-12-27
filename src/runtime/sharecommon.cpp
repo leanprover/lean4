@@ -329,15 +329,14 @@ void sharecommon_quick_fn::grow_set() {
 }
 
 // Keep the hash so growth need not read object contents.
-template<sharecommon_quick_fn::intern_mode mode, unsigned num_objs, unsigned scalar_sz>
-lean_object * sharecommon_quick_fn::intern(lean_object * a) {
+template<sharecommon_quick_fn::insert_mode mode, unsigned num_objs, unsigned scalar_sz>
+lean_object * sharecommon_quick_fn::insert(lean_object * a) {
     size_t h = lean_sharecommon_hash(a);
     size_t i = h & m_set_mask;
     if (m_set_mask) {
         while (lean_object * o = m_set[i].m_obj) {
             if (m_set[i].m_hash == h && lean_sharecommon_eq(o, a)) {
-                if constexpr (mode == intern_mode::copy_small) {
-                    // The temporary key owns its children, and the table borrows them.
+                if constexpr (mode == insert_mode::copy_small) {
                     for (unsigned j = 0; j < num_objs; ++j)
                         lean_dec(lean_ctor_get(a, j));
                     inc_st(o);
@@ -353,7 +352,7 @@ lean_object * sharecommon_quick_fn::intern(lean_object * a) {
         while (m_set[i].m_obj)
             i = (i + 1) & m_set_mask;
     }
-    if constexpr (mode == intern_mode::copy_small) {
+    if constexpr (mode == insert_mode::copy_small) {
         lean_object * copy = lean_alloc_ctor(lean_ptr_tag(a), num_objs, scalar_sz);
         memcpy(lean_ctor_obj_cptr(copy), lean_ctor_obj_cptr(a), num_objs * sizeof(void *) + scalar_sz);
         a = copy;
@@ -385,7 +384,7 @@ lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
 lean_object * sharecommon_quick_fn::save(lean_object * a, lean_object * new_a) {
     lean_assert(lean_is_st(new_a));
     lean_assert(lean_internal_get_rc(new_a) == 1);
-    lean_object * result = intern<intern_mode::insert>(new_a);
+    lean_object * result = insert<insert_mode::direct>(new_a);
     if (result != new_a) {
         DEBUG_CODE({
                 if (lean_is_ctor(new_a)) {
@@ -420,7 +419,7 @@ lean_object * sharecommon_quick_fn::save(lean_object * a, lean_object * new_a) {
 
 // `sarray` and `string`
 lean_object * sharecommon_quick_fn::visit_terminal(lean_object * a) {
-    a = intern<intern_mode::insert>(a);
+    a = insert<insert_mode::direct>(a);
     lean_inc_ref(a);
     return a;
 }
@@ -450,7 +449,7 @@ lean_object * sharecommon_quick_fn::save_small(lean_object * a, Fields... fields
     (lean_ctor_set(key, i++, fields), ...);
     if constexpr (scalar_sz > 0)
         memcpy(lean_ctor_scalar_cptr(key), lean_ctor_scalar_cptr(a), scalar_sz);
-    lean_object * result = intern<intern_mode::copy_small, num_objs, scalar_sz>(key);
+    lean_object * result = insert<insert_mode::copy_small, num_objs, scalar_sz>(key);
     if (!lean_is_exclusive(a))
         m_cache.insert(std::make_pair(a, result));
     return result;

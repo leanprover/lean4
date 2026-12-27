@@ -35,9 +35,14 @@ protected:
     size_t m_set_size = 0;
     size_t m_set_mask = 0;
     void grow_set();
-    enum class intern_mode { insert, copy_small };
-    template<intern_mode mode, unsigned num_objs = 0, unsigned scalar_sz = 0>
-    lean_object * intern(lean_object * a);
+
+    // Both modes return the canonical object. `direct` stores the supplied object on a miss
+    // and leaves reference counting to the caller. `copy_small` returns an owned reference
+    // and consumes the stack key's child references, transferring them to a heap copy on
+    // a miss or releasing them on a hit.
+    enum class insert_mode { direct, copy_small };
+    template<insert_mode mode, unsigned num_objs = 0, unsigned scalar_sz = 0>
+    lean_object * insert(lean_object * a);
     template<unsigned scalar_sz, typename... Fields>
     lean_object * save_small(lean_object * a, Fields... fields);
 

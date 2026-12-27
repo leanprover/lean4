@@ -639,3 +639,42 @@ On 96 modules this took 418,971,680,815 and 418,731,188,497 instructions (−1.0
 ### Constructor padding on 32-bit targets · `c98f3e6f28`
 
 On 32-bit targets the final eight-byte allocation unit may include a four-byte object pointer. Zeroing the entire unit after initializing a one-field constructor could overwrite its payload. The helper now clears only the machine words containing padding. A freestanding i386 test of the helper failed on the original version and passed with the fix. The native C allocator test also passed. The i386 check covers the layout calculation in isolation. I have not built a complete 32-bit compiler.
+
+### Pack only the deletion link · `506ab60771`
+
+The 64-bit deletion queue stores the next pointer in the low six bytes of a header. Storing those six bytes directly leaves the tag and field count intact. The low bit still distinguishes large allocations under mimalloc. The 32-bit path stays the same. The 66 selected tests passed, including finalizer order for deep and wide graphs with shared children.
+
+| Worklist link | 96 modules, run 1 | Run 2 | 384 modules |
+| --- | ---: | ---: | ---: |
+| Original with size flag | 507,047,122,650 | 506,979,618,627 | 1,841,521,199,323 |
+| Add the flag to the packed header | 506,181,895,180 | 506,250,385,791 | 1,839,320,166,050 |
+| Write six bytes | 506,187,274,314 | 505,906,901,029 | 1,837,794,420,429 |
+
+The six-byte store saved 0.20% on the larger sample. Both versions matched the original C and `.ilean` files on both samples. A version that masked the old header before replacing the link took 508,120,659,720 and 508,054,827,974 instructions. These are instruction counts. The measurements do not address the latency of reading a word after partial stores.
+
+### Further compiler experiments
+
+The ordinary stage 2 control through `f8680e5c81` used 481,374,535,746 and 481,504,615,933 instructions, or 1,752,027,213,023 on 384 modules. The next trials use this control. Some include the 32-bit padding correction, which leaves the native offsets unchanged.
+
+| Trial on 96 modules | Run 1 | Run 2 | Different C files | Tests passed |
+| --- | ---: | ---: | ---: | ---: |
+| Allow unrelated drops between a call and a direct payload transfer | 481,619,656,122 | 481,828,311,582 | 2 | 634 |
+| Initialize the four most common three-field layouts in the allocator | 481,693,712,422 | 481,341,445,809 | 19 | 633 |
+| Borrow constructor arguments when an alternative immediately returns a scalar | 481,713,281,179 | 481,731,358,506 | 1 | 634 |
+
+Every `.ilean` matched. None of these trials reduced the mean. The borrowing rule still enforced ownership for array updates, resets and tail calls. A separate equality shortcut for comparisons with a scalar natural number passed 94 tests but only reduced the 384-module count from 1,761,237,762,880 to 1,761,117,729,393 (0.007%). I omitted all four changes.
+
+### Array and interpreter samples
+
+* I sampled calls to copy a nonexclusive array, counting slots by representation and caller. Of 2,280,481 slots in 139,341 sampled nonpersistent arrays, 1,484,224 (65.1%) belonged to 32-slot arrays. Frequent callers included persistent hash map insertions for metavariable assignments and new local declarations. Copying all 32 pointers with `memcpy` before incrementing them took 486,791,654,882 and 486,983,882,467 instructions against 486,928,188,424 and 486,459,611,096. The 92 selected tests passed. I kept the existing interleaved copies and increments.
+* Dispatching consecutive increments or decrements together in the IR interpreter took 505,543,943,339 and 505,295,897,433 on 96 modules against 505,001,450,107 and 504,953,385,566. All 86 selected tests passed. Combining a literal, a machine-word addition and a tail call took 504,945,720,068 and 504,664,500,723 and passed 85 tests. The 384-module change was only 1,829,604,717,300 to 1,829,549,948,640 (0.003%). I left both changes out.
+
+### Use the cached module index directly · `11151cc92e`
+
+The imported constant cache returns an index plus one, reserving zero for a miss. The kernel and public environment accessors convert this to an `Option Nat`. Inlining both accessors lets the caller branch on the encoded index and avoids an allocation. In a sample of 31,212 one-field tag-one allocations, 2,230 came from `getReducibilityStatusCore`. The new test checks that a module presence test compiles without constructing the optional value. It covers imported and local declarations, generated-looking names and both visibility modes.
+
+All 11 selected tests passed. The 96-module counts fell to 480,806,287,379 and 480,942,260,741 (−0.12%) against the control through `f8680e5c81`. On 384 modules the count fell to 1,750,689,352,090 (−0.076%). All `.ilean` files matched and one and two C files changed respectively.
+
+### Transferring fields at nonzero offsets
+
+There were 3,287 sites in the generated C for Lean where the program projected a field at a nonzero index, incremented it and released a parent with at most five object fields. I extended the emitter to transfer consecutive fields starting at any index and drop the rest in order. It passed 632 tests. On 96 modules this took 481,868,645,803 and 482,069,482,903, above the same control. Four C files changed and all `.ilean` files matched. I left out the extension.

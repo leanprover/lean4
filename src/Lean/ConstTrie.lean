@@ -500,9 +500,9 @@ where
       let idx := idx + 1
       if h' : idx < sorted.size then
         if sorted[idx].hash == hash₀ then
-          let ⟨(groups, idx'), hgroups, _⟩ := gather sorted hash₀ idx #[#[(i, c.1)]]
-            (GroupsOk.push (groups := #[]) (by simp [GroupsOk]) (i, c.1) c.2)
-          go sorted idx' (flush groups hgroups 0 s)
+          let g := (Array.mkEmpty 2).push (i, c.1)
+          let ⟨(s, idx'), _⟩ := gather sorted hash₀ c.1.key idx g (by simp [g, c.2]) s
+          go sorted idx' s
         else
           go sorted idx (single s i c.1)
       else
@@ -511,10 +511,29 @@ where
       s
   termination_by sorted.size - idx
   /--
+  A run of equal hashes usually represents just one key. Append directly to its group until
+  we see a different key with the same hash. Only then do we need to search among groups.
+  -/
+  @[specialize] gather (sorted : Array (SortElem cands)) (hash₀ : UInt64) (key : Name) (idx : Nat)
+      (g : Array (Nat × ConstTrie α)) (hg : 0 < g.size ∧ ∀ x ∈ g, IsCandChild cands x.2)
+      (s : σ) : {r : σ × Nat // idx ≤ r.2} := Id.run do
+    if h : idx < sorted.size then
+      let ⟨hash, i, c⟩ := sorted[idx]
+      if hash == hash₀ then
+        if lastPartEq key c.1.key then
+          let ⟨r, hr⟩ := gather sorted hash₀ key (idx + 1) (g.push (i, c.1)) (by
+            simpa [Array.mem_push, or_imp, forall_and, c.2] using hg.2) s
+          return ⟨r, by omega⟩
+        let ⟨(groups, idx'), hgroups, hidx⟩ :=
+          gatherCollisions sorted hash₀ idx #[g] (by simpa [GroupsOk] using hg)
+        return ⟨(flush groups hgroups 0 s, idx'), hidx⟩
+    return ⟨(multi s g hg.1 hg.2, idx), Nat.le_refl _⟩
+  termination_by sorted.size - idx
+  /--
   Gathers the run of children with key hash `hash₀` from `idx` on into `groups`, partitioned by
   actual key in case of hash collisions.
   -/
-  gather (sorted : Array (SortElem cands)) (hash₀ : UInt64) (idx : Nat)
+  gatherCollisions (sorted : Array (SortElem cands)) (hash₀ : UInt64) (idx : Nat)
       (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
       {r : Array (Array (Nat × ConstTrie α)) × Nat // GroupsOk cands r.1 ∧ idx ≤ r.2} :=
     if h : idx < sorted.size then
@@ -524,7 +543,7 @@ where
           match groups.findIdx? fun g => lastPartEq g[0]!.2.key c.1.key with
           | some gi => ⟨groups.modify gi (·.push (i, c.1)), hgroups.modify gi (i, c.1) c.2⟩
           | none    => ⟨groups.push #[(i, c.1)], hgroups.push (i, c.1) c.2⟩
-        let ⟨r, hr, hidx⟩ := gather sorted hash₀ (idx + 1) groups hgroups
+        let ⟨r, hr, hidx⟩ := gatherCollisions sorted hash₀ (idx + 1) groups hgroups
         ⟨r, hr, by omega⟩
       else
         ⟨(groups, idx), hgroups, Nat.le_refl _⟩

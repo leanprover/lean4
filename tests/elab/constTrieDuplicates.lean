@@ -29,3 +29,19 @@ private def duplicates (covered : Array UInt64) : Array (Name × Array Nat) :=
 #guard (duplicates #[3, 5, 6, 8]).contains (`other, #[0, 3])
 #guard (duplicates #[3, 5, 6, 8]).contains (`other.child, #[0, 3])
 #guard (duplicates #[255, 256, 0, 1]).contains (`pair, #[0, 1])
+
+-- A hash collision after several matching children must preserve the earlier entries.
+-- Later children can still belong to any of the groups, including the first.
+private def checkCollisions : Bool :=
+  let a := Name.num `p 17
+  let b := Name.num `p (2^64)
+  let c := Name.num `p (2^64 + 1)
+  let names := #[a, a, b, c, b, a]
+  let trees := names.mapIdx fun i n => (i, ConstTrie.ofNames #[n])
+  let dups := (ImportedConsts.collectDuplicates trees).map fun d => (d.name, d.entries.map Prod.snd)
+  let merged := ImportedConsts.mergeModuleTreesLazy trees (·.back?)
+  dups == #[(a, #[0, 1, 5]), (b, #[2, 4])] &&
+    names.map (fun n => (merged.findEntry? n).map Prod.snd) ==
+      #[some 5, some 5, some 4, some 3, some 4, some 5]
+
+#guard checkCollisions

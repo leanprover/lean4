@@ -3762,21 +3762,13 @@ LEAN_EXPORT lean_obj_res lean_mk_io_user_error(lean_obj_arg str);
 LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_get(b_lean_obj_arg);
 
-/* A local reference keeps its value alive through the projection. A concurrent
-   writer can replace a shared reference's value, so acquire a snapshot first. */
-static inline lean_obj_res lean_st_ref_get_field(b_lean_obj_arg ref, unsigned i) {
-    if (LEAN_LIKELY(lean_is_st(ref))) {
-        lean_object * value = lean_to_ref(ref)->m_value;
-        if (LEAN_UNLIKELY(value == NULL)) lean_internal_panic("null reference read");
-        lean_object * field = lean_ctor_get(value, i);
-        lean_inc(field);
-        return field;
-    }
-    lean_object * value = lean_st_ref_get(ref);
-    lean_object * field = lean_ctor_get(value, i);
-    lean_inc(field);
-    lean_dec_ref(value);
-    return field;
+/* Valid until the next write to this local reference. Shared and persistent
+   references require the synchronized snapshot protocol in lean_st_ref_get. */
+static inline b_lean_obj_res lean_st_ref_get_borrowed(b_lean_obj_arg ref) {
+    assert(lean_is_st(ref));
+    lean_object * value = lean_to_ref(ref)->m_value;
+    if (LEAN_UNLIKELY(value == NULL)) lean_internal_panic("null reference read");
+    return value;
 }
 
 LEAN_EXPORT lean_obj_res lean_st_ref_put(b_lean_obj_arg, lean_obj_arg);

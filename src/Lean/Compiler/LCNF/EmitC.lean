@@ -544,14 +544,39 @@ def isTailCall (code : Code .impure) : EmitM Bool  :=
     return fvarId == fvarId' && (← getCurrFn) == declName
   | _ => return false
 
-/-- A projection that takes ownership of one field and immediately releases the snapshot. -/
-def refField? (d : LetDecl .impure) (k : Code .impure) :
-    Option (FVarId × Nat × Name × Code .impure) := do
+structure RefRead where
+  ref : FVarId
+  reads : Array (LetDecl .impure)
+  inc? : Option (FVarId × Nat × Bool)
+  check : Bool
+  rest : Code .impure
+
+/-- Only cross pure field reads. A call could replace a local reference's value. -/
+partial def refRead? (d : LetDecl .impure) (k : Code .impure) : Option RefRead := do
   let .fap ``ST.Prim.Ref.get #[.erased, .erased, .fvar ref, .erased] := d.value | none
-  let .let proj (.inc y 1 _ false (.dec x 1 _ false _ k)) := k | none
-  let .oproj i src := proj.value | none
-  guard (src == d.fvarId && x == src && y == proj.fvarId)
-  return (ref, i, proj.binderName, k)
+  go ref d.fvarId #[] k
+where
+  go (ref parent : FVarId) (reads : Array (LetDecl .impure)) (k : Code .impure) :
+      Option RefRead := do
+    let .let proj k := k | none
+    let reads := reads.push proj
+    match proj.value with
+    | .oproj _ src =>
+      guard (src == parent)
+      if let .inc y n check false k := k then
+        guard (y == proj.fvarId)
+        finish ref reads (some (y, n, check)) k
+      else
+        go ref proj.fvarId reads k
+    | .uproj _ src | .sproj _ _ src | .unbox src =>
+      guard (src == parent)
+      finish ref reads none k
+    | _ => none
+  finish (ref : FVarId) (reads : Array (LetDecl .impure)) (inc? : Option (FVarId × Nat × Bool))
+      (k : Code .impure) : Option RefRead := do
+    let .dec x 1 check false none rest := k | none
+    guard (x == d.fvarId)
+    return { ref, reads, inc?, check, rest }
 
 def declareVars (code : Code .impure) : EmitM Bool :=
   go code false
@@ -561,8 +586,6 @@ where
     | .let decl k =>
       if ← isTailCall code then
         return didChange
-      else if (refField? decl k).isSome then
-        go k didChange
       else
         declareVar decl.binderName decl.type
         go k true
@@ -855,9 +878,18 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   | .let decl k =>
     if ← isTailCall code then
       emitTailCall decl
-    else if let some (ref, i, field, rest) := refField? decl k then
-      emit field; emit " = "; emitCApp2 "lean_st_ref_get_field" ref i; emitLn ";"
-      emitBasicBlock rest
+    else if let some r := refRead? decl k then
+      let emitReads := fun (get : String) => do
+        emit decl.binderName; emit " = "; emitCApp1 get r.ref; emitLn ";"
+        for proj in r.reads do emitLetDecl proj
+        if let some (y, n, check) := r.inc? then emitInc y n check
+      emit "if (LEAN_LIKELY("; emitCApp1 "lean_is_st" r.ref; emitLn "))"
+      withEmitBlock do emitReads "lean_st_ref_get_borrowed"
+      emitLn "else"
+      withEmitBlock do
+        emitReads "lean_st_ref_get"
+        emitDec decl.fvarId 1 r.check none
+      emitBasicBlock r.rest
     else if let some t := fieldTransfer? decl k then
       for (field, _, _) in t.fields do emitLetDecl field
       emit "if ("; emitCApp1 "lean_is_exclusive" t.parent

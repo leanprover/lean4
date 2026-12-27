@@ -318,7 +318,7 @@ private def looksLikeCodegenName : Name → Bool
 Returns the index of the module in which `declName` was declared, taking auxiliary code-generator
 constants into account; `none` if `declName` was declared in the current module.
 -/
-def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
+@[inline] def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
   if looksLikeCodegenName declName then
     env.importedExtraConsts.findExtraModIdxCached? declName
       <|> env.constants.map₁.findConstModIdxCached? declName
@@ -1028,7 +1028,7 @@ system, this is any definition. -/
 def hasExposedBody (env : Environment) (n : Name) : Bool :=
   env.setExporting true |>.find? n |>.any (·.hasValue)
 
-def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
+@[inline] def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
   -- async constants are always from the current module
   env.base.get env |>.getModuleIdxFor? declName
 

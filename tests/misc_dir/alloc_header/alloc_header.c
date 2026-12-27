@@ -54,9 +54,40 @@ static int check_refills(void) {
     return 0;
 }
 
+static int check_fixed(lean_object *(*alloc)(void), unsigned tag, unsigned fields, unsigned bytes) {
+    enum { count = 8192 };
+    static lean_object *live[count];
+    unsigned size = sizeof(lean_ctor_object) + fields * sizeof(void *) + bytes;
+#ifdef LEAN_MIMALLOC
+    size = lean_align(size, LEAN_OBJECT_SIZE_DELTA);
+#endif
+    size_t before = heartbeats();
+    for (unsigned i = 0; i < count; ++i) {
+        lean_object *o = live[i] = alloc();
+        CHECK(lean_is_exclusive(o) && lean_ptr_tag(o) == tag);
+        CHECK(lean_ctor_num_objs(o) == fields && lean_small_object_size(o) == size);
+        for (unsigned j = 0; j < fields; ++j)
+            lean_ctor_set(o, j, lean_box(i + j));
+        if (bytes) lean_ctor_set_uint64(o, fields * sizeof(void *), i);
+    }
+    CHECK(heartbeats() == before + count);
+    for (unsigned i = 0; i < count; ++i) {
+        for (unsigned j = 0; j < fields; ++j)
+            CHECK(lean_ctor_get(live[i], j) == lean_box(i + j));
+        if (bytes) CHECK(lean_ctor_get_uint64(live[i], fields * sizeof(void *)) == i);
+        lean_dec_ref(live[i]);
+    }
+    return 0;
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     CHECK(check_refills() == 0);
+    CHECK(check_fixed(lean_alloc_ctor_0_1_0, 0, 1, 0) == 0);
+    CHECK(check_fixed(lean_alloc_ctor_1_1_0, 1, 1, 0) == 0);
+    CHECK(check_fixed(lean_alloc_ctor_0_2_0, 0, 2, 0) == 0);
+    CHECK(check_fixed(lean_alloc_ctor_1_2_0, 1, 2, 0) == 0);
+    CHECK(check_fixed(lean_alloc_ctor_5_2_8, 5, 2, 8) == 0);
     CHECK(check_ctor(0, 0, 0) == 0);
     CHECK(check_ctor(1, 1, 0) == 0);
     CHECK(check_ctor(1, 0, 1) == 0);

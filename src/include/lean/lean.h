@@ -918,6 +918,29 @@ static inline lean_object * lean_alloc_ctor(unsigned tag, unsigned num_objs, uns
     return o;
 }
 
+/* Keep in sync with EmitC.emitLetDecl's emitAllocCtor. The three arguments are the
+   constructor tag, the number of object fields and the number of scalar bytes. */
+#define LEAN_FOR_EACH_SPECIALIZED_CTOR(M) \
+    M(0, 1, 0) M(1, 1, 0) M(0, 2, 0) M(1, 2, 0) M(5, 2, 8)
+
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+#define LEAN_SPECIALIZE_CTOR(t, n, b) \
+    LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor_##t##_##n##_##b(void); \
+    static inline lean_object * lean_alloc_ctor_##t##_##n##_##b(void) { \
+        lean_object * o = lean_alloc_small_ctor_##t##_##n##_##b(); \
+        LEAN_ASSUME(o->m_rc == 1); \
+        return o; \
+    }
+#else
+#define LEAN_SPECIALIZE_CTOR(t, n, b) \
+    static inline lean_object * lean_alloc_ctor_##t##_##n##_##b(void) { \
+        return lean_alloc_ctor(t, n, b); \
+    }
+#endif
+
+LEAN_FOR_EACH_SPECIALIZED_CTOR(LEAN_SPECIALIZE_CTOR)
+#undef LEAN_SPECIALIZE_CTOR
+
 static inline b_lean_obj_res lean_ctor_get(b_lean_obj_arg o, unsigned i) {
     assert(i < lean_ctor_num_objs(o));
     return lean_ctor_obj_cptr(o)[i];

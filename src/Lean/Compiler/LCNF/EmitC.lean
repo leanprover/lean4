@@ -628,7 +628,14 @@ def emitLetDecl (decl : LetDecl .impure) (nullableCall := false) : EmitM Unit :=
   | .erased => emitErased
 where
   emitAllocCtor (info : CtorInfo) : EmitM Unit :=
-    emitCApp3 "lean_alloc_ctor" info.cidx info.size (ctorScalarSizeExpression info.usize info.ssize)
+    match info.cidx, info.size, info.usize, info.ssize with
+    | 0, 1, 0, 0 => emit "lean_alloc_ctor_0_1_0()"
+    | 1, 1, 0, 0 => emit "lean_alloc_ctor_1_1_0()"
+    | 0, 2, 0, 0 => emit "lean_alloc_ctor_0_2_0()"
+    | 1, 2, 0, 0 => emit "lean_alloc_ctor_1_2_0()"
+    | 5, 2, 0, 8 => emit "lean_alloc_ctor_5_2_8()"
+    | _, _, _, _ =>
+      emitCApp3 "lean_alloc_ctor" info.cidx info.size (ctorScalarSizeExpression info.usize info.ssize)
 
   emitCtorSetArgs (targetId : FVarId) (args : Array (Arg .impure)) : EmitM Unit := do
     for h : i in 0...args.size do

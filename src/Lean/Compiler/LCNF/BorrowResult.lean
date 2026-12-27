@@ -26,7 +26,10 @@ public def borrowedResult? (env : Environment) (name : Name) : Option Name := do
   let some _ := findExtEntry? env borrowedResults name
     (fun names n => guard (containsSortedName names n))
     (fun s n => guard (s.2.get.contains n)) | none
-  return workerName name
+  -- Inlining can expose a private callee without exporting its worker.
+  let worker := workerName name
+  guard (getSigCore? env impureSigExt worker).isSome
+  return worker
 
 /--
 A unary projection loop can return a reference into its argument without taking ownership.

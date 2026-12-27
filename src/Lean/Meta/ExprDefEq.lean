@@ -1271,13 +1271,11 @@ end CheckAssignment
 /-- Check variables in an assignment, skipping subterms without relevant variables. -/
 @[inline] private unsafe def checkAssignmentVars (e : Expr) (hasVars : Expr → Bool)
     (checkFVar : FVarId → Bool) (checkMVar : MVarId → Bool) : Bool :=
-  runST fun ω =>
-    -- Decide once at the root. A shallow subtree of a large term may still be shared many times.
-    let cache := e.approxDepth >= 4
-    let rec @[specialize] visit (e : @& Expr) : StateRefT (PtrSet Expr) (ST ω) Bool := do
+  let go {m : Type → Type} [Monad m] (checkVisited : Expr → m Bool) : m Bool :=
+    let rec @[specialize] visit (e : @& Expr) : m Bool := do
       if !hasVars e then return true
-      if cache && !isExclusiveUnsafe e then
-        if ← modifyGet (·.containsThenInsert e) then return true
+      if !isExclusiveUnsafe e then
+        if ← checkVisited e then return true
       match e with
       | .mdata _ b | .proj _ _ b => visit b
       | .app f a | .lam _ f a _ | .forallE _ f a _ => visit f <&&> visit a
@@ -1285,7 +1283,15 @@ end CheckAssignment
       | .fvar id => return checkFVar id
       | .mvar id => return checkMVar id
       | _ => return true
-    visit e |>.run' mkPtrSet
+    visit e
+  -- Choose at the root since even shallow subterms of a large expression can be heavily shared.
+  if e.approxDepth < 4 then
+    Id.run (go fun _ => pure false)
+  else
+    runST fun ω =>
+      let check : StateRefT (PtrSet Expr) (ST ω) Bool :=
+        go fun e => modifyGet (·.containsThenInsert e)
+      check.run' mkPtrSet
 
 namespace CheckAssignmentQuick
 
@@ -1305,6 +1311,7 @@ where
     unless decl.lctx.isSubPrefixOf mvarDecl.lctx fvars do return false
     return (mctx.getDelayedMVarAssignmentCore? id).isNone
 
+/-- A `false` result means the assignment needs the full check and may still succeed. -/
 def check (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext)
     (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
   unsafe checkImpl hasCtxLocals mctx lctx mvarDecl mvarId fvars e

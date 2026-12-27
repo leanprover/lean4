@@ -1266,7 +1266,14 @@ private:
             // Calls may grow the stack. Reload the base before reading the next instruction.
             value * r = m_arg_stack.data() + bp;
             switch (i.kind) {
-            case op::proj: r[i.dst] = cnstr_get(r[i.a].m_obj, i.b); break;
+            case op::proj:
+                r[i.dst] = cnstr_get(r[i.a].m_obj, i.b);
+                // A projection always has a continuation and cannot resize the stack.
+                while (pc->kind == op::proj) {
+                    r[pc->dst] = cnstr_get(r[pc->a].m_obj, pc->b);
+                    ++pc;
+                }
+                break;
             case op::inc: inc(r[i.a].m_obj, i.b); break;
             case op::dec: {
                 object * o = r[i.a].m_obj;

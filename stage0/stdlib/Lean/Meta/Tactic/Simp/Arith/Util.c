@@ -620,18 +620,18 @@ _start:
 {
 lean_object* v___x_138_; 
 v___x_138_ = l_Lean_Meta_Simp_Arith_isLinearTerm_x3f(v_e_137_);
-if (lean_obj_tag(v___x_138_) == 0)
-{
-uint8_t v___x_139_; 
-v___x_139_ = 0;
-return v___x_139_;
-}
-else
+if (!lean_is_scalar(v___x_138_))
 {
 uint8_t v___x_140_; 
 lean_dec_ref_known(v___x_138_, 1);
 v___x_140_ = 1;
 return v___x_140_;
+}
+else
+{
+uint8_t v___x_139_; 
+v___x_139_ = 0;
+return v___x_139_;
 }
 }
 }

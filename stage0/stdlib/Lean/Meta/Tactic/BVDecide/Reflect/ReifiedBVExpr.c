@@ -121,7 +121,7 @@ _start:
 {
 lean_object* v___x_29_; 
 v___x_29_ = l_Lean_Meta_Tactic_BVDecide_ReifyM_atomsAssignmentExpr(v_a_17_, v_a_18_, v_a_19_, v_a_20_, v_a_21_, v_a_22_, v_a_23_, v_a_24_, v_a_25_, v_a_26_, v_a_27_);
-if (lean_obj_tag(v___x_29_) == 0)
+if (lean_ptr_tag(v___x_29_) == 0)
 {
 lean_object* v_a_30_; lean_object* v___x_31_; lean_object* v___x_32_; lean_object* v___x_33_; lean_object* v___x_34_; 
 v_a_30_ = lean_ctor_get(v___x_29_, 0);
@@ -218,7 +218,7 @@ _start:
 {
 lean_object* v___x_86_; 
 v___x_86_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_ty_79_, v_a_81_);
-if (lean_obj_tag(v___x_86_) == 0)
+if (lean_ptr_tag(v___x_86_) == 0)
 {
 lean_object* v_a_87_; lean_object* v___x_89_; uint8_t v_isShared_90_; uint8_t v_isSharedCheck_119_; 
 v_a_87_ = lean_ctor_get(v___x_86_, 0);
@@ -540,14 +540,14 @@ v___x_224_ = l_Lean_mkAppB(v___x_222_, v___x_221_, v___x_223_);
 lean_inc_ref(v___x_224_);
 v___x_225_ = l_Lean_mkAppB(v___x_220_, v___x_221_, v___x_224_);
 v___x_226_ = l_Lean_Meta_Sym_shareCommonInc(v___x_225_, v_a_212_, v_a_213_, v_a_214_, v_a_215_, v_a_216_, v_a_217_);
-if (lean_obj_tag(v___x_226_) == 0)
+if (lean_ptr_tag(v___x_226_) == 0)
 {
 lean_object* v_a_227_; lean_object* v___x_228_; 
 v_a_227_ = lean_ctor_get(v___x_226_, 0);
 lean_inc(v_a_227_);
 lean_dec_ref_known(v___x_226_, 1);
 v___x_228_ = l_Lean_Meta_Sym_shareCommonInc(v___x_224_, v_a_212_, v_a_213_, v_a_214_, v_a_215_, v_a_216_, v_a_217_);
-if (lean_obj_tag(v___x_228_) == 0)
+if (lean_ptr_tag(v___x_228_) == 0)
 {
 lean_object* v_a_229_; lean_object* v___x_231_; uint8_t v_isShared_232_; uint8_t v_isSharedCheck_238_; 
 v_a_229_ = lean_ctor_get(v___x_228_, 0);

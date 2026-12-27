@@ -659,7 +659,7 @@ return v___f_280_;
 LEAN_EXPORT lean_object* l_Lean_Order_pushExcept___redArg(lean_object* v_post_281_, lean_object* v_eposts_282_, lean_object* v_x_283_){
 _start:
 {
-if (lean_obj_tag(v_x_283_) == 0)
+if (lean_ptr_tag(v_x_283_) == 0)
 {
 lean_object* v_a_284_; lean_object* v___x_285_; 
 lean_dec(v_post_281_);
@@ -692,15 +692,7 @@ return v___x_294_;
 LEAN_EXPORT lean_object* l_Lean_Order_pushOption___redArg(lean_object* v_post_295_, lean_object* v_eposts_296_, lean_object* v_x_297_){
 _start:
 {
-if (lean_obj_tag(v_x_297_) == 0)
-{
-lean_object* v___x_298_; lean_object* v___x_299_; 
-lean_dec(v_post_295_);
-v___x_298_ = lean_box(0);
-v___x_299_ = lean_apply_1(v_eposts_296_, v___x_298_);
-return v___x_299_;
-}
-else
+if (!lean_is_scalar(v_x_297_))
 {
 lean_object* v_val_300_; lean_object* v___x_301_; 
 lean_dec(v_eposts_296_);
@@ -709,6 +701,14 @@ lean_inc(v_val_300_);
 lean_dec_ref_known(v_x_297_, 1);
 v___x_301_ = lean_apply_1(v_post_295_, v_val_300_);
 return v___x_301_;
+}
+else
+{
+lean_object* v___x_298_; lean_object* v___x_299_; 
+lean_dec(v_post_295_);
+v___x_298_ = lean_box(0);
+v___x_299_ = lean_apply_1(v_eposts_296_, v___x_298_);
+return v___x_299_;
 }
 }
 }

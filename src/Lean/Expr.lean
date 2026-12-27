@@ -225,7 +225,12 @@ a `NameGenerator`.
 -/
 structure FVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable
+  deriving Inhabited, Hashable
+
+-- Expose the derived comparison so it inlines to name equality in importing modules.
+@[expose] section
+deriving instance BEq for FVarId
+end
 
 instance : Repr FVarId where
   reprPrec n p := reprPrec n.name p
@@ -273,7 +278,11 @@ instance : Inhabited (FVarIdMap α) where
 /-- Expression metavariable Id   -/
 structure MVarId where
   name : Name
-  deriving Inhabited, BEq, Hashable
+  deriving Inhabited, Hashable
+
+@[expose] section
+deriving instance BEq for MVarId
+end
 
 instance : Repr MVarId where
   reprPrec n p := reprPrec n.name p

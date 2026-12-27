@@ -68,7 +68,7 @@ _start:
 lean_object* v___x_13_; 
 lean_inc_ref(v_00_u03b1_1_);
 v___x_13_ = l_Lean_Meta_Grind_Arith_Cutsat_isSupportedType___redArg(v_00_u03b1_1_, v_a_9_);
-if (lean_obj_tag(v___x_13_) == 0)
+if (lean_ptr_tag(v___x_13_) == 0)
 {
 lean_object* v_a_14_; lean_object* v___x_16_; uint8_t v_isShared_17_; uint8_t v_isSharedCheck_45_; 
 v_a_14_ = lean_ctor_get(v___x_13_, 0);
@@ -97,7 +97,7 @@ if (v___x_19_ == 0)
 lean_object* v___x_20_; 
 lean_del_object(v___x_16_);
 v___x_20_ = l_Lean_Meta_Grind_Arith_Linear_getStructId_x3f(v_00_u03b1_1_, v_a_2_, v_a_3_, v_a_4_, v_a_5_, v_a_6_, v_a_7_, v_a_8_, v_a_9_, v_a_10_, v_a_11_);
-if (lean_obj_tag(v___x_20_) == 0)
+if (lean_ptr_tag(v___x_20_) == 0)
 {
 lean_object* v_a_21_; lean_object* v___x_23_; uint8_t v_isShared_24_; uint8_t v_isSharedCheck_32_; 
 v_a_21_ = lean_ctor_get(v___x_20_, 0);
@@ -118,29 +118,7 @@ goto v_resetjp_22_;
 }
 v_resetjp_22_:
 {
-if (lean_obj_tag(v_a_21_) == 0)
-{
-lean_object* v___x_26_; 
-if (v_isShared_24_ == 0)
-{
-lean_ctor_set(v___x_23_, 0, v_a_14_);
-v___x_26_ = v___x_23_;
-goto v_reusejp_25_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_27_; 
-v_reuseFailAlloc_27_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_27_, 0, v_a_14_);
-v___x_26_ = v_reuseFailAlloc_27_;
-goto v_reusejp_25_;
-}
-v_reusejp_25_:
-{
-return v___x_26_;
-}
-}
-else
+if (!lean_is_scalar(v_a_21_))
 {
 lean_object* v___x_28_; lean_object* v___x_30_; 
 lean_dec_ref_known(v_a_21_, 1);
@@ -163,6 +141,28 @@ goto v_reusejp_29_;
 v_reusejp_29_:
 {
 return v___x_30_;
+}
+}
+else
+{
+lean_object* v___x_26_; 
+if (v_isShared_24_ == 0)
+{
+lean_ctor_set(v___x_23_, 0, v_a_14_);
+v___x_26_ = v___x_23_;
+goto v_reusejp_25_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_27_; 
+v_reuseFailAlloc_27_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_27_, 0, v_a_14_);
+v___x_26_ = v_reuseFailAlloc_27_;
+goto v_reusejp_25_;
+}
+v_reusejp_25_:
+{
+return v___x_26_;
 }
 }
 }
@@ -432,7 +432,7 @@ v___jp_110_:
 {
 lean_object* v___x_122_; 
 v___x_122_ = l_Lean_Meta_Grind_Arith_isRelevantPred(v_arg_109_, v___y_112_, v___y_113_, v___y_114_, v___y_115_, v___y_116_, v___y_117_, v___y_118_, v___y_119_, v___y_120_, v___y_121_);
-if (lean_obj_tag(v___x_122_) == 0)
+if (lean_ptr_tag(v___x_122_) == 0)
 {
 lean_object* v_a_123_; uint8_t v___x_124_; 
 v_a_123_ = lean_ctor_get(v___x_122_, 0);

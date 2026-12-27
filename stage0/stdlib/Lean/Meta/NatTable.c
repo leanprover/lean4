@@ -421,14 +421,14 @@ return v_res_159_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_mkNatLookupTable_spec__0(lean_object* v_msg_161_, lean_object* v___y_162_, lean_object* v___y_163_, lean_object* v___y_164_, lean_object* v___y_165_){
 _start:
 {
-lean_object* v___f_167_; lean_object* v___x_135__overap_168_; lean_object* v___x_169_; 
+lean_object* v___f_167_; lean_object* v___x_117__overap_168_; lean_object* v___x_169_; 
 v___f_167_ = ((lean_object*)(l_panic___at___00Lean_mkNatLookupTable_spec__0___closed__0));
-v___x_135__overap_168_ = lean_panic_fn_borrowed(v___f_167_, v_msg_161_);
+v___x_117__overap_168_ = lean_panic_fn_borrowed(v___f_167_, v_msg_161_);
 lean_inc(v___y_165_);
 lean_inc_ref(v___y_164_);
 lean_inc(v___y_163_);
 lean_inc_ref(v___y_162_);
-v___x_169_ = lean_apply_5(v___x_135__overap_168_, v___y_162_, v___y_163_, v___y_164_, v___y_165_, lean_box(0));
+v___x_169_ = lean_apply_5(v___x_117__overap_168_, v___y_162_, v___y_163_, v___y_164_, v___y_165_, lean_box(0));
 return v___x_169_;
 }
 }
@@ -469,7 +469,7 @@ if (v___x_196_ == 0)
 lean_object* v___x_197_; 
 lean_inc_ref(v_type_187_);
 v___x_197_ = l_Lean_Meta_getLevel(v_type_187_, v_a_189_, v_a_190_, v_a_191_, v_a_192_);
-if (lean_obj_tag(v___x_197_) == 0)
+if (lean_ptr_tag(v___x_197_) == 0)
 {
 lean_object* v_a_198_; lean_object* v___x_199_; 
 v_a_198_ = lean_ctor_get(v___x_197_, 0);

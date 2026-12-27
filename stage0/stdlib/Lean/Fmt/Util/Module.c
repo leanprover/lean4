@@ -156,17 +156,17 @@ v___x_66_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at
 v_fst_67_ = lean_ctor_get(v___x_66_, 0);
 lean_inc(v_fst_67_);
 lean_dec_ref(v___x_66_);
-if (lean_obj_tag(v_fst_67_) == 0)
-{
-return v___x_62_;
-}
-else
+if (!lean_is_scalar(v_fst_67_))
 {
 lean_object* v_val_68_; 
 v_val_68_ = lean_ctor_get(v_fst_67_, 0);
 lean_inc(v_val_68_);
 lean_dec_ref_known(v_fst_67_, 1);
 return v_val_68_;
+}
+else
+{
+return v___x_62_;
 }
 }
 }

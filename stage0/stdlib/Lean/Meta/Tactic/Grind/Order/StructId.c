@@ -24,7 +24,7 @@ _start:
 {
 lean_object* v___x_10_; 
 v___x_10_ = l_Lean_Meta_Grind_getConfig___redArg(v_a_2_);
-if (lean_obj_tag(v___x_10_) == 0)
+if (lean_ptr_tag(v___x_10_) == 0)
 {
 lean_object* v_a_11_; lean_object* v___x_13_; uint8_t v_isShared_14_; uint8_t v_isSharedCheck_21_; 
 v_a_11_ = lean_ctor_get(v___x_10_, 0);
@@ -46,7 +46,7 @@ goto v_resetjp_12_;
 v_resetjp_12_:
 {
 uint8_t v_order_15_; 
-v_order_15_ = lean_ctor_get_uint8(v_a_11_, sizeof(void*)*18 + 30);
+v_order_15_ = lean_ctor_get_uint8(v_a_11_, sizeof(void*)*19 + 30);
 lean_dec(v_a_11_);
 if (v_order_15_ == 0)
 {

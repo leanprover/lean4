@@ -3350,13 +3350,7 @@ return v___x_1174_;
 LEAN_EXPORT lean_object* l_BitVec_ofBoolListBE(lean_object* v_x_1175_){
 _start:
 {
-if (lean_obj_tag(v_x_1175_) == 0)
-{
-lean_object* v___x_1176_; 
-v___x_1176_ = lean_obj_once(&l_BitVec_nil___closed__0, &l_BitVec_nil___closed__0_once, _init_l_BitVec_nil___closed__0);
-return v___x_1176_;
-}
-else
+if (!lean_is_scalar(v_x_1175_))
 {
 lean_object* v_head_1177_; lean_object* v_tail_1178_; lean_object* v___x_1179_; lean_object* v___x_1180_; uint8_t v___x_1181_; lean_object* v___x_1182_; 
 v_head_1177_ = lean_ctor_get(v_x_1175_, 0);
@@ -3368,6 +3362,12 @@ v___x_1182_ = l_BitVec_cons(v___x_1179_, v___x_1181_, v___x_1180_);
 lean_dec(v___x_1180_);
 lean_dec(v___x_1179_);
 return v___x_1182_;
+}
+else
+{
+lean_object* v___x_1176_; 
+v___x_1176_ = lean_obj_once(&l_BitVec_nil___closed__0, &l_BitVec_nil___closed__0_once, _init_l_BitVec_nil___closed__0);
+return v___x_1176_;
 }
 }
 }
@@ -3383,13 +3383,7 @@ return v_res_1184_;
 LEAN_EXPORT lean_object* l_BitVec_ofBoolListLE(lean_object* v_x_1185_){
 _start:
 {
-if (lean_obj_tag(v_x_1185_) == 0)
-{
-lean_object* v___x_1186_; 
-v___x_1186_ = lean_obj_once(&l_BitVec_nil___closed__0, &l_BitVec_nil___closed__0_once, _init_l_BitVec_nil___closed__0);
-return v___x_1186_;
-}
-else
+if (!lean_is_scalar(v_x_1185_))
 {
 lean_object* v_head_1187_; lean_object* v_tail_1188_; lean_object* v___x_1189_; uint8_t v___x_1190_; lean_object* v___x_1191_; 
 v_head_1187_ = lean_ctor_get(v_x_1185_, 0);
@@ -3399,6 +3393,12 @@ v___x_1190_ = lean_unbox(v_head_1187_);
 v___x_1191_ = l_BitVec_concat___redArg(v___x_1189_, v___x_1190_);
 lean_dec(v___x_1189_);
 return v___x_1191_;
+}
+else
+{
+lean_object* v___x_1186_; 
+v___x_1186_ = lean_obj_once(&l_BitVec_nil___closed__0, &l_BitVec_nil___closed__0_once, _init_l_BitVec_nil___closed__0);
+return v___x_1186_;
 }
 }
 }

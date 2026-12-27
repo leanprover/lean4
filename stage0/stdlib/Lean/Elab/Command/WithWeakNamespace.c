@@ -325,7 +325,7 @@ _start:
 {
 lean_object* v___x_67_; 
 v___x_67_ = l_Lean_Elab_Command_getScope___redArg(v_a_65_);
-if (lean_obj_tag(v___x_67_) == 0)
+if (lean_ptr_tag(v___x_67_) == 0)
 {
 lean_object* v_a_68_; lean_object* v_currNamespace_69_; lean_object* v___f_70_; lean_object* v___x_71_; lean_object* v___f_72_; lean_object* v___x_73_; lean_object* v_env_74_; lean_object* v_messages_75_; lean_object* v_scopes_76_; lean_object* v_usedQuotCtxts_77_; lean_object* v_nextMacroScope_78_; lean_object* v_maxRecDepth_79_; lean_object* v_ngen_80_; lean_object* v_auxDeclNGen_81_; lean_object* v_infoState_82_; lean_object* v_traceState_83_; lean_object* v_snapshotTasks_84_; lean_object* v_prevLinterStates_85_; lean_object* v_codeQualityEntryTasks_86_; lean_object* v___x_88_; uint8_t v_isShared_89_; uint8_t v_isSharedCheck_141_; 
 v_a_68_ = lean_ctor_get(v___x_67_, 0);
@@ -417,21 +417,21 @@ v_reusejp_91_:
 lean_object* v___x_93_; lean_object* v___x_94_; 
 v___x_93_ = lean_st_ref_put(v_a_65_, v___x_92_);
 v___x_94_ = l_Lean_Elab_Command_modifyScope___redArg(v___f_72_, v_a_65_);
-if (lean_obj_tag(v___x_94_) == 0)
+if (lean_ptr_tag(v___x_94_) == 0)
 {
 lean_object* v_r_95_; 
 lean_dec_ref_known(v___x_94_, 1);
 lean_inc(v_a_65_);
 lean_inc_ref(v_a_64_);
 v_r_95_ = lean_apply_3(v_m_63_, v_a_64_, v_a_65_, lean_box(0));
-if (lean_obj_tag(v_r_95_) == 0)
+if (lean_ptr_tag(v_r_95_) == 0)
 {
 lean_object* v_a_96_; lean_object* v___x_97_; 
 v_a_96_ = lean_ctor_get(v_r_95_, 0);
 lean_inc(v_a_96_);
 lean_dec_ref_known(v_r_95_, 1);
 v___x_97_ = l_Lean_Elab_Command_modifyScope___redArg(v___f_70_, v_a_65_);
-if (lean_obj_tag(v___x_97_) == 0)
+if (lean_ptr_tag(v___x_97_) == 0)
 {
 lean_object* v___x_99_; uint8_t v_isShared_100_; uint8_t v_isSharedCheck_104_; 
 v_isSharedCheck_104_ = !lean_is_exclusive(v___x_97_);
@@ -524,7 +524,7 @@ v_a_114_ = lean_ctor_get(v_r_95_, 0);
 lean_inc(v_a_114_);
 lean_dec_ref_known(v_r_95_, 1);
 v___x_115_ = l_Lean_Elab_Command_modifyScope___redArg(v___f_70_, v_a_65_);
-if (lean_obj_tag(v___x_115_) == 0)
+if (lean_ptr_tag(v___x_115_) == 0)
 {
 lean_object* v___x_117_; uint8_t v_isShared_118_; uint8_t v_isSharedCheck_122_; 
 v_isSharedCheck_122_ = !lean_is_exclusive(v___x_115_);

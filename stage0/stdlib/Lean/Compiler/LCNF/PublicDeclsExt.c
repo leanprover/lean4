@@ -67,11 +67,7 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_setDeclPublic(lean_object*, lean_o
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lean_Compiler_LCNF_mkOrderedDeclSetExt_spec__0(lean_object* v_newState_1_, lean_object* v_x_2_, lean_object* v_x_3_){
 _start:
 {
-if (lean_obj_tag(v_x_3_) == 0)
-{
-return v_x_2_;
-}
-else
+if (!lean_is_scalar(v_x_3_))
 {
 lean_object* v_head_4_; lean_object* v_tail_5_; lean_object* v___x_7_; uint8_t v_isShared_8_; uint8_t v_isSharedCheck_33_; 
 v_head_4_ = lean_ctor_get(v_x_3_, 0);
@@ -211,6 +207,10 @@ goto _start;
 }
 }
 }
+else
+{
+return v_x_2_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lean_Compiler_LCNF_mkOrderedDeclSetExt_spec__0___boxed(lean_object* v_newState_34_, lean_object* v_x_35_, lean_object* v_x_36_){
@@ -331,7 +331,6 @@ lean_dec_ref(v___x_93_);
 if (v_isModule_94_ == 0)
 {
 uint8_t v___x_95_; 
-lean_dec_ref(v_env_91_);
 v___x_95_ = 1;
 return v___x_95_;
 }
@@ -386,6 +385,7 @@ _start:
 uint8_t v_res_112_; lean_object* v_r_113_; 
 v_res_112_ = l_Lean_Compiler_LCNF_isDeclPublic(v_env_110_, v_declName_111_);
 lean_dec(v_declName_111_);
+lean_dec_ref(v_env_110_);
 v_r_113_ = lean_box(v_res_112_);
 return v_r_113_;
 }
@@ -447,7 +447,6 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_setDeclPublic(lean_object* v_env_1
 _start:
 {
 uint8_t v___x_129_; 
-lean_inc_ref(v_env_127_);
 v___x_129_ = l_Lean_Compiler_LCNF_isDeclPublic(v_env_127_, v_declName_128_);
 if (v___x_129_ == 0)
 {

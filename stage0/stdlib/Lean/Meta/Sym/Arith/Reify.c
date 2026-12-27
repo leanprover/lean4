@@ -1202,13 +1202,13 @@ goto v___jp_353_;
 }
 v___jp_353_:
 {
-if (lean_obj_tag(v_n_354_) == 9)
+if (lean_ptr_tag(v_n_354_) == 9)
 {
 lean_object* v_a_355_; 
 v_a_355_ = lean_ctor_get(v_n_354_, 0);
 lean_inc_ref(v_a_355_);
 lean_dec_ref_known(v_n_354_, 1);
-if (lean_obj_tag(v_a_355_) == 0)
+if (lean_ptr_tag(v_a_355_) == 0)
 {
 lean_object* v_val_356_; lean_object* v___x_358_; uint8_t v_isShared_359_; uint8_t v_isSharedCheck_365_; 
 lean_dec_ref(v_e_342_);
@@ -2248,13 +2248,13 @@ lean_dec_ref(v_inst_709_);
 lean_dec_ref(v_inst_708_);
 lean_dec(v_inst_707_);
 lean_dec(v_toTopVar_704_);
-if (lean_obj_tag(v_arg_727_) == 9)
+if (lean_ptr_tag(v_arg_727_) == 9)
 {
 lean_object* v_a_785_; 
 v_a_785_ = lean_ctor_get(v_arg_727_, 0);
 lean_inc_ref(v_a_785_);
 lean_dec_ref_known(v_arg_727_, 1);
-if (lean_obj_tag(v_a_785_) == 0)
+if (lean_ptr_tag(v_a_785_) == 0)
 {
 lean_object* v_val_786_; lean_object* v___x_788_; uint8_t v_isShared_789_; uint8_t v_isSharedCheck_796_; 
 lean_dec(v_asTopVar_715_);
@@ -2964,13 +2964,13 @@ lean_dec_ref(v_inst_972_);
 lean_dec_ref(v_inst_971_);
 lean_dec_ref(v_inst_970_);
 lean_dec(v_inst_969_);
-if (lean_obj_tag(v_arg_986_) == 9)
+if (lean_ptr_tag(v_arg_986_) == 9)
 {
 lean_object* v_a_1028_; 
 v_a_1028_ = lean_ctor_get(v_arg_986_, 0);
 lean_inc_ref(v_a_1028_);
 lean_dec_ref_known(v_arg_986_, 1);
-if (lean_obj_tag(v_a_1028_) == 0)
+if (lean_ptr_tag(v_a_1028_) == 0)
 {
 lean_object* v_val_1029_; lean_object* v___x_1031_; uint8_t v_isShared_1032_; uint8_t v_isSharedCheck_1038_; 
 lean_dec_ref(v_e_967_);
@@ -3686,13 +3686,13 @@ lean_dec_ref(v_inst_1215_);
 lean_dec_ref(v_inst_1214_);
 lean_dec(v_inst_1213_);
 lean_dec(v_toTopVar_1210_);
-if (lean_obj_tag(v_arg_1232_) == 9)
+if (lean_ptr_tag(v_arg_1232_) == 9)
 {
 lean_object* v_a_1275_; 
 v_a_1275_ = lean_ctor_get(v_arg_1232_, 0);
 lean_inc_ref(v_a_1275_);
 lean_dec_ref_known(v_arg_1232_, 1);
-if (lean_obj_tag(v_a_1275_) == 0)
+if (lean_ptr_tag(v_a_1275_) == 0)
 {
 lean_object* v_val_1276_; lean_object* v___x_1278_; uint8_t v_isShared_1279_; uint8_t v_isSharedCheck_1286_; 
 lean_dec(v_asTopVar_1221_);

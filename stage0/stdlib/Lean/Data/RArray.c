@@ -199,7 +199,7 @@ return v___x_64_;
 LEAN_EXPORT lean_object* l___private_Lean_Data_RArray_0__Lean_RArray_toExpr_go___redArg(lean_object* v_ty_65_, lean_object* v_f_66_, lean_object* v_leaf_67_, lean_object* v_branch_68_, lean_object* v_a_69_){
 _start:
 {
-if (lean_obj_tag(v_a_69_) == 0)
+if (lean_ptr_tag(v_a_69_) == 0)
 {
 lean_object* v_a_71_; lean_object* v___x_73_; uint8_t v_isShared_74_; uint8_t v_isSharedCheck_80_; 
 lean_dec_ref(v_branch_68_);
@@ -340,7 +340,7 @@ _start:
 lean_object* v___x_148_; 
 lean_inc_ref(v_ty_140_);
 v___x_148_ = l_Lean_Meta_getDecLevel(v_ty_140_, v_a_143_, v_a_144_, v_a_145_, v_a_146_);
-if (lean_obj_tag(v___x_148_) == 0)
+if (lean_ptr_tag(v___x_148_) == 0)
 {
 lean_object* v_a_149_; lean_object* v___x_150_; lean_object* v___x_151_; lean_object* v___x_152_; lean_object* v___x_153_; lean_object* v___x_154_; lean_object* v___x_155_; lean_object* v___x_156_; 
 v_a_149_ = lean_ctor_get(v___x_148_, 0);

@@ -23,7 +23,7 @@ LEAN_EXPORT lean_object* l_Lean_FindMVar_main(lean_object* v_p_1_, lean_object* 
 _start:
 {
 lean_object* v_d_5_; lean_object* v_b_6_; lean_object* v___y_7_; 
-switch(lean_obj_tag(v_x_2_))
+switch(lean_ptr_tag(v_x_2_))
 {
 case 11:
 {
@@ -103,7 +103,14 @@ return v___x_27_;
 }
 case 2:
 {
-if (lean_obj_tag(v_a_3_) == 0)
+if (!lean_is_scalar(v_a_3_))
+{
+lean_dec_ref_known(v_x_2_, 1);
+lean_dec_ref(v_p_1_);
+lean_inc_ref(v_a_3_);
+return v_a_3_;
+}
+else
 {
 lean_object* v_mvarId_28_; lean_object* v___x_29_; uint8_t v___x_30_; 
 v_mvarId_28_ = lean_ctor_get(v_x_2_, 0);
@@ -123,13 +130,6 @@ v___x_31_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_31_, 0, v_mvarId_28_);
 return v___x_31_;
 }
-}
-else
-{
-lean_dec_ref_known(v_x_2_, 1);
-lean_dec_ref(v_p_1_);
-lean_inc_ref(v_a_3_);
-return v_a_3_;
 }
 }
 default: 
@@ -154,7 +154,14 @@ return v___x_9_;
 LEAN_EXPORT lean_object* l_Lean_FindMVar_visit(lean_object* v_p_32_, lean_object* v_e_33_, lean_object* v_s_34_){
 _start:
 {
-if (lean_obj_tag(v_s_34_) == 0)
+if (!lean_is_scalar(v_s_34_))
+{
+lean_dec_ref(v_e_33_);
+lean_dec_ref(v_p_32_);
+lean_inc_ref(v_s_34_);
+return v_s_34_;
+}
+else
 {
 uint8_t v___x_35_; 
 v___x_35_ = l_Lean_Expr_hasExprMVar(v_e_33_);
@@ -170,13 +177,6 @@ lean_object* v___x_36_;
 v___x_36_ = l_Lean_FindMVar_main(v_p_32_, v_e_33_, v_s_34_);
 return v___x_36_;
 }
-}
-else
-{
-lean_dec_ref(v_e_33_);
-lean_dec_ref(v_p_32_);
-lean_inc_ref(v_s_34_);
-return v_s_34_;
 }
 }
 }

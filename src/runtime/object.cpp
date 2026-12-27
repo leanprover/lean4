@@ -378,12 +378,20 @@ extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #endif
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+#define LEAN_NOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define LEAN_NOINLINE __declspec(noinline)
+#else
+#define LEAN_NOINLINE
+#endif
+
 static void deactivate_task(lean_task_object * t);
 static void deactivate_promise(lean_promise_object * t);
 
 /* The deletion worklist is passed by value and returned rather than by reference so that it can
    live in a register across the constructor loop, which is by far the hottest deletion path. */
-static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
+static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     switch (tag) {
     case LeanClosure: {
         object ** it  = lean_closure_arg_cptr(o);
@@ -430,27 +438,51 @@ static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     return todo;
 }
 
-static object * lean_del_core(object * o, object * todo) {
-    uint8 tag = lean_ptr_tag(o);
-    if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-        object ** fields = lean_ctor_obj_cptr(o);
-        unsigned n = lean_ctor_num_objs(o);
-        // Keep the common two-field case separate to avoid the loop exit check.
-        if (n == 2) {
-            dec(fields[0], todo);
-            dec(fields[1], todo);
-        } else if (n > 2) {
-            dec(fields[0], todo);
-            dec(fields[1], todo);
-            for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
-        } else if (n == 1) {
-            dec(fields[0], todo);
-        }
-        lean_free_small_object(o);
-        return todo;
-    } else {
-        return lean_del_core_other(o, tag, todo);
+static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo) {
+    object ** fields = lean_ctor_obj_cptr(o);
+    unsigned n = lean_ctor_num_objs(o);
+    // Keep the common two-field case separate to avoid the loop exit check.
+    if (n == 2) {
+        dec(fields[0], todo);
+        dec(fields[1], todo);
+    } else if (n > 2) {
+        dec(fields[0], todo);
+        dec(fields[1], todo);
+        for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
+    } else if (n == 1) {
+        dec(fields[0], todo);
     }
+    return todo;
+}
+
+LEAN_NOINLINE
+static void lean_del_worklist(object * todo) {
+    do {
+        object * o = pop_back(todo);
+        uint8 tag = lean_ptr_tag(o);
+        if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
+            todo = lean_dec_ctor_fields(o, todo);
+            // set_next may have overwritten the size needed by lean_free_ctor.
+            lean_free_small_object(o);
+        } else {
+            todo = lean_del_core_other(o, tag, todo);
+        }
+    } while (todo != nullptr);
+}
+
+// Free the root here so the single-object case can tail-call the allocator
+// without saving the worklist across the call.
+LEAN_NOINLINE
+static void lean_del_ctor_and_children(object * o, object * todo) {
+    lean_free_ctor(o);
+    lean_del_worklist(todo);
+}
+
+LEAN_NOINLINE
+static void lean_del_other_root(object * o) {
+    object * todo = lean_del_core_other(o, lean_ptr_tag(o), nullptr);
+    if (todo != nullptr)
+        lean_del_worklist(todo);
 }
 
 // sync with tests/verif/Verif/runtime/RC.lean (`incRefHugeN`)
@@ -485,13 +517,12 @@ extern "C" LEAN_EXPORT void lean_dec_ref_cold(lean_object * o) {
         if (std::atomic_fetch_add_explicit(lean_get_rc_mt_addr(o), 1, std::memory_order_acq_rel) != -1)
             return;
     }
-    object * todo = nullptr;
-    while (true) {
-        todo = lean_del_core(o, todo);
-        if (todo == nullptr)
-            return;
-        o = pop_back(todo);
-    }
+    if (LEAN_UNLIKELY(!lean_is_ctor(o)))
+        return lean_del_other_root(o);
+    object * todo = lean_dec_ctor_fields(o, nullptr);
+    if (LEAN_LIKELY(todo == nullptr))
+        return lean_free_ctor(o);
+    lean_del_ctor_and_children(o, todo);
 }
 
 
@@ -649,14 +680,6 @@ static bool freeze_rc(object * o) {
     }
 }
 
-#if defined(__GNUC__) || defined(__clang__)
-#define LEAN_MARK_NOINLINE __attribute__((noinline))
-#elif defined(_MSC_VER)
-#define LEAN_MARK_NOINLINE __declspec(noinline)
-#else
-#define LEAN_MARK_NOINLINE
-#endif
-
 // Whether `o` can hold child object pointers to traverse. Reads only the 8-byte object header
 // already touched when updating `m_rc`, so leaves (`LeanString`, `LeanScalarArray`, 0-object
 // constructors) are marked in place without entering the worklist.
@@ -695,7 +718,7 @@ static inline bool mark_persistent_rc_and_has_children(object * o) {
 // Outlined from the exported entry points so early exits on scalars, already-marked objects, and
 // leaves avoid setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
 template<bool SHARED>
-LEAN_MARK_NOINLINE
+LEAN_NOINLINE
 static void mark_persistent_core(object * cur) {
     buffer<object*> todo;
     while (true) {
@@ -821,7 +844,7 @@ static inline bool mark_mt_rc_and_has_children(object * o) {
 
 // Outlined from `lean_mark_mt` so early exits on scalars, already-shared objects, and leaves avoid
 // setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
-LEAN_MARK_NOINLINE
+LEAN_NOINLINE
 static void mark_mt_core(object * cur) {
     buffer<object*> todo;
     while (true) {
@@ -1969,14 +1992,21 @@ static inline bool mem_eq_ends(char const * p1, char const * p2, size_t sz) {
     return ((a1 ^ a2) | (b1 ^ b2)) == 0;
 }
 
-// Inline short-string comparison (`sz <= 16`) to avoid `memcmp` call overhead in string equality
-// and `lean_name_eq` (which inlines `lean_string_eq_cold`).
+// Use fixed-size comparisons to avoid a call to `memcmp` for short strings.
 static inline bool string_bytes_eq_short(char const * p1, char const * p2, size_t sz) {
     lean_assert(sz <= 16);
     if (sz >= 8) return mem_eq_ends<uint64_t>(p1, p2, sz);
     if (sz >= 4) return mem_eq_ends<uint32_t>(p1, p2, sz);
     if (sz >= 2) return mem_eq_ends<uint16_t>(p1, p2, sz);
     return sz == 0 || p1[0] == p2[0];
+}
+
+static inline bool string_bytes_eq_medium(char const * p1, char const * p2, size_t sz) {
+    lean_assert(16 < sz && sz <= 32);
+    // The two blocks may overlap. Compare both so the compiler can combine the results.
+    bool first = std::memcmp(p1, p2, 16) == 0;
+    bool last = std::memcmp(p1 + (sz - 16), p2 + (sz - 16), 16) == 0;
+    return first && last;
 }
 
 extern "C" LEAN_EXPORT bool lean_string_eq_cold(b_lean_obj_arg s1, b_lean_obj_arg s2) {
@@ -2663,23 +2693,40 @@ extern "C" LEAN_EXPORT object * lean_array_push(obj_arg a, obj_arg v) {
 // =======================================
 // Name primitives
 
-extern "C" LEAN_EXPORT uint8 lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) {
-    if (n1 == n2)
-        return true;
-    if (lean_is_scalar(n1) != lean_is_scalar(n2) || lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
-        return false;
+// Specialize for string components up to 32 bytes so the loop can run without calls.
+// When a numeral or longer string needs comparison, name_eq_loop<false> handles
+// that component and all remaining prefixes.
+template<bool specializeShortStrings>
+static uint8 name_eq_loop(b_lean_obj_arg n1, b_lean_obj_arg n2) {
     while (true) {
         lean_assert(!lean_is_scalar(n1));
         lean_assert(!lean_is_scalar(n2));
         lean_assert(n1 && n2);
         if (lean_ptr_tag(n1) != lean_ptr_tag(n2))
             return false;
-        if (lean_ptr_tag(n1) == 1) {
-            if (!lean_string_eq(lean_ctor_get(n1, 1), lean_ctor_get(n2, 1)))
+        object * x = lean_ctor_get(n1, 1);
+        object * y = lean_ctor_get(n2, 1);
+        if (x != y) {
+            if constexpr (specializeShortStrings) {
+                if (lean_ptr_tag(n1) != 1)
+                    return name_eq_loop<false>(n1, n2);
+                size_t n = lean_string_size(x); // Includes the trailing zero.
+                if (n != lean_string_size(y))
+                    return false;
+                char const * a = lean_string_cstr(x);
+                char const * b = lean_string_cstr(y);
+                if (n <= 16) {
+                    if (!string_bytes_eq_short(a, b, n))
+                        return false;
+                } else if (n <= 32) {
+                    if (!string_bytes_eq_medium(a, b, n))
+                        return false;
+                } else {
+                    return name_eq_loop<false>(n1, n2);
+                }
+            } else if (!(lean_ptr_tag(n1) == 1 ? lean_string_eq(x, y) : lean_nat_eq(x, y))) {
                 return false;
-        } else {
-            if (!lean_nat_eq(lean_ctor_get(n1, 1), lean_ctor_get(n2, 1)))
-                return false;
+            }
         }
         n1 = lean_ctor_get(n1, 0);
         n2 = lean_ctor_get(n2, 0);
@@ -2687,12 +2734,11 @@ extern "C" LEAN_EXPORT uint8 lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) 
             return true;
         if (lean_is_scalar(n1) != lean_is_scalar(n2))
             return false;
-        /*
-        // The `return false` in the following `if` is seldom reached.
-        if (lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
-            return false;
-        */
     }
+}
+
+extern "C" LEAN_EXPORT uint8 lean_name_eq_cold(b_lean_obj_arg n1, b_lean_obj_arg n2) {
+    return name_eq_loop<true>(n1, n2);
 }
 
 // =======================================

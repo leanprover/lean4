@@ -415,16 +415,16 @@ goto v_reusejp_108_;
 }
 v_reusejp_108_:
 {
-lean_object* v___x_110_; lean_object* v___x_111_; lean_object* v___x_1774__overap_112_; lean_object* v___x_113_; 
+lean_object* v___x_110_; lean_object* v___x_111_; lean_object* v___x_1364__overap_112_; lean_object* v___x_113_; 
 v___x_110_ = lean_box(0);
 v___x_111_ = l_instInhabitedOfMonad___redArg(v___x_109_, v___x_110_);
-v___x_1774__overap_112_ = lean_panic_fn_borrowed(v___x_111_, v_msg_55_);
+v___x_1364__overap_112_ = lean_panic_fn_borrowed(v___x_111_, v_msg_55_);
 lean_dec(v___x_111_);
 lean_inc(v___y_59_);
 lean_inc_ref(v___y_58_);
 lean_inc(v___y_57_);
 lean_inc_ref(v___y_56_);
-v___x_113_ = lean_apply_5(v___x_1774__overap_112_, v___y_56_, v___y_57_, v___y_58_, v___y_59_, lean_box(0));
+v___x_113_ = lean_apply_5(v___x_1364__overap_112_, v___y_56_, v___y_57_, v___y_58_, v___y_59_, lean_box(0));
 return v___x_113_;
 }
 }
@@ -488,8 +488,8 @@ v_env_163_ = lean_ctor_get(v___x_162_, 0);
 lean_inc_ref(v_env_163_);
 lean_dec(v___x_162_);
 v___x_164_ = 0;
-lean_inc(v_constName_148_);
 v___x_165_ = l_Lean_Environment_findAsync_x3f(v_env_163_, v_constName_148_, v___x_164_);
+lean_dec_ref(v_env_163_);
 if (lean_obj_tag(v___x_165_) == 1)
 {
 lean_object* v_val_166_; uint8_t v_kind_167_; 
@@ -501,7 +501,7 @@ if (v_kind_167_ == 6)
 {
 lean_object* v___x_168_; 
 v___x_168_ = l_Lean_AsyncConstantInfo_toConstantInfo(v_val_166_);
-if (lean_obj_tag(v___x_168_) == 6)
+if (lean_ptr_tag(v___x_168_) == 6)
 {
 lean_object* v_val_169_; lean_object* v___x_171_; uint8_t v_isShared_172_; uint8_t v_isSharedCheck_176_; 
 lean_dec(v_constName_148_);
@@ -550,7 +550,7 @@ lean_object* v___x_177_; lean_object* v___x_178_;
 lean_dec_ref(v___x_168_);
 v___x_177_ = lean_obj_once(&l_Lean_getConstInfoCtor___at___00Lean_Meta_compatibleCtors_spec__0___closed__7, &l_Lean_getConstInfoCtor___at___00Lean_Meta_compatibleCtors_spec__0___closed__7_once, _init_l_Lean_getConstInfoCtor___at___00Lean_Meta_compatibleCtors_spec__0___closed__7);
 v___x_178_ = l_panic___at___00Lean_getConstInfoCtor___at___00Lean_Meta_compatibleCtors_spec__0_spec__1(v___x_177_, v___y_149_, v___y_150_, v___y_151_, v___y_152_);
-if (lean_obj_tag(v___x_178_) == 0)
+if (lean_ptr_tag(v___x_178_) == 0)
 {
 lean_object* v_a_179_; lean_object* v___x_181_; uint8_t v_isShared_182_; uint8_t v_isSharedCheck_187_; 
 v_a_179_ = lean_ctor_get(v___x_178_, 0);
@@ -571,12 +571,7 @@ goto v_resetjp_180_;
 }
 v_resetjp_180_:
 {
-if (lean_obj_tag(v_a_179_) == 0)
-{
-lean_del_object(v___x_181_);
-goto v___jp_154_;
-}
-else
+if (!lean_is_scalar(v_a_179_))
 {
 lean_object* v_val_183_; lean_object* v___x_185_; 
 lean_dec(v_constName_148_);
@@ -601,6 +596,11 @@ v_reusejp_184_:
 {
 return v___x_185_;
 }
+}
+else
+{
+lean_del_object(v___x_181_);
+goto v___jp_154_;
 }
 }
 }
@@ -694,14 +694,14 @@ _start:
 {
 lean_object* v___x_210_; 
 v___x_210_ = l_Lean_getConstInfoCtor___at___00Lean_Meta_compatibleCtors_spec__0(v_ctorName_u2081_203_, v_a_205_, v_a_206_, v_a_207_, v_a_208_);
-if (lean_obj_tag(v___x_210_) == 0)
+if (lean_ptr_tag(v___x_210_) == 0)
 {
 lean_object* v_a_211_; lean_object* v___x_212_; 
 v_a_211_ = lean_ctor_get(v___x_210_, 0);
 lean_inc(v_a_211_);
 lean_dec_ref_known(v___x_210_, 1);
 v___x_212_ = l_Lean_getConstInfoCtor___at___00Lean_Meta_compatibleCtors_spec__0(v_ctorName_u2082_204_, v_a_205_, v_a_206_, v_a_207_, v_a_208_);
-if (lean_obj_tag(v___x_212_) == 0)
+if (lean_ptr_tag(v___x_212_) == 0)
 {
 lean_object* v_a_213_; lean_object* v___x_215_; uint8_t v_isShared_216_; uint8_t v_isSharedCheck_254_; 
 v_a_213_ = lean_ctor_get(v___x_212_, 0);
@@ -770,7 +770,7 @@ lean_inc_ref(v_type_226_);
 lean_dec_ref(v_toConstantVal_217_);
 v___x_227_ = 0;
 v___x_228_ = l_Lean_Meta_forallMetaTelescope(v_type_226_, v___x_227_, v_a_205_, v_a_206_, v_a_207_, v_a_208_);
-if (lean_obj_tag(v___x_228_) == 0)
+if (lean_ptr_tag(v___x_228_) == 0)
 {
 lean_object* v_a_229_; lean_object* v_snd_230_; lean_object* v_snd_231_; lean_object* v_type_232_; lean_object* v___x_233_; 
 v_a_229_ = lean_ctor_get(v___x_228_, 0);
@@ -786,7 +786,7 @@ v_type_232_ = lean_ctor_get(v_toConstantVal_219_, 2);
 lean_inc_ref(v_type_232_);
 lean_dec_ref(v_toConstantVal_219_);
 v___x_233_ = l_Lean_Meta_forallMetaTelescope(v_type_232_, v___x_227_, v_a_205_, v_a_206_, v_a_207_, v_a_208_);
-if (lean_obj_tag(v___x_233_) == 0)
+if (lean_ptr_tag(v___x_233_) == 0)
 {
 lean_object* v_a_234_; lean_object* v_snd_235_; lean_object* v_snd_236_; lean_object* v___x_237_; 
 v_a_234_ = lean_ctor_get(v___x_233_, 0);

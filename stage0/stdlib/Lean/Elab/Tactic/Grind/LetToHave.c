@@ -221,12 +221,12 @@ _start:
 {
 lean_object* v___x_62_; 
 v___x_62_ = l_Lean_Elab_Tactic_Grind_ensureSym___redArg(v___y_53_, v___y_57_, v___y_58_, v___y_59_, v___y_60_);
-if (lean_obj_tag(v___x_62_) == 0)
+if (lean_ptr_tag(v___x_62_) == 0)
 {
 lean_object* v___x_63_; 
 lean_dec_ref_known(v___x_62_, 1);
 v___x_63_ = l_Lean_Elab_Tactic_Grind_getMainGoal___redArg(v___y_54_, v___y_57_, v___y_58_, v___y_59_, v___y_60_);
-if (lean_obj_tag(v___x_63_) == 0)
+if (lean_ptr_tag(v___x_63_) == 0)
 {
 lean_object* v_a_64_; lean_object* v_toGoalState_65_; lean_object* v_mvarId_66_; lean_object* v___x_68_; uint8_t v_isShared_69_; uint8_t v_isSharedCheck_129_; 
 v_a_64_ = lean_ctor_get(v___x_63_, 0);
@@ -255,7 +255,7 @@ v_resetjp_67_:
 lean_object* v___x_70_; 
 lean_inc(v_mvarId_66_);
 v___x_70_ = l_Lean_MVarId_getType(v_mvarId_66_, v___y_57_, v___y_58_, v___y_59_, v___y_60_);
-if (lean_obj_tag(v___x_70_) == 0)
+if (lean_ptr_tag(v___x_70_) == 0)
 {
 lean_object* v_a_71_; lean_object* v___x_72_; lean_object* v___x_73_; 
 v_a_71_ = lean_ctor_get(v___x_70_, 0);
@@ -264,7 +264,7 @@ lean_dec_ref_known(v___x_70_, 1);
 v___x_72_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_instantiateMVarsS___boxed), 8, 1);
 lean_closure_set(v___x_72_, 0, v_a_71_);
 v___x_73_ = l_Lean_Elab_Tactic_Grind_liftSymM___redArg(v___x_72_, v___y_53_, v___y_54_, v___y_57_, v___y_58_, v___y_59_, v___y_60_);
-if (lean_obj_tag(v___x_73_) == 0)
+if (lean_ptr_tag(v___x_73_) == 0)
 {
 lean_object* v_a_74_; lean_object* v___x_75_; lean_object* v___x_76_; 
 v_a_74_ = lean_ctor_get(v___x_73_, 0);
@@ -273,7 +273,7 @@ lean_dec_ref_known(v___x_73_, 1);
 v___x_75_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_letToHave___boxed), 8, 1);
 lean_closure_set(v___x_75_, 0, v_a_74_);
 v___x_76_ = l_Lean_Elab_Tactic_Grind_liftSymM___redArg(v___x_75_, v___y_53_, v___y_54_, v___y_57_, v___y_58_, v___y_59_, v___y_60_);
-if (lean_obj_tag(v___x_76_) == 0)
+if (lean_ptr_tag(v___x_76_) == 0)
 {
 lean_object* v_a_77_; lean_object* v___y_79_; lean_object* v___y_80_; lean_object* v___y_81_; lean_object* v___y_82_; lean_object* v___y_83_; size_t v___x_100_; size_t v___x_101_; uint8_t v___x_102_; 
 v_a_77_ = lean_ctor_get(v___x_76_, 0);
@@ -307,7 +307,7 @@ v___jp_78_:
 {
 lean_object* v___x_84_; 
 v___x_84_ = l_Lean_MVarId_replaceTargetDefEq(v_mvarId_66_, v_a_77_, v___y_80_, v___y_81_, v___y_82_, v___y_83_);
-if (lean_obj_tag(v___x_84_) == 0)
+if (lean_ptr_tag(v___x_84_) == 0)
 {
 lean_object* v_a_85_; lean_object* v___x_87_; 
 v_a_85_ = lean_ctor_get(v___x_84_, 0);

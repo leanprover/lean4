@@ -215,13 +215,7 @@ return v_intZero_2_;
 LEAN_EXPORT uint64_t l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash(lean_object* v_t_3_){
 _start:
 {
-if (lean_obj_tag(v_t_3_) == 0)
-{
-uint64_t v___x_4_; 
-v___x_4_ = 0ULL;
-return v___x_4_;
-}
-else
+if (!lean_is_scalar(v_t_3_))
 {
 lean_object* v_k_5_; lean_object* v_v_6_; lean_object* v_p_7_; uint64_t v___x_8_; uint64_t v___y_10_; lean_object* v_intZero_16_; uint8_t v_isNeg_17_; 
 v_k_5_ = lean_ctor_get(v_t_3_, 0);
@@ -269,6 +263,12 @@ v___x_14_ = l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash(v_p_7_);
 v___x_15_ = lean_uint64_mix_hash(v___x_13_, v___x_14_);
 return v___x_15_;
 }
+}
+else
+{
+uint64_t v___x_4_; 
+v___x_4_ = 0ULL;
+return v___x_4_;
 }
 }
 }
@@ -426,7 +426,7 @@ return v_res_94_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_RingIneqCnstrProof_ctorElim___redArg(lean_object* v_t_95_, lean_object* v_k_96_){
 _start:
 {
-if (lean_obj_tag(v_t_95_) == 2)
+if (lean_ptr_tag(v_t_95_) == 2)
 {
 lean_object* v_c_97_; lean_object* v_val_98_; lean_object* v_x_99_; lean_object* v_n_100_; lean_object* v___x_101_; 
 v_c_97_ = lean_ctor_get(v_t_95_, 0);
@@ -541,7 +541,7 @@ return v_res_145_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_RingEqCnstrProof_ctorElim___redArg(lean_object* v_t_146_, lean_object* v_k_147_){
 _start:
 {
-switch(lean_obj_tag(v_t_146_))
+switch(lean_ptr_tag(v_t_146_))
 {
 case 0:
 {
@@ -670,7 +670,7 @@ return v_res_199_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_RingDiseqCnstrProof_ctorElim___redArg(lean_object* v_t_200_, lean_object* v_k_201_){
 _start:
 {
-if (lean_obj_tag(v_t_200_) == 0)
+if (lean_ptr_tag(v_t_200_) == 0)
 {
 lean_object* v_a_202_; lean_object* v_b_203_; lean_object* v_ra_204_; lean_object* v_rb_205_; lean_object* v___x_206_; 
 v_a_202_ = lean_ctor_get(v_t_200_, 0);
@@ -771,7 +771,7 @@ return v_res_243_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_EqCnstrProof_ctorElim___redArg(lean_object* v_t_244_, lean_object* v_k_245_){
 _start:
 {
-switch(lean_obj_tag(v_t_244_))
+switch(lean_ptr_tag(v_t_244_))
 {
 case 0:
 {

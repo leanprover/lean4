@@ -26,7 +26,7 @@ lean_object* v_ref_12_; lean_object* v___x_13_; lean_object* v___x_14_;
 v_ref_12_ = lean_ctor_get(v_a_9_, 2);
 v___x_13_ = lean_unsigned_to_nat(10000u);
 v___x_14_ = l_Lean_Meta_Grind_Action_mkFinish(v___x_13_);
-if (lean_obj_tag(v___x_14_) == 0)
+if (lean_ptr_tag(v___x_14_) == 0)
 {
 lean_object* v_a_15_; lean_object* v___x_16_; 
 v_a_15_ = lean_ctor_get(v___x_14_, 0);
@@ -34,7 +34,7 @@ lean_inc(v_a_15_);
 lean_dec_ref_known(v___x_14_, 1);
 lean_inc_ref(v_goal_1_);
 v___x_16_ = l_Lean_Meta_Grind_Action_run(v_goal_1_, v_a_15_, v_a_2_, v_a_3_, v_a_4_, v_a_5_, v_a_6_, v_a_7_, v_a_8_, v_a_9_, v_a_10_);
-if (lean_obj_tag(v___x_16_) == 0)
+if (lean_ptr_tag(v___x_16_) == 0)
 {
 lean_object* v_a_17_; lean_object* v___x_19_; uint8_t v_isShared_20_; uint8_t v_isSharedCheck_43_; 
 v_a_17_ = lean_ctor_get(v___x_16_, 0);

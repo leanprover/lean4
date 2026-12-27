@@ -422,21 +422,7 @@ _start:
 lean_object* v_it_u2082_190_; 
 v_it_u2082_190_ = lean_ctor_get(v_it_189_, 1);
 lean_inc(v_it_u2082_190_);
-if (lean_obj_tag(v_it_u2082_190_) == 0)
-{
-lean_object* v_it_u2081_191_; lean_object* v___f_192_; lean_object* v___x_193_; lean_object* v___x_194_; 
-lean_dec(v_inst_188_);
-v_it_u2081_191_ = lean_ctor_get(v_it_189_, 0);
-lean_inc(v_it_u2081_191_);
-lean_dec_ref(v_it_189_);
-v___f_192_ = lean_alloc_closure((void*)(l_Std_Iterators_Types_Flatten_instIterator___redArg___lam__0), 3, 2);
-lean_closure_set(v___f_192_, 0, v_toPure_185_);
-lean_closure_set(v___f_192_, 1, v_it_u2082_190_);
-v___x_193_ = lean_apply_1(v_inst_186_, v_it_u2081_191_);
-v___x_194_ = lean_apply_4(v_toBind_187_, lean_box(0), lean_box(0), v___x_193_, v___f_192_);
-return v___x_194_;
-}
-else
+if (!lean_is_scalar(v_it_u2082_190_))
 {
 lean_object* v_it_u2081_195_; lean_object* v_val_196_; lean_object* v___f_197_; lean_object* v___x_198_; lean_object* v___x_199_; 
 lean_dec(v_inst_186_);
@@ -452,6 +438,20 @@ lean_closure_set(v___f_197_, 1, v_toPure_185_);
 v___x_198_ = lean_apply_1(v_inst_188_, v_val_196_);
 v___x_199_ = lean_apply_4(v_toBind_187_, lean_box(0), lean_box(0), v___x_198_, v___f_197_);
 return v___x_199_;
+}
+else
+{
+lean_object* v_it_u2081_191_; lean_object* v___f_192_; lean_object* v___x_193_; lean_object* v___x_194_; 
+lean_dec(v_inst_188_);
+v_it_u2081_191_ = lean_ctor_get(v_it_189_, 0);
+lean_inc(v_it_u2081_191_);
+lean_dec_ref(v_it_189_);
+v___f_192_ = lean_alloc_closure((void*)(l_Std_Iterators_Types_Flatten_instIterator___redArg___lam__0), 3, 2);
+lean_closure_set(v___f_192_, 0, v_toPure_185_);
+lean_closure_set(v___f_192_, 1, v_it_u2082_190_);
+v___x_193_ = lean_apply_1(v_inst_186_, v_it_u2081_191_);
+v___x_194_ = lean_apply_4(v_toBind_187_, lean_box(0), lean_box(0), v___x_193_, v___f_192_);
+return v___x_194_;
 }
 }
 }
@@ -556,7 +556,7 @@ return v_res_262_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Flatten_instIteratorLoop___redArg___lam__0(lean_object* v_toPure_263_, lean_object* v_recur_264_, lean_object* v_it_265_, lean_object* v_____do__lift_266_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_266_) == 0)
+if (lean_ptr_tag(v_____do__lift_266_) == 0)
 {
 lean_object* v_a_267_; lean_object* v___x_268_; 
 lean_dec_ref(v_it_265_);
@@ -647,19 +647,7 @@ lean_closure_set(v___f_301_, 1, v_recur_295_);
 lean_closure_set(v___f_301_, 2, v___y_287_);
 lean_closure_set(v___f_301_, 3, v_acc_293_);
 lean_closure_set(v___f_301_, 4, v_toBind_288_);
-if (lean_obj_tag(v_it_u2082_300_) == 0)
-{
-lean_object* v___f_302_; lean_object* v___x_303_; lean_object* v___x_304_; lean_object* v___x_305_; 
-lean_dec(v_inst_291_);
-v___f_302_ = lean_alloc_closure((void*)(l_Std_Iterators_Types_Flatten_instIterator___redArg___lam__0), 3, 2);
-lean_closure_set(v___f_302_, 0, v_toPure_298_);
-lean_closure_set(v___f_302_, 1, v_it_u2082_300_);
-v___x_303_ = lean_apply_1(v_inst_289_, v_it_u2081_299_);
-v___x_304_ = lean_apply_4(v_toBind_297_, lean_box(0), lean_box(0), v___x_303_, v___f_302_);
-v___x_305_ = lean_apply_4(v_lift_290_, lean_box(0), lean_box(0), v___f_301_, v___x_304_);
-return v___x_305_;
-}
-else
+if (!lean_is_scalar(v_it_u2082_300_))
 {
 lean_object* v_val_306_; lean_object* v___f_307_; lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v___x_310_; 
 lean_dec(v_inst_289_);
@@ -673,6 +661,18 @@ v___x_308_ = lean_apply_1(v_inst_291_, v_val_306_);
 v___x_309_ = lean_apply_4(v_toBind_297_, lean_box(0), lean_box(0), v___x_308_, v___f_307_);
 v___x_310_ = lean_apply_4(v_lift_290_, lean_box(0), lean_box(0), v___f_301_, v___x_309_);
 return v___x_310_;
+}
+else
+{
+lean_object* v___f_302_; lean_object* v___x_303_; lean_object* v___x_304_; lean_object* v___x_305_; 
+lean_dec(v_inst_291_);
+v___f_302_ = lean_alloc_closure((void*)(l_Std_Iterators_Types_Flatten_instIterator___redArg___lam__0), 3, 2);
+lean_closure_set(v___f_302_, 0, v_toPure_298_);
+lean_closure_set(v___f_302_, 1, v_it_u2082_300_);
+v___x_303_ = lean_apply_1(v_inst_289_, v_it_u2081_299_);
+v___x_304_ = lean_apply_4(v_toBind_297_, lean_box(0), lean_box(0), v___x_303_, v___f_302_);
+v___x_305_ = lean_apply_4(v_lift_290_, lean_box(0), lean_box(0), v___f_301_, v___x_304_);
+return v___x_305_;
 }
 }
 }

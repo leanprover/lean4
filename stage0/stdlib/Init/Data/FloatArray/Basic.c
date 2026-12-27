@@ -831,7 +831,7 @@ return v___x_280_;
 LEAN_EXPORT lean_object* l___private_Init_Data_FloatArray_Basic_0__FloatArray_forInUnsafe_loop___redArg___lam__0(lean_object* v_toPure_281_, size_t v_i_282_, lean_object* v_inst_283_, lean_object* v_as_284_, lean_object* v_f_285_, size_t v_sz_286_, lean_object* v_____do__lift_287_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_287_) == 0)
+if (lean_ptr_tag(v_____do__lift_287_) == 0)
 {
 lean_object* v_a_288_; lean_object* v___x_289_; 
 lean_dec(v_f_285_);
@@ -971,7 +971,7 @@ return v___x_366_;
 LEAN_EXPORT lean_object* l___private_Init_Data_FloatArray_Basic_0__FloatArray_forIn_loop___redArg___lam__0(lean_object* v_toPure_367_, lean_object* v_inst_368_, lean_object* v_as_369_, lean_object* v_f_370_, lean_object* v_n_371_, lean_object* v_____do__lift_372_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_372_) == 0)
+if (lean_ptr_tag(v_____do__lift_372_) == 0)
 {
 lean_object* v_a_373_; lean_object* v___x_374_; 
 lean_dec(v_f_370_);
@@ -1401,10 +1401,10 @@ return v___x_611_;
 LEAN_EXPORT lean_object* l_FloatArray_foldl___redArg___lam__0___boxed(lean_object* v_f_612_, lean_object* v_x1_613_, lean_object* v_x2_614_){
 _start:
 {
-double v_x2_187__boxed_615_; lean_object* v_res_616_; 
-v_x2_187__boxed_615_ = lean_unbox_float(v_x2_614_);
+double v_x2_91__boxed_615_; lean_object* v_res_616_; 
+v_x2_91__boxed_615_ = lean_unbox_float(v_x2_614_);
 lean_dec_ref(v_x2_614_);
-v_res_616_ = l_FloatArray_foldl___redArg___lam__0(v_f_612_, v_x1_613_, v_x2_187__boxed_615_);
+v_res_616_ = l_FloatArray_foldl___redArg___lam__0(v_f_612_, v_x1_613_, v_x2_91__boxed_615_);
 return v_res_616_;
 }
 }
@@ -1529,11 +1529,7 @@ return v_res_683_;
 LEAN_EXPORT lean_object* l___private_Init_Data_FloatArray_Basic_0__List_toFloatArray_loop(lean_object* v_x_684_, lean_object* v_x_685_){
 _start:
 {
-if (lean_obj_tag(v_x_684_) == 0)
-{
-return v_x_685_;
-}
-else
+if (!lean_is_scalar(v_x_684_))
 {
 lean_object* v_head_686_; lean_object* v_tail_687_; double v___x_688_; lean_object* v___x_689_; 
 v_head_686_ = lean_ctor_get(v_x_684_, 0);
@@ -1543,6 +1539,10 @@ v___x_689_ = lean_float_array_push(v_x_685_, v___x_688_);
 v_x_684_ = v_tail_687_;
 v_x_685_ = v___x_689_;
 goto _start;
+}
+else
+{
+return v_x_685_;
 }
 }
 }

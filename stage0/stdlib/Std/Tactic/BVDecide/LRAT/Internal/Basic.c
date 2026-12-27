@@ -103,18 +103,18 @@ if (v___x_32_ == 0)
 {
 lean_object* v___x_33_; 
 v___x_33_ = lean_array_uget_borrowed(v_as_23_, v_i_24_);
-if (lean_obj_tag(v___x_33_) == 0)
-{
-v___y_28_ = v_b_26_;
-goto v___jp_27_;
-}
-else
+if (!lean_is_scalar(v___x_33_))
 {
 lean_object* v_val_34_; lean_object* v___x_35_; 
 v_val_34_ = lean_ctor_get(v___x_33_, 0);
 lean_inc(v_val_34_);
 v___x_35_ = lean_array_push(v_b_26_, v_val_34_);
 v___y_28_ = v___x_35_;
+goto v___jp_27_;
+}
+else
+{
+v___y_28_ = v_b_26_;
 goto v___jp_27_;
 }
 }
@@ -272,16 +272,7 @@ else
 {
 lean_object* v___x_86_; 
 v___x_86_ = lean_array_fget_borrowed(v_s_80_, v_i_82_);
-if (lean_obj_tag(v___x_86_) == 0)
-{
-lean_object* v___x_87_; lean_object* v___x_88_; 
-v___x_87_ = lean_unsigned_to_nat(1u);
-v___x_88_ = lean_nat_add(v_i_82_, v___x_87_);
-lean_dec(v_i_82_);
-v_i_82_ = v___x_88_;
-goto _start;
-}
-else
+if (!lean_is_scalar(v___x_86_))
 {
 lean_object* v_val_90_; lean_object* v___x_91_; lean_object* v___x_92_; lean_object* v___x_93_; uint8_t v___x_94_; 
 v_val_90_ = lean_ctor_get(v___x_86_, 0);
@@ -306,6 +297,15 @@ else
 v_i_82_ = v___x_92_;
 goto _start;
 }
+}
+else
+{
+lean_object* v___x_87_; lean_object* v___x_88_; 
+v___x_87_ = lean_unsigned_to_nat(1u);
+v___x_88_ = lean_nat_add(v_i_82_, v___x_87_);
+lean_dec(v_i_82_);
+v_i_82_ = v___x_88_;
+goto _start;
 }
 }
 }

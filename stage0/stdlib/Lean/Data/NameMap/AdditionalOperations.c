@@ -22,7 +22,7 @@ LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_Na
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filterMap_spec__0___redArg(lean_object* v_f_1_, lean_object* v_t_2_){
 _start:
 {
-if (lean_obj_tag(v_t_2_) == 0)
+if (!lean_is_scalar(v_t_2_))
 {
 lean_object* v_k_3_; lean_object* v_v_4_; lean_object* v_l_5_; lean_object* v_r_6_; lean_object* v___x_7_; 
 v_k_3_ = lean_ctor_get(v_t_2_, 1);
@@ -36,17 +36,7 @@ lean_inc(v_r_6_);
 lean_dec_ref_known(v_t_2_, 5);
 lean_inc_ref(v_f_1_);
 v___x_7_ = lean_apply_2(v_f_1_, v_k_3_, v_v_4_);
-if (lean_obj_tag(v___x_7_) == 0)
-{
-lean_object* v_impl_8_; lean_object* v_impl_9_; lean_object* v___x_10_; 
-lean_dec(v_k_3_);
-lean_inc_ref(v_f_1_);
-v_impl_8_ = l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filterMap_spec__0___redArg(v_f_1_, v_l_5_);
-v_impl_9_ = l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filterMap_spec__0___redArg(v_f_1_, v_r_6_);
-v___x_10_ = l_Std_DTreeMap_Internal_Impl_link2___redArg(v_impl_8_, v_impl_9_);
-return v___x_10_;
-}
-else
+if (!lean_is_scalar(v___x_7_))
 {
 lean_object* v_val_11_; lean_object* v_impl_12_; lean_object* v_impl_13_; lean_object* v___x_14_; 
 v_val_11_ = lean_ctor_get(v___x_7_, 0);
@@ -57,6 +47,16 @@ v_impl_12_ = l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filter
 v_impl_13_ = l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filterMap_spec__0___redArg(v_f_1_, v_r_6_);
 v___x_14_ = l_Std_DTreeMap_Internal_Impl_link___redArg(v_k_3_, v_val_11_, v_impl_12_, v_impl_13_);
 return v___x_14_;
+}
+else
+{
+lean_object* v_impl_8_; lean_object* v_impl_9_; lean_object* v___x_10_; 
+lean_dec(v_k_3_);
+lean_inc_ref(v_f_1_);
+v_impl_8_ = l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filterMap_spec__0___redArg(v_f_1_, v_l_5_);
+v_impl_9_ = l_Std_DTreeMap_Internal_Impl_filterMap___at___00Lean_NameMap_filterMap_spec__0___redArg(v_f_1_, v_r_6_);
+v___x_10_ = l_Std_DTreeMap_Internal_Impl_link2___redArg(v_impl_8_, v_impl_9_);
+return v___x_10_;
 }
 }
 else

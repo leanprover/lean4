@@ -425,7 +425,7 @@ lean_dec(v_val_69_);
 lean_dec(v_val_63_);
 lean_inc(v_result_79_);
 v___x_80_ = l_Lean_Meta_Sym_mkEqRefl(v_result_79_, v_a_32_, v_a_33_, v_a_34_, v_a_35_, v_a_36_, v_a_37_);
-if (lean_obj_tag(v___x_80_) == 0)
+if (lean_ptr_tag(v___x_80_) == 0)
 {
 lean_object* v_a_81_; lean_object* v___x_83_; uint8_t v_isShared_84_; uint8_t v_isSharedCheck_90_; 
 v_a_81_ = lean_ctor_get(v___x_80_, 0);
@@ -802,7 +802,7 @@ v_arg_309_ = lean_ctor_get(v___x_291_, 1);
 lean_inc_ref_n(v_arg_309_, 2);
 lean_dec_ref(v___x_291_);
 v___x_310_ = l_Lean_Meta_Sym_getLevel___redArg(v_arg_309_, v_a_247_, v_a_248_, v_a_249_, v_a_250_, v_a_251_);
-if (lean_obj_tag(v___x_310_) == 0)
+if (lean_ptr_tag(v___x_310_) == 0)
 {
 lean_object* v_a_311_; lean_object* v___x_313_; uint8_t v_isShared_314_; uint8_t v_isSharedCheck_353_; 
 v_a_311_ = lean_ctor_get(v___x_310_, 0);
@@ -845,7 +845,7 @@ lean_ctor_set(v___x_320_, 1, v___x_319_);
 v___x_321_ = l_Lean_mkConst(v___x_318_, v___x_320_);
 v___x_322_ = l_Lean_Expr_app___override(v___x_321_, v_arg_309_);
 v___x_323_ = l_Lean_Meta_Sym_shareCommonInc(v___x_322_, v_a_246_, v_a_247_, v_a_248_, v_a_249_, v_a_250_, v_a_251_);
-if (lean_obj_tag(v___x_323_) == 0)
+if (lean_ptr_tag(v___x_323_) == 0)
 {
 lean_object* v_a_324_; 
 v_a_324_ = lean_ctor_get(v___x_323_, 0);
@@ -916,7 +916,7 @@ lean_dec(v_val_308_);
 lean_dec(v_val_302_);
 v___x_338_ = l_Lean_mkAppB(v___x_336_, v_arg_309_, v___x_337_);
 v___x_339_ = l_Lean_Meta_Sym_shareCommonInc(v___x_338_, v_a_246_, v_a_247_, v_a_248_, v_a_249_, v_a_250_, v_a_251_);
-if (lean_obj_tag(v___x_339_) == 0)
+if (lean_ptr_tag(v___x_339_) == 0)
 {
 lean_object* v_a_340_; 
 v_a_340_ = lean_ctor_get(v___x_339_, 0);
@@ -1109,7 +1109,7 @@ v___jp_256_:
 lean_object* v___x_264_; 
 lean_inc_ref(v_result_257_);
 v___x_264_ = l_Lean_Meta_Sym_mkEqRefl(v_result_257_, v___y_258_, v___y_259_, v___y_260_, v___y_261_, v___y_262_, v___y_263_);
-if (lean_obj_tag(v___x_264_) == 0)
+if (lean_ptr_tag(v___x_264_) == 0)
 {
 lean_object* v_a_265_; lean_object* v___x_267_; uint8_t v_isShared_268_; uint8_t v_isSharedCheck_274_; 
 v_a_265_ = lean_ctor_get(v___x_264_, 0);

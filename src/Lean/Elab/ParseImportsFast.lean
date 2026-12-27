@@ -78,11 +78,13 @@ partial def finishCommentBlock (nesting : Nat) : Parser := fun input s =>
 where
   eoi s := s.mkError "unterminated comment"
 
-@[specialize] partial def takeUntil (p : Char → Bool) : Parser := fun input s =>
-  let i := s.pos
-  if h : i.atEnd input then s
-  else if p (i.get' input h) then s
-  else takeUntil p input (s.next' input i h)
+@[inline] partial def takeUntil (p : Char → Bool) : Parser := fun input s =>
+  -- Keep the parser state out of the loop so we only update it once per scan.
+  let rec @[specialize] go (i : String.Pos.Raw) : String.Pos.Raw :=
+    if h : i.atEnd input then i
+    else if p (i.get' input h) then i
+    else go (i.next' input h)
+  s.setPos (go s.pos)
 
 @[inline] def takeWhile (p : Char → Bool) : Parser :=
   takeUntil (fun c => !p c)

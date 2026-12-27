@@ -203,7 +203,7 @@ return v___x_50_;
 LEAN_EXPORT lean_object* l_Lean_Doc_instReprDeferredCheckSite_repr(lean_object* v_x_57_, lean_object* v_prec_58_){
 _start:
 {
-if (lean_obj_tag(v_x_57_) == 0)
+if (lean_ptr_tag(v_x_57_) == 0)
 {
 lean_object* v_name_59_; lean_object* v___y_61_; lean_object* v___x_70_; uint8_t v___x_71_; 
 v_name_59_ = lean_ctor_get(v_x_57_, 0);
@@ -339,9 +339,9 @@ return v_res_97_;
 LEAN_EXPORT uint8_t l_Lean_Doc_instBEqDeferredCheckSite_beq(lean_object* v_x_100_, lean_object* v_x_101_){
 _start:
 {
-if (lean_obj_tag(v_x_100_) == 0)
+if (lean_ptr_tag(v_x_100_) == 0)
 {
-if (lean_obj_tag(v_x_101_) == 0)
+if (lean_ptr_tag(v_x_101_) == 0)
 {
 lean_object* v_name_102_; lean_object* v_name_103_; uint8_t v___x_104_; 
 v_name_102_ = lean_ctor_get(v_x_100_, 0);
@@ -358,7 +358,7 @@ return v___x_105_;
 }
 else
 {
-if (lean_obj_tag(v_x_101_) == 1)
+if (lean_ptr_tag(v_x_101_) == 1)
 {
 lean_object* v_n_106_; lean_object* v_n_107_; uint8_t v___x_108_; 
 v_n_106_ = lean_ctor_get(v_x_100_, 0);

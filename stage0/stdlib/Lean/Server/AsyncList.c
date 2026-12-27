@@ -574,7 +574,7 @@ return v___x_175_;
 LEAN_EXPORT lean_object* l_Lean_AsyncList_waitUntil___redArg___lam__1(lean_object* v_p_176_, lean_object* v_x_177_){
 _start:
 {
-if (lean_obj_tag(v_x_177_) == 0)
+if (lean_ptr_tag(v_x_177_) == 0)
 {
 lean_object* v_a_178_; lean_object* v___x_180_; uint8_t v_isShared_181_; uint8_t v_isSharedCheck_188_; 
 lean_dec_ref(v_p_176_);
@@ -745,7 +745,7 @@ return v___x_226_;
 LEAN_EXPORT lean_object* l_Lean_AsyncList_waitFind_x3f___redArg___lam__0(lean_object* v_p_227_, lean_object* v_x_228_){
 _start:
 {
-if (lean_obj_tag(v_x_228_) == 0)
+if (lean_ptr_tag(v_x_228_) == 0)
 {
 lean_object* v_a_229_; lean_object* v___x_231_; uint8_t v_isShared_232_; uint8_t v_isSharedCheck_237_; 
 lean_dec_ref(v_p_227_);
@@ -1043,13 +1043,7 @@ return v___x_312_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00__private_Lean_Server_AsyncList_0__Lean_AsyncList_getFinishedPrefixWithTimeout_go_spec__0___redArg(lean_object* v_a_314_, lean_object* v_a_315_){
 _start:
 {
-if (lean_obj_tag(v_a_314_) == 0)
-{
-lean_object* v___x_316_; 
-v___x_316_ = l_List_reverse___redArg(v_a_315_);
-return v___x_316_;
-}
-else
+if (!lean_is_scalar(v_a_314_))
 {
 lean_object* v_head_317_; lean_object* v_tail_318_; lean_object* v___x_320_; uint8_t v_isShared_321_; uint8_t v_isSharedCheck_328_; 
 v_head_317_ = lean_ctor_get(v_a_314_, 0);
@@ -1098,6 +1092,12 @@ v_a_315_ = v___x_325_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_316_; 
+v___x_316_ = l_List_reverse___redArg(v_a_315_);
+return v___x_316_;
 }
 }
 }
@@ -1499,13 +1499,7 @@ return v_res_466_;
 LEAN_EXPORT uint8_t l_List_anyM___at___00__private_Lean_Server_AsyncList_0__Lean_AsyncList_getFinishedPrefixWithConsistentLatency_sleepWithCancellation_spec__0(lean_object* v_x_467_){
 _start:
 {
-if (lean_obj_tag(v_x_467_) == 0)
-{
-uint8_t v___x_469_; 
-v___x_469_ = 0;
-return v___x_469_;
-}
-else
+if (!lean_is_scalar(v_x_467_))
 {
 lean_object* v_head_470_; lean_object* v_tail_471_; uint8_t v___x_472_; 
 v_head_470_ = lean_ctor_get(v_x_467_, 0);
@@ -1520,6 +1514,12 @@ else
 {
 return v___x_472_;
 }
+}
+else
+{
+uint8_t v___x_469_; 
+v___x_469_ = 0;
+return v___x_469_;
 }
 }
 }

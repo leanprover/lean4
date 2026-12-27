@@ -212,13 +212,17 @@ def quickCmpAux : Name → Name → Ordering
     | Ordering.eq => n.quickCmpAux n'
     | ord => ord
 
+private theorem quickCmpAux_isEq {n₁ n₂ : Name} (h : n₁ = n₂) : (quickCmpAux n₁ n₂).isEq := by
+  subst n₂
+  induction n₁ <;> simp [quickCmpAux, *]
+
 @[inline] private def quickCmpImpl (n₁ n₂ : Name) : Ordering :=
-  if unsafe ptrEq n₁ n₂ then
-    Ordering.eq
-  else
-    match compare n₁.hash n₂.hash with
-    | Ordering.eq => quickCmpAux n₁ n₂
-    | ord => ord
+  match compare n₁.hash n₂.hash with
+  | .eq =>
+    -- The compiler shares the result of `quickCmpAux` across the test and the else branch.
+    if withPtrEq n₁ n₂ (fun _ => (quickCmpAux n₁ n₂).isEq) quickCmpAux_isEq then .eq
+    else quickCmpAux n₁ n₂
+  | ord => ord
 
 @[implemented_by quickCmpImpl]
 def quickCmp (n₁ n₂ : Name) : Ordering :=

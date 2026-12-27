@@ -7,6 +7,7 @@ module
 
 prelude
 import all Lean.Kernel.Nbe.Character
+import all Lean.Kernel.Nbe.Stream
 import all Lean.Kernel.Nbe.ByteFold
 import Init.ByCases
 import Init.Data.Array.Bootstrap
@@ -163,6 +164,8 @@ theorem compileBase_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args)
   · rfl
   split
   · rfl
+  split
+  · rfl
   cases Derive.Loop.detect? ctx.env ctx.maxBytes name arity
   · cases method? ctx name arity <;> cases Order.check ctx name arity <;>
       cases ByteFold.compile? ctx name arity <;> cases Numeric.compile? ctx name arity <;>
@@ -175,7 +178,7 @@ theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
     (compile ctx name arity).run args = constant ctx name arity args := by
   unfold compile constant
   dsimp only
-  cases Character.compile? ctx name arity with
+  cases Lists.shortcut? ctx name arity with
   | none => exact compileBase_eq ..
   | some op => exact congrArg (fun slow => op slow args) (funext (compileBase_eq ctx name arity))
 

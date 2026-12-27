@@ -283,26 +283,26 @@ theorem groundHead_ok {x : Spec.Value} (he : groundHead x = some h)
   split at he <;> try contradiction
   all_goals cases he; exact Option.some.inj hi
 
-theorem reduce_ok {ground : Bool} (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ c)
+theorem reduce_ok {logic ground : Bool} (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ c)
     {n : Nat} {left rest : Budget} {ps : List Pattern}
-    (he : reduce ctx.env ctx.maxBytes c ground n left p ps = some (h,rest))
+    (he : reduceWith logic ctx.env ctx.maxBytes c ground n left p ps = some (h,rest))
     (ok : Gives (job ctx σ h) v) :
     Gives (call ctx (fill σ p) (ps.map (fill σ))) v := by
   induction n generalizing p ps left h rest v with
-  | zero => simp [reduce] at he
+  | zero => simp [reduceWith] at he
   | succ n ih =>
     obtain ⟨left,reads⟩ := left
     cases left with
-    | zero => simp [reduce] at he
+    | zero => simp [reduceWith] at he
     | succ left =>
-      cases p <;> (try simp only [reduce] at he) <;> try contradiction
+      cases p <;> (try simp only [reduceWith] at he) <;> try contradiction
       case hole => cases he; exact ok
       case app => exact .step (ih he ok)
       case lam b =>
         cases ps with
         | nil => contradiction
         | cons x xs =>
-          rw [reduce, guarded] at he
+          rw [reduceWith, guarded] at he
           apply Gives.step
           have g := ih he.2 ok
           rw [fill_subst hs] at g
@@ -314,7 +314,7 @@ theorem reduce_ok {ground : Bool} (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ
         rw [fill_subst hs] at g
         exact g
       case lit l =>
-        cases l <;> cases ps <;> simp only [reduce] at he <;> try contradiction
+        cases l <;> cases ps <;> simp only [reduceWith] at he <;> try contradiction
         cases he
         exact .step ok
       case proj s i e =>

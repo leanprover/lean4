@@ -7,7 +7,11 @@ module
 
 prelude
 import all Lean.Kernel.Nbe.CharacterProofs
+import all Lean.Kernel.Nbe.StreamProofs
+import all Lean.Kernel.Nbe.MaterializeProofs
 import all Lean.Kernel.Nbe.Character
+import all Lean.Kernel.Nbe.Stream
+import all Lean.Kernel.Nbe.Materialize
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.ByteFoldProofs
 import all Lean.Kernel.Nbe.ByteLexProofs
@@ -165,9 +169,11 @@ theorem sim_constantBase (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : 
   split
   · exact sim_text (by assumption) args (sim_ordinary name arity args)
   split
-  · exact sim_elem (by assumption) args (sim_ordinary name arity args)
+  · exact sim_elem hw (by assumption) args (sim_ordinary name arity args)
   split
-  · exact sim_equal (by assumption) args (sim_ordinary name arity args)
+  · exact sim_listCmp hw (by assumption) args (sim_ordinary name arity args)
+  split
+  · exact sim_equal hw (by assumption) args (sim_ordinary name arity args)
   split
   · rename_i op hd
     have generic := sim_startLoop hw hd args (sim_ordinary name arity args)
@@ -175,7 +181,14 @@ theorem sim_constantBase (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : 
     split
     · apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
       exact CharacterProof.MaximumProof.start_ok hw hd args (Sim.step generic)
-    · exact generic
+    · split
+      · apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
+        exact MaterializeProof.start_ok hw hd args fun _ e =>
+          Sim.step (sim_startLoop (e.1.symm.trans hw) hd (args.ext e) (sim_ordinary name arity (args.ext e)))
+      · split
+        · apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
+          exact FilterProof.start_ok hw hd args (Sim.step generic)
+        · exact generic
   · split
     · exact sim_method (by assumption) args (sim_ordinary name arity args)
     · split
@@ -193,7 +206,7 @@ theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : Args
   split
   · rename_i op h
     apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
-    exact CharacterProof.sim hw args h fun _ e =>
+    exact ListsProof.shortcut_ok hw args h fun _ e =>
       Sim.step (sim_constantBase (e.1.symm.trans hw) name arity (args.ext e))
   · exact sim_constantBase hw name arity args
 

@@ -7,6 +7,8 @@ module
 
 prelude
 import all Lean.Kernel.Nbe.Character
+import all Lean.Kernel.Nbe.Stream
+import all Lean.Kernel.Nbe.Materialize
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.Formula
 import all Lean.Kernel.Nbe.Derive
@@ -89,8 +91,8 @@ inductive Code (ctx : Context) where
   | decideList (fallback : Args → Action)
   | byteLex (checked : Thunk Bool) (fallback : Args → Action)
   | text (fallback : Args → Action)
-  | elem (fallback : Args → Action)
-  | equal (packed : Bool) (fallback : Args → Action)
+  | elem (ok : Thunk Bool) (fallback : Args → Action)
+  | equal (ok : Thunk Bool) (packed : Bool) (fallback : Args → Action)
   | order (checked keys : Bool) (bytes : Thunk Bool) (fallback : Args → Action)
   | numeric (plan : Numeric.Plan) (fallback : Args → Action)
   | method (m : Method) (fallback : Args → Action)
@@ -122,8 +124,8 @@ inductive Code (ctx : Context) where
   | .decideList fallback => Machine.decideList fallback args
   | .byteLex checked fallback => ByteLex.apply checked fallback args
   | .text fallback => Text.apply fallback args
-  | .elem fallback => Machine.elem ctx fallback args
-  | .equal packed fallback => Machine.equal packed fallback args
+  | .elem ok fallback => Machine.elem ctx ok fallback args
+  | .equal ok packed fallback => Machine.equal ctx ok packed fallback args
   | .order checked keys bytes fallback => Order.apply ctx checked keys bytes fallback args
   | .numeric plan fallback => plan.run ctx fallback args
   | .method m fallback => m.run fallback args
@@ -218,15 +220,24 @@ def compileBase (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
     .byteLex (Thunk.mk fun _ => ByteLex.check ctx) (compileOrdinary ctx name arity).run
   else
   if Text.check ctx name arity then .text (compileOrdinary ctx name arity).run else
-  if Derive.Elem.check ctx.env ctx.maxBytes name arity then .elem (ordinary ctx name arity) else
+  if Derive.Elem.check ctx.env ctx.maxBytes name arity then
+    .elem (charCheck ctx) (ordinary ctx name arity)
+  else
+  if ListCmp.check ctx name arity then
+    .apply (ListCmp.apply ctx (charCheck ctx) name (ordinary ctx name arity))
+  else
   if Derive.Equal.check ctx.env ctx.maxBytes name arity then
-    .equal (ByteData.reflexive ctx) (ordinary ctx name arity)
+    .equal (charCheck ctx) (ByteData.reflexive ctx) (ordinary ctx name arity)
   else
   match Derive.Loop.detect? ctx.env ctx.maxBytes name arity with
   | some op =>
     let generic := startLoop ctx op (ordinary ctx name arity)
     if op = .foldl then
       .loop (Character.Maximum.start ctx (Character.Maximum.checks ctx) op generic)
+    else if op = .map ∨ op = .take then .loop (Materialize.start ctx op generic)
+    else if op = .filterMap then
+      .loop (Filter.start ctx op (Thunk.mk fun _ => Filter.check ctx)
+        (Thunk.mk fun _ => Character.Boolean.checkPrefix ctx) generic)
     else .loop generic
   | none =>
     match method? ctx name arity with
@@ -243,7 +254,7 @@ def compileBase (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
 
 def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
   let code := compileBase ctx name arity
-  match Character.compile? ctx name arity with
+  match Lists.shortcut? ctx name arity with
   | some op => .apply (op code.run)
   | none => code
 

@@ -6,6 +6,11 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Init.Data.List.Control
+import Init.Data.Array.Zip
+import Init.Data.Int.Lemmas
+import Init.Data.Nat.Div.Basic
+import Init.Data.List.Nat.Range
 import Init.Data.UInt.Lemmas
 import Init.Data.UInt.Bitwise
 import Init.Data.Nat.Bitwise.Lemmas
@@ -24,6 +29,7 @@ import all Lean.Declaration
 import all Lean.Expr
 import Init.Data.List.Find
 import Init.Data.List.Range
+import Init.Data.List.Nat.Range
 import Init.Data.List.Nat.TakeDrop
 import Init.Data.Option.Lemmas
 import Init.ByCases
@@ -100,11 +106,48 @@ theorem sameVars_at (h : (sameVars m xs ys).val = true) (hi : Live m i)
     cases xs <;> simp [sameVars, hi.nonzero, withPtrEq] at h
     exact ih h.2 hi.next hy
 
+-- Assignments are proof parameters. Symbolic strings can only be
+-- observed by an equality test against another symbolic string.
+class Labels where
+  values : Array String
+  ok : ∀ {i j : Nat} {x y : String}, values[i]? = some x → values[j]? = some y →
+    ByteEq.compare? x y = some (i == j)
+
+def Decided (ctx : Context) (j : Job) : Prop :=
+  ∃ b p, Closed b ∧ Closed p ∧ Gives j (.ctor ``Decidable.intro [b,p]) ∧
+    Gives (call ctx b []) (.ctor ``Bool.true [])
+
+def Index (ctx : Context) (x : Spec.Term) (n : Nat) : Prop :=
+  ∃ v p, Closed x ∧ Closed v ∧ Closed p ∧ Gives (call ctx x []) (.ctor ``Fin.mk [v,p]) ∧
+    Gives (call ctx v []) (.nat n)
+
+def More (ctx : Context) (t : Spec.Term) : Prop :=
+  ∃ x xs, Closed x ∧ Closed xs ∧ Gives (call ctx t []) (.ctor ``List.cons [x,xs])
+
+def Picked (ctx : Context) (j : Job) : Int → Prop
+  | .negSucc 0 => Gives j (.ctor ``List.nil [])
+  | .negSucc (m+1) => ∃ x xs, Index ctx x m ∧ Closed xs ∧ Gives j (.ctor ``List.cons [x,xs]) ∧ More ctx xs
+  | .ofNat m => ∃ x xs, Index ctx x m ∧ Closed xs ∧ Gives j (.ctor ``List.cons [x,xs]) ∧
+      Gives (call ctx xs []) (.ctor ``List.nil [])
+
+def Fact.Holds (ctx : Context) (t : Spec.Term) : Fact → Prop
+  | .pair i j => ∃ a b, Index ctx a i ∧ Index ctx b j ∧ Gives (call ctx t []) (.ctor ``Prod.mk [a,b])
+  | .more => More ctx t
+  | .picked z => Picked ctx (call ctx t []) z
+  | .bit => Gives (call ctx t []) (.ctor ``Bool.true [])
+  | .decision => Decided ctx (call ctx t [])
+  | .predicate size => ∀ x i, Index ctx x i → i < size → Decided ctx (call ctx t [x])
+
+variable [labels : Labels]
+
 inductive Rep (ctx : Context) : Cell → Spec.Term → Prop where
   | dead {t : Spec.Term} (ht : Closed t) : Rep ctx .dead t
   | demand {a : Cell} {t u : Spec.Term} {h : UInt64}
       (ht : Closed t) (ha : Rep ctx a u) (he : ∀ v, Gives (call ctx u []) v → Gives (call ctx t []) v) :
       Rep ctx (.demand a h) t
+  | fact {f : Fact} {t : Spec.Term} (ht : Closed t) (h : Fact.Holds ctx t f) : Rep ctx (.fact f) t
+  | label {i : Nat} {x : String} (h : labels.values[i]? = some x) :
+      Rep ctx (.label i) (.lit (.strVal x))
   | fin {n : Nat} {t x pf : Spec.Term} (ht : Closed t) (hp : Closed pf)
       (h : Gives (call ctx t []) (.ctor ``Fin.mk [x,pf])) (hx : Closed x)
       (hn : Gives (call ctx x []) (.nat n)) : Rep ctx (.fin n) t
@@ -116,7 +159,8 @@ inductive Rep (ctx : Context) : Cell → Spec.Term → Prop where
 
 theorem Rep.closed (h : Rep ctx a t) : Closed t := by
   cases h with
-  | dead ht | known ht | fin ht | demand ht => exact ht
+  | label => intro _ _; rfl
+  | fact ht | dead ht | known ht | fin ht | demand ht => exact ht
   | ref hs => exact read_closed _ _ hs
 
 theorem Rep.transfer (h : Rep ctx a t) (he : (same a b).val = true) : Rep ctx b t := by
@@ -125,6 +169,12 @@ theorem Rep.transfer (h : Rep ctx a t) (he : (same a b).val = true) : Rep ctx b 
   | demand ht ha hconv ih =>
     cases b <;> simp [same, withPtrEq] at he <;> try contradiction
     exact .demand ht (ih he) hconv
+  | fact ht hh =>
+    cases b <;> simp [same] at he
+    subst_vars; exact .fact ht hh
+  | label hv =>
+    cases b <;> simp [same] at he
+    subst_vars; exact .label hv
   | fin ht hp hg hx hn =>
     cases b <;> simp [same] at he
     subst_vars; exact .fin ht hp hg hx hn
@@ -155,6 +205,7 @@ theorem Bound.cons (h : Bound ctx (shift m) xs σ) (ha : Rep ctx a t) :
   | zero => simp at hb; subst b; exact ha
   | succ i => exact h i _ hi.next hb
 
+omit [Labels] in
 theorem getVar_eq (xs : Args) (i : Nat) : getVar xs i = xs[i]?.getD .dead := by
   induction xs generalizing i <;> cases i <;> simp [getVar, *]
 
@@ -274,11 +325,54 @@ end Scan
 def Checked (ctx : Context) (k : Nat) (ts us : List Spec.Term) (r : Bool) :=
   r = true → ∃ n, ∀ m ≥ n, Spec.sameData ctx.env (Spec.eval ctx.env ctx.maxBytes m) k ts us
 
+namespace Grid
+
+abbrev Point := Nat → Nat
+
+inductive Reads (ρ : Point) : Data → Int → Prop where
+  | val {z : Int} : Reads ρ (.val z) z
+  | node {i : Nat} {xs : Array Data} {x z} (h : xs[ρ i % xs.size]? = some x) (r : Reads ρ x z) :
+      Reads ρ (.node i xs) z
+
+def Axes (ctx : Context) (ρ : Point) (xs : Scope) (σ : Nat → Spec.Term) :=
+  ∀ j a, xs[j]? = some a → ∀ c, a.cells[ρ a.id % a.cells.size]? = some c → Rep ctx c (σ j)
+
+def enc : Int → V
+  | .ofNat n => .int ``Int.ofNat n
+  | .negSucc n => .int ``Int.negSucc n
+
+def Body (ctx : Context) (xs : Scope) (e : Expr) (d : Data) :=
+  ∀ ρ z σ, (∀ i, Closed (σ i)) → Axes ctx ρ xs σ → Reads ρ d z →
+    Returns ctx (call ctx (Spec.read e 0 σ) []) (enc z)
+
+end Grid
+
+namespace Scan
+def inst (ts : List Spec.Term) (i : Nat) := ts[i]?.getD .stuck
+
+theorem delay_many {xs : Args} {ts : List Spec.Term} (e : Expr) (h : Many ctx xs ts) :
+    Rep ctx (delay (compile e) xs) (Spec.read e 0 (inst ts)) := by
+  apply delay_ok
+  · intro j
+    induction h generalizing j with
+    | nil => intro _ _; rfl
+    | cons hd _ ih =>
+      cases j
+      · exact hd.closed
+      · exact ih _
+  · intro j a _ ha
+    obtain ⟨_,ht,hr⟩ := h.get ha
+    simpa [inst,ht] using hr
+
+end Scan
+
 def Slot.Valid (ctx : Context) : Slot → Prop
   | .empty => True
   | .key a v => ∀ t, Rep ctx a t → Returns ctx (call ctx t []) v
   | .sameData x y => ∀ t u, Rep ctx x t → Rep ctx y u → Checked ctx Spec.maxDataChecks [t] [u] true
   | .row eq z f n bs => Scan.Mask ctx eq z f 0 n bs
+  | .grid s xs d => ∀ v, ctx.env.find? s = some (.defnInfo v) →
+      Grid.Body ctx xs v.value.getLambdaBody d
 
 def Valid (s : S ctx) := ∀ (i : Nat) (a : Slot), s.memo[i]? = some a → Slot.Valid ctx a
 
@@ -355,11 +449,40 @@ theorem Correct.body (hg : Correct go) (e : Expr) (ha : Many ctx arg ts) :
     Ens (go (compile e) [] arg) (Returns ctx (call ctx (Spec.term e) ts)) :=
   hg (fun _ _ _ => rfl) (by intro i a _ h; simp at h) ha
 
+theorem Decided.returns (h : Decided ctx j) :
+    Returns ctx j (.ctor ``Decidable.intro [.fact .bit,.dead]) := by
+  obtain ⟨b,p,hb,hp,hj,h⟩ := h
+  exact fun _ => ⟨_,.ctor (.cons (.fact hb h) (.cons (.dead hp) .nil)),hj⟩
+
 theorem Correct.force (hg : Correct go) (ha : Rep ctx a t) :
     Ens (Graph.force go a) (Returns ctx (call ctx t [])) := by
   induction ha with
   | dead => rw [Graph.force]; exact .bad
   | demand _ _ he ih => rw [Graph.force]; exact ih.lift he
+  | @fact f t ht hh =>
+    cases f with
+    | pair i j =>
+      obtain ⟨_,_,⟨_,_,h₁,h₂,h₃,h₄,h₅⟩,⟨_,_,k₁,k₂,k₃,k₄,k₅⟩,h⟩ := hh
+      exact .pure (fun _ => ⟨_,.ctor (.cons (.fin h₁ h₃ h₄ h₂ h₅)
+        (.cons (.fin k₁ k₃ k₄ k₂ k₅) .nil)),h⟩)
+    | more =>
+      obtain ⟨_,_,hx,hy,h⟩ := hh
+      exact .pure (fun _ => ⟨_,.ctor (.cons (.dead hx) (.cons (.dead hy) .nil)),h⟩)
+    | picked z =>
+      cases z with
+      | negSucc m =>
+        cases m with
+        | zero => exact .pure (fun _ => ⟨_,.ctor .nil,hh⟩)
+        | succ m =>
+          obtain ⟨_,_,⟨_,_,hx,hu,hp,hg,hi⟩,hy,h,hr⟩ := hh
+          exact .pure (fun _ => ⟨_,.ctor (.cons (.fin hx hp hg hu hi) (.cons (.fact hy hr) .nil)),h⟩)
+      | ofNat m =>
+        obtain ⟨_,_,⟨_,_,hx,hu,hp,hg,hi⟩,hy,h,hr⟩ := hh
+        exact .pure (fun _ => ⟨_,.ctor (.cons (.fin hx hp hg hu hi) (.cons (.fact hy hr) .nil)),h⟩)
+    | bit => exact .pure (fun _ => ⟨_,.ctor .nil,hh⟩)
+    | decision => exact .pure (Decided.returns hh)
+    | predicate => exact .bad
+  | label _ => rw [Graph.force]; exact .bad
   | fin _ hp h hx hn =>
     rw [Graph.force]
     exact .pure (fun _ => ⟨_, .ctor (.cons (.known hx hn) (.cons (.dead hp) .nil)),h⟩)
@@ -382,12 +505,34 @@ theorem Correct.applyCell (hg : Correct go) (ha : Rep ctx a t) (hx : Many ctx ar
   | nil => exact hg.force ha
   | cons h ht =>
     cases ha with
-    | dead | known | fin | demand => exact .bad
+    | @fact f t _ hh =>
+      cases f <;> try exact .bad
+      cases ht <;> try exact .bad
+      simp only [Graph.applyCell]
+      apply (hg.force h).bind
+      intro v hv
+      split <;> try exact .bad
+      obtain ⟨_,hv,hi⟩ := hv (by simp)
+      cases hv; rename_i hfs
+      cases hfs; rename_i v _ hv hfs
+      cases hfs; rename_i p _ hp hfs
+      cases hfs
+      apply (hg.force hv).bind
+      intro v hv'
+      split <;> try exact .bad
+      obtain ⟨_,hv',hn⟩ := hv' (by simp)
+      cases hv'
+      split <;> try exact .bad
+      rename_i lt
+      exact .pure (Decided.returns (hh _ _ ⟨_,_,h.closed,hv.closed,hp.closed,hi,hn⟩ lt))
+    | dead | known | label | fin | demand => exact .bad
     | ref hs hb => exact hg hs hb (.cons h ht)
 
 end
 
 section
+
+variable [labels : Labels]
 
 open Machine Soundness
 variable {ctx : Context} {xs ys arg : Args} {ts us : List Spec.Term} {go : Eval ctx}
@@ -512,6 +657,8 @@ theorem Rep.project (h : Rep ctx a t) : Rep ctx (Graph.project a) t := by
   | demand h k r => exact .demand h k r
   | fin a b c d e => exact .fin a b c d e
   | known h k => exact .known h k
+  | label h => exact .label h
+  | fact h k => exact .fact h k
 
 theorem Correct.checkAndStore (hg : Correct go) (hx : Rep ctx a t) (hy : Rep ctx b u) (i : Nat) :
     Ens (Graph.checkAndStore go a b i) (Checked ctx Spec.maxDataChecks [t] [u]) := by
@@ -626,6 +773,7 @@ theorem recursor_ok {r : RecursorVal} (hg : Correct go) (ha : Many ctx arg ts)
     Spec.branch, hrv, hf, bind, Option.bind]
   simpa using hm i (by omega)
 
+omit [Labels] in
 theorem push_ok {σ : Nat → Spec.Term} (hs : ∀ i, Closed (σ i)) (ht : Closed t) :
     ∀ i, Closed (push σ t i) := by
   intro i; cases i with
@@ -682,9 +830,127 @@ theorem memo_body (hg : Correct go) (e : Expr) (ha : Many ctx arg ts)
   simpa only [Spec.term, List.append_nil] using memo_ok hg e ha hn (xs := []) (σ := fun _ => .stuck)
     (fun _ _ _ => rfl) (by intro _ _ _ _ h; simp at h) trial
 
+theorem indexVal_ok (hg : Correct go) (ha : Rep ctx a t) :
+    Ens (indexVal go a) (fun r => ∀ i, r = some i → Index ctx t i) := by
+  unfold indexVal
+  split
+  · cases ha with | fin ht hp hg hx hn => exact .pure (by intro i he; cases he; exact ⟨_,_,ht,hx,hp,hg,hn⟩)
+  apply (hg.force ha).bind
+  intro _ hv
+  split
+  case h_2 => exact .pure (by simp)
+  obtain ⟨_,hw,hr⟩ := hv (by simp)
+  cases hw; rename_i h; cases h; rename_i hx h; cases h; rename_i hp h; cases h
+  apply (hg.force hx).bind
+  intro _ hw
+  split
+  case h_2 => exact .pure (by simp)
+  obtain ⟨_,h,hn⟩ := hw (by simp)
+  cases h
+  apply Ens.pure; intro _ he; cases he
+  exact ⟨_,_,ha.closed,hx.closed,hp.closed,hr,hn⟩
+
+theorem indexPair_ok (hg : Correct go) (ha : Rep ctx a t) :
+    Ens (indexPair go a) (fun r => ∀ c, r = some c → Rep ctx c t) := by
+  unfold indexPair
+  apply (hg.force ha).bind
+  intro _ hv
+  split
+  case h_2 => exact .pure (by simp)
+  obtain ⟨_,hw,hr⟩ := hv (by simp)
+  cases hw; rename_i h; cases h; rename_i hx h; cases h; rename_i hy h; cases h
+  apply (indexVal_ok hg hx).bind
+  intro _ hi
+  split
+  case h_2 => exact .pure (by simp)
+  apply (indexVal_ok hg hy).bind
+  intro _ hj
+  split
+  case h_2 => exact .pure (by simp)
+  apply Ens.pure; intro _ he; cases he
+  exact .fact ha.closed ⟨_,_,hi _ rfl,hj _ rfl,hr⟩
+
+theorem Index.rep {n : Nat} (h : Index ctx t n) : Rep ctx (.fin n) t := by
+  obtain ⟨_,_,ht,hx,hp,hg,hn⟩ := h
+  exact .fin ht hp hg hx hn
+
+theorem tabArgs_ok (hg : Correct go) (ha : Many ctx arg ts) :
+    Ens (tabArgs go arg) (fun r => ∀ cs, r = some cs → Many ctx cs ts) := by
+  unfold tabArgs
+  split
+  · cases ha; rename_i a ha; cases ha; rename_i b ha; cases ha; rename_i x ha
+    cases ha; rename_i y ha; cases ha
+    apply (indexVal_ok hg a).bind; intro _ hi; split
+    case h_2 => exact .pure (by simp)
+    apply (indexVal_ok hg b).bind; intro _ hj; split
+    case h_2 => exact .pure (by simp)
+    apply (indexVal_ok hg x).bind; intro _ hk; split
+    case h_2 => exact .pure (by simp)
+    apply (indexVal_ok hg y).bind; intro _ hl; split
+    case h_2 => exact .pure (by simp)
+    apply Ens.pure; intro _ he; cases he
+    exact .cons (hi _ rfl).rep (.cons (hj _ rfl).rep (.cons (hk _ rfl).rep (.cons (hl _ rfl).rep .nil)))
+  · dsimp only
+    split
+    case h_2 => exact .pure (by simp)
+    rename_i p x y he
+    let n := arg.length - 3
+    have hh := ha.drop n
+    change arg.drop n = _ at he
+    rw [he] at hh
+    generalize he' : ts.drop n = tail at hh
+    cases hh; rename_i hp hh; cases hh; rename_i hx hh; cases hh; rename_i hy hh; cases hh
+    apply (indexPair_ok hg hp).bind; intro _ hi; split
+    case h_2 => exact .pure (by simp)
+    apply (indexVal_ok hg hx).bind; intro _ hk; split
+    case h_2 => exact .pure (by simp)
+    apply (indexVal_ok hg hy).bind; intro _ hl; split
+    case h_2 => exact .pure (by simp)
+    apply Ens.pure; intro _ heq; cases heq
+    have he := (ha.take n).append (.cons (hi _ rfl) (.cons (hk _ rfl).rep (.cons (hl _ rfl).rep .nil)))
+    rw [← he',List.take_append_drop] at he
+    exact he
+
+omit [Labels] in
+theorem tabulate_ok {σ : Nat → Spec.Term} {n : Nat} {w : Spec.Value}
+    (h : Gives (call ctx (Spec.read (tabulate n) 0 σ) ts) w) :
+    Gives (call ctx (σ 0) (((List.range n).map fun i => σ (i+1)) ++ ts)) w := by
+  induction n generalizing ts with
+  | zero => exact h
+  | succ n ih =>
+    simp only [tabulate,List.range_succ,List.foldl_append,List.foldl_cons,List.foldl_nil,Spec.read] at h
+    simpa [List.range_succ] using ih h.unapp
+
+theorem tab_ok (hg : Correct go) (ha : Many ctx arg ts) (e : Expr) (n : Nat) :
+    Ens (execute go s arg (.tab (compile e) (compile (tabulate n)) n))
+      (Returns ctx (call ctx (Spec.term e) ts)) := by
+  simp only [execute]
+  split
+  case isFalse => exact hg.body e ha
+  rename_i hn
+  apply (tabArgs_ok hg ha).bind
+  intro _ hc
+  split
+  case h_2 => exact hg.body e ha
+  have hf : Rep ctx (delay (compile e) []) (Spec.term e) :=
+    delay_ok (fun _ _ _ => rfl) (by simp [Bound])
+  apply (hg.force (Scan.delay_many (tabulate n) (.cons hf (hc _ rfl)))).lift
+  intro _ hw
+  have he := tabulate_ok hw
+  have hlen : n = ts.length := (eq_of_beq hn).symm.trans ha.len
+  have hl : ((List.range n).map fun i => Scan.inst (Spec.term e :: ts) (i+1)) = ts := by
+    apply List.ext_getElem
+    · simp [hlen]
+    · intro i _ hi
+      simp [Scan.inst,List.getElem?_eq_getElem hi]
+  rw [hl,List.append_nil] at he
+  exact he
+
 theorem definition_ok (hg : Correct go) (ha : Many ctx arg ts) (e : Expr) :
     Ens (execute go s arg (definition e)) (Returns ctx (call ctx (Spec.term e) ts)) := by
   simp only [definition]
+  split
+  · exact tab_ok hg ha e _
   split
   · simp only [execute, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     split
@@ -777,20 +1043,24 @@ end
 
 namespace Fuse
 
+variable [labels : Labels]
 open Machine Soundness Derive
 
 variable {ctx : Context} {σ : Nat → Spec.Term} {c : Case} {o : Op}
   {x y z n m i : Nat} {s : Name} {p a b : Pattern} {r : Leaf} {f : F}
 
+omit [Labels] in
 theorem op_name (h : parseOp s = some o) : s = o.name := by
   unfold parseOp at h
   split at h <;> cases h <;> rfl
 
+omit [Labels] in
 theorem op_primitive (ctx : Context) (o : Op) :
     Spec.primitive? ctx.env ctx.maxBytes o.name 0 =
       some (Spec.binary (fun x y => Spec.numeral ctx.maxBytes (o.apply x y))) := by
   cases o <;> rfl
 
+omit [Labels] in
 theorem op_ok {u v : Spec.Term}
     (hu : Gives (call ctx u []) (.nat x)) (hv : Gives (call ctx v []) (.nat y))
     (h : checked ctx.maxBytes (o.apply x y) = some n) :
@@ -807,6 +1077,7 @@ theorem op_ok {u v : Spec.Term}
   simp [Spec.step,Spec.constant,op_primitive,Spec.binary,hi k (by omega),hj k (by omega),
     Spec.numeral,hlim,bind,Option.bind]
 
+omit [Labels] in
 theorem succ_ok {u : Spec.Term} (hu : Gives (call ctx u []) (.nat x))
     (h : checked ctx.maxBytes (x+1) = some n) :
     Gives (call ctx (.const ``Nat.succ 0) [u]) (.nat n) := by
@@ -826,6 +1097,7 @@ structure Inputs (ctx : Context) (σ : Nat → Spec.Term) (x y z : Nat) : Prop w
   rhs : Gives (call ctx (σ 3) []) (.nat y)
   pred : Gives (call ctx (σ 6) []) (.nat z)
 
+omit [Labels] in
 theorem formula_ok (hin : Inputs ctx σ x y z) (hc : holds ctx σ c)
     (hf : formula ctx c i p = some f) (he : f.eval ctx.maxBytes x y z = some n) :
     Gives (call ctx (fill σ p) []) (.nat n) := by
@@ -859,6 +1131,7 @@ theorem formula_ok (hin : Inputs ctx σ x y z) (hc : holds ctx σ c)
       obtain ⟨u,hu,v,hv,h⟩ := he
       exact op_ok (ih ha hu) (ih hb hv) h
 
+omit [Labels] in
 theorem F.evalBinary_eq (f : F) (l x y z : Nat) :
     f.evalBinary l x y z = f.eval l x y z := by
   unfold F.evalBinary
@@ -867,7 +1140,7 @@ theorem F.evalBinary_eq (f : F) (l x y z : Nat) :
 theorem leaf_ok (hin : Inputs ctx σ x y z) (hc : holds ctx σ c)
     (hr : leaf ctx c p = some r) :
     Returns ctx (call ctx (fill σ p) []) (r.eval ctx.maxBytes x y z) := by
-  rw [leaf, obind] at hr
+  rw [leaf, leafFrom, obind] at hr
   obtain ⟨h,hh,hr⟩ := hr
   split at hr <;> try contradiction
   rw [guarded, obind] at hr
@@ -881,6 +1154,7 @@ theorem leaf_ok (hin : Inputs ctx σ x y z) (hc : holds ctx σ c)
   · exact fill_closed hin.closed hb
   · exact run_ok hin.closed hc hh ⟨0,fun _ _ => rfl⟩
 
+omit [Labels] in
 theorem F.independent {f : F} (h : f.stable) (l x y z : Nat) :
     f.eval l x y z = f.eval l x y 0 := by
   induction f with
@@ -898,7 +1172,7 @@ theorem tree_ok {σ : Nat → Nat → Spec.Term} {t : Spec.Term}
     (ht : ∀ z, fill (σ z) p = t)
     (hz : ∀ z, σ z 6 = .lit (.natVal z)) :
     Returns ctx (call ctx t []) ((tree ctx c p).eval ctx.maxBytes x y) := by
-  unfold tree
+  simp only [tree]
   split
   · rename_i s a b he
     split <;> try exact fun h => False.elim (h rfl)
@@ -965,6 +1239,8 @@ end Fuse
 
 section
 
+variable [labels : Labels]
+
 open Machine Soundness
 variable {ctx : Context} {xs ys arg : Args} {ts us : List Spec.Term} {go : Eval ctx}
   {a b : Cell} {t u : Spec.Term} {v w : V} {j : Job} {s : Name} {k : Nat}
@@ -1005,6 +1281,8 @@ end
 
 section
 
+variable [labels : Labels]
+
 open Machine Soundness
 variable {ctx : Context} {xs ys arg : Args} {ts us : List Spec.Term} {go : Eval ctx}
   {a b : Cell} {t u : Spec.Term} {v w : V} {j : Job} {s : Name} {k : Nat}
@@ -1044,6 +1322,7 @@ theorem map_ok (hx : Many ctx xs ts) (hy : Many ctx ys us)
     cases p <;> cases hi
     exact .cons (lookup_ok hx hy _) (ih hr)
 
+omit [Labels] in
 theorem input_ok {σ : Nat → Spec.Term} {n : Nat} {w : Spec.Value}
     (h : Gives (call ctx (fill σ (input s k n)) ts) w) :
     Gives (call ctx (.const s k) (((List.range n).map fun i => σ (i+16)) ++ ts)) w := by
@@ -1057,16 +1336,16 @@ def ValidRule (ctx : Context) (s : Name) (k : Nat) (t : Table) (b : Branch) :=
   b.fields ≤ 16 ∧ ∃ ps, run ctx.env ctx.maxBytes (test t.major b.ctor b.fields)
     (input s k t.arity) = some (.call b.fn ps) ∧ ps.mapM hole? = some b.args
 
+omit [Labels] in
 theorem tables_ok {t : Table} {b : Branch} {i n : Nat} {cs : List (Name × Nat)}
-    (ht : t ∈ tables ctx s k i n cs) (hb : b ∈ t.rules) : ValidRule ctx s k t b := by
+    (ht : t ∈ tables ctx s k i n cs) (hb : b ∈ t.rules.get) : ValidRule ctx s k t b := by
   unfold tables at ht
   split at ht
   · cases ht
-  obtain ⟨j,_,hj⟩ := List.mem_filterMap.mp ht
-  dsimp only at hj
-  split at hj <;> try contradiction
-  cases hj
+  obtain ⟨j,_,rfl⟩ := List.mem_map.mp ht
+  change b ∈ cs.filterMap (fun (c,m) => branch? ctx s k j i c m) at hb
   obtain ⟨⟨c,m⟩,_,he⟩ := List.mem_filterMap.mp hb
+  change branch? ctx s k j i c m = some b at he
   rw [branch?,guarded] at he
   simp only [obind] at he
   obtain ⟨hm,h,hh,he⟩ := he
@@ -1076,7 +1355,8 @@ theorem tables_ok {t : Table} {b : Branch} {i n : Nat} {cs : List (Name × Nat)}
   cases he
   exact ⟨hm,_,hh,hi⟩
 
-theorem detect_ok {t : Table} {b : Branch} (ht : t ∈ detect ctx s k) (hb : b ∈ t.rules) :
+omit [Labels] in
+theorem detect_ok {t : Table} {b : Branch} (ht : t ∈ detect ctx s k) (hb : b ∈ t.rules.get) :
     ValidRule ctx s k t b := by
   simp only [detect,Id.run] at ht
   repeat first | exact tables_ok ht hb | cases ht | split at ht
@@ -1124,6 +1404,7 @@ theorem selectCode_ok {d : Def} (hg : Correct go) (ha : Many ctx arg ts)
   simp only [runCode]
   split <;> try exact base
   rename_i t ht
+  split <;> try exact base
   apply (hg.force (Select.get_ok ha t.major)).bind
   intro v hv
   split <;> try exact .bad
@@ -1143,22 +1424,28 @@ end
 
 section
 
+variable [labels : Labels]
+
 open Machine Soundness
 namespace Scan
 open Derive
 variable {ctx : Context} {σ : Nat → Spec.Term} {t u v : Spec.Term}
   {i j n : Nat} {f g x : Cell} {p q : Pattern} {r : Plan}
 
+omit [Labels] in
 theorem Reduces.trans (h : Reduces ctx t u) (k : Reduces ctx u v) : Reduces ctx t v :=
   fun _ hw => h _ (k _ hw)
 
+omit [Labels] in
 theorem reduce_jump {c : Case} (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ c)
     (h : run ctx.env ctx.maxBytes c p = some (.jump q)) :
     Reduces ctx (fill σ p) (fill σ q) := fun _ hq => run_ok hs hc h hq
 
+omit [Labels] in
 theorem small (h : 8 ≤ ctx.maxBytes) (hn : n ≤ 256) : Spec.numBytes n ≤ ctx.maxBytes := by
   simpa only [Spec.numBytes, ite_eq_left (show n < 2^63 by omega)] using h
 
+omit [Labels] in
 theorem inc_ok {i : Nat} (h : 8 ≤ ctx.maxBytes) (hi : i+1 ≤ 256)
     (hx : Gives (call ctx (σ j) []) (.nat i)) : Gives (job ctx σ (.inc (.hole j))) (.nat (i+1)) := by
   obtain ⟨k,hk⟩ := hx
@@ -1207,22 +1494,6 @@ theorem index_succ (hc : stepOK ctx) (hl : 8 ≤ ctx.maxBytes) (hi : i+1 ≤ 256
       (run_ok hs hcase hv ⟨0,fun _ _ => rfl⟩) (fill_closed hs hc.1.1) ?_
     exact run_ok hs hcase hc.2 (inc_ok hl hi hn)
 
-def inst (ts : List Spec.Term) (i : Nat) := ts[i]?.getD .stuck
-
-theorem delay_many {xs : Args} {ts : List Spec.Term} (e : Expr) (h : Many ctx xs ts) :
-    Rep ctx (delay (compile e) xs) (Spec.read e 0 (inst ts)) := by
-  apply delay_ok
-  · intro j
-    induction h generalizing j with
-    | nil => intro _ _; rfl
-    | cons hd _ ih =>
-      cases j
-      · exact hd.closed
-      · exact ih _
-  · intro j a _ ha
-    obtain ⟨_,ht,hr⟩ := h.get ha
-    simpa [inst,ht] using hr
-
 def Shift (ctx : Context) (f : Cell) (i : Nat) (t : Spec.Term) : Prop :=
   ∀ j v, i+j ≤ 256 → Rep ctx (.fin j) v →
     ∃ a b, Rep ctx f a ∧ Rep ctx (.fin (i+j)) b ∧ Reduces ctx (.app t v) (.app a b)
@@ -1269,6 +1540,7 @@ theorem guard_ok (hg : Correct go) (he : Rep ctx eq t) (hx : Rep ctx x u) (hz : 
     exact .pure (by intro w h; cases h; exact hr)
   · exact .pure (by intro w h; cases h)
 
+omit [Labels] in
 theorem branch {c : Case} {a b d l y : Pattern} {flag : Bool} (hs : ∀ i, Closed (σ i))
     (hc : holds ctx σ c) (hb : Fuse.condOK ctx ``ite false)
     (he : run ctx.env ctx.maxBytes c q = some (.apply ``ite 1 [a,b,d,l,y]))
@@ -1304,6 +1576,7 @@ def advance (σ : Nat → Spec.Term) (n : Nat) : Nat → Spec.Term
   | 11 => fill σ (shiftFn 11)
   | i => σ i
 
+omit [Labels] in
 theorem advance_tail (p : Pattern) (σ : Nat → Spec.Term) (n : Nat) :
     fill σ (tail (p.replace rename)) =
       fill (advance σ n) (rest (p.replace rename)) := by
@@ -1372,6 +1645,7 @@ def Selected (ctx : Context) (σ : Nat → Spec.Term) (q p : Pattern) (r : Plan)
     Rep ctx (entry f i) (fill σ (atIndex 10 a)) ∧ Rep ctx (entry g i) (fill σ (atIndex 11 a)) ∧
     Reduces ctx (fill σ q) (if skip then fill σ (tail p) else fill σ (combine r a p))
 
+omit [Labels] in
 theorem closed_app (ht : Closed t) (hu : Closed u) : Closed (.app t u) := by
   intro x i; simp [Spec.subst,ht x i,hu x i]
 
@@ -1380,6 +1654,8 @@ theorem protect_ok (h : Rep ctx x t) (hu : Closed u) (he : Reduces ctx u t) :
   cases h with
   | demand _ h h' => exact .demand hu h (fun _ hw => he _ (h' _ hw))
   | dead h => exact .demand hu (.dead h) he
+  | fact h k => exact .demand hu (.fact h k) he
+  | label h => exact .demand hu (.label h) he
   | known h k => exact .demand hu (.known h k) he
   | fin a b c d e => exact .demand hu (.fin a b c d e) he
   | ref a b => exact .demand hu (.ref a b) he
@@ -1608,6 +1884,8 @@ end
 
 section
 
+variable [labels : Labels]
+
 open Machine Soundness
 variable {ctx : Context} {xs ys arg : Args} {ts us : List Spec.Term} {go : Eval ctx}
   {a b : Cell} {t u : Spec.Term} {v w : V} {j : Job} {s : Name} {k : Nat}
@@ -1709,6 +1987,7 @@ theorem condCode_ok {dep : Bool} {d : Def}
 
 open Derive
 
+omit [Labels] in
 theorem intEq_ok {a b u v : Spec.Term} {l r : Name} {x y : Nat}
     (he : Fuse.eqOK ctx s) (ha : Closed a) (hb : Closed b) (hu : Closed u) (hv : Closed v)
     (h₁ : Gives (call ctx a []) (.ctor l [u])) (h₂ : Gives (call ctx b []) (.ctor r [v]))
@@ -1782,6 +2061,13 @@ theorem literal_ok {a : String} {h : UInt64} (hr : Rep ctx (.ref (.str a) xs h) 
 theorem text_ok (ha : Many ctx arg ts) (hc : ByteEq.check ctx s) :
     Ens (runCode go s arg .text) (Returns ctx (call ctx (.const s 0) ts)) := by
   simp only [runCode]
+  split
+  · cases ha; rename_i x h; cases h; rename_i y h; cases h
+    cases x; rename_i hx
+    cases y; rename_i hy
+    obtain ⟨pf,hpf,h⟩ := ByteEqProof.check_ok hc (labels.ok hx hy)
+    exact .pure (fun _ => ⟨_, .ctor (.cons (.ref (e := .const _ []) (σ := fun _ => .stuck)
+      (by intro _ _ _; rfl) (by simp)) (.cons (.dead hpf) .nil)),h.unapp.unapp⟩)
   split <;> try exact .bad
   cases ha; rename_i x h; cases h; rename_i y h; cases h
   split <;> try exact .bad
@@ -1811,6 +2097,7 @@ def inputs (ty val inst x xs e rest key v : Spec.Term) : Nat → Spec.Term
 def Fresh (p : Pattern) := ∀ a b c d t e r k v,
   fill (inputs a b c d t e r k v) p = fill (inputs a b c d t .stuck .stuck .stuck .stuck) p
 
+omit [Labels] in
 theorem fresh (p : Pattern) : Fresh (p.replace rename) := by
   intro a b c d t e r k v
   rw [fill_replace,fill_replace]
@@ -1819,6 +2106,7 @@ theorem fresh (p : Pattern) : Fresh (p.replace rename) := by
   match i with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | _+9 => rfl
 
+omit [Labels] in
 theorem tail (p : Pattern) (a b c d t e r k v : Spec.Term) :
     fill (inputs a b c d t e r k v) (p.replace update) =
     fill (inputs a b c d r e r k v) p := by
@@ -1915,6 +2203,7 @@ def inputs (t u v : Spec.Term) (n : Nat) (a b c d e : Spec.Term) : Nat → Spec.
   | 9 => e
   | _ => .stuck
 
+omit [Labels] in
 theorem unapp {σ : Nat → Spec.Term} {b : Bool} {v : Spec.Value}
     (h : Gives (call ctx (fill σ (start s k b)) []) v) :
     Gives (call ctx (.const s k) (σ 4::σ 5::σ 6::σ 7::σ 0::(more b).map (fill σ))) v := by
@@ -2013,6 +2302,7 @@ variable {p q : Pattern}
 def Fresh (p : Pattern) := ∀ a b c d t x y z,
   fill (slots a b c d t x y z) p = fill (slots a b c d t) p
 
+omit [Labels] in
 theorem fresh (p : Pattern) : Fresh (.app (p.replace rename) (.hole 3)) := by
   intro a b c d t x y z
   simp only [fill,fill_replace]
@@ -2112,7 +2402,7 @@ theorem get_ok (hg : Correct go) (ha : Many ctx arg ts) (hd : Get.check ctx) :
   cases h
   dsimp only
   split <;> try exact .bad
-  unfold Get.check at hd
+  simp only [Get.check] at hd
   split at hd <;> try contradiction
   rw [Bool.and_eq_true] at hd
   apply (Get.loop hg a.closed hd.2 _ xs u.closed v.closed i.closed hfin hu hd.1
@@ -2122,7 +2412,70 @@ theorem get_ok (hg : Correct go) (ha : Many ctx arg ts) (hd : Get.check ctx) :
 namespace ForallList
 open Derive.DecideList Soundness.DecideListProof
 
-theorem loop {a b f l : Spec.Term} {fn arg : Cell} {p q : Pattern} {j : Job} (hg : Correct go)
+theorem longList_ok {l : Spec.Term} {xs : Cell} {n : Nat} (hg : Correct go) (hx : Rep ctx xs l) :
+    Ens (longList go n xs) (fun _ => True) := by
+  induction n generalizing xs l with
+  | zero => exact .pure trivial
+  | succ n ih =>
+    rw [longList]
+    apply (hg.force hx).bind
+    intro v hv
+    split <;> try exact .pure trivial
+    obtain ⟨_,h,hr⟩ := hv (by simp)
+    cases h; rename_i h; cases h; rename_i h; cases h; rename_i ht _
+    exact ih ht
+
+theorem testElement_ok {f x : Spec.Term} {fn arg : Cell} (hg : Correct go) (hf : Rep ctx fn f)
+    (hx : Rep ctx arg x) : Ens (testElement go fn arg) (Scan.Guarded ctx (.app f x)) := by
+  simp only [testElement]
+  apply (hg.applyCell hf (.cons hx .nil)).bind
+  intro v hv
+  split <;> try exact .pure (by intro w h; cases h)
+  obtain ⟨_,h,hval⟩ := hv (by intro eq; cases eq)
+  have hav := Gives.step (t := Spec.Term.app f x) hval
+  cases h; rename_i h; cases h; rename_i bit fs
+  split <;> try exact .pure (by intro w h; cases h)
+  rename_i info he'
+  split <;> try exact .pure (by intro w h; cases h)
+  rename_i hi
+  simp at hi
+  apply (hg.force bit).bind
+  intro w hw
+  have proj : ∀ k, w = .ctor k [] →
+      Gives (call ctx (.proj ``Decidable 0 (.app f x)) []) (.ctor k []) := by
+    intro k eq; subst w
+    obtain ⟨_,h,ib,hbit⟩ := hw (by intro eq; cases eq)
+    cases h; rename_i h; cases h
+    apply Gives.step
+    obtain ⟨ic,hc⟩ := hav
+    refine ⟨max ic ib,fun m hm => ?_⟩
+    simp only [call] at hc hbit
+    simp [Spec.step, hc m (by omega), Spec.project, he', hi, guard, hbit m (by omega), bind, Option.bind]
+  split
+  · exact .pure (by intro b h; cases h; exact proj _ rfl)
+  · exact .pure (by intro b h; cases h; exact proj _ rfl)
+  · exact .pure (by intro b h; cases h)
+
+def Uniform (ctx : Context) (f : Spec.Term) (b : Bool) :=
+  b → ∀ x, Closed x → Scan.Guarded ctx (.app f x) (some true)
+
+theorem probe_ok {f l : Spec.Term} {fn xs : Cell} (hg : Correct go) (hf : Rep ctx fn f)
+    (hx : Rep ctx xs l) : Ens (probe go fn xs) (Uniform ctx f) := by
+  simp only [probe]
+  apply (longList_ok hg hx).bind
+  intro _ _
+  split <;> try exact .pure (by intro h; contradiction)
+  have h : Ens (testElement go fn .dead)
+      (fun r => ∀ x, Closed x → Scan.Guarded ctx (.app f x) r) := by
+    intro s hs
+    exact ⟨(testElement_ok hg hf (.dead (t := .stuck) (fun _ _ => rfl)) s hs).1,
+      fun x h => (testElement_ok hg hf (.dead h) s hs).2⟩
+  apply h.bind
+  intro _ hp
+  split <;> try exact .pure (by intro h; contradiction)
+  exact .pure (fun _ => hp)
+
+theorem loop {a b f l : Spec.Term} {fn arg : Cell} {p q : Pattern} {j : Job} {uniform : Bool} (hg : Correct go) (hu : Uniform ctx f uniform)
     (inv : DecideList.step ctx.env ctx.maxBytes p (p.replace update))
     (fp : DecideListProof.Fresh p) (ha : Closed a) (hb : Closed b)
     (hf : Rep ctx fn f) (hx : Rep ctx arg l)
@@ -2130,7 +2483,7 @@ theorem loop {a b f l : Spec.Term} {fn arg : Cell} {p q : Pattern} {j : Job} (hg
     (fq : DecideListProof.Fresh q) (n : Nat)
     (done : ∀ b', DecideListProof.Returns ctx (fill (slots a b f .stuck l) q) b' →
       Graph.Returns ctx j (answer b')) :
-    Ens (allList go fn n arg) (Graph.Returns ctx j) := by
+    Ens (allList go fn uniform n arg) (Graph.Returns ctx j) := by
   induction n generalizing arg l q with
   | zero => exact .bad
   | succ n ih =>
@@ -2153,31 +2506,20 @@ theorem loop {a b f l : Spec.Term} {fn arg : Cell} {p q : Pattern} {j : Job} (hg
     cases h; rename_i h; cases h; rename_i x _ hh h; cases h; rename_i t _ ht' h; cases h
     have hs := fun pf hpf => slots_closed ha hb hf.closed (z := .stuck) (fun _ _ => rfl)
       hx.closed hh.closed ht'.closed pf hpf
-    apply (hg.applyCell hf (.cons hh .nil)).bind
-    intro v hv
-    split <;> try exact .bad
-    obtain ⟨_,h,hval⟩ := hv (by intro eq; cases eq)
-    have hav := Gives.step (t := Spec.Term.app f x) hval
-    cases h; rename_i h; cases h; rename_i bit fs
-    split <;> try exact .bad
-    rename_i info he'
-    split <;> try exact .bad
-    rename_i hi
-    simp at hi
-    apply (hg.force bit).bind
+    rename_i head tail
+    have tested : Ens (if uniform then pure (some true) else testElement go fn head)
+        (Scan.Guarded ctx (.app f x)) := by
+      split
+      · exact .pure (hu ‹_› _ hh.closed)
+      · exact testElement_ok hg hf hh
+    apply tested.bind
     intro w hw
-    have proj : ∀ k, w = .ctor k [] →
-        Gives (call ctx (.proj ``Decidable 0 (.app f x)) []) (.ctor k []) := by
-      intro k eq; subst w
-      obtain ⟨_,h,ib,hbit⟩ := hw (by intro eq; cases eq)
-      cases h; rename_i h; cases h
-      apply Gives.step
-      obtain ⟨ic,hc⟩ := hav
-      refine ⟨max ic ib,fun m hm => ?_⟩
-      simp only [call] at hc hbit
-      simp [Spec.step, hc m (by omega), Spec.project, he', hi, guard, hbit m (by omega), bind, Option.bind]
     split <;> try exact .bad
-    · apply ih ht' inv fp
+    rename_i r
+    have proj := hw r rfl
+    cases r
+    case true =>
+      apply ih ht' inv fp
       rintro r ⟨pf,hpf,hrec⟩
       apply done
       rw [← fq a b f l x t pf]
@@ -2188,10 +2530,11 @@ theorem loop {a b f l : Spec.Term} {fn arg : Cell} {p q : Pattern} {j : Job} (hg
         · refine ⟨.ctor ``Decidable.intro [.const (boolName r) 0,pf],?_,fun _ => rfl⟩
           rw [job, DecideListProof.tail]; exact hrec
         · exact ⟨_,hlist,fun _ => rfl⟩
-        · exact ⟨_,proj _ rfl,fun _ => rfl⟩
+        · exact ⟨_,proj,fun _ => rfl⟩
       apply DecideListProof.result_ok (hs pf hpf) hcase
       cases r <;> assumption
-    · apply Ens.pure
+    case false =>
+      apply Ens.pure
       apply done
       rw [← fq a b f l x t .stuck]
       refine DecideListProof.result_ok (hs .stuck (fun _ _ => rfl)) ?_ hfals
@@ -2199,7 +2542,7 @@ theorem loop {a b f l : Spec.Term} {fn arg : Cell} {p q : Pattern} {j : Job} (hg
       simp [test] at h
       rcases h with rfl | rfl
       · exact ⟨_,hlist,fun _ => rfl⟩
-      · exact ⟨_,proj _ rfl,fun _ => rfl⟩
+      · exact ⟨_,proj,fun _ => rfl⟩
 
 theorem check_ok (hg : Correct go) (ha : Many ctx arg ts)
     (hd : DecideList.check ctx.env ctx.maxBytes s k) :
@@ -2211,7 +2554,9 @@ theorem check_ok (hg : Correct go) (ha : Many ctx arg ts)
   simp only [runCode]
   split <;> try exact .bad
   cases ha; rename_i a ha; cases ha; rename_i b ha; cases ha; rename_i f ha; cases ha; rename_i xs ha; cases ha
-  refine loop hg hd.1.2 (DecideListProof.fresh _) a.closed b.closed f xs hd.1.1
+  apply (probe_ok hg f xs).bind
+  intro _ hu
+  refine loop hg hu hd.1.2 (DecideListProof.fresh _) a.closed b.closed f xs hd.1.1
     (by intro _ _ _ _ _ _ _; rfl) _ ?_
   rintro r ⟨pf,hpf,h⟩
   have hb : Rep ctx (.ref (.decl (boolName r) 0) [] (packed (boolName r).hash 0))
@@ -2225,6 +2570,7 @@ namespace Pair
 
 variable {l r : Name} {σ : Nat → Spec.Term} {i j : Nat} {p q : Pattern} {c : Case} {b : Bool}
 
+omit [Labels] in
 theorem sameInt {a u v : Spec.Term} {x : Nat}
     (h₁ : Gives (call ctx t []) (.ctor l [u])) (h₂ : Gives (call ctx a []) (.ctor l [v]))
     (h₃ : Gives (call ctx u []) (.nat x)) (h₄ : Gives (call ctx v []) (.nat x)) :
@@ -2302,6 +2648,7 @@ theorem compared {a b : Cell} (hg : Correct go) (h : Setup ctx)
       simpa using sameInt ha hb hu hvField
     · exact fun he => False.elim (eq he)
 
+omit [Labels] in
 theorem extend (a : Assumption) (ha : holds ctx σ [a]) (hc : holds ctx σ c) :
     holds ctx σ (a :: c) := by
   intro t ht
@@ -2309,6 +2656,7 @@ theorem extend (a : Assumption) (ha : holds ctx σ [a]) (hc : holds ctx σ c) :
   · exact ha _ (by simp [h])
   · exact hc _ h
 
+omit [Labels] in
 theorem next_ok (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ c) (h : Setup ctx)
     (he : next ctx p c i j = some q) (hb : Compared ctx σ i j (some b)) :
     if b then
@@ -2333,6 +2681,7 @@ theorem next_ok (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ c) (h : Setup ctx
   simp [Spec.step,Spec.constant,Spec.primitive?,h.eqrec,Spec.eqRec,guard,fill,hl n (by omega)]
   exact hk _ (by omega)
 
+omit [Labels] in
 theorem transport (hr : Scan.Reduces ctx t u) (h : DecideListProof.Returns ctx u b) :
     DecideListProof.Returns ctx t b := by
   obtain ⟨_,hp,hg⟩ := h
@@ -2470,6 +2819,8 @@ end
 
 section
 
+variable [labels : Labels]
+
 open Machine Soundness
 variable {ctx : Context} {xs ys arg : Args} {ts us : List Spec.Term} {go : Eval ctx}
   {a b : Cell} {t u : Spec.Term} {v w : V} {j : Job} {s : Name} {k : Nat}
@@ -2498,6 +2849,7 @@ theorem getMethod_ok (ctx : Context) (k : Method) :
     · exact ⟨hv,rfl⟩
   · exact ⟨hv,rfl⟩
 
+omit [Labels] in
 theorem method_result {σ : Nat → Spec.Term} {f x : Expr} {k : Method} {u v : Spec.Term}
     {name : Name} {w : Spec.Value} (hs : ∀ i, Closed (σ i)) (hk : method? f x = some k)
     (a : Closed u) (b : Closed v)
@@ -2611,7 +2963,11 @@ theorem Correct.step (hg : Correct go) : Correct (Graph.step go) := by
 end
 
 open Machine Soundness
-variable {ctx : Context} {v : V} {w : Spec.Value} {r : LBool}
+variable {r : LBool}
+
+section
+variable [labels : Labels]
+variable {ctx : Context} {v : V} {w : Spec.Value}
 
 section
 open Derive
@@ -2653,6 +3009,7 @@ theorem Correct.app_inv (hg : Correct go) (hs : ∀ i, Closed (σ i))
       exact ⟨delay_ok hs hb.right,hg.operand hs hb.right⟩
   | _ => cases he
 
+omit [Labels] in
 theorem generate_arith {s : Name} {cs : Fuse.Cases} (he : generate ctx s 0 = .arith cs) :
     cs = Fuse.deriveCases ctx s := by
   unfold generate at he
@@ -2751,6 +3108,1471 @@ theorem observe_ok (h : Val ctx v w) : Spec.observe (some w) = observe v := by
       split <;> simp_all
     · simp [Spec.observe,observe]
 
+end
+
+namespace Grid
+section
+variable {ρ : Point} {a b d : Data} {x y z : Int} {n i j k : Nat} {xs ys : Array Data}
+  {op : Int → Int → Int}
+
+theorem Reads.unmap {f : Data → Data} (h : Reads ρ (.node i (xs.map f)) z) :
+    ∃ c, xs[ρ i % xs.size]? = some c ∧ Reads ρ (f c) z := by
+  cases h with
+  | node h r =>
+    simp only [Array.size_map,Array.getElem?_map,Option.map_eq_some_iff] at h
+    obtain ⟨_,h,rfl⟩ := h
+    exact ⟨_,h,r⟩
+
+theorem Reads.unzip {f : Data → Data → Data} (he : xs.size = ys.size)
+    (h : Reads ρ (.node i (xs.zipWith f ys)) z) :
+    ∃ c d, xs[ρ i % xs.size]? = some c ∧ ys[ρ i % ys.size]? = some d ∧ Reads ρ (f c d) z := by
+  cases h with
+  | node h r =>
+    simp only [Array.size_zipWith,he,Nat.min_self,Array.getElem?_zipWith_eq_some] at h
+    obtain ⟨_,_,h,h',rfl⟩ := h
+    exact ⟨_,_,by rw [he]; exact h,h',r⟩
+
+def Inputs (ρ : Point) (op : Int → Int → Int) (a b : Data) (z : Int) :=
+  ∃ x y, Reads ρ a x ∧ Reads ρ b y ∧ small x ∧ small y ∧ op x y = z
+
+theorem combine_ok (h : Reads ρ (combine op n a b) z) : Inputs ρ op a b z := by
+  induction n generalizing a b with
+  | zero => rw [combine] at h; cases h
+  | succ n ih =>
+    have left {i b} {xs : Array Data} (r : Reads ρ (.node i (xs.map fun x => combine op n x b)) z) :
+        Inputs ρ op (.node i xs) b z := by
+      obtain ⟨c,hc,hr⟩ := r.unmap
+      obtain ⟨x,y,hx,hy,hs⟩ := ih hr
+      exact ⟨x,y,.node hc hx,hy,hs⟩
+    have right {j a} {ys : Array Data} (r : Reads ρ (.node j (ys.map fun y => combine op n a y)) z) :
+        Inputs ρ op a (.node j ys) z := by
+      obtain ⟨c,hc,hr⟩ := r.unmap
+      obtain ⟨x,y,hx,hy,hs⟩ := ih hr
+      exact ⟨x,y,hx,.node hc hy,hs⟩
+    cases a <;> cases b <;> simp only [combine] at h <;> try (cases h; done)
+    all_goals first | exact left h | exact right h | skip
+    case val.val =>
+      split at h <;> try (cases h; done)
+      rename_i hg
+      cases h
+      exact ⟨_,_,.val,.val,(Bool.and_eq_true _ _ |>.mp hg).1,(Bool.and_eq_true _ _ |>.mp hg).2,rfl⟩
+    case node.node =>
+      split at h
+      · rename_i he
+        cases beq_iff_eq.mp he
+        split at h <;> try contradiction
+        · rename_i eq
+          obtain ⟨a,b,ha,hb,hc⟩ := h.unzip (beq_iff_eq.mp eq)
+          obtain ⟨x,y,hx,hy,hs⟩ := ih hc
+          exact ⟨x,y,.node ha hx,.node hb hy,hs⟩
+      · split at h
+        · exact left h
+        · exact right h
+
+def update (ρ : Point) (i k : Nat) : Point := fun j => if i = j then k else ρ j
+
+theorem restrict_ok (h : Reads ρ (restrict i k n a) z) : Reads (update ρ i k) a z := by
+  induction n generalizing a with
+  | zero => rw [restrict] at h; cases h
+  | succ n ih =>
+    cases a <;> simp only [restrict] at h
+    · cases h
+    · cases h; exact .val
+    · split at h
+      · rename_i he; cases beq_iff_eq.mp he
+        split at h <;> try contradiction
+        rename_i lt
+        exact .node (by simp [update,Array.getElem?_eq_getElem (Nat.mod_lt k lt)]) (ih h)
+      · rename_i he
+        obtain ⟨_,hc,hr⟩ := h.unmap
+        exact .node (by simpa [update,show _ ≠ _ from mt beq_iff_eq.mpr he] using hc) (ih hr)
+
+theorem zero_ok (h : zero n a) : Reads ρ a 0 := by
+  induction n generalizing a with
+  | zero => cases a <;> contradiction
+  | succ n ih =>
+    cases a <;> simp only [zero] at h
+    · contradiction
+    · cases beq_iff_eq.mp h; exact .val
+    · rename_i i xs
+      simp only [Bool.and_eq_true, Bool.not_eq_true', Array.isEmpty_eq_false_iff,
+        Array.all_eq_true] at h
+      have hi := Nat.mod_lt (ρ i) (Array.size_pos_iff.mpr h.1)
+      exact .node (Array.getElem?_eq_getElem hi) (ih (h.2 _ hi))
+
+theorem agrees_ok (h : agrees a b) : ∃ z, Reads ρ a z ∧ Reads ρ b z := by
+  obtain ⟨x,y,hx,hy,_,_,he⟩ := combine_ok (ρ := ρ) (zero_ok h)
+  change x - y = 0 at he
+  cases Int.sub_eq_zero.mp he
+  exact ⟨_,hx,hy⟩
+
+end
+
+open Derive Fuse
+def sign : Int → Name
+  | .ofNat _ => ``Int.ofNat
+  | .negSucc _ => ``Int.negSucc
+
+def mag : Int → Nat
+  | .ofNat n | .negSucc n => n
+
+variable {l m n : Nat} {x y : Int}
+
+theorem checked_small (h : 8 ≤ l) (hk : n < 9223372036854775808) :
+    checked l n = some n := by
+  have hn : n < 2^63 := hk
+  simp [checked,Spec.numBytes,hn,h]
+
+variable [Labels]
+omit [Labels] in
+theorem add_ok (h : 8 ≤ l) (hx : small x) (hy : small y) :
+    ((addCases.select (sign x) (sign y)).eval l (mag x) (mag y)) = enc (Int.add x y) := by
+  cases x <;> cases y <;> simp only [small,decide_eq_true_eq,Int.natAbs] at hx hy
+  all_goals
+    simp (disch := omega) only [checked_small h, Nat.reduceEqDiff, Nat.add_eq, Nat.sub_eq, addCases,lt,rt,pos,neg,sign,mag,Cases.select,Tree.eval,Leaf.eval,F.evalBinary_eq,F.eval,
+      Op.apply,Int.add,Int.subNatNat, ↓reduceIte,beq_iff_eq,Bind.bind,Option.bind,Nat.succ_eq_add_one]
+
+  · rfl
+  · rename_i m n; cases n+1-m <;> rfl
+  · rename_i m n; cases m+1-n <;> rfl
+  · rfl
+
+omit [Labels] in
+theorem prod_bound {a b : Nat} (ha : a ≤ 1073741824) (hb : b ≤ 1073741824) :
+    a * b < 9223372036854775808 :=
+  Nat.lt_of_le_of_lt (Nat.mul_le_mul ha hb) (by decide)
+
+omit [Labels] in
+theorem mul_ok (h : 8 ≤ l) (hx : small x) (hy : small y) :
+    ((mulCases.select (sign x) (sign y)).eval l (mag x) (mag y)) = enc (Int.mul x y) := by
+  cases x <;> cases y <;> simp only [small,decide_eq_true_eq,Int.natAbs] at hx hy
+  all_goals
+    simp (disch := first | omega | (apply prod_bound <;> omega) | fail) only [checked_small h,
+      Nat.reduceEqDiff, Nat.mul_eq, mulCases,lt,rt,pos,neg,sign,mag,Cases.select,Tree.eval,
+      Leaf.eval,F.evalBinary_eq,F.eval,Op.apply, Int.mul,Int.negOfNat,↓reduceIte,beq_iff_eq,
+      Bind.bind, Option.bind, Nat.succ_eq_add_one]
+  · rfl
+  · rename_i m n; cases m*(n+1) <;> rfl
+  · rename_i m n; cases (m+1)*n <;> rfl
+  · rfl
+
+variable {ctx : Context} {σ : Nat → Spec.Term} {a b : Spec.Term}
+  {f inst : Expr} {op : Bool} {z : Int} {d : Data} {ρ : Point} {go : Eval ctx}
+
+def Integral (ctx : Context) (j : Job) (z : Int) := Returns ctx j (enc z)
+
+theorem Integral.fields {j : Job} (h : Integral ctx j z) :
+    ∃ u, Closed u ∧ Gives j (.ctor (sign z) [u]) ∧ Gives (call ctx u []) (.nat (mag z)) := by
+  cases z <;> obtain ⟨_,hv,hg⟩ := h (by simp [enc]) <;> cases hv <;> exact ⟨_,by assumption,hg,by assumption⟩
+
+theorem Integral.lift {j k : Job} (h : Integral ctx j z)
+    (hf : ∀ w, Gives j w → Gives k w) : Integral ctx k z := by
+  intro hn
+  obtain ⟨_,v,g⟩ := h hn
+  exact ⟨_,v,hf _ g⟩
+
+def OpOK (ctx : Context) (f inst : Expr) (op : Bool) :=
+  ∃ k s, method? f inst = some k ∧ Derive.run ctx.env ctx.maxBytes [] k.pattern = some (.binary s) ∧
+    deriveCases ctx s = (if op then addCases else mulCases)
+
+theorem operation_ok : Ens (operation ctx f inst) (fun r => ∀ o, r = some o → OpOK ctx f inst o) := by
+  unfold operation
+  split <;> try exact .pure (by simp)
+  rename_i k hk
+  apply (getMethod_ok _ _).bind
+  intro d hd
+  rw [hd, Method.resolve]
+  split <;> try exact .pure (by simp)
+  rename_i s' cs hc
+  split at hc <;> try contradiction
+  rename_i s hr
+  simp only [Option.some.injEq,Prod.mk.injEq] at hc
+  obtain ⟨rfl,hc⟩ := hc
+  have he := generate_arith hc
+  split
+  · rename_i h
+    apply Ens.pure; intro _ heq; cases heq
+    exact ⟨_,_,hk,hr,he.symm.trans (of_decide_eq_true (Bool.and_eq_true _ _ |>.mp h).2)⟩
+  split
+  · rename_i h
+    apply Ens.pure; intro _ heq; cases heq
+    exact ⟨_,_,hk,hr,he.symm.trans (of_decide_eq_true (Bool.and_eq_true _ _ |>.mp h).2)⟩
+  exact .pure (by simp)
+
+theorem OpOK.eval (ho : OpOK ctx f inst op) (h : 8 ≤ ctx.maxBytes)
+    (hs : ∀ i, Closed (σ i)) (ha : Closed a) (hb : Closed b)
+    (hx : Integral ctx (call ctx a []) x) (hy : Integral ctx (call ctx b []) y)
+    (sx : small x) (sy : small y) :
+    Integral ctx (call ctx (.app (.app (.app (Spec.read f 0 σ) (Spec.read inst 0 σ)) a) b) [])
+      ((if op then Int.add else Int.mul) x y) := by
+  obtain ⟨k,s,hk,hr,he⟩ := ho
+  obtain ⟨_,hu,h₁,h₃⟩ := hx.fields
+  obtain ⟨_,hv,h₂,h₄⟩ := hy.fields
+  have hw := Fuse.arith_ok (s := s) ha hb hu hv h₁ h₂ h₃ h₄
+  have hw' : Integral ctx (call ctx (.const s 0) [a,b]) ((if op then Int.add else Int.mul) x y) := by
+    rw [he] at hw
+    cases op
+    · simp only [Bool.false_eq_true,↓reduceIte,mul_ok h sx sy] at hw
+      exact hw
+    · simp only [↓reduceIte,add_ok h sx sy] at hw
+      exact hw
+  exact hw'.lift fun _ h => .step (.step (method_result hs hk ha hb hr h))
+
+variable {xs ys : Scope} {e : Expr} {cs : Args} {i j : Nat}
+
+def Real (ctx : Context) (xs : Scope) :=
+  ∀ a ∈ xs, ∀ c ∈ a.cells, ∃ t, Rep ctx c t
+
+def Below (i : Nat) (xs : Scope) := ∀ a ∈ xs, a.id < i
+
+theorem buildRows_ok {f : Cell → M ctx Data} {p : Cell → Data → Prop}
+    (hf : ∀ c ∈ cs, Ens (f c) (p c)) :
+    Ens (buildRows f cs) fun ds => ds.length = cs.length ∧
+      ∀ (i : Nat) d, ds[i]? = some d → ∃ c, cs[i]? = some c ∧ p c d := by
+  induction cs with
+  | nil => exact .pure (by simp)
+  | cons c cs ih =>
+    rw [buildRows]
+    apply (hf c (by simp)).bind
+    intro d hd
+    apply (ih (fun _ h => hf _ (by simp [h]))).bind
+    intro ds hs
+    apply Ens.pure
+    refine ⟨by simp [hs.1],?_⟩
+    rintro (_|i) _ he
+    · simp at he; subst_vars; exact ⟨_,rfl,hd⟩
+    · exact hs.2 i _ he
+
+def Cells (ctx : Context) (cs : Args) (σ : Nat → Spec.Term) :=
+  ∀ j c, cs[j]? = some c → Rep ctx c (σ j)
+
+theorem Cells.set {c : Cell} {t : Spec.Term} (h : Cells ctx cs σ) (hr : Rep ctx c t) :
+    Cells ctx (cs.set j c) (fun i => if i = j then t else σ i) := by
+  intro i x hx
+  simp only [List.getElem?_set] at hx
+  split at hx
+  · subst_vars; simp at hx; rw [← hx.2]; simpa using hr
+  · rename_i hne; simpa [Ne.symm hne] using h i _ hx
+
+variable {runLeaf : Args → M ctx Data} {P : (Nat → Spec.Term) → Int → Prop}
+
+def Tabulated (ctx : Context) (runLeaf : Args → M ctx Data) (P : (Nat → Spec.Term) → Int → Prop) :=
+  ∀ cs σ, (∀ i, Closed (σ i)) → Cells ctx cs σ →
+    Ens (runLeaf cs) fun d => ∀ ρ z, Reads ρ d z → P σ z
+
+theorem rows_ok (hf : Tabulated ctx runLeaf P) (hw : Real ctx xs) (js : List Nat)
+    (hs : ∀ i, Closed (σ i)) (hc : Cells ctx cs σ) :
+    Ens (tabulate xs runLeaf js cs) fun d =>
+      ∀ ρ z σ, (∀ i, Closed (σ i)) → Cells ctx cs σ → Axes ctx ρ xs σ → Reads ρ d z → P σ z := by
+  induction js generalizing cs σ with
+  | nil =>
+    exact fun st hv => ⟨(hf cs σ hs hc st hv).1,fun ρ z τ ht htc _ => (hf cs τ ht htc st hv).2 ρ z⟩
+  | cons j js ih =>
+    rw [tabulate]
+    split <;> try exact .pure (by intro _ _ _ _ _ _ r; cases r)
+    rename_i a ha
+    apply (buildRows_ok (p := fun c d => ∀ ρ z σ, (∀ i, Closed (σ i)) →
+      Cells ctx (cs.set j c) σ → Axes ctx ρ xs σ → Reads ρ d z →
+      P σ z) (fun c hm => ?_)).bind
+    · intro ds hd
+      apply Ens.pure
+      intro ρ z τ ht htc ax r
+      cases r with
+      | node hr r =>
+        simp only [List.size_toArray,List.getElem?_toArray,hd.1,Array.length_toList] at hr
+        obtain ⟨c,hc',h⟩ := hd.2 _ _ hr
+        simp only [Array.getElem?_toList] at hc'
+        have hv := ax j _ ha c hc'
+        apply h _ _ τ ht _ ax r
+        have hh := htc.set (j := j) hv
+        rwa [show (fun i => if i = j then τ j else τ i) = τ by funext i; split <;> simp_all only] at hh
+    · obtain ⟨t,hr⟩ := hw _ (List.mem_of_getElem? ha) _ (by simpa using hm)
+      exact ih (fun i => by split; exact hr.closed; exact hs i) (hc.set hr)
+
+theorem tabulate_ok (hf : Tabulated ctx runLeaf P) (hw : Real ctx xs) (js : List Nat) :
+    Ens (tabulate xs runLeaf js (List.replicate xs.length .dead)) fun d =>
+      ∀ ρ z σ, (∀ i, Closed (σ i)) → Axes ctx ρ xs σ → Reads ρ d z → P σ z := by
+  have hc : ∀ σ, (∀ i, Closed (σ i)) → Cells ctx (List.replicate xs.length .dead) σ := by
+    intro σ hs j c hc
+    simp [List.getElem?_replicate] at hc
+    rw [← hc.2]; exact .dead (hs j)
+  have hs : ∀ _ : Nat, Closed .stuck := by intro _ _ _; rfl
+  exact (rows_ok hf hw _ hs (hc _ hs)).mono fun _ h ρ z σ hs ax => h ρ z σ hs (hc _ hs) ax
+
+theorem leaf_ok (hg : Correct go) (hw : Real ctx xs) :
+    Ens (leaf go xs e) (Body ctx xs e) := by
+  apply tabulate_ok (P := fun σ z => Integral ctx (call ctx (Spec.read e 0 σ) []) z) _ hw
+  intro cs σ hs hc
+  unfold integer
+  apply (hg.asInt (delay_ok hs (fun i a _ => hc i a))).bind
+  intro v hv
+  split
+  case h_2 => exact .pure (by intro _ _ hr; cases hr)
+  split
+  · rename_i h; rw [beq_iff_eq] at h; subst_vars
+    apply Ens.pure; intro _ _ r; cases r; exact hv
+  split
+  · rename_i h; rw [beq_iff_eq] at h; subst_vars
+    apply Ens.pure; intro _ _ r; cases r; exact hv
+  exact .pure (by intro _ _ hr; cases hr)
+
+def RealCells (ctx : Context) (cs : Args) := ∀ c ∈ cs, ∃ t, Rep ctx c t
+
+def Summable (ctx : Context) (f : Spec.Term) (cs : Args) (job : Job) : Prop :=
+  ∀ i j ρ d z, (∀ (k : Nat) c, cs[k]? = some c → ∀ t, Rep ctx c t → ∀ y, Reads (update ρ i (j+k)) d y →
+    Integral ctx (call ctx (.app f t) []) y) → Reads ρ (sum i d j cs.length) z → Integral ctx job z
+
+theorem terms_ok (h : 8 ≤ ctx.maxBytes) : Ens (terms ctx e) (fun r => ∀ cs, r = some cs →
+    cs ≠ [] ∧ RealCells ctx cs ∧ ∀ σ, (∀ i, Closed (σ i)) →
+      Summable ctx (σ 0) cs (call ctx (Spec.read e 0 σ) [])) := by
+  have hd (x : Expr) (σ : Nat → Spec.Term) (hs : ∀ i, Closed (σ i)) :
+      Rep ctx (delay (compile x) []) (Spec.read x 0 σ) := delay_ok hs (by simp [Bound])
+  have hr (x : Expr) : ∃ t, Rep ctx (delay (compile x) []) t :=
+    ⟨_,hd x (fun _ => .stuck) (by intro _ _ _; rfl)⟩
+  fun_induction terms
+  case case1 f inst lhs x ih =>
+    apply operation_ok.bind
+    intro o ho
+    split
+    case h_2 => exact .pure (by simp)
+    apply ih.bind
+    intro r hc
+    split
+    case h_2 => exact .pure (by simp)
+    rename_i cs
+    obtain ⟨hne,hreal,ht⟩ := hc cs rfl
+    apply Ens.pure; intro _ eq; cases eq
+    refine ⟨by simp,?_,?_⟩
+    · intro c hm; rcases List.mem_cons.mp hm with rfl|hm
+      · exact hr _
+      · exact hreal _ hm
+    intro σ hs i j ρ d z hb hz
+    obtain ⟨l,hl⟩ := Nat.exists_eq_succ_of_ne_zero (show cs.length ≠ 0 by simpa using hne)
+    rw [List.length_cons,hl,sum] at hz
+    obtain ⟨u,v,hu,hv,su,sv,rfl⟩ := combine_ok hz
+    change cs.length = l+1 at hl
+    rw [← hl] at hu
+    have hu' := ht σ hs i (j+1) ρ d u (fun k c hk t ht y hy =>
+      hb (k+1) c hk t ht y (by rwa [show j+(k+1) = j+1+k by omega])) hu
+    have hv' := hb 0 _ rfl _ (hd x σ hs) v (restrict_ok hv)
+    exact (ho _ rfl).eval h hs (read_closed _ _ hs) (read_closed (.app (.bvar 0) x) _ hs) hu' hv' su sv
+  case case2 x =>
+    apply Ens.pure; intro _ eq; cases eq
+    refine ⟨by simp,by simpa [RealCells] using hr x,?_⟩
+    intro σ hs i j ρ d z hb hz
+    rw [List.length_cons,List.length_nil,sum] at hz
+    exact hb 0 _ rfl _ (hd x σ hs) z (restrict_ok hz)
+  case case3 => exact .pure (by simp)
+
+variable {s : Name} {v : DefinitionVal} {ts : List Spec.Term} {t : Spec.Term}
+
+def Unfolds (ctx : Context) (s : Name) (v : DefinitionVal) :=
+  ctx.env.find? s = some (.defnInfo v) ∧ v.safety == .safe ∧
+  v.levelParams.isEmpty ∧ (Spec.primitive? ctx.env ctx.maxBytes s 0).isNone
+
+theorem Unfolds.eval (h : Unfolds ctx s v)
+    (hi : Integral ctx (call ctx (Spec.term v.value) ts) z) :
+    Integral ctx (call ctx (.const s 0) ts) z := by
+  obtain ⟨he,hs,hl,hp⟩ := h
+  have hnil := List.isEmpty_iff.mp hl
+  have hn := Option.isNone_iff_eq_none.mp hp
+  apply hi.lift
+  intro w hw
+  apply Gives.step
+  obtain ⟨k,hk⟩ := hw
+  refine ⟨k,fun i hi => ?_⟩
+  simp [Spec.step,Spec.constant,hn,he,ConstantInfo.levelParams,ConstantInfo.toConstantVal,hnil,hs,guard,bind,Option.bind]
+  exact hk _ hi
+
+theorem beta (hs : ∀ i, Closed (σ i)) (hi : Integral ctx (call ctx (Spec.read e 0 (push σ t)) ts) z) :
+    Integral ctx (call ctx (.lam (Spec.read e 1 σ)) (t::ts)) z := by
+  apply hi.lift; intro w hw; apply Gives.step
+  simp only [Spec.step,read_push e σ hs]
+  exact hw
+
+theorem summands_ok (h : 8 ≤ ctx.maxBytes) : Ens (summands ctx s) (fun r => ∀ cs, r = some cs →
+    RealCells ctx cs ∧ ∀ t, Closed t → Summable ctx t cs (call ctx (.const s 0) [t])) := by
+  unfold summands
+  split
+  case h_2 => exact .pure (by simp)
+  rename_i v hv
+  split
+  · exact .pure (by simp)
+  rename_i hh
+  simp only [Bool.not_eq_true] at hh
+  rw [Bool.not_eq_false'] at hh
+  simp only [Bool.and_eq_true] at hh
+  have hd : Unfolds ctx s v := ⟨hv,hh.1.1.1.1,hh.1.1.1.2,hh.1.1.2⟩
+  split
+  case h_2 => exact .pure (by simp)
+  rename_i b _ he
+  apply (terms_ok h).mono
+  intro r hr cs heq
+  obtain ⟨_,hc,hm⟩ := hr _ heq
+  refine ⟨hc,?_⟩
+  intro t ht i j ρ d z hb hz
+  have hs : ∀ _ : Nat, Closed .stuck := by intro _ _ _; rfl
+  apply hd.eval
+  rw [he,Spec.term,Spec.read]
+  exact beta hs (hm _ (push_ok hs ht) i j ρ d z hb hz)
+
+theorem Axes.pushAt {k : Nat} {c : Cell} (ax : Axes ctx ρ xs σ) (hx : Below i xs)
+    (hc : cs[k]? = some c) (hr : Rep ctx c t) :
+    Axes ctx (update ρ i k) (⟨i,cs.toArray⟩::xs) (push σ t) := by
+  intro j a ha x he
+  cases j with
+  | zero =>
+    simp at ha; subst a
+    have hk := List.getElem?_eq_some_iff.mp hc
+    simp [update,Nat.mod_eq_of_lt hk.1,hc] at he
+    subst x; exact hr
+  | succ j =>
+    simp only [List.getElem?_cons_succ] at ha
+    have hlt := hx a (List.mem_of_getElem? ha)
+    simp only [update,show i ≠ a.id by omega,↓reduceIte] at he
+    exact ax _ a ha x he
+
+theorem sum_ok {u : Name} {ty : Expr} {bi : BinderInfo}
+    (hx : Below i xs) (hd : Body ctx (⟨i,cs.toArray⟩::xs) e d)
+    (hm : ∀ t, Closed t → Summable ctx t cs (call ctx (.const s 0) [t])) :
+    Body ctx xs (.app (.const s []) (.lam u ty e bi)) (sum i d 0 cs.length) := by
+  intro ρ z σ hs ax hz
+  apply Integral.lift _ (fun _ hw => .step hw)
+  apply hm _ (read_closed (.lam u ty e bi) _ hs) i 0 ρ d z _ hz
+  intro k c hc t hr y hy
+  rw [Nat.zero_add] at hy
+  have hb := hd _ y _ (push_ok hs hr.closed) (ax.pushAt hx hc hr) hy
+  exact (beta hs hb).lift (fun _ hw => .step hw)
+
+theorem Axes.transfer (ax : Axes ctx ρ xs σ) (he : compatibleScope xs ys) :
+    Axes ctx ρ ys σ := by
+  intro j
+  induction j generalizing xs ys σ with
+  | zero =>
+    cases xs <;> cases ys <;> simp only [compatibleScope,Bool.and_eq_true] at he <;> try contradiction
+    · simp
+    rename_i a xs b ys
+    intro u hu c hc
+    simp at hu; subst u
+    simp only [compatible,Bool.and_eq_true,beq_iff_eq,List.all_eq_true,List.mem_range] at he
+    rw [← he.1.1.1,← he.1.1.2] at hc
+    have hlt : ρ a.id % a.cells.size < a.cells.size := by
+      rw [he.1.1.2] at hc ⊢
+      exact (Array.getElem?_eq_some_iff.mp hc).1
+    have hr := he.1.2 _ hlt
+    rw [hc,Array.getElem?_eq_getElem hlt] at hr
+    exact (ax 0 _ rfl _ (Array.getElem?_eq_getElem hlt)).transfer hr
+  | succ j ih =>
+    cases xs <;> cases ys <;> simp only [compatibleScope,Bool.and_eq_true] at he <;> try contradiction
+    · simp
+    exact ih (σ := fun i => σ (i+1)) (fun k => ax (k+1)) he.2
+
+theorem memo_ok {m : M ctx Data} (he : ctx.env.find? s = some (.defnInfo v))
+    (hm : Ens m (Body ctx xs v.value.getLambdaBody)) :
+    Ens (memo s xs m) (Body ctx xs v.value.getLambdaBody) := by
+  intro st hv
+  obtain ⟨hv',hh⟩ := hm _ hv
+  have miss (i : Nat) := hv'.insert i (a := .grid s xs (m st).1) (by
+    intro v' he'; rw [he] at he'; cases he'; exact hh)
+  simp only [memo]
+  split
+  · rename_i s' ys d hd
+    split
+    · rename_i hc
+      simp only [Bool.and_eq_true,beq_iff_eq] at hc
+      subst_vars
+      have h := hv _ _ hd
+      refine ⟨hv,?_⟩
+      intro ρ z σ hs ax hz
+      exact h v (by rwa [← hc.1]) ρ z σ hs (ax.transfer hc.2) hz
+    · exact ⟨miss _,hh⟩
+  · exact ⟨miss _,hh⟩
+
+inductive Aligned (ctx : Context) (ρ : Point) : Scope → List Spec.Term → Prop where
+  | nil : Aligned ctx ρ [] []
+  | cons {t : Spec.Term} {a : Axis} {xs : Scope} {ts : List Spec.Term} : Closed t →
+      (∀ c, a.cells[ρ a.id % a.cells.size]? = some c → Rep ctx c t) →
+      Aligned ctx ρ xs ts → Aligned ctx ρ (a::xs) (t::ts)
+
+theorem apply_ok (hs : ∀ i, Closed (σ i)) (hx : Axes ctx ρ xs σ)
+    (hy : Aligned ctx ρ ys ts) (hn : e.getNumHeadLambdas = ys.length)
+    (hd : Body ctx (ys.reverse ++ xs) e.getLambdaBody d) (hr : Reads ρ d z) :
+    Integral ctx (call ctx (Spec.read e 0 σ) ts) z := by
+  induction e generalizing σ xs ys ts with
+  | lam _ _ b _ _ ih =>
+    cases hy with
+    | nil => simp [Expr.getNumHeadLambdas] at hn
+    | @cons t a ys ts ht ha h =>
+      simp only [Expr.getNumHeadLambdas,List.length_cons,Nat.succ.injEq] at hn
+      simp only [Expr.getLambdaBody,List.reverse_cons,List.append_assoc,List.cons_append,List.nil_append] at hd
+      exact beta hs (ih (push_ok hs ht) (by
+        intro j; cases j with
+        | zero => intro a' h'; simp at h'; subst a'; exact ha
+        | succ j => exact hx j) h hn hd)
+  | mdata _ _ ih => exact ih hs hx hy hn hd
+  | _ =>
+    simp only [Expr.getNumHeadLambdas,eq_comm (a := 0),List.length_eq_zero_iff] at hn
+    subst ys; cases hy
+    simp only [List.reverse_nil,List.nil_append,Expr.getLambdaBody] at hd
+    exact hd ρ z σ hs hx hr
+
+omit [Labels] in
+theorem spine_subset {args : Scope} (h : spine? xs e args = some (s,ys)) (ha : args ⊆ xs) :
+    ys ⊆ xs := by
+  fun_induction spine? xs e args
+  case case1 f i args ih =>
+    cases he : xs[i]? <;> simp [he] at h
+    exact ih _ h (by intro a hm; rcases List.mem_cons.mp hm with rfl|hm; exact List.mem_of_getElem? he; exact ha hm)
+  case case2 => cases h; intro a hm; exact ha (by simpa using hm)
+  case case3 => contradiction
+
+theorem spine_eval {args : Scope} (h : spine? xs e args = some (s,ys))
+    (hs : ∀ i, Closed (σ i)) (hx : Axes ctx ρ xs σ) (ha : Aligned ctx ρ args ts)
+    (hi : ∀ ts, Aligned ctx ρ ys.reverse ts → Integral ctx (call ctx (.const s 0) ts) z) :
+    Integral ctx (call ctx (Spec.read e 0 σ) ts) z := by
+  fun_induction spine? xs e args generalizing ts
+  case case1 f i args ih =>
+    cases he : xs[i]? <;> simp [he] at h
+    exact (ih _ h (.cons (hs i) (hx i _ he) ha)).lift fun _ hw => .step hw
+  case case2 =>
+    cases h
+    exact hi _ (by simpa)
+  case case3 => contradiction
+
+theorem unfold_ok (h : unfold? ctx xs e = some (s,f,ys)) :
+    ys ⊆ xs ∧ ∃ v, ctx.env.find? s = some (.defnInfo v) ∧ f = v.value.getLambdaBody ∧
+      ∀ d, Body ctx ys f d → Body ctx xs e d := by
+  unfold unfold? at h
+  cases ho : spine? xs e [] with
+  | none => simp [ho] at h
+  | some p =>
+    obtain ⟨s',zs⟩ := p
+    simp only [ho,bind,Option.bind] at h
+    cases hv : ctx.env.find? s' with
+    | none => simp [hv] at h
+    | some info =>
+      cases info <;> simp only [hv] at h <;> try contradiction
+      rename_i v
+      simp only [guard,pure] at h
+      repeat' first | split at h | contradiction
+      rename_i _ hh _ _ _ hn _ _ _ _
+      split at hh <;> try contradiction
+      split at hn <;> try contradiction
+      rename_i hh hn
+      cases h
+      simp only [Bool.and_eq_true,beq_iff_eq] at hn
+      simp only [Bool.and_eq_true] at hh
+      have hu : Unfolds ctx s v := ⟨hv,hh.1.1,hh.1.2,hh.2⟩
+      refine ⟨spine_subset ho (by intro a hm; cases hm),v,hv,rfl,?_⟩
+      intro d hd ρ z σ hs hx hr
+      apply spine_eval ho hs hx .nil
+      intro ts ha
+      apply hu.eval
+      exact apply_ok (xs := []) (by intro _ _ _; rfl) (by simp [Axes]) ha
+        (by simpa using hn.2) (by simpa using hd) hr
+
+theorem expand_ok {f : Scope → Expr → M ctx Data} (hg : Correct go) (hw : Real ctx xs)
+    (hx : Below i xs) (hf : ∀ ys e, Real ctx ys → Below i ys → Ens (f ys e) (Body ctx ys e)) :
+    Ens (expand go xs e f) (Body ctx xs e) := by
+  unfold expand
+  split
+  · rename_i s b ys he
+    obtain ⟨hy,v,hv,rfl,ht⟩ := unfold_ok he
+    exact (memo_ok hv (hf _ _ (fun a ha => hw _ (hy ha)) (fun a ha => hx _ (hy ha)))).mono ht
+  · exact leaf_ok hg hw
+
+omit [Labels] in
+theorem Below.cons (hx : Below i xs) : Below (i+1) (⟨i,cs.toArray⟩ :: xs) := by
+  intro a ha; rcases List.mem_cons.mp ha with rfl|ha
+  · exact Nat.lt_succ_self _
+  · exact Nat.lt_succ_of_lt (hx _ ha)
+
+theorem Real.cons (hx : Real ctx xs) (hc : RealCells ctx cs) : Real ctx (⟨i,cs.toArray⟩ :: xs) := by
+  intro a ha; rcases List.mem_cons.mp ha with rfl|ha
+  · intro c hm; exact hc _ (by simpa using hm)
+  · exact hx _ ha
+
+theorem Body.binary {a b : Expr} {l r : Data} (h : 8 ≤ ctx.maxBytes)
+    (ho : OpOK ctx f inst op) (hl : Body ctx xs a l) (hr : Body ctx xs b r) :
+    Body ctx xs (.app (.app (.app f inst) a) b)
+      (combine (if op then Int.add else Int.mul) 16 l r) := by
+  intro ρ z σ hs ax hz
+  obtain ⟨x,y,hx,hy,sx,sy,rfl⟩ := combine_ok hz
+  exact ho.eval h hs (read_closed _ _ hs) (read_closed _ _ hs) (hl _ _ _ hs ax hx) (hr _ _ _ hs ax hy) sx sy
+
+omit [Labels] in
+theorem positive_ok (hp : positive n d) (hr : Reads ρ d z) : sign z = ``Int.ofNat := by
+  induction n generalizing d with
+  | zero => cases d <;> contradiction
+  | succ n ih =>
+    cases hr with
+    | val => cases z <;> simp [positive,sign] at hp ⊢
+    | node he hr =>
+      simp only [positive,Array.all_eq_true] at hp
+      obtain ⟨hl,rfl⟩ := Array.getElem?_eq_some_iff.mp he
+      exact ih (hp _ hl) hr
+
+theorem finite (h : ready ctx) (k : Nat) : ∃ t, Rep ctx (.fin k) t := by
+  simp only [ready,Bool.and_eq_true,decide_eq_true_eq] at h
+  let σ : Nat → Spec.Term := fun i => if i = 0 then .lit (.natVal k) else .stuck
+  have hs : ∀ i, Closed (σ i) := by intro i; unfold σ; split <;> intro _ _ <;> rfl
+  have he : Gives (call ctx (fill σ mkFin) []) (.ctor ``Fin.mk [σ 0,σ 1]) :=
+    run_ok hs (by simp [holds]) h.1 ⟨0,fun _ _ => rfl⟩
+  exact ⟨_,.fin (by intro _ _; rfl) (hs _) he (hs _) (.step ⟨0,fun _ _ => rfl⟩)⟩
+
+omit [Labels] in
+theorem true_ok (h : ready ctx) : Gives (call ctx (.const ``Bool.true 0) []) (.ctor ``Bool.true []) := by
+  simp only [ready,Bool.and_eq_true,decide_eq_true_eq] at h
+  exact run_ok (σ := fun _ => .stuck) (by intro _ _ _; rfl) (by simp [holds]) h.2 ⟨0,fun _ _ => rfl⟩
+
+variable {p : Expr} {q : Pattern} {u : Spec.Term}
+
+def IsIndex (ctx : Context) (t : Spec.Term) (x : Int) := ∃ i, Index ctx t i ∧ x = .ofNat i
+
+def Keep (ctx : Context) (f t : Spec.Term) (x : Int) :=
+  (Gives (call ctx f [t]) (.ctor ``Bool.false []) ∧ x = -1) ∨
+  (Gives (call ctx f [t]) (.ctor ``Bool.true []) ∧ IsIndex ctx t x)
+
+theorem readFin_ok {a : Cell} (hg : Correct go) (ha : Rep ctx a t) :
+    Ens (readFin go a) fun d => ∀ ρ z, Reads ρ d z → IsIndex ctx t z := by
+  unfold readFin
+  apply (hg.force ha).bind
+  intro _ hv
+  split
+  case h_2 => exact .pure (by intro _ _ hr; cases hr)
+  obtain ⟨_,h,hgives⟩ := hv (by simp)
+  cases h; rename_i h; cases h; rename_i hx h; cases h; rename_i hp h; cases h
+  apply (hg.force hx).bind
+  intro _ hw
+  split
+  case h_2 => exact .pure (by intro _ _ hr; cases hr)
+  obtain ⟨_,h,hn⟩ := hw (by simp)
+  cases h
+  apply Ens.pure; intro _ _ hr; cases hr
+  exact ⟨_,⟨_,_,ha.closed,hx.closed,hp.closed,hgives,hn⟩,rfl⟩
+
+theorem readIndex_ok (hg : Correct go) :
+    Tabulated ctx (readIndex go (some (compile p)) (compile e))
+      (fun σ => Keep ctx (Spec.read p 0 σ) (Spec.read e 0 σ)) := by
+  intro cs σ hs hc
+  have ha := delay_ok (e := e) hs (fun i a _ => hc i a)
+  have hp := delay_ok (ctx := ctx) (e := p) (xs := []) hs (by simp [Bound])
+  simp only [readIndex]
+  apply (hg.applyCell hp (.cons ha .nil)).bind
+  intro _ hv
+  split
+  case h_2 => exact .pure (by intro _ _ hr; cases hr)
+  obtain ⟨_,h,hgives⟩ := hv (by simp)
+  cases h; rename_i h; cases h
+  split
+  · rename_i h; rw [beq_iff_eq] at h; subst_vars
+    apply Ens.pure; intro _ _ r; cases r; exact .inl ⟨hgives,rfl⟩
+  split
+  · exact .pure (by intro _ _ hr; cases hr)
+  rename_i h
+  simp at h; subst_vars
+  exact (readFin_ok hg ha).mono fun _ hh ρ z hr => .inr ⟨hgives,hh ρ z hr⟩
+
+theorem tabIndex_ok (hg : Correct go) (hw : Real ctx xs) :
+    Ens (tabIndex go xs none e) fun d => ∀ ρ z σ, (∀ i, Closed (σ i)) →
+      Axes ctx ρ xs σ → Reads ρ d z → IsIndex ctx (Spec.read e 0 σ) z := by
+  apply tabulate_ok _ hw
+  intro cs σ hs hc
+  exact readFin_ok hg (delay_ok hs (fun i a _ => hc i a))
+
+def EmptyList (ctx : Context) :=
+  run ctx.env ctx.maxBytes [] (.app (.const ``List.nil 1) (.hole 0)) = some (.ctor ``List.nil [])
+
+def FilterStep (ctx : Context) (q : Pattern) :=
+  ∃ p, LoopSpec ctx .filter p ∧
+    run ctx.env ctx.maxBytes (Loop.nilCase .filter) q = some (Loop.nil .filter) ∧
+    run ctx.env ctx.maxBytes (Loop.consCase .filter) q = some (Loop.cons (tailPattern .filter p) .filter) ∧
+    run ctx.env ctx.maxBytes (Loop.otherCase .filter) q = some (Loop.other .filter (tailPattern .filter p)) ∧
+    (∀ a b f z xs x t y, fill (slots a b f z xs x t y) q = fill (slots a b f z xs) q)
+
+omit [Labels] in
+theorem empty_ok (h : EmptyList ctx) (ht : Closed t) :
+    Gives (call ctx (.app (.const ``List.nil 1) t) []) (.ctor ``List.nil []) :=
+  run_ok (σ := fun _ => t) (fun _ => ht) (by simp [holds]) h ⟨0,fun _ _ => rfl⟩
+
+omit [Labels] in
+theorem cons_ok {y : Spec.Term} {p : Pattern} (inv : LoopSpec ctx .filter p) (ht : Closed t)
+    (hu : Closed u) (hy : Closed y) :
+    Gives (call ctx (.app (.app (.app (.const ``List.cons 1) t) u) y) []) (.ctor ``List.cons [u,y]) := by
+  have hs : ∀ i, Closed (slots t u y .stuck .stuck .stuck .stuck .stuck i) :=
+    slots_closed ht hu hy (by intro _ _; rfl) (by intro _ _; rfl) (by intro _ _; rfl) (by intro _ _; rfl)
+  exact run_ok hs (by simp [holds]) inv.literal ⟨0,fun _ _ => rfl⟩
+
+omit [Labels] in
+theorem Picked.lift {j k : Job} (h : Picked ctx j z) (hf : ∀ w, Gives j w → Gives k w) :
+    Picked ctx k z := by
+  match z with
+  | .negSucc 0 => exact hf _ h
+  | .negSucc (_+1) | .ofNat _ =>
+    obtain ⟨_,_,hi,ht,hg,hm⟩ := h
+    exact ⟨_,_,hi,ht,hf _ hg,hm⟩
+
+omit [Labels] in
+theorem Picked.cons {j : Job} {k : Nat}
+    (h : Picked ctx (call ctx u []) y) (hi : Index ctx t k) (hu : Closed u)
+    (hg : Gives j (.ctor ``List.cons [t,u])) :
+    Picked ctx j (prepend (.ofNat k) y) := by
+  match y with
+  | .negSucc 0 =>
+    rw [show prepend (.ofNat k) (.negSucc 0) = .ofNat k by rfl]
+    exact ⟨_,_,hi,hu,hg,h⟩
+  | .negSucc (_+1) | .ofNat _ =>
+    obtain ⟨_,_,⟨_,_,ha,_⟩,hb,hc,_⟩ := h
+    simp [prepend]
+    exact ⟨_,_,hi,hu,hg,_,_,ha,hb,hc⟩
+
+def filtered (q : Pattern) (ty f t : Spec.Term) :=
+  fill (slots ty .stuck f .stuck t) q
+
+omit [Labels] in
+theorem filterStep_ok {ty f a x b : Spec.Term} {z : Int} (ht : Closed ty)
+    (hf : Closed f) (ha : Closed a) (hx : Closed x) (hb : Closed b)
+    (hkeep : Keep ctx f x z) (hs : FilterStep ctx q)
+    (ih : ∀ p, FilterStep ctx p → Picked ctx (call ctx (filtered p ty f b) []) y) :
+    Picked ctx (call ctx (filtered q ty f (.app (.app (.app (.const ``List.cons 1) a) x) b)) [])
+      (prepend z y) := by
+  obtain ⟨p,h,_,hc,ho,hq⟩ := hs
+  have hp := ih p ⟨p,h,h.nil,h.cons,h.other rfl,h.fresh⟩
+  let l := Spec.Term.app (.app (.app (.const ``List.cons 1) a) x) b
+  have hl : Closed l := by intro t i; simp [l,Spec.subst,ha t i,hx t i,hb t i]
+  let σ := slots ty .stuck f .stuck l x b
+  have hz : ∀ i, Closed (σ i) := slots_closed ht (by intro _ _; rfl) hf (by intro _ _; rfl) hl hx hb
+  have hcase (k) (hk : Gives (call ctx f [x]) (.ctor (if k then ``Bool.true else ``Bool.false) [])) :
+      holds ctx σ (Loop.predCase k) := by
+    intro d hd
+    simp [Loop.predCase] at hd
+    rcases hd with rfl|rfl
+    · exact ⟨_,cons_ok h ha hx hb,fun _ => rfl⟩
+    · exact ⟨_,hk,fun _ => rfl⟩
+  have he : fill σ (tailPattern .filter p) = filtered p ty f b :=
+    tailPattern_eq h ty .stuck f .stuck l x b .stuck
+  unfold filtered
+  rw [← hq ty .stuck f .stuck l x b .stuck]
+  rcases hkeep with ⟨hk,rfl⟩ | ⟨hk,k,hi,rfl⟩
+  · rw [show prepend (-1) y = y by simp [prepend]]
+    apply Picked.lift hp
+    intro w hw
+    apply run_ok hz (hcase false hk) ho
+    change Gives (call ctx (fill σ (tailPattern .filter p)) []) w
+    rwa [he]
+  · have hb' : Closed (filtered p ty f b) := fill_closed
+      (slots_closed ht (by intro _ _; rfl) hf (by intro _ _; rfl) hb
+        (by intro _ _; rfl) (by intro _ _; rfl)) h.closed
+    apply Picked.cons hp hi hb'
+    apply run_ok hz (hcase true hk) hc
+    exact ⟨0,fun _ _ => by simp [job, Loop.cons,fill,he]; rfl⟩
+
+theorem filter_ok (hg : Correct go) (hw : Real ctx xs) (hem : EmptyList ctx) :
+    Ens (filter go xs (compile p) n e) fun d =>
+      ∀ ρ z σ, (∀ i, Closed (σ i)) → Axes ctx ρ xs σ → Reads ρ d z →
+      ∀ ty, Closed ty → ∀ q, FilterStep ctx q →
+        Picked ctx (call ctx (filtered q ty (Spec.read p 0 σ) (Spec.read e 0 σ)) []) z := by
+  induction n generalizing e with
+  | zero => exact .pure (by intro _ _ _ _ _ r; cases r)
+  | succ n ih =>
+    unfold filter
+    split <;> try contradiction
+    · rename_i _ a _
+      apply Ens.pure
+      intro ρ z σ hs ax hr ty ht q hq
+      cases hr
+      obtain ⟨r,h,hn,_,_,hf⟩ := hq
+      have ha := read_closed a _ hs
+      let t := Spec.read (.app (.const ``List.nil [.zero]) a) 0 σ
+      have hz := slots_closed ht (show Closed .stuck from fun _ _ => rfl) (read_closed p _ hs) (show Closed .stuck from fun _ _ => rfl)
+        (show Closed t from read_closed _ _ hs) (show Closed .stuck from fun _ _ => rfl) (show Closed .stuck from fun _ _ => rfl)
+      refine run_ok hz ?_ hn ⟨0,fun _ _ => rfl⟩
+      intro d hd
+      simp [Loop.nilCase,Loop.slice] at hd
+      cases hd
+      exact ⟨_,empty_ok hem ha,fun _ => rfl⟩
+    · rename_i _ a x b heq
+      cases heq
+      apply (tabulate_ok (readIndex_ok hg) hw _).bind
+      intro _ hx
+      apply ih.bind
+      intro _ hb
+      apply Ens.pure
+      intro ρ z σ hs ax hr ty ht q hq
+      obtain ⟨_,_,hl,hrx,_,_,rfl⟩ := combine_ok hr
+      exact filterStep_ok ht (read_closed _ _ hs) (read_closed a _ hs) (read_closed _ _ hs) (read_closed _ _ hs)
+        (hx ρ _ σ hs ax hl) hq (hb ρ _ σ hs ax hrx ty ht)
+    · exact .pure (by intro _ _ _ _ _ r; cases r)
+
+structure ValidFilter (ctx : Context) : Prop where
+  cond : condOK ctx ``ite false
+  nil : EmptyList ctx
+  start : FilterStep ctx (Loop.start .filter)
+
+omit [Labels] in
+theorem filterOK_ok (h : filterOK ctx) : ValidFilter ctx := by
+  simp only [filterOK,Id.run,pure] at h
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at h
+  obtain ⟨_,p,hp,hn,hc,_,ho,_⟩ := Soundness.detect_ok (ctx := ctx) h.2
+  exact ⟨h.1.1,h.1.2,p,hp,hn,hc,ho rfl,by intro _ _ _ _ _ _ _ _; rfl⟩
+
+omit [Labels] in
+theorem ValidFilter.singleton (h : ValidFilter ctx) {a b : Spec.Term}
+    (ha : Closed a) (hb : Closed b) (hi : Index ctx t i) :
+    Picked ctx (call ctx (.app (.app (.app (.const ``List.cons 1) a) t)
+      (.app (.const ``List.nil 1) b)) []) (.ofNat i) := by
+  obtain ⟨_,inv,_⟩ := h.start
+  have hc : Closed (.app (.const ``List.nil 1) b) := by intro x j; simp [Spec.subst,hb x j]
+  have ht := hi
+  obtain ⟨_,_,ht,_⟩ := ht
+  exact ⟨_,_,hi,hc,cons_ok inv ha ht hc,empty_ok h.nil hb⟩
+
+theorem ValidFilter.exists_picked (h : ValidFilter ctx) (ht : ready ctx) (z : Int) :
+    ∃ t, Rep ctx (.fact (.picked z)) t := by
+  have hs : Closed .stuck := fun _ _ => rfl
+  have hn := empty_ok h.nil hs
+  have hc : Closed (.app (.const ``List.nil 1) .stuck) := by intro _ _; rfl
+  obtain ⟨_,inv,_⟩ := h.start
+  have hi (k : Nat) : ∃ t, Index ctx t k := by
+    obtain ⟨t,hr⟩ := finite ht k
+    cases hr with | fin ht hp h hx hn => exact ⟨_,_,_,ht,hx,hp,h,hn⟩
+  match z with
+  | .negSucc 0 => exact ⟨_,.fact hc hn⟩
+  | .negSucc (m+1) =>
+    obtain ⟨t,hx⟩ := hi m
+    have hu : Closed (.app (.app (.app (.const ``List.cons 1) .stuck) .stuck)
+        (.app (.const ``List.nil 1) .stuck)) := by intro _ _; rfl
+    have hh := hx
+    obtain ⟨_,_,ha,_⟩ := hh
+    exact ⟨_,.fact (by intro x i; simp [Spec.subst,ha x i])
+      ⟨_,_,hx,hu,cons_ok inv hs ha hu,_,_,hs,hc,cons_ok inv hs hs hc⟩⟩
+  | .ofNat m =>
+    obtain ⟨t,hx⟩ := hi m
+    have hh := hx
+    obtain ⟨_,_,ha,_⟩ := hh
+    exact ⟨_,.fact (by intro x i; simp [Spec.subst,ha x i]) (h.singleton hs hs hx)⟩
+
+def Projects (ctx : Context) (t : Spec.Term) (b : Bool) :=
+  Gives (call ctx (.proj ``Decidable 0 t) []) (.ctor (DecideList.boolName b) [])
+
+def Compared (ctx : Context) (inst : Cell) (x y : Int) :=
+  ∀ a f l r, Closed a → Rep ctx inst f → Rep ctx (.fact (.picked x)) l → Rep ctx (.fact (.picked y)) r →
+    Projects ctx (.app (.app (.app (.app (.const ``instDecidableEqList 1) a) f) l) r) (x == y)
+
+theorem verifyPair_ok {c : Cell} (hg : Correct go) (h : ValidFilter ctx) (ht : ready ctx)
+    (hi : ∃ f, Rep ctx c f) :
+    Ens (verifyPair go c x y) fun b => b → Compared ctx c x y := by
+  obtain ⟨f,hf⟩ := hi
+  obtain ⟨l,hl⟩ := h.exists_picked ht x
+  obtain ⟨r,hr⟩ := h.exists_picked ht y
+  have step {a f l r : Spec.Term} (ha : Closed a) (hf : Rep ctx c f)
+      (hl : Rep ctx (.fact (.picked x)) l) (hr : Rep ctx (.fact (.picked y)) r) :=
+    hg.force (Scan.delay_many equalLists (.cons (.dead ha) (.cons hf (.cons hl (.cons hr .nil)))))
+  unfold verifyPair
+  have he : Ens (force go (delay (compile equalLists)
+      [.dead,c,.fact (.picked x),.fact (.picked y)])) fun v =>
+      ∀ a f l r, Closed a → Rep ctx c f → Rep ctx (.fact (.picked x)) l → Rep ctx (.fact (.picked y)) r →
+      Returns ctx (call ctx (.proj ``Decidable 0
+        (.app (.app (.app (.app (.const ``instDecidableEqList 1) a) f) l) r)) []) v :=
+    fun st hv => ⟨(step (a := .stuck) (by intro _ _; rfl) hf hl hr st hv).1,
+      fun _ _ _ _ ha hf hl hr => (step ha hf hl hr st hv).2⟩
+  apply he.bind
+  intro v hv
+  split
+  case h_2 => exact .pure (by simp)
+  apply Ens.pure; intro he a f l r ha hf hl hr
+  rw [beq_iff_eq] at he; subst_vars
+  obtain ⟨_,hw,hgives⟩ := hv _ _ _ _ ha hf hl hr (by simp)
+  cases hw; rename_i h; cases h
+  exact hgives
+
+omit [Labels] in
+theorem mem_values (hs : shallow n d) (hr : Reads ρ d z) : z ∈ values n d := by
+  induction n generalizing d with
+  | zero => cases d <;> contradiction
+  | succ n ih =>
+    cases hr with
+    | val => simp [values]
+    | node he hr =>
+      simp only [shallow,Array.all_eq_true] at hs
+      obtain ⟨hl,rfl⟩ := Array.getElem?_eq_some_iff.mp he
+      simp only [values,List.mem_flatMap]
+      exact ⟨_,by simp,ih (hs _ hl) hr⟩
+
+theorem verifyAll {xs : List Int} {p : Int → Prop} {f : Int → M ctx Bool}
+    (h : ∀ x, Ens (f x) (fun b => b → p x)) :
+    Ens (xs.allM f) (fun b => b → ∀ x ∈ xs, p x) := by
+  induction xs with
+  | nil => exact .pure (by simp)
+  | cons x xs ih =>
+    rw [List.allM]
+    apply (h x).bind
+    intro b hb
+    cases b
+    · exact .pure (by simp)
+    exact ih.mono fun _ hy ht _ he => (List.mem_cons.mp he).elim
+      (fun he => he.symm ▸ hb rfl) (hy ht _)
+
+theorem verifyPairs_ok {c : Cell} {a b : Data} (hg : Correct go) (h : ValidFilter ctx)
+    (ht : ready ctx) (hi : ∃ f, Rep ctx c f) :
+    Ens (verifyPairs go c a b) fun r => r → ∀ ρ x y, Reads ρ a x → Reads ρ b y → Compared ctx c x y := by
+  unfold verifyPairs
+  split
+  case isFalse => exact .pure (by simp)
+  rename_i hs
+  rw [Bool.and_eq_true] at hs
+  dsimp only
+  split
+  · exact .pure (by simp)
+  exact (verifyAll (fun _ => verifyAll (fun _ => verifyPair_ok hg h ht hi))).mono
+    fun _ he hr _ _ _ hx hy => he hr _ (List.mem_eraseDups.mpr (mem_values hs.1 hx)) _
+      (List.mem_eraseDups.mpr (mem_values hs.2 hy))
+
+variable {ok : Thunk Bool}
+
+def Condition (ctx : Context) (xs : Scope) (e : Expr) (d : Data) :=
+  condOK ctx ``ite false ∧
+  ∀ ρ z σ, (∀ i, Closed (σ i)) → Axes ctx ρ xs σ → Reads ρ d z →
+    Projects ctx (Spec.read e 0 σ) (z == 1)
+
+theorem condition_ok (hg : Correct go) (hw : Real ctx xs) (ht : ready ctx)
+    (hok : ok.get → filterOK ctx) :
+    Ens (condition go ok xs e) fun r => ∀ d, r = some d → Condition ctx xs e d := by
+  unfold condition
+  split
+  case h_2 => exact .pure (by simp)
+  rename_i _ ty inst _ α pred elems _ a target _ b
+  split
+  case isFalse => exact .pure (by simp)
+  rename_i hf
+  have h := filterOK_ok (hok hf)
+  apply (filter_ok hg hw h.nil).bind
+  intro l hl
+  apply (tabIndex_ok hg hw).bind
+  intro r hr
+  have hi (σ) (hs : ∀ j, Closed (σ j)) := delay_ok (ctx := ctx) (σ := σ) (e := inst)
+    (xs := []) hs (by simp [Bound])
+  apply (verifyPairs_ok hg h ht ⟨_,hi (fun _ => .stuck) (by intro _ _ _; rfl)⟩).bind
+  intro result hv
+  cases result
+  · exact .pure (by simp)
+  apply Ens.pure; intro _ he; cases he
+  refine ⟨h.cond,?_⟩
+  intro ρ z σ hs ax hz
+  obtain ⟨x,y,hx,hy,_,_,rfl⟩ := combine_ok hz
+  have hleft := hl ρ x σ hs ax hx _ (read_closed α _ hs) _ h.start
+  obtain ⟨k,hk,rfl⟩ := hr ρ y σ hs ax hy
+  have hright := h.singleton (read_closed a _ hs) (read_closed b _ hs) hk
+  let le := Expr.app (.app (.app (.const ``List.filter [.zero]) α) pred) elems
+  let re := Expr.app (.app (.app (.const ``List.cons [.zero]) a) target) (.app (.const ``List.nil [.zero]) b)
+  have hc := hv rfl ρ x _ hx hy _ _ _ _ (read_closed ty _ hs) (hi σ hs)
+    (.fact (read_closed le _ hs) hleft) (.fact (read_closed re _ hs) hright)
+  rw [show ((if x == .ofNat k then (1 : Int) else 0) == 1) = (x == .ofNat k) by
+    cases x == .ofNat k <;> decide]
+  exact hc
+
+omit [Labels] in
+theorem Reads.unique (hx : Reads ρ d x) (hy : Reads ρ d y) : x = y := by
+  induction hx with
+  | val => cases hy; rfl
+  | node h _ ih =>
+    cases hy with
+    | node h' r => rw [h] at h'; cases h'; exact ih r
+
+omit [Labels] in
+theorem choose_ok {q a b : Data} (hr : Reads ρ (choose q a b) z) :
+    ∃ x, Reads ρ q x ∧ Reads ρ (if x == 1 then a else b) z := by
+  obtain ⟨_,_,hl,hr2,_,_,rfl⟩ := combine_ok hr
+  obtain ⟨x,u,hx,hu,_,_,rfl⟩ := combine_ok hl
+  obtain ⟨y,v,hy,hv,_,_,rfl⟩ := combine_ok hr2
+  cases hx.unique hy
+  refine ⟨_,hx,?_⟩
+  change Reads ρ _ ((if x == 1 then u else 0) + (if x == 1 then 0 else v))
+  split
+  · simpa using hu
+  · simpa using hv
+
+theorem Body.choose {q a b : Data} {x y ty expr : Expr} {l : Level}
+    (hc : Condition ctx xs p q) (ha : Body ctx xs x a) (hb : Body ctx xs y b) :
+    Body ctx xs (.app (.app (.app (.app (.app (.const ``ite [l]) ty) expr) p) x) y) (Grid.choose q a b) := by
+  intro ρ z σ hs ax hr
+  obtain ⟨u,hq,hw⟩ := choose_ok hr
+  obtain ⟨hc,hp⟩ := hc
+  have hh := hp _ _ _ hs ax hq
+  let τ := slots (Spec.read ty 0 σ) (Spec.read expr 0 σ) (Spec.read p 0 σ)
+    (Spec.read x 0 σ) (Spec.read y 0 σ)
+  have ht : ∀ i, Closed (τ i) := slots_closed (read_closed _ _ hs) (read_closed _ _ hs)
+    (read_closed _ _ hs) (read_closed _ _ hs) (read_closed _ _ hs)
+    (by intro _ _; rfl) (by intro _ _; rfl)
+  have hd : holds ctx τ (Fuse.test (u == 1)) := by
+    intro d he; simp [Fuse.test] at he; cases he
+    exact ⟨_,hh,fun _ => by simp [shape,Spec.unpack,DecideList.boolName]⟩
+  simp only [condOK,Bool.and_eq_true,decide_eq_true_eq] at hc
+  cases h : u == 1 <;> simp only [h,Bool.false_eq_true,↓reduceIte] at hw hd
+  · exact Integral.lift (hb ρ _ σ hs ax hw) fun _ hh => run_ok ht hd hc.2 hh
+  · exact Integral.lift (ha ρ _ σ hs ax hw) fun _ hh => run_ok ht hd hc.1 hh
+
+theorem compute_ok {size : Nat} (hg : Correct go) (h : 8 ≤ ctx.maxBytes)
+    (hw : Real ctx xs) (hx : Below i xs) (ht : ready ctx) (hok : ok.get → filterOK ctx) : Ens (compute go ok n i size xs e) (Body ctx xs e) := by
+  have bad (xs : Scope) (e : Expr) : Ens (pure .fail : M ctx Data) (Body ctx xs e) :=
+    .pure (by intro _ _ _ _ _ hr; cases hr)
+  induction n generalizing i size xs e with
+  | zero => exact bad _ _
+  | succ n ih =>
+    unfold compute
+    split
+    · apply (condition_ok hg hw ht hok).bind
+      intro r hr
+      split
+      case h_2 => exact leaf_ok hg hw
+      apply (ih hw hx).bind
+      intro _ hl
+      apply (ih hw hx).bind
+      intro _ hb
+      exact .pure (Body.choose (hr _ rfl) hl hb)
+    · apply (summands_ok h).bind
+      intro r hr
+      split
+      case h_2 => exact bad _ _
+      rename_i cs
+      obtain ⟨hc,hm⟩ := hr _ rfl
+      dsimp only
+      split
+      · exact bad _ _
+      apply (ih (hw.cons hc) hx.cons).bind
+      intro d hd
+      exact .pure (sum_ok hx hd hm)
+    · apply operation_ok.bind
+      intro o ho
+      split
+      · rename_i op
+        apply (ih hw hx).bind
+        intro l hl
+        apply (ih hw hx).bind
+        intro r hr
+        have hh := Body.binary h (ho _ rfl) hl hr
+        cases op <;> exact .pure hh
+      · exact expand_ok hg hw hx (fun _ _ => ih)
+    · exact expand_ok hg hw hx (fun _ _ => ih)
+
+theorem eq_ok (h : ready ctx) (he : checkEq ctx (sign z))
+    (ha : Closed a) (hb : Closed b)
+    (hx : Integral ctx (call ctx a []) z) (hy : Integral ctx (call ctx b []) z) :
+    Decided ctx (call ctx (.app (.app (.const ``Int.instDecidableEq 0) a) b) []) := by
+  obtain ⟨u,hu,h₁,h₃⟩ := hx.fields
+  obtain ⟨v,hv,h₂,h₄⟩ := hy.fields
+  let σ := slots a b u v .stuck
+  have hs : ∀ i, Closed (σ i) := slots_closed ha hb hu hv
+    (by intro _ _; rfl) (by intro _ _; rfl) (by intro _ _; rfl)
+  have hc : holds ctx σ (sameField true :: signCase (sign z) (sign z)) := by
+    intro d hd
+    simp only [List.mem_cons, signCase, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl
+    · refine ⟨.ctor ``Bool.true [], ?_, fun _ => rfl⟩
+      change Gives (call ctx (.const ``Nat.beq 0) [u,v]) _
+      obtain ⟨i,hi⟩ := h₃
+      obtain ⟨j,hj⟩ := h₄
+      apply Gives.step
+      refine ⟨max i j,fun n hn => ?_⟩
+      simp only [call] at hi hj
+      simp [Spec.step,Spec.constant,Spec.primitive?,Spec.binary,hi n (by omega),hj n (by omega),
+        Spec.bool,bind,Option.bind]
+    · exact ⟨_,h₁,fun _ => rfl⟩
+    · exact ⟨_,h₂,fun _ => rfl⟩
+  unfold checkEq at he
+  obtain ⟨pf,hpf,hg⟩ := DecideListProof.result_ok hs hc he
+  exact ⟨_,_,fun _ _ => rfl,hpf,hg,true_ok h⟩
+
+theorem checkDecision_ok {j : Job} {v : V} (hg : Correct go) (hv : Returns ctx j v) :
+    Ens (checkDecision go v) (fun b => b → Decided ctx j) := by
+  unfold checkDecision
+  split
+  case h_2 => exact .pure (by simp)
+  obtain ⟨_,hw,hr⟩ := hv (by simp)
+  cases hw; rename_i h; cases h; rename_i hx h; cases h; rename_i hp h; cases h
+  apply (hg.force hx).bind
+  intro v hv
+  split
+  case h_2 => exact .pure (by simp)
+  obtain ⟨_,hw,hg⟩ := hv (by simp)
+  cases hw; rename_i h; cases h
+  exact .pure (fun _ => ⟨_,_,hx.closed,hp.closed,hr,hg⟩)
+
+omit [Labels] in
+theorem liftDecision {j k : Job} (hd : Decided ctx j) (hf : ∀ w, Gives j w → Gives k w) :
+    Decided ctx k := by
+  obtain ⟨_,_,hb,hp,hg,ht⟩ := hd
+  exact ⟨_,_,hb,hp,hf _ hg,ht⟩
+
+variable {size : Nat}
+
+theorem test_ok {negOK : Thunk Bool} (hg : Correct go) (h : 8 ≤ ctx.maxBytes)
+    (ht : ready ctx) (hp : checkEq ctx ``Int.ofNat) (hn : negOK.get → checkEq ctx ``Int.negSucc)
+    (hw : Real ctx xs) (hx : Below i xs) (hs : ∀ i, Closed (σ i)) (ax : Axes ctx ρ xs σ) :
+    Ens (test go negOK i size xs n e) (fun b => b → Decided ctx (call ctx (Spec.read e 0 σ) [])) := by
+  induction n generalizing e with
+  | zero => exact .pure (by simp)
+  | succ n ih =>
+    unfold test
+    split
+    · dsimp only
+      apply (compute_ok (ok := Thunk.mk fun _ => filterOK ctx) hg h hw hx ht (fun h => h)).bind
+      intro a ha
+      apply (compute_ok (ok := Thunk.mk fun _ => filterOK ctx) hg h hw hx ht (fun h => h)).bind
+      intro b hb
+      apply Ens.pure
+      intro hv
+      simp only [Bool.and_eq_true,Bool.or_eq_true] at hv
+      obtain ⟨z,ha',hb'⟩ := agrees_ok (ρ := ρ) hv.1
+      refine eq_ok ht ?_ (read_closed _ _ hs) (read_closed _ _ hs)
+        (ha ρ z σ hs ax ha') (hb ρ z σ hs ax hb')
+      rcases hv.2 with hv|hv
+      · rwa [positive_ok hv ha']
+      · cases z
+        · exact hp
+        · exact hn hv
+    · rename_i p q a b
+      apply ih.bind
+      intro x hx'
+      cases x
+      · exact .pure (by simp)
+      apply ih.bind
+      intro y hy'
+      cases y
+      · exact .pure (by simp)
+      have hd : Many ctx [.dead,.dead,.fact .decision,.fact .decision]
+          [Spec.read p 0 σ,Spec.read q 0 σ,Spec.read a 0 σ,Spec.read b 0 σ] :=
+        .cons (.dead (read_closed _ _ hs)) (.cons (.dead (read_closed _ _ hs))
+          (.cons (.fact (read_closed _ _ hs) (hx' rfl)) (.cons (.fact (read_closed _ _ hs) (hy' rfl)) .nil)))
+      apply (hg.body (.const ``instDecidableAnd []) hd).bind
+      intro v hv
+      exact (checkDecision_ok hg hv).mono fun _ hb hy =>
+        liftDecision (hb hy) (fun _ hw => .step (.step (.step (.step hw))))
+    · exact .pure (by simp)
+
+theorem one_ok (hg : Correct go) (hs : ∀ i, Closed (σ i)) (hc : Cells ctx cs σ) :
+    Ens (evalDecision go (compile e) cs)
+      (fun r => r → Decided ctx (call ctx (Spec.read e 0 σ) [])) := by
+  unfold evalDecision
+  apply (hg (e := e) (xs := cs) hs (fun j c _ => hc j c) .nil).bind
+  intro v hv
+  exact checkDecision_ok hg hv
+
+theorem verifyEach {l : Args} {p : Cell → Prop} {f : Cell → M ctx Bool}
+    (hf : ∀ c ∈ l, Ens (f c) (fun b => b → p c)) :
+    Ens (l.allM f) (fun b => b → ∀ c ∈ l, p c) := by
+  induction l with
+  | nil => exact .pure (by simp)
+  | cons y ys ih =>
+    rw [List.allM]
+    apply (hf y (by simp)).bind
+    intro b hb
+    cases b
+    · exact .pure (by simp)
+    exact (ih (fun c h => hf c (by simp [h]))).mono fun _ hy ht _ he => (List.mem_cons.mp he).elim
+      (fun he => he.symm ▸ hb rfl) (hy ht _)
+
+def Decisions (ctx : Context) (xs : Scope) (cs : Args) (e : Expr) :=
+  ∀ ρ σ, (∀ i, Closed (σ i)) → Cells ctx cs σ → Axes ctx ρ xs σ →
+    Decided ctx (call ctx (Spec.read e 0 σ) [])
+
+theorem one_all (hg : Correct go) (hs : ∀ i, Closed (σ i)) (hc : Cells ctx cs σ) :
+    Ens (evalDecision go (compile e) cs) (fun r => r → Decisions ctx xs cs e) :=
+  fun s hv => ⟨(one_ok (e := e) hg hs hc s hv).1,fun h _ _ hs hc _ =>
+    (one_ok hg hs hc s hv).2 h⟩
+
+theorem enumerate_ok (hg : Correct go) (hw : Real ctx xs) (js : List Nat)
+    (hs : ∀ i, Closed (σ i)) (hc : Cells ctx cs σ) :
+    Ens (enumerate go xs (compile e) js cs) (fun r => r → Decisions ctx xs cs e) := by
+  induction js generalizing cs σ with
+  | nil => exact one_all hg hs hc
+  | cons j js ih =>
+    rw [enumerate]
+    have hh : Ens (if js.length == 1 then evalDecision go (compile e) cs else pure false)
+        (fun b => b → Decisions ctx xs cs e) := by
+      split
+      · exact one_all hg hs hc
+      · exact .pure (by simp)
+    apply hh.bind
+    intro b hb
+    cases b
+    case true => exact .pure hb
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    all_goals
+      split
+      case h_2 => exact .pure (by simp)
+      rename_i a ha
+      split
+      · exact .pure (by simp)
+      rename_i h
+      apply (verifyEach (p := fun c => Decisions ctx xs (cs.set j c) e) (fun c hm => ?_)).mono
+      · intro _ hres hr ρ τ ht htc ax
+        let k := ρ a.id % a.cells.size
+        have hk : k < a.cells.size := Nat.mod_lt _ (by omega)
+        have hv := ax j _ ha _ (Array.getElem?_eq_getElem hk)
+        have he := htc.set (j := j) hv
+        rw [show (fun i => if i = j then τ j else τ i) = τ by funext i; split <;> simp_all only] at he
+        exact hres hr a.cells[k] (by simp) ρ τ ht he ax
+      · obtain ⟨t,hr⟩ := hw _ (List.mem_of_getElem? ha) _ (by simpa using hm)
+        exact ih (fun i => by split; exact hr.closed; exact hs i) (hc.set hr)
+
+theorem visit_ok (hg : Correct go) (hw : Real ctx xs) (hs : ∀ i, Closed (σ i)) (ax : Axes ctx ρ xs σ) :
+    Ens (visit go xs e) (fun r => r → Decided ctx (call ctx (Spec.read e 0 σ) [])) := by
+  have hc : Cells ctx (List.replicate xs.length .dead) σ := by
+    intro j c hc
+    simp [List.getElem?_replicate] at hc
+    rw [← hc.2]; exact .dead (hs j)
+  exact (enumerate_ok hg hw _ hs hc).mono (fun _ h hr => h hr ρ σ hs hc ax)
+
+theorem all_ok (hg : Correct go) (h : 8 ≤ ctx.maxBytes) (ht : ready ctx)
+    (hw : Real ctx xs) (hx : Below i xs) (hs : ∀ i, Closed (σ i)) (ax : Axes ctx ρ xs σ) :
+    Ens (all go n i size xs e) (fun b => b → Decided ctx (call ctx (Spec.read e 0 σ) [])) := by
+  induction n generalizing e ρ σ xs i size with
+  | zero => exact .pure (by simp)
+  | succ n ih =>
+    unfold all
+    split
+    · rename_i l p u ty b bi
+      apply (hg.force (delay_ok (e := l) (xs := []) hs (by simp [Bound]))).bind
+      intro v hv
+      split
+      case h_2 => exact .pure (by simp)
+      rename_i k
+      obtain ⟨_,ha,hl⟩ := hv (by simp)
+      cases ha
+      split
+      · exact .pure (by simp)
+      rename_i hk
+      have hk0 : 0 < k := by simp at hk; omega
+      let cs := (List.range k).map Cell.fin
+      have hr : RealCells ctx cs := by
+        intro c hc
+        obtain ⟨j,_,rfl⟩ := List.mem_map.mp hc
+        exact finite ht j
+      have hh (t j) (hr' : Rep ctx (.fin j) t) (hj : j < k) :=
+        ih (e := b) (size := size*k) (hw.cons hr) hx.cons (push_ok hs hr'.closed)
+          (ax.pushAt (cs := cs) hx (k := j) (by simp [cs,hj]) hr')
+      obtain ⟨x,hx'⟩ := finite ht 0
+      have body : Ens (all go n (i+1) (size*k) (⟨i,cs.toArray⟩::xs) b)
+          (fun r => r → Fact.Holds ctx (Spec.read (.lam u ty b bi) 0 σ) (.predicate k)) := by
+        intro st hv
+        refine ⟨(hh x 0 hx' hk0 st hv).1,?_⟩
+        intro he t j hj hjk
+        apply liftDecision ((hh t j hj.rep hjk st hv).2 he)
+        intro _ hw; apply Gives.step
+        simp only [Spec.read,Spec.step,read_push b σ hs]
+        exact hw
+      simp only [cs,← List.map_toArray] at body
+      apply body.bind
+      intro v hv
+      cases v
+      · exact .pure (by simp)
+      have hd : Many ctx [.known k,.dead,.fact (.predicate k)]
+          [Spec.read l 0 σ,Spec.read p 0 σ,Spec.read (.lam u ty b bi) 0 σ] :=
+        .cons (.known (read_closed _ _ hs) hl) (.cons (.dead (read_closed _ _ hs))
+          (.cons (.fact (read_closed _ _ hs) (hv rfl)) .nil))
+      apply (hg.force (Scan.delay_many quantifier hd)).bind
+      intro v hv
+      exact checkDecision_ok hg hv
+    · split
+      case isFalse => exact visit_ok hg hw hs ax
+      split
+      · exact test_ok (negOK := Thunk.mk fun _ => checkEq ctx ``Int.negSucc)
+          hg h ht (by assumption) (fun h => h) hw hx hs ax
+      · exact .pure (by simp)
+
+theorem runGrid_ok (hg : Correct go) : Ens (runGrid go e) (Returns ctx (call ctx (Spec.term e) [])) := by
+  unfold runGrid
+  split
+  · exact .bad
+  rename_i h
+  split
+  case h_2 => exact .bad
+  rename_i p d
+  split
+  case isFalse => exact .bad
+  rename_i ht
+  have hs : ∀ _ : Nat, Closed .stuck := by intro _ _ _; rfl
+  apply (all_ok (e := d) (ρ := fun _ => 0) hg (Nat.le_of_not_gt h) ht
+    (by simp [Real]) (by simp [Below]) hs (by simp [Axes])).bind
+  intro v hv
+  cases v
+  · exact .bad
+  have hd : Many ctx [.dead,.fact .decision] [Spec.term p,Spec.term d] :=
+    .cons (.dead (read_closed _ _ hs)) (.cons (.fact (read_closed _ _ hs) (hv rfl)) .nil)
+  exact (hg.body (.const ``Decidable.decide []) hd).lift fun _ h => .step (.step h)
+
+theorem tryEval_ok (hg : Correct go) : Ens (tryEval go e) (Returns ctx (call ctx (Spec.term e) [])) := by
+  unfold tryEval
+  split
+  · apply (runGrid_ok hg).bind
+    intro v hv
+    split
+    · exact hg.body e .nil
+    · exact .pure hv
+  · exact hg.body e .nil
+
+end Grid
+
+namespace Batch
+open Derive
+
+variable {ctx : Context} {a : Array String} {x y t f q : Expr} {n : Nat}
+
+def assignment (a : Array String) (i : Nat) : Spec.Term :=
+  .lit (.strVal (a[i]?.getD ""))
+
+theorem check_ok (h : check a t x) : Spec.read t 0 (assignment a) = Spec.term x := by
+  induction t generalizing x with
+  | app f y ih₁ ih₂ =>
+    cases x <;> try contradiction
+    rw [check, Bool.and_eq_true] at h
+    rw [Spec.read, ih₁ h.1, ih₂ h.2]; rfl
+  | const s us =>
+    cases x <;> try contradiction
+    simp [check] at h
+    simp [Spec.term, Spec.read,h]
+  | bvar i =>
+    cases x <;> try contradiction
+    case lit v => cases v <;> try contradiction
+                  simp [check] at h
+                  simp [Spec.term,Spec.read,assignment,h]
+  | lit v =>
+    cases v <;> cases x <;> try contradiction
+    case lit v => cases v <;> try contradiction
+                  simp [check] at h
+                  simp [Spec.term,Spec.read,h]
+  | _ => cases x <;> contradiction
+
+theorem distinct_ok (h : distinct a) {i j : Nat} {s t : String}
+    (hi : a[i]? = some s) (hj : a[j]? = some t) : ByteEq.compare? s t = some (i == j) := by
+  have li := List.mem_range.mpr (Array.getElem?_eq_some_iff.mp hi).choose
+  have lj := List.mem_range.mpr (Array.getElem?_eq_some_iff.mp hj).choose
+  have hh := List.all_eq_true.mp (List.all_eq_true.mp h i li) j lj
+  simp [hi,hj] at hh
+  exact hh
+
+def Accepts (ctx : Context) (t : Expr) (k : Nat) :=
+  ∀ a : Array String, k = a.size → distinct a →
+    Gives (call ctx (Spec.read t 0 (assignment a)) []) (.ctor ``Bool.true [])
+
+theorem accepts {w : Watch} {steps : Nat}
+    (h : (eval ctx 8192 (compile t) ((List.range n).map Cell.label) []
+      (initial ctx steps w)).1 = .ctor ``Bool.true []) : Accepts ctx t n := by
+  intro a he hd
+  letI : Labels := ⟨a, distinct_ok hd⟩
+  have hb : Bound ctx (compile t).free ((List.range n).map Cell.label) (assignment a) := by
+    intro i c _ hc
+    have hi := (List.getElem?_eq_some_iff.mp hc).choose
+    simp only [List.length_map,List.length_range] at hi
+    rw [List.getElem?_map, List.getElem?_range hi] at hc
+    cases hc
+    have le : i < a.size := he ▸ hi
+    simp only [assignment, Array.getElem?_eq_getElem le, Option.getD_some]
+    exact .label (Array.getElem?_eq_getElem le)
+  have hr := (correct ctx 8192 (e := t) (fun i _ _ => rfl) hb .nil
+    (initial ctx steps w) (.initial ctx steps w)).2
+  rw [h] at hr
+  obtain ⟨_,hv,heval⟩ := hr (by simp)
+  cases hv; rename_i h; cases h; exact heval
+
+theorem closed (x : Expr) : Closed (Spec.term x) :=
+  read_closed x _ (fun _ _ _ => rfl)
+
+theorem stuck : Closed .stuck := fun _ _ => rfl
+
+theorem verify_ok {p : Pattern} {ty : Spec.Term}
+    (h : verify f t n x) (ok : Accepts ctx t n) (ht : Closed ty)
+    (inv : LoopSpec ctx .all p)
+    (nil : run ctx.env ctx.maxBytes [] (.app (.const ``List.nil 1) (.hole 0)) =
+      some (.ctor ``List.nil []))
+    {u : Spec.Term} (hu : Closed u)
+    (unfolds : ∀ v, Gives (call ctx (Spec.term x) []) v → Gives (call ctx u []) v)
+    {q : Pattern}
+    (hn : run ctx.env ctx.maxBytes Loop.all.nilCase q = some Loop.all.nil)
+    (hc : run ctx.env ctx.maxBytes Loop.all.consCase q = some (Loop.all.cons (tailPattern .all p)))
+    (fresh : ∀ a b f z xs x t y, fill (slots a b f z xs x t y) q = fill (slots a b f z xs) q) :
+    Gives (call ctx (fill (slots ty .stuck (Spec.term f) .stuck u) q) []) (.ctor ``Bool.true []) := by
+  induction x using verify.induct f generalizing u q with
+  | case1 l α x xs ih =>
+    simp only [verify,Bool.and_eq_true,beq_iff_eq] at h
+    obtain ⟨⟨⟨he,hq⟩,hd⟩,hxs⟩ := h
+    have hh := ok _ he hd
+    rw [check_ok hq] at hh
+    have cs := slots_closed (closed α) (closed x) (closed xs) stuck stuck stuck stuck
+    have hcons := unfolds _ (run_ok cs (by simp [holds]) inv.literal ⟨0,fun _ _ => rfl⟩)
+    have hs := slots_closed ht stuck (closed f) stuck hu (closed x) (closed xs)
+    rw [← fresh ty .stuck (Spec.term f) .stuck u (Spec.term x) (Spec.term xs) .stuck]
+    apply run_ok hs _ hc
+    · change Gives (call ctx (fill _ (tailPattern .all p)) []) _
+      rw [tailPattern_eq inv]
+      exact ih hxs (closed xs) (fun _ h => h) inv.nil inv.cons inv.fresh
+    · intro a ha
+      simp only [Loop.consCase, Loop.predCase, List.mem_cons, List.not_mem_nil, or_false] at ha
+      rcases ha with rfl | rfl
+      · exact ⟨_,hcons,fun _ => rfl⟩
+      · exact ⟨_,hh.unapp,fun _ => rfl⟩
+  | case2 l α =>
+    have cs := slots_closed (closed α) stuck stuck stuck stuck stuck stuck
+    have hnil := unfolds _ (run_ok cs (by simp [holds]) nil ⟨0,fun _ _ => rfl⟩)
+    have hs := slots_closed ht stuck (closed f) stuck hu stuck stuck
+    refine run_ok hs ?_ hn ⟨0,fun _ _ => rfl⟩
+    intro a ha
+    simp only [Loop.nilCase, Loop.slice, Bool.false_eq_true, ↓reduceIte,List.mem_singleton] at ha
+    cases ha
+    exact ⟨_,hnil,fun _ => rfl⟩
+  | case3 => simp_all [verify]
+
+theorem prepare_ok (h : prepare ctx x = some (t,n)) (ok : Accepts ctx t n) :
+    Gives (call ctx (Spec.term x) []) (.ctor ``Bool.true []) := by
+  unfold prepare at h
+  split at h <;> try contradiction
+  rename_i prop level ty s pred
+  rw [obind] at h
+  obtain ⟨ci,hi,h⟩ := h
+  cases ci <;> try contradiction
+  rename_i d
+  dsimp only at h
+  rw [guarded] at h
+  obtain ⟨he,h⟩ := h
+  simp only [Bool.and_eq_true,List.isEmpty_iff,Option.isNone_iff_eq_none] at he
+  split at h <;> try contradiction
+  simp only [guarded,decide_eq_true_eq,pure,Option.some.injEq,Prod.mk.injEq] at h
+
+  obtain ⟨_,_,hv,hl,hr,hn,rfl,rfl⟩ := h
+  obtain ⟨_,p,inv,h0,h1,_⟩ := detect_ok hl
+  have unfoldList (v) (hg : Gives (call ctx (Spec.term d.value) []) v) :
+      Gives (call ctx (.const s 0) []) v := by
+    apply Gives.step
+    simpa only [call,Spec.step,Spec.constant,he.2,hi,ConstantInfo.levelParams,ConstantInfo.toConstantVal,
+      he.1.1,List.length_nil,he.1.2,beq_self_eq_true,guard,bind,Option.bind,pure,↓reduceIte] using hg
+  have ha := verify_ok hv ok (closed ty) inv hn (by intro _ _; rfl) unfoldList h0 h1
+    (by intros; rfl)
+  let e := mkApp3 (.const ``List.all [level]) ty (.const s []) pred
+  exact run_ok (slots_closed (closed e) (closed prop) stuck stuck stuck stuck stuck)
+    (by simp [holds]) hr ha
+
+end Batch
+
+theorem beginEval_ok (ctx : Context) (e : Expr) (steps : Nat) (w : Watch) {v : V}
+    (h : (beginEval ctx e steps w).1 = v) (hv : v ≠ .bad) :
+    ∃ a, Spec.observe (some a) = observe v ∧ Gives (call ctx (Spec.term e) []) a := by
+  letI : Labels := ⟨#[],by simp⟩
+  subst v
+  unfold beginEval at *
+  split
+  · have he := (Grid.tryEval_ok (e := e) (correct ctx 8192) (initial ctx steps w) (.initial ctx steps w)).2
+    obtain ⟨a,ha,hg⟩ := he (by simp_all)
+    exact ⟨a,observe_ok ha,hg⟩
+  · rename_i t n hr
+    simp only [hr] at hv
+    dsimp only at hv ⊢
+    generalize hs : eval ctx 8192 (compile t) ((List.range n).map Cell.label) [] (initial ctx steps w) = a at hv ⊢
+    rcases a with ⟨v,st⟩
+    dsimp only at hv ⊢
+    split at hv <;> try contradiction
+    exact ⟨_,rfl,Batch.prepare_ok hr (Batch.accepts (steps := steps) (w := w) (by rw [hs]))⟩
+
 theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
     (h : evalBool env e steps maxBytes = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n maxBytes = r := by
@@ -2761,12 +4583,12 @@ theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   simp at hc
   dsimp only at h
   let ctx := Context.mk env maxBytes
-  have he := (Correct.body (correct ctx 8192) e .nil (initial ctx steps) (.initial ctx steps)).2
-  obtain ⟨w,hw,k,hk⟩ := he (by intro eq; apply hr; rw [← h,eq]; rfl)
+  obtain ⟨w,hw,k,hk⟩ := beginEval_ok ctx e steps .none rfl (by
+    intro eq; apply hr; rw [← h,eq]; rfl)
   refine ⟨k,?_⟩
   simp only [Spec.evalBool,hc,Bool.or_self,Bool.false_eq_true,↓reduceIte]
   have hg : Spec.eval env maxBytes k (Spec.term e) [] = some w := hk k (Nat.le_refl k)
-  rw [hg, observe_ok hw]
+  rw [hg,hw]
   exact h
 
 theorem evalWith_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
@@ -2781,18 +4603,14 @@ theorem evalWith_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   let ctx := Context.mk env maxBytes
   let w := Watch.active check world
   dsimp only at h
-  have he := (Correct.body (correct ctx 8192) e .nil (initial ctx steps w) (.initial ctx steps w)).2
-  split at h
-  rename_i v st hst
-  rw [hst] at he
-  dsimp only at he
   split at h <;> try contradiction
-  have hv : observe v = r := Option.some.inj h
-  obtain ⟨a,ha,k,hk⟩ := he (by intro eq; apply hr; rw [← hv,eq]; rfl)
+  have hv : observe (beginEval ctx e steps w).1 = r := Option.some.inj h
+  obtain ⟨a,ha,k,hk⟩ := beginEval_ok ctx e steps w rfl
+    (by intro eq; apply hr; rw [← hv,eq]; rfl)
   refine ⟨k,?_⟩
   simp only [Spec.evalBool,hc,Bool.or_self,Bool.false_eq_true,↓reduceIte]
   have hg : Spec.eval env maxBytes k (Spec.term e) [] = some a := hk k (Nat.le_refl k)
-  rw [hg, observe_ok ha]
+  rw [hg,ha]
   exact hv
 
 end Lean.Kernel.Nbe.Graph

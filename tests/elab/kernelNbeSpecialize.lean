@@ -566,8 +566,8 @@ def bytesCustom := @List.beq UInt8 ⟨fun _ _ => false⟩ "abc".toByteArray.data
 
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
-  let .equal true .. := Fast.compile ctx ``List.beq 1 | throwError "expected packed comparison"
-  let .equal false .. := Fast.compile {ctx with maxBytes := 8} ``List.beq 1
+  let .equal _ true .. := Fast.compile ctx ``List.beq 1 | throwError "expected packed comparison"
+  let .equal _ false .. := Fast.compile {ctx with maxBytes := 8} ``List.beq 1
     | throwError "ignored numeral limit"
   let b := "xλ".toUTF8
   let self := Closure.mk (mkApp2 (mkConst ``instBEqOfDecidableEq [0])

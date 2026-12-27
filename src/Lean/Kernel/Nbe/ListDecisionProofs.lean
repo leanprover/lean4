@@ -10,6 +10,8 @@ import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.BuiltinProofs
 import all Lean.Kernel.Nbe.LoopProofs
 import all Lean.Kernel.Nbe.MissProofs
+import all Lean.Kernel.Nbe.Character
+import all Lean.Kernel.Nbe.CharacterBasicProofs
 import all Lean.Kernel.Nbe.Spec
 import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.DeriveProofs
@@ -35,6 +37,23 @@ open Machine Derive
 variable {ctx : Context} {w : World} {op : Loop} {p q : Pattern}
   {a b f z xs : Spec.Term} {fn init arg : Closure}
   {t : Spec.Term} {ts : List Spec.Term} {v : Spec.Value}
+
+theorem listTest_ok {ty self x y : Closure} {s : Spec.Term} {k : Value → Action}
+    {slow : (Value → Action) → Action} {j : Job} {n : Nat}
+    (hw : w.ctx = ctx) (ha : Related w ty a) (hb : Related w self b) (ht : Related w x t) (hs : Related w y s)
+    (fallback : ∀ l, (∀ z v d, Ext w z → ValRel z v d →
+      Gives (call ctx (MissProof.compare a b t s) []) d → Sim ctx z (l v) j) → Sim ctx w (slow l) j)
+    (next : ∀ z v d, Ext w z → ValRel z v d →
+      Gives (call ctx (MissProof.compare a b t s) []) d → Sim ctx z (k v) j) :
+    Sim ctx w (listTest ctx (charCheck ctx) n self x y slow k) j := by
+  unfold listTest
+  split
+  · rename_i h
+    simp only [charCheck, Thunk.get, Bool.and_eq_true] at h
+    apply CharacterProof.beq_call hw h.1.2.1 h.1.2.2 ha.closed hb h.1.1 ht hs
+    intro u b e g
+    exact next _ _ _ e (.ctor .nil) (.step (.step (.step (.step g))))
+  · exact fallback _ next
 
 namespace EqualProof
 
@@ -130,12 +149,15 @@ theorem bytes {self : Closure} (inv : step ctx.env ctx.maxBytes p (p.replace upd
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hd'
       rcases hd' with rfl | rfl <;> exact ⟨_,hd,fun _ => rfl⟩
 
-theorem loop {ty self l r : Closure} {s : Spec.Term}
+theorem loop {ty self l r : Closure} {s : Spec.Term} {cont : Bool → Action} {j : Job}
+    (hw : w.ctx = ctx)
     (literal : run ctx.env ctx.maxBytes [] Loop.literalCons = some Loop.literalFields)
     (inv : step ctx.env ctx.maxBytes p (p.replace update)) (fp : Fresh p)
     (ht : Related w ty a) (hi : Related w self b) (hl : Related w l t) (hr : Related w r s)
-    (first : step ctx.env ctx.maxBytes q (p.replace update)) (fq : Fresh q) (n : Nat) (packed : Bool) (hpack : packed → ByteData.reflexive ctx) :
-    Sim ctx w (equalLoop n packed ty self l r) (call ctx (fill (slots a b t s .stuck) q) []) := by
+    (first : step ctx.env ctx.maxBytes q (p.replace update)) (fq : Fresh q) (n : Nat) (packed : Bool) (hpack : packed → ByteData.reflexive ctx)
+    (next : ∀ u v, Ext w u → Gives (call ctx (fill (slots a b t s .stuck) q) [])
+      (.ctor (DecideList.boolName v) []) → Sim ctx u (cont v) j) :
+    Sim ctx w (equalLoop ctx (charCheck ctx) cont n packed ty self l r) j := by
   induction n generalizing w l r t s q packed with
   | zero => exact .stuck
   | succ n ih =>
@@ -150,10 +172,10 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
       simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
       obtain ⟨⟨rfl,hi'⟩,rfl⟩ := h
       cases hl; cases hr
-      exact .done (.ctor .nil) (bytes inv fp ht.closed hi hi' hc _ _ _ (Nat.le_add_right _ _) first fq)
+      exact next _ true (.refl _) (bytes inv fp ht.closed hi hi' hc _ _ _ (Nat.le_add_right _ _) first fq)
     simp only [Derive.Equal.step, Bool.and_eq_true, decide_eq_true_eq] at first
     obtain ⟨⟨⟨⟨hnn, hnc⟩, hcn⟩, hne⟩, heq⟩ := first
-    refine sim_forceList literal hl ?_
+    refine CharacterProof.readList_ok hw literal hl ?_
     intro u v d g hv hleft
     cases hv <;> try exact .stuck
     rename_i name cs ts fields
@@ -161,7 +183,7 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
     all_goals
       rename_i h
       cases h
-      refine sim_forceList literal (hr.ext g) ?_
+      refine CharacterProof.readList_ok (g.1.symm.trans hw) literal (hr.ext g) ?_
       intro u' v' d' g' hv' hright
       cases hv' <;> try exact .stuck
       rename_i name' cs' ts' fields'
@@ -170,7 +192,7 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
     · cases fields; cases fields'
       have hs := slots_closed ht.closed hi.closed hl.closed hr.closed
         (xs := .stuck) (x := .stuck) (t := .stuck) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
-      refine .done (.ctor .nil) (run_ok hs ?_ hnn ⟨0,fun _ _ => rfl⟩)
+      refine next _ true (g.trans g') (run_ok hs ?_ hnn ⟨0,fun _ _ => rfl⟩)
       intro d hd
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl
@@ -182,8 +204,8 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
       cases fields'
       have hs := slots_closed ht.closed hi.closed hl.closed hr.closed
         (xs := .stuck) (t := .stuck) (fun _ _ => rfl) hy.closed (fun _ _ => rfl) _ hu.closed
-      rw [← fq a b t s .stuck y .stuck u]
-      refine .done (.ctor .nil) (run_ok hs ?_ hnc ⟨0,fun _ _ => rfl⟩)
+      rw [← fq a b t s .stuck y .stuck u] at next
+      refine next _ false (g.trans g') (run_ok hs ?_ hnc ⟨0,fun _ _ => rfl⟩)
       intro d hd
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl
@@ -195,8 +217,8 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
       cases fields
       have hs := slots_closed ht.closed hi.closed hl.closed hr.closed
         (x := .stuck) hx.closed (fun _ _ => rfl) hz.closed
-      rw [← fq a b t s x .stuck z .stuck]
-      refine .done (.ctor .nil) (run_ok hs ?_ hcn ⟨0,fun _ _ => rfl⟩)
+      rw [← fq a b t s x .stuck z .stuck] at next
+      refine next _ false (g.trans g') (run_ok hs ?_ hcn ⟨0,fun _ _ => rfl⟩)
       intro d hd
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl
@@ -210,26 +232,31 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
       cases fields'
       have hs := slots_closed ht.closed hi.closed hl.closed hr.closed hx.closed hy.closed hz.closed k hk.closed
       have gg := g.trans g'
-      rw [← fq a b t s x y z k]
-      refine .force (related_head (ht.ext gg) (hi.ext gg) (hx.ext g') hy) ?_
+      rw [← fq a b t s x y z k] at next
+      refine listTest_ok (gg.1.symm.trans hw) (ht.ext gg) (hi.ext gg) (hx.ext g') hy
+        (fun _ k => .force (related_head (ht.ext gg) (hi.ext gg) (hx.ext g') hy) k) ?_
       intro w' cv d e hcv cmp
       cases hcv <;> try exact .stuck
       rename_i _ _ _ fields
       split <;> try exact .stuck
       all_goals
         rename_i h; cases h; cases fields
+        unfold MissProof.compare at cmp
         have hc := cmp.unapp.unapp.unapp.unapp
-      · apply Sim.map _ (fun _ => run_ok hs ?_ heq)
-        · rw [job, tail]
-          exact ih (ht.ext (gg.trans e)) (hi.ext (gg.trans e)) (hz.ext (g'.trans e)) (hk.ext e) inv fp _
-            (fun h => hpack (by simp only [Bool.and_eq_true] at h; exact h.1))
+      · refine ih ((gg.trans e).1.symm.trans hw) (ht.ext (gg.trans e)) (hi.ext (gg.trans e))
+          (hz.ext (g'.trans e)) (hk.ext e) inv fp _
+          (fun h => hpack (by simp only [Bool.and_eq_true] at h; exact h.1)) ?_
+        intro u b e' h
+        apply next _ b ((gg.trans e).trans e')
+        refine run_ok hs ?_ heq ?_
+        case refine_2 => rw [job,tail]; exact h
         intro d hd
         simp [both] at hd
         rcases hd with rfl | rfl | rfl
         · exact ⟨_,hleft,fun _ => rfl⟩
         · exact ⟨_,hright,fun _ => rfl⟩
         · exact ⟨_,hc,fun _ => rfl⟩
-      · refine .done (.ctor .nil) (run_ok hs ?_ hne ⟨0,fun _ _ => rfl⟩)
+      · refine next _ false (gg.trans e) (run_ok hs ?_ hne ⟨0,fun _ _ => rfl⟩)
         intro d hd
         simp [both] at hd
         rcases hd with rfl | rfl | rfl
@@ -240,22 +267,86 @@ theorem loop {ty self l r : Closure} {s : Spec.Term}
 end EqualProof
 
 theorem sim_equal {name : Name} {arity : Nat} {cs : Args} {fallback : Args → Action}
-    (hd : Derive.Equal.check ctx.env ctx.maxBytes name arity)
+    (hw : w.ctx = ctx) (hd : Derive.Equal.check ctx.env ctx.maxBytes name arity)
     (args : ArgsRel w cs ts)
     (slow : Sim ctx w (fallback cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts)) :
-    Sim ctx w (equal (ByteData.reflexive ctx) fallback cs) (fun n =>
+    Sim ctx w (equal ctx (charCheck ctx) (ByteData.reflexive ctx) fallback cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
   rw [Derive.Equal.check, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at hd
   obtain ⟨⟨rfl,rfl⟩,hd⟩ := hd
   split at hd <;> try contradiction
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hd
   rcases args with _ | ⟨a, _ | ⟨b, _ | ⟨l, _ | ⟨r, _ | _⟩⟩⟩⟩ <;> try exact slow
-  apply (EqualProof.loop hd.2 hd.1.2 (EqualProof.fresh _) a b l r hd.1.1
-    (fun _ _ _ _ _ _ _ _ => rfl) 10000000 _ id).map
-  intro v h
+  refine EqualProof.loop hw hd.2 hd.1.2 (EqualProof.fresh _) a b l r hd.1.1
+    (fun _ _ _ _ _ _ _ _ => rfl) 10000000 _ id ?_
+  intro u v e h
   simp only [Derive.Equal.start, fill] at h
-  exact h.unapp.unapp.unapp.unapp.constant
+  exact .done (.ctor .nil) h.unapp.unapp.unapp.unapp.constant
+
+theorem unpackListCmp {inst l r : Closure} (h : Related w inst t)
+    (hu : Machine.ListCmp.unpack inst = some (l,r)) :
+    ∃ a b, Related w l a ∧ Related w r b ∧ t = MissProof.listInst a b := by
+  unfold Machine.ListCmp.unpack at hu
+  split at hu <;> try contradiction
+  all_goals
+    rename_i _ _ a b _
+    cases hu
+    cases h
+    try cases ‹Related _ (.mk ..) _›
+    have hs := ‹∀ (i : Nat), Closed ((_ : Nat → Spec.Term) i)›
+    have hl := Locals.mk (w := w) hs (by assumption)
+    exact ⟨_,_,hl.close a,hl.close b,rfl⟩
+
+open Machine.ListCmp in
+theorem sim_listCmp {s : Name} {u : Nat} {cs : Args} {fallback : Args → Action}
+    (hw : w.ctx = ctx) (hd : ListCmp.check ctx s u) (args : ArgsRel w cs ts)
+    (slow : Sim ctx w (fallback cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) s u ts)) :
+    Sim ctx w (ListCmp.apply ctx (charCheck ctx) s fallback cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) s u ts) := by
+  rcases args with _ | ⟨a, _ | ⟨b, _ | ⟨l, _ | ⟨r, _ | _⟩⟩⟩⟩ <;> try exact slow
+  simp only [ListCmp.apply]
+  split <;> try exact slow
+  rename_i x y h
+  obtain ⟨ty,beq,ht,hb,rfl⟩ := unpackListCmp b h
+  simp only [ListCmp.check,Bool.and_eq_true,beq_iff_eq] at hd
+  obtain ⟨⟨⟨_,rfl⟩,hd⟩,hc⟩ := hd
+  rw [Derive.Equal.check] at hd
+  simp only [beq_self_eq_true,Bool.true_and] at hd
+  split at hd <;> try contradiction
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at hd
+  refine EqualProof.loop hw hd.2 hd.1.2 (EqualProof.fresh _) ht hb l r hd.1.1
+    (fun _ _ _ _ _ _ _ _ => rfl) 10000000 false (by simp) ?_
+  intro u v _ hv
+  have hs := slots_closed a.closed ht.closed hb.closed r.closed l.closed l.closed l.closed
+  let term {c : Closure} {t : Spec.Term} (_ : Related w c t) := t
+  let σ := fun i => if i == 10 then term l else slots (term a) ty beq (term r) (term l) (term l) (term l) .stuck i
+  have hσ : ∀ i, Closed (σ i) := by
+    intro i
+    unfold σ
+    split
+    · exact l.closed
+    · exact hs i
+  have g : Gives (job ctx σ ListCmp.target) (.ctor (DecideList.boolName v) []) :=
+    hv.unapp.unapp.unapp.unapp
+  split at hc
+  · rename_i e
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at hc
+    subst s
+    simp only [beq_self_eq_true,↓reduceIte]
+    have hl : holds ctx σ (ListCmp.branch v) := by
+      intro a ha
+      cases List.mem_singleton.mp ha
+      exact ⟨_,g,fun _ => rfl⟩
+    cases v
+    · exact .done (.ctor .nil) (run_ok hσ hl hc.2 ⟨0,fun _ _ => rfl⟩).unapp.unapp.unapp.unapp.constant
+    · exact .done (.ctor .nil) (run_ok hσ hl hc.1 ⟨0,fun _ _ => rfl⟩).unapp.unapp.unapp.unapp.constant
+  · rename_i e
+    rw [decide_eq_true_eq] at hc
+    simp only [beq_iff_eq,e,↓reduceIte]
+    exact .done (.ctor .nil) (run_ok hσ (by simp [holds]) hc g).unapp.unapp.unapp.unapp.constant
+
 
 namespace DecideListProof
 open Derive.DecideList
@@ -387,19 +478,19 @@ theorem sim_decideList {name : Name} {arity : Nat} {cs : Args} {fallback : Args 
 
 open DecideListProof in
 theorem elem_loop {ty self : Closure} {reject : Miss.Reject}
-    (hr : MissProof.Rejects ctx a b f reject)
+    (hw : w.ctx = ctx) (hr : MissProof.Rejects ctx a b f reject)
     (literal : run ctx.env ctx.maxBytes [] Loop.literalCons = some Loop.literalFields)
     (inv : Elem.step ctx.env ctx.maxBytes p (p.replace DecideList.update)) (fp : DecideListProof.Fresh p)
     (ha : Related w ty a) (hb : Related w self b) (hf : Related w fn f) (hx : Related w arg xs)
     (first : Elem.step ctx.env ctx.maxBytes q (p.replace DecideList.update)) (fq : DecideListProof.Fresh q) (n : Nat) :
-    Sim ctx w (elemLoop reject n ty self fn arg) (call ctx (fill (slots a b f .stuck xs) q) []) := by
+    Sim ctx w (elemLoop ctx (charCheck ctx) reject n ty self fn arg) (call ctx (fill (slots a b f .stuck xs) q) []) := by
   induction n generalizing w arg xs q with
   | zero => exact .stuck
   | succ n ih =>
     simp only [Elem.step, Bool.and_eq_true, decide_eq_true_eq] at first
     obtain ⟨⟨hn,hit⟩,miss⟩ := first
     rw [elemLoop]
-    refine sim_forceList literal hx ?_
+    refine CharacterProof.readList_ok hw literal hx ?_
     intro u v d g hv hlist
     cases hv <;> try exact .stuck
     rename_i _ _ _ fields
@@ -418,7 +509,8 @@ theorem elem_loop {ty self : Closure} {reject : Miss.Reject}
       cases fields
       have hs := slots_closed ha.closed hb.closed hf.closed (z := .stuck) (fun _ _ => rfl)
         hx.closed hh.closed ht.closed
-      refine MissProof.test hr (ha.ext g) (hb.ext g) (hf.ext g) hh ?_
+      refine listTest_ok (g.1.symm.trans hw) (ha.ext g) (hb.ext g) (hf.ext g) hh
+        (fun _ k => MissProof.test hr (ha.ext g) (hb.ext g) (hf.ext g) hh k) ?_
       intro u' v d e hv hd
       cases hv <;> try exact .stuck
       rename_i _ _ _ fields
@@ -436,7 +528,7 @@ theorem elem_loop {ty self : Closure} {reject : Miss.Reject}
         · exact ⟨_,he,fun _ => rfl⟩
       · apply Sim.map _ (fun _ => run_ok hs ?_ miss)
         · rw [job, tail]
-          exact ih (ha.ext (g.trans e)) (hb.ext (g.trans e)) (hf.ext (g.trans e)) (ht.ext e) inv fp
+          exact ih ((g.trans e).1.symm.trans hw) (ha.ext (g.trans e)) (hb.ext (g.trans e)) (hf.ext (g.trans e)) (ht.ext e) inv fp
         intro d h
         simp [Elem.test] at h
         rcases h with rfl | rfl
@@ -444,11 +536,11 @@ theorem elem_loop {ty self : Closure} {reject : Miss.Reject}
         · exact ⟨_,he,fun _ => rfl⟩
 
 theorem sim_elem {name : Name} {arity : Nat} {cs : Args} {fallback : Args → Action}
-    (hd : Derive.Elem.check ctx.env ctx.maxBytes name arity)
+    (hw : w.ctx = ctx) (hd : Derive.Elem.check ctx.env ctx.maxBytes name arity)
     (args : ArgsRel w cs ts)
     (slow : Sim ctx w (fallback cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts)) :
-    Sim ctx w (elem ctx fallback cs) (fun n =>
+    Sim ctx w (elem ctx (charCheck ctx) fallback cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
   rw [Derive.Elem.check, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at hd
   obtain ⟨⟨rfl,rfl⟩,hd⟩ := hd
@@ -457,7 +549,7 @@ theorem sim_elem {name : Name} {arity : Nat} {cs : Args} {fallback : Args → Ac
   rcases args with _ | ⟨a, _ | ⟨b, _ | ⟨f, _ | ⟨x, _ | _⟩⟩⟩⟩ <;> try exact slow
   refine MissProof.start hd.2 a.closed b f x ?_
   intro u r g hr
-  apply (elem_loop hr hd.2 hd.1.2 (DecideListProof.fresh _) (a.ext g) (b.ext g) (f.ext g) (x.ext g) hd.1.1
+  apply (elem_loop (g.1.symm.trans hw) hr hd.2 hd.1.2 (DecideListProof.fresh _) (a.ext g) (b.ext g) (f.ext g) (x.ext g) hd.1.1
     (fun _ _ _ _ _ _ _ => rfl) 10000000).map
   intro _ h
   simp only [Derive.Elem.start, fill] at h

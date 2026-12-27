@@ -6,6 +6,9 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import Init.Data.Array.Zip
+import Init.Data.List.Sort
+import Init.Data.Int.Basic
 import Init.Data.UInt.Lemmas
 import Init.Data.List.Find
 import Init.Data.List.Range
@@ -99,7 +102,7 @@ def erase (f x : Expr) : Bool :=
     | ``ite | ``dite | ``List.rec | ``List.casesOn | ``List.brecOn
     | ``Fin.rec | ``Fin.casesOn | ``Decidable.rec | ``Decidable.casesOn
     | ``Decidable.isTrue | ``Decidable.isFalse => i < 2
-    | ``Eq.ndrec | ``Eq.rec => i == 0 || i == 2 || i == 5
+    | ``Eq.ndrec_symm | ``Eq.ndrec | ``Eq.rec => i == 0 || i == 2 || i == 5
     | ``decidable_of_iff => i < 3
     | ``decidable_of_decidable_of_iff => i != 2
     | ``Prod.mk | ``PProd.mk | ``PSigma.mk | ``Vector.get | ``Option.rec | ``Option.casesOn
@@ -141,16 +144,39 @@ def compile : Expr → C
   | .mdata _ x => compile x
   | _ => .fail
 
+-- A fact records the part of a value that the caller has established.
+-- For example, a filtered list can be empty, a singleton, or a cons
+-- whose tail is known to be nonempty.
+inductive Fact where
+  | pair (i j : Nat)
+  | more
+  | picked (z : Int)
+  | bit
+  | decision
+  | predicate (size : Nat)
+  deriving DecidableEq
+
 inductive Cell
+  | fact (info : Fact)
   | dead
   | demand (x : Cell) (h : UInt64)
   | fin (n : Nat)
+  | label (i : Nat)
   | known (n : Nat)
   | ref (term : C) (xs : List Cell) (h : UInt64)
   deriving Inhabited
 
 abbrev Args := List Cell
-@[inline] def Cell.h : Cell → UInt64 | .ref _ _ h | .demand _ h => h | .fin n => n.toUInt64 + 29911 | .known n => n.toUInt64 + 11 | _ => 0
+
+@[inline] def Cell.h : Cell → UInt64
+  | .ref _ _ h | .demand _ h => h
+  | .fact (.pair i j) => i.toUInt64 * 333 + j.toUInt64 + 141
+  | .fact (.picked z) => z.toNat.toUInt64 * 739 + z.natAbs.toUInt64 + 659
+  | .fin n => n.toUInt64 + 29911
+  | .label i => i.toUInt64 + 736
+  | .known n => n.toUInt64 + 11
+  | _ => 0
+
 @[inline] def sameCode (a b : @& C) : Bool :=
   withPtrEq a b (fun _ => decide (a = b)) (by intro h; simp [h])
 
@@ -165,6 +191,14 @@ def same (a b : @& Cell) : { r : Bool // a = b → r } :=
   | .demand x _, .demand y _ =>
     ⟨withPtrEq x y (fun _ => (same x y).val) (same x y).property,
      by intro eq; cases eq; simp [withPtrEq, (same x x).property rfl]⟩
+  | .fact a, .fact b => ⟨decide (a = b), by intro h; cases h; simp⟩
+  | .fact _, .dead | .fact _, .known _ | .fact _, .ref .. | .fact _, .fin _ | .fact _, .demand .. | .fact _, .label _
+  | .dead, .fact _ | .known _, .fact _ | .ref .., .fact _ | .fin _, .fact _ | .demand .., .fact _ | .label _, .fact _ =>
+    ⟨false, by intro h; cases h⟩
+  | .label a, .label b => ⟨a == b, by intro h; cases h; simp⟩
+  | .label _, .dead | .label _, .known _ | .label _, .ref .. | .label _, .fin _ | .label _, .demand ..
+  | .dead, .label _ | .known _, .label _ | .ref .., .label _ | .fin _, .label _ | .demand .., .label _ =>
+    ⟨false, by intro h; cases h⟩
   | .fin a, .fin b => ⟨a == b, by intro h; cases h; simp⟩
   | .known a, .known b => ⟨a == b, by intro h; cases h; simp⟩
   | .dead, .dead => ⟨true, fun _ => rfl⟩
@@ -209,6 +243,7 @@ inductive V where
   | ctor (s : Name) (fields : Args)
   deriving Inhabited
 inductive Def where
+  | tab (x code : C) (arity : Nat)
   | body (x : C)
   | memo (x code : C) (arity : Nat) (trial : Bool)
   | ctor (p n : Nat)
@@ -238,8 +273,25 @@ def twoFunctions : Expr → Bool
 def finCount : Expr → Nat
   | .lam _ t b _ => (if t.isAppOfArity ``Fin 1 then 1 else 0) + finCount b
   | _ => 0
+def tailPair : Expr → Bool
+  | .lam _ t b _ =>
+    if b.isLambda then tailPair b
+    else t.isAppOfArity ``Prod 2 && t.appFn!.appArg!.isAppOfArity ``Fin 1 && t.appArg!.isAppOfArity ``Fin 1
+  | _ => false
+def tabArity (e : Expr) (n : Nat) : Nat :=
+  if n ≥ 1 && n ≤ 12 && tailPair e then n+2 else
+  match e with
+  | .lam _ t (.lam _ u _ _) _ =>
+    if t.isAppOfArity ``Fin 1 && u.isAppOfArity ``Fin 1 then 4 else 0
+  | _ => 0
+
+def tabulate (n : Nat) :=
+  (List.range n).foldl (fun f i => Expr.app f (.bvar (i+1))) (.bvar 0)
+
 def definition (e : Expr) : Def :=
   let n := e.getNumHeadLambdas
+  let m := tabArity e n
+  if m != 0 then .tab (compile e) (compile (tabulate m)) m else
   if n ≤ 32 && twoFunctions e then
     .memo (compile e) (compile e.getLambdaBody) n true
   else if n ≥ 3 && n ≤ 16 && finCount e ≥ 3 then
@@ -300,7 +352,7 @@ def condOK (ctx : Context) (s : Name) (dep : Bool) : Bool :=
 
 inductive Op where
   | add | sub | mul
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 def Op.name : Op → Name
   | .add => ``Nat.add
@@ -323,7 +375,7 @@ inductive F where
   | num (n : Nat)
   | succ (x : F)
   | op (o : Op) (x y : F)
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 def formula (ctx : Context) (c : Case) : Nat → Pattern → Option F
   | 0, _ => none
@@ -353,12 +405,15 @@ def F.stable : F → Bool
 structure Leaf where
   tag : Name
   field : F
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
-def leaf (ctx : Context) (c : Case) (p : Pattern) : Option Leaf := do
-  let .ctor tag [x] ← run ctx.env ctx.maxBytes c p | none
+def leafFrom (ctx : Context) (c : Case) (h : Option Head) : Option Leaf := do
+  let .ctor tag [x] ← h | none
   guard (x.bounded 0)
   return ⟨tag, ← formula ctx c 5 x⟩
+
+def leaf (ctx : Context) (c : Case) (p : Pattern) : Option Leaf :=
+  leafFrom ctx c (run ctx.env ctx.maxBytes c p)
 
 def zero (s : Name) (a b : Pattern) : Assumption := ⟨.op s [a,b], ``Nat.zero, []⟩
 def succ (s : Name) (a b : Pattern) : Assumption := ⟨.op s [a,b], ``Nat.succ, [.hole 6]⟩
@@ -367,7 +422,7 @@ inductive Tree where
   | ret (r : Leaf)
   | branch (test : F) (z nz : Leaf)
   | stop
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 def signCase (a b : Name) : Case :=
   [⟨.call 0 [],a,[.hole 2]⟩,⟨.call 1 [],b,[.hole 3]⟩]
@@ -383,14 +438,15 @@ def eqOK (ctx : Context) (s : Name) : Bool :=
     DecideList.result (l == r && b) (run ctx.env ctx.maxBytes (sameField b :: signCase l r) (arith s))
 
 def tree (ctx : Context) (c : Case) (p : Pattern) : Tree :=
-  match run ctx.env ctx.maxBytes c p with
+  let head := run ctx.env ctx.maxBytes c p
+  match head with
   | some (.test s [a,b]) =>
     match parseOp s, formula ctx c 5 a, formula ctx c 5 b,
           leaf ctx (zero s a b :: c) p, leaf ctx (succ s a b :: c) p with
     | some op, some x, some y, some z, some nz =>
       if x.stable && y.stable then .branch (.op op x y) z nz else .stop
     | _,_,_,_,_ => .stop
-  | _ => match leaf ctx c p with
+  | _ => match leafFrom ctx c head with
     | some r => .ret r
     | none => .stop
 
@@ -399,7 +455,7 @@ structure Cases where
   pn : Tree
   np : Tree
   nn : Tree
-  deriving Inhabited
+  deriving Inhabited, DecidableEq
 
 def deriveCases (ctx : Context) (s : Name) : Cases :=
   let f := fun a b => tree ctx (signCase a b) (arith s)
@@ -446,7 +502,7 @@ structure Branch where
 structure Table where
   major : Nat
   arity : Nat
-  rules : List Branch
+  rules : Thunk (List Branch)
 
 def input (s : Name) (k n : Nat) : Pattern :=
   (List.range n).foldl (fun p i => .app p (.hole (i+16))) (.const s k)
@@ -465,9 +521,8 @@ def branch? (ctx : Context) (s : Name) (k n i : Nat) (c : Name) (m : Nat) : Opti
 
 def tables (ctx : Context) (s : Name) (k i n : Nat) (cs : List (Name × Nat)) : List Table :=
   if n > 18 || i ≥ n then [] else
-    [n,n+1,n+2,n+3].filterMap fun j =>
-      let rules := cs.filterMap (fun (c,m) => branch? ctx s k j i c m)
-      if rules.isEmpty then none else some ⟨i,j,rules⟩
+    [n,n+1,n+2,n+3].map fun j =>
+      ⟨i,j,Thunk.mk fun _ => cs.filterMap (fun (c,m) => branch? ctx s k j i c m)⟩
 
 def detect (ctx : Context) (s : Name) (k : Nat) : List Table := Id.run do
   let some (.defnInfo d) := ctx.env.find? s | return []
@@ -483,7 +538,7 @@ where
     let .str p suffix := f | none
     guard (suffix == "casesOn" || suffix == "rec")
     let .inductInfo ind ← ctx.env.find? p | none
-    guard (ind.ctors.length ≤ 12 && ind.numIndices == 0)
+    guard (p != ``Fin && ind.ctors.length ≤ 12 && ind.numIndices == 0)
     let cs ← ind.ctors.mapM fun c => do
       let .ctorInfo info ← ctx.env.find? c | none
       return (c,info.numFields)
@@ -583,19 +638,20 @@ def update : Nat → Pattern
   | 4 => .hole 6
   | _ => .stuck
 
-def equations (ctx : Context) (p f : Pattern) : Bool := Id.run do
+def equations (ctx : Context) (p f : Pattern) (h : Option Head := run ctx.env ctx.maxBytes (test true) p) : Bool := Id.run do
   let eval := run ctx.env ctx.maxBytes
-  let some (.jump (.app g t)) := eval (test true) p | return false
+  let some (.jump (.app g t)) := h | return false
   let some (.ctor ``Fin.mk [.hole 7,pf]) := eval [] t | return false
   return decide (f = g) && t.bounded 0 && pf.bounded 0 &&
     decide (eval (test false) p = some (.call 5 []))
 
 def check (ctx : Context) : Bool :=
-  match run ctx.env ctx.maxBytes (test true) start with
+  let head := run ctx.env ctx.maxBytes (test true) start
+  match head with
   | some (.jump (.app f _)) =>
     let body := f.replace rename
     let tail := body.replace update
-    equations ctx start tail && equations ctx (.app body (.hole 3)) tail
+    equations ctx start tail head && equations ctx (.app body (.hole 3)) tail
   | _ => false
 end Get
 
@@ -782,7 +838,59 @@ def generate (ctx : Context) (s : Name) (u : Nat) : Code :=
     | [] => .base (resolve ctx s u)
     | ts => .select ts (resolve ctx s u)
 
+namespace Grid
+
+/-! A coordinate is the position of a binder in the enclosing finite computation.
+Tables omit coordinates on which a subexpression does not depend. -/
+
+inductive Data where
+  | fail
+  | val (z : Int)
+  | node (i : Nat) (xs : Array Data)
+  deriving Inhabited
+
+@[inline] def small (x : Int) : Bool := x.natAbs < 1073741824
+
+-- Preserve the leading coordinate of either input, matching the
+-- corresponding rows when both inputs depend on it.
+@[specialize] def combine (op : Int → Int → Int) : Nat → Data → Data → Data
+  | 0,_,_ => .fail
+  | _+1,.val x,.val y => if small x && small y then .val (op x y) else .fail
+  | n+1,a@(.node i xs),b@(.node j ys) =>
+    if i == j then
+      if xs.size == ys.size then .node i (xs.zipWith (combine op n) ys) else .fail
+    else if i > j then .node i (xs.map fun x => combine op n x b)
+    else .node j (ys.map fun y => combine op n a y)
+  | n+1,.node i xs,b => .node i (xs.map fun x => combine op n x b)
+  | n+1,a,.node j ys => .node j (ys.map fun y => combine op n a y)
+  | _+1,_,_ => .fail
+
+def restrict (i k : Nat) : Nat → Data → Data
+  | 0,_ => .fail
+  | n+1,.node j xs =>
+    if i == j then
+      if h : 0 < xs.size then restrict i k n (xs[k % xs.size]'(Nat.mod_lt _ h)) else .fail
+    else .node j (xs.map (restrict i k n))
+  | _+1,d => d
+
+def zero : Nat → Data → Bool
+  | 0,_ | _,.fail => false
+  | _+1,.val z => z == 0
+  | n+1,.node _ xs => !xs.isEmpty && xs.all (zero n)
+
+def plus := combine Int.add 16
+def times := combine Int.mul 16
+def agrees (x y : Data) := zero 16 (combine Int.sub 16 x y)
+
+structure Axis where
+  id : Nat
+  cells : Array Cell
+abbrev Scope := List Axis
+
+end Grid
+
 inductive Slot where
+  | grid (s : Name) (xs : Grid.Scope) (d : Grid.Data)
   | empty
   | key (t : Cell) (v : V)
   | sameData (x y : Cell)
@@ -839,11 +947,15 @@ def getVar : (@& Args) → Nat → Cell
 abbrev M (ctx : Context) := StateM (S ctx)
 abbrev Eval (ctx : Context) := C → Args → Args → M ctx V
 
+-- Keep the update out of callers that borrow the state to inspect the key.
+@[noinline] def cacheDecl {ctx : Context} (st : S ctx) (i : Nat) (d : Entry ctx) : S ctx :=
+  {st with decls := st.decls.setIfInBounds i d}
+
 @[inline] def getDef (ctx : Context) (s : Name) (u : Nat) : M ctx Code := fun st =>
   let i := ((s.hash ^^^ (s.hash >>> 32)) &&& 16383).toNat
   let d := fun _ : Unit =>
     let d := generate ctx s u
-    (d, {st with decls := st.decls.setIfInBounds i (.cached s u d rfl)})
+    (d, cacheDecl st i (.cached s u d rfl))
   match st.decls[i]? with
   | some (.cached t k v _) => if s == t && u == k then (v,st) else d ()
   | _ => d ()
@@ -852,7 +964,7 @@ abbrev Eval (ctx : Context) := C → Args → Args → M ctx V
   let i := (key.inst.hash &&& 16383).toNat
   let d := fun _ : Unit =>
     let d := key.resolve ctx
-    (d, {st with decls := st.decls.setIfInBounds i (.method key d rfl)})
+    (d, cacheDecl st i (.method key d rfl))
   match st.decls[i]? with
   | some (.method k v _) =>
     if withPtrEq key k (fun _ => decide (key = k)) (by simp +contextual) then (v,st) else d ()
@@ -874,7 +986,14 @@ def cached? (s : S ctx) (a : Cell) : Option V :=
 -- A sealed cell can only be forced without arguments.
 @[specialize] def force (go : Eval ctx) : Cell → M ctx V
   | .demand a _ => force go a
-  | .dead => pure .bad
+  | .fact (.pair i j) => pure (.ctor ``Prod.mk [.fin i,.fin j])
+  | .fact .more => pure (.ctor ``List.cons [.dead,.dead])
+  | .fact (.picked (.negSucc 0)) => pure (.ctor ``List.nil [])
+  | .fact (.picked (.negSucc (m+1))) => pure (.ctor ``List.cons [.fin m,.fact .more])
+  | .fact (.picked (.ofNat m)) => pure (.ctor ``List.cons [.fin m,.fact (.picked (-1))])
+  | .fact .bit => pure (.ctor ``Bool.true [])
+  | .fact .decision => pure (.ctor ``Decidable.intro [.fact .bit,.dead])
+  | .fact (.predicate _) | .label _ | .dead => pure .bad
   | .known n => pure (.num n)
   | .fin n => pure (.ctor ``Fin.mk [.known n,.dead])
   | a@(.ref e xs _) => fun s =>
@@ -889,6 +1008,11 @@ def cached? (s : S ctx) (a : Cell) : Option V :=
   | [] => force go a
   | _::_ => match a with
     | .ref e xs _ => go e xs args
+    | .fact (.predicate size) => do
+      let [x] := args | return .bad
+      let .ctor ``Fin.mk [u,_] ← force go x | return .bad
+      let .num k ← force go u | return .bad
+      if k < size then return .ctor ``Decidable.intro [.fact .bit,.dead] else return .bad
     | _ => pure .bad
 
 @[inline] def expand : V → V
@@ -956,8 +1080,40 @@ def verifyData (go : Eval ctx) (x y : Cell) : M ctx Bool := do
     if ← checkAt go a y (index (mix a.h y.h)) then return true
   check go Spec.maxDataChecks [x] [y]
 
+def indexVal (go : Eval ctx) (a : Cell) : M ctx (Option Nat) := do
+  if let .fin i := a then return some i
+  let .ctor ``Fin.mk [x,_] ← force go a | return none
+  let .num i ← force go x | return none
+  return some i
+
+def indexPair (go : Eval ctx) (p : Cell) : M ctx (Option Cell) := do
+  let .ctor ``Prod.mk [a,b] ← force go p | return none
+  let some i ← indexVal go a | return none
+  let some j ← indexVal go b | return none
+  return some (.fact (.pair i j))
+
+def tabArgs (go : Eval ctx) (args : Args) : M ctx (Option Args) := do
+  match args with
+  | [a,b,x,y] =>
+    let some i ← indexVal go a | return none
+    let some j ← indexVal go b | return none
+    let some k ← indexVal go x | return none
+    let some l ← indexVal go y | return none
+    return some [.fin i,.fin j,.fin k,.fin l]
+  | _ =>
+    let n := args.length - 3
+    let [p,x,y] := args.drop n | return none
+    let some a ← indexPair go p | return none
+    let some k ← indexVal go x | return none
+    let some l ← indexVal go y | return none
+    return some (args.take n ++ [a,.fin k,.fin l])
+
 @[specialize] def execute (go : Eval ctx) (s : Name) (args : Args) : Def → M ctx V
   | .body x => go x [] args
+  | .tab x b n => do
+    if args.length == n then
+      if let some ys ← tabArgs go args then return ← force go (delay b (delay x [] :: ys))
+    go x [] args
   | .memo x b n trial => do
     if args.length == n then
       if !trial then return ← force go (delay b args.reverse)
@@ -1015,19 +1171,37 @@ def answer (b : Bool) : V :=
   let name := Derive.DecideList.boolName b
   .ctor ``Decidable.intro [.ref (.decl name 0) [] (packed name.hash 0),.dead]
 
-def allList (go : Eval ctx) (f : Cell) : Nat → Cell → M ctx V
+-- Avoid probing short lists. Look only at the spine and keep the forced cells.
+def longList (go : Eval ctx) : Nat → Cell → M ctx Bool
+  | 0,_ => pure true
+  | n+1,xs => do
+    let .ctor ``List.cons [_,t] ← force go xs | return false
+    longList go n t
+
+def testElement (go : Eval ctx) (f x : Cell) : M ctx (Option Bool) := do
+  let .ctor k (bit::_) ← applyCell go f [x] | return none
+  let some (.ctorInfo info) := ctx.env.find? k | return none
+  if info.induct != ``Decidable then return none
+  match ← force go bit with
+  | .ctor ``Bool.true [] => return some true
+  | .ctor ``Bool.false [] => return some false
+  | _ => return none
+
+-- If the predicate succeeds without inspecting the element, it suffices to
+-- check that the rest of the list reduces to a sequence of conses and a nil.
+def probe (go : Eval ctx) (f xs : Cell) : M ctx Bool := do
+  unless ← longList go 3 xs do return false
+  let some true ← testElement go f .dead | return false
+  return true
+
+def allList (go : Eval ctx) (f : Cell) (uniform : Bool) : Nat → Cell → M ctx V
   | 0,_ => pure .bad
   | n+1,xs => do
     match ← force go xs with
     | .ctor ``List.nil [] => return answer true
     | .ctor ``List.cons [x,t] =>
-      let .ctor k (bit::_) ← applyCell go f [x] | return .bad
-      let some (.ctorInfo info) := ctx.env.find? k | return .bad
-      if info.induct != ``Decidable then return .bad
-      match ← force go bit with
-      | .ctor ``Bool.true [] => allList go f n t
-      | .ctor ``Bool.false [] => return answer false
-      | _ => return .bad
+      let some result ← (if uniform then pure (some true) else testElement go f x) | return .bad
+      if result then allList go f uniform n t else return answer false
     | _ => return .bad
 
 def seek (go : Eval ctx) : Nat → Cell → M ctx V
@@ -1146,7 +1320,7 @@ def Pair.compare (go : Eval ctx) (x y : Cell) : M ctx (Option Bool) := do
       else return .bad
   | .listAll => do
     let [_,_,f,xs] := args | return .bad
-    allList go f 8192 xs
+    allList go f (← probe go f xs) 8192 xs
   | .listGet => do
     let [_,xs,i] := args | return .bad
     let .ctor ``Fin.mk [u,_] ← force go i | return .bad
@@ -1163,6 +1337,7 @@ def Pair.compare (go : Eval ctx) (x y : Cell) : M ctx (Option Bool) := do
     let [ty,_,inst,x,xs] := args | return .bad
     findKey go ty inst x 1024 xs
   | .text => do
+    if let [.label i, .label j] := args then return answer (i == j)
     let [.ref (.str a) ..,.ref (.str b) ..] := args | return .bad
     let some r := ByteEq.compare? a b | return .bad
     let name := Derive.DecideList.boolName r
@@ -1170,8 +1345,9 @@ def Pair.compare (go : Eval ctx) (x y : Cell) : M ctx (Option Bool) := do
   | .select ts d => do
     let len := args.length
     let some t := ts.find? (fun t => t.arity == len) | execute go s args d
+    if t.rules.get.isEmpty then return ← execute go s args d
     let some (c,fs) := unpack (← force go (getVar args t.major)) | return .bad
-    let some b := t.rules.find? (fun b => b.ctor == c && b.fields == fs.length) | execute go s args d
+    let some b := t.rules.get.find? (fun b => b.ctor == c && b.fields == fs.length) | execute go s args d
     applyCell go (Select.lookup args fs b.fn) (b.args.map (Select.lookup args fs))
   | .base d => execute go s args d
   | .cond dep d => do
@@ -1261,16 +1437,409 @@ def observe : V → LBool
   | .ctor ``Bool.false [] => .false
   | _ => .undef
 
+namespace Grid
+open Machine Derive
+
+variable {ctx : Context}
+
+def buildRows (f : Cell → M ctx Data) : List Cell → M ctx (List Data)
+  | [] => pure []
+  | c::cs => do
+    let x ← f c
+    let xs ← buildRows f cs
+    return x::xs
+
+-- Positions omitted here contain .dead, so a missed dependency stops evaluation.
+def tabulate (slots : Scope) (f : Args → M ctx Data) : List Nat → Args → M ctx Data
+  | [],xs => f xs
+  | j::js,xs => do
+    let some a := slots[j]? | return .fail
+    let cells ← buildRows (fun x => tabulate slots f js (xs.set j x)) a.cells.toList
+    return .node a.id cells.toArray
+
+def integer (go : Eval ctx) (c : C) (xs : Args) : M ctx Data := do
+  let .int s n ← asInt go (delay c xs) | return .fail
+  if s == ``Int.ofNat then return .val (.ofNat n)
+  if s == ``Int.negSucc then return .val (.negSucc n)
+  return .fail
+
+def schedule (slots : Scope) (c : C) : List Nat :=
+  let ids := (List.range slots.length).filter fun i => c.free &&& ((1 : UInt64) <<< i.toUInt64) != 0
+  ids.mergeSort fun i j => ((slots[i]?.map Axis.id).getD 0) ≥ ((slots[j]?.map Axis.id).getD 0)
+
+def leaf (go : Eval ctx) (slots : Scope) (e : Expr) : M ctx Data :=
+  let c := compile e
+  tabulate slots (integer go c) (schedule slots c) (List.replicate slots.length .dead)
+
+-- Saturated calls with only variable arguments amount to a permutation of the axes.
+def spine? (slots : Scope) : Expr → Scope → Option (Name × Scope)
+  | .app f (.bvar i),args => do spine? slots f ((← slots[i]?)::args)
+  | .const s [],args => some (s,args.reverse)
+  | _,_ => none
+
+def unfold? (ctx : Context) (slots : Scope) (e : Expr) : Option (Name × Expr × Scope) := do
+  let (s,ys) ← spine? slots e []
+  let .defnInfo d ← ctx.env.find? s | none
+  guard (d.safety == .safe && d.levelParams.isEmpty && (Spec.primitive? ctx.env ctx.maxBytes s 0).isNone)
+  -- Duplicating an axis here would exceed the bound on the number of rows.
+  guard (ys.length ≤ slots.length && (ys.map Axis.id).eraseDups.length == ys.length &&
+    fits d.value && d.value.getNumHeadLambdas == ys.length)
+  let b := d.value.getLambdaBody
+  guard (b.isApp && (b.appArg!.isLambda || b.isAppOf ``HAdd.hAdd || b.isAppOf ``HMul.hMul || b.isAppOf ``ite))
+  return (s,b,ys)
+
+def compatible (a b : Axis) : Bool :=
+  a.id == b.id && a.cells.size == b.cells.size &&
+    (List.range a.cells.size).all fun i =>
+      match a.cells[i]?, b.cells[i]? with
+      | some x, some y => matchesCell x y
+      | _,_ => false
+
+def compatibleScope : Scope → Scope → Bool
+  | [],[] => true
+  | a::xs,b::ys => compatible a b && compatibleScope xs ys
+  | _,_ => false
+
+def memo (s : Name) (xs : Scope) (m : M ctx Data) : M ctx Data := fun st =>
+  let i := index (xs.foldl (fun h a => mix h (a.id.toUInt64+1)) (s.hash + 355))
+  let miss := fun _ : Unit =>
+    let (v,t) := m st
+    (v,{t with memo := t.memo.setIfInBounds i (.grid s xs v)})
+  match st.memo[i]? with
+  | some (.grid s' ys v) =>
+    if s == s' && compatibleScope xs ys then (v,st) else miss ()
+  | _ => miss ()
+
+def expand (go : Eval ctx) (xs : Scope) (e : Expr) (f : Scope → Expr → M ctx Data) : M ctx Data :=
+  if let some (s,body,ys) := unfold? ctx xs e then memo s ys (f ys body)
+  else leaf go xs e
+
+open Fuse
+def lt : F := .var 2
+def rt : F := .var 3
+def pos (a : F) : Leaf := ⟨``Int.ofNat,a⟩
+def neg (a : F) : Leaf := ⟨``Int.negSucc,a⟩
+
+def addCases : Cases :=
+  ⟨.ret (pos (.op .add lt rt)),
+   .branch (.op .sub (.succ rt) lt) (pos (.op .sub lt (.succ rt))) (neg (.var 6)),
+   .branch (.op .sub (.succ lt) rt) (pos (.op .sub rt (.succ lt))) (neg (.var 6)),
+   .ret (neg (.succ (.op .add lt rt)))⟩
+
+def mulCases : Cases :=
+  ⟨.ret (pos (.op .mul lt rt)),
+   .branch (.op .mul lt (.succ rt)) (pos (.num 0)) (neg (.var 6)),
+   .branch (.op .mul (.succ lt) rt) (pos (.num 0)) (neg (.var 6)),
+   .ret (pos (.op .mul (.succ lt) (.succ rt)))⟩
+
+def operation (ctx : Context) (f inst : Expr) : M ctx (Option Bool) := do
+  let some key := method? f inst | return none
+  let some (name,.arith cs) ← getMethod ctx key | return none
+  if name == ``Int.add && decide (cs = addCases) then return some true
+  if name == ``Int.mul && decide (cs = mulCases) then return some false
+  return none
+
+-- Derive the arguments of a sum of the form f x₀ + ... + f xₙ.
+def terms (ctx : Context) : Expr → M ctx (Option (List Cell))
+  | .app (.app (.app f inst) lhs) (.app (.bvar 0) x) => do
+    let some true ← operation ctx f inst | return none
+    let some cs ← terms ctx lhs | return none
+    return some (delay (compile x) [] :: cs)
+  | .app (.bvar 0) x => pure (some [delay (compile x) []])
+  | _ => pure none
+
+def summands (ctx : Context) (s : Name) : M ctx (Option (List Cell)) := do
+  let some (.defnInfo d) := ctx.env.find? s | return none
+  if !(d.safety == .safe && d.levelParams.isEmpty && (Spec.primitive? ctx.env ctx.maxBytes s 0).isNone &&
+       Derive.measure d.value 1024 != 0 && d.value.approxDepth < 128) then return none
+  let .lam _ _ b _ := d.value | return none
+  terms ctx b
+
+def sum (i : Nat) (d : Data) : Nat → Nat → Data
+  | _,0 => .fail
+  | j,1 => restrict i j 16 d
+  | j,n+2 => plus (sum i d (j+1) (n+1)) (restrict i j 16 d)
+
+def readFin (go : Eval ctx) (a : Cell) : M ctx Data := do
+  let .ctor ``Fin.mk [u,_] ← force go a | return .fail
+  let .num k ← force go u | return .fail
+  return .val (.ofNat k)
+
+def readIndex (go : Eval ctx) (p : Option C) (c : C) (xs : Args) : M ctx Data := do
+  let a := delay c xs
+  if let some f := p then
+    let .ctor k [] ← applyCell go (delay f []) [a] | return .fail
+    if k == ``Bool.false then return .val (-1)
+    if k != ``Bool.true then return .fail
+  readFin go a
+
+def tabIndex (go : Eval ctx) (slots : Scope) (p : Option C) (e : Expr) : M ctx Data :=
+  let c := compile e
+  tabulate slots (readIndex go p c) (schedule slots c) (List.replicate slots.length .dead)
+
+-- A nonempty suffix changes a singleton into a list of length at least two.
+def prepend (x y : Int) : Int :=
+  if x == -1 then y else if y == -1 then x else .negSucc (x.toNat+1)
+
+def filter (go : Eval ctx) (xs : Scope) (p : C) : Nat → Expr → M ctx Data
+  | 0,_ => pure .fail
+  | _+1,.app (.const ``List.nil [_]) _ => pure (.val (-1))
+  | n+1,.app (.app (.app (.const ``List.cons [_]) _) a) as => do
+    let x ← tabIndex go xs (some p) a
+    let y ← filter go xs p n as
+    return combine prepend 16 x y
+  | _+1,_ => pure .fail
+
+def shallow : Nat → Data → Bool
+  | 0,_ | _,.fail => false
+  | _+1,.val _ => true
+  | n+1,.node _ xs => xs.all (shallow n)
+
+def values : Nat → Data → List Int
+  | 0,_ | _,.fail => []
+  | _+1,.val z => [z]
+  | n+1,.node _ xs => xs.toList.flatMap (values n)
+
+def equalLists : Expr :=
+  .proj ``Decidable 0 (.app (.app (.app (.app (.const ``instDecidableEqList [.zero])
+    (.bvar 0)) (.bvar 1)) (.bvar 2)) (.bvar 3))
+
+def verifyPair (go : Eval ctx) (inst : Cell) (x y : Int) : M ctx Bool := do
+  let .ctor s [] ← force go (delay (compile equalLists)
+    [.dead,inst,.fact (.picked x),.fact (.picked y)]) | return false
+  return s == DecideList.boolName (x == y)
+
+-- Check the actual equality instance on all pairs of summaries that occur.
+def verifyPairs (go : Eval ctx) (inst : Cell) (a b : Data) : M ctx Bool := do
+  unless shallow 16 a && shallow 16 b do return false
+  let xs := (values 16 a).eraseDups
+  let ys := (values 16 b).eraseDups
+  if xs.length * ys.length > 64 then return false
+  xs.allM fun x => ys.allM (verifyPair go inst x)
+
+def filterOK (ctx : Context) : Bool := Id.run do
+  return condOK ctx ``ite false &&
+    decide (run ctx.env ctx.maxBytes [] (.app (.const ``List.nil 1) (.hole 0)) = some (.ctor ``List.nil [])) &&
+    decide (Loop.detect? ctx.env ctx.maxBytes ``List.filter 1 = some .filter)
+
+def condition (go : Eval ctx) (ok : Thunk Bool) (xs : Scope) (e : Expr) : M ctx (Option Data) := do
+  let .app (.app (.app (.app (.const ``instDecidableEqList [_]) _) inst)
+    (.app (.app (.app (.const ``List.filter [_]) _) pred) elems))
+    (.app (.app (.app (.const ``List.cons [_]) _) t) (.app (.const ``List.nil [_]) _)) := e | return none
+  unless ok.get do return none
+  let a ← filter go xs (compile pred) 16 elems
+  let b ← tabIndex go xs none t
+  unless ← verifyPairs go (delay (compile inst) []) a b do return none
+  return some (combine (fun x y => if x == y then 1 else 0) 16 a b)
+
+def choose (q a b : Data) : Data :=
+  plus (combine (fun x y => if x == 1 then y else 0) 16 q a)
+    (combine (fun x y => if x == 1 then 0 else y) 16 q b)
+
+-- Each coordinate ranges over a finite binder or the summands of a sum.
+-- Compute only the rows selected by the free variables of each leaf.
+-- Arithmetic combines the rows pointwise. A sum eliminates one coordinate.
+def compute (go : Eval ctx) (ok : Thunk Bool) : Nat → Nat → Nat → Scope → Expr → M ctx Data
+  | 0,_,_,_,_ => pure .fail
+  | n+1,depth,size,xs,e => do
+    match e with
+    | .app (.app (.app (.app (.app (.const ``ite [_]) _) _) p) a) b =>
+      let some q ← condition go ok xs p | leaf go xs e
+      let l ← compute go ok n depth size xs a
+      let r ← compute go ok n depth size xs b
+      return choose q l r
+    | .app (.const s []) (.lam _ _ b _) =>
+      let some cells ← summands ctx s | return .fail
+      let k := cells.length
+      if k > 32 || size*k > 4096 || depth ≥ 12 then return .fail
+      let d ← compute go ok n (depth+1) (size*k) (⟨depth,cells.toArray⟩ :: xs) b
+      return sum depth d 0 k
+    | .app (.app (.app f inst) a) b =>
+      if let some add ← operation ctx f inst then
+        let l ← compute go ok n depth size xs a
+        let r ← compute go ok n depth size xs b
+        if add then return plus l r else return times l r
+      expand go xs e (compute go ok n depth size)
+    | _ =>
+      expand go xs e (compute go ok n depth size)
+
+def checkDecision (go : Eval ctx) (v : V) : M ctx Bool := do
+  let .ctor ``Decidable.intro [x,_] := v | return false
+  let .ctor ``Bool.true [] ← force go x | return false
+  return true
+
+def checkEq (ctx : Context) (s : Name) : Bool :=
+  DecideList.result true (run ctx.env ctx.maxBytes
+    (sameField true :: signCase s s) (arith ``Int.instDecidableEq))
+
+def positive : Nat → Data → Bool
+  | 0,_ | _,.fail => false
+  | _+1,.val z => z ≥ 0
+  | n+1,.node _ xs => xs.all (positive n)
+
+def test (go : Eval ctx) (negOK : Thunk Bool) (depth size : Nat) (xs : Scope) :
+    Nat → Expr → M ctx Bool
+  | 0,_ => pure false
+  | n+1,e => do
+    match e with
+    | .app (.app (.const ``Int.instDecidableEq []) x) y =>
+      let ok := Thunk.mk fun _ => filterOK ctx
+      let a ← compute go ok 12 depth size xs x
+      let b ← compute go ok 12 depth size xs y
+      return agrees a b && (positive 16 a || negOK.get)
+    | .app (.app (.app (.app (.const ``instDecidableAnd []) _) _) a) b =>
+      unless ← test go negOK depth size xs n a do return false
+      unless ← test go negOK depth size xs n b do return false
+      checkDecision go (← go (.decl ``instDecidableAnd 0) [] [.dead,.dead,.fact .decision,.fact .decision])
+    | _ => return false
+
+def evalDecision (go : Eval ctx) (c : C) (xs : Args) : M ctx Bool := do
+  checkDecision go (← go c xs [])
+
+-- Enumerate outer binders first. Before the last two loops, try to prove
+-- the body with both indices unavailable. This covers zero rows in sparse
+-- products where the remaining factors need never be inspected.
+def enumerate (go : Eval ctx) (slots : Scope) (c : C) : List Nat → Args → M ctx Bool
+  | [],xs => evalDecision go c xs
+  | j::js,xs => do
+    if ← (if js.length == 1 then evalDecision go c xs else pure false) then return true
+    let some a := slots[j]? | return false
+    if a.cells.size = 0 then return false
+    a.cells.toList.allM fun x => enumerate go slots c js (xs.set j x)
+
+def visit (go : Eval ctx) (slots : Scope) (e : Expr) : M ctx Bool :=
+  let c := compile e
+  enumerate go slots c (schedule slots c).reverse (List.replicate slots.length .dead)
+
+def arithmetic (e : Expr) :=
+  e.isAppOfArity ``Int.instDecidableEq 2 || e.isAppOfArity ``instDecidableAnd 4
+
+def quantifier : Expr :=
+  .app (.app (.app (.const ``Nat.decidableForallFin []) (.bvar 0)) (.bvar 1)) (.bvar 2)
+
+def all (go : Eval ctx) : Nat → Nat → Nat → Scope → Expr → M ctx Bool
+  | 0,_,_,_,_ => pure false
+  | n+1,depth,size,xs,e => do
+    match e with
+    | .app (.app (.app (.const ``Nat.decidableForallFin []) l) _) (.lam _ _ b _) =>
+      let .num k ← force go (delay (compile l) []) | return false
+      if k == 0 || k > 32 || size*k > 4096 || depth ≥ 12 then return false
+      let cs := (List.range k).toArray.map Cell.fin
+      unless ← all go n (depth+1) (size*k) (⟨depth,cs⟩::xs) b do return false
+      let v ← force go (delay (compile quantifier) [.known k,.dead,.fact (.predicate k)])
+      checkDecision go v
+    | _ =>
+      unless arithmetic e do return ← visit go xs e
+      unless checkEq ctx ``Int.ofNat do return false
+      test go (Thunk.mk fun _ => checkEq ctx ``Int.negSucc) depth size xs 8 e
+
+def mkFin : Pattern :=
+  .app (.app (.app (.const ``Fin.mk 0) (.hole 1)) (.hole 0)) (.hole 1)
+
+def ready (ctx : Context) : Bool :=
+  decide (run ctx.env ctx.maxBytes [] mkFin = some (.ctor ``Fin.mk [.hole 0,.hole 1])) &&
+  decide (run ctx.env ctx.maxBytes [] (.const ``Bool.true 0) = some (.ctor ``Bool.true []))
+
+def runGrid (go : Eval ctx) (e : Expr) : M ctx V := do
+  if ctx.maxBytes < 8 then return .bad
+  let .app (.app (.const ``Decidable.decide []) _) d := e | return .bad
+  unless ready ctx do return .bad
+  unless ← all go 12 0 1 [] d do return .bad
+  go (.decl ``Decidable.decide 0) [] [.dead,.fact .decision]
+
+def candidate : Expr → Bool
+  | .app (.app (.const ``Decidable.decide []) _)
+      (.app (.app (.app (.const ``Nat.decidableForallFin []) _) _) (.lam _ _ b _)) =>
+    b.isAppOf ``Nat.decidableForallFin
+  | _ => false
+
+def tryEval (go : Eval ctx) (e : Expr) : M ctx V := do
+  if candidate e then
+    let v ← runGrid go e
+    if let .bad := v then go (compile e) [] [] else return v
+  else go (compile e) [] []
+
+end Grid
+
+namespace Batch
+open Derive
+
+-- Only abstract string literals in closed constructor and application trees.
+def collect : Expr → Array String → Array String
+  | .app f x, a => collect x (collect f a)
+  | .lit (.strVal s), a => if a.size ≥ 48 || a.contains s then a else a.push s
+  | _, a => a
+
+def template (a : Array String) : Expr → Expr
+  | .app f x => .app (template a f) (template a x)
+  | .lit (.strVal s) => .bvar (a.idxOf s)
+  | e => e
+
+def check (a : Array String) : Expr → Expr → Bool
+  | .app f x, .app g y => check a f g && check a x y
+  | .bvar i, .lit (.strVal s) => a[i]? == some s
+  | .const s us, .const t vs => s == t && us.length == vs.length
+  | .lit (.natVal n), .lit (.natVal m) => n == m
+  | _, _ => false
+
+def distinct (a : Array String) : Bool :=
+  let ids := List.range a.size
+  ids.all fun i => ids.all fun j =>
+    match a[i]?,a[j]? with
+    | some x,some y => ByteEq.compare? x y == some (i == j)
+    | _,_ => false
+
+def verify (f t : Expr) (n : Nat) : Expr → Bool
+  | .app (.app (.app (.const ``List.cons [_]) _) x) xs =>
+    let q := Expr.app f x
+    let a := collect q #[]
+    n == a.size && check a t q && distinct a && verify f t n xs
+  | .app (.const ``List.nil [_]) _ => true
+  | _ => false
+
+def root : Pattern :=
+  .app (.app (.const ``Decidable.decide 0) (.hole 1))
+    (.app (.app (.const ``instDecidableEqBool 0) (.hole 0)) (.const ``Bool.true 0))
+
+def prepare (ctx : Context) (e : Expr) : Option (Expr × Nat) := do
+  let .app (.app (.const ``Decidable.decide []) _)
+      (.app (.app (.const ``instDecidableEqBool []) (.app (.app (.app (.const ``List.all [_]) _) (.const s [])) f))
+         (.const ``Bool.true [])) := e | none
+  let .defnInfo d ← ctx.env.find? s | none
+  guard (d.levelParams.isEmpty && d.safety == .safe && (Spec.primitive? ctx.env ctx.maxBytes s 0).isNone)
+  let .app (.app (.app (.const ``List.cons [_]) _) x) (.app (.app (.app (.const ``List.cons [_]) _) _) _) := d.value | none
+  guard (fits d.value && Derive.measure f 512 != 0)
+  let q := Expr.app f x
+  let a := collect q #[]
+  guard (a.size > 0)
+  let t := template a q
+  guard (verify f t a.size d.value)
+  guard (decide (Loop.detect? ctx.env ctx.maxBytes ``List.all 1 = some .all))
+  guard (decide (run ctx.env ctx.maxBytes [] root = some (.call 0 [])))
+  guard (decide (run ctx.env ctx.maxBytes [] (.app (.const ``List.nil 1) (.hole 0)) = some (.ctor ``List.nil [])))
+  return (t,a.size)
+end Batch
+
+def beginEval (ctx : Context) (e : Expr) (n : Nat) (w : Watch) : V × S ctx :=
+  let s := initial ctx n w
+  match Batch.prepare ctx e with
+  | none => Grid.tryEval (eval ctx 8192) e s
+  | some (t,k) =>
+    let (v,st) := eval ctx 8192 (compile t) ((List.range k).map Cell.label) [] s
+    match v with
+    | .ctor ``Bool.true [] => (v,st)
+    | _ => (.bad,st)
+
 def evalBool (env : Decls) (e : Expr) (steps : Nat) (maxBytes := 134217728) : LBool :=
   if e.hasLooseBVars || e.hasFVar || e.hasMVar || !fits e then .undef else
   let ctx := Context.mk env maxBytes
-  observe (eval ctx 8192 (compile e) [] [] (initial ctx steps)).1
+  observe (beginEval ctx e steps .none).1
 
 def evalWith (env : Decls) (e : Expr) (steps maxBytes : Nat)
     (check : Nat → BaseIO Bool) : BaseIO (Option LBool) := fun world =>
   if e.hasLooseBVars || e.hasFVar || e.hasMVar || !fits e then ⟨some .undef, world⟩ else
   let ctx := Context.mk env maxBytes
-  let (v,s) := eval ctx 8192 (compile e) [] [] (initial ctx steps (.active check world))
+  let (v,s) := beginEval ctx e steps (.active check world)
   match s.watch with
   | .active _ w => ⟨some (observe v), w⟩
   | .cancelled w => ⟨none, w⟩

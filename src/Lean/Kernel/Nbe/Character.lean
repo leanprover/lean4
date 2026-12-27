@@ -103,6 +103,13 @@ def toNat (ctx : Context) (slow : Args → Action) (args : Args) : Action :=
   | [x] => read ctx x fun n => .done (.nat n)
   | _ => slow args
 
+-- The caller must yield to the machine periodically when traversing a materialized list.
+def readList (xs : Closure) (k : Value → Action) : Action :=
+  match xs with
+  | .nil => k (.ctor ``List.nil [])
+  | .cell h t => k (.ctor ``List.cons [h,t])
+  | _ => forceList xs k
+
 def compare (ctx : Context) (x y : Closure) (k : Bool → Action) : Action :=
   read ctx x fun a => read ctx y fun b => k (a.val == b.val)
 
@@ -194,12 +201,17 @@ def apply (ctx : Context) (slow : Args → Action) (args : Args) : Action :=
   | _ => slow args
 end Prefix
 
+def ground (ctx : Context) (p : Pattern) : Option Nat := do
+  let (.num n,_) ← reduce ctx.env ctx.maxBytes [] true 256 ⟨2048,[]⟩ p [] | none
+  return n
+
 namespace Predicate
 
 def arg (ctx : Context) (p : Pattern) : Option (Nat → Nat) :=
   match run ctx.env ctx.maxBytes [] p with
   | some (.num n) => some fun _ => n
   | some (.jump e) => if e = bits (.hole 0) then some id else none
+  | some (.test ..) => (ground ctx p).map fun n _ => n
   | _ => none
 
 def cmp (ctx : Context) (s : Name) (a b : Pattern) : Option (Nat → Bool) := do
@@ -227,16 +239,20 @@ def derive (ctx : Context) (p : Pattern) : Nat → Case → Option (Nat → Bool
       return fun n => if g n then yes n else no n
     | _ => none
 
-def eligible (ctx : Context) (name : Name) : Bool :=
+def eligible (ctx : Context) (name : Name) (binary : Bool) : Bool :=
   match ctx.env.find? name with
   | some (.defnInfo d) =>
-    (d.type matches .forallE _ (.const ``Char _) (.const ``Bool _) _)
+    match binary, d.type with
+    | false, .forallE _ (.const ``Char _) (.const ``Bool _) _ => true
+    | true, .forallE _ (.app (.const ``Option _) (.const ``Char _))
+        (.forallE _ (.const ``Char _) (.const ``Bool _) _) _ => true
+    | _,_ => false
   | _ => false
 
-def apply (ctx : Context) (f : Nat → Bool) (slow : Args → Action) (args : Args) : Action :=
-  match args with
-  | [x] => read ctx x fun n => bool (f n.val)
-  | _ => slow args
+def apply (ctx : Context) (binary : Bool) (f : Nat → Bool) (slow : Args → Action) (args : Args) : Action :=
+  match binary,args with
+  | false,[x] | true,[_,x] => read ctx x fun n => bool (f n.val)
+  | _,_ => slow args
 
 end Predicate
 
@@ -323,6 +339,28 @@ def guardedNumber (ctx : Context) (checked : Bool) (ok : Thunk Bool) (x : Closur
   | _ => operand ctx checked x k
 
 end Boolean
+
+namespace Predicate
+
+-- Compile both operands once. Splitting on every comparison duplicates the
+-- remaining predicate at each leaf of the decision tree.
+def compose (ctx : Context) : Nat → Pattern → Option (Nat → Bool)
+  | 0,_ => none
+  | n+1,p =>
+    match reduceWith true ctx.env ctx.maxBytes [] false 256 ⟨256,[]⟩ p [] with
+    | some (.apply s 0 [x,y],_) => do
+      let b := s == ``Bool.or
+      guard (x.bounded 0 && y.bounded 0 && Boolean.check ctx s b)
+      let l ← compose ctx n x
+      let r ← compose ctx n y
+      return fun i => if l i == b then b else r i
+    | _ => derive ctx p 5 []
+
+def start (s : Name) (binary : Bool) : Pattern :=
+  if binary then .app (.app (.const s 0) (.hole 1)) (.hole 0)
+  else .app (.const s 0) (.hole 0)
+
+end Predicate
 
 namespace Maximum
 
@@ -464,8 +502,10 @@ def compile? (ctx : Context) (name : Name) (arity : Nat) : Option Shortcut :=
     some (Maximum.apply ctx (checkedNatLiteral ctx) (Thunk.mk fun _ => Boolean.checkPrefix ctx))
   else if name == ``UInt8.toNat && arity == 0 && ByteData.byte ctx ByteLiteral.input 3 then some ByteLiteral.apply
   else if name == ``UInt8.decLt && arity == 0 && ByteLiteral.checkLt ctx then some ByteLiteral.less
-  else if arity == 0 && Predicate.eligible ctx name && fieldsOK ctx then
-    (Predicate.derive ctx (.app (.const name arity) (.hole 0)) 5 []).map (Predicate.apply ctx)
+  else if arity == 0 && Predicate.eligible ctx name false && fieldsOK ctx then
+    (Predicate.compose ctx 8 (Predicate.start name false)).map (Predicate.apply ctx false)
+  else if arity == 0 && Predicate.eligible ctx name true && fieldsOK ctx then
+    (Predicate.compose ctx 8 (Predicate.start name true)).map (Predicate.apply ctx true)
   else none
 
 end Lean.Kernel.Nbe.Machine.Character

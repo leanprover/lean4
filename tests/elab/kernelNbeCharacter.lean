@@ -25,6 +25,16 @@ def unusual : Bool :=
   let _ : BEq Char := ⟨fun x y => x.toNat > y.toNat⟩
   ['z'].isPrefixOf ['a'] && !['a'].isPrefixOf ['z'] && !['x'].isPrefixOf ['x']
 
+def compareChars : Bool :=
+  let xs := List.replicate 70 'α'
+  let ys := xs ++ ['𝒜']
+  xs.contains 'α' && !xs.contains '𝒜' && ys.contains '𝒜' && !(xs == ys) &&
+    (ys == List.replicate 70 'α' ++ ['𝒜']) && !(ys == xs ++ ['β'])
+
+def reverseChars : Bool :=
+  let _ : BEq Char := ⟨fun x y => x.toNat > y.toNat⟩
+  (['z'] == ['a']) && !(['a'] == ['z']) && !['a'].contains 'a'
+
 def bounds (x : UInt8) (k : Nat) :=
   max k 2 == (if k ≤ 2 then 2 else k) && (decide (x < 128) == decide (x.toNat < 128))
 
@@ -50,6 +60,10 @@ def isLetter (c : Char) : Bool :=
 def isExtendedLetter (c : Char) : Bool :=
   isLetter c || (48 ≤ c.toNat && c.toNat ≤ 57) || c == '$' || c == '?' || 128 ≤ c.toNat
 
+def checkNext (_ : Option Char) (x : Char) := isExtendedLetter x
+
+def dependsOnNext (prev : Option Char) (x : Char) := prev == some x
+
 def selectLetter (c : Char) : Bool :=
   let t := isLetter c
   (if t then !(!t) else !t) && decide (t = true) == t
@@ -60,11 +74,20 @@ run_meta do
     unless evalBool env e 100000 == .true && Machine.evalBool env e 100000 == .true do
       throwError "expected true for {e}"
   check (mkConst ``unusual)
+  check (mkConst ``compareChars)
+  check (mkConst ``reverseChars)
   check (mkConst ``unusualMax)
   check (mkConst ``prefixLengths)
   let ctx : Machine.Context := ⟨env, 134217728⟩
   unless (Machine.Character.compile? ctx ``isLetter 0).isSome do
     throwError "expected a character predicate"
+  unless (Machine.Character.compile? ctx ``isExtendedLetter 0).isSome do
+    throwError "expected a compound character predicate"
+  unless (Machine.Character.compile? ctx ``checkNext 0).isSome do
+    throwError "expected a character predicate ignoring the first argument"
+  check (mkApp2 (mkConst ``checkNext) (toExpr (some 'x')) (toExpr '7'))
+  check (mkApp2 (mkConst ``dependsOnNext) (toExpr (some 'x')) (toExpr 'x'))
+  check (mkApp (mkConst ``Bool.not) (mkApp2 (mkConst ``dependsOnNext) (toExpr (some 'y')) (toExpr 'x')))
   for c in ['a', '9', '!', '?', '$', 'α', '𝒜'] do
     let e := mkApp (mkConst ``isExtendedLetter) (toExpr c)
     let r : LBool := if isExtendedLetter c then .true else .false

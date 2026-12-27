@@ -177,3 +177,169 @@ run_meta do
   let env := (← getEnv).toKernelEnv
   unless Graph.evalBool env (mkConst ``testTransport) 1000000 == .true do
     throwError "expected different branches after transport"
+
+-- Equality within each pair is invariant under renaming. Preserve the
+-- equality pattern, including literals in a partially applied predicate.
+def equalNames : List (String × String) := [("x", "x"), ("β", "β"), ("cat", "cat")]
+def changedNames : List (String × String) := [("x", "x"), ("β", "z")]
+def sameShape : List (String × String) := [("x", "x"), ("y", "y")]
+def emptyNames : List (String × String) := [("x", "x"), ("", "")]
+def sameName : String × String → Bool
+  | (x, y) => x == y
+def fixedName (x : String) (p : String × String) := p.1 == x
+def fixedBody : String × String → Bool
+  | (x, _) => x == "x"
+
+example : equalNames.all sameName = true := by decide +kernel
+example : changedNames.all sameName = false := by decide +kernel
+example : sameShape.all (fixedName "x") = false := by decide +kernel
+example : sameShape.all fixedBody = false := by decide +kernel
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let app (l : Name) (f : Expr) := Id.run do
+    let ty := mkApp2 (mkConst ``Prod [.zero, .zero]) (mkConst ``String) (mkConst ``String)
+    let q := mkApp3 (mkConst ``List.all [.zero]) ty (mkConst l) f
+    let e := mkApp2 (mkConst ``instDecidableEqBool) q (mkConst ``Bool.true)
+    return mkApp2 (mkConst ``Decidable.decide) (mkApp3 (mkConst ``Eq [.succ .zero])
+      (mkConst ``Bool) q (mkConst ``Bool.true)) e
+  let grouped (e : Expr) := (Graph.Batch.prepare ⟨env, 134217728⟩ e).isSome
+  let good := app ``equalNames (mkConst ``sameName)
+  unless grouped good && Graph.evalBool env good 1000000 == .true do
+    throwError "expected symbolic equality on all inputs"
+  for e in [app ``changedNames (mkConst ``sameName), app ``sameShape (mkApp (mkConst ``fixedName)
+      (mkStrLit "x")), app ``emptyNames (mkConst ``sameName)] do
+    if grouped e then throwError "unexpected grouping for {e}"
+  let fixed := app ``sameShape (mkConst ``fixedBody)
+  if Graph.evalBool env fixed 1000000 == .true then
+    throwError "a symbolic name cannot stand for a literal in the predicate body"
+
+namespace FiniteSums
+
+def sum (f : Fin 3 → Int) : Int := f 0 + f 1 + f 2
+def weight (i : Fin 3) : Int := if i = 0 then -2 else 1
+def pair (i j : Fin 3) := weight i * weight j
+
+def valid := decide (∀ i j : Fin 3,
+  (sum fun k => pair i k + pair j k) = 0 ∧
+  (sum fun k => pair k i * weight j) = 0 ∧
+  (sum fun k => pair k j * weight k) = 6 * weight j)
+def invalid := decide (∀ i j : Fin 3,
+  (sum fun k => pair i k * weight k) = 6 * weight i ∧
+  (sum fun k => pair j k * weight k) = 6 * weight i)
+def large := decide (∀ i j : Fin 3, 1073741824 * pair i j = pair i j * 1073741824)
+
+run_meta do
+  let ctx : Machine.Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let check (n : Name) (expected : LBool) (steps := 1000000) := do
+    let some e := (← getConstInfo n).value? | throwError "expected definition"
+    let (v,_) := Graph.Grid.runGrid (Graph.eval ctx 8192) e (Graph.initial ctx steps)
+    unless Graph.observe v == expected do throwError "unexpected table result for {n}"
+  check ``valid .true
+  check ``valid .undef 2
+  check ``invalid .undef
+  check ``large .undef
+
+example : valid = true := by decide +kernel
+example : invalid = false := by decide +kernel
+example : large = true := by decide +kernel
+
+end FiniteSums
+
+
+namespace FilterSingleton
+
+def indicator (i j k : Fin 3) : Int :=
+  if [i, j].filter (· ≠ 2) = [k] then 1 else 0
+
+def valid := decide (∀ i j k : Fin 3, indicator i j k =
+  if (i = k ∧ j = 2 ∧ i ≠ 2) ∨ (i = 2 ∧ j = k ∧ j ≠ 2) then 1 else 0)
+def invalid := decide (∀ i j k : Fin 3, indicator i j k =
+  if i = k ∧ i ≠ 2 then 1 else 0)
+
+example : valid = true := by decide +kernel
+example : invalid = false := by decide +kernel
+
+run_meta do
+  let ctx : Machine.Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  unless Graph.Grid.filterOK ctx do throwError "expected filter equations"
+  let some e := (← getConstInfo ``valid).value? | throwError "expected definition"
+  let (v,_) := Graph.Grid.runGrid (Graph.eval ctx 8192) e (Graph.initial ctx 1000000)
+  unless Graph.observe v == .true do throwError "failed to evaluate filter"
+
+end FilterSingleton
+
+
+namespace FiniteArguments
+
+def entry (p : Fin 3 × Fin 3) : Fin 2 → Fin 2 → Nat :=
+  fun i j => 1000*p.1.val + 100*p.2.val + 10*i.val + j.val
+def offset (k : Nat) (p : Fin 3 × Fin 3) : Fin 2 → Fin 2 → Nat :=
+  fun i j => entry p i j + k
+def get (i j : Fin 3) : Fin 2 → Fin 2 → Nat := entry (i,j)
+
+example : ∀ i j : Fin 3, offset 1 (i,j) 0 1 = get i j 0 0 + 2 ∧
+    offset 2 (i,j) 1 1 = entry (i,j) 1 1 + 2 := by decide +kernel
+
+example : (∀ i j : Fin 3, offset 0 (i,j) 0 1 = offset 1 (j,i) 0 0) = False := by
+  apply propext
+  exact iff_false_intro (by decide +kernel)
+
+end FiniteArguments
+
+
+namespace ListProbe
+
+def holds (p : Bool) :=
+  decide (∀ i ∈ [0,1,2,3,4,5], (if p then 0 else i) < 5)
+
+-- A successful probe with the element unavailable applies to every element.
+-- When the element is needed, the last element falsifies the predicate.
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (p, r) in [(``Bool.true, LBool.true), (``Bool.false, .false)] do
+    let e := mkApp (mkConst ``holds) (mkConst p)
+    unless Graph.evalBool env e 1000000 == r do
+      throwError "unexpected result for {e}"
+
+example : holds true = true := by decide +kernel
+example : holds false = false := by decide +kernel
+
+end ListProbe
+
+namespace FiniteProbe
+
+def f (i j k : Fin 3) : Nat := if i.val == 0 then 0 else j.val + k.val
+def valid := decide (∀ i j k, f i j k < 5)
+def invalid := decide (∀ i j k, f i j k < 4)
+
+run_meta do
+  let ctx : Machine.Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  for (n,result) in [(``valid,LBool.true), (``invalid,.undef)] do
+    let some e := (← getConstInfo n).value? | throwError "expected definition"
+    let (v,_) := Graph.Grid.runGrid (Graph.eval ctx 8192) e (Graph.initial ctx 1000000)
+    unless Graph.observe v == result do throwError "unexpected result for {n}"
+
+example : valid = true := by decide +kernel
+example : invalid = false := by decide +kernel
+
+end FiniteProbe
+
+namespace Diagonal
+
+def mul (i j : Fin 3) : Int := (i.val : Int) * j.val
+def valid := decide (∀ i j : Fin 3, mul i i + mul j j = mul j j + mul i i)
+
+-- Repeated arguments must not multiply the size of the table.
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let ctx : Machine.Context := ⟨env, 134217728⟩
+  let x := mkBVar 0
+  let axis : Graph.Grid.Axis := ⟨0, #[.fin 0, .fin 1, .fin 2]⟩
+  if (Graph.Grid.unfold? ctx [axis] (mkApp2 (mkConst ``mul) x x)).isSome then
+    throwError "duplicated table axis"
+  unless Graph.evalBool env (mkConst ``valid) 1000000 == .true do throwError "invalid diagonal"
+
+example : valid = true := by decide +kernel
+
+end Diagonal

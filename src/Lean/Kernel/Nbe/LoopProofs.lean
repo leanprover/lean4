@@ -274,18 +274,41 @@ theorem related_specializeTest (hw : w.ctx = ctx) (hf : Related w fn f) :
     try cases ‹Related w (.mk _ _) f›
     all_goals exact selectTag_ok (by assumption) hs
 
+theorem sim_testLambda {hd : Closure} {x : Spec.Term} {k : Value → Action} {j : Job}
+    (hf : Related w fn f) (hh : Related w hd x)
+    (next : ∀ u v b, Ext w u → ValRel u v b → Gives (call ctx (.app f x) []) b →
+      Sim ctx u (k v) j) : Sim ctx w (testLambda fn hd k) j := by
+  unfold testLambda
+  dsimp only
+  split <;> try exact .force (related_mapHead hf hh) next
+  all_goals
+    rename_i _ _ _ b _ ls
+    split <;> try exact .force (related_mapHead hf hh) next
+    cases hf
+    try cases ‹Related _ (.mk ..) _›
+    have hs := ‹∀ (i : Nat), Closed ((_ : Nat → Spec.Term) i)›
+    have hl := (Locals.mk (w := w) hs (by assumption)).push hh
+    refine .force (.expr hl.closed hl.bound) ?_
+    intro u v d e hv he
+    apply next _ _ _ e hv
+    apply Gives.step
+    apply Gives.step
+    change Gives (call ctx (Spec.subst (Spec.read _ 1 _) x 0) []) _
+    rw [read_push _ _ hs]
+    exact he
+
 theorem sim_testTag {hd : Closure} {x : Spec.Term} {k : Value → Action} {j : Job}
     (hw : w.ctx = ctx) (hf : Related w fn f) (hh : Related w hd x)
     (next : ∀ u v b, Ext w u → ValRel u v b → Gives (call ctx (.app f x) []) b →
       Sim ctx u (k v) j) : Sim ctx w (testTag fn hd k) j := by
-  cases fn <;> try exact .force (related_mapHead hf hh) next
+  cases fn <;> try exact sim_testLambda hf hh next
   cases hf with
   | selector hfn ok =>
     subst ctx
-    cases hd <;> try exact .force (related_mapHead hfn hh) next
+    cases hd <;> try exact sim_testLambda hfn hh next
     all_goals
       simp only [testTag]
-      split <;> try exact .force (related_mapHead hfn hh) next
+      split <;> try exact sim_testLambda hfn hh next
       rename_i name hn
       cases hh
       try cases ‹Related w (.mk _ _) x›
@@ -323,12 +346,12 @@ theorem sim_predicate {hd tl : Closure} {x t : Spec.Term}
     apply Sim.map _ (fun _ => run_ok hc hc' hr)
     exact sim_predResult (g.1.symm.trans hw ▸ spec) ha hb (hf.ext g) (hz.ext g) (hh.ext g) (ht.ext g) xs hp v
   have eq : loopStep ctx op fn init (.ctor ``List.cons [hd,tl]) =
-      .force (.mk mapHead #[fn,hd]) (fun
+      testLambda fn hd (fun
         | .ctor ``Bool.true [] => predicateResult op hd (.loop 0 op fn init tl) true
         | .ctor ``Bool.false [] => predicateResult op hd (.loop 0 op fn init tl) false
         | _ => .stuck) := by cases op <;> first | rfl | contradiction
   rw [eq]
-  refine .force (related_mapHead hf hh) ?_
+  refine sim_testLambda hf hh ?_
   intro u v b g hv he
   cases hv <;> try exact .stuck
   rename_i name cs ts fields

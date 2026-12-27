@@ -7,6 +7,8 @@ module
 
 prelude
 import all Lean.Kernel.Nbe.Character
+import all Lean.Kernel.Nbe.Stream
+import all Lean.Kernel.Nbe.Materialize
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.Formula
 public import Lean.Kernel.Nbe.Basic
@@ -102,8 +104,16 @@ def specializeTest (ctx : Context) (fn : Closure) : Closure :=
     | none => fn
   | _ => fn
 
+-- Small applications can acquire a shared key through callback?.
+def testLambda (fn h : Closure) (k : Value → Action) : Action :=
+  let fallback := fun _ : Unit => Action.force (.mk mapHead #[fn,h]) k
+  match fn with
+  | .mk (.lam _ _ b _) ls | .thunk _ (.lam _ _ b _) ls =>
+    if b.approxDepth > 4 then .force (.mk b (ls.push h)) k else fallback ()
+  | _ => fallback ()
+
 def testTag (f h : Closure) (k : Value → Action) : Action :=
-  let fallback := fun (fn : Closure) => Action.force (.mk mapHead #[fn,h]) k
+  let fallback := fun (fn : Closure) => testLambda fn h k
   match f with
   | .selector fn test =>
     match h with
@@ -116,7 +126,7 @@ def testTag (f h : Closure) (k : Value → Action) : Action :=
 
 -- Keep predicate continuations out of the allocation path for the other loops.
 @[noinline] def testBool (op : Derive.Loop) (f h tail : Closure) : Action :=
-  .force (.mk mapHead #[f,h]) fun
+  testLambda f h fun
     | .ctor ``Bool.true [] => predicateResult op h tail true
     | .ctor ``Bool.false [] => predicateResult op h tail false
     | _ => .stuck
@@ -524,45 +534,90 @@ def apply (fallback : Args → Action) (args : Args) : Action :=
 
 end Text
 
-def elemLoop (reject : Miss.Reject) : Nat → Closure → Closure → Closure → Closure → Action
+def charCheck (ctx : Context) : Thunk Bool :=
+  Thunk.mk fun _ => Character.fieldsOK ctx && Character.checkBEq ctx
+
+def listTest (ctx : Context) (ok : Thunk Bool) (n : Nat) (self x y : Closure)
+    (slow : (Value → Action) → Action) (k : Value → Action) : Action :=
+  if Character.accepts self && ok.get && n % 32 != 0 then
+    Character.compare ctx x y fun b => k (.ctor (Derive.DecideList.boolName b) [])
+  else slow k
+
+def elemLoop (ctx : Context) (ok : Thunk Bool) (reject : Miss.Reject) : Nat → Closure → Closure → Closure → Closure → Action
   | 0, _, _, _, _ => .stuck
-  | n+1, ty, self, needle, xs => forceList xs fun
+  | n+1, ty, self, needle, xs => Character.readList xs fun
     | .ctor ``List.nil [] => bool false
     | .ctor ``List.cons [h,t] =>
-      Miss.test reject ty self needle h fun
+      listTest ctx ok n self needle h (Miss.test reject ty self needle h) fun
         | .ctor ``Bool.true [] => bool true
-        | .ctor ``Bool.false [] => elemLoop reject n ty self needle t
+        | .ctor ``Bool.false [] => elemLoop ctx ok reject n ty self needle t
         | _ => .stuck
     | _ => .stuck
 
-def elem (ctx : Context) (slow : Args → Action) (args : Args) : Action :=
+def elem (ctx : Context) (ok : Thunk Bool) (slow : Args → Action) (args : Args) : Action :=
   match args with
-  | [ty, self, needle, xs] => Miss.start ctx self needle xs fun reject => elemLoop reject 10000000 ty self needle xs
+  | [ty, self, needle, xs] => Miss.start ctx self needle xs fun reject =>
+    elemLoop ctx ok reject 10000000 ty self needle xs
   | _ => slow args
 
-def equalLoop : Nat → Bool → Closure → Closure → Closure → Closure → Action
+def equalLoop (ctx : Context) (ok : Thunk Bool) (k : Bool → Action) : Nat → Bool → Closure → Closure → Closure → Closure → Action
   | 0, _, _, _, _, _ => .stuck
   | n+1, packed, ty, self, xs, ys =>
-    if packed && sameBytes self xs ys then bool true else
-    forceList xs fun
-      | .ctor ``List.nil [] => forceList ys fun
-        | .ctor ``List.nil [] => bool true
-        | .ctor ``List.cons [_,_] => bool false
+    if packed && sameBytes self xs ys then k true else
+    Character.readList xs fun
+      | .ctor ``List.nil [] => Character.readList ys fun
+        | .ctor ``List.nil [] => k true
+        | .ctor ``List.cons [_,_] => k false
         | _ => .stuck
-      | .ctor ``List.cons [a,as] => forceList ys fun
-        | .ctor ``List.nil [] => bool false
+      | .ctor ``List.cons [a,as] => Character.readList ys fun
+        | .ctor ``List.nil [] => k false
         | .ctor ``List.cons [b,bs] =>
-          .force (.mk equalHead #[ty,self,a,b]) fun
-            | .ctor ``Bool.true [] => equalLoop n (packed && !isByteList xs) ty self as bs
-            | .ctor ``Bool.false [] => bool false
+          listTest ctx ok n self a b (.force (.mk equalHead #[ty,self,a,b])) fun
+            | .ctor ``Bool.true [] => equalLoop ctx ok k n (packed && !isByteList xs) ty self as bs
+            | .ctor ``Bool.false [] => k false
             | _ => .stuck
         | _ => .stuck
       | _ => .stuck
 
-def equal (packed : Bool) (slow : Args → Action) (args : Args) : Action :=
+def equal (ctx : Context) (ok : Thunk Bool) (packed : Bool) (slow : Args → Action) (args : Args) : Action :=
   match args with
-  | [ty, self, xs, ys] => equalLoop 10000000 packed ty self xs ys
+  | [ty, self, xs, ys] => equalLoop ctx ok bool 10000000 packed ty self xs ys
   | _ => slow args
+
+namespace ListCmp
+open Derive
+
+def input (s : Name) : Pattern :=
+  let inst := Pattern.app (.app (.const ``List.instBEq 1) (.hole 1)) (.hole 2)
+  .app (.app (.app (.app (.const s 1) (.hole 0)) inst) (.hole 10)) (.hole 3)
+
+def target := Head.apply ``List.beq 1 [.hole 1,.hole 2,.hole 10,.hole 3]
+
+def branch (v : Bool) : Case := [⟨target,DecideList.boolName v,[]⟩]
+
+def check (ctx : Context) (s : Name) (u : Nat) : Bool :=
+  (s == ``bne || s == ``BEq.beq) && u == 1 &&
+  Derive.Equal.check ctx.env ctx.maxBytes ``List.beq 1 &&
+  let eval := run ctx.env ctx.maxBytes
+  if s == ``bne then
+    decide (eval (branch true) (input s) = some (.ctor ``Bool.false [])) &&
+    decide (eval (branch false) (input s) = some (.ctor ``Bool.true []))
+  else decide (eval [] (input s) = some target)
+
+def unpack : Closure → Option (Closure × Closure)
+  | .mk (.app (.app (.const ``List.instBEq [_]) a) b) ls
+  | .thunk _ (.app (.app (.const ``List.instBEq [_]) a) b) ls => some (close a ls,close b ls)
+  | _ => none
+
+def apply (ctx : Context) (ok : Thunk Bool) (s : Name) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,inst,x,y] =>
+    if let some (a,b) := unpack inst then
+      equalLoop ctx ok (if s == ``bne then fun v => bool (!v) else bool) 10000000 false a b x y
+    else slow args
+  | _ => slow args
+
+end ListCmp
 
 def loopBody (ctx : Context) (op : Derive.Loop) (f z xs : Closure) : Action :=
   if op.slice then
@@ -1177,9 +1232,59 @@ def apply (ctx : Context) (ok : Thunk Bool) (slow : Args → Action) (args : Arg
 
 end DecideNat
 
+namespace Filter
+open Derive
+
+def input := Pattern.app (.const ``Option.none 1) (.hole 4)
+
+def check (ctx : Context) : Bool :=
+  Character.Boolean.checkSelect ctx &&
+  decide (run ctx.env ctx.maxBytes [] input = some (.ctor ``Option.none []))
+
+def guard? : Expr → Option Expr
+  | .app (.app (.app (.app (.app (.const ``ite [_]) _) _)
+      (.app (.app (.const ``instDecidableEqBool []) a) (.const ``Bool.true []))) _)
+        (.app (.const ``Option.none [_]) _) => some a
+  | _ => none
+
+def plan? : Closure → Option (Expr × Array Closure)
+  | .mk (.lam _ _ b _) ls | .thunk _ (.lam _ _ b _) ls =>
+    let e := match b with | .mdata _ e => e | _ => b
+    (guard? e).map fun a => (a,ls)
+  | _ => none
+
+-- Stop at the first successful guard. The regular loop handles the selected
+-- branch and keeps the remaining list lazy.
+def skip (ctx : Context) (ok : Thunk Bool) (fn : Closure) (test : Expr) (ls : Array Closure) :
+    Nat → Closure → Action
+  | 0,_ => .stuck
+  | n+1,xs =>
+    if n % 32 == 0 then .delay .nil fun _ => skip ctx ok fn test ls n xs else
+    Character.readList xs fun
+      | .ctor ``List.nil [] => .done (.ctor ``List.nil [])
+      | .ctor ``List.cons [h,t] =>
+        Character.Boolean.testGuard ctx ok (close test (ls.push h)) fun v =>
+          if v then loopBody ctx .filterMap fn fn xs else skip ctx ok fn test ls n t
+      | _ => .stuck
+
+def start (ctx : Context) (op : Loop) (enabled ok : Thunk Bool) (slow : Args → Action) (args : Args) : Action :=
+  match op,args with
+  | .filterMap,[_,_,fn,xs] =>
+    if let some (a,ls) := plan? fn then
+      if enabled.get then skip ctx ok fn a ls 10000000 xs else slow args
+    else slow args
+  | _,_ => slow args
+
+def compile (ctx : Context) (op : Loop) :=
+  start ctx op (Thunk.mk fun _ => check ctx) (Thunk.mk fun _ => Character.Boolean.checkPrefix ctx)
+
+end Filter
+
 def compileLoop (ctx : Context) (op : Derive.Loop) (slow : Args → Action) : Args → Action :=
   let generic := startLoop ctx op slow
   if op = .foldl then Character.Maximum.start ctx (Character.Maximum.checks ctx) op generic
+  else if op = .map ∨ op = .take then Materialize.start ctx op generic
+  else if op = .filterMap then Filter.compile ctx op generic
   else generic
 
 def constantBase (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
@@ -1208,9 +1313,14 @@ def constantBase (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action
     ByteLex.apply (Thunk.mk fun _ => ByteLex.check ctx) (ordinary ctx n arity) args
   else
   if Text.check ctx n arity then Text.apply (ordinary ctx n arity) args else
-  if Derive.Elem.check ctx.env ctx.maxBytes n arity then elem ctx (ordinary ctx n arity) args else
+  if Derive.Elem.check ctx.env ctx.maxBytes n arity then
+    elem ctx (charCheck ctx) (ordinary ctx n arity) args
+  else
+  if ListCmp.check ctx n arity then
+    ListCmp.apply ctx (charCheck ctx) n (ordinary ctx n arity) args
+  else
   if Derive.Equal.check ctx.env ctx.maxBytes n arity then
-    equal (ByteData.reflexive ctx) (ordinary ctx n arity) args
+    equal ctx (charCheck ctx) (ByteData.reflexive ctx) (ordinary ctx n arity) args
   else
   match Derive.Loop.detect? ctx.env ctx.maxBytes n arity with
   | some op => compileLoop ctx op (ordinary ctx n arity) args
@@ -1225,8 +1335,77 @@ def constantBase (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action
       | some code => code.run ctx (ordinary ctx n arity) args
       | none => ordinary ctx n arity args
 
+namespace Lists
+open Derive
+
+def reverseAux : Pattern :=
+  .app (.app (.app (.const ``List.reverseAux 1) (.hole 0)) (.hole 4)) (.hole 3)
+
+def cons : Pattern := .app (.app (.app (.const ``List.cons 1) (.hole 0)) (.hole 5)) (.hole 3)
+
+def rename (i : Nat) : Pattern := .hole (if i == 6 then 4 else 0)
+
+def next (p : Pattern) : Pattern := .app (p.replace (Loop.update .append)) cons
+
+def reverseStep (ctx : Context) (p f : Pattern) : Bool :=
+  let eval := run ctx.env ctx.maxBytes
+  decide (eval [Loop.nilInput] p = some (.call 3 [])) &&
+  decide (eval [Loop.consInput] p = some (.jump (next f)))
+
+def checkReverse (ctx : Context) (s : Name) (u : Nat) : Bool := Id.run do
+  unless s == ``List.reverseAux && u == 1 do return false
+  let eval := run ctx.env ctx.maxBytes
+  let some (.jump (.app f _)) := eval [Loop.consInput] reverseAux | return false
+  let p := f.replace rename
+  return reverseStep ctx reverseAux p && reverseStep ctx (.app p (.hole 3)) p &&
+    decide (eval [] cons = some (.ctor ``List.cons [.hole 5,.hole 3])) &&
+    decide (eval [] Loop.literalCons = some Loop.literalFields)
+
+def reverse : Nat → Closure → Closure → Action
+  | 0,_,_ => .stuck
+  | fuel+1,xs,acc =>
+    if fuel % 64 == 0 then .delay .nil fun _ => reverse fuel xs acc else
+    Character.readList xs fun
+      | .ctor ``List.nil [] => applyClosure acc []
+      | .ctor ``List.cons [h,t] => reverse fuel t (.cell h acc)
+      | _ => .stuck
+
+def runReverse (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,xs,z] => reverse 10000000 xs z
+  | _ => slow args
+
+def append : Pattern :=
+  let inst := Pattern.app (.app (.const ``instHAppendOfAppend 1) (.hole 3))
+    (.app (.const ``List.instAppend 1) (.hole 4))
+  .app (.app (.app (.app (.app (.app (.const ``HAppend.hAppend 3) (.hole 0)) (.hole 1))
+    (.hole 2)) inst) (.hole 5)) (.hole 6)
+
+def checkAppend (ctx : Context) (s : Name) (u : Nat) : Bool :=
+  s == ``HAppend.hAppend && u == 3 &&
+  decide (run ctx.env ctx.maxBytes [] append = some (.apply ``List.append 1 [.hole 4,.hole 5,.hole 6])) &&
+  decide (Loop.detect? ctx.env ctx.maxBytes ``List.append 1 = some .append)
+
+def standard : Closure → Bool
+  | .mk (.app (.app (.const ``instHAppendOfAppend [_]) _) (.app (.const ``List.instAppend [_]) _)) _
+  | .thunk _ (.app (.app (.const ``instHAppendOfAppend [_]) _) (.app (.const ``List.instAppend [_]) _)) _ => true
+  | _ => false
+
+def runAppend (ctx : Context) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,_,_,inst,xs,ys] =>
+    if standard inst then stream xs (loopStep ctx .append ys ys) else slow args
+  | _ => slow args
+
+def shortcut? (ctx : Context) (s : Name) (u : Nat) : Option Character.Shortcut :=
+  if checkAppend ctx s u then some (runAppend ctx)
+  else if checkReverse ctx s u then some runReverse
+  else Stream.shortcut? ctx s u
+
+end Lists
+
 def constant (ctx : Context) (name : Name) (arity : Nat) (args : Args) : Action :=
-  match Character.compile? ctx name arity with
+  match Lists.shortcut? ctx name arity with
   | some op => op (constantBase ctx name arity) args
   | none => constantBase ctx name arity args
 

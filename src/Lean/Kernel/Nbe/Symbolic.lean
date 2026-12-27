@@ -95,23 +95,23 @@ def expose (c : Case) (h : Head) : Option (Name × List Pattern) :=
   | _ => (c.find? (fun a => decide (h = a.head))).map fun a => (a.name, a.fields)
 
 -- Count occurrences, including shared subterms, before unfolding or substituting.
-def measure (e : Expr) (n : Nat) : Nat :=
+def measure (e : @& Expr) (n : UInt32) : UInt32 :=
   if n == 0 then 0 else
   match e with
   | .app f x | .letE _ _ f x _ | .forallE _ f x _ => measure x (measure f (n-1))
   | .lam _ _ b _ | .proj _ _ b | .mdata _ b => measure b (n-1)
   | _ => n - 1
 
-def fits (n : Nat) (es : List Expr) : Bool := es.foldl (fun m e => measure e m) (n+1) != 0
+def fits (n : UInt32) (es : List Expr) : Bool := es.foldl (fun m e => measure e m) (n+1) != 0
 
-def Pattern.measure (p : Pattern) (n : Nat) : Nat :=
+def Pattern.measure (p : @& Pattern) (n : UInt32) : UInt32 :=
   if n == 0 then 0 else
   match p with
   | .app f x | .letE f x | .pi _ f x => x.measure (f.measure (n-1))
   | .lam b | .proj _ _ b => b.measure (n-1)
   | _ => n - 1
 
-def Pattern.fits (n : Nat) (ps : List Pattern) : Bool := ps.foldl (fun m p => p.measure m) (n+1) != 0
+def Pattern.fits (n : UInt32) (ps : List Pattern) : Bool := ps.foldl (fun m p => p.measure m) (n+1) != 0
 
 def Pattern.bounded (d : Nat) : Pattern → Bool
   | .var i => i < d
@@ -189,19 +189,19 @@ structure Budget where
   reads : List Name
 
 -- The second counter limits total work across recursive calls on the major premise.
-def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
+def reduceWith (logic : Bool) (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
     Nat → Budget → Pattern → List Pattern → Option (Head × Budget)
   | 0, _, _, _ | _, ⟨0,_⟩, _, _ => none
   | _+1, ⟨left+1, reads⟩, .hole i, args => some (.call i args, ⟨left,reads⟩)
-  | n+1, ⟨left+1, reads⟩, .app f x, args => reduce env maxBytes c ground n ⟨left,reads⟩ f (x :: args)
+  | n+1, ⟨left+1, reads⟩, .app f x, args => reduceWith logic env maxBytes c ground n ⟨left,reads⟩ f (x :: args)
   | n+1, ⟨left+1, reads⟩, .lam b, x::args
   | n+1, ⟨left+1, reads⟩, .letE x b, args => do
     guard (Pattern.fits 2048 [b])
-    reduce env maxBytes c ground n ⟨left,reads⟩ (Pattern.subst x 0 b) args
+    reduceWith logic env maxBytes c ground n ⟨left,reads⟩ (Pattern.subst x 0 b) args
   | _+1, ⟨left+1, reads⟩, .lit (.natVal n), [] => some (.num n, ⟨left,reads⟩)
   | n+1, ⟨left+1, reads⟩, .proj s i e, args =>
     if suspended e then some (.jump (args.foldl .app (.proj s i e)), ⟨left,reads⟩) else do
-      let (head, ⟨left,reads⟩) ← reduce env maxBytes c ground n ⟨left,reads⟩ e []
+      let (head, ⟨left,reads⟩) ← reduceWith logic env maxBytes c ground n ⟨left,reads⟩ e []
       match head with
       | .test op xs => return (.test op xs, ⟨left,reads⟩)
       | .jump p => return (.jump (args.foldl .app (.proj s i p)), ⟨left,reads⟩)
@@ -211,18 +211,18 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
         guard (info.induct == s)
         let x ← fs[i]?
         if child x then return (.jump (args.foldl .app x), ⟨left,reads⟩)
-        reduce env maxBytes c ground n ⟨left,reads⟩ x args
+        reduceWith logic env maxBytes c ground n ⟨left,reads⟩ x args
       | _ => none
   | n+1, ⟨left+1, reads⟩, .const name k, args =>
     if ground && name == ``Nat.succ && k == 0 then do
       let [x] := args | none
-      let (.num a,u) ← reduce env maxBytes c ground n ⟨left,reads⟩ x [] | none
+      let (.num a,u) ← reduceWith logic env maxBytes c ground n ⟨left,reads⟩ x [] | none
       guard (a < 2^64 && Spec.numBytes (a+1) ≤ maxBytes)
       return (.num (a+1),u)
     else if let some op := foldOp maxBytes ground name k then do
       let [x,y] := args | none
-      let (.num a,u) ← reduce env maxBytes c ground n ⟨left,reads⟩ x [] | none
-      let (.num b,u) ← reduce env maxBytes c ground n u y [] | none
+      let (.num a,u) ← reduceWith logic env maxBytes c ground n ⟨left,reads⟩ x [] | none
+      let (.num b,u) ← reduceWith logic env maxBytes c ground n u y [] | none
       guard (a < 2^64 && b < 2^64 && (name != ``Nat.pow || b ≤ 64))
       let h ← groundHead (← op a b)
       return (h,u)
@@ -230,7 +230,8 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
     else if name == ``Nat.zero && k == 0 && args.isEmpty then some (.num 0, ⟨left,reads⟩)
     else if name == ``Nat.rec && decide (args[3]? = some (.hole 7)) then
       some (.jump (args.foldl .app (.const name k)), ⟨left,reads⟩)
-    else if (!ground && name == ``ByteArray.Internal.parseFirstByte) || splitArgs args ||
+    else if (logic && (name == ``Bool.or || name == ``Bool.and)) ||
+        (!ground && name == ``ByteArray.Internal.parseFirstByte) || splitArgs args ||
         (name == ``List.append && decide (args[1]? = some (.hole 5) ∨ args[1]? = some (.hole 0))) ||
         (name == ``Ord.compare && decide (args[1]? = some (.hole 4))) ||
         (name == ``BEq.beq && decide (args[1]? = some (.hole 1))) ||
@@ -242,7 +243,7 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
     else if k == 0 && decide (args = [.hole 4, .hole 5]) then some (.binary name, ⟨left,reads⟩)
     else if name == ``Nat.add && k == 0 then do
       let [x,y] := args | none
-      let (rhs, ⟨left,reads⟩) ← reduce env maxBytes c ground n ⟨left,reads⟩ y []
+      let (rhs, ⟨left,reads⟩) ← reduceWith logic env maxBytes c ground n ⟨left,reads⟩ y []
       match rhs with
       | .num 1 => return (.inc x, ⟨left,reads⟩)
       | _ => return (.op name args, ⟨left,reads⟩)
@@ -257,9 +258,9 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
       match info with
       | .defnInfo d =>
         guard (d.safety == .safe)
-        guard (fits 1024 [d.value])
+        guard (fits 1536 [d.value])
         let (p, ys) := batch [] d.value args
-        reduce env maxBytes c ground n ⟨left,reads⟩ p ys
+        reduceWith logic env maxBytes c ground n ⟨left,reads⟩ p ys
       | .ctorInfo info =>
         guard (info.numParams + info.numFields == args.length)
         return (.ctor name (args.drop info.numParams), ⟨left,reads⟩)
@@ -269,7 +270,7 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
         let .inductInfo ind ← env.find? r.getMajorInduct | none
         let .sort u := ind.type.getForallBody | none
         guard (Spec.canReduceRec r ind u)
-        let (head, ⟨left,reads⟩) ← reduce env maxBytes c ground n ⟨left,reads⟩ major []
+        let (head, ⟨left,reads⟩) ← reduceWith logic env maxBytes c ground n ⟨left,reads⟩ major []
         let some (name, fs) := expose c head
           | match head with
             | .op op xs | .test op xs => some (.test op xs, ⟨left,reads⟩)
@@ -282,9 +283,11 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
         guard (fits 512 [rule.rhs])
         let (p, ys) := batch [] rule.rhs
           (args.take r.getFirstIndexIdx ++ fs ++ args.drop (r.getMajorIdx + 1))
-        reduce env maxBytes c ground n ⟨left,reads⟩ p ys
+        reduceWith logic env maxBytes c ground n ⟨left,reads⟩ p ys
       | _ => none
   | _, _, _, _ => none
+
+abbrev reduce := reduceWith false
 
 def trace (env : Decls) (limit : Nat) (c : Case) (p : Pattern) : Option (Head × Budget) := do
   let n := if literalCall p then 2048 else 256
@@ -355,18 +358,18 @@ theorem reduce_replay (hs : Spec.hasEqRec env = Spec.hasEqRec env') (limit : Nat
     (n : Nat) (b : Budget) (p : Pattern) (ps : List Pattern) :
     Replay env env' b.reads (reduce env limit c ground n b p ps) (reduce env' limit c ground n b p ps) := by
   induction n generalizing b p ps with
-  | zero => simp only [reduce]; exact .fail
+  | zero => simp only [reduce, reduceWith]; exact .fail
   | succ n ih =>
     obtain ⟨_|left,reads⟩ := b
-    · simp only [reduce]; exact .fail
-    cases p <;> try simp only [reduce]
+    · simp only [reduce, reduceWith]; exact .fail
+    cases p <;> try simp only [reduce, reduceWith]
     all_goals first | exact .done | exact .fail | exact ih _ _ _ | skip
     case lam =>
-      cases ps <;> simp only [reduce]
+      cases ps <;> simp only [reduceWith]
       · exact .fail
       · apply Replay.fixed; intro; exact ih _ _ _
     case letE => apply Replay.fixed; intro; exact ih _ _ _
-    case lit v => cases v <;> cases ps <;> simp only [reduce] <;> first | exact .fail | exact .done
+    case lit v => cases v <;> cases ps <;> simp only [reduceWith] <;> first | exact .fail | exact .done
     case proj =>
       split
       · exact .done

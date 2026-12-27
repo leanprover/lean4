@@ -601,6 +601,7 @@ class interpreter {
     enum class op : uint8_t {
         expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, move, branch, tag, ret, ret_unit,
         apply, call, invoke, constant, tail, unreachable,
+        nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
         array_fget, array_fget_borrowed, array_uget, array_uget_borrowed, array_size, array_usize,
         nat_add, nat_sub, nat_dec_eq, nat_dec_lt, nat_dec_le, name_eq,
@@ -1157,6 +1158,22 @@ private:
             ins.kind = op::invoke;
             return;
         }
+        if (prim == prim_kind::usize_of_nat || prim == prim_kind::usize_to_nat) {
+            if (ins.a == UINT32_MAX) ins.kind = op::call;
+            else ins.kind = prim == prim_kind::usize_of_nat ? op::usize_of_nat : op::usize_to_nat;
+            return;
+        }
+        if (prim == prim_kind::array_uset || prim == prim_kind::string_memcmp) {
+            // Array.uset has an erased type parameter and proof. Only decode the value slots.
+            size_t first = prim == prim_kind::array_uset ? 1 : 0;
+            size_t end = prim == prim_kind::array_uset ? 4 : 5;
+            ins.kind = op::call;
+            for (size_t j = first; j < end; ++j)
+                if (arg_is_irrelevant(args[j])) return;
+            if (save_operands(code, ins, args))
+                ins.kind = prim == prim_kind::array_uset ? op::array_uset : op::string_memcmp;
+            return;
+        }
         // Erased operands have no stack slot. Array primitives ignore the first (type) argument.
         bool index = prim == prim_kind::array_fget || prim == prim_kind::array_fget_borrowed ||
                      prim == prim_kind::array_uget || prim == prim_kind::array_uget_borrowed;
@@ -1181,6 +1198,8 @@ private:
         case prim_kind::uint32_dec_eq: ins.kind = op::uint32_dec_eq; break;
         case prim_kind::uint64_xor: ins.kind = op::uint64_xor; break;
         case prim_kind::uint64_shift_right: ins.kind = op::uint64_shift_right; break;
+        case prim_kind::nat_mul: ins.kind = op::nat_mul; break;
+        case prim_kind::usize_land: ins.kind = op::usize_land; break;
         case prim_kind::usize_add: ins.kind = op::usize_add; break;
         case prim_kind::usize_sub: ins.kind = op::usize_sub; break;
         case prim_kind::usize_dec_eq: ins.kind = op::usize_dec_eq; break;
@@ -1272,6 +1291,22 @@ private:
             case op::uint32_dec_eq: r[i.dst] = lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num); break;
             case op::uint64_xor: r[i.dst] = lean_uint64_xor(r[i.a].m_num, r[i.b].m_num); break;
             case op::uint64_shift_right: r[i.dst] = lean_uint64_shift_right(r[i.a].m_num, r[i.b].m_num); break;
+            case op::nat_mul: r[i.dst] = lean_nat_mul(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::usize_land: r[i.dst] = lean_usize_land(r[i.a].m_num, r[i.b].m_num); break;
+            case op::usize_of_nat: r[i.dst] = lean_usize_of_nat(r[i.a].m_obj); break;
+            case op::usize_to_nat: r[i.dst] = lean_usize_to_nat(r[i.a].m_num); break;
+            case op::array_uset: {
+                auto * args = code.operands.data() + i.a;
+                auto v = lean_array_uset(r[args[1]].m_obj, r[args[2]].m_num, r[args[3]].m_obj);
+                m_arg_stack[bp + i.dst] = v;
+                break;
+            }
+            case op::string_memcmp: {
+                auto * args = code.operands.data() + i.a;
+                r[i.dst] = lean_string_memcmp(r[args[0]].m_obj, r[args[1]].m_obj, r[args[2]].m_obj,
+                                              r[args[3]].m_obj, r[args[4]].m_obj);
+                break;
+            }
             case op::usize_add: r[i.dst] = lean_usize_add(r[i.a].m_num, r[i.b].m_num); break;
             case op::usize_sub: r[i.dst] = lean_usize_sub(r[i.a].m_num, r[i.b].m_num); break;
             case op::usize_dec_eq: r[i.dst] = lean_usize_dec_eq(r[i.a].m_num, r[i.b].m_num); break;

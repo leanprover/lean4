@@ -2554,8 +2554,6 @@ private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
   else
     reduce ()
 
-set_option compiler.ignoreBorrowAnnotation true in
-@[export lean_is_expr_def_eq]
 partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecDepth do
   withTraceNodeBefore `Meta.isDefEq (fun _ => do
     -- unrestricted: trace collection only
@@ -2639,6 +2637,17 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
       cacheResult k result
     return result
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_is_expr_def_eq_borrowed]
+private def isExprDefEqBorrowed (t s : Expr) (ctx : @& Context) (ref : @& IO.Ref State)
+    (core : Core.Context) (coreRef : @& IO.Ref Core.State) : EIO Exception Bool :=
+  isExprDefEqAuxImpl t s ctx ref core coreRef
+
+-- Retain the consuming C entry point for clients compiled against that interface.
+set_option compiler.ignoreBorrowAnnotation true in
+@[export lean_is_expr_def_eq]
+private def isExprDefEqOwned (t s : Expr) : MetaM Bool := isExprDefEqAuxImpl t s
 
 builtin_initialize
   registerTraceClass `Meta.isDefEq

@@ -1127,8 +1127,15 @@ def e3 : Expr := .app (.const ``Nat.zero []) (.const ``Nat.zero [])
 See `Lean.Meta.inferTypeImp` for the implementation of `inferType`.
 -/
 @[extern "lean_infer_type"] opaque inferType : Expr → MetaM Expr
-set_option compiler.ignoreBorrowAnnotation true in
-@[extern "lean_is_expr_def_eq"] opaque isExprDefEqAux : Expr → Expr → MetaM Bool
+-- The recursive implementation replaces the core context when increasing recursion depth.
+@[extern "lean_is_expr_def_eq_borrowed"]
+private opaque isExprDefEqCall : Expr → Expr → (ctx : @& Context) → (ref : @& IO.Ref State) →
+  Core.Context → (coreRef : @& IO.Ref Core.State) → EIO Exception Bool
+
+@[always_inline, inline] private def isExprDefEqImpl (t s : Expr) : MetaM Bool :=
+  isExprDefEqCall t s
+
+@[implemented_by isExprDefEqImpl] opaque isExprDefEqAux : Expr → Expr → MetaM Bool
 @[extern "lean_is_level_def_eq"] opaque isLevelDefEqAux : Level → Level → MetaM Bool
 @[extern "lean_synth_pending"] protected opaque synthPending : MVarId → MetaM Bool
 

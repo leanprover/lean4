@@ -141,6 +141,8 @@ class instantiate_level_params_fn {
     // Both lists live as long as the input and output expressions, respectively.
     lean_object * m_last_levels = nullptr;
     lean_object * m_last_result = nullptr;
+    lean_object * m_previous_levels = nullptr;
+    lean_object * m_previous_result = nullptr;
 
     // Keep the level buffer out of the recursive traversal's stack frame.
     __attribute__((noinline))
@@ -157,7 +159,11 @@ class instantiate_level_params_fn {
         levels const & ls = const_levels(e);
         if (ls.raw() == m_last_levels)
             return update_const(e, levels(m_last_result, true));
+        if (ls.raw() == m_previous_levels)
+            return update_const(e, levels(m_previous_result, true));
         levels r = instantiate_levels(ls);
+        m_previous_levels = m_last_levels;
+        m_previous_result = m_last_result;
         m_last_levels = ls.raw();
         m_last_result = r.raw();
         return update_const(e, std::move(r));

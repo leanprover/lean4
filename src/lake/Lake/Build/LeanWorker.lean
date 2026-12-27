@@ -47,7 +47,8 @@ structure LeanWorkerResponse where
   deriving FromJson
 
 /-- The running workers by `lean` path and `LEAN_PATH`. -/
-builtin_initialize leanWorkers : Std.Mutex (Std.HashMap String LeanWorker) ← Std.Mutex.new {}
+builtin_initialize leanWorkers : Std.Mutex (Std.HashMap String (Array LeanWorker)) ←
+  Std.Mutex.new {}
 
 /-- Resolves the requests of `w` with the responses read from `stdout` until the pipe is closed. -/
 partial def LeanWorker.readLoop (w : LeanWorker) (stdout : IO.FS.Handle) : IO Unit := do
@@ -71,15 +72,26 @@ def LeanWorker.failPending (w : LeanWorker) : BaseIO Unit := do
       exitCode := 255, stdout := "", stderr := "the Lean build worker exited unexpectedly"
     }
 
-/-- Returns the worker for `lean` and `leanPath`, which is started on the first call. -/
-public def getLeanWorker (lean : FilePath) (leanPath : String) : IO LeanWorker :=
+/--
+Returns a worker for `lean` and `leanPath`. Up to `maxWorkers` workers are started, one per call;
+after that, the worker with the fewest requests in flight is returned.
+-/
+public def getLeanWorker (lean : FilePath) (leanPath : String) (maxWorkers : Nat := 1)
+    (args : Array String := #[]) : IO LeanWorker :=
   leanWorkers.atomically do
     let key := s!"{lean}\n{leanPath}"
-    if let some w := (← get)[key]? then
-      return w
+    let workers := (← get).getD key #[]
+    if workers.size ≥ maxWorkers then
+      let mut best? : Option (LeanWorker × Nat) := none
+      for w in workers do
+        let load := (← w.pending.get).size
+        if best?.all (load < ·.2) then
+          best? := some (w, load)
+      if let some (w, _) := best? then
+        return w
     let child ← IO.Process.spawn {
       cmd := lean.toString
-      args := #["--build-worker"]
+      args := #["--build-worker"] ++ args
       env := #[("LEAN_PATH", leanPath)]
       stdin := .piped, stdout := .piped, stderr := .inherit
     }
@@ -93,7 +105,7 @@ public def getLeanWorker (lean : FilePath) (leanPath : String) : IO LeanWorker :
     }
     discard <| IO.asTask (prio := .dedicated) do
       try w.readLoop child.stdout finally w.failPending
-    modify (·.insert key w)
+    modify (·.insert key (workers.push w))
     return w
 
 /-- Runs `lean` with the given command line in the worker and waits for the result. -/
@@ -115,9 +127,12 @@ public def LeanWorker.request (w : LeanWorker) (args : Array String) : IO IO.Pro
 /-- Closes the request pipes of all workers and waits for them to exit. -/
 public def shutdownLeanWorkers : IO Unit := do
   let workers ← leanWorkers.atomically (modifyGet fun workers => (workers, {}))
-  for (_, w) in workers do
-    -- dropping the last reference closes the pipe, which ends the worker's request loop
-    w.stdin.set none
-    discard <| w.wait
+  -- dropping the last reference closes the pipe, which ends the worker's request loop
+  for (_, ws) in workers do
+    for w in ws do
+      w.stdin.set none
+  for (_, ws) in workers do
+    for w in ws do
+      discard <| w.wait
 
 end Lake

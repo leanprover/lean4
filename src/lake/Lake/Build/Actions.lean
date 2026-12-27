@@ -70,11 +70,18 @@ public def compileLeanModule
   args := args.push "--json"
   withLogErrorPos do
   -- PROTOTYPE (shared build process): with `LAKE_LEAN_WORKER` set, all module builds are requests
-  -- to one `lean --build-worker` process.
+  -- to a few `lean --build-worker` processes.
   let out ←
-    if (← IO.getEnv "LAKE_LEAN_WORKER").isSome then
+    if let some numWorkers ← IO.getEnv "LAKE_LEAN_WORKER" then
       logVerbose s!"lean build worker request: {args}"
-      let act := do (← getLeanWorker lean leanPath.toString).request args
+      -- `LAKE_LEAN_WORKER` is the number of workers, `LAKE_LEAN_WORKER_THREADS` the size of the
+      -- thread pool of each
+      let numWorkers := numWorkers.toNat?.getD 1 |>.max 1
+      let workerArgs := match (← IO.getEnv "LAKE_LEAN_WORKER_THREADS") with
+        | some n => #[s!"--threads={n}"]
+        | none => #[]
+      let act := do
+        (← getLeanWorker lean leanPath.toString numWorkers workerArgs).request args
       match (← act.toBaseIO) with
       | .ok out => pure out
       | .error err => error s!"failed to execute '{lean}' in a build worker: {err}"

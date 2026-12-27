@@ -56,6 +56,15 @@ private unsafe opaque evalInitIn (env : @& Environment) (opts : @& Options) (mod
 builtin_initialize interpretedModInits : IO.Ref NameSet ← IO.mkRef {}
 
 /--
+PROTOTYPE (shared build process). The `[init]` declarations run by the interpreter so far.
+Which initializers of a module an import runs depends on the importer: one that needs the module
+at run time only skips those of the runtime phase, and it sees only the entries of the parts it
+loads. A later elaboration of the same process may thus need more of them, so a shared process
+tracks declarations instead of modules.
+-/
+builtin_initialize interpretedInits : IO.Ref NameSet ← IO.mkRef {}
+
+/--
 Records that the module has no native code, so that the interpreter does not look up native symbols
 for its declarations until the next dynamic library is loaded.
 -/
@@ -223,9 +232,11 @@ private unsafe def runInitAttrForMod
 
   -- As `[init]` decls can have global side effects, ensure we run them at most once,
   -- just like the compiled code does.
-  if (← interpretedModInits.get).contains mod.module then
-    return true
-  interpretedModInits.modify (·.insert mod.module)
+  let shared ← isSharedProcess
+  unless shared do
+    if (← interpretedModInits.get).contains mod.module then
+      return true
+    interpretedModInits.modify (·.insert mod.module)
   let modEntries := regularInitAttr.ext.getModuleEntries env modIdx
   -- `getModuleIREntries` is identical to `getModuleEntries` if we loaded only one of
   -- .olean (from `meta initialize`)/.ir (`initialize` via transitive `meta import`)
@@ -236,6 +247,10 @@ private unsafe def runInitAttrForMod
   for (decl, initDecl) in modEntries do
     if !initRuntime && getIRPhases env decl (some modIdx) == .runtime then
       continue
+    if shared then
+      if (← interpretedInits.get).contains decl then
+        continue
+      interpretedInits.modify (·.insert decl)
     if initDecl.isAnonymous then
         -- Don't check `meta` again as it would not respect `Elab.inServer`
       let initFn ← IO.ofExcept <| evalInitIn env opts mod.module decl

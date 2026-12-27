@@ -180,7 +180,11 @@ def addLinter (l : Linter) : IO Unit := do
   let ls ← lintersRef.get
   lintersRef.set (ls.push l)
 
+/-- PROTOTYPE (shared build process). Like `linterModulesRef`, for `moduleLintersRef`. -/
+builtin_initialize moduleLinterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
+
 def addModuleLinter (l : ModuleLinter) : IO Unit := do
+  moduleLinterModulesRef.modify (·.push (← getInitializingModule?))
   let ls ← moduleLintersRef.get
   moduleLintersRef.set (ls.push l)
 
@@ -416,6 +420,11 @@ def runModuleLinters (cmds : Array Syntax)
   profileitM Exception "module linting" (← getOptions) do
     withTraceNode `Elab.lint (fun _ => return m!"running module linters") do
       let linters ← moduleLintersRef.get
+      -- PROTOTYPE (shared build process): as in `runLinters`
+      let linters ← if (← isSharedProcess) then
+          let mods ← moduleLinterModulesRef.get
+          pure <| (← getEnv).scopeRegistered <| linters.mapIdx fun i l => (mods[i]?.join, l)
+        else pure linters
       let producedCodeQualityEntries ← IO.mkRef (#[] : Array Linter.CodeQualityLogEntry)
       unless linters.isEmpty do
         for linter in linters do

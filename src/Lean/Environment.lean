@@ -1587,6 +1587,14 @@ structure EnvExtension (σ : Type) where private mk ::
   or be marked unlogged; see `EnvExtension.modifyState`.
   -/
   logWrites : Bool
+  /--
+  PROTOTYPE (shared build process). An initial state, set in a shared process. Another elaboration
+  of the process can register an extension after an environment was created. That environment has
+  no state for the extension and does not import its module, but code that visits all values of
+  some process-global registry may still ask for it. Such an environment then reads this state,
+  and writes to it are dropped, as if the extension held its initial state forever.
+  -/
+  initial?  : Option σ
   deriving Inhabited
 
 namespace EnvExtension
@@ -1627,6 +1635,8 @@ private def invalidExtMsg := "invalid environment extension has been accessed"
 private unsafe def setStateImpl {σ} (ext : EnvExtension σ) (exts : Array EnvExtensionState) (s : σ) : Array EnvExtensionState :=
   if h : ext.idx < exts.size then
     exts.set ext.idx (unsafeCast s)
+  else if ext.initial?.isSome then
+    exts
   else
     -- do not return an empty array on panic, avoiding follow-up out-of-bounds accesses
     have : Inhabited (Array EnvExtensionState) := ⟨exts⟩
@@ -1638,6 +1648,8 @@ private unsafe def modifyStateImpl {σ : Type} (ext : EnvExtension σ) (exts : A
       let s : σ := unsafeCast s
       let s : σ := f s
       unsafeCast s
+  else if ext.initial?.isSome then
+    exts
   else
     -- do not return an empty array on panic, avoiding follow-up out-of-bounds accesses
     have : Inhabited (Array EnvExtensionState) := ⟨exts⟩
@@ -1646,6 +1658,8 @@ private unsafe def modifyStateImpl {σ : Type} (ext : EnvExtension σ) (exts : A
 @[inline] private unsafe def getStateImpl {σ} [Inhabited σ] (ext : EnvExtension σ) (exts : Array EnvExtensionState) : σ :=
   if h : ext.idx < exts.size then
     unsafeCast exts[ext.idx]
+  else if let some s := ext.initial? then
+    s
   else
     panic! invalidExtMsg
 
@@ -1655,6 +1669,14 @@ private unsafe def modifyStateImpl {σ : Type} (ext : EnvExtension σ) (exts : A
   panic! s!"environment extension `{ext.name}` (index {ext.idx}) read while recording \
     dependencies, but it neither logs its writes (`logWrites`) nor is generation-tracked and read \
     with `(genRecorded := true)` (see `Environment.isRecordingDeps`)"
+
+/--
+PROTOTYPE (shared build process). Returns whether `env` has a state for `ext`. It has none if
+another elaboration of this process registered `ext` after `env` was created; `env` then does not
+import the module that declares `ext`. Code that visits all registered extensions must skip these.
+-/
+def hasState (ext : EnvExtension σ) (env : Environment) : Bool :=
+  ext.idx < env.base.private.extensions.size
 
 def mkInitialExtStates : IO (Array EnvExtensionState) := do
   let exts ← envExtensionsRef.get
@@ -1876,8 +1898,9 @@ def registerEnvExtension {σ : Type} (mkInitial : IO σ)
   let genIdx? ← if trackGen then
     some <$> EnvExtension.numTrackedExtsRef.modifyGet fun n => (n, n + 1)
   else pure none
+  let initial? ← if (← isSharedProcess) then some <$> mkInitial else pure none
   let ext : EnvExtension σ :=
-    { idx, mkInitial, asyncMode, replay?, name, genIdx?, logWrites }
+    { idx, mkInitial, asyncMode, replay?, name, genIdx?, logWrites, initial? }
   -- safety: `EnvExtensionState` is opaque, so we can upcast to it
   EnvExtension.envExtensionsRef.modify fun exts => exts.push (unsafe unsafeCast ext)
   pure ext
@@ -2447,14 +2470,14 @@ where
     -- Recall that the size of the array stored `persistentEnvExtensionRef` may increase when we import user-defined environment extensions.
     let pExtDescrs ← persistentEnvExtensionsRef.get
     let attrSize ← getNumBuiltinAttributes
-    let mut env := env
+    -- Initializers also register extensions that are not persistent.
+    let mut env ← ensureExtensionsArraySize env
     if pExtDescrs.size > knownSize || attrSize > knownAttrSize then
       -- This branch is executed after `pExtDescrs[i - 1]` was the extension associated with the
       -- `init` attribute, and a user-defined persistent extension is imported.
       -- Thus, we invoke `setImportedEntries` to update the array `importedEntries` with the entries for the new extensions.
       -- `envExtensionsRef` is updated before `persistentEnvExtensionsRef`, so the states of all of
       -- `pExtDescrs` exist after this call.
-      env ← ensureExtensionsArraySize env
       env := env.setCheckedSync { env.base.private with extensions := (← setImportedEntries env.base.private.extensions mods knownSize pExtDescrs) }
       -- See comment at `updateEnvAttributesRef`
       env ← updateEnvAttributes env

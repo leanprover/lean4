@@ -368,22 +368,22 @@ def ScopedEnvExtension.modifyState (ext : ScopedEnvExtension α β σ) (env : En
 
 def pushScope [Monad m] [MonadEnv m] [MonadLiftT (ST IO.RealWorld) m] : m Unit := do
   for ext in (← scopedEnvExtensionsRef.get) do
-    modifyEnv ext.pushScope
+    modifyEnv fun env => if ext.ext.toEnvExtension.hasState env then ext.pushScope env else env
 
 def popScope [Monad m] [MonadEnv m] [MonadLiftT (ST IO.RealWorld) m] : m Unit := do
   for ext in (← scopedEnvExtensionsRef.get) do
-    modifyEnv ext.popScope
+    modifyEnv fun env => if ext.ext.toEnvExtension.hasState env then ext.popScope env else env
 
 /-- Used to implement `end_local_scope` command, that disables delimiting local entries of ScopedEnvExtension
 across `depth` scope levels.
 -/
 def setDelimitsLocal [Monad m] [MonadEnv m] [MonadLiftT (ST IO.RealWorld) m] (depth : Nat) : m Unit := do
   for ext in (← scopedEnvExtensionsRef.get) do
-    modifyEnv (ext.setDelimitsLocal · depth)
+    modifyEnv fun env => if ext.ext.toEnvExtension.hasState env then ext.setDelimitsLocal env depth else env
 
 def activateScoped [Monad m] [MonadEnv m] [MonadLiftT (ST IO.RealWorld) m] (namespaceName : Name) : m Unit := do
   for ext in (← scopedEnvExtensionsRef.get) do
-    modifyEnv (ext.activateScoped · namespaceName)
+    modifyEnv fun env => if ext.ext.toEnvExtension.hasState env then ext.activateScoped env namespaceName else env
 
 abbrev SimpleScopedEnvExtension (α : Type) (σ : Type) := ScopedEnvExtension α α σ
 

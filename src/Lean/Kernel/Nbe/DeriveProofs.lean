@@ -324,6 +324,10 @@ theorem reduce_ok {ground : Bool} (hs : ∀ i, Closed (σ i)) (hc : holds ctx σ
         rw [obind] at he
         obtain ⟨⟨a,⟨k,rs⟩⟩,hr,he⟩ := he
         cases a <;> try contradiction
+        case test =>
+          cases he
+          obtain ⟨i,hi⟩ := ok
+          exact nomatch hi i (Nat.le_refl i)
         case jump t =>
           cases he
           have hg := jump_ok (σ := σ) (ctx := ctx) (v := v) (.proj s i t) ps [] ok

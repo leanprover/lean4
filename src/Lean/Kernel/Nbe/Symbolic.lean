@@ -144,6 +144,7 @@ def batch (xs : List Pattern) (e : Expr) (args : List Pattern) : Pattern × List
 
 -- Keep projections of neutral inputs and recursive results as residual syntax.
 def suspended : Pattern → Bool
+  | .app (.app (.const ``Int.instDecidableEq 0) (.hole _)) (.hole _) => true
   | .hole _ | .app _ (.hole 6) | .app _ (.hole 7) | .app (.hole _) (.hole _) => true
   | _ => false
 
@@ -155,6 +156,10 @@ def child : Pattern → Bool
 
 def splitArgs : List Pattern → Bool
   | [.app (.app (.const ``List.length 1) _) (.hole 4), _, _] => true
+  | _ => false
+
+def foldCond : List Pattern → Bool
+  | [_,_,.app (.app (.hole 1) (.app (.hole _) _)) _,_,_] => true
   | _ => false
 
 def literalCall : Pattern → Bool
@@ -198,6 +203,7 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
     if suspended e then some (.jump (args.foldl .app (.proj s i e)), ⟨left,reads⟩) else do
       let (head, ⟨left,reads⟩) ← reduce env maxBytes c ground n ⟨left,reads⟩ e []
       match head with
+      | .test op xs => return (.test op xs, ⟨left,reads⟩)
       | .jump p => return (.jump (args.foldl .app (.proj s i p)), ⟨left,reads⟩)
       | .ctor name fs =>
         let .ctorInfo info ← env.find? name | none
@@ -228,6 +234,9 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
         (name == ``List.append && decide (args[1]? = some (.hole 5) ∨ args[1]? = some (.hole 0))) ||
         (name == ``Ord.compare && decide (args[1]? = some (.hole 4))) ||
         (name == ``BEq.beq && decide (args[1]? = some (.hole 1))) ||
+        (name == ``ite && foldCond args) ||
+        name == ``Eq.rec ||
+        (name == ``List.beq && decide (args[2]? = some (.hole 10))) ||
         (name == ``List.foldl && decide (args[4]? ≠ some (.hole 4))) then
       some (.apply name k args, ⟨left,reads⟩)
     else if k == 0 && decide (args = [.hole 4, .hole 5]) then some (.binary name, ⟨left,reads⟩)
@@ -248,7 +257,7 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
       match info with
       | .defnInfo d =>
         guard (d.safety == .safe)
-        guard (fits 512 [d.value])
+        guard (fits 1024 [d.value])
         let (p, ys) := batch [] d.value args
         reduce env maxBytes c ground n ⟨left,reads⟩ p ys
       | .ctorInfo info =>
@@ -263,7 +272,7 @@ def reduce (env : Decls) (maxBytes : Nat) (c : Case) (ground : Bool) :
         let (head, ⟨left,reads⟩) ← reduce env maxBytes c ground n ⟨left,reads⟩ major []
         let some (name, fs) := expose c head
           | match head with
-            | .op op xs => some (.test op xs, ⟨left,reads⟩)
+            | .op op xs | .test op xs => some (.test op xs, ⟨left,reads⟩)
             | .jump t => some (.test name [t], ⟨left,reads⟩)
             | _ => none
         guard (name != ``String.ofByteArray || (ind.hasEta && ind.name == ``String))

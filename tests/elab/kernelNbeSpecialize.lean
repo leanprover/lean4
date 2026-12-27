@@ -191,7 +191,9 @@ def enumCheck := NbeEnum.c0.ctorIdx == 0 && NbeEnum.c127.ctorIdx == 127 &&
 
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
-  for (name, arity) in [(``ite,1), (``dite,1), (``selectCmp,0), (``NbeEnum.ctorIdx,0)] do
+  let .builtin .. := Fast.compileBase ctx ``ite 1 | throwError "expected switch for general ite"
+  let .apply .. := Fast.compile ctx ``ite 1 | throwError "expected Boolean guard shortcut"
+  for (name, arity) in [(``dite,1), (``selectCmp,0), (``NbeEnum.ctorIdx,0)] do
     let .builtin .. := Fast.compile ctx name arity | throwError "expected switch for {name}"
   for name in [``selectLazy, ``enumCheck] do
     for slots in [0,1,16,8192] do
@@ -1155,3 +1157,27 @@ run_meta do
           throwError "bad comparison {c} {i} {j}"
 
 end SpecializeTest
+
+namespace UpdateTest
+
+def write {α : Type} (f : Nat → Option α) (i : Nat) (x : α) (j : Nat) : Option α :=
+  if j = i then some x else f j
+
+def wrongKey {α : Type} (f : Nat → Option α) (i : Nat) (x : α) (j : Nat) : Option α :=
+  if j = i then some x else f i
+
+def check (i j : Nat) := write (write (fun _ => none) i true) j false i == some (i != j)
+
+run_meta do
+  let env ← getEnv
+  let ctx : Context := ⟨env.toKernelEnv, 134217728⟩
+  unless Update.detect ctx ``write 0 && !Update.detect ctx ``wrongKey 0 &&
+      !Update.detect ctx ``write 1 do
+    throwError "expected only the valid update equations"
+  for i in [0, 1, 2^70] do
+    for j in [i, i+1, 0] do
+      let e := mkApp2 (mkConst ``check) (mkRawNatLit i) (mkRawNatLit j)
+      unless evalBool ctx.env e 5000 == .true && Machine.evalBool ctx.env e 5000 == .true do
+        throwError "bad update at {i} and {j}"
+
+end UpdateTest

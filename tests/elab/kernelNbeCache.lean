@@ -87,16 +87,18 @@ run_meta do
     (mkApp2 (mkConst ``Nat.add) (mkBVar 2) (mkBVar 0))
   for e in [mkApp body (mkBVar 0), mkProj ``Prod 0 (mkBVar 1),
       mkLet `x (mkConst ``Nat) (mkBVar 1) (mkBVar 0)] do
-    let (true, .thunk 42 _ xs) := Fast.capture e locals 42 | throwError "expected a delayed field"
+    let (true, .thunk 42 _ xs) := Fast.capture none e locals 42
+      | throwError "expected a delayed field"
     let .mk _ ys := close e locals | throwError "expected a closure"
     for ρ in [xs, ys] do
       unless ρ.size == 2 do throwError "retained {ρ.size} locals for {e}"
       let some (.nat (.lit 11)) := local? ρ 0 | throwError "lost innermost binder"
       let some (.nat (.lit 10)) := local? ρ 1 | throwError "shifted a binder"
       unless (local? ρ 2).isNone do throwError "retained an older binder"
-  let (false, .mk _ xs) := Fast.capture (mkConst ``Nat) locals 1 | throwError "expected constant"
+  let (false, .mk _ xs) := Fast.capture none (mkConst ``Nat) locals 1
+    | throwError "expected constant"
   unless xs.isEmpty do throwError "closed term captured locals"
-  let (true, .thunk 42 _ xs) := Fast.capture (mkApp body (mkBVar 30)) locals 42
+  let (true, .thunk 42 _ xs) := Fast.capture none (mkApp body (mkBVar 30)) locals 42
     | throwError "expected a delayed application"
   unless (local? xs 30).isNone do throwError "invented a local for an out-of-scope index"
 

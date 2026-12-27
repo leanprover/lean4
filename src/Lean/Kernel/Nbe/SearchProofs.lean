@@ -199,3 +199,69 @@ theorem sim_search {cs : Args} {ts : List Spec.Term} {slow : Args → Action}
   exact hv.unapp.unapp.constant
 
 end Lean.Kernel.Nbe.Soundness.SearchProof
+
+namespace Lean.Kernel.Nbe.Soundness.UpdateProof
+open Machine Derive
+
+variable {ctx : Context} {w : World} {cs : Args} {ts : List Spec.Term} {name : Name} {arity : Nat}
+
+theorem key {c : Closure} {t : Spec.Term} {k : Number → Action} {j : Job}
+    (hw : w.ctx = ctx) (h : Related w c t)
+    (next : ∀ u (a : Number), Ext w u → Gives (call ctx t []) (.nat a.val) → Sim ctx u (k a) j) :
+    Sim ctx w (Update.key ctx c k) j := by
+  unfold Update.key
+  split
+  · cases h
+    subst ctx
+    exact next _ _ (.refl _) (by assumption)
+  · exact .forceNat h next
+
+def slots (a f i v j : Spec.Term) : Nat → Spec.Term
+  | 0 => a
+  | 1 => f
+  | 2 => i
+  | 3 => v
+  | _ => j
+
+theorem sim {slow : Args → Action} (hw : w.ctx = ctx)
+    (hd : Update.detect ctx name arity) (args : ArgsRel w cs ts)
+    (fallback : Sim ctx w (slow cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts)) :
+    Sim ctx w (Update.apply ctx slow cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
+  simp only [Update.detect, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hd
+  obtain ⟨⟨⟨rfl,_⟩,hit⟩,miss⟩ := hd
+  rcases args with _ | ⟨a, _ | ⟨f, _ | ⟨i, _ | ⟨v, _ | ⟨j, _ | _⟩⟩⟩⟩⟩ <;> try exact fallback
+  rename_i _ ta _ tf _ ti _ tv _ tj
+  let σ := slots ta tf ti tv tj
+  have hc : ∀ i, Closed (σ i) := by
+    intro x
+    unfold σ slots
+    split <;> first | exact a.closed | exact f.closed | exact i.closed | exact v.closed | exact j.closed
+  refine key hw j ?_
+  intro u n g hn
+  refine .forceNat (i.ext g) ?_
+  intro z m gz hm
+  have cmp := (SearchProof.compare (a := n) (b := m) hn hm).1
+  have ht : holds ctx σ (Update.test (n.equal m)) := by
+    intro b hb
+    simp [Update.test] at hb
+    cases hb
+    exact ⟨_,cmp,fun _ => rfl⟩
+  have ext := g.trans gz
+  have hctx : z.ctx = ctx := ext.1.symm.trans hw
+  split
+  · rename_i h
+    rw [h] at ht
+    refine .done (.ctor (.cons (v.ext ext) .nil)) ?_
+    have he := run_ok hc ht hit (v := .ctor ``Option.some [tv]) ⟨0,fun _ _ => rfl⟩
+    exact he.unapp.unapp.unapp.unapp.unapp.constant
+  · rename_i h
+    rw [Bool.eq_false_iff.mpr h] at ht
+    have hj : Related z (.known n) tj := .known j.closed (by rw [hctx]; exact hn)
+    apply (Sim.applyClosure (ctx := ctx) (f.ext ext) (.cons hj .nil)).map
+    intro b hb
+    have he := run_ok hc ht miss (v := b) hb
+    exact he.unapp.unapp.unapp.unapp.unapp.constant
+
+end Lean.Kernel.Nbe.Soundness.UpdateProof

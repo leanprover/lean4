@@ -6,6 +6,8 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.CharacterProofs
+import all Lean.Kernel.Nbe.Character
 import Init.ByCases
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Number
@@ -341,20 +343,20 @@ theorem dispatch {a : Spec.Term} {x y : Expr} {ls : Array Closure} {σ : Nat →
   simp only [start,fill] at ok
   exact ok.unapp.unapp.constant
 
-theorem sim {name : Name} {arity : Nat} {cs : Args} {slow : Args → Action}
-    (h : DecideNat.check ctx name arity) (args : ArgsRel w cs ts)
+theorem sim_base {name : Name} {arity : Nat} {cs : Args} {slow : Args → Action}
+    (h : DecideNat.checkBase ctx name arity) (args : ArgsRel w cs ts)
     (fallback : Sim ctx w (slow cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts)) :
-    Sim ctx w (DecideNat.apply slow cs) (fun n =>
+    Sim ctx w (DecideNat.base slow cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
-  unfold DecideNat.check at h
+  unfold DecideNat.checkBase at h
   split at h <;> try contradiction
   rename_i hn
   simp at hn
   obtain ⟨rfl,rfl⟩ := hn
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   rcases args with _ | ⟨a, _ | ⟨v, _ | _⟩⟩ <;> try exact fallback
-  all_goals unfold DecideNat.apply; split <;> try exact fallback
+  all_goals unfold DecideNat.base; split <;> try exact fallback
   all_goals
     rename_i f x y ls heq
     cases heq
@@ -368,6 +370,23 @@ theorem sim {name : Name} {arity : Nat} {cs : Args} {slow : Args → Action}
     · exact dispatch (x := x) (y := y) a.closed hl h.1.1.2 x rfl
     · exact dispatch (x := x) (y := y) a.closed hl h.1.2 x rfl
     · exact dispatch (x := x) (y := y) a.closed hl h.2 x rfl
+
+theorem sim {name : Name} {arity : Nat} {cs : Args} {slow : Args → Action}
+    (hw : w.ctx = ctx) (h : DecideNat.check ctx name arity) (args : ArgsRel w cs ts)
+    (fallback : Sim ctx w (slow cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts)) :
+    Sim ctx w (DecideNat.apply ctx (Thunk.mk fun _ => Character.checkDecision ctx) slow cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
+  simp only [DecideNat.check, Bool.and_eq_true, decide_eq_true_eq] at h
+  have hn := h.1
+  unfold DecideNat.checkBase at hn
+  split at hn <;> try contradiction
+  rename_i e
+  simp at e
+  obtain ⟨rfl,rfl⟩ := e
+  apply Sim.map (j := call ctx (.const ``Decidable.decide 0) ts) _ (fun _ hv => hv.constant)
+  apply CharacterProof.direct_ok hw args
+  exact CharacterProof.BooleanProof.forward_ok h.2 args (Sim.step (sim_base h.1 args fallback))
 
 end DecideNatProof
 

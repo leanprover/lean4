@@ -363,11 +363,11 @@ theorem head_eq (ctx : Context) (table : Table ctx) (e : Expr) (locals pending :
     cases local? locals i <;> simp only [forward_eq] <;> rfl
   | _ => rfl
 
-theorem capture_eq (e : Expr) (locals : Array Closure) (key : Nat) :
-    capture e locals key =
-      if delays (close e locals) then (true, .shared key (close e locals))
+theorem capture_eq (fn : Option Expr) (e : Expr) (locals : Array Closure) (key : Nat) :
+    capture fn e locals key =
+      if delayArg fn e (close e locals) then (true, .shared key (close e locals))
       else (false, close e locals) := by
-  cases e <;> try rfl
+  cases fn <;> cases e <;> try rfl
   all_goals simp only [capture, close]; split <;> rfl
 
 theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
@@ -382,7 +382,7 @@ theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
     simp only [enter, spill_isEmpty]
     cases shareApp? (.app f a) locals (pending.isEmpty && args.isEmpty)
     case some => rfl
-    simp only [bindArg, capture_eq]
+    simp only [bindAppArg, capture_eq]
     split <;> simp only [Bool.false_eq_true, ↓reduceIte]
     · split
       · rfl
@@ -394,7 +394,10 @@ theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
     · rw [← spill_push]
       exact dispatchSpine_eq ctx table f _ _ _ n h ks cache
   | letE _ _ v b _ =>
-    simp only [enter, bindArg, capture_eq]
+    have hcap : capture none v locals cache.next =
+        if delays (close v locals) then (true, .shared cache.next (close v locals))
+        else (false, close v locals) := capture_eq ..
+    simp only [enter, bindArg, hcap]
     split <;> simp only [Bool.false_eq_true, ↓reduceIte]
     · split
       · rfl
@@ -589,7 +592,7 @@ theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (locals : Ar
   have eq (k : Key → Probe) :
       withBindingKey id e locals k = k (bindingKey id e locals) := by
     unfold bindingKey withBindingKey
-    split <;> first | rfl | split <;> rfl
+    repeat' first | rfl | split
   simp only [probe, eq, probe.apply, readKey_eq]
   cases probeKey (read size cache) (bindingKey id e locals) <;> rfl
 

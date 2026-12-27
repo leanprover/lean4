@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.Character
 import all Lean.Kernel.Nbe.ByteFold
 import Init.ByCases
 import Init.Data.Array.Bootstrap
@@ -119,16 +120,18 @@ theorem compileOrdinary_eq (ctx : Context) (name : Name) (arity : Nat) (args : A
             | some => rfl
         all_goals split <;> rfl
 
-theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
-    (compile ctx name arity).run args = constant ctx name arity args := by
-  unfold compile constant
+theorem compileBase_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
+    (compileBase ctx name arity).run args = constantBase ctx name arity args := by
+  unfold compileBase constantBase
   have he : (compileOrdinary ctx name arity).run = ordinary ctx name arity :=
     funext (compileOrdinary_eq ctx name arity)
   cases Derive.TreeRec.detect? ctx.env ctx.maxBytes name arity
   case some => rfl
   dsimp only
   split
-  · exact congrArg (fun slow => DecideNat.apply slow args) he
+  · exact congrArg (fun slow => DecideNat.apply ctx (Thunk.mk fun _ => Character.checkDecision ctx) slow args) he
+  split
+  · rfl
   split
   · rfl
   split
@@ -165,7 +168,16 @@ theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
       cases ByteFold.compile? ctx name arity <;> cases Numeric.compile? ctx name arity <;>
       simp only [Bool.false_eq_true, ↓reduceIte] <;>
       first | rfl | exact compileOrdinary_eq .. | simp only [Code.run, he]
-  · rfl
+  · rename_i op
+    cases op <;> rfl
+
+theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
+    (compile ctx name arity).run args = constant ctx name arity args := by
+  unfold compile constant
+  dsimp only
+  cases Character.compile? ctx name arity with
+  | none => exact compileBase_eq ..
+  | some op => exact congrArg (fun slow => op slow args) (funext (compileBase_eq ctx name arity))
 
 theorem resolve_eq {ctx : Context} (table : Table ctx) (name : Name) (arity : Nat) (args : Args) :
     (resolve table name arity).1.run args = constant ctx name arity args := by

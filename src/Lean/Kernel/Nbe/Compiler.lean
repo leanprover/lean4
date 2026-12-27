@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.Character
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.Formula
 import all Lean.Kernel.Nbe.Derive
@@ -93,7 +94,7 @@ inductive Code (ctx : Context) where
   | order (checked keys : Bool) (bytes : Thunk Bool) (fallback : Args → Action)
   | numeric (plan : Numeric.Plan) (fallback : Args → Action)
   | method (m : Method) (fallback : Args → Action)
-  | loop (op : Derive.Loop) (fallback : Args → Action)
+  | loop (run : Args → Action)
   | builtin (e : Expr) (plan : Builtin.Plan)
   | projection (e : Expr) (p : Projection) (c : KnownCtor ctx p.typeName)
       (ok : projection? 16 e = some p)
@@ -126,7 +127,7 @@ inductive Code (ctx : Context) where
   | .order checked keys bytes fallback => Order.apply ctx checked keys bytes fallback args
   | .numeric plan fallback => plan.run ctx fallback args
   | .method m fallback => m.run fallback args
-  | .loop op fallback => startLoop ctx op fallback args
+  | .loop run => run args
   | .lambda e .. | .body e | .ready e .. | .projection e .. => .eval (.mk e #[]) args
   | .ctor name params fields =>
     if args.length != params + fields then .stuck else .done (.ctor name (args.drop params))
@@ -188,12 +189,13 @@ def compileOrdinary (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
       | .recInfo r => compileRec ctx r
       | _ => .apply (ordinary ctx name arity)
 
-def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
+def compileBase (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
   if let some s := Derive.TreeRec.detect? ctx.env ctx.maxBytes name arity then .apply (treeRec s) else
   if DecideNat.check ctx name arity then
     let slow := Thunk.mk fun _ => compileOrdinary ctx name arity
-    .apply (DecideNat.apply fun args => slow.get.run args)
+    .apply (DecideNat.apply ctx (Thunk.mk fun _ => Character.checkDecision ctx) fun args => slow.get.run args)
   else
+  if Update.detect ctx name arity then .apply (Update.apply ctx (ordinary ctx name arity)) else
   if Derive.Lookup.check ctx.env ctx.maxBytes name arity then .apply (indexList ctx) else
   if Derive.ListRec.check ctx.env ctx.maxBytes name arity then .listRec else
   if name == ``Nat.beq && arity == 0 && checkedNatLiteral ctx then .compareNat (Word.plans ctx)
@@ -221,7 +223,11 @@ def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
     .equal (ByteData.reflexive ctx) (ordinary ctx name arity)
   else
   match Derive.Loop.detect? ctx.env ctx.maxBytes name arity with
-  | some op => .loop op (ordinary ctx name arity)
+  | some op =>
+    let generic := startLoop ctx op (ordinary ctx name arity)
+    if op = .foldl then
+      .loop (Character.Maximum.start ctx (Character.Maximum.checks ctx) op generic)
+    else .loop generic
   | none =>
     match method? ctx name arity with
     | some m => .method m (compileOrdinary ctx name arity).run
@@ -234,6 +240,12 @@ def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
       match Numeric.compile? ctx name arity with
       | some code => .numeric code (ordinary ctx name arity)
       | none => compileOrdinary ctx name arity
+
+def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
+  let code := compileBase ctx name arity
+  match Character.compile? ctx name arity with
+  | some op => .apply (op code.run)
+  | none => code
 
 -- The environment is fixed for the lifetime of the table.
 inductive Entry (ctx : Context) where

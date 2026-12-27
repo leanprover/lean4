@@ -8,6 +8,10 @@ module
 prelude
 public import Lean.Kernel.Nbe.Spec
 public import Lean.Data.LBool
+import Init.Data.UInt.Lemmas
+import Init.Data.Sum.Basic
+import Init.Data.String.TakeDrop
+import Init.Data.String.Pattern.String
 import all Lean.Kernel.Nbe.Number
 import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.Spec
@@ -53,6 +57,127 @@ theorem same_refl {e : Expr} {n : Nat} (h : small n e) : same e e = true := by
 @[inline] def matchesExpr (e f : Expr) (ok : small 6 e) : Bool :=
   withPtrEq e f (fun _ => same e f) fun h => h ▸ same_refl ok
 
+def sameLevels : List Level → List Level → Bool
+  | [], [] => true
+  | .zero :: us, .zero :: vs => sameLevels us vs
+  | _, _ => false
+
+theorem sameLevels_eq {us vs : List Level} (h : sameLevels us vs) :
+    baseLevels us ∧ us = vs := by
+  induction us generalizing vs with
+  | nil => cases vs <;> first | contradiction | exact ⟨rfl, rfl⟩
+  | cons u us ih =>
+    cases vs with
+    | nil => cases u <;> contradiction
+    | cons v vs =>
+      cases u <;> cases v <;> try contradiction
+      obtain ⟨hu, rfl⟩ := ih (vs := vs) h
+      exact ⟨hu, rfl⟩
+
+-- Compare and validate both inputs in one pass. The result is the remaining
+-- node budget, or zero on failure. Limit work even on exponentially shared DAGs.
+def checkTree (d n : UInt32) (e f : Expr) : UInt32 :=
+  if d == 0 || n == 0 then 0 else
+  match e, f with
+  | .app g x, .app h y => checkTree (d-1) (checkTree (d-1) (n-1) g h) x y
+  | .const a us, .const b vs =>
+    if withPtrEq a b (fun _ => a == b) (fun he => by simp [he]) && sameLevels us vs then n else 0
+  | .lit (.natVal a), .lit (.natVal b) => if a == b then n else 0
+  | _, _ => 0
+termination_by structural e
+
+theorem checkTree_eq {d n : UInt32} {e f : Expr} (h : checkTree d n e f != 0) :
+    small d.toNat e ∧ e = f := by
+  induction e generalizing d n f <;> rw [checkTree.eq_def] at h <;> split at h <;> try contradiction
+  all_goals
+    rename_i hd
+    have hd' : d.toNat = (d-1).toNat + 1 := by
+      have h0 : d.toNat ≠ 0 := fun h => hd (by simp [show d = 0 from UInt32.toNat_inj.mp h])
+      rw [UInt32.toNat_sub_of_le _ _ (by change 1 ≤ d.toNat; omega)]
+      exact (Nat.sub_add_cancel (show 1 ≤ d.toNat by omega)).symm
+    rw [hd']
+  case app g x ihg ihx =>
+    cases f <;> try contradiction
+    case app j y =>
+      have hg : checkTree (d-1) (n-1) g j != 0 := by
+        apply bne_iff_ne.mpr
+        intro he
+        simp only at h
+        rw [he, checkTree.eq_def] at h
+        simp at h
+      obtain ⟨hg', rfl⟩ := ihg hg
+      obtain ⟨hx, rfl⟩ := ihx (d := d-1) (n := checkTree (d-1) (n-1) g g) (f := y) h
+      exact ⟨Bool.and_eq_true _ _ |>.mpr ⟨hg', hx⟩, rfl⟩
+  case const =>
+    cases f <;> try contradiction
+    simp only at h
+    split at h <;> try contradiction
+    rename_i hc
+    obtain ⟨hn, hu⟩ := Bool.and_eq_true _ _ |>.mp hc
+    obtain ⟨hb, rfl⟩ := sameLevels_eq hu
+    cases beq_iff_eq.mp hn
+    exact ⟨hb, rfl⟩
+  case lit l =>
+    cases l <;> cases f <;> try contradiction
+    case lit l =>
+      cases l <;> try contradiction
+      simp only at h
+      split at h <;> try contradiction
+      rename_i he
+      cases beq_iff_eq.mp he
+      exact ⟨rfl, rfl⟩
+
+-- The logical key is the closed expression or, if validation fails, its
+-- binding id. Keep the original pair at runtime to avoid a scan on misses.
+structure TreeInput where
+  id : Nat
+  expr : Expr
+
+def treeDepth : UInt32 := 32
+def treeBudget : UInt32 := 16384
+
+def treeKey (a : TreeInput) : Expr ⊕ Nat :=
+  if checkTree treeDepth treeBudget a.expr a.expr != 0 then .inl a.expr else .inr a.id
+
+def treeSetoid : Setoid TreeInput where
+  Rel a b := a.expr.hash = b.expr.hash ∧ treeKey a = treeKey b
+  equiv := {
+    refl := fun _ => ⟨rfl, rfl⟩
+    symm := fun h => ⟨h.1.symm, h.2.symm⟩
+    trans := fun h g => ⟨h.1.trans g.1, h.2.trans g.2⟩ }
+
+abbrev TreeArg := Quotient treeSetoid
+
+def treeArg (k : Nat) (e : Expr) : TreeArg := Quotient.mk treeSetoid ⟨k, e⟩
+
+def TreeArg.key (a : TreeArg) : Expr ⊕ Nat :=
+  a.liftOn treeKey fun _ _ h => h.2
+
+instance : Hashable TreeArg := ⟨fun a => a.liftOn (·.expr.hash) fun _ _ h => h.1⟩
+
+def sameTree (a b : TreeInput) : Bool :=
+  a.expr.hash == b.expr.hash &&
+    (checkTree treeDepth treeBudget a.expr b.expr != 0 ||
+      (a.id == b.id && checkTree treeDepth treeBudget a.expr a.expr == 0 &&
+       checkTree treeDepth treeBudget b.expr b.expr == 0))
+
+theorem sameTree_iff (a b : TreeInput) :
+    sameTree a b ↔ a.expr.hash = b.expr.hash ∧ treeKey a = treeKey b := by
+  simp only [sameTree, Bool.and_eq_true, beq_iff_eq, Bool.or_eq_true, treeKey]
+  apply and_congr_right
+  intro _
+  constructor
+  · rintro (h | ⟨⟨he, ha⟩, hb⟩)
+    · have he := (checkTree_eq h).2
+      rw [he] at h ⊢
+      simp only [h, ↓reduceIte]
+    · simp [ha, hb, he]
+  · split <;> split <;> simp_all
+
+instance : BEq TreeArg where
+  beq a b := Quotient.liftOn₂ a b sameTree fun x y x' y' hx hy => by
+    rw [Bool.eq_iff_iff, sameTree_iff, sameTree_iff, hx.1, hx.2, hy.1, hy.2]
+
 -- Keep a closed subexpression in the key without copying its tree.
 structure ClosedArg where
   expr : Expr
@@ -73,6 +198,7 @@ inductive CallTerm where
   | const (name : Name) (arity : Nat)
   | nat (n : Nat)
   | closed (a : ClosedArg)
+  | tree (a : TreeArg)
   deriving BEq, Hashable
 
 inductive Key where
@@ -227,46 +353,98 @@ def closeSmall? (xs : Array Closure) : Nat → Expr → Option Expr
     | _ => .fresh id
   else .fresh id
 
+-- This is a cache admission heuristic. The name is never used to reduce a term.
+@[noinline] def recHead (e : @& Expr) : Bool :=
+  e.approxDepth ≤ 64 && go e
+where
+  go (e : @& Expr) : Bool :=
+    match e with
+    | .app f _ => go f
+    | .const (.str _ s) _ => s == "rec" || s.startsWith "rec_"
+    | _ => false
+
+-- Keep the motives and minor premises shared when forwarding them to a
+-- recursive call. Their binding ids distinguish different captured inputs.
+@[inline] def delays (x : Closure) (delayLambda : Unit → Bool := fun _ => false) : Bool :=
+  match x with
+  | .mk (.app ..) _ | .mk (.proj ..) _ | .mk (.letE ..) _ => true
+  | .mk (.lam ..) _ => delayLambda ()
+  | _ => false
+
+@[inline] def delayArg (fn : Option Expr) (a : Expr) (x : Closure) : Bool :=
+  match fn with
+  | none => delays x
+  | some f => delays x fun _ => a.isBVar && recHead f
+
+@[inline] def isNatRec : Closure → Bool
+  | .thunk _ f _ | .mk f _ => f.isAppOfArity ``Nat.rec 4
+  | _ => false
+
+-- Only project a recursive spine once its minor premise has survived many
+-- bindings. Short traversals rarely recover the cost of constructing a key.
+@[noinline] def shareRecCall (id : Nat) (f : Expr) (i : Nat) (xs : Array Closure) : Bool :=
+  match f with
+  | .app _ (.bvar j) =>
+    match local? xs i with
+    | some (.thunk _ e ys) =>
+      if !ys.isEmpty || e.approxDepth > treeDepth then false else
+      match local? xs j with
+      | some (.thunk k ..) => id - k ≥ 512 && recHead f
+      | _ => false
+    | _ => false
+  | .bvar 1 => i == 0 && (local? xs 1).any isNatRec
+  | _ => false
+
 -- A partial application can have a fresh binding each time it is passed
 -- to a higher-order function. Follow it in function position. For arguments
 -- with captures, use the binding id. Both branches share the node budget.
-def projectCall (xs : Array Closure) (d : Nat) (fnPos : Bool) : Nat → Expr → Option (CallTerm × Nat)
+def projectCall (recCall : Bool) (xs : Array Closure) (d : Nat) (fnPos : Bool) :
+    Nat → Expr → Option (CallTerm × Nat)
   | 0, _ => none
   | n+1, .const name us => some (.const name us.length, n)
   | n+1, .lit (.natVal m) => some (.nat m, n)
   | n+1, .lam _ _ b _ => do
-    let (b, r) ← projectCall xs (d+1) true n b
+    let (b, r) ← projectCall recCall xs (d+1) true n b
     return (.lam b, r)
   | n+1, e@(.app f x) =>
     if h : !e.hasLooseBVars && e.approxDepth < 8 && small 8 e then
       some (.closed ⟨e, (Bool.and_eq_true _ _ |>.mp h).2⟩, n)
+    else if recCall && !e.hasLooseBVars && e.approxDepth > 8 then none
     else do
-      let (f, r) ← projectCall xs d true n f
-      let (x, r) ← projectCall xs d false (min n r) x
+      let (f, r) ← projectCall recCall xs d true n f
+      let (x, r) ← projectCall recCall xs d false (min n r) x
       return (.app f x, r)
   | n+1, .bvar i =>
     if i < d then some (.var i, n) else
     match local? xs (i-d) with
-    | some (.mk x ys) => projectCall ys 0 fnPos n x
+    | some (.mk x ys) => projectCall recCall ys 0 fnPos n x
     | some (.thunk k x ys) =>
-      if ys.isEmpty || fnPos then projectCall ys 0 fnPos n x else some (.ref k, n)
+      -- A fixed key need not have an entry in the world of fresh bindings.
+      -- Use an id as a fallback only for arguments without a fixed key.
+      if recCall && ys.isEmpty && x.isApp && !small 6 x then
+        some (.tree (treeArg k x), n)
+      else if fnPos || (ys.isEmpty && (x.isApp || x.isConst)) then
+        projectCall recCall ys 0 fnPos n x
+      else some (.ref k, n)
     | some (.nat m) => some (.nat m.val, n)
     | _ => none
   | _, _ => none
 termination_by n _ => n
 decreasing_by all_goals first | exact Nat.lt_succ_self _ | exact Nat.lt_succ_of_le (Nat.min_le_left ..)
 
-@[noinline] def projectedKey (id : Nat) (e : Expr) (locals : Array Closure) : Key :=
-  match projectCall locals 0 true 384 e with
+@[noinline] def projectedKey (recCall : Bool) (id : Nat) (e : Expr) (locals : Array Closure) : Key :=
+  match projectCall recCall locals 0 true 384 e with
   | some (t, _) => .projected t
   | none => .fresh id
 
 @[inline] def withBindingKey {α : Type} (id : Nat) (e : Expr) (locals : Array Closure)
     (k : Key → α) : α :=
   match e with
-  | .app f (.bvar _) =>
-    if f.hasLooseBVars then k (closedCallKey id e locals) else k (callKey id e locals 2)
-  | .app (.bvar _) (.app ..) => k (projectedKey id e locals)
+  | .app f (.bvar i) =>
+    if !f.hasLooseBVars then k (callKey id e locals 2)
+    else if shareRecCall id f i locals then k (projectedKey true id e locals)
+    else k (closedCallKey id e locals)
+  | .app (.bvar _) (.app ..) => k (projectedKey false id e locals)
   | _ => k (keyFor id e locals.isEmpty)
 
 @[inline] def bindingKey (i : Nat) (e : Expr) (locals : Array Closure) : Key :=
@@ -591,10 +769,6 @@ def primitive? (ctx : Context) (n : Name) (arity : Nat) (specialize := true) : O
   | .other op => some op
   | .absent => none
 
-@[inline] def delays : Closure → Bool
-  | .mk (.app ..) _ | .mk (.proj ..) _ | .mk (.letE ..) _ => true
-  | _ => false
-
 @[inline] def bindArg (x : Closure) (k : Closure → Action) : Action :=
   if delays x then .delay x k else k x
 
@@ -603,5 +777,18 @@ def skipBinders (e : @& Expr) (n : Nat) : Option Expr :=
   | 0, _ => some e
   | n+1, .lam _ _ body _ => skipBinders body n
   | _, _ => none
+
+-- The loop checker validates the constructor once. Expose a syntactic
+-- cons without materializing its parameter, a cache entry or a force frame.
+def forceList (xs : Closure) (k : Value → Action) : Action :=
+  match xs with
+  | .mk (.app (.app (.app (.const ``List.cons [_]) _) h) t) ls
+  | .thunk _ (.app (.app (.app (.const ``List.cons [_]) _) h) t) ls =>
+    k (.ctor ``List.cons [close h ls, close t ls])
+  | _ => .force xs k
+
+@[inline] def baseInstance (base : Name) : Closure → Bool
+  | .mk (.const n []) _ | .thunk _ (.const n []) _ => base == n
+  | _ => false
 
 end Lean.Kernel.Nbe.Machine

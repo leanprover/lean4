@@ -75,6 +75,9 @@ theorem read_small {e : Expr} {n : Nat} (h : small n e)
 def readCall (w : World) : CallTerm → Option Spec.Term
   | .ref i => w i
   | .closed a => some (Spec.term a.expr)
+  | .tree a => match a.key with
+    | .inl e => some (Spec.term e)
+    | .inr k => w k
   | .var i => some (.var i)
   | .const n u => some (.const n u)
   | .nat n => some (.lit (.natVal n))
@@ -85,6 +88,9 @@ theorem Ext.readCall_eq {p : CallTerm} (g : Ext w u) (h : readCall w p = some t)
     readCall u p = some t := by
   induction p generalizing t with
   | ref => exact g.2 h
+  | tree a =>
+    simp only [readCall] at h ⊢
+    split at h <;> first | exact h | exact g.2 h
   | app f x ihf ihx =>
     cases hf : readCall w f <;> cases hx : readCall w x <;>
       simp only [readCall, hf, hx, bind, Option.bind] at h <;> try contradiction
@@ -307,10 +313,21 @@ theorem closedCallKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id 
   cases body with
   | expr _ bound => exact congrArg some (closeSmall?_eq bound hf)
 
-theorem projectCall_eq {xs : Array Closure} {σ : Nat → Spec.Term}
+theorem treeArg_eq {x : Expr} {xs : Array Closure} {k : Nat}
+    (body : Related w (.mk x xs) t) (hk : w k = some t) :
+    readCall w (.tree (treeArg k x)) = some t := by
+  by_cases ok : checkTree treeDepth treeBudget x x != 0
+  · have hh : (treeArg k x).key = .inl x := ite_eq_left ok
+    simp only [readCall, hh]
+    cases body
+    exact congrArg some (read_small (checkTree_eq ok).1 _ _)
+  · have hh : (treeArg k x).key = .inr k := ite_eq_right ok
+    simpa only [readCall, hh] using hk
+
+theorem projectCall_eq {recCall : Bool} {xs : Array Closure} {σ : Nat → Spec.Term}
     (bound : ∀ i c, local? xs i = some c → Related w c (σ i))
     {d n r : Nat} {fnPos : Bool} {e : Expr} {p : CallTerm}
-    (h : projectCall xs d fnPos n e = some (p, r)) :
+    (h : projectCall recCall xs d fnPos n e = some (p, r)) :
     readCall w p = some (Spec.read e d σ) := by
   induction n using Nat.strongRecOn generalizing e xs σ d fnPos p r with
   | ind n ih =>
@@ -319,7 +336,7 @@ theorem projectCall_eq {xs : Array Closure} {σ : Nat → Spec.Term}
     · cases h; rfl
     · cases h; rfl
     · rename_i n _ _ b _
-      cases hb : projectCall xs (d+1) true n b with
+      cases hb : projectCall recCall xs (d+1) true n b with
       | none => simp [hb] at h
       | some v =>
         obtain ⟨b', r'⟩ := v
@@ -331,11 +348,12 @@ theorem projectCall_eq {xs : Array Closure} {σ : Nat → Spec.Term}
       · rename_i hs
         cases h
         exact congrArg some (read_small_depth (Bool.and_eq_true _ _ |>.mp hs).2 σ d)
-      cases hf : projectCall xs d true n f with
+      split at h <;> try contradiction
+      cases hf : projectCall recCall xs d true n f with
       | none => simp [hf] at h
       | some v =>
         obtain ⟨f', r'⟩ := v
-        cases hx : projectCall xs d false (min n r') x with
+        cases hx : projectCall recCall xs d false (min n r') x with
         | none => simp [hf, hx] at h
         | some v =>
           obtain ⟨x', r''⟩ := v
@@ -361,18 +379,27 @@ theorem projectCall_eq {xs : Array Closure} {σ : Nat → Spec.Term}
       · cases rel with
         | shared _ keys body =>
           split at h
+          · rename_i htree
+            cases h
+            have hn := (Bool.and_eq_true _ _ |>.mp htree).2
+            simp only [Bool.not_eq_true'] at hn
+            have hk := keys 0
+            simp only [callKey, keyFor, hn, Bool.false_eq_true, ↓reduceDIte, ite_self, denotation] at hk
+            exact treeArg_eq body hk
+          split at h
           · cases body with
             | expr _ bx => exact ih _ (Nat.lt_succ_self _) bx h
           · rename_i he
-            simp at he
             cases h
-            simpa [callKey, keyFor, he.1, readCall, denotation] using keys 0
+            have hn := (Bool.or_eq_false_iff.mp (Bool.not_eq_true _ |>.mp he)).2
+            simpa [callKey, keyFor, hn, readCall, denotation] using keys 0
       · cases rel
         cases h
         rfl
 
-theorem projectedKey_eq {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = some t)
-    (body : Related w (.mk e xs) t) : denotation w (projectedKey id e xs) = some t := by
+theorem projectedKey_eq {recCall : Bool} {id : Nat} {e : Expr} {xs : Array Closure}
+    (key : w id = some t) (body : Related w (.mk e xs) t) :
+    denotation w (projectedKey recCall id e xs) = some t := by
   unfold projectedKey
   split
   · cases body with
@@ -384,8 +411,10 @@ theorem Related.key {id : Nat} {e : Expr} {xs : Array Closure} (key : w id = som
   unfold bindingKey withBindingKey
   split
   · split
-    · exact closedCallKey_eq key body
     · exact callKey_eq key body _
+    · split
+      · exact projectedKey_eq key body
+      · exact closedCallKey_eq key body
   · exact projectedKey_eq key body
   · exact baseKey_eq key body
 
@@ -530,19 +559,21 @@ theorem Sim.applyClosure (h : Related w c t) (args : ArgsRel w cs ts) :
 theorem Sim.pure (h : ValRel w v b) : Sim ctx w (.done v) (fun _ => some b) :=
   .done h ⟨0, fun _ _ => rfl⟩
 
+theorem Sim.delayExpr {k : Closure → Action} {e : Expr} {xs : Array Closure}
+    (h : Related w (.mk e xs) t)
+    (next : ∀ u x, Ext w u → Related u x t → Sim ctx u (k x) j) :
+    Sim ctx w (.delay (.mk e xs) k) j := by
+  refine .delay t fun i hi => next _ _ (Ext.add hi t) ?_
+  have he := h.ext (Ext.add hi t)
+  have key : add w i t i = some t := by simp [add]
+  exact .shared (Related.key key he) (callKey_eq key he) he
+
 theorem Sim.bindArg {k : Closure → Action} (h : Related w c t)
     (next : ∀ u x, Ext w u → Related u x t → Sim ctx u (k x) j) :
     Sim ctx w (Machine.bindArg c k) j := by
   rw [Machine.bindArg]
   split
-  · refine .delay t fun i hi => next _ _ (Ext.add hi t) ?_
-    have he := h.ext (Ext.add hi t)
-    cases c with
-    | mk e locals =>
-      have key : add w i t i = some t := by simp [add]
-      exact .shared (Related.key key he) (callKey_eq key he) he
-    | loop | merge | treeIH | listIH => contradiction
-    | _ => exact he
+  · cases c <;> first | contradiction | exact .delayExpr h next
   · exact next _ _ (.refl _) h
 
 -- A hit must denote the result of evaluating the original, unshared argument.

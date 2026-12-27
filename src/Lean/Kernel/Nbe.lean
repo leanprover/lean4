@@ -11,15 +11,18 @@ import Init.Data.Array.Bootstrap
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Compiler
+import all Lean.Kernel.Nbe.Graph
 import all Lean.Kernel.Nbe.Light
 import all Lean.Kernel.Nbe.Machine
 
 /-!
-The optimized evaluator implements the reduction rules of `Lean.Kernel.Nbe.Machine`.
+The main evaluator implements the reduction rules of `Lean.Kernel.Nbe.Machine`.
 It fuses sequences of reductions, uses compiled constants from `Lean.Kernel.Nbe.Compiler`,
 and allocates cache slots only as needed. For decisions, `Lean.Kernel.Nbe.Light`
 selects ordinary reduction for simple literals and tries a bounded, cache-free
-evaluation on selected comparisons before starting the full evaluator.
+evaluation on selected comparisons. For selected finite quantifiers and list
+traversals we first try `Lean.Kernel.Nbe.Graph`, which shares results across
+calls with the same code and relevant bindings.
 See `Lean.Kernel.Nbe.Soundness` for the refinement proofs.
 
 By default, the elaborator tries the evaluator for `by decide`.
@@ -166,11 +169,11 @@ def gather (pending : Array Closure) (args : Args) : Array Closure :=
 
 -- Allocate a delayed argument with its key in one step. A forwarded variable may
 -- already name a shared thunk, in which case it must keep its original key.
-@[inline] def capture (e : Expr) (locals : Array Closure) (key : Nat) : Bool × Closure :=
+@[inline] def capture (fn : Option Expr) (e : Expr) (locals : Array Closure) (key : Nat) : Bool × Closure :=
   match e with
   | .bvar .. =>
     let x := close e locals
-    if delays x then (true, .shared key x) else (false, x)
+    if delayArg fn e x then (true, .shared key x) else (false, x)
   | .app .. | .letE .. | .proj .. =>
     let captured := if e.hasLooseBVars then trim e locals else #[]
     (true, .thunk key e captured)
@@ -186,7 +189,7 @@ def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
     match shareApp? e locals (pending.isEmpty && args.isEmpty) with
     | some g => ⟨n, next, demandCall g, table, h⟩
     | none =>
-      let (fresh, x) := capture a locals next
+      let (fresh, x) := capture (some f) a locals next
       if fresh then
         if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
         match n with
@@ -194,7 +197,7 @@ def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
         | n+1 => dispatchSpine ctx table f locals (pending.push x) args n (next+1) (Nat.le_of_succ_le h)
       else dispatchSpine ctx table f locals (pending.push x) args n next h
   | .letE _ _ v b _ =>
-    let (fresh, x) := capture v locals next
+    let (fresh, x) := capture none v locals next
     if fresh then
       if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
       match n with
@@ -443,24 +446,31 @@ def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
     size kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial size) table 1)
 
 @[inline] def evalDecision (env : Decls) (e : Expr) (maxBytes : USize)
-    (full : BaseIO LBool) : BaseIO LBool :=
+    (check : Nat → BaseIO Bool) (full : BaseIO LBool) : BaseIO LBool :=
   match Light.route e with
   | .whnf => pure .undef
   | .light =>
     match evalBoolLight env e Light.fuel maxBytes.toNat with
     | .undef => full
     | r => pure r
-  | .full => full
+  | .full =>
+    if Graph.candidate e then
+      fun world =>
+        match Graph.evalWith env e 32000000 maxBytes.toNat check world with
+        | ⟨none, w⟩ => ⟨.undef, w⟩
+        | ⟨some .undef, w⟩ => full w
+        | ⟨some r, w⟩ => ⟨r, w⟩
+    else full
 
 /-- Try NbE during elaboration. An inconclusive result requests ordinary reduction. -/
 public def evalDecisionWith (env : Decls) (e : Expr) (maxBytes : USize)
     (check : Nat → BaseIO Bool) : BaseIO LBool :=
-  evalDecision env e maxBytes (evalBoolWith env e maxBytes check)
+  evalDecision env e maxBytes check (evalBoolWith env e maxBytes check)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_nbe_eval_cached]
 def evalDecisionCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
     (ref : @& CodeCache env maxBytes) : BaseIO LBool :=
-  evalDecision env e maxBytes (evalBoolCached env e maxBytes ref)
+  evalDecision env e maxBytes checkSystem (evalBoolCached env e maxBytes ref)
 
 end Lean.Kernel.Nbe

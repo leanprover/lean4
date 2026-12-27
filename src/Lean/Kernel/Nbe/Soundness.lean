@@ -6,10 +6,14 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.CharacterProofs
+import all Lean.Kernel.Nbe.Character
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.ByteFoldProofs
 import all Lean.Kernel.Nbe.ByteLexProofs
 import all Lean.Kernel.Nbe.FormulaProofs
+import all Lean.Kernel.Nbe.Graph
+import all Lean.Kernel.Nbe.GraphProofs
 public import Lean.Kernel.NbeProofs
 public import Lean.Kernel.Nbe.Spec
 import Init.ByCases
@@ -126,14 +130,16 @@ theorem sim_ordinary (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) :=
   sim_ordinaryWith true name arity args
 
-theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
-    Sim ctx w (constant ctx name arity cs) (fun n =>
+theorem sim_constantBase (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
+    Sim ctx w (constantBase ctx name arity cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
-  unfold constant
+  unfold constantBase
   split
   · exact TreeProof.start hw (by assumption) args
   split
-  · exact DecideNatProof.sim (by assumption) args (sim_ordinary name arity args)
+  · exact DecideNatProof.sim hw (by assumption) args (sim_ordinary name arity args)
+  split
+  · exact UpdateProof.sim hw (by assumption) args (sim_ordinary name arity args)
   split
   · exact LookupProof.start (by assumption) args
   split
@@ -163,7 +169,13 @@ theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : Args
   split
   · exact sim_equal (by assumption) args (sim_ordinary name arity args)
   split
-  · exact sim_startLoop hw (by assumption) args (sim_ordinary name arity args)
+  · rename_i op hd
+    have generic := sim_startLoop hw hd args (sim_ordinary name arity args)
+    unfold compileLoop
+    split
+    · apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
+      exact CharacterProof.MaximumProof.start_ok hw hd args (Sim.step generic)
+    · exact generic
   · split
     · exact sim_method (by assumption) args (sim_ordinary name arity args)
     · split
@@ -174,7 +186,18 @@ theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : Args
         · exact sim_numeric (by assumption) args (sim_ordinary name arity args)
         · exact sim_ordinary name arity args
 
-theorem sim_closedCall {e g : Expr} (locals : Locals w ρ σ) (h : closedCall? e ρ = some g) :
+theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
+    Sim ctx w (constant ctx name arity cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
+  unfold constant
+  split
+  · rename_i op h
+    apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
+    exact CharacterProof.sim hw args h fun _ e =>
+      Sim.step (sim_constantBase (e.1.symm.trans hw) name arity (args.ext e))
+  · exact sim_constantBase hw name arity args
+
+theorem sim_closedCall {e : Expr} {g : Closure} (locals : Locals w ρ σ) (h : closedCall? e ρ = some g) :
     Sim ctx w (demandCall g) (call ctx (Spec.read e 0 σ) []) := by
   unfold closedCall? at h
   split at h <;> try contradiction
@@ -184,7 +207,7 @@ theorem sim_closedCall {e g : Expr} (locals : Locals w ρ σ) (h : closedCall? e
   rw [← closeSmall?_eq locals.bound hx]
   exact .bindArg (.term w _) fun _ _ _ r => .force r fun _ _ _ _ hv ok => .done hv ok
 
-theorem sim_callback {i j : Nat} {g : Expr} (locals : Locals w ρ σ)
+theorem sim_callback {i j : Nat} {g : Closure} (locals : Locals w ρ σ)
     (h : callback? ρ i j = some g) :
     Sim ctx w (demandCall g) (call ctx (Spec.read (.app (.bvar i) (.bvar j)) 0 σ) []) := by
   unfold callback? at h
@@ -201,9 +224,22 @@ theorem sim_callback {i j : Nat} {g : Expr} (locals : Locals w ρ σ)
       apply Sim.step
       simp only [Spec.read, Spec.step, read_push _ _ closed]
       exact sim_closedCall ((Locals.mk closed bound).push arg) h
+  · rename_i f _ y ys _ hi hj
+    split at h
+    · cases h
+      have hf := locals.bound i _ hi
+      have hy := locals.bound j _ hj
+      have empty : Locals w #[] (fun _ => .stuck) :=
+        ⟨by intro _ _ _; rfl, by simp [local?_eq]⟩
+      have arg : Related w (.mk y ys) (σ j) := by cases hy; assumption
+      have ls := (empty.push hf).push arg
+      have r : Related w (.mk (.app (.bvar 1) (.bvar 0)) #[f, .mk y ys])
+          (Spec.read (.app (.bvar i) (.bvar j)) 0 σ) := .expr ls.closed ls.bound
+      exact .bindArg r fun _ _ _ rel => .force rel fun _ _ _ _ hv ok => .done hv ok
+    · exact sim_closedCall locals h
   · exact sim_closedCall locals h
 
-theorem sim_shareApp {e g : Expr} (locals : Locals w ρ σ) (args : ArgsRel w cs ts)
+theorem sim_shareApp {e : Expr} {g : Closure} (locals : Locals w ρ σ) (args : ArgsRel w cs ts)
     (h : shareApp? e ρ cs.isEmpty = some g) :
     Sim ctx w (demandCall g) (call ctx (Spec.read e 0 σ) ts) := by
   cases args with
@@ -217,6 +253,14 @@ theorem sim_shareApp {e g : Expr} (locals : Locals w ρ σ) (args : ArgsRel w cs
       exact sim_closedCall locals h
     · exact sim_closedCall locals h
 
+theorem Sim.bindAppArg {f a : Expr} {k : Closure → Action} {j : Job} (h : Related w c t)
+    (next : ∀ u x, Ext w u → Related u x t → Sim ctx u (k x) j) :
+    Sim ctx w (Machine.bindAppArg f a c k) j := by
+  unfold Machine.bindAppArg
+  split
+  · cases c <;> first | exact .delayExpr h next | contradiction
+  · exact next _ _ (.refl _) h
+
 theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args : ArgsRel w cs ts) :
     Sim ctx w (enter ctx e ρ cs) (call ctx (Spec.read e 0 σ) ts) := by
   induction e generalizing w ρ σ cs ts <;> simp only [enter, Spec.read]
@@ -224,7 +268,7 @@ theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args 
     split
     · exact sim_shareApp locals args (by assumption)
     apply Sim.step
-    exact .bindArg (locals.close a) (fun u x g r =>
+    exact .bindAppArg (locals.close a) (fun u x g r =>
       ih (g.1.symm.trans hw) (locals.ext g) (.cons r (args.ext g)))
   case lam _ _ body _ _ ih =>
     cases args with
@@ -581,8 +625,8 @@ public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
         split at h <;> simp_all
 
 theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {full : BaseIO LBool}
-    (hf : (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
-    (h : (evalDecision env e max full s).val = r) (hr : r ≠ .undef) :
+    {check : Nat → BaseIO Bool} (hf : ∀ s, (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
+    (h : (evalDecision env e max check full s).val = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n max.toNat = r := by
   unfold evalDecision at h
   cases he : Light.route e <;> rw [he] at h
@@ -590,17 +634,29 @@ theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {fu
   · cases hl : evalBoolLight env e Light.fuel max.toNat <;> rw [hl] at h
     · exact evalBoolLight_sound (hl.trans h) hr
     · exact evalBoolLight_sound (hl.trans h) hr
-    · exact hf h hr
-  · exact hf h hr
+    · exact hf _ h hr
+  · cases hc : Graph.candidate e <;> simp only [hc, Bool.false_eq_true, ↓reduceIte] at h
+    · exact hf _ h hr
+    cases hg : Graph.evalWith env e 32000000 max.toNat check s with
+    | mk res w =>
+      rw [hg] at h
+      cases res with
+      | none => exact False.elim (hr h.symm)
+      | some v =>
+        have he : (Graph.evalWith env e 32000000 max.toNat check s).val = some v := by rw [hg]
+        cases v
+        · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
+        · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
+        · exact hf _ h hr
 
 public theorem evalDecisionWith_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
     {check : Nat → BaseIO Bool} (h : (evalDecisionWith env e max check s).val = r)
     (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n max.toNat = r :=
-  evalDecision_sound (fun he => evalBoolWith_sound he) h hr
+  evalDecision_sound (fun _ he => evalBoolWith_sound he) h hr
 
 theorem evalDecisionCached_sound {env : Environment} {max : USize} {ref : CodeCache env max}
     {s : ST.Internal.Void IO.RealWorld} (h : (evalDecisionCached env e max ref s).val = r)
     (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n max.toNat = r :=
-  evalDecision_sound (env := env) (fun he => evalBoolCached_sound he) h hr
+  evalDecision_sound (env := env) (fun _ he => evalBoolCached_sound he) h hr
 
 end Lean.Kernel.Nbe

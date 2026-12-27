@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.Character
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.Formula
 public import Lean.Kernel.Nbe.Basic
@@ -151,15 +152,6 @@ def loopStep (ctx : Context) (op : Derive.Loop) (f z : Closure) : Value → Acti
       | .nat n => result ctx n.succ
       | _ => .stuck
   | _ => .stuck
-
--- The loop checker validates the constructor once. Expose a syntactic
--- cons without materializing its parameter, a cache entry or a force frame.
-def forceList (xs : Closure) (k : Value → Action) : Action :=
-  match xs with
-  | .mk (.app (.app (.app (.const ``List.cons [_]) _) h) t) ls
-  | .thunk _ (.app (.app (.app (.const ``List.cons [_]) _) h) t) ls =>
-    k (.ctor ``List.cons [close h ls, close t ls])
-  | _ => .force xs k
 
 def lookupLoop : Nat → Nat → Closure → Action
   | 0, _, _ => .stuck
@@ -329,10 +321,6 @@ def decideList (fallback : Args → Action) (args : Args) : Action :=
   match args with
   | [_,_,f,xs] => decideLoop 10000000 f xs
   | _ => fallback args
-
-@[inline] def baseInstance (base : Name) : Closure → Bool
-  | .mk (.const n []) _ | .thunk _ (.const n []) _ => base == n
-  | _ => false
 
 def accepts (m : Derive.Method) : Closure → Bool
   | .mk (.app (.app (.const n [_]) _) i) ls
@@ -1118,13 +1106,50 @@ def apply (ctx : Context) (s : Derive.Search) (slow : Args → Action) (args : A
 
 end Search
 
+namespace Update
+open Derive
+
+-- A functional map update. Check both branches before bypassing the
+-- conditional. Carry the evaluated lookup key through consecutive misses.
+def start (name : Name) : Pattern :=
+  .app (.app (.app (.app (.app (.const name 0) (.hole 0)) (.hole 1)) (.hole 2)) (.hole 3)) (.hole 4)
+
+def test (b : Bool) : Case :=
+  [⟨.op ``Nat.beq [.hole 4, .hole 2], if b then ``Bool.true else ``Bool.false, []⟩]
+
+def candidate (ctx : Context) (name : Name) : Bool :=
+  match ctx.env.find? name with
+  | some (.defnInfo d) =>
+    d.value.getNumHeadLambdas == 5 && d.value.getLambdaBody.isAppOfArity ``ite 5
+  | _ => false
+
+def detect (ctx : Context) (name : Name) (arity : Nat) : Bool :=
+  arity == 0 && candidate ctx name &&
+    decide (run ctx.env ctx.maxBytes (test true) (start name) = some (.ctor ``Option.some [.hole 3])) &&
+    decide (run ctx.env ctx.maxBytes (test false) (start name) = some (.call 1 [.hole 4]))
+
+@[inline] def key (ctx : Context) (x : Closure) (k : Number → Action) : Action :=
+  match x with
+  | .known n => k n
+  | _ => forceNat ctx x k
+
+def apply (ctx : Context) (slow : Args → Action) (args : Args) : Action :=
+  match args with
+  | [_,f,i,v,j] =>
+    key ctx j fun n => forceNat ctx i fun m =>
+      if n.equal m then .done (.ctor ``Option.some [v])
+      else applyClosure f [.known n]
+  | _ => slow args
+
+end Update
+
 namespace DecideNat
 open Derive
 
 def start (n : Name) : Pattern :=
   .app (.app (.const ``Decidable.decide 0) (.hole 0)) (.app (.app (.const n 0) (.hole 1)) (.hole 2))
 
-def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
+def checkBase (ctx : Context) (name : Name) (arity : Nat) : Bool :=
   if name != ``Decidable.decide || arity != 0 then false else
   let eval := run ctx.env ctx.maxBytes []
   decide (eval (start ``Nat.decLt) = some (.op ``Nat.ble [.app (.const ``Nat.succ 0) (.hole 1),.hole 2])) &&
@@ -1132,7 +1157,7 @@ def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
   decide (eval (start ``Nat.decEq) = some (.op ``Nat.beq [.hole 1,.hole 2])) &&
   decide (eval (start ``instDecidableEqNat) = some (.op ``Nat.beq [.hole 1,.hole 2]))
 
-def apply (slow : Args → Action) (args : Args) : Action :=
+def base (slow : Args → Action) (args : Args) : Action :=
   match args with
   | [_, .mk (.app (.app (.const f []) x) y) ls]
   | [_, .thunk _ (.app (.app (.const f []) x) y) ls] =>
@@ -1143,11 +1168,24 @@ def apply (slow : Args → Action) (args : Args) : Action :=
     | _ => slow args
   | _ => slow args
 
+def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
+  checkBase ctx name arity &&
+    decide (run ctx.env ctx.maxBytes [] Character.Boolean.test = some (.call 0 []))
+
+def apply (ctx : Context) (ok : Thunk Bool) (slow : Args → Action) (args : Args) : Action :=
+  Character.direct ctx ok (Character.Boolean.forward (base slow)) args
+
 end DecideNat
 
-def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
+def compileLoop (ctx : Context) (op : Derive.Loop) (slow : Args → Action) : Args → Action :=
+  let generic := startLoop ctx op slow
+  if op = .foldl then Character.Maximum.start ctx (Character.Maximum.checks ctx) op generic
+  else generic
+
+def constantBase (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
   if let some s := Derive.TreeRec.detect? ctx.env ctx.maxBytes n arity then treeRec s args else
-  if DecideNat.check ctx n arity then DecideNat.apply (ordinary ctx n arity) args else
+  if DecideNat.check ctx n arity then DecideNat.apply ctx (Thunk.mk fun _ => Character.checkDecision ctx) (ordinary ctx n arity) args else
+  if Update.detect ctx n arity then Update.apply ctx (ordinary ctx n arity) args else
   if Derive.Lookup.check ctx.env ctx.maxBytes n arity then indexList ctx args else
   if Derive.ListRec.check ctx.env ctx.maxBytes n arity then listRec args else
   if n == ``Nat.beq && arity == 0 && checkedNatLiteral ctx then Scalar.test ctx (Word.plans ctx) args
@@ -1175,7 +1213,7 @@ def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
     equal (ByteData.reflexive ctx) (ordinary ctx n arity) args
   else
   match Derive.Loop.detect? ctx.env ctx.maxBytes n arity with
-  | some op => startLoop ctx op (ordinary ctx n arity) args
+  | some op => compileLoop ctx op (ordinary ctx n arity) args
   | none =>
     match method? ctx n arity with
     | some m => m.run (ordinary ctx n arity) args
@@ -1186,6 +1224,11 @@ def constant (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
       match Numeric.compile? ctx n arity with
       | some code => code.run ctx (ordinary ctx n arity) args
       | none => ordinary ctx n arity args
+
+def constant (ctx : Context) (name : Name) (arity : Nat) (args : Args) : Action :=
+  match Character.compile? ctx name arity with
+  | some op => op (constantBase ctx name arity) args
+  | none => constantBase ctx name arity args
 
 def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Action
   | .str t =>
@@ -1213,21 +1256,27 @@ def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Actio
   | _ => .force c k
 
 -- Only build a binding when the closed application fits in a fixed cache key.
-@[noinline] def closedCall? (e : Expr) (locals : Array Closure) : Option Expr :=
+@[noinline] def closedCall? (e : Expr) (locals : Array Closure) : Option Closure :=
   match closeSmall? locals 6 e with
-  | some g => if small 6 g then some g else none
+  | some g => if small 6 g then some (.mk g #[]) else none
   | none => none
 
 -- In `xs.any (fun x => f x)`, the call `f x` has no binding of its own.
 -- Substitute the argument into the callback body so that this case and
 -- `xs.any f` use the same key. Bound the work on unsuccessful attempts.
-@[noinline] def callback? (locals : Array Closure) (i j : Nat) : Option Expr :=
+@[noinline] def callback? (locals : Array Closure) (i j : Nat) : Option Closure :=
   match local? locals i, local? locals j with
   | some (.mk (.lam _ _ b _) xs), some x =>
     if b.isApp && b.approxDepth ≤ 4 then closedCall? b (xs.push x) else none
+  -- WellFounded.Nat.fix applies the induction hypothesis to the next input.
+  -- Expose its body to the key. On a miss the new argument is a plain
+  -- closure, so entering this application cannot trigger this case again.
+  | some f, some (.thunk _ g ys) =>
+    if isNatRec f then some (.mk (.app (.bvar 1) (.bvar 0)) #[f, .mk g ys])
+    else closedCall? (.app (.bvar i) (.bvar j)) locals
   | _, _ => closedCall? (.app (.bvar i) (.bvar j)) locals
 
-@[inline] def shareApp? (e : Expr) (locals : Array Closure) (noArgs : Bool) : Option Expr :=
+@[inline] def shareApp? (e : Expr) (locals : Array Closure) (noArgs : Bool) : Option Closure :=
   if !noArgs then none else
   match e with
   | .app (.bvar i) (.bvar j) => callback? locals i j
@@ -1238,16 +1287,18 @@ def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Actio
   | .app (.app _ (.bvar _)) (.const ..) => closedCall? e locals
   | _ => none
 
--- On a miss we enter the closed application with empty locals.
-@[inline] def demandCall (e : Expr) : Action :=
-  bindArg (.mk e #[]) fun v => .force v .done
+@[inline] def demandCall (c : Closure) : Action :=
+  bindArg c fun v => .force v .done
+
+@[inline] def bindAppArg (f a : Expr) (x : Closure) (k : Closure → Action) : Action :=
+  if delayArg (some f) a x then .delay x k else k x
 
 def enter (ctx : Context) (e : Expr) (locals : Array Closure) (args : Args) : Action :=
   match e with
   | .app f a =>
     match shareApp? e locals args.isEmpty with
     | some g => demandCall g
-    | none => bindArg (close a locals) fun x => enter ctx f locals (x :: args)
+    | none => bindAppArg f a (close a locals) fun x => enter ctx f locals (x :: args)
   | .lam _ _ body _ => match args with
     | x :: xs => enter ctx body (locals.push x) xs
     | [] => .stuck

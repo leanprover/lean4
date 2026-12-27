@@ -59,6 +59,16 @@ instance : LawfulBEq ClosedArg where
     rfl
   rfl := by intro a; exact same_refl a.ok
 
+instance : LawfulBEq TreeArg where
+  eq_of_beq := by
+    intro x y
+    induction x, y using Quotient.inductionOn₂ with
+    | _ a b => exact fun h => Quotient.sound ((sameTree_iff a b).mp h)
+  rfl := by
+    intro x
+    induction x using Quotient.inductionOn with
+    | _ a => exact (sameTree_iff a a).mpr ⟨rfl, rfl⟩
+
 instance : LawfulBEq CallTerm where
   eq_of_beq := by
     intro x y he
@@ -74,10 +84,11 @@ instance : LawfulBEq CallTerm where
       rw [beq_iff_eq.mp hn, beq_iff_eq.mp hu]
     · exact congrArg CallTerm.nat (beq_iff_eq.mp he)
     · exact congrArg CallTerm.closed (beq_iff_eq.mp he)
+    · exact congrArg CallTerm.tree (beq_iff_eq.mp he)
   rfl := by
     intro x
     induction x with
-    | ref i | var i | nat i | closed i => exact beq_self_eq_true i
+    | ref i | var i | nat i | closed i | tree i => exact beq_self_eq_true i
     | app f x ihf ihx => exact Bool.and_eq_true _ _ |>.mpr ⟨ihf, ihx⟩
     | lam _ ih => exact ih
     | const n k => exact Bool.and_eq_true _ _ |>.mpr ⟨beq_self_eq_true n, beq_self_eq_true k⟩

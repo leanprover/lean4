@@ -600,7 +600,7 @@ class interpreter {
     struct symbol_cache_entry;
     enum class op : uint8_t {
         expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, move, branch, tag, ret, ret_unit,
-        apply, call, constant, tail, unreachable,
+        apply, call, invoke, constant, tail, unreachable,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
         array_fget, array_fget_borrowed, array_uget, array_uget_borrowed, array_size, array_usize,
         nat_add, nat_sub, nat_dec_eq, nat_dec_lt, nat_dec_le, name_eq,
@@ -616,7 +616,10 @@ class interpreter {
         value literal = value(box(0));
         explicit instruction(op k): kind(k) {}
     };
-    using program = std::vector<instruction>;
+    struct program {
+        std::vector<instruction> code;
+        std::vector<uint32_t> operands;
+    };
     struct symbol_cache_entry {
         // looking up IR from .oleans is slow enough to warrant its own cache; but as local IR can
         // be backtracked, this cache needs to be local as well.
@@ -979,8 +982,8 @@ private:
         if (decl_max_var(d).get_small_value() > UINT32_MAX ||
             decl_max_jp(d).get_small_value() > 65536) return nullptr;
         auto code = std::make_unique<program>();
-        code->reserve(64);
-        auto & out = *code;
+        auto & out = code->code;
+        out.reserve(64);
         struct target { unsigned pc; fn_body const * jp; };
         std::vector<target> joins(decl_max_jp(d).get_small_value());
         auto reg = [](var_id const & v) { return static_cast<uint32_t>(v.get_small_value() - 1); };
@@ -1006,6 +1009,7 @@ private:
                         auto & args = expr_fap_args(e);
                         if (fn_body_tag(next) == fn_body_kind::Ret && arg_reg(fn_body_ret_arg(next)) == ins.dst &&
                             expr_fap_fun(e) == decl_fun_id(d)) {
+                            if (!save_operands(*code, ins, args)) return false;
                             ins.kind = op::tail;
                             out.push_back(ins);
                             return true;
@@ -1120,7 +1124,23 @@ private:
         return code;
     }
 
-    void resolve(instruction & ins) {
+    static bool save_operands(program & code, instruction & ins, array_ref<arg> const & args) {
+        if (args.size() > UINT32_MAX - code.operands.size()) return false;
+        ins.a = code.operands.size();
+        ins.b = args.size();
+        for (auto const & arg : args)
+            code.operands.push_back(arg_is_irrelevant(arg) ? UINT32_MAX : arg_var_id(arg).get_small_value() - 1);
+        return true;
+    }
+
+    static void copy_operands(program const & code, instruction const & i, value * base, value * dst) {
+        for (size_t j = 0; j < i.b; ++j) {
+            uint32_t src = code.operands[i.a + j];
+            dst[j] = src == UINT32_MAX ? value(box(0)) : base[src];
+        }
+    }
+
+    void resolve(program & code, instruction & ins) {
         auto & b = *ins.form;
         auto & e = fn_body_vdecl_expr(b);
         auto & args = expr_fap_args(e);
@@ -1132,6 +1152,11 @@ private:
         auto & sym = lookup_symbol(expr_fap_fun(e), expr_app_mod(e));
         ins.callee = &sym;
         auto prim = sym.m_native.m_prim;
+        if (prim == prim_kind::none && !sym.m_native.m_direct && !sym.m_native.m_addr &&
+            decl_tag(sym.m_decl) != decl_kind::Extern && save_operands(code, ins, args)) {
+            ins.kind = op::invoke;
+            return;
+        }
         // Erased operands have no stack slot. Array primitives ignore the first (type) argument.
         bool index = prim == prim_kind::array_fget || prim == prim_kind::array_fget_borrowed ||
                      prim == prim_kind::array_uget || prim == prim_kind::array_uget_borrowed;
@@ -1177,7 +1202,7 @@ private:
     }
 
     value run(program & code) {
-        auto * start = code.data();
+        auto * start = code.code.data();
         auto * pc = start;
         size_t bp = get_frame().m_arg_bp;
         check_system();
@@ -1213,7 +1238,20 @@ private:
                 m_arg_stack[bp + i.dst] = v;
                 break;
             }
-            case op::apply: resolve(i); --pc; break;
+            case op::apply: resolve(code, i); --pc; break;
+            case op::invoke: {
+                auto & callee = *i.callee;
+                size_t top = m_arg_stack.size();
+                alloc_slots(callee.m_decl, i.b);
+                // Growing the frame may have moved both the source and destination slots.
+                value * stack = m_arg_stack.data();
+                copy_operands(code, i, stack + bp, stack + top);
+                push_frame(callee.m_decl, top);
+                value v = eval_decl_body(callee.m_decl, &callee);
+                pop_frame(v, decl_type(callee.m_decl));
+                m_arg_stack[bp + i.dst] = v;
+                break;
+            }
             case op::call: {
                 auto & e = fn_body_vdecl_expr(*i.form);
                 auto v = call_symbol(*i.callee, expr_fap_fun(e), expr_fap_args(e));
@@ -1222,8 +1260,9 @@ private:
             }
             case op::constant: r[i.dst] = i.literal; break;
             case op::tail: {
-                auto & args = expr_fap_args(fn_body_vdecl_expr(*i.form));
-                move_tail_args(args);
+                if (m_tail_args.size() < i.b) m_tail_args.resize(i.b);
+                copy_operands(code, i, r, m_tail_args.data());
+                std::copy_n(m_tail_args.data(), i.b, r);
                 pc = start;
                 check_system();
                 break;

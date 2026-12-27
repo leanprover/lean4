@@ -3761,6 +3761,24 @@ LEAN_EXPORT lean_obj_res lean_mk_io_user_error(lean_obj_arg str);
 /* ST Ref primitives */
 LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_get(b_lean_obj_arg);
+
+/* A local reference keeps its value alive through the projection. A concurrent
+   writer can replace a shared reference's value, so acquire a snapshot first. */
+static inline lean_obj_res lean_st_ref_get_field(b_lean_obj_arg ref, unsigned i) {
+    if (LEAN_LIKELY(lean_is_st(ref))) {
+        lean_object * value = lean_to_ref(ref)->m_value;
+        if (LEAN_UNLIKELY(value == NULL)) lean_internal_panic("null reference read");
+        lean_object * field = lean_ctor_get(value, i);
+        lean_inc(field);
+        return field;
+    }
+    lean_object * value = lean_st_ref_get(ref);
+    lean_object * field = lean_ctor_get(value, i);
+    lean_inc(field);
+    lean_dec_ref(value);
+    return field;
+}
+
 LEAN_EXPORT lean_obj_res lean_st_ref_put(b_lean_obj_arg, lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_take(b_lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);

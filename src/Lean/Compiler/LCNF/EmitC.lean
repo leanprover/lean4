@@ -544,6 +544,15 @@ def isTailCall (code : Code .impure) : EmitM Bool  :=
     return fvarId == fvarId' && (← getCurrFn) == declName
   | _ => return false
 
+/-- A projection that takes ownership of one field and immediately releases the snapshot. -/
+def refField? (d : LetDecl .impure) (k : Code .impure) :
+    Option (FVarId × Nat × Name × Code .impure) := do
+  let .fap ``ST.Prim.Ref.get #[.erased, .erased, .fvar ref, .erased] := d.value | none
+  let .let proj (.inc y 1 _ false (.dec x 1 _ false _ k)) := k | none
+  let .oproj i src := proj.value | none
+  guard (src == d.fvarId && x == src && y == proj.fvarId)
+  return (ref, i, proj.binderName, k)
+
 def declareVars (code : Code .impure) : EmitM Bool :=
   go code false
 where
@@ -552,6 +561,8 @@ where
     | .let decl k =>
       if ← isTailCall code then
         return didChange
+      else if (refField? decl k).isSome then
+        go k didChange
       else
         declareVar decl.binderName decl.type
         go k true
@@ -812,6 +823,9 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   | .let decl k =>
     if ← isTailCall code then
       emitTailCall decl
+    else if let some (ref, i, field, rest) := refField? decl k then
+      emit field; emit " = "; emitCApp2 "lean_st_ref_get_field" ref i; emitLn ";"
+      emitBasicBlock rest
     else
       emitLetDecl decl
       emitBasicBlock k

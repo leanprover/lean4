@@ -173,8 +173,9 @@ practically exceedingly unlikely memory leak for memory safety under reference-c
 For "small" objects stored in compact regions, the field `m_cs_sz` contains the object size. For "small" objects not
 stored in compact regions, we use the page information to retrieve its size so that we can reuse
 `m_cs_sz` to store the deletion list inline. Using the page information is not an option with
-mimalloc, so there we always use `m_cs_sz`; reusing it for the deletion list is fine in this case as
-we do not need the size after an object has been marked for deletion (see `lean_free_small_object`).
+mimalloc, so there we always use `m_cs_sz`. When queuing an object for deletion, we only need
+to preserve whether the allocation exceeds mimalloc's small-object limit. On 64-bit machines
+the low bit of the worklist link stores this flag. On 32-bit machines the size remains intact.
 
 During deallocation and 64-bit machines, the fields `m_rc` and `m_cs_sz` store the next object in the deletion TODO list.
 These two fields together have 48-bits, and this is enough for most modern computers.

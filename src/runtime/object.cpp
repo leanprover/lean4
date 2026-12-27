@@ -308,6 +308,9 @@ static inline lean_object * get_next(lean_object * o) {
         size_t header = ((size_t*)o)[0];
         LEAN_BYTE(header, 7) = 0;
         LEAN_BYTE(header, 6) = 0;
+#ifdef LEAN_MIMALLOC
+        header &= ~(size_t)1;
+#endif
         return (lean_object*)(header);
     } else {
         // 32-bit version
@@ -338,6 +341,10 @@ static inline void set_next(lean_object * o, lean_object * n) {
         uint16_t hi;
         memcpy(&hi, (char*)o + 6, 2);
         size_t header = ((size_t)hi << 48) | (size_t)n;
+#ifdef LEAN_MIMALLOC
+        // Preserve the small-page test in the unused low bit of the worklist link.
+        header |= o->m_cs_sz > MI_SMALL_SIZE_MAX;
+#endif
         memcpy(o, &header, 8);
     } else {
         // 32-bit version
@@ -491,8 +498,18 @@ static void lean_del_worklist(object * todo) {
         uint8 tag = lean_ptr_tag(o);
         if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
             todo = lean_dec_ctor_fields(o, todo);
-            // set_next may have overwritten the size needed by lean_free_ctor.
+#ifdef LEAN_MIMALLOC
+            if (sizeof(void*) == 8) {
+                if (LEAN_LIKELY((o->m_rc & 1) == 0))
+                    mi_free_small_nonnull(o);
+                else
+                    mi_free(o);
+            } else {
+                lean_free_ctor(o);
+            }
+#else
             lean_free_small_object(o);
+#endif
         } else {
             todo = lean_del_core_other(o, tag, todo);
         }

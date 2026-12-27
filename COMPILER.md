@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**38,501,193,941,503 user-space instructions** for a clean Mathlib build with the self-hosted compiler at `7f35408e04`. This is 1.50T below the 40T target and 19.57% below the original 47.87T measurement. The current target is below 30T.
+**37,276,464,452,382 user-space instructions** for a clean Mathlib build at `79da8cfcb9`, down 22.13% from the original 47.87T measurement. Going below 30T needs another **7,276,464,452,383 instructions** (19.52%). The earlier 35T stretch goal needs a further 6.11%.
 
-Reaching 38.50T required LLVM profile feedback, ThinLTO and host-specific CPU flags. The corresponding ordinary release took **43.98T**. The newer ordinary build at `79da8cfcb9` reached **42.48T**. The measurements include compiler passes, C emission, runtime and IR interpreter changes. The local `Option` optimization in `16bf65250e` came later and has separate replay results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, ThinLTO and host-specific CPU flags. The ordinary release at the same commit took **42.48T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -19,11 +19,12 @@ Reaching 38.50T required LLVM profile feedback, ThinLTO and host-specific CPU fl
 | Combined compiler, ordinary release `7f35408e04` | 43,977,477,635,283 | 55,661,271,261,884 |
 | Combined compiler, ordinary release `79da8cfcb9` | 42,475,294,986,279 | 51,994,881,711,945 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
-| Combined compiler with profile feedback and ThinLTO `7f35408e04` | **38,501,193,941,503** | **48,514,800,750,808** |
+| Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
+| Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | **37,276,464,452,382** | **45,924,469,353,207** |
 
-At `7f35408e04`, with the same tuning on both compilers, the source changes saved **4,097,881,845,109 instructions (9.62%)**. In ordinary releases they saved **3,932,052,876,233 (8.21%)**. Tuning the combined compiler saved 5,476,283,693,780 (12.45%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
+With the same tuning on the stock compiler and `79da8cfcb9`, the source changes saved **5,322,611,334,230 instructions (12.49%)**. In ordinary releases they saved **5,434,235,525,237 (11.34%)**. Tuning the combined compiler saved 5,198,830,533,897 (12.24%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
-I checked all 18,477 jobs in the tuned run at `7f35408e04`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The build log contained no warnings or errors. The ordinary and tuned combined builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. The tuned stage 2 compiler passed all 5,398 tests.
+I checked all 18,477 jobs in both runs at `79da8cfcb9`. All 8,797 Mathlib modules and 430 dependency modules built once with the expected compiler. The build logs contained no warnings or errors. The ordinary and tuned builds produced identical C, IR, IR signature and `.ilean` hashes for all 8,797 Mathlib modules. The previous tuned compiler at `7f35408e04` passed all 5,398 tests. **The 37.28T build is a measurement with a known timeout regression.** At `79da8cfcb9`, 5,419 of 5,422 tests passed, including runtime verification. Three heartbeat-sensitive tests failed. See the diagnosis and follow-up below.
 
 ## Measurement
 
@@ -35,7 +36,7 @@ First build Lean with `make -j$(nproc) -C build/release`. In a separate clean ch
 
 All 1,506 module traces under `lib/lean/Lean/` in the control name the original stage 1 as their compiler. All 1,507 in the modified build name the modified stage 1 snapshot. The snapshot was built with the final changes before commit `71171a571b`, so its version reports the parent `122e3be3bf`. I compared the object files for `EmitC`, `CoalesceRC` and `ExclusiveArray` and the installed `lean.h` with the stage 1 build after the commit. All four matched byte for byte. The modified self-hosted Lean and Lake both report `71171a571b`.
 
-Run the following in the new worktree's `mathlib4` directory with `LEAN_SYSROOT` pointing at the self-hosted `build/release/stage1`. The grouped counters include all child processes. Compare the `instructions:u` line with the 40T target.
+Run the following in the new worktree's `mathlib4` directory with `LEAN_SYSROOT` pointing at the self-hosted `build/release/stage1`. The grouped counters include all child processes. Compare the `instructions:u` line with the target.
 
 ```bash
 export LEAN_SYSROOT
@@ -499,3 +500,29 @@ The profile-guided stage 2 build at the same commit used the same stage 1 snapsh
 ### Matched control for the next experiments
 
 I combined direct local IO payloads, changed-slot tail calls, expression application allocation and projection specialization on top of `79da8cfcb9`. The stage 1 snapshot uses `341dfeda33` plus the two compiler patches now in `79b7830227` and `ffa251bfe3`. This excludes the interpreter join layout change. The ordinary self-hosted compiler took 487,229,634,053 and 487,136,804,855 instructions for 96 modules. The mean is 1.36% below the ordinary `79da8cfcb9` build. All 96 `.ilean` files matched, and seven C files differed.
+
+### Full tuned build at `79da8cfcb9`
+
+The fresh build started with zero `.olean` files. It used **37,276,464,452,382 user instructions**, saving 1,224,729,489,121 (3.18%) over the previous tuned compiler. The grouped `perf stat` counter including kernel work recorded 45,924,469,353,207 instructions. All 8,797 Mathlib `.ilean` hashes also matched the prior tuned build. The ordinary and tuned stage 2 builds both used the compiler snapshot from the same stage 1 build. Neither includes the later direct IO, expression application or projection changes.
+
+### Reject the cross-module success worker
+
+The ordinary 96-module counts rose to 487,297,538,216 and 487,264,839,330 from the matched control above. On 384 modules the total rose from 1,768,876,515,941 to 1,769,155,383,803 (+0.016%). Both sample sizes produced identical C and `.ilean` files. This extension to the local success worker did not earn its cost. I kept the local version.
+
+### Dispatch a comparison together with its branch · `84002a847a`
+
+The interpreter sample contained 602 beginnings of a sequence with a machine-word equality check. All 602 were immediately followed by a branch. Store the result, then execute a following scalar branch using its actual operand. This also handles a branch on a different slot and a later use of the comparison result.
+
+The two 96-module totals fell to 505,001,450,107 and 504,953,385,566 from the interpreter join layout trial (−0.064%). On 384 modules the count fell from 1,831,361,861,283 to 1,829,604,717,300 (−0.096%). All 83 selected tests passed. All C and `.ilean` files matched on both samples.
+
+### Array ownership at joins · `950c6b7539`
+
+The C for `PersistentHashMap.insertAux` made a shared array exclusive, transferred ownership of an entry while clearing its slot, then checked the array's reference count again when writing the replacement. The last write occurred in a join reached by every branch. The emitter now intersects the facts about captured arrays at incoming jumps. A borrowed call that can retain the array invalidates the fact even if only one branch makes the call.
+
+All 110 selected tests passed. Against the matched control for the next experiments, the two 96-module counts fell to 486,760,536,913 and 486,739,049,699 (−0.089%). On 384 modules the count fell from 1,768,876,515,941 to 1,768,605,049,791 (−0.015%). All `.ilean` files matched. Two C files differed in the smaller sample and six in the larger one.
+
+### Heartbeat regressions in the full suite
+
+The tuned `79da8cfcb9` build passed 5,419 tests including `verif`. The three failures were reproducible. In `elab/3554.lean`, recursion depth ran out before a 100-heartbeat budget. At 50, the timeout and the separate recursion-depth test behaved as expected on six builds. I adjusted only the timeout test in `3a6202d3f7`. The ordinary stage 2 run passed all 11 heartbeat tests selected for that check.
+
+Both Verso custom renderer tests exposed a different problem. A renderer that checked its budget 100 million times reached its final return. A smaller loop of 4,096 calls to `Core.checkSystem` consumed a total of one heartbeat on both ordinary and tuned stage 2. The C for the success path now returns a static object, so checks alone no longer allocate. I am testing a combined read and increment when a heartbeat budget is active. The renderer tests and their budgets remain unchanged. The full 37.28T measurement predates this fix.

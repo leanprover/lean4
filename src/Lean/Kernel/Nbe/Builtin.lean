@@ -85,8 +85,9 @@ def capture (e : Expr) (ls : Slots) : Slot :=
   | .bvar i => (lookup ls i).getD (.node e [])
   | _ =>
     let k := e.looseBVarRange
-    -- Avoid building the temporary array used by take when all slots are captured.
-    .node e (if k > 3 && k ≥ ls.length then ls else ls.take k)
+    -- Bound the work per argument of a wide matcher. Share long prefixes and
+    -- avoid copying the entire list when a short prefix already covers it.
+    .node e (if k > 16 || (k > 3 && (ls.drop k).isEmpty) then ls else ls.take k)
 
 -- The spine immediately consumes these nodes. Taking a fresh prefix of the
 -- substitution at every binder and application is quadratic in the arity.
@@ -111,7 +112,8 @@ def uses : Nat → Expr → UInt64
     | _ => ~~~0
 
 @[inline] def live (e : Expr) (mask : UInt64) (i : Nat) : Bool :=
-  if i < 64 then (mask >>> i.toUInt64) &&& 1 != 0 else e.hasLooseBVar i
+  -- Beyond the mask, avoid traversing the expression once per binding.
+  if i < 64 then (mask >>> i.toUInt64) &&& 1 != 0 else i < e.looseBVarRange
 
 -- Record array offsets once so large environments need only the live writes.
 def liveVars (e : Expr) (mask : UInt64) (n i : Nat) : Slots → List (Nat × Slot)

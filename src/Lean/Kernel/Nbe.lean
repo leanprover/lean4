@@ -174,10 +174,12 @@ def gather (pending : Array Closure) (args : Args) : Array Closure :=
   | .bvar .. =>
     let x := close e locals
     if delayArg fn e x then (true, .shared key x) else (false, x)
-  | .app .. | .letE .. | .proj .. =>
-    let captured := if e.hasLooseBVars then trim e locals else #[]
-    (true, .thunk key e captured)
+  | .app .. | .letE .. | .proj .. => (true, .thunk key e (trim e locals))
   | _ => (false, close e locals)
+
+-- Falling back to `enter` partway through a wide matcher bypasses the code
+-- table for its head. Leave room for hundreds of minor premises per block.
+def blockSize := 512
 
 -- Carry the pending spine through delta and beta steps. A transfer to
 -- another expression consumes one eval step in addition to its extra cost.
@@ -191,7 +193,7 @@ def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
     | none =>
       let (fresh, x) := capture (some f) a locals next
       if fresh then
-        if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
+        if limit - n ≥ blockSize then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
         match n with
         | 0 => ⟨0, next, .stuck, table, h⟩
         | n+1 => dispatchSpine ctx table f locals (pending.push x) args n (next+1) (Nat.le_of_succ_le h)
@@ -199,7 +201,7 @@ def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
   | .letE _ _ v b _ =>
     let (fresh, x) := capture none v locals next
     if fresh then
-      if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
+      if limit - n ≥ blockSize then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
       match n with
       | 0 => ⟨0, next, .stuck, table, h⟩
       | n+1 => dispatchSpine ctx table b (extend locals x) pending args n (next+1) (Nat.le_of_succ_le h)
@@ -212,7 +214,7 @@ def dispatchSpine (ctx : @& Context) (table : Table ctx) {limit : Nat}
       | x :: xs => dispatchSpine ctx table b (extend locals x) pending xs n next h
   | .mdata _ b => dispatchSpine ctx table b locals pending args n next h
   | _ =>
-    if limit - n ≥ 16 then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
+    if limit - n ≥ blockSize then ⟨n, next, enter ctx e locals (spill pending args), table, h⟩ else
     let (t, table) := head ctx table e locals pending args
     match t with
     | .stop cost a => ⟨n - cost, next, a, table, Nat.le_trans (Nat.sub_le ..) h⟩
@@ -450,7 +452,7 @@ def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
   match Light.route e with
   | .whnf => pure .undef
   | .light =>
-    match evalBoolLight env e Light.fuel maxBytes.toNat with
+    match evalBoolLight env e (Light.budget e) maxBytes.toNat with
     | .undef => full
     | r => pure r
   | .full =>

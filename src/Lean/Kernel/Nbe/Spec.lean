@@ -33,7 +33,7 @@ rules without instantiating their universe parameters.
 We argue by induction on fuel. If `eval` succeeds, the original expression
 applied to the pending arguments is definitionally equal to a term represented
 by the result. For `.ctor c fs`, this means an application of `c` whose fields
-translate to `fs`. Its type determines the omitted parameters and universes.
+are represented by `fs`. Its type determines the omitted parameters and universes.
 `.quot` records the representative of a `Quot.mk` application. Literals
 represent themselves. `.type` records an arrow or an applied inductive type.
 `observe` accepts only `Bool.true` and `Bool.false`. Bounds on recursion
@@ -57,6 +57,14 @@ inductive type of the major premise. `canReduceRec` checks its declaration
 to ensure it lives outside `Prop` at every universe instantiation or admits
 structure η. In the η case the kernel can expand the major premise using
 projections, each definitionally equal to the field we use.
+
+For a theorem applied to all its arguments, the result type can already
+identify the constructor. For example, `Range.forIn'` uses a theorem of
+type `PSigma` to pass two proofs to the next iteration. If the result type
+is a structure with η, the theorem application is definitionally equal to
+the constructor applied to its projections. We can use `.stuck` for each
+projection because evaluating `.stuck` always fails and no reduction rule
+matches it. This suffices when the recursor ignores the fields.
 
 Literal reductions follow `reduce_nat` and `reduce_proj_core` in `kernel/type_checker.cpp`.
 Field zero of a string literal is its UTF-8 byte array. Field zero of a byte
@@ -401,6 +409,16 @@ def recursor (env : Decls) (eval : Eval) (r : RecursorVal) (args : List Term) :
   let (ctor, fields) ← unpack ind (← eval major [])
   branch eval r args ctor fields
 
+def proofConstructor? (env : Decls) (type : Expr) (numArgs : Nat) : Option ConstructorVal := do
+  guard (type.getNumHeadForalls == numArgs)
+  let result := type.getForallBody
+  let .const name _ := result.getAppFn | none
+  let some (.inductInfo ind) := env.find? name | none
+  guard (ind.hasEta && result.getAppNumArgs == ind.numParams)
+  let [ctor] := ind.ctors | none
+  let some (.ctorInfo c) := env.find? ctor | none
+  return c
+
 def constant (env : Decls) (limit : Nat) (eval : Eval) (n : Name) (arity : Nat)
     (args : List Term) : Option Value := do
   if let some op := primitive? env limit n arity then return ← op eval args
@@ -410,6 +428,9 @@ def constant (env : Decls) (limit : Nat) (eval : Eval) (n : Name) (arity : Nat)
   | .defnInfo d =>
     guard (d.safety == .safe)
     eval (term d.value) args
+  | .thmInfo t =>
+    let c ← proofConstructor? env t.type args.length
+    return .ctor c.name (List.replicate c.numFields .stuck)
   | .ctorInfo c =>
     guard (args.length == c.numParams + c.numFields)
     return .ctor n (args.drop c.numParams)

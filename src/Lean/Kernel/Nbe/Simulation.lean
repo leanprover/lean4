@@ -1051,6 +1051,8 @@ theorem local_trim {i : Nat} {e : Expr} (h : local? (trim e ρ) i = some c) :
   unfold trim at h
   dsimp only at h
   split at h
+  · simp [local?_eq] at h
+  split at h
   · simp only [local?_eq, Array.size_extract, Nat.min_self] at h ⊢
     split at h
     · rw [ite_eq_left (by omega), Array.getElem?_eq_getElem (by omega)]
@@ -1069,9 +1071,7 @@ theorem Locals.close (h : Locals w ρ σ) (e : Expr) :
     cases hi : local? ρ i with
     | some c => simpa [Spec.read] using h.bound i c hi
     | none => exact .expr h.closed h.bound
-  · split
-    · exact .expr h.closed fun i c hi => h.bound i c (local_trim hi)
-    · exact .expr h.closed (by simp [local?_eq])
+  · exact .expr h.closed fun i c hi => h.bound i c (local_trim hi)
 
 theorem sim_beta (e : Expr) (locals : Locals w ρ σ) (args : ArgsRel w cs ts) :
     Sim ctx w (beta e ρ cs) (call ctx (Spec.read e 0 σ) ts) := by

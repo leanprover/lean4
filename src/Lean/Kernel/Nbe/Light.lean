@@ -38,10 +38,17 @@ def isSmallNatLit (e : @& Expr) : Bool :=
 -- Bound the cost of a failed attempt independently of the full evaluator.
 def fuel := 256
 
+-- An implication can finish as soon as its premise reduces to false.
+-- Leave room for several comparisons, including fixed-width arithmetic.
+def budget : Expr → Nat
+  | .app _ inst => if inst.isAppOfArity ``forall_prop_decidable 4 then 2048 else fuel
+  | _ => fuel
+
 -- Only delegate comparisons to whnf when both operands are already
 -- literals. A comparison against a named constant can require full NbE.
 def route (e : @& Expr) : Route := Id.run do
   let .app (.app (.const ``Decidable.decide []) _) inst := e | return .full
+  if inst.isAppOfArity ``forall_prop_decidable 4 then return .light
   let inst := match inst with
     | .app (.app (.const ``instDecidableNot []) _) d => d
     | i => i
@@ -57,6 +64,25 @@ def route (e : @& Expr) : Route := Id.run do
     else .full
   | _ => .full
 
+-- Word conversions use small powers of two for their moduli.
+def smallPow : Args → Bool
+  | [.mk x _, .mk y _] =>
+    match x, y with
+    | .app (.app _ (.lit (.natVal 2))) _, .app (.app _ (.lit (.natVal k))) _ =>
+      k ≤ 64 && isSmallNatLit x && isSmallNatLit y
+    | _, _ => false
+  | _ => false
+
+def byte (ctx : Context) (args : Args) (slow : Args → Action) : Action :=
+  match args with
+  | [.mk (.app (.const ``UInt8.ofNat []) x) ls] =>
+    if ByteData.byte ctx (.app (.const ``UInt8.toNat 0) (.app (.const ``UInt8.ofNat 0) (.hole 3))) then
+      .force (close x ls) fun
+        | .nat n => numeral ctx (n.val % 256)
+        | _ => .stuck
+    else slow args
+  | _ => slow args
+
 -- Traverse a short spine without allocating actions for individual binders.
 def enter (ctx : Context) : Nat → Expr → Array Closure → Args → Action
   | 0, e, locals, args => .eval (.mk e locals) args
@@ -71,8 +97,10 @@ def enter (ctx : Context) : Nat → Expr → Array Closure → Args → Action
     | .mdata _ b => enter ctx n b locals args
     | .const name us =>
       -- Leave transports and potentially large intermediates to the sharing evaluator.
-      if name == ``Eq.rec || name == ``Nat.pow || name == ``Nat.shiftLeft then .stuck
-      else ordinaryWith false ctx name us.length args
+      if name == ``Eq.rec || name == ``Nat.shiftLeft || (name == ``Nat.pow && !smallPow args) then .stuck
+      else if name == ``UInt8.toNat && us.isEmpty then
+        byte ctx args (ordinaryWith false ctx name us.length)
+      else ordinaryWith (name == ``Nat.pow) ctx name us.length args
     | _ => Machine.enter ctx e locals args
 
 def eval (ctx : Context) : Nat → Action → Option (Value × Nat)

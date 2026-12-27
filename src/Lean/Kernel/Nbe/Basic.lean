@@ -450,16 +450,18 @@ decreasing_by all_goals first | exact Nat.lt_succ_self _ | exact Nat.lt_succ_of_
 @[inline] def bindingKey (i : Nat) (e : Expr) (locals : Array Closure) : Key :=
   withBindingKey i e locals id
 
--- Keep the innermost binders in their original order. Share the array
--- when copying it would release only a few references.
+-- Capturing the branches of a large match can copy a quadratic number of
+-- bindings. Share the array unless a short suffix releases several references.
 @[inline] def trim (e : Expr) (locals : Array Closure) : Array Closure :=
   let n := e.looseBVarRange
-  if n + 3 < locals.size then locals.extract (locals.size - n) locals.size else locals
+  if n == 0 then #[]
+  else if n + 3 < locals.size ∧ n ≤ 16 then locals.extract (locals.size - n) locals.size
+  else locals
 
 @[inline] def close (e : Expr) (locals : Array Closure) : Closure :=
   match e with
   | .bvar i => (local? locals i).getD (.mk e locals)
-  | _ => if e.hasLooseBVars then .mk e (trim e locals) else .mk e #[]
+  | _ => .mk e (trim e locals)
 
 @[inline] def bool (b : Bool) : Action :=
   .done (.ctor (if b then ``Bool.true else ``Bool.false) [])

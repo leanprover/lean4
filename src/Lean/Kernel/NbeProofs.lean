@@ -367,8 +367,7 @@ theorem capture_eq (fn : Option Expr) (e : Expr) (locals : Array Closure) (key :
     capture fn e locals key =
       if delayArg fn e (close e locals) then (true, .shared key (close e locals))
       else (false, close e locals) := by
-  cases fn <;> cases e <;> try rfl
-  all_goals simp only [capture, close]; split <;> rfl
+  cases fn <;> cases e <;> rfl
 
 theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
     (e : Expr) (locals pending : Array Closure) (args : Args) (n : Nat) (h : n ≤ limit)

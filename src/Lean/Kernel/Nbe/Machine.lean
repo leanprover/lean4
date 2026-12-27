@@ -57,6 +57,9 @@ namespace Lean.Kernel.Nbe.Machine
         match Formula.compile? ctx d.value with
         | some plan => return plan.run ctx d.value args
         | none => return .eval (.mk d.value #[]) args
+    | .thmInfo t =>
+      let some c := Spec.proofConstructor? ctx.env t.type args.length | return .stuck
+      return .done (.ctor c.name (List.replicate c.numFields (.mk (.sort .zero) #[])))
     | .ctorInfo c =>
       if args.length != c.numParams + c.numFields then return .stuck
       return .done (.ctor n (args.drop c.numParams))

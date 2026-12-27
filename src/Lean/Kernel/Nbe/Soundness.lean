@@ -53,6 +53,7 @@ import all Lean.Kernel.Nbe.MergeProofs
 import all Lean.Kernel.Nbe.SortProofs
 import all Lean.Kernel.Nbe.SearchProofs
 import all Lean.Kernel.Nbe.WordProofs
+import all Lean.Kernel.Nbe.ScalarProofs
 
 /-!
 Every definite answer from the sharing evaluators is reproduced by direct substitution
@@ -101,6 +102,19 @@ theorem sim_ordinaryWith (specialize : Bool) (name : Name) (arity : Nat) (args :
       | none => exact .call (.term w d.value) args
       | some => exact FormulaProof.sim_formula hp args
     | some => exact sim_builtin he args
+  case thmInfo t =>
+    simp only [args.length]
+    split <;> try exact .stuck
+    rename_i c hc
+    simp only [hc]
+    apply Sim.pure
+    apply ValRel.ctor
+    generalize c.numFields = n
+    induction n with
+    | zero => exact .nil
+    | succ n ih =>
+      simp only [List.replicate_succ]
+      exact .cons (.term w (.sort .zero)) ih
   case ctorInfo c =>
     split <;> try exact .stuck
     rename_i h
@@ -355,6 +369,28 @@ theorem sim_enter (hw : w.ctx = ctx) (e : Expr) (locals : Locals w ρ σ) (args 
       exact .applyClosure rel (args.ext g)
   all_goals exact .stuck
 
+theorem sim_light_byte {slow : Args → Action} (args : ArgsRel w cs ts)
+    (fallback : Sim ctx w (slow cs) (call ctx (.const ``UInt8.toNat 0) ts)) :
+    Sim ctx w (Light.byte ctx cs slow) (call ctx (.const ``UInt8.toNat 0) ts) := by
+  unfold Light.byte
+  split <;> try exact fallback
+  rename_i x ls
+  split <;> try exact fallback
+  rename_i h
+  cases args with
+  | cons hx tail =>
+    cases tail
+    cases hx with
+    | expr cl bound =>
+      have arg := (Locals.mk cl bound).close x
+      refine .force arg ?_
+      intro u v b _ hv he
+      cases hv <;> try exact .stuck
+      simp only [numeral]
+      split <;> try exact .stuck
+      have val := NumericProof.byte_ok (ctx := ctx) (σ := fun _ => _) (fun _ => arg.closed) he h
+      exact .done .nat val.unapp
+
 theorem sim_light_enter (hw : w.ctx = ctx) (n : Nat) (e : Expr) (locals : Locals w ρ σ)
     (args : ArgsRel w cs ts) :
     Sim ctx w (Light.enter ctx n e ρ cs) (call ctx (Spec.read e 0 σ) ts) := by
@@ -382,7 +418,12 @@ theorem sim_light_enter (hw : w.ctx = ctx) (n : Nat) (e : Expr) (locals : Locals
       simp only [Light.enter, Spec.read]
       split
       · exact .stuck
-      · exact .step (sim_ordinaryWith false name us.length args)
+      · split
+        · rename_i h
+          simp at h
+          obtain ⟨rfl,rfl⟩ := h
+          exact sim_light_byte args (.step (sim_ordinaryWith false _ _ args))
+        · exact .step (sim_ordinaryWith _ name us.length args)
 
 -- No bindings are allocated, so all forces run in the same world.
 theorem simulate_light (hw : w.ctx = ctx) {a : Action} {j : Job} {left : Nat}
@@ -650,7 +691,7 @@ theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {fu
   unfold evalDecision at h
   cases he : Light.route e <;> rw [he] at h
   · exact False.elim (hr h.symm)
-  · cases hl : evalBoolLight env e Light.fuel max.toNat <;> rw [hl] at h
+  · cases hl : evalBoolLight env e (Light.budget e) max.toNat <;> rw [hl] at h
     · exact evalBoolLight_sound (hl.trans h) hr
     · exact evalBoolLight_sound (hl.trans h) hr
     · exact hf _ h hr

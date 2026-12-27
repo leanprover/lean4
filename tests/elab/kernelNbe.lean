@@ -1,4 +1,5 @@
 module
+import all Init.Data.Range.Basic
 import Std.Data.ExtTreeSet
 import Std.Data.ExtTreeMap
 import Lean
@@ -72,6 +73,12 @@ noncomputable def pairCases := PSigma.rec (motive := fun _ => Bool) (fun x y => 
 set_option linter.defProp false in
 def pairOfProofs : PSigma (fun _ : True => True) := ⟨trivial, trivial⟩
 noncomputable def proofCases := PSigma.rec (motive := fun _ => Bool) (fun _ _ => true) pairOfProofs
+-- Range.forIn' packages the proofs for the next iteration in a theorem of this form.
+theorem proofPair (i : Nat) : PSigma (fun _ : i = i => True) := ⟨rfl, trivial⟩
+noncomputable def theoremCases :=
+  PSigma.rec (motive := fun _ => Bool) (fun _ _ => false) (proofPair 1)
+def rangeLoop := Id.run (Std.Legacy.Range.forIn' (m := Id) ⟨0, 3, 1, by decide⟩ 0
+  (fun i _ n => .yield (n + i))) == 3
 def natCases := Nat.rec (motive := fun _ => Bool) false (fun _ x => !x) 5
 def listCases := ([1, 2, 3].map (· + 1)).sum == 9
 def decision := decide (∀ n < 4, n + 1 ≤ 4)
@@ -151,7 +158,7 @@ run_meta do
     checkSmall (mkConst n) .true
   checkSmall (mkApp (mkConst ``sharedLet) (mkNatLit 6)) .true
   for n in [``Bool.false, ``logicalFalse, ``rejected, ``bitOps, ``stringEq, ``quotNo, ``mapNo,
-      ``appliedTransport] do
+      ``appliedTransport, ``theoremCases] do
     checkSmall (mkConst n) .false
   for e in [mkConst ``unknownBool, mkConst ``unknownQuot, mkConst ``quotUnknown,
       mkConst ``badNat, mkConst ``badTag, mkConst ``badField, mkConst ``badString, mkConst ``badBytes,
@@ -182,6 +189,7 @@ run_meta do
     unless Kernel.Nbe.evalBool kenv (mkConst ``decision) (fuel := fuel) == .undef do
       throwError "expected to run out of fuel at {fuel}"
   check (mkConst ``separate) .false
+  check (mkConst ``rangeLoop) .true
   check (mkConst ``polyCancel) .true
   check (mkConst ``polyValid) .true
   for n in [``sharedDiv, ``sharedLog, ``sharedSet] do

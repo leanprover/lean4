@@ -332,10 +332,34 @@ run_meta do
   unless r == .true && used < 1000 do
     throwError "expected a lazy reduction of an ignored argument, got {r} in {used} allocations"
 
+-- Captured variables on both sides of the liveness mask retain their indices.
+run_meta do
+  let slots := (List.range 96).map fun i => Builtin.Slot.fixed (.mk (mkRawNatLit i) #[])
+  for i in [3, 15, 16, 63, 64, 80] do
+    let e := mkApp2 (mkConst ``Nat.beq) (mkBVar i) (mkBVar 1)
+    let .mk _ ls := (Builtin.lower (Builtin.capture e slots)).build #[] []
+      | throwError "expected a closure"
+    for j in [1, i] do
+      let some (.mk (.lit (.natVal n)) _) := local? ls j | throwError "lost variable {j}"
+      unless n == j do throwError "expected variable {j}, got {n}"
+
+-- A large matcher must still reach the code table after capturing its arguments.
+def wide (x : Nat) (_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ : Nat) (y : Nat) : Bool := x == y
+
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let arg := mkApp (mkConst ``Nat.succ) (mkRawNatLit 0)
+  let e := mkAppN (mkConst ``wide) (Array.replicate 17 arg)
+  let b := Fast.dispatch ctx (Fast.emptyTable ctx) e #[] [] 100 1 (Nat.le_refl 100)
+  unless b.table.any (fun entry => match entry with
+      | .entry n .. => n == ``wide
+      | .empty => false) do
+    throwError "expected the wide application to cache its head"
+
 -- Cross the dispatch boundary with both delayed and forwarded arguments.
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
-  for arity in [2, 3, 4, 5, 6, 8, 15, 16, 17, 33, 65] do
+  for arity in [2, 3, 4, 5, 6, 8, 15, 16, 17, 33, 65, 256, 511, 512, 513, 800] do
     let mut body := mkApp2 (mkConst ``Nat.beq) (mkBVar (arity-1)) (mkBVar 0)
     for _ in [:arity] do body := mkLambda `x .default (mkConst ``Nat) body
     for i in [:arity] do
@@ -343,15 +367,16 @@ run_meta do
         mkApp (mkConst ``Nat.succ) (mkRawNatLit (if i+1 == arity then 7 else i)))
     body := mkLet `a (mkConst ``Nat) (mkApp (mkConst ``Nat.succ) (mkRawNatLit 2)) body
     let a := Action.eval (.mk body #[]) []
-    let some (_, left, expected) := Machine.eval ctx 128 a ⟨#[], 1⟩
+    let budget := arity + 128
+    let some (_, left, expected) := Machine.eval ctx budget a ⟨#[], 1⟩
       | throwError "reference failed on {arity} arguments"
-    for fuel in [0, 1, 127-left, 128-left, 129-left, 2^80] do
+    for fuel in [0, 1, budget-left-1, budget-left, budget-left+1, 2^80] do
       let r := Fast.execute (m := Id) ctx (fun _ => true) 0 fuel fuel a .nil #[] (Fast.emptyTable ctx) 1
-      if fuel < 128-left then
+      if fuel < budget-left then
         unless r.isNone do throwError "expected exhaustion on {arity} arguments"
       else
         let some (.ctor ``Bool.false [], m, heap) := r | throwError "bad arguments at {arity}"
-        unless m + (128-left) == fuel && heap.next == expected.next do
+        unless m + (budget-left) == fuel && heap.next == expected.next do
           throwError "incorrect binding count at {arity}"
 
 def subtractThree (a b c : Nat) := (a - b) - c

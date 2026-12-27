@@ -161,6 +161,18 @@ def inferProjType (structName : Name) (idx : Nat) (e : Expr): MetaM Expr := do
     unless structVal.hasProjections do
       failed ()
     let structTypeArgs := structType.getAppArgs
+    -- When the constructor telescope is explicit, only the selected domain needs
+    -- universe substitution and instantiation with parameters and earlier projections.
+    let numParams := structVal.numParams
+    if let .forallE _ d _ _ := ctorVal.type.getForallBodyMaxDepth (numParams + idx) then
+      if structTypeArgs.size >= numParams && ctorVal.levelParams.length == structLvls.length then
+        let d := d.instantiateLevelParams ctorVal.levelParams structLvls
+        if !d.hasLooseBVars then return d.consumeTypeAnnotations
+        let mut args := structTypeArgs.extract 0 numParams
+        for i in [:idx] do
+          args := args.push (mkProj structName i e)
+        return (d.instantiateBetaRevRange 0 args.size args).consumeTypeAnnotations
+    -- Reduction can expose more binders.
     let mut ctorType ← inferAppType (mkConst ctorVal.name structLvls) structTypeArgs[*...<structVal.numParams]
     for i in *...idx do
       ctorType ← whnf ctorType

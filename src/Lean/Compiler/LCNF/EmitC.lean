@@ -815,6 +815,38 @@ where
     | .erased => false
 
 
+structure FieldTransfer where
+  parent : FVarId
+  fields : Array (LetDecl .impure × Nat × Bool)
+  numObjs? : Option Nat
+  rest : Code .impure
+
+/--
+Match a prefix of distinct object fields acquired just before releasing their parent.
+The field index check ensures each slot transfers its reference at most once.
+-/
+partial def fieldTransfer? (d : LetDecl .impure) (k : Code .impure) : Option FieldTransfer := do
+  let .oproj 0 parent := d.value | none
+  go parent #[] d k
+where
+  go (parent : FVarId) (fields : Array (LetDecl .impure × Nat × Bool))
+      (d : LetDecl .impure) (k : Code .impure) : Option FieldTransfer := do
+    let .inc y n check false k := k | none
+    guard (y == d.fvarId)
+    let fields := fields.push (d, n, check)
+    match k with
+    | .let next k =>
+      let .oproj i src := next.value | none
+      guard (src == parent && i == fields.size)
+      go parent fields next k
+    | .dec x 1 false false numObjs? rest =>
+      guard (x == parent)
+      -- Limit unrolling of unused fields. For unknown layouts, only add a
+      -- dynamic size check when it can eliminate multiple pairs of RC operations.
+      if let some n := numObjs? then guard (n ≤ fields.size + 4) else guard (fields.size > 1)
+      return { parent, fields, numObjs?, rest }
+    | _ => none
+
 mutual
 
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
@@ -826,22 +858,26 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
     else if let some (ref, i, field, rest) := refField? decl k then
       emit field; emit " = "; emitCApp2 "lean_st_ref_get_field" ref i; emitLn ";"
       emitBasicBlock rest
+    else if let some t := fieldTransfer? decl k then
+      for (field, _, _) in t.fields do emitLetDecl field
+      emit "if ("; emitCApp1 "lean_is_exclusive" t.parent
+      if t.numObjs?.isNone then
+        emit " && "; emitCApp1 "lean_ctor_num_objs" t.parent; emit " == "; emit t.fields.size
+      emitLn ")"
+      withEmitBlock do
+        for (field, n, check) in t.fields do
+          if n > 1 then emitInc field.fvarId (n - 1) check
+        if let some numObjs := t.numObjs? then
+          for i in t.fields.size...numObjs do
+            emit "lean_dec("; emitCApp2 "lean_ctor_get" t.parent i; emitLn ");"
+        emitCApp1 "lean_free_ctor" t.parent; emitLn ";"
+      emitLn "else"
+      withEmitBlock do
+        for (field, n, check) in t.fields do emitInc field.fvarId n check
+        emitDec t.parent 1 false none
+      emitBasicBlock t.rest
     else
       emitLetDecl decl
-      -- The sole field of an exclusive constructor can take over the parent's
-      -- reference. On the shared path, acquire the field before dropping the parent.
-      if let .oproj 0 x := decl.value then
-        if let .inc y n check false (.dec z 1 false false (some 1) rest) := k then
-          if x == z && y == decl.fvarId then
-            emit "if ("; emitCApp1 "lean_is_exclusive" x; emitLn ")"
-            withEmitBlock do
-              if n > 1 then emitInc y (n - 1) check
-              emitCApp1 "lean_free_ctor" x; emitLn ";"
-            emitLn "else"
-            withEmitBlock do
-              emitInc y n check
-              emitDec x 1 false none
-            return ← emitBasicBlock rest
       emitBasicBlock k
   | .inc fvarId n check persistent k =>
     unless persistent do emitInc fvarId n check

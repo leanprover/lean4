@@ -6,17 +6,16 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**The seven changes reduced the clean stage 2 build from 47.910T to 46.899T user-space instructions.** That saves 1,010,507,282,206 instructions (2.11%) compared with an unmodified self-hosted compiler. The 40T target is still 6.899T away and requires a further 14.71% reduction. The 35T stretch target needs another 11.899T.
+The goal is to build Mathlib from scratch in fewer than **40 trillion user-space instructions**. I measure the complete Lake build with `perf` and a self-hosted Lean compiler. The latest candidate is `7f35408e04`. Its full ordinary release and profile-guided comparisons are pending.
 
-| Clean build | User instructions | Total instructions | Elapsed seconds |
-| --- | ---: | ---: | ---: |
-| Original baseline `9268a9d916` | 47,871,760,498,664 | 55,652,091,444,652 | 727.347 |
-| Unmodified stage 2 `9268a9d916` | 47,909,530,511,516 | 58,772,464,823,678 | 786.471 |
-| Modified stage 2 `71171a571b` | 46,899,023,229,310 | 58,333,083,213,755 | 824.135 |
+| Clean build | User instructions | Total instructions |
+| --- | ---: | ---: |
+| Original baseline `9268a9d916` | 47,871,760,498,664 | 55,652,091,444,652 |
+| Unmodified stage 2 `9268a9d916` | 47,909,530,511,516 | 58,772,464,823,678 |
+| First seven optimizations `71171a571b` | 46,899,023,229,310 | 58,333,083,213,755 |
+| Seven plus small-result inlining, rejected | 46,948,348,309,766 | 60,011,012,725,101 |
 
-The stage 2 comparison agrees with the 2.06% reduction on the 96-module replay. Total instructions fell by 0.75% even though the kernel portion rose from 10.863T to 11.434T. The modified run took 37.7 seconds longer (4.79%). These are single runs on a shared machine, so the measurements establish no wall-clock speedup.
-
-Against the original baseline measured about ten hours earlier, the modified compiler used 972,737,269,354 fewer user instructions (2.03%) and 4.82% more total instructions. Both stage 2 runs had substantially more kernel work than the original run. All comparisons keep the same Lean base and downstream revision.
+The first seven changes saved 1,010,507,282,206 instructions (2.11%) relative to the self-hosted control. The 96-module replay predicted a 2.06% reduction. Total instructions include kernel work and overlap the user-space count.
 
 ## Measurement
 
@@ -151,14 +150,80 @@ Removing the intermediate increment exposed a problem with the first reference o
 
 One million iterations reading both a nested number and a nested byte fell from 88,190,902 to 54,212,981 user-space instructions (−38.5%). The simple local field benchmark stayed at 41.3 million. All 104 focused tests passed, along with assertion-enabled builds of the six new native tests and 20 extra runs of the concurrent reference test.
 
-## Verification
+## Verification of the first seven changes
 
 Both stage 2 builds completed 18,477 Lake jobs with no warnings or errors. I checked the build logs against all 8,796 imports of `Mathlib.lean`, the root itself and the output files. All 8,797 Mathlib modules and all 430 dependency modules built once per run. Their traces name the expected compiler and revision. The control matches the original baseline on all 8,797 Mathlib `.ilean` and generated C hashes. With the changes, all 8,797 `.ilean` hashes still match and 1,694 generated C hashes differ.
 
 Both the release and self-hosted builds completed. The final selection covered 385 tests, including the compile and compile benchmark suites, asynchronous compilation and LCNF regressions. Of these, 369 passed inside the sandbox and all 16 blocked by socket or subprocess restrictions passed on rerun with access. The self-hosted binary separately passed the six new native and interpreter tests and the six corresponding code generation tests.
 
-## Remaining opportunities
+## Returning a tag and payload separately
 
 The field-transfer optimization still allocates and frees the shell. In the final C under `Lean/`, 18,303 direct calls are immediately followed by a tag test whose first arm projects field zero and conditionally frees the shell. A stricter textual scan found 1,496 of these sites where every visible return in the callee directly builds a one-field result. For example, `Lean.Elab.Command.getRef` wraps a projected syntax object in a fresh success result.
 
-The next experiment is to pass the result tag and payload separately for suitable calls. First check all return paths in LCNF, including join points, shared results and tail calls. Many candidates cross modules, so callers need a reliable summary or a specialized entry point. The ordinary entry point must still serve indirect calls. These static counts do not establish how often the pattern runs and no savings from this idea are included in the measurements.
+A further possibility is to pass the result tag and payload separately for suitable calls. First check all return paths in LCNF, including join points, shared results and tail calls. Many candidates cross modules, so callers need a reliable summary or a specialized entry point. The ordinary entry point must still serve indirect calls. These static counts do not establish how often the pattern runs and no savings from this idea are included in the measurements.
+
+## Further experiments from 27 December
+
+The next target is a measured clean build under 40 trillion user-space instructions. I use the same module set for each replay and count the compiler and its children with `perf stat -e instructions:u`. A replay with any failed Lean process is invalid. Three Lean processes exited without producing diagnostics in the first small-inlining replay. I discarded the run and reduced the number of concurrent Lean processes from 16 to four for the comparisons. The final check still requires a fresh, complete build. All results below concern instructions.
+
+### Inline a small result before inspecting it
+
+The first experiment targets a subset of the wrapper allocations above. Immediately before a case split or projection, the simplifier can inline a saturated call ending in a constructor of the inspected type. It checks up to four straight-line bindings and honors `@[noinline]`. Normal case reduction then eliminates the wrapper. In a million calls returning and matching `Except.ok (n + 1)`, the count fell from 107,569,009 to 42,268,711 (60.7%). The release built and 116 focused tests passed.
+
+### Infer borrowed results for projection loops · `62ba33f3f6`
+
+A unary function that only follows object fields, splits on constructors and tail calls itself can return an object reachable from its input. The pass generates a second entry point for callers whose input stays live. The ordinary entry point still returns an owned value. A separate producer and consumer compiled with the prototype selected the borrowed entry point for a tag test and the ordinary one for a result returned to the caller. The existing computed-field IR trace exposes exactly this pattern in `getAppFn`.
+
+### Separate code generation experiment
+
+I built an instrumented self-hosted compiler and collected LLVM profile feedback by elaborating 14 Lean source files, with no downstream or Mathlib training input. A separate build uses this profile with ThinLTO, native CPU targeting and disabled semantic interposition. These measurements depend on the host and build settings, so I report them separately.
+
+### Why the small-inlining replay needs fresh imports
+
+The four-process control measured 542,045,100,241 and 542,089,777,865 instructions. Each inlining run failed on the same three modules, even at low concurrency. GDB identified the native call to `Lean.Meta.Sym.Arith.getArithState._redArg._boxed`. The old caller supplied three arguments. Inlining had enabled arity reduction, and the newly generated C takes just two. The interpreter crashed reading parameter three. I rejected all these mixed-artifact runs and started a clean build. The first of those modules, `Mathlib.Algebra.Order.Star.PartialIsometry`, has already built successfully with regenerated imports.
+
+### Profile feedback on the seven changes
+
+The first tuned replay measured 480,655,376,302 and 480,732,210,070 instructions, about 11.32% below the four-process release control. The same 96 modules ran with no errors. At the earlier replay-to-build ratio this still projects above 40T. The profile contained 305,425 functions. LLVM reported some exhausted value counters and dropped mismatched `main` counts in auxiliary executables. Putting these flags in `LEANC_EXTRA_CC_FLAGS` exposed them to callers of `leanc`. Commit `baf166387d` applies the private `LEAN_EXTRA_LEANC_FLAGS` setting from local commit `94a7cf0`. I checked the generated Lake flags, the wrapper script and the output of `leanc -###` for the profile-use build. The native CPU flags and profile path stay private to Lean.
+
+### Native calls and interpreted loops
+
+A direct call from interpreted IR can use the generated C entry point with the original borrow annotations when all arguments and the result use object representations. Closures continue to use boxed entry points. On a million iterations inspecting and constructing expressions this reduced instructions from 2,939,649,617 to 2,762,305,692 (6.03%). All 114 selected tests passed.
+
+I also adapted the decoded interpreter from local commit `6ea70bdd44` to this branch. It caches offsets and jump destinations, resolves calls on first execution and retains the existing interpreter for cold or oversized declarations and debug builds. On the same loop it reduced the count to 1,598,274,448. All 123 selected tests passed. Neither microbenchmark measures a full build.
+
+### Full inlining result and later tests
+
+The clean build using the seven optimizations plus small-result inlining completed all 18,477 jobs. It retired **46,948,348,309,766** user instructions, 49,325,080,456 more than the previous 46,899,023,229,310 (0.105%). All three modules that failed in the mixed replay succeeded. I checked every module trace for the expected compiler. All 8,797 Mathlib modules and 430 dependency modules built exactly once, with no errors or warnings. Against the seven-change build, all 8,797 Mathlib `.ilean` hashes matched and 479 C hashes differed.
+
+The projection loop worker reduced a million three-edge reads from 60,209,657 to 50,211,795 instructions (16.6%). The self-hosted C under `Lean/` contains 21 workers. There are 844 direct calls to workers, of which 621 use `Expr.getAppFn`. Another 217 calls to that function still require ordinary results. The release and self-hosted builds succeeded, including the producer/consumer test. The native and interpreted ownership tests passed.
+
+### Recover the constructor behind a wildcard · `0bbebe8bee`
+
+An `if let some n := x` with a wildcard fallback became an impure case with an explicit `some` and a default. The erased type no longer identified `Option`, so the emitter loaded the tag and RC insertion could treat the empty case as a possible pointer. I tested restoring the other constructor before erasure for two-constructor inductives with mixed scalar and heap representations. The generated C now branches on `lean_is_scalar`. On one million matches the count fell from 58,333,898 to 54,741,565 (6.16%). The first run passed 303 out of 304 tests. After updating the two wildcard names in the expected list trace, all 152 trace and related tests passed.
+
+### Inline owned local reference operations · `8c684b8920`
+
+An escaping snapshot needs its own reference. In that case the emitter can still inline the local read and increment. It also inlines take and put, including the null check on take and the release of any previous value on put. Multi-threaded and persistent references retain the synchronized runtime operations. One million iterations reading and modifying a reference fell from 86,211,479 to 65,274,145 instructions (24.3%). All 125 selected tests passed. I also ran the native reference tests with assertions enabled and repeated the concurrent snapshot test 20 times.
+
+### Specialize interpreter primitives · `7f35408e04`
+
+I adapted the additional primitive calls and tests from local commit `b599939dc3` and extended the decoder. Interpreted loops can now read arrays directly by natural or machine indices, and compare names and bytes without allocating boxed arguments. The opcodes distinguish a borrowed read from an owned read. Checked indexing follows the runtime panic and fallback conventions. All 126 focused tests passed.
+
+### Matched stage 2 replays
+
+Each row in the following table uses four concurrent Lean processes. The original downstream imports are valid for the first group. The second group uses imports regenerated with the small-result inliner, so the two additional LCNF optimizations can be evaluated individually. The second group includes the rejected inliner throughout. The combined compiler omits it.
+
+| Compiler change | Run 1 | Run 2 | Savings vs previous row in group |
+| --- | ---: | ---: | ---: |
+| Seven-change reference | 542,045,100,241 | 542,089,777,865 | — |
+| Direct native calls `ffe268dcee` | 541,830,443,403 | 542,002,121,872 | 0.028% |
+| Decoded interpreter `3434ff3239` | 518,690,085,926 | 518,504,762,870 | 4.30% |
+| Additional primitives | 514,947,156,897 | 515,060,977,632 | 0.69% |
+| Small-result inlining reference | 542,504,756,174 | 542,359,562,422 | — |
+| Borrowed projection loops | 540,130,656,514 | 540,735,301,379 | 0.37% |
+| Wildcard refinement | 539,531,999,230 | 539,117,326,088 | 0.21% |
+
+The decoded-interpreter measurement preceded a guard against erased operands. The primitive trial includes that guard. An alternative cache for equal but separately allocated function names took 518,700,604,671 and 518,960,552,721 instructions versus the decoded interpreter. I dropped that alternative. The small benefit of direct native calls is close to the observed variation across runs.
+
+After removing small-result inlining, the release build and all 442 compiler, interpreter and related tests passed together. These checks preceded the additional primitive change.

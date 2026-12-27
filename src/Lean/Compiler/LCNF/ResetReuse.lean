@@ -260,6 +260,22 @@ where
 
 end
 
+/-- Once type parameters have been erased, an arm that changes the result type may
+just return the original object. Require exactly its projections in field order. -/
+def reconstructsDiscr (x : FVarId) (info : CtorInfo) (code : Code .impure) : Bool := Id.run do
+  if info.size == 0 || info.usize != 0 || info.ssize != 0 then return false
+  let mut k := code
+  let mut fields : Array (Arg .impure) := #[]
+  for i in [:info.size] do
+    let .let d next := k | return false
+    let .oproj j y := d.value | return false
+    unless i == j && y == x do return false
+    fields := fields.push (.fvar d.fvarId)
+    k := next
+  let .let d next := k | return false
+  let .ctor info' args := d.value | return false
+  return info == info' && fields == args && next.isReturnOf d.fvarId
+
 /--
 This function corresponds to `R` from the paper. It searches for memory cells that could be relevant
 for reuse and then invokes `D` and `S` to attempt reuse.
@@ -274,6 +290,9 @@ partial def Code.insertResetReuse (c : Code .impure) : ReuseM (Code .impure) := 
         let alt ← alt.mapCodeM (·.insertResetReuse)
         match alt with
         | .ctorAlt info k =>
+          if !(← read).relaxedReuse && reconstructsDiscr cs.discr info k then
+            eraseCode k
+            return alt.updateCode (.return cs.discr)
           if info.isScalar || alreadyFound || borrowed then
             -- If `alreadyFound`, then we don't try to reuse memory cell to avoid
             -- double reset.

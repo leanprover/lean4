@@ -6,6 +6,7 @@ import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Compiler
 import all Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.ByteEq
 import all Lean.Kernel.Nbe.Numeric
 
 /-!
@@ -274,6 +275,12 @@ run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
   let .order .. := Fast.compile ctx ``Ord.compare 1 | throwError "expected ordering shortcut"
   let .order .. := Fast.compile ctx ``compareOn 2 | throwError "expected key comparison"
+  let lookup := fun n => if n == ``compareOn then none else ctx.env.find? n
+  let partialEnv := { ctx with env := .custom lookup 1024 1024 }
+  let .order .. := Fast.compile partialEnv ``Ord.compare 1
+    | throwError "ordinary comparison depends on compareOn"
+  if let .order .. := Fast.compile partialEnv ``compareOn 2 then
+    throwError "specialized an unavailable compareOn"
   let some _ := Order.key? ctx (.mk (mkConst ``descendingOrd) #[])
     | throwError "missed key function"
   for name in [``differentOrd, ``instOrdNat] do
@@ -949,10 +956,10 @@ run_meta do
   for name in [``instDecidableEqString, ``String.decEq] do
     let .text .. := Fast.compile ctx name 0 | throwError "expected string comparison"
     if let .text .. := Fast.compile ctx name 1 then throwError "incorrect universe arity"
-  let str := fun s => Closure.mk (.lit (.strVal s)) #[]
-  for pair in [("","a"),("π","π"),("a","ab"),("é","è")] do
-    let .stuck := Text.apply (fun _ => .stuck) [str pair.1,str pair.2]
-      | throwError "compared strings without a first-byte mismatch"
+  for (x,y) in [("","a"),("b",""),("π","π"),("a","ab"),("é","è")] do
+    let expected := if x.isEmpty || y.isEmpty then none else some (x == y)
+    unless ByteEq.compare? x y == expected do
+      throwError "incorrect byte comparison of {x} and {y}"
   for slots in [0,1,16,8192] do
     let e := mkConst ``textCheck
     let ok := evalBool ctx.env e 50000 ctx.maxBytes slots
@@ -1181,3 +1188,95 @@ run_meta do
         throwError "bad update at {i} and {j}"
 
 end UpdateTest
+
+namespace SpecializeTest
+
+def textEq (x y : String) := decide (x = y)
+def repeated (n v : Nat) :=
+  ((List.replicate n v).map fun x => x + 1).sum == n * (v + 1)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let check := fun e (b : Bool) => do
+    let expected := if b then LBool.true else LBool.false
+    unless evalBool env e 500 == expected && Machine.evalBool env e 500 == expected do
+      throwError "unexpected result on {e}"
+  let common := String.ofList (List.replicate 256 'α')
+  for suffix in ["", "b", "β", "\x00"] do
+    for other in ["", "b", "β", "\x00"] do
+      check (mkApp2 (mkConst ``textEq) (toExpr (common ++ suffix)) (toExpr (common ++ other)))
+        (suffix == other)
+  for n in [0, 1, 2000] do
+    check (mkApp2 (mkConst ``repeated) (toExpr n) (mkRawNatLit (2^80))) true
+
+end SpecializeTest
+
+namespace SpecializeTest
+
+def mapCheck (xs : List (Nat × Nat)) (k v : Nat) :=
+  (Std.TreeMap.ofList xs).get? k == some v
+
+def setCheck (xs : List Nat) (k : Nat) :=
+  (Std.TreeSet.ofList xs).contains k
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let check := fun e (b : Bool) => do
+    let expected := if b then LBool.true else LBool.false
+    unless evalBool env e 4000 == expected && Machine.evalBool env e 4000 == expected do
+      throwError "bad tree lookup on {e}"
+  let up := List.range 24
+  let mixed := up.map fun i => (i * 13 + 5) % 24
+  for xs in [[], [2], up, up.reverse, mixed, mixed ++ mixed] do
+    let pairs := xs.zipIdx
+    for k in [0, 2, 9, 23, 24] do
+      check (mkApp2 (mkConst ``setCheck) (toExpr xs) (toExpr k)) (xs.contains k)
+      for v in [k, k+24] do
+        check (mkApp3 (mkConst ``mapCheck) (toExpr pairs) (toExpr k) (toExpr v))
+          (pairs.reverse.lookup k == some v)
+
+end SpecializeTest
+
+namespace NestedTest
+
+inductive Tree where
+  | leaf (n : Nat)
+  | branch (xs : List Tree)
+  deriving Lean.ToExpr
+
+mutual
+  def valid : Tree → Bool
+    | .leaf n => n != 0
+    | .branch xs => validAll xs
+  def validAll : List Tree → Bool
+    | [] => true
+    | x :: xs => valid x && validAll xs
+end
+
+def lex (x y : String) : Ordering :=
+  compare x.toByteArray.data.toList y.toByteArray.data.toList
+
+def reverseLex (x y : String) : Ordering :=
+  compare y.toByteArray.data.toList x.toByteArray.data.toList
+
+def lookup (ord : String → String → Ordering) (x y : String) : Bool :=
+  let m := (∅ : Std.TreeMap String Nat ord).insert x 1
+  ((m.insert y 2).get? x) == some 1
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let ctx : Context := ⟨env, 134217728⟩
+  unless ByteLex.checkText ctx && ByteLex.textImpl ctx ``lex && !ByteLex.textImpl ctx ``reverseLex do
+    throwError "bad recognition of byte-list order"
+  let check := fun e (b : Bool) => do
+    let expected := if b then LBool.true else LBool.false
+    unless evalBool env e 10000 == expected && Machine.evalBool env e 10000 == expected do
+      throwError "wrong result for {e}"
+  for n in [0, 1, 2^80] do
+    let t : Tree := .branch [.branch [], .branch [.leaf 1, .leaf n], .leaf 3]
+    check (mkApp (mkConst ``valid) (toExpr t)) (n != 0)
+  for ord in [``lex, ``reverseLex] do
+    for (x,y) in [("", ""), ("", "b"), ("β", "β"), ("αβ", "αγ"), ("αγ", "αβ"), ("\x00", "")] do
+      check (mkApp3 (mkConst ``lookup) (mkConst ord) (toExpr x) (toExpr y)) (x != y)
+
+end NestedTest

@@ -16,6 +16,7 @@ import Init.Data.List.TakeDrop
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Numeric
 import all Lean.Kernel.Nbe.Builtin
+import all Lean.Kernel.Nbe.Plan
 import all Lean.Kernel.Nbe.Compiler
 import all Lean.Kernel.Nbe.BuiltinProofs
 import all Lean.Kernel.Nbe.Machine
@@ -126,6 +127,9 @@ theorem compileBase_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args)
   unfold compileBase constantBase
   have he : (compileOrdinary ctx name arity).run = ordinary ctx name arity :=
     funext (compileOrdinary_eq ctx name arity)
+  cases specialized? ctx name arity
+  case some => rfl
+  dsimp only
   cases Derive.TreeRec.detect? ctx.env ctx.maxBytes name arity
   case some => rfl
   dsimp only

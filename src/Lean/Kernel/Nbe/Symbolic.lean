@@ -237,6 +237,7 @@ def reduceWith (logic : Bool) (env : Decls) (maxBytes : Nat) (c : Case) (ground 
         (name == ``BEq.beq && decide (args[1]? = some (.hole 1))) ||
         (name == ``ite && foldCond args) ||
         name == ``Eq.rec ||
+        (name == ``List.compareLex && decide (args[2]? = some (.hole 0))) ||
         (name == ``List.beq && decide (args[2]? = some (.hole 10))) ||
         (name == ``List.foldl && decide (args[4]? ≠ some (.hole 4))) then
       some (.apply name k args, ⟨left,reads⟩)

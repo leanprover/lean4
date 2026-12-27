@@ -39,7 +39,7 @@ def long : Bool := by_elab
 run_meta do
   let env ← getEnv
   let ctx : Context := ⟨env.toKernelEnv, 134217728⟩
-  let .order _ false checkByte _ := Fast.compile ctx ``Ord.compare 1
+  let .order _ false checkByte _ _ := Fast.compile ctx ``Ord.compare 1
     | throwError "expected ordering specialization"
   let .byteLex checkLex _ := Fast.compile ctx ``List.compareLex 1
     | throwError "expected lexicographic specialization"

@@ -34,15 +34,17 @@ data used by Eq.rec when both strings have the same bytes.
 -/
 
 namespace Lean.Kernel.Nbe.Soundness.ByteEqProof
-open Machine Derive NumericProof Machine.ByteEq Machine.Text
+open Machine Derive NumericProof Machine.ByteEq
 open Derive.DecideList (boolName)
 open TextProof (inputs)
 variable {ctx : Context} {σ : Nat → Spec.Term} {p q : Pattern} {x y : String}
   {a b : UInt8} {c : Case} {s : Name}
-theorem byte_cmp {l r : Pattern} (hl : ByteData.byte ctx l 8) (hr : ByteData.byte ctx r 9)
+variable {t u : Spec.Term}
+
+theorem byte_cmp (ht : Closed t) (hu : Closed u) {l r : Pattern} (hl : ByteData.byte ctx l 8) (hr : ByteData.byte ctx r 9)
     (x y : String) (a b : UInt8) :
-    Gives (job ctx (inputs x y a b) (.op ``Nat.beq [l,r])) (.ctor (boolName (a == b)) []) := by
-  have hs := TextProof.closed x y a b
+    Gives (job ctx (inputs x y a b t u) (.op ``Nat.beq [l,r])) (.ctor (boolName (a == b)) []) := by
+  have hs := TextProof.closed x y a b ht hu
   have ha := byte_ok hs (n := a.toNat) (.step ⟨0,fun _ _ => rfl⟩) hl
   have hb := byte_ok hs (n := b.toNat) (.step ⟨0,fun _ _ => rfl⟩) hr
   rw [Nat.mod_eq_of_lt (show a.toNat < 256 from a.toFin.isLt)] at ha
@@ -66,7 +68,9 @@ theorem elem_ok (hc : byteCheck ctx) (a b : UInt8) :
   split at hc <;> try contradiction
   rename_i l r he
   rw [Bool.and_eq_true] at hc
-  have h := run_ok (TextProof.closed "" "" a b) (by simp [holds]) he (byte_cmp hc.1 hc.2 _ _ _ _)
+  have st : Closed .stuck := fun _ _ => rfl
+  have h := run_ok (TextProof.closed "" "" a b st st) (by simp [holds]) he
+    (byte_cmp st st hc.1 hc.2 _ _ _ _)
   exact h.unapp.unapp.unapp.unapp
 
 theorem list_step (buf : ByteArray) (i : Nat) (h : buf[i]? = some a) :
@@ -152,7 +156,7 @@ theorem loop (hc : byteCheck ctx) (l r : ByteArray)
 
 theorem rest_ok (hb : byteCheck ctx) (hc : Equal.check ctx.env ctx.maxBytes ``List.beq 1)
     (hx : x.toUTF8[0]? = some a) (y : String) (b : UInt8) :
-    Gives (job ctx (inputs x y a b) (rest (scan x.toUTF8 y.toUTF8 x.toUTF8.size 1)).head)
+    Gives (job ctx (inputs x y a b .stuck .stuck) (rest (scan x.toUTF8 y.toUTF8 x.toUTF8.size 1)).head)
       (.ctor (boolName (scan x.toUTF8 y.toUTF8 x.toUTF8.size 1)) []) := by
   simp only [Equal.check, Bool.and_eq_true] at hc
   replace hc := hc.2
@@ -212,8 +216,10 @@ theorem project {info : ConstructorVal} {b : Bool} {t : Spec.Term}
   simp only [call] at he hg
   simp [Spec.step, he n (by omega), Spec.project, hi, ht, guard, hg n (by omega)]
 
-theorem check_ok {b : Bool} (hc : ByteEq.check ctx s) (hcmp : compare? x y = some b) :
-    DecideListProof.Returns ctx (.app (.app (.const s 0) (.lit (.strVal x))) (.lit (.strVal y))) b := by
+theorem computed_ok {b : Bool} (ht : Closed t) (hu : Closed u)
+    (gt : Gives (call ctx t []) (.str x)) (gu : Gives (call ctx u []) (.str y))
+    (hc : ByteEq.check ctx s) (hcmp : compare? x y = some b) :
+    DecideListProof.Returns ctx (.app (.app (.const s 0) t) u) b := by
   simp only [compare?,Option.pure_def] at hcmp
   rw [obind] at hcmp
   obtain ⟨a,ha,hcmp⟩ := hcmp
@@ -226,13 +232,13 @@ theorem check_ok {b : Bool} (hc : ByteEq.check ctx s) (hcmp : compare? x y = som
   split at hc <;> try contradiction
   rename_i l r _
   simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨ht,hr⟩,hp⟩,⟨⟨hcheck,hbyte⟩,heq⟩⟩,⟨hl,hm⟩⟩,⟨⟨ht₁,hf₁⟩,hdiff⟩⟩,⟨ht₂,hf₂⟩⟩,hno⟩,hyes⟩ := hc
-  let σ := inputs x y a d
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hind,hr⟩,hp⟩,⟨⟨hcheck,hbyte⟩,heq⟩⟩,⟨hl,hm⟩⟩,⟨⟨ht₁,hf₁⟩,hdiff⟩⟩,⟨ht₂,hf₂⟩⟩,hno⟩,hyes⟩ := hc
+  let σ := inputs x y a d t u
   let res := a == d && scan x.toUTF8 y.toUTF8 x.toUTF8.size 1
-  have hσ := TextProof.closed x y a d
-  have hdec : holds ctx σ conditions := TextProof.decode_ok ha hd
+  have hσ := TextProof.closed x y a d ht hu
+  have hdec : holds ctx σ conditions := TextProof.decode_ok gt gu ha hd
   have he : DecideListProof.Returns ctx (fill σ bytes) res := by
-    have hc := byte_cmp hl hm x y a d
+    have hc := byte_cmp ht hu hl hm x y a d
     unfold res
     cases e : (a == d) <;> rw [e] at hc
     · refine DecideListProof.result_ok hσ ?_ hdiff
@@ -255,7 +261,7 @@ theorem check_ok {b : Bool} (hc : ByteEq.check ctx s) (hcmp : compare? x y = som
   have hb : holds ctx σ (bits res) := by
     intro c h
     rcases List.mem_cons.mp h with rfl | h
-    · refine ⟨_,project he hi ht ?_,fun _ => rfl⟩
+    · refine ⟨_,project he hi hind ?_,fun _ => rfl⟩
       cases res <;> assumption
     · exact hdec _ h
   change DecideListProof.Returns ctx (fill σ (entry s)) res
@@ -267,4 +273,36 @@ theorem check_ok {b : Bool} (hc : ByteEq.check ctx s) (hcmp : compare? x y = som
     exact finish_ok hσ hb hr hp he (same_bytes (b := x.toUTF8) (i := 0)
       (n := 65535) hcheck (by simpa [Spec.maxDataChecks, Nat.lt_succ_iff] using hs)) hyes
 
+theorem check_ok {b : Bool} (hc : ByteEq.check ctx s) (hcmp : compare? x y = some b) :
+    DecideListProof.Returns ctx (.app (.app (.const s 0) (.lit (.strVal x))) (.lit (.strVal y))) b :=
+  computed_ok (fun _ _ => rfl) (fun _ _ => rfl)
+    (.step ⟨0,fun _ _ => rfl⟩) (.step ⟨0,fun _ _ => rfl⟩) hc hcmp
+
 end Lean.Kernel.Nbe.Soundness.ByteEqProof
+
+namespace Lean.Kernel.Nbe.Soundness
+open Machine
+
+theorem sim_text {ctx : Context} {w : World} {ts : List Spec.Term}
+    {name : Name} {arity : Nat} {cs : Args} {fallback : Args → Action}
+    (hd : Text.check ctx name arity) (args : ArgsRel w cs ts)
+    (slow : ∀ u, Ext w u → Sim ctx u (fallback cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts)) :
+    Sim ctx w (Text.apply fallback cs) (fun n =>
+      Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
+  rcases args with _ | ⟨hx, _ | ⟨hy, _ | _⟩⟩ <;> try exact slow _ (.refl _)
+  simp only [Text.check, Bool.and_eq_true, beq_iff_eq] at hd
+  obtain ⟨⟨rfl,_⟩,hd⟩ := hd
+  rw [Text.apply]
+  refine .force hx fun u v _ g hv gx => ?_
+  cases hv <;> try exact slow _ g
+  refine .force (hy.ext g) fun z v _ f hv gy => ?_
+  cases hv <;> try exact slow _ (g.trans f)
+  simp only
+  split <;> try exact slow _ (g.trans f)
+  rename_i b he
+  obtain ⟨pf,hpf,hc⟩ := ByteEqProof.computed_ok hx.closed hy.closed gx gy hd he
+  exact .done (.ctor (.cons (.term z (.const (Derive.DecideList.boolName b) []))
+    (.cons (related_dead hpf) .nil))) hc.unapp.unapp.constant
+
+end Lean.Kernel.Nbe.Soundness

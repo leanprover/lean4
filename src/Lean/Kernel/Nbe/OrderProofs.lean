@@ -17,6 +17,10 @@ import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.DeriveProofs
 import all Lean.Kernel.Nbe.Simulation
 import all Lean.Kernel.Nbe.LoopProofs
+import all Lean.Kernel.Nbe.Builtin
+import all Lean.Kernel.Nbe.BuiltinProofs
+import all Lean.Kernel.Nbe.Plan
+import all Lean.Kernel.Nbe.PlanProofs
 
 /-!
 Symbolic checks for the three ordering outcomes, repackaged ordering instances
@@ -233,14 +237,15 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
     (args : ArgsRel w cs ts)
     (slow : ∀ {ds us}, ArgsRel w ds us → Sim ctx w (fallback ds) (Ordered ctx name arity us)) :
     Sim ctx w (Order.apply ctx (checkedNatLiteral ctx) (name == ``compareOn)
-      (Thunk.mk fun _ => Order.checkByte ctx) fallback cs)
+      (Thunk.mk fun _ => Order.checkByte ctx) (Thunk.mk fun _ => Order.checkKey ctx) fallback cs)
       (Ordered ctx name arity ts) := by
   simp only [Order.check, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hm
-  obtain ⟨⟨⟨⟨cases',hk⟩,hlt⟩,heq⟩,hgt⟩ := hm
-  have keys : ∀ {a b f x y t u v}, Closed a → Closed b → Related w f t → Related w x u →
+  obtain ⟨⟨⟨cases',hlt⟩,heq⟩,hgt⟩ := hm
+  have keys : Order.checkKey ctx → ∀ {a b f x y t u v}, Closed a → Closed b → Related w f t → Related w x u →
       Related w y v → Sim ctx w (Order.keys ctx (checkedNatLiteral ctx) f x y)
         (call ctx (keyFunction a b t) [u,v]) := by
-    intro _ _ _ _ _ _ _ _ ha hb f x y
+    intro hk _ _ _ _ _ _ _ _ ha hb f x y
+    rw [Order.checkKey, decide_eq_true_eq] at hk
     have hs := slots_closed ha x.closed y.closed hb (xs := .const ``instOrdNat 0)
       (fun _ _ => rfl) f.closed (t := .stuck) (fun _ _ => rfl)
     refine .bindArg (mapped_eq f x) fun _ _ g fx => ?_
@@ -250,10 +255,10 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
     have step := run_ok (ctx := ctx) (v := v) hs (by simp [holds]) hk
     exact (step (.step hv)).unapp.unapp
   have original := slow args
-  rcases cases' with ⟨⟨⟨⟨⟨rfl,rfl⟩,hw⟩,hl⟩,hg⟩,hr⟩ | ⟨rfl,rfl⟩
+  rcases cases' with ⟨⟨⟨⟨⟨rfl,rfl⟩,hw⟩,hl⟩,hg⟩,hr⟩ | ⟨⟨rfl,rfl⟩,hk⟩
   · have direct : ∀ {a s x y t u v z}, Related w a t → Related w s u → Related w x v → Related w y z →
         Sim ctx w (Order.direct ctx (checkedNatLiteral ctx)
-          (Thunk.mk fun _ => Order.checkByte ctx) fallback a s x y)
+          (Thunk.mk fun _ => Order.checkByte ctx) (Thunk.mk fun _ => Order.checkKey ctx) fallback a s x y)
           (Ordered ctx ``Ord.compare 1 [t,u,v,z]) := by
       intro _ _ _ _ _ _ _ _ ha hs hx hy
       unfold Order.direct
@@ -278,7 +283,9 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
       rename_i e
       obtain ⟨_,_,_,hc,hd,hf,hself⟩ := key_eq hs hr e
       have hσ := slots_closed ha.closed hx.closed hy.closed hc hd (key_closed hc hd hf.closed) hs.closed
-      apply (keys hc hd hf hx hy).map
+      split <;> try exact slow (.cons ha (.cons hs (.cons hx (.cons hy .nil))))
+      rename_i hk
+      apply (keys hk hc hd hf hx hy).map
       intro v hv
       have step := run_ok (ctx := ctx) (v := v) hσ (by simp [holds]) hg
       refine (step ?_).unapp.unapp.unapp.unapp.constant
@@ -313,7 +320,7 @@ theorem sim_order {name : Name} {arity : Nat} {cs : Args}
     split <;> try exact original
     rename_i h
     rw [baseInstance_eq self h]
-    apply (keys a.closed b.closed f x y).map
+    apply (keys hk a.closed b.closed f x y).map
     intro _ hv
     exact hv.unapp.unapp.unapp.unapp.constant
 
@@ -389,5 +396,141 @@ theorem sim {name : Name} {arity : Nat} {cs : Args} {slow : Args → Action}
   exact CharacterProof.BooleanProof.forward_ok h.2 args (Sim.step (sim_base h.1 args fallback))
 
 end DecideNatProof
+
+namespace OrderIndex
+
+theorem literal_ok {s : Builtin.Switch} {e : Expr} {σ : Nat → Spec.Term}
+    (hσ : ∀ i, Closed (σ i))
+    (hs : Builtin.derive (Builtin.subplan ctx 1) 0 512 ctx 1024 (.node e []) [.input 0] = some s)
+    (x : Expr) (n : Nat) (τ : Nat → Spec.Term) (hτ : ∀ i, Closed (τ i))
+    (h : Order.literal? s x = some n) :
+    Gives (call ctx (Spec.read e 0 σ) [Spec.read x 0 τ]) (.nat n) := by
+  let w : World := ⟨ctx, fun _ => none⟩
+  have hf : ∀ fs, Related w ((Builtin.Slot.node e []).build #[.mk x #[]] ([] ++ fs))
+      (Spec.read e 0 σ) := fun _ => node_iff.mpr ⟨_, ⟨hσ, by simp [binding_eq]⟩, rfl⟩
+  have hx : Stable w #[.mk x #[]] [] [.input 0] [Spec.read x 0 τ] := by
+    intro fs
+    simp [Builtin.build, Builtin.Slot.build, Builtin.input, local?_eq]
+    exact .cons (Related.expr (w := w) (e := x) (locals := #[]) hτ (by simp [local?_eq])) .nil
+  have sim := sim_derive (prior := []) (subplan_ok ctx 1) 1024 hs hf hx .nil
+  simp only [Order.literal?] at h
+  split at h <;> try contradiction
+  rename_i hm
+  split at h <;> try contradiction
+  rename_i he
+  split at h <;> try contradiction
+  rename_i hr
+  split at h <;> try contradiction
+  rename_i hc
+  split at h <;> try contradiction
+  rename_i hg
+  cases h
+  simp at hg
+  simp [hm, Builtin.Slot.build, Builtin.input, local?_eq, Builtin.choose, Builtin.shareMajor,
+    Builtin.dispatch, Builtin.literal, hr, hc, hg, Builtin.BranchBody.run, Builtin.Leaf.run,
+    Builtin.delay, applyClosure, Expr.getAppFn, Expr.getAppNumArgs, Expr.getAppNumArgsAux] at sim
+  cases sim
+  case eval rel args ok =>
+    cases rel
+    cases args
+    exact ok _ ⟨1,fun k hk => by cases k <;> first | rfl | omega⟩
+
+variable {s : Builtin.Switch} {e : Expr} {n m : Nat}
+
+abbrev Compiled (ctx : Context) (e : Expr) (s : Builtin.Switch) :=
+  Builtin.derive (Builtin.subplan ctx 1) 0 512 ctx 1024 (.node e []) [.input 0] = some s
+
+theorem read_ok {c : Closure} {t : Spec.Term} {σ : Nat → Spec.Term}
+    (hσ : ∀ i, Closed (σ i)) (hs : Compiled ctx e s)
+    (r : Related w c t) (h : Order.readKey? s c = some n) :
+    Gives (call ctx (.app (Spec.read e 0 σ) t) []) (.nat n) := by
+  apply Gives.step
+  unfold Order.readKey? at h
+  split at h <;> try contradiction
+  all_goals
+    cases r
+    try cases ‹Related _ (.mk ..) _›
+    exact literal_ok hσ hs _ _ _ (by assumption) h
+
+theorem key_ok {name : Name} {ls : Array Closure} {x y : Closure} {a i u v : Spec.Term}
+    (hc : Order.check ctx ``Ord.compare 1) (hk : Order.checkKey ctx)
+    (hf : Order.lookupKey? ctx name = some (.mk e ls)) (hs : Compiled ctx e s)
+    (hr : Closed a) (hu : Related w x u) (hv : Related w y v)
+    (hx : Order.readKey? s x = some n) (hy : Order.readKey? s y = some m)
+    (hi : i = .const name 0) (size : numBytes (n+1) ≤ ctx.maxBytes) :
+    Gives (call ctx (.const ``Ord.compare 1) [a,i,u,v]) (.ctor (orderName n m) []) := by
+  subst i
+  simp only [Order.check,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨cases',hlt⟩,heq⟩,hgt⟩ := hc
+  rcases cases' with ⟨⟨⟨⟨⟨_,_⟩,_⟩,hl⟩,hg⟩,hrecord⟩ | h
+  case inr => simp at h
+  obtain ⟨b,c,t,hb,hc,rel,hself⟩ := lookupKey_eq (w := w) hrecord hf
+  have hσ := slots_closed hr hu.closed hv.closed hb hc (key_closed hb hc rel.closed)
+    (t := .const name 0) (fun _ _ => rfl)
+  have computed : Gives (call ctx (keyFunction b c t) [u,v]) (.ctor (orderName n m) []) := by
+    rw [Order.checkKey,decide_eq_true_eq] at hk
+    have hs' := slots_closed hb hu.closed hv.closed hc (xs := .const ``instOrdNat 0)
+      (fun _ _ => rfl) rel.closed (t := .stuck) (fun _ _ => rfl)
+    have step := run_ok (ctx := ctx) (v := .ctor (orderName n m) []) hs' (by simp [holds]) hk
+    cases rel with
+    | @expr _ _ σ hσ' _ =>
+      have gx := read_ok hσ' hs hu hx
+      have gy := read_ok hσ' hs hv hy
+      have hd := slots_closed hb (show Closed (.app (Spec.read e 0 σ) u) from
+          fun x d => by simp only [Spec.subst, read_closed _ _ hσ' x d, hu.closed x d])
+        (show Closed (.app (Spec.read e 0 σ) v) from
+          fun x d => by simp only [Spec.subst, read_closed _ _ hσ' x d, hv.closed x d])
+        (z := .stuck) (xs := .stuck) (x := .stuck) (t := .stuck)
+        (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+      have result := order_result (x := .hole 1) (y := .hole 2) (u := .hole 1) (v := .hole 2)
+        hd gx gy gx gy size hlt heq hgt
+      exact (step result.unapp.unapp.unapp.unapp).unapp.unapp
+  have step := run_ok (ctx := ctx) (v := .ctor (orderName n m) []) hσ (by simp [holds]) hg
+  refine (step ?_).unapp.unapp.unapp.unapp
+  simp only [job,Order.projection,fill,slots]
+  apply Gives.step
+  apply Gives.step
+  apply Gives.step
+  unfold Order.layout at hl
+  split at hl <;> try contradiction
+  rename_i info he
+  obtain ⟨i,hi⟩ := hself
+  obtain ⟨j,hj⟩ := computed
+  refine ⟨max i j, fun k h => ?_⟩
+  simp only [call] at hi hj
+  simp [Spec.step, hi k (by omega), Spec.project, he, hl, hj k (by omega), guard, bind, Option.bind]
+
+
+theorem pair_ok {name : Name} {ls : Array Closure} {self x y : Closure} {a i u v : Spec.Term}
+    (hc : Order.check ctx ``Ord.compare 1) (hk : Order.checkKey ctx)
+    (hf : Order.lookupKey? ctx name = some (.mk e ls)) (hs : Compiled ctx e s)
+    (hr : Closed a) (hi : Related w self i) (hu : Related w x u) (hv : Related w y v)
+    (hp : Order.keyPair? s name self x y = some (n,m))
+    (size : numBytes (n+1) ≤ ctx.maxBytes) :
+    Gives (call ctx (.const ``Ord.compare 1) [a,i,u,v]) (.ctor (orderName n m) []) := by
+  simp only [Order.keyPair?,obind,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at hp
+  obtain ⟨_,hb,_,hx,_,hy,rfl,rfl⟩ := hp
+  simp only [guard] at hb
+  split at hb <;> try contradiction
+  rename_i hbase
+  cases h : (Order.method? self).bind Order.unwrap? with
+  | none =>
+    rw [h] at hbase
+    exact key_ok hc hk hf hs hr hu hv hx hy (baseInstance_eq hi hbase) size
+  | some p =>
+    rw [h] at hbase
+    obtain ⟨_,h1,h2⟩ := obind.mp h
+    obtain ⟨_,_,hd,hf',rfl⟩ := method_eq hi h1
+    cases p
+    obtain ⟨_,_,ht,hj,rfl⟩ := unwrap_eq hf' h2
+    have result := key_ok hc hk hf hs ht.closed hu hv hx hy (baseInstance_eq hj hbase) size
+    simp only [Order.check,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hc
+    obtain ⟨⟨⟨cases',_⟩,_⟩,_⟩ := hc
+    rcases cases' with ⟨⟨⟨⟨⟨_,_⟩,hw⟩,_⟩,_⟩,_⟩ | h'
+    case inr => simp at h'
+    have hσ := slots_closed hr hu.closed hv.closed hd hj.closed ht.closed (t := .stuck) (fun _ _ => rfl)
+    exact (run_ok (ctx := ctx) hσ (by simp [holds]) hw result).unapp.unapp.unapp.unapp
+
+end OrderIndex
 
 end Lean.Kernel.Nbe.Soundness

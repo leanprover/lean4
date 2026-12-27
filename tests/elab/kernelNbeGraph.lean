@@ -343,3 +343,145 @@ run_meta do
 example : valid = true := by decide +kernel
 
 end Diagonal
+
+namespace FiniteBranches
+
+def nested (n : Nat) := decide (∀ i : Fin n, ∀ j : Fin (i.val + 1), j.val ≤ i.val)
+def counterexample := decide (∀ i : Fin 4, ∀ j : Fin i.val, j.val < 2)
+def within (xs : List Nat) (k : Nat) := xs.all fun n => decide (n < k)
+def rangeCheck (n : Nat) (k : Nat) := (List.finRange n).all fun i => decide (i.val < k)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let check := fun e (b : Bool) => do
+    let expected := if b then LBool.true else LBool.false
+    unless Graph.evalBool env e 100000 == expected do
+      throwError "incorrect quantifier result for {e}"
+  check (mkConst ``counterexample) false
+  for n in [0, 1, 7] do
+    check (mkApp (mkConst ``nested) (mkRawNatLit n)) true
+    for k in [0, 2, 8] do
+      check (mkApp2 (mkConst ``within) (toExpr (List.range n)) (mkRawNatLit k)) (n ≤ k)
+      check (mkApp2 (mkConst ``rangeCheck) (mkRawNatLit n) (mkRawNatLit k)) (n ≤ k)
+
+end FiniteBranches
+
+namespace ArithmeticRecords
+
+structure PairInt (d : Nat) where
+  x : Int
+  y : Int
+  deriving DecidableEq
+
+instance {d} : Add (PairInt d) := ⟨fun a b => ⟨a.x + b.x, a.y + b.y⟩⟩
+instance {d} : Mul (PairInt d) := ⟨fun a b => ⟨a.x * b.x + d * a.y * b.y, a.x * b.y + a.y * b.x⟩⟩
+
+def compute (d : Nat) : PairInt d :=
+  let a : PairInt d := ⟨1, -1⟩
+  let b : PairInt d := ⟨1, 1⟩
+  (a + a) * b
+
+def verify (n m : Nat) : Bool :=
+  decide (compute n = ⟨2 - (m : Int) * 2, 0⟩)
+
+def mixed := verify 1 1 && verify 3 3 && !verify 1 3 && !verify 3 1
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let .decision .. := Graph.generate ⟨env, 134217728⟩ ``instDecidableEqPairInt 0
+    | throwError "expected equality on a parameterized record"
+  unless Graph.evalBool env (mkConst ``mixed) 100000 == .true do
+    throwError "incorrect record arithmetic"
+
+example : mixed = true := by decide +kernel
+
+end ArithmeticRecords
+
+namespace NumeralTable
+
+def classify (i j : Nat) : Nat :=
+  match i, j with
+  | 0, 0 | 1, 2 => 10
+  | 0, 1 => 20
+  | _, _ => i + j
+
+def check (i j k : Nat) := decide (classify i j = k)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let .table .. := Graph.generate ⟨env, 134217728⟩ ``classify 0
+    | throwError "expected numeral matcher"
+  for (i,j,k,b) in [(0,0,10,true), (1,2,10,true), (0,1,20,true),
+      (1,3,4,true), (0,2,10,false), (3,1,20,false)] do
+    let e := mkApp3 (mkConst ``check) (mkRawNatLit i) (mkRawNatLit j) (mkRawNatLit k)
+    unless Graph.evalBool env e 100000 == (if b then .true else .false) do
+      throwError "incorrect matcher result for {e}"
+
+end NumeralTable
+
+namespace UniformIndex
+
+def outer (b : Bool) :=
+  decide (∀ i : Fin 4, ∀ j : Fin 3, if b then True else i.val + j.val < 5)
+
+def inner (n : Nat) :=
+  decide (∀ i : Fin 4, ∀ j : Fin 3, i.val < n ∨ j.val < 2)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let check := fun n x b => do
+    let e := mkApp (mkConst n) x
+    unless Graph.evalBool env e 100000 == b do
+      throwError "incorrect quantifier result for {e}"
+  check ``outer (toExpr true) .true
+  check ``outer (toExpr false) .false
+  check ``inner (toExpr 4) .true
+  check ``inner (toExpr 3) .false
+
+end UniformIndex
+
+namespace FiniteLoops
+
+def poly (i j : Fin 3) : Int :=
+  let t (a b : Fin 2) := if (i == j) && (a == b) then (-3 : Int) else 2
+  t 0 0 * t 1 1 + t 0 1
+
+def valid := decide (∀ i j : Fin 3, i = j → poly j i = 11)
+def invalid := decide (∀ i j : Fin 3, i = j → poly j i = 6)
+def both := decide (∀ i j : Fin 3, poly i j = if i = j then 11 else 6)
+
+structure Triple where
+  a : Int
+  b : Int
+  c : Int
+  deriving DecidableEq
+
+instance : Add Triple := ⟨fun x y => ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩⟩
+instance : Mul Triple := ⟨fun x y => ⟨x.a * y.a, x.b * y.b, x.c * y.c⟩⟩
+
+def row (i : Fin 3) : Triple :=
+  if i = 0 then ⟨-1, 0, 3⟩ else ⟨2, -2, 1⟩
+
+def rows (xs : List (Fin 3)) := xs.all fun i => (List.finRange 3).all fun j =>
+  !(i == j && j != 2) || decide (row i + row j = row i * (⟨2, 2, 2⟩ : Triple))
+
+def wrong (xs : List (Fin 3)) := xs.all fun i =>
+  decide (row i + row i = (⟨-2, 0, 6⟩ : Triple))
+
+def allGood := decide (rows (List.finRange 3) = true)
+def laterBad := decide (wrong (List.finRange 3) = true)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let ctx := Machine.Context.mk env 134217728
+  for (n,expected) in [(``valid,true), (``both,true), (``invalid,false), (``allGood,true), (``laterBad,false)] do
+    let some (.defnInfo d) := env.find? n | throwError "expected a definition"
+    let (v,_) := Graph.Walk.run (Graph.eval ctx 8192) d.value {Graph.initial ctx 1000000 with pairs := true}
+    if expected then
+      unless Graph.observe v == .true do throwError "expected the loop evaluator to prove {n}"
+    else
+      unless Graph.observe v == .undef do throwError "unexpected loop result for {n}"
+    unless Graph.evalBool env d.value 1000000 == (if expected then .true else .false) do
+      throwError "incorrect graph result for {n}"
+
+end FiniteLoops

@@ -15,6 +15,7 @@ import all Lean.Kernel.Nbe.Materialize
 import all Lean.Kernel.Nbe.ByteFold
 import all Lean.Kernel.Nbe.ByteFoldProofs
 import all Lean.Kernel.Nbe.ByteLexProofs
+import all Lean.Kernel.Nbe.SpecializeProofs
 import all Lean.Kernel.Nbe.FormulaProofs
 import all Lean.Kernel.Nbe.Graph
 import all Lean.Kernel.Nbe.GraphProofs
@@ -25,6 +26,7 @@ import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Numeric
 import all Lean.Kernel.Nbe.NumericProofs
 import all Lean.Kernel.Nbe.Builtin
+import all Lean.Kernel.Nbe.Plan
 import all Lean.Expr  -- unfold mkConst for the expansion of byte array literals
 import all Lean.Kernel.Nbe
 import all Lean.Kernel.NbeProofs
@@ -39,10 +41,11 @@ import all Lean.Kernel.Nbe.DeriveProofs
 import all Lean.Kernel.Nbe.Simulation
 import all Lean.Kernel.Nbe.CursorProofs
 import all Lean.Kernel.Nbe.BuiltinProofs
+import all Lean.Kernel.Nbe.PlanProofs
 import all Lean.Kernel.Nbe.LoopProofs
 import all Lean.Kernel.Nbe.OrderProofs
 import all Lean.Kernel.Nbe.ListDecisionProofs
-import all Lean.Kernel.Nbe.TextProofs
+import all Lean.Kernel.Nbe.ByteEqProofs
 import all Lean.Kernel.Nbe.ListRecProofs
 import all Lean.Kernel.Nbe.TreeRecProofs
 import all Lean.Kernel.Nbe.SumProofs
@@ -139,6 +142,9 @@ theorem sim_constantBase (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : 
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
   unfold constantBase
   split
+  · subst ctx
+    exact (specialized_ok args (by assumption)).map fun _ h => h.constant
+  split
   · exact TreeProof.start hw (by assumption) args
   split
   · exact DecideNatProof.sim hw (by assumption) args (sim_ordinary name arity args)
@@ -167,7 +173,7 @@ theorem sim_constantBase (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : 
   split
   · exact ByteLexProof.sim (by assumption) args (fun _ e => sim_ordinary name arity (args.ext e))
   split
-  · exact sim_text (by assumption) args (sim_ordinary name arity args)
+  · exact sim_text (by assumption) args (fun _ e => sim_ordinary name arity (args.ext e))
   split
   · exact sim_elem hw (by assumption) args (sim_ordinary name arity args)
   split

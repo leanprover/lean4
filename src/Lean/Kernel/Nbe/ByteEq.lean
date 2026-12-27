@@ -10,7 +10,6 @@ import all Lean.Kernel.Nbe.Spec
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Symbolic
 import all Lean.Kernel.Nbe.Derive
-import all Lean.Kernel.Nbe.Machine
 
 /-!
 Derive string equality on nonempty literals. The first byte is compared
@@ -19,7 +18,18 @@ transports in the positive branch against the two equal byte lists.
 -/
 
 namespace Lean.Kernel.Nbe.Machine.ByteEq
-open Derive Text
+open Derive
+
+def decode (i : Nat) : Case :=
+  [⟨.call i [], ``String.ofByteArray, [.hole (i+2), .proj ``String 1 (.hole (i+12))]⟩,
+   ⟨.call (i+2) [], ``ByteArray.mk, [.hole (i+4)]⟩,
+   ⟨.call (i+4) [], ``Array.mk, [.hole (i+6)]⟩,
+   ⟨.call (i+6) [], ``List.cons, [.app (.const ``UInt8.ofNat 0) (.hole (i+8)),.hole (i+10)]⟩]
+
+def bytes : Pattern := .app (.app (.app (.app (.const ``instDecidableEqList 1)
+  (.const ``UInt8 0)) (.const ``instDecidableEqUInt8 0)) (.hole 6)) (.hole 7)
+
+def entry (name : Name) : Pattern := .app (.app (.const name 0) (.hole 0)) (.hole 1)
 
 def byteInst : Pattern :=
   .app (.app (.const ``instBEqOfDecidableEq 1) (.const ``UInt8 0)) (.const ``instDecidableEqUInt8 0)
@@ -36,7 +46,7 @@ def byteCheck (ctx : Context) : Bool :=
 def rest (b : Bool) : Assumption :=
   ⟨.apply ``List.beq 1 [.const ``UInt8 0, byteInst,.hole 10,.hole 11], DecideList.boolName b, []⟩
 
-def conditions := Text.decode 0 ++ Text.decode 1
+def conditions := decode 0 ++ decode 1
 
 def bits (b : Bool) : Case :=
   ⟨.jump (.proj ``Decidable 0 bytes), DecideList.boolName b, []⟩ :: conditions

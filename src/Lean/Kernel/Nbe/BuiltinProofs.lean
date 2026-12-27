@@ -84,6 +84,7 @@ theorem Locals.captureSlot (h : Locals w (bindings xs fs ls) σ) (e : Expr) :
   split
   · rename_i i
     simp only [Spec.read, Nat.not_lt_zero, ↓reduceIte, Nat.sub_zero]
+    rw [lookup_eq]
     cases he : ls[i]? with
     | some s => exact h.bound i _ (by simp [binding_eq, he])
     | none => exact node_iff.mpr ⟨σ, ⟨h.closed, by simp [binding_eq]⟩, rfl⟩
@@ -403,7 +404,7 @@ theorem sim_fire (ok : ValidNext ctx more) (r : RecursorVal) (name : Name) (h : 
     simp only [Option.map_some]
     split <;> try exact .stuck
     rename_i heq
-    simp only [Builtin.branch, branchWith, Thunk.get] at heq ⊢
+    simp only [Builtin.branch, branchWith, ← skip_eq_aux, Thunk.get] at heq ⊢
     by_cases hsize : (rule.nfields == fs.length) = true
     case neg => simp only [hsize]; exact .stuck
     simp only [hsize, ↓reduceIte]

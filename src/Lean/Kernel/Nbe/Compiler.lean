@@ -15,6 +15,7 @@ import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Numeric
 import all Lean.Kernel.Nbe.Builtin
+import all Lean.Kernel.Nbe.Plan
 import all Lean.Kernel.Nbe.Machine
 
 /-!
@@ -93,7 +94,7 @@ inductive Code (ctx : Context) where
   | text (fallback : Args → Action)
   | elem (ok : Thunk Bool) (fallback : Args → Action)
   | equal (ok : Thunk Bool) (packed : Bool) (fallback : Args → Action)
-  | order (checked keys : Bool) (bytes : Thunk Bool) (fallback : Args → Action)
+  | order (checked keys : Bool) (bytes keyValid : Thunk Bool) (fallback : Args → Action)
   | numeric (plan : Numeric.Plan) (fallback : Args → Action)
   | method (m : Method) (fallback : Args → Action)
   | loop (run : Args → Action)
@@ -126,7 +127,7 @@ inductive Code (ctx : Context) where
   | .text fallback => Text.apply fallback args
   | .elem ok fallback => Machine.elem ctx ok fallback args
   | .equal ok packed fallback => Machine.equal ctx ok packed fallback args
-  | .order checked keys bytes fallback => Order.apply ctx checked keys bytes fallback args
+  | .order checked keys bytes keyValid fallback => Order.apply ctx checked keys bytes keyValid fallback args
   | .numeric plan fallback => plan.run ctx fallback args
   | .method m fallback => m.run fallback args
   | .loop run => run args
@@ -192,6 +193,7 @@ def compileOrdinary (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
       | _ => .apply (ordinary ctx name arity)
 
 def compileBase (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
+  if let some op := specialized? ctx name arity then .apply op else
   if let some s := Derive.TreeRec.detect? ctx.env ctx.maxBytes name arity then .apply (treeRec s) else
   if DecideNat.check ctx name arity then
     let slow := Thunk.mk fun _ => compileOrdinary ctx name arity
@@ -245,7 +247,7 @@ def compileBase (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
     | none =>
       if Order.check ctx name arity then
         .order (checkedNatLiteral ctx) (name == ``compareOn) (Thunk.mk fun _ => Order.checkByte ctx)
-          (compileOrdinary ctx name arity).run
+          (Thunk.mk fun _ => Order.checkKey ctx) (compileOrdinary ctx name arity).run
       else
       if let some plan := ByteFold.compile? ctx name arity then .byteFold plan (ordinary ctx name arity) else
       match Numeric.compile? ctx name arity with

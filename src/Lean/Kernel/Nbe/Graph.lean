@@ -108,8 +108,9 @@ def erase (f x : Expr) : Bool :=
     | ``Prod.mk | ``PProd.mk | ``PSigma.mk | ``Vector.get | ``Option.rec | ``Option.casesOn
     | ``Prod.rec | ``Prod.casesOn | ``PProd.fst | ``PProd.snd => i < 2
     | ``List.cons | ``List.nil | ``List.get | ``List.map | ``List.all | ``List.any | ``List.foldl
-    | ``List.foldr | ``List.filter | ``List.length | ``List.append | ``Option.some | ``Option.none
-    | ``OfNat.ofNat | ``HAdd.hAdd | ``HMul.hMul | ``HSub.hSub | ``Add.add | ``Mul.mul
+    | ``List.foldr | ``List.filter | ``List.length | ``List.append | ``Option.some | ``Option.none => i == 0
+    | ``HAdd.hAdd | ``HMul.hMul | ``HSub.hSub => i < 3
+    | ``OfNat.ofNat | ``Add.add | ``Mul.mul
     | ``Sub.sub | ``Neg.neg | ``BEq.beq | ``decEq | ``Fin.val | ``Fin.succ | ``id => i == 0
     | ``Nat.allLTTR.loop => i == 4
     | ``Nat.allLTTR.split => i == 5
@@ -148,10 +149,15 @@ def compile : Expr → C
 -- For example, a filtered list can be empty, a singleton, or a cons
 -- whose tail is known to be nonempty.
 inductive Fact where
+  | signed (c : Name) (i : Nat)
+  | tuple (c : Name) (xs : List (Name × Nat))
   | pair (i j : Nat)
   | more
   | picked (z : Int)
   | bit
+  | negative
+  | reject
+  | always
   | decision
   | predicate (size : Nat)
   deriving DecidableEq
@@ -170,6 +176,8 @@ abbrev Args := List Cell
 
 @[inline] def Cell.h : Cell → UInt64
   | .ref _ _ h | .demand _ h => h
+  | .fact (.tuple c xs) =>
+    0xffffffffffff &&& xs.foldl (fun h (t,i) => mix (mix h t.hash) i.toUInt64) c.hash
   | .fact (.pair i j) => i.toUInt64 * 333 + j.toUInt64 + 141
   | .fact (.picked z) => z.toNat.toUInt64 * 739 + z.natAbs.toUInt64 + 659
   | .fin n => n.toUInt64 + 29911
@@ -279,6 +287,7 @@ def tailPair : Expr → Bool
     else t.isAppOfArity ``Prod 2 && t.appFn!.appArg!.isAppOfArity ``Fin 1 && t.appArg!.isAppOfArity ``Fin 1
   | _ => false
 def tabArity (e : Expr) (n : Nat) : Nat :=
+  if n == 3 && finCount e == 3 then 0 else
   if n ≥ 1 && n ≤ 12 && tailPair e then n+2 else
   match e with
   | .lam _ t (.lam _ u _ _) _ =>
@@ -803,7 +812,150 @@ def detect (ctx : Context) (s : Name) (k : Nat) : Option Name := do
 
 end Pair
 
+namespace Grid
+open Derive
+
+def mkFin : Pattern :=
+  .app (.app (.app (.const ``Fin.mk 0) (.hole 1)) (.hole 0)) (.hole 1)
+
+def ready (ctx : Context) : Bool :=
+  decide (run ctx.env ctx.maxBytes [] mkFin = some (.ctor ``Fin.mk [.hole 0,.hole 1])) &&
+  decide (run ctx.env ctx.maxBytes [] (.const ``Bool.true 0) = some (.ctor ``Bool.true []))
+
+def quantifier : Expr :=
+  .app (.app (.app (.const ``Nat.decidableForallFin []) (.bvar 0)) (.bvar 1)) (.bvar 2)
+
+end Grid
+
+-- Keep the class and its parameters in the key. Only the two operands
+-- are replaced by facts about their values.
+def Record.template (s : Name) : Expr :=
+  .app (.app (.app (.app (.app (.app (.const s [.zero,.zero,.zero]) (.bvar 0))
+    (.bvar 1)) (.bvar 2)) (.bvar 3)) (.bvar 4)) (.bvar 5)
+
+def Record.equality (s : Name) (parameter : Bool) : Expr :=
+  let f := Expr.const s []
+  if parameter then .app (.app (.app f (.bvar 0)) (.bvar 1)) (.bvar 2)
+  else .app (.app f (.bvar 0)) (.bvar 1)
+
+-- Recognize derived decisions for homogeneous records. The test only
+-- selects a cache policy. The declaration is evaluated on a cache miss.
+def Record.parameter? (ctx : Context) (s : Name) (u : Nat) : Option Bool := do
+  guard (u == 0)
+  let some (.defnInfo d) := ctx.env.find? s | none
+  let (ty,parameter) ← match d.type with
+    | .app (.const ``DecidableEq _) (.const ty _) => some (ty,false)
+    | .forallE _ _ (.app (.const ``DecidableEq _) (.app (.const ty _) _)) _ => some (ty,true)
+    | _ => none
+  let some (.inductInfo i) := ctx.env.find? ty | none
+  let [tag] := i.ctors | none
+  let some (.ctorInfo c) := ctx.env.find? tag | none
+  guard (c.numFields ≥ 2 && c.numFields ≤ 8 && (parameter || c.numFields > 2))
+  let .forallE _ (.const ``Int []) _ _ := c.type.getForallBodyMaxDepth c.numParams | none
+  return parameter
+
+
+namespace Table
+open Derive
+
+-- The equality tested by a numeral match also occurs in the transport
+-- on its successful branch. Check that the endpoints are identical.
+def compareNat : Pattern :=
+  .app (.app (.const ``instDecidableEqNat 0) (.hole 0)) (.hole 1)
+
+def condition (cmp : Pattern) : Pattern :=
+  let yes := Pattern.app (.app (.app (.app (.app (.const ``Eq.ndrec_symm 2)
+    (.hole 4)) (.hole 1)) (.hole 5)) (.hole 6)) (.hole 0)
+  .app (.app (.app (.app (.app (.const ``dite 1) (.hole 2)) (.hole 3)) cmp) yes) (.hole 7)
+
+def equations (ctx : Context) : Bool :=
+  let runTest := fun b => run ctx.env ctx.maxBytes
+    [⟨.op ``Nat.beq [.hole 0,.hole 1], DecideList.boolName b, []⟩] (condition compareNat)
+  let pf := Pattern.app (.app (.const ``Decidable.reflects_decide 0) (.hole 3)) compareNat
+  decide (runTest false = some (.call 7 [pf])) &&
+  (match runTest true with
+   | some (.apply ``Eq.rec 2 [_,.hole 1,_,.hole 6,.hole 0,_]) => true
+   | _ => false) &&
+  Spec.hasEqRec ctx.env && checkedNatLiteral ctx
+
+inductive Tree where
+  | branch (i val : Nat) (yes no : Tree)
+  | leaf (i n : Nat)
+
+def leaf (depth : Nat) (e : Expr) : Option Tree := do
+  let .bvar i := e.getAppFn | none
+  guard (i < depth)
+  return .leaf (depth-1-i) e.getAppNumArgs
+
+def literal : Expr → Option Nat
+  | .app (.app (.app (.const ``OfNat.ofNat [_]) _) _) (.app (.const ``instOfNatNat []) (.lit (.natVal n))) =>
+    some n
+  | _ => none
+
+def parse : Nat → Nat → Expr → Option Tree
+  | 0,_,_ => none
+  | fuel+1,d,e => do
+    match e with
+    | .app (.app (.app (.app (.app (.const ``dite [_]) _) _)
+        (.app (.app (.const ``instDecidableEqNat []) (.bvar i)) l))
+        (.app (.app (.app (.app (.app (.const ``Eq.ndrec_symm [_,_]) _) r) _) yes) (.bvar j)))
+        (.lam _ _ no _) =>
+      guard (i < d && i == j && checkTree 16 64 l r != 0)
+      let n ← literal l
+      return .branch (d-1-i) n (← parse fuel d yes) (← parse fuel (d+1) no)
+    | _ => leaf d e
+
+def Tree.select (ns : Array Nat) : Tree → Option (Nat × Nat)
+  | .leaf i n => some (i,n)
+  | .branch i val yes no => do
+    guard (i > 0)
+    let k ← ns[i-1]?
+    if k == val then yes.select ns else no.select ns
+
+def Tree.width : Tree → Nat
+  | .branch i _ a b => max i (max a.width b.width)
+  | .leaf .. => 0
+
+def args : Expr → List Expr → List Expr
+  | .app f x, xs => args f (x::xs)
+  | _, xs => xs
+
+def definition? (ctx : Context) (s : Name) (k : Nat) : Option Expr := do
+  let some (.defnInfo d) := ctx.env.find? s | none
+  guard (d.safety == .safe && d.levelParams.length == k && (Spec.primitive? ctx.env ctx.maxBytes s k).isNone)
+  return d.value
+
+structure Plan where
+  arity : Nat
+  cases : Array C
+  tree : Tree
+
+def detect (ctx : Context) (s : Name) (k : Nat) : Option Plan := do
+  guard (k == 0)
+  let e ← definition? ctx s k
+  let n := e.getNumHeadLambdas
+  guard (n ≥ 2 && n ≤ 16)
+  let body := e.getLambdaBody
+  let .const m us := body.getAppFn | none
+  guard ((match m with | .str _ n => n.startsWith "match_" | _ => false) && fits e)
+  let matcher ← definition? ctx m us.length
+  let rhs := matcher.getLambdaBody
+  guard (rhs.isAppOf ``dite && fits matcher)
+  let es := args body []
+  guard (matcher.getNumHeadLambdas == es.length && n < es.length && equations ctx)
+  let tree ← parse 256 es.length rhs
+  guard (tree.width == n)
+  return ⟨n,(es.map compile).toArray,tree⟩
+
+end Table
+
+
 inductive Code where
+  | table (plan : Table.Plan)
+  | decision (c : C) (p : Bool) (d : Def)
+  | records (c : C) (d : Def)
+  | forallFin (d : Def)
+  | every
   | pair (tag : Name)
   | scan (zero prefixOp : C)
   | lookup
@@ -815,9 +967,19 @@ inductive Code where
   | select (ts : List Select.Table) (d : Def)
   | base (d : Def)
   | cond (dep : Bool) (d : Def)
+  | pairs (d : Def)
   | arith (cs : Fuse.Cases)
 
-def generate (ctx : Context) (s : Name) (u : Nat) : Code :=
+def generate (ctx : Context) (s : Name) (u : Nat) (pairs := false) : Code :=
+  if s == ``Nat.decidableForallFin && u == 0 && Grid.ready ctx then .forallFin (resolve ctx s u) else
+  if s == ``List.all && u == 1 && Derive.Loop.detect? ctx.env ctx.maxBytes s u == some .all then .every else
+  if u == 3 && (s == ``HAdd.hAdd || s == ``HMul.hMul) then
+    .records (compile (Record.template s)) (resolve ctx s u)
+  else
+  if let some param := Record.parameter? ctx s u then
+    .decision (compile (Record.equality s param)) param (resolve ctx s u)
+  else
+  if let some t := Table.detect ctx s u then .table t else
   if let some tag := Pair.detect ctx s u then .pair tag else
   if let some plan := Scan.detect ctx s u then
     let partialOp := Scan.applyPrefix plan.op plan.arity
@@ -826,6 +988,11 @@ def generate (ctx : Context) (s : Name) (u : Nat) : Code :=
   if Derive.DecideList.check ctx.env ctx.maxBytes s u then .listAll else
   if s == ``List.get && u == 1 && Get.check ctx then .listGet else
   if FinElim.detect s && FinElim.check ctx s u false && FinElim.check ctx s u true then .atFin else
+  if pairs && u == 0 && (s == ``Int.add || s == ``Int.mul || s == ``Int.sub) then
+    .pairs (resolve ctx s u)
+  else if pairs && u == 0 && (s == ``Int.instDecidableEq || s == ``Int.decEq) then
+    .base (resolve ctx s u)
+  else
   if u == 0 && (s == ``Int.instDecidableEq || s == ``Int.decEq) && Fuse.eqOK ctx s then .eqInt else
   if u == 2 && s == ``List.lookup && Assoc.check ctx then .lookup else
   if u == 0 && (s == ``instDecidableEqString || s == ``String.decEq) && ByteEq.check ctx s then .text else
@@ -890,6 +1057,10 @@ abbrev Scope := List Axis
 end Grid
 
 inductive Slot where
+  | scalar (c : C) (k : UInt64) (v : Option Int)
+  | tuple (c : C) (k : UInt64) (v : Cell)
+  | numPair (s : Name) (x y : Int) (z : V)
+  | node (c : C) (k : UInt64) (v : V)
   | grid (s : Name) (xs : Grid.Scope) (d : Grid.Data)
   | empty
   | key (t : Cell) (v : V)
@@ -903,15 +1074,15 @@ def Method.pattern (k : Method) : Pattern :=
   .app (.app (.app (.app (.app (.app (.const k.fn 3) (.hole 0)) (.hole 1))
     (.hole 2)) inst) (.hole 4)) (.hole 5)
 
-def Method.resolve (ctx : Context) (k : Method) : Option (Name × Code) :=
+def Method.resolve (ctx : Context) (k : Method) (pairs : Bool) : Option (Name × Code) :=
   match Derive.run ctx.env ctx.maxBytes [] k.pattern with
-  | some (.binary s) => some (s,generate ctx s 0)
+  | some (.binary s) => some (s,generate ctx s 0 pairs)
   | _ => none
 
 inductive Entry (ctx : Context) where
   | empty
-  | method (key : Method) (v : Option (Name × Code)) (ok : v = key.resolve ctx)
-  | cached (name : Name) (arity : Nat) (d : Code) (ok : d = generate ctx name arity)
+  | method (key : Method) (v : Option (Name × Code)) (ok : ∃ p, v = key.resolve ctx p)
+  | cached (name : Name) (arity : Nat) (d : Code) (ok : ∃ p, d = generate ctx name arity p)
 
 -- Carry the caller's cancellation check through the pure state machine.
 -- The pure evaluator does not install a check.
@@ -925,9 +1096,11 @@ structure S (ctx : Context) where
   memo : Array Slot
   fuel : Nat
   watch : Watch
+  trial : Nat
+  pairs : Bool
 
 def initial (ctx : Context) (fuel : Nat) (watch := Watch.none) : S ctx :=
-  ⟨Array.replicate (min 16384 fuel) .empty, Array.replicate (min 32768 fuel) .empty, fuel, watch⟩
+  ⟨Array.replicate (min 16384 fuel) .empty, Array.replicate (min 32768 fuel) .empty, fuel, watch, 0, false⟩
 
 def getVar : (@& Args) → Nat → Cell
   | [], _ => .dead
@@ -954,8 +1127,8 @@ abbrev Eval (ctx : Context) := C → Args → Args → M ctx V
 @[inline] def getDef (ctx : Context) (s : Name) (u : Nat) : M ctx Code := fun st =>
   let i := ((s.hash ^^^ (s.hash >>> 32)) &&& 16383).toNat
   let d := fun _ : Unit =>
-    let d := generate ctx s u
-    (d, cacheDecl st i (.cached s u d rfl))
+    let d := generate ctx s u st.pairs
+    (d, cacheDecl st i (.cached s u d ⟨_,rfl⟩))
   match st.decls[i]? with
   | some (.cached t k v _) => if s == t && u == k then (v,st) else d ()
   | _ => d ()
@@ -963,8 +1136,8 @@ abbrev Eval (ctx : Context) := C → Args → Args → M ctx V
 @[inline] def getMethod (ctx : Context) (key : Method) : M ctx (Option (Name × Code)) := fun st =>
   let i := (key.inst.hash &&& 16383).toNat
   let d := fun _ : Unit =>
-    let d := key.resolve ctx
-    (d, cacheDecl st i (.method key d rfl))
+    let d := key.resolve ctx st.pairs
+    (d, cacheDecl st i (.method key d ⟨_,rfl⟩))
   match st.decls[i]? with
   | some (.method k v _) =>
     if withPtrEq key k (fun _ => decide (key = k)) (by simp +contextual) then (v,st) else d ()
@@ -986,12 +1159,17 @@ def cached? (s : S ctx) (a : Cell) : Option V :=
 -- A sealed cell can only be forced without arguments.
 @[specialize] def force (go : Eval ctx) : Cell → M ctx V
   | .demand a _ => force go a
+  | .fact (.signed c i) => pure (.int c i)
+  | .fact (.tuple c xs) => pure (.ctor c (xs.map fun (t,i) => .fact (.signed t i)))
   | .fact (.pair i j) => pure (.ctor ``Prod.mk [.fin i,.fin j])
   | .fact .more => pure (.ctor ``List.cons [.dead,.dead])
   | .fact (.picked (.negSucc 0)) => pure (.ctor ``List.nil [])
   | .fact (.picked (.negSucc (m+1))) => pure (.ctor ``List.cons [.fin m,.fact .more])
   | .fact (.picked (.ofNat m)) => pure (.ctor ``List.cons [.fin m,.fact (.picked (-1))])
   | .fact .bit => pure (.ctor ``Bool.true [])
+  | .fact .negative => pure (.ctor ``Bool.false [])
+  | .fact .reject => pure (.ctor ``Decidable.intro [.fact .negative,.dead])
+  | .fact .always => pure .bad
   | .fact .decision => pure (.ctor ``Decidable.intro [.fact .bit,.dead])
   | .fact (.predicate _) | .label _ | .dead => pure .bad
   | .known n => pure (.num n)
@@ -1008,6 +1186,7 @@ def cached? (s : S ctx) (a : Cell) : Option V :=
   | [] => force go a
   | _::_ => match a with
     | .ref e xs _ => go e xs args
+    | .fact .always => pure (if args.length == 1 then .ctor ``Decidable.intro [.fact .bit,.dead] else .bad)
     | .fact (.predicate size) => do
       let [x] := args | return .bad
       let .ctor ``Fin.mk [u,_] ← force go x | return .bad
@@ -1297,7 +1476,168 @@ def Pair.compare (go : Eval ctx) (x y : Cell) : M ctx (Option Bool) := do
   unless Fuse.signs.contains a && Fuse.signs.contains b do return none
   return some (a == b && i == j)
 
+namespace Grid
+variable {ctx : Context}
+
+def checkDecision (go : Eval ctx) (v : V) : M ctx Bool := do
+  let .ctor ``Decidable.intro [x,_] := v | return false
+  let .ctor ``Bool.true [] ← force go x | return false
+  return true
+
+-- Once every instance is true the body is represented by a predicate
+-- fact. The ordinary definition checks the quantifier once per range size.
+def rangeOk (go : Eval ctx) (f : Cell) : Nat → M ctx Bool
+  | 0 => pure true
+  | n+1 => do
+    unless ← checkDecision go (← applyCell go f [.fin n]) do return false
+    rangeOk go f n
+
+-- A successful check with the index unavailable is valid for every
+-- element of the range. Limit speculation to two nested binders.
+def probeIndex (go : Eval ctx) (f : Cell) : M ctx Bool := fun st =>
+  let t := st.trial
+  if t ≥ 2 then (false,st) else
+  let (v,st) := applyCell go f [.dead] {st with trial := t + 1}
+  let (r,st) := checkDecision go v st
+  (r, {st with trial := t})
+
+def uniform (go : Eval ctx) (f : Cell) (k : Nat) : M ctx Bool := do
+  if k ≥ 3 then
+    if ← probeIndex go f then return true
+  rangeOk go f k
+
+def quantify (go : Eval ctx) (args : Args) (slow : M ctx V) : M ctx V := do
+  let [l,_,f] := args | slow
+  if f matches .fact _ then return ← slow
+  let .num k ← force go l | return .bad
+  if k > 256 then return ← slow
+  unless ← uniform go f k do
+    -- Avoid evaluating the quantifier a second time inside a failed probe.
+    if (← get).trial > 0 then return .bad
+    return ← slow
+  force go (delay (compile quantifier) [.known k,.dead,.fact (.predicate k)])
+
+end Grid
+
+def every (go : Eval ctx) (f : Cell) : Nat → Cell → M ctx V
+  | 0,_ => pure .bad
+  | n+1,xs => do
+    match ← force go xs with
+    | .ctor ``List.nil [] => return .ctor ``Bool.true []
+    | .ctor ``List.cons [x,t] =>
+      let y ← indexVal go x
+      match ← applyCell go f [(y.map Cell.fin).getD x] with
+      | .ctor ``Bool.true [] => every go f n t
+      | .ctor ``Bool.false [] => return .ctor ``Bool.false []
+      | _ => return .bad
+    | _ => return .bad
+
+namespace Record
+variable {ctx : Context}
+
+def unpack (go : Eval ctx) : Args → M ctx (Option (List (Name × Nat)))
+  | [] => pure (some [])
+  | x :: xs => do
+    let .int c i ← asInt go x | return none
+    let some rest ← unpack go xs | return none
+    return some ((c,i)::rest)
+
+def normalize (go : Eval ctx) (a : Cell) : M ctx (Option Cell) := do
+  let .ctor n fs ← force go a | return none
+  if fs.length < 2 || fs.length > 8 then return none
+  let some vs ← unpack go fs | return none
+  return some (.fact (.tuple n vs))
+
+-- Store the evaluated fields in the memo table so projecting a field on
+-- a hit does not have to traverse the expression that produced it again.
+def materialize (go : Eval ctx) (v : V) : M ctx V := do
+  let .ctor n fs := v | return v
+  if fs.length > 8 then return v
+  let some vs ← unpack go fs | return v
+  return .ctor n (vs.map fun (c,i) => .fact (.signed c i))
+
+def apply (go : Eval ctx) (c : C) (args : Args) (slow : M ctx V) : M ctx V := do
+  let [t,u,v,inst,a,b] := args | slow
+  if a matches .fact (.tuple ..) then return ← materialize go (← slow)
+  let some x ← normalize go a | slow
+  let some y ← normalize go b | slow
+  force go (delay c [t,u,v,inst,x,y])
+
+def equalityRun (go : Eval ctx) (c : C) (parameter : Bool) (args : Args) (slow : M ctx V) : M ctx V := do
+  let some (pre,a,b) := (match args,parameter with
+    | [a,b],false => some ([],a,b)
+    | [t,a,b],true => some ([t],a,b)
+    | _,_ => none) | slow
+  if a matches .fact (.tuple ..) then
+    let v ← slow
+    if ← Grid.checkDecision go v then return .ctor ``Decidable.intro [.fact .bit, .dead]
+    return v
+  let some x ← normalize go a | slow
+  let some y ← normalize go b | slow
+  force go (delay c (pre ++ [x,y]))
+
+
+end Record
+
+namespace Table
+variable {ctx : Context}
+
+def values (go : Eval ctx) (xs : Args) (es : Array C) :
+    Nat → Array Nat → M ctx (Option (Array Nat))
+  | 0,ns => pure (some ns)
+  | fuel+1,ns => do
+    let some e := es[ns.size+1]? | return none
+    let .num k ← force go (delay e xs) | return none
+    values go xs es fuel (ns.push k)
+
+def apply (go : Eval ctx) (plan : Plan) (arg : Args) : M ctx V := do
+  if arg.length != plan.arity then return .bad
+  let xs := arg.reverse
+  let some ns ← values go xs plan.cases plan.arity #[] | return .bad
+  let some (i,n) := plan.tree.select ns | return .bad
+  let some alt := plan.cases[i]? | return .bad
+  go alt xs (List.replicate n .dead)
+
+end Table
+
+
+def unpackInt (c : Name) (i : Nat) : Option Int :=
+  if c == ``Int.ofNat then some (.ofNat i)
+  else if c == ``Int.negSucc then some (.negSucc i)
+  else none
+
+def signed : Int → Cell
+  | .ofNat n => .fact (.signed ``Int.ofNat n)
+  | .negSucc n => .fact (.signed ``Int.negSucc n)
+
+def evaluatePair (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V := do
+  readInt go (← execute go s [signed x,signed y] d)
+
+-- Check the complete key on a hit. Each entry records the kind of
+-- result it stores so a hit never needs another conversion.
+@[inline] def memoize {α : Type} (i : Nat) (get : Slot → Option α) (put : α → Slot)
+    (miss : M ctx α) : M ctx α := fun st =>
+  match st.memo[i]?.bind get with
+  | some v => (v,st)
+  | none =>
+    let r := miss st
+    (r.1,{r.2 with memo := r.2.memo.setIfInBounds i (put r.1)})
+
+def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
+  memoize (index (mix (mix s.hash (hash x)) (hash y)))
+    (fun
+      | .numPair t a b v => if s == t && x == a && y == b then some v else none
+      | _ => none)
+    (.numPair s x y) (evaluatePair go s d x y)
+
 @[specialize] def runCode (go : Eval ctx) (s : Name) (args : Args) : Code → M ctx V
+  | .decision c p d => Record.equalityRun go c p args (execute go s args d)
+  | .table t => Table.apply go t args
+  | .records c d => Record.apply go c args (execute go s args d)
+  | .forallFin d => Grid.quantify go args (execute go s args d)
+  | .every => do
+    let [_,xs,f] := args | return .bad
+    every go f 8192 xs
   | .scan z p => Scan.use go z p args
   | .pair tag => do
     let [x,y] := args | return .bad
@@ -1360,6 +1700,13 @@ def Pair.compare (go : Eval ctx) (x y : Cell) : M ctx (Option Bool) := do
     if n == ``Bool.true then applyCell go a extra
     else if n == ``Bool.false then applyCell go b extra
     else return .bad
+  | .pairs d => do
+    let [x,y] := args | return .bad
+    let .int a i ← asInt go x | return .bad
+    let .int b j ← asInt go y | return .bad
+    let some x := unpackInt a i |return .bad
+    let some y := unpackInt b j |return .bad
+    pairOp go s d x y
   | .arith cs => do
     let [x,y] := args | return .bad
     let .int a i ← asInt go x | return .bad
@@ -1376,20 +1723,32 @@ def Pair.compare (go : Eval ctx) (x y : Cell) : M ctx (Option Bool) := do
 
 @[inline] def eager (go : Eval ctx) (k : Method) (x y : C) (xs args : Args) : M ctx V := do
   unless args.isEmpty do return .bad
-  let some (_,d) ← getMethod ctx k | return .bad
+  let some (s,d) ← getMethod ctx k | return .bad
   match d with
+  | .pairs d =>
+    let .int a i ← operand go x xs | return .bad
+    let .int b j ← operand go y xs | return .bad
+    let some x := unpackInt a i |return .bad
+    let some y := unpackInt b j |return .bad
+    pairOp go s d x y
   | .arith cs =>
     let .int a i ← operand go x xs | return .bad
     let .int b j ← operand go y xs | return .bad
     return (cs.select a b).eval ctx.maxBytes i j
   | _ => go (.method k) [] [delay x xs,delay y xs]
 
+-- Cache saturated calls when the body is closed.
+-- This includes the constant branches of recursive functions.
+@[inline] def beta (go : Eval ctx) (b : C) (xs args : Args) : M ctx V :=
+  if args.isEmpty && b.free == 0 then force go (delay b xs)
+  else go b xs args
+
 @[inline] def step (go : Eval ctx) (e : @& C) (xs args : Args) : M ctx V :=
   match e with
   | .app f x .. => go f xs (delay x xs :: args)
   | .letE x b .. => go b (delay x xs :: xs) args
   | .lam b .. => match args with
-    | y::ys => go b (y::xs) ys
+    | y::ys => beta go b (y::xs) ys
     | [] => pure .bad
   | .var i => applyCell go (getVar xs i) args
   | .lit n => pure (if args.isEmpty then .num n else .bad)
@@ -1422,7 +1781,7 @@ def eval (ctx : @& Context) : Nat → Eval ctx
     | .app f x .. => eval ctx depth f xs (delay x xs :: args) s
     | .letE x b .. => eval ctx depth b (delay x xs :: xs) args s
     | .lam b .. => match args with
-      | y::ys => eval ctx depth b (y::xs) ys s
+      | y::ys => beta (eval ctx depth) b (y::xs) ys s
       | [] => (.bad,s)
     | _ =>
       match s.fuel with
@@ -1663,11 +2022,6 @@ def compute (go : Eval ctx) (ok : Thunk Bool) : Nat → Nat → Nat → Scope �
     | _ =>
       expand go xs e (compute go ok n depth size)
 
-def checkDecision (go : Eval ctx) (v : V) : M ctx Bool := do
-  let .ctor ``Decidable.intro [x,_] := v | return false
-  let .ctor ``Bool.true [] ← force go x | return false
-  return true
-
 def checkEq (ctx : Context) (s : Name) : Bool :=
   DecideList.result true (run ctx.env ctx.maxBytes
     (sameField true :: signCase s s) (arith ``Int.instDecidableEq))
@@ -1714,9 +2068,6 @@ def visit (go : Eval ctx) (slots : Scope) (e : Expr) : M ctx Bool :=
 def arithmetic (e : Expr) :=
   e.isAppOfArity ``Int.instDecidableEq 2 || e.isAppOfArity ``instDecidableAnd 4
 
-def quantifier : Expr :=
-  .app (.app (.app (.const ``Nat.decidableForallFin []) (.bvar 0)) (.bvar 1)) (.bvar 2)
-
 def all (go : Eval ctx) : Nat → Nat → Nat → Scope → Expr → M ctx Bool
   | 0,_,_,_,_ => pure false
   | n+1,depth,size,xs,e => do
@@ -1732,13 +2083,6 @@ def all (go : Eval ctx) : Nat → Nat → Nat → Scope → Expr → M ctx Bool
       unless arithmetic e do return ← visit go xs e
       unless checkEq ctx ``Int.ofNat do return false
       test go (Thunk.mk fun _ => checkEq ctx ``Int.negSucc) depth size xs 8 e
-
-def mkFin : Pattern :=
-  .app (.app (.app (.const ``Fin.mk 0) (.hole 1)) (.hole 0)) (.hole 1)
-
-def ready (ctx : Context) : Bool :=
-  decide (run ctx.env ctx.maxBytes [] mkFin = some (.ctor ``Fin.mk [.hole 0,.hole 1])) &&
-  decide (run ctx.env ctx.maxBytes [] (.const ``Bool.true 0) = some (.ctor ``Bool.true []))
 
 def runGrid (go : Eval ctx) (e : Expr) : M ctx V := do
   if ctx.maxBytes < 8 then return .bad
@@ -1760,6 +2104,375 @@ def tryEval (go : Eval ctx) (e : Expr) : M ctx V := do
   else go (compile e) [] []
 
 end Grid
+
+namespace Walk
+
+-- Pack up to 16 finite indices in a word. Zero means unavailable.
+-- On a cache miss the evaluator sees only the indices in the key.
+def decode : Nat → UInt64 → Args
+  | 0,_ => []
+  | n+1,u =>
+    if u == 0 then [] else
+    let x := u &&& 15
+    (if x == 0 then Cell.dead else .fin (x.toNat-1)) :: decode n (u >>> 4)
+
+@[inline] def push (u x : UInt64) := u * 16 + x
+
+def mask : Nat → UInt64 → UInt64
+  | 0,_ => 0
+  | n+1,m => if m == 0 then 0 else
+    push (mask n (m >>> 1)) (if m &&& 1 == 0 then 0 else 15)
+
+structure Node where
+  c : C
+  live : UInt64
+  h : UInt64
+
+def node (e : Expr) : Node :=
+  let c := compile e
+  ⟨c,mask 16 c.free,cHash c⟩
+
+variable {ctx : Context}
+
+-- Decode only after a cache miss.
+@[noinline] def runNode (go : Eval ctx) (c : C) (k : UInt64) : M ctx V :=
+  go c (decode 16 k) []
+
+def cache (go : Eval ctx) (p : Node) (xs : UInt64) : M ctx V :=
+  let t := p.live &&& xs
+  memoize (index (mix p.h t))
+    (fun
+      | .node c k v => if t == k && sameCode p.c c then some v else none
+      | _ => none)
+    (.node p.c t) (runNode go p.c t)
+
+abbrev Step (ctx : Context) (α : Type) := UInt64 → M ctx α
+abbrev Z (ctx : Context) := Step ctx (Option Int)
+abbrev B (ctx : Context) := Step ctx LBool
+abbrev P (ctx : Context) := Step ctx Bool
+
+def boolFn (go : Eval ctx) (p : Node) : B ctx := fun xs => do
+  return observe (← cache go p xs)
+
+def decBit (go : Eval ctx) (v : V) : M ctx LBool := do
+  let .ctor ``Decidable.intro [x,_] := v |return .undef
+  return observe (← force go x)
+
+def guardFn (go : Eval ctx) (p : Node) : B ctx := fun xs => do
+  decBit go (← cache go p xs)
+
+def scalar (go : Eval ctx) (c : C) (k : UInt64) : M ctx (Option Int) := do
+  let .int a i ← readInt go (← go c (decode 16 k) []) |return none
+  return unpackInt a i
+
+@[noinline] def integer (go : Eval ctx) (p : Node) : Z ctx := fun xs =>
+  let t := p.live &&& xs
+  memoize (index (mix p.h t))
+    (fun
+      | .scalar c k v => if t == k && sameCode p.c c then some v else none
+      | _ => none)
+    (.scalar p.c t) (scalar go p.c t)
+
+-- If a literal is not a small index, omit it. Any use will fail.
+def capture (go : Eval ctx) (e : Expr) : M ctx UInt64 := do
+  let some i ← indexVal go (delay (compile e) []) | return 0
+  return if i < 15 then i.toUInt64 + 1 else 0
+
+
+
+def cell (b : Bool) : Cell := if b then .fact .bit else .fact .negative
+
+def yesNo (b : Bool) : LBool := if b then .true else .false
+
+def agree : LBool → LBool → Bool
+  | .true,.true | .false,.false => true
+  | _,_ => false
+
+def checkAnd (go : Eval ctx) (a b : Bool) : Bool :=
+  let args := [cell a,if a then cell b else .dead]
+  agree (observe (go (.decl ``Bool.and 0) [] args (initial ctx 256)).1) (yesNo (a && b))
+
+def checkTest (go : Eval ctx) (b : Bool) : Bool :=
+  let args := [cell b,delay (.decl ``Bool.true 0) []]
+  let (v,s) := go (.decl ``instDecidableEqBool 0) [] args (initial ctx 256)
+  agree (decBit go v s).1 (yesNo b)
+
+def checks (go : Eval ctx) :=
+  checkAnd go false false && checkAnd go true false && checkAnd go true true &&
+  checkTest go false && checkTest go true
+
+def conj (a b : B ctx) : B ctx := fun xs => do
+  match ← a xs with
+  | .true => b xs
+  | r => pure r
+
+structure Predicate (ctx : Context) where
+  run : B ctx
+
+def condition (go : Eval ctx) : Nat → Expr → Predicate ctx
+  | n+1,.app (.app (.const ``Bool.and []) a) b =>
+    ⟨conj (condition go n a).run (condition go n b).run⟩
+  | _,e => ⟨boolFn go (node e)⟩
+
+def test (go : Eval ctx) : Expr → Predicate ctx
+  | .app (.app (.const ``instDecidableEqBool []) a) (.const ``Bool.true []) => condition go 8 a
+  | e => ⟨guardFn go (node e)⟩
+
+
+def ready (ctx : Context) : Bool :=
+  match ctx.env.find? ``Decidable.intro with
+  | some (.ctorInfo c) => c.induct == ``Decidable && Fuse.condOK ctx ``ite false
+  | _ => false
+
+def compute (go : Eval ctx) (s : Name) (d : Def) (a b : Z ctx) : Z ctx := fun xs => do
+  let some x ← a xs | return none
+  let some y ← b xs | return none
+  let .int t i ← pairOp go s d x y | return none
+  return unpackInt t i
+
+-- A local function of one or two finite indices. Its body is prepared
+-- once, even when it occurs in several summands.
+inductive Local (ctx : Context) where
+  | empty
+  | unary (f : Z ctx)
+  | binary (f : Z ctx)
+
+def branch (c : B ctx) (a b : Step ctx α) (fail : α) : Step ctx α := fun xs => do
+  match ← c xs with
+  | .true => a xs
+  | .false => b xs
+  | .undef => return fail
+
+def arith (go : Eval ctx) (f : Local ctx) : Nat → Expr → M ctx (Z ctx)
+  | 0,e => pure (integer go (node e))
+  | n+1,e => do
+    match e with
+    | .app (.app (.app (.app (.app (.const ``ite [_]) _) _) c) a) b =>
+      return branch ((test go c).run) (← arith go f n a) (← arith go f n b) none
+    | .app (.bvar 0) a =>
+      let .unary g := f | return integer go (node e)
+      let x ← capture go a
+      return fun xs => g (push (xs >>> 4) x)
+    | .app (.app (.bvar 0) a) b =>
+      let .binary g := f | return integer go (node e)
+      let x ← capture go a
+      let y ← capture go b
+      return fun xs => g (push (push (xs >>> 4) x) y)
+    | .app (.app (.app op inst) a) b =>
+      let some key := method? op inst | return integer go (node e)
+      let some (s,.pairs d) ← getMethod ctx key | return integer go (node e)
+      return compute go s d (← arith go f n a) (← arith go f n b)
+    | _ => return integer go (node e)
+
+def formula (go : Eval ctx) : Expr → M ctx (Z ctx)
+  | .letE _ _ (.lam _ _ (.lam _ _ t _) _) b _ => do
+    let f ← arith go .empty 16 t
+    let g ← arith go (.binary f) 16 b
+    return fun xs => g (push xs 0)
+  | .letE _ _ (.lam _ _ t _) b _ => do
+    let f ← arith go .empty 16 t
+    let g ← arith go (.unary f) 16 b
+    return fun xs => g (push xs 0)
+  | e => arith go .empty 16 e
+
+-- Only unfold saturated definitions on the indices in scope.
+def variables : List Expr → Option (List Nat)
+  | [] => some []
+  | .bvar i :: es => (variables es).map (i :: ·)
+  | _ => none
+
+def permute (u : UInt64) : List Nat → UInt64 → UInt64
+  | [],v => v
+  | i::is,v =>
+    let x := if i < 16 then (u >>> (4 * i.toUInt64)) &&& 15 else 0
+    permute u is (push v x)
+
+def expand (go : Eval ctx) (e : Expr) : M ctx (Z ctx) := do
+  let .const s [] := e.getAppFn | formula go e
+  let some d := Table.definition? ctx s 0 | formula go e
+  let some js := variables (Table.args e []) | formula go e
+  unless fits d && d.getLambdaBody.isLet && d.getNumHeadLambdas == js.length do return ← formula go e
+  let f ← formula go d.getLambdaBody
+  return fun xs => f (permute xs js 0)
+
+
+def fail : P ctx := fun _ => pure false
+
+-- These checks concern the instances, not the current indices.
+def implication (go : Eval ctx) (yes : Bool) : Bool :=
+  let args := if yes then [Cell.dead,.dead,.fact .decision,.fact .always]
+    else [Cell.dead,.dead,.fact .reject,.dead]
+  let (v,s) := go (.decl ``forall_prop_decidable 0) [] args (initial ctx 256)
+  (Grid.checkDecision go v s).1
+
+def relation {ctx : Context} (neg : Thunk Bool) (a b : Z ctx) : P ctx :=
+  fun xs => do
+    let some x ← a xs | return false
+    let some y ← b xs | return false
+    return x == y && (x ≥ 0 || neg.get)
+
+-- Keep preparation of the guard outside the loop body.
+@[noinline] def assuming (g : B ctx) (f : P ctx) : P ctx := fun xs => do
+  match ← g xs with
+  | .true => f xs
+  | .false => return true
+  | .undef => return false
+
+def implications (go : Eval ctx) : Thunk Bool :=
+  Thunk.mk fun _ => implication go false && implication go true
+
+structure Packed (ctx : Context) where
+  run : Step ctx Cell
+
+def result (go : Eval ctx) (c : C) (k : UInt64) : M ctx Cell := do
+  return (← Record.normalize go (delay c (decode 16 k))).getD .dead
+
+@[noinline] def atom (go : Eval ctx) (p : Node) : Step ctx Cell := fun xs =>
+  let t := p.live &&& xs
+  memoize (index (mix p.h t))
+    (fun
+      | .tuple c k v => if t == k && sameCode p.c c then some v else none
+      | _ => none)
+    (.tuple p.c t) (result go p.c t)
+
+@[noinline] def combine (go : Eval ctx) (c : C) (i : Cell) (l r : Step ctx Cell) : Step ctx Cell :=
+  fun xs => do
+    let a ← l xs
+    let b ← r xs
+    return (← Record.normalize go (delay c [.dead,.dead,.dead,i,a,b])).getD .dead
+
+def tuple (go : Eval ctx) : Nat → Expr → Packed ctx
+  | 0,_ => ⟨fun _ => pure .dead⟩
+  | n+1,e => match e with
+    | .app (.app (.app (.app (.app (.const ``ite [_]) _) _) c) a) b =>
+      ⟨branch (test go c).run (tuple go n a).run (tuple go n b).run .dead⟩
+    | .app (.app (.app (.app (.app (.app (.const s [_,_,_]) _) _) _) inst) a) b =>
+      ⟨combine go (compile (Record.template s)) (delay (compile inst) [])
+        (tuple go n a).run (tuple go n b).run⟩
+    | _ => ⟨atom go (node e)⟩
+
+@[noinline] def tuples (go : Eval ctx) (l r : Step ctx Cell) (c : C) : P ctx :=
+  fun xs => do
+    let x ← l xs
+    let y ← r xs
+    Grid.checkDecision go (← force go (delay c [x,y]))
+
+def compare (go : Eval ctx) (ok : Thunk Bool) : Nat → Expr → M ctx (P ctx)
+  | 0,_ => pure fail
+  | n+1,e => do
+    match e with
+    | .app (.app (.const ``Int.instDecidableEq []) a) b =>
+      unless Grid.checkEq ctx ``Int.ofNat do return fail
+      return relation (Thunk.mk fun _ => Grid.checkEq ctx ``Int.negSucc) (← expand go a) (← expand go b)
+    | .app (.app (.app (.app (.const ``forall_prop_decidable []) _) _) c) (.lam _ _ b _) =>
+      unless ok.get do return fail
+      let some js := variables (Table.args b []) | return fail
+      unless b.getAppFn.getNumHeadLambdas == js.length do return fail
+      let g := (test go c).run
+      let f ← compare go ok n b.getAppFn.getLambdaBody
+      return assuming g fun xs => f (permute (push xs 0) js 0)
+    | .app (.app (.const s []) a) b =>
+      unless Record.parameter? ctx s 0 == some false do return fail
+      return tuples go (tuple go 16 a).run (tuple go 16 b).run (compile (Record.equality s false))
+    | _ => return fail
+
+def indices (k : Nat) := (List.range k).map fun i => i.toUInt64 + 1
+
+def each (is : List UInt64) (f : P ctx) : P ctx :=
+  fun xs => is.allM fun x => f (push xs x)
+
+def ranges (go : Eval ctx) : Nat → Nat → Expr → M ctx (P ctx)
+  | 0,_,_ => pure fail
+  | n+1,size,e => do
+    match e with
+    | .app (.app (.app (.const ``Nat.decidableForallFin []) l) _) (.lam _ _ b _) =>
+      let .num k ← force go (delay (compile l) []) | return fail
+      if k == 0 || k > 15 || size * k > 4096 then return fail
+      let f ← ranges go n (size*k) b
+      return fun xs => do
+        unless ← each (indices k) f xs do return false
+        let v ← force go (delay (compile Grid.quantifier) [.known k,.dead,.fact (.predicate k)])
+        Grid.checkDecision go v
+    | _ => compare go (implications go) 8 e
+
+
+def gather (go : Eval ctx) : Nat → Cell → M ctx (Option (List UInt64))
+  | 0,_ => pure none
+  | n+1,xs => do
+    match ← force go xs with
+    | .ctor ``List.nil [] => return some []
+    | .ctor ``List.cons [x,t] =>
+      let some i ← indexVal go x |return none
+      if i ≥ 15 then return none
+      let some is ← gather go n t | return none
+      return some ((i.toUInt64+1) :: is)
+    | _ => return none
+
+def whenTrue : Expr :=
+  .app (.app (.const ``Bool.or []) (.app (.const ``Bool.not []) (.bvar 0))) (.bvar 1)
+
+def checkGuard (go : Eval ctx) (b : Bool) : Bool :=
+  let args := if b then [Cell.fact .bit,.fact .bit] else [Cell.fact .negative,.dead]
+  (observe (go (compile whenTrue) args [] (initial ctx 256)).1 matches .true)
+
+def loops (go : Eval ctx) : Nat → Nat → Args → Expr → M ctx (P ctx)
+  | 0,_,_,_ => pure fail
+  | n+1,size,args,e => do
+    match e with
+    | .app (.app (.app (.const ``List.all [_]) _) x) (.lam _ _ b _) =>
+      let some is ← gather go 32 (delay (compile x) args) | return fail
+      if is.isEmpty || is.length * size > 4096 then return fail
+      let f ← loops go n (is.length * size) [] b
+      return each is f
+    | .app (.app (.const ``Bool.or []) (.app (.const ``Bool.not []) c)) e =>
+      let g := (condition go 8 c).run
+      let f ← loops go n size [] e
+      return assuming g f
+    | .app (.app (.const ``Decidable.decide []) _) c => compare go (implications go) 8 c
+    | _ => return fail
+
+def root : Derive.Pattern :=
+  .app (.app (.const ``Decidable.decide 0) (.hole 1))
+    (.app (.app (.const ``instDecidableEqBool 0) (.hole 0)) (.const ``Bool.true 0))
+
+def listReady (go : Eval ctx) : Bool :=
+  decide (Derive.Loop.detect? ctx.env ctx.maxBytes ``List.all 1 = some .all) &&
+  decide (Derive.run ctx.env ctx.maxBytes [] root = some (.call 0 [])) &&
+  checkGuard go false && checkGuard go true &&
+  (observe (go (.decl ``Decidable.decide 0) [] [.dead,.fact .decision] (initial ctx 256)).1 matches .true)
+
+def listRun (go : Eval ctx) (s : Name) (x : Expr) : M ctx V := do
+  let some d := Table.definition? ctx s 0 | return .bad
+  unless fits d && d.getNumHeadLambdas == 1 && d.getLambdaBody.isAppOf ``List.all && listReady go do return .bad
+  let p ← loops go 24 1 [delay (compile x) []] d.getLambdaBody
+  unless ← p 0 do return .bad
+  return .ctor ``Bool.true []
+
+
+def eligible : Nat → Expr → Bool
+  | 0,_ => false
+  | n+1,.app (.app (.app (.const ``Nat.decidableForallFin []) _) _) (.lam _ _ b _) => eligible n b
+  | _,.app (.app (.const ``instDecidableEqBool []) (.app (.const _ []) _)) (.const ``Bool.true []) => true
+  | _,e => e.isAppOf ``forall_prop_decidable
+
+def run (go : Eval ctx) (e : Expr) : M ctx V := do
+  let .app (.app (.const ``Decidable.decide []) _) d := e | return .bad
+  unless ctx.maxBytes ≥ 8 && ready ctx && Grid.ready ctx && checks go do
+    return .bad
+  if let .app (.app (.const ``instDecidableEqBool []) (.app (.const s []) x)) (.const ``Bool.true []) := d then
+    return ← listRun go s x
+  let f ← ranges go 12 1 d
+  unless ← f 0 do return .bad
+  go (.decl ``Decidable.decide 0) [] [.dead,.fact .decision]
+
+def tryEval (go : Eval ctx) (e : Expr) : M ctx V := do
+  if e.isApp && eligible 12 e.appArg! then
+    let v ← fun st => run go e {st with pairs := true}
+    unless v matches .bad do return v
+  Grid.tryEval go e
+
+
+end Walk
 
 namespace Batch
 open Derive
@@ -1823,7 +2536,7 @@ end Batch
 def beginEval (ctx : Context) (e : Expr) (n : Nat) (w : Watch) : V × S ctx :=
   let s := initial ctx n w
   match Batch.prepare ctx e with
-  | none => Grid.tryEval (eval ctx 8192) e s
+  | none => Walk.tryEval (eval ctx 8192) e s
   | some (t,k) =>
     let (v,st) := eval ctx 8192 (compile t) ((List.range k).map Cell.label) [] s
     match v with

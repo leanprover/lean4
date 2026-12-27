@@ -43,10 +43,46 @@ def Slot.build (xs : Array Closure) (fs : Args) : Slot → Closure
 def build (xs : Array Closure) (fs : Args) (ys : Slots) : Args :=
   ys.map (Slot.build xs fs)
 
+-- A recursor on a large enumeration has one minor premise per constructor.
+-- Skip several binders or list cells per iteration.
+def lookup (xs : @& Slots) (i : Nat) : Option Slot :=
+  if i < 16 then xs[i]? else
+  match xs with
+  | _::_::_::_::_::_::_::_::_::_::_::_::_::_::_::_::ys => lookup ys (i-16)
+  | _ => xs[i]?
+
+theorem lookup_eq (xs : Slots) (i : Nat) : lookup xs i = xs[i]? := by
+  rw [lookup.eq_def]
+  split <;> try rfl
+  split <;> try rfl
+  rw [lookup_eq]
+  conv => rhs; arg 2; rw [show i = i-16+16 by omega]
+  rfl
+termination_by i
+decreasing_by omega
+
+def skip (e : @& Expr) (n : Nat) : Option Expr :=
+  if n < 8 then skipBinders e n else
+  match e with
+  | .lam _ _ (.lam _ _ (.lam _ _ (.lam _ _ (.lam _ _ (.lam _ _ (.lam _ _ (.lam _ _ b _)
+      _) _) _) _) _) _) _ => skip b (n-8)
+  | _ => skipBinders e n
+
+theorem skip_eq_aux (e : Expr) (n : Nat) : skipBinders e n = skip e n := by
+  rw [skip.eq_def]
+  split <;> try rfl
+  split <;> try rfl
+  rw [← skip_eq_aux]
+  conv => lhs; arg 2; rw [show n = n-8+8 by omega]
+  rfl
+termination_by n
+decreasing_by omega
+
+
 -- De Bruijn order. An absent binding can only lead to a stuck demand.
 def capture (e : Expr) (ls : Slots) : Slot :=
   match e with
-  | .bvar i => ls[i]?.getD (.node e [])
+  | .bvar i => (lookup ls i).getD (.node e [])
   | _ =>
     let k := e.looseBVarRange
     -- Avoid building the temporary array used by take when all slots are captured.
@@ -175,7 +211,7 @@ structure Branch where
 -- Share the reversed substitution across them, even for large enumerations.
 def branchWith (more : Next) (offset budget : Nat) (ctx : Context) (n : Nat)
     (locals rest : Slots) (rule : RecursorRule) : Branch :=
-  let code : Thunk (Option BranchBody) := Thunk.mk fun _ => match skipBinders rule.rhs n with
+  let code : Thunk (Option BranchBody) := Thunk.mk fun _ => match skip rule.rhs n with
     | none => none
     | some body =>
       let fields := (List.range rule.nfields).map fun i => Slot.field (offset+i)

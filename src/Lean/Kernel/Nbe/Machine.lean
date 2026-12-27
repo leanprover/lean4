@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.ByteEq
 import all Lean.Kernel.Nbe.Character
 import all Lean.Kernel.Nbe.Stream
 import all Lean.Kernel.Nbe.Materialize
@@ -15,6 +16,7 @@ public import Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Numeric
 import all Lean.Kernel.Nbe.Builtin
+import all Lean.Kernel.Nbe.Plan
 import all Lean.Kernel.Nbe.Number
 import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.Spec
@@ -496,40 +498,20 @@ end Miss
 namespace Text
 open Derive
 
-def decode (i : Nat) : Case :=
-  [⟨.call i [], ``String.ofByteArray, [.hole (i+2), .proj ``String 1 (.hole i)]⟩,
-   ⟨.call (i+2) [], ``ByteArray.mk, [.hole (i+4)]⟩,
-   ⟨.call (i+4) [], ``Array.mk, [.hole (i+6)]⟩,
-   ⟨.call (i+6) [], ``List.cons, [.app (.const ``UInt8.ofNat 0) (.hole (i+8)),.hole (i+10)]⟩]
-
-def bytes : Pattern := .app (.app (.app (.app (.const ``instDecidableEqList 1)
-  (.const ``UInt8 0)) (.const ``instDecidableEqUInt8 0)) (.hole 6)) (.hole 7)
-
-def entry (name : Name) : Pattern := .app (.app (.const name 0) (.hole 0)) (.hole 1)
-
-def returnsFalse : Option Head → Bool
-  | some (.ctor ``Decidable.intro [.const ``Bool.false 0, pf]) => pf.bounded 0
-  | _ => false
-
-def check (ctx : Context) (name : Name) (arity : Nat) : Bool := Id.run do
-  unless arity == 0 && (name == ``instDecidableEqString || name == ``String.decEq) do return false
-  let some (.ctorInfo info) := ctx.env.find? ``Decidable.intro | return false
-  unless info.induct == ``Decidable do return false
-  let eval := run ctx.env ctx.maxBytes
-  let c := decode 0 ++ decode 1
-  let some (.test ``Nat.beq [x,y]) := eval c bytes | return false
-  unless ByteData.byte ctx x 8 && ByteData.byte ctx y 9 do return false
-  let hc : Assumption := ⟨.op ``Nat.beq [x,y], ``Bool.false, []⟩
-  let hd : Assumption := ⟨.jump (.proj ``Decidable 0 bytes), ``Bool.false, []⟩
-  return decide (eval [] (.const ``Bool.false 0) = some (.ctor ``Bool.false [])) &&
-    returnsFalse (eval (hc::c) bytes) && returnsFalse (eval (hd::c) (entry name))
+def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
+  arity == 0 && (name == ``instDecidableEqString || name == ``String.decEq) &&
+    ByteEq.check ctx name
 
 def apply (fallback : Args → Action) (args : Args) : Action :=
   match args with
-  | [x,y] =>
-    match Miss.unstring x, Miss.unstring y with
-    | some a, some b => if a != b then decision false else fallback args
-    | _, _ => fallback args
+  | [x,y] => .force x fun
+    | .str a => .force y fun
+      | .str b =>
+        match ByteEq.compare? a b with
+        | some r => decision r
+        | none => fallback args
+      | _ => fallback args
+    | _ => fallback args
   | _ => fallback args
 
 end Text
@@ -704,15 +686,17 @@ def layout (ctx : Context) : Bool :=
 
 def record : Pattern := .app (.app (.const ``Ord.mk 1) (.hole 0)) (.hole 1)
 
+def checkKey (ctx : Context) : Bool :=
+  decide (run ctx.env ctx.maxBytes [] byKey =
+    some (.apply ``Ord.compare 1 [.hole 0,.hole 4,.app (.hole 5) (.hole 1),.app (.hole 5) (.hole 2)]))
+
 def check (ctx : Context) (name : Name) (arity : Nat) : Bool :=
   ((name == ``Ord.compare && arity == 1 &&
     decide (run ctx.env ctx.maxBytes [] wrapped =
       some (.apply ``Ord.compare 1 [.hole 5,.hole 4,.hole 1,.hole 2])) &&
     layout ctx && decide (run ctx.env ctx.maxBytes [] getter = some (.jump projection)) &&
     decide (run ctx.env ctx.maxBytes [] record = some (.ctor ``Ord.mk [.hole 1]))) ||
-   (name == ``compareOn && arity == 2)) &&
-  decide (run ctx.env ctx.maxBytes [] byKey =
-    some (.apply ``Ord.compare 1 [.hole 0,.hole 4,.app (.hole 5) (.hole 1),.app (.hole 5) (.hole 2)])) &&
+   (name == ``compareOn && arity == 2 && checkKey ctx)) &&
   decide (run ctx.env ctx.maxBytes (test true false) start = some (.ctor ``Ordering.lt [])) &&
   decide (run ctx.env ctx.maxBytes (test false true) start = some (.ctor ``Ordering.eq [])) &&
   decide (run ctx.env ctx.maxBytes (test false false) start = some (.ctor ``Ordering.gt []))
@@ -749,12 +733,12 @@ def checkByte (ctx : Context) : Bool := Id.run do
 
 def unbox (x : Closure) : Closure := .mk (.proj ``Fin 0 (.proj ``BitVec 0 (.proj ``UInt8 0 (.bvar 0)))) #[x]
 
-def method? : Closure → Option Closure
+@[inline] def method? : Closure → Option Closure
   | .mk (.app (.app (.const ``Ord.mk [_]) _) f) ls
   | .thunk _ (.app (.app (.const ``Ord.mk [_]) _) f) ls => some (close f ls)
   | _ => none
 
-def unwrap? : Closure → Option (Closure × Closure)
+@[inline] def unwrap? : Closure → Option (Closure × Closure)
   | .mk (.app (.app (.const ``Ord.compare [_]) t) i) ls
   | .thunk _ (.app (.app (.const ``Ord.compare [_]) t) i) ls => some (close t ls, close i ls)
   | _ => none
@@ -781,15 +765,15 @@ def key? (ctx : Context) : Closure → Option Closure
   | .mk (.const name []) _ | .thunk _ (.const name []) _ => lookupKey? ctx name
   | _ => none
 
-def direct (ctx : Context) (checked : Bool) (bytes : Thunk Bool) (fallback : Args → Action)
+def direct (ctx : Context) (checked : Bool) (bytes keyValid : Thunk Bool) (fallback : Args → Action)
     (ty self x y : Closure) : Action :=
   if baseInstance ``instOrdNat self then numbers ctx checked x y else
   if baseInstance ``UInt8.instOrd self && bytes.get then numbers ctx checked (unbox x) (unbox y) else
   match key? ctx self with
-  | some f => keys ctx checked f x y
+  | some f => if keyValid.get then keys ctx checked f x y else fallback [ty,self,x,y]
   | none => fallback [ty,self,x,y]
 
-def apply (ctx : Context) (checked keys : Bool) (bytes : Thunk Bool)
+def apply (ctx : Context) (checked keys : Bool) (bytes keyValid : Thunk Bool)
     (fallback : Args → Action) (args : Args) : Action :=
   if keys then
     match args with
@@ -802,8 +786,8 @@ def apply (ctx : Context) (checked keys : Bool) (bytes : Thunk Bool)
     match args with
     | [ty,self,x,y] =>
       match (method? self).bind unwrap? with
-      | some (t,i) => direct ctx checked bytes fallback t i x y
-      | none => direct ctx checked bytes fallback ty self x y
+      | some (t,i) => direct ctx checked bytes keyValid fallback t i x y
+      | none => direct ctx checked bytes keyValid fallback ty self x y
     | _ => fallback args
 
 end Order
@@ -893,7 +877,148 @@ def apply (checked : Thunk Bool) (fallback : Args → Action) (args : Args) : Ac
       else fallback args
   | _ => fallback args
 
+-- Comparisons of the lists of UTF-8 bytes can operate directly on the
+-- buffers. Check the definitions of the comparator, projections and list
+-- order separately so the symbolic checks are shared across tree operations.
+def listOrder : Pattern :=
+  let u := Pattern.const ``UInt8 0
+  let inst := Pattern.app (.app (.const ``List.instOrd 1) u) (.const ``UInt8.instOrd 0)
+  .app (.app (.app (.app (.const ``Ord.compare 1) (.app (.const ``List 1) u)) inst) (.hole 0)) (.hole 1)
+
+def chars (x : Pattern) : Pattern :=
+  .app (.app (.const ``Array.toList 1) (.const ``UInt8 0))
+    (.app (.const ``ByteArray.data 0) (.app (.const ``String.toByteArray 0) x))
+
+def method : Pattern :=
+  let self := Pattern.app (.app (.const ``Ord.mk 1) (.hole 3)) (.hole 4)
+  .app (.app (.app (.app (.const ``Ord.compare 1) (.hole 0)) self) (.hole 1)) (.hole 2)
+
+def checkText (ctx : Context) : Bool :=
+  let eval := run ctx.env ctx.maxBytes []
+  let u := Pattern.const ``UInt8 0
+  let cmp := Pattern.app (.app (.const ``Ord.compare 1) u) (.const ``UInt8.instOrd 0)
+  decide (eval method = some (.call 4 [.hole 1,.hole 2])) &&
+  decide (eval listOrder = some (.apply ``List.compareLex 1 [u,cmp,.hole 0,.hole 1])) &&
+  decide (eval (chars (.hole 2)) =
+    some (.jump (.proj ``Array 0 (.proj ``ByteArray 0 (.proj ``String 0 (.hole 2)))))) &&
+  (match ctx.env.find? ``Array.mk with
+    | some (.ctorInfo info) => info.induct == ``Array
+    | _ => false) &&
+  check ctx
+
+def isChars (i : Nat) : Expr → Bool
+  | .app (.app (.const array [_]) (.const u []))
+      (.app (.const data []) (.app (.const text []) (.bvar j))) =>
+    i == j && array == ``Array.toList && u == ``UInt8 && data == ``ByteArray.data && text == ``String.toByteArray
+  | _ => false
+
+def isTextOrder : Expr → Bool
+  | .lam _ _ (.lam _ _ (.app (.app (.app (.app (.const ord [_])
+      (.app (.const list [_]) (.const u [])))
+      (.app (.app (.const inst [_]) (.const v [])) (.const cmp []))) a) b) _) _ =>
+    ord == ``Ord.compare && list == ``List && u == ``UInt8 && inst == ``List.instOrd &&
+      v == ``UInt8 && cmp == ``UInt8.instOrd && isChars 1 a && isChars 0 b
+  | _ => false
+
+def textImpl (ctx : Context) (name : Name) : Bool :=
+  match ctx.env.find? name with
+  | some (.defnInfo d) =>
+    isTextOrder d.value && d.safety == .safe && d.levelParams.isEmpty &&
+      (Spec.primitive? ctx.env ctx.maxBytes name 0).isNone
+  | _ => false
+
+def textOrder (ctx : Context) : Closure → Bool
+  | .mk (.const name []) _ | .thunk _ (.const name []) _ => textImpl ctx name
+  | _ => false
+
+def ordHead : Expr :=
+  .app (.app (.app (.app (.const ``Ord.compare [.zero]) (.bvar 3)) (.bvar 2)) (.bvar 1)) (.bvar 0)
+
+def compareText (ctx : Context) (valid : Thunk Bool) (args : Args) : Action :=
+  match args with
+  | [a,self,x,y] =>
+    let slow := fun _ : Unit => Action.force (.mk ordHead #[a,self,x,y]) .done
+    match Order.method? self with
+    | some f =>
+      if textOrder ctx f && valid.get then
+        .force x fun
+        | .str u => .force y fun
+          | .str v => advance u.toUTF8 0 v.toUTF8 0 tails
+          | _ => slow ()
+        | _ => slow ()
+      else slow ()
+    | none => slow ()
+  | _ => .stuck
+
+
 end ByteLex
+
+def orderPlan (ctx : Context) : Plan.Compare := Thunk.mk fun _ =>
+  let slow := ByteLex.compareText ctx (Thunk.mk fun _ => ByteLex.checkText ctx)
+  if Order.check ctx ``Ord.compare 1 then
+    some <| Order.apply ctx (checkedNatLiteral ctx) false (Thunk.mk fun _ => Order.checkByte ctx)
+      (Thunk.mk fun _ => Order.checkKey ctx) slow
+  else some slow
+
+namespace Order
+
+-- A closed key function such as an enumeration's `ctorIdx` can select a
+-- literal using only the constructor name. Check the arity and the actual
+-- branch result. The order of the constructors in the declaration is irrelevant.
+def literal? (s : Builtin.Switch) (e : Expr) : Option Nat := do
+  let .input 0 := s.major | none
+  let .const name [] := e | none
+  let some ⟨_,_,code,some (arity,total)⟩ :=
+    s.rules.get? Builtin.Branch.name name | none
+  let some (.leaf (.call (.fixed (.mk (.lit (.natVal n)) _)) [])) := code.get | none
+  if arity != 0 || total != 0 then none else some n
+
+def readKey? (s : Builtin.Switch) : Closure → Option Nat
+  | .mk e _ | .thunk _ e _ => literal? s e
+  | _ => none
+
+@[inline] def keyPair? (s : Builtin.Switch) (name : Name) (self x y : Closure) : Option (Nat × Nat) := do
+  let i := ((method? self).bind unwrap?).map Prod.snd |>.getD self
+  guard (baseInstance name i)
+  return (← readKey? s x, ← readKey? s y)
+
+def compareKeys (ctx : Context) (name : Name) (s : Builtin.Switch) (slow : Args → Action)
+    (args : Args) : Action :=
+  match args with
+  | [_,inst,x,y] =>
+    match keyPair? s name inst x y with
+    | some (a,b) => compare ctx (.lit a) (.lit b)
+    | none => slow args
+  | _ => slow args
+
+-- The instance precedes the input list. The fast path checks the instance
+-- again at each comparison, so the position is only a heuristic.
+def prepare? (ctx : Context) (args : Args) : Option (Args → Action) := do
+  let inst ← args[args.length-2]?
+  let i := ((method? inst).bind unwrap?).map Prod.snd |>.getD inst
+  let name ← match i with
+    | .mk (.const n []) _ | .thunk _ (.const n []) _ => some n
+    | _ => none
+  let some (.mk f _) := lookupKey? ctx name | none
+  let s ← Builtin.derive (Builtin.subplan ctx 1) 0 512 ctx 1024 (.node f []) [.input 0]
+  let slow ← (orderPlan ctx).get
+  guard (checkKey ctx && Order.check ctx ``Ord.compare 1)
+  return compareKeys ctx name s slow
+
+end Order
+
+def specialized? (ctx : Context) (name : Name) (arity : Nat) : Option (Args → Action) := do
+  let general ← Plan.plan? ctx (orderPlan ctx) name arity
+  return fun args =>
+    match Order.prepare? ctx args with
+    | some key =>
+      match Plan.plan? ctx (Thunk.mk fun _ => some key) name arity with
+      | some code => code args
+      | none => general args
+    | none => general args
+
+
+
 
 def natZero : Closure → Bool
   | .mk e _ | .thunk _ e _ => small 6 e && same e Derive.NatSum.zero
@@ -984,6 +1109,55 @@ def sumLoop (ctx : Context) (mapper : Closure → Closure) : Nat → Nat → Clo
       | _ => .stuck
     | _ => .stuck
 
+namespace Repeat
+open Derive
+
+def start := Pattern.app (.app (.app (.const ``List.replicate 1) (.hole 0)) (.hole 2)) (.hole 1)
+
+def rename : Nat → Pattern
+  | 0 => .hole 0
+  | 1 => .hole 1
+  | 7 => .hole 2
+  | _ => .stuck
+
+def update : Nat → Pattern
+  | 0 => .hole 0
+  | 1 => .hole 1
+  | 2 => .hole 7
+  | _ => .stuck
+
+def check (ctx : Context) : Bool :=
+  let eval := run ctx.env ctx.maxBytes
+  match eval Loop.succCase start with
+  | some (.ctor ``List.cons [.hole 1,t]) =>
+    let body := t.replace rename
+    body.bounded 0 && decide (t = body.replace update) &&
+    decide (eval Loop.zeroCase start = some (.ctor ``List.nil [])) &&
+    decide (eval Loop.zeroCase body = some (.ctor ``List.nil [])) &&
+    decide (eval Loop.succCase body = some (.ctor ``List.cons [.hole 1,t]))
+  | _ => false
+
+end Repeat
+
+
+-- A constant list needs at most one evaluation of its element. Do not
+-- force the element when the count is zero.
+def sumInput (ctx : Context) (mapper : Closure → Closure) (xs : Closure) : Action :=
+  let slow := fun _ : Unit => sumLoop ctx mapper 100000000 0 xs
+  match xs with
+  | .thunk _ (.app (.app (.app (.const ``List.replicate [_]) _) n) x) ls
+  | .mk (.app (.app (.app (.const ``List.replicate [_]) _) n) x) ls =>
+    if Repeat.check ctx then forceNat ctx (close n ls) fun count =>
+      let k := count.val
+      if k ≥ 2^63 || ctx.maxBytes < 8 then .stuck
+      else if k == 0 then numeral ctx 0
+      else .force (mapper (close x ls)) fun
+        | .nat v => numeral ctx (k * v.val)
+        | _ => .stuck
+    else slow ()
+  | _ => slow ()
+
+
 def sum (ctx : Context) (fallback : Args → Action) (args : Args) : Action :=
   match args with
   | [_,inst,z,xs] =>
@@ -991,8 +1165,8 @@ def sum (ctx : Context) (fallback : Args → Action) (args : Args) : Action :=
       match xs with
       | .thunk _ (.app (.app (.app (.app (.const ``List.map [_,_]) _) _) f) x) ls =>
         let fn := close f ls
-        sumLoop ctx (Mapper.prepare ctx fn).map 100000000 0 (close x ls)
-      | _ => sumLoop ctx id 100000000 0 xs
+        sumInput ctx (Mapper.prepare ctx fn).map (close x ls)
+      | _ => sumInput ctx id xs
     else fallback args
   | _ => fallback args
 
@@ -1288,6 +1462,7 @@ def compileLoop (ctx : Context) (op : Derive.Loop) (slow : Args → Action) : Ar
   else generic
 
 def constantBase (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
+  if let some op := specialized? ctx n arity then op args else
   if let some s := Derive.TreeRec.detect? ctx.env ctx.maxBytes n arity then treeRec s args else
   if DecideNat.check ctx n arity then DecideNat.apply ctx (Thunk.mk fun _ => Character.checkDecision ctx) (ordinary ctx n arity) args else
   if Update.detect ctx n arity then Update.apply ctx (ordinary ctx n arity) args else
@@ -1329,7 +1504,8 @@ def constantBase (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action
     | some m => m.run (ordinary ctx n arity) args
     | none =>
       if Order.check ctx n arity then Order.apply ctx (checkedNatLiteral ctx)
-        (n == ``compareOn) (Thunk.mk fun _ => Order.checkByte ctx) (ordinary ctx n arity) args else
+        (n == ``compareOn) (Thunk.mk fun _ => Order.checkByte ctx) (Thunk.mk fun _ => Order.checkKey ctx)
+        (ordinary ctx n arity) args else
       if let some plan := ByteFold.compile? ctx n arity then plan.run ctx (ordinary ctx n arity) args else
       match Numeric.compile? ctx n arity with
       | some code => code.run ctx (ordinary ctx n arity) args

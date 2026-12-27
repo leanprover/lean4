@@ -122,11 +122,11 @@ end MapperProof
 namespace SumProof
 open NumericProof NatSum
 
-variable {ctx : Context} {w u : World} {p q : Pattern} {mapper : Closure → Closure}
+variable {ctx : Context} {w u : World} {p q : Pattern} {mapper : Closure → Closure} {φ : Spec.Term → Spec.Term}
   {a b f xs x t l : Spec.Term} {arg fn hd tl : Closure}
 
-inductive Input (ctx : Context) (w : World) : (Closure → Closure) → Spec.Term → Spec.Term → Prop where
-  | plain (xs : Spec.Term) : Input ctx w id xs xs
+inductive Input (ctx : Context) (w : World) : (Closure → Closure) → (Spec.Term → Spec.Term) → Spec.Term → Spec.Term → Prop where
+  | plain (xs : Spec.Term) : Input ctx w id id xs xs
   | mapped {p q : Pattern} {a b f : Spec.Term} {fn : Closure} {xs : Spec.Term} (hw : w.ctx = ctx)
       (spec : LoopSpec ctx .map p)
       (ha : Closed a) (hb : Closed b) (hf : Related w fn f) (h : Pattern.bounded 0 q)
@@ -134,21 +134,26 @@ inductive Input (ctx : Context) (w : World) : (Closure → Closure) → Spec.Ter
       (cons : run ctx.env ctx.maxBytes [Loop.consInput] q =
         some (.ctor ``List.cons [.app (.hole 2) (.hole 5),tailPattern .map p]))
       (fresh : ∀ x t, fill (slots a b f f xs x t) q = fill (slots a b f f xs) q) :
-      Input ctx w (Mapper.prepare ctx fn).map xs (fill (slots a b f f xs) q)
+      Input ctx w (Mapper.prepare ctx fn).map (.app f) xs (fill (slots a b f f xs) q)
 
-theorem Input.ext (h : Input ctx w mapper xs l) (e : Ext w u) : Input ctx u mapper xs l := by
+theorem Input.ext (h : Input ctx w mapper φ xs l) (e : Ext w u) : Input ctx u mapper φ xs l := by
   cases h with
   | plain => exact .plain _
   | mapped hw spec ha hb hf h hn hs fresh => exact .mapped (e.1.symm.trans hw) spec ha hb (hf.ext e) h hn hs fresh
 
-theorem Input.closed (h : Input ctx w mapper xs l) (hx : Closed xs) : Closed l := by
+theorem Input.closed (h : Input ctx w mapper φ xs l) (hx : Closed xs) : Closed l := by
   cases h with
   | plain => exact hx
   | mapped hw spec ha hb hf h =>
     exact fill_closed (slots_closed ha hb hf.closed hf.closed hx (x := .stuck) (t := .stuck)
       (fun _ _ => rfl) (fun _ _ => rfl)) h
 
-theorem Input.nil (h : Input ctx w mapper xs l) (hx : Closed xs)
+theorem Input.head (h : Input ctx w mapper φ xs l) (hx : Related w hd x) : Related w (mapper hd) (φ x) := by
+  cases h with
+  | plain => exact hx
+  | mapped hw _ _ _ hf => exact MapperProof.prepare_ok hw hf hx
+
+theorem Input.nil (h : Input ctx w mapper φ xs l) (hx : Closed xs)
     (he : Gives (call ctx xs []) (.ctor ``List.nil [])) :
     Gives (call ctx l []) (.ctor ``List.nil []) := by
   cases h with
@@ -161,15 +166,15 @@ theorem Input.nil (h : Input ctx w mapper xs l) (hx : Closed xs)
     subst d
     exact ⟨_,he,fun _ => rfl⟩
 
-theorem Input.cons (h : Input ctx w mapper xs l) (hx : Closed xs)
+theorem Input.cons (h : Input ctx w mapper φ xs l) (hx : Closed xs)
     (hh : Related w hd x) (ht : Closed t)
     (he : Gives (call ctx xs []) (.ctor ``List.cons [x,t])) :
-    ∃ y r, Related w (mapper hd) y ∧ Input ctx w mapper t r ∧
-      Gives (call ctx l []) (.ctor ``List.cons [y,r]) := by
+    ∃ r, Related w (mapper hd) (φ x) ∧ Input ctx w mapper φ t r ∧
+      Gives (call ctx l []) (.ctor ``List.cons [φ x,r]) := by
   cases h with
-  | plain => exact ⟨_,_,hh,.plain _,he⟩
+  | plain => exact ⟨_,hh,.plain _,he⟩
   | @mapped p q a b f fn _ hw spec ha hb hf h hn hs fresh =>
-    refine ⟨_,fill (slots a b f f t) p, MapperProof.prepare_ok hw hf hh,
+    refine ⟨fill (slots a b f f t) p, MapperProof.prepare_ok hw hf hh,
       .mapped hw spec ha hb hf spec.closed spec.nil spec.cons (fun _ _ => spec.fresh ..),?_⟩
     rw [← fresh x t]
     refine run_ok (slots_closed ha hb hf.closed hf.closed hx hh.closed ht) ?_ hs ?_
@@ -208,7 +213,7 @@ structure Step (ctx : Context) (q p : Pattern) : Prop where
 
 theorem loop {j : Job} (hw : w.ctx = ctx) (literal : run ctx.env ctx.maxBytes [] Loop.literalCons = some Loop.literalFields)
     (inv : Step ctx p p)
-    (ha : Closed a) (hx : Related w arg xs) (rep : Input ctx w mapper xs l)
+    (ha : Closed a) (hx : Related w arg xs) (rep : Input ctx w mapper φ xs l)
     (first : Step ctx q p) (fuel acc : Nat)
     (done : ∀ n, numBytes (n+acc) ≤ ctx.maxBytes →
       Computes ctx (fill (env a l) q) n → Gives j (.nat (n+acc))) :
@@ -240,7 +245,8 @@ theorem loop {j : Job} (hw : w.ctx = ctx) (literal : run ctx.env ctx.maxBytes []
       cases fields with | @cons _ x _ _ hh fields =>
       cases fields with | @cons _ t _ _ ht fields =>
       cases fields
-      obtain ⟨y,r,hy,hr,hg⟩ := (rep.ext g).cons hx.closed hh ht.closed he
+      let y := φ x
+      obtain ⟨r,hy,hr,hg⟩ := (rep.ext g).cons hx.closed hh ht.closed he
       have hc := slots_closed ha (b := .stuck) (f := .stuck) (z := .stuck) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (rep.closed hx.closed) hy.closed (hr.closed ht.closed)
       have hl : holds ctx (env a l y r) [Loop.consInput] := by
         intro x h
@@ -261,6 +267,148 @@ theorem loop {j : Job} (hw : w.ctx = ctx) (literal : run ctx.env ctx.maxBytes []
       apply run_ok hc hl first.cons
       rw [← tail p a l y r] at hg
       exact add_ok hd hg (Nat.le_trans (Number.numBytes_mono (Nat.le_add_right _ _)) hsize)
+
+-- The recursive call can have a different head from the initial call.
+inductive Copies (ctx : Context) (x : Spec.Term) : Nat → Spec.Term → Prop where
+  | nil {l : Spec.Term} (h : Gives (call ctx l []) (.ctor ``List.nil [])) : Copies ctx x 0 l
+  | cons {l t : Spec.Term} {n : Nat} (h : Gives (call ctx l []) (.ctor ``List.cons [x,t]))
+      (ht : Closed t) (tail : Copies ctx x n t) : Copies ctx x (n+1) l
+
+namespace Copies
+
+def args (a x k : Spec.Term) (n := Spec.Term.stuck) :=
+  slots a x k .stuck .stuck .stuck .stuck n
+
+structure Equations (ctx : Context) (q p : Pattern) : Prop where
+  nil : run ctx.env ctx.maxBytes Loop.zeroCase q = some (.ctor ``List.nil [])
+  cons : run ctx.env ctx.maxBytes Loop.succCase q =
+    some (.ctor ``List.cons [.hole 1,p.replace Repeat.update])
+  fresh : ∀ a x k n, fill (args a x k n) q = fill (args a x k) q
+
+theorem next (a x k n : Spec.Term) :
+    fill (args a x k n) (p.replace Repeat.update) = fill (args a x n) p := by
+  rw [fill_replace]
+  congr 1
+  funext i
+  match i with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | _+8 => rfl
+
+theorem of_eqs {k : Spec.Term} {n : Nat} (hp : p.bounded 0)
+    (inv : Equations ctx p p) (first : Equations ctx q p)
+    (ha : Closed a) (hx : Closed x) (hk : Closed k)
+    (hg : Computes ctx k n) (hs : numBytes n ≤ ctx.maxBytes) :
+    Copies ctx x n (fill (args a x k) q) := by
+  have st : Closed .stuck := fun _ _ => rfl
+  induction n generalizing q k with
+  | zero =>
+    apply Copies.nil
+    refine run_ok (slots_closed ha hx hk st st st st) ?_ first.nil ⟨0,fun _ _ => rfl⟩
+    intro d hd
+    simp [Loop.zeroCase] at hd
+    rcases hd with rfl | rfl
+    · exact ⟨_,hg,fun _ => rfl⟩
+    · exact ⟨.nat 0,⟨0,fun _ _ => rfl⟩,fun _ => rfl⟩
+  | succ n ih =>
+    let m := Spec.Term.lit (.natVal n)
+    have hm : Closed m := fun _ _ => rfl
+    have hc : ∀ i, Closed (args a x k m i) := slots_closed ha hx hk st st st st m hm
+    have hd : holds ctx (args a x k m) Loop.succCase := by
+      apply succCase_holds (σ := args a x k m) (n := .lit (n+1)) hg (Nat.succ_pos _)
+      · rw [Number.fits_eq,decide_eq_true_eq]; exact hs
+      · rw [Number.val_pred]; rfl
+    refine .cons (t := fill (args a x m) p) ?_ (fill_closed (slots_closed ha hx hm st st st st) hp)
+      (ih inv hm (.step ⟨0,fun _ _ => rfl⟩)
+        (Nat.le_trans (Number.numBytes_mono (Nat.le_succ n)) hs))
+    rw [← first.fresh a x k m]
+    apply run_ok hc hd first.cons
+    simp only [job, List.map_cons, List.map_nil, next]
+    exact ⟨0,fun _ _ => rfl⟩
+
+theorem of_check {k : Spec.Term} {n : Nat} (h : Repeat.check ctx)
+    (ha : Closed a) (hx : Closed x) (hk : Closed k)
+    (hg : Computes ctx k n) (hs : numBytes n ≤ ctx.maxBytes) :
+    Copies ctx x n (fill (args a x k) Repeat.start) := by
+  simp only [Repeat.check] at h
+  split at h <;> try contradiction
+  rename_i t he
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hp,ht⟩,hz⟩,hn⟩,hc⟩ := h
+  rw [ht] at he
+  conv at hc => rhs; rw [ht]
+  refine of_eqs hp ⟨hn,hc,?_⟩ ⟨hz,he,fun _ _ _ _ => rfl⟩ ha hx hk hg hs
+  intro a x k n
+  rw [fill_replace,fill_replace]
+  congr 1
+  funext i
+  unfold Repeat.rename
+  split <;> rfl
+
+theorem total {n v : Nat} (h : Copies ctx x n xs) (rep : Input ctx w mapper φ xs l)
+    (hx : Related w hd x) (hs : Closed xs) (ha : Closed a) (inv : Step ctx p p)
+    (first : Step ctx q p) (hg : n ≠ 0 → Computes ctx (φ x) v)
+    (hl : numBytes (n*v) ≤ ctx.maxBytes) :
+    Computes ctx (fill (env a l) q) (n*v) := by
+  have st : Closed .stuck := fun _ _ => rfl
+  induction h generalizing l q with
+  | nil he =>
+    rw [Nat.zero_mul]
+    refine run_ok (slots_closed ha st st st (rep.closed hs) st st) ?_ first.nil ⟨0,fun _ _ => rfl⟩
+    intro d hd
+    cases List.mem_singleton.mp hd
+    exact ⟨_,rep.nil hs he,fun _ => rfl⟩
+  | @cons _ t n he ht _ ih =>
+    obtain ⟨r,hy,hr,hc⟩ := rep.cons hs hx ht he
+    have hv := hg (Nat.succ_ne_zero _)
+    rw [Nat.succ_mul, Nat.add_comm] at hl ⊢
+    have hh := ih hr ht inv (fun _ => hv) (Nat.le_trans (Number.numBytes_mono (Nat.le_add_left _ _)) hl)
+    rw [← first.fresh a l (φ x) r]
+    apply run_ok (slots_closed ha st st st (rep.closed hs) hy.closed (hr.closed ht)) _ first.cons
+    · rw [← tail p a l (φ x) r] at hh
+      exact add_ok hv hh hl
+    · intro d hd
+      cases List.mem_singleton.mp hd
+      exact ⟨_,hc,fun _ => rfl⟩
+
+end Copies
+
+theorem input {j : Job} (hw : w.ctx = ctx) (literal : run ctx.env ctx.maxBytes [] Loop.literalCons = some Loop.literalFields)
+    (inv : Step ctx p p) (ha : Closed a) (hx : Related w arg xs)
+    (rep : Input ctx w mapper φ xs l) (first : Step ctx q p)
+    (done : ∀ n, numBytes n ≤ ctx.maxBytes → Computes ctx (fill (env a l) q) n → Gives j (.nat n)) :
+    Sim ctx w (sumInput ctx mapper arg) j := by
+  have slow := loop hw literal inv ha hx rep first 100000000 0 (fun n => done n)
+  unfold sumInput
+  split <;> try exact slow
+  all_goals
+    split <;> try exact slow
+    rename_i ty n x ls chk
+    cases hx
+    try cases ‹Related w (.mk _ _) _›
+    first | case' shared.expr => rename_i σ hc hb _ _ | rename_i σ hc hb
+    have loc := Locals.mk hc hb
+    refine .forceNat (loc.close n) fun u m g hg => ?_
+    dsimp only
+    split <;> try exact .stuck
+    rename_i hsize
+    simp at hsize
+    have he := Copies.of_check chk (loc.close ty).closed (loc.close x).closed
+      (loc.close n).closed hg (by unfold numBytes; rw [ite_eq_left hsize.1]; exact hsize.2)
+    have hr := loc.close x
+    have hs := (loc.close (mkApp3 (.const ``List.replicate [.zero]) ty n x)).closed
+    split
+    · rename_i h
+      rw [beq_iff_eq] at h
+      rw [h] at he
+      simp only [numeral]
+      split <;> try exact .stuck
+      exact .done .nat (done 0 (by assumption) (by
+        simpa using Copies.total (v := 0) he rep hr hs ha inv first (by simp) (by simpa using ‹numBytes 0 ≤ ctx.maxBytes›)))
+    · refine .force ((rep.head hr).ext g) fun _ v _ _ hv hd => ?_
+      cases hv <;> try exact .stuck
+      simp only [numeral]
+      split <;> try exact .stuck
+      rename_i hl
+      exact .done .nat (done _ hl (Copies.total he rep hr hs ha inv first (fun _ => hd) hl))
 
 theorem zero_ok {c : Closure} (h : Related w c t) (hz : natZero c) :
     t = Spec.term NatSum.zero := by
@@ -308,11 +456,11 @@ theorem sim_sum {ctx : Context} {w : World} {ts : List Spec.Term}
     have loc := Locals.mk hc hb
     have mapped := Input.mapped hw spec (loc.close a').closed (loc.close b').closed (loc.close f)
       (q := Loop.start .map) (xs := Spec.read l 0 σ) (by decide) mn ms (fun _ _ => rfl)
-    apply loop hw spec.literal inv a.closed (loc.close l) mapped first
+    apply input hw spec.literal inv a.closed (loc.close l) mapped first
     intro n _ g
     simp only [NatSum.start, fill, fill_quote] at g
     exact g.unapp.unapp.unapp.unapp.constant
-  · apply loop hw spec.literal inv a.closed x (.plain _) first
+  · apply input hw spec.literal inv a.closed x (.plain _) first
     intro n _ g
     simp only [NatSum.start, fill, fill_quote] at g
     exact g.unapp.unapp.unapp.unapp.constant

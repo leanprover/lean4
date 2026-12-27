@@ -22,6 +22,8 @@ public structure ExclusiveArrayWrites where
 
 structure Facts where
   writes : FVarIdHashSet := {}
+  /-- Captured arrays still exclusive at every incoming jump seen so far. -/
+  captures : FVarIdMap (List FVarId) := {}
   /-- Parameters supplied with an exclusive value on every back edge so far. -/
   backEdge? : Option (List FVarId) := none
 
@@ -38,7 +40,7 @@ def Facts.addBackEdge (s : Facts) (ps : Array (Param .impure)) (args : Array (Ar
 Find array writes whose input is exclusive after explicit RC insertion. An owned use
 that leaves another reference requires an explicit increment. A borrowed call can
 also retain an alias without an increment at the call site, so forget its arguments.
-Join point bodies start with no facts about their incoming references.
+A join point can use a captured array exclusively only if all jumps preserve that fact.
 -/
 public partial def findExclusiveArrayWrites (fnName : Name) (ps : Array (Param .impure))
     (code : Code .impure) : ExclusiveArrayWrites := Id.run do
@@ -65,10 +67,21 @@ where
       let unique := if returnsExclusiveArray fn then d.fvarId :: unique else unique
       return go k unique s
     | .inc x _ _ _ k | .dec x _ _ _ _ k => go k (unique.erase x) s
-    | .jp d k => go k unique (go d.value [] s)
+    | .jp d k =>
+      if unique.isEmpty then
+        go k unique (go d.value [] s)
+      else
+        -- The join point is in scope only in k. Visit its incoming edges first.
+        let s := go k unique { s with captures := s.captures.insert d.fvarId unique }
+        let incoming := s.captures.get! d.fvarId
+        go d.value incoming { s with captures := s.captures.erase d.fvarId }
+    | .jmp j .. =>
+      if let some xs := s.captures.get? j then
+        { s with captures := s.captures.insert j (xs.filter unique.contains) }
+      else s
     | .cases c => c.alts.foldl (init := s) fun acc alt => go alt.getCode unique acc
     | .oset (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .setTag (k := k) ..
     | .del (k := k) .. => go k unique s
-    | .return .. | .jmp .. | .unreach .. => s
+    | .return .. | .unreach .. => s
 
 end Lean.Compiler.LCNF

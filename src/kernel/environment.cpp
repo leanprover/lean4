@@ -17,7 +17,7 @@ Author: Leonardo de Moura
 
 namespace lean {
 extern "C" object* lean_environment_add(object*, object*);
-extern "C" object* lean_environment_find(b_obj_arg, b_obj_arg);
+extern "C" object* lean_environment_find_entry(b_obj_arg, b_obj_arg);
 extern "C" object* lean_environment_mark_quot_init(object*);
 extern "C" uint8 lean_environment_quot_init(b_obj_arg);
 extern "C" object* lean_kernel_record_unfold (object*, object*);
@@ -70,16 +70,16 @@ void environment::mark_quot_initialized() {
 }
 
 optional<constant_info> environment::find(name const & n) const {
-    return to_optional<constant_info>(lean_environment_find(raw(), n.raw()));
+    object_ref entry(lean_environment_find_entry(raw(), n.raw()));
+    if (is_scalar(entry.raw())) return none_constant_info();
+    return optional<constant_info>(std::in_place, cnstr_get(cnstr_get(entry.raw(), 0), 0), true);
 }
 
 constant_info environment::get(name const & n) const {
-    object * o = lean_environment_find(raw(), n.raw());
-    if (is_scalar(o))
+    auto result = find(n);
+    if (!result)
         throw unknown_constant_exception(*this, n);
-    constant_info r(cnstr_get(o, 0), true);
-    dec(o);
-    return r;
+    return std::move(*result);
 }
 
 static void check_no_metavar(environment const & env, name const & n, expr const & e) {

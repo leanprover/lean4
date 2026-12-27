@@ -120,7 +120,7 @@ structure Context where
   The parameters of the function that is currently being emitted.
   -/
   currParams : Array (Param .impure) := #[]
-  exclusiveWrites : FVarIdHashSet := {}
+  exclusiveWrites : ExclusiveArrayWrites := {}
 
 structure State where
   buf : String := ""
@@ -655,16 +655,23 @@ where
     withEmitAssignment do
       match getExternAttrData? (← getEnv) fn |>.bind (getExternEntryFor · `c) with
       | some (.standard _ fn) =>
-        let fn := if (← read).exclusiveWrites.contains decl.fvarId then fn ++ "_exclusive" else fn
         let (_, args) :=
           ps.zip args
             |>.filter (fun (p, _) => !(p.type.isVoid || p.type.isErased))
             |>.unzip
-        emit fn; emit "("
-        for h : i in 0...args.size do
-          if i > 0 then emit ", "
-          emit args[i]
-        emit ")"
+        let call := fun (name : String) => do
+          emit name; emit "("
+          for h : i in 0...args.size do
+            if i > 0 then emit ", "
+            emit args[i]
+          emit ")"
+        let writes := (← read).exclusiveWrites
+        if writes.afterEntry.contains decl.fvarId then
+          emit "_first ? "; call fn; emit " : "; call (fn ++ "_exclusive")
+        else if writes.always.contains decl.fvarId then
+          call (fn ++ "_exclusive")
+        else
+          call fn
       | some (.inline _ pat) =>
         emit (expandExternPattern pat (← toStringArgs args))
       | some .opaque | none =>
@@ -765,6 +772,7 @@ def emitTailCall (decl : LetDecl .impure) : EmitM Unit := do
     for p in ps, arg in args do
       unless paramEqArg p arg do
         emit p.binderName; emit " = "; emit arg; emitLn ";"
+  unless (← read).exclusiveWrites.afterEntry.isEmpty do emitLn "_first = false;"
   emitLn "goto _start;"
 where
   /--
@@ -1015,9 +1023,9 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
         ps.size.forM fun i _ => do
           let p := ps[i]
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
-      -- goto marker for tail recursion
+      let exclusiveWrites := findExclusiveArrayWrites decl.name ps code
+      unless exclusiveWrites.afterEntry.isEmpty do emitLn "bool _first = true;"
       emitLn "_start:"
-      let exclusiveWrites := findExclusiveArrayWrites code
       withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps, exclusiveWrites }) do
         emitCode code
 

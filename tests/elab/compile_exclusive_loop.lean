@@ -1,0 +1,47 @@
+module
+meta import Lean.Compiler.LCNF.EmitC
+meta import Lean.Compiler.LCNF.EmitUtil
+
+/-! Check array ownership on direct tail calls, including conflicting back edges. -/
+
+set_option compiler.postponeCompile false
+
+public def grow (xs : Array Nat) : Nat → Array Nat
+  | 0 => xs
+  | n + 1 => grow (xs.push n) n
+
+public def change (xs : Array Nat) (i : Nat) : Array Nat :=
+  if h : i < xs.size then
+    change (xs.set i (xs[i] + 1) h) (i + 1)
+  else xs
+termination_by xs.size - i
+decreasing_by simp; omega
+
+public def mixed (xs ys : Array Nat) : Nat → Array Nat
+  | 0 => xs
+  | n + 1 =>
+    if n % 2 == 0 then mixed (xs.push n) ys n else mixed ys xs n
+
+public def keepOld (xs : Array Nat) (ys : List (Array Nat)) : Nat → List (Array Nat)
+  | 0 => xs :: ys
+  | n + 1 => keepOld (xs.push n) (xs :: ys) n
+
+public def shareNew (xs : Array Nat) (ys : List (Array Nat)) : Nat → List (Array Nat)
+  | 0 => ys
+  | n + 1 =>
+    let zs := xs.push n
+    shareNew zs (zs :: ys) n
+
+open Lean Compiler LCNF
+
+run_meta do
+  let emit := fun n => do
+    let (decls, _) ← collectUsedDecls #[n]
+    emitCForDecls (← getMainModule) (decls.map (·.name))
+  for (n, op) in [(``grow, "lean_array_push"), (``change, "lean_array_fset")] do
+    let c ← emit n
+    unless c.contains (op ++ "_exclusive(") && c.contains (op ++ "(v_") do
+      throwError "expected checked entry and exclusive back edge in {n}"
+  for n in [``mixed, ``keepOld, ``shareNew] do
+    if (← emit n).contains "lean_array_push_exclusive(" then
+      throwError "potentially shared array in {n}"

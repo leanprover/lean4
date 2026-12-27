@@ -16,35 +16,59 @@ def returnsExclusiveArray (fn : Name) : Bool :=
   fn == ``Array.ensureExclusive || fn == ``Array.pop || fn == ``Array.swap ||
   fn == ``Array.setExclusiveNoDec || fn == ``Array.usetExclusiveNoDec
 
+public structure ExclusiveArrayWrites where
+  always : FVarIdHashSet := {}
+  afterEntry : FVarIdHashSet := {}
+
+structure Facts where
+  writes : FVarIdHashSet := {}
+  /-- Parameters supplied with an exclusive value on every back edge so far. -/
+  backEdge? : Option (List FVarId) := none
+
+def Facts.addBackEdge (s : Facts) (ps : Array (Param .impure)) (args : Array (Arg .impure))
+    (unique : List FVarId) : Facts := Id.run do
+  let mut params := []
+  for p in ps, arg in args do
+    if let .fvar x := arg then
+      if unique.contains x && s.backEdge?.all (·.contains p.fvarId) then
+        params := p.fvarId :: params
+  return { s with backEdge? := some params }
+
 /--
 Find array writes whose input is exclusive after explicit RC insertion. An owned use
 that leaves another reference requires an explicit increment. A borrowed call can
 also retain an alias without an increment at the call site, so forget its arguments.
 Join point bodies start with no facts about their incoming references.
 -/
-public partial def findExclusiveArrayWrites (code : Code .impure) : FVarIdHashSet :=
-  go code [] {}
+public partial def findExclusiveArrayWrites (fnName : Name) (ps : Array (Param .impure))
+    (code : Code .impure) : ExclusiveArrayWrites := Id.run do
+  let s := go code [] {}
+  -- Prove the invariant with no assumptions about the parameters, then use it
+  -- only on iterations entered through the C emitter's tail-call jump.
+  let some (x :: xs) := s.backEdge? | return { always := s.writes }
+  let all := (go code (x :: xs) {}).writes
+  return { always := s.writes, afterEntry := all.diff s.writes }
 where
-  go (code : Code .impure) (unique : List FVarId) (writes : FVarIdHashSet) : FVarIdHashSet :=
+  go (code : Code .impure) (unique : List FVarId) (s : Facts) : Facts :=
     match code with
     | .let d k => Id.run do
-      let .fap fn args := d.value | return go k unique writes
+      let .fap fn args := d.value | return go k unique s
+      if fn == fnName && k.isReturnOf d.fvarId then
+        return s.addBackEdge ps args unique
       if fn == ``Array.size || fn == ``Array.getInternalBorrowed || fn == ``Array.ugetBorrowed then
-        return go k unique writes
-      else
-        let writes := Id.run do
-          if fn == ``Array.push || fn == ``Array.set || fn == ``Array.uset then
-            if let .fvar xs := args[1]! then
-              if unique.contains xs then return writes.insert d.fvarId
-          return writes
-        let unique := unique.filter fun x => !args.contains (.fvar x)
-        let unique := if returnsExclusiveArray fn then d.fvarId :: unique else unique
-        return go k unique writes
-    | .inc x _ _ _ k | .dec x _ _ _ _ k => go k (unique.erase x) writes
-    | .jp d k => go k unique (go d.value [] writes)
-    | .cases c => c.alts.foldl (init := writes) fun acc alt => go alt.getCode unique acc
+        return go k unique s
+      let mut s := s
+      if fn == ``Array.push || fn == ``Array.set || fn == ``Array.uset then
+        if let .fvar xs := args[1]! then
+          if unique.contains xs then s := { s with writes := s.writes.insert d.fvarId }
+      let unique := unique.filter fun x => !args.contains (.fvar x)
+      let unique := if returnsExclusiveArray fn then d.fvarId :: unique else unique
+      return go k unique s
+    | .inc x _ _ _ k | .dec x _ _ _ _ k => go k (unique.erase x) s
+    | .jp d k => go k unique (go d.value [] s)
+    | .cases c => c.alts.foldl (init := s) fun acc alt => go alt.getCode unique acc
     | .oset (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .setTag (k := k) ..
-    | .del (k := k) .. => go k unique writes
-    | .return .. | .jmp .. | .unreach .. => writes
+    | .del (k := k) .. => go k unique s
+    | .return .. | .jmp .. | .unreach .. => s
 
 end Lean.Compiler.LCNF

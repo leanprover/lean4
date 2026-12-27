@@ -338,14 +338,12 @@ static_assert(sizeof(void*) != 8 || LEAN_PTR_PACKING_SAFE,
 
 static inline void set_next(lean_object * o, lean_object * n) {
     if (sizeof(void*) == 8) {
-        uint16_t hi;
-        memcpy(&hi, (char*)o + 6, 2);
-        size_t header = ((size_t)hi << 48) | (size_t)n;
+        // Keep the tag and field count intact. The low bit records a large allocation.
+        size_t link = (size_t)n;
 #ifdef LEAN_MIMALLOC
-        // Preserve the small-page test in the unused low bit of the worklist link.
-        header |= o->m_cs_sz > MI_SMALL_SIZE_MAX;
+        link += o->m_cs_sz > MI_SMALL_SIZE_MAX;
 #endif
-        memcpy(o, &header, 8);
+        memcpy(o, &link, 6);
     } else {
         // 32-bit version
         ((lean_object**)o)[0] = n;

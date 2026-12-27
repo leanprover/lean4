@@ -1271,14 +1271,13 @@ end CheckAssignment
 /-- Check variables in an assignment, skipping subterms without relevant variables. -/
 @[inline] private unsafe def checkAssignmentVars (e : Expr) (hasVars : Expr → Bool)
     (checkFVar : FVarId → Bool) (checkMVar : MVarId → Bool) : Bool :=
-  runST fun ω => do
+  runST fun ω =>
     -- Decide once at the root. A shallow subtree of a large term may still be shared many times.
     let cache := e.approxDepth >= 4
-    let visited : ST.Ref ω (PtrSet Expr) ← ST.mkRef mkPtrSet
-    let rec @[specialize] visit (e : @& Expr) : ST ω Bool := do
+    let rec @[specialize] visit (e : @& Expr) : StateRefT (PtrSet Expr) (ST ω) Bool := do
       if !hasVars e then return true
       if cache && !isExclusiveUnsafe e then
-        if ← visited.modifyGet (·.containsThenInsert e) then return true
+        if ← modifyGet (·.containsThenInsert e) then return true
       match e with
       | .mdata _ b | .proj _ _ b => visit b
       | .app f a | .lam _ f a _ | .forallE _ f a _ => visit f <&&> visit a
@@ -1286,7 +1285,7 @@ end CheckAssignment
       | .fvar id => return checkFVar id
       | .mvar id => return checkMVar id
       | _ => return true
-    visit e
+    visit e |>.run' mkPtrSet
 
 namespace CheckAssignmentQuick
 

@@ -168,7 +168,15 @@ builtin_initialize moduleLintersRef : IO.Ref (Array ModuleLinter) ← IO.mkRef #
 builtin_initialize statefulLintersRef : IO.Ref (Array StatefulLinterEntry) ← IO.mkRef #[]
 builtin_initialize registerTraceClass `Elab.lint
 
+/--
+PROTOTYPE (shared build process). For each element of `lintersRef`, the imported module whose
+initializer registered it, if any.
+-/
+builtin_initialize linterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
+
 def addLinter (l : Linter) : IO Unit := do
+  -- the order matters for readers that take `lintersRef` first and then index this array
+  linterModulesRef.modify (·.push (← getInitializingModule?))
   let ls ← lintersRef.get
   lintersRef.set (ls.push l)
 
@@ -361,6 +369,12 @@ def runLinters (stx : Syntax) (infoTreePromise? : Option (IO.Promise InfoTree) :
   profileitM Exception "linting" (← getOptions) do
     withTraceNode `Elab.lint (fun _ => return m!"running linters") do
       let linters ← lintersRef.get
+      -- PROTOTYPE (shared build process): other elaborations of this process register linters
+      -- as well; run only those of the modules this one imports.
+      let linters ← if (← isSharedProcess) then
+          let mods ← linterModulesRef.get
+          pure <| (← getEnv).scopeRegistered <| linters.mapIdx fun i l => (mods[i]?.join, l)
+        else pure linters
       let producedInfoTrees ← IO.mkRef ({} : PersistentArray InfoTree)
       let producedCodeQualityEntries ← IO.mkRef (#[] : Array Linter.CodeQualityLogEntry)
       unless linters.isEmpty do

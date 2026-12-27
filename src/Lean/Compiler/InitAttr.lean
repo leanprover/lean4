@@ -201,7 +201,7 @@ lower index known to have no native code; returns whether this module has none e
 -/
 private unsafe def runInitAttrForMod
     (env : Environment) (opts : Options) (mod : EffectiveImport) (modIdx : Nat)
-    (noNative : Array Bool := #[]) : IO Bool := do
+    (noNative : Array Bool := #[]) : IO Bool := withInitializingModule mod.module do
   let initRuntime := Elab.inServer.get opts || mod.irPhases != .runtime
 
   -- any native Lean code reachable by the interpreter (i.e. from shared

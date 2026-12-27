@@ -52,6 +52,21 @@ unsafe def enableSharedProcess : BaseIO Unit := do
   enableSharedProcessCore
   enableInitializersExecution
 
+private builtin_initialize initializingModuleRef : IO.Ref (Option Name) ← IO.mkRef none
+
+/--
+PROTOTYPE (shared build process). Returns the imported module whose `[init]` declarations are
+running, if any. Registries of process-global state record it so that, in a shared process, an
+environment sees only what the modules it imports have registered.
+-/
+def getInitializingModule? : BaseIO (Option Name) :=
+  initializingModuleRef.get
+
+/-- Runs `x`, the initializers of `mod`, which must hold the initializer lock. -/
+def withInitializingModule (mod : Name) (x : IO α) : IO α := do
+  let old ← initializingModuleRef.swap (some mod)
+  try x finally initializingModuleRef.set old
+
 /--
 We say Lean is "initializing" when it is executing `builtin_initialize` declarations or importing modules.
 Recall that Lean executes `initialize` declarations while importing modules.

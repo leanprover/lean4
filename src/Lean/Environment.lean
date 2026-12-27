@@ -2129,6 +2129,25 @@ private def checkPersistentEnvExtensionName (name : Name) : IO Unit := do
   if (← persistentEnvExtensionsRef.get).any (·.name == name) then
     throw <| IO.userError s!"invalid environment extension, '{name}' has already been used"
 
+/--
+PROTOTYPE (shared build process). For each element of `persistentEnvExtensionsRef`, the imported
+module whose initializer registered it, or `none` for a builtin extension.
+-/
+builtin_initialize persistentEnvExtModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
+
+/--
+PROTOTYPE (shared build process). Given values registered by initializers together with their
+`getInitializingModule?`, in registration order, returns the values a process that imported only
+the modules of `env` has, in the order it has them: builtin values first, then by module.
+-/
+def Environment.scopeRegistered (env : Environment) (xs : Array (Option Name × α)) : Array α :=
+  let keyed := xs.zipIdx.filterMap fun ((mod?, x), i) =>
+    match mod? with
+    | none => some (0, i, x)
+    | some mod => (env.getModuleIdx? mod).map fun modIdx => (modIdx.toNat + 1, i, x)
+  let keyed := keyed.qsort fun (k₁, i₁, _) (k₂, i₂, _) => k₁ < k₂ || (k₁ == k₂ && i₁ < i₂)
+  keyed.map (·.2.2)
+
 unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ) := do
   checkPersistentEnvExtensionName descr.name
   let replay? := descr.replay?.map fun replay =>
@@ -2150,6 +2169,8 @@ unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ]
     exportEntriesFn := descr.exportEntriesFnEx,
     statsFn         := descr.statsFn
   }
+  -- the order matters for readers that take the first array and then index the second
+  persistentEnvExtModulesRef.modify (·.push (← getInitializingModule?))
   persistentEnvExtensionsRef.modify fun pExts => pExts.push (unsafeCast pExt)
   return pExt
 
@@ -2239,9 +2260,15 @@ Returns an `OLeanEntries` of arrays mapping extension names to their exported da
 private def computeExtEntries (env : Environment) :
     IO (OLeanEntries (Array (Name × Array EnvExtensionEntry))) := do
   let pExts ← persistentEnvExtensionsRef.get
+  -- read second, so that it has an element for each extension in `pExts`
+  let pExtMods ← persistentEnvExtModulesRef.get
   -- PROTOTYPE (shared build process): another elaboration in this process may have registered
   -- extensions after `env` was created; `env` has no state and thus no entries for them.
-  let pExts := pExts.filter (·.toEnvExtension.idx < env.base.private.extensions.size)
+  let tagged := pExts.mapIdx (fun i pExt => (pExtMods[i]?.join, pExt)) |>.filter
+    (·.2.toEnvExtension.idx < env.base.private.extensions.size)
+  -- The order of the entries must not depend on which elaboration of this process first imported
+  -- the modules that register extensions.
+  let pExts := if (← isSharedProcess) then env.scopeRegistered tagged else tagged.map (·.2)
   let allEntries := pExts.map fun pExt =>
     let asyncMode := match pExt.toEnvExtension.asyncMode with
       | .async _ => .sync

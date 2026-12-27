@@ -17,3 +17,16 @@ Set `STAGE1` to the `stage1` directory of a build of this branch.
 * `cmpout.sh <out dir A> <out dir B>` compares the build outputs and messages of two runs.
 * `importbench.py <lean> <N> <header line>...` measures the cost of an import as a process and as
   a worker request.
+
+## Mathlib
+
+Set `DOWNSTREAM` to a checkout of `leanprover/downstream-lean4` whose toolchain matches the build.
+
+* `mbench.sh <mode> <jobs> <out dir> <target>...` builds a target in `mathlib4` from scratch, with
+  all dependencies. It stops the build if the anonymous memory of the control group exceeds
+  `ANON_LIMIT_MB`, and writes checksums of all outputs.
+* `msmoke.sh <jobs> <target> <mode>...` and `mfull.sh <jobs> <mode>...` run several modes and
+  compare checksums and messages against the first mode, or against `base`.
+
+The scripts set `LEAN_BUILD_SESSION_TCP`, the test-only transport for environments without Unix
+sockets. Remove that line where Unix sockets work.

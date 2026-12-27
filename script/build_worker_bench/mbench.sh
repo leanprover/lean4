@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Builds a target of the downstream monorepo from scratch and records cost, memory, and output
+# checksums.
+#
+# usage: mbench.sh <mode: base|w<n>> <jobs> <out dir> <target>...
+set -u
+MODE=$1; JOBS=$2; OUT=$3; shift 3
+ROOT=${DOWNSTREAM:?set DOWNSTREAM to a checkout of leanprover/downstream-lean4}
+STAGE1=${STAGE1:?set STAGE1 to a stage1 directory, e.g. build/release/stage1}
+ANON_LIMIT_MB=${ANON_LIMIT_MB:-33000}
+CG=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
+rm -rf "$OUT"; mkdir -p "$OUT"
+# clean the build outputs of all packages, keep the package overrides
+for d in "$ROOT"/*/.lake/build; do rm -rf "$d"; done
+cd "$ROOT/mathlib4" || exit 1
+export LEAN_NUM_THREADS=$JOBS
+export LAKE_ARTIFACT_CACHE=false LAKE_RESTORE_ARTIFACTS=false LAKE_NO_CACHE=true
+export LEAN_BUILD_SESSION_TCP=1
+unset LAKE_LEAN_WORKER LEAN_ABORT_ON_PANIC ELAN_TOOLCHAIN
+case $MODE in
+  w[0-9]*) export LAKE_LEAN_WORKER=${MODE#w} ;;
+esac
+T0=$(date +%s.%N)
+setsid perf stat -x, -o "$OUT/perf.csv" -e task-clock,instructions:u,instructions:k,page-faults,context-switches \
+  "$STAGE1/bin/lake" build "$@" > "$OUT/build.log" 2>&1 &
+PID=$!
+# Watch the memory of this session's control group; anonymous memory is what cannot be reclaimed.
+PEAK=0; KILLED=0
+while kill -0 $PID 2>/dev/null; do
+  ANON=$(awk '$1=="anon"{print int($2/1048576)}' "$CG/memory.stat" 2>/dev/null)
+  ANON=${ANON:-0}
+  [ "$ANON" -gt "$PEAK" ] && PEAK=$ANON
+  echo "$(date +%s) $ANON" >> "$OUT/mem.log"
+  if [ "$ANON" -gt "$ANON_LIMIT_MB" ]; then
+    echo "memory watchdog: anon ${ANON} MB over limit, stopping the build" | tee -a "$OUT/build.log"
+    kill -TERM -- -$PID 2>/dev/null; KILLED=1
+    sleep 5; kill -KILL -- -$PID 2>/dev/null
+    break
+  fi
+  sleep 2
+done
+wait $PID; RC=$?
+T1=$(date +%s.%N)
+get() { awk -F, -v k="$1" '$3==k{print $1}' "$OUT/perf.csv" 2>/dev/null; }
+{
+  echo "mode=$MODE jobs=$JOBS targets=$* rc=$RC killed=$KILLED"
+  printf "wall_s=%.1f cpu_s=%.1f instr_u_G=%.1f instr_k_G=%.1f faults_k=%.0f ctxsw_k=%.0f peak_anon_MB=%s\n" \
+    "$(echo "$T1 - $T0" | bc)" "$(echo "$(get task-clock) / 1000" | bc -l)" \
+    "$(echo "$(get instructions:u) / 1000000000" | bc -l)" "$(echo "$(get instructions:k) / 1000000000" | bc -l)" \
+    "$(echo "$(get page-faults) / 1000" | bc -l)" "$(echo "$(get context-switches) / 1000" | bc -l)" "$PEAK"
+  echo "log: $(grep -c '^error' "$OUT/build.log") error lines, $(grep -c '^warning' "$OUT/build.log") warning lines, $(grep -c 'PANIC' "$OUT/build.log") panics"
+  tail -2 "$OUT/build.log"
+} | tee "$OUT/summary.txt"
+# checksums of all build outputs, for comparison between modes
+( cd "$ROOT" && find . -path '*/.lake/build/lib/*' -type f \( -name '*.olean' -o -name '*.olean.*' -o -name '*.ilean' -o -name '*.ir' -o -name '*.ir.sig' \) ! -name '*.hash' -print0 \
+    | sort -z | xargs -0 sha256sum ) > "$OUT/sums.txt" 2>/dev/null
+grep -E "^(info|warning|error):" "$OUT/build.log" | sort > "$OUT/messages.txt"
+echo "outputs: $(wc -l < "$OUT/sums.txt") files"

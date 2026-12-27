@@ -1053,7 +1053,7 @@ _start:
 {
 lean_object* v___x_382_; 
 v___x_382_ = lean_uv_os_getpid();
-if (lean_obj_tag(v___x_382_) == 0)
+if (lean_ptr_tag(v___x_382_) == 0)
 {
 lean_object* v_a_383_; lean_object* v___x_385_; uint8_t v_isShared_386_; uint8_t v_isSharedCheck_390_; 
 v_a_383_ = lean_ctor_get(v___x_382_, 0);
@@ -1150,7 +1150,7 @@ _start:
 {
 lean_object* v___x_402_; 
 v___x_402_ = lean_uv_os_getppid();
-if (lean_obj_tag(v___x_402_) == 0)
+if (lean_ptr_tag(v___x_402_) == 0)
 {
 lean_object* v_a_403_; lean_object* v___x_405_; uint8_t v_isShared_406_; uint8_t v_isSharedCheck_410_; 
 v_a_403_ = lean_ctor_get(v___x_402_, 0);
@@ -1247,7 +1247,7 @@ _start:
 {
 lean_object* v___x_422_; 
 v___x_422_ = lean_uv_cwd();
-if (lean_obj_tag(v___x_422_) == 0)
+if (lean_ptr_tag(v___x_422_) == 0)
 {
 lean_object* v_a_423_; lean_object* v___x_425_; uint8_t v_isShared_426_; uint8_t v_isSharedCheck_430_; 
 v_a_423_ = lean_ctor_get(v___x_422_, 0);
@@ -1483,7 +1483,7 @@ _start:
 {
 lean_object* v___x_502_; 
 v___x_502_ = lean_uv_exepath();
-if (lean_obj_tag(v___x_502_) == 0)
+if (lean_ptr_tag(v___x_502_) == 0)
 {
 lean_object* v_a_503_; lean_object* v___x_505_; uint8_t v_isShared_506_; uint8_t v_isSharedCheck_510_; 
 v_a_503_ = lean_ctor_get(v___x_502_, 0);

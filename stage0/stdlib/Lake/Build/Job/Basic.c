@@ -1373,7 +1373,7 @@ return v___x_386_;
 LEAN_EXPORT lean_object* l_Lake_JobResult_prependLog___redArg(lean_object* v_log_389_, lean_object* v_self_390_){
 _start:
 {
-if (lean_obj_tag(v_self_390_) == 0)
+if (lean_ptr_tag(v_self_390_) == 0)
 {
 lean_object* v_a_391_; lean_object* v_a_392_; lean_object* v___x_394_; uint8_t v_isShared_395_; uint8_t v_isSharedCheck_413_; 
 v_a_391_ = lean_ctor_get(v_self_390_, 1);
@@ -1584,7 +1584,7 @@ return v___x_442_;
 LEAN_EXPORT uint8_t l_Lake_JobResult_isCanceled___redArg(lean_object* v_x_443_){
 _start:
 {
-if (lean_obj_tag(v_x_443_) == 0)
+if (lean_ptr_tag(v_x_443_) == 0)
 {
 uint8_t v___x_444_; 
 v___x_444_ = 0;
@@ -1612,7 +1612,7 @@ return v_r_449_;
 LEAN_EXPORT uint8_t l_Lake_JobResult_isCanceled(lean_object* v_00_u03b1_450_, lean_object* v_x_451_){
 _start:
 {
-if (lean_obj_tag(v_x_451_) == 0)
+if (lean_ptr_tag(v_x_451_) == 0)
 {
 uint8_t v___x_452_; 
 v___x_452_ = 0;
@@ -2423,7 +2423,7 @@ return v_res_737_;
 LEAN_EXPORT lean_object* l_Lake_Job_mapOk___redArg___lam__0(lean_object* v_f_738_, lean_object* v_x_739_){
 _start:
 {
-if (lean_obj_tag(v_x_739_) == 0)
+if (lean_ptr_tag(v_x_739_) == 0)
 {
 lean_object* v_a_740_; lean_object* v_a_741_; lean_object* v___x_742_; 
 v_a_740_ = lean_ctor_get(v_x_739_, 0);
@@ -2616,7 +2616,7 @@ return v_res_805_;
 LEAN_EXPORT lean_object* l_Lake_Job_map___redArg___lam__0(lean_object* v_f_806_, lean_object* v_x_807_){
 _start:
 {
-if (lean_obj_tag(v_x_807_) == 0)
+if (lean_ptr_tag(v_x_807_) == 0)
 {
 lean_object* v_a_808_; lean_object* v_a_809_; lean_object* v___x_811_; uint8_t v_isShared_812_; uint8_t v_isSharedCheck_817_; 
 v_a_808_ = lean_ctor_get(v_x_807_, 0);

@@ -99,17 +99,7 @@ return v___x_13_;
 LEAN_EXPORT lean_object* l_Lean_commitWhenSome_x3f___redArg___lam__3(lean_object* v_toPure_14_, lean_object* v_restoreState_15_, lean_object* v_s_16_, lean_object* v_toBind_17_, lean_object* v_____do__lift_18_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_18_) == 0)
-{
-lean_object* v___f_19_; lean_object* v___x_20_; lean_object* v___x_21_; 
-v___f_19_ = lean_alloc_closure((void*)(l_Lean_commitWhenSome_x3f___redArg___lam__2), 3, 2);
-lean_closure_set(v___f_19_, 0, v_____do__lift_18_);
-lean_closure_set(v___f_19_, 1, v_toPure_14_);
-v___x_20_ = lean_apply_1(v_restoreState_15_, v_s_16_);
-v___x_21_ = lean_apply_4(v_toBind_17_, lean_box(0), lean_box(0), v___x_20_, v___f_19_);
-return v___x_21_;
-}
-else
+if (!lean_is_scalar(v_____do__lift_18_))
 {
 lean_object* v___x_22_; lean_object* v___x_23_; 
 lean_dec(v_toBind_17_);
@@ -119,6 +109,16 @@ v___x_22_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_22_, 0, v_____do__lift_18_);
 v___x_23_ = lean_apply_2(v_toPure_14_, lean_box(0), v___x_22_);
 return v___x_23_;
+}
+else
+{
+lean_object* v___f_19_; lean_object* v___x_20_; lean_object* v___x_21_; 
+v___f_19_ = lean_alloc_closure((void*)(l_Lean_commitWhenSome_x3f___redArg___lam__2), 3, 2);
+lean_closure_set(v___f_19_, 0, v_____do__lift_18_);
+lean_closure_set(v___f_19_, 1, v_toPure_14_);
+v___x_20_ = lean_apply_1(v_restoreState_15_, v_s_16_);
+v___x_21_ = lean_apply_4(v_toBind_17_, lean_box(0), lean_box(0), v___x_20_, v___f_19_);
+return v___x_21_;
 }
 }
 }

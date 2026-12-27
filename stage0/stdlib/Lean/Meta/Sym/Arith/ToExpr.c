@@ -393,13 +393,7 @@ return v___x_87_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Arith_ofMon(lean_object* v_m_88_){
 _start:
 {
-if (lean_obj_tag(v_m_88_) == 0)
-{
-lean_object* v___x_89_; 
-v___x_89_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_ofMon___closed__3, &l_Lean_Meta_Sym_Arith_ofMon___closed__3_once, _init_l_Lean_Meta_Sym_Arith_ofMon___closed__3);
-return v___x_89_;
-}
-else
+if (!lean_is_scalar(v_m_88_))
 {
 lean_object* v_p_90_; lean_object* v_m_91_; lean_object* v___x_92_; lean_object* v___x_93_; lean_object* v___x_94_; lean_object* v___x_95_; 
 v_p_90_ = lean_ctor_get(v_m_88_, 0);
@@ -412,6 +406,12 @@ v___x_93_ = l_Lean_Meta_Sym_Arith_ofPower(v_p_90_);
 v___x_94_ = l_Lean_Meta_Sym_Arith_ofMon(v_m_91_);
 v___x_95_ = l_Lean_mkAppB(v___x_92_, v___x_93_, v___x_94_);
 return v___x_95_;
+}
+else
+{
+lean_object* v___x_89_; 
+v___x_89_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_ofMon___closed__3, &l_Lean_Meta_Sym_Arith_ofMon___closed__3_once, _init_l_Lean_Meta_Sym_Arith_ofMon___closed__3);
+return v___x_89_;
 }
 }
 }
@@ -468,7 +468,7 @@ return v___x_129_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Arith_ofPoly(lean_object* v_p_130_){
 _start:
 {
-if (lean_obj_tag(v_p_130_) == 0)
+if (lean_ptr_tag(v_p_130_) == 0)
 {
 lean_object* v_k_131_; lean_object* v___x_132_; lean_object* v___x_133_; lean_object* v___x_134_; 
 v_k_131_ = lean_ctor_get(v_p_130_, 0);
@@ -623,7 +623,7 @@ return v___x_244_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Arith_ofRingExpr(lean_object* v_e_245_){
 _start:
 {
-switch(lean_obj_tag(v_e_245_))
+switch(lean_ptr_tag(v_e_245_))
 {
 case 0:
 {

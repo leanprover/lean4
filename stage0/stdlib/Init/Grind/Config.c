@@ -28,36 +28,36 @@ LEAN_EXPORT const lean_object* l_Lean_Grind_instBEqConfig = (const lean_object*)
 LEAN_EXPORT uint8_t l_instBEqOption_beq___at___00Lean_Grind_instBEqConfig_beq_spec__0(lean_object* v_x_19_, lean_object* v_x_20_){
 _start:
 {
-if (lean_obj_tag(v_x_19_) == 0)
+if (!lean_is_scalar(v_x_19_))
 {
-if (lean_obj_tag(v_x_20_) == 0)
-{
-uint8_t v___x_21_; 
-v___x_21_ = 1;
-return v___x_21_;
-}
-else
-{
-uint8_t v___x_22_; 
-v___x_22_ = 0;
-return v___x_22_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_20_) == 0)
-{
-uint8_t v___x_23_; 
-v___x_23_ = 0;
-return v___x_23_;
-}
-else
+if (!lean_is_scalar(v_x_20_))
 {
 lean_object* v_val_24_; lean_object* v_val_25_; uint8_t v___x_26_; 
 v_val_24_ = lean_ctor_get(v_x_19_, 0);
 v_val_25_ = lean_ctor_get(v_x_20_, 0);
 v___x_26_ = lean_nat_dec_eq(v_val_24_, v_val_25_);
 return v___x_26_;
+}
+else
+{
+uint8_t v___x_23_; 
+v___x_23_ = 0;
+return v___x_23_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_20_))
+{
+uint8_t v___x_22_; 
+v___x_22_ = 0;
+return v___x_22_;
+}
+else
+{
+uint8_t v___x_21_; 
+v___x_21_ = 1;
+return v___x_21_;
 }
 }
 }

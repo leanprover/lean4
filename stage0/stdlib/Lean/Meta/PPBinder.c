@@ -55,7 +55,7 @@ return v___x_3_;
 LEAN_EXPORT lean_object* l_Lean_LocalDecl_ppAsBinder(lean_object* v_x_12_){
 _start:
 {
-if (lean_obj_tag(v_x_12_) == 0)
+if (lean_ptr_tag(v_x_12_) == 0)
 {
 lean_object* v_fvarId_13_; lean_object* v_type_14_; uint8_t v_bi_15_; lean_object* v_fst_17_; lean_object* v_snd_18_; 
 v_fvarId_13_ = lean_ctor_get(v_x_12_, 1);
@@ -138,7 +138,7 @@ _start:
 {
 lean_object* v___x_41_; 
 v___x_41_ = l_Lean_FVarId_getDecl___redArg(v_fvarId_36_, v_a_37_, v_a_38_, v_a_39_);
-if (lean_obj_tag(v___x_41_) == 0)
+if (lean_ptr_tag(v___x_41_) == 0)
 {
 lean_object* v_a_42_; lean_object* v___x_44_; uint8_t v_isShared_45_; uint8_t v_isSharedCheck_50_; 
 v_a_42_ = lean_ctor_get(v___x_41_, 0);
@@ -240,7 +240,7 @@ _start:
 {
 lean_object* v___x_71_; 
 v___x_71_ = l_Lean_FVarId_getDecl___redArg(v_fvarId_65_, v_a_66_, v_a_68_, v_a_69_);
-if (lean_obj_tag(v___x_71_) == 0)
+if (lean_ptr_tag(v___x_71_) == 0)
 {
 lean_object* v_a_72_; lean_object* v___x_74_; uint8_t v_isShared_75_; uint8_t v_isSharedCheck_80_; 
 v_a_72_ = lean_ctor_get(v___x_71_, 0);

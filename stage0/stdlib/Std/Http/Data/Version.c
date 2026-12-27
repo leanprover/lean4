@@ -802,7 +802,18 @@ _start:
 {
 lean_object* v___x_256_; 
 v___x_256_ = l_Std_Http_Version_ofString_x3f(v_s_255_);
-if (lean_obj_tag(v___x_256_) == 0)
+if (!lean_is_scalar(v___x_256_))
+{
+lean_object* v_val_266_; uint8_t v___x_267_; 
+lean_dec_ref(v_s_255_);
+v_val_266_ = lean_ctor_get(v___x_256_, 0);
+lean_inc(v_val_266_);
+lean_dec_ref_known(v___x_256_, 1);
+v___x_267_ = lean_unbox(v_val_266_);
+lean_dec(v_val_266_);
+return v___x_267_;
+}
+else
 {
 lean_object* v___x_257_; lean_object* v___x_258_; lean_object* v___x_259_; lean_object* v___x_260_; lean_object* v___x_261_; lean_object* v___x_262_; lean_object* v___x_263_; lean_object* v___x_264_; uint8_t v___x_265_; 
 v___x_257_ = ((lean_object*)(l_Std_Http_Version_ofString_x21___closed__0));
@@ -817,17 +828,6 @@ v___x_264_ = l_mkPanicMessageWithDecl(v___x_257_, v___x_258_, v___x_259_, v___x_
 lean_dec_ref(v___x_263_);
 v___x_265_ = l_panic___at___00Std_Http_Version_ofString_x21_spec__0(v___x_264_);
 return v___x_265_;
-}
-else
-{
-lean_object* v_val_266_; uint8_t v___x_267_; 
-lean_dec_ref(v_s_255_);
-v_val_266_ = lean_ctor_get(v___x_256_, 0);
-lean_inc(v_val_266_);
-lean_dec_ref_known(v___x_256_, 1);
-v___x_267_ = lean_unbox(v_val_266_);
-lean_dec(v_val_266_);
-return v___x_267_;
 }
 }
 }

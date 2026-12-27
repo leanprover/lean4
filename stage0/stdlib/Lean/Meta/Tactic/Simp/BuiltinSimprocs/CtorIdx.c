@@ -93,7 +93,7 @@ lean_inc(v_val_20_);
 lean_dec_ref_known(v___x_19_, 1);
 v___x_21_ = l_Lean_isCtorIdx_x3f___redArg(v_val_20_, v___y_18_);
 lean_dec(v_val_20_);
-if (lean_obj_tag(v___x_21_) == 0)
+if (lean_ptr_tag(v___x_21_) == 0)
 {
 lean_object* v_a_22_; lean_object* v___x_24_; uint8_t v_isShared_25_; uint8_t v_isSharedCheck_75_; 
 v_a_22_ = lean_ctor_get(v___x_21_, 0);
@@ -167,7 +167,7 @@ v___x_39_ = lean_array_get(v___x_11_, v_xs_14_, v___x_38_);
 lean_dec(v___x_38_);
 lean_dec_ref(v_xs_14_);
 v___x_40_ = l_Lean_Meta_isConstructorApp_x3f(v___x_39_, v___y_15_, v___y_16_, v___y_17_, v___y_18_);
-if (lean_obj_tag(v___x_40_) == 0)
+if (lean_ptr_tag(v___x_40_) == 0)
 {
 lean_object* v_a_41_; lean_object* v___x_43_; uint8_t v_isShared_44_; uint8_t v_isSharedCheck_62_; 
 v_a_41_ = lean_ctor_get(v___x_40_, 0);

@@ -118,13 +118,7 @@ LEAN_EXPORT lean_object* l_Lean_isAutoDeclOrPrivate__Internal___boxed(lean_objec
 LEAN_EXPORT uint8_t l_List_elem___at___00Lean_isAutoDeclOrPrivate__Internal_spec__0(lean_object* v_a_1_, lean_object* v_x_2_){
 _start:
 {
-if (lean_obj_tag(v_x_2_) == 0)
-{
-uint8_t v___x_3_; 
-v___x_3_ = 0;
-return v___x_3_;
-}
-else
+if (!lean_is_scalar(v_x_2_))
 {
 lean_object* v_head_4_; lean_object* v_tail_5_; uint8_t v___x_6_; 
 v_head_4_ = lean_ctor_get(v_x_2_, 0);
@@ -139,6 +133,12 @@ else
 {
 return v___x_6_;
 }
+}
+else
+{
+uint8_t v___x_3_; 
+v___x_3_ = 0;
+return v___x_3_;
 }
 }
 }

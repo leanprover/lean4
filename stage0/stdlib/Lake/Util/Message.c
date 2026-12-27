@@ -109,20 +109,20 @@ lean_dec_ref(v_ictx_22_);
 v___x_26_ = l_Lean_Exception_getRef(v_e_23_);
 v___x_27_ = 0;
 v___x_49_ = l_Lean_Syntax_getPos_x3f(v___x_26_, v___x_27_);
-if (lean_obj_tag(v___x_49_) == 0)
-{
-lean_object* v___x_50_; 
-v___x_50_ = lean_unsigned_to_nat(0u);
-v___y_36_ = v___x_50_;
-goto v___jp_35_;
-}
-else
+if (!lean_is_scalar(v___x_49_))
 {
 lean_object* v_val_51_; 
 v_val_51_ = lean_ctor_get(v___x_49_, 0);
 lean_inc(v_val_51_);
 lean_dec_ref_known(v___x_49_, 1);
 v___y_36_ = v_val_51_;
+goto v___jp_35_;
+}
+else
+{
+lean_object* v___x_50_; 
+v___x_50_ = lean_unsigned_to_nat(0u);
+v___y_36_ = v___x_50_;
 goto v___jp_35_;
 }
 v___jp_28_:
@@ -150,16 +150,7 @@ v___x_37_ = l_Lean_FileMap_toPosition(v_fileMap_25_, v___y_36_);
 lean_dec(v___y_36_);
 v___x_38_ = l_Lean_Syntax_getTailPos_x3f(v___x_26_, v___x_27_);
 lean_dec(v___x_26_);
-if (lean_obj_tag(v___x_38_) == 0)
-{
-lean_object* v___x_39_; 
-lean_dec_ref(v_fileMap_25_);
-v___x_39_ = lean_box(0);
-v___y_29_ = v___x_37_;
-v___y_30_ = v___x_39_;
-goto v___jp_28_;
-}
-else
+if (!lean_is_scalar(v___x_38_))
 {
 lean_object* v_val_40_; lean_object* v___x_42_; uint8_t v_isShared_43_; uint8_t v_isSharedCheck_48_; 
 v_val_40_ = lean_ctor_get(v___x_38_, 0);
@@ -204,6 +195,15 @@ v___y_30_ = v___x_46_;
 goto v___jp_28_;
 }
 }
+}
+else
+{
+lean_object* v___x_39_; 
+lean_dec_ref(v_fileMap_25_);
+v___x_39_ = lean_box(0);
+v___y_29_ = v___x_37_;
+v___y_30_ = v___x_39_;
+goto v___jp_28_;
 }
 }
 }
@@ -320,12 +320,7 @@ lean_ctor_set(v___x_100_, 1, v___x_98_);
 lean_ctor_set(v___x_100_, 2, v___x_97_);
 v___x_101_ = l_String_Slice_Pos_prev_x3f(v___x_100_, v___x_97_);
 lean_dec_ref_known(v___x_100_, 3);
-if (lean_obj_tag(v___x_101_) == 0)
-{
-v___y_93_ = v_str_96_;
-goto v___jp_92_;
-}
-else
+if (!lean_is_scalar(v___x_101_))
 {
 lean_object* v_val_102_; uint8_t v_decide_103_; 
 v_val_102_ = lean_ctor_get(v___x_101_, 0);
@@ -347,6 +342,11 @@ lean_dec(v_val_102_);
 v___y_93_ = v_str_96_;
 goto v___jp_92_;
 }
+}
+else
+{
+v___y_93_ = v_str_96_;
+goto v___jp_92_;
 }
 }
 else
@@ -470,11 +470,7 @@ return v_res_155_;
 LEAN_EXPORT lean_object* l_List_foldlM___at___00Lake_mkMessageLogString_spec__0(lean_object* v_x_156_, lean_object* v_x_157_){
 _start:
 {
-if (lean_obj_tag(v_x_157_) == 0)
-{
-return v_x_156_;
-}
-else
+if (!lean_is_scalar(v_x_157_))
 {
 lean_object* v_head_159_; lean_object* v_tail_160_; uint8_t v___x_161_; uint8_t v___x_162_; lean_object* v___x_163_; lean_object* v___x_164_; 
 v_head_159_ = lean_ctor_get(v_x_157_, 0);
@@ -490,6 +486,10 @@ lean_dec_ref(v___x_163_);
 v_x_156_ = v___x_164_;
 v_x_157_ = v_tail_160_;
 goto _start;
+}
+else
+{
+return v_x_156_;
 }
 }
 }

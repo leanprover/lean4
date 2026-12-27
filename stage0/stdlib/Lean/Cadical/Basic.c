@@ -1401,10 +1401,10 @@ return v___x_346_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_clause_spec__1(lean_object* v_msg_347_){
 _start:
 {
-lean_object* v___x_349_; lean_object* v___x_806__overap_350_; lean_object* v___x_351_; 
+lean_object* v___x_349_; lean_object* v___x_748__overap_350_; lean_object* v___x_351_; 
 v___x_349_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0, &l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0);
-v___x_806__overap_350_ = lean_panic_fn_borrowed(v___x_349_, v_msg_347_);
-v___x_351_ = lean_apply_1(v___x_806__overap_350_, lean_box(0));
+v___x_748__overap_350_ = lean_panic_fn_borrowed(v___x_349_, v_msg_347_);
+v___x_351_ = lean_apply_1(v___x_748__overap_350_, lean_box(0));
 return v___x_351_;
 }
 }
@@ -1527,7 +1527,7 @@ v___x_412_ = lean_box(0);
 v_sz_413_ = lean_array_size(v_atoms_411_);
 v___x_414_ = ((size_t)0ULL);
 v___x_415_ = l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(v_s_403_, v_clause_404_, v_sz_413_, v___x_414_, v___x_412_);
-if (lean_obj_tag(v___x_415_) == 0)
+if (lean_ptr_tag(v___x_415_) == 0)
 {
 lean_object* v___x_417_; uint8_t v_isShared_418_; uint8_t v_isSharedCheck_425_; 
 v_isSharedCheck_425_ = !lean_is_exclusive(v___x_415_);
@@ -1752,10 +1752,10 @@ return v___x_488_;
 LEAN_EXPORT uint8_t l_panic___at___00Lean_Cadical_Solver_solve_spec__0(lean_object* v_msg_489_){
 _start:
 {
-lean_object* v___x_491_; lean_object* v___x_211__overap_492_; lean_object* v___x_493_; uint8_t v___x_494_; 
+lean_object* v___x_491_; lean_object* v___x_188__overap_492_; lean_object* v___x_493_; uint8_t v___x_494_; 
 v___x_491_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0);
-v___x_211__overap_492_ = lean_panic_fn_borrowed(v___x_491_, v_msg_489_);
-v___x_493_ = lean_apply_1(v___x_211__overap_492_, lean_box(0));
+v___x_188__overap_492_ = lean_panic_fn_borrowed(v___x_491_, v_msg_489_);
+v___x_493_ = lean_apply_1(v___x_188__overap_492_, lean_box(0));
 v___x_494_ = lean_unbox(v___x_493_);
 return v___x_494_;
 }
@@ -2178,10 +2178,10 @@ return v___x_642_;
 LEAN_EXPORT uint8_t l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(lean_object* v_msg_643_){
 _start:
 {
-lean_object* v___x_645_; lean_object* v___x_132__overap_646_; lean_object* v___x_647_; uint8_t v___x_648_; 
+lean_object* v___x_645_; lean_object* v___x_120__overap_646_; lean_object* v___x_647_; uint8_t v___x_648_; 
 v___x_645_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0);
-v___x_132__overap_646_ = lean_panic_fn_borrowed(v___x_645_, v_msg_643_);
-v___x_647_ = lean_apply_1(v___x_132__overap_646_, lean_box(0));
+v___x_120__overap_646_ = lean_panic_fn_borrowed(v___x_645_, v_msg_643_);
+v___x_647_ = lean_apply_1(v___x_120__overap_646_, lean_box(0));
 v___x_648_ = lean_unbox(v___x_647_);
 return v___x_648_;
 }
@@ -2369,10 +2369,10 @@ return v___x_732_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(lean_object* v_msg_733_){
 _start:
 {
-lean_object* v___x_735_; lean_object* v___x_246__overap_736_; lean_object* v___x_737_; 
+lean_object* v___x_735_; lean_object* v___x_234__overap_736_; lean_object* v___x_737_; 
 v___x_735_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0);
-v___x_246__overap_736_ = lean_panic_fn_borrowed(v___x_735_, v_msg_733_);
-v___x_737_ = lean_apply_1(v___x_246__overap_736_, lean_box(0));
+v___x_234__overap_736_ = lean_panic_fn_borrowed(v___x_735_, v_msg_733_);
+v___x_737_ = lean_apply_1(v___x_234__overap_736_, lean_box(0));
 return v___x_737_;
 }
 }

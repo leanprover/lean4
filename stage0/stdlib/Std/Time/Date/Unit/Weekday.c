@@ -2138,7 +2138,17 @@ _start:
 {
 lean_object* v___x_627_; 
 v___x_627_ = l_Std_Time_Weekday_ofNat_x3f(v_n_626_);
-if (lean_obj_tag(v___x_627_) == 0)
+if (!lean_is_scalar(v___x_627_))
+{
+lean_object* v_val_633_; uint8_t v___x_634_; 
+v_val_633_ = lean_ctor_get(v___x_627_, 0);
+lean_inc(v_val_633_);
+lean_dec_ref_known(v___x_627_, 1);
+v___x_634_ = lean_unbox(v_val_633_);
+lean_dec(v_val_633_);
+return v___x_634_;
+}
+else
 {
 uint8_t v___x_628_; lean_object* v___x_629_; lean_object* v___x_630_; lean_object* v___x_631_; uint8_t v___x_632_; 
 v___x_628_ = 0;
@@ -2149,16 +2159,6 @@ lean_dec(v___x_630_);
 v___x_632_ = lean_unbox(v___x_631_);
 lean_dec(v___x_631_);
 return v___x_632_;
-}
-else
-{
-lean_object* v_val_633_; uint8_t v___x_634_; 
-v_val_633_ = lean_ctor_get(v___x_627_, 0);
-lean_inc(v_val_633_);
-lean_dec_ref_known(v___x_627_, 1);
-v___x_634_ = lean_unbox(v_val_633_);
-lean_dec(v_val_633_);
-return v___x_634_;
 }
 }
 }

@@ -4066,7 +4066,7 @@ goto v_resetjp_1918_;
 }
 v___jp_1911_:
 {
-if (lean_obj_tag(v___y_1912_) == 0)
+if (lean_ptr_tag(v___y_1912_) == 0)
 {
 lean_object* v_a_1913_; 
 v_a_1913_ = lean_ctor_get(v___y_1912_, 0);

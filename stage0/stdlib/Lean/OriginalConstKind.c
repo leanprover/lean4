@@ -130,7 +130,7 @@ return v_res_25_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Lean_OriginalConstKind_0__Lean_initFn_00___x40_Lean_OriginalConstKind_661381987____hygCtx___hyg_2__spec__1_spec__1(lean_object* v_init_26_, lean_object* v_x_27_){
 _start:
 {
-if (lean_obj_tag(v_x_27_) == 0)
+if (!lean_is_scalar(v_x_27_))
 {
 lean_object* v_k_28_; lean_object* v_v_29_; lean_object* v_l_30_; lean_object* v_r_31_; lean_object* v___x_32_; lean_object* v___x_33_; lean_object* v___x_34_; 
 v_k_28_ = lean_ctor_get(v_x_27_, 1);
@@ -331,7 +331,13 @@ v___x_128_ = lean_box(1);
 v___x_129_ = 0;
 lean_inc(v_declName_126_);
 v___x_130_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_127_, v_env_125_, v_declName_126_, v___x_128_, v___x_129_);
-if (lean_obj_tag(v___x_130_) == 0)
+if (!lean_is_scalar(v___x_130_))
+{
+lean_dec(v_declName_126_);
+lean_dec_ref(v_env_125_);
+return v___x_130_;
+}
+else
 {
 uint8_t v___x_131_; lean_object* v___x_132_; lean_object* v___x_133_; 
 v___x_131_ = 0;
@@ -339,11 +345,7 @@ v___x_132_ = l_Lean_Environment_setExporting(v_env_125_, v___x_131_);
 v___x_133_ = l_Lean_Environment_findAsync_x3f(v___x_132_, v_declName_126_, v___x_131_);
 lean_dec(v_declName_126_);
 lean_dec_ref(v___x_132_);
-if (lean_obj_tag(v___x_133_) == 0)
-{
-return v___x_130_;
-}
-else
+if (!lean_is_scalar(v___x_133_))
 {
 lean_object* v_val_134_; lean_object* v___x_136_; uint8_t v_isShared_137_; uint8_t v_isSharedCheck_143_; 
 v_val_134_ = lean_ctor_get(v___x_133_, 0);
@@ -388,12 +390,10 @@ return v___x_141_;
 }
 }
 }
-}
 else
 {
-lean_dec(v_declName_126_);
-lean_dec_ref(v_env_125_);
 return v___x_130_;
+}
 }
 }
 }
@@ -402,13 +402,7 @@ _start:
 {
 lean_object* v___x_146_; 
 v___x_146_ = l_Lean_getOriginalConstKind_x3f(v_env_144_, v_declName_145_);
-if (lean_obj_tag(v___x_146_) == 0)
-{
-uint8_t v___x_147_; 
-v___x_147_ = 0;
-return v___x_147_;
-}
-else
+if (!lean_is_scalar(v___x_146_))
 {
 lean_object* v_val_148_; uint8_t v___x_149_; 
 v_val_148_ = lean_ctor_get(v___x_146_, 0);
@@ -429,6 +423,12 @@ v___x_151_ = 0;
 return v___x_151_;
 }
 }
+else
+{
+uint8_t v___x_147_; 
+v___x_147_ = 0;
+return v___x_147_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_wasOriginallyDefn___boxed(lean_object* v_env_152_, lean_object* v_declName_153_){
@@ -445,13 +445,7 @@ _start:
 {
 lean_object* v___x_158_; 
 v___x_158_ = l_Lean_getOriginalConstKind_x3f(v_env_156_, v_declName_157_);
-if (lean_obj_tag(v___x_158_) == 0)
-{
-uint8_t v___x_159_; 
-v___x_159_ = 0;
-return v___x_159_;
-}
-else
+if (!lean_is_scalar(v___x_158_))
 {
 lean_object* v_val_160_; uint8_t v___x_161_; 
 v_val_160_ = lean_ctor_get(v___x_158_, 0);
@@ -471,6 +465,12 @@ uint8_t v___x_163_;
 v___x_163_ = 0;
 return v___x_163_;
 }
+}
+else
+{
+uint8_t v___x_159_; 
+v___x_159_ = 0;
+return v___x_159_;
 }
 }
 }

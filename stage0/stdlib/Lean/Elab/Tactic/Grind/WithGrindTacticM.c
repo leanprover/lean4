@@ -105,10 +105,10 @@ return v___x_35_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0___boxed(lean_object* v___x_36_, lean_object* v_a_37_, lean_object* v___x_38_, lean_object* v___x_39_, lean_object* v___x_40_, lean_object* v___y_41_, lean_object* v___y_42_, lean_object* v___y_43_, lean_object* v___y_44_, lean_object* v___y_45_, lean_object* v___y_46_, lean_object* v___y_47_, lean_object* v___y_48_, lean_object* v___y_49_, lean_object* v___y_50_){
 _start:
 {
-uint8_t v___x_7985__boxed_51_; uint8_t v___x_7987__boxed_52_; lean_object* v_res_53_; 
-v___x_7985__boxed_51_ = lean_unbox(v___x_36_);
-v___x_7987__boxed_52_ = lean_unbox(v___x_38_);
-v_res_53_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0(v___x_7985__boxed_51_, v_a_37_, v___x_7987__boxed_52_, v___x_39_, v___x_40_, v___y_41_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, v___y_46_, v___y_47_, v___y_48_, v___y_49_);
+uint8_t v___x_6999__boxed_51_; uint8_t v___x_7001__boxed_52_; lean_object* v_res_53_; 
+v___x_6999__boxed_51_ = lean_unbox(v___x_36_);
+v___x_7001__boxed_52_ = lean_unbox(v___x_38_);
+v_res_53_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0(v___x_6999__boxed_51_, v_a_37_, v___x_7001__boxed_52_, v___x_39_, v___x_40_, v___y_41_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, v___y_46_, v___y_47_, v___y_48_, v___y_49_);
 lean_dec(v___y_49_);
 lean_dec_ref(v___y_48_);
 lean_dec(v___y_47_);
@@ -126,7 +126,7 @@ _start:
 {
 lean_object* v___x_67_; 
 v___x_67_ = l_Lean_Meta_Grind_mkDefaultParams(v___x_54_, v___y_62_, v___y_63_, v___y_64_, v___y_65_);
-if (lean_obj_tag(v___x_67_) == 0)
+if (lean_ptr_tag(v___x_67_) == 0)
 {
 lean_object* v_a_68_; lean_object* v___x_69_; lean_object* v___x_70_; lean_object* v___f_71_; lean_object* v___x_72_; lean_object* v___x_73_; 
 v_a_68_ = lean_ctor_get(v___x_67_, 0);
@@ -142,7 +142,7 @@ lean_closure_set(v___f_71_, 3, v___x_57_);
 lean_closure_set(v___f_71_, 4, v___x_58_);
 v___x_72_ = lean_box(0);
 v___x_73_ = l_Lean_Meta_Grind_GrindM_run___redArg(v___f_71_, v_a_68_, v___x_72_, v___y_62_, v___y_63_, v___y_64_, v___y_65_);
-if (lean_obj_tag(v___x_73_) == 0)
+if (lean_ptr_tag(v___x_73_) == 0)
 {
 lean_object* v_a_74_; lean_object* v_fst_75_; lean_object* v_snd_76_; lean_object* v___x_77_; 
 v_a_74_ = lean_ctor_get(v___x_73_, 0);
@@ -154,7 +154,7 @@ v_snd_76_ = lean_ctor_get(v_a_74_, 1);
 lean_inc(v_snd_76_);
 lean_dec(v_a_74_);
 v___x_77_ = l_Lean_Elab_Tactic_Grind_GrindTacticM_run___redArg(v_k_59_, v_fst_75_, v_snd_76_, v___y_60_, v___y_61_, v___y_62_, v___y_63_, v___y_64_, v___y_65_);
-if (lean_obj_tag(v___x_77_) == 0)
+if (lean_ptr_tag(v___x_77_) == 0)
 {
 lean_object* v_a_78_; lean_object* v___x_80_; uint8_t v_isShared_81_; uint8_t v_isSharedCheck_86_; 
 v_a_78_ = lean_ctor_get(v___x_77_, 0);
@@ -333,10 +333,10 @@ return v___x_108_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1___boxed(lean_object* v___x_111_, lean_object* v___x_112_, lean_object* v___x_113_, lean_object* v___x_114_, lean_object* v___x_115_, lean_object* v_k_116_, lean_object* v___y_117_, lean_object* v___y_118_, lean_object* v___y_119_, lean_object* v___y_120_, lean_object* v___y_121_, lean_object* v___y_122_, lean_object* v___y_123_){
 _start:
 {
-uint8_t v___x_8065__boxed_124_; uint8_t v___x_8066__boxed_125_; lean_object* v_res_126_; 
-v___x_8065__boxed_124_ = lean_unbox(v___x_112_);
-v___x_8066__boxed_125_ = lean_unbox(v___x_113_);
-v_res_126_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1(v___x_111_, v___x_8065__boxed_124_, v___x_8066__boxed_125_, v___x_114_, v___x_115_, v_k_116_, v___y_117_, v___y_118_, v___y_119_, v___y_120_, v___y_121_, v___y_122_);
+uint8_t v___x_7079__boxed_124_; uint8_t v___x_7080__boxed_125_; lean_object* v_res_126_; 
+v___x_7079__boxed_124_ = lean_unbox(v___x_112_);
+v___x_7080__boxed_125_ = lean_unbox(v___x_113_);
+v_res_126_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1(v___x_111_, v___x_7079__boxed_124_, v___x_7080__boxed_125_, v___x_114_, v___x_115_, v_k_116_, v___y_117_, v___y_118_, v___y_119_, v___y_120_, v___y_121_, v___y_122_);
 lean_dec(v___y_122_);
 lean_dec_ref(v___y_121_);
 lean_dec(v___y_120_);

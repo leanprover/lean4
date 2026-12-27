@@ -49,13 +49,7 @@ LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_collectVars(lean_object*, le
 LEAN_EXPORT lean_object* l_Std_DHashMap_Internal_AssocList_get_x3f___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Grind_CommRing_Power_renameVars_spec__0_spec__0___redArg(lean_object* v_a_1_, lean_object* v_x_2_){
 _start:
 {
-if (lean_obj_tag(v_x_2_) == 0)
-{
-lean_object* v___x_3_; 
-v___x_3_ = lean_box(0);
-return v___x_3_;
-}
-else
+if (!lean_is_scalar(v_x_2_))
 {
 lean_object* v_key_4_; lean_object* v_value_5_; lean_object* v_tail_6_; uint8_t v___x_7_; 
 v_key_4_ = lean_ctor_get(v_x_2_, 0);
@@ -75,6 +69,12 @@ v___x_9_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_9_, 0, v_value_5_);
 return v___x_9_;
 }
+}
+else
+{
+lean_object* v___x_3_; 
+v___x_3_ = lean_box(0);
+return v___x_3_;
 }
 }
 }
@@ -148,31 +148,7 @@ v_resetjp_38_:
 lean_object* v___x_41_; 
 v___x_41_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Grind_CommRing_Power_renameVars_spec__0___redArg(v_f_35_, v_x_36_);
 lean_dec(v_x_36_);
-if (lean_obj_tag(v___x_41_) == 0)
-{
-lean_object* v___x_42_; lean_object* v___x_44_; 
-v___x_42_ = lean_unsigned_to_nat(0u);
-if (v_isShared_40_ == 0)
-{
-lean_ctor_set(v___x_39_, 0, v___x_42_);
-v___x_44_ = v___x_39_;
-goto v_reusejp_43_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_45_; 
-v_reuseFailAlloc_45_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_45_, 0, v___x_42_);
-lean_ctor_set(v_reuseFailAlloc_45_, 1, v_k_37_);
-v___x_44_ = v_reuseFailAlloc_45_;
-goto v_reusejp_43_;
-}
-v_reusejp_43_:
-{
-return v___x_44_;
-}
-}
-else
+if (!lean_is_scalar(v___x_41_))
 {
 lean_object* v_val_46_; lean_object* v___x_48_; 
 v_val_46_ = lean_ctor_get(v___x_41_, 0);
@@ -196,6 +172,30 @@ goto v_reusejp_47_;
 v_reusejp_47_:
 {
 return v___x_48_;
+}
+}
+else
+{
+lean_object* v___x_42_; lean_object* v___x_44_; 
+v___x_42_ = lean_unsigned_to_nat(0u);
+if (v_isShared_40_ == 0)
+{
+lean_ctor_set(v___x_39_, 0, v___x_42_);
+v___x_44_ = v___x_39_;
+goto v_reusejp_43_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_45_; 
+v_reuseFailAlloc_45_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_45_, 0, v___x_42_);
+lean_ctor_set(v_reuseFailAlloc_45_, 1, v_k_37_);
+v___x_44_ = v_reuseFailAlloc_45_;
+goto v_reusejp_43_;
+}
+v_reusejp_43_:
+{
+return v___x_44_;
 }
 }
 }
@@ -249,11 +249,7 @@ return v_res_69_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Mon_renameVars(lean_object* v_m_70_, lean_object* v_f_71_){
 _start:
 {
-if (lean_obj_tag(v_m_70_) == 0)
-{
-return v_m_70_;
-}
-else
+if (!lean_is_scalar(v_m_70_))
 {
 lean_object* v_p_72_; lean_object* v_m_73_; lean_object* v___x_75_; uint8_t v_isShared_76_; uint8_t v_isSharedCheck_82_; 
 v_p_72_ = lean_ctor_get(v_m_70_, 0);
@@ -301,6 +297,10 @@ return v___x_80_;
 }
 }
 }
+else
+{
+return v_m_70_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Mon_renameVars___boxed(lean_object* v_m_83_, lean_object* v_f_84_){
@@ -315,7 +315,7 @@ return v_res_85_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_renameVars(lean_object* v_p_86_, lean_object* v_f_87_){
 _start:
 {
-if (lean_obj_tag(v_p_86_) == 0)
+if (lean_ptr_tag(v_p_86_) == 0)
 {
 return v_p_86_;
 }
@@ -384,7 +384,7 @@ return v_res_102_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_renameVars(lean_object* v_e_105_, lean_object* v_f_106_){
 _start:
 {
-switch(lean_obj_tag(v_e_105_))
+switch(lean_ptr_tag(v_e_105_))
 {
 case 3:
 {
@@ -410,14 +410,7 @@ v_resetjp_108_:
 lean_object* v___x_111_; 
 v___x_111_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Grind_CommRing_Power_renameVars_spec__0___redArg(v_f_106_, v_i_107_);
 lean_dec(v_i_107_);
-if (lean_obj_tag(v___x_111_) == 0)
-{
-lean_object* v___x_112_; 
-lean_del_object(v___x_109_);
-v___x_112_ = ((lean_object*)(l_Lean_Grind_CommRing_Expr_renameVars___closed__0));
-return v___x_112_;
-}
-else
+if (!lean_is_scalar(v___x_111_))
 {
 lean_object* v_val_113_; lean_object* v___x_115_; 
 v_val_113_ = lean_ctor_get(v___x_111_, 0);
@@ -441,6 +434,13 @@ v_reusejp_114_:
 {
 return v___x_115_;
 }
+}
+else
+{
+lean_object* v___x_112_; 
+lean_del_object(v___x_109_);
+v___x_112_ = ((lean_object*)(l_Lean_Grind_CommRing_Expr_renameVars___closed__0));
+return v___x_112_;
 }
 }
 }
@@ -707,11 +707,7 @@ return v___x_176_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Mon_collectVars(lean_object* v_m_177_, lean_object* v_a_178_){
 _start:
 {
-if (lean_obj_tag(v_m_177_) == 0)
-{
-return v_a_178_;
-}
-else
+if (!lean_is_scalar(v_m_177_))
 {
 lean_object* v_p_179_; lean_object* v_m_180_; lean_object* v___x_181_; 
 v_p_179_ = lean_ctor_get(v_m_177_, 0);
@@ -724,12 +720,16 @@ v_m_177_ = v_m_180_;
 v_a_178_ = v___x_181_;
 goto _start;
 }
+else
+{
+return v_a_178_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_collectVars(lean_object* v_p_183_, lean_object* v_a_184_){
 _start:
 {
-if (lean_obj_tag(v_p_183_) == 0)
+if (lean_ptr_tag(v_p_183_) == 0)
 {
 lean_dec_ref_known(v_p_183_, 1);
 return v_a_184_;
@@ -753,7 +753,7 @@ LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_collectVars(lean_object* v_e
 _start:
 {
 lean_object* v_a_192_; lean_object* v_b_193_; lean_object* v___y_194_; 
-switch(lean_obj_tag(v_e_189_))
+switch(lean_ptr_tag(v_e_189_))
 {
 case 3:
 {

@@ -591,7 +591,7 @@ case 4:
 lean_object* v___x_176_; lean_object* v___x_177_; 
 v___x_176_ = lean_unsigned_to_nat(0u);
 v___x_177_ = l_Lean_Json_getArrVal_x3f(v_val_173_, v___x_176_);
-if (lean_obj_tag(v___x_177_) == 0)
+if (lean_ptr_tag(v___x_177_) == 0)
 {
 lean_object* v_a_178_; 
 v_a_178_ = lean_ctor_get(v___x_177_, 0);
@@ -650,7 +650,7 @@ return v___x_167_;
 }
 v___jp_168_:
 {
-if (lean_obj_tag(v___y_169_) == 0)
+if (lean_ptr_tag(v___y_169_) == 0)
 {
 lean_object* v_a_170_; 
 v_a_170_ = lean_ctor_get(v___y_169_, 0);

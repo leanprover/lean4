@@ -942,7 +942,7 @@ _start:
 {
 lean_object* v___x_238_; 
 v___x_238_ = lean_get_current_time();
-if (lean_obj_tag(v___x_238_) == 0)
+if (lean_ptr_tag(v___x_238_) == 0)
 {
 lean_object* v_a_239_; lean_object* v___x_241_; uint8_t v_isShared_242_; uint8_t v_isSharedCheck_259_; 
 v_a_239_ = lean_ctor_get(v___x_238_, 0);

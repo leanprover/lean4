@@ -646,12 +646,7 @@ lean_ctor_set(v___x_196_, 1, v___x_194_);
 lean_ctor_set(v___x_196_, 2, v___x_195_);
 v___x_197_ = l_String_Slice_Pos_prev_x3f(v___x_196_, v___x_195_);
 lean_dec_ref_known(v___x_196_, 3);
-if (lean_obj_tag(v___x_197_) == 0)
-{
-v___y_183_ = v_s_181_;
-goto v___jp_182_;
-}
-else
+if (!lean_is_scalar(v___x_197_))
 {
 lean_object* v_val_198_; uint8_t v_decide_199_; 
 v_val_198_ = lean_ctor_get(v___x_197_, 0);
@@ -711,6 +706,11 @@ lean_dec(v_val_198_);
 v___y_183_ = v_s_181_;
 goto v___jp_182_;
 }
+}
+else
+{
+v___y_183_ = v_s_181_;
+goto v___jp_182_;
 }
 }
 }
@@ -857,13 +857,13 @@ goto _start;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Std_Http_Header_Value_ofAsciiBytes_x3f_spec__0___boxed(lean_object* v___y_266_, lean_object* v_as_267_, lean_object* v_i_268_, lean_object* v_stop_269_){
 _start:
 {
-uint8_t v___y_1398__boxed_270_; size_t v_i_boxed_271_; size_t v_stop_boxed_272_; uint8_t v_res_273_; lean_object* v_r_274_; 
-v___y_1398__boxed_270_ = lean_unbox(v___y_266_);
+uint8_t v___y_1204__boxed_270_; size_t v_i_boxed_271_; size_t v_stop_boxed_272_; uint8_t v_res_273_; lean_object* v_r_274_; 
+v___y_1204__boxed_270_ = lean_unbox(v___y_266_);
 v_i_boxed_271_ = lean_unbox_usize(v_i_268_);
 lean_dec(v_i_268_);
 v_stop_boxed_272_ = lean_unbox_usize(v_stop_269_);
 lean_dec(v_stop_269_);
-v_res_273_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Std_Http_Header_Value_ofAsciiBytes_x3f_spec__0(v___y_1398__boxed_270_, v_as_267_, v_i_boxed_271_, v_stop_boxed_272_);
+v_res_273_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Std_Http_Header_Value_ofAsciiBytes_x3f_spec__0(v___y_1204__boxed_270_, v_as_267_, v_i_boxed_271_, v_stop_boxed_272_);
 lean_dec_ref(v_as_267_);
 v_r_274_ = lean_box(v_res_273_);
 return v_r_274_;
@@ -1110,7 +1110,16 @@ _start:
 lean_object* v___x_337_; 
 lean_inc_ref(v_s_336_);
 v___x_337_ = l_Std_Http_Header_Value_ofString_x3f(v_s_336_);
-if (lean_obj_tag(v___x_337_) == 0)
+if (!lean_is_scalar(v___x_337_))
+{
+lean_object* v_val_347_; 
+lean_dec_ref(v_s_336_);
+v_val_347_ = lean_ctor_get(v___x_337_, 0);
+lean_inc(v_val_347_);
+lean_dec_ref_known(v___x_337_, 1);
+return v_val_347_;
+}
+else
 {
 lean_object* v___x_338_; lean_object* v___x_339_; lean_object* v___x_340_; lean_object* v___x_341_; lean_object* v___x_342_; lean_object* v___x_343_; lean_object* v___x_344_; lean_object* v___x_345_; lean_object* v___x_346_; 
 v___x_338_ = ((lean_object*)(l_Std_Http_Header_Value_ofString_x21___closed__0));
@@ -1125,15 +1134,6 @@ v___x_345_ = l_mkPanicMessageWithDecl(v___x_338_, v___x_339_, v___x_340_, v___x_
 lean_dec_ref(v___x_344_);
 v___x_346_ = l_panic___at___00Std_Http_Header_Value_ofString_x21_spec__0(v___x_345_);
 return v___x_346_;
-}
-else
-{
-lean_object* v_val_347_; 
-lean_dec_ref(v_s_336_);
-v_val_347_ = lean_ctor_get(v___x_337_, 0);
-lean_inc(v_val_347_);
-lean_dec_ref_known(v___x_337_, 1);
-return v_val_347_;
 }
 }
 }

@@ -114,12 +114,12 @@ _start:
 {
 lean_object* v___x_34_; 
 v___x_34_ = l_Lean_Elab_Tactic_Grind_ensureSym___redArg(v___y_25_, v___y_29_, v___y_30_, v___y_31_, v___y_32_);
-if (lean_obj_tag(v___x_34_) == 0)
+if (lean_ptr_tag(v___x_34_) == 0)
 {
 lean_object* v___x_35_; 
 lean_dec_ref_known(v___x_34_, 1);
 v___x_35_ = l_Lean_Elab_Tactic_Grind_getMainGoal___redArg(v___y_26_, v___y_29_, v___y_30_, v___y_31_, v___y_32_);
-if (lean_obj_tag(v___x_35_) == 0)
+if (lean_ptr_tag(v___x_35_) == 0)
 {
 lean_object* v_a_36_; lean_object* v_toGoalState_37_; lean_object* v_mvarId_38_; lean_object* v___x_40_; uint8_t v_isShared_41_; uint8_t v_isSharedCheck_62_; 
 v_a_36_ = lean_ctor_get(v___x_35_, 0);
@@ -149,22 +149,13 @@ lean_object* v___f_42_; lean_object* v___x_43_;
 v___f_42_ = lean_alloc_closure((void*)(l___private_Lean_Elab_Tactic_Grind_Cbv_0__Lean_Elab_Tactic_Grind_evalSymCbv___redArg___lam__0___boxed), 11, 1);
 lean_closure_set(v___f_42_, 0, v_mvarId_38_);
 v___x_43_ = l_Lean_Elab_Tactic_Grind_liftGrindM___redArg(v___f_42_, v___y_25_, v___y_26_, v___y_29_, v___y_30_, v___y_31_, v___y_32_);
-if (lean_obj_tag(v___x_43_) == 0)
+if (lean_ptr_tag(v___x_43_) == 0)
 {
 lean_object* v_a_44_; 
 v_a_44_ = lean_ctor_get(v___x_43_, 0);
 lean_inc(v_a_44_);
 lean_dec_ref_known(v___x_43_, 1);
-if (lean_obj_tag(v_a_44_) == 0)
-{
-lean_object* v___x_45_; lean_object* v___x_46_; 
-lean_del_object(v___x_40_);
-lean_dec_ref(v_toGoalState_37_);
-v___x_45_ = lean_box(0);
-v___x_46_ = l_Lean_Elab_Tactic_Grind_replaceMainGoal___redArg(v___x_45_, v___y_26_, v___y_29_, v___y_30_, v___y_31_, v___y_32_);
-return v___x_46_;
-}
-else
+if (!lean_is_scalar(v_a_44_))
 {
 lean_object* v_val_47_; lean_object* v___x_49_; 
 v_val_47_ = lean_ctor_get(v_a_44_, 0);
@@ -195,6 +186,15 @@ lean_ctor_set(v___x_51_, 1, v___x_50_);
 v___x_52_ = l_Lean_Elab_Tactic_Grind_replaceMainGoal___redArg(v___x_51_, v___y_26_, v___y_29_, v___y_30_, v___y_31_, v___y_32_);
 return v___x_52_;
 }
+}
+else
+{
+lean_object* v___x_45_; lean_object* v___x_46_; 
+lean_del_object(v___x_40_);
+lean_dec_ref(v_toGoalState_37_);
+v___x_45_ = lean_box(0);
+v___x_46_ = l_Lean_Elab_Tactic_Grind_replaceMainGoal___redArg(v___x_45_, v___y_26_, v___y_29_, v___y_30_, v___y_31_, v___y_32_);
+return v___x_46_;
 }
 }
 else

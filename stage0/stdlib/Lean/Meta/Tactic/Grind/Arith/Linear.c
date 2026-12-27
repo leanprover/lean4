@@ -858,7 +858,7 @@ v_val_444_ = lean_ctor_get(v___x_443_, 0);
 lean_inc(v_val_444_);
 lean_dec_ref_known(v___x_443_, 1);
 v___x_445_ = l_Lean_Meta_Grind_Arith_Linear_getStructId_x3f(v_val_444_, v___y_432_, v___y_433_, v___y_434_, v___y_435_, v___y_436_, v___y_437_, v___y_438_, v___y_439_, v___y_440_, v___y_441_);
-if (lean_obj_tag(v___x_445_) == 0)
+if (lean_ptr_tag(v___x_445_) == 0)
 {
 lean_object* v_a_446_; lean_object* v___x_448_; uint8_t v_isShared_449_; uint8_t v_isSharedCheck_460_; 
 v_a_446_ = lean_ctor_get(v___x_445_, 0);
@@ -879,31 +879,7 @@ goto v_resetjp_447_;
 }
 v_resetjp_447_:
 {
-if (lean_obj_tag(v_a_446_) == 0)
-{
-uint8_t v___x_450_; lean_object* v___x_451_; lean_object* v___x_453_; 
-v___x_450_ = 0;
-v___x_451_ = lean_box(v___x_450_);
-if (v_isShared_449_ == 0)
-{
-lean_ctor_set(v___x_448_, 0, v___x_451_);
-v___x_453_ = v___x_448_;
-goto v_reusejp_452_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_454_; 
-v_reuseFailAlloc_454_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_454_, 0, v___x_451_);
-v___x_453_ = v_reuseFailAlloc_454_;
-goto v_reusejp_452_;
-}
-v_reusejp_452_:
-{
-return v___x_453_;
-}
-}
-else
+if (!lean_is_scalar(v_a_446_))
 {
 uint8_t v___x_455_; lean_object* v___x_456_; lean_object* v___x_458_; 
 lean_dec_ref_known(v_a_446_, 1);
@@ -926,6 +902,30 @@ goto v_reusejp_457_;
 v_reusejp_457_:
 {
 return v___x_458_;
+}
+}
+else
+{
+uint8_t v___x_450_; lean_object* v___x_451_; lean_object* v___x_453_; 
+v___x_450_ = 0;
+v___x_451_ = lean_box(v___x_450_);
+if (v_isShared_449_ == 0)
+{
+lean_ctor_set(v___x_448_, 0, v___x_451_);
+v___x_453_ = v___x_448_;
+goto v_reusejp_452_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_454_; 
+v_reuseFailAlloc_454_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_454_, 0, v___x_451_);
+v___x_453_ = v_reuseFailAlloc_454_;
+goto v_reusejp_452_;
+}
+v_reusejp_452_:
+{
+return v___x_453_;
 }
 }
 }

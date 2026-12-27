@@ -839,7 +839,7 @@ return v_res_285_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_ULiftIterator_instIteratorLoop___redArg___lam__0(lean_object* v_toPure_286_, lean_object* v_recur_287_, lean_object* v_it_288_, lean_object* v_____do__lift_289_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_289_) == 0)
+if (lean_ptr_tag(v_____do__lift_289_) == 0)
 {
 lean_object* v_a_290_; lean_object* v___x_291_; 
 lean_dec(v_it_288_);

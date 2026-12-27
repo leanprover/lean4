@@ -107,7 +107,7 @@ return v_res_6_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Lean_DeclarationRange_0__Lean_initFn_00___x40_Lean_DeclarationRange_1764327334____hygCtx___hyg_2__spec__0_spec__0(lean_object* v_init_7_, lean_object* v_x_8_){
 _start:
 {
-if (lean_obj_tag(v_x_8_) == 0)
+if (!lean_is_scalar(v_x_8_))
 {
 lean_object* v_k_9_; lean_object* v_v_10_; lean_object* v_l_11_; lean_object* v_r_12_; lean_object* v___x_13_; lean_object* v___x_14_; lean_object* v___x_15_; 
 v_k_9_ = lean_ctor_get(v_x_8_, 1);
@@ -342,20 +342,20 @@ v_asyncMode_125_ = lean_ctor_get(v_toEnvExtension_124_, 2);
 v___x_126_ = 0;
 lean_inc(v_declName_120_);
 v___x_127_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_123_, v_____do__lift_119_, v_declName_120_, v_asyncMode_125_, v___x_126_);
-if (lean_obj_tag(v___x_127_) == 0)
+if (!lean_is_scalar(v___x_127_))
+{
+lean_object* v___x_131_; 
+lean_dec(v_declName_120_);
+v___x_131_ = lean_apply_2(v_toPure_121_, lean_box(0), v___x_127_);
+return v___x_131_;
+}
+else
 {
 uint8_t v___x_128_; lean_object* v___x_129_; lean_object* v___x_130_; 
 v___x_128_ = 1;
 v___x_129_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_123_, v_____do__lift_122_, v_declName_120_, v_asyncMode_125_, v___x_128_);
 v___x_130_ = lean_apply_2(v_toPure_121_, lean_box(0), v___x_129_);
 return v___x_130_;
-}
-else
-{
-lean_object* v___x_131_; 
-lean_dec(v_declName_120_);
-v___x_131_ = lean_apply_2(v_toPure_121_, lean_box(0), v___x_127_);
-return v___x_131_;
 }
 }
 }
@@ -462,16 +462,7 @@ return v___f_174_;
 LEAN_EXPORT lean_object* l_Lean_findDeclarationRanges_x3f___redArg___lam__2(lean_object* v_inst_175_, lean_object* v_toBind_176_, lean_object* v___f_177_, lean_object* v_toPure_178_, lean_object* v_ranges_179_){
 _start:
 {
-if (lean_obj_tag(v_ranges_179_) == 0)
-{
-lean_object* v___f_180_; lean_object* v___x_181_; lean_object* v___x_182_; 
-lean_dec(v_toPure_178_);
-v___f_180_ = lean_obj_once(&l_Lean_findDeclarationRanges_x3f___redArg___lam__2___closed__0, &l_Lean_findDeclarationRanges_x3f___redArg___lam__2___closed__0_once, _init_l_Lean_findDeclarationRanges_x3f___redArg___lam__2___closed__0);
-v___x_181_ = lean_apply_2(v_inst_175_, lean_box(0), v___f_180_);
-v___x_182_ = lean_apply_4(v_toBind_176_, lean_box(0), lean_box(0), v___x_181_, v___f_177_);
-return v___x_182_;
-}
-else
+if (!lean_is_scalar(v_ranges_179_))
 {
 lean_object* v___x_183_; 
 lean_dec(v___f_177_);
@@ -479,6 +470,15 @@ lean_dec(v_toBind_176_);
 lean_dec(v_inst_175_);
 v___x_183_ = lean_apply_2(v_toPure_178_, lean_box(0), v_ranges_179_);
 return v___x_183_;
+}
+else
+{
+lean_object* v___f_180_; lean_object* v___x_181_; lean_object* v___x_182_; 
+lean_dec(v_toPure_178_);
+v___f_180_ = lean_obj_once(&l_Lean_findDeclarationRanges_x3f___redArg___lam__2___closed__0, &l_Lean_findDeclarationRanges_x3f___redArg___lam__2___closed__0_once, _init_l_Lean_findDeclarationRanges_x3f___redArg___lam__2___closed__0);
+v___x_181_ = lean_apply_2(v_inst_175_, lean_box(0), v___f_180_);
+v___x_182_ = lean_apply_4(v_toBind_176_, lean_box(0), lean_box(0), v___x_181_, v___f_177_);
+return v___x_182_;
 }
 }
 }

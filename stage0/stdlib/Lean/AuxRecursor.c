@@ -529,7 +529,7 @@ return v_res_168_;
 LEAN_EXPORT lean_object* l_Lean_NoConfusionInfo_ctorElim___redArg(lean_object* v_t_169_, lean_object* v_k_170_){
 _start:
 {
-if (lean_obj_tag(v_t_169_) == 0)
+if (lean_ptr_tag(v_t_169_) == 0)
 {
 lean_object* v_arity_171_; lean_object* v_lhs_172_; lean_object* v_rhs_173_; lean_object* v___x_174_; 
 v_arity_171_ = lean_ctor_get(v_t_169_, 0);
@@ -737,7 +737,7 @@ return v_res_261_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Lean_AuxRecursor_0__Lean_initFn_00___x40_Lean_AuxRecursor_3873369295____hygCtx___hyg_2__spec__0_spec__0(lean_object* v_init_262_, lean_object* v_x_263_){
 _start:
 {
-if (lean_obj_tag(v_x_263_) == 0)
+if (!lean_is_scalar(v_x_263_))
 {
 lean_object* v_k_264_; lean_object* v_v_265_; lean_object* v_l_266_; lean_object* v_r_267_; lean_object* v___x_268_; lean_object* v___x_269_; lean_object* v___x_270_; 
 v_k_264_ = lean_ctor_get(v_x_263_, 1);
@@ -936,20 +936,20 @@ v_toEnvExtension_353_ = lean_ctor_get(v___x_352_, 0);
 v_asyncMode_354_ = lean_ctor_get(v_toEnvExtension_353_, 2);
 v___x_355_ = 0;
 v___x_356_ = l_Lean_MapDeclarationExtension_find_x3f___redArg(v___x_352_, v_env_350_, v_n_351_, v_asyncMode_354_, v___x_355_);
-if (lean_obj_tag(v___x_356_) == 0)
-{
-lean_object* v___x_357_; lean_object* v___x_358_; 
-v___x_357_ = lean_obj_once(&l_Lean_getNoConfusionInfo___closed__3, &l_Lean_getNoConfusionInfo___closed__3_once, _init_l_Lean_getNoConfusionInfo___closed__3);
-v___x_358_ = l_panic___at___00Lean_getNoConfusionInfo_spec__0(v___x_357_);
-return v___x_358_;
-}
-else
+if (!lean_is_scalar(v___x_356_))
 {
 lean_object* v_val_359_; 
 v_val_359_ = lean_ctor_get(v___x_356_, 0);
 lean_inc(v_val_359_);
 lean_dec_ref_known(v___x_356_, 1);
 return v_val_359_;
+}
+else
+{
+lean_object* v___x_357_; lean_object* v___x_358_; 
+v___x_357_ = lean_obj_once(&l_Lean_getNoConfusionInfo___closed__3, &l_Lean_getNoConfusionInfo___closed__3_once, _init_l_Lean_getNoConfusionInfo___closed__3);
+v___x_358_ = l_panic___at___00Lean_getNoConfusionInfo_spec__0(v___x_357_);
+return v___x_358_;
 }
 }
 }

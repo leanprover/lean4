@@ -1384,7 +1384,7 @@ return v_res_411_;
 LEAN_EXPORT lean_object* l_Lean_Meta_DiscrTree_Trie_ctorElim___redArg(lean_object* v_t_412_, lean_object* v_k_413_){
 _start:
 {
-switch(lean_obj_tag(v_t_412_))
+switch(lean_ptr_tag(v_t_412_))
 {
 case 0:
 {

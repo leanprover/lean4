@@ -36,7 +36,7 @@ LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Exp
 LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Expr_fvarsSubset_spec__0___redArg(lean_object* v_k_1_, lean_object* v_t_2_){
 _start:
 {
-if (lean_obj_tag(v_t_2_) == 0)
+if (!lean_is_scalar(v_t_2_))
 {
 lean_object* v_k_3_; lean_object* v_l_4_; lean_object* v_r_5_; uint8_t v___x_6_; 
 v_k_3_ = lean_ctor_get(v_t_2_, 1);
@@ -178,14 +178,14 @@ v___f_43_ = lean_alloc_closure((void*)(l_Lean_Expr_fvarsSubset___lam__0___boxed)
 lean_closure_set(v___f_43_, 0, v_s_42_);
 v___x_44_ = lean_find_ext_expr(v___f_43_, v_a_35_);
 lean_dec_ref(v___f_43_);
-if (lean_obj_tag(v___x_44_) == 0)
-{
-return v___x_40_;
-}
-else
+if (!lean_is_scalar(v___x_44_))
 {
 lean_dec_ref_known(v___x_44_, 1);
 return v___x_39_;
+}
+else
+{
+return v___x_40_;
 }
 }
 }

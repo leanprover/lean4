@@ -3449,7 +3449,7 @@ v___x_74_ = ((lean_object*)(l___private_Lean_Parser_Syntax_0__Lean_Parser_initFn
 v___x_75_ = 2;
 v___x_76_ = lean_obj_once(&l___private_Lean_Parser_Syntax_0__Lean_Parser_initFn___closed__28_00___x40_Lean_Parser_Syntax_3213497322____hygCtx___hyg_2_, &l___private_Lean_Parser_Syntax_0__Lean_Parser_initFn___closed__28_00___x40_Lean_Parser_Syntax_3213497322____hygCtx___hyg_2__once, _init_l___private_Lean_Parser_Syntax_0__Lean_Parser_initFn___closed__28_00___x40_Lean_Parser_Syntax_3213497322____hygCtx___hyg_2_);
 v___x_77_ = l_Lean_Parser_registerBuiltinParserAttribute(v___x_73_, v___x_74_, v___x_75_, v___x_76_);
-if (lean_obj_tag(v___x_77_) == 0)
+if (lean_ptr_tag(v___x_77_) == 0)
 {
 lean_object* v___x_78_; lean_object* v___x_79_; lean_object* v___x_80_; 
 lean_dec_ref_known(v___x_77_, 1);
@@ -3481,7 +3481,7 @@ v___x_111_ = ((lean_object*)(l___private_Lean_Parser_Syntax_0__Lean_Parser_initF
 v___x_112_ = 2;
 v___x_113_ = ((lean_object*)(l___private_Lean_Parser_Syntax_0__Lean_Parser_initFn___closed__7_00___x40_Lean_Parser_Syntax_1451715088____hygCtx___hyg_2_));
 v___x_114_ = l_Lean_Parser_registerBuiltinParserAttribute(v___x_110_, v___x_111_, v___x_112_, v___x_113_);
-if (lean_obj_tag(v___x_114_) == 0)
+if (lean_ptr_tag(v___x_114_) == 0)
 {
 lean_object* v___x_115_; lean_object* v___x_116_; lean_object* v___x_117_; 
 lean_dec_ref_known(v___x_114_, 1);

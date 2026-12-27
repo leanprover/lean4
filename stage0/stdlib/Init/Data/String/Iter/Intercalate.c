@@ -105,15 +105,7 @@ v_out_39_ = lean_ctor_get(v_val_37_, 1);
 lean_inc(v_out_39_);
 lean_dec_ref_known(v_val_37_, 2);
 v___x_40_ = lean_apply_1(v_inst_31_, v_out_39_);
-if (lean_obj_tag(v_acc_34_) == 0)
-{
-lean_object* v___x_41_; lean_object* v___x_42_; 
-v___x_41_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_41_, 0, v___x_40_);
-v___x_42_ = lean_apply_4(v_recur_36_, v_it_38_, v___x_41_, lean_box(0), lean_box(0));
-return v___x_42_;
-}
-else
+if (!lean_is_scalar(v_acc_34_))
 {
 lean_object* v_val_43_; lean_object* v___x_45_; uint8_t v_isShared_46_; uint8_t v_isSharedCheck_57_; 
 v_val_43_ = lean_ctor_get(v_acc_34_, 0);
@@ -165,6 +157,14 @@ return v___x_55_;
 }
 }
 }
+else
+{
+lean_object* v___x_41_; lean_object* v___x_42_; 
+v___x_41_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_41_, 0, v___x_40_);
+v___x_42_ = lean_apply_4(v_recur_36_, v_it_38_, v___x_41_, lean_box(0), lean_box(0));
+return v___x_42_;
+}
 }
 case 1:
 {
@@ -204,19 +204,19 @@ lean_closure_set(v___f_72_, 1, v_inst_69_);
 lean_closure_set(v___f_72_, 2, v_s_70_);
 v___x_73_ = lean_box(0);
 v___x_74_ = l_WellFounded_opaqueFix_u2083___redArg(v___f_72_, v_it_71_, v___x_73_, lean_box(0));
-if (lean_obj_tag(v___x_74_) == 0)
-{
-lean_object* v___x_75_; 
-v___x_75_ = ((lean_object*)(l_Std_Iter_joinString___redArg___closed__0));
-return v___x_75_;
-}
-else
+if (!lean_is_scalar(v___x_74_))
 {
 lean_object* v_val_76_; 
 v_val_76_ = lean_ctor_get(v___x_74_, 0);
 lean_inc(v_val_76_);
 lean_dec_ref_known(v___x_74_, 1);
 return v_val_76_;
+}
+else
+{
+lean_object* v___x_75_; 
+v___x_75_ = ((lean_object*)(l_Std_Iter_joinString___redArg___closed__0));
+return v___x_75_;
 }
 }
 }
@@ -230,19 +230,19 @@ lean_closure_set(v___f_83_, 1, v_inst_80_);
 lean_closure_set(v___f_83_, 2, v_s_81_);
 v___x_84_ = lean_box(0);
 v___x_85_ = l_WellFounded_opaqueFix_u2083___redArg(v___f_83_, v_it_82_, v___x_84_, lean_box(0));
-if (lean_obj_tag(v___x_85_) == 0)
-{
-lean_object* v___x_86_; 
-v___x_86_ = ((lean_object*)(l_Std_Iter_joinString___redArg___closed__0));
-return v___x_86_;
-}
-else
+if (!lean_is_scalar(v___x_85_))
 {
 lean_object* v_val_87_; 
 v_val_87_ = lean_ctor_get(v___x_85_, 0);
 lean_inc(v_val_87_);
 lean_dec_ref_known(v___x_85_, 1);
 return v_val_87_;
+}
+else
+{
+lean_object* v___x_86_; 
+v___x_86_ = ((lean_object*)(l_Std_Iter_joinString___redArg___closed__0));
+return v___x_86_;
 }
 }
 }

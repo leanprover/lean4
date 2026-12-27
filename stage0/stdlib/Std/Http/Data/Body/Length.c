@@ -76,11 +76,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Std_Http_Body_Length_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
-{
-return v_k_6_;
-}
-else
+if (!lean_is_scalar(v_t_5_))
 {
 lean_object* v_n_7_; lean_object* v___x_8_; 
 v_n_7_ = lean_ctor_get(v_t_5_, 0);
@@ -88,6 +84,10 @@ lean_inc(v_n_7_);
 lean_dec_ref_known(v_t_5_, 1);
 v___x_8_ = lean_apply_1(v_k_6_, v_n_7_);
 return v___x_8_;
+}
+else
+{
+return v_k_6_;
 }
 }
 }
@@ -162,27 +162,7 @@ LEAN_EXPORT lean_object* l_Std_Http_Body_instReprLength_repr(lean_object* v_x_50
 _start:
 {
 lean_object* v___y_53_; 
-if (lean_obj_tag(v_x_50_) == 0)
-{
-lean_object* v___x_59_; uint8_t v___x_60_; 
-v___x_59_ = lean_unsigned_to_nat(1024u);
-v___x_60_ = lean_nat_dec_le(v___x_59_, v_prec_51_);
-if (v___x_60_ == 0)
-{
-lean_object* v___x_61_; 
-v___x_61_ = lean_obj_once(&l_Std_Http_Body_instReprLength_repr___closed__2, &l_Std_Http_Body_instReprLength_repr___closed__2_once, _init_l_Std_Http_Body_instReprLength_repr___closed__2);
-v___y_53_ = v___x_61_;
-goto v___jp_52_;
-}
-else
-{
-lean_object* v___x_62_; 
-v___x_62_ = lean_obj_once(&l_Std_Http_Body_instReprLength_repr___closed__3, &l_Std_Http_Body_instReprLength_repr___closed__3_once, _init_l_Std_Http_Body_instReprLength_repr___closed__3);
-v___y_53_ = v___x_62_;
-goto v___jp_52_;
-}
-}
-else
+if (!lean_is_scalar(v_x_50_))
 {
 lean_object* v_n_63_; lean_object* v___x_65_; uint8_t v_isShared_66_; uint8_t v_isSharedCheck_83_; 
 v_n_63_ = lean_ctor_get(v_x_50_, 0);
@@ -261,6 +241,26 @@ return v___x_77_;
 }
 }
 }
+else
+{
+lean_object* v___x_59_; uint8_t v___x_60_; 
+v___x_59_ = lean_unsigned_to_nat(1024u);
+v___x_60_ = lean_nat_dec_le(v___x_59_, v_prec_51_);
+if (v___x_60_ == 0)
+{
+lean_object* v___x_61_; 
+v___x_61_ = lean_obj_once(&l_Std_Http_Body_instReprLength_repr___closed__2, &l_Std_Http_Body_instReprLength_repr___closed__2_once, _init_l_Std_Http_Body_instReprLength_repr___closed__2);
+v___y_53_ = v___x_61_;
+goto v___jp_52_;
+}
+else
+{
+lean_object* v___x_62_; 
+v___x_62_ = lean_obj_once(&l_Std_Http_Body_instReprLength_repr___closed__3, &l_Std_Http_Body_instReprLength_repr___closed__3_once, _init_l_Std_Http_Body_instReprLength_repr___closed__3);
+v___y_53_ = v___x_62_;
+goto v___jp_52_;
+}
+}
 v___jp_52_:
 {
 lean_object* v___x_54_; lean_object* v___x_55_; uint8_t v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; 
@@ -290,36 +290,36 @@ return v_res_86_;
 LEAN_EXPORT uint8_t l_Std_Http_Body_instBEqLength_beq(lean_object* v_x_89_, lean_object* v_x_90_){
 _start:
 {
-if (lean_obj_tag(v_x_89_) == 0)
+if (!lean_is_scalar(v_x_89_))
 {
-if (lean_obj_tag(v_x_90_) == 0)
-{
-uint8_t v___x_91_; 
-v___x_91_ = 1;
-return v___x_91_;
-}
-else
-{
-uint8_t v___x_92_; 
-v___x_92_ = 0;
-return v___x_92_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_90_) == 0)
-{
-uint8_t v___x_93_; 
-v___x_93_ = 0;
-return v___x_93_;
-}
-else
+if (!lean_is_scalar(v_x_90_))
 {
 lean_object* v_n_94_; lean_object* v_n_95_; uint8_t v___x_96_; 
 v_n_94_ = lean_ctor_get(v_x_89_, 0);
 v_n_95_ = lean_ctor_get(v_x_90_, 0);
 v___x_96_ = lean_nat_dec_eq(v_n_94_, v_n_95_);
 return v___x_96_;
+}
+else
+{
+uint8_t v___x_93_; 
+v___x_93_ = 0;
+return v___x_93_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_90_))
+{
+uint8_t v___x_92_; 
+v___x_92_ = 0;
+return v___x_92_;
+}
+else
+{
+uint8_t v___x_91_; 
+v___x_91_ = 1;
+return v___x_91_;
 }
 }
 }
@@ -338,17 +338,17 @@ return v_r_100_;
 LEAN_EXPORT uint8_t l_Std_Http_Body_Length_isChunked(lean_object* v_x_103_){
 _start:
 {
-if (lean_obj_tag(v_x_103_) == 0)
-{
-uint8_t v___x_104_; 
-v___x_104_ = 1;
-return v___x_104_;
-}
-else
+if (!lean_is_scalar(v_x_103_))
 {
 uint8_t v___x_105_; 
 v___x_105_ = 0;
 return v___x_105_;
+}
+else
+{
+uint8_t v___x_104_; 
+v___x_104_ = 1;
+return v___x_104_;
 }
 }
 }
@@ -365,17 +365,17 @@ return v_r_108_;
 LEAN_EXPORT uint8_t l_Std_Http_Body_Length_isFixed(lean_object* v_x_109_){
 _start:
 {
-if (lean_obj_tag(v_x_109_) == 0)
-{
-uint8_t v___x_110_; 
-v___x_110_ = 0;
-return v___x_110_;
-}
-else
+if (!lean_is_scalar(v_x_109_))
 {
 uint8_t v___x_111_; 
 v___x_111_ = 1;
 return v___x_111_;
+}
+else
+{
+uint8_t v___x_110_; 
+v___x_110_ = 0;
+return v___x_110_;
 }
 }
 }

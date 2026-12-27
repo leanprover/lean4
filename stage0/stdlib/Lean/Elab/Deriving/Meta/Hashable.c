@@ -123,14 +123,14 @@ v___x_34_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27
 v_a_35_ = lean_array_uget_borrowed(v_as_14_, v_i_16_);
 lean_inc(v_a_35_);
 v___x_36_ = lean_infer_type(v_a_35_, v___y_22_, v___y_23_, v___y_24_, v___y_25_);
-if (lean_obj_tag(v___x_36_) == 0)
+if (lean_ptr_tag(v___x_36_) == 0)
 {
 lean_object* v_a_37_; lean_object* v___x_38_; 
 v_a_37_ = lean_ctor_get(v___x_36_, 0);
 lean_inc_n(v_a_37_, 2);
 lean_dec_ref_known(v___x_36_, 1);
 v___x_38_ = l_Lean_Meta_getLevel(v_a_37_, v___y_22_, v___y_23_, v___y_24_, v___y_25_);
-if (lean_obj_tag(v___x_38_) == 0)
+if (lean_ptr_tag(v___x_38_) == 0)
 {
 lean_object* v_a_39_; uint8_t v___x_40_; 
 v_a_39_ = lean_ctor_get(v___x_38_, 0);
@@ -149,7 +149,7 @@ v___x_43_ = l_Lean_Expr_const___override(v___x_34_, v___x_42_);
 lean_inc(v_a_37_);
 v___x_44_ = l_Lean_Expr_app___override(v___x_43_, v_a_37_);
 v___x_45_ = l_Lean_Meta_Deriving_synthInstanceDeriving(v___x_44_, v___y_18_, v___y_19_, v___y_20_, v___y_21_, v___y_22_, v___y_23_, v___y_24_, v___y_25_);
-if (lean_obj_tag(v___x_45_) == 0)
+if (lean_ptr_tag(v___x_45_) == 0)
 {
 lean_object* v_a_46_; lean_object* v___x_47_; lean_object* v___x_48_; lean_object* v___x_49_; 
 v_a_46_ = lean_ctor_get(v___x_45_, 0);
@@ -507,7 +507,7 @@ size_t v_sz_160_; size_t v___x_161_; lean_object* v___x_162_;
 v_sz_160_ = lean_array_size(v_fields_139_);
 v___x_161_ = ((size_t)0ULL);
 v___x_162_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Deriving_deriveHashable_spec__0(v_fields_139_, v_sz_160_, v___x_161_, v_hash_x3f_151_, v___y_152_, v___y_153_, v___y_154_, v___y_155_, v___y_156_, v___y_157_, v___y_158_, v___y_159_);
-if (lean_obj_tag(v___x_162_) == 0)
+if (lean_ptr_tag(v___x_162_) == 0)
 {
 lean_object* v_a_163_; lean_object* v___x_165_; uint8_t v_isShared_166_; uint8_t v_isSharedCheck_175_; 
 v_a_163_ = lean_ctor_get(v___x_162_, 0);
@@ -528,30 +528,7 @@ goto v_resetjp_164_;
 }
 v_resetjp_164_:
 {
-if (lean_obj_tag(v_a_163_) == 0)
-{
-lean_object* v___x_167_; lean_object* v___x_169_; 
-v___x_167_ = lean_obj_once(&l_Lean_Meta_Deriving_deriveHashable___lam__0___closed__14, &l_Lean_Meta_Deriving_deriveHashable___lam__0___closed__14_once, _init_l_Lean_Meta_Deriving_deriveHashable___lam__0___closed__14);
-if (v_isShared_166_ == 0)
-{
-lean_ctor_set(v___x_165_, 0, v___x_167_);
-v___x_169_ = v___x_165_;
-goto v_reusejp_168_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_170_; 
-v_reuseFailAlloc_170_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_170_, 0, v___x_167_);
-v___x_169_ = v_reuseFailAlloc_170_;
-goto v_reusejp_168_;
-}
-v_reusejp_168_:
-{
-return v___x_169_;
-}
-}
-else
+if (!lean_is_scalar(v_a_163_))
 {
 lean_object* v_val_171_; lean_object* v___x_173_; 
 v_val_171_ = lean_ctor_get(v_a_163_, 0);
@@ -574,6 +551,29 @@ goto v_reusejp_172_;
 v_reusejp_172_:
 {
 return v___x_173_;
+}
+}
+else
+{
+lean_object* v___x_167_; lean_object* v___x_169_; 
+v___x_167_ = lean_obj_once(&l_Lean_Meta_Deriving_deriveHashable___lam__0___closed__14, &l_Lean_Meta_Deriving_deriveHashable___lam__0___closed__14_once, _init_l_Lean_Meta_Deriving_deriveHashable___lam__0___closed__14);
+if (v_isShared_166_ == 0)
+{
+lean_ctor_set(v___x_165_, 0, v___x_167_);
+v___x_169_ = v___x_165_;
+goto v_reusejp_168_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_170_; 
+v_reuseFailAlloc_170_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_170_, 0, v___x_167_);
+v___x_169_ = v_reuseFailAlloc_170_;
+goto v_reusejp_168_;
+}
+v_reusejp_168_:
+{
+return v___x_169_;
 }
 }
 }

@@ -141,7 +141,7 @@ LEAN_EXPORT lean_object* l_Lean_Meta_Grind_AC_acExt;
 LEAN_EXPORT uint64_t l_Lean_Meta_Grind_AC_instHashableExpr__lean_hash(lean_object* v_t_1_){
 _start:
 {
-if (lean_obj_tag(v_t_1_) == 0)
+if (lean_ptr_tag(v_t_1_) == 0)
 {
 lean_object* v_x_2_; uint64_t v___x_3_; uint64_t v___x_4_; uint64_t v___x_5_; 
 v_x_2_ = lean_ctor_get(v_t_1_, 0);
@@ -177,7 +177,7 @@ return v_r_15_;
 LEAN_EXPORT uint64_t l_Lean_Meta_Grind_AC_instHashableSeq__lean_hash(lean_object* v_t_18_){
 _start:
 {
-if (lean_obj_tag(v_t_18_) == 0)
+if (lean_ptr_tag(v_t_18_) == 0)
 {
 lean_object* v_x_19_; uint64_t v___x_20_; uint64_t v___x_21_; uint64_t v___x_22_; 
 v_x_19_ = lean_ctor_get(v_t_18_, 0);
@@ -230,7 +230,7 @@ return v_res_38_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_AC_EqCnstrProof_ctorElim___redArg(lean_object* v_t_39_, lean_object* v_k_40_){
 _start:
 {
-switch(lean_obj_tag(v_t_39_))
+switch(lean_ptr_tag(v_t_39_))
 {
 case 0:
 {
@@ -838,7 +838,7 @@ return v_res_286_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_AC_DiseqCnstrProof_ctorElim___redArg(lean_object* v_t_287_, lean_object* v_k_288_){
 _start:
 {
-switch(lean_obj_tag(v_t_287_))
+switch(lean_ptr_tag(v_t_287_))
 {
 case 0:
 {

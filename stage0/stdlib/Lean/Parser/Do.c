@@ -6676,19 +6676,19 @@ v___x_846_ = lean_obj_once(&l___private_Lean_Parser_Do_0__Lean_Parser_Term_initF
 v___x_847_ = ((lean_object*)(l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__2_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_));
 v___x_848_ = ((lean_object*)(l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__4_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_));
 v___x_849_ = l_Lean_Parser_registerAlias(v___x_844_, v___x_845_, v___x_846_, v___x_847_, v___x_848_);
-if (lean_obj_tag(v___x_849_) == 0)
+if (lean_ptr_tag(v___x_849_) == 0)
 {
 lean_object* v___x_850_; lean_object* v___x_851_; 
 lean_dec_ref_known(v___x_849_, 1);
 v___x_850_ = lean_obj_once(&l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__5_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_, &l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__5_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2__once, _init_l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__5_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_);
 v___x_851_ = l_Lean_PrettyPrinter_Formatter_registerAlias(v___x_844_, v___x_850_);
-if (lean_obj_tag(v___x_851_) == 0)
+if (lean_ptr_tag(v___x_851_) == 0)
 {
 lean_object* v___x_852_; lean_object* v___x_853_; 
 lean_dec_ref_known(v___x_851_, 1);
 v___x_852_ = lean_obj_once(&l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__6_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_, &l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__6_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2__once, _init_l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__6_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_);
 v___x_853_ = l_Lean_PrettyPrinter_Parenthesizer_registerAlias(v___x_844_, v___x_852_);
-if (lean_obj_tag(v___x_853_) == 0)
+if (lean_ptr_tag(v___x_853_) == 0)
 {
 lean_object* v___x_854_; lean_object* v___x_855_; lean_object* v___x_856_; lean_object* v___x_857_; lean_object* v___x_858_; 
 lean_dec_ref_known(v___x_853_, 1);
@@ -6697,13 +6697,13 @@ v___x_855_ = ((lean_object*)(l___private_Lean_Parser_Do_0__Lean_Parser_Term_init
 v___x_856_ = lean_obj_once(&l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__10_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_, &l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__10_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2__once, _init_l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__10_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_);
 v___x_857_ = ((lean_object*)(l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__11_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_));
 v___x_858_ = l_Lean_Parser_registerAlias(v___x_854_, v___x_855_, v___x_856_, v___x_857_, v___x_848_);
-if (lean_obj_tag(v___x_858_) == 0)
+if (lean_ptr_tag(v___x_858_) == 0)
 {
 lean_object* v___x_859_; lean_object* v___x_860_; 
 lean_dec_ref_known(v___x_858_, 1);
 v___x_859_ = lean_obj_once(&l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__12_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_, &l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__12_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2__once, _init_l___private_Lean_Parser_Do_0__Lean_Parser_Term_initFn___closed__12_00___x40_Lean_Parser_Do_3210983095____hygCtx___hyg_2_);
 v___x_860_ = l_Lean_PrettyPrinter_Formatter_registerAlias(v___x_854_, v___x_859_);
-if (lean_obj_tag(v___x_860_) == 0)
+if (lean_ptr_tag(v___x_860_) == 0)
 {
 lean_object* v___x_861_; lean_object* v___x_862_; 
 lean_dec_ref_known(v___x_860_, 1);

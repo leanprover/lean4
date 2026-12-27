@@ -1038,10 +1038,10 @@ return v___x_547_;
 LEAN_EXPORT lean_object* l_Std_Iter_any___redArg___lam__1___boxed(lean_object* v_p_548_, lean_object* v___x_549_, lean_object* v_x1_550_, lean_object* v_x2_551_, lean_object* v_x3_552_){
 _start:
 {
-uint8_t v___x_276__boxed_553_; uint8_t v_x3_279__boxed_554_; lean_object* v_res_555_; 
-v___x_276__boxed_553_ = lean_unbox(v___x_549_);
-v_x3_279__boxed_554_ = lean_unbox(v_x3_552_);
-v_res_555_ = l_Std_Iter_any___redArg___lam__1(v_p_548_, v___x_276__boxed_553_, v_x1_550_, v_x2_551_, v_x3_279__boxed_554_);
+uint8_t v___x_117__boxed_553_; uint8_t v_x3_120__boxed_554_; lean_object* v_res_555_; 
+v___x_117__boxed_553_ = lean_unbox(v___x_549_);
+v_x3_120__boxed_554_ = lean_unbox(v_x3_552_);
+v_res_555_ = l_Std_Iter_any___redArg___lam__1(v_p_548_, v___x_117__boxed_553_, v_x1_550_, v_x2_551_, v_x3_120__boxed_554_);
 return v_res_555_;
 }
 }
@@ -1344,10 +1344,10 @@ return v___x_742_;
 LEAN_EXPORT lean_object* l_Std_Iter_all___redArg___lam__1___boxed(lean_object* v_p_743_, lean_object* v___x_744_, lean_object* v_x1_745_, lean_object* v_x2_746_, lean_object* v_x3_747_){
 _start:
 {
-uint8_t v___x_276__boxed_748_; uint8_t v_x3_279__boxed_749_; lean_object* v_res_750_; 
-v___x_276__boxed_748_ = lean_unbox(v___x_744_);
-v_x3_279__boxed_749_ = lean_unbox(v_x3_747_);
-v_res_750_ = l_Std_Iter_all___redArg___lam__1(v_p_743_, v___x_276__boxed_748_, v_x1_745_, v_x2_746_, v_x3_279__boxed_749_);
+uint8_t v___x_117__boxed_748_; uint8_t v_x3_120__boxed_749_; lean_object* v_res_750_; 
+v___x_117__boxed_748_ = lean_unbox(v___x_744_);
+v_x3_120__boxed_749_ = lean_unbox(v_x3_747_);
+v_res_750_ = l_Std_Iter_all___redArg___lam__1(v_p_743_, v___x_117__boxed_748_, v_x1_745_, v_x2_746_, v_x3_120__boxed_749_);
 return v_res_750_;
 }
 }
@@ -1464,15 +1464,7 @@ return v___x_827_;
 LEAN_EXPORT lean_object* l_Std_Iter_findSomeM_x3f___redArg___lam__0(lean_object* v___x_828_, lean_object* v_toPure_829_, lean_object* v_____do__lift_830_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_830_) == 0)
-{
-lean_object* v___x_831_; lean_object* v___x_832_; 
-v___x_831_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_831_, 0, v___x_828_);
-v___x_832_ = lean_apply_2(v_toPure_829_, lean_box(0), v___x_831_);
-return v___x_832_;
-}
-else
+if (!lean_is_scalar(v_____do__lift_830_))
 {
 lean_object* v___x_833_; lean_object* v___x_834_; 
 lean_dec(v___x_828_);
@@ -1480,6 +1472,14 @@ v___x_833_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_833_, 0, v_____do__lift_830_);
 v___x_834_ = lean_apply_2(v_toPure_829_, lean_box(0), v___x_833_);
 return v___x_834_;
+}
+else
+{
+lean_object* v___x_831_; lean_object* v___x_832_; 
+v___x_831_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_831_, 0, v___x_828_);
+v___x_832_ = lean_apply_2(v_toPure_829_, lean_box(0), v___x_831_);
+return v___x_832_;
 }
 }
 }
@@ -1638,20 +1638,20 @@ _start:
 {
 lean_object* v___x_942_; 
 v___x_942_ = lean_apply_1(v_f_937_, v_x1_939_);
-if (lean_obj_tag(v___x_942_) == 0)
-{
-lean_object* v___x_943_; 
-v___x_943_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_943_, 0, v___x_938_);
-return v___x_943_;
-}
-else
+if (!lean_is_scalar(v___x_942_))
 {
 lean_object* v___x_944_; 
 lean_dec(v___x_938_);
 v___x_944_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_944_, 0, v___x_942_);
 return v___x_944_;
+}
+else
+{
+lean_object* v___x_943_; 
+v___x_943_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_943_, 0, v___x_938_);
+return v___x_943_;
 }
 }
 }
@@ -2135,9 +2135,9 @@ return v___x_1254_;
 LEAN_EXPORT lean_object* l_Std_Iter_isEmpty___redArg___lam__1___boxed(lean_object* v_x_1255_, lean_object* v_x_1256_, lean_object* v_x_1257_){
 _start:
 {
-uint8_t v_x_151__boxed_1258_; lean_object* v_res_1259_; 
-v_x_151__boxed_1258_ = lean_unbox(v_x_1257_);
-v_res_1259_ = l_Std_Iter_isEmpty___redArg___lam__1(v_x_1255_, v_x_1256_, v_x_151__boxed_1258_);
+uint8_t v_x_88__boxed_1258_; lean_object* v_res_1259_; 
+v_x_88__boxed_1258_ = lean_unbox(v_x_1257_);
+v_res_1259_ = l_Std_Iter_isEmpty___redArg___lam__1(v_x_1255_, v_x_1256_, v_x_88__boxed_1258_);
 lean_dec(v_x_1255_);
 return v_res_1259_;
 }

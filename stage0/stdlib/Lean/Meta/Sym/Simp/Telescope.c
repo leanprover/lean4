@@ -41,7 +41,7 @@ return v_res_14_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Simp_simpTelescope(lean_object* v_e_15_, lean_object* v_a_16_, lean_object* v_a_17_, lean_object* v_a_18_, lean_object* v_a_19_, lean_object* v_a_20_, lean_object* v_a_21_, lean_object* v_a_22_, lean_object* v_a_23_, lean_object* v_a_24_){
 _start:
 {
-switch(lean_obj_tag(v_e_15_))
+switch(lean_ptr_tag(v_e_15_))
 {
 case 8:
 {

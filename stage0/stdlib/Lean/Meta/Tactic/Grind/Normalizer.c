@@ -61,13 +61,7 @@ v_name_3_ = lean_ctor_get(v_opt_2_, 0);
 v_defValue_4_ = lean_ctor_get(v_opt_2_, 1);
 v_map_5_ = lean_ctor_get(v_opts_1_, 0);
 v___x_6_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_map_5_, v_name_3_);
-if (lean_obj_tag(v___x_6_) == 0)
-{
-uint8_t v___x_7_; 
-v___x_7_ = lean_unbox(v_defValue_4_);
-return v___x_7_;
-}
-else
+if (!lean_is_scalar(v___x_6_))
 {
 lean_object* v_val_8_; 
 v_val_8_ = lean_ctor_get(v___x_6_, 0);
@@ -87,6 +81,12 @@ lean_dec(v_val_8_);
 v___x_10_ = lean_unbox(v_defValue_4_);
 return v___x_10_;
 }
+}
+else
+{
+uint8_t v___x_7_; 
+v___x_7_ = lean_unbox(v_defValue_4_);
+return v___x_7_;
 }
 }
 }
@@ -138,21 +138,21 @@ _start:
 {
 lean_object* v___x_33_; 
 v___x_33_ = l_Lean_Meta_Sym_preprocessExpr(v_e_24_, v___y_26_, v___y_27_, v___y_28_, v___y_29_, v___y_30_, v___y_31_);
-if (lean_obj_tag(v___x_33_) == 0)
+if (lean_ptr_tag(v___x_33_) == 0)
 {
 lean_object* v_a_34_; lean_object* v___x_35_; 
 v_a_34_ = lean_ctor_get(v___x_33_, 0);
 lean_inc(v_a_34_);
 lean_dec_ref_known(v___x_33_, 1);
 v___x_35_ = l_Lean_Meta_Grind_getNormSymTheorems___redArg(v___y_31_);
-if (lean_obj_tag(v___x_35_) == 0)
+if (lean_ptr_tag(v___x_35_) == 0)
 {
 lean_object* v_a_36_; lean_object* v___x_37_; 
 v_a_36_ = lean_ctor_get(v___x_35_, 0);
 lean_inc(v_a_36_);
 lean_dec_ref_known(v___x_35_, 1);
 v___x_37_ = l_Lean_Meta_Grind_mkNormSymMethods___redArg(v_config_25_, v_a_36_, v___y_31_);
-if (lean_obj_tag(v___x_37_) == 0)
+if (lean_ptr_tag(v___x_37_) == 0)
 {
 lean_object* v_a_38_; lean_object* v___x_39_; lean_object* v___x_40_; lean_object* v___x_41_; lean_object* v___x_42_; 
 v_a_38_ = lean_ctor_get(v___x_37_, 0);
@@ -164,7 +164,7 @@ lean_closure_set(v___x_39_, 0, v_a_34_);
 v___x_40_ = ((lean_object*)(l_Lean_Meta_Grind_normalizeImp___lam__0___closed__0));
 v___x_41_ = lean_obj_once(&l_Lean_Meta_Grind_normalizeImp___lam__0___closed__3, &l_Lean_Meta_Grind_normalizeImp___lam__0___closed__3_once, _init_l_Lean_Meta_Grind_normalizeImp___lam__0___closed__3);
 v___x_42_ = l_Lean_Meta_Sym_Simp_SimpM_run___redArg(v___x_39_, v_a_38_, v___x_40_, v___x_41_, v___y_26_, v___y_27_, v___y_28_, v___y_29_, v___y_30_, v___y_31_);
-if (lean_obj_tag(v___x_42_) == 0)
+if (lean_ptr_tag(v___x_42_) == 0)
 {
 lean_object* v_a_43_; lean_object* v___x_45_; uint8_t v_isShared_46_; uint8_t v_isSharedCheck_55_; 
 v_a_43_ = lean_ctor_get(v___x_42_, 0);
@@ -490,14 +490,14 @@ else
 lean_object* v___x_122_; 
 v___x_122_ = l_Lean_Meta_Grind_getSimpContext(v_config_111_, v_a_112_, v_a_113_, v_a_114_, v_a_115_);
 lean_dec_ref(v_config_111_);
-if (lean_obj_tag(v___x_122_) == 0)
+if (lean_ptr_tag(v___x_122_) == 0)
 {
 lean_object* v_a_123_; lean_object* v___x_124_; 
 v_a_123_ = lean_ctor_get(v___x_122_, 0);
 lean_inc(v_a_123_);
 lean_dec_ref_known(v___x_122_, 1);
 v___x_124_ = l_Lean_Meta_Grind_getSimprocs___redArg(v_a_114_, v_a_115_);
-if (lean_obj_tag(v___x_124_) == 0)
+if (lean_ptr_tag(v___x_124_) == 0)
 {
 lean_object* v_a_125_; lean_object* v___x_126_; lean_object* v___x_127_; uint8_t v___x_128_; lean_object* v___x_129_; 
 v_a_125_ = lean_ctor_get(v___x_124_, 0);
@@ -507,7 +507,7 @@ v___x_126_ = lean_box(0);
 v___x_127_ = lean_obj_once(&l_Lean_Meta_Grind_normalizeImp___closed__5, &l_Lean_Meta_Grind_normalizeImp___closed__5_once, _init_l_Lean_Meta_Grind_normalizeImp___closed__5);
 v___x_128_ = 0;
 v___x_129_ = l_Lean_Meta_simp(v_e_110_, v_a_123_, v_a_125_, v___x_126_, v___x_127_, v___x_128_, v_a_112_, v_a_113_, v_a_114_, v_a_115_);
-if (lean_obj_tag(v___x_129_) == 0)
+if (lean_ptr_tag(v___x_129_) == 0)
 {
 lean_object* v_a_130_; lean_object* v___x_132_; uint8_t v_isShared_133_; uint8_t v_isSharedCheck_139_; 
 v_a_130_ = lean_ctor_get(v___x_129_, 0);

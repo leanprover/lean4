@@ -920,7 +920,7 @@ return v___x_321_;
 LEAN_EXPORT lean_object* l_ByteArray_forInUnsafe_loop___redArg___lam__0(lean_object* v_toPure_322_, size_t v_i_323_, lean_object* v_inst_324_, lean_object* v_as_325_, lean_object* v_f_326_, size_t v_sz_327_, lean_object* v_____do__lift_328_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_328_) == 0)
+if (lean_ptr_tag(v_____do__lift_328_) == 0)
 {
 lean_object* v_a_329_; lean_object* v___x_330_; 
 lean_dec(v_f_326_);
@@ -1060,7 +1060,7 @@ return v___x_407_;
 LEAN_EXPORT lean_object* l_ByteArray_forIn_loop___redArg___lam__0(lean_object* v_toPure_408_, lean_object* v_inst_409_, lean_object* v_as_410_, lean_object* v_f_411_, lean_object* v_n_412_, lean_object* v_____do__lift_413_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_413_) == 0)
+if (lean_ptr_tag(v_____do__lift_413_) == 0)
 {
 lean_object* v_a_414_; lean_object* v___x_415_; 
 lean_dec(v_f_411_);
@@ -1490,9 +1490,9 @@ return v___x_652_;
 LEAN_EXPORT lean_object* l_ByteArray_foldl___redArg___lam__0___boxed(lean_object* v_f_653_, lean_object* v_x1_654_, lean_object* v_x2_655_){
 _start:
 {
-uint8_t v_x2_187__boxed_656_; lean_object* v_res_657_; 
-v_x2_187__boxed_656_ = lean_unbox(v_x2_655_);
-v_res_657_ = l_ByteArray_foldl___redArg___lam__0(v_f_653_, v_x1_654_, v_x2_187__boxed_656_);
+uint8_t v_x2_91__boxed_656_; lean_object* v_res_657_; 
+v_x2_91__boxed_656_ = lean_unbox(v_x2_655_);
+v_res_657_ = l_ByteArray_foldl___redArg___lam__0(v_f_653_, v_x1_654_, v_x2_91__boxed_656_);
 return v_res_657_;
 }
 }

@@ -272,16 +272,7 @@ return v___x_12_;
 LEAN_EXPORT lean_object* l_Lean_checkCache___redArg___lam__2(lean_object* v_f_13_, lean_object* v_toBind_14_, lean_object* v___f_15_, lean_object* v_toPure_16_, lean_object* v_____do__lift_17_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_17_) == 0)
-{
-lean_object* v___x_18_; lean_object* v___x_19_; lean_object* v___x_20_; 
-lean_dec(v_toPure_16_);
-v___x_18_ = lean_box(0);
-v___x_19_ = lean_apply_1(v_f_13_, v___x_18_);
-v___x_20_ = lean_apply_4(v_toBind_14_, lean_box(0), lean_box(0), v___x_19_, v___f_15_);
-return v___x_20_;
-}
-else
+if (!lean_is_scalar(v_____do__lift_17_))
 {
 lean_object* v_val_21_; lean_object* v___x_22_; 
 lean_dec(v___f_15_);
@@ -292,6 +283,15 @@ lean_inc(v_val_21_);
 lean_dec_ref_known(v_____do__lift_17_, 1);
 v___x_22_ = lean_apply_2(v_toPure_16_, lean_box(0), v_val_21_);
 return v___x_22_;
+}
+else
+{
+lean_object* v___x_18_; lean_object* v___x_19_; lean_object* v___x_20_; 
+lean_dec(v_toPure_16_);
+v___x_18_ = lean_box(0);
+v___x_19_ = lean_apply_1(v_f_13_, v___x_18_);
+v___x_20_ = lean_apply_4(v_toBind_14_, lean_box(0), lean_box(0), v___x_19_, v___f_15_);
+return v___x_20_;
 }
 }
 }
@@ -3618,14 +3618,7 @@ return v___x_1856_;
 LEAN_EXPORT lean_object* l_Lean_MonadStateCacheT_instMonadFinally___aux__1___redArg___lam__0(lean_object* v_h_1857_, lean_object* v_s_1858_, lean_object* v_x_1859_){
 _start:
 {
-if (lean_obj_tag(v_x_1859_) == 0)
-{
-lean_object* v___x_1860_; lean_object* v___x_1861_; 
-v___x_1860_ = lean_box(0);
-v___x_1861_ = lean_apply_2(v_h_1857_, v___x_1860_, v_s_1858_);
-return v___x_1861_;
-}
-else
+if (!lean_is_scalar(v_x_1859_))
 {
 lean_object* v_val_1862_; lean_object* v___x_1864_; uint8_t v_isShared_1865_; uint8_t v_isSharedCheck_1872_; 
 lean_dec_ref(v_s_1858_);
@@ -3674,6 +3667,13 @@ v___x_1870_ = lean_apply_2(v_h_1857_, v___x_1869_, v_snd_1867_);
 return v___x_1870_;
 }
 }
+}
+else
+{
+lean_object* v___x_1860_; lean_object* v___x_1861_; 
+v___x_1860_ = lean_box(0);
+v___x_1861_ = lean_apply_2(v_h_1857_, v___x_1860_, v_s_1858_);
+return v___x_1861_;
 }
 }
 }

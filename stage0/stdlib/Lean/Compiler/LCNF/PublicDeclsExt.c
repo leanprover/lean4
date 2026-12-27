@@ -67,11 +67,7 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_setDeclPublic(lean_object*, lean_o
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lean_Compiler_LCNF_mkOrderedDeclSetExt_spec__0(lean_object* v_newState_1_, lean_object* v_x_2_, lean_object* v_x_3_){
 _start:
 {
-if (lean_obj_tag(v_x_3_) == 0)
-{
-return v_x_2_;
-}
-else
+if (!lean_is_scalar(v_x_3_))
 {
 lean_object* v_head_4_; lean_object* v_tail_5_; lean_object* v___x_7_; uint8_t v_isShared_8_; uint8_t v_isSharedCheck_33_; 
 v_head_4_ = lean_ctor_get(v_x_3_, 0);
@@ -210,6 +206,10 @@ v_x_3_ = v_tail_5_;
 goto _start;
 }
 }
+}
+else
+{
+return v_x_2_;
 }
 }
 }

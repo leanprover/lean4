@@ -20,22 +20,7 @@ LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic
 LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__String_Slice_Pattern_Model_splitFromSteps(lean_object* v_s_1_, lean_object* v_currPos_2_, lean_object* v_l_3_){
 _start:
 {
-if (lean_obj_tag(v_l_3_) == 0)
-{
-lean_object* v_startInclusive_4_; lean_object* v_endExclusive_5_; lean_object* v___x_6_; lean_object* v___x_7_; lean_object* v___x_8_; lean_object* v___x_9_; 
-v_startInclusive_4_ = lean_ctor_get(v_s_1_, 1);
-v_endExclusive_5_ = lean_ctor_get(v_s_1_, 2);
-v___x_6_ = lean_nat_sub(v_endExclusive_5_, v_startInclusive_4_);
-v___x_7_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_7_, 0, v_currPos_2_);
-lean_ctor_set(v___x_7_, 1, v___x_6_);
-v___x_8_ = lean_box(0);
-v___x_9_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_9_, 0, v___x_7_);
-lean_ctor_set(v___x_9_, 1, v___x_8_);
-return v___x_9_;
-}
-else
+if (!lean_is_scalar(v_l_3_))
 {
 lean_object* v_head_10_; 
 v_head_10_ = lean_ctor_get(v_l_3_, 0);
@@ -103,6 +88,21 @@ return v___x_22_;
 }
 }
 }
+}
+else
+{
+lean_object* v_startInclusive_4_; lean_object* v_endExclusive_5_; lean_object* v___x_6_; lean_object* v___x_7_; lean_object* v___x_8_; lean_object* v___x_9_; 
+v_startInclusive_4_ = lean_ctor_get(v_s_1_, 1);
+v_endExclusive_5_ = lean_ctor_get(v_s_1_, 2);
+v___x_6_ = lean_nat_sub(v_endExclusive_5_, v_startInclusive_4_);
+v___x_7_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_7_, 0, v_currPos_2_);
+lean_ctor_set(v___x_7_, 1, v___x_6_);
+v___x_8_ = lean_box(0);
+v___x_9_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_9_, 0, v___x_7_);
+lean_ctor_set(v___x_9_, 1, v___x_8_);
+return v___x_9_;
 }
 }
 }

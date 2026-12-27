@@ -238,14 +238,7 @@ return v___x_81_;
 LEAN_EXPORT lean_object* l_Lake_fetchOrCreateNonatomic___redArg___lam__2(lean_object* v_toBind_82_, lean_object* v_create_83_, lean_object* v___f_84_, lean_object* v_toPure_85_, lean_object* v_____do__lift_86_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_86_) == 0)
-{
-lean_object* v___x_87_; 
-lean_dec(v_toPure_85_);
-v___x_87_ = lean_apply_4(v_toBind_82_, lean_box(0), lean_box(0), v_create_83_, v___f_84_);
-return v___x_87_;
-}
-else
+if (!lean_is_scalar(v_____do__lift_86_))
 {
 lean_object* v_val_88_; lean_object* v___x_89_; 
 lean_dec(v___f_84_);
@@ -256,6 +249,13 @@ lean_inc(v_val_88_);
 lean_dec_ref_known(v_____do__lift_86_, 1);
 v___x_89_ = lean_apply_2(v_toPure_85_, lean_box(0), v_val_88_);
 return v___x_89_;
+}
+else
+{
+lean_object* v___x_87_; 
+lean_dec(v_toPure_85_);
+v___x_87_ = lean_apply_4(v_toBind_82_, lean_box(0), lean_box(0), v_create_83_, v___f_84_);
+return v___x_87_;
 }
 }
 }

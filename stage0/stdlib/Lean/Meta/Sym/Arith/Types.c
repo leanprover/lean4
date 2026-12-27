@@ -680,7 +680,7 @@ _start:
 {
 lean_object* v___x_197_; 
 v___x_197_ = l_Lean_Meta_Sym_Arith_getArithState___redArg(v_a_194_, v_a_195_);
-if (lean_obj_tag(v___x_197_) == 0)
+if (lean_ptr_tag(v___x_197_) == 0)
 {
 lean_object* v_a_198_; lean_object* v___x_200_; uint8_t v_isShared_201_; uint8_t v_isSharedCheck_206_; 
 v_a_198_ = lean_ctor_get(v___x_197_, 0);
@@ -919,7 +919,7 @@ _start:
 {
 lean_object* v___x_291_; 
 v___x_291_ = l_Lean_Meta_Sym_Arith_getArithState___redArg(v_a_285_, v_a_288_);
-if (lean_obj_tag(v___x_291_) == 0)
+if (lean_ptr_tag(v___x_291_) == 0)
 {
 lean_object* v_a_292_; lean_object* v_exp_293_; lean_object* v___x_294_; 
 v_a_292_ = lean_ctor_get(v___x_291_, 0);
@@ -929,7 +929,7 @@ v_exp_293_ = lean_ctor_get(v_a_292_, 0);
 lean_inc(v_exp_293_);
 lean_dec(v_a_292_);
 v___x_294_ = l_Lean_Meta_Sym_Arith_setExpThreshold___redArg(v_exp_282_, v_a_285_);
-if (lean_obj_tag(v___x_294_) == 0)
+if (lean_ptr_tag(v___x_294_) == 0)
 {
 lean_object* v_r_295_; 
 lean_dec_ref_known(v___x_294_, 1);
@@ -940,14 +940,14 @@ lean_inc_ref(v_a_286_);
 lean_inc(v_a_285_);
 lean_inc_ref(v_a_284_);
 v_r_295_ = lean_apply_7(v_k_283_, v_a_284_, v_a_285_, v_a_286_, v_a_287_, v_a_288_, v_a_289_, lean_box(0));
-if (lean_obj_tag(v_r_295_) == 0)
+if (lean_ptr_tag(v_r_295_) == 0)
 {
 lean_object* v_a_296_; lean_object* v___x_297_; 
 v_a_296_ = lean_ctor_get(v_r_295_, 0);
 lean_inc(v_a_296_);
 lean_dec_ref_known(v_r_295_, 1);
 v___x_297_ = l_Lean_Meta_Sym_Arith_setExpThreshold___redArg(v_exp_293_, v_a_285_);
-if (lean_obj_tag(v___x_297_) == 0)
+if (lean_ptr_tag(v___x_297_) == 0)
 {
 lean_object* v___x_299_; uint8_t v_isShared_300_; uint8_t v_isSharedCheck_304_; 
 v_isSharedCheck_304_ = !lean_is_exclusive(v___x_297_);
@@ -1040,7 +1040,7 @@ v_a_314_ = lean_ctor_get(v_r_295_, 0);
 lean_inc(v_a_314_);
 lean_dec_ref_known(v_r_295_, 1);
 v___x_315_ = l_Lean_Meta_Sym_Arith_setExpThreshold___redArg(v_exp_293_, v_a_285_);
-if (lean_obj_tag(v___x_315_) == 0)
+if (lean_ptr_tag(v___x_315_) == 0)
 {
 lean_object* v___x_317_; uint8_t v_isShared_318_; uint8_t v_isSharedCheck_322_; 
 v_isSharedCheck_322_ = !lean_is_exclusive(v___x_315_);

@@ -166,7 +166,7 @@ return v_res_57_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_ExprTraverse_0__Lean_Meta_traverseLambdaWithPos_visit___redArg(lean_object* v_inst_58_, lean_object* v_inst_59_, lean_object* v_inst_60_, lean_object* v_f_61_, lean_object* v_fvars_62_, lean_object* v_p_63_, lean_object* v_a_64_){
 _start:
 {
-if (lean_obj_tag(v_a_64_) == 6)
+if (lean_ptr_tag(v_a_64_) == 6)
 {
 lean_object* v_toBind_65_; lean_object* v_binderName_66_; lean_object* v_binderType_67_; lean_object* v_body_68_; uint8_t v_binderInfo_69_; lean_object* v___f_70_; lean_object* v___x_71_; lean_object* v___f_72_; lean_object* v___x_73_; lean_object* v___x_74_; lean_object* v___x_75_; lean_object* v___x_76_; 
 v_toBind_65_ = lean_ctor_get(v_inst_58_, 1);
@@ -308,7 +308,7 @@ return v_res_144_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_ExprTraverse_0__Lean_Meta_traverseForallWithPos_visit___redArg(lean_object* v_inst_145_, lean_object* v_inst_146_, lean_object* v_inst_147_, lean_object* v_f_148_, lean_object* v_fvars_149_, lean_object* v_p_150_, lean_object* v_a_151_){
 _start:
 {
-if (lean_obj_tag(v_a_151_) == 7)
+if (lean_ptr_tag(v_a_151_) == 7)
 {
 lean_object* v_toBind_152_; lean_object* v_binderName_153_; lean_object* v_binderType_154_; lean_object* v_body_155_; uint8_t v_binderInfo_156_; lean_object* v___f_157_; lean_object* v___x_158_; lean_object* v___f_159_; lean_object* v___x_160_; lean_object* v___x_161_; lean_object* v___x_162_; lean_object* v___x_163_; 
 v_toBind_152_ = lean_ctor_get(v_inst_145_, 1);
@@ -493,7 +493,7 @@ return v_res_276_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_ExprTraverse_0__Lean_Meta_traverseLetWithPos_visit___redArg(lean_object* v_inst_277_, lean_object* v_inst_278_, lean_object* v_inst_279_, lean_object* v_f_280_, lean_object* v_fvars_281_, lean_object* v_p_282_, lean_object* v_x_283_){
 _start:
 {
-if (lean_obj_tag(v_x_283_) == 8)
+if (lean_ptr_tag(v_x_283_) == 8)
 {
 lean_object* v_toBind_284_; lean_object* v_declName_285_; lean_object* v_type_286_; lean_object* v_value_287_; lean_object* v_body_288_; lean_object* v___f_289_; lean_object* v___f_290_; lean_object* v___x_291_; lean_object* v___x_292_; lean_object* v___x_293_; lean_object* v___x_294_; 
 v_toBind_284_ = lean_ctor_get(v_inst_277_, 1);
@@ -597,7 +597,7 @@ return v___x_335_;
 LEAN_EXPORT lean_object* l_Lean_Meta_traverseChildrenWithPos___redArg(lean_object* v_inst_336_, lean_object* v_inst_337_, lean_object* v_inst_338_, lean_object* v_visit_339_, lean_object* v_p_340_, lean_object* v_e_341_){
 _start:
 {
-switch(lean_obj_tag(v_e_341_))
+switch(lean_ptr_tag(v_e_341_))
 {
 case 7:
 {

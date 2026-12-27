@@ -726,17 +726,17 @@ lean_object* v___x_263_; lean_object* v___x_264_; lean_object* v___x_265_;
 v___x_263_ = lean_box(0);
 v___x_264_ = l___private_Lean_Compiler_ModPkgExt_0__Lean_modPkgExt;
 v___x_265_ = l_Lean_ModuleEnvExtension_getStateByIdx_x3f___redArg(v___x_263_, v___x_264_, v_env_261_, v_idx_262_);
-if (lean_obj_tag(v___x_265_) == 0)
-{
-return v___x_263_;
-}
-else
+if (!lean_is_scalar(v___x_265_))
 {
 lean_object* v_val_266_; 
 v_val_266_ = lean_ctor_get(v___x_265_, 0);
 lean_inc(v_val_266_);
 lean_dec_ref_known(v___x_265_, 1);
 return v_val_266_;
+}
+else
+{
+return v___x_263_;
 }
 }
 }
@@ -867,7 +867,15 @@ LEAN_EXPORT lean_object* l_Lean_getSymbolStem(lean_object* v_env_306_, lean_obje
 _start:
 {
 lean_object* v___y_310_; 
-if (lean_obj_tag(v_modIdx_x3f_308_) == 0)
+if (!lean_is_scalar(v_modIdx_x3f_308_))
+{
+lean_object* v_val_321_; lean_object* v___x_322_; 
+v_val_321_ = lean_ctor_get(v_modIdx_x3f_308_, 0);
+v___x_322_ = l_Lean_Environment_getModulePackageByIdx_x3f(v_env_306_, v_val_321_);
+v___y_310_ = v___x_322_;
+goto v___jp_309_;
+}
+else
 {
 lean_object* v___x_313_; lean_object* v_toEnvExtension_314_; lean_object* v_asyncMode_315_; lean_object* v___x_316_; uint8_t v___x_317_; lean_object* v___x_318_; lean_object* v___x_319_; lean_object* v_state_320_; 
 v___x_313_ = l___private_Lean_Compiler_ModPkgExt_0__Lean_modPkgExt;
@@ -881,14 +889,6 @@ v_state_320_ = lean_ctor_get(v___x_319_, 1);
 lean_inc(v_state_320_);
 lean_dec(v___x_319_);
 v___y_310_ = v_state_320_;
-goto v___jp_309_;
-}
-else
-{
-lean_object* v_val_321_; lean_object* v___x_322_; 
-v_val_321_ = lean_ctor_get(v_modIdx_x3f_308_, 0);
-v___x_322_ = l_Lean_Environment_getModulePackageByIdx_x3f(v_env_306_, v_val_321_);
-v___y_310_ = v___x_322_;
 goto v___jp_309_;
 }
 v___jp_309_:

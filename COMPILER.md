@@ -28,6 +28,7 @@ The ordinary stage 2 compiler at `b0f96213a1` took **36,301,449,133,679**. The t
 | Ordinary release `574cfbddd7`, verification fixed | 37,256,710,680,119 | 50,507,278,294,476 |
 | Ordinary release `5475029e75`, with the boxed selector fix | 36,762,242,663,608 | 46,902,054,361,924 |
 | Ordinary release `b0f96213a1` | 36,301,449,133,679 | 45,344,646,563,920 |
+| Ordinary release `68eec13d18` | 35,758,425,790,395 | 46,933,626,442,627 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -1701,3 +1702,20 @@ With the earlier native name and expression changes fixed, the 96-module counts 
 The ordinary and profile-guided stage 2 builds use this revision with the updated eta-contraction test. The stage 1 compiler passed 792 and 462 checks in overlapping groups after the test adjustment. The profile uses all 37 files from the previous experiment.
 
 A separate experiment shared the two expressions for `Prop` and `Type` in `mkSort`. It passed 166 checks but the implementation substitution changed the compiled symbol. Several old imports failed to resolve `Lean.mkSort` in the interpreter. I stopped that replay and excluded its counts.
+
+The fresh ordinary build used **35,758,425,790,395** user instructions, down 543,023,343,284 (1.496%) from `b0f96213a1`. The total including kernel instructions rose from 45,344,646,563,920 to 46,933,626,442,627. The pinned compiler built each of the 8,797 Mathlib and 430 dependency modules once. All 18,477 jobs completed without warnings or errors. All IDE hashes matched. Generated C changed in 417 modules. With the revision headers excluded, all IR signatures matched and 260 IR bodies changed.
+
+### Inline expression tag tests · `beae8100f8`
+
+Twelve small predicates now let callers branch on the constructor directly. The generated C test checks a sequence of four tag tests. On the native build with application argument collection and inline expression flags, the two 96-module results fell from 417,463,368,127 and 417,633,512,221 to 417,150,888,323 and 417,331,330,386. The 384-module result fell from 1,521,023,812,148 to **1,519,621,601,280** (−0.092%). All IDE files matched. Two and five C files changed in the respective samples. The trial passed 179 checks, and the combined stage 1 build passed 327.
+
+### Reuse the head checks during definitional equality · `622fe435ae`
+
+When both inputs are known to need no core reduction, skip constructing the unchanged pair. If instantiation leaves the inputs physically unchanged, the expensive comparison can reuse the earlier decision. Reducing natural numbers, unfolding definitions and checking projections still run.
+
+Using the same build as the equal argument experiment, 452,763,414,311 and 452,651,237,819 fell to 452,143,338,099 and 451,993,088,213. On 384 modules, 1,651,653,532,289 fell to **1,650,357,862,526** (−0.078%). All sampled C and IDE files matched. The trial passed 333 checks and the combined stage 1 build passed 344.
+
+### Additional experiments
+
+* Returning both fields of a fresh pair directly from a local C worker changed 140 call sites in Lean. The two small runs improved from 420,069,187,288 and 419,946,299,507 to 419,849,007,584 and 419,603,824,247. On 384 modules the count rose from 1,528,480,715,791 to 1,529,216,058,484 (+0.048%). The compiler passed 8 stage 1 and 79 stage 2 checks. I left this out.
+* The following three experiments used the native unary call build with the array join trial fixed at 419,696,682,900 and 419,625,749,969. Skipping vector compression for dense blocks of pointers took 419,738,286,859 and 419,780,076,914. Deferring loads of some header bytes in the deletion loop took 419,762,372,694 and 419,670,322,951. Both passed 41 checks. Linear probing in the free variable collector took 420,531,866,090 and 420,411,318,055 and passed 59 checks. None reduced the count. All four experiments preserved the sampled C and IDE files.

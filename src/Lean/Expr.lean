@@ -152,28 +152,28 @@ most will never have to use it.
 instance: Inhabited Expr.Data :=
   inferInstanceAs (Inhabited UInt64)
 
-def Expr.Data.hash (c : Expr.Data) : UInt32 :=
+@[inline] def Expr.Data.hash (c : Expr.Data) : UInt32 :=
   c.toUInt32
 
 instance : BEq Expr.Data where
   beq (a b : UInt64) := a == b
 
-def Expr.Data.approxDepth (c : Expr.Data) : UInt8 :=
+@[inline] def Expr.Data.approxDepth (c : Expr.Data) : UInt8 :=
   ((c.shiftRight 32).land 255).toUInt8
 
-def Expr.Data.looseBVarRange (c : Expr.Data) : UInt32 :=
+@[inline] def Expr.Data.looseBVarRange (c : Expr.Data) : UInt32 :=
   (c.shiftRight 44).toUInt32
 
-def Expr.Data.hasFVar (c : Expr.Data) : Bool :=
+@[inline] def Expr.Data.hasFVar (c : Expr.Data) : Bool :=
   ((c.shiftRight 40).land 1) == 1
 
-def Expr.Data.hasExprMVar (c : Expr.Data) : Bool :=
+@[inline] def Expr.Data.hasExprMVar (c : Expr.Data) : Bool :=
   ((c.shiftRight 41).land 1) == 1
 
-def Expr.Data.hasLevelMVar (c : Expr.Data) : Bool :=
+@[inline] def Expr.Data.hasLevelMVar (c : Expr.Data) : Bool :=
   ((c.shiftRight 42).land 1) == 1
 
-def Expr.Data.hasLevelParam (c : Expr.Data) : Bool :=
+@[inline] def Expr.Data.hasLevelParam (c : Expr.Data) : Bool :=
   ((c.shiftRight 43).land 1) == 1
 
 -- NOTE: the `extern` clause of `BinderInfo.toUInt64` is ABI sensitive.
@@ -569,7 +569,7 @@ def ctorName : Expr → String
   | mdata ..   => "mdata"
   | proj ..    => "proj"
 
-protected def hash (e : Expr) : UInt64 :=
+@[inline] protected def hash (e : Expr) : UInt64 :=
   e.data.hash.toUInt64
 
 instance : Hashable Expr := ⟨Expr.hash⟩
@@ -578,28 +578,28 @@ instance : Hashable Expr := ⟨Expr.hash⟩
 Return `true` if `e` contains free variables.
 This is a constant time operation.
 -/
-def hasFVar (e : Expr) : Bool :=
+@[inline] def hasFVar (e : Expr) : Bool :=
   e.data.hasFVar
 
 /--
 Return `true` if `e` contains expression metavariables.
 This is a constant time operation.
 -/
-def hasExprMVar (e : Expr) : Bool :=
+@[inline] def hasExprMVar (e : Expr) : Bool :=
   e.data.hasExprMVar
 
 /--
 Return `true` if `e` contains universe (aka `Level`) metavariables.
 This is a constant time operation.
 -/
-def hasLevelMVar (e : Expr) : Bool :=
+@[inline] def hasLevelMVar (e : Expr) : Bool :=
   e.data.hasLevelMVar
 
 /--
 Does the expression contain level (aka universe) or expression metavariables?
 This is a constant time operation.
 -/
-def hasMVar (e : Expr) : Bool :=
+@[inline] def hasMVar (e : Expr) : Bool :=
   let d := e.data
   d.hasExprMVar || d.hasLevelMVar
 
@@ -607,7 +607,7 @@ def hasMVar (e : Expr) : Bool :=
 Return true if `e` contains universe level parameters.
 This is a constant time operation.
 -/
-def hasLevelParam (e : Expr) : Bool :=
+@[inline] def hasLevelParam (e : Expr) : Bool :=
   e.data.hasLevelParam
 
 /--
@@ -615,7 +615,7 @@ Return the approximated depth of an expression. This information is used to comp
 the expression hash code, and speedup comparisons.
 This is a constant time operation. We say it is approximate because it maxes out at `255`.
 -/
-def approxDepth (e : Expr) : UInt32 :=
+@[inline] def approxDepth (e : Expr) : UInt32 :=
   e.data.approxDepth.toUInt32
 
 /--
@@ -624,7 +624,7 @@ That is, bvars that are not bound by a binder.
 For example, `bvar i` has range `i + 1` and
 an expression with no loose bvars has range `0`.
 -/
-def looseBVarRange (e : Expr) : Nat :=
+@[inline] def looseBVarRange (e : Expr) : Nat :=
   e.data.looseBVarRange.toNat
 
 /--

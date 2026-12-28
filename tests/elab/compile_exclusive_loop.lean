@@ -58,7 +58,8 @@ run_meta do
     emitCForDecls (← getMainModule) (decls.map (·.name))
   for (n, op) in [(``grow, "lean_array_push"), (``change, "lean_array_fset")] do
     let c ← emit n
-    unless c.contains (op ++ "_exclusive(") && c.contains (op ++ "(v_") do
+    let checked := if n == ``grow then "lean_array_push_inline" else op
+    unless c.contains (op ++ "_exclusive(") && c.contains (checked ++ "(v_") do
       throwError "expected checked entry and exclusive back edge in {n}"
   for n in [``mixed, ``keepOld, ``shareNew] do
     if (← emit n).contains "lean_array_push_exclusive(" then

@@ -43,5 +43,7 @@ run_meta do
     unless (← emit n).contains " = lean_array_push_exclusive(" do
       throwError "missing exclusive push in {n}"
   for n in [``keep, ``escaped] do
+    unless (← emit n).contains "lean_array_push_inline(" do
+      throwError "missing checked push in {n}"
     if (← emit n).contains "lean_array_push_exclusive(" then
       throwError "array may have another owner in {n}"

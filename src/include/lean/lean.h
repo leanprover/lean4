@@ -1432,6 +1432,12 @@ static inline lean_obj_res lean_array_push_exclusive(u_lean_obj_arg a, lean_obj_
     lean_array_set_size(a, sz + 1);
     return a;
 }
+
+static inline lean_obj_res lean_array_push_inline(lean_obj_arg a, lean_obj_arg v) {
+    if (LEAN_LIKELY(lean_is_exclusive(a))) return lean_array_push_exclusive(a, v);
+    return lean_array_push(a, v);
+}
+
 LEAN_EXPORT lean_object * lean_mk_array(lean_obj_arg n, lean_obj_arg v);
 
 /* Array of scalars */

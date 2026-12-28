@@ -16,6 +16,24 @@ def repeated (n : Nat) : Nat :=
 
 def distinct := (List.range 12).map fun i => repeated i + repeated i
 
+-- The predicate repeats work on the first field even when the second varies.
+def makePairs (n : Nat) := (List.range n).map fun i => (48, i)
+def checkPair (p : Nat × Nat) := repeated p.1 == 49 && p.2 < 16
+def generated := decide ((makePairs 16).all checkPair = true)
+def replicated := decide ((List.replicate 32 (48, 0)).all checkPair = true)
+def badLast := decide ((makePairs 17).all checkPair = true)
+def ignored := decide ((List.replicate 3 (repeated 5000)).all (fun _ => true) = true)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (name, expected) in [(``generated, LBool.true), (``replicated, .true), (``badLast, .false),
+      (``ignored, .true)] do
+    let some (.defnInfo d) := env.find? name | throwError "expected a definition"
+    let some depth := Graph.decisionDepth env d.value | throwError "graph evaluator skipped {name}"
+    let steps := if name == ``ignored then 1000 else 100000
+    let r ← Graph.evalWith env d.value steps 134217728 (fun _ => pure true) depth
+    unless r == some expected do throwError "unexpected graph result for {name}"
+
 run_meta do
   let env := (← getEnv).toKernelEnv
   let check (e : Expr) (b : LBool) (steps := 1000000) := do

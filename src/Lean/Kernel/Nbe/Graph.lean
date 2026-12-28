@@ -1658,15 +1658,19 @@ def quantify (go : Eval ctx) (args : Args) (slow : M ctx V) : M ctx V := do
 
 end Grid
 
-def every (go : Eval ctx) (f : Cell) : Nat → Cell → M ctx V
+-- Normalize indices for finite loops. Other predicates may ignore the element.
+def Cell.isFinRange (xs : Cell) : Bool :=
+  xs matches .ref (.app (.decl ``List.finRange 0) ..) ..
+
+def every (go : Eval ctx) (f : Cell) (indices : Bool) : Nat → Cell → M ctx V
   | 0,_ => pure .bad
   | n+1,xs => do
     match ← force go xs with
     | .ctor ``List.nil [] => return .ctor ``Bool.true []
     | .ctor ``List.cons [x,t] =>
-      let y ← indexVal go x
+      let y ← (if indices then indexVal go x else pure none)
       match ← applyCell go f [(y.map Cell.fin).getD x] with
-      | .ctor ``Bool.true [] => every go f n t
+      | .ctor ``Bool.true [] => every go f indices n t
       | .ctor ``Bool.false [] => return .ctor ``Bool.false []
       | _ => return .bad
     | _ => return .bad
@@ -1776,7 +1780,7 @@ def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
   | .forallFin d => Grid.quantify go args (execute go s args d)
   | .every => do
     let [_,xs,f] := args | return .bad
-    every go f 8192 xs
+    every go f xs.isFinRange 8192 xs
   | .scan z p => Scan.use go z p args
   | .pair tag => do
     let [x,y] := args | return .bad
@@ -2734,21 +2738,23 @@ def Arrays.candidate (env : Decls) : Expr → Bool
     | _ => (scan 128 p).isNone
   | _ => false
 
--- Nested finite quantification repeats calls under different substitutions.
+-- Finite quantifiers and List.all can repeat calls under different
+-- substitutions, including when the list is computed on demand.
 def candidate (e : Expr) : Bool :=
   match e with
   | .app (.app (.const ``Decidable.decide []) p) inst =>
     inst.getAppFn.isConstOf ``Nat.decidableForallFin ||
-      (p.isAppOfArity ``Eq 3 && p.appFn!.appArg!.isApp &&
-       (p.appFn!.appArg!.appArg!.isAppOfArity ``List.finRange 1 ||
-        (p.appFn!.appArg!.isAppOfArity ``List.all 3 && p.appFn!.appArg!.appFn!.appArg!.isConst)))
+      match p with
+      | .app (.app (.app (.const ``Eq _) _) lhs) _ =>
+        lhs.isAppOfArity ``List.all 3 || (lhs.isApp && lhs.appArg!.isAppOfArity ``List.finRange 1)
+      | _ => false
   | _ => false
 
 -- A chain of checked updates forces each preceding size before constructing
 -- the next array. The budget counts applications and binders as well as calls.
 def decisionDepth (env : Decls) (e : Expr) : Option Nat :=
-  if candidate e then some 8192
-  else if Arrays.candidate env e then some Arrays.depth
+  if Arrays.candidate env e then some Arrays.depth
+  else if candidate e then some 8192
   else none
 
 end Lean.Kernel.Nbe.Graph

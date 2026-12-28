@@ -3335,14 +3335,14 @@ theorem quantify_ok {slow : M ctx V} (hg : Correct go) (hr : ready ctx)
 
 end Grid
 
-theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term}
+theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term} {indices : Bool}
     (hg : Correct go) (spec : LoopSpec ctx .all body) (ht : Closed ty)
     (hf : Rep ctx a t) (hx : Rep ctx b u)
     (fresh : ∀ x y, fill (slots ty ty t ty u x y) p = fill (slots ty ty t ty u) p)
     (hn : run ctx.env ctx.maxBytes [Loop.nilInput] p = some (.ctor ``Bool.true []))
     (hc : run ctx.env ctx.maxBytes (Loop.predCase true) p = some (.jump (tailPattern .all body)))
     (ho : run ctx.env ctx.maxBytes (Loop.predCase false) p = some (.ctor ``Bool.false [])) :
-    Ens (every go a n b) (Returns ctx (call ctx (fill (slots ty ty t ty u) p) [])) := by
+    Ens (every go a indices n b) (Returns ctx (call ctx (fill (slots ty ty t ty u) p) [])) := by
   induction n generalizing b u p with
   | zero => exact .bad
   | succ n ih =>
@@ -3361,7 +3361,12 @@ theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term}
     obtain ⟨_,h,r⟩ := hv (by simp)
     cases h; rename_i h; cases h; rename_i x h; cases h; rename_i y h; cases h
     rename_i entry rest head tail
-    apply (indexVal_ok hg x).bind
+    have idx : Ens (if indices then indexVal go entry else pure none)
+        (fun r => ∀ i, r = some i → Index ctx head i) := by
+      split
+      · exact indexVal_ok hg x
+      · exact .pure (by simp)
+    apply idx.bind
     intro i hi
     have xr : Rep ctx ((i.map Cell.fin).getD entry) head := by
       cases i with

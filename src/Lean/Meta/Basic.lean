@@ -2743,6 +2743,9 @@ partial def processPostponed (mayPostpone : Bool := true) (exceptionOnFailure :=
 -/
 @[specialize] def checkpointDefEq (x : MetaM Bool) (mayPostpone : Bool := true) : MetaM Bool := do
   let s ← saveState
+  -- SavedState.restore only reads the saved instance cache. Retaining the other
+  -- caches would force copies when unification updates them.
+  let s := { s with «meta».cache := { synthInstance := s.meta.cache.synthInstance } }
   /-
     It is not safe to use the `isDefEq` cache between different `isDefEq` calls.
     Reason: different configuration settings, and result depends on the state of the `MetavarContext`

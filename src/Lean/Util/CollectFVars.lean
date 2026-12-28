@@ -41,7 +41,10 @@ abbrev Visitor := State → State
 
 mutual
   partial def visit (e : Expr) : Visitor := fun s =>
-    if !e.hasFVar || s.visited.contains { expr := e } then s
+    if !e.hasFVar then s
+    -- The set of identifiers already deduplicates free variables, including distinct nodes.
+    else if e.isFVar then main e s
+    else if s.visited.contains { expr := e } then s
     else main e { s with visited := s.visited.insert { expr := e } }
 
   partial def main : Expr → Visitor

@@ -2452,10 +2452,10 @@ tries proof irrelevance and head reduction at each layer. Applications of induct
 formers are already in WHNF and cannot be proofs. When both sides have the same inductive
 head, we can skip this work and let `isDefEqApp` compare the arguments and universe levels.
 -/
-private def sameInductive (t s : Expr) : MetaM Bool := do
-  unless t.isApp && s.isApp do return false
-  let .const n _ := t.getAppFn | return false
-  unless s.isAppOf n do return false
+@[inline] private def sameInductiveHead (f g : Expr) : MetaM Bool := do
+  let .const n _ := f | return false
+  let .const m _ := g | return false
+  unless m == n do return false
   return (← getEnv).find? n matches some (.inductInfo _)
 
 /--
@@ -2561,8 +2561,22 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
     else
       return m!"{t} =?= {s}") do
   checkSystem "isDefEq"
-  whenUndefDo (isDefEqQuick t s) do
-  let rigid ← sameInductive t s
+  -- On two applications the quick check can only succeed by equality or by
+  -- processing a metavariable head. Reuse the heads for the rigidity test.
+  let mut rigid := false
+  let mut quick := true
+  if t.isApp && s.isApp then
+    let f := t.getAppFn
+    let g := s.getAppFn
+    quick := f.isMVar || g.isMVar
+    unless quick do
+      if t == s then return true
+      rigid ← sameInductiveHead f g
+  if quick then
+    match ← isDefEqQuick t s with
+    | .true => return true
+    | .false => return false
+    | .undef => pure ()
   unless rigid do
     match ← isDefEqProofIrrel t s with
     | .true => return true

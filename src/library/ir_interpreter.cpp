@@ -1533,9 +1533,6 @@ private:
     }
 
     value eval_body(fn_body const & b0, symbol_cache_entry const * entry) {
-#ifndef LEAN_DEBUG
-        if (auto * code = get_program(entry)) return run(*code);
-#endif
         check_system();
 
         // make reference reassignable...
@@ -1659,6 +1656,10 @@ private:
 
     /** \brief Call the body of `d`, assuming that its slots and frame have been pushed. */
     value eval_decl_body(decl const & d, symbol_cache_entry const * entry = nullptr) {
+#ifndef LEAN_DEBUG
+        // Decoded jumps use instruction offsets and never access the join point stack.
+        if (auto * code = get_program(entry)) return run(*code);
+#endif
         fn_body const & b = decl_fun_body(d);
         lean_assert(m_arg_stack.size() >= get_frame().m_arg_bp + decl_max_var(d).get_small_value());
         m_jp_stack.resize(get_frame().m_jp_bp + decl_max_jp(d).get_small_value());

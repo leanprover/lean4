@@ -907,3 +907,47 @@ The ordinary stage 2 counts fell to 456,079,102,534 and 456,035,297,705 on 96 mo
 * Inlining `Array.contains` removed 30 calls to the generic function but added 18 closure allocations in generated C. The counts rose to 458,180,454,808 and 458,094,867,565. Of 737 tests, 736 passed and one expected a different compiler trace for the membership loop. I discarded this trial.
 * Inlining `EnvExtension.modifyStateImpl` passed all 123 selected tests. The two measurements straddled the control at 457,876,134,358 and 457,489,243,839. There was no clear benefit.
 * Compressing the pointer slots of a 32-element array with AVX-512 before decrementing them passed 57 tests. The 96-module measurements of 479,065,962,605 and 479,145,394,811 looked promising. On 384 modules the count rose slightly from 1,743,255,747,894 to 1,743,864,296,413. I kept the current deletion loop.
+
+### Arithmetic on tagged naturals · `303a128242`, `fa3e2833c0`, `80856a9aa5`
+
+A heap natural is larger than every small natural. When either side of an equality test is small, a word comparison suffices. For addition, keep the tag on the first operand and clear the low bit on the second. A carry out of the word signals that the result needs a heap object. Subtraction cancels both tags, so after guarding against underflow we just set the low bit. The original big-number operations still handle heap inputs.
+
+I tested these independently on the ordinary stage 2 release at `25999eb89c`. The 384-module C and `.ilean` files were identical in all three trials.
+
+| Operation | 96 modules, first run | Second run | 384 modules | Reduction on 384 | Tests passed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control | 457,781,752,208 | 457,689,601,018 | 1,669,513,616,725 | | |
+| Equality | 457,307,365,989 | 457,160,383,469 | 1,666,440,029,401 | 0.184% | 178 |
+| Addition and successor | 457,483,525,713 | 457,472,488,207 | 1,667,481,187,248 | 0.122% | 179 |
+| Subtraction | 457,406,503,383 | 457,398,667,255 | 1,666,184,788,601 | 0.199% | 179 |
+
+A C test counts calls to the big-number equality routine for mixed operands. I also ran the small arithmetic paths against direct integer arithmetic on six million input pairs each on i386 and x86-64, including sums on both sides of the carry boundary. Those standalone tests substitute a recorder for heap allocation. The Lean tests run the actual allocator and big-number library on x86-64.
+
+### Borrow array fields across size tests · `4e009c4d5c`
+
+I found 215 occurrences of a projection followed by acquiring the array, releasing the parent and testing a bound. In impure LCNF the pass moves the ownership transfer through the size read and comparison into each alternative. An immediate drop of the array cancels the acquisition. In that alternative it suffices to release the parent. Any branch updating the array gets its own reference before releasing the parent, preserving copy-on-write behavior.
+
+With `2a569e43e1` as the control, 96 modules took 455,517,245,399 and 455,422,451,489 instructions. On 384 modules the count fell from 1,662,777,700,702 to 1,660,189,036,546 (−0.156%). All 731 selected tests passed, including empty arrays and retained parents. The larger replay had identical C and `.ilean` files.
+
+### Packed application metadata · `ca234c2504`
+
+For x86-64 targets with SSE4.1, the small constructor allocator combines the range, flags and depth of the two children of an `Expr.app` with packed integer operations. An unsigned maximum of bytes followed by a saturating addition computes the depth. Taking the maximum of entire unsigned words before masking gives the larger range. The short code path keeps the scalar hash and the same packed layout. Other targets use the scalar formula.
+
+I built both versions with native CPU flags on the C++ part of the same earlier stage 2 build, leaving generated Lean C unchanged. The two 96-module counts fell from 463,694,676,309 and 463,604,459,638 to 461,341,893,563 and 461,227,689,521. The 384-module count went from 1,689,647,082,584 to 1,683,035,174,280 (−0.391%). The C and `.ilean` files matched. Both versions passed all 58 selected tests, including a comparison against the scalar formula over all 65,536 pairs of child depths with varying flags, ranges, hashes and field counts.
+
+### Small boxed 64-bit integers · `0b351eabca`
+
+The C backend now classifies a boxed `UInt64` as a possible pointer. This lets it use a tagged immediate up to `LEAN_MAX_SMALL_NAT`. The old `lean_box_uint64` still allocates for callers that assume it returns a heap pointer. The emitter uses a separate entry point and unboxing accepts both representations. Rebuild native clients that unbox these values or assume a definite pointer. Unboxed fields are unchanged.
+
+Compared with `2a569e43e1` the emitter changed 711 boxing calls across 182 files and replaced 1,648 unconditional pointer drops with checked drops. The 96-module counts were 455,518,707,690 and 455,609,935,283. On 384 modules the count fell to 1,660,816,391,604 (−0.118%). All `.ilean` files matched and two C files changed. Seven of 813 stage 1 tests reported outdated LCNF or IR expectations. I reviewed those diffs and updated the expected type and drop operations. The seven cases and three boxing tests passed on rerun. All 356 selected stage 2 tests passed.
+
+### Ordering the deletion tests
+
+On the earlier ordinary stage 2 build used to test local RC comparisons, a single x86 comparison with separate branches for the last reference and the slow path reduced the 384-module count from 1,695,974,517,782 to 1,693,505,726,956 (−0.146%). The C++ variant with a fresh load to check for one took 1,695,649,550,904. Reloading only before the sticky check raised the 96-module counts to 465,462,576,535 and 465,650,226,460.
+
+With native CPU flags on C++, the assembly version instead used 463,922,774,945 and 464,151,329,455 versus 463,694,676,309 and 463,604,459,638. Decrementing before checking for zero used 464,457,210,952 and 464,430,741,706. Checking for one first in C++ looked slightly better on 96 modules but used 1,692,467,293,699 on 384 against 1,689,647,082,584. Each variant passed 57 tests. I kept the original branch order.
+
+### Other arithmetic and cache trials
+
+* I specialized natural-number ordering for inputs known to be small, including comparisons with zero and one. Clang eliminated the calls to the big-number routine in the C probe, but on the ordinary release at `25999eb89c` the 96-module counts rose to 458,383,503,294 and 458,199,866,996. All 178 selected tests passed.
+* Reducing the initial linear search in the expression replacement cache from eight slots to four raised the 96-module counts to 464,421,128,265 and 464,361,557,275 on the native C++ control used for application metadata. All 132 tests passed. The earlier spill to the heap did not pay for the shorter search.

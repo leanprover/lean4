@@ -2852,6 +2852,19 @@ static uint8 name_eq_loop(b_lean_obj_arg n1, b_lean_obj_arg n2) {
                     return false;
                 char const * a = lean_string_cstr(x);
                 char const * b = lean_string_cstr(y);
+#if defined(__x86_64__) || defined(__AARCH64EL__)
+                if (n <= 8) {
+                    // The final word ends at the terminator. Mask off the part of
+                    // the length field preceding the string when n is below eight.
+                    lean_assert(n > 0);
+                    size_t off = offsetof(lean_string_object, m_data) + n - sizeof(uint64_t);
+                    uint64_t u, v;
+                    memcpy(&u, reinterpret_cast<char const *>(x) + off, sizeof(u));
+                    memcpy(&v, reinterpret_cast<char const *>(y) + off, sizeof(v));
+                    if (((u ^ v) >> (8 * (8 - n))) != 0)
+                        return false;
+                } else
+#endif
                 if (n <= 16) {
                     if (!string_bytes_eq_short(a, b, n))
                         return false;

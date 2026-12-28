@@ -610,7 +610,7 @@ class interpreter {
 #define LEAN_FOR_EACH_IR_OP(F) \
     F(expr) F(proj) F(proj_inc) F(sproj64) F(sproj8) F(uproj) F(ctor_scalar) \
     F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
-    F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(jump_one) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
+    F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(jump_one) F(jump_two) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
     F(direct_unary) F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
@@ -633,6 +633,7 @@ class interpreter {
         union {
             fn_body const * form = nullptr;
             uint32_t third;
+            struct { uint32_t dst, src; } second;
         };
         // Only resolved calls store a callee. Constant loads store the value instead.
         union {
@@ -1223,6 +1224,14 @@ private:
                         out.back().b = arg_reg(args[0]);
                         return true;
                     }
+                    if (args.size() == 2 && !arg_is_irrelevant(args[0]) && !arg_is_irrelevant(args[1])) {
+                        auto & jump = out.back();
+                        jump.kind = op::jump_two;
+                        jump.a = reg(param_var(params[0]));
+                        jump.b = arg_reg(args[0]);
+                        jump.second = {reg(param_var(params[1])), arg_reg(args[1])};
+                        return true;
+                    }
                     out.back().a = code->operands.size();
                     out.back().b = args.size();
                     for (size_t i = 0; i < args.size(); ++i) {
@@ -1473,6 +1482,11 @@ private:
             LEAN_IR_CASE(jump) pc = start + i.dst; continue;
             LEAN_IR_CASE(jump_one)
                 r[i.a] = r[i.b];
+                pc = start + i.dst;
+                continue;
+            LEAN_IR_CASE(jump_two)
+                r[i.a] = r[i.b];
+                r[i.second.dst] = r[i.second.src];
                 pc = start + i.dst;
                 continue;
             LEAN_IR_CASE(jump_args)

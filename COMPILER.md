@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**35,676,250,689,614 user-space instructions** for a clean Mathlib build at `11151cc92e`, down 25.48% from the original 47.87T measurement. Going below 30T needs another **5,676,250,689,615 instructions** (15.91%). The earlier 35T stretch goal needs a further 1.90%.
+**35,120,451,267,431 user-space instructions** for a clean Mathlib build at `05d5ad3e1a`, down 26.64% from the original 47.87T measurement. Going below 30T needs another **5,120,451,267,432 instructions** (14.58%). The earlier 35T stretch goal needs a further 0.34%.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 300 and host-specific CPU flags. The ordinary release at the same commit took **41.38T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **40.86T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -29,7 +29,10 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Same build with local profile paths remapped | 36,109,835,491,854 | 44,885,088,904,650 |
 | With remapping and a ThinLTO import limit of 300 | 36,037,573,324,644 | 45,745,154,124,139 |
 | With remapping and a ThinLTO import limit of 1,000 | 36,000,279,940,185 | 47,252,871,769,671 |
-| With remapping and a ThinLTO import limit of 300 at `11151cc92e` | **35,676,250,689,614** | **46,068,011,151,568** |
+| With remapping and a ThinLTO import limit of 300 at `11151cc92e` | 35,676,250,689,614 | 46,068,011,151,568 |
+| With remapping and a ThinLTO import limit of 1,000 at `05d5ad3e1a` | **35,120,451,267,431** | **44,171,108,832,862** |
+
+At `05d5ad3e1a` the ordinary release saved **7,046,176,753,661 instructions (14.71%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,742,902,490,424 (14.05%)**. Both clean builds completed without warnings or errors.
 
 At `11151cc92e` the ordinary release saved **6,533,121,446,085 instructions (13.64%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,700,158,375,817 (13.78%)**. The clean build completed without warnings or errors. All 5,447 tests passed with the tuned compiler.
 
@@ -834,3 +837,51 @@ The size limit for keeping spare constructors is zero until a thread registers i
 On x86, Clang used the count loaded for the initial comparison to increment a register and store it back to the object. An explicit reload on the single-threaded path allows it to emit a single increment or decrement with a memory operand. The thread-shared path and ThreadSanitizer builds retain the atomic updates. The test covers ordinary decrements back to one and the transition from the maximum signed count into the frozen range.
 
 The control is the ordinary stage 2 at `05d5ad3e1a`. The 96-module counts fell to 467,714,738,223 and 467,899,150,066. The 384-module count fell to 1,703,971,151,061, saving **19,595,140,744 instructions (1.137%)**. All 56 selected tests passed. All C and `.ilean` files matched on both samples. A memory increment still performs a load and a store. The instruction reduction does not establish a reduction in elapsed time.
+
+### Read the constructor layout independently of the deletion link · `397a10e523`
+
+Loading the tag and field count as separate bytes avoids extracting them from a word containing a packed link. The control here includes the trial of borrowing array projections. The 96-module counts fell from 479,141,619,802 and 479,403,226,852 to 477,746,720,162 and 477,758,350,927. The 384-module count fell from 1,744,418,436,879 to 1,739,836,377,940 (−0.263%). All C and `.ilean` files matched. Using a six-byte `memcpy` for the link also helped, though less, at 478,550,620,063 and 478,367,509,020. Both variants passed 58 tests.
+
+### Compare local reference counts in memory · `65e400be7e`
+
+After `c6e855b9fd`, Clang still kept the loaded count in a register because it was used on the slow path. A relaxed atomic load on the slow path lets x86 compare directly against memory on the local path. ThreadSanitizer keeps the original stronger ordering. On the 96-module sample this took 464,898,343,257 and 464,830,592,878. The 384-module count fell from 1,703,971,151,061 to 1,695,974,517,782 (−0.469%). All 57 selected tests passed. The larger replay had identical C and `.ilean` files.
+
+### Saturated calls to persistent closures · `6513967d7c` and `5ea22897a1`
+
+I sampled one in 2,053 applications per thread during a 96-module replay. Of 121,100 observations, 82,155 fell outside the existing direct cases. Among these, 14,722 applied one argument to a persistent closure with two fixed arguments. Two lambdas in `Lean.Parser.andthenInfo` accounted for most of those calls. Another 8,045 and 4,747 applied four and two arguments respectively to persistent closures without captures.
+
+The generated application routines now check both arity and capture count and tail-call the target on an exact match. A persistent closure's fixed arguments are permanently live. For a locally shared closure with one capture we still acquire the callee's reference. Partial application, overapplication and thread-shared closures retain their ordinary handling. I measured the changes separately without the sampling code.
+
+| Case | Control on 384 modules | With change | Reduction | Tests passed |
+| --- | ---: | ---: | ---: | ---: |
+| Two or four arguments, no captures | 1,747,897,515,259 | 1,743,716,379,732 | 0.239% | 46 |
+| One argument, one or two captures | 1,814,377,556,173 | 1,810,109,477,518 | 0.235% | 45 |
+
+The first control includes the projection lifetime trial. The second uses the earlier compiler from the universe substitution experiment. All 384 C and `.ilean` files matched their respective controls.
+
+### Short constant byte comparisons · `738f1b5e1d`
+
+For string slice equality the C emitter calls an inline helper. GCC and Clang can lower comparisons of up to 16 known bytes to loads and compares, including slices with embedded zero bytes. Other lengths use the existing runtime entry point. With `05d5ad3e1a` as the control the 96-module counts were 472,514,995,825 and 472,566,308,109. The 384-module count fell from 1,723,566,291,805 to 1,721,608,303,814 (−0.114%). All 690 selected tests passed. The C and `.ilean` files in the larger sample matched.
+
+### Small boxed machine words · `25999eb89c`
+
+LCNF and IR both classify a boxed `USize` as a possible reference. That lets the runtime use a tagged immediate for a value up to `LEAN_MAX_SMALL_NAT`, keeping the heap representation above it. Unboxing accepts either form at any size. This is a representation change. A native extension compiled with an old `lean_unbox_usize` must be rebuilt before it can receive the immediate form. This does not change the representation of unboxed fields. In contrast, the compiler treats a boxed `UInt64` as a definite pointer, so the same change to its boxing function alone would be unsafe.
+
+A C regression test checks both sides of the cutoff, the largest word and explicitly constructed heap boxes. The Lean test passes them through polymorphic functions, arrays and closures. All 691 selected tests passed. The 96-module counts were 471,882,788,495 and 471,702,424,222. On 384 modules the count fell from 1,723,566,291,805 to 1,718,072,865,964 (−0.319%). All C and `.ilean` files matched on both samples.
+
+### Additional experiments after `05d5ad3e1a`
+
+* When transferring fields of a persistent constructor, skipping the increments of its persistent or frozen children added a test for every nonexclusive parent. All 689 tests passed but the ordinary replay rose to 473,401,418,016 and 473,261,766,923 (+0.12%). I removed the extra test.
+* On the compiler used for the fixed projection trial, fully unrolling copies of 32 slots passed 34 tests and used 478,902,562,822 and 479,245,004,735 instructions. The larger sample was essentially unchanged at 1,743,228,373,325 against 1,743,255,747,894. Filtering pointer slots with AVX-512 compression instead took 479,073,307,095 and 479,137,078,192, then 1,742,174,013,254 (−0.062%) on 384 modules. A second vector variant iterating the set bits in the mask took 479,370,384,910 and 479,573,982,151. Both vector variants passed 39 tests.
+* Compacting the offset out of the expression replacement cache key when it is always zero passed 130 tests. The 96-module counts were 476,524,313,394 and 476,598,668,133 against 476,592,943,423 and 476,581,533,002. The change is within the variation between runs.
+* Raising the LLVM inline threshold to 500 on the earlier build at `8ea4144d29` with an import limit of 1,000 raised the 96-module count from 417,500,228,314 and 417,377,191,967 to 418,123,810,372 and 418,129,236,782 (+0.16%).
+
+### Clean tuned build at `05d5ad3e1a`
+
+The tuned stage 2 compiler used remapped profile paths for 48,680 local functions and a ThinLTO import limit of 1,000. The 96-module replays used 405,755,337,241 and 405,561,691,538 instructions. The clean Mathlib build used **35,120,451,267,431** user instructions and **44,171,108,832,862** instructions including the kernel. This saves 555,799,422,183 user instructions (1.56%) against the previous tuned build at `11151cc92e`. That comparison includes the change to the ThinLTO import limit.
+
+All 18,477 jobs completed. The expected compiler built all 8,797 Mathlib modules and 430 dependencies exactly once. All 8,797 C, IR, IR signature and `.ilean` hashes agreed with the ordinary build at the same revision. A separate 96-module run under `perf record` attributed 8.80% of samples to the deletion worklist, 3.53% to the IR interpreter loop, 2.80% to `isExprDefEqAuxImpl` and 1.33% to the specialized quicksort used when checking imports for duplicate declarations.
+
+### Next combined build at `25999eb89c`
+
+The stage 1 compiler passed 729 selected tests. Its ordinary and profile-guided stage 2 builds include the changes through tagged machine words. The vector, swap and worklist comparison experiments are separate.

@@ -180,6 +180,9 @@ def addLinter (l : Linter) : IO Unit := do
   let ls ← lintersRef.get
   lintersRef.set (ls.push l)
 
+/-- PROTOTYPE (shared build process). Like `linterModulesRef`, for `statefulLintersRef`. -/
+builtin_initialize statefulLinterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
+
 /-- PROTOTYPE (shared build process). Like `linterModulesRef`, for `moduleLintersRef`. -/
 builtin_initialize moduleLinterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
 
@@ -219,6 +222,7 @@ unsafe def registerStatefulLinterImpl (init : σ)
     IO (StatefulLinter σ τ) := do
   unless (← initializing) do
     throw <| .userError "stateful linters can only be registered during initialization"
+  statefulLinterModulesRef.modify (·.push (← getInitializingModule?))
   let ls ← statefulLintersRef.get
   let idx := ls.size
   statefulLintersRef.set <| ls.push
@@ -480,15 +484,32 @@ def runStatefulLinters (stx : Syntax) (prev : Array LinterState)
             modify fun s => { savedState with messages := s.messages, traceState := s.traceState }
             let oldStateSize := (Linter.codeQualityLogExt.getState (env := savedState.env)).size
             producedCodeQualityEntries.modify (· ++ newState.extract oldStateSize)
+      -- PROTOTYPE (shared build process): the linters of modules this one does not import keep
+      -- their slot, as states are found by index, but do not run. Another elaboration of this
+      -- process can also have registered linters since `prev` was created.
+      let foreign ← if (← isSharedProcess) then
+          let mods ← statefulLinterModulesRef.get
+          let env ← getEnv
+          pure <| linters.mapIdx fun i _ => match mods[i]?.join with
+            | some mod => (env.getModuleIdx? mod).isNone
+            | none => false
+        else pure (linters.map fun _ => false)
+      let prev := linters.mapIdx fun i l => prev[i]?.getD l.init
       let mut preSt : Array (Option LinterState) := .emptyWithCapacity linters.size
       let mut i := 0
       for l in linters do
-        preSt := preSt.push (← run "pre" i (pure none) (l.pre stx prev))
+        if foreign[i]! then
+          preSt := preSt.push none
+        else
+          preSt := preSt.push (← run "pre" i (pure none) (l.pre stx prev))
         i := i + 1
       let mut postSt : Array LinterState := .emptyWithCapacity linters.size
       i := 0
       for l in linters do
-        postSt := postSt.push (← run "post" i (pure prev[i]!) (l.post stx prev preSt))
+        if foreign[i]! then
+          postSt := postSt.push prev[i]!
+        else
+          postSt := postSt.push (← run "post" i (pure prev[i]!) (l.post stx prev preSt))
         i := i + 1
       if let some infoTreePromise := infoTreePromise? then
         if (← getInfoState).enabled then

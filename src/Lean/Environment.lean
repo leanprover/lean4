@@ -1604,12 +1604,28 @@ def isGenTracked (ext : EnvExtension σ) : Bool :=
   ext.genIdx?.isSome
 
 private builtin_initialize envExtensionsRef : IO.Ref (Array (EnvExtension EnvExtensionState)) ← IO.mkRef #[]
+/--
+PROTOTYPE (shared build process). For each element of `envExtensionsRef`, the imported module
+whose initializer registered it, if any.
+-/
+private builtin_initialize envExtModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
 private builtin_initialize numTrackedExtsRef : IO.Ref Nat ← IO.mkRef 0
 
 /-- Pads `gens` with initial generations for the generation-tracked extensions registered since. -/
 private def ensureGensArraySize (gens : Array Nat) : IO (Array Nat) := do
   let n ← numTrackedExtsRef.get
   return gens ++ .replicate (n - gens.size) 0
+
+/--
+PROTOTYPE (shared build process). Creates the initial state of `ext`. In a shared process, an
+extension registered by an initializer reuses the state created at registration: its `mkInitial` is
+code of its module, and this function is called before there is an environment to run it in.
+-/
+private def mkInitialState (ext : EnvExtension EnvExtensionState) (i : Nat) : IO EnvExtensionState := do
+  if let some s := ext.initial? then
+    if (← envExtModulesRef.get)[i]?.join.isSome then
+      return s
+  ext.mkInitial
 
 /--
   User-defined environment extensions are declared using the `initialize` command.
@@ -1624,7 +1640,7 @@ where
   loop (i : Nat) (exts : Array EnvExtensionState) : IO (Array EnvExtensionState) := do
     let envExtensions ← envExtensionsRef.get
     if h : i < envExtensions.size then
-      let s ← envExtensions[i].mkInitial
+      let s ← mkInitialState envExtensions[i] i
       let exts := exts.push s
       loop (i + 1) exts
     else
@@ -1680,7 +1696,7 @@ def hasState (ext : EnvExtension σ) (env : Environment) : Bool :=
 
 def mkInitialExtStates : IO (Array EnvExtensionState) := do
   let exts ← envExtensionsRef.get
-  exts.mapM fun ext => ext.mkInitial
+  exts.mapIdxM fun i ext => mkInitialState ext i
 
 /--
 Checks whether `modifyState (asyncDecl := declName)` may be called on an async environment
@@ -1901,9 +1917,27 @@ def registerEnvExtension {σ : Type} (mkInitial : IO σ)
   let initial? ← if (← isSharedProcess) then some <$> mkInitial else pure none
   let ext : EnvExtension σ :=
     { idx, mkInitial, asyncMode, replay?, name, genIdx?, logWrites, initial? }
+  -- the order matters for readers that take `envExtensionsRef` first and then index this array
+  EnvExtension.envExtModulesRef.modify (·.push (← getInitializingModule?))
   -- safety: `EnvExtensionState` is opaque, so we can upcast to it
   EnvExtension.envExtensionsRef.modify fun exts => exts.push (unsafe unsafeCast ext)
   pure ext
+
+/--
+PROTOTYPE (shared build process). Returns the registered extensions, without those registered by
+initializers of modules `env` does not import: a process that imports only the modules of `env`
+does not have them, and their functions may be code `env` does not contain.
+-/
+def EnvExtension.registeredFor (env : Environment) :
+    BaseIO (Array (EnvExtension EnvExtensionState)) := do
+  let exts ← EnvExtension.envExtensionsRef.get
+  unless (← isSharedProcess) do
+    return exts
+  let mods ← EnvExtension.envExtModulesRef.get
+  return exts.zipIdx.filterMap fun (ext, i) =>
+    match mods[i]?.join with
+    | some mod => if (env.getModuleIdx? mod).isSome then some ext else none
+    | none => some ext
 
 private def mkInitialExtensionStates : IO (Array EnvExtensionState) := EnvExtension.mkInitialExtStates
 
@@ -2491,10 +2525,16 @@ where
       -- Use `sync` to avoid `async` checks; there is only one environment branch at this point
       -- anyway.
       let s := extDescr.toEnvExtension.getState (asyncMode := .sync) env
-      let newState ← extDescr.addImportedFn s.importedEntries { env := env, opts := opts }
-      -- unlogged: nothing has been recorded against this environment yet
-      env := extDescr.toEnvExtension.setState (asyncMode := .sync) (log := .unlogged) env
-        { s with state := newState }
+      -- PROTOTYPE (shared build process): an extension of a module that `env` does not import
+      -- keeps its initial state; its `addImportedFn` may be code that `env` does not contain
+      let foreign := match (← persistentEnvExtModulesRef.get)[i]?.join with
+        | some mod => (env.getModuleIdx? mod).isNone
+        | none => false
+      unless foreign do
+        let newState ← extDescr.addImportedFn s.importedEntries { env := env, opts := opts }
+        -- unlogged: nothing has been recorded against this environment yet
+        env := extDescr.toEnvExtension.setState (asyncMode := .sync) (log := .unlogged) env
+          { s with state := newState }
       if extDescr.name == `Lean.regularInitAttr then
         -- Run `[init]` attributes now. We do this after `setState` so `runInitAttrs` can access
         -- `getModule(IR)Entries` but we should also do it before attempting to run user-defined
@@ -3245,7 +3285,7 @@ def replayConsts (dest : Environment) (oldEnv newEnv : Environment) (skipExistin
   let newPrivateConsts := newEnv.asyncConstsMap.private.revList.take numNewPrivateConsts |>.reverse
   let numNewPublicConsts := newEnv.asyncConstsMap.public.size - oldEnv.asyncConstsMap.public.size
   let newPublicConsts := newEnv.asyncConstsMap.public.revList.take numNewPublicConsts |>.reverse
-  let exts ← EnvExtension.envExtensionsRef.get
+  let exts ← EnvExtension.registeredFor dest
   return { dest with
     asyncConstsMap := {
       «private» := newPrivateConsts.foldl (init := dest.asyncConstsMap.private) fun consts c =>
@@ -3467,7 +3507,7 @@ def realizeConst (env : Environment) (forConst : Name) (constName : Name)
       if c.exts?.isNone then
         { c with exts? := some <| .pure realizeEnv'.base.private.extensions }
       else c
-    let exts ← EnvExtension.envExtensionsRef.get
+    let exts ← EnvExtension.registeredFor realizeEnv'
     -- NOTE: We must ensure that `realizeEnv.localRealizationCtxMap` is not reachable via `res`
     -- (such as by storing `realizeEnv` or `realizeEnv'` in a field or the closure) as `res` will be
     -- stored in a promise in there, creating a cycle. Thus we bind only the `checked` tasks below,

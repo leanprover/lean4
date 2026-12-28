@@ -1516,7 +1516,13 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
 static object * request_write_barrier(b_obj_arg ref, obj_arg a);
 
 
+extern "C" bool lean_request_is_suspended();
+extern "C" object * lean_request_copy_out(obj_arg a);
+
 extern "C" LEAN_EXPORT obj_res lean_st_mk_ref(obj_arg a) {
+    // PROTOTYPE (request heaps): a reference created while the request is suspended is an object
+    // of the main heap
+    if (lean_request_is_suspended()) a = lean_request_copy_out(a);
     lean_ref_object * o = (lean_ref_object*)lean_alloc_small_object(sizeof(lean_ref_object));
     lean_set_st_header((lean_object*)o, LeanRef, 0);
     o->m_value = a;
@@ -1759,13 +1765,19 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
             *slot = src;
             continue;
         }
-        if (only_request && !lean_is_st(src) && !lean_request_owns(src)) {
+        if (only_request && !lean_request_owns(src)) {
             // Persistent objects and objects shared between threads that are not in the request
             // heap do not point into it: such objects are never updated in place. A thread-local
-            // object of the main heap can, if it was created while the request was suspended.
-            lean_inc(src);
-            *slot = src;
-            continue;
+            // object of the main heap can, if it was created while the request was suspended; but
+            // references, tasks and the like of the main heap are shared, and what they hold was
+            // checked when it was stored.
+            uint8_t src_tag = lean_ptr_tag(src);
+            bool container = src_tag <= LeanMaxCtorTag || src_tag == LeanArray || src_tag == LeanClosure;
+            if (!lean_is_st(src) || !container) {
+                lean_inc(src);
+                *slot = src;
+                continue;
+            }
         }
         auto it = copies.find(src);
         if (it != copies.end()) {
@@ -1918,7 +1930,8 @@ static object * request_write_barrier(b_obj_arg ref, obj_arg a) {
     lean_request_resume(token);
     if (!r) {
         // cannot be copied (a task, a reference, ...); the value escapes
-        g_request_escapes++;
+        if (g_request_escapes++ < 12)
+            fprintf(stderr, "request heaps: value escapes: %s (root tag %u)\n", err, (unsigned)lean_ptr_tag(a));
         return a;
     }
     lean_dec(a);

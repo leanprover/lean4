@@ -334,6 +334,8 @@ struct lean_request;
 LEAN_THREAD_PTR(lean_request, g_request);
 static lean_request * request_enter(lean_request * r);
 static bool request_owns(lean_request * r, void * p);
+extern "C" size_t lean_request_suspend();
+extern "C" lean_object * lean_request_resume(size_t token);
 
 extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #ifdef LEAN_MIMALLOC
@@ -579,9 +581,9 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         // this thread, such as one of the main heap, outlives the request
         lean_request * req = g_request;
         bool foreign = req && !request_owns(req, t);
-        if (foreign) request_enter(nullptr);
+        size_t token = foreign ? lean_request_suspend() : 0;
         object * r = lean_apply_1(c, lean_box(0));
-        if (foreign) request_enter(req);
+        if (foreign) lean_request_resume(token);
         lean_assert(r != nullptr); /* Closure must return a valid lean object */
         lean_assert(lean_to_thunk(t)->m_value == nullptr);
         // Marking `t` later also marks its value, so the value only needs marking now if `t` is
@@ -3004,9 +3006,9 @@ extern "C" LEAN_EXPORT lean_object* lean_obj_once_cold(lean_object** loc, lean_o
     lock_simple_atomic(tok->lock);
     if (tok->state.load() != 1) {
         // PROTOTYPE (request heaps): the constant outlives the request that first uses it
-        lean_request * req = request_enter(nullptr);
+        size_t token = lean_request_suspend();
         *loc = init();
-        request_enter(req);
+        lean_request_resume(token);
         lean_mark_persistent(*loc);
         tok->state.store(1);
     }

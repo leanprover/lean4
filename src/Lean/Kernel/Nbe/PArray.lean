@@ -31,6 +31,15 @@ def empty : PArray α := ⟨.mk #[] #[], 0⟩
 
 namespace Node
 
+-- All children share one subtree. The size check in PArray.get? hides
+-- unused slots in the last level.
+def replicate (n : Nat) (x : α) : Node α :=
+  let xs := Array.replicate (min n 32) x
+  if n ≤ 32 then .mk xs #[]
+  else .mk xs (Array.replicate 32 (replicate (n / 32) x))
+termination_by n
+decreasing_by omega
+
 def get? (t : Node α) (i : Nat) : Option α :=
   let .mk xs cs := t
   if i < 32 then xs[i]? else
@@ -62,6 +71,8 @@ def trim (t : Node α) (i : Nat) : Node α :=
 termination_by i
 decreasing_by omega
 end Node
+
+def replicate (n : Nat) (x : α) : PArray α := ⟨Node.replicate n x, n⟩
 
 def get? (a : PArray α) (i : Nat) : Option α :=
   if i < a.size then a.root.get? i else none

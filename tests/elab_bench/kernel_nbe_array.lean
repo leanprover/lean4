@@ -4,12 +4,13 @@ import all Lean.Kernel.Nbe.Graph
 import all Lean.Kernel.Nbe.Spec
 
 /-!
-Repeatedly read and update an array. Keep the initial version alive and
-check both versions. Measure the kernel check of the auxiliary theorem.
+Measure kernel checking of array lookups, updates, and slice extraction.
+The update benchmark reads both the original and the modified array.
 -/
 
 set_option Elab.async false
 set_option maxHeartbeats 0
+set_option maxRecDepth 100000
 
 def checkLookups (n : Nat) : Bool :=
   let a := (List.range n).toArray
@@ -26,9 +27,15 @@ def checkUpdates (n : Nat) : Bool :=
   let b := update a n
   (List.range n).all fun i => b[i]! == i + 3 && a[i]! == i
 
+def checkExtract (n : Nat) : Bool :=
+  let a := (List.range (n + 10)).toArray
+  let b := a.extract 7 (n + 7)
+  b.size == n && (List.range n).all fun i => b[i]! == i + 7
+
 open Lean Elab Command Kernel.Nbe in
 run_cmd do
-  for (id, f, size) in [(`arrayLookups, ``checkLookups, 512), (`arrayUpdates, ``checkUpdates, 160)] do
+  for (id, f, size) in [(`arrayLookups, ``checkLookups, 512), (`arrayUpdates, ``checkUpdates, 160),
+      (`arrayExtract, ``checkExtract, 256)] do
     let name := mkIdent id
     let fn := mkIdent f
     let n := if (← IO.getEnv "TEST_BENCH") == some "1" then size else 16

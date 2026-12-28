@@ -228,8 +228,8 @@ omit [Labels] in
 theorem getVar_eq (xs : Args) (i : Nat) : getVar xs i = xs[i]?.getD .dead := by
   induction xs generalizing i <;> cases i <;> simp [getVar, *]
 
-theorem delay_ok {e : Expr} (hs : ∀ i, Closed (σ i)) (hb : Bound ctx (compile e).free xs σ) :
-    Rep ctx (delay (compile e) xs) (Spec.read e 0 σ) := by
+theorem delay_ok {e : Expr} (hs : ∀ i, Closed (σ i)) (hb : Bound ctx (compile e).free xs σ)
+    (fuel depth : Nat := 0) : Rep ctx (delay (compile e) xs fuel depth) (Spec.read e 0 σ) := by
   generalize he : compile e = c at hb ⊢
   cases c with
   | var i =>
@@ -2597,6 +2597,26 @@ theorem edit_ok {read : Read ctx} (hg : Correct go) (hr : Sound read) (ha : Rep 
     cases heq
     obtain ⟨p,bd,eq,inv,_⟩ := checked ok
     exact ⟨_,hm.pop,hl.popAux hty.closed hb.closed bd inv eq (by intro _ _ _ _ _ _ _ _; rfl)⟩
+  · rename_i ty count x he
+    obtain ⟨_,hs,rfl⟩ := call_ok ha he
+    cases hs; rename_i hty hs; cases hs; rename_i hc hs; cases hs; rename_i hx hs; cases hs
+    apply (rule_ok ctx .replicate).bind
+    rintro _ rfl
+    split <;> try exact none_ok
+    rename_i ok
+    apply (hg.force hc).bind
+    intro w hw
+    split <;> try exact none_ok
+    obtain ⟨_,h,hn⟩ := hw (by simp)
+    cases h
+    split <;> try exact slow
+    rename_i hsz
+    apply Ens.pure
+    intro v heq
+    cases heq
+    obtain ⟨p,bd,eq,inv,_⟩ := checked ok
+    exact ⟨_,PArray.Models.replicate _ _,Spine.replicate hty.closed hc.closed hx.closed hx hn
+      (Nat.le_trans hsz (Nat.min_le_right ..)) bd inv eq (by intro _ _ _ _ _ _ _ _; rfl)⟩
   · exact slow
 
 def ArrayResult (ctx : Context) (t : Spec.Term) (r : Option View) :=
@@ -3984,10 +4004,10 @@ theorem method_result {σ : Nat → Spec.Term} {f x : Expr} {k : Method} {u v : 
   have hi := run_ok hc (by intro t ht; cases ht) hrun he
   exact hi.unapp.unapp
 
-theorem method_ok {σ : Nat → Spec.Term} {f x : Expr} {k : Method}
+theorem method_ok {σ : Nat → Spec.Term} {f x : Expr} {k : Method} {fuel depth : Nat}
     (hg : Correct go) (ha : Many ctx arg ts) (hs : ∀ i, Closed (σ i))
     (hk : method? f x = some k) :
-    Ens (step go (.method k) xs arg)
+    Ens (step go fuel depth (.method k) xs arg)
       (Returns ctx (call ctx (.app (Spec.read f 0 σ) (Spec.read x 0 σ)) ts)) := by
   simp only [step]
   split <;> try exact .bad
@@ -4012,7 +4032,7 @@ theorem Correct.beta (hg : Correct go) : Correct (Graph.beta go) := by
     · simp_all
   · exact hg hs hb ha
 
-theorem Correct.step (hg : Correct go) : Correct (Graph.step go) := by
+theorem Correct.step (hg : Correct go) (fuel depth : Nat) : Correct (Graph.step go fuel depth) := by
   intro e xs arg σ ts hs hb ha
   induction e generalizing xs arg σ ts <;> simp only [compile, Spec.read] at hb ⊢
   case bvar i =>
@@ -4029,7 +4049,7 @@ theorem Correct.step (hg : Correct go) : Correct (Graph.step go) := by
       apply (hg hs hb.left (.cons (.dead (read_closed x _ hs)) ha)).lift
       exact fun _ h => .step h
     change Bound ctx ((compile f).free ||| (compile x).free) xs σ at hb
-    apply (hg hs hb.left (.cons (delay_ok hs hb.right) ha)).lift
+    apply (hg hs hb.left (.cons (delay_ok hs hb.right fuel depth) ha)).lift
     exact fun _ h => .step h
   case lam _ _ b _ _ _ =>
     change Bound ctx (shift (compile b).free) xs σ at hb
@@ -4043,7 +4063,7 @@ theorem Correct.step (hg : Correct go) : Correct (Graph.step go) := by
       exact hw
   case letE _ _ x b _ _ _ _ =>
     change Bound ctx ((compile x).free ||| shift (compile b).free) xs σ at hb
-    have hx := delay_ok hs hb.left
+    have hx := delay_ok hs hb.left fuel depth
     apply (hg (push_ok hs hx.closed) (hb.right.cons hx) ha).lift
     intro w hw
     apply Gives.step
@@ -4248,7 +4268,7 @@ theorem correct (ctx : Context) (n : Nat) : Correct (eval ctx n) := by
     exact .bad
   | succ n ih =>
     intro e xs arg σ ts hs hb ha st hv
-    have he := ih.step (e := e) hs hb ha
+    have he := ih.step st.fuel n (e := e) hs hb ha
     generalize h : compile e = c at he ⊢
     simp only [eval]
     split

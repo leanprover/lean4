@@ -77,7 +77,7 @@ def Next (op : Op) (p : Pattern) := p.replace (update op)
 
 theorem next_eq (op : Op) (p : Pattern) (a b n z t x y i : Spec.Term) :
     fill (slots a b n z t x y i) (Next op (p.replace (rename op))) =
-      fill (slots a a (if op == .set then i else a) z y) (p.replace (rename op)) := by
+      fill (slots a a (if counted op then i else a) z y) (p.replace (rename op)) := by
   simp only [Next,fill_replace]
   congr 1
   funext j
@@ -218,6 +218,42 @@ theorem Spine.popAux (h : Spine ctx R xs none t) (ha : Closed a) (ht : Closed t)
             · exact ⟨_,hmore,fun _ => rfl⟩) eq.1.1 ⟨0,fun _ _ => rfl⟩
         rw [next_eq] at g
         exact .cons hv cv (fill_closed (slots_default ha ha ha cw) bd) g tail
+
+theorem Spine.replicate {n : Nat} (ha : Closed a) (hb : Closed b) (hz : Closed z)
+    (hx : R x z) (hn : Gives (call ctx b []) (.nat n)) (sz : numBytes n ≤ ctx.maxBytes)
+    (bd : (p.replace (rename .replicate)).bounded 0)
+    (inv : equations ctx .replicate (p.replace (rename .replicate)) (Next .replicate (p.replace (rename .replicate))))
+    (eq : equations ctx .replicate q (Next .replicate (p.replace (rename .replicate)))) (fq : Fresh q) :
+    Spine ctx R (List.replicate n x) none (fill (slots a a b z a) q) := by
+  induction n generalizing b q with
+  | zero =>
+    simp only [equations, Bool.and_eq_true, decide_eq_true_eq] at eq
+    refine .nil (run_ok (slots_default ha hb hz ha) ?_ eq.1.2 ⟨0,fun _ _ => rfl⟩)
+    intro k hk
+    simp [stop, Loop.zeroCase] at hk
+    rcases hk with rfl|rfl
+    · exact ⟨_,hn,fun _ => rfl⟩
+    · exact ⟨.nat 0,⟨0,fun _ _ => rfl⟩,fun _ => rfl⟩
+  | succ n ih =>
+    let l := Spec.Term.lit (.natVal n)
+    have hl : Closed l := fun _ _ => rfl
+    have tail := ih hl (.step ⟨0,fun _ _ => rfl⟩)
+      (Nat.le_trans (Number.numBytes_mono (Nat.le_succ _)) sz) inv (fresh _ _)
+    simp only [equations, Bool.and_eq_true, decide_eq_true_eq] at eq
+    rw [← fq a a b z a a a l]
+    have g := run_ok (slots_closed ha ha hb hz ha ha ha l hl)
+      (v := .ctor ``List.cons [z,fill (slots a a b z a a a l) (Next .replicate (p.replace (rename .replicate)))])
+      (by
+        intro k hk
+        simp [advance, Loop.succCase] at hk
+        rcases hk with rfl|rfl
+        · exact ⟨_,hn,fun _ => rfl⟩
+        · refine ⟨.nat (n+1),⟨2,fun j hj => ?_⟩,fun _ => rfl⟩
+          obtain _ | _ | j := j <;> try omega
+          change Spec.numeral ctx.maxBytes (n+1) = some (.nat (n+1))
+          exact ite_eq_left sz) eq.1.1 ⟨0,fun _ _ => rfl⟩
+    rw [next_eq] at g
+    exact .cons hx hz (fill_closed (slots_default ha hl hz ha) bd) g tail
 
 theorem Spine.lengthAux (h : Spine ctx R xs none t) (ha : Closed a) (ht : Closed t)
     (sz : numBytes xs.length ≤ ctx.maxBytes) (spec : LoopSpec ctx .length p)

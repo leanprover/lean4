@@ -116,10 +116,14 @@ def erase (f x : Expr) : Bool :=
     | ``Sub.sub | ``Neg.neg | ``BEq.beq | ``decEq | ``Fin.val | ``Fin.succ | ``id => i == 0
     | ``Nat.allLTTR.loop => i == 4
     | ``Nat.allLTTR.split => i == 5
-    | ``Array.getInternal => i == 0 || i == 3
-    | ``Array.set => i == 0 || i == 4
+    | ``Array.getInternal | ``Array.uget => i == 0 || i == 3
+    | ``Array.set | ``Array.uset => i == 0 || i == 4
     | ``Array.swap => i == 0 || i ≥ 4
-    | ``Array.toList | ``Array.size | ``Array.push | ``Array.pop | ``Array.mk => i == 0
+    | ``Array.toList | ``Array.size | ``Array.push | ``Array.pop | ``Array.mk | ``Array.replicate
+    | ``Array.getD | ``Array.get!Internal | ``Array.set! | ``Array.setIfInBounds | ``Array.swapIfInBounds
+    | ``Array.extract | ``Array.usize | ``Array.markLinear | ``Array.empty => i == 0
+    | ``Array.propagateMark => i < 3
+    | ``Array.emptyWithCapacity | ``Array.mkEmpty => true
     | ``Fin.induction | ``Fin.cases => i == 1
     | ``Fin.cast => i < 3
     | _ => false
@@ -235,9 +239,17 @@ end
 @[inline] def matchesCell (x y : @& Cell) : Bool :=
   withPtrEq x y (fun _ => (same x y).val) (same x y).property
 
--- Reserve the top bits of the hash for an upper bound on the work
--- of comparing the captured bindings, counting repeated edges.
+-- The top bits count captured bindings up to weightLimit, counting
+-- repeated edges. bindingWeight marks a key for a single binding.
 def weightLimit : UInt64 := 4096
+def bindingWeight := weightLimit + 1
+def Arrays.depthBits : Nat := 18
+def Arrays.depth := 2 ^ Arrays.depthBits
+
+@[inline] def cacheable (h : UInt64) : Bool :=
+  let w := h >>> 48
+  w < weightLimit || w == bindingWeight
+
 @[inline] def packed (h w : UInt64) : UInt64 := (h &&& (0xffffffffffff : UInt64)) ||| (min w weightLimit <<< 48)
 
 def hashVars (h m : UInt64) (xs : @& Args) (weight : UInt64 := 0) : UInt64 :=
@@ -1121,7 +1133,17 @@ def getVar : (@& Args) → Nat → Cell
   | a::_, 0 => a
   | _::as, n+1 => getVar as n
 
-@[inline] def delay (e : C) (xs : @& Args) : Cell :=
+-- A read-modify-write captures the previous array twice. The tree weight then
+-- grows exponentially even when the cells are shared. Give large bindings
+-- a hash based on the evaluation step so separate copies don't trigger a
+-- deep comparison. A cache hit still requires matchesCell.
+@[inline] def bindingHash (h : UInt64) (fuel depth : Nat) : UInt64 :=
+  if h >>> 48 == weightLimit && fuel != 0 then
+    let id := (fuel.toUInt64 <<< Arrays.depthBits.toUInt64) ||| depth.toUInt64
+    (bindingWeight <<< 48) ||| (mix id 0 &&& 0xffffffffffff)
+  else h
+
+@[inline] def delay (e : C) (xs : @& Args) (fuel depth : Nat := 0) : Cell :=
   match e with
   | .var i => getVar xs i
   | .fail => .dead
@@ -1129,7 +1151,7 @@ def getVar : (@& Args) → Nat → Cell
   | _ =>
     let m := C.free e
     if m == 0 then .ref e [] (packed (cHash e) 0)
-    else .ref e xs (hashVars (cHash e) m xs)
+    else .ref e xs (bindingHash (hashVars (cHash e) m xs) fuel depth)
 
 abbrev M (ctx : Context) := StateM (S ctx)
 abbrev Eval (ctx : Context) := C → Args → Args → M ctx V
@@ -1165,7 +1187,7 @@ def storeResult (s : S ctx) (a : Cell) (v : V) :=
   {s with memo := s.memo.setIfInBounds (index a.h) (.key a v)}
 
 def cached? (s : S ctx) (a : Cell) : Option V :=
-  if a.h >>> 48 ≥ weightLimit then none else
+  if !cacheable a.h then none else
   match s.memo[index a.h]? with
   | some (.key k v) => if matchesCell a k then some v else none
   | _ => none
@@ -1429,7 +1451,7 @@ def call? : Cell → Option (Name × Args)
   | _ => none
 
 def rule (op : ArrayOps.Op) : M ctx Bool := fun st =>
-  let i : Nat := match op with | .set => 41 | .push => 42 | .pop => 43
+  let i : Nat := match op with | .set => 41 | .push => 42 | .pop => 43 | .replicate => 44
   let miss := fun _ : Unit =>
     let b := ArrayOps.check ctx op
     (b,cacheDecl st i (.arrayRule op b rfl))
@@ -1460,6 +1482,12 @@ def edit (go : Eval ctx) (read : Read ctx) (want : Nat) (xs : Cell) : M ctx (Opt
     unless ← rule .pop do return none
     let some ⟨a,none⟩ ← read (want+1) base | prefixView
     return some ⟨a.pop, none⟩
+  | some (``List.replicate,[_,count,x]) =>
+    unless ← rule .replicate do return none
+    let .num n ← force go count | return none
+    -- Bound the tree depth even for a very large numeral.
+    unless Spec.numBytes n ≤ min 8 ctx.maxBytes do return ← prefixView
+    return some ⟨.replicate n x, none⟩
   | _ => prefixView
 
 def compute (go : Eval ctx) (read : Read ctx) (want : Nat) (xs : Cell) : M ctx (Option View) := do
@@ -1470,7 +1498,7 @@ def resume (go : Eval ctx) (want : Nat) (xs : Cell) (miss : M ctx (Option View))
     (slot : Option Slot) : M ctx (Option View) :=
   match slot with
   | some (.view key v) =>
-    if xs.h >>> 48 < weightLimit && matchesCell xs key then extend go want limit v else miss
+    if cacheable xs.h && matchesCell xs key then extend go want limit v else miss
   | _ => miss
 
 def memo (go : Eval ctx) (want : Nat) (xs : Cell) (miss : M ctx (Option View)) (i : Nat) :
@@ -1487,13 +1515,16 @@ def read (go : Eval ctx) : Nat → Read ctx
     let some (``Array.toList,[_,a]) := call? xs | return none
     memo go want a (compute go (read go n) want a) (index (mix a.h 137))
 
+-- Array.extract builds a chain of pushes, one per element in the slice.
+def maxEdits := 8192
+
 def lookup (go : Eval ctx) (arrays : Bool) (i : Nat) (xs : Cell) : M ctx (Option Cell) := do
   if arrays then
-    if let some v ← read go 1024 i xs then return v.data.get? i
+    if let some v ← read go maxEdits i xs then return v.data.get? i
   if i ≤ 4096 then seek go i xs else return none
 
 def length (go : Eval ctx) (xs : Cell) : M ctx V := do
-  let some ⟨a, none⟩ ← read go 1024 limit xs | return .bad
+  let some ⟨a, none⟩ ← read go maxEdits limit xs | return .bad
   if Spec.numBytes a.size ≤ ctx.maxBytes then return .num a.size else return .bad
 
 end Arrays
@@ -1856,10 +1887,10 @@ def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
   if args.isEmpty && b.free == 0 then force go (delay b xs)
   else go b xs args
 
-@[inline] def step (go : Eval ctx) (e : @& C) (xs args : Args) : M ctx V :=
+@[inline] def step (go : Eval ctx) (fuel depth : Nat) (e : @& C) (xs args : Args) : M ctx V :=
   match e with
-  | .app f x .. => go f xs (delay x xs :: args)
-  | .letE x b .. => go b (delay x xs :: xs) args
+  | .app f x .. => go f xs (delay x xs fuel depth :: args)
+  | .letE x b .. => go b (delay x xs fuel depth :: xs) args
   | .lam b .. => match args with
     | y::ys => beta go b (y::xs) ys
     | [] => pure .bad
@@ -1891,8 +1922,8 @@ def eval (ctx : @& Context) : Nat → Eval ctx
   | depth+1 => fun e xs args s =>
     match e with
     | .app (.app (.method k) x ..) y .. => eager (eval ctx depth) k x y xs args s
-    | .app f x .. => eval ctx depth f xs (delay x xs :: args) s
-    | .letE x b .. => eval ctx depth b (delay x xs :: xs) args s
+    | .app f x .. => eval ctx depth f xs (delay x xs s.fuel depth :: args) s
+    | .letE x b .. => eval ctx depth b (delay x xs s.fuel depth :: xs) args s
     | .lam b .. => match args with
       | y::ys => beta (eval ctx depth) b (y::xs) ys s
       | [] => (.bad,s)
@@ -1901,8 +1932,8 @@ def eval (ctx : @& Context) : Nat → Eval ctx
       | 0 => (.bad,s)
       | n+1 =>
         if n.toUInt32 &&& 2047 == 2047 then
-          poll (n+1) {s with fuel := n} (step (eval ctx depth) e xs args)
-        else step (eval ctx depth) e xs args {s with fuel := n}
+          poll (n+1) {s with fuel := n} (step (eval ctx depth) s.fuel depth e xs args)
+        else step (eval ctx depth) s.fuel depth e xs args {s with fuel := n}
 
 def observe : V → LBool
   | .ctor ``Bool.true [] => .true
@@ -2679,7 +2710,11 @@ def Arrays.scan : Nat → Expr → Option Nat
   | n+1,.lam _ _ b _ | n+1,.mdata _ b | n+1,.proj _ _ b => scan n b
   | n+1,.const s _ =>
     match s with
-    | ``Array | ``Array.size | ``Array.getInternal | ``Array.set | ``Array.push | ``Array.pop => none
+    | ``Array | ``Array.mk | ``Array.toList | ``Array.empty | ``Array.emptyWithCapacity | ``Array.mkEmpty
+    | ``Array.replicate | ``Array.size | ``Array.getInternal | ``Array.get!Internal | ``Array.getD
+    | ``Array.set | ``Array.set! | ``Array.setIfInBounds | ``Array.push | ``Array.pop | ``Array.extract
+    | ``Array.swap | ``Array.swapIfInBounds | ``Array.usize | ``Array.uget | ``Array.uset
+    | ``Array.markLinear | ``Array.propagateMark => none
     | _ => some n
   | n+1,_ => some n
 
@@ -2713,7 +2748,7 @@ def candidate (e : Expr) : Bool :=
 -- the next array. The budget counts applications and binders as well as calls.
 def decisionDepth (env : Decls) (e : Expr) : Option Nat :=
   if candidate e then some 8192
-  else if Arrays.candidate env e then some 65536
+  else if Arrays.candidate env e then some Arrays.depth
   else none
 
 end Lean.Kernel.Nbe.Graph

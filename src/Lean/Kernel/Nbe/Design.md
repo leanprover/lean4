@@ -60,9 +60,11 @@ Each evaluator has a soundness proof with respect to the specification.
 * We cache the evaluated prefix of an array in a [persistent array](PArray.lean)
   of thunks. An indexed read extends the prefix as needed. Computing the size
   traverses the remaining list without evaluating the elements. Updates share
-  unchanged subtrees with the previous version. We [check the equations](ArrayOps.lean)
-  for `List.set`, `List.concat`, and `List.dropLast` before using this representation
-  for `Array.set`, `Array.push`, and `Array.pop`. A swap uses two updates.
+  unchanged subtrees with the previous version. `Array.replicate` shares one
+  subtree per level. We [check the equations](ArrayOps.lean) for `List.replicate`,
+  `List.set`, `List.concat`, and `List.dropLast` before using the corresponding
+  persistent array operations. `Array.getD` and `a[i]!` use the same cached
+  array for the bounds check and the read. `Array.extract` uses reads and pushes.
 * For sparse dot products, the graph evaluator checks which entries of a
   row are zero once and reuses the answers for each column.
 * For repeated `Eq.rec` applications, we can reuse a successful comparison

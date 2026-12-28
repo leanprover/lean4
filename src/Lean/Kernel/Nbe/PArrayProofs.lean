@@ -21,6 +21,21 @@ variable {α : Type} {x y : α} {i j : Nat}
 namespace Node
 variable {xs : Array α} {t : Node α}
 
+theorem get_replicate {n i : Nat} (h : i < n) (x : α) : (replicate n x).get? i = some x := by
+  rw [replicate]
+  split
+  · rw [get?]
+    simp [show i < 32 by omega, Array.getElem?_replicate]
+    omega
+  · rw [get?]
+    split
+    · simp [Array.getElem?_replicate]
+      omega
+    · rw [Array.getElem?_replicate, ite_eq_left (by omega), Option.bind_some]
+      exact get_replicate (n := n / 32) (i := i / 32 - 1) (by omega) x
+termination_by n
+decreasing_by omega
+
 theorem put_self (xs : Array α) (i : Nat) (x : α) : (put xs i x)[i]? = some x := by
   unfold put
   split
@@ -110,6 +125,14 @@ namespace Models
 variable {a : PArray α} {xs : List α}
 
 theorem empty : Models (PArray.empty : PArray α) [] := ⟨rfl, by simp⟩
+
+theorem replicate (n : Nat) (x : α) : Models (PArray.replicate n x) (List.replicate n x) := by
+  refine ⟨by simp [PArray.replicate], ?_⟩
+  intro i y h
+  rw [List.getElem?_replicate] at h
+  split at h <;> try contradiction
+  cases h
+  exact Node.get_replicate (by assumption) _
 
 theorem read (h : Models a xs) (i : Nat) : a.get? i = xs[i]? := by
   have hs := h.1

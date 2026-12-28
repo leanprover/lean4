@@ -35,6 +35,16 @@ run_meta do
   unless a.size == 0 && (a.push 42).get? 0 == some 42 do
     throwError "pop on an empty array"
 
+run_meta do
+  for n in [0, 1, 31, 32, 33, 63, 64, 1055, 1056, 1057] do
+    let a := Lean.Kernel.Nbe.PArray.replicate n 7
+    let b := ((a.set 32 42).push 11).pop.push 13
+    for i in [:n+2] do
+      let expected := if i < n then some 7 else none
+      let changed := if i == n then some 13 else if i == 32 && i < n then some 42 else expected
+      unless a.get? i == expected && b.get? i == changed do
+        throwError "replicate {n} at {i}"
+
 opaque hidden : Nat
 opaque unknownTail : List Nat
 
@@ -79,13 +89,49 @@ def bounds : Bool :=
   let a := (#[1, 2, 3].setIfInBounds 3 42).swapIfInBounds 3 1
   a[1]? == some 2 && a[3]? == none && a[0]! == 1 && a.size == 3
 
+def defaults : Bool :=
+  let a := Array.replicate 3 17
+  let b := Array.replicate 0 hidden
+  letI : Inhabited Nat := ⟨29⟩
+  a.getD 2 hidden == 17 && a.getD 3 42 == 42 && a[2]! == 17 && a[3]! == 29 &&
+    b.size == 0 && b.getD 0 42 == 42 && (Array.emptyWithCapacity hidden : Array Nat).size == 0 &&
+    (Array.empty : Array Nat).getD 0 7 == 7 && (Array.mkEmpty hidden : Array Nat).size == 0
+
+def slices : Bool :=
+  let a := #[hidden, 11, 12, 13, hidden]
+  let b := a.extract 1 4
+  b.size == 3 && b[0]! == 11 && b[2]! == 13 && (a.extract 2 99).size == 3 &&
+    (a.extract 4 2).size == 0 && (a.extract 3 3).size == 0 && (a.extract 8).size == 0 &&
+    ((b.set! 1 99).extract 1)[0]! == 99 && b[1]! == 12
+
+def lowLevel : Bool :=
+  let a := Array.mk [7, 11, 13]
+  let b := a.uset (USize.ofNat32 1 (by decide)) 42 (by decide)
+  let c := a.propagateMark b.markLinear
+  c.uget (USize.ofNat32 1 (by decide)) (by decide) == 42 &&
+    a.getInternal 1 (by decide) == 11 && c.toList.length == 3
+
 def inaccessible := (#[hidden])[0] == 0
+
+def large : Bool :=
+  let a := Array.replicate 1000000000 hidden
+  let b := a.set! 999999999 42
+  b.size == 1000000000 && b[999999999]! == 42 && a.getD 1000000000 11 == 11
+
+def longSlice : Bool :=
+  let a := (Array.replicate 4097 hidden).set! 4096 42
+  let b := a.extract 1 4097
+  b.size == 4096 && b[4095]! == 42
+
+-- The kernel cannot use the host word size to compute the modulus.
+def wordSize := #[1, 2, 3].usize.toNat == 3
 
 run_meta do
   let env := (← getEnv).toKernelEnv
   let ctx : Machine.Context := ⟨env, 134217728⟩
   for (name, expected) in [(``lazyRead, true), (``lazyWrite, true), (``prefixEdits, true), (``shared, true),
-      (``changed, false), (``acrossLeaf, true), (``bounds, true)] do
+      (``changed, false), (``acrossLeaf, true), (``bounds, true), (``defaults, true),
+      (``slices, true), (``lowLevel, true)] do
     let (v, s) := Graph.beginEval ctx (mkConst name) 1000000 .none
     let r := Graph.observe v
     unless r == (if expected then .true else .false) do
@@ -108,7 +154,15 @@ run_meta do
         unless s.decls.any (fun d => match d with
           | .arrayRule k true _ => k == op
           | _ => false) do throwError "missing update rule"
-  for (op, name) in [(ArrayOps.Op.set, ``List.set), (.push, ``List.concat), (.pop, ``List.dropLast)] do
+  unless Graph.evalBool env (mkConst ``large) 10000 == .true do
+    throwError "expected shared subtrees in a replicated array"
+  unless Graph.observe (Graph.beginEval ctx (mkConst ``longSlice) 200000 .none Graph.Arrays.depth).1 == .true do
+    throwError "failed to extract a long slice"
+  unless Graph.evalBool env (mkConst ``wordSize) 10000 == .undef &&
+      Spec.evalBool env (mkConst ``wordSize) 8192 134217728 == .undef do
+    throwError "computed a platform-dependent size"
+  for (op, name) in [(ArrayOps.Op.set, ``List.set), (.push, ``List.concat), (.pop, ``List.dropLast),
+      (.replicate, ``List.replicate)] do
     let missing := fun n => if n == name then none else env.find? n
     if ArrayOps.check { ctx with env := .custom missing 1024 1024 } op then
       throwError "accepted a rule without {name}"
@@ -116,8 +170,18 @@ run_meta do
     throwError "evaluated an opaque element"
   unless Graph.evalBool env (mkConst ``shared) 1 == .undef do
     throwError "ignored fuel limit"
+  for op in [``Array.mk, ``Array.toList, ``Array.empty, ``Array.emptyWithCapacity, ``Array.mkEmpty,
+      ``Array.replicate, ``Array.getD, ``Array.get!Internal, ``Array.getInternal, ``Array.size,
+      ``Array.set, ``Array.set!, ``Array.push, ``Array.pop, ``Array.extract, ``Array.swap,
+      ``Array.swapIfInBounds, ``Array.usize, ``Array.uget, ``Array.uset, ``Array.markLinear,
+      ``Array.propagateMark] do
+    if (Graph.Arrays.scan 1 (mkConst op)).isSome then
+      throwError "array selector missed {op}"
 
 example : lazyWrite = true := by decide +kernel
 example : shared = true := by decide
 example : changed = false := by decide +kernel
 example : acrossLeaf = true := by decide +kernel
+example : defaults = true := by decide
+example : slices = true := by decide +kernel
+example : lowLevel = true := by decide +kernel

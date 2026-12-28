@@ -33,6 +33,9 @@ theorem le_of_imp_top_le (x y : Prop) : (x → (⊤ : Prop) ⊑ y) → x ⊑ y :
 theorem top_le_prop (x : Prop) : x → (⊤ : Prop) ⊑ x :=
   fun hx _ => hx
 
+theorem top_le_rel {α : Sort uₗ} [PartialOrder α] (x y : α) : x ⊑ y → (⊤ : Prop) ⊑ (x ⊑ y) :=
+  top_le_prop _
+
 theorem le_prop_of_right (x y : Prop) : y → x ⊑ y :=
   fun hy _ => hy
 

@@ -188,13 +188,6 @@ def rfl? (goal : MVarId) : VCGenM (Option (List MVarId)) := do
   trace[Elab.Tactic.Do.vcgen] "Solved by rfl {goal}"
   return some gs
 
-/-- Strategy 7b: reduce `⊤ ⊑ (pre ⊑ rhs)` and `⊤ ⊑ ⦃pre⦄ prog ⦃post⦄` on the `Prop` lattice to the
-inner entailment or triple. -/
-def nestedEntailment? (goal : MVarId) (α pre rhs : Expr) : VCGenM (Option MVarId) := do
-  unless α.isProp && pre.isAppOf ``Lean.Order.top do return none
-  unless rhs.isAppOf ``PartialOrder.rel || rhs.isAppOf ``Triple do return none
-  return some (← elimTopPre goal)
-
 /-- The most recently lifted pure precondition (cached in `Scope.lastLiftedPre?`) whose type is
 the same hash-consed expression as `e`, or `none`. Must run in `goal`'s context. -/
 def liftedPreFor? (scope : Scope) (e : Expr) : VCGenM (Option LocalDecl) := do
@@ -799,7 +792,6 @@ public def solve (scope : Scope) (goal : MVarId) : VCGenM SolveResult := goal.wi
   -- later spec application sees a `⊤` precondition.
   if let some gs ← rfl? goal then return .goals scope gs
   if let some (scope, gs) ← normalizePre? scope goal α pre target then return .goals scope gs
-  if let some g ← nestedEntailment? goal α pre rhs then return .goals scope [g]
 
   -- Collect new local specs before any strategy that may emit multiple subgoals
   -- (`wpMatch?`, `splitLatticeOp?`) or apply a registered spec (`applySpec`).

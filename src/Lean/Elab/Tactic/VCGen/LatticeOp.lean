@@ -9,6 +9,7 @@ prelude
 public import Lean.Meta.Sym.Apply
 public import Std.Internal.Order.Heyting
 import Std.Internal.Order.FrameClosure
+import Std.WP.Triple.Basic
 import Lean.Meta.Sym.Simp.Rewrite
 import Lean.Meta.AppBuilder
 import Lean.Meta.AbstractMVars
@@ -77,6 +78,12 @@ public def LatticeOp.exists : LatticeOp :=
     applies? := fun rhs => match rhs.getAppFn with
       | .const _ [u] => u.isZero
       | _ => false }
+/-- The entailment `x ⊑ y` as a proposition: closes with the `⊤`-fixed `top_le_rel`. -/
+public def LatticeOp.rel : LatticeOp :=
+  { head := ``PartialOrder.rel, terminal? := ``Lean.Order.top_le_rel }
+/-- The Hoare triple as a proposition: closes with the `⊤`-fixed `Triple.top_le`. -/
+public def LatticeOp.triple : LatticeOp :=
+  { head := ``Std.WP.Triple, numConst := 6, terminal? := ``Std.WP.Triple.top_le }
 /-- The magic-wand residual `upperAdjoint f b`: framed for its excess state arguments, closes with
 `le_upperAdjoint`. -/
 public def LatticeOp.upperAdjoint : LatticeOp :=
@@ -120,7 +127,8 @@ public def LatticeOp.snd : LatticeOp :=
 
 /-- The built-in connective splits, whose rewrites and terminals seed every saturation. -/
 public def builtinLatticeOps : Array LatticeOp :=
-  #[.meet, .himp, .ofProp, .top, .and, .exists, .upperAdjoint, .iInf, .iSup, .fst, .snd]
+  #[.meet, .himp, .ofProp, .top, .and, .exists, .rel, .triple, .upperAdjoint, .iInf, .iSup,
+    .fst, .snd]
 
 /-- Lattice splits of the built-in connectives, keyed by operator head. `splitLatticeOp?` looks a
 head up here. -/

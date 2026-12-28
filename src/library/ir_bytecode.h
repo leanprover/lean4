@@ -21,13 +21,26 @@ extern "C" [[noreturn]] void bc_stack_overflow() { throw stack_space_exception("
 
 typedef uint64_t u64;
 
-/* The value stack of each thread is a reservation of `BC_STACK_SIZE` bytes aligned to its size; its
+/* The value stack of each thread is a reservation of `bc_stack_mask + 1` bytes aligned to its size; its
    last `BC_STACK_GUARD` bytes are inaccessible. Bytecode throws a stack space exception when a frame
-   would start beyond `BC_STACK_LIMIT`, or when the native stack pointer is below the limit in word 2
-   of the header. */
-static constexpr u64 BC_STACK_SIZE = 64ull << 20;
-static constexpr u64 BC_STACK_LIMIT = 48ull << 20;
+   would start in the last `BC_STACK_HEADROOM` bytes, or when the native stack pointer is below the
+   limit in word 2 of the header. */
+static constexpr u64 BC_STACK_MIN_SIZE = 64ull << 20;
+static constexpr u64 BC_STACK_MAX_SIZE = 64ull << 30;
+static constexpr u64 BC_STACK_HEADROOM = 16ull << 20;
 static constexpr u64 BC_STACK_GUARD = 1ull << 20;
+/* The size of all value stacks minus 1. The size is the largest power of two that is at most the thread
+   stack size at the creation of the first value stack, within the bounds above. */
+extern "C" { u64 bc_stack_mask; }
+static void bc_init_stack_size() {
+    static bool const init = [] {
+        u64 max = std::min<u64>(lthread::get_thread_stack_size(), BC_STACK_MAX_SIZE), size = BC_STACK_MIN_SIZE;
+        while (2 * size <= max) size *= 2;
+        bc_stack_mask = size - 1;
+        return true;
+    }();
+    (void) init;
+}
 #ifdef LEAN_WINDOWS
 static constexpr u64 BC_STACK_CHUNK = 1ull << 16;
 #endif
@@ -45,18 +58,17 @@ struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; };
 extern "C" { bc_rt * bc_rt_table; }
 
 /* checks that `Lean.IR.BytecodeLoop` has the same constants */
-extern "C" uint8_t lean_bc_layout_matches(u64 stack_size, u64 stack_limit, u64 stack_guard, u64 record,
+extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 record,
                                           u64 rt_size, u64 rt_consts, u64 rt_link);
 /* the op number of `link` */
 extern "C" uint32_t lean_bc_link_op(lean_object *);
 /* a call from C, see `Lean.IR.BytecodeLoop.Raw.enterFromC` */
 extern "C" size_t lean_bc_enter(size_t fp, size_t ip, size_t kp);
 
-static inline u64 * bc_header(u64 * fp) { return reinterpret_cast<u64 *>(reinterpret_cast<uintptr_t>(fp) & ~(BC_STACK_SIZE - 1)); }
+static inline u64 * bc_header(u64 * fp) { return reinterpret_cast<u64 *>(reinterpret_cast<uintptr_t>(fp) & ~bc_stack_mask); }
 
 /* ---------------------------------------------------------------------------------------------
-   Value stacks: a thread's stack is a `BC_STACK_SIZE` reservation aligned to its size. Its first
-   word holds the first free slot. */
+   Value stacks: the first word of a stack holds its first free slot. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
@@ -66,7 +78,7 @@ static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
     EXCEPTION_RECORD * r = info->ExceptionRecord;
     if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !g_bc_stack) return EXCEPTION_CONTINUE_SEARCH;
     u64 addr = r->ExceptionInformation[1];
-    if (addr - reinterpret_cast<u64>(g_bc_stack) >= BC_STACK_SIZE - BC_STACK_GUARD ||
+    if (addr - reinterpret_cast<u64>(g_bc_stack) > bc_stack_mask - BC_STACK_GUARD ||
         !VirtualAlloc(reinterpret_cast<void *>(addr & ~(BC_STACK_CHUNK - 1)), BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE))
         return EXCEPTION_CONTINUE_SEARCH;
     return EXCEPTION_CONTINUE_EXECUTION;
@@ -76,12 +88,13 @@ static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
     throw exception(sstream() << "cannot " << step << " the value stack of the interpreter, Windows error " << error);
 }
 static void * bc_reserve_stack() {
+    u64 const size = bc_stack_mask + 1;
     static void * const handler = AddVectoredExceptionHandler(1, bc_commit_chunk);
     if (!handler) bc_throw_stack_error("handle page faults of");
-    void * p = VirtualAlloc(nullptr, 2 * BC_STACK_SIZE, MEM_RESERVE, PAGE_NOACCESS);
+    void * p = VirtualAlloc(nullptr, 2 * size, MEM_RESERVE, PAGE_NOACCESS);
     if (!p) bc_throw_stack_error("reserve");
     // the reservation stays larger than the stack: Windows can only release it as a whole
-    void * s = reinterpret_cast<void *>((reinterpret_cast<u64>(p) + BC_STACK_SIZE - 1) & ~(BC_STACK_SIZE - 1));
+    void * s = reinterpret_cast<void *>((reinterpret_cast<u64>(p) + size - 1) & ~(size - 1));
     if (!VirtualAlloc(s, BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE)) bc_throw_stack_error("commit");
     return s;
 }
@@ -91,29 +104,31 @@ static void bc_release_stack(void * s) {
 }
 #else
 static void * bc_reserve_stack() {
-    void * p = mmap(nullptr, 2 * BC_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    u64 const size = bc_stack_mask + 1;
+    void * p = mmap(nullptr, 2 * size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     if (p == MAP_FAILED) return nullptr;
     char * lo = static_cast<char *>(p);
-    char * base = reinterpret_cast<char *>((reinterpret_cast<u64>(p) + BC_STACK_SIZE - 1) & ~(BC_STACK_SIZE - 1));
+    char * base = reinterpret_cast<char *>((reinterpret_cast<u64>(p) + size - 1) & ~(size - 1));
     // keep only the aligned reservation: address space can be limited (`ulimit -v`)
     if (base > lo) munmap(lo, base - lo);
-    if (lo + BC_STACK_SIZE > base) munmap(base + BC_STACK_SIZE, lo + BC_STACK_SIZE - base);
-    if (mprotect(base, BC_STACK_SIZE - BC_STACK_GUARD, PROT_READ | PROT_WRITE) != 0) {
-        munmap(base, BC_STACK_SIZE);
+    if (lo + size > base) munmap(base + size, lo + size - base);
+    if (mprotect(base, size - BC_STACK_GUARD, PROT_READ | PROT_WRITE) != 0) {
+        munmap(base, size);
         return nullptr;
     }
     return base;
 }
-static void bc_release_stack(void * s) { munmap(s, BC_STACK_SIZE); }
+static void bc_release_stack(void * s) { munmap(s, bc_stack_mask + 1); }
 #endif
 
 static u64 * bc_stack() {
     if (u64 * s = g_bc_stack) return s;
+    bc_init_stack_size();
     u64 * s = static_cast<u64 *>(bc_reserve_stack());
     if (!s) throw exception("cannot allocate the value stack of the interpreter");
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
-    __lsan_register_root_region(s, BC_STACK_SIZE - BC_STACK_GUARD);
+    __lsan_register_root_region(s, bc_stack_mask + 1 - BC_STACK_GUARD);
 #endif
 #endif
     s[0] = reinterpret_cast<u64>(s + 8);
@@ -122,7 +137,7 @@ static u64 * bc_stack() {
     register_thread_finalizer([](void * s) {
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
-        __lsan_unregister_root_region(s, BC_STACK_SIZE - BC_STACK_GUARD);
+        __lsan_unregister_root_region(s, bc_stack_mask + 1 - BC_STACK_GUARD);
 #endif
 #endif
         g_bc_stack = nullptr;
@@ -257,7 +272,7 @@ struct bc_state {
     bc_state() {
         if (sizeof(void *) != 8) throw exception("the interpreter needs a 64-bit platform");
         static_assert(offsetof(bc_rt, code) == 0, "`bc_rt` layout");
-        if (!lean_bc_layout_matches(BC_STACK_SIZE, BC_STACK_LIMIT, BC_STACK_GUARD, BC_RECORD, sizeof(bc_rt),
+        if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, BC_RECORD, sizeof(bc_rt),
                                     offsetof(bc_rt, consts), offsetof(bc_rt, link)))
             lean_internal_panic("the constants of `Lean.IR.BytecodeLoop` differ from `ir_bytecode.h`");
         m_link_op = lean_bc_link_op(box(0));
@@ -439,7 +454,7 @@ bool bc_eval_const(decl const & d, value & r) {
     if (!lean_bc_can_eval(b)) return false;
     u64 * s = bc_stack();
     u64 fp = s[0], top = fp + 8 * decl_max_var(d).get_small_value();
-    if ((top & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT) bc_stack_overflow();
+    if ((top & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
     flet<u64> frame(s[0], top); // calls overwrite their arguments at `top` only after they have read them
     r = value(lean_bc_eval_const(fp, top, b));
     return true;

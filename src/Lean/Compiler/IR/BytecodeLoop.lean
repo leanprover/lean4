@@ -448,10 +448,8 @@ variable {σ : Type} [Machine σ] {α : Type}
 
 /-! The constants that `src/library/ir_bytecode.h` shares, see `layoutMatches` -/
 
-/-- the size and the alignment of a value stack; its header is at `fp &&& ~~~(stackSize - 1)` -/
-public abbrev stackSize : UInt64 := 0x4000000
-/-- a frame that starts beyond this offset in its value stack overflows the stack -/
-public abbrev stackLimit : UInt64 := 0x3000000
+/-- a frame that starts in the last `stackHeadroom` bytes of its value stack overflows the stack -/
+public abbrev stackHeadroom : UInt64 := 0x1000000
 /-- the largest frame -/
 public abbrev maxFrame : UInt64 := 0x800000
 /-- the return record of a call is in the `record` bytes before the frame of the callee -/
@@ -466,11 +464,11 @@ public abbrev rtConstsOff : UInt64 := 8
 public abbrev rtLinkOff : UInt64 := 16
 
 /-- whether the constants of `src/library/ir_bytecode.h` are the ones above; a frame fits between
-`stackLimit` and the inaccessible last `guard` bytes of a value stack -/
+the start of the headroom and the inaccessible last `guard` bytes of a value stack -/
 @[export lean_bc_layout_matches]
-def layoutMatches (size limit guard rec rt consts link : UInt64) : Bool :=
-  size == stackSize && limit == stackLimit && rec == record && rt == rtSize &&
-    consts == rtConstsOff && link == rtLinkOff && maxFrame ≤ size - limit - guard
+def layoutMatches (headroom guard rec rt consts link : UInt64) : Bool :=
+  headroom == stackHeadroom && rec == record && rt == rtSize &&
+    consts == rtConstsOff && link == rtLinkOff && maxFrame ≤ headroom - guard
 
 /-! The machine of raw memory. A state holds the frame, the current instruction and constant pool,
 and the frame that the current entry from C started with; the memory is implicit. Every primitive
@@ -592,10 +590,16 @@ c_fn linkCall fp rt :=
     bc_link_call((void *)#2, (uint64_t *)#1); })"
 /-- a call from C, see `enterFromC` -/
 @[extern "lean_bc_enter"] opaque enter (fp ip kp : UInt64) : UInt64
-/-- throws a stack space exception if the offset `cfp &&& offMask` is greater than `limit` -/
-c_fn checkStack fp cfp offMask limit :=
-  "({ if (__builtin_expect((#2 & #3) > #4, 0)) { \
+/-- the size of a value stack minus 1; the stack is aligned to its size -/
+c_fn stackMask fp := "({ extern uint64_t bc_stack_mask; bc_stack_mask; })"
+/-- the header of the value stack of `fp` -/
+@[inline] def header (fp : UInt64) : UInt64 := fp &&& ~~~stackMask fp
+/-- throws a stack space exception if the offset `cfp &&& mask` is greater than `mask - headroom` -/
+c_fn checkStackAt fp cfp mask headroom :=
+  "({ if (__builtin_expect((#2 & #3) > #3 - #4, 0)) { \
     extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"
+/-- throws a stack space exception if a frame at `cfp` overflows the value stack -/
+@[inline] def checkStack (fp cfp : UInt64) : UInt64 := checkStackAt fp cfp (stackMask fp) stackHeadroom
 /-- throws a stack space exception if the native stack pointer is below `limit` -/
 c_fn checkNativeStack fp limit :=
   "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #2, 0)) { \
@@ -657,9 +661,6 @@ c_fn stringGetFast fp a0 a1 :=
 c_fn stringNextFast fp a0 a1 :=
   "(uint64_t)lean_string_utf8_next_fast((lean_object *)#2, (lean_object *)#3)"
 
-/-- the value stack header is at `fp &&& stackMask` -/
-abbrev stackMask : UInt64 := ~~~(stackSize - 1)
-
 structure Regs where
   fp : UInt64
   ip : UInt64
@@ -696,7 +697,7 @@ The fixed arguments of such a closure are `[index, env, opts, args...]`, see `bc
   if isScalar f then 0 else
     let ar := closureArity fp f
     let xs := closureArgs fp f
-    let h := fp &&& stackMask
+    let h := header fp
     if ar != closureNumFixed fp f + m || ar > 16 || closureFun fp f != cstub ar ||
         ld64 fp (xs + 8) != ld64 fp (h + 32) || ld64 fp (xs + 16) != ld64 fp (h + 40) then 0
     else rtOf (ld64 fp xs >>> 1)
@@ -708,7 +709,7 @@ closure is consumed as by `lean_apply_m`. -/
   let f := ld64 s.fp (s.fp + s.opnd 1)
   let rt := papplyRt s.fp f m.toNat.toUInt64
   let cfp := s.fp + s.opnd 2
-  let fp := checkStack s.fp cfp (stackSize - 1) stackLimit
+  let fp := checkStack s.fp cfp
   let xs := closureArgs fp f
   let n := closureNumFixed fp f - 3
   let fp := copyWords fp cfp (xs + 24) n
@@ -747,7 +748,7 @@ closure is consumed as by `lean_apply_m`. -/
   allocCtor s t m sz := s.withResult (Raw.allocCtor s.fp t m sz)
   releaseFields s o m := s.withFp (Raw.releaseFields s.fp o m)
   allocClosure s f ar m := s.withResult (Raw.allocClosure s.fp f ar m)
-  setCtx s o := s.withFp (Raw.setCtx s.fp o (s.fp &&& stackMask))
+  setCtx s o := s.withFp (Raw.setCtx s.fp o (header s.fp))
   boxFloat s v single :=
     s.withResult (if single then boxF32 s.fp v else boxF64 s.fp v)
   unboxFloat s o single := if single then unboxF32 s.fp o else unboxF64 s.fp o
@@ -758,7 +759,7 @@ closure is consumed as by `lean_apply_m`. -/
       | .a3 => apply3 s.fp f (x 0) (x 1) (x 2) | _ => apply4 s.fp f (x 0) (x 1) (x 2) (x 3)
   canApplyFast s m := papplyRt s.fp (ld64 s.fp (s.fp + s.opnd 1)) m.toNat.toUInt64 != 0
   applyFast := Regs.applyFast
-  sync s off := s.withFp (st64 s.fp (s.fp &&& stackMask) (s.fp + off))
+  sync s off := s.withFp (st64 s.fp (header s.fp) (s.fp + off))
   helper s f c := s.withResult (Raw.helper s.fp f c)
   ncall s f m w x :=
     let w := match w with
@@ -779,15 +780,15 @@ closure is consumed as by `lean_apply_m`. -/
       | .a12 => ncall12 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
         (x 11)
   isConstLoaded s i :=
-    let h := s.fp &&& stackMask
+    let h := header s.fp
     i < ld64 s.fp (h + 24) && ld64 s.fp (ld64 s.fp (h + 8) + 16 * i) != 0
-  loadedConst s i := ld64 s.fp (ld64 s.fp ((s.fp &&& stackMask) + 8) + 16 * i + 8)
+  loadedConst s i := ld64 s.fp (ld64 s.fp ((header s.fp) + 8) + 16 * i + 8)
   callFn s fn off :=
     let rt := rtOf fn
     s.withResult (enter (s.fp + off) (rtCode rt) (rtConsts rt))
   pushCall s fn off n :=
     let cfp := s.fp + off
-    let fp := checkStack s.fp cfp (stackSize - 1) stackLimit
+    let fp := checkStack s.fp cfp
     s.call fp cfp (rtOf fn) n
   tailCall s fn := s.enter s.fp (rtOf fn)
   isBase s := s.fp == s.base
@@ -862,8 +863,8 @@ partial def run (fp ip kp base : UInt64) : UInt64 :=
 /-- a call from C: checks both stacks, then runs the bytecode with `base = fp` -/
 @[export lean_bc_enter]
 def enterFromC (fp ip kp : UInt64) : UInt64 :=
-  let fp := checkStack fp fp (stackSize - 1) stackLimit
-  let fp := checkNativeStack fp (ld64 fp ((fp &&& stackMask) + 16))
+  let fp := checkStack fp fp
+  let fp := checkNativeStack fp (ld64 fp ((header fp) + 16))
   run fp ip kp fp
 
 end Raw

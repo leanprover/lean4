@@ -35,3 +35,16 @@ run_meta do
   let proj := mkProj ``Prod 0 (mkApp4 (mkConst ``Prod.mk [1, 1]) nat nat s zero)
   if ← noCoreReduction proj then throwError "accepted a projection"
   unless ← isExprDefEqAuxImpl proj s do throwError "failed to reduce a projection"
+
+run_meta do
+  let nat := mkConst ``Nat
+  let x := mkApp (mkConst ``Nat.succ) (mkNatLit 3)
+  let pair := mkApp4 (mkConst ``Prod.mk [1, 1]) nat nat x (mkNatLit 1)
+  let p := mkProj ``Prod 0 pair
+  let redex := mkApp (mkLambda `n .default nat (mkBVar 0)) x
+  discard <| whnfCore x
+  unless ← noCoreReduction x do throwError "expected cached head"
+  for y in [p, redex] do
+    let (a, b) ← whnfCoreAtDefEq x y true false
+    let (c, d) ← whnfCoreAtDefEq y x false true
+    unless a == x && b == x && c == x && d == x do throwError "one-sided reduction"

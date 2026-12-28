@@ -2543,14 +2543,16 @@ private def cacheResult (kind : DefEqCacheKind) (key : DefEqCacheKey) (result : 
     modifyDefEqTransientCache fun c => c.insert key result
 
 /--
-Apply `whnfCore` to both sides of a definitional equality constraint.
+Apply `whnfCore` to the sides of a definitional equality constraint that can still reduce.
 With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency at
 `.instances` when reducing the structure in a projection. Sharing the configuration
 avoids computing its cache key twice.
 -/
-private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
+private def whnfCoreAtDefEq (t s : Expr) (skipT skipS : Bool) : MetaM (Expr × Expr) := do
   let reduce (_ : Unit) : MetaM (Expr × Expr) := do
-    return (← whnfCore t, ← whnfCore s)
+    let t ← if skipT then pure t else whnfCore t
+    let s ← if skipS then pure s else whnfCore s
+    return (t, s)
   if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then
     withConfig (fun ctx => { ctx with proj := .yesWithDeltaI }) <| reduce ()
   else
@@ -2622,9 +2624,11 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       and it only created performance issues when handling TC unification problems.
     -/
     -- These head checks also cover the second pass if instantiation leaves both terms unchanged.
-    coreDone := (← noCoreReduction t) && (← noCoreReduction s)
+    let skipT ← noCoreReduction t
+    let skipS ← noCoreReduction s
+    coreDone := skipT && skipS
     unless coreDone do
-      let (t', s') ← whnfCoreAtDefEq t s
+      let (t', s') ← whnfCoreAtDefEq t s skipT skipS
       if t != t' || s != s' then
         return ← isExprDefEqAuxImpl t' s'
   /-

@@ -1843,3 +1843,54 @@ Interpreted `ST.Prim.Ref.get` now uses the runtime helper that retains the value
 In a separate 48-module run with the interpreter changes through `9232ee19dd`, 7,879 sampled decoded instructions still invoked the general expression evaluator. I saw 4,636 constructor expressions, 2,716 scalar projections and 265 machine-word projections. The next trials separate constructors with no object fields from direct field reads.
 
 I also started a separate profile-guided stage 2 build on the same source as `c5b96d2e94`. The training set adds 48 smaller Lean modules with many theorems, without using Mathlib. The new files have weight four and the previous 37 files have weight one. Only a fresh Mathlib build will count toward the target.
+
+### Decoding constructors and scalar reads · `ea9ab512dc`, `e12d6182e6`
+
+The five interpreter changes through `9232ee19dd` reduced ordinary stage 2 counts on 96 modules from 409,326,435,939 and 409,350,196,226 to 405,717,297,047 and 405,769,806,440. On 384 modules, 1,493,462,709,500 fell to **1,478,358,130,396** (−1.01%). All 108 checks passed.
+
+The next two changes target the most common operations in the remaining general evaluator. They ran on different controls, so their counts cannot be added directly.
+
+| Change | Control on 384 modules | Trial on 384 modules | Reduction | Checks passed |
+| --- | ---: | ---: | ---: | ---: |
+| Decode constructors with zero object fields, including scalar-only layouts | 1,495,505,236,868 | 1,493,020,030,607 | 0.166% | 187 |
+| Decode common scalar field reads | 1,503,979,628,944 | 1,502,717,687,612 | 0.084% | 186 |
+
+The first comparison held the single-argument jump fixed. The second held a separate weak-head reduction experiment fixed. All C and IDE files matched on both sample sizes for all three comparisons.
+
+### One-sided core reduction · `66cc2bc230`
+
+If only one side of a definitional equality may reduce, call `whnfCore` on that side alone. The other side has already passed the same head check that allows skipping both reductions. A test exercises projections and beta redexes in both orders against a cached constant-headed application.
+
+All 390 checks passed. Compared with `c5b96d2e94`, the 96-module counts fell to 409,153,505,953 and 409,010,304,451. The larger count fell from 1,493,462,709,500 to **1,492,408,637,495** (−0.071%). All sampled outputs matched. A separate attempt to extend the initial application equality shortcut to constants passed 390 checks but raised the smaller counts to 409,393,173,612 and 409,423,470,137.
+
+### Scalar copies across a release · `40062b82cf`
+
+The emitter can save a contiguous range of at least three scalar projections before releasing the parent. It copies these bytes to a new constructor only if the field variables, order, widths and types match. The source and destination can have different numbers of object fields. On x86-64, a four-field read in `isExprDefEqAuxImpl` went from four loads to two. I found 55 snapshots and 34 copies using 31 of them in the Lean sources.
+
+| Modules | Through `9232ee19dd` | With scalar snapshots |
+| --- | ---: | ---: |
+| 96, first run | 405,717,297,047 | 405,611,414,207 |
+| 96, second run | 405,769,806,440 | 405,518,609,347 |
+| 384 | 1,478,358,130,396 | 1,478,340,226,959 |
+| Next 512 | 2,103,941,045,114 | 2,103,733,092,517 |
+
+The first larger sample saved only 0.0012%, so I ran another 512 modules disjoint from those 384. They saved 0.0099%. All sampled C and IDE outputs matched. All 191 isolated tests passed. These small changes may be hard to distinguish in a full build.
+
+### Application metadata on AVX-512VL · `084c3a9193`
+
+Two ternary bit selections combine depth, flags and loose variable range on x86-64 with AVX-512VL. This removes one instruction from the previous vector sequence. The portable and SSE4.1 paths remain available. With native CPU flags for C++ and the generated C unchanged, 409,364,980,787 and 409,264,336,661 became 409,271,634,069 and 409,298,124,899. The larger sample fell from 1,493,283,101,411 to **1,492,861,739,476** (−0.028%). All 58 tests passed and the C and IDE outputs matched.
+
+### Array reference count experiments
+
+I tried replacing the loop over the remaining zero to seven heap pointers after vector compression with a switch. Tests scatter all possible counts through a 32-slot array. The small samples favored the change, but the larger sample reversed both results. C and IDE outputs matched in both cases. I retained the loops.
+
+| Operation | Control on 384 modules | Switch on 384 modules | Checks passed |
+| --- | ---: | ---: | ---: |
+| Increment when copying | 1,502,717,687,612 | 1,503,068,551,305 | 58 |
+| Decrement when deleting | 1,493,020,030,607 | 1,493,353,581,064 | 59 |
+
+### Inline expression comparison · `5bfb20f073`
+
+The generated C for `Expr.eqv` and `Expr.equal` now handles pointer equality and unequal cached hashes inline. Equal hashes on distinct objects still call the structural comparisons, with their original rules for binder names and annotations. The old C entry points and the budgeted functions remain available.
+
+All 393 checks passed. The 96-module counts fell from 409,326,435,939 and 409,350,196,226 to 408,824,335,078 and 408,828,465,735. The 384-module count fell from 1,493,462,709,500 to **1,491,364,073,236** (−0.141%). All IDE files matched. The only C differences were the names of the called functions in two and five modules respectively.

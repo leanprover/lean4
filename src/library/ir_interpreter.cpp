@@ -431,7 +431,7 @@ enum class prim_kind : uint8_t {
     nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
     string_dec_eq, string_utf8_byte_size, string_decode, string_next, uint32_dec_eq,
     array_fget, array_fget_borrowed, array_get, array_get_borrowed,
-    name_eq, string_memcmp, uint8_dec_eq, ptr_addr
+    name_eq, string_memcmp, uint8_dec_eq, ptr_addr, ref_get
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -508,6 +508,9 @@ static prim_kind find_prim(name const & fn) {
             return prim_kind::string_next;
         if (part(fn, "beq") && part(p, "Name") && part(q, "Lean") && q.is_atomic())
             return prim_kind::name_eq;
+        if (part(fn, "get") && part(p, "Ref") && part(q, "Prim") &&
+            part(q.get_prefix(), "ST") && q.get_prefix().is_atomic())
+            return prim_kind::ref_get;
         if (part(fn, "memcmpStr") && part(p, "Internal") && part(q, "Pattern") &&
             part(q.get_prefix(), "Slice") && part(q.get_prefix().get_prefix(), "String") &&
             q.get_prefix().get_prefix().is_atomic())
@@ -611,7 +614,7 @@ class interpreter {
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
     F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(ptr_addr) F(nat_add) F(nat_sub) F(nat_dec_eq) \
-    F(nat_dec_lt) F(nat_dec_le) F(name_eq) F(string_eq) F(string_size) F(uint8_dec_eq) F(uint32_dec_eq) \
+    F(nat_dec_lt) F(nat_dec_le) F(name_eq) F(string_eq) F(string_size) F(uint8_dec_eq) F(uint32_dec_eq) F(ref_get) \
     F(string_decode) F(string_next) F(uint64_xor) F(uint64_shift_right) \
     F(uint64_dec_lt) F(uint64_dec_le) F(uint64_dec_eq) F(uint64_to_usize)
     enum class op : uint8_t {
@@ -1298,6 +1301,11 @@ private:
             ins.kind = ins.a == UINT32_MAX ? op::call : op::uint64_to_usize;
             return;
         }
+        if (prim == prim_kind::ref_get) {
+            ins.a = arg_is_irrelevant(args[2]) ? UINT32_MAX : arg_var_id(args[2]).get_small_value() - 1;
+            ins.kind = ins.a == UINT32_MAX ? op::call : op::ref_get;
+            return;
+        }
         if (prim == prim_kind::usize_of_nat || prim == prim_kind::usize_to_nat) {
             if (ins.a == UINT32_MAX) ins.kind = op::call;
             else ins.kind = prim == prim_kind::usize_of_nat ? op::usize_of_nat : op::usize_to_nat;
@@ -1563,6 +1571,7 @@ private:
             LEAN_IR_CASE(array_fget_borrowed) r[i.dst] = lean_array_fget_borrowed(r[i.a].m_obj, r[i.b].m_obj); continue;
             LEAN_IR_CASE(array_uget) r[i.dst] = lean_array_uget(r[i.a].m_obj, r[i.b].m_num); continue;
             LEAN_IR_CASE(array_uget_borrowed) r[i.dst] = lean_array_uget_borrowed(r[i.a].m_obj, r[i.b].m_num); continue;
+            LEAN_IR_CASE(ref_get) r[i.dst] = lean_st_ref_get_inline(r[i.a].m_obj); continue;
             LEAN_IR_CASE(array_size) r[i.dst] = lean_array_get_size(r[i.b].m_obj); continue;
             LEAN_IR_CASE(ptr_addr) r[i.dst] = lean_ptr_addr(r[i.b].m_obj); continue;
             LEAN_IR_CASE(array_usize) r[i.dst] = lean_array_size(r[i.b].m_obj); continue;
@@ -1970,6 +1979,7 @@ private:
         case prim_kind::array_uset: return lean_array_uset(obj(1), n(2), obj(3));
         case prim_kind::ptr_addr: return lean_ptr_addr(obj(1));
         case prim_kind::array_usize: return lean_array_size(obj(1));
+        case prim_kind::ref_get: return lean_st_ref_get_inline(obj(2));
         case prim_kind::array_size: return lean_array_get_size(obj(1));
         case prim_kind::array_ensure_exclusive:
             return lean_ensure_exclusive_array(obj(1));

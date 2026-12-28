@@ -49,6 +49,35 @@ static int check(unsigned mode, bool expand) {
     return 0;
 }
 
+static int check_tags(unsigned mask, bool shared) {
+    lean_object *v = lean_alloc_ctor(1, 0, 0);
+    lean_object *a = lean_alloc_array(32, 32);
+    unsigned count = 0;
+    for (unsigned i = 0; i < 32; i++) {
+        if ((mask >> i) & 1) {
+            lean_inc_ref(v);
+            count++;
+            lean_array_set_core(a, i, v);
+        } else {
+            lean_array_set_core(a, i, lean_box(i));
+        }
+    }
+    if (shared) lean_mark_mt(a);
+    lean_inc_ref(a);
+    lean_object *b = lean_copy_expand_array(a, shared);
+    CHECK(a != b && lean_is_exclusive(b));
+    CHECK(lean_array_capacity(b) == (shared ? 66 : 32));
+    for (unsigned i = 0; i < 32; i++)
+        CHECK(lean_array_cptr(b)[i] == lean_array_cptr(a)[i]);
+    int expected = 1 + 2 * (int)count;
+    CHECK(lean_internal_get_rc(v) == (shared && count ? -expected : expected));
+    lean_dec(b);
+    lean_dec(a);
+    CHECK(lean_internal_get_rc(v) == (shared && count ? -1 : 1));
+    lean_dec(v);
+    return 0;
+}
+
 static int check_marking(unsigned mode, unsigned n) {
     lean_object *v = lean_alloc_ctor(0, 0, 0);
     lean_object *a = lean_alloc_ctor(5, n, 8);
@@ -84,6 +113,17 @@ static int check_marking(unsigned mode, unsigned n) {
 int main(void) {
     lean_initialize_runtime_module();
     CHECK(check_exclusive() == 0);
+    for (unsigned i = 0; i < 256; ++i) {
+        unsigned mask = i | (i << 8) | (i << 16) | (i << 24);
+        CHECK(check_tags(mask, false) == 0);
+        CHECK(check_tags(mask, true) == 0);
+        if (i < 32) CHECK(check_tags(1u << i, i % 2) == 0);
+    }
+    for (unsigned i = 0; i < 32; i++) {
+        unsigned mask = (1u << i) - 1;
+        CHECK(check_tags(mask, i % 2) == 0);
+        CHECK(check_tags(~mask, i % 2) == 0);
+    }
     for (unsigned mode = 0; mode < 3; mode++)
         for (unsigned n = 1; n <= 8; n++) CHECK(check_marking(mode, n) == 0);
     for (unsigned mode = 0; mode < 4; mode++) {

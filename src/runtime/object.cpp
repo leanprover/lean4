@@ -4,6 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 Author: Leonardo de Moura
 */
+#if defined(__x86_64__) && (defined(__clang__) || defined(__GNUC__)) && !defined(_MSC_VER)
+#include <immintrin.h>
+#define LEAN_ARRAY_AVX512
+#endif
 #include <atomic>
 #include <bit>
 #include <cstdint>
@@ -2685,6 +2689,42 @@ extern "C" LEAN_EXPORT object * lean_mk_array(obj_arg n, obj_arg v) {
     return r;
 }
 
+#ifdef LEAN_ARRAY_AVX512
+static inline bool has_array_avx512() {
+#if defined(__AVX512F__) && defined(__POPCNT__)
+    return true;
+#else
+    return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("popcnt");
+#endif
+}
+
+// Keep pointers in slot order, including every occurrence of an aliased value.
+__attribute__((target("avx512f,popcnt")))
+static inline void copy_array_32(object ** dest, object ** src) {
+    object * heap[32];
+    unsigned count = 0;
+    for (unsigned i = 0; i < 32; i += 8) {
+        auto block = _mm512_loadu_si512(src + i);
+        _mm512_storeu_si512(dest + i, block);
+        auto mask = _mm512_testn_epi64_mask(block, _mm512_set1_epi64(1));
+        _mm512_mask_compressstoreu_epi64(heap + count, mask, block);
+        count += std::popcount(static_cast<unsigned>(mask));
+    }
+    unsigned i = 0;
+    for (; i + 8 <= count; i += 8) {
+        lean_inc_ref(heap[i + 0]);
+        lean_inc_ref(heap[i + 1]);
+        lean_inc_ref(heap[i + 2]);
+        lean_inc_ref(heap[i + 3]);
+        lean_inc_ref(heap[i + 4]);
+        lean_inc_ref(heap[i + 5]);
+        lean_inc_ref(heap[i + 6]);
+        lean_inc_ref(heap[i + 7]);
+    }
+    for (; i < count; ++i) lean_inc_ref(heap[i]);
+}
+#endif
+
 extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     size_t sz      = lean_array_size(a);
     size_t cap     = lean_array_capacity(a);
@@ -2710,6 +2750,11 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
             lean_inc(v);
         };
         // Cover the 32-slot nodes of persistent hash maps without a remainder loop.
+#ifdef LEAN_ARRAY_AVX512
+        if (sz == 32 && has_array_avx512()) {
+            copy_array_32(dest, it);
+        } else
+#endif
         if (sz % 8 == 0) {
             for (size_t i = 0; i < sz; i += 8) {
                 copy(i);

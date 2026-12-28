@@ -260,6 +260,51 @@ where
     guard changed
     return code.updateCont! (cmp.updateCont! (branches.updateAlts! alts))
 
+/--
+A projected field remains alive while a guard reads the parent and compares sizes. Delay
+the increment until a branch needs ownership. Only cross borrowed natural operations and
+the matching release of their product, never a release of the parent or a uniqueness test.
+-/
+partial def sinkProjInc? (d : LetDecl .impure) (k : Code .impure) : Option (Code .impure) := do
+  let .oproj .. := d.value | none
+  let .inc x 1 check false rest := k | none
+  guard (x == d.fvarId)
+  sink x check none rest 16
+where
+  sink (x : FVarId) (check : Bool) (product : Option FVarId) (code : Code .impure)
+      (fuel : Nat) : Option (Code .impure) := do
+    let n + 1 := fuel | none
+    match code with
+    | .dec y 1 c false _ k =>
+      if y == x && check == c then return k
+      guard (product == some y)
+      return code.updateCont! (← sink x check none k n)
+    | .inc y _ _ _ k =>
+      guard (x != y)
+      return code.updateCont! (← sink x check product k n)
+    | .let d k =>
+      let product ← match d.value with
+        | .oproj .. | .sproj .. | .uproj .. | .lit .. => some product
+        | .fap ``Nat.mul _ => some (some d.fvarId)
+        | .fap f _ => do
+          guard (f == ``Nat.decLt || f == ``Nat.decLe || f == ``Nat.decEq)
+          some product
+        | _ => none
+      return code.updateCont! (← sink x check product k n)
+    | .cases cs =>
+      guard (cs.alts.size == 2)
+      let mut changed := false
+      let mut alts := #[]
+      for alt in cs.alts do
+        if let some k := sink x check product alt.getCode n then
+          changed := true
+          alts := alts.push (alt.updateCode k)
+        else
+          alts := alts.push (alt.updateCode (.inc x 1 check false alt.getCode))
+      guard changed
+      return code.updateAlts! alts
+    | _ => none
+
 /-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
   go code |>.run' {}
@@ -289,6 +334,7 @@ where
       let k := (borrowProjectionChain? decl k).getD k
       let k ← go k
       let k := (borrowSizeGuard? decl k).getD k
+      let k := (sinkProjInc? decl k).getD k
       /- Coalescing the continuation can remove intervening RC instructions and expose a
          matching write. The replacement reuses the already processed tail of `k`. -/
       if let some exchange := coalesceArrayExchange? decl k then

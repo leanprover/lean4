@@ -8,7 +8,7 @@ Authors: Leonardo de Moura
 
 **35,120,451,267,431 user-space instructions** for a clean Mathlib build at `05d5ad3e1a`, down 26.64% from the original 47.87T measurement. Going below 30T needs another **5,120,451,267,432 instructions** (14.58%). The earlier 35T stretch goal needs a further 0.34%.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **40.86T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **40.86T**. A later ordinary build at `25999eb89c` used **39.60T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -21,6 +21,7 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `8ea4144d29` | 41,732,830,509,323 | 51,440,009,506,540 |
 | Combined compiler, ordinary release `11151cc92e` | 41,376,409,065,431 | 52,156,382,125,691 |
 | Combined compiler, ordinary release `05d5ad3e1a` | 40,863,353,757,855 | 49,857,276,229,812 |
+| Combined compiler, ordinary release `25999eb89c` | 39,599,816,439,477 | 52,223,731,527,817 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -32,7 +33,9 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | With remapping and a ThinLTO import limit of 300 at `11151cc92e` | 35,676,250,689,614 | 46,068,011,151,568 |
 | With remapping and a ThinLTO import limit of 1,000 at `05d5ad3e1a` | **35,120,451,267,431** | **44,171,108,832,862** |
 
-At `05d5ad3e1a` the ordinary release saved **7,046,176,753,661 instructions (14.71%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,742,902,490,424 (14.05%)**. Both clean builds completed without warnings or errors.
+At `25999eb89c` the ordinary release saved **8,309,714,072,039 instructions (17.34%)** against the stock stage 2 compiler.
+
+At `05d5ad3e1a` the ordinary release saved **7,046,176,753,661 instructions (14.71%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,742,902,490,424 (14.05%)**. Both clean builds completed without warnings or errors. All 5,456 tests passed with the tuned compiler.
 
 At `11151cc92e` the ordinary release saved **6,533,121,446,085 instructions (13.64%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,700,158,375,817 (13.78%)**. The clean build completed without warnings or errors. All 5,447 tests passed with the tuned compiler.
 
@@ -885,3 +888,22 @@ All 18,477 jobs completed. The expected compiler built all 8,797 Mathlib modules
 ### Next combined build at `25999eb89c`
 
 The stage 1 compiler passed 729 selected tests. Its ordinary and profile-guided stage 2 builds include the changes through tagged machine words. The vector, swap and worklist comparison experiments are separate.
+
+### Clean ordinary build at `25999eb89c`
+
+The new stage 2 release used **39,599,816,439,477** user instructions, down 1,263,537,318,378 (3.09%) from the ordinary release at `05d5ad3e1a`. The total including the kernel rose to 52,223,731,527,817. The two 96-module replays used 457,781,752,208 and 457,689,601,018 instructions. On 384 modules the control for the next set of experiments is 1,669,513,616,725.
+
+All 18,477 jobs completed with no warnings or errors. I verified the compiler path and revision, all 8,797 Mathlib modules and 430 dependencies. Every Mathlib `.ilean` file matched the previous ordinary release. The `.ir` and `.ir.sig` files embed the compiler revision in their first 80 bytes. Across all 8,797 modules every byte following the header matched in both file types. The only changes to generated C were 52 calls in 15 files that now use `lean_string_memcmp_inline`.
+
+### Compare a scalar constructor directly · `2a569e43e1`
+
+When one side of a two-way match is a scalar constructor, its complete representation is known. The emitter can compare the value against `lean_box(tag)` without loading the tag of a possible heap object. This also works for a match with several other constructors sharing the fallback. The change replaced 1,724 tag reads in 477 generated C files, including 33 in `Lean/ConstTrie.c`. All 729 selected tests passed.
+
+The ordinary stage 2 counts fell to 456,079,102,534 and 456,035,297,705 on 96 modules and 1,662,777,700,702 on 384 (−0.403%). Every `.ilean` matched. The only changes in those 384 C files were 14 replacements of tag tests across nine modules.
+
+### Other stage 2 trials
+
+* I extended the array ownership analysis to handle skipped swaps and recursive calls. An entry flag used 473,479,823,317 and 473,279,407,853 instructions. A separate exclusive worker used 474,320,945,357 and 474,427,953,532. Both exceeded the 472,634,562,732 and 472,855,885,511 control at `05d5ad3e1a`. The two versions passed 704 and 725 tests respectively. I left both out.
+* Inlining `Array.contains` removed 30 calls to the generic function but added 18 closure allocations in generated C. The counts rose to 458,180,454,808 and 458,094,867,565. Of 737 tests, 736 passed and one expected a different compiler trace for the membership loop. I discarded this trial.
+* Inlining `EnvExtension.modifyStateImpl` passed all 123 selected tests. The two measurements straddled the control at 457,876,134,358 and 457,489,243,839. There was no clear benefit.
+* Compressing the pointer slots of a 32-element array with AVX-512 before decrementing them passed 57 tests. The 96-module measurements of 479,065,962,605 and 479,145,394,811 looked promising. On 384 modules the count rose slightly from 1,743,255,747,894 to 1,743,864,296,413. I kept the current deletion loop.

@@ -9,6 +9,7 @@ prelude
 public import Lean.Compiler.LCNF.CompilerM
 import Lean.Compiler.LCNF.EmitUtil
 import Lean.Compiler.LCNF.ExclusiveArray
+import Lean.Compiler.LCNF.BorrowedFields
 import Lean.Compiler.NameMangling
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.ExportAttr
@@ -121,6 +122,7 @@ structure Context where
   -/
   currParams : Array (Param .impure) := #[]
   exclusiveWrites : ExclusiveArrayWrites := {}
+  borrowedFields : FVarIdMap (Nat × Nat) := {}
   /-- Local functions with a private entry point returning NULL or an owned payload. -/
   nullableFns : NameSet := {}
   /-- Local functions whose only normal return is a fresh success constructor. -/
@@ -1181,10 +1183,18 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
       emitLetDecl decl
       emitBasicBlock k
   | .inc fvarId n check persistent k =>
-    unless persistent do emitInc fvarId n check
-    emitBasicBlock k
+    if let some (x, objs, mask, rest) ← borrowedFields? (← getCurrParams) code then
+      withReader (fun ctx => { ctx with borrowedFields := ctx.borrowedFields.insert x (objs, mask) }) do
+        emitBasicBlock rest
+    else
+      unless persistent do emitInc fvarId n check
+      emitBasicBlock k
   | .dec fvarId n check persistent objs? k =>
-    unless persistent do emitDec fvarId n check objs?
+    if let some (objs, mask) := (← read).borrowedFields.get? fvarId then
+      emitCApp3 "lean_dec_ref_borrowed_fields" fvarId objs mask
+      emitLn ";"
+    else
+      unless persistent do emitDec fvarId n check objs?
     emitBasicBlock k
   | .del fvarId k =>
     emitDel fvarId

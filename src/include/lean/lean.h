@@ -988,6 +988,21 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
     }
 }
 
+/* The caller holds a separate reference to each marked slot through this
+   release. Only a retained temporary needs to take ownership of those slots. */
+static inline void lean_dec_ref_borrowed_fields(lean_object * o, unsigned objs, unsigned mask) {
+    assert(objs == lean_ctor_num_objs(o) && objs <= 8);
+    if (LEAN_LIKELY(lean_is_exclusive(o))) {
+        for (unsigned i = 0; i < objs; ++i)
+            if (!(mask & (1u << i))) lean_dec(lean_ctor_get(o, i));
+        lean_free_ctor(o);
+    } else {
+        for (unsigned i = 0; i < objs; ++i)
+            if (mask & (1u << i)) lean_inc(lean_ctor_get(o, i));
+        lean_dec_ref(o);
+    }
+}
+
 static inline void lean_ctor_set(b_lean_obj_arg o, unsigned i, lean_obj_arg v) {
     assert(i < lean_ctor_num_objs(o));
     lean_ctor_obj_cptr(o)[i] = v;

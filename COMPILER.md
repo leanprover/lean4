@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**35,120,451,267,431 user-space instructions** for a clean Mathlib build at `05d5ad3e1a`, down 26.64% from the original 47.87T measurement. Going below 30T needs another **5,120,451,267,432 instructions** (14.58%). The earlier 35T stretch goal needs a further 0.34%.
+**34,050,119,278,107 user-space instructions** for a clean Mathlib build at `25999eb89c`, down 28.87% from the original 47.87T measurement. This crosses 35T. Going below 30T needs another **4,050,119,278,108 instructions** (11.89%).
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **40.86T**. A later ordinary build at `25999eb89c` used **39.60T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **39.60T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -31,9 +31,10 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | With remapping and a ThinLTO import limit of 300 | 36,037,573,324,644 | 45,745,154,124,139 |
 | With remapping and a ThinLTO import limit of 1,000 | 36,000,279,940,185 | 47,252,871,769,671 |
 | With remapping and a ThinLTO import limit of 300 at `11151cc92e` | 35,676,250,689,614 | 46,068,011,151,568 |
-| With remapping and a ThinLTO import limit of 1,000 at `05d5ad3e1a` | **35,120,451,267,431** | **44,171,108,832,862** |
+| With remapping and a ThinLTO import limit of 1,000 at `05d5ad3e1a` | 35,120,451,267,431 | 44,171,108,832,862 |
+| With remapping and a ThinLTO import limit of 1,000 at `25999eb89c` | **34,050,119,278,107** | **43,491,216,819,890** |
 
-At `25999eb89c` the ordinary release saved **8,309,714,072,039 instructions (17.34%)** against the stock stage 2 compiler.
+At `25999eb89c` the ordinary release saved **8,309,714,072,039 instructions (17.34%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,549,697,161,370 (14.01%)**.
 
 At `05d5ad3e1a` the ordinary release saved **7,046,176,753,661 instructions (14.71%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,742,902,490,424 (14.05%)**. Both clean builds completed without warnings or errors. All 5,456 tests passed with the tuned compiler.
 
@@ -951,3 +952,43 @@ With native CPU flags on C++, the assembly version instead used 463,922,774,945 
 
 * I specialized natural-number ordering for inputs known to be small, including comparisons with zero and one. Clang eliminated the calls to the big-number routine in the C probe, but on the ordinary release at `25999eb89c` the 96-module counts rose to 458,383,503,294 and 458,199,866,996. All 178 selected tests passed.
 * Reducing the initial linear search in the expression replacement cache from eight slots to four raised the 96-module counts to 464,421,128,265 and 464,361,557,275 on the native C++ control used for application metadata. All 132 tests passed. The earlier spill to the heap did not pay for the shorter search.
+
+### Clean tuned stage 2 build at `25999eb89c`
+
+Training remapped 48,682 local functions. The 96-module sample took 393,095,121,194 and 393,207,679,011 instructions. The full build used **34,050,119,278,107** user instructions, saving **1,070,331,989,324** over the preceding tuned build. The 18,477 jobs completed without warnings or errors. The expected compiler built all 8,797 Mathlib modules and 430 dependencies exactly once. All Mathlib Lake hashes for C, IDE data, IR and IR signatures matched the ordinary release at this revision.
+
+Of 254,658 sampled user instructions, 8.74% were in the deletion worklist, 3.78% in the decoded interpreter loop, 2.48% in definitional equality, 1.95% in the slow reference release, 1.92% in array copying and 1.90% in application construction. Sorting children during duplicate checking accounted for 1.36%.
+
+All **5,462 tests passed**, including verification, on the tuned compiler. Two further linker experiments used the `8ea4144d29` compiler trained with local function paths remapped. Lowering the inline threshold to 70 used 417,487,064,506 and 417,682,809,136 instructions. Raising the import limit from 1,000 to 3,000 instead used 417,577,825,053 and 417,503,045,344. The corresponding 1,000 limit with default inlining used 417,500,228,314 and 417,377,191,967. I kept those defaults.
+
+### Defer field ownership for borrowed temporaries · `4316ef7597`
+
+Consider a function that constructs a temporary reader context from two fields of a borrowed context and an updated depth. Its caller holds a reference to the original throughout. If the temporary is passed only as a borrowed argument and released on every path, it need not acquire the two fields on construction. When its last local reference is dropped there are two cases.
+
+* If the temporary is exclusive, release just the fields it owns and free the constructor.
+* Otherwise a callee may have kept a reference to the temporary. Acquire a reference to each deferred field before dropping the temporary, including when the callee has shared it across threads.
+
+The C emitter checks this on impure LCNF after RC insertion. It accepts direct arguments and immediate projections of borrowed parameters, with distinct incremented slots and a bounded scan to an explicit release. It rules out a return, field transfer, reset, aliasing increment or jump before the drop. The runtime test checks exclusive, retained and shared objects. All 734 selected tests passed.
+
+Against `2a569e43e1`, the generated Lean C used 1,149 deferred releases in 386 files and contained 1,154 fewer `lean_inc_ref` and 1,894 fewer `lean_inc` calls. The two 96-module counts were 455,522,926,420 and 455,435,208,135. On 384 modules the count fell from 1,662,777,700,702 to 1,659,315,712,159 (−0.208%). All 384 IDE outputs matched and seven C files changed.
+
+### Interpreter dispatch and storage
+
+I tested each variant on a separate ordinary stage 2 compiler. Each row compares the same library and flags before and after replacing just the interpreter. All C and IDE files matched on the 384-module runs for the three retained changes.
+
+| Change | 96 modules | Second run | Control on 384 | Trial on 384 | Tests passed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bound decoded opcode · `80d6688755` | 456,561,227,688 | 456,474,648,780 | 1,666,887,965,028 | 1,662,412,112,711 | 94 |
+| Reuse frame base · `ee08e6575e` | 456,973,002,643 | 456,786,254,340 | 1,667,858,285,669 | 1,664,207,387,463 | 95 |
+| Share constant and callee storage · `60bb9072de` | 457,421,090,614 | 457,431,845,986 | 1,667,481,187,248 | 1,666,967,009,010 | 94 |
+| Use pointers as jump targets, rejected | 457,286,829,808 | 457,280,952,650 | 1,666,184,788,601 | 1,666,636,152,804 | 94 |
+
+The decoder constructs every opcode, so the dispatch range check can become a debug assertion. The loop now reuses its base until a callout could grow the stack. This includes decrements and array writes that may run finalizers. Calls with no arguments load a constant. Only calls with arguments use the callee pointer, so the two cases can occupy the same word. This reduces an instruction on x86-64 from 40 to 32 bytes. The drop in executed instructions from that last change was just 0.031%.
+
+### Borrow names in reducibility queries · `b5f47b11f3`
+
+The lookup can borrow the declaration name through local overrides, module resolution and binary search in imported entries. Both 96-module replays (457,596,589,078 and 457,624,921,224) were slightly below the ordinary release at `25999eb89c`. The 384-module count fell from 1,669,513,616,725 to 1,667,691,313,647 (−0.109%). All C and IDE files matched and 151 tests passed.
+
+### Interpreter warmup
+
+Decoding on invocation two instead of five raised the 96-module counts to 458,516,520,587 and 458,403,013,706 on a control at 457,876,134,358 and 457,489,243,839. Waiting until invocation 32 also regressed to 458,771,321,823 and 458,740,145,566. Both passed all 95 selected tests. On a separate control (458,180,454,808 and 458,094,867,565), waiting until invocation 12 reduced the counts to 457,687,459,170 and 457,691,034,613. It passed 96 tests but the 384-module result rose from 1,667,858,285,669 to 1,668,370,256,936. I kept the threshold at five.

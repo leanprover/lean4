@@ -11,6 +11,7 @@ public import Init.System.IO
 public import Lean.Data.LBool
 public import Lean.Level
 import Init.Omega
+import Init.Meta.Defs
 
 public section
 
@@ -1279,8 +1280,17 @@ private def getAppArgsAux (cap : @& Nat) : (@& Expr) → Array Expr
   | app f a => (getAppArgsAux cap f).push a
   | _       => .emptyWithCapacity cap
 
+@[extern "lean_expr_collect_app_args"]
+private def collectAppArgs (e : @& Expr) : Array Expr :=
+  getAppArgsAux e.getAppNumArgs e
+
+@[inline] private def getAppArgsImpl (e : Expr) : Array Expr :=
+  if !e.isApp then #[]
+  else if Internal.isStage0 () then getAppArgsAux e.getAppNumArgs e
+  else collectAppArgs e
+
 /-- Given `f a₁ a₂ ... aₙ`, returns `#[a₁, ..., aₙ]` -/
-@[inline] def getAppArgs (e : Expr) : Array Expr :=
+@[inline, implemented_by getAppArgsImpl] def getAppArgs (e : Expr) : Array Expr :=
   if e.isApp then getAppArgsAux e.getAppNumArgs e else #[]
 
 private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr

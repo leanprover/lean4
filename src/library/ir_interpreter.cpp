@@ -431,7 +431,7 @@ enum class prim_kind : uint8_t {
     nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
     string_dec_eq, string_utf8_byte_size, string_decode, string_next, uint32_dec_eq,
     array_fget, array_fget_borrowed, array_get, array_get_borrowed,
-    name_eq, string_memcmp, uint8_dec_eq
+    name_eq, string_memcmp, uint8_dec_eq, ptr_addr
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -495,6 +495,9 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
 };
 
 static prim_kind find_prim(name const & fn) {
+    if (fn.is_string() && fn.is_atomic() && fn.get_string().num_bytes() == sizeof("ptrAddrUnsafe") - 1 &&
+        strcmp(fn.get_string().data(), "ptrAddrUnsafe") == 0)
+        return prim_kind::ptr_addr;
     if (fn.is_string() && fn.get_prefix().is_string() && !fn.get_prefix().is_atomic()) {
         auto part = [](name const & n, char const * s) {
             return n.is_string() && n.get_string().num_bytes() == strlen(s) && strcmp(n.get_string().data(), s) == 0;
@@ -607,7 +610,7 @@ class interpreter {
     F(direct_unary) F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
-    F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(nat_add) F(nat_sub) F(nat_dec_eq) \
+    F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(ptr_addr) F(nat_add) F(nat_sub) F(nat_dec_eq) \
     F(nat_dec_lt) F(nat_dec_le) F(name_eq) F(string_eq) F(string_size) F(uint8_dec_eq) F(uint32_dec_eq) \
     F(string_decode) F(string_next) F(uint64_xor) F(uint64_shift_right) \
     F(uint64_dec_lt) F(uint64_dec_le) F(uint64_dec_eq) F(uint64_to_usize)
@@ -1308,7 +1311,8 @@ private:
         // Erased operands have no stack slot. Array primitives ignore the first (type) argument.
         bool index = prim == prim_kind::array_fget || prim == prim_kind::array_fget_borrowed ||
                      prim == prim_kind::array_uget || prim == prim_kind::array_uget_borrowed;
-        bool size = prim == prim_kind::array_size || prim == prim_kind::array_usize;
+        bool unary_with_type = prim == prim_kind::array_size || prim == prim_kind::array_usize ||
+                               prim == prim_kind::ptr_addr;
         if (index) {
             if (arg_is_irrelevant(args[2])) {
                 ins.kind = op::call;
@@ -1317,7 +1321,7 @@ private:
             ins.a = ins.b;
             ins.b = arg_var_id(args[2]).get_small_value() - 1;
         }
-        if ((!size && ins.a == UINT32_MAX) || ins.b == UINT32_MAX) {
+        if ((!unary_with_type && ins.a == UINT32_MAX) || ins.b == UINT32_MAX) {
             ins.kind = op::call;
             return;
         }
@@ -1347,6 +1351,7 @@ private:
         case prim_kind::nat_dec_lt: ins.kind = op::nat_dec_lt; break;
         case prim_kind::nat_dec_le: ins.kind = op::nat_dec_le; break;
         case prim_kind::array_size: ins.kind = op::array_size; break;
+        case prim_kind::ptr_addr: ins.kind = op::ptr_addr; break;
         case prim_kind::array_usize: ins.kind = op::array_usize; break;
         case prim_kind::array_fget: ins.kind = op::array_fget; break;
         case prim_kind::array_fget_borrowed: ins.kind = op::array_fget_borrowed; break;
@@ -1549,6 +1554,7 @@ private:
             LEAN_IR_CASE(array_uget) r[i.dst] = lean_array_uget(r[i.a].m_obj, r[i.b].m_num); continue;
             LEAN_IR_CASE(array_uget_borrowed) r[i.dst] = lean_array_uget_borrowed(r[i.a].m_obj, r[i.b].m_num); continue;
             LEAN_IR_CASE(array_size) r[i.dst] = lean_array_get_size(r[i.b].m_obj); continue;
+            LEAN_IR_CASE(ptr_addr) r[i.dst] = lean_ptr_addr(r[i.b].m_obj); continue;
             LEAN_IR_CASE(array_usize) r[i.dst] = lean_array_size(r[i.b].m_obj); continue;
             LEAN_IR_CASE(nat_add) r[i.dst] = lean_nat_add(r[i.a].m_obj, r[i.b].m_obj); continue;
             LEAN_IR_CASE(nat_sub) r[i.dst] = lean_nat_sub(r[i.a].m_obj, r[i.b].m_obj); continue;
@@ -1952,6 +1958,7 @@ private:
         case prim_kind::array_uget_borrowed:
             return const_cast<object *>(lean_array_uget_borrowed(obj(1), n(2)));
         case prim_kind::array_uset: return lean_array_uset(obj(1), n(2), obj(3));
+        case prim_kind::ptr_addr: return lean_ptr_addr(obj(1));
         case prim_kind::array_usize: return lean_array_size(obj(1));
         case prim_kind::array_size: return lean_array_get_size(obj(1));
         case prim_kind::array_ensure_exclusive:

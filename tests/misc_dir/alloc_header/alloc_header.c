@@ -166,8 +166,32 @@ static int check_usize(void) {
     return 0;
 }
 
+/* Compare the allocation fast path with the scalar formula for every pair of
+   depths, varying the range, flags, hash and number of object fields. */
+static int check_apps(void) {
+    uint64_t seed = 37;
+    for (unsigned i = 0; i < 65536; ++i) {
+        unsigned n = (i >> 6) & 3;
+        lean_object *f = lean_alloc_ctor(1, n, 8);
+        lean_object *a = lean_alloc_ctor(2, 0, 8);
+        for (unsigned j = 0; j < n; ++j) lean_ctor_set(f, j, lean_box(j));
+        seed = seed * UINT64_C(6364136223846793005) + 1;
+        uint64_t u = (seed & ~(UINT64_C(255) << 32)) | ((uint64_t)(i >> 8) << 32);
+        seed = seed * UINT64_C(6364136223846793005) + 1;
+        uint64_t v = (seed & ~(UINT64_C(255) << 32)) | ((uint64_t)(i & 255) << 32);
+        lean_ctor_set_uint64(f, n * sizeof(void *), u);
+        lean_ctor_set_uint64(a, 0, v);
+        lean_object *app = lean_mk_expr_app(f, a);
+        CHECK(lean_ctor_get(app, 0) == f && lean_ctor_get(app, 1) == a);
+        CHECK(lean_expr_data(app) == lean_expr_mk_app_data_core(u, v));
+        lean_dec_ref(app);
+    }
+    return 0;
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    CHECK(check_apps() == 0);
     CHECK(check_usize() == 0);
     CHECK(check_initialized_padding() == 0);
     CHECK(check_recycled() == 0);

@@ -21,6 +21,9 @@ compiled Lean code reaches the allocator, including the heartbeat update, with a
 #include "runtime/alloc.h"
 #include "runtime/debug.h"
 #include "runtime/thread.h"
+#if defined(__SSE4_1__) && defined(__x86_64__)
+#include <smmintrin.h>
+#endif
 
 /* The initial cache value is mimalloc's read-only empty theap — the same sentinel mimalloc uses
    for its own default-theap thread-local: its free-page lookup always misses, routing allocations
@@ -116,7 +119,26 @@ struct app_fields {
 
 static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header header, app_fields fields) {
     init_small_ctor(o, header);
+#if defined(__SSE4_1__) && defined(__x86_64__)
+    lean_ctor_set(o, 0, fields.fn);
+    lean_ctor_set(o, 1, fields.arg);
+    uint64_t f = lean_expr_data(fields.fn);
+    uint64_t a = lean_expr_data(fields.arg);
+    uint32_t hash = lean_uint32_mix_hash((uint32_t)f, (uint32_t)a);
+    // As in lean_expr_mk_app_data_core, the high word holds range, flags and depth.
+    // Unsigned byte saturation implements min(255, max(fnDepth, argDepth) + 1).
+    __m128i x = _mm_cvtsi64_si128(f), y = _mm_cvtsi64_si128(a);
+    __m128i depth = _mm_adds_epu8(_mm_max_epu8(x, y), _mm_set1_epi8(1));
+    __m128i flags = _mm_or_si128(x, y);
+    __m128i range = _mm_max_epu32(x, y);
+    __m128i data = _mm_or_si128(_mm_and_si128(range, _mm_set1_epi32(-4096)),
+                                _mm_and_si128(flags, _mm_set1_epi32(0xf00)));
+    data = _mm_or_si128(data, _mm_and_si128(depth, _mm_set1_epi32(0xff)));
+    uint32_t high = (uint32_t)_mm_extract_epi32(data, 1);
+    lean_ctor_set_uint64(o, 2 * sizeof(void *), ((uint64_t)high << 32) | hash);
+#else
     lean_init_expr_app(o, fields.fn, fields.arg);
+#endif
     return o;
 }
 

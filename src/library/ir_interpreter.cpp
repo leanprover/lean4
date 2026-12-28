@@ -429,7 +429,7 @@ enum class prim_kind : uint8_t {
     array_uget, array_uget_borrowed, array_uset, array_usize, array_size,
     array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec,
     nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
-    string_dec_eq, string_utf8_byte_size, uint32_dec_eq,
+    string_dec_eq, string_utf8_byte_size, string_decode, string_next, uint32_dec_eq,
     array_fget, array_fget_borrowed, array_get, array_get_borrowed,
     name_eq, string_memcmp, uint8_dec_eq
 };
@@ -483,6 +483,7 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Nat", "ble", prim_kind::nat_dec_le},
     {"Nat", "div", prim_kind::nat_div},
     {"Nat", "mod", prim_kind::nat_mod},
+    {"String", "decodeChar", prim_kind::string_decode},
     {"String", "decEq", prim_kind::string_dec_eq},
     {"String", "utf8ByteSize", prim_kind::string_utf8_byte_size},
     {"UInt32", "decEq", prim_kind::uint32_dec_eq},
@@ -500,6 +501,8 @@ static prim_kind find_prim(name const & fn) {
         };
         auto const & p = fn.get_prefix();
         auto const & q = p.get_prefix();
+        if (part(fn, "next") && part(p, "Pos") && part(q, "String") && q.is_atomic())
+            return prim_kind::string_next;
         if (part(fn, "beq") && part(p, "Name") && part(q, "Lean") && q.is_atomic())
             return prim_kind::name_eq;
         if (part(fn, "memcmpStr") && part(p, "Internal") && part(q, "Pattern") &&
@@ -606,7 +609,7 @@ class interpreter {
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
     F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(nat_add) F(nat_sub) F(nat_dec_eq) \
     F(nat_dec_lt) F(nat_dec_le) F(name_eq) F(string_eq) F(string_size) F(uint8_dec_eq) F(uint32_dec_eq) \
-    F(uint64_xor) F(uint64_shift_right)
+    F(string_decode) F(string_next) F(uint64_xor) F(uint64_shift_right)
     enum class op : uint8_t {
 #define LEAN_IR_OPCODE(name) name,
         LEAN_FOR_EACH_IR_OP(LEAN_IR_OPCODE)
@@ -1302,6 +1305,8 @@ private:
         switch (prim) {
         case prim_kind::name_eq: ins.kind = op::name_eq; break;
         case prim_kind::uint8_dec_eq: ins.kind = op::uint8_dec_eq; break;
+        case prim_kind::string_decode: ins.kind = op::string_decode; break;
+        case prim_kind::string_next: ins.kind = op::string_next; break;
         case prim_kind::string_dec_eq: ins.kind = op::string_eq; break;
         case prim_kind::string_utf8_byte_size: ins.kind = op::string_size; break;
         case prim_kind::uint32_dec_eq: ins.kind = op::uint32_dec_eq; break;
@@ -1476,6 +1481,8 @@ private:
                 r = m_arg_stack.data() + bp;
                 continue;
             }
+            LEAN_IR_CASE(string_decode) r[i.dst] = lean_string_utf8_get_fast(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(string_next) r[i.dst] = lean_string_utf8_next_fast(r[i.a].m_obj, r[i.b].m_obj); continue;
             LEAN_IR_CASE(string_eq) store_bool(lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); continue;
             LEAN_IR_CASE(string_size) r[i.dst] = lean_string_utf8_byte_size(r[i.a].m_obj); continue;
             LEAN_IR_CASE(uint32_dec_eq) store_bool(lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num)); continue;
@@ -1929,6 +1936,8 @@ private:
         case prim_kind::nat_dec_eq: return lean_nat_dec_eq(obj(0), obj(1));
         case prim_kind::nat_div: return lean_nat_div(obj(0), obj(1));
         case prim_kind::nat_mod: return lean_nat_mod(obj(0), obj(1));
+        case prim_kind::string_decode: return lean_string_utf8_get_fast(obj(0), obj(1));
+        case prim_kind::string_next: return lean_string_utf8_next_fast(obj(0), obj(1));
         case prim_kind::string_dec_eq: return lean_string_dec_eq(obj(0), obj(1));
         case prim_kind::string_utf8_byte_size: return lean_string_utf8_byte_size(obj(0));
         case prim_kind::uint32_dec_eq: return lean_uint32_dec_eq(n(0), n(1));

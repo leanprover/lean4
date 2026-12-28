@@ -1059,4 +1059,64 @@ Splitting the single-update case out of counted increments and decrements used 4
 
 Inlining `Environment.findAsync?` and the conversions in `AsyncConstantInfo` eliminated 155 references to that lookup but added 171 references to `lean_task_pure`. In the C for a type lookup, the imported branch produces a completed task and a join point immediately extracts its payload. The existing constant folder sees the pair only in a single block. A proposed regression test caught this, while the other 214 tests passed.
 
-Seven modules crashed when using old dependencies for the replay. A debugger stopped in `Environment.header` through an interpreted call in `Mathlib.CategoryTheory.CommSq`. A fresh build of that module and `Mathlib.Algebra.Group.Subgroup.Order` completed all 1,540 jobs. I excluded the replay from performance comparisons. This provides a reason to test with fresh dependencies whenever an inlining change affects generated code in imports.
+Ten modules crashed when using old dependencies for the replay. A debugger stopped in `Environment.header` through an interpreted call in `Mathlib.CategoryTheory.CommSq`. A fresh build of that module and `Mathlib.Algebra.Group.Subgroup.Order` completed all 1,540 jobs. I excluded the replay from performance comparisons. This provides a reason to test with fresh dependencies whenever an inlining change affects generated code in imports.
+
+### Combine a projection with its increment · `c8bb9d4b47`
+
+The interpreter can read a field and acquire its reference in a single decoded instruction. The decoder checks the next operation, destination and count. All other increments still use their own instructions. This used 453,369,157,577 and 453,533,824,604 on 96 modules against the single-update interpreter at `332bffbbc7`. All 100 tests passed. Both larger samples produced identical C and IDE output.
+
+| 384 modules | Single updates | Combined projection | Reduction |
+| --- | ---: | ---: | ---: |
+| Seed 40 | 1,650,781,286,362 | 1,649,963,777,346 | 0.050% |
+| Seed 41 | 1,595,691,958,834 | 1,595,054,226,347 | 0.040% |
+
+### Skip application prefixes without metavariables · `45c48ac679`
+
+The first traversal in metavariable instantiation used to walk a long application twice, even if just its final argument contained a metavariable. Stop the search for an assigned head when a prefix contains neither expression nor universe metavariables. Reuse that prefix, taking a new reference only if the application must be rebuilt. The delayed-substitution traversal still visits free variables.
+
+On the same build as the separate level replacement trial, the 96-module counts fell to 457,148,116,408 and 457,283,519,594. On 384 modules they fell from 1,667,858,285,669 to 1,666,849,441,132 (−0.060%). All C and IDE files matched. All 134 tests passed, including a 4,096-argument application with assigned and unassigned metavariables, a level assignment and beta reduction.
+
+### Local IO workers returning options · `90956f5313`
+
+A direct match on both the IO result and its option can bypass both wrappers. An error returns the intact IO error. On success the private worker uses a null C pointer for `none`, and the payload for `some x`. Even `some none` is unambiguous because the inner Lean `none` is a non-null tagged scalar. Shared or forwarded results retain the payload as needed. The public ABI and calls that return or store the option still use ordinary Lean objects.
+
+The ordinary stage 2 control at `8c55aa5b34` used 453,201,792,875 and 453,334,368,798 on 96 modules. The option worker used 453,045,308,476 and 453,035,171,189. All 748 selected stage 1 tests and eight selected stage 2 tests passed. Generated Lean C had 102 references to the new worker suffix across 26 files, including definitions and prototypes. All Mathlib IDE files matched. The only C difference across the two larger samples was `Mathlib.Tactic.Hint` in the second sample, which now uses the worker.
+
+| 384 modules | Control | Option worker | Reduction |
+| --- | ---: | ---: | ---: |
+| Seed 40 | 1,650,485,446,325 | 1,650,261,209,368 | 0.014% |
+| Seed 41 | 1,595,552,817,889 | 1,594,797,898,529 | 0.047% |
+
+### Tuned stage 2 at `8c55aa5b34`
+
+The build used 48,782 remapped profile entries and the same 14 Lean source files, ThinLTO import limit of 1,000 and 14 link jobs. Both the private compiler flags and the public `leanc` flags passed their checks. Replaying 96 modules took 386,605,063,185 and 386,632,589,289 instructions. Out of approximately 249,000 instruction samples, 8.84% fell in the deletion worklist, 3.42% in decoded dispatch, 2.72% in the main definitional equality implementation, 1.93% in the slow decrement, 1.92% in copying shared arrays, and 1.76% in application construction.
+
+All 5,475 tests passed, including verification. The clean build used **33,520,525,806,808 user-space instructions** and 44,844,776,992,528 including kernel work. That saves 529,593,471,299 (1.56%) over the preceding tuned build and 29.98% against the original 47.872T measurement. Another 10.50% would take us to 30T. I verified all 18,477 jobs and the compiler traces for the 8,797 Mathlib modules and 430 dependencies, each built once. All Mathlib C, IR, IR signature and IDE hashes matched the ordinary build at the same commit.
+
+### Take the payload of an exclusive IO success · `44b5b703e4`
+
+Transfer ownership of the value when consuming an exclusive IO success. Shared results still require a separate reference. This also avoids incrementing a child into the sticky range just before releasing the wrapper. All 59 selected tests passed, including the sticky count boundary. The ordinary stage 2 counts at `25999eb89c` fell to 457,062,600,560 and 457,221,450,871 on 96 modules, and from 1,669,513,616,725 to 1,666,681,092,293 on 384 (−0.170%). All C and IDE files matched.
+
+### Reuse 40-byte constructors · `1e0adfe4be`
+
+I extended the single spare per size per registered thread through 40 bytes. On a build with the same unrelated environment extension change in both variants, the control used 457,876,134,358 and 457,489,243,839 instructions. The 40-byte limit took 456,752,688,439 and 456,763,618,112. The larger sample fell from 1,666,887,965,028 to 1,666,217,601,847 (−0.040%) with identical C and IDE hashes. Extending the limit again to 48 bytes took 457,240,130,877 and 457,355,957,018. Both limits passed the same 57 tests.
+
+### Trials that increased instruction counts
+
+* Comparing the count with one on x86 and using two signed branches to single out the last reference took 460,261,770,496 and 460,396,922,149 against 454,406,974,202 and 454,319,010,970. All 57 tests passed.
+* Borrowing the core context in the first step of definitional equality, before switching to the owned tail-recursive worker, took 457,915,420,467 and 457,987,943,407 against 457,781,752,208 and 457,689,601,018. All 154 tests passed.
+* Returning an owned pointer directly from the first metavariable instantiation traversal took 457,667,176,790 and 457,507,864,182 against 457,148,116,408 and 457,283,519,594. All 134 tests passed.
+
+### Completed tasks at join points · `082e1a17c5` and `dca2e8d5a4`
+
+Inlining asynchronous lookups exposes which fields of an imported declaration the caller needs. The extra case splits sometimes pass a completed task to a join point that immediately reads it. Inline that edge when the join body has at most 16 nodes and starts with the read, possibly after one case split. The simplifier can then return the value directly, leaving the other edge to read the real task. The new compiler passed 52 focused tests, and 251 selected tests passed in stage 2.
+
+These counts use fresh imports. Each incremental run started from its own compiler's 1,540-job build. The 4,314 jobs include those initial jobs.
+
+| Ordinary stage 2 | First 1,540 jobs | Additional work through 4,314 jobs |
+| --- | ---: | ---: |
+| Control at `25999eb89c` | 1,638,941,498,738 | 4,822,428,971,091 |
+| Inlining alone | 1,633,059,500,907 | — |
+| Inlining and join simplification | 1,631,363,869,147 | 4,793,788,545,461 |
+
+The expanded check includes all ten modules that failed with old imports. The two matching builds agreed on all 1,853 Mathlib IDE files and IR signatures. Twenty generated C and IR files changed. I am using fresh dependencies for both combined builds at `dca2e8d5a4`.

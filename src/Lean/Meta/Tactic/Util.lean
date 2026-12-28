@@ -100,6 +100,8 @@ def _root_.Lean.MVarId.headBetaType (mvarId : MVarId) : MetaM Unit := do
 /-- Collect nondependent hypotheses that are propositions. -/
 def _root_.Lean.MVarId.getNondepPropHyps (mvarId : MVarId) : MetaM (Array FVarId) :=
   let removeDeps (e : Expr) (candidates : FVarIdHashSet) : MetaM FVarIdHashSet := do
+    if candidates.isEmpty then
+      return candidates
     let e ← instantiateMVars e
     let visit : StateRefT FVarIdHashSet MetaM FVarIdHashSet := do
       if e.hasFVar then

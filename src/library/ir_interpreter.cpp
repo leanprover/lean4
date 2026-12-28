@@ -608,7 +608,8 @@ class interpreter {
     };
     struct symbol_cache_entry;
 #define LEAN_FOR_EACH_IR_OP(F) \
-    F(expr) F(proj) F(proj_inc) F(ctor_scalar) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
+    F(expr) F(proj) F(proj_inc) F(sproj64) F(sproj8) F(uproj) F(ctor_scalar) \
+    F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
     F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(jump_one) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
     F(direct_unary) F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
@@ -1061,6 +1062,20 @@ private:
                             pc = &fn_body_inc_cont(next);
                             break;
                         }
+                    } else if (expr_tag(e) == expr_kind::SProj) {
+                        size_t idx = expr_sproj_idx(e).get_small_value();
+                        size_t off = expr_sproj_offset(e).get_small_value();
+                        if (off <= UINT32_MAX && idx <= (UINT32_MAX - off) / sizeof(void *)) {
+                            ins.a = reg(expr_sproj_obj(e));
+                            ins.b = idx * sizeof(void *) + off;
+                            type t = fn_body_vdecl_type(b);
+                            if (t == type::UInt64) ins.kind = op::sproj64;
+                            if (t == type::UInt8) ins.kind = op::sproj8;
+                        }
+                    } else if (expr_tag(e) == expr_kind::UProj && expr_uproj_idx(e).get_small_value() <= UINT32_MAX) {
+                        ins.kind = op::uproj;
+                        ins.a = reg(expr_uproj_obj(e));
+                        ins.b = expr_uproj_idx(e).get_small_value();
                     } else if (expr_tag(e) == expr_kind::Ctor) {
                         auto & info = expr_ctor_info(e);
                         auto & args = expr_ctor_args(e);
@@ -1417,6 +1432,9 @@ private:
 #define LEAN_IR_CASE(name) case op::name:
             switch (i.kind) {
 #endif
+            LEAN_IR_CASE(sproj64) r[i.dst] = cnstr_get_uint64(r[i.a].m_obj, i.b); continue;
+            LEAN_IR_CASE(sproj8) r[i.dst] = cnstr_get_uint8(r[i.a].m_obj, i.b); continue;
+            LEAN_IR_CASE(uproj) r[i.dst] = cnstr_get_usize(r[i.a].m_obj, i.b); continue;
             LEAN_IR_CASE(proj_inc) {
                 object * field = cnstr_get(r[i.a].m_obj, i.b);
                 inc(field);

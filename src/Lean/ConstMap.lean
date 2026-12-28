@@ -29,14 +29,22 @@ opaque findConstEntryCachedImpl (cache? : @& Option LookupCache)
     Option (ConstantInfo × Nat) :=
   findConstEntryCachedImpl t.cache? t n
 
-@[extern "lean_imported_consts_find_info_cached"]
-def findConstCachedImpl (cache? : @& Option LookupCache)
-    (t : @& ImportedConsts ConstantInfo) (n : @& Name) : Option ConstantInfo :=
-  (findConstEntryCachedImpl cache? t n).map Prod.fst
+opaque RawInfo : NonemptyType.{0}
+instance : Nonempty RawInfo.type := RawInfo.property
 
-@[inherit_doc findConstEntryCached?, inline]
+@[extern "lean_imported_consts_find_info_raw"]
+unsafe opaque findInfoRaw (cache? : @& Option LookupCache)
+    (t : @& ImportedConsts ConstantInfo) (n : @& Name) : RawInfo.type
+
+-- Every ConstantInfo has a payload. The raw lookup returns a tagged zero on a miss.
+@[inline] unsafe def findConstFast? (t : ImportedConsts ConstantInfo) (n : Name) :
+    Option ConstantInfo :=
+  let r := findInfoRaw t.cache? t n
+  if isScalarObj r then none else some (unsafeCast r)
+
+@[inherit_doc findConstEntryCached?, inline, implemented_by findConstFast?]
 public def findConstCached? (t : ImportedConsts ConstantInfo) (n : Name) : Option ConstantInfo :=
-  findConstCachedImpl t.cache? t n
+  (t.findConstEntryCached? n).map (·.1)
 
 /--
 The module index of `findConstEntryCached?` plus one, or zero if not found; returning a scalar avoids

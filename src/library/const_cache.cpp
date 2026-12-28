@@ -178,7 +178,7 @@ static inline lean_obj_res info_of(b_lean_obj_arg r) {
     if (lean_is_scalar(r)) return r;
     lean_object * info = lean_ctor_get(lean_ctor_get(r, 0), 0);
     lean_inc_ref(info);
-    return lean_mk_ctor_1_1_0(info);
+    return info;
 }
 
 /* Specialized per `owned` and inlined into `find_cached`: a shared out-of-line copy measurably slows
@@ -285,7 +285,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_find_entry_cached(
     return find_cached<false>(cache, root, n, lean_imported_consts_find_entry_core);
 }
 
-extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_find_info_cached(
+extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_find_info_raw(
         b_lean_obj_arg cache, b_lean_obj_arg root, b_lean_obj_arg n) {
     return find_cached<false, true>(cache, root, n, lean_imported_consts_find_entry_core);
 }

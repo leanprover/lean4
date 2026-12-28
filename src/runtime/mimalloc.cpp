@@ -28,13 +28,13 @@ compiled Lean code reaches the allocator, including the heartbeat update, with a
    an initialization check while threads that skip `lean_mi_theap_cache_init` stay correct. The
    sentinel is internal to mimalloc but part of this translation unit. */
 #ifdef _MSC_VER
-extern "C" __declspec(thread) lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty, {}, false };
+extern "C" __declspec(thread) lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty, {}, 0 };
 #else
-extern "C" __thread lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty, {}, false };
+extern "C" __thread lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty, {}, 0 };
 #endif
 
 static void flush_ctor_spares(void *) {
-    lean_g_tls.keep_spares = false;
+    lean_g_tls.spare_limit = 0;
     for (auto & p : lean_g_tls.spare_ctor) {
         if (p) mi_free(p);
         p = nullptr;
@@ -44,9 +44,9 @@ static void flush_ctor_spares(void *) {
 extern "C" void lean_mi_theap_cache_init(void) {
     lean_g_tls.mi_theap_default = mi_theap_get_default();
     // Threads that never register a finalizer still release all their objects immediately.
-    if (!MI_TRACK_ENABLED && !lean_g_tls.keep_spares) {
+    if (!MI_TRACK_ENABLED && !lean_g_tls.spare_limit) {
         lean::register_thread_finalizer(flush_ctor_spares, nullptr);
-        lean_g_tls.keep_spares = true;
+        lean_g_tls.spare_limit = 4 * LEAN_OBJECT_SIZE_DELTA;
     }
 }
 
@@ -55,7 +55,8 @@ extern "C" LEAN_EXPORT void lean_release_ctor(lean_object *o) {
     // Constructors carry the aligned size set by lean_alloc_ctor_memory or init_small_ctor.
     lean_assert(sz % LEAN_OBJECT_SIZE_DELTA == 0);
     LEAN_ASSUME(sz % LEAN_OBJECT_SIZE_DELTA == 0);
-    if (sz <= 4 * LEAN_OBJECT_SIZE_DELTA && lean_g_tls.keep_spares) {
+    lean_assert(sz > 0);
+    if (sz <= lean_g_tls.spare_limit) {
         void *& p = lean_g_tls.spare_ctor[sz / LEAN_OBJECT_SIZE_DELTA];
         if (!p) {
             p = o;

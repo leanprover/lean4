@@ -155,6 +155,12 @@ int main(void) {
     lean_initialize_runtime_module();
     CHECK(check_initialized_padding() == 0);
     CHECK(check_recycled() == 0);
+    // Alternate sizes on both sides of the small-constructor cache boundary.
+    for (unsigned i = 0; i < 100; ++i) {
+        CHECK(check_ctor(0, 0, 3 * LEAN_OBJECT_SIZE_DELTA) == 0);
+        CHECK(check_ctor(0, 0, 3 * LEAN_OBJECT_SIZE_DELTA + 1) == 0);
+        CHECK(check_ctor(1, 0, 0) == 0);
+    }
 #if defined(__unix__) && !defined(__EMSCRIPTEN__)
     CHECK(check_threads() == 0);
 #endif

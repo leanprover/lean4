@@ -37,7 +37,7 @@ typedef struct lean_runtime_tls {
 #ifdef LEAN_MIMALLOC
     // One spare per aligned constructor size up to 32 bytes.
     void * spare_ctor[5];
-    bool keep_spares;
+    unsigned spare_limit; // Zero until a thread finalizer is registered.
 #endif
 } lean_runtime_tls;
 #ifdef _MSC_VER

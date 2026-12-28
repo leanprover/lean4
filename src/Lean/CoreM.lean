@@ -694,16 +694,16 @@ def throwMaxHeartbeat (moduleName : Name) (optionName : Name) (max : Nat) : Core
 @[extern "lean_get_and_increment_heartbeats"]
 private opaque getAndIncrementHeartbeats : BaseIO Nat
 
-def checkMaxHeartbeatsCore (moduleName : String) (optionName : Name) (max : Nat) : CoreM Unit := do
+@[inline] def checkMaxHeartbeatsCore (moduleName : String) (optionName : Name) (max : Nat) : CoreM Unit := do
   unless max == 0 do
     let numHeartbeats ← getAndIncrementHeartbeats
     if numHeartbeats - (← read).initHeartbeats > max then
       throwMaxHeartbeat (.mkSimple moduleName) optionName max
 
-def checkMaxHeartbeats (moduleName : String) : CoreM Unit := do
+@[inline] def checkMaxHeartbeats (moduleName : String) : CoreM Unit := do
   checkMaxHeartbeatsCore moduleName `maxHeartbeats (← read).maxHeartbeats
 
-def checkSystem (moduleName : String) : CoreM Unit := do
+@[inline] def checkSystem (moduleName : String) : CoreM Unit := do
   -- TODO: bring back more checks from the C++ implementation
   checkInterrupted
   checkMaxHeartbeats moduleName

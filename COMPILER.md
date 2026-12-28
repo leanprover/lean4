@@ -27,9 +27,10 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler with profile feedback and ThinLTO `8ea4144d29` | 36,430,073,823,353 | 47,712,268,720,127 |
 | Same build with local profile paths remapped | 36,109,835,491,854 | 44,885,088,904,650 |
 | With remapping and a ThinLTO import limit of 300 | 36,037,573,324,644 | 45,745,154,124,139 |
-| Same tuning at `11151cc92e` | **35,676,250,689,614** | **46,068,011,151,568** |
+| With remapping and a ThinLTO import limit of 1,000 | 36,000,279,940,185 | 47,252,871,769,671 |
+| With remapping and a ThinLTO import limit of 300 at `11151cc92e` | **35,676,250,689,614** | **46,068,011,151,568** |
 
-At `11151cc92e` the ordinary release saved **6,533,121,446,085 instructions (13.64%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,700,158,375,817 (13.78%)**. The clean build completed without warnings or errors. The full Lean suite is running.
+At `11151cc92e` the ordinary release saved **6,533,121,446,085 instructions (13.64%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,700,158,375,817 (13.78%)**. The clean build completed without warnings or errors. All 5,447 tests passed with the tuned compiler.
 
 ### Earlier comparisons at `8ea4144d29`
 
@@ -316,7 +317,7 @@ flags="-march=native -fno-semantic-interposition"
   cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
     "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags" "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags" \
     -DSTAGE1_LEAN_LTO=ON \
-    -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=16,-mllvm,-import-instr-limit=300
+    -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=14,-mllvm,-import-instr-limit=1000
   make -j$(nproc) -C build/release
 )
 export LEAN_SYSROOT="$tuned/build/release/stage1"
@@ -690,7 +691,9 @@ There were 3,287 sites in the generated C for Lean where the program projected a
 
 ### ThinLTO import limit
 
-I kept the compiler, training data and profile remapping from the 36.11T build and increased LLVM's function import instruction limit to 300. The 96-module counts were 417,933,568,931 and 417,972,524,360 (−0.21%). The clean build saved 72,262,167,210 user instructions (0.20%). The total including the kernel rose by 860,065,219,489. All 18,477 jobs completed and the output hashes for C, IR, IR signatures and `.ilean` files matched across all 8,797 Mathlib modules. The five LLVM profile warnings about separate `main` functions were unchanged. To reproduce the previous build, omit `,-mllvm,-import-instr-limit=300` from the recipe.
+I kept the compiler, training data and profile remapping from the 36.11T build and increased LLVM's function import instruction limit to 300. The 96-module counts were 417,933,568,931 and 417,972,524,360 (−0.21%). The clean build saved 72,262,167,210 user instructions (0.20%). The total including the kernel rose by 860,065,219,489. All 18,477 jobs completed and the output hashes for C, IR, IR signatures and `.ilean` files matched across all 8,797 Mathlib modules. The five LLVM profile warnings about separate `main` functions were unchanged. To reproduce the previous build, omit `,-mllvm,-import-instr-limit=1000` from the recipe.
+
+I then raised the limit to 1,000 on the same source at `8ea4144d29`, with 12 parallel link jobs. The 96-module counts fell to 417,500,228,314 and 417,377,191,967. The clean build saved another 37,293,384,459 user instructions (0.103%). Total instructions including the kernel rose by 1,507,717,645,532. All 5,440 tests passed. All 18,477 jobs completed and C, IR, IR signature and `.ilean` hashes matched the build at 300. Use `-import-instr-limit=300` and 14 link jobs to reproduce the 35.676T measurement at `11151cc92e`.
 
 ### Decode arguments for native binary calls · `ff7f73c3cc`
 

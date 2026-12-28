@@ -167,10 +167,11 @@ class replace_rec_fn {
     /* If `shared` is true, the lookup for `(e.raw(), offset)` missed. Since then, recursive
        calls could only have added keys for strict subterms of `e`. Expressions are acyclic,
        so none of these can be `e` itself. We can use `insert_new` without a second lookup. */
-    expr save_result(expr const & e, unsigned offset, expr r, bool shared) {
+    // The recursive calls return one owned pointer. Rewrap it in an expr before visiting a sibling.
+    lean_obj_res save_result(expr const & e, unsigned offset, expr r, bool shared) {
         if (shared)
             m_cache.insert_new(e.raw(), offset, r);
-        return r;
+        return r.steal();
     }
 
     static expr const * reuse(expr const & e, bool skip) { return skip ? &e : nullptr; }
@@ -179,20 +180,22 @@ class replace_rec_fn {
     LEAN_ALWAYS_INLINE expr apply(expr const & e, unsigned offset) {
         if (expr const * r = reuse(e, m_skip(e, offset)))
             return *r;
-        return apply_core(e, offset);
+        return expr(apply_core(e, offset));
     }
 
-    expr apply_core(expr const & e, unsigned offset) {
+    lean_obj_res apply_core(expr const & e, unsigned offset) {
         bool shared = false;
         if (m_use_cache && !is_likely_unshared(e)) {
-            if (lean_object * r = m_cache.find(e.raw(), offset))
-                return expr(r, true);
+            if (lean_object * r = m_cache.find(e.raw(), offset)) {
+                lean_inc(r);
+                return r;
+            }
             shared = true;
         }
         return visit(e, offset, shared);
     }
 
-    expr visit(expr const & e, unsigned offset, bool shared) {
+    lean_obj_res visit(expr const & e, unsigned offset, bool shared) {
         if (optional<expr> r = m_f(e, offset)) {
             return save_result(e, offset, std::move(*r), shared);
         } else {
@@ -234,7 +237,7 @@ public:
         // The root can only occur once in its own traversal.
         if (expr const * r = reuse(e, m_skip(e, 0)))
             return *r;
-        return visit(e, 0, false);
+        return expr(visit(e, 0, false));
     }
 };
 

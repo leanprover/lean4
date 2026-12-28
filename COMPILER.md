@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**33,520,525,806,808 user-space instructions** for a clean Mathlib build at `8c55aa5b34`, down 29.98% from the original 47.87T measurement. Going below 30T needs another **3,520,525,806,809 instructions** (10.50%). All 5,475 tests passed on this compiler.
+**32,735,426,202,017 user-space instructions** for a clean Mathlib build at `dca2e8d5a4` with 14 training files, down 31.62% from the original 47.87T measurement. Going below 30T needs another **2,735,426,202,018 instructions** (8.36%). All 5,483 tests passed on this compiler.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **39.16T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **38.26T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -35,7 +35,11 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | With remapping and a ThinLTO import limit of 300 at `11151cc92e` | 35,676,250,689,614 | 46,068,011,151,568 |
 | With remapping and a ThinLTO import limit of 1,000 at `05d5ad3e1a` | 35,120,451,267,431 | 44,171,108,832,862 |
 | With remapping and a ThinLTO import limit of 1,000 at `25999eb89c` | 34,050,119,278,107 | 43,491,216,819,890 |
-| With remapping and a ThinLTO import limit of 1,000 at `8c55aa5b34` | **33,520,525,806,808** | **44,844,776,992,528** |
+| With remapping and a ThinLTO import limit of 1,000 at `8c55aa5b34` | 33,520,525,806,808 | 44,844,776,992,528 |
+| Same compiler with 25 training files | 33,441,988,263,134 | 45,186,772,021,705 |
+| With remapping and a ThinLTO import limit of 1,000 at `dca2e8d5a4` | **32,735,426,202,017** | **43,945,170,627,805** |
+
+At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
 At `8c55aa5b34` the ordinary release saved **8,747,825,590,964 instructions (18.26%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,641,179,113,744 (14.40%)**.
 
@@ -1196,3 +1200,61 @@ On the matched native C++ control the 96-module counts fell from 461,087,339,397
 ### Interpreter dispatch layout
 
 A jump address in every decoded instruction took 1,649,516,398,373 and 1,594,394,281,400 on the two 384-module samples versus 1,649,963,777,346 and 1,595,054,226,347. This saved 0.027% and 0.041% at a cost of eight bytes per 32-byte instruction. I tried two ways to keep the original size. A separate vector of resolved symbols took 453,760,500,653 and 453,532,448,827 on 96 modules. Reusing two operand slots took 453,619,826,547 and 453,549,712,007. Both were above the 453,369,157,577 and 453,533,824,604 control. All three versions passed 101 tests. I retained the shared jump table to avoid the 25% increase in instruction storage.
+
+### Clean build with 25 training files at `8c55aa5b34`
+
+A clean build took **33,441,988,263,134 user instructions**, saving 78,537,543,674 (0.234%) against 14 training files at the same revision. The kernel-inclusive count rose from 44,844,776,992,528 to 45,186,772,021,705. All 8,797 Mathlib modules and 430 dependencies were built once with the expected stage 2 compiler. The C, IR, IR signature and IDE hashes all agreed with the shorter training run. The build had no warnings or errors and all **5,475 tests** passed.
+
+### Option result for imported declarations · `3ab88375fa`
+
+A scoped use of the optional-value representation works because every `ConstantInfo` has a payload. The private native function returns a tagged zero for absence or an owned declaration on a hit. When the caller immediately inspects the option the compiler can remove the wrapper. Ordinary callers still receive the usual `Option ConstantInfo`. The test checks that the immediate test compiles without allocating a wrapper, and that the public function still reduces to mapping over the pair lookup.
+
+On 96 modules the counts were 456,739,230,910 and 456,678,933,566. On 384 modules the count fell from 1,665,704,824,401 for the direct projection with wrapping to 1,664,999,033,220 (−0.042%). All 203 selected tests passed. All sampled C and IDE files matched.
+
+### Marking unary constructors · `dcba209fef`
+
+Zero-field constructors are marked before the traversal pushes any work. That leaves at least one child on every queued constructor. Read the first slot directly for both one- and two-slot constructors. Compared with handling pairs alone, the 96-module counts fell to 456,119,954,833 and 456,084,088,808. The 384-module total fell from 1,663,526,529,929 to 1,662,246,167,235 (−0.077%). All 57 tests passed. All sampled C and IDE files matched.
+
+### Retain expression nodes directly · `0a9cc19caa`
+
+An expression returned by a replacement cache or a traversal shortcut must be a live heap object. Use that fact only at these sites. Generic object references still allow scalars, including moved-from values. With the owned-result optimization already enabled, the counts on 96 modules fell from 456,699,946,334 and 456,656,290,549 to 456,472,861,358 and 456,514,866,468. The larger count fell from 1,665,728,802,187 to 1,665,025,827,389 (−0.042%). The 134 tests included retaining all expression forms through instantiation, universe substitution and replacement. All sampled C and IDE files matched.
+
+### Copy 32-slot arrays with grouped pointer increments · `a992369188`
+
+In an earlier sample, 737,382 of the 1,484,224 slots copied from shared nonpersistent arrays of length 32 were tagged scalars. On x86-64 with AVX-512F and POPCNT, copy the slots eight at a time and compress just the pointers into a temporary buffer. Increment them in groups of eight followed by a short tail. Each slot carries its own reference even when several point to the same object. The portable path and the exclusive and persistent copy paths are unchanged.
+
+| Stage 2 C++ settings | 96 modules, first run | Second run | 384 modules |
+| --- | ---: | ---: | ---: |
+| Native control with split stores | 461,004,880,477 | 461,058,873,007 | 1,682,663,068,390 |
+| Native, grouped by eight | 458,933,726,621 | 458,885,986,871 | 1,674,427,271,618 |
+| Native, 32-way switch | 458,834,990,270 | 458,625,393,789 | 1,674,311,602,961 |
+| Ordinary control with closed prefixes | 457,148,116,408 | 457,283,519,594 | 1,666,849,441,132 |
+| Ordinary, runtime CPU detection | 456,908,381,663 | 456,857,526,820 | 1,664,802,692,883 |
+
+The grouped version saved 0.489% on the native build and 0.123% with runtime detection. The larger switch saved a further 0.007% on the native build. I kept the shorter loop. The native variants passed 57 tests each and runtime detection passed 58. All sampled C and IDE files matched for the two grouped comparisons. The integrated version passed 87 tests, including checks of every pointer count and every repeated eight-slot mask with aliases.
+
+### More trials with generated C
+
+* Locating a borrowed parent through nested projections took 453,344,650,568 and 453,418,175,643 instructions on 96 modules. Checking for a separate use that keeps the field live past a temporary's release took 453,548,574,267 and 453,261,527,259. Neither improved the 453,201,792,875 and 453,334,368,798 control at `8c55aa5b34`. The first experiment passed 101 stage 2 tests. The second passed 28 tests at each stage, including a retained record followed by a destructive array update.
+* A range test for a tagged field already boxed before a unary result constructor allowed reusing immutable byte results. All 77 stage 2 tests passed. The totals of 457,756,452,688 and 457,686,439,210 were within 0.01% of the control at `25999eb89c`.
+* In a separate runtime experiment, copying a block of eight pointers with a vector load and store before individually checking the slots took 461,134,681,836 and 461,090,983,148. This fell within the range of the two control runs. All 96 tests passed.
+
+### Clean tuned stage 2 at `dca2e8d5a4`
+
+With the same 14 training files as the 33.521T run, the instruction count fell by **785,099,604,791 (2.34%)**. The 25-file run on the earlier compiler cost 706,562,061,117 more instructions. This comparison includes all changes since `8c55aa5b34`. The profile remapped 48,803 local functions. The full test suite passed all 5,483 tests.
+
+`perf stat` counted 32,735,426,202,017 instructions in user space and 43,945,170,627,805 including kernel work. All 18,477 jobs completed without warnings or errors. The trace check covered 8,797 Mathlib modules and 430 local dependency modules, each built once with the pinned compiler. The C, IDE and both IR hashes matched the ordinary build at this commit for every Mathlib module.
+
+### Bootstrap guard · `6af00c55a2`
+
+The bootstrap interpreter could reach the new native declaration lookup before the implementation had been linked. I reproduced the error in a file using `run_meta` to query one present and one absent name, with `-Dinterpreter.prefer_native=false`. The stage 0 branch now uses the existing cached entry and the original sort. This passed the small reproducer and rebuilt `Lean.Elab.Tactic.Config`, which had triggered the failure in the combined build.
+
+### Skip the configuration lookup for non-let expressions · `09a826149b`
+
+The quick equality test tries unused-let reduction on both inputs. Only a let expression can reduce here, so inspect the tag before reading the reduction settings. The new test exercises all eight settings for zeta, unused lets and nondependent lets. All 191 tests passed. The 96-module counts went from 456,119,954,833 and 456,084,088,808 to 455,876,758,104 and 455,824,239,416. The 384-module count fell from 1,662,246,167,235 to 1,660,630,003,841 (−0.097%), with identical C and IDE outputs.
+
+### Small or inconclusive changes
+
+* Borrowing metavariable assignments through a C++ reference to the value in an option passed 137 tests. The small sample used 457,121,947,398 and 457,126,455,167 instructions. The larger sample showed only 43,009,894 fewer instructions out of 1,666,849,441,132 (0.003%). I kept the existing lifetime rules.
+* Inlining the context configuration and cache key projections took 457,649,895,401 and 457,553,594,162 instructions on 96 modules. All 223 tests passed. The savings were near the variation between runs.
+* Allowing the compiler to borrow a field from the parent until a primitive comparison passed 62 tests at both stages. I excluded operations with fallbacks that could observe an intervening release. The 96-module samples took 457,794,904,320 and 457,695,217,283 against 457,781,752,208 and 457,689,601,018. I left the comparison rule out.

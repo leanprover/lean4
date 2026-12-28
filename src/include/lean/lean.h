@@ -1098,6 +1098,18 @@ static inline void lean_ctor_set_usize(b_lean_obj_arg o, unsigned i, size_t v) {
     *((size_t*)(lean_ctor_obj_cptr(o) + i)) = v;
 }
 
+static inline void lean_ctor_copy_scalars(lean_object * dst, b_lean_obj_arg src, unsigned off, unsigned n) {
+    assert(src != dst);
+    assert(off >= lean_ctor_num_objs(src) * sizeof(void*) && off >= lean_ctor_num_objs(dst) * sizeof(void*));
+    uint8_t * to = (uint8_t *)lean_ctor_obj_cptr(dst) + off;
+    uint8_t const * from = (uint8_t const *)lean_ctor_obj_cptr(src) + off;
+#if defined(__GNUC__) || defined(__clang__)
+    __builtin_memcpy(to, from, n);
+#else
+    for (unsigned i = 0; i < n; ++i) to[i] = from[i];
+#endif
+}
+
 static inline void lean_ctor_set_uint8(b_lean_obj_arg o, unsigned offset, uint8_t v) {
     assert(offset >= lean_ctor_num_objs(o) * sizeof(void*));
     *((uint8_t*)((uint8_t*)(lean_ctor_obj_cptr(o)) + offset)) = v;

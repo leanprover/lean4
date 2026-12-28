@@ -1116,6 +1116,34 @@ def appFields? (code : Code .impure) : Option (FVarId × FVarId) := do
   guard (target == obj.fvarId && rhs == data.fvarId && rest.isReturnOf target)
   return (f, a)
 
+/-- Copy a contiguous run of untouched scalar fields. The original borrowed argument
+stays live and immutable, and the destination is a fresh allocation. -/
+def scalarCopy? (dest : FVarId) (i off : Nat) (code : Code .impure) :
+    EmitM (Option (FVarId × Nat × Code .impure)) := do
+  let .sset _ _ _ y _ (.sset _ _ _ _ _ (.sset ..)) := code | return none
+  let some (.sproj _ _ src) ← findLetValue? (pu := .impure) y | return none
+  unless (← getCurrParams).any (fun p => p.borrow && p.fvarId == src) do return none
+  let some (.ctor ..) ← findLetValue? (pu := .impure) dest | return none
+  let mut rest := code
+  let mut pos := off
+  let mut count := 0
+  for _ in [:16] do
+    let .sset d j offset x ty k := rest | break
+    unless dest == d && i == j && offset == pos do break
+    let some (.sproj j' offset' v) ← findLetValue? (pu := .impure) x | break
+    unless j' == i && offset' == pos && v == src do break
+    let width := match ty with
+      | uint8 => 1
+      | uint16 => 2
+      | uint32 | float32 => 4
+      | uint64 | float => 8
+      | _ => unreachable!
+    pos := pos + width
+    count := count + 1
+    rest := k
+  if count < 3 then return none
+  return some (src, pos - off, rest)
+
 mutual
 
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
@@ -1261,8 +1289,13 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
     emitUset fvarId i y
     emitBasicBlock k
   | .sset fvarId i offset y ty k =>
-    emitSset fvarId i offset y ty
-    emitBasicBlock k
+    if let some (src, n, rest) ← scalarCopy? fvarId i offset code then
+      emit "lean_ctor_copy_scalars("; emit fvarId; emit ", "; emit src
+      emitLn s!", {offsetExpression i offset}, {n});"
+      emitBasicBlock rest
+    else
+      emitSset fvarId i offset y ty
+      emitBasicBlock k
   | .cases cs => emitCases cs
   | .return fvarId => emitReturn fvarId
   | .jmp fvarId args => emitJmp fvarId args

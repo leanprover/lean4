@@ -1930,9 +1930,13 @@ private def isAssignable : Expr → MetaM Bool
   | .mvar mvarId => do let b ← mvarId.isReadOnlyOrSyntheticOpaque; pure (!b)
   | _            => pure false
 
-private def etaEq (t s : Expr) : Bool :=
+@[inline] private def quickPattern? (e : Expr) : Option Expr :=
+  if e.isMData then patternAnnotation? e else none
+
+@[inline] private def etaEq (t s : Expr) : Bool := Id.run do
   -- When `t` is not a lambda, `etaExpanded?` can only succeed with `some t`.
   -- Use the strict version to avoid repeating the caller's failed `t == s` check.
+  if !t.isLambda then return false
   match t.etaExpandedStrict? with
   | some t => t == s
   | none   => false
@@ -2064,9 +2068,9 @@ private partial def isDefEqQuickOther (t s : Expr) : MetaM LBool := do
     Perhaps, we should mark the annotations we do want to preserve
     (e.g., hints for the pretty printer), and consume all others.
   -/
-  if let some t := patternAnnotation? t then
+  if let some t := quickPattern? t then
     isDefEqQuick t s
-  else if let some s := patternAnnotation? s then
+  else if let some s := quickPattern? s then
     isDefEqQuick t s
   else if t == s then
     return LBool.true

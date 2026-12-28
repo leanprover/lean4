@@ -1,8 +1,8 @@
 import Std.WP
 
 /-!
-`vcgen` continues with the inner goal of `p ⊑ (pre ⊑ wp …)` and `p ⊑ ⦃pre⦄ prog ⦃post⦄`. The
-`@[vcgen_rintro]` rule `RustM.holds.intro` produces both goals for `p = ⊤`.
+`vcgen` continues with the inner goal of `⊤ ⊑ (pre ⊑ wp …)` and `⊤ ⊑ ⦃pre⦄ prog ⦃post⦄`. The
+`@[vcgen_rintro]` rule `RustM.holds.intro` produces both goals.
 -/
 
 open Std.WP Lean.Order

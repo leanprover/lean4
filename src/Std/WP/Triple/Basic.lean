@@ -100,9 +100,9 @@ theorem iff {x : Prog} {pre : Pred} {post : Value → Pred} {eposts : EPosts} :
     Triple x pre post eposts ↔ (pre ⊑ wp x post eposts) :=
   ⟨fun ⟨h⟩ => h, fun h => ⟨h⟩⟩
 
-theorem le_of_imp {x : Prog} {pre : Pred} {post : Value → Pred} {eposts : EPosts} {p : Prop}
-    (h : p → Triple x pre post eposts) : p ⊑ Triple x pre post eposts :=
-  h
+theorem top_le {x : Prog} {pre : Pred} {post : Value → Pred} {eposts : EPosts} :
+    Triple x pre post eposts → (⊤ : Prop) ⊑ Triple x pre post eposts :=
+  top_le_prop _
 
 theorem iff_conseq {x : Prog} {pre : Pred} {post : Value → Pred} {eposts : EPosts} :
     Triple x pre post eposts ↔

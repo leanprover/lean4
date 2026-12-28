@@ -100,5 +100,20 @@ int main(void) {
         for (int i = 1; i < count - 1; ++i)
             if (seen[i] != LEAN_MAX_CTOR_NUM_OBJS - i) return 11;
     }
+    // Cover every constructor field count, with and without a large scalar area.
+    for (unsigned n = 0; n <= LEAN_MAX_CTOR_NUM_OBJS; ++n) {
+        count = 0;
+        lean_object *a = lean_alloc_array(4, 4);
+        for (unsigned k = 0; k < 4; ++k) {
+            lean_object *o = lean_alloc_ctor(LeanMaxCtorTag, n, k * (LEAN_MAX_CTOR_SCALARS_SIZE / 3));
+            for (unsigned i = 0; i < n; ++i) lean_ctor_set(o, i, leaf(k * n + i));
+            lean_array_set_core(a, k, o);
+        }
+        if (n % 2) lean_mark_mt(a);
+        lean_dec_ref(a);
+        if (count != 4 * (int)n) return 12;
+        for (int i = 0; i < count; ++i)
+            if (seen[i] != count - i - 1) return 13;
+    }
     return 0;
 }

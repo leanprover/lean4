@@ -53,6 +53,29 @@ extern "C" void lean_mi_theap_cache_init(void) {
     }
 }
 
+// A queued constructor has lost its allocation size. Even the largest legal
+// constructor fits on a small page if its padded and profiled request, rounded
+// up to the next size class (at most twice the request), fits there.
+void lean::free_queued_ctor(lean_object * o) {
+#if !MI_GUARDED && MI_PAGE_META_SMALL_IS_ALIGNED
+    constexpr size_t max_ctor = sizeof(lean_ctor_object) + LEAN_MAX_CTOR_NUM_OBJS * sizeof(void*)
+        + LEAN_MAX_CTOR_SCALARS_SIZE + LEAN_OBJECT_SIZE_DELTA - 1;
+#if MI_PROFILE
+    constexpr size_t profile = sizeof(mi_block_t) + sizeof(mi_profiler_sample_data_t)
+        + MI_PROFILE_SAMPLE_DATA_MAX_SIZE + MI_MAX_ALIGN_SIZE;
+#else
+    constexpr size_t profile = 0;
+#endif
+    if (2 * (max_ctor + MI_PADDING_SIZE + profile) <= MI_SMALL_MAX_OBJ_SIZE) {
+        mi_page_t * page = nullptr;
+        if (mi_ptr_page_is_valid_ex(o, "free_queued_ctor", true, false, &page))
+            mi_free_nonnull(o, page, nullptr, true);
+        return;
+    }
+#endif
+    mi_free(o);
+}
+
 extern "C" LEAN_EXPORT void lean_release_ctor(lean_object *o) {
     unsigned sz = lean_small_object_size(o);
     // Constructors carry the aligned size set by lean_alloc_ctor_memory or init_small_ctor.

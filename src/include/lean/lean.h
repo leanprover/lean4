@@ -170,14 +170,9 @@ sticky range the object is frozen: it is never freed and its count is no longer 
 `LEAN_RC_STICKY` / `LEAN_RC_STICKY_DROP` for the exact thresholds. This trades an unbounded but
 practically exceedingly unlikely memory leak for memory safety under reference-count over/underflow.
 
-For "small" objects stored in compact regions, the field `m_cs_sz` contains the object size. For "small" objects not
-stored in compact regions, we use the page information to retrieve its size so that we can reuse
-`m_cs_sz` to store the deletion list inline. Using the page information is not an option with
-mimalloc, so there we always use `m_cs_sz`. When queuing an object for deletion, we only need
-to preserve whether the allocation exceeds mimalloc's small-object limit. On 64-bit machines
-the low bit of the worklist link stores this flag. On 32-bit machines the size remains intact.
-
-During deallocation and 64-bit machines, the fields `m_rc` and `m_cs_sz` store the next object in the deletion TODO list.
+Small objects in compact regions and small objects allocated by mimalloc use `m_cs_sz` to
+record the allocation size. A queued constructor no longer needs the size. On 64-bit machines,
+the fields `m_rc` and `m_cs_sz` store the next object in the deletion worklist.
 These two fields together have 48-bits, and this is enough for most modern computers.
 In 32-bit machines, the field `m_rc` is sufficient.
 Note that as a result, this code is not compatible with ARM MTE or HWASAN,

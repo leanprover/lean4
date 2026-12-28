@@ -16,6 +16,9 @@ LEAN_EXPORT void dealloc(void * o, size_t sz);
 LEAN_EXPORT void set_heartbeats(uint64_t count);
 LEAN_EXPORT void add_heartbeats(uint64_t count);
 LEAN_EXPORT uint64_t get_num_heartbeats();
+#ifdef LEAN_MIMALLOC
+void free_queued_ctor(lean_object * o);
+#endif
 void initialize_alloc();
 void finalize_alloc();
 }

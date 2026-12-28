@@ -312,9 +312,6 @@ static inline lean_object * get_next(lean_object * o) {
         size_t header = ((size_t*)o)[0];
         LEAN_BYTE(header, 7) = 0;
         LEAN_BYTE(header, 6) = 0;
-#ifdef LEAN_MIMALLOC
-        header &= ~(size_t)1;
-#endif
         return (lean_object*)(header);
     } else {
         // 32-bit version
@@ -342,11 +339,7 @@ static_assert(sizeof(void*) != 8 || LEAN_PTR_PACKING_SAFE,
 
 static inline void set_next(lean_object * o, lean_object * n) {
     if (sizeof(void*) == 8) {
-        // Keep the tag and field count intact. The low bit records a large allocation.
         size_t link = (size_t)n;
-#ifdef LEAN_MIMALLOC
-        link += o->m_cs_sz > MI_SMALL_SIZE_MAX;
-#endif
         memcpy(o, &link, 6);
     } else {
         // 32-bit version
@@ -559,10 +552,7 @@ static void lean_del_worklist(object * todo) {
             todo = lean_dec_ctor_fields<true>(o, todo, header->m_other);
 #ifdef LEAN_MIMALLOC
             if (sizeof(void*) == 8) {
-                if (LEAN_LIKELY((o->m_rc & 1) == 0))
-                    mi_free_small_nonnull(o);
-                else
-                    mi_free(o);
+                free_queued_ctor(o);
             } else {
                 lean_free_ctor(o);
             }

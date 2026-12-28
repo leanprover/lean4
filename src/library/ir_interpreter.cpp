@@ -601,7 +601,7 @@ class interpreter {
 #define LEAN_FOR_EACH_IR_OP(F) \
     F(expr) F(proj) F(proj_inc) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
     F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
-    F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
+    F(direct_unary) F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
     F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(nat_add) F(nat_sub) F(nat_dec_eq) \
@@ -1253,6 +1253,10 @@ private:
         auto & sym = lookup_symbol(expr_fap_fun(e), expr_app_mod(e));
         ins.callee = &sym;
         auto prim = sym.m_native.m_prim;
+        if (prim == prim_kind::none && sym.m_native.m_direct && args.size() == 1 && ins.a != UINT32_MAX) {
+            ins.kind = op::direct_unary;
+            return;
+        }
         if (prim == prim_kind::none && sym.m_native.m_direct && args.size() == 2 &&
             ins.a != UINT32_MAX && ins.b != UINT32_MAX) {
             ins.kind = op::direct_pair;
@@ -1428,6 +1432,16 @@ private:
                 push_frame(callee.m_decl, top);
                 value v = eval_decl_body(callee.m_decl, &callee);
                 pop_frame(v, decl_type(callee.m_decl));
+                r = m_arg_stack.data() + bp;
+                r[i.dst] = v;
+                continue;
+            }
+            LEAN_IR_CASE(direct_unary) {
+                auto & callee = *i.callee;
+                auto t = decl_type(callee.m_decl);
+                push_frame(callee.m_decl, m_arg_stack.size());
+                auto v = invoke_unary(callee.m_native.m_direct, t, r[i.a].m_obj);
+                pop_frame(v, t);
                 r = m_arg_stack.data() + bp;
                 r[i.dst] = v;
                 continue;
@@ -1701,6 +1715,7 @@ private:
         if (ps.size() == 0 || ps.size() > LEAN_CLOSURE_MAX_ARGS || result == type::Void)
             return false;
         if (type_is_scalar(result) &&
+            !(ps.size() == 1 && (result == type::UInt8 || result == type::UInt32 || result == type::UInt64)) &&
             !(ps.size() == 2 && (result == type::UInt8 || result == type::UInt32)))
             return false;
         for (size_t i = 0; i < ps.size(); i++) {
@@ -1933,6 +1948,16 @@ private:
     }
 
     // The unboxed symbol uses the declared return type even on all-object inputs.
+    static value invoke_unary(void * fn, type t, object * x) {
+        if (t == type::UInt8)
+            return reinterpret_cast<uint8_t (*)(object *)>(fn)(x);
+        if (t == type::UInt32)
+            return reinterpret_cast<uint32_t (*)(object *)>(fn)(x);
+        if (t == type::UInt64)
+            return reinterpret_cast<uint64_t (*)(object *)>(fn)(x);
+        return reinterpret_cast<object * (*)(object *)>(fn)(x);
+    }
+
     static value invoke_pair(void * fn, type t, object * x, object * y) {
         if (t == type::UInt8)
             return reinterpret_cast<uint8_t (*)(object *, object *)>(fn)(x, y);
@@ -1947,7 +1972,11 @@ private:
         if (e.m_native.m_prim != prim_kind::none)
             return eval_prim(e.m_native.m_prim, args);
         type t = decl_type(e.m_decl);
-        if (e.m_native.m_direct && args.size() == 2) {
+        if (e.m_native.m_direct && args.size() == 1) {
+            object * x = eval_arg(args[0]).m_obj;
+            push_frame(e.m_decl, old_size);
+            r = invoke_unary(e.m_native.m_direct, t, x);
+        } else if (e.m_native.m_direct && args.size() == 2) {
             value * base = slots();
             object * x = eval_arg(args[0], base).m_obj;
             object * y = eval_arg(args[1], base).m_obj;

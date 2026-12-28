@@ -72,14 +72,54 @@ Each evaluator has a soundness proof with respect to the specification.
 * Recursors can reuse results for equal closed subtrees. The cache key
   includes the motives and minor premises. We bound the cost of comparing
   subtrees by limiting the depth and number of applications we inspect.
-* The kernel [compiles definitions](Compiler.lean) on demand and reuses
-  the code across decisions in the same environment.
 * The evaluator [checks the defining equations](Derive.lean) before
   replacing a recursive definition such as `List.length` with a loop.
   We use the same technique for character predicates, integer arithmetic,
   and derived equality on records with two integer fields.
 * Lexicographic comparison of byte lists can operate directly on packed
   byte arrays.
+
+## Caching
+
+| What we cache | Where we reuse it |
+|---|---|
+| Evaluated values | Within one NbE invocation |
+| [Definitions compiled on demand](Compiler.lean) | Across invocations in the same [type checker](../../../kernel/type_checker.cpp) with the same environment |
+| [Symbolic reductions](Symbolic.lean) | Across declarations and type checkers sharing the same imported constants |
+
+For example, we can check the defining equations of `List.replicate` once
+and reuse the symbolic reductions in subsequent proofs. We cache only
+successful reductions that do not depend on declarations in the current
+module. On a hit, Lean checks the full request and verifies that no local
+declaration shadows a name used by the reduction. [`Derive.run_eq`](Symbolic.lean)
+proves that the result agrees with uncached reduction.
+
+We store the symbolic reduction table in the existing
+[imported constant cache](../../../library/const_cache.cpp). This keeps
+`Kernel.Environment` immutable and ties the lifetime of the table to the
+imports. For imports that can be unloaded, we free the table before
+unmapping the imported regions. Permanent imports use a process-global
+table. We do not serialize the table in incremental snapshots.
+
+Threads share a lock-free table of 2,048 slots. Whether a lookup hits
+can depend on thread scheduling. To keep heartbeat counts deterministic,
+we restore the heartbeat counter after each query and mark the result
+as shared even on a miss.
+
+The kernel can use this table when checking both `decide` and
+`decide +kernel` proofs. During elaboration, [`decide`](../../Elab/Tactic/Decide.lean)
+uses its own declaration lookup and bypasses the table.
+
+The standalone [`leanchecker`](../../../LeanChecker.lean) replays all
+declarations into an empty environment. A miss in the local declaration
+map still queries the ordinary constant cache. The environment has neither
+an owned cache nor permanent imports, so NbE bypasses the symbolic
+reduction table.
+
+Once the kernel is implemented in Lean, we would like to move the symbolic
+reduction cache to `Kernel.Environment`. We could then reuse reductions
+that depend on declarations added during replay, provided we prove that
+the lookups used by each reduction still give the same results.
 
 ## Performance
 

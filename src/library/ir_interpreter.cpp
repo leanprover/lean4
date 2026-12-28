@@ -598,14 +598,19 @@ class interpreter {
       value m_val;
     };
     struct symbol_cache_entry;
+#define LEAN_FOR_EACH_IR_OP(F) \
+    F(expr) F(proj) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) \
+    F(dec) F(del) F(jump) F(jump_args) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
+    F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
+    F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
+    F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
+    F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(nat_add) F(nat_sub) F(nat_dec_eq) \
+    F(nat_dec_lt) F(nat_dec_le) F(name_eq) F(string_eq) F(string_size) F(uint8_dec_eq) F(uint32_dec_eq) \
+    F(uint64_xor) F(uint64_shift_right)
     enum class op : uint8_t {
-        expr, proj, ctor_0_1, ctor_1_1, ctor_0_2, ctor_1_2, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, tail_moves, branch, tag, ret, ret_unit,
-        apply, call, direct_pair, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
-        nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
-        usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
-        array_fget, array_fget_borrowed, array_uget, array_uget_borrowed, array_size, array_usize,
-        nat_add, nat_sub, nat_dec_eq, nat_dec_lt, nat_dec_le, name_eq,
-        string_eq, string_size, uint8_dec_eq, uint32_dec_eq, uint64_xor, uint64_shift_right,
+#define LEAN_IR_OPCODE(name) name,
+        LEAN_FOR_EACH_IR_OP(LEAN_IR_OPCODE)
+#undef LEAN_IR_OPCODE
         end
     };
     struct instruction {
@@ -1333,63 +1338,72 @@ private:
             // Instructions are constructed by the decoder, never loaded from the input IR.
             lean_assert(i.kind < op::end);
             LEAN_ASSUME(i.kind < op::end);
+#if defined(__GNUC__) && !defined(_MSC_VER) && !defined(__wasm__)
+            // One pointer per opcode avoids decoding a relative jump table entry on each step.
+#define LEAN_IR_LABEL(name) &&do_ ## name,
+            static void * const dispatch[] = { LEAN_FOR_EACH_IR_OP(LEAN_IR_LABEL) };
+#undef LEAN_IR_LABEL
+#define LEAN_IR_CASE(name) do_ ## name:
+            goto *dispatch[static_cast<unsigned>(i.kind)];
+#else
+#define LEAN_IR_CASE(name) case op::name:
             switch (i.kind) {
-            case op::proj:
+#endif
+            LEAN_IR_CASE(proj)
                 r[i.dst] = cnstr_get(r[i.a].m_obj, i.b);
                 // A projection always has a continuation and cannot resize the stack.
                 while (pc->kind == op::proj) {
                     r[pc->dst] = cnstr_get(r[pc->a].m_obj, pc->b);
                     ++pc;
                 }
-                break;
-            case op::ctor_0_1: r[i.dst] = lean_mk_ctor_0_1_0(r[i.a].m_obj); break;
-            case op::ctor_1_1: r[i.dst] = lean_mk_ctor_1_1_0(r[i.a].m_obj); break;
-            case op::ctor_0_2: r[i.dst] = lean_mk_ctor_0_2_0(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::ctor_1_2: r[i.dst] = lean_mk_ctor_1_2_0(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::inc: inc(r[i.a].m_obj, i.b); break;
-            case op::dec: {
+                continue;
+            LEAN_IR_CASE(ctor_0_1) r[i.dst] = lean_mk_ctor_0_1_0(r[i.a].m_obj); continue;
+            LEAN_IR_CASE(ctor_1_1) r[i.dst] = lean_mk_ctor_1_1_0(r[i.a].m_obj); continue;
+            LEAN_IR_CASE(ctor_0_2) r[i.dst] = lean_mk_ctor_0_2_0(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(ctor_1_2) r[i.dst] = lean_mk_ctor_1_2_0(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(inc) inc(r[i.a].m_obj, i.b); continue;
+            LEAN_IR_CASE(dec) {
                 object * o = r[i.a].m_obj;
                 for (unsigned k = 0; k < i.b; ++k) dec(o);
                 r = m_arg_stack.data() + bp;
-                break;
+                continue;
             }
-            case op::set:
+            LEAN_IR_CASE(set)
                 cnstr_set(r[i.dst].m_obj, i.b, i.a == UINT32_MAX ? box(0) : r[i.a].m_obj);
-                break;
-            case op::set_tag: cnstr_set_tag(r[i.dst].m_obj, i.b); break;
-            case op::uset: cnstr_set_usize(r[i.dst].m_obj, i.b, r[i.a].m_num); break;
-            case op::sset: eval_sset(*i.form); break;
-            case op::del: lean_del_object(r[i.a].m_obj); break;
-            case op::jump: pc = start + i.dst; break;
-            case op::jump_args:
+                continue;
+            LEAN_IR_CASE(set_tag) cnstr_set_tag(r[i.dst].m_obj, i.b); continue;
+            LEAN_IR_CASE(uset) cnstr_set_usize(r[i.dst].m_obj, i.b, r[i.a].m_num); continue;
+            LEAN_IR_CASE(sset) eval_sset(*i.form); continue;
+            LEAN_IR_CASE(del) lean_del_object(r[i.a].m_obj); continue;
+            LEAN_IR_CASE(jump) pc = start + i.dst; continue;
+            LEAN_IR_CASE(jump_args)
                 move_slots(code, i, r);
                 pc = start + i.dst;
-                break;
-            case op::tail_moves:
+                continue;
+            LEAN_IR_CASE(tail_moves)
                 move_slots(code, i, r);
                 pc = start;
                 check_system();
                 r = m_arg_stack.data() + bp;
-                break;
-            case op::branch: if (static_cast<unsigned>(r[i.a].m_num) != i.b) pc = start + i.dst; break;
-            case op::tag: if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; break;
-            case op::ret: return r[i.a];
-            case op::ret_unit: return box(0);
-            case op::end: lean_unreachable();
-            case op::unreachable: throw exception("unreachable code");
-            case op::expr: {
+                continue;
+            LEAN_IR_CASE(branch) if (static_cast<unsigned>(r[i.a].m_num) != i.b) pc = start + i.dst; continue;
+            LEAN_IR_CASE(tag) if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; continue;
+            LEAN_IR_CASE(ret) return r[i.a];
+            LEAN_IR_CASE(ret_unit) return box(0);
+            LEAN_IR_CASE(unreachable) throw exception("unreachable code");
+            LEAN_IR_CASE(expr) {
                 auto & b = *i.form;
                 auto v = eval_expr(fn_body_vdecl_expr(b), fn_body_vdecl_type(b));
                 r = m_arg_stack.data() + bp;
                 r[i.dst] = v;
-                break;
+                continue;
             }
-            case op::apply:
+            LEAN_IR_CASE(apply)
                 resolve(code, i);
                 r = m_arg_stack.data() + bp;
                 --pc;
-                break;
-            case op::invoke: {
+                continue;
+            LEAN_IR_CASE(invoke) {
                 auto & callee = *i.callee;
                 size_t top = m_arg_stack.size();
                 alloc_slots(callee.m_decl, i.b);
@@ -1401,9 +1415,9 @@ private:
                 pop_frame(v, decl_type(callee.m_decl));
                 r = m_arg_stack.data() + bp;
                 r[i.dst] = v;
-                break;
+                continue;
             }
-            case op::direct_pair: {
+            LEAN_IR_CASE(direct_pair) {
                 auto & callee = *i.callee;
                 auto t = decl_type(callee.m_decl);
                 push_frame(callee.m_decl, m_arg_stack.size());
@@ -1411,70 +1425,74 @@ private:
                 pop_frame(v, t);
                 r = m_arg_stack.data() + bp;
                 r[i.dst] = v;
-                break;
+                continue;
             }
-            case op::call: {
+            LEAN_IR_CASE(call) {
                 auto & e = fn_body_vdecl_expr(*i.form);
                 auto v = call_symbol(*i.callee, expr_fap_fun(e), expr_fap_args(e));
                 r = m_arg_stack.data() + bp;
                 r[i.dst] = v;
-                break;
+                continue;
             }
-            case op::owned_literal: inc(i.literal.m_obj); r[i.dst] = i.literal; break;
-            case op::shared: store_bool(!is_exclusive(r[i.a].m_obj)); break;
-            case op::box_small: r[i.dst] = box(r[i.a].m_num); break;
-            case op::constant: r[i.dst] = i.literal; break;
-            case op::tail: {
+            LEAN_IR_CASE(owned_literal) inc(i.literal.m_obj); r[i.dst] = i.literal; continue;
+            LEAN_IR_CASE(shared) store_bool(!is_exclusive(r[i.a].m_obj)); continue;
+            LEAN_IR_CASE(box_small) r[i.dst] = box(r[i.a].m_num); continue;
+            LEAN_IR_CASE(constant) r[i.dst] = i.literal; continue;
+            LEAN_IR_CASE(tail) {
                 if (m_tail_args.size() < i.b) m_tail_args.resize(i.b);
                 copy_operands(code, i, r, m_tail_args.data());
                 std::copy_n(m_tail_args.data(), i.b, r);
                 pc = start;
                 check_system();
                 r = m_arg_stack.data() + bp;
-                break;
+                continue;
             }
-            case op::string_eq: store_bool(lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
-            case op::string_size: r[i.dst] = lean_string_utf8_byte_size(r[i.a].m_obj); break;
-            case op::uint32_dec_eq: store_bool(lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num)); break;
-            case op::uint64_xor: r[i.dst] = lean_uint64_xor(r[i.a].m_num, r[i.b].m_num); break;
-            case op::uint64_shift_right: r[i.dst] = lean_uint64_shift_right(r[i.a].m_num, r[i.b].m_num); break;
-            case op::nat_mul: r[i.dst] = lean_nat_mul(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::usize_land: r[i.dst] = lean_usize_land(r[i.a].m_num, r[i.b].m_num); break;
-            case op::usize_of_nat: r[i.dst] = lean_usize_of_nat(r[i.a].m_obj); break;
-            case op::usize_to_nat: r[i.dst] = lean_usize_to_nat(r[i.a].m_num); break;
-            case op::array_uset: {
+            LEAN_IR_CASE(string_eq) store_bool(lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); continue;
+            LEAN_IR_CASE(string_size) r[i.dst] = lean_string_utf8_byte_size(r[i.a].m_obj); continue;
+            LEAN_IR_CASE(uint32_dec_eq) store_bool(lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(uint64_xor) r[i.dst] = lean_uint64_xor(r[i.a].m_num, r[i.b].m_num); continue;
+            LEAN_IR_CASE(uint64_shift_right) r[i.dst] = lean_uint64_shift_right(r[i.a].m_num, r[i.b].m_num); continue;
+            LEAN_IR_CASE(nat_mul) r[i.dst] = lean_nat_mul(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(usize_land) r[i.dst] = lean_usize_land(r[i.a].m_num, r[i.b].m_num); continue;
+            LEAN_IR_CASE(usize_of_nat) r[i.dst] = lean_usize_of_nat(r[i.a].m_obj); continue;
+            LEAN_IR_CASE(usize_to_nat) r[i.dst] = lean_usize_to_nat(r[i.a].m_num); continue;
+            LEAN_IR_CASE(array_uset) {
                 auto * args = code.operands.data() + i.a;
                 auto v = lean_array_uset(r[args[1]].m_obj, r[args[2]].m_num, r[args[3]].m_obj);
                 r = m_arg_stack.data() + bp;
                 r[i.dst] = v;
-                break;
+                continue;
             }
-            case op::string_memcmp: {
+            LEAN_IR_CASE(string_memcmp) {
                 auto * args = code.operands.data() + i.a;
                 r[i.dst] = lean_string_memcmp(r[args[0]].m_obj, r[args[1]].m_obj, r[args[2]].m_obj,
                                               r[args[3]].m_obj, r[args[4]].m_obj);
-                break;
+                continue;
             }
-            case op::usize_add: r[i.dst] = lean_usize_add(r[i.a].m_num, r[i.b].m_num); break;
-            case op::usize_sub: r[i.dst] = lean_usize_sub(r[i.a].m_num, r[i.b].m_num); break;
-            case op::usize_dec_eq: store_bool(lean_usize_dec_eq(r[i.a].m_num, r[i.b].m_num)); break;
-            case op::usize_dec_lt: store_bool(lean_usize_dec_lt(r[i.a].m_num, r[i.b].m_num)); break;
-            case op::usize_dec_le: store_bool(lean_usize_dec_le(r[i.a].m_num, r[i.b].m_num)); break;
-            case op::name_eq: store_bool(lean_name_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
-            case op::uint8_dec_eq: store_bool(lean_uint8_dec_eq(r[i.a].m_num, r[i.b].m_num)); break;
-            case op::array_fget: r[i.dst] = lean_array_fget(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::array_fget_borrowed: r[i.dst] = lean_array_fget_borrowed(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::array_uget: r[i.dst] = lean_array_uget(r[i.a].m_obj, r[i.b].m_num); break;
-            case op::array_uget_borrowed: r[i.dst] = lean_array_uget_borrowed(r[i.a].m_obj, r[i.b].m_num); break;
-            case op::array_size: r[i.dst] = lean_array_get_size(r[i.b].m_obj); break;
-            case op::array_usize: r[i.dst] = lean_array_size(r[i.b].m_obj); break;
-            case op::nat_add: r[i.dst] = lean_nat_add(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::nat_sub: r[i.dst] = lean_nat_sub(r[i.a].m_obj, r[i.b].m_obj); break;
-            case op::nat_dec_eq: store_bool(lean_nat_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
-            case op::nat_dec_lt: store_bool(lean_nat_dec_lt(r[i.a].m_obj, r[i.b].m_obj)); break;
-            case op::nat_dec_le: store_bool(lean_nat_dec_le(r[i.a].m_obj, r[i.b].m_obj)); break;
+            LEAN_IR_CASE(usize_add) r[i.dst] = lean_usize_add(r[i.a].m_num, r[i.b].m_num); continue;
+            LEAN_IR_CASE(usize_sub) r[i.dst] = lean_usize_sub(r[i.a].m_num, r[i.b].m_num); continue;
+            LEAN_IR_CASE(usize_dec_eq) store_bool(lean_usize_dec_eq(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(usize_dec_lt) store_bool(lean_usize_dec_lt(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(usize_dec_le) store_bool(lean_usize_dec_le(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(name_eq) store_bool(lean_name_eq(r[i.a].m_obj, r[i.b].m_obj)); continue;
+            LEAN_IR_CASE(uint8_dec_eq) store_bool(lean_uint8_dec_eq(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(array_fget) r[i.dst] = lean_array_fget(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(array_fget_borrowed) r[i.dst] = lean_array_fget_borrowed(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(array_uget) r[i.dst] = lean_array_uget(r[i.a].m_obj, r[i.b].m_num); continue;
+            LEAN_IR_CASE(array_uget_borrowed) r[i.dst] = lean_array_uget_borrowed(r[i.a].m_obj, r[i.b].m_num); continue;
+            LEAN_IR_CASE(array_size) r[i.dst] = lean_array_get_size(r[i.b].m_obj); continue;
+            LEAN_IR_CASE(array_usize) r[i.dst] = lean_array_size(r[i.b].m_obj); continue;
+            LEAN_IR_CASE(nat_add) r[i.dst] = lean_nat_add(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(nat_sub) r[i.dst] = lean_nat_sub(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(nat_dec_eq) store_bool(lean_nat_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); continue;
+            LEAN_IR_CASE(nat_dec_lt) store_bool(lean_nat_dec_lt(r[i.a].m_obj, r[i.b].m_obj)); continue;
+            LEAN_IR_CASE(nat_dec_le) store_bool(lean_nat_dec_le(r[i.a].m_obj, r[i.b].m_obj)); continue;
+#if !(defined(__GNUC__) && !defined(_MSC_VER) && !defined(__wasm__))
             default: lean_unreachable();
             }
+#endif
+#undef LEAN_IR_CASE
+#undef LEAN_FOR_EACH_IR_OP
         }
     }
 

@@ -25,6 +25,7 @@ namespace lean {
     `get(n - j - 1)` instead of `get(j)`. Only the forward C++ entry point takes a
     starting index. For the other callers, the default `Start` encodes zero in the
     type so it remains a compile-time constant inside the recursive callbacks.
+    Likewise, `instantiate1` uses `N` to keep the substitution length fixed at one.
 
     `replace_tpl` runs the second lambda (`skip`) before consulting the cache. It can
     return the input unchanged or borrow the answer directly from the substitution
@@ -36,8 +37,8 @@ namespace lean {
     `#0`, we must lift it to `#1` to avoid capture by `x`. In this case `skip` returns
     `nullptr`. The first lambda performs the lift, and the traversal can cache the
     result if the two occurrences share the same node. */
-template<bool reverse, typename F, typename Start = std::integral_constant<unsigned, 0>>
-static expr instantiate_core(expr const & a, size_t n, F const & get, Start start = {}) {
+template<bool reverse, typename N, typename F, typename Start = std::integral_constant<unsigned, 0>>
+static expr instantiate_core(expr const & a, N n, F const & get, Start start = {}) {
     auto subst = [=](unsigned j) -> expr const & { return get(reverse ? n - j - 1 : j); };
     return replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
             if (!is_bvar(m)) return none_expr();
@@ -83,7 +84,8 @@ extern "C" LEAN_EXPORT object * lean_expr_instantiate1(object * a0, object * e0)
         return a0;
     }
     expr const & e = reinterpret_cast<expr const &>(e0);
-    expr r = instantiate(a, 1, &e);
+    expr r = instantiate_core<false>(a, std::integral_constant<size_t, 1>{},
+        [&](size_t) -> expr const & { return e; });
     return r.steal();
 }
 

@@ -55,3 +55,16 @@ run_meta do
         check (source.instantiateRev args) args.reverse
         check (source.instantiateRevRange 1 (1+args.size) padded) args.reverse
         if let #[v] := args then check (source.instantiate1 v) args
+
+-- Substituting a single open term must both lift the replacement and lower outer indices.
+run_meta do
+  let sub := mkApp (mkConst `f) (mkBVar 3)
+  let shared := mkApp2 (mkConst `g) (mkBVar 1) (mkBVar 2)
+  let pair := mkApp2 (mkConst `pair) shared shared
+  let e := mkLambda `x .default pair pair
+  let r := e.instantiate1 sub
+  guard (r == e.instantiate #[sub])
+  guard (r.bindingDomain!.appArg! == mkApp2 (mkConst `g) (mkBVar 0) (mkBVar 1))
+  guard (r.bindingBody!.appArg! == mkApp2 (mkConst `g) (mkApp (mkConst `f) (mkBVar 4)) (mkBVar 1))
+  for p in #[r.bindingDomain!, r.bindingBody!] do
+    guard (unsafe ptrEq p.appArg! p.appFn!.appArg!)

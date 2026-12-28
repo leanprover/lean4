@@ -39,14 +39,33 @@ def requiresBoxedVersion (sig : Signature .impure) : CompilerM Bool := do
   return (← getResultLayout? sig.name).isSome
 
 /--
-For a given signature we generate the `boxed` version by:
+For a selector, return the owned argument directly. Otherwise generate the `boxed` version by:
 - declaring all parameters as the boxed variant of the current parameters
 - inserting unbox instructions as required
 - invoking the function
 - boxing the result if required before returning it
 -/
-def mkBoxedVersion (sig : Signature .impure) : CompilerM (Decl .impure) := do
+def mkBoxedVersion (original : Decl .impure) : CompilerM (Decl .impure) := do
+  let sig := original.toSignature
   let newParams ← sig.params.mapM fun p => mkParam p.binderName p.type.boxed false
+  let finish := fun (code : Code .impure) => do
+    let decl := {
+      name := mkBoxedName sig.name
+      levelParams := []
+      type := sig.type.boxed
+      params := newParams
+      value := .code code
+      inlineAttr? := none
+    }
+    decl.saveImpure
+    return decl
+  -- The boxed entry owns all arguments. Forward the selected reference directly
+  -- and let explicit RC release the remaining arguments.
+  if let .code (.return x) := original.value then
+    unless sig.type.isScalar || sig.type.isVoid || sig.type.isErased || isExtern (← getEnv) sig.name do
+      for p in sig.params, q in newParams do
+        if p.fvarId == x && p.type == sig.type then
+          return ← finish (.return q.fvarId)
   let mut body := #[]
   let mut args := Array.emptyWithCapacity sig.params.size
   for oldParam in sig.params, newParam in newParams do
@@ -65,16 +84,7 @@ def mkBoxedVersion (sig : Signature .impure) : CompilerM (Decl .impure) := do
       let decl ← mkLetDecl `r sig.type.boxed (.box sig.type appDecl.fvarId)
       body := body.push <| .let decl
       pure <| attachCodeDecls body (.return decl.fvarId)
-  let decl := {
-    name := mkBoxedName sig.name
-    levelParams := []
-    type := sig.type.boxed
-    params := newParams
-    value := .code value
-    inlineAttr? := none
-  }
-  decl.saveImpure
-  return decl
+  finish value
 
 /--
 For all declarations in `decls` add their `_boxed` version if required.
@@ -82,7 +92,7 @@ For all declarations in `decls` add their `_boxed` version if required.
 public def addBoxedVersions (decls : Array (Decl .impure)) : CompilerM (Array (Decl .impure)) := do
   let boxedDecls ← decls.filterMapM fun decl => do
     if ← requiresBoxedVersion decl.toSignature then
-      let boxed ← mkBoxedVersion decl.toSignature
+      let boxed ← mkBoxedVersion decl
       return some boxed
     else
       return none

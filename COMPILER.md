@@ -2025,3 +2025,32 @@ The C and IDE files agreed with the corresponding controls.
 A clean Mathlib build took **35,076,264,519,406 user instructions** and **45,543,297,330,635 total instructions**. This saved 466,405,442,260 user instructions (1.31%) compared with the previous ordinary stage 2. Compared with the original unmodified stage 2 it saved 12,833,265,992,110 user instructions (26.79%).
 
 All 18,477 jobs completed with zero warnings or errors. All 8,797 modules and 430 dependencies were built once using the expected compiler. All IDE outputs matched `c5b96d2e94`. Removing the 80-byte revision headers left identical IR and IR signatures. The generated C changed in 75 Mathlib modules.
+
+### Borrow the expression graph while checking assignments · `1b33bd4643`
+
+The 37-file profile attributed 0.67% of sampled instructions to the variable checks in assignments. The previous traversal allocated a Lean state reference and built a pointer set for expressions at depth four or greater. The new traversal keeps the root alive and records borrowed pointers to shared subterms. It uses the same free variable and metavariable predicates in the same order, including the occurs check on metavariable types. The shallow path and the bootstrap fallback remain available.
+
+| Stage 2 | 96 modules | Repeat | 384 modules |
+| --- | ---: | ---: | ---: |
+| Ordinary `f6c063269e` | 404,134,447,869 | 404,127,591,013 | 1,472,575,767,029 |
+| Borrowed traversal | 402,290,211,152 | 402,289,632,770 | 1,465,957,878,785 |
+
+The larger sample saved **6,617,888,244 instructions (0.449%)**. The sampled C and IDE files matched on both sizes. All 394 tests passed, including #4405 and new cases with repeated subterms and invalid variables under different binders.
+
+### Process the last dead child directly
+
+When a constructor has two object fields, the deletion queue can go directly to the second if its count reaches zero. This saves writing the queue link to the header and immediately reading it out again. I tested a chain of repeated child pointers with pending finalizers in both local and shared mode. All 59 checks passed. With the large module index fix held constant, 412,647,219,559 and 413,134,865,771 became 412,767,471,567 and 412,558,627,158. The larger sample rose from 1,503,926,311,645 to 1,504,122,621,083. All C and IDE files matched. I left this version out.
+
+A variant kept the first dead child available too, writing a link only when both children needed deletion. All 59 checks passed and the sampled IDE and C files matched. The two 96-module totals rose on average to 413,005,962,309 and 412,910,673,133. I excluded it.
+
+### Skip the unchanged map of overrides · `5b7bbbaff7`
+
+Imported reducibility overrides go into the first map. When the second map still shares the initial empty root, the lookup can go straight to the first map. All other cases use the regular lookup including local overrides. The tests exercise a local change to an imported declaration, an unrelated declaration and restoration at section end.
+
+At `c5b96d2e94` the 96-module counts fell from 409,326,435,939 and 409,350,196,226 to 408,884,053,279 and 408,730,747,752. The 384-module count fell from 1,493,462,709,500 to **1,491,231,313,543** (−0.149%). All 160 tests passed and the C and IDE files matched.
+
+### Borrow a selected field through a join · `3e8edcaf01`
+
+The generated C for imported constant lookups often retained either the public or the private part of an environment and passed the selected field to a join. The environment itself remained live. I taught explicit RC to recognize a single join parameter supplied directly by a projection of the same parent in every branch. The existing liveness analysis then decides whether the parent can supply a borrow at join entry. Reset targets are excluded.
+
+The generated Lean C had 416 fewer `lean_inc_ref` sites, including 104 for each of the two environment fields. There were 360 fewer `lean_dec_ref` sites. The two sets of 804 checks passed, including the test of retained snapshots on both sides of an update. Using the zero-placeholder trial as the control, 405,579,333,977 and 405,390,846,469 dropped to 404,871,583,584 and 404,789,663,058. The larger count fell from 1,477,105,010,115 to 1,475,768,416,210 (−0.090%). All sampled C and IDE files matched.

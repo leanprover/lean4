@@ -320,8 +320,13 @@ end
 @[inline] def filter (as : PersistentArray α) (p : α → Bool) : PersistentArray α :=
   as.foldl (init := {}) fun asNew a => if p a then asNew.push a else asNew
 
+private def hasEmptyRoot (t : PersistentArray α) : Bool :=
+  match t.root with
+  | .node cs => cs.isEmpty
+  | .leaf _ => false
+
 def toArray (t : PersistentArray α) : Array α :=
-  t.foldl Array.push #[]
+  if t.hasEmptyRoot then t.tail else t.foldl Array.push #[]
 
 def append (t₁ t₂ : PersistentArray α) : PersistentArray α :=
   if t₁.isEmpty then
@@ -377,7 +382,8 @@ variable {β : Type u}
 end
 
 @[inline] def map {β} (f : α → β) (t : PersistentArray α) : PersistentArray β :=
-  Id.run $ t.mapM (pure <| f ·)
+  let root := if t.hasEmptyRoot then .node #[] else Id.run (mapMAux (pure <| f ·) t.root)
+  { t with root, tail := t.tail.map f }
 
 structure Stats where
   numNodes : Nat

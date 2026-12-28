@@ -2210,15 +2210,11 @@ static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_add(b_lean_obj_arg a1, b_
 
 static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_sub(b_lean_obj_arg a1, b_lean_obj_arg a2) {
     if (LEAN_LIKELY(lean_is_scalar(a1) && lean_is_scalar(a2))) {
-        size_t n1 = lean_unbox(a1);
-        size_t n2 = lean_unbox(a2);
-        if (n1 < n2)
-            return lean_box(0);
-        else
-            return lean_box(n1 - n2);
-    } else {
-        return lean_nat_big_sub(a1, a2);
+        // Subtracting tagged words cancels the two tags.
+        if ((size_t)a1 < (size_t)a2) return lean_box(0);
+        return (lean_object *)((size_t)a1 - (size_t)a2 + 1);
     }
+    return lean_nat_big_sub(a1, a2);
 }
 
 static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_mul(b_lean_obj_arg a1, b_lean_obj_arg a2) {

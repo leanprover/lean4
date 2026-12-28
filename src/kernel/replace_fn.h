@@ -7,6 +7,9 @@ Author: Leonardo de Moura
 #pragma once
 #include <cstdlib>
 #include <new>
+#if defined(__AVX512F__) && defined(__x86_64__)
+#include <immintrin.h>
+#endif
 #include <tuple>
 #include <utility>
 #include "runtime/interrupt.h"
@@ -27,9 +30,14 @@ class replace_cache_core {
         unsigned      m_offset;
         lean_object * m_val;
     };
-    // Small traversals need neither hashing nor a zero-initialized table.
+    // Keep the first eight keys contiguous so small traversals can probe them together.
     static constexpr size_t initial_capacity = 8;
-    slot   m_initial[initial_capacity];
+    struct entry {
+        unsigned      m_offset;
+        lean_object * m_val;
+    };
+    lean_object * m_keys[initial_capacity];
+    entry m_initial[initial_capacity];
     slot * m_slots = nullptr;
     size_t m_mask  = 0;
     size_t m_size  = 0;
@@ -56,20 +64,42 @@ class replace_cache_core {
             throw std::bad_alloc();
         m_slots = slots;
         m_mask = cap - 1;
-        slot * entries = old ? old : m_initial;
-        for (size_t i = 0; i < old_cap; i++)
-            if (entries[i].m_key)
-                place(entries[i].m_key, entries[i].m_offset, entries[i].m_val);
+        if (!old) {
+            for (size_t i = 0; i < initial_capacity; i++)
+                place(m_keys[i], m_initial[i].m_offset, m_initial[i].m_val);
+        } else {
+            for (size_t i = 0; i < old_cap; i++)
+                if (old[i].m_key)
+                    place(old[i].m_key, old[i].m_offset, old[i].m_val);
+        }
         std::free(old);
     }
     lean_object * find_initial(lean_object * k, unsigned offset) const {
-        for (size_t i = 0; i < m_size; i++)
-            if (m_initial[i].m_key == k && m_initial[i].m_offset == offset)
+#if defined(__AVX512F__) && defined(__x86_64__)
+        static_assert(initial_capacity == 8 && sizeof(m_keys) == 64);
+        // Unused keys are null. The same expression may occur at multiple binder depths.
+        lean_assert(k != nullptr);
+        __m512i keys = _mm512_loadu_si512(m_keys);
+        unsigned mask = _mm512_cmpeq_epi64_mask(keys, _mm512_set1_epi64(reinterpret_cast<intptr_t>(k)));
+        while (mask) {
+            unsigned i = static_cast<unsigned>(__builtin_ctz(mask));
+            if (m_initial[i].m_offset == offset)
                 return m_initial[i].m_val;
+            mask &= mask - 1;
+        }
+#else
+        for (size_t i = 0; i < m_size; i++)
+            if (m_keys[i] == k && m_initial[i].m_offset == offset)
+                return m_initial[i].m_val;
+#endif
         return nullptr;
     }
 public:
-    replace_cache_core() {}
+    replace_cache_core()
+#if defined(__AVX512F__) && defined(__x86_64__)
+        : m_keys{}
+#endif
+    {}
     replace_cache_core(replace_cache_core const &) = delete;
     ~replace_cache_core() {
         if (m_slots) {
@@ -102,7 +132,8 @@ private:
         if (!m_slots && m_size < initial_capacity) {
             if (fresh || !find_initial(k, offset)) {
                 if constexpr (own_values) lean_inc(v.raw());
-                m_initial[m_size++] = slot{k, offset, v.raw()};
+                m_keys[m_size] = k;
+                m_initial[m_size++] = entry{offset, v.raw()};
             }
             return;
         }

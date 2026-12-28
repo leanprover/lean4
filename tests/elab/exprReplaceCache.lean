@@ -18,7 +18,7 @@ private def checkCopies (e : Expr) (n : Nat) (expected : Nat → Expr) : MetaM U
 run_meta do
   let x := mkFVar ⟨`x⟩
   let arg (u : Level) (v : Expr) (i : Nat) := mkApp (mkConst (.num `c i) [u]) v
-  for n in #[1, 5, 7, 8, 9, 16, 33, 128] do
+  for n in #[1, 3, 4, 5, 7, 8, 9, 16, 33, 128] do
     let xs := (Array.range n).map (arg (.param `u) x)
     let body := mkAppN (mkConst `f) (xs ++ xs)
     let t := mkForall `a .default body body
@@ -54,7 +54,7 @@ private def checkNested (n : Nat) : MetaM Unit := do
   checkCopies r n fun i => wrap i (mkApp (mkConst (.num `c i) [1]) x)
 
 run_meta do
-  for n in [1, 2, 8, 9, 31, 128] do checkNested n
+  for n in [1, 2, 3, 4, 5, 8, 9, 31, 128] do checkNested n
 
 -- Keep a shared open term at many binder depths, even after repeated table growth.
 run_meta do

@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**32,735,426,202,017 user-space instructions** for a clean Mathlib build at `dca2e8d5a4` with 14 training files, down 31.62% from the original 47.87T measurement. Going below 30T needs another **2,735,426,202,018 instructions** (8.36%). All 5,483 tests passed on this compiler.
+**31,947,317,566,314 user-space instructions** for a fresh Mathlib build at `574cfbddd7`, down 33.26% from the original 47.87T measurement. Getting below 30T needs another **1,947,317,566,315 instructions (6.10%)**.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **38.26T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+The ordinary stage 2 compiler at the same revision took **37,256,710,680,119**. The tuned build used host-specific CPU flags, profile feedback from 25 Lean source files, remapped local profile paths and a ThinLTO import limit of 1,000. These builds include changes to the compiler, generated C, runtime, IR interpreter and Lean library. All 5,498 tests passed on the tuned compiler, including verification of the two affected proofs in `ConstTrie`.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -39,8 +39,9 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | With remapping and a ThinLTO import limit of 1,000 at `25999eb89c` | 34,050,119,278,107 | 43,491,216,819,890 |
 | With remapping and a ThinLTO import limit of 1,000 at `8c55aa5b34` | 33,520,525,806,808 | 44,844,776,992,528 |
 | Same compiler with 25 training files | 33,441,988,263,134 | 45,186,772,021,705 |
-| With remapping and a ThinLTO import limit of 1,000 at `dca2e8d5a4` | **32,735,426,202,017** | **43,945,170,627,805** |
+| With remapping and a ThinLTO import limit of 1,000 at `dca2e8d5a4` | 32,735,426,202,017 | 43,945,170,627,805 |
 | With 25 training files at `6af00c55a2`, before verification fix | 32,166,037,947,216 | 42,785,800,671,558 |
+| With 25 training files at `574cfbddd7` | **31,947,317,566,314** | **42,950,680,320,703** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1416,3 +1417,33 @@ All six comparisons matched on every IDE file. The shared reset and discriminant
 
 * Allowing a release between a call and the case split on its IO result reduced the 384-module count from 1,669,513,616,725 to 1,668,132,732,623. A second sample increased from 1,612,973,776,914 to 1,613,130,415,819. The small sample also cost more. I am testing the combination with a related rewrite that avoids a reset of the wrapper.
 * Reloading the object tag only on the non-constructor path passed all 57 selected tests. The 96-module counts rose from 458,252,898,376 and 458,004,161,434 to 458,207,409,975 and 458,270,018,831. I left it out.
+
+### Tuned stage 2 measurement at `574cfbddd7`
+
+The new compiler took **31,947,317,566,314 user-space instructions** and **42,950,680,320,703** including the kernel. That saves 218,720,380,902 user instructions (0.68%) from `6af00c55a2` using the same training set. The ordinary and tuned builds differ by 5,309,393,113,805 user instructions (14.25%).
+
+The clean Lake build finished 18,477 jobs with no warnings or errors. All 8,797 Mathlib modules and 430 dependencies were built once by the expected stage 2. The ordinary and tuned builds matched on all 8,797 C, IR, IR signature and IDE hashes.
+
+A fresh profile collected about 235,000 user-space instruction samples on the 96-module replay. The deletion worklist accounted for 8.17%, interpreter dispatch 3.13%, definitional equality 2.75%, application construction 2.10%, the slow reference release 1.96%, shared array copies 1.91% and the specialized 32-element array decrement 0.60%. Some of the change in worklist attribution comes from moving this last loop into its own function.
+
+### Use a static size bound in the deletion queue · `b75d488e03`
+
+The worklist used the low bit of a link to distinguish constructors above mimalloc's small allocation API limit. The bundled allocator uses a larger limit to decide which objects go on small pages. The 64-bit runtime can use the small page lookup for every queued constructor when the largest layout fits even after padding, profiling metadata and rounding to the next size class. The allocator uses its general free path on configurations where the bound or page alignment does not hold.
+
+On the native C++ control with the grouped array release, 96 modules went from 458,252,898,376 and 458,004,161,434 to 457,292,256,438 and 457,303,568,930 instructions. The larger sample fell from 1,671,952,314,193 to 1,669,416,918,401 (−0.152%). Every C and IDE file matched. All 57 tests passed, including finalizer-order checks for every constructor field count from 0 to 255 with four sizes of scalar payload.
+
+### Return the argument in a boxed selector · `1e0ea1b6ef`
+
+The boxed entry point owns each argument. If the body returns a reference parameter directly, the boxed entry can forward its own reference, leaving explicit RC to drop any other arguments. This avoids calling the borrowed entry, retaining the result and dropping the input. The optimization excludes external implementations and scalar, void and erased results.
+
+The stage 2 replay at `25999eb89c` fell from 457,781,752,208 and 457,689,601,018 to 457,197,780,720 and 457,354,187,029. On 384 modules it fell from 1,669,513,616,725 to 1,666,425,795,426 (−0.185%). All IDE files matched and 54 C files changed in the larger sample. The 35 tests passed at both stages. The native cases include heap naturals, aliased arguments and partial applications.
+
+### Skip empty collectors in parser metadata · `a8f70e77c6`
+
+Composing two parsers creates functions to collect tokens and syntax kinds. A collector that is the default identity can be skipped. The implementation checks pointer equality against a function proved equal to the identity. A missed match just composes the functions as usual. Returning the chosen function inside a `ULift` keeps the choice at parser construction time and avoids a closure on the empty paths.
+
+An earlier version changed the generated arity of a parser helper, and eight modules exited with signal 11 when run with the old imports. I discarded that version. With the revised implementation, 147 tests passed and the two 96-module replays went from 455,677,359,058 and 455,714,300,709 to 454,168,225,869 and 453,959,969,656. The 384-module replay went from 1,659,846,658,093 to 1,655,558,869,838 (−0.258%). All C and IDE files matched.
+
+### Combined stage 1 checks · `27c8fa4f54`
+
+Two compiler trace expectations needed updates. The shared reset path uses pointer-only decrements and boxed selectors return their owned arguments directly. After checking the traces, both groups of 772 and 456 tests passed. Their coverage overlaps.

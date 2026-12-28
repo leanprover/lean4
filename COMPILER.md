@@ -1593,3 +1593,42 @@ On the ordinary native trial with the array copy experiment held constant, the 9
 
 * A return flag in the decoded instruction let the interpreter skip dispatch of an immediate return after selected operations. All 102 tests passed. The smaller counts fell to 419,714,468,778 and 419,646,542,960, but the larger one rose from 1,527,296,338,422 to 1,527,964,360,709. I left the interpreter alone.
 * Checking pointer identity on every application prefix during unbudgeted expression comparison passed 313 tests. It saved a little on 96 modules but increased the larger count from 1,666,644,356,408 to 1,666,826,564,938. The budgeted comparison stayed untouched.
+
+### Tuned stage 2 at `b0f96213a1`
+
+The 25-file training build used **31,085,238,198,252 user instructions** and **41,716,244,045,319 total instructions** on a fresh Mathlib build. This saves 296,049,639,863 user instructions (0.943%) over the previous best and 35.07% from the original 47.872T measurement. Getting below 30T requires another 1,085,238,198,253 user instructions (3.49%).
+
+Lake completed all 18,477 jobs. The 8,797 Mathlib modules and 430 dependencies built once with the intended compiler, with zero warnings or errors. All 8,797 C, IDE, IR and IR signature hashes matched the ordinary build at the same revision. When linking Lean, LLVM discarded mismatched profile counts for the five executable entry points.
+
+### Collect application arguments directly · `01186b765a`
+
+The C for `getAppArgsAux` recursively walks to the head and appends arguments one at a time. The new native entry point counts the spine and fills the exact-size result backwards. It retains every argument once and never recurses. The logical definition stays in Lean. A stage 0 interpreter that lacks the entry point uses the Lean implementation.
+
+On the ordinary `b0f96213a1` build, 96 modules fell from 420,069,187,288 and 419,946,299,507 to 419,379,558,098 and 419,592,096,419. The 384-module replay fell from 1,528,480,715,791 to **1,527,365,072,011** (−0.073%). All IDE files matched. C changed for one and three files respectively. All 153 stage 2 checks and 220 combined stage 1 checks passed.
+
+### Use the heads of both applications in the quick check · `5cfda7149f`
+
+When both sides are applications, the quick matcher can succeed by expression equality or by processing a metavariable head. If neither head is a metavariable, the rigidity check can inspect the same two heads. Keep the ordinary path for all other inputs. Both the trace and the system check precede this shortcut.
+
+| Version | 96 modules | Repeat | 384 modules |
+| --- | ---: | ---: | ---: |
+| Cache kind passed separately | 454,247,373,638 | 454,248,134,000 | 1,656,236,578,811 |
+| Test equality before the heads | 453,473,969,095 | 453,146,750,964 | 1,652,848,279,560 |
+| Test the heads first | 453,437,576,889 | 453,649,398,508 | 1,653,852,261,585 |
+
+The final version saves 2,384,317,226 instructions (0.144%) on the larger sample. I chose it because testing equality first can repeat an expensive comparison on metavariable-headed applications. Both trials passed 344 tests and matched all sampled C and IDE files. The combined stage 1 passed 356 tests.
+
+### More rejected variants
+
+* At a constant root, avoiding initialization of the comparison cache and comparing the universe lists by pointer first took 457,250,405,493 and 457,315,465,177 instructions, slightly more than the shared-prefix trial. All 314 tests passed.
+* In expression replacement, returning a sentinel for unchanged children of applications avoided some references. It raised the counts to 421,737,393,683 and 421,491,865,951 from 419,379,558,098 and 419,592,096,419 with direct argument collection. All 141 checks passed.
+* Using x86 flags to skip the second load when retaining a persistent object took 454,959,802,255 and 455,381,728,143 versus 454,406,974,202 and 454,319,010,970. The extra branch on local counts outweighed the saving. All 58 checks passed.
+
+### Verify the shared bound variable · `6e323c4868`
+
+The full tuned suite passed 5,514 of 5,515 tests with verification enabled. The remaining test, `elab/KyleAlg.lean`, counted one fewer node in each of 15 expression graphs. I counted distinct pointers by bound-variable index across these graphs. Both earlier controls had 37 nodes for index zero, compared with 22 in the isolated bound-variable trial and 22 in the combined build. Index one stayed at 21 throughout. I updated only the expected counts. Both stages passed all seven checks on rerun, including the printed expressions and their sizes.
+
+### Additional trials
+
+* Carrying array uniqueness to a join parameter when every jump supplies a unique array gave 63 additional exclusive pushes in 21 Lean C files and no additional exclusive sets. On 96 modules the counts went from 420,069,187,288 and 419,946,299,507 to 419,989,512,445 and 419,904,882,912. On 384, 1,528,480,715,791 became 1,528,299,489,164 (−0.012%). All 36 tests passed at both stages and all sampled outputs matched. This gain was too small to justify the analysis.
+* Borrowing the inputs to free-variable collection took 424,223,196,316 and 423,979,579,849 compared with 424,080,427,325 and 424,044,016,712. Combining lookup and insertion took 424,457,517,423 and 424,399,351,156. Both trials passed all 84 tests. Neither reduced instructions consistently.

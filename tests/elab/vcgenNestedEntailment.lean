@@ -29,9 +29,9 @@ def foo (x : Nat) : RustM Nat :=
 @[reducible] def foo.pre (x : Nat) : RustM Bool := pure (x ≤ 50)
 @[reducible] def foo.post (x r : Nat) : RustM Bool := pure (r ≤ x + 1)
 
--- The rule leaves a triple.
+-- The rule destructures the precondition of the triple and leaves an entailment.
 theorem foo.spec (x : Nat) :
-    (foo.pre x).holds → ⦃ True ⦄ foo x ⦃ fun res => (foo.post x res).holds ⦄ := by
+    ⦃ (foo.pre x).holds ⦄ foo x ⦃ fun res => (foo.post x res).holds ⦄ := by
   vcgen [foo] with finish
 
 def bar (x : Nat) : RustM Nat := do

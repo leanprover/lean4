@@ -19,9 +19,20 @@ module
   | 0 => (s, a, b, c)
   | k+1 => update s u k c c (u+c)
 
+@[noinline] private def dropToZero (x : String) : Nat → String
+  | 0 => x
+  | n+1 => dropToZero x n
+
+@[noinline] private def count (step : UInt64) (n : Nat) (acc : UInt64) : UInt64 :=
+  match n with
+  | 0 => acc
+  | n+1 => count step n (acc + step)
+
 public def main (args : List String) : IO Unit := do
   let s := toString args.length
   for k in [:256] do
+    unless dropToZero s k == s && count 7 k 13 == 13 + 7 * k.toUInt64 do
+      throw <| IO.userError "wrong short tail arguments"
     let a := keep s k "a" "b" "c"
     let b := reverseShift s k "a" "b" "c"
     let expected := #[("a", "b", "c"), ("b", "c", s), ("c", s, s), (s, s, s)]

@@ -610,7 +610,7 @@ class interpreter {
 #define LEAN_FOR_EACH_IR_OP(F) \
     F(expr) F(proj) F(proj_inc) F(sproj64) F(sproj8) F(uproj) F(ctor_scalar) \
     F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
-    F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(jump_one) F(jump_two) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
+    F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(jump_one) F(jump_two) F(tail_moves) F(tail_short) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
     F(direct_unary) F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
@@ -1133,6 +1133,19 @@ private:
                                     code->operands.push_back(src);
                                     ++ins.b;
                                 }
+                                // Keep one or two live moves in the instruction itself.
+                                if (ins.b == 1 || ins.b == 2) {
+                                    auto first = ins.a;
+                                    auto const * moves = code->operands.data() + first;
+                                    if (moves[1] != UINT32_MAX && (ins.b == 1 || moves[3] != UINT32_MAX)) {
+                                        ins.kind = op::tail_short;
+                                        bool pair = ins.b == 2;
+                                        ins.a = moves[0];
+                                        ins.b = moves[1];
+                                        ins.second = {pair ? moves[2] : UINT32_MAX, pair ? moves[3] : 0};
+                                        code->operands.resize(first);
+                                    }
+                                }
                             } else {
                                 if (!save_operands(*code, ins, args)) return false;
                                 ins.kind = op::tail;
@@ -1493,8 +1506,13 @@ private:
                 move_slots(code, i, r);
                 pc = start + i.dst;
                 continue;
+            LEAN_IR_CASE(tail_short)
+                r[i.a] = r[i.b];
+                if (i.second.dst != UINT32_MAX) r[i.second.dst] = r[i.second.src];
+                goto restart;
             LEAN_IR_CASE(tail_moves)
                 move_slots(code, i, r);
+            restart:
                 pc = start;
                 check_system();
                 r = m_arg_stack.data() + bp;

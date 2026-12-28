@@ -704,13 +704,17 @@ static inline _Atomic(int) * lean_get_rc_mt_addr(lean_object* o) {
 #define LEAN_RC_STICKY      (INT_MIN + 0x10000000)
 #define LEAN_RC_STICKY_DROP (INT_MIN + 0x20000000)
 
-// Reload the slow path so x86 can compare the in-memory count directly on the fast path.
-static inline int lean_internal_slow_rc(lean_object * o) {
-#if (defined(__x86_64__) || defined(__i386__)) && !defined(LEAN_TSAN)
+// Use an aligned memory comparison for a relaxed load with a single unsigned test.
+static inline LEAN_ALWAYS_INLINE bool lean_internal_slow_rc_gt(lean_object * o, unsigned threshold) {
+#if (defined(__x86_64__) || defined(__i386__)) && defined(__GCC_ASM_FLAG_OUTPUTS__) && !defined(LEAN_TSAN) && !defined(_MSC_VER)
+    bool above;
+    __asm__ __volatile__("cmp{l %2, %1| dword ptr %1, %2}" : "=@cca"(above) : "m"(o->m_rc), "ir"(threshold));
+    return above;
+#elif (defined(__x86_64__) || defined(__i386__)) && !defined(LEAN_TSAN)
     LEAN_USING_STD
-    return atomic_load_explicit(lean_get_rc_mt_addr(o), memory_order_relaxed);
+    return (unsigned)atomic_load_explicit(lean_get_rc_mt_addr(o), memory_order_relaxed) > threshold;
 #else
-    return lean_internal_get_rc(o);
+    return (unsigned)lean_internal_get_rc(o) > threshold;
 #endif
 }
 
@@ -719,7 +723,7 @@ static inline int lean_internal_slow_rc(lean_object * o) {
    fall below every such count, so one comparison rejects them all. */
 // sync with tests/verif/Verif/runtime/RC.lean (`isUnstuckMt_unsigned`)
 static inline bool lean_is_unstuck_mt(lean_object * o) {
-    return (unsigned)lean_internal_slow_rc(o) > (unsigned)LEAN_RC_STICKY;
+    return lean_internal_slow_rc_gt(o, (unsigned)LEAN_RC_STICKY);
 }
 
 /* Whether the count of `o` is one no drop will ever free: persistent, or at or below the drop
@@ -784,7 +788,7 @@ LEAN_EXPORT void lean_dec_ref_cold(lean_object * o);
 static inline LEAN_ALWAYS_INLINE void lean_dec_ref(lean_object * o) {
     if (LEAN_LIKELY(lean_internal_get_rc(o) > 1)) {
         lean_internal_sub_rc(o, 1);
-    } else if (lean_internal_slow_rc(o) != 0) {
+    } else if (lean_internal_slow_rc_gt(o, 0)) {
         lean_dec_ref_cold(o);
     }
 }

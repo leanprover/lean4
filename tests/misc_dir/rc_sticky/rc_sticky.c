@@ -227,8 +227,23 @@ static void test_local_adjustments(void) {
     release(o);
 }
 
+static void test_slow_comparisons(void) {
+    int counts[] = {0, -1, -2, LEAN_RC_STICKY - 1, LEAN_RC_STICKY, LEAN_RC_STICKY + 1,
+                    LEAN_RC_STICKY_DROP - 1, LEAN_RC_STICKY_DROP, LEAN_RC_STICKY_DROP + 1,
+                    INT_MIN, INT_MAX};
+    for (size_t i = 0; i < sizeof(counts) / sizeof(*counts); ++i) {
+        int n = counts[i];
+        lean_object * o = leaf(n);
+        CHECK(lean_internal_slow_rc_gt(o, 0) == (n != 0));
+        CHECK(lean_internal_slow_rc_gt(o, (unsigned)LEAN_RC_STICKY) == (n < 0 && n > LEAN_RC_STICKY));
+        CHECK_RC(o, n);
+        release(o);
+    }
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    test_slow_comparisons();
     test_local_adjustments();
     test_drop_leaves_never_freed_counts();
     test_cascade_leaves_never_freed_counts();

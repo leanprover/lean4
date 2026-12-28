@@ -1719,3 +1719,28 @@ Using the same build as the equal argument experiment, 452,763,414,311 and 452,6
 
 * Returning both fields of a fresh pair directly from a local C worker changed 140 call sites in Lean. The two small runs improved from 420,069,187,288 and 419,946,299,507 to 419,849,007,584 and 419,603,824,247. On 384 modules the count rose from 1,528,480,715,791 to 1,529,216,058,484 (+0.048%). The compiler passed 8 stage 1 and 79 stage 2 checks. I left this out.
 * The following three experiments used the native unary call build with the array join trial fixed at 419,696,682,900 and 419,625,749,969. Skipping vector compression for dense blocks of pointers took 419,738,286,859 and 419,780,076,914. Deferring loads of some header bytes in the deletion loop took 419,762,372,694 and 419,670,322,951. Both passed 41 checks. Linear probing in the free variable collector took 420,531,866,090 and 420,411,318,055 and passed 59 checks. None reduced the count. All four experiments preserved the sampled C and IDE files.
+
+### Keep two distinct universe substitutions · `1dbbc35ec3`
+
+Alternating between two universe lists used to evict the previous answer on each call. Retain both and check the source and parameter list by identity on every hit. Access to opaque declarations is still checked. The new alternation test exposed repeated allocation in the previous version. All 389 checks passed in the main checkout.
+
+With the local pair worker trial held fixed, the two 96-module counts fell from 419,849,007,584 and 419,603,824,247 to 419,615,910,992 and 419,497,540,854. On 384 modules, 1,529,216,058,484 fell to **1,526,723,080,137** (−0.163%). All sampled IDE and C files matched.
+
+A four-entry list with a loop changed an internal function signature and failed against older imports. Using `find?` preserved the signature and passed 381 tests. The 96-module counts improved to 419,364,992,333 and 419,471,335,039, but the larger count rose to 1,528,432,449,530. All outputs matched. Keep two entries.
+
+### Borrow a projected field through a direct call · `03f5ab6aac`
+
+If a call takes both a projected field and its parent, and both references are released immediately afterwards, the parent keeps the field live. Remove the matching increment and decrement for the field in impure LCNF. The generated Lean C has 2,257 fewer ordinary increments and 2,241 fewer ordinary decrements, with 11 and 18 additional reference-only operations respectively. All 40 checks passed at both stages.
+
+On the ordinary build at `b0f96213a1`, 420,069,187,288 and 419,946,299,507 fell to 419,704,634,660 and 419,531,200,250. The 384-module run fell from 1,528,480,715,791 to **1,527,374,229,377** (−0.072%). All IDE outputs matched. C changed for one module on the small sample and two on the large one.
+
+### Keep declarations for heads without iota reduction · `446a96f6f3`
+
+Use the declaration found during the iota check to decide whether a head can unfold. Cache only imports, keeping public and private views separate. An environment rollback may reuse a local name. The trial passed 336 checks. The combined compiler passed groups of 797 and 390 checks, including verification.
+
+Against the unary interpreter dispatch trial, 419,696,682,900 and 419,625,749,969 fell to 419,360,237,912 and 419,286,945,533. The larger count fell from 1,527,473,412,947 to **1,525,219,362,818** (−0.148%). All IDE outputs matched. One generated C file changed on 96 modules and two on 384.
+
+### Other trials
+
+* Both a borrowed syntax kind check and a proved implementation substitution crashed while building `Lean.Elab.MacroRules`. Neither is included. The cause of the allocator failure remains unresolved.
+* Returning the shared bound variable immediately on a pointer match in single-variable abstraction passed 141 checks. Both counts rose to 420,934,544,408 and 420,806,663,082 from 419,364,992,333 and 419,471,335,039 with four universe substitutions. All 96 IDE and C files matched. I left the visitor unchanged.

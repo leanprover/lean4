@@ -136,3 +136,26 @@ NbE is enabled by default for `by decide` and `by decide +kernel`.
 Use `by decide -nbe` or `by decide -nbe +kernel` to disable it for one proof.
 Set `LEAN_KERNEL_NBE=off` to disable it or `LEAN_KERNEL_NBE=check` to compare
 definite answers with ordinary reduction.
+
+## Denotational soundness
+
+As an additional check on [Spec.lean](Spec.lean), we proved that if
+`Spec.evalBool` returns a Boolean `b` for a closed expression `e : Bool`,
+then `e` and `b` have the same denotation. This result does not imply
+definitional equality.
+
+[`Soundness.evalBool_sound`](../../../Soundness/Soundness.lean) uses the
+set-theoretic semantics extracted from con-leche. [src/Soundness](../../../Soundness/README.md)
+describes the assumptions on the input and the environment.
+
+The separate [con-leche-nbe](https://github.com/leanprover/con-leche-nbe)
+project proves that the two definitions of `IsModel` are equivalent after
+translation. It derives the reduction laws, including the rule for
+projections, from con-leche's environment invariants.
+
+[`Agreement.spec_sound`](https://github.com/leanprover/con-leche-nbe/blob/a53d7c9dbaf31a22a94d793e32b1156baae1dcb4/Proof/Result.lean)
+proves the result in every con-leche environment model. The input must
+translate and type check at `Bool` in con-leche, and the declarations in
+scope must match. [`Agreement.accepted`](https://github.com/leanprover/con-leche-nbe/blob/a53d7c9dbaf31a22a94d793e32b1156baae1dcb4/Proof/Accepted.lean)
+constructs one model for all such reductions when con-leche accepts the
+declarations in verified mode with `allowAxioms = false`.

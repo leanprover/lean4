@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**30,442,284,155,176 user-space instructions** for a fresh Mathlib build, down 36.41% from the original 47.87T measurement. Getting under 30T requires saving another **442,284,155,177 instructions (1.45%)**.
+**30,313,824,120,678 user-space instructions** for a fresh Mathlib build, down 36.68% from the original 47.87T measurement. Getting under 30T requires saving another **313,824,120,679 instructions (1.04%)**.
 
-The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The tuned build used host-specific CPU flags, profile feedback from 37 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The full Lean test suite is in progress.
+The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The tuned build used host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The 37-file compiler passed all 5,534 tests with verification enabled. The 85-file suite is running.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -50,7 +50,8 @@ The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The t
 | With 25 training files at `b0f96213a1` | 31,085,238,198,252 | 41,716,244,045,319 |
 | With 37 training files at `b0f96213a1` | 31,004,163,140,937 | 41,501,985,101,279 |
 | With 37 training files at `68eec13d18` | 30,646,560,931,024 | 40,833,085,347,729 |
-| With 37 training files at `c5b96d2e94` | **30,442,284,155,176** | **39,860,297,952,584** |
+| With 37 training files at `c5b96d2e94` | 30,442,284,155,176 | 39,860,297,952,584 |
+| With 85 training files at `c5b96d2e94` | **30,313,824,120,678** | **40,903,299,013,264** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1925,3 +1926,52 @@ The two 96-module replays took 349,699,141,016 and 349,507,414,471 instructions.
 * For two applications, I compared the expressions before walking the heads and passed both heads to the metavariable solver. All 390 checks passed. The one-sided reduction control took 409,153,505,953 and 409,010,304,451 on 96 modules. The new version took 409,248,244,706 and 409,441,614,808.
 
 Both trials produced identical sampled C and IDE files. I left both changes out of the next build.
+
+### Train on 48 more theorem-heavy Lean files · `c5b96d2e94`
+
+The previous 37-file build passed all 5,534 Lean tests including verification. I trained a second compiler on 85 files from the same Lean checkout. The new profile weights each of the added 48 files four times and all previous files once. Mathlib was used only for evaluation.
+
+| Training set | 96 modules | Repeat | 384 modules | Mathlib from scratch |
+| --- | ---: | ---: | ---: | ---: |
+| 37 files | 349,699,141,016 | 349,507,414,471 | 1,280,902,495,281 | 30,442,284,155,176 |
+| 85 files | 348,406,465,829 | 348,459,645,570 | 1,276,973,933,867 | 30,313,824,120,678 |
+
+The clean build saved **128,460,034,498 user instructions (0.422%)**. Including kernel instructions the count increased to 40,903,299,013,264. All 18,477 Lake jobs completed with no warnings or errors. All 8,797 Mathlib modules and 430 dependencies built once using the expected compiler. The sampled IDE and C outputs were identical. For the fresh builds, all C, IDE, IR and IR signature hashes matched the ordinary release. LLVM remapped 49,925 profile entries and reported five profile mismatches in executable entry points during the Lean build.
+
+Save the 25-file profile directory as `broad` before running the 37-file recipe. Use the raw 12-file merge from that recipe to give it unit weight. Remap the resulting profile and use the same ThinLTO settings as before.
+
+```bash
+extra=$(mktemp -d)
+(
+  cd "$instrumented/src"
+  export LEAN_SYSROOT="$instrumented/build/release/stage1"
+  export LEAN_PATH="$LEAN_SYSROOT/lib/lean" LEAN_NUM_THREADS=4
+  export LLVM_PROFILE_FILE="$extra/%m.profraw"
+  "$LEAN_SYSROOT/bin/lean" --version
+  for x in Init/Data/Bool Init/Data/Int/Gcd Init/SimpLemmas \
+    Init/Data/Ord/Basic Init/Data/Slice/Array/Lemmas Init/Data/Int/Lemmas \
+    Init/Sym/Lemmas Init/Data/Array/Find Init/Data/String/Lemmas/Order \
+    Init/Data/String/Lemmas/FindPos Init/Data/Array/Attach Init/Data/String/Lemmas/Pattern/TakeDrop/Pred \
+    Init/Data/Nat/Gcd Init/Data/ByteArray/Wide/Lemmas Init/Control/Lawful/Instances \
+    Init/Data/Option/Attach Init/Data/List/Erase Init/Data/Slice/List/Lemmas \
+    Init/Data/Vector/Attach Init/Data/List/Perm Init/Data/List/ToArray \
+    Init/Grind/Lemmas Init/Data/List/MinMaxIdx Init/Data/List/MinMaxOn \
+    Init/Data/String/Defs Init/Data/ByteArray/Lemmas Init/Data/List/Nat/TakeDrop \
+    Init/Omega/IntList Std/Do/SPred/DerivedLaws Std/Tactic/BVDecide/Normalize/BitVec \
+    Std/Do/WP/SimpLemmas Std/Tactic/BVDecide/Normalize/Bool Std/Internal/Sat/CNF/Basic \
+    Std/Data/DHashMap/Internal/Model Std/Internal/Order/Lemmas Std/Internal/Order/Product \
+    Std/Data/DHashMap/Internal/Raw Std/Internal/Order/OfProp Std/Data/Iterators/Lemmas/Producers/Range \
+    Std/Data/String/ToNat Std/Internal/Sat/CNF/Sat Std/Internal/Order/PredTrans \
+    Std/Data/Iterators/Lemmas/Equivalence/HetT Lean/Meta/Tactic/Grind/Attr Lean/Meta/Tactic/Grind/Arith/Linear/Proof \
+    Lean/DefEqAttrib Lean/Meta/Eqns Lean/Elab/Tactic/Ext
+  do
+    mkdir -p "$extra/$(dirname "$x")"
+    "$LEAN_SYSROOT/bin/lean" "$x.lean" --setup "$LEAN_SYSROOT/lib/temp/$x.setup.json" \
+      -o "$extra/$x.olean" -i "$extra/$x.ilean" -c "$extra/$x.c"
+  done
+  llvm-profdata merge -output="$extra/proofs.profdata" "$extra"/*.profraw
+  llvm-profdata merge -output="$extra/train.profdata" --weighted-input="4,$extra/proofs.profdata" \
+    "$proofs/proofs.profdata" "$broad/train.profdata"
+)
+profile=$extra
+```

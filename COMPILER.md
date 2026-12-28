@@ -24,6 +24,7 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `25999eb89c` | 39,599,816,439,477 | 52,223,731,527,817 |
 | Combined compiler, ordinary release `8c55aa5b34` | 39,161,704,920,552 | 49,812,882,756,193 |
 | Combined compiler, ordinary release `dca2e8d5a4` | 38,256,914,524,019 | 51,462,571,480,131 |
+| Ordinary release `6af00c55a2`, before verification fix | 37,705,876,594,350 | 46,937,105,030,687 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -1258,3 +1259,98 @@ The quick equality test tries unused-let reduction on both inputs. Only a let ex
 * Borrowing metavariable assignments through a C++ reference to the value in an option passed 137 tests. The small sample used 457,121,947,398 and 457,126,455,167 instructions. The larger sample showed only 43,009,894 fewer instructions out of 1,666,849,441,132 (0.003%). I kept the existing lifetime rules.
 * Inlining the context configuration and cache key projections took 457,649,895,401 and 457,553,594,162 instructions on 96 modules. All 223 tests passed. The savings were near the variation between runs.
 * Allowing the compiler to borrow a field from the parent until a primitive comparison passed 62 tests at both stages. I excluded operations with fallbacks that could observe an intervening release. The 96-module samples took 457,794,904,320 and 457,695,217,283 against 457,781,752,208 and 457,689,601,018. I left the comparison rule out.
+
+### Preserve the logical sort and fold the stage check · `1f6b696100` and `a65c02b04e`
+
+The combined compiler at `6af00c55a2` built, but the verification target failed in both test groups. The two proofs of the child-group fold in `ConstTrie.Lookup` and `ConstTrie.Duplicates` expect definitional equality with a quicksort. The conditional selecting the stage 0 implementation prevented that reduction. I moved this decision into the executable implementation and kept the logical definition as quicksort. Both proofs now pass unchanged.
+
+Extracting the stage check as a closed value inserted a `lean_uint8_once` read at each imported lookup. With `never_extract`, Clang sees the inline C definition of the check, a compile-time constant. The generated-C test failed before the change and now passes. The rebuilt stage 1 passed all 147 selected tests, including verification. The builds measuring `6af00c55a2` predate both repairs.
+
+### Inline system checks · `ecbc8c197f`
+
+The three existing Lean checks can share a continuation with their caller. I tried them with and without a new runtime operation that combined the heartbeat charge and limit comparison. Both retained the zero-limit behavior, exact arithmetic on large inputs and the interruption check.
+
+| Change from `25999eb89c` | 96 modules, first run | Second run | 384 modules |
+| --- | ---: | ---: | ---: |
+| Control | 457,781,752,208 | 457,689,601,018 | 1,669,513,616,725 |
+| Inline and fuse in C++ | 456,949,224,938 | 457,576,413,877 | 1,666,269,545,938 |
+| Inline only | 456,941,000,484 | 456,988,593,204 | 1,665,946,042,672 |
+
+Both trials passed 122 tests. All 384 IDE outputs matched. Only the C for `Mathlib.Tactic.Primality.Producers` differed with inlining alone. The simpler change saved 0.214% on this sample. I left out the primitive.
+
+### Index the expression pair cache with one multiplication · `e76fa8ad35`
+
+The equality and search traversals cache pairs of a pointer and a word. Add the pointer in word units to the second key, then multiply once and take the upper bits. A hit still checks both keys exactly. The test includes comparing one expression to two distinct partners that differ only in binder names. All 142 tests passed.
+
+With the borrowed-assignment experiment held constant, the 96-module replays fell from 457,121,947,398 and 457,126,455,167 to 456,830,334,445 and 456,885,966,725. On 384 modules the count fell from 1,666,806,431,238 to 1,665,456,506,257 (−0.081%). All sampled C and IDE files matched.
+
+### Inline the fast paths of name comparison · `00ac2d179b`
+
+Binary search previously called the quick comparison wrapper on each probe. Inlining exposes pointer equality and the comparison of cached hashes, leaving a call to the structural comparison on ties. I checked equal hashes with distinct names as well as the order of duplicate keys. All 231 selected tests passed. On 96 modules the counts fell to 456,171,108,042 and 456,195,283,201 versus 457,781,752,208 and 457,689,601,018. On 384 modules the count fell from 1,669,513,616,725 to 1,662,690,637,050 (−0.409%). Five C files changed. All 384 IDE outputs matched.
+
+### Check the expression shape before trying patterns and eta · `dddefd6e82`
+
+A quick equality test can skip pattern recognition on expressions that cannot be applications and eta on pairs without a lambda. The tests cover marked expressions, nested inaccessible patterns, patterns with references, eta and a metavariable assignment at the head of an application. All 299 tests passed.
+
+With the unused-let guard held constant the 96-module counts fell from 455,876,758,104 and 455,824,239,416 to 454,763,848,679 and 454,869,159,554. The 384-module count fell from 1,660,630,003,841 to 1,659,402,057,014. The C and IDE files matched. Another guard checking for a metavariable anywhere in the inputs took 454,844,315,012 and 454,964,946,739. I left that guard out.
+
+### Grow small expression pair tables fourfold · `3bab26f2dd`
+
+Growing more quickly reduces the number of rehashes during a traversal. Relative to the single-multiply hash, 96 modules took 456,288,156,603 and 456,618,419,406 instructions. On 384 modules the count fell from 1,665,456,506,257 to 1,664,164,981,922. All 142 tests passed. The C and IDE outputs were identical.
+
+### Release the pointers in 32-slot arrays together · `5ee4589ace`
+
+Compressing heap pointers in slot order also helps on release. The scalar and vector paths enqueue dead objects in the same order. The finalizer test checks all 256 masks of eight slots and exercises repeated references, shared objects and large objects. The 57 selected tests passed in each configuration and after factoring out the common decrement helper.
+
+| Build on 384 modules | Before | After |
+| --- | ---: | ---: |
+| Native CPU flags | 1,674,427,271,618 | 1,671,952,314,193 |
+| Runtime CPU detection | 1,645,113,762,458 | 1,643,347,808,829 |
+
+The controls have different earlier optimizations. Each comparison produced identical C and IDE files. With native flags the two 96-module counts fell from 458,933,726,621 and 458,885,986,871 to 458,252,898,376 and 458,004,161,434. Using a masked vector store for a six-byte deletion link increased the 384-module count to 1,673,081,808,828. I retained the existing copy.
+
+### Specialize the scoped entry import loop · `4f51f3a095`
+
+The generated loop for the parser now calls the conversion and insertion functions directly. The generic closure allocation disappeared. With the heartbeat change held constant, the two 96-module runs took 456,786,831,968 and 456,589,267,814. The 384-module run fell from 1,665,946,042,672 to 1,663,637,399,054. All IDE and C files matched and the 200 selected tests passed.
+
+### Ordinary stage 2 measurement at `6af00c55a2`
+
+The fresh build used **37,705,876,594,350** user instructions and 46,937,105,030,687 including kernel work. The ordinary build at `dca2e8d5a4` used 551,037,929,669 more user instructions. All 18,477 jobs completed without warnings or errors. The trace check found exactly one build for each of 8,797 Mathlib modules and 430 dependency modules with the pinned compiler. Against `dca2e8d5a4`, all IDE files and normalized IR signatures matched. The C changed in 135 modules and normalized IR bodies in nine. The verification failure described above applies to this revision.
+
+### Trials with older imports
+
+Inlining `Environment.find?` passed 178 focused tests. The wider replay crashed on `Mathlib.Algebra.Order.Interval.Basic`. I found 36 changed native signatures in the generated code compared with the compiler that built those imports. The crash occurred in allocation and its cause is unconfirmed. I excluded the incomplete count and left the change out.
+
+### Combine parser entry conversion and insertion · `1ebd4f1b54`
+
+Inlining both functions into the specialized import loop took 455,688,403,287 and 455,667,196,858 instructions. The 384-module count fell from 1,663,637,399,054 to 1,660,273,660,261 (−0.202%) with identical C and IDE outputs. All 201 tests passed, including the check for global and scoped parser entries.
+
+### Defer increments across a size guard · `feff1d7970`
+
+The impure LCNF of tree balancing projects the children of the two trees before it compares their sizes. On the balanced path the parents stay live and most of the references that were acquired for a possible rotation are dropped immediately. The RC pass now crosses projections, literals, other increments and borrowed natural-number arithmetic and comparisons. It can also cross the drop of the temporary product. It stops at a release of the parent, an unknown call or an exclusivity test.
+
+The new C check reproduced both eager increments before the change. It also checks that an opaque call keeps them in place. Both stages passed all 35 tests, including the native rotations with shared children and large sizes. Across 2,884 generated C files the trial removed a net 480 calls of `lean_dec` and 167 calls of `lean_dec_ref`. Branch duplication added a net 32 `lean_inc` and 68 `lean_inc_ref` sites. These are static counts including the compiler itself.
+
+Against `25999eb89c`, the 96-module counts fell from 457,781,752,208 and 457,689,601,018 to 457,010,578,584 and 457,079,903,799. The 384-module count fell from 1,669,513,616,725 to 1,665,790,557,193 (−0.223%). Two C files changed and every IDE file matched.
+
+### Check the doubled product for overflow · `574cfbddd7`
+
+For two tagged naturals, one unboxed operand times the other tagged word minus its tag gives twice the product. This fits into a machine word exactly when the product fits into a tagged natural. GCC and Clang have an overflow builtin for this operation. In the assembly for multiplying by three, the fast path uses one multiply and a branch on overflow. Other compilers retain the division check.
+
+The native test checks transitions at 31 and 63 bits and products that overflow the unsigned word. Separate 32-bit and 64-bit probes passed one million iterations each using double-width arithmetic. The 179 selected tests passed. The control with the tagged natural equality change used 457,307,365,989 and 457,160,383,469 instructions on 96 files. This change used 456,549,038,760 and 456,581,081,060. The larger count fell from 1,666,440,029,401 to 1,664,186,409,037 (−0.135%). All C and IDE files matched.
+
+### Two more trials
+
+* Inlining twelve expression kind predicates passed 262 tests. The 96-module counts were 457,911,444,556 and 457,267,333,083. The larger count fell from 1,669,513,616,725 to 1,667,020,667,903. Five C files changed and the IDE files matched. The wide variation on the small sample warrants another independent check.
+* On x86, a single comparison with one can distinguish signed greater (local decrement), unsigned below (persistent) and the slow path. Direct assembly branches passed 57 tests but increased the 96-module counts from 454,406,974,202 and 454,319,010,970 to 456,947,182,353 and 456,891,456,484. I discarded a separate incomplete attempt that overlapped relinking of the shared library.
+
+### Further experiments before the combined build
+
+* Splitting out the uncommon suffix tests in `looksLikeCodegenName` let the caller check the initial underscore directly. I updated the test to collect the dependencies needed by the C emitter. The 126 tests passed. The small sample improved from 457,596,589,078 and 457,624,921,224 to 457,369,272,544 and 457,227,681,081. The larger sample went from 1,667,691,313,647 to 1,667,695,706,623. I left the code unchanged.
+* Decoding consecutive projections from a common base to groups of two through five passed 102 tests. The generated C for the test reads consecutive fields, including a run starting at index one. The 96-module results were 451,624,710,788 and 451,695,827,597. On 384 modules the count was 1,643,956,783,923 compared with 1,643,347,808,829 before the final refactoring of grouped releases. There was no clear benefit.
+* When a traversal reuses the argument of an application and has left its function unchanged, it could avoid acquiring and immediately releasing the argument. This took 460,403,904,186 and 460,071,023,809 against a control of 455,699,366,959 and 455,722,564,105. All 133 tests passed. I rejected the extra branch.
+* Skipping the spare constructor check only for `Expr.app` took 455,677,359,058 and 455,714,300,709 against the same control. All 55 tests passed. I retained the common allocation path.
+
+### Combined compiler at `574cfbddd7`
+
+The stage 1 build completed and the two overlapping groups passed 764 and 454 tests, including verification. The new compiler is the input for both the ordinary release and a profile-guided build using the same 25 training files as the previous experiment.

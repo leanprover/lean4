@@ -609,7 +609,8 @@ class interpreter {
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
     F(array_uget) F(array_uget_borrowed) F(array_size) F(array_usize) F(nat_add) F(nat_sub) F(nat_dec_eq) \
     F(nat_dec_lt) F(nat_dec_le) F(name_eq) F(string_eq) F(string_size) F(uint8_dec_eq) F(uint32_dec_eq) \
-    F(string_decode) F(string_next) F(uint64_xor) F(uint64_shift_right)
+    F(string_decode) F(string_next) F(uint64_xor) F(uint64_shift_right) \
+    F(uint64_dec_lt) F(uint64_dec_le) F(uint64_dec_eq) F(uint64_to_usize)
     enum class op : uint8_t {
 #define LEAN_IR_OPCODE(name) name,
         LEAN_FOR_EACH_IR_OP(LEAN_IR_OPCODE)
@@ -1284,6 +1285,10 @@ private:
             ins.kind = op::invoke;
             return;
         }
+        if (prim == prim_kind::uint64_to_usize) {
+            ins.kind = ins.a == UINT32_MAX ? op::call : op::uint64_to_usize;
+            return;
+        }
         if (prim == prim_kind::usize_of_nat || prim == prim_kind::usize_to_nat) {
             if (ins.a == UINT32_MAX) ins.kind = op::call;
             else ins.kind = prim == prim_kind::usize_of_nat ? op::usize_of_nat : op::usize_to_nat;
@@ -1324,6 +1329,9 @@ private:
         case prim_kind::string_dec_eq: ins.kind = op::string_eq; break;
         case prim_kind::string_utf8_byte_size: ins.kind = op::string_size; break;
         case prim_kind::uint32_dec_eq: ins.kind = op::uint32_dec_eq; break;
+        case prim_kind::uint64_dec_lt: ins.kind = op::uint64_dec_lt; break;
+        case prim_kind::uint64_dec_le: ins.kind = op::uint64_dec_le; break;
+        case prim_kind::uint64_dec_eq: ins.kind = op::uint64_dec_eq; break;
         case prim_kind::uint64_xor: ins.kind = op::uint64_xor; break;
         case prim_kind::uint64_shift_right: ins.kind = op::uint64_shift_right; break;
         case prim_kind::nat_mul: ins.kind = op::nat_mul; break;
@@ -1506,6 +1514,10 @@ private:
             LEAN_IR_CASE(string_eq) store_bool(lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); continue;
             LEAN_IR_CASE(string_size) r[i.dst] = lean_string_utf8_byte_size(r[i.a].m_obj); continue;
             LEAN_IR_CASE(uint32_dec_eq) store_bool(lean_uint32_dec_eq(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(uint64_dec_lt) store_bool(lean_uint64_dec_lt(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(uint64_dec_le) store_bool(lean_uint64_dec_le(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(uint64_dec_eq) store_bool(lean_uint64_dec_eq(r[i.a].m_num, r[i.b].m_num)); continue;
+            LEAN_IR_CASE(uint64_to_usize) r[i.dst] = lean_uint64_to_usize(r[i.a].m_num); continue;
             LEAN_IR_CASE(uint64_xor) r[i.dst] = lean_uint64_xor(r[i.a].m_num, r[i.b].m_num); continue;
             LEAN_IR_CASE(uint64_shift_right) r[i.dst] = lean_uint64_shift_right(r[i.a].m_num, r[i.b].m_num); continue;
             LEAN_IR_CASE(nat_mul) r[i.dst] = lean_nat_mul(r[i.a].m_obj, r[i.b].m_obj); continue;

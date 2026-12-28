@@ -650,6 +650,12 @@ set.
 -/
 def runModuleLintersAsync (cmds : Array Syntax) : CommandElabM Unit := do
   if (← moduleLintersRef.get).isEmpty then return
+  -- PROTOTYPE (shared build process): as in `runStatefulLintersAsync`
+  if (← isSharedProcess) then
+    let mods ← moduleLinterModulesRef.get
+    let env ← getEnv
+    unless mods.any fun mod? => mod?.all fun mod => (env.getModuleIdx? mod).isSome do
+      return
   let codeQualityEntriesPromise ← IO.Promise.new (α := Array Linter.CodeQualityLogEntry)
   modify fun s => { s with codeQualityEntryTasks :=
     s.codeQualityEntryTasks.push (codeQualityEntriesPromise.resultD #[]) }
@@ -667,6 +673,14 @@ def runModuleLintersAsync (cmds : Array Syntax) : CommandElabM Unit := do
 open Language in
 def runStatefulLintersAsync (stx : Syntax) : CommandElabM Unit := do
   if (← statefulLintersRef.get).isEmpty then return
+  -- PROTOTYPE (shared build process): the linters of modules this one does not import do not
+  -- count; starting the machinery for them would take fresh names that a process without them
+  -- does not take, which changes the names of later declarations
+  if (← isSharedProcess) then
+    let mods ← statefulLinterModulesRef.get
+    let env ← getEnv
+    unless mods.any fun mod? => mod?.all fun mod => (env.getModuleIdx? mod).isSome do
+      return
   let statefulLintersCodeQualityEntriesPromise ← IO.Promise.new (α := Array Linter.CodeQualityLogEntry)
   if !Elab.async.get (← getOptions) then
     -- We only block when switching the `Elab.async` in the middle of elaborating a file.

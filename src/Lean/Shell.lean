@@ -705,6 +705,9 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
   let bErr ← IO.mkRef {}
   try
     let req ← buildWorkerRecv fd
+    -- for experiments: the order of the requests of this worker
+    if (← IO.getEnv "LEAN_BUILD_WORKER_TRACE").isSome then
+      IO.eprintln s!"build worker: request {req[1]?.getD ""}"
     -- Paths in the request are relative to the working directory of the client.
     if req[0]? != some cwd then
       buildWorkerSend fd 1 0 .empty .empty

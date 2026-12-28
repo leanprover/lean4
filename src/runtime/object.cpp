@@ -934,9 +934,10 @@ struct lean_request {
     // an environment that contains all imports, for closures created by initializers
     std::atomic<object *> m_env{nullptr};
     std::atomic<object *> m_opts{nullptr};
-    // idle interpreter caches of this request, freed with it
+    // the idle interpreter caches of this request, one per thread as in a process that elaborates
+    // one file; freed with the request
     std::mutex            m_pool_mutex;
-    std::vector<void *>   m_pool;
+    std::unordered_map<pthread_t, void *> m_pool;
     void               (* m_pool_free)(void *) = nullptr;
     // C++ resources owned by objects of the request, which are never finalized: freed with it
     std::unordered_map<void *, void (*)(void *)> m_on_end;
@@ -989,15 +990,15 @@ static void request_release(lean_request * r) {
         // meanwhile, and is only destroyed if nothing new came up.
         r->m_refs++;
         request_enter(r);
-        std::vector<void *> pool;
+        std::unordered_map<pthread_t, void *> pool;
         std::unordered_map<void *, void (*)(void *)> on_end;
         {
             std::lock_guard<std::mutex> lock(r->m_pool_mutex);
             pool.swap(r->m_pool);
             on_end.swap(r->m_on_end);
         }
-        for (void * c : pool)
-            r->m_pool_free(c);
+        for (auto const & p : pool)
+            r->m_pool_free(p.second);
         for (auto const & p : on_end)
             p.second(p.first);
         g_suspended_request = nullptr;
@@ -1051,27 +1052,37 @@ extern "C" LEAN_EXPORT bool lean_request_get_env(object ** env, object ** opts) 
     return true;
 }
 
+/* Takes the idle caches of this thread for the current request if `matches` accepts them. */
 extern "C" LEAN_EXPORT void * lean_request_pool_take(bool (*matches)(void *, void *), void * arg) {
     lean_request * r = g_request ? g_request : g_suspended_request;
     if (!r) return nullptr;
     std::lock_guard<std::mutex> lock(r->m_pool_mutex);
-    for (size_t i = 0; i < r->m_pool.size(); i++) {
-        if (matches(r->m_pool[i], arg)) {
-            void * c = r->m_pool[i];
-            r->m_pool[i] = r->m_pool.back();
-            r->m_pool.pop_back();
-            return c;
-        }
-    }
-    return nullptr;
+    auto it = r->m_pool.find(pthread_self());
+    if (it == r->m_pool.end() || !matches(it->second, arg))
+        return nullptr;
+    void * c = it->second;
+    r->m_pool.erase(it);
+    return c;
 }
 
+/* Makes `c` the idle caches of this thread for the current request, and frees the previous ones. */
 extern "C" LEAN_EXPORT void lean_request_pool_put(void * c, void (*free_fn)(void *)) {
     lean_request * r = g_request ? g_request : g_suspended_request;
     lean_assert(r);
-    std::lock_guard<std::mutex> lock(r->m_pool_mutex);
-    r->m_pool_free = free_fn;
-    r->m_pool.push_back(c);
+    void * old = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+        r->m_pool_free = free_fn;
+        auto it = r->m_pool.find(pthread_self());
+        if (it != r->m_pool.end()) {
+            old = it->second;
+            it->second = c;
+        } else {
+            r->m_pool[pthread_self()] = c;
+        }
+    }
+    // dropping cached values can run Lean code
+    if (old) free_fn(old);
 }
 
 /* Frees the C++ resource `p` with `fn` when the current request ends, unless

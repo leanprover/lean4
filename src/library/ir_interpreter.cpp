@@ -1617,11 +1617,9 @@ interpreter::caches * interpreter::take_caches(object * env, bool prefer_native)
 
 void interpreter::leave_caches(caches * c) {
     if (lean_request_current()) {
-        // Another thread may take the caches next, while this thread still holds references to
-        // cached values; so they must count references atomically from now on.
-        for (auto & it : c->m_constant_cache)
-            if (!it.second.m_is_scalar)
-                lean_mark_mt(it.second.m_val.m_obj);
+        // The caches stay with this thread, as in a process that elaborates one file, so their
+        // values are not shared with another thread; but they belong to the request, which frees
+        // them before its heap.
         lean_request_pool_put(c, [](void * c) { delete static_cast<caches *>(c); });
         return;
     }

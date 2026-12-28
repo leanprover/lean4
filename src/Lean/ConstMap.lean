@@ -29,9 +29,14 @@ opaque findConstEntryCachedImpl (cache? : @& Option LookupCache)
     Option (ConstantInfo × Nat) :=
   findConstEntryCachedImpl t.cache? t n
 
+@[extern "lean_imported_consts_find_info_cached"]
+def findConstCachedImpl (cache? : @& Option LookupCache)
+    (t : @& ImportedConsts ConstantInfo) (n : @& Name) : Option ConstantInfo :=
+  (findConstEntryCachedImpl cache? t n).map Prod.fst
+
 @[inherit_doc findConstEntryCached?, inline]
 public def findConstCached? (t : ImportedConsts ConstantInfo) (n : Name) : Option ConstantInfo :=
-  (t.findConstEntryCached? n).map (·.1)
+  findConstCachedImpl t.cache? t n
 
 /--
 The module index of `findConstEntryCached?` plus one, or zero if not found; returning a scalar avoids

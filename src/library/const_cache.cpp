@@ -173,10 +173,18 @@ template <bool owned>
 static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t empty,
         b_lean_obj_arg root, b_lean_obj_arg n, lean_object * (*core)(lean_obj_arg, lean_obj_arg));
 
+/* Project through the cached pair while the cache still pins the result. */
+static inline lean_obj_res info_of(b_lean_obj_arg r) {
+    if (lean_is_scalar(r)) return r;
+    lean_object * info = lean_ctor_get(lean_ctor_get(r, 0), 0);
+    lean_inc_ref(info);
+    return lean_mk_ctor_1_1_0(info);
+}
+
 /* Specialized per `owned` and inlined into `find_cached`: a shared out-of-line copy measurably slows
    down the hot path. With `idx_only`, returns `mod_idx_of` the result instead, so that hits need no
    reference counting. */
-template <bool owned, bool idx_only>
+template <bool owned, bool idx_only, bool info_only>
 static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache & c,
         b_lean_obj_arg root, b_lean_obj_arg n, lean_object * (*core)(lean_obj_arg, lean_obj_arg)) {
     table * t = c.m_table.load();
@@ -192,6 +200,8 @@ static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache &
             break;
         }
         if (e->m_root == root && lean_name_eq(e->m_key, n)) {
+            if (info_only)
+                return info_of(e->m_val);
             if (idx_only)
                 return mod_idx_of(e->m_val);
             // the value is pinned by the entry and multi-threaded
@@ -200,8 +210,8 @@ static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache &
         }
     }
     lean_object * r = find_cached_miss<owned>(c, t, h, empty, root, n, core);
-    if (idx_only) {
-        lean_object * i = mod_idx_of(r);
+    if (idx_only || info_only) {
+        lean_object * i = idx_only ? mod_idx_of(r) : info_of(r);
         lean_dec(r);
         return i;
     }
@@ -258,14 +268,14 @@ static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t em
     return r;
 }
 
-template <bool idx_only>
+template <bool idx_only, bool info_only = false>
 static lean_obj_res find_cached(b_lean_obj_arg opt, b_lean_obj_arg root, b_lean_obj_arg n,
         lean_object * (*core)(lean_obj_arg, lean_obj_arg)) {
     if (!lean_is_scalar(opt)) {
         cache * c = static_cast<cache *>(lean_get_external_data(lean_ctor_get(opt, 0)));
-        return find_cached_in<true, idx_only>(*c, root, n, core);
+        return find_cached_in<true, idx_only, info_only>(*c, root, n, core);
     }
-    return find_cached_in<false, idx_only>(g_global_cache, root, n, core);
+    return find_cached_in<false, idx_only, info_only>(g_global_cache, root, n, core);
 }
 
 /* ImportedConsts.findConstEntryCachedImpl (cache? : @& Option LookupCache)
@@ -273,6 +283,11 @@ static lean_obj_res find_cached(b_lean_obj_arg opt, b_lean_obj_arg root, b_lean_
 extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_find_entry_cached(
         b_lean_obj_arg cache, b_lean_obj_arg root, b_lean_obj_arg n) {
     return find_cached<false>(cache, root, n, lean_imported_consts_find_entry_core);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_find_info_cached(
+        b_lean_obj_arg cache, b_lean_obj_arg root, b_lean_obj_arg n) {
+    return find_cached<false, true>(cache, root, n, lean_imported_consts_find_entry_core);
 }
 
 /* ImportedConsts.findExtraEntryCachedImpl (cache? : @& Option LookupCache)

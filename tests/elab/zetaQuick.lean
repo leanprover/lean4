@@ -21,3 +21,7 @@ run_meta do
           for e in [t, a, b, used, unused, nondep, nested, mkApp (mkConst ``Nat.succ) unused] do
             let expected := if z || u then consumeUnusedLet e (u || h) else e
             unless (← consumeLetIfZeta e) == expected do throwError "unexpected reduction of {e}"
+          for (e, reduce) in [(unused, z || u), (nondep, u || (z && h)), (nested, u || (z && h))] do
+            for (lhs, rhs) in [(e, b), (b, e)] do
+              unless ((← isDefEqQuick lhs rhs) == .true) == reduce do
+                throwError "unexpected quick result for {lhs} and {rhs}"

@@ -2251,6 +2251,13 @@ static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_sub(b_lean_obj_arg a1, b_
 static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_mul(b_lean_obj_arg a1, b_lean_obj_arg a2) {
     if (LEAN_LIKELY(lean_is_scalar(a1) && lean_is_scalar(a2))) {
         size_t n1 = lean_unbox(a1);
+#if defined(__GNUC__) || defined(__clang__)
+        // The doubled product fits in a word exactly when the product fits in a small Nat.
+        size_t twice;
+        if (LEAN_LIKELY(!__builtin_mul_overflow(n1, (size_t)a2 - 1, &twice)))
+            return (lean_object *)(twice + 1);
+        return lean_nat_overflow_mul(n1, lean_unbox(a2));
+#else
         if (n1 == 0)
             return a1;
         size_t n2 = lean_unbox(a2);
@@ -2259,6 +2266,7 @@ static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_mul(b_lean_obj_arg a1, b_
             return lean_box(r);
         else
             return lean_nat_overflow_mul(n1, n2);
+#endif
     } else {
         return lean_nat_big_mul(a1, a2);
     }

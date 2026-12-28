@@ -66,11 +66,12 @@ namespace Lean.Compiler.LCNF
 
 open ImpureType
 
-abbrev Mask := Array (Option FVarId)
+/-- The field reference and the scalar and persistence flags of its increment. -/
+abbrev Mask := Array (Option (FVarId × Bool × Bool))
 
 /--
 Try to erase `inc` instructions on projections of `targetId` occurring in the tail of `ds`.
-Return the updated `ds` and mask containing the `FVarId`s whose `inc` was removed.
+Return the updated `ds` and mask of increments to restore on the shared path.
 -/
 partial def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (CodeDecl .impure)) :
     CompilerM (Array (CodeDecl .impure) × Mask) := do
@@ -94,7 +95,7 @@ partial def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (Cod
       if mask[i]!.isSome then
         keep := keep.push d
       else
-        mask := mask.set! i (some z)
+        mask := mask.set! i (some (z, c, p))
         if n > 1 then
           keep := keep.push (.inc z (n - 1) c p)
     | _ => break
@@ -323,10 +324,11 @@ where
   mkSlowPath (origAllocId : FVarId) (mask : Mask) (resetJpId : FVarId) (isSharedId : FVarId) :
       CompilerM (Code .impure) := do
     let mut code := .jmp resetJpId #[.erased, .fvar isSharedId]
-    code := .dec origAllocId 1 true false none code
-    for fvarId? in mask do
-      let some fvarId := fvarId? | continue
-      code := .inc fvarId 1 true false code
+    -- The exclusivity test already requires a heap object.
+    code := .dec origAllocId 1 false false none code
+    for field? in mask do
+      let some (fvarId, check, persistent) := field? | continue
+      code := .inc fvarId 1 check persistent code
     return code
 
   /--

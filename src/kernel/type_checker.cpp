@@ -285,26 +285,25 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
-    expr r = instantiate_type_lparams(c_info, const_levels(I));
-    for (size_t i = 0; i < I_val.get_nparams(); i++) {
-        lean_assert(i < args.size());
-        r = whnf(r);
-        if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-        r = instantiate(binding_body(r), args[i]);
+    if (idx >= c_info.to_constructor_val().get_nfields())
+        throw invalid_proj_exception(env(), m_lctx, e);
+    names const & lparams = c_info.get_lparams();
+    levels const & us     = const_levels(I);
+    if (length(lparams) != length(us)) throw invalid_proj_exception(env(), m_lctx, e);
+    /* `declare_constructors` counts one syntactic Pi for each parameter and field. */
+    expr const * r = &c_info.get_type();
+    for (size_t i = 0; i < args.size() + idx; i++) {
+        lean_assert(is_pi(*r));
+        r = &binding_body(*r);
     }
-    for (size_t i = 0; i < idx; i++) {
-        r = whnf(r);
-        if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-        if (has_loose_bvars(binding_body(r))) {
-            r = instantiate(binding_body(r), mk_proj(I_name, i, proj_expr(e)));
-        } else {
-            r = binding_body(r);
-        }
-    }
-    r = whnf(r);
-    if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-    r = binding_domain(r);
-    return r;
+    lean_assert(is_pi(*r));
+    /* Universe substitution must not affect the arguments we insert. */
+    expr d = instantiate_lparams(binding_domain(*r), lparams, us);
+    if (!has_loose_bvars(d)) return d;
+    args.ensure_capacity(args.size() + idx);
+    for (size_t i = 0; i < idx; i++)
+        args.push_back(mk_proj(I_name, i, proj_expr(e)));
+    return instantiate_rev(d, args);
 }
 
 static size_t nat_size_in_bytes(nat const & n) { return lean_nat_size_in_bytes(n.raw()); }

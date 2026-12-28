@@ -26,9 +26,9 @@ class ptr_pair_set {
     size_t m_size  = 0;
 
     static size_t hash_of(void const * p, uintptr_t w) {
-        uint64_t h = (reinterpret_cast<uint64_t>(p) >> 3) ^ (static_cast<uint64_t>(w) * 0x9E3779B97F4A7C15ull);
+        uint64_t h = (reinterpret_cast<uint64_t>(p) >> 3) + w;
         h *= 0xBF58476D1CE4E5B9ull;
-        return static_cast<size_t>(h ^ (h >> 31));
+        return static_cast<size_t>(h >> 23);
     }
     void grow() {
         slot * old = m_slots;

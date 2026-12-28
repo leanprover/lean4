@@ -23,7 +23,7 @@ _start:
 lean_object* v___x_4_; 
 lean_inc_ref(v_cfg_1_);
 v___x_4_ = l_Lake_importConfigFile(v_cfg_1_, v_a_2_);
-if (lean_obj_tag(v___x_4_) == 0)
+if (lean_ptr_tag(v___x_4_) == 0)
 {
 lean_object* v_a_5_; lean_object* v_a_6_; lean_object* v_leanOpts_7_; lean_object* v___x_8_; 
 v_a_5_ = lean_ctor_get(v___x_4_, 0);

@@ -62,7 +62,7 @@ _start:
 {
 lean_object* v___x_17_; 
 v___x_17_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_8_, v_a_10_);
-if (lean_obj_tag(v___x_17_) == 0)
+if (lean_ptr_tag(v___x_17_) == 0)
 {
 lean_object* v_a_18_; lean_object* v___x_19_; uint8_t v___x_20_; 
 v_a_18_ = lean_ctor_get(v___x_17_, 0);
@@ -127,7 +127,7 @@ lean_inc_ref(v_arg_30_);
 lean_dec_ref(v___x_23_);
 v___x_31_ = l_Lean_Meta_getNatValue_x3f(v_arg_29_, v_a_9_, v_a_10_, v_a_11_, v_a_12_);
 lean_dec_ref(v_arg_29_);
-if (lean_obj_tag(v___x_31_) == 0)
+if (lean_ptr_tag(v___x_31_) == 0)
 {
 lean_object* v_a_32_; lean_object* v___x_34_; uint8_t v_isShared_35_; uint8_t v_isSharedCheck_66_; 
 v_a_32_ = lean_ctor_get(v___x_31_, 0);
@@ -173,7 +173,7 @@ v_resetjp_37_:
 lean_object* v___x_40_; lean_object* v___x_41_; 
 v___x_40_ = l_List_replicateTR___redArg(v_val_36_, v_arg_28_);
 v___x_41_ = l_Lean_Meta_mkListLit(v_arg_30_, v___x_40_, v_a_9_, v_a_10_, v_a_11_, v_a_12_);
-if (lean_obj_tag(v___x_41_) == 0)
+if (lean_ptr_tag(v___x_41_) == 0)
 {
 lean_object* v_a_42_; lean_object* v___x_44_; uint8_t v_isShared_45_; uint8_t v_isSharedCheck_52_; 
 v_a_42_ = lean_ctor_get(v___x_41_, 0);

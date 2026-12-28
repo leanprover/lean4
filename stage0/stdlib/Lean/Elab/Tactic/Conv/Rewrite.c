@@ -87,14 +87,14 @@ _start:
 {
 lean_object* v___x_13_; 
 v___x_13_ = l_Lean_Elab_Tactic_getMainGoal___redArg(v___y_1_, v___y_8_, v___y_9_, v___y_10_, v___y_11_);
-if (lean_obj_tag(v___x_13_) == 0)
+if (lean_ptr_tag(v___x_13_) == 0)
 {
 lean_object* v_a_14_; lean_object* v___x_15_; 
 v_a_14_ = lean_ctor_get(v___x_13_, 0);
 lean_inc(v_a_14_);
 lean_dec_ref_known(v___x_13_, 1);
 v___x_15_ = l_Lean_Elab_Tactic_Conv_getLhs___redArg(v___y_1_, v___y_8_, v___y_9_, v___y_10_, v___y_11_);
-if (lean_obj_tag(v___x_15_) == 0)
+if (lean_ptr_tag(v___x_15_) == 0)
 {
 lean_object* v_a_16_; lean_object* v___x_17_; 
 v_a_16_ = lean_ctor_get(v___x_15_, 0);
@@ -224,14 +224,14 @@ lean_closure_set(v___f_62_, 2, v___x_61_);
 lean_closure_set(v___f_62_, 3, v_a_50_);
 lean_closure_set(v___f_62_, 4, v___y_52_);
 v___x_63_ = l___private_Lean_Elab_SyntheticMVars_0__Lean_Elab_Term_withSynthesizeImp(lean_box(0), v___f_62_, v___x_51_, v___y_54_, v___y_55_, v___y_56_, v___y_57_, v___y_58_, v___y_59_);
-if (lean_obj_tag(v___x_63_) == 0)
+if (lean_ptr_tag(v___x_63_) == 0)
 {
 lean_object* v_a_64_; lean_object* v___x_65_; 
 v_a_64_ = lean_ctor_get(v___x_63_, 0);
 lean_inc(v_a_64_);
 lean_dec_ref_known(v___x_63_, 1);
 v___x_65_ = l_Lean_Elab_Tactic_finishElabRewrite(v_a_64_, v___y_56_, v___y_57_, v___y_58_, v___y_59_);
-if (lean_obj_tag(v___x_65_) == 0)
+if (lean_ptr_tag(v___x_65_) == 0)
 {
 lean_object* v_a_66_; lean_object* v_eNew_67_; lean_object* v_eqProof_68_; lean_object* v_mvarIds_69_; lean_object* v___x_70_; 
 v_a_66_ = lean_ctor_get(v___x_65_, 0);
@@ -246,12 +246,12 @@ lean_inc(v_mvarIds_69_);
 lean_dec(v_a_66_);
 v___x_70_ = l_Lean_Elab_Tactic_Conv_updateLhs(v_eNew_67_, v_eqProof_68_, v___y_52_, v___y_53_, v___y_54_, v___y_55_, v___y_56_, v___y_57_, v___y_58_, v___y_59_);
 lean_dec_ref(v___y_52_);
-if (lean_obj_tag(v___x_70_) == 0)
+if (lean_ptr_tag(v___x_70_) == 0)
 {
 lean_object* v___x_71_; 
 lean_dec_ref_known(v___x_70_, 1);
 v___x_71_ = l_Lean_Elab_Tactic_getMainGoal___redArg(v___y_53_, v___y_56_, v___y_57_, v___y_58_, v___y_59_);
-if (lean_obj_tag(v___x_71_) == 0)
+if (lean_ptr_tag(v___x_71_) == 0)
 {
 lean_object* v_a_72_; lean_object* v___x_73_; lean_object* v___x_74_; 
 v_a_72_ = lean_ctor_get(v___x_71_, 0);
@@ -407,10 +407,10 @@ return v___x_96_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Tactic_Conv_evalRewrite___lam__1___boxed(lean_object* v_term_99_, lean_object* v_symm_100_, lean_object* v_a_101_, lean_object* v___x_102_, lean_object* v___y_103_, lean_object* v___y_104_, lean_object* v___y_105_, lean_object* v___y_106_, lean_object* v___y_107_, lean_object* v___y_108_, lean_object* v___y_109_, lean_object* v___y_110_, lean_object* v___y_111_){
 _start:
 {
-uint8_t v_symm_boxed_112_; uint8_t v___x_1100__boxed_113_; lean_object* v_res_114_; 
+uint8_t v_symm_boxed_112_; uint8_t v___x_1078__boxed_113_; lean_object* v_res_114_; 
 v_symm_boxed_112_ = lean_unbox(v_symm_100_);
-v___x_1100__boxed_113_ = lean_unbox(v___x_102_);
-v_res_114_ = l_Lean_Elab_Tactic_Conv_evalRewrite___lam__1(v_term_99_, v_symm_boxed_112_, v_a_101_, v___x_1100__boxed_113_, v___y_103_, v___y_104_, v___y_105_, v___y_106_, v___y_107_, v___y_108_, v___y_109_, v___y_110_);
+v___x_1078__boxed_113_ = lean_unbox(v___x_102_);
+v_res_114_ = l_Lean_Elab_Tactic_Conv_evalRewrite___lam__1(v_term_99_, v_symm_boxed_112_, v_a_101_, v___x_1078__boxed_113_, v___y_103_, v___y_104_, v___y_105_, v___y_106_, v___y_107_, v___y_108_, v___y_109_, v___y_110_);
 lean_dec(v___y_110_);
 lean_dec_ref(v___y_109_);
 lean_dec(v___y_108_);
@@ -462,7 +462,7 @@ v___x_162_ = l_Lean_Syntax_getArg(v_stx_151_, v___x_161_);
 v___x_163_ = 1;
 v___x_164_ = ((lean_object*)(l_Lean_Elab_Tactic_Conv_evalRewrite___closed__0));
 v___x_165_ = l_Lean_Elab_Tactic_elabRewriteConfig___redArg(v___x_162_, v___x_164_, v___x_163_, v_a_152_, v_a_158_, v_a_159_);
-if (lean_obj_tag(v___x_165_) == 0)
+if (lean_ptr_tag(v___x_165_) == 0)
 {
 lean_object* v_a_166_; lean_object* v___f_167_; lean_object* v___x_168_; lean_object* v___x_169_; lean_object* v___x_170_; lean_object* v___x_171_; lean_object* v___x_172_; 
 v_a_166_ = lean_ctor_get(v___x_165_, 0);

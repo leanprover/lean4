@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 export ${TEST_VARS}
 source "$TEST_DIR/util.sh"
+if [[ -n $TEST_BENCH ]]; then recache_lib; fi
 
 TEST_SCRIPT="$1"; shift
 cd "$(dirname "$TEST_SCRIPT")"

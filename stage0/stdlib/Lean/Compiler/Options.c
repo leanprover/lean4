@@ -180,7 +180,7 @@ lean_ctor_set(v___x_10_, 2, v___x_8_);
 lean_ctor_set(v___x_10_, 3, v_descr_6_);
 lean_ctor_set(v___x_10_, 4, v_deprecation_x3f_7_);
 v___x_11_ = lean_register_option(v_name_1_, v___x_10_);
-if (lean_obj_tag(v___x_11_) == 0)
+if (lean_ptr_tag(v___x_11_) == 0)
 {
 lean_object* v___x_13_; uint8_t v_isShared_14_; uint8_t v_isSharedCheck_19_; 
 v_isSharedCheck_19_ = !lean_is_exclusive(v___x_11_);

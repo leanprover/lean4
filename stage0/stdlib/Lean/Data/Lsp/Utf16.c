@@ -594,14 +594,7 @@ _start:
 {
 lean_object* v___x_203_; 
 v___x_203_ = l_Lean_Syntax_getRange_x3f(v_stx_201_, v_canonicalOnly_202_);
-if (lean_obj_tag(v___x_203_) == 0)
-{
-lean_object* v___x_204_; 
-lean_dec_ref(v_text_200_);
-v___x_204_ = lean_box(0);
-return v___x_204_;
-}
-else
+if (!lean_is_scalar(v___x_203_))
 {
 lean_object* v_val_205_; lean_object* v___x_207_; uint8_t v_isShared_208_; uint8_t v_isSharedCheck_213_; 
 v_val_205_ = lean_ctor_get(v___x_203_, 0);
@@ -643,6 +636,13 @@ v_reusejp_210_:
 return v___x_211_;
 }
 }
+}
+else
+{
+lean_object* v___x_204_; 
+lean_dec_ref(v_text_200_);
+v___x_204_ = lean_box(0);
+return v___x_204_;
 }
 }
 }

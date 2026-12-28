@@ -195,14 +195,14 @@ return v_res_39_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_mkHasNotBitProof_spec__0(lean_object* v_msg_41_, lean_object* v___y_42_, lean_object* v___y_43_, lean_object* v___y_44_, lean_object* v___y_45_){
 _start:
 {
-lean_object* v___f_47_; lean_object* v___x_340__overap_48_; lean_object* v___x_49_; 
+lean_object* v___f_47_; lean_object* v___x_250__overap_48_; lean_object* v___x_49_; 
 v___f_47_ = ((lean_object*)(l_panic___at___00Lean_mkHasNotBitProof_spec__0___closed__0));
-v___x_340__overap_48_ = lean_panic_fn_borrowed(v___f_47_, v_msg_41_);
+v___x_250__overap_48_ = lean_panic_fn_borrowed(v___f_47_, v_msg_41_);
 lean_inc(v___y_45_);
 lean_inc_ref(v___y_44_);
 lean_inc(v___y_43_);
 lean_inc_ref(v___y_42_);
-v___x_49_ = lean_apply_5(v___x_340__overap_48_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, lean_box(0));
+v___x_49_ = lean_apply_5(v___x_250__overap_48_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, lean_box(0));
 return v___x_49_;
 }
 }
@@ -309,7 +309,7 @@ _start:
 lean_object* v___x_111_; lean_object* v___x_112_; 
 v___x_111_ = l_Lean_mkHasNotBit(v_e_104_, v_ns_105_);
 v___x_112_ = l_Lean_Meta_matchNe_x3f(v___x_111_, v_a_106_, v_a_107_, v_a_108_, v_a_109_);
-if (lean_obj_tag(v___x_112_) == 0)
+if (lean_ptr_tag(v___x_112_) == 0)
 {
 lean_object* v_a_113_; lean_object* v___x_115_; uint8_t v_isShared_116_; uint8_t v_isSharedCheck_129_; 
 v_a_113_ = lean_ctor_get(v___x_112_, 0);
@@ -500,14 +500,14 @@ return v_res_160_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_refutableHasNotBit_x3f_spec__0(lean_object* v_msg_161_, lean_object* v___y_162_, lean_object* v___y_163_, lean_object* v___y_164_, lean_object* v___y_165_){
 _start:
 {
-lean_object* v___f_167_; lean_object* v___x_1146__overap_168_; lean_object* v___x_169_; 
+lean_object* v___f_167_; lean_object* v___x_840__overap_168_; lean_object* v___x_169_; 
 v___f_167_ = ((lean_object*)(l_panic___at___00Lean_mkHasNotBitProof_spec__0___closed__0));
-v___x_1146__overap_168_ = lean_panic_fn_borrowed(v___f_167_, v_msg_161_);
+v___x_840__overap_168_ = lean_panic_fn_borrowed(v___f_167_, v_msg_161_);
 lean_inc(v___y_165_);
 lean_inc_ref(v___y_164_);
 lean_inc(v___y_163_);
 lean_inc_ref(v___y_162_);
-v___x_169_ = lean_apply_5(v___x_1146__overap_168_, v___y_162_, v___y_163_, v___y_164_, v___y_165_, lean_box(0));
+v___x_169_ = lean_apply_5(v___x_840__overap_168_, v___y_162_, v___y_163_, v___y_164_, v___y_165_, lean_box(0));
 return v___x_169_;
 }
 }
@@ -551,7 +551,7 @@ _start:
 {
 lean_object* v___x_200_; 
 v___x_200_ = l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(v_e_191_, v_a_193_);
-if (lean_obj_tag(v___x_200_) == 0)
+if (lean_ptr_tag(v___x_200_) == 0)
 {
 lean_object* v_a_201_; lean_object* v___x_202_; uint8_t v___x_203_; 
 v_a_201_ = lean_ctor_get(v___x_200_, 0);
@@ -599,7 +599,7 @@ v_arg_210_ = lean_ctor_get(v___x_204_, 1);
 lean_inc_ref(v_arg_210_);
 lean_dec_ref(v___x_204_);
 v___x_211_ = lean_whnf(v_arg_209_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
-if (lean_obj_tag(v___x_211_) == 0)
+if (lean_ptr_tag(v___x_211_) == 0)
 {
 lean_object* v_a_212_; lean_object* v___x_214_; uint8_t v_isShared_215_; uint8_t v_isSharedCheck_271_; 
 v_a_212_ = lean_ctor_get(v___x_211_, 0);
@@ -629,7 +629,7 @@ lean_del_object(v___x_214_);
 v___x_217_ = lean_obj_once(&l_Lean_mkHasNotBit___closed__3, &l_Lean_mkHasNotBit___closed__3_once, _init_l_Lean_mkHasNotBit___closed__3);
 v___x_218_ = l_Lean_mkAppB(v___x_217_, v_arg_210_, v_a_212_);
 v___x_219_ = l_Lean_Meta_matchNe_x3f(v___x_218_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
-if (lean_obj_tag(v___x_219_) == 0)
+if (lean_ptr_tag(v___x_219_) == 0)
 {
 lean_object* v_a_220_; 
 v_a_220_ = lean_ctor_get(v___x_219_, 0);
@@ -666,7 +666,7 @@ v_snd_227_ = lean_ctor_get(v_snd_225_, 1);
 lean_inc_n(v_snd_227_, 2);
 lean_dec(v_snd_225_);
 v___x_228_ = l_Lean_Meta_isExprDefEq(v_fst_226_, v_snd_227_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
-if (lean_obj_tag(v___x_228_) == 0)
+if (lean_ptr_tag(v___x_228_) == 0)
 {
 lean_object* v_a_229_; lean_object* v___x_231_; uint8_t v_isShared_232_; uint8_t v_isSharedCheck_247_; 
 v_a_229_ = lean_ctor_get(v___x_228_, 0);

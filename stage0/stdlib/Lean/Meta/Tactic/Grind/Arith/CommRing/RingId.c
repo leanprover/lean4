@@ -35,7 +35,7 @@ _start:
 {
 lean_object* v___x_9_; 
 v___x_9_ = l_Lean_Meta_Sym_Arith_classify_x3f(v_type_1_, v_a_2_, v_a_3_, v_a_4_, v_a_5_, v_a_6_, v_a_7_);
-if (lean_obj_tag(v___x_9_) == 0)
+if (lean_ptr_tag(v___x_9_) == 0)
 {
 lean_object* v_a_10_; lean_object* v___x_12_; uint8_t v_isShared_13_; uint8_t v_isSharedCheck_29_; 
 v_a_10_ = lean_ctor_get(v___x_9_, 0);
@@ -230,7 +230,7 @@ _start:
 {
 lean_object* v___x_81_; 
 v___x_81_ = l_Lean_Meta_Sym_Arith_classify_x3f(v_type_73_, v_a_74_, v_a_75_, v_a_76_, v_a_77_, v_a_78_, v_a_79_);
-if (lean_obj_tag(v___x_81_) == 0)
+if (lean_ptr_tag(v___x_81_) == 0)
 {
 lean_object* v_a_82_; lean_object* v___x_84_; uint8_t v_isShared_85_; uint8_t v_isSharedCheck_101_; 
 v_a_82_ = lean_ctor_get(v___x_81_, 0);
@@ -424,7 +424,7 @@ _start:
 {
 lean_object* v___x_153_; 
 v___x_153_ = l_Lean_Meta_Sym_Arith_classify_x3f(v_type_145_, v_a_146_, v_a_147_, v_a_148_, v_a_149_, v_a_150_, v_a_151_);
-if (lean_obj_tag(v___x_153_) == 0)
+if (lean_ptr_tag(v___x_153_) == 0)
 {
 lean_object* v_a_154_; lean_object* v___x_156_; uint8_t v_isShared_157_; uint8_t v_isSharedCheck_173_; 
 v_a_154_ = lean_ctor_get(v___x_153_, 0);
@@ -619,7 +619,7 @@ _start:
 {
 lean_object* v___x_225_; 
 v___x_225_ = l_Lean_Meta_Sym_Arith_classify_x3f(v_type_217_, v_a_218_, v_a_219_, v_a_220_, v_a_221_, v_a_222_, v_a_223_);
-if (lean_obj_tag(v___x_225_) == 0)
+if (lean_ptr_tag(v___x_225_) == 0)
 {
 lean_object* v_a_226_; lean_object* v___x_228_; uint8_t v_isShared_229_; uint8_t v_isSharedCheck_245_; 
 v_a_226_ = lean_ctor_get(v___x_225_, 0);

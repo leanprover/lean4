@@ -246,14 +246,7 @@ return v_r_46_;
 LEAN_EXPORT uint64_t l_instHashableOption___redArg___lam__0(lean_object* v_inst_49_, lean_object* v_x_50_){
 _start:
 {
-if (lean_obj_tag(v_x_50_) == 0)
-{
-uint64_t v___x_51_; 
-lean_dec_ref(v_inst_49_);
-v___x_51_ = 11ULL;
-return v___x_51_;
-}
-else
+if (!lean_is_scalar(v_x_50_))
 {
 lean_object* v_val_52_; lean_object* v___x_53_; uint64_t v___x_54_; uint64_t v___x_55_; uint64_t v___x_56_; 
 v_val_52_ = lean_ctor_get(v_x_50_, 0);
@@ -265,6 +258,13 @@ v___x_55_ = lean_unbox_uint64(v___x_53_);
 lean_dec_ref(v___x_53_);
 v___x_56_ = lean_uint64_mix_hash(v___x_55_, v___x_54_);
 return v___x_56_;
+}
+else
+{
+uint64_t v___x_51_; 
+lean_dec_ref(v_inst_49_);
+v___x_51_ = 11ULL;
+return v___x_51_;
 }
 }
 }

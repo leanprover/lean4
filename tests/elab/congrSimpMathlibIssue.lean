@@ -685,8 +685,8 @@ section SetSetoid
 
 /-- A setoid over a finite type induces a finpartition of the type's elements,
 where the parts are the setoid's equivalence classes. -/
-def ofSetSetoid (s : Setoid α) (x : Finset α) [DecidableRel s.r] : Finpartition x where
-  parts := x.image fun a ↦ x.filter (s.r a ·)
+def ofSetSetoid (s : Setoid α) (x : Finset α) [DecidableRel s.Rel] : Finpartition x where
+  parts := x.image fun a ↦ x.filter (s.Rel a ·)
 
 end SetSetoid
 
@@ -696,7 +696,7 @@ variable [Fintype α]
 
 /-- A setoid over a finite type induces a finpartition of the type's elements,
 where the parts are the setoid's equivalence classes. -/
-def ofSetoid (s : Setoid α) [DecidableRel s.r] : Finpartition (univ : Finset α) :=
+def ofSetoid (s : Setoid α) [DecidableRel s.Rel] : Finpartition (univ : Finset α) :=
   ofSetSetoid s univ
 
 end Setoid
@@ -726,7 +726,7 @@ variable (h : G.IsTuranMaximal r)
 include h
 
 /-- In a Turán-maximal graph, non-adjacency is an equivalence relation. -/
-theorem equivalence_not_adj : Equivalence (¬G.Adj · ·) where
+theorem equivalence_not_adj : Std.Equiv (¬G.Adj · ·) where
   refl := sorry
   symm := sorry
   trans := sorry
@@ -735,7 +735,7 @@ theorem equivalence_not_adj : Equivalence (¬G.Adj · ·) where
 induced by `equivalence_not_adj`. -/
 def setoid : Setoid V := ⟨_, h.equivalence_not_adj⟩
 
-instance : DecidableRel h.setoid.r :=
+instance : DecidableRel h.setoid.Rel :=
   inferInstanceAs (DecidableRel (¬G.Adj · ·))
 
 /-- The finpartition derived from `h.setoid`. -/

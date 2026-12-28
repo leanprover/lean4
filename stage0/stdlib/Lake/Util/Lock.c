@@ -62,7 +62,7 @@ _start:
 uint8_t v___x_4_; lean_object* v___x_5_; 
 v___x_4_ = 2;
 v___x_5_ = lean_io_prim_handle_mk(v_lockFile_1_, v___x_4_);
-if (lean_obj_tag(v___x_5_) == 0)
+if (lean_ptr_tag(v___x_5_) == 0)
 {
 lean_object* v_a_6_; uint32_t v___x_7_; lean_object* v___x_8_; lean_object* v___x_9_; lean_object* v___x_10_; 
 v_a_6_ = lean_ctor_get(v___x_5_, 0);
@@ -134,22 +134,14 @@ _start:
 lean_object* v___y_34_; lean_object* v_a_35_; lean_object* v___y_45_; lean_object* v___x_47_; 
 lean_inc_ref(v_lockFile_25_);
 v___x_47_ = l_System_FilePath_parent(v_lockFile_25_);
-if (lean_obj_tag(v___x_47_) == 0)
-{
-lean_object* v___x_48_; lean_object* v___x_49_; 
-v___x_48_ = lean_box(0);
-v___x_49_ = l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFile_busyLoop___lam__0(v_lockFile_25_, v___x_48_);
-v___y_45_ = v___x_49_;
-goto v___jp_44_;
-}
-else
+if (!lean_is_scalar(v___x_47_))
 {
 lean_object* v_val_50_; lean_object* v___x_51_; 
 v_val_50_ = lean_ctor_get(v___x_47_, 0);
 lean_inc(v_val_50_);
 lean_dec_ref_known(v___x_47_, 1);
 v___x_51_ = l_IO_FS_createDirAll(v_val_50_);
-if (lean_obj_tag(v___x_51_) == 0)
+if (lean_ptr_tag(v___x_51_) == 0)
 {
 lean_object* v_a_52_; lean_object* v___x_53_; 
 v_a_52_ = lean_ctor_get(v___x_51_, 0);
@@ -168,6 +160,14 @@ v___y_34_ = v___x_51_;
 v_a_35_ = v_a_54_;
 goto v___jp_33_;
 }
+}
+else
+{
+lean_object* v___x_48_; lean_object* v___x_49_; 
+v___x_48_ = lean_box(0);
+v___x_49_ = l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFile_busyLoop___lam__0(v_lockFile_25_, v___x_48_);
+v___y_45_ = v___x_49_;
+goto v___jp_44_;
 }
 v___jp_28_:
 {
@@ -198,7 +198,7 @@ v___x_39_ = ((lean_object*)(l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFi
 v___x_40_ = lean_string_append(v___x_38_, v___x_39_);
 lean_inc_ref(v___x_36_);
 v___x_41_ = l_IO_FS_Stream_putStrLn(v___x_36_, v___x_40_);
-if (lean_obj_tag(v___x_41_) == 0)
+if (lean_ptr_tag(v___x_41_) == 0)
 {
 lean_object* v_flush_42_; lean_object* v___x_43_; 
 lean_dec_ref_known(v___x_41_, 1);
@@ -206,7 +206,7 @@ v_flush_42_ = lean_ctor_get(v___x_36_, 0);
 lean_inc_ref(v_flush_42_);
 lean_dec_ref(v___x_36_);
 v___x_43_ = lean_apply_1(v_flush_42_, lean_box(0));
-if (lean_obj_tag(v___x_43_) == 0)
+if (lean_ptr_tag(v___x_43_) == 0)
 {
 lean_dec_ref_known(v___x_43_, 1);
 goto v___jp_28_;
@@ -234,7 +234,7 @@ return v___y_34_;
 }
 v___jp_44_:
 {
-if (lean_obj_tag(v___y_45_) == 0)
+if (lean_ptr_tag(v___y_45_) == 0)
 {
 lean_dec_ref(v_lockFile_25_);
 return v___y_45_;

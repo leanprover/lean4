@@ -38,6 +38,41 @@ def _root_.Lean.MVarId.clear (mvarId : MVarId) (fvarId : FVarId) : MetaM MVarId 
     mvarId.assign newMVar
     pure newMVar.mvarId!
 
+private partial def clearManyCore (mvarId : MVarId) (fvarIds : Array FVarId) (sorted : Bool) :
+    MetaM MVarId := do
+  if let #[fvarId] := fvarIds then return ← mvarId.clear fvarId
+  mvarId.withContext do
+    mvarId.checkNotAssigned `clear
+    let mut lctx ← getLCtx
+    for fvarId in fvarIds do
+      unless lctx.contains fvarId do
+        return ← splitBatch
+      lctx := lctx.erase fvarId
+    let toClear := Std.HashSet.ofArray fvarIds
+    let target ← mvarId.getType
+    if (← lctx.anyM fun decl => localDeclDependsOnPred decl toClear.contains) ||
+        (← dependsOnPred target toClear.contains) then
+      return ← splitBatch
+    let localInsts := (← getLocalInstances).eraseAll toClear.contains
+    let newMVar ← mkFreshExprMVarAt lctx localInsts target .syntheticOpaque (← mvarId.getTag)
+    mvarId.assign newMVar
+    return newMVar.mvarId!
+where
+  -- Bisect a failing batch in reverse context order to recover the first error and its
+  -- goal state. Only the half containing the error needs to be split again.
+  splitBatch : MetaM MVarId := do
+    let ids ← if sorted then pure fvarIds else sortFVarIds fvarIds
+    let mid := ids.size / 2
+    let goal ← clearManyCore mvarId (ids.extract mid ids.size) true
+    clearManyCore goal (ids.extract 0 mid) true
+
+/--
+Erase the given free variables from the goal. The variables may be given in any order
+and may depend on each other. Neither the target nor any remaining declaration may
+depend on them.
+-/
+def _root_.Lean.MVarId.clearMany (mvarId : MVarId) (fvarIds : Array FVarId) : MetaM MVarId :=
+  if fvarIds.isEmpty then pure mvarId else clearManyCore mvarId fvarIds false
 
 /--
 Try to erase the given free variable from the goal `mvarId`. It is no-op if the free variable

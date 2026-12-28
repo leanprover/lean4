@@ -79,7 +79,7 @@ return v_res_10_;
 LEAN_EXPORT lean_object* l_Lean_RArray_ctorElim___redArg(lean_object* v_t_11_, lean_object* v_k_12_){
 _start:
 {
-if (lean_obj_tag(v_t_11_) == 0)
+if (lean_ptr_tag(v_t_11_) == 0)
 {
 lean_object* v_a_13_; lean_object* v___x_14_; 
 v_a_13_ = lean_ctor_get(v_t_11_, 0);
@@ -155,7 +155,7 @@ return v___x_50_;
 LEAN_EXPORT lean_object* l_Lean_RArray_getImpl___redArg(lean_object* v_a_51_, lean_object* v_n_52_){
 _start:
 {
-if (lean_obj_tag(v_a_51_) == 0)
+if (lean_ptr_tag(v_a_51_) == 0)
 {
 lean_object* v_a_53_; 
 v_a_53_ = lean_ctor_get(v_a_51_, 0);
@@ -255,7 +255,7 @@ return v___f_85_;
 LEAN_EXPORT lean_object* l_Lean_RArray_size___redArg(lean_object* v_x_86_){
 _start:
 {
-if (lean_obj_tag(v_x_86_) == 0)
+if (lean_ptr_tag(v_x_86_) == 0)
 {
 lean_object* v___x_87_; 
 v___x_87_ = lean_unsigned_to_nat(1u);

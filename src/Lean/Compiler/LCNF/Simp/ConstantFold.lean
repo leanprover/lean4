@@ -143,6 +143,8 @@ instance : Literal UInt8 := mkUIntInstance (fun | .uint8 x => some x | _ => none
 instance : Literal UInt16 := mkUIntInstance (fun | .uint16 x => some x | _ => none) .uint16
 instance : Literal UInt32 := mkUIntInstance (fun | .uint32 x => some x | _ => none) .uint32
 instance : Literal UInt64 := mkUIntInstance (fun | .uint64 x => some x | _ => none) .uint64
+instance : Literal Float := mkUIntInstance (fun | .float x => some (Float.ofBits x) | _ => none) (.float ·.toBits)
+instance : Literal Float32 := mkUIntInstance (fun | .float32 x => some (Float32.ofBits x) | _ => none) (.float32 ·.toBits)
 
 def getUSizeLit (fvarId : FVarId) : CompilerM (Option UInt64) := do
   let some (.lit (.usize n)) ← findLetValue? (pu := .pure) fvarId | return none
@@ -570,7 +572,7 @@ def Folder.toNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) 
   match lit with
   | .uint8 v | .uint16 v | .uint32 v | .uint64 v => return some (.lit (.nat v.toNat))
   | .usize v => if v.toUInt32.toUInt64 == v then return some (.lit (.nat v.toNat)) else return none
-  | .nat _ | .str _ | .byteArray _ => return none
+  | .nat _ | .str _ | .byteArray _ | .float _ | .float32 _ => return none
 
 def Folder.getObjTagNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) := do
   let #[_, .fvar fvarId] := args | return none
@@ -791,6 +793,27 @@ def charFolders : List (Name × Folder) := [
   (``Char.utf8Size, Folder.mkUnary Char.utf8Size)
 ]
 
+@[specialize]
+def Folder.ofScientific [Literal α] (f : Nat → Bool → Nat → α) : Folder := fun args => do
+  let #[.fvar mFVarId, .fvar sFVarId, .fvar eFVarId] := args | return none
+  let some m ← getNatLit mFVarId | return none
+  let some s ← getBoolLit sFVarId | return none
+  let some e ← getNatLit eFVarId | return none
+  mkLit (f m s e)
+
+def floatFolders : List (Name × Folder) := [
+  (``Float.ofScientific, Folder.ofScientific Float.ofScientific),
+  (``Float32.ofScientific, Folder.ofScientific Float32.ofScientific),
+  (``Float.ofNat, Folder.mkUnary Float.ofNat),
+  (``Float32.ofNat, Folder.mkUnary Float32.ofNat),
+  (``Float.ofBits, Folder.mkUnary Float.ofBits),
+  (``Float32.ofBits, Folder.mkUnary Float32.ofBits),
+  (``Float.toBits, Folder.mkUnary Float.toBits),
+  (``Float32.toBits, Folder.mkUnary Float32.toBits),
+  (``Float.neg, Folder.mkUnary Float.neg),
+  (``Float32.neg, Folder.mkUnary Float32.neg)
+]
+
 /--
 Apply all known folders to `decl`.
 -/
@@ -821,6 +844,7 @@ def builtinFolders : SMap Name Folder :=
     ++ stringFolders
     ++ hashFolders
     ++ charFolders
+    ++ floatFolders
     ++ taskFolders).foldl (init := {}) fun s (declName, folder) =>
     s.insert declName folder
 

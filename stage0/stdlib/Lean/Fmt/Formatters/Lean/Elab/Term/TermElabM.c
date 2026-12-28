@@ -96,7 +96,7 @@ lean_object* v___x_26_; lean_object* v___x_27_;
 v___x_26_ = lean_unsigned_to_nat(0u);
 v___x_27_ = l_Lean_Fmt_getStxArg_x21___redArg(v_stx_13_, v___x_26_, v_a_15_);
 lean_dec(v_stx_13_);
-if (lean_obj_tag(v___x_27_) == 0)
+if (lean_ptr_tag(v___x_27_) == 0)
 {
 lean_object* v_a_28_; lean_object* v_a_29_; lean_object* v___x_30_; lean_object* v___x_31_; lean_object* v___x_32_; lean_object* v___x_33_; lean_object* v___x_34_; 
 v_a_28_ = lean_ctor_get(v___x_27_, 0);

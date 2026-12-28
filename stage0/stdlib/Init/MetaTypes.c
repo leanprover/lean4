@@ -1075,36 +1075,36 @@ return v___x_274_;
 LEAN_EXPORT uint8_t l_instBEqOption_beq___at___00Lean_Meta_Simp_instBEqConfig_beq_spec__0(lean_object* v_x_284_, lean_object* v_x_285_){
 _start:
 {
-if (lean_obj_tag(v_x_284_) == 0)
+if (!lean_is_scalar(v_x_284_))
 {
-if (lean_obj_tag(v_x_285_) == 0)
-{
-uint8_t v___x_286_; 
-v___x_286_ = 1;
-return v___x_286_;
-}
-else
-{
-uint8_t v___x_287_; 
-v___x_287_ = 0;
-return v___x_287_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_285_) == 0)
-{
-uint8_t v___x_288_; 
-v___x_288_ = 0;
-return v___x_288_;
-}
-else
+if (!lean_is_scalar(v_x_285_))
 {
 lean_object* v_val_289_; lean_object* v_val_290_; uint8_t v___x_291_; 
 v_val_289_ = lean_ctor_get(v_x_284_, 0);
 v_val_290_ = lean_ctor_get(v_x_285_, 0);
 v___x_291_ = lean_nat_dec_eq(v_val_289_, v_val_290_);
 return v___x_291_;
+}
+else
+{
+uint8_t v___x_288_; 
+v___x_288_ = 0;
+return v___x_288_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_285_))
+{
+uint8_t v___x_287_; 
+v___x_287_ = 0;
+return v___x_287_;
+}
+else
+{
+uint8_t v___x_286_; 
+v___x_286_ = 1;
+return v___x_286_;
 }
 }
 }

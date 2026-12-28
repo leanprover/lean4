@@ -161,25 +161,26 @@ goto v___jp_7_;
 }
 else
 {
-lean_object* v___x_25_; uint8_t v___x_26_; 
+uint8_t v___x_25_; 
 lean_dec(v_x_5_);
-v___x_25_ = lean_nat_add(v_m_12_, v___x_11_);
-lean_dec(v_m_12_);
-v___x_26_ = lean_nat_dec_le(v___x_25_, v_x_6_);
-if (v___x_26_ == 0)
+v___x_25_ = lean_nat_dec_lt(v_m_12_, v_x_6_);
+if (v___x_25_ == 0)
 {
-lean_object* v___x_27_; lean_object* v___x_28_; 
-lean_dec(v___x_25_);
+lean_object* v___x_26_; lean_object* v___x_27_; 
+lean_dec(v_m_12_);
 lean_dec(v_x_6_);
 lean_dec(v_k_4_);
 lean_dec_ref(v_lt_1_);
-v___x_27_ = lean_box(0);
-v___x_28_ = lean_apply_1(v_found_2_, v___x_27_);
-return v___x_28_;
+v___x_26_ = lean_box(0);
+v___x_27_ = lean_apply_1(v_found_2_, v___x_26_);
+return v___x_27_;
 }
 else
 {
-v_x_5_ = v___x_25_;
+lean_object* v___x_28_; 
+v___x_28_ = lean_nat_add(v_m_12_, v___x_11_);
+lean_dec(v_m_12_);
+v_x_5_ = v___x_28_;
 goto _start;
 }
 }

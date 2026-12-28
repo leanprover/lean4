@@ -162,7 +162,7 @@ lean_ctor_set(v___x_93_, 3, v___x_92_);
 lean_inc_ref(v___x_93_);
 v___x_94_ = l_Lean_TSyntax_expandInterpolatedStr(v_interpStr_81_, v___x_88_, v___x_93_, v___x_93_, v_a_71_, v_a_72_);
 lean_dec(v_interpStr_81_);
-if (lean_obj_tag(v___x_94_) == 0)
+if (lean_ptr_tag(v___x_94_) == 0)
 {
 lean_object* v_a_95_; lean_object* v_a_96_; lean_object* v___x_98_; uint8_t v_isShared_99_; uint8_t v_isSharedCheck_103_; 
 v_a_95_ = lean_ctor_get(v___x_94_, 0);

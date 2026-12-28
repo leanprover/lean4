@@ -232,7 +232,7 @@ return v___x_67_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_Zipper_prependNode___redArg(lean_object* v_node_68_, lean_object* v_z_69_){
 _start:
 {
-if (lean_obj_tag(v_node_68_) == 0)
+if (lean_ptr_tag(v_node_68_) == 0)
 {
 lean_object* v_es_70_; lean_object* v___x_71_; lean_object* v___x_72_; lean_object* v___x_73_; lean_object* v___x_74_; 
 v_es_70_ = lean_ctor_get(v_node_68_, 0);
@@ -1158,7 +1158,7 @@ return v___x_294_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_Node_measure___redArg(lean_object* v_node_304_){
 _start:
 {
-if (lean_obj_tag(v_node_304_) == 0)
+if (lean_ptr_tag(v_node_304_) == 0)
 {
 lean_object* v_es_305_; lean_object* v___x_306_; lean_object* v___x_307_; 
 v_es_305_ = lean_ctor_get(v_node_304_, 0);
@@ -1348,13 +1348,7 @@ return v___x_377_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_PersistentHashMap_subarrayMeasure_spec__1___redArg(lean_object* v_a_378_, lean_object* v_a_379_){
 _start:
 {
-if (lean_obj_tag(v_a_378_) == 0)
-{
-lean_object* v___x_380_; 
-v___x_380_ = l_List_reverse___redArg(v_a_379_);
-return v___x_380_;
-}
-else
+if (!lean_is_scalar(v_a_378_))
 {
 lean_object* v_head_381_; lean_object* v_tail_382_; lean_object* v___x_384_; uint8_t v_isShared_385_; uint8_t v_isSharedCheck_391_; 
 v_head_381_ = lean_ctor_get(v_a_378_, 0);
@@ -1403,6 +1397,12 @@ v_a_379_ = v___x_388_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_380_; 
+v___x_380_ = l_List_reverse___redArg(v_a_379_);
+return v___x_380_;
 }
 }
 }
@@ -1608,7 +1608,7 @@ return v___x_463_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_instIteratorLoop___redArg___lam__0(lean_object* v_toPure_464_, lean_object* v_recur_465_, lean_object* v_it_466_, lean_object* v_____do__lift_467_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_467_) == 0)
+if (lean_ptr_tag(v_____do__lift_467_) == 0)
 {
 lean_object* v_a_468_; lean_object* v___x_469_; 
 lean_dec(v_it_466_);

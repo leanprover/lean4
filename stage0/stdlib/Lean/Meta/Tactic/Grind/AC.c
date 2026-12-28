@@ -668,7 +668,7 @@ LEAN_EXPORT uint8_t l___private_Lean_Meta_Tactic_Grind_AC_0__Lean_Meta_Grind_AC_
 _start:
 {
 uint8_t v_ac_313_; 
-v_ac_313_ = lean_ctor_get_uint8(v_x_312_, sizeof(void*)*18 + 27);
+v_ac_313_ = lean_ctor_get_uint8(v_x_312_, sizeof(void*)*19 + 27);
 return v_ac_313_;
 }
 }
@@ -695,9 +695,9 @@ return v___x_330_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_AC_0__Lean_Meta_Grind_AC_initFn___lam__1_00___x40_Lean_Meta_Tactic_Grind_AC_4061686736____hygCtx___hyg_2____boxed(lean_object* v___x_331_, lean_object* v___y_332_, lean_object* v___y_333_, lean_object* v___y_334_, lean_object* v___y_335_, lean_object* v___y_336_, lean_object* v___y_337_, lean_object* v___y_338_, lean_object* v___y_339_, lean_object* v___y_340_, lean_object* v___y_341_, lean_object* v___y_342_){
 _start:
 {
-uint8_t v___x_519__boxed_343_; lean_object* v_res_344_; 
-v___x_519__boxed_343_ = lean_unbox(v___x_331_);
-v_res_344_ = l___private_Lean_Meta_Tactic_Grind_AC_0__Lean_Meta_Grind_AC_initFn___lam__1_00___x40_Lean_Meta_Tactic_Grind_AC_4061686736____hygCtx___hyg_2_(v___x_519__boxed_343_, v___y_332_, v___y_333_, v___y_334_, v___y_335_, v___y_336_, v___y_337_, v___y_338_, v___y_339_, v___y_340_, v___y_341_);
+uint8_t v___x_324__boxed_343_; lean_object* v_res_344_; 
+v___x_324__boxed_343_ = lean_unbox(v___x_331_);
+v_res_344_ = l___private_Lean_Meta_Tactic_Grind_AC_0__Lean_Meta_Grind_AC_initFn___lam__1_00___x40_Lean_Meta_Tactic_Grind_AC_4061686736____hygCtx___hyg_2_(v___x_324__boxed_343_, v___y_332_, v___y_333_, v___y_334_, v___y_335_, v___y_336_, v___y_337_, v___y_338_, v___y_339_, v___y_340_, v___y_341_);
 lean_dec(v___y_341_);
 lean_dec_ref(v___y_340_);
 lean_dec(v___y_339_);

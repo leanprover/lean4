@@ -44,7 +44,7 @@
             gdb
             tree  # for CI
             samply  # for `lake samply` end-to-end test
-          ];
+          ] ++ pkgs.lib.optional pkgs.stdenv.isLinux pkgs.perf;  # for `LEAN_BOLT` profiling
           # https://github.com/NixOS/nixpkgs/issues/60919
           hardeningDisable = [ "all" ];
           # more convenient `ctest` output

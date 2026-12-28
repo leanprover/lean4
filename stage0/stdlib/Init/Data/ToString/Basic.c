@@ -716,14 +716,7 @@ return v_s_161_;
 LEAN_EXPORT lean_object* l_instToStringOption___redArg___lam__0(lean_object* v_inst_177_, lean_object* v_x_178_){
 _start:
 {
-if (lean_obj_tag(v_x_178_) == 0)
-{
-lean_object* v___x_179_; 
-lean_dec_ref(v_inst_177_);
-v___x_179_ = ((lean_object*)(l_instToStringOption___redArg___lam__0___closed__0));
-return v___x_179_;
-}
-else
+if (!lean_is_scalar(v_x_178_))
 {
 lean_object* v_val_180_; lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; lean_object* v___x_184_; lean_object* v___x_185_; lean_object* v___x_186_; 
 v_val_180_ = lean_ctor_get(v_x_178_, 0);
@@ -737,6 +730,13 @@ lean_dec_ref(v___x_183_);
 v___x_185_ = ((lean_object*)(l_addParenHeuristic___closed__5));
 v___x_186_ = lean_string_append(v___x_184_, v___x_185_);
 return v___x_186_;
+}
+else
+{
+lean_object* v___x_179_; 
+lean_dec_ref(v_inst_177_);
+v___x_179_ = ((lean_object*)(l_instToStringOption___redArg___lam__0___closed__0));
+return v___x_179_;
 }
 }
 }
@@ -761,7 +761,7 @@ return v___f_191_;
 LEAN_EXPORT lean_object* l_instToStringSum___redArg___lam__0(lean_object* v_inst_194_, lean_object* v_inst_195_, lean_object* v_x_196_){
 _start:
 {
-if (lean_obj_tag(v_x_196_) == 0)
+if (lean_ptr_tag(v_x_196_) == 0)
 {
 lean_object* v_val_197_; lean_object* v___x_198_; lean_object* v___x_199_; lean_object* v___x_200_; lean_object* v___x_201_; lean_object* v___x_202_; lean_object* v___x_203_; 
 lean_dec_ref(v_inst_195_);
@@ -930,7 +930,7 @@ return v___f_274_;
 LEAN_EXPORT lean_object* l_instToStringExcept___redArg___lam__0(lean_object* v_inst_277_, lean_object* v_inst_278_, lean_object* v_x_279_){
 _start:
 {
-if (lean_obj_tag(v_x_279_) == 0)
+if (lean_ptr_tag(v_x_279_) == 0)
 {
 lean_object* v_a_280_; lean_object* v___x_281_; lean_object* v___x_282_; lean_object* v___x_283_; 
 lean_dec_ref(v_inst_278_);
@@ -981,7 +981,7 @@ return v___f_295_;
 LEAN_EXPORT lean_object* l_instReprExcept___redArg___lam__0(lean_object* v_inst_302_, lean_object* v_inst_303_, lean_object* v_x_304_, lean_object* v_x_305_){
 _start:
 {
-if (lean_obj_tag(v_x_304_) == 0)
+if (lean_ptr_tag(v_x_304_) == 0)
 {
 lean_object* v_a_306_; lean_object* v___x_307_; lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v___x_310_; lean_object* v___x_311_; 
 lean_dec_ref(v_inst_303_);

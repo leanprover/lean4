@@ -68,7 +68,7 @@ lean_object* v___x_13_; lean_object* v_lbTk_14_; lean_object* v___x_15_;
 v___x_13_ = lean_unsigned_to_nat(0u);
 v_lbTk_14_ = l_Lean_Syntax_getArg(v_x_6_, v___x_13_);
 v___x_15_ = l_Lean_Fmt_fmt(v_lbTk_14_, v_a_7_, v_a_8_);
-if (lean_obj_tag(v___x_15_) == 0)
+if (lean_ptr_tag(v___x_15_) == 0)
 {
 lean_object* v_a_16_; lean_object* v_a_17_; lean_object* v___x_18_; lean_object* v___x_19_; lean_object* v___x_20_; 
 v_a_16_ = lean_ctor_get(v___x_15_, 0);
@@ -79,7 +79,7 @@ lean_dec_ref_known(v___x_15_, 2);
 v___x_18_ = lean_unsigned_to_nat(1u);
 v___x_19_ = l_Lean_Syntax_getArg(v_x_6_, v___x_18_);
 v___x_20_ = l_Lean_Fmt_fmt(v___x_19_, v_a_7_, v_a_17_);
-if (lean_obj_tag(v___x_20_) == 0)
+if (lean_ptr_tag(v___x_20_) == 0)
 {
 lean_object* v_a_21_; lean_object* v_a_22_; lean_object* v___x_23_; lean_object* v_rbTk_24_; lean_object* v___x_25_; 
 v_a_21_ = lean_ctor_get(v___x_20_, 0);
@@ -91,7 +91,7 @@ v___x_23_ = lean_unsigned_to_nat(2u);
 v_rbTk_24_ = l_Lean_Syntax_getArg(v_x_6_, v___x_23_);
 lean_dec(v_x_6_);
 v___x_25_ = l_Lean_Fmt_fmt(v_rbTk_24_, v_a_7_, v_a_22_);
-if (lean_obj_tag(v___x_25_) == 0)
+if (lean_ptr_tag(v___x_25_) == 0)
 {
 lean_object* v_a_26_; lean_object* v_a_27_; lean_object* v___x_29_; uint8_t v_isShared_30_; uint8_t v_isSharedCheck_40_; 
 v_a_26_ = lean_ctor_get(v___x_25_, 0);

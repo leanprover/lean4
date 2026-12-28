@@ -23,8 +23,10 @@ def block (ops : List Op) (s : Nat) : Nat := ops.foldl (fun t op => op.effect t)
 def matchEqnsGenerated (matcher : Name) : MetaM Bool := do
   let some info ← Meta.getMatcherInfo? matcher | return false
   let env ← getEnv
+  let base := mkPrivateName env matcher
+  if env.contains (base ++ `splitter) || env.contains (base ++ `psplitter) then return true
   return (List.range info.numAlts).any fun i =>
-    env.contains (Name.str (mkPrivateName env matcher) "eq" |>.appendIndexAfter (i + 1))
+    env.contains (Name.str base "eq" |>.appendIndexAfter (i + 1))
 
 /-!
 `Op.effect.eq_def` unfolds `Op.effect` in the step function `fun t op => op.effect t`, where `op` is
@@ -72,6 +74,17 @@ example (op : Op) (h : op ≠ .inc) : (match hop : op with | .inc => 1 | _ => 2)
 example (n : Nat) (h : n ≠ 0) : (match n with | 0 => 1 | _ => 2) = 2 := by
   simp
 
+-- A captured local definition introduces a `let` before the motive in the matcher's type (#17447).
+def testLet (n : Nat) (P : Fin (n + 1) → Prop) : Option {i // P i} → Nat := by
+  let k := n + 1
+  exact fun (x : Option {i : Fin k // P i}) => match x with
+    | none => 0
+    | _ => 1
+
+example (n : Nat) (P : Fin (n + 1) → Prop) (x : Option {i // P i}) (h : x ≠ none) :
+    testLet n P x = 1 := by
+  simp [testLet.eq_def]
+
 /-!
 `simp` does not fail on a stuck `match` whose equation theorems cannot be generated
 (see `issue2237.lean`).
@@ -98,3 +111,23 @@ def Tm.tag (t : Tm Γ a) : Nat :=
 example (t : Tm Γ a) (p : Nat → Prop) (h : p t.tag) : p t.tag := by
   simp [Tm.tag.eq_def]
   exact h
+
+example (f : Unit → Tm Γ a) (p : Nat → Prop) (h : p (f ()).tag) : p (f ()).tag := by
+  simp [Tm.tag.eq_def]
+  exact h
+
+axiom tConst : Unit → Tm Γ a
+example (p : Nat → Prop) (h : p (tConst (Γ := Γ) (a := a) ()).tag) :
+    p (tConst (Γ := Γ) (a := a) ()).tag := by
+  simp [Tm.tag.eq_def]
+  exact h
+
+/-! Eta allows constructor patterns to match a variable. -/
+
+inductive U | a
+def prodF : Nat × Nat → Nat
+  | (x, y) => x + y
+def unitF : U → Nat
+  | .a => 1
+example (p : Nat × Nat) : prodF p = p.1 + p.2 := by simp only [prodF.eq_def]
+example (u : U) : unitF u = 1 := by simp only [unitF.eq_def]

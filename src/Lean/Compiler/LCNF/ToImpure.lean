@@ -124,6 +124,8 @@ def litValueImpureType (v : LCNF.LitValue) : Expr :=
   | .uint32 .. => ImpureType.uint32
   | .uint64 .. => ImpureType.uint64
   | .usize .. => ImpureType.usize
+  | .float .. => ImpureType.float
+  | .float32 .. => ImpureType.float32
 
 mutual
 

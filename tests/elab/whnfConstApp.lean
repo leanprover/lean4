@@ -2,11 +2,21 @@ module
 import Lean
 
 /-!
-Check WHNF of constant-headed applications after a `noIota` cache hit, including
-numeral reduction, overapplication, transparency and instance projections.
+Check WHNF of constant-headed applications, including imported inductives and
+constructors, numeral reduction, overapplication, transparency and instance projections.
 -/
 
 open Lean Meta
+
+run_meta do
+  resetCache
+  let nat := mkConst ``Nat
+  let succ := mkApp (mkConst ``Nat.succ) (mkRawNatLit 1)
+  let someNat := mkApp2 (mkConst ``Option.some [0]) nat succ
+  for e in [nat, mkApp (mkConst ``Option [0]) nat, someNat] do
+    guard ((← whnf e) == e)
+    guard (!(← get).cache.whnf.contains (← mkExprConfigCacheKey e))
+  guard ((← whnf succ) == mkRawNatLit 2)
 
 run_meta do
   -- A local argument keeps the application out of the WHNF result cache.

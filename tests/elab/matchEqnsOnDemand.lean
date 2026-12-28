@@ -89,3 +89,38 @@ theorem kind_pos (op : Op) : 0 < op.kind := by
 /-- info: [1] -/
 #guard_msgs in
 #eval realizedEqns ``Op.kind.match_1 2
+
+/-! Standard instances can give different spellings of the same literal. -/
+
+def floatKey : Float → Nat
+  | 1.5 => 1
+  | 2.5 => 2
+  | _ => 3
+
+def bitVecKey : BitVec 8 → Nat
+  | 1#8 => 1
+  | 2#8 => 2
+  | _ => 3
+
+def byteKey : UInt8 → Nat
+  | 1 => 1
+  | 2 => 2
+  | _ => 3
+
+open Lean.Meta Lean.Meta.Simp in
+def checkLookup (fn arg : Expr) : MetaM Unit := do
+  let some e ← withDefault <| unfoldDefinition? (mkApp fn arg) | failure
+  let name := e.getAppFn.constName!
+  let ctx ← Simp.Context.mkDefault
+  discard <| SimpM.run ctx {} (mkDefaultMethodsCore #[]) (simpMatchCore name e)
+  let eqns ← realizedEqns name 3
+  guard (!eqns.contains 0 && eqns.contains 1)
+
+def flt : Float := 2.5
+def bits : BitVec 8 := 2
+def byte : UInt8 := 258
+
+run_meta do
+  checkLookup (mkConst ``floatKey) (← getConstInfo ``flt).value!
+  checkLookup (mkConst ``bitVecKey) (← getConstInfo ``bits).value!
+  checkLookup (mkConst ``byteKey) (← getConstInfo ``byte).value!

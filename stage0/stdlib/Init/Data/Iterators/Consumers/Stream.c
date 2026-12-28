@@ -23,7 +23,7 @@ _start:
 lean_object* v___x_3_; lean_object* v_val_4_; 
 v___x_3_ = lean_unsigned_to_nat(0u);
 v_val_4_ = lean_apply_2(v_inst_1_, v_it_2_, v___x_3_);
-if (lean_obj_tag(v_val_4_) == 0)
+if (!lean_is_scalar(v_val_4_))
 {
 lean_object* v_it_5_; lean_object* v_out_6_; lean_object* v___x_8_; uint8_t v_isShared_9_; uint8_t v_isSharedCheck_14_; 
 v_it_5_ = lean_ctor_get(v_val_4_, 0);

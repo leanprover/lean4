@@ -73,6 +73,8 @@ def lowerLitValue (v : LCNF.LitValue) : LitVal × IRType :=
   | .uint32 v => ⟨.num (UInt32.toNat v), .uint32⟩
   | .uint64 v => ⟨.num (UInt64.toNat v), .uint64⟩
   | .usize v => ⟨.num (UInt64.toNat v), .usize⟩
+  | .float v => ⟨.float v, .float⟩
+  | .float32 v => ⟨.float32 v, .float32⟩
 
 def lowerArg (a : LCNF.Arg .impure) : M Arg := do
   match a with

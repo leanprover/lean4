@@ -146,18 +146,18 @@ return v_res_28_;
 LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellationToken_requestCancellationTask___lam__0(lean_object* v_x_29_){
 _start:
 {
-if (lean_obj_tag(v_x_29_) == 0)
-{
-lean_object* v___x_30_; 
-v___x_30_ = lean_box(0);
-return v___x_30_;
-}
-else
+if (!lean_is_scalar(v_x_29_))
 {
 lean_object* v_val_31_; 
 v_val_31_ = lean_ctor_get(v_x_29_, 0);
 lean_inc(v_val_31_);
 return v_val_31_;
+}
+else
+{
+lean_object* v___x_30_; 
+v___x_30_ = lean_box(0);
+return v___x_30_;
 }
 }
 }
@@ -372,9 +372,9 @@ return v___x_114_;
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0___boxed(lean_object* v_a_115_){
 _start:
 {
-uint8_t v_a_626__boxed_116_; lean_object* v_res_117_; 
-v_a_626__boxed_116_ = lean_unbox(v_a_115_);
-v_res_117_ = l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(v_a_626__boxed_116_);
+uint8_t v_a_244__boxed_116_; lean_object* v_res_117_; 
+v_a_244__boxed_116_ = lean_unbox(v_a_115_);
+v_res_117_ = l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(v_a_244__boxed_116_);
 return v_res_117_;
 }
 }

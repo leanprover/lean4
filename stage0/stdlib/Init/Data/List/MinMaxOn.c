@@ -128,15 +128,7 @@ return v___x_51_;
 LEAN_EXPORT lean_object* l_List_minOn_x3f___redArg(lean_object* v_inst_52_, lean_object* v_inst_53_, lean_object* v_f_54_, lean_object* v_l_55_){
 _start:
 {
-if (lean_obj_tag(v_l_55_) == 0)
-{
-lean_object* v___x_56_; 
-lean_dec(v_f_54_);
-lean_dec_ref(v_inst_53_);
-v___x_56_ = lean_box(0);
-return v___x_56_;
-}
-else
+if (!lean_is_scalar(v_l_55_))
 {
 lean_object* v_head_57_; lean_object* v_tail_58_; lean_object* v___x_59_; lean_object* v___x_60_; lean_object* v___x_61_; 
 v_head_57_ = lean_ctor_get(v_l_55_, 0);
@@ -155,20 +147,20 @@ v___x_61_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_61_, 0, v___x_60_);
 return v___x_61_;
 }
+else
+{
+lean_object* v___x_56_; 
+lean_dec(v_f_54_);
+lean_dec_ref(v_inst_53_);
+v___x_56_ = lean_box(0);
+return v___x_56_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_List_minOn_x3f(lean_object* v_00_u03b2_62_, lean_object* v_00_u03b1_63_, lean_object* v_inst_64_, lean_object* v_inst_65_, lean_object* v_f_66_, lean_object* v_l_67_){
 _start:
 {
-if (lean_obj_tag(v_l_67_) == 0)
-{
-lean_object* v___x_68_; 
-lean_dec(v_f_66_);
-lean_dec_ref(v_inst_65_);
-v___x_68_ = lean_box(0);
-return v___x_68_;
-}
-else
+if (!lean_is_scalar(v_l_67_))
 {
 lean_object* v_head_69_; lean_object* v_tail_70_; lean_object* v___x_71_; lean_object* v___x_72_; lean_object* v___x_73_; 
 v_head_69_ = lean_ctor_get(v_l_67_, 0);
@@ -187,6 +179,14 @@ v___x_73_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_73_, 0, v___x_72_);
 return v___x_73_;
 }
+else
+{
+lean_object* v___x_68_; 
+lean_dec(v_f_66_);
+lean_dec_ref(v_inst_65_);
+v___x_68_ = lean_box(0);
+return v___x_68_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_List_maxOn_x3f___redArg(lean_object* v_inst_74_, lean_object* v_f_75_, lean_object* v_l_76_){
@@ -194,15 +194,7 @@ _start:
 {
 lean_object* v___x_77_; 
 v___x_77_ = lean_box(0);
-if (lean_obj_tag(v_l_76_) == 0)
-{
-lean_object* v___x_78_; 
-lean_dec(v_f_75_);
-lean_dec_ref(v_inst_74_);
-v___x_78_ = lean_box(0);
-return v___x_78_;
-}
-else
+if (!lean_is_scalar(v_l_76_))
 {
 lean_object* v_head_79_; lean_object* v_tail_80_; lean_object* v___f_81_; lean_object* v___x_82_; lean_object* v___x_83_; lean_object* v___x_84_; 
 v_head_79_ = lean_ctor_get(v_l_76_, 0);
@@ -223,6 +215,14 @@ v___x_84_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_84_, 0, v___x_83_);
 return v___x_84_;
 }
+else
+{
+lean_object* v___x_78_; 
+lean_dec(v_f_75_);
+lean_dec_ref(v_inst_74_);
+v___x_78_ = lean_box(0);
+return v___x_78_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_List_maxOn_x3f(lean_object* v_00_u03b2_85_, lean_object* v_00_u03b1_86_, lean_object* v_i_87_, lean_object* v_inst_88_, lean_object* v_f_89_, lean_object* v_l_90_){
@@ -230,15 +230,7 @@ _start:
 {
 lean_object* v___x_91_; 
 v___x_91_ = lean_box(0);
-if (lean_obj_tag(v_l_90_) == 0)
-{
-lean_object* v___x_92_; 
-lean_dec(v_f_89_);
-lean_dec_ref(v_inst_88_);
-v___x_92_ = lean_box(0);
-return v___x_92_;
-}
-else
+if (!lean_is_scalar(v_l_90_))
 {
 lean_object* v_head_93_; lean_object* v_tail_94_; lean_object* v___f_95_; lean_object* v___x_96_; lean_object* v___x_97_; lean_object* v___x_98_; 
 v_head_93_ = lean_ctor_get(v_l_90_, 0);
@@ -258,6 +250,14 @@ v___x_97_ = l_List_foldl___redArg(v___x_96_, v_head_93_, v_tail_94_);
 v___x_98_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_98_, 0, v___x_97_);
 return v___x_98_;
+}
+else
+{
+lean_object* v___x_92_; 
+lean_dec(v_f_89_);
+lean_dec_ref(v_inst_88_);
+v___x_92_ = lean_box(0);
+return v___x_92_;
 }
 }
 }

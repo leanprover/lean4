@@ -26,7 +26,7 @@ _start:
 {
 lean_object* v___x_8_; 
 v___x_8_ = l_Lean_Compiler_LCNF_findFunDecl_x3f___redArg(v_pu_1_, v_fvarId_2_, v_a_3_);
-if (lean_obj_tag(v___x_8_) == 0)
+if (lean_ptr_tag(v___x_8_) == 0)
 {
 lean_object* v_a_9_; 
 v_a_9_ = lean_ctor_get(v___x_8_, 0);
@@ -41,7 +41,7 @@ lean_object* v___x_10_;
 lean_dec_ref_known(v___x_8_, 1);
 v___x_10_ = l_Lean_Compiler_LCNF_findLetValue_x3f___redArg(v_pu_1_, v_fvarId_2_, v_a_3_);
 lean_dec(v_fvarId_2_);
-if (lean_obj_tag(v___x_10_) == 0)
+if (lean_ptr_tag(v___x_10_) == 0)
 {
 lean_object* v_a_11_; 
 v_a_11_ = lean_ctor_get(v___x_10_, 0);

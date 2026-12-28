@@ -168,7 +168,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Term_Arg_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
+if (lean_ptr_tag(v_t_5_) == 0)
 {
 lean_object* v_val_7_; lean_object* v___x_8_; 
 v_val_7_ = lean_ctor_get(v_t_5_, 0);
@@ -240,7 +240,7 @@ return v___x_38_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Term_instToStringArg___lam__0(lean_object* v_x_43_){
 _start:
 {
-if (lean_obj_tag(v_x_43_) == 0)
+if (lean_ptr_tag(v_x_43_) == 0)
 {
 lean_object* v_val_44_; lean_object* v___x_45_; uint8_t v___x_46_; lean_object* v___x_47_; lean_object* v___x_48_; lean_object* v___x_49_; lean_object* v___x_50_; 
 v_val_44_ = lean_ctor_get(v_x_43_, 0);
@@ -269,7 +269,7 @@ return v___x_52_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Term_instToMessageDataArg___lam__0(lean_object* v_x_55_){
 _start:
 {
-if (lean_obj_tag(v_x_55_) == 0)
+if (lean_ptr_tag(v_x_55_) == 0)
 {
 lean_object* v_val_56_; lean_object* v___x_57_; 
 v_val_56_ = lean_ctor_get(v_x_55_, 0);
@@ -305,7 +305,7 @@ v___x_78_ = lean_string_append(v___x_75_, v___x_77_);
 lean_dec_ref(v___x_77_);
 v___x_79_ = ((lean_object*)(l_Lean_Elab_Term_instToStringNamedArg___lam__0___closed__1));
 v___x_80_ = lean_string_append(v___x_78_, v___x_79_);
-if (lean_obj_tag(v_val_74_) == 0)
+if (lean_ptr_tag(v_val_74_) == 0)
 {
 lean_object* v_val_86_; lean_object* v___x_87_; uint8_t v___x_88_; lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v___x_91_; lean_object* v___x_92_; 
 v_val_86_ = lean_ctor_get(v_val_74_, 0);
@@ -387,7 +387,7 @@ v___x_109_ = lean_obj_once(&l_Lean_Elab_Term_instToMessageDataNamedArg___lam__0_
 v___x_110_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_110_, 0, v___x_108_);
 lean_ctor_set(v___x_110_, 1, v___x_109_);
-if (lean_obj_tag(v_val_105_) == 0)
+if (lean_ptr_tag(v_val_105_) == 0)
 {
 lean_object* v_val_116_; lean_object* v___x_117_; 
 v_val_116_ = lean_ctor_get(v_val_105_, 0);
@@ -869,7 +869,7 @@ lean_dec(v_snd_331_);
 lean_dec(v_fst_330_);
 v___x_346_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_Elab_Term_expandArgs_spec__0___closed__8, &l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_Elab_Term_expandArgs_spec__0___closed__8_once, _init_l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_Elab_Term_expandArgs_spec__0___closed__8);
 v___x_347_ = l_Lean_throwErrorAt___at___00Lean_Elab_Term_addNamedArg_spec__1___redArg(v___x_335_, v___x_346_, v___y_319_, v___y_320_, v___y_321_, v___y_322_);
-if (lean_obj_tag(v___x_347_) == 0)
+if (lean_ptr_tag(v___x_347_) == 0)
 {
 lean_object* v_a_348_; 
 v_a_348_ = lean_ctor_get(v___x_347_, 0);
@@ -906,7 +906,7 @@ lean_ctor_set(v___x_357_, 1, v_name_352_);
 lean_ctor_set(v___x_357_, 2, v___x_355_);
 lean_ctor_set(v___x_357_, 3, v___x_356_);
 v___x_358_ = l_Lean_Elab_Term_addNamedArg(v_fst_330_, v___x_357_, v___y_319_, v___y_320_, v___y_321_, v___y_322_);
-if (lean_obj_tag(v___x_358_) == 0)
+if (lean_ptr_tag(v___x_358_) == 0)
 {
 lean_object* v_a_359_; lean_object* v___x_361_; 
 v_a_359_ = lean_ctor_get(v___x_358_, 0);
@@ -1092,7 +1092,7 @@ v___x_411_ = ((size_t)0ULL);
 v___x_412_ = lean_usize_of_nat(v___x_408_);
 v___x_413_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_Elab_Term_expandArgs_spec__0(v_fst_404_, v___x_411_, v___x_412_, v___x_410_, v_a_390_, v_a_391_, v_a_392_, v_a_393_);
 lean_dec_ref(v_fst_404_);
-if (lean_obj_tag(v___x_413_) == 0)
+if (lean_ptr_tag(v___x_413_) == 0)
 {
 lean_object* v_a_414_; lean_object* v_fst_415_; lean_object* v_snd_416_; 
 v_a_414_ = lean_ctor_get(v___x_413_, 0);
@@ -1174,7 +1174,7 @@ v___x_450_ = l_Lean_Syntax_getArg(v_stx_443_, v___x_449_);
 v___x_451_ = l_Lean_Syntax_getArgs(v___x_450_);
 lean_dec(v___x_450_);
 v___x_452_ = l_Lean_Elab_Term_expandArgs(v___x_451_, v_a_444_, v_a_445_, v_a_446_, v_a_447_);
-if (lean_obj_tag(v___x_452_) == 0)
+if (lean_ptr_tag(v___x_452_) == 0)
 {
 lean_object* v_a_453_; lean_object* v___x_455_; uint8_t v_isShared_456_; uint8_t v_isSharedCheck_463_; 
 v_a_453_ = lean_ctor_get(v___x_452_, 0);

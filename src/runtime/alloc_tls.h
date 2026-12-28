@@ -2,7 +2,7 @@
 Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
-Author: Julia M. Himmel
+Author: Julia Himmel
 */
 #pragma once
 #include <stdint.h>
@@ -15,7 +15,7 @@ Author: Julia M. Himmel
    allocation.
 
    With mimalloc, `mi_theap_default` caches the current thread's default mimalloc theap for
-   `lean_alloc_small_object_core`, following the embedding pattern of the Koka runtime. It always
+   small allocations, following the embedding pattern of the Koka runtime. It always
    points to a valid theap, so the fast path needs no initialization check: mimalloc's read-only
    empty theap until `lean_mi_theap_cache_init` (called from `initialize_alloc` on the main thread
    and from `lean_initialize_thread` on every other thread the runtime starts or is told about),

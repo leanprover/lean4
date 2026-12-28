@@ -306,7 +306,7 @@ return v___x_131_;
 LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(lean_object* v_k_132_, lean_object* v_t_133_){
 _start:
 {
-if (lean_obj_tag(v_t_133_) == 0)
+if (!lean_is_scalar(v_t_133_))
 {
 lean_object* v_k_134_; lean_object* v_l_135_; lean_object* v_r_136_; uint8_t v___x_137_; 
 v_k_134_ = lean_ctor_get(v_t_133_, 1);

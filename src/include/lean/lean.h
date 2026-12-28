@@ -48,6 +48,7 @@ extern "C" {
 #define LEAN_CLOSURE_MAX_ARGS      16
 #define LEAN_OBJECT_SIZE_DELTA     8
 #define LEAN_MAX_SMALL_OBJECT_SIZE 4096
+#define LEAN_MAX_SMALL_NAT         (SIZE_MAX >> 1)
 
 #ifdef _MSC_VER
 #define LEAN_ALLOCA(s) _alloca(s)
@@ -95,13 +96,7 @@ extern "C" {
 #endif
 
 /* Marks a point that control never reaches. */
-#if defined(__GNUC__)
 #define LEAN_UNREACHABLE() __builtin_unreachable()
-#elif defined(_MSC_VER)
-#define LEAN_UNREACHABLE() __assume(0)
-#else
-#define LEAN_UNREACHABLE() ((void)0)
-#endif
 
 #ifndef assert
 #ifdef NDEBUG
@@ -546,6 +541,16 @@ Requires `sz` to be a positive multiple of `LEAN_OBJECT_SIZE_DELTA` of at most
 `MI_SMALL_SIZE_MAX`. Initializes `m_cs_sz`.
 */
 LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_core(unsigned sz);
+
+/* Pack the variable part of the header into a single argument. The allocator supplies the
+   initial reference count. The size has the same alignment and bound as for small objects. */
+typedef struct {
+    uint16_t size;
+    uint8_t num_objs;
+    uint8_t tag;
+} lean_ctor_header;
+
+LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_ctor(lean_ctor_header header);
 #endif
 
 #ifndef __cplusplus
@@ -575,23 +580,22 @@ static inline lean_object * lean_alloc_small_object(unsigned sz) {
 #endif
 }
 
+#ifdef LEAN_MIMALLOC
+static inline void lean_init_ctor_padding(lean_object * r, unsigned sz, unsigned aligned) {
+    if (aligned > sz) {
+        /* Sharing and compaction compare the full allocation, including padding. */
+        size_t * end = (size_t*)(((char*)r) + aligned);
+        for (unsigned i = 0; i < LEAN_OBJECT_SIZE_DELTA / sizeof(size_t); ++i)
+            *--end = 0;
+    }
+}
+#endif
+
 static inline lean_object * lean_alloc_ctor_memory(unsigned sz) {
 #ifdef LEAN_MIMALLOC
     unsigned sz1 = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
     lean_object* r = lean_alloc_small_object(sz);
-    if (sz1 > sz) {
-        /* Initialize last word.
-           In our runtime `lean_object_byte_size` is always
-           a multiple of the machine word size for constructors.
-
-           By setting the last word to 0, we make sure the sharing
-           maximizer procedures at `maxsharing.cpp` and `compact.cpp` are
-           not affected by uninitialized data at the (sz1 - sz) last bytes.
-           Otherwise, we may mistakenly assume to structurally equal
-           objects are not identical because of this uninitialized memory. */
-        size_t * end = (size_t*)(((char*)r) + sz1);
-        end[-1] = 0;
-    }
+    lean_init_ctor_padding(r, sz, sz1);
     return r;
 #else
     return lean_alloc_small_object(sz);
@@ -621,8 +625,7 @@ void free_sized(void* ptr, size_t);
 
 static inline void lean_free_small_object(lean_object * o) {
 #ifdef LEAN_MIMALLOC
-    // We must NOT use `m_cs_sz` here as it is repurposed for the deletion list; as `mi_free_size`
-    // is no different from `mi_free` at the time of writing, we don't lose anything from that.
+    // Objects queued for deletion can have a worklist link in place of `m_cs_sz`.
     mi_free((void *)o);
 #else
     size_t* ptr = (size_t*)o - 1;
@@ -817,10 +820,19 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
     }
 }
 
+/* Release an unqueued constructor whose fields have already been consumed. */
+static inline void lean_free_ctor(lean_object * o) {
+#ifdef LEAN_MIMALLOC
+    mi_free_csize_nonnull(o, lean_small_object_size(o));
+#else
+    lean_free_small_object(o);
+#endif
+}
+
 static inline void lean_del_object(lean_object * o) {
     if (!lean_is_scalar(o)) {
         assert(lean_is_ctor(o));
-        lean_free_small_object(o);
+        lean_free_ctor(o);
     }
 }
 
@@ -844,6 +856,7 @@ static inline void lean_mark_linear_core(u_lean_obj_arg o) {
 
 LEAN_EXPORT void lean_mark_mt(lean_object * o);
 LEAN_EXPORT void lean_mark_persistent(lean_object * o);
+LEAN_EXPORT void lean_mark_persistent_shared(lean_object * o);
 
 static inline void lean_set_st_header(lean_object * o, unsigned tag, unsigned other) {
     lean_internal_set_rc(o, 1);
@@ -891,7 +904,19 @@ static inline uint8_t * lean_ctor_scalar_cptr(lean_object * o) {
 
 static inline lean_object * lean_alloc_ctor(unsigned tag, unsigned num_objs, unsigned scalar_sz) {
     assert(tag <= LeanMaxCtorTag && num_objs <= LEAN_MAX_CTOR_NUM_OBJS && scalar_sz <= LEAN_MAX_CTOR_SCALARS_SIZE);
-    lean_object * o = lean_alloc_ctor_memory(lean_usize_add_checked(lean_usize_add_checked(sizeof(lean_ctor_object), lean_usize_mul_checked(sizeof(void*), num_objs)), scalar_sz));
+    size_t sz = lean_usize_add_checked(lean_usize_add_checked(sizeof(lean_ctor_object),
+        lean_usize_mul_checked(sizeof(void*), num_objs)), scalar_sz);
+    /* TSan requires the atomic reference count store in lean_set_st_header. */
+#if defined(LEAN_MIMALLOC) && !defined(LEAN_TSAN)
+    if (LEAN_LIKELY(sz <= MI_SMALL_SIZE_MAX)) {
+        unsigned aligned = lean_align(sz, LEAN_OBJECT_SIZE_DELTA);
+        lean_ctor_header header = { (uint16_t)aligned, (uint8_t)num_objs, (uint8_t)tag };
+        lean_object * o = lean_alloc_small_ctor(header);
+        lean_init_ctor_padding(o, sz, aligned);
+        return o;
+    }
+#endif
+    lean_object * o = lean_alloc_ctor_memory(sz);
     lean_set_st_header(o, tag, num_objs);
     return o;
 }
@@ -907,7 +932,7 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
         for(unsigned i = 0; i < objs; i++) {
             lean_dec(lean_ctor_get(o, i));
         }
-        lean_free_small_object(o);
+        lean_free_ctor(o);
     } else {
         lean_dec_ref(o);
     }
@@ -1133,12 +1158,32 @@ static inline b_lean_obj_res lean_array_uget_borrowed(b_lean_obj_arg a, size_t i
     return lean_array_get_core(a, i);
 }
 
+/* The index is strictly below an array size or a string byte size.
+   Since the size fits in a scalar Nat, so do the index and its successor. */
+static inline size_t lean_unbox_bounded_idx(b_lean_obj_arg i) {
+    assert(lean_is_scalar(i));
+    /* Lean erases the proof that the index is in bounds. These assumptions let
+       the C compiler use two consequences of that proof after inlining.
+       For example, the partition loop in Array.qpartition reads as[k] and
+       then recurs with k + 1.
+
+       The scalar tag tells the compiler that lean_dec(k) is a no-op and that
+       lean_nat_add can skip the case where k is a big Nat. The tag alone still
+       allows k == LEAN_MAX_SMALL_NAT. Since k < as.size <= LEAN_MAX_SMALL_NAT,
+       the compiler can also eliminate the overflow path for k + 1. */
+    LEAN_ASSUME(((size_t)i & 1) == 1);
+    size_t idx = lean_unbox(i);
+    assert(idx < LEAN_MAX_SMALL_NAT);
+    LEAN_ASSUME(idx < LEAN_MAX_SMALL_NAT);
+    return idx;
+}
+
 static inline lean_obj_res lean_array_fget(b_lean_obj_arg a, b_lean_obj_arg i) {
-    return lean_array_uget(a, lean_unbox(i));
+    return lean_array_uget(a, lean_unbox_bounded_idx(i));
 }
 
 static inline lean_obj_res lean_array_fget_borrowed(b_lean_obj_arg a, b_lean_obj_arg i) {
-    return lean_array_get_core(a, lean_unbox(i));
+    return lean_array_get_core(a, lean_unbox_bounded_idx(i));
 }
 
 LEAN_EXPORT lean_obj_res lean_array_get_panic(lean_obj_arg def_val);
@@ -1204,7 +1249,18 @@ static inline lean_object * lean_array_uset(lean_obj_arg a, size_t i, lean_obj_a
 }
 
 static inline lean_object * lean_array_fset(lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
-    return lean_array_uset(a, lean_unbox(i), v);
+    return lean_array_uset(a, lean_unbox_bounded_idx(i), v);
+}
+
+/* CoalesceRC transfers the old slot's reference to a preceding borrowed read. */
+static inline lean_obj_res lean_array_uset_exclusive_no_dec(u_lean_obj_arg a, size_t i, lean_obj_arg v) {
+    assert(lean_is_exclusive(a));
+    lean_array_set_core(a, i, v);
+    return a;
+}
+
+static inline lean_obj_res lean_array_fset_exclusive_no_dec(u_lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
+    return lean_array_uset_exclusive_no_dec(a, lean_unbox_bounded_idx(i), v);
 }
 
 LEAN_EXPORT lean_obj_res lean_array_set_panic(lean_obj_arg a, lean_obj_arg v);
@@ -1240,7 +1296,7 @@ static inline lean_object * lean_array_uswap(lean_obj_arg a, size_t i, size_t j)
 }
 
 static inline lean_object * lean_array_fswap(lean_obj_arg a, b_lean_obj_arg i, b_lean_obj_arg j) {
-    return lean_array_uswap(a, lean_unbox(i), lean_unbox(j));
+    return lean_array_uswap(a, lean_unbox_bounded_idx(i), lean_unbox_bounded_idx(j));
 }
 
 static inline lean_object * lean_array_swap(lean_obj_arg a, b_lean_obj_arg i, b_lean_obj_arg j) {
@@ -1815,14 +1871,14 @@ LEAN_EXPORT uint32_t  lean_string_utf8_get(b_lean_obj_arg s, b_lean_obj_arg i);
 LEAN_EXPORT uint32_t lean_string_utf8_get_fast_cold(char const * str, size_t i, size_t size, unsigned char c);
 static inline uint32_t lean_string_utf8_get_fast(b_lean_obj_arg s, b_lean_obj_arg i) {
   char const * str = lean_string_cstr(s);
-  size_t idx = lean_unbox(i);
+  size_t idx = lean_unbox_bounded_idx(i);
   unsigned char c = (unsigned char)(str[idx]);
   if ((c & 0x80) == 0) return c;
   return lean_string_utf8_get_fast_cold(str, idx, lean_string_size(s), c);
 }
 static inline uint8_t lean_string_get_byte_fast(b_lean_obj_arg s, b_lean_obj_arg i) {
   char const * str = lean_string_cstr(s);
-  size_t idx = lean_unbox(i);
+  size_t idx = lean_unbox_bounded_idx(i);
   return str[idx];
 }
 static inline uint8_t lean_string_uget_byte_fast(b_lean_obj_arg s, size_t i) {
@@ -1833,7 +1889,7 @@ LEAN_EXPORT lean_obj_res lean_string_utf8_next(b_lean_obj_arg s, b_lean_obj_arg 
 LEAN_EXPORT lean_obj_res lean_string_utf8_next_fast_cold(size_t i, unsigned char c);
 static inline lean_obj_res lean_string_utf8_next_fast(b_lean_obj_arg s, b_lean_obj_arg i) {
   char const * str = lean_string_cstr(s);
-  size_t idx = lean_unbox(i);
+  size_t idx = lean_unbox_bounded_idx(i);
   unsigned char c = (unsigned char)(str[idx]);
   if ((c & 0x80) == 0) return lean_box(idx+1);
   return lean_string_utf8_next_fast_cold(idx, c);
@@ -1989,8 +2045,6 @@ static inline lean_object * lean_set_external_data(lean_object * o, void * data)
 }
 
 /* Natural numbers */
-
-#define LEAN_MAX_SMALL_NAT (SIZE_MAX >> 1)
 
 LEAN_EXPORT lean_object * lean_nat_big_succ(lean_object * a);
 LEAN_EXPORT lean_object * lean_nat_big_add(lean_object * a1, lean_object * a2);
@@ -3701,11 +3755,20 @@ LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);
 static inline size_t lean_ptr_addr(b_lean_obj_arg a) { return (size_t)a; }
 
 /* Name primitives */
-LEAN_EXPORT uint8_t lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2);
+LEAN_EXPORT uint8_t lean_name_eq_cold(b_lean_obj_arg n1, b_lean_obj_arg n2);
 
 static inline uint64_t lean_name_hash_ptr(b_lean_obj_arg n) {
     assert(!lean_is_scalar(n));
     return lean_ctor_get_uint64(n, sizeof(lean_object*)*2);
+}
+
+static inline uint8_t lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) {
+    if (n1 == n2) return true;
+    // The only scalar name is anonymous.
+    if (lean_is_scalar(n1) != lean_is_scalar(n2) ||
+        lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
+        return false;
+    return lean_name_eq_cold(n1, n2);
 }
 
 static inline uint64_t lean_name_hash(b_lean_obj_arg n) {
@@ -3778,7 +3841,11 @@ static inline size_t lean_float_to_isize(double a) {
         return (size_t)result;
     }
 }
-LEAN_EXPORT double lean_float_of_bits(uint64_t u);
+static inline double lean_float_of_bits(uint64_t u) {
+    double r;
+    __builtin_memcpy(&r, &u, sizeof(r));
+    return __builtin_isnan(r) ? __builtin_nan("") : r;
+}
 LEAN_EXPORT uint64_t lean_float_to_bits(double d);
 static inline double lean_float_add(double a, double b) { return a + b; }
 static inline double lean_float_sub(double a, double b) { return a - b; }
@@ -3939,7 +4006,11 @@ static inline size_t lean_float32_to_isize(float a) {
         return (size_t)result;
     }
 }
-LEAN_EXPORT float lean_float32_of_bits(uint32_t u);
+static inline float lean_float32_of_bits(uint32_t u) {
+    float r;
+    __builtin_memcpy(&r, &u, sizeof(r));
+    return __builtin_isnan(r) ? __builtin_nanf("") : r;
+}
 LEAN_EXPORT uint32_t lean_float32_to_bits(float d);
 static inline float lean_float32_add(float a, float b) { return a + b; }
 static inline float lean_float32_sub(float a, float b) { return a - b; }

@@ -82,6 +82,7 @@ _start:
 {
 uint8_t v_res_26_; lean_object* v_r_27_; 
 v_res_26_ = l_Lean_isProtected(v_env_24_, v_n_25_);
+lean_dec_ref(v_env_24_);
 v_r_27_ = lean_box(v_res_26_);
 return v_r_27_;
 }

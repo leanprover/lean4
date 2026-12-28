@@ -401,7 +401,7 @@ _start:
 lean_object* v___f_317_; lean_object* v___x_318_; 
 v___f_317_ = ((lean_object*)(l_Lean_Meta_Grind_Action_mkFinish___closed__2));
 v___x_318_ = l_Lean_Meta_Grind_Solvers_mkAction();
-if (lean_obj_tag(v___x_318_) == 0)
+if (lean_ptr_tag(v___x_318_) == 0)
 {
 lean_object* v_a_319_; lean_object* v___x_321_; uint8_t v_isShared_322_; uint8_t v_isSharedCheck_332_; 
 v_a_319_ = lean_ctor_get(v___x_318_, 0);

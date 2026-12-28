@@ -78,11 +78,23 @@ partial def finishCommentBlock (nesting : Nat) : Parser := fun input s =>
 where
   eoi s := s.mkError "unterminated comment"
 
-@[specialize] partial def takeUntil (p : Char → Bool) : Parser := fun input s =>
-  let i := s.pos
-  if h : i.atEnd input then s
-  else if p (i.get' input h) then s
-  else takeUntil p input (s.next' input i h)
+@[inline] partial def takeUntil (p : Char → Bool) : Parser := fun input s =>
+  -- Keep the parser state out of the loop so we only update it once per scan.
+  let rec @[specialize] go (i : String.Pos.Raw) : String.Pos.Raw :=
+    if h : i.atEnd input then i
+    else if p (i.get' input h) then i
+    else go (i.next' input h)
+  let size := input.utf8ByteSize.toUSize
+  if hsize : size.toNat = input.utf8ByteSize then
+    let rec @[specialize] ascii (i : USize) : String.Pos.Raw :=
+      if h : i < size then
+        let b := String.Internal.ugetUTF8Byte input i (Nat.lt_of_lt_of_le h (Nat.le_of_eq hsize))
+        if b >= 128 then go ⟨i.toNat⟩
+        else if p (Char.ofUInt8 b) then ⟨i.toNat⟩
+        else ascii (i + 1)
+      else ⟨i.toNat⟩
+    if s.pos.byteIdx < input.utf8ByteSize then s.setPos (ascii s.pos.byteIdx.toUSize) else s
+  else s.setPos (go s.pos)
 
 @[inline] def takeWhile (p : Char → Bool) : Parser :=
   takeUntil (fun c => !p c)
@@ -156,7 +168,7 @@ def State.pushImport (i : Import) (s : State) : State :=
   c = '_' || c = '\'' || c == '!' || c == '?' || isLetterLike c || isSubScriptAlnum c
 
 @[inline] def isIdRestFast (c : Char) : Bool :=
-  c.isAlphanum || (c != '.' && c != '\n' && c != ' ' && isIdRestCold c)
+  if c.val < 128 then isIdRestAscii c.toUInt8 else isIdRestCold c
 
 partial def moduleIdent : Parser := fun input s =>
   let finalize (module : Name) : Parser := fun input s =>

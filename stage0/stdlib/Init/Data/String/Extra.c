@@ -632,13 +632,7 @@ lean_ctor_set(v___x_208_, 1, v_searcher_206_);
 lean_ctor_set(v___x_208_, 2, v___x_207_);
 v___x_209_ = lean_box(0);
 v___x_210_ = l_WellFounded_opaqueFix_u2083___at___00__private_Init_Data_String_Extra_0__String_findLeadingSpacesSize_spec__0___redArg(v___x_207_, v_s_205_, v_searcher_206_, v___x_209_);
-if (lean_obj_tag(v___x_210_) == 0)
-{
-lean_dec_ref_known(v___x_208_, 3);
-lean_dec_ref(v_s_205_);
-return v_searcher_206_;
-}
-else
+if (!lean_is_scalar(v___x_210_))
 {
 lean_object* v_val_211_; lean_object* v___x_212_; 
 v_val_211_ = lean_ctor_get(v___x_210_, 0);
@@ -647,12 +641,7 @@ lean_dec_ref_known(v___x_210_, 1);
 v___x_212_ = l_String_Slice_Pos_next_x3f(v___x_208_, v_val_211_);
 lean_dec(v_val_211_);
 lean_dec_ref_known(v___x_208_, 3);
-if (lean_obj_tag(v___x_212_) == 0)
-{
-lean_dec_ref(v_s_205_);
-return v_searcher_206_;
-}
-else
+if (!lean_is_scalar(v___x_212_))
 {
 lean_object* v_val_213_; lean_object* v___x_214_; 
 v_val_213_ = lean_ctor_get(v___x_212_, 0);
@@ -662,6 +651,17 @@ v___x_214_ = l___private_Init_Data_String_Extra_0__String_findLeadingSpacesSize_
 lean_dec_ref(v_s_205_);
 return v___x_214_;
 }
+else
+{
+lean_dec_ref(v_s_205_);
+return v_searcher_206_;
+}
+}
+else
+{
+lean_dec_ref_known(v___x_208_, 3);
+lean_dec_ref(v_s_205_);
+return v_searcher_206_;
 }
 }
 }

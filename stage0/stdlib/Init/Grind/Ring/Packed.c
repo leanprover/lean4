@@ -58,7 +58,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_PPoly_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
+if (lean_ptr_tag(v_t_5_) == 0)
 {
 lean_object* v_k_7_; lean_object* v___x_8_; 
 v_k_7_ = lean_ctor_get(v_t_5_, 0);
@@ -199,7 +199,7 @@ return v_res_59_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_PSumTree_ctorElim___redArg(lean_object* v_t_60_, lean_object* v_k_61_){
 _start:
 {
-if (lean_obj_tag(v_t_60_) == 0)
+if (lean_ptr_tag(v_t_60_) == 0)
 {
 lean_object* v_k_62_; lean_object* v_m_63_; lean_object* v_D_64_; lean_object* v_p_65_; lean_object* v___x_66_; 
 v_k_62_ = lean_ctor_get(v_t_60_, 0);

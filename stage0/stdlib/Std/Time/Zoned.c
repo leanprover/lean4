@@ -93,14 +93,14 @@ _start:
 {
 lean_object* v___x_6_; 
 v___x_6_ = lean_get_current_time();
-if (lean_obj_tag(v___x_6_) == 0)
+if (lean_ptr_tag(v___x_6_) == 0)
 {
 lean_object* v_a_7_; lean_object* v___x_8_; 
 v_a_7_ = lean_ctor_get(v___x_6_, 0);
 lean_inc(v_a_7_);
 lean_dec_ref_known(v___x_6_, 1);
 v___x_8_ = l_Std_Time_Database_defaultGetLocalZoneRules();
-if (lean_obj_tag(v___x_8_) == 0)
+if (lean_ptr_tag(v___x_8_) == 0)
 {
 lean_object* v_a_9_; lean_object* v___x_11_; uint8_t v_isShared_12_; uint8_t v_isSharedCheck_30_; 
 v_a_9_ = lean_ctor_get(v___x_8_, 0);
@@ -269,14 +269,14 @@ _start:
 {
 lean_object* v___x_50_; 
 v___x_50_ = lean_get_current_time();
-if (lean_obj_tag(v___x_50_) == 0)
+if (lean_ptr_tag(v___x_50_) == 0)
 {
 lean_object* v_a_51_; lean_object* v___x_52_; 
 v_a_51_ = lean_ctor_get(v___x_50_, 0);
 lean_inc(v_a_51_);
 lean_dec_ref_known(v___x_50_, 1);
 v___x_52_ = l_Std_Time_Database_defaultGetLocalZoneRules();
-if (lean_obj_tag(v___x_52_) == 0)
+if (lean_ptr_tag(v___x_52_) == 0)
 {
 lean_object* v_a_53_; lean_object* v___x_55_; uint8_t v_isShared_56_; uint8_t v_isSharedCheck_75_; 
 v_a_53_ = lean_ctor_get(v___x_52_, 0);
@@ -448,14 +448,14 @@ _start:
 {
 lean_object* v___x_95_; 
 v___x_95_ = lean_get_current_time();
-if (lean_obj_tag(v___x_95_) == 0)
+if (lean_ptr_tag(v___x_95_) == 0)
 {
 lean_object* v_a_96_; lean_object* v___x_97_; 
 v_a_96_ = lean_ctor_get(v___x_95_, 0);
 lean_inc(v_a_96_);
 lean_dec_ref_known(v___x_95_, 1);
 v___x_97_ = l_Std_Time_Database_defaultGetLocalZoneRules();
-if (lean_obj_tag(v___x_97_) == 0)
+if (lean_ptr_tag(v___x_97_) == 0)
 {
 lean_object* v_a_98_; lean_object* v___x_100_; uint8_t v_isShared_101_; uint8_t v_isSharedCheck_120_; 
 v_a_98_ = lean_ctor_get(v___x_97_, 0);
@@ -661,14 +661,14 @@ _start:
 {
 lean_object* v___x_159_; 
 v___x_159_ = lean_get_current_time();
-if (lean_obj_tag(v___x_159_) == 0)
+if (lean_ptr_tag(v___x_159_) == 0)
 {
 lean_object* v_a_160_; lean_object* v___x_161_; 
 v_a_160_ = lean_ctor_get(v___x_159_, 0);
 lean_inc(v_a_160_);
 lean_dec_ref_known(v___x_159_, 1);
 v___x_161_ = l_Std_Time_Database_defaultGetLocalZoneRules();
-if (lean_obj_tag(v___x_161_) == 0)
+if (lean_ptr_tag(v___x_161_) == 0)
 {
 lean_object* v_a_162_; lean_object* v___x_164_; uint8_t v_isShared_165_; uint8_t v_isSharedCheck_173_; 
 v_a_162_ = lean_ctor_get(v___x_161_, 0);
@@ -822,14 +822,14 @@ _start:
 {
 lean_object* v___x_194_; 
 v___x_194_ = lean_get_current_time();
-if (lean_obj_tag(v___x_194_) == 0)
+if (lean_ptr_tag(v___x_194_) == 0)
 {
 lean_object* v_a_195_; lean_object* v___x_196_; 
 v_a_195_ = lean_ctor_get(v___x_194_, 0);
 lean_inc(v_a_195_);
 lean_dec_ref_known(v___x_194_, 1);
 v___x_196_ = l_Std_Time_Database_defaultGetZoneRules(v_id_192_);
-if (lean_obj_tag(v___x_196_) == 0)
+if (lean_ptr_tag(v___x_196_) == 0)
 {
 lean_object* v_a_197_; lean_object* v___x_199_; uint8_t v_isShared_200_; uint8_t v_isSharedCheck_208_; 
 v_a_197_ = lean_ctor_get(v___x_196_, 0);
@@ -1197,7 +1197,7 @@ lean_inc_ref(v_pdt_311_);
 v___f_314_ = lean_alloc_closure((void*)(l_Std_Time_DateTime_of___lam__0___boxed), 2, 1);
 lean_closure_set(v___f_314_, 0, v_pdt_311_);
 v___x_315_ = l_Std_Time_Database_defaultGetZoneRules(v_id_312_);
-if (lean_obj_tag(v___x_315_) == 0)
+if (lean_ptr_tag(v___x_315_) == 0)
 {
 lean_object* v_a_316_; lean_object* v___x_318_; uint8_t v_isShared_319_; uint8_t v_isSharedCheck_340_; 
 v_a_316_ = lean_ctor_get(v___x_315_, 0);

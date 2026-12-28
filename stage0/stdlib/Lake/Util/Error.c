@@ -115,7 +115,7 @@ return v___x_38_;
 LEAN_EXPORT lean_object* l_Lake_MonadError_runEIO___redArg___lam__0(lean_object* v_inst_41_, lean_object* v_inst_42_, lean_object* v_toPure_43_, lean_object* v_____do__lift_44_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_44_) == 0)
+if (lean_ptr_tag(v_____do__lift_44_) == 0)
 {
 lean_object* v_a_45_; lean_object* v___x_46_; lean_object* v___x_47_; 
 lean_dec(v_toPure_43_);
@@ -192,7 +192,7 @@ return v___x_76_;
 LEAN_EXPORT lean_object* l_Lake_MonadError_runIO___redArg___lam__0(lean_object* v_inst_77_, lean_object* v_toPure_78_, lean_object* v_____do__lift_79_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_79_) == 0)
+if (lean_ptr_tag(v_____do__lift_79_) == 0)
 {
 lean_object* v_a_80_; lean_object* v___x_81_; lean_object* v___x_82_; 
 lean_dec(v_toPure_78_);

@@ -67,13 +67,10 @@ structure GeneratorNode where
   instances       : Array Instance
   currInstanceIdx : Nat
   /--
-  `typeHasMVars := true` if type of `mvar` contains metavariables.
-  We store this information to implement an optimization that relies on the fact
-  that instances are "morally canonical."
-  That is, we need to find at most one answer for this generator node if the type
-  does not have metavariables.
+  The instantiated goal type if it contains no metavariables. We reuse it when matching
+  candidates and can stop after the first fully resolved answer for canonical instances.
   -/
-  typeHasMVars    : Bool
+  resolvedType?   : Option Expr
   deriving Inhabited
 
 structure ConsumerNode where
@@ -264,9 +261,7 @@ def getInstancesLazy (type : Expr) : MetaM (Array Instance) := do
 def getInstances (type : Expr) : MetaM (Array Instance) := do
   (← getInstancesLazy type).mapM fun inst => return { inst with val := (← inst.getVal), freshLevels := false }
 
-def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
-  let mvarType  ← inferType mvar
-  let mvarType  ← instantiateMVars mvarType
+private def mkGeneratorNodeForType? (key mvar mvarType : Expr) : MetaM (Option GeneratorNode) := do
   let instances ← getInstancesLazy mvarType
   if instances.isEmpty then
     return none
@@ -274,16 +269,16 @@ def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
     let mctx ← getMCtx
     return some {
       mvar, key, mctx, instances
-      typeHasMVars := mvarType.hasMVar
+      resolvedType? := if mvarType.hasMVar then none else some mvarType
       currInstanceIdx := instances.size
     }
 
-/--
-  Create a new generator node for `mvar` and add `waiter` as its waiter.
-  `key` must be `mkTableKey mctx mvarType`. -/
-def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Waiter) : SynthM Unit :=
-  withMCtx mctx do withTraceNode' `Meta.synthInstance do
-    match (← mkGeneratorNode? key mvar) with
+def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
+  mkGeneratorNodeForType? key mvar (← instantiateMVars (← inferType mvar))
+
+private def newSubgoalCore (key : Expr) (waiter : Waiter) (mkNode : MetaM (Option GeneratorNode)) : SynthM Unit :=
+  withTraceNode' `Meta.synthInstance do
+    match (← mkNode) with
     | none      => pure ((), m!"no instances for {key}")
     | some node =>
       let entry : TableEntry := { waiters := #[waiter] }
@@ -292,6 +287,12 @@ def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Wait
          generatorStack := s.generatorStack.push node
          tableEntries   := s.tableEntries.insert key entry }
       pure ((), m!"new goal {key}")
+
+/--
+  Create a new generator node for `mvar` and add `waiter` as its waiter.
+  Build `key` with `mkTableKey` on the instantiated type of `mvar` in `mctx`. -/
+def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Waiter) : SynthM Unit :=
+  withMCtx mctx <| newSubgoalCore key waiter (mkGeneratorNode? key mvar)
 
 def findEntry? (key : Expr) : SynthM (Option TableEntry) := do
   return (← get).tableEntries[key]?
@@ -363,15 +364,43 @@ def getSubgoals (lctx : LocalContext) (localInsts : LocalInstances) (xs : Array 
   }
 
 /--
-  Try to synthesize metavariable `mvar` using the instance `inst`.
-  Remark: `mctx` is set using `withMCtx`.
-  If it succeeds, the result is a new updated metavariable context and a new list of subgoals.
-  A subgoal is created for each instance implicit parameter of `inst`. -/
-def tryResolve (mvar : Expr) (inst : Instance) : MetaM (Option (MetavarContext × List Expr)) := do
+For a resolved goal `D α` and an instance `{α : Type u} → [C α] → D α`, the
+only unknown is the instance of `C α`. This includes parent projections and
+instances such as `[Add α] → HAdd α α α`, where the result repeats the parameter.
+-/
+private def tryForwardInstance? (mvar target : Expr) (inst : Instance) :
+    MetaM (Option (MetavarContext × List Expr)) := do
+  unless inst.freshLevels && inst.synthOrder == #[1] do return none
+  let .app _ α := target | return none
+  let .const cls (u :: _) := target.getAppFn | return none
+  let .const declName [_] := inst.val | return none
+  let env ← getEnv
+  let some (.inductInfo _) := env.find? cls | return none
+  let info ← getConstVal declName
+  let .forallE _ (.sort (.succ (.param p))) (.forallE _ premise result .instImplicit) _ := info.type
+    | return none
+  unless info.levelParams == [p] && result.isAppOf cls do return none
+  unless result.getAppArgs.all (· == mkBVar 1) && target.getAppArgs.all (· == α) do return none
+  unless result.getAppNumArgs == target.getAppNumArgs do return none
+  unless result.getAppFn.constLevels!.all (· == mkLevelParam p) &&
+      target.getAppFn.constLevels!.all (· == u) do return none
+  unless (← inferType α) == mkSort (mkLevelSucc u) do return none
+  let type := (premise.instantiateLevelParams [p] [u]).instantiate1 α
+  let subgoal ← mkFreshExprMVar type
+  subgoal.mvarId!.markInstanceTyped
+  mvar.mvarId!.assign (mkApp2 (mkConst declName [u]) α subgoal)
+  return some ((← getMCtx), [subgoal])
+
+private def tryResolveCore (mvar : Expr) (inst : Instance) (type? : Option Expr) :
+    MetaM (Option (MetavarContext × List Expr)) := do
   if (← isDiagnosticsEnabled) then
     if let .const declName _ := inst.val.getAppFn then
       recordInstance declName
-  let mvarType   ← inferType mvar
+  else if let some target := type? then
+    if let some r ← tryForwardInstance? mvar target inst then return some r
+  let mvarType ← match type? with
+    | some type => pure type
+    | none => inferType mvar
   let lctx       ← getLCtx
   let localInsts ← getLocalInstances
   forallTelescopeReducing mvarType fun xs mvarTypeBody => do
@@ -447,6 +476,14 @@ def tryResolve (mvar : Expr) (inst : Instance) : MetaM (Option (MetavarContext �
     return none
 
 /--
+  Try to synthesize metavariable `mvar` using the instance `inst`.
+  Remark: `mctx` is set using `withMCtx`.
+  If it succeeds, the result is a new updated metavariable context and a new list of subgoals.
+  A subgoal is created for each instance implicit parameter of `inst`. -/
+def tryResolve (mvar : Expr) (inst : Instance) : MetaM (Option (MetavarContext × List Expr)) :=
+  tryResolveCore mvar inst none
+
+/--
   Assign a precomputed answer to `mvar`.
   If it succeeds, the result is a new updated metavariable context and a new list of subgoals. -/
 def tryAnswer (mctx : MetavarContext) (mvar : Expr) (answer : Answer) : SynthM (Option MetavarContext) :=
@@ -516,9 +553,9 @@ private def hasUnusedArguments : Expr → Bool
   | _ => false
 
 /--
-  If the type of the metavariable `mvar` has unused argument, return a pair `(α, transformer)`
+  If the instantiated type `mvarType` of a subgoal has unused arguments, return a pair `(α, transformer)`
   where `α` is a new type without the unused arguments and the `transformer` is a function for converting a
-  solution with type `α` into a value that can be assigned to `mvar`.
+  solution with type `α` into a value of type `mvarType`.
   Example: suppose `mvar` has type `(a : A) → (b : B a) → (c : C a) → D a c`, the result is the pair
   ```
   ((a : A) → (c : C a) → D a c,
@@ -537,26 +574,24 @@ private def hasUnusedArguments : Expr → Bool
   just get it as normal, but if not first remove all unused arguments producing `E'`. Now we look up the table again but
   for `E'`. If it exists, use the transformer to create E. If it does not exists, create a new goal `E'`.
 -/
-private def removeUnusedArguments? (mctx : MetavarContext) (mvar : Expr) : MetaM (Option (Expr × Expr)) :=
-  withMCtx mctx do
-    let mvarType ← instantiateMVars (← inferType mvar)
-    if !hasUnusedArguments mvarType then
-      return none
-    else
-      forallTelescope mvarType fun xs body => do
-        let ys ← xs.foldrM (init := []) fun x ys => do
-          if body.containsFVar x.fvarId! then
-            return x :: ys
-          else if (← ys.anyM fun y => return (← inferType y).containsFVar x.fvarId!) then
-            return x :: ys
-          else
-            return ys
-        let ys := ys.toArray
-        let mvarType' ← mkForallFVars ys body
-        withLocalDeclD `redf mvarType' fun f => do
-          let transformer ← mkLambdaFVars #[f] (← mkLambdaFVars xs (mkAppN f ys) (etaReduce := true)) (etaReduce := true)
-          trace[Meta.synthInstance.unusedArgs] "{mvarType}\nhas unused arguments, reduced type{indentExpr mvarType'}\nTransformer{indentExpr transformer}"
-          return some (mvarType', transformer)
+private def removeUnusedArguments? (mvarType : Expr) : MetaM (Option (Expr × Expr)) := do
+  if !hasUnusedArguments mvarType then
+    return none
+  else
+    forallTelescope mvarType fun xs body => do
+      let ys ← xs.foldrM (init := []) fun x ys => do
+        if body.containsFVar x.fvarId! then
+          return x :: ys
+        else if (← ys.anyM fun y => return (← inferType y).containsFVar x.fvarId!) then
+          return x :: ys
+        else
+          return ys
+      let ys := ys.toArray
+      let mvarType' ← mkForallFVars ys body
+      withLocalDeclD `redf mvarType' fun f => do
+        let transformer ← mkLambdaFVars #[f] (← mkLambdaFVars xs (mkAppN f ys) (etaReduce := true)) (etaReduce := true)
+        trace[Meta.synthInstance.unusedArgs] "{mvarType}\nhas unused arguments, reduced type{indentExpr mvarType'}\nTransformer{indentExpr transformer}"
+        return some (mvarType', transformer)
 
 /-- Process the next subgoal in the given consumer node. -/
 def consume (cNode : ConsumerNode) : SynthM Unit := do
@@ -577,15 +612,17 @@ def consume (cNode : ConsumerNode) : SynthM Unit := do
   }
   match cNode.subgoals with
   | []      => addAnswer cNode
-  | mvar::_ =>
+  | mvar::_ => withMCtx cNode.mctx do
      let waiter := Waiter.consumerNode cNode
-     let key ← mkTableKeyFor cNode.mctx mvar
+     -- The key renames unassigned metavariables. Instance lookup needs their original identities.
+     let mvarType ← instantiateMVars (← inferType mvar)
+     let key ← mkTableKey mvarType
      let entry? ← findEntry? key
      match entry? with
      | none       =>
        -- Remove unused arguments and try again, see comment at `removeUnusedArguments?`
-       match (← removeUnusedArguments? cNode.mctx mvar) with
-       | none => newSubgoal cNode.mctx key mvar waiter
+       match (← removeUnusedArguments? mvarType) with
+       | none => newSubgoalCore key waiter (mkGeneratorNodeForType? key mvar mvarType)
        | some (mvarType', transformer) =>
          let key' ← withMCtx cNode.mctx <| mkTableKey mvarType'
          match (← findEntry? key') with
@@ -625,9 +662,8 @@ def generate : SynthM Unit := do
     let inst := gNode.instances[idx]!
     let mctx := gNode.mctx
     let mvar := gNode.mvar
-    /- See comment at `typeHasMVars` -/
     if (← getRecordedOption backward.synthInstance.canonInstances) then
-      unless gNode.typeHasMVars do
+      if gNode.resolvedType?.isSome then
         if let some entry := (← get).tableEntries[key]? then
           if entry.answers.any fun answer => answer.result.numMVars == 0 then
             /-
@@ -647,7 +683,7 @@ def generate : SynthM Unit := do
       withTraceNode `Meta.synthInstance.apply
         (fun _ => return m!"apply {inst.val} to {← instantiateMVars (← inferType mvar)}") do
       modifyTop fun gNode => { gNode with currInstanceIdx := idx }
-      if let some (mctx, subgoals) ← tryResolve mvar inst then
+      if let some (mctx, subgoals) ← tryResolveCore mvar inst gNode.resolvedType? then
         consume { key, mvar, subgoals, mctx, size := 0 }
         return some ()
       return none

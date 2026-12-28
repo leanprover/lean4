@@ -1226,36 +1226,36 @@ return v_res_82_;
 LEAN_EXPORT uint8_t l_instBEqOption_beq___at___00Lake_Toml_commentFn_spec__0(lean_object* v_x_83_, lean_object* v_x_84_){
 _start:
 {
-if (lean_obj_tag(v_x_83_) == 0)
+if (!lean_is_scalar(v_x_83_))
 {
-if (lean_obj_tag(v_x_84_) == 0)
-{
-uint8_t v___x_85_; 
-v___x_85_ = 1;
-return v___x_85_;
-}
-else
-{
-uint8_t v___x_86_; 
-v___x_86_ = 0;
-return v___x_86_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_84_) == 0)
-{
-uint8_t v___x_87_; 
-v___x_87_ = 0;
-return v___x_87_;
-}
-else
+if (!lean_is_scalar(v_x_84_))
 {
 lean_object* v_val_88_; lean_object* v_val_89_; uint8_t v___x_90_; 
 v_val_88_ = lean_ctor_get(v_x_83_, 0);
 v_val_89_ = lean_ctor_get(v_x_84_, 0);
 v___x_90_ = l_Lean_Parser_instBEqError_beq(v_val_88_, v_val_89_);
 return v___x_90_;
+}
+else
+{
+uint8_t v___x_87_; 
+v___x_87_ = 0;
+return v___x_87_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_84_))
+{
+uint8_t v___x_86_; 
+v___x_86_ = 0;
+return v___x_86_;
+}
+else
+{
+uint8_t v___x_85_; 
+v___x_85_ = 1;
+return v___x_85_;
 }
 }
 }

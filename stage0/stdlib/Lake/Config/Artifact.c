@@ -536,18 +536,18 @@ v_searcher_202_ = lean_unsigned_to_nat(0u);
 v___x_203_ = lean_string_utf8_byte_size(v_path_168_);
 v___x_204_ = lean_box(0);
 v___x_205_ = l_WellFounded_opaqueFix_u2083___at___00Lake_ArtifactDescr_ofFilePath_x3f_spec__0___redArg(v___x_203_, v_path_168_, v_searcher_202_, v___x_204_);
-if (lean_obj_tag(v___x_205_) == 0)
-{
-v___y_170_ = v___x_203_;
-goto v___jp_169_;
-}
-else
+if (!lean_is_scalar(v___x_205_))
 {
 lean_object* v_val_206_; 
 v_val_206_ = lean_ctor_get(v___x_205_, 0);
 lean_inc(v_val_206_);
 lean_dec_ref_known(v___x_205_, 1);
 v___y_170_ = v_val_206_;
+goto v___jp_169_;
+}
+else
+{
+v___y_170_ = v___x_203_;
 goto v___jp_169_;
 }
 v___jp_169_:
@@ -719,7 +719,7 @@ _start:
 {
 lean_object* v___x_229_; 
 v___x_229_ = l_Lean_Json_getStr_x3f(v_data_228_);
-if (lean_obj_tag(v___x_229_) == 0)
+if (lean_ptr_tag(v___x_229_) == 0)
 {
 lean_object* v_a_230_; lean_object* v___x_232_; uint8_t v_isShared_233_; uint8_t v_isSharedCheck_239_; 
 v_a_230_ = lean_ctor_get(v___x_229_, 0);

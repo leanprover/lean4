@@ -328,7 +328,14 @@ where
 
     if args.any (·.isFVarOf oldIH) then
       -- Sometimes Fix.lean abstracts over oldIH in a proof definition.
-      -- So delta-beta-reduce that definition. We need to look through theorems here!
+      if let .const .. := f then
+        -- If possible, instantiate that argument with the folded `oldIH`. Unfolding the proof
+        -- instead can blow up, as it may be small only as a DAG.
+        if (← isProof e) then
+          if let some oldIH' ← foldedOldIH? then
+            return mkAppN f (← args.mapM fun a =>
+              if a.isFVarOf oldIH then pure oldIH' else foldAndCollect oldIH newIH isRecCall a)
+      -- Else delta-beta-reduce that definition. We need to look through theorems here!
       if let .const declName lvls := f then
         if let some cinfo := (← getEnv).find? declName then
           if let some val := cinfo.value? (allowOpaque := true) then
@@ -344,6 +351,18 @@ where
       | .proj t i s => pure (.proj t i (← foldAndCollect oldIH newIH isRecCall s))
       | _ => foldAndCollect oldIH newIH isRecCall f
     finishApp f' args
+
+  /--
+  The eta-expansion of `oldIH` with its recursive call folded, e.g. `fun y h => f y` for
+  well-founded recursion. Returns `none` if `oldIH` is not a function returning a recursive call,
+  as with structural recursion.
+  -/
+  foldedOldIH? : MetaM (Option Expr) := do
+    forallTelescopeReducing (← oldIH.getType) fun xs _ => do
+      if xs.isEmpty then return none
+      let some newIHBody ← observing? (instantiateForall (← newIH.getType) xs) | return none
+      let some call := isRecCall (← whnf newIHBody) | return none
+      mkLambdaFVars xs call
 
   /--
   Given the folded head `f'`, folds the arguments `args` and recognizes recursive calls: we follow

@@ -95,13 +95,7 @@ return v_res_20_;
 LEAN_EXPORT lean_object* l_Option_unattach___redArg(lean_object* v_o_21_){
 _start:
 {
-if (lean_obj_tag(v_o_21_) == 0)
-{
-lean_object* v___x_22_; 
-v___x_22_ = lean_box(0);
-return v___x_22_;
-}
-else
+if (!lean_is_scalar(v_o_21_))
 {
 lean_object* v_val_23_; lean_object* v___x_25_; uint8_t v_isShared_26_; uint8_t v_isSharedCheck_30_; 
 v_val_23_ = lean_ctor_get(v_o_21_, 0);
@@ -141,6 +135,12 @@ v_reusejp_27_:
 return v___x_28_;
 }
 }
+}
+else
+{
+lean_object* v___x_22_; 
+v___x_22_ = lean_box(0);
+return v___x_22_;
 }
 }
 }

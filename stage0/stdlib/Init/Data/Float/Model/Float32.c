@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.Float.Model.Float32
-// Imports: public import Init.Data.Float.Model.Format.Valid public import Init.Data.Float.Model.Unpacked.Pack.Lemmas public import Init.Data.Float.Model.Unpacked.Operations
+// Imports: public import Init.Data.Float.Model.Format.Valid public import Init.Data.Float.Model.Unpacked.Pack.Lemmas public import Init.Data.Float.Model.Unpacked.Operations public import Init.Data.Float.Model.Float
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -47,12 +47,15 @@ lean_object* l_Float_Model_UnpackedFloat_ofScientific(lean_object*, lean_object*
 uint8_t l_Float_Model_UnpackedFloat_le(lean_object*, lean_object*);
 lean_object* l_Float_Model_UnpackedFloat_ofNat(lean_object*, lean_object*);
 lean_object* l_Float_Model_UnpackedFloat_neg(lean_object*);
+lean_object* l_Float_Model_unpack(uint64_t);
+lean_object* l_Float_Model_UnpackedFloat_convert(lean_object*, lean_object*);
 uint32_t l_Float_Model_UnpackedFloat_toUInt32(lean_object*);
 lean_object* l_Float_Model_UnpackedFloat_ofISize(lean_object*, size_t);
 lean_object* l_Float_Model_UnpackedFloat_ofInt8(lean_object*, uint8_t);
 lean_object* l_Float_Model_UnpackedFloat_maximumNumber(lean_object*, lean_object*);
 lean_object* l_Float_Model_UnpackedFloat_ofUInt8(lean_object*, uint8_t);
 uint8_t l_Float_Model_UnpackedFloat_isInf(lean_object*);
+uint64_t l_Float_Model_pack(lean_object*);
 lean_object* l_Float_Model_UnpackedFloat_compare(lean_object*, lean_object*);
 uint64_t l_Float_Model_UnpackedFloat_toUInt64(lean_object*);
 uint8_t l_Float_Model_UnpackedFloat_toUInt8(lean_object*);
@@ -197,6 +200,12 @@ LEAN_EXPORT lean_object* l_Float32_Model_ofScientific___boxed(lean_object*, lean
 static lean_once_cell_t l_Float32_Model_instInhabited___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static uint32_t l_Float32_Model_instInhabited___closed__0;
 LEAN_EXPORT uint32_t l_Float32_Model_instInhabited;
+static const lean_ctor_object l_Float32_Model_toFloat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 0, .m_other = 2, .m_tag = 0}, .m_objs = {((lean_object*)(((size_t)(52) << 1) | 1)),((lean_object*)(((size_t)(11) << 1) | 1))}};
+static const lean_object* l_Float32_Model_toFloat___closed__0 = (const lean_object*)&l_Float32_Model_toFloat___closed__0_value;
+LEAN_EXPORT uint64_t l_Float32_Model_toFloat(uint32_t);
+LEAN_EXPORT lean_object* l_Float32_Model_toFloat___boxed(lean_object*);
+LEAN_EXPORT uint32_t l_Float_Model_toFloat32(uint64_t);
+LEAN_EXPORT lean_object* l_Float_Model_toFloat32___boxed(lean_object*);
 LEAN_EXPORT uint8_t l_Float32_instDecidableEqModel_decEq(uint32_t v_x_1_, uint32_t v_x_2_){
 _start:
 {
@@ -1364,9 +1373,58 @@ v___x_470_ = lean_uint32_once(&l_Float32_Model_instInhabited___closed__0, &l_Flo
 return v___x_470_;
 }
 }
+LEAN_EXPORT uint64_t l_Float32_Model_toFloat(uint32_t v_f_474_){
+_start:
+{
+lean_object* v___x_475_; lean_object* v___x_476_; lean_object* v___x_477_; uint64_t v___x_478_; 
+v___x_475_ = ((lean_object*)(l_Float32_Model_toFloat___closed__0));
+v___x_476_ = l_Float32_Model_unpack(v_f_474_);
+v___x_477_ = l_Float_Model_UnpackedFloat_convert(v___x_475_, v___x_476_);
+lean_dec(v___x_476_);
+v___x_478_ = l_Float_Model_pack(v___x_477_);
+lean_dec(v___x_477_);
+return v___x_478_;
+}
+}
+LEAN_EXPORT lean_object* l_Float32_Model_toFloat___boxed(lean_object* v_f_479_){
+_start:
+{
+uint32_t v_f_boxed_480_; uint64_t v_res_481_; lean_object* v_r_482_; 
+v_f_boxed_480_ = lean_unbox_uint32(v_f_479_);
+lean_dec(v_f_479_);
+v_res_481_ = l_Float32_Model_toFloat(v_f_boxed_480_);
+v_r_482_ = lean_box_uint64(v_res_481_);
+return v_r_482_;
+}
+}
+LEAN_EXPORT uint32_t l_Float_Model_toFloat32(uint64_t v_f_483_){
+_start:
+{
+lean_object* v___x_484_; lean_object* v___x_485_; lean_object* v___x_486_; uint32_t v___x_487_; 
+v___x_484_ = ((lean_object*)(l_Float32_Model_unpack___closed__0));
+v___x_485_ = l_Float_Model_unpack(v_f_483_);
+v___x_486_ = l_Float_Model_UnpackedFloat_convert(v___x_484_, v___x_485_);
+lean_dec(v___x_485_);
+v___x_487_ = l_Float32_Model_pack(v___x_486_);
+lean_dec(v___x_486_);
+return v___x_487_;
+}
+}
+LEAN_EXPORT lean_object* l_Float_Model_toFloat32___boxed(lean_object* v_f_488_){
+_start:
+{
+uint64_t v_f_boxed_489_; uint32_t v_res_490_; lean_object* v_r_491_; 
+v_f_boxed_489_ = lean_unbox_uint64(v_f_488_);
+lean_dec_ref(v_f_488_);
+v_res_490_ = l_Float_Model_toFloat32(v_f_boxed_489_);
+v_r_491_ = lean_box_uint32(v_res_490_);
+return v_r_491_;
+}
+}
 lean_object* runtime_initialize_Init_Data_Float_Model_Format_Valid(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Float_Model_Unpacked_Pack_Lemmas(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Float_Model_Unpacked_Operations(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_Float_Model_Float(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Init_Data_Float_Model_Float32(uint8_t builtin) {
@@ -1381,6 +1439,9 @@ res = runtime_initialize_Init_Data_Float_Model_Unpacked_Pack_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Float_Model_Unpacked_Operations(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_Data_Float_Model_Float(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 l_Float32_Model_nan = _init_l_Float32_Model_nan();
@@ -1402,6 +1463,7 @@ return lean_io_result_mk_ok(lean_box(0));
 lean_object* initialize_Init_Data_Float_Model_Format_Valid(uint8_t builtin);
 lean_object* initialize_Init_Data_Float_Model_Unpacked_Pack_Lemmas(uint8_t builtin);
 lean_object* initialize_Init_Data_Float_Model_Unpacked_Operations(uint8_t builtin);
+lean_object* initialize_Init_Data_Float_Model_Float(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Init_Data_Float_Model_Float32(uint8_t builtin) {
 lean_object * res;
@@ -1414,6 +1476,9 @@ res = initialize_Init_Data_Float_Model_Unpacked_Pack_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_Float_Model_Unpacked_Operations(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_Data_Float_Model_Float(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Float_Model_Float32(builtin);

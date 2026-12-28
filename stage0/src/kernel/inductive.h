@@ -78,21 +78,25 @@ inline optional<expr> inductive_reduce_rec(environment const & env, expr const &
     get_app_args(e, rec_args);
     recursor_val const & rec_val = rec_info->to_recursor_val();
     if (is_nil(rec_val.get_rules())) return none_expr();
-    name const & induct_name = rec_val.get_major_induct();
-    inductive_val induct_val = env.find(induct_name)->to_inductive_val();
-    if (!induct_val.has_large_elim()) return none_expr();
     size_t major_idx           = rec_val.get_major_idx();
     if (major_idx >= rec_args.size()) return none_expr(); // major premise is missing
     expr major     = rec_args[major_idx];
-    if (rec_val.is_k()) {
-        major = to_cnstr_when_K(env, induct_val, rec_val.get_nparams(), major, whnf, infer_type, is_def_eq);
-    }
-    if (!is_prop(infer_type(major)))
+    if (!is_nil(tail(rec_val.get_rules()))) {
+        /* An inductive type with at least two constructors and a recursor with rules is never a proposition
+           (see `check_large_elim`), and has neither rule K nor eta. */
         major = whnf(major);
-    if (is_nat_lit(major))
-        major = nat_lit_to_constructor(major);
-    else
+        if (is_nat_lit(major))
+            major = nat_lit_to_constructor(major);
+    } else {
+        inductive_val induct_val = env.find(rec_val.get_major_induct())->to_inductive_val();
+        if (!induct_val.has_large_elim()) return none_expr();
+        if (rec_val.is_k()) {
+            major = to_cnstr_when_K(env, induct_val, rec_val.get_nparams(), major, whnf, infer_type, is_def_eq);
+        }
+        if (!is_prop(infer_type(major)))
+            major = whnf(major);
         major = to_cnstr_when_structure(env, induct_val, rec_val, major, whnf, infer_type);
+    }
     optional<recursor_rule> rule = get_rec_rule_for(rec_val, major);
     if (!rule) return none_expr();
     buffer<expr> major_args;

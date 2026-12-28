@@ -84,7 +84,7 @@ return v___x_7_;
 }
 else
 {
-switch(lean_obj_tag(v_e_5_))
+switch(lean_ptr_tag(v_e_5_))
 {
 case 4:
 {
@@ -282,15 +282,7 @@ return v_res_65_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00__private_Lean_Util_InstantiateLevelParams_0__Lean_Expr_instantiateLevelParamsCore_replaceFn___at___00Lean_Expr_instantiateLevelParamsNoCache_spec__0_spec__0(lean_object* v_paramNames_66_, lean_object* v_lvls_67_, lean_object* v_a_68_, lean_object* v_a_69_){
 _start:
 {
-if (lean_obj_tag(v_a_68_) == 0)
-{
-lean_object* v___x_70_; 
-lean_dec(v_lvls_67_);
-lean_dec(v_paramNames_66_);
-v___x_70_ = l_List_reverse___redArg(v_a_69_);
-return v___x_70_;
-}
-else
+if (!lean_is_scalar(v_a_68_))
 {
 lean_object* v_head_71_; lean_object* v_tail_72_; lean_object* v___x_74_; uint8_t v_isShared_75_; uint8_t v_isSharedCheck_82_; 
 v_head_71_ = lean_ctor_get(v_a_68_, 0);
@@ -344,6 +336,14 @@ goto _start;
 }
 }
 }
+else
+{
+lean_object* v___x_70_; 
+lean_dec(v_lvls_67_);
+lean_dec(v_paramNames_66_);
+v___x_70_ = l_List_reverse___redArg(v_a_69_);
+return v___x_70_;
+}
 }
 }
 LEAN_EXPORT lean_object* l___private_Lean_Util_InstantiateLevelParams_0__Lean_Expr_instantiateLevelParamsCore_replaceFn___at___00Lean_Expr_instantiateLevelParamsNoCache_spec__0(lean_object* v_paramNames_83_, lean_object* v_lvls_84_, lean_object* v_e_85_){
@@ -362,7 +362,7 @@ return v___x_87_;
 }
 else
 {
-switch(lean_obj_tag(v_e_85_))
+switch(lean_ptr_tag(v_e_85_))
 {
 case 4:
 {
@@ -443,9 +443,20 @@ lean_inc_ref(v_e_108_);
 lean_inc(v_lvls_107_);
 lean_inc(v_paramNames_106_);
 v___x_109_ = l___private_Lean_Util_InstantiateLevelParams_0__Lean_Expr_instantiateLevelParamsCore_replaceFn___at___00Lean_Expr_instantiateLevelParamsNoCache_spec__0(v_paramNames_106_, v_lvls_107_, v_e_108_);
-if (lean_obj_tag(v___x_109_) == 0)
+if (!lean_is_scalar(v___x_109_))
 {
-switch(lean_obj_tag(v_e_108_))
+lean_object* v_val_189_; 
+lean_dec_ref(v_e_108_);
+lean_dec(v_lvls_107_);
+lean_dec(v_paramNames_106_);
+v_val_189_ = lean_ctor_get(v___x_109_, 0);
+lean_inc(v_val_189_);
+lean_dec_ref_known(v___x_109_, 1);
+return v_val_189_;
+}
+else
+{
+switch(lean_ptr_tag(v_e_108_))
 {
 case 7:
 {
@@ -730,17 +741,6 @@ return v_e_108_;
 }
 }
 }
-else
-{
-lean_object* v_val_189_; 
-lean_dec_ref(v_e_108_);
-lean_dec(v_lvls_107_);
-lean_dec(v_paramNames_106_);
-v_val_189_ = lean_ctor_get(v___x_109_, 0);
-lean_inc(v_val_189_);
-lean_dec_ref_known(v___x_109_, 1);
-return v_val_189_;
-}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Expr_instantiateLevelParamsNoCache(lean_object* v_e_190_, lean_object* v_paramNames_191_, lean_object* v_lvls_192_){
@@ -860,15 +860,7 @@ return v_res_226_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00__private_Lean_Util_InstantiateLevelParams_0__Lean_Expr_instantiateLevelParamsCore_replaceFn___at___00Lean_Expr_instantiateLevelParamsCore___at___00Lean_Expr_instantiateLevelParamsArray_spec__0_spec__0_spec__1(lean_object* v_paramNames_227_, lean_object* v_lvls_228_, lean_object* v_a_229_, lean_object* v_a_230_){
 _start:
 {
-if (lean_obj_tag(v_a_229_) == 0)
-{
-lean_object* v___x_231_; 
-lean_dec_ref(v_lvls_228_);
-lean_dec_ref(v_paramNames_227_);
-v___x_231_ = l_List_reverse___redArg(v_a_230_);
-return v___x_231_;
-}
-else
+if (!lean_is_scalar(v_a_229_))
 {
 lean_object* v_head_232_; lean_object* v_tail_233_; lean_object* v___x_235_; uint8_t v_isShared_236_; uint8_t v_isSharedCheck_243_; 
 v_head_232_ = lean_ctor_get(v_a_229_, 0);
@@ -922,6 +914,14 @@ goto _start;
 }
 }
 }
+else
+{
+lean_object* v___x_231_; 
+lean_dec_ref(v_lvls_228_);
+lean_dec_ref(v_paramNames_227_);
+v___x_231_ = l_List_reverse___redArg(v_a_230_);
+return v___x_231_;
+}
 }
 }
 LEAN_EXPORT lean_object* l___private_Lean_Util_InstantiateLevelParams_0__Lean_Expr_instantiateLevelParamsCore_replaceFn___at___00Lean_Expr_instantiateLevelParamsCore___at___00Lean_Expr_instantiateLevelParamsArray_spec__0_spec__0(lean_object* v_paramNames_244_, lean_object* v_lvls_245_, lean_object* v_e_246_){
@@ -940,7 +940,7 @@ return v___x_248_;
 }
 else
 {
-switch(lean_obj_tag(v_e_246_))
+switch(lean_ptr_tag(v_e_246_))
 {
 case 4:
 {

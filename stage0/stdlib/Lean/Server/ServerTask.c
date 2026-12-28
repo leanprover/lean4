@@ -808,7 +808,7 @@ _start:
 {
 lean_object* v___x_261_; 
 v___x_261_ = lean_apply_1(v_act_259_, lean_box(0));
-if (lean_obj_tag(v___x_261_) == 0)
+if (lean_ptr_tag(v___x_261_) == 0)
 {
 lean_object* v_a_262_; lean_object* v___x_264_; uint8_t v_isShared_265_; uint8_t v_isSharedCheck_269_; 
 v_a_262_ = lean_ctor_get(v___x_261_, 0);
@@ -942,7 +942,7 @@ _start:
 {
 lean_object* v___x_302_; 
 v___x_302_ = lean_apply_2(v_f_299_, v_a_300_, lean_box(0));
-if (lean_obj_tag(v___x_302_) == 0)
+if (lean_ptr_tag(v___x_302_) == 0)
 {
 lean_object* v_a_303_; lean_object* v___x_305_; uint8_t v_isShared_306_; uint8_t v_isSharedCheck_310_; 
 v_a_303_ = lean_ctor_get(v___x_302_, 0);
@@ -1113,7 +1113,7 @@ _start:
 {
 lean_object* v___x_376_; 
 v___x_376_ = lean_apply_2(v_f_373_, v_a_374_, lean_box(0));
-if (lean_obj_tag(v___x_376_) == 0)
+if (lean_ptr_tag(v___x_376_) == 0)
 {
 lean_object* v_a_377_; 
 v_a_377_ = lean_ctor_get(v___x_376_, 0);
@@ -1252,7 +1252,7 @@ _start:
 {
 lean_object* v___x_443_; 
 v___x_443_ = lean_apply_1(v_act_441_, lean_box(0));
-if (lean_obj_tag(v___x_443_) == 0)
+if (lean_ptr_tag(v___x_443_) == 0)
 {
 lean_object* v_a_444_; lean_object* v___x_446_; uint8_t v_isShared_447_; uint8_t v_isSharedCheck_451_; 
 v_a_444_ = lean_ctor_get(v___x_443_, 0);
@@ -1386,7 +1386,7 @@ _start:
 {
 lean_object* v___x_482_; 
 v___x_482_ = lean_apply_2(v_f_479_, v_a_480_, lean_box(0));
-if (lean_obj_tag(v___x_482_) == 0)
+if (lean_ptr_tag(v___x_482_) == 0)
 {
 lean_object* v_a_483_; lean_object* v___x_485_; uint8_t v_isShared_486_; uint8_t v_isSharedCheck_490_; 
 v_a_483_ = lean_ctor_get(v___x_482_, 0);
@@ -1557,7 +1557,7 @@ _start:
 {
 lean_object* v___x_552_; 
 v___x_552_ = lean_apply_2(v_f_549_, v_a_550_, lean_box(0));
-if (lean_obj_tag(v___x_552_) == 0)
+if (lean_ptr_tag(v___x_552_) == 0)
 {
 lean_object* v_a_553_; 
 v_a_553_ = lean_ctor_get(v___x_552_, 0);
@@ -1955,13 +1955,7 @@ return v___x_745_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_Server_ServerTask_waitAny_spec__0___redArg(lean_object* v_a_746_, lean_object* v_a_747_){
 _start:
 {
-if (lean_obj_tag(v_a_746_) == 0)
-{
-lean_object* v___x_748_; 
-v___x_748_ = l_List_reverse___redArg(v_a_747_);
-return v___x_748_;
-}
-else
+if (!lean_is_scalar(v_a_746_))
 {
 lean_object* v_head_749_; lean_object* v_tail_750_; lean_object* v___x_752_; uint8_t v_isShared_753_; uint8_t v_isSharedCheck_758_; 
 v_head_749_ = lean_ctor_get(v_a_746_, 0);
@@ -2007,6 +2001,12 @@ v_a_747_ = v___x_755_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_748_; 
+v___x_748_ = l_List_reverse___redArg(v_a_747_);
+return v___x_748_;
 }
 }
 }

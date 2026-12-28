@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Markus Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -4577,8 +4577,8 @@ end Equiv
 /-- Internal implementation detail of the hash map. -/
 @[instance_reducible]
 def isSetoid (α β) [BEq α] [Hashable α] : Setoid (DHashMap α β) where
-  r := Equiv
-  iseqv := {
+  Rel := Equiv
+  equiv := {
     refl := .refl
     symm := .symm
     trans := .trans

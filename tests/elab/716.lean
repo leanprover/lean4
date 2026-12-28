@@ -9,12 +9,12 @@ axiom eqv.symm  {α} : ∀ {p₁ p₂ : α × α}, p₁ ~ p₂ → p₂ ~ p₁
 
 axiom eqv.trans {α} : ∀ {p₁ p₂ p₃ : α × α}, p₁ ~ p₂ → p₂ ~ p₃ → p₁ ~ p₃
 
-private theorem is_equivalence : Equivalence (@eqv α) :=
+private theorem is_equivalence : Std.Equiv (@eqv α) :=
   { refl := eqv.refl, symm := eqv.symm, trans := eqv.trans }
 
 instance uprodSetoid (α : Type u) : Setoid (α × α) where
-   r     := eqv
-   iseqv := is_equivalence
+  Rel := eqv
+  equiv := is_equivalence
 
 def UProd (α : Type u) : Type u :=
   Quotient (uprodSetoid α)

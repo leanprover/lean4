@@ -243,7 +243,7 @@ LEAN_EXPORT lean_object* l_Lean_throwError___at___00__private_Lean_Elab_Tactic_V
 LEAN_EXPORT lean_object* l_IO_ofExcept___at___00Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl_spec__0___redArg(lean_object* v_e_1_){
 _start:
 {
-if (lean_obj_tag(v_e_1_) == 0)
+if (lean_ptr_tag(v_e_1_) == 0)
 {
 lean_object* v_a_3_; lean_object* v___x_5_; uint8_t v_isShared_6_; uint8_t v_isSharedCheck_11_; 
 v_a_3_ = lean_ctor_get(v_e_1_, 0);
@@ -362,26 +362,8 @@ lean_object* v_env_49_; lean_object* v_opts_50_; uint8_t v___x_51_; lean_object*
 v_env_49_ = lean_ctor_get(v_a_47_, 0);
 v_opts_50_ = lean_ctor_get(v_a_47_, 1);
 v___x_51_ = 0;
-lean_inc(v_declName_46_);
-lean_inc_ref(v_env_49_);
 v___x_52_ = l_Lean_Environment_find_x3f(v_env_49_, v_declName_46_, v___x_51_);
-if (lean_obj_tag(v___x_52_) == 0)
-{
-lean_object* v___x_53_; uint8_t v___x_54_; lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; lean_object* v___x_59_; lean_object* v___x_60_; 
-v___x_53_ = ((lean_object*)(l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl___closed__0));
-v___x_54_ = 1;
-v___x_55_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_declName_46_, v___x_54_);
-v___x_56_ = lean_string_append(v___x_53_, v___x_55_);
-lean_dec_ref(v___x_55_);
-v___x_57_ = ((lean_object*)(l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl___closed__1));
-v___x_58_ = lean_string_append(v___x_56_, v___x_57_);
-v___x_59_ = lean_alloc_ctor(18, 1, 0);
-lean_ctor_set(v___x_59_, 0, v___x_58_);
-v___x_60_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_60_, 0, v___x_59_);
-return v___x_60_;
-}
-else
+if (!lean_is_scalar(v___x_52_))
 {
 lean_object* v_val_61_; lean_object* v___x_63_; uint8_t v_isShared_64_; uint8_t v_isSharedCheck_80_; 
 v_val_61_ = lean_ctor_get(v___x_52_, 0);
@@ -452,6 +434,22 @@ return v___x_79_;
 }
 }
 }
+else
+{
+lean_object* v___x_53_; uint8_t v___x_54_; lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; lean_object* v___x_59_; lean_object* v___x_60_; 
+v___x_53_ = ((lean_object*)(l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl___closed__0));
+v___x_54_ = 1;
+v___x_55_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_declName_46_, v___x_54_);
+v___x_56_ = lean_string_append(v___x_53_, v___x_55_);
+lean_dec_ref(v___x_55_);
+v___x_57_ = ((lean_object*)(l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl___closed__1));
+v___x_58_ = lean_string_append(v___x_56_, v___x_57_);
+v___x_59_ = lean_alloc_ctor(18, 1, 0);
+lean_ctor_set(v___x_59_, 0, v___x_58_);
+v___x_60_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_60_, 0, v___x_59_);
+return v___x_60_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl___boxed(lean_object* v_declName_81_, lean_object* v_a_82_, lean_object* v_a_83_){
@@ -469,7 +467,7 @@ _start:
 lean_object* v___x_88_; 
 lean_inc(v_declName_85_);
 v___x_88_ = l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl(v_declName_85_, v_a_86_);
-if (lean_obj_tag(v___x_88_) == 0)
+if (lean_ptr_tag(v___x_88_) == 0)
 {
 lean_object* v_a_89_; lean_object* v___x_91_; uint8_t v_isShared_92_; uint8_t v_isSharedCheck_97_; 
 v_a_89_ = lean_ctor_get(v___x_88_, 0);
@@ -785,6 +783,7 @@ _start:
 {
 lean_object* v_res_197_; 
 v_res_197_ = l_Lean_Elab_Tactic_VCGen_getFrameProcs___redArg___lam__0(v___x_194_, v_toPure_195_, v_____do__lift_196_);
+lean_dec_ref(v_____do__lift_196_);
 lean_dec_ref(v___x_194_);
 return v_res_197_;
 }
@@ -970,7 +969,7 @@ lean_object* v___x_284_; lean_object* v___x_285_;
 v___x_284_ = ((lean_object*)(l_Lean_Elab_Tactic_VCGen_addFrameProcAttr___closed__1));
 lean_inc(v_declName_279_);
 v___x_285_ = l_Lean_ensureAttrDeclIsMeta(v___x_284_, v_declName_279_, v_kind_280_, v_a_281_, v_a_282_);
-if (lean_obj_tag(v___x_285_) == 0)
+if (lean_ptr_tag(v___x_285_) == 0)
 {
 lean_object* v___x_287_; uint8_t v_isShared_288_; uint8_t v_isSharedCheck_313_; 
 v_isSharedCheck_313_ = !lean_is_exclusive(v___x_285_);
@@ -1005,7 +1004,7 @@ lean_ctor_set(v___x_293_, 1, v___x_292_);
 lean_inc(v_declName_279_);
 v___x_294_ = l_Lean_Elab_Tactic_VCGen_getFrameProcFromDeclImpl(v_declName_279_, v___x_293_);
 lean_dec_ref_known(v___x_293_, 2);
-if (lean_obj_tag(v___x_294_) == 0)
+if (lean_ptr_tag(v___x_294_) == 0)
 {
 lean_object* v_a_295_; lean_object* v___x_296_; lean_object* v___x_297_; lean_object* v___x_298_; 
 lean_del_object(v___x_287_);

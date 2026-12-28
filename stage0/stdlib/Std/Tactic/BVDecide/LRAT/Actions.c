@@ -201,7 +201,7 @@ return v_res_12_;
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Action_ctorElim___redArg(lean_object* v_t_13_, lean_object* v_k_14_){
 _start:
 {
-switch(lean_obj_tag(v_t_13_))
+switch(lean_ptr_tag(v_t_13_))
 {
 case 0:
 {
@@ -441,13 +441,13 @@ return v_r_122_;
 LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_LRAT_instBEqAction_beq___redArg(lean_object* v_inst_126_, lean_object* v_inst_127_, lean_object* v_x_128_, lean_object* v_x_129_){
 _start:
 {
-switch(lean_obj_tag(v_x_128_))
+switch(lean_ptr_tag(v_x_128_))
 {
 case 0:
 {
 lean_dec_ref(v_inst_127_);
 lean_dec_ref(v_inst_126_);
-if (lean_obj_tag(v_x_129_) == 0)
+if (lean_ptr_tag(v_x_129_) == 0)
 {
 lean_object* v_id_130_; lean_object* v_rupHints_131_; lean_object* v_id_132_; lean_object* v_rupHints_133_; uint8_t v___x_134_; 
 v_id_130_ = lean_ctor_get(v_x_128_, 0);
@@ -504,7 +504,7 @@ return v___x_140_;
 case 1:
 {
 lean_dec_ref(v_inst_127_);
-if (lean_obj_tag(v_x_129_) == 1)
+if (lean_ptr_tag(v_x_129_) == 1)
 {
 lean_object* v_id_141_; lean_object* v_c_142_; lean_object* v_rupHints_143_; lean_object* v_id_144_; lean_object* v_c_145_; lean_object* v_rupHints_146_; uint8_t v___x_147_; 
 v_id_141_ = lean_ctor_get(v_x_128_, 0);
@@ -582,7 +582,7 @@ return v___x_156_;
 }
 case 2:
 {
-if (lean_obj_tag(v_x_129_) == 2)
+if (lean_ptr_tag(v_x_129_) == 2)
 {
 lean_object* v_id_157_; lean_object* v_c_158_; lean_object* v_pivot_159_; lean_object* v_rupHints_160_; lean_object* v_ratHints_161_; lean_object* v_id_162_; lean_object* v_c_163_; lean_object* v_pivot_164_; lean_object* v_rupHints_165_; lean_object* v_ratHints_166_; uint8_t v___x_167_; 
 v_id_157_ = lean_ctor_get(v_x_128_, 0);
@@ -787,7 +787,7 @@ default:
 {
 lean_dec_ref(v_inst_127_);
 lean_dec_ref(v_inst_126_);
-if (lean_obj_tag(v_x_129_) == 3)
+if (lean_ptr_tag(v_x_129_) == 3)
 {
 lean_object* v_ids_195_; lean_object* v_ids_196_; lean_object* v___x_197_; lean_object* v___x_198_; uint8_t v___x_199_; 
 v_ids_195_ = lean_ctor_get(v_x_128_, 0);
@@ -900,7 +900,7 @@ _start:
 {
 lean_object* v___f_275_; 
 v___f_275_ = ((lean_object*)(l_Std_Tactic_BVDecide_LRAT_instReprAction_repr___redArg___closed__0));
-switch(lean_obj_tag(v_x_273_))
+switch(lean_ptr_tag(v_x_273_))
 {
 case 0:
 {
@@ -1247,7 +1247,7 @@ _start:
 {
 lean_object* v___f_428_; 
 v___f_428_ = ((lean_object*)(l_Std_Tactic_BVDecide_LRAT_Action_toString___redArg___closed__0));
-switch(lean_obj_tag(v_x_427_))
+switch(lean_ptr_tag(v_x_427_))
 {
 case 0:
 {

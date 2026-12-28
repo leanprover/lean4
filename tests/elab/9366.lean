@@ -5,7 +5,8 @@ import Lean.Elab.Deriving.Basic
 # `deriving` handlers for structures matching names in open namespaces
 
 This test ensures that `deriving` handlers do not fail when added to a declaration whose name
-matches one from an open namespace.
+matches one from an open namespace. The types in that namespace have instances of the same classes,
+so that the names of the instances match too (#17528).
 
 Note that the general strategy to resolve this error is to use `mkCIdent` rather than `mkIdent` when
 referring to the declaration in deriving handlers.
@@ -65,6 +66,10 @@ set_option hygiene false in
         let hasExcl (kind : ExclusionKind) := (·.contains kind) <$> exclusions[cls]? |>.getD false
         let s ← getThe Command.State
         let classes := ((dependencies[cls]? |>.getD #[]).push cls).map mkIdent
+        Command.elabCommand (← `(namespace A))
+        for type in [`B, `C, `D] do
+          Command.elabCommand (← `(deriving instance $[$classes:ident],* for $(mkIdent type)))
+        Command.elabCommand (← `(end A))
         unless hasExcl .singleton do
           Command.elabCommand (← `(structure B where deriving $[$classes:ident],*))
         unless hasExcl .struct do

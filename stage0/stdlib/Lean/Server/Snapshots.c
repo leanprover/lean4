@@ -222,18 +222,18 @@ v___x_58_ = lean_unsigned_to_nat(0u);
 v___x_59_ = 0;
 v___x_79_ = l_Lean_Syntax_getPos_x3f(v_stx_56_, v___x_59_);
 lean_dec(v_stx_56_);
-if (lean_obj_tag(v___x_79_) == 0)
-{
-v___y_61_ = v___x_58_;
-goto v___jp_60_;
-}
-else
+if (!lean_is_scalar(v___x_79_))
 {
 lean_object* v_val_80_; 
 v_val_80_ = lean_ctor_get(v___x_79_, 0);
 lean_inc(v_val_80_);
 lean_dec_ref_known(v___x_79_, 1);
 v___y_61_ = v_val_80_;
+goto v___jp_60_;
+}
+else
+{
+v___y_61_ = v___x_58_;
 goto v___jp_60_;
 }
 v___jp_60_:
@@ -262,7 +262,7 @@ lean_ctor_set_uint8(v_ctx_67_, sizeof(void*)*10 + 1, v___x_66_);
 v___x_68_ = lean_st_mk_ref(v_cmdState_57_);
 lean_inc(v___x_68_);
 v___x_69_ = lean_apply_3(v_c_52_, v_ctx_67_, v___x_68_, lean_box(0));
-if (lean_obj_tag(v___x_69_) == 0)
+if (lean_ptr_tag(v___x_69_) == 0)
 {
 lean_object* v_a_70_; lean_object* v___x_72_; uint8_t v_isShared_73_; uint8_t v_isSharedCheck_78_; 
 v_a_70_ = lean_ctor_get(v___x_69_, 0);

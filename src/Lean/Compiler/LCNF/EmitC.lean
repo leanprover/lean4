@@ -1145,12 +1145,18 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
         emit decl.binderName; emit " = "; emitCApp1 get r.ref; emitLn ";"
         for proj in r.reads do emitLetDecl proj
         if let some (y, n, check) := r.inc? then emitInc y n check
-      emit "if (LEAN_LIKELY("; emitCApp1 "lean_is_st" r.ref; emitLn "))"
-      withEmitBlock do emitReads "lean_st_ref_get_borrowed"
-      emitLn "else"
-      withEmitBlock do
-        emitReads "lean_st_ref_get"
-        emitDec decl.fvarId 1 r.check none
+      let scalar := match r.reads with
+        | #[{ value := .unbox _, type := ty, .. }] => ty == uint8 || ty == uint16
+        | _ => false
+      if scalar then
+        emitReads "lean_st_ref_get_scalar"
+      else
+        emit "if (LEAN_LIKELY("; emitCApp1 "lean_is_st" r.ref; emitLn "))"
+        withEmitBlock do emitReads "lean_st_ref_get_borrowed"
+        emitLn "else"
+        withEmitBlock do
+          emitReads "lean_st_ref_get"
+          emitDec decl.fvarId 1 r.check none
       emitBasicBlock r.rest
     else if let some t := fieldTransfer? decl k then
       for (field, _, _) in t.fields do emitLetDecl field

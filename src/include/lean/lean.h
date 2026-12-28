@@ -3825,6 +3825,16 @@ LEAN_EXPORT lean_obj_res lean_mk_io_user_error(lean_obj_arg str);
 LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_get(b_lean_obj_arg);
 
+/* A boxed scalar has no RC token to acquire. A null slot belongs to an
+   outstanding take or exchange, so use the usual synchronization in that case. */
+static inline lean_obj_res lean_st_ref_get_scalar(b_lean_obj_arg ref) {
+    LEAN_USING_STD
+    lean_object * value = atomic_load((_Atomic(lean_object *) *)&lean_to_ref(ref)->m_value);
+    if (LEAN_UNLIKELY(value == NULL)) return lean_st_ref_get(ref);
+    assert(lean_is_scalar(value));
+    return value;
+}
+
 /* Valid until the next write to this local reference. Shared and persistent
    references require the synchronized snapshot protocol in lean_st_ref_get. */
 static inline b_lean_obj_res lean_st_ref_get_borrowed(b_lean_obj_arg ref) {

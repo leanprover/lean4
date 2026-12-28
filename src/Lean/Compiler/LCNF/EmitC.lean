@@ -575,6 +575,12 @@ def isTailCall (code : Code .impure) : EmitM Bool  :=
     return fvarId == fvarId' && (← getCurrFn) == declName
   | _ => return false
 
+def lastRefRead? (d : LetDecl .impure) (k : Code .impure) : Option (FVarId × Code .impure) := do
+  let .fap ``ST.Prim.Ref.get #[.erased, .erased, .fvar ref, .erased] := d.value | none
+  let .dec x 1 _ false none rest := k | none
+  guard (x == ref)
+  return (ref, rest)
+
 structure RefRead where
   ref : FVarId
   reads : Array (LetDecl .impure)
@@ -1123,6 +1129,17 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
           return
       emitLetDecl decl
       emitBasicBlock k
+    else if let some (ref, rest) := lastRefRead? decl k then
+      -- An exclusive cell transfers its reference to the result before freeing the shell.
+      emit "if ("; emitCApp1 "lean_is_exclusive" ref; emitLn ")"
+      withEmitBlock do
+        emit decl.binderName; emit " = "; emitCApp1 "lean_st_ref_get_borrowed" ref; emitLn ";"
+        emitCApp1 "lean_free_small_object" ref; emitLn ";"
+      emitLn "else"
+      withEmitBlock do
+        emitLetDecl decl
+        emitDec ref 1 false none
+      emitBasicBlock rest
     else if let some r := refRead? decl k then
       let emitReads := fun (get : String) => do
         emit decl.binderName; emit " = "; emitCApp1 get r.ref; emitLn ";"

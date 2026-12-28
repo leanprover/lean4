@@ -16,7 +16,11 @@ private partial def collectUsedFDecls (decl : IR.Decl) : NameSet :=
   collectDecl decl |>.run {} |>.2
 where
   collectDecl : Decl → StateM NameSet Unit
-    | .fdecl (body := b) .. => collectFnBody b
+    | .fdecl (f := f) (body := b) .. => do
+      -- Boxed entry points inherit meta visibility from the original declaration,
+      -- even when their optimized body no longer calls it.
+      if let .str base "_boxed" := f then collect base
+      collectFnBody b
     | .extern .. => pure ()
   collectFnBody : FnBody → StateM NameSet Unit
     | .vdecl _ _ v b   =>

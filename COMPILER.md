@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**34,050,119,278,107 user-space instructions** for a clean Mathlib build at `25999eb89c`, down 28.87% from the original 47.87T measurement. This crosses 35T. Going below 30T needs another **4,050,119,278,108 instructions** (11.89%).
+**33,520,525,806,808 user-space instructions** for a clean Mathlib build at `8c55aa5b34`, down 29.98% from the original 47.87T measurement. Going below 30T needs another **3,520,525,806,809 instructions** (10.50%). All 5,475 tests passed on this compiler.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **39.60T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 1,000 and host-specific CPU flags. The ordinary release at the same commit took **39.16T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -22,6 +22,8 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `11151cc92e` | 41,376,409,065,431 | 52,156,382,125,691 |
 | Combined compiler, ordinary release `05d5ad3e1a` | 40,863,353,757,855 | 49,857,276,229,812 |
 | Combined compiler, ordinary release `25999eb89c` | 39,599,816,439,477 | 52,223,731,527,817 |
+| Combined compiler, ordinary release `8c55aa5b34` | 39,161,704,920,552 | 49,812,882,756,193 |
+| Combined compiler, ordinary release `dca2e8d5a4` | 38,256,914,524,019 | 51,462,571,480,131 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -32,7 +34,10 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | With remapping and a ThinLTO import limit of 1,000 | 36,000,279,940,185 | 47,252,871,769,671 |
 | With remapping and a ThinLTO import limit of 300 at `11151cc92e` | 35,676,250,689,614 | 46,068,011,151,568 |
 | With remapping and a ThinLTO import limit of 1,000 at `05d5ad3e1a` | 35,120,451,267,431 | 44,171,108,832,862 |
-| With remapping and a ThinLTO import limit of 1,000 at `25999eb89c` | **34,050,119,278,107** | **43,491,216,819,890** |
+| With remapping and a ThinLTO import limit of 1,000 at `25999eb89c` | 34,050,119,278,107 | 43,491,216,819,890 |
+| With remapping and a ThinLTO import limit of 1,000 at `8c55aa5b34` | **33,520,525,806,808** | **44,844,776,992,528** |
+
+At `8c55aa5b34` the ordinary release saved **8,747,825,590,964 instructions (18.26%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,641,179,113,744 (14.40%)**.
 
 At `25999eb89c` the ordinary release saved **8,309,714,072,039 instructions (17.34%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,549,697,161,370 (14.01%)**.
 
@@ -1120,3 +1125,74 @@ These counts use fresh imports. Each incremental run started from its own compil
 | Inlining and join simplification | 1,631,363,869,147 | 4,793,788,545,461 |
 
 The expanded check includes all ten modules that failed with old imports. The two matching builds agreed on all 1,853 Mathlib IDE files and IR signatures. Twenty generated C and IR files changed. I am using fresh dependencies for both combined builds at `dca2e8d5a4`.
+
+### Scalar field copies · `be24f852e1`
+
+During C emission I looked for runs of at least three adjacent scalar stores that reproduce projections with the same offsets. A borrowed source stays live and immutable. A fresh destination cannot overlap it. I stop the copy at the first gap, changed field or different source. The 97 tests include native updates that copy fields next to an object, a machine word and changed scalar fields.
+
+Relative to the ordinary build at `25999eb89c`, there are 1,283 copies across 378 generated source files. The counts on 96 modules fell to 457,199,184,489 and 457,206,401,561. The 384-module total fell from 1,669,513,616,725 to 1,666,922,391,455 (−0.155%). All IDE files matched. The six changed Mathlib C files use the helper 21 times.
+
+### Additional measurements
+
+The combined stage 1 build through `dca2e8d5a4` passed both selected test groups (752 and 427 tests, with some overlap). The ordinary stage 2 built from that compiler is running a clean Mathlib build.
+
+* Moving the atomic decrement into the caller on top of the two-branch last-reference experiment still cost 458,119,568,279 and 458,081,670,802 instructions versus 454,406,974,202 and 454,319,010,970. All 57 tests passed.
+* Sampling one-field constructors with no scalar area yielded 47,023 tag-zero and 52,661 tag-one allocations. Of the 7,326 and 7,800 immediate payloads, 7,306 and 5,076 respectively fit into one byte. I tested sharing a table of 256 immutable values for each tag, preserving the heartbeat charge. All variants passed 63 tests. Using both tables took 457,512,181,859 and 457,445,447,867 versus 457,240,130,877 and 457,355,957,018 on the same build with 48-byte spares. Tag zero alone took 457,545,826,897 and 457,496,213,842. Tag one alone took 457,150,182,135 and 457,343,373,152. The small difference in the last pair was within the variation of these runs.
+* Inserting the application hash into a packed SIMD register before storing both halves of the metadata used 461,574,101,180 and 461,551,874,072 against 461,087,339,397 and 461,539,304,993. I verified that the resulting assembly used a single store. All 57 tests passed.
+
+### Duplicate detection during imports · `69259b6e56`
+
+The quicksort used for candidate children in the constants trie showed up in 1.37% of the tuned instruction samples. When the array is exclusive, has at least 512 entries and is strictly ordered by module index and then hash, use eight stable byte passes on the hash. Equal hashes keep the earlier module first. If the input order does not imply that result, or a temporary pointer buffer is unavailable, use the original Lean comparator. The duplicate checks themselves are unchanged.
+
+Compared with the ordinary stage 2 at `25999eb89c`, the 96-module counts fell from 457,781,752,208 and 457,689,601,018 to 454,612,720,417 and 454,515,181,599. The 384-module count fell from 1,669,513,616,725 to 1,655,913,540,723 (−0.815%). All sampled C and IDE files matched. All 144 selected tests passed, including out-of-order, repeated and large module indices.
+
+### Reading imported declarations · `ed9b5b25bc`
+
+A caller asking only for a declaration used to acquire the cached optional pair, extract the pair, extract the declaration, then discard the intermediates. The native lookup can project while the cache still pins the pair. It increments just the declaration. The Lean body still reduces to mapping the first projection over the entry lookup.
+
+Against the same baseline, the native lookup took 457,036,294,800 and 456,903,208,104 instructions on 96 modules and 1,665,704,824,401 on 384 (−0.228%). All sampled C and IDE files matched. Restoring definitional equality with the original Lean body gave 456,954,075,500 on 96 modules. All 203 selected tests passed, including a proof by reflexivity and checks of both misses and hits with and without a cache.
+
+### Additional training files
+
+I added 11 Lean repository files to the profile at `8c55aa5b34` and merged the counts before remapping local function names. The additional files were `Std/Data/TreeMap/Lemmas`, `Std/Data/ExtTreeSet/Lemmas`, `Init/Data/Array/Erase`, `Init/Data/Range/Polymorphic/Lemmas`, `Init/Data/Nat/Lemmas`, `Lean`, `Lean/Elab/Tactic`, `Lean/Elab/Tactic/Grind/Main`, `Lean/Meta/Tactic/Grind/Main`, `Lean/Meta/Tactic/Simp/Rewrite` and `Lean/Elab/Tactic/Simp`. No Mathlib inputs were used for training. The link used 12 ThinLTO jobs.
+
+| Training inputs | 96 modules, first run | Second run | 384 modules |
+| --- | ---: | ---: | ---: |
+| 14 files | 386,605,063,185 | 386,632,589,289 | 1,415,202,561,604 |
+| 25 files | 385,454,131,945 | 385,876,777,115 | 1,411,590,795,289 |
+
+This saved 0.255% on 384 modules. All C and IDE files matched.
+
+### Further screening against `25999eb89c`
+
+* Returning through hit and miss callbacks in binary searches by declaration name took 458,653,495,633 and 458,634,583,676 instructions. All 230 tests passed. I kept the optional result.
+* Extending the field transfer pattern to tagged projections with no increment took 458,060,643,057 and 457,909,272,391. All 117 selected tests passed. The extra exclusivity check outweighed the saving.
+* Combining the explicit heartbeat charge, subtraction and comparison in one runtime function took 457,867,456,459 and 457,626,744,688. The mean changed by less than 0.01%. The boundary test compared the decision and the resulting counter in 512 cases, including disabled budgets, unboxed limits and overflow. Of 122 tests, 118 passed in the sandbox and the four cancellation tests that require local sockets passed on rerun with socket access.
+
+### Clean ordinary stage 2 at `dca2e8d5a4`
+
+The fresh Mathlib build took **38,256,914,524,019 user instructions** and 51,462,571,480,131 including the kernel. The user count fell by 904,790,396,533 (2.31%) from `8c55aa5b34` and by 9,652,615,987,497 (20.15%) from the ordinary stock stage 2. The kernel-inclusive count increased by 1.65T from the previous ordinary run.
+
+The build started without compiled modules and completed 18,477 jobs. All 8,797 Mathlib modules and 430 dependencies were built once with the expected compiler. No errors or warnings appeared in the build log. Compared with `8c55aa5b34`, 30 generated C files and 26 IR bodies changed. All IDE files and all IR signatures matched after ignoring the 80-byte IR header for the latter. Replays using these new imports took 442,349,362,021 and 442,069,755,522 instructions for 96 modules.
+
+### Marking pairs · `9468e8c9f2`
+
+Both traversals that mark persistent or thread-shared objects now visit a pair directly. They still mark children in field order and enqueue each shared child only once. A new test varies the width from one to eight, interleaves tagged values with pointers and makes every pair share one leaf.
+
+The control included the direct lookup of imported declarations. On 96 modules, 456,954,075,500 fell to 456,556,240,065 and 456,416,836,852. The 384-module total fell from 1,665,704,824,401 to 1,663,526,529,929 (−0.131%). The control for the larger comparison used the same native lookup before restoring the original Lean body for proofs. All 57 selected tests passed and all sampled C and IDE files matched.
+
+### First child on the deletion queue · `1d20d70bf3`
+
+Of 21,762 sampled queued two-field constructors, 10,384 had an exclusive first child and 4,326 had a first child with a local count above one. This ordering also held for queued unary constructors. On those edges, check for the last reference first. Direct releases and second fields keep the original ordering.
+
+On the build with the closed-prefix optimization for metavariables, 457,148,116,408 and 457,283,519,594 fell to 457,013,741,349 and 456,916,336,698. The larger count fell from 1,666,849,441,132 to 1,666,263,772,219 (−0.035%). All sampled C and IDE files matched. Both versions passed 58 tests, including checks of finalizer order with local and thread-shared children. Using x86 flag outputs to share a comparison between two branches gave 456,996,715,520 and 456,907,963,992. I kept the portable version.
+
+### Store the two words of application data separately · `08523fdaa4`
+
+The SSE4.1 fast path has the hash in an integer register and extracts the high word from a vector. On little-endian x86-64, writing them separately avoids shifting and combining the two. I used fixed-size byte copies and checked that the machine instructions matched the trial with direct 32-bit stores.
+
+On the matched native C++ control the 96-module counts fell from 461,087,339,397 and 461,539,304,993 to 461,004,880,477 and 461,058,873,007. On 384 modules, 1,683,943,842,123 fell to 1,682,663,068,390 (−0.076%). All sampled C and IDE files matched. With the byte copies the 96-module count was 461,056,075,771. Both versions passed the 57 tests, including all 65,536 pairs of expression depths.
+
+### Interpreter dispatch layout
+
+A jump address in every decoded instruction took 1,649,516,398,373 and 1,594,394,281,400 on the two 384-module samples versus 1,649,963,777,346 and 1,595,054,226,347. This saved 0.027% and 0.041% at a cost of eight bytes per 32-byte instruction. I tried two ways to keep the original size. A separate vector of resolved symbols took 453,760,500,653 and 453,532,448,827 on 96 modules. Reusing two operand slots took 453,619,826,547 and 453,549,712,007. Both were above the 453,369,157,577 and 453,533,824,604 control. All three versions passed 101 tests. I retained the shared jump table to avoid the 25% increase in instruction storage.

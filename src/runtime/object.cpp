@@ -361,12 +361,15 @@ static inline lean_object * pop_back(lean_object * & todo) {
     return r;
 }
 
-static inline void dec(lean_object * o, lean_object* & todo) {
+template<bool checkUniqueFirst = false>
+static inline LEAN_ALWAYS_INLINE void dec(lean_object * o, lean_object* & todo) {
     if (lean_is_scalar(o))
         return;
-    if (LEAN_LIKELY(lean_internal_get_rc(o) > 1)) {
+    if (checkUniqueFirst && LEAN_LIKELY(lean_internal_get_rc(o) == 1)) {
+        push_back(todo, o);
+    } else if (LEAN_LIKELY(lean_internal_get_rc(o) > 1)) {
         lean_internal_sub_rc(o, 1);
-    } else if (lean_internal_get_rc(o) == 1) {
+    } else if (!checkUniqueFirst && lean_internal_get_rc(o) == 1) {
         push_back(todo, o);
     } else if (lean_is_never_freed(o)) {
         return;
@@ -472,18 +475,19 @@ static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 
     return todo;
 }
 
+template<bool queued = false>
 static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo, unsigned n) {
     object ** fields = lean_ctor_obj_cptr(o);
     // Keep the common two-field case separate to avoid the loop exit check.
     if (n == 2) {
-        dec(fields[0], todo);
+        dec<queued>(fields[0], todo);
         dec(fields[1], todo);
     } else if (n > 2) {
         dec(fields[0], todo);
         dec(fields[1], todo);
         for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
     } else if (n == 1) {
-        dec(fields[0], todo);
+        dec<queued>(fields[0], todo);
     }
     return todo;
 }
@@ -496,7 +500,7 @@ static void lean_del_worklist(object * todo) {
         volatile object * header = o;
         uint8 tag = header->m_tag;
         if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-            todo = lean_dec_ctor_fields(o, todo, header->m_other);
+            todo = lean_dec_ctor_fields<true>(o, todo, header->m_other);
 #ifdef LEAN_MIMALLOC
             if (sizeof(void*) == 8) {
                 if (LEAN_LIKELY((o->m_rc & 1) == 0))

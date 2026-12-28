@@ -51,5 +51,16 @@ int main(void) {
         for (int i = 0; i < n; ++i)
             if (seen[i] != n - i - 1) return 5;
     }
+    for (int mt = 0; mt < 2; ++mt) {
+        count = 0;
+        lean_object *shared = leaf(7);
+        lean_inc_ref(shared);
+        lean_object *one = lean_alloc_ctor(1, 1, 0);
+        lean_ctor_set(one, 0, leaf(8));
+        lean_object *tree = pair(pair(shared, shared), pair(one, leaf(9)));
+        if (mt) lean_mark_mt(tree);
+        lean_dec_ref(tree);
+        if (count != 3 || seen[0] != 9 || seen[1] != 8 || seen[2] != 7) return 6;
+    }
     return 0;
 }

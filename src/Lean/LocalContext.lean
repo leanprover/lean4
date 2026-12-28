@@ -288,7 +288,7 @@ structure LocalContext where
   expand such a variable, so its result can depend on metavariable assignments even when the input
   has none. Every function that adds, removes or modifies a declaration must keep this exact.
   -/
-  private mvarLetFVarIds    : FVarIdSet                  := {}
+  mvarLetFVarIds    : FVarIdSet                          := {}
   deriving Inhabited
 
 /-- Adds or removes `decl.fvarId` from `s` according to whether `decl.value?` has expression metavariables. -/

@@ -12,6 +12,7 @@ import Lean.Data.Name
 import Std.Data.HashMap.Basic
 import Std.Data.HashSet.Basic
 import Init.Data.Array.QSort
+import Init.Meta.Defs
 import Init.Data.ByteArray.Extra
 import Init.Data.Nat.Log2
 import Init.While
@@ -498,7 +499,7 @@ key in key hash order. `single` receives a child whose key occurs in only one of
       all := if needsCheck masks hash then
         all.push ⟨hash, p.1, ⟨c, p, h, h'⟩⟩
       else all
-  let sorted := sortChildren all
+  let sorted := if Internal.isStage0 () then sortFallback all else sortChildren all
   return go sorted 0 init
 where
   @[specialize] go (sorted : Array (SortElem cands)) (idx : Nat)

@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**31,004,163,140,937 user-space instructions** for a fresh Mathlib build, down 35.23% from the original 47.87T measurement. Getting under 30T requires saving another **1,004,163,140,938 instructions (3.24%)**.
+**30,646,560,931,024 user-space instructions** for a fresh Mathlib build, down 35.98% from the original 47.87T measurement. Getting under 30T requires saving another **646,560,931,025 instructions (2.11%)**.
 
-The ordinary stage 2 compiler at `b0f96213a1` took **36,301,449,133,679**. The tuned build used host-specific CPU flags, profile feedback from 37 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The tuned stage 2 compiler passed all 5,515 tests, including verification, with the updated bound-variable counts.
+The ordinary stage 2 compiler at `68eec13d18` took **35,758,425,790,395**. The tuned build used host-specific CPU flags, profile feedback from 37 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The profile-guided stage 2 compiler passed all 5,528 tests, including verification.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -47,7 +47,8 @@ The ordinary stage 2 compiler at `b0f96213a1` took **36,301,449,133,679**. The t
 | With 25 training files at `574cfbddd7` | 31,947,317,566,314 | 42,950,680,320,703 |
 | With 25 training files at `a8f70e77c6` and the `5475029e75` fix in stage 2 | 31,381,287,838,115 | 40,977,197,159,829 |
 | With 25 training files at `b0f96213a1` | 31,085,238,198,252 | 41,716,244,045,319 |
-| With 37 training files at `b0f96213a1` | **31,004,163,140,937** | **41,501,985,101,279** |
+| With 37 training files at `b0f96213a1` | 31,004,163,140,937 | 41,501,985,101,279 |
+| With 37 training files at `68eec13d18` | **30,646,560,931,024** | **40,833,085,347,729** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1744,3 +1745,22 @@ Against the unary interpreter dispatch trial, 419,696,682,900 and 419,625,749,96
 
 * Both a borrowed syntax kind check and a proved implementation substitution crashed while building `Lean.Elab.MacroRules`. Neither is included. The cause of the allocator failure remains unresolved.
 * Returning the shared bound variable immediately on a pointer match in single-variable abstraction passed 141 checks. Both counts rose to 420,934,544,408 and 420,806,663,082 from 419,364,992,333 and 419,471,335,039 with four universe substitutions. All 96 IDE and C files matched. I left the visitor unchanged.
+
+### Profile-guided stage 2 at `68eec13d18`
+
+The fresh build used **30,646,560,931,024 user instructions** and **40,833,085,347,729 instructions including the kernel**. This saves 357,602,209,913 user instructions (1.153%) against the previous 37-file training build. Profile feedback, native instructions and ThinLTO together saved 5,111,864,859,371 (14.30%) against the ordinary compiler at the same revision.
+
+The 18,477 jobs completed with zero Mathlib build warnings or errors. The 8,797 modules and 430 dependencies each built once. The compiler and revision matched on all traces. All 8,797 sets of IDE, C, IR and IR signature hashes matched the ordinary compiler. LLVM discarded mismatched profile counts for five executable entry points when building Lean. The stage 2 compiler passed the complete suite of 5,528 tests with verification enabled.
+
+### Two metavariable experiments
+
+* The first added an optional `modifyGetMCtx` operation to avoid retaining the old context when writing back assignments. The changed type class altered some internal function signatures, so I used fresh imports. The ordinary compiler used **36,515,130,318,578 user instructions** and **46,922,447,613,778 including the kernel** on all 18,477 jobs. This costs 756,704,528,183 additional user instructions (2.12%) against the ordinary build at `68eec13d18`. The IDE and IR signature hashes all matched. C and IR changed in 278 modules. All 416 checks passed.
+* The second returned two pointers directly from the runtime when both fields of an instantiation result were immediately transferred. This covered 517 expression calls and 29 level calls in generated Lean C. It passed groups of 99 and 98 checks at the two stages. With the borrowed field change held fixed, the smaller counts were 419,671,164,868 and 419,925,662,744 versus 419,704,634,660 and 419,531,200,250. The larger count rose from 1,527,374,229,377 to 1,527,648,836,748. All IDE outputs matched. C changed in four and nine modules, respectively.
+
+Neither experiment is in the branch.
+
+### Inline checked array pushes · `e547cd591f`
+
+When exclusivity is unknown, generated C can take the exclusive branch in the caller. Shared arrays use the original runtime entry point. In a loop with a proven exclusive back edge, only the first iteration uses the checked path. Both stages passed all 91 focused checks.
+
+Against ordinary stage 2 at `68eec13d18`, the two 96-module counts fell from 412,357,911,883 and 412,351,739,063 to 412,232,521,815 and 411,820,219,654. The 384-module count fell from 1,502,711,368,740 to **1,501,721,340,051** (−0.066%). Every sampled IDE output matched. Generated C changed in 13 and 39 modules respectively.

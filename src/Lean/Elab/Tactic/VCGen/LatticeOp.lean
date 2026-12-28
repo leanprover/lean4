@@ -135,22 +135,6 @@ head up here. -/
 public def latticeOps : Std.HashMap Name LatticeOp :=
   builtinLatticeOps.foldl (fun t s => t.insert s.head s) {}
 
-/-- Index the terminal lemmas of `ops` by operator head, recording the argument count of the
-conclusion's RHS so a split can size the excess state arguments to frame. The count is `none` for a
-terminal such as `top_le_prop : x → ⊤ ⊑ x`, whose RHS `x` matches the operator with all its
-arguments. -/
-def mkLatticeTerminals (ops : Array LatticeOp) :
-    MetaM (Std.HashMap Name (Name × Option Nat)) := do
-  let mut m : Std.HashMap Name (Name × Option Nat) := {}
-  for op in ops do
-    let some n := op.terminal? | continue
-    let ty ← Meta.inferType (← mkConstWithFreshMVarLevels n)
-    let (_, _, concl) ← forallMetaTelescope ty
-    let some (_, _, _, rhs) := (← instantiateMVars concl).app4? ``PartialOrder.rel
-      | throwError "lattice terminal {n} does not conclude a `⊑` relation"
-    m := m.insert op.head (n, if rhs.isMVar then none else some rhs.getAppNumArgs)
-  return m
-
 /--
 Saturate `e` by rewriting at the root with the equations from `rewrites`, handling over-application,
 until none applies. Returns the reduced expression and, when a rewrite fired, a proof `e = reduced`.
@@ -206,10 +190,9 @@ For `⊓`, produces `∀ a b s⃗ pre, pre ⊑ a s⃗ → pre ⊑ b s⃗ → pre
 `upperAdjoint f b`, produces `∀ f b s⃗ pre, f (fun u⃗ => ⌜u⃗ = s⃗⌝ ⊓ pre) ⊑ b → pre ⊑ upperAdjoint f b s⃗`.
 -/
 public def mkLatticeOpRule (rhs : Expr) (op : LatticeOp) : SymM BackwardRule := do
-  -- Merge the operator's own rewrites and terminal with the built-in connective seeds: saturation can
-  -- reduce to any built-in connective, so its rewrites and terminals are always in scope.
+  -- Merge the operator's own rewrites with those of the built-in connectives: saturation can reduce to
+  -- any built-in connective.
   let rewrites := builtinLatticeOps.foldl (· ++ ·.rewrites) op.rewrites
-  let terminals ← mkLatticeTerminals (builtinLatticeOps.push op)
   rhs.withApp fun head args => do
     -- Hold the operator's `numConst` leading arguments (its carrier type and typeclass instances)
     -- concrete; make the operands and excess state arguments after them schematic, so the rule serves
@@ -222,11 +205,13 @@ public def mkLatticeOpRule (rhs : Expr) (op : LatticeOp) : SymM BackwardRule := 
     let (reduced, eqProof?) ← saturateLatticeOp rewrites rhs'
     let pre ← mkFreshExprMVar (← Meta.inferType rhs')
     let redHead := reduced.getAppFn.constName?.getD .anonymous
-    let termProof? ← terminals[redHead]?.mapM fun (termLemma, rhsArgCount) => do
+    let redOp? := if redHead == op.head then some op else latticeOps[redHead]?
+    let termProof? ← (redOp?.bind (·.terminal?)).mapM fun termLemma => do
       let args := reduced.getAppArgs
-      let rhsArgCount := rhsArgCount.getD args.size
-      mkExcessArgsFrameApply termLemma (mkAppN reduced.getAppFn (args.extract 0 rhsArgCount)) pre
-        (args.extract rhsArgCount).toList
+      -- The arguments past the arity of the operator are the excess state arguments.
+      let arity := (← getConstInfo redHead).type.getNumHeadForalls
+      mkExcessArgsFrameApply termLemma (mkAppN reduced.getAppFn (args.extract 0 arity)) pre
+        (args.extract arity).toList
     let prf ←
       match (termProof?, eqProof?) with
       | (none, none) =>

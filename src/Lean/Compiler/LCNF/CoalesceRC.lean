@@ -201,6 +201,43 @@ where
       return .let next (drop.updateCont! rest)
     | _ => none
 
+/--
+Keep the root alive when the last use of a projected field is a case split followed
+by another projection. A scalar arm needs no reference to the discriminant. In a
+heap arm, take the result reference before releasing the root. Cross only projections.
+-/
+partial def borrowDiscr? (d : LetDecl .impure) (k : Code .impure) : Option (Code .impure) := do
+  let .oproj _ root := d.value | none
+  before root d.fvarId k
+where
+  before (root x : FVarId) (code : Code .impure) : Option (Code .impure) := do
+    if let .let d k := code then
+      let .oproj _ y := d.value | none
+      guard (y == x)
+      return code.updateCont! (← before root d.fvarId k)
+    let .inc y 1 _ false drop := code | none
+    let .dec z 1 _ false none branches := drop | none
+    let .cases cs := branches | none
+    guard (y == x && z == root && cs.discr == x && cs.alts.size == 2)
+    let mut alts := #[]
+    for alt in cs.alts do
+      let .ctorAlt i arm := alt | none
+      if i.isScalar then
+        alts := alts.push (alt.updateCode (drop.updateCont! arm))
+      else
+        alts := alts.push (alt.updateCode (← project drop x x arm))
+    return branches.updateAlts! alts
+
+  project (drop : Code .impure) (discr x : FVarId) (code : Code .impure) :
+      Option (Code .impure) := do
+    let .let d k := code | none
+    let .oproj _ y := d.value | none
+    guard (y == x)
+    if let .inc field _ _ false (.dec z 1 _ false _ rest) := k then
+      guard (field == d.fvarId && z == discr)
+      return .let d (k.updateCont! (drop.updateCont! rest))
+    return .let d (← project drop discr d.fvarId k)
+
 /-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
   go code |>.run' {}
@@ -230,6 +267,7 @@ where
       let k ← go k
       if let some field := coalesceRefField? decl k then
         return ← field
+      let k := (borrowDiscr? decl k).getD k
       /- Coalescing the continuation can remove intervening RC instructions and expose a
          matching write. The replacement reuses the already processed tail of `k`. -/
       if let some exchange := coalesceArrayExchange? decl k then

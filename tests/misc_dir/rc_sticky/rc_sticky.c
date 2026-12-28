@@ -209,8 +209,27 @@ static void test_mark_mt_skips_drifted_shared_counts(void) {
     release(o);
 }
 
+static void test_local_adjustments(void) {
+    lean_object * o = leaf(1);
+    lean_inc_ref_n(o, 8);
+    CHECK_RC(o, 9);
+    for (int n = 8; n > 0; --n) {
+        lean_dec_ref(o);
+        CHECK_RC(o, n);
+    }
+    lean_internal_set_rc(o, INT_MAX - 3);
+    lean_inc_ref_n(o, 3);
+    CHECK_RC(o, INT_MAX);
+    lean_inc_ref(o);
+    CHECK_RC(o, INT_MIN);
+    lean_dec_ref(o);
+    CHECK_RC(o, INT_MIN);
+    release(o);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    test_local_adjustments();
     test_drop_leaves_never_freed_counts();
     test_cascade_leaves_never_freed_counts();
     test_cascade_ctor_fields();

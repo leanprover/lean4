@@ -421,6 +421,16 @@ static inline void lean_internal_set_rc(lean_object* o, int rc) {
 #endif
 }
 
+// On x86 an explicit reload lets the compiler fold the adjustment into a single
+// memory instruction. Only use this after establishing single-threaded ownership.
+static inline int lean_internal_local_rc(lean_object * o) {
+#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__)) && !defined(LEAN_TSAN)
+    return *(volatile int *)&o->m_rc;
+#else
+    return lean_internal_get_rc(o);
+#endif
+}
+
 static inline void lean_internal_add_rc(lean_object* o, int add) {
 #ifdef LEAN_TSAN
 #ifdef __cplusplus
@@ -433,7 +443,7 @@ static inline void lean_internal_add_rc(lean_object* o, int add) {
     // deterministically into the negative "sticky" range instead of being undefined behavior.
     // The wrapped value is detected and frozen in `lean_inc_ref_n`, which keeps `add` small enough
     // for the wrap to land inside the sticky range (see `LEAN_RC_INC_MAX`).
-    o->m_rc = (int)((unsigned)o->m_rc + (unsigned)add);
+    o->m_rc = (int)((unsigned)lean_internal_local_rc(o) + (unsigned)add);
 #endif
 }
 
@@ -445,7 +455,7 @@ static inline void lean_internal_sub_rc(lean_object* o, int sub) {
     atomic_fetch_sub_explicit((_Atomic(int)*)(&(o)->m_rc), sub, memory_order_seq_cst);
 #endif
 #else
-    o->m_rc -= sub;
+    o->m_rc = lean_internal_local_rc(o) - sub;
 #endif
 }
 

@@ -506,6 +506,10 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
 extern "C" void lean_shared_region_cache_counts(size_t * hits, size_t * misses);
 extern "C" void lean_request_counts(size_t * started, size_t * destroyed);
 extern "C" size_t lean_request_num_escapes();
+extern "C" void lean_request_memory_report(size_t * before_kb, size_t * after_kb);
+extern "C" void lean_request_main_heap_report();
+extern "C" void lean_request_mappings_report();
+extern "C" void lean_request_memory_by_mapping(size_t * files_kb, size_t * other_kb, size_t * num_file_mappings);
 
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Listens on `sock` and exits the process once the session lock next to it is released. */
@@ -553,6 +557,16 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
         lean_request_counts(&started, &destroyed);
         fprintf(stderr, "build worker: session ended; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu, escaped values %zu\n",
                 hits, misses, started, destroyed, lean_request_num_escapes());
+        size_t before_kb = 0, after_kb = 0;
+        lean_request_memory_report(&before_kb, &after_kb);
+        fprintf(stderr, "build worker: anonymous memory %zu MB, after returning idle memory %zu MB\n",
+                before_kb / 1024, after_kb / 1024);
+        if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT"))
+            lean_request_main_heap_report(), lean_request_mappings_report();
+        size_t files_kb = 0, other_kb = 0, num_files = 0;
+        lean_request_memory_by_mapping(&files_kb, &other_kb, &num_files);
+        fprintf(stderr, "build worker: by mapping: module files %zu MB in %zu mappings, other %zu MB\n",
+                files_kb / 1024, num_files, other_kb / 1024);
         unlink(sock.c_str());
         _exit(0);
     }).detach();

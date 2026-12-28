@@ -58,3 +58,14 @@ The scripts save the standard error of the workers to `worker.log` (`LAKE_LEAN_W
 * `preds.py <worker.log> <downstream root> <file>` lists the requests a worker served up to a
   file, from a log made with `LEAN_BUILD_WORKER_TRACE`.
 * `traps.py <symbol table from nm> <log>...` groups the backtraces of `LEAN_REQUEST_HEAP_DEBUG`.
+
+## Memory
+
+* `p<n>` is `x<n>` with `LEAN_BUILD_WORKER_PURGE`: a worker returns idle memory to the system after
+  each request. `a<n>` is `x<n>` with `LEAN_BUILD_WORKER_ARENA=64`: request heaps live in their own
+  address range of 64 GiB. `q<n>` has both.
+* `memrun.sh <target> <mode>...` prints cost, the memory peak, and the workers' memory at the end
+  of the session. `memrep.sh <target> <mode>` sets `LEAN_BUILD_WORKER_HEAP_REPORT` and prints the
+  largest mappings and the statistics of the allocator.
+* With transparent huge pages, the allocator returns only whole free ranges of 2 MiB. Set
+  `MIMALLOC_ARENA_PURGE_MIN_SIZE=64` to return smaller ranges.

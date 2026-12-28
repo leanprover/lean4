@@ -1022,6 +1022,105 @@ static void request_release(lean_request * r) {
         mi_heap_destroy(r->m_heap);
     delete r;
     g_num_destroyed_requests++;
+    // for experiments: return the memory of the heap to the system right away
+    static bool purge = getenv("LEAN_BUILD_WORKER_PURGE") != nullptr;
+    if (purge) mi_collect(true);
+}
+
+static size_t rss_anon_kb() {
+    size_t kb = 0;
+    if (FILE * f = fopen("/proc/self/status", "r")) {
+        char line[256];
+        while (fgets(line, sizeof(line), f))
+            if (sscanf(line, "RssAnon: %zu kB", &kb) == 1) break;
+        fclose(f);
+    }
+    return kb;
+}
+
+/* Sums the anonymous memory of the process by kind of mapping, in kB: private copies of pages of
+   mapped module files (`.olean*`, `.ir*`), and everything else. */
+extern "C" LEAN_EXPORT void lean_request_memory_by_mapping(size_t * files_kb, size_t * other_kb, size_t * num_file_mappings) {
+    *files_kb = 0; *other_kb = 0; *num_file_mappings = 0;
+    FILE * f = fopen("/proc/self/smaps", "r");
+    if (!f) return;
+    char line[4352];
+    bool is_file = false;
+    while (fgets(line, sizeof(line), f)) {
+        size_t kb;
+        // a mapping line starts with an address range in lower-case hex
+        if (isxdigit(static_cast<unsigned char>(line[0])) && !isupper(static_cast<unsigned char>(line[0]))) {
+            is_file = strstr(line, ".olean") != nullptr || strstr(line, ".ir") != nullptr;
+            if (is_file) (*num_file_mappings)++;
+        } else if (sscanf(line, "Anonymous: %zu kB", &kb) == 1) {
+            if (is_file) *files_kb += kb; else *other_kb += kb;
+        }
+    }
+    fclose(f);
+}
+
+struct main_heap_histogram {
+    std::unordered_map<size_t, size_t> m_by_size;
+    size_t m_total = 0;
+    size_t m_blocks = 0;
+};
+
+static bool main_heap_visit(const mi_heap_t *, const mi_heap_area_t *, void * block, size_t block_size, void * arg) {
+    if (block) {
+        main_heap_histogram * h = static_cast<main_heap_histogram *>(arg);
+        h->m_by_size[block_size]++;
+        h->m_total += block_size;
+        h->m_blocks++;
+    }
+    return true;
+}
+
+/* Prints the mappings with the most anonymous memory, and the statistics of the allocator. */
+extern "C" LEAN_EXPORT void lean_request_mappings_report() {
+    struct row { size_t m_anon; size_t m_size; std::string m_name; };
+    std::vector<row> rows;
+    if (FILE * f = fopen("/proc/self/smaps", "r")) {
+        char line[4352];
+        while (fgets(line, sizeof(line), f)) {
+            size_t kb; unsigned long lo, hi; int off = 0;
+            if (isxdigit(static_cast<unsigned char>(line[0])) && !isupper(static_cast<unsigned char>(line[0]))
+                && sscanf(line, "%lx-%lx %*s %*s %*s %*s %n", &lo, &hi, &off) >= 2) {
+                std::string name = off > 0 ? std::string(line + off) : std::string();
+                while (!name.empty() && (name.back() == '\n' || name.back() == ' ')) name.pop_back();
+                rows.push_back({0, (hi - lo) >> 10, name.empty() ? std::string("(no name)") : name});
+            } else if (!rows.empty() && sscanf(line, "Anonymous: %zu kB", &kb) == 1) {
+                rows.back().m_anon = kb;
+            }
+        }
+        fclose(f);
+    }
+    std::sort(rows.begin(), rows.end(), [](row const & a, row const & b) { return a.m_anon > b.m_anon; });
+    for (size_t i = 0; i < rows.size() && i < 12; i++)
+        fprintf(stderr, "build worker: mapping: anonymous %zu MB of %zu MB: %s\n",
+                rows[i].m_anon >> 10, rows[i].m_size >> 10, rows[i].m_name.c_str());
+    mi_stats_print(nullptr);
+}
+
+/* Prints the live blocks of the main heap by block size, largest total first. */
+extern "C" LEAN_EXPORT void lean_request_main_heap_report() {
+    main_heap_histogram h;
+    mi_heap_visit_blocks(mi_heap_main(), true, main_heap_visit, &h);
+    std::vector<std::pair<size_t, size_t>> rows;
+    for (auto const & p : h.m_by_size)
+        rows.push_back({p.first * p.second, p.first});
+    std::sort(rows.begin(), rows.end(), [](std::pair<size_t, size_t> const & a, std::pair<size_t, size_t> const & b) { return a.first > b.first; });
+    fprintf(stderr, "build worker: main heap: %zu MB in %zu live blocks\n", h.m_total >> 20, h.m_blocks);
+    for (size_t i = 0; i < rows.size() && i < 14; i++)
+        fprintf(stderr, "build worker: main heap:   block size %zu: %zu blocks, %zu MB\n",
+                rows[i].second, h.m_by_size[rows[i].second], rows[i].first >> 20);
+}
+
+/* Reports the anonymous memory of the process now and after returning idle memory of the
+   allocator to the system; the difference is memory that no object uses. */
+extern "C" LEAN_EXPORT void lean_request_memory_report(size_t * before_kb, size_t * after_kb) {
+    *before_kb = rss_anon_kb();
+    mi_collect(true);
+    *after_kb = rss_anon_kb();
 }
 
 extern "C" LEAN_EXPORT void * lean_request_current() {
@@ -1119,8 +1218,19 @@ extern "C" LEAN_EXPORT obj_res lean_request_begin() {
         // level 2 frees the heap after overwriting it, which finds less but needs no extra memory
         r->m_debug_destroy = getenv("LEAN_REQUEST_HEAP_DEBUG")[0] == '2';
     }
-    if (!r->m_heap)
-        r->m_heap = mi_heap_new();
+    if (!r->m_heap) {
+        /* With `LEAN_BUILD_WORKER_ARENA=<GiB>`, request heaps live in their own address range.
+           Objects of the main heap that are allocated during a request then do not keep parts of
+           the memory of finished requests from going back to the system. */
+        static mi_arena_id_t arena;
+        static bool has_arena = false;
+        static std::once_flag once;
+        std::call_once(once, [&]() {
+            if (const char * gb = getenv("LEAN_BUILD_WORKER_ARENA"))
+                has_arena = mi_reserve_os_memory_ex(static_cast<size_t>(atol(gb)) << 30, false, false, true, &arena) == 0;
+        });
+        r->m_heap = has_arena ? mi_heap_new_in_arena(arena) : mi_heap_new();
+    }
     g_num_requests++;
     request_enter(r);
     return box(0);

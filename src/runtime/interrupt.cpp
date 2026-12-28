@@ -97,7 +97,7 @@ LEAN_EXPORT scope_cancel_tk::scope_cancel_tk(lean_object * o):flet<lean_object *
 // `Init/System/CancelToken.lean`.
 static bool cancel_tk_is_set(lean_object * tk) {
     lean_object * setRef = lean_ctor_get(tk, 1);
-    return lean_unbox(lean_to_ref(setRef)->m_value) != 0;
+    return lean_unbox(lean_st_ref_get_scalar(setRef)) != 0;
 }
 
 void check_interrupted() {

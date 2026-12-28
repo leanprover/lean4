@@ -26,6 +26,7 @@ The ordinary stage 2 compiler at the same revision took **37,256,710,680,119**. 
 | Combined compiler, ordinary release `dca2e8d5a4` | 38,256,914,524,019 | 51,462,571,480,131 |
 | Ordinary release `6af00c55a2`, before verification fix | 37,705,876,594,350 | 46,937,105,030,687 |
 | Ordinary release `574cfbddd7`, verification fixed | 37,256,710,680,119 | 50,507,278,294,476 |
+| Ordinary release `5475029e75`, with the boxed selector fix | 36,762,242,663,608 | 46,902,054,361,924 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -1470,3 +1471,55 @@ While hashing a constant's universe levels, combine the cached flag bits with a 
 
 * Inlining a callback on module entries saved 502,710,880 instructions on 384 modules, but the resulting C retained the array when the checked access and its panic fallback met. Splitting the fallback out of line let the success branch borrow the array. However, it allocated a closure before the bounds check. All 125 tests passed and the counts rose to 458,607,829,173 and 458,547,173,712 from 457,596,589,078 and 457,624,921,224. I excluded both versions and am testing a general change to move closure allocation into the branch that uses it.
 * Updating existing parser categories in the persistent hash map took 1,663,938,641,698 instructions against 1,663,872,589,354. Taking the registry through a mutable reference update as well took 1,664,352,577,895. All 158 and 159 tests passed respectively. The larger replays matched on C and IDE outputs. I excluded both changes.
+
+### Share small bound variables · `3f22a61ea1`
+
+The executable implementation of `mkBVar` reuses immutable expressions for indices below 64. Larger indices go through the ordinary constructor. An equality budget test intentionally compares two separate allocations and checks that they are pointer-distinct. I switched the test inputs to the raw `Expr.bvar` constructor, retaining both the pointer and budget assertions. All 133 focused tests passed.
+
+At `25999eb89c`, the 96-module counts fell from 457,781,752,208 and 457,689,601,018 to 457,051,919,933 and 456,976,342,412. On 384 modules the count fell from 1,669,513,616,725 to **1,665,490,122,862** (−0.241%). Every C and IDE output matched.
+
+### Ordinary stage 2 with the boxed selector fix · `5475029e75`
+
+The fresh Mathlib build took **36,762,242,663,608 user instructions** and 46,902,054,361,924 including the kernel. This saved 494,468,016,511 (1.33%) against the ordinary build at `574cfbddd7`. All 18,477 jobs completed with no warnings or errors. The logs and traces show 8,797 Mathlib modules and 430 dependency modules built once using the intended compiler. All 8,797 IDE files and IR signatures matched the preceding build after excluding the IR file headers. C output changed for 2,397 modules, and IR bodies changed for 2,397. The selector reproducer passed with both stages.
+
+### Persistent closures · `71f8e18ffd`
+
+Use a direct tail call for persistent binary functions with one or two captures, and for closed persistent ternary functions. The captures of a persistent closure stay alive. The partial and oversaturated cases still use the general dispatch code.
+
+With IO reset forwarding enabled on both sides, the 96-module measurements fell from 457,545,769,103 and 457,587,517,868 to 457,300,496,393 and 457,274,834,236. The 384-module count fell from 1,667,889,874,176 to **1,665,751,845,198** (−0.128%). C and IDE outputs matched. All 47 tests passed, including repeated calls to persistent functions and a partially applied local function.
+
+### Delay allocation of partial applications · `87ae87c9fc`
+
+When only one branch needs a closure, move its allocation into that branch. A typical example is an error handler built before an IO call. Perform this transformation before the compiler assigns ownership, so it knows which captures have to remain live. Only projections adjacent to the branch can move under the existing projection rule.
+
+Against the ordinary compiler at `25999eb89c`, two runs fell from 457,781,752,208 and 457,689,601,018 to 456,887,084,213 and 456,679,149,866. On 384 modules the count fell from 1,669,513,616,725 to **1,663,990,731,162** (−0.331%). All IDE files matched. Seven C files changed in the smaller sample and 15 in the larger one. The two stages passed 105 and 103 selected tests respectively.
+
+### IO success values and reset tokens · `48d46b8e7b`
+
+A local worker can return the payload of a successful IO operation directly, even if its caller had planned to reuse the result constructor. The caller can take the shared branch of an expanded reset and pass the empty reuse token to its continuation. The payload is already owned. The compiler checks that the continuation does not read the original result.
+
+In isolation on `25999eb89c`, the two small counts fell to 457,545,769,103 and 457,587,517,868. On 384 modules the count fell from 1,669,513,616,725 to **1,667,889,874,176** (−0.097%). Seven C files changed and all IDE files matched. The 12 focused tests passed at each stage. With the other pending emitter changes, 88 tests passed including module and verification tests.
+
+### Unwrap results across releases · `1188a00c92`
+
+A call using a temporary borrowed argument can have its releases between the call and the result match. Keep those releases in place and use the unwrapped worker for a local IO or Option result. The tests check where the releases occur and verify success, failure and escaping values.
+
+With reset forwarding already present, adding this rule lowered the 384-module counts from 1,667,889,874,176 to **1,667,129,275,336** and from 1,611,268,648,441 to **1,611,056,032,294** on a second sample. The smaller counts were 457,601,412,903 and 457,560,663,817. All 61 tests passed on the combined experiment. Both large comparisons against the unmodified compiler had identical IDE outputs. Seven and 11 C files changed, respectively. On its own, without forwarding through resets, this rule gave inconsistent results across the two large samples.
+
+### Scalar copies from nested projections · `1fee1b4d62`
+
+A sequence of projections from a borrowed parameter also has a live owner when copying scalar fields. The C emitter follows the chain back to the parameter. This added eight combined copies across four generated Lean files.
+
+The next set of replays uses `5475029e75` for the compiler and the fresh imports at `574cfbddd7`. The two 96-module counts fell from 424,644,274,243 and 424,824,438,775 to 424,568,285,802 and 424,687,674,449. The 384-module count fell from 1,547,276,736,724 to 1,546,770,876,435 (−0.033%). A second sample went from 1,493,618,813,888 to 1,493,566,369,225 (−0.0035%). The change is small compared with run-to-run variation. All sampled C and IDE outputs matched and 89 tests passed at each stage.
+
+### Instantiate metavariables without temporary state references · `b0f96213a1`
+
+The primitive returns the updated metavariable context together with the expression. Reordering that pair directly removes the need for a temporary cache, state references and a closure. I discarded a separate version that also changed the monadic caller. It changed the generated arguments of `instantiateMVarsIfMVarApp`, breaking the replay against old imports. The revised version keeps the caller intact.
+
+The test tactic in `try_heartbeats` finished within its lower budget after the change. Increasing its work from 10,000 to 15,000 iterations exercises both budgets again. The assertions still require a timeout at 100, success at 500 and the corresponding suggestions in each case. All 166 tests passed.
+
+With the small bound variable table enabled on both sides, the counts fell from 457,051,919,933 and 456,976,342,412 to 455,133,525,425 and 454,916,094,949. The 384-module count fell from 1,665,490,122,862 to **1,658,979,663,568** (−0.391%). Every IDE file matched. Four C files changed in the small sample and nine in the large one.
+
+### Other branch placement trials
+
+Moving constructors with only object fields into their sole use arm saved 1,666,689,369 instructions on one 384-module sample and cost 196,613,523 on another. All 144 selected stage 2 tests passed. I left the general constructor change out of the combined compiler.

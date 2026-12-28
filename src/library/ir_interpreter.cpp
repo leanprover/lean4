@@ -614,9 +614,12 @@ class interpreter {
         uint32_t a = 0;
         uint32_t b = 0;
         fn_body const * form = nullptr;
-        symbol_cache_entry const * callee = nullptr;
-        value literal = value(box(0));
-        explicit instruction(op k): kind(k) {}
+        // Only resolved calls store a callee. Constant loads store the value instead.
+        union {
+            symbol_cache_entry const * callee;
+            value literal;
+        };
+        explicit instruction(op k): kind(k), literal(box(0)) {}
     };
     struct program {
         std::vector<instruction> code;

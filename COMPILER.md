@@ -1823,3 +1823,23 @@ The decoded instruction for `ptrAddrUnsafe` uses the borrowed argument and retur
 * Linking interpreter frames on the native stack passed 106 checks but increased the smaller counts from 412,646,709,110 and 412,809,030,048 to 412,928,541,933 and 412,982,901,255 with the WHNF continuation fixed. All IDE and C outputs matched.
 
 I left all three out of the branch.
+
+### Ordinary stage 2 at `c5b96d2e94`
+
+The 96-module replays used 409,326,435,939 and 409,350,196,226 instructions. The 384-module replay used 1,493,462,709,500. The clean Mathlib build took **35,542,669,961,666 user instructions** and **44,933,707,702,522 including the kernel**. This saves 215,755,828,729 user instructions (0.603%) relative to the ordinary build at `68eec13d18`.
+
+Lake completed 18,477 jobs with no build warnings or errors. The 8,797 Mathlib modules and 430 dependencies each built once with the expected compiler and revision. All IDE hashes matched the preceding ordinary build. The C output changed in 833 modules. After ignoring the 80-byte revision header, 164 IR bodies differed and all 8,797 IR signatures matched.
+
+### Single-argument joins · `aa61a4066e`
+
+A jump that passes just one live argument can store both register indices next to its target. The general move list remains available for erased and multiple arguments. All 105 checks passed. Against the short-call trial, the two 96-module totals fell from 411,047,782,224 and 411,072,862,552 to 410,844,730,286 and 410,597,078,980. The 384-module count fell from 1,496,146,268,664 to **1,495,505,236,868** (−0.043%). All sampled C and IDE outputs matched.
+
+### Interpreted reference reads · `44cf0a2bf8`
+
+Interpreted `ST.Prim.Ref.get` now uses the runtime helper that retains the value of a local reference and synchronizes reads of a shared reference. A test keeps each old value alive across the next write. All 107 checks passed. With the borrowed environment lookup held fixed, 412,861,675,108 and 412,749,678,222 fell to 412,257,623,015 and 412,414,588,233. On 384 modules, 1,503,406,995,528 fell to **1,502,962,706,701** (−0.030%). All sampled C and IDE outputs matched.
+
+### Ongoing measurements
+
+In a separate 48-module run with the interpreter changes through `9232ee19dd`, 7,879 sampled decoded instructions still invoked the general expression evaluator. I saw 4,636 constructor expressions, 2,716 scalar projections and 265 machine-word projections. The next trials separate constructors with no object fields from direct field reads.
+
+I also started a separate profile-guided stage 2 build on the same source as `c5b96d2e94`. The training set adds 48 smaller Lean modules with many theorems, without using Mathlib. The new files have weight four and the previous 37 files have weight one. Only a fresh Mathlib build will count toward the target.

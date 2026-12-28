@@ -95,12 +95,11 @@ private partial def cancelChildren (state : CancellationContext.State) (id : UIn
   pure { state with tokens := state.tokens.erase id }
 
 /--
-Cancels this context and all child contexts with the given reason.
+Cancels this context and all child contexts with the given reason. Contexts that are already cancelled
+keep their reason.
 -/
 def cancel (x : CancellationContext) (reason : CancellationReason) : BaseIO Unit := do
-  if ← x.token.isCancelled then
-    return
-
+  -- Even if the token is cancelled already: `token.cancel` does not reach the children.
   x.state.atomically do
     let st ← cancelChildren (← get) x.id reason
     -- A cancelled context no longer counts as its parent's child.

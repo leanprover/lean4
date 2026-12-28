@@ -19,7 +19,6 @@ import Lean.Compiler.LCNF.Internalize
 import Lean.Compiler.InitAttr
 import Init.Omega
 import Init.While
-import Lean.Compiler.LCNF.SimpCase
 import Lean.Compiler.LCNF.PrettyPrinter
 import Lean.Compiler.LCNF.Util
 
@@ -911,8 +910,6 @@ where
   emitCases (cs : Cases .impure) : EmitM Unit := do
     let emitSwitchCases (alts : Array (Alt .impure)) : EmitM Unit := do
       withEmitBlock do
-        let alts := ensureHasDefault alts
-        -- TODO: consider UB if no default?
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
@@ -921,6 +918,9 @@ where
           | .default k =>
             emitLn "default: ";
             emitCode k
+        -- Without a default, `simpCase` has removed only alternatives that are unreachable.
+        unless alts.any (· matches .default ..) do
+          emitLn "default: LEAN_UNREACHABLE();"
 
     if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
       emit "if (!"; emitCApp1 "lean_is_scalar" cs.discr; emitLn ")";

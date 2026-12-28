@@ -95,6 +95,9 @@ extern "C" {
 #define LEAN_ASSUME(x) ((void)0)
 #endif
 
+/* Marks a point that control never reaches. */
+#define LEAN_UNREACHABLE() __builtin_unreachable()
+
 #ifndef assert
 #ifdef NDEBUG
 #define assert(expr)

@@ -2010,6 +2010,7 @@ Consumes unused lets/haves, depending on the current configuration.
 - Otherwise, when `zeta` is true, then unused lets can be consumed, unless they are nondependent and `cfg.zetaHave` is false.
 -/
 private partial def consumeLetIfZeta (e : Expr) : MetaM Expr := do
+  unless e.isLet do return e
   let cfg ← getConfig
   if cfg.zeta || cfg.zetaUnused then
     return consumeUnusedLet e (consumeNondep := cfg.zetaUnused || cfg.zetaHave)

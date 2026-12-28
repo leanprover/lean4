@@ -32,6 +32,24 @@ public def shareNew (xs : Array Nat) (ys : List (Array Nat)) : Nat → List (Arr
     let zs := xs.push n
     shareNew zs (zs :: ys) n
 
+@[noinline] public def modifyNext (xs : Array (Array Nat)) (i : Nat) : Nat → Array (Array Nat)
+  | 0 => xs
+  | n+1 =>
+    if i < xs.size then
+      modifyNext (xs.modify i (·.push i)) (i+1) n
+    else xs
+
+@[noinline] public def modifyRetained (xs : Array (Array Nat)) (i : Nat) (acc : List (Array (Array Nat))) :
+    Nat → List (Array (Array Nat))
+  | 0 => xs :: acc
+  | n+1 =>
+    if i < xs.size then
+      modifyRetained (xs.modify i (·.push i)) (i+1) (xs :: acc) n
+    else acc
+
+@[noinline] public def modifyFresh (xs : Array (Array Nat)) (i : Nat) :=
+  (xs.push #[]).modify i (·.push i)
+
 open Lean Compiler LCNF
 
 run_meta do
@@ -45,3 +63,10 @@ run_meta do
   for n in [``mixed, ``keepOld, ``shareNew] do
     if (← emit n).contains "lean_array_push_exclusive(" then
       throwError "potentially shared array in {n}"
+
+  if (← emit ``modifyFresh).contains " = lean_ensure_exclusive_array(" then
+    throwError "checked a fresh array"
+  unless (← emit ``modifyNext).contains "_first ? lean_ensure_exclusive_array(" do
+    throwError "missing back edge optimization"
+  if (← emit ``modifyRetained).contains "_first ? lean_ensure_exclusive_array(" then
+    throwError "shared snapshot"

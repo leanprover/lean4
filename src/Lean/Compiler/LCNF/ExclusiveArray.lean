@@ -71,7 +71,7 @@ where
       if fn == ``Array.size || fn == ``Array.getInternalBorrowed || fn == ``Array.ugetBorrowed then
         return go k unique s
       let mut s := s
-      if fn == ``Array.push || fn == ``Array.set || fn == ``Array.uset then
+      if fn == ``Array.push || fn == ``Array.set || fn == ``Array.uset || fn == ``Array.ensureExclusive then
         if let .fvar xs := args[1]! then
           if unique.contains xs then
             s := { s with writes := s.writes.insert d.fvarId }

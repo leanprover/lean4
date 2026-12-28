@@ -761,6 +761,7 @@ where
     withEmitAssignment do
       match getExternAttrData? (← getEnv) fn |>.bind (getExternEntryFor · `c) with
       | some (.standard _ cname) =>
+        let ensureExclusive := fn == ``Array.ensureExclusive
         let fn := match fn with
           | ``ST.Prim.Ref.get | ``ST.Prim.Ref.take | ``ST.Prim.Ref.put
           | ``String.Slice.Pattern.Internal.memcmpStr => cname ++ "_inline"
@@ -775,13 +776,15 @@ where
             if i > 0 then emit ", "
             emit args[i]
           emit ")"
+        let exclusive : EmitM Unit := do
+          if ensureExclusive then emit args[0]! else call (fn ++ "_exclusive")
         let writes := (← read).exclusiveWrites
         if writes.afterEntry.contains decl.fvarId then
-          emit "_first ? "; call fn; emit " : "; call (fn ++ "_exclusive")
+          emit "_first ? "; call fn; emit " : "; exclusive
         else if writes.noDec.contains decl.fvarId then
           call (fn ++ "_exclusive_no_dec")
         else if writes.always.contains decl.fvarId then
-          call (fn ++ "_exclusive")
+          exclusive
         else
           call fn
       | some (.inline _ pat) =>

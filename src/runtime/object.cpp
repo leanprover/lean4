@@ -11,6 +11,10 @@ Author: Leonardo de Moura
 #include <algorithm>
 #include <vector>
 #include <deque>
+#include <unordered_map>
+#include <mutex>
+#include <signal.h>
+#include <sys/mman.h>
 #include <cmath>
 #include <lean/lean.h>
 #include "runtime/object.h"
@@ -336,6 +340,12 @@ static lean_request * request_enter(lean_request * r);
 static bool request_owns(lean_request * r, void * p);
 extern "C" size_t lean_request_suspend();
 extern "C" lean_object * lean_request_resume(size_t token);
+/* Suspends the request of this thread for a scope, also if the scope is left by an exception. */
+struct request_suspension {
+    size_t m_token;
+    request_suspension(bool active): m_token(active ? lean_request_suspend() : 0) {}
+    ~request_suspension() { lean_request_resume(m_token); }
+};
 
 extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #ifdef LEAN_MIMALLOC
@@ -581,9 +591,11 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         // this thread, such as one of the main heap, outlives the request
         lean_request * req = g_request;
         bool foreign = req && !request_owns(req, t);
-        size_t token = foreign ? lean_request_suspend() : 0;
-        object * r = lean_apply_1(c, lean_box(0));
-        if (foreign) lean_request_resume(token);
+        object * r;
+        {
+            request_suspension suspension(foreign);
+            r = lean_apply_1(c, lean_box(0));
+        }
         lean_assert(r != nullptr); /* Closure must return a valid lean object */
         lean_assert(lean_to_thunk(t)->m_value == nullptr);
         // Marking `t` later also marks its value, so the value only needs marking now if `t` is
@@ -916,7 +928,7 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
 // that heap is destroyed.
 
 struct lean_request {
-    mi_heap_t *           m_heap;
+    mi_heap_t *           m_heap = nullptr;
     // the request thread plus the queued and running tasks of the request
     std::atomic<size_t>   m_refs{1};
     // an environment that contains all imports, for closures created by initializers
@@ -926,7 +938,28 @@ struct lean_request {
     std::mutex            m_pool_mutex;
     std::vector<void *>   m_pool;
     void               (* m_pool_free)(void *) = nullptr;
+    // C++ resources owned by objects of the request, which are never finalized: freed with it
+    std::unordered_map<void *, void (*)(void *)> m_on_end;
+    // debugging (`LEAN_REQUEST_HEAP_DEBUG`): the heap is not freed; its blocks are overwritten, so
+    // that a use of an object of a finished request sees invalid pointers and crashes
+    bool                  m_debug = false;
 };
+
+static void request_debug_segv(int, siginfo_t * info, void *) {
+    // no allocation here: the fault may have happened inside the allocator
+    char msg[160];
+    int n = snprintf(msg, sizeof(msg), "request heaps: invalid memory access at %p, possibly an object of a finished request\n", info->si_addr);
+    if (write(2, msg, n) < 0) {}
+    void * frames[64];
+    int count = backtrace(frames, 64);
+    backtrace_symbols_fd(frames, count, 2);
+    _exit(139);
+}
+
+static bool request_debug_poison(const mi_heap_t *, const mi_heap_area_t *, void * block, size_t block_size, void *) {
+    if (block) memset(block, 0xDD, block_size);
+    return true;
+}
 
 // the request of this thread while it runs code that must allocate in the main heap
 LEAN_THREAD_PTR(lean_request, g_suspended_request);
@@ -945,13 +978,46 @@ static bool request_owns(lean_request * r, void * p) {
 }
 
 static void request_release(lean_request * r) {
-    if (r->m_refs.fetch_sub(1) != 1)
-        return;
-    lean_assert(g_request != r);
-    // the caches hold objects of the request; free them while the objects are valid
-    for (void * c : r->m_pool)
-        r->m_pool_free(c);
-    mi_heap_destroy(r->m_heap);
+    while (true) {
+        if (r->m_refs.fetch_sub(1) != 1)
+            return;
+        lean_assert(g_request == nullptr);
+        // Free what the request owns outside its heap while its objects are valid. This drops
+        // objects of the request, which can run Lean code and enqueue tasks of the request, e.g.
+        // those that wait for a promise that is dropped. So the request stays alive and current
+        // meanwhile, and is only destroyed if nothing new came up.
+        r->m_refs++;
+        request_enter(r);
+        std::vector<void *> pool;
+        std::unordered_map<void *, void (*)(void *)> on_end;
+        {
+            std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+            pool.swap(r->m_pool);
+            on_end.swap(r->m_on_end);
+        }
+        for (void * c : pool)
+            r->m_pool_free(c);
+        for (auto const & p : on_end)
+            p.second(p.first);
+        g_suspended_request = nullptr;
+        request_enter(nullptr);
+        if (r->m_refs.fetch_sub(1) != 1)
+            return; // a task of the request is pending; it releases the request again
+        bool empty;
+        {
+            std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+            empty = r->m_pool.empty() && r->m_on_end.empty();
+        }
+        if (empty)
+            break;
+        // the cleanup left new caches behind: go around again
+        r->m_refs++;
+    }
+    if (r->m_debug) {
+        mi_heap_visit_blocks(r->m_heap, true, request_debug_poison, nullptr);
+    } else {
+        mi_heap_destroy(r->m_heap);
+    }
     delete r;
     g_num_destroyed_requests++;
 }
@@ -1007,10 +1073,40 @@ extern "C" LEAN_EXPORT void lean_request_pool_put(void * c, void (*free_fn)(void
     r->m_pool.push_back(c);
 }
 
+/* Frees the C++ resource `p` with `fn` when the current request ends, unless
+   `lean_request_cancel_on_end` is called first. Returns false if there is no request. */
+extern "C" LEAN_EXPORT bool lean_request_on_end(void * p, void (*fn)(void *)) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    if (!r) return false;
+    std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+    r->m_on_end[p] = fn;
+    return true;
+}
+
+extern "C" LEAN_EXPORT void lean_request_cancel_on_end(void * p) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    if (!r) return;
+    std::lock_guard<std::mutex> lock(r->m_pool_mutex);
+    r->m_on_end.erase(p);
+}
+
 /* requestBegin : BaseIO Unit -- the calling thread starts a request */
 extern "C" LEAN_EXPORT obj_res lean_request_begin() {
     lean_request * r = new lean_request();
-    r->m_heap = mi_heap_new();
+    static bool debug = getenv("LEAN_REQUEST_HEAP_DEBUG") != nullptr;
+    if (debug) {
+        static std::once_flag once;
+        std::call_once(once, []() {
+            struct sigaction sa;
+            memset(&sa, 0, sizeof(sa));
+            sa.sa_sigaction = request_debug_segv;
+            sa.sa_flags = SA_SIGINFO;
+            sigaction(SIGSEGV, &sa, nullptr);
+        });
+        r->m_debug = true;
+    }
+    if (!r->m_heap)
+        r->m_heap = mi_heap_new();
     g_num_requests++;
     request_enter(r);
     return box(0);
@@ -1082,7 +1178,8 @@ static lean_task_imp * alloc_task_imp(obj_arg c, unsigned prio, bool keep_alive)
     imp->m_canceled    = false;
     imp->m_keep_alive  = keep_alive;
     imp->m_deleted     = false;
-    imp->m_request     = g_request;
+    // a task created while the request is suspended still belongs to it
+    imp->m_request     = g_request ? g_request : g_suspended_request;
     return imp;
 }
 
@@ -1222,9 +1319,12 @@ class task_manager {
                 lean_task_object * t = dequeue();
                 m_idle_std_workers--;
                 lean_request * r = static_cast<lean_request *>(t->m_imp.load(std::memory_order_relaxed)->m_request);
-                lean_request * prev = request_enter(r);
+                request_enter(r);
                 run_task(lock, t);
-                request_enter(prev);
+                // An idle worker works for no request, whatever the task left behind, e.g. when a
+                // C++ exception skipped the end of a suspension.
+                g_suspended_request = nullptr;
+                request_enter(nullptr);
                 if (r) {
                     // may destroy the heap; this thread holds no object of the request any more
                     lock.unlock();
@@ -1247,6 +1347,7 @@ class task_manager {
             lean_request * r = static_cast<lean_request *>(t->m_imp.load(std::memory_order_relaxed)->m_request);
             request_enter(r);
             run_task(lock, t);
+            g_suspended_request = nullptr;
             request_enter(nullptr);
             // The thread finalizers can free Lean objects. They must finish before `~task_manager`
             // stops waiting for this worker, which can be right before the process exits.
@@ -3006,9 +3107,10 @@ extern "C" LEAN_EXPORT lean_object* lean_obj_once_cold(lean_object** loc, lean_o
     lock_simple_atomic(tok->lock);
     if (tok->state.load() != 1) {
         // PROTOTYPE (request heaps): the constant outlives the request that first uses it
-        size_t token = lean_request_suspend();
-        *loc = init();
-        lean_request_resume(token);
+        {
+            request_suspension suspension(true);
+            *loc = init();
+        }
         lean_mark_persistent(*loc);
         tok->state.store(1);
     }

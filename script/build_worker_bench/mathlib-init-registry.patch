@@ -1,0 +1,228 @@
+diff --git a/mathlib4/Mathlib/Tactic/Algebra/Basic.lean b/mathlib4/Mathlib/Tactic/Algebra/Basic.lean
+index cda27c4d..4ce8bdcf 100644
+--- a/mathlib4/Mathlib/Tactic/Algebra/Basic.lean
++++ b/mathlib4/Mathlib/Tactic/Algebra/Basic.lean
+@@ -413,7 +413,7 @@ where
+       let ⟨a, va, pa⟩ ← Common.eval rcℕ (ringCompute sAlg cR cA) cA.toCache e₁
+       let ⟨b, vb, pb⟩ ← Common.eval rcℕ (ringCompute sAlg cR cA) cA.toCache e₂
+       unless va.eq rcℕ (ringCompute sAlg cR cA) vb do
+-        let g ← mkFreshExprMVar (← (← Ring.ringCleanupRef.get) q($a = $b))
++        let g ← mkFreshExprMVar (← Ring.ringCleanup q($a = $b))
+         throwError "algebra failed, algebra expressions not equal\n{g.mvarId!}"
+       have : $a =Q $b := ⟨⟩
+       return q($pb ▸ $pa)
+diff --git a/mathlib4/Mathlib/Tactic/CategoryTheory/Reassoc.lean b/mathlib4/Mathlib/Tactic/CategoryTheory/Reassoc.lean
+index 6523c3e0..de47fd2f 100644
+--- a/mathlib4/Mathlib/Tactic/CategoryTheory/Reassoc.lean
++++ b/mathlib4/Mathlib/Tactic/CategoryTheory/Reassoc.lean
+@@ -100,8 +100,8 @@ with additional handlers. Handlers take a proof of the equation.
+ The default handler is `reassocExprHom` for morphism reassociation.
+ This will be extended in `Tactic.CategoryTheory.IsoReassoc` for isomorphism reassociation.
+ -/
+-private initialize reassocImplRef : IO.Ref (Array (Expr → MetaM (Expr × Array MVarId))) ←
+-  IO.mkRef #[reassocExprHom]
++private initialize reassocImplRef : InitRegistry (Expr → MetaM (Expr × Array MVarId)) ←
++  InitRegistry.new
+ 
+ /--
+ Registers a handler for `reassocExpr`. The handler takes a proof of an equation
+@@ -109,8 +109,8 @@ and returns a proof of the reassociation lemma.
+ Handlers are considered in order of registration.
+ They are applied directly to the equation in the body of the forall.
+ -/
+-def registerReassocExpr (f : Expr → MetaM (Expr × Array MVarId)) : BaseIO Unit := do
+-  reassocImplRef.modify (·.push f)
++def registerReassocExpr (f : Expr → MetaM (Expr × Array MVarId)) : IO Unit := do
++  reassocImplRef.add f
+ 
+ /--
+ Reassociates the morphisms in the type of `pf` using the registered handlers,
+@@ -121,7 +121,7 @@ Returns the proof of the lemma along with instance metavariables that need synth
+ def reassocExpr (pf : Expr) : MetaM (Expr × Array MVarId) := do
+   forallTelescopeReducing (← inferType pf) fun xs _ => do
+     let pf := mkAppN pf xs
+-    let handlers ← reassocImplRef.get
++    let handlers := #[reassocExprHom] ++ (← reassocImplRef.get (← getEnv))
+     let (pf, insts) ← handlers.firstM (fun h => h pf) <|> do
+       throwError "`reassoc` can only be used on terms about equality of (iso)morphisms"
+     return (← mkLambdaFVars xs pf, insts)
+diff --git a/mathlib4/Mathlib/Tactic/Linarith/NNRealPreprocessor.lean b/mathlib4/Mathlib/Tactic/Linarith/NNRealPreprocessor.lean
+index c8d82a7e..e872b291 100644
+--- a/mathlib4/Mathlib/Tactic/Linarith/NNRealPreprocessor.lean
++++ b/mathlib4/Mathlib/Tactic/Linarith/NNRealPreprocessor.lean
+@@ -60,7 +60,7 @@ def mkToRealNonnegProof? (e : Expr) : MetaM (Option Expr) :=
+     return none
+ 
+ -- Nonnegativity facts are tagged with every hypothesis their coercion occurs in, as in `natToInt`.
+-initialize nnrealToRealTransform.set fun l => do
++initialize nnrealToRealTransform.add fun l => do
+   let l : List TaggedProof ← l.mapM fun ⟨e, o⟩ => do
+     let t ← whnfR (← instantiateMVars (← inferType e))
+     if ← isNNRealProp t then return ⟨(← Rify.rifyProof e t).1, o⟩ else return ⟨e, o⟩
+diff --git a/mathlib4/Mathlib/Tactic/Linarith/Preprocessing.lean b/mathlib4/Mathlib/Tactic/Linarith/Preprocessing.lean
+index 1b9b0dc6..08e39047 100644
+--- a/mathlib4/Mathlib/Tactic/Linarith/Preprocessing.lean
++++ b/mathlib4/Mathlib/Tactic/Linarith/Preprocessing.lean
+@@ -370,8 +370,8 @@ def removeNe : GlobalBranchingPreprocessor where
+ end removeNe
+ 
+ /-- Definition overridden in `Mathlib.Tactic.Linarith.NNRealPreprocessor`. -/
+-initialize nnrealToRealTransform : IO.Ref (List TaggedProof → MetaM (List TaggedProof)) ←
+-  IO.mkRef pure
++initialize nnrealToRealTransform : InitRegistry (List TaggedProof → MetaM (List TaggedProof)) ←
++  InitRegistry.new
+ 
+ /--
+ If `h` is an equality or inequality between NNReals, `nnrealToReal` lifts this inequality to the
+@@ -380,7 +380,10 @@ nonnegativity facts many times, it is a global preprocessor. This preprocessor d
+ `Mathlib.Tactic.Linarith.NNRealPreprocessor` is imported. -/
+ def nnrealToReal : GlobalPreprocessor where
+   description := "move nnreals to reals"
+-  transform l := do (← nnrealToRealTransform.get) l
++  transform l := do
++    match (← nnrealToRealTransform.get (← getEnv)).back? with
++    | some f => f l
++    | none => pure l
+ 
+ /--
+ The default list of preprocessors, in the order they should typically run.
+diff --git a/mathlib4/Mathlib/Tactic/Linter/Header.lean b/mathlib4/Mathlib/Tactic/Linter/Header.lean
+index 7972e28c..d6705716 100644
+--- a/mathlib4/Mathlib/Tactic/Linter/Header.lean
++++ b/mathlib4/Mathlib/Tactic/Linter/Header.lean
+@@ -220,7 +220,7 @@ def isInLibraryRoot (rootPath : System.FilePath) (modName : Name) : IO Bool := d
+ * `some false` if the `header` linter has already discovered that the current file
+   is _not_ imported in the library root file.
+ -/
+-initialize inLibraryRootMutex : Std.Mutex (Option Bool) ← Std.Mutex.new none
++initialize inLibraryRootMutex : Std.Mutex (Option (Name × Bool)) ← Std.Mutex.new none
+ 
+ /--
+ The "header" style linter checks that a file starts with
+@@ -395,15 +395,16 @@ def headerLinter (stx : Syntax) : CommandElabM Unit := do
+         {.hint' m!"Type `m(odule docstring) + [tab]` to insert a template via snippet."}"
+   let some rootPath := modPathToRootPath (← getFileName) mainModule | return
+   let inLibraryRoot? ← inLibraryRootMutex.atomically do
+-    match ← get with
+-    | some d => return d
+-    | none =>
+-      let val ← isInLibraryRoot rootPath mainModule
+-      -- We cache the answer to avoid recomputing it on every command. The fill runs under the mutex
+-      -- so that concurrent (async) linter runs don't all miss the cache and each redundantly parse
+-      -- the library root file; `mainModule` is fixed for the duration of the elaboration.
+-      set (some val)
+-      return val
++    if let some (mod, d) := (← get) then
++      if mod == mainModule then
++        return d
++    let val ← isInLibraryRoot rootPath mainModule
++    -- We cache the answer to avoid recomputing it on every command. The fill runs under the mutex
++    -- so that concurrent (async) linter runs don't all miss the cache and each redundantly parse
++    -- the library root file. The cache is keyed by the module, as one process may elaborate
++    -- several files.
++    set (some (mainModule, val))
++    return val
+   -- The linter skips files not imported in their library root (e.g. `Mathlib.lean`), to avoid
+   -- linting "scratch files". It is however active in the test files for the linter itself.
+   unless inLibraryRoot? || headerTestFiles.contains mainModule do return
+diff --git a/mathlib4/Mathlib/Tactic/Ring/Basic.lean b/mathlib4/Mathlib/Tactic/Ring/Basic.lean
+index e22cd327..f22c938a 100644
+--- a/mathlib4/Mathlib/Tactic/Ring/Basic.lean
++++ b/mathlib4/Mathlib/Tactic/Ring/Basic.lean
+@@ -548,7 +548,13 @@ This is a routine which is used to clean up the unsolved subgoal
+ of a failed `ring1` application. It is overridden in `Mathlib/Tactic/Ring/RingNF.lean`
+ to apply the `ring_nf` simp set to the goal.
+ -/
+-initialize ringCleanupRef : IO.Ref (Expr → MetaM Expr) ← IO.mkRef pure
++initialize ringCleanupRef : InitRegistry (Expr → MetaM Expr) ← InitRegistry.new
++
++/-- Applies the cleanup routine that was registered last by an imported module, if any. -/
++def ringCleanup (e : Expr) : MetaM Expr := do
++  match (← ringCleanupRef.get (← getEnv)).back? with
++  | some f => f e
++  | none => pure e
+ 
+ /-- Frontend of `ring1`: attempt to close a goal `g`, assuming it is an equation of semirings. -/
+ def proveEq (g : MVarId) : AtomM Unit := do
+@@ -586,7 +592,7 @@ where
+       let ⟨a, va, pa⟩ ← Common.eval rcℕ (ringCompute c) c e₁
+       let ⟨b, vb, pb⟩ ← Common.eval rcℕ (ringCompute c) c e₂
+       unless va.eq rcℕ (ringCompute c) vb do
+-        let g ← mkFreshExprMVar (← (← ringCleanupRef.get) q($a = $b))
++        let g ← mkFreshExprMVar (← ringCleanup q($a = $b))
+         throwError "ring failed, ring expressions not equal\n{g.mvarId!}"
+       have : $a =Q $b := ⟨⟩
+       return q(of_eq $pa $pb)
+diff --git a/mathlib4/Mathlib/Tactic/Ring/Compare.lean b/mathlib4/Mathlib/Tactic/Ring/Compare.lean
+index d046f26d..1fcf2993 100644
+--- a/mathlib4/Mathlib/Tactic/Ring/Compare.lean
++++ b/mathlib4/Mathlib/Tactic/Ring/Compare.lean
+@@ -228,7 +228,7 @@ def proveLE (g : MVarId) : MetaM Unit := do
+   match ← evalLE ics ipo sα va vb with
+   | .ok p => g.assign q(le_congr $pa $p $pb)
+   | .error e =>
+-    let g' ← mkFreshExprMVar (← (← ringCleanupRef.get) q($a ≤ $b))
++    let g' ← mkFreshExprMVar (← ringCleanup q($a ≤ $b))
+     match e with
+     | notComparable =>
+       throwError "ring failed, ring expressions not equal up to an additive constant\n{g'.mvarId!}"
+@@ -256,7 +256,7 @@ def proveLT (g : MVarId) : MetaM Unit := do
+   match ← evalLT ics ipo sα va vb with
+   | .ok p => g.assign q(lt_congr $pa $p $pb)
+   | .error e =>
+-    let g' ← mkFreshExprMVar (← (← ringCleanupRef.get) q($a < $b))
++    let g' ← mkFreshExprMVar (← ringCleanup q($a < $b))
+     match e with
+     | notComparable =>
+       throwError "ring failed, ring expressions not equal up to an additive constant\n{g'.mvarId!}"
+diff --git a/mathlib4/Mathlib/Tactic/Ring/RingNF.lean b/mathlib4/Mathlib/Tactic/Ring/RingNF.lean
+index 037e34c2..e8960e3a 100644
+--- a/mathlib4/Mathlib/Tactic/Ring/RingNF.lean
++++ b/mathlib4/Mathlib/Tactic/Ring/RingNF.lean
+@@ -117,7 +117,7 @@ def cleanup (cfg : RingNF.Config) (r : Simp.Result) : MetaM Simp.Result := do
+       r.mkEqTrans (← Simp.main r.expr ctx (methods := Lean.Meta.Simp.mkDefaultMethodsCore {})).1
+ 
+ /-- Overrides the default error message in `ring1` to use a prettified version of the goal. -/
+-initialize ringCleanupRef.set fun e => do
++initialize ringCleanupRef.add fun e => do
+   return (← cleanup {} { expr := e }).expr
+ 
+ open Elab.Tactic Parser.Tactic
+diff --git a/mathlib4/Mathlib/Tactic/Translate/Attributes.lean b/mathlib4/Mathlib/Tactic/Translate/Attributes.lean
+index 32fe242d..6a2e8e9d 100644
+--- a/mathlib4/Mathlib/Tactic/Translate/Attributes.lean
++++ b/mathlib4/Mathlib/Tactic/Translate/Attributes.lean
+@@ -21,14 +21,15 @@ namespace Mathlib.Tactic
+ open Lean
+ 
+ /-- Attributes that generate new declarations when applied. -/
+-initialize generatingAttrs : IO.Ref (NameMap (Name → Syntax → AttributeKind → AttrM (Array Name))) ←
+-  IO.mkRef {}
++initialize generatingAttrs :
++    InitRegistry (Name × (Name → Syntax → AttributeKind → AttrM (Array Name))) ←
++  InitRegistry.new
+ 
+ /-- For an attribute that generates new declarations,
+ register the implementation that returns the generated declarations.
+ This will be used by translation attributes for translating between generated declarations. -/
+ def registerGeneratingAttr (attr : Name)
+-    (impl : Name → Syntax → AttributeKind → AttrM (Array Name)) : BaseIO Unit :=
+-  generatingAttrs.modify (·.insert attr impl)
++    (impl : Name → Syntax → AttributeKind → AttrM (Array Name)) : IO Unit :=
++  generatingAttrs.add (attr, impl)
+ 
+ end Mathlib.Tactic
+diff --git a/mathlib4/Mathlib/Tactic/Translate/Core.lean b/mathlib4/Mathlib/Tactic/Translate/Core.lean
+index c071a3a9..73fa2dcb 100644
+--- a/mathlib4/Mathlib/Tactic/Translate/Core.lean
++++ b/mathlib4/Mathlib/Tactic/Translate/Core.lean
+@@ -990,7 +990,8 @@ partial def applyAttributes (t : TranslateData) (cfg : Config) (src tgt : Name)
+       | .afterTypeChecking => attrs₂ := attrs₂.push attr
+       | .afterCompilation => attrs₃ := attrs₃.push attr
+   for attr in attrs₁ ++ attrs₂ ++ attrs₃ do
+-    if let some impl := (← generatingAttrs.get).find? attr.name then
++    if let some (_, impl) :=
++        (← generatingAttrs.get (← getEnv)).findRev? (·.1 == attr.name) then
+       withRef attr.stx do withLogging do
+         translateLemmas t allDecls "simps lemmas" cfg
+           (impl · attr.stx attr.kind)

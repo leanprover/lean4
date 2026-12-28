@@ -129,7 +129,12 @@ void grow(cache & c, table * t) {
     c.m_table.store(nt);
 }
 
+extern "C" bool lean_request_on_end(void * p, void (*fn)(void *));
+extern "C" void lean_request_cancel_on_end(void * p);
+
 void cache_finalize(void * p) {
+    // PROTOTYPE (request heaps): if the owner is freed before its request ends
+    lean_request_cancel_on_end(p);
     cache * c = static_cast<cache *>(p);
     // no concurrent readers remain, as they would hold a reference to the owning `ImportedConsts`
     entry * e = c->m_entries.load();
@@ -296,6 +301,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_cache_new() {
     size_t num_slots = view_initial_num_slots;
     table * t = new table{num_slots, new std::atomic<entry *>[num_slots](), {0}, {false}, nullptr};
     cache * c = new cache{{t}, {nullptr}};
+    // PROTOTYPE (request heaps): the owner is never finalized if it dies with a request heap
+    lean_request_on_end(c, cache_finalize);
     return lean_alloc_external(get_cache_class(), c);
 }
 }

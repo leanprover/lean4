@@ -241,7 +241,10 @@ extern "C" object * lean_request_copy_out(object * a);
 /* Copies `n` into the main heap if this thread works for a request. */
 static name to_main_heap(name const & n) {
     if (!lean_request_current() || n.is_anonymous()) return n;
-    size_t token = lean_request_suspend();
+    struct suspension {
+        size_t m_token = lean_request_suspend();
+        ~suspension() { lean_request_resume(m_token); }
+    } guard;
     std::vector<name> parts;
     for (name it = n; !it.is_anonymous(); it = it.get_prefix()) parts.push_back(it);
     name r;
@@ -250,7 +253,6 @@ static name to_main_heap(name const & n) {
         if (p.is_string()) r = name(r, string_ref(std::string(p.get_string().data())));
         else r = name(r, p.get_numeral());
     }
-    lean_request_resume(token);
     return r;
 }
 

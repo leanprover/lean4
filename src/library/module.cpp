@@ -719,12 +719,17 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
         return lean_io_result_mk_ok(it->second);
     }
     // The region handle and the result pair outlive the request that reads the file first.
-    size_t token = lean_request_suspend();
-    // the handle keeps the file name
-    object * oname = lean_mk_string(fn.c_str());
-    object * r = compacted_region_read_core(oname, odep_regions);
-    lean_dec(oname);
-    lean_request_resume(token);
+    object * r;
+    {
+        struct suspension {
+            size_t m_token = lean_request_suspend();
+            ~suspension() { lean_request_resume(m_token); }
+        } guard;
+        // the handle keeps the file name
+        object * oname = lean_mk_string(fn.c_str());
+        r = compacted_region_read_core(oname, odep_regions);
+        lean_dec(oname);
+    }
     if (io_result_is_ok(r)) {
         g_region_cache_misses.fetch_add(1, std::memory_order_relaxed);
         object * v = io_result_get_value(r);

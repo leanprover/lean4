@@ -1924,10 +1924,15 @@ static object * request_write_barrier(b_obj_arg ref, obj_arg a) {
     if (lean_is_scalar(a) || !lean_request_current() || lean_request_owns(ref) ||
         (!lean_is_st(a) && !lean_request_owns(a)))
         return a;
-    size_t token = lean_request_suspend();
     char const * err = nullptr;
-    object * r = deep_copy_core(a, true, &err);
-    lean_request_resume(token);
+    object * r;
+    {
+        struct suspension {
+            size_t m_token = lean_request_suspend();
+            ~suspension() { lean_request_resume(m_token); }
+        } guard;
+        r = deep_copy_core(a, true, &err);
+    }
     if (!r) {
         // cannot be copied (a task, a reference, ...); the value escapes
         if (g_request_escapes++ < 12)

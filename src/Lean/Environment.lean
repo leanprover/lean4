@@ -2205,6 +2205,36 @@ def Environment.scopeRegistered (env : Environment) (xs : Array (Option Name × 
   let keyed := keyed.qsort fun (k₁, i₁, _) (k₂, i₂, _) => k₁ < k₂ || (k₁ == k₂ && i₁ < i₂)
   keyed.map (·.2.2)
 
+/--
+PROTOTYPE (shared build process). A list of values that `initialize` declarations register and
+that code looks up later, such as hooks and handlers. An environment sees the values of the modules
+it imports, in import order, like a process that imports only these modules. In a shared process,
+a plain `IO.Ref` would also show the values of modules other elaborations import.
+
+Create one with `initialize hooks : InitRegistry α ← InitRegistry.new`.
+-/
+structure InitRegistry (α : Type) where
+  private ref : IO.Ref (Array (Option Name × α))
+  deriving Nonempty
+
+/-- Creates an empty registry. -/
+def InitRegistry.new {α : Type} : BaseIO (InitRegistry α) :=
+  return { ref := ← IO.mkRef #[] }
+
+/-- Registers `a`. Must be called by an `initialize` declaration. -/
+def InitRegistry.add {α : Type} (r : InitRegistry α) (a : α) : IO Unit := do
+  unless (← initializing) do
+    throw (IO.userError "values can only be added to an `InitRegistry` during initialization")
+  r.ref.modify (·.push ((← getInitializingModule?), a))
+
+/-- Returns the values registered by builtin code and by the modules `env` imports. -/
+def InitRegistry.get {α : Type} (r : InitRegistry α) (env : Environment) : BaseIO (Array α) := do
+  let xs ← r.ref.get
+  if (← isSharedProcess) then
+    return env.scopeRegistered xs
+  else
+    return xs.map (·.2)
+
 unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ) := do
   checkPersistentEnvExtensionName descr.name
   let replay? := descr.replay?.map fun replay =>

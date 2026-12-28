@@ -17,6 +17,9 @@ inductive Node where
 @[noinline] def twice (p : Array Nat × Array Nat) (i : Nat) :=
   if i < p.2.size then (p.2, p.2.modify i (· + 2)) else p
 
+@[noinline] def change (p : Nat × Array Nat) (i : Nat) :=
+  if i < p.2.size then (p.1, p.2.modify i (· + p.1)) else p
+
 public def main : IO Unit := do
   for i in [:128] do
     let a := #[i, 2^64+i]
@@ -30,3 +33,7 @@ public def main : IO Unit := do
     let p := (a,a)
     unless twice p j == (a, a.modify j (· + 2)) && p.1 == p.2 do
       throw <| IO.userError "incorrect field transfer"
+    for n in [i, 2^100 + i] do
+      let original := (n, a)
+      unless change original j == (n, a.modify j (· + n)) && original == (n, a) do
+        throw <| IO.userError "lost tagged field"

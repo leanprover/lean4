@@ -26,5 +26,7 @@ run_meta do
     throwError "expected a reset and array exchange"
   if c.contains "lean_dec(v_unused_" then
     throwError "dropped the array field instead of transferring it"
-  unless c.contains "lean_inc(v_es_" || c.contains "lean_inc_ref(v_es_" do
+  unless c.contains "lean_inc_ref(v_es_" do
     throwError "missing increment for the shared case"
+  unless c.contains "lean_dec_ref(v_x_" do
+    throwError "tested a reset target for a scalar"

@@ -992,3 +992,71 @@ The lookup can borrow the declaration name through local overrides, module resol
 ### Interpreter warmup
 
 Decoding on invocation two instead of five raised the 96-module counts to 458,516,520,587 and 458,403,013,706 on a control at 457,876,134,358 and 457,489,243,839. Waiting until invocation 32 also regressed to 458,771,321,823 and 458,740,145,566. Both passed all 95 selected tests. On a separate control (458,180,454,808 and 458,094,867,565), waiting until invocation 12 reduced the counts to 457,687,459,170 and 457,691,034,613. It passed 96 tests but the 384-module result rose from 1,667,858,285,669 to 1,668,370,256,936. I kept the threshold at five.
+
+### Combined build at `8c55aa5b34`
+
+The stage 1 build completed. A combined test filter exceeded the regular expression limit of CTest, so I split it into two groups and checked that both actually ran. The groups passed all 744 and 425 tests respectively, with some overlap.
+
+### Small expression cache · `8aa2f69075`
+
+A traversal checks up to eight keys before creating a hash table. Keep those expression pointers contiguous and, on AVX-512 targets, compare them all in a single instruction. For matching pointers, check each candidate's binder offset. The same expression at two depths can have different answers. This does not use a hash or compare uninitialized memory.
+
+The native experiment used the same ordinary stage 2 build as the application metadata experiment, with native CPU instructions enabled for C++. The initial vector implementation took 462,908,347,072 and 463,050,523,194 user instructions on 96 files. Two different samples of 384 files saved instructions.
+
+| Seed | Control | Vector lookup | Reduction |
+| --- | ---: | ---: | ---: |
+| 40 | 1,689,647,082,584 | 1,688,764,042,260 | 0.052% |
+| 41 | 1,634,846,261,709 | 1,633,313,024,733 | 0.094% |
+
+All C and IDE outputs matched in both samples. With the final feature guard, the native build used 463,329,731,832 and 462,986,616,903 versus 463,694,676,309 and 463,604,459,638. The scalar path on a separate ordinary stage 2 build used 458,012,757,467 and 457,748,775,025 versus 458,180,454,808 and 458,094,867,565. The scalar 384-module result was essentially unchanged at 1,667,954,062,318 versus 1,667,858,285,669 (+0.006%). Both variants passed all 132 tests.
+
+### Other measurements
+
+* Growing the first expression hash table from 128 to 512 slots and increasing the early growth factor from four to eight gave 463,648,151,179 and 463,517,547,439 on the native control above. This small difference did not warrant the extra memory. All 132 selected tests passed.
+* Raising the link-time optimization level to three on the remapped `8ea4144d29` build gave 417,520,798,422 and 417,665,934,772. I kept the default.
+* In duplicate checking, allocating four times as many one-byte buckets before sorting gave 457,615,565,604 and 457,654,184,161 on the ordinary release at `25999eb89c`. The 384-module samples went from 1,669,513,616,725 to 1,668,446,945,559 and from 1,612,973,776,914 to 1,612,917,188,771. The second saving was only 0.004%. All 128 tests passed, including the duplicate checks and verification. I left the bucket size unchanged.
+* Borrowing the core context in the opaque entry point for definitional equality gave 457,988,030,596 and 457,736,276,913. Of 172 tests, the new signature check caught a remaining owned argument in the recursive implementation. The compiler protects tail calls that pass a modified context. Even an explicit borrow annotation on that argument did not remove the increment in the wrapper. I discarded the change.
+
+### Clean ordinary stage 2 build at `8c55aa5b34`
+
+The new stage 1 compiler built Lean again. The two 96-module counts were 453,201,792,875 and 453,334,368,798. The 384-module control for the next trials was 1,650,485,446,325.
+
+| Clean build | User instructions | Including kernel |
+| --- | ---: | ---: |
+| Ordinary stage 2 at `25999eb89c` | 39,599,816,439,477 | 52,223,731,527,817 |
+| Ordinary stage 2 at `8c55aa5b34` | 39,161,704,920,552 | 49,812,882,756,193 |
+
+The ordinary compiler saved 438,111,518,925 user instructions (1.11%). The detached checkout started with zero `.olean` files. Lake completed 18,477 jobs, including all 8,797 Mathlib modules exactly once and 430 dependency modules. No warnings, errors or toolchain mismatches occurred. The IDE hashes agreed for all Mathlib modules. There were 287 changes in C. Ignoring the first 80 bytes containing build identification, 42 IR files changed and all IR signatures agreed.
+
+### Dispatch through labels · `a087ba3718`
+
+On GCC and Clang the interpreter dispatches decoded instructions through a table of labels. The portable switch and the table use the same list of opcodes and the same instruction bodies. Both passed 99 tests, including a build forcing the switch. The initial experiment missed the stack refresh optimization. It improved the 384-module result from 1,666,967,009,010 to 1,657,558,546,523 on that earlier control. I retested with the refresh optimization included.
+
+| Dispatch | 96 modules, first | 96 modules, second | 384 modules |
+| --- | ---: | ---: | ---: |
+| Switch | 455,793,407,264 | 456,029,854,917 | 1,659,391,162,734 |
+| Labels | 454,375,860,111 | 454,405,002,272 | 1,654,049,953,972 |
+
+The larger sample saved 0.322% with matching generated C and IDE files. A separate run with the portable switch forced used 455,678,565,651.
+
+### Expression replacement · `90a16a4d4c`
+
+Of 72,493 constructor allocations sampled, 9,453 were expression applications, many in substitution or abstraction. The recursive replacement worker now returns an owned pointer in a register. The caller wraps it again for automatic cleanup. On a matched build with an unrelated module state inlining trial, the two counts went from 457,876,134,358 and 457,489,243,839 to 456,699,946,334 and 456,656,290,549. The 384-module result fell from 1,666,887,965,028 to 1,665,728,802,187 (0.070%). All 133 tests passed and all C and IDE files matched.
+
+I separately tried this in the level replacement visitors. The results of 457,757,429,314 and 457,962,934,573 were slightly better than the control of 458,180,454,808 and 458,094,867,565. However the 384-module count rose from 1,667,858,285,669 to 1,668,425,952,990. I discarded the change. All 133 selected tests passed.
+
+### Slow reference counts on x86 · `9c41409c9f`
+
+A relaxed load followed by an unsigned comparison on the cold path can be one memory instruction. GNU assembly flag outputs express that comparison without hand-written branch targets. The portable and thread sanitizer paths retain the atomic reads. The sticky-count test now covers both comparisons at the boundaries and across positive, negative and zero counts. The assembly probes compiled with Clang and GCC in C and C++, with Intel and AT&T syntax. All 58 selected tests passed.
+
+Against ordinary `25999eb89c`, this used 454,406,974,202 and 454,319,010,970 user instructions on 96 files. On 384 it went from 1,669,513,616,725 to 1,655,627,493,992 (−0.832%). All generated C and IDE files matched.
+
+### Decoded reference count updates · `332bffbbc7`
+
+Splitting the single-update case out of counted increments and decrements used 453,819,761,528 and 453,750,060,314 on 96 files against the label dispatch above. The larger sample went from 1,654,049,953,972 to 1,650,781,286,362 (−0.198%). All 384 pairs of C and IDE files matched and 100 tests passed. A decrement still refreshes the stack base because finalizers can reenter the interpreter.
+
+### Looking up asynchronous declarations
+
+Inlining `Environment.findAsync?` and the conversions in `AsyncConstantInfo` eliminated 155 references to that lookup but added 171 references to `lean_task_pure`. In the C for a type lookup, the imported branch produces a completed task and a join point immediately extracts its payload. The existing constant folder sees the pair only in a single block. A proposed regression test caught this, while the other 214 tests passed.
+
+Seven modules crashed when using old dependencies for the replay. A debugger stopped in `Environment.header` through an interpreted call in `Mathlib.CategoryTheory.CommSq`. A fresh build of that module and `Mathlib.Algebra.Group.Subgroup.Order` completed all 1,540 jobs. I excluded the replay from performance comparisons. This provides a reason to test with fresh dependencies whenever an inlining change affects generated code in imports.

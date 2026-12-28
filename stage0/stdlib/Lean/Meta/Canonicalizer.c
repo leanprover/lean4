@@ -49,7 +49,7 @@ lean_object* l_Lean_Meta_getFunInfo(lean_object*, lean_object*, lean_object*, le
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
 uint64_t l_Lean_Expr_hash(lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
@@ -771,7 +771,7 @@ v___x_250_ = lean_st_ref_get(v___y_246_);
 v_mctx_251_ = lean_ctor_get(v___x_250_, 0);
 lean_inc_ref(v_mctx_251_);
 lean_dec(v___x_250_);
-v___x_252_ = l_Lean_instantiateMVarsCore(v_mctx_251_, v_e_245_);
+v___x_252_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_245_, v_mctx_251_);
 v_fst_253_ = lean_ctor_get(v___x_252_, 0);
 lean_inc(v_fst_253_);
 v_snd_254_ = lean_ctor_get(v___x_252_, 1);

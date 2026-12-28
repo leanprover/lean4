@@ -160,7 +160,7 @@ lean_object* l_Lean_mkApp3(lean_object*, lean_object*, lean_object*, lean_object
 lean_object* l_Lean_MVarId_applyN(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_MVarId_refl(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 uint8_t l_Lean_Exception_isInterrupt(lean_object*);
 uint8_t l_Lean_Exception_isRuntime(lean_object*);
 lean_object* l_Lean_Meta_mkEqRefl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -7705,7 +7705,7 @@ v___x_2444_ = lean_st_ref_get(v___y_2440_);
 v_mctx_2445_ = lean_ctor_get(v___x_2444_, 0);
 lean_inc_ref(v_mctx_2445_);
 lean_dec(v___x_2444_);
-v___x_2446_ = l_Lean_instantiateMVarsCore(v_mctx_2445_, v_e_2439_);
+v___x_2446_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2439_, v_mctx_2445_);
 v_fst_2447_ = lean_ctor_get(v___x_2446_, 0);
 lean_inc(v_fst_2447_);
 v_snd_2448_ = lean_ctor_get(v___x_2446_, 1);

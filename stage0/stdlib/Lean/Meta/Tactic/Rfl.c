@@ -116,7 +116,7 @@ lean_object* l_Lean_MVarId_checkNotAssigned(lean_object*, lean_object*, lean_obj
 lean_object* l_Lean_MVarId_getType_x27(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_MessageData_hint_x27(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isAppOfArity(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_MVarId_setType___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_inlineExpr(lean_object*, lean_object*);
@@ -5525,7 +5525,7 @@ v___x_1873_ = lean_st_ref_get(v___y_1869_);
 v_mctx_1874_ = lean_ctor_get(v___x_1873_, 0);
 lean_inc_ref(v_mctx_1874_);
 lean_dec(v___x_1873_);
-v___x_1875_ = l_Lean_instantiateMVarsCore(v_mctx_1874_, v_e_1868_);
+v___x_1875_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_1868_, v_mctx_1874_);
 v_fst_1876_ = lean_ctor_get(v___x_1875_, 0);
 lean_inc(v_fst_1876_);
 v_snd_1877_ = lean_ctor_get(v___x_1875_, 1);

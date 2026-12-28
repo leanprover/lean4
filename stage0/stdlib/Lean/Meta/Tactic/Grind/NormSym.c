@@ -55,7 +55,7 @@ lean_object* l_Lean_Meta_Sym_Simp_zetaDeltaAll___redArg(lean_object*, lean_objec
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* l_Lean_Meta_Grind_symNorm(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Grind_simpCore(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -12252,7 +12252,7 @@ v___x_2839_ = lean_st_ref_get(v___y_2835_);
 v_mctx_2840_ = lean_ctor_get(v___x_2839_, 0);
 lean_inc_ref(v_mctx_2840_);
 lean_dec(v___x_2839_);
-v___x_2841_ = l_Lean_instantiateMVarsCore(v_mctx_2840_, v_e_2834_);
+v___x_2841_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2834_, v_mctx_2840_);
 v_fst_2842_ = lean_ctor_get(v___x_2841_, 0);
 lean_inc(v_fst_2842_);
 v_snd_2843_ = lean_ctor_get(v___x_2841_, 1);

@@ -62,7 +62,7 @@ lean_object* l_Lean_Elab_ConfigEval_evalBoolItem(lean_object*, lean_object*, lea
 lean_object* l_Lean_Elab_Term_elabTermEnsuringType___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l___private_Lean_Elab_SyntheticMVars_0__Lean_Elab_Term_withSynthesizeImp(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 extern lean_object* l_Lean_Elab_unsupportedSyntaxExceptionId;
 extern lean_object* l_Lean_instInhabitedExpr;
 lean_object* l_Lean_Elab_ConfigEval_EvalExpr_withSimpleEvalExpr___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -2953,7 +2953,7 @@ v___x_921_ = lean_st_ref_get(v___y_917_);
 v_mctx_922_ = lean_ctor_get(v___x_921_, 0);
 lean_inc_ref(v_mctx_922_);
 lean_dec(v___x_921_);
-v___x_923_ = l_Lean_instantiateMVarsCore(v_mctx_922_, v_e_916_);
+v___x_923_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_916_, v_mctx_922_);
 v_fst_924_ = lean_ctor_get(v___x_923_, 0);
 lean_inc(v_fst_924_);
 v_snd_925_ = lean_ctor_get(v___x_923_, 1);

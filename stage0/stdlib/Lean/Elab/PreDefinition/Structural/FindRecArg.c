@@ -54,7 +54,7 @@ lean_object* l_Lean_Meta_forallMetaTelescope(lean_object*, uint8_t, lean_object*
 lean_object* l_Lean_Meta_isExprDefEqGuarded(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_array_uget(lean_object*, size_t);
 lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -7339,7 +7339,7 @@ v___x_2477_ = lean_st_ref_get(v___y_2473_);
 v_mctx_2478_ = lean_ctor_get(v___x_2477_, 0);
 lean_inc_ref(v_mctx_2478_);
 lean_dec(v___x_2477_);
-v___x_2479_ = l_Lean_instantiateMVarsCore(v_mctx_2478_, v_e_2472_);
+v___x_2479_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2472_, v_mctx_2478_);
 v_fst_2480_ = lean_ctor_get(v___x_2479_, 0);
 lean_inc(v_fst_2480_);
 v_snd_2481_ = lean_ctor_get(v___x_2479_, 1);

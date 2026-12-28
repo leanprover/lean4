@@ -82,7 +82,7 @@ lean_object* l_Lean_Meta_forallMetaBoundedTelescope(lean_object*, lean_object*, 
 lean_object* l_Lean_mkAppN(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_isExprDefEq(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_getMVars(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Term_logUnassignedUsingErrorInfos(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_mkFreshTypeMVar(uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -2177,7 +2177,7 @@ v___x_402_ = lean_st_ref_get(v___y_398_);
 v_mctx_403_ = lean_ctor_get(v___x_402_, 0);
 lean_inc_ref(v_mctx_403_);
 lean_dec(v___x_402_);
-v___x_404_ = l_Lean_instantiateMVarsCore(v_mctx_403_, v_e_397_);
+v___x_404_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_397_, v_mctx_403_);
 v_fst_405_ = lean_ctor_get(v___x_404_, 0);
 lean_inc(v_fst_405_);
 v_snd_406_ = lean_ctor_get(v___x_404_, 1);

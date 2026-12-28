@@ -184,7 +184,7 @@ lean_object* l_Lean_Elab_Tactic_VCGen_introsExcessArgs(lean_object*, lean_object
 lean_object* l_Lean_Elab_Tactic_VCGen_reduceTopAppliedPre_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
 lean_object* l_Lean_Elab_Tactic_VCGen_reduceOfPropAppliedPre_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_Simp_simpAppArgRange(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_Simp_mkCongr___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
@@ -23703,7 +23703,7 @@ v___x_7490_ = lean_st_ref_get(v___y_7486_);
 v_mctx_7491_ = lean_ctor_get(v___x_7490_, 0);
 lean_inc_ref(v_mctx_7491_);
 lean_dec(v___x_7490_);
-v___x_7492_ = l_Lean_instantiateMVarsCore(v_mctx_7491_, v_e_7485_);
+v___x_7492_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_7485_, v_mctx_7491_);
 v_fst_7493_ = lean_ctor_get(v___x_7492_, 0);
 lean_inc(v_fst_7493_);
 v_snd_7494_ = lean_ctor_get(v___x_7492_, 1);

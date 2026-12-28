@@ -79,7 +79,7 @@ lean_object* l___private_Lean_Expr_0__Lean_Expr_getAppArgsAux(lean_object*, lean
 lean_object* l___private_Lean_Meta_Basic_0__Lean_Meta_withMVarContextImp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_LocalDecl_type(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isAppOfArity(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
@@ -12505,7 +12505,7 @@ v___x_4072_ = lean_st_ref_get(v___y_4068_);
 v_mctx_4073_ = lean_ctor_get(v___x_4072_, 0);
 lean_inc_ref(v_mctx_4073_);
 lean_dec(v___x_4072_);
-v___x_4074_ = l_Lean_instantiateMVarsCore(v_mctx_4073_, v_e_4067_);
+v___x_4074_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_4067_, v_mctx_4073_);
 v_fst_4075_ = lean_ctor_get(v___x_4074_, 0);
 lean_inc(v_fst_4075_);
 v_snd_4076_ = lean_ctor_get(v___x_4074_, 1);

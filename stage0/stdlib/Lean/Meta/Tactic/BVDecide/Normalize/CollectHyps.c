@@ -633,7 +633,6 @@ v___x_152_ = 0;
 v___x_153_ = lean_st_ref_get(v_a_135_);
 lean_inc(v_a_148_);
 v___x_154_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_153_, v_a_148_, v___x_152_);
-lean_dec(v___x_153_);
 v___x_155_ = l_List_isEmpty___redArg(v___x_154_);
 if (v___x_155_ == 0)
 {
@@ -1072,7 +1071,6 @@ v___x_279_ = 0;
 v___x_280_ = lean_st_ref_get(v_a_277_);
 lean_inc_ref(v_default_275_);
 v___x_281_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_280_, v_default_275_, v___x_279_);
-lean_dec(v___x_280_);
 v___x_282_ = l_List_find_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_handleEqcWithConstType_spec__0___redArg(v_getConst_276_, v___x_281_);
 if (lean_obj_tag(v___x_282_) == 1)
 {
@@ -2220,7 +2218,6 @@ v___x_471_ = 0;
 v___x_472_ = lean_st_ref_get(v___y_449_);
 lean_inc_ref(v_root_411_);
 v___x_473_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_472_, v_root_411_, v___x_471_);
-lean_dec(v___x_472_);
 v___x_474_ = l_List_findM_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_analyzeClass_spec__0___redArg(v___x_473_, v___y_455_, v___y_456_, v___y_457_, v___y_458_);
 if (lean_ptr_tag(v___x_474_) == 0)
 {
@@ -2881,7 +2878,6 @@ v___x_847_ = 0;
 v___x_848_ = lean_st_ref_get(v___y_816_);
 lean_inc(v_a_837_);
 v___x_849_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_848_, v_a_837_, v___x_847_);
-lean_dec(v___x_848_);
 v___x_850_ = l_List_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_collectRelevantEqualities_spec__0___redArg(v_val_844_, v___y_846_, v___x_849_, v___x_836_, v___y_815_, v___y_816_, v___y_817_, v___y_818_, v___y_819_, v___y_820_, v___y_821_, v___y_822_, v___y_823_, v___y_824_, v___y_825_);
 lean_dec(v___x_849_);
 if (lean_ptr_tag(v___x_850_) == 0)
@@ -3155,7 +3151,6 @@ v___x_935_ = 0;
 v___x_936_ = lean_st_ref_get(v___y_906_);
 lean_inc(v_a_925_);
 v___x_937_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_936_, v_a_925_, v___x_935_);
-lean_dec(v___x_936_);
 v___x_938_ = l_List_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_collectRelevantEqualities_spec__0___redArg(v_val_932_, v___y_934_, v___x_937_, v___x_919_, v___y_905_, v___y_906_, v___y_907_, v___y_908_, v___y_909_, v___y_910_, v___y_911_, v___y_912_, v___y_913_, v___y_914_, v___y_915_);
 lean_dec(v___x_937_);
 if (lean_ptr_tag(v___x_938_) == 0)
@@ -3426,7 +3421,6 @@ v___x_1022_ = 0;
 v___x_1023_ = lean_st_ref_get(v___y_991_);
 lean_inc(v_a_1012_);
 v___x_1024_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_1023_, v_a_1012_, v___x_1022_);
-lean_dec(v___x_1023_);
 v___x_1025_ = l_List_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_collectRelevantEqualities_spec__0___redArg(v_val_1019_, v___y_1021_, v___x_1024_, v___x_1011_, v___y_990_, v___y_991_, v___y_992_, v___y_993_, v___y_994_, v___y_995_, v___y_996_, v___y_997_, v___y_998_, v___y_999_, v___y_1000_);
 lean_dec(v___x_1024_);
 if (lean_ptr_tag(v___x_1025_) == 0)
@@ -3700,7 +3694,6 @@ v___x_1110_ = 0;
 v___x_1111_ = lean_st_ref_get(v___y_1081_);
 lean_inc(v_a_1100_);
 v___x_1112_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_1111_, v_a_1100_, v___x_1110_);
-lean_dec(v___x_1111_);
 v___x_1113_ = l_List_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_collectRelevantEqualities_spec__0___redArg(v_val_1107_, v___y_1109_, v___x_1112_, v___x_1094_, v___y_1080_, v___y_1081_, v___y_1082_, v___y_1083_, v___y_1084_, v___y_1085_, v___y_1086_, v___y_1087_, v___y_1088_, v___y_1089_, v___y_1090_);
 lean_dec(v___x_1112_);
 if (lean_ptr_tag(v___x_1113_) == 0)
@@ -5075,7 +5068,6 @@ lean_dec_ref_known(v___x_1583_, 1);
 v___x_1585_ = 0;
 v___x_1586_ = lean_st_ref_get(v_a_1572_);
 v___x_1587_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_1586_, v_a_1584_, v___x_1585_);
-lean_dec(v___x_1586_);
 v___x_1588_ = lean_box(0);
 v___x_1589_ = l_List_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_collectFalse_spec__0___redArg(v_a_1584_, v___x_1587_, v___x_1588_, v_a_1571_, v_a_1572_, v_a_1573_, v_a_1574_, v_a_1575_, v_a_1576_, v_a_1577_, v_a_1578_, v_a_1579_, v_a_1580_, v_a_1581_);
 lean_dec(v___x_1587_);
@@ -5418,7 +5410,6 @@ lean_dec_ref_known(v___x_1735_, 1);
 v___x_1737_ = 0;
 v___x_1738_ = lean_st_ref_get(v_a_1724_);
 v___x_1739_ = l_Lean_Meta_Grind_Goal_getEqc(v___x_1738_, v_a_1736_, v___x_1737_);
-lean_dec(v___x_1738_);
 v___x_1740_ = lean_box(0);
 v___x_1741_ = l_List_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_collectGoalHyps_collectTrue_spec__0___redArg(v_a_1736_, v___x_1739_, v___x_1740_, v_a_1723_, v_a_1724_, v_a_1725_, v_a_1726_, v_a_1727_, v_a_1728_, v_a_1729_, v_a_1730_, v_a_1731_, v_a_1732_, v_a_1733_);
 lean_dec(v___x_1739_);

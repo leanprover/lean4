@@ -74,7 +74,7 @@ lean_object* l_Lean_MetavarContext_getDelayedMVarAssignmentCore_x3f(lean_object*
 lean_object* l_Lean_Expr_getAppFn_x27(lean_object*);
 uint8_t l_Lean_Expr_isMVar(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_consumeMData(lean_object*);
@@ -2471,7 +2471,7 @@ v___x_791_ = lean_st_ref_get(v___y_787_);
 v_mctx_792_ = lean_ctor_get(v___x_791_, 0);
 lean_inc_ref(v_mctx_792_);
 lean_dec(v___x_791_);
-v___x_793_ = l_Lean_instantiateMVarsCore(v_mctx_792_, v_e_786_);
+v___x_793_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_786_, v_mctx_792_);
 v_fst_794_ = lean_ctor_get(v___x_793_, 0);
 lean_inc(v_fst_794_);
 v_snd_795_ = lean_ctor_get(v___x_793_, 1);

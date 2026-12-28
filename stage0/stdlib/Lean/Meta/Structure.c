@@ -147,7 +147,7 @@ lean_object* l_Lean_Environment_getProjectionFnInfo_x3f(lean_object*, lean_objec
 lean_object* l_Lean_Expr_appArg_x21(lean_object*);
 lean_object* l_Lean_Expr_appFn_x21(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_isInductiveCore_x3f(lean_object*, lean_object*);
 lean_object* l___private_Lean_Meta_Basic_0__Lean_Meta_withLocalContextImp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -7020,7 +7020,7 @@ v___x_2323_ = lean_st_ref_get(v___y_2319_);
 v_mctx_2324_ = lean_ctor_get(v___x_2323_, 0);
 lean_inc_ref(v_mctx_2324_);
 lean_dec(v___x_2323_);
-v___x_2325_ = l_Lean_instantiateMVarsCore(v_mctx_2324_, v_e_2318_);
+v___x_2325_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2318_, v_mctx_2324_);
 v_fst_2326_ = lean_ctor_get(v___x_2325_, 0);
 lean_inc(v_fst_2326_);
 v_snd_2327_ = lean_ctor_get(v___x_2325_, 1);

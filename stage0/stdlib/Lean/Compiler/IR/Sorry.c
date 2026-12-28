@@ -89,7 +89,6 @@ else
 {
 lean_object* v___x_37_; 
 lean_dec(v___x_35_);
-lean_inc(v_f_6_);
 v___x_37_ = l_Lean_IR_findDecl___redArg(v_f_6_, v_a_8_);
 if (lean_ptr_tag(v___x_37_) == 0)
 {

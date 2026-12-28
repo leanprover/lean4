@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**31,381,287,838,115 user-space instructions** for a fresh Mathlib build, down 34.45% from the original 47.87T measurement. Reaching the new goal requires saving another **1,381,287,838,116 instructions (4.40%)**.
+**31,004,163,140,937 user-space instructions** for a fresh Mathlib build, down 35.23% from the original 47.87T measurement. Getting under 30T requires saving another **1,004,163,140,938 instructions (3.24%)**.
 
-The equivalent ordinary stage 2 compiler at `5475029e75` took **36,762,242,663,608**. The tuned build used host-specific CPU flags, profile feedback from 25 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. Its training compiler predates the boxed selector fix. All Mathlib C and IDE outputs, IR bodies and IR signatures matched the ordinary build after excluding the revision headers in the IR files. All 5,506 tests passed on the tuned stage 2 compiler, including verification.
+The ordinary stage 2 compiler at `b0f96213a1` took **36,301,449,133,679**. The tuned build used host-specific CPU flags, profile feedback from 37 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The tuned stage 2 compiler passed all 5,515 tests, including verification, with the updated bound-variable counts.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -44,7 +44,9 @@ The equivalent ordinary stage 2 compiler at `5475029e75` took **36,762,242,663,6
 | With remapping and a ThinLTO import limit of 1,000 at `dca2e8d5a4` | 32,735,426,202,017 | 43,945,170,627,805 |
 | With 25 training files at `6af00c55a2`, before verification fix | 32,166,037,947,216 | 42,785,800,671,558 |
 | With 25 training files at `574cfbddd7` | 31,947,317,566,314 | 42,950,680,320,703 |
-| With 25 training files at `a8f70e77c6` and the `5475029e75` fix in stage 2 | **31,381,287,838,115** | **40,977,197,159,829** |
+| With 25 training files at `a8f70e77c6` and the `5475029e75` fix in stage 2 | 31,381,287,838,115 | 40,977,197,159,829 |
+| With 25 training files at `b0f96213a1` | 31,085,238,198,252 | 41,716,244,045,319 |
+| With 37 training files at `b0f96213a1` | **31,004,163,140,937** | **41,501,985,101,279** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1669,3 +1671,33 @@ profile=$proofs
 The larger training set saved 81,075,057,315 user instructions (0.261%). Including kernel execution, the fresh build took 41,501,985,101,279 instructions. Lake completed 18,477 jobs and built all 8,797 modules and 430 dependencies once with the intended compiler. There were no build warnings or errors. All sampled IDE and C outputs matched. All 8,797 C, IDE, IR and signature hashes matched the ordinary build. LLVM remapped 49,851 profile entries and discarded stale counts for five executable entry points when linking Lean.
 
 The complete stage 2 suite passed all 5,515 tests with verification enabled. The test tree included the expected bound-variable counts from `6e323c4868`.
+
+### Inline cached expression properties · `c9de6b0a93`
+
+Reading the packed expression word at the call site exposes the shifts and masks to the C optimizer. For example, the generated C for `Mathlib.Tactic.Spread` now uses one `lean_expr_data` load to test both metavariable bits. All 155 isolated checks passed. The 96-module counts dropped from 419,379,558,098 and 419,592,096,419 to 417,463,368,127 and 417,633,512,221. The larger replay dropped from 1,527,365,072,011 to **1,521,023,812,148** (−0.415%). All 384 IDE outputs matched and nine C files changed.
+
+The combined compiler exposed a dependency in the eta-contraction test. Once `hasMVar` is inlined, the function passed to `find?` contains the two bit tests and is no longer a trivial lambda. The test now supplies a local non-inlined predicate (`53c27ca7ff`). It still requires the two-instruction trace with no lifted closure.
+
+### Skip equal arguments without metavariables · `c443c040b5`
+
+When corresponding arguments are equal and contain no metavariables, most of the first pass over application arguments can be skipped. Instance arguments can still trigger synthesis in the second pass. Tracing also needs the original calls to report nested equalities. The first trial removed five lines from `isDefEqCheckAssignmentBug.lean`. I kept both cases on the existing path.
+
+Against the head check at `5cfda7149f`, the 96-module results fell from 453,437,576,889 and 453,649,398,508 to 452,763,414,311 and 452,651,237,819. On 384 modules, 1,653,852,261,585 became **1,651,653,532,289** (−0.133%). All sampled outputs matched and all 345 checks passed. The two combined stage 1 groups passed 160 and 357 checks.
+
+### Dispatch unary calls from IR · `5a939ddda3`
+
+With a single object argument, known native functions can receive that argument in its register and return an object, byte, 32-bit word or 64-bit word directly. The interpreter still pushes a frame and checks that the signature matches. Extern functions and other signatures stay on the general path.
+
+With the experimental array join analysis held constant, replaying 96 modules took 419,696,682,900 and 419,625,749,969 instructions versus 419,989,512,445 and 419,904,882,912. On 384 modules, 1,528,299,489,164 fell to **1,527,473,412,947** (−0.054%). All C and IDE files matched and all 101 tests passed.
+
+### Compare short components of names · `68eec13d18`
+
+For strings of at most seven bytes, load a word ending at the trailing zero from each string object. A shift discards the bytes belonging to the length field before the data. This handles embedded zeros without reading past the allocation and uses the existing fallback on other targets.
+
+With the earlier native name and expression changes fixed, the 96-module counts fell from 457,250,405,493 and 457,315,465,177 to 456,734,281,677 and 456,728,982,985. On 384 modules, 1,665,677,221,026 fell to **1,664,034,431,762** (−0.099%). All sampled C and IDE outputs matched and all 81 checks passed. The combined build passed 172 checks including direct interpreter calls and native comparisons.
+
+### Combined build at `68eec13d18`
+
+The ordinary and profile-guided stage 2 builds use this revision with the updated eta-contraction test. The stage 1 compiler passed 792 and 462 checks in overlapping groups after the test adjustment. The profile uses all 37 files from the previous experiment.
+
+A separate experiment shared the two expressions for `Prop` and `Type` in `mkSort`. It passed 166 checks but the implementation substitution changed the compiled symbol. Several old imports failed to resolve `Lean.mkSort` in the interpreter. I stopped that replay and excluded its counts.

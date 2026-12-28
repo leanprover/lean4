@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.CompilerM
 import Lean.Compiler.LCNF.EmitUtil
+import Lean.Compiler.LCNF.DependsOn
 import Lean.Compiler.LCNF.ExclusiveArray
 import Lean.Compiler.LCNF.BorrowedFields
 import Lean.Compiler.NameMangling
@@ -1005,6 +1006,23 @@ structure SuccessMatch where
   rest : Code .impure
   hasCases : Bool
 
+/--
+An unwrapped success has no shell to reuse. Enter the shared continuation of
+an expanded reset with the empty token. The worker already owns the payload.
+-/
+def resetSuccess? (result field : FVarId) (code : Code .impure) : Option (Code .impure) := do
+  let .jp jp (.let flag (.cases cs)) := code | none
+  let .isShared x := flag.value | none
+  guard (x == result && cs.discr == flag.fvarId)
+  let some (.ctorAlt _ shared) := cs.alts.find? (fun
+    | .ctorAlt info _ => info.name == ``Bool.true
+    | _ => false) | none
+  let .inc y 1 _ false (.dec z 1 _ false _ jump) := shared | none
+  let .jmp j #[.erased, .fvar f] := jump | none
+  guard (field == y && z == result && j == jp.fvarId && f == flag.fvarId)
+  guard (!jp.value.dependsOn {result})
+  return .jp jp (.let { flag with value := .lit (.uint8 1) } jump)
+
 /-- The successful alternative can also be the whole continuation after case simplification. -/
 def successMatch? (d : LetDecl .impure) (k : Code .impure) : Option SuccessMatch := do
   let .fap fn _ := d.value | none
@@ -1016,9 +1034,14 @@ def successMatch? (d : LetDecl .impure) (k : Code .impure) : Option SuccessMatch
         | _ => false) | none
       pure (body, true)
     | _ => pure (k, false)
-  let .let field (.inc y 1 _ false (.dec x 1 _ false _ rest)) := k | none
+  let .let field body := k | none
   let .oproj 0 src := field.value | none
-  guard (src == d.fvarId && x == src && y == field.fvarId)
+  guard (src == d.fvarId)
+  if let .inc y 1 _ false (.dec x 1 _ false _ rest) := body then
+    guard (x == src && y == field.fvarId)
+    return { fn, field, rest, hasCases }
+  guard hasCases
+  let rest ← resetSuccess? src field.fvarId body
   return { fn, field, rest, hasCases }
 
 def directPayload? (d : LetDecl .impure) (k : Code .impure) : Option FVarId := do

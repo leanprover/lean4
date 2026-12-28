@@ -787,9 +787,11 @@ static void mark_persistent_core(object * cur) {
         if (tag <= LeanMaxCtorTag) {
             object ** it  = lean_ctor_obj_cptr(cur);
             unsigned n = lean_ctor_num_objs(cur);
-            if (n == 2) {
+            if (n <= 2) {
+                // Zero-field constructors are leaves and never enter the worklist.
+                lean_assert(n != 0);
                 visit(it[0]);
-                visit(it[1]);
+                if (n == 2) visit(it[1]);
             } else {
                 for (unsigned i = 0; i < n; ++i) visit(it[i]);
             }
@@ -918,9 +920,11 @@ static void mark_mt_core(object * cur) {
         if (tag <= LeanMaxCtorTag) {
             object ** it  = lean_ctor_obj_cptr(cur);
             unsigned n = lean_ctor_num_objs(cur);
-            if (n == 2) {
+            if (n <= 2) {
+                // Zero-field constructors are leaves and never enter the worklist.
+                lean_assert(n != 0);
                 visit(it[0]);
-                visit(it[1]);
+                if (n == 2) visit(it[1]);
             } else {
                 for (unsigned i = 0; i < n; ++i) visit(it[i]);
             }

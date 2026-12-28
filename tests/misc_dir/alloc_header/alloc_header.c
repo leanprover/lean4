@@ -151,8 +151,24 @@ static int check_threads(void) {
 }
 #endif
 
+static int check_usize(void) {
+    size_t values[] = {0, 1, LEAN_MAX_SMALL_NAT, LEAN_MAX_SMALL_NAT + 1, SIZE_MAX};
+    for (unsigned i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+        lean_object * o = lean_box_usize(values[i]);
+        CHECK(lean_is_scalar(o) == (values[i] <= LEAN_MAX_SMALL_NAT));
+        CHECK(lean_unbox_usize(o) == values[i]);
+        lean_dec(o);
+        lean_object * boxed = lean_alloc_ctor(0, 0, sizeof(size_t));
+        lean_ctor_set_usize(boxed, 0, values[i]);
+        CHECK(lean_unbox_usize(boxed) == values[i]);
+        lean_dec(boxed);
+    }
+    return 0;
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    CHECK(check_usize() == 0);
     CHECK(check_initialized_padding() == 0);
     CHECK(check_recycled() == 0);
     // Alternate sizes on both sides of the small-constructor cache boundary.

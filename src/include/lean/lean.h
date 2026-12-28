@@ -3752,12 +3752,14 @@ static inline uint64_t lean_unbox_uint64(b_lean_obj_arg o) {
 }
 
 static inline lean_obj_res lean_box_usize(size_t v) {
+    if (LEAN_LIKELY(v <= LEAN_MAX_SMALL_NAT)) return lean_box(v);
     lean_obj_res r = lean_alloc_ctor(0, 0, sizeof(size_t));
     lean_ctor_set_usize(r, 0, v);
     return r;
 }
 
 static inline size_t lean_unbox_usize(b_lean_obj_arg o) {
+    if (LEAN_LIKELY(lean_is_scalar(o))) return lean_unbox(o);
     return lean_ctor_get_usize(o, 0);
 }
 

@@ -491,7 +491,7 @@ bool type_checker::is_stuck_head(expr const & f) const {
         return !is_let_fvar(m_lctx, f);
     if (!is_constant(f))
         return false;
-    optional<constant_info> info = find_constant(const_name(f));
+    optional<constant_info> info = env().find(const_name(f));
     return !info || !(info->is_recursor() || info->is_quot());
 }
 

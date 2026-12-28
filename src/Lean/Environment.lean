@@ -426,13 +426,13 @@ deriving Inhabited
 
 namespace AsyncConstantInfo
 
-def toConstantVal (c : AsyncConstantInfo) : ConstantVal :=
+@[inline] def toConstantVal (c : AsyncConstantInfo) : ConstantVal :=
   c.sig.get
 
-def toConstantInfo (c : AsyncConstantInfo) : ConstantInfo :=
+@[inline] def toConstantInfo (c : AsyncConstantInfo) : ConstantInfo :=
   c.constInfo.get
 
-def ofConstantInfo (c : ConstantInfo) : AsyncConstantInfo where
+@[inline] def ofConstantInfo (c : ConstantInfo) : AsyncConstantInfo where
   name := c.name
   kind := .ofConstantInfo c
   sig := .pure c.toConstantVal
@@ -997,7 +997,7 @@ negative lookups are as fast as positive ones.
 
 Use `findTask` instead if any blocking should be avoided.
 -/
-def findAsync? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+@[inline] def findAsync? (env : @& Environment) (n : @& Name) (skipRealize := false) :
     Option AsyncConstantInfo := do
   -- Avoid going through `AsyncConstantInfo` for `base` access
   if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
@@ -1350,7 +1350,7 @@ does its own, optimized existence check.
 -/
 def contains (env : @& Environment) (n : @& Name) (skipRealize := true) : Bool :=
   -- Inlining avoids constructing the tasks in `AsyncConstantInfo` on imported hits.
-  (inline <| env.findAsync? (skipRealize := skipRealize) n).isSome
+  (env.findAsync? (skipRealize := skipRealize) n).isSome
 
 /--
 Checks whether the given declaration is known on the current branch, in which case `findAsync?` will

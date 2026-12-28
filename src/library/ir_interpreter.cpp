@@ -599,7 +599,7 @@ class interpreter {
     };
     struct symbol_cache_entry;
 #define LEAN_FOR_EACH_IR_OP(F) \
-    F(expr) F(proj) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
+    F(expr) F(proj) F(proj_inc) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
     F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
     F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
@@ -1040,6 +1040,13 @@ private:
                         ins.kind = op::proj;
                         ins.a = reg(expr_proj_obj(e));
                         ins.b = expr_proj_idx(e).get_small_value();
+                        if (fn_body_tag(next) == fn_body_kind::Inc && reg(fn_body_inc_var(next)) == ins.dst &&
+                            fn_body_inc_val(next).get_small_value() == 1) {
+                            ins.kind = op::proj_inc;
+                            out.push_back(ins);
+                            pc = &fn_body_inc_cont(next);
+                            break;
+                        }
                     } else if (expr_tag(e) == expr_kind::Ctor) {
                         auto & info = expr_ctor_info(e);
                         auto & args = expr_ctor_args(e);
@@ -1349,6 +1356,12 @@ private:
 #define LEAN_IR_CASE(name) case op::name:
             switch (i.kind) {
 #endif
+            LEAN_IR_CASE(proj_inc) {
+                object * field = cnstr_get(r[i.a].m_obj, i.b);
+                inc(field);
+                r[i.dst] = field;
+                continue;
+            }
             LEAN_IR_CASE(proj)
                 r[i.dst] = cnstr_get(r[i.a].m_obj, i.b);
                 // A projection always has a continuation and cannot resize the stack.

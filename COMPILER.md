@@ -1290,7 +1290,7 @@ Binary search previously called the quick comparison wrapper on each probe. Inli
 
 ### Check the expression shape before trying patterns and eta · `dddefd6e82`
 
-A quick equality test can skip pattern recognition on expressions that cannot be applications and eta on pairs without a lambda. The tests cover marked expressions, nested inaccessible patterns, patterns with references, eta and a metavariable assignment at the head of an application. All 299 tests passed.
+A quick equality test can skip pattern recognition on expressions without a metadata node at the root and eta on pairs without a lambda. The tests cover marked expressions, nested inaccessible patterns, patterns with references, eta and a metavariable assignment at the head of an application. All 299 tests passed.
 
 With the unused-let guard held constant the 96-module counts fell from 455,876,758,104 and 455,824,239,416 to 454,763,848,679 and 454,869,159,554. The 384-module count fell from 1,660,630,003,841 to 1,659,402,057,014. The C and IDE files matched. Another guard checking for a metavariable anywhere in the inputs took 454,844,315,012 and 454,964,946,739. I left that guard out.
 
@@ -1354,3 +1354,31 @@ The native test checks transitions at 31 and 63 bits and products that overflow 
 ### Combined compiler at `574cfbddd7`
 
 The stage 1 build completed and the two overlapping groups passed 764 and 454 tests, including verification. The new compiler is the input for both the ordinary release and a profile-guided build using the same 25 training files as the previous experiment.
+
+### Clean tuned stage 2 at `6af00c55a2`
+
+The 25-file training run remapped 48,867 profile entries. I used the same ThinLTO import limit of 1,000 and 12 link jobs. The full build from fresh imports measured **32,166,037,947,216 user instructions** and 42,785,800,671,558 including the kernel. That leaves 2,166,037,947,217 user instructions to save for a result strictly below 30T. It is a reduction of 569,388,254,801 from the previous tuned run, which also used a different training set.
+
+Lake completed 18,477 jobs without warnings or errors. The expected stage 2 built all 8,797 Mathlib and 430 dependency modules once. The ordinary and tuned outputs agreed on all 8,797 C, IR, IR signature and IDE hashes. The tuned compiler passed 5,487 of 5,488 tests. The one failure was the known pair of proofs in `Verif.Lean.ConstTrie` within the verification target. The next combined revision includes `1f6b696100`, which restores the original logical definition.
+
+A fresh profile of 238,000 samples put 8.88% in the deletion worklist, 3.08% in interpreter dispatch, 2.81% in definitional equality, 2.11% in application construction, 1.91% in copying shared arrays and 1.89% in the slow reference release path. Parts of the allocator are inlined into the loops in this build.
+
+### Transfer projected fields through a guard before reset · `d7da8d29cd`
+
+In `PersistentHashMap.insertAux`, the projection of the entry array precedes the bounds test. The increment and reset only occur inside the successful branch. The compiler required both the projection and its increment immediately before the reset, so the exclusive path acquired a reference to the array and dropped the same reference through the parent.
+
+Look up the defining projection in impure LCNF and transfer at most one reference per field. Leave the remaining increments in their original order. The shared path acquires the transferred references as before. The new checks cover the bounds test, repeated projections and aliased fields. All 74 selected tests passed at each stage.
+
+| Ordinary compiler | 96 modules, run 1 | Run 2 | 384 modules |
+| --- | ---: | ---: | ---: |
+| `25999eb89c` | 457,781,752,208 | 457,689,601,018 | 1,669,513,616,725 |
+| Guarded reset | 456,408,974,130 | 456,354,379,556 | 1,663,626,367,889 |
+
+The larger sample saved **5,887,248,836 instructions (0.353%)**. Two C files changed in the small sample and six in the larger one. Every IDE file matched. Across generated Lean, Lake, Init and Std C, 9,623 calls dropping an unused field disappeared in files whose size changed. The shared path also replaced 3,624 pointer-only increments with checked increments. I am testing whether preserving the flags of the original increment removes that cost.
+
+### Further name and cache experiments
+
+* Forcing the long-name equality loop out of line took 458,449,128,734 and 458,277,814,802 instructions against 458,252,898,376 and 458,004,161,434 on the native C++ control. Comparing up to 64 bytes of short names with a masked vector load as well took 458,390,874,143 and 458,289,670,641. Each version passed 143 tests including equal-hash strings with embedded zeros. I left the original code in place.
+* Moving imported-constant cache misses out of line passed 38 tests. The small runs took 456,633,540,259 and 456,893,130,419. On the larger sample the count rose from 1,664,999,033,220 to 1,665,251,481,180. A separate fast path for identical key pointers in the first slot passed the same tests but cost 457,105,130,919 and 457,115,017,100, compared with 456,739,230,910 and 456,678,933,566. Neither version is included.
+
+An extra comparison for identical expression pointers after the system checks in definitional equality passed 178 tests. The 96-module counts increased from 454,763,848,679 and 454,869,159,554 with the shape guards to 455,131,133,568 and 455,090,996,047. I kept the existing equality check.

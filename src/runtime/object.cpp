@@ -782,8 +782,13 @@ static void mark_persistent_core(object * cur) {
         uint8_t tag = lean_ptr_tag(cur);
         if (tag <= LeanMaxCtorTag) {
             object ** it  = lean_ctor_obj_cptr(cur);
-            object ** end = it + lean_ctor_num_objs(cur);
-            for (; it != end; ++it) visit(*it);
+            unsigned n = lean_ctor_num_objs(cur);
+            if (n == 2) {
+                visit(it[0]);
+                visit(it[1]);
+            } else {
+                for (unsigned i = 0; i < n; ++i) visit(it[i]);
+            }
         } else {
             switch (tag) {
             case LeanExternal: {
@@ -908,8 +913,13 @@ static void mark_mt_core(object * cur) {
         uint8_t tag = lean_ptr_tag(cur);
         if (tag <= LeanMaxCtorTag) {
             object ** it  = lean_ctor_obj_cptr(cur);
-            object ** end = it + lean_ctor_num_objs(cur);
-            for (; it != end; ++it) visit(*it);
+            unsigned n = lean_ctor_num_objs(cur);
+            if (n == 2) {
+                visit(it[0]);
+                visit(it[1]);
+            } else {
+                for (unsigned i = 0; i < n; ++i) visit(it[i]);
+            }
         } else {
             switch (tag) {
             case LeanExternal: {

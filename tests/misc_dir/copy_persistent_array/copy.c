@@ -49,9 +49,43 @@ static int check(unsigned mode, bool expand) {
     return 0;
 }
 
+static int check_marking(unsigned mode, unsigned n) {
+    lean_object *v = lean_alloc_ctor(0, 0, 0);
+    lean_object *a = lean_alloc_ctor(5, n, 8);
+    lean_object *boxes[8];
+    for (unsigned i = 0; i < n; i++) {
+        if (i) lean_inc_ref(v);
+        boxes[i] = lean_alloc_ctor(1, 2, 0);
+        lean_ctor_set(boxes[i], 0, i % 2 ? v : lean_box(i));
+        lean_ctor_set(boxes[i], 1, i % 2 ? lean_box(i) : v);
+        lean_ctor_set(a, i, boxes[i]);
+    }
+    if (mode != 1) {
+        lean_mark_mt(a);
+        lean_mark_mt(a);
+        CHECK(lean_internal_get_rc(v) == -(int)n);
+        for (unsigned i = 0; i < n; i++) CHECK(lean_internal_get_rc(boxes[i]) == -1);
+    }
+    if (mode == 1) lean_mark_persistent(a);
+    if (mode == 2) lean_mark_persistent_shared(a);
+    if (mode != 0) {
+        int rc = lean_internal_get_rc(a);
+        CHECK(mode == 1 ? rc == 0 : rc <= LEAN_RC_STICKY);
+        CHECK(lean_internal_get_rc(v) == rc);
+        for (unsigned i = 0; i < n; i++) CHECK(lean_internal_get_rc(boxes[i]) == rc);
+        lean_internal_set_rc(a, 1);
+        lean_internal_set_rc(v, n);
+        for (unsigned i = 0; i < n; i++) lean_internal_set_rc(boxes[i], 1);
+    }
+    lean_dec_ref(a);
+    return 0;
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     CHECK(check_exclusive() == 0);
+    for (unsigned mode = 0; mode < 3; mode++)
+        for (unsigned n = 1; n <= 8; n++) CHECK(check_marking(mode, n) == 0);
     for (unsigned mode = 0; mode < 4; mode++) {
         CHECK(check(mode, false) == 0);
         CHECK(check(mode, true) == 0);

@@ -324,9 +324,7 @@ The schematic `Q`/`E` make the postcondition and exception-postcondition VCs col
 the equational behaviour of a simp spec. Only the monad, the value type and the `WP` instance are
 pinned from the goal, mirroring how `tryMkBackwardRuleFromSpec` treats `⊑ wp` specs; the equation's
 remaining variables stay schematic and become rule parameters that applying the rule binds against
-the concrete goal program. Dictionary projections this substitution
-exposes in the premise program (e.g. for class projection unfold equations like
-`MonadState.modifyGet.eq_1`) are reduced by `wpHeadReduce?` before the next spec lookup.
+the concrete goal program.
 -/
 def eqSpecToWp? (info : WPApp) (eqPrf eqType : Expr) :
     OptionT MetaM (Expr × Expr) := do

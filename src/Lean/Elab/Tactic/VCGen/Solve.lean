@@ -465,7 +465,7 @@ def wpConsumeMData? (goal : MVarId) (info : WPApp) : VCGenM (Option MVarId) := d
   return some (← replaceProgDefEq goal info info.prog.consumeMData)
 
 def wpReduceHead? (goal : MVarId) (info : WPApp) : VCGenM (Option MVarId) := do
-  let some prog ← reduceHead? info.prog | return none
+  let some prog ← reduceHead? info.prog (projTransparency := .reducible) | return none
   return some (← replaceProgDefEq goal info prog)
 
 /-- Strategy 11a: introduce or zeta-substitute a `let` from the program head. Under `+jp`, an
@@ -668,6 +668,7 @@ def splitLatticeOpCallback : VCGenM (MVarId → Grind.GrindM (Option (List MVarI
 Apply the selected `@[spec]` theorem `thm` to a spec-ready program `info.prog`. `none` when no
 backward rule fits the goal's monad, or when the rule does not apply.
 
+The unfold equation of a projection contracts the projection of the instance (`reduceProjInst?`).
 A spec with a conjunctive precondition applies directly. Otherwise the frame procedure `fp` runs,
 with `providedFrame?` carrying the frame a `frames` clause pinned (both selected once per goal in
 `applySpecs`). On `decline` the spec applies directly as well. On `commit` the solver applies the
@@ -677,6 +678,10 @@ dropped and the candidate falls through.
 -/
 def applySpec (scope : Scope) (goal : MVarId) (info : WPApp) (thm : SpecTheorem)
     (fp : FrameProc) (providedFrame? : Option Expr) : VCGenM (Option SolveResult) := do
+  if (← thm.isProjUnfold) then
+    let some prog ← reduceProjInst? info.prog | return none
+    trace[Elab.Tactic.Do.vcgen] "Applying spec {thm.proof} for {info.prog}. Reduced to: {prog}"
+    return some (.goals scope [← replaceProgDefEq goal info prog])
   let some specRule ←
     try
       mkBackwardRuleFromSpecCached thm info |>.run

@@ -6,9 +6,11 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**29,784,642,751,643 user-space instructions** for a fresh Mathlib build, down 37.78% from the original 47.87T measurement. This clears the target by 215,357,248,357 instructions.
+**29,497,405,403,075 user-space instructions** for a fresh Mathlib build, down **38.38%** from the original 47.87T measurement. This clears the 30T target by **502,594,596,925 instructions**. The same run retired 41,081,478,072,510 instructions including kernel work.
 
-The ordinary stage 2 compiler at `f6c063269e` took **35,076,264,519,406**. The tuned build used host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build.
+The ordinary stage 2 compiler at `3e319a03f3` took **34,765,875,459,673**, down 27.43% from unmodified stage 2. [Tuning the same source](#reproducing-the-85-file-build) saved a further 15.15% with host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR, IR signature, public and server module hashes matched the ordinary build. [One private module](#checking-the-private-module-difference) differed in generated variable IDs.
+
+Both ordinary and tuned stage 2 compilers passed **all 5,550 tests**, including verification. Rebuild native extensions with this toolchain. The boxed representations of `UInt64` and `USize` have changed, and the tuned binaries target this host CPU.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -55,7 +57,8 @@ The ordinary stage 2 compiler at `f6c063269e` took **35,076,264,519,406**. The t
 | With 37 training files at `c5b96d2e94` | 30,442,284,155,176 | 39,860,297,952,584 |
 | With 85 training files at `c5b96d2e94` | 30,313,824,120,678 | 40,903,299,013,264 |
 | With 37 training files at `f6c063269e` | 29,899,904,976,763 | 39,665,119,426,174 |
-| With 85 training files at `f6c063269e` | **29,784,642,751,643** | **40,595,208,311,203** |
+| With 85 training files at `f6c063269e` | 29,784,642,751,643 | 40,595,208,311,203 |
+| With 85 training files at `3e319a03f3` | **29,497,405,403,075** | **41,081,478,072,510** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -2178,3 +2181,19 @@ The ordinary build passed all 5,550 tests, including verification.
 ### Profile training at `3e319a03f3`
 
 The committed script produced 85 sets of training outputs from Lean sources. The resulting profile covered 308,473 functions and 5,208,223 blocks, with 49,922 local names remapped. The ordinary, instrumented and tuned builds each have 2,899 toolchain module traces, all pointing at the same stage 1 snapshot at `3e319a03f3`. All C, IDE, IR, IR signature and compiled module hashes agree across the three builds. The instrumented build and ordinary release compiled without warnings. As in the preceding run, LLVM exhausted some static value counters during training and discarded mismatched profiles for five executable entry points during compilation.
+
+### Tuned stage 2 at `3e319a03f3`
+
+The 85-file build used **29,497,405,403,075 user instructions**, down 287,237,348,568 (0.96%) from the 85-file build at `f6c063269e`. It saved 9,003,788,538,428 instructions (23.39%) compared with the 38.501T compiler at the start of the 30T effort. The difference between ordinary and tuned builds at the final revision was 5,268,470,056,598 user instructions. This gain includes profile feedback and native code generation for Lean itself. It cannot be attributed to the RC passes alone.
+
+The measurement started with no downstream compiled modules and all Lake caches disabled. All 18,477 jobs completed without warnings or errors. The build log and Lake traces show that the self-hosted compiler compiled all 8,797 Mathlib modules and 430 dependency modules exactly once. Every C, IDE, IR and IR signature hash matched the corresponding ordinary build. All compiled dependency module hashes matched as well. The private flags used to compile Lean did not appear in the public `leanc` command.
+
+The tuned build passed all 5,550 tests in one run with `LEAN_TEST_VERIF=1`, including the verification test.
+
+### Checking the private module difference
+
+The ordinary and tuned compilers produced the same public and server module hashes for all 8,797 Mathlib modules. One private file differed, `Mathlib/Analysis/Real/Sqrt.olean.private`. I loaded both files with `Lean.readModuleDataParts` and serialized the declarations and each of the 46 persistent environment extension entries separately. Only `Lean.Compiler.LCNF.monoExt` differed.
+
+The differing 63 of 114 monomorphized declarations had the same signatures. Their code passed `Code.alphaEqv`, which compares code up to renaming. For example, a binder in `evalNNRealSqrt._lam_1._closed_12` had ID `_uniq.10121.10989` in one build and `_uniq.10105.10989` in the other.
+
+I recompiled the file five times per compiler with 32 threads and five times per compiler with one thread. Both compilers reproduced both of the original private files. All 20 runs matched on the public and server files and on every declaration name, universe parameter list, type and value, including proofs. The monomorphized bodies agreed up to renaming in all 20 runs.

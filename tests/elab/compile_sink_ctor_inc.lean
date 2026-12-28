@@ -20,6 +20,16 @@ public structure Packet where
   let p := Packet.mk a b i m
   if save then (p, a, b) else (p, a, #[])
 
+public structure Wrap where
+  p : Packet
+  right : Array Nat
+
+@[noinline] public def fallback (a : Packet) (b : Array Nat) (save : Bool) :=
+  let c := a.left
+  let d := a.right
+  let p := Wrap.mk a b
+  if save then (p, a, b) else (p, Packet.mk c d 0 0, c)
+
 @[noinline] public def change (a : Array Nat) := a.push 22
 
 @[noinline] public def intervening (a b : Array Nat) (i : USize) (m : UInt8) (save : Bool) :=
@@ -33,7 +43,7 @@ run_meta do
   let emit := fun n => do
     let (decls, _) ← collectUsedDecls #[n]
     emitCForDecls (← getMainModule) (decls.map (·.name))
-  for n in [``conditional, ``keepLeft] do
+  for n in [``conditional, ``keepLeft, ``fallback] do
     let c ← emit n
     if c.contains "lean_dec_ref(v_b_" || c.contains "lean_dec_ref(v_a_" then
       throwError "found redundant field decrement in {n}"

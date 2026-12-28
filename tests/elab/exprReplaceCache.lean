@@ -70,3 +70,20 @@ run_meta do
       throwError "incorrect cache entry at depth {i}"
     r := r.bindingBody!
   unless r == mkApp (mkConst `id) (mkBVar 192) do throwError "incorrect final binder depth"
+
+-- Revisit borrowed input keys with different values, including across nested replacements.
+run_meta do
+  let x := mkFVar ⟨`reuse⟩
+  for n in #[9, 31, 63, 64, 127, 128, 257] do
+    let item (i : Nat) (y : Expr) := mkApp (mkConst (.num `wrapper i)) y
+    let ys := (Array.range n).map fun i => item i x
+    let t := mkAppN (mkConst `f) (ys ++ ys)
+    let openTerm := t.abstract #[x]
+    for j in [:12] do
+      let z := mkNatLit j
+      let r := openTerm.instantiate1 z
+      checkCopies r n (fun i => item i z)
+      let inner := openTerm.instantiate1 (mkNatLit (j+1))
+      let r := t.replace fun e =>
+        if e == x then some (openTerm.instantiate1 (mkNatLit (j+1))) else none
+      checkCopies r n (fun i => item i inner)

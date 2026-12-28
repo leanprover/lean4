@@ -77,47 +77,26 @@ partial def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (Cod
   let mut ds := ds
   let mut keep := #[]
   let mut mask := Array.replicate nFields none
-  while ds.size ≥ 2 do
+  while !ds.isEmpty do
     let d := ds.back!
     match d with
-    | .let { value := .sproj .., .. } | .let { value := .uproj .., .. } =>
+    | .let { value := .sproj .., .. } | .let { value := .uproj .., .. }
+    | .let { value := .oproj .., .. } =>
       ds := ds.pop
       keep := keep.push d
     | .inc z n c p =>
-      assert! n > 0 -- 0 incs should not be happening
-      let d' := ds[ds.size - 2]!
-      let .let { fvarId := w, value := .oproj i x _, .. } := d'
-        | break
-      if !(w == z && targetId == x) then
-        break
+      assert! n > 0
+      -- The projection can dominate a guard with the increment only on the reset branch.
+      let some (.oproj i x) ← findLetValue? (pu := .impure) z | break
+      if targetId != x then break
+      ds := ds.pop
+      -- A field can transfer only one reference, even if projected more than once.
       if mask[i]!.isSome then
-        /-
-        Suppose we encounter a situation like
-        ```
-        let x.1 := proj[0] y
-        inc x.1
-        let x.2 := proj[0] y
-        inc x.2
-        ```
-        The `inc x.2` will already have been removed. If we don't perform this check we will also
-        remove `inc x.1` and have effectively removed two refcounts while only one was legal.
-        -/
         keep := keep.push d
-        keep := keep.push d'
-        ds := ds.pop.pop
-        continue
-      /-
-      Found
-      ```
-      let z := proj[i] targetId
-      inc z n c
-      ```
-      We keep `proj`, and `inc` when `n > 1`
-      -/
-      ds := ds.pop.pop
-      mask := mask.set! i (some z)
-      keep := keep.push d'
-      keep := if n == 1 then keep else keep.push (.inc z (n - 1) c p)
+      else
+        mask := mask.set! i (some z)
+        if n > 1 then
+          keep := keep.push (.inc z (n - 1) c p)
     | _ => break
 
   return (ds ++ keep.reverse, mask)

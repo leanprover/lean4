@@ -896,7 +896,7 @@ It therefore runs in `BaseIO` and is intended for best-effort operations such as
 opaque equalBudgeted (a : @& Expr) (b : @& Expr) (budget : USize) : BaseIO LBool
 
 /-- Return `true` if the given expression is a `.sort ..` -/
-def isSort : Expr → Bool
+@[inline] def isSort : Expr → Bool
   | sort .. => true
   | _       => false
 
@@ -916,32 +916,32 @@ def isProp : Expr → Bool
   | _ => false
 
 /-- Return `true` if the given expression is a bound variable. -/
-def isBVar : Expr → Bool
+@[inline] def isBVar : Expr → Bool
   | bvar .. => true
   | _       => false
 
 /-- Return `true` if the given expression is a metavariable. -/
-def isMVar : Expr → Bool
+@[inline] def isMVar : Expr → Bool
   | mvar .. => true
   | _       => false
 
 /-- Return `true` if the given expression is a free variable. -/
-def isFVar : Expr → Bool
+@[inline] def isFVar : Expr → Bool
   | fvar .. => true
   | _       => false
 
 /-- Return `true` if the given expression is an application. -/
-def isApp : Expr → Bool
+@[inline] def isApp : Expr → Bool
   | app .. => true
   | _      => false
 
 /-- Return `true` if the given expression is a projection `.proj ..` -/
-def isProj : Expr → Bool
+@[inline] def isProj : Expr → Bool
   | proj ..  => true
   | _        => false
 
 /-- Return `true` if the given expression is a constant. -/
-def isConst : Expr → Bool
+@[inline] def isConst : Expr → Bool
   | const .. => true
   | _        => false
 
@@ -967,12 +967,12 @@ def isFVarOf : Expr → FVarId → Bool
   | _, _ => false
 
 /-- Return `true` if the given expression is a forall-expression aka (dependent) arrow. -/
-@[expose] def isForall : Expr → Bool
+@[expose, inline] def isForall : Expr → Bool
   | forallE .. => true
   | _          => false
 
 /-- Return `true` if the given expression is a lambda abstraction aka anonymous function. -/
-def isLambda : Expr → Bool
+@[inline] def isLambda : Expr → Bool
   | lam .. => true
   | _      => false
 
@@ -983,7 +983,7 @@ def isBinding : Expr → Bool
   | _          => false
 
 /-- Return `true` if the given expression is a let-expression or a have-expression. -/
-def isLet : Expr → Bool
+@[inline] def isLet : Expr → Bool
   | letE .. => true
   | _       => false
 
@@ -995,12 +995,12 @@ def isHave : Expr → Bool
 @[export lean_expr_is_have] def isHaveEx : Expr → Bool := isHave
 
 /-- Return `true` if the given expression is a metadata. -/
-def isMData : Expr → Bool
+@[inline] def isMData : Expr → Bool
   | mdata .. => true
   | _        => false
 
 /-- Return `true` if the given expression is a literal value. -/
-def isLit : Expr → Bool
+@[inline] def isLit : Expr → Bool
   | lit .. => true
   | _      => false
 

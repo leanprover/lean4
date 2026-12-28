@@ -82,7 +82,8 @@ def toolchain :=
   else
     ""
 
-@[extern "lean_internal_is_stage0"]
+-- The C definition returns a compile-time constant. Avoid a once cell on each hot path.
+@[never_extract, extern "lean_internal_is_stage0"]
 opaque Internal.isStage0 (u : Unit) : Bool
 
 /--

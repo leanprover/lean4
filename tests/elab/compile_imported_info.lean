@@ -36,6 +36,8 @@ run_meta do
   let c ← emitCForDecls (← getMainModule) (decls.map (·.name))
   unless c.contains "lean_imported_consts_find_info_raw(" && !c.contains "lean_mk_ctor_1_1_0(" do
     throwError "unexpected allocation in lookup"
+  unless c.contains "lean_internal_is_stage0(" && !c.contains "lean_uint8_once(" do
+    throwError "the bootstrap check is cached on the lookup path"
 
 example (t : ImportedConsts ConstantInfo) (n : Name) :
     t.findConstCached? n = (t.findConstEntryCached? n).map Prod.fst := rfl

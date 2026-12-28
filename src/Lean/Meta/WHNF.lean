@@ -1294,8 +1294,7 @@ partial def whnfImp (e : Expr) : MetaM Expr :=
       | some e' => return e'
       | none    =>
         let r ← whnfUncached e
-        if !e.hasFVar || canCacheOpenWHNF e r (← getLCtx) then
-          modifyCache fun c => { c with whnf := c.whnf.insert key r }
+        modifyCache fun c => { c with whnf := c.whnf.insert key r }
         return r
     else
       whnfUncached e

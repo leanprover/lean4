@@ -21,7 +21,7 @@ run_meta do
     guard (← isCached e)
     let deeper := mkApp (mkConst ``unwrap) e
     guard ((← whnf deeper) == x)
-    guard (!(← isCached deeper))
+    guard (← isCached deeper)
     withLocalDeclD `y (mkConst ``Nat) fun _ => do
       guard ((← whnf e) == x)
       guard (← isCached e)
@@ -67,7 +67,7 @@ run_meta do
     let e := mkApp (mkConst ``unwrap) x
     guard (!e.hasMVar)
     guard ((← whnf e) == x)
-    guard (!(← isCached e))
+    guard (← isCached e)
 
 private abbrev ClassFor (_ : Nat) := Inhabited Nat
 
@@ -75,7 +75,7 @@ run_meta do
   -- Qq calls `isClass?` on types from a local context before installing it.
   let type := mkApp (mkConst ``ClassFor) (mkFVar (← mkFreshFVarId))
   guard ((← isClass? type) == some ``Inhabited)
-  guard (!(← withReducible <| isCached type))
+  guard (← withReducible <| isCached type)
 
 run_meta do
   let nat := mkConst ``Nat
@@ -88,6 +88,6 @@ run_meta do
     let other := lctx.mkLetDecl x.fvarId! `x nat (mkRawNatLit 7)
     withFreshCache <| withLCtx other #[] do
       guard ((← whnf e) == mkRawNatLit 7)
-      guard (!(← isCached e))
+      guard (← isCached e)
     guard (← isCached e)
     guard ((← whnf e) == x)

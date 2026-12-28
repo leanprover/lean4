@@ -599,8 +599,8 @@ class interpreter {
     };
     struct symbol_cache_entry;
 #define LEAN_FOR_EACH_IR_OP(F) \
-    F(expr) F(proj) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) \
-    F(dec) F(del) F(jump) F(jump_args) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
+    F(expr) F(proj) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
+    F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
     F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
     F(usize_sub) F(usize_dec_eq) F(usize_dec_lt) F(usize_dec_le) F(array_fget) F(array_fget_borrowed) \
@@ -1127,14 +1127,14 @@ private:
                     break;
                 case fn_body_kind::Inc:
                     if (fn_body_inc_val(b).get_small_value() > UINT32_MAX) return false;
-                    out.emplace_back(op::inc);
+                    out.emplace_back(fn_body_inc_val(b).get_small_value() == 1 ? op::inc_one : op::inc);
                     out.back().a = reg(fn_body_inc_var(b));
                     out.back().b = fn_body_inc_val(b).get_small_value();
                     pc = &fn_body_inc_cont(b);
                     break;
                 case fn_body_kind::Dec:
                     if (fn_body_dec_val(b).get_small_value() > UINT32_MAX) return false;
-                    out.emplace_back(op::dec);
+                    out.emplace_back(fn_body_dec_val(b).get_small_value() == 1 ? op::dec_one : op::dec);
                     out.back().a = reg(fn_body_dec_var(b));
                     out.back().b = fn_body_dec_val(b).get_small_value();
                     pc = &fn_body_dec_cont(b);
@@ -1361,6 +1361,8 @@ private:
             LEAN_IR_CASE(ctor_1_1) r[i.dst] = lean_mk_ctor_1_1_0(r[i.a].m_obj); continue;
             LEAN_IR_CASE(ctor_0_2) r[i.dst] = lean_mk_ctor_0_2_0(r[i.a].m_obj, r[i.b].m_obj); continue;
             LEAN_IR_CASE(ctor_1_2) r[i.dst] = lean_mk_ctor_1_2_0(r[i.a].m_obj, r[i.b].m_obj); continue;
+            LEAN_IR_CASE(inc_one) inc(r[i.a].m_obj); continue;
+            LEAN_IR_CASE(dec_one) dec(r[i.a].m_obj); r = m_arg_stack.data() + bp; continue;
             LEAN_IR_CASE(inc) inc(r[i.a].m_obj, i.b); continue;
             LEAN_IR_CASE(dec) {
                 object * o = r[i.a].m_obj;

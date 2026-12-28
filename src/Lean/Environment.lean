@@ -2122,9 +2122,15 @@ structure PersistentEnvExtensionDescr (α β σ : Type) extends PersistentEnvExt
   exportEntriesFn : σ → Array α := useDefaultIfOtherFieldGiven (fun _ => #[]) exportEntriesFnEx
   exportEntriesFnEx := fun _ s => .uniform (exportEntriesFn s)
 
+-- `[Inhabited σ]` makes `registerPersistentEnvExtensionUnsafe` template-like, so the compiler
+-- skips specialization inside its body. Keeping the scan in this monomorphic helper lets the
+-- compiler specialize `Array.any` to the name comparison and avoid per-iteration allocations.
+private def checkPersistentEnvExtensionName (name : Name) : IO Unit := do
+  if (← persistentEnvExtensionsRef.get).any (·.name == name) then
+    throw <| IO.userError s!"invalid environment extension, '{name}' has already been used"
+
 unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ) := do
-  let pExts ← persistentEnvExtensionsRef.get
-  if pExts.any (fun ext => ext.name == descr.name) then throw (IO.userError s!"invalid environment extension, '{descr.name}' has already been used")
+  checkPersistentEnvExtensionName descr.name
   let replay? := descr.replay?.map fun replay =>
     fun oldState newState newConsts s => { s with state := replay oldState.state newState.state newConsts s.state }
   let ext ← registerEnvExtension (asyncMode := descr.asyncMode) (replay? := replay?)

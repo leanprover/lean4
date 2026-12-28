@@ -384,82 +384,41 @@ proposition, where proof irrelevance makes a stale instance argument harmless. `
 def toleratesMistypedInstanceType (className : Name) (type : Expr) : MetaM Bool := do
   return toleratesMistypedInstances (← getEnv) className || (← isProp type)
 
-/-- Return type for the auxiliary function `isArrowProposition'` -/
-private inductive ArrowPropResult where
-  | /--
-    The expression is definitely *not* of the form `A_1 -> ... -> A_n -> B`
-    where `B` is a proposition.
-    -/
-    false
-  | /--
-    The expression is definitely of the form `A_1 -> ... -> A_n -> B`
-    where `B` is a proposition.
-    -/
-    true
-  | /--
-    Status of the expression is unknown,
-    and `inferType` must be used.
-    -/ undef
-  | /--
-    The resulting type is of the form `x a_1 ... a_numArgs` where `x` is the de-Bruijn variable with
-    index `idx`. The index is used to check the type of the corresponding binder.
-    -/
-    bvar (idx : Nat) (numArgs : Nat)
-
-/-- Converts a `LBool` into an `ArrowPropResult`. -/
-private def toArrowPropResult : LBool → ArrowPropResult
-  | .false => .false
-  | .true => .true
-  | .undef => .undef
-
-/-- Converts an `ArrowPropResult` into a `LBool`. `.bvar _` values are treated as `.undef`. -/
-private def ArrowPropResult.toLBool : ArrowPropResult → LBool
-  | .false => .false
-  | .true => .true
-  | _ => .undef
-
 /--
-Auxiliary function for `isArrowProposition`.
-
-Remark: we have added the `.bvar _` case to be able to return a definite value for
-polymorphic functions. For example, suppose we are trying to check whether the
-term `1 + 1` is a proof. The function `isArrowProposition type 6` is invoked where
-`type` is of the form:
-```
-{α : Type u} → {β : Type v} → {γ : outParam (Type w)} → [self : HAdd α β γ] → α → β → γ
-```
-It is the type of `HAdd.hAdd`.
-Note that the resulting type is a de Bruijn variable.
-The de Bruijn variable may also be applied to arguments. For example, the type of a `match`
-auxiliary function, `casesOn`, or `brecOn` is of the form
-```
-{motive : Nat → Sort u} → (t : Nat) → ... → motive t
-```
-In this case, the sort of the resulting type is the codomain of the binder type of `motive`.
+Check whether applying a function of type `e` to `n` arguments yields a proof.
+A polymorphic result may refer to a binder, e.g. `γ` in `HAdd.hAdd` or `motive t` in
+`Nat.casesOn`. Only in that case walk back to its binder, keeping the main scan tail recursive.
 -/
-private def isArrowProposition' (σ : LevelSubst) : Expr → Nat → MetaM ArrowPropResult
-  | .forallE _ t b _, n+1 => return processResult σ (← isArrowProposition' σ b n) t
-  | .letE _ t _ b _,  n   => return processResult σ (← isArrowProposition' σ b n) t
-  | .mdata _ e,       n   => isArrowProposition' σ e n
-  | .bvar idx,        0   => return .bvar idx 0
-  | type,             0   =>
-    match type.getAppFn with
-    | .bvar idx => return .bvar idx type.getAppNumArgs
-    | _         => return toArrowPropResult (← isPropQuickCore σ type)
-  | _,                _   => return .undef
+private def isArrowProposition (σ : LevelSubst) (e : Expr) (n : Nat) : MetaM LBool :=
+  go e n 0
 where
-  /-- Auxiliary function for processing the result for the binders `forallE` and `letE`. -/
-  processResult (σ : LevelSubst) (r : ArrowPropResult) (binderType : Expr) : ArrowPropResult :=
-    match r with
-    | .bvar 0       numArgs => checkProp σ binderType numArgs
-    | .bvar (idx+1) numArgs => .bvar idx numArgs
-    | r                     => r
+  go : Expr → Nat → Nat → MetaM LBool
+    | .forallE _ _ b _, n+1, depth => go b n (depth+1)
+    | .letE _ _ _ b _,  n,   depth => go b n (depth+1)
+    | .mdata _ b,       n,   depth => go b n depth
+    | type,             0,   depth =>
+      match type.getAppFn with
+      | .bvar idx =>
+        if idx < depth then
+          return checkBinder e (depth - idx - 1) type.getAppNumArgs
+        else
+          return .undef
+      | _ => isPropQuickCore σ type
+    | _, _, _ => return .undef
+
+  checkBinder : Expr → Nat → Nat → LBool
+    | .mdata _ b,       i,   args => checkBinder b i args
+    | .forallE _ t _ _, 0,   args
+    | .letE _ t _ _ _,  0,   args => checkProp σ t args
+    | .forallE _ _ b _, i+1, args
+    | .letE _ _ _ b _,  i+1, args => checkBinder b i args
+    | _, _, _ => .undef
 
   /--
   Returns `.true` if `e` is of the form `A_1 → ... → A_numArgs → Prop`, `.false` if it is of the form
   `A_1 → ... → A_numArgs → Type _`, and `.undef` otherwise.
   -/
-  checkProp (σ : LevelSubst) : (e : Expr) → (numArgs : Nat) → ArrowPropResult
+  checkProp (σ : LevelSubst) : (e : Expr) → (numArgs : Nat) → LBool
     | .sort u,          0   =>
       let u := σ.apply u
       if u.isNeverZero then .false else if u.isZero then .true else .undef
@@ -468,15 +427,6 @@ where
     /- `outParam` is used in many polymorphic functions in Lean. -/
     | .app (.const ``outParam _) a, n => checkProp σ a n
     | _,                _   => .undef
-
-/--
-`isArrowProposition type n` is an "approximate" predicate which returns `LBool.true`
-if `type` is of the form `A_1 → ... → A_n → B`, where `B` is a proposition.
-
-Remark: `type` can be a dependent arrow.
--/
-private def isArrowProposition (σ : LevelSubst) (e : Expr) (n : Nat) : MetaM LBool :=
-  return (← isArrowProposition' σ e n).toLBool
 
 mutual
 /--

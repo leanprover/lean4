@@ -251,11 +251,11 @@ class instantiate_direct_fn {
     }
 
     expr visit_app(expr const & e) {
-        // A prefix free of expression and level metavariables also rules out an assigned head.
+        // Only an expression metavariable can be an assigned head. Still visit level arguments below.
         expr const * head = &e;
         do {
             head = &app_fn(*head);
-            if (!has_mvar(*head))
+            if (!has_expr_mvar(*head))
                 return visit_nonmvar_app(e);
         } while (is_app(*head));
         expr const & f = *head;

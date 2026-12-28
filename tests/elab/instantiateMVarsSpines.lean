@@ -33,3 +33,17 @@ run_meta do
   h.mvarId!.assign (mkLambda `x .default nat (mkBVar 0))
   unless (← instantiateMVars (mkApp h (mkNatLit 8))) == mkNatLit 8 do
     throwError "missed beta reduction"
+  let v ← mkFreshLevelMVar
+  let arg ← mkFreshExprMVar nat
+  let mut fn := mkConst `g [v]
+  for n in [:256] do
+    fn := mkApp fn (mkNatLit n)
+  let openTerm := mkApp fn arg
+  let unchanged ← instantiateMVars openTerm
+  unless (unsafe ptrEq openTerm unchanged) do throwError "rebuilt a universe-only prefix"
+  assignLevelMVar v.mvarId! (.succ .zero)
+  arg.mvarId!.assign (mkNatLit 9)
+  let reduced ← instantiateMVars openTerm
+  unless reduced.getAppFn == mkConst `g [.succ .zero] && reduced.appArg! == mkNatLit 9 &&
+      reduced.getAppNumArgs == 257 && !reduced.hasMVar do
+    throwError "missed an assignment under a universe-only prefix"

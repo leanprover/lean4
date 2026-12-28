@@ -15,6 +15,16 @@ public structure Packet where
   let p := Packet.mk a b i m
   if save then (p, a, b) else (p, a, #[])
 
+public structure Wrap where
+  p : Packet
+  right : Array Nat
+
+@[noinline] public def fallback (a : Packet) (b : Array Nat) (save : Bool) :=
+  let c := a.left
+  let d := a.right
+  let p := Wrap.mk a b
+  if save then (p, a, b) else (p, Packet.mk c d 0 0, c)
+
 @[noinline] public def change (a : Array Nat) := a.push 22
 
 @[noinline] public def intervening (a b : Array Nat) (i : USize) (m : UInt8) (save : Bool) :=
@@ -40,3 +50,8 @@ public def main : IO Unit := do
       let (p, l, r) := intervening #[i] #[n] i.toUSize f save
       unless l == #[i,22] && p.left == #[i] && r == (if save then #[n] else #[]) do
         throw <| IO.userError "intervening update"
+      let c := #[i+1]
+      let (w, p, r) := fallback ⟨a, c, i.toUSize, f⟩ c save
+      unless w.p.left == a && w.right == c && p.left.push i == a.push i && p.right == c &&
+          r == (if save then c else a) && p.mark == (if save then f else 0) do
+        throw <| IO.userError "lost fallback reference"

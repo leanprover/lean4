@@ -213,11 +213,17 @@ where
       for alt in cs.alts do
         let mut pending := fields
         let mut k := alt.getCode
+        -- Retaining children borrowed from a field can precede dropping the field itself.
+        let mut retains := #[]
+        while let .inc (k := rest) .. := k do
+          retains := retains.push k
+          k := rest
         while let .dec x 1 check false _ rest := k do
           unless pending.contains (x, check) do break
           changed := true
           pending := pending.erase (x, check)
           k := rest
+        k := retains.foldr (fun inc rest => inc.updateCont! rest) k
         let k' := pending.foldr (fun (x, check) k => .inc x 1 check false k) k
         alts := alts.push (alt.updateCode k')
       guard changed

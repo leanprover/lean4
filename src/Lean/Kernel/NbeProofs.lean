@@ -635,32 +635,34 @@ theorem demand_eq (ctx : Context) (table : Table ctx) (get : Key → Option Valu
 
 end Fast
 
-theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (finish : Table ctx → Result → m Result) (size : Nat) (ok : m Result → Result → Prop)
-    (ret : ∀ r, ok (pure r) (expandResult size r))
+theorem Fast.executeFor_correct {α : Type} {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (fail : α) (finish : Table ctx → Result → m α)
+    (pause : Nat → Action → Frames → Cache → Table ctx → Nat → m α)
+    (size slack : Nat) (ok : m α → Result → Prop)
+    (ret : ok (pure fail) none)
+    (stop : ∀ f a ks c t i, f ≤ slack → ok (pause f a ks c t i)
+      (run ctx f a ks.toStack ⟨expand size c, i⟩))
     (done : ∀ t r, ok (finish t r) (expandResult size r))
-    (tick : ∀ n (next : m Result) r, ok next r →
+    (tick : ∀ n (next : m α) r, ok next r →
       ok (do
-        unless ← poll n do return none
+        unless ← poll n do return fail
         next) r)
     (count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat)
-    (h : fuel ≤ count) :
-    ok (executeWith ctx poll finish size count fuel a ks cache table next)
+    (h : fuel ≤ count + slack) :
+    ok (executeFor ctx poll fail finish pause size count fuel a ks cache table next)
       (run ctx fuel a ks.toStack ⟨expand size cache, next⟩) := by
   induction count generalizing fuel a ks cache table next with
-  | zero =>
-    have : fuel = 0 := Nat.eq_zero_of_le_zero h
-    subst fuel
-    exact ret none
+  | zero => exact stop _ _ _ _ _ _ (by simpa using h)
   | succ count ih =>
+    rw [Nat.succ_add] at h
     cases fuel with
-    | zero => exact ret none
+    | zero => exact ret
     | succ n =>
       have hn := Nat.le_of_succ_le_succ h
-      unfold executeWith
+      unfold executeFor
       apply tick
       cases a with
-      | stuck => exact ret none
+      | stuck => exact ret
       | done v =>
         cases ks with
         | nil => exact done table (some (v, n, ⟨cache, next⟩))
@@ -695,7 +697,7 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
           exact ih n _ ks cache table next hn
       | force c k =>
         cases n with
-        | zero => exact ret none
+        | zero => exact ret
         | succ n =>
           have hn := Nat.le_of_succ_le hn
           change ok _ (run ctx n (stepWith ctx (lookup (expand size cache)) (c.forDemand ctx) [])
@@ -720,7 +722,7 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
               exact hh
             | some v =>
               cases n with
-              | zero => exact ret none
+              | zero => exact ret
               | succ n =>
                 have hh := ih n (k v) ks (storeHit size cache (refreshIndex key) (hint e) next v)
                   table next (Nat.le_of_succ_le hn)
@@ -733,7 +735,7 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
             cases ha : b.action with
             | done v =>
               cases hl : b.left with
-              | zero => exact ret none
+              | zero => exact ret
               | succ m =>
                 rw [hl] at hb
                 have he := ih m (k v) ks (store size cache (place c.key c.hint b.next v) v)
@@ -743,6 +745,58 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
             | _ =>
               rw [← Frames.toStack_push]
               exact ih b.left _ (.push c.key c.hint k ks) cache b.table b.next hb
+
+theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (finish : Table ctx → Result → m Result) (size : Nat) (ok : m Result → Result → Prop)
+    (ret : ∀ r, ok (pure r) (expandResult size r))
+    (done : ∀ t r, ok (finish t r) (expandResult size r))
+    (tick : ∀ n (next : m Result) r, ok next r →
+      ok (do
+        unless ← poll n do return none
+        next) r)
+    (count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat)
+    (h : fuel ≤ count) :
+    ok (executeWith ctx poll finish size count fuel a ks cache table next)
+      (run ctx fuel a ks.toStack ⟨expand size cache, next⟩) := by
+  refine executeFor_correct ctx poll none finish (fun _ _ _ _ _ _ => pure none)
+    size 0 ok (ret none) ?_ done tick count fuel a ks cache table next h
+  intro f a ks c t i hf
+  cases Nat.eq_zero_of_le_zero hf
+  exact ret none
+
+namespace Fast
+
+def Slice.result {ctx : Context} : Slice ctx → LBool
+  | .more fuel a ks cache _ next =>
+    observe (run ctx fuel a ks.toStack ⟨expand kernelCacheSize cache, next⟩)
+  | .done _ r => r
+
+theorem slice_result {ctx : Context} (s : Slice ctx) (n : Nat) : (slice n s).result = s.result := by
+  cases s with
+  | done => rfl
+  | more fuel a ks cache table next =>
+    refine executeFor_correct (α := Slice ctx) (m := Id) ctx (fun _ => true) (.done #[] .undef)
+      (fun t r => .done t (observe r)) Slice.more kernelCacheSize fuel
+      (fun s r => s.result = observe r) rfl (fun _ _ _ _ _ _ _ => rfl)
+      (fun _ r => (observe_expand kernelCacheSize r).symm) (fun _ _ _ h => h)
+      n fuel a ks cache table next (by omega)
+
+theorem reachable_result {ctx : Context} {e : Expr} {s : Slice ctx} (h : Reachable ctx e s)
+    (hc : closed e) : s.result = Machine.evalBool ctx.env e kernelFuel ctx.maxBytes kernelCacheSize := by
+  induction h with
+  | start t =>
+    simp only [first, Slice.result, Frames.toStack, expand_init, run_eq, Machine.evalBool, hc, ↓reduceIte]
+    cases Machine.eval _ _ _ _ <;> rfl
+  | step _ _ ih => rw [slice_result, ih]
+
+theorem answer_result {ctx : Context} {e : Expr} (p : Progress ctx e) (hc : closed e)
+    (hr : answer p ≠ .undef) :
+    answer p = Machine.evalBool ctx.env e kernelFuel ctx.maxBytes kernelCacheSize := by
+  rw [← reachable_result p.property hc]
+  unfold answer at *
+  cases h : p.val <;> simp_all [Slice.result]
+
+end Fast
 
 theorem Fast.execute_eq (ctx : Context) (n : Nat) (a : Action) (size : Nat) :
     expandResult size (execute (m := Id) ctx (fun _ => true) size n n a .nil

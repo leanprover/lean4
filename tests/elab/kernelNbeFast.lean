@@ -462,3 +462,44 @@ run_meta do
     unless n.val == 18 do throwError "reversed operands"
   for (xs, args) in [(#[a], []), (#[b, a], [b]), (#[a, b, a], [])] do
     let .stop 0 .stuck := Fast.invoke fn xs args | throwError "accepted malformed arithmetic"
+
+namespace ResumeDecision
+
+def sum := (List.range 32).foldl (· + ·) 0
+def yes := decide (sum = 496)
+def no := decide (sum = 495)
+
+run_meta do
+  let ctx : Machine.Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  for (name, expected) in [(``yes, LBool.true), (``no, .false)] do
+    let some e := (← getConstInfo name).value? | throwError "expected definition"
+    for blocks in [1, 7, 64, 4096] do
+      let mut p := Fast.start ctx e (Fast.emptyTable ctx)
+      for _ in [:10000] do
+        p := Fast.runSlice blocks p
+        if let .done .. := p.val then break
+      unless Fast.answer p == expected do
+        throwError "incorrect result after resuming {name} every {blocks} blocks"
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let ctx : Machine.Context := ⟨env, 134217728⟩
+  let some e := (← getConstInfo ``yes).value? | throwError "expected definition"
+  let p := Fast.runSlice 1 (Fast.start ctx e (Fast.emptyTable ctx))
+  let r ← evalDecisionWith env e 134217728 (fun _ => pure false)
+  unless r == .undef do throwError "ignored cancellation before the first block"
+  -- Exhausting Graph's fuel resumes the machine at the next block.
+  let r ← schedule 1 1 p (fun _ => pure true) (fun _ => pure ())
+  unless r == .true do throwError "lost the suspended computation"
+  let cancelled ← IO.mkRef 0
+  let r ← schedule 32000000 8192 p (fun _ => do
+    cancelled.modify (· + 1)
+    return false) (fun _ => pure ())
+  unless r == .undef && (← cancelled.get) == 1 do
+    throwError "resumed a cancelled computation"
+  let ref ← IO.mkRef (some p)
+  let more ← Fast.interleave ref (fun _ => pure true) 256 10000
+  let some q ← ref.get | throwError "lost the machine's answer"
+  unless !more && Fast.answer q == .true do throwError "failed to stop graph evaluation"
+
+end ResumeDecision

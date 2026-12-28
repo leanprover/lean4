@@ -13,7 +13,7 @@ def product := Nat.ble 1 (big * big)
 def shifted := Nat.ble 1 (1 <<< 200)
 def power := Nat.ble 1 (2 ^ 100)
 def bounded := Nat.beq (4294967296 * 4294967296) big
-def longLoop := Nat.beq (List.range 1000).length 1000
+def longLoop := Nat.beq (List.range 8192).length 8192
 
 def hintedDecl (n hint : Name) : MetaM Declaration := do
   let type ← mkEq (mkConst n) (mkConst ``Bool.true)

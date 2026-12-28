@@ -54,6 +54,5 @@ run_cmd do
     if (← IO.getEnv "LEAN_KERNEL_NBE") == some "off" then continue
     let .app (.app (.const ``nbeReduce _) (.app (.app _ decision) _)) _ := aux.value.appArg!
       | throwError "expected an NbE hint"
-    let some depth := Graph.decisionDepth env decision | throwError "expected array decision"
-    let some .true ← Graph.evalWith env decision 32000000 134217728 (fun _ => pure true) depth
+    let some .true ← Graph.evalWith env decision 32000000 134217728 (fun _ => pure true) Graph.Arrays.depth
       | throwError "graph evaluator failed on {name}"

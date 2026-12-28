@@ -42,10 +42,20 @@ Each evaluator has a soundness proof with respect to the specification.
   and executes multiple steps per iteration.
   [`evalBool_eq_machine`](../NbeProofs.lean) proves that both pure evaluators
   agree at the same fuel and cache size.
-* [Graph.lean](Graph.lean) handles selected finite quantifiers, list
-  traversals, and array operations. It shares computations across different substitutions.
-  [`Graph.evalWith_sound`](GraphProofs.lean) proves soundness directly.
-  If this evaluator returns `.undef`, we try the abstract machine.
+* [Graph.lean](Graph.lean) shares computations across different substitutions.
+  It also specializes finite quantifiers, list traversals, and array operations.
+  [`Graph.evalScheduled_sound`](GraphProofs.lean) proves soundness directly.
+
+For decisions that need sharing, we start the machine. If it does not
+finish in a small number of blocks, we interleave it with Graph on the
+same thread. Graph gives the machine more blocks when its cache saves
+little work. The scheduler also accounts for specialized loops and array
+views. If Graph returns `.undef`, the machine resumes with its stack,
+caches, and remaining fuel.
+
+[`Fast.slice_result`](../NbeProofs.lean) proves that pausing and resuming
+the machine preserves its answer. The scheduling policy only affects
+performance and whether we finish within the resource limits.
 
 ## Optimizations
 
@@ -54,9 +64,12 @@ Each evaluator has a soundness proof with respect to the specification.
 * We also cache selected calls to functions passed as arguments.
   The key includes only the bindings used by the call. For example,
   `xs.any (fun x => f x)` can reuse the result of `f x` for repeated entries.
-* The graph evaluator computes a bit mask of free variables for each
-  subterm. Two closures with the same code can share a result if their
-  environments agree on these variables. We bound the cost of this check.
+* Graph compiles large applications and `let` expressions on demand.
+  For example, reading the head of a long literal list leaves its tail
+  uncompiled. Graph computes a bit mask of free variables for compiled
+  code. Two closures with the same code can share a result if their
+  environments agree on these variables. Suspended code retains the
+  entire environment.
 * We cache the evaluated prefix of an array in a [persistent array](PArray.lean)
   of thunks. An indexed read extends the prefix as needed. Computing the size
   traverses the remaining list without evaluating the elements. Updates share

@@ -238,7 +238,7 @@ theorem delay_ok {e : Expr} (hs : ∀ i, Closed (σ i)) (hb : Bound ctx (compile
       induction e with
       | mdata _ _ ih => exact ih he
       | lit l => cases l <;> cases he
-      | app => rw [compile] at he; split at he <;> contradiction
+      | app | letE => rw [compile] at he; repeat' first | contradiction | split at he
       | _ => simp [compile, Spec.read] at * <;> subst_vars <;> rfl
     rw [hv]
     simp only [delay, getVar_eq]
@@ -252,7 +252,7 @@ theorem delay_ok {e : Expr} (hs : ∀ i, Closed (σ i)) (hb : Bound ctx (compile
       induction e with
       | mdata _ _ ih => exact ih he
       | lit l => cases l <;> simp [compile, Spec.read] at *; exact he
-      | app => rw [compile] at he; split at he <;> contradiction
+      | app | letE => rw [compile] at he; repeat' first | contradiction | split at he
       | _ => cases he
     rw [hv]
     exact .known (by intro _ _; rfl) (.step ⟨0,fun _ _ => rfl⟩)
@@ -404,7 +404,7 @@ def Slot.Valid (ctx : Context) : Slot → Prop
   | .numPair s x y v => ∀ a b, Rep ctx (signed x) a → Rep ctx (signed y) b →
       Returns ctx (call ctx (.const s 0) [a,b]) v
   | .node c k v => ∀ t, Rep ctx (.ref c (Walk.decode 16 k) 0) t → Returns ctx (call ctx t []) v
-  | .key a v => ∀ t, Rep ctx a t → Returns ctx (call ctx t []) v
+  | .key a v _ => ∀ t, Rep ctx a t → Returns ctx (call ctx t []) v
   | .sameData x y => ∀ t u, Rep ctx x t → Rep ctx y u → Checked ctx Spec.maxDataChecks [t] [u] true
   | .row eq z f n bs => Scan.Mask ctx eq z f 0 n bs
   | .grid s xs d => ∀ v, ctx.env.find? s = some (.defnInfo v) →
@@ -415,6 +415,7 @@ def Valid (s : S ctx) := ∀ (i : Nat) (a : Slot), s.memo[i]? = some a → Slot.
 theorem Valid.initial (ctx : Context) (n : Nat) (watch := Watch.none) : Valid (Graph.initial ctx n watch) := by
   intro i a h
   simp only [Graph.initial, Array.getElem?_replicate] at h
+  generalize (if n ≤ 256 then 0 else n) = cap at h
   split at h <;> cases h
   exact True.intro
 
@@ -428,17 +429,17 @@ theorem Valid.insert {s : S ctx} (hs : Valid s) (i : Nat) {a : Slot} (ha : Slot.
     · contradiction
   · exact hs j b e
 
-theorem Valid.store {s : S ctx} {v : V} (hs : Valid s)
+theorem Valid.store {s : S ctx} {v : V} {before : Nat} (hs : Valid s)
     (hv : ∀ t, Rep ctx a t → Returns ctx (call ctx t []) v) :
-    Valid (storeResult s a v) :=
-  hs.insert _ (a := .key a v) hv
+    Valid (storeResult s a v before) :=
+  hs.insert _ (a := .key a v (before - s.fuel)) hv
 
-theorem Valid.hit {s : S ctx} {v : V} (hs : Valid s) (ha : Rep ctx a t)
-    (he : cached? s a = some v) : Returns ctx (call ctx t []) v := by
+theorem Valid.hit {s : S ctx} {v : V} {cost : Nat} (hs : Valid s) (ha : Rep ctx a t)
+    (he : cached? s a = some (v,cost)) : Returns ctx (call ctx t []) v := by
   unfold cached? at he
   split at he <;> try contradiction
   split at he
-  · rename_i k w h
+  · rename_i k w cost h
     split at he
     · rename_i eq
       cases he
@@ -1049,7 +1050,7 @@ theorem ordinary_ok (hg : Correct go) (ha : Many ctx arg ts) :
   case defnInfo d =>
     split <;> try exact .bad
     rename_i hd
-    have e := (Bool.and_eq_true _ _).mp hd |>.1
+    have e := hd
     apply (definition_ok hg ha d.value).lift
     intro w hw
     obtain ⟨n,hn⟩ := hw
@@ -1579,12 +1580,6 @@ theorem Shift.next (hf : Shift ctx f i t) (ht : Closed t) (hu : Closed u)
   simp only [Spec.step,Spec.subst,up,ht _ _,hu _ _]
   exact hred w hw
 
-theorem Shift.entry (hf : Shift ctx f i t) (ht : Closed t) (hi : i ≤ 256)
-    (hv : Rep ctx (.fin 0) v) : Rep ctx (Scan.entry f i) (.app t v) := by
-  obtain ⟨a,b,ha,hb,hred⟩ := hf _ _ hi hv
-  exact .demand (by intro x i; simp [Spec.subst,ht x i,hv.closed x i])
-    (delay_many (.app (.bvar 0) (.bvar 1)) (.cons ha (.cons hb .nil))) hred
-
 variable {go : Eval ctx} {eq z op add : Cell}
 
 theorem guard_ok (hg : Correct go) (he : Rep ctx eq t) (hx : Rep ctx x u) (hz : Rep ctx z v) :
@@ -1725,6 +1720,11 @@ theorem protect_ok (h : Rep ctx x t) (hu : Closed u) (he : Reduces ctx u t) :
 theorem entry_ok {a j : Spec.Term} (ha : Rep ctx f a) (hj : Rep ctx (.fin i) j)
     (hu : Closed u) (hr : Reduces ctx u (.app a j)) : Rep ctx (entry f i) u :=
   protect_ok (delay_many (.app (.bvar 0) (.bvar 1)) (.cons ha (.cons hj .nil))) hu hr
+
+theorem Shift.entry (hf : Shift ctx f i t) (ht : Closed t) (hi : i ≤ 256)
+    (hv : Rep ctx (.fin 0) v) : Rep ctx (Scan.entry f i) (.app t v) := by
+  obtain ⟨a,b,ha,hb,hred⟩ := hf _ _ hi hv
+  exact entry_ok ha hb (closed_app ht hv.closed) hred
 
 theorem left_ok (hg : Correct go) (h : Ready ctx σ i (n+1) r eq z op add f g)
     (hl : 8 ≤ ctx.maxBytes) (hn : i+(n+1) ≤ 256) (he : equations ctx p q r) :
@@ -2188,7 +2188,7 @@ theorem literal_ok {a : String} {h : UInt64} (hr : Rep ctx (.ref (.str a) xs h) 
     induction e with
     | mdata _ _ ih => exact ih he
     | lit l => cases l <;> simp [compile, Spec.read] at *; exact he.symm
-    | app => rw [compile] at he; split at he <;> contradiction
+    | app | letE => rw [compile] at he; repeat' first | contradiction | split at he
     | _ => cases he
 
 theorem text_ok (ha : Many ctx arg ts) (hc : ByteEq.check ctx s) :
@@ -2450,7 +2450,8 @@ theorem args_ok {e : Expr} {σ : Nat → Spec.Term} {n : Nat}
     cases n with
     | zero => simp [args?] at he
     | succ n =>
-      simp only [compile] at he hb
+      cases hl : large f x <;> simp only [compile, hl, Bool.false_eq_true, ↓reduceIte] at he hb
+      case true => simp [args?] at he
       split at he <;> try contradiction
       rename_i hk
       simp only [hk] at hb
@@ -2467,6 +2468,7 @@ theorem args_ok {e : Expr} {σ : Nat → Spec.Term} {n : Nat}
     split at he <;> try contradiction
     simp_all [Spec.read]
     exact ⟨_,ha,rfl⟩
+  | letE _ _ x b => cases hl : large x b <;> cases n <;> simp [args?,compile,hl] at he
   | lit l => cases l <;> cases n <;> simp [args?,compile] at he
   | _ => cases n <;> simp [args?,compile] at he
 
@@ -2665,6 +2667,10 @@ theorem memo_ok {i : Nat} {miss : M ctx (Option View)} (hg : Correct go) (ha : R
       have valid (u : Spec.Term) (hu : Rep ctx a u) := (he' u hu st hv).2 v (by rw [eq])
       exact ⟨h.insert _ (a := .view a v) valid,by intro w e; cases e; exact valid _ ha⟩
 
+theorem markView {m : M ctx (Option View)} {p : Option View → Prop} (h : Ens m p) :
+    Ens (fun st => m {st with arrayView := true}) p :=
+  fun _ hv => h _ hv
+
 theorem read_ok (hg : Correct go) (ok : ArrayOps.toList ctx) (n : Nat) :
     Sound (read go n) := by
   induction n with
@@ -2676,6 +2682,7 @@ theorem read_ok (hg : Correct go) (ok : ArrayOps.toList ctx) (n : Nat) :
     rename_i ty base he
     obtain ⟨_,hs,rfl⟩ := call_ok ha he
     cases hs; rename_i hty hs; cases hs; rename_i hb hs; cases hs
+    apply markView
     apply (memo_ok hg hb (fun _ h => compute_ok hg ih h)).mono
     intro v hv r heq
     obtain ⟨_,hg',xs,hm,hl⟩ := hv _ heq
@@ -4046,6 +4053,11 @@ theorem Correct.step (hg : Correct go) (fuel depth : Nat) : Correct (Graph.step 
     | none => exact hg.applyCell (.dead (hs i)) ha
     | some a => exact hg.applyCell (hb i a (Live.var _) he) ha
   case app f x _ _ =>
+    cases hl : large f x <;> simp only [hl, Bool.false_eq_true, ↓reduceIte] at hb ⊢
+    case true =>
+      have bound (m) : Bound ctx m xs σ := fun i a _ => hb i a (.inl rfl)
+      apply (hg hs (bound _) (.cons (delay_ok hs (bound _) fuel depth) ha)).lift
+      exact fun _ h => .step h
     cases hk : method? f x <;> simp only [hk] at hb ⊢
     case some => exact method_ok hg ha hs hk
     cases he : erase f x <;> simp only [he, Bool.false_eq_true, ↓reduceIte] at hb ⊢
@@ -4067,6 +4079,15 @@ theorem Correct.step (hg : Correct go) (fuel depth : Nat) : Correct (Graph.step 
       simp only [Spec.step, read_push b σ hs]
       exact hw
   case letE _ _ x b _ _ _ _ =>
+    cases hl : large x b <;> simp only [hl, Bool.false_eq_true, ↓reduceIte] at hb ⊢
+    case true =>
+      have bound (m) : Bound ctx m xs σ := fun i a _ => hb i a (.inl rfl)
+      have hx := delay_ok (e := x) hs (bound _) fuel depth
+      apply (hg (push_ok hs hx.closed) ((bound _).cons hx) ha).lift
+      intro w hw
+      apply Gives.step
+      simp only [Spec.step, read_push b σ hs]
+      exact hw
     change Bound ctx ((compile x).free ||| shift (compile b).free) xs σ at hb
     have hx := delay_ok hs hb.left fuel depth
     apply (hg (push_ok hs hx.closed) (hb.right.cons hx) ha).lift
@@ -4144,7 +4165,8 @@ theorem Correct.app_inv (hg : Correct go) (hs : ∀ i, Closed (σ i))
   | mdata _ _ ih => exact ih hb he
   | lit l => cases l <;> cases he
   | app f x =>
-    simp only [compile] at he hb
+    cases hl : large f x <;> simp only [compile, hl, Bool.false_eq_true, ↓reduceIte] at he hb
+    case true => contradiction
     split at he <;> try contradiction
     rename_i hk
     simp only [hk] at hb
@@ -4155,6 +4177,7 @@ theorem Correct.app_inv (hg : Correct go) (hs : ∀ i, Closed (σ i))
     · rename_i hn
       simp only [hn] at hb
       exact ⟨delay_ok hs hb.right,hg.operand hs hb.right⟩
+  | letE _ _ x b => cases hl : large x b <;> simp [compile, hl] at he
   | _ => cases he
 
 omit [Labels] in
@@ -4217,10 +4240,12 @@ theorem eager_ok {x y : C} {k : Method} {h' m' : UInt64} (hg : Correct go)
     | mdata _ _ ih => exact ih hh (by assumption)
     | lit l => cases l <;> cases hh
     | app f x =>
-      simp only [compile] at hh
+      cases hl : large f x <;> simp only [compile, hl, Bool.false_eq_true, ↓reduceIte] at hh
+      case true => contradiction
       split at hh <;> try contradiction
       rename_i hk; cases hh
       exact method_result hs hk hx.closed hy.closed hr hw
+    | letE _ _ x b => cases hl : large x b <;> simp [compile, hl] at hh
     | _ => cases hh
 
   · rename_i cs he
@@ -4245,10 +4270,12 @@ theorem eager_ok {x y : C} {k : Method} {h' m' : UInt64} (hg : Correct go)
     | mdata _ _ ih => exact ih hh (by assumption)
     | lit l => cases l <;> cases hh
     | app f x =>
-      simp only [compile] at hh
+      cases hl : large f x <;> simp only [compile, hl, Bool.false_eq_true, ↓reduceIte] at hh
+      case true => contradiction
       split at hh <;> try contradiction
       rename_i hk; cases hh
       exact method_result hs hk hx.closed hy.closed hr hw
+    | letE _ _ x b => cases hl : large x b <;> simp [compile, hl] at hh
     | _ => cases hh
   · rw [← hh]
     apply (hg hs (by intro _ _ _ h; simp at h) (.cons hx (.cons hy .nil))).lift
@@ -5571,7 +5598,9 @@ theorem runGrid_ok (hg : Correct go) : Ens (runGrid go e) (Returns ctx (call ctx
 theorem tryEval_ok (hg : Correct go) : Ens (tryEval go e) (Returns ctx (call ctx (Spec.term e) [])) := by
   unfold tryEval
   split
-  · apply (runGrid_ok hg).bind
+  · have hm : Ens (fun st => runGrid go e {st with loop := true}) (Returns ctx (call ctx (Spec.term e) [])) :=
+      fun _ hv => runGrid_ok hg _ hv
+    apply hm.bind
     intro v hv
     split
     · exact hg.body e .nil
@@ -6724,8 +6753,8 @@ theorem listRun_ok {s : Name} {x p : Expr} (hg : Correct go) (hw : Ready ctx go)
   split
   case isFalse => exact .bad
   rename_i hr
-  simp only [listReady, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hr
-  obtain ⟨⟨⟨_,hlen⟩,_⟩,⟨⟨⟨⟨hl,hr⟩,hn⟩,hy⟩,ht⟩⟩ := hr
+  simp only [listBody, listReady, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hr
+  obtain ⟨⟨⟨hlen,_⟩,_⟩,⟨⟨⟨⟨hl,hr⟩,hn⟩,hy⟩,ht⟩⟩ := hr
   have ready : ListReady ctx go := ⟨hl,by intro q; cases q <;> assumption,beqTrue ht⟩
   have hs : ∀ i, Closed (Scan.inst [] i) := Table.closed_inst (by simp [Table.ClosedList])
   have hx : Many ctx [delay (compile x) []] [Spec.term x] :=
@@ -6783,7 +6812,7 @@ theorem run_ok (hg : Correct go) : Ens (run go e) (Returns ctx (call ctx (Spec.t
 theorem tryEval_ok (hg : Correct go) : Ens (tryEval go e) (Returns ctx (call ctx (Spec.term e) [])) := by
   unfold tryEval
   split
-  · have hm : Ens (fun st => run go e {st with pairs := true}) (Returns ctx (call ctx (Spec.term e) [])) :=
+  · have hm : Ens (fun st => run go e {st with pairs := true, loop := true}) (Returns ctx (call ctx (Spec.term e) [])) :=
       fun st hv => run_ok hg _ hv
     apply hm.bind
     intro v hv
@@ -6838,7 +6867,7 @@ def Accepts (ctx : Context) (t : Expr) (k : Nat) :=
 
 theorem accepts {w : Watch} {steps : Nat}
     (h : (eval ctx 8192 (compile t) ((List.range n).map Cell.label) []
-      (initial ctx steps w)).1 = .ctor ``Bool.true []) : Accepts ctx t n := by
+      (Batch.initialState ctx steps w)).1 = .ctor ``Bool.true []) : Accepts ctx t n := by
   intro a he hd
   letI : Labels := ⟨a, distinct_ok hd⟩
   have hb : Bound ctx (compile t).free ((List.range n).map Cell.label) (assignment a) := by
@@ -6851,7 +6880,7 @@ theorem accepts {w : Watch} {steps : Nat}
     simp only [assignment, Array.getElem?_eq_getElem le, Option.getD_some]
     exact .label (Array.getElem?_eq_getElem le)
   have hr := (correct ctx 8192 (e := t) (fun i _ _ => rfl) hb .nil
-    (initial ctx steps w) (.initial ctx steps w)).2
+    (Batch.initialState ctx steps w) (.initial ctx steps w)).2
   rw [h] at hr
   obtain ⟨_,hv,heval⟩ := hr (by simp)
   cases hv; rename_i h; cases h; exact heval
@@ -6940,14 +6969,18 @@ theorem beginEval_ok (depth : Nat) (ctx : Context) (e : Expr) (steps : Nat) (w :
   letI : Labels := ⟨#[],by simp⟩
   subst v
   unfold beginEval at *
+  split <;> rename_i hsize <;> simp only [hsize, Bool.false_eq_true, ↓reduceIte] at hv
+  · have he := (Correct.body (correct ctx depth) e Many.nil (initial ctx steps w) (.initial ctx steps w)).2
+    obtain ⟨a,ha,hg⟩ := he (by simp_all)
+    exact ⟨a,observe_ok ha,hg⟩
   split
   · have he := (Walk.tryEval_ok (e := e) (correct ctx depth) (initial ctx steps w) (.initial ctx steps w)).2
     obtain ⟨a,ha,hg⟩ := he (by simp_all)
     exact ⟨a,observe_ok ha,hg⟩
   · rename_i t n hr
     simp only [hr] at hv
-    dsimp only at hv ⊢
-    generalize hs : eval ctx 8192 (compile t) ((List.range n).map Cell.label) [] (initial ctx steps w) = a at hv ⊢
+    generalize hs : eval ctx 8192 (compile t) ((List.range n).map Cell.label) []
+      (Batch.initialState ctx steps w) = a at hv ⊢
     rcases a with ⟨v,st⟩
     dsimp only at hv ⊢
     split at hv <;> try contradiction
@@ -6971,17 +7004,17 @@ theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   rw [hg,hw]
   exact h
 
-theorem evalWith_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
-    {check : Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
-    (h : (evalWith env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
+theorem evalScheduled_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
+    {check : Nat → Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
+    (h : (evalScheduled env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n maxBytes = r := by
-  unfold evalWith at h
+  unfold evalScheduled at h
   split at h
   · exact False.elim (hr (Option.some.inj h).symm)
   rename_i hc
   simp at hc
   let ctx := Context.mk env maxBytes
-  let w := Watch.active check world
+  let w := Watch.active steps check world
   dsimp only at h
   split at h <;> try contradiction
   have hv : observe (beginEval ctx e steps w depth).1 = r := Option.some.inj h
@@ -6992,5 +7025,11 @@ theorem evalWith_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : 
   have hg : Spec.eval env maxBytes k (Spec.term e) [] = some a := hk k (Nat.le_refl k)
   rw [hg,ha]
   exact hv
+
+theorem evalWith_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
+    {check : Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
+    (h : (evalWith env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool env e n maxBytes = r :=
+  evalScheduled_sound h hr
 
 end Lean.Kernel.Nbe.Graph

@@ -1,5 +1,6 @@
 module
 import Lean
+import all Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Graph
 import all Lean.Kernel.Nbe.PArray
 import all Lean.Kernel.Nbe.ArrayOps
@@ -57,14 +58,11 @@ def viewIndex := decide ((lazyRows.toList.get ⟨0, by decide⟩).head?.isSome =
 
 run_meta do
   let env := (← getEnv).toKernelEnv
-  for name in [``viewOnly, ``inlineView] do
+  for name in [``viewOnly, ``inlineView, ``viewLength, ``viewIndex] do
     let some (.defnInfo d) := env.find? name | throwError "missing definition"
-    if (Graph.decisionDepth env d.value).isSome then
-      throwError "a list projection alone should not trigger array compilation in {name}"
-  for name in [``viewLength, ``viewIndex] do
-    let some (.defnInfo d) := env.find? name | throwError "missing definition"
-    unless Graph.decisionDepth env d.value == some Graph.Arrays.depth do
-      throwError "missing array access in {name}"
+    for e in [d.value, mkConst name] do
+      unless (← evalDecisionWith env e 134217728 (fun _ => pure true)) == .true do
+        throwError "failed to evaluate {name}"
 
 def lazyRead : Bool :=
   let a := (⟨13 :: unknownTail⟩ : Array Nat)
@@ -188,13 +186,10 @@ run_meta do
     throwError "evaluated an opaque element"
   unless Graph.evalBool env (mkConst ``shared) 1 == .undef do
     throwError "ignored fuel limit"
-  for op in [``Array.mk, ``Array.empty, ``Array.emptyWithCapacity, ``Array.mkEmpty,
-      ``Array.replicate, ``Array.getD, ``Array.get!Internal, ``Array.getInternal, ``Array.size,
-      ``Array.set, ``Array.set!, ``Array.push, ``Array.pop, ``Array.extract, ``Array.swap,
-      ``Array.swapIfInBounds, ``Array.usize, ``Array.uget, ``Array.uset, ``Array.markLinear,
-      ``Array.propagateMark] do
-    if (Graph.Arrays.scan 1 (mkConst op)).isSome then
-      throwError "array selector missed {op}"
+  for name in [``large, ``longSlice] do
+    let e := mkConst name
+    unless (← evalDecisionWith env e 134217728 (fun _ => pure true)) == .true do
+      throwError "failed to evaluate {name} through an alias"
 
 example : lazyWrite = true := by decide +kernel
 example : shared = true := by decide

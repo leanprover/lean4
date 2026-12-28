@@ -1,5 +1,6 @@
 module
 import Lean
+import all Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Graph
 
 /-!
@@ -33,15 +34,15 @@ def compound := decide (((makePairs 16).all checkPair && repeated 7 == 8) = true
 run_meta do
   let env := (← getEnv).toKernelEnv
   for (name, expected) in [(``generated, LBool.true), (``replicated, .true), (``badLast, .false),
-      (``ignored, .true), (``nested, .true), (``nestedBad, .false), (``wrapped, .true), (``partialAll, .true)] do
+      (``ignored, .true), (``nested, .true), (``nestedBad, .false), (``wrapped, .true), (``partialAll, .true),
+      (``compound, .true)] do
     let some (.defnInfo d) := env.find? name | throwError "expected a definition"
-    let some depth := Graph.decisionDepth env d.value | throwError "graph evaluator skipped {name}"
     let steps := if name == ``ignored then 1000 else 100000
-    let r ← Graph.evalWith env d.value steps 134217728 (fun _ => pure true) depth
+    let r ← Graph.evalWith env d.value steps 134217728 (fun _ => pure true)
     unless r == some expected do throwError "unexpected graph result for {name}"
-  let some (.defnInfo d) := env.find? ``compound | throwError "missing compound"
-  if (Graph.decisionDepth env d.value).isSome then
-    throwError "a single conjunct should not select graph evaluation for the whole decision"
+    for e in [d.value, mkConst name] do
+      let v ← evalDecisionWith env e 134217728 (fun _ => pure true)
+      unless v == expected do throwError "unexpected scheduled result for {name}"
 
 run_meta do
   let env := (← getEnv).toKernelEnv
@@ -512,3 +513,25 @@ run_meta do
       throwError "incorrect graph result for {n}"
 
 end FiniteLoops
+
+namespace LazyCompilation
+
+-- The two children share the same expression. Expanding it as a tree
+-- would exceed the graph compiler's size limit.
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  let nat := mkConst ``Nat
+  let mut big := mkRawNatLit 0
+  for _ in [:24] do big := mkApp2 (mkConst ``Nat.add) big big
+  let ignore := mkLambda `x .default nat (mkConst ``Bool.true)
+  let check (e : Expr) (b : LBool) := do
+    unless Graph.evalBool env e 128 == b do
+      throwError "incorrect graph result with an unused argument"
+  check (mkApp ignore big) .true
+  check (mkLet `x nat big (mkConst ``Bool.false)) .false
+  let body := mkLet `y nat big (mkApp2 (mkConst ``Nat.beq) (mkBVar 1) (mkRawNatLit 7))
+  let f := mkLambda `x .default nat body
+  check (mkApp f (mkRawNatLit 7)) .true
+  check (mkApp f (mkRawNatLit 8)) .false
+
+end LazyCompilation

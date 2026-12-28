@@ -7,6 +7,7 @@ module
 
 prelude
 import Init.Data.Array.Zip
+import Init.Data.Array.Mem
 import Init.Data.List.Sort
 import Init.Data.Int.Basic
 import Init.Data.UInt.Lemmas
@@ -39,7 +40,32 @@ structure Method where
   parent : Name
   ty : Name
   inst : Name
-  deriving DecidableEq
+
+-- Cache hits require structural equality, including any suspended source.
+deriving instance DecidableEq for Method, BinderInfo, FVarId, MVarId, LevelMVarId, Level, Literal,
+  Substring.Raw, Syntax.Preresolved, SourceInfo
+
+def syntaxDecEq (s t : Syntax) : Decidable (s = t) := by
+  cases s <;> cases t <;> try exact isTrue rfl
+  all_goals try (apply isFalse; intro h; contradiction)
+  case node.node i xs a j ys b =>
+    letI : Decidable (a = b) := by
+      by_cases h : a.size = b.size
+      · letI : DecidablePred (fun k : Fin a.size => a[k] = b[k.val]'(h ▸ k.isLt)) :=
+          fun k => syntaxDecEq a[k] b[k.val]
+        exact decidable_of_iff (∀ k : Fin a.size, a[k] = b[k.val]'(h ▸ k.isLt))
+          ⟨fun g => Array.ext h fun k hk _ => g ⟨k,hk⟩, by intro he; subst b; simp⟩
+      · exact isFalse (fun e => h (congrArg Array.size e))
+    simp only [Syntax.node.injEq]; infer_instance
+  case atom.atom => simp only [Syntax.atom.injEq]; infer_instance
+  case ident.ident => simp only [Syntax.ident.injEq]; infer_instance
+termination_by sizeOf s
+decreasing_by
+  all_goals
+    simp only [Syntax.node.sizeOf_spec]
+    apply Nat.lt_of_lt_of_le (Array.sizeOf_lt_of_mem (Array.getElem_mem ..))
+    omega
+local instance : DecidableEq Syntax := syntaxDecEq
 
 def method? : Expr → Expr → Option Method
   | .app (.app (.app (.const fn [_,_,_]) _) _) _,
@@ -59,13 +85,20 @@ inductive C where
   | lit (n : Nat)
   | str (s : String)
   | fail
-  deriving Inhabited, DecidableEq
+  -- Keep the two children of an application or let until we enter it.
+  | pending (isLet : Bool) (a b : Expr)
+  deriving Inhabited
+
+set_option deriving.decEq.linear_construction_threshold 100 in
+deriving instance DecidableEq for DataValue, KVMap, Expr, C
 
 @[inline] def C.free : C → UInt64
+  | .pending .. => -1
   | .var i => if i < 63 then 1 <<< i.toUInt64 else 0xffffffffffffffff
   | .app _ _ _ m | .lam _ _ m | .letE _ _ _ m | .proj _ _ _ _ m => m
   | _ => 0
 @[inline] def cHash : C → UInt64
+  | .pending _ a b => mix a.hash b.hash
   | .var i => i.toUInt64 + 1
   | .app _ _ h _ | .lam _ h _ | .letE _ _ h _ | .proj _ _ _ h _ => h
   | .method k => k.inst.hash
@@ -129,9 +162,18 @@ def erase (f x : Expr) : Bool :=
     | _ => false
   | _ => false
 
+-- approxDepth saturates at 255. A shallow DAG can still expand to a
+-- large tree, so cap the number of occurrences as well. Defer closed
+-- data sooner. Compiling open code gives us its live variable mask.
+@[inline] def large (a b : Expr) : Bool :=
+  let d := max a.approxDepth b.approxDepth
+  d == 255 || (d ≥ 28 && !a.hasLooseBVars && !b.hasLooseBVars && Derive.measure b (Derive.measure a 512) == 0) ||
+    (d ≥ 16 && Derive.measure b (Derive.measure a 16384) == 0)
+
 def compile : Expr → C
   | .bvar i => .var i
   | .app f x =>
+    if large f x then .pending false f x else
     match method? f x with
     | some k => .method k
     | none =>
@@ -142,6 +184,7 @@ def compile : Expr → C
     let b := compile b
     .lam b (cHash b + 77) (shift b.free)
   | .letE _ _ x b _ =>
+    if large x b then .pending true x b else
     let a := compile x
     let b := compile b
     .letE a b (mix (cHash a) (cHash b)) (a.free ||| shift b.free)
@@ -280,7 +323,7 @@ inductive Def where
   deriving Inhabited
 
 def fits (e : Expr) : Bool :=
-  e.approxDepth < 2048 && Derive.measure e 262144 != 0
+  Derive.measure e 262144 != 0
 
 def rule (r : RecursorRule) := (r.ctor, r.nfields, compile r.rhs)
 
@@ -332,7 +375,7 @@ def ordinary (ctx : Context) (s : Name) (u : Nat) : Def :=
     if i.levelParams.length != u then .stop else
     match i with
     | .defnInfo d =>
-      if d.safety == .safe && fits d.value then definition d.value else .stop
+      if d.safety == .safe then definition d.value else .stop
     | .ctorInfo c => .ctor c.numParams c.numFields
     | .quotInfo q => match q.kind with
       | .ctor => .qmk
@@ -1088,7 +1131,7 @@ inductive Slot where
   | node (c : C) (k : UInt64) (v : V)
   | grid (s : Name) (xs : Grid.Scope) (d : Grid.Data)
   | empty
-  | key (t : Cell) (v : V)
+  | key (t : Cell) (v : V) (cost : Nat)
   | sameData (x y : Cell)
   | row (e z f : Cell) (n : Nat) (xs : List Bool)
   deriving Inhabited
@@ -1114,7 +1157,7 @@ inductive Entry (ctx : Context) where
 -- The pure evaluator does not install a check.
 inductive Watch where
   | none
-  | active (check : Nat → BaseIO Bool) (world : ST.Internal.Void IO.RealWorld)
+  | active (start : Nat) (check : Nat → Nat → BaseIO Bool) (world : ST.Internal.Void IO.RealWorld)
   | cancelled (world : ST.Internal.Void IO.RealWorld)
 
 structure S (ctx : Context) where
@@ -1124,9 +1167,15 @@ structure S (ctx : Context) where
   watch : Watch
   trial : Nat
   pairs : Bool
+  saved : Nat
+  arrayView : Bool
+  loop : Bool
 
 def initial (ctx : Context) (fuel : Nat) (watch := Watch.none) : S ctx :=
-  ⟨Array.replicate (min 16384 fuel) .empty, Array.replicate (min 32768 fuel) .empty, fuel, watch, 0, false⟩
+  -- The short checks of specialization rules do not need either cache.
+  let capacity := if fuel ≤ 256 then 0 else fuel
+  ⟨Array.replicate (min 16384 capacity) .empty, Array.replicate (min 32768 capacity) .empty,
+    fuel, watch, 0, false, 0, false, false⟩
 
 def getVar : (@& Args) → Nat → Cell
   | [], _ => .dead
@@ -1151,14 +1200,26 @@ def getVar : (@& Args) → Nat → Cell
   | _ =>
     let m := C.free e
     if m == 0 then .ref e [] (packed (cHash e) 0)
-    else .ref e xs (bindingHash (hashVars (cHash e) m xs) fuel depth)
+    else
+      -- Use a binding key for suspended code. Structural comparisons of
+      -- two distinct suspensions could traverse the entire input.
+      let h := if m == -1 then packed (cHash e) weightLimit else hashVars (cHash e) m xs
+      .ref e xs (bindingHash h fuel depth)
 
 abbrev M (ctx : Context) := StateM (S ctx)
 abbrev Eval (ctx : Context) := C → Args → Args → M ctx V
 
--- Keep the update out of callers that borrow the state to inspect the key.
-@[noinline] def cacheDecl {ctx : Context} (st : S ctx) (i : Nat) (d : Entry ctx) : S ctx :=
-  {st with decls := st.decls.setIfInBounds i d}
+-- Compute the loop flag before the update. Inspecting the entry in
+-- insertDecl keeps the old table live during setIfInBounds.
+@[noinline] def insertDecl {ctx : Context} (st : S ctx) (i : Nat) (d : Entry ctx) (loop : Bool) : S ctx :=
+  {st with decls := st.decls.setIfInBounds i d, loop}
+
+def cacheDecl {ctx : Context} (st : S ctx) (i : Nat) (d : Entry ctx) : S ctx :=
+  let loop := match d with
+    | .cached _ _ (.forallFin ..) _ | .cached _ _ .every _ | .cached _ _ (.scan ..) _
+    | .cached _ _ (.table ..) _ => true
+    | _ => st.loop
+  insertDecl st i d loop
 
 @[inline] def getDef (ctx : Context) (s : Name) (u : Nat) : M ctx Code := fun st =>
   let i := ((s.hash ^^^ (s.hash >>> 32)) &&& 16383).toNat
@@ -1183,13 +1244,13 @@ def index (h : UInt64) := ((h ^^^ (h >>> 32)) &&& 32767).toNat
 
 variable {ctx : Context}
 
-def storeResult (s : S ctx) (a : Cell) (v : V) :=
-  {s with memo := s.memo.setIfInBounds (index a.h) (.key a v)}
+def storeResult (s : S ctx) (a : Cell) (v : V) (before : Nat) :=
+  {s with memo := s.memo.setIfInBounds (index a.h) (.key a v (before - s.fuel))}
 
-def cached? (s : S ctx) (a : Cell) : Option V :=
+@[inline] def cached? (s : S ctx) (a : Cell) : Option (V × Nat) :=
   if !cacheable a.h then none else
   match s.memo[index a.h]? with
-  | some (.key k v) => if matchesCell a k then some v else none
+  | some (.key k v cost) => if matchesCell a k then some (v,cost) else none
   | _ => none
 
 -- A sealed cell can only be forced without arguments.
@@ -1212,10 +1273,11 @@ def cached? (s : S ctx) (a : Cell) : Option V :=
   | .fin n => pure (.ctor ``Fin.mk [.known n,.dead])
   | a@(.ref e xs _) => fun s =>
     match cached? s a with
-    | some v => (v,s)
+    | some (v,cost) => (v,{s with saved := s.saved + cost})
     | none =>
+      let before := s.fuel
       let (v,t) := go e xs [] s
-      (v,storeResult t a v)
+      (v,storeResult t a v before)
 
 @[inline] def applyCell (go : Eval ctx) (a : Cell) (args : Args) : M ctx V :=
   match args with
@@ -1513,7 +1575,7 @@ def read (go : Eval ctx) : Nat → Read ctx
     -- Share the view across size, get and set even when each call uses
     -- a different expression for the projection.
     let some (``Array.toList,[_,a]) := call? xs | return none
-    memo go want a (compute go (read go n) want a) (index (mix a.h 137))
+    fun st => memo go want a (compute go (read go n) want a) (index (mix a.h 137)) {st with arrayView := true}
 
 -- Array.extract builds a chain of pushes, one per element in the slice.
 def maxEdits := 8192
@@ -1893,6 +1955,8 @@ def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
 
 @[inline] def step (go : Eval ctx) (fuel depth : Nat) (e : @& C) (xs args : Args) : M ctx V :=
   match e with
+  | .pending false f x => go (compile f) xs (delay (compile x) xs fuel depth :: args)
+  | .pending true x b => go (compile b) (delay (compile x) xs fuel depth :: xs) args
   | .app f x .. => go f xs (delay x xs fuel depth :: args)
   | .letE x b .. => go b (delay x xs fuel depth :: xs) args
   | .lam b .. => match args with
@@ -1913,11 +1977,21 @@ def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
   | .decl s u => do runCode go s args (← getDef ctx s u)
   | .str _ | .fail => pure .bad
 
+-- saved sums the cost of the cache entries we have reused, in Graph
+-- steps. A loop may need to build its input before the first hit.
+-- Array views also save work that does not show up in this counter.
+def machineBlocks (work : Nat) (s : S ctx) : Nat :=
+  if work == 0 then 0
+  else if s.arrayView || (s.loop && (work < 8192 || s.saved ≥ work)) then
+    if work < 16384 || work % 2048 != 0 then 0 else 16
+  else if s.saved ≥ 8 * work then 32
+  else min 65536 (work * 128)
+
 @[noinline] def poll (n : Nat) (s : S ctx) (k : M ctx V) : V × S ctx :=
   match s.watch with
-  | .active check world =>
-      match check n world with
-      | ⟨true, world⟩ => k {s with watch := .active check world}
+  | .active start check world =>
+      match check n (machineBlocks (start - n) s) world with
+      | ⟨true, world⟩ => k {s with watch := .active start check world}
       | ⟨false, world⟩ => (.bad, {s with watch := .cancelled world, fuel := 0})
   | _ => k s
 
@@ -1935,7 +2009,7 @@ def eval (ctx : @& Context) : Nat → Eval ctx
       match s.fuel with
       | 0 => (.bad,s)
       | n+1 =>
-        if n.toUInt32 &&& 2047 == 2047 then
+        if n.toUInt32 &&& 255 == 255 then
           poll (n+1) {s with fuel := n} (step (eval ctx depth) s.fuel depth e xs args)
         else step (eval ctx depth) s.fuel depth e xs args {s with fuel := n}
 
@@ -2247,7 +2321,7 @@ def candidate : Expr → Bool
 
 def tryEval (go : Eval ctx) (e : Expr) : M ctx V := do
   if candidate e then
-    let v ← runGrid go e
+    let v ← fun st => runGrid go e {st with loop := true}
     if let .bad := v then go (compile e) [] [] else return v
   else go (compile e) [] []
 
@@ -2589,9 +2663,12 @@ def listReady (go : Eval ctx) : Bool :=
   checkGuard go false && checkGuard go true &&
   (observe (go (.decl ``Decidable.decide 0) [] [.dead,.fact .decision] (initial ctx 256)).1 matches .true)
 
+def listBody (d : Expr) : Bool :=
+  d.getNumHeadLambdas == 1 && d.getLambdaBody.isAppOf ``List.all
+
 def listRun (go : Eval ctx) (s : Name) (x : Expr) : M ctx V := do
   let some d := Table.definition? ctx s 0 | return .bad
-  unless fits d && d.getNumHeadLambdas == 1 && d.getLambdaBody.isAppOf ``List.all && listReady go do return .bad
+  unless listBody d && fits d && listReady go do return .bad
   let p ← loops go 24 1 [delay (compile x) []] d.getLambdaBody
   unless ← p 0 do return .bad
   return .ctor ``Bool.true []
@@ -2613,9 +2690,17 @@ def run (go : Eval ctx) (e : Expr) : M ctx V := do
   unless ← f 0 do return .bad
   go (.decl ``Decidable.decide 0) [] [.dead,.fact .decision]
 
+-- Reject non-loops before checking the rules for the loop body.
+def candidate (ctx : Context) : Expr → Bool
+  | .app (.app (.const ``instDecidableEqBool []) (.app (.const s []) _)) (.const ``Bool.true []) =>
+    match Table.definition? ctx s 0 with
+    | some d => listBody d
+    | none => false
+  | e => eligible 12 e
+
 def tryEval (go : Eval ctx) (e : Expr) : M ctx V := do
-  if e.isApp && eligible 12 e.appArg! then
-    let v ← fun st => run go e {st with pairs := true}
+  if e.isApp && candidate ctx e.appArg! then
+    let v ← fun st => run go e {st with pairs := true, loop := true}
     unless v matches .bad do return v
   Grid.tryEval go e
 
@@ -2679,87 +2764,41 @@ def prepare (ctx : Context) (e : Expr) : Option (Expr × Nat) := do
   guard (decide (run ctx.env ctx.maxBytes [] root = some (.call 0 [])))
   guard (decide (run ctx.env ctx.maxBytes [] (.app (.const ``List.nil 1) (.hole 0)) = some (.ctor ``List.nil [])))
   return (t,a.size)
+
+def initialState (ctx : Context) (n : Nat) (w : Watch) : S ctx :=
+  {initial ctx n w with loop := true}
+
 end Batch
 
 def beginEval (ctx : Context) (e : Expr) (n : Nat) (w : Watch) (depth := 8192) : V × S ctx :=
-  let s := initial ctx n w
-  match Batch.prepare ctx e with
-  | none => Walk.tryEval (eval ctx depth) e s
-  | some (t,k) =>
-    let (v,st) := eval ctx 8192 (compile t) ((List.range k).map Cell.label) [] s
-    match v with
-    | .ctor ``Bool.true [] => (v,st)
-    | _ => (.bad,st)
+  if e.approxDepth == 255 || Derive.measure e 8192 == 0 then
+    eval ctx depth (compile e) [] [] (initial ctx n w)
+  else
+    match Batch.prepare ctx e with
+    | none => Walk.tryEval (eval ctx depth) e (initial ctx n w)
+    | some (t,k) =>
+      let (v,st) := eval ctx 8192 (compile t) ((List.range k).map Cell.label) [] (Batch.initialState ctx n w)
+      match v with
+      | .ctor ``Bool.true [] => (v,st)
+      | _ => (.bad,st)
 
 def evalBool (env : Decls) (e : Expr) (steps : Nat) (maxBytes := 134217728) : LBool :=
-  if e.hasLooseBVars || e.hasFVar || e.hasMVar || !fits e then .undef else
+  if e.hasLooseBVars || e.hasFVar || e.hasMVar then .undef else
   let ctx := Context.mk env maxBytes
   observe (beginEval ctx e steps .none).1
 
-def evalWith (env : Decls) (e : Expr) (steps maxBytes : Nat)
-    (check : Nat → BaseIO Bool) (depth := 8192) : BaseIO (Option LBool) := fun world =>
-  if e.hasLooseBVars || e.hasFVar || e.hasMVar || !fits e then ⟨some .undef, world⟩ else
+def evalScheduled (env : Decls) (e : Expr) (steps maxBytes : Nat)
+    (check : Nat → Nat → BaseIO Bool) (depth : Nat) : BaseIO (Option LBool) := fun world =>
+  if e.hasLooseBVars || e.hasFVar || e.hasMVar then ⟨some .undef, world⟩ else
   let ctx := Context.mk env maxBytes
-  let (v,s) := beginEval ctx e steps (.active check world) depth
+  let (v,s) := beginEval ctx e steps (.active steps check world) depth
   match s.watch with
-  | .active _ w => ⟨some (observe v), w⟩
+  | .active _ _ w => ⟨some (observe v), w⟩
   | .cancelled w => ⟨none, w⟩
   | .none => ⟨none, world⟩
 
--- Count nodes across both branches. A depth bound alone permits exponential
--- work on shared expressions. Array.toList is just a projection. Only get
--- and length on the projected list use the cached array view.
-def Arrays.scan : Nat → Expr → Option Nat
-  | 0,_ => some 0
-  | n+1,.app f x =>
-    if x.isAppOfArity ``Array.toList 2 && (f.isAppOfArity ``List.get 1 || f.isAppOfArity ``List.length 1) then
-      none
-    else (scan n f).bind (scan · x)
-  | n+1,.letE _ _ f x _ => (scan n f).bind (scan · x)
-  | n+1,.lam _ _ b _ | n+1,.mdata _ b | n+1,.proj _ _ b => scan n b
-  | n+1,.const s _ =>
-    match s with
-    | ``Array.mk | ``Array.empty | ``Array.emptyWithCapacity | ``Array.mkEmpty
-    | ``Array.replicate | ``Array.size | ``Array.getInternal | ``Array.get!Internal | ``Array.getD
-    | ``Array.set | ``Array.set! | ``Array.setIfInBounds | ``Array.push | ``Array.pop | ``Array.extract
-    | ``Array.swap | ``Array.swapIfInBounds | ``Array.usize | ``Array.uget | ``Array.uset
-    | ``Array.markLinear | ``Array.propagateMark => none
-    | _ => some n
-  | n+1,_ => some n
-
--- Look for List.all at the head of the result or of a predicate passed
--- to another function. An unrelated subcomputation can be much more
--- expensive in the graph evaluator. Keep traversals of array views lazy.
-def scanPredicates : Nat → Expr → Option Nat
-  | 0,_ => some 0
-  | n+1,.app (.app (.const ``List.all _) _) xs =>
-    if xs.isAppOfArity ``Array.toList 2 then some n else none
-  | n+1,.app f x =>
-    if x.isLambda || x.isAppOfArity ``List.all 2 then (scanPredicates n f).bind (scanPredicates · x)
-    else scanPredicates n f
-  | n+1,.lam _ _ b _ | n+1,.letE _ _ _ b _ | n+1,.mdata _ b => scanPredicates n b
-  | n+1,_ => some n
-
-def operandDepth (env : Decls) (e : Expr) : Option Nat :=
-  if (Arrays.scan 128 e).isNone then some Arrays.depth else
-  let body := do
-    let .const s _ := e.getAppFn | none
-    let some (.defnInfo d) := env.find? s | none
-    some d.value
-  if body.any (fun b => (Arrays.scan 256 b).isNone) then some Arrays.depth
-  else if (e.isApp && e.appArg!.isAppOfArity ``List.finRange 1) ||
-      (scanPredicates 128 e).isNone || body.any (fun b => (scanPredicates 256 b).isNone) then some 8192
-  else none
-
--- A chain of checked updates forces each preceding size before constructing
--- the next array. The budget counts applications and binders as well as calls.
-def decisionDepth (env : Decls) (e : Expr) : Option Nat :=
-  match e with
-  | .app (.app (.const ``Decidable.decide []) p) inst =>
-    let depth := match p with
-      | .app (.app (.app (.const ``Eq _) _) x) y => max (operandDepth env x) (operandDepth env y)
-      | _ => if (Arrays.scan 128 p).isNone then some Arrays.depth else none
-    if depth.isNone && inst.getAppFn.isConstOf ``Nat.decidableForallFin then some 8192 else depth
-  | _ => none
+def evalWith (env : Decls) (e : Expr) (steps maxBytes : Nat)
+    (check : Nat → BaseIO Bool) (depth := 8192) : BaseIO (Option LBool) :=
+  evalScheduled env e steps maxBytes (fun n _ => check n) depth
 
 end Lean.Kernel.Nbe.Graph

@@ -52,3 +52,12 @@ def chain (n : Nat) := (List.range n).map call
 #time example : (some (List.replicate 32 (call 0))).all (·.all valid) = true := by decide +kernel
 #time example : (some (List.replicate 32 (Call.mk
     [.ptr (.ptr (.ref 47)), .ptr (.ptr (.ref 47))] [1, 0]))).all (·.all valid) = true := by decide +kernel
+
+-- Hide the traversal behind several definitions and vary the enclosing decision.
+def checkBlock (cs : Option (List Call)) := cs.all (·.all valid)
+def inBlock (xs : List Call) := checkBlock (some xs)
+def validate (xs : List Call) := inBlock xs
+
+#time example : validate (chain 16) = true := by decide +kernel
+#time example : true = validate (chain 16) := by decide +kernel
+#time example : (validate (chain 16) && true) = true := by decide +kernel

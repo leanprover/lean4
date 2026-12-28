@@ -684,30 +684,48 @@ public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
         cases fields <;> simp only [observe] at * <;> try exact h
         split at h <;> simp_all
 
-theorem evalShared_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {full : BaseIO LBool}
-    {check : Nat → BaseIO Bool} (hf : ∀ s, (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
-    (h : (evalShared env e max check full s).val = r) (hr : r ≠ .undef) :
-    ∃ n, Spec.evalBool env e n max.toNat = r := by
-  unfold evalShared at h
-  cases hc : Graph.decisionDepth env e <;> rw [hc] at h
-  · exact hf _ h hr
-  rename_i depth
-  dsimp only at h
-  cases hg : Graph.evalWith env e 32000000 max.toNat check depth s with
-  | mk res w =>
-    rw [hg] at h
-    cases res with
+theorem selectAnswer_sound {ctx : Context} {p : Option (Fast.Progress ctx e)} {res : Option LBool}
+    (hc : closed e) (hg : res = some r → ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r)
+    (h : selectAnswer res p = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
+  unfold selectAnswer at h
+  split at h
+  · exact hg (congrArg some h)
+  · exact hg (congrArg some h)
+  · cases p with
     | none => exact False.elim (hr h.symm)
-    | some v =>
-      have he : (Graph.evalWith env e 32000000 max.toNat check depth s).val = some v := by rw [hg]
-      cases v
-      · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
-      · exact Graph.evalWith_sound (he.trans (congrArg some h)) hr
-      · exact hf _ h hr
+    | some p =>
+      change Fast.answer p = r at h
+      exact Machine.evalBool_sound ((Fast.answer_result p hc (h ▸ hr)).symm.trans h) hr
 
-theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {full : BaseIO LBool}
-    {check : Nat → BaseIO Bool} (hf : ∀ s, (full s).val = r → r ≠ .undef → ∃ n, Spec.evalBool env e n max.toNat = r)
-    (h : (evalDecision env e max check full s).val = r) (hr : r ≠ .undef) :
+theorem schedule_sound {steps depth : Nat} {ctx : Context} {p : Fast.Progress ctx e} {s : ST.Internal.Void IO.RealWorld}
+    {check : Nat → BaseIO Bool} {save : Fast.Table ctx → BaseIO Unit}
+    (hc : closed e) (h : (schedule steps depth p check save s).val = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
+  unfold schedule at h
+  split at h
+  · dsimp only at h
+    exact Machine.evalBool_sound ((Fast.answer_result p hc (h ▸ hr)).symm.trans h) hr
+  · rw [bind_val, bind_val, bind_val] at h
+    exact selectAnswer_sound hc (fun hg => Graph.evalScheduled_sound hg hr) h hr
+
+theorem evalShared_sound {blocks : Nat} {ctx : Context} {s : ST.Internal.Void IO.RealWorld}
+    {check : Nat → BaseIO Bool} {load : BaseIO (Fast.Table ctx)} {save : Fast.Table ctx → BaseIO Unit}
+    (h : (evalShared blocks ctx e check load save s).val = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
+  cases hc : closed e with
+  | false => simp only [evalShared,hc,Bool.false_eq_true,↓reduceIte] at h; exact False.elim (hr h.symm)
+  | true =>
+    rw [evalShared, ite_eq_left hc, bind_val, bind_val] at h
+    generalize (Fast.resume check blocks (Fast.start ctx e (load s).val) (load s).state).val = p at h
+    cases p with
+    | none => exact False.elim (hr h.symm)
+    | some p => exact schedule_sound hc h hr
+
+theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
+    {check : Nat → BaseIO Bool} {load : BaseIO (Fast.Table ⟨env,max.toNat⟩)}
+    {save : Fast.Table ⟨env,max.toNat⟩ → BaseIO Unit}
+    (h : (evalDecision env e max check load save s).val = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n max.toNat = r := by
   unfold evalDecision at h
   cases he : Light.route e <;> rw [he] at h
@@ -715,17 +733,17 @@ theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld} {fu
   · cases hl : evalBoolLight env e (Light.budget e) max.toNat <;> rw [hl] at h
     · exact evalBoolLight_sound (hl.trans h) hr
     · exact evalBoolLight_sound (hl.trans h) hr
-    · exact evalShared_sound hf h hr
-  · exact evalShared_sound hf h hr
+    · exact evalShared_sound h hr
+  · exact evalShared_sound h hr
 
 public theorem evalDecisionWith_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
     {check : Nat → BaseIO Bool} (h : (evalDecisionWith env e max check s).val = r)
     (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n max.toNat = r :=
-  evalDecision_sound (fun _ he => evalBoolWith_sound he) h hr
+  evalDecision_sound h hr
 
 theorem evalDecisionCached_sound {env : Environment} {max : USize} {ref : CodeCache env max}
     {s : ST.Internal.Void IO.RealWorld} (h : (evalDecisionCached env e max ref s).val = r)
     (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n max.toNat = r :=
-  evalDecision_sound (env := env) (fun _ he => evalBoolCached_sound he) h hr
+  evalDecision_sound (env := env) h hr
 
 end Lean.Kernel.Nbe

@@ -33,7 +33,7 @@ class ptr_pair_set {
     void grow() {
         slot * old = m_slots;
         size_t old_cap = m_mask + 1;
-        size_t cap = 2 * old_cap;
+        size_t cap = old_cap < 8192 ? 4 * old_cap : 2 * old_cap;
         slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
         if (!slots)
             throw std::bad_alloc();

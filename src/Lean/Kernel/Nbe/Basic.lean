@@ -252,6 +252,8 @@ inductive Closure where
   | listIH (key : Nat) (f xs : Closure)
   | merge (key : Nat) (pairs : Bool) (n : Nat) (xs ys : Closure)
   | loop (key : Nat) (op : Derive.Loop) (f init xs : Closure)
+  -- A compiled decision may discard the proof field. Demanding it gets stuck.
+  | erased
 
 -- Each byte has a fixed key even at depth zero in callKey. No fresh
 -- binding is needed for the closed UInt8.ofNat application.
@@ -287,7 +289,18 @@ inductive Value where
   | app (f : Expr) (ok : small 6 f) (arg : Key) (v : Value)
   | projected (t : CallTerm) (v : Value)
 
+-- A compiled reduction can poll inside a long loop. Pure evaluation uses .none.
+inductive Watch where
+  | none
+  | active (check : Nat → BaseIO Bool) (world : ST.Internal.Void IO.RealWorld)
+  | cancelled (world : ST.Internal.Void IO.RealWorld)
+
+inductive Reduction where
+  | call (name : Name) (arity : Nat) (args : Args)
+  | loop (prop inst : Expr)
+
 inductive Action where
+  | reduce (op : Reduction) (slow : Unit → Action)
   | stuck
   | done (v : Value)
   | eval (c : Closure) (args : Args)

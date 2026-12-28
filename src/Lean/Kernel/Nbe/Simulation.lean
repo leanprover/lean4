@@ -15,6 +15,8 @@ import all Lean.Kernel.Nbe.Basic
 import all Lean.Expr  -- unfold mkConst for the expansion of byte array literals
 import all Lean.Kernel.Nbe.Number
 import all Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.GraphInvariant
+import all Lean.Kernel.Nbe.Reduction
 import all Lean.Kernel.Nbe.MachineProofs
 
 /-!
@@ -141,6 +143,7 @@ inductive Related (w : World) : Closure → Spec.Term → Prop where
   | nat {n} : Related w (.nat n) (.lit (.natVal n.val))
   | known {n : Number} {t : Spec.Term} (hc : Closed t)
       (hg : Gives (call w.ctx t []) (.nat n.val)) : Related w (.known n) t
+  | erased {t : Spec.Term} (hc : Closed t) : Related w .erased t
   | bytes {a i} : Related w (.byteList a i) (.byteList a i)
   | selector {f t} {test : Expr → Option Name} (fn : Related w f t)
       (ok : ∀ e n σ, (∀ i, Closed (σ i)) → test e = some n →
@@ -190,7 +193,7 @@ inductive Related (w : World) : Closure → Spec.Term → Prop where
 theorem Related.closed (h : Related w c t) : Closed t := by
   induction h with
   | expr hc => exact read_closed _ _ hc
-  | known hc | nil hc | cell hc | cursor hc | record hc => exact hc
+  | erased hc | known hc | nil hc | cell hc | cursor hc | record hc => exact hc
   | treeIH spec ha hb hm _ _ _ ih it => exact fill_closed (tree_closed ha hb hm ih it) spec.closed
   | listIH spec ha hb _ _ _ ih ix =>
     exact fill_closed (slots_closed ha hb ih (fun _ _ => rfl) ix (by intro _ _; rfl) (by intro _ _; rfl)) spec.closed
@@ -205,6 +208,7 @@ theorem Related.ext (h : Related w c t) (g : Ext w u) : Related u c t := by
   | expr hc _ ih => exact .expr hc ih
   | loop spec ha hb _ _ _ key ih iz ix =>
     exact .loop (g.1 ▸ spec) ha hb ih iz ix (g.2 key)
+  | erased hc => exact .erased hc
   | known hc h => exact .known hc (g.1 ▸ h)
   | nil hc h => exact .nil hc (g.1 ▸ h)
   | cell hc he _ _ ih ig => exact .cell hc (g.1 ▸ he) ih ig
@@ -507,6 +511,12 @@ theorem ValRel.ext (h : ValRel w v b) (g : Ext w u) : ValRel u v b := by
 -- A force can allocate more bindings before resuming the continuation. Its result
 -- must therefore be usable in every extension of the current world.
 inductive Sim (ctx : Context) : World → Action → Job → Prop where
+  | reduce {w : World} {op : Reduction} {slow : Unit → Action} {j}
+      (preserve : ∀ n check memo, Graph.MemoValid ctx memo →
+        Graph.MemoValid ctx (Graph.invoke ctx op memo n check).memo)
+      (next : ∀ n check memo, Graph.MemoValid ctx memo →
+        Sim ctx w ((Graph.invoke ctx op memo n check).resume slow) j) :
+      Sim ctx w (.reduce op slow) j
   | stuck {w : World} {j} : Sim ctx w .stuck j
   | done {w : World} {v : Value} {b : Spec.Value} {j} (rel : ValRel w v b)
       (ok : Gives j b) : Sim ctx w (.done v) j
@@ -524,6 +534,7 @@ variable {a : Action} {j j' : Job}
 
 theorem Sim.map (h : Sim ctx w a j) (f : ∀ b, Gives j b → Gives j' b) : Sim ctx w a j' := by
   induction h with
+  | reduce preserve _ ih => exact .reduce preserve fun n check memo hm => ih n check memo hm f
   | stuck => exact .stuck
   | done rel ok => exact .done rel (f _ ok)
   | eval rel args ok => exact .eval rel args (fun b h => f b (ok b h))
@@ -643,24 +654,30 @@ theorem simulate
       Sim ctx w (step ctx cache c cs) (call ctx t ts))
     (n : Nat) {a : Action} {j : Job} {left : Nat} {cache out : Heap}
     (hw : w.ctx = ctx) (sim : Sim ctx w a j) (valid : Valid ctx w cache.cells) (fresh : Fresh w cache.next)
-    (h : Machine.eval ctx n a cache = some (v, left, out)) :
-    ∃ u b, Ext w u ∧ Fresh u out.next ∧ Valid ctx u out.cells ∧ ValRel u v b ∧ Gives j b := by
+    (mem : Graph.MemoValid ctx cache.memo)
+    {checks : Checks} (h : Machine.eval ctx n a cache checks = some (v, left, out)) :
+    ∃ u b, Ext w u ∧ Fresh u out.next ∧ Valid ctx u out.cells ∧ Graph.MemoValid ctx out.memo ∧ ValRel u v b ∧ Gives j b := by
   induction n using Nat.strongRecOn generalizing w cache a j v left out with
   | ind n ih =>
     cases n with
     | zero => simp [Machine.eval] at h
     | succ n =>
       cases sim with
+      | @reduce _ op _ _ preserve next =>
+        rw [Machine.eval] at h
+        let r := Graph.invoke ctx op cache.memo n (checks n)
+        exact ih _ (Nat.lt_succ_of_le (Nat.sub_le n r.cost)) (cache := {cache with memo := r.memo})
+          hw (next n (checks n) _ mem) valid fresh (preserve n (checks n) _ mem) h
       | stuck => simp [Machine.eval] at h
       | done rel ok =>
         rw [Machine.eval] at h
         cases h
-        exact ⟨_, _, .refl _, fresh, valid, rel, ok⟩
+        exact ⟨_, _, .refl _, fresh, valid, mem, rel, ok⟩
       | eval rel args ok =>
         rw [Machine.eval] at h
-        obtain ⟨u, b, g, f, hv, r, hb⟩ := ih n (Nat.lt_succ_self _)
-          hw (step_sim hw valid rel args) valid fresh h
-        exact ⟨u, b, g, f, hv, r, ok _ hb⟩
+        obtain ⟨u, b, g, f, hv, hmemo, r, hb⟩ := ih n (Nat.lt_succ_self _)
+          hw (step_sim hw valid rel args) valid fresh mem h
+        exact ⟨u, b, g, f, hv, hmemo, r, ok _ hb⟩
       | delay t next =>
         rw [Machine.eval] at h
         have hf := fresh cache.next (Nat.le_refl _)
@@ -670,24 +687,24 @@ theorem simulate
           have lt : cache.next < i := hi
           simp [add, Nat.ne_of_gt lt, fresh i (Nat.le_of_lt lt)]
         obtain ⟨u, b, g', p⟩ := ih n (Nat.lt_succ_self _) (w := add w cache.next t) (cache := cache.advance)
-          hw (next _ hf) (valid.ext g) f h
+          hw (next _ hf) (valid.ext g) f mem h
         exact ⟨u, b, g.trans g', p⟩
       | @force _ c t k _ rel next =>
         rw [Machine.eval] at h
         dsimp only at h
         have rel := rel.forDemand ctx
         generalize c.forDemand ctx = c at rel h
-        cases he : Machine.eval ctx n (.eval c []) cache with
+        cases he : Machine.eval ctx n (.eval c []) cache checks with
         | none => simp [he] at h
         | some res =>
           obtain ⟨x, m, cache'⟩ := res
           have hm := Machine.eval_le ctx he
           simp only [he, dite_eq_left hm] at h
-          obtain ⟨u, y, g, f, hv, r, hb⟩ := ih n (Nat.lt_succ_self _)
-            hw (.call rel .nil) valid fresh he
+          obtain ⟨u, y, g, f, hv, hmemo, r, hb⟩ := ih n (Nat.lt_succ_self _)
+            hw (.call rel .nil) valid fresh mem he
           obtain ⟨z, b, g', p⟩ := ih m (Nat.lt_succ_of_le hm)
             (cache := cache'.write (place c.key c.hint cache'.next x) x) (g.1.symm.trans hw) (next u x y g r hb)
-            (hv.save (rel.ext g) r hb cache'.next) f h
+            (hv.save (rel.ext g) r hb cache'.next) f hmemo h
           exact ⟨z, b, g.trans g', p⟩
 
 theorem sim_bool (p : Bool) : Sim ctx w (bool p) (fun _ => Spec.bool p) :=

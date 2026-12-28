@@ -11,7 +11,7 @@ import Init.Data.Array.Bootstrap
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.Builtin
 import all Lean.Kernel.Nbe.Compiler
-import all Lean.Kernel.Nbe.Graph
+import all Lean.Kernel.Nbe.Reduction
 import all Lean.Kernel.Nbe.Light
 import all Lean.Kernel.Nbe.Machine
 
@@ -20,9 +20,9 @@ The main evaluator implements the reduction rules of `Lean.Kernel.Nbe.Machine`.
 It fuses sequences of reductions, uses compiled constants from `Lean.Kernel.Nbe.Compiler`,
 and allocates cache slots only as needed. For decisions, `Lean.Kernel.Nbe.Light`
 selects ordinary reduction for simple literals and tries a bounded, cache-free
-evaluation on selected comparisons. On longer computations we interleave
-the machine with `Lean.Kernel.Nbe.Graph`, which shares results across calls
-with the same code and relevant bindings.
+evaluation on selected comparisons. Compiled reductions can share results
+across calls with the same code and relevant bindings. They return to the
+same stack and debit the same fuel as the surrounding computation.
 See `Lean.Kernel.Nbe.Soundness` for the refinement proofs.
 
 By default, the elaborator tries the evaluator for `by decide`.
@@ -339,71 +339,82 @@ where
   | .mk e xs => dispatch ctx table e xs [] n next (Nat.le_refl n)
   | _ => ⟨n, next, stepWith ctx get c [], table, Nat.le_refl n⟩
 
+-- Poll once per 256 blocks. Graph instructions poll inside their own loops.
+@[inline] def pollBlock {m : Type → Type} [Monad m] (check : Nat → m Bool) (n : Nat) : m Bool :=
+  if n.toUInt32 &&& 255 == 255 then check (n+1) else pure true
+
 -- The recursion counter bounds the number of blocks. Keys and exhaustion use the exact
 -- machine step count, which can decrease by several steps within a block.
-@[specialize] def executeFor {α : Type} {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (fail : α) (finish : Table ctx → Result → m α)
-    (pause : Nat → Action → Frames → Cache → Table ctx → Nat → m α)
+@[specialize] def executeWith {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
+    (invokeOp : Reduction → Memo → Nat → m (Option Reply)) (finish : Table ctx → Result → m Result)
     (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
-    (next : Nat) : m α :=
+    (next : Nat) (memo : Memo) : m Result :=
   match count, fuel with
-  | 0, _ => pause fuel a ks cache table next
-  | _, 0 => pure fail
+  | 0, _ => pure none
+  | _, 0 => pure none
   | count+1, fuel+1 => do
-    unless ← poll count do return fail
+    unless ← pollBlock poll count do return none
     match a with
-    | .stuck => return fail
+    | .stuck => return none
+    | .reduce op slow =>
+      let some r ← invokeOp op memo fuel | return none
+      executeWith ctx poll invokeOp finish size count (fuel - r.cost) (r.resume slow) ks cache table next r.memo
     | .done v => match ks with
-      | .nil => finish table (some (v, fuel, ⟨cache, next⟩))
+      | .nil => finish table (some (v, fuel, ⟨cache, next, memo⟩))
       | .fresh i p k ks =>
-        executeFor ctx poll fail finish pause size count fuel (k v) ks (storeBinding size cache i p next v) table next
+        executeWith ctx poll invokeOp finish size count fuel (k v) ks (storeBinding size cache i p next v) table next memo
       | .other key p k ks =>
-        executeFor ctx poll fail finish pause size count fuel (k v) ks
-          (store size cache (place key p next v) v) table next
+        executeWith ctx poll invokeOp finish size count fuel (k v) ks
+          (store size cache (place key p next v) v) table next memo
     | .eval (.mk e locals) args =>
       let b := dispatch ctx table e locals args fuel next (Nat.le_refl fuel)
-      executeFor ctx poll fail finish pause size count b.left b.action ks cache b.table b.next
+      executeWith ctx poll invokeOp finish size count b.left b.action ks cache b.table b.next memo
     | .eval (.thunk key e locals) args =>
       let b := fetch ctx table size cache key e locals args fuel next
-      executeFor ctx poll fail finish pause size count b.left b.action ks cache b.table b.next
+      executeWith ctx poll invokeOp finish size count b.left b.action ks cache b.table b.next memo
     | .eval c args =>
-      executeFor ctx poll fail finish pause size count fuel (stepWith ctx (read size cache) c args) ks cache table next
-    | .delay c k => executeFor ctx poll fail finish pause size count fuel (k (.shared next c)) ks cache table (next+1)
+      executeWith ctx poll invokeOp finish size count fuel (stepWith ctx (read size cache) c args) ks cache table next memo
+    | .delay c k => executeWith ctx poll invokeOp finish size count fuel (k (.shared next c)) ks cache table (next+1) memo
     | .force c k =>
       match fuel with
-      | 0 => return fail
+      | 0 => return none
       | n+1 =>
         let c := c.forDemand ctx
         if let .thunk id e locals := c then
           match probe size cache id e locals k ks with
           | .hit v i => match n with
-            | 0 => return fail
+            | 0 => return none
             | n+1 =>
               let xs := storeHit size cache i (hint e) next v
-              executeFor ctx poll fail finish pause size count n (k v) ks xs table next
+              executeWith ctx poll invokeOp finish size count n (k v) ks xs table next memo
           | .miss fs =>
             let b := resumeThunk ctx table e locals [] n next
-            executeFor ctx poll fail finish pause size count b.left b.action fs cache b.table b.next
+            executeWith ctx poll invokeOp finish size count b.left b.action fs cache b.table b.next memo
         else
           let b := demand ctx table (read size cache) c n next
           match b.action with
           | .done v =>
             match b.left with
-            | 0 => return fail
+            | 0 => return none
             | n+1 =>
-              executeFor ctx poll fail finish pause size count n (k v) ks
-                (store size cache (place c.key c.hint b.next v) v) b.table b.next
-          | a => executeFor ctx poll fail finish pause size count b.left a (.push c.key c.hint k ks) cache b.table b.next
+              executeWith ctx poll invokeOp finish size count n (k v) ks
+                (store size cache (place c.key c.hint b.next v) v) b.table b.next memo
+          | a => executeWith ctx poll invokeOp finish size count b.left a (.push c.key c.hint k ks) cache b.table b.next memo
 
-@[inline] def executeWith {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (finish : Table ctx → Result → m Result) (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
-    (next : Nat) : m Result :=
-  executeFor ctx poll none finish (fun _ _ _ _ _ _ => pure none) size count fuel a ks cache table next
+def invokeChecked (ctx : Context) (poll : Nat → BaseIO Bool) (op : Reduction)
+    (memo : Memo) (n : Nat) : BaseIO (Option Reply) :=
+  fun world =>
+    let r := Graph.invoke ctx op memo n (.active poll world)
+    match r.watch with
+    | .active _ w => ⟨some r, w⟩
+    | .cancelled w => ⟨none, w⟩
+    | .none => ⟨none, world⟩
 
 @[inline] def execute {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
     (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
     (next : Nat) : m Result :=
-  executeWith ctx poll (fun _ r => pure r) size count fuel a ks cache table next
+  executeWith ctx poll (fun op memo n => pure (some (Graph.invoke ctx op memo n .none)))
+    (fun _ r => pure r) size count fuel a ks cache table next ⟨#[]⟩
 
 end Fast
 
@@ -426,52 +437,18 @@ def checkSystem (n : Nat) : BaseIO Bool :=
 def kernelFuel := 400000000
 def kernelCacheSize := fixedSlots + recentSlots + 16000000 + 1
 
-namespace Fast
-
--- A slice ends between blocks. Keep both caches and the remaining fuel.
-inductive Slice (ctx : Context) where
-  | more (fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat)
-  | done (table : Table ctx) (r : LBool)
-
-def first (ctx : Context) (e : Expr) (table : Table ctx) : Slice ctx :=
-  .more kernelFuel (.eval (.mk e #[]) []) .nil (initial kernelCacheSize) table 1
-
-def slice {ctx : Context} (blocks : Nat) : Slice ctx → Slice ctx
-  | .more fuel a ks cache table next =>
-    executeFor (m := Id) ctx (fun _ => true) (.done #[] .undef)
-      (fun t r => .done t (observe r)) Slice.more kernelCacheSize blocks fuel a ks cache table next
-  | s => s
-
--- The scheduler may only resume states reached from this decision.
-inductive Reachable (ctx : Context) (e : Expr) : Slice ctx → Prop where
-  | start (table) : Reachable ctx e (first ctx e table)
-  | step {s} (blocks) : Reachable ctx e s → Reachable ctx e (slice blocks s)
-
-abbrev Progress (ctx : Context) (e : Expr) := { s // Reachable ctx e s }
-
-def start (ctx : Context) (e : Expr) (table : Table ctx) : Progress ctx e :=
-  ⟨first ctx e table, .start table⟩
-
-variable {ctx : Context} {e : Expr}
-
-def runSlice (blocks : Nat) (p : Progress ctx e) : Progress ctx e :=
-  ⟨slice blocks p.val, .step blocks p.property⟩
-
-def answer (p : Progress ctx e) : LBool :=
-  match p.val with
-  | .done _ r => r
-  | _ => .undef
-
-end Fast
+def evalShared (ctx : Context) (e : Expr) (check : Nat → BaseIO Bool)
+    (load : BaseIO (Fast.Table ctx)) (save : Fast.Table ctx → BaseIO Unit) : BaseIO LBool := do
+  unless closed e do return .undef
+  let table ← load
+  let r ← Fast.executeWith ctx check (Fast.invokeChecked ctx check) (fun table r => do save table; return r)
+    kernelCacheSize kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial kernelCacheSize) table 1 ⟨#[]⟩
+  return observe r
 
 /-- Poll for cancellation or exhaustion of the caller's resource budget during evaluation. -/
 public def evalBoolWith (env : Decls) (e : Expr) (maxBytes : USize)
-    (check : Nat → BaseIO Bool) : BaseIO LBool := do
-  unless closed e do return .undef
-  let size := kernelCacheSize
-  return observe (← Fast.execute ⟨env, maxBytes.toNat⟩ check size
-    kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil
-    (Fast.initial size) (Fast.emptyTable _) 1)
+    (check : Nat → BaseIO Bool) : BaseIO LBool :=
+  evalShared ⟨env, maxBytes.toNat⟩ e check (pure (Fast.emptyTable _)) (fun _ => pure ())
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_nbe_eval_bool]
@@ -484,78 +461,10 @@ abbrev CodeCache (env : Environment) (maxBytes : USize) :=
   IO.Ref (Fast.Table ⟨env, maxBytes.toNat⟩)
 
 def evalBoolCached (env : @& Environment) (e : @& Expr) (maxBytes : USize)
-    (ref : @& CodeCache env maxBytes) : BaseIO LBool := do
-  unless closed e do return .undef
-  let table ← ref.swap #[]
-  let ctx : Context := ⟨env, maxBytes.toNat⟩
-  let size := kernelCacheSize
-  let table := if table.isEmpty then Fast.emptyTable ctx else table
-  return observe (← Fast.executeWith ctx checkSystem (fun table r => do ref.set table; return r)
-    size kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial size) table 1)
-
-namespace Fast
-
-variable {ctx : Context} {e : Expr}
-
-def retain (p : Progress ctx e) (save : Table ctx → BaseIO Unit) : BaseIO Unit :=
-  match p.val with
-  | .more _ _ _ _ t _ | .done t _ => save t
-
--- Only cancellation returns none. An unsupported reduction is a completed
--- slice with answer .undef and still allows Graph to finish.
-def resume (check : Nat → BaseIO Bool) (blocks : Nat) (p : Progress ctx e) :
-    BaseIO (Option (Progress ctx e)) := do
-  let mut p := p
-  for i in [0:blocks:256] do
-    if let .done .. := p.val then break
-    unless ← check i do return none
-    p := runSlice (min 256 (blocks-i)) p
-  return some p
-
-abbrev Ticket (ctx : Context) (e : Expr) := IO.Ref (Option (Progress ctx e))
-
--- Swap the cursor out before advancing. Keeping a reference to the old
--- cursor would copy the machine's cache on every slice.
-def interleave (ref : Ticket ctx e) (check : Nat → BaseIO Bool) (n blocks : Nat) : BaseIO Bool := do
-  unless ← check n do return false
-  if blocks == 0 then return true
-  let some p ← ref.swap none | return false
-  let some p ← resume check blocks p | return false
-  ref.set (some p)
-  return answer p == .undef
-
-def recover (ref : Ticket ctx e) (check : Nat → BaseIO Bool) (continueRun : Bool)
-    (save : Table ctx → BaseIO Unit) : BaseIO (Option (Progress ctx e)) := do
-  let some p ← ref.swap none | return none
-  let some p ← if continueRun then resume check kernelFuel p else pure (some p) | return none
-  retain p save
-  return some p
-
-end Fast
-
-def selectAnswer {ctx : Context} {e : Expr} (res : Option LBool) (p : Option (Fast.Progress ctx e)) : LBool :=
-  match res with
-  | some .true => .true
-  | some .false => .false
-  | _ => p.elim .undef Fast.answer
-
-def schedule (steps depth : Nat) {ctx : Context} {e : Expr} (p : Fast.Progress ctx e)
-    (check : Nat → BaseIO Bool) (save : Fast.Table ctx → BaseIO Unit) : BaseIO LBool := fun world =>
-  if Fast.answer p != .undef then
-    ⟨Fast.answer p, (Fast.retain p save world).state⟩
-  else
-    (do
-      let ref ← IO.mkRef (some p)
-      let res ← Graph.evalScheduled ctx.env e steps ctx.maxBytes (Fast.interleave ref check) depth
-      let result ← Fast.recover ref check (res == some .undef) save
-      pure (selectAnswer res result) : BaseIO LBool) world
-
-def evalShared (blocks : Nat) (ctx : Context) (e : Expr) (check : Nat → BaseIO Bool)
-    (load : BaseIO (Fast.Table ctx)) (save : Fast.Table ctx → BaseIO Unit) : BaseIO LBool := do
-  unless closed e do return .undef
-  let p := Fast.start ctx e (← load)
-  let some p ← Fast.resume check blocks p | return .undef
-  schedule 32000000 Graph.Arrays.depth p check save
+    (ref : @& CodeCache env maxBytes) : BaseIO LBool :=
+  evalShared ⟨env, maxBytes.toNat⟩ e checkSystem (do
+    let t ← ref.swap #[]
+    return if t.isEmpty then Fast.emptyTable _ else t) ref.set
 
 @[inline] def evalDecision (env : Decls) (e : Expr) (maxBytes : USize)
     (check : Nat → BaseIO Bool) (load : BaseIO (Fast.Table ⟨env,maxBytes.toNat⟩))
@@ -564,9 +473,9 @@ def evalShared (blocks : Nat) (ctx : Context) (e : Expr) (check : Nat → BaseIO
   | .whnf => pure .undef
   | .light =>
     match evalBoolLight env e (Light.budget e) maxBytes.toNat with
-    | .undef => evalShared 16 ⟨env,maxBytes.toNat⟩ e check load save
+    | .undef => evalShared ⟨env,maxBytes.toNat⟩ e check load save
     | r => pure r
-  | .full => evalShared 16 ⟨env,maxBytes.toNat⟩ e check load save
+  | .full => evalShared ⟨env,maxBytes.toNat⟩ e check load save
 
 /-- Try NbE during elaboration. An inconclusive result requests ordinary reduction. -/
 public def evalDecisionWith (env : Decls) (e : Expr) (maxBytes : USize)

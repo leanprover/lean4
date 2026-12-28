@@ -198,3 +198,61 @@ example : acrossLeaf = true := by decide +kernel
 example : defaults = true := by decide
 example : slices = true := by decide +kernel
 example : lowLevel = true := by decide +kernel
+
+namespace Mixed
+
+-- The two array reads must return to the pending string and Boolean operations.
+def check (a : Array Nat) (s : String) (i : Nat) : Bool :=
+  let b := a.set! i 7
+  b.size == 1000000000 && s.length == 6 && b.getD i 0 == 7 && a.getD i 0 == 3
+
+def wrapped (f : Array Nat → String → Nat → Bool) (s : String) :=
+  f (id (Array.replicate 1000000000 3)) s 999999999
+
+def yes := wrapped check "abcdef"
+def no := wrapped check "abc"
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (name, expected) in [(``yes, LBool.true), (``no, .false)] do
+    let some e := (← getConstInfo name).value? | throwError "expected definition"
+    for input in [e, mkConst name] do
+      unless evalBool env input 20000 == expected do
+        throwError "failed to combine string and array reductions for {name}"
+      unless (← evalBoolWith env input 134217728 (fun _ => pure true)) == expected do
+        throwError "unexpected result with resource checks for {name}"
+
+end Mixed
+
+namespace SharedView
+
+-- The intervening string operation runs on the machine. The subsequent
+-- reads must reuse the view built for the size check.
+def check (a : Array Nat) (s : String) : Bool :=
+  a.size == 256 && s.length == 6 &&
+    a.getD 240 0 == 247 && a.getD 127 0 == 134 && a.getD 201 0 == 208
+
+def test := check ((List.range 266).toArray.extract 7 263) "abcdef"
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  unless evalBool env (mkConst ``test) 12000 == .true do
+    throwError "failed to reuse the extracted array"
+
+end SharedView
+
+namespace ListView
+
+-- Replication is cheap even when the array is obtained by exposing the
+-- backing list. Wrapping that list in a definition must preserve sharing.
+def data := List.replicate 1000000000 3
+def direct := (List.replicate 1000000000 3).toArray.size == 1000000000
+def wrapped := data.toArray.size == 1000000000
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for name in [``direct, ``wrapped] do
+    unless evalBool env (mkConst name) 10000 == .true do
+      throwError "failed on replicated list for {name}"
+
+end ListView

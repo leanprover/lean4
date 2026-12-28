@@ -230,7 +230,7 @@ run_meta do
       | _ => .stuck
     for n in [:10] do
       let r := Fast.execute (m := Id) ctx (fun _ => true) 0 n n a .nil #[] (Fast.emptyTable ctx) 1
-      let machineResult := Machine.eval ctx n a ⟨#[], 1⟩
+      let machineResult := Machine.eval ctx n a ⟨#[], 1, ⟨#[]⟩⟩
       unless observe r == observe machineResult && (n < 9 || observe r == .true) do
         throwError "unexpected demand cost for {c} at fuel {n}"
 

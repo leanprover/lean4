@@ -42,7 +42,7 @@ run_meta do
     unless r == some expected do throwError "unexpected graph result for {name}"
     for e in [d.value, mkConst name] do
       let v ← evalDecisionWith env e 134217728 (fun _ => pure true)
-      unless v == expected do throwError "unexpected scheduled result for {name}"
+      unless v == expected do throwError "unexpected machine result for {name}"
 
 run_meta do
   let env := (← getEnv).toKernelEnv
@@ -535,3 +535,21 @@ run_meta do
   check (mkApp f (mkRawNatLit 8)) .false
 
 end LazyCompilation
+
+namespace HiddenQuantifier
+
+-- The quantifier instruction must also work below a binder, with the
+-- instance passed as a parameter and a continuation waiting for its bit.
+def useDecision {p : Prop} (d : Decidable p) := !(@decide p (id d))
+
+def test (k : Nat) : Bool :=
+  useDecision (p := ∀ _i _j : Fin 64, repeated k = 49) inferInstance
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (n, expected) in [(48, LBool.false), (49, .true)] do
+    let e := mkApp (mkConst ``test) (mkRawNatLit n)
+    unless evalBool env e 20000 == expected do
+      throwError "failed on hidden quantifier for {n}"
+
+end HiddenQuantifier

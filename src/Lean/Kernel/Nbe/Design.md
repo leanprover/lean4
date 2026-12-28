@@ -32,30 +32,26 @@ Doppio, Kraken, and CompCert4Lean. It returned `.true` in every case.
 
 ## Architecture
 
-Each evaluator has a soundness proof with respect to the specification.
+[Machine.lean](Machine.lean) defines the abstract machine. It evaluates
+closures and caches the results of demands. `Machine.evalBool_sound` proves
+soundness with respect to the specification.
 
-* [Machine.lean](Machine.lean) defines a recursive abstract machine.
-  We use it to specify sharing and specialized reductions independently
-  of the execution loop. `Machine.evalBool_sound` proves soundness with
-  respect to the specification.
-* [Nbe.lean](../Nbe.lean) implements the machine using an explicit stack
-  and executes multiple steps per iteration.
-  [`evalBool_eq_machine`](../NbeProofs.lean) proves that both pure evaluators
-  agree at the same fuel and cache size.
-* [Graph.lean](Graph.lean) shares computations across different substitutions.
-  It also specializes finite quantifiers, list traversals, and array operations.
-  [`Graph.evalScheduled_sound`](GraphProofs.lean) proves soundness directly.
+[Nbe.lean](../Nbe.lean) implements the machine using an explicit stack and
+executes multiple steps per iteration. [`evalBool_eq_machine`](../NbeProofs.lean)
+proves that both pure implementations agree at the same fuel and cache size.
 
-For decisions that need sharing, we start the machine. If it does not
-finish in a small number of blocks, we interleave it with Graph on the
-same thread. Graph gives the machine more blocks when its cache saves
-little work. The scheduler also accounts for specialized loops and array
-views. If Graph returns `.undef`, the machine resumes with its stack,
-caches, and remaining fuel.
+The machine can use a [compiled reduction](Reduction.lean) for a single
+call. For example, when it reaches `List.all`, it passes the list and the
+predicate to [Graph.lean](Graph.lean). The predicate can share work across
+iterations. The result goes back to the caller on the same stack. If the
+reduction fails, the machine uses the ordinary rule for that call. Both
+paths use the same fuel budget and respect cancellation.
 
-[`Fast.slice_result`](../NbeProofs.lean) proves that pausing and resuming
-the machine preserves its answer. The scheduling policy only affects
-performance and whether we finish within the resource limits.
+[`Graph.operation_ok`](ReductionProofs.lean) proves that a compiled
+reduction implements the call it replaces. The proof uses the simulation
+of graph reduction by substitution in [GraphProofs.lean](GraphProofs.lean).
+Each instruction preserves the [cache invariant](GraphInvariant.lean).
+This lets a call to `Array.getD` reuse the view built by `Array.size`.
 
 ## Optimizations
 
@@ -78,7 +74,7 @@ performance and whether we finish within the resource limits.
   `List.set`, `List.concat`, and `List.dropLast` before using the corresponding
   persistent array operations. `Array.getD` and `a[i]!` use the same cached
   array for the bounds check and the read. `Array.extract` uses reads and pushes.
-* For sparse dot products, the graph evaluator checks which entries of a
+* For sparse dot products, Graph checks which entries of a
   row are zero once and reuses the answers for each column.
 * For repeated `Eq.rec` applications, we can reuse a successful comparison
   of the endpoints even when the terms being transported differ.
@@ -96,7 +92,8 @@ performance and whether we finish within the resource limits.
 
 | What we cache | Where we reuse it |
 |---|---|
-| Evaluated values | Within one NbE invocation |
+| Machine values, graph values and array views | Within one NbE invocation |
+| Values containing symbolic strings | Within one batch |
 | [Definitions compiled on demand](Compiler.lean) | Across invocations in the same [type checker](../../../kernel/type_checker.cpp) with the same environment |
 | [Symbolic reductions](Symbolic.lean) | Across declarations and type checkers sharing the same imported constants |
 

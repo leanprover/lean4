@@ -256,7 +256,7 @@ def compileBase (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
 
 def compile (ctx : Context) (name : Name) (arity : Nat) : Code ctx :=
   let code := compileBase ctx name arity
-  match Lists.shortcut? ctx name arity with
+  match Machine.shortcut? ctx name arity with
   | some op => .apply (op code.run)
   | none => code
 

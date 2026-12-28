@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Kernel.Nbe.Machine
 import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Reduction
 import all Lean.Kernel.Nbe.Machine
 import Init.Data.UInt.Lemmas
 
@@ -245,7 +246,7 @@ theorem lookup_save (cache : Cache) (key : Key) (v : Value) (other : Key) (h : k
 
 theorem eval_le (ctx : Context) {n : Nat} {a : Action} {v : Value} {r : Nat}
     {cache cache' : Heap}
-    (h : eval ctx n a cache = some (v, r, cache')) : r ≤ n := by
+    {checks : Checks} (h : eval ctx n a cache checks = some (v, r, cache')) : r ≤ n := by
   induction n using Nat.strongRecOn generalizing a cache with
   | ind n ih =>
     cases n with
@@ -253,6 +254,10 @@ theorem eval_le (ctx : Context) {n : Nat} {a : Action} {v : Value} {r : Nat}
     | succ n =>
       cases a with
       | stuck => simp [eval] at h
+      | reduce op slow =>
+        rw [eval] at h
+        have le := Nat.sub_le n (Graph.invoke ctx op cache.memo n (checks n)).cost
+        exact Nat.le_succ_of_le (Nat.le_trans (ih _ (Nat.lt_succ_of_le le) h) le)
       | done w =>
         simp [eval] at h
         exact h.2.1 ▸ Nat.le_succ _

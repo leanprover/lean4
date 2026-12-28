@@ -182,7 +182,7 @@ theorem compile_eq (ctx : Context) (name : Name) (arity : Nat) (args : Args) :
     (compile ctx name arity).run args = constant ctx name arity args := by
   unfold compile constant
   dsimp only
-  cases Lists.shortcut? ctx name arity with
+  cases Machine.shortcut? ctx name arity with
   | none => exact compileBase_eq ..
   | some op => exact congrArg (fun slow => op slow args) (funext (compileBase_eq ctx name arity))
 

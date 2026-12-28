@@ -351,7 +351,13 @@ def nestedLists := [[1,2],[],[3],[4,5]].flatten == [1,2,3,4,5] &&
 run_meta do
   let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
   for name in [``List.all,``List.any,``List.filter,``List.flatten] do
-    let .loop .. := Fast.compile ctx name 1 | throwError "expected loop for {name}"
+    if name == ``List.all then
+      let .reduce _ slow := (Fast.compile ctx name 1).run [.nil, .nil, .nil]
+        | throwError "expected compiled traversal"
+      let .loop .. := Fast.compileBase ctx name 1 | throwError "expected fallback loop"
+      let .force .nil _ := slow () | throwError "failed to resume the fallback loop"
+    else
+      let .loop .. := Fast.compile ctx name 1 | throwError "expected loop for {name}"
     let .stuck := (Fast.compile ctx name 2).run [] | throwError "wrong universe count"
   for name in [``oddPredicate, ``shortCircuit, ``nestedLists] do
     for slots in [0,1,16,8192] do

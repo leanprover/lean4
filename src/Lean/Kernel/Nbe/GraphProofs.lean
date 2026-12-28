@@ -21,6 +21,7 @@ import all Lean.Kernel.Nbe.Spec
 import all Lean.Kernel.Nbe.Basic
 import all Lean.Kernel.Nbe.DeriveProofs
 import all Lean.Kernel.Nbe.Graph
+import all Lean.Kernel.Nbe.GraphInvariant
 import all Lean.Kernel.Nbe.PArray
 import all Lean.Kernel.Nbe.PArrayProofs
 import all Lean.Kernel.Nbe.ArrayOps
@@ -54,392 +55,36 @@ open Machine Soundness
 variable {ctx : Context} {σ : Nat → Spec.Term} {m n : UInt64} {i : Nat}
   {a b : Cell} {xs ys : Args} {t : Spec.Term} {ts : List Spec.Term}
 
-def Live (m : UInt64) (i : Nat) : Prop := m = -1 ∨ m.toNat.testBit i
-
-theorem Live.nonzero (h : Live m i) : m ≠ 0 := by
-  intro e; subst m; simp [Live, show (0 : UInt64) ≠ -1 by decide] at h
-
-theorem Live.low (h : Live m 0) : m &&& 1 ≠ 0 := by
-  rcases h with h | h
-  · subst m; decide
-  · simp only [Nat.testBit_zero, decide_eq_true_eq] at h
-    rw [ne_eq, ← UInt64.toNat_inj, UInt64.toNat_and]
-    change m.toNat &&& 1 ≠ 0
-    simp [Nat.and_one_is_mod, h]
-
-theorem Live.left (h : Live m i) : Live (m ||| n) i := by
-  rcases h with h | h
-  · exact .inl (by simp [h])
-  · exact .inr (by simp [UInt64.toNat_or, Nat.testBit_or, h])
-
-theorem Live.right (h : Live n i) : Live (m ||| n) i := by
-  rw [UInt64.or_comm]; exact h.left
-
-theorem Live.next (h : Live m (i+1)) : Live (shift m) i := by
-  unfold shift; split
-  · rename_i hm; exact .inl (eq_of_beq hm)
-  · rename_i hn
-    simp only [beq_iff_eq] at hn
-    have e := h.resolve_left hn
-    right
-    rw [UInt64.toNat_shiftRight, Nat.testBit_shiftRight]
-    change m.toNat.testBit (1+i) = true
-    rw [Nat.add_comm]; exact e
-
-theorem Live.var (i : Nat) : Live (C.var i).free i := by
-  simp only [C.free]
-  split
-  · rename_i h
-    right
-    rw [UInt64.toNat_shiftLeft, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-    have hi : i.toUInt64.toNat % 64 = i := by
-      change i % 2^64 % 64 = i; omega
-    rw [hi]
-    simp [show i < 64 by omega, Nat.testBit_zero]
-  · exact .inl rfl
-
-theorem sameVars_at (h : (sameVars m xs ys).val = true) (hi : Live m i)
-    (hy : ys[i]? = some b) : ∃ a, xs[i]? = some a ∧ (same a b).val = true := by
-  induction i generalizing m xs ys with
-  | zero =>
-    cases ys <;> simp at hy
-    subst b
-    cases xs <;> simp [sameVars, hi.nonzero, hi.low, withPtrEq] at h
-    exact ⟨_, rfl, h.1⟩
-  | succ i ih =>
-    cases ys <;> simp at hy
-    cases xs <;> simp [sameVars, hi.nonzero, withPtrEq] at h
-    exact ih h.2 hi.next hy
-
--- Assignments are proof parameters. Symbolic strings can only be
--- observed by an equality test against another symbolic string.
-class Labels where
-  values : Array String
-  ok : ∀ {i j : Nat} {x y : String}, values[i]? = some x → values[j]? = some y →
-    ByteEq.compare? x y = some (i == j)
-
-def Decided (ctx : Context) (j : Job) : Prop :=
-  ∃ b p, Closed b ∧ Closed p ∧ Gives j (.ctor ``Decidable.intro [b,p]) ∧
-    Gives (call ctx b []) (.ctor ``Bool.true [])
-
-def Index (ctx : Context) (x : Spec.Term) (n : Nat) : Prop :=
-  ∃ v p, Closed x ∧ Closed v ∧ Closed p ∧ Gives (call ctx x []) (.ctor ``Fin.mk [v,p]) ∧
-    Gives (call ctx v []) (.nat n)
-
-def More (ctx : Context) (t : Spec.Term) : Prop :=
-  ∃ x xs, Closed x ∧ Closed xs ∧ Gives (call ctx t []) (.ctor ``List.cons [x,xs])
-
-def Picked (ctx : Context) (j : Job) : Int → Prop
-  | .negSucc 0 => Gives j (.ctor ``List.nil [])
-  | .negSucc (m+1) => ∃ x xs, Index ctx x m ∧ Closed xs ∧ Gives j (.ctor ``List.cons [x,xs]) ∧ More ctx xs
-  | .ofNat m => ∃ x xs, Index ctx x m ∧ Closed xs ∧ Gives j (.ctor ``List.cons [x,xs]) ∧
-      Gives (call ctx xs []) (.ctor ``List.nil [])
-
-def Signed (ctx : Context) (t : Spec.Term) (s : Name) (n : Nat) :=
-  Closed t ∧ ∃ x, Closed x ∧ Gives (call ctx x []) (.nat n) ∧ Gives (call ctx t []) (.ctor s [x])
-
-def Components (ctx : Context) : List Spec.Term → List (Name × Nat) → Prop
-  | [], [] => True
-  | t::ts, (s,n)::fs => Signed ctx t s n ∧ Components ctx ts fs
-  | _, _ => False
-
-def Fact.Holds (ctx : Context) (t : Spec.Term) : Fact → Prop
-  | .signed s n => Signed ctx t s n
-  | .tuple s fs => ∃ ts, Components ctx ts fs ∧ Gives (call ctx t []) (.ctor s ts)
-  | .pair i j => ∃ a b, Index ctx a i ∧ Index ctx b j ∧ Gives (call ctx t []) (.ctor ``Prod.mk [a,b])
-  | .more => More ctx t
-  | .picked z => Picked ctx (call ctx t []) z
-  | .negative => Gives (call ctx t []) (.ctor ``Bool.false [])
-  | .reject => ∃ b p, Closed b ∧ Closed p ∧ Gives (call ctx t []) (.ctor ``Decidable.intro [b,p]) ∧
-      Gives (call ctx b []) (.ctor ``Bool.false [])
-  | .always => ∀ x, Closed x → Decided ctx (call ctx t [x])
-  | .bit => Gives (call ctx t []) (.ctor ``Bool.true [])
-  | .decision => Decided ctx (call ctx t [])
-  | .predicate size => ∀ x i, Index ctx x i → i < size → Decided ctx (call ctx t [x])
-
 variable [labels : Labels]
-
-inductive Rep (ctx : Context) : Cell → Spec.Term → Prop where
-  | dead {t : Spec.Term} (ht : Closed t) : Rep ctx .dead t
-  | demand {a : Cell} {t u : Spec.Term} {h : UInt64}
-      (ht : Closed t) (ha : Rep ctx a u) (he : ∀ v, Gives (call ctx u []) v → Gives (call ctx t []) v) :
-      Rep ctx (.demand a h) t
-  | fact {f : Fact} {t : Spec.Term} (ht : Closed t) (h : Fact.Holds ctx t f) : Rep ctx (.fact f) t
-  | label {i : Nat} {x : String} (h : labels.values[i]? = some x) :
-      Rep ctx (.label i) (.lit (.strVal x))
-  | fin {n : Nat} {t x pf : Spec.Term} (ht : Closed t) (hp : Closed pf)
-      (h : Gives (call ctx t []) (.ctor ``Fin.mk [x,pf])) (hx : Closed x)
-      (hn : Gives (call ctx x []) (.nat n)) : Rep ctx (.fin n) t
-  | known {n : Nat} {t : Spec.Term} (ht : Closed t) (h : Gives (call ctx t []) (.nat n)) : Rep ctx (.known n) t
-  | ref {e : Expr} {xs : Args} {σ : Nat → Spec.Term} {h : UInt64}
-      (hs : ∀ i, Closed (σ i))
-      (hb : ∀ i a, Live (compile e).free i → xs[i]? = some a → Rep ctx a (σ i)) :
-      Rep ctx (.ref (compile e) xs h) (Spec.read e 0 σ)
-
-theorem Rep.closed (h : Rep ctx a t) : Closed t := by
-  cases h with
-  | label => intro _ _; rfl
-  | fact ht | dead ht | known ht | fin ht | demand ht => exact ht
-  | ref hs => exact read_closed _ _ hs
-
-theorem Rep.transfer (h : Rep ctx a t) (he : (same a b).val = true) : Rep ctx b t := by
-  induction h generalizing b with
-  | dead ht => cases b <;> simp [same] at he; exact .dead ht
-  | demand ht ha hconv ih =>
-    cases b <;> simp [same, withPtrEq] at he <;> try contradiction
-    exact .demand ht (ih he) hconv
-  | fact ht hh =>
-    cases b <;> simp [same] at he
-    subst_vars; exact .fact ht hh
-  | label hv =>
-    cases b <;> simp [same] at he
-    subst_vars; exact .label hv
-  | fin ht hp hg hx hn =>
-    cases b <;> simp [same] at he
-    subst_vars; exact .fin ht hp hg hx hn
-  | known ht hg =>
-    cases b <;> simp [same] at he
-    subst_vars; exact .known ht hg
-  | ref hs _ ih =>
-    cases b <;> simp [same, sameCode, withPtrEq] at he
-    rw [← he.1.2]
-    refine .ref hs ?_
-    intro i a hi ha
-    obtain ⟨b,hb,hba⟩ := sameVars_at he.2 hi ha
-    exact ih i b hi hb hba
-
-def Bound (ctx : Context) (m : UInt64) (xs : Args) (σ : Nat → Spec.Term) :=
-  ∀ i a, Live m i → xs[i]? = some a → Rep ctx a (σ i)
-
-theorem Bound.left (h : Bound ctx (m ||| n) xs σ) : Bound ctx m xs σ :=
-  fun i a hi => h i a hi.left
-
-theorem Bound.right (h : Bound ctx (m ||| n) xs σ) : Bound ctx n xs σ :=
-  fun i a hi => h i a hi.right
-
-theorem Bound.cons (h : Bound ctx (shift m) xs σ) (ha : Rep ctx a t) :
-    Bound ctx m (a::xs) (push σ t) := by
-  intro i b hi hb
-  cases i with
-  | zero => simp at hb; subst b; exact ha
-  | succ i => exact h i _ hi.next hb
-
-omit [Labels] in
-theorem getVar_eq (xs : Args) (i : Nat) : getVar xs i = xs[i]?.getD .dead := by
-  induction xs generalizing i <;> cases i <;> simp [getVar, *]
-
-theorem delay_ok {e : Expr} (hs : ∀ i, Closed (σ i)) (hb : Bound ctx (compile e).free xs σ)
-    (fuel depth : Nat := 0) : Rep ctx (delay (compile e) xs fuel depth) (Spec.read e 0 σ) := by
-  generalize he : compile e = c at hb ⊢
-  cases c with
-  | var i =>
-    have hv : Spec.read e 0 σ = σ i := by
-      clear hb
-      induction e with
-      | mdata _ _ ih => exact ih he
-      | lit l => cases l <;> cases he
-      | app | letE => rw [compile] at he; repeat' first | contradiction | split at he
-      | _ => simp [compile, Spec.read] at * <;> subst_vars <;> rfl
-    rw [hv]
-    simp only [delay, getVar_eq]
-    cases hx : xs[i]? with
-    | none => exact .dead (hs i)
-    | some a => exact hb i a (Live.var i) hx
-  | fail => exact .dead (read_closed _ _ hs)
-  | lit n =>
-    have hv : Spec.read e 0 σ = .lit (.natVal n) := by
-      clear hb
-      induction e with
-      | mdata _ _ ih => exact ih he
-      | lit l => cases l <;> simp [compile, Spec.read] at *; exact he
-      | app | letE => rw [compile] at he; repeat' first | contradiction | split at he
-      | _ => cases he
-    rw [hv]
-    exact .known (by intro _ _; rfl) (.step ⟨0,fun _ _ => rfl⟩)
-  | _ =>
-    simp only [delay]
-    rw [← he] at hb ⊢
-    split
-    · exact .ref hs (by intro i a _ h; simp at h)
-    · exact .ref hs hb
-
-inductive Many (ctx : Context) : Args → List Spec.Term → Prop where
-  | nil : Many ctx [] []
-  | cons {a : Cell} {t : Spec.Term} {xs : Args} {ts : List Spec.Term} : Rep ctx a t → Many ctx xs ts → Many ctx (a::xs) (t::ts)
-
-theorem Many.len (h : Many ctx xs ts) : xs.length = ts.length := by
-  induction h <;> simp [*]
-
-theorem Many.take (h : Many ctx xs ts) (n : Nat) : Many ctx (xs.take n) (ts.take n) := by
-  induction h generalizing n with
-  | nil => simp; exact .nil
-  | cons a b ih =>
-    cases n
-    · exact .nil
-    · exact .cons a (ih _)
-
-theorem Many.drop (h : Many ctx xs ts) (n : Nat) : Many ctx (xs.drop n) (ts.drop n) := by
-  induction h generalizing n with
-  | nil => simp; exact .nil
-  | cons a b ih =>
-    cases n
-    · exact .cons a b
-    · exact ih _
-
-theorem Many.append {us : List Spec.Term} (h : Many ctx xs ts) (h' : Many ctx ys us) :
-    Many ctx (xs ++ ys) (ts ++ us) := by
-  induction h with
-  | nil => exact h'
-  | cons a _ ih => exact .cons a ih
-
-theorem Many.get (h : Many ctx xs ts) (hx : xs[i]? = some a) :
-    ∃ t, ts[i]? = some t ∧ Rep ctx a t := by
-  induction h generalizing i with
-  | nil => simp at hx
-  | cons hd _ ih =>
-    cases i
-    · simp at hx; subst_vars; exact ⟨_,rfl,hd⟩
-    · exact ih hx
-
-inductive Val (ctx : Context) : V → Spec.Value → Prop where
-  | int {s : Name} {n : Nat} {t : Spec.Term} : Closed t → Gives (call ctx t []) (.nat n) →
-      Val ctx (.int s n) (.ctor s [t])
-  | num {n : Nat} : Val ctx (.num n) (.nat n)
-  | ctor {c : Name} {xs : Args} {ts : List Spec.Term} : Many ctx xs ts → Val ctx (.ctor c xs) (.ctor c ts)
-  | quot {a : Cell} {t : Spec.Term} : Rep ctx a t → Val ctx (.quot a) (.quot t)
-
-def Returns (ctx : Context) (j : Job) (v : V) :=
-  v ≠ .bad → ∃ w, Val ctx v w ∧ Gives j w
-
-namespace Scan
-
-def Reduces (ctx : Context) (t u : Spec.Term) : Prop :=
-  ∀ v, Gives (call ctx u []) v → Gives (call ctx t []) v
-
-def Guarded (ctx : Context) (c : Spec.Term) (b : Option Bool) :=
-  ∀ w, b = some w → Gives (call ctx (.proj ``Decidable 0 c) []) (.ctor (Derive.DecideList.boolName w) [])
-
--- Quantify over all terms represented by the row key, including all
--- representations of the index and the zero used by the guard.
-def Test (ctx : Context) (eq z f : Cell) (i : Nat) (b : Bool) : Prop :=
-  ∀ {e u v a j t}, Rep ctx eq e → Rep ctx f a → Rep ctx (.fin i) j →
-    Closed u → Reduces ctx u (.app a j) → Rep ctx z t → Closed v → Reduces ctx v t →
-    Guarded ctx (.app (.app e u) v) (some b)
-
-inductive Mask (ctx : Context) (eq z f : Cell) : Nat → Nat → List Bool → Prop where
-  | nil {i : Nat} : Mask ctx eq z f i 0 []
-  | cons {i n : Nat} {b : Bool} {bs : List Bool} :
-      Test ctx eq z f i b → Mask ctx eq z f (i+1) n bs → Mask ctx eq z f i (n+1) (b::bs)
-
-theorem Mask.transfer {eq z f eq' z' f' : Cell} {n : Nat} {bs : List Bool}
-    (h : Mask ctx eq' z' f' i n bs) (he : matchesCell eq eq')
-    (hz : matchesCell z z') (hf : matchesCell f f') : Mask ctx eq z f i n bs := by
-  induction h with
-  | nil => exact .nil
-  | cons h _ ih =>
-    exact .cons (fun e a j u hu t => h (e.transfer he) (a.transfer hf) j u hu (t.transfer hz)) ih
-
-end Scan
-
-def Checked (ctx : Context) (k : Nat) (ts us : List Spec.Term) (r : Bool) :=
-  r = true → ∃ n, ∀ m ≥ n, Spec.sameData ctx.env (Spec.eval ctx.env ctx.maxBytes m) k ts us
-
-namespace Grid
-
-abbrev Point := Nat → Nat
-
-inductive Reads (ρ : Point) : Data → Int → Prop where
-  | val {z : Int} : Reads ρ (.val z) z
-  | node {i : Nat} {xs : Array Data} {x z} (h : xs[ρ i % xs.size]? = some x) (r : Reads ρ x z) :
-      Reads ρ (.node i xs) z
-
-def Axes (ctx : Context) (ρ : Point) (xs : Scope) (σ : Nat → Spec.Term) :=
-  ∀ j a, xs[j]? = some a → ∀ c, a.cells[ρ a.id % a.cells.size]? = some c → Rep ctx c (σ j)
-
-def enc : Int → V
-  | .ofNat n => .int ``Int.ofNat n
-  | .negSucc n => .int ``Int.negSucc n
-
-def Body (ctx : Context) (xs : Scope) (e : Expr) (d : Data) :=
-  ∀ ρ z σ, (∀ i, Closed (σ i)) → Axes ctx ρ xs σ → Reads ρ d z →
-    Returns ctx (call ctx (Spec.read e 0 σ) []) (enc z)
-
-end Grid
-
-namespace Scan
-def inst (ts : List Spec.Term) (i : Nat) := ts[i]?.getD .stuck
-
-theorem delay_many {xs : Args} {ts : List Spec.Term} (e : Expr) (h : Many ctx xs ts) :
-    Rep ctx (delay (compile e) xs) (Spec.read e 0 (inst ts)) := by
-  apply delay_ok
-  · intro j
-    induction h generalizing j with
-    | nil => intro _ _; rfl
-    | cons hd _ ih =>
-      cases j
-      · exact hd.closed
-      · exact ih _
-  · intro j a _ ha
-    obtain ⟨_,ht,hr⟩ := h.get ha
-    simpa [inst,ht] using hr
-
-end Scan
-
-inductive Normal (ctx : Context) (t : Spec.Term) : Cell → Prop where
-  | dead : Normal ctx t .dead
-  | tuple {s fs} : Fact.Holds ctx t (.tuple s fs) → Normal ctx t (.fact (.tuple s fs))
-
-def Arrays.View.Represents (ctx : Context) (v : Arrays.View) (t : Spec.Term) :=
-  ∃ xs, v.data.Models xs ∧ ArrayOps.Spine ctx (Rep ctx) xs v.rest t
-
-def Arrays.View.ArrayRep (ctx : Context) (v : Arrays.View) (t : Spec.Term) :=
-  ∃ u, Gives (call ctx t []) (.ctor ``Array.mk [u]) ∧ v.Represents ctx u
-
-def Slot.Valid (ctx : Context) : Slot → Prop
-  | .view a v => ∀ t, Rep ctx a t → v.ArrayRep ctx t
-  | .empty => True
-  | .scalar c k o => ∀ t, Rep ctx (.ref c (Walk.decode 16 k) 0) t → ∀ z, o = some z →
-      Returns ctx (call ctx t []) (Grid.enc z)
-  | .tuple c k v => ∀ t, Rep ctx (.ref c (Walk.decode 16 k) 0) t → Normal ctx t v
-  | .numPair s x y v => ∀ a b, Rep ctx (signed x) a → Rep ctx (signed y) b →
-      Returns ctx (call ctx (.const s 0) [a,b]) v
-  | .node c k v => ∀ t, Rep ctx (.ref c (Walk.decode 16 k) 0) t → Returns ctx (call ctx t []) v
-  | .key a v _ => ∀ t, Rep ctx a t → Returns ctx (call ctx t []) v
-  | .sameData x y => ∀ t u, Rep ctx x t → Rep ctx y u → Checked ctx Spec.maxDataChecks [t] [u] true
-  | .row eq z f n bs => Scan.Mask ctx eq z f 0 n bs
-  | .grid s xs d => ∀ v, ctx.env.find? s = some (.defnInfo v) →
-      Grid.Body ctx xs v.value.getLambdaBody d
-
-def Valid (s : S ctx) := ∀ (i : Nat) (a : Slot), s.memo[i]? = some a → Slot.Valid ctx a
-
-theorem Valid.initial (ctx : Context) (n : Nat) (watch := Watch.none) : Valid (Graph.initial ctx n watch) := by
-  intro i a h
-  simp only [Graph.initial, Array.getElem?_replicate] at h
-  generalize (if n ≤ 256 then 0 else n) = cap at h
-  split at h <;> cases h
-  exact True.intro
 
 theorem Valid.insert {s : S ctx} (hs : Valid s) (i : Nat) {a : Slot} (ha : Slot.Valid ctx a) :
     Valid {s with memo := s.memo.setIfInBounds i a} := by
   intro j b e
-  simp only [Array.getElem?_setIfInBounds] at e
+  have old := hs j b
+  simp only [Bank.get?, Bank.setIfInBounds, Array.getElem?_modify] at e old
   split at e
-  · split at e
-    · cases e; exact ha
-    · contradiction
-  · exact hs j b e
+  · cases h : s.memo.pages[j >>> 6]? with
+    | none => rw [h] at e; contradiction
+    | some p =>
+      simp only [h, Option.map_some, Option.bind_some, Array.getElem?_setIfInBounds] at e old
+      split at e
+      · split at e
+        · cases e; exact ha
+        · contradiction
+      · exact old e
+  · exact old e
 
-theorem Valid.store {s : S ctx} {v : V} {before : Nat} (hs : Valid s)
+theorem Valid.store {s : S ctx} {v : V} (hs : Valid s)
     (hv : ∀ t, Rep ctx a t → Returns ctx (call ctx t []) v) :
-    Valid (storeResult s a v before) :=
-  hs.insert _ (a := .key a v (before - s.fuel)) hv
+    Valid (storeResult s a v) :=
+  hs.insert _ (a := .key a v) hv
 
-theorem Valid.hit {s : S ctx} {v : V} {cost : Nat} (hs : Valid s) (ha : Rep ctx a t)
-    (he : cached? s a = some (v,cost)) : Returns ctx (call ctx t []) v := by
+theorem Valid.hit {s : S ctx} {v : V} (hs : Valid s) (ha : Rep ctx a t)
+    (he : cached? s a = some v) : Returns ctx (call ctx t []) v := by
   unfold cached? at he
   split at he <;> try contradiction
   split at he
-  · rename_i k w cost h
+  · rename_i k w h
     split at he
     · rename_i eq
       cases he
@@ -2624,6 +2269,46 @@ theorem edit_ok {read : Read ctx} (hg : Correct go) (hr : Sound read) (ha : Rep 
 def ArrayResult (ctx : Context) (t : Spec.Term) (r : Option View) :=
   ∀ v, r = some v → v.ArrayRep ctx t
 
+omit labels in
+theorem decl_eq {e : Expr} {σ : Nat → Spec.Term} (h : compile e = .decl s k) :
+    Spec.read e 0 σ = .const s k := by
+  induction e with
+  | mdata _ _ ih => exact ih h
+  | lit l => cases l <;> cases h
+  | app | letE => rw [compile] at h; repeat' first | contradiction | split at h
+  | _ => simp [compile, Spec.read] at * <;> exact h
+
+theorem ref_decl {xs : Args} {i : UInt64} (h : Rep ctx (.ref (.decl s k) xs i) t) :
+    t = .const s k := by
+  generalize he : C.decl s k = code at h
+  cases h
+  exact decl_eq he.symm
+
+theorem expose_ok (ha : Rep ctx a t) (n : Nat) :
+    ∃ u, Rep ctx (expose ctx n a) u ∧ Reduces ctx t u := by
+  induction n generalizing a t with
+  | zero => exact ⟨_,ha,fun _ h => h⟩
+  | succ n ih =>
+    unfold expose
+    split <;> try exact ⟨_,ha,fun _ h => h⟩
+    split <;> try exact ⟨_,ha,fun _ h => h⟩
+    rename_i e hd
+    cases (by assumption : n + 1 = Nat.succ _)
+    have hr : Rep ctx (delay (compile e) []) (Spec.term e) :=
+      delay_ok (fun _ _ _ => rfl) (by simp [Bound])
+    obtain ⟨u,hu,h⟩ := ih hr
+    refine ⟨u,hu,?_⟩
+    unfold Table.definition? at hd
+    split at hd <;> try contradiction
+    rename_i he
+    simp only [guarded,Bool.and_eq_true,beq_iff_eq,Option.isNone_iff_eq_none,pure,Option.some.injEq] at hd
+    obtain ⟨⟨⟨hs,hlen⟩,hp⟩,rfl⟩ := hd
+    rw [ref_decl ha]
+    intro v hv
+    apply Gives.step
+    simpa only [Spec.step,Spec.constant,hp,he,hs,hlen,ConstantInfo.levelParams,ConstantInfo.toConstantVal,
+      bind,Option.bind,guard,beq_self_eq_true,↓reduceIte,pure] using h v hv
+
 theorem compute_ok {read : Read ctx} (hg : Correct go) (hr : Sound read) (ha : Rep ctx a t) :
     Ens (compute go read want a) (ArrayResult ctx t) := by
   simp only [compute]
@@ -2632,15 +2317,18 @@ theorem compute_ok {read : Read ctx} (hg : Correct go) (hr : Sound read) (ha : R
   split <;> try exact .pure (by intro _ h; contradiction)
   obtain ⟨_,h,hg'⟩ := hw (by simp)
   cases h; rename_i h; cases h; rename_i hy h; cases h
-  apply (edit_ok hg hr hy).mono
-  exact fun _ hv _ he => ⟨_,hg',hv _ he⟩
+  obtain ⟨u,hu,hrd⟩ := expose_ok hy 16
+  apply (edit_ok hg hr hu).mono
+  intro _ hv _ he
+  obtain ⟨xs,hm,hl⟩ := hv _ he
+  exact ⟨_,hg',xs,hm,hl.lift hrd⟩
 
 theorem memo_ok {i : Nat} {miss : M ctx (Option View)} (hg : Correct go) (ha : Rep ctx a t)
     (hm : ∀ u, Rep ctx a u → Ens miss (ArrayResult ctx u)) :
     Ens (memo go want a miss i) (ArrayResult ctx t) := by
   intro st hv
   simp only [memo]
-  let act := resume go want a miss st.memo[i]?
+  let act := resume go want a miss (st.memo.get? i)
   have he' (u : Spec.Term) (h : Rep ctx a u) : Ens act (ArrayResult ctx u) := by
     unfold act resume
     split
@@ -2655,7 +2343,7 @@ theorem memo_ok {i : Nat} {miss : M ctx (Option View)} (hg : Correct go) (ha : R
       · exact hm _ h
     · exact hm _ h
   have h := (he' t ha st hv).1
-  generalize eq : resume go want a miss st.memo[i]? st = res
+  generalize eq : resume go want a miss (st.memo.get? i) st = res
   change act st = res at eq
   cases res with
   | mk r st' =>
@@ -2666,10 +2354,6 @@ theorem memo_ok {i : Nat} {miss : M ctx (Option View)} (hg : Correct go) (ha : R
     | some v =>
       have valid (u : Spec.Term) (hu : Rep ctx a u) := (he' u hu st hv).2 v (by rw [eq])
       exact ⟨h.insert _ (a := .view a v) valid,by intro w e; cases e; exact valid _ ha⟩
-
-theorem markView {m : M ctx (Option View)} {p : Option View → Prop} (h : Ens m p) :
-    Ens (fun st => m {st with arrayView := true}) p :=
-  fun _ hv => h _ hv
 
 theorem read_ok (hg : Correct go) (ok : ArrayOps.toList ctx) (n : Nat) :
     Sound (read go n) := by
@@ -2682,7 +2366,6 @@ theorem read_ok (hg : Correct go) (ok : ArrayOps.toList ctx) (n : Nat) :
     rename_i ty base he
     obtain ⟨_,hs,rfl⟩ := call_ok ha he
     cases hs; rename_i hty hs; cases hs; rename_i hb hs; cases hs
-    apply markView
     apply (memo_ok hg hb (fun _ h => compute_ok hg ih h)).mono
     intro v hv r heq
     obtain ⟨_,hg',xs,hm,hl⟩ := hv _ heq
@@ -5595,17 +5278,17 @@ theorem runGrid_ok (hg : Correct go) : Ens (runGrid go e) (Returns ctx (call ctx
     .cons (.dead (read_closed _ _ hs)) (.cons (.fact (read_closed _ _ hs) (hv rfl)) .nil)
   exact (hg.body (.const ``Decidable.decide []) hd).lift fun _ h => .step (.step h)
 
-theorem tryEval_ok (hg : Correct go) : Ens (tryEval go e) (Returns ctx (call ctx (Spec.term e) [])) := by
+theorem tryEval_ok (hg : Correct go) {fallback : M ctx V}
+    (hf : Ens fallback (Returns ctx (call ctx (Spec.term e) []))) :
+    Ens (tryEval go e fallback) (Returns ctx (call ctx (Spec.term e) [])) := by
   unfold tryEval
   split
-  · have hm : Ens (fun st => runGrid go e {st with loop := true}) (Returns ctx (call ctx (Spec.term e) [])) :=
-      fun _ hv => runGrid_ok hg _ hv
-    apply hm.bind
+  · apply (runGrid_ok hg).bind
     intro v hv
     split
-    · exact hg.body e .nil
+    · exact hf
     · exact .pure hv
-  · exact hg.body e .nil
+  · exact hf
 
 end Grid
 
@@ -6809,17 +6492,19 @@ theorem run_ok (hg : Correct go) : Ens (run go e) (Returns ctx (call ctx (Spec.t
     .cons (.dead (read_closed _ _ ht)) (.cons (.fact (read_closed _ _ ht) (hh hs)) .nil)
   exact (hg.body (.const ``Decidable.decide []) hd).lift fun _ h => .step (.step h)
 
-theorem tryEval_ok (hg : Correct go) : Ens (tryEval go e) (Returns ctx (call ctx (Spec.term e) [])) := by
+theorem tryEval_ok (hg : Correct go) {fallback : M ctx V}
+    (hf : Ens fallback (Returns ctx (call ctx (Spec.term e) []))) :
+    Ens (tryEval go e fallback) (Returns ctx (call ctx (Spec.term e) [])) := by
   unfold tryEval
   split
-  · have hm : Ens (fun st => run go e {st with pairs := true, loop := true}) (Returns ctx (call ctx (Spec.term e) [])) :=
+  · have hm : Ens (fun st => run go e {st with pairs := true}) (Returns ctx (call ctx (Spec.term e) [])) :=
       fun st hv => run_ok hg _ hv
     apply hm.bind
     intro v hv
     split
-    · exact Grid.tryEval_ok hg
+    · exact Grid.tryEval_ok hg hf
     · exact .pure hv
-  · exact Grid.tryEval_ok hg
+  · exact Grid.tryEval_ok hg hf
 
 end Walk
 
@@ -6867,7 +6552,7 @@ def Accepts (ctx : Context) (t : Expr) (k : Nat) :=
 
 theorem accepts {w : Watch} {steps : Nat}
     (h : (eval ctx 8192 (compile t) ((List.range n).map Cell.label) []
-      (Batch.initialState ctx steps w)).1 = .ctor ``Bool.true []) : Accepts ctx t n := by
+      (initial ctx steps w)).1 = .ctor ``Bool.true []) : Accepts ctx t n := by
   intro a he hd
   letI : Labels := ⟨a, distinct_ok hd⟩
   have hb : Bound ctx (compile t).free ((List.range n).map Cell.label) (assignment a) := by
@@ -6880,7 +6565,7 @@ theorem accepts {w : Watch} {steps : Nat}
     simp only [assignment, Array.getElem?_eq_getElem le, Option.getD_some]
     exact .label (Array.getElem?_eq_getElem le)
   have hr := (correct ctx 8192 (e := t) (fun i _ _ => rfl) hb .nil
-    (Batch.initialState ctx steps w) (.initial ctx steps w)).2
+    (initial ctx steps w) (.initial ctx steps w)).2
   rw [h] at hr
   obtain ⟨_,hv,heval⟩ := hr (by simp)
   cases hv; rename_i h; cases h; exact heval
@@ -6963,28 +6648,36 @@ theorem prepare_ok (h : prepare ctx x = some (t,n)) (ok : Accepts ctx t n) :
 
 end Batch
 
+theorem runLoops_ok [Labels] (depth : Nat) (ctx : Context) (e : Expr) (steps : Nat) (w : Watch)
+    {fallback : M ctx V} (hf : Ens fallback (Returns ctx (call ctx (Spec.term e) []))) :
+    Returns ctx (call ctx (Spec.term e) []) (runLoops ctx e steps w depth fallback).1 := by
+  intro hv
+  unfold runLoops at *
+  split
+  · exact (Walk.tryEval_ok (correct ctx depth) hf (initial ctx steps w) (.initial ctx steps w)).2
+      (by simp_all)
+  · rename_i t n hr
+    simp only [hr] at hv
+    generalize hs : eval ctx 8192 (compile t) ((List.range n).map Cell.label) []
+      (initial ctx steps w) = a at hv ⊢
+    rcases a with ⟨v,st⟩
+    dsimp only at hv ⊢
+    split at hv <;> try contradiction
+    exact ⟨_,.ctor .nil,Batch.prepare_ok hr (Batch.accepts (steps := steps) (w := w) (by rw [hs]))⟩
+
 theorem beginEval_ok (depth : Nat) (ctx : Context) (e : Expr) (steps : Nat) (w : Watch) {v : V}
     (h : (beginEval ctx e steps w depth).1 = v) (hv : v ≠ .bad) :
     ∃ a, Spec.observe (some a) = observe v ∧ Gives (call ctx (Spec.term e) []) a := by
   letI : Labels := ⟨#[],by simp⟩
   subst v
-  unfold beginEval at *
-  split <;> rename_i hsize <;> simp only [hsize, Bool.false_eq_true, ↓reduceIte] at hv
-  · have he := (Correct.body (correct ctx depth) e Many.nil (initial ctx steps w) (.initial ctx steps w)).2
-    obtain ⟨a,ha,hg⟩ := he (by simp_all)
-    exact ⟨a,observe_ok ha,hg⟩
-  split
-  · have he := (Walk.tryEval_ok (e := e) (correct ctx depth) (initial ctx steps w) (.initial ctx steps w)).2
-    obtain ⟨a,ha,hg⟩ := he (by simp_all)
-    exact ⟨a,observe_ok ha,hg⟩
-  · rename_i t n hr
-    simp only [hr] at hv
-    generalize hs : eval ctx 8192 (compile t) ((List.range n).map Cell.label) []
-      (Batch.initialState ctx steps w) = a at hv ⊢
-    rcases a with ⟨v,st⟩
-    dsimp only at hv ⊢
-    split at hv <;> try contradiction
-    exact ⟨_,rfl,Batch.prepare_ok hr (Batch.accepts (steps := steps) (w := w) (by rw [hs]))⟩
+  have he := Correct.body (correct ctx depth) e Many.nil
+  have hr : Returns ctx (call ctx (Spec.term e) []) (beginEval ctx e steps w depth).1 := by
+    unfold beginEval
+    split
+    · exact (he _ (.initial ctx steps w)).2
+    · exact runLoops_ok _ _ _ _ _ he
+  obtain ⟨a,ha,hg⟩ := hr hv
+  exact ⟨a,observe_ok ha,hg⟩
 
 theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
     (h : evalBool env e steps maxBytes = r) (hr : r ≠ .undef) :
@@ -7004,17 +6697,17 @@ theorem evalBool_sound {env : Decls} {e : Expr} {steps maxBytes : Nat}
   rw [hg,hw]
   exact h
 
-theorem evalScheduled_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
-    {check : Nat → Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
-    (h : (evalScheduled env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
+theorem evalWith_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
+    {check : Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
+    (h : (evalWith env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n maxBytes = r := by
-  unfold evalScheduled at h
+  unfold evalWith at h
   split at h
   · exact False.elim (hr (Option.some.inj h).symm)
   rename_i hc
   simp at hc
   let ctx := Context.mk env maxBytes
-  let w := Watch.active steps check world
+  let w := Watch.active check world
   dsimp only at h
   split at h <;> try contradiction
   have hv : observe (beginEval ctx e steps w depth).1 = r := Option.some.inj h
@@ -7025,11 +6718,5 @@ theorem evalScheduled_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxByt
   have hg : Spec.eval env maxBytes k (Spec.term e) [] = some a := hk k (Nat.le_refl k)
   rw [hg,ha]
   exact hv
-
-theorem evalWith_sound {depth : Nat} {env : Decls} {e : Expr} {steps maxBytes : Nat}
-    {check : Nat → BaseIO Bool} {world : ST.Internal.Void IO.RealWorld}
-    (h : (evalWith env e steps maxBytes check depth world).val = some r) (hr : r ≠ .undef) :
-    ∃ n, Spec.evalBool env e n maxBytes = r :=
-  evalScheduled_sound h hr
 
 end Lean.Kernel.Nbe.Graph

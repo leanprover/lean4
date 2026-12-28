@@ -18,7 +18,9 @@ import all Lean.Kernel.Nbe.ByteLexProofs
 import all Lean.Kernel.Nbe.SpecializeProofs
 import all Lean.Kernel.Nbe.FormulaProofs
 import all Lean.Kernel.Nbe.Graph
-import all Lean.Kernel.Nbe.GraphProofs
+import all Lean.Kernel.Nbe.GraphInvariant
+import all Lean.Kernel.Nbe.Reduction
+import all Lean.Kernel.Nbe.ReductionProofs
 public import Lean.Kernel.NbeProofs
 public import Lean.Kernel.Nbe.Spec
 import Init.ByCases
@@ -222,13 +224,17 @@ theorem sim_constantBase (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : 
 theorem sim_constant (hw : w.ctx = ctx) (name : Name) (arity : Nat) (args : ArgsRel w cs ts) :
     Sim ctx w (constant ctx name arity cs) (fun n =>
       Spec.constant ctx.env ctx.maxBytes (Spec.eval ctx.env ctx.maxBytes n) name arity ts) := by
-  unfold constant
-  split
-  · rename_i op h
-    apply Sim.map (j := call ctx (.const name arity) ts) _ (fun _ hv => hv.constant)
-    exact ListsProof.shortcut_ok hw args h fun _ e =>
-      Sim.step (sim_constantBase (e.1.symm.trans hw) name arity (args.ext e))
-  · exact sim_constantBase hw name arity args
+  have slow : ∀ u, Ext w u →
+      Sim ctx u (constantBase ctx name arity cs) (call ctx (.const name arity) ts) :=
+    fun u e => Sim.step (sim_constantBase (e.1.symm.trans hw) name arity (args.ext e))
+  unfold constant shortcut?
+  cases h : Graph.operation? ctx name arity with
+  | some op =>
+    exact (Graph.operation_ok hw args h (slow w (.refl _))).map fun _ h => h.constant
+  | none =>
+    cases hl : Lists.shortcut? ctx name arity with
+    | some op => exact (ListsProof.shortcut_ok hw args hl slow).map fun _ h => h.constant
+    | none => exact sim_constantBase hw name arity args
 
 theorem sim_closedCall {e : Expr} {g : Closure} (locals : Locals w ρ σ) (h : closedCall? e ρ = some g) :
     Sim ctx w (demandCall g) (call ctx (Spec.read e 0 σ) []) := by
@@ -435,7 +441,7 @@ theorem simulate_light (hw : w.ctx = ctx) {a : Action} {j : Job} {left : Nat}
     | zero => simp [Light.eval] at h
     | succ n =>
       cases sim with
-      | stuck | delay => simp [Light.eval] at h
+      | stuck | delay | reduce => simp [Light.eval] at h
       | done rel ok =>
         rw [Light.eval] at h
         cases h
@@ -469,6 +475,7 @@ theorem sim_step (hw : w.ctx = ctx) (valid : Valid ctx w cache) (rel : Related w
     Sim ctx w (step ctx cache c cs) (call ctx t ts) := by
   cases rel with
   | expr hc bound => exact sim_enter hw _ ⟨hc, bound⟩ args
+  | erased => exact .stuck
   | nat => cases args with
     | nil => exact .step (.pure .nat)
     | cons => exact .stuck
@@ -598,9 +605,10 @@ open Soundness
 
 variable {env : Decls} {e : Expr} {fuel maxBytes cacheSize : Nat} {r : LBool}
 
-theorem Machine.evalBool_eventually (h : Machine.evalBool env e fuel maxBytes cacheSize = r)
+theorem Machine.evalBoolUsing_eventually {checks : Checks}
+    (h : Machine.evalBoolUsing ⟨env, maxBytes⟩ e fuel cacheSize checks = r)
     (hr : r ≠ .undef) : ∃ k, ∀ n ≥ k, Spec.evalBool env e n maxBytes = r := by
-  unfold Machine.evalBool at h
+  unfold Machine.evalBoolUsing at h
   split at h
   · rename_i hc
     let ctx : Context := ⟨env, maxBytes⟩
@@ -609,22 +617,26 @@ theorem Machine.evalBool_eventually (h : Machine.evalBool env e fuel maxBytes ca
       intro i v hv
       rw [lookup_empty] at hv
       contradiction
-    cases he : Machine.eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1⟩ with
+    cases he : Machine.eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1, ⟨#[]⟩⟩ checks with
     | none =>
       rw [he] at h
       exact False.elim (hr h.symm)
     | some res =>
       obtain ⟨v, left, out⟩ := res
       rw [he] at h
-      obtain ⟨u, b, _, _, _, rel, k, hk⟩ :=
-        simulate sim_step fuel (cache := ⟨Array.replicate cacheSize .empty, 1⟩)
-          (w := w) rfl (.call (.term w e) .nil) valid (fun _ _ => rfl) he
+      obtain ⟨u, b, _, _, _, _, rel, k, hk⟩ :=
+        simulate sim_step fuel (cache := ⟨Array.replicate cacheSize .empty, 1, ⟨#[]⟩⟩)
+          (w := w) rfl (.call (.term w e) .nil) valid (fun _ _ => rfl) (.empty ctx) he
       simp [closed] at hc
       refine ⟨k, fun n hn => ?_⟩
       simp [Spec.evalBool, hc]
       rw [show Spec.eval env maxBytes n (Spec.term e) [] = some b from hk n hn]
       exact (observe_eq rel left out).trans h
   · exact False.elim (hr h.symm)
+
+theorem Machine.evalBool_eventually (h : Machine.evalBool env e fuel maxBytes cacheSize = r)
+    (hr : r ≠ .undef) : ∃ k, ∀ n ≥ k, Spec.evalBool env e n maxBytes = r :=
+  evalBoolUsing_eventually h hr
 
 /-- Unsharing a successful evaluation may require a different fuel budget. -/
 public theorem Machine.evalBool_sound (h : Machine.evalBool env e fuel maxBytes cacheSize = r)
@@ -638,13 +650,21 @@ public theorem evalBool_sound (h : evalBool env e fuel maxBytes cacheSize = r)
   rw [evalBool_eq_machine env e fuel maxBytes cacheSize] at h
   exact Machine.evalBool_sound h hr
 
+theorem evalShared_sound {ctx : Context} {s : ST.Internal.Void IO.RealWorld}
+    {check : Nat → BaseIO Bool} {load : BaseIO (Fast.Table ctx)} {save : Fast.Table ctx → BaseIO Unit}
+    (h : (evalShared ctx e check load save s).val = r) (hr : r ≠ .undef) :
+    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
+  rcases evalShared_refines ctx e check load save s with stop | ⟨checks, ok⟩
+  · exact False.elim (hr (h.symm.trans stop))
+  · obtain ⟨n, hn⟩ := Machine.evalBoolUsing_eventually (env := ctx.env) (maxBytes := ctx.maxBytes)
+      (ok.symm.trans h) hr
+    exact ⟨n, hn n (Nat.le_refl n)⟩
+
 /-- Polling can interrupt the exported evaluator, but cannot change a definite answer. -/
 public theorem evalBoolWith_sound {check : Nat → BaseIO Bool} {max : USize} {s : ST.Internal.Void IO.RealWorld}
     (h : (evalBoolWith env e max check s).val = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n max.toNat = r := by
-  rcases evalBoolWith_refines env e max check s with stop | ok
-  · exact False.elim (hr (h.symm.trans stop))
-  · exact Machine.evalBool_sound (ok.symm.trans h) hr
+  exact evalShared_sound h hr
 
 theorem evalBoolForKernel_sound {env : Environment} {max : USize} {s : ST.Internal.Void IO.RealWorld}
     (h : (evalBoolForKernel env e max s).val = r) (hr : r ≠ .undef) :
@@ -655,9 +675,7 @@ theorem evalBoolCached_sound {env : Environment} {max : USize} {ref : CodeCache 
     {s : ST.Internal.Void IO.RealWorld}
     (h : (evalBoolCached env e max ref s).val = r) (hr : r ≠ .undef) :
     ∃ n, Spec.evalBool env e n max.toNat = r := by
-  rcases evalBoolCached_refines env e max ref s with stop | ok
-  · exact False.elim (hr (h.symm.trans stop))
-  · exact Machine.evalBool_sound (ok.symm.trans h) hr
+  exact evalShared_sound h hr
 
 public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
     (hr : r ≠ .undef) : ∃ n, Spec.evalBool env e n maxBytes = r := by
@@ -678,49 +696,11 @@ public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
       refine ⟨k, ?_⟩
       simp [Spec.evalBool, hc]
       rw [show Spec.eval env maxBytes k (Spec.term e) [] = some b from hk k (Nat.le_refl k)]
-      apply (observe_eq rel left ⟨#[], 1⟩).trans
+      apply (observe_eq rel left ⟨#[], 1, ⟨#[]⟩⟩).trans
       cases v <;> try exact h
       case ctor name fields =>
         cases fields <;> simp only [observe] at * <;> try exact h
         split at h <;> simp_all
-
-theorem selectAnswer_sound {ctx : Context} {p : Option (Fast.Progress ctx e)} {res : Option LBool}
-    (hc : closed e) (hg : res = some r → ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r)
-    (h : selectAnswer res p = r) (hr : r ≠ .undef) :
-    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
-  unfold selectAnswer at h
-  split at h
-  · exact hg (congrArg some h)
-  · exact hg (congrArg some h)
-  · cases p with
-    | none => exact False.elim (hr h.symm)
-    | some p =>
-      change Fast.answer p = r at h
-      exact Machine.evalBool_sound ((Fast.answer_result p hc (h ▸ hr)).symm.trans h) hr
-
-theorem schedule_sound {steps depth : Nat} {ctx : Context} {p : Fast.Progress ctx e} {s : ST.Internal.Void IO.RealWorld}
-    {check : Nat → BaseIO Bool} {save : Fast.Table ctx → BaseIO Unit}
-    (hc : closed e) (h : (schedule steps depth p check save s).val = r) (hr : r ≠ .undef) :
-    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
-  unfold schedule at h
-  split at h
-  · dsimp only at h
-    exact Machine.evalBool_sound ((Fast.answer_result p hc (h ▸ hr)).symm.trans h) hr
-  · rw [bind_val, bind_val, bind_val] at h
-    exact selectAnswer_sound hc (fun hg => Graph.evalScheduled_sound hg hr) h hr
-
-theorem evalShared_sound {blocks : Nat} {ctx : Context} {s : ST.Internal.Void IO.RealWorld}
-    {check : Nat → BaseIO Bool} {load : BaseIO (Fast.Table ctx)} {save : Fast.Table ctx → BaseIO Unit}
-    (h : (evalShared blocks ctx e check load save s).val = r) (hr : r ≠ .undef) :
-    ∃ n, Spec.evalBool ctx.env e n ctx.maxBytes = r := by
-  cases hc : closed e with
-  | false => simp only [evalShared,hc,Bool.false_eq_true,↓reduceIte] at h; exact False.elim (hr h.symm)
-  | true =>
-    rw [evalShared, ite_eq_left hc, bind_val, bind_val] at h
-    generalize (Fast.resume check blocks (Fast.start ctx e (load s).val) (load s).state).val = p at h
-    cases p with
-    | none => exact False.elim (hr h.symm)
-    | some p => exact schedule_sound hc h hr
 
 theorem evalDecision_sound {max : USize} {s : ST.Internal.Void IO.RealWorld}
     {check : Nat → BaseIO Bool} {load : BaseIO (Fast.Table ⟨env,max.toNat⟩)}

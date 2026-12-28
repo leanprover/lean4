@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Lean.Kernel.Nbe.Reduction
 import all Lean.Kernel.Nbe.ByteEq
 import all Lean.Kernel.Nbe.Character
 import all Lean.Kernel.Nbe.Stream
@@ -1589,8 +1590,13 @@ def shortcut? (ctx : Context) (s : Name) (u : Nat) : Option Character.Shortcut :
 
 end Lists
 
+def shortcut? (ctx : Context) (name : Name) (arity : Nat) : Option Character.Shortcut :=
+  match Graph.operation? ctx name arity with
+  | some op => some op
+  | none => Lists.shortcut? ctx name arity
+
 def constant (ctx : Context) (name : Name) (arity : Nat) (args : Args) : Action :=
-  match Lists.shortcut? ctx name arity with
+  match shortcut? ctx name arity with
   | some op => op (constantBase ctx name arity) args
   | none => constantBase ctx name arity args
 
@@ -1688,8 +1694,9 @@ def capacity := 8192
 structure Heap where
   cells : Cache
   next : Nat
+  memo : Memo := ⟨#[]⟩
 
-def emptyHeap : Heap := ⟨Array.replicate capacity .empty, 1⟩
+def emptyHeap : Heap := ⟨Array.replicate capacity .empty, 1, ⟨#[]⟩⟩
 
 -- Keep closed applications separate from dynamically allocated bindings.
 def fixedSlots : Nat := 4096
@@ -1814,6 +1821,7 @@ inductive Hint where
     (args : Args) : Action :=
   match c with
   | .mk e locals => enter ctx e locals args
+  | .erased => .stuck
   | .nat n | .known n => if args.isEmpty then .done (.nat n) else .stuck
   | .selector fn _ => .eval fn args
   | .thunk key e locals =>
@@ -1858,23 +1866,32 @@ def Heap.write (heap : Heap) (key : Key) (v : Value) : Heap :=
 
 abbrev Result := Option (Value × Nat × Heap)
 
+-- Each compiled operation sees the caller's resource check at its own
+-- fuel index. The specification proof works for every sequence of checks.
+abbrev Checks := Nat → Watch
+
 /-- Pass unused fuel and the updated cache to the continuation of each demand. -/
-def eval (ctx : Context) : Nat → Action → Heap → Result
-  | 0, _, _ => none
-  | fuel+1, a, cache => match a with
+def eval (ctx : Context) (n : Nat) (a : Action) (cache : Heap)
+    (checks : Checks := fun _ => .none) : Result :=
+  match n with
+  | 0 => none
+  | fuel+1 => match a with
+    | .reduce op slow =>
+      let r := Graph.invoke ctx op cache.memo fuel (checks fuel)
+      eval ctx (fuel - r.cost) (r.resume slow) { cache with memo := r.memo } checks
     | .stuck => none
     | .done v => some (v, fuel, cache)
-    | .eval c args => eval ctx fuel (step ctx cache.cells c args) cache
-    | .delay c k => eval ctx fuel (k (.shared cache.next c)) cache.advance
+    | .eval c args => eval ctx fuel (step ctx cache.cells c args) cache checks
+    | .delay c k => eval ctx fuel (k (.shared cache.next c)) cache.advance checks
     | .force c k =>
       let c := c.forDemand ctx
-      match eval ctx fuel (.eval c []) cache with
+      match eval ctx fuel (.eval c []) cache checks with
       | none => none
       | some (v, left, cache) =>
         if _h : left ≤ fuel then
-          eval ctx left (k v) (cache.write (place c.key c.hint cache.next v) v)
+          eval ctx left (k v) (cache.write (place c.key c.hint cache.next v) v) checks
         else none
-termination_by fuel _ _ => fuel
+termination_by n
 
 def observe : Result → LBool
   | none => .undef
@@ -1886,12 +1903,14 @@ def observe : Result → LBool
 def closed (e : Expr) : Bool :=
   !e.hasLooseBVars && !e.hasFVar && !e.hasMVar
 
+def evalBoolUsing (ctx : Context) (e : Expr) (fuel cacheSize : Nat) (checks : Checks) : LBool :=
+  if closed e then
+    observe (eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1, ⟨#[]⟩⟩ checks)
+  else .undef
+
 /-- Abstract machine for closed, well-typed Boolean expressions. -/
 public def evalBool (env : Decls) (e : Expr) (fuel := 10000000)
     (maxBytes := 134217728) (cacheSize := 8192) : LBool :=
-  if closed e then
-    observe (eval ⟨env, maxBytes⟩ fuel (.eval (.mk e #[]) [])
-      ⟨Array.replicate cacheSize .empty, 1⟩)
-  else .undef
+  evalBoolUsing ⟨env, maxBytes⟩ e fuel cacheSize (fun _ => .none)
 
 end Lean.Kernel.Nbe.Machine

@@ -1,6 +1,6 @@
 module
 import Lean
-import all Lean.Kernel.Nbe.Graph
+public meta import Lean.Kernel.Nbe
 import all Lean.Kernel.Nbe.Spec
 
 /-!
@@ -54,5 +54,5 @@ run_cmd do
     if (← IO.getEnv "LEAN_KERNEL_NBE") == some "off" then continue
     let .app (.app (.const ``nbeReduce _) (.app (.app _ decision) _)) _ := aux.value.appArg!
       | throwError "expected an NbE hint"
-    let some .true ← Graph.evalWith env decision 32000000 134217728 (fun _ => pure true) Graph.Arrays.depth
-      | throwError "graph evaluator failed on {name}"
+    let .true ← evalBoolWith env decision 134217728 (fun _ => pure true)
+      | throwError "NbE failed on {name}"

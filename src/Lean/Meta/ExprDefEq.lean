@@ -2504,7 +2504,7 @@ inductive DefEqCacheKind where
   | transient -- problem has mvars or is using nonstandard configuration, we should use transient cache
   | permanent -- problem does not have mvars and we are using standard config, we can use one persistent cache.
 
-private def getDefEqCacheKind (t s : Expr) : MetaM DefEqCacheKind := do
+@[inline] private def getDefEqCacheKind (t s : Expr) : MetaM DefEqCacheKind := do
   if t.hasMVar || s.hasMVar || (← read).customCanUnfoldPredicate?.isSome then
     return .transient
   else
@@ -2517,22 +2517,16 @@ structure DefEqCacheKeyInfo where
   kind : DefEqCacheKind
   key  : DefEqCacheKey
 
-private def mkCacheKey (t s : Expr) : MetaM DefEqCacheKeyInfo := do
-  let kind ← getDefEqCacheKind t s
-  let key ← mkDefEqCacheKey t s
-  return { key, kind }
-
-private def getCachedResult (keyInfo : DefEqCacheKeyInfo) : MetaM LBool := do
-  let cache ← match keyInfo.kind with
+@[inline] private def getCachedResult (kind : DefEqCacheKind) (key : DefEqCacheKey) : MetaM LBool := do
+  let cache ← match kind with
     | .transient => pure (← get).cache.defEqTrans
     | .permanent => pure (← get).cache.defEqPerm
-  match cache.find? keyInfo.key with
+  match cache.find? key with
   | some val => return val.toLBool
   | none => return .undef
 
-private def cacheResult (keyInfo : DefEqCacheKeyInfo) (result : Bool) : MetaM Unit := do
-  let key := keyInfo.key
-  match keyInfo.kind with
+private def cacheResult (kind : DefEqCacheKind) (key : DefEqCacheKey) (result : Bool) : MetaM Unit := do
+  match kind with
   | .permanent => modifyDefEqPermCache fun c => c.insert key result
   | .transient =>
     /-
@@ -2626,8 +2620,9 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
   if changed && t' == s' then
     return true
   let numPostponed ← getNumPostponed
-  let k ← mkCacheKey t' s'
-  match (← getCachedResult k) with
+  let kind ← getDefEqCacheKind t' s'
+  let k ← mkDefEqCacheKey t' s'
+  match (← getCachedResult kind k) with
   | .true  =>
     trace[Meta.isDefEq.cache] "cache hit 'true' for {t'} =?= {s'}"
     return true
@@ -2640,7 +2635,7 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
     else isExprDefEqExpensive t' s'
     if numPostponed == (← getNumPostponed) then
       trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
-      cacheResult k result
+      cacheResult kind k result
     return result
 
 set_option compiler.exportBorrowAnnotation true in

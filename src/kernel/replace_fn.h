@@ -48,8 +48,9 @@ class replace_cache_core {
     void grow() {
         slot * old = m_slots;
         size_t old_cap = old ? m_mask + 1 : initial_capacity;
-        // The initial array grows when full, the hash table when half full.
-        size_t cap = 4 * m_size;
+        // Start hashing with room for 64 entries. Grow small tables fourfold to
+        // avoid repeated rehashing, then double to bound the space overhead.
+        size_t cap = !old ? 128 : (m_size < 4096 ? 8 : 4) * m_size;
         slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
         if (!slots)
             throw std::bad_alloc();

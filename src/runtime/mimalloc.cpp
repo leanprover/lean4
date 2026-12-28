@@ -49,7 +49,7 @@ extern "C" void lean_mi_theap_cache_init(void) {
     // Threads that never register a finalizer still release all their objects immediately.
     if (!MI_TRACK_ENABLED && !lean_g_tls.spare_limit) {
         lean::register_thread_finalizer(flush_ctor_spares, nullptr);
-        lean_g_tls.spare_limit = 4 * LEAN_OBJECT_SIZE_DELTA;
+        lean_g_tls.spare_limit = 5 * LEAN_OBJECT_SIZE_DELTA;
     }
 }
 
@@ -152,7 +152,7 @@ static inline lean_object * alloc_ctor_core(lean_ctor_header header, Fields... f
     // Pass fields first so they stay in their incoming registers up to the refill tail call.
     size_t sz = header.size;
     mi_theap_t * theap = prepare_small_alloc(sz);
-    if (sz <= 4 * LEAN_OBJECT_SIZE_DELTA) {
+    if (sz <= 5 * LEAN_OBJECT_SIZE_DELTA) {
         auto & p = lean_g_tls.spare_ctor[sz / LEAN_OBJECT_SIZE_DELTA];
         if (p) {
             auto * o = static_cast<lean_object *>(p);

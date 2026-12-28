@@ -117,8 +117,12 @@ static int check_recycled(void) {
         CHECK(lean_ctor_get(two, 0) == lean_box(i));
         lean_dec_ref_known(two, 2);
         CHECK(check_ctor(7, 1, 1) == 0);
+        CHECK(check_ctor(0, 3, 5) == 0);
+        CHECK(check_ctor(2, 4, 0) == 0);
+        CHECK(check_ctor(3, 5, 0) == 0);
+        CHECK(check_ctor(0, 4, 4) == 0);
     }
-    CHECK(heartbeats() == before + 40000);
+    CHECK(heartbeats() == before + 80000);
     CHECK(lean_ctor_get(keep, 0) == lean_box(42));
     lean_dec_ref_known(keep, 1);
     return 0;

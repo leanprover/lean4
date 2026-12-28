@@ -35,8 +35,8 @@ typedef struct lean_runtime_tls {
     uint64_t heartbeat;
     struct mi_theap_s * mi_theap_default;
 #ifdef LEAN_MIMALLOC
-    // One spare per aligned constructor size up to 32 bytes.
-    void * spare_ctor[5];
+    // One spare per aligned constructor size up to 40 bytes.
+    void * spare_ctor[6];
     unsigned spare_limit; // Zero until a thread finalizer is registered.
 #endif
 } lean_runtime_tls;

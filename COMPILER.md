@@ -25,6 +25,7 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `8c55aa5b34` | 39,161,704,920,552 | 49,812,882,756,193 |
 | Combined compiler, ordinary release `dca2e8d5a4` | 38,256,914,524,019 | 51,462,571,480,131 |
 | Ordinary release `6af00c55a2`, before verification fix | 37,705,876,594,350 | 46,937,105,030,687 |
+| Ordinary release `574cfbddd7`, verification fixed | 37,256,710,680,119 | 50,507,278,294,476 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -39,6 +40,7 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | With remapping and a ThinLTO import limit of 1,000 at `8c55aa5b34` | 33,520,525,806,808 | 44,844,776,992,528 |
 | Same compiler with 25 training files | 33,441,988,263,134 | 45,186,772,021,705 |
 | With remapping and a ThinLTO import limit of 1,000 at `dca2e8d5a4` | **32,735,426,202,017** | **43,945,170,627,805** |
+| With 25 training files at `6af00c55a2`, before verification fix | 32,166,037,947,216 | 42,785,800,671,558 |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1382,3 +1384,35 @@ The larger sample saved **5,887,248,836 instructions (0.353%)**. Two C files cha
 * Moving imported-constant cache misses out of line passed 38 tests. The small runs took 456,633,540,259 and 456,893,130,419. On the larger sample the count rose from 1,664,999,033,220 to 1,665,251,481,180. A separate fast path for identical key pointers in the first slot passed the same tests but cost 457,105,130,919 and 457,115,017,100, compared with 456,739,230,910 and 456,678,933,566. Neither version is included.
 
 An extra comparison for identical expression pointers after the system checks in definitional equality passed 178 tests. The 96-module counts increased from 454,763,848,679 and 454,869,159,554 with the shape guards to 455,131,133,568 and 455,090,996,047. I kept the existing equality check.
+
+### Ordinary stage 2 after the verification fix · `574cfbddd7`
+
+The fresh build at this revision took **37,256,710,680,119 user instructions** and 50,507,278,294,476 including the kernel. The user count fell by 449,165,914,231 (1.19%) from the previous ordinary build and by 10,652,819,831,397 (22.24%) from stock stage 2. Kernel instructions increased on this run. All 18,477 jobs completed without warnings or errors. The Lake log and traces show 8,797 Mathlib modules and 430 dependencies built once each with the intended compiler.
+
+Compared with `6af00c55a2`, all 8,797 IDE files matched. The generated C changed for 192 modules and IR bodies for 176, after ignoring the 80-byte file header. All IR signatures matched. The combined compiler passed both groups of 764 and 454 selected tests, including verification of the two affected proofs in `ConstTrie`.
+
+### Additional ordinary stage 2 comparisons
+
+These are paired replays using the same module imports within each pair. The controls differ, so the differences cannot be added together to predict a clean build.
+
+| Commit | Change | 384 modules before | After | Saved |
+| --- | --- | ---: | ---: | ---: |
+| `5c064979b6` | Check for a let expression before zeta reduction | 1,659,402,057,014 | 1,657,111,135,999 | 2,290,921,015 |
+| `433efc80bc` | Stop looking for assigned expression variables in prefixes with only universe variables | 1,664,164,981,922 | 1,663,448,984,722 | 715,997,200 |
+| `bbbf8ade82` | Preserve the heap pointer flags on the shared path of a reset | 1,663,626,367,889 | 1,660,642,223,021 | 2,984,144,868 |
+| `6f84977cc5` | Skip the cache for empty universe substitutions | 1,664,999,033,220 | 1,663,872,589,354 | 1,126,443,866 |
+| `4a48d3d459` | Sink field increments past references acquired at the start of a branch | 1,665,946,042,672 | 1,665,098,651,225 | 847,391,447 |
+| `20348c346c` | Borrow a projected value through a case split | 1,669,513,616,725 | 1,666,334,146,710 | 3,179,470,015 |
+
+The expression changes passed 178, 135 and 227 selected tests, respectively. Both stages passed the 62 reset tests. Keeping the original increment flags removes a scalar test when the field is already known to be a pointer. The parent of a reset must also be a heap object.
+
+With the heartbeat check inlined, the trace-disabled branch of `isExprDefEqAuxImpl` had three unnecessary pairs of increments and decrements. The branch first retained some other fields. Moving the increments past just those retentions exposed the cancellations. The two stages passed 47 and 60 tests.
+
+In `ScopedEnvExtension.getState`, the old code retained a list from a state object, released the object, tested the list, projected through its head, retained the result and released the list. Keeping the parent through the projections saves the operations on the list. The rewrite requires both arms to have known constructors and the parent drop to have no specialized layout. In the non-scalar arm, it stops at the first operation other than a projection and requires a retain of the result followed by a drop of the discriminant. Both stages passed 52 tests.
+
+All six comparisons matched on every IDE file. The shared reset and discriminant rewrites changed 64 and two C files respectively. The other four comparisons matched on C as well.
+
+### Additional trials
+
+* Allowing a release between a call and the case split on its IO result reduced the 384-module count from 1,669,513,616,725 to 1,668,132,732,623. A second sample increased from 1,612,973,776,914 to 1,613,130,415,819. The small sample also cost more. I am testing the combination with a related rewrite that avoids a reset of the wrapper.
+* Reloading the object tag only on the non-constructor path passed all 57 selected tests. The 96-module counts rose from 458,252,898,376 and 458,004,161,434 to 458,207,409,975 and 458,270,018,831. I left it out.

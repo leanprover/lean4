@@ -43,3 +43,18 @@ sockets. Remove that line where Unix sockets work.
 
 `gen.py` takes `umbrella` as a sixth argument to give all modules of a layer the same header.
 The scripts save the standard error of the workers to `worker.log` (`LAKE_LEAN_WORKER_LOG`).
+
+## Further modes and tools
+
+* `x<n>`: request heaps with exclusive workers (`LEAN_BUILD_WORKERS_EXCLUSIVE`): a worker serves
+  one request at a time. `e<n>` and `f<n>` are the exclusive variants of `w<n>` and `r<n>`.
+* `twice.sh <target> <mode>...` builds a target twice per mode and compares the runs of a mode
+  with each other, to test whether the outputs are deterministic.
+* `roots.py <sums A> <sums B> <downstream root>` lists the modules whose outputs differ although
+  none of their direct imports differ.
+* `seqcmp.sh <worker env or -> <pkg>:<module path>...` elaborates modules in sequence in one
+  worker and compares the outputs of the last one with a plain process. All clients must run
+  from one directory: a worker declines a request from another working directory.
+* `preds.py <worker.log> <downstream root> <file>` lists the requests a worker served up to a
+  file, from a log made with `LEAN_BUILD_WORKER_TRACE`.
+* `traps.py <symbol table from nm> <log>...` groups the backtraces of `LEAN_REQUEST_HEAP_DEBUG`.

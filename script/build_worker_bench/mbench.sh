@@ -16,16 +16,19 @@ cd "$ROOT/mathlib4" || exit 1
 export LEAN_NUM_THREADS=$JOBS
 export LAKE_ARTIFACT_CACHE=false LAKE_RESTORE_ARTIFACTS=false LAKE_NO_CACHE=true
 export LEAN_BUILD_SESSION_TCP=1
-unset LAKE_LEAN_WORKER LEAN_ABORT_ON_PANIC ELAN_TOOLCHAIN LEAN_BUILD_WORKER_LEAK LEAN_BUILD_WORKER_HEADER_CACHE LEAN_BUILD_WORKER_HEAPS
+unset LAKE_LEAN_WORKER LEAN_ABORT_ON_PANIC ELAN_TOOLCHAIN LEAN_BUILD_WORKER_LEAK LEAN_BUILD_WORKER_HEADER_CACHE LEAN_BUILD_WORKER_HEAPS LEAN_BUILD_WORKERS_EXCLUSIVE
 export LAKE_LEAN_WORKER_LOG="$OUT/worker.log"
 case $MODE in
   w[0-9]*) export LAKE_LEAN_WORKER=${MODE#w} ;;
   r[0-9]*) export LAKE_LEAN_WORKER=${MODE#r} LEAN_BUILD_WORKER_LEAK=1 ;;
   h[0-9]*) export LAKE_LEAN_WORKER=${MODE#h} LEAN_BUILD_WORKER_HEAPS=1 ;;
+  x[0-9]*) export LAKE_LEAN_WORKER=${MODE#x} LEAN_BUILD_WORKER_HEAPS=1 LEAN_BUILD_WORKERS_EXCLUSIVE=1 ;;
+  e[0-9]*) export LAKE_LEAN_WORKER=${MODE#e} LEAN_BUILD_WORKERS_EXCLUSIVE=1 ;;
+  f[0-9]*) export LAKE_LEAN_WORKER=${MODE#f} LEAN_BUILD_WORKER_LEAK=1 LEAN_BUILD_WORKERS_EXCLUSIVE=1 ;;
   c[0-9]*) export LAKE_LEAN_WORKER=${MODE#c} LEAN_BUILD_WORKER_HEADER_CACHE=1 ;;
 esac
 T0=$(date +%s.%N)
-setsid perf stat -x, -o "$OUT/perf.csv" -e task-clock,instructions:u,instructions:k,page-faults,context-switches \
+setsid perf stat -x, -o "$OUT/perf.csv" -e task-clock,instructions:u,instructions:k,page-faults,context-switches,cycles:u,cycles:k \
   "$STAGE1/bin/lake" build "$@" > "$OUT/build.log" 2>&1 &
 PID=$!
 # Watch the memory of this session's control group; anonymous memory is what cannot be reclaimed.
@@ -48,10 +51,11 @@ T1=$(date +%s.%N)
 get() { awk -F, -v k="$1" '$3==k{print $1}' "$OUT/perf.csv" 2>/dev/null; }
 {
   echo "mode=$MODE jobs=$JOBS targets=$* rc=$RC killed=$KILLED"
-  printf "wall_s=%.1f cpu_s=%.1f instr_u_G=%.1f instr_k_G=%.1f faults_k=%.0f ctxsw_k=%.0f peak_anon_MB=%s\n" \
+  printf "wall_s=%.1f cpu_s=%.1f instr_u_G=%.1f instr_k_G=%.1f faults_k=%.0f ctxsw_k=%.0f peak_anon_MB=%s cycles_u_G=%.1f cycles_k_G=%.1f\n" \
     "$(echo "$T1 - $T0" | bc)" "$(echo "$(get task-clock) / 1000" | bc -l)" \
     "$(echo "$(get instructions:u) / 1000000000" | bc -l)" "$(echo "$(get instructions:k) / 1000000000" | bc -l)" \
-    "$(echo "$(get page-faults) / 1000" | bc -l)" "$(echo "$(get context-switches) / 1000" | bc -l)" "$PEAK"
+    "$(echo "$(get page-faults) / 1000" | bc -l)" "$(echo "$(get context-switches) / 1000" | bc -l)" "$PEAK" \
+    "$(echo "$(get cycles:u) / 1000000000" | bc -l)" "$(echo "$(get cycles:k) / 1000000000" | bc -l)"
   echo "log: $(grep -c '^error' "$OUT/build.log") error lines, $(grep -c '^warning' "$OUT/build.log") warning lines, $(grep -c 'PANIC' "$OUT/build.log") panics"
   tail -2 "$OUT/build.log"
   if [ -f "$OUT/worker.log" ]; then

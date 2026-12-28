@@ -78,6 +78,16 @@ def dbgTraceState (label : String) : Parser → Parser := withFn (dbgTraceStateF
 @[noinline]def epsilonInfo : ParserInfo :=
   { firstTokens := FirstTokens.epsilon }
 
+-- Keep the choice outside the collector lambda. Otherwise eta expansion
+-- delays it until every traversal and still allocates a closure per parser.
+@[noinline] private unsafe def composeCollectorImpl {α : Type} (empty p q : α → α) (_ : empty = id) :
+    ULift.{0} (α → α) :=
+  if ptrEq p empty then ⟨q⟩ else if ptrEq q empty then ⟨p⟩ else ⟨p ∘ q⟩
+
+@[implemented_by composeCollectorImpl]
+private def composeCollector {α : Type} (empty p q : α → α) (_ : empty = id) : ULift.{0} (α → α) :=
+  ⟨p ∘ q⟩
+
 def checkStackTopFn (p : Syntax → Bool) (msg : String) : ParserFn := fun _ s =>
   if p s.stxStack.back then s
   else s.mkUnexpectedError msg
@@ -92,8 +102,8 @@ def andthenFn (p q : ParserFn) : ParserFn := fun c s =>
   if s.hasError then s else q c s
 
 @[noinline] def andthenInfo (p q : ParserInfo) : ParserInfo := {
-  collectTokens := p.collectTokens ∘ q.collectTokens,
-  collectKinds  := p.collectKinds ∘ q.collectKinds,
+  collectTokens := (composeCollector epsilonInfo.collectTokens p.collectTokens q.collectTokens rfl).down,
+  collectKinds  := (composeCollector epsilonInfo.collectKinds p.collectKinds q.collectKinds rfl).down,
   firstTokens   := p.firstTokens.seq q.firstTokens
 }
 
@@ -267,8 +277,8 @@ def orelseFn (p q : ParserFn) : ParserFn :=
   orelseFnCore p q
 
 @[noinline] def orelseInfo (p q : ParserInfo) : ParserInfo := {
-  collectTokens := p.collectTokens ∘ q.collectTokens
-  collectKinds  := p.collectKinds ∘ q.collectKinds
+  collectTokens := (composeCollector epsilonInfo.collectTokens p.collectTokens q.collectTokens rfl).down
+  collectKinds  := (composeCollector epsilonInfo.collectKinds p.collectKinds q.collectKinds rfl).down
   firstTokens   := p.firstTokens.merge q.firstTokens
 }
 
@@ -474,13 +484,13 @@ def sepBy1Fn (allowTrailingSep : Bool) (p : ParserFn) (sep : ParserFn) : ParserF
   sepByFnAux p sep allowTrailingSep iniSz false c s
 
 @[noinline] def sepByInfo (p sep : ParserInfo) : ParserInfo := {
-  collectTokens := p.collectTokens ∘ sep.collectTokens
-  collectKinds  := p.collectKinds ∘ sep.collectKinds
+  collectTokens := (composeCollector epsilonInfo.collectTokens p.collectTokens sep.collectTokens rfl).down
+  collectKinds  := (composeCollector epsilonInfo.collectKinds p.collectKinds sep.collectKinds rfl).down
 }
 
 @[noinline] def sepBy1Info (p sep : ParserInfo) : ParserInfo := {
-  collectTokens := p.collectTokens ∘ sep.collectTokens
-  collectKinds  := p.collectKinds ∘ sep.collectKinds
+  collectTokens := (composeCollector epsilonInfo.collectTokens p.collectTokens sep.collectTokens rfl).down
+  collectKinds  := (composeCollector epsilonInfo.collectKinds p.collectKinds sep.collectKinds rfl).down
   firstTokens   := p.firstTokens
 }
 

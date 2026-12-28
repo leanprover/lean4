@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**36,037,573,324,644 user-space instructions** for a clean Mathlib build at `8ea4144d29`, down 24.72% from the original 47.87T measurement. Going below 30T needs another **6,037,573,324,645 instructions** (16.75%). The earlier 35T stretch goal needs a further 2.88%.
+**35,676,250,689,614 user-space instructions** for a clean Mathlib build at `11151cc92e`, down 25.48% from the original 47.87T measurement. Going below 30T needs another **5,676,250,689,615 instructions** (15.91%). The earlier 35T stretch goal needs a further 1.90%.
 
-This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 300 and host-specific CPU flags. The ordinary release at the same commit took **41.73T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
+This result uses the self-hosted stage 2 compiler with LLVM profile feedback, paths remapped for local functions, a ThinLTO import limit of 300 and host-specific CPU flags. The ordinary release at the same commit took **41.38T**. Both include changes to the compiler, generated C, runtime and IR interpreter. Later experiments have separate sample results below.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -19,13 +19,19 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `7f35408e04` | 43,977,477,635,283 | 55,661,271,261,884 |
 | Combined compiler, ordinary release `79da8cfcb9` | 42,475,294,986,279 | 51,994,881,711,945 |
 | Combined compiler, ordinary release `8ea4144d29` | 41,732,830,509,323 | 51,440,009,506,540 |
+| Combined compiler, ordinary release `11151cc92e` | 41,376,409,065,431 | 52,156,382,125,691 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
 | Combined compiler with profile feedback and ThinLTO `79da8cfcb9` | 37,276,464,452,382 | 45,924,469,353,207 |
 | Combined compiler with profile feedback and ThinLTO `8ea4144d29` | 36,430,073,823,353 | 47,712,268,720,127 |
 | Same build with local profile paths remapped | 36,109,835,491,854 | 44,885,088,904,650 |
-| With remapping and a ThinLTO import limit of 300 | **36,037,573,324,644** | **45,745,154,124,139** |
+| With remapping and a ThinLTO import limit of 300 | 36,037,573,324,644 | 45,745,154,124,139 |
+| Same tuning at `11151cc92e` | **35,676,250,689,614** | **46,068,011,151,568** |
+
+At `11151cc92e` the ordinary release saved **6,533,121,446,085 instructions (13.64%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,700,158,375,817 (13.78%)**. The clean build completed without warnings or errors. The full Lean suite is running.
+
+### Earlier comparisons at `8ea4144d29`
 
 With profile paths remapped and LLVM's default import limit, the source changes saved **5,883,854,599,961 instructions (14.01%)**. Before remapping paths, with the same tuning on the stock compiler and `8ea4144d29`, the source changes saved **6,169,001,963,259 instructions (14.48%)**. In ordinary releases they saved **6,176,700,002,193 (12.89%)**. Tuning the combined compiler including the remapping and higher import limit saved 5,695,257,184,679 (13.65%) compared with its ordinary release. These comparisons overlap. Total instructions include kernel work as well as user-space instructions.
 
@@ -718,4 +724,44 @@ I counted 1,025 sequences in Lean's generated C with two projections between the
 
 ### Inlining module extension lookups
 
-I tried inlining `PersistentEnvExtension.getModuleEntries` so a caller could borrow the imported array while reading it. All 12 focused tests passed. Replaying modules against older imports crashed the IR interpreter, including in `Mathlib.Algebra.Star.Module`. GDB showed an attempted reference count update at a code address. I discarded the replay. Rebuilding that module, `Mathlib.Algebra.Group.Subgroup.Order` and `Mathlib.Data.List.NatAntidiagonal` with fresh imports succeeded (2,316 jobs). This narrows the failure to the mixed build for those examples.
+I tried inlining `PersistentEnvExtension.getModuleEntries` so a caller could borrow the imported array while reading it. All 12 focused tests passed. Replaying modules against older imports crashed the IR interpreter, including in `Mathlib.Algebra.Star.Module`. GDB showed an attempted reference count update at a code address. I discarded the replay. Rebuilding that module, `Mathlib.Algebra.Group.Subgroup.Order` and `Mathlib.Data.List.NatAntidiagonal` with fresh imports succeeded (2,316 jobs). This narrows the failure to the mixed build for those examples. On this fresh build the candidate used 2,819,855,698,644 instructions against 2,819,222,635,000 for the control (+0.022%). I left it out.
+
+### Specialize universe parameter substitution · `47ef1d7bca`
+
+`Level.substParams` requested specialization, but its recursive helper still took a closure. Specializing the helper too lets `Level.instantiateParams` call it directly without building the closure over two lists. The original sharing test incorrectly assumed that `imax t t` keeps its outer node. The control also simplifies it to `t`. The corrected test checks this simplification separately from pointer identity on unchanged levels. All 56 selected tests passed.
+
+The 96-module samples were 479,341,708,976 and 483,098,841,349. They varied more than the signal. The 384-module count dropped from 1,752,027,213,023 to 1,745,454,904,652 (−0.375%). Both samples produced identical C and `.ilean` files.
+
+### Reuse imported constant entries in kernel lookups · `b5c2ed7883`
+
+The imported constant cache already holds an optional pair of the declaration and module index. The kernel used to get the first component in another optional value. A private export returns the existing entry for imports. It wraps local declarations separately, since the kernel does not use their index. The existing exported lookup still works.
+
+All 41 selected tests passed. The counts on 96 modules were 480,556,667,650 and 481,640,700,183. On 384 modules they fell from 1,752,027,213,023 to 1,749,206,475,139 (−0.161%). All C and `.ilean` files matched.
+
+### Alternating universe lists · `e3acafec6b`
+
+An expression can use two different lists of universe parameters repeatedly. A traversal now remembers two substitutions. Both keys are borrowed from the input and both results remain live in the output. The regression test checks pointer sharing across distinct constants, substitutions with different arguments across calls and the case of a missing parameter.
+
+All 55 selected tests passed. The comparison used the compiler with `ff7f73c3cc` on its original test base, before the singleton-list fast path. On 96 modules the counts fell from 504,582,285,373 and 504,693,253,827 to 504,007,569,097 and 504,071,778,913. On 384 modules the count fell from 1,827,325,329,268 to 1,824,920,879,315 (−0.132%). All C and `.ilean` files matched. The integrated version keeps the singleton fast path.
+
+### Buffering the deletion worklist
+
+In 40,492 sampled worklist pops, 9,837 left an empty queue and 14,221 left at least ten more entries. I tried storing 64 pending pointers on the stack, spilling to links within dead objects if that filled. I extended the finalizer-order check to cover queue lengths 31 through 257. All 53 selected tests passed, but the counts rose from 506,181,895,180 and 506,250,385,791 to 510,185,411,936 and 510,245,536,672 (+0.79%). I left the existing linked representation in place.
+
+### Clean builds at `11151cc92e`
+
+Both builds completed all 18,477 jobs. Each built 8,797 Mathlib modules and 430 dependencies exactly once with the expected stage 2 compiler. I checked all Mathlib trace hashes. The ordinary and tuned builds agreed on C, IR, IR signatures and `.ilean`. Relative to the earlier ordinary compiler at `8ea4144d29`, the ordinary compiler changed 82 C files and all IR and IR signature hashes. All `.ilean` hashes agreed.
+
+The ordinary release used 41,376,409,065,431 user instructions (−0.85% from `8ea4144d29`). The tuned build used 35,676,250,689,614 (−1.00%). The tuned kernel-inclusive count increased by 322,857,027,429. The same set of 14 training modules and remapped profile paths were used with a ThinLTO import limit of 300. The tuned 96-module replays used 412,813,099,198 and 412,716,108,950 user instructions. The corresponding ordinary samples used 479,392,479,301 and 479,597,667,108. The ordinary 384-module control used 1,745,383,688,138.
+
+### Transfer the last read of a reference · `10088a7a38`
+
+The C emitter can move the existing value from an exclusive reference cell when the very next operation releases that cell. The shared path still synchronizes with writers and takes its own reference. I found 679 such reads in generated Lean C. All 637 selected tests passed, including the new concurrency and code generation tests.
+
+On the ordinary control at `11151cc92e` this took 478,927,863,248 and 478,956,306,415 instructions. The larger sample fell to 1,743,064,316,746 (−0.133%). One and three C files changed respectively and every `.ilean` file matched.
+
+### Further trials on array and option code
+
+* I propagated exclusive ownership to join parameters by intersecting the incoming jumps. The test loop generated two exclusive pushes. All 636 selected tests passed. The two samples were 479,480,467,575 and 479,526,334,447. On 384 modules the total rose to 1,745,786,132,819 (+0.023%). One C file changed in each sample and every `.ilean` matched. I left the change out.
+* An automatic specialization rule targeted small recursive workers with an unchanged callback returning an option. It preserved explicit `@[nospecialize]` and did not specialize a changing callback. It passed 660 tests and used 477,886,937,060 and 477,940,727,601 instructions. Across 2,884 generated C files the only reduction in closure allocations was in `Lean/Level.c`. I kept the targeted change in `47ef1d7bca`.
+* When copying shared arrays I tried testing eight tag bits together to skip taking references to whole blocks of scalars. All 98 selected tests passed. The counts rose from 486,928,188,424 and 486,459,611,096 to 487,456,356,718 and 487,467,326,465 (+0.16%). I kept the individual tag tests.

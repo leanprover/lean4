@@ -10,7 +10,7 @@ public import Std.Sync.Mutex
 public import Std.Http.Data.Cookie
 public import Std.Http.Data.Headers
 import Init.Data.String.Search
-import Init.Data.Array.QSort
+import Init.Data.Array.Sort.Basic
 
 public section
 
@@ -39,7 +39,7 @@ A cookie store (RFC 6265 §5.3), with the limits of §6.1.
 -/
 structure Store where
   /--
-  The cookies, in no particular order.
+  The cookies, in the order they were stored.
   -/
   cookies : Array Cookie := #[]
 
@@ -160,8 +160,8 @@ def receiveAll (store : Store) (now : Timestamp) (origin : URI.Origin) (target :
 The `Cookie` header for a request for `target` at `origin` at `now` (RFC 6265 §5.4), or `none`
 when no cookie applies. A cookie applies when the host is its domain (or domain-matches it, unless
 it is host-only), the path path-matches its path, and the channel is `https` if it is secure.
-Longer paths go first, then older cookies. The store returned drops expired cookies and records
-the access of those sent.
+Longer paths go first, then older cookies, then those stored first. The store returned drops
+expired cookies and records the access of those sent.
 -/
 def header (store : Store) (now : Timestamp) (origin : URI.Origin) (target : RequestTarget) :
     Store × Option Header.Value :=
@@ -174,9 +174,10 @@ def header (store : Store) (now : Timestamp) (origin : URI.Origin) (target : Req
       pathMatch path c.path && (!c.secure || secure)
   let cookies := store.cookies.filter (!isExpired now ·)
   let cookies := cookies.map fun c => if applies c then { c with lastAccess := now } else c
-  let sent := (cookies.filter applies).qsort fun a b =>
+  -- Cookies of one response share a creation time, so the sort must be stable.
+  let sent := (cookies.filter applies).mergeSort fun a b =>
     a.path.utf8ByteSize > b.path.utf8ByteSize ||
-      (a.path.utf8ByteSize == b.path.utf8ByteSize && a.creation < b.creation)
+      (a.path.utf8ByteSize == b.path.utf8ByteSize && a.creation ≤ b.creation)
   let value :=
     if sent.isEmpty then none
     else Header.Value.ofString? ("; ".intercalate (sent.map (fun c => c.name ++ "=" ++ c.value)).toList)

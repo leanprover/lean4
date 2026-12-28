@@ -220,6 +220,14 @@ def sunday1994 : Std.Time.Timestamp := ts 784111777  -- 1994-11-06 08:49:37 UTC
   let s := ({} : Cookie.Store).receiveAll t0 (origin "https://example.com") (target "/") headers
   header s "https://example.com" "/x" == "b=2; a=1"
 
+-- Cookies of one response have one creation time: equal path lengths keep the order received.
+#guard
+  let cookies := (Array.range 40).map fun i => s!"c{i}={i}"
+  let headers := cookies.foldl (fun headers c =>
+    headers.insert .setCookie (Header.Value.ofString! c)) Headers.empty
+  let s := ({} : Cookie.Store).receiveAll t0 (origin "https://example.com") (target "/") headers
+  header s "https://example.com" "/" == "; ".intercalate cookies.toList
+
 #eval show IO Unit from do
   let jar ← Cookie.Jar.new
   jar.store (origin "https://example.com") (target "/login")

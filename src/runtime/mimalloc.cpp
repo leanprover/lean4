@@ -135,7 +135,10 @@ static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header he
                                 _mm_and_si128(flags, _mm_set1_epi32(0xf00)));
     data = _mm_or_si128(data, _mm_and_si128(depth, _mm_set1_epi32(0xff)));
     uint32_t high = (uint32_t)_mm_extract_epi32(data, 1);
-    lean_ctor_set_uint64(o, 2 * sizeof(void *), ((uint64_t)high << 32) | hash);
+    // On x86 the low word is the hash. Store it directly from the integer register.
+    auto * bytes = reinterpret_cast<uint8_t *>(lean_ctor_obj_cptr(o) + 2);
+    memcpy(bytes, &hash, sizeof(uint32_t));
+    memcpy(bytes + sizeof(uint32_t), &high, sizeof(uint32_t));
 #else
     lean_init_expr_app(o, fields.fn, fields.arg);
 #endif

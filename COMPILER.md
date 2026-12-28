@@ -768,3 +768,36 @@ On the ordinary control at `11151cc92e` this took 478,927,863,248 and 478,956,30
 * I propagated exclusive ownership to join parameters by intersecting the incoming jumps. The test loop generated two exclusive pushes. All 636 selected tests passed. The two samples were 479,480,467,575 and 479,526,334,447. On 384 modules the total rose to 1,745,786,132,819 (+0.023%). One C file changed in each sample and every `.ilean` matched. I left the change out.
 * An automatic specialization rule targeted small recursive workers with an unchanged callback returning an option. It preserved explicit `@[nospecialize]` and did not specialize a changing callback. It passed 660 tests and used 477,886,937,060 and 477,940,727,601 instructions. Across 2,884 generated C files the only reduction in closure allocations was in `Lean/Level.c`. I kept the targeted change in `47ef1d7bca`.
 * When copying shared arrays I tried testing eight tag bits together to skip taking references to whole blocks of scalars. All 98 selected tests passed. The counts rose from 486,928,188,424 and 486,459,611,096 to 487,456,356,718 and 487,467,326,465 (+0.16%). I kept the individual tag tests.
+
+### Read small scalar references atomically · `bd021ff45d`
+
+When a reference read is immediately unboxed as an 8-bit or 16-bit value, the cell holds a tagged scalar. A single atomic load suffices even for shared references. An empty slot still requires the normal synchronized read. The compiler emitted eight such calls in five C files, including `Init/System/CancelToken.c`. All 685 selected tests passed.
+
+Five million reads of a shared cancellation flag in the same executable took 247,855,860 user instructions with the original library and 162,875,441 with the new library (−34.3%). On the ordinary stage 2 control at `11151cc92e`, the two 96-module measurements were 479,470,451,718 and 479,315,364,271. The 384-module sample fell from 1,745,383,688,138 to 1,744,559,287,849 (−0.047%). All C and `.ilean` files matched.
+
+A separate trial dynamically tested the value of any shared reference before the ordinary exchange. The loop went from 247,859,073 to 222,852,916. All 27 tests passed. On an earlier test build, the 96-module counts went from 506,181,895,180 and 506,250,385,791 to 505,953,196,493 and 505,932,192,752. On 384 modules they fell from 1,839,320,166,050 to 1,838,321,914,861 (−0.054%). I left this overlapping change out.
+
+The kernel also read the cancellation flag through a plain pointer while another thread could update the same field. `7c5b7c3e77` uses the atomic scalar helper there as well. All 35 selected tests passed including concurrent writes to an already set token. This fix came after the stage 1 snapshot at `05d5ad3e1a`.
+
+### Grow the expression replacement cache less often · `c2e75447ee`
+
+The first eight entries stay on the stack. When spilling to the heap, start with 128 slots and quadruple capacity below 4,096 slots, then double it. On the test machine the first heap table grew from 768 bytes to 3 KiB. This uses more space in small traversals that spill and copies fewer entries in large traversals. The comparison used the interpreter with direct native calls and the two-entry cache of universe lists on the same earlier base. All 128 selected tests passed.
+
+| Table growth | 96 modules, first run | Second run | 384 modules |
+| --- | ---: | ---: | ---: |
+| 32 slots initially | 501,976,509,879 | 502,018,215,084 | 1,821,718,595,192 |
+| 64 slots, double | 501,865,985,407 | 501,786,312,398 | |
+| 256 slots, double | 500,470,204,008 | 500,394,621,820 | |
+| 128 slots, quadruple then double | 499,640,253,344 | 500,054,705,121 | 1,813,774,051,912 |
+
+The larger sample saved 7,944,543,280 instructions (0.436%). All C and `.ilean` files matched. Also treating a thread-shared count of −1 as likely unshared during level substitution passed 129 tests but took 499,864,714,604 and 499,989,694,580 instructions. I kept the existing sharing test.
+
+### Transfer list cells during substitution · `05d5ad3e1a`
+
+When a child changes, `map_reuse` retains the unchanged suffix and moves newly produced heads and the rebuilt tail into the new list. The control here includes the dynamic shared reference experiment. All 127 tests passed. On 96 modules the counts fell to 505,650,223,109 and 505,638,946,298. On 384 modules the count fell from 1,838,321,914,861 to 1,836,625,007,486 (−0.092%). The C and `.ilean` files matched.
+
+### Trials without a reduction
+
+* I tried taking the first child directly during deletion of a pair when the second child remained live. It passed 52 tests and took 506,031,262,845 and 506,087,840,911 instructions (+0.023% on the dynamic shared reference control).
+* Three changes to borrowing each passed 687 tests. The control included `10088a7a38`. Keeping the root alive across a tag test saved 2,417 increments in generated Lean C but added 3,292 calls to `lean_dec_ref_known`. It took 479,869,548,605 and 479,934,122,002 instructions (+0.20%). In-bounds array reads through a projection took 479,141,619,802 and 479,403,226,852. Limiting backward propagation for unchanged recursive arguments took 479,193,698,967 and 479,456,235,175. Three Mathlib C files changed with the tag test. All other C files and all `.ilean` files matched.
+* Using four times as many buckets to filter duplicate candidates in the import trie passed 96 tests. Against the ordinary `11151cc92e` control it took 479,682,976,473 and 479,999,210,295 instructions (+0.07%). The C and `.ilean` files matched.

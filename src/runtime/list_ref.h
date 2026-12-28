@@ -165,12 +165,14 @@ list_ref<T> map_reuse(list_ref<T> const & l, F && f) {
         T new_h = f(h);
         if (new_h.raw() != h.raw()) {
             list_ref<T> const & t = tail<T>(curr);
-            list_ref<T> r(new_h, t);
+            // The suffix is borrowed. Each newly constructed head and tail can be moved.
+            list_ref<T> r(mk_cnstr(1, new_h.steal(), t.to_obj_arg()).steal());
             while (it != begin) {
                 --it;
                 object * curr  = *it;
                 T const & h = head<T>(curr);
-                r = cons(f(h), r);
+                T next = f(h);
+                r = list_ref<T>(mk_cnstr(1, next.steal(), r.steal()).steal());
             }
             return r;
         }

@@ -62,5 +62,43 @@ int main(void) {
         lean_dec_ref(tree);
         if (count != 3 || seen[0] != 9 || seen[1] != 8 || seen[2] != 7) return 6;
     }
+    for (unsigned mask = 0; mask < 256; ++mask) {
+        count = 0;
+        lean_object *a = lean_alloc_array(32, 32);
+        lean_object *alias = leaf(32);
+        int expected[32], n = 0;
+        for (int i = 0; i < 32; ++i) {
+            lean_object *x = lean_box(i);
+            if (mask & (1u << (i % 8))) {
+                if (i % 3 == 0) {
+                    x = alias;
+                    lean_inc(x);
+                } else {
+                    expected[n++] = i;
+                    x = leaf(i);
+                }
+            }
+            lean_array_set_core(a, i, x);
+        }
+        if (mask & 1) lean_mark_mt(a);
+        lean_dec_ref(a);
+        if (count != n) return 7;
+        for (int i = 0; i < n; ++i)
+            if (seen[i] != expected[n - i - 1]) return 8;
+        lean_dec_ref(alias);
+        if (count != n + 1 || seen[n] != 32) return 9;
+    }
+    for (int mt = 0; mt < 2; ++mt) {
+        count = 0;
+        lean_object *wide = lean_alloc_ctor(LeanMaxCtorTag, LEAN_MAX_CTOR_NUM_OBJS, LEAN_MAX_CTOR_SCALARS_SIZE);
+        for (unsigned i = 0; i < LEAN_MAX_CTOR_NUM_OBJS; ++i)
+            lean_ctor_set(wide, i, leaf(i));
+        lean_object *r = pair(leaf(500), pair(wide, leaf(501)));
+        if (mt) lean_mark_mt(r);
+        lean_dec_ref(r);
+        if (count != LEAN_MAX_CTOR_NUM_OBJS + 2 || seen[0] != 501 || seen[count - 1] != 500) return 10;
+        for (int i = 1; i < count - 1; ++i)
+            if (seen[i] != LEAN_MAX_CTOR_NUM_OBJS - i) return 11;
+    }
     return 0;
 }

@@ -366,9 +366,7 @@ static inline lean_object * pop_back(lean_object * & todo) {
 }
 
 template<bool checkUniqueFirst = false>
-static inline LEAN_ALWAYS_INLINE void dec(lean_object * o, lean_object* & todo) {
-    if (lean_is_scalar(o))
-        return;
+static inline LEAN_ALWAYS_INLINE void dec_heap(lean_object * o, lean_object* & todo) {
     if (checkUniqueFirst && LEAN_LIKELY(lean_internal_get_rc(o) == 1)) {
         push_back(todo, o);
     } else if (LEAN_LIKELY(lean_internal_get_rc(o) > 1)) {
@@ -380,6 +378,12 @@ static inline LEAN_ALWAYS_INLINE void dec(lean_object * o, lean_object* & todo) 
     } else if (std::atomic_fetch_add_explicit(lean_get_rc_mt_addr(o), 1, std::memory_order_acq_rel) == -1) {
         push_back(todo, o);
     }
+}
+
+template<bool checkUniqueFirst = false>
+static inline LEAN_ALWAYS_INLINE void dec(lean_object * o, lean_object* & todo) {
+    if (!lean_is_scalar(o))
+        dec_heap<checkUniqueFirst>(o, todo);
 }
 
 extern "C" LEAN_EXPORT void * lean_alloc_memory(size_t sz) {
@@ -417,6 +421,49 @@ extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #define LEAN_NOINLINE
 #endif
 
+#ifdef LEAN_ARRAY_AVX512
+static inline bool has_array_avx512() {
+#if defined(__AVX512F__) && defined(__POPCNT__)
+    return true;
+#else
+    return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("popcnt");
+#endif
+}
+
+// Keep pointers in slot order, including every occurrence of an aliased value.
+__attribute__((target("avx512f,popcnt")))
+static inline unsigned collect_array_32(object ** heap, object ** src, object ** dest) {
+    unsigned count = 0;
+    for (unsigned i = 0; i < 32; i += 8) {
+        auto block = _mm512_loadu_si512(src + i);
+        if (dest) _mm512_storeu_si512(dest + i, block);
+        auto mask = _mm512_testn_epi64_mask(block, _mm512_set1_epi64(1));
+        _mm512_mask_compressstoreu_epi64(heap + count, mask, block);
+        count += std::popcount(static_cast<unsigned>(mask));
+    }
+    return count;
+}
+
+__attribute__((target("avx512f,popcnt")))
+static LEAN_NOINLINE object * dec_array_32(object ** src, object * todo) {
+    object * heap[32];
+    unsigned count = collect_array_32(heap, src, nullptr);
+    unsigned i = 0;
+    for (; i + 8 <= count; i += 8) {
+        dec_heap(heap[i + 0], todo);
+        dec_heap(heap[i + 1], todo);
+        dec_heap(heap[i + 2], todo);
+        dec_heap(heap[i + 3], todo);
+        dec_heap(heap[i + 4], todo);
+        dec_heap(heap[i + 5], todo);
+        dec_heap(heap[i + 6], todo);
+        dec_heap(heap[i + 7], todo);
+    }
+    for (; i < count; ++i) dec_heap(heap[i], todo);
+    return todo;
+}
+#endif
+
 static void deactivate_task(lean_task_object * t);
 static void deactivate_promise(lean_promise_object * t);
 
@@ -435,6 +482,11 @@ static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 
         object ** it  = lean_array_cptr(o);
         size_t n = lean_array_size(o);
         object ** end = it + n;
+#ifdef LEAN_ARRAY_AVX512
+        if (n == 32 && has_array_avx512()) {
+            todo = dec_array_32(it, todo);
+        } else
+#endif
         if (n % 4 == 0) {
             for (; it != end; it += 4) {
                 dec(it[0], todo);
@@ -2690,26 +2742,10 @@ extern "C" LEAN_EXPORT object * lean_mk_array(obj_arg n, obj_arg v) {
 }
 
 #ifdef LEAN_ARRAY_AVX512
-static inline bool has_array_avx512() {
-#if defined(__AVX512F__) && defined(__POPCNT__)
-    return true;
-#else
-    return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("popcnt");
-#endif
-}
-
-// Keep pointers in slot order, including every occurrence of an aliased value.
 __attribute__((target("avx512f,popcnt")))
 static inline void copy_array_32(object ** dest, object ** src) {
     object * heap[32];
-    unsigned count = 0;
-    for (unsigned i = 0; i < 32; i += 8) {
-        auto block = _mm512_loadu_si512(src + i);
-        _mm512_storeu_si512(dest + i, block);
-        auto mask = _mm512_testn_epi64_mask(block, _mm512_set1_epi64(1));
-        _mm512_mask_compressstoreu_epi64(heap + count, mask, block);
-        count += std::popcount(static_cast<unsigned>(mask));
-    }
+    unsigned count = collect_array_32(heap, src, dest);
     unsigned i = 0;
     for (; i + 8 <= count; i += 8) {
         lean_inc_ref(heap[i + 0]);

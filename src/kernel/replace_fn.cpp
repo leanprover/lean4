@@ -9,6 +9,7 @@ Author: Leonardo de Moura
 #include <utility>
 #include <unordered_map>
 #include "kernel/replace_fn.h"
+#include "kernel/instantiate.h"
 #include "util/alloc.h"
 
 namespace lean {
@@ -104,9 +105,10 @@ extern "C" LEAN_EXPORT obj_res lean_replace_expr(b_obj_arg f, b_obj_arg e) {
 
 extern "C" object * lean_level_instantiate_params(obj_arg u, b_obj_arg ps, b_obj_arg us);
 
-/* `Expr.instantiateLevelParams`: `replace_fn` with `Expr.instantiateLevelParamsCore.replaceFn`
-   inlined, so that the traversal and the result are the same as with `Expr.replace`. Levels are
-   instantiated by `Level.instantiateParams`. */
+/* Universe substitution is independent of binder depth. Share the traversal and
+   its borrowed caches, keeping the kernel level operation separate from the
+   implementation of `Lean.Level.instantiateParams`. */
+template<bool kernel>
 class instantiate_level_params_fn {
     borrowed_replace_cache m_cache;
     b_obj_arg m_ps;
@@ -135,7 +137,10 @@ class instantiate_level_params_fn {
             }
             return l;
         }
-        return level(lean_level_instantiate_params(l.to_obj_arg(), m_ps, m_us));
+        if constexpr (kernel)
+            return lean::instantiate(l, TO_REF(names, m_ps), TO_REF(levels, m_us));
+        else
+            return level(lean_level_instantiate_params(l.to_obj_arg(), m_ps, m_us));
     }
 
     // Both lists live as long as the input and output expressions, respectively.
@@ -220,12 +225,18 @@ public:
     expr operator()(expr const & e) && { return visit(e, false); }
 };
 
+expr instantiate_lparams(expr const & e, names const & ps, levels const & us) {
+    if (!has_param_univ(e))
+        return e;
+    return instantiate_level_params_fn<true>(ps.raw(), us.raw())(e);
+}
+
 /* instantiateLevelParamsImpl (e : @& Expr) (paramNames : @& List Name) (lvls : @& List Level) : Expr */
 extern "C" LEAN_EXPORT obj_res lean_expr_instantiate_level_params(b_obj_arg e, b_obj_arg ps, b_obj_arg us) {
     expr const & a = TO_REF(expr, e);
     if (!has_param_univ(a))
         return a.to_obj_arg();
-    expr r = instantiate_level_params_fn(ps, us)(a);
+    expr r = instantiate_level_params_fn<false>(ps, us)(a);
     return r.steal();
 }
 }

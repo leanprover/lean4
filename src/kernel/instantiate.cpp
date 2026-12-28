@@ -228,26 +228,6 @@ expr cheap_beta_reduce(expr const & e) {
     return mk_rev_app(*fn, remaining, args.data());
 }
 
-// Keeps `map_reuse`'s buffer out of `replace_tpl`'s recursive stack frame.
-__attribute__((noinline))
-static expr instantiate_const_lparams(expr const & e, names const & lps, levels const & ls) {
-    return update_constant(e, map_reuse(const_levels(e), [&](level const & l) { return instantiate(l, lps, ls); }));
-}
-
-expr instantiate_lparams(expr const & e, names const & lps, levels const & ls) {
-    if (!has_param_univ(e))
-        return e;
-    return replace_tpl(e, [&](expr const & e, unsigned) -> optional<expr> {
-            if (is_constant(e)) {
-                return some_expr(instantiate_const_lparams(e, lps, ls));
-            } else if (is_sort(e)) {
-                return some_expr(update_sort(e, instantiate(sort_level(e), lps, ls)));
-            } else {
-                return none_expr();
-            }
-        }, true, [](expr const & e, unsigned) { return !has_param_univ(e); });
-}
-
 expr instantiate_type_lparams(constant_info const & info, levels const & ls) {
     if (info.get_num_lparams() != length(ls))
         lean_internal_panic("#universes mismatch at instantiateTypeLevelParams");

@@ -11,10 +11,13 @@ axiom mixSort.{u, v} (_ : Sort u) (_ : Sort v) (α : Sort (imax (u+1) v)) (β : 
 def twice.{u, v} (p : Type u) (q : Type v) :=
   ((fun (f : p → q → p) => f), (fun (f : q → p → q) => f))
 
+def mirror.{u, v} {α : Type u} {β : Type v} (p : α × β) : (α × β) × (β × α) × (α × β) :=
+  (p, (p.2, p.1), (p.1, p.2))
+
 run_meta do
   let env ← getEnv
   let levels := [Level.zero, Level.one, Level.succ 1, Level.succ (.succ 1)]
-  for name in [``mixSort, ``twice] do
+  for name in [``mixSort, ``twice, ``mirror] do
     let ci ← getConstInfo name
     for u in levels do
       for v in levels do

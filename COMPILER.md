@@ -31,6 +31,7 @@ The ordinary stage 2 compiler at `f6c063269e` took **35,076,264,519,406**. The t
 | Ordinary release `68eec13d18` | 35,758,425,790,395 | 46,933,626,442,627 |
 | Ordinary release `c5b96d2e94` | 35,542,669,961,666 | 44,933,707,702,522 |
 | Ordinary release `f6c063269e` | 35,076,264,519,406 | 45,543,297,330,635 |
+| Ordinary release `3e319a03f3` | 34,765,875,459,673 | 45,278,060,980,967 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -2165,3 +2166,15 @@ These are call sites under `lib/temp/Lean/`, excluding prototypes. The control h
 | `lean_dec_ref` | 369,843 | 542,340 | 542,000 |
 
 From `f6c063269e` to `3e319a03f3`, 1,723 owned reads disappeared and 3,446 writes gained the ability to skip a decrement. The first write transfers the old reference from the array to the reader. The second overwrites a scalar placeholder. The new code checks exclusivity before the read, which also lets the compiler skip the check on subsequent iterations. The changes in `lean_inc_ref` and `lean_dec_ref` between the two modified compilers include the common-owner join optimization. Comparing these two calls alone to stock would miss the shift from generic `lean_inc` and `lean_dec` to specialized operations.
+
+### Ordinary stage 2 at `3e319a03f3`
+
+The full build used **34,765,875,459,673 user instructions**, down 310,389,059,733 (0.885%) from the preceding ordinary release. The combined source changes saved 13,143,655,051,843 instructions (27.43%) compared with stock stage 2. All 18,477 jobs completed without warnings or errors. The 8,797 Mathlib modules and 430 dependencies each built once with the expected compiler.
+
+Comparing the two ordinary releases, all IDE hashes matched. After skipping the 80-byte revision header, every IR signature matched. The same 131 modules changed in IR and C. Of these, 126 gained the array transfer and 13 changed direct increment or decrement counts, with eight modules in both groups. The generated Mathlib C replaced 355 owned reads with borrowed ones and gained 710 writes that skip the old value's decrement. It contained 68 fewer `lean_inc_ref`, 79 fewer `lean_dec_ref` and two more generic `lean_dec` calls. These changes in downstream C demonstrate where the optimization applies. The measured build runs Lean's compiled code and emits Mathlib's C without running it.
+
+The ordinary build passed all 5,550 tests, including verification.
+
+### Profile training at `3e319a03f3`
+
+The committed script produced 85 sets of training outputs from Lean sources. The resulting profile covered 308,473 functions and 5,208,223 blocks, with 49,922 local names remapped. The ordinary, instrumented and tuned builds each have 2,899 toolchain module traces, all pointing at the same stage 1 snapshot at `3e319a03f3`. All C, IDE, IR, IR signature and compiled module hashes agree across the three builds. The instrumented build and ordinary release compiled without warnings. As in the preceding run, LLVM exhausted some static value counters during training and discarded mismatched profiles for five executable entry points during compilation.

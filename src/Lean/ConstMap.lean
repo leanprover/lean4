@@ -6,6 +6,7 @@ Authors: Sebastian Ullrich
 module
 
 prelude
+import Init.Meta.Defs
 public import Lean.ConstTrie
 public import Lean.Declaration
 public import Lean.Data.PersistentHashMap
@@ -39,8 +40,11 @@ unsafe opaque findInfoRaw (cache? : @& Option LookupCache)
 -- Every ConstantInfo has a payload. The raw lookup returns a tagged zero on a miss.
 @[inline] unsafe def findConstFast? (t : ImportedConsts ConstantInfo) (n : Name) :
     Option ConstantInfo :=
-  let r := findInfoRaw t.cache? t n
-  if isScalarObj r then none else some (unsafeCast r)
+  if Internal.isStage0 () then
+    (t.findConstEntryCached? n).map Prod.fst
+  else
+    let r := findInfoRaw t.cache? t n
+    if isScalarObj r then none else some (unsafeCast r)
 
 @[inherit_doc findConstEntryCached?, inline, implemented_by findConstFast?]
 public def findConstCached? (t : ImportedConsts ConstantInfo) (n : Name) : Option ConstantInfo :=

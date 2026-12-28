@@ -168,7 +168,7 @@ private def updateBuiltinTokens (info : ParserInfo) (declName : Name) : IO Unit 
   | Except.ok tokenTable => builtinTokenTable.set tokenTable
   | Except.error msg     => throw (IO.userError s!"invalid builtin parser `{privateToUserName declName}`, {msg}")
 
-def ParserExtension.addEntryImpl (s : State) (e : Entry) : State :=
+@[inline] def ParserExtension.addEntryImpl (s : State) (e : Entry) : State :=
   match e with
   | Entry.token tk =>
     match addTokenConfig s.tokens tk with
@@ -390,7 +390,7 @@ private def mkLazyImportedParser (env : Environment) (opts : Options) (aliases :
       | .error e => s.mkUnexpectedError e
   }
 
-private def ParserExtension.OLeanEntry.toEntry (s : State) : OLeanEntry → ImportM Entry
+@[inline] private def ParserExtension.OLeanEntry.toEntry (s : State) : OLeanEntry → ImportM Entry
   | token tk       => return Entry.token tk
   | kind k         => return Entry.kind k
   | category c d l => return Entry.category c d l

@@ -628,10 +628,9 @@ instance : MonadMCtx (StateRefT MetavarContext (ST ω)) where
   getMCtx    := get
   modifyMCtx := modify
 
-def instantiateMVarsCore (mctx : MetavarContext) (e : Expr) : Expr × MetavarContext :=
-  let instantiate {ω} (e : Expr) : (MonadCacheT ExprStructEq Expr <| StateRefT MetavarContext (ST ω)) Expr :=
-    instantiateExprMVars e
-  runST fun _ => instantiate e |>.run |>.run mctx
+@[inline] def instantiateMVarsCore (mctx : MetavarContext) (e : Expr) : Expr × MetavarContext :=
+  let (mctx, e) := instantiateExprMVarsImp mctx e
+  (e, mctx)
 
 /--
 Substitutes assigned metavariables in `e` with their assigned value according to the

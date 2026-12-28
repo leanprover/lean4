@@ -30,6 +30,7 @@ The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The t
 | Ordinary release `b0f96213a1` | 36,301,449,133,679 | 45,344,646,563,920 |
 | Ordinary release `68eec13d18` | 35,758,425,790,395 | 46,933,626,442,627 |
 | Ordinary release `c5b96d2e94` | 35,542,669,961,666 | 44,933,707,702,522 |
+| Ordinary release `f6c063269e` | 35,076,264,519,406 | 45,543,297,330,635 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -2018,3 +2019,9 @@ On 96 modules, 405,611,414,207 and 405,518,609,347 fell to 405,579,333,977 and 4
 * For a decrement on x86, after ruling out counts above one I tested the sign directly and dispatched the last positive reference straight to deletion. Clang and GCC compiled the C and C++ probes with both Intel and AT&T syntax. All 59 checks passed. The 96-module totals rose from 404,134,447,869 and 404,127,591,013 to 404,802,669,164 and 405,030,115,262.
 
 The C and IDE files agreed with the corresponding controls.
+
+### Ordinary stage 2 at `f6c063269e`
+
+A clean Mathlib build took **35,076,264,519,406 user instructions** and **45,543,297,330,635 total instructions**. This saved 466,405,442,260 user instructions (1.31%) compared with the previous ordinary stage 2. Compared with the original unmodified stage 2 it saved 12,833,265,992,110 user instructions (26.79%).
+
+All 18,477 jobs completed with zero warnings or errors. All 8,797 modules and 430 dependencies were built once using the expected compiler. All IDE outputs matched `c5b96d2e94`. Removing the 80-byte revision headers left identical IR and IR signatures. The generated C changed in 75 Mathlib modules.

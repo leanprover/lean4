@@ -662,7 +662,14 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_lit_type]
 def Literal.typeEx : @& Literal → Expr := Literal.type
 
+private def smallBVars : Array Expr :=
+  (List.range 64).toArray.map Expr.bvar
+
+private def mkBVarImpl (idx : Nat) : Expr :=
+  if h : idx < smallBVars.size then smallBVars[idx] else .bvar idx
+
 /-- `.bvar idx` is now the preferred form. -/
+@[implemented_by mkBVarImpl]
 def mkBVar (idx : Nat) : Expr :=
   .bvar idx
 

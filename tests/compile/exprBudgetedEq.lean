@@ -275,7 +275,7 @@ public unsafe def main : IO Unit := do
   expectBoth "shared DAG sufficient" a b 100000 .true
   checkLeafCopies "bound variable" (do
     let r ← IO.mkRef 0
-    return mkBVar (← r.get))
+    return Expr.bvar (← r.get))
   checkLeafCopies "free variable" (return mkFVar ⟨← longName 1024⟩)
   checkLeafCopies "metavariable" (return mkMVar ⟨← longName 1024⟩)
   checkLeafCopies "level" (return mkSort (← longLevel 1024))

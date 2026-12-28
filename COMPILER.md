@@ -27,6 +27,7 @@ The equivalent ordinary stage 2 compiler at `5475029e75` took **36,762,242,663,6
 | Ordinary release `6af00c55a2`, before verification fix | 37,705,876,594,350 | 46,937,105,030,687 |
 | Ordinary release `574cfbddd7`, verification fixed | 37,256,710,680,119 | 50,507,278,294,476 |
 | Ordinary release `5475029e75`, with the boxed selector fix | 36,762,242,663,608 | 46,902,054,361,924 |
+| Ordinary release `b0f96213a1` | 36,301,449,133,679 | 45,344,646,563,920 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -1554,3 +1555,41 @@ Against the experiment that specialized persistent map insertion for names, the 
 * Cancelling a retain just before a tag test and the matching drop in every heap arm saved only 57,272,961 instructions on 384 modules. Also borrowing the payload across one direct call saved 174,809,971 against the same control of 1,665,098,651,225. All 69 tests passed at each stage. The effect was too small to accept on one sample.
 * Delaying the closure in the reducibility query raised the two 96-module counts from 456,887,084,213 and 456,679,149,866 to 457,890,148,052 and 457,554,300,028. All 154 selected tests passed. Borrowing the configuration when changing transparency also increased the count despite 164 passing tests.
 * Inlining the state lookup in the asynchronous extension passed 126 tests but three replay processes crashed against the old imports. I discarded that comparison and left the change out.
+
+### Ordinary stage 2 at `b0f96213a1`
+
+The full build took **36,301,449,133,679 user instructions** and **45,344,646,563,920 total instructions**, saving 460,793,529,929 user instructions (1.25%) over the previous ordinary compiler. Lake completed all 18,477 jobs without warnings or errors. The expected compiler built each of the 8,797 Mathlib modules and 430 dependencies once. Comparing against `5475029e75`, all Mathlib IDE files matched and 430 generated C files changed. Excluding revision headers, all IR signatures matched and 359 IR bodies changed.
+
+### Share the universe substitution visitor · `09729890ac`
+
+The kernel and `Expr.instantiateLevelParams` can share a traversal because a substitution of universe parameters is independent of binder depth. This also lets the kernel reuse substitutions for the last two lists of levels. Each implementation keeps its own operations for compound levels. I extended the test with repeated products in multiple orders and checked both type inference and unfolding.
+
+Adding this traversal to the trial of `a0125a29fb` took the two 96-module counts from 456,699,005,594 and 456,753,940,510 to 455,044,608,283 and 455,104,239,113. The larger count fell by **6,376,446,581** to **1,658,099,958,878** (−0.383%). All C and IDE outputs matched. The stage 2 trial passed 206 tests and the combined stage 1 passed 214, including verification.
+
+### Forwarded and fresh optional results · `8be091bbd0`
+
+A local function can construct `some x` in one branch and forward an existing option in another. When the caller immediately matches the result, the C worker now returns the fresh payload directly. On a forwarded result it unwraps the existing container, transferring or retaining the payload according to ownership. The worker reserves C `NULL` for absence. A boxed zero remains a valid payload, including the inner `none` of `some none`. The external convention and escaping uses keep their original representation. I restricted the additional workers to functions of at most 256 LCNF nodes with a direct `some` return.
+
+Using the ordinary compiler at `b0f96213a1` with imports from `5475029e75`, the two 96-module counts fell from 420,069,187,288 and 419,946,299,507 to 419,861,898,527 and 419,843,768,188. The larger count fell from 1,528,480,715,791 to **1,527,296,338,422** (−0.077%). All IDE outputs matched. Four and 16 generated C files changed. The trial passed all 93 tests at both stages. The committed version explicitly checks the constructor name on the fresh paths and passed 106 stage 1 tests.
+
+### Keep the equality cache kind separate · `c8b3813eeb`
+
+Lookup and insertion can take the kind and key separately, avoiding an allocation and a projection of `DefEqCacheKeyInfo`. The public type remains available. The tests check both orders of the arguments, custom unfolding, transparency changes, and the isolation of transient and permanent entries. All 343 selected stage 2 tests and 353 combined stage 1 tests passed.
+
+Against the universe visitor trial, the smaller counts fell to 454,247,373,638 and 454,248,134,000. The 384-module count fell from 1,658,099,958,878 to **1,656,236,578,811** (−0.112%). All sampled C and IDE files were identical.
+
+### Additional screening
+
+* Reusing the universe arity check at two internal call sites passed 285 tests, including extra checks of unsafe and malformed declarations. The larger count fell only from 1,666,682,251,084 to 1,666,644,356,408. I kept the original checks.
+* For shared arrays of length 32, I tried updating unique positive local counts with AVX-512 gather and scatter, falling back on duplicate pointers or nonlocal counters. After compressing out scalar slots the savings were 644,920,442 and 64,211,768 instructions on two 384-module samples. Directly masking the scalar slots saved 970,938,277 and 353,888,886 on the same samples. Each version passed 58 tests. The gains are small relative to the cost of an extra platform-specific path, so I have kept this experimental.
+
+### Store the persistent declaration in a global cache entry · `ba32e171db`
+
+An entry in an owned cache needs a pointer to the next entry for destruction. The global cache never uses that list. Reuse the space to record the first projection of the cached pair when it has no reference counter. A scalar denotes absence in a constant lookup. A null pointer means that the projection still needs to be retained. The ordinary pair and module-index operations are unchanged.
+
+On the ordinary native trial with the array copy experiment held constant, the 96-module counts fell from 424,530,767,457 and 424,640,896,160 to 424,080,427,325 and 424,044,016,712. The larger count fell from 1,545,799,938,158 to **1,544,780,645,859** (−0.066%). All sampled C and IDE files matched and all 81 tests passed. The regression uses positive and negative lookups on global and owned caches, including entries first populated by module index requests.
+
+### Interpreter and expression comparison experiments
+
+* A return flag in the decoded instruction let the interpreter skip dispatch of an immediate return after selected operations. All 102 tests passed. The smaller counts fell to 419,714,468,778 and 419,646,542,960, but the larger one rose from 1,527,296,338,422 to 1,527,964,360,709. I left the interpreter alone.
+* Checking pointer identity on every application prefix during unbudgeted expression comparison passed 313 tests. It saved a little on 96 modules but increased the larger count from 1,666,644,356,408 to 1,666,826,564,938. The budgeted comparison stayed untouched.

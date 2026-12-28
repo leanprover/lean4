@@ -57,7 +57,8 @@ def mkParams (n : Nat) : String :=
 def mkApplyI (n : Nat) (max : Nat) : M Unit := do
   let argDecls := mkArgDecls n
   let args := mkArgs n
-  let header := if n == 1 then "__attribute__((noinline))\nstatic obj* apply_1_general"
+  let direct := n == 2 || n == 4
+  let header := if n == 1 || direct then s!"__attribute__((noinline))\nstatic obj* apply_{n}_general"
     else s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}"
   emit s!"{header}(obj* f, {argDecls}) \{
 if (lean_is_scalar(f)) \{ {genSeq n (s!"lean_dec(a{·+1}); ") (sep := "")}return f; } // f is an erased proof
@@ -93,6 +94,13 @@ if (arity == fixed + {n}) \{
   emit s!"} else \{
   return fix_args(f, \{{args}});
 }
+}\n"
+  if direct then
+    emit s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}(obj* f, {argDecls}) \{
+  if (!lean_is_scalar(f) && lean_is_persistent(f) &&
+      lean_closure_arity(f) == {n} && lean_closure_num_fixed(f) == 0)
+    return FN{n}(f)({args});
+  return apply_{n}_general(f, {args});
 }\n"
   if n == 1 then
     emit "

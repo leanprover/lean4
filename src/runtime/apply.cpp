@@ -228,7 +228,8 @@ extern "C" LEAN_EXPORT obj* lean_apply_1(obj* f, obj* a1) {
   }
   return apply_1_general(f, a1);
 }
-extern "C" LEAN_EXPORT obj* lean_apply_2(obj* f, obj* a1, obj* a2) {
+__attribute__((noinline))
+static obj* apply_2_general(obj* f, obj* a1, obj* a2) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -279,6 +280,12 @@ if (arity == fixed + 2) {
   return fix_args(f, {a1, a2});
 }
 }
+extern "C" LEAN_EXPORT obj* lean_apply_2(obj* f, obj* a1, obj* a2) {
+  if (!lean_is_scalar(f) && lean_is_persistent(f) &&
+      lean_closure_arity(f) == 2 && lean_closure_num_fixed(f) == 0)
+    return FN2(f)(a1, a2);
+  return apply_2_general(f, a1, a2);
+}
 extern "C" LEAN_EXPORT obj* lean_apply_3(obj* f, obj* a1, obj* a2, obj* a3) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
@@ -328,7 +335,8 @@ if (arity == fixed + 3) {
   return fix_args(f, {a1, a2, a3});
 }
 }
-extern "C" LEAN_EXPORT obj* lean_apply_4(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
+__attribute__((noinline))
+static obj* apply_4_general(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); lean_dec(a4); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -374,6 +382,12 @@ if (arity == fixed + 4) {
 } else {
   return fix_args(f, {a1, a2, a3, a4});
 }
+}
+extern "C" LEAN_EXPORT obj* lean_apply_4(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
+  if (!lean_is_scalar(f) && lean_is_persistent(f) &&
+      lean_closure_arity(f) == 4 && lean_closure_num_fixed(f) == 0)
+    return FN4(f)(a1, a2, a3, a4);
+  return apply_4_general(f, a1, a2, a3, a4);
 }
 extern "C" LEAN_EXPORT obj* lean_apply_5(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); lean_dec(a4); lean_dec(a5); return f; } // f is an erased proof

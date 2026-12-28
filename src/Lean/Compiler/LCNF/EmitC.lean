@@ -1054,9 +1054,10 @@ def successMatch? (d : LetDecl .impure) (k : Code .impure) : Option SuccessMatch
   let rest ← resetSuccess? src field.fvarId body
   return { fn, field, rest, hasCases }
 
-def directPayload? (d : LetDecl .impure) (k : Code .impure) : Option FVarId := do
+def directPayload? (d : LetDecl .impure) (k : Code .impure) (ctor := ``EST.Out.ok) :
+    Option FVarId := do
   let .ctor info #[.fvar x] := d.value | none
-  guard (info.name == ``EST.Out.ok && k.isReturnOf d.fvarId)
+  guard (info.name == ctor && k.isReturnOf d.fvarId)
   return x
 
 /-- A fresh `ok (some x)` has no other use of either wrapper. -/
@@ -1067,10 +1068,10 @@ def somePayload? (d : LetDecl .impure) (k : Code .impure) : Option FVarId := do
   guard ((← directPayload? r k) == d.fvarId)
   return x
 
-def hasPayloadReturn (code : Code .impure) : Bool :=
+def hasPayloadReturn (code : Code .impure) (ctor := ``EST.Out.ok) : Bool :=
   (code.forM fun c => do
     if let .let d k := c then
-      if (directPayload? d k).isSome then set true : StateM Bool Unit).run false |>.2
+      if (directPayload? d k ctor).isSome then set true : StateM Bool Unit).run false |>.2
 
 def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet × NameSet × NameSet := Id.run do
   let (_, (options, successes, optCalls, optReturns)) := (do
@@ -1093,7 +1094,8 @@ def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet × NameSet
   for decl in decls do
     if decl.params.isEmpty || isBoxedName decl.name then continue
     if let .code c := decl.value then
-      if options.contains decl.name && returnsFreshResult false decl.name c then
+      if options.contains decl.name &&
+          (returnsFreshResult false decl.name c || (c.sizeLe 256 && hasPayloadReturn c ``Option.some)) then
         nullable := NameSet.insert nullable decl.name
       if successes.contains decl.name && returnsFreshResult true decl.name c then
         success := NameSet.insert success decl.name
@@ -1198,14 +1200,12 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
       emit "return "; emitCApp1 "lean_step_option" x; emitLn ";"
     else if let some x := (if suffix == "___step" then directPayload? decl k else none) then
       emit "return "; emitCApp1 "lean_step_ok" x; emitLn ";"
-    else if (suffix == "___success" || suffix == "___nullable") && k.isReturnOf decl.fvarId then
-      emit decl.binderName; emit " = "
-      match decl.value with
-      | .ctor _ #[] => emit "NULL"
-      | .ctor _ #[arg] => emit arg
-      | _ => unreachable!
-      emitLn ";"
-      emitReturn decl.fvarId
+    else if let some x := (if suffix == "___nullable" then directPayload? decl k ``Option.some
+        else if suffix == "___success" then directPayload? decl k else none) then
+      emit "return "; emit x; emitLn ";"
+    else if suffix == "___nullable" && k.isReturnOf decl.fvarId &&
+        (decl.value matches .ctor { name := ``Option.none, .. } #[]) then
+      emitLn "return NULL;"
     else if ← emitStaticResult decl k then
       emitReturn decl.fvarId
     else if let some m := (optionMatch? decl k).filter ((← read).nullableFns.contains ·.fn) then
@@ -1469,6 +1469,21 @@ where
       emitSwitchCases cs.alts
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
+    -- A nullable worker may also forward an existing option. Take its
+    -- payload only on this path, keeping boxed zero distinct from NULL.
+    if (← read).resultSuffix == "___nullable" then
+      emit "if ("; emitCApp1 "lean_is_scalar" fvarId; emitLn ") return NULL;"
+      withEmitBlock do
+        emit "lean_object* payload = "; emitCApp2 "lean_ctor_get" fvarId 0; emitLn ";"
+        emit "if ("; emitCApp1 "lean_is_exclusive" fvarId; emitLn ")"
+        withEmitBlock do
+          emitCApp1 "lean_free_ctor" fvarId; emitLn ";"
+        emitLn "else"
+        withEmitBlock do
+          emitLn "lean_inc(payload);"
+          emitCApp1 "lean_dec_ref" fvarId; emitLn ";"
+        emitLn "return payload;"
+      return
     emit "return "
     if (← read).resultSuffix == "___step" then emitCApp1 "lean_step_of_result" fvarId
     else if (← read).resultSuffix == "___optstep" then emitCApp1 "lean_step_of_option_result" fvarId

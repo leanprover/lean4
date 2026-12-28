@@ -704,12 +704,22 @@ static inline _Atomic(int) * lean_get_rc_mt_addr(lean_object* o) {
 #define LEAN_RC_STICKY      (INT_MIN + 0x10000000)
 #define LEAN_RC_STICKY_DROP (INT_MIN + 0x20000000)
 
+// Reload the slow path so x86 can compare the in-memory count directly on the fast path.
+static inline int lean_internal_slow_rc(lean_object * o) {
+#if (defined(__x86_64__) || defined(__i386__)) && !defined(LEAN_TSAN)
+    LEAN_USING_STD
+    return atomic_load_explicit(lean_get_rc_mt_addr(o), memory_order_relaxed);
+#else
+    return lean_internal_get_rc(o);
+#endif
+}
+
 /* Whether the count of `o` is thread-shared and not stuck, that is, one that increments still
    adjust. Read as unsigned, a persistent count (0), a single-threaded count and a stuck count all
    fall below every such count, so one comparison rejects them all. */
 // sync with tests/verif/Verif/runtime/RC.lean (`isUnstuckMt_unsigned`)
 static inline bool lean_is_unstuck_mt(lean_object * o) {
-    return (unsigned)lean_internal_get_rc(o) > (unsigned)LEAN_RC_STICKY;
+    return (unsigned)lean_internal_slow_rc(o) > (unsigned)LEAN_RC_STICKY;
 }
 
 /* Whether the count of `o` is one no drop will ever free: persistent, or at or below the drop
@@ -774,7 +784,7 @@ LEAN_EXPORT void lean_dec_ref_cold(lean_object * o);
 static inline LEAN_ALWAYS_INLINE void lean_dec_ref(lean_object * o) {
     if (LEAN_LIKELY(lean_internal_get_rc(o) > 1)) {
         lean_internal_sub_rc(o, 1);
-    } else if (lean_internal_get_rc(o) != 0) {
+    } else if (lean_internal_slow_rc(o) != 0) {
         lean_dec_ref_cold(o);
     }
 }

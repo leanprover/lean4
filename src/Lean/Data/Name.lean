@@ -211,7 +211,7 @@ def quickCmpAux : Name → Name → Ordering
     | Ordering.eq => n.quickCmpAux n'
     | ord => ord
 
-private def quickCmpImpl (n₁ n₂ : Name) : Ordering :=
+@[inline] private def quickCmpImpl (n₁ n₂ : Name) : Ordering :=
   if unsafe ptrEq n₁ n₂ then
     Ordering.eq
   else

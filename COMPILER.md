@@ -93,6 +93,46 @@ perf stat --no-big-num -e '{instructions,instructions:u}' -- \
   "$LEAN_SYSROOT/bin/lake" --no-cache build Mathlib
 ```
 
+## Reproducing the 85-file build
+
+Start at the Lean revision to measure, after the first build described above. Use Clang, LLD and matching `llvm-profdata`. The two worktrees below both use the first compiler to generate Lean's C. The [training script](script/train-lean-profile.sh) runs on Lean sources only. It weights the final 48 modules four times, combines the profiles and remaps paths for file-local functions. Keep the two checkout paths free of whitespace for LLVM's remapping file.
+
+```bash
+set -euo pipefail
+prev="$PWD/build/release/stage1"
+work=$(mktemp -d)
+instrumented="$work/instrumented"
+tuned="$work/tuned"
+git worktree add --detach "$instrumented" HEAD
+git worktree add --detach "$tuned" HEAD
+flags="-march=native -fno-semantic-interposition"
+(
+  cd "$instrumented"
+  export LLVM_PROFILE_FILE="$work/bootstrap-%p.profraw"
+  cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
+    "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags -fprofile-generate" \
+    "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags -fprofile-generate" \
+    "-DSTAGE1_LEAN_EXTRA_LINKER_FLAGS=-fuse-ld=lld -fprofile-generate"
+  make -j$(nproc) -C build/release
+)
+script/train-lean-profile.sh "$instrumented" "$tuned" "$work/profile"
+(
+  cd "$tuned"
+  flags="$flags -fprofile-use=$work/profile/train.profdata"
+  cmake --preset release -DSTAGE1_PREV_STAGE="$prev" \
+    "-DSTAGE1_LEAN_EXTRA_LEANC_FLAGS=$flags" \
+    "-DSTAGE1_LEAN_EXTRA_CXX_FLAGS=$flags" \
+    -DSTAGE1_LEAN_LTO=ON \
+    -DSTAGE1_LEANSHARED_LINKER_FLAGS=-Wl,--thinlto-jobs=12,-mllvm,-import-instr-limit=1000
+  make -j$(nproc) -C build/release
+)
+export LEAN_SYSROOT="$tuned/build/release/stage1"
+```
+
+Now use the fresh downstream worktree and `perf stat` command in [Measurement](#measurement). Only this last step counts toward the target. The training logs can contain warnings that LLVM ran out of static counters for additional values at some sites. The instrumented compiler still records execution counts. During the optimized Lean build LLVM also discarded mismatched counts for five executable entry points.
+
+Native code built with these flags depends on the host CPU. Rebuild native extensions for the new boxed `UInt64` and `USize` representations before using them with this toolchain.
+
 ## Self-hosted measurements
 
 The first seven changes saved 1,010,507,282,206 instructions (2.11%) relative to the self-hosted control. The 96-module replay predicted a 2.06% reduction.
@@ -2054,3 +2094,20 @@ At `c5b96d2e94` the 96-module counts fell from 409,326,435,939 and 409,350,196,2
 The generated C for imported constant lookups often retained either the public or the private part of an environment and passed the selected field to a join. The environment itself remained live. I taught explicit RC to recognize a single join parameter supplied directly by a projection of the same parent in every branch. The existing liveness analysis then decides whether the parent can supply a borrow at join entry. Reset targets are excluded.
 
 The generated Lean C had 416 fewer `lean_inc_ref` sites, including 104 for each of the two environment fields. There were 360 fewer `lean_dec_ref` sites. The two sets of 804 checks passed, including the test of retained snapshots on both sides of an update. Using the zero-placeholder trial as the control, 405,579,333,977 and 405,390,846,469 dropped to 404,871,583,584 and 404,789,663,058. The larger count fell from 1,477,105,010,115 to 1,475,768,416,210 (−0.090%). All sampled C and IDE files matched.
+
+### Store short register moves directly · `b29d4ca685` and `778c8d125b`
+
+The decoded interpreter already kept one live join argument in the jump instruction. I extended it to two live arguments, using the spare union slot for the second register pair. The same layout can hold one or two changed arguments for a direct self tail call. The decoder checks for overlapping moves before selecting this path. Erased arguments still use the general path and self calls retain the system check.
+
+| Decoded moves on `f6c063269e` | 96 modules | Repeat | 384 modules |
+| --- | ---: | ---: | ---: |
+| Control | 404,134,447,869 | 404,127,591,013 | 1,472,575,767,029 |
+| Two-argument joins | 403,631,758,670 | 403,587,621,366 | 1,469,702,221,460 |
+| Short tail calls alone | 403,706,414,482 | 403,656,434,373 | 1,470,416,729,494 |
+| Both, using the same fields | 403,385,903,821 | 403,294,009,157 | 1,469,170,889,374 |
+
+The combined change saved 3,404,877,655 instructions (0.231%) on 384 modules. The individual builds passed 112 checks each and the combined build passed 113. All sampled C and IDE outputs matched. I checked the test IR for two-argument jumps with a repeated source and with both a string and an unboxed word.
+
+### Training script cross-check
+
+I ran the [85-file recipe](#reproducing-the-85-file-build) with the instrumented stage 2 at `f6c063269e`. The training step produced 85 each of the C, IDE and compiled module files. Both this run and the separate four-batch procedure produced profiles covering 308,455 functions and 5,221,278 blocks. The sets of 49,929 remapped names were identical. Dynamic profile counts varied between runs. LLVM reported static value counter exhaustion during both procedures.

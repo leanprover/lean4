@@ -154,6 +154,24 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
     return .let arr (.let read k)
 
 /--
+A call borrowing a field and its parent needs only the parent's reference.
+The projection has just one increment, balanced by the drop after the call.
+The parent's drop proves it still owns the field throughout the call.
+-/
+def borrowCallField? (d : LetDecl .impure) (k : Code .impure) : Option (Code .impure) := do
+  let .oproj _ p := d.value | none
+  let .inc x 1 check false call := k | none
+  guard (x == d.fvarId)
+  let .let { value := .fap _ args, .. } drop := call | none
+  let .dec y 1 cy false _ drop' := drop | none
+  let .dec z 1 cz false _ rest := drop' | none
+  guard (args.contains (.fvar p) && args.contains (.fvar x))
+  if y == x && cy == check && z == p then
+    return call.updateCont! drop'
+  guard (y == p && z == x && cz == check)
+  return call.updateCont! (drop.updateCont! rest)
+
+/--
 Keep the root of a projection chain alive through its last read. In
 `p := proj x; inc p; dec x; q := proj p; inc q; dec p`, the reference from
 `x` suffices to read `q`. Acquire `q` before releasing `x`. Only cross field
@@ -376,6 +394,7 @@ where
     | .let decl k =>
       let k := (borrowProjectionChain? decl k).getD k
       let k ← go k
+      let k := (borrowCallField? decl k).getD k
       let k := (borrowDiscr? decl k).getD k
       let k := (borrowSizeGuard? decl k).getD k
       let k := (sinkProjInc? decl k).getD k

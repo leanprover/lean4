@@ -1764,3 +1764,62 @@ Neither experiment is in the branch.
 When exclusivity is unknown, generated C can take the exclusive branch in the caller. Shared arrays use the original runtime entry point. In a loop with a proven exclusive back edge, only the first iteration uses the checked path. Both stages passed all 91 focused checks.
 
 Against ordinary stage 2 at `68eec13d18`, the two 96-module counts fell from 412,357,911,883 and 412,351,739,063 to 412,232,521,815 and 411,820,219,654. The 384-module count fell from 1,502,711,368,740 to **1,501,721,340,051** (−0.066%). Every sampled IDE output matched. Generated C changed in 13 and 39 modules respectively.
+
+### Tail-recursive proof classification · `86683bac80`
+
+`isArrowProposition` used to return through every binder, passing back an intermediate result for a dependent type. Scan the binders once. If the result is headed by a bound variable, its index and the current depth identify the binder to revisit. The test checks let declarations, metadata, applied motives, levels, out parameters and an allocation bound at depth 512. The previous code failed that bound.
+
+The stage 2 trial passed 416 checks. Against `68eec13d18`, the 96-module counts fell from 412,357,911,883 and 412,351,739,063 to 411,636,654,053 and 411,493,958,316. The larger count fell from 1,502,711,368,740 to **1,500,829,051,125** (−0.125%). All sampled IDE and C files matched.
+
+### Specialize single-argument instantiation · `c5b96d2e94`
+
+The visitor for `Expr.instantiate1` knows both the starting index and the substitution length at compile time. A shared open term exercises lifting the supplied expression and lowering indices above the substituted variable. All 143 checks passed after applying the bound-variable fixture from `6e323c4868` to the earlier trial tree.
+
+With the unboxed metavariable experiment held fixed, 419,671,164,868 and 419,925,662,744 fell to 419,475,226,418 and 419,533,546,308. On 384 modules, 1,527,648,836,748 fell to **1,526,785,096,615** (−0.057%). All sampled IDE and C outputs matched.
+
+### Trials omitted from the combined build
+
+* Inlining only the node case of `Syntax.isOfKind` and calling the original kind accessor on the other cases allowed bootstrap to complete. The trial passed 161 checks but raised the two counts to 412,747,954,234 and 412,647,182,509. Nine of the 96 C outputs changed.
+* Splitting `whnfCore` at the continuation after its easy cases also raised both counts, to 412,646,709,110 and 412,809,030,048. The new test needed a private import to access the continuation. It passed on rerun, and all 388 other tests passed. All 96 generated C files matched. Both comparisons used the ordinary compiler at `68eec13d18` and matched all IDE files.
+* Specializing expression replacement on the cache flag passed 143 checks but raised the counts from 419,804,967,510 and 419,339,745,830 to 420,214,164,985 and 419,943,365,139. The control included the experimental x86 comparison for decrementing queued children. All 96 C and IDE files matched.
+* An unboxed collision index in persistent hash map insertion passed 158 checks. It improved both 96-module counts to 412,103,232,115 and 412,125,410,656, but cost 1,110,453,677 extra instructions over 384 modules. One and two C files changed on the two sample sizes. All IDE outputs matched.
+* Returning a module index plus one from a borrowed environment helper passed 180 checks. Both counts rose to 412,861,675,108 and 412,749,678,222. One C file changed and all 96 IDE outputs matched.
+* An x86 memory comparison for decrements in the deletion queue gave mixed results. With the four-argument substitution trial held fixed, 419,364,992,333 and 419,471,335,039 became 419,804,967,510 and 419,339,745,830. The larger count fell from 1,528,432,449,530 to 1,526,858,809,762. Against the ordinary compiler at `68eec13d18` it increased from 1,502,711,368,740 to 1,504,049,935,676. Loading the tag and field count as a word on top of that comparison raised both smaller counts to 420,695,360,997 and 420,607,828,984. Each deletion experiment passed 59 checks. All sampled C and IDE outputs matched.
+
+### Combined stage 1 at `c5b96d2e94`
+
+All three overlapping test selections passed (797, 465 and 419 checks), including the verification tests. The two stage 2 builds at this revision include the changes through single-argument instantiation.
+
+### Decoded join points · `19c613d45a`
+
+Decoded jumps use instruction offsets, so only the original IR evaluator needs stack slots for join points. The interpreter now chooses the evaluator before growing that stack. The test exercises nested joins and frame growth. All 103 checks passed.
+
+Against the ordinary build at `68eec13d18`, the two 96-module counts fell from 412,357,911,883 and 412,351,739,063 to 411,185,982,459 and 411,555,736,129. Over 384 modules, 1,502,711,368,740 fell to **1,497,665,061,220** (−0.336%). All C and IDE outputs matched on both samples.
+
+### Interpreter call sampling and UTF-8 · `c3c1f7a7f3`
+
+In a separate instrumented run on 48 modules, I sampled every 1,543rd call through the interpreter symbol dispatcher. Of 9,515 samples, 3,098 went through the generic native wrapper. Those included 1,458 pointer address reads, 579 calls to `String.decodeChar`, 99 to `String.Pos.next` and 212 to `ST.Prim.Ref.get`. The counts below use ordinary builds without instrumentation.
+
+The interpreter now calls the same UTF-8 primitives as compiled code. All 139 checks passed, including advancing past an embedded zero and characters of all four widths. With the hash collision experiment held fixed, the two 96-module counts fell from 412,103,232,115 and 412,125,410,656 to 411,825,129,660 and 411,765,165,716. Over 384 modules, 1,503,821,822,417 fell to **1,500,237,086,634** (−0.238%). All C and IDE outputs matched on both samples.
+
+### Interpreted calls with up to three arguments · `80b1999201`
+
+In an instrumented 36-module run, 4,684 of 6,170 sampled calls to interpreted Lean code passed one to three register arguments without erased values. The decoded instruction can hold all those indices, using space previously occupied by the pointer to the unresolved call. Calls with erased arguments or larger arities still use the operand table.
+
+All 104 checks passed. On the decoded join point control the two smaller counts fell from 411,185,982,459 and 411,555,736,129 to 411,047,782,224 and 411,072,862,552. Over 384 modules, 1,497,665,061,220 fell to **1,496,146,268,664** (−0.101%). All C and IDE outputs matched.
+
+### UInt64 interpreter operations · `5624236b05`
+
+Comparisons and conversion to `USize` read their register operands directly, retaining the original branch and truncation behavior. The 107 checks include unsigned boundaries at 32, 63 and 64 bits. Holding the single-argument instantiation trial fixed, the smaller counts fell from 419,475,226,418 and 419,533,546,308 to 419,085,988,140 and 419,098,952,717. The 384-module count fell from 1,526,785,096,615 to **1,525,503,656,436** (−0.084%). All C and IDE outputs matched.
+
+### Interpreted address reads · `9232ee19dd`
+
+The decoded instruction for `ptrAddrUnsafe` uses the borrowed argument and returns an unboxed word. Tests cover immediate values, shared arrays and distinct addresses. All 106 checks passed. Holding the experimental WHNF continuation fixed, the smaller counts fell from 412,646,709,110 and 412,809,030,048 to 411,909,055,839 and 412,077,361,776. Over 384 modules, 1,503,979,628,944 fell to **1,500,806,212,852** (−0.211%). All C and IDE outputs matched.
+
+### Further trials
+
+* Inlining `ScopedEnvExtension.getState` passed 313 checks. The counts against `68eec13d18` improved to 412,245,516,496 and 412,137,238,844 on 96 modules but rose to 1,502,956,337,199 on 384. All IDE and C outputs matched.
+* Of 40,492 sampled queued objects, 21,762 were two-field constructors. Testing for two fields and a tag below 128 with a masked two-byte load passed 58 checks. The new test included all constructor tags and a scalar array of element size two. The 96-module counts rose to 416,942,026,943 and 416,997,302,598 against `68eec13d18`. All IDE and C outputs matched.
+* Linking interpreter frames on the native stack passed 106 checks but increased the smaller counts from 412,646,709,110 and 412,809,030,048 to 412,928,541,933 and 412,982,901,255 with the WHNF continuation fixed. All IDE and C outputs matched.
+
+I left all three out of the branch.

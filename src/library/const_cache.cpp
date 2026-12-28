@@ -168,7 +168,7 @@ lean_external_class * get_cache_class() {
 static inline lean_object * mod_idx_of(b_lean_obj_arg r) {
     if (lean_is_scalar(r))
         return lean_box(0);
-    return lean_box(lean_unbox(lean_ctor_get(lean_ctor_get(r, 0), 1)) + 1);
+    return lean_nat_add(lean_ctor_get(lean_ctor_get(r, 0), 1), lean_box(1));
 }
 
 template <bool owned>

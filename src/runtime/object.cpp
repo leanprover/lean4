@@ -472,9 +472,8 @@ static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 
     return todo;
 }
 
-static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo) {
+static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo, unsigned n) {
     object ** fields = lean_ctor_obj_cptr(o);
-    unsigned n = lean_ctor_num_objs(o);
     // Keep the common two-field case separate to avoid the loop exit check.
     if (n == 2) {
         dec(fields[0], todo);
@@ -493,9 +492,11 @@ LEAN_NOINLINE
 static void lean_del_worklist(object * todo) {
     do {
         object * o = pop_back(todo);
-        uint8 tag = lean_ptr_tag(o);
+        // Keep the tag and field count as byte loads, independent of the packed queue link.
+        volatile object * header = o;
+        uint8 tag = header->m_tag;
         if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-            todo = lean_dec_ctor_fields(o, todo);
+            todo = lean_dec_ctor_fields(o, todo, header->m_other);
 #ifdef LEAN_MIMALLOC
             if (sizeof(void*) == 8) {
                 if (LEAN_LIKELY((o->m_rc & 1) == 0))
@@ -563,7 +564,7 @@ extern "C" LEAN_EXPORT void lean_dec_ref_cold(lean_object * o) {
     }
     if (LEAN_UNLIKELY(!lean_is_ctor(o)))
         return lean_del_other_root(o);
-    object * todo = lean_dec_ctor_fields(o, nullptr);
+    object * todo = lean_dec_ctor_fields(o, nullptr, lean_ctor_num_objs(o));
     if (LEAN_LIKELY(todo == nullptr))
         return lean_free_ctor(o);
     lean_del_ctor_and_children(o, todo);

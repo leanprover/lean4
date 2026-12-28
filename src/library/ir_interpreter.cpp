@@ -605,7 +605,8 @@ class interpreter {
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
         array_fget, array_fget_borrowed, array_uget, array_uget_borrowed, array_size, array_usize,
         nat_add, nat_sub, nat_dec_eq, nat_dec_lt, nat_dec_le, name_eq,
-        string_eq, string_size, uint8_dec_eq, uint32_dec_eq, uint64_xor, uint64_shift_right
+        string_eq, string_size, uint8_dec_eq, uint32_dec_eq, uint64_xor, uint64_shift_right,
+        end
     };
     struct instruction {
         op kind;
@@ -1326,6 +1327,9 @@ private:
                     if (static_cast<unsigned>(r[branch.a].m_num) != branch.b) pc = start + branch.dst;
                 }
             };
+            // Instructions are constructed by the decoder, never loaded from the input IR.
+            lean_assert(i.kind < op::end);
+            LEAN_ASSUME(i.kind < op::end);
             switch (i.kind) {
             case op::proj:
                 r[i.dst] = cnstr_get(r[i.a].m_obj, i.b);
@@ -1366,6 +1370,7 @@ private:
             case op::tag: if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; break;
             case op::ret: return r[i.a];
             case op::ret_unit: return box(0);
+            case op::end: lean_unreachable();
             case op::unreachable: throw exception("unreachable code");
             case op::expr: {
                 auto & b = *i.form;

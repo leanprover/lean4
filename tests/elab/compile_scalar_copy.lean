@@ -40,3 +40,22 @@ run_meta do
     let c ← emitCForDecls (← getMainModule) (decls.map (·.name))
     unless c.contains "lean_ctor_copy_scalars(" == expected do
       throwError "unexpected scalar copy in {n}"
+
+public structure Updated where
+  data : Array Nat
+  mode : UInt16
+  a : UInt8
+  b : UInt8
+  c : UInt8
+
+@[export test_copy_owned_flags] public def updateOwned (x : Flags) : Updated :=
+  ⟨x.data.push x.depth, x.mode, x.a, x.b, x.c⟩
+
+@[export test_copy_changed_flags] public def changeOwned (x : Flags) : Updated :=
+  ⟨x.data.push x.depth, x.mode, x.c, 7, x.a⟩
+
+run_meta do
+  for (n, expected) in [(``updateOwned, true), (``changeOwned, false)] do
+    let c ← emitCForDecls (← getMainModule) #[n]
+    unless c.contains "lean_copy_scalar_bytes((uint8_t *)lean_ctor_obj_cptr(" == expected do
+      throwError "unexpected snapshot copy in {n}"

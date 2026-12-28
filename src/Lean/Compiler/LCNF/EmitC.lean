@@ -137,6 +137,7 @@ structure Context where
 
 structure State where
   buf : String := ""
+  scalarSnapshots : FVarIdMap (Array (FVarId × Expr)) := {}
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
@@ -1156,6 +1157,54 @@ def appFields? (code : Code .impure) : Option (FVarId × FVarId) := do
   guard (target == obj.fvarId && rhs == data.fvarId && rest.isReturnOf target)
   return (f, a)
 
+def scalarWidth (ty : Expr) : Nat := match ty with
+  | uint8 => 1
+  | uint16 => 2
+  | uint32 | float32 => 4
+  | uint64 | float => 8
+  | _ => unreachable!
+
+/-- Snapshot consecutive scalar projections before releasing their parent. Keep the individual
+projections for other uses, including reordered or modified fields. -/
+def emitScalarSnapshot (decl : LetDecl .impure) (k : Code .impure) :
+    EmitM (Option (Code .impure)) := do
+  let .sproj i off src := decl.value | return none
+  let .let _ (.let ..) := k | return none
+  let mut fields := #[decl]
+  let mut rest := k
+  let mut pos := off + scalarWidth decl.type
+  for _ in [:15] do
+    let .let d next := rest | break
+    let .sproj j offset v := d.value | break
+    unless v == src && j == i && offset == pos do break
+    fields := fields.push d
+    pos := pos + scalarWidth d.type
+    rest := next
+  let .dec v 1 _ false _ _ := rest | return none
+  unless v == src && fields.size >= 3 do return none
+  let n := pos - off
+  emit "uint8_t snapshot_"; emit decl.fvarId; emitLn s!"[{n}];"
+  emit "lean_copy_scalar_bytes(snapshot_"; emit decl.fvarId
+  emit ", (const uint8_t *)lean_ctor_obj_cptr("; emit src
+  emitLn s!") + {offsetExpression i off}, {n});"
+  for d in fields do emitLetDecl d
+  modify fun s => { s with scalarSnapshots :=
+    s.scalarSnapshots.insert decl.fvarId (fields.map fun d => (d.fvarId, d.type)) }
+  return some rest
+
+def snapshotCopy? (dest : FVarId) (i off : Nat) (y : FVarId) (code : Code .impure) :
+    EmitM (Option (Nat × Code .impure)) := do
+  let some fields := (← get).scalarSnapshots.get? y | return none
+  let some (.ctor ..) ← findLetValue? (pu := .impure) dest | return none
+  let mut pos := off
+  let mut rest := code
+  for (x, ty) in fields do
+    let .sset d j offset v t next := rest | return none
+    unless d == dest && j == i && offset == pos && x == v && ty == t do return none
+    pos := pos + scalarWidth ty
+    rest := next
+  return some (pos - off, rest)
+
 /-- Copy a contiguous run of untouched scalar fields. The original borrowed argument
 stays live and immutable, and the destination is a fresh allocation. -/
 def scalarCopy? (dest : FVarId) (i off : Nat) (code : Code .impure) :
@@ -1175,12 +1224,7 @@ def scalarCopy? (dest : FVarId) (i off : Nat) (code : Code .impure) :
     unless dest == d && i == j && offset == pos do break
     let some (.sproj j' offset' v) ← findLetValue? (pu := .impure) x | break
     unless j' == i && offset' == pos && v == src do break
-    let width := match ty with
-      | uint8 => 1
-      | uint16 => 2
-      | uint32 | float32 => 4
-      | uint64 | float => 8
-      | _ => unreachable!
+    let width := scalarWidth ty
     pos := pos + width
     count := count + 1
     rest := k
@@ -1285,6 +1329,8 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
           emitReads "lean_st_ref_get"
           emitDec decl.fvarId 1 r.check none
       emitBasicBlock r.rest
+    else if let some rest ← emitScalarSnapshot decl k then
+      emitBasicBlock rest
     else if let some t := fieldTransfer? decl k then
       for (field, _, _) in t.fields do emitLetDecl field
       emit "if ("; emitCApp1 "lean_is_exclusive" t.parent
@@ -1329,7 +1375,11 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
     emitUset fvarId i y
     emitBasicBlock k
   | .sset fvarId i offset y ty k =>
-    if let some (src, n, rest) ← scalarCopy? fvarId i offset code then
+    if let some (n, rest) ← snapshotCopy? fvarId i offset y code then
+      emit "lean_copy_scalar_bytes((uint8_t *)lean_ctor_obj_cptr("; emit fvarId
+      emit s!") + {offsetExpression i offset}, snapshot_"; emit y; emitLn s!", {n});"
+      emitBasicBlock rest
+    else if let some (src, n, rest) ← scalarCopy? fvarId i offset code then
       emit "lean_ctor_copy_scalars("; emit fvarId; emit ", "; emit src
       emitLn s!", {offsetExpression i offset}, {n});"
       emitBasicBlock rest
@@ -1524,6 +1574,7 @@ partial def emitCode (code : Code .impure) : EmitM Unit := do
 end
 
 def emitDecl (decl : Decl .impure) : EmitM Unit := do
+  modify fun s => { s with scalarSnapshots := {} }
   let env ← getEnv
   if hasInitAttr env decl.name || isSimpleGroundDecl env decl.name then
     return ()

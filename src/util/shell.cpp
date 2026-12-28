@@ -459,7 +459,31 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
         int v = atoi(n);
         if (v > 1) num_workers = v;
     }
-    std::string sock = std::string(dir) + "/w" + std::to_string(h % num_workers) + ".sock";
+    size_t worker = h % num_workers;
+    if (char const * e = getenv("LEAN_BUILD_WORKERS_EXCLUSIVE")) {
+        // A worker serves one request at a time: take the first free one, and hold it until this
+        // process exits. With as many workers as parallel build steps, one is always free.
+        if (*e) {
+            bool found = false;
+            for (unsigned i = 0; i < num_workers && !found; i++) {
+                std::string busy = std::string(dir) + "/w" + std::to_string(i) + ".busy";
+                int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+                if (busy_fd < 0) continue;
+                if (flock(busy_fd, LOCK_EX | LOCK_NB) == 0) {
+                    worker = i;
+                    found = true;
+                } else {
+                    close(busy_fd);
+                }
+            }
+            if (!found) {
+                std::string busy = std::string(dir) + "/w" + std::to_string(worker) + ".busy";
+                int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+                if (busy_fd >= 0) flock(busy_fd, LOCK_EX);
+            }
+        }
+    }
+    std::string sock = std::string(dir) + "/w" + std::to_string(worker) + ".sock";
     int fd = connect_or_spawn_build_worker(sock);
     if (fd < 0) return false;
     char cwd[4096];

@@ -943,6 +943,7 @@ struct lean_request {
     // debugging (`LEAN_REQUEST_HEAP_DEBUG`): the heap is not freed; its blocks are overwritten, so
     // that a use of an object of a finished request sees invalid pointers and crashes
     bool                  m_debug = false;
+    bool                  m_debug_destroy = false;
 };
 
 static void request_debug_segv(int, siginfo_t * info, void *) {
@@ -1013,11 +1014,11 @@ static void request_release(lean_request * r) {
         // the cleanup left new caches behind: go around again
         r->m_refs++;
     }
-    if (r->m_debug) {
+    if (r->m_debug)
         mi_heap_visit_blocks(r->m_heap, true, request_debug_poison, nullptr);
-    } else {
+    // level 1 keeps the heap, so that its blocks stay overwritten for the rest of the process
+    if (!r->m_debug || r->m_debug_destroy)
         mi_heap_destroy(r->m_heap);
-    }
     delete r;
     g_num_destroyed_requests++;
 }
@@ -1104,6 +1105,8 @@ extern "C" LEAN_EXPORT obj_res lean_request_begin() {
             sigaction(SIGSEGV, &sa, nullptr);
         });
         r->m_debug = true;
+        // level 2 frees the heap after overwriting it, which finds less but needs no extra memory
+        r->m_debug_destroy = getenv("LEAN_REQUEST_HEAP_DEBUG")[0] == '2';
     }
     if (!r->m_heap)
         r->m_heap = mi_heap_new();

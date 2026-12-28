@@ -21,3 +21,9 @@ public def main : IO Unit := do
   unless f.data.approxDepth == 255 && f.data.looseBVarRange == 1048575 && f.data.hasFVar &&
       f.data.hasExprMVar && f.data.hasLevelMVar && f.data.hasLevelParam do
     throw <| IO.userError "wrong depth, range or flags"
+  let more := args ++ #[mkBVar 254, mkBVar 255, mkBVar 4096, f]
+  for left in more do
+    for right in more do
+      let t := build left right
+      unless t.data == Expr.mkAppData left.data right.data do
+        throw <| IO.userError "incorrect flags, range or depth"

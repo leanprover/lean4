@@ -22,7 +22,7 @@ compiled Lean code reaches the allocator, including the heartbeat update, with a
 #include "runtime/debug.h"
 #include "runtime/thread.h"
 #if defined(__SSE4_1__) && defined(__x86_64__)
-#include <smmintrin.h>
+#include <immintrin.h>
 #endif
 
 /* The initial cache value is mimalloc's read-only empty theap — the same sentinel mimalloc uses
@@ -154,9 +154,15 @@ static inline lean_object * init_small_ctor(lean_object * o, lean_ctor_header he
     __m128i depth = _mm_adds_epu8(_mm_max_epu8(x, y), _mm_set1_epi8(1));
     __m128i flags = _mm_or_si128(x, y);
     __m128i range = _mm_max_epu32(x, y);
+#if defined(__AVX512F__) && defined(__AVX512VL__)
+    // Truth table 0xe4 selects the first operand where the third operand has a one.
+    __m128i data = _mm_ternarylogic_epi32(range, flags, _mm_set1_epi32(-4096), 0xe4);
+    data = _mm_ternarylogic_epi32(depth, data, _mm_set1_epi32(255), 0xe4);
+#else
     __m128i data = _mm_or_si128(_mm_and_si128(range, _mm_set1_epi32(-4096)),
                                 _mm_and_si128(flags, _mm_set1_epi32(0xf00)));
     data = _mm_or_si128(data, _mm_and_si128(depth, _mm_set1_epi32(0xff)));
+#endif
     uint32_t high = (uint32_t)_mm_extract_epi32(data, 1);
     // On x86 the low word is the hash. Store it directly from the integer register.
     auto * bytes = reinterpret_cast<uint8_t *>(lean_ctor_obj_cptr(o) + 2);

@@ -848,7 +848,7 @@ def quickComp (a b : Expr) : Ordering :=
 Return true iff `a` and `b` are alpha equivalent.
 Binder annotations are ignored.
 -/
-@[extern "lean_expr_eqv"]
+@[extern "lean_expr_eqv_inline"]
 opaque eqv (a : @& Expr) (b : @& Expr) : Bool
 
 instance : BEq Expr where
@@ -858,7 +858,7 @@ instance : BEq Expr where
 Return `true` iff `a` and `b` are equal.
 Binder names and annotations are taken into account.
 -/
-@[extern "lean_expr_equal"]
+@[extern "lean_expr_equal_inline"]
 opaque equal (a : @& Expr) (b : @& Expr) : Bool
 
 /--

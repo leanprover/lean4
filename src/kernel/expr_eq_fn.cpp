@@ -121,20 +121,20 @@ bool is_equal(expr const & a, expr const & b, bool compare_binders) {
     return compare_binders ? expr_eq_fn<true>::compare_root(a, b) : expr_eq_fn<false>::compare_root(a, b);
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_eqv(b_obj_arg a_, b_obj_arg b_) {
-    expr const & a = TO_REF(expr, a_);
-    expr const & b = TO_REF(expr, b_);
-    if (is_eqp(a, b))          return true;
-    if (hash(a) != hash(b))    return false;
-    return expr_eq_fn<false>::compare_root(a, b);
+extern "C" LEAN_EXPORT uint8 lean_expr_eqv_cold(b_obj_arg a, b_obj_arg b) {
+    return expr_eq_fn<false>::compare_root(TO_REF(expr, a), TO_REF(expr, b));
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a_, b_obj_arg b_) {
-    expr const & a = TO_REF(expr, a_);
-    expr const & b = TO_REF(expr, b_);
-    if (is_eqp(a, b))          return true;
-    if (hash(a) != hash(b))    return false;
-    return expr_eq_fn<true>::compare_root(a, b);
+extern "C" LEAN_EXPORT uint8 lean_expr_eqv(b_obj_arg a, b_obj_arg b) {
+    return lean_expr_eqv_inline(a, b);
+}
+
+extern "C" LEAN_EXPORT uint8 lean_expr_equal_cold(b_obj_arg a, b_obj_arg b) {
+    return expr_eq_fn<true>::compare_root(TO_REF(expr, a), TO_REF(expr, b));
+}
+
+extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a, b_obj_arg b) {
+    return lean_expr_equal_inline(a, b);
 }
 
 // Constructor indices of Lean.LBool.

@@ -432,12 +432,17 @@ private def isDefEqArgsFirstPass
   let flags ← getOptionFlags
   let respectTransparency := flags.respectTransparency
   let implicitBump := flags.implicitBump
+  -- Preserve nested equality traces, including those shown by the profiler.
+  let tracing := (← getOptionsUnrestricted).hasTrace
   let mut postponedImplicit := #[]
   let mut postponedHO := #[]
   for h : i in *...paramInfo.size do
     let info := paramInfo[i]
     let a₁ := args₁[i]!
     let a₂ := args₂[i]!
+    -- Instance arguments may still trigger pending synthesis in the second pass.
+    if !tracing && !info.isInstImplicit && a₁ == a₂ && !a₁.hasMVar then
+      continue
     if info.dependsOnHigherOrderOutParam || info.higherOrderOutParam then
       trace[Meta.isDefEq] "found messy {a₁} =?= {a₂}"
       postponedHO := postponedHO.push i

@@ -58,7 +58,7 @@ structure StateStack (α : Type) (β : Type) (σ : Type) where
 Adds the global entries of the imported modules, given in module order, one by one to `mkInitial`;
 the default of `Descr.importGlobals`.
 -/
-def addImportedGlobals (mkInitial : IO σ) (ofOLeanEntry : σ → α → ImportM β)
+@[inline] def addImportedGlobals (mkInitial : IO σ) (ofOLeanEntry : σ → α → ImportM β)
     (addImportedEntry : σ → β → σ) (as : Array (Array (Entry α))) : ImportM σ := do
   let mut s ← mkInitial
   for a in as do
@@ -93,7 +93,7 @@ structure Descr (α : Type) (β : Type) (σ : Type) where
   `addImportedEntry`. Environments without imports start from `mkInitial`.
   -/
   importGlobals : Array (Array (Entry α)) → ImportM σ :=
-    addImportedGlobals mkInitial ofOLeanEntry addImportedEntry
+    fun as => addImportedGlobals mkInitial ofOLeanEntry addImportedEntry as
 
 /--
 Whether scope operations that change the effective state must be recorded like content changes;

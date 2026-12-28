@@ -599,7 +599,7 @@ class interpreter {
     };
     struct symbol_cache_entry;
     enum class op : uint8_t {
-        expr, proj, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, tail_moves, branch, tag, ret, ret_unit,
+        expr, proj, ctor_0_1, ctor_1_1, ctor_0_2, ctor_1_2, set, set_tag, uset, sset, inc, dec, del, jump, jump_args, tail_moves, branch, tag, ret, ret_unit,
         apply, call, direct_pair, invoke, constant, owned_literal, shared, box_small, tail, unreachable,
         nat_mul, usize_of_nat, usize_to_nat, usize_land, array_uset, string_memcmp,
         usize_add, usize_sub, usize_dec_eq, usize_dec_lt, usize_dec_le,
@@ -1031,6 +1031,22 @@ private:
                         ins.kind = op::proj;
                         ins.a = reg(expr_proj_obj(e));
                         ins.b = expr_proj_idx(e).get_small_value();
+                    } else if (expr_tag(e) == expr_kind::Ctor) {
+                        auto & info = expr_ctor_info(e);
+                        auto & args = expr_ctor_args(e);
+                        auto tag = ctor_info_tag(info).get_small_value();
+                        if (tag < 2 && (args.size() == 1 || args.size() == 2) &&
+                            args.size() == ctor_info_size(info).get_small_value() &&
+                            !ctor_info_usize(info).get_small_value() && !ctor_info_ssize(info).get_small_value()) {
+                            ins.a = arg_reg(args[0]);
+                            if (args.size() == 1) {
+                                if (ins.a != UINT32_MAX) ins.kind = tag ? op::ctor_1_1 : op::ctor_0_1;
+                            } else {
+                                ins.b = arg_reg(args[1]);
+                                if (ins.a != UINT32_MAX && ins.b != UINT32_MAX)
+                                    ins.kind = tag ? op::ctor_1_2 : op::ctor_0_2;
+                            }
+                        }
                     } else if (expr_tag(e) == expr_kind::Lit) {
                         decode_literal(ins, expr_lit_val(e), fn_body_vdecl_type(b));
                     } else if (expr_tag(e) == expr_kind::IsShared) {
@@ -1319,6 +1335,10 @@ private:
                     ++pc;
                 }
                 break;
+            case op::ctor_0_1: r[i.dst] = lean_mk_ctor_0_1_0(r[i.a].m_obj); break;
+            case op::ctor_1_1: r[i.dst] = lean_mk_ctor_1_1_0(r[i.a].m_obj); break;
+            case op::ctor_0_2: r[i.dst] = lean_mk_ctor_0_2_0(r[i.a].m_obj, r[i.b].m_obj); break;
+            case op::ctor_1_2: r[i.dst] = lean_mk_ctor_1_2_0(r[i.a].m_obj, r[i.b].m_obj); break;
             case op::inc: inc(r[i.a].m_obj, i.b); break;
             case op::dec: {
                 object * o = r[i.a].m_obj;

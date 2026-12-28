@@ -412,6 +412,14 @@ structure SortElem (cands : Array (Nat × ConstTrie α)) where
   idx : Nat
   c : {c // IsCandChild cands c}
 
+@[export lean_imported_consts_sort_fallback]
+def sortFallback {cands : Array (Nat × ConstTrie α)} (xs : Array (SortElem cands)) :=
+  xs.qsort fun a b => a.hash < b.hash || (a.hash == b.hash && a.idx < b.idx)
+
+@[extern "lean_imported_consts_sort"]
+def sortChildren {cands : Array (Nat × ConstTrie α)} (xs : Array (SortElem cands)) :=
+  sortFallback xs
+
 /-!
 ## Filtering children before sorting
 
@@ -490,7 +498,7 @@ key in key hash order. `single` receives a child whose key occurs in only one of
       all := if needsCheck masks hash then
         all.push ⟨hash, p.1, ⟨c, p, h, h'⟩⟩
       else all
-  let sorted := all.qsort fun a b => a.hash < b.hash || (a.hash == b.hash && a.idx < b.idx)
+  let sorted := sortChildren all
   return go sorted 0 init
 where
   @[specialize] go (sorted : Array (SortElem cands)) (idx : Nat)

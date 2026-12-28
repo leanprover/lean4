@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Sebastian Ullrich
 */
 #include <atomic>
+#include <memory>
 #include <lean/lean.h>
 #include "runtime/alloc.h"
 
@@ -297,5 +298,52 @@ extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_cache_new() {
     table * t = new table{num_slots, new std::atomic<entry *>[num_slots](), {0}, {false}, nullptr};
     cache * c = new cache{{t}, {nullptr}};
     return lean_alloc_external(get_cache_class(), c);
+}
+
+extern "C" lean_obj_res lean_imported_consts_sort_fallback(lean_obj_arg, lean_obj_arg, lean_obj_arg);
+
+static inline uint64_t child_hash(b_lean_obj_arg e) {
+    return lean_ctor_get_uint64(e, 2 * sizeof(void *));
+}
+
+// SortElem has two pointer fields (module index and child) followed by its hash.
+// A stable radix sort on the hash preserves module order. Require strict input order
+// by (index, hash) so that even ties are handled exactly as by the Lean comparator.
+extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_sort(lean_obj_arg cands, lean_obj_arg xs) {
+    size_t n = lean_array_size(xs);
+    if (n < 512 || !lean_is_exclusive(xs))
+        return lean_imported_consts_sort_fallback(lean_box(0), cands, xs);
+    lean_object ** src = lean_array_cptr(xs);
+    size_t counts[8][256] = {};
+    for (size_t i = 0; i < n; ++i) {
+        uint64_t h = child_hash(src[i]);
+        if (i > 0) {
+            lean_object * prev = lean_ctor_get(src[i-1], 0);
+            lean_object * idx = lean_ctor_get(src[i], 0);
+            if (prev == idx ? child_hash(src[i-1]) >= h : !lean_nat_dec_lt(prev, idx))
+                return lean_imported_consts_sort_fallback(lean_box(0), cands, xs);
+        }
+        for (unsigned j = 0; j < 8; ++j)
+            ++counts[j][static_cast<uint8_t>(h >> (8*j))];
+    }
+    std::unique_ptr<lean_object *[]> buf(new (std::nothrow) lean_object *[n]);
+    if (!buf)
+        return lean_imported_consts_sort_fallback(lean_box(0), cands, xs);
+    lean_dec_ref(cands);
+    lean_object ** dst = buf.get();
+    for (unsigned j = 0; j < 8; ++j) {
+        size_t pos = 0;
+        for (size_t & count : counts[j]) {
+            size_t next = pos + count;
+            count = pos;
+            pos = next;
+        }
+        for (size_t i = 0; i < n; ++i) {
+            uint8_t k = static_cast<uint8_t>(child_hash(src[i]) >> (8*j));
+            dst[counts[j][k]++] = src[i];
+        }
+        std::swap(src, dst);
+    }
+    return xs;
 }
 }

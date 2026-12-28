@@ -289,7 +289,15 @@ builtin_initialize registerTraceClass `Kernel
 def getMaxHeartbeats (opts : Options) : Nat :=
   maxHeartbeats.get opts * 1000
 
-abbrev InstantiateLevelCache := PersistentHashMap Name (List Level × Expr)
+/-- Keep the last two distinct substitutions for a declaration. Hits leave the cache unchanged. -/
+structure InstantiateLevelEntry where
+  params : List Name
+  source : Expr
+  us : List Level
+  result : Expr
+  previous? : Option (List Level × Expr)
+
+abbrev InstantiateLevelCache := PersistentHashMap Name InstantiateLevelEntry
 
 /-- Cache for the `CoreM` monad -/
 structure Cache where
@@ -540,26 +548,29 @@ instance : Elab.MonadInfoTree CoreM where
 @[inline] def modifyInstLevelValueCache (f : InstantiateLevelCache → InstantiateLevelCache) : CoreM Unit :=
   modifyCache fun ⟨c₁, c₂⟩ => ⟨c₁, f c₂⟩
 
-def instantiateTypeLevelParams (c : ConstantVal) (us : List Level) : CoreM Expr := do
-  if us.isEmpty then return c.type
-  if let some (us', r) := (← get).cache.instLevelType.find? c.name then
-    if us == us' then
-      return r
-  let r := c.instantiateTypeLevelParams us
-  modifyInstLevelTypeCache fun s => s.insert c.name (us, r)
+@[inline] private def instantiateCached (cache : Cache → InstantiateLevelCache)
+    (modify : (InstantiateLevelCache → InstantiateLevelCache) → CoreM Unit)
+    (name : Name) (params : List Name) (source : Expr) (us : List Level) : CoreM Expr := do
+  if us.isEmpty then return source
+  let mut previous? := none
+  if let some entry := (cache (← get).cache).find? name then
+    -- Only reuse substitutions for the same expression and level binders.
+    if (unsafe ptrEq source entry.source) && (unsafe ptrEq params entry.params) then
+      if us == entry.us then return entry.result
+      if let some (vs, r) := entry.previous? then
+        if us == vs then return r
+      previous? := some (entry.us, entry.result)
+  let r := source.instantiateLevelParams params us
+  modify fun s => s.insert name ⟨params, source, us, r, previous?⟩
   return r
 
+def instantiateTypeLevelParams (c : ConstantVal) (us : List Level) : CoreM Expr :=
+  instantiateCached (·.instLevelType) modifyInstLevelTypeCache c.name c.levelParams c.type us
+
 def instantiateValueLevelParams (c : ConstantInfo) (us : List Level) (allowOpaque := false) : CoreM Expr := do
-  if us.isEmpty then
-    if let .defnInfo d := c then return d.value
-  if let some (us', r) := (← get).cache.instLevelValue.find? c.name then
-    if us == us' then
-      return r
-  unless c.hasValue (allowOpaque := allowOpaque) do
+  let some value := c.value? (allowOpaque := allowOpaque) |
     throwError "Not a definition or theorem: {.ofConstName c.name}"
-  let r := c.instantiateValueLevelParams! us (allowOpaque := allowOpaque)
-  modifyInstLevelValueCache fun s => s.insert c.name (us, r)
-  return r
+  instantiateCached (·.instLevelValue) modifyInstLevelValueCache c.name c.levelParams value us
 
 @[inline] def liftIOCore (x : IO α) : CoreM α := do
   let ref ← getRef

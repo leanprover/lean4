@@ -2009,7 +2009,7 @@ Consumes unused lets/haves, depending on the current configuration.
 - When `zetaUnused`, all unused lets may be consumed.
 - Otherwise, when `zeta` is true, then unused lets can be consumed, unless they are nondependent and `cfg.zetaHave` is false.
 -/
-private partial def consumeLetIfZeta (e : Expr) : MetaM Expr := do
+private def consumeLetIfZeta (e : Expr) : MetaM Expr := do
   let cfg ← getConfig
   if cfg.zeta || cfg.zetaUnused then
     return consumeUnusedLet e (consumeNondep := cfg.zetaUnused || cfg.zetaHave)
@@ -2019,8 +2019,8 @@ private partial def consumeLetIfZeta (e : Expr) : MetaM Expr := do
 mutual
 
 private partial def isDefEqQuick (t s : Expr) : MetaM LBool := do
-  let t ← consumeLetIfZeta t
-  let s ← consumeLetIfZeta s
+  let t ← if t matches .letE .. then consumeLetIfZeta t else pure t
+  let s ← if s matches .letE .. then consumeLetIfZeta s else pure s
   match t, s with
   | .lit  l₁,      .lit l₂     => return (l₁ == l₂).toLBool
   | .sort u,       .sort v     => toLBoolM <| isLevelDefEqAux u v

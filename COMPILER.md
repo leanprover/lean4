@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**31,947,317,566,314 user-space instructions** for a fresh Mathlib build at `574cfbddd7`, down 33.26% from the original 47.87T measurement. Getting below 30T needs another **1,947,317,566,315 instructions (6.10%)**.
+**31,381,287,838,115 user-space instructions** for a fresh Mathlib build, down 34.45% from the original 47.87T measurement. Reaching the new goal requires saving another **1,381,287,838,116 instructions (4.40%)**.
 
-The ordinary stage 2 compiler at the same revision took **37,256,710,680,119**. The tuned build used host-specific CPU flags, profile feedback from 25 Lean source files, remapped local profile paths and a ThinLTO import limit of 1,000. These builds include changes to the compiler, generated C, runtime, IR interpreter and Lean library. All 5,498 tests passed on the tuned compiler, including verification of the two affected proofs in `ConstTrie`.
+The equivalent ordinary stage 2 compiler at `5475029e75` took **36,762,242,663,608**. The tuned build used host-specific CPU flags, profile feedback from 25 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. Its training compiler predates the boxed selector fix. All Mathlib C and IDE outputs, IR bodies and IR signatures matched the ordinary build after excluding the revision headers in the IR files. All 5,506 tests passed on the tuned stage 2 compiler, including verification.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -42,7 +42,8 @@ The ordinary stage 2 compiler at the same revision took **37,256,710,680,119**. 
 | Same compiler with 25 training files | 33,441,988,263,134 | 45,186,772,021,705 |
 | With remapping and a ThinLTO import limit of 1,000 at `dca2e8d5a4` | 32,735,426,202,017 | 43,945,170,627,805 |
 | With 25 training files at `6af00c55a2`, before verification fix | 32,166,037,947,216 | 42,785,800,671,558 |
-| With 25 training files at `574cfbddd7` | **31,947,317,566,314** | **42,950,680,320,703** |
+| With 25 training files at `574cfbddd7` | 31,947,317,566,314 | 42,950,680,320,703 |
+| With 25 training files at `a8f70e77c6` and the `5475029e75` fix in stage 2 | **31,381,287,838,115** | **40,977,197,159,829** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1523,3 +1524,33 @@ With the small bound variable table enabled on both sides, the counts fell from 
 ### Other branch placement trials
 
 Moving constructors with only object fields into their sole use arm saved 1,666,689,369 instructions on one 384-module sample and cost 196,613,523 on another. All 144 selected stage 2 tests passed. I left the general constructor change out of the combined compiler.
+
+### Tuned stage 2 with the boxed selector fix
+
+The clean build took **31,381,287,838,115 user instructions** and **40,977,197,159,829 total instructions**. The user-space count fell 566,029,728,199 (1.77%) from the previous tuned build. Tuning saved 5,380,954,825,493 instructions relative to the ordinary compiler in this round.
+
+I trained on the same 25 files as before using `a8f70e77c6`. The stage 2 checkout reported that revision and included the meta inference fix and trace updates from `5475029e75`. LLVM discarded profile counts for the changed IR meta function and several executable entry points. The boxed selector reproducer passed. The Mathlib build completed all 18,477 jobs without warnings or errors. I checked that all 8,797 Mathlib modules and 430 dependency modules were built once using this compiler. Across all 8,797 Mathlib modules, the ordinary and tuned builds produced identical C and IDE files by Lake hash. The raw IR and signature hashes differed with the revision. Comparing the bodies after skipping the first 80 bytes gave zero differences for both file types.
+
+The latest profile had 18,221 instruction samples (7.84%) in the deletion worklist, 3.22% in interpreter dispatch, 2.75% in definitional equality, 2.16% in application constructors, 1.93% in shared array copies and 1.80% in the slow decrement path.
+
+### Combined builds at `b0f96213a1`
+
+The two groups of 781 and 456 tests passed after the stage 1 build. The groups overlap. This round uses the boxed selector fix in both stages and in profile training.
+
+### Kernel universe substitution · `a0125a29fb`
+
+Replacing levels calls a fixed operation at every node, so a direct traversal avoids a function wrapper and an optional result for each level. The tests compare kernel types and unfolded values with Lean substitution across binders, repeated parameters, `max` and `imax`. They also check arity errors. All 206 selected tests passed, including verification.
+
+Using the ordinary stage 2 compiler from the IO reset experiment, the 96-module counts fell from 457,545,769,103 and 457,587,517,868 to 456,699,005,594 and 456,753,940,510. The 384-module count fell from 1,667,889,874,176 to **1,664,476,405,459** (−0.205%). All sampled C and IDE outputs matched.
+
+### Lazy delta reduction · `0b80f5706e`
+
+The kernel already retrieved the declaration and checked its value and universe arity when choosing which side of an equality to unfold. Keeping that result avoids another environment lookup. The argument collector returns the head of the application too. Tests cover equal and unequal definitions, opaque declarations, partially applied functions and malformed universe arguments. All 285 selected tests passed, including verification.
+
+Against the experiment that specialized persistent map insertion for names, the 96-module counts fell from 457,813,976,880 and 457,515,548,103 to 457,465,012,939 and 457,207,547,147. The 384-module count fell from 1,668,839,417,579 to **1,666,682,251,084** (−0.129%). All C and IDE files in both samples matched. The insertion change itself regressed on one sample and is excluded.
+
+### Other measurements after the boxed selector fix
+
+* Cancelling a retain just before a tag test and the matching drop in every heap arm saved only 57,272,961 instructions on 384 modules. Also borrowing the payload across one direct call saved 174,809,971 against the same control of 1,665,098,651,225. All 69 tests passed at each stage. The effect was too small to accept on one sample.
+* Delaying the closure in the reducibility query raised the two 96-module counts from 456,887,084,213 and 456,679,149,866 to 457,890,148,052 and 457,554,300,028. All 154 selected tests passed. Borrowing the configuration when changing transparency also increased the count despite 164 passing tests.
+* Inlining the state lookup in the asynchronous extension passed 126 tests but three replay processes crashed against the old imports. I discarded that comparison and left the change out.

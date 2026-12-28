@@ -1273,12 +1273,16 @@ end
 
 end CheckAssignment
 
+@[extern "lean_expr_all_vars"]
+private opaque allVars (e : @& Expr) (locals : Bool) (checkFVar : @& (FVarId → Bool))
+    (checkMVar : @& (MVarId → Bool)) : Bool
+
 /-- Check variables in an assignment, skipping subterms without relevant variables. -/
-@[inline] private unsafe def checkAssignmentVars (e : Expr) (hasVars : Expr → Bool)
+@[inline] private unsafe def checkAssignmentVars (e : Expr) (locals : Bool)
     (checkFVar : FVarId → Bool) (checkMVar : MVarId → Bool) : Bool :=
   let go {m : Type → Type} [Monad m] (checkVisited : Expr → m Bool) : m Bool :=
     let rec @[specialize] visit (e : @& Expr) : m Bool := do
-      if !hasVars e then return true
+      unless e.hasExprMVar || (locals && e.hasFVar) do return true
       if !isExclusiveUnsafe e then
         if ← checkVisited e then return true
       match e with
@@ -1292,17 +1296,19 @@ end CheckAssignment
   -- Choose at the root since even shallow subterms of a large expression can be heavily shared.
   if e.approxDepth < 4 then
     Id.run (go fun _ => pure false)
-  else
+  else if Internal.isStage0 () then
     runST fun ω =>
       let check : StateRefT (PtrSet Expr) (ST ω) Bool :=
         go fun e => modifyGet (·.containsThenInsert e)
       check.run' mkPtrSet
+  else
+    allVars e locals checkFVar checkMVar
 
 namespace CheckAssignmentQuick
 
 unsafe def checkImpl (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext)
     (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
-  checkAssignmentVars e (fun e => e.hasExprMVar || e.hasFVar) checkFVar checkMVar
+  checkAssignmentVars e true checkFVar checkMVar
 where
   checkFVar (id : FVarId) : Bool := Id.run do
     if mvarDecl.lctx.contains id then return true
@@ -1335,7 +1341,7 @@ See issue #4405 for additional examples.
 -/
 private def typeOccursCheck (mctx : MetavarContext) (mvarId : MVarId) (v : Expr) : Bool :=
   if !v.hasExprMVar then true else
-    unsafe checkAssignmentVars v Expr.hasExprMVar (fun _ => true) fun id =>
+    unsafe checkAssignmentVars v false (fun _ => true) fun id =>
       match mctx.findDecl? id with
       | none => false
       | some decl =>

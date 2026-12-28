@@ -40,6 +40,16 @@ open Lean Meta
       unless check false e == ok && check true e == (ok && !e.hasExprMVar) do
         throw (IO.userError s!"unexpected assignment result for {t}")
 
+  let mut term := x
+  for i in [:96] do
+    let arg := mkApp (.const (.num `a i) []) m
+    term := mkLet `v y (mkApp arg arg) (mkLambda `x .default h term)
+  unless check false term && !check true term do throw (IO.userError "shared variables")
+  for bad in #[z, mkMVar ⟨`self⟩, mkMVar ⟨`missing⟩] do
+    for e in #[mkForall `a .default term bad, mkLet `a bad term term,
+        mkLet `a term bad term, mkLet `a term term (mkMData {} (mkProj `Prod 1 bad))] do
+      if check false e then throw (IO.userError "accepted an invalid leaf")
+
 run_meta do
   let a ← mkFreshExprMVar (mkConst ``Nat)
   let b ← mkFreshExprMVar (mkApp (mkConst ``Fin) a)

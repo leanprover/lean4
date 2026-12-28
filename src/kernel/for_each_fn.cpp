@@ -153,6 +153,43 @@ void for_each(expr const & e, std::function<bool(expr const &, unsigned)> && f) 
     return for_each_offset_fn(f)(e);
 }
 
+// Keep the root alive while the work set borrows pointers into its expression DAG.
+template<bool locals> class all_vars_fn {
+    ptr_pair_set m_seen;
+    b_obj_arg m_check_fvar;
+    b_obj_arg m_check_mvar;
+
+    static bool check(b_obj_arg f, name const & id) {
+        lean_inc_ref(f);
+        return lean_unbox(lean_apply_1(f, id.to_obj_arg()));
+    }
+
+public:
+    all_vars_fn(b_obj_arg f, b_obj_arg m): m_check_fvar(f), m_check_mvar(m) {}
+
+    bool visit(expr const & e) {
+        if (!has_expr_mvar(e) && (!locals || !has_fvar(e))) return true;
+        if (!is_likely_unshared(e) && !m_seen.insert(e.raw(), 0)) return true;
+        switch (e.kind()) {
+        case expr_kind::FVar: return !locals || check(m_check_fvar, fvar_name(e));
+        case expr_kind::MVar: return check(m_check_mvar, mvar_name(e));
+        case expr_kind::App: return visit(app_fn(e)) && visit(app_arg(e));
+        case expr_kind::Lambda: case expr_kind::Pi:
+            return visit(binding_domain(e)) && visit(binding_body(e));
+        case expr_kind::Let:
+            return visit(let_type(e)) && visit(let_value(e)) && visit(let_body(e));
+        case expr_kind::MData: return visit(mdata_expr(e));
+        case expr_kind::Proj: return visit(proj_expr(e));
+        default: return true;
+        }
+    }
+};
+
+extern "C" LEAN_EXPORT uint8_t lean_expr_all_vars(b_obj_arg e, uint8_t locals, b_obj_arg f, b_obj_arg m) {
+    return locals ? all_vars_fn<true>(f, m).visit(TO_REF(expr, e))
+                  : all_vars_fn<false>(f, m).visit(TO_REF(expr, e));
+}
+
 extern "C" LEAN_EXPORT obj_res lean_find_expr(b_obj_arg p, b_obj_arg e_) {
     lean_object * found = nullptr;
     expr const & e = TO_REF(expr, e_);

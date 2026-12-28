@@ -933,8 +933,17 @@ def optionArms? (fn : Name) (d : LetDecl .impure) (k : Code .impure) : Option Op
   let #[(_, 1, _)] := t.fields | none
   return { fn, field, success := t.rest, failure := b }
 
+/-- A call can be followed by releases of its borrowed arguments before the result is used. -/
+def afterResultDrops (result : FVarId) (k : Code .impure) : Code .impure := Id.run do
+  let mut rest := k
+  while let .dec x _ _ _ _ tail := rest do
+    if x == result then break
+    rest := tail
+  return rest
+
 def optionMatch? (d : LetDecl .impure) (k : Code .impure) : Option OptionMatch := do
   let .fap fn _ := d.value | none
+  let k := afterResultDrops d.fvarId k
   optionArms? fn d k
 
 structure SuccessMatch where
@@ -963,6 +972,7 @@ def resetSuccess? (result field : FVarId) (code : Code .impure) : Option (Code .
 /-- The successful alternative can also be the whole continuation after case simplification. -/
 def successMatch? (d : LetDecl .impure) (k : Code .impure) : Option SuccessMatch := do
   let .fap fn _ := d.value | none
+  let k := afterResultDrops d.fvarId k
   let (k, hasCases) ← match k with
     | .cases cs => do
       guard (cs.discr == d.fvarId)
@@ -1106,6 +1116,7 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
       emitReturn decl.fvarId
     else if let some m := (optionMatch? decl k).filter ((← read).nullableFns.contains ·.fn) then
       emitLetDecl decl (suffix := "___nullable")
+      emitResultDrops k
       emit "if ("; emit decl.binderName; emitLn " != NULL)"
       withEmitBlock do
         emit "lean_object* "; emit m.field.binderName; emit " = "; emit decl.binderName; emitLn ";"
@@ -1118,16 +1129,18 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
         emitCode m.failure
     else if let some m := (successMatch? decl k).filter ((← read).successFns.contains ·.fn) then
       emitLetDecl decl (suffix := "___success")
+      emitResultDrops k
       if m.hasCases then emit "lean_object* "
       emit m.field.binderName; emit " = "; emit decl.binderName; emitLn ";"
       if m.hasCases then emitCode m.rest else emitBasicBlock m.rest
     else if let some m := (successMatch? decl k).filter ((← read).stepFns.contains ·.fn) then
-      if let .cases cs := k then
+      if let .cases cs := afterResultDrops decl.fvarId k then
         if let some failure := cs.alts.find? (fun
             | .ctorAlt info _ => info.name == ``EST.Out.error
             | .default _ => true) then
           let opt := (optionArms? m.fn m.field m.rest).filter ((← read).optionSteps.contains ·.fn)
           emitLetDecl decl (suffix := if opt.isSome then "___optstep" else "___step")
+          emitResultDrops k
           emit decl.binderName; emit " = "; emit decl.binderName; emitLn "step.error;"
           emit "if ("; emit decl.binderName; emitLn " == NULL)"
           withEmitBlock do
@@ -1213,6 +1226,12 @@ where
       let decFn := if check then "lean_dec" else "lean_dec_ref"
       emitCApp1 decFn fvarId
     emitLn ";"
+
+  emitResultDrops (k : Code .impure) : EmitM Unit := do
+    let mut rest := k
+    while let .dec x n check persistent objs? tail := rest do
+      unless persistent do emitDec x n check objs?
+      rest := tail
 
   emitDel (fvarId : FVarId) : EmitM Unit := do
     emitCApp1 "lean_del_object" fvarId

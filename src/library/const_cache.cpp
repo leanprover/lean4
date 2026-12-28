@@ -60,8 +60,10 @@ struct entry {
     lean_object * m_key;
     // the cached `Option` result object
     lean_object * m_val;
-    // next entry inserted into the same cache, for freeing
-    entry * m_next;
+    union {
+        entry * m_next;       // owned cache: list for destruction
+        lean_object * m_info; // global cache: persistent first projection or null
+    };
 };
 
 constexpr size_t global_initial_num_slots = 1 << 18;
@@ -200,8 +202,12 @@ static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache &
             break;
         }
         if (e->m_root == root && lean_name_eq(e->m_key, n)) {
-            if (info_only)
+            if constexpr (info_only) {
+                if constexpr (!owned) {
+                    if (e->m_info) return e->m_info;
+                }
                 return info_of(e->m_val);
+            }
             if (idx_only)
                 return mod_idx_of(e->m_val);
             // the value is pinned by the entry and multi-threaded
@@ -246,7 +252,12 @@ static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t em
     else
         lean_mark_mt(n);
     lean_inc(n);
-    entry * ne = new entry{h, root, n, r, nullptr};
+    entry * ne = new entry{h, root, n, r, {nullptr}};
+    if constexpr (!owned) {
+        // Misses are scalar. A frozen or counted object still uses the ordinary RC path.
+        lean_object * info = lean_is_scalar(r) ? r : lean_ctor_get(lean_ctor_get(r, 0), 0);
+        ne->m_info = lean_is_scalar(info) || lean_is_persistent(info) ? info : nullptr;
+    }
     entry * expected = nullptr;
     if (!t->m_slots[empty].compare_exchange_strong(expected, ne)) {
         // lost an insertion race; drop the new entry rather than probing on

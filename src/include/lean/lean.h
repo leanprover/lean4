@@ -2191,17 +2191,21 @@ static inline lean_obj_res lean_uint64_to_nat(uint64_t n) {
 }
 
 static inline lean_obj_res lean_nat_succ(b_lean_obj_arg a) {
-    if (LEAN_LIKELY(lean_is_scalar(a)))
-        return lean_usize_to_nat(lean_unbox(a) + 1);
-    else
-        return lean_nat_big_succ(a);
+    if (LEAN_LIKELY(lean_is_scalar(a))) {
+        if (LEAN_LIKELY((size_t)a != SIZE_MAX)) return (lean_object *)((size_t)a + 2);
+        return lean_big_usize_to_nat(LEAN_MAX_SMALL_NAT + 1);
+    }
+    return lean_nat_big_succ(a);
 }
 
 static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_add(b_lean_obj_arg a1, b_lean_obj_arg a2) {
-    if (LEAN_LIKELY(lean_is_scalar(a1) && lean_is_scalar(a2)))
-        return lean_usize_to_nat(lean_unbox(a1) + lean_unbox(a2));
-    else
-        return lean_nat_big_add(a1, a2);
+    if (LEAN_LIKELY(lean_is_scalar(a1) && lean_is_scalar(a2))) {
+        // (2*x + 1) + 2*y is already tagged. A carry means x+y needs a heap object.
+        size_t sum = (size_t)a1 + ((size_t)a2 & ~(size_t)1);
+        if (LEAN_LIKELY(sum >= (size_t)a1)) return (lean_object *)sum;
+        return lean_big_usize_to_nat(lean_unbox(a1) + lean_unbox(a2));
+    }
+    return lean_nat_big_add(a1, a2);
 }
 
 static inline LEAN_ALWAYS_INLINE lean_obj_res lean_nat_sub(b_lean_obj_arg a1, b_lean_obj_arg a2) {

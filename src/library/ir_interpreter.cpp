@@ -1315,10 +1315,10 @@ private:
         auto * pc = start;
         size_t bp = get_frame().m_arg_bp;
         check_system();
+        // Only callouts can move the stack, including finalizers triggered by decrements.
+        value * r = m_arg_stack.data() + bp;
         while (true) {
             instruction & i = *pc++;
-            // Calls may grow the stack. Reload the base before reading the next instruction.
-            value * r = m_arg_stack.data() + bp;
             auto store_bool = [&](uint8_t result) {
                 r[i.dst] = result;
                 // A comparison always has a continuation. Its next branch may test a different slot.
@@ -1347,6 +1347,7 @@ private:
             case op::dec: {
                 object * o = r[i.a].m_obj;
                 for (unsigned k = 0; k < i.b; ++k) dec(o);
+                r = m_arg_stack.data() + bp;
                 break;
             }
             case op::set:
@@ -1365,6 +1366,7 @@ private:
                 move_slots(code, i, r);
                 pc = start;
                 check_system();
+                r = m_arg_stack.data() + bp;
                 break;
             case op::branch: if (static_cast<unsigned>(r[i.a].m_num) != i.b) pc = start + i.dst; break;
             case op::tag: if (lean_obj_tag(r[i.a].m_obj) != i.b) pc = start + i.dst; break;
@@ -1375,10 +1377,15 @@ private:
             case op::expr: {
                 auto & b = *i.form;
                 auto v = eval_expr(fn_body_vdecl_expr(b), fn_body_vdecl_type(b));
-                m_arg_stack[bp + i.dst] = v;
+                r = m_arg_stack.data() + bp;
+                r[i.dst] = v;
                 break;
             }
-            case op::apply: resolve(code, i); --pc; break;
+            case op::apply:
+                resolve(code, i);
+                r = m_arg_stack.data() + bp;
+                --pc;
+                break;
             case op::invoke: {
                 auto & callee = *i.callee;
                 size_t top = m_arg_stack.size();
@@ -1389,7 +1396,8 @@ private:
                 push_frame(callee.m_decl, top);
                 value v = eval_decl_body(callee.m_decl, &callee);
                 pop_frame(v, decl_type(callee.m_decl));
-                m_arg_stack[bp + i.dst] = v;
+                r = m_arg_stack.data() + bp;
+                r[i.dst] = v;
                 break;
             }
             case op::direct_pair: {
@@ -1398,13 +1406,15 @@ private:
                 push_frame(callee.m_decl, m_arg_stack.size());
                 auto v = invoke_pair(callee.m_native.m_direct, t, r[i.a].m_obj, r[i.b].m_obj);
                 pop_frame(v, t);
-                m_arg_stack[bp + i.dst] = v;
+                r = m_arg_stack.data() + bp;
+                r[i.dst] = v;
                 break;
             }
             case op::call: {
                 auto & e = fn_body_vdecl_expr(*i.form);
                 auto v = call_symbol(*i.callee, expr_fap_fun(e), expr_fap_args(e));
-                m_arg_stack[bp + i.dst] = v;
+                r = m_arg_stack.data() + bp;
+                r[i.dst] = v;
                 break;
             }
             case op::owned_literal: inc(i.literal.m_obj); r[i.dst] = i.literal; break;
@@ -1417,6 +1427,7 @@ private:
                 std::copy_n(m_tail_args.data(), i.b, r);
                 pc = start;
                 check_system();
+                r = m_arg_stack.data() + bp;
                 break;
             }
             case op::string_eq: store_bool(lean_string_dec_eq(r[i.a].m_obj, r[i.b].m_obj)); break;
@@ -1431,7 +1442,8 @@ private:
             case op::array_uset: {
                 auto * args = code.operands.data() + i.a;
                 auto v = lean_array_uset(r[args[1]].m_obj, r[args[2]].m_num, r[args[3]].m_obj);
-                m_arg_stack[bp + i.dst] = v;
+                r = m_arg_stack.data() + bp;
+                r[i.dst] = v;
                 break;
             }
             case op::string_memcmp: {

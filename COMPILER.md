@@ -1447,3 +1447,26 @@ An earlier version changed the generated arity of a parser helper, and eight mod
 ### Combined stage 1 checks · `27c8fa4f54`
 
 Two compiler trace expectations needed updates. The shared reset path uses pointer-only decrements and boxed selectors return their owned arguments directly. After checking the traces, both groups of 772 and 456 tests passed. Their coverage overlaps.
+
+### Cross-module regression and fix · `5475029e75`
+
+The first fresh Mathlib build at `a8f70e77c6` failed in 12 modules. I excluded its partial instruction count. The interpreter reported missing private `_boxed` declarations. A reference to a boxed function inherits meta visibility from its base declaration. Before the selector change, a call in the wrapper's body kept this dependency visible to meta inference. An identity wrapper no longer makes that call. The generated C still had both definitions, but the exported IR lacked the wrapper.
+
+I reproduced this with a module exporting an array of selectors and a second module that imports it and calls them in `run_meta`. The compiler now includes the base declaration when it traverses the meta dependencies of a boxed function. The reproducer and 85 tests passed, including the module package and verification. The small replays used previously built imports and missed this problem. A clean downstream build is essential for changes to exported IR.
+
+The ordinary rebuild uses the fix in both stages. The profile-instrumented training compiler was already built at `a8f70e77c6`. For the tuned experiment I applied the meta fix and the trace updates to the stage 2 sources before building them. I will compare its outputs with the ordinary rebuild.
+
+### Array modification in loops · `6b2b104004`
+
+The C emitter can use the original array directly for `Array.ensureExclusive` when it has proved uniqueness. In particular, `Array.modify` on an array carried round a tail-recursive loop can check on entry, and omit subsequent checks if all back edges supply exclusive arrays. Saving a snapshot in an accumulator prevents the optimization.
+
+On the ordinary stage 2 control at `25999eb89c`, the two 96-module counts fell from 457,781,752,208 and 457,689,601,018 to 457,464,188,248 and 457,384,460,599. The larger sample fell from 1,669,513,616,725 to **1,667,545,053,377** (−0.118%). One C file changed in the small sample and three in the larger one. All IDE files matched. All 96 focused tests passed at each stage.
+
+### Constant expression metadata · `c5f3401dc8`
+
+While hashing a constant's universe levels, combine the cached flag bits with a bitwise OR. This avoids two extra searches for parameters and metavariables. The logical definition still uses the list hash and both searches. With the parser collector change fixed on both sides, the 96-module counts fell from 454,168,225,869 and 453,959,969,656 to 454,047,315,632 and 453,861,283,952. The larger sample fell from 1,655,558,869,838 to 1,654,682,414,779 (−0.053%). All C and IDE files matched and 197 tests passed.
+
+### Other experiments on the ordinary compiler
+
+* Inlining a callback on module entries saved 502,710,880 instructions on 384 modules, but the resulting C retained the array when the checked access and its panic fallback met. Splitting the fallback out of line let the success branch borrow the array. However, it allocated a closure before the bounds check. All 125 tests passed and the counts rose to 458,607,829,173 and 458,547,173,712 from 457,596,589,078 and 457,624,921,224. I excluded both versions and am testing a general change to move closure allocation into the branch that uses it.
+* Updating existing parser categories in the persistent hash map took 1,663,938,641,698 instructions against 1,663,872,589,354. Taking the registry through a mutable reference update as well took 1,664,352,577,895. All 158 and 159 tests passed respectively. The larger replays matched on C and IDE outputs. I excluded both changes.

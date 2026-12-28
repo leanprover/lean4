@@ -1632,3 +1632,40 @@ The full tuned suite passed 5,514 of 5,515 tests with verification enabled. The 
 
 * Carrying array uniqueness to a join parameter when every jump supplies a unique array gave 63 additional exclusive pushes in 21 Lean C files and no additional exclusive sets. On 96 modules the counts went from 420,069,187,288 and 419,946,299,507 to 419,989,512,445 and 419,904,882,912. On 384, 1,528,480,715,791 became 1,528,299,489,164 (−0.012%). All 36 tests passed at both stages and all sampled outputs matched. This gain was too small to justify the analysis.
 * Borrowing the inputs to free-variable collection took 424,223,196,316 and 423,979,579,849 compared with 424,080,427,325 and 424,044,016,712. Combining lookup and insertion took 424,457,517,423 and 424,399,351,156. Both trials passed all 84 tests. Neither reduced instructions consistently.
+
+### Train on more theorem proofs in Init and Std · `b0f96213a1`
+
+I added 12 files that exercise proof elaboration. All training inputs came from the Lean source tree. I kept the original profile for the 25 files and collected a separate profile in a fresh directory for the additional files, with the same instrumented stage 2 and the same Lean flags. The merge weights each of the additional profiles three times. After merging, remap paths as in the earlier recipe and use the same ThinLTO import limit of 1,000 with 12 link jobs.
+
+```bash
+proofs=$(mktemp -d)
+(
+  cd "$instrumented/src"
+  export LEAN_SYSROOT="$instrumented/build/release/stage1"
+  export LEAN_PATH="$LEAN_SYSROOT/lib/lean" LEAN_NUM_THREADS=4
+  export LLVM_PROFILE_FILE="$proofs/%m.profraw"
+  "$LEAN_SYSROOT/bin/lean" --version
+  for x in Init/Data/BitVec/Lemmas Init/Data/Int/DivMod/Lemmas Init/Data/Vector/Lemmas \
+    Init/Data/Rat/Lemmas Init/Data/UInt/Lemmas Init/Data/Range/Polymorphic/IntLemmas \
+    Init/Data/Option/Lemmas Std/Data/ExtDHashMap/Lemmas Std/Data/DTreeMap/Internal/Lemmas \
+    Std/Data/DTreeMap/Raw/Lemmas Std/Data/HashMap/Lemmas Std/Data/TreeSet/Lemmas
+  do
+    mkdir -p "$proofs/$(dirname "$x")"
+    "$LEAN_SYSROOT/bin/lean" "$x.lean" --setup "$LEAN_SYSROOT/lib/temp/$x.setup.json" \
+      -o "$proofs/$x.olean" -i "$proofs/$x.ilean" -c "$proofs/$x.c"
+  done
+  llvm-profdata merge -output="$proofs/proofs.profdata" "$proofs"/*.profraw
+  llvm-profdata merge -output="$proofs/train.profdata" --weighted-input="3,$proofs/proofs.profdata" \
+    "$profile/train.profdata"
+)
+profile=$proofs
+```
+
+| Training set | 96 modules | Repeat | 384 modules | Mathlib from scratch |
+| --- | ---: | ---: | ---: | ---: |
+| 25 files | 357,998,810,186 | 358,064,011,811 | 1,309,800,691,358 | 31,085,238,198,252 |
+| 25 plus 12 proofs | 357,214,315,646 | 357,051,205,943 | 1,306,267,266,457 | **31,004,163,140,937** |
+
+The larger training set saved 81,075,057,315 user instructions (0.261%). Including kernel execution, the fresh build took 41,501,985,101,279 instructions. Lake completed 18,477 jobs and built all 8,797 modules and 430 dependencies once with the intended compiler. There were no build warnings or errors. All sampled IDE and C outputs matched. All 8,797 C, IDE, IR and signature hashes matched the ordinary build. LLVM remapped 49,851 profile entries and discarded stale counts for five executable entry points when linking Lean.
+
+The complete stage 2 suite passed all 5,515 tests with verification enabled. The test tree included the expected bound-variable counts from `6e323c4868`.

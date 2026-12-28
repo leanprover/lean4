@@ -1246,10 +1246,10 @@ where
     emitCApp3 ty.ssetOpName fvarId (offsetExpression i offset) y
     emitLn ";"
 
-  isIf (cs : Cases .impure) : EmitM (Option (Nat × Code .impure × Code .impure)) := do
+  isIf (cs : Cases .impure) : EmitM (Option (CtorInfo × Code .impure × Code .impure)) := do
     if h : cs.alts.size = 2 then
       match cs.alts[0] with
-      | .ctorAlt info k => return some (info.cidx, k, cs.alts[1].getCode)
+      | .ctorAlt info k => return some (info, k, cs.alts[1].getCode)
       | _ => return none
     else
       return none
@@ -1307,8 +1307,14 @@ where
       else
         emit "switch("; emitCApp1 "lean_unbox" cs.discr; emitLn ")"
         emitSwitchCases scalarAlts
-    else if let some (tag, t, e) ← isIf cs then
-      emit "if ("; emitTag cs.discr; emit " == "; emit tag; emitLn ")";
+    else if let some (info, t, e) ← isIf cs then
+      emit "if ("
+      if info.isScalar && !isRuntimeBuiltinType cs.typeName && (← getType cs.discr) == ImpureType.tobject then
+        -- Only this immediate can match. No heap constructor needs a tag load.
+        emit cs.discr; emit " == "; emitCApp1 "lean_box" info.cidx
+      else
+        emitTag cs.discr; emit " == "; emit info.cidx
+      emitLn ")"
       emitCode t
       emitLn "else"
       emitCode e

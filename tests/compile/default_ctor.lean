@@ -19,6 +19,17 @@ inductive Payload where
   | some n => n
   | _ => 5
 
+inductive Mixed where
+  | zero
+  | one (n : Nat)
+  | two
+  | three (a b : Nat)
+
+@[noinline] def isTwo (x : Mixed) : Bool :=
+  match x with
+  | .two => true
+  | _ => false
+
 public def main : IO Unit := do
   let n := 2^150
   let x := Payload.data #[n]
@@ -27,3 +38,5 @@ public def main : IO Unit := do
     throw <| IO.userError "invalid payload"
   unless takeData (replace x) == #[] && takeData (replace .empty) == #[17] do
     throw <| IO.userError "invalid wildcard"
+  unless isTwo .two && !isTwo .zero && !isTwo (.one n) && !isTwo (.three n n) do
+    throw <| IO.userError "incorrect scalar match"

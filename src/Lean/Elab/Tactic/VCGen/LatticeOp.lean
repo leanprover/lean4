@@ -78,12 +78,12 @@ public def LatticeOp.exists : LatticeOp :=
     applies? := fun rhs => match rhs.getAppFn with
       | .const _ [u] => u.isZero
       | _ => false }
-/-- The entailment `x ⊑ y` as a proposition: closes with the `⊤`-fixed `top_le_rel`. -/
+/-- The entailment `x ⊑ y` as a proposition: closes with `le_rel_of_imp`. -/
 public def LatticeOp.rel : LatticeOp :=
-  { head := ``PartialOrder.rel, terminal? := ``Lean.Order.top_le_rel }
-/-- The Hoare triple as a proposition: closes with the `⊤`-fixed `Triple.top_le`. -/
+  { head := ``PartialOrder.rel, terminal? := ``Lean.Order.le_rel_of_imp }
+/-- The Hoare triple as a proposition: closes with `Triple.le_of_imp`. -/
 public def LatticeOp.triple : LatticeOp :=
-  { head := ``Std.WP.Triple, numConst := 6, terminal? := ``Std.WP.Triple.top_le }
+  { head := ``Std.WP.Triple, numConst := 6, terminal? := ``Std.WP.Triple.le_of_imp }
 /-- The magic-wand residual `upperAdjoint f b`: framed for its excess state arguments, closes with
 `le_upperAdjoint`. -/
 public def LatticeOp.upperAdjoint : LatticeOp :=

@@ -1,8 +1,8 @@
 import Std.WP
 
 /-!
-`vcgen` continues with the inner goal of `⊤ ⊑ (pre ⊑ wp …)` and `⊤ ⊑ ⦃pre⦄ prog ⦃post⦄`. The
-`@[vcgen_rintro]` rule `RustM.holds.intro` produces both goals.
+`vcgen` continues with the inner goal of `p ⊑ (pre ⊑ wp …)` and `p ⊑ ⦃pre⦄ prog ⦃post⦄`. The
+`@[vcgen_rintro]` rule `RustM.holds.intro` produces both goals for `p = ⊤`.
 -/
 
 open Std.WP Lean.Order
@@ -42,3 +42,12 @@ def bar (x : Nat) : RustM Nat := do
 -- The rule destructures the postcondition of `foo.spec` and leaves an entailment.
 example (x : Nat) (hx : x ≤ 25) : ⦃ True ⦄ bar x ⦃ fun r => r ≤ 2 * x + 3 ⦄ := by
   vcgen [bar, foo.spec] with finish
+
+-- The inner entailment and the inner triple have the carrier `Nat → Prop`.
+example (x : Nat) : (foo.pre x).holds →
+    (fun s => s = x) ⊑ wp (get : StateT Nat RustM Nat) (fun r _ => r ≤ 50) ⊥ := by
+  vcgen with finish
+
+example (x : Nat) : (foo.pre x).holds →
+    ⦃ fun s => s = x ⦄ (get : StateT Nat RustM Nat) ⦃ fun r _ => r ≤ 50 ⦄ := by
+  vcgen with finish

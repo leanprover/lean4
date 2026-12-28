@@ -228,6 +228,11 @@ class instantiate_direct_fn {
     expr visit_nonmvar_app(expr const & e) {
         expr new_a = visit(app_arg(e));
         expr const & fn = app_fn(e);
+        if (!has_mvar(fn)) {
+            if (is_eqp(new_a, app_arg(e)))
+                return e;
+            return expr(lean_expr_mk_app(fn.to_obj_arg(), new_a.steal()));
+        }
         expr new_f = is_app(fn) ? visit_nonmvar_app(fn) : visit(fn);
         return update_app(e, std::move(new_f), std::move(new_a));
     }
@@ -246,7 +251,14 @@ class instantiate_direct_fn {
     }
 
     expr visit_app(expr const & e) {
-        expr const & f = get_app_fn(e);
+        // A prefix free of expression and level metavariables also rules out an assigned head.
+        expr const * head = &e;
+        do {
+            head = &app_fn(*head);
+            if (!has_mvar(*head))
+                return visit_nonmvar_app(e);
+        } while (is_app(*head));
+        expr const & f = *head;
         if (!is_mvar(f)) {
             return visit_nonmvar_app(e);
         }

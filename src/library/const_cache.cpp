@@ -46,8 +46,10 @@ extern "C" lean_object * lean_imported_extra_consts_find_entry_core(lean_obj_arg
 
 namespace {
 struct entry {
-    // `entry_hash(m_root, m_key)`, stored so that migration need not read the key
-    uint64_t m_hash;
+    // Migration only uses the low bits of entry_hash, up to log2(max_num_slots).
+    uint32_t m_hash;
+    // Module index plus one, zero for a miss, UINT32_MAX for the full Nat path.
+    uint32_t m_idx;
     // the `ImportedConsts` looked up in, compared by address; not pinned in an owned cache, whose
     // entries it owns. The global cache mostly serves ones that are never freed, such as those of
     // leaked environments, but also e.g. results of `modifyAt` on a freeable environment, so it
@@ -69,6 +71,7 @@ struct entry {
 constexpr size_t global_initial_num_slots = 1 << 18;
 constexpr size_t view_initial_num_slots = 1 << 16;
 constexpr size_t max_num_slots = 1 << 26;
+static_assert(max_num_slots <= UINT32_MAX);
 constexpr size_t probe_window = 8;
 
 struct table {
@@ -171,6 +174,15 @@ static inline lean_object * mod_idx_of(b_lean_obj_arg r) {
     return lean_nat_add(lean_ctor_get(lean_ctor_get(r, 0), 1), lean_box(1));
 }
 
+static uint32_t small_mod_idx_of(b_lean_obj_arg r) {
+    if (lean_is_scalar(r))
+        return 0;
+    auto * idx = lean_ctor_get(lean_ctor_get(r, 0), 1);
+    if (!lean_is_scalar(idx) || lean_unbox(idx) >= INT32_MAX)
+        return UINT32_MAX;
+    return static_cast<uint32_t>(lean_unbox(idx)) + 1;
+}
+
 template <bool owned>
 static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t empty,
         b_lean_obj_arg root, b_lean_obj_arg n, lean_object * (*core)(lean_obj_arg, lean_obj_arg));
@@ -209,7 +221,7 @@ static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache &
                 return info_of(e->m_val);
             }
             if (idx_only)
-                return mod_idx_of(e->m_val);
+                return LEAN_LIKELY(e->m_idx != UINT32_MAX) ? lean_box(e->m_idx) : mod_idx_of(e->m_val);
             // the value is pinned by the entry and multi-threaded
             lean_inc(e->m_val);
             return e->m_val;
@@ -252,7 +264,7 @@ static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t em
     else
         lean_mark_mt(n);
     lean_inc(n);
-    entry * ne = new entry{h, root, n, r, {nullptr}};
+    entry * ne = new entry{static_cast<uint32_t>(h), small_mod_idx_of(r), root, n, r, {nullptr}};
     if constexpr (!owned) {
         // Misses are scalar. A frozen or counted object still uses the ordinary RC path.
         lean_object * info = lean_is_scalar(r) ? r : lean_ctor_get(lean_ctor_get(r, 0), 0);

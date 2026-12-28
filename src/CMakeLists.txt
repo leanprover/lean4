@@ -368,12 +368,6 @@ if(NOT "${CMAKE_SYSTEM_NAME}" MATCHES "Emscripten")
     add_definitions(-DLEAN_STANDALONE)
   else()
     string(APPEND LEAN_EXTRA_LINKER_FLAGS " ${OPENSSL_LIBRARIES_STR}")
-    # macOS verifies certificates against the system trust store with the Security framework rather
-    # than against OpenSSL's default certificate paths, so link it (and its CoreFoundation dependency).
-    if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
-      string(APPEND LEAN_EXTRA_LINKER_FLAGS " -framework CoreFoundation -framework Security")
-    endif()
-
     # The Windows trust store is consulted through the CryptoAPI in crypt32.
     if(CMAKE_SYSTEM_NAME MATCHES "Windows")
       string(APPEND LEAN_EXTRA_LINKER_FLAGS " -lcrypt32")
@@ -1278,13 +1272,6 @@ install(
   PATTERN "*.md"
   PATTERN examples EXCLUDE
 )
-
-# The standalone macOS toolchain bundles `usr/lib/libobjc.A.tbd`, which the linker reaches through
-# CoreFoundation's re-export of `/usr/lib/libobjc.A.dylib` under `--sysroot ROOT`. Every user
-# executable links CoreFoundation, so the stub has to ship alongside the ones under `lib`.
-if(LEAN_STANDALONE AND EXISTS "${CMAKE_BINARY_DIR}/usr")
-  install(DIRECTORY "${CMAKE_BINARY_DIR}/usr/" DESTINATION usr)
-endif()
 
 if(STAGE GREATER 0 AND INSTALL_LICENSE)
   install(FILES "${CMAKE_SOURCE_DIR}/../LICENSE" "${CMAKE_SOURCE_DIR}/../LICENSES" DESTINATION ".")

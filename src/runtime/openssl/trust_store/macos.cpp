@@ -10,19 +10,61 @@ Author: Sofia Rodrigues
 
 #include "runtime/openssl/trust_store/internal.h"
 
-#include <AvailabilityMacros.h>
 #include <Security/Security.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <ctime>
+#include <dlfcn.h>
 #include <memory>
 #include <type_traits>
 
-namespace lean {
-
-template<typename T> using cf_ptr = std::unique_ptr<std::remove_pointer_t<T>, released_by<CFRelease>>;
-
 extern "C" void * objc_autoreleasePoolPush(void);
 extern "C" void objc_autoreleasePoolPop(void * pool);
+
+namespace lean {
+
+// Linking the frameworks would slow the start of every Lean program, so the functions used here are loaded
+// when first needed. In this namespace their names are those of pointers to them.
+#define FOR_EACH_FRAMEWORK_FUNCTION(F) \
+    F(CFArrayAppendValue) F(CFArrayCreateMutable) F(CFDataCreate) F(CFDataGetBytePtr) F(CFDataGetLength) \
+    F(CFErrorGetCode) F(CFRelease) F(CFStringCreateWithCString) \
+    F(SecCertificateCopyData) F(SecCertificateCreateWithData) F(SecPolicyCreateBasicX509) F(SecPolicyCreateSSL) \
+    F(SecTrustCopyCustomAnchorCertificates) F(SecTrustCreateWithCertificates) F(SecTrustEvaluateWithError) \
+    F(SecTrustGetCertificateAtIndex) F(SecTrustGetCertificateCount) F(SecTrustGetTrustResult) \
+    F(SecTrustSetAnchorCertificates) F(SecTrustSetNetworkFetchAllowed) \
+    F(objc_autoreleasePoolPop) F(objc_autoreleasePoolPush)
+
+// `SecTrustGetCertificateAtIndex` is deprecated for a function that macOS 11 lacks.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
+#define DECLARE(name) static decltype(&::name) name = nullptr;
+
+FOR_EACH_FRAMEWORK_FUNCTION(DECLARE)
+#undef DECLARE
+#pragma clang diagnostic pop
+static CFArrayCallBacks const * array_callbacks = nullptr;  // `kCFTypeArrayCallBacks`
+
+// Whether all of the above are loaded, which nothing below checks again.
+static bool load_frameworks() {
+    static bool const loaded = [] {
+        // Also finds the names of the libraries Security depends on.
+        void * security = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY | RTLD_LOCAL);
+        if (security == nullptr) return false;
+        auto load = [&](auto & pointer, char const * name) {
+            pointer = reinterpret_cast<std::remove_reference_t<decltype(pointer)>>(dlsym(security, name));
+            return pointer != nullptr;
+        };
+        bool ok = load(array_callbacks, "kCFTypeArrayCallBacks");
+#define LOAD(name) ok = load(name, #name) && ok;
+        FOR_EACH_FRAMEWORK_FUNCTION(LOAD)
+#undef LOAD
+        return ok;
+    }();
+    return loaded;
+}
+
+static void cf_release(CFTypeRef object) { CFRelease(object); }
+template<typename T> using cf_ptr = std::unique_ptr<std::remove_pointer_t<T>, released_by<cf_release>>;
 
 // The system autoreleases the errors it reports, which a thread without a pool keeps until it exits.
 struct autorelease_pool {
@@ -45,28 +87,14 @@ static bool append_sec_certificate(CFMutableArrayRef certs, X509 * cert) {
 }
 
 // The certificates of a trust that was evaluated, leaf first and anchor last (null on failure).
-static CFArrayRef copy_evaluated_certificates(SecTrustRef trust) {
-#if MAC_OS_X_VERSION_MIN_REQUIRED >= 120000
-    return SecTrustCopyCertificateChain(trust);
-#else
-    CFIndex n = SecTrustGetCertificateCount(trust);
-    cf_ptr<CFMutableArrayRef> certs(CFArrayCreateMutable(nullptr, n, &kCFTypeArrayCallBacks));
-    for (CFIndex i = 0; certs != nullptr && i < n; i++) {
-        SecCertificateRef cert = SecTrustGetCertificateAtIndex(trust, i);
-        if (cert == nullptr) return nullptr;
-        CFArrayAppendValue(certs.get(), cert);
-    }
-    return certs.release();
-#endif
-}
-
 static STACK_OF(X509) * evaluated_chain(SecTrustRef trust) {
-    cf_ptr<CFArrayRef> certs(copy_evaluated_certificates(trust));
     x509_stack_ptr chain(sk_X509_new_null());
-    if (certs == nullptr || chain == nullptr) return nullptr;
+    if (chain == nullptr) return nullptr;
 
-    for (CFIndex i = 0; i < CFArrayGetCount(certs.get()); i++) {
-        cf_ptr<CFDataRef> der(SecCertificateCopyData((SecCertificateRef)CFArrayGetValueAtIndex(certs.get(), i)));
+    CFIndex n = SecTrustGetCertificateCount(trust);
+    for (CFIndex i = 0; i < n; i++) {
+        SecCertificateRef cert = SecTrustGetCertificateAtIndex(trust, i);
+        cf_ptr<CFDataRef> der(cert != nullptr ? SecCertificateCopyData(cert) : nullptr);
         if (der == nullptr || !push_der(chain.get(), CFDataGetBytePtr(der.get()), CFDataGetLength(der.get())))
             return nullptr;
     }
@@ -97,7 +125,7 @@ static int validity_error(SecTrustRef trust) {
 // given, if any). One outside its validity period is still an anchor.
 static bool reaches_anchor(SecTrustRef trust, STACK_OF(X509) * chain) {
     int n = chain != nullptr ? sk_X509_num(chain) : 0;
-    cf_ptr<CFMutableArrayRef> root(CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
+    cf_ptr<CFMutableArrayRef> root(CFArrayCreateMutable(nullptr, 0, array_callbacks));
     cf_ptr<SecPolicyRef> basic(SecPolicyCreateBasicX509());
     if (n == 0 || root == nullptr || basic == nullptr || !append_sec_certificate(root.get(), sk_X509_value(chain, n - 1))) {
         return false;
@@ -162,7 +190,7 @@ static SecPolicyRef copy_ssl_policy(X509_VERIFY_PARAM * param) {
 
 // A trust for `candidates` (leaf first) under Apple's TLS policy, to be evaluated (null on failure).
 static SecTrustRef copy_trust(STACK_OF(X509) * candidates, X509_VERIFY_PARAM * param) {
-    cf_ptr<CFMutableArrayRef> certs(CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
+    cf_ptr<CFMutableArrayRef> certs(CFArrayCreateMutable(nullptr, 0, array_callbacks));
     if (certs == nullptr) return nullptr;
     for (int i = 0; i < sk_X509_num(candidates); i++) {
         // The system parses fewer certificates than OpenSSL. One it cannot take is left out, as it may
@@ -204,6 +232,7 @@ static STACK_OF(X509) * evaluate(SecTrustRef trust, int store_error, int * error
 // system knows to be revoked. Apple asks most certificates for proofs of certificate transparency, and is
 // given only those embedded in the certificate.
 STACK_OF(X509) * platform_chain(X509_STORE_CTX * ctx, STACK_OF(X509) * candidates, int store_error, int * error) {
+    if (!load_frameworks()) return nullptr;
     autorelease_pool pool;
     cf_ptr<SecTrustRef> trust(copy_trust(candidates, X509_STORE_CTX_get0_param(ctx)));
     return trust != nullptr ? evaluate(trust.get(), store_error, error) : nullptr;

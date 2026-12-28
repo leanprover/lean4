@@ -968,7 +968,7 @@ TEST(certificates_the_platform_cannot_parse_are_left_out) {
     BN_free(serial);
     X509_sign(odd.get(), key.get(), EVP_sha256());
 
-    cf_ptr<CFMutableArrayRef> certs(CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
+    cf_ptr<CFMutableArrayRef> certs(::CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
     CHECK(!append_sec_certificate(certs.get(), odd.get()), "the system parses the certificate (the case is not exercised)");
 
     ctx_ptr server = server_ctx(p.leaf.get(), p.leaf_key.get(), {odd.get()});
@@ -1027,9 +1027,9 @@ static evaluation evaluate_anchored(X509 * leaf, X509 * anchor, char const * hos
     if (host != nullptr) X509_VERIFY_PARAM_set1_host(param.get(), host, 0);
     else X509_VERIFY_PARAM_set1_ip_asc(param.get(), "127.0.0.1");
     cf_ptr<SecTrustRef> trust(copy_trust(candidates.get(), param.get()));
-    cf_ptr<CFMutableArrayRef> anchors(CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
+    cf_ptr<CFMutableArrayRef> anchors(::CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
     bool anchored = trust != nullptr && append_sec_certificate(anchors.get(), anchor) &&
-                    SecTrustSetAnchorCertificates(trust.get(), anchors.get()) == errSecSuccess;
+                    ::SecTrustSetAnchorCertificates(trust.get(), anchors.get()) == errSecSuccess;
     CHECK(anchored, "could not prepare the evaluation");
     if (!anchored) return {nullptr, X509_V_OK};
 
@@ -3036,6 +3036,10 @@ TEST(allocation_failures_fail_closed) {
 int main(int argc, char ** argv) {
     // Before OpenSSL allocates anything, or it keeps its own allocators.
     g_can_fail = CRYPTO_set_mem_functions(failing_malloc, failing_realloc, plain_free) == 1;
+#if defined(__APPLE__)
+    // Some tests call past `platform_chain`, which loads them.
+    CHECK(load_frameworks(), "the frameworks could not be loaded");
+#endif
     bool ran = false;
     for (test_case const & t : tests()) {
         if (argc > 1 && std::strcmp(argv[1], t.name) != 0) continue;

@@ -54,6 +54,7 @@ if(OPENSSL_INCLUDE_DIR)
     string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_STANDALONE")
   endif()
   if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    # For the tests' own calls: the runtime loads the frameworks when it first needs them.
     string(APPEND OPENSSL_TEST_FLAGS " -framework CoreFoundation -framework Security")
   elseif(CMAKE_SYSTEM_NAME MATCHES "Windows")
     string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_WINDOWS -lcrypt32 -lws2_32")

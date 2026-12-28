@@ -608,7 +608,7 @@ class interpreter {
     };
     struct symbol_cache_entry;
 #define LEAN_FOR_EACH_IR_OP(F) \
-    F(expr) F(proj) F(proj_inc) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
+    F(expr) F(proj) F(proj_inc) F(ctor_scalar) F(ctor_0_1) F(ctor_1_1) F(ctor_0_2) F(ctor_1_2) F(set) F(set_tag) F(uset) F(sset) F(inc) F(inc_one) \
     F(dec) F(dec_one) F(del) F(jump) F(jump_args) F(jump_one) F(tail_moves) F(branch) F(tag) F(ret) F(ret_unit) F(apply) F(call) \
     F(direct_unary) F(direct_pair) F(invoke) F(constant) F(owned_literal) F(shared) F(box_small) F(tail) F(unreachable) \
     F(nat_mul) F(usize_of_nat) F(usize_to_nat) F(usize_land) F(array_uset) F(string_memcmp) F(usize_add) \
@@ -1065,7 +1065,18 @@ private:
                         auto & info = expr_ctor_info(e);
                         auto & args = expr_ctor_args(e);
                         auto tag = ctor_info_tag(info).get_small_value();
-                        if (tag < 2 && (args.size() == 1 || args.size() == 2) &&
+                        if (args.size() == 0 && !ctor_info_size(info).get_small_value()) {
+                            size_t bytes = ctor_info_usize(info).get_small_value() * sizeof(void *) +
+                                           ctor_info_ssize(info).get_small_value();
+                            if (!bytes) {
+                                ins.literal = value(box(tag));
+                                ins.kind = op::constant;
+                            } else if (tag <= LeanMaxCtorTag && bytes <= LEAN_MAX_CTOR_SCALARS_SIZE) {
+                                ins.a = tag;
+                                ins.b = bytes;
+                                ins.kind = op::ctor_scalar;
+                            }
+                        } else if (tag < 2 && (args.size() == 1 || args.size() == 2) &&
                             args.size() == ctor_info_size(info).get_small_value() &&
                             !ctor_info_usize(info).get_small_value() && !ctor_info_ssize(info).get_small_value()) {
                             ins.a = arg_reg(args[0]);
@@ -1420,6 +1431,7 @@ private:
                     ++pc;
                 }
                 continue;
+            LEAN_IR_CASE(ctor_scalar) r[i.dst] = alloc_cnstr(i.a, 0, i.b); continue;
             LEAN_IR_CASE(ctor_0_1) r[i.dst] = lean_mk_ctor_0_1_0(r[i.a].m_obj); continue;
             LEAN_IR_CASE(ctor_1_1) r[i.dst] = lean_mk_ctor_1_1_0(r[i.a].m_obj); continue;
             LEAN_IR_CASE(ctor_0_2) r[i.dst] = lean_mk_ctor_0_2_0(r[i.a].m_obj, r[i.b].m_obj); continue;

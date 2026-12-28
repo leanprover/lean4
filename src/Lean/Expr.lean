@@ -192,6 +192,23 @@ opaque Expr.mkData (h : UInt32) (looseBVarRange : Nat := 0) (approxDepth : UInt3
 @[extern "lean_expr_mk_app_data"]
 opaque Expr.mkAppData (fData : Data) (aData : Data) : Data
 
+private def Expr.mkConstDataImpl (n : @& Name) (us : @& List Level) : Expr.Data :=
+  go us 7 0
+where
+  -- Accumulate the two cached flags in parallel with the list hash.
+  go (us : List Level) (h : UInt64) (flags : UInt64) : Expr.Data :=
+    match us with
+    | [] =>
+      let flags : Level.Data := flags
+      Expr.mkData (mixHash 5 <| mixHash (hash n) h).toUInt32 0 0 false false flags.hasMVar flags.hasParam
+    | u :: us => go us (mixHash h (hash u)) (UInt64.lor flags u.data)
+
+/-- Compute the hash and flags of a constant in one traversal of its universe levels. -/
+@[implemented_by Expr.mkConstDataImpl, expose]
+def Expr.mkConstData (n : @& Name) (us : @& List Level) : Expr.Data :=
+  Expr.mkData (mixHash 5 <| mixHash (hash n) (hash us)).toUInt32 0 0 false false
+    (us.any Level.hasMVar) (us.any Level.hasParam)
+
 @[inline] def Expr.mkDataForBinder (h : UInt32) (looseBVarRange : Nat) (approxDepth : UInt32) (hasFVar hasExprMVar hasLevelMVar hasLevelParam : Bool) : Expr.Data :=
   Expr.mkData h looseBVarRange approxDepth hasFVar hasExprMVar hasLevelMVar hasLevelParam
 
@@ -487,7 +504,7 @@ inductive Expr where
 with
   @[computed_field, extern "lean_expr_data"]
   data : @& Expr → Data
-    | .const n lvls => mkData (mixHash 5 <| mixHash (hash n) (hash lvls)).toUInt32 0 0 false false (lvls.any Level.hasMVar) (lvls.any Level.hasParam)
+    | .const n lvls => mkConstData n lvls
     | .bvar idx => mkData (mixHash 7 <| hash idx).toUInt32 (idx+1)
     | .sort lvl => mkData (mixHash 11 <| hash lvl).toUInt32 0 0 false false lvl.hasMVar lvl.hasParam
     | .fvar fvarId => mkData (mixHash 13 <| hash fvarId).toUInt32 0 0 true

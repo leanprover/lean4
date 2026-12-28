@@ -224,6 +224,42 @@ where
       return code.updateAlts! alts
     | _ => none
 
+/--
+An array field can be borrowed from the parent for a bounds test. Move the
+ownership transfer to the branches and cancel it where the field is dropped.
+Only cross a literal, the size read and the comparison, which cannot retain an alias.
+-/
+def borrowSizeGuard? (d : LetDecl .impure) (k : Code .impure) : Option (Code .impure) := do
+  let .oproj _ parent := d.value | none
+  let .inc field 1 check false drop := k | none
+  let .dec x 1 _ false _ rest := drop | none
+  guard (parent == x && field == d.fvarId)
+  if let .let { value := .lit .., .. } tail := rest then
+    return rest.updateCont! (← sink field check drop tail)
+  sink field check drop rest
+where
+  sink (field : FVarId) (check : Bool) (drop code : Code .impure) : Option (Code .impure) := do
+    let .let sz cmp := code | none
+    let .fap ``Array.size #[_, .fvar a] := sz.value | none
+    guard (a == field)
+    let .let lt branches := cmp | none
+    let .fap ``Nat.decLt #[_, .fvar n] := lt.value | none
+    guard (n == sz.fvarId)
+    let .cases cs := branches | none
+    guard (cs.discr == lt.fvarId && cs.alts.size == 2)
+    let mut alts := #[]
+    let mut changed := false
+    for alt in cs.alts do
+      let k := alt.getCode
+      if let .dec y 1 _ false _ tail := k then
+        if y == field then
+          changed := true
+          alts := alts.push (alt.updateCode (drop.updateCont! tail))
+          continue
+      alts := alts.push (alt.updateCode (.inc field 1 check false (drop.updateCont! k)))
+    guard changed
+    return code.updateCont! (cmp.updateCont! (branches.updateAlts! alts))
+
 /-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
   go code |>.run' {}
@@ -252,6 +288,7 @@ where
     | .let decl k =>
       let k := (borrowProjectionChain? decl k).getD k
       let k ← go k
+      let k := (borrowSizeGuard? decl k).getD k
       /- Coalescing the continuation can remove intervening RC instructions and expose a
          matching write. The replacement reuses the already processed tail of `k`. -/
       if let some exchange := coalesceArrayExchange? decl k then

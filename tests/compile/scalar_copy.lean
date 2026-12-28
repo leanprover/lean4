@@ -19,6 +19,9 @@ structure Mix where
 @[noinline] def replaceShort (x : @& Mix) (z : UInt16) : Mix := { x with z }
 @[noinline] def pick (x y : @& Mix) : Mix := { x with flag := y.flag, a := x.c, b := y.b }
 
+@[noinline] def replaceNested (x : @& Option (Array Nat × Mix)) : Option Mix :=
+  x.map fun p => { p.2 with data := p.1 }
+
 public def main : IO Unit := do
   for i in [:1024] do
     let a := i.toUInt8
@@ -26,6 +29,8 @@ public def main : IO Unit := do
       i.toUInt32 * 70001, i.toUInt16, a, a+1, a+2⟩
     let y : Mix := ⟨#[], 27, !x.flag, 0, 0, 0, 0, 17, 18⟩
     let w := replaceArray x #[i, i+1]
+    unless replaceNested (some (#[i,i+1], x)) == some w && replaceNested none == none do
+      throw <| IO.userError "nested copy changed scalar data"
     let z := replaceShort x 65535
     let p := pick x y
     unless w.data == #[i,i+1] && { w with data := x.data } == x &&

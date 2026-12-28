@@ -1158,7 +1158,10 @@ def scalarCopy? (dest : FVarId) (i off : Nat) (code : Code .impure) :
     EmitM (Option (FVarId × Nat × Code .impure)) := do
   let .sset _ _ _ y _ (.sset _ _ _ _ _ (.sset ..)) := code | return none
   let some (.sproj _ _ src) ← findLetValue? (pu := .impure) y | return none
-  unless (← getCurrParams).any (fun p => p.borrow && p.fvarId == src) do return none
+  let mut root := src
+  while let some (.oproj _ parent) ← findLetValue? (pu := .impure) root do
+    root := parent
+  unless (← getCurrParams).any (fun p => p.borrow && p.fvarId == root) do return none
   let some (.ctor ..) ← findLetValue? (pu := .impure) dest | return none
   let mut rest := code
   let mut pos := off

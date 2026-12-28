@@ -167,6 +167,13 @@ using replace_cache = replace_cache_core<true>;
 // (e.g. beta reduction after instantiating metavariables) must use the owning cache.
 using borrowed_replace_cache = replace_cache_core<false>;
 
+// All constructors of Expr have payloads. This applies to live traversal inputs
+// and cache hits, but not to moved-from object_ref values.
+inline expr retain_expr(b_obj_arg e) {
+    lean_inc_ref(e);
+    return expr(e);
+}
+
 /* The default `skip` of `replace_tpl`: no subterm is skipped. */
 struct replace_skip_none {
     bool operator()(expr const &, unsigned) const { return false; }
@@ -210,7 +217,7 @@ class replace_rec_fn {
 
     LEAN_ALWAYS_INLINE expr apply(expr const & e, unsigned offset) {
         if (expr const * r = reuse(e, m_skip(e, offset)))
-            return *r;
+            return retain_expr(r->raw());
         return expr(apply_core(e, offset));
     }
 
@@ -218,7 +225,7 @@ class replace_rec_fn {
         bool shared = false;
         if (m_use_cache && !is_likely_unshared(e)) {
             if (lean_object * r = m_cache.find(e.raw(), offset)) {
-                lean_inc(r);
+                lean_inc_ref(r);
                 return r;
             }
             shared = true;
@@ -234,7 +241,7 @@ class replace_rec_fn {
             case expr_kind::Const: case expr_kind::Sort:
             case expr_kind::BVar:  case expr_kind::Lit:
             case expr_kind::MVar:  case expr_kind::FVar:
-                return save_result(e, offset, e, shared);
+                return save_result(e, offset, retain_expr(e.raw()), shared);
             case expr_kind::MData:
                 return save_result(e, offset, update_mdata(e, apply(mdata_expr(e), offset)), shared);
             case expr_kind::Proj:
@@ -267,7 +274,7 @@ public:
     expr operator()(expr const & e) && {
         // The root can only occur once in its own traversal.
         if (expr const * r = reuse(e, m_skip(e, 0)))
-            return *r;
+            return retain_expr(r->raw());
         return expr(visit(e, 0, false));
     }
 };

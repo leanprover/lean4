@@ -4131,6 +4131,22 @@ static inline uint64_t lean_expr_data(lean_obj_arg expr) {
     return lean_ctor_get_uint64(expr, lean_ctor_num_objs(expr)*sizeof(void*));
 }
 
+/* Pointer identity and the low 32 bits of the cached expression data suffice for
+   the fast cases of both unbudgeted comparisons. */
+LEAN_EXPORT uint8_t lean_expr_eqv_cold(b_lean_obj_arg a, b_lean_obj_arg b);
+static inline uint8_t lean_expr_eqv_inline(b_lean_obj_arg a, b_lean_obj_arg b) {
+    if (a == b) return 1;
+    if ((uint32_t)lean_expr_data(a) != (uint32_t)lean_expr_data(b)) return 0;
+    return lean_expr_eqv_cold(a, b);
+}
+
+LEAN_EXPORT uint8_t lean_expr_equal_cold(b_lean_obj_arg a, b_lean_obj_arg b);
+static inline uint8_t lean_expr_equal_inline(b_lean_obj_arg a, b_lean_obj_arg b) {
+    if (a == b) return 1;
+    if ((uint32_t)lean_expr_data(a) != (uint32_t)lean_expr_data(b)) return 0;
+    return lean_expr_equal_cold(a, b);
+}
+
 /* Ends the `-Wconversion` exemption from the top of this file. This must precede the pragma below, which would be undone by a later `pop`. */
 #ifdef __clang__
 #pragma clang diagnostic pop

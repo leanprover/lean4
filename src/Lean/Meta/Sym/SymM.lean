@@ -9,6 +9,7 @@ public import Lean.Meta.Sym.AlphaShareCommon
 public import Lean.Meta.CongrTheorems
 public import Lean.Meta.Transform
 import Lean.Meta.WHNF
+import Lean.ProjFns
 import Lean.Meta.AppBuilder
 public section
 namespace Lean.Meta.Sym
@@ -239,6 +240,15 @@ Performs a single step.
 -/
 def unfoldReducibleStep (e : Expr) : MetaM TransformStep := do
   let .const declName _ := e.getAppFn | return .continue
+  if let some info ← getProjectionFnInfo? declName then
+    -- Unfolding `inst := { f := g }` in `inst.f n` exposes the constructor, so contract to `g n`.
+    if info.fromClass then return .continue
+    let some s := e.getAppArgs[info.numParams]? | return .continue
+    let .const structName _ := s.getAppFn | return .continue
+    unless isUnfoldReducibleCandidate (← getEnv) structName do return .continue
+    let some e' ← unfoldDefinition? e | return .continue
+    let some f ← withReducible <| reduceProj? e'.getAppFn | return .continue
+    return .visit (f.betaRev e'.getAppRevArgs)
   unless isUnfoldReducibleCandidate (← getEnv) declName do return .continue
   let some v ← unfoldDefinition? e | return .continue
   return .visit v

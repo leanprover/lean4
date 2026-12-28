@@ -79,7 +79,7 @@ builtin_initialize reducibilityExtraExt : SimpleScopedEnvExtension (Name × Redu
     finalizeImport := fun d => d.switch
   }
 
-def getReducibilityStatusCore (env : Environment) (declName : Name) : ReducibilityStatus :=
+def getReducibilityStatusCore (env : Environment) (declName : @& Name) : ReducibilityStatus :=
   let m := reducibilityExtraExt.getState env
   if let some status := m.find? declName then
     status

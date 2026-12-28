@@ -20,6 +20,7 @@ This result uses the self-hosted stage 2 compiler with LLVM profile feedback, pa
 | Combined compiler, ordinary release `79da8cfcb9` | 42,475,294,986,279 | 51,994,881,711,945 |
 | Combined compiler, ordinary release `8ea4144d29` | 41,732,830,509,323 | 51,440,009,506,540 |
 | Combined compiler, ordinary release `11151cc92e` | 41,376,409,065,431 | 52,156,382,125,691 |
+| Combined compiler, ordinary release `05d5ad3e1a` | 40,863,353,757,855 | 49,857,276,229,812 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -801,3 +802,35 @@ When a child changes, `map_reuse` retains the unchanged suffix and moves newly p
 * I tried taking the first child directly during deletion of a pair when the second child remained live. It passed 52 tests and took 506,031,262,845 and 506,087,840,911 instructions (+0.023% on the dynamic shared reference control).
 * Three changes to borrowing each passed 687 tests. The control included `10088a7a38`. Keeping the root alive across a tag test saved 2,417 increments in generated Lean C but added 3,292 calls to `lean_dec_ref_known`. It took 479,869,548,605 and 479,934,122,002 instructions (+0.20%). In-bounds array reads through a projection took 479,141,619,802 and 479,403,226,852. Limiting backward propagation for unchanged recursive arguments took 479,193,698,967 and 479,456,235,175. Three Mathlib C files changed with the tag test. All other C files and all `.ilean` files matched.
 * Using four times as many buckets to filter duplicate candidates in the import trie passed 96 tests. Against the ordinary `11151cc92e` control it took 479,682,976,473 and 479,999,210,295 instructions (+0.07%). The C and `.ilean` files matched.
+
+### Fixed layout for rebuilt list cells · `68af911cf8`
+
+The rebuilt cells in `map_reuse` are always tag 1 with two object fields. The fixed-layout allocator accepts both fields with the allocation. This comparison uses an earlier compiler with the same list transfer in both builds. The samples fell from 485,966,840,384 and 485,803,267,049 to 484,307,534,897 and 484,385,130,303. The 384-module count fell from 1,764,474,519,232 to 1,759,612,645,275 (−0.276%). C and `.ilean` outputs matched in both samples. All 127 selected tests passed on the comparison build and 186 on the current branch.
+
+### Forwarded option results
+
+I extended the private nullable workers to cover functions returning either a fresh `some` or an existing option. For an existing option the worker returns a null pointer for `none`, moves the field from an exclusive `some`, or acquires a reference to the field of a shared `some`. This preserves `some none` because the null pointer differs from the tagged value for `none`. There were 165 calls to the helper in 65 generated C files, excluding its definitions. All 687 selected tests passed on stage 1 and 38 on stage 2.
+
+Against the control with `10088a7a38`, the 96-module counts were 478,815,786,629 and 478,932,350,368. On 384 modules the count rose from 1,743,064,316,746 to 1,743,867,788,654 (+0.046%). Two C files changed in the larger sample and all `.ilean` files matched. I left the extension out.
+
+### Combined stage 2 at `05d5ad3e1a`
+
+The ordinary 96-module sample used 472,634,562,732 and 472,855,885,511 instructions (−1.41% against `11151cc92e`). All 688 selected tests passed on the stage 1 compiler. The profile for the tuned compiler used the same 14 training modules as before. I remapped 48,680 local function paths.
+
+The ordinary 384-module control used 1,723,566,291,805 instructions. The clean ordinary build used **40,863,353,757,855 user instructions**, 513,055,307,576 fewer than `11151cc92e` (−1.24%). Total instructions including the kernel were 49,857,276,229,812. All 18,477 jobs completed with no errors or warnings, using the expected compiler for all 8,797 Mathlib modules and 430 dependencies. Relative to `11151cc92e`, 68 C files and all IR and IR signature hashes changed. All `.ilean` hashes matched.
+
+### Decode the four frequent small constructor layouts · `957ac93382`
+
+Of 760 sampled instructions using the generic expression evaluator in an earlier interpreter, 641 were constructors. The decoded program now records the slots for one or two object fields and directly calls the matching allocator for tag 0 or 1. Mixed layouts, erased arguments and all other tags continue to use the generic evaluator.
+
+I held the larger import-trie table fixed across these measurements. The counts fell from 479,682,976,473 and 479,999,210,295 to 479,090,649,969 and 479,084,578,968. The larger replay fell from 1,746,386,182,904 to 1,743,636,788,558 (−0.157%). The C and `.ilean` files all matched. The comparison passed 90 tests and the integrated version passed 92.
+
+### Combine two checks on constructor release · `ee2eb1b639`
+
+The size limit for keeping spare constructors is zero until a thread registers its finalizer. A single comparison with the size of a released constructor now covers both conditions. The control included the trial of keeping the parent of a projection alive across a tag test. The 96-module counts fell from 479,869,548,605 and 479,934,122,002 to 479,220,066,611 and 479,096,837,817. The larger replay fell from 1,747,897,515,259 to 1,743,800,613,072 (−0.234%). All 56 selected tests passed and the C and `.ilean` files matched on both samples.
+
+### Fold local RC adjustments into a memory instruction · `c6e855b9fd`
+
+On x86, Clang used the count loaded for the initial comparison to increment a register and store it back to the object. An explicit reload on the single-threaded path allows it to emit a single increment or decrement with a memory operand. The thread-shared path and ThreadSanitizer builds retain the atomic updates. The test covers ordinary decrements back to one and the transition from the maximum signed count into the frozen range.
+
+The control is the ordinary stage 2 at `05d5ad3e1a`. The 96-module counts fell to 467,714,738,223 and 467,899,150,066. The 384-module count fell to 1,703,971,151,061, saving **19,595,140,744 instructions (1.137%)**. All 56 selected tests passed. All C and `.ilean` files matched on both samples. A memory increment still performs a load and a store. The instruction reduction does not establish a reduction in elapsed time.

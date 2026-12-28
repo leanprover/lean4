@@ -205,6 +205,10 @@ def yearDates : List DateTime :=
 /-- info: "\"2024-01-01 11:59 night\" -> 2024-01-01T23:59:00Z" -/
 #guard_msgs in #eval roundTrip "uuuu-MM-dd KK:mm BBBBB" (iso.parse! "2024-01-01T23:59:00Z")
 
+-- Noon and midnight specify an exact time even without an hour field.
+#guard ["b", "bbbb", "bbbbb", "B", "BBBB", "BBBBB"].all fun pat =>
+  stable pat (iso.parse! "2024-01-01T12:00:00Z") && stable pat (iso.parse! "2024-01-01T00:00:00Z")
+
 def dayTimes : List DateTime := Id.run do
   let mut out := []
   for h in List.range 24 do

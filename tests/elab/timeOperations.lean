@@ -169,6 +169,12 @@ info: time("13:01:01.000000000")
 #guard_msgs in
 #eval time.subSeconds 60
 
+-- Setting the millisecond component preserves the sub-millisecond digits.
+#guard
+  let t := time("12:34:56.123456789")
+  t.withMilliseconds t.millisecond == t
+#guard time("12:34:56.123456789").withMilliseconds 987 == time("12:34:56.987456789")
+
 def datetimetz := zoned("2000-01-20T06:02:01-03:00")
 
 /--

@@ -888,8 +888,13 @@ private def build (builder : DateBuilder) (aw : Awareness) (dateformat : DateFor
   let ofk : Option (Bounded.LE 0 23) := (·.emod 24 (by decide)) <$> builder.k
   let ofDay := ofH <|> ofk
 
+  let defaultHour : Hour.Ordinal :=
+    match builder.b, builder.B with
+    | some .noon, _ | none, some .noon => 12
+    | _, _ => 0
+
   -- Without a marker, `h` and `K` are read as AM hours.
-  let hour := markerOpt.bind ofHalfDay <|> ofDay <|> ofHalfDay .am |>.getD ⟨0, by decide⟩
+  let hour := markerOpt.bind ofHalfDay <|> ofDay <|> ofHalfDay .am |>.getD defaultHour
 
   let minute := builder.m |>.getD 0
   let second := builder.s |>.getD 0

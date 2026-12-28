@@ -740,7 +740,8 @@ where
       match getExternAttrData? (← getEnv) fn |>.bind (getExternEntryFor · `c) with
       | some (.standard _ cname) =>
         let fn := match fn with
-          | ``ST.Prim.Ref.get | ``ST.Prim.Ref.take | ``ST.Prim.Ref.put => cname ++ "_inline"
+          | ``ST.Prim.Ref.get | ``ST.Prim.Ref.take | ``ST.Prim.Ref.put
+          | ``String.Slice.Pattern.Internal.memcmpStr => cname ++ "_inline"
           | _ => cname
         let (_, args) :=
           ps.zip args

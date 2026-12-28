@@ -2011,6 +2011,17 @@ static inline uint8_t lean_string_dec_lt(b_lean_obj_arg s1, b_lean_obj_arg s2) {
 LEAN_EXPORT uint64_t lean_string_hash(b_lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_string_of_usize(size_t);
 LEAN_EXPORT uint8_t lean_string_memcmp(b_lean_obj_arg s1, b_lean_obj_arg s2, b_lean_obj_arg lstart, b_lean_obj_arg rstart, b_lean_obj_arg len);
+static inline LEAN_ALWAYS_INLINE uint8_t lean_string_memcmp_inline(
+        b_lean_obj_arg s1, b_lean_obj_arg s2, b_lean_obj_arg lstart, b_lean_obj_arg rstart, b_lean_obj_arg len) {
+#if defined(__GNUC__) || defined(__clang__)
+    // The bounds proofs guarantee that both offsets and the length are small naturals.
+    if (__builtin_constant_p(lean_unbox(len)) && lean_unbox(len) <= 16) {
+        return __builtin_memcmp(lean_string_cstr(s1) + lean_unbox(lstart),
+                                lean_string_cstr(s2) + lean_unbox(rstart), lean_unbox(len)) == 0;
+    }
+#endif
+    return lean_string_memcmp(s1, s2, lstart, rstart, len);
+}
 LEAN_EXPORT uint8_t lean_string_memcmp_lt(b_lean_obj_arg s1, b_lean_obj_arg s2, b_lean_obj_arg lstart, b_lean_obj_arg rstart, b_lean_obj_arg len);
 LEAN_EXPORT uint8_t lean_string_memcmp_compare(b_lean_obj_arg s1, b_lean_obj_arg s2, b_lean_obj_arg lstart, b_lean_obj_arg rstart, b_lean_obj_arg len);
 LEAN_EXPORT uint64_t lean_slice_hash(b_lean_obj_arg);

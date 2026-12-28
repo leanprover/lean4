@@ -703,14 +703,14 @@ partial def consumeUnusedLet (e : Expr) (consumeNondep : Bool := false) : Expr :
   | .letE _ _ _ b nondep => if b.hasLooseBVars || (nondep && !consumeNondep) then e else consumeUnusedLet b consumeNondep
   | _ => e
 
-private def cacheNoIota (env : Environment) (declName : Name) (e : Expr) : MetaM Expr := do
+private def cacheNoIota (env : Environment) (info : ConstantInfo) (e : Expr) : MetaM Expr := do
   /-
   Within one `MetaM` run, `SavedState.restore` can discard a local definition `D.rec`
   while keeping this cache. A subsequent `addDecl` for an inductive `D` would reuse
   the name for its recursor, and a stale cache hit would block ι-reduction.
   -/
-  if env.isImportedConst declName then
-    modifyCache fun c => { c with noIota := c.noIota.insert env declName }
+  if env.isImportedConst info.name then
+    modifyCache fun c => { c with noIota := c.noIota.insertInfo env info }
   return e
 
 /--
@@ -798,8 +798,8 @@ where
           recordUnfold c.name
           deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
         else
-          cacheNoIota env cname e
-      | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
+          cacheNoIota env cinfo e
+      | .inductInfo _ | .ctorInfo _ => cacheNoIota env cinfo e
       | .axiomInfo val => recordUnfoldAxiom val.name; return e
       | _ => return e
 
@@ -1331,20 +1331,18 @@ where
       -/
       if let .app f _ := e then
         if let .const n us := f.getAppFn then
-          let env ← getEnv
-          if (← get).cache.noIota.contains env n then
-            match env.find? n with
-            -- Among inductives and constructors, only `Nat.succ` can reduce via `reduceNat?`.
-            | some (.inductInfo _) => return e
-            | some (.ctorInfo _) =>
-              if n != ``Nat.succ then return e
-              return (← reduceNat? e).getD e
-            | some info@(.defnInfo _) =>
-              if let some r ← reduceNat? e then return r
-              let r? ← if (← canUnfold info) then unfoldApp? e info us else unfoldProjInstWhenInstances? e
-              if let some r := r? then return ← whnfImp r
-              return e
-            | _ => pure ()
+          match (← get).cache.noIota.find? (← getEnv) n with
+          -- Among inductives and constructors, only `Nat.succ` can reduce via `reduceNat?`.
+          | some (.inductInfo _) => return e
+          | some (.ctorInfo _) =>
+            if n != ``Nat.succ then return e
+            return (← reduceNat? e).getD e
+          | some info@(.defnInfo _) =>
+            if let some r ← reduceNat? e then return r
+            let r? ← if (← canUnfold info) then unfoldApp? e info us else unfoldProjInstWhenInstances? e
+            if let some r := r? then return ← whnfImp r
+            return e
+          | _ => pure ()
       let e' ← whnfCore e
       match (← reduceNat? e') with
       | some v => return v

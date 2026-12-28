@@ -76,3 +76,18 @@ run_meta do
       for _ in [:2] do
         guard ((← whnfCore e) == e)
       guard ((← get).diag.unfoldAxiomCounter.find? name == some 2)
+
+-- A no-iota hit must carry the declaration for the same export view.
+run_meta do
+  resetCache
+  let env ← getEnv
+  for n in [``Nat.succ, ``Nat.add, ``List] do
+    let lvls := if n == ``List then [Level.zero] else []
+    let f := mkConst n lvls
+    let arg := if n == ``List then mkConst ``Nat else mkRawNatLit 1
+    discard <| whnfCore (mkApp f arg)
+    let some info := (← get).cache.noIota.find? env n | throwError "no entry for {n}"
+    guard (info.name == n)
+    guard ((← get).cache.noIota.find? (env.setExporting (!env.isExporting)) n).isNone
+  guard ((← whnf (mkApp (mkConst ``Nat.succ) (mkRawNatLit 7))) == mkRawNatLit 8)
+  guard ((← whnf (mkApp2 (mkConst ``Nat.add) (mkRawNatLit 2) (mkRawNatLit 1))) == mkRawNatLit 3)

@@ -585,8 +585,8 @@ For example, it unfolds `Nat.casesOn` to reduce `Nat.casesOn (Nat.succ n) z s` t
 
 The first time `whnfCore` sees `Nat.add m n`, it looks up the declaration of `Nat.add`
 (`Environment.find?`) and checks whether it is an auxiliary recursor (`isAuxDef`).
-Having ruled out ι-reduction, it caches just the name `Nat.add`. On `Nat.add x y`, a
-single hash set lookup lets `whnfCore` skip these checks and return the application
+Having ruled out ι-reduction, it caches the declaration of `Nat.add`. On `Nat.add x y`, a
+single map lookup lets `whnfCore` skip these checks and return the application
 unchanged. The caller `whnf` can still reduce `Nat.add 1 1` to `2`.
 
 We only cache failures that follow from the head alone. For example, `Nat.rec z s ?n`
@@ -600,25 +600,33 @@ declaration name after rollback within a single `MetaM` run. `SavedState.restore
 back the environment but keeps this cache. See the `D.rec` example in
 `tests/elab/whnfNoIotaCache.lean`.
 
-We keep separate sets for the two values of `Environment.isExporting`. When the flag is `true`,
+We keep separate maps for the two values of `Environment.isExporting`. When the flag is `true`,
 only the public interface visible to importing modules is available. A definition whose
 body is visible when the flag is `false` may appear as an axiom in the public view.
 Reusing its private entry there would skip `recordUnfoldAxiom` and undercount axiom
 uses in diagnostics.
 -/
 structure NoIotaCache where
-  «private» : PHashSet Name := {}
-  «public»  : PHashSet Name := {}
+  «private» : PHashMap Name ConstantInfo := {}
+  «public»  : PHashMap Name ConstantInfo := {}
   deriving Inhabited
 
 @[inline] def NoIotaCache.contains (c : NoIotaCache) (env : Environment) (declName : Name) : Bool :=
   (if env.isExporting then c.public else c.private).contains declName
 
-def NoIotaCache.insert (c : NoIotaCache) (env : Environment) (declName : Name) : NoIotaCache :=
+@[inline] def NoIotaCache.find? (c : NoIotaCache) (env : Environment) (declName : Name) : Option ConstantInfo :=
+  (if env.isExporting then c.public else c.private).find? declName
+
+def NoIotaCache.insertInfo (c : NoIotaCache) (env : Environment) (info : ConstantInfo) : NoIotaCache :=
   if env.isExporting then
-    { c with «public» := c.public.insert declName }
+    { c with «public» := c.public.insert info.name info }
   else
-    { c with «private» := c.private.insert declName }
+    { c with «private» := c.private.insert info.name info }
+
+def NoIotaCache.insert (c : NoIotaCache) (env : Environment) (declName : Name) : NoIotaCache :=
+  match env.find? declName with
+  | some info => c.insertInfo env info
+  | none => c
 
 /--
 Cache datastructures for type inference, type class resolution, whnf, and definitional equality.

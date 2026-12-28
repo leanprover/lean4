@@ -189,10 +189,26 @@ static int check_apps(void) {
     return 0;
 }
 
+static int check_uint64(void) {
+    uint64_t values[] = {0, 1, LEAN_MAX_SMALL_NAT, LEAN_MAX_SMALL_NAT + 1, UINT64_MAX};
+    for (unsigned i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+        lean_object * o = lean_box_uint64_tagged(values[i]);
+        CHECK(lean_is_scalar(o) == (values[i] <= LEAN_MAX_SMALL_NAT));
+        CHECK(lean_unbox_uint64(o) == values[i]);
+        lean_dec(o);
+        lean_object * boxed = lean_box_uint64(values[i]);
+        CHECK(!lean_is_scalar(boxed));
+        CHECK(lean_unbox_uint64(boxed) == values[i]);
+        lean_dec_ref(boxed);
+    }
+    return 0;
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     CHECK(check_apps() == 0);
     CHECK(check_usize() == 0);
+    CHECK(check_uint64() == 0);
     CHECK(check_initialized_padding() == 0);
     CHECK(check_recycled() == 0);
     // Alternate sizes on both sides of the small-constructor cache boundary.

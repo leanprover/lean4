@@ -3746,7 +3746,14 @@ static inline lean_obj_res lean_box_uint64(uint64_t v) {
     return r;
 }
 
+/* Older compilers assume lean_box_uint64 always returns a heap pointer. */
+static inline lean_obj_res lean_box_uint64_tagged(uint64_t v) {
+    if (LEAN_LIKELY(v <= LEAN_MAX_SMALL_NAT)) return lean_box((size_t)v);
+    return lean_box_uint64(v);
+}
+
 static inline uint64_t lean_unbox_uint64(b_lean_obj_arg o) {
+    if (LEAN_LIKELY(lean_is_scalar(o))) return lean_unbox(o);
     return lean_ctor_get_uint64(o, 0);
 }
 

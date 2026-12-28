@@ -36,7 +36,7 @@ trace: [Compiler.coalesceRc] size: 4
       dec[ref] _x.1;
       return _x.2
 [Compiler.coalesceRc] size: 2
-    def unboxed._boxed n : obj :=
+    def unboxed._boxed n : tobj :=
       let res := unboxed n;
       let r := box res;
       return r

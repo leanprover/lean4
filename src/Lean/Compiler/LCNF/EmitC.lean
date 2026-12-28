@@ -58,7 +58,7 @@ def Lean.Expr.boxOpName (t : Expr) : String :=
   match t with
   | usize => "lean_box_usize"
   | uint32 => "lean_box_uint32"
-  | uint64 => "lean_box_uint64"
+  | uint64 => "lean_box_uint64_tagged"
   | float => "lean_box_float"
   | float32 => "lean_box_float32"
   | _ => "lean_box"

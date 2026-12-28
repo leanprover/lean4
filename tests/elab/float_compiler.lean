@@ -15,7 +15,7 @@ trace: [Compiler.result] size: 1
       let toModel.2 := Float.toModel x.1;
       return toModel.2
 [Compiler.result] size: 4
-    def F.f._boxed x.1 : obj :=
+    def F.f._boxed x.1 : tobj :=
       let x.10.boxed := unbox x.1;
       dec[ref] x.1;
       let res := F.f x.10.boxed;
@@ -34,7 +34,7 @@ trace: [Compiler.result] size: 1
 [Compiler.result] size: 4
     def F.g._boxed x.1 : obj :=
       let x.4.boxed := unbox x.1;
-      dec[ref] x.1;
+      dec x.1;
       let res := F.g x.4.boxed;
       let r := box res;
       return r

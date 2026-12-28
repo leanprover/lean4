@@ -29,6 +29,13 @@ module
 
 def fixed := #[2^96, 7]
 
+@[noinline] def clearWord (xs : Array Nat) (i : USize) (h : i.toNat < xs.size) :=
+  let v := xs.uget i h
+  (v, xs.uset i 0 h)
+
+@[noinline] def updateRows (xs : Array (Array Nat)) (n : Nat) :=
+  xs.map fun row => row.push n
+
 public def main : IO Unit := do
   for n in [5, 2^88, 2^256] do
     let (a, xs) := natural #[n, n + 1] 0 (n + 3) (by simp)
@@ -47,3 +54,11 @@ public def main : IO Unit := do
     let rows := #[ys, ys]
     unless nested rows 0 n == #[ys.push n, ys] && nested rows 3 n == rows do
       throw <| IO.userError "nested"
+    unless clearWord ys 1 (by simp [ys]) == (n + 1, #[n, 0]) && ys == #[n, n + 1] do
+      throw <| IO.userError "shared clear"
+    unless clearWord #[n, 1] 0 (by simp) == (n, #[0, 1]) do
+      throw <| IO.userError "fresh clear"
+    unless updateRows rows n == #[ys.push n, ys.push n] && rows == #[ys, ys] do
+      throw <| IO.userError "shared map"
+    unless updateRows #[#[n+2], #[n+1]] n == #[#[n+2, n], #[n+1, n]] do
+      throw <| IO.userError "fresh map"

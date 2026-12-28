@@ -33,12 +33,20 @@ set_option compiler.postponeCompile false
   let v := xs[i]
   (v, xs.set i v)
 
+@[noinline] public def clearNat (xs : Array Nat) (i : Nat) (h : i < xs.size) :=
+  let v := xs[i]
+  (v, xs.set i 0)
+
+@[noinline] public def clearWord (xs : Array Nat) (i : USize) (h : i.toNat < xs.size) :=
+  let v := xs.uget i h
+  (v, xs.uset i 0 h)
+
 run_meta do
-  for name in [``change, ``natural, ``machine, ``otherSlot, ``otherArray, ``reuseValue] do
+  for name in [``change, ``natural, ``machine, ``clearNat, ``clearWord, ``otherSlot, ``otherArray, ``reuseValue] do
     let (_, sigs) ← collectUsedDecls #[name]
     let calls := sigs.map (·.name)
-    let natIndex := name == ``change || name == ``natural
-    let usizeIndex := name == ``machine
+    let natIndex := name == ``change || name == ``natural || name == ``clearNat
+    let usizeIndex := name == ``machine || name == ``clearWord
     unless calls.contains ``Array.ensureExclusive == (natIndex || usizeIndex) &&
            calls.contains ``Array.setExclusiveNoDec == natIndex &&
            calls.contains ``Array.usetExclusiveNoDec == usizeIndex do

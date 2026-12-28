@@ -10,6 +10,12 @@ public import Lean.Compiler.LCNF.Basic
 
 namespace Lean.Compiler.LCNF
 
+/-- A placeholder whose evaluation and removal cannot affect reference counts. -/
+public def LetValue.isScalarPlaceholder : LetValue .impure → Bool
+  | .ctor info #[] => info.isScalar
+  | .lit (.nat n) => !Nat.isPossibleRef n
+  | _ => false
+
 def returnsExclusiveArray (fn : Name) : Bool :=
   fn == ``Array.push || fn == ``Array.set || fn == ``Array.uset ||
   fn == ``Array.emptyWithCapacity || fn == ``Array.mkEmpty ||
@@ -58,13 +64,12 @@ where
   go (code : Code .impure) (unique : List FVarId) (s : Facts) : Facts :=
     match code with
     | .let d k => Id.run do
-      if let .ctor info #[] := d.value then
-        if info.isScalar then
-          if let .let w _ := k then
-            if let .fap put #[_, _, .fvar i, .fvar v, _] := w.value then
-              if v == d.fvarId && (put == ``Array.setExclusiveNoDec || put == ``Array.usetExclusiveNoDec) then
-                let set := if put == ``Array.setExclusiveNoDec then ``Array.set else ``Array.uset
-                return go k unique { s with cleared := s.cleared.insert w.fvarId (set, i) }
+      if d.value.isScalarPlaceholder then
+        if let .let w _ := k then
+          if let .fap put #[_, _, .fvar i, .fvar v, _] := w.value then
+            if v == d.fvarId && (put == ``Array.setExclusiveNoDec || put == ``Array.usetExclusiveNoDec) then
+              let set := if put == ``Array.setExclusiveNoDec then ``Array.set else ``Array.uset
+              return go k unique { s with cleared := s.cleared.insert w.fvarId (set, i) }
       let .fap fn args := d.value | return go k unique s
       if fn == fnName && k.isReturnOf d.fvarId then
         return s.addBackEdge ps args unique

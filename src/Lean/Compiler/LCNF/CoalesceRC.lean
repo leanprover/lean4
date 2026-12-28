@@ -7,6 +7,7 @@ module
 
 prelude
 import Init.While
+import Lean.Compiler.LCNF.ExclusiveArray
 public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
 
@@ -102,8 +103,8 @@ let zs := Array.set ◾ ys i row' ◾
 Suppose `xs` is exclusive and `row` has reference count 1. Before the rewrite, the read
 raises the count to 2 and the first write brings it back to 1. After the rewrite, the count
 stays at 1 throughout. The placeholder, `Array.push` and the final `Array.set` are unchanged.
-We can look past the definition of `tmp` because a nullary scalar constructor cannot observe
-the borrow or change any reference counts. We allow no other intervening instructions.
+We can look past the definition of `tmp` because a nullary scalar constructor or a small natural
+literal cannot observe the borrow or change any reference counts. We allow no other intervening instructions.
 
 In both examples, the read and the first write must use the same array and index variables.
 We exclude writes of the read result itself so the write never consumes the result while it
@@ -121,14 +122,10 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
      the read owns its result, since `ExplicitRC` uses separate names for borrowed reads. -/
   let .fap get #[.erased, .fvar xs, .fvar i, .erased] := read.value | none
   guard (get == ``Array.getInternal || get == ``Array.uget)
-  /- In `Array.modify`, the next declaration can be the `PUnit.unit` used to clear the slot.
-     Look past one scalar constructor with no arguments, keeping its declaration in scope
-     for the write and the rest of the block. -/
+  /- `Array.modify` clears a slot with a scalar constructor and `Array.mapMUnsafe` uses
+     a literal zero. Preserve the binding for the write and the rest of the block. -/
   let (placeholder?, k) := match k with
-    | .let d rest =>
-      match d.value with
-      | .ctor info #[] => if info.isScalar then (some d, rest) else (none, k)
-      | _ => (none, k)
+    | .let d rest => if d.value.isScalarPlaceholder then (some d, rest) else (none, k)
     | _ => (none, k)
   let .let write rest := k | none
   let .fap put #[.erased, .fvar ys, .fvar j, .fvar v, .erased] := write.value | none

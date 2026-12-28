@@ -55,13 +55,27 @@ def specializePartialApp (info : InlineCandidateInfo) : SimpM (FunDecl .pure) :=
   updateFunDeclInfo code
   mkAuxFunDecl paramsNew code
 
+/-- Inline only the edge passing a completed task, exposing `Task.get (Task.pure x)`. -/
+private def foldsTaskGet (decl : FunDecl .pure) (args : Array (Arg .pure)) : SimpM Bool := do
+  match decl.value with
+  | .cases c => c.alts.anyM fun alt => check alt.getCode
+  | k => check k
+where
+  check (k : Code .pure) : SimpM Bool := do
+    let .let d _ := k | return false
+    let .const ``Task.get _ #[_, .fvar x] := d.value | return false
+    let some i := decl.params.findIdx? (·.fvarId == x) | return false
+    let some (.fvar y) := args[i]? | return false
+    let some (.const ``Task.pure _ _) ← findLetValue? (pu := .pure) y | return false
+    return decl.value.sizeLe 16
+
 /--
 Try to inline a join point.
 -/
 partial def inlineJp? (fvarId : FVarId) (args : Array (Arg .pure)) : SimpM (Option (Code .pure)) := do
   /- Remark: we don't need to use `findFunDecl'?` here. -/
   let some decl ← findFunDecl? fvarId | return none
-  unless (← shouldInlineLocal decl) do return none
+  unless (← shouldInlineLocal decl) || (← foldsTaskGet decl args) do return none
   markSimplified
   betaReduce decl.params decl.value args
 

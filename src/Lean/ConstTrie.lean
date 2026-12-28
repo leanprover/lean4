@@ -418,6 +418,13 @@ def sortFallback {cands : Array (Nat × ConstTrie α)} (xs : Array (SortElem can
   xs.qsort fun a b => a.hash < b.hash || (a.hash == b.hash && a.idx < b.idx)
 
 @[extern "lean_imported_consts_sort"]
+def sortChildrenNative {cands : Array (Nat × ConstTrie α)} (xs : Array (SortElem cands)) :=
+  sortFallback xs
+
+@[inline] def sortChildrenImpl {cands : Array (Nat × ConstTrie α)} (xs : Array (SortElem cands)) :=
+  if Internal.isStage0 () then sortFallback xs else sortChildrenNative xs
+
+@[implemented_by sortChildrenImpl]
 def sortChildren {cands : Array (Nat × ConstTrie α)} (xs : Array (SortElem cands)) :=
   sortFallback xs
 
@@ -499,7 +506,7 @@ key in key hash order. `single` receives a child whose key occurs in only one of
       all := if needsCheck masks hash then
         all.push ⟨hash, p.1, ⟨c, p, h, h'⟩⟩
       else all
-  let sorted := if Internal.isStage0 () then sortFallback all else sortChildren all
+  let sorted := sortChildren all
   return go sorted 0 init
 where
   @[specialize] go (sorted : Array (SortElem cands)) (idx : Nat)

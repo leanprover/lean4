@@ -1894,3 +1894,17 @@ I tried replacing the loop over the remaining zero to seven heap pointers after 
 The generated C for `Expr.eqv` and `Expr.equal` now handles pointer equality and unequal cached hashes inline. Equal hashes on distinct objects still call the structural comparisons, with their original rules for binder names and annotations. The old C entry points and the budgeted functions remain available.
 
 All 393 checks passed. The 96-module counts fell from 409,326,435,939 and 409,350,196,226 to 408,824,335,078 and 408,828,465,735. The 384-module count fell from 1,493,462,709,500 to **1,491,364,073,236** (−0.141%). All IDE files matched. The only C differences were the names of the called functions in two and five modules respectively.
+
+### Preserving exclusive arrays through reads
+
+I extended the ownership analysis to retain its proof through `Array.usize`, owned indexed reads and checked reads. The latter must forget the fallback value, since it can escape on the out-of-bounds path. This removed 2,159 dynamic ownership checks at distinct `USize` write sites in the generated sources, as well as six push checks and two natural-index write checks. In the common `Array.mapMUnsafe` loop it generated a flag to distinguish the initial iteration from later iterations.
+
+All 230 combined checks and 226 isolated checks passed, including a regression that kept an old version of the array alive. However the two replays rose from 405,611,414,207 and 405,518,609,347 to 405,949,579,938 and 405,936,139,581. On 384 modules 1,478,340,226,959 rose to 1,479,494,508,329 (+0.078%). Two and six C files changed respectively, with all IDE outputs identical. I left this change out. In the generated C I also noticed a read, a literal zero and an update of the same slot. I am testing ownership transfer across this sequence separately.
+
+### Other isolated measurements
+
+* An immediate multiplication constant for hashing the pointer and binder depth in expression replacement passed 144 checks. The 96-module counts fell to 409,194,887,757 and 409,072,515,089 against the native control (409,364,980,787 and 409,264,336,661). The larger count rose from 1,493,283,101,411 to 1,493,545,987,543. I retained the existing multiplier.
+* Processing the first two constructor fields separately for all arities during marking passed 59 checks. The smaller counts rose from 410,170,209,333 and 410,187,382,652 to 410,324,293,287 and 410,255,742,603.
+* Skipping postponed instance comparison for identical constants and free variables without metavariables passed 390 checks. This raised the 96-module counts from 409,326,435,939 and 409,350,196,226 to 409,655,178,785 and 409,532,969,516.
+
+All three trials produced identical sampled C and IDE files. The last two stopped after the smaller comparison.

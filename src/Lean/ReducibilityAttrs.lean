@@ -69,19 +69,29 @@ builtin_initialize reducibilityCoreExt : PersistentEnvExtension (Name × Reducib
           otherState
   }
 
+private def initialExtra : SMap Name ReducibilityStatus := {}
+
 builtin_initialize reducibilityExtraExt : SimpleScopedEnvExtension (Name × ReducibilityStatus) (SMap Name ReducibilityStatus) ←
   registerSimpleScopedEnvExtension {
     name := `reducibilityExtra
     logWrites := true
     entryDecl? := some (·.1)
-    initial := {}
+    initial := initialExtra
     addEntry := fun d (declName, status) => d.insert declName status
     finalizeImport := fun d => d.switch
   }
 
+private unsafe def findExtraImpl (m : SMap Name ReducibilityStatus) (declName : @& Name) :=
+  -- Import fills only the first map. A local override replaces the shared empty root.
+  if ptrEq m.map₂ initialExtra.map₂ then m.map₁[declName]? else m.find? declName
+
+@[implemented_by findExtraImpl]
+private def findExtra (m : SMap Name ReducibilityStatus) (declName : @& Name) :=
+  m.find? declName
+
 def getReducibilityStatusCore (env : Environment) (declName : @& Name) : ReducibilityStatus :=
   let m := reducibilityExtraExt.getState env
-  if let some status := m.find? declName then
+  if let some status := findExtra m declName then
     status
   else match env.getModuleIdxFor? declName with
   | some modIdx =>

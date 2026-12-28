@@ -80,10 +80,6 @@ namespace Lean.Kernel.Nbe.Machine
 def ordinary (ctx : Context) (n : Name) (arity : Nat) (args : Args) : Action :=
   ordinaryWith true ctx n arity args
 
--- A recursive call keeps only its live inputs. Its sharing key is assigned
--- when the enclosing delay is processed, just as for expression closures.
-def mapHead : Expr := .app (.bvar 1) (.bvar 0)
-
 def foldHead : Expr := .app (.app (.bvar 2) (.bvar 1)) (.bvar 0)
 
 def predicateResult (op : Derive.Loop) (h tail : Closure) (b : Bool) : Action :=
@@ -109,12 +105,22 @@ def specializeTest (ctx : Context) (fn : Closure) : Closure :=
     | none => fn
   | _ => fn
 
--- Small applications can acquire a shared key through callback?.
+-- Keep the argument separate so callKey can share a partial application
+-- even when substituting the argument would exceed the fixed key size.
+def testBody (b : Expr) (ls : Array Closure) (k : Value → Action) : Action :=
+  if let .app f (.bvar _) := b then
+    if !f.hasLooseBVars && fitsCallback f then
+      .delay (.mk b ls) fun x => .force x k
+    else .force (.mk b ls) k
+  else .force (.mk b ls) k
+
 def testLambda (fn h : Closure) (k : Value → Action) : Action :=
   let fallback := fun _ : Unit => Action.force (.mk mapHead #[fn,h]) k
   match fn with
   | .mk (.lam _ _ b _) ls | .thunk _ (.lam _ _ b _) ls =>
-    if b.approxDepth > 4 then .force (.mk b (ls.push h)) k else fallback ()
+    if fitsCallback b then fallback () else testBody b (ls.push h) k
+  | .mk e _ | .thunk _ e _ =>
+    if e.isApp && small 6 e then testBody (.app e (.bvar 0)) #[h] k else fallback ()
   | _ => fallback ()
 
 def testTag (f h : Closure) (k : Value → Action) : Action :=
@@ -1625,7 +1631,7 @@ def project (ctx : Context) (s : Name) (i : Nat) (args : Args) : Value → Actio
 @[noinline] def callback? (locals : Array Closure) (i j : Nat) : Option Closure :=
   match local? locals i, local? locals j with
   | some (.mk (.lam _ _ b _) xs), some x =>
-    if b.isApp && b.approxDepth ≤ 4 then closedCall? b (xs.push x) else none
+    if b.isApp && fitsCallback b then closedCall? b (xs.push x) else none
   -- WellFounded.Nat.fix applies the induction hypothesis to the next input.
   -- Expose its body to the key. On a miss the new argument is a plain
   -- closure, so entering this application cannot trigger this case again.

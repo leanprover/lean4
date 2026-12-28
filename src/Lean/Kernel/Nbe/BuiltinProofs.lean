@@ -212,11 +212,29 @@ theorem sim_delay {w : World} {ts : List Spec.Term} {k : Args → Action} {j : J
 theorem slots_lower (h : ArgsRel w (build xs fs ys) ts) :
     ArgsRel w (build xs fs (ys.map lower)) ts := args_of_map h lower lower_slot
 
+theorem related_mapHead {fn arg : Closure} {f xs : Spec.Term} (hf : Related w fn f) (hx : Related w arg xs) :
+    Related w (.mk mapHead #[fn,arg]) (.app f xs) := by
+  have empty : Locals w #[] (fun _ => .stuck) :=
+    ⟨fun _ _ _ => rfl, by simp [local?_eq]⟩
+  have l := (empty.push hf).push hx
+  exact Related.expr (e := mapHead) l.closed l.bound
+
+theorem sim_applyLeaf {fn : Closure} {args : Args}
+    (hf : Related w fn t) (ha : ArgsRel w args ts) :
+    Sim ctx w (applyLeaf fn args) (call ctx t ts) := by
+  unfold applyLeaf
+  split <;> try exact .applyClosure hf ha
+  split <;> try exact .applyClosure hf ha
+  cases ha with
+  | cons hx hs =>
+    cases hs
+    exact .eval (related_mapHead hf hx) .nil fun _ h => h.unapp
+
 theorem sim_leaf_call (hf : Related w (f.build xs fs) t)
     (hy : ArgsRel w (build xs fs ys) ts) (hx : ArgsRel w extra us) :
     Sim ctx w ((Leaf.call f ys).lower.run xs fs extra) (call ctx t (ts ++ us)) := by
   apply sim_delay (slots_lower hy)
-  exact fun _ _ g h => .applyClosure ((lower_slot hf).ext g) (h.append (hx.ext g))
+  exact fun _ _ g h => sim_applyLeaf ((lower_slot hf).ext g) (h.append (hx.ext g))
 
 theorem spec_prim_none {name : Name} {k : Nat}
     (h : primitive? ctx name k = none) : Spec.primitive? ctx.env ctx.maxBytes name k = none := by

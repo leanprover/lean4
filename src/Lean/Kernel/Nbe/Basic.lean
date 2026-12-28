@@ -35,12 +35,14 @@ def small : Nat → Expr → Bool
   | n+1, .app f a => small n f && small n a
   | _+1, .const _ us => baseLevels us
   | _+1, .lit (.natVal _) => true
+  | _+1, .lit (.strVal s) => s.utf8ByteSize ≤ 64
   | _, _ => false
 
 def same : Expr → Expr → Bool
   | .app f a, .app g b => same f g && same a b
   | .const n us, .const m vs => n == m && us.length == vs.length
   | .lit (.natVal a), .lit (.natVal b) => a == b
+  | .lit (.strVal a), .lit (.strVal b) => a == b
   | _, _ => false
 
 theorem same_refl {e : Expr} {n : Nat} (h : small n e) : same e e = true := by
@@ -520,6 +522,11 @@ def pow (ctx : Context) (a b : Nat) : Action :=
 def shiftLeft (ctx : Context) (a : Number) (b : Nat) : Action :=
   if b > 0xffffffff || a.shiftTooBig b ctx.maxBytes then .stuck
   else if ctx.allowShift a b then result ctx (a.shiftLeft b) else .stuck
+
+def mapHead : Expr := .app (.bvar 1) (.bvar 0)
+
+-- approxDepth counts edges. A fixed key admits six levels of nodes.
+@[inline] def fitsCallback (e : Expr) : Bool := e.approxDepth < 6
 
 -- A projected field or forwarded variable can be demanded along many paths.
 -- Share the result only when no arguments remain to be applied.

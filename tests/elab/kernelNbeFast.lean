@@ -195,6 +195,24 @@ run_meta do
     | throwError "missed a cached demand"
   unless ptrEq cache cache'.cells do throwError "copied the cache on a hit"
 
+-- The budget covers one search plus the traversal of the keys.
+def missingKeys := List.replicate 64 64
+def inlineSearch := missingKeys.any (fun k => (List.range 64).contains k)
+def partialSearch := missingKeys.any (List.range 64).contains
+def lastHit := (missingKeys ++ [63]).any (List.range 64).contains
+def repeatedStrings := (List.replicate 64 "x").all fun s => s.length == 1
+def differentStrings := ["x", "λ", "x", "λλ"].all fun s => s.length == 1
+def optionalStrings := (List.replicate 64 ["x"]).all fun row => row.head?.any (fun s => s.length == 1)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (name, expected, fuel) in [(``inlineSearch, LBool.false, 50000), (``partialSearch, .false, 50000),
+      (``lastHit, .true, 50000), (``repeatedStrings, .true, 3500), (``differentStrings, .false, 3500),
+      (``optionalStrings, .true, 4000)] do
+    let e := mkConst name
+    unless evalBool env e fuel == expected && Machine.evalBool env e fuel == expected do
+      throwError "expected shared predicate applications in {name}"
+
 def repeatedClosed :=
   let n := 17 * 3
   let f x := if x < n then x + n else n

@@ -23,16 +23,25 @@ def generated := decide ((makePairs 16).all checkPair = true)
 def replicated := decide ((List.replicate 32 (48, 0)).all checkPair = true)
 def badLast := decide ((makePairs 17).all checkPair = true)
 def ignored := decide ((List.replicate 3 (repeated 5000)).all (fun _ => true) = true)
+def nested := decide ((some (makePairs 16)).all (·.all checkPair) = true)
+def nestedBad := decide (true = (some (makePairs 17)).all (·.all checkPair))
+def checkPairs (cs : Option (List (Nat × Nat))) := cs.all (·.all checkPair)
+def wrapped := decide (checkPairs (some (makePairs 16)) = true)
+def partialAll := decide (id (makePairs 16).all checkPair = true)
+def compound := decide (((makePairs 16).all checkPair && repeated 7 == 8) = true)
 
 run_meta do
   let env := (← getEnv).toKernelEnv
   for (name, expected) in [(``generated, LBool.true), (``replicated, .true), (``badLast, .false),
-      (``ignored, .true)] do
+      (``ignored, .true), (``nested, .true), (``nestedBad, .false), (``wrapped, .true), (``partialAll, .true)] do
     let some (.defnInfo d) := env.find? name | throwError "expected a definition"
     let some depth := Graph.decisionDepth env d.value | throwError "graph evaluator skipped {name}"
     let steps := if name == ``ignored then 1000 else 100000
     let r ← Graph.evalWith env d.value steps 134217728 (fun _ => pure true) depth
     unless r == some expected do throwError "unexpected graph result for {name}"
+  let some (.defnInfo d) := env.find? ``compound | throwError "missing compound"
+  if (Graph.decisionDepth env d.value).isSome then
+    throwError "a single conjunct should not select graph evaluation for the whole decision"
 
 run_meta do
   let env := (← getEnv).toKernelEnv

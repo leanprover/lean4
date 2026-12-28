@@ -45,10 +45,10 @@ theorem same_eq {e f : Expr} {n : Nat} (h : small n e) (hf : small n f)
       simp only [same, Bool.and_eq_true, beq_iff_eq] at g
       rw [g.1, baseLevels_eq (by exact h) (by exact hf) g.2]
     case lit l =>
-      cases l <;> try contradiction
-      cases f <;> try contradiction
-      case lit l =>
-        cases l <;> try contradiction
+      cases l <;> cases f <;> try contradiction
+      all_goals
+        rename_i r
+        cases r <;> try contradiction
         simp only [same, beq_iff_eq] at g
         rw [g]
 

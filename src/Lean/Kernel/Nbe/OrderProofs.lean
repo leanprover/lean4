@@ -428,7 +428,7 @@ theorem literal_ok {s : Builtin.Switch} {e : Expr} {σ : Nat → Spec.Term}
   simp at hg
   simp [hm, Builtin.Slot.build, Builtin.input, local?_eq, Builtin.choose, Builtin.shareMajor,
     Builtin.dispatch, Builtin.literal, hr, hc, hg, Builtin.BranchBody.run, Builtin.Leaf.run,
-    Builtin.delay, applyClosure, Expr.getAppFn, Expr.getAppNumArgs, Expr.getAppNumArgsAux] at sim
+    Builtin.delay, Expr.getAppFn, Expr.getAppNumArgs, Expr.getAppNumArgsAux] at sim
   cases sim
   case eval rel args ok =>
     cases rel

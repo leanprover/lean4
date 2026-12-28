@@ -140,8 +140,17 @@ def delay (xs : Array Closure) (fs : Args) (ys : Slots) (k : Args → Action) : 
   | [] => k []
   | y :: ys => bindArg (y.build xs fs) fun c => delay xs fs ys fun cs => k (c :: cs)
 
+-- A compiled branch can forward a literal field to a predicate, e.g.
+-- Option.any. Preserve the application so callback? can cache its result.
+def applyLeaf (fn : Closure) (args : Args) : Action :=
+  match fn, args with
+  | .mk (.lam _ _ b _) _, [x@(.mk (.lit _) _)] =>
+    if b.isApp && fitsCallback b then .eval (.mk mapHead #[fn,x]) []
+    else applyClosure fn args
+  | _, _ => applyClosure fn args
+
 def Leaf.run (xs : Array Closure) (fs extra : Args) : Leaf → Action
-  | .call f ys => delay xs fs ys fun cs => applyClosure (f.build xs fs) (cs ++ extra)
+  | .call f ys => delay xs fs ys fun cs => applyLeaf (f.build xs fs) (cs ++ extra)
   | .ctor name ys =>
     if extra.isEmpty then delay xs fs ys fun cs => .done (.ctor name cs)
     else .stuck

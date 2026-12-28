@@ -2706,15 +2706,20 @@ def evalWith (env : Decls) (e : Expr) (steps maxBytes : Nat)
   | .cancelled w => ⟨none, w⟩
   | .none => ⟨none, world⟩
 
--- Inspect the operands and the bodies of their head definitions. Stop after
--- a bounded number of nodes even when the expression is a shared DAG.
+-- Count nodes across both branches. A depth bound alone permits exponential
+-- work on shared expressions. Array.toList is just a projection. Only get
+-- and length on the projected list use the cached array view.
 def Arrays.scan : Nat → Expr → Option Nat
   | 0,_ => some 0
-  | n+1,.app f x | n+1,.letE _ _ f x _ => (scan n f).bind (scan · x)
+  | n+1,.app f x =>
+    if x.isAppOfArity ``Array.toList 2 && (f.isAppOfArity ``List.get 1 || f.isAppOfArity ``List.length 1) then
+      none
+    else (scan n f).bind (scan · x)
+  | n+1,.letE _ _ f x _ => (scan n f).bind (scan · x)
   | n+1,.lam _ _ b _ | n+1,.mdata _ b | n+1,.proj _ _ b => scan n b
   | n+1,.const s _ =>
     match s with
-    | ``Array | ``Array.mk | ``Array.toList | ``Array.empty | ``Array.emptyWithCapacity | ``Array.mkEmpty
+    | ``Array.mk | ``Array.empty | ``Array.emptyWithCapacity | ``Array.mkEmpty
     | ``Array.replicate | ``Array.size | ``Array.getInternal | ``Array.get!Internal | ``Array.getD
     | ``Array.set | ``Array.set! | ``Array.setIfInBounds | ``Array.push | ``Array.pop | ``Array.extract
     | ``Array.swap | ``Array.swapIfInBounds | ``Array.usize | ``Array.uget | ``Array.uset
@@ -2722,39 +2727,39 @@ def Arrays.scan : Nat → Expr → Option Nat
     | _ => some n
   | n+1,_ => some n
 
-def Arrays.operand (env : Decls) (e : Expr) : Bool :=
-  if (scan 128 e).isNone then true else
-  match e.getAppFn with
-  | .const s _ =>
-    match env.find? s with
-    | some (.defnInfo d) => (scan 256 d.value).isNone
-    | _ => false
-  | _ => false
+-- Look for List.all at the head of the result or of a predicate passed
+-- to another function. An unrelated subcomputation can be much more
+-- expensive in the graph evaluator. Keep traversals of array views lazy.
+def scanPredicates : Nat → Expr → Option Nat
+  | 0,_ => some 0
+  | n+1,.app (.app (.const ``List.all _) _) xs =>
+    if xs.isAppOfArity ``Array.toList 2 then some n else none
+  | n+1,.app f x =>
+    if x.isLambda || x.isAppOfArity ``List.all 2 then (scanPredicates n f).bind (scanPredicates · x)
+    else scanPredicates n f
+  | n+1,.lam _ _ b _ | n+1,.letE _ _ _ b _ | n+1,.mdata _ b => scanPredicates n b
+  | n+1,_ => some n
 
-def Arrays.candidate (env : Decls) : Expr → Bool
-  | .app (.app (.const ``Decidable.decide []) p) _ =>
-    match p with
-    | .app (.app (.app (.const ``Eq _) _) x) y => operand env x || operand env y
-    | _ => (scan 128 p).isNone
-  | _ => false
-
--- Finite quantifiers and List.all can repeat calls under different
--- substitutions, including when the list is computed on demand.
-def candidate (e : Expr) : Bool :=
-  match e with
-  | .app (.app (.const ``Decidable.decide []) p) inst =>
-    inst.getAppFn.isConstOf ``Nat.decidableForallFin ||
-      match p with
-      | .app (.app (.app (.const ``Eq _) _) lhs) _ =>
-        lhs.isAppOfArity ``List.all 3 || (lhs.isApp && lhs.appArg!.isAppOfArity ``List.finRange 1)
-      | _ => false
-  | _ => false
+def operandDepth (env : Decls) (e : Expr) : Option Nat :=
+  if (Arrays.scan 128 e).isNone then some Arrays.depth else
+  let body := do
+    let .const s _ := e.getAppFn | none
+    let some (.defnInfo d) := env.find? s | none
+    some d.value
+  if body.any (fun b => (Arrays.scan 256 b).isNone) then some Arrays.depth
+  else if (e.isApp && e.appArg!.isAppOfArity ``List.finRange 1) ||
+      (scanPredicates 128 e).isNone || body.any (fun b => (scanPredicates 256 b).isNone) then some 8192
+  else none
 
 -- A chain of checked updates forces each preceding size before constructing
 -- the next array. The budget counts applications and binders as well as calls.
 def decisionDepth (env : Decls) (e : Expr) : Option Nat :=
-  if Arrays.candidate env e then some Arrays.depth
-  else if candidate e then some 8192
-  else none
+  match e with
+  | .app (.app (.const ``Decidable.decide []) p) inst =>
+    let depth := match p with
+      | .app (.app (.app (.const ``Eq _) _) x) y => max (operandDepth env x) (operandDepth env y)
+      | _ => if (Arrays.scan 128 p).isNone then some Arrays.depth else none
+    if depth.isNone && inst.getAppFn.isConstOf ``Nat.decidableForallFin then some 8192 else depth
+  | _ => none
 
 end Lean.Kernel.Nbe.Graph

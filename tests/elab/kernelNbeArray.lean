@@ -48,6 +48,24 @@ run_meta do
 opaque hidden : Nat
 opaque unknownTail : List Nat
 
+def rowHeads (xs : Array (List Nat)) := xs.toList.all (·.head?.isSome)
+def lazyRows : Array (List Nat) := ⟨[7 :: unknownTail]⟩
+def viewOnly := decide (rowHeads lazyRows = true)
+def inlineView := decide ((id lazyRows).toList.all (·.head?.isSome) = true)
+def viewLength := decide (lazyRows.toList.length = 1)
+def viewIndex := decide ((lazyRows.toList.get ⟨0, by decide⟩).head?.isSome = true)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for name in [``viewOnly, ``inlineView] do
+    let some (.defnInfo d) := env.find? name | throwError "missing definition"
+    if (Graph.decisionDepth env d.value).isSome then
+      throwError "a list projection alone should not trigger array compilation in {name}"
+  for name in [``viewLength, ``viewIndex] do
+    let some (.defnInfo d) := env.find? name | throwError "missing definition"
+    unless Graph.decisionDepth env d.value == some Graph.Arrays.depth do
+      throwError "missing array access in {name}"
+
 def lazyRead : Bool :=
   let a := (⟨13 :: unknownTail⟩ : Array Nat)
   a[0] == 13
@@ -170,7 +188,7 @@ run_meta do
     throwError "evaluated an opaque element"
   unless Graph.evalBool env (mkConst ``shared) 1 == .undef do
     throwError "ignored fuel limit"
-  for op in [``Array.mk, ``Array.toList, ``Array.empty, ``Array.emptyWithCapacity, ``Array.mkEmpty,
+  for op in [``Array.mk, ``Array.empty, ``Array.emptyWithCapacity, ``Array.mkEmpty,
       ``Array.replicate, ``Array.getD, ``Array.get!Internal, ``Array.getInternal, ``Array.size,
       ``Array.set, ``Array.set!, ``Array.push, ``Array.pop, ``Array.extract, ``Array.swap,
       ``Array.swapIfInBounds, ``Array.usize, ``Array.uget, ``Array.uset, ``Array.markLinear,

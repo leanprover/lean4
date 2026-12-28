@@ -43,13 +43,6 @@ theorem sim_delay_loop {k : Closure → Action} {j : Job}
   have g := Ext.add hi t
   exact .loop spec ha hb (hf.ext g) (hz.ext g) (hx.ext g) (by simp [add,t])
 
-theorem related_mapHead (hf : Related w fn f) (hx : Related w arg xs) :
-    Related w (.mk mapHead #[fn,arg]) (.app f xs) := by
-  have empty : Locals w #[] (fun _ => .stuck) :=
-    ⟨fun _ _ _ => rfl, by simp [local?_eq]⟩
-  have l := (empty.push hf).push hx
-  exact Related.expr (e := mapHead) l.closed l.bound
-
 theorem related_foldHead {hd : Closure} {x : Spec.Term}
     (hf : Related w fn f) (hz : Related w init z) (hh : Related w hd x) :
     Related w (.mk foldHead #[fn,init,hd]) (.app (.app f z) x) := by
@@ -274,6 +267,24 @@ theorem related_specializeTest (hw : w.ctx = ctx) (hf : Related w fn f) :
     try cases ‹Related w (.mk _ _) f›
     all_goals exact selectTag_ok (by assumption) hs
 
+theorem sim_testBody {b : Expr} {ls : Array Closure} {k : Value → Action} {j : Job}
+    (h : Related w (.mk b ls) t)
+    (next : ∀ u v r, Ext w u → ValRel u v r → Gives (call ctx t []) r →
+      Sim ctx u (k v) j) : Sim ctx w (testBody b ls k) j := by
+  unfold testBody
+  split <;> try exact .force h next
+  split <;> try exact .force h next
+  exact .delayExpr h fun _ _ g r => .force r fun _ _ _ e => next _ _ _ (g.trans e)
+
+theorem related_partial {e : Expr} {σ : Nat → Spec.Term} {hd : Closure} {x : Spec.Term}
+    (he : small 6 e) (hh : Related w hd x) :
+    Related w (.mk (.app e (.bvar 0)) #[hd]) (.app (Spec.read e 0 σ) x) := by
+  have empty : Locals w #[] (fun _ => .stuck) :=
+    ⟨fun _ _ _ => rfl, by simp [local?_eq]⟩
+  have l := empty.push hh
+  rw [read_small he σ (push (fun _ => .stuck) x)]
+  exact Related.expr (e := .app e (.bvar 0)) l.closed l.bound
+
 theorem sim_testLambda {hd : Closure} {x : Spec.Term} {k : Value → Action} {j : Job}
     (hf : Related w fn f) (hh : Related w hd x)
     (next : ∀ u v b, Ext w u → ValRel u v b → Gives (call ctx (.app f x) []) b →
@@ -282,13 +293,16 @@ theorem sim_testLambda {hd : Closure} {x : Spec.Term} {k : Value → Action} {j 
   dsimp only
   split <;> try exact .force (related_mapHead hf hh) next
   all_goals
-    rename_i _ _ _ b _ ls
     split <;> try exact .force (related_mapHead hf hh) next
     cases hf
     try cases ‹Related _ (.mk ..) _›
+    try
+      have h := ‹(_ && small 6 _) = true›
+      exact sim_testBody (related_partial (Bool.and_eq_true _ _ |>.mp h).2 hh) next
+  all_goals
     have hs := ‹∀ (i : Nat), Closed ((_ : Nat → Spec.Term) i)›
     have hl := (Locals.mk (w := w) hs (by assumption)).push hh
-    refine .force (.expr hl.closed hl.bound) ?_
+    refine sim_testBody (.expr hl.closed hl.bound) ?_
     intro u v d e hv he
     apply next _ _ _ e hv
     apply Gives.step

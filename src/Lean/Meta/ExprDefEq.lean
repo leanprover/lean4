@@ -2477,33 +2477,33 @@ private def noCoreReduction (e : Expr) : MetaM Bool := do
     return (← get).cache.noIota.contains (← getEnv) n
   | _ => return false
 
-private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
+private def isExprDefEqExpensive (t : Expr) (s : Expr) (coreDone : Bool) : MetaM Bool := do
   whenUndefDo (isDefEqEta t s) do
   whenUndefDo (isDefEqEta s t) do
   if (← isDefEqProj t s) then return true
-  let t' ← if (← noCoreReduction t) then pure t else whnfCore t
-  let s' ← if (← noCoreReduction s) then pure s else whnfCore s
-  if t != t' || s != s' then
-    Meta.isExprDefEqAux t' s'
+  unless coreDone do
+    let t' ← if (← noCoreReduction t) then pure t else whnfCore t
+    let s' ← if (← noCoreReduction s) then pure s else whnfCore s
+    if t != t' || s != s' then
+      return ← Meta.isExprDefEqAux t' s'
+  whenUndefDo (isDefEqNat t s) do
+  whenUndefDo (isDefEqOffset t s) do
+  whenUndefDo (isDefEqFloatLit t s) do
+  whenUndefDo (isDefEqDelta t s) do
+  -- We try structure eta *after* lazy delta reduction;
+  -- otherwise we would end up applying it at every step of a reduction chain
+  -- as soon as one of the sides is a constructor application,
+  -- which is very costly because it requires us to unify the fields.
+  if (← (isDefEqEtaStruct t s <||> isDefEqEtaStruct s t)) then
+    return true
+  if t.isConst && s.isConst then
+    if t.constName! == s.constName! then isListLevelDefEqAux t.constLevels! s.constLevels! else return false
+  else if (← pure t.isApp <&&> pure s.isApp) then
+    if (← isDefEqApp t s) then return true
+    isDefEqAppFallback t s
   else
-    whenUndefDo (isDefEqNat t s) do
-    whenUndefDo (isDefEqOffset t s) do
-    whenUndefDo (isDefEqFloatLit t s) do
-    whenUndefDo (isDefEqDelta t s) do
-    -- We try structure eta *after* lazy delta reduction;
-    -- otherwise we would end up applying it at every step of a reduction chain
-    -- as soon as one of the sides is a constructor application,
-    -- which is very costly because it requires us to unify the fields.
-    if (← (isDefEqEtaStruct t s <||> isDefEqEtaStruct s t)) then
-      return true
-    if t.isConst && s.isConst then
-      if t.constName! == s.constName! then isListLevelDefEqAux t.constLevels! s.constLevels! else return false
-    else if (← pure t.isApp <&&> pure s.isApp) then
-      if (← isDefEqApp t s) then return true
-      isDefEqAppFallback t s
-    else
-      whenUndefDo (isDefEqLateSpecialCases t s) do
-      isDefEqOnFailure t s
+    whenUndefDo (isDefEqLateSpecialCases t s) do
+    isDefEqOnFailure t s
 
 inductive DefEqCacheKind where
   | transient -- problem has mvars or is using nonstandard configuration, we should use transient cache
@@ -2549,8 +2549,6 @@ With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency
 avoids computing its cache key twice.
 -/
 private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
-  if (← noCoreReduction t) && (← noCoreReduction s) then
-    return (t, s)
   let reduce (_ : Unit) : MetaM (Expr × Expr) := do
     return (← whnfCore t, ← whnfCore s)
   if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then
@@ -2568,6 +2566,7 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
   checkSystem "isDefEq"
   -- On two applications the quick check can only succeed by equality or by
   -- processing a metavariable head. Reuse the heads for the rigidity test.
+  let mut coreDone := false
   let mut rigid := false
   let mut quick := true
   if t.isApp && s.isApp then
@@ -2622,9 +2621,12 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       `whnfCore t (config := { proj := .yes })` which more conservative than `.yesWithDeltaI`,
       and it only created performance issues when handling TC unification problems.
     -/
-    let (t', s') ← whnfCoreAtDefEq t s
-    if t != t' || s != s' then
-      return ← isExprDefEqAuxImpl t' s'
+    -- These head checks also cover the second pass if instantiation leaves both terms unchanged.
+    coreDone := (← noCoreReduction t) && (← noCoreReduction s)
+    unless coreDone do
+      let (t', s') ← whnfCoreAtDefEq t s
+      if t != t' || s != s' then
+        return ← isExprDefEqAuxImpl t' s'
   /-
     TODO: check whether the following `instantiateMVar`s are expensive or not in practice.
     Lean 3 does not use them, and may miss caching opportunities since it is not safe to cache when `t` and `s` may contain mvars.
@@ -2651,7 +2653,7 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
   | .undef =>
     let result ← if rigid then do
       if (← isDefEqApp t' s') then pure true else isDefEqAppFallback t' s'
-    else isExprDefEqExpensive t' s'
+    else isExprDefEqExpensive t' s' (coreDone && !changed)
     if numPostponed == (← getNumPostponed) then
       trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
       cacheResult kind k result

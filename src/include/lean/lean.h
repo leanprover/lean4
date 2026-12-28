@@ -3834,8 +3834,12 @@ static inline b_lean_obj_res lean_io_result_get_error(b_lean_obj_arg r) { assert
 static inline lean_obj_res lean_io_result_take_value(lean_obj_arg r) {
     assert(lean_io_result_is_ok(r));
     lean_object* v = lean_ctor_get(r, 0);
-    lean_inc(v);
-    lean_dec(r);
+    if (LEAN_LIKELY(lean_is_exclusive(r))) {
+        lean_free_ctor(r);
+    } else {
+        lean_inc(v);
+        lean_dec_ref(r);
+    }
     return v;
 }
 

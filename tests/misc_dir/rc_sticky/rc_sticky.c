@@ -209,6 +209,26 @@ static void test_mark_mt_skips_drifted_shared_counts(void) {
     release(o);
 }
 
+static void test_take_success(void) {
+    CHECK(lean_io_result_take_value(lean_io_result_mk_ok(lean_box(17))) == lean_box(17));
+
+    /* A redundant increment in the sticky band cannot be undone by a decrement. */
+    lean_object * child = leaf(LEAN_RC_STICKY_DROP);
+    CHECK(lean_io_result_take_value(lean_io_result_mk_ok(child)) == child);
+    CHECK_RC(child, LEAN_RC_STICKY_DROP);
+    release(child);
+
+    child = leaf(1);
+    lean_object * r = lean_io_result_mk_ok(child);
+    lean_inc_ref(r);
+    CHECK(lean_io_result_take_value(r) == child);
+    CHECK_RC(child, 2);
+    CHECK_RC(r, 1);
+    lean_dec(r);
+    CHECK_RC(child, 1);
+    lean_dec(child);
+}
+
 static void test_local_adjustments(void) {
     lean_object * o = leaf(1);
     lean_inc_ref_n(o, 8);
@@ -245,6 +265,7 @@ int main(void) {
     lean_initialize_runtime_module();
     test_slow_comparisons();
     test_local_adjustments();
+    test_take_success();
     test_drop_leaves_never_freed_counts();
     test_cascade_leaves_never_freed_counts();
     test_cascade_ctor_fields();

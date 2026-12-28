@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**30,313,824,120,678 user-space instructions** for a fresh Mathlib build, down 36.68% from the original 47.87T measurement. Getting under 30T requires saving another **313,824,120,679 instructions (1.04%)**.
+**29,784,642,751,643 user-space instructions** for a fresh Mathlib build, down 37.78% from the original 47.87T measurement. This clears the target by 215,357,248,357 instructions.
 
-The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The tuned build used host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. Both tuned builds passed all 5,534 tests with verification enabled.
+The ordinary stage 2 compiler at `f6c063269e` took **35,076,264,519,406**. The tuned build used host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -52,7 +52,9 @@ The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The t
 | With 37 training files at `b0f96213a1` | 31,004,163,140,937 | 41,501,985,101,279 |
 | With 37 training files at `68eec13d18` | 30,646,560,931,024 | 40,833,085,347,729 |
 | With 37 training files at `c5b96d2e94` | 30,442,284,155,176 | 39,860,297,952,584 |
-| With 85 training files at `c5b96d2e94` | **30,313,824,120,678** | **40,903,299,013,264** |
+| With 85 training files at `c5b96d2e94` | 30,313,824,120,678 | 40,903,299,013,264 |
+| With 37 training files at `f6c063269e` | 29,899,904,976,763 | 39,665,119,426,174 |
+| With 85 training files at `f6c063269e` | **29,784,642,751,643** | **40,595,208,311,203** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -2111,3 +2113,55 @@ The combined change saved 3,404,877,655 instructions (0.231%) on 384 modules. Th
 ### Training script cross-check
 
 I ran the [85-file recipe](#reproducing-the-85-file-build) with the instrumented stage 2 at `f6c063269e`. The training step produced 85 each of the C, IDE and compiled module files. Both this run and the separate four-batch procedure produced profiles covering 308,455 functions and 5,221,278 blocks. The sets of 49,929 remapped names were identical. Dynamic profile counts varied between runs. LLVM reported static value counter exhaustion during both procedures.
+
+### Put the ownership check before the loop
+
+The zero-placeholder pass already establishes that the array is exclusive after the first trip through a mapping loop. I tried moving the initial ownership check before the loop with the same `USize` guard. The generated C lost 1,613 uses of `_first` at checks and 1,612 flag declarations. Both 229-test runs passed. I also checked that a shared, marked empty array kept the same pointer with nonlinear-use detection enabled.
+
+| Replay with the join change | Existing flag | Guard outside the loop |
+| --- | ---: | ---: |
+| 96 modules | 404,871,583,584 | 405,204,119,631 |
+| Same 96 again | 404,789,663,058 | 404,875,235,348 |
+| 384 modules | 1,475,768,416,210 | 1,475,327,416,524 |
+| Next 512 modules, disjoint | 2,100,690,259,166 | 2,100,565,423,295 |
+
+Two, six and two C files changed respectively, with identical IDE files. The larger samples showed a combined saving of just 0.016%, with both smaller runs going the other way. In the assembly for a repeated `Array.map (· + 1)` benchmark, Clang had already separated the first iteration. Both release loops checked ownership only once. With `-O3 -DNDEBUG` and 67,108,864 mapped elements, length eight improved from 1,112,455,361 to 1,087,298,010 instructions. At length 131,072, 811,143,817 became 811,205,761. With assertions enabled the change increased the counts for both lengths. I left out the extra C generation rule.
+
+### Combined compiler at `3e319a03f3`
+
+The stage 1 compiler reports the exact revision and passed overlapping selections of 812 and 396 tests. This includes the module index fix, the collection changes, the zero-placeholder transfer, the new assignment visitor, the lookup shortcut, the common-owner join and both register move changes. The ordinary and 85-file stage 2 builds use a snapshot of this compiler. The tuned build uses the new training script.
+
+### First full build under 30T · `f6c063269e`
+
+The 37-file profile reached **29,899,904,976,763 user instructions**. The same training recipe at `c5b96d2e94` took 30,442,284,155,176. The source changes between those runs saved 542,379,178,413 instructions (1.78%) with profile feedback. In the ordinary release the accumulated source changes since stock stage 2 saved 12,833,265,992,110 (26.79%). Tuning this release saved another 5,176,359,542,643 (14.76%).
+
+The ordinary build and both tuned compilers used a single snapshot of stage 1. I checked all 2,899 module traces in each toolchain. They name the expected compiler and the three sets of C, IDE, IR, IR signature and compiled module hashes agree. This revision predates the large module index fix in `5d0322b54b`.
+
+| Training set and revision | 96 modules | Same 96 again | Fresh Mathlib |
+| --- | ---: | ---: | ---: |
+| 37 files · `c5b96d2e94` | 349,699,141,016 | 349,507,414,471 | 30,442,284,155,176 |
+| 37 files · `f6c063269e` | 343,758,373,784 | 343,767,364,352 | 29,899,904,976,763 |
+| 85 files · `c5b96d2e94` | 348,406,465,829 | 348,459,645,570 | 30,313,824,120,678 |
+| 85 files · `f6c063269e` | 342,883,486,984 | 342,837,024,959 | 29,784,642,751,643 |
+
+Expanding the profile to 85 files saved another 115,262,225,120 user instructions (0.39%). The total including kernel work increased by 930,088,885,029. Both runs at `f6c063269e` started with zero downstream compiled modules. Each completed all 18,477 jobs with no warnings or errors. I checked that every Mathlib module and all 430 dependencies built once with the corresponding stage 2 compiler. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build in both runs.
+
+Each tuned compiler passed all 5,545 tests with verification enabled. LLVM reported that some value profiling sites ran out of static counters during training and discarded mismatched profiles for five executable entry points during the toolchain builds.
+
+### Generated C for Lean at `3e319a03f3`
+
+These are call sites under `lib/temp/Lean/`, excluding prototypes. The control has 1,506 C files and each modified compiler has 1,509. Some loops emit two alternatives at one source location, so the columns count both sides of the first-iteration guard. They do not measure how often a path runs.
+
+| Call | Stock stage 2 | `f6c063269e` | `3e319a03f3` |
+| --- | ---: | ---: | ---: |
+| `lean_array_uget` | 1,777 | 2,334 | 611 |
+| `lean_array_uget_borrowed` | 8,528 | 9,609 | 11,333 |
+| `lean_ensure_exclusive_array` | 971 | 986 | 2,709 |
+| `lean_array_uset` | 6,362 | 4,252 | 2,529 |
+| `lean_array_uset_exclusive` | 0 | 4,512 | 2,789 |
+| `lean_array_uset_exclusive_no_dec` | 31 | 36 | 3,482 |
+| `lean_array_push_exclusive` | 0 | 6,762 | 6,764 |
+| `lean_inc_ref` | 91,025 | 232,704 | 232,286 |
+| `lean_dec_ref` | 369,843 | 542,340 | 542,000 |
+
+From `f6c063269e` to `3e319a03f3`, 1,723 owned reads disappeared and 3,446 writes gained the ability to skip a decrement. The first write transfers the old reference from the array to the reader. The second overwrites a scalar placeholder. The new code checks exclusivity before the read, which also lets the compiler skip the check on subsequent iterations. The changes in `lean_inc_ref` and `lean_dec_ref` between the two modified compilers include the common-owner join optimization. Comparing these two calls alone to stock would miss the shift from generic `lean_inc` and `lean_dec` to specialized operations.

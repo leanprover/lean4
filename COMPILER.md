@@ -6,9 +6,9 @@ Authors: Leonardo de Moura
 
 # Reducing the cost of compiling Mathlib
 
-**30,646,560,931,024 user-space instructions** for a fresh Mathlib build, down 35.98% from the original 47.87T measurement. Getting under 30T requires saving another **646,560,931,025 instructions (2.11%)**.
+**30,442,284,155,176 user-space instructions** for a fresh Mathlib build, down 36.41% from the original 47.87T measurement. Getting under 30T requires saving another **442,284,155,177 instructions (1.45%)**.
 
-The ordinary stage 2 compiler at `68eec13d18` took **35,758,425,790,395**. The tuned build used host-specific CPU flags, profile feedback from 37 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The profile-guided stage 2 compiler passed all 5,528 tests, including verification.
+The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The tuned build used host-specific CPU flags, profile feedback from 37 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The full Lean test suite is in progress.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -29,6 +29,7 @@ The ordinary stage 2 compiler at `68eec13d18` took **35,758,425,790,395**. The t
 | Ordinary release `5475029e75`, with the boxed selector fix | 36,762,242,663,608 | 46,902,054,361,924 |
 | Ordinary release `b0f96213a1` | 36,301,449,133,679 | 45,344,646,563,920 |
 | Ordinary release `68eec13d18` | 35,758,425,790,395 | 46,933,626,442,627 |
+| Ordinary release `c5b96d2e94` | 35,542,669,961,666 | 44,933,707,702,522 |
 | Original compiler with profile feedback and ThinLTO | 42,599,075,786,612 | 53,955,674,536,537 |
 | Original compiler with local profile paths remapped | 41,993,690,091,815 | 52,406,269,689,505 |
 | Combined compiler with profile feedback and ThinLTO `7f35408e04` | 38,501,193,941,503 | 48,514,800,750,808 |
@@ -48,7 +49,8 @@ The ordinary stage 2 compiler at `68eec13d18` took **35,758,425,790,395**. The t
 | With 25 training files at `a8f70e77c6` and the `5475029e75` fix in stage 2 | 31,381,287,838,115 | 40,977,197,159,829 |
 | With 25 training files at `b0f96213a1` | 31,085,238,198,252 | 41,716,244,045,319 |
 | With 37 training files at `b0f96213a1` | 31,004,163,140,937 | 41,501,985,101,279 |
-| With 37 training files at `68eec13d18` | **30,646,560,931,024** | **40,833,085,347,729** |
+| With 37 training files at `68eec13d18` | 30,646,560,931,024 | 40,833,085,347,729 |
+| With 37 training files at `c5b96d2e94` | **30,442,284,155,176** | **39,860,297,952,584** |
 
 At `dca2e8d5a4` the ordinary release saved **9,652,615,987,497 instructions (20.15%)** against the stock stage 2 compiler. Profile feedback, native instructions and ThinLTO saved another **5,521,488,322,002 (14.43%)**.
 
@@ -1908,3 +1910,18 @@ All 230 combined checks and 226 isolated checks passed, including a regression t
 * Skipping postponed instance comparison for identical constants and free variables without metavariables passed 390 checks. This raised the 96-module counts from 409,326,435,939 and 409,350,196,226 to 409,655,178,785 and 409,532,969,516.
 
 All three trials produced identical sampled C and IDE files. The last two stopped after the smaller comparison.
+
+### Profile-guided stage 2 at `c5b96d2e94`
+
+The fresh build retired **30,442,284,155,176 user instructions** and **39,860,297,952,584 instructions including the kernel**. This saved 204,276,775,848 user instructions (0.667%) compared with `68eec13d18` trained on the same 37 files. The difference from the ordinary build of this revision was 5,100,385,806,490 (14.35%).
+
+Lake completed 18,477 jobs with zero build warnings or errors. All 8,797 Mathlib modules and all 430 dependencies built once with the expected stage 2 compiler and revision. All C, IDE, IR and IR signature hashes matched the ordinary build. The earlier LLVM build of Lean reported five profile mismatches in executable `main` functions.
+
+The two 96-module replays took 349,699,141,016 and 349,507,414,471 instructions. The 384-module count was 1,280,902,495,281. All sampled C and IDE files matched. In a fresh profile of 225,000 samples the deletion worklist accounted for 8.02%, the decoded interpreter 3.47%, definitional equality 2.32%, expression application construction 2.00% and shared array copying 1.96%.
+
+### Additional interpreter and equality trials
+
+* In a previous sample, 442 of 507 direct native calls with three arguments were to `String.Slice.Pos.nextn`. I added a dedicated instruction for three object parameters returning an object, with tests for multibyte strings and repeated arguments. All 108 checks passed. Against the interpreter through `9232ee19dd`, the 96-module totals moved from 405,717,297,047 and 405,769,806,440 to 405,703,594,386 and 405,772,961,769. The 384-module count increased from 1,478,358,130,396 to 1,478,874,794,420.
+* For two applications, I compared the expressions before walking the heads and passed both heads to the metavariable solver. All 390 checks passed. The one-sided reduction control took 409,153,505,953 and 409,010,304,451 on 96 modules. The new version took 409,248,244,706 and 409,441,614,808.
+
+Both trials produced identical sampled C and IDE files. I left both changes out of the next build.

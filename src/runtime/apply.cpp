@@ -284,12 +284,17 @@ if (arity == fixed + 2) {
 }
 }
 extern "C" LEAN_EXPORT obj* lean_apply_2(obj* f, obj* a1, obj* a2) {
-  if (!lean_is_scalar(f) && lean_is_persistent(f) &&
-      lean_closure_arity(f) == 2 && lean_closure_num_fixed(f) == 0)
-    return FN2(f)(a1, a2);
+  if (!lean_is_scalar(f) && lean_is_persistent(f)) {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == 2 && fixed == 0) return FN2(f)(a1, a2);
+    if (arity == 3 && fixed == 1) return FN3(f)(fx(0), a1, a2);
+    if (arity == 4 && fixed == 2) return FN4(f)(fx(0), fx(1), a1, a2);
+  }
   return apply_2_general(f, a1, a2);
 }
-extern "C" LEAN_EXPORT obj* lean_apply_3(obj* f, obj* a1, obj* a2, obj* a3) {
+__attribute__((noinline))
+static obj* apply_3_general(obj* f, obj* a1, obj* a2, obj* a3) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -337,6 +342,14 @@ if (arity == fixed + 3) {
 } else {
   return fix_args(f, {a1, a2, a3});
 }
+}
+extern "C" LEAN_EXPORT obj* lean_apply_3(obj* f, obj* a1, obj* a2, obj* a3) {
+  if (!lean_is_scalar(f) && lean_is_persistent(f)) {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == 3 && fixed == 0) return FN3(f)(a1, a2, a3);
+  }
+  return apply_3_general(f, a1, a2, a3);
 }
 __attribute__((noinline))
 static obj* apply_4_general(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
@@ -387,9 +400,11 @@ if (arity == fixed + 4) {
 }
 }
 extern "C" LEAN_EXPORT obj* lean_apply_4(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
-  if (!lean_is_scalar(f) && lean_is_persistent(f) &&
-      lean_closure_arity(f) == 4 && lean_closure_num_fixed(f) == 0)
-    return FN4(f)(a1, a2, a3, a4);
+  if (!lean_is_scalar(f) && lean_is_persistent(f)) {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == 4 && fixed == 0) return FN4(f)(a1, a2, a3, a4);
+  }
   return apply_4_general(f, a1, a2, a3, a4);
 }
 extern "C" LEAN_EXPORT obj* lean_apply_5(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5) {

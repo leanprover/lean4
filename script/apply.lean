@@ -57,7 +57,7 @@ def mkParams (n : Nat) : String :=
 def mkApplyI (n : Nat) (max : Nat) : M Unit := do
   let argDecls := mkArgDecls n
   let args := mkArgs n
-  let direct := n == 2 || n == 4
+  let direct := n == 2 || n == 3 || n == 4
   let header := if n == 1 || direct then s!"__attribute__((noinline))\nstatic obj* apply_{n}_general"
     else s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}"
   emit s!"{header}(obj* f, {argDecls}) \{
@@ -97,9 +97,14 @@ if (arity == fixed + {n}) \{
 }\n"
   if direct then
     emit s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}(obj* f, {argDecls}) \{
-  if (!lean_is_scalar(f) && lean_is_persistent(f) &&
-      lean_closure_arity(f) == {n} && lean_closure_num_fixed(f) == 0)
-    return FN{n}(f)({args});
+  if (!lean_is_scalar(f) && lean_is_persistent(f)) \{
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == {n} && fixed == 0) return FN{n}(f)({args});\n"
+    if n == 2 then
+      emit "    if (arity == 3 && fixed == 1) return FN3(f)(fx(0), a1, a2);
+    if (arity == 4 && fixed == 2) return FN4(f)(fx(0), fx(1), a1, a2);\n"
+    emit s!"  }
   return apply_{n}_general(f, {args});
 }\n"
   if n == 1 then

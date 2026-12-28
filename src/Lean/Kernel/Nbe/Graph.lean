@@ -1734,15 +1734,24 @@ end Grid
 def Cell.isFinRange (xs : Cell) : Bool :=
   xs matches .ref (.app (.decl ``List.finRange 0) ..) ..
 
-def every (go : Eval ctx) (f : Cell) (indices : Bool) : Nat → Cell → M ctx V
-  | 0,_ => pure .bad
-  | n+1,xs => do
+-- The machine can stream suspended constructor spines without compiling
+-- their elements. Inspect the tail after exposing the first cell so that
+-- aliases and wrappers around the input do not hide the constructors.
+def Cell.literalCons : Cell → Bool
+  | .ref (.pending false (.app (.app (.const ``List.cons [_]) _) x) xs) .. =>
+    !x.hasLooseBVars && !xs.hasLooseBVars
+  | _ => false
+
+def every (go : Eval ctx) (f : Cell) (indices : Bool) : Nat → Cell → Bool → M ctx V
+  | 0,_,_ => pure .bad
+  | n+1,xs,stream => do
     match ← force go xs with
     | .ctor ``List.nil [] => return .ctor ``Bool.true []
     | .ctor ``List.cons [x,t] =>
+      if stream && t.literalCons then return .bad
       let y ← (if indices then indexVal go x else pure none)
       match ← applyCell go f [(y.map Cell.fin).getD x] with
-      | .ctor ``Bool.true [] => every go f indices n t
+      | .ctor ``Bool.true [] => every go f indices n t false
       | .ctor ``Bool.false [] => return .ctor ``Bool.false []
       | _ => return .bad
     | _ => return .bad
@@ -1845,14 +1854,16 @@ def pairOp (go : Eval ctx) (s : Name) (d : Def) (x y : Int) : M ctx V :=
       | _ => none)
     (.numPair s x y) (evaluatePair go s d x y)
 
-@[specialize] def runCode (go : Eval ctx) (s : Name) (args : Args) : Code → M ctx V
+@[specialize] def runCode (go : Eval ctx) (s : Name) (args : Args) (code : Code)
+    (stream := false) : M ctx V :=
+  match code with
   | .decision c p d => Record.equalityRun go c p args (execute go s args d)
   | .table t => Table.apply go t args
   | .records c d => Record.apply go c args (execute go s args d)
   | .forallFin d => Grid.quantify go args (execute go s args d)
   | .every => do
     let [_,xs,f] := args | return .bad
-    every go f xs.isFinRange 8192 xs
+    every go f xs.isFinRange 8192 xs stream
   | .scan z p => Scan.use go z p args
   | .pair tag => do
     let [x,y] := args | return .bad

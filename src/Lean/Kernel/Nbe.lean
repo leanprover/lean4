@@ -346,9 +346,9 @@ where
 -- The recursion counter bounds the number of blocks. Keys and exhaustion use the exact
 -- machine step count, which can decrease by several steps within a block.
 @[specialize] def executeWith {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (invokeOp : Reduction → Memo → Nat → m (Option Reply)) (finish : Table ctx → Result → m Result)
+    (invokeOp : Reduction → Memo ctx → Nat → m (Option (Reply ctx))) (finish : Table ctx → Result ctx → m (Result ctx))
     (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
-    (next : Nat) (memo : Memo) : m Result :=
+    (next : Nat) (memo : Memo ctx) : m (Result ctx) :=
   match count, fuel with
   | 0, _ => pure none
   | _, 0 => pure none
@@ -402,7 +402,7 @@ where
           | a => executeWith ctx poll invokeOp finish size count b.left a (.push c.key c.hint k ks) cache b.table b.next memo
 
 def invokeChecked (ctx : Context) (poll : Nat → BaseIO Bool) (op : Reduction)
-    (memo : Memo) (n : Nat) : BaseIO (Option Reply) :=
+    (memo : Memo ctx) (n : Nat) : BaseIO (Option (Reply ctx)) :=
   fun world =>
     let r := Graph.invoke ctx op memo n (.active poll world)
     match r.watch with
@@ -412,9 +412,9 @@ def invokeChecked (ctx : Context) (poll : Nat → BaseIO Bool) (op : Reduction)
 
 @[inline] def execute {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
     (size count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx)
-    (next : Nat) : m Result :=
+    (next : Nat) : m (Result ctx) :=
   executeWith ctx poll (fun op memo n => pure (some (Graph.invoke ctx op memo n .none)))
-    (fun _ r => pure r) size count fuel a ks cache table next ⟨#[]⟩
+    (fun _ r => pure r) size count fuel a ks cache table next .empty
 
 end Fast
 
@@ -442,7 +442,7 @@ def evalShared (ctx : Context) (e : Expr) (check : Nat → BaseIO Bool)
   unless closed e do return .undef
   let table ← load
   let r ← Fast.executeWith ctx check (Fast.invokeChecked ctx check) (fun table r => do save table; return r)
-    kernelCacheSize kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial kernelCacheSize) table 1 ⟨#[]⟩
+    kernelCacheSize kernelFuel kernelFuel (.eval (.mk e #[]) []) .nil (Fast.initial kernelCacheSize) table 1 .empty
   return observe r
 
 /-- Poll for cancellation or exhaustion of the caller's resource budget during evaluation. -/

@@ -62,7 +62,10 @@ This lets a call to `Array.getD` reuse the view built by `Array.size`.
   `xs.any (fun x => f x)` can reuse the result of `f x` for repeated entries.
 * Graph compiles large applications and `let` expressions on demand.
   For example, reading the head of a long literal list leaves its tail
-  uncompiled. Graph computes a bit mask of free variables for compiled
+  uncompiled. If `List.all` exposes a suspended chain of `List.cons`
+  constructors, the machine can traverse it directly. We inspect the
+  tail after reducing the list to its first constructor.
+* Graph computes a bit mask of free variables for compiled
   code. Two closures with the same code can share a result if their
   environments agree on these variables. Suspended code retains the
   entire environment.
@@ -92,12 +95,18 @@ This lets a call to `Array.getD` reuse the view built by `Array.size`.
 
 | What we cache | Where we reuse it |
 |---|---|
-| Machine values, graph values and array views | Within one NbE invocation |
+| Machine values, compiled graph declarations, graph values and array views | Within one NbE invocation |
 | Values containing symbolic strings | Within one batch |
 | [Definitions compiled on demand](Compiler.lean) | Across invocations in the same [type checker](../../../kernel/type_checker.cpp) with the same environment |
 | [Symbolic reductions](Symbolic.lean) | Across declarations and type checkers sharing the same imported constants |
 
-For example, we can check the defining equations of `List.replicate` once
+Graph operations in the same decision share a declaration table indexed
+by the evaluation context. Each entry contains a proof that it was compiled
+for this context. If Graph cannot expose an array or its first list cell,
+we remember the thunk key and use the ordinary rules for subsequent reads.
+Failure farther down the list still allows reads from the available prefix.
+
+Across decisions, we can check the defining equations of `List.replicate` once
 and reuse the symbolic reductions in subsequent proofs. We cache only
 successful reductions that do not depend on declarations in the current
 module. On a hit, Lean checks the full request and verifies that no local

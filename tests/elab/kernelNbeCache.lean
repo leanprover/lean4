@@ -1,6 +1,8 @@
 module
 import Lean
 import all Lean.Kernel.Nbe.Basic
+import all Lean.Kernel.Nbe.Graph
+import all Lean.Kernel.Nbe.Reduction
 import all Lean.Kernel.Nbe.Derive
 import all Lean.Kernel.Nbe.Symbolic
 import all Lean.Kernel.Nbe.Builtin
@@ -230,7 +232,7 @@ run_meta do
       | _ => .stuck
     for n in [:10] do
       let r := Fast.execute (m := Id) ctx (fun _ => true) 0 n n a .nil #[] (Fast.emptyTable ctx) 1
-      let machineResult := Machine.eval ctx n a ⟨#[], 1, ⟨#[]⟩⟩
+      let machineResult := Machine.eval ctx n a ⟨#[], 1, .empty⟩
       unless observe r == observe machineResult && (n < 9 || observe r == .true) do
         throwError "unexpected demand cost for {c} at fuel {n}"
 
@@ -586,3 +588,59 @@ run_meta do
       if v != .undef && v != want then throwError "incorrect reuse for {n} with {slots} slots"
 
 end RepeatedLookup
+
+namespace GraphCache
+
+def small := Array.replicate 4 9
+def big := Array.replicate 8 7
+
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let size := fun a => Reduction.call ``Array.size 1 [.mk (mkConst ``Nat) #[], .mk (mkConst a) #[]]
+  let entry := fun (s : Graph.S ctx) =>
+    s.decls.pages.flatten.find? fun x => x matches .cached ``Array.size 1 ..
+  let first := Graph.invoke ctx (size ``small) .empty 100000 .none
+  let some (.nat n) := first.value | throwError "expected a size"
+  unless n.val == 4 do throwError "wrong size"
+  let some e := entry (Graph.resumeState ctx 100000 .none first.memo)
+    | throwError "lost the compiled declaration"
+  let second := Graph.invoke ctx (size ``big) first.memo 100000 .none
+  let some (.nat n) := second.value | throwError "expected a second size"
+  unless n.val == 8 do throwError "reused a size with different arguments"
+  let some f := entry (Graph.resumeState ctx 100000 .none second.memo)
+    | throwError "lost the second declaration"
+  unless ptrEq e f do throwError "recompiled the declaration"
+
+end GraphCache
+
+namespace ArrayMiss
+
+-- The graph cannot capture the machine's list cells. A failed size request
+-- for a shared array should only pay for the attempt once.
+run_meta do
+  let ctx : Context := ⟨(← getEnv).toKernelEnv, 134217728⟩
+  let nat := mkConst ``Nat
+  let size := fun id a => Reduction.call ``Array.size 1 [.mk nat #[], .thunk id a #[.nil]]
+  let a := mkApp2 (mkConst ``List.toArray [.zero]) nat (mkBVar 0)
+  let first := Graph.invoke ctx (size 1 a) .empty 100000 .none
+  unless first.value.isNone && first.cost > 0 do throwError "expected a miss"
+  let again := Graph.invoke ctx (size 1 a) first.memo 100000 .none
+  unless again.value.isNone && again.cost == 0 do throwError "repeated an unsuccessful size request"
+  let head := fun id a => Reduction.call ``Array.getInternal 1
+    [.mk nat #[], .thunk id a #[.nil], .mk (mkRawNatLit 0) #[], .erased]
+  let read := Graph.invoke ctx (head 1 a) again.memo 100000 .none
+  unless read.value.isNone && read.cost == 0 do throwError "retried an inaccessible array"
+  let other := Graph.invoke ctx (size 2 (mkConst ``GraphCache.small)) again.memo 100000 .none
+  let some (.nat n) := other.value | throwError "skipped a different array"
+  unless n.val == 4 do throwError "wrong size"
+
+  -- A failed size request does not preclude reading a prefix.
+  let xs := mkApp3 (mkConst ``List.cons [.zero]) nat (mkRawNatLit 7) (mkBVar 0)
+  let b := mkApp2 (mkConst ``List.toArray [.zero]) nat xs
+  let partialSize := Graph.invoke ctx (size 3 b) other.memo 100000 .none
+  unless partialSize.value.isNone do throwError "unexpected size"
+  let partialRead := Graph.invoke ctx (head 3 b) partialSize.memo 100000 .none
+  let some (.nat n) := partialRead.value | throwError "skipped a readable prefix"
+  unless n.val == 7 do throwError "wrong element"
+
+end ArrayMiss

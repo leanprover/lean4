@@ -7,6 +7,7 @@ import all Lean.Kernel.Nbe
 import all Lean.Kernel.NbeProofs
 import all Lean.Kernel.Nbe.Compiler
 import all Lean.Kernel.Nbe.Machine
+import all Lean.Kernel.Nbe.Reduction
 import all Lean.Kernel.Nbe.Number
 
 /-!
@@ -43,7 +44,7 @@ run_meta do
   let check := fun (e : Expr) (expected : LBool) => do
     let a := Action.eval (.mk e #[]) []
     let some (v, left, _) := Machine.eval ctx 250000 a emptyHeap | throwError "abstract machine stuck on {e}"
-    unless observe (some (v, left, emptyHeap)) == expected do throwError "unexpected result {e}"
+    unless observe (some (v, left, emptyHeap (ctx := ctx))) == expected do throwError "unexpected result {e}"
     let used := 250000 - left
     for n in [0, 1, 2, 3, 4, 5, used-1, used, used+1, used+1023, used+8192] do
       let r := evalBool ctx.env e n
@@ -386,7 +387,7 @@ run_meta do
     body := mkLet `a (mkConst ``Nat) (mkApp (mkConst ``Nat.succ) (mkRawNatLit 2)) body
     let a := Action.eval (.mk body #[]) []
     let budget := arity + 128
-    let some (_, left, expected) := Machine.eval ctx budget a ⟨#[], 1, ⟨#[]⟩⟩
+    let some (_, left, expected) := Machine.eval ctx budget a ⟨#[], 1, .empty⟩
       | throwError "reference failed on {arity} arguments"
     for fuel in [0, 1, budget-left-1, budget-left, budget-left+1, 2^80] do
       let r := Fast.execute (m := Id) ctx (fun _ => true) 0 fuel fuel a .nil #[] (Fast.emptyTable ctx) 1

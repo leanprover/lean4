@@ -512,9 +512,9 @@ theorem ValRel.ext (h : ValRel w v b) (g : Ext w u) : ValRel u v b := by
 -- must therefore be usable in every extension of the current world.
 inductive Sim (ctx : Context) : World → Action → Job → Prop where
   | reduce {w : World} {op : Reduction} {slow : Unit → Action} {j}
-      (preserve : ∀ n check memo, Graph.MemoValid ctx memo →
-        Graph.MemoValid ctx (Graph.invoke ctx op memo n check).memo)
-      (next : ∀ n check memo, Graph.MemoValid ctx memo →
+      (preserve : ∀ n check (memo : Memo ctx), Graph.MemoValid ctx memo.values →
+        Graph.MemoValid ctx (Graph.invoke ctx op memo n check).memo.values)
+      (next : ∀ n check (memo : Memo ctx), Graph.MemoValid ctx memo.values →
         Sim ctx w ((Graph.invoke ctx op memo n check).resume slow) j) :
       Sim ctx w (.reduce op slow) j
   | stuck {w : World} {j} : Sim ctx w .stuck j
@@ -652,11 +652,11 @@ theorem Valid.save (h : Valid ctx w cache) (rel : Related w c t) (hv : ValRel w 
 theorem simulate
     (step_sim : ∀ {w cache c t cs ts}, w.ctx = ctx → Valid ctx w cache → Related w c t → ArgsRel w cs ts →
       Sim ctx w (step ctx cache c cs) (call ctx t ts))
-    (n : Nat) {a : Action} {j : Job} {left : Nat} {cache out : Heap}
+    (n : Nat) {a : Action} {j : Job} {left : Nat} {cache out : Heap ctx}
     (hw : w.ctx = ctx) (sim : Sim ctx w a j) (valid : Valid ctx w cache.cells) (fresh : Fresh w cache.next)
-    (mem : Graph.MemoValid ctx cache.memo)
+    (mem : Graph.MemoValid ctx cache.memo.values)
     {checks : Checks} (h : Machine.eval ctx n a cache checks = some (v, left, out)) :
-    ∃ u b, Ext w u ∧ Fresh u out.next ∧ Valid ctx u out.cells ∧ Graph.MemoValid ctx out.memo ∧ ValRel u v b ∧ Gives j b := by
+    ∃ u b, Ext w u ∧ Fresh u out.next ∧ Valid ctx u out.cells ∧ Graph.MemoValid ctx out.memo.values ∧ ValRel u v b ∧ Gives j b := by
   induction n using Nat.strongRecOn generalizing w cache a j v left out with
   | ind n ih =>
     cases n with

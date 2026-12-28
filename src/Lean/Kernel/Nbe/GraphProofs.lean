@@ -3025,15 +3025,15 @@ theorem quantify_ok {slow : M ctx V} (hg : Correct go) (hr : ready ctx)
 
 end Grid
 
-theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term} {indices : Bool}
+theorem every_aux {stream : Bool} {n : Nat} {body p : Pattern} {ty : Spec.Term} {indices : Bool}
     (hg : Correct go) (spec : LoopSpec ctx .all body) (ht : Closed ty)
     (hf : Rep ctx a t) (hx : Rep ctx b u)
     (fresh : ∀ x y, fill (slots ty ty t ty u x y) p = fill (slots ty ty t ty u) p)
     (hn : run ctx.env ctx.maxBytes [Loop.nilInput] p = some (.ctor ``Bool.true []))
     (hc : run ctx.env ctx.maxBytes (Loop.predCase true) p = some (.jump (tailPattern .all body)))
     (ho : run ctx.env ctx.maxBytes (Loop.predCase false) p = some (.ctor ``Bool.false [])) :
-    Ens (every go a indices n b) (Returns ctx (call ctx (fill (slots ty ty t ty u) p) [])) := by
-  induction n generalizing b u p with
+    Ens (every go a indices n b stream) (Returns ctx (call ctx (fill (slots ty ty t ty u) p) [])) := by
+  induction n generalizing b u p stream with
   | zero => exact .bad
   | succ n ih =>
     rw [every]
@@ -3051,6 +3051,8 @@ theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term} {indices : Bool}
     obtain ⟨_,h,r⟩ := hv (by simp)
     cases h; rename_i h; cases h; rename_i x h; cases h; rename_i y h; cases h
     rename_i entry rest head tail
+    split
+    · exact .bad
     have idx : Ens (if indices then indexVal go entry else pure none)
         (fun r => ∀ i, r = some i → Index ctx head i) := by
       split
@@ -3068,7 +3070,7 @@ theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term} {indices : Bool}
     split <;> try exact .bad
     · obtain ⟨_,h,g⟩ := hv (by simp)
       cases h; rename_i h; cases h
-      apply (ih y (fun _ _ => spec.fresh ..) spec.nil spec.cons (spec.other rfl)).lift
+      apply (ih (stream := false) y (fun _ _ => spec.fresh ..) spec.nil spec.cons (spec.other rfl)).lift
       intro w hw
       rw [← fresh head tail]
       refine run_ok hs ?_ hc ?_
@@ -3089,12 +3091,12 @@ theorem every_aux {n : Nat} {body p : Pattern} {ty : Spec.Term} {indices : Bool}
       · exact ⟨_,r,fun _ => rfl⟩
       · exact ⟨_,g,fun _ => rfl⟩
 
-theorem every_ok (hg : Correct go) (ha : Many ctx arg ts)
+theorem every_ok {stream : Bool} (hg : Correct go) (ha : Many ctx arg ts)
     (hd : Loop.detect? ctx.env ctx.maxBytes ``List.all 1 = some .all) :
-    Ens (runCode go ``List.all arg .every) (Returns ctx (call ctx (.const ``List.all 1) ts)) := by
+    Ens (runCode go ``List.all arg .every stream) (Returns ctx (call ctx (.const ``List.all 1) ts)) := by
   obtain ⟨_,p,spec,hn,hc,_,ho,_⟩ := detect_ok hd
   rcases ha with _ | ⟨ty, _ | ⟨xs, _ | ⟨f, _ | _⟩⟩⟩ <;> try exact .bad
-  apply (every_aux (n := 8192) hg spec ty.closed f xs (fun _ _ => rfl) hn hc (ho rfl)).lift
+  apply (every_aux (stream := stream) (n := 8192) hg spec ty.closed f xs (fun _ _ => rfl) hn hc (ho rfl)).lift
   intro _ g
   exact g.unapp.unapp.unapp
 
@@ -3559,8 +3561,8 @@ theorem apply_ok {plan : Plan} (hg : Correct go) (ha : Many ctx arg ts)
 end Table
 
 
-theorem generate_ok {pairs : Bool} (hg : Correct go) (ha : Many ctx arg ts) :
-    Ens (runCode go s arg (generate ctx s k pairs)) (Returns ctx (call ctx (.const s k) ts)) := by
+theorem generate_ok {pairs stream : Bool} (hg : Correct go) (ha : Many ctx arg ts) :
+    Ens (runCode go s arg (generate ctx s k pairs) stream) (Returns ctx (call ctx (.const s k) ts)) := by
   have base : Ens (execute go s arg (resolve ctx s k)) (Returns ctx (call ctx (.const s k) ts)) :=
     (resolve_ok hg ha).lift (fun _ h => .step h)
   unfold generate
@@ -3629,7 +3631,7 @@ theorem generate_ok {pairs : Bool} (hg : Correct go) (ha : Many ctx arg ts) :
   · rename_i h
     simp only [Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨⟨rfl,_⟩,hd⟩ := h
-    exact text_ok ha hd
+    exact text_ok (go := go) ha hd
   split
   · rename_i h
     simp only [Bool.and_eq_true, beq_iff_eq] at h
@@ -3714,7 +3716,7 @@ theorem method_ok {σ : Nat → Spec.Term} {f x : Expr} {k : Method} {fuel depth
   rename_i name d' hh
   split at hh <;> try contradiction
   rename_i hrun; cases hh
-  apply (generate_ok (pairs := p) (s := name) (k := 0) hg (.cons a (.cons b .nil))).lift
+  apply (generate_ok (stream := false) (pairs := p) (s := name) (k := 0) hg (.cons a (.cons b .nil))).lift
   intro w hw
   exact method_result hs hk a.closed b.closed hrun hw
 

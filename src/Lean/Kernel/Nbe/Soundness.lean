@@ -589,7 +589,7 @@ theorem sim_step (hw : w.ctx = ctx) (valid : Valid ctx w cache) (rel : Related w
         exact .done rv ok
       · exact .call body .nil
 
-theorem observe_eq (rel : ValRel w v b) (n : Nat) (cache : Heap) :
+theorem observe_eq (rel : ValRel w v b) (n : Nat) (cache : Heap ctx) :
     Spec.observe (some b) = observe (some (v, n, cache)) := by
   cases rel <;> try rfl
   case ctor fields =>
@@ -617,7 +617,7 @@ theorem Machine.evalBoolUsing_eventually {checks : Checks}
       intro i v hv
       rw [lookup_empty] at hv
       contradiction
-    cases he : Machine.eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1, ⟨#[]⟩⟩ checks with
+    cases he : Machine.eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1, .empty⟩ checks with
     | none =>
       rw [he] at h
       exact False.elim (hr h.symm)
@@ -625,7 +625,7 @@ theorem Machine.evalBoolUsing_eventually {checks : Checks}
       obtain ⟨v, left, out⟩ := res
       rw [he] at h
       obtain ⟨u, b, _, _, _, _, rel, k, hk⟩ :=
-        simulate sim_step fuel (cache := ⟨Array.replicate cacheSize .empty, 1, ⟨#[]⟩⟩)
+        simulate sim_step fuel (cache := ⟨Array.replicate cacheSize .empty, 1, .empty⟩)
           (w := w) rfl (.call (.term w e) .nil) valid (fun _ _ => rfl) (.empty ctx) he
       simp [closed] at hc
       refine ⟨k, fun n hn => ?_⟩
@@ -696,7 +696,7 @@ public theorem evalBoolLight_sound (h : evalBoolLight env e fuel maxBytes = r)
       refine ⟨k, ?_⟩
       simp [Spec.evalBool, hc]
       rw [show Spec.eval env maxBytes k (Spec.term e) [] = some b from hk k (Nat.le_refl k)]
-      apply (observe_eq rel left ⟨#[], 1, ⟨#[]⟩⟩).trans
+      apply (observe_eq (ctx := ctx) rel left ⟨#[], 1, .empty⟩).trans
       cases v <;> try exact h
       case ctor name fields =>
         cases fields <;> simp only [observe] at * <;> try exact h

@@ -1691,12 +1691,12 @@ def enter (ctx : Context) (e : Expr) (locals : Array Closure) (args : Args) : Ac
 abbrev Cache := Array Value
 
 def capacity := 8192
-structure Heap where
+structure Heap (ctx : Context) where
   cells : Cache
   next : Nat
-  memo : Memo := ⟨#[]⟩
+  memo : Memo ctx := .empty
 
-def emptyHeap : Heap := ⟨Array.replicate capacity .empty, 1, ⟨#[]⟩⟩
+def emptyHeap {ctx : Context} : Heap ctx := ⟨Array.replicate capacity .empty, 1, .empty⟩
 
 -- Keep closed applications separate from dynamically allocated bindings.
 def fixedSlots : Nat := 4096
@@ -1859,20 +1859,20 @@ inductive Hint where
 @[inline] def step (ctx : Context) (cache : Cache) (c : Closure) (args : Args) : Action :=
   stepWith ctx (lookup cache) c args
 
-def Heap.advance (heap : Heap) : Heap := { heap with next := heap.next + 1 }
+def Heap.advance {ctx : Context} (heap : Heap ctx) : Heap ctx := { heap with next := heap.next + 1 }
 
-def Heap.write (heap : Heap) (key : Key) (v : Value) : Heap :=
+def Heap.write {ctx : Context} (heap : Heap ctx) (key : Key) (v : Value) : Heap ctx :=
   { heap with cells := save heap.cells key v }
 
-abbrev Result := Option (Value × Nat × Heap)
+abbrev Result (ctx : Context) := Option (Value × Nat × Heap ctx)
 
 -- Each compiled operation sees the caller's resource check at its own
 -- fuel index. The specification proof works for every sequence of checks.
 abbrev Checks := Nat → Watch
 
 /-- Pass unused fuel and the updated cache to the continuation of each demand. -/
-def eval (ctx : Context) (n : Nat) (a : Action) (cache : Heap)
-    (checks : Checks := fun _ => .none) : Result :=
+def eval (ctx : Context) (n : Nat) (a : Action) (cache : Heap ctx)
+    (checks : Checks := fun _ => .none) : Result ctx :=
   match n with
   | 0 => none
   | fuel+1 => match a with
@@ -1893,7 +1893,7 @@ def eval (ctx : Context) (n : Nat) (a : Action) (cache : Heap)
         else none
 termination_by n
 
-def observe : Result → LBool
+def observe {ctx : Context} : Result ctx → LBool
   | none => .undef
   | some (v, _) => match v with
     | .ctor ``Bool.true [] => .true
@@ -1905,7 +1905,7 @@ def closed (e : Expr) : Bool :=
 
 def evalBoolUsing (ctx : Context) (e : Expr) (fuel cacheSize : Nat) (checks : Checks) : LBool :=
   if closed e then
-    observe (eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1, ⟨#[]⟩⟩ checks)
+    observe (eval ctx fuel (.eval (.mk e #[]) []) ⟨Array.replicate cacheSize .empty, 1, .empty⟩ checks)
   else .undef
 
 /-- Abstract machine for closed, well-typed Boolean expressions. -/

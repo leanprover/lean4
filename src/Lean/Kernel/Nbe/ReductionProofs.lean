@@ -111,7 +111,19 @@ theorem result_ok {v : V} {b : Spec.Value} {x : Value} (hw : w.ctx = ctx) (hv : 
     cases hb; rename_i hc hg
     exact .ctor (.cons (.record hc hg rfl (by simp)) (.cons (.erased hp.closed) .nil))
 
-theorem resume_ok {memo : Memo} {j : Job} {s : V × S ctx} {slow : Unit → Action} {steps : Nat}
+theorem runOp_ok {arg : Args} (s : Name) (u : Nat) (ha : Many ctx arg ts) :
+    Ens (runOp ctx s u arg) (Returns ctx (call ctx (.const s u) ts)) := by
+  unfold runOp
+  apply (getDef_ok ctx s u).bind
+  rintro _ ⟨p,rfl⟩
+  have hg : Correct (eval ctx Arrays.depth) := correct ctx Arrays.depth
+  apply (generate_ok (s := s) (k := u) (pairs := p) (stream := true) hg ha).bind
+  intro v hv
+  split
+  · exact decision_ok hg hv
+  · exact .pure hv
+
+theorem resume_ok {memo : Memo ctx} {j : Job} {s : V × S ctx} {slow : Unit → Action} {steps : Nat}
     (hw : w.ctx = ctx) (hr : Returns ctx j s.1) (hs : Sim ctx w (slow ()) j) :
     Sim ctx w ((reply steps s memo).resume slow) j := by
   simp only [reply, Reply.resume]
@@ -182,21 +194,18 @@ theorem operation_ok {op : (Machine.Args → Action) → Machine.Args → Action
   split at h <;> try contradiction
   cases h
   dsimp only
-  have go (fuel : Nat) (check : Watch) (memo : Memo) (hm : MemoValid ctx memo) :
+  have go (fuel : Nat) (check : Watch) (memo : Memo ctx) (hm : MemoValid ctx memo.values) :
       let r := invoke ctx (.call s u cs) memo fuel check
-      MemoValid ctx r.memo ∧ Sim ctx w (r.resume (fun _ => slow cs)) (call ctx (.const s u) ts) := by
+      MemoValid ctx r.memo.values ∧ Sim ctx w (r.resume (fun _ => slow cs)) (call ctx (.const s u) ts) := by
     have hv : Valid (resumeState ctx (min fuel 32000000) check memo) := by
       unfold resumeState
       split
       · exact Valid.initial ctx (min fuel 32000000) check
       · exact hm
-    have he := Correct.body (correct ctx Arrays.depth) (.const s (List.replicate u .zero)) (capture_many hw ha)
-    simp only [Spec.term, Spec.read, compile, List.length_replicate] at he
     simp only [invoke]
     split
-    · have h := he.bind (fun _ hv => decision_ok (correct ctx Arrays.depth) hv) _ hv
-      exact ⟨h.1, resume_ok hw h.2 hs⟩
-    · have h := he _ hv
+    · exact ⟨hm,hs⟩
+    · have h := runOp_ok s u (capture_many hw ha) _ hv
       exact ⟨h.1, resume_ok hw h.2 hs⟩
   exact .reduce (fun n w m h => (go n w m h).1) (fun n w m h => (go n w m h).2)
 

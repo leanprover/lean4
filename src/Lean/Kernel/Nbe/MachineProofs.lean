@@ -245,7 +245,7 @@ theorem lookup_save (cache : Cache) (key : Key) (v : Value) (other : Key) (h : k
     rw [ite_eq_right hne]
 
 theorem eval_le (ctx : Context) {n : Nat} {a : Action} {v : Value} {r : Nat}
-    {cache cache' : Heap}
+    {cache cache' : Heap ctx}
     {checks : Checks} (h : eval ctx n a cache checks = some (v, r, cache')) : r ≤ n := by
   induction n using Nat.strongRecOn generalizing a cache with
   | ind n ih =>

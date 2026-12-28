@@ -36,8 +36,8 @@ abbrev Stack := List (Key × Hint × (Value → Action))
 
 -- Keep the resource checks explicit. The proof-only debt counter lets
 -- the stack semantics consume a block of fuel by structural recursion.
-def run (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap)
-    (debt : Nat := 0) : Checks → Result :=
+def run (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap ctx)
+    (debt : Nat := 0) : Checks → Result ctx :=
   match n, debt with
   | 0, _ => fun _ => none
   | fuel+1, d+1 => run ctx fuel a ks cache d
@@ -57,7 +57,7 @@ def run (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap)
       run ctx fuel (.eval c []) ((c.key, c.hint, k) :: ks) cache
 termination_by structural n
 
-theorem run_debt (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap) (d : Nat) :
+theorem run_debt (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap ctx) (d : Nat) :
     run ctx n a ks cache d = run ctx (n - d) a ks cache := by
   induction n generalizing d with
   | zero => simp [run]
@@ -67,7 +67,7 @@ theorem run_debt (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : He
     | succ d => rw [Nat.succ_sub_succ_eq_sub]; exact ih d
 
 theorem run_congr {f g : Checks} (ctx : Context) (n : Nat) (a : Action) (ks : Stack)
-    (cache : Heap) (d : Nat) (h : ∀ i < n, f i = g i) :
+    (cache : Heap ctx) (d : Nat) (h : ∀ i < n, f i = g i) :
     run ctx n a ks cache d f = run ctx n a ks cache d g := by
   induction n generalizing a ks cache d with
   | zero => rfl
@@ -85,13 +85,13 @@ theorem run_congr {f g : Checks} (ctx : Context) (n : Nat) (a : Action) (ks : St
       | reduce op slow => rw [run]; simp only [he]; exact ih ..
       | _ => exact ih ..
 
-def resume (ctx : Context) (ks : Stack) : Result → Checks → Result
+def resume (ctx : Context) (ks : Stack) : Result ctx → Checks → Result ctx
   | none => fun _ => none
   | some (v, n, cache) => match ks with
     | [] => fun _ => some (v, n, cache)
     | (key, p, k) :: ks => run ctx n (k v) ks (cache.write (place key p cache.next v) v)
 
-theorem run_eq (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap) (checks : Checks) :
+theorem run_eq (ctx : Context) (n : Nat) (a : Action) (ks : Stack) (cache : Heap ctx) (checks : Checks) :
     run ctx n a ks cache 0 checks = resume ctx ks (Machine.eval ctx n a cache checks) checks := by
   induction n using Nat.strongRecOn generalizing a ks cache with
   | ind n ih =>
@@ -132,12 +132,12 @@ theorem extend_eq (locals : Array Closure) (x : Closure) :
   intro h
   simp [h]
 
-def Target.run (t : Target) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap) : Checks → Result :=
+def Target.run (t : Target) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap ctx) : Checks → Result ctx :=
   match t with
   | .next a => Nbe.run ctx n a ks cache
   | .jump cost a => Nbe.run ctx (n - cost) a ks cache
 
-theorem advance_eq (ctx : Context) (a : Action) (n : Nat) (ks : Stack) (cache : Heap) :
+theorem advance_eq (ctx : Context) (a : Action) (n : Nat) (ks : Stack) (cache : Heap ctx) :
     (advance a).run ctx n ks cache = run ctx n a ks cache := by
   unfold advance
   split
@@ -146,7 +146,7 @@ theorem advance_eq (ctx : Context) (a : Action) (n : Nat) (ks : Stack) (cache : 
   · rfl
 
 theorem target_eq {ctx : Context} (code : Code ctx) (args : Args) (n : Nat) (ks : Stack)
-    (cache : Heap) :
+    (cache : Heap ctx) :
     (target code args).run ctx n ks cache = run ctx n (code.run args) ks cache := by
   unfold target
   split
@@ -181,13 +181,13 @@ theorem spill_fields (pending : Array Closure) (params fields : Nat)
   erw [Array.foldl_eq_foldl_extract, Array.foldl_cons_eq_append (f := id) rfl]
   simp [spill_eq, List.drop_reverse, h]
 
-def Transfer.run (t : Transfer) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap) : Checks → Result :=
+def Transfer.run (t : Transfer) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap ctx) : Checks → Result ctx :=
   match t with
   | .stop cost a => Nbe.run ctx (n-cost) a ks cache
   | .enter extra e xs pending args =>
     Nbe.run ctx (n-1-extra) (Machine.enter ctx e xs (spill pending args)) ks cache
 
-theorem transfer_eq (t : Target) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap) :
+theorem transfer_eq (t : Target) (ctx : Context) (n : Nat) (ks : Stack) (cache : Heap ctx) :
     (transfer t).run ctx n ks cache = t.run ctx n ks cache := by
   unfold transfer
   split <;> try rfl
@@ -290,7 +290,7 @@ theorem gather_eq (pending : Array Closure) (args : Args) :
   simp [gather, spill_eq]
 
 theorem invoke_eq {ctx : Context} (code : Code ctx) (pending : Array Closure)
-    (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
+    (args : Args) (n : Nat) (ks : Stack) (cache : Heap ctx) :
     (invoke code pending args).run ctx n ks cache =
       run ctx n (code.run (spill pending args)) ks cache := by
   unfold invoke
@@ -372,7 +372,7 @@ theorem invoke_eq {ctx : Context} (code : Code ctx) (pending : Array Closure)
   · rw [transfer_eq, target_eq]
 
 theorem forward_eq (c : Closure) (pending : Array Closure) (args : Args) (ctx : Context)
-    (n : Nat) (ks : Stack) (cache : Heap) :
+    (n : Nat) (ks : Stack) (cache : Heap ctx) :
     (forward c pending args).run ctx n ks cache =
       run ctx n (applyClosure c (spill pending args)) ks cache := by
   unfold forward
@@ -395,7 +395,7 @@ theorem forward_eq (c : Closure) (pending : Array Closure) (args : Args) (ctx : 
   · rfl
 
 theorem head_eq (ctx : Context) (table : Table ctx) (e : Expr) (locals pending : Array Closure)
-    (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
+    (args : Args) (n : Nat) (ks : Stack) (cache : Heap ctx) :
     (head ctx table e locals pending args).1.run ctx n ks cache =
       run ctx n (enter ctx e locals (spill pending args)) ks cache := by
   cases e with
@@ -413,7 +413,7 @@ theorem capture_eq (fn : Option Expr) (e : Expr) (locals : Array Closure) (key :
 
 theorem dispatchSpine_eq (ctx : Context) (table : Table ctx) {limit : Nat}
     (e : Expr) (locals pending : Array Closure) (args : Args) (n : Nat) (h : n ≤ limit)
-    (ks : Stack) (cache : Heap) :
+    (ks : Stack) (cache : Heap ctx) :
     let b := dispatchSpine ctx table e locals pending args n cache.next h
     run ctx b.left b.action ks ⟨cache.cells, b.next, cache.memo⟩ =
       run ctx n (enter ctx e locals (spill pending args)) ks cache := by
@@ -486,7 +486,7 @@ decreasing_by
 
 theorem dispatch_eq (ctx : Context) (table : Table ctx) {limit : Nat}
     (e : Expr) (locals : Array Closure) (args : Args) (n : Nat) (h : n ≤ limit)
-    (ks : Stack) (cache : Heap) :
+    (ks : Stack) (cache : Heap ctx) :
     let b := dispatch ctx table e locals args n cache.next h
     run ctx b.left b.action ks ⟨cache.cells, b.next, cache.memo⟩ =
       run ctx n (enter ctx e locals args) ks cache :=
@@ -600,18 +600,18 @@ theorem storeHit_eq {size : Nat} {xs : Cache} {key : Key} {v : Value} (p : Hint)
     · simp only [refreshIndex, storeHit, hi, ↓reduceIte, storeBinding_eq]
   | _ => exact (save_hit h).symm
 
-def expandResult (size : Nat) : Result → Result
+def expandResult {ctx : Context} (size : Nat) : Result ctx → Result ctx
   | none => none
   | some (v, fuel, xs) => some (v, fuel, ⟨expand size xs.cells, xs.next, xs.memo⟩)
 
-theorem observe_expand (size : Nat) (r : Result) :
+theorem observe_expand {ctx : Context} (size : Nat) (r : Result ctx) :
     observe (expandResult size r) = observe r := by
   match r with
   | none => rfl
   | some (v, fuel, xs) => rfl
 
 theorem resumeThunk_eq (ctx : Context) (table : Table ctx) (e : Expr)
-    (locals : Array Closure) (args : Args) (n : Nat) (ks : Stack) (cache : Heap) :
+    (locals : Array Closure) (args : Args) (n : Nat) (ks : Stack) (cache : Heap ctx) :
     let b := resumeThunk ctx table e locals args n cache.next
     run ctx b.left b.action ks ⟨cache.cells, b.next, cache.memo⟩ =
       run ctx n (.eval (.mk e locals) args) ks cache := by
@@ -639,7 +639,7 @@ theorem probe_eq (size : Nat) (cache : Cache) (id : Nat) (e : Expr) (locals : Ar
 
 theorem fetch_eq (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
     (key : Nat) (e : Expr) (locals : Array Closure) (args : Args) (n : Nat)
-    (ks : Stack) (cache : Heap) :
+    (ks : Stack) (cache : Heap ctx) :
     let b := fetch ctx table size xs key e locals args n cache.next
     run ctx b.left b.action ks ⟨cache.cells, b.next, cache.memo⟩ =
       run ctx n (stepWith ctx (read size xs) (.thunk key e locals) args) ks cache := by
@@ -652,7 +652,7 @@ theorem fetch_eq (ctx : Context) (table : Table ctx) (size : Nat) (xs : Cache)
   | cons => exact resumeThunk_eq ..
 
 theorem demandCode_eq {ctx : Context} (table : Table ctx) (code : Code ctx)
-    (n : Nat) (ks : Stack) (cache : Heap) :
+    (n : Nat) (ks : Stack) (cache : Heap ctx) :
     let b := demandCode table code n cache.next
     run ctx b.left b.action ks ⟨cache.cells, b.next, cache.memo⟩ =
       run ctx n (code.run []) ks cache := by
@@ -665,7 +665,7 @@ theorem demandCode_eq {ctx : Context} (table : Table ctx) (code : Code ctx)
       rw [h]
 
 theorem demand_eq (ctx : Context) (table : Table ctx) (get : Key → Option Value)
-    (c : Closure) (n : Nat) (ks : Stack) (cache : Heap) :
+    (c : Closure) (n : Nat) (ks : Stack) (cache : Heap ctx) :
     let b := demand ctx table get c n cache.next
     run ctx b.left b.action ks ⟨cache.cells, b.next, cache.memo⟩ =
       run ctx n (stepWith ctx get c []) ks cache := by
@@ -678,21 +678,21 @@ theorem demand_eq (ctx : Context) (table : Table ctx) (get : Key → Option Valu
 end Fast
 
 theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll : Nat → m Bool)
-    (invokeOp : Reduction → Memo → Nat → m (Option Reply)) (finish : Table ctx → Result → m Result)
-    (size : Nat) (ok : m Result → (Checks → Result) → Prop)
+    (invokeOp : Reduction → Memo ctx → Nat → m (Option (Reply ctx))) (finish : Table ctx → Result ctx → m (Result ctx))
+    (size : Nat) (ok : m (Result ctx) → (Checks → Result ctx) → Prop)
     (ret : ok (pure none) (fun _ => none))
     (done : ∀ t r, ok (finish t r) (fun _ => expandResult size r))
-    (tick : ∀ n (next : m Result) r, ok next r →
+    (tick : ∀ n (next : m (Result ctx)) r, ok next r →
       ok (do
         unless ← pollBlock poll n do return none
         next) r)
-    (block : ∀ (op : Reduction) (memo : Memo) (n : Nat) (k : Reply → m Result) (r : Reply → Checks → Result),
+    (block : ∀ (op : Reduction) (memo : Memo ctx) (n : Nat) (k : Reply ctx → m (Result ctx)) (r : Reply ctx → Checks → Result ctx),
       (∀ x, ok (k x) (r x)) →
       (∀ x f g, (∀ i < n, f i = g i) → r x f = r x g) →
       ok (do
         let some x ← invokeOp op memo n | return none
         k x) (fun checks => r (Graph.invoke ctx op memo n (checks n)) checks))
-    (count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat) (memo : Memo)
+    (count fuel : Nat) (a : Action) (ks : Frames) (cache : Cache) (table : Table ctx) (next : Nat) (memo : Memo ctx)
     (h : fuel ≤ count) :
     ok (executeWith ctx poll invokeOp finish size count fuel a ks cache table next memo)
       (run ctx fuel a ks.toStack ⟨expand size cache, next, memo⟩) := by
@@ -799,12 +799,12 @@ theorem Fast.execute_correct {m : Type → Type} [Monad m] (ctx : Context) (poll
 
 theorem Fast.execute_eq (ctx : Context) (n : Nat) (a : Action) (size : Nat) :
     expandResult size (execute (m := Id) ctx (fun _ => true) size n n a .nil
-      (initial size) (emptyTable ctx) 1) = run ctx n a [] ⟨Array.replicate size .empty, 1, ⟨#[]⟩⟩ 0 (fun _ => .none) := by
+      (initial size) (emptyTable ctx) 1) = run ctx n a [] ⟨Array.replicate size .empty, 1, .empty⟩ 0 (fun _ => .none) := by
   rw [← expand_init size]
   refine execute_correct (m := Id) ctx (fun _ => true) (fun op memo n => some (Graph.invoke ctx op memo n .none))
     (fun _ r => r) size (fun v r => expandResult size v = r (fun _ => .none))
     rfl (fun _ _ => rfl) ?_ (fun op memo n _ _ h _ => h (Graph.invoke ctx op memo n .none))
-    n n a .nil (initial size) (emptyTable ctx) 1 ⟨#[]⟩ (Nat.le_refl n)
+    n n a .nil (initial size) (emptyTable ctx) 1 .empty (Nat.le_refl n)
   intro i next r h
   unfold pollBlock
   split <;> exact h
@@ -822,16 +822,16 @@ theorem bind_val {α β} (x : BaseIO α) (f : α → BaseIO β) (s : ST.Internal
     ((x >>= f) s).val = (f (x s).val (x s).state).val := rfl
 
 theorem Fast.execute_refines (ctx : Context) (check : Nat → BaseIO Bool) (n : Nat) (a : Action)
-    (size : Nat) (table : Table ctx) (finish : Table ctx → Result → BaseIO Result)
+    (size : Nat) (table : Table ctx) (finish : Table ctx → Result ctx → BaseIO (Result ctx))
     (hf : ∀ t r s, (finish t r s).val = r) (s : ST.Internal.Void IO.RealWorld) :
-    let x := (executeWith ctx check (invokeChecked ctx check) finish size n n a .nil (initial size) table 1 ⟨#[]⟩ s).val
+    let x := (executeWith ctx check (invokeChecked ctx check) finish size n n a .nil (initial size) table 1 .empty s).val
     x = none ∨ ∃ checks, expandResult size x =
-      run ctx n a [] ⟨Array.replicate size .empty, 1, ⟨#[]⟩⟩ 0 checks := by
-  let ok := fun (x : BaseIO Result) (v : Checks → Result) =>
+      run ctx n a [] ⟨Array.replicate size .empty, 1, .empty⟩ 0 checks := by
+  let ok := fun (x : BaseIO (Result ctx)) (v : Checks → Result ctx) =>
     ∀ s, (x s).val = none ∨ ∃ checks, expandResult size (x s).val = v checks
   rw [← expand_init size]
   refine execute_correct ctx check (invokeChecked ctx check) finish size ok (fun _ => .inl rfl)
-    (fun t r s => .inr ⟨fun _ => .none, by rw [hf]⟩) ?_ ?_ n n a .nil (initial size) table 1 ⟨#[]⟩ (Nat.le_refl n) s
+    (fun t r s => .inr ⟨fun _ => .none, by rw [hf]⟩) ?_ ?_ n n a .nil (initial size) table 1 .empty (Nat.le_refl n) s
   · intro i next r h s
     simp only [bind_val]
     cases (pollBlock check i s).val with

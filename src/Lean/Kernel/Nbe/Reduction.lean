@@ -19,15 +19,22 @@ rule for that constant with the original arguments and continuation.
 
 namespace Lean.Kernel.Nbe.Machine
 
-abbrev Memo := Graph.Bank Graph.Slot
+-- Entries certify their compiled code against this exact environment
+-- and numeral limit. Reuse them across operations within a decision.
+structure Memo (ctx : Context) where
+  decls : Graph.Bank (Graph.Entry ctx)
+  values : Graph.Bank Graph.Slot
+  blockedArray : Nat
 
-structure Reply where
+def Memo.empty {ctx : Context} : Memo ctx := ⟨⟨#[]⟩, ⟨#[]⟩, 0⟩
+
+structure Reply (ctx : Context) where
   value : Option Value
   cost : Nat
   watch : Watch
-  memo : Memo
+  memo : Memo ctx
 
-def Reply.resume (r : Reply) (slow : Unit → Action) : Action :=
+def Reply.resume {ctx : Context} (r : Reply ctx) (slow : Unit → Action) : Action :=
   match r.value with
   | some v => .done v
   | none => slow ()
@@ -80,22 +87,47 @@ def result? : V → Option Value
     some (.ctor ``Decidable.intro [.record ``Bool.false [], .erased])
   | _ => none
 
-def reply (steps : Nat) (p : V × S ctx) (memo : Memo) : Reply :=
+def reply (steps : Nat) (p : V × S ctx) (memo : Memo ctx) : Reply ctx :=
   ⟨result? p.1, steps - p.2.fuel, p.2.watch, memo⟩
 
-def resumeState (ctx : Context) (steps : Nat) (check : Watch) (memo : Memo) : S ctx :=
-  if memo.pages.isEmpty then initial ctx steps check
-  else ⟨Bank.empty (min 16384 steps) .empty, memo, steps, check, 0, false⟩
+def resumeState (ctx : Context) (steps : Nat) (check : Watch) (memo : Memo ctx) : S ctx :=
+  if memo.values.pages.isEmpty then initial ctx steps check
+  else ⟨memo.decls, memo.values, steps, check, 0, false⟩
 
-def invoke (ctx : Context) (op : Reduction) (memo : Memo) (fuel : Nat) (check : Watch) : Reply :=
+-- A positive thunk key identifies one array throughout this evaluation.
+def arrayKey (s : Name) (args : Machine.Args) : Nat :=
+  match s, args with
+  | ``Array.get!Internal, _::_::(.thunk i ..)::_ => i
+  | ``Array.size, _::(.thunk i ..)::_ | ``Array.getD, _::(.thunk i ..)::_
+  | ``Array.getInternal, _::(.thunk i ..)::_ | ``Array.uget, _::(.thunk i ..)::_ => i
+  | _, _ => 0
+
+-- A failed size request can leave a readable prefix. Only skip future
+-- conversions when the array itself or its first list cell was inaccessible.
+def blocked (st : @& S ctx) (s : Name) (args : Args) : Bool :=
+  let a := getVar args (if s == ``Array.get!Internal then 2 else 1)
+  match cached? st a with
+  | some .bad => true
+  | some (.ctor ``Array.mk [xs]) => (xs matches .dead) || (cached? st xs matches some .bad)
+  | _ => false
+
+-- Only the outer call can return to the machine's streaming loop.
+def runOp (ctx : Context) (name : Name) (u : Nat) (args : Args) : M ctx V := do
+  let go := eval ctx Arrays.depth
+  let v ← runCode go name args (← getDef ctx name u) (stream := true)
+  if name == ``Nat.decidableForallFin then decision go v else return v
+
+def invoke (ctx : Context) (op : Reduction) (memo : Memo ctx) (fuel : Nat) (check : Watch) : Reply ctx :=
   let steps := min fuel 32000000
   match op with
   | .call name u args =>
-    let go := eval ctx Arrays.depth
-    let m := go (.decl name u) [] (args.map (capture 256))
-    let m := if name == ``Nat.decidableForallFin then m >>= decision go else m
-    let p := m (resumeState ctx steps check memo)
-    reply steps p p.2.memo
+    let key := arrayKey name args
+    let prev := memo.blockedArray
+    if key != 0 && key == prev then ⟨none, 0, check, memo⟩ else
+    let cells := args.map (capture 256)
+    let p := runOp ctx name u cells (resumeState ctx steps check memo)
+    let failed := if key != 0 && (p.1 matches .bad) && blocked p.2 name cells then key else prev
+    reply steps p ⟨p.2.decls, p.2.memo, failed⟩
   | .loop prop inst =>
     -- Fused loops may use symbolic strings local to this invocation.
     let e := mkApp2 (mkConst ``Decidable.decide) prop inst

@@ -553,3 +553,37 @@ run_meta do
       throwError "failed on hidden quantifier for {n}"
 
 end HiddenQuantifier
+
+namespace Materialized
+
+inductive Tree where
+  | leaf (n : Nat)
+  | branch (children : List Tree)
+  deriving Lean.ToExpr
+
+mutual
+  def valid : Tree → Bool
+    | .leaf n => n != 0
+    | .branch ts => validAll ts
+
+  def validAll : List Tree → Bool
+    | [] => true
+    | t :: ts => valid t && validAll ts
+end
+
+-- List.all can consume these constructors directly, including under a wrapper.
+def trees : List Tree := by_elab
+  return Lean.toExpr <| (List.range 32).map fun i =>
+    Tree.branch ((List.range 6).map fun j => Tree.branch [.leaf (6 * i + j + 1), .leaf (j + 1)])
+
+def direct := trees.all valid
+def wrapped := (id trees).all (id valid)
+def rejected := trees.all (fun t => valid t && !valid t)
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  for (name, expected) in [(``direct, LBool.true), (``wrapped, .true), (``rejected, .false)] do
+    unless evalBool env (mkConst name) 5000 == expected do
+      throwError "failed on materialized input for {name}"
+
+end Materialized

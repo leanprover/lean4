@@ -6,7 +6,7 @@ S=$(dirname "$0")
 JOBS=$1; TARGET=$2; shift 2
 FIRST=$1
 for m in "$@"; do
-  bash $S/mbench.sh $m $JOBS $L/m-smoke-$m $TARGET 2>&1 | sed -n 1,3p
+  bash $S/mbench.sh $m $JOBS $L/m-smoke-$m $TARGET 2>&1 | sed -n 1,10p
   if [ $m != $FIRST ]; then
     echo "   vs $FIRST: outputs differ: $(diff $L/m-smoke-$FIRST/sums.txt $L/m-smoke-$m/sums.txt | grep -c '^>')  message lines differ: $(diff $L/m-smoke-$FIRST/messages.txt $L/m-smoke-$m/messages.txt | grep -c '^[<>]')"
   fi

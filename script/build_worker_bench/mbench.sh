@@ -16,9 +16,13 @@ cd "$ROOT/mathlib4" || exit 1
 export LEAN_NUM_THREADS=$JOBS
 export LAKE_ARTIFACT_CACHE=false LAKE_RESTORE_ARTIFACTS=false LAKE_NO_CACHE=true
 export LEAN_BUILD_SESSION_TCP=1
-unset LAKE_LEAN_WORKER LEAN_ABORT_ON_PANIC ELAN_TOOLCHAIN
+unset LAKE_LEAN_WORKER LEAN_ABORT_ON_PANIC ELAN_TOOLCHAIN LEAN_BUILD_WORKER_LEAK LEAN_BUILD_WORKER_HEADER_CACHE LEAN_BUILD_WORKER_HEAPS
+export LAKE_LEAN_WORKER_LOG="$OUT/worker.log"
 case $MODE in
   w[0-9]*) export LAKE_LEAN_WORKER=${MODE#w} ;;
+  r[0-9]*) export LAKE_LEAN_WORKER=${MODE#r} LEAN_BUILD_WORKER_LEAK=1 ;;
+  h[0-9]*) export LAKE_LEAN_WORKER=${MODE#h} LEAN_BUILD_WORKER_HEAPS=1 ;;
+  c[0-9]*) export LAKE_LEAN_WORKER=${MODE#c} LEAN_BUILD_WORKER_HEADER_CACHE=1 ;;
 esac
 T0=$(date +%s.%N)
 setsid perf stat -x, -o "$OUT/perf.csv" -e task-clock,instructions:u,instructions:k,page-faults,context-switches \
@@ -50,6 +54,10 @@ get() { awk -F, -v k="$1" '$3==k{print $1}' "$OUT/perf.csv" 2>/dev/null; }
     "$(echo "$(get page-faults) / 1000" | bc -l)" "$(echo "$(get context-switches) / 1000" | bc -l)" "$PEAK"
   echo "log: $(grep -c '^error' "$OUT/build.log") error lines, $(grep -c '^warning' "$OUT/build.log") warning lines, $(grep -c 'PANIC' "$OUT/build.log") panics"
   tail -2 "$OUT/build.log"
+  if [ -f "$OUT/worker.log" ]; then
+    grep -o 'request heaps.*' "$OUT/worker.log" | awk '{s+=$3; d+=$5; e+=$8} END{if (NR) print "workers: " NR ", request heaps " s ", destroyed " d ", escaped values " e}'
+    grep -v "session ended" "$OUT/worker.log" | cut -c1-200 | sort | uniq -c | sort -rn | head -5
+  fi
 } | tee "$OUT/summary.txt"
 # checksums of all build outputs, for comparison between modes
 ( cd "$ROOT" && find . -path '*/.lake/build/lib/*' -type f \( -name '*.olean' -o -name '*.olean.*' -o -name '*.ilean' -o -name '*.ir' -o -name '*.ir.sig' \) ! -name '*.hash' -print0 \

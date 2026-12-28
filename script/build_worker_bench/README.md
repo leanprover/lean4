@@ -30,3 +30,16 @@ Set `DOWNSTREAM` to a checkout of `leanprover/downstream-lean4` whose toolchain 
 
 The scripts set `LEAN_BUILD_SESSION_TCP`, the test-only transport for environments without Unix
 sockets. Remove that line where Unix sockets work.
+
+## Modes
+
+`bench.sh` and `mbench.sh` take these modes; `<n>` is the number of workers.
+
+* `base`: one `lean` process per module.
+* `w<n>`: workers that free the data of each elaboration.
+* `r<n>`: workers that keep all data (`LEAN_BUILD_WORKER_LEAK`), to measure what request heaps can gain.
+* `h<n>`: workers with request heaps (`LEAN_BUILD_WORKER_HEAPS`).
+* `c<n>`: workers with the header environment cache (`LEAN_BUILD_WORKER_HEADER_CACHE`).
+
+`gen.py` takes `umbrella` as a sixth argument to give all modules of a layer the same header.
+The scripts save the standard error of the workers to `worker.log` (`LAKE_LEAN_WORKER_LOG`).

@@ -230,6 +230,21 @@ size_t get_app_num_args(expr const & e) {
     return n;
 }
 
+// Fill the exact-size array from the end, retaining each argument once.
+extern "C" LEAN_EXPORT obj_res lean_expr_collect_app_args(b_obj_arg e) {
+    expr const * it = &TO_REF(expr, e);
+    size_t n = get_app_num_args(*it);
+    object * args = lean_alloc_array(n, n);
+    object ** slots = lean_array_cptr(args);
+    while (n > 0) {
+        object * arg = app_arg(*it).raw();
+        lean_inc_ref(arg);
+        slots[--n] = arg;
+        it = &app_fn(*it);
+    }
+    return args;
+}
+
 bool is_arrow(expr const & t) {
     if (!is_pi(t)) return false;
     if (has_loose_bvars(t)) {

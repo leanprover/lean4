@@ -129,6 +129,8 @@ structure Context where
   successFns : NameSet := {}
   /-- The worker returns an owned success payload or an intact error. -/
   stepFns : NameSet := {}
+  /-- Calls that immediately match a successful option can also discard its wrapper. -/
+  optionSteps : NameSet := {}
   /-- Suffix of the private entry point being emitted, if any. -/
   resultSuffix : String := ""
 
@@ -324,6 +326,21 @@ def emitFileHeader : EmitM Unit := do
       "}",
       "static inline lean_step_t lean_step_of_result(lean_object *v) {",
       "    if (lean_io_result_is_ok(v)) return lean_step_ok(lean_io_result_take_value(v));",
+      "    lean_step_t r = {NULL, v}; return r;",
+      "}"
+    ]
+
+  unless (← read).optionSteps.isEmpty do
+    emitLns [
+      "static inline lean_step_t lean_step_option(lean_object *o) {",
+      "    if (lean_is_scalar(o)) return lean_step_ok(NULL);",
+      "    lean_object *x = lean_ctor_get(o, 0);",
+      "    if (lean_is_exclusive(o)) lean_free_ctor(o);",
+      "    else { lean_inc(x); lean_dec_ref(o); }",
+      "    return lean_step_ok(x);",
+      "}",
+      "static inline lean_step_t lean_step_of_option_result(lean_object *v) {",
+      "    if (lean_io_result_is_ok(v)) return lean_step_option(lean_io_result_take_value(v));",
       "    lean_step_t r = {NULL, v}; return r;",
       "}"
     ]
@@ -533,6 +550,9 @@ where
     if (← read).stepFns.contains sig.name then
       emit "static "
       emitFnDeclAux sig (cppBaseName ++ "___step") true true
+    if (← read).optionSteps.contains sig.name then
+      emit "static "
+      emitFnDeclAux sig (cppBaseName ++ "___optstep") true true
 
   emitFnDeclAux (sig : Signature .impure) (cppBaseName : String) (isExternal : Bool) (step := false) :
       EmitM Unit := do
@@ -838,7 +858,7 @@ where
 
   @[inline]
   withEmitAssignment {α : Type} (x : EmitM α) : EmitM α := do
-    if suffix == "___step" then
+    if suffix == "___step" || suffix == "___optstep" then
       emit "lean_step_t "; emit decl.binderName; emit "step = "
     else
       emitLhs decl.binderName
@@ -960,8 +980,7 @@ structure OptionMatch where
   failure : Code .impure
 
 /-- Require a single acquired reference and a dead parent in the successful arm. -/
-def optionMatch? (d : LetDecl .impure) (k : Code .impure) : Option OptionMatch := do
-  let .fap fn _ := d.value | none
+def optionArms? (fn : Name) (d : LetDecl .impure) (k : Code .impure) : Option OptionMatch := do
   let .cases cs := k | none
   guard (cs.discr == d.fvarId)
   let #[.ctorAlt i a, .ctorAlt j b] := cs.alts | none
@@ -972,6 +991,10 @@ def optionMatch? (d : LetDecl .impure) (k : Code .impure) : Option OptionMatch :
   guard (t.parent == d.fvarId && t.numObjs? == some 1)
   let #[(_, 1, _)] := t.fields | none
   return { fn, field, success := t.rest, failure := b }
+
+def optionMatch? (d : LetDecl .impure) (k : Code .impure) : Option OptionMatch := do
+  let .fap fn _ := d.value | none
+  optionArms? fn d k
 
 structure SuccessMatch where
   fn : Name
@@ -1000,24 +1023,37 @@ def directPayload? (d : LetDecl .impure) (k : Code .impure) : Option FVarId := d
   guard (info.name == ``EST.Out.ok && k.isReturnOf d.fvarId)
   return x
 
+/-- A fresh `ok (some x)` has no other use of either wrapper. -/
+def somePayload? (d : LetDecl .impure) (k : Code .impure) : Option FVarId := do
+  let .ctor info #[.fvar x] := d.value | none
+  guard (info.name == ``Option.some)
+  let .let r k := k | none
+  guard ((← directPayload? r k) == d.fvarId)
+  return x
+
 def hasPayloadReturn (code : Code .impure) : Bool :=
   (code.forM fun c => do
     if let .let d k := c then
       if (directPayload? d k).isSome then set true : StateM Bool Unit).run false |>.2
 
-def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet × NameSet := Id.run do
-  let (_, (options, successes)) := (do
+def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet × NameSet × NameSet := Id.run do
+  let (_, (options, successes, optCalls, optReturns)) := (do
     for decl in decls do
       if let .code c := decl.value then
         c.forM fun c => do
           if let .let d k := c then
             if let some m := optionMatch? d k then
-              modify fun (s, t) => (s.insert m.fn, t)
+              modify fun (s, t, u, v) => (s.insert m.fn, t, u, v)
             if let some m := successMatch? d k then
-              modify fun (s, t) => (s, t.insert m.fn) : StateM (NameSet × NameSet) Unit).run ({}, {})
+              let opt := m.hasCases && (optionArms? m.fn m.field m.rest).isSome
+              modify fun (s, t, u, v) => (s, t.insert m.fn, if opt then u.insert m.fn else u, v)
+            if (somePayload? d k).isSome then
+              modify fun (s, t, u, v) => (s, t, u, v.insert decl.name)
+      : StateM (NameSet × NameSet × NameSet × NameSet) Unit).run ({}, {}, {}, {})
   let mut nullable := {}
   let mut success := {}
   let mut step := {}
+  let mut optSteps := {}
   for decl in decls do
     if decl.params.isEmpty || isBoxedName decl.name then continue
     if let .code c := decl.value then
@@ -1027,7 +1063,9 @@ def findResultFns (decls : Array (Decl .impure)) : NameSet × NameSet × NameSet
         success := NameSet.insert success decl.name
       else if successes.contains decl.name && c.sizeLe 256 && hasPayloadReturn c then
         step := NameSet.insert step decl.name
-  return (nullable, success, step)
+        if optCalls.contains decl.name && optReturns.contains decl.name then
+          optSteps := NameSet.insert optSteps decl.name
+  return (nullable, success, step, optSteps)
 
 /-- An effect can keep a constant result in the function until after closed-term extraction.
 Only replace a final allocation so no subsequent operation can mutate the static object. -/
@@ -1087,9 +1125,13 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
     let suffix := (← read).resultSuffix
     if ← isTailCall code then
       emitTailCall decl
+    else if let some x := (if suffix == "___optstep" then somePayload? decl k else none) then
+      emit "return "; emitCApp1 "lean_step_ok" x; emitLn ";"
+    else if let some x := (if suffix == "___optstep" then directPayload? decl k else none) then
+      emit "return "; emitCApp1 "lean_step_option" x; emitLn ";"
     else if let some x := (if suffix == "___step" then directPayload? decl k else none) then
       emit "return "; emitCApp1 "lean_step_ok" x; emitLn ";"
-    else if !suffix.isEmpty && suffix != "___step" && k.isReturnOf decl.fvarId then
+    else if (suffix == "___success" || suffix == "___nullable") && k.isReturnOf decl.fvarId then
       emit decl.binderName; emit " = "
       match decl.value with
       | .ctor _ #[] => emit "NULL"
@@ -1121,12 +1163,22 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
         if let some failure := cs.alts.find? (fun
             | .ctorAlt info _ => info.name == ``EST.Out.error
             | .default _ => true) then
-          emitLetDecl decl (suffix := "___step")
+          let opt := (optionArms? m.fn m.field m.rest).filter ((← read).optionSteps.contains ·.fn)
+          emitLetDecl decl (suffix := if opt.isSome then "___optstep" else "___step")
           emit decl.binderName; emit " = "; emit decl.binderName; emitLn "step.error;"
           emit "if ("; emit decl.binderName; emitLn " == NULL)"
           withEmitBlock do
             emit "lean_object* "; emit m.field.binderName; emit " = "; emit decl.binderName; emitLn "step.value;"
-            emitCode m.rest
+            if let some arms := opt then
+              emit "if ("; emit m.field.binderName; emitLn " != NULL)"
+              withEmitBlock do
+                emit "lean_object* "; emit arms.field.binderName; emit " = "; emit m.field.binderName; emitLn ";"
+                emitCode arms.success
+              emitLn "else"
+              withEmitBlock do
+                emit m.field.binderName; emitLn " = lean_box(0);"
+                emitCode arms.failure
+            else emitCode m.rest
           emitLn "else"
           emitCode failure.getCode
           return
@@ -1335,6 +1387,7 @@ where
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "
     if (← read).resultSuffix == "___step" then emitCApp1 "lean_step_of_result" fvarId
+    else if (← read).resultSuffix == "___optstep" then emitCApp1 "lean_step_of_option_result" fvarId
     else emit fvarId
     emitLn ";"
 
@@ -1384,7 +1437,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
       -- make the symbol visible to the interpreter for native execution
       emit "LEAN_EXPORT "
 
-    if (← read).resultSuffix == "___step" then emit "lean_step_t " else
+    if (← read).resultSuffix == "___step" || (← read).resultSuffix == "___optstep" then emit "lean_step_t " else
       emit decl.type.toCType; emit " "
 
     if ps.isEmpty then
@@ -1431,6 +1484,8 @@ where
         withReader (fun ctx => { ctx with resultSuffix := "___success" }) do emitDecl decl
       if (← read).stepFns.contains decl.name then
         withReader (fun ctx => { ctx with resultSuffix := "___step" }) do emitDecl decl
+      if (← read).optionSteps.contains decl.name then
+        withReader (fun ctx => { ctx with resultSuffix := "___optstep" }) do emitDecl decl
     catch err =>
       throwError m!"{err.toMessageData}\ncompiling:\n{decl.name}"
 
@@ -1643,10 +1698,10 @@ public def emitCForDecls (modName : Name) (decls : Array Name) : CoreM String :=
   let env ← getEnv
   let indexMap := getImpureDeclIndices env decls
   let localDecls := localDecls.qsort fun l r => indexMap[l.name]! < indexMap[r.name]!
-  let (nullableFns, successFns, stepFns) := findResultFns localDecls
+  let (nullableFns, successFns, stepFns, optionSteps) := findResultFns localDecls
   let (_, { buf, .. }) ←
     main
-      |>.run { localDecls, otherModuleDecls, modName, nullableFns, successFns, stepFns }
+      |>.run { localDecls, otherModuleDecls, modName, nullableFns, successFns, stepFns, optionSteps }
       |>.run {}
       |>.run (phase := .impure)
   return buf

@@ -618,10 +618,14 @@ class interpreter {
     };
     struct instruction {
         op kind;
+        uint8_t inline_args = 0;
         uint32_t dst = 0;
         uint32_t a = 0;
         uint32_t b = 0;
-        fn_body const * form = nullptr;
+        union {
+            fn_body const * form = nullptr;
+            uint32_t third;
+        };
         // Only resolved calls store a callee. Constant loads store the value instead.
         union {
             symbol_cache_entry const * callee;
@@ -1266,7 +1270,17 @@ private:
             return;
         }
         if (prim == prim_kind::none && !sym.m_native.m_direct && !sym.m_native.m_addr &&
-            decl_tag(sym.m_decl) != decl_kind::Extern && save_operands(code, ins, args)) {
+            decl_tag(sym.m_decl) != decl_kind::Extern) {
+            // After resolution the call no longer needs its IR form. Keep up to three
+            // register indices in the instruction and leave erased operands to copy_operands.
+            if (args.size() <= 3 && ins.a != UINT32_MAX && ins.b != UINT32_MAX &&
+                (args.size() < 3 || !arg_is_irrelevant(args[2]))) {
+                if (args.size() == 3) ins.third = arg_var_id(args[2]).get_small_value() - 1;
+                ins.inline_args = static_cast<uint8_t>(args.size());
+            } else if (!save_operands(code, ins, args)) {
+                ins.kind = op::call;
+                return;
+            }
             ins.kind = op::invoke;
             return;
         }
@@ -1430,10 +1444,16 @@ private:
             LEAN_IR_CASE(invoke) {
                 auto & callee = *i.callee;
                 size_t top = m_arg_stack.size();
-                alloc_slots(callee.m_decl, i.b);
+                alloc_slots(callee.m_decl, i.inline_args ? i.inline_args : i.b);
                 // Growing the frame may have moved both the source and destination slots.
                 value * stack = m_arg_stack.data();
-                copy_operands(code, i, stack + bp, stack + top);
+                if (i.inline_args) {
+                    stack[top] = stack[bp + i.a];
+                    if (i.inline_args >= 2) stack[top+1] = stack[bp + i.b];
+                    if (i.inline_args == 3) stack[top+2] = stack[bp + i.third];
+                } else {
+                    copy_operands(code, i, stack + bp, stack + top);
+                }
                 push_frame(callee.m_decl, top);
                 value v = eval_decl_body(callee.m_decl, &callee);
                 pop_frame(v, decl_type(callee.m_decl));

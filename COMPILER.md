@@ -8,7 +8,7 @@ Authors: Leonardo de Moura
 
 **30,313,824,120,678 user-space instructions** for a fresh Mathlib build, down 36.68% from the original 47.87T measurement. Getting under 30T requires saving another **313,824,120,679 instructions (1.04%)**.
 
-The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The tuned build used host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. The 37-file compiler passed all 5,534 tests with verification enabled. The 85-file suite is running.
+The ordinary stage 2 compiler at `c5b96d2e94` took **35,542,669,961,666**. The tuned build used host-specific CPU flags, profile feedback from 85 Lean files, remapped local profile paths and a ThinLTO import limit of 1,000. All 8,797 Mathlib C, IDE, IR and IR signature hashes matched the ordinary build. Both tuned builds passed all 5,534 tests with verification enabled.
 
 | Clean build | User instructions | Total instructions |
 | --- | ---: | ---: |
@@ -1929,7 +1929,7 @@ Both trials produced identical sampled C and IDE files. I left both changes out 
 
 ### Train on 48 more theorem-heavy Lean files · `c5b96d2e94`
 
-The previous 37-file build passed all 5,534 Lean tests including verification. I trained a second compiler on 85 files from the same Lean checkout. The new profile weights each of the added 48 files four times and all previous files once. Mathlib was used only for evaluation.
+Both the 37-file and 85-file builds passed all 5,534 Lean tests including verification. I trained a second compiler on 85 files from the same Lean checkout. The new profile weights each of the added 48 files four times and all previous files once. Mathlib was used only for evaluation.
 
 | Training set | 96 modules | Repeat | 384 modules | Mathlib from scratch |
 | --- | ---: | ---: | ---: | ---: |
@@ -1975,3 +1975,46 @@ extra=$(mktemp -d)
 )
 profile=$extra
 ```
+
+### Combined compiler at `f6c063269e`
+
+The ordinary bootstrap completed and passed 808, 474 and 391 checks in overlapping selections. The ordinary stage 2 replays dropped from 409,326,435,939 and 409,350,196,226 to 404,134,447,869 and 404,127,591,013. The larger replay went from 1,493,462,709,500 to 1,472,575,767,029 (−1.40%). I started clean measurements with the ordinary release and both profile recipes.
+
+### Preserve large module indices · `5d0322b54b` and `91b7e4060f`
+
+I reproduced a wrong answer on a synthetic imported table with module index `2^63 - 1`. The internal lookup adds one to reserve zero for misses. Boxing the incremented machine word lost the high bit. The fix uses natural number addition and covers heap naturals as well. The optimized cache stores small encoded indices in the upper four bytes formerly used for the hash. Table migration needs at most 26 bits. Larger indices still use the corrected natural number path.
+
+| Imported constant lookup | 96 modules | Repeat | 384 modules |
+| --- | ---: | ---: | ---: |
+| Before the fix | 412,564,028,683 | 412,314,973,308 | 1,502,717,687,612 |
+| Full natural number addition | 412,647,219,559 | 413,134,865,771 | 1,503,926,311,645 |
+| Cache small encoded indices | 412,631,443,149 | 412,806,041,237 | 1,503,360,501,750 |
+
+The cached version recovered 565,809,895 instructions in the larger sample. Both changes passed all 169 checks, including misses and hits in global and owned caches with indices up to `2^96`. All sampled C and IDE outputs matched. The faster but incorrect version is excluded from future measurements.
+
+### Collect variables once per identifier · `d505671e2d` and `981e8cef06`
+
+Both visitors remembered variables by expression address and then checked the identifiers separately. Using just the identifier set at leaves retains the order of first occurrence for both shared nodes and separately allocated occurrences of the same variable. The visited set continues to bound the work on compound terms.
+
+| Stage 2 | 96 modules | Repeat | 384 modules |
+| --- | ---: | ---: | ---: |
+| Ordinary `c5b96d2e94` | 409,326,435,939 | 409,350,196,226 | 1,493,462,709,500 |
+| Skip free variable leaves | 408,665,534,441 | 409,347,067,332 | 1,492,160,511,090 |
+| Also skip metavariable leaves | 408,739,638,526 | 408,632,040,114 | 1,491,309,221,040 |
+
+The two changes saved 1,302,198,410 and 851,290,050 instructions respectively on the larger replay. The focused groups passed 160 and 161 checks. All sampled C and IDE outputs matched. A separate attempt to borrow the input to both free variable workers passed 160 checks and was neutral at 409,350,864,069 and 409,327,073,767. I left it out.
+
+### Transfer elements through a zero placeholder · `cf9a4c5c65`
+
+In `Array.mapMUnsafe` the code between an owned read and the write clearing that slot can be a literal zero. The RC pass and exclusive array analysis now agree that a small natural literal is safe to cross. Large naturals can require an allocation and are excluded. The final write can skip releasing the placeholder.
+
+Compared with the earlier array control, 439 of 2,885 generated Lean C files changed in size. There were 2,160 fewer calls to `lean_array_uget`, 1,879 fewer checked `lean_array_uset` sites, 2,095 more calls to ensure exclusive ownership and 4,177 more writes that skip the old element's decrement. The counts are static occurrences.
+
+On 96 modules, 405,611,414,207 and 405,518,609,347 fell to 405,579,333,977 and 405,390,846,469. The 384-module count dropped from 1,478,340,226,959 to 1,477,105,010,115 (−0.084%). Two and six sampled C files changed respectively. Every IDE file matched. Both compilers passed all 227 checks, including shared and fresh arrays.
+
+### Two rejected fast paths
+
+* Calling `Array.push` directly from a dedicated interpreter instruction passed all 108 checks but raised 405,717,297,047 and 405,769,806,440 to 406,096,187,277 and 405,915,496,868.
+* For a decrement on x86, after ruling out counts above one I tested the sign directly and dispatched the last positive reference straight to deletion. Clang and GCC compiled the C and C++ probes with both Intel and AT&T syntax. All 59 checks passed. The 96-module totals rose from 404,134,447,869 and 404,127,591,013 to 404,802,669,164 and 405,030,115,262.
+
+The C and IDE files agreed with the corresponding controls.

@@ -11,8 +11,7 @@ public import Init.System.IO
 public section
 namespace Lean
 
-/-- Number of running `withImporting` blocks. -/
-private builtin_initialize importingRef : IO.Ref Nat ← IO.mkRef 0
+private builtin_initialize importingRef : IO.Ref Bool ← IO.mkRef false
 
 /--
 PROTOTYPE (shared build process). Returns whether this process elaborates many modules, possibly
@@ -104,7 +103,7 @@ We say Lean is "initializing" when it is executing `builtin_initialize` declarat
 Recall that Lean executes `initialize` declarations while importing modules.
 -/
 def initializing : BaseIO Bool :=
-  IO.initializing <||> (· > 0) <$> importingRef.get
+  IO.initializing <||> importingRef.get
 
 /--
 Execute `x` with "importing" flag turned on.
@@ -118,15 +117,11 @@ one execution thread accessing the global references.
 -/
 def withImporting (x : IO α) : IO α :=
   try
-    importingRef.modify (· + 1)
+    importingRef.set true
     x
   finally
-    if (← isSharedProcess) then
-      -- Other threads may be importing as well, and the next import needs the initializers again.
-      importingRef.modify (· - 1)
-    else
-      importingRef.set 0
-      runInitializersRef.set false
+    importingRef.set false
+    runInitializersRef.set false
 
 /--
 Toggle the "importing" flag.
@@ -137,6 +132,6 @@ the global references.
 -/
 @[export lean_set_initializing]
 private def setInitializing (initializing : Bool) : BaseIO Unit :=
-  importingRef.set (if initializing then 1 else 0)
+  importingRef.set initializing
 
 end Lean

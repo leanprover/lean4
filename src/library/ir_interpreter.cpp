@@ -257,9 +257,6 @@ static name to_main_heap(name const & n) {
 }
 
 static name_hash_map<object *> * g_init_globals;
-// PROTOTYPE (shared build process): several elaborations read `g_init_globals` while an import in
-// another thread runs initializers, so accesses are locked.
-static std::shared_mutex * g_init_globals_mutex;
 extern "C" uint8_t lean_is_shared_process();
 extern "C" void lean_mark_persistent_shared(object * o);
 
@@ -1183,7 +1180,6 @@ private:
             return cached.m_val;
         }
         {
-            std::shared_lock<std::shared_mutex> lock(*g_init_globals_mutex);
             auto o_entry = g_init_globals->find(fn);
             if (o_entry != g_init_globals->end()) {
                 // persistent, so no `inc` needed
@@ -1551,7 +1547,6 @@ public:
                 if (e.m_native.m_addr) {
                     *((object **)e.m_native.m_addr) = o;
                 } else {
-                    std::unique_lock<std::shared_mutex> lock(*g_init_globals_mutex);
                     g_init_globals->insert({ decl, o });
                 }
                 return lean_io_result_mk_ok(box(0));
@@ -1711,7 +1706,6 @@ void initialize_ir_interpreter() {
     ir::g_interpreter_prefer_native = new name({"interpreter", "prefer_native"});
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
-    ir::g_init_globals_mutex = new std::shared_mutex();
     register_bool_option(*ir::g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE, "(interpreter) whether to use precompiled code where available");
     DEBUG_CODE({
         ir::g_interpreter_call = new name({"interpreter", "call"});

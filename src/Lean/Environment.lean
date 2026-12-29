@@ -1588,11 +1588,9 @@ structure EnvExtension (σ : Type) where private mk ::
   -/
   logWrites : Bool
   /--
-  PROTOTYPE (shared build process). An initial state, set in a shared process. Another elaboration
-  of the process can register an extension after an environment was created. That environment has
-  no state for the extension and does not import its module, but code that visits all values of
-  some process-global registry may still ask for it. Such an environment then reads this state,
-  and writes to it are dropped, as if the extension held its initial state forever.
+  PROTOTYPE (shared build process). The state created at registration, set in a shared process.
+  An environment that does not import the module of the extension gets this state: `mkInitial`
+  is code of that module.
   -/
   initial?  : Option σ
   deriving Inhabited
@@ -1651,8 +1649,6 @@ private def invalidExtMsg := "invalid environment extension has been accessed"
 private unsafe def setStateImpl {σ} (ext : EnvExtension σ) (exts : Array EnvExtensionState) (s : σ) : Array EnvExtensionState :=
   if h : ext.idx < exts.size then
     exts.set ext.idx (unsafeCast s)
-  else if ext.initial?.isSome then
-    exts
   else
     -- do not return an empty array on panic, avoiding follow-up out-of-bounds accesses
     have : Inhabited (Array EnvExtensionState) := ⟨exts⟩
@@ -1664,8 +1660,6 @@ private unsafe def modifyStateImpl {σ : Type} (ext : EnvExtension σ) (exts : A
       let s : σ := unsafeCast s
       let s : σ := f s
       unsafeCast s
-  else if ext.initial?.isSome then
-    exts
   else
     -- do not return an empty array on panic, avoiding follow-up out-of-bounds accesses
     have : Inhabited (Array EnvExtensionState) := ⟨exts⟩
@@ -1674,8 +1668,6 @@ private unsafe def modifyStateImpl {σ : Type} (ext : EnvExtension σ) (exts : A
 @[inline] private unsafe def getStateImpl {σ} [Inhabited σ] (ext : EnvExtension σ) (exts : Array EnvExtensionState) : σ :=
   if h : ext.idx < exts.size then
     unsafeCast exts[ext.idx]
-  else if let some s := ext.initial? then
-    s
   else
     panic! invalidExtMsg
 
@@ -1685,14 +1677,6 @@ private unsafe def modifyStateImpl {σ : Type} (ext : EnvExtension σ) (exts : A
   panic! s!"environment extension `{ext.name}` (index {ext.idx}) read while recording \
     dependencies, but it neither logs its writes (`logWrites`) nor is generation-tracked and read \
     with `(genRecorded := true)` (see `Environment.isRecordingDeps`)"
-
-/--
-PROTOTYPE (shared build process). Returns whether `env` has a state for `ext`. It has none if
-another elaboration of this process registered `ext` after `env` was created; `env` then does not
-import the module that declares `ext`. Code that visits all registered extensions must skip these.
--/
-def hasState (ext : EnvExtension σ) (env : Environment) : Bool :=
-  ext.idx < env.base.private.extensions.size
 
 def mkInitialExtStates : IO (Array EnvExtensionState) := do
   let exts ← envExtensionsRef.get
@@ -2349,8 +2333,6 @@ private def computeExtEntries (env : Environment) :
   let pExts ← persistentEnvExtensionsRef.get
   -- read second, so that it has an element for each extension in `pExts`
   let pExtMods ← persistentEnvExtModulesRef.get
-  -- PROTOTYPE (shared build process): another elaboration in this process may have registered
-  -- extensions after `env` was created; `env` has no state and thus no entries for them.
   let tagged := pExts.mapIdx (fun i pExt => (pExtMods[i]?.join, pExt)) |>.filter
     (·.2.toEnvExtension.idx < env.base.private.extensions.size)
   -- The order of the entries must not depend on which elaboration of this process first imported
@@ -3311,11 +3293,6 @@ where
     let mut kenv := kenv
     -- replay extensions first in case kernel checking needs them (`IR.declMapExt`)
     for ext in exts do
-      -- PROTOTYPE (shared build process): skip extensions registered by another elaboration in
-      -- this process after the environment was created
-      if ext.idx ≥ kenv.extensions.size || ext.idx ≥ oldEnv.extensions.size ||
-          ext.idx ≥ newEnv.extensions.size then
-        continue
       if let some replay := ext.replay? then
         kenv := { kenv with
           -- safety: like in `modifyState`, but that one takes an elab env instead of a kernel env

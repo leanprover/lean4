@@ -714,6 +714,8 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
     -- The request gets its own thread: its standard streams are thread-local. The next request
     -- starts after this one has ended; the build tool sends one at a time.
     let task ← IO.asTask (prio := .dedicated) do
+      -- as the frontend does at the start of a process; the import of the request turns it off
+      unsafe enableInitializersExecution
       requestBegin
       -- no object of the request may be in use after `requestEnd`
       match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with

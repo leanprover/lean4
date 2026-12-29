@@ -1,5 +1,6 @@
 # Checks interpreted calls of native functions with integer parameters at their largest values. The
-# functions take up to 12 arguments, so that some of them are passed on the stack.
+# functions take up to 12 arguments, so that some of them are passed on the stack. Also checks native
+# functions with a float result.
 cat > "$TMP_DIR"/NarrowNative.lean <<'LEAN'
 @[noinline] def narrow8 (a : UInt8) (b : UInt16) (c : UInt32) (d : UInt8) (e : UInt16) (f : UInt32)
     (g : UInt8) (h : UInt16) : List Nat :=
@@ -21,6 +22,11 @@ cat > "$TMP_DIR"/NarrowNative.lean <<'LEAN'
 @[noinline] def result8 (a : UInt8) (n : Nat) : UInt8 := a + n.toUInt8
 @[noinline] def result16 (a : UInt16) (n : Nat) : UInt16 := a + n.toUInt16
 @[noinline] def result32 (a : UInt32) (n : Nat) : UInt32 := a + n.toUInt32
+
+/-- C passes no argument to this function -/
+@[noinline] def float0 : BaseIO Float := return (← IO.getNumHeartbeats).toFloat * 0 + 2.5
+@[noinline] def float32 : BaseIO Float32 := return (← IO.getNumHeartbeats).toFloat32 * 0 + 2.5
+@[noinline] def float1 (a : Nat) : Float := a.toFloat + 0.5
 LEAN
 cat > "$TMP_DIR"/narrow_main.lean <<'LEAN'
 import NarrowNative
@@ -47,6 +53,7 @@ def main : IO Unit := do
   check "result8" [(result8 (result8 u8 3) n8).toNat] [1]
   check "result16" [(result16 (result16 u16 3) n16).toNat] [1]
   check "result32" [(result32 (result32 u32 3) n32).toNat] [1]
+  unless (← float0) == 2.5 && (← float32) == 2.5 && float1 n8 == 255.5 do throw <| .userError "float"
   IO.println "ok"
 LEAN
 cd "$TMP_DIR"

@@ -24,11 +24,11 @@ with an instruction outside `canEval` goes through bytecode.
 namespace Lean.IR.BytecodeConst
 
 open BytecodeLoop.Raw
-open BytecodeLower (objAddr slot fieldOffset scalarSize)
+open BytecodeLower (objAddr slot fieldOffset scalarSize scalarLit? withObjLit)
 
 set_option autoImplicit false
 
-/-! The C++ functions that evaluate calls, on the arguments in the `n` words at `args` -/
+/-! C++ evaluation of constants, calls and closures, with the `n` arguments at `args` -/
 
 @[extern "lean_bc_eval_load"]
 opaque evalLoad (fp : UInt64) (fn mod : @& Name) (ty : @& IRType) : UInt64
@@ -40,12 +40,8 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_bc_can_eval]
 partial def canEval (b : @& FnBody) : Bool :=
   match b with
-  | .vdecl _ ty e b =>
-    !(ty matches .struct .. | .union ..) &&
-      (match e with
-      | .lit _ | .ctor .. | .fap .. | .pap .. => true
-      | .box ty _ => ty.isScalar
-      | _ => false) && canEval b
+  | .vdecl _ _ (.lit _) b | .vdecl _ _ (.ctor ..) b | .vdecl _ _ (.fap ..) b
+  | .vdecl _ _ (.pap ..) b | .vdecl _ _ (.box ..) b
   | .inc _ _ _ _ b | .uset _ _ _ b | .sset _ _ _ _ _ b => canEval b
   | .ret _ => true
   | _ => false
@@ -65,23 +61,10 @@ def storeArgs (fp a : UInt64) (args : @& Array Arg) (i : Nat := 0) : UInt64 :=
   let v := objAddr a
   after (incN fp v 1) v
 
-def evalLit (fp : UInt64) (ty : @& IRType) (v : @& LitVal) : UInt64 :=
-  match v with
-  | .num n =>
-    match ty with
-    | .float => (Float.ofNat n).toBits
-    | .float32 => (Float32.ofNat n).toBits.toUInt64
-    | .uint8 | .uint16 | .uint32 | .uint64 | .usize => n.toUInt64
-    | _ => obj fp n
-  | .str s => obj fp s
-  | .byteArray b => obj fp b
-  | .float bits => bits
-  | .float32 bits => bits.toUInt64
-
 /-- the value of `e : ty`; the words from `top` on are free -/
 def evalExpr (fp top : UInt64) (ty : @& IRType) (e : @& Expr) : UInt64 :=
   match e with
-  | .lit v => evalLit fp ty v
+  | .lit v => if let some v := scalarLit? ty v then v else withObjLit v (obj fp)
   | .ctor c args =>
     if c.isScalar then 2 * c.cidx.toUInt64 + 1
     else

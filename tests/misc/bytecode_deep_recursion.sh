@@ -1,5 +1,5 @@
 # Checks that the depth of interpreted recursion grows with the thread stack size, and that recursion
-# without an end reports a stack overflow.
+# too deep for a small stack reports a stack overflow.
 ! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
 
 cat > "$TMP_DIR/deep.lean" <<'LEAN'

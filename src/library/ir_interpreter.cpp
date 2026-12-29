@@ -6,7 +6,7 @@ Author: Sebastian Ullrich
 
 The interpreter for λRC IR.
 
-The interpreter lowers a declaration to bytecode at its first call and runs the bytecode, see
+The interpreter lowers a function to bytecode at its first call and runs the bytecode, see
 `ir_bytecode.h`. This file resolves names to declarations and native code, caches the values of
 constants, and holds the entry points of the interpreter. The IR is taken from the elab_environment.
 Whenever possible, we switch to native code by checking for the mangled symbol via
@@ -22,9 +22,9 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <shared_mutex>
 #include <utility>
 #include <atomic>
-#include <deque>
-#include <set>
-#include <unordered_map>
+#include <forward_list>
+#include <map>
+#include <unordered_set>
 #ifdef LEAN_WINDOWS
 #include <windows.h>
 #include <psapi.h>
@@ -41,6 +41,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include "runtime/flet.h"
 #include "runtime/apply.h"
 #include "runtime/interrupt.h"
+#include "runtime/memory.h"
 #include "runtime/stackinfo.h"
 #include "runtime/thread.h"
 #include "runtime/io.h"
@@ -159,9 +160,9 @@ optional<name> get_export_name_for(elab_environment const & env, decl_mod mod, n
     return to_optional<name>(lean_ir_get_export_name_at(env.raw(), box(mod), n.raw()));
 }
 
-/** \brief Value stored in an interpreter variable slot */
+/** \brief Argument, result or constant of any IR type */
 union value {
-    // NOTE: the IR type system guarantees that we always access the active union member
+    // NOTE: bytecode sets `m_num`, so a read of another member reinterprets its bits
     uint64   m_num; // big enough for any unboxed integral type
     static_assert(sizeof(size_t) <= sizeof(uint64), "uint64 should be the largest unboxed type"); // NOLINT
     double   m_float;
@@ -255,7 +256,7 @@ void * lookup_symbol_in_cur_exe(char const * sym) {
 #endif
 }
 
-class interpreter;
+struct interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
 /* the bytecode interpreter, see `ir_bytecode.h` */
@@ -265,6 +266,9 @@ value bc_call(interpreter & interp, decl const & d, value const * args);
 bool bc_eval_const(decl const & d, value & r);
 /* the closure of `d` applied to `args` */
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
+
+/* the value stack of the thread */
+static uint64_t * bc_stack();
 
 struct native_symbol_cache_entry {
     // symbol address; `nullptr` if function does not have native code
@@ -296,9 +300,7 @@ void reset_non_native_modules() {
     g_non_native_modules->clear();
 }
 
-class interpreter {
-    friend class bc_lowering;
-    friend struct bc_helpers;
+struct interpreter {
     elab_environment const & m_env;
     options const & m_opts;
     // if `false`, use IR code where possible
@@ -348,11 +350,8 @@ class interpreter {
         name_hash_map<symbol_cache_entry> m_symbol_cache;
         // allocated on the first persistent lookup
         std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
-        // the values of constants loaded by bytecode, as `{loaded, value}` pairs indexed by constant
-        // site; a grown table replaces `m_bc_consts`, older tables stay valid until destruction
-        std::vector<std::unique_ptr<uint64[]>> m_bc_const_tables;
-        uint64 * m_bc_consts = nullptr;
-        size_t m_bc_num_consts = 0;
+        // number of these caches in the constant tables of `ir_bytecode.h`; positive and never reused
+        uint64 m_id;
         /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;
         caches * m_next = nullptr;
@@ -375,13 +374,9 @@ class interpreter {
     name_hash_map<constant_cache_entry> & m_constant_cache;
     name_hash_map<symbol_cache_entry> & m_symbol_cache;
     std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
-    std::vector<std::unique_ptr<uint64[]>> & m_bc_const_tables;
-    uint64 *& m_bc_consts;
-    size_t & m_bc_num_consts;
 
-public:
-    template<class T>
-    static inline T with_interpreter(elab_environment const & env, options const & opts, name const & fn, std::function<T(interpreter &)> const & f) {
+    template<class T, class F>
+    static inline T with_interpreter(elab_environment const & env, options const & opts, name const & fn, F const & f) {
         if (g_interpreter && is_eqp(g_interpreter->m_env, env) && is_eqp(g_interpreter->m_opts, opts)) {
             return f(*g_interpreter);
         } else {
@@ -395,7 +390,6 @@ public:
         }
     }
 
-private:
     /** \brief Return cached lookup result for given unmangled function name in the current binary. */
     /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
     const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
@@ -603,13 +597,10 @@ private:
         return bc_mk_closure(*this, sym.m_decl, n, args);
     }
 
-public:
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
         m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
-        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache),
-        m_bc_const_tables(m_caches->m_bc_const_tables), m_bc_consts(m_caches->m_bc_consts),
-        m_bc_num_consts(m_caches->m_bc_num_consts) {}
+        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {}
 
     interpreter(interpreter const &) = delete;
 
@@ -617,8 +608,7 @@ public:
         if (m_caches->m_can_retain) leave_caches(m_caches.release());
     }
 
-    /** A variant of `call` designed for external uses.
-     *  * takes (owned) `object *`s instead of `arg`s.
+    /** Call `fn` with owned boxed arguments.
      *  * supports under- and over-application.
      *  * supports "calling" (evaluating) nullary constants. */
     object * call_boxed(name const & fn, unsigned n, object ** args, b_obj_arg mod = box(0)) {
@@ -729,6 +719,8 @@ std::mutex & interpreter::all_caches_mutex() {
 interpreter::caches::caches(object * env, bool prefer_native) :
     m_env(env), m_prefer_native(prefer_native),
     m_can_retain(!g_finalizing_caches && lean_environment_imports_permanent(env)) {
+    static std::atomic<uint64> g_next_id{1};
+    m_id = g_next_id++;
     inc(env);
     if (!m_can_retain) return;
     std::lock_guard<std::mutex> lock(all_caches_mutex());
@@ -763,6 +755,7 @@ void interpreter::leave_caches(caches * c) {
     LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
     if (!g_finalizer_registered) {
         g_finalizer_registered = true;
+        bc_stack(); // finalizers run in reverse order, and dropping a cached value needs the value stack
         register_thread_finalizer([](void *) {
             // A reentrant interpreter must not leave another cache after this finalizer runs.
             g_finalizing_caches = true;

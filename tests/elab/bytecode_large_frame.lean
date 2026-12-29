@@ -1,7 +1,7 @@
 import Lean
 
 /-!
-Interprets a function with 100000 variables. Its frame is much larger than usual frames.
+Interprets a function with 100000 `let` variables.
 -/
 
 open Lean IR

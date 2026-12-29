@@ -19,6 +19,8 @@ Author: Sebastian Ullrich
 #include <unistd.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sched.h>
+#include <dirent.h>
 #include <signal.h>
 #include <mutex>
 #include <vector>
@@ -66,10 +68,69 @@ extern "C" void lean_request_mappings_report();
 extern "C" void lean_request_memory_by_mapping(size_t * files_kb, size_t * other_kb, size_t * num_file_mappings);
 
 namespace lean {
+#if defined(__linux__)
+/* Parses a CPU list such as `0-11,48-59`. */
+static bool parse_cpu_list(char const * str, cpu_set_t & set) {
+    CPU_ZERO(&set);
+    bool any = false;
+    while (*str && *str != '\n') {
+        char * end;
+        long lo = strtol(str, &end, 10);
+        if (end == str) return false;
+        long hi = lo;
+        if (*end == '-') { str = end + 1; hi = strtol(str, &end, 10); if (end == str) return false; }
+        for (long c = lo; c <= hi && c < CPU_SETSIZE; c++) { CPU_SET(c, &set); any = true; }
+        str = *end == ',' ? end + 1 : end;
+    }
+    return any;
+}
+
+/* Binds all threads of this process to the CPUs of one NUMA node, chosen by the index of the
+   worker. A worker lives for the whole build, and its memory stays on the node where it was first
+   used. Without the binding, the scheduler moves the worker's threads to other nodes over time,
+   and they then work on memory that is far away; a process per module does not live long enough
+   for that. `LEAN_BUILD_WORKER_NUMA=off` turns the binding off. */
+static void bind_worker_to_numa_node(std::string const & sock) {
+    char const * env = getenv("LEAN_BUILD_WORKER_NUMA");
+    if (env && strcmp(env, "off") == 0) return;
+    cpu_set_t allowed;
+    if (sched_getaffinity(0, sizeof(allowed), &allowed) != 0) return;
+    // the nodes that have CPUs this process may use
+    std::vector<cpu_set_t> nodes;
+    for (unsigned n = 0; n < 1024; n++) {
+        std::string path = "/sys/devices/system/node/node" + std::to_string(n) + "/cpulist";
+        FILE * f = fopen(path.c_str(), "r");
+        if (!f) break;
+        char buf[4096];
+        cpu_set_t set;
+        bool ok = fgets(buf, sizeof(buf), f) && parse_cpu_list(buf, set);
+        fclose(f);
+        if (!ok) continue;
+        CPU_AND(&set, &set, &allowed);
+        if (CPU_COUNT(&set) > 0) nodes.push_back(set);
+    }
+    if (nodes.size() < 2) return;
+    // `sock` is `<dir>/w<i>.sock`
+    size_t slash = sock.find_last_of('/');
+    unsigned index = static_cast<unsigned>(atoi(sock.c_str() + (slash == std::string::npos ? 0 : slash + 1) + 1));
+    cpu_set_t const & set = nodes[index % nodes.size()];
+    if (DIR * d = opendir("/proc/self/task")) {
+        while (struct dirent * e = readdir(d)) {
+            int tid = atoi(e->d_name);
+            if (tid > 0) sched_setaffinity(tid, sizeof(set), &set);
+        }
+        closedir(d);
+    }
+}
+#else
+static void bind_worker_to_numa_node(std::string const &) {}
+#endif
+
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
+    bind_worker_to_numa_node(sock);
     // a client that went away must not end the worker
     signal(SIGPIPE, SIG_IGN);
     // held for the lifetime of the process: clients use it to notice that the worker died

@@ -656,6 +656,19 @@ where
       fun _ => pure ()
     throw 1
 
+/--
+Returns whether a request must run in a process of its own. A plugin or dynamic library stays
+loaded in the worker, and its native initializer runs only once, so what it registered and created
+would belong to the first request that loaded it.
+-/
+def buildWorkerRequestNeedsProcess (args : Array String) : IO Bool := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error _ => return false
+  | .ok (opts, _) =>
+    let some setupFile := opts.setupFileName? | return false
+    let setup ← ModuleSetup.load setupFile
+    return !setup.dynlibs.isEmpty || !setup.plugins.isEmpty
+
 def runBuildWorkerRequest (args : Array String) : IO UInt32 := do
   match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
   | .error rc => return rc
@@ -692,6 +705,8 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
       IO.eprintln s!"build worker: request {req[1]?.getD ""}"
     -- Paths in the request are relative to the working directory of the client.
     if req[0]? != some cwd then
+      buildWorkerSend fd 1 0 .empty .empty
+    else if (← buildWorkerRequestNeedsProcess (req.extract 1 req.size)) then
       buildWorkerSend fd 1 0 .empty .empty
     else
       let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|

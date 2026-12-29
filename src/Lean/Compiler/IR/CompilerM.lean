@@ -101,11 +101,7 @@ builtin_initialize declMapExt : SimplePersistentEnvExtension Decl DeclMap ←
             return d
           -- Bodies of imported IR decls are not relevant for codegen, only interpretation
           match d with
-          | .fdecl f xs ty b info =>
-            if let some (.str _ s) := getExportNameFor? env f then
-              return .extern f xs ty { entries := [.standard `all s] }
-            else
-              return .extern f xs ty { entries := [.opaque] }
+          | .fdecl f xs ty b info => return .extern f xs ty { entries := [.opaque] }
           | d => some d
       else entries
     -- Written to on codegen environment branch but accessed from other elaboration branches when

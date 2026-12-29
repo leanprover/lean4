@@ -17,7 +17,7 @@ control.
 
 As an example, `let x_3 : obj := proj[1] x_2; inc x_3` is
 
-  setObj x_3 (← (← getObj x_2).field 1)
+  setObj x_3 (.ofBits (← (← getObj x_2).load .b8 16).bits)
   (← getObj x_3).inc 1
 -/
 
@@ -41,7 +41,15 @@ structure Obj where
 
 /-- the width of a scalar in bytes -/
 inductive Width where
-  | b1 | b2 | b4 | b8
+  | b8 | b4 | b2 | b1
+
+/-- the width of a field of type `ty` -/
+def IRType.width (ty : IRType) : Width :=
+  match ty with
+  | .uint8 => .b1
+  | .uint16 => .b2
+  | .uint32 | .float32 => .b4
+  | _ => .b8
 
 /-! The memory in C. An address is a `USize`, and the content is a `UInt64`. -/
 
@@ -73,8 +81,6 @@ namespace Obj
   match w with
   | .b8 => st64 (o.addr + off) v.bits | .b4 => st32 (o.addr + off) v.bits
   | .b2 => st16 (o.addr + off) v.bits | .b1 => st8 (o.addr + off) v.bits
-@[inline] def field (o : Obj) (i : Nat) : BaseIO Obj :=
-  return .ofBits (← ld64 (o.addr + (fieldOffset i).toUSize))
 @[inline] def setField (o : Obj) (i : Nat) (v : Obj) : BaseIO Unit :=
   st64 (o.addr + (fieldOffset i).toUSize) v.bits
 
@@ -158,7 +164,7 @@ namespace Stack
 abbrev headroom : UInt64 := 0x1000000
 /-- the largest size of a frame in bytes -/
 abbrev maxFrame : UInt64 := 0x700000
-/-- the largest number of variables of a function -/
+/-- the number of slots in a frame of the largest size -/
 abbrev maxVars : Nat := (maxFrame / 8).toNat
 
 end Stack

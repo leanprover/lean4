@@ -10,7 +10,10 @@ versions of a module one after the other. The declaration `f` has the same addre
 address of the literal that the first version returns lies inside another string in the second one.
 `testTemporary` runs a new declaration that refers to a name in an unmapped `.olean`, and `testSig` runs a
 declaration whose IR refers to names in another file, which is unmapped first. In `testCaller`, a
-function in the unmapped region calls a new declaration that refers to a name in this region.
+function in the unmapped region calls a new declaration that refers to a name in this region. In
+`testTwoRegions`, the name lies in another region, which is unmapped first. `testPermanent` adds
+declarations that refer to a name and a string in an unmapped region to an environment with permanent
+imports.
 -/
 
 open Lean
@@ -128,10 +131,57 @@ unsafe def testCaller (dir : System.FilePath) : CoreM Unit := do
     discard <| evalCallWith (← getEnv) ``Nat.nextPowerOfTwo k
   IO.println s!"{n}"
 
+/-- `f x_1 := x_1`; the IR refers to the name `n` and the string `s` -/
+def refersTo (f n : Name) (s : String) : IR.Decl :=
+  .fdecl f #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tobject
+    (.vdecl ⟨2⟩ .tagged (.ctor { name := n, cidx := 0, size := 0, usize := 0, ssize := 0 } #[]) <|
+      .vdecl ⟨3⟩ .object (.lit (.str s)) <| .dec ⟨3⟩ 1 true false <| .ret (.var ⟨1⟩))
+    { maxVar := 3, maxJp := 0 }
+
+@[noinline] unsafe def runTwoRegions (path₁ path₂ : System.FilePath) (env : Environment) : IO Nat := do
+  let (n, region₁) ← CompactedRegion.read (α := Name) path₁ #[]
+  let (d, region₂) ← CompactedRegion.read (α := IR.Decl) path₂ #[]
+  let r ← do
+    let env := IR.declMapExt.addEntry (IR.declMapExt.addEntry env d) (refersTo `localCallee n "")
+    pure <| (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `regionCaller) 0
+  region₁.free
+  region₂.free
+  return r
+
+unsafe def testTwoRegions (dir : System.FilePath) : IO Unit := do
+  let path₁ := dir / "name.region"
+  let path₂ := dir / "caller2.region"
+  discard <| CompactedRegion.save path₁ `name `nameInRegion #[] none
+  discard <| CompactedRegion.save path₂ `caller2 (callWith `regionCaller `localCallee 8) #[] none
+  IO.println s!"{← runTwoRegions path₁ path₂ (← importModules (loadExts := false) #[] {})}"
+
+@[noinline] unsafe def runPermanent (path : System.FilePath) (env : Environment) : IO Nat := do
+  let ((n, s), region) ← CompactedRegion.read (α := Name × String) path #[]
+  let r ← do
+    let envName := IR.declMapExt.addEntry env (refersTo `refersToName n "")
+    let envString := IR.declMapExt.addEntry env (refersTo `refersToString `n s)
+    let f ← IO.ofExcept <| envName.evalConst (Nat → Nat) {} `refersToName
+    let g ← IO.ofExcept <| envString.evalConst (Nat → Nat) {} `refersToString
+    pure (f 4 + g 5)
+  -- the thread keeps the caches of the last environment, which must not refer to the region
+  discard <| evalCallWith env ``Nat.nextPowerOfTwo 1
+  region.free
+  return r
+
+unsafe def testPermanent (dir : System.FilePath) : CoreM Unit := do
+  let path := dir / "permanent.region"
+  discard <| CompactedRegion.save path `permanent (`anotherNameInRegion, "a string in the region") #[] none
+  let n ← runPermanent path (← getEnv)
+  for k in *...5000 do
+    discard <| evalCallWith (← getEnv) ``Nat.nextPowerOfTwo k
+  IO.println s!"{n}"
+
 /--
 info: 2000000000000000000004
 2000000000000000000000
 7
+8
+9
 -/
 #guard_msgs in
 #eval show CoreM Unit from
@@ -141,3 +191,5 @@ info: 2000000000000000000004
     testTemporary
     testSig
     testCaller dir
+    testTwoRegions dir
+    testPermanent dir

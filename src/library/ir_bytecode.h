@@ -26,8 +26,7 @@ typedef uint64_t u64;
 
 /* The value stack of each thread is a reservation of `bc_stack_mask + 1` bytes aligned to its size; its
    last `BC_STACK_GUARD` bytes are inaccessible. Bytecode throws a stack space exception when a frame
-   would start in the last `BC_STACK_HEADROOM` bytes, or when the native stack pointer is below the
-   limit in word 2 of the stack, see `bc_stack`. */
+   would start in the last `BC_STACK_HEADROOM` bytes. */
 static constexpr u64 BC_STACK_MIN_SIZE = 64ull << 20;
 static constexpr u64 BC_STACK_MAX_SIZE = 64ull << 30;
 static constexpr u64 BC_STACK_HEADROOM = 16ull << 20;
@@ -50,10 +49,11 @@ static constexpr u64 BC_STACK_CHUNK = 1ull << 16;
 /* The runtime record of a bytecode function: its bytecode and constant pool. Until its first call,
    `code` is `link`, the bytecode of one instruction with the op `link`, whose number is 0. `consts` is
    written before `code`, so a reader that loads `code` first with acquire order sees the matching
-   `consts`. `decl` is the `Decl` of the function, or null in an unused record. */
+   `consts`. `decl` is the `Decl` of the function, or null in an unused record. It is written after `code`. */
 struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; lean_object * decl; };
-/* the records of the bytecode functions by index */
-static constexpr size_t BC_MAX_FNS = 1u << 20;
+/* The records of the bytecode functions by index. A declaration has two neighboring records, the one with the
+   even index for `interpreter.prefer_native = false`. */
+static constexpr size_t BC_MAX_FNS = 1u << 21;
 extern "C" { bc_rt * bc_rt_table; }
 
 /* checks that `Lean.Compiler.Bytecode.Loop` has the same constants */
@@ -66,10 +66,9 @@ extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
    0: the first free slot
    1: the constant table of the thread. The entry `{id, value}` of a constant site holds the value of the
       constant for the interpreter whose caches have the number `id`.
-   2: the native stack limit
-   3: the length of the constant table
-   4, 5, 6: the environment, the options and the `m_id` of the caches of the current interpreter
-   7: unused */
+   2: the length of the constant table
+   3, 4, 5: the environment, the options and the `m_id` of the caches of the current interpreter
+   6, 7: unused */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
@@ -138,7 +137,6 @@ static u64 * bc_stack() {
 #endif
 #endif
     s[0] = reinterpret_cast<u64>(s + 8);
-    s[2] = get_stack_threshold();
     g_bc_stack = s;
     register_thread_finalizer([](void * s) {
 #if defined(__has_feature)
@@ -153,12 +151,13 @@ static u64 * bc_stack() {
     return s;
 }
 
-/* Entry into bytecode from C++: runs the function `f` on the `n` words at `args`. The words 0, 4, 5 and
-   6 of the header of the value stack return to their old values on every exit. */
+/* Entry into bytecode from C++: runs the function `f` on the `n` words at `args`. The words 0, 3, 4 and
+   5 of the header of the value stack return to their old values on every exit. */
 static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
+    check_stack("interpreter");
     u64 * s = bc_stack();
-    flet<u64> fp(s[0], s[0]), env(s[4], reinterpret_cast<u64>(i.m_env.raw()));
-    flet<u64> opts(s[5], reinterpret_cast<u64>(i.m_opts.raw())), id(s[6], i.m_caches->m_id);
+    flet<u64> fp(s[0], s[0]), env(s[3], reinterpret_cast<u64>(i.m_env.raw()));
+    flet<u64> opts(s[4], reinterpret_cast<u64>(i.m_opts.raw())), id(s[5], i.m_caches->m_id);
     u64 * frame = reinterpret_cast<u64 *>(s[0]);
     if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - s)) bc_stack_overflow();
     memmove(frame, args, n * sizeof(u64)); // `lean_bc_eval_const` passes `args = frame`
@@ -177,16 +176,10 @@ extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
 
 /* A closure of a bytecode function has the fixed arguments `[index, decl, env, opts, args...]`: the index of
    the function, its declaration, and the environment and options of the interpreter that made the closure.
-   A closure from a saved environment can have the index of another function or of an unused record. */
+   A closure from a saved environment can have the index of another function or of an unused record, but the
+   index always has the parity for the options. */
 static constexpr unsigned BC_CLOSURE_FIXED = 4;
-static bc_rt * bc_get_fn(decl const & d);
-static bc_rt * bc_closure_fn(object * index, decl const & d) {
-    if (bc_rt_table) {
-        bc_rt * f = &bc_rt_table[lean_unbox(index)];
-        if (__atomic_load_n(&f->decl, __ATOMIC_RELAXED) == d.raw()) return f;
-    }
-    return bc_get_fn(d);
-}
+static bc_rt * bc_closure_fn(object * index, decl const & d);
 static object * bc_call_closure(object * index, object * decl_, object * env_, object * opts_, object * const * args, size_t n) {
     decl d(decl_);
     elab_environment env(env_);
@@ -228,7 +221,6 @@ struct bc_site {
 
 /* the bytecode of a declaration */
 struct bc_fn {
-    bc_rt * m_rt = nullptr; // set by the first call or closure
     std::vector<uint32_t> m_bc;
     std::vector<u64> m_consts; // constant pool
     std::forward_list<bc_site> m_sites; // the sites in `m_consts`
@@ -240,21 +232,21 @@ struct bc_decl {
     decl m_decl;
     object_ref m_symbol; // `Option Lean.Compiler.Bytecode.Lower.Symbol`
     void * m_boxed_addr = nullptr; // the address in `m_symbol`
-    bool m_temporary = false; // whether an environment without permanent imports added it
+    bc_rt * m_rts = nullptr; // the two records, or null before the first use of the function
     bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`, which selects the callees
     explicit bc_decl(decl const & d): m_decl(d), m_symbol(box(0)) {}
 };
 
-/* The state of all interpreters, guarded by `m_mutex`. The memory of the bytecode of a declaration is
+/* The state of all interpreters, guarded by `m_mutex` except for `m_num_const_sites`. The memory of the bytecode of a declaration is
    freed when neither an environment nor live bytecode refers to the declaration, see `sweep`, or when
    the declaration lies in a region that is freed, see `forget_region`. */
 struct bc_state {
     std::mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
-    size_t m_num_temporary = 0; // the number of temporary declarations
+    size_t m_num_counted = 0; // the number of declarations with a reference count
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
     size_t m_num_fns = 0; // the used part of `bc_rt_table`
-    std::vector<bc_rt *> m_free_fns; // the unused records in this part
+    std::vector<bc_rt *> m_free_fns; // the unused pairs of records in this part
     std::atomic<size_t> m_num_const_sites{0};
     std::vector<uint32_t> m_free_const_sites;
     /* the output of `lean_bc_lower` for `m_cur` */
@@ -277,26 +269,27 @@ struct bc_state {
     }
 
     std::map<lean_object *, bc_decl>::iterator erase(std::map<lean_object *, bc_decl>::iterator it) {
-        m_num_temporary -= it->second.m_temporary;
-        for (bc_fn & e : it->second.m_fns) {
-            free_sites(e);
-            if (!e.m_rt) continue;
-            __atomic_store_n(&e.m_rt->decl, nullptr, __ATOMIC_RELAXED);
-            m_free_fns.push_back(e.m_rt);
+        m_num_counted -= !lean_is_persistent(it->first);
+        for (bc_fn & e : it->second.m_fns) free_sites(e);
+        if (bc_rt * f = it->second.m_rts) {
+            for (int i : {0, 1}) __atomic_store_n(&f[i].decl, nullptr, __ATOMIC_RELAXED);
+            m_free_fns.push_back(f);
         }
         return m_decls.erase(it);
     }
 
-    /* Erases the declarations that only `m_decls` refers to. A closure, a cache and a running function
+    /* whether only `m_decls` refers to the declaration `k` */
+    static bool is_unused(lean_object * k, bc_decl const & d) {
+        return std::abs(__atomic_load_n(&k->m_rc, __ATOMIC_ACQUIRE)) == (is_scalar(d.m_symbol.raw()) ? 1 : 2);
+    }
+
+    /* Erases the declarations that only `m_decls` refers to and that no other declaration calls. A closure, a cache and a running function
        keep their environment alive, which refers to its declarations. */
     void sweep() {
         std::vector<bc_decl *> live;
         std::unordered_set<bc_decl *> seen;
         auto visit = [&](bc_decl & d) { if (seen.insert(&d).second) live.push_back(&d); };
-        for (auto & [k, d] : m_decls) {
-            int own = is_scalar(d.m_symbol.raw()) ? 1 : 2;
-            if (std::abs(__atomic_load_n(&k->m_rc, __ATOMIC_ACQUIRE)) != own) visit(d);
-        }
+        for (auto & [k, d] : m_decls) if (!is_unused(k, d)) visit(d);
         while (!live.empty()) {
             bc_decl * d = live.back(); live.pop_back();
             for (bc_fn & e : d->m_fns)
@@ -312,25 +305,27 @@ struct bc_state {
         if (m_decls.size() >= m_sweep_size) sweep();
         lean_mark_mt(d.raw()); // `sweep` can run on another thread
         bc_decl & e = m_decls.emplace(d.raw(), d).first->second;
-        e.m_temporary = !lean_is_persistent(d.raw()) && !g_interpreter->m_caches->m_can_retain;
-        m_num_temporary += e.m_temporary;
+        m_num_counted += !lean_is_persistent(d.raw());
         return e;
     }
 
     bc_rt * get_fn(decl const & d) {
-        bc_fn & e = get(d).m_fns[g_interpreter->m_prefer_native];
-        if (!e.m_rt) {
+        bc_decl & e = get(d);
+        if (!e.m_rts) {
             if (m_free_fns.empty() && m_num_fns == BC_MAX_FNS) sweep();
             if (m_free_fns.empty()) {
                 if (m_num_fns == BC_MAX_FNS) throw exception("too many bytecode functions");
-                m_free_fns.push_back(&bc_rt_table[m_num_fns++]);
+                m_free_fns.push_back(&bc_rt_table[m_num_fns]);
+                m_num_fns += 2;
             }
-            e.m_rt = m_free_fns.back();
+            e.m_rts = m_free_fns.back();
             m_free_fns.pop_back();
-            __atomic_store_n(&e.m_rt->decl, d.raw(), __ATOMIC_RELAXED);
-            __atomic_store_n(&e.m_rt->code, &e.m_rt->link, __ATOMIC_RELEASE);
+            for (bc_rt * f : {e.m_rts, e.m_rts + 1}) {
+                __atomic_store_n(&f->code, &f->link, __ATOMIC_RELEASE);
+                __atomic_store_n(&f->decl, d.raw(), __ATOMIC_RELEASE);
+            }
         }
-        return e.m_rt;
+        return e.m_rts + g_interpreter->m_prefer_native;
     }
 
     /* creates the bytecode of `f` if it does not exist */
@@ -339,7 +334,7 @@ struct bc_state {
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
         bc_decl & d = m_decls.at(f->decl);
-        bc_fn & e = d.m_fns[d.m_fns[1].m_rt == f];
+        bc_fn & e = d.m_fns[f - d.m_rts];
         free_sites(e);
         e.m_callees.clear();
         flet<bc_fn *> cur(m_cur, &e);
@@ -374,14 +369,17 @@ static bc_rt * bc_get_fn(decl const & d) {
     std::lock_guard<std::mutex> lock(st.m_mutex);
     return st.get_fn(d);
 }
+static bc_rt * bc_closure_fn(object * index, decl const & d) {
+    bc_init();
+    bc_rt * f = &bc_rt_table[lean_unbox(index)];
+    return __atomic_load_n(&f->decl, __ATOMIC_ACQUIRE) == d.raw() ? f : bc_get_fn(d);
+}
 
 /* the address of the C function of an `extern` declaration or of the unboxed version of a compiled
    function */
 static void * bc_native_addr(interpreter::symbol_cache_entry const & sym, name const & fn) {
-    if (decl_tag(sym.m_decl) == decl_kind::Extern) {
-        object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
-        return is_scalar(cname.raw()) ? nullptr : lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
-    }
+    object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
+    if (!is_scalar(cname.raw())) return lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
     // a function without a boxed version has only one address
     if (!sym.m_native.m_boxed) return sym.m_native.m_addr;
     elab_environment const & env = g_interpreter->m_env;
@@ -447,7 +445,15 @@ void forget_region(char const * begin, char const * end) {
     std::lock_guard<std::mutex> lock(st->m_mutex);
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
     while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
-    if (st->m_num_temporary) st->sweep(); // a temporary declaration can refer to names in the region
+    if (!st->m_num_counted) return;
+    // A declaration outside the region can refer to objects in it. Afterwards, `m_decls` has no counted
+    // reference to such a declaration, so that it never decrements an object in the region.
+    st->sweep();
+    for (auto & [k, d] : st->m_decls) {
+        if (!bc_state::is_unused(k, d)) continue;
+        lean_mark_persistent(k);
+        st->m_num_counted--;
+    }
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -518,19 +524,19 @@ extern "C" u64 bc_load_const(bc_site * s) {
     value v = g_interpreter->load(TO_REF(name, s->m_fn), s->m_mod, s->m_type);
     u64 * hdr = bc_stack();
     size_t i = s->m_const_idx;
-    if (i >= hdr[3]) {
+    if (i >= hdr[2]) {
         size_t n = 64;
         while (n < g_bc->m_num_const_sites) n *= 2;
         u64 * t = static_cast<u64 *>(calloc(n, 2 * sizeof(u64)));
         if (!t) lean_internal_panic_out_of_memory();
         u64 * old = reinterpret_cast<u64 *>(hdr[1]);
-        std::copy(old, old + 2 * hdr[3], t);
+        std::copy(old, old + 2 * hdr[2], t);
         free(old);
         hdr[1] = reinterpret_cast<u64>(t);
-        hdr[3] = n;
+        hdr[2] = n;
     }
     u64 * e = reinterpret_cast<u64 *>(hdr[1]) + 2 * i;
-    e[0] = hdr[6];
+    e[0] = hdr[5];
     e[1] = v.m_num;
     return v.m_num;
 }

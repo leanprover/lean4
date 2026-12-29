@@ -129,20 +129,22 @@ structure Symbol where
   boxedAddr : USize := 0
   /-- the native function that takes and returns unboxed values, if `ncallm` can call it -/
   addr : USize := 0
-  /-- whether the declaration is `extern` or compiled; the fields below are valid only in this case -/
+  /-- whether the declaration is `extern` or compiled; if not, the other fields have their default
+  values -/
   native : Bool := false
   /-- the function of `lean.h` if it has an op -/
   primOp? : Option Op := none
 
-/-- whether native code takes no argument for a parameter of type `ty` of `d` -/
+/-- whether the native code of `d` takes no argument for a parameter of type `ty`; a C function has
+no erased parameters, but a compiled Lean function has them -/
 @[inline] def skips (d : @& Decl) (ty : @& IRType) : Bool :=
-  ty.isVoid || d.isExtern && ty.isErased
+  ty.isVoid || ty.isErased && (externCName? d).isSome
 
 /--
-The largest number of arguments that `ncallm` can pass to the native function of `d`. `ncallm` passes
-objects and returns an object or an integer. The C types of the call and of the function are the same
-if all parameters of `d` are objects. For integer parameters the call relies on the calling
-convention, which passes integers and objects in the same registers and stack slots;
+The largest number of arguments that `ncallm` can pass to the native function of `d`. In the C type of
+the call, all parameters are objects and the result is an integer. The parameters of `d` can also be
+integers, and its result can be an object. The call relies on the calling convention, which passes
+integers and objects in the same registers and stack slots;
 `script/ubsan-ignorelist.txt` exempts these calls from the type check of the sanitizer. Apple's ABI
 for arm64 packs integers narrower than 64 bits after the first 8 arguments on the stack.
 -/
@@ -317,11 +319,7 @@ def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
 @[inline] def closureOffset (i : UInt32) : UInt32 := 24 + 8 * i
 
 /-- the position of `ty` in the op families from `load64`, `store64` and `ncallm_u64` on -/
-def widthIdx : IRType → Nat
-  | .uint32 | .float32 => 1
-  | .uint16 => 2
-  | .uint8 => 3
-  | _ => 0
+def widthIdx (ty : IRType) : Nat := ty.width.ctorIdx
 
 def storeFields (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
   for h : i in *...args.size do emit3 .store64 dst (fieldOffset i) (← argSlot args[i])

@@ -60,13 +60,6 @@ def canEval (d : @& Decl) : Bool :=
 /-- the content of the slot of an argument of any type -/
 @[inline] def argBits (a : @& Arg) : StackFrameM Scalar := return ⟨(← argObj a).bits⟩
 
-/-- `f i args[i]` for each argument from `i` on -/
-@[specialize] def forArgs (args : @& Array Arg) (f : Nat → @& Arg → StackFrameM Unit) (i : Nat := 0) :
-    StackFrameM Unit := do
-  if h : i < args.size then
-    f i args[i]
-    forArgs args f (i + 1)
-
 /-- `x := e` for `e : ty`; the variables from `top` on are free -/
 def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : StackFrameM Unit := do
   match e with
@@ -78,7 +71,7 @@ def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : StackFrameM Unit 
     if c.isScalar then setObj x (Scalar.box ⟨c.cidx.toUInt64⟩)
     else
       let o ← Obj.allocCtor c.cidx.toUInt64 c.size.toUInt64 c.scalarSize.toUInt64
-      forArgs args fun i a => do o.setField i (← argObj a)
+      args.size.forM fun i _ => do o.setField i (← argObj args[i])
       setObj x o
   | .fap fn args mod =>
     if args.isEmpty then setScalar x (← evalLoad fn mod ty)
@@ -98,7 +91,7 @@ def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : StackFrameM Unit 
   | _ => unreachable! -- see `canEvalBody`
 where
   setCallArgs (args : @& Array Arg) : StackFrameM Unit :=
-    forArgs args fun i a => do setScalar ⟨top.idx + i⟩ (← argBits a)
+    args.size.forM fun i _ => do setScalar ⟨top.idx + i⟩ (← argBits args[i])
 
 set_option compiler.exportBorrowAnnotation true in
 /-- the value of the body `b`; the variables from `top` on are free -/
@@ -115,12 +108,7 @@ partial def evalBody (top : @& VarId) (b : @& FnBody) : StackFrameM Scalar := do
     (← getObj x).store .b8 (Obj.fieldOffset i).toUSize (← getScalar y)
     evalBody top b
   | .sset x i off y ty b =>
-    let w : Width := match ty with
-      | .uint8 => .b1
-      | .uint16 => .b2
-      | .uint32 | .float32 => .b4
-      | _ => .b8
-    (← getObj x).store w (Obj.fieldOffset i + off.toUInt32).toUSize (← getScalar y)
+    (← getObj x).store ty.width (Obj.fieldOffset i + off.toUInt32).toUSize (← getScalar y)
     evalBody top b
   | .ret a => argBits a
   | _ => unreachable! -- see `canEvalBody`

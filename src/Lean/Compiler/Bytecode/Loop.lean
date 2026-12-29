@@ -156,13 +156,13 @@ c_fn moves (fp : FramePtr) (ip : CodePtr) m : Unit :=
     lean_box(0); })"
 /-- whether `decRef` can free `o`; also true if `o` is shared between threads or persistent -/
 c_fn mayFree (o : Obj) : Bool := "lean_internal_get_rc((lean_object *)#1) <= 1"
-/-- stores `i`, `decl` and the words 4 and 5 of the stack header `hdr` as the fixed arguments of `o` -/
+/-- stores `i`, `decl` and the words 3 and 4 of the stack header `hdr` as the fixed arguments of `o` -/
 c_fn setCtx (o : Obj) i decl (hdr : USize) : Unit :=
   "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#1); \
     uint64_t * h_ = (uint64_t *)#4; \
-    lean_inc((lean_object *)#3); lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
+    lean_inc((lean_object *)#3); lean_inc((lean_object *)h_[3]); lean_inc((lean_object *)h_[4]); \
     x_[0] = (lean_object *)#2; x_[1] = (lean_object *)#3; \
-    x_[2] = (lean_object *)h_[4]; x_[3] = (lean_object *)h_[5]; lean_box(0); })"
+    x_[2] = (lean_object *)h_[3]; x_[3] = (lean_object *)h_[4]; lean_box(0); })"
 c_fn applyN f m (args : USize) :=
   "(uint64_t)lean_apply_n((lean_object *)#1, #2, (lean_object **)#3)"
 c_fn apply1 f a0 := "(uint64_t)lean_apply_1((lean_object *)#1, (lean_object *)#2)"
@@ -192,25 +192,25 @@ c_fn siteCall (fp : FramePtr) c :=
     bc_site_call((void *)#2, (uint64_t *)#1); })"
 c_fn loadConst c := "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#1); })"
 /--
-`c_ncall m` declares `ncallm w f a0 a1 …`, the call of the native function `f` with `m` objects. The
-result is an integer of `w` bytes or, for `w = 8`, an object. An argument can also be an integer that
-is zero-extended to 64 bits, see `Lower.maxUnboxedArgs`. As an example, the code of `ncall2`
-for `w = 1` is
+`c_ncall m` declares `ncallm w f fp ip`, the call of the native function `f` with the slots of the
+operands 1 to `m` of the instruction `ip`. The result has `w` bytes, and `w` is 8 for an object. A slot
+holds an object or an integer that is zero-extended to 64 bits, see `Lower.maxUnboxedArgs`. As an
+example, the code of `ncall1` for `w = 1` is
 
-  (uint64_t)((uint8_t (*)(lean_object *, lean_object *))f)((lean_object *)a0, (lean_object *)a1)
+  (uint64_t)((uint8_t (*)(lean_object *))f)(*(lean_object **)(fp + ((uint32_t *)ip)[2]))
 -/
 local macro "c_ncall " m:num : command => do
   let m := m.getNat
   let types := if m == 0 then "void" else ", ".intercalate (List.replicate m "lean_object *")
-  let args := ", ".intercalate ((List.range m).map fun i => s!"(lean_object *)#{i + 3}")
+  let args := ", ".intercalate ((List.range m).map fun i =>
+    s!"*(lean_object **)(#3 + ((uint32_t *)#4)[{i + 2}])")
   let call (result : String) := s!"(uint64_t)(({result} (*)({types}))#2)({args})"
   let code := "(#1 == 1 ? " ++ call "uint8_t" ++ " : #1 == 2 ? " ++ call "uint16_t" ++
     " : #1 == 4 ? " ++ call "uint32_t" ++ " : " ++ call "uint64_t" ++ ")"
-  let as := (Array.range m).map fun i => mkIdent (.mkSimple s!"a{i}")
-  let as := #[mkIdent `w, mkIdent `f] ++ as
   let code := Syntax.mkStrLit code
   let f := mkIdent (.mkSimple s!"ncall{m}")
-  `(@[extern $(mkIdent `c):ident inline $code] opaque $f ($as* : UInt64) : BaseIO UInt64)
+  `(@[extern $(mkIdent `c):ident inline $code]
+    opaque $f (w f : UInt64) (fp : FramePtr) (ip : CodePtr) : BaseIO UInt64)
 c_ncall 0
 c_ncall 1
 c_ncall 2
@@ -244,11 +244,6 @@ c_fn checkStackAt (fp : FramePtr) (mask : USize) headroom : Unit :=
 /-- throws a stack space exception if a frame at `fp` overflows the stack -/
 @[inline] def checkStack (fp : FramePtr) : BaseIO Unit := do
   checkStackAt fp (← stackMask) IR.Stack.headroom
-/-- throws a stack space exception if the native stack pointer is below `limit` -/
-c_fn checkNativeStack limit : Unit :=
-  "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #1, 0)) { \
-    extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } \
-    lean_box(0); })"
 c_fn unreachable :=
   "({ extern void bc_unreachable(void) __attribute__((noreturn)); bc_unreachable(); (uint64_t)0; })"
 /-- the address `bc_rt_table + off` -/
@@ -358,7 +353,7 @@ code of the interpreter -/
 /--
 The `bc_rt` of the closure `f` that `papply_m` applies if the op can enter its bytecode, else `0`. The
 op can enter it if `f` is a closure of a bytecode function for the current environment and options
-(words 4 and 5 of the stack header), misses `m` arguments and has an arity of at most 16. The
+(words 3 and 4 of the stack header), misses `m` arguments and has an arity of at most 16. The
 fixed arguments of `f` are `[index, decl, env, opts, args...]`, see `bc_call_closure`.
 -/
 @[inline] def papplyRt (f : Obj) (m : UInt64) : BytecodeInterpM USize := do
@@ -368,10 +363,10 @@ fixed arguments of `f` are `[index, decl, env, opts, args...]`, see `bc_call_clo
   if (← closureFun f) != (← cstub ar) then return 0
   let xs ← closureArgs f
   let fp ← getFp
-  if (← ld64 (xs + 16)) != (← headerWord fp 4) then return 0
-  if (← ld64 (xs + 24)) != (← headerWord fp 5) then return 0
+  if (← ld64 (xs + 16)) != (← headerWord fp 3) then return 0
+  if (← ld64 (xs + 24)) != (← headerWord fp 4) then return 0
   let rt := rtOf ((← ld64 xs) >>> 1)
-  if (← ld64 (xs + 8)) == (← ld64 (rt + rtDeclOff)) then return rt else return 0
+  if (← ld64 (xs + 8)) == (← ldAcquire (rt + rtDeclOff)).toUInt64 then return rt else return 0
 
 /-! The ops. The definitions up to `step` are `macro_inline`, so that they have no compiled code of
 their own. `k` runs the current instruction. -/
@@ -442,9 +437,9 @@ current one, which has `n` operands, and its result goes to operand 0. -/
   call k (rtOf (← opnd (1 + m.toNat))) (2 + m.toNat)
 
 /-- `papply_m A B X0 …`. If the op enters the bytecode of the closure `B`, the callee gets the
-arguments of the closure and `X0 …`, and the closure is consumed as by `lean_apply_m`. Then no `dec`
-frees an object: the environment and the options of the interpreter are those of the closure, and the
-environment refers to the declaration. -/
+arguments of the closure and `X0 …`, and the closure is consumed as by `lean_apply_m`. Then no object
+except the closure is freed: the environment and the options of the interpreter are those of the
+closure, and the environment refers to the declaration. -/
 @[macro_inline] def papply (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← obj 1
   let rt ← papplyRt f m.toNat.toUInt64
@@ -512,31 +507,14 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   let w := match w with
     | .b8 => 8 | .b4 => 4 | .b2 => 2 | .b1 => 1
   sync
+  let fp ← getFp
+  let ip := (← read).ip
   let v ← match m with
-    | .a0 => ncall0 w f
-    | .a1 => do ncall1 w f (← arg 1)
-    | .a2 => do ncall2 w f (← arg 1) (← arg 2)
-    | .a3 => do ncall3 w f (← arg 1) (← arg 2) (← arg 3)
-    | .a4 => do ncall4 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4)
-    | .a5 => do ncall5 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5)
-    | .a6 => do ncall6 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6)
-    | .a7 => do
-      ncall7 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6) (← arg 7)
-    | .a8 => do
-      ncall8 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6) (← arg 7)
-        (← arg 8)
-    | .a9 => do
-      ncall9 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6) (← arg 7)
-        (← arg 8) (← arg 9)
-    | .a10 => do
-      ncall10 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6)
-        (← arg 7) (← arg 8) (← arg 9) (← arg 10)
-    | .a11 => do
-      ncall11 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6)
-        (← arg 7) (← arg 8) (← arg 9) (← arg 10) (← arg 11)
-    | .a12 => do
-      ncall12 w f (← arg 1) (← arg 2) (← arg 3) (← arg 4) (← arg 5) (← arg 6)
-        (← arg 7) (← arg 8) (← arg 9) (← arg 10) (← arg 11) (← arg 12)
+    | .a0 => ncall0 w f fp ip | .a1 => ncall1 w f fp ip | .a2 => ncall2 w f fp ip
+    | .a3 => ncall3 w f fp ip | .a4 => ncall4 w f fp ip | .a5 => ncall5 w f fp ip
+    | .a6 => ncall6 w f fp ip | .a7 => ncall7 w f fp ip | .a8 => ncall8 w f fp ip
+    | .a9 => ncall9 w f fp ip | .a10 => ncall10 w f fp ip
+    | .a11 => ncall11 w f fp ip | .a12 => ncall12 w f fp ip
   put k (2 + m.toNat) v
 
 /-- `p A X0 …` for the function `f` of `lean.h` -/
@@ -567,7 +545,7 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
 /-- whether the constant site `i` at the address `site` holds its value -/
 @[macro_inline] def isLoaded (i : UInt64) (site : USize) : BytecodeInterpM Bool := do
   let fp ← getFp
-  if i < (← headerWord fp 3) then return (← ld64 site) == (← headerWord fp 6) else return false
+  if i < (← headerWord fp 2) then return (← ld64 site) == (← headerWord fp 5) else return false
 
 /-- One instruction of the bytecode. No two arms have the same code: the compiler merges equal arms,
 and then the arms share one dispatch. -/
@@ -748,7 +726,6 @@ partial def run (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) (base : Fra
 @[export lean_bc_enter]
 def enterFromC (fp : FramePtr) (rt : USize) : BaseIO UInt64 := do
   checkStack fp
-  checkNativeStack (← headerWord fp 2)
   run fp (← rtCode rt) (← rtConsts rt) fp
 
 end Lean.Compiler.Bytecode.Loop

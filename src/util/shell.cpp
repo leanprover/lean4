@@ -290,8 +290,9 @@ namespace lean {
    `LEAN_BUILD_SESSION=<dir>` for the `lean` processes of the build and holds an exclusive lock on
    `<dir>/session.lock` for that time. A `lean` process that sees the variable forwards its
    command line to a long-lived `lean --build-worker=<dir>/w<i>.sock` process of the session,
-   which it starts if needed, and relays the result. If anything goes wrong, or the worker
-   declines, the process continues as a regular `lean` process. `LEAN_BUILD_WORKERS` is the
+   which it starts if needed, and relays the result. If the command line is not one a worker
+   takes, or the worker declines, the process continues as a regular `lean` process. If the
+   worker cannot be reached or dies, the process fails. `LEAN_BUILD_WORKERS` is the
    number of workers of a session. A worker exits when the lock is released.
 
    Request: cwd and arguments as length-prefixed strings after a count.
@@ -393,7 +394,7 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
         }
         if (pid > 0) {
             // wait until the worker reads requests, which takes as long as its initialization
-            for (unsigned i = 0; i < 4000 && fd < 0; i++) {
+            for (unsigned i = 0; i < 48000 && fd < 0; i++) {
                 usleep(2500);
                 fd = open_request_pipe(sock);
                 int status;
@@ -406,9 +407,28 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
     return fd;
 }
 
-/* Runs this command line in a worker of the build session, if there is one and it accepts the
-   request. Returns false if this process has to do the work itself. Must not have written any
-   output in that case. */
+/* Reports that the worker at `sock` cannot serve this process, with the end of the worker's log.
+   A session that the build tool asked for and that does not work is an error, not a reason to
+   do the work in this process: the build would pass, slower, with nothing to show for it. */
+static bool build_session_failure(std::string const & sock, char const * what, int & rc) {
+    fprintf(stderr, "lean: build session: %s (worker '%s')\n", what, sock.c_str());
+    if (FILE * f = fopen((sock + ".log").c_str(), "r")) {
+        std::vector<std::string> lines;
+        char line[4096];
+        while (fgets(line, sizeof(line), f)) lines.push_back(line);
+        fclose(f);
+        if (!lines.empty()) fprintf(stderr, "end of the worker's log:\n");
+        for (size_t i = lines.size() > 20 ? lines.size() - 20 : 0; i < lines.size(); i++)
+            fputs(lines[i].c_str(), stderr);
+    }
+    rc = 1;
+    return true;
+}
+
+/* Runs this command line in a worker of the build session. Returns false if this process has to
+   do the work itself: the command line is not one a worker takes, or the worker declined the
+   request. Must not have written any output in that case. A worker that cannot be reached or
+   that dies during the request is an error. */
 static bool run_in_build_session(int argc, char ** argv, int & rc) {
     char const * dir = getenv("LEAN_BUILD_SESSION");
     if (!dir || !*dir || argc < 2) return false;
@@ -463,7 +483,7 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
     }
     std::string sock = std::string(dir) + "/w" + std::to_string(worker) + ".sock";
     int fd = connect_or_spawn_build_worker(sock);
-    if (fd < 0) return false;
+    if (fd < 0) return build_session_failure(sock, "cannot reach or start the worker", rc);
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     std::string resp = sock + ".r" + std::to_string(getpid()) + "." + std::to_string(now.tv_sec) + "." + std::to_string(now.tv_nsec);
@@ -497,10 +517,17 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
         str.resize(n);
         return n == 0 || read_all_from_worker(resp_fd, &str[0], n, sock);
     };
-    ok = ok && get_u32(status) && get_u32(code) && get_str(out) && get_str(err);
-    if (resp_fd >= 0) close(resp_fd);
+    if (!ok) {
+        if (resp_fd >= 0) close(resp_fd);
+        unlink(resp.c_str());
+        return build_session_failure(sock, "cannot send the request to the worker", rc);
+    }
+    ok = get_u32(status) && get_u32(code) && get_str(out) && get_str(err);
+    close(resp_fd);
     unlink(resp.c_str());
-    if (!ok || status != 0) return false;
+    if (!ok) return build_session_failure(sock, "the worker died during the request", rc);
+    // the worker declined, for example because this process has another working directory
+    if (status != 0) return false;
     write_all(1, out.data(), out.size());
     write_all(2, err.data(), err.size());
     rc = static_cast<int>(code);

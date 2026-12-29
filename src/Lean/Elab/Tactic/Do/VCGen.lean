@@ -223,7 +223,8 @@ where
     let [uWP, _] := c.constLevels! | throwError "PredTrans.apply has wrong number of levels"
     let σs := mkApp (mkConst ``PostShape.args [uWP]) ps
     let joinTy ← inferType fv
-    let numJoinParams ← getNumJoinParams joinTy resTy
+    let some numJoinParams := getNumJoinParams joinTy resTy
+      | throwError "Expected the join point type {joinTy} to return {resTy}"
 
     let hypsTys ← forallBoundedTelescope joinTy numJoinParams fun joinArgs _body => do
       let mut hypsTys := #[]

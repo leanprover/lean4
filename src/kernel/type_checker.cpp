@@ -492,6 +492,16 @@ static bool is_let_fvar(local_ctx const & lctx, expr const & e) {
     }
 }
 
+/** \brief Return true if `whnf_core` cannot reduce any application of \c f. */
+bool type_checker::is_stuck_head(expr const & f) const {
+    if (is_fvar(f))
+        return !is_let_fvar(m_lctx, f);
+    if (!is_constant(f))
+        return false;
+    optional<constant_info> info = env().find(const_name(f));
+    return !info || !(info->is_recursor() || info->is_quot());
+}
+
 /** \brief Weak head normal form core procedure. It does not perform delta reduction nor normalization extensions.
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise of recursors and projections.
     We also do not cache results. */
@@ -500,7 +510,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
 }
 
 /* Each reduction step below ends in a tail call whose result is also the result of `e`. Every term
-   is looked up, but the term after a β, ι or `let` step gets no cache entry
+   that may be reducible is looked up, but the term after a β, ι or `let` step gets no cache entry
    (`update_cache = false`): it is fresh and large, and an entry would retain it until the end of
    the declaration. The lookup is still needed. Such a term can be the first term of another chain,
    for example a projection `s.i` that `cheap_proj` leaves stuck, and without the hit a failing
@@ -524,8 +534,12 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
             break;
         else
             return e;
-    case expr_kind::App: case expr_kind::Let:
-    case expr_kind::Proj:
+    case expr_kind::App:
+        /* These applications are never stored in the cache, so do not look them up. */
+        if (is_stuck_head(get_app_fn(e)))
+            return e;
+        break;
+    case expr_kind::Let: case expr_kind::Proj:
         break;
     }
 

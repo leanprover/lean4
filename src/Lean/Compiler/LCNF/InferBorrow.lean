@@ -352,8 +352,11 @@ where
       let p := ps[i]!
       unless p.borrow || p.type.isScalar do ownArg reason arg
 
-  isScalarFVar (fvarId : FVarId) : CompilerM Bool :=
-    return (← getType fvarId).isScalar
+  isScalarFVar (fvarId : FVarId) : CompilerM Bool := do
+    if let some decl := (← findLetDecl? (pu := .impure) fvarId) then
+      return decl.type.isScalar
+    else
+      return (← getType fvarId).isScalar
 
   /-- For each args[i], if args[i] is owned, then mark ps[i] as owned.
      We use this action to preserve tail calls. That is, if we have

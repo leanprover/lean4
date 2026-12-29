@@ -203,11 +203,14 @@ static std::string g_worker_sock;
        the size of the worker during the build, this does not depend on which requests ran
        when. The build tool reads the file after the worker has removed its pipe. */
     size_t anon_kb = 0, lazy_kb = 0;
+    bool has_pss = false;
     if (FILE * f = fopen("/proc/self/smaps_rollup", "r")) {
         char line[256];
         while (fgets(line, sizeof(line), f)) {
             size_t kb;
-            if (sscanf(line, "Anonymous: %zu kB", &kb) == 1) anon_kb = kb;
+            // `Pss_Anon` counts a page that several processes share by this process's share
+            if (sscanf(line, "Pss_Anon: %zu kB", &kb) == 1) { anon_kb = kb; has_pss = true; }
+            else if (!has_pss && sscanf(line, "Anonymous: %zu kB", &kb) == 1) anon_kb = kb;
             else if (sscanf(line, "LazyFree: %zu kB", &kb) == 1) lazy_kb = kb;
         }
         fclose(f);
@@ -222,11 +225,94 @@ static std::string g_worker_sock;
     _exit(0);
 }
 
+extern "C" void lean_finalize_task_manager();
+extern "C" void lean_init_task_manager();
+extern "C" void lean_uv_after_fork();
+
+/* buildWorkerTemplate (dir : @& String) : IO String
+
+   PROTOTYPE (worker template). Makes this process the template of the build session in `dir`: it
+   has run the builtin initialization and now stops its threads and forks one child for each
+   request it reads from the pipe `<dir>/template.req`. The function returns in each child, with
+   the path of the request pipe that the child serves as a worker; it never returns in the
+   template. The memory that the initialization filled is not written afterwards, so the workers
+   share it, where each worker that starts as a process of its own has a copy. The template exits
+   when the session lock is released. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg odir) {
+    std::string dir(lean_string_cstr(odir));
+    signal(SIGPIPE, SIG_IGN);
+    // the template does not wait for its children
+    signal(SIGCHLD, SIG_IGN);
+    int alive_fd = open((dir + "/template.alive").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (alive_fd < 0 || flock(alive_fd, LOCK_EX | LOCK_NB) != 0)
+        return io_result_mk_error("build worker template: another template serves this session");
+    std::string req = dir + "/template.req";
+    unlink(req.c_str());
+    int fd = mkfifo(req.c_str(), 0600) == 0 ? open(req.c_str(), O_RDWR | O_CLOEXEC) : -1;
+    if (fd < 0)
+        return io_result_mk_error((sstream() << "build worker template: cannot create the pipe '" << req << "': " << strerror(errno)).str());
+    int lock_fd = open((dir + "/session.lock").c_str(), O_RDONLY | O_CLOEXEC);
+    // a process may only fork while it has one thread
+    lean_finalize_task_manager();
+    while (true) {
+        struct pollfd pfd = { fd, POLLIN, 0 };
+        int r = poll(&pfd, 1, 500);
+        if (r == 0 || (r < 0 && errno == EINTR)) {
+            // The build tool holds the session lock exclusively; if it is free, the session is over.
+            if (lock_fd < 0 || flock(lock_fd, LOCK_SH | LOCK_NB) == 0) {
+                unlink(req.c_str());
+                _exit(0);
+            }
+            continue;
+        }
+        if (r < 0) _exit(1);
+        // a request is the path of a worker's pipe, written in one piece
+        uint32_t len;
+        std::string sock;
+        if (!read_u32(fd, len) || len > 4000) continue;
+        sock.resize(len);
+        if (!read_all(fd, &sock[0], len)) continue;
+        pid_t pid = fork();
+        if (pid != 0) continue;
+        // the worker
+        setsid();
+        close(fd);
+        close(alive_fd);
+        if (lock_fd >= 0) close(lock_fd);
+        int log_fd = open((sock + ".log").c_str(), O_CREAT | O_WRONLY | O_APPEND, 0600);
+        if (log_fd >= 0) { dup2(log_fd, 1); dup2(log_fd, 2); close(log_fd); }
+        signal(SIGCHLD, SIG_DFL);
+        lean_uv_after_fork();
+        lean_init_task_manager();
+        return lean_io_result_mk_ok(lean_mk_string_from_bytes(sock.data(), sock.size()));
+    }
+}
+
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     g_worker_sock = sock;
+    if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT")) {
+        // for experiments: what a worker looks like before it serves anything
+        if (FILE * f = fopen("/proc/self/status", "r")) {
+            char line[256];
+            while (fgets(line, sizeof(line), f))
+                if (strncmp(line, "Threads:", 8) == 0 || strncmp(line, "RssAnon:", 8) == 0)
+                    fprintf(stderr, "build worker: at start: %s", line);
+            fclose(f);
+        }
+        if (DIR * d = opendir("/proc/self/task")) {
+            while (struct dirent * e = readdir(d)) {
+                if (atoi(e->d_name) <= 0) continue;
+                std::string path = std::string("/proc/self/task/") + e->d_name + "/comm";
+                char name[64] = "";
+                if (FILE * f = fopen(path.c_str(), "r")) { if (!fgets(name, sizeof(name), f)) name[0] = 0; fclose(f); }
+                fprintf(stderr, "build worker: at start: thread %s %s", e->d_name, name);
+            }
+            closedir(d);
+        }
+    }
 #if defined(__GLIBC__)
     /* The C library gives each thread a heap of its own, up to eight per CPU, and each keeps some
        memory that it cannot return. C++ code of the kernel and the runtime allocates from them.
@@ -375,6 +461,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t fd, uint32_t stat
 }
 #else
 namespace lean {
+extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }

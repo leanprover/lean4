@@ -362,6 +362,59 @@ static bool read_all_from_worker(int fd, void * buf, size_t n, std::string const
     return true;
 }
 
+/* Starts `lean <arg>` as a process that outlives this one, with its output in `log`. */
+static pid_t spawn_lean(std::string const & arg, std::string const & log) {
+    pid_t pid = fork();
+    if (pid != 0) return pid;
+    setsid();
+    int null_fd = open("/dev/null", O_RDONLY);
+    int log_fd = open(log.c_str(), O_CREAT | O_WRONLY | O_APPEND, 0600);
+    if (null_fd >= 0) dup2(null_fd, 0);
+    if (log_fd >= 0) { dup2(log_fd, 1); dup2(log_fd, 2); }
+    // In particular, the process must not inherit the session lock of the build tool.
+    for (int i = 3; i < 4096; i++) close(i);
+    char * const args[] = { const_cast<char *>("lean"), const_cast<char *>(arg.c_str()), nullptr };
+    char exe[4096];
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    if (n <= 0) _exit(127);
+    exe[n] = 0;
+    execv(exe, args);
+    _exit(127);
+}
+
+/* PROTOTYPE (worker template, `LEAN_BUILD_WORKER_FORK`): asks the template of the session to
+   fork a worker for `sock`, starting the template first if it does not run. */
+static bool fork_build_worker(std::string const & sock) {
+    std::string dir = sock.substr(0, sock.find_last_of('/'));
+    std::string req = dir + "/template.req";
+    int fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+        // one client starts the template; the others wait here
+        int lock_fd = open((dir + "/template.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (lock_fd < 0 || flock(lock_fd, LOCK_EX) != 0) return false;
+        fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) {
+            pid_t pid = spawn_lean("--build-worker=template:" + dir, dir + "/template.log");
+            for (unsigned i = 0; pid > 0 && i < 48000 && fd < 0; i++) {
+                usleep(2500);
+                fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+                int status;
+                if (fd < 0 && waitpid(pid, &status, WNOHANG) == pid) break;
+            }
+        }
+        close(lock_fd);
+    }
+    if (fd < 0) return false;
+    // one `write` of less than `PIPE_BUF` bytes does not mix with those of other clients
+    std::string msg;
+    uint32_t len = static_cast<uint32_t>(sock.size());
+    msg.append(reinterpret_cast<char const *>(&len), sizeof(len));
+    msg.append(sock);
+    bool ok = msg.size() < 4096 && write(fd, msg.data(), msg.size()) == static_cast<ssize_t>(msg.size());
+    close(fd);
+    return ok;
+}
+
 /* Connects to the worker at `sock`, starting it first if it does not run. */
 static int connect_or_spawn_build_worker(std::string const & sock) {
     int fd = open_request_pipe(sock);
@@ -373,32 +426,22 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
     fd = open_request_pipe(sock);
     if (fd < 0) {
         unlink(sock.c_str());
-        pid_t pid = fork();
-        if (pid == 0) {
-            // The worker outlives this client. `lock_fd` is closed on exec.
-            setsid();
-            int null_fd = open("/dev/null", O_RDONLY);
-            int log_fd = open((sock + ".log").c_str(), O_CREAT | O_WRONLY | O_APPEND, 0600);
-            if (null_fd >= 0) dup2(null_fd, 0);
-            if (log_fd >= 0) { dup2(log_fd, 1); dup2(log_fd, 2); }
-            // In particular, the worker must not inherit the session lock of the build tool.
-            for (int i = 3; i < 4096; i++) close(i);
-            std::string arg = "--build-worker=" + sock;
-            char * const args[] = { const_cast<char *>("lean"), const_cast<char *>(arg.c_str()), nullptr };
-            char exe[4096];
-            ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-            if (n <= 0) _exit(127);
-            exe[n] = 0;
-            execv(exe, args);
-            _exit(127);
+        char const * fork_env = getenv("LEAN_BUILD_WORKER_FORK");
+        pid_t pid = -1;
+        bool started;
+        if (fork_env && *fork_env) {
+            started = fork_build_worker(sock);
+        } else {
+            pid = spawn_lean("--build-worker=" + sock, sock + ".log");
+            started = pid > 0;
         }
-        if (pid > 0) {
+        if (started) {
             // wait until the worker reads requests, which takes as long as its initialization
             for (unsigned i = 0; i < 48000 && fd < 0; i++) {
                 usleep(2500);
                 fd = open_request_pipe(sock);
                 int status;
-                if (fd < 0 && waitpid(pid, &status, WNOHANG) == pid) break;
+                if (fd < 0 && pid > 0 && waitpid(pid, &status, WNOHANG) == pid) break;
             }
         }
     }

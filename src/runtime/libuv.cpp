@@ -361,6 +361,12 @@ extern "C" LEAN_EXPORT void lean_finalize_for_exit_with_code(int code) {
 // How long `lean_uv_free_closed` waits for close callbacks.
 static constexpr auto g_uv_free_timeout = std::chrono::milliseconds(500);
 
+/* For a child of `fork` whose parent had stopped the loop thread: the loop gets kernel state of
+   its own, which it otherwise shares with the parent and its other children. */
+extern "C" LEAN_EXPORT void lean_uv_after_fork() {
+    if (global_ev.m_loop != nullptr) uv_loop_fork(global_ev.m_loop);
+}
+
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {
     // The stop took every promise, so no callback needs the task manager.
     auto until = std::chrono::steady_clock::now() + g_uv_free_timeout;
@@ -411,6 +417,7 @@ extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t) { return true; }
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {}
 extern "C" LEAN_EXPORT void lean_finalize_for_exit_with_code(int) {}
 extern "C" LEAN_EXPORT void lean_uv_restart() { task_manager_set_finishing(false); }
+extern "C" LEAN_EXPORT void lean_uv_after_fork() {}
 
 #endif
 }

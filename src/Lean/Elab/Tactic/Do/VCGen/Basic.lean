@@ -160,15 +160,13 @@ def withLetDeclShared (name : Name) (type : Expr) (val : Expr) (k : Bool → Exp
 /-- TODO: Fix this when rewriting the do elaborator -/
 def isJP (n : Name) : Bool := n.eraseMacroScopes == `__do_jp
 
-partial def getNumJoinParams (joinTy : Expr) (resTy : Expr) : MetaM Nat := do
-  if joinTy.isMData then
-    return ← getNumJoinParams joinTy.consumeMData resTy
+def getNumJoinParams (joinTy : Expr) (resTy : Expr) : Option Nat :=
   if joinTy == resTy then
-    return 0
-  else if joinTy.isForall then
-    return 1 + (← getNumJoinParams joinTy.consumeMData.bindingBody! resTy)
-  else
-    throwError "getNumJoinParams: residual joinTy not a forall: {joinTy}"
+    some 0
+  else match joinTy with
+    | .mdata _ joinTy => getNumJoinParams joinTy resTy
+    | .forallE _ _ joinTy _ => (· + 1) <$> getNumJoinParams joinTy resTy
+    | _ => none
 
 /-- Reduces (1) Prod projection functions and (2) Projs in application heads,
 and (3) beta reduces. Will not unfold projection functions unless further beta reduction happens. -/

@@ -131,13 +131,13 @@ that the jumps below `goal` share one proof of `val`. Returns the new scope and 
 program of `goal` and for `val`, or `none` if `jp` is no join point under `+jp` or the goal's order has no lattice. -/
 public def registerJoinPoint (scope : Scope) (goal : MVarId) (jp : FVarId) (val : Expr)
     (info : WPApp) : VCGenM (Option (Scope × List MVarId)) := goal.withContext do
-  unless (← read).useJP && isJoinPointName (← jp.getUserName) && val.isLambda do
+  unless (← read).useJP && isJoinPointName (← jp.getUserName) do
     return none
   let goalTy ← goal.getType
   let_expr PartialOrder.rel α inst _ _ := goalTy | return none
   let jpFVar ← mkFVarS jp
   let jpTy ← Sym.inferType jpFVar
-  let numParams ← Lean.Elab.Tactic.Do.getNumJoinParams jpTy info.Prog
+  let some numParams := Lean.Elab.Tactic.Do.getNumJoinParams jpTy info.Prog | return none
   let lctx ← getLCtx
   let localInsts ← getLocalInstances
   -- `mkForallFVarsS` below abstracts `xs` over `betaS val xs`. The abstraction skips a subterm

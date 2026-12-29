@@ -27,6 +27,7 @@ Author: Sebastian Ullrich
 #include <dirent.h>
 #include <signal.h>
 #include <mutex>
+#include <atomic>
 #include <vector>
 #include <unordered_map>
 #include <sys/wait.h>
@@ -171,10 +172,58 @@ static uint64_t read_instructions() { return 0; }
 
 static uint64_t g_request_start_instructions = 0;
 
+static std::string g_worker_sock;
+
+/* Reports what this worker did and holds, removes its pipe, and ends the process. The first
+   caller wins; a second one waits for the end of the process. */
+[[noreturn]] static void finish_worker(std::string const & sock, char const * why) {
+    static std::atomic<bool> finishing(false);
+    if (finishing.exchange(true)) { while (true) pause(); }
+    size_t hits = 0, misses = 0;
+    lean_shared_region_cache_counts(&hits, &misses);
+    size_t started = 0, destroyed = 0;
+    lean_request_counts(&started, &destroyed);
+    fprintf(stderr, "build worker: %s; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu, escaped values %zu\n",
+            why, hits, misses, started, destroyed, lean_request_num_escapes());
+    size_t before_kb = 0, after_kb = 0;
+    lean_request_memory_report(&before_kb, &after_kb);
+    fprintf(stderr, "build worker: anonymous memory %zu MB, after returning idle memory %zu MB\n",
+            before_kb / 1024, after_kb / 1024);
+    if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT"))
+        lean_request_main_heap_report(), lean_request_mappings_report();
+    size_t files_kb = 0, other_kb = 0, num_files = 0;
+    lean_request_memory_by_mapping(&files_kb, &other_kb, &num_files);
+    fprintf(stderr, "build worker: by mapping: module files %zu MB in %zu mappings, other %zu MB\n",
+            files_kb / 1024, num_files, other_kb / 1024);
+    /* What the worker holds now that it has returned its idle memory: anonymous memory
+       without the pages it gave up lazily, which the system takes when it needs them. Unlike
+       the size of the worker during the build, this does not depend on which requests ran
+       when. The build tool reads the file after the worker has removed its pipe. */
+    size_t anon_kb = 0, lazy_kb = 0;
+    if (FILE * f = fopen("/proc/self/smaps_rollup", "r")) {
+        char line[256];
+        while (fgets(line, sizeof(line), f)) {
+            size_t kb;
+            if (sscanf(line, "Anonymous: %zu kB", &kb) == 1) anon_kb = kb;
+            else if (sscanf(line, "LazyFree: %zu kB", &kb) == 1) lazy_kb = kb;
+        }
+        fclose(f);
+    }
+    if (FILE * f = fopen((sock + "." + std::to_string(getpid()) + ".stats").c_str(), "w")) {
+        fprintf(f, "{\"requests\": %zu, \"heldKB\": %zu, \"lazyFreeKB\": %zu, \"atSessionEnd\": %s}\n",
+                started, anon_kb - (lazy_kb < anon_kb ? lazy_kb : anon_kb), lazy_kb,
+                strcmp(why, "session ended") == 0 ? "true" : "false");
+        fclose(f);
+    }
+    unlink(sock.c_str());
+    _exit(0);
+}
+
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
+    g_worker_sock = sock;
     bind_worker_to_numa_node(sock);
     open_instruction_counters();
     // a client that went away must not end the worker
@@ -195,43 +244,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
         if (lock_fd >= 0) {
             while (flock(lock_fd, LOCK_SH) != 0 && errno == EINTR) {}
         }
-        size_t hits = 0, misses = 0;
-        lean_shared_region_cache_counts(&hits, &misses);
-        size_t started = 0, destroyed = 0;
-        lean_request_counts(&started, &destroyed);
-        fprintf(stderr, "build worker: session ended; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu, escaped values %zu\n",
-                hits, misses, started, destroyed, lean_request_num_escapes());
-        size_t before_kb = 0, after_kb = 0;
-        lean_request_memory_report(&before_kb, &after_kb);
-        fprintf(stderr, "build worker: anonymous memory %zu MB, after returning idle memory %zu MB\n",
-                before_kb / 1024, after_kb / 1024);
-        if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT"))
-            lean_request_main_heap_report(), lean_request_mappings_report();
-        size_t files_kb = 0, other_kb = 0, num_files = 0;
-        lean_request_memory_by_mapping(&files_kb, &other_kb, &num_files);
-        fprintf(stderr, "build worker: by mapping: module files %zu MB in %zu mappings, other %zu MB\n",
-                files_kb / 1024, num_files, other_kb / 1024);
-        /* What the worker holds now that it has returned its idle memory: anonymous memory
-           without the pages it gave up lazily, which the system takes when it needs them. Unlike
-           the size of the worker during the build, this does not depend on which requests ran
-           when. The build tool reads the file after the worker has removed its pipe. */
-        size_t anon_kb = 0, lazy_kb = 0;
-        if (FILE * f = fopen("/proc/self/smaps_rollup", "r")) {
-            char line[256];
-            while (fgets(line, sizeof(line), f)) {
-                size_t kb;
-                if (sscanf(line, "Anonymous: %zu kB", &kb) == 1) anon_kb = kb;
-                else if (sscanf(line, "LazyFree: %zu kB", &kb) == 1) lazy_kb = kb;
-            }
-            fclose(f);
-        }
-        if (FILE * f = fopen((sock + ".stats").c_str(), "w")) {
-            fprintf(f, "{\"requests\": %zu, \"heldKB\": %zu, \"lazyFreeKB\": %zu}\n",
-                    started, anon_kb - (lazy_kb < anon_kb ? lazy_kb : anon_kb), lazy_kb);
-            fclose(f);
-        }
-        unlink(sock.c_str());
-        _exit(0);
+        finish_worker(sock, "session ended");
     }).detach();
     return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));
 }
@@ -252,6 +265,29 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
             lean_request_purge_idle();
     }
     int in = static_cast<int>(listen_fd);
+    /* A worker that got no request for `LEAN_BUILD_WORKER_IDLE_EXIT` ms (default 2000, 0 for
+       never) exits, so that a build holds only as many workers as it has parallel steps at the
+       time. It first takes its own `busy` lock: a client holds that lock from before it writes
+       its request until it exits, so with the lock held no request is on its way, and a client
+       that takes the lock afterwards finds no pipe and starts a new worker. */
+    static const char * exit_env = getenv("LEAN_BUILD_WORKER_IDLE_EXIT");
+    static int exit_ms = exit_env ? atoi(exit_env) : 2000;
+    while (exit_ms > 0) {
+        struct pollfd pfd = { in, POLLIN, 0 };
+        int r = poll(&pfd, 1, exit_ms);
+        if (r > 0 || (r < 0 && errno != EINTR)) break;
+        if (r < 0) continue;
+        std::string busy = g_worker_sock.substr(0, g_worker_sock.size() - strlen(".sock")) + ".busy";
+        int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (busy_fd < 0) break;
+        if (flock(busy_fd, LOCK_EX | LOCK_NB) == 0) {
+            struct pollfd again = { in, POLLIN, 0 };
+            if (poll(&again, 1, 0) == 0)
+                finish_worker(g_worker_sock, "idle");
+            flock(busy_fd, LOCK_UN);
+        }
+        close(busy_fd);
+    }
     while (true) {
         uint32_t len;
         std::string body;

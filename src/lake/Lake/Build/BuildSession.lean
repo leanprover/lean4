@@ -76,6 +76,7 @@ public def endBuildSession : IO Unit := do
      it served when; what it holds at the end only grows with what the build imports. -/
   if let some statsFile ← IO.getEnv "LAKE_LEAN_WORKER_STATS" then
     let mut workers : Nat := 0
+    let mut started : Nat := 0
     let mut requests : Nat := 0
     let mut sumKB : Nat := 0
     let mut maxKB : Nat := 0
@@ -84,13 +85,16 @@ public def endBuildSession : IO Unit := do
       if entry.path.extension == some "stats" then
         let .ok json := Json.parse (← IO.FS.readFile entry.path) | continue
         let get (k : String) : Nat := (json.getObjValAs? Nat k).toOption.getD 0
-        workers := workers + 1
+        started := started + 1
         requests := requests + get "requests"
-        sumKB := sumKB + get "heldKB"
-        maxKB := max maxKB (get "heldKB")
-        lazyKB := lazyKB + get "lazyFreeKB"
+        -- a worker that exited earlier because it was idle holds nothing at the end
+        if (json.getObjValAs? Bool "atSessionEnd").toOption.getD true then
+          workers := workers + 1
+          sumKB := sumKB + get "heldKB"
+          maxKB := max maxKB (get "heldKB")
+          lazyKB := lazyKB + get "lazyFreeKB"
     IO.FS.writeFile statsFile <| (Json.mkObj [
-      ("workers", .num workers), ("requests", .num requests), ("heldSumKB", .num sumKB),
+      ("workers", .num workers), ("workersStarted", .num started), ("requests", .num requests), ("heldSumKB", .num sumKB),
       ("heldMaxKB", .num maxKB), ("lazyFreeSumKB", .num lazyKB)]).compress ++ "\n"
   IO.FS.removeDirAll dir
 

@@ -137,13 +137,6 @@ extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a_, b_obj_arg b_) {
     return expr_eq_fn<true>::compare_root(a, b);
 }
 
-// Constructor indices of Lean.LBool.
-enum class budgeted_eq_result : uint8 { False, True, Exhausted };
-
-/**
-   Budgeted equality breaks referential transparency: pointer sharing can determine whether a
-   comparison finishes within the budget. Exhaustion must be handled as an inconclusive result.
-*/
 template<bool CompareBinderInfo>
 class budgeted_expr_eq_fn {
     ptr_pair_set m_cache;
@@ -325,8 +318,12 @@ public:
     }
 };
 
+budgeted_eq_result is_equal_budgeted(expr const & a, expr const & b, size_t budget) {
+    return budgeted_expr_eq_fn<false>(budget)(a, b);
+}
+
 extern "C" LEAN_EXPORT uint8 lean_expr_eqv_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(budgeted_expr_eq_fn<false>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+    return static_cast<uint8>(is_equal_budgeted(TO_REF(expr, a), TO_REF(expr, b), budget));
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_equal_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {

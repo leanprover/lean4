@@ -230,6 +230,8 @@ jobs:
               bolt=true
             fi
           fi
+          # TEMPORARY, to test the BOLT build with the Lake cache on this PR; remove before merge
+          bolt=true
           if ! diff src/stdlib_flags.h stage0/src/stdlib_flags.h; then
             target_stage=2
           fi

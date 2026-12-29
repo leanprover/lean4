@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 A bytecode interpreter for λRC IR.
 
 A function becomes bytecode at its first call: `Lean.Compiler.Bytecode.Lower.lower` translates its IR body,
-and the loop `Lean.Compiler.Bytecode.Loop.Raw.run` runs the bytecode. `Lean.IR.EvalConst` evaluates
+and the loop `Lean.Compiler.Bytecode.Loop.run` runs the bytecode. `Lean.IR.EvalConst` evaluates
 most constants without bytecode. This file holds the table of bytecode functions and their linking, the value
 stacks, the closures of bytecode functions, and the call sites that C++ evaluates.
 
@@ -58,7 +58,7 @@ extern "C" { bc_rt * bc_rt_table; }
 
 /* checks that `Lean.Compiler.Bytecode.Loop` has the same constants */
 extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link, u64 rt_decl, u64 closure_fixed);
-/* see `Lean.Compiler.Bytecode.Loop.Raw.enterFromC` */
+/* see `Lean.Compiler.Bytecode.Loop.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
 /* ---------------------------------------------------------------------------------------------

@@ -14,7 +14,7 @@ import Init.Data.Range.Polymorphic.Nat
 import Init.While
 
 /-!
-The lowering of IR declarations to the bytecode that `Lean.Compiler.Bytecode.Loop.Raw.run` executes.
+The lowering of IR declarations to the bytecode that `Lean.Compiler.Bytecode.Loop.run` executes.
 
 An instruction is a sequence of 32-bit words: the op word, then the word of each operand `i` of
 `Loop.step`. The low 16 bits of the op word hold the constructor index of the `Op`, the high 16 bits
@@ -32,8 +32,8 @@ namespace Lean.Compiler.Bytecode.Lower
 
 open IR
 
-open Bytecode.Loop (Op Prim record)
-open Heap (fieldOffset)
+open Bytecode.Loop (Op record)
+open Obj (fieldOffset)
 
 set_option autoImplicit false
 
@@ -66,10 +66,8 @@ opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 @[extern "lean_bc_shrink"] opaque shrink (n : UInt32) : BaseIO Unit
 
 @[extern c inline "(uint32_t)#1"] opaque opNum (op : Op) : UInt32
-@[extern c inline "(uint32_t)#1"] opaque primNum (p : Prim) : UInt32
-
-/-- the `Prim` of the `lean.h` function `fn`; a `USize` is a `UInt64` -/
-def prim? : String → Option Prim
+/-- the op of the `lean.h` function `fn`; a `USize` is a `UInt64` -/
+def primOp? : String → Option Op
   | "lean_nat_add" => some .natAdd | "lean_nat_sub" => some .natSub
   | "lean_nat_dec_eq" => some .natDecEq | "lean_nat_dec_lt" => some .natDecLt
   | "lean_nat_dec_le" => some .natDecLe | "lean_uint32_add" => some .uint32Add
@@ -89,7 +87,7 @@ def prim? : String → Option Prim
   | "lean_uint64_mul" | "lean_usize_mul" => some .uint64Mul
   | "lean_uint64_xor" | "lean_usize_xor" => some .uint64Xor
   | "lean_uint64_shift_right" | "lean_usize_shift_right" => some .uint64ShiftRight
-  | "lean_uint64_to_usize" => some .uint64ToUSize | "lean_usize_of_nat" => some .usizeOfNat
+  | "lean_uint64_to_usize" => some .mov | "lean_usize_of_nat" => some .usizeOfNat
   | "lean_array_uget_borrowed" => some .arrayUGetBorrowed | "lean_array_uset" => some .arrayUSet
   | "lean_array_set" => some .arraySet | "lean_array_swap" => some .arraySwap
   | "lean_uint64_sub" | "lean_usize_sub" => some .uint64Sub
@@ -134,7 +132,7 @@ structure Symbol where
   /-- whether the declaration is `extern` or compiled; the fields below are valid only in this case -/
   native : Bool := false
   /-- the function of `lean.h` if it has an op -/
-  prim? : Option Prim := none
+  primOp? : Option Op := none
 
 /-- whether native code takes no argument for a parameter of type `ty` of `d` -/
 @[inline] def skips (d : @& Decl) (ty : @& IRType) : Bool :=
@@ -160,7 +158,7 @@ def mkSymbol (d : Decl) (boxedAddr addr : USize) : Option Symbol :=
   some {
     decl := d, boxedAddr, native := true
     addr := if direct then addr else 0
-    prim? := externCName? d >>= prim? |>.filter (·.arity == arity) }
+    primOp? := externCName? d >>= primOp? |>.filter (·.primArity == arity) }
 
 /-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
@@ -399,9 +397,9 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
   unless d.params.size == args.size do return ← unsupported
   if sym.native then
     let xs := nativeArgs d args
-    if let some p := sym.prim? then
+    if let some op := sym.primOp? then
       let xs ← xs.mapM argSlot
-      word (opNum .natAdd + primNum p); word dst; xs.forM (word ·)
+      word (opNum op); word dst; xs.forM (word ·)
       return
     if sym.addr != 0 then
       let xs ← xs.mapM argSlot

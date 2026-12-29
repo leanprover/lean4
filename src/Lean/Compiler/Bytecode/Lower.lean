@@ -175,7 +175,15 @@ and the labels after these come from `newLabels`.
 -/
 abbrev Label := Nat
 
+/-- code that starts at `label`, with the first `numVars` slots in use -/
+structure Block where
+  label : Label
+  numVars : UInt32
+  body : FnBody
+
 structure State where
+  /-- the blocks that are not lowered yet; the last one comes first in the bytecode -/
+  blocks : Array Block := #[]
   /--
   The last branch operand with the target `l` for each label `l` that is not placed yet, or `0`. This
   operand holds the index of the previous branch operand with the same target, see `place`.
@@ -518,7 +526,8 @@ def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Arra
     let f ← getFnIndex sym.decl
     moveThen .tailcall_mov1 0 args (word f) (emit1 .tailcall f)
 
-partial def lowerBody (b : @& FnBody) : LowerM Unit := do
+/-- lowers `b` up to the first `case` or the end; the other blocks of `b` become `State.blocks` -/
+partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
   match b with
   | .vdecl x ty e b =>
     let dst ← declare x
@@ -529,51 +538,46 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
       if let .inc z 1 _ _ b := b then
         if z == x then
           emit3 .proj_inc dst (← slot y) (fieldOffset i)
-          return ← lowerBody b
+          return ← lowerBlock b
     lowerExpr dst ty e
-    lowerBody b
+    lowerBlock b
   | .jdecl j xs v b =>
     unless j.idx < (← get).jps.size do return ← unsupported
     let firstParam := (← get).numVars * 8
     xs.forM fun x => discard <| declare x.x
     modify fun s => { s with jps := s.jps.set! j.idx (some (firstParam, xs.size)) }
-    let n := (← get).numVars
-    lowerBody b
-    place (j.idx + 1)
-    leaveScope n
-    lowerBody v
-  | .set x i y b => freeTemps; emit3 .store64 (← slot x) (fieldOffset i) (← argSlot y); lowerBody b
-  | .setTag x cidx b => emit2 .set_tag (← slot x) cidx.toUInt32; lowerBody b
-  | .uset x i y b => emit3 .store64 (← slot x) (fieldOffset i) (← slot y); lowerBody b
+    modify fun s =>
+      { s with blocks := s.blocks.push { label := j.idx + 1, numVars := s.numVars, body := v } }
+    lowerBlock b
+  | .set x i y b => freeTemps; emit3 .store64 (← slot x) (fieldOffset i) (← argSlot y); lowerBlock b
+  | .setTag x cidx b => emit2 .set_tag (← slot x) cidx.toUInt32; lowerBlock b
+  | .uset x i y b => emit3 .store64 (← slot x) (fieldOffset i) (← slot y); lowerBlock b
   | .sset x i off y ty b =>
     emitN .store64 (widthIdx ty + 1)
     word (← slot x); word (fieldOffset i + off.toUInt32); word (← slot y)
-    lowerBody b
+    lowerBlock b
   | .inc x n c _ b =>
     let x ← slot x
     if n == 1 then emit1 (if c then .inc else .inc_ref) x
     else if n > 1 then emit2 (if c then .inc_n else .inc_ref_n) x n.toUInt32
-    lowerBody b
+    lowerBlock b
   | .dec x n c _ b =>
     let x ← slot x
     n.forM fun _ _ => emit1 (if c then .dec else .dec_ref) x
-    lowerBody b
-  | .del x b => emit1 .del (← slot x); lowerBody b
+    lowerBlock b
+  | .del x b => emit1 .del (← slot x); lowerBlock b
   | .case _ x ty alts =>
     let x ← slot x
     -- the last alternative that can match follows the tests of the others
     let some last := alts.findIdx? Alt.isDefault <|> (if alts.isEmpty then none else some (alts.size - 1))
       | emit0 .unreachable
     let op : Op := if ty.isScalar then .br_eq else .br_tag_eq
-    let label ← newLabels last
-    let n := (← get).numVars
+    let label ← newLabels (last + 1)
     for i in *...last do
       if let .ctor c _ := alts[i]! then emit2 op x c.cidx.toUInt32; target (label + i)
-    lowerBody alts[last]!.body
-    for i in *...last do
-      place (label + i)
-      leaveScope n
-      lowerBody alts[i]!.body
+    modify fun s =>
+      { s with blocks := (last + 1).fold (init := s.blocks) fun i _ blocks =>
+          blocks.push { label := label + i, numVars := s.numVars, body := alts[i]!.body } }
   | .ret (.var x) => emit1 .ret (← slot x)
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
@@ -596,7 +600,13 @@ def lower (d : Decl) : BaseIO UInt32 := do
   let lower : LowerM Unit := do
     xs.forM fun x => discard <| declare x.x
     if ← hasMemoryLimit then emit0 .check_memory
-    lowerBody b
+    lowerBlock b
+    while true do
+      let some { label, numVars, body } := (← get).blocks.back? | break
+      modify fun s => { s with blocks := s.blocks.pop }
+      place label
+      leaveScope numVars
+      lowerBlock body
   let ((), s) ← (lower f).run {
     slots := Array.replicate (maxVar + 1) noSlot
     labels := Array.replicate (info.maxJp + 2) 0

@@ -1,6 +1,7 @@
 # Checks that the depth of interpreted recursion grows with the thread stack size, that recursion too
 # deep for a small stack reports a stack overflow, and that the arms of a `match` share their stack
-# slots, so that a function with many arms can recurse deeply.
+# slots, so that a function with many arms can recurse deeply. Also checks that the lowering of deeply
+# nested code needs little stack.
 ! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
 
 cat > "$TMP_DIR/deep.lean" <<'LEAN'
@@ -31,3 +32,32 @@ out="$(lean --run "$TMP_DIR/deep.lean" 1000000 2>&1)" || fail "Recursion failed 
 
 out="$(lean --run "$TMP_DIR/wide.lean" 2>&1)" || fail "Recursion with many arms failed: $out"
 [ "$out" = ok ] || fail "Unexpected output: $out"
+
+cat > "$TMP_DIR/nested.lean" <<'LEAN'
+import Lean
+open Lean IR
+
+def param (x : Nat) : Param := { x := ⟨x⟩, borrow := false, ty := .tobject }
+
+/-- `case x_1 of 0 → ret x_1; default → case x_1 of …`, nested `n` times -/
+def cases (n : Nat) : FnBody :=
+  n.fold (init := .ret (.var ⟨1⟩)) fun _ _ b =>
+    .case `Bool ⟨1⟩ .tobject #[
+      .ctor { name := `Bool.true, cidx := 1, size := 0, usize := 0, ssize := 0 } b,
+      .default (.ret (.var ⟨1⟩))]
+
+/-- `join j x_2 := (join j x_2 := …; jmp j x_1); jmp j x_1`, nested `n` times -/
+def joins (n : Nat) : FnBody :=
+  n.fold (init := .ret (.var ⟨2⟩)) fun _ _ b =>
+    .jdecl ⟨0⟩ #[param 2] b (.jmp ⟨0⟩ #[.var ⟨1⟩])
+
+run_meta
+  for body in [cases 100000, joins 100000] do
+    let f : Decl := .fdecl `f #[param 1] .tobject body { maxVar := 2, maxJp := 0 }
+    let env := declMapExt.addEntry (← getEnv) f
+    let f ← ofExcept <| unsafe env.evalConst (Nat → Nat) {} `f
+    IO.println s!"{f 1}"
+LEAN
+
+out="$(lean --tstack=8192 "$TMP_DIR/nested.lean" 2>&1)" || fail "Lowering of nested code failed: $out"
+[ "$out" = $'1\n1' ] || fail "Unexpected output: $out"

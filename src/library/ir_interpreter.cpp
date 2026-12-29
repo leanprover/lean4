@@ -327,7 +327,7 @@ struct interpreter {
         bool m_can_retain;
         // caches values of nullary functions ("constants")
         name_hash_map<constant_cache_entry> m_constant_cache;
-        // caches symbol lookup successes _and_ failures
+        // caches symbol lookups, except failures for `extern` declarations
         name_hash_map<symbol_cache_entry> m_symbol_cache;
         // number of these caches in the constant tables of `ir_bytecode.h`; positive and never reused
         uint64 m_id;

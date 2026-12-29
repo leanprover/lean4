@@ -32,6 +32,17 @@ module
   let ys := xs.set i 0
   (ys, ys.set i v (by simpa [ys]))
 
+@[noinline] def useUnit (u : Unit) : Nat := if u == () then 1 else 2
+def popAndPush (xs : Array (Array Nat)) (n : Nat) : Array (Array Nat) × Unit :=
+  let v := useUnit ()
+  (xs.modify n (fun row => row.push v), ())
+
+@[noinline] def stepArray (xs : Array Nat) : Option (Array Nat) :=
+  if xs.isEmpty then none else some (xs.push 9)
+
+def tryRows (xs : Array (Array Nat)) :=
+  xs.mapFinIdxM fun i a _ => if i == 0 then some a else stepArray a
+
 public def main : IO Unit := do
   unless firsts #[] == #[] do throw <| IO.userError "empty"
   for n in [7, 2^80, 2^120] do
@@ -55,3 +66,8 @@ public def main : IO Unit := do
     unless updateChoice zs 0 == #[some (n+1), none] && updateChoice zs 1 == #[some n, some 0] &&
         updateChoice zs 2 == zs && zs == #[some n, none] do
       throw <| IO.userError "modify"
+    let rows := #[#[], #[n]]
+    unless tryRows rows == some #[#[], #[n, 9]] && tryRows #[#[n], #[]] == none do
+      throw <| IO.userError "early exit"
+    unless (popAndPush rows 1).1 == #[#[], #[n, 1]] && rows == #[#[], #[n]] do
+      throw <| IO.userError "shared placeholder"

@@ -47,6 +47,25 @@ structure State where
 
 abbrev M := StateRefT State CompilerM
 
+def isScalarPlaceholder : LetValue .impure → Bool
+  | .ctor info #[] => info.isScalar
+  | .lit (.nat n) => !Nat.isPossibleRef n
+  | _ => false
+
+/--
+A failing branch may release the array instead of jumping to the refill. With
+no intervening increment that branch cannot also reach a use of the array.
+-/
+def preservesExclusive (target : FVarIdSet) (k : Code .impure) : Bool :=
+  let check : Option Unit := k.forM fun code => do
+    match code with
+    | .jp .. | .dec .. | .return .. | .returnValues .. | .unreach .. => pure ()
+    | .cases c => guard (!target.contains c.discr)
+    | .jmp _ args => guard (!args.any (·.dependsOn target))
+    | .let .. | .letValues .. | .inc .. | .del .. | .oset .. | .uset .. | .sset .. | .setTag .. =>
+      guard (!code.toCodeDecl!.dependsOn target)
+  check.isSome
+
 /--
 After clearing a slot, the resulting array is exclusive and the slot holds a
 scalar. The first use of this array can fill the slot without checking ownership
@@ -67,11 +86,14 @@ where
           return .let (← d.updateValue (.fap fn args)) rest
       if d.dependsOn target then return k
       return k.updateCont! (← go target rest)
+    | .letValues _ _ args rest _ =>
+      if args.any (·.dependsOn target) then return k
+      return k.updateCont! (← go target rest)
     | .inc x _ _ _ rest _ | .dec x _ _ _ _ rest _ =>
       if x == xs then return k
       return k.updateCont! (← go target rest)
     | .jp d rest =>
-      if rest.dependsOn target then
+      if !preservesExclusive target rest then
         return k.updateCont! (← go target rest)
       let d ← d.updateValue (← go target d.value)
       return k.updateFun! d rest
@@ -87,10 +109,7 @@ The placeholder must be scalar since the second write would otherwise release it
 -/
 def coalesceArrayOverwrite? (tmp : LetDecl .impure) (k : Code .impure) :
     Option (CompilerM (Code .impure)) := do
-  match tmp.value with
-  | .lit (.nat n) => guard (!Nat.isPossibleRef n)
-  | .ctor info #[] => guard info.isScalar
-  | _ => none
+  guard (isScalarPlaceholder tmp.value)
   let .let clear k := k | none
   let .fap put #[.erased, .fvar xs, .fvar i, .fvar v, .erased] := clear.value | none
   guard (v == tmp.fvarId && (put == ``Array.set || put == ``Array.uset))
@@ -149,11 +168,7 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
   let .fap get #[.erased, .fvar xs, .fvar i, .erased] := read.value | none
   guard (get == ``Array.getInternal || get == ``Array.uget)
   let (placeholder?, k) := match k with
-    | .let d rest =>
-      match d.value with
-      | .ctor info #[] => if info.isScalar then (some d, rest) else (none, k)
-      | .lit (.nat n) => if !Nat.isPossibleRef n then (some d, rest) else (none, k)
-      | _ => (none, k)
+    | .let d rest => if isScalarPlaceholder d.value then (some d, rest) else (none, k)
     | _ => (none, k)
   let .let write rest := k | none
   let .fap put #[.erased, .fvar ys, .fvar j, .fvar v, .erased] := write.value | none
@@ -164,6 +179,12 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
   guard (xs == ys && i == j && v != read.fvarId)
   guard (put == (if natIndex then ``Array.set else ``Array.uset))
   return do
+    -- A shared scalar such as PUnit.unit can be bound outside this branch.
+    let mut rest := rest
+    if placeholder?.isNone then
+      if let some value ← findLetValue? (pu := .impure) v then
+        if isScalarPlaceholder value then
+          rest ← fillClearedSlot write.fvarId i put rest
     let get := if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed
     let put := if natIndex then ``Array.setNoDec else ``Array.usetNoDec
     let read ← read.updateValue (.fap get #[.erased, .fvar xs, .fvar i, .erased])

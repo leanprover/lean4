@@ -43,6 +43,37 @@ public def escaping (xs : Array Nat) (i v : Nat) (h : i < xs.size) :=
   let r := retain ys
   (r, ys.set i v (by simpa [ys]))
 
+@[noinline] public def useUnit (u : Unit) : Nat := if u == () then 1 else 2
+public def popAndPush (xs : Array (Array Nat)) (n : Nat) : Array (Array Nat) × Unit :=
+  let v := useUnit ()
+  (xs.modify n (fun row => row.push v), ())
+
+@[noinline] public def stepArray (xs : Array Nat) : Option (Array Nat) :=
+  if xs.isEmpty then none else some (xs.push 9)
+
+public def tryRows (xs : Array (Array Nat)) :=
+  xs.mapFinIdxM fun i a _ => if i == 0 then some a else stepArray a
+
+@[noinline] public def checkValue (v : Nat) : Except Nat Nat :=
+  if v == 0 then .error v else .ok (v + 1)
+
+public def tryValues (xs : Array Nat) :=
+  xs.mapFinIdxM fun i a _ => if i == 0 then pure a else checkValue a
+
+public def refill (xs : Array Nat) (i v : Nat) (h : i < xs.size) :=
+  let ys := xs.set i 0
+  match checkValue v with
+  | .error _ => ys
+  | .ok w => ys.set i w (by simpa [ys])
+
+@[noinline] public def retainArray (xs : @& Array Nat) : Except Nat (Array Nat) :=
+  if xs.isEmpty then .error 0 else .ok xs
+
+public def checkedEscape (xs : Array Nat) (i v : Nat) (h : i < xs.size) : Except Nat (Array Nat × Array Nat) := do
+  let ys := xs.set i 0
+  let r ← retainArray ys
+  return (r, ys.set i v (by simpa [ys]))
+
 private meta def countWrites (name : Name) (checked : Bool) : CoreM Nat := do
   let (decls, _) ← collectUsedDecls #[name]
   let count : StateM Nat Unit := do
@@ -60,7 +91,8 @@ private meta def countWrites (name : Name) (checked : Bool) : CoreM Nat := do
 run_meta do
   for (name, checked, exclusive) in [(``firsts, 1, 0), (``twice, 1, 0), (``distinct, 2, 0),
       (``shared, 2, 0), (``owned, 2, 0), (``bumpAll, 1, 1), (``modifyRow, 1, 1),
-      (``updateChoice, 1, 2), (``escaping, 2, 0)] do
+      (``updateChoice, 1, 2), (``escaping, 2, 0), (``tryRows, 1, 1), (``popAndPush, 1, 1),
+      (``tryValues, 1, 1), (``refill, 1, 1), (``checkedEscape, 2, 0)] do
     let c ← countWrites name true
     let e ← countWrites name false
     unless (c, e) == (checked, exclusive) do

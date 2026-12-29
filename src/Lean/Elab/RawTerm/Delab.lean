@@ -12,6 +12,8 @@ import Lean.Elab.RawTerm.Lexer
 import Lean.Elab.RawTerm.Subst
 import Lean.Elab.RawTerm.Case
 import Init.While
+import Init.Data.Range.Polymorphic.Iterators
+import Init.Data.Range.Polymorphic.Stream
 import Init.Data.String.Csimp
 import Init.Data.ToString.Extra
 import Lean.Meta.Transform
@@ -190,7 +192,7 @@ def mkLitPattern (vs : Array (Array Nat)) : LitPattern := Id.run do
   let col (i : Nat) : Array Nat := vs.map (·[i]!)
   let mut pos : Array LitPos := #[]
   let mut np := 0
-  for i in [0:len] do
+  for i in 0...len do
     let c := col i
     if c.all (· == c[0]!) then
       pos := pos.push (.const c[0]!)
@@ -545,12 +547,12 @@ where
   /-- the parameter values for literals `ls`, if they fit the pattern -/
   patArgs (pat : LitPattern) (ls : Array Nat) : Option (Array Nat) := Id.run do
     let mut args : Array (Option Nat) := Array.replicate pat.nparams none
-    for i in [0:ls.size] do
+    for h : i in 0...ls.size do
       match pat.pos[i]! with
-      | .const v => if v != ls[i]! then return none
+      | .const v => if v != ls[i] then return none
       | .param p => match args[p]! with
-        | some v => if v != ls[i]! then return none
-        | none => args := args.set! p (some ls[i]!)
+        | some v => if v != ls[i] then return none
+        | none => args := args.set! p (some ls[i])
     return args.mapM id
 
 /-- Is `e` printed as an application `(f a₁ … aₙ)` by `prCore`? -/
@@ -562,7 +564,7 @@ def isPlainApp (e : Expr) : PM Bool := do
 previous one? -/
 def isAppChain (e : Expr) (n : Nat) : PM Bool := do
   let mut e := e
-  for _ in [0:n] do
+  for _ in 0...n do
     unless ← isPlainApp e do return false
     e := e.appArg!
   return true
@@ -727,14 +729,14 @@ partial def prCase (v : CaseView) : PM Unit := do
   let nb := v.ind.numIndices + 1
   if v.nondep then
     let mut body := v.motiveFn
-    for _ in [0:nb] do body := body.bindingBody!
+    for _ in 0...nb do body := body.bindingBody!
     emit " returns "
     pr body
   else
     emit " motive "
     pr v.motiveFn
   emit " {"
-  for minor in v.minors, ctor in v.ctors, i in [0:v.minors.size] do
+  for minor in v.minors, ctor in v.ctors, i in 0...v.minors.size do
     emit (if i == 0 then " " else " | ")
     emit (ctorToRaw v.ind.name ctor)
     prAltBinders minor (← getConstInfoCtor ctor).numFields
@@ -760,7 +762,7 @@ partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
   let mut cur := e
   let mut names := #[]
   let mut hgts := #[]
-  for _ in [0:n] do
+  for _ in 0...n do
     let .lam x _ b _ := cur | throwError "raw delab: expected {n} binders"
     let nm ← freshName x
     let hgt ← withMemo (heightOf cur)
@@ -773,7 +775,7 @@ partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
   -- the text of each binder's scope goes into the enclosing scope; the outermost one after the
   -- names, so that no meta-let comes before the `=>`
   let mut text := Doc.empty
-  for hgt in hgts.reverse, i in [0:n] do
+  for hgt in hgts.reverse, i in 0...n do
     let f ← popBinder hgt
     text := f.text
     if i + 1 < n then emitDoc text
@@ -825,7 +827,7 @@ public def inlineNewConsts (oldEnv : Environment) (e : Expr) : CoreM Expr := do
     let args := e.getAppArgs
     let k := min v.getNumHeadLambdas args.size
     let mut body := v
-    for _ in [0:k] do body := body.bindingBody!
+    for _ in 0...k do body := body.bindingBody!
     -- unlike `Meta.deltaExpand`, also beta-reduce where an argument (e.g. a matcher's motive or
     -- alternative) becomes the head of an application
     return .visit (mkAppN (body.instantiateBetaRevRange 0 k args) (args.extract k args.size))

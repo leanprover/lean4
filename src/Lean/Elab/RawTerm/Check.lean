@@ -11,6 +11,7 @@ public import Lean.Meta.Basic
 import Lean.Meta.Check
 import Lean.Elab.RawTerm.Subst
 import Lean.Elab.RawTerm.Lexer
+import Init.Data.Range.Polymorphic.Iterators
 
 /-!
 Type checking raw terms for `set_option raw.check true` (see `Lean.Elab.RawTerm.parse`): a type
@@ -87,14 +88,14 @@ where
       let args := e.getAppArgs
       let args₁ := e₁.getAppArgs
       go e.getAppFn f₁ p
-      for i in [0:args.size] do go args[i]! args₁[i]! p
+      for a in args, a₁ in args₁ do go a a₁ p
       let mut fty ← inferType f₁
-      for i in [0:args₁.size] do
+      for h : i in 0...args₁.size do
         unless fty.isForall do fty ← whnf fty
         let .forallE _ dom body _ := fty
           | fail via p m!"function expected{indentExpr (mkAppN f₁ (args₁.extract 0 i))}\n\
               of type{indentExpr fty}"
-        let a₁ := args₁[i]!
+        let a₁ := args₁[i]
         let aty ← inferType a₁
         unless ← isDefEq dom aty do
           let app := mkAppN f₁ (args₁.extract 0 (i + 1))

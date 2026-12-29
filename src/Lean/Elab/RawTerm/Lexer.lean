@@ -151,18 +151,13 @@ def metaNameAt? (inp : String) (p : String.Pos.Raw) : Option Name :=
 inductive BinderBracket where
   | paren | brace | bracket | strict
 
-/-- The opening and closing tokens of a binder bracket. -/
-def BinderBracket.tokens : BinderBracket → String × String
-  | .paren => ("(", ")") | .brace => ("{", "}") | .bracket => ("[", "]") | .strict => ("⦃", "⦄")
+def BinderBracket.all : Array BinderBracket := #[.paren, .brace, .bracket, .strict]
 
-/-- The bracket of a binder group at position `p`, if any. -/
-def binderBracketAt? (inp : String) (p : String.Pos.Raw) : Option BinderBracket :=
-  let b := byteAt inp p
-  if b == '('.toUInt8 then some .paren
-  else if b == '{'.toUInt8 then some .brace
-  else if b == '['.toUInt8 then some .bracket
-  else if isTokAt inp p "⦃" then some .strict
-  else none
+def BinderBracket.left : BinderBracket → Char
+  | .paren => '(' | .brace => '{' | .bracket => '[' | .strict => '⦃'
+
+def BinderBracket.right : BinderBracket → Char
+  | .paren => ')' | .brace => '}' | .bracket => ']' | .strict => '⦄'
 
 def hexDigit? (b : UInt8) : Option Nat :=
   if '0'.toUInt8 ≤ b && b ≤ '9'.toUInt8 then some (b - '0'.toUInt8).toNat

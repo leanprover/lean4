@@ -253,14 +253,21 @@ def liftLex (r : Except LexError α) : M α :=
 /-- Is the next token exactly `tok`? -/
 def nextIsTok (tok : String) : M Bool := do return isTokAt (← read).input (← getPos) tok
 
-/-- If the next token is the ASCII character `c`, skip it (and, with `skipWs`, the whitespace after
+/-- If the next token is the character `c`, skip it (and, with `skipWs`, the whitespace after
 it). -/
 @[inline] def tryChar (c : Char) (skipWs := true) : M Bool := do
+  let inp := (← read).input
   let p ← getPos
-  if byteAt (← read).input p == c.toUInt8 then
-    if skipWs then setPos (RawTerm.skipWs (← read).input p.inc) else setPos p.inc
-    return true
-  return false
+  if c.val < 0x80 then -- ASCII: compare a single byte
+    unless byteAt inp p == c.toUInt8 do return false
+    setPos (if skipWs then RawTerm.skipWs inp p.inc else p.inc)
+  else
+    unless !p.atEnd inp && p.get inp == c do return false
+    setPos (if skipWs then RawTerm.skipWs inp (p + c) else p + c)
+  return true
+
+def expectChar (c : Char) : M Unit := do
+  unless ← tryChar c do err m!"expected `{c}`"
 
 /-- If the next token is `tok`, skip it and the whitespace after it. -/
 @[inline] def tryTok (tok : String) : M Bool := do
@@ -280,10 +287,11 @@ whitespace after it. -/
   return false
 
 /-- If a binder group opens next, skip its opening bracket and the whitespace after it. -/
-def tryBinderBracket? : M (Option BinderBracket) := do
-  let some br := binderBracketAt? (← read).input (← getPos) | return none
-  advance br.tokens.1
-  return some br
+def tryBinderBracket? : M (Option BinderBracket) :=
+  BinderBracket.all.findM? (tryChar ·.left)
+
+def BinderBracket.binderInfo : BinderBracket → BinderInfo
+  | .paren => .default | .brace => .implicit | .bracket => .instImplicit | .strict => .strictImplicit
 
 def expectTok (tok : String) : M Unit := do
   unless ← tryTok tok do err m!"expected `{tok}`"
@@ -352,7 +360,7 @@ def materialize (d : Nat) : M Unit := do
   let mut fvars := fvars
   let mut lctxs := lctxs
   let mut linsts := linsts
-  for i in [fvars.size:d] do
+  for i in fvars.size...d do
     let b := stack[i]!
     let prep := (← read).prep
     let ty ← prep (b.type.instantiateRev fvars)
@@ -401,12 +409,12 @@ def shiftForLets (depLets : Array Nat) (k extra : Nat) (e : Expr) : Expr :=
 binders' parts are shifted once (and cached for as long as they are on the stack), so a hole
 costs O(depth) plus the size of `ty`. -/
 def holeType (ty : Expr) : M Expr := do
-  let d ← depth
   let stack := (← get).stack
+  let d := stack.size
   -- extend the caches to the current stack, taking them out of the state to extend them in place
   let mut depLets ← modifyGet fun s => (s.depLets, { s with depLets := #[] })
-  for k in [depLets.size - 1:d] do
-    let b := stack[k]!
+  for h : k in (depLets.size - 1)...stack.size do
+    let b := stack[k]
     depLets := depLets.push (depLets[k]! + if b.value?.isSome && !b.nondep then 1 else 0)
   modify fun s => { s with depLets }
   if depLets[d]! == 0 then
@@ -414,16 +422,17 @@ def holeType (ty : Expr) : M Expr := do
     return stack.foldr (init := ty) fun b e =>
       .forallE b.name b.type e (if b.value?.isSome then .default else b.bi)
   let mut tele ← modifyGet fun s => (s.holeTele, { s with holeTele := #[] })
-  for k in [tele.size:d] do
-    let b := stack[k]!
+  for h : k in tele.size...stack.size do
+    let b := stack[k]
     let inner := match b.value?, b.nondep with
       | some v, false => some (shiftForLets depLets k 1 b.type, shiftForLets depLets k 1 v)
       | _, _ => none
     tele := tele.push { type := shiftForLets depLets k 0 b.type, letTypeValue? := inner }
   modify fun s => { s with holeTele := tele }
   let mut e := shiftForLets depLets d 0 ty
-  for k in (List.range d).reverse do
-    let b := stack[k]!
+  for h : i in 0...stack.size do
+    let b := stack[stack.size - 1 - i]'(by simp [Std.Rco.mem_iff] at h; omega)
+    let k := stack.size - 1 - i
     let { type := t, letTypeValue? } := tele[k]!
     e := match letTypeValue? with
       | some (t', v') => .forallE b.name t (.letE b.name t' v' e false) .default
@@ -486,13 +495,13 @@ partial def parseLevel : M Level := do
         else if ← tryKw "imax" then pure (.imax (← parseLevel) (← parseLevel))
         else if ← tryKw "succ" then pure (.succ (← parseLevel))
         else err "expected `max`, `imax` or `succ`"
-      expectTok ")"
+      expectChar ')'
       pure l
     else pure (.param (← readName "expected universe level"))
   let mut l := l
   while ← tryChar '+' do
     let n ← readNat
-    for _ in [0:n] do l := .succ l
+    for _ in 0...n do l := .succ l
   return l
 
 /-- Parse an optional `.{l, …}` universe list directly after a name, and the whitespace after it. -/
@@ -503,7 +512,7 @@ def parseLevelsOpt : M (List Level) := do
     ls := ls.push (← parseLevel)
     while ← tryChar ',' do
       ls := ls.push (← parseLevel)
-    expectTok "}"
+    expectChar '}'
   return ls.toList
 
 /-! ## Terms -/
@@ -517,7 +526,7 @@ def mkForalls (bs : Array Binder) (body : Expr) : Expr :=
 
 def popBinders (n : Nat) : M (Array Binder) := do
   let mut bs := #[]
-  for _ in [0:n] do bs := bs.push (← popBinder)
+  for _ in 0...n do bs := bs.push (← popBinder)
   return bs.reverse
 
 /-- Look up the constructor named by `n` (short or fully qualified) of inductive `ind`. -/
@@ -648,8 +657,8 @@ partial def parseTermCore : M Expr := do
   else if isDigitB (byteAt inp p) then return .lit (.natVal (← readNat))
   else if isTokAt inp p "\"" then parseStrLit
   else if isTokAt inp p "b\"" then parseByteArrayLit
-  else if ← tryTok "∀" then parseForall
-  else if ← tryTok "λ" then parseFun
+  else if ← tryChar '∀' then parseForall
+  else if ← tryChar 'λ' then parseFun
   else match ← lexName? with
   | some n =>
     -- keywords are atomic names that are not quoted with `«…»`
@@ -783,7 +792,7 @@ partial def parseTacHole (p : String.Pos.Raw) : M Expr := do
 
 /-- `?[] : T` (after `?[`): an instance, found by typeclass resolution right away. -/
 partial def parseInstHole (p : String.Pos.Raw) : M Expr := do
-  expectTok "]"
+  expectChar ']'
   let ty ← parseHoleType p "missing type annotation for this instance, use `?[] : T`"
   let d ← depth
   -- in a meta-let's value, with a type that mentions the meta-let's parameters
@@ -817,23 +826,19 @@ partial def parseBinders (term : String) : M Nat := do
     let some br ← tryBinderBracket?
       | -- single binder `x : T`
         let name ← readBinderName
-        expectTok ":"
+        expectChar ':'
         let ty ← parseTerm
         pushBinder { name, type := ty }
         n := n + 1
         continue
-    let bi := match br with
-      | .paren => BinderInfo.default | .brace => .implicit | .bracket => .instImplicit
-      | .strict => .strictImplicit
-    let close := br.tokens.2
+    let bi := br.binderInfo
     let mut names := #[]
-    while !(← nextIsTok ":") do names := names.push (← readBinderName)
+    while !(← tryChar ':') do names := names.push (← readBinderName)
     if names.isEmpty then err "expected binder name"
-    advance ":"
     let ty ← parseTerm
-    expectTok close
-    for i in [0:names.size] do
-      pushBinder { name := names[i]!, type := ty.liftLooseBVars 0 i, bi }
+    expectChar br.right
+    for h : i in 0...names.size do
+      pushBinder { name := names[i], type := ty.liftLooseBVars 0 i, bi }
     n := n + names.size
   return n
 
@@ -854,7 +859,7 @@ partial def parseMetaLet : M Expr := do
   let some n ← readName? | err "expected name after `$`"
   expectTok ":="
   let v ← withReader ({ · with metaLetDef? := some { name := n, depth := ← depth } }) parseTerm
-  expectTok ";"
+  expectChar ';'
   let d ← depth
   let old := (← get).metas[n]?
   modify fun s =>
@@ -869,11 +874,11 @@ partial def parseMetaLet : M Expr := do
 partial def parseLet (nondep : Bool) : M Expr := do
   let name ← readBinderName
   if (← nextIsTok ":=") then err "`let`/`have` needs a type: `let x : T := v; b`"
-  expectTok ":"
+  expectChar ':'
   let ty ← parseTerm
   expectTok ":="
   let val ← parseTerm
-  expectTok ";"
+  expectChar ';'
   pushBinder { name, type := ty, value? := val, nondep }
   let body ← parseTerm
   discard popBinder
@@ -891,7 +896,7 @@ the motive. `returns R` is the non-dependent motive with return type `R`, bindin
 the major premise with the types of the indices of `T` and `T` itself. -/
 partial def parseClauses : M Clauses := do
   let major ← parseTerm
-  expectTok ":"
+  expectChar ':'
   let ty ← parseTerm
   let mi ← majorInfo ty
   let nb := mi.motiveBinders.size
@@ -919,7 +924,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
   let minorTys ← forallDomainsM
     (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls) headArgs nc
   -- alternatives, in the written order
-  expectTok "{"
+  expectChar '{'
   let mut alts : Array (ConstructorVal × Expr) := #[]
   discard <| tryChar '|'
   repeat
@@ -933,14 +938,13 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
       pushBinder { name := h, type := hTy }
       let body ← parseTerm
       let elseAlt := mkLambdas (← popBinders 1) body
-      expectTok "}"
+      expectChar '}'
       return mkAppN sparseHead (alts.map (·.2) |>.push elseAlt)
     discard <| tryChar '@'
     let ctorName ← readBinderName
     let ctor ← resolveCtor mi.ind ctorName
     let mut fieldNames := #[]
-    while !(← nextIsTok "=>") do fieldNames := fieldNames.push (← readBinderName)
-    advance "=>"
+    while !(← tryTok "=>") do fieldNames := fieldNames.push (← readBinderName)
     unless fieldNames.size == ctor.numFields do
       errAt p m!"constructor `{ctor.name}` has {ctor.numFields} fields, got {fieldNames.size} names"
     let mut t := minorTys[ctor.cidx]!
@@ -954,9 +958,9 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
     alts := alts.push (ctor, alt)
     discard <| tryChar '|'
   let mut ms := #[]
-  for j in [0:nc] do
+  for h : j in 0...mi.ind.ctors.length do
     let some (_, m) := alts.find? (·.1.cidx == j)
-      | err m!"case: missing alternative for `{mi.ind.ctors[j]!}`; add it, or a catch-all `_`"
+      | err m!"case: missing alternative for `{mi.ind.ctors[j]}`; add it, or a catch-all `_`"
     ms := ms.push m
   return mkAppN head ms
 

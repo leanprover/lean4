@@ -47,18 +47,18 @@ class replace_fn {
         bool shared = false;
         if (is_shared(e)) {
             if (lean_object * r = m_cache.find(e.raw()))
-                return expr(r, true);
+                return retain_expr(r);
             shared = true;
         }
         return visit(e, shared);
     }
 
     expr visit(expr const & e, bool shared) {
-        lean_inc(e.raw());
+        lean_inc_ref(e.raw());
         lean_inc_ref(m_f);
         lean_object * r = lean_apply_1(m_f, e.raw());
         if (!lean_is_scalar(r)) {
-            expr e_new(lean_ctor_get(r, 0), true);
+            expr e_new = retain_expr(lean_ctor_get(r, 0));
             lean_dec_ref(r);
             return save_result(e, std::move(e_new), shared);
         }
@@ -67,7 +67,7 @@ class replace_fn {
         case expr_kind::Const: case expr_kind::Sort:
         case expr_kind::BVar:  case expr_kind::Lit:
         case expr_kind::MVar:  case expr_kind::FVar:
-            return save_result(e, e, shared);
+            return save_result(e, retain_expr(e.raw()), shared);
         case expr_kind::MData:
             return save_result(e, update_mdata(e, apply(mdata_expr(e))), shared);
         case expr_kind::Proj:
@@ -141,6 +141,8 @@ class instantiate_level_params_fn {
     // Both lists live as long as the input and output expressions, respectively.
     lean_object * m_last_levels = nullptr;
     lean_object * m_last_result = nullptr;
+    lean_object * m_previous_levels = nullptr;
+    lean_object * m_previous_result = nullptr;
 
     // Keep the level buffer out of the recursive traversal's stack frame.
     __attribute__((noinline))
@@ -152,7 +154,11 @@ class instantiate_level_params_fn {
         levels const & ls = const_levels(e);
         if (ls.raw() == m_last_levels)
             return update_const(e, levels(m_last_result, true));
+        if (ls.raw() == m_previous_levels)
+            return update_const(e, levels(m_previous_result, true));
         levels r = instantiate_levels(ls);
+        m_previous_levels = m_last_levels;
+        m_previous_result = m_last_result;
         m_last_levels = ls.raw();
         m_last_result = r.raw();
         return update_const(e, std::move(r));
@@ -161,12 +167,12 @@ class instantiate_level_params_fn {
     LEAN_ALWAYS_INLINE expr apply(expr const & e) {
         // cheaper than consulting the cache
         if (!has_param_univ(e))
-            return e;
+            return retain_expr(e.raw());
 
         bool shared = false;
         if (is_shared(e)) {
             if (lean_object * r = m_cache.find(e.raw()))
-                return expr(r, true);
+                return retain_expr(r);
             shared = true;
         }
         return visit(e, shared);
@@ -180,7 +186,7 @@ class instantiate_level_params_fn {
             return save_result(e, update_sort(e, instantiate(sort_level(e))), shared);
         case expr_kind::BVar: case expr_kind::Lit:
         case expr_kind::MVar: case expr_kind::FVar:
-            return save_result(e, e, shared);
+            return save_result(e, retain_expr(e.raw()), shared);
         case expr_kind::MData:
             return save_result(e, update_mdata(e, apply(mdata_expr(e))), shared);
         case expr_kind::Proj:

@@ -4,7 +4,7 @@
 cat > "$TMP_DIR"/Loaded.lean <<'LEAN'
 @[extern "bytecode_test_loaded"] opaque loaded (n : @& Nat) : Nat
 LEAN
-cat > "$TMP_DIR"/loaded.c <<'C'
+cat > "$TMP_DIR"/impl.c <<'C'
 #include <lean/lean.h>
 LEAN_EXPORT lean_obj_res bytecode_test_loaded(b_lean_obj_arg n) { return lean_nat_add(n, lean_box(100)); }
 C
@@ -29,7 +29,7 @@ def f (call : Bool) (n : Nat) : IO Nat := do
 LEAN
 cd "$TMP_DIR"
 lean -R . -o Loaded.olean -c Loaded.c Loaded.lean || fail "Failed to compile the library to C"
-leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o Loaded.so Loaded.c loaded.c || fail "Failed to compile the C code of the library"
+leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o Loaded.so Loaded.c impl.c || fail "Failed to compile the C code of the library"
 out="$(LEAN_PATH=. lean --run same_function.lean a b)" || fail "The interpreted program failed"
 [ "$out" = "102" ] || fail "Unexpected output: $out"
 out="$(LEAN_PATH=. lean other_branch.lean)" || fail "The evaluation failed"

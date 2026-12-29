@@ -6,10 +6,10 @@ cat > "$TMP_DIR"/Decls.lean <<'LEAN'
 @[extern "bytecode_test_first"] opaque first (xs : Array Nat) : Nat
 def viaNative (x : UInt64) : UInt64 := truncate x 4
 LEAN
-cat > "$TMP_DIR"/decls.c <<'C'
+cat > "$TMP_DIR"/impl.c <<'C'
 #include <lean/lean.h>
 /* the C library has another function `truncate` */
-LEAN_EXPORT uint64_t truncate(uint64_t x, uint64_t bits) { return x & ((1ull << bits) - 1); }
+__attribute__((visibility("hidden"))) uint64_t truncate(uint64_t x, uint64_t bits) { return x & ((1ull << bits) - 1); }
 LEAN_EXPORT lean_obj_res bytecode_test_first(lean_obj_arg xs) {
   lean_object * r = lean_array_get_core(xs, 0);
   lean_inc(r);
@@ -37,7 +37,7 @@ import Decls
 LEAN
 cd "$TMP_DIR"
 lean -R . -c Decls.c Decls.lean || fail "Failed to compile the library to C"
-leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o Decls.so Decls.c decls.c || fail "Failed to compile the C code of the library"
+leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o Decls.so Decls.c impl.c || fail "Failed to compile the C code of the library"
 sed -i.bak 's/(xs : Array Nat)/(xs : @\& Array Nat)/' Decls.lean
 lean -R . -o Decls.olean Decls.lean || fail "Failed to compile the new declarations"
 out="$(LEAN_PATH=. lean --load-dynlib=./Decls.so main.lean)" || fail "The evaluation failed"

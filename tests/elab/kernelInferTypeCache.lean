@@ -75,6 +75,28 @@ run_meta do
     let .error (.letTypeMismatch ..) := Kernel.check env {} bad
       | throwError "accepted a proof of the wrong equality"
 
+private opaque f : Nat → Nat → Nat
+private opaque h : (Nat → Nat) → Nat → Nat
+
+/-- Heartbeats to check 100 functions `fun x => f i (f (f (… x) x) x)` with `n` nested calls. -/
+private def copiesCost (n : Nat) : MetaM Nat := do
+  let sum := Nat.iterate (mkApp2 (mkConst ``f) · (mkBVar 0)) n (mkBVar 0)
+  let mut e := mkRawNatLit 0
+  for i in [:100] do
+    let fn := mkLambda `x .default (mkConst ``Nat) (mkApp2 (mkConst ``f) (mkRawNatLit i) sum)
+    e := mkApp2 (mkConst ``h) fn e
+  let start ← IO.getNumHeartbeats
+  discard <| ofExceptKernelException (Kernel.check (← getEnv) {} e)
+  return (← IO.getNumHeartbeats) - start
+
+run_meta do
+  -- Opening each binder gives a fresh copy of the same body. Only the larger body exceeds the
+  -- comparison budget. Its copies must still share one check.
+  let small ← copiesCost 256
+  let large ← copiesCost 2048
+  unless large ≤ 16 * small do
+    throwError "checking copies used {large} heartbeats after {small}"
+
 private def constNat (_ : Nat) : Type := Nat
 
 run_meta do

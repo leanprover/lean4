@@ -26,8 +26,9 @@ class budgeted_cache {
     void grow();
     size_t probe(unsigned h) const;
 public:
-    // The returned value is borrowed until the next insertion.
-    expr const * find(expr const & key) const;
+    // The returned value is borrowed until the next insertion. If `budgeted`, a comparison that
+    // exhausts the budget counts as a miss.
+    expr const * find(expr const & key, bool budgeted) const;
     void insert(expr const & key, expr const & value);
 };
 }

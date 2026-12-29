@@ -293,10 +293,12 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     /* `declare_constructors` counts one syntactic Pi for each parameter and field. */
     expr const * r = &c_info.get_type();
     for (size_t i = 0; i < args.size() + idx; i++) {
-        lean_assert(is_pi(*r));
+        if (!is_pi(*r))
+            throw invalid_proj_exception(env(), m_lctx, e);
         r = &binding_body(*r);
     }
-    lean_assert(is_pi(*r));
+    if (!is_pi(*r))
+        throw invalid_proj_exception(env(), m_lctx, e);
     /* Universe substitution must not affect the arguments we insert. */
     expr d = instantiate_lparams(binding_domain(*r), lparams, us);
     if (!has_loose_bvars(d)) return d;

@@ -141,9 +141,9 @@ structure Symbol where
 The largest number of arguments that `ncallm` can pass to the native function of `d`. `ncallm` passes
 objects and returns an object or an integer. The C types of the call and of the function are the same
 if all parameters of `d` are objects. For integer parameters the call relies on the calling
-convention, which passes integers and objects in the same registers and stack slots; `script/ubsan-ignorelist.txt`
-exempts these calls from the type check of the sanitizer. Apple's ABI for arm64 packs
-integers narrower than 64 bits after the first 8 arguments on the stack.
+convention, which passes integers and objects in the same registers and stack slots;
+`script/ubsan-ignorelist.txt` exempts these calls from the type check of the sanitizer. Apple's ABI
+for arm64 packs integers narrower than 64 bits after the first 8 arguments on the stack.
 -/
 def maxUnboxedArgs (d : @& Decl) : Nat :=
   if d.params.any (·.ty matches .uint8 | .uint16 | .uint32) then 8 else 12

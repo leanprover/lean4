@@ -306,15 +306,6 @@ struct interpreter {
         decl_mod m_mod;
         native_symbol_cache_entry m_native;
     };
-    /* Direct-mapped cache in front of `m_symbol_cache`, keyed by the address of persistent names
-       (e.g. those in IR loaded from .oleans). They outlive the interpreter, so an address cannot
-       be reused by another name while it runs. Entries point into the node-based `m_symbol_cache`,
-       which is never erased from. */
-    struct symbol_ptr_cache_entry {
-        lean_object * m_key = nullptr;
-        symbol_cache_entry const * m_val = nullptr;
-    };
-    static constexpr size_t symbol_ptr_cache_size = 1024;
     /*
     A native loop can invoke the same interpreted closure many times. To avoid looking up its
     callees and evaluating its constants on every iteration, each thread can keep one set of idle
@@ -338,8 +329,6 @@ struct interpreter {
         name_hash_map<constant_cache_entry> m_constant_cache;
         // caches symbol lookup successes _and_ failures
         name_hash_map<symbol_cache_entry> m_symbol_cache;
-        // allocated on the first persistent lookup
-        std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
         // number of these caches in the constant tables of `ir_bytecode.h`; positive and never reused
         uint64 m_id;
         /* Keep reusable caches reachable from a global root for leak checkers. */
@@ -363,7 +352,6 @@ struct interpreter {
     std::unique_ptr<caches> m_caches;
     name_hash_map<constant_cache_entry> & m_constant_cache;
     name_hash_map<symbol_cache_entry> & m_symbol_cache;
-    std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
 
     template<class T, class F>
     static inline T with_interpreter(elab_environment const & env, options const & opts, name const & fn, F const & f) {
@@ -383,21 +371,6 @@ struct interpreter {
     /** \brief Return cached lookup result for given unmangled function name in the current binary. */
     /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
     const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
-        lean_object * k = fn.raw();
-        if (lean_is_scalar(k) || !lean_is_persistent(k))
-            return lookup_symbol_core(fn, mod);
-        if (!m_symbol_ptr_cache)
-            m_symbol_ptr_cache = std::make_unique<symbol_ptr_cache_entry[]>(symbol_ptr_cache_size);
-        symbol_ptr_cache_entry & c = m_symbol_ptr_cache[(reinterpret_cast<size_t>(k) >> 4) & (symbol_ptr_cache_size - 1)];
-        if (c.m_key == k)
-            return *c.m_val;
-        symbol_cache_entry const & e = lookup_symbol_core(fn, mod);
-        c.m_key = k;
-        c.m_val = &e;
-        return e;
-    }
-
-    const symbol_cache_entry& lookup_symbol_core(name const & fn, b_obj_arg mod) {
         auto e = m_symbol_cache.find(fn);
         if (e != m_symbol_cache.end()) {
             return e->second;
@@ -590,7 +563,7 @@ struct interpreter {
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
         m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
-        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {
+        m_symbol_cache(m_caches->m_symbol_cache) {
         // Finalizers run in reverse order: this call registers the one of the value stack before the one of
         // the caches, whose values can need the value stack when they are dropped.
         bc_stack();

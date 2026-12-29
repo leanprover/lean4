@@ -536,7 +536,8 @@ c_fn loadConst fp c := "({ extern uint64_t bc_load_const(void *); bc_load_const(
 /--
 `c_ncall m` declares `ncallm fp w f a0 a1 …`, the call of the native function `f` with `m` objects. The
 result is an integer of `w` bytes or, for `w = 8`, an object. An argument can also be an integer that
-is zero-extended to 64 bits, see `BytecodeLower.maxUnboxedArgs`. As an example, the code of `ncall2` for `w = 1` is
+is zero-extended to 64 bits, see `BytecodeLower.maxUnboxedArgs`. As an example, the code of `ncall2`
+for `w = 1` is
 
   (uint64_t)((uint8_t (*)(lean_object *, lean_object *))f)((lean_object *)a0, (lean_object *)a1)
 -/

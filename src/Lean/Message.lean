@@ -107,8 +107,11 @@ structure TraceData where
 
 /-- Structured message data. We use it for reporting errors, trace messages, etc. -/
 inductive MessageData where
-  /-- Eagerly formatted text with info annotations.
-  This constructor is inspected in various hacks. -/
+  /-- Eagerly formatted text.
+  Clients should render this monochromatically. -/
+  | ofFormat          : Format → MessageData
+  /-- Eagerly formatted Lean code with info annotations.
+  Clients may render this with syntax highlighting. -/
   | ofFormatWithInfos : FormatWithInfos → MessageData
   | ofGoal            : MVarId → MessageData
   /-- A widget instance.
@@ -156,9 +159,6 @@ inductive MessageData where
   deriving Inhabited, TypeName
 
 namespace MessageData
-
-/-- Eagerly formatted text. -/
-def ofFormat (fmt : Format) : MessageData := .ofFormatWithInfos ⟨fmt, .empty⟩
 
 /--
 Lazy message data production, with access to the context as given by
@@ -245,9 +245,10 @@ def ofSyntax (stx : Syntax) : MessageData :=
   let stx := stx.copyHeadTailInfoFrom .missing
   .ofLazy
     (fun ctx? => do
-      let msg ← ofFormat <$> match ctx? with
+      let fmt ← match ctx? with
         | .none => pure stx.formatStx
         | .some ctx => ppTerm ctx ⟨stx⟩ -- HACK: might not be a term
+      let msg := ofFormatWithInfos ⟨fmt, .empty⟩
       return Dynamic.mk msg)
     (fun _ => false)
 
@@ -263,9 +264,10 @@ def ofExpr (e : Expr) : MessageData :=
 def ofLevel (l : Level) : MessageData :=
   .ofLazy
     (fun ctx? => do
-      let msg ← ofFormat <$> match ctx? with
+      let fmt ← match ctx? with
         | .none => pure (l.format true (fun _ => none))
         | .some ctx => ppLevel ctx l
+      let msg := ofFormatWithInfos ⟨fmt, .empty⟩
       return Dynamic.mk msg)
     (fun _ => false)
 
@@ -372,6 +374,7 @@ register_builtin_option maxTraceChildren : Nat := {
 }
 
 partial def formatAux : NamingContext → Option MessageDataContext → MessageData → BaseIO Format
+  | _,    _,         ofFormat fmt             => return fmt
   | _,    _,         ofFormatWithInfos fmt    => return fmt.1
   | _,    none,      ofGoal mvarId            => return formatRawGoal mvarId
   | nCtx, some ctx,  ofGoal mvarId            => ppGoal (mkPPContext nCtx ctx) mvarId

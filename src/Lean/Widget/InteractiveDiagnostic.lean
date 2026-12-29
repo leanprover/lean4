@@ -137,7 +137,8 @@ where
   }
 
   go (nCtx : NamingContext) : Option MessageDataContext → MessageData → MsgFmtM Format
-  | none,     ofFormatWithInfos ⟨fmt, _⟩ => withIgnoreTags fmt
+  | _,        ofFormat fmt                   => withIgnoreTags fmt
+  | none,     ofFormatWithInfos ⟨fmt, _⟩     => withIgnoreTags fmt
   | some ctx, ofFormatWithInfos ⟨fmt, infos⟩ => do
     let t ← pushEmbed <| EmbedFmt.code (mkContextInfo nCtx ctx) infos
     return Format.tag t fmt

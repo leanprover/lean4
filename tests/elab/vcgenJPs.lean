@@ -495,7 +495,7 @@ example (b : Bool) :
     ⦃ fun _ s => s = 4 ⦄ := by
   vcgen +jp [storeAt] with finish
 
--- The type `Cont` hides that `__vcgen_jp` is a function, so `vcgen` unfolds it at each jump.
+-- `Cont` is not syntactically a function type, so `__vcgen_jp` is an ordinary `have`.
 def Cont := Nat → StateM Nat Unit
 
 example (b : Bool) :

@@ -20,6 +20,10 @@ Author: Sebastian Ullrich
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <sched.h>
+#if defined(__linux__)
+#include <linux/perf_event.h>
+#include <sys/syscall.h>
+#endif
 #include <dirent.h>
 #include <signal.h>
 #include <mutex>
@@ -126,11 +130,53 @@ static void bind_worker_to_numa_node(std::string const & sock) {
 static void bind_worker_to_numa_node(std::string const &) {}
 #endif
 
+#if defined(__linux__)
+/* Counters of user instructions, one per thread that existed when the worker started; each also
+   counts the threads its thread creates later. A worker serves one request at a time, so the
+   difference between the end and the start of a request is the cost of that request. */
+static std::vector<int> g_instruction_fds;
+
+static void open_instruction_counters() {
+    struct perf_event_attr attr;
+    memset(&attr, 0, sizeof(attr));
+    attr.size = sizeof(attr);
+    attr.type = PERF_TYPE_HARDWARE;
+    attr.config = PERF_COUNT_HW_INSTRUCTIONS;
+    attr.exclude_kernel = 1;
+    attr.exclude_hv = 1;
+    attr.inherit = 1;
+    if (DIR * d = opendir("/proc/self/task")) {
+        while (struct dirent * e = readdir(d)) {
+            int tid = atoi(e->d_name);
+            if (tid <= 0) continue;
+            int fd = static_cast<int>(syscall(SYS_perf_event_open, &attr, tid, -1, -1, PERF_FLAG_FD_CLOEXEC));
+            if (fd >= 0) g_instruction_fds.push_back(fd);
+        }
+        closedir(d);
+    }
+}
+
+static uint64_t read_instructions() {
+    uint64_t total = 0;
+    for (int fd : g_instruction_fds) {
+        uint64_t v = 0;
+        if (read(fd, &v, sizeof(v)) == sizeof(v)) total += v;
+    }
+    return total;
+}
+#else
+static void open_instruction_counters() {}
+static uint64_t read_instructions() { return 0; }
+#endif
+
+static uint64_t g_request_start_instructions = 0;
+
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     bind_worker_to_numa_node(sock);
+    open_instruction_counters();
     // a client that went away must not end the worker
     signal(SIGPIPE, SIG_IGN);
     // held for the lifetime of the process: clients use it to notice that the worker died
@@ -211,6 +257,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
         }
         if (!ok || strs.empty())
             return io_result_mk_error("build worker: malformed request");
+        g_request_start_instructions = read_instructions();
         // the first string is the response pipe; the client has it open unless it went away
         int fd = open(strs[0].c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) continue;
@@ -249,6 +296,9 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t fd, uint32_t stat
     bool ok = write_u32(f, status) && write_u32(f, code)
         && write_str(f, reinterpret_cast<char const *>(lean_sarray_cptr(out)), lean_sarray_size(out))
         && write_str(f, reinterpret_cast<char const *>(lean_sarray_cptr(err)), lean_sarray_size(err));
+    // the user instructions of the request, or 0 if the system does not allow counting them
+    uint64_t instructions = read_instructions() - g_request_start_instructions;
+    ok = ok && write_all(f, &instructions, sizeof(instructions));
     close(f);
     (void)ok; // the client has gone away
     return lean_io_result_mk_ok(lean_box(0));

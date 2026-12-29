@@ -515,7 +515,9 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
         unlink(resp.c_str());
         return build_session_failure(sock, "cannot send the request to the worker", rc);
     }
-    ok = get_u32(status) && get_u32(code) && get_str(out) && get_str(err);
+    uint64_t instructions = 0;
+    ok = get_u32(status) && get_u32(code) && get_str(out) && get_str(err)
+        && read_all_from_worker(resp_fd, &instructions, sizeof(instructions), sock);
     close(resp_fd);
     unlink(resp.c_str());
     if (!ok) return build_session_failure(sock, "the worker died during the request", rc);
@@ -523,6 +525,14 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
     if (status != 0) return false;
     write_all(1, out.data(), out.size());
     write_all(2, err.data(), err.size());
+    /* `LEAN_BUILD_REQUEST_STATS=<file>`: write what the request cost in the worker to the file,
+       for tools that measure the `lean` process of each module, which is only a client here. */
+    if (char const * stats = getenv("LEAN_BUILD_REQUEST_STATS")) {
+        if (FILE * f = fopen(stats, "w")) {
+            fprintf(f, "{\"instructions\": %llu}\n", static_cast<unsigned long long>(instructions));
+            fclose(f);
+        }
+    }
     rc = static_cast<int>(code);
     return true;
 }

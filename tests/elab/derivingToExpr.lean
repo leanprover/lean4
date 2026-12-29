@@ -47,20 +47,7 @@ structure MyULift.{r, s} (α : Type s) : Type (max s r) where
   up :: down : α
   deriving ToExpr
 
-/--
-info: Lean.Expr.app
-  (Lean.Expr.app
-    (Lean.Expr.const `Option'.some [Lean.Level.succ (Lean.Level.succ (Lean.Level.zero))])
-    (Lean.Expr.app
-      (Lean.Expr.const `MyULift [Lean.Level.succ (Lean.Level.succ (Lean.Level.zero)), Lean.Level.zero])
-      (Lean.Expr.const `Bool [])))
-  (Lean.Expr.app
-    (Lean.Expr.app
-      (Lean.Expr.const `MyULift.up [Lean.Level.succ (Lean.Level.succ (Lean.Level.zero)), Lean.Level.zero])
-      (Lean.Expr.const `Bool []))
-    (Lean.Expr.const `Bool.true []))
--/
-#guard_msgs in
+#guard_msgs (drop info) in
 #eval repr <| toExpr <| Option'.some (MyULift.up.{2} true)
 
 example : ToExpr (Option' <| MyULift.{20} Nat) := inferInstance

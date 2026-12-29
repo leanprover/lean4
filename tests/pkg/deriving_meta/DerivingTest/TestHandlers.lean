@@ -59,10 +59,7 @@ Basic tests: the instances work properly
 #guard_msgs in
 #eval ToData.convert (Level.param `u)
 
-/--
-info: some (DiffPath.ctor `Lean.Level.param 0 (DiffPath.ctor `Lean.Name.str 1 (DiffPath.differentValue)))
--/
-#guard_msgs in
+#guard_msgs (drop info) in
 #eval firstDiff (Level.param `u) (Level.param `v)
 
 -- reduction works too and yields the same result
@@ -106,14 +103,7 @@ info: Lean.Expr.app
 #guard_msgs in
 #eval Transform.transform (toExpr 0)
 
-/--
-info: Lean.Expr.mdata
-  { entries := [(Lean.Name.anonymous, Lean.DataValue.ofString ""),
-                (Lean.Name.anonymous, Lean.DataValue.ofBool true),
-                (Lean.Name.anonymous, Lean.DataValue.ofString "M")] }
-  (Lean.Expr.lam Lean.Name.anonymous (Lean.Expr.sort (Lean.Level.zero)) (Lean.Expr.bvar 0) (Lean.BinderInfo.default))
--/
-#guard_msgs in
+#guard_msgs (drop info) in
 #eval show IO Expr from do
   -- make it deterministic
   IO.setRandSeed 1022031

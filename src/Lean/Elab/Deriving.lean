@@ -13,7 +13,6 @@ public import Lean.Elab.Deriving.Nonempty
 public import Lean.Elab.Deriving.TypeName
 public import Lean.Elab.Deriving.BEq
 public import Lean.Elab.Deriving.DecEq
-public import Lean.Elab.Deriving.Repr
 public import Lean.Elab.Deriving.FromToJson
 public import Lean.Elab.Deriving.SizeOf
 public import Lean.Elab.Deriving.Ord

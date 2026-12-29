@@ -21,6 +21,13 @@ info: { name := "Joe",
 #guard_msgs in
 #eval { name := "Joe", val := (List.range' 1 40).reverse, flag := true, inv := by decide : Foo }
 
+structure EmptyStruct where
+deriving Repr
+
+/-- info: {} -/
+#guard_msgs in
+#eval { : EmptyStruct }
+
 inductive Tree (α : Type) where
   | node : List (Tree α) → Bool → Tree α
   | leaf : α → Tree α
@@ -68,7 +75,7 @@ end
 info: Foo.Tree.node
   (Foo.TreeList.cons
     (Foo.Tree.leaf 30)
-    (Foo.TreeList.cons (Foo.Tree.leaf 20) (Foo.TreeList.cons (Foo.Tree.leaf 10) (Foo.TreeList.nil))))
+    (Foo.TreeList.cons (Foo.Tree.leaf 20) (Foo.TreeList.cons (Foo.Tree.leaf 10) Foo.TreeList.nil)))
 -/
 #guard_msgs in
 #eval Tree.node (TreeList.cons (Tree.leaf 30) (TreeList.cons (Tree.leaf 20) (TreeList.cons (Tree.leaf 10) TreeList.nil)))
@@ -122,7 +129,7 @@ structure PrivField where
   private a : Nat
 deriving Repr
 
-/-- info: fun a => instReprPrivField.repr a 0 -/
+/-- info: fun a => instReprPrivField.reprPrec a 0 -/
 #guard_msgs in
 #with_exporting
 #reduce fun (a : PrivField) => repr a
@@ -135,7 +142,7 @@ public structure PrivField2 where
   private a : Nat
 deriving Repr
 
-/-- info: fun a => instReprPrivField2.repr a 0 -/
+/-- info: fun a => instReprPrivField2.reprPrec a 0 -/
 #guard_msgs in
 #with_exporting
 #reduce fun (a : PrivField2) => repr a
@@ -147,7 +154,7 @@ deriving Repr
 
 /--
 info: @[instance_reducible, expose] def instReprPublic : Repr Public :=
-{ reprPrec := instReprPublic.repr }
+{ reprPrec := instReprPublic.reprPrec }
 -/
 #guard_msgs in
 #with_exporting

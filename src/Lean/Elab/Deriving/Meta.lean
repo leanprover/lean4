@@ -9,3 +9,4 @@ prelude
 public import Lean.Elab.Deriving.Meta.Util
 public import Lean.Elab.Deriving.Meta.Hashable
 public import Lean.Elab.Deriving.Meta.ToExpr
+public import Lean.Elab.Deriving.Meta.Repr

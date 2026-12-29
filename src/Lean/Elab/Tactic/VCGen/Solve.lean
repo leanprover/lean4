@@ -468,20 +468,21 @@ def wpReduceHead? (goal : MVarId) (info : WPApp) : VCGenM (Option MVarId) := do
   let some prog ← reduceHead? info.prog | return none
   return some (← replaceProgDefEq goal info prog)
 
-/-- Strategy 11a: introduce or zeta-substitute a `let` from the program head. Under `+jp`, an
-introduced join point is registered, which adds the goal for its RHS. -/
+/-- Strategy 11a: introduce or zeta-substitute a `let` from the program head. Under `+jp`, a join
+point is introduced and registered, which adds the goal for its RHS. -/
 def wpLet? (scope : Scope) (goal : MVarId) (info : WPApp) :
     VCGenM (Option (Scope × List MVarId)) := do
   let .letE name type val body nondep := info.prog.getAppFn | return none
   let appArgs := info.prog.getAppRevArgs
   let val ← reduceHead val
-  if isDuplicable val then
+  let isJoinPoint := (← read).useJP && appArgs.isEmpty && isJoinPointName name
+  if !isJoinPoint && isDuplicable val then
     trace[Elab.Tactic.Do.vcgen] "let-zeta-dup: {name}"
     let body' ← Sym.instantiateRevBetaS body #[val]
     return some (scope, [← replaceProgDefEq goal info (← mkAppRevS body' appArgs)])
   let wp ← mkAppNS info.head <| info.args.set! 7 (← mkAppRevS body appArgs)
   let (jp, goal) ← introLet goal name type val (← mkAppNS wp info.excessArgs) nondep
-  if appArgs.isEmpty then
+  if isJoinPoint then
     if let some r ← registerJoinPoint scope goal jp val info then
       return some r
   return some (scope, [goal])

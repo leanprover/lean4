@@ -457,3 +457,100 @@ example (b : Bool) (n : Nat) : ⦃ fun s => s = n ⦄ pickPeek b ⦃ fun r _ => 
   vcgen +jp [pickPeek]
   trace_state
   all_goals sorry
+
+/-! The value of a join point can be any function term. `vcgen` eta-reduces `fun x => store x`, the
+join point of `store_const`, to the constant `store`. -/
+
+def store (x : Nat) : StateM Nat Unit := do
+  set x
+  set (x + 1)
+
+def storeAt (v x : Nat) : StateM Nat Unit := do
+  set (v + x)
+  set (v + x + 1)
+
+def store_const (v : Nat) : StateM Nat Unit := do
+  let s ← get
+  let x ← if 0 < s then pure (s + v) else pure v
+  store x
+
+example : ⦃ fun _ => True ⦄ store_const v ⦃ fun _ s => v < s ⦄ := by
+  vcgen +jp [store_const, store]
+  case vc1 => grind
+  done
+
+def store_partial_app (v : Nat) : StateM Nat Unit := do
+  let s ← get
+  let x ← if 0 < s then pure (s + v) else pure v
+  storeAt v x
+
+example : ⦃ fun _ => True ⦄ store_partial_app v ⦃ fun _ s => v + v < s ⦄ := by
+  vcgen +jp [store_partial_app, storeAt]
+  case vc1 => grind
+  done
+
+-- The continuation is a local variable.
+def store_fvar (k : Nat → StateM Nat Unit) (v : Nat) : StateM Nat Unit := do
+  let s ← get
+  let x ← if 0 < s then pure (s + v) else pure v
+  k x
+
+example (k : Nat → StateM Nat Unit)
+    (hk : ∀ x, ⦃ fun _ => True ⦄ k x ⦃ fun _ s => x < s ⦄) :
+    ⦃ fun _ => True ⦄ store_fvar k v ⦃ fun _ s => v ≤ s ⦄ := by
+  vcgen +jp [store_fvar, hk]
+  case vc1 => grind
+  done
+
+-- Three splits in a row, each with a partial application as its continuation.
+def chain₁ (v x : Nat) : StateM Nat Unit := do
+  let y ← if x < 10 then pure (x + v) else pure v
+  storeAt v y
+
+def chain₂ (v x : Nat) : StateM Nat Unit := do
+  let y ← if x < 20 then pure (x + v) else pure v
+  chain₁ v y
+
+def chain₃ (v x : Nat) : StateM Nat Unit := do
+  let y ← if x < 30 then pure (x + v) else pure v
+  chain₂ v y
+
+example : ⦃ fun _ => True ⦄ chain₃ v x ⦃ fun _ s => v + v < s ⦄ := by
+  vcgen +jp [chain₃, chain₂, chain₁, storeAt]
+  case vc1 => grind
+  done
+
+-- A join point whose value is another join point.
+example (b c : Bool) :
+    ⦃ fun _ => True ⦄
+    (have __vcgen_jp1 := store
+     have __vcgen_jp2 := __vcgen_jp1
+     if b then (if c then __vcgen_jp1 1 else __vcgen_jp2 2) else __vcgen_jp2 3 : StateM Nat Unit)
+    ⦃ fun _ s => s < 5 ⦄ := by
+  vcgen +jp [store]
+  case vc1 => grind
+  done
+
+-- A join point without parameters.
+example (b : Bool) (Q : Nat → Prop) (hQ : Q 4) :
+    ⦃ fun _ => True ⦄
+    (have __vcgen_jp := store 3
+     if b then (do set 1; __vcgen_jp) else (do set 2; __vcgen_jp) : StateM Nat Unit)
+    ⦃ fun _ s => Q s ⦄ := by
+  vcgen +jp [store]
+  case vc1 => exact hQ
+  done
+
+-- The type `Cont` hides that `__vcgen_jp` is a function, so `vcgen` unfolds it at each jump.
+def Cont := Nat → StateM Nat Unit
+
+example (b : Bool) (Q : Nat → Prop) (h₂ : Q 2) (h₃ : Q 3) :
+    ⦃ fun _ => True ⦄
+    (have __vcgen_jp : Cont := fun x => store x
+     if b then (show Nat → StateM Nat Unit from __vcgen_jp) 1
+     else (show Nat → StateM Nat Unit from __vcgen_jp) 2 : StateM Nat Unit)
+    ⦃ fun _ s => Q s ⦄ := by
+  vcgen +jp [store]
+  case vc1 => exact h₂
+  case vc2 => exact h₃
+  done

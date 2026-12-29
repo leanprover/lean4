@@ -160,7 +160,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     flet<u64> opts(s[4], reinterpret_cast<u64>(i.m_opts.raw())), id(s[5], i.m_caches->m_id);
     u64 * frame = reinterpret_cast<u64 *>(s[0]);
     if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - s)) bc_stack_overflow();
-    memmove(frame, args, n * sizeof(u64)); // `lean_bc_eval_const` passes `args = frame`
+    for (size_t j = 0; j < n; j++) frame[j] = args[j]; // `lean_bc_eval_const` passes `args = frame`
     return lean_bc_enter(frame, f);
 }
 /* see `Lean.Compiler.Bytecode.Lower` */

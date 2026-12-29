@@ -1085,7 +1085,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG 2899d8c104009e09bc8eca475e1e6467fdf9aa24
+    GIT_TAG 80cb2127a8f3c8682cf2e6df4715a0b0052b3506
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON

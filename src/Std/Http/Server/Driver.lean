@@ -357,7 +357,10 @@ private def endPass (s : State) (cmds : Array Command) : State × Array Command 
     match s.pendingHead with
     | some head => ({ s with pendingHead := none, handlerRunning := true }, cmds.push (.startHandler head))
     | none => (s, cmds)
-  let polls := s.inputWanted.isSome || s.handlerRunning || s.responseBody || s.machine.canPullBody
+  -- A halted machine closes the connection, without waiting for a handler or a response body that can
+  -- no longer change what was answered (RFC 9112 §9.6).
+  let polls := !s.machine.halted &&
+    (s.inputWanted.isSome || s.handlerRunning || s.responseBody || s.machine.canPullBody)
   ({ s with stage := if polls then .polling else .running }, cmds)
 
 /--

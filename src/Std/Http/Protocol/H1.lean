@@ -454,7 +454,7 @@ timeout or a transport failure): no more output, and no more input.
 Writes no body bytes for the current outgoing message; its head is still written. With
 `forceZero`, the head advertises an empty body.
 -/
-@[inline] def suppressOutgoingBody (machine : Machine dir) (forceZero : Bool := false) :
+@[inline] private def suppressOutgoingBody (machine : Machine dir) (forceZero : Bool := false) :
     Machine dir :=
   machine.modifyWriter fun w =>
     { w with
@@ -500,15 +500,18 @@ private def adoptFraming (machine : Machine dir) (fields : Bool) (size : Option 
 
 /--
 `send` for a server. A 1xx head is written at once without framing fields, or dropped for an
-HTTP/1.0 request (RFC 9110 §15.2), and the writer keeps waiting for the final head. A final head
-without content (to `HEAD`, a 1xx/204/205/304, or a 2xx to `CONNECT`) omits the body; a 2xx to
-`CONNECT` also closes the connection, since this server does not tunnel.
+HTTP/1.0 request (RFC 9110 §15.2), and the writer keeps waiting for the final head. A 101 without
+`Upgrade`, or a status above 599, is refused (RFC 9110 §15.2.2, §15). A final head without content (to
+`HEAD`, a 1xx/204/205/304, or a 2xx to `CONNECT`) omits the body; a 2xx to `CONNECT` also closes the
+connection, since this server does not tunnel.
 -/
 private def sendResponseHead (machine : Machine .receiving) (head : Response.Head) :
     Machine .receiving :=
   let request := machine.request
   if head.status.isInformational then
     if request.version != .v11 then machine
+    else if head.status == .switchingProtocols && !head.headers.contains (.mk "upgrade") then
+      machine.rejectOutgoing (.other "a 101 response has no Upgrade field")
     else
       -- Like a final head, an interim head says HTTP/1.1 (RFC 9110 §6.2), and a `close` in it ends
       -- the connection after this exchange (RFC 9112 §9.6).
@@ -517,6 +520,8 @@ private def sendResponseHead (machine : Machine .receiving) (head : Response.Hea
         headers := head.headers.erase .contentLength |>.erase .transferEncoding }
       (machine.lowerKeepAlive (Message.Head.shouldKeepAlive (dir := .sending) head)).emit
         (ByteArray.empty ++ head)
+  else if head.status.toCode > 599 then
+    machine.rejectOutgoing (.other s!"the status {head.status.toCode} is outside 100..599")
   else
     let fields := hasFramingHeaders (dir := .sending) head
     let tunnel := startsTunnel request.method head.status
@@ -569,12 +574,12 @@ Sends the head of the outgoing message. Does nothing unless `isWaitingMessage`.
 A server writes a 1xx head at once (dropped for HTTP/1.0) and keeps waiting for the final one;
 `canContinue`, not `send`, resolves `Expect: 100-continue`. A `Content-Length` in the head gives the
 length of a body set as `chunked`. A head whose framing fields otherwise contradict `setKnownSize`, or
-describe no length, or that HTTP/1.0 cannot frame, is not written: a server answers `500 Internal
-Server Error`, a client ends the exchange; both report an `.other` error and halt. A client does the
-same with a request head that `requestHeadError?` refuses, and writes no content for `CONNECT`
-(RFC 9110 §9.3.6). A response without content (to `HEAD`, 1xx/204/205/304, a 2xx to `CONNECT`)
-cannot contradict it; a HEAD response advertises its head's `Content-Length`, and a 2xx to `CONNECT`
-closes the connection after its head.
+describe no length, or that HTTP/1.0 cannot frame, is not written, nor is one with a status above 599
+or a 101 without `Upgrade`: a server answers `500 Internal Server Error`, a client ends the exchange;
+both report an `.other` error and halt. A client does the same with a request head that
+`requestHeadError?` refuses, and writes no content for `CONNECT` (RFC 9110 §9.3.6). A response without
+content (to `HEAD`, 1xx/204/205/304, a 2xx to `CONNECT`) cannot contradict it; a HEAD response advertises
+its head's `Content-Length`, and a 2xx to `CONNECT` closes the connection after its head.
 -/
 @[inline] def send (machine : Machine dir) (message : Message.Head dir.swap) : Machine dir :=
   if !machine.isWaitingMessage then
@@ -611,7 +616,8 @@ def sendResponse (machine : Machine .receiving) (head : Response.Head) (size : O
 
 /--
 Sends a response the machine writes itself, with `errorContent` as `text/plain` content (RFC 9110
-§15.5, §15.6); to `HEAD` without the content. Does nothing once a response is under way.
+§15.5, §15.6); to `HEAD` without the content. Body data given before is dropped: it was meant for
+another response. Does nothing once a response is under way.
 -/
 private def sendError (machine : Machine .receiving) (status : Status) (headers : Headers := .empty) :
     Machine .receiving :=
@@ -620,9 +626,9 @@ private def sendError (machine : Machine .receiving) (status : Status) (headers 
   else
     let content := errorContent status
     machine
-    |>.setKnownSize (.fixed content.size)
+    |>.modifyWriter ({ · with userData := #[], userDataBytes := 0 })
     |>.sendData #[{ data := content }]
-    |>.send (errorHead status headers)
+    |>.sendResponse (errorHead status headers) (some (.fixed content.size))
     |>.userClosedBody
 
 /--
@@ -652,7 +658,9 @@ the server sends an interim response or the caller stops waiting for one.
 
 /--
 Resolves an `Expect: 100-continue` decision. With `100 Continue` the interim response is written
-and the body is read. Any other status is sent as the response (typically 417), with a short
+and the body is read. Once the final response was given or the writer closed, `100 Continue` does
+nothing: an interim response comes before the final one (RFC 9110 §15.2), so the body stays unread and
+the connection ends. Any other status is sent as the response (typically 417), with a short
 `text/plain` explanation unless a final response was already sent; keep-alive ends and the reader
 closes, so the body is never read.
 -/
@@ -660,6 +668,7 @@ def canContinue (machine : Machine dir) (status : Status) : Machine dir :=
   match dir, machine.reader.state with
   | .receiving, .continue body =>
     if status == .continue then
+      if !machine.isWaitingMessage then machine else
       { machine.emit (ByteArray.empty ++ ({ status := .continue } : Response.Head)) with
         reader.state := .readBody body }
     else
@@ -831,13 +840,17 @@ def peerWillNotReadBody (machine : Machine dir) : Bool :=
 Abandons the body being written, once the peer's answer makes sending it unnecessary: the data not
 written yet is dropped and the message completed. When the head announced framing the abandoned body
 does not fulfil (bytes still owed under `Content-Length`, or a chunked body without its last chunk),
-keep-alive ends: the peer would read the next message as the rest of this body (RFC 9112 §6.3).
+keep-alive ends: the peer would read the next message as the rest of this body (RFC 9112 §6.3). It
+also ends when a server's response is dropped with its body, since the next response would be read in its
+place (RFC 9112 §9.3.2). Does nothing before the head is given.
 -/
 def abandonOutgoingBody (machine : Machine dir) : Machine dir :=
+  if !machine.writer.sentMessage then machine else
   let truncated :=
     match machine.writer.state with
     | .writingBody (.fixed n) => n > 0
     | .writingBody _ => true
+    | .waitingForFlush => machine.isServer
     | _ => false
   let machine := machine.modifyWriter fun w =>
     { w with userData := .empty, userDataBytes := 0, userClosedBody := true }

@@ -162,6 +162,25 @@ def bodyEnds (cmds : Array Driver.Command) : Array String :=
       bodyEnds cmds == #["the connection closed before the request body was complete"] &&
       cmds.any (· matches .close true)
 
+-- A malformed chunk while the handler runs is answered with a 400 that closes the connection, which
+-- does not wait for the handler (RFC 9112 §9.6).
+#guard
+  let head := "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n".toUTF8
+  let (s, cmds) := drive fresh [.received (some head), .bodyInterest true, .received (some "zz\r\n".toUTF8),
+    .bodyInterest true]
+  let out := written cmds
+  s.isClosed && out.startsWith "HTTP/1.1 400 Bad Request\r\n" &&
+    (out.splitOn "Connection: close\r\n").length == 2 && (reports cmds).size == 1 &&
+    cmds.any (· matches .releaseHandler) && (cmds.filter (· matches .close _)).size == 1
+
+-- A response body longer than its `Content-Length` closes the connection, which does not wait for the
+-- rest of that body.
+#guard
+  let (s, cmds) := drive fresh [.received (some getRequest),
+    .responded okHead (some (.fixed 2)) (.ok none), .pulled (some (Chunk.ofByteArray "toolong".toUTF8))]
+  s.isClosed && (cmds.filter (· matches .closeResponse)).size == 1 &&
+    (cmds.filter (· matches .close _)).size == 1
+
 /-! ## A failed response body -/
 
 -- A response body that fails before the response head is written is answered with a 500 instead,

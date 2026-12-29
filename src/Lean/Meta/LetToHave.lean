@@ -81,31 +81,51 @@ private structure Context where
   cleanSuffix : Nat := 0
 
 /--
-The scratch free variable of a binder at or inside the innermost binder that a term `e` with loose
-bound variables references, together with `e`. The free variable determines all binders that `e`
-can reference, so the key determines the free-variable form of `e`. In
-`fun a => (fun b => T) (fun c => T)`, where `T` references only `a`, both occurrences of `T` have
-the key `(a, T)`.
+The key under which the result and the type of a term `e` are cached: `e` together with the scratch
+free variable of a binder at or inside every binder that `e` can reach, or `none` if `e` reaches no
+binder. The free variable determines all binders that `e` can reach, so equal keys imply equal
+free-variable forms. In `fun a => (fun b => T) (fun c => T)`, where `T` references only `a`, both
+occurrences of `T` have the key `(some a, T)`.
 -/
-private abbrev Key := FVarId × ExprStructEq
+private abbrev Key := Option FVarId × ExprStructEq
+
+/--
+An approximation of the loose bound variable indices of a term: the indices below `63`, exactly, as
+the bit mask `low`, and a lower bound `high` of the indices from `63` on, which is `none` if there
+are none. `minIndex` is at most the smallest index.
+-/
+private structure LooseBVars where
+  low : UInt64 := 0
+  high : Option Nat := none
+
+/-- The indices of `f a`, from the indices of `f` and `a`. -/
+private def LooseBVars.union (a b : LooseBVars) : LooseBVars :=
+  { low := a.low ||| b.low, high := match a.high, b.high with
+      | some i, some j => some (min i j) | i, none => i | none, j => j }
+
+/-- The indices of `fun _ => b`, from the indices of `b`. -/
+private def LooseBVars.shiftOut (a : LooseBVars) : LooseBVars :=
+  { low := a.low >>> 1, high := a.high.map (· - 1) }
+
+/-- A lower bound of the smallest index. -/
+private def LooseBVars.minIndex (a : LooseBVars) : Nat :=
+  let lowest := if a.low == 0 then none else some (a.low &&& (0 - a.low)).toNat.log2
+  match lowest, a.high with
+  | some i, some j => min i j | some i, none => i | none, some j => j | none, none => 0
 
 private structure State where
   /-- The scratch free variables of the enclosing binders: bvar `i` is `xs[xs.size - i - 1]`. -/
   xs : Array Expr := #[]
-  /-- Results of `visit` for terms with loose bound variables. -/
+  /-- Results of `visit`. -/
   visited : Std.HashMap Key Expr := {}
-  /-- Types, in free-variable form, of terms with loose bound variables. -/
+  /-- Types, in free-variable form. -/
   types : Std.HashMap Key Expr := {}
   /-- Results of `substEnv`. -/
   subst : Std.HashMap Key Expr := {}
-  /-- Results of `visit` for closed terms. -/
-  visitedClosed : Std.HashMap ExprStructEq Expr := {}
-  /-- Types of closed terms. -/
-  typesClosed : Std.HashMap ExprStructEq Expr := {}
   /-- Results of `hasDepLetM`. -/
   hasDepLetCache : Std.HashMap Sym.ExprPtr Bool := {}
   /-- Results of `looseBVars`. -/
-  looseBVarsCache : Std.HashMap Sym.ExprPtr UInt64 := {}
+  looseBVarsCache : Std.HashMap Sym.ExprPtr LooseBVars := {}
   /-- The scratch free variables of the dependent `let`s in scope, innermost last. -/
   candidates : Array FVarId := #[]
   /-- The candidates below this index are all unfolded. -/
@@ -120,22 +140,20 @@ private def bvarFVar (i : Nat) : M Expr := do
   let xs := (← get).xs
   return xs[xs.size - i - 1]!
 
-/--
-The loose bound variable indices of `e` below `64`, as a bit mask. The bits below `63` are exact.
--/
-private partial def looseBVars (e : Expr) : M UInt64 := do
+/-- The loose bound variable indices of a term `e`, as `LooseBVars`, cached for every subterm. -/
+private partial def looseBVars (e : Expr) : M LooseBVars := do
   if !e.hasLooseBVars then
-    return 0
+    return {}
   match e with
-  | .bvar i => return if i < 64 then 1 <<< i.toUInt64 else 0
-  | .app f a => cached do return (← looseBVars f) ||| (← looseBVars a)
-  | .lam _ t b _ | .forallE _ t b _ => cached do return (← looseBVars t) ||| ((← looseBVars b) >>> 1)
+  | .bvar i => return if i < 63 then { low := 1 <<< i.toUInt64 } else { high := some i }
+  | .app f a => cached do return (← looseBVars f).union (← looseBVars a)
+  | .lam _ t b _ | .forallE _ t b _ => cached do return (← looseBVars t).union (← looseBVars b).shiftOut
   | .letE _ t v b _ =>
-    cached do return (← looseBVars t) ||| (← looseBVars v) ||| ((← looseBVars b) >>> 1)
+    cached do return ((← looseBVars t).union (← looseBVars v)).union (← looseBVars b).shiftOut
   | .mdata _ b | .proj _ _ b => cached do looseBVars b
-  | _ => return 0
+  | _ => return {}
 where
-  cached (x : M UInt64) : M UInt64 := do
+  cached (x : M LooseBVars) : M LooseBVars := do
     if let some r := (← get).looseBVarsCache[({ expr := e } : Sym.ExprPtr)]? then
       return r
     let r ← x
@@ -143,14 +161,16 @@ where
     return r
 
 /--
-The cache key of `e`, which has loose bound variables. Its free variable is the one of the innermost
-binder that `e` references, or of the binder `#62` if `e` references none below `#63`.
+The key of `e`. A term with metavariables can reach every binder in scope, through delayed
+assignments and beta-reduction, so its key uses the innermost binder.
 -/
 private def key (e : Expr) : M Key := do
-  let i ← if e.looseBVarRange == 1 then pure 0 else do
-    let mask := (← looseBVars e) &&& 0x7FFFFFFFFFFFFFFF
-    pure (if mask == 0 then 62 else (mask &&& (0 - mask)).toNat.log2)
-  return ((← bvarFVar i).fvarId!, e)
+  if e.hasExprMVar then
+    return ((← get).xs.back?.map (·.fvarId!), e)
+  if !e.hasLooseBVars then
+    return (none, e)
+  let i ← if e.looseBVarRange == 1 then pure 0 else pure (← looseBVars e).minIndex
+  return (some (← bvarFVar i).fvarId!, e)
 
 /-- `hasDepLet` with a cache for every subterm. -/
 private partial def hasDepLetM (e : Expr) : M Bool := do
@@ -240,15 +260,14 @@ private def cacheType (e type : Expr) : M Unit := do
 private def cachedType? (e : Expr) : M (Option Expr) := do
   match e with
   | .bvar idx => return ((← getLCtx).getFVar! (← bvarFVar idx)).type
-  | _ =>
-    if e.hasLooseBVars then
-      return (← get).types[← key e]?
-    else
-      return (← get).typesClosed[(e : ExprStructEq)]?
+  | _ => return (← get).types[← key e]?
 
-/-- Returns `true` if checking `e` cannot unfold a dependent `let` in scope. -/
+/--
+Returns `true` if checking `e` cannot unfold a dependent `let` in scope. A term with metavariables
+can reach every binder in scope.
+-/
 @[inline] private def isClean (e : Expr) (ctx : Context) : Bool :=
-  e.looseBVarRange ≤ ctx.cleanSuffix
+  !e.hasExprMVar && e.looseBVarRange ≤ ctx.cleanSuffix
 
 /--
 Given an expression `e` whose definition may be used in an unknown manner (for example, through a
@@ -304,29 +323,22 @@ private partial def visit (e : Expr) : M Expr := do
     else if e.hasExprMVar then
       if let .mvar mvarId := e.getAppFn then
         checkMVar mvarId (← e.getAppArgs.mapM substEnv)
-    if !e.hasLooseBVars then
-      visitClosed e
-    else
-      let k ← key e
-      if let some r := (← get).visited[k]? then
-        return r
-      let r ← visitCore e
-      modify fun s => { s with visited := s.visited.insert k r }
+    let k ← key e
+    if let some r := (← get).visited[k]? then
       return r
+    let r ← if k.1.isNone then visitClosed e else visitCore e
+    modify fun s => { s with visited := s.visited.insert k r }
+    return r
 
 /--
 Visits a closed term, whose result does not depend on the enclosing binders. The dependent `let`s in
 scope are hidden, since no check inside the closed term can unfold them.
 -/
 private partial def visitClosed (e : Expr) : M Expr := do
-  if let some r := (← get).visitedClosed[(e : ExprStructEq)]? then
-    return r
   let (candidates, allDeadUpTo) ← modifyGet fun s =>
     ((s.candidates, s.allDeadUpTo), { s with candidates := #[], allDeadUpTo := 0 })
-  let r ← try withReader (fun _ => {}) do visitCore e
-    finally modify fun s => { s with candidates, allDeadUpTo }
-  modify fun s => { s with visitedClosed := s.visitedClosed.insert e r }
-  return r
+  try withReader (fun _ => {}) do visitCore e
+  finally modify fun s => { s with candidates, allDeadUpTo }
 
 private partial def visitCore (e : Expr) : M Expr := do
   match e with
@@ -469,17 +481,10 @@ private partial def checkFun (e : Expr) (expected : Expr) : M Unit := do
 
 /-- The type of `e`, which is in bound-variable form. The type is in free-variable form. -/
 private partial def inferTypeO (e : Expr) : M Expr := do
-  if !e.hasLooseBVars then
-    if let some type := (← get).typesClosed[(e : ExprStructEq)]? then
-      return type
-    let type ← inferType e
-    modify fun s => { s with typesClosed := s.typesClosed.insert e type }
+  let k ← key e
+  if let some type := (← get).types[k]? then
     return type
-  else
-    let k ← key e
-    if let some type := (← get).types[k]? then
-      return type
-    let type ← match e with
+  let type ← if !e.hasLooseBVars then inferType e else match e with
       | .bvar idx => pure ((← getLCtx).getFVar! (← bvarFVar idx)).type
       | .mdata _ b => inferTypeO b
       | .app f a => appType (← ensureForall (← inferTypeO f)) a
@@ -490,8 +495,8 @@ private partial def inferTypeO (e : Expr) : M Expr := do
           let type ← inferTypeO b
           return if type.containsFVar x.fvarId! then type.replaceFVar x vf else type
       | _ => inferTypeFallback e
-    modify fun s => { s with types := s.types.insert k type }
-    return type
+  modify fun s => { s with types := s.types.insert k type }
+  return type
 
 /--
 The type of the lambda telescope `e` (in bound-variable form) under the scratch free variables `ys`

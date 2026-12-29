@@ -46,7 +46,7 @@ public def rawStxParser (stx : Syntax) : TermElabM ((Expr → MetaM Expr) → Me
   let body := stx[1]
   let some pos := body.getPos? | throwError "raw term without position"
   let check := raw.check.get (← getOptions)
-  return fun prep => parse body.getAtomVal pos.byteIdx (prep := prep) (check := check)
+  return fun prep => parse body.getAtomVal pos (prep := prep) (check := check)
 
 /-- Parse the body of the raw term `stx` (a `Parser.Term.rawTerm`). -/
 public def parseRawStx (stx : Syntax) : TermElabM Result := do
@@ -75,7 +75,7 @@ def toRawTermText (oldEnv : Environment) (e : Expr) : MetaM String := do
     let g ← Tactic.getMainGoal
     let oldEnv ← getEnv
     Tactic.evalTactic stx[1]
-    let e ← instantiateMVars (mkMVar g)
+    let e ← instantiateMVars (.mvar g)
     let tac := if e.hasExprMVar then "refine" else "exact"
     Tactic.TryThis.addSuggestion stx[0] (tac ++ " " ++ (← toRawTermText oldEnv e))
       (origSpan? := stx)

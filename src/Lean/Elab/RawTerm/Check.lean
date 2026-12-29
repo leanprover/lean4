@@ -10,6 +10,7 @@ prelude
 public import Lean.Meta.Basic
 import Lean.Meta.Check
 import Lean.Elab.RawTerm.Subst
+import Lean.Elab.RawTerm.Lexer
 
 /-!
 Type checking raw terms for `set_option raw.check true` (see `Lean.Elab.RawTerm.parse`): a type
@@ -34,8 +35,10 @@ instantiated with free variables as we go (`e₁` is `e` with its loose bound va
 instantiated). Each distinct subterm `e₁` is checked once, also when it occurs many times (e.g.
 through a meta-let), and all `inferType` calls share Meta's cache. Instantiating binder bodies costs time proportional to the term size times the binder depth. Throws an error at
 the position of the innermost ill-typed subterm. -/
-public partial def locateError (srcOffset : Nat) (positions : Std.HashMap USize Nat)
-    (metaUses : Std.HashMap USize (Name × Nat)) (e : Expr) (dflt : Nat) : MetaM Unit :=
+public partial def locateError (input : String) (srcOffset : String.Pos.Raw)
+    (positions : Std.HashMap USize String.Pos.Raw)
+    (metaUses : Std.HashMap USize (Name × String.Pos.Raw)) (e : Expr) (dflt : String.Pos.Raw) :
+    MetaM Unit :=
   withCheckSettings do
   let seen ← IO.mkRef ({} : Std.HashSet USize)
   -- the instantiated subterms are kept alive, so that their addresses in `seen` stay unique
@@ -43,16 +46,17 @@ public partial def locateError (srcOffset : Nat) (positions : Std.HashMap USize 
   go seen keep none e e dflt
 where
   /-- `via`: the meta-let whose substituted value the failing subterm is part of. -/
-  fail (via : Option (Name × Nat)) (p : Nat) (msg : MessageData) : MetaM Unit := do
+  fail (via : Option (Name × String.Pos.Raw)) (p : String.Pos.Raw) (msg : MessageData) :
+      MetaM Unit := do
     let note ← match via with
       | none => pure MessageData.nil
       | some (n, defPos) =>
-        let pos := (← getFileMap).toPosition ⟨srcOffset + defPos⟩
+        let pos := (← getFileMap).toPosition (defPos.offsetBy srcOffset)
         pure <| .note m!"This term comes from the meta-let `${n}` defined at line {pos.line}, \
           column {pos.column}."
-    throwErrorAt (Syntax.ofRange ⟨⟨srcOffset + p⟩, ⟨srcOffset + p + 1⟩⟩)
+    throwErrorAt (Syntax.ofRange ⟨p.offsetBy srcOffset, (charEnd input p).offsetBy srcOffset⟩)
       m!"raw: this term is not type correct:{indentD msg}{note}"
-  isTypeAt (via : Option (Name × Nat)) (p : Nat) (t : Expr) : MetaM Unit := do
+  isTypeAt (via : Option (Name × String.Pos.Raw)) (p : String.Pos.Raw) (t : Expr) : MetaM Unit := do
     let s ← whnf (← inferType t)
     unless s.isSort do fail via p m!"type expected, got{indentExpr t}\nof type{indentExpr s}"
   /-- A hint for a raw literal `a` where a term of type `ty` is expected. -/
@@ -65,8 +69,9 @@ where
         through a meta-let such as \
         `raw_let $n := fun (k : @Nat) => (@OfNat.ofNat.\{u} T k (?[] : (@OfNat.\{u} T k)));`"
     | _ => .nil
-  go (seen : IO.Ref (Std.HashSet USize)) (keep : IO.Ref (Array Expr)) (via : Option (Name × Nat))
-      (e e₁ : Expr) (p : Nat) : MetaM Unit := do
+  go (seen : IO.Ref (Std.HashSet USize)) (keep : IO.Ref (Array Expr))
+      (via : Option (Name × String.Pos.Raw))
+      (e e₁ : Expr) (p : String.Pos.Raw) : MetaM Unit := do
     -- subterms without a recorded position are reported at, and inherit `via` from, their parent
     let (p, via) := match positions[exprPtr e]? with
       | some q => (q, metaUses[exprPtr e]?)

@@ -171,8 +171,8 @@ where
     | .const `_raw_lit [] =>
       let i ← modifyGet fun i => (i, i+1)
       match pos[i]! with
-      | .const v => return mkRawNatLit v
-      | .param p => return mkBVar (d + np - 1 - p)
+      | .const v => return .lit (.natVal v)
+      | .param p => return .bvar (d + np - 1 - p)
     | .app f a => return .app (← go f d) (← go a d)
     | .lam x t b bi => return .lam x (← go t d) (← go b (d+1)) bi
     | .forallE x t b bi => return .forallE x (← go t d) (← go b (d+1)) bi

@@ -41,7 +41,7 @@ def motiveBinders (ind : InductiveVal) (us : List Level) (params : Array Expr) :
     bs := bs.push (n, dom)
     t := body
   let majorTy := mkAppN (.const ind.name us)
-    ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map mkBVar)
+    ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map Expr.bvar)
   return some (bs.push (`x, majorTy))
 
 /-- The domains of the `n` `∀`s that follow the leading `headArgs.size` ones of `ty`, instantiated

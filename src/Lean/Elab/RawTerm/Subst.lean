@@ -51,7 +51,7 @@ where
     let key : LiftKey := { ptr := exprPtr e, cutoff := s, amount := d }
     if let some r := (← get).map[key]? then return r
     let r ← match e with
-      | .bvar i => pure (mkBVar (i + d))
+      | .bvar i => pure (.bvar (i + d))
       | .app f a => do pure (e.updateApp! (← go f s) (← go a s))
       | .lam _ t b _ => do pure (e.updateLambdaE! (← go t s) (← go b (s + 1)))
       | .forallE _ t b _ => do pure (e.updateForallE! (← go t s) (← go b (s + 1)))
@@ -79,7 +79,7 @@ where
     let n := subst.size
     let r ← match e with
       | .bvar i =>
-        if i - off < n then liftMemo subst[n - 1 - (i - off)]! off else pure (mkBVar (i - n))
+        if i - off < n then liftMemo subst[n - 1 - (i - off)]! off else pure (.bvar (i - n))
       | .app f a => do
         let mut r? := none
         if betaHead then

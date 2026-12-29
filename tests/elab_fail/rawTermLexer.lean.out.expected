@@ -1,0 +1,6 @@
+rawTermLexer.lean:7:33-7:34: error: unterminated identifier escape `«`
+rawTermLexer.lean:8:27-8:28: error: unterminated identifier escape `«`
+rawTermLexer.lean:11:33-11:34: error: unexpected character `∘`
+rawTermLexer.lean:12:22-12:23: error: unknown local `αβ` (use `@αβ` for constants)
+rawTermLexer.lean:13:23-13:24: error: invalid escape sequence, expected one of `\n`, `\t`, `\r`, `\\`, `\"`, `\'`, `\xHH`, `\uHHHH`
+rawTermLexer.lean:16:33-16:33: error: expected `)`

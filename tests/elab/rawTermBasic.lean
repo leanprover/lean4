@@ -158,6 +158,8 @@ open Lean Meta Elab.RawTerm in
 
 -- quoted local names, also for locals named like keywords, print and parse back
 example («foo bar» : Nat) : Nat := raw⟦ «foo bar» ⟧
+example («fun» : Nat) : Nat := raw⟦ «fun» ⟧
+example («Prop» : Nat) : Nat := raw⟦ (@Nat.add «Prop» «Prop») ⟧
 
 /-- info: Try this:
   [apply] raw⟦ «foo bar» ⟧ -/

@@ -363,7 +363,13 @@ where
       let arg := args[i]
       let p := ps[i]!
       if let .fvar x := arg then
+        -- Simple ownedness propagation
         if (← isOwned x) then ownFVar p.fvarId reason
+        /-
+        If `x` is scalar and `p` is an object boxing is going to insert a fresh allocation right
+        before this call that ends up "being owned".
+        -/
+        if (← getType x).isScalar && p.type.isPossibleRef then ownFVar p.fvarId reason
 
 
   /-- Mark `args[i]` as owned if it is one of the parameters that are currently in scope.

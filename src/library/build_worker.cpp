@@ -17,11 +17,12 @@ Author: Sebastian Ullrich
 #if !defined(LEAN_WINDOWS) && !defined(LEAN_EMSCRIPTEN)
 #include <poll.h>
 #include <unistd.h>
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
 #include <sys/file.h>
+#include <sys/stat.h>
+#include <signal.h>
+#include <mutex>
+#include <vector>
+#include <unordered_map>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <thread>
@@ -52,19 +53,7 @@ static bool read_u32(int fd, uint32_t & v) { return read_all(fd, &v, sizeof(v));
 static bool write_str(int fd, char const * s, size_t n) {
     return write_u32(fd, static_cast<uint32_t>(n)) && write_all(fd, s, n);
 }
-static bool read_str(int fd, std::string & s) {
-    uint32_t n;
-    if (!read_u32(fd, n)) return false;
-    s.resize(n);
-    return n == 0 || read_all(fd, &s[0], n);
-}
 
-/* Test-only transport for environments without Unix sockets, such as some sandboxes: with
-   `LEAN_BUILD_SESSION_TCP` set, a worker listens on a loopback port and the socket path is a
-   regular file that holds the port. Any local user can connect to such a port. */
-static bool build_session_tcp() {
-    char const * v = getenv("LEAN_BUILD_SESSION_TCP");
-    return v && *v;
 }
 
 extern "C" void lean_shared_region_cache_counts(size_t * hits, size_t * misses);
@@ -76,39 +65,22 @@ extern "C" void lean_request_purge_idle();
 extern "C" void lean_request_mappings_report();
 extern "C" void lean_request_memory_by_mapping(size_t * files_kb, size_t * other_kb, size_t * num_file_mappings);
 
+namespace lean {
 /* buildWorkerListen (sock : @& String) : IO UInt32
-   Listens on `sock` and exits the process once the session lock next to it is released. */
+   Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
-    int fd;
-    if (build_session_tcp()) {
-        struct sockaddr_in addr;
-        socklen_t len = sizeof(addr);
-        fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
-        memset(&addr, 0, sizeof(addr));
-        addr.sin_family = AF_INET;
-        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        if (fd < 0 || bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || listen(fd, 512) != 0
-            || getsockname(fd, reinterpret_cast<struct sockaddr *>(&addr), &len) != 0)
-            return io_result_mk_error((sstream() << "build worker: cannot listen on a loopback port: " << strerror(errno)).str());
-        // clients must only see the complete file
-        std::string tmp = sock + ".tmp";
-        FILE * f = fopen(tmp.c_str(), "w");
-        if (!f) return io_result_mk_error("build worker: cannot write the port file");
-        fprintf(f, "%d\n", static_cast<int>(ntohs(addr.sin_port)));
-        fclose(f);
-        rename(tmp.c_str(), sock.c_str());
-    } else {
-        struct sockaddr_un addr;
-        if (sock.size() >= sizeof(addr.sun_path))
-            return io_result_mk_error("build worker: socket path too long");
-        fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-        memset(&addr, 0, sizeof(addr));
-        addr.sun_family = AF_UNIX;
-        strcpy(addr.sun_path, sock.c_str());
-        if (fd < 0 || bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || listen(fd, 512) != 0)
-            return io_result_mk_error((sstream() << "build worker: cannot listen on '" << sock << "': " << strerror(errno)).str());
-    }
+    // a client that went away must not end the worker
+    signal(SIGPIPE, SIG_IGN);
+    // held for the lifetime of the process: clients use it to notice that the worker died
+    int alive_fd = open((sock + ".alive").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (alive_fd < 0 || flock(alive_fd, LOCK_EX | LOCK_NB) != 0)
+        return io_result_mk_error((sstream() << "build worker: cannot lock '" << sock << ".alive': " << strerror(errno)).str());
+    unlink(sock.c_str());
+    // opened for reading and writing, so that the pipe never reports an end of file
+    int fd = mkfifo(sock.c_str(), 0600) == 0 ? open(sock.c_str(), O_RDWR | O_CLOEXEC) : -1;
+    if (fd < 0)
+        return io_result_mk_error((sstream() << "build worker: cannot create the pipe '" << sock << "': " << strerror(errno)).str());
     std::string dir = sock.substr(0, sock.find_last_of('/'));
     std::thread([=]() {
         int lock_fd = open((dir + "/session.lock").c_str(), O_RDONLY | O_CLOEXEC);
@@ -138,7 +110,12 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));
 }
 
-/* buildWorkerAccept (listenFd : UInt32) : IO UInt32 */
+// the arguments of accepted requests that `lean_build_worker_recv` did not take yet, by connection
+static std::mutex g_pending_mutex;
+static std::unordered_map<int, std::vector<std::string>> g_pending;
+
+/* buildWorkerAccept (listenFd : UInt32) : IO UInt32
+   Reads the next request and returns the connection for its response. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
     /* `LEAN_BUILD_WORKER_IDLE_PURGE=<ms>`: a worker that got no request for that long returns its
        idle memory to the system. */
@@ -148,29 +125,59 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
         if (poll(&pfd, 1, atoi(idle_env)) == 0)
             lean_request_purge_idle();
     }
+    int in = static_cast<int>(listen_fd);
     while (true) {
-        int fd = accept4(static_cast<int>(listen_fd), nullptr, nullptr, SOCK_CLOEXEC);
-        if (fd >= 0) return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));
-        if (errno != EINTR && errno != ECONNABORTED)
-            return io_result_mk_error((sstream() << "build worker: accept failed: " << strerror(errno)).str());
+        uint32_t len;
+        std::string body;
+        if (!read_u32(in, len) || len > (1u << 28))
+            return io_result_mk_error("build worker: invalid request");
+        body.resize(len);
+        if (!read_all(in, &body[0], len))
+            return io_result_mk_error("build worker: truncated request");
+        std::vector<std::string> strs;
+        size_t pos = 0;
+        auto get_u32 = [&](uint32_t & v) {
+            if (pos + sizeof(v) > body.size()) return false;
+            memcpy(&v, body.data() + pos, sizeof(v)); pos += sizeof(v);
+            return true;
+        };
+        uint32_t n = 0;
+        bool ok = get_u32(n);
+        for (uint32_t i = 0; ok && i < n; i++) {
+            uint32_t k;
+            ok = get_u32(k) && pos + k <= body.size();
+            if (ok) { strs.emplace_back(body.data() + pos, k); pos += k; }
+        }
+        if (!ok || strs.empty())
+            return io_result_mk_error("build worker: malformed request");
+        // the first string is the response pipe; the client has it open unless it went away
+        int fd = open(strs[0].c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) continue;
+        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+        strs.erase(strs.begin());
+        {
+            std::lock_guard<std::mutex> lock(g_pending_mutex);
+            g_pending[fd] = std::move(strs);
+        }
+        return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));
     }
 }
 
 /* buildWorkerRecv (fd : UInt32) : IO (Array String)
    Returns the working directory of the client followed by its arguments. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t fd) {
-    uint32_t n;
-    if (!read_u32(static_cast<int>(fd), n) || n > 100000)
-        return io_result_mk_error("build worker: invalid request");
-    object * arr = lean_alloc_array(0, n);
-    for (uint32_t i = 0; i < n; i++) {
-        std::string s;
-        if (!read_str(static_cast<int>(fd), s)) {
-            lean_dec(arr);
-            return io_result_mk_error("build worker: truncated request");
-        }
-        arr = lean_array_push(arr, lean_mk_string_from_bytes(s.data(), s.size()));
+    std::vector<std::string> strs;
+    {
+        std::lock_guard<std::mutex> lock(g_pending_mutex);
+        auto it = g_pending.find(static_cast<int>(fd));
+        if (it == g_pending.end())
+            return io_result_mk_error("build worker: no request for this connection");
+        strs = std::move(it->second);
+        g_pending.erase(it);
     }
+    object * arr = lean_alloc_array(0, strs.size());
+    for (std::string const & str : strs)
+        arr = lean_array_push(arr, lean_mk_string_from_bytes(str.data(), str.size()));
     return lean_io_result_mk_ok(arr);
 }
 

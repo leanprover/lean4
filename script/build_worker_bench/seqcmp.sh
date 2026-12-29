@@ -24,7 +24,7 @@ echo "process:"; run $LAST $A
 echo "worker ($ENVV):"
 (
   flock -x 9
-  export LEAN_BUILD_SESSION=$D LEAN_BUILD_SESSION_TCP=1
+  export LEAN_BUILD_SESSION=$D
   [ "$ENVV" != - ] && export $ENVV
   n=$#; i=0
   for m in "$@"; do

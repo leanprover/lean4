@@ -28,8 +28,8 @@ Set `DOWNSTREAM` to a checkout of `leanprover/downstream-lean4` whose toolchain 
 * `msmoke.sh <jobs> <target> <mode>...` and `mfull.sh <jobs> <mode>...` run several modes and
   compare checksums and messages against the first mode, or against `base`.
 
-The scripts set `LEAN_BUILD_SESSION_TCP`, the test-only transport for environments without Unix
-sockets. Remove that line where Unix sockets work.
+Clients and workers talk over named pipes in the session directory, so the scripts also run in
+sandboxes that forbid sockets.
 
 ## Modes
 

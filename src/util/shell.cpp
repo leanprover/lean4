@@ -299,11 +299,8 @@ namespace lean {
 #if !defined(LEAN_WINDOWS) && !defined(LEAN_EMSCRIPTEN)
 }
 #include <poll.h>
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <thread>
@@ -318,81 +315,61 @@ static bool write_all(int fd, void const * buf, size_t n) {
     return true;
 }
 
-static bool read_all(int fd, void * buf, size_t n) {
+
+static bool write_u32(int fd, uint32_t v) { return write_all(fd, &v, sizeof(v)); }
+
+/* Transport: named pipes in the session directory, which need nothing but the file system and so
+   also work where a sandbox forbids sockets. A worker reads requests from the pipe `<sock>` and
+   holds a lock on `<sock>.alive` while it lives. A client writes its request in one piece under
+   the lock `<sock>.wlock`. The request names a pipe of the client, to which the worker writes
+   the response. */
+
+/* Opens the request pipe of the worker at `sock`. Fails if no worker reads from it. */
+static int open_request_pipe(std::string const & sock) {
+    int fd = open(sock.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return -1;
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+    return fd;
+}
+
+static bool build_worker_alive(std::string const & sock) {
+    int fd = open((sock + ".alive").c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    bool dead = flock(fd, LOCK_SH | LOCK_NB) == 0;
+    close(fd);
+    return !dead;
+}
+
+/* Reads from the response pipe. This process holds the pipe open for writing too, so that it does
+   not see an end of file before the worker opens it; it therefore has to notice by itself when
+   the worker dies. */
+static bool read_all_from_worker(int fd, void * buf, size_t n, std::string const & sock) {
     char * p = static_cast<char *>(buf);
     while (n > 0) {
-        ssize_t r = read(fd, p, n);
-        if (r < 0) { if (errno == EINTR) continue; return false; }
-        if (r == 0) return false;
-        p += r; n -= r;
+        struct pollfd pfd = { fd, POLLIN, 0 };
+        int r = poll(&pfd, 1, 250);
+        if (r < 0 && errno != EINTR) return false;
+        if (r <= 0) {
+            if (!build_worker_alive(sock)) return false;
+            continue;
+        }
+        ssize_t k = read(fd, p, n);
+        if (k < 0 && errno == EINTR) continue;
+        if (k <= 0) return false;
+        p += k; n -= static_cast<size_t>(k);
     }
     return true;
 }
 
-static bool write_u32(int fd, uint32_t v) { return write_all(fd, &v, sizeof(v)); }
-static bool read_u32(int fd, uint32_t & v) { return read_all(fd, &v, sizeof(v)); }
-static bool write_str(int fd, char const * s, size_t n) {
-    return write_u32(fd, static_cast<uint32_t>(n)) && write_all(fd, s, n);
-}
-static bool read_str(int fd, std::string & s) {
-    uint32_t n;
-    if (!read_u32(fd, n)) return false;
-    s.resize(n);
-    return n == 0 || read_all(fd, &s[0], n);
-}
-
-/* Test-only transport for environments without Unix sockets, such as some sandboxes: with
-   `LEAN_BUILD_SESSION_TCP` set, a worker listens on a loopback port and the socket path is a
-   regular file that holds the port. Any local user can connect to such a port. */
-static bool build_session_tcp() {
-    char const * v = getenv("LEAN_BUILD_SESSION_TCP");
-    return v && *v;
-}
-
-static int connect_unix(std::string const & path) {
-    if (build_session_tcp()) {
-        FILE * f = fopen(path.c_str(), "r");
-        if (!f) return -1;
-        int port = 0;
-        int n = fscanf(f, "%d", &port);
-        fclose(f);
-        if (n != 1) return -1;
-        int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
-        if (fd < 0) return -1;
-        struct sockaddr_in addr;
-        memset(&addr, 0, sizeof(addr));
-        addr.sin_family = AF_INET;
-        addr.sin_port = htons(static_cast<uint16_t>(port));
-        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        if (connect(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
-            close(fd);
-            return -1;
-        }
-        return fd;
-    }
-    struct sockaddr_un addr;
-    if (path.size() >= sizeof(addr.sun_path)) return -1;
-    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    if (fd < 0) return -1;
-    memset(&addr, 0, sizeof(addr));
-    addr.sun_family = AF_UNIX;
-    strcpy(addr.sun_path, path.c_str());
-    if (connect(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
-        close(fd);
-        return -1;
-    }
-    return fd;
-}
-
 /* Connects to the worker at `sock`, starting it first if it does not run. */
 static int connect_or_spawn_build_worker(std::string const & sock) {
-    int fd = connect_unix(sock);
+    int fd = open_request_pipe(sock);
     if (fd >= 0) return fd;
     // one client starts the worker; the others wait here
     int lock_fd = open((sock + ".lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
     if (lock_fd < 0) return -1;
     if (flock(lock_fd, LOCK_EX) != 0) { close(lock_fd); return -1; }
-    fd = connect_unix(sock);
+    fd = open_request_pipe(sock);
     if (fd < 0) {
         unlink(sock.c_str());
         pid_t pid = fork();
@@ -415,10 +392,10 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
             _exit(127);
         }
         if (pid > 0) {
-            // wait until the worker listens, which takes as long as its initialization
+            // wait until the worker reads requests, which takes as long as its initialization
             for (unsigned i = 0; i < 4000 && fd < 0; i++) {
                 usleep(2500);
-                fd = connect_unix(sock);
+                fd = open_request_pipe(sock);
                 int status;
                 if (fd < 0 && waitpid(pid, &status, WNOHANG) == pid) break;
             }
@@ -487,16 +464,42 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
     std::string sock = std::string(dir) + "/w" + std::to_string(worker) + ".sock";
     int fd = connect_or_spawn_build_worker(sock);
     if (fd < 0) return false;
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    std::string resp = sock + ".r" + std::to_string(getpid()) + "." + std::to_string(now.tv_sec) + "." + std::to_string(now.tv_nsec);
+    int resp_fd = -1;
+    if (mkfifo(resp.c_str(), 0600) == 0)
+        resp_fd = open(resp.c_str(), O_RDWR | O_CLOEXEC);
     char cwd[4096];
-    bool ok = getcwd(cwd, sizeof(cwd)) != nullptr
-        && write_u32(fd, static_cast<uint32_t>(argc))
-        && write_str(fd, cwd, strlen(cwd));
-    for (int i = 1; ok && i < argc; i++)
-        ok = write_str(fd, argv[i], strlen(argv[i]));
+    bool ok = resp_fd >= 0 && getcwd(cwd, sizeof(cwd)) != nullptr;
+    if (ok) {
+        std::string body;
+        auto put_u32 = [&](uint32_t v) { body.append(reinterpret_cast<char const *>(&v), sizeof(v)); };
+        auto put_str = [&](char const * str, size_t n) { put_u32(static_cast<uint32_t>(n)); body.append(str, n); };
+        put_u32(static_cast<uint32_t>(argc + 1));
+        put_str(resp.data(), resp.size());
+        put_str(cwd, strlen(cwd));
+        for (int i = 1; i < argc; i++)
+            put_str(argv[i], strlen(argv[i]));
+        // requests of several clients must not mix in the pipe
+        int wlock = open((sock + ".wlock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        ok = wlock >= 0 && flock(wlock, LOCK_EX) == 0
+            && write_u32(fd, static_cast<uint32_t>(body.size())) && write_all(fd, body.data(), body.size());
+        if (wlock >= 0) close(wlock);
+    }
+    close(fd);
     uint32_t status = 1, code = 1;
     std::string out, err;
-    ok = ok && read_u32(fd, status) && read_u32(fd, code) && read_str(fd, out) && read_str(fd, err);
-    close(fd);
+    auto get_u32 = [&](uint32_t & v) { return read_all_from_worker(resp_fd, &v, sizeof(v), sock); };
+    auto get_str = [&](std::string & str) {
+        uint32_t n;
+        if (!get_u32(n)) return false;
+        str.resize(n);
+        return n == 0 || read_all_from_worker(resp_fd, &str[0], n, sock);
+    };
+    ok = ok && get_u32(status) && get_u32(code) && get_str(out) && get_str(err);
+    if (resp_fd >= 0) close(resp_fd);
+    unlink(resp.c_str());
     if (!ok || status != 0) return false;
     write_all(1, out.data(), out.size());
     write_all(2, err.data(), err.size());

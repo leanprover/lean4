@@ -90,7 +90,7 @@ where
             let a := mkIdent (← mkFreshUserName `a)
             binders := binders.push (a, localDecl.type)
             ctorArgs := ctorArgs.push a
-          patterns := patterns.push (← `(@$(mkIdent ctorInfo.name):ident $ctorArgs:term*))
+          patterns := patterns.push (← `(@$(mkCIdent ctorInfo.name):ident $ctorArgs:term*))
           let rhs ← rhs ctorInfo binders (if userNames.size == binders.size then some userNames else none)
           `(matchAltExpr| | $[$patterns:term],* => $rhs:term)
         alts := alts.push alt
@@ -146,12 +146,12 @@ where
           ``(none)
         let stx ←
           if ctorInfo.numFields == 0 then
-            `(return $(mkIdent ctorName):ident $identNames*)
+            `(return $(mkCIdent ctorName):ident $identNames*)
           else
             `((Json.parseCtorFields json $(quote ctorStr) $(quote ctorInfo.numFields) $(quote userNamesOpt)).bind
               (fun jsons => do
                 $[let $identNames:ident ← $fromJsons:doExpr]*
-                return $(mkIdent ctorName):ident $identNames*))
+                return $(mkCIdent ctorName):ident $identNames*))
         pure ((ctorStr, stx), ctorInfo.numFields)
       alts := alts.push alt
   -- the smaller cases, especially the ones without fields are likely faster

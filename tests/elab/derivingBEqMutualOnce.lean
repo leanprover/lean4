@@ -11,15 +11,15 @@ trace: [Elab.Deriving.beq]
          let localinst✝ : BEq✝ (@A✝) := ⟨instBEqA.beq_1⟩;
          let localinst✝¹ : BEq✝ (@B✝) := ⟨instBEqA.beq_2⟩;
          match x✝, x✝¹ with
-         | @A.a a✝, @A.a b✝ => a✝ == b✝
-         | @A.leaf, @A.leaf => true✝
+         | @A.a✝ a✝, @A.a✝ b✝ => a✝ == b✝
+         | @A.leaf✝, @A.leaf✝ => true✝
          | _, _ => false✝
        partial def instBEqA.beq_2 (x✝² : @B✝) (x✝³ : @B✝) : Bool✝ :=
          let localinst✝² : BEq✝ (@A✝) := ⟨instBEqA.beq_1⟩;
          let localinst✝³ : BEq✝ (@B✝) := ⟨instBEqA.beq_2⟩;
          match x✝², x✝³ with
-         | @B.b a✝¹, @B.b b✝¹ => a✝¹ == b✝¹
-         | @B.leaf, @B.leaf => true✝
+         | @B.b✝ a✝¹, @B.b✝ b✝¹ => a✝¹ == b✝¹
+         | @B.leaf✝, @B.leaf✝ => true✝
          | _, _ => false✝
      end,
      instance instBEqA : BEq✝ (@A✝) :=

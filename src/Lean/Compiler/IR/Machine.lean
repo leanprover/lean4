@@ -163,16 +163,16 @@ abbrev maxVars : Nat := (maxFrame / 8).toNat
 
 end Stack
 
-/-- the monad of the interpreters; the context is the frame of the current function -/
-abbrev InterpM := ReaderT FramePtr BaseIO
+/-- `BaseIO` with access to the stack frame of the current function, which holds its variables -/
+abbrev StackFrameM := ReaderT FramePtr BaseIO
 
-@[inline] def getScalar (x : VarId) : InterpM Scalar :=
+@[inline] def getScalar (x : VarId) : StackFrameM Scalar :=
   return ⟨← (← read).getSlot (FramePtr.varOffset x).toUSize⟩
-@[inline] def setScalar (x : VarId) (v : Scalar) : InterpM Unit := do
+@[inline] def setScalar (x : VarId) (v : Scalar) : StackFrameM Unit := do
   (← read).setSlot (FramePtr.varOffset x).toUSize v.bits
-@[inline] def getObj (x : VarId) : InterpM Obj :=
+@[inline] def getObj (x : VarId) : StackFrameM Obj :=
   return .ofBits (← (← read).getSlot (FramePtr.varOffset x).toUSize)
-@[inline] def setObj (x : VarId) (o : Obj) : InterpM Unit := do
+@[inline] def setObj (x : VarId) (o : Obj) : StackFrameM Unit := do
   (← read).setSlot (FramePtr.varOffset x).toUSize o.bits
 
 /-- the number of bytes after the object fields of a constructor object -/

@@ -29,9 +29,9 @@ result of an object type is a reference. -/
 @[extern "lean_bc_eval_load"]
 opaque evalLoad (fn mod : @& Name) (ty : @& IRType) : BaseIO Scalar
 @[extern "lean_bc_eval_call"]
-opaque evalCall (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : InterpM Scalar
+opaque evalCall (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : StackFrameM Scalar
 @[extern "lean_bc_eval_pap"]
-opaque evalPap (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : InterpM Obj
+opaque evalPap (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : StackFrameM Obj
 
 /-- whether `evalBody` covers `b` -/
 partial def canEvalBody (b : @& FnBody) : Bool :=
@@ -53,22 +53,22 @@ def canEval (d : @& Decl) : Bool :=
   | .fdecl _ _ _ b info => info.maxVar ≤ Stack.maxVars && canEvalBody b
   | .extern .. => false
 
-@[inline] def argObj : @& Arg → InterpM Obj
+@[inline] def argObj : @& Arg → StackFrameM Obj
   | .var x => getObj x
   | .erased => return .erased
 
 /-- the content of the slot of an argument of any type -/
-@[inline] def argBits (a : @& Arg) : InterpM Scalar := return ⟨(← argObj a).bits⟩
+@[inline] def argBits (a : @& Arg) : StackFrameM Scalar := return ⟨(← argObj a).bits⟩
 
 /-- `f i args[i]` for each argument from `i` on -/
-@[specialize] def forArgs (args : @& Array Arg) (f : Nat → @& Arg → InterpM Unit) (i : Nat := 0) :
-    InterpM Unit := do
+@[specialize] def forArgs (args : @& Array Arg) (f : Nat → @& Arg → StackFrameM Unit) (i : Nat := 0) :
+    StackFrameM Unit := do
   if h : i < args.size then
     f i args[i]
     forArgs args f (i + 1)
 
 /-- `x := e` for `e : ty`; the variables from `top` on are free -/
-def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : InterpM Unit := do
+def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : StackFrameM Unit := do
   match e with
   | .lit v =>
     let (v, isObj) := v.bits ty
@@ -97,13 +97,13 @@ def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : InterpM Unit := d
     | _ => setObj x v.box
   | _ => unreachable! -- see `canEvalBody`
 where
-  setCallArgs (args : @& Array Arg) : InterpM Unit :=
+  setCallArgs (args : @& Array Arg) : StackFrameM Unit :=
     forArgs args fun i a => do setScalar ⟨top.idx + i⟩ (← argBits a)
 
 set_option compiler.exportBorrowAnnotation true in
 /-- the value of the body `b`; the variables from `top` on are free -/
 @[export lean_bc_eval_const]
-partial def evalBody (top : @& VarId) (b : @& FnBody) : InterpM Scalar := do
+partial def evalBody (top : @& VarId) (b : @& FnBody) : StackFrameM Scalar := do
   match b with
   | .vdecl x ty e b =>
     assign top x ty e

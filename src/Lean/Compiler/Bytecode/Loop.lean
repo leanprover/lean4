@@ -25,7 +25,7 @@ next instruction: `step k` is `do put k 3 (← (← obj 1).load .b8 (← opnd 2)
 
 namespace Lean.Compiler.Bytecode.Loop
 
-open IR (InterpM FramePtr Obj Width ld64 st64)
+open IR (StackFrameM FramePtr Obj Width ld64 st64)
 
 set_option autoImplicit false
 
@@ -316,14 +316,16 @@ c_fn stringNextFast a0 a1 :=
 
 end Prims
 
-/-- The registers: the current instruction `ip`, the constant pool `pool` of the current function,
-and the frame `base` of the current entry from C, where the return records end. -/
-structure Regs where
+/-- the control of the bytecode interpreter: where it is in the code, and where it returns to C -/
+structure Control where
+  /-- the current instruction -/
   ip : CodePtr
+  /-- the constants of the current function -/
   pool : ConstantPool
+  /-- the frame of the current entry from C, where the return records end -/
   base : FramePtr
 
-abbrev BytecodeInterpM := ReaderT Regs InterpM
+abbrev BytecodeInterpM := ReaderT Control StackFrameM
 
 @[macro_inline] def isScalar (o : UInt64) : Bool := o &&& 1 == 1
 
@@ -379,13 +381,13 @@ variable (k : BytecodeInterpM UInt64)
 /-- continues at `ip` in the function with the frame `fp` and the constant pool `pool` -/
 @[macro_inline] def goto (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) :
     BytecodeInterpM UInt64 :=
-  withTheReader FramePtr (fun _ => fp) <| withReader (fun r => { r with ip, pool }) k
+  withTheReader FramePtr (fun _ => fp) <| withReader (fun c => { c with ip, pool }) k
 /-- continues after the current instruction, which has `n` operands -/
 @[macro_inline] def next (n : Nat) : BytecodeInterpM UInt64 :=
-  withReader (fun r => { r with ip := r.ip.next n }) k
+  withReader (fun c => { c with ip := c.ip.next n }) k
 /-- continues at the branch target in operand `i` -/
 @[macro_inline] def jump (i : Nat) : BytecodeInterpM UInt64 :=
-  withReader (fun r => { r with ip := r.ip.jump i }) k
+  withReader (fun c => { c with ip := c.ip.jump i }) k
 /-- stores `v` in the slot of operand 0, then `next k n` -/
 @[macro_inline] def put (n : Nat) (v : UInt64) : BytecodeInterpM UInt64 := do
   (← getFp).setSlot (← opnd 0).toUSize v
@@ -740,7 +742,7 @@ and then the arms share one dispatch. -/
 @[export lean_bc_run]
 partial def run (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) (base : FramePtr) :
     BaseIO UInt64 :=
-  step (fun r fp => run fp r.ip r.pool r.base) { ip, pool, base } fp
+  step (fun c fp => run fp c.ip c.pool c.base) { ip, pool, base } fp
 
 /-- a call from C of the function of `rt` on the frame `fp` -/
 @[export lean_bc_enter]

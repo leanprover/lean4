@@ -1538,27 +1538,69 @@ static inline atomic<object*> * mt_ref_val_addr(object * o) {
 */
 static inline bool ref_maybe_mt(b_obj_arg ref) { return lean_is_mt(ref) || lean_is_persistent(ref); }
 
+static inline bool ref_is_unshared(object * o) {
+    int rc = lean_internal_get_rc(o);
+    return rc > 0 || rc <= LEAN_RC_STUCK_ST;
+}
+
+#if defined(__GNUC__) || defined(__clang__)
+#define LEAN_REF_NOINLINE __attribute__((noinline))
+#define LEAN_REF_COLD __attribute__((cold))
+#elif defined(_MSC_VER)
+#define LEAN_REF_NOINLINE __declspec(noinline)
+#define LEAN_REF_COLD
+#else
+#define LEAN_REF_NOINLINE
+#define LEAN_REF_COLD
+#endif
+
+static LEAN_REF_NOINLINE LEAN_REF_COLD obj_res st_ref_panic_null() {
+    lean_internal_panic("null reference read");
+}
+
+static inline void st_ref_spin_pause() {
+#if (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
+    __builtin_ia32_pause();
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(__aarch64__)
+    __asm__ __volatile__("yield");
+#endif
+}
+
 extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
     if (ref_maybe_mt(ref)) {
         atomic<object *> * val_addr = mt_ref_val_addr(ref);
+        // Scalars have no RC or heap allocation, so a lock-free acquire load suffices.
+        object * val = val_addr->load(std::memory_order_acquire);
+        if (lean_is_scalar(val))
+            return val;
         while (true) {
             /*
               We cannot simply read `val` from the ref and `inc` it like in the `else` branch since someone else could
               write to the ref in between and remove the last owning reference to the object. Instead, we must take
               ownership of the RC token in the ref via `exchange`, duplicate it, then put one RC token back. */
-            object * val = val_addr->exchange(nullptr);
-            if (val != nullptr) {
-                inc(val);
-                object * tmp = val_addr->exchange(val);
+            val = val_addr->exchange(nullptr, std::memory_order_acquire);
+            if (LEAN_LIKELY(val != nullptr)) {
+                if (!lean_is_scalar(val)) {
+                    lean_assert(!lean_is_st(val));
+                    if (lean_is_unstuck_mt(val)) {
+                        std::atomic_fetch_sub_explicit(lean_get_rc_mt_addr(val), 1, std::memory_order_relaxed);
+                    }
+                }
+#ifndef NDEBUG
+                object * tmp = val_addr->exchange(val, std::memory_order_acq_rel);
                 lean_assert(tmp == nullptr);
                 (void)tmp;
+#else
+                val_addr->store(val, std::memory_order_release);
+#endif
                 return val;
             }
+            st_ref_spin_pause();
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
-        if (val == nullptr)
-            lean_internal_panic("null reference read");
+        if (LEAN_UNLIKELY(val == nullptr))
+            return st_ref_panic_null();
         inc(val);
         return val;
     }
@@ -1568,14 +1610,15 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
     if (ref_maybe_mt(ref)) {
         atomic<object *> * val_addr = mt_ref_val_addr(ref);
         while (true) {
-            object * val = val_addr->exchange(nullptr);
-            if (val != nullptr)
+            object * val = val_addr->exchange(nullptr, std::memory_order_acquire);
+            if (LEAN_LIKELY(val != nullptr))
                 return val;
+            st_ref_spin_pause();
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
-        if (val == nullptr)
-            lean_internal_panic("null reference read");
+        if (LEAN_UNLIKELY(val == nullptr))
+            return st_ref_panic_null();
         lean_to_ref(ref)->m_value = nullptr;
         return val;
     }
@@ -1583,39 +1626,69 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
 
 static_assert(sizeof(atomic<unsigned short>) == sizeof(unsigned short), "`atomic<unsigned short>` and `unsigned short` must have the same size"); // NOLINT
 
+static LEAN_REF_NOINLINE obj_res st_ref_put_dec_old(obj_arg old) {
+    dec(old);
+    return box(0);
+}
+
+static LEAN_REF_NOINLINE obj_res st_ref_put_mt_mark(b_obj_arg ref, obj_arg a) {
+    mark_mt(a);
+    atomic<object *> * val_addr = mt_ref_val_addr(ref);
+#ifndef NDEBUG
+    object * old_a = val_addr->exchange(a, std::memory_order_acq_rel);
+    lean_assert(old_a == nullptr);
+    (void)old_a;
+#else
+    val_addr->store(a, std::memory_order_release);
+#endif
+    return box(0);
+}
+
 extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
     if (ref_maybe_mt(ref)) {
         /* We must mark `a` as multi-threaded if `ref` is marked as multi-threaded.
            Reason: our runtime relies on the fact that a single-threaded object
            cannot be reached from a multi-thread object. */
-        mark_mt(a);
+        if (!lean_is_scalar(a) && ref_is_unshared(a))
+            return st_ref_put_mt_mark(ref, a);
         atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        object * old_a = val_addr->exchange(a);
+#ifndef NDEBUG
+        object * old_a = val_addr->exchange(a, std::memory_order_acq_rel);
         lean_assert(old_a == nullptr);
         (void)old_a;
+#else
+        val_addr->store(a, std::memory_order_release);
+#endif
         return box(0);
     } else {
-        if (lean_to_ref(ref)->m_value != nullptr)
-            dec(lean_to_ref(ref)->m_value);
+        object * old = lean_to_ref(ref)->m_value;
         lean_to_ref(ref)->m_value = a;
+        if (LEAN_UNLIKELY(old != nullptr))
+            return st_ref_put_dec_old(old);
         return box(0);
+    }
+}
+
+static LEAN_REF_NOINLINE obj_res st_ref_swap_mt(b_obj_arg ref, obj_arg a) {
+    if (!lean_is_scalar(a) && ref_is_unshared(a))
+        mark_mt(a);
+    atomic<object *> * val_addr = mt_ref_val_addr(ref);
+    while (true) {
+        object * old_a = val_addr->load(std::memory_order_relaxed);
+        if (old_a != nullptr && val_addr->compare_exchange_strong(old_a, a, std::memory_order_acq_rel, std::memory_order_relaxed))
+            return old_a;
+        st_ref_spin_pause();
     }
 }
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_swap(b_obj_arg ref, obj_arg a) {
     if (ref_maybe_mt(ref)) {
         /* See io_ref_write */
-        mark_mt(a);
-        atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        while (true) {
-            object * old_a = val_addr->load();
-            if (old_a != nullptr && val_addr->compare_exchange_strong(old_a, a))
-                return old_a;
-        }
+        return st_ref_swap_mt(ref, a);
     } else {
         object * old_a = lean_to_ref(ref)->m_value;
-        if (old_a == nullptr)
-            lean_internal_panic("null reference read");
+        if (LEAN_UNLIKELY(old_a == nullptr))
+            return st_ref_panic_null();
         lean_to_ref(ref)->m_value = a;
         return old_a;
     }

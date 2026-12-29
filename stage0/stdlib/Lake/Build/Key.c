@@ -667,7 +667,7 @@ return v___x_185_;
 }
 }
 }
-default: 
+case 4:
 {
 lean_object* v_target_192_; lean_object* v_facet_193_; lean_object* v___x_195_; uint8_t v_isShared_196_; uint8_t v_isSharedCheck_216_; 
 v_target_192_ = lean_ctor_get(v_x_108_, 0);
@@ -754,6 +754,7 @@ return v___x_211_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -861,7 +862,7 @@ v___x_245_ = 0;
 return v___x_245_;
 }
 }
-default: 
+case 4:
 {
 if (lean_ptr_tag(v_x_223_) == 4)
 {
@@ -889,6 +890,7 @@ v___x_252_ = 0;
 return v___x_252_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1045,7 +1047,7 @@ return v___x_296_;
 }
 }
 }
-default: 
+case 4:
 {
 lean_object* v_target_299_; lean_object* v_facet_300_; uint64_t v___x_301_; uint64_t v___x_302_; uint64_t v___x_303_; 
 v_target_299_ = lean_ctor_get(v_t_264_, 0);
@@ -1068,6 +1070,7 @@ v___x_307_ = lean_uint64_mix_hash(v___x_303_, v_hash_306_);
 return v___x_307_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2201,7 +2204,7 @@ return v___x_688_;
 }
 }
 }
-default: 
+case 4:
 {
 lean_object* v_target_690_; lean_object* v_facet_691_; uint8_t v___x_692_; 
 v_target_690_ = lean_ctor_get(v_x_647_, 0);
@@ -2229,6 +2232,7 @@ v_x_647_ = v_target_690_;
 goto _start;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_648_:
 {
@@ -2382,7 +2386,7 @@ v___x_752_ = lean_string_append(v___x_750_, v___x_751_);
 lean_dec_ref(v___x_751_);
 return v___x_752_;
 }
-default: 
+case 4:
 {
 lean_object* v_target_753_; lean_object* v_facet_754_; lean_object* v___x_755_; lean_object* v___x_756_; lean_object* v___x_757_; lean_object* v___x_758_; uint8_t v___x_759_; lean_object* v___x_760_; lean_object* v___x_761_; 
 v_target_753_ = lean_ctor_get(v_x_723_, 0);
@@ -2400,6 +2404,7 @@ v___x_761_ = lean_string_append(v___x_757_, v___x_760_);
 lean_dec_ref(v___x_760_);
 return v___x_761_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2606,7 +2611,7 @@ return v___x_820_;
 }
 }
 }
-default: 
+case 4:
 {
 if (lean_ptr_tag(v_k_x27_794_) == 4)
 {
@@ -2634,6 +2639,7 @@ v___x_827_ = 2;
 return v___x_827_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

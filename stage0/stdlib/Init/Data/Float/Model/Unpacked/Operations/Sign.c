@@ -68,7 +68,7 @@ v___x_15_ = ((lean_object*)(l_Float_Model_UnpackedFloat_neg___closed__3));
 return v___x_15_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_16_; 
 v_sign_16_ = lean_ctor_get_uint8(v_x_9_, sizeof(void*)*2);
@@ -165,6 +165,7 @@ return v___x_34_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -191,7 +192,7 @@ lean_dec_ref_known(v_x_37_, 0);
 v___x_39_ = ((lean_object*)(l_Float_Model_UnpackedFloat_neg___closed__2));
 return v___x_39_;
 }
-default: 
+case 3:
 {
 lean_object* v_mantissa_40_; lean_object* v_exponent_41_; lean_object* v___x_43_; uint8_t v_isShared_44_; uint8_t v_isSharedCheck_49_; 
 v_mantissa_40_ = lean_ctor_get(v_x_37_, 0);
@@ -237,6 +238,7 @@ return v___x_47_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

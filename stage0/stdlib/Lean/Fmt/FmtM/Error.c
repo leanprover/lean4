@@ -780,7 +780,7 @@ v_msg_273_ = lean_ctor_get(v_err_272_, 2);
 lean_inc_ref(v_msg_273_);
 return v_msg_273_;
 }
-default: 
+case 3:
 {
 lean_object* v_err_274_; lean_object* v_msg_275_; 
 v_err_274_ = lean_ctor_get(v_x_267_, 0);
@@ -788,6 +788,7 @@ v_msg_275_ = lean_ctor_get(v_err_274_, 1);
 lean_inc_ref(v_msg_275_);
 return v_msg_275_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

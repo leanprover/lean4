@@ -2100,7 +2100,7 @@ goto v___jp_588_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_dec(v___y_604_);
 if (v___y_612_ == 0)
@@ -2174,6 +2174,7 @@ goto v___jp_588_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 v___jp_634_:
@@ -3730,13 +3731,14 @@ v___x_1077_ = ((lean_object*)(l___private_Std_Http_Server_Driver_0__Std_Http_Ser
 v___y_967_ = v___x_1077_;
 goto v___jp_966_;
 }
-default: 
+case 12:
 {
 lean_object* v___x_1078_; 
 v___x_1078_ = ((lean_object*)(l___private_Std_Http_Server_Driver_0__Std_Http_Server_Driver_processEvents___closed__13));
 v___y_967_ = v___x_1078_;
 goto v___jp_966_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 case 4:
@@ -7270,11 +7272,12 @@ lean_dec(v_input_1924_);
 goto v___jp_1927_;
 }
 }
-default: 
+case 5:
 {
 lean_dec(v_input_1924_);
 goto v___jp_1927_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1927_:
 {

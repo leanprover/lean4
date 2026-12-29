@@ -301,25 +301,23 @@ return v___x_85_;
 case 1:
 {
 lean_object* v___x_86_; 
-lean_dec(v_us_76_);
 v___x_86_ = l_Lean_Compiler_LCNF_getOtherDeclMonoType(v_declName_75_, v_a_79_, v_a_80_);
 return v___x_86_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_87_; lean_object* v___x_88_; 
-lean_dec(v_us_76_);
 lean_dec(v_declName_75_);
 v___x_87_ = lean_obj_once(&l_Lean_Compiler_LCNF_getOtherDeclType___closed__1, &l_Lean_Compiler_LCNF_getOtherDeclType___closed__1_once, _init_l_Lean_Compiler_LCNF_getOtherDeclType___closed__1);
 v___x_88_ = l_Lean_throwError___at___00Lean_Compiler_LCNF_getOtherDeclType_spec__0___redArg(v___x_87_, v_a_77_, v_a_78_, v_a_79_, v_a_80_);
 return v___x_88_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
 {
 lean_object* v_a_89_; lean_object* v___x_91_; uint8_t v_isShared_92_; uint8_t v_isSharedCheck_96_; 
-lean_dec(v_us_76_);
 lean_dec(v_declName_75_);
 v_a_89_ = lean_ctor_get(v___x_82_, 0);
 v_isSharedCheck_96_ = !lean_is_exclusive(v___x_82_);
@@ -370,6 +368,7 @@ lean_dec(v_a_102_);
 lean_dec_ref(v_a_101_);
 lean_dec(v_a_100_);
 lean_dec_ref(v_a_99_);
+lean_dec(v_us_98_);
 return v_res_104_;
 }
 }

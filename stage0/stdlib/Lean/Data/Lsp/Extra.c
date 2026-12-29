@@ -1438,12 +1438,13 @@ lean_object* v___x_103_;
 v___x_103_ = ((lean_object*)(l_Lean_Lsp_instToJsonDependencyBuildMode_toJson___closed__1));
 return v___x_103_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_104_; 
 v___x_104_ = ((lean_object*)(l_Lean_Lsp_instToJsonDependencyBuildMode_toJson___closed__2));
 return v___x_104_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7375,12 +7376,13 @@ lean_object* v___x_2003_;
 v___x_2003_ = ((lean_object*)(l_Lean_Lsp_instToJsonLeanImportMetaKind_toJson___closed__1));
 return v___x_2003_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2004_; 
 v___x_2004_ = ((lean_object*)(l_Lean_Lsp_instToJsonLeanImportMetaKind_toJson___closed__2));
 return v___x_2004_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

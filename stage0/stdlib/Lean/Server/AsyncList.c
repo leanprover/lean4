@@ -185,10 +185,11 @@ lean_dec_ref_known(v_t_13_, 1);
 v___x_19_ = lean_apply_1(v_k_14_, v_tl_18_);
 return v___x_19_;
 }
-default: 
+case 2:
 {
 return v_k_14_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -561,13 +562,14 @@ lean_closure_set(v___f_173_, 0, v_p_152_);
 v___x_174_ = l_Lean_Server_ServerTask_bindCheap___redArg(v_tl_172_, v___f_173_);
 return v___x_174_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_175_; 
 lean_dec_ref(v_p_152_);
 v___x_175_ = lean_obj_once(&l_Lean_AsyncList_waitUntil___redArg___closed__1, &l_Lean_AsyncList_waitUntil___redArg___closed__1_once, _init_l_Lean_AsyncList_waitUntil___redArg___closed__1);
 return v___x_175_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -732,13 +734,14 @@ lean_closure_set(v___f_224_, 0, v_p_213_);
 v___x_225_ = l_Lean_Server_ServerTask_bindCheap___redArg(v_tl_223_, v___f_224_);
 return v___x_225_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_226_; 
 lean_dec_ref(v_p_213_);
 v___x_226_ = lean_obj_once(&l_Lean_AsyncList_waitFind_x3f___redArg___closed__1, &l_Lean_AsyncList_waitFind_x3f___redArg___closed__1_once, _init_l_Lean_AsyncList_waitFind_x3f___redArg___closed__1);
 return v___x_226_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -989,12 +992,13 @@ goto _start;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_295_; 
 v___x_295_ = ((lean_object*)(l_Lean_AsyncList_getFinishedPrefix___redArg___closed__1));
 return v___x_295_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1372,7 +1376,7 @@ goto _start;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_397_; 
 lean_dec_ref(v_timeoutTask_331_);
@@ -1380,6 +1384,7 @@ lean_dec(v_cancelTks_330_);
 v___x_397_ = ((lean_object*)(l_Lean_AsyncList_getFinishedPrefix___redArg___closed__1));
 return v___x_397_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

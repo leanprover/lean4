@@ -4326,12 +4326,13 @@ v_x_1434_ = v_node_1445_;
 v_x_1435_ = v___x_1447_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_1449_; 
 v___x_1449_ = 0;
 return v___x_1449_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

@@ -315,7 +315,7 @@ goto _start;
 }
 }
 }
-default: 
+case 3:
 {
 lean_object* v_ids_79_; lean_object* v___x_80_; lean_object* v___x_81_; lean_object* v___x_82_; 
 v_ids_79_ = lean_ctor_get(v_step_46_, 0);
@@ -327,6 +327,7 @@ v_state_41_ = v___x_80_;
 v_idx_43_ = v___x_82_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

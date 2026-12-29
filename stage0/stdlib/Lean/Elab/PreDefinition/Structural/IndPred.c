@@ -511,11 +511,12 @@ v___x_30_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_30_, 0, v_v_25_);
 return v___x_30_;
 }
-default: 
+case 2:
 {
 v_t_22_ = v_r_27_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5082,7 +5083,7 @@ return v___x_1766_;
 v___jp_1525_:
 {
 lean_object* v___x_1534_; 
-v___x_1534_ = l___private_Lean_Elab_PreDefinition_Structural_IndPred_0__Lean_Elab_Structural_replaceIndPredRecApps_loop(v_recArgInfos_1511_, v_positions_1512_, v_params_1513_, v_recFnNames_1514_, v_containsRecFn_1515_, v_ctx_1516_, v___y_1527_, v___y_1528_, v___y_1529_, v___y_1530_, v___y_1531_, v___y_1532_, v___y_1533_);
+v___x_1534_ = l___private_Lean_Elab_PreDefinition_Structural_IndPred_0__Lean_Elab_Structural_replaceIndPredRecApps_loop(v_recArgInfos_1511_, v_positions_1512_, v_params_1513_, v_recFnNames_1514_, v_containsRecFn_1515_, v_ctx_1516_, v___y_1526_, v___y_1528_, v___y_1529_, v___y_1530_, v___y_1531_, v___y_1532_, v___y_1533_);
 if (lean_ptr_tag(v___x_1534_) == 0)
 {
 lean_object* v_a_1535_; lean_object* v___x_1537_; uint8_t v_isShared_1538_; uint8_t v_isSharedCheck_1543_; 
@@ -5105,8 +5106,8 @@ goto v_resetjp_1536_;
 v_resetjp_1536_:
 {
 lean_object* v___x_1539_; lean_object* v___x_1541_; 
-v___x_1539_ = l_Lean_mkAppN(v_a_1535_, v___y_1526_);
-lean_dec_ref(v___y_1526_);
+v___x_1539_ = l_Lean_mkAppN(v_a_1535_, v___y_1527_);
+lean_dec_ref(v___y_1527_);
 if (v_isShared_1538_ == 0)
 {
 lean_ctor_set(v___x_1537_, 0, v___x_1539_);
@@ -5129,7 +5130,7 @@ return v___x_1541_;
 }
 else
 {
-lean_dec_ref(v___y_1526_);
+lean_dec_ref(v___y_1527_);
 return v___x_1534_;
 }
 }
@@ -5180,8 +5181,8 @@ else
 {
 lean_dec(v___x_1560_);
 lean_dec_ref(v___y_1546_);
-v___y_1526_ = v_a_1558_;
-v___y_1527_ = v_f_1547_;
+v___y_1526_ = v_f_1547_;
+v___y_1527_ = v_a_1558_;
 v___y_1528_ = v___y_1549_;
 v___y_1529_ = v___y_1550_;
 v___y_1530_ = v___y_1551_;
@@ -5198,8 +5199,8 @@ lean_dec_ref(v___y_1546_);
 v_a_1564_ = lean_ctor_get(v___x_1557_, 0);
 lean_inc(v_a_1564_);
 lean_dec_ref_known(v___x_1557_, 1);
-v___y_1526_ = v_a_1564_;
-v___y_1527_ = v_f_1547_;
+v___y_1526_ = v_f_1547_;
+v___y_1527_ = v_a_1564_;
 v___y_1528_ = v___y_1549_;
 v___y_1529_ = v___y_1550_;
 v___y_1530_ = v___y_1551_;

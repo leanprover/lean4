@@ -1039,13 +1039,14 @@ v___x_181_ = l_Lean_JsonNumber_toString(v_n_180_);
 v___y_170_ = v___x_181_;
 goto v___jp_169_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_182_; 
 v___x_182_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_170_ = v___x_182_;
 goto v___jp_169_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_169_:
 {
@@ -2084,13 +2085,14 @@ v___x_485_ = l_Lean_JsonNumber_toString(v_n_484_);
 v___y_469_ = v___x_485_;
 goto v___jp_468_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_486_; 
 v___x_486_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_469_ = v___x_486_;
 goto v___jp_468_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_468_:
 {
@@ -2126,7 +2128,7 @@ v___y_454_ = v___x_472_;
 v___y_455_ = v___x_478_;
 goto v___jp_453_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_479_; 
 v___x_479_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
@@ -2134,6 +2136,7 @@ v___y_454_ = v___x_472_;
 v___y_455_ = v___x_479_;
 goto v___jp_453_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2337,13 +2340,14 @@ goto v___jp_544_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_577_; 
 v___x_577_ = lean_box(0);
 v___y_545_ = v___x_577_;
 goto v___jp_544_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_514_:
 {
@@ -2532,7 +2536,7 @@ v___y_517_ = v___x_547_;
 v___y_518_ = v___x_559_;
 goto v___jp_514_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_560_; 
 v___x_560_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61, &l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61_once, _init_l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61);
@@ -2542,6 +2546,7 @@ v___y_517_ = v___x_547_;
 v___y_518_ = v___x_560_;
 goto v___jp_514_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -5724,7 +5729,7 @@ v_reusejp_1457_:
 return v___x_1458_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_1460_; lean_object* v___x_1461_; 
 lean_dec(v_size_1311_);
@@ -6346,6 +6351,7 @@ return v___x_1593_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6728,13 +6734,14 @@ v___x_1715_ = l_Lean_JsonNumber_toString(v_n_1714_);
 v___y_1699_ = v___x_1715_;
 goto v___jp_1698_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1716_; 
 v___x_1716_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_1699_ = v___x_1716_;
 goto v___jp_1698_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1698_:
 {
@@ -6770,7 +6777,7 @@ v___y_1684_ = v___x_1702_;
 v___y_1685_ = v___x_1708_;
 goto v___jp_1683_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1709_; 
 v___x_1709_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
@@ -6778,6 +6785,7 @@ v___y_1684_ = v___x_1702_;
 v___y_1685_ = v___x_1709_;
 goto v___jp_1683_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6979,13 +6987,14 @@ goto v___jp_1773_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1806_; 
 v___x_1806_ = lean_box(0);
 v___y_1774_ = v___x_1806_;
 goto v___jp_1773_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1743_:
 {
@@ -7175,7 +7184,7 @@ v___y_1746_ = v___x_1777_;
 v___y_1747_ = v___x_1788_;
 goto v___jp_1743_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_1789_; 
 v___x_1789_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61, &l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61_once, _init_l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61);
@@ -7185,6 +7194,7 @@ v___y_1746_ = v___x_1777_;
 v___y_1747_ = v___x_1789_;
 goto v___jp_1743_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7490,11 +7500,12 @@ uint8_t v___x_1880_;
 v___x_1880_ = 1;
 return v___x_1880_;
 }
-default: 
+case 2:
 {
 v_t_1874_ = v_r_1877_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -8375,13 +8386,14 @@ v___x_2152_ = l_Lean_JsonNumber_toString(v_n_2151_);
 v___y_2136_ = v___x_2152_;
 goto v___jp_2135_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2153_; 
 v___x_2153_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_2136_ = v___x_2153_;
 goto v___jp_2135_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2135_:
 {
@@ -8417,7 +8429,7 @@ v___y_2121_ = v___x_2139_;
 v___y_2122_ = v___x_2145_;
 goto v___jp_2120_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2146_; 
 v___x_2146_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
@@ -8425,6 +8437,7 @@ v___y_2121_ = v___x_2139_;
 v___y_2122_ = v___x_2146_;
 goto v___jp_2120_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -8626,13 +8639,14 @@ goto v___jp_2210_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_2243_; 
 v___x_2243_ = lean_box(0);
 v___y_2211_ = v___x_2243_;
 goto v___jp_2210_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2180_:
 {
@@ -8822,7 +8836,7 @@ v___y_2183_ = v___x_2212_;
 v___y_2184_ = v___x_2225_;
 goto v___jp_2180_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_2226_; 
 v___x_2226_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61, &l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61_once, _init_l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61);
@@ -8832,6 +8846,7 @@ v___y_2183_ = v___x_2212_;
 v___y_2184_ = v___x_2226_;
 goto v___jp_2180_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -9906,13 +9921,14 @@ v___x_2544_ = l_Lean_JsonNumber_toString(v_n_2543_);
 v___y_2528_ = v___x_2544_;
 goto v___jp_2527_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2545_; 
 v___x_2545_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_2528_ = v___x_2545_;
 goto v___jp_2527_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2527_:
 {
@@ -9948,7 +9964,7 @@ v___y_2513_ = v___x_2531_;
 v___y_2514_ = v___x_2537_;
 goto v___jp_2512_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2538_; 
 v___x_2538_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
@@ -9956,6 +9972,7 @@ v___y_2513_ = v___x_2531_;
 v___y_2514_ = v___x_2538_;
 goto v___jp_2512_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -10157,13 +10174,14 @@ goto v___jp_2602_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_2635_; 
 v___x_2635_ = lean_box(0);
 v___y_2603_ = v___x_2635_;
 goto v___jp_2602_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2572_:
 {
@@ -10353,7 +10371,7 @@ v___y_2575_ = v___x_2604_;
 v___y_2576_ = v___x_2617_;
 goto v___jp_2572_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_2618_; 
 v___x_2618_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61, &l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61_once, _init_l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61);
@@ -10363,6 +10381,7 @@ v___y_2575_ = v___x_2604_;
 v___y_2576_ = v___x_2618_;
 goto v___jp_2572_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -12331,13 +12350,14 @@ v___x_3213_ = l_Lean_JsonNumber_toString(v_n_3212_);
 v___y_3197_ = v___x_3213_;
 goto v___jp_3196_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_3214_; 
 v___x_3214_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_3197_ = v___x_3214_;
 goto v___jp_3196_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3196_:
 {
@@ -12373,7 +12393,7 @@ v___y_3182_ = v___x_3200_;
 v___y_3183_ = v___x_3206_;
 goto v___jp_3181_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_3207_; 
 v___x_3207_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
@@ -12381,6 +12401,7 @@ v___y_3182_ = v___x_3200_;
 v___y_3183_ = v___x_3207_;
 goto v___jp_3181_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -12582,13 +12603,14 @@ goto v___jp_3271_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_3304_; 
 v___x_3304_ = lean_box(0);
 v___y_3272_ = v___x_3304_;
 goto v___jp_3271_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3241_:
 {
@@ -12778,7 +12800,7 @@ v___y_3244_ = v___x_3275_;
 v___y_3245_ = v___x_3286_;
 goto v___jp_3241_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_3287_; 
 v___x_3287_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61, &l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61_once, _init_l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61);
@@ -12788,6 +12810,7 @@ v___y_3244_ = v___x_3275_;
 v___y_3245_ = v___x_3287_;
 goto v___jp_3241_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -13909,13 +13932,14 @@ v___x_3615_ = l_Lean_JsonNumber_toString(v_n_3614_);
 v___y_3599_ = v___x_3615_;
 goto v___jp_3598_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_3616_; 
 v___x_3616_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
 v___y_3599_ = v___x_3616_;
 goto v___jp_3598_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3598_:
 {
@@ -13951,7 +13975,7 @@ v___y_3584_ = v___x_3602_;
 v___y_3585_ = v___x_3608_;
 goto v___jp_3583_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_3609_; 
 v___x_3609_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Lean_Lsp_Ipc_shutdown_spec__3___redArg___closed__7));
@@ -13959,6 +13983,7 @@ v___y_3584_ = v___x_3602_;
 v___y_3585_ = v___x_3609_;
 goto v___jp_3583_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -14160,13 +14185,14 @@ goto v___jp_3673_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_3706_; 
 v___x_3706_ = lean_box(0);
 v___y_3674_ = v___x_3706_;
 goto v___jp_3673_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3643_:
 {
@@ -14356,7 +14382,7 @@ v___y_3646_ = v___x_3676_;
 v___y_3647_ = v___x_3688_;
 goto v___jp_3643_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_3689_; 
 v___x_3689_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61, &l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61_once, _init_l_Lean_Lsp_Ipc_readResponseAs___redArg___closed__61);
@@ -14366,6 +14392,7 @@ v___y_3646_ = v___x_3676_;
 v___y_3647_ = v___x_3689_;
 goto v___jp_3643_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

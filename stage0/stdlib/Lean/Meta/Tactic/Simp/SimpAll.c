@@ -1539,7 +1539,7 @@ v___x_444_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_444_, 0, v___x_443_);
 return v___x_444_;
 }
-default: 
+case 3:
 {
 lean_object* v_name_445_; lean_object* v___x_447_; uint8_t v_isShared_448_; uint8_t v_isSharedCheck_453_; 
 v_name_445_ = lean_ctor_get(v_x_415_, 0);
@@ -1583,6 +1583,7 @@ return v___x_451_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

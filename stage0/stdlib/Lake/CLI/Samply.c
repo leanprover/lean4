@@ -990,11 +990,12 @@ goto v___jp_77_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_dec_ref(v_s_62_);
 return v_b_65_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_66_:
 {
@@ -1561,11 +1562,12 @@ return v___x_335_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_inc(v_b_268_);
 return v_b_268_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

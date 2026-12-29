@@ -1599,7 +1599,7 @@ goto v___jp_294_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_325_; 
 v___x_325_ = lean_alloc_ctor(0, 2, 0);
@@ -1608,6 +1608,7 @@ lean_ctor_set(v___x_325_, 1, v_x_280_);
 v___y_295_ = v___x_325_;
 goto v___jp_294_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_294_:
 {
@@ -13497,7 +13498,7 @@ return v_res_4816_;
 LEAN_EXPORT lean_object* l_Lean_Elab_WF_mkUnfoldEq___lam__2(lean_object* v___x_4817_, uint8_t v___x_4818_, uint8_t v___x_4819_, lean_object* v___y_4820_, lean_object* v___y_4821_, lean_object* v___y_4822_, lean_object* v___y_4823_){
 _start:
 {
-lean_object* v___y_4826_; uint16_t v___y_4827_; lean_object* v_fileName_4828_; lean_object* v_fileMap_4829_; lean_object* v_currNamespace_4830_; lean_object* v_openDecls_4831_; lean_object* v_initHeartbeats_4832_; lean_object* v_maxHeartbeats_4833_; lean_object* v_quotContext_4834_; lean_object* v_currMacroScope_4835_; lean_object* v_cancelTk_x3f_4836_; lean_object* v_inheritedTraceOptions_4837_; lean_object* v_currRecDepth_4838_; lean_object* v_ref_4839_; uint8_t v_suppressElabErrors_4840_; uint8_t v_checkDeprecated_4841_; uint8_t v_isRecordingDeps_4842_; lean_object* v___y_4843_; lean_object* v_toCold_4849_; lean_object* v_currRecDepth_4850_; lean_object* v_ref_4851_; uint8_t v_suppressElabErrors_4852_; uint8_t v_checkDeprecated_4853_; uint8_t v_isRecordingDeps_4854_; lean_object* v_fileName_4855_; lean_object* v_fileMap_4856_; lean_object* v_options_4857_; lean_object* v_currNamespace_4858_; lean_object* v_openDecls_4859_; lean_object* v_initHeartbeats_4860_; lean_object* v_maxHeartbeats_4861_; lean_object* v_quotContext_4862_; lean_object* v_currMacroScope_4863_; lean_object* v_cancelTk_x3f_4864_; lean_object* v_inheritedTraceOptions_4865_; lean_object* v___y_4867_; uint8_t v___y_4868_; uint16_t v___y_4869_; lean_object* v___y_4892_; 
+lean_object* v___y_4826_; uint16_t v___y_4827_; lean_object* v_fileName_4828_; lean_object* v_fileMap_4829_; lean_object* v_currNamespace_4830_; lean_object* v_openDecls_4831_; lean_object* v_initHeartbeats_4832_; lean_object* v_maxHeartbeats_4833_; lean_object* v_quotContext_4834_; lean_object* v_currMacroScope_4835_; lean_object* v_cancelTk_x3f_4836_; lean_object* v_inheritedTraceOptions_4837_; lean_object* v_currRecDepth_4838_; lean_object* v_ref_4839_; uint8_t v_suppressElabErrors_4840_; uint8_t v_checkDeprecated_4841_; uint8_t v_isRecordingDeps_4842_; lean_object* v___y_4843_; lean_object* v_toCold_4849_; lean_object* v_currRecDepth_4850_; lean_object* v_ref_4851_; uint8_t v_suppressElabErrors_4852_; uint8_t v_checkDeprecated_4853_; uint8_t v_isRecordingDeps_4854_; lean_object* v_fileName_4855_; lean_object* v_fileMap_4856_; lean_object* v_options_4857_; lean_object* v_currNamespace_4858_; lean_object* v_openDecls_4859_; lean_object* v_initHeartbeats_4860_; lean_object* v_maxHeartbeats_4861_; lean_object* v_quotContext_4862_; lean_object* v_currMacroScope_4863_; lean_object* v_cancelTk_x3f_4864_; lean_object* v_inheritedTraceOptions_4865_; lean_object* v___y_4867_; uint16_t v___y_4868_; uint8_t v___y_4869_; lean_object* v___y_4892_; 
 v_toCold_4849_ = lean_ctor_get(v___y_4822_, 0);
 v_currRecDepth_4850_ = lean_ctor_get(v___y_4822_, 1);
 v_ref_4851_ = lean_ctor_get(v___y_4822_, 2);
@@ -13606,7 +13607,7 @@ goto v_resetjp_4880_;
 v_resetjp_4880_:
 {
 lean_object* v___x_4883_; lean_object* v___x_4884_; lean_object* v___x_4886_; 
-v___x_4883_ = l_Lean_Kernel_enableDiag(v_env_4871_, v___y_4868_);
+v___x_4883_ = l_Lean_Kernel_enableDiag(v_env_4871_, v___y_4869_);
 v___x_4884_ = lean_obj_once(&l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_WF_mkUnfoldEq_spec__3_spec__3___redArg___closed__1, &l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_WF_mkUnfoldEq_spec__3_spec__3___redArg___closed__1_once, _init_l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_WF_mkUnfoldEq_spec__3_spec__3___redArg___closed__1);
 if (v_isShared_4882_ == 0)
 {
@@ -13647,7 +13648,7 @@ lean_inc(v_currNamespace_4858_);
 lean_inc_ref(v_fileMap_4856_);
 lean_inc_ref(v_fileName_4855_);
 v___y_4826_ = v___y_4867_;
-v___y_4827_ = v___y_4869_;
+v___y_4827_ = v___y_4868_;
 v_fileName_4828_ = v_fileName_4855_;
 v_fileMap_4829_ = v_fileMap_4856_;
 v_currNamespace_4830_ = v_currNamespace_4858_;
@@ -13687,8 +13688,8 @@ if (v___x_4900_ == 0)
 if (v___x_4896_ == 0)
 {
 v___y_4867_ = v___y_4892_;
-v___y_4868_ = v___x_4818_;
-v___y_4869_ = v___x_4893_;
+v___y_4868_ = v___x_4893_;
+v___y_4869_ = v___x_4818_;
 goto v___jp_4866_;
 }
 else
@@ -13761,8 +13762,8 @@ goto v___jp_4825_;
 else
 {
 v___y_4867_ = v___y_4892_;
-v___y_4868_ = v___x_4819_;
-v___y_4869_ = v___x_4893_;
+v___y_4868_ = v___x_4893_;
+v___y_4869_ = v___x_4819_;
 goto v___jp_4866_;
 }
 }

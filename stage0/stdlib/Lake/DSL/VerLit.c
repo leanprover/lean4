@@ -662,12 +662,13 @@ lean_object* v___x_111_;
 v___x_111_ = lean_obj_once(&l_Lake_DSL_ComparatorOp_toExpr___closed__15, &l_Lake_DSL_ComparatorOp_toExpr___closed__15_once, _init_l_Lake_DSL_ComparatorOp_toExpr___closed__15);
 return v___x_111_;
 }
-default: 
+case 5:
 {
 lean_object* v___x_112_; 
 v___x_112_ = lean_obj_once(&l_Lake_DSL_ComparatorOp_toExpr___closed__18, &l_Lake_DSL_ComparatorOp_toExpr___closed__18_once, _init_l_Lake_DSL_ComparatorOp_toExpr___closed__18);
 return v___x_112_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1076,7 +1077,7 @@ v___x_309_ = l_Lean_mkStrLit(v_rev_307_);
 v___x_310_ = l_Lean_Expr_app___override(v___x_308_, v___x_309_);
 return v___x_310_;
 }
-default: 
+case 2:
 {
 lean_object* v_ver_311_; lean_object* v___x_312_; lean_object* v___x_313_; lean_object* v___x_314_; 
 v_ver_311_ = lean_ctor_get(v_self_305_, 0);
@@ -1087,6 +1088,7 @@ v___x_313_ = l_Lake_DSL_VerRange_toExpr(v_ver_311_);
 v___x_314_ = l_Lean_Expr_app___override(v___x_312_, v___x_313_);
 return v___x_314_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

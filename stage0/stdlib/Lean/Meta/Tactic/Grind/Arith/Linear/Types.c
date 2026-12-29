@@ -347,7 +347,7 @@ v___x_63_ = l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(v_a_59_);
 v___x_64_ = lean_uint64_mix_hash(v___x_62_, v___x_63_);
 return v___x_64_;
 }
-default: 
+case 6:
 {
 lean_object* v_k_65_; lean_object* v_a_66_; uint64_t v___x_67_; uint64_t v___y_69_; lean_object* v_intZero_73_; uint8_t v_isNeg_74_; 
 v_k_65_ = lean_ctor_get(v_t_34_, 0);
@@ -393,6 +393,7 @@ v___x_72_ = lean_uint64_mix_hash(v___x_70_, v___x_71_);
 return v___x_72_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -567,7 +568,7 @@ lean_dec_ref_known(v_t_146_, 1);
 v___x_154_ = lean_apply_1(v_k_147_, v_c_153_);
 return v___x_154_;
 }
-default: 
+case 2:
 {
 lean_object* v_c_155_; lean_object* v_val_156_; lean_object* v_x_157_; lean_object* v_n_158_; lean_object* v___x_159_; 
 v_c_155_ = lean_ctor_get(v_t_146_, 0);
@@ -582,6 +583,7 @@ lean_dec_ref_known(v_t_146_, 4);
 v___x_159_ = lean_apply_4(v_k_147_, v_c_155_, v_val_156_, v_x_157_, v_n_158_);
 return v___x_159_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -844,7 +846,7 @@ lean_dec_ref_known(v_t_244_, 2);
 v___x_268_ = lean_apply_2(v_k_245_, v_k_266_, v_c_267_);
 return v___x_268_;
 }
-default: 
+case 5:
 {
 lean_object* v_x_269_; lean_object* v_c_u2081_270_; lean_object* v_c_u2082_271_; lean_object* v___x_272_; 
 v_x_269_ = lean_ctor_get(v_t_244_, 0);
@@ -857,6 +859,7 @@ lean_dec_ref_known(v_t_244_, 3);
 v___x_272_ = lean_apply_3(v_k_245_, v_x_269_, v_c_u2081_270_, v_c_u2082_271_);
 return v___x_272_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1492,10 +1495,11 @@ lean_dec_ref_known(v_t_513_, 3);
 v___x_539_ = lean_apply_3(v_k_514_, v_k_536_, v_c_u2081_537_, v_c_u2082_538_);
 return v___x_539_;
 }
-default: 
+case 6:
 {
 return v_k_514_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

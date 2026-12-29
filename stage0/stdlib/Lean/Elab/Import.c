@@ -1421,10 +1421,11 @@ return v_decide_358_;
 }
 }
 }
-default: 
+case 3:
 {
 return v_b_286_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3202,7 +3203,7 @@ v_a_1007_ = v_pre_1009_;
 goto _start;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_pre_1039_; 
 v_pre_1039_ = lean_ctor_get(v_a_1007_, 0);
@@ -3211,6 +3212,7 @@ lean_dec_ref_known(v_a_1007_, 2);
 v_a_1007_ = v_pre_1039_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

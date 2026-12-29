@@ -397,12 +397,13 @@ lean_object* v___x_3_;
 v___x_3_ = lean_unsigned_to_nat(1u);
 return v___x_3_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_4_; 
 v___x_4_ = lean_unsigned_to_nat(2u);
 return v___x_4_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -432,12 +433,13 @@ lean_object* v___x_13_;
 v___x_13_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___closed__1));
 return v___x_13_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_14_; 
 v___x_14_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___closed__2));
 return v___x_14_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -487,13 +489,14 @@ v___x_57_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___cl
 v___y_50_ = v___x_57_;
 goto v___jp_49_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_58_; 
 v___x_58_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___closed__2));
 v___y_50_ = v___x_58_;
 goto v___jp_49_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_40_:
 {
@@ -1449,13 +1452,14 @@ v___x_508_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___c
 v___y_500_ = v___x_508_;
 goto v___jp_499_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_509_; 
 v___x_509_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___closed__2));
 v___y_500_ = v___x_509_;
 goto v___jp_499_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_499_:
 {
@@ -1481,7 +1485,7 @@ v___y_485_ = v___x_503_;
 v___y_486_ = v___x_505_;
 goto v___jp_484_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_506_; 
 v___x_506_ = ((lean_object*)(l_Lean_Compiler_LCNF_instToStringPhase___lam__0___closed__2));
@@ -1489,6 +1493,7 @@ v___y_485_ = v___x_503_;
 v___y_486_ = v___x_506_;
 goto v___jp_484_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3501,7 +3506,7 @@ return v___x_1268_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_install_1272_; lean_object* v_basePasses_1273_; lean_object* v_monoPasses_1274_; lean_object* v_monoPassesNoLambda_1275_; lean_object* v_impurePasses_1276_; lean_object* v___x_1278_; uint8_t v_isShared_1279_; uint8_t v_isSharedCheck_1300_; 
 v_install_1272_ = lean_ctor_get(v_installer_1209_, 0);
@@ -3645,6 +3650,7 @@ return v___x_1297_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

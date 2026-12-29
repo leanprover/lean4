@@ -1748,7 +1748,7 @@ lean_inc_ref(v_code_565_);
 v___y_537_ = v_code_565_;
 goto v___jp_536_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_566_; 
 v_code_566_ = lean_ctor_get(v___x_563_, 0);
@@ -1756,6 +1756,7 @@ lean_inc_ref(v_code_566_);
 v___y_537_ = v_code_566_;
 goto v___jp_536_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_536_:
 {

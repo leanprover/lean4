@@ -6557,7 +6557,7 @@ return v___x_2035_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_2038_; lean_object* v___x_2039_; 
 v___x_2038_ = lean_unsigned_to_nat(6u);
@@ -6757,6 +6757,7 @@ return v___x_2069_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

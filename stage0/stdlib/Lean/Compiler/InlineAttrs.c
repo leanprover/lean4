@@ -629,12 +629,13 @@ uint64_t v___x_108_;
 v___x_108_ = 3ULL;
 return v___x_108_;
 }
-default: 
+case 4:
 {
 uint64_t v___x_109_; 
 v___x_109_ = 4ULL;
 return v___x_109_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -677,12 +678,13 @@ lean_object* v___x_125_;
 v___x_125_ = ((lean_object*)(l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_InlineAttributeKind_toAttrString___closed__3));
 return v___x_125_;
 }
-default: 
+case 4:
 {
 lean_object* v___x_126_; 
 v___x_126_ = ((lean_object*)(l___private_Lean_Compiler_InlineAttrs_0__Lean_Compiler_InlineAttributeKind_toAttrString___closed__4));
 return v___x_126_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

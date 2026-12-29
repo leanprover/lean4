@@ -704,7 +704,7 @@ v___x_166_ = lean_box(0);
 v___x_167_ = l_Std_CancellationContext_cancel(v_ctx_135_, v___x_166_);
 return v___x_167_;
 }
-default: 
+case 2:
 {
 lean_dec_ref(v___f_154_);
 lean_dec_ref(v_wd_133_);
@@ -712,6 +712,7 @@ v___y_147_ = v___x_153_;
 v___y_148_ = v___x_157_;
 goto v___jp_146_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

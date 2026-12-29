@@ -1212,7 +1212,7 @@ v___y_155_ = v___x_187_;
 goto v___jp_154_;
 }
 }
-default: 
+case 5:
 {
 lean_object* v___x_188_; uint8_t v___x_189_; 
 v___x_188_ = lean_unsigned_to_nat(1024u);
@@ -1232,6 +1232,7 @@ v___y_162_ = v___x_191_;
 goto v___jp_161_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_126_:
 {
@@ -6992,7 +6993,7 @@ goto v___jp_2679_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_2710_; 
 v___x_2710_ = lean_alloc_ctor(0, 2, 0);
@@ -7001,6 +7002,7 @@ lean_ctor_set(v___x_2710_, 1, v_x_2665_);
 v___y_2680_ = v___x_2710_;
 goto v___jp_2679_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2679_:
 {
@@ -12051,8 +12053,8 @@ else
 lean_dec(v_a_4746_);
 lean_dec(v___x_4737_);
 lean_dec_ref_known(v___x_4724_, 7);
-lean_dec(v_pre_4692_);
 lean_dec_ref_known(v_name_4688_, 2);
+lean_dec(v_pre_4692_);
 v_a_4731_ = v___x_4700_;
 goto v___jp_4730_;
 }
@@ -12063,8 +12065,8 @@ lean_object* v_a_4764_;
 lean_dec(v___x_4737_);
 lean_dec(v___x_4729_);
 lean_dec_ref_known(v___x_4724_, 7);
-lean_dec(v_pre_4692_);
 lean_dec_ref_known(v_name_4688_, 2);
+lean_dec(v_pre_4692_);
 v_a_4764_ = lean_ctor_get(v___x_4745_, 0);
 lean_inc(v_a_4764_);
 lean_dec_ref_known(v___x_4745_, 1);
@@ -12096,8 +12098,8 @@ lean_dec_ref(v___x_4740_);
 lean_dec(v___x_4737_);
 lean_dec(v___x_4729_);
 lean_dec_ref_known(v___x_4724_, 7);
-lean_dec(v_pre_4692_);
 lean_dec_ref_known(v_name_4688_, 2);
+lean_dec(v_pre_4692_);
 v_a_4766_ = lean_ctor_get(v___x_4741_, 0);
 lean_inc(v_a_4766_);
 lean_dec_ref_known(v___x_4741_, 1);
@@ -12110,8 +12112,8 @@ else
 lean_object* v_a_4767_; 
 lean_dec(v___x_4729_);
 lean_dec_ref_known(v___x_4724_, 7);
-lean_dec(v_pre_4692_);
 lean_dec_ref_known(v_name_4688_, 2);
+lean_dec(v_pre_4692_);
 v_a_4767_ = lean_ctor_get(v___x_4735_, 0);
 lean_inc(v_a_4767_);
 lean_dec_ref_known(v___x_4735_, 1);
@@ -12356,8 +12358,8 @@ lean_object* v_a_4834_;
 lean_dec(v___x_4802_);
 lean_dec(v___x_4799_);
 lean_dec_ref_known(v___x_4794_, 7);
-lean_dec(v_pre_4692_);
 lean_dec_ref_known(v_name_4688_, 2);
+lean_dec(v_pre_4692_);
 v_a_4834_ = lean_ctor_get(v___x_4806_, 0);
 lean_inc(v_a_4834_);
 lean_dec_ref_known(v___x_4806_, 1);
@@ -12371,8 +12373,8 @@ lean_object* v_a_4835_;
 lean_dec(v___x_4799_);
 lean_dec_ref_known(v___x_4794_, 7);
 lean_dec(v___x_4774_);
-lean_dec(v_pre_4692_);
 lean_dec_ref_known(v_name_4688_, 2);
+lean_dec(v_pre_4692_);
 v_a_4835_ = lean_ctor_get(v___x_4800_, 0);
 lean_inc(v_a_4835_);
 lean_dec_ref_known(v___x_4800_, 1);

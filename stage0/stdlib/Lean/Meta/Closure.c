@@ -7430,11 +7430,12 @@ uint8_t v___x_2115_;
 v___x_2115_ = 1;
 return v___x_2115_;
 }
-default: 
+case 2:
 {
 v_t_2109_ = v_r_2112_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

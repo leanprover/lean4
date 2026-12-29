@@ -4711,7 +4711,7 @@ v___y_1580_ = v_a_1508_;
 v___y_1581_ = v_a_1509_;
 goto v___jp_1576_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1656_; 
 v___x_1656_ = ((lean_object*)(l___private_Lean_PrettyPrinter_Delaborator_Metavariable_0__Lean_PrettyPrinter_Delaborator_describeMVar___closed__11));
@@ -4722,6 +4722,7 @@ v___y_1580_ = v_a_1508_;
 v___y_1581_ = v_a_1509_;
 goto v___jp_1576_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 v___jp_1521_:

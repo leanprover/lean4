@@ -1331,7 +1331,7 @@ lean_dec_ref(v_pre_387_);
 return v___x_525_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_e_x3f_528_; 
 lean_del_object(v___x_398_);
@@ -1354,6 +1354,7 @@ v___y_421_ = v_e_388_;
 goto v___jp_420_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_400_:
 {
@@ -2275,7 +2276,7 @@ lean_dec_ref_known(v_a_613_, 1);
 v___x_622_ = l___private_Lean_Meta_Transform_0__Lean_Core_transform_visit___at___00Lean_Core_transform___at___00Lean_Elab_WF_floatRecApp_spec__1_spec__1(v_pre_605_, v_post_606_, v_e_621_, v_a_608_, v___y_609_, v___y_610_);
 return v___x_622_;
 }
-default: 
+case 2:
 {
 lean_object* v_e_x3f_623_; 
 lean_dec_ref(v_post_606_);
@@ -2332,6 +2333,7 @@ return v___x_625_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

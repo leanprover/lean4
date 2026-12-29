@@ -1060,12 +1060,13 @@ lean_dec_ref(v_ratHints_320_);
 lean_dec_ref(v_pivot_318_);
 return v___x_322_;
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_ratHints_320_);
 lean_dec_ref(v_pivot_318_);
 return v___x_325_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

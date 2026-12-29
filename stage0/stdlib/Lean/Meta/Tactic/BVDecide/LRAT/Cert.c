@@ -786,7 +786,7 @@ v___x_228_ = l_Lean_mkApp7(v___x_206_, v_beta_164_, v_alpha_165_, v___x_207_, v_
 return v___x_228_;
 }
 }
-default: 
+case 3:
 {
 lean_object* v_ids_232_; lean_object* v___x_233_; lean_object* v___x_234_; lean_object* v_nil_235_; lean_object* v_cons_236_; lean_object* v___x_237_; lean_object* v___x_238_; lean_object* v___x_239_; lean_object* v___x_240_; 
 lean_dec_ref(v___x_162_);
@@ -804,6 +804,7 @@ v___x_239_ = l_Lean_mkAppB(v___x_234_, v_alpha_165_, v___x_238_);
 v___x_240_ = l_Lean_mkApp3(v___x_233_, v_beta_164_, v_alpha_165_, v___x_239_);
 return v___x_240_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

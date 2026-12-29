@@ -2249,8 +2249,8 @@ if (!lean_is_scalar(v___x_665_))
 lean_object* v_val_713_; lean_object* v___x_714_; 
 lean_dec_ref(v_type_660_);
 lean_dec(v_userName_659_);
-lean_dec(v_mvarId_655_);
 lean_dec_ref_known(v_e_651_, 1);
+lean_dec(v_mvarId_655_);
 v_val_713_ = lean_ctor_get(v___x_665_, 0);
 lean_inc(v_val_713_);
 lean_dec_ref_known(v___x_665_, 1);

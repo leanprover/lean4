@@ -4992,7 +4992,7 @@ v___x_1561_ = l___private_Std_Http_Server_Connection_0__Std_Http_Server_Connecti
 v___x_1562_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_1559_, v___x_1560_, v___x_1561_, v___f_1558_);
 return v___x_1562_;
 }
-default: 
+case 12:
 {
 uint8_t v_linger_1563_; lean_object* v___f_1564_; 
 lean_dec_ref(v_inst_1416_);
@@ -5039,6 +5039,7 @@ v___x_1577_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncT
 return v___x_1577_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -5578,7 +5579,7 @@ lean_dec_ref(v_wd_1766_);
 v___x_1775_ = 0;
 return v___x_1775_;
 }
-default: 
+case 2:
 {
 lean_object* v_timeout_1776_; lean_object* v___x_1777_; 
 v_timeout_1776_ = lean_ctor_get(v_x_1768_, 0);
@@ -5606,6 +5607,7 @@ v___x_1782_ = 0;
 return v___x_1782_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -8341,7 +8343,7 @@ v___x_2738_ = l_Std_Http_Internal_Outbox_awaitIdle___redArg(v_outbox_2734_);
 v___x_2739_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_2736_, v___x_2737_, v___x_2738_, v___f_2735_);
 return v___x_2739_;
 }
-default: 
+case 3:
 {
 lean_object* v_connectionContext_2740_; lean_object* v_wd_2741_; lean_object* v_token_2742_; lean_object* v___f_2743_; lean_object* v___x_2744_; uint8_t v___x_2745_; lean_object* v___x_2746_; lean_object* v___x_2747_; lean_object* v___x_2748_; lean_object* v___x_2749_; 
 lean_dec_ref(v_s_2687_);
@@ -8367,6 +8369,7 @@ lean_ctor_set(v___x_2748_, 0, v___x_2747_);
 v___x_2749_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_2744_, v___x_2745_, v___x_2748_, v___f_2743_);
 return v___x_2749_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

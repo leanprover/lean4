@@ -3795,12 +3795,13 @@ v_x_1080_ = v_node_1091_;
 v_x_1081_ = v___x_1093_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_1095_; 
 v___x_1095_ = 0;
 return v___x_1095_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -4200,18 +4201,18 @@ lean_object* v___x_1234_; lean_object* v___x_1235_; lean_object* v___x_1236_; le
 v___x_1234_ = lean_obj_once(&l___private_Lean_ExtraModUses_0__Lean_recordExtraModUseCore___at___00Lean_recordExtraModUseFromDecl___at___00Lean_Elab_mkElabAttribute_spec__0_spec__0___closed__1, &l___private_Lean_ExtraModUses_0__Lean_recordExtraModUseCore___at___00Lean_recordExtraModUseFromDecl___at___00Lean_Elab_mkElabAttribute_spec__0_spec__0___closed__1_once, _init_l___private_Lean_ExtraModUses_0__Lean_recordExtraModUseCore___at___00Lean_recordExtraModUseFromDecl___at___00Lean_Elab_mkElabAttribute_spec__0_spec__0___closed__1);
 v___x_1235_ = lean_alloc_ctor(0, 10, 0);
 lean_ctor_set(v___x_1235_, 0, v___y_1233_);
-lean_ctor_set(v___x_1235_, 1, v___y_1227_);
-lean_ctor_set(v___x_1235_, 2, v___y_1224_);
-lean_ctor_set(v___x_1235_, 3, v___y_1228_);
-lean_ctor_set(v___x_1235_, 4, v___y_1232_);
+lean_ctor_set(v___x_1235_, 1, v___y_1231_);
+lean_ctor_set(v___x_1235_, 2, v___y_1223_);
+lean_ctor_set(v___x_1235_, 3, v___y_1229_);
+lean_ctor_set(v___x_1235_, 4, v___y_1227_);
 lean_ctor_set(v___x_1235_, 5, v___x_1234_);
-lean_ctor_set(v___x_1235_, 6, v___y_1226_);
-lean_ctor_set(v___x_1235_, 7, v___y_1231_);
-lean_ctor_set(v___x_1235_, 8, v___y_1223_);
-lean_ctor_set(v___x_1235_, 9, v___y_1225_);
-v___x_1236_ = lean_st_ref_put(v___y_1230_, v___x_1235_);
+lean_ctor_set(v___x_1235_, 6, v___y_1224_);
+lean_ctor_set(v___x_1235_, 7, v___y_1230_);
+lean_ctor_set(v___x_1235_, 8, v___y_1232_);
+lean_ctor_set(v___x_1235_, 9, v___y_1226_);
+v___x_1236_ = lean_st_ref_put(v___y_1228_, v___x_1235_);
 v___x_1237_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_1237_, 0, v___y_1229_);
+lean_ctor_set(v___x_1237_, 0, v___y_1225_);
 return v___x_1237_;
 }
 v_resetjp_1253_:
@@ -4453,16 +4454,16 @@ if (v_logWrites_1281_ == 0)
 lean_object* v___x_1283_; 
 lean_inc_ref(v_toEnvExtension_1245_);
 v___x_1283_ = l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_box(0), v_toEnvExtension_1245_, v_env_1271_, v___f_1266_, v_asyncMode_1280_, v___x_1248_, v___x_1267_);
-v___y_1223_ = v_infoState_1278_;
-v___y_1224_ = v_ngen_1273_;
-v___y_1225_ = v_snapshotTasks_1279_;
-v___y_1226_ = v_recordedDeps_1276_;
-v___y_1227_ = v_nextMacroScope_1272_;
-v___y_1228_ = v_auxDeclNGen_1274_;
-v___y_1229_ = v___x_1282_;
-v___y_1230_ = v___y_1269_;
-v___y_1231_ = v_messages_1277_;
-v___y_1232_ = v_traceState_1275_;
+v___y_1223_ = v_ngen_1273_;
+v___y_1224_ = v_recordedDeps_1276_;
+v___y_1225_ = v___x_1282_;
+v___y_1226_ = v_snapshotTasks_1279_;
+v___y_1227_ = v_traceState_1275_;
+v___y_1228_ = v___y_1269_;
+v___y_1229_ = v_auxDeclNGen_1274_;
+v___y_1230_ = v_messages_1277_;
+v___y_1231_ = v_nextMacroScope_1272_;
+v___y_1232_ = v_infoState_1278_;
 v___y_1233_ = v___x_1283_;
 goto v___jp_1222_;
 }
@@ -4473,16 +4474,16 @@ lean_inc_ref_n(v_toEnvExtension_1245_, 2);
 v___x_1284_ = l___private_Lean_Environment_0__Lean_EnvExtension_panicUnloggedWrite(lean_box(0), v_toEnvExtension_1245_, v_env_1271_);
 lean_dec_ref(v_env_1271_);
 v___x_1285_ = l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_box(0), v_toEnvExtension_1245_, v___x_1284_, v___f_1266_, v_asyncMode_1280_, v___x_1248_, v___x_1267_);
-v___y_1223_ = v_infoState_1278_;
-v___y_1224_ = v_ngen_1273_;
-v___y_1225_ = v_snapshotTasks_1279_;
-v___y_1226_ = v_recordedDeps_1276_;
-v___y_1227_ = v_nextMacroScope_1272_;
-v___y_1228_ = v_auxDeclNGen_1274_;
-v___y_1229_ = v___x_1282_;
-v___y_1230_ = v___y_1269_;
-v___y_1231_ = v_messages_1277_;
-v___y_1232_ = v_traceState_1275_;
+v___y_1223_ = v_ngen_1273_;
+v___y_1224_ = v_recordedDeps_1276_;
+v___y_1225_ = v___x_1282_;
+v___y_1226_ = v_snapshotTasks_1279_;
+v___y_1227_ = v_traceState_1275_;
+v___y_1228_ = v___y_1269_;
+v___y_1229_ = v_auxDeclNGen_1274_;
+v___y_1230_ = v_messages_1277_;
+v___y_1231_ = v_nextMacroScope_1272_;
+v___y_1232_ = v_infoState_1278_;
 v___y_1233_ = v___x_1285_;
 goto v___jp_1222_;
 }

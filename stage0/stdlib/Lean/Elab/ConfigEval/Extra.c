@@ -1296,7 +1296,7 @@ return v___x_393_;
 }
 }
 }
-default: 
+case 5:
 {
 lean_object* v___x_396_; lean_object* v___x_397_; lean_object* v___x_398_; lean_object* v___x_399_; lean_object* v___x_400_; lean_object* v___x_401_; 
 lean_inc(v_option_303_);
@@ -1317,6 +1317,7 @@ v___x_401_ = l_Lean_throwErrorAt___at___00Lean_Elab_ConfigEval_EvalConfigItem_ev
 lean_dec(v_option_303_);
 return v___x_401_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

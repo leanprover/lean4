@@ -4779,7 +4779,7 @@ v___x_1969_ = l_Repr_addAppParen(v___x_1968_, v_prec_1906_);
 return v___x_1969_;
 }
 }
-default: 
+case 5:
 {
 lean_object* v_h_1974_; lean_object* v___y_1976_; lean_object* v___x_1984_; uint8_t v___x_1985_; 
 v_h_1974_ = lean_ctor_get(v_x_1905_, 0);
@@ -4821,6 +4821,7 @@ v___x_1983_ = l_Repr_addAppParen(v___x_1982_, v_prec_1906_);
 return v___x_1983_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1907_:
 {
@@ -6514,7 +6515,7 @@ v___x_2748_ = l_Repr_addAppParen(v___x_2747_, v_prec_2696_);
 return v___x_2748_;
 }
 }
-default: 
+case 4:
 {
 lean_object* v_name_2753_; lean_object* v___y_2755_; lean_object* v___x_2763_; uint8_t v___x_2764_; 
 v_name_2753_ = lean_ctor_get(v_x_2695_, 0);
@@ -6556,6 +6557,7 @@ v___x_2762_ = l_Repr_addAppParen(v___x_2761_, v_prec_2696_);
 return v___x_2762_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

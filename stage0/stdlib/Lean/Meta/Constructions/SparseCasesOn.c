@@ -1106,12 +1106,13 @@ v_x_250_ = v_node_264_;
 v_x_251_ = v___x_266_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_268_; 
 v___x_268_ = lean_box(0);
 return v___x_268_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -2019,7 +2020,7 @@ goto v___jp_618_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_649_; 
 v___x_649_ = lean_alloc_ctor(0, 2, 0);
@@ -2028,6 +2029,7 @@ lean_ctor_set(v___x_649_, 1, v_x_604_);
 v___y_619_ = v___x_649_;
 goto v___jp_618_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_618_:
 {
@@ -5858,12 +5860,12 @@ return v___x_2208_;
 else
 {
 lean_inc(v_a_2185_);
-v___y_1984_ = v_numParams_2186_;
+v___y_1984_ = v___x_2190_;
 v___y_1985_ = v_ctors_2188_;
 v___y_1986_ = v_a_2185_;
-v___y_1987_ = v_numIndices_2187_;
+v___y_1987_ = v_numParams_2186_;
 v___y_1988_ = v___x_2182_;
-v___y_1989_ = v___x_2190_;
+v___y_1989_ = v_numIndices_2187_;
 v___y_1990_ = v_a_2185_;
 v___y_1991_ = v___y_2178_;
 v___y_1992_ = v___y_2179_;
@@ -5979,15 +5981,15 @@ lean_inc(v_tail_1996_);
 v___x_1998_ = l_List_mapTR_loop___at___00Lean_Meta_mkSparseCasesOn_spec__6(v_tail_1996_, v___x_1997_);
 v___x_1999_ = lean_box(v___x_1968_);
 lean_inc_ref(v_ctors_1954_);
+lean_inc(v___y_1989_);
 lean_inc(v___y_1987_);
-lean_inc(v___y_1984_);
 v___f_2000_ = lean_alloc_closure((void*)(l_Lean_Meta_mkSparseCasesOn___lam__2___boxed), 17, 10);
-lean_closure_set(v___f_2000_, 0, v___y_1984_);
+lean_closure_set(v___f_2000_, 0, v___y_1987_);
 lean_closure_set(v___f_2000_, 1, v___x_1960_);
-lean_closure_set(v___f_2000_, 2, v___y_1987_);
+lean_closure_set(v___f_2000_, 2, v___y_1989_);
 lean_closure_set(v___f_2000_, 3, v___x_1999_);
 lean_closure_set(v___f_2000_, 4, v_ctors_1954_);
-lean_closure_set(v___f_2000_, 5, v___y_1989_);
+lean_closure_set(v___f_2000_, 5, v___y_1984_);
 lean_closure_set(v___f_2000_, 6, v___x_1998_);
 lean_closure_set(v___f_2000_, 7, v___y_1986_);
 lean_closure_set(v___f_2000_, 8, v___y_1985_);
@@ -6338,10 +6340,10 @@ v_resetjp_2085_:
 lean_object* v___x_2088_; lean_object* v___x_2089_; lean_object* v___x_2090_; lean_object* v___x_2091_; lean_object* v___x_2092_; lean_object* v___x_2093_; lean_object* v___x_2094_; lean_object* v___x_2095_; lean_object* v___x_2096_; lean_object* v___x_2097_; lean_object* v___x_2099_; 
 v___x_2088_ = l___private_Lean_Meta_Constructions_SparseCasesOn_0__Lean_Meta_sparseCasesOnInfoExt;
 v___x_2089_ = lean_unsigned_to_nat(1u);
-v___x_2090_ = lean_nat_add(v___y_1984_, v___x_2089_);
-lean_dec(v___y_1984_);
-v___x_2091_ = lean_nat_add(v___x_2090_, v___y_1987_);
+v___x_2090_ = lean_nat_add(v___y_1987_, v___x_2089_);
 lean_dec(v___y_1987_);
+v___x_2091_ = lean_nat_add(v___x_2090_, v___y_1989_);
+lean_dec(v___y_1989_);
 lean_dec(v___x_2090_);
 v___x_2092_ = lean_nat_add(v___x_2091_, v___x_2089_);
 v___x_2093_ = lean_array_get_size(v_ctors_1954_);
@@ -6538,8 +6540,8 @@ return v___x_2126_;
 else
 {
 lean_object* v_a_2147_; lean_object* v___x_2149_; uint8_t v_isShared_2150_; uint8_t v_isSharedCheck_2154_; 
+lean_dec(v___y_1989_);
 lean_dec(v___y_1987_);
-lean_dec(v___y_1984_);
 lean_dec_ref(v___f_1982_);
 lean_dec(v_a_1981_);
 lean_dec_ref(v_ctors_1954_);
@@ -6590,8 +6592,8 @@ else
 lean_object* v_a_2157_; lean_object* v___x_2159_; uint8_t v_isShared_2160_; uint8_t v_isSharedCheck_2164_; 
 lean_dec(v_a_2003_);
 lean_dec_ref_known(v___x_1995_, 2);
+lean_dec(v___y_1989_);
 lean_dec(v___y_1987_);
-lean_dec(v___y_1984_);
 lean_dec_ref(v___f_1982_);
 lean_dec(v_a_1981_);
 lean_dec_ref(v_ctors_1954_);
@@ -6639,8 +6641,8 @@ else
 {
 lean_object* v_a_2165_; lean_object* v___x_2167_; uint8_t v_isShared_2168_; uint8_t v_isSharedCheck_2172_; 
 lean_dec_ref_known(v___x_1995_, 2);
+lean_dec(v___y_1989_);
 lean_dec(v___y_1987_);
-lean_dec(v___y_1984_);
 lean_dec_ref(v___f_1982_);
 lean_dec(v_a_1981_);
 lean_dec_ref(v_ctors_1954_);

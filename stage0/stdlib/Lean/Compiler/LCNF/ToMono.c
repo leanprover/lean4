@@ -11499,8 +11499,8 @@ goto v___jp_3418_;
 }
 else
 {
-lean_dec(v_declName_3474_);
 lean_dec_ref_known(v_value_3473_, 3);
+lean_dec(v_declName_3474_);
 v___y_3419_ = v_a_3293_;
 v___y_3420_ = v_a_3294_;
 v___y_3421_ = v_a_3295_;
@@ -12680,8 +12680,8 @@ return v___x_3734_;
 else
 {
 lean_object* v_a_3742_; lean_object* v___x_3744_; uint8_t v_isShared_3745_; uint8_t v_isSharedCheck_3749_; 
-lean_dec_ref_known(v_code_3292_, 1);
 lean_dec_ref(v_cases_3600_);
+lean_dec_ref_known(v_code_3292_, 1);
 v_a_3742_ = lean_ctor_get(v___x_3635_, 0);
 v_isSharedCheck_3749_ = !lean_is_exclusive(v___x_3635_);
 if (v_isSharedCheck_3749_ == 0)

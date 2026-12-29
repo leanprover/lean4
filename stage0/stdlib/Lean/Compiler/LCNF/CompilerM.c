@@ -4640,7 +4640,7 @@ v___x_1501_ = l_Lean_Expr_fvar___override(v_fvarId_1500_);
 return v___x_1501_;
 }
 }
-default: 
+case 2:
 {
 if (v_translator_1490_ == 0)
 {
@@ -4660,6 +4660,7 @@ lean_dec_ref_known(v_val_1495_, 1);
 return v_expr_1504_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5260,7 +5261,7 @@ return v___x_1699_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_expr_1703_; lean_object* v___x_1705_; uint8_t v_isShared_1706_; uint8_t v_isSharedCheck_1710_; 
 v_expr_1703_ = lean_ctor_get(v_val_1692_, 0);
@@ -5301,6 +5302,7 @@ return v___x_1708_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5308,7 +5310,7 @@ else
 return v_arg_1688_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_expr_1711_; lean_object* v___x_1712_; lean_object* v___x_1713_; 
 v_expr_1711_ = lean_ctor_get(v_arg_1688_, 0);
@@ -5317,6 +5319,7 @@ v___x_1712_ = l___private_Lean_Compiler_LCNF_CompilerM_0__Lean_Compiler_LCNF_nor
 v___x_1713_ = l___private_Lean_Compiler_LCNF_Basic_0__Lean_Compiler_LCNF_Arg_updateTypeImp(v_pu_1686_, v_arg_1688_, v___x_1712_);
 return v___x_1713_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -8927,7 +8930,7 @@ return v___x_3415_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_code_3418_; lean_object* v___x_3419_; 
 v_code_3418_ = lean_ctor_get(v_a_3370_, 0);
@@ -8988,6 +8991,7 @@ return v___x_3427_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3371_:
 {
@@ -12938,7 +12942,7 @@ v___x_4237_ = l_Lean_Compiler_LCNF_mkReturnErased(v_pu_3430_, v_a_3434_, v_a_343
 return v___x_4237_;
 }
 }
-default: 
+case 13:
 {
 lean_object* v_fvarId_4238_; lean_object* v_k_4239_; lean_object* v___x_4240_; 
 v_fvarId_4238_ = lean_ctor_get(v_code_3432_, 0);
@@ -13156,6 +13160,7 @@ v___x_4281_ = l_Lean_Compiler_LCNF_mkReturnErased(v_pu_3430_, v_a_3434_, v_a_343
 return v___x_4281_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

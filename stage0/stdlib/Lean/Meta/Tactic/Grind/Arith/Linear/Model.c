@@ -355,12 +355,13 @@ v_x_24_ = v_node_40_;
 v_x_25_ = v___x_42_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_44_; 
 v___x_44_ = lean_box(0);
 return v___x_44_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

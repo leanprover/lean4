@@ -2288,7 +2288,7 @@ return v___x_752_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_expr_755_; lean_object* v___x_757_; uint8_t v_isShared_758_; uint8_t v_isSharedCheck_762_; 
 lean_del_object(v___x_726_);
@@ -2331,6 +2331,7 @@ return v___x_760_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3618,7 +3619,7 @@ return v___x_1102_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_expr_1106_; lean_object* v___x_1108_; uint8_t v_isShared_1109_; uint8_t v_isSharedCheck_1116_; 
 v_expr_1106_ = lean_ctor_get(v_val_1087_, 0);
@@ -3678,6 +3679,7 @@ return v___x_1113_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3689,7 +3691,7 @@ lean_ctor_set(v___x_1086_, 0, v_arg_1074_);
 return v___x_1086_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_expr_1118_; lean_object* v___x_1119_; 
 v_expr_1118_ = lean_ctor_get(v_arg_1074_, 0);
@@ -3781,6 +3783,7 @@ return v___x_1134_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -4452,8 +4455,8 @@ return v___x_1380_;
 else
 {
 lean_object* v___x_1383_; lean_object* v___x_1384_; 
-lean_dec_ref_known(v_e_1220_, 2);
 lean_dec(v_n_1369_);
+lean_dec_ref_known(v_e_1220_, 2);
 v___x_1383_ = lean_box(1);
 v___x_1384_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_1384_, 0, v___x_1383_);
@@ -5665,7 +5668,7 @@ return v___x_1676_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_code_1680_; lean_object* v___x_1682_; uint8_t v_isShared_1683_; uint8_t v_isSharedCheck_1697_; 
 v_code_1680_ = lean_ctor_get(v_v_1628_, 0);
@@ -5759,6 +5762,7 @@ return v___x_1694_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1631_:
 {
@@ -7703,7 +7707,7 @@ return v___x_2092_;
 }
 }
 }
-default: 
+case 13:
 {
 lean_object* v_fvarId_2094_; lean_object* v_k_2095_; lean_object* v___x_2097_; uint8_t v_isShared_2098_; uint8_t v_isSharedCheck_2116_; 
 v_fvarId_2094_ = lean_ctor_get(v_code_1699_, 0);
@@ -7817,6 +7821,7 @@ return v___x_2115_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -9773,7 +9778,7 @@ return v___x_2651_;
 }
 }
 }
-default: 
+case 9:
 {
 lean_object* v_fvarId_2653_; lean_object* v___x_2655_; uint8_t v_isShared_2656_; uint8_t v_isSharedCheck_2673_; 
 v_fvarId_2653_ = lean_ctor_get(v_decl_2414_, 0);
@@ -9870,6 +9875,7 @@ return v___x_2672_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

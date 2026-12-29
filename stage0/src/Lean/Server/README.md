@@ -12,15 +12,17 @@ If you (also) change the watchdog, use the "restart server" command instead.
 
 ### In general
 
-To log all LSP messages and server output into a directory, just set the `LEAN_SERVER_LOG_DIR` environment variable. This will create a file for each I/O stream of the main server process, as well as those of each worker process.
+To cause the server to log selected LSP traffic into a chosen directory, an editor extension should set `initializationOptions.logCfg` in the LSP `initialize` request. See `Lean.Data.Lsp.InitShutdown` for details.
 
 ### In Emacs
 
-See the `lsp-log-io` variable.
+See the [lsp-mode documentation](https://emacs-lsp.github.io/lsp-mode/page/troubleshooting/#log-client-server-json).
 
-### In VSCode
+### In VS Code
 
-Set `$extension.trace.server` to `verbose` as described in the [Language Server Extension Guide](https://code.visualstudio.com/api/language-extensions/language-server-extension-guide#logging-support-for-language-server).
+The [official extension](https://marketplace.visualstudio.com/items?itemName=leanprover.lean4) has built-in support for logging LSP traffic, accessible in the [extension settings](https://github.com/leanprover/vscode-lean4/blob/master/vscode-lean4/manual/manual.md#configuring-settings) under `Lean4 > Logging`.
+
+Other extensions can set `[clientId].trace.server`, as described in the [Language Server Extension Guide](https://code.visualstudio.com/api/language-extensions/language-server-extension-guide#logging-support-for-language-server).
 
 ## Server design
 

@@ -6966,7 +6966,7 @@ v___x_1280_ = l_Lean_Json_mkObj(v___x_1279_);
 lean_dec_ref_known(v___x_1279_, 2);
 return v___x_1280_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_1281_; lean_object* v_a_1282_; lean_object* v___x_1284_; uint8_t v_isShared_1285_; uint8_t v_isSharedCheck_1300_; 
 v_a_1281_ = lean_ctor_get(v_x_1260_, 0);
@@ -7029,6 +7029,7 @@ return v___x_1298_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7387,7 +7388,7 @@ return v___x_1427_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_a_1432_; lean_object* v_a_1433_; lean_object* v___x_1435_; uint8_t v_isShared_1436_; uint8_t v_isSharedCheck_1453_; 
 v_a_1432_ = lean_ctor_get(v_x_1401_, 0);
@@ -7482,6 +7483,7 @@ return v___x_1449_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -13994,7 +13996,7 @@ return v___x_3450_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_object* v_indent_3453_; lean_object* v_cls_3454_; lean_object* v_msg_3455_; uint8_t v_collapsed_3456_; lean_object* v_children_3457_; lean_object* v___x_3458_; lean_object* v___x_3459_; lean_object* v___x_3460_; lean_object* v___x_3461_; lean_object* v___x_3462_; lean_object* v___x_3463_; uint8_t v___x_3464_; lean_object* v___x_3465_; lean_object* v___x_3466_; lean_object* v___x_3467_; lean_object* v___x_3468_; lean_object* v___x_3469_; lean_object* v___x_3470_; lean_object* v___x_3471_; lean_object* v___x_3472_; lean_object* v___x_3473_; lean_object* v___x_3474_; lean_object* v___x_3475_; lean_object* v___x_3476_; lean_object* v___x_3477_; lean_object* v___x_3478_; lean_object* v___x_3479_; lean_object* v___x_3480_; lean_object* v___x_3481_; lean_object* v___x_3482_; lean_object* v___x_3483_; lean_object* v___x_3484_; lean_object* v___x_3485_; lean_object* v___x_3486_; 
 v_indent_3453_ = lean_ctor_get(v_x_3416_, 0);
@@ -14067,6 +14069,7 @@ v___x_3486_ = l_Lean_Json_mkObj(v___x_3485_);
 lean_dec_ref_known(v___x_3485_, 2);
 return v___x_3486_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -14147,7 +14150,7 @@ v___x_3507_ = l_Lean_Json_mkObj(v___x_3506_);
 lean_dec_ref_known(v___x_3506_, 2);
 return v___x_3507_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_3508_; lean_object* v_a_3509_; lean_object* v___x_3511_; uint8_t v_isShared_3512_; uint8_t v_isSharedCheck_3527_; 
 v_a_3508_ = lean_ctor_get(v_x_3487_, 0);
@@ -14210,6 +14213,7 @@ return v___x_3525_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -14524,7 +14528,7 @@ return v___x_3607_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_object* v_indent_3612_; lean_object* v_cls_3613_; lean_object* v_msg_3614_; uint8_t v_collapsed_3615_; lean_object* v_children_3616_; lean_object* v___x_3618_; uint8_t v_isShared_3619_; uint8_t v_isSharedCheck_3650_; 
 v_indent_3612_ = lean_ctor_get(v_m_3553_, 0);
@@ -14684,6 +14688,7 @@ return v___x_3633_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -16831,7 +16836,7 @@ v___x_4287_ = l_Lean_Json_mkObj(v___x_4286_);
 lean_dec_ref_known(v___x_4286_, 2);
 return v___x_4287_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_4288_; lean_object* v_a_4289_; lean_object* v___x_4291_; uint8_t v_isShared_4292_; uint8_t v_isSharedCheck_4307_; 
 v_a_4288_ = lean_ctor_get(v_x_4267_, 0);
@@ -16894,6 +16899,7 @@ return v___x_4305_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -20449,7 +20455,7 @@ v___x_5234_ = l_Lean_Json_mkObj(v___x_5233_);
 lean_dec_ref_known(v___x_5233_, 2);
 return v___x_5234_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_5235_; lean_object* v_a_5236_; lean_object* v___x_5238_; uint8_t v_isShared_5239_; uint8_t v_isSharedCheck_5254_; 
 v_a_5235_ = lean_ctor_get(v_x_5214_, 0);
@@ -20512,6 +20518,7 @@ return v___x_5252_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -20821,12 +20828,13 @@ v___x_5374_ = l_Lean_Json_mkObj(v___x_5373_);
 lean_dec_ref_known(v___x_5373_, 2);
 return v___x_5374_;
 }
-default: 
+case 4:
 {
 lean_object* v___x_5375_; 
 v___x_5375_ = ((lean_object*)(l_Lean_Server_Test_Runner_Client_instToJsonHighlightedSubexprInfo_toJson___closed__0));
 return v___x_5375_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -20907,7 +20915,7 @@ v___x_5396_ = l_Lean_Json_mkObj(v___x_5395_);
 lean_dec_ref_known(v___x_5395_, 2);
 return v___x_5396_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_5397_; lean_object* v_a_5398_; lean_object* v___x_5400_; uint8_t v_isShared_5401_; uint8_t v_isSharedCheck_5416_; 
 v_a_5397_ = lean_ctor_get(v_x_5376_, 0);
@@ -20970,6 +20978,7 @@ return v___x_5414_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -21444,7 +21453,7 @@ return v___x_5523_;
 }
 }
 }
-default: 
+case 4:
 {
 lean_object* v___x_5541_; 
 v___x_5541_ = lean_alloc_ctor(0, 2, 0);
@@ -21452,6 +21461,7 @@ lean_ctor_set(v___x_5541_, 0, v_m_5443_);
 lean_ctor_set(v___x_5541_, 1, v_a_5444_);
 return v___x_5541_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -24247,10 +24257,11 @@ goto v___jp_6255_;
 }
 }
 }
-default: 
+case 3:
 {
 return v_b_6254_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_6255_:
 {
@@ -25575,7 +25586,7 @@ v_reusejp_6713_:
 return v___x_6714_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_6716_; 
 lean_dec(v_size_6529_);
@@ -26398,6 +26409,7 @@ return v___x_6887_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -29826,13 +29838,14 @@ v___x_8025_ = l_Lean_JsonNumber_toString(v_n_8024_);
 v___y_8009_ = v___x_8025_;
 goto v___jp_8008_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_8026_; 
 v___x_8026_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_8009_ = v___x_8026_;
 goto v___jp_8008_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_8008_:
 {
@@ -29868,7 +29881,7 @@ v___y_7994_ = v___x_8012_;
 v___y_7995_ = v___x_8018_;
 goto v___jp_7993_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_8019_; 
 v___x_8019_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -29876,6 +29889,7 @@ v___y_7994_ = v___x_8012_;
 v___y_7995_ = v___x_8019_;
 goto v___jp_7993_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -30077,13 +30091,14 @@ goto v___jp_8083_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_8116_; 
 v___x_8116_ = lean_box(0);
 v___y_8084_ = v___x_8116_;
 goto v___jp_8083_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_8053_:
 {
@@ -30273,7 +30288,7 @@ v___y_8056_ = v___x_8086_;
 v___y_8057_ = v___x_8098_;
 goto v___jp_8053_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_8099_; 
 v___x_8099_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
@@ -30283,6 +30298,7 @@ v___y_8056_ = v___x_8086_;
 v___y_8057_ = v___x_8099_;
 goto v___jp_8053_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -30929,13 +30945,14 @@ v___x_8289_ = l_Lean_JsonNumber_toString(v_n_8288_);
 v___y_8273_ = v___x_8289_;
 goto v___jp_8272_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_8290_; 
 v___x_8290_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_8273_ = v___x_8290_;
 goto v___jp_8272_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_8272_:
 {
@@ -30971,7 +30988,7 @@ v___y_8258_ = v___x_8276_;
 v___y_8259_ = v___x_8282_;
 goto v___jp_8257_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_8283_; 
 v___x_8283_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -30979,6 +30996,7 @@ v___y_8258_ = v___x_8276_;
 v___y_8259_ = v___x_8283_;
 goto v___jp_8257_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -31180,13 +31198,14 @@ goto v___jp_8347_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_8380_; 
 v___x_8380_ = lean_box(0);
 v___y_8348_ = v___x_8380_;
 goto v___jp_8347_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_8317_:
 {
@@ -31376,7 +31395,7 @@ v___y_8320_ = v___x_8350_;
 v___y_8321_ = v___x_8362_;
 goto v___jp_8317_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_8363_; 
 v___x_8363_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
@@ -31386,6 +31405,7 @@ v___y_8320_ = v___x_8350_;
 v___y_8321_ = v___x_8363_;
 goto v___jp_8317_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -32348,7 +32368,7 @@ return v___x_8622_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_a_8626_; lean_object* v_a_8627_; lean_object* v___x_8629_; uint8_t v_isShared_8630_; uint8_t v_isSharedCheck_8664_; 
 v_a_8626_ = lean_ctor_get(v_x_8576_, 0);
@@ -32543,6 +32563,7 @@ return v___x_8661_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -35185,13 +35206,14 @@ v___x_9504_ = l_Lean_JsonNumber_toString(v_n_9503_);
 v___y_9488_ = v___x_9504_;
 goto v___jp_9487_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_9505_; 
 v___x_9505_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_9488_ = v___x_9505_;
 goto v___jp_9487_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_9487_:
 {
@@ -35227,7 +35249,7 @@ v___y_9473_ = v___x_9491_;
 v___y_9474_ = v___x_9497_;
 goto v___jp_9472_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_9498_; 
 v___x_9498_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -35235,6 +35257,7 @@ v___y_9473_ = v___x_9491_;
 v___y_9474_ = v___x_9498_;
 goto v___jp_9472_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -35388,21 +35411,22 @@ goto v___jp_9549_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_9582_; 
 v___x_9582_ = lean_box(0);
 v___y_9550_ = v___x_9582_;
 goto v___jp_9549_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_9519_:
 {
 lean_object* v___x_9524_; lean_object* v___x_9525_; lean_object* v___x_9526_; lean_object* v___x_9527_; lean_object* v___x_9528_; lean_object* v___x_9529_; lean_object* v___x_9530_; lean_object* v___x_9531_; lean_object* v___x_9532_; lean_object* v___x_9533_; lean_object* v___x_9534_; lean_object* v___x_9535_; lean_object* v___x_9536_; lean_object* v___x_9537_; lean_object* v___x_9538_; lean_object* v___x_9539_; lean_object* v___x_9540_; lean_object* v___x_9541_; lean_object* v___x_9542_; lean_object* v___x_9543_; lean_object* v___x_9544_; lean_object* v___x_9546_; 
 lean_inc(v___y_9523_);
-lean_inc_ref(v___y_9521_);
+lean_inc_ref(v___y_9522_);
 v___x_9524_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_9524_, 0, v___y_9521_);
+lean_ctor_set(v___x_9524_, 0, v___y_9522_);
 lean_ctor_set(v___x_9524_, 1, v___y_9523_);
 v___x_9525_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_9526_ = lean_alloc_ctor(3, 1, 0);
@@ -35431,7 +35455,7 @@ v___x_9536_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_9536_, 0, v___x_9535_);
 lean_ctor_set(v___x_9536_, 1, v___x_9528_);
 v___x_9537_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_9537_, 0, v___y_9522_);
+lean_ctor_set(v___x_9537_, 0, v___y_9521_);
 lean_ctor_set(v___x_9537_, 1, v___x_9536_);
 v___x_9538_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_9538_, 0, v___x_9518_);
@@ -35479,8 +35503,8 @@ case 0:
 lean_object* v___x_9554_; 
 v___x_9554_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9554_;
 goto v___jp_9519_;
 }
@@ -35489,8 +35513,8 @@ case 1:
 lean_object* v___x_9555_; 
 v___x_9555_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9555_;
 goto v___jp_9519_;
 }
@@ -35499,8 +35523,8 @@ case 2:
 lean_object* v___x_9556_; 
 v___x_9556_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9556_;
 goto v___jp_9519_;
 }
@@ -35509,8 +35533,8 @@ case 3:
 lean_object* v___x_9557_; 
 v___x_9557_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9557_;
 goto v___jp_9519_;
 }
@@ -35519,8 +35543,8 @@ case 4:
 lean_object* v___x_9558_; 
 v___x_9558_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9558_;
 goto v___jp_9519_;
 }
@@ -35529,8 +35553,8 @@ case 5:
 lean_object* v___x_9559_; 
 v___x_9559_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9559_;
 goto v___jp_9519_;
 }
@@ -35539,8 +35563,8 @@ case 6:
 lean_object* v___x_9560_; 
 v___x_9560_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9560_;
 goto v___jp_9519_;
 }
@@ -35549,8 +35573,8 @@ case 7:
 lean_object* v___x_9561_; 
 v___x_9561_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9561_;
 goto v___jp_9519_;
 }
@@ -35559,8 +35583,8 @@ case 8:
 lean_object* v___x_9562_; 
 v___x_9562_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9562_;
 goto v___jp_9519_;
 }
@@ -35569,8 +35593,8 @@ case 9:
 lean_object* v___x_9563_; 
 v___x_9563_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9563_;
 goto v___jp_9519_;
 }
@@ -35579,21 +35603,22 @@ case 10:
 lean_object* v___x_9564_; 
 v___x_9564_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9564_;
 goto v___jp_9519_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_9565_; 
 v___x_9565_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
 v___y_9520_ = v___x_9552_;
-v___y_9521_ = v___x_9553_;
-v___y_9522_ = v___x_9551_;
+v___y_9521_ = v___x_9551_;
+v___y_9522_ = v___x_9553_;
 v___y_9523_ = v___x_9565_;
 goto v___jp_9519_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -36695,13 +36720,14 @@ v___x_9914_ = l_Lean_JsonNumber_toString(v_n_9913_);
 v___y_9898_ = v___x_9914_;
 goto v___jp_9897_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_9915_; 
 v___x_9915_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_9898_ = v___x_9915_;
 goto v___jp_9897_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_9897_:
 {
@@ -36737,7 +36763,7 @@ v___y_9883_ = v___x_9901_;
 v___y_9884_ = v___x_9907_;
 goto v___jp_9882_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_9908_; 
 v___x_9908_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -36745,6 +36771,7 @@ v___y_9883_ = v___x_9901_;
 v___y_9884_ = v___x_9908_;
 goto v___jp_9882_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -36946,21 +36973,22 @@ goto v___jp_9972_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_10005_; 
 v___x_10005_ = lean_box(0);
 v___y_9973_ = v___x_10005_;
 goto v___jp_9972_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_9942_:
 {
 lean_object* v___x_9947_; lean_object* v___x_9948_; lean_object* v___x_9949_; lean_object* v___x_9950_; lean_object* v___x_9951_; lean_object* v___x_9952_; lean_object* v___x_9953_; lean_object* v___x_9954_; lean_object* v___x_9955_; lean_object* v___x_9956_; lean_object* v___x_9957_; lean_object* v___x_9958_; lean_object* v___x_9959_; lean_object* v___x_9960_; lean_object* v___x_9961_; lean_object* v___x_9962_; lean_object* v___x_9963_; lean_object* v___x_9964_; lean_object* v___x_9965_; lean_object* v___x_9966_; lean_object* v___x_9967_; lean_object* v___x_9969_; 
 lean_inc(v___y_9946_);
-lean_inc_ref(v___y_9945_);
+lean_inc_ref(v___y_9944_);
 v___x_9947_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_9947_, 0, v___y_9945_);
+lean_ctor_set(v___x_9947_, 0, v___y_9944_);
 lean_ctor_set(v___x_9947_, 1, v___y_9946_);
 v___x_9948_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_9949_ = lean_alloc_ctor(3, 1, 0);
@@ -36981,15 +37009,15 @@ lean_dec(v_data_x3f_9939_);
 v___x_9956_ = l_List_appendTR___redArg(v___x_9953_, v___x_9955_);
 v___x_9957_ = l_Lean_Json_mkObj(v___x_9956_);
 lean_dec(v___x_9956_);
-lean_inc_ref(v___y_9944_);
+lean_inc_ref(v___y_9943_);
 v___x_9958_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_9958_, 0, v___y_9944_);
+lean_ctor_set(v___x_9958_, 0, v___y_9943_);
 lean_ctor_set(v___x_9958_, 1, v___x_9957_);
 v___x_9959_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_9959_, 0, v___x_9958_);
 lean_ctor_set(v___x_9959_, 1, v___x_9951_);
 v___x_9960_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_9960_, 0, v___y_9943_);
+lean_ctor_set(v___x_9960_, 0, v___y_9945_);
 lean_ctor_set(v___x_9960_, 1, v___x_9959_);
 v___x_9961_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_9961_, 0, v___x_9941_);
@@ -37036,9 +37064,9 @@ case 0:
 {
 lean_object* v___x_9977_; 
 v___x_9977_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9977_;
 goto v___jp_9942_;
 }
@@ -37046,9 +37074,9 @@ case 1:
 {
 lean_object* v___x_9978_; 
 v___x_9978_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9978_;
 goto v___jp_9942_;
 }
@@ -37056,9 +37084,9 @@ case 2:
 {
 lean_object* v___x_9979_; 
 v___x_9979_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9979_;
 goto v___jp_9942_;
 }
@@ -37066,9 +37094,9 @@ case 3:
 {
 lean_object* v___x_9980_; 
 v___x_9980_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9980_;
 goto v___jp_9942_;
 }
@@ -37076,9 +37104,9 @@ case 4:
 {
 lean_object* v___x_9981_; 
 v___x_9981_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9981_;
 goto v___jp_9942_;
 }
@@ -37086,9 +37114,9 @@ case 5:
 {
 lean_object* v___x_9982_; 
 v___x_9982_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9982_;
 goto v___jp_9942_;
 }
@@ -37096,9 +37124,9 @@ case 6:
 {
 lean_object* v___x_9983_; 
 v___x_9983_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9983_;
 goto v___jp_9942_;
 }
@@ -37106,9 +37134,9 @@ case 7:
 {
 lean_object* v___x_9984_; 
 v___x_9984_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9984_;
 goto v___jp_9942_;
 }
@@ -37116,9 +37144,9 @@ case 8:
 {
 lean_object* v___x_9985_; 
 v___x_9985_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9985_;
 goto v___jp_9942_;
 }
@@ -37126,9 +37154,9 @@ case 9:
 {
 lean_object* v___x_9986_; 
 v___x_9986_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9986_;
 goto v___jp_9942_;
 }
@@ -37136,22 +37164,23 @@ case 10:
 {
 lean_object* v___x_9987_; 
 v___x_9987_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9987_;
 goto v___jp_9942_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_9988_; 
 v___x_9988_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_9943_ = v___x_9974_;
-v___y_9944_ = v___x_9975_;
-v___y_9945_ = v___x_9976_;
+v___y_9943_ = v___x_9975_;
+v___y_9944_ = v___x_9976_;
+v___y_9945_ = v___x_9974_;
 v___y_9946_ = v___x_9988_;
 goto v___jp_9942_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -38203,7 +38232,7 @@ v___x_10279_ = l_Lean_Json_mkObj(v___x_10278_);
 lean_dec_ref_known(v___x_10278_, 2);
 return v___x_10279_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_10280_; lean_object* v_a_10281_; lean_object* v___x_10283_; uint8_t v_isShared_10284_; uint8_t v_isSharedCheck_10299_; 
 v_a_10280_ = lean_ctor_get(v_x_10259_, 0);
@@ -38266,6 +38295,7 @@ return v___x_10297_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -39099,13 +39129,14 @@ v___x_10528_ = l_Lean_JsonNumber_toString(v_n_10527_);
 v___y_10512_ = v___x_10528_;
 goto v___jp_10511_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_10529_; 
 v___x_10529_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_10512_ = v___x_10529_;
 goto v___jp_10511_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_10511_:
 {
@@ -39141,7 +39172,7 @@ v___y_10497_ = v___x_10515_;
 v___y_10498_ = v___x_10521_;
 goto v___jp_10496_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_10522_; 
 v___x_10522_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -39149,6 +39180,7 @@ v___y_10497_ = v___x_10515_;
 v___y_10498_ = v___x_10522_;
 goto v___jp_10496_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -39350,13 +39382,14 @@ goto v___jp_10586_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_10619_; 
 v___x_10619_ = lean_box(0);
 v___y_10587_ = v___x_10619_;
 goto v___jp_10586_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_10556_:
 {
@@ -39385,15 +39418,15 @@ lean_dec(v_data_x3f_10553_);
 v___x_10570_ = l_List_appendTR___redArg(v___x_10567_, v___x_10569_);
 v___x_10571_ = l_Lean_Json_mkObj(v___x_10570_);
 lean_dec(v___x_10570_);
-lean_inc_ref(v___y_10557_);
+lean_inc_ref(v___y_10558_);
 v___x_10572_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_10572_, 0, v___y_10557_);
+lean_ctor_set(v___x_10572_, 0, v___y_10558_);
 lean_ctor_set(v___x_10572_, 1, v___x_10571_);
 v___x_10573_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_10573_, 0, v___x_10572_);
 lean_ctor_set(v___x_10573_, 1, v___x_10565_);
 v___x_10574_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_10574_, 0, v___y_10558_);
+lean_ctor_set(v___x_10574_, 0, v___y_10557_);
 lean_ctor_set(v___x_10574_, 1, v___x_10573_);
 v___x_10575_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_10575_, 0, v___x_10555_);
@@ -39440,8 +39473,8 @@ case 0:
 {
 lean_object* v___x_10591_; 
 v___x_10591_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10591_;
 goto v___jp_10556_;
@@ -39450,8 +39483,8 @@ case 1:
 {
 lean_object* v___x_10592_; 
 v___x_10592_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10592_;
 goto v___jp_10556_;
@@ -39460,8 +39493,8 @@ case 2:
 {
 lean_object* v___x_10593_; 
 v___x_10593_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10593_;
 goto v___jp_10556_;
@@ -39470,8 +39503,8 @@ case 3:
 {
 lean_object* v___x_10594_; 
 v___x_10594_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10594_;
 goto v___jp_10556_;
@@ -39480,8 +39513,8 @@ case 4:
 {
 lean_object* v___x_10595_; 
 v___x_10595_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10595_;
 goto v___jp_10556_;
@@ -39490,8 +39523,8 @@ case 5:
 {
 lean_object* v___x_10596_; 
 v___x_10596_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10596_;
 goto v___jp_10556_;
@@ -39500,8 +39533,8 @@ case 6:
 {
 lean_object* v___x_10597_; 
 v___x_10597_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10597_;
 goto v___jp_10556_;
@@ -39510,8 +39543,8 @@ case 7:
 {
 lean_object* v___x_10598_; 
 v___x_10598_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10598_;
 goto v___jp_10556_;
@@ -39520,8 +39553,8 @@ case 8:
 {
 lean_object* v___x_10599_; 
 v___x_10599_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10599_;
 goto v___jp_10556_;
@@ -39530,8 +39563,8 @@ case 9:
 {
 lean_object* v___x_10600_; 
 v___x_10600_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10600_;
 goto v___jp_10556_;
@@ -39540,22 +39573,23 @@ case 10:
 {
 lean_object* v___x_10601_; 
 v___x_10601_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10601_;
 goto v___jp_10556_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_10602_; 
 v___x_10602_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_10557_ = v___x_10589_;
-v___y_10558_ = v___x_10588_;
+v___y_10557_ = v___x_10588_;
+v___y_10558_ = v___x_10589_;
 v___y_10559_ = v___x_10590_;
 v___y_10560_ = v___x_10602_;
 goto v___jp_10556_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -40761,13 +40795,14 @@ v___x_10957_ = lean_obj_once(&l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagno
 v___y_10948_ = v___x_10957_;
 goto v___jp_10947_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_10958_; 
 v___x_10958_ = lean_obj_once(&l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnosticWith_toJson___at___00Lean_Array_toJson___at___00Lean_Server_Test_Runner_processInteractiveDiagnostics_spec__4_spec__6_spec__11___closed__7, &l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnosticWith_toJson___at___00Lean_Array_toJson___at___00Lean_Server_Test_Runner_processInteractiveDiagnostics_spec__4_spec__6_spec__11___closed__7_once, _init_l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnosticWith_toJson___at___00Lean_Array_toJson___at___00Lean_Server_Test_Runner_processInteractiveDiagnostics_spec__4_spec__6_spec__11___closed__7);
 v___y_10948_ = v___x_10958_;
 goto v___jp_10947_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -43450,13 +43485,14 @@ v___x_11810_ = l_Lean_JsonNumber_toString(v_n_11809_);
 v___y_11794_ = v___x_11810_;
 goto v___jp_11793_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_11811_; 
 v___x_11811_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_11794_ = v___x_11811_;
 goto v___jp_11793_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_11793_:
 {
@@ -43492,7 +43528,7 @@ v___y_11779_ = v___x_11797_;
 v___y_11780_ = v___x_11803_;
 goto v___jp_11778_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_11804_; 
 v___x_11804_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -43500,6 +43536,7 @@ v___y_11779_ = v___x_11797_;
 v___y_11780_ = v___x_11804_;
 goto v___jp_11778_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -43701,21 +43738,22 @@ goto v___jp_11868_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_11901_; 
 v___x_11901_ = lean_box(0);
 v___y_11869_ = v___x_11901_;
 goto v___jp_11868_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_11838_:
 {
 lean_object* v___x_11843_; lean_object* v___x_11844_; lean_object* v___x_11845_; lean_object* v___x_11846_; lean_object* v___x_11847_; lean_object* v___x_11848_; lean_object* v___x_11849_; lean_object* v___x_11850_; lean_object* v___x_11851_; lean_object* v___x_11852_; lean_object* v___x_11853_; lean_object* v___x_11854_; lean_object* v___x_11855_; lean_object* v___x_11856_; lean_object* v___x_11857_; lean_object* v___x_11858_; lean_object* v___x_11859_; lean_object* v___x_11860_; lean_object* v___x_11861_; lean_object* v___x_11862_; lean_object* v___x_11863_; lean_object* v___x_11865_; 
 lean_inc(v___y_11842_);
-lean_inc_ref(v___y_11841_);
+lean_inc_ref(v___y_11839_);
 v___x_11843_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_11843_, 0, v___y_11841_);
+lean_ctor_set(v___x_11843_, 0, v___y_11839_);
 lean_ctor_set(v___x_11843_, 1, v___y_11842_);
 v___x_11844_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_11845_ = lean_alloc_ctor(3, 1, 0);
@@ -43744,7 +43782,7 @@ v___x_11855_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_11855_, 0, v___x_11854_);
 lean_ctor_set(v___x_11855_, 1, v___x_11847_);
 v___x_11856_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_11856_, 0, v___y_11839_);
+lean_ctor_set(v___x_11856_, 0, v___y_11841_);
 lean_ctor_set(v___x_11856_, 1, v___x_11855_);
 v___x_11857_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_11857_, 0, v___x_11837_);
@@ -43791,9 +43829,9 @@ case 0:
 {
 lean_object* v___x_11873_; 
 v___x_11873_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11873_;
 goto v___jp_11838_;
 }
@@ -43801,9 +43839,9 @@ case 1:
 {
 lean_object* v___x_11874_; 
 v___x_11874_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11874_;
 goto v___jp_11838_;
 }
@@ -43811,9 +43849,9 @@ case 2:
 {
 lean_object* v___x_11875_; 
 v___x_11875_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11875_;
 goto v___jp_11838_;
 }
@@ -43821,9 +43859,9 @@ case 3:
 {
 lean_object* v___x_11876_; 
 v___x_11876_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11876_;
 goto v___jp_11838_;
 }
@@ -43831,9 +43869,9 @@ case 4:
 {
 lean_object* v___x_11877_; 
 v___x_11877_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11877_;
 goto v___jp_11838_;
 }
@@ -43841,9 +43879,9 @@ case 5:
 {
 lean_object* v___x_11878_; 
 v___x_11878_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11878_;
 goto v___jp_11838_;
 }
@@ -43851,9 +43889,9 @@ case 6:
 {
 lean_object* v___x_11879_; 
 v___x_11879_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11879_;
 goto v___jp_11838_;
 }
@@ -43861,9 +43899,9 @@ case 7:
 {
 lean_object* v___x_11880_; 
 v___x_11880_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11880_;
 goto v___jp_11838_;
 }
@@ -43871,9 +43909,9 @@ case 8:
 {
 lean_object* v___x_11881_; 
 v___x_11881_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11881_;
 goto v___jp_11838_;
 }
@@ -43881,9 +43919,9 @@ case 9:
 {
 lean_object* v___x_11882_; 
 v___x_11882_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11882_;
 goto v___jp_11838_;
 }
@@ -43891,22 +43929,23 @@ case 10:
 {
 lean_object* v___x_11883_; 
 v___x_11883_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11883_;
 goto v___jp_11838_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_11884_; 
 v___x_11884_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_11839_ = v___x_11870_;
+v___y_11839_ = v___x_11872_;
 v___y_11840_ = v___x_11871_;
-v___y_11841_ = v___x_11872_;
+v___y_11841_ = v___x_11870_;
 v___y_11842_ = v___x_11884_;
 goto v___jp_11838_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -45449,7 +45488,7 @@ return v___x_12324_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_a_12326_; lean_object* v_a_12327_; lean_object* v___x_12328_; 
 v_a_12326_ = lean_ctor_get(v_x_12296_, 0);
@@ -45480,6 +45519,7 @@ lean_dec_ref(v_f_12295_);
 return v___x_12328_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -45664,13 +45704,14 @@ v___x_12413_ = l_Lean_JsonNumber_toString(v_n_12412_);
 v___y_12397_ = v___x_12413_;
 goto v___jp_12396_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_12414_; 
 v___x_12414_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_12397_ = v___x_12414_;
 goto v___jp_12396_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_12396_:
 {
@@ -45706,7 +45747,7 @@ v___y_12382_ = v___x_12400_;
 v___y_12383_ = v___x_12406_;
 goto v___jp_12381_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_12407_; 
 v___x_12407_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -45714,6 +45755,7 @@ v___y_12382_ = v___x_12400_;
 v___y_12383_ = v___x_12407_;
 goto v___jp_12381_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -45915,13 +45957,14 @@ goto v___jp_12471_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_12504_; 
 v___x_12504_ = lean_box(0);
 v___y_12472_ = v___x_12504_;
 goto v___jp_12471_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_12441_:
 {
@@ -46111,7 +46154,7 @@ v___y_12444_ = v___x_12473_;
 v___y_12445_ = v___x_12486_;
 goto v___jp_12441_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_12487_; 
 v___x_12487_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
@@ -46121,6 +46164,7 @@ v___y_12444_ = v___x_12473_;
 v___y_12445_ = v___x_12487_;
 goto v___jp_12441_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -47371,13 +47415,14 @@ v___x_12898_ = l_Lean_JsonNumber_toString(v_n_12897_);
 v___y_12882_ = v___x_12898_;
 goto v___jp_12881_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_12899_; 
 v___x_12899_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_12882_ = v___x_12899_;
 goto v___jp_12881_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_12881_:
 {
@@ -47413,7 +47458,7 @@ v___y_12867_ = v___x_12885_;
 v___y_12868_ = v___x_12891_;
 goto v___jp_12866_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_12892_; 
 v___x_12892_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -47421,6 +47466,7 @@ v___y_12867_ = v___x_12885_;
 v___y_12868_ = v___x_12892_;
 goto v___jp_12866_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -47622,21 +47668,22 @@ goto v___jp_12956_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_12989_; 
 v___x_12989_ = lean_box(0);
 v___y_12957_ = v___x_12989_;
 goto v___jp_12956_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_12926_:
 {
 lean_object* v___x_12931_; lean_object* v___x_12932_; lean_object* v___x_12933_; lean_object* v___x_12934_; lean_object* v___x_12935_; lean_object* v___x_12936_; lean_object* v___x_12937_; lean_object* v___x_12938_; lean_object* v___x_12939_; lean_object* v___x_12940_; lean_object* v___x_12941_; lean_object* v___x_12942_; lean_object* v___x_12943_; lean_object* v___x_12944_; lean_object* v___x_12945_; lean_object* v___x_12946_; lean_object* v___x_12947_; lean_object* v___x_12948_; lean_object* v___x_12949_; lean_object* v___x_12950_; lean_object* v___x_12951_; lean_object* v___x_12953_; 
 lean_inc(v___y_12930_);
-lean_inc_ref(v___y_12929_);
+lean_inc_ref(v___y_12928_);
 v___x_12931_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_12931_, 0, v___y_12929_);
+lean_ctor_set(v___x_12931_, 0, v___y_12928_);
 lean_ctor_set(v___x_12931_, 1, v___y_12930_);
 v___x_12932_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_12933_ = lean_alloc_ctor(3, 1, 0);
@@ -47665,7 +47712,7 @@ v___x_12943_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_12943_, 0, v___x_12942_);
 lean_ctor_set(v___x_12943_, 1, v___x_12935_);
 v___x_12944_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_12944_, 0, v___y_12928_);
+lean_ctor_set(v___x_12944_, 0, v___y_12929_);
 lean_ctor_set(v___x_12944_, 1, v___x_12943_);
 v___x_12945_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_12945_, 0, v___x_12925_);
@@ -47713,8 +47760,8 @@ case 0:
 lean_object* v___x_12961_; 
 v___x_12961_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12961_;
 goto v___jp_12926_;
 }
@@ -47723,8 +47770,8 @@ case 1:
 lean_object* v___x_12962_; 
 v___x_12962_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12962_;
 goto v___jp_12926_;
 }
@@ -47733,8 +47780,8 @@ case 2:
 lean_object* v___x_12963_; 
 v___x_12963_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12963_;
 goto v___jp_12926_;
 }
@@ -47743,8 +47790,8 @@ case 3:
 lean_object* v___x_12964_; 
 v___x_12964_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12964_;
 goto v___jp_12926_;
 }
@@ -47753,8 +47800,8 @@ case 4:
 lean_object* v___x_12965_; 
 v___x_12965_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12965_;
 goto v___jp_12926_;
 }
@@ -47763,8 +47810,8 @@ case 5:
 lean_object* v___x_12966_; 
 v___x_12966_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12966_;
 goto v___jp_12926_;
 }
@@ -47773,8 +47820,8 @@ case 6:
 lean_object* v___x_12967_; 
 v___x_12967_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12967_;
 goto v___jp_12926_;
 }
@@ -47783,8 +47830,8 @@ case 7:
 lean_object* v___x_12968_; 
 v___x_12968_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12968_;
 goto v___jp_12926_;
 }
@@ -47793,8 +47840,8 @@ case 8:
 lean_object* v___x_12969_; 
 v___x_12969_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12969_;
 goto v___jp_12926_;
 }
@@ -47803,8 +47850,8 @@ case 9:
 lean_object* v___x_12970_; 
 v___x_12970_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12970_;
 goto v___jp_12926_;
 }
@@ -47813,21 +47860,22 @@ case 10:
 lean_object* v___x_12971_; 
 v___x_12971_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12971_;
 goto v___jp_12926_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_12972_; 
 v___x_12972_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
 v___y_12927_ = v___x_12959_;
-v___y_12928_ = v___x_12958_;
-v___y_12929_ = v___x_12960_;
+v___y_12928_ = v___x_12960_;
+v___y_12929_ = v___x_12958_;
 v___y_12930_ = v___x_12972_;
 goto v___jp_12926_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -50280,13 +50328,14 @@ v___x_13728_ = l_Lean_JsonNumber_toString(v_n_13727_);
 v___y_13712_ = v___x_13728_;
 goto v___jp_13711_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_13729_; 
 v___x_13729_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_13712_ = v___x_13729_;
 goto v___jp_13711_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_13711_:
 {
@@ -50322,7 +50371,7 @@ v___y_13697_ = v___x_13715_;
 v___y_13698_ = v___x_13721_;
 goto v___jp_13696_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_13722_; 
 v___x_13722_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -50330,6 +50379,7 @@ v___y_13697_ = v___x_13715_;
 v___y_13698_ = v___x_13722_;
 goto v___jp_13696_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -50531,21 +50581,22 @@ goto v___jp_13786_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_13819_; 
 v___x_13819_ = lean_box(0);
 v___y_13787_ = v___x_13819_;
 goto v___jp_13786_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_13756_:
 {
 lean_object* v___x_13761_; lean_object* v___x_13762_; lean_object* v___x_13763_; lean_object* v___x_13764_; lean_object* v___x_13765_; lean_object* v___x_13766_; lean_object* v___x_13767_; lean_object* v___x_13768_; lean_object* v___x_13769_; lean_object* v___x_13770_; lean_object* v___x_13771_; lean_object* v___x_13772_; lean_object* v___x_13773_; lean_object* v___x_13774_; lean_object* v___x_13775_; lean_object* v___x_13776_; lean_object* v___x_13777_; lean_object* v___x_13778_; lean_object* v___x_13779_; lean_object* v___x_13780_; lean_object* v___x_13781_; lean_object* v___x_13783_; 
 lean_inc(v___y_13760_);
-lean_inc_ref(v___y_13759_);
+lean_inc_ref(v___y_13757_);
 v___x_13761_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_13761_, 0, v___y_13759_);
+lean_ctor_set(v___x_13761_, 0, v___y_13757_);
 lean_ctor_set(v___x_13761_, 1, v___y_13760_);
 v___x_13762_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_13763_ = lean_alloc_ctor(3, 1, 0);
@@ -50566,9 +50617,9 @@ lean_dec(v_data_x3f_13753_);
 v___x_13770_ = l_List_appendTR___redArg(v___x_13767_, v___x_13769_);
 v___x_13771_ = l_Lean_Json_mkObj(v___x_13770_);
 lean_dec(v___x_13770_);
-lean_inc_ref(v___y_13757_);
+lean_inc_ref(v___y_13759_);
 v___x_13772_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_13772_, 0, v___y_13757_);
+lean_ctor_set(v___x_13772_, 0, v___y_13759_);
 lean_ctor_set(v___x_13772_, 1, v___x_13771_);
 v___x_13773_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_13773_, 0, v___x_13772_);
@@ -50621,9 +50672,9 @@ case 0:
 {
 lean_object* v___x_13791_; 
 v___x_13791_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13791_;
 goto v___jp_13756_;
 }
@@ -50631,9 +50682,9 @@ case 1:
 {
 lean_object* v___x_13792_; 
 v___x_13792_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13792_;
 goto v___jp_13756_;
 }
@@ -50641,9 +50692,9 @@ case 2:
 {
 lean_object* v___x_13793_; 
 v___x_13793_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13793_;
 goto v___jp_13756_;
 }
@@ -50651,9 +50702,9 @@ case 3:
 {
 lean_object* v___x_13794_; 
 v___x_13794_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13794_;
 goto v___jp_13756_;
 }
@@ -50661,9 +50712,9 @@ case 4:
 {
 lean_object* v___x_13795_; 
 v___x_13795_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13795_;
 goto v___jp_13756_;
 }
@@ -50671,9 +50722,9 @@ case 5:
 {
 lean_object* v___x_13796_; 
 v___x_13796_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13796_;
 goto v___jp_13756_;
 }
@@ -50681,9 +50732,9 @@ case 6:
 {
 lean_object* v___x_13797_; 
 v___x_13797_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13797_;
 goto v___jp_13756_;
 }
@@ -50691,9 +50742,9 @@ case 7:
 {
 lean_object* v___x_13798_; 
 v___x_13798_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13798_;
 goto v___jp_13756_;
 }
@@ -50701,9 +50752,9 @@ case 8:
 {
 lean_object* v___x_13799_; 
 v___x_13799_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13799_;
 goto v___jp_13756_;
 }
@@ -50711,9 +50762,9 @@ case 9:
 {
 lean_object* v___x_13800_; 
 v___x_13800_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13800_;
 goto v___jp_13756_;
 }
@@ -50721,22 +50772,23 @@ case 10:
 {
 lean_object* v___x_13801_; 
 v___x_13801_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13801_;
 goto v___jp_13756_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_13802_; 
 v___x_13802_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_13757_ = v___x_13789_;
+v___y_13757_ = v___x_13790_;
 v___y_13758_ = v___x_13788_;
-v___y_13759_ = v___x_13790_;
+v___y_13759_ = v___x_13789_;
 v___y_13760_ = v___x_13802_;
 goto v___jp_13756_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -52433,13 +52485,14 @@ v___x_14331_ = l_Lean_JsonNumber_toString(v_n_14330_);
 v___y_14315_ = v___x_14331_;
 goto v___jp_14314_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_14332_; 
 v___x_14332_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_14315_ = v___x_14332_;
 goto v___jp_14314_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_14314_:
 {
@@ -52475,7 +52528,7 @@ v___y_14300_ = v___x_14318_;
 v___y_14301_ = v___x_14324_;
 goto v___jp_14299_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_14325_; 
 v___x_14325_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -52483,6 +52536,7 @@ v___y_14300_ = v___x_14318_;
 v___y_14301_ = v___x_14325_;
 goto v___jp_14299_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -52684,21 +52738,22 @@ goto v___jp_14389_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_14422_; 
 v___x_14422_ = lean_box(0);
 v___y_14390_ = v___x_14422_;
 goto v___jp_14389_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_14359_:
 {
 lean_object* v___x_14364_; lean_object* v___x_14365_; lean_object* v___x_14366_; lean_object* v___x_14367_; lean_object* v___x_14368_; lean_object* v___x_14369_; lean_object* v___x_14370_; lean_object* v___x_14371_; lean_object* v___x_14372_; lean_object* v___x_14373_; lean_object* v___x_14374_; lean_object* v___x_14375_; lean_object* v___x_14376_; lean_object* v___x_14377_; lean_object* v___x_14378_; lean_object* v___x_14379_; lean_object* v___x_14380_; lean_object* v___x_14381_; lean_object* v___x_14382_; lean_object* v___x_14383_; lean_object* v___x_14384_; lean_object* v___x_14386_; 
 lean_inc(v___y_14363_);
-lean_inc_ref(v___y_14362_);
+lean_inc_ref(v___y_14360_);
 v___x_14364_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_14364_, 0, v___y_14362_);
+lean_ctor_set(v___x_14364_, 0, v___y_14360_);
 lean_ctor_set(v___x_14364_, 1, v___y_14363_);
 v___x_14365_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_14366_ = lean_alloc_ctor(3, 1, 0);
@@ -52727,7 +52782,7 @@ v___x_14376_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_14376_, 0, v___x_14375_);
 lean_ctor_set(v___x_14376_, 1, v___x_14368_);
 v___x_14377_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_14377_, 0, v___y_14360_);
+lean_ctor_set(v___x_14377_, 0, v___y_14362_);
 lean_ctor_set(v___x_14377_, 1, v___x_14376_);
 v___x_14378_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_14378_, 0, v___x_14358_);
@@ -52774,9 +52829,9 @@ case 0:
 {
 lean_object* v___x_14394_; 
 v___x_14394_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14394_;
 goto v___jp_14359_;
 }
@@ -52784,9 +52839,9 @@ case 1:
 {
 lean_object* v___x_14395_; 
 v___x_14395_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14395_;
 goto v___jp_14359_;
 }
@@ -52794,9 +52849,9 @@ case 2:
 {
 lean_object* v___x_14396_; 
 v___x_14396_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14396_;
 goto v___jp_14359_;
 }
@@ -52804,9 +52859,9 @@ case 3:
 {
 lean_object* v___x_14397_; 
 v___x_14397_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14397_;
 goto v___jp_14359_;
 }
@@ -52814,9 +52869,9 @@ case 4:
 {
 lean_object* v___x_14398_; 
 v___x_14398_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14398_;
 goto v___jp_14359_;
 }
@@ -52824,9 +52879,9 @@ case 5:
 {
 lean_object* v___x_14399_; 
 v___x_14399_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14399_;
 goto v___jp_14359_;
 }
@@ -52834,9 +52889,9 @@ case 6:
 {
 lean_object* v___x_14400_; 
 v___x_14400_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14400_;
 goto v___jp_14359_;
 }
@@ -52844,9 +52899,9 @@ case 7:
 {
 lean_object* v___x_14401_; 
 v___x_14401_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14401_;
 goto v___jp_14359_;
 }
@@ -52854,9 +52909,9 @@ case 8:
 {
 lean_object* v___x_14402_; 
 v___x_14402_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14402_;
 goto v___jp_14359_;
 }
@@ -52864,9 +52919,9 @@ case 9:
 {
 lean_object* v___x_14403_; 
 v___x_14403_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14403_;
 goto v___jp_14359_;
 }
@@ -52874,22 +52929,23 @@ case 10:
 {
 lean_object* v___x_14404_; 
 v___x_14404_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14404_;
 goto v___jp_14359_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_14405_; 
 v___x_14405_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_14360_ = v___x_14391_;
+v___y_14360_ = v___x_14393_;
 v___y_14361_ = v___x_14392_;
-v___y_14362_ = v___x_14393_;
+v___y_14362_ = v___x_14391_;
 v___y_14363_ = v___x_14405_;
 goto v___jp_14359_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -54608,13 +54664,14 @@ v___x_14902_ = l_Lean_JsonNumber_toString(v_n_14901_);
 v___y_14886_ = v___x_14902_;
 goto v___jp_14885_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_14903_; 
 v___x_14903_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_14886_ = v___x_14903_;
 goto v___jp_14885_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_14885_:
 {
@@ -54650,7 +54707,7 @@ v___y_14871_ = v___x_14889_;
 v___y_14872_ = v___x_14895_;
 goto v___jp_14870_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_14896_; 
 v___x_14896_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -54658,6 +54715,7 @@ v___y_14871_ = v___x_14889_;
 v___y_14872_ = v___x_14896_;
 goto v___jp_14870_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -54859,21 +54917,22 @@ goto v___jp_14960_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_14993_; 
 v___x_14993_ = lean_box(0);
 v___y_14961_ = v___x_14993_;
 goto v___jp_14960_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_14930_:
 {
 lean_object* v___x_14935_; lean_object* v___x_14936_; lean_object* v___x_14937_; lean_object* v___x_14938_; lean_object* v___x_14939_; lean_object* v___x_14940_; lean_object* v___x_14941_; lean_object* v___x_14942_; lean_object* v___x_14943_; lean_object* v___x_14944_; lean_object* v___x_14945_; lean_object* v___x_14946_; lean_object* v___x_14947_; lean_object* v___x_14948_; lean_object* v___x_14949_; lean_object* v___x_14950_; lean_object* v___x_14951_; lean_object* v___x_14952_; lean_object* v___x_14953_; lean_object* v___x_14954_; lean_object* v___x_14955_; lean_object* v___x_14957_; 
 lean_inc(v___y_14934_);
-lean_inc_ref(v___y_14933_);
+lean_inc_ref(v___y_14932_);
 v___x_14935_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_14935_, 0, v___y_14933_);
+lean_ctor_set(v___x_14935_, 0, v___y_14932_);
 lean_ctor_set(v___x_14935_, 1, v___y_14934_);
 v___x_14936_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_14937_ = lean_alloc_ctor(3, 1, 0);
@@ -54894,15 +54953,15 @@ lean_dec(v_data_x3f_14927_);
 v___x_14944_ = l_List_appendTR___redArg(v___x_14941_, v___x_14943_);
 v___x_14945_ = l_Lean_Json_mkObj(v___x_14944_);
 lean_dec(v___x_14944_);
-lean_inc_ref(v___y_14932_);
+lean_inc_ref(v___y_14931_);
 v___x_14946_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_14946_, 0, v___y_14932_);
+lean_ctor_set(v___x_14946_, 0, v___y_14931_);
 lean_ctor_set(v___x_14946_, 1, v___x_14945_);
 v___x_14947_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_14947_, 0, v___x_14946_);
 lean_ctor_set(v___x_14947_, 1, v___x_14939_);
 v___x_14948_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_14948_, 0, v___y_14931_);
+lean_ctor_set(v___x_14948_, 0, v___y_14933_);
 lean_ctor_set(v___x_14948_, 1, v___x_14947_);
 v___x_14949_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_14949_, 0, v___x_14929_);
@@ -54949,9 +55008,9 @@ case 0:
 {
 lean_object* v___x_14965_; 
 v___x_14965_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14965_;
 goto v___jp_14930_;
 }
@@ -54959,9 +55018,9 @@ case 1:
 {
 lean_object* v___x_14966_; 
 v___x_14966_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14966_;
 goto v___jp_14930_;
 }
@@ -54969,9 +55028,9 @@ case 2:
 {
 lean_object* v___x_14967_; 
 v___x_14967_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14967_;
 goto v___jp_14930_;
 }
@@ -54979,9 +55038,9 @@ case 3:
 {
 lean_object* v___x_14968_; 
 v___x_14968_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14968_;
 goto v___jp_14930_;
 }
@@ -54989,9 +55048,9 @@ case 4:
 {
 lean_object* v___x_14969_; 
 v___x_14969_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14969_;
 goto v___jp_14930_;
 }
@@ -54999,9 +55058,9 @@ case 5:
 {
 lean_object* v___x_14970_; 
 v___x_14970_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14970_;
 goto v___jp_14930_;
 }
@@ -55009,9 +55068,9 @@ case 6:
 {
 lean_object* v___x_14971_; 
 v___x_14971_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14971_;
 goto v___jp_14930_;
 }
@@ -55019,9 +55078,9 @@ case 7:
 {
 lean_object* v___x_14972_; 
 v___x_14972_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14972_;
 goto v___jp_14930_;
 }
@@ -55029,9 +55088,9 @@ case 8:
 {
 lean_object* v___x_14973_; 
 v___x_14973_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14973_;
 goto v___jp_14930_;
 }
@@ -55039,9 +55098,9 @@ case 9:
 {
 lean_object* v___x_14974_; 
 v___x_14974_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14974_;
 goto v___jp_14930_;
 }
@@ -55049,22 +55108,23 @@ case 10:
 {
 lean_object* v___x_14975_; 
 v___x_14975_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14975_;
 goto v___jp_14930_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_14976_; 
 v___x_14976_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_14931_ = v___x_14962_;
-v___y_14932_ = v___x_14963_;
-v___y_14933_ = v___x_14964_;
+v___y_14931_ = v___x_14963_;
+v___y_14932_ = v___x_14964_;
+v___y_14933_ = v___x_14962_;
 v___y_14934_ = v___x_14976_;
 goto v___jp_14930_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -60306,12 +60366,12 @@ goto v_resetjp_16383_;
 v_resetjp_16383_:
 {
 lean_object* v___x_16387_; 
-lean_inc_ref(v___y_16374_);
+lean_inc_ref(v___y_16373_);
 if (v_isShared_16385_ == 0)
 {
 lean_ctor_set(v___x_16384_, 6, v___y_16375_);
-lean_ctor_set(v___x_16384_, 5, v___y_16374_);
-lean_ctor_set(v___x_16384_, 4, v___y_16373_);
+lean_ctor_set(v___x_16384_, 5, v___y_16373_);
+lean_ctor_set(v___x_16384_, 4, v___y_16374_);
 v___x_16387_ = v___x_16384_;
 goto v_reusejp_16386_;
 }
@@ -60323,8 +60383,8 @@ lean_ctor_set(v_reuseFailAlloc_16449_, 0, v_uri_16376_);
 lean_ctor_set(v_reuseFailAlloc_16449_, 1, v_rpcSessionId_16378_);
 lean_ctor_set(v_reuseFailAlloc_16449_, 2, v_lineNo_16379_);
 lean_ctor_set(v_reuseFailAlloc_16449_, 3, v_lastActualLineNo_16380_);
-lean_ctor_set(v_reuseFailAlloc_16449_, 4, v___y_16373_);
-lean_ctor_set(v_reuseFailAlloc_16449_, 5, v___y_16374_);
+lean_ctor_set(v_reuseFailAlloc_16449_, 4, v___y_16374_);
+lean_ctor_set(v_reuseFailAlloc_16449_, 5, v___y_16373_);
 lean_ctor_set(v_reuseFailAlloc_16449_, 6, v___y_16375_);
 lean_ctor_set(v_reuseFailAlloc_16449_, 7, v_versionNo_16381_);
 lean_ctor_set(v_reuseFailAlloc_16449_, 8, v_requestNo_16382_);
@@ -60336,103 +60396,103 @@ v_reusejp_16386_:
 {
 lean_object* v___x_16388_; uint8_t v___x_16389_; 
 v___x_16388_ = ((lean_object*)(l_Lean_Server_Test_Runner_processEdit___closed__5));
-v___x_16389_ = lean_string_dec_eq(v___y_16374_, v___x_16388_);
+v___x_16389_ = lean_string_dec_eq(v___y_16373_, v___x_16388_);
 if (v___x_16389_ == 0)
 {
 lean_object* v___x_16390_; uint8_t v___x_16391_; 
 v___x_16390_ = ((lean_object*)(l_Lean_Server_Test_Runner_processEdit___closed__6));
-v___x_16391_ = lean_string_dec_eq(v___y_16374_, v___x_16390_);
+v___x_16391_ = lean_string_dec_eq(v___y_16373_, v___x_16390_);
 if (v___x_16391_ == 0)
 {
 lean_object* v___x_16392_; uint8_t v___x_16393_; 
 v___x_16392_ = ((lean_object*)(l_Lean_Server_Test_Runner_processEdit___closed__7));
-v___x_16393_ = lean_string_dec_eq(v___y_16374_, v___x_16392_);
+v___x_16393_ = lean_string_dec_eq(v___y_16373_, v___x_16392_);
 if (v___x_16393_ == 0)
 {
 lean_object* v___x_16394_; uint8_t v___x_16395_; 
 v___x_16394_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__0));
-v___x_16395_ = lean_string_dec_eq(v___y_16374_, v___x_16394_);
+v___x_16395_ = lean_string_dec_eq(v___y_16373_, v___x_16394_);
 if (v___x_16395_ == 0)
 {
 lean_object* v___x_16396_; uint8_t v___x_16397_; 
 v___x_16396_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__1));
-v___x_16397_ = lean_string_dec_eq(v___y_16374_, v___x_16396_);
+v___x_16397_ = lean_string_dec_eq(v___y_16373_, v___x_16396_);
 if (v___x_16397_ == 0)
 {
 lean_object* v___x_16398_; uint8_t v___x_16399_; 
 v___x_16398_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__2));
-v___x_16399_ = lean_string_dec_eq(v___y_16374_, v___x_16398_);
+v___x_16399_ = lean_string_dec_eq(v___y_16373_, v___x_16398_);
 if (v___x_16399_ == 0)
 {
 lean_object* v___x_16400_; uint8_t v___x_16401_; 
 v___x_16400_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__3));
-v___x_16401_ = lean_string_dec_eq(v___y_16374_, v___x_16400_);
+v___x_16401_ = lean_string_dec_eq(v___y_16373_, v___x_16400_);
 if (v___x_16401_ == 0)
 {
 lean_object* v___x_16402_; uint8_t v___x_16403_; 
 v___x_16402_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__4));
-v___x_16403_ = lean_string_dec_eq(v___y_16374_, v___x_16402_);
+v___x_16403_ = lean_string_dec_eq(v___y_16373_, v___x_16402_);
 if (v___x_16403_ == 0)
 {
 lean_object* v___x_16404_; uint8_t v___x_16405_; 
 v___x_16404_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__5));
-v___x_16405_ = lean_string_dec_eq(v___y_16374_, v___x_16404_);
+v___x_16405_ = lean_string_dec_eq(v___y_16373_, v___x_16404_);
 if (v___x_16405_ == 0)
 {
 lean_object* v___x_16406_; uint8_t v___x_16407_; 
 v___x_16406_ = ((lean_object*)(l_Lean_Server_Test_Runner_Client_instFromJsonInteractiveGoals_fromJson___closed__0));
-v___x_16407_ = lean_string_dec_eq(v___y_16374_, v___x_16406_);
+v___x_16407_ = lean_string_dec_eq(v___y_16373_, v___x_16406_);
 if (v___x_16407_ == 0)
 {
 lean_object* v___x_16408_; uint8_t v___x_16409_; 
 v___x_16408_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__6));
-v___x_16409_ = lean_string_dec_eq(v___y_16374_, v___x_16408_);
+v___x_16409_ = lean_string_dec_eq(v___y_16373_, v___x_16408_);
 if (v___x_16409_ == 0)
 {
 lean_object* v___x_16410_; uint8_t v___x_16411_; 
 v___x_16410_ = ((lean_object*)(l_Lean_Server_Test_Runner_instFromJsonGetWidgetsResponse_fromJson___closed__0));
-v___x_16411_ = lean_string_dec_eq(v___y_16374_, v___x_16410_);
+v___x_16411_ = lean_string_dec_eq(v___y_16373_, v___x_16410_);
 if (v___x_16411_ == 0)
 {
 lean_object* v___x_16412_; uint8_t v___x_16413_; 
 v___x_16412_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__7));
-v___x_16413_ = lean_string_dec_eq(v___y_16374_, v___x_16412_);
+v___x_16413_ = lean_string_dec_eq(v___y_16373_, v___x_16412_);
 if (v___x_16413_ == 0)
 {
 lean_object* v___x_16414_; uint8_t v___x_16415_; 
 v___x_16414_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__8));
-v___x_16415_ = lean_string_dec_eq(v___y_16374_, v___x_16414_);
+v___x_16415_ = lean_string_dec_eq(v___y_16373_, v___x_16414_);
 if (v___x_16415_ == 0)
 {
 lean_object* v___x_16416_; uint8_t v___x_16417_; 
 v___x_16416_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__9));
-v___x_16417_ = lean_string_dec_eq(v___y_16374_, v___x_16416_);
+v___x_16417_ = lean_string_dec_eq(v___y_16373_, v___x_16416_);
 if (v___x_16417_ == 0)
 {
 lean_object* v___x_16418_; uint8_t v___x_16419_; 
 v___x_16418_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__10));
-v___x_16419_ = lean_string_dec_eq(v___y_16374_, v___x_16418_);
+v___x_16419_ = lean_string_dec_eq(v___y_16373_, v___x_16418_);
 if (v___x_16419_ == 0)
 {
 lean_object* v___x_16420_; uint8_t v___x_16421_; 
 v___x_16420_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__11));
-v___x_16421_ = lean_string_dec_eq(v___y_16374_, v___x_16420_);
+v___x_16421_ = lean_string_dec_eq(v___y_16373_, v___x_16420_);
 if (v___x_16421_ == 0)
 {
 lean_object* v___x_16422_; uint8_t v___x_16423_; 
 v___x_16422_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__12));
-v___x_16423_ = lean_string_dec_eq(v___y_16374_, v___x_16422_);
+v___x_16423_ = lean_string_dec_eq(v___y_16373_, v___x_16422_);
 if (v___x_16423_ == 0)
 {
 lean_object* v___x_16424_; uint8_t v___x_16425_; 
 v___x_16424_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__13));
-v___x_16425_ = lean_string_dec_eq(v___y_16374_, v___x_16424_);
+v___x_16425_ = lean_string_dec_eq(v___y_16373_, v___x_16424_);
 if (v___x_16425_ == 0)
 {
 lean_object* v___x_16426_; uint8_t v___x_16427_; 
 v___x_16426_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__14));
-v___x_16427_ = lean_string_dec_eq(v___y_16374_, v___x_16426_);
-lean_dec_ref(v___y_16374_);
+v___x_16427_ = lean_string_dec_eq(v___y_16373_, v___x_16426_);
+lean_dec_ref(v___y_16373_);
 if (v___x_16427_ == 0)
 {
 lean_object* v___x_16428_; 
@@ -60449,7 +60509,7 @@ return v___x_16429_;
 else
 {
 lean_object* v___x_16430_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16430_ = l_Lean_Server_Test_Runner_processModuleHierarchyImportedBy(v___x_16387_, v_a_16370_);
 return v___x_16430_;
 }
@@ -60457,7 +60517,7 @@ return v___x_16430_;
 else
 {
 lean_object* v___x_16431_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16431_ = l_Lean_Server_Test_Runner_processModuleHierarchyImports(v___x_16387_, v_a_16370_);
 return v___x_16431_;
 }
@@ -60465,7 +60525,7 @@ return v___x_16431_;
 else
 {
 lean_object* v___x_16432_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16432_ = l_Lean_Server_Test_Runner_processSymbols(v___x_16387_, v_a_16370_);
 return v___x_16432_;
 }
@@ -60473,7 +60533,7 @@ return v___x_16432_;
 else
 {
 lean_object* v___x_16433_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16433_ = l_Lean_Server_Test_Runner_processReferences(v___x_16387_, v_a_16370_);
 return v___x_16433_;
 }
@@ -60481,7 +60541,7 @@ return v___x_16433_;
 else
 {
 lean_object* v___x_16434_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16434_ = l_Lean_Server_Test_Runner_processOutgoingCallHierarchy(v___x_16387_, v_a_16370_);
 return v___x_16434_;
 }
@@ -60489,7 +60549,7 @@ return v___x_16434_;
 else
 {
 lean_object* v___x_16435_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16435_ = l_Lean_Server_Test_Runner_processIncomingCallHierarchy(v___x_16387_, v_a_16370_);
 return v___x_16435_;
 }
@@ -60497,7 +60557,7 @@ return v___x_16435_;
 else
 {
 lean_object* v___x_16436_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16436_ = l_Lean_Server_Test_Runner_processCompletion(v___x_16387_, v_a_16370_);
 return v___x_16436_;
 }
@@ -60505,7 +60565,7 @@ return v___x_16436_;
 else
 {
 lean_object* v___x_16437_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16437_ = l_Lean_Server_Test_Runner_processWidgets(v___x_16387_, v_a_16370_);
 return v___x_16437_;
 }
@@ -60513,7 +60573,7 @@ return v___x_16437_;
 else
 {
 lean_object* v___x_16438_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16438_ = l_Lean_Server_Test_Runner_processTermGoal(v___x_16387_, v_a_16370_);
 return v___x_16438_;
 }
@@ -60521,7 +60581,7 @@ return v___x_16438_;
 else
 {
 lean_object* v___x_16439_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16439_ = l_Lean_Server_Test_Runner_processGoals(v___x_16387_, v_a_16370_);
 return v___x_16439_;
 }
@@ -60529,7 +60589,7 @@ return v___x_16439_;
 else
 {
 lean_object* v___x_16440_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16440_ = l_Lean_Server_Test_Runner_processInteractiveDiagnostics(v___x_16387_, v_a_16370_);
 return v___x_16440_;
 }
@@ -60537,7 +60597,7 @@ return v___x_16440_;
 else
 {
 lean_object* v___x_16441_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16441_ = l_Lean_Server_Test_Runner_processCodeAction(v___x_16387_, v_a_16370_);
 return v___x_16441_;
 }
@@ -60545,7 +60605,7 @@ return v___x_16441_;
 else
 {
 lean_object* v___x_16442_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16442_ = l_Lean_Server_Test_Runner_processWaitFor(v___x_16387_, v_a_16370_);
 return v___x_16442_;
 }
@@ -60553,7 +60613,7 @@ return v___x_16442_;
 else
 {
 lean_object* v___x_16443_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16443_ = l_Lean_Server_Test_Runner_processSync(v___x_16387_, v_a_16370_);
 return v___x_16443_;
 }
@@ -60561,7 +60621,7 @@ return v___x_16443_;
 else
 {
 lean_object* v___x_16444_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16444_ = l_Lean_Server_Test_Runner_processWaitForILeans(v___x_16387_, v_a_16370_);
 return v___x_16444_;
 }
@@ -60569,7 +60629,7 @@ return v___x_16444_;
 else
 {
 lean_object* v___x_16445_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16445_ = l_Lean_Server_Test_Runner_processCollectDiagnostics(v___x_16387_, v_a_16370_);
 return v___x_16445_;
 }
@@ -60577,7 +60637,7 @@ return v___x_16445_;
 else
 {
 lean_object* v___x_16446_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16446_ = l_Lean_Server_Test_Runner_processEdit(v___x_16387_, v_a_16370_);
 return v___x_16446_;
 }
@@ -60585,7 +60645,7 @@ return v___x_16446_;
 else
 {
 lean_object* v___x_16447_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16447_ = l_Lean_Server_Test_Runner_processEdit(v___x_16387_, v_a_16370_);
 return v___x_16447_;
 }
@@ -60593,7 +60653,7 @@ return v___x_16447_;
 else
 {
 lean_object* v___x_16448_; 
-lean_dec_ref(v___y_16374_);
+lean_dec_ref(v___y_16373_);
 v___x_16448_ = l_Lean_Server_Test_Runner_processEdit(v___x_16387_, v_a_16370_);
 return v___x_16448_;
 }
@@ -60688,8 +60748,8 @@ v___x_16483_ = lean_string_utf8_extract_fast(v_str_16480_, v_startInclusive_1648
 lean_dec(v_endExclusive_16482_);
 lean_dec(v_startInclusive_16481_);
 lean_dec_ref(v_str_16480_);
-v___y_16373_ = v_pos_16471_;
-v___y_16374_ = v_method_16470_;
+v___y_16373_ = v_method_16470_;
+v___y_16374_ = v_pos_16471_;
 v___y_16375_ = v___x_16483_;
 goto v___jp_16372_;
 }
@@ -60702,8 +60762,8 @@ lean_dec(v___x_16461_);
 lean_dec(v___x_16458_);
 lean_dec_ref(v_directive_16366_);
 v___x_16485_ = ((lean_object*)(l_Lean_Server_Test_Runner_processDirective___redArg___closed__15));
-v___y_16373_ = v_pos_16471_;
-v___y_16374_ = v_method_16470_;
+v___y_16373_ = v_method_16470_;
+v___y_16374_ = v_pos_16471_;
 v___y_16375_ = v___x_16485_;
 goto v___jp_16372_;
 }
@@ -61234,11 +61294,12 @@ goto v___jp_16581_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_del_object(v___x_16573_);
 goto v___jp_16595_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_16575_:
 {
@@ -61637,8 +61698,8 @@ goto v___jp_16738_;
 }
 else
 {
-lean_dec_ref_known(v___x_16713_, 2);
 lean_dec(v_tail_16714_);
+lean_dec_ref_known(v___x_16713_, 2);
 v___y_16687_ = v_a_16683_;
 goto v___jp_16686_;
 }
@@ -62831,11 +62892,12 @@ goto v___jp_17090_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_del_object(v___x_17010_);
 goto v___jp_17088_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_17012_:
 {
@@ -63966,13 +64028,14 @@ v___x_17393_ = l_Lean_JsonNumber_toString(v_n_17392_);
 v___y_17377_ = v___x_17393_;
 goto v___jp_17376_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_17394_; 
 v___x_17394_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
 v___y_17377_ = v___x_17394_;
 goto v___jp_17376_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_17376_:
 {
@@ -64008,7 +64071,7 @@ v___y_17362_ = v___x_17380_;
 v___y_17363_ = v___x_17386_;
 goto v___jp_17361_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_17387_; 
 v___x_17387_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__3));
@@ -64016,6 +64079,7 @@ v___y_17362_ = v___x_17380_;
 v___y_17363_ = v___x_17387_;
 goto v___jp_17361_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -64217,21 +64281,22 @@ goto v___jp_17451_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_17484_; 
 v___x_17484_ = lean_box(0);
 v___y_17452_ = v___x_17484_;
 goto v___jp_17451_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_17421_:
 {
 lean_object* v___x_17426_; lean_object* v___x_17427_; lean_object* v___x_17428_; lean_object* v___x_17429_; lean_object* v___x_17430_; lean_object* v___x_17431_; lean_object* v___x_17432_; lean_object* v___x_17433_; lean_object* v___x_17434_; lean_object* v___x_17435_; lean_object* v___x_17436_; lean_object* v___x_17437_; lean_object* v___x_17438_; lean_object* v___x_17439_; lean_object* v___x_17440_; lean_object* v___x_17441_; lean_object* v___x_17442_; lean_object* v___x_17443_; lean_object* v___x_17444_; lean_object* v___x_17445_; lean_object* v___x_17446_; lean_object* v___x_17448_; 
 lean_inc(v___y_17425_);
-lean_inc_ref(v___y_17424_);
+lean_inc_ref(v___y_17422_);
 v___x_17426_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_17426_, 0, v___y_17424_);
+lean_ctor_set(v___x_17426_, 0, v___y_17422_);
 lean_ctor_set(v___x_17426_, 1, v___y_17425_);
 v___x_17427_ = ((lean_object*)(l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__11));
 v___x_17428_ = lean_alloc_ctor(3, 1, 0);
@@ -64252,9 +64317,9 @@ lean_dec(v_data_x3f_17418_);
 v___x_17435_ = l_List_appendTR___redArg(v___x_17432_, v___x_17434_);
 v___x_17436_ = l_Lean_Json_mkObj(v___x_17435_);
 lean_dec(v___x_17435_);
-lean_inc_ref(v___y_17422_);
+lean_inc_ref(v___y_17424_);
 v___x_17437_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_17437_, 0, v___y_17422_);
+lean_ctor_set(v___x_17437_, 0, v___y_17424_);
 lean_ctor_set(v___x_17437_, 1, v___x_17436_);
 v___x_17438_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_17438_, 0, v___x_17437_);
@@ -64307,9 +64372,9 @@ case 0:
 {
 lean_object* v___x_17456_; 
 v___x_17456_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__18);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17456_;
 goto v___jp_17421_;
 }
@@ -64317,9 +64382,9 @@ case 1:
 {
 lean_object* v___x_17457_; 
 v___x_17457_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__22);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17457_;
 goto v___jp_17421_;
 }
@@ -64327,9 +64392,9 @@ case 2:
 {
 lean_object* v___x_17458_; 
 v___x_17458_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__26);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17458_;
 goto v___jp_17421_;
 }
@@ -64337,9 +64402,9 @@ case 3:
 {
 lean_object* v___x_17459_; 
 v___x_17459_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__30);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17459_;
 goto v___jp_17421_;
 }
@@ -64347,9 +64412,9 @@ case 4:
 {
 lean_object* v___x_17460_; 
 v___x_17460_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__34);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17460_;
 goto v___jp_17421_;
 }
@@ -64357,9 +64422,9 @@ case 5:
 {
 lean_object* v___x_17461_; 
 v___x_17461_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__38);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17461_;
 goto v___jp_17421_;
 }
@@ -64367,9 +64432,9 @@ case 6:
 {
 lean_object* v___x_17462_; 
 v___x_17462_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__42);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17462_;
 goto v___jp_17421_;
 }
@@ -64377,9 +64442,9 @@ case 7:
 {
 lean_object* v___x_17463_; 
 v___x_17463_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__46);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17463_;
 goto v___jp_17421_;
 }
@@ -64387,9 +64452,9 @@ case 8:
 {
 lean_object* v___x_17464_; 
 v___x_17464_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__50);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17464_;
 goto v___jp_17421_;
 }
@@ -64397,9 +64462,9 @@ case 9:
 {
 lean_object* v___x_17465_; 
 v___x_17465_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__54);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17465_;
 goto v___jp_17421_;
 }
@@ -64407,22 +64472,23 @@ case 10:
 {
 lean_object* v___x_17466_; 
 v___x_17466_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__58);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17466_;
 goto v___jp_17421_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_17467_; 
 v___x_17467_ = lean_obj_once(&l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62, &l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62_once, _init_l_Lean_Lsp_Ipc_readResponseAs___at___00Lean_Server_Test_Runner_request___at___00Lean_Server_Test_Runner_rpcRequest___at___00Lean_Server_Test_Runner_expandTraces_spec__2_spec__3_spec__5___closed__62);
-v___y_17422_ = v___x_17454_;
+v___y_17422_ = v___x_17455_;
 v___y_17423_ = v___x_17453_;
-v___y_17424_ = v___x_17455_;
+v___y_17424_ = v___x_17454_;
 v___y_17425_ = v___x_17467_;
 goto v___jp_17421_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -64764,7 +64830,7 @@ return v___x_17572_;
 LEAN_EXPORT lean_object* l_Lean_Server_Test_Runner_main(lean_object* v_args_17598_){
 _start:
 {
-lean_object* v___x_17600_; lean_object* v_args_17601_; lean_object* v___x_17602_; uint8_t v___y_17604_; lean_object* v___y_17605_; lean_object* v___y_17606_; lean_object* v___y_17607_; lean_object* v___y_17608_; lean_object* v_fst_17633_; lean_object* v_snd_17634_; lean_object* v___x_17644_; uint8_t v___x_17645_; 
+lean_object* v___x_17600_; lean_object* v_args_17601_; lean_object* v___x_17602_; lean_object* v___y_17604_; lean_object* v___y_17605_; lean_object* v___y_17606_; uint8_t v___y_17607_; lean_object* v___y_17608_; lean_object* v_fst_17633_; lean_object* v_snd_17634_; lean_object* v___x_17644_; uint8_t v___x_17645_; 
 v___x_17600_ = ((lean_object*)(l_Lean_Server_Test_Runner_word___closed__0));
 v_args_17601_ = lean_array_mk(v_args_17598_);
 v___x_17602_ = lean_unsigned_to_nat(0u);
@@ -64799,7 +64865,7 @@ v___jp_17603_:
 lean_object* v___x_17609_; lean_object* v_uri_17610_; lean_object* v___x_17611_; lean_object* v___x_17612_; lean_object* v___x_17613_; lean_object* v___x_17614_; lean_object* v_initializationOptions_x3f_17615_; lean_object* v___x_17616_; lean_object* v___x_17617_; lean_object* v___x_17618_; lean_object* v___x_17619_; lean_object* v___x_17620_; lean_object* v___x_17621_; lean_object* v___x_17622_; lean_object* v_capabilities_17623_; lean_object* v___x_17624_; lean_object* v___x_17625_; uint8_t v___x_17626_; lean_object* v___x_17627_; lean_object* v___x_17628_; lean_object* v___x_17629_; lean_object* v___f_17630_; lean_object* v___x_17631_; 
 v___x_17609_ = ((lean_object*)(l_Lean_Server_Test_Runner_main___closed__0));
 v_uri_17610_ = lean_string_append(v___x_17609_, v___y_17608_);
-v___x_17611_ = lean_box(v___y_17604_);
+v___x_17611_ = lean_box(v___y_17607_);
 v___x_17612_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_17612_, 0, v___x_17611_);
 v___x_17613_ = lean_box(0);
@@ -64846,7 +64912,7 @@ v___x_17628_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_17628_, 0, v___x_17624_);
 lean_ctor_set(v___x_17628_, 1, v___x_17625_);
 lean_ctor_set(v___x_17628_, 2, v___x_17627_);
-v___x_17629_ = lean_box(v___y_17604_);
+v___x_17629_ = lean_box(v___y_17607_);
 v___f_17630_ = lean_alloc_closure((void*)(l_Lean_Server_Test_Runner_main___lam__1___boxed), 9, 7);
 lean_closure_set(v___f_17630_, 0, v___x_17628_);
 lean_closure_set(v___f_17630_, 1, v___x_17624_);
@@ -64854,10 +64920,10 @@ lean_closure_set(v___f_17630_, 2, v___y_17608_);
 lean_closure_set(v___f_17630_, 3, v___x_17602_);
 lean_closure_set(v___f_17630_, 4, v_uri_17610_);
 lean_closure_set(v___f_17630_, 5, v___x_17629_);
-lean_closure_set(v___f_17630_, 6, v___y_17605_);
-lean_inc_ref(v___y_17606_);
-lean_inc_ref(v___y_17607_);
-v___x_17631_ = l_Lean_Lsp_Ipc_runWith___redArg(v___y_17607_, v___y_17606_, v___f_17630_);
+lean_closure_set(v___f_17630_, 6, v___y_17606_);
+lean_inc_ref(v___y_17604_);
+lean_inc_ref(v___y_17605_);
+v___x_17631_ = l_Lean_Lsp_Ipc_runWith___redArg(v___y_17605_, v___y_17604_, v___f_17630_);
 return v___x_17631_;
 }
 v___jp_17632_:
@@ -64872,10 +64938,10 @@ if (v___x_17637_ == 0)
 lean_object* v___x_17639_; 
 v___x_17639_ = lean_array_get(v___x_17600_, v_args_17601_, v___x_17636_);
 lean_dec_ref(v_args_17601_);
-v___y_17604_ = v___x_17638_;
-v___y_17605_ = v___x_17636_;
-v___y_17606_ = v_snd_17634_;
-v___y_17607_ = v_fst_17633_;
+v___y_17604_ = v_snd_17634_;
+v___y_17605_ = v_fst_17633_;
+v___y_17606_ = v___x_17636_;
+v___y_17607_ = v___x_17638_;
 v___y_17608_ = v___x_17639_;
 goto v___jp_17603_;
 }
@@ -64884,10 +64950,10 @@ else
 lean_object* v___x_17640_; 
 v___x_17640_ = lean_array_get(v___x_17600_, v_args_17601_, v___x_17602_);
 lean_dec_ref(v_args_17601_);
-v___y_17604_ = v___x_17638_;
-v___y_17605_ = v___x_17636_;
-v___y_17606_ = v_snd_17634_;
-v___y_17607_ = v_fst_17633_;
+v___y_17604_ = v_snd_17634_;
+v___y_17605_ = v_fst_17633_;
+v___y_17606_ = v___x_17636_;
+v___y_17607_ = v___x_17638_;
 v___y_17608_ = v___x_17640_;
 goto v___jp_17603_;
 }

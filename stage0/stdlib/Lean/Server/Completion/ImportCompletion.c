@@ -1775,8 +1775,8 @@ if (v___x_548_ == 0)
 {
 lean_inc(v___x_547_);
 v___y_531_ = v___x_546_;
-v___y_532_ = v___y_543_;
-v___y_533_ = v___x_544_;
+v___y_532_ = v___x_544_;
+v___y_533_ = v___y_543_;
 v___y_534_ = v___x_547_;
 v___y_535_ = v___x_547_;
 goto v___jp_530_;
@@ -1784,8 +1784,8 @@ goto v___jp_530_;
 else
 {
 v___y_531_ = v___x_546_;
-v___y_532_ = v___y_543_;
-v___y_533_ = v___x_544_;
+v___y_532_ = v___x_544_;
+v___y_533_ = v___y_543_;
 v___y_534_ = v___x_547_;
 v___y_535_ = v___x_540_;
 goto v___jp_530_;
@@ -1953,28 +1953,28 @@ return v___x_516_;
 v___jp_517_:
 {
 size_t v___x_523_; lean_object* v___x_524_; uint8_t v___x_525_; 
-v___x_523_ = lean_usize_of_nat(v___y_521_);
+v___x_523_ = lean_usize_of_nat(v___y_519_);
 v___x_524_ = lean_usize_to_nat(v___x_523_);
-v___x_525_ = lean_nat_dec_eq(v___x_524_, v___y_521_);
+v___x_525_ = lean_nat_dec_eq(v___x_524_, v___y_519_);
 lean_dec(v___x_524_);
 if (v___x_525_ == 0)
 {
 lean_object* v___x_526_; 
 lean_inc_ref(v___y_518_);
-v___x_526_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___y_518_, v___y_521_, v___y_519_, v___y_520_, v___y_522_, lean_box(0), lean_box(0), lean_box(0));
+v___x_526_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___y_518_, v___y_519_, v___y_520_, v___y_521_, v___y_522_, lean_box(0), lean_box(0), lean_box(0));
 lean_dec(v___y_522_);
-lean_dec(v___y_521_);
+lean_dec(v___y_519_);
 return v___x_526_;
 }
 else
 {
 size_t v_lo_527_; size_t v_hi_528_; lean_object* v___x_529_; 
+lean_dec(v___y_519_);
+v_lo_527_ = lean_usize_of_nat(v___y_521_);
 lean_dec(v___y_521_);
-v_lo_527_ = lean_usize_of_nat(v___y_520_);
-lean_dec(v___y_520_);
 v_hi_528_ = lean_usize_of_nat(v___y_522_);
 lean_dec(v___y_522_);
-v___x_529_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Lsp_ImportCompletion_computePartialImportCompletions_spec__0___redArg(v___y_519_, v_lo_527_, v_hi_528_, v_lo_527_, v_lo_527_);
+v___x_529_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Lsp_ImportCompletion_computePartialImportCompletions_spec__0___redArg(v___y_520_, v_lo_527_, v_hi_528_, v_lo_527_, v_lo_527_);
 return v___x_529_;
 }
 }
@@ -1988,8 +1988,8 @@ lean_dec(v___y_534_);
 lean_inc(v___y_535_);
 v___y_518_ = v___y_531_;
 v___y_519_ = v___y_532_;
-v___y_520_ = v___y_535_;
-v___y_521_ = v___y_533_;
+v___y_520_ = v___y_533_;
+v___y_521_ = v___y_535_;
 v___y_522_ = v___y_535_;
 goto v___jp_517_;
 }
@@ -1997,8 +1997,8 @@ else
 {
 v___y_518_ = v___y_531_;
 v___y_519_ = v___y_532_;
-v___y_520_ = v___y_535_;
-v___y_521_ = v___y_533_;
+v___y_520_ = v___y_533_;
+v___y_521_ = v___y_535_;
 v___y_522_ = v___y_534_;
 goto v___jp_517_;
 }

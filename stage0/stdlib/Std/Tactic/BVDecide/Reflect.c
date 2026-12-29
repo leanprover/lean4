@@ -306,7 +306,7 @@ v___x_52_ = lean_uint64_of_nat(v_idx_50_);
 v___x_53_ = lean_uint64_mix_hash(v___x_51_, v___x_52_);
 return v___x_53_;
 }
-default: 
+case 2:
 {
 lean_object* v_l_54_; lean_object* v_r_55_; uint64_t v___x_56_; uint64_t v___x_57_; uint64_t v___x_58_; uint64_t v___x_59_; uint64_t v___x_60_; 
 v_l_54_ = lean_ctor_get(v_t_48_, 0);
@@ -318,6 +318,7 @@ v___x_59_ = lean_uint64_of_nat(v_r_55_);
 v___x_60_ = lean_uint64_mix_hash(v___x_58_, v___x_59_);
 return v___x_60_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1736,7 +1737,7 @@ v_idx_506_ = v___x_517_;
 v_state_507_ = v___x_518_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_520_; lean_object* v___x_521_; lean_object* v___x_522_; 
 v___x_520_ = lean_unsigned_to_nat(1u);
@@ -1747,6 +1748,7 @@ v_idx_506_ = v___x_521_;
 v_state_507_ = v___x_522_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

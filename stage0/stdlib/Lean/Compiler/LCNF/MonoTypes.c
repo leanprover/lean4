@@ -758,6 +758,7 @@ v___x_243_ = lean_box(0);
 lean_inc(v_declName_220_);
 v___x_244_ = l_Lean_mkConst(v_declName_220_, v___x_243_);
 v___x_245_ = l_Lean_Compiler_LCNF_getOtherDeclBaseType(v_declName_220_, v_us_221_, v___y_224_, v___y_225_);
+lean_dec(v_us_221_);
 if (lean_ptr_tag(v___x_245_) == 0)
 {
 lean_object* v_a_246_; lean_object* v___x_248_; uint8_t v_isShared_249_; uint8_t v_isSharedCheck_276_; 

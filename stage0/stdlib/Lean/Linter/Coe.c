@@ -2908,7 +2908,7 @@ v___x_858_ = l_panic___at___00__private_Lean_Elab_InfoTree_Util_0__Lean_Elab_Inf
 return v___x_858_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_879_; uint8_t v_isShared_880_; uint8_t v_isSharedCheck_885_; 
 lean_dec(v_a_848_);
@@ -2956,6 +2956,7 @@ return v___x_883_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

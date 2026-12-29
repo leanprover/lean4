@@ -233,13 +233,14 @@ v___x_62_ = lean_nat_add(v_mantissa_57_, v___x_61_);
 lean_dec(v___x_61_);
 return v___x_62_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_63_; lean_object* v___x_64_; 
 v___x_63_ = lean_unsigned_to_nat(1u);
 v___x_64_ = lean_nat_add(v_mantissa_57_, v___x_63_);
 return v___x_64_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -360,7 +361,7 @@ lean_ctor_set_uint8(v___x_100_, sizeof(void*)*1, v___x_98_);
 lean_ctor_set_uint8(v___x_100_, sizeof(void*)*1 + 1, v___x_99_);
 return v___x_100_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_101_; lean_object* v___x_102_; 
 v___x_101_ = 1;
@@ -370,6 +371,7 @@ lean_ctor_set_uint8(v___x_102_, sizeof(void*)*1, v___x_101_);
 lean_ctor_set_uint8(v___x_102_, sizeof(void*)*1 + 1, v___x_101_);
 return v___x_102_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

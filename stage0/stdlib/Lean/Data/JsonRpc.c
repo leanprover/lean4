@@ -815,7 +815,7 @@ v___x_59_ = 0;
 return v___x_59_;
 }
 }
-default: 
+case 2:
 {
 if (lean_obj_tag(v_x_51_) == 2)
 {
@@ -830,6 +830,7 @@ v___x_61_ = 0;
 return v___x_61_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -867,12 +868,13 @@ v___x_75_ = l_Lean_instHashableJsonNumber_hash(v_n_73_);
 v___x_76_ = lean_uint64_mix_hash(v___x_74_, v___x_75_);
 return v___x_76_;
 }
-default: 
+case 2:
 {
 uint64_t v___x_77_; 
 v___x_77_ = 2ULL;
 return v___x_77_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -974,7 +976,7 @@ return v___x_97_;
 }
 }
 }
-default: 
+case 2:
 {
 if (lean_obj_tag(v_x_84_) == 2)
 {
@@ -990,6 +992,7 @@ v___x_99_ = 2;
 return v___x_99_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1038,12 +1041,13 @@ lean_dec_ref_known(v_x_111_, 1);
 v___x_117_ = l_Lean_JsonNumber_toString(v_n_116_);
 return v___x_117_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_118_; 
 v___x_118_ = ((lean_object*)(l_Lean_JsonRpc_instToStringRequestID___lam__0___closed__1));
 return v___x_118_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2347,12 +2351,13 @@ lean_object* v___x_531_;
 v___x_531_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21);
 return v___x_531_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_532_; 
 v___x_532_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23);
 return v___x_532_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2422,7 +2427,7 @@ lean_dec_ref_known(v_t_542_, 2);
 v___x_553_ = lean_apply_2(v_k_543_, v_id_551_, v_result_552_);
 return v___x_553_;
 }
-default: 
+case 3:
 {
 lean_object* v_id_554_; uint8_t v_code_555_; lean_object* v_message_556_; lean_object* v_data_x3f_557_; lean_object* v___x_558_; lean_object* v___x_559_; 
 v_id_554_ = lean_ctor_get(v_t_542_, 0);
@@ -2437,6 +2442,7 @@ v___x_558_ = lean_box(v_code_555_);
 v___x_559_ = lean_apply_4(v_k_543_, v_id_554_, v___x_558_, v_message_556_, v_data_x3f_557_);
 return v___x_559_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3971,7 +3977,7 @@ return v___x_1000_;
 }
 }
 }
-default: 
+case 2:
 {
 switch(lean_obj_tag(v_x_991_))
 {
@@ -3998,6 +4004,7 @@ return v___x_1003_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -4237,12 +4244,13 @@ return v___x_1056_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1059_; 
 v___x_1059_ = lean_box(0);
 return v___x_1059_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -4353,13 +4361,14 @@ goto v___jp_1089_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1117_; 
 v___x_1117_ = lean_box(0);
 v___y_1090_ = v___x_1117_;
 goto v___jp_1089_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1089_:
 {
@@ -4560,13 +4569,14 @@ goto v___jp_1138_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1164_; 
 v___x_1164_ = lean_box(0);
 v___y_1139_ = v___x_1164_;
 goto v___jp_1138_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1138_:
 {
@@ -4608,7 +4618,7 @@ goto v___jp_1081_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_object* v_id_1166_; uint8_t v_code_1167_; lean_object* v_message_1168_; lean_object* v_data_x3f_1169_; lean_object* v___y_1171_; lean_object* v___y_1172_; lean_object* v___y_1173_; lean_object* v___y_1174_; lean_object* v___x_1189_; lean_object* v___y_1191_; 
 lean_dec_ref(v___x_1077_);
@@ -4709,21 +4719,22 @@ goto v___jp_1190_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1223_; 
 v___x_1223_ = lean_box(0);
 v___y_1191_ = v___x_1223_;
 goto v___jp_1190_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1170_:
 {
 lean_object* v___x_1175_; lean_object* v___x_1176_; lean_object* v___x_1177_; lean_object* v___x_1178_; lean_object* v___x_1179_; lean_object* v___x_1180_; lean_object* v___x_1181_; lean_object* v___x_1182_; lean_object* v___x_1183_; lean_object* v___x_1184_; lean_object* v___x_1185_; lean_object* v___x_1186_; lean_object* v___x_1187_; lean_object* v___x_1188_; 
 lean_inc(v___y_1174_);
-lean_inc_ref(v___y_1171_);
+lean_inc_ref(v___y_1173_);
 v___x_1175_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_1175_, 0, v___y_1171_);
+lean_ctor_set(v___x_1175_, 0, v___y_1173_);
 lean_ctor_set(v___x_1175_, 1, v___y_1174_);
 v___x_1176_ = ((lean_object*)(l_Lean_JsonRpc_instToJsonMessage___lam__0___closed__8));
 v___x_1177_ = lean_alloc_ctor(3, 1, 0);
@@ -4743,15 +4754,15 @@ v___x_1183_ = l_Lean_Json_opt___redArg(v___x_1078_, v___x_1182_, v_data_x3f_1169
 v___x_1184_ = l_List_appendTR___redArg(v___x_1181_, v___x_1183_);
 v___x_1185_ = l_Lean_Json_mkObj(v___x_1184_);
 lean_dec(v___x_1184_);
-lean_inc_ref(v___y_1173_);
+lean_inc_ref(v___y_1172_);
 v___x_1186_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_1186_, 0, v___y_1173_);
+lean_ctor_set(v___x_1186_, 0, v___y_1172_);
 lean_ctor_set(v___x_1186_, 1, v___x_1185_);
 v___x_1187_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_1187_, 0, v___x_1186_);
 lean_ctor_set(v___x_1187_, 1, v___x_1179_);
 v___x_1188_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_1188_, 0, v___y_1172_);
+lean_ctor_set(v___x_1188_, 0, v___y_1171_);
 lean_ctor_set(v___x_1188_, 1, v___x_1187_);
 v___y_1082_ = v___x_1188_;
 goto v___jp_1081_;
@@ -4770,9 +4781,9 @@ case 0:
 {
 lean_object* v___x_1195_; 
 v___x_1195_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1195_;
 goto v___jp_1170_;
 }
@@ -4780,9 +4791,9 @@ case 1:
 {
 lean_object* v___x_1196_; 
 v___x_1196_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1196_;
 goto v___jp_1170_;
 }
@@ -4790,9 +4801,9 @@ case 2:
 {
 lean_object* v___x_1197_; 
 v___x_1197_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1197_;
 goto v___jp_1170_;
 }
@@ -4800,9 +4811,9 @@ case 3:
 {
 lean_object* v___x_1198_; 
 v___x_1198_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1198_;
 goto v___jp_1170_;
 }
@@ -4810,9 +4821,9 @@ case 4:
 {
 lean_object* v___x_1199_; 
 v___x_1199_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1199_;
 goto v___jp_1170_;
 }
@@ -4820,9 +4831,9 @@ case 5:
 {
 lean_object* v___x_1200_; 
 v___x_1200_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1200_;
 goto v___jp_1170_;
 }
@@ -4830,9 +4841,9 @@ case 6:
 {
 lean_object* v___x_1201_; 
 v___x_1201_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1201_;
 goto v___jp_1170_;
 }
@@ -4840,9 +4851,9 @@ case 7:
 {
 lean_object* v___x_1202_; 
 v___x_1202_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1202_;
 goto v___jp_1170_;
 }
@@ -4850,9 +4861,9 @@ case 8:
 {
 lean_object* v___x_1203_; 
 v___x_1203_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1203_;
 goto v___jp_1170_;
 }
@@ -4860,9 +4871,9 @@ case 9:
 {
 lean_object* v___x_1204_; 
 v___x_1204_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1204_;
 goto v___jp_1170_;
 }
@@ -4870,25 +4881,27 @@ case 10:
 {
 lean_object* v___x_1205_; 
 v___x_1205_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1205_;
 goto v___jp_1170_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_1206_; 
 v___x_1206_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23);
-v___y_1171_ = v___x_1194_;
-v___y_1172_ = v___x_1192_;
-v___y_1173_ = v___x_1193_;
+v___y_1171_ = v___x_1192_;
+v___y_1172_ = v___x_1193_;
+v___y_1173_ = v___x_1194_;
 v___y_1174_ = v___x_1206_;
 goto v___jp_1170_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1081_:
 {
@@ -4905,7 +4918,7 @@ return v___x_1084_;
 LEAN_EXPORT lean_object* l_Lean_JsonRpc_instFromJsonMessage___lam__0(lean_object* v___f_1233_, lean_object* v___f_1234_, lean_object* v___x_1235_, lean_object* v___x_1236_, lean_object* v_j_1237_){
 _start:
 {
-lean_object* v___y_1241_; lean_object* v___y_1242_; uint8_t v___y_1243_; lean_object* v___y_1244_; lean_object* v___y_1248_; lean_object* v___y_1249_; lean_object* v___x_1252_; lean_object* v___x_1253_; 
+uint8_t v___y_1241_; lean_object* v___y_1242_; lean_object* v___y_1243_; lean_object* v___y_1244_; lean_object* v___y_1248_; lean_object* v___y_1249_; lean_object* v___x_1252_; lean_object* v___x_1253_; 
 v___x_1252_ = ((lean_object*)(l_Lean_JsonRpc_instToJsonMessage___lam__0___closed__0));
 lean_inc(v_j_1237_);
 v___x_1253_ = l_Lean_Json_getObjVal_x3f(v_j_1237_, v___x_1252_);
@@ -5327,9 +5340,9 @@ lean_dec_ref_known(v___x_1312_, 1);
 v___x_1313_ = lean_box(0);
 v___x_1314_ = lean_unbox(v_a_1299_);
 lean_dec(v_a_1299_);
-v___y_1241_ = v_a_1277_;
-v___y_1242_ = v_a_1310_;
-v___y_1243_ = v___x_1314_;
+v___y_1241_ = v___x_1314_;
+v___y_1242_ = v_a_1277_;
+v___y_1243_ = v_a_1310_;
 v___y_1244_ = v___x_1313_;
 goto v___jp_1240_;
 }
@@ -5373,9 +5386,9 @@ v_reusejp_1319_:
 uint8_t v___x_1321_; 
 v___x_1321_ = lean_unbox(v_a_1299_);
 lean_dec(v_a_1299_);
-v___y_1241_ = v_a_1277_;
-v___y_1242_ = v_a_1310_;
-v___y_1243_ = v___x_1321_;
+v___y_1241_ = v___x_1321_;
+v___y_1242_ = v_a_1277_;
+v___y_1243_ = v_a_1310_;
 v___y_1244_ = v___x_1320_;
 goto v___jp_1240_;
 }
@@ -5553,10 +5566,10 @@ v___jp_1240_:
 {
 lean_object* v___x_1245_; lean_object* v___x_1246_; 
 v___x_1245_ = lean_alloc_ctor(3, 3, 1);
-lean_ctor_set(v___x_1245_, 0, v___y_1241_);
-lean_ctor_set(v___x_1245_, 1, v___y_1242_);
+lean_ctor_set(v___x_1245_, 0, v___y_1242_);
+lean_ctor_set(v___x_1245_, 1, v___y_1243_);
 lean_ctor_set(v___x_1245_, 2, v___y_1244_);
-lean_ctor_set_uint8(v___x_1245_, sizeof(void*)*3, v___y_1243_);
+lean_ctor_set_uint8(v___x_1245_, sizeof(void*)*3, v___y_1241_);
 v___x_1246_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_1246_, 0, v___x_1245_);
 return v___x_1246_;
@@ -6164,7 +6177,7 @@ lean_dec_ref_known(v_t_1507_, 1);
 v___x_1515_ = lean_apply_1(v_k_1508_, v_id_1514_);
 return v___x_1515_;
 }
-default: 
+case 3:
 {
 lean_object* v_id_1516_; uint8_t v_code_1517_; lean_object* v_message_1518_; lean_object* v_data_x3f_1519_; lean_object* v___x_1520_; lean_object* v___x_1521_; 
 v_id_1516_ = lean_ctor_get(v_t_1507_, 0);
@@ -6179,6 +6192,7 @@ v___x_1520_ = lean_box(v_code_1517_);
 v___x_1521_ = lean_apply_4(v_k_1508_, v_id_1516_, v___x_1520_, v_message_1518_, v_data_x3f_1519_);
 return v___x_1521_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6301,7 +6315,7 @@ v___x_1578_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_1578_, 0, v_id_1577_);
 return v___x_1578_;
 }
-default: 
+case 3:
 {
 lean_object* v_id_1579_; uint8_t v_code_1580_; lean_object* v_message_1581_; lean_object* v_data_x3f_1582_; lean_object* v___x_1584_; uint8_t v_isShared_1585_; uint8_t v_isSharedCheck_1589_; 
 v_id_1579_ = lean_ctor_get(v_x_1571_, 0);
@@ -6350,6 +6364,7 @@ return v___x_1587_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6397,7 +6412,7 @@ lean_ctor_set(v___x_1600_, 0, v_id_1598_);
 lean_ctor_set(v___x_1600_, 1, v___x_1599_);
 return v___x_1600_;
 }
-default: 
+case 3:
 {
 lean_object* v_id_1601_; uint8_t v_code_1602_; lean_object* v_message_1603_; lean_object* v_data_x3f_1604_; lean_object* v___x_1606_; uint8_t v_isShared_1607_; uint8_t v_isSharedCheck_1611_; 
 v_id_1601_ = lean_ctor_get(v_x_1590_, 0);
@@ -6446,6 +6461,7 @@ return v___x_1609_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -9652,12 +9668,13 @@ lean_object* v___x_2425_;
 v___x_2425_ = ((lean_object*)(l_Lean_JsonRpc_instToJsonMessageKind_toJson___closed__2));
 return v___x_2425_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_2426_; 
 v___x_2426_ = ((lean_object*)(l_Lean_JsonRpc_instToJsonMessageKind_toJson___closed__3));
 return v___x_2426_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -9693,12 +9710,13 @@ uint8_t v___x_2435_;
 v___x_2435_ = 2;
 return v___x_2435_;
 }
-default: 
+case 3:
 {
 uint8_t v___x_2436_; 
 v___x_2436_ = 3;
 return v___x_2436_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -10010,8 +10028,8 @@ v___x_2509_ = lean_box(0);
 v___x_2510_ = lean_unbox(v_a_2502_);
 lean_dec(v_a_2502_);
 v___y_2458_ = v___x_2510_;
-v___y_2459_ = v_a_2494_;
-v___y_2460_ = v_a_2506_;
+v___y_2459_ = v_a_2506_;
+v___y_2460_ = v_a_2494_;
 v___y_2461_ = v___x_2509_;
 goto v___jp_2457_;
 }
@@ -10056,8 +10074,8 @@ uint8_t v___x_2517_;
 v___x_2517_ = lean_unbox(v_a_2502_);
 lean_dec(v_a_2502_);
 v___y_2458_ = v___x_2517_;
-v___y_2459_ = v_a_2494_;
-v___y_2460_ = v_a_2506_;
+v___y_2459_ = v_a_2506_;
+v___y_2460_ = v_a_2494_;
 v___y_2461_ = v___x_2516_;
 goto v___jp_2457_;
 }
@@ -10222,8 +10240,8 @@ v___jp_2457_:
 {
 lean_object* v___x_2462_; lean_object* v___x_2464_; 
 v___x_2462_ = lean_alloc_ctor(3, 3, 1);
-lean_ctor_set(v___x_2462_, 0, v___y_2459_);
-lean_ctor_set(v___x_2462_, 1, v___y_2460_);
+lean_ctor_set(v___x_2462_, 0, v___y_2460_);
+lean_ctor_set(v___x_2462_, 1, v___y_2459_);
 lean_ctor_set(v___x_2462_, 2, v___y_2461_);
 lean_ctor_set_uint8(v___x_2462_, sizeof(void*)*3, v___y_2458_);
 if (v_isShared_2456_ == 0)
@@ -10791,7 +10809,7 @@ v___y_2648_ = v___x_2709_;
 goto v___jp_2647_;
 }
 }
-default: 
+case 3:
 {
 lean_object* v_id_2726_; uint8_t v_code_2727_; lean_object* v_message_2728_; lean_object* v_data_x3f_2729_; lean_object* v___x_2730_; lean_object* v___y_2732_; lean_object* v___y_2733_; lean_object* v___y_2734_; lean_object* v___y_2735_; lean_object* v___x_2750_; lean_object* v___y_2752_; 
 v_id_2726_ = lean_ctor_get(v_a_2599_, 0);
@@ -11049,7 +11067,7 @@ v___y_2734_ = v___x_2754_;
 v___y_2735_ = v___x_2766_;
 goto v___jp_2731_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_2767_; 
 v___x_2767_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23);
@@ -11059,9 +11077,11 @@ v___y_2734_ = v___x_2754_;
 v___y_2735_ = v___x_2767_;
 goto v___jp_2731_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2647_:
 {
@@ -11626,7 +11646,7 @@ v___y_2869_ = v___x_2930_;
 goto v___jp_2868_;
 }
 }
-default: 
+case 3:
 {
 lean_object* v_id_2947_; uint8_t v_code_2948_; lean_object* v_message_2949_; lean_object* v_data_x3f_2950_; lean_object* v___x_2951_; lean_object* v___y_2953_; lean_object* v___y_2954_; lean_object* v___y_2955_; lean_object* v___y_2956_; lean_object* v___x_2971_; lean_object* v___y_2973_; 
 v_id_2947_ = lean_ctor_get(v_a_2821_, 0);
@@ -11729,9 +11749,9 @@ v___jp_2952_:
 {
 lean_object* v___x_2957_; lean_object* v___x_2958_; lean_object* v___x_2959_; lean_object* v___x_2960_; lean_object* v___x_2961_; lean_object* v___x_2962_; lean_object* v___x_2963_; lean_object* v___x_2964_; lean_object* v___x_2965_; lean_object* v___x_2966_; lean_object* v___x_2967_; lean_object* v___x_2968_; lean_object* v___x_2969_; lean_object* v___x_2970_; 
 lean_inc(v___y_2956_);
-lean_inc_ref(v___y_2953_);
+lean_inc_ref(v___y_2955_);
 v___x_2957_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_2957_, 0, v___y_2953_);
+lean_ctor_set(v___x_2957_, 0, v___y_2955_);
 lean_ctor_set(v___x_2957_, 1, v___y_2956_);
 v___x_2958_ = ((lean_object*)(l_Lean_JsonRpc_instToJsonMessage___lam__0___closed__8));
 v___x_2959_ = lean_alloc_ctor(3, 1, 0);
@@ -11751,15 +11771,15 @@ v___x_2965_ = l_Lean_Json_opt___redArg(v___x_2951_, v___x_2964_, v_data_x3f_2950
 v___x_2966_ = l_List_appendTR___redArg(v___x_2963_, v___x_2965_);
 v___x_2967_ = l_Lean_Json_mkObj(v___x_2966_);
 lean_dec(v___x_2966_);
-lean_inc_ref(v___y_2955_);
+lean_inc_ref(v___y_2954_);
 v___x_2968_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_2968_, 0, v___y_2955_);
+lean_ctor_set(v___x_2968_, 0, v___y_2954_);
 lean_ctor_set(v___x_2968_, 1, v___x_2967_);
 v___x_2969_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_2969_, 0, v___x_2968_);
 lean_ctor_set(v___x_2969_, 1, v___x_2961_);
 v___x_2970_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_2970_, 0, v___y_2954_);
+lean_ctor_set(v___x_2970_, 0, v___y_2953_);
 lean_ctor_set(v___x_2970_, 1, v___x_2969_);
 v___y_2869_ = v___x_2970_;
 goto v___jp_2868_;
@@ -11778,9 +11798,9 @@ case 0:
 {
 lean_object* v___x_2977_; 
 v___x_2977_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2977_;
 goto v___jp_2952_;
 }
@@ -11788,9 +11808,9 @@ case 1:
 {
 lean_object* v___x_2978_; 
 v___x_2978_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2978_;
 goto v___jp_2952_;
 }
@@ -11798,9 +11818,9 @@ case 2:
 {
 lean_object* v___x_2979_; 
 v___x_2979_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2979_;
 goto v___jp_2952_;
 }
@@ -11808,9 +11828,9 @@ case 3:
 {
 lean_object* v___x_2980_; 
 v___x_2980_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2980_;
 goto v___jp_2952_;
 }
@@ -11818,9 +11838,9 @@ case 4:
 {
 lean_object* v___x_2981_; 
 v___x_2981_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2981_;
 goto v___jp_2952_;
 }
@@ -11828,9 +11848,9 @@ case 5:
 {
 lean_object* v___x_2982_; 
 v___x_2982_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2982_;
 goto v___jp_2952_;
 }
@@ -11838,9 +11858,9 @@ case 6:
 {
 lean_object* v___x_2983_; 
 v___x_2983_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2983_;
 goto v___jp_2952_;
 }
@@ -11848,9 +11868,9 @@ case 7:
 {
 lean_object* v___x_2984_; 
 v___x_2984_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2984_;
 goto v___jp_2952_;
 }
@@ -11858,9 +11878,9 @@ case 8:
 {
 lean_object* v___x_2985_; 
 v___x_2985_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2985_;
 goto v___jp_2952_;
 }
@@ -11868,9 +11888,9 @@ case 9:
 {
 lean_object* v___x_2986_; 
 v___x_2986_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2986_;
 goto v___jp_2952_;
 }
@@ -11878,25 +11898,27 @@ case 10:
 {
 lean_object* v___x_2987_; 
 v___x_2987_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2987_;
 goto v___jp_2952_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_2988_; 
 v___x_2988_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23);
-v___y_2953_ = v___x_2976_;
-v___y_2954_ = v___x_2974_;
-v___y_2955_ = v___x_2975_;
+v___y_2953_ = v___x_2974_;
+v___y_2954_ = v___x_2975_;
+v___y_2955_ = v___x_2976_;
 v___y_2956_ = v___x_2988_;
 goto v___jp_2952_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2868_:
 {
@@ -12090,13 +12112,14 @@ v___x_3079_ = l_Lean_JsonNumber_toString(v_n_3078_);
 v___y_3064_ = v___x_3079_;
 goto v___jp_3063_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_3080_; 
 v___x_3080_ = ((lean_object*)(l_Lean_JsonRpc_instToStringRequestID___lam__0___closed__1));
 v___y_3064_ = v___x_3080_;
 goto v___jp_3063_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3063_:
 {
@@ -12533,7 +12556,7 @@ v___y_3113_ = v___x_3172_;
 goto v___jp_3112_;
 }
 }
-default: 
+case 3:
 {
 lean_object* v_id_3189_; uint8_t v_code_3190_; lean_object* v_message_3191_; lean_object* v_data_x3f_3192_; lean_object* v___x_3193_; lean_object* v___y_3195_; lean_object* v___y_3196_; lean_object* v___y_3197_; lean_object* v___y_3198_; lean_object* v___x_3213_; lean_object* v___y_3215_; 
 v_id_3189_ = lean_ctor_get(v_a_3044_, 0);
@@ -12636,9 +12659,9 @@ v___jp_3194_:
 {
 lean_object* v___x_3199_; lean_object* v___x_3200_; lean_object* v___x_3201_; lean_object* v___x_3202_; lean_object* v___x_3203_; lean_object* v___x_3204_; lean_object* v___x_3205_; lean_object* v___x_3206_; lean_object* v___x_3207_; lean_object* v___x_3208_; lean_object* v___x_3209_; lean_object* v___x_3210_; lean_object* v___x_3211_; lean_object* v___x_3212_; 
 lean_inc(v___y_3198_);
-lean_inc_ref(v___y_3195_);
+lean_inc_ref(v___y_3196_);
 v___x_3199_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_3199_, 0, v___y_3195_);
+lean_ctor_set(v___x_3199_, 0, v___y_3196_);
 lean_ctor_set(v___x_3199_, 1, v___y_3198_);
 v___x_3200_ = ((lean_object*)(l_Lean_JsonRpc_instToJsonMessage___lam__0___closed__8));
 v___x_3201_ = lean_alloc_ctor(3, 1, 0);
@@ -12658,9 +12681,9 @@ v___x_3207_ = l_Lean_Json_opt___redArg(v___x_3193_, v___x_3206_, v_data_x3f_3192
 v___x_3208_ = l_List_appendTR___redArg(v___x_3205_, v___x_3207_);
 v___x_3209_ = l_Lean_Json_mkObj(v___x_3208_);
 lean_dec(v___x_3208_);
-lean_inc_ref(v___y_3196_);
+lean_inc_ref(v___y_3195_);
 v___x_3210_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_3210_, 0, v___y_3196_);
+lean_ctor_set(v___x_3210_, 0, v___y_3195_);
 lean_ctor_set(v___x_3210_, 1, v___x_3209_);
 v___x_3211_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_3211_, 0, v___x_3210_);
@@ -12685,8 +12708,8 @@ case 0:
 {
 lean_object* v___x_3219_; 
 v___x_3219_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__1);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3219_;
 goto v___jp_3194_;
@@ -12695,8 +12718,8 @@ case 1:
 {
 lean_object* v___x_3220_; 
 v___x_3220_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__3);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3220_;
 goto v___jp_3194_;
@@ -12705,8 +12728,8 @@ case 2:
 {
 lean_object* v___x_3221_; 
 v___x_3221_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__5);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3221_;
 goto v___jp_3194_;
@@ -12715,8 +12738,8 @@ case 3:
 {
 lean_object* v___x_3222_; 
 v___x_3222_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__7);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3222_;
 goto v___jp_3194_;
@@ -12725,8 +12748,8 @@ case 4:
 {
 lean_object* v___x_3223_; 
 v___x_3223_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__9);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3223_;
 goto v___jp_3194_;
@@ -12735,8 +12758,8 @@ case 5:
 {
 lean_object* v___x_3224_; 
 v___x_3224_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__11);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3224_;
 goto v___jp_3194_;
@@ -12745,8 +12768,8 @@ case 6:
 {
 lean_object* v___x_3225_; 
 v___x_3225_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__13);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3225_;
 goto v___jp_3194_;
@@ -12755,8 +12778,8 @@ case 7:
 {
 lean_object* v___x_3226_; 
 v___x_3226_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__15);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3226_;
 goto v___jp_3194_;
@@ -12765,8 +12788,8 @@ case 8:
 {
 lean_object* v___x_3227_; 
 v___x_3227_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__17);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3227_;
 goto v___jp_3194_;
@@ -12775,8 +12798,8 @@ case 9:
 {
 lean_object* v___x_3228_; 
 v___x_3228_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__19);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3228_;
 goto v___jp_3194_;
@@ -12785,25 +12808,27 @@ case 10:
 {
 lean_object* v___x_3229_; 
 v___x_3229_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__21);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3229_;
 goto v___jp_3194_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_3230_; 
 v___x_3230_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23);
-v___y_3195_ = v___x_3218_;
-v___y_3196_ = v___x_3217_;
+v___y_3195_ = v___x_3217_;
+v___y_3196_ = v___x_3218_;
 v___y_3197_ = v___x_3216_;
 v___y_3198_ = v___x_3230_;
 goto v___jp_3194_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3112_:
 {
@@ -13092,13 +13117,14 @@ goto v___jp_3307_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_3335_; 
 v___x_3335_ = lean_box(0);
 v___y_3308_ = v___x_3335_;
 goto v___jp_3307_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3307_:
 {
@@ -13296,13 +13322,14 @@ goto v___jp_3356_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_3382_; 
 v___x_3382_ = lean_box(0);
 v___y_3357_ = v___x_3382_;
 goto v___jp_3356_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3356_:
 {
@@ -13344,7 +13371,7 @@ goto v___jp_3298_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_object* v_id_3384_; uint8_t v_code_3385_; lean_object* v_message_3386_; lean_object* v_data_x3f_3387_; lean_object* v___y_3389_; lean_object* v___y_3390_; lean_object* v___y_3391_; lean_object* v___y_3392_; lean_object* v___x_3407_; lean_object* v___y_3409_; 
 v_id_3384_ = lean_ctor_get(v_m_3295_, 0);
@@ -13444,13 +13471,14 @@ goto v___jp_3408_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_3441_; 
 v___x_3441_ = lean_box(0);
 v___y_3409_ = v___x_3441_;
 goto v___jp_3408_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3388_:
 {
@@ -13612,7 +13640,7 @@ v___y_3391_ = v___x_3410_;
 v___y_3392_ = v___x_3423_;
 goto v___jp_3388_;
 }
-default: 
+case 11:
 {
 lean_object* v___x_3424_; 
 v___x_3424_ = lean_obj_once(&l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23, &l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23_once, _init_l_Lean_JsonRpc_instToJsonErrorCode___lam__0___closed__23);
@@ -13622,9 +13650,11 @@ v___y_3391_ = v___x_3410_;
 v___y_3392_ = v___x_3424_;
 goto v___jp_3388_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3298_:
 {

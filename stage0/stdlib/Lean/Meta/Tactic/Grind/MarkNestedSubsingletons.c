@@ -1936,7 +1936,7 @@ v_reusejp_543_:
 return v___x_544_;
 }
 }
-default: 
+case 2:
 {
 uint8_t v___x_546_; lean_object* v___x_547_; lean_object* v___x_549_; 
 lean_dec_ref(v_rt_486_);
@@ -1961,6 +1961,7 @@ v_reusejp_548_:
 return v___x_549_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -5361,7 +5362,7 @@ lean_dec_ref(v_e_1659_);
 return v___x_1738_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_p_1752_; lean_object* v___x_1753_; 
 lean_del_object(v___x_1695_);
@@ -5424,6 +5425,7 @@ lean_dec_ref(v_e_1659_);
 return v___x_1753_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1697_:
 {

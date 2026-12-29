@@ -243,11 +243,12 @@ uint8_t v___x_51_;
 v___x_51_ = 1;
 return v___x_51_;
 }
-default: 
+case 2:
 {
 v_t_45_ = v_r_48_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

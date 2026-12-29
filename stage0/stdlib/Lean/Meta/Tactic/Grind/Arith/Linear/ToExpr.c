@@ -491,7 +491,7 @@ v___x_183_ = l_Lean_Meta_Grind_Arith_Linear_ofLinExpr(v_a_180_);
 v___x_184_ = l_Lean_mkAppB(v___x_181_, v___x_182_, v___x_183_);
 return v___x_184_;
 }
-default: 
+case 6:
 {
 lean_object* v_k_185_; lean_object* v_a_186_; lean_object* v___x_187_; lean_object* v___y_189_; lean_object* v___x_192_; uint8_t v___x_193_; 
 v_k_185_ = lean_ctor_get(v_e_157_, 0);
@@ -534,6 +534,7 @@ v___x_191_ = l_Lean_mkAppB(v___x_187_, v___y_189_, v___x_190_);
 return v___x_191_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

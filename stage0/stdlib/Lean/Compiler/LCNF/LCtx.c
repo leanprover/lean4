@@ -1994,7 +1994,7 @@ v___x_596_ = l_Lean_Compiler_LCNF_LCtx_eraseCode(v_pu_579_, v_code_595_, v_b_583
 v___y_585_ = v___x_596_;
 goto v___jp_584_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_597_; lean_object* v___x_598_; 
 v_code_597_ = lean_ctor_get(v___x_590_, 0);
@@ -2002,6 +2002,7 @@ v___x_598_ = l_Lean_Compiler_LCNF_LCtx_eraseCode(v_pu_579_, v_code_597_, v_b_583
 v___y_585_ = v___x_598_;
 goto v___jp_584_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

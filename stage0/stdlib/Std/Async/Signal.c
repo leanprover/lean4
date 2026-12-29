@@ -1558,7 +1558,7 @@ v___y_521_ = v___x_617_;
 goto v___jp_520_;
 }
 }
-default: 
+case 21:
 {
 lean_object* v___x_618_; uint8_t v___x_619_; 
 v___x_618_ = lean_unsigned_to_nat(1024u);
@@ -1578,6 +1578,7 @@ v___y_528_ = v___x_621_;
 goto v___jp_527_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_380_:
 {
@@ -2570,12 +2571,13 @@ uint32_t v___x_789_;
 v___x_789_ = lean_uint32_once(&l___private_Std_Async_Signal_0__Std_Async_Signal_toInt32___closed__20, &l___private_Std_Async_Signal_0__Std_Async_Signal_toInt32___closed__20_once, _init_l___private_Std_Async_Signal_0__Std_Async_Signal_toInt32___closed__20);
 return v___x_789_;
 }
-default: 
+case 21:
 {
 uint32_t v___x_790_; 
 v___x_790_ = lean_uint32_once(&l___private_Std_Async_Signal_0__Std_Async_Signal_toInt32___closed__21, &l___private_Std_Async_Signal_0__Std_Async_Signal_toInt32___closed__21_once, _init_l___private_Std_Async_Signal_0__Std_Async_Signal_toInt32___closed__21);
 return v___x_790_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

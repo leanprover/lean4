@@ -559,7 +559,7 @@ v___x_155_ = l___private_Lean_Util_Path_0__Lean_modToFilePath_go(v_base_151_, v_
 v___x_156_ = l_System_FilePath_join(v___x_155_, v_str_154_);
 return v___x_156_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_157_; lean_object* v___x_158_; 
 lean_dec_ref_known(v_a_152_, 2);
@@ -567,6 +567,7 @@ v___x_157_ = lean_obj_once(&l___private_Lean_Util_Path_0__Lean_modToFilePath_go_
 v___x_158_ = l_panic___at___00__private_Lean_Util_Path_0__Lean_modToFilePath_go_spec__0(v___x_157_);
 return v___x_158_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

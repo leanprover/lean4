@@ -988,7 +988,7 @@ lean_dec_ref(v_e_188_);
 return v___x_267_;
 }
 }
-default: 
+case 6:
 {
 lean_object* v_a_271_; lean_object* v___x_272_; 
 v_a_271_ = lean_ctor_get(v_filter_189_, 0);
@@ -1074,6 +1074,7 @@ else
 return v___x_272_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

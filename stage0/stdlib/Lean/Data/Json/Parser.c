@@ -4850,11 +4850,12 @@ uint8_t v___x_1245_;
 v___x_1245_ = 1;
 return v___x_1245_;
 }
-default: 
+case 2:
 {
 v_t_1239_ = v_r_1242_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5835,7 +5836,7 @@ v_reusejp_1471_:
 return v___x_1472_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1474_; 
 lean_dec(v_size_1287_);
@@ -5994,9 +5995,9 @@ goto v___jp_1519_;
 v___jp_1508_:
 {
 lean_object* v___x_1512_; lean_object* v___x_1514_; 
-v___x_1512_ = lean_nat_add(v___y_1509_, v___y_1511_);
+v___x_1512_ = lean_nat_add(v___y_1510_, v___y_1511_);
 lean_dec(v___y_1511_);
-lean_dec(v___y_1509_);
+lean_dec(v___y_1510_);
 if (v_isShared_1504_ == 0)
 {
 lean_ctor_set(v___x_1503_, 4, v_r_1480_);
@@ -6025,7 +6026,7 @@ lean_object* v___x_1516_;
 if (v_isShared_1492_ == 0)
 {
 lean_ctor_set(v___x_1491_, 4, v___x_1514_);
-lean_ctor_set(v___x_1491_, 3, v___y_1510_);
+lean_ctor_set(v___x_1491_, 3, v___y_1509_);
 lean_ctor_set(v___x_1491_, 2, v_v_1495_);
 lean_ctor_set(v___x_1491_, 1, v_k_1494_);
 lean_ctor_set(v___x_1491_, 0, v___x_1507_);
@@ -6039,7 +6040,7 @@ v_reuseFailAlloc_1517_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v_reuseFailAlloc_1517_, 0, v___x_1507_);
 lean_ctor_set(v_reuseFailAlloc_1517_, 1, v_k_1494_);
 lean_ctor_set(v_reuseFailAlloc_1517_, 2, v_v_1495_);
-lean_ctor_set(v_reuseFailAlloc_1517_, 3, v___y_1510_);
+lean_ctor_set(v_reuseFailAlloc_1517_, 3, v___y_1509_);
 lean_ctor_set(v_reuseFailAlloc_1517_, 4, v___x_1514_);
 v___x_1516_ = v_reuseFailAlloc_1517_;
 goto v_reusejp_1515_;
@@ -6084,8 +6085,8 @@ if (!lean_is_scalar(v_r_1497_))
 lean_object* v_size_1525_; 
 v_size_1525_ = lean_ctor_get(v_r_1497_, 0);
 lean_inc(v_size_1525_);
-v___y_1509_ = v___x_1524_;
-v___y_1510_ = v___x_1523_;
+v___y_1509_ = v___x_1523_;
+v___y_1510_ = v___x_1524_;
 v___y_1511_ = v_size_1525_;
 goto v___jp_1508_;
 }
@@ -6093,8 +6094,8 @@ else
 {
 lean_object* v___x_1526_; 
 v___x_1526_ = lean_unsigned_to_nat(0u);
-v___y_1509_ = v___x_1524_;
-v___y_1510_ = v___x_1523_;
+v___y_1509_ = v___x_1523_;
+v___y_1510_ = v___x_1524_;
 v___y_1511_ = v___x_1526_;
 goto v___jp_1508_;
 }
@@ -6658,6 +6659,7 @@ return v___x_1645_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -1648,8 +1648,8 @@ return v___x_365_;
 else
 {
 lean_object* v___x_368_; 
-lean_dec_ref_known(v_pre_326_, 2);
 lean_dec(v_pre_327_);
+lean_dec_ref_known(v_pre_326_, 2);
 lean_dec_ref_known(v_pre_325_, 2);
 lean_dec_ref_known(v_declName_324_, 2);
 lean_dec_ref_known(v_fn_323_, 2);
@@ -1729,8 +1729,8 @@ return v___x_374_;
 else
 {
 lean_object* v___x_377_; 
-lean_dec_ref_known(v_fn_323_, 2);
 lean_dec(v_declName_324_);
+lean_dec_ref_known(v_fn_323_, 2);
 if (v_isShared_306_ == 0)
 {
 lean_ctor_set(v___x_305_, 0, v_a_300_);
@@ -1829,8 +1829,8 @@ return v___x_386_;
 else
 {
 lean_object* v___x_389_; 
-lean_dec_ref_known(v_a_303_, 3);
 lean_dec(v_typeName_307_);
+lean_dec_ref_known(v_a_303_, 3);
 if (v_isShared_306_ == 0)
 {
 lean_ctor_set(v___x_305_, 0, v_a_300_);
@@ -5263,7 +5263,7 @@ lean_object* v___x_1487_;
 v___x_1487_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_ToImpureType_0__Lean_Compiler_LCNF_CtorFieldInfo_format___closed__13));
 return v___x_1487_;
 }
-default: 
+case 5:
 {
 lean_object* v_depth_1488_; lean_object* v_i_1489_; lean_object* v_type_1490_; lean_object* v___x_1491_; lean_object* v___x_1492_; lean_object* v___x_1493_; lean_object* v___x_1494_; lean_object* v___x_1495_; lean_object* v___x_1496_; lean_object* v___x_1497_; lean_object* v___x_1498_; lean_object* v___x_1499_; lean_object* v___x_1500_; lean_object* v___x_1501_; lean_object* v___x_1502_; lean_object* v___x_1503_; lean_object* v___x_1504_; 
 v_depth_1488_ = lean_ctor_get(v_x_1440_, 0);
@@ -5305,6 +5305,7 @@ lean_ctor_set(v___x_1504_, 0, v___x_1501_);
 lean_ctor_set(v___x_1504_, 1, v___x_1503_);
 return v___x_1504_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7540,8 +7541,8 @@ v___x_2309_ = lean_unbox(v_snd_2289_);
 lean_dec(v_snd_2289_);
 if (v___x_2309_ == 0)
 {
-v___y_2291_ = v_nextIdx_2302_;
-v___y_2292_ = v___x_2308_;
+v___y_2291_ = v___x_2308_;
+v___y_2292_ = v_nextIdx_2302_;
 v_fields_2293_ = v_fst_2306_;
 v_nextOffset_2294_ = v___x_2246_;
 goto v___jp_2290_;
@@ -7557,8 +7558,8 @@ lean_inc(v_fst_2312_);
 v_snd_2313_ = lean_ctor_get(v___x_2311_, 1);
 lean_inc(v_snd_2313_);
 lean_dec_ref(v___x_2311_);
-v___y_2291_ = v_nextIdx_2302_;
-v___y_2292_ = v___x_2308_;
+v___y_2291_ = v___x_2308_;
+v___y_2292_ = v_nextIdx_2302_;
 v_fields_2293_ = v_fst_2312_;
 v_nextOffset_2294_ = v_snd_2313_;
 goto v___jp_2290_;
@@ -7615,8 +7616,8 @@ lean_object* v___x_2242_; lean_object* v___x_2243_; lean_object* v___x_2244_;
 v___x_2242_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v___x_2242_, 0, v_ctorName_2224_);
 lean_ctor_set(v___x_2242_, 1, v_cidx_2225_);
-lean_ctor_set(v___x_2242_, 2, v___y_2238_);
-lean_ctor_set(v___x_2242_, 3, v___y_2239_);
+lean_ctor_set(v___x_2242_, 2, v___y_2239_);
+lean_ctor_set(v___x_2242_, 3, v___y_2238_);
 lean_ctor_set(v___x_2242_, 4, v_nextOffset_2241_);
 v___x_2243_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_2243_, 0, v___x_2242_);

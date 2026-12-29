@@ -1505,12 +1505,13 @@ v_x_557_ = v_node_573_;
 v_x_558_ = v___x_575_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_577_; 
 v___x_577_ = lean_box(0);
 return v___x_577_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -2053,7 +2054,7 @@ goto v___jp_745_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_778_; 
 v___x_778_ = lean_alloc_ctor(0, 2, 0);
@@ -2062,6 +2063,7 @@ lean_ctor_set(v___x_778_, 1, v_x_731_);
 v___y_746_ = v___x_778_;
 goto v___jp_745_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_745_:
 {

@@ -717,12 +717,13 @@ lean_object* v___x_103_;
 v___x_103_ = lean_obj_once(&l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__3, &l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__3_once, _init_l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__3);
 return v___x_103_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_104_; 
 v___x_104_ = lean_obj_once(&l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__5, &l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__5_once, _init_l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__5);
 return v___x_104_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3502,13 +3503,14 @@ v___x_1007_ = lean_obj_once(&l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0_
 v___y_985_ = v___x_1007_;
 goto v___jp_984_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1008_; 
 v___x_1008_ = lean_obj_once(&l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__5, &l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__5_once, _init_l_Lean_Lsp_instToJsonTextDocumentSyncKind___lam__0___closed__5);
 v___y_985_ = v___x_1008_;
 goto v___jp_984_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_984_:
 {

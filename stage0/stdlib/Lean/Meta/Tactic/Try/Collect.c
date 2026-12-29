@@ -3241,7 +3241,7 @@ v___x_1001_ = lean_box(6);
 v___y_977_ = v___x_1001_;
 goto v___jp_976_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1002_; 
 lean_dec(v_a_975_);
@@ -3249,6 +3249,7 @@ v___x_1002_ = lean_box(7);
 v___y_977_ = v___x_1002_;
 goto v___jp_976_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

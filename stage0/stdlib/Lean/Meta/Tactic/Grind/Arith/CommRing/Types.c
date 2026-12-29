@@ -658,7 +658,7 @@ lean_dec_ref_known(v_t_166_, 6);
 v___x_176_ = lean_apply_6(v_k_167_, v_p_170_, v_k_u2081_171_, v_d_172_, v_k_u2082_173_, v_m_u2082_174_, v_c_175_);
 return v___x_176_;
 }
-default: 
+case 2:
 {
 lean_object* v_p_177_; lean_object* v_d_178_; lean_object* v_c_179_; lean_object* v___x_180_; 
 v_p_177_ = lean_ctor_get(v_t_166_, 0);
@@ -671,6 +671,7 @@ lean_dec_ref_known(v_t_166_, 3);
 v___x_180_ = lean_apply_3(v_k_167_, v_p_177_, v_d_178_, v_c_179_);
 return v___x_180_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

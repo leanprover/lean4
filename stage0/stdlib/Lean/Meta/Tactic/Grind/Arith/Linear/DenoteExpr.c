@@ -875,7 +875,7 @@ lean_closure_set(v___f_296_, 5, v_toBind_292_);
 v___x_297_ = lean_apply_4(v_toBind_292_, lean_box(0), lean_box(0), v_inst_257_, v___f_296_);
 return v___x_297_;
 }
-default: 
+case 6:
 {
 lean_object* v_toApplicative_298_; lean_object* v_toBind_299_; lean_object* v_toPure_300_; lean_object* v_k_301_; lean_object* v_a_302_; lean_object* v___f_303_; lean_object* v___x_304_; 
 v_toApplicative_298_ = lean_ctor_get(v_inst_256_, 0);
@@ -899,6 +899,7 @@ lean_closure_set(v___f_303_, 5, v_toBind_299_);
 v___x_304_ = lean_apply_4(v_toBind_299_, lean_box(0), lean_box(0), v_inst_257_, v___f_303_);
 return v___x_304_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

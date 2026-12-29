@@ -289,12 +289,13 @@ uint8_t v___x_12_;
 v___x_12_ = 6;
 return v___x_12_;
 }
-default: 
+case 11:
 {
 uint8_t v___x_13_; 
 v___x_13_ = 7;
 return v___x_13_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

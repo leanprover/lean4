@@ -1735,7 +1735,7 @@ return v___x_524_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_532_; uint8_t v_isShared_533_; uint8_t v_isSharedCheck_555_; 
 lean_inc_ref(v_p_444_);
@@ -1889,6 +1889,7 @@ return v___x_534_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

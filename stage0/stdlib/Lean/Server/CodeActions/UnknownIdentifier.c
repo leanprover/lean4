@@ -520,11 +520,12 @@ uint8_t v___x_58_;
 v___x_58_ = 1;
 return v___x_58_;
 }
-default: 
+case 2:
 {
 v_t_52_ = v_r_55_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -1242,7 +1243,7 @@ v_reusejp_214_:
 return v___x_215_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_217_; lean_object* v___x_218_; 
 lean_dec(v_size_68_);
@@ -1864,6 +1865,7 @@ return v___x_350_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

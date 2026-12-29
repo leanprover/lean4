@@ -794,27 +794,27 @@ goto v___jp_308_;
 v___jp_290_:
 {
 size_t v___x_295_; lean_object* v___x_296_; uint8_t v___x_297_; 
-v___x_295_ = lean_usize_of_nat(v___y_291_);
+v___x_295_ = lean_usize_of_nat(v___y_293_);
 v___x_296_ = lean_usize_to_nat(v___x_295_);
-v___x_297_ = lean_nat_dec_eq(v___x_296_, v___y_291_);
+v___x_297_ = lean_nat_dec_eq(v___x_296_, v___y_293_);
 lean_dec(v___x_296_);
 if (v___x_297_ == 0)
 {
 lean_object* v___x_298_; 
-v___x_298_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___f_289_, v___y_291_, v___y_293_, v___y_292_, v___y_294_, lean_box(0), lean_box(0), lean_box(0));
+v___x_298_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___f_289_, v___y_293_, v___y_292_, v___y_291_, v___y_294_, lean_box(0), lean_box(0), lean_box(0));
 lean_dec(v___y_294_);
-lean_dec(v___y_291_);
+lean_dec(v___y_293_);
 return v___x_298_;
 }
 else
 {
 size_t v_lo_299_; size_t v_hi_300_; lean_object* v___x_301_; 
+lean_dec(v___y_293_);
+v_lo_299_ = lean_usize_of_nat(v___y_291_);
 lean_dec(v___y_291_);
-v_lo_299_ = lean_usize_of_nat(v___y_292_);
-lean_dec(v___y_292_);
 v_hi_300_ = lean_usize_of_nat(v___y_294_);
 lean_dec(v___y_294_);
-v___x_301_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Meta_Grind_FoundVars_toArray_spec__0___redArg(v___y_293_, v_lo_299_, v_hi_300_, v_lo_299_, v_lo_299_);
+v___x_301_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Meta_Grind_FoundVars_toArray_spec__0___redArg(v___y_292_, v_lo_299_, v_hi_300_, v_lo_299_, v_lo_299_);
 return v___x_301_;
 }
 }
@@ -826,16 +826,16 @@ if (v___x_307_ == 0)
 {
 lean_dec(v___y_303_);
 lean_inc(v___y_306_);
-v___y_291_ = v___y_304_;
-v___y_292_ = v___y_306_;
+v___y_291_ = v___y_306_;
+v___y_292_ = v___y_304_;
 v___y_293_ = v___y_305_;
 v___y_294_ = v___y_306_;
 goto v___jp_290_;
 }
 else
 {
-v___y_291_ = v___y_304_;
-v___y_292_ = v___y_306_;
+v___y_291_ = v___y_306_;
+v___y_292_ = v___y_304_;
 v___y_293_ = v___y_305_;
 v___y_294_ = v___y_303_;
 goto v___jp_290_;
@@ -857,16 +857,16 @@ if (v___x_315_ == 0)
 {
 lean_inc(v___x_314_);
 v___y_303_ = v___x_314_;
-v___y_304_ = v___x_310_;
-v___y_305_ = v___y_309_;
+v___y_304_ = v___y_309_;
+v___y_305_ = v___x_310_;
 v___y_306_ = v___x_314_;
 goto v___jp_302_;
 }
 else
 {
 v___y_303_ = v___x_314_;
-v___y_304_ = v___x_310_;
-v___y_305_ = v___y_309_;
+v___y_304_ = v___y_309_;
+v___y_305_ = v___x_310_;
 v___y_306_ = v___x_311_;
 goto v___jp_302_;
 }

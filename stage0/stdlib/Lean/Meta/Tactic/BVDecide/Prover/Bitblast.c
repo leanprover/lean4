@@ -6984,7 +6984,7 @@ v___x_2366_ = ((lean_object*)(l_Std_Internal_Sat_AIG_toGraphviz_toGraphvizString
 v___x_2367_ = lean_string_append(v___x_2365_, v___x_2366_);
 return v___x_2367_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2368_; lean_object* v___x_2369_; lean_object* v___x_2370_; lean_object* v___x_2371_; lean_object* v___x_2372_; lean_object* v___x_2373_; 
 v___x_2368_ = l_Nat_reprFast(v_idx_2341_);
@@ -6997,6 +6997,7 @@ v___x_2372_ = ((lean_object*)(l_Std_Internal_Sat_AIG_toGraphviz_toGraphvizString
 v___x_2373_ = lean_string_append(v___x_2371_, v___x_2372_);
 return v___x_2373_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -8053,7 +8054,7 @@ goto v___jp_2694_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_2725_; 
 v___x_2725_ = lean_alloc_ctor(0, 2, 0);
@@ -8062,6 +8063,7 @@ lean_ctor_set(v___x_2725_, 1, v_x_2680_);
 v___y_2695_ = v___x_2725_;
 goto v___jp_2694_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2694_:
 {

@@ -142,7 +142,7 @@ v_pre_32_ = lean_ctor_get(v_n_30_, 0);
 v_n_30_ = v_pre_32_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v_pre_34_; lean_object* v_i_35_; lean_object* v___x_36_; uint8_t v___x_37_; 
 v_pre_34_ = lean_ctor_get(v_n_30_, 0);
@@ -169,6 +169,7 @@ return v___x_39_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -305,7 +306,7 @@ lean_dec_ref_known(v_n_69_, 2);
 v_n_69_ = v_pre_71_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v_pre_73_; lean_object* v_i_74_; lean_object* v___x_75_; uint8_t v___x_76_; 
 v_pre_73_ = lean_ctor_get(v_n_69_, 0);
@@ -339,6 +340,7 @@ return v___x_80_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

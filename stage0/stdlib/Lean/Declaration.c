@@ -751,7 +751,7 @@ v___x_78_ = 0;
 return v___x_78_;
 }
 }
-default: 
+case 1:
 {
 if (lean_obj_tag(v_x_76_) == 1)
 {
@@ -766,6 +766,7 @@ v___x_80_ = 0;
 return v___x_80_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -917,12 +918,13 @@ uint8_t v___x_117_;
 v___x_117_ = 0;
 return v___x_117_;
 }
-default: 
+case 1:
 {
 uint8_t v___x_118_; 
 v___x_118_ = 2;
 return v___x_118_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -943,7 +945,7 @@ v___x_114_ = 2;
 return v___x_114_;
 }
 }
-default: 
+case 1:
 {
 if (lean_obj_tag(v_x_112_) == 1)
 {
@@ -958,6 +960,7 @@ v___x_116_ = 0;
 return v___x_116_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1538,7 +1541,7 @@ v___y_323_ = v___x_343_;
 goto v___jp_322_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_344_; uint8_t v___x_345_; 
 v___x_344_ = lean_unsigned_to_nat(1024u);
@@ -1558,6 +1561,7 @@ v___y_330_ = v___x_347_;
 goto v___jp_329_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_315_:
 {
@@ -2866,7 +2870,7 @@ v___x_737_ = 0;
 return v___x_737_;
 }
 }
-default: 
+case 6:
 {
 if (lean_obj_tag(v_x_715_) == 6)
 {
@@ -2928,6 +2932,7 @@ v___x_749_ = 0;
 return v___x_749_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -5439,7 +5444,7 @@ v___x_1613_ = 0;
 return v___x_1613_;
 }
 }
-default: 
+case 7:
 {
 if (lean_ptr_tag(v_x_1585_) == 7)
 {
@@ -5456,6 +5461,7 @@ v___x_1617_ = 0;
 return v___x_1617_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

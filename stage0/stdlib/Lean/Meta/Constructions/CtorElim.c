@@ -9077,13 +9077,14 @@ v___x_3243_ = ((lean_object*)(l_Lean_throwAttrMustBeGlobal___at___00__private_Le
 v___y_3235_ = v___x_3243_;
 goto v___jp_3234_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_3244_; 
 v___x_3244_ = ((lean_object*)(l_Lean_throwAttrMustBeGlobal___at___00__private_Lean_Meta_Constructions_CtorElim_0__Lean_initFn_00___x40_Lean_Meta_Constructions_CtorElim_299025572____hygCtx___hyg_2__spec__1___redArg___closed__6));
 v___y_3235_ = v___x_3244_;
 goto v___jp_3234_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3234_:
 {

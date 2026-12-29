@@ -93,7 +93,7 @@ v_fst_17_ = v___x_31_;
 v_snd_18_ = v___x_32_;
 goto v___jp_16_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_33_; lean_object* v___x_34_; 
 v___x_33_ = ((lean_object*)(l_Lean_LocalDecl_ppAsBinder___closed__8));
@@ -102,6 +102,7 @@ v_fst_17_ = v___x_33_;
 v_snd_18_ = v___x_34_;
 goto v___jp_16_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_16_:
 {

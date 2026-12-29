@@ -117,13 +117,14 @@ return v___x_19_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_22_; 
 lean_dec(v_inst_1_);
 v___x_22_ = lean_box(2);
 return v___x_22_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

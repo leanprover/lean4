@@ -15,9 +15,7 @@
  "msg":
  {"tag":
   [{"trace":
-    {"msg":
-     {"append":
-      [{"text": "✅️ "}, {"tag": [{"expr": {"text": "root"}}, {"text": ""}]}]},
+    {"msg": {"text": "✅️ root"},
      "indent": 0,
      "collapsed": true,
      "cls": "Meta.debug",
@@ -25,9 +23,7 @@
    {"text": ""}]}}
 {"tag":
  [{"trace":
-   {"msg":
-    {"append":
-     [{"text": "✅️ "}, {"tag": [{"expr": {"text": "root"}}, {"text": ""}]}]},
+   {"msg": {"text": "✅️ root"},
     "indent": 0,
     "collapsed": false,
     "cls": "Meta.debug",
@@ -37,10 +33,7 @@
        [{"trace":
          {"msg":
           {"append":
-           [{"text": "✅️ "},
-            {"tag":
-             [{"expr": {"tag": ["highlighted", {"text": "child1"}]}},
-              {"text": ""}]}]},
+           [{"text": "✅️ "}, {"tag": ["highlighted", {"text": "child1"}]}]},
           "indent": 2,
           "collapsed": false,
           "cls": "Meta.debug",
@@ -49,12 +42,8 @@
            [{"tag":
              [{"trace":
                {"msg":
-                {"tag":
-                 [{"expr":
-                   {"append":
-                    [{"tag": ["highlighted", {"text": "child1"}]},
-                     {"text": "1"}]}},
-                  {"text": ""}]},
+                {"append":
+                 [{"tag": ["highlighted", {"text": "child1"}]}, {"text": "1"}]},
                 "indent": 4,
                 "collapsed": false,
                 "cls": "Meta.debug",
@@ -63,12 +52,8 @@
             {"tag":
              [{"trace":
                {"msg":
-                {"tag":
-                 [{"expr":
-                   {"append":
-                    [{"tag": ["highlighted", {"text": "child1"}]},
-                     {"text": "2"}]}},
-                  {"text": ""}]},
+                {"append":
+                 [{"tag": ["highlighted", {"text": "child1"}]}, {"text": "2"}]},
                 "indent": 4,
                 "collapsed": false,
                 "cls": "Meta.debug",
@@ -77,12 +62,8 @@
             {"tag":
              [{"trace":
                {"msg":
-                {"tag":
-                 [{"expr":
-                   {"append":
-                    [{"tag": ["highlighted", {"text": "child1"}]},
-                     {"text": "3"}]}},
-                  {"text": ""}]},
+                {"append":
+                 [{"tag": ["highlighted", {"text": "child1"}]}, {"text": "3"}]},
                 "indent": 4,
                 "collapsed": false,
                 "cls": "Meta.debug",
@@ -91,10 +72,7 @@
         {"text": ""}]},
       {"tag":
        [{"trace":
-         {"msg":
-          {"append":
-           [{"text": "✅️ "},
-            {"tag": [{"expr": {"text": "child2"}}, {"text": ""}]}]},
+         {"msg": {"text": "✅️ child2"},
           "indent": 2,
           "collapsed": true,
           "cls": "Meta.debug",
@@ -102,10 +80,7 @@
         {"text": ""}]},
       {"tag":
        [{"trace":
-         {"msg":
-          {"append":
-           [{"text": "✅️ "},
-            {"tag": [{"expr": {"text": "child3"}}, {"text": ""}]}]},
+         {"msg": {"text": "✅️ child3"},
           "indent": 2,
           "collapsed": true,
           "cls": "Meta.debug",
@@ -113,7 +88,7 @@
         {"text": ""}]},
       {"tag":
        [{"trace":
-         {"msg": {"tag": [{"expr": {"text": "child4"}}, {"text": ""}]},
+         {"msg": {"text": "child4"},
           "indent": 2,
           "collapsed": false,
           "cls": "Meta.debug",

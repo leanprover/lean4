@@ -3512,6 +3512,11 @@ Examples:
 def Array.push {α : Type u} (a : Array α) (v : α) : Array α where
   toList := List.concat a.toList v
 
+/-- Compiler primitive for pushing onto an array known to be exclusive. -/
+@[extern "lean_array_push_exclusive"]
+unsafe opaque Array.pushExclusive {α : Type u} (a : Array α) (v : α) : Array α :=
+  a.push v
+
 /-- Create array `#[]` -/
 def Array.mkArray0 {α : Type u} : Array α :=
   emptyWithCapacity 0

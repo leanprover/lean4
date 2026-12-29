@@ -407,7 +407,7 @@ enum class prim_kind : uint8_t {
     uint64_add, uint64_sub, uint64_mul, uint64_div, uint64_mod, uint64_land, uint64_lor, uint64_xor,
     uint64_shift_left, uint64_shift_right, uint64_dec_eq, uint64_dec_lt, uint64_dec_le,
     uint64_to_usize,
-    array_uget, array_uget_borrowed, array_uset, array_usize, array_size,
+    array_uget, array_uget_borrowed, array_uset, array_usize, array_size, array_push_exclusive,
     array_ensure_exclusive, array_set_no_dec, array_uset_no_dec,
     array_set_exclusive_no_dec, array_uset_exclusive_no_dec,
     nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
@@ -449,6 +449,7 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Array", "ugetBorrowed", prim_kind::array_uget_borrowed},
     {"Array", "uset", prim_kind::array_uset},
     {"Array", "usize", prim_kind::array_usize},
+    {"Array", "pushExclusive", prim_kind::array_push_exclusive},
     {"Array", "ensureExclusive", prim_kind::array_ensure_exclusive},
     {"Array", "setNoDec", prim_kind::array_set_no_dec},
     {"Array", "usetNoDec", prim_kind::array_uset_no_dec},
@@ -1247,6 +1248,7 @@ private:
         case prim_kind::array_uset: return lean_array_uset(obj(1), n(2), obj(3));
         case prim_kind::array_usize: return lean_array_size(obj(1));
         case prim_kind::array_size: return lean_array_get_size(obj(1));
+        case prim_kind::array_push_exclusive: return lean_array_push_exclusive(obj(1), obj(2));
         case prim_kind::array_ensure_exclusive:
             return lean_ensure_exclusive_array(obj(1));
         case prim_kind::array_set_no_dec:

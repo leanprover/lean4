@@ -19,7 +19,7 @@ trace: [Compiler.IR] [result]
     def g (x_1 : tobj) : obj :=
       let x_2 : tagged := 1;
       let x_3 : obj := Array.mkEmpty ◾ x_2;
-      let x_4 : obj := Array.push ◾ x_3 x_1;
+      let x_4 : obj := Array.pushExclusive ◾ x_3 x_1;
       ret x_4
 -/
 #guard_msgs in

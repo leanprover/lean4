@@ -67,12 +67,12 @@ def preservesExclusive (target : FVarIdSet) (k : Code .impure) : Bool :=
   check.isSome
 
 /--
-After clearing a slot, the resulting array is exclusive and the slot holds a
-scalar. The first use of this array can fill the slot without checking ownership
-or releasing the placeholder. Even a borrowed use can retain an alias, so require
-that every path into a join point leaves the captured array untouched.
+The first use of an exclusive array can push without checking ownership.
+When a slot was cleared, a refill can also omit the scalar release. Even a
+borrowed call can retain an alias, so require that every path into a join
+point leaves the captured array untouched.
 -/
-partial def fillClearedSlot (xs i : FVarId) (put : Name) (k : Code .impure) :
+partial def useExclusiveArray (xs : FVarId) (slot? : Option (Name × FVarId)) (k : Code .impure) :
     CompilerM (Code .impure) := do
   let target : FVarIdSet := {xs}
   go target k
@@ -80,9 +80,12 @@ where
   go (target : FVarIdSet) (k : Code .impure) : CompilerM (Code .impure) := do
     match k with
     | .let d rest =>
+      if let .fap ``Array.push args@#[.erased, .fvar ys, .fvar v] := d.value then
+        if xs == ys && v != xs then
+          return .let (← d.updateValue (.fap ``Array.pushExclusive args)) rest
       if let .fap fn args@#[.erased, .fvar ys, .fvar j, .fvar v, .erased] := d.value then
-        if fn == put && xs == ys && i == j && v != xs then
-          let fn := if put == ``Array.set then ``Array.setExclusiveNoDec else ``Array.usetExclusiveNoDec
+        if xs == ys && v != xs && slot? == some (fn, j) then
+          let fn := if fn == ``Array.set then ``Array.setExclusiveNoDec else ``Array.usetExclusiveNoDec
           return .let (← d.updateValue (.fap fn args)) rest
       if d.dependsOn target then return k
       return k.updateCont! (← go target rest)
@@ -134,7 +137,7 @@ def coalesceArrayOverwrite? (tmp : LetDecl .impure) (k : Code .impure) :
     | _ => none
   if let some action := go k then return action
   return do
-    let k ← fillClearedSlot clear.fvarId i put k
+    let k ← useExclusiveArray clear.fvarId (some (put, i)) k
     return .let tmp (.let clear k)
 
 /--
@@ -159,7 +162,7 @@ observe the borrow or change reference counts.
 
 In `Array.modify` and `Array.mapMUnsafe`, the write clears the slot before calling a
 function on the old element. The element is then available for in-place updates. The
-subsequent refill can also omit the ownership check (see `fillClearedSlot`).
+subsequent refill can also omit the ownership check (see `useExclusiveArray`).
 -/
 def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
     Option (CompilerM (Code .impure)) := do
@@ -184,7 +187,7 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
     if placeholder?.isNone then
       if let some value ← findLetValue? (pu := .impure) v then
         if isScalarPlaceholder value then
-          rest ← fillClearedSlot write.fvarId i put rest
+          rest ← useExclusiveArray write.fvarId (some (put, i)) rest
     let get := if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed
     let put := if natIndex then ``Array.setNoDec else ``Array.usetNoDec
     let read ← read.updateValue (.fap get #[.erased, .fvar xs, .fvar i, .erased])
@@ -236,7 +239,7 @@ def transferArrayBorrow? (x : FVarId) (k : Code .impure) : CompilerM (Option (Co
   | _ => unreachable!
 
 /-- Coalesce inc/dec operations within individual basic blocks. -/
-partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
+partial def Code.coalesceRC (code : Code .impure) (specializePush : Bool) : CompilerM (Code .impure) := do
   go code |>.run' {}
 where
   go (code : Code .impure) : M (Code .impure) := do
@@ -264,6 +267,10 @@ where
         return k
     | .let decl k =>
       let k ← go k
+      if specializePush then
+        if let .fap f .. := decl.value then
+          if f == ``Array.mkEmpty || f == ``Array.emptyWithCapacity || f == ``Array.push then
+            return code.updateCont! (← useExclusiveArray decl.fvarId none k)
       if let some overwrite := coalesceArrayOverwrite? decl k then
         return ← overwrite
       /- Coalescing the continuation can remove intervening RC instructions and expose a
@@ -272,12 +279,12 @@ where
         return ← exchange
       return code.updateCont! k
     | .jp decl k =>
-      let value ← decl.value.coalesceRC
+      let value ← decl.value.coalesceRC specializePush
       let decl ← decl.updateValue value
       let k ← go k
       return code.updateFun! decl k
     | .cases c =>
-      let alts ← c.alts.mapMonoM (·.mapCodeM (·.coalesceRC))
+      let alts ← c.alts.mapMonoM (·.mapCodeM (·.coalesceRC specializePush))
       return code.updateAlts! alts
     | .letValues _ _ _ k _ | .del _ k _ =>
       let k ← go k
@@ -288,7 +295,8 @@ where
     | .returnValues .. | .return .. | .jmp .. | .unreach .. => return code
 
 def Decl.coalesceRC (decl : Decl .impure) : CompilerM (Decl .impure) := do
-  let value ← decl.value.mapCodeM Code.coalesceRC
+  -- Leave array literals in closed declarations for simple ground expression detection.
+  let value ← decl.value.mapCodeM (·.coalesceRC (!decl.params.isEmpty))
   return { decl with value }
 
 public def coalesceRC : Pass :=

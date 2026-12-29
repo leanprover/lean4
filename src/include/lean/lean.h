@@ -1316,6 +1316,15 @@ static inline lean_object * lean_array_swap(lean_obj_arg a, b_lean_obj_arg i, b_
     return lean_array_uswap(a, ui, uj);
 }
 
+static inline lean_obj_res lean_array_push_exclusive(u_lean_obj_arg a, lean_obj_arg v) {
+    assert(lean_is_exclusive(a));
+    size_t sz = lean_array_size(a);
+    if (sz == lean_array_capacity(a)) a = lean_copy_expand_array(a, true);
+    lean_array_cptr(a)[sz] = v;
+    lean_array_set_size(a, sz + 1);
+    return a;
+}
+
 LEAN_EXPORT lean_object * lean_array_push(lean_obj_arg a, lean_obj_arg v);
 LEAN_EXPORT lean_object * lean_mk_array(lean_obj_arg n, lean_obj_arg v);
 

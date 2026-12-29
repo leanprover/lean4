@@ -401,7 +401,7 @@ v___x_78_ = 0;
 return v___x_78_;
 }
 }
-default: 
+case 3:
 {
 if (lean_obj_tag(v_x_57_) == 3)
 {
@@ -416,6 +416,7 @@ v___x_80_ = 0;
 return v___x_80_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_58_:
 {
@@ -527,12 +528,13 @@ v___x_110_ = lean_uint64_mix_hash(v___x_108_, v___x_109_);
 return v___x_110_;
 }
 }
-default: 
+case 3:
 {
 uint64_t v___x_113_; 
 v___x_113_ = 3ULL;
 return v___x_113_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

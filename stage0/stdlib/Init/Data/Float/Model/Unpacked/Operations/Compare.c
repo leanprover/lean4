@@ -138,7 +138,7 @@ lean_object* v___x_32_;
 v___x_32_ = ((lean_object*)(l_Float_Model_UnpackedFloat_compare___closed__2));
 return v___x_32_;
 }
-default: 
+case 3:
 {
 uint8_t v_sign_33_; 
 v_sign_33_ = lean_ctor_get_uint8(v_x_11_, sizeof(void*)*2);
@@ -155,9 +155,10 @@ v___x_35_ = ((lean_object*)(l_Float_Model_UnpackedFloat_compare___closed__0));
 return v___x_35_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_11_))
 {
@@ -197,7 +198,7 @@ v___x_40_ = ((lean_object*)(l_Float_Model_UnpackedFloat_compare___closed__1));
 return v___x_40_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_41_; 
 v_sign_41_ = lean_ctor_get_uint8(v_x_11_, sizeof(void*)*2);
@@ -324,8 +325,10 @@ return v___x_67_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_12_:
 {

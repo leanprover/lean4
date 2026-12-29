@@ -489,7 +489,7 @@ v___x_111_ = lean_obj_once(&l_Lean_Meta_Sym_SimpGoalResult_toOption___closed__1,
 v___x_112_ = l_Lean_throwError___at___00Lean_Meta_Sym_SimpGoalResult_toOption_spec__0___redArg(v___x_111_, v_a_108_, v_a_109_);
 return v___x_112_;
 }
-default: 
+case 1:
 {
 lean_object* v___x_113_; lean_object* v___x_114_; 
 v___x_113_ = lean_box(0);
@@ -497,6 +497,7 @@ v___x_114_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_114_, 0, v___x_113_);
 return v___x_114_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -851,7 +852,7 @@ goto v___jp_201_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_232_; 
 v___x_232_ = lean_alloc_ctor(0, 2, 0);
@@ -860,6 +861,7 @@ lean_ctor_set(v___x_232_, 1, v_x_187_);
 v___y_202_ = v___x_232_;
 goto v___jp_201_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_201_:
 {

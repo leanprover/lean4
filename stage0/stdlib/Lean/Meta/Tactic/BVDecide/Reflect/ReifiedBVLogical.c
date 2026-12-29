@@ -681,12 +681,13 @@ lean_object* v___x_258_;
 v___x_258_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Reflect_ReifiedBVLogical_0__Lean_Meta_Tactic_BVDecide_ReifiedBVLogical_mkGate_congrThmOfGate___closed__6));
 return v___x_258_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_259_; 
 v___x_259_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Reflect_ReifiedBVLogical_0__Lean_Meta_Tactic_BVDecide_ReifiedBVLogical_mkGate_congrThmOfGate___closed__8));
 return v___x_259_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1270,13 +1271,14 @@ v___x_483_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_ReifiedBVLogical_mkGate_
 v___y_461_ = v___x_483_;
 goto v___jp_460_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_484_; 
 v___x_484_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_ReifiedBVLogical_mkGate___redArg___closed__15, &l_Lean_Meta_Tactic_BVDecide_ReifiedBVLogical_mkGate___redArg___closed__15_once, _init_l_Lean_Meta_Tactic_BVDecide_ReifiedBVLogical_mkGate___redArg___closed__15);
 v___y_461_ = v___x_484_;
 goto v___jp_460_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_460_:
 {

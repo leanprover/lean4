@@ -2662,7 +2662,7 @@ lean_dec(v_base_787_);
 v___x_820_ = lean_obj_once(&l___private_Lean_Compiler_LCNF_ToImpure_0__Lean_Compiler_LCNF_lowerProj___closed__10, &l___private_Lean_Compiler_LCNF_ToImpure_0__Lean_Compiler_LCNF_lowerProj___closed__10_once, _init_l___private_Lean_Compiler_LCNF_ToImpure_0__Lean_Compiler_LCNF_lowerProj___closed__10);
 return v___x_820_;
 }
-default: 
+case 5:
 {
 lean_object* v_depth_821_; lean_object* v_i_822_; lean_object* v_type_823_; lean_object* v___x_824_; lean_object* v___x_825_; lean_object* v___x_826_; lean_object* v___x_827_; lean_object* v_fvarId_828_; lean_object* v___x_829_; lean_object* v___x_830_; 
 lean_dec(v_base_787_);
@@ -2689,6 +2689,7 @@ lean_ctor_set(v___x_830_, 0, v___x_829_);
 lean_ctor_set(v___x_830_, 1, v_type_823_);
 return v___x_830_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7160,7 +7161,7 @@ return v___x_2107_;
 }
 }
 }
-default: 
+case 4:
 {
 lean_object* v___x_2111_; uint8_t v_isShared_2112_; uint8_t v_isSharedCheck_2149_; 
 lean_inc_ref(v_type_1665_);
@@ -7376,6 +7377,7 @@ return v___x_2145_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -9421,7 +9423,7 @@ return v___x_2673_;
 }
 }
 }
-default: 
+case 6:
 {
 lean_object* v_type_2675_; lean_object* v___x_2677_; uint8_t v_isShared_2678_; uint8_t v_isSharedCheck_2699_; 
 v_type_2675_ = lean_ctor_get(v_c_2407_, 0);
@@ -9548,6 +9550,7 @@ return v___x_2696_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

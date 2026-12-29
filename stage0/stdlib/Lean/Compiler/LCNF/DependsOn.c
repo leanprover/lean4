@@ -89,11 +89,12 @@ uint8_t v___x_8_;
 v___x_8_ = 1;
 return v___x_8_;
 }
-default: 
+case 2:
 {
 v_t_2_ = v_r_5_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -407,13 +408,14 @@ v_fvarId_93_ = lean_ctor_get(v_a_90_, 0);
 v___x_94_ = l_Std_DTreeMap_Internal_Impl_contains___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_fvarDepOn_spec__0___redArg(v_fvarId_93_, v_a_91_);
 return v___x_94_;
 }
-default: 
+case 2:
 {
 lean_object* v_expr_95_; uint8_t v___x_96_; 
 v_expr_95_ = lean_ctor_get(v_a_90_, 0);
 v___x_96_ = l___private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn(v_expr_95_, v_a_91_);
 return v___x_96_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1119,13 +1121,14 @@ v_code_315_ = lean_ctor_get(v___x_313_, 1);
 v___y_308_ = v_code_315_;
 goto v___jp_307_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_316_; 
 v_code_316_ = lean_ctor_get(v___x_313_, 0);
 v___y_308_ = v_code_316_;
 goto v___jp_307_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_307_:
 {

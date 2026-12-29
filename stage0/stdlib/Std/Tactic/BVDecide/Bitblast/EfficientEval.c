@@ -956,7 +956,7 @@ lean_dec(v___x_262_);
 lean_dec(v___x_261_);
 return v___x_263_;
 }
-default: 
+case 9:
 {
 lean_object* v_n_264_; lean_object* v_lhs_265_; lean_object* v_rhs_266_; lean_object* v___x_267_; lean_object* v___x_268_; lean_object* v___x_269_; 
 v_n_264_ = lean_ctor_get(v_a_214_, 1);
@@ -974,6 +974,7 @@ lean_dec(v___x_268_);
 lean_dec(v_w_213_);
 return v___x_269_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1288,7 +1289,7 @@ v___x_424_ = l___private_Std_Tactic_BVDecide_Bitblast_EfficientEval_0__Std_Tacti
 v___x_425_ = l_Std_Tactic_BVDecide_Gate_eval(v_a_420_, v___x_423_, v___x_424_);
 return v___x_425_;
 }
-default: 
+case 4:
 {
 lean_object* v_a_426_; lean_object* v_a_427_; lean_object* v_a_428_; uint8_t v___x_429_; 
 v_a_426_ = lean_ctor_get(v_expr_409_, 0);
@@ -1312,6 +1313,7 @@ v_expr_409_ = v_a_427_;
 goto _start;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

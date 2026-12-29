@@ -2811,7 +2811,7 @@ v___y_841_ = v___x_869_;
 v___y_842_ = v_msg_875_;
 goto v___jp_838_;
 }
-default: 
+case 3:
 {
 lean_object* v_err_876_; lean_object* v_msg_877_; 
 v_err_876_ = lean_ctor_get(v_a_865_, 0);
@@ -2826,6 +2826,7 @@ v___y_841_ = v___x_869_;
 v___y_842_ = v_msg_877_;
 goto v___jp_838_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

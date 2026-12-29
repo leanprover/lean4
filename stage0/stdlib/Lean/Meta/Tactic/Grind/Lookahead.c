@@ -2871,7 +2871,7 @@ goto _start;
 }
 }
 }
-default: 
+case 1:
 {
 lean_object* v___x_974_; lean_object* v___x_976_; 
 lean_inc(v_head_950_);
@@ -2920,6 +2920,7 @@ goto _start;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

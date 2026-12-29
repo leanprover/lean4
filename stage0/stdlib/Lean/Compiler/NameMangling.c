@@ -884,7 +884,7 @@ return v___x_250_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_pre_254_; 
 v_pre_254_ = lean_ctor_get(v_x_237_, 0);
@@ -911,6 +911,7 @@ v___x_265_ = lean_string_append(v___x_264_, v___x_261_);
 return v___x_265_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1031,12 +1032,13 @@ lean_object* v___x_306_;
 v___x_306_ = ((lean_object*)(l_Lean_mkModuleInitializationPrefix___closed__1));
 return v___x_306_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_307_; 
 v___x_307_ = ((lean_object*)(l_String_Internal_mangle___closed__0));
 return v___x_307_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

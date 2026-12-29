@@ -228,13 +228,14 @@ goto v___jp_24_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_49_; 
 v___x_49_ = lean_box(0);
 v___y_25_ = v___x_49_;
 goto v___jp_24_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_24_:
 {

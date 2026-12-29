@@ -3985,7 +3985,7 @@ v___x_1116_ = l_panic___at___00__private_Lean_Elab_InfoTree_Util_0__Lean_Elab_In
 return v___x_1116_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1142_; uint8_t v_isShared_1143_; uint8_t v_isSharedCheck_1149_; 
 lean_dec(v_a_1106_);
@@ -4036,6 +4036,7 @@ return v___x_1147_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6627,7 +6628,7 @@ goto v___jp_1966_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1997_; 
 v___x_1997_ = lean_alloc_ctor(0, 2, 0);
@@ -6636,6 +6637,7 @@ lean_ctor_set(v___x_1997_, 1, v_x_1952_);
 v___y_1967_ = v___x_1997_;
 goto v___jp_1966_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1966_:
 {
@@ -8430,12 +8432,13 @@ v_x_2561_ = v_node_2572_;
 v_x_2562_ = v___x_2574_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_2576_; 
 v___x_2576_ = 0;
 return v___x_2576_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

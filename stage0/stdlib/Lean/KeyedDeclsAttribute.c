@@ -2286,12 +2286,13 @@ v_x_524_ = v_node_535_;
 v_x_525_ = v___x_537_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_539_; 
 v___x_539_ = 0;
 return v___x_539_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -4168,12 +4169,13 @@ v_x_1203_ = v_node_1217_;
 v_x_1204_ = v___x_1219_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1221_; 
 v___x_1221_ = lean_box(0);
 return v___x_1221_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5000,7 +5002,7 @@ goto v___jp_1442_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1473_; 
 v___x_1473_ = lean_alloc_ctor(0, 2, 0);
@@ -5009,6 +5011,7 @@ lean_ctor_set(v___x_1473_, 1, v_x_1428_);
 v___y_1443_ = v___x_1473_;
 goto v___jp_1442_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1442_:
 {
@@ -5932,11 +5935,12 @@ return v___x_1780_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_dec(v_j_1751_);
 return v_x_1744_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -6415,11 +6419,12 @@ v___x_1992_ = l_Lean_PersistentHashMap_foldlMAux___at___00Lean_PersistentHashMap
 v___y_1982_ = v___x_1992_;
 goto v___jp_1981_;
 }
-default: 
+case 2:
 {
 v___y_1982_ = v_b_1980_;
 goto v___jp_1981_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -6812,12 +6817,13 @@ v_x_2201_ = v_node_2212_;
 v_x_2202_ = v___x_2214_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_2216_; 
 v___x_2216_ = 0;
 return v___x_2216_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -8508,13 +8514,14 @@ v___x_2856_ = ((lean_object*)(l_Lean_throwAttrMustBeGlobal___at___00Lean_KeyedDe
 v___y_2848_ = v___x_2856_;
 goto v___jp_2847_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2857_; 
 v___x_2857_ = ((lean_object*)(l_Lean_throwAttrMustBeGlobal___at___00Lean_KeyedDeclsAttribute_init_spec__5___redArg___closed__6));
 v___y_2848_ = v___x_2857_;
 goto v___jp_2847_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2847_:
 {

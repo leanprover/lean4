@@ -837,7 +837,7 @@ goto v___jp_151_;
 }
 }
 }
-default: 
+case 5:
 {
 lean_object* v_v_217_; lean_object* v___x_218_; uint8_t v___x_219_; lean_object* v___x_220_; 
 v_v_217_ = lean_ctor_get(v_found_147_, 0);
@@ -851,6 +851,7 @@ v___y_153_ = v___x_174_;
 v___y_154_ = v___x_220_;
 goto v___jp_151_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -620,7 +620,7 @@ goto v___jp_61_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_92_; 
 v___x_92_ = lean_alloc_ctor(0, 2, 0);
@@ -629,6 +629,7 @@ lean_ctor_set(v___x_92_, 1, v_x_47_);
 v___y_62_ = v___x_92_;
 goto v___jp_61_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_61_:
 {
@@ -946,12 +947,13 @@ v_x_187_ = v_node_201_;
 v_x_188_ = v___x_203_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_205_; 
 v___x_205_ = lean_box(0);
 return v___x_205_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -2848,7 +2850,6 @@ else
 lean_dec(v___x_889_);
 lean_del_object(v___x_874_);
 lean_dec(v_a_872_);
-lean_dec(v_us_867_);
 lean_dec(v_declName_866_);
 return v___x_890_;
 }
@@ -2859,6 +2860,7 @@ lean_object* v___x_878_; lean_object* v___x_879_; lean_object* v___x_881_;
 v___x_878_ = l_Lean_ConstantInfo_levelParams(v_a_872_);
 lean_dec(v_a_872_);
 v___x_879_ = l_Lean_Expr_instantiateLevelParamsNoCache(v_type_877_, v___x_878_, v_us_867_);
+lean_dec(v___x_878_);
 if (v_isShared_875_ == 0)
 {
 lean_ctor_set(v___x_874_, 0, v___x_879_);
@@ -2883,7 +2885,6 @@ return v___x_881_;
 else
 {
 lean_object* v_a_896_; lean_object* v___x_898_; uint8_t v_isShared_899_; uint8_t v_isSharedCheck_903_; 
-lean_dec(v_us_867_);
 lean_dec(v_declName_866_);
 v_a_896_ = lean_ctor_get(v___x_871_, 0);
 v_isSharedCheck_903_ = !lean_is_exclusive(v___x_871_);
@@ -2932,6 +2933,7 @@ lean_object* v_res_909_;
 v_res_909_ = l_Lean_Compiler_LCNF_getOtherDeclBaseType(v_declName_904_, v_us_905_, v_a_906_, v_a_907_);
 lean_dec(v_a_907_);
 lean_dec_ref(v_a_906_);
+lean_dec(v_us_905_);
 return v_res_909_;
 }
 }

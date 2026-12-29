@@ -518,7 +518,7 @@ v___y_82_ = v___x_102_;
 goto v___jp_81_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_103_; uint8_t v___x_104_; 
 v___x_103_ = lean_unsigned_to_nat(1024u);
@@ -538,6 +538,7 @@ v___y_75_ = v___x_106_;
 goto v___jp_74_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_74_:
 {
@@ -648,7 +649,7 @@ v___x_138_ = 0;
 return v___x_138_;
 }
 }
-default: 
+case 2:
 {
 if (lean_obj_tag(v_x_134_) == 2)
 {
@@ -663,6 +664,7 @@ v___x_140_ = 0;
 return v___x_140_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -705,12 +707,13 @@ lean_object* v___x_158_;
 v___x_158_ = ((lean_object*)(l_Std_instToStringCancellationReason___lam__0___closed__1));
 return v___x_158_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_159_; 
 v___x_159_ = ((lean_object*)(l_Std_instToStringCancellationReason___lam__0___closed__2));
 return v___x_159_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

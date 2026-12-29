@@ -358,7 +358,7 @@ v___x_98_ = 0;
 return v___x_98_;
 }
 }
-default: 
+case 4:
 {
 if (lean_ptr_tag(v_x_76_) == 4)
 {
@@ -386,6 +386,7 @@ v___x_105_ = 0;
 return v___x_105_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1206,7 +1207,7 @@ lean_dec(v_coeff_291_);
 return v_a_293_;
 }
 }
-default: 
+case 4:
 {
 lean_object* v_a_314_; lean_object* v_k_315_; lean_object* v___x_316_; uint8_t v___x_317_; 
 v_a_314_ = lean_ctor_get(v_a_292_, 0);
@@ -1228,6 +1229,7 @@ lean_dec(v_coeff_291_);
 return v_a_293_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -85,11 +85,12 @@ v___x_9_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_9_, 0, v_v_4_);
 return v___x_9_;
 }
-default: 
+case 2:
 {
 v_t_1_ = v_r_6_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -810,7 +811,7 @@ return v___x_252_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_code_255_; lean_object* v___x_256_; 
 v_code_255_ = lean_ctor_get(v_a_206_, 0);
@@ -871,6 +872,7 @@ return v___x_264_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_207_:
 {

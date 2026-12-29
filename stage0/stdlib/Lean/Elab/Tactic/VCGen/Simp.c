@@ -102,11 +102,12 @@ v___x_9_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_9_, 0, v_v_4_);
 return v___x_9_;
 }
-default: 
+case 2:
 {
 v_t_1_ = v_r_6_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -641,11 +642,12 @@ uint8_t v___x_238_;
 v___x_238_ = 1;
 return v___x_238_;
 }
-default: 
+case 2:
 {
 v_t_232_ = v_r_235_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

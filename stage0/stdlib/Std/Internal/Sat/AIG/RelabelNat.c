@@ -433,7 +433,7 @@ v_idx_129_ = v___x_140_;
 v_state_130_ = v___x_141_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_143_; lean_object* v___x_144_; lean_object* v___x_145_; 
 v___x_143_ = lean_unsigned_to_nat(1u);
@@ -444,6 +444,7 @@ v_idx_129_ = v___x_144_;
 v_state_130_ = v___x_145_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

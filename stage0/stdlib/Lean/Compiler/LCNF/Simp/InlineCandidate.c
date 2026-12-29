@@ -2149,11 +2149,12 @@ lean_object* v_levelParams_442_; lean_object* v___x_443_; lean_object* v___x_444
 v_levelParams_442_ = lean_ctor_get(v___y_440_, 1);
 lean_inc(v_levelParams_442_);
 lean_dec_ref(v___y_440_);
-lean_inc_n(v___y_438_, 2);
 lean_inc_ref(v___y_437_);
 v___x_443_ = l_Lean_Compiler_LCNF_Decl_instantiateParamsLevelParams(v___y_433_, v___y_437_, v___y_438_);
+lean_inc(v___y_438_);
 v___x_444_ = l_Lean_Compiler_LCNF_Code_instantiateValueLevelParams(v___y_436_, v_levelParams_442_, v___y_438_);
 v___x_445_ = l_Lean_Compiler_LCNF_Decl_instantiateTypeLevelParams___redArg(v___y_437_, v___y_438_);
+lean_dec(v___y_438_);
 v___x_446_ = l_Lean_Compiler_LCNF_Simp_incInline___redArg(v___y_441_);
 if (lean_ptr_tag(v___x_446_) == 0)
 {

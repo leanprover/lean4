@@ -3900,7 +3900,7 @@ goto v___jp_1041_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_ver_1083_; lean_object* v___x_1085_; uint8_t v_isShared_1086_; uint8_t v_isSharedCheck_1099_; 
 v_ver_1083_ = lean_ctor_get(v_version_1040_, 0);
@@ -3958,6 +3958,7 @@ goto v___jp_1041_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1041_:
 {
@@ -9760,7 +9761,7 @@ return v___x_2778_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_ver_2781_; lean_object* v___x_2782_; lean_object* v___x_2783_; 
 lean_dec(v_defaultBranch_x3f_2721_);
@@ -9844,6 +9845,7 @@ goto v___jp_2668_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -10786,11 +10788,12 @@ case 1:
 lean_inc(v_v_2953_);
 return v_v_2953_;
 }
-default: 
+case 2:
 {
 v_t_2949_ = v_r_2955_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

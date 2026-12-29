@@ -246,10 +246,11 @@ lean_ctor_set(v___x_62_, 1, v___x_61_);
 return v___x_62_;
 }
 }
-default: 
+case 2:
 {
 return v_f_9_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -607,7 +608,7 @@ v___x_203_ = l___private_Init_Data_Format_Syntax_0__Lean_Syntax_formatInfo(v_sho
 lean_dec(v_info_199_);
 return v___x_203_;
 }
-default: 
+case 3:
 {
 lean_object* v_info_204_; lean_object* v_val_205_; lean_object* v___x_206_; uint8_t v___x_207_; lean_object* v___x_208_; lean_object* v___x_209_; lean_object* v___x_210_; lean_object* v___x_211_; 
 lean_dec(v_maxDepth_131_);
@@ -628,6 +629,7 @@ v___x_211_ = l___private_Init_Data_Format_Syntax_0__Lean_Syntax_formatInfo(v_sho
 lean_dec(v_info_204_);
 return v___x_211_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_135_:
 {

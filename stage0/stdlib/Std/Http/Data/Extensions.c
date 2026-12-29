@@ -88,15 +88,16 @@ else
 return v___x_10_;
 }
 }
-default: 
+case 2:
 {
 uint8_t v___x_12_; 
 v___x_12_ = 0;
 return v___x_12_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 2:
 {
 if (lean_obj_tag(v_x_2_) == 2)
 {
@@ -144,6 +145,7 @@ v___x_22_ = 2;
 return v___x_22_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

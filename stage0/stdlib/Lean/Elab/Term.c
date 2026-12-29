@@ -1333,13 +1333,14 @@ v___x_497_ = ((lean_object*)(l_Lean_throwAttrMustBeGlobal___at___00__private_Lea
 v___y_489_ = v___x_497_;
 goto v___jp_488_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_498_; 
 v___x_498_ = ((lean_object*)(l_Lean_throwAttrMustBeGlobal___at___00__private_Lean_Elab_Term_0__Lean_Elab_initFn_00___x40_Lean_Elab_Term_2114473129____hygCtx___hyg_2__spec__1___redArg___closed__8));
 v___y_489_ = v___x_498_;
 goto v___jp_488_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_488_:
 {

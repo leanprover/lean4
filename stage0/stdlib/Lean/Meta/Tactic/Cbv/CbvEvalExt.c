@@ -2727,11 +2727,12 @@ case 1:
 lean_inc(v_v_844_);
 return v_v_844_;
 }
-default: 
+case 2:
 {
 v_t_840_ = v_r_846_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5100,7 +5101,7 @@ else
 return v_r_859_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_1349_; lean_object* v___x_1350_; 
 v_impl_1349_ = l_Std_DTreeMap_Internal_Impl_erase___at___00__private_Lean_Meta_Tactic_Cbv_CbvEvalExt_0__Lean_Meta_Tactic_Cbv_CbvEvalState_rebuildLemmas_spec__2___redArg(v_k_854_, v_r_859_);
@@ -5885,6 +5886,7 @@ return v___x_1511_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -8459,7 +8459,7 @@ return v___x_3343_;
 v___jp_3346_:
 {
 lean_object* v___x_3364_; 
-v___x_3364_ = l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_Function_0__Lean_Meta_Tactic_BVDecide_Cegar_FunModel_findConflictWith_x3f(v_fst_3254_, v___x_3286_, v___y_3348_, v___y_3347_);
+v___x_3364_ = l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_Function_0__Lean_Meta_Tactic_BVDecide_Cegar_FunModel_findConflictWith_x3f(v_fst_3254_, v___x_3286_, v___y_3347_, v___y_3348_);
 if (lean_obj_tag(v___x_3364_) == 1)
 {
 lean_object* v_val_3365_; uint8_t v___x_3366_; 
@@ -8746,7 +8746,7 @@ lean_del_object(v___x_3264_);
 lean_del_object(v___x_3260_);
 lean_del_object(v___x_3256_);
 lean_inc_ref(v_funExpr_3306_);
-v___x_3410_ = l_Std_DHashMap_Internal_Raw_u2080_Const_alter___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_Function_0__Lean_Meta_Tactic_BVDecide_Cegar_FunModel_insert_spec__0(v___y_3348_, v___y_3347_, v_funExpr_3306_, v_fst_3254_, v___x_3286_);
+v___x_3410_ = l_Std_DHashMap_Internal_Raw_u2080_Const_alter___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_Function_0__Lean_Meta_Tactic_BVDecide_Cegar_FunModel_insert_spec__0(v___y_3347_, v___y_3348_, v_funExpr_3306_, v_fst_3254_, v___x_3286_);
 v___x_3411_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_3411_, 0, v___x_3310_);
 lean_ctor_set(v___x_3411_, 1, v___x_3290_);
@@ -8790,8 +8790,8 @@ lean_dec(v_a_3421_);
 v___x_3426_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_Function_0__Lean_Meta_Tactic_BVDecide_Cegar_addFunctionCongruenceLemma___closed__6));
 if (v_hasTrace_3424_ == 0)
 {
-v___y_3347_ = v___x_3425_;
-v___y_3348_ = v_a_3417_;
+v___y_3347_ = v_a_3417_;
+v___y_3348_ = v___x_3425_;
 v___y_3349_ = v___x_3426_;
 v___y_3350_ = v___y_3229_;
 v___y_3351_ = v___y_3230_;
@@ -8816,8 +8816,8 @@ v___x_3427_ = lean_obj_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_
 v___x_3428_ = l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(v_inheritedTraceOptions_3423_, v_options_3420_, v___x_3427_);
 if (v___x_3428_ == 0)
 {
-v___y_3347_ = v___x_3425_;
-v___y_3348_ = v_a_3417_;
+v___y_3347_ = v_a_3417_;
+v___y_3348_ = v___x_3425_;
 v___y_3349_ = v___x_3426_;
 v___y_3350_ = v___y_3229_;
 v___y_3351_ = v___y_3230_;
@@ -8874,8 +8874,8 @@ v___x_3447_ = l_Lean_addTrace___at___00__private_Lean_Meta_Tactic_BVDecide_Prove
 if (lean_ptr_tag(v___x_3447_) == 0)
 {
 lean_dec_ref_known(v___x_3447_, 1);
-v___y_3347_ = v___x_3425_;
-v___y_3348_ = v_a_3417_;
+v___y_3347_ = v_a_3417_;
+v___y_3348_ = v___x_3425_;
 v___y_3349_ = v___x_3426_;
 v___y_3350_ = v___y_3229_;
 v___y_3351_ = v___y_3230_;
@@ -9610,8 +9610,8 @@ goto v___jp_3746_;
 v___jp_3680_:
 {
 lean_object* v___x_3684_; 
-lean_inc(v___y_3682_);
-v___x_3684_ = l___private_Lean_Util_Trace_0__Lean_addTraceNode___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Meta_Tactic_BVDecide_Cegar_checkUf_spec__5_spec__6___redArg(v_oldTraces_3660_, v_data_3683_, v___y_3682_, v___y_3681_, v___y_3673_, v___y_3674_, v___y_3675_, v___y_3676_);
+lean_inc(v___y_3681_);
+v___x_3684_ = l___private_Lean_Util_Trace_0__Lean_addTraceNode___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Meta_Tactic_BVDecide_Cegar_checkUf_spec__5_spec__6___redArg(v_oldTraces_3660_, v_data_3683_, v___y_3681_, v___y_3682_, v___y_3673_, v___y_3674_, v___y_3675_, v___y_3676_);
 if (lean_ptr_tag(v___x_3684_) == 0)
 {
 lean_object* v___x_3685_; 
@@ -9687,8 +9687,8 @@ lean_dec(v_snd_3695_);
 lean_dec(v_fst_3694_);
 lean_dec_ref(v_tag_3657_);
 lean_dec(v_cls_3655_);
-v___y_3681_ = v_a_3700_;
-v___y_3682_ = v___y_3699_;
+v___y_3681_ = v___y_3699_;
+v___y_3682_ = v_a_3700_;
 v_data_3683_ = v_data_3705_;
 goto v___jp_3680_;
 }
@@ -9707,8 +9707,8 @@ v___x_3708_ = lean_unbox_float(v_snd_3695_);
 lean_dec(v_snd_3695_);
 lean_ctor_set_float(v_data_3706_, sizeof(void*)*3 + 8, v___x_3708_);
 lean_ctor_set_uint8(v_data_3706_, sizeof(void*)*3 + 16, v_collapsed_3656_);
-v___y_3681_ = v_a_3700_;
-v___y_3682_ = v___y_3699_;
+v___y_3681_ = v___y_3699_;
+v___y_3682_ = v_a_3700_;
 v_data_3683_ = v_data_3706_;
 goto v___jp_3680_;
 }

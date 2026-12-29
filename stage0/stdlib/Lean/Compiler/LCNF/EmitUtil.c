@@ -887,7 +887,7 @@ v___x_264_ = l___private_Lean_Compiler_LCNF_Basic_0__Lean_Compiler_LCNF_Code_for
 v___y_254_ = v___x_264_;
 goto v___jp_253_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_265_; lean_object* v___x_266_; 
 v_code_265_ = lean_ctor_get(v___x_260_, 0);
@@ -896,6 +896,7 @@ v___x_266_ = l___private_Lean_Compiler_LCNF_Basic_0__Lean_Compiler_LCNF_Code_for
 v___y_254_ = v___x_266_;
 goto v___jp_253_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

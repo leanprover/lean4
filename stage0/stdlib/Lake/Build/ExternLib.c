@@ -2743,7 +2743,7 @@ v_reusejp_895_:
 return v___x_896_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_898_; lean_object* v___x_899_; 
 lean_dec(v_size_749_);
@@ -3365,6 +3365,7 @@ return v___x_1031_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

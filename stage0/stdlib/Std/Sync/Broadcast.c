@@ -1032,7 +1032,7 @@ v___y_84_ = v___x_104_;
 goto v___jp_83_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_105_; uint8_t v___x_106_; 
 v___x_105_ = lean_unsigned_to_nat(1024u);
@@ -1052,6 +1052,7 @@ v___y_91_ = v___x_108_;
 goto v___jp_90_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_76_:
 {
@@ -1194,12 +1195,13 @@ uint64_t v___x_141_;
 v___x_141_ = 1ULL;
 return v___x_141_;
 }
-default: 
+case 2:
 {
 uint64_t v___x_142_; 
 v___x_142_ = 2ULL;
 return v___x_142_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1230,12 +1232,13 @@ lean_object* v___x_154_;
 v___x_154_ = ((lean_object*)(l_Std_instToStringBroadcastError___lam__0___closed__1));
 return v___x_154_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_155_; 
 v___x_155_ = ((lean_object*)(l_Std_instToStringBroadcastError___lam__0___closed__2));
 return v___x_155_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1366,7 +1369,7 @@ v_reusejp_189_:
 return v___x_190_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_192_; lean_object* v___x_194_; 
 v___x_192_ = ((lean_object*)(l_Std_instMonadLiftBroadcastIO___lam__0___closed__2));
@@ -1389,6 +1392,7 @@ v_reusejp_193_:
 return v___x_194_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6657,9 +6661,9 @@ goto v___jp_2046_;
 v___jp_2034_:
 {
 lean_object* v___x_2038_; lean_object* v___x_2040_; 
-v___x_2038_ = lean_nat_add(v___y_2035_, v___y_2037_);
+v___x_2038_ = lean_nat_add(v___y_2036_, v___y_2037_);
 lean_dec(v___y_2037_);
-lean_dec(v___y_2035_);
+lean_dec(v___y_2036_);
 if (v_isShared_2031_ == 0)
 {
 lean_ctor_set(v___x_2030_, 4, v_impl_2001_);
@@ -6688,7 +6692,7 @@ lean_object* v___x_2042_;
 if (v_isShared_2019_ == 0)
 {
 lean_ctor_set(v___x_2018_, 4, v___x_2040_);
-lean_ctor_set(v___x_2018_, 3, v___y_2036_);
+lean_ctor_set(v___x_2018_, 3, v___y_2035_);
 lean_ctor_set(v___x_2018_, 2, v_v_2023_);
 lean_ctor_set(v___x_2018_, 1, v_k_2022_);
 lean_ctor_set(v___x_2018_, 0, v___x_2033_);
@@ -6702,7 +6706,7 @@ v_reuseFailAlloc_2043_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v_reuseFailAlloc_2043_, 0, v___x_2033_);
 lean_ctor_set(v_reuseFailAlloc_2043_, 1, v_k_2022_);
 lean_ctor_set(v_reuseFailAlloc_2043_, 2, v_v_2023_);
-lean_ctor_set(v_reuseFailAlloc_2043_, 3, v___y_2036_);
+lean_ctor_set(v_reuseFailAlloc_2043_, 3, v___y_2035_);
 lean_ctor_set(v_reuseFailAlloc_2043_, 4, v___x_2040_);
 v___x_2042_ = v_reuseFailAlloc_2043_;
 goto v_reusejp_2041_;
@@ -6750,8 +6754,8 @@ if (!lean_is_scalar(v_r_2025_))
 lean_object* v_size_2052_; 
 v_size_2052_ = lean_ctor_get(v_r_2025_, 0);
 lean_inc(v_size_2052_);
-v___y_2035_ = v___x_2051_;
-v___y_2036_ = v___x_2050_;
+v___y_2035_ = v___x_2050_;
+v___y_2036_ = v___x_2051_;
 v___y_2037_ = v_size_2052_;
 goto v___jp_2034_;
 }
@@ -6759,8 +6763,8 @@ else
 {
 lean_object* v___x_2053_; 
 v___x_2053_ = lean_unsigned_to_nat(0u);
-v___y_2035_ = v___x_2051_;
-v___y_2036_ = v___x_2050_;
+v___y_2035_ = v___x_2050_;
+v___y_2036_ = v___x_2051_;
 v___y_2037_ = v___x_2053_;
 goto v___jp_2034_;
 }
@@ -8204,9 +8208,9 @@ goto v___jp_2372_;
 v___jp_2351_:
 {
 lean_object* v___x_2355_; lean_object* v___x_2357_; 
-v___x_2355_ = lean_nat_add(v___y_2353_, v___y_2354_);
+v___x_2355_ = lean_nat_add(v___y_2352_, v___y_2354_);
 lean_dec(v___y_2354_);
-lean_dec(v___y_2353_);
+lean_dec(v___y_2352_);
 lean_inc_ref(v_tree_2322_);
 if (v_isShared_2348_ == 0)
 {
@@ -8264,7 +8268,7 @@ lean_object* v___x_2362_;
 if (v_isShared_2360_ == 0)
 {
 lean_ctor_set(v___x_2359_, 4, v___x_2357_);
-lean_ctor_set(v___x_2359_, 3, v___y_2352_);
+lean_ctor_set(v___x_2359_, 3, v___y_2353_);
 lean_ctor_set(v___x_2359_, 2, v_v_2340_);
 lean_ctor_set(v___x_2359_, 1, v_k_2339_);
 lean_ctor_set(v___x_2359_, 0, v___x_2350_);
@@ -8278,7 +8282,7 @@ v_reuseFailAlloc_2363_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v_reuseFailAlloc_2363_, 0, v___x_2350_);
 lean_ctor_set(v_reuseFailAlloc_2363_, 1, v_k_2339_);
 lean_ctor_set(v_reuseFailAlloc_2363_, 2, v_v_2340_);
-lean_ctor_set(v_reuseFailAlloc_2363_, 3, v___y_2352_);
+lean_ctor_set(v_reuseFailAlloc_2363_, 3, v___y_2353_);
 lean_ctor_set(v_reuseFailAlloc_2363_, 4, v___x_2357_);
 v___x_2362_ = v_reuseFailAlloc_2363_;
 goto v_reusejp_2361_;
@@ -8327,8 +8331,8 @@ if (!lean_is_scalar(v_r_2342_))
 lean_object* v_size_2378_; 
 v_size_2378_ = lean_ctor_get(v_r_2342_, 0);
 lean_inc(v_size_2378_);
-v___y_2352_ = v___x_2376_;
-v___y_2353_ = v___x_2377_;
+v___y_2352_ = v___x_2377_;
+v___y_2353_ = v___x_2376_;
 v___y_2354_ = v_size_2378_;
 goto v___jp_2351_;
 }
@@ -8336,8 +8340,8 @@ else
 {
 lean_object* v___x_2379_; 
 v___x_2379_ = lean_unsigned_to_nat(0u);
-v___y_2352_ = v___x_2376_;
-v___y_2353_ = v___x_2377_;
+v___y_2352_ = v___x_2377_;
+v___y_2353_ = v___x_2376_;
 v___y_2354_ = v___x_2379_;
 goto v___jp_2351_;
 }
@@ -9871,13 +9875,14 @@ v___x_2732_ = ((lean_object*)(l_Std_instToStringBroadcastError___lam__0___closed
 v___y_2724_ = v___x_2732_;
 goto v___jp_2723_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2733_; 
 v___x_2733_ = ((lean_object*)(l_Std_instToStringBroadcastError___lam__0___closed__2));
 v___y_2724_ = v___x_2733_;
 goto v___jp_2723_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -16793,7 +16798,7 @@ v_reusejp_5062_:
 return v___x_5063_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_5065_; lean_object* v___x_5067_; 
 v___x_5065_ = ((lean_object*)(l_Std_instMonadLiftBroadcastIO___lam__0___closed__2));
@@ -16816,6 +16821,7 @@ v_reusejp_5066_:
 return v___x_5067_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -16947,7 +16953,7 @@ v_reusejp_5095_:
 return v___x_5096_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_5098_; lean_object* v___x_5100_; 
 v___x_5098_ = ((lean_object*)(l_Std_instMonadLiftBroadcastIO___lam__0___closed__2));
@@ -16970,6 +16976,7 @@ v_reusejp_5099_:
 return v___x_5100_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -17011,13 +17018,14 @@ v___x_5117_ = ((lean_object*)(l_Std_instToStringBroadcastError___lam__0___closed
 v___y_5110_ = v___x_5117_;
 goto v___jp_5109_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_5118_; 
 v___x_5118_ = ((lean_object*)(l_Std_instToStringBroadcastError___lam__0___closed__2));
 v___y_5110_ = v___x_5118_;
 goto v___jp_5109_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

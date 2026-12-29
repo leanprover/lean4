@@ -4217,11 +4217,12 @@ return v___x_1229_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_b_1228_);
 return v___x_1229_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

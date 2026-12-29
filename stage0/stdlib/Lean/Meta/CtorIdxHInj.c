@@ -2836,8 +2836,8 @@ if (v___x_1004_ == 0)
 {
 lean_object* v___x_1005_; lean_object* v___x_1007_; 
 lean_dec_ref(v___f_1001_);
-lean_dec(v_pre_990_);
 lean_dec_ref_known(v_name_982_, 2);
+lean_dec(v_pre_990_);
 lean_dec(v___x_981_);
 v___x_1005_ = lean_box(v___x_1004_);
 if (v_isShared_1000_ == 0)
@@ -3020,8 +3020,8 @@ else
 {
 uint8_t v___x_1047_; lean_object* v___x_1048_; lean_object* v___x_1049_; 
 lean_dec(v___x_996_);
-lean_dec(v_pre_990_);
 lean_dec_ref_known(v_name_982_, 2);
+lean_dec(v_pre_990_);
 lean_dec(v___x_981_);
 v___x_1047_ = 0;
 v___x_1048_ = lean_box(v___x_1047_);

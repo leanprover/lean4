@@ -1845,7 +1845,7 @@ lean_object* v___x_669_;
 v___x_669_ = ((lean_object*)(l_IO_Error_toString___closed__15));
 return v___x_669_;
 }
-default: 
+case 18:
 {
 lean_object* v_msg_670_; 
 v_msg_670_ = lean_ctor_get(v_x_514_, 0);
@@ -1853,6 +1853,7 @@ lean_inc_ref(v_msg_670_);
 lean_dec_ref_known(v_x_514_, 1);
 return v_msg_670_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_515_:
 {

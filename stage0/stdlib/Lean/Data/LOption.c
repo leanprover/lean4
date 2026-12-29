@@ -272,7 +272,7 @@ v___x_72_ = 0;
 return v___x_72_;
 }
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_inst_68_);
 if (lean_obj_tag(v_x_70_) == 2)
@@ -289,6 +289,7 @@ v___x_79_ = 0;
 return v___x_79_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -365,13 +366,14 @@ lean_dec_ref(v_inst_105_);
 v___x_107_ = ((lean_object*)(l_Lean_instToStringLOption___redArg___lam__0___closed__0));
 return v___x_107_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_114_; 
 lean_dec_ref(v_inst_105_);
 v___x_114_ = ((lean_object*)(l_Lean_instToStringLOption___redArg___lam__0___closed__3));
 return v___x_114_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

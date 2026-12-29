@@ -2654,7 +2654,7 @@ v___x_889_ = l_Lean_Expr_app___override(v___x_881_, v___x_888_);
 v___y_875_ = v___x_889_;
 goto v___jp_874_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_890_; lean_object* v___x_891_; lean_object* v___x_892_; lean_object* v___x_893_; 
 v___x_890_ = lean_obj_once(&l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_Elab_Command_elabSimprocPatternBuiltin_spec__0___closed__20, &l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_Elab_Command_elabSimprocPatternBuiltin_spec__0___closed__20_once, _init_l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_Elab_Command_elabSimprocPatternBuiltin_spec__0___closed__20);
@@ -2664,6 +2664,7 @@ v___x_893_ = l_Lean_Expr_app___override(v___x_881_, v___x_892_);
 v___y_875_ = v___x_893_;
 goto v___jp_874_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 case 3:
@@ -2705,7 +2706,7 @@ v___x_908_ = lean_obj_once(&l___private_Lean_ToExpr_0__Lean_List_toExprAux___at_
 v___y_875_ = v___x_908_;
 goto v___jp_874_;
 }
-default: 
+case 6:
 {
 lean_object* v_a_909_; lean_object* v_a_910_; lean_object* v_a_911_; lean_object* v___x_912_; lean_object* v___x_913_; lean_object* v___x_914_; lean_object* v___x_915_; lean_object* v___x_916_; 
 v_a_909_ = lean_ctor_get(v_head_872_, 0);
@@ -2723,6 +2724,7 @@ v___x_916_ = l_Lean_mkApp3(v___x_912_, v___x_913_, v___x_914_, v___x_915_);
 v___y_875_ = v___x_916_;
 goto v___jp_874_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_874_:
 {

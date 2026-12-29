@@ -981,13 +981,14 @@ v_x_212_ = v_node_227_;
 v_x_213_ = v___x_229_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_231_; 
 lean_dec_ref(v_x_214_);
 v___x_231_ = lean_box(0);
 return v___x_231_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -7298,11 +7299,12 @@ v___x_2706_ = l_Lean_PersistentHashMap_foldlMAux___at___00Lean_PersistentHashMap
 v___y_2696_ = v___x_2706_;
 goto v___jp_2695_;
 }
-default: 
+case 2:
 {
 v___y_2696_ = v_b_2694_;
 goto v___jp_2695_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

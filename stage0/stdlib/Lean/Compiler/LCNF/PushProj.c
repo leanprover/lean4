@@ -212,7 +212,7 @@ lean_inc_ref(v_code_29_);
 v___y_9_ = v_code_29_;
 goto v___jp_8_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_30_; 
 v_code_30_ = lean_ctor_get(v_alt_1_, 0);
@@ -220,6 +220,7 @@ lean_inc_ref(v_code_30_);
 v___y_9_ = v_code_30_;
 goto v___jp_8_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_8_:
 {
@@ -949,7 +950,7 @@ lean_dec_ref_known(v_v_314_, 2);
 v___y_319_ = v_code_326_;
 goto v___jp_318_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_327_; 
 v_code_327_ = lean_ctor_get(v_v_314_, 0);
@@ -958,6 +959,7 @@ lean_dec_ref_known(v_v_314_, 1);
 v___y_319_ = v_code_327_;
 goto v___jp_318_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_318_:
 {

@@ -140,7 +140,7 @@ v___x_8_ = l_Lean_Name_str___override(v___x_7_, v_str_5_);
 return v___x_8_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_pre_11_; lean_object* v_i_12_; lean_object* v___x_13_; lean_object* v___x_14_; 
 v_pre_11_ = lean_ctor_get(v_x_3_, 0);
@@ -152,6 +152,7 @@ v___x_13_ = l___private_Lean_Elab_Command_WithWeakNamespace_0__Lean_Elab_Command
 v___x_14_ = l_Lean_Name_num___override(v___x_13_, v_i_12_);
 return v___x_14_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

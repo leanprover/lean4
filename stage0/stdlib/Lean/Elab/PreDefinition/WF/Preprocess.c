@@ -7116,7 +7116,7 @@ lean_dec_ref_known(v_a_2630_, 1);
 v___x_2639_ = l___private_Lean_Meta_Transform_0__Lean_Meta_transformWithCache_visit___at___00Lean_Meta_transform___at___00__private_Lean_Elab_PreDefinition_WF_Preprocess_0__Lean_Elab_WF_nonPropHaveToLet_spec__3_spec__3(v_pre_2617_, v_post_2618_, v_usedLetOnly_2619_, v_skipConstInApp_2620_, v_skipInstances_2621_, v_e_2638_, v_a_2623_, v___y_2624_, v___y_2625_, v___y_2626_, v___y_2627_);
 return v___x_2639_;
 }
-default: 
+case 2:
 {
 lean_object* v_e_x3f_2640_; 
 lean_dec_ref(v_post_2618_);
@@ -7173,6 +7173,7 @@ return v___x_2642_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7878,7 +7879,7 @@ lean_dec_ref_known(v_a_2965_, 1);
 v___x_3020_ = l___private_Lean_Meta_Transform_0__Lean_Meta_transformWithCache_visit___at___00Lean_Meta_transform___at___00__private_Lean_Elab_PreDefinition_WF_Preprocess_0__Lean_Elab_WF_nonPropHaveToLet_spec__3_spec__3(v_pre_2908_, v_post_2909_, v_usedLetOnly_2910_, v_skipConstInApp_2911_, v_skipInstances_2907_, v_e_3019_, v___y_2914_, v___y_2915_, v___y_2916_, v___y_2917_, v___y_2918_);
 return v___x_3020_;
 }
-default: 
+case 2:
 {
 lean_object* v_e_x3f_3021_; 
 lean_del_object(v___x_2967_);
@@ -7901,6 +7902,7 @@ v___y_2981_ = v_e_2913_;
 goto v___jp_2980_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2969_:
 {
@@ -9958,7 +9960,7 @@ lean_dec_ref(v_pre_3764_);
 return v___x_3904_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_e_x3f_3907_; 
 lean_del_object(v___x_3777_);
@@ -9981,6 +9983,7 @@ v___y_3800_ = v_e_3765_;
 goto v___jp_3799_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3779_:
 {
@@ -10906,7 +10909,7 @@ lean_dec_ref_known(v_a_3998_, 1);
 v___x_4007_ = l___private_Lean_Meta_Transform_0__Lean_Core_transform_visit___at___00Lean_Core_transform___at___00Lean_Elab_WF_preprocess_spec__3_spec__3(v_pre_3988_, v_post_3989_, v_e_4006_, v_a_3991_, v___y_3992_, v___y_3993_, v___y_3994_, v___y_3995_);
 return v___x_4007_;
 }
-default: 
+case 2:
 {
 lean_object* v_e_x3f_4008_; 
 lean_dec_ref(v_post_3989_);
@@ -10963,6 +10966,7 @@ return v___x_4010_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

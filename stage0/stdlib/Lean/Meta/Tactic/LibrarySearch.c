@@ -2047,12 +2047,13 @@ uint64_t v___x_656_;
 v___x_656_ = 1ULL;
 return v___x_656_;
 }
-default: 
+case 2:
 {
 uint64_t v___x_657_; 
 v___x_657_ = 2ULL;
 return v___x_657_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -4386,7 +4387,7 @@ lean_dec_ref_known(v___x_1527_, 1);
 v___x_1529_ = l_Lean_Meta_mapForallTelescope(v___f_1525_, v_a_1528_, v_a_1520_, v_a_1521_, v_a_1522_, v_a_1523_);
 return v___x_1529_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_1530_; lean_object* v___x_1531_; 
 v_a_1530_ = lean_ctor_get(v___x_1527_, 0);
@@ -4395,6 +4396,7 @@ lean_dec_ref_known(v___x_1527_, 1);
 v___x_1531_ = l_Lean_Meta_mapForallTelescope(v___f_1526_, v_a_1530_, v_a_1520_, v_a_1521_, v_a_1522_, v_a_1523_);
 return v___x_1531_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -4759,13 +4761,14 @@ v___x_1661_ = lean_obj_once(&l___private_Lean_Meta_Tactic_LibrarySearch_0__Lean_
 v___y_1655_ = v___x_1661_;
 goto v___jp_1654_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1662_; 
 v___x_1662_ = lean_obj_once(&l___private_Lean_Meta_Tactic_LibrarySearch_0__Lean_Meta_LibrarySearch_librarySearchLemma___lam__0___closed__12, &l___private_Lean_Meta_Tactic_LibrarySearch_0__Lean_Meta_LibrarySearch_librarySearchLemma___lam__0___closed__12_once, _init_l___private_Lean_Meta_Tactic_LibrarySearch_0__Lean_Meta_LibrarySearch_librarySearchLemma___lam__0___closed__12);
 v___y_1655_ = v___x_1662_;
 goto v___jp_1654_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1654_:
 {

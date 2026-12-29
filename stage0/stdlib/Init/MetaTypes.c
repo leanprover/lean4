@@ -2090,7 +2090,7 @@ v___x_465_ = 0;
 return v___x_465_;
 }
 }
-default: 
+case 2:
 {
 if (lean_obj_tag(v_x_455_) == 2)
 {
@@ -2114,6 +2114,7 @@ v___x_468_ = 0;
 return v___x_468_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_456_:
 {

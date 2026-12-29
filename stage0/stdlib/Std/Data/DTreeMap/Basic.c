@@ -7985,7 +7985,7 @@ v_reusejp_3447_:
 return v___x_3448_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_3450_; lean_object* v___x_3451_; 
 lean_dec(v_size_3300_);
@@ -8607,6 +8607,7 @@ return v___x_3583_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -8695,12 +8696,13 @@ lean_dec_ref(v_cmp_3600_);
 v___x_3609_ = 1;
 return v___x_3609_;
 }
-default: 
+case 2:
 {
 lean_dec(v_l_3604_);
 v_t_3602_ = v_r_3605_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -9016,7 +9018,7 @@ v___x_3730_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_3730_, 0, v___x_3729_);
 return v___x_3730_;
 }
-default: 
+case 2:
 {
 lean_dec(v_l_3724_);
 lean_dec(v_v_3723_);
@@ -9024,6 +9026,7 @@ lean_dec(v_k_3722_);
 v_t_3720_ = v_r_3725_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -11696,7 +11699,7 @@ else
 return v_r_3898_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_4389_; lean_object* v___x_4390_; 
 v_impl_4389_ = l_Std_DTreeMap_Internal_Impl_erase___at___00Std_DTreeMap_Internal_Impl_diff___at___00Std_DTreeMap_diff_spec__0_spec__0___redArg(v_cmp_3892_, v_k_3893_, v_r_3898_);
@@ -12481,6 +12484,7 @@ return v___x_4551_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -390,7 +390,7 @@ lean_dec_ref(v_str_106_);
 v_str_96_ = v_str_114_;
 goto v___jp_95_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_115_; lean_object* v___x_116_; lean_object* v___x_117_; lean_object* v_str_118_; 
 v___x_115_ = ((lean_object*)(l_Lake_mkMessageStringCore___closed__3));
@@ -401,6 +401,7 @@ lean_dec_ref(v_str_106_);
 v_str_96_ = v_str_118_;
 goto v___jp_95_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

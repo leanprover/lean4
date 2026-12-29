@@ -555,12 +555,13 @@ v_x_138_ = v_node_149_;
 v_x_139_ = v___x_151_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_153_; 
 v___x_153_ = 0;
 return v___x_153_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -928,11 +929,12 @@ return v___x_235_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_dec(v_j_206_);
 return v_x_199_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

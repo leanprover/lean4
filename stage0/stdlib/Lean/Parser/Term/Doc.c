@@ -251,11 +251,12 @@ case 1:
 lean_inc(v_v_5_);
 return v_v_5_;
 }
-default: 
+case 2:
 {
 v_t_1_ = v_r_7_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

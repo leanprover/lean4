@@ -2516,7 +2516,7 @@ v___y_702_ = v_a_510_;
 v___y_703_ = v_a_511_;
 goto v___jp_700_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_857_; lean_object* v___x_858_; 
 v___x_857_ = ((lean_object*)(l___private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go___closed__24));
@@ -2528,6 +2528,7 @@ v___y_702_ = v_a_510_;
 v___y_703_ = v_a_511_;
 goto v___jp_700_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_700_:
 {

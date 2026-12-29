@@ -1509,7 +1509,7 @@ lean_dec_ref(v___x_438_);
 v___y_413_ = v___x_439_;
 goto v___jp_412_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_440_; lean_object* v___f_441_; lean_object* v___x_442_; 
 v_a_440_ = lean_ctor_get(v___x_428_, 0);
@@ -1545,6 +1545,7 @@ lean_dec_ref(v_self_405_);
 return v___x_442_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

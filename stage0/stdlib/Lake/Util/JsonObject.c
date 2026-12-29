@@ -1133,7 +1133,7 @@ v_reusejp_245_:
 return v___x_246_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_248_; 
 lean_dec(v_size_61_);
@@ -1956,6 +1956,7 @@ return v___x_419_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -4495,7 +4496,7 @@ else
 return v_r_469_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_983_; 
 v___x_983_ = l_Std_DTreeMap_Internal_Impl_erase_x21___at___00Lake_JsonObject_erase_spec__0___redArg(v_k_464_, v_r_469_);
@@ -5325,6 +5326,7 @@ return v___x_1156_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -5403,11 +5405,12 @@ v___x_1185_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_1185_, 0, v_v_1180_);
 return v___x_1185_;
 }
-default: 
+case 2:
 {
 v_t_1177_ = v_r_1182_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

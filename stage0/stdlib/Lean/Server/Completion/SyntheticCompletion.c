@@ -686,7 +686,7 @@ v___x_128_ = l_panic___at___00__private_Lean_Elab_InfoTree_Util_0__Lean_Elab_Inf
 return v___x_128_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_150_; 
 lean_dec_ref_known(v_x_122_, 1);
@@ -696,6 +696,7 @@ lean_dec_ref(v_preNode_119_);
 v___x_150_ = lean_box(0);
 return v___x_150_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3061,13 +3062,14 @@ v___x_866_ = l_Lean_PersistentArray_findSomeM_x3f___at___00__private_Lean_Server
 lean_dec_ref(v_children_865_);
 return v___x_866_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_867_; 
 lean_dec_ref_known(v_i_850_, 1);
 v___x_867_ = lean_box(0);
 return v___x_867_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

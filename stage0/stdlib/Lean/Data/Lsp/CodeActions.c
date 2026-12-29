@@ -5095,13 +5095,14 @@ v___x_1261_ = lean_obj_once(&l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnos
 v___y_1252_ = v___x_1261_;
 goto v___jp_1251_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_1262_; 
 v___x_1262_ = lean_obj_once(&l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnosticWith_toJson___at___00Lean_Array_toJson___at___00Lean_Lsp_instToJsonCodeActionContext_toJson_spec__0_spec__0_spec__3___closed__3, &l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnosticWith_toJson___at___00Lean_Array_toJson___at___00Lean_Lsp_instToJsonCodeActionContext_toJson_spec__0_spec__0_spec__3___closed__3_once, _init_l_Lean_Json_opt___at___00Lean_Lsp_instToJsonDiagnosticWith_toJson___at___00Lean_Array_toJson___at___00Lean_Lsp_instToJsonCodeActionContext_toJson_spec__0_spec__0_spec__3___closed__3);
 v___y_1252_ = v___x_1262_;
 goto v___jp_1251_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

@@ -587,7 +587,7 @@ return v___x_158_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_val_161_; lean_object* v___x_162_; lean_object* v___x_163_; lean_object* v___x_164_; lean_object* v___x_165_; 
 v_val_161_ = lean_ctor_get(v_a_136_, 0);
@@ -601,6 +601,7 @@ v___x_165_ = lean_string_append(v___x_162_, v___x_164_);
 lean_dec_ref(v___x_164_);
 return v___x_165_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 case 10:
@@ -610,7 +611,7 @@ lean_dec_ref_known(v_a_103_, 2);
 v___x_166_ = ((lean_object*)(l___private_Lean_Elab_RawTerm_Roundtrip_0__Lean_Elab_RawTerm_describeNode_sketch___closed__12));
 return v___x_166_;
 }
-default: 
+case 11:
 {
 lean_object* v_typeName_167_; lean_object* v_idx_168_; lean_object* v___x_169_; uint8_t v___x_170_; lean_object* v___x_171_; lean_object* v___x_172_; lean_object* v___x_173_; lean_object* v___x_174_; lean_object* v___x_175_; lean_object* v___x_176_; 
 v_typeName_167_ = lean_ctor_get(v_a_103_, 0);
@@ -631,6 +632,7 @@ v___x_176_ = lean_string_append(v___x_174_, v___x_175_);
 lean_dec_ref(v___x_175_);
 return v___x_176_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

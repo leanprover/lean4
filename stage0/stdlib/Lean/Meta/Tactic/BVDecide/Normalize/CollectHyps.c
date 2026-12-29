@@ -8636,7 +8636,7 @@ return v___x_2928_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_goal_2932_; lean_object* v_mode_2933_; uint8_t v___x_2934_; 
 v_goal_2932_ = lean_ctor_get(v_target_2885_, 0);
@@ -8736,6 +8736,7 @@ v___y_2840_ = v_a_2825_;
 goto v___jp_2827_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_2827_:
 {

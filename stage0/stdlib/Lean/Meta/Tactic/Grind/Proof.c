@@ -7149,8 +7149,8 @@ return v___x_2180_;
 else
 {
 lean_object* v___x_2184_; lean_object* v___x_2185_; 
-lean_dec(v_proof_x3f_2152_);
 lean_dec_ref_known(v_target_x3f_2151_, 1);
+lean_dec(v_proof_x3f_2152_);
 lean_dec(v_a_2150_);
 lean_dec(v_acc_2132_);
 lean_dec_ref(v_lhs_2130_);
@@ -7496,8 +7496,8 @@ return v___x_2270_;
 else
 {
 lean_object* v___x_2275_; lean_object* v___x_2276_; 
-lean_dec_ref_known(v_target_x3f_2231_, 1);
 lean_dec(v_proof_x3f_2232_);
+lean_dec_ref_known(v_target_x3f_2231_, 1);
 lean_dec(v_a_2230_);
 lean_dec(v_lhsEqCommon_x3f_2212_);
 lean_dec_ref(v_rhs_2210_);

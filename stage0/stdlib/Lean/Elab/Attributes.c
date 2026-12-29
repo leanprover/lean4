@@ -458,13 +458,14 @@ v___x_104_ = ((lean_object*)(l_Lean_Elab_instToFormatAttribute___lam__0___closed
 v___y_81_ = v___x_104_;
 goto v___jp_80_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_105_; 
 v___x_105_ = ((lean_object*)(l_Lean_Elab_instToFormatAttribute___lam__0___closed__8));
 v___y_81_ = v___x_105_;
 goto v___jp_80_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_80_:
 {

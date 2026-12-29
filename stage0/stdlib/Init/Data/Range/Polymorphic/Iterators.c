@@ -3302,11 +3302,12 @@ lean_dec_ref_known(v_val_1180_, 1);
 v___x_1186_ = lean_apply_3(v_recur_1179_, v_it_1185_, v_acc_1178_, lean_box(0));
 return v___x_1186_;
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_recur_1179_);
 return v_acc_1178_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

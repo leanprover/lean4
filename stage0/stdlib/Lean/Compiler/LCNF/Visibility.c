@@ -614,7 +614,7 @@ v___x_59_ = l___private_Lean_Compiler_LCNF_Visibility_0__Lean_Compiler_LCNF_coll
 v___y_50_ = v___x_59_;
 goto v___jp_49_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_60_; lean_object* v___x_61_; 
 v_code_60_ = lean_ctor_get(v___x_55_, 0);
@@ -623,6 +623,7 @@ v___x_61_ = l___private_Lean_Compiler_LCNF_Visibility_0__Lean_Compiler_LCNF_coll
 v___y_50_ = v___x_61_;
 goto v___jp_49_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5498,12 +5499,13 @@ v_x_1645_ = v_node_1656_;
 v_x_1646_ = v___x_1658_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_1660_; 
 v___x_1660_ = 0;
 return v___x_1660_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -6503,12 +6505,13 @@ v_x_2001_ = v_node_2015_;
 v_x_2002_ = v___x_2017_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_2019_; 
 v___x_2019_ = lean_box(0);
 return v___x_2019_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

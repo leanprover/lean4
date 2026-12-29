@@ -817,13 +817,14 @@ v___x_265_ = ((lean_object*)(l_Std_Http_Response_instToStringHead___lam__2___clo
 v___y_243_ = v___x_265_;
 goto v___jp_242_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_266_; 
 v___x_266_ = ((lean_object*)(l_Std_Http_Response_instToStringHead___lam__2___closed__15));
 v___y_243_ = v___x_266_;
 goto v___jp_242_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_242_:
 {
@@ -1009,7 +1010,7 @@ v___x_352_ = lean_byte_array_copy_slice(v___x_347_, v___x_348_, v_out_297_, v___
 v___y_315_ = v___x_352_;
 goto v___jp_314_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_353_; lean_object* v___x_354_; lean_object* v___x_355_; lean_object* v___x_356_; uint8_t v___x_357_; lean_object* v___x_358_; 
 v___x_353_ = lean_obj_once(&l_Std_Http_Response_instEncodeV11Head___lam__0___closed__12, &l_Std_Http_Response_instEncodeV11Head___lam__0___closed__12_once, _init_l_Std_Http_Response_instEncodeV11Head___lam__0___closed__12);
@@ -1021,6 +1022,7 @@ v___x_358_ = lean_byte_array_copy_slice(v___x_353_, v___x_354_, v_out_297_, v___
 v___y_315_ = v___x_358_;
 goto v___jp_314_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_302_:
 {

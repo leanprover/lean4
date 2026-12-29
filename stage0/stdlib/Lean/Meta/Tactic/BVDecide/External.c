@@ -4265,13 +4265,14 @@ v___x_1164_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_External_SatOptions_of
 v___y_1159_ = v___x_1164_;
 goto v___jp_1158_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1165_; 
 v___x_1165_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_External_SatOptions_ofMode___closed__7));
 v___y_1159_ = v___x_1165_;
 goto v___jp_1158_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1158_:
 {

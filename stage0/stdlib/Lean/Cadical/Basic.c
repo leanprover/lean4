@@ -975,12 +975,13 @@ uint64_t v___x_207_;
 v___x_207_ = 1ULL;
 return v___x_207_;
 }
-default: 
+case 2:
 {
 uint64_t v___x_208_; 
 v___x_208_ = 2ULL;
 return v___x_208_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1058,7 +1059,7 @@ v___y_238_ = v___x_258_;
 goto v___jp_237_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_259_; uint8_t v___x_260_; 
 v___x_259_ = lean_unsigned_to_nat(1024u);
@@ -1078,6 +1079,7 @@ v___y_245_ = v___x_262_;
 goto v___jp_244_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_230_:
 {
@@ -1180,12 +1182,13 @@ uint32_t v___x_277_;
 v___x_277_ = lean_uint32_once(&l_Lean_Cadical_Status_toInt32___closed__1, &l_Lean_Cadical_Status_toInt32___closed__1_once, _init_l_Lean_Cadical_Status_toInt32___closed__1);
 return v___x_277_;
 }
-default: 
+case 2:
 {
 uint32_t v___x_278_; 
 v___x_278_ = lean_uint32_once(&l_Lean_Cadical_Status_toInt32___closed__2, &l_Lean_Cadical_Status_toInt32___closed__2_once, _init_l_Lean_Cadical_Status_toInt32___closed__2);
 return v___x_278_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1216,12 +1219,13 @@ lean_object* v___x_288_;
 v___x_288_ = ((lean_object*)(l_Lean_Cadical_Status_toString___closed__1));
 return v___x_288_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_289_; 
 v___x_289_ = ((lean_object*)(l_Lean_Cadical_Status_toString___closed__2));
 return v___x_289_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1251,12 +1255,13 @@ uint8_t v___x_297_;
 v___x_297_ = 1;
 return v___x_297_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_298_; 
 v___x_298_ = 2;
 return v___x_298_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1810,12 +1815,13 @@ uint8_t v___x_517_;
 v___x_517_ = 1;
 return v___x_517_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_518_; 
 v___x_518_ = 2;
 return v___x_518_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -1878,12 +1884,13 @@ uint8_t v___x_544_;
 v___x_544_ = 1;
 return v___x_544_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_545_; 
 v___x_545_ = 2;
 return v___x_545_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -2071,12 +2078,13 @@ uint8_t v___x_608_;
 v___x_608_ = 1;
 return v___x_608_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_609_; 
 v___x_609_ = 2;
 return v___x_609_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

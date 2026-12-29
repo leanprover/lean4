@@ -655,13 +655,14 @@ v___x_273_ = l_Lean_Compiler_LCNF_hashCode(v_pu_248_, v_code_271_);
 v___x_274_ = lean_uint64_mix_hash(v___x_272_, v___x_273_);
 return v___x_274_;
 }
-default: 
+case 2:
 {
 lean_object* v_code_275_; uint64_t v___x_276_; 
 v_code_275_ = lean_ctor_get(v_alt_249_, 0);
 v___x_276_ = l_Lean_Compiler_LCNF_hashCode(v_pu_248_, v_code_275_);
 return v___x_276_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

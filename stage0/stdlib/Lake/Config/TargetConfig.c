@@ -521,11 +521,12 @@ v___x_161_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_161_, 0, v_v_156_);
 return v___x_161_;
 }
-default: 
+case 2:
 {
 v_t_153_ = v_r_158_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

@@ -2089,7 +2089,7 @@ lean_dec_ref_known(v_arg_671_, 1);
 v___x_682_ = l_Lean_Compiler_LCNF_Closure_collectFVar(v_fvarId_681_, v_a_672_, v_a_673_, v_a_674_, v_a_675_, v_a_676_, v_a_677_);
 return v___x_682_;
 }
-default: 
+case 2:
 {
 lean_object* v_expr_683_; lean_object* v___x_684_; 
 v_expr_683_ = lean_ctor_get(v_arg_671_, 0);
@@ -2098,6 +2098,7 @@ lean_dec_ref_known(v_arg_671_, 1);
 v___x_684_ = l_Lean_Compiler_LCNF_Closure_collectType(v_expr_683_, v_a_672_, v_a_673_, v_a_674_, v_a_675_, v_a_676_, v_a_677_);
 return v___x_684_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3823,11 +3824,12 @@ uint8_t v___x_1264_;
 v___x_1264_ = 1;
 return v___x_1264_;
 }
-default: 
+case 2:
 {
 v_t_1258_ = v_r_1261_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

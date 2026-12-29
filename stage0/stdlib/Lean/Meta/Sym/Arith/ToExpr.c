@@ -724,7 +724,7 @@ v___x_282_ = l_Lean_Meta_Sym_Arith_ofRingExpr(v_b_279_);
 v___x_283_ = l_Lean_mkAppB(v___x_280_, v___x_281_, v___x_282_);
 return v___x_283_;
 }
-default: 
+case 8:
 {
 lean_object* v_a_284_; lean_object* v_k_285_; lean_object* v___x_286_; lean_object* v___x_287_; lean_object* v___x_288_; lean_object* v___x_289_; 
 v_a_284_ = lean_ctor_get(v_e_245_, 0);
@@ -738,6 +738,7 @@ v___x_288_ = l_Lean_mkRawNatLit(v_k_285_);
 v___x_289_ = l_Lean_mkAppB(v___x_286_, v___x_287_, v___x_288_);
 return v___x_289_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

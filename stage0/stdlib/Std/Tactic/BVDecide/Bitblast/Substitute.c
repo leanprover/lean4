@@ -578,7 +578,7 @@ v___x_124_ = l_Std_Tactic_BVDecide_BVExpr_shiftRight___override(v_w_36_, v_n_118
 return v___x_124_;
 }
 }
-default: 
+case 9:
 {
 lean_object* v_n_133_; lean_object* v_lhs_134_; lean_object* v_rhs_135_; lean_object* v_lhs_137_; lean_object* v_rhs_138_; lean_object* v___x_140_; lean_object* v___x_141_; 
 v_n_133_ = lean_ctor_get(v_expr_37_, 1);
@@ -635,6 +635,7 @@ v___x_139_ = l_Std_Tactic_BVDecide_BVExpr_arithShiftRight___override(v_w_36_, v_
 return v___x_139_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1181,7 +1182,7 @@ v___x_320_ = l_Std_Tactic_BVDecide_BVLogicalExpr_gate___override(v_g_299_, v_x_3
 return v___x_320_;
 }
 }
-default: 
+case 3:
 {
 if (lean_ptr_tag(v_y_301_) == 1)
 {
@@ -1205,6 +1206,7 @@ v___x_322_ = l_Std_Tactic_BVDecide_BVLogicalExpr_gate___override(v_g_299_, v_x_3
 return v___x_322_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 v___jp_302_:
@@ -1436,7 +1438,7 @@ v___x_380_ = l___private_Std_Tactic_BVDecide_Bitblast_Substitute_0__Std_Tactic_B
 v___x_381_ = l___private_Std_Tactic_BVDecide_Bitblast_Substitute_0__Std_Tactic_BVDecide_Substitute_mkGate(v_a_376_, v___x_379_, v___x_380_);
 return v___x_381_;
 }
-default: 
+case 4:
 {
 lean_object* v_a_382_; lean_object* v_a_383_; lean_object* v_a_384_; lean_object* v___x_385_; 
 v_a_382_ = lean_ctor_get(v_expr_333_, 0);
@@ -1478,6 +1480,7 @@ v___x_391_ = l_Std_Tactic_BVDecide_BVLogicalExpr_ite___override(v___x_385_, v___
 return v___x_391_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

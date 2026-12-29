@@ -1481,16 +1481,16 @@ goto v___jp_292_;
 }
 else
 {
-lean_dec_ref_known(v_declName_326_, 2);
 lean_dec(v_pre_327_);
+lean_dec_ref_known(v_declName_326_, 2);
 lean_dec_ref_known(v_val_325_, 3);
 goto v___jp_292_;
 }
 }
 else
 {
-lean_dec(v_declName_326_);
 lean_dec_ref_known(v_val_325_, 3);
+lean_dec(v_declName_326_);
 goto v___jp_292_;
 }
 }
@@ -2050,8 +2050,8 @@ goto v___jp_416_;
 }
 else
 {
-lean_dec(v_pre_451_);
 lean_dec_ref_known(v_declName_450_, 2);
+lean_dec(v_pre_451_);
 lean_dec_ref_known(v_val_449_, 3);
 goto v___jp_416_;
 }
@@ -2801,8 +2801,8 @@ return v___x_686_;
 else
 {
 lean_object* v___x_687_; 
-lean_dec_ref_known(v_val_624_, 3);
 lean_dec(v_declName_625_);
+lean_dec_ref_known(v_val_624_, 3);
 v___x_687_ = l_Lean_Compiler_LCNF_Simp_applyImplementedBy_x3f___redArg(v_e_591_, v_a_592_, v_a_597_);
 return v___x_687_;
 }

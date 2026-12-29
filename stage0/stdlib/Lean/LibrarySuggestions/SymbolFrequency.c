@@ -4332,7 +4332,7 @@ v_reusejp_1436_:
 return v___x_1437_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_1439_; lean_object* v___x_1440_; 
 lean_del_object(v___x_1428_);
@@ -4341,6 +4341,7 @@ v_impl_1439_ = l_Std_DTreeMap_Internal_Impl_Const_alter___at___00Lean_LibrarySug
 v___x_1440_ = l_Std_DTreeMap_Internal_Impl_balance___redArg(v_k_1423_, v_v_1424_, v_l_1425_, v_impl_1439_);
 return v___x_1440_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -4639,11 +4640,12 @@ case 1:
 lean_inc(v_v_1543_);
 return v_v_1543_;
 }
-default: 
+case 2:
 {
 v_t_1539_ = v_r_1545_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

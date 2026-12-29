@@ -2009,12 +2009,13 @@ v_x_685_ = v_node_696_;
 v_x_686_ = v___x_698_;
 goto _start;
 }
-default: 
+case 2:
 {
 uint8_t v___x_700_; 
 v___x_700_ = 0;
 return v___x_700_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

@@ -905,7 +905,7 @@ lean_dec_ref_known(v_t_5_, 1);
 v___x_11_ = lean_apply_1(v_k_6_, v_x_10_);
 return v___x_11_;
 }
-default: 
+case 2:
 {
 lean_object* v_lit_12_; lean_object* v_value_13_; lean_object* v___x_14_; 
 v_lit_12_ = lean_ctor_get(v_t_5_, 0);
@@ -916,6 +916,7 @@ lean_dec_ref_known(v_t_5_, 2);
 v___x_14_ = lean_apply_2(v_k_6_, v_lit_12_, v_value_13_);
 return v___x_14_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1146,7 +1147,7 @@ lean_dec_ref_known(v_t_117_, 5);
 v___x_127_ = lean_apply_5(v_k_118_, v_stx_122_, v_parens_123_, v_name_124_, v_assign_125_, v_val_126_);
 return v___x_127_;
 }
-default: 
+case 2:
 {
 lean_object* v_stx_128_; lean_object* v_sign_129_; lean_object* v_name_130_; uint8_t v_isOn_131_; lean_object* v___x_132_; lean_object* v___x_133_; 
 v_stx_128_ = lean_ctor_get(v_t_117_, 0);
@@ -1161,6 +1162,7 @@ v___x_132_ = lean_box(v_isOn_131_);
 v___x_133_ = lean_apply_4(v_k_118_, v_stx_128_, v_sign_129_, v_name_130_, v___x_132_);
 return v___x_133_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -5769,24 +5771,24 @@ lean_object* v___x_2005_; lean_object* v___x_2006_;
 v___x_2005_ = lean_alloc_ctor(0, 6, 0);
 lean_ctor_set(v___x_2005_, 0, v_stx_1994_);
 lean_ctor_set(v___x_2005_, 1, v_openFence_1999_);
-lean_ctor_set(v___x_2005_, 2, v___y_2002_);
+lean_ctor_set(v___x_2005_, 2, v___y_2003_);
 lean_ctor_set(v___x_2005_, 3, v___y_2004_);
 lean_ctor_set(v___x_2005_, 4, v___y_2001_);
-lean_ctor_set(v___x_2005_, 5, v___y_2003_);
+lean_ctor_set(v___x_2005_, 5, v___y_2002_);
 v___x_2006_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_2006_, 0, v___x_2005_);
 return v___x_2006_;
 }
 v___jp_2007_:
 {
-if (!lean_is_scalar(v___y_2008_))
+if (!lean_is_scalar(v___y_2009_))
 {
 lean_object* v_val_2013_; 
-v_val_2013_ = lean_ctor_get(v___y_2008_, 0);
+v_val_2013_ = lean_ctor_get(v___y_2009_, 0);
 lean_inc(v_val_2013_);
-lean_dec_ref_known(v___y_2008_, 1);
+lean_dec_ref_known(v___y_2009_, 1);
 v___y_2001_ = v___y_2011_;
-v___y_2002_ = v___y_2009_;
+v___y_2002_ = v___y_2008_;
 v___y_2003_ = v___y_2010_;
 v___y_2004_ = v_val_2013_;
 goto v___jp_2000_;
@@ -5796,7 +5798,7 @@ else
 lean_object* v___x_2012_; 
 v___x_2012_ = ((lean_object*)(l___private_Lean_DocString_View_0__Lean_Doc_codeLinesFrom___closed__0));
 v___y_2001_ = v___y_2011_;
-v___y_2002_ = v___y_2009_;
+v___y_2002_ = v___y_2008_;
 v___y_2003_ = v___y_2010_;
 v___y_2004_ = v___x_2012_;
 goto v___jp_2000_;
@@ -5849,9 +5851,9 @@ v___x_2028_ = l_Lean_Syntax_getPos_x3f(v_s_2018_, v___x_2027_);
 if (!lean_is_scalar(v___x_2028_))
 {
 lean_dec_ref_known(v___x_2028_, 1);
-v___y_2008_ = v_args_2016_;
-v___y_2009_ = v_name_2015_;
-v___y_2010_ = v_closeFence_2023_;
+v___y_2008_ = v_closeFence_2023_;
+v___y_2009_ = v_args_2016_;
+v___y_2010_ = v_name_2015_;
 v___y_2011_ = v_s_2018_;
 goto v___jp_2007_;
 }
@@ -5860,9 +5862,9 @@ else
 lean_object* v___x_2029_; lean_object* v___x_2030_; 
 v___x_2029_ = l___private_Lean_DocString_View_0__Lean_Doc_emptyContentInfo(v_closeFence_2023_);
 v___x_2030_ = l_Lean_Syntax_setInfo(v___x_2029_, v_s_2018_);
-v___y_2008_ = v_args_2016_;
-v___y_2009_ = v_name_2015_;
-v___y_2010_ = v_closeFence_2023_;
+v___y_2008_ = v_closeFence_2023_;
+v___y_2009_ = v_args_2016_;
+v___y_2010_ = v_name_2015_;
 v___y_2011_ = v___x_2030_;
 goto v___jp_2007_;
 }

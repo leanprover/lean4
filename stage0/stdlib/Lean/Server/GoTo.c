@@ -664,12 +664,13 @@ lean_object* v___x_87_;
 v___x_87_ = ((lean_object*)(l_Lean_Server_instToJsonGoToKind_toJson___closed__3));
 return v___x_87_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_88_; 
 v___x_88_ = ((lean_object*)(l_Lean_Server_instToJsonGoToKind_toJson___closed__5));
 return v___x_88_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

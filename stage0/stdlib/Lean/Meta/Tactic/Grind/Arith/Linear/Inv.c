@@ -8541,11 +8541,12 @@ v___x_3016_ = l_Lean_PersistentHashMap_foldlMAux___at___00Lean_PersistentHashMap
 v___y_3007_ = v___x_3016_;
 goto v___jp_3006_;
 }
-default: 
+case 2:
 {
 v_a_3002_ = v_b_2988_;
 goto v___jp_3001_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

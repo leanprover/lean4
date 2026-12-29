@@ -1126,7 +1126,7 @@ v___y_132_ = v___x_160_;
 goto v___jp_131_;
 }
 }
-default: 
+case 4:
 {
 lean_object* v___x_161_; uint8_t v___x_162_; 
 v___x_161_ = lean_unsigned_to_nat(1024u);
@@ -1146,6 +1146,7 @@ v___y_139_ = v___x_164_;
 goto v___jp_138_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_110_:
 {
@@ -1288,12 +1289,13 @@ lean_object* v___x_195_;
 v___x_195_ = ((lean_object*)(l_Lean_ReducibilityStatus_toAttrString___closed__3));
 return v___x_195_;
 }
-default: 
+case 4:
 {
 lean_object* v___x_196_; 
 v___x_196_ = ((lean_object*)(l_Lean_ReducibilityStatus_toAttrString___closed__4));
 return v___x_196_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2750,7 +2752,7 @@ goto v___jp_689_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_720_; 
 v___x_720_ = lean_alloc_ctor(0, 2, 0);
@@ -2759,6 +2761,7 @@ lean_ctor_set(v___x_720_, 1, v_x_675_);
 v___y_690_ = v___x_720_;
 goto v___jp_689_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_689_:
 {
@@ -3410,12 +3413,13 @@ v_x_963_ = v_node_977_;
 v_x_964_ = v___x_979_;
 goto _start;
 }
-default: 
+case 2:
 {
 lean_object* v___x_981_; 
 v___x_981_ = lean_box(0);
 return v___x_981_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -5506,7 +5510,7 @@ return v___x_1711_;
 }
 }
 }
-default: 
+case 4:
 {
 if (v___y_1657_ == 1)
 {
@@ -5546,6 +5550,7 @@ v___x_1725_ = l_Lean_throwError___at___00__private_Lean_ReducibilityAttrs_0__Lea
 return v___x_1725_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 v___jp_1726_:
@@ -5755,7 +5760,7 @@ return v___x_1786_;
 }
 }
 }
-default: 
+case 4:
 {
 if (v___x_1731_ == 1)
 {
@@ -5795,9 +5800,10 @@ v___x_1800_ = l_Lean_throwError___at___00__private_Lean_ReducibilityAttrs_0__Lea
 return v___x_1800_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1801_; lean_object* v___x_1802_; lean_object* v___x_1803_; lean_object* v___x_1804_; lean_object* v___x_1805_; lean_object* v___x_1806_; lean_object* v___x_1807_; 
 v___x_1801_ = lean_obj_once(&l___private_Lean_ReducibilityAttrs_0__Lean_validate___lam__0___closed__45, &l___private_Lean_ReducibilityAttrs_0__Lean_validate___lam__0___closed__45_once, _init_l___private_Lean_ReducibilityAttrs_0__Lean_validate___lam__0___closed__45);
@@ -5815,6 +5821,7 @@ lean_ctor_set(v___x_1806_, 1, v_suffix_1636_);
 v___x_1807_ = l_Lean_throwError___at___00__private_Lean_ReducibilityAttrs_0__Lean_validate_spec__1___redArg(v___x_1806_, v___y_1727_, v___y_1728_);
 return v___x_1807_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -235,7 +235,7 @@ lean_dec_ref_known(v_s_58_, 1);
 v___x_65_ = lean_apply_4(v_recur_54_, v_it_64_, v_acc_56_, lean_box(0), lean_box(0));
 return v___x_65_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_66_; 
 lean_dec(v_toBind_57_);
@@ -244,6 +244,7 @@ lean_dec(v_recur_54_);
 v___x_66_ = lean_apply_2(v_toPure_53_, lean_box(0), v_acc_56_);
 return v___x_66_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

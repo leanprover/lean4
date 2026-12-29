@@ -2598,7 +2598,7 @@ else
 return v_r_6_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_impl_496_; lean_object* v___x_497_; 
 v_impl_496_ = l_Std_DTreeMap_Internal_Impl_erase___at___00__private_Lean_Replay_0__Lean_Kernel_Environment_Replay_isTodo_spec__0___redArg(v_k_1_, v_r_6_);
@@ -3383,6 +3383,7 @@ return v___x_658_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -6047,7 +6048,7 @@ goto v___jp_1332_;
 }
 }
 }
-default: 
+case 7:
 {
 lean_object* v_val_1500_; lean_object* v___x_1501_; lean_object* v_toConstantVal_1502_; lean_object* v_env_1503_; lean_object* v_remaining_1504_; lean_object* v_pending_1505_; lean_object* v_postponedConstructors_1506_; lean_object* v_postponedRecursors_1507_; lean_object* v___x_1509_; uint8_t v_isShared_1510_; uint8_t v_isSharedCheck_1519_; 
 lean_del_object(v___x_1297_);
@@ -6119,6 +6120,7 @@ goto v___jp_1332_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 v___jp_1317_:

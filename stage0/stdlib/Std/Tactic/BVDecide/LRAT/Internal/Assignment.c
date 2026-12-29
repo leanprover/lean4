@@ -333,12 +333,13 @@ lean_object* v___x_76_;
 v___x_76_ = ((lean_object*)(l_Std_Tactic_BVDecide_LRAT_Internal_AssignValue_toOption___closed__0));
 return v___x_76_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_77_; 
 v___x_77_ = ((lean_object*)(l_Std_Tactic_BVDecide_LRAT_Internal_AssignValue_toOption___closed__1));
 return v___x_77_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -442,12 +443,13 @@ lean_object* v___x_112_;
 v___x_112_ = ((lean_object*)(l_Std_Tactic_BVDecide_LRAT_Internal_AssignValue_toOption___closed__0));
 return v___x_112_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_113_; 
 v___x_113_ = ((lean_object*)(l_Std_Tactic_BVDecide_LRAT_Internal_AssignValue_toOption___closed__1));
 return v___x_113_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -609,13 +611,14 @@ v___x_179_ = 1;
 v_val_173_ = v___x_179_;
 goto v___jp_172_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_180_; 
 v___x_180_ = 0;
 v_val_173_ = v___x_180_;
 goto v___jp_172_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_172_:
 {
@@ -1216,13 +1219,14 @@ case 1:
 v_val_398_ = v___x_373_;
 goto v___jp_397_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_405_; 
 v___x_405_ = 0;
 v_val_398_ = v___x_405_;
 goto v___jp_397_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_380_:
 {
@@ -1680,11 +1684,12 @@ case 1:
 v_val_522_ = v___x_491_;
 goto v___jp_521_;
 }
-default: 
+case 2:
 {
 v_val_522_ = v___y_524_;
 goto v___jp_521_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

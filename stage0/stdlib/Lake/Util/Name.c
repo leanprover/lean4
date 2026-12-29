@@ -250,7 +250,7 @@ v___x_42_ = l_Lean_Name_str___override(v___x_41_, v_str_40_);
 return v___x_42_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_pre_43_; 
 v_pre_43_ = lean_ctor_get(v_x_38_, 0);
@@ -271,6 +271,7 @@ v___x_46_ = l_Lean_Name_num___override(v___x_45_, v_i_44_);
 return v___x_46_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

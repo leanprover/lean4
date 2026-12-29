@@ -482,11 +482,12 @@ return v___x_72_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_inc(v_b_5_);
 return v_b_5_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

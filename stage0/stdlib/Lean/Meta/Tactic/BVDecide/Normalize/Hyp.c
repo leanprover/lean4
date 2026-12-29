@@ -375,12 +375,13 @@ uint64_t v___x_106_;
 v___x_106_ = 5ULL;
 return v___x_106_;
 }
-default: 
+case 6:
 {
 uint64_t v___x_107_; 
 v___x_107_ = 6ULL;
 return v___x_107_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -498,7 +499,7 @@ v___x_134_ = 0;
 return v___x_134_;
 }
 }
-default: 
+case 6:
 {
 if (lean_obj_tag(v_x_114_) == 6)
 {
@@ -513,6 +514,7 @@ v___x_136_ = 0;
 return v___x_136_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -688,12 +690,13 @@ lean_object* v___x_189_;
 v___x_189_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_Normalize_instToMessageDataHypSource_go___closed__11, &l_Lean_Meta_Tactic_BVDecide_Normalize_instToMessageDataHypSource_go___closed__11_once, _init_l_Lean_Meta_Tactic_BVDecide_Normalize_instToMessageDataHypSource_go___closed__11);
 return v___x_189_;
 }
-default: 
+case 6:
 {
 lean_object* v___x_190_; 
 v___x_190_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_Normalize_instToMessageDataHypSource_go___closed__13, &l_Lean_Meta_Tactic_BVDecide_Normalize_instToMessageDataHypSource_go___closed__13_once, _init_l_Lean_Meta_Tactic_BVDecide_Normalize_instToMessageDataHypSource_go___closed__13);
 return v___x_190_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -339,6 +339,10 @@ extern "C" LEAN_EXPORT void * lean_alloc_memory(size_t sz) {
 // PROTOTYPE (request heaps): the request this thread currently works for, see below
 struct lean_request;
 LEAN_THREAD_PTR(lean_request, g_request);
+/* Whether this process ever started a request. The hooks on hot paths test this flag first, so
+   that a process without requests pays one load and one branch for them and no access to
+   thread-local state. */
+extern "C" { LEAN_EXPORT bool lean_g_request_heaps = false; }
 static lean_request * request_enter(lean_request * r);
 static bool request_owns(lean_request * r, void * p);
 extern "C" size_t lean_request_suspend();
@@ -353,7 +357,7 @@ struct request_suspension {
 extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #ifdef LEAN_MIMALLOC
     // PROTOTYPE (request heaps): big objects go to the heap of the request as well
-    void * r = g_request ? mi_theap_malloc(lean_g_tls.mi_theap_default, sz) : mi_malloc(sz);
+    void * r = LEAN_UNLIKELY(lean_g_request_heaps) && g_request ? mi_theap_malloc(lean_g_tls.mi_theap_default, sz) : mi_malloc(sz);
     if (r == nullptr) lean_internal_panic_out_of_memory();
     lean_object * o = (lean_object*)r;
     // not a small object
@@ -592,7 +596,7 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         uint64_t heartbeats = shared ? get_num_heartbeats() : 0;
         // PROTOTYPE (request heaps): the value of a thunk that does not belong to the request of
         // this thread, such as one of the main heap, outlives the request
-        lean_request * req = g_request;
+        lean_request * req = LEAN_UNLIKELY(lean_g_request_heaps) ? g_request : nullptr;
         bool foreign = req && !request_owns(req, t);
         object * r;
         {
@@ -1297,6 +1301,7 @@ extern "C" LEAN_EXPORT void lean_request_cancel_on_end(void * p) {
 /* requestBegin : BaseIO Unit -- the calling thread starts a request */
 extern "C" LEAN_EXPORT obj_res lean_request_begin() {
     lean_request * r = new lean_request();
+    lean_g_request_heaps = true;
     static bool debug = getenv("LEAN_REQUEST_HEAP_DEBUG") != nullptr;
     if (debug) {
         static bool installed = []() {
@@ -1410,7 +1415,7 @@ static lean_task_imp * alloc_task_imp(obj_arg c, unsigned prio, bool keep_alive)
     imp->m_keep_alive  = keep_alive;
     imp->m_deleted     = false;
     // a task created while the request is suspended still belongs to it
-    imp->m_request     = g_request ? g_request : g_suspended_request;
+    imp->m_request     = !LEAN_UNLIKELY(lean_g_request_heaps) ? nullptr : g_request ? g_request : g_suspended_request;
     return imp;
 }
 

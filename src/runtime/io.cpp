@@ -1517,12 +1517,13 @@ static object * request_write_barrier(b_obj_arg ref, obj_arg a);
 
 
 extern "C" bool lean_request_is_suspended();
+extern "C" bool lean_g_request_heaps;
 extern "C" object * lean_request_copy_out(obj_arg a);
 
 extern "C" LEAN_EXPORT obj_res lean_st_mk_ref(obj_arg a) {
     // PROTOTYPE (request heaps): a reference created while the request is suspended is an object
     // of the main heap
-    if (lean_request_is_suspended()) a = lean_request_copy_out(a);
+    if (LEAN_UNLIKELY(lean_g_request_heaps) && lean_request_is_suspended()) a = lean_request_copy_out(a);
     lean_ref_object * o = (lean_ref_object*)lean_alloc_small_object(sizeof(lean_ref_object));
     lean_set_st_header((lean_object*)o, LeanRef, 0);
     o->m_value = a;
@@ -1921,6 +1922,7 @@ extern "C" LEAN_EXPORT object * lean_request_copy_out(obj_arg a) {
 static object * request_write_barrier(b_obj_arg ref, obj_arg a) {
     // also while the request is suspended, as for initializers: they store objects of the request,
     // such as names of its environment, in global tables
+    if (LEAN_LIKELY(!lean_g_request_heaps)) return a;
     if (lean_is_scalar(a) || !lean_request_current() || lean_request_owns(ref) ||
         (!lean_is_st(a) && !lean_request_owns(a)))
         return a;

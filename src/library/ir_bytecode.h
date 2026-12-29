@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 A bytecode interpreter for λRC IR.
 
-A function becomes bytecode at its first call: `Lean.IR.BytecodeLower.lower` translates its IR body, and
-the loop `Lean.IR.BytecodeLoop.Raw.run` runs the bytecode. `Lean.IR.BytecodeConst` evaluates most constants
-without bytecode. This file holds the table of bytecode functions and their linking, the value stacks,
-the closures of bytecode functions, and the call sites that C++ evaluates.
+A function becomes bytecode at its first call: `Lean.Compiler.Bytecode.Lower.lower` translates its IR body,
+and the loop `Lean.Compiler.Bytecode.Loop.Raw.run` runs the bytecode. `Lean.Compiler.Bytecode.Const` evaluates
+most constants without bytecode. This file holds the table of bytecode functions and their linking, the value
+stacks, the closures of bytecode functions, and the call sites that C++ evaluates.
 
 Bytecode functions take a pointer `fp` to their frame on a separate value stack. A bytecode function
 calls another one directly: the caller writes the arguments right after its own frame, where the frame
@@ -56,9 +56,9 @@ struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; lean_ob
 static constexpr size_t BC_MAX_FNS = 1u << 20;
 extern "C" { bc_rt * bc_rt_table; }
 
-/* checks that `Lean.IR.BytecodeLoop` has the same constants */
+/* checks that `Lean.Compiler.Bytecode.Loop` has the same constants */
 extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link, u64 rt_decl, u64 closure_fixed);
-/* see `Lean.IR.BytecodeLoop.Raw.enterFromC` */
+/* see `Lean.Compiler.Bytecode.Loop.Raw.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
 /* ---------------------------------------------------------------------------------------------
@@ -164,11 +164,11 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     memmove(frame, args, n * sizeof(u64)); // `lean_bc_eval_const` passes `args = frame`
     return lean_bc_enter(frame, f);
 }
-/* see `Lean.IR.BytecodeLower` */
+/* see `Lean.Compiler.Bytecode.Lower` */
 extern "C" uint32_t lean_bc_lower(obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
-/* see `Lean.IR.BytecodeConst` */
+/* see `Lean.Compiler.Bytecode.Const` */
 extern "C" uint8_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(u64 fp, u64 top, b_obj_arg b);
 
@@ -238,7 +238,7 @@ struct bc_fn {
 /* what the interpreter knows about a declaration */
 struct bc_decl {
     decl m_decl;
-    object_ref m_symbol; // `Option Lean.IR.BytecodeLower.Symbol`
+    object_ref m_symbol; // `Option Lean.Compiler.Bytecode.Lower.Symbol`
     void * m_boxed_addr = nullptr; // the address in `m_symbol`
     bool m_temporary = false; // whether an environment without permanent imports added it
     bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`, which selects the callees
@@ -266,7 +266,7 @@ struct bc_state {
         static_assert(sizeof(void *) == 8, "the interpreter needs a 64-bit platform");
         if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, sizeof(bc_rt), offsetof(bc_rt, consts), offsetof(bc_rt, link),
                 offsetof(bc_rt, decl), BC_CLOSURE_FIXED))
-            lean_internal_panic("the constants of `Lean.IR.BytecodeLoop` differ from `ir_bytecode.h`");
+            lean_internal_panic("the constants of `Lean.Compiler.Bytecode.Loop` differ from `ir_bytecode.h`");
         bc_rt_table = static_cast<bc_rt *>(calloc(BC_MAX_FNS, sizeof(bc_rt)));
         if (!bc_rt_table) lean_internal_panic_out_of_memory();
     }
@@ -390,7 +390,7 @@ static void * bc_native_addr(interpreter::symbol_cache_entry const & sym, name c
     return lookup_symbol_in_cur_exe(sym_name.c_str());
 }
 
-/* The functions that `Lean.IR.BytecodeLower` calls. They run in `bc_state::link`. */
+/* The functions that `Lean.Compiler.Bytecode.Lower` calls. They run in `bc_state::link`. */
 extern "C" object * lean_bc_word(uint32_t w) { g_bc->m_words.push_back(w); return box(0); }
 extern "C" object * lean_bc_const(uint64_t v) {
     lean_bc_word(g_bc->m_consts.size());
@@ -402,7 +402,7 @@ extern "C" uint32_t lean_bc_word_at(uint32_t i) { return g_bc->m_words[i]; }
 extern "C" object * lean_bc_patch(uint32_t i, uint32_t w) { g_bc->m_words[i] = w; return box(0); }
 extern "C" object * lean_bc_shrink(uint32_t n) { g_bc->m_words.resize(n); return box(0); }
 extern "C" uint8_t lean_bc_has_memory_limit() { return has_max_memory(); }
-/* see `Lean.IR.BytecodeLower.getSymbol` */
+/* see `Lean.Compiler.Bytecode.Lower.getSymbol` */
 extern "C" object * lean_bc_symbol(b_obj_arg fn_, b_obj_arg mod) {
     try {
         name const & fn = TO_REF(name, fn_);

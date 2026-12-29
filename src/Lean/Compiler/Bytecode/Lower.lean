@@ -7,19 +7,19 @@ module
 
 prelude
 import Lean.Compiler.IR.Basic
-import Lean.Compiler.IR.BytecodeLoop
+import Lean.Compiler.Bytecode.Loop
 import Init.Data.Range.Polymorphic.Iterators
 import Init.Data.Range.Polymorphic.Nat
 import Init.While
 
 /-!
-The lowering of IR declarations to the bytecode that `Lean.IR.BytecodeLoop.Raw.run` executes.
+The lowering of IR declarations to the bytecode that `Lean.Compiler.Bytecode.Loop.Raw.run` executes.
 
 An instruction is a sequence of 32-bit words: the op word, then the word of each operand `i` of
-`BytecodeLoop.step`. The low 16 bits of the op word hold the constructor index of
-the `Op`, the high 16 bits are zero. The variable `x_i` lives in the frame slot at byte offset
-`8 * (i - 1)`, temporaries follow the variables, and the last `record` bytes of the frame hold the
-return record of a call. The constant 0 of a function is the size of its frame. As an example,
+`Loop.step`. The low 16 bits of the op word hold the constructor index of the `Op`, the high 16 bits
+are zero. The variable `x_i` lives in the frame slot at byte offset `8 * (i - 1)`, temporaries follow
+the variables, and the last `record` bytes of the frame hold the return record of a call. The constant 0 of a
+function is the size of its frame. As an example,
 `let x_3 : obj := proj[1] x_2; ret x_3` becomes
 
   load64 16 8 16; ret 16
@@ -27,9 +27,11 @@ return record of a call. The constant 0 of a function is the size of its frame. 
 because the field `1` of an object is at byte offset `8 + 8 * 1`.
 -/
 
-namespace Lean.IR.BytecodeLower
+namespace Lean.Compiler.Bytecode.Lower
 
-open BytecodeLoop (Op Prim record maxFrame maxVars)
+open IR
+
+open Bytecode.Loop (Op Prim record maxFrame maxVars)
 
 set_option autoImplicit false
 
@@ -418,8 +420,8 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       emitN .pcall1 args.size; word dst; xs.forM (word ·); word f
     else emit4 .pcall_n dst (← moveToTemps args) args.size.toUInt32 f
 
-/-- see `BytecodeLoop.closureFixed` -/
-abbrev closureFixed : UInt32 := BytecodeLoop.closureFixed.toUInt32
+/-- see `Loop.closureFixed` -/
+abbrev closureFixed : UInt32 := Loop.closureFixed.toUInt32
 
 def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) : LowerM Unit := do
   let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args (pap := true)
@@ -457,7 +459,7 @@ declaration that contains `v`.
   | .float bits => (bits, false)
   | .float32 bits => (bits.toUInt64, false)
 
-def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
+def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := do
   freeTemps
   match e with
   | .ctor c args =>
@@ -599,4 +601,4 @@ def lower (d : Decl) : BaseIO UInt32 := do
   let frame := (numVars.toUInt64 + s.maxTemps.toUInt64) * 8 + record
   return if s.failed || frame > maxFrame then 0 else frame.toUInt32
 
-end Lean.IR.BytecodeLower
+end Lean.Compiler.Bytecode.Lower

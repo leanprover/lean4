@@ -7,7 +7,7 @@ leanc --version 2>&1 | grep -q clang || exit 0
 ! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
 
 flags="$(awk '/^\[\[/ {lib = 0} /^name = "Lean"$/ {lib = 1} lib && /^moreLeancArgs = / {gsub(/^[^[]*\[|\].*$|[",]/, ""); print}' "$BUILD_DIR/lakefile.toml")"
-lean -R "$SRC_DIR" -c "$TMP_DIR"/loop.c "$SRC_DIR/Lean/Compiler/IR/BytecodeLoop.lean" || fail "Failed to compile the loop to C"
+lean -R "$SRC_DIR" -c "$TMP_DIR"/loop.c "$SRC_DIR/Lean/Compiler/Bytecode/Loop.lean" || fail "Failed to compile the loop to C"
 if grep -q -e -flto=thin "$BUILD_DIR/lakefile.toml"; then
   link_flags="$(grep -o -e '-Wl,-mllvm,[^ ]*' "$BUILD_DIR/stdlib.make" | sort -u || true)"
   (cd "$TMP_DIR"

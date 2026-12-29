@@ -7,8 +7,8 @@ module
 
 prelude
 import Lean.Compiler.IR.Basic
-import all Lean.Compiler.IR.BytecodeLoop
-import all Lean.Compiler.IR.BytecodeLower
+import all Lean.Compiler.Bytecode.Loop
+import all Lean.Compiler.Bytecode.Lower
 
 /-!
 The evaluation of constants. The body of a constant is almost always a sequence of allocations, calls
@@ -21,11 +21,13 @@ The variable `x_i` lives in the slot `i - 1` of a frame on the value stack, as i
 with an instruction outside `canEvalBody` goes through bytecode.
 -/
 
-namespace Lean.IR.BytecodeConst
+namespace Lean.Compiler.Bytecode.Const
 
-open BytecodeLoop.Raw
-open BytecodeLoop (maxVars)
-open BytecodeLower (slot fieldOffset scalarSize litWord)
+open IR
+
+open Bytecode.Loop.Raw
+open Bytecode.Loop (maxVars)
+open Lower (slot fieldOffset scalarSize litWord)
 
 set_option autoImplicit false
 
@@ -66,7 +68,7 @@ def storeArgs (fp a : UInt64) (args : @& Array Arg) (i : Nat := 0) : UInt64 :=
   if h : i < args.size then storeArgs (st64 fp a (arg fp args[i])) (a + 8) args (i + 1) else fp
 
 /-- the value of `e : ty`; the words from `top` on are free -/
-def evalExpr (fp top : UInt64) (ty : @& IRType) (e : @& Expr) : UInt64 :=
+def evalExpr (fp top : UInt64) (ty : @& IRType) (e : @& IR.Expr) : UInt64 :=
   match e with
   | .lit v =>
     let (v, isObj) := litWord ty v
@@ -109,4 +111,4 @@ partial def evalBody (fp top : UInt64) (b : @& FnBody) : UInt64 :=
   | .ret a => arg fp a
   | _ => unreachable fp
 
-end Lean.IR.BytecodeConst
+end Lean.Compiler.Bytecode.Const

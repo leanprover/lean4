@@ -464,7 +464,7 @@ if(LEAN_LTO)
   set(LEAN_LTO_CC_FLAGS "-flto=thin -ffat-lto-objects")
 endif()
 
-# Tail-duplicate the dispatch of the interpreter loop in `Lean.Compiler.IR.BytecodeLoop`.
+# Tail-duplicate the dispatch of the interpreter loop in `Lean.Compiler.Bytecode.Loop`.
 set(BYTECODE_LOOP_FLAGS "-mllvm -tail-dup-pred-size=1000 -mllvm -tail-dup-succ-size=1000")
 include(CheckCSourceCompiles)
 set(CMAKE_REQUIRED_FLAGS "${BYTECODE_LOOP_FLAGS}")

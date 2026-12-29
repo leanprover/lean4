@@ -667,22 +667,8 @@ extern "C" LEAN_EXPORT uint8_t lean_is_shared_process() {
     return g_shared_process.load(std::memory_order_relaxed);
 }
 
-/* Whether a shared process frees the data of an elaboration when it ends. With
-   `LEAN_BUILD_WORKER_LEAK`, it keeps the data forever, as a `lean` process that elaborates one
-   file does: header environments are leaked, the state of asynchronous tasks is marked
-   persistent, and the snapshot tree is forgotten. */
-static std::atomic<bool> g_shared_process_freeing(false);
-
-extern "C" LEAN_EXPORT uint8_t lean_is_shared_process_freeing() {
-    return g_shared_process_freeing.load(std::memory_order_relaxed);
-}
-
 extern "C" LEAN_EXPORT obj_res lean_enable_shared_process() {
     g_shared_process.store(true);
-    char const * leak = getenv("LEAN_BUILD_WORKER_LEAK");
-    // with request heaps, an elaboration keeps its data until its heap is destroyed
-    char const * heaps = getenv("LEAN_BUILD_WORKER_HEAPS");
-    g_shared_process_freeing.store(!(leak && *leak) && !(heaps && *heaps));
     return box(0);
 }
 

@@ -180,7 +180,7 @@ inductive ShellComponent
 | frontend
 | watchdog
 | worker
-/-- PROTOTYPE (shared build process): serve module build requests from standard input. -/
+/-- PROTOTYPE (shared build process): serve the module build requests of a build session. -/
 | buildWorker
 
 builtin_initialize maxMemory : Lean.Option Nat ←
@@ -241,7 +241,7 @@ structure ShellOptions where
   incrSaveFileName? : Option System.FilePath := none
   incrLoadFileName? : Option System.FilePath := none
   incrHeaderSaveFileName? : Option System.FilePath := none
-  /-- PROTOTYPE (shared build process): the socket a build worker serves, if not standard input. -/
+  /-- PROTOTYPE (shared build process): the request pipe a build worker serves. -/
   buildWorkerSocket? : Option String := none
 
 @[export lean_shell_options_mk]
@@ -592,18 +592,12 @@ where
         IO.FS.removeFile tempName
       throw e
 
-/-! ## PROTOTYPE: shared build process
+/-! ## PROTOTYPE: build workers
 
-`lean --build-worker` reads one JSON request per line from standard input,
-`{"id": <nat>, "args": [<lean command-line arguments>]}`, elaborates the requests concurrently in
-this process, and writes one JSON response per line to standard output,
-`{"id": <nat>, "exitCode": <nat>, "stdout": <string>, "stderr": <string>}`.
-All requests share the memory-mapped `.olean` files and the process-wide initialization.
+`lean --build-worker=<pipe>` serves the `lean` processes of a build session, one request at a
+time; see `run_in_build_session` in `shell.cpp`. All requests share the memory-mapped `.olean`
+files and the process-wide initialization, and each one allocates in a heap of its own.
 -/
-
-/-- Returns `(hits, misses)` of the shared region cache. -/
-@[extern "lean_shared_region_cache_stats"]
-opaque sharedRegionCacheStats : BaseIO (Nat × Nat)
 
 /-- Long options a build request may use, with their short option and whether they take a value. -/
 def buildWorkerLongOpts : List (String × Char × Bool) := [
@@ -662,18 +656,6 @@ where
       fun _ => pure ()
     throw 1
 
-structure BuildWorkerRequest where
-  id : Nat
-  args : Array String
-  deriving FromJson
-
-structure BuildWorkerResponse where
-  id : Nat
-  exitCode : Nat
-  stdout : String
-  stderr : String
-  deriving ToJson
-
 def runBuildWorkerRequest (args : Array String) : IO UInt32 := do
   match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
   | .error rc => return rc
@@ -720,70 +702,26 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
     IO.eprintln s!"build worker: {e}"
     buildWorkerSend fd 1 0 .empty .empty
 
-partial def buildSessionWorkerMain (sock : String) : IO UInt32 := do
+partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
+  let some sock := opts.buildWorkerSocket?
+    | IO.eprintln "build worker: `--build-worker` needs the path of the request pipe"
+      return 1
   unsafe enableSharedProcess
   let cwd := (← IO.currentDir).toString
-  -- PROTOTYPE (request heaps): each request allocates in a heap of its own
-  let heaps := (← IO.getEnv "LEAN_BUILD_WORKER_HEAPS").isSome
   let listenFd ← buildWorkerListen sock
   repeat
     let fd ← buildWorkerAccept listenFd
-    -- Each request gets its own thread: it mostly waits for elaboration tasks, and its
-    -- standard streams are thread-local.
-    discard <| IO.asTask (prio := .dedicated) do
-      if heaps then
-        requestBegin
-        -- no object of the request may be in use after `requestEnd`
-        match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with
-        | .ok _ => pure ()
-        | .error _ => pure ()
-        requestEnd
-      else
-        serveBuildWorkerRequest fd cwd
+    -- The request gets its own thread: its standard streams are thread-local. The next request
+    -- starts after this one has ended; the build tool sends one at a time.
+    let task ← IO.asTask (prio := .dedicated) do
+      requestBegin
+      -- no object of the request may be in use after `requestEnd`
+      match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with
+      | .ok _ => pure ()
+      | .error _ => pure ()
+      requestEnd
+    discard <| IO.wait task
   return 0
-
-partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
-  if let some sock := opts.buildWorkerSocket? then
-    return ← buildSessionWorkerMain sock
-  unsafe enableSharedProcess
-  let stdin ← IO.getStdin
-  let stdout ← IO.getStdout
-  let stderr ← IO.getStderr
-  let tasksRef ← IO.mkRef (#[] : Array (Task (Except IO.Error Unit)))
-  let rec loop : IO Unit := do
-    let line ← stdin.getLine
-    if line.isEmpty then
-      -- end of input: finish the requests in flight
-      for task in (← tasksRef.get) do
-        discard <| IO.wait task
-      return
-    match Json.parse line >>= fromJson? (α := BuildWorkerRequest) with
-    | .error e =>
-      stderr.putStrLn s!"build worker: invalid request: {e}"
-    | .ok req =>
-      -- Each request gets its own thread: it mostly waits for elaboration tasks, and its
-      -- standard streams are thread-local.
-      let task ← IO.asTask (prio := .dedicated) do
-        let bOut ← IO.mkRef {}
-        let bErr ← IO.mkRef {}
-        let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
-          runBuildWorkerRequest req.args
-        let resp : BuildWorkerResponse := {
-          id := req.id, exitCode := exitCode.toNat
-          stdout := String.fromUTF8Lossy (← bOut.get).data
-          stderr := String.fromUTF8Lossy (← bErr.get).data
-        }
-        -- one call, so that the stream lock keeps concurrent responses apart
-        stdout.putStr ((toJson resp).compress ++ "\n")
-        stdout.flush
-      let tasks ← (← tasksRef.get).filterM fun task => return !(← IO.hasFinished task)
-      tasksRef.set (tasks.push task)
-    loop
-  loop
-  if (← IO.getEnv "LEAN_BUILD_WORKER_STATS").isSome then
-    let (hits, misses) ← sharedRegionCacheStats
-    stderr.putStrLn s!"build worker: region cache hits {hits}, misses {misses}"
-  IO.Process.exit 0
 
 @[export lean_shell_main]
 def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 :=

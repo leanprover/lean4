@@ -23,14 +23,6 @@ under a process-wide lock.
 @[extern "lean_is_shared_process"]
 opaque isSharedProcess : BaseIO Bool
 
-/--
-PROTOTYPE (shared build process). Returns whether this is a shared process that frees the data of
-an elaboration when it ends. If not, the process keeps all data, as one that elaborates a single
-file does.
--/
-@[extern "lean_is_shared_process_freeing"]
-opaque isSharedProcessFreeing : BaseIO Bool
-
 @[extern "lean_enable_shared_process"]
 private opaque enableSharedProcessCore : BaseIO Unit
 

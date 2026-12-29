@@ -3025,17 +3025,6 @@ private def checkImportConflicts (s : ImportState) (imports : Array Import)
           throwAlreadyImported s i₀ i dup.name
 
 /--
-PROTOTYPE (shared build process). The environments `importModules` has created in this process, by
-imports, level, trust level, IR choice, and options. Enabled by `LEAN_BUILD_WORKER_HEADER_CACHE`.
--/
-builtin_initialize headerEnvCacheRef :
-    IO.Ref (Std.HashMap (Array Import × Nat × UInt32 × Bool × String) (IO.Promise Environment)) ←
-      IO.mkRef {}
-
-/-- Number of `importModules` calls answered from `headerEnvCacheRef`. -/
-builtin_initialize headerEnvCacheHitsRef : IO.Ref Nat ← IO.mkRef 0
-
-/--
 PROTOTYPE (shared build process). In a shared process, `env` can reach objects other threads use,
 such as extension descriptors and initializer results.
 -/
@@ -3186,44 +3175,11 @@ def importModules (imports : Array Import) (opts : Options) (trustLevel : UInt32
   for imp in imports do
     if imp.module matches .anonymous then
       throw <| IO.userError "import failed, trying to import module with anonymous name"
-  -- PROTOTYPE (shared build process): elaborations with the same imports share one environment
-  let cacheKey? ← if loadExts && plugins.isEmpty && (← isSharedProcess) &&
-      (← IO.getEnv "LEAN_BUILD_WORKER_HEADER_CACHE").isSome then
-    pure <| some (imports, level.ctorIdx, trustLevel, loadCodegenIR, toString opts)
-  else pure none
-  -- The first elaboration with some imports creates the environment; the others wait for it.
-  let mut promise? : Option (IO.Promise Environment) := none
-  if let some key := cacheKey? then
-    let new ← IO.Promise.new
-    let (existing?, _) ← headerEnvCacheRef.modifyGet fun cache =>
-      match cache[key]? with
-      | some p => ((some p, ()), cache)
-      | none => ((none, ()), cache.insert key new)
-    if let some p := existing? then
-      if let some env ← IO.wait p.result? then
-        headerEnvCacheHitsRef.modify (· + 1)
-        -- realizations are the business of each elaboration
-        return { env with importRealizationCtx? :=
-          ← env.importRealizationCtx?.mapM fun ctx => return { ctx with realizeMapRef := ← IO.mkRef {} } }
-      -- the import failed there; report our own error
-    else
-      promise? := some new
-  try
-    let env ← withImporting do
-      plugins.forM fun {path, initFn?} => Lean.loadPlugin path initFn?
-      let (_, s) ← importModulesCore (globalLevel := level) (loadCodegenIR := loadCodegenIR) imports arts |>.run
-      -- a cached environment lives as long as the process and is used by many threads
-      finalizeImport (leakEnv := leakEnv || cacheKey?.isSome) (loadExts := loadExts) (level := level)
-        (loadCodegenIR := loadCodegenIR) s imports opts trustLevel
-    if let some promise := promise? then
-      promise.resolve env
-    return env
-  catch e =>
-    -- Dropping the promise wakes the elaborations that wait for it.
-    if promise?.isSome then
-      if let some key := cacheKey? then
-        headerEnvCacheRef.modify (·.erase key)
-    throw e
+  withImporting do
+    plugins.forM fun {path, initFn?} => Lean.loadPlugin path initFn?
+    let (_, s) ← importModulesCore (globalLevel := level) (loadCodegenIR := loadCodegenIR) imports arts |>.run
+    finalizeImport (leakEnv := leakEnv) (loadExts := loadExts) (level := level) (loadCodegenIR := loadCodegenIR)
+      s imports opts trustLevel
 
 /--
 Creates environment object from imports and frees compacted regions after calling `act`. No live

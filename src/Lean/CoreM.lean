@@ -796,9 +796,7 @@ Marks `a`, about to be captured by a new task, as persistent when compiling on t
 alive for the rest of the process.
 -/
 def markPersistentForAsync {α : Type} (a : α) (opts : Options) : BaseIO Unit := do
-  -- PROTOTYPE (shared build process): the process outlives this file by far, and persistent
-  -- objects are never freed
-  if internal.cmdlineSnapshots.get opts && !(← isSharedProcessFreeing) then
+  if internal.cmdlineSnapshots.get opts then
     discard <| Runtime.markPersistent a
 
 /-- Wraps the given action for use in `EIO.asTask` etc., discarding its final monadic state. -/

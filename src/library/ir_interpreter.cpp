@@ -1686,21 +1686,6 @@ extern "C" LEAN_EXPORT obj_res lean_run_mod_init_core(b_obj_arg  sym) {
     }
 }
 
-/* PROTOTYPE (shared build process): serializes the execution of `[init]` declarations.
-   initAttrsLock : BaseIO Unit, initAttrsUnlock : BaseIO Unit */
-static std::recursive_mutex & init_attrs_mutex() {
-    static std::recursive_mutex * m = new std::recursive_mutex();
-    return *m;
-}
-extern "C" LEAN_EXPORT obj_res lean_init_attrs_lock() {
-    init_attrs_mutex().lock();
-    return box(0);
-}
-extern "C" LEAN_EXPORT obj_res lean_init_attrs_unlock() {
-    init_attrs_mutex().unlock();
-    return box(0);
-}
-
 extern "C" LEAN_EXPORT object * lean_run_init(object * env, object * opts, object * mod, object * decl, object * init_decl) {
     return interpreter::with_interpreter<object *>(TO_REF(elab_environment, env), TO_REF(options, opts), TO_REF(name, decl), [&](interpreter & interp) {
         return interp.run_init(TO_REF(name, decl), TO_REF(name, init_decl), mod);

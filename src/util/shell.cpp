@@ -321,9 +321,9 @@ static bool write_u32(int fd, uint32_t v) { return write_all(fd, &v, sizeof(v));
 
 /* Transport: named pipes in the session directory, which need nothing but the file system and so
    also work where a sandbox forbids sockets. A worker reads requests from the pipe `<sock>` and
-   holds a lock on `<sock>.alive` while it lives. A client writes its request in one piece under
-   the lock `<sock>.wlock`. The request names a pipe of the client, to which the worker writes
-   the response. */
+   holds a lock on `<sock>.alive` while it lives. A client holds the lock `w<i>.busy` of its worker
+   until it exits, so a worker has one client at a time. The request names a pipe of the client,
+   to which the worker writes the response. */
 
 /* Opens the request pipe of the worker at `sock`. Fails if no worker reads from it. */
 static int open_request_pipe(std::string const & sock) {
@@ -440,7 +440,6 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
         "--profile", "--stats", "--debug", "--exitOnPanic"
     };
     static char const * unsupported_short = "vhgVfrIdjsMTPapleYZHBON";
-    uint64_t h = 1469598103934665603ULL;
     for (int i = 1; i < argc; i++) {
         char const * arg = argv[i];
         if (arg[0] == '-' && arg[1] == '-') {
@@ -450,36 +449,33 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
         } else if (arg[0] == '-' && arg[1] != 0 && strchr(unsupported_short, arg[1])) {
             return false;
         }
-        for (char const * c = arg; *c; c++) { h ^= static_cast<unsigned char>(*c); h *= 1099511628211ULL; }
     }
     unsigned num_workers = 1;
     if (char const * n = getenv("LEAN_BUILD_WORKERS")) {
         int v = atoi(n);
         if (v > 1) num_workers = v;
     }
-    size_t worker = h % num_workers;
-    if (char const * e = getenv("LEAN_BUILD_WORKERS_EXCLUSIVE")) {
-        // A worker serves one request at a time: take the first free one, and hold it until this
-        // process exits. With as many workers as parallel build steps, one is always free.
-        if (*e) {
-            bool found = false;
-            for (unsigned i = 0; i < num_workers && !found; i++) {
-                std::string busy = std::string(dir) + "/w" + std::to_string(i) + ".busy";
-                int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
-                if (busy_fd < 0) continue;
-                if (flock(busy_fd, LOCK_EX | LOCK_NB) == 0) {
-                    worker = i;
-                    found = true;
-                } else {
-                    close(busy_fd);
-                }
-            }
-            if (!found) {
-                std::string busy = std::string(dir) + "/w" + std::to_string(worker) + ".busy";
-                int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
-                if (busy_fd >= 0) flock(busy_fd, LOCK_EX);
-            }
+    /* A worker serves one request at a time: take the first free one, and hold it until this
+       process exits. With as many workers as parallel build steps, one is always free; with
+       fewer, wait for the first one. */
+    size_t worker = 0;
+    bool found = false;
+    for (unsigned i = 0; i < num_workers && !found; i++) {
+        std::string busy = std::string(dir) + "/w" + std::to_string(i) + ".busy";
+        int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (busy_fd < 0) continue;
+        if (flock(busy_fd, LOCK_EX | LOCK_NB) == 0) {
+            worker = i;
+            found = true;
+        } else {
+            close(busy_fd);
         }
+    }
+    if (!found) {
+        std::string busy = std::string(dir) + "/w0.busy";
+        int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (busy_fd < 0 || flock(busy_fd, LOCK_EX) != 0)
+            return build_session_failure(std::string(dir) + "/w0.sock", "cannot wait for a free worker", rc);
     }
     std::string sock = std::string(dir) + "/w" + std::to_string(worker) + ".sock";
     int fd = connect_or_spawn_build_worker(sock);
@@ -501,11 +497,8 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
         put_str(cwd, strlen(cwd));
         for (int i = 1; i < argc; i++)
             put_str(argv[i], strlen(argv[i]));
-        // requests of several clients must not mix in the pipe
-        int wlock = open((sock + ".wlock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
-        ok = wlock >= 0 && flock(wlock, LOCK_EX) == 0
-            && write_u32(fd, static_cast<uint32_t>(body.size())) && write_all(fd, body.data(), body.size());
-        if (wlock >= 0) close(wlock);
+        // this process holds the worker's `busy` lock, so no other request is in the pipe
+        ok = write_u32(fd, static_cast<uint32_t>(body.size())) && write_all(fd, body.data(), body.size());
     }
     close(fd);
     uint32_t status = 1, code = 1;

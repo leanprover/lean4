@@ -934,7 +934,18 @@ class task_manager {
     unsigned                                      m_queues_size{0};
     unsigned                                      m_max_prio{0};
     condition_variable                            m_queue_cv;
+    // signalled when any task finishes, for `wait_any`
     condition_variable                            m_task_finished_cv;
+    /* `wait_for` waits on one of several condition variables, chosen by the address of its task,
+       so that a finished task wakes the threads that wait for it and few others. With a single
+       condition variable, every finished task woke every waiting thread of the process, and each
+       of them took the task manager's mutex only to find that its own task was not done. */
+    static constexpr size_t                       c_num_task_cvs = 64;
+    condition_variable                            m_task_finished_cvs[c_num_task_cvs];
+    unsigned                                      m_num_wait_any{0};
+    condition_variable & task_finished_cv(lean_task_object * t) {
+        return m_task_finished_cvs[(reinterpret_cast<uintptr_t>(t) >> 6) % c_num_task_cvs];
+    }
     condition_variable                            m_dedicated_finished_cv;
     bool                                          m_shutting_down{false};
 
@@ -1111,7 +1122,10 @@ class task_manager {
         /* `t` may be freed at any point after this line. */
         handle_finished(lock, imp);
         free_task_imp(imp);
-        m_task_finished_cv.notify_all();
+        // only the address of `t` is used
+        task_finished_cv(t).notify_all();
+        if (m_num_wait_any > 0)
+            m_task_finished_cv.notify_all();
     }
 
     void handle_finished(unique_lock<mutex> & lock, lean_task_imp * imp) {
@@ -1235,7 +1249,7 @@ public:
         }
         bool worker = g_current_task_object != nullptr;
         if (worker) m_num_waiting_workers++;
-        m_task_finished_cv.wait(lock, [&]() { return t->m_value != nullptr; });
+        task_finished_cv(t).wait(lock, [&]() { return t->m_value != nullptr; });
         if (worker) m_num_waiting_workers--;
         if (in_pool) {
             m_max_std_workers--;
@@ -1250,9 +1264,11 @@ public:
         bool worker = g_current_task_object != nullptr
             && g_current_task_object->m_imp.load(std::memory_order_relaxed)->m_prio != LEAN_SYNC_PRIO;
         if (worker) m_num_waiting_workers++;
+        m_num_wait_any++;
         while (true) {
             if (object * t = wait_any_check(task_list)) {
                 if (worker) m_num_waiting_workers--;
+                m_num_wait_any--;
                 return t;
             }
             m_task_finished_cv.wait(lock);

@@ -347,6 +347,13 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     auto it = m_st->m_infer_type[infer_only].find(e);
     if (it != m_st->m_infer_type[infer_only].end())
         return it->second;
+    if (infer_only) {
+        /* Checking `e` computes the same type. The converse does not hold: a type in the
+           `infer_only` cache does not say that `e` is type correct. */
+        auto it = m_st->m_infer_type[false].find(e);
+        if (it != m_st->m_infer_type[false].end())
+            return it->second;
+    }
 
     expr r;
     switch (e.kind()) {

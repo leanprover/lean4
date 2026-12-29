@@ -100,6 +100,8 @@ option_ref<object_ref> find_ir_decl(elab_environment const & env, b_obj_arg mod,
     return option_ref<object_ref>(lean_ir_find_env_decl_in(env.raw(), mod, n.raw()));
 }
 
+extern "C" uint8 lean_ir_lookup_waits(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
+
 extern "C" object * lean_ir_find_env_decl_boxed_at(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, decl_mod mod, name const & n) {
     return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.raw(), box(mod), n.raw()));
@@ -377,10 +379,11 @@ struct interpreter {
         }
         // Both the thread-local and global symbol caches can be warmed by other tasks.
         scope_restore_num_heartbeats restore;
+        // can wait for other threads, which can need the lock
+        std::pair<decl, decl_mod> d = get_decl(fn, mod);
         std::shared_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
         auto ne = g_native_symbol_cache->find(fn);
         if (ne != g_native_symbol_cache->end()) {
-            std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
             return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
         }
@@ -388,11 +391,9 @@ struct interpreter {
         std::unique_lock<std::shared_mutex> unique_lock(*g_native_symbol_cache_mutex);
         ne = g_native_symbol_cache->find(fn);
         if (ne != g_native_symbol_cache->end()) {
-            std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
             return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
         }
-        std::pair<decl, decl_mod> d = get_decl(fn, mod);
         symbol_cache_entry e_new { d.first, d.second, {nullptr, false} };
         bool is_extern = decl_tag(e_new.m_decl) == decl_kind::Extern;
         if ((m_prefer_native || is_extern || has_init_attribute(m_env, e_new.m_mod, fn)) &&

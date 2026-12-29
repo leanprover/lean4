@@ -214,6 +214,17 @@ private def findInterpDeclIn (env : @& Environment) (mod : @& Name) (declName : 
   | none => (findInterpDeclAt env none declName).map (·, 0)
 
 set_option compiler.exportBorrowAnnotation true in
+/--
+Whether the lookup of `declName` waits for other threads: the declarations of the current module are known
+only after all previous environment branches are checked. `mod` is as in `findInterpDeclIn`, or anonymous.
+-/
+@[export lean_ir_lookup_waits]
+private def lookupWaits (env : @& Environment) (mod declName : @& Name) : BaseIO Bool := do
+  if (← IO.hasFinished env.checked) then return false
+  let modIdx? := if mod.isAnonymous then env.getModuleIdxFor? declName else env.getModuleIdx? mod
+  return modIdx?.isNone
+
+set_option compiler.exportBorrowAnnotation true in
 /-- Finds the boxed version of a declaration of the given module, if any. -/
 @[export lean_ir_find_env_decl_boxed_at]
 private def findInterpDeclBoxedAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Decl :=

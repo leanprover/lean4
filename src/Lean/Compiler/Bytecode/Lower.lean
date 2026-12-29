@@ -136,7 +136,9 @@ def externCName? : Decl → Option String
 structure Symbol where
   decl : Decl
   /-- the address of the native function that takes and returns boxed values, or `0` -/
-  boxedAddr : USize
+  nativeAddr : USize
+  /-- whether the native function consumes the arguments of borrowed parameters, as each `_boxed` function does -/
+  consumesBorrowed : Bool
   /-- whether the declaration is `extern` or compiled -/
   native : Bool
   /-- the op for the `lean.h` function of the declaration -/
@@ -162,11 +164,12 @@ def primOpFor? (fn : String) (ps : Array Param) : Option Op := do
   return op
 
 @[export lean_bc_mk_symbol]
-def mkSymbol (d : Decl) (boxedAddr : USize) : Option Symbol :=
-  if boxedAddr == 0 then some { decl := d, boxedAddr, native := d.isExtern } else
-  some { decl := d, boxedAddr, native := true, primOp? := externCName? d >>= (primOpFor? · d.params) }
+def mkSymbol (d : Decl) (nativeAddr : USize) (consumesBorrowed : Bool) : Option Symbol :=
+  let native := nativeAddr != 0
+  some { decl := d, nativeAddr, consumesBorrowed, native := native || d.isExtern
+         primOp? := guard native *> externCName? d >>= (primOpFor? · d.params) }
 
-/-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
+/-- the symbol `fn` of the module `mod`, if the current interpreter can find it without waiting for other threads -/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
 
 /--
@@ -400,13 +403,12 @@ def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   | _ => unsupported
 
 /--
-`dst := addr args` for the native function of `d` that takes and returns boxed values. It consumes
-its arguments. As an example, `x_3 : u8 := UInt8.mul x_1 x_2` becomes
+`dst := sym args` for the native function of `sym`, which takes and returns boxed values. As an example, `x_3 : u8 := UInt8.mul x_1 x_2` becomes
 
   box t1 x_1; box t2 x_2; ncall2 t3 t1 t2 F; unbox8 x_3 t3
 -/
-def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array Arg) :
-    LowerM Unit := do
+def emitBoxedCall (dst : UInt32) (sym : @& Symbol) (args : @& Array Arg) : LowerM Unit := do
+  let d := sym.decl
   let xs ← d.params.zip args |>.mapM fun (p, a) => do
     let x ← argSlot a
     if a matches .erased then return x
@@ -414,11 +416,11 @@ def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array A
       let t ← temp
       emitBox t p.ty x
       return t
-    if p.borrow then emit1 .inc x
+    if p.borrow && sym.consumesBorrowed then emit1 .inc x
     return x
   let ret := d.resultType
   let res ← if ret.isScalar then temp else pure dst
-  emitN .ncall1 args.size; word res; xs.forM (word ·); const addr.toUInt64
+  emitN .ncall1 args.size; word res; xs.forM (word ·); const sym.nativeAddr.toUInt64
   if ret.isScalar then
     emitUnbox dst ret res
     if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
@@ -432,8 +434,8 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       let xs ← externArgs d.params args |>.mapM argSlot
       word (opNum op); word dst; xs.forM (word ·)
       return
-    if sym.boxedAddr != 0 && args.size ≤ 12 then
-      return ← emitBoxedCall dst sym.boxedAddr d args
+    if sym.nativeAddr != 0 && args.size ≤ 12 then
+      return ← emitBoxedCall dst sym args
     emitSiteCall dst fn mod args
   else
     let f ← getFnIndex d
@@ -451,8 +453,8 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   let arity := d.params.size.toUInt32
   let n := args.size.toUInt32
   let argsOffset := 24
-  if sym.boxedAddr != 0 then
-    emit3 .alloc_closure dst arity n; const sym.boxedAddr.toUInt64
+  if sym.nativeAddr != 0 then
+    emit3 .alloc_closure dst arity n; const sym.nativeAddr.toUInt64
     storeFields dst argsOffset args
   else if sym.native then emitSiteCall dst fn mod args (pap := true)
   else

@@ -165,7 +165,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
 }
 /* see `Lean.Compiler.Bytecode.Lower` */
 extern "C" uint32_t lean_bc_lower(obj_arg d);
-extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr);
+extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t native_addr, uint8_t consumes);
 /* see `Lean.IR.EvalConst` */
 extern "C" uint32_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
@@ -230,7 +230,7 @@ struct bc_fn {
 struct bc_decl {
     decl m_decl;
     object_ref m_symbol; // `Option Lean.Compiler.Bytecode.Lower.Symbol`
-    void * m_boxed_addr = nullptr; // the address in `m_symbol`
+    void * m_native_addr = nullptr; // the address in `m_symbol`
     bc_rt * m_rts = nullptr; // the two records, or null before the first use of the function
     bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`, which selects the callees
     explicit bc_decl(decl const & d): m_decl(d), m_symbol(box(0)) {}
@@ -390,12 +390,14 @@ extern "C" uint8_t lean_bc_has_memory_limit() { return has_max_memory(); }
 extern "C" object * lean_bc_symbol(b_obj_arg fn_, b_obj_arg mod) {
     try {
         name const & fn = TO_REF(name, fn_);
+        // this thread holds `m_mutex`, which the threads that it waits for can need
+        if (lean_ir_lookup_waits(g_interpreter->m_env.raw(), mod, fn_)) return box(0);
         auto const & sym = g_interpreter->lookup_symbol(fn, mod);
         bc_decl & d = g_bc->get(sym.m_decl);
-        void * boxed = sym.m_native.m_addr;
-        if (is_scalar(d.m_symbol.raw()) || d.m_boxed_addr != boxed) {
-            d.m_symbol = object_ref(lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(boxed)));
-            d.m_boxed_addr = boxed;
+        void * addr = sym.m_native.m_addr;
+        if (is_scalar(d.m_symbol.raw()) || d.m_native_addr != addr) {
+            d.m_symbol = object_ref(lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(addr), sym.m_native.m_boxed));
+            d.m_native_addr = addr;
         }
         return d.m_symbol.to_obj_arg();
     } catch (exception &) {

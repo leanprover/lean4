@@ -126,52 +126,45 @@ def primOp? : String → Option Op
   | _ => none
 
 /-- the C name of the standard `extern` entry of `d` for the C backend -/
-@[export lean_bc_extern_c_name]
 def externCName? : Decl → Option String
   | .extern _ _ _ ext => match getExternEntryFor ext `c with
     | some (.standard _ fn) => some fn
     | _ => none
   | _ => none
 
-/-- What the interpreter knows about a declaration. An address `0` stands for a missing function. -/
+/-- What the interpreter knows about a declaration. -/
 structure Symbol where
   decl : Decl
-  /-- the native function that takes and returns boxed values -/
-  boxedAddr : USize := 0
-  /-- the native function that takes and returns unboxed values, if `ncallm` can call it -/
-  addr : USize := 0
-  /-- whether the declaration is `extern` or compiled; if not, the other fields have their default
-  values -/
-  native : Bool := false
-  /-- the function of `lean.h` if it has an op -/
+  /-- the address of the native function that takes and returns boxed values, or `0` -/
+  boxedAddr : USize
+  /-- whether the declaration is `extern` or compiled -/
+  native : Bool
+  /-- the op for the `lean.h` function of the declaration -/
   primOp? : Option Op := none
 
-/-- whether the native code of `d` takes no argument for a parameter of type `ty`; a C function has
-no erased parameters, but a compiled Lean function has them -/
-@[inline] def skips (d : @& Decl) (ty : @& IRType) : Bool :=
-  ty.isVoid || ty.isErased && (externCName? d).isSome
+/-- the arguments of the parameters `ps` that the C function of an `extern` declaration takes -/
+@[inline] def externArgs {α : Type} (ps : @& Array Param) (args : Array α) : Array α :=
+  if ps.any skips then ps.zip args |>.filterMap fun (p, a) => if skips p then none else some a
+  else args
+where
+  skips (p : Param) : Bool := p.ty.isVoid || p.ty.isErased
 
 /--
-The largest number of arguments that `ncallm` can pass to the native function of `d`. In the C type of
-the call, all parameters are objects and the result is an integer. The parameters of `d` can also be
-integers, and its result can be an object. The call relies on the calling convention, which passes
-integers and objects in the same registers and stack slots;
-`script/ubsan-ignorelist.txt` exempts these calls from the type check of the sanitizer. Apple's ABI
-for arm64 packs integers narrower than 64 bits after the first 8 arguments on the stack.
+The op for the C function `fn` with the parameters `ps`. An op consumes and borrows the same arguments
+as its function, and the annotations of `ps` must agree with that. They can differ if the declaration is
+newer than the running compiler, as in the first stage of a build of Lean.
 -/
-def maxUnboxedArgs (d : @& Decl) : Nat :=
-  if d.params.any (·.ty matches .uint8 | .uint16 | .uint32) then 8 else 12
+def primOpFor? (fn : String) (ps : Array Param) : Option Op := do
+  let op ← primOp? fn
+  let ps := externArgs ps ps
+  guard <| ps.size == op.primArity &&
+    ps.size.all fun i _ => ps[i].ty.isScalar || ps[i].borrow != op.consumes i
+  return op
 
 @[export lean_bc_mk_symbol]
-def mkSymbol (d : Decl) (boxedAddr addr : USize) : Option Symbol :=
-  if boxedAddr == 0 then some { decl := d, native := d.isExtern } else
-  let float (ty : IRType) := ty matches .float | .float32
-  let arity := d.params.countP (!skips d ·.ty)
-  let direct := arity ≤ maxUnboxedArgs d && !float d.resultType && !d.params.any (float ·.ty)
-  some {
-    decl := d, boxedAddr, native := true
-    addr := if direct then addr else 0
-    primOp? := externCName? d >>= primOp? |>.filter (·.primArity == arity) }
+def mkSymbol (d : Decl) (boxedAddr : USize) : Option Symbol :=
+  if boxedAddr == 0 then some { decl := d, boxedAddr, native := d.isExtern } else
+  some { decl := d, boxedAddr, native := true, primOp? := externCName? d >>= (primOpFor? · d.params) }
 
 /-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
@@ -357,7 +350,7 @@ def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
   if v ≤ 0xffffffff then emit2 .movi dst v.toUInt32
   else do emit1 .movk dst; const v
 
-/-- the position of `ty` in the op families from `load64`, `store64` and `ncallm_u64` on -/
+/-- the position of `ty` in the op families from `load64` and `store64` on -/
 def widthIdx (ty : IRType) : Nat := ty.width.ctorIdx
 
 /-- stores `args` in the object in the slot `dst` from the byte offset `off` on -/
@@ -402,7 +395,7 @@ def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
 `dst := addr args` for the native function of `d` that takes and returns boxed values. It consumes
 its arguments. As an example, `x_3 : u8 := UInt8.mul x_1 x_2` becomes
 
-  box t1 x_1; box t2 x_2; ncall2_u64 t3 t1 t2 F; unbox8 x_3 t3
+  box t1 x_1; box t2 x_2; ncall2 t3 t1 t2 F; unbox8 x_3 t3
 -/
 def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array Arg) :
     LowerM Unit := do
@@ -417,34 +410,19 @@ def emitBoxedCall (dst : UInt32) (addr : USize) (d : @& Decl) (args : @& Array A
     return x
   let ret := d.resultType
   let res ← if ret.isScalar then temp else pure dst
-  emitN .ncall0_u64 (4 * args.size + 1); word res; xs.forM (word ·); const addr.toUInt64
+  emitN .ncall1 args.size; word res; xs.forM (word ·); const addr.toUInt64
   if ret.isScalar then
     emitUnbox dst ret res
     if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
-
-/-- the arguments of the parameters that native code takes -/
-@[inline] def nativeArgs (d : @& Decl) (args : Array Arg) : Array Arg := Id.run do
-  let ps := d.params
-  unless ps.any (skips d ·.ty) do return args
-  let mut xs := #[]
-  for h : i in *...ps.size do
-    unless skips d ps[i].ty do xs := xs.push args[i]!
-  return xs
 
 def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
     (args : @& Array Arg) : LowerM Unit := do
   let d := sym.decl
   unless d.params.size == args.size do return ← unsupported
   if sym.native then
-    let xs := nativeArgs d args
     if let some op := sym.primOp? then
-      let xs ← xs.mapM argSlot
+      let xs ← externArgs d.params args |>.mapM argSlot
       word (opNum op); word dst; xs.forM (word ·)
-      return
-    if sym.addr != 0 then
-      let xs ← xs.mapM argSlot
-      emitN .ncall0_u64 (4 * xs.size + widthIdx d.resultType + 1)
-      word dst; xs.forM (word ·); const sym.addr.toUInt64
       return
     if sym.boxedAddr != 0 && args.size ≤ 12 then
       return ← emitBoxedCall dst sym.boxedAddr d args

@@ -44,14 +44,8 @@ public inductive Op where
   | tailcall_mov4 | tailcall_mov5 | tailcall_mov6 | tailcall_mov7 | tailcall_mov8 | ctor1 | ctor2
   | ctor3 | ctor4 | ctor5 | ctor6 | ctor7 | ctor8 | reuse1 | reuse2 | reuse3 | reuse4 | reuse5
   | reuse6 | reuse7 | reuse8 | reuse_n | box_float | unbox_float | box_float32 | unbox_float32
-  | ncall0_u64 | ncall0_u32 | ncall0_u16 | ncall0_u8 | ncall1_u64 | ncall1_u32 | ncall1_u16
-  | ncall1_u8 | ncall2_u64 | ncall2_u32 | ncall2_u16 | ncall2_u8 | ncall3_u64 | ncall3_u32
-  | ncall3_u16 | ncall3_u8 | ncall4_u64 | ncall4_u32 | ncall4_u16 | ncall4_u8 | ncall5_u64
-  | ncall5_u32 | ncall5_u16 | ncall5_u8 | ncall6_u64 | ncall6_u32 | ncall6_u16 | ncall6_u8
-  | ncall7_u64 | ncall7_u32 | ncall7_u16 | ncall7_u8 | ncall8_u64 | ncall8_u32 | ncall8_u16
-  | ncall8_u8 | ncall9_u64 | ncall9_u32 | ncall9_u16 | ncall9_u8 | ncall10_u64 | ncall10_u32
-  | ncall10_u16 | ncall10_u8 | ncall11_u64 | ncall11_u32 | ncall11_u16 | ncall11_u8 | ncall12_u64
-  | ncall12_u32 | ncall12_u16 | ncall12_u8
+  | ncall1 | ncall2 | ncall3 | ncall4 | ncall5 | ncall6 | ncall7 | ncall8 | ncall9 | ncall10
+  | ncall11 | ncall12
   | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
   | uint32Sub | uint32DecEq | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64
   | boxUInt64 | arrayGetSize | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod
@@ -73,12 +67,20 @@ public inductive Op where
   | .arrayFSetExclusiveNoDec | .arrayUSetExclusiveNoDec => 3
   | _ => 2
 
+/-- whether the `lean.h` function of an op consumes the object that is its argument `i` -/
+public def Op.consumes (op : Op) (i : Nat) : Bool :=
+  match op with
+  | .arrayUSet | .arraySet | .arrayFSet | .arrayFSetExclusiveNoDec | .arrayUSetExclusiveNoDec =>
+    i != 1
+  | .arraySwap | .arrayEnsureExclusive => i == 0
+  | _ => false
+
 /-- a number of arguments or fields -/
 inductive Arity where
-  | a0 | a1 | a2 | a3 | a4 | a5 | a6 | a7 | a8 | a9 | a10 | a11 | a12
+  | a1 | a2 | a3 | a4 | a5 | a6 | a7 | a8 | a9 | a10 | a11 | a12
 
 @[inline] def Arity.toNat : Arity → Nat
-  | .a0 => 0 | .a1 => 1 | .a2 => 2 | .a3 => 3 | .a4 => 4 | .a5 => 5 | .a6 => 6 | .a7 => 7 | .a8 => 8
+  | .a1 => 1 | .a2 => 2 | .a3 => 3 | .a4 => 4 | .a5 => 5 | .a6 => 6 | .a7 => 7 | .a8 => 8
   | .a9 => 9 | .a10 => 10 | .a11 => 11 | .a12 => 12
 
 /-! The sizes of frames, instructions and `bc_rt`, see `layoutMatches` -/
@@ -192,26 +194,21 @@ c_fn siteCall (fp : FramePtr) c :=
     bc_site_call((void *)#2, (uint64_t *)#1); })"
 c_fn loadConst c := "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#1); })"
 /--
-`c_ncall m` declares `ncallm w f fp ip`, the call of the native function `f` with the slots of the
-operands 1 to `m` of the instruction `ip`. The result has `w` bytes, and `w` is 8 for an object. A slot
-holds an object or an integer that is zero-extended to 64 bits, see `Lower.maxUnboxedArgs`. As an
-example, the code of `ncall1` for `w = 1` is
+`c_ncall m` declares `ncallm f fp ip`, the call of the native function `f` with the objects in the slots
+of the operands 1 to `m` of the instruction `ip`. The result is an object. As an example, the code of
+`ncall1` is
 
-  (uint64_t)((uint8_t (*)(lean_object *))f)(*(lean_object **)(fp + ((uint32_t *)ip)[2]))
+  (uint64_t)((lean_object * (*)(lean_object *))f)(*(lean_object **)(fp + ((uint32_t *)ip)[2]))
 -/
 local macro "c_ncall " m:num : command => do
   let m := m.getNat
-  let types := if m == 0 then "void" else ", ".intercalate (List.replicate m "lean_object *")
+  let types := ", ".intercalate (List.replicate m "lean_object *")
   let args := ", ".intercalate ((List.range m).map fun i =>
-    s!"*(lean_object **)(#3 + ((uint32_t *)#4)[{i + 2}])")
-  let call (result : String) := s!"(uint64_t)(({result} (*)({types}))#2)({args})"
-  let code := "(#1 == 1 ? " ++ call "uint8_t" ++ " : #1 == 2 ? " ++ call "uint16_t" ++
-    " : #1 == 4 ? " ++ call "uint32_t" ++ " : " ++ call "uint64_t" ++ ")"
-  let code := Syntax.mkStrLit code
+    s!"*(lean_object **)(#2 + ((uint32_t *)#3)[{i + 2}])")
+  let code := Syntax.mkStrLit s!"(uint64_t)((lean_object * (*)({types}))#1)({args})"
   let f := mkIdent (.mkSimple s!"ncall{m}")
   `(@[extern $(mkIdent `c):ident inline $code]
-    opaque $f (w f : UInt64) (fp : FramePtr) (ip : CodePtr) : BaseIO UInt64)
-c_ncall 0
+    opaque $f (f : UInt64) (fp : FramePtr) (ip : CodePtr) : BaseIO UInt64)
 c_ncall 1
 c_ncall 2
 c_ncall 3
@@ -503,20 +500,17 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   moveSlots m.toNat
   enter k (← getFp) (rtOf (← opnd (2 * m.toNat)))
 
-/-- `ncallm_w A X0 … F` -/
-@[macro_inline] def ncall (m : Arity) (w : Width) : BytecodeInterpM UInt64 := do
+/-- `ncallm A X0 … F` -/
+@[macro_inline] def ncall (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← const (← opnd (1 + m.toNat))
-  let w := match w with
-    | .b8 => 8 | .b4 => 4 | .b2 => 2 | .b1 => 1
   sync
   let fp ← getFp
   let ip := (← read).ip
   let v ← match m with
-    | .a0 => ncall0 w f fp ip | .a1 => ncall1 w f fp ip | .a2 => ncall2 w f fp ip
-    | .a3 => ncall3 w f fp ip | .a4 => ncall4 w f fp ip | .a5 => ncall5 w f fp ip
-    | .a6 => ncall6 w f fp ip | .a7 => ncall7 w f fp ip | .a8 => ncall8 w f fp ip
-    | .a9 => ncall9 w f fp ip | .a10 => ncall10 w f fp ip
-    | .a11 => ncall11 w f fp ip | .a12 => ncall12 w f fp ip
+    | .a1 => ncall1 f fp ip | .a2 => ncall2 f fp ip | .a3 => ncall3 f fp ip
+    | .a4 => ncall4 f fp ip | .a5 => ncall5 f fp ip | .a6 => ncall6 f fp ip
+    | .a7 => ncall7 f fp ip | .a8 => ncall8 f fp ip | .a9 => ncall9 f fp ip
+    | .a10 => ncall10 f fp ip | .a11 => ncall11 f fp ip | .a12 => ncall12 f fp ip
   put k (2 + m.toNat) v
 
 /-- `p A X0 …` for the function `f` of `lean.h` -/
@@ -649,32 +643,10 @@ and then the arms share one dispatch. -/
   | .unbox_float => put k 2 (← (← obj 1).unboxFloat).bits
   | .box_float32 => put k 2 (← Obj.boxFloat32 ⟨← arg 1⟩).bits
   | .unbox_float32 => put k 2 (← (← obj 1).unboxFloat32).bits
-  | .ncall0_u64 => ncall k .a0 .b8 | .ncall0_u32 => ncall k .a0 .b4
-  | .ncall0_u16 => ncall k .a0 .b2 | .ncall0_u8 => ncall k .a0 .b1
-  | .ncall1_u64 => ncall k .a1 .b8 | .ncall1_u32 => ncall k .a1 .b4
-  | .ncall1_u16 => ncall k .a1 .b2 | .ncall1_u8 => ncall k .a1 .b1
-  | .ncall2_u64 => ncall k .a2 .b8 | .ncall2_u32 => ncall k .a2 .b4
-  | .ncall2_u16 => ncall k .a2 .b2 | .ncall2_u8 => ncall k .a2 .b1
-  | .ncall3_u64 => ncall k .a3 .b8 | .ncall3_u32 => ncall k .a3 .b4
-  | .ncall3_u16 => ncall k .a3 .b2 | .ncall3_u8 => ncall k .a3 .b1
-  | .ncall4_u64 => ncall k .a4 .b8 | .ncall4_u32 => ncall k .a4 .b4
-  | .ncall4_u16 => ncall k .a4 .b2 | .ncall4_u8 => ncall k .a4 .b1
-  | .ncall5_u64 => ncall k .a5 .b8 | .ncall5_u32 => ncall k .a5 .b4
-  | .ncall5_u16 => ncall k .a5 .b2 | .ncall5_u8 => ncall k .a5 .b1
-  | .ncall6_u64 => ncall k .a6 .b8 | .ncall6_u32 => ncall k .a6 .b4
-  | .ncall6_u16 => ncall k .a6 .b2 | .ncall6_u8 => ncall k .a6 .b1
-  | .ncall7_u64 => ncall k .a7 .b8 | .ncall7_u32 => ncall k .a7 .b4
-  | .ncall7_u16 => ncall k .a7 .b2 | .ncall7_u8 => ncall k .a7 .b1
-  | .ncall8_u64 => ncall k .a8 .b8 | .ncall8_u32 => ncall k .a8 .b4
-  | .ncall8_u16 => ncall k .a8 .b2 | .ncall8_u8 => ncall k .a8 .b1
-  | .ncall9_u64 => ncall k .a9 .b8 | .ncall9_u32 => ncall k .a9 .b4
-  | .ncall9_u16 => ncall k .a9 .b2 | .ncall9_u8 => ncall k .a9 .b1
-  | .ncall10_u64 => ncall k .a10 .b8 | .ncall10_u32 => ncall k .a10 .b4
-  | .ncall10_u16 => ncall k .a10 .b2 | .ncall10_u8 => ncall k .a10 .b1
-  | .ncall11_u64 => ncall k .a11 .b8 | .ncall11_u32 => ncall k .a11 .b4
-  | .ncall11_u16 => ncall k .a11 .b2 | .ncall11_u8 => ncall k .a11 .b1
-  | .ncall12_u64 => ncall k .a12 .b8 | .ncall12_u32 => ncall k .a12 .b4
-  | .ncall12_u16 => ncall k .a12 .b2 | .ncall12_u8 => ncall k .a12 .b1
+  | .ncall1 => ncall k .a1 | .ncall2 => ncall k .a2 | .ncall3 => ncall k .a3
+  | .ncall4 => ncall k .a4 | .ncall5 => ncall k .a5 | .ncall6 => ncall k .a6
+  | .ncall7 => ncall k .a7 | .ncall8 => ncall k .a8 | .ncall9 => ncall k .a9
+  | .ncall10 => ncall k .a10 | .ncall11 => ncall k .a11 | .ncall12 => ncall k .a12
   -- `sync` precedes the functions that can run other code: they release an object or panic
   | .natAdd => prim2 k Prims.natAdd | .natSub => prim2 k Prims.natSub
   | .natDecEq => prim2 k Prims.natDecEq | .natDecLt => prim2 k Prims.natDecLt

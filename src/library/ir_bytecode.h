@@ -165,8 +165,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
 }
 /* see `Lean.Compiler.Bytecode.Lower` */
 extern "C" uint32_t lean_bc_lower(obj_arg d);
-extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
-extern "C" object * lean_bc_extern_c_name(obj_arg d);
+extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr);
 /* see `Lean.IR.EvalConst` */
 extern "C" uint32_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
@@ -375,19 +374,6 @@ static bc_rt * bc_closure_fn(object * index, decl const & d) {
     return __atomic_load_n(&f->decl, __ATOMIC_ACQUIRE) == d.raw() ? f : bc_get_fn(d);
 }
 
-/* the address of the C function of an `extern` declaration or of the unboxed version of a compiled
-   function */
-static void * bc_native_addr(interpreter::symbol_cache_entry const & sym, name const & fn) {
-    object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
-    if (!is_scalar(cname.raw())) return lookup_symbol_in_cur_exe(string_cstr(cnstr_get(cname.raw(), 0)));
-    // a function without a boxed version has only one address
-    if (!sym.m_native.m_boxed) return sym.m_native.m_addr;
-    elab_environment const & env = g_interpreter->m_env;
-    std::string sym_name = get_symbol_stem(env, sym.m_mod, fn).data();
-    if (optional<name> n = get_export_name_for(env, sym.m_mod, fn)) sym_name = n->get_string().data();
-    return lookup_symbol_in_cur_exe(sym_name.c_str());
-}
-
 /* The functions that `Lean.Compiler.Bytecode.Lower` calls. They run in `bc_state::link`. */
 extern "C" object * lean_bc_word(uint32_t w) { g_bc->m_words.push_back(w); return box(0); }
 extern "C" object * lean_bc_const(uint64_t v) {
@@ -408,8 +394,7 @@ extern "C" object * lean_bc_symbol(b_obj_arg fn_, b_obj_arg mod) {
         bc_decl & d = g_bc->get(sym.m_decl);
         void * boxed = sym.m_native.m_addr;
         if (is_scalar(d.m_symbol.raw()) || d.m_boxed_addr != boxed) {
-            size_t addr = reinterpret_cast<size_t>(bc_native_addr(sym, fn));
-            d.m_symbol = object_ref(lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(boxed), addr));
+            d.m_symbol = object_ref(lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(boxed)));
             d.m_boxed_addr = boxed;
         }
         return d.m_symbol.to_obj_arg();

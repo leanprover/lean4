@@ -197,6 +197,9 @@ The field index must be valid and the field must have a boxed representation.
 -/
 @[extern "lean_st_ref_get_field"]
 unsafe opaque Ref.getField {σ α} (r : @& Ref σ α) (idx : UInt32) : ST σ NonScalar
+/-- Like `Ref.getField` for two successive object projections. Both indices must be valid. -/
+@[extern "lean_st_ref_get_nested_field"]
+unsafe opaque Ref.getNestedField {σ α} (r : @& Ref σ α) (i j : UInt32) : ST σ NonScalar
 @[extern "lean_st_ref_swap"]
 opaque Ref.swap {σ α} (r : @& Ref σ α) (a : α) : ST σ α := inhabitedFromRef r
 @[extern "lean_st_ref_take"]

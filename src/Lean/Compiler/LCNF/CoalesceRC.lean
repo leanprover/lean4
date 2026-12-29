@@ -239,22 +239,36 @@ def transferArrayBorrow? (x : FVarId) (k : Code .impure) : CompilerM (Option (Co
   | _ => unreachable!
 
 /--
-If the only use of a reference snapshot is to acquire one field, retain that
-field during the read. The snapshot must stay protected until the increment,
-even when another thread can replace the contents of the reference.
+If the only use of a reference snapshot is to acquire one field, possibly
+through a nested record such as `state.cache.inferType`, retain that field
+during the read. The snapshot must stay protected until the increment, even
+when another thread can replace the contents of the reference.
 -/
 def coalesceRefField? (read : LetDecl .impure) (k : Code .impure) :
     Option (CompilerM (Code .impure)) := do
   let .fap ``ST.Prim.Ref.get #[.erased, .erased, .fvar r, .erased] := read.value | none
-  let .let field (.inc y 1 _ false (.dec z 1 _ false _ rest)) := k | none
-  let .oproj i x := field.value | none
-  guard (x == read.fvarId && y == field.fvarId && z == x)
+  let (i, outer, rest) ← takeField? read.fvarId k
   return do
     eraseLetDecl read
-    let idx ← mkLetDecl (pu := .impure) (← mkFreshBinderName `idx) ImpureType.uint32 (.lit (.uint32 i.toUInt32))
-    let field ← field.updateValue (.fap ``ST.Prim.Ref.getField
+    let idx ← mkIndex i
+    if let some (j, field, rest) := takeField? outer.fvarId rest then
+      eraseLetDecl outer
+      let idx' ← mkIndex j
+      let field ← field.updateValue (.fap ``ST.Prim.Ref.getNestedField
+        #[.erased, .erased, .fvar r, .fvar idx.fvarId, .fvar idx'.fvarId, .erased])
+      return .let idx (.let idx' (.let field rest))
+    let field ← outer.updateValue (.fap ``ST.Prim.Ref.getField
       #[.erased, .erased, .fvar r, .fvar idx.fvarId, .erased])
     return .let idx (.let field rest)
+where
+  takeField? (owner : FVarId) (k : Code .impure) : Option (Nat × LetDecl .impure × Code .impure) := do
+    let .let field (.inc y 1 _ false (.dec z 1 _ false _ rest)) := k | none
+    let .oproj i x := field.value | none
+    guard (x == owner && y == field.fvarId && z == owner)
+    return (i, field, rest)
+
+  mkIndex (i : Nat) : CompilerM (LetDecl .impure) := do
+    mkLetDecl (← mkFreshBinderName `idx) ImpureType.uint32 (.lit (.uint32 i.toUInt32))
 
 /-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) (specializePush : Bool) : CompilerM (Code .impure) := do

@@ -1573,6 +1573,10 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_get_field(b_obj_arg ref, uint32_t idx
     return ref_get(ref, [idx](object * val) { return lean_ctor_get(val, idx); });
 }
 
+extern "C" LEAN_EXPORT obj_res lean_st_ref_get_nested_field(b_obj_arg ref, uint32_t i, uint32_t j) {
+    return ref_get(ref, [i, j](object * val) { return lean_ctor_get(lean_ctor_get(val, i), j); });
+}
+
 extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
     if (ref_maybe_mt(ref)) {
         atomic<object *> * val_addr = mt_ref_val_addr(ref);

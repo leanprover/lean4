@@ -114,8 +114,11 @@ private def LooseBVars.minIndex (a : LooseBVars) : Nat :=
   | some i, some j => min i j | some i, none => i | none, some j => j | none, none => 0
 
 private structure State where
-  /-- The scratch free variables of the enclosing binders: bvar `i` is `xs[xs.size - i - 1]`. -/
-  xs : Array Expr := #[]
+  /--
+  The scratch free variables of the enclosing binders, followed by `#0`: bvar `i` is
+  `xs[xs.size - i - 2]`. With the final `#0`, `xs` instantiates the body of a binder.
+  -/
+  xs : Array Expr := #[.bvar 0]
   /-- Results of `visit`. -/
   visited : Std.HashMap Key Expr := {}
   /-- Types, in free-variable form. -/
@@ -138,7 +141,7 @@ private abbrev M := ReaderT Context (StateRefT State MetaM)
 /-- The scratch free variable of the bound variable `i`. -/
 private def bvarFVar (i : Nat) : M Expr := do
   let xs := (← get).xs
-  return xs[xs.size - i - 1]!
+  return xs[xs.size - i - 2]!
 
 /-- The loose bound variable indices of a term `e`, as `LooseBVars`, cached for every subterm. -/
 private partial def looseBVars (e : Expr) : M LooseBVars := do
@@ -166,7 +169,8 @@ assignments and beta-reduction, so its key uses the innermost binder.
 -/
 private def key (e : Expr) : M Key := do
   if e.hasExprMVar then
-    return ((← get).xs.back?.map (·.fvarId!), e)
+    if (← get).xs.size < 2 then return (none, e)
+    return (some (← bvarFVar 0).fvarId!, e)
   if !e.hasLooseBVars then
     return (none, e)
   let i ← if e.looseBVarRange == 1 then pure 0 else pure (← looseBVars e).minIndex
@@ -201,14 +205,15 @@ private partial def substEnv (e : Expr) : M Expr := do
   let k ← key e
   if let some r := (← get).subst[k]? then
     return r
-  -- Substituting `#0` for itself keeps the bound variable of a binder body.
-  let body (b : Expr) : M Expr := return b.instantiateRev ((← get).xs.push (.bvar 0))
+  let xs := (← get).xs
   let r ← match e with
     | .app f a => pure <| e.updateApp! (← substEnv f) (← substEnv a)
-    | .lam _ t b _ => pure <| e.updateLambdaE! (← substEnv t) (← body b)
-    | .forallE _ t b _ => pure <| e.updateForallE! (← substEnv t) (← body b)
-    | .letE _ t v b _ => pure <| e.updateLetE! (← substEnv t) (← substEnv v) (← body b)
-    | _ => pure <| e.instantiateRev (← get).xs
+    | .lam _ t b _ => pure <| e.updateLambdaE! (← substEnv t) (b.instantiateRev xs)
+    | .forallE _ t b _ => pure <| e.updateForallE! (← substEnv t) (b.instantiateRev xs)
+    | .letE _ t v b _ => pure <| e.updateLetE! (← substEnv t) (← substEnv v) (b.instantiateRev xs)
+    | .mdata _ b => pure <| e.updateMData! (← substEnv b)
+    | .proj _ _ b => pure <| e.updateProj! (← substEnv b)
+    | _ => pure <| e.instantiateRevRange 0 (xs.size - 1) xs
   modify fun s => { s with subst := s.subst.insert k r }
   return r
 
@@ -437,7 +442,7 @@ private partial def withBinder (n : Name) (type : Expr) (value? : Option (Expr �
   let lctx := match value? with
     | some (v, nondep) => lctx.mkLetDecl fvarId n type v nondep
     | none => lctx.mkLocalDecl fvarId n type
-  modify fun s => { s with xs := s.xs.push x }
+  modify fun s => { s with xs := s.xs.pop.push x |>.push (.bvar 0) }
   if isCandidate then
     modify fun s => { s with candidates := s.candidates.push fvarId }
   try
@@ -448,7 +453,7 @@ private partial def withBinder (n : Name) (type : Expr) (value? : Option (Expr �
           cleanSuffix := if tainted then 0 else ctx.cleanSuffix + 1 }) do
         k x
   finally
-    modify fun s => { s with xs := s.xs.pop }
+    modify fun s => { s with xs := s.xs.pop.pop.push (.bvar 0) }
     if isCandidate then
       modify fun s => { s with candidates := s.candidates.pop }
       modify fun s => { s with allDeadUpTo := min s.allDeadUpTo s.candidates.size }
@@ -488,26 +493,24 @@ private partial def inferTypeO (e : Expr) : M Expr := do
       | .bvar idx => pure ((← getLCtx).getFVar! (← bvarFVar idx)).type
       | .mdata _ b => inferTypeO b
       | .app f a => appType (← ensureForall (← inferTypeO f)) a
-      | .lam .. => lambdaType e #[]
-      | .letE n t v b nondep =>
-        let vf ← substEnv v
-        withBinder n (← substEnv t) (some (vf, nondep)) (tainted := true) (isCandidate := false) fun x => do
-          let type ← inferTypeO b
-          return if type.containsFVar x.fvarId! then type.replaceFVar x vf else type
+      | .lam .. | .letE .. => telescopeType e #[]
       | _ => inferTypeFallback e
   modify fun s => { s with types := s.types.insert k type }
   return type
 
 /--
-The type of the lambda telescope `e` (in bound-variable form) under the scratch free variables `ys`
-of the binders entered so far.
+The type of the telescope of `fun`s and `let`s `e` (in bound-variable form) under the scratch free
+variables `ys` of the binders entered so far.
 -/
-private partial def lambdaType (e : Expr) (ys : Array Expr) : M Expr := do
+private partial def telescopeType (e : Expr) (ys : Array Expr) : M Expr := do
   match e with
   | .lam n t b _ =>
     withBinder n (← substEnv t) none (tainted := true) (isCandidate := false) fun y =>
-      lambdaType b (ys.push y)
-  | _ => mkForallFVars ys (← inferTypeO e)
+      telescopeType b (ys.push y)
+  | .letE n t v b nondep =>
+    withBinder n (← substEnv t) (some (← substEnv v, nondep)) (tainted := true) (isCandidate := false)
+      fun y => telescopeType b (ys.push y)
+  | _ => mkForallFVars ys (← inferTypeO e) (generalizeNondepLet := false)
 
 /-- Infers the type of a term with a `∀` or projection head. -/
 private partial def inferTypeFallback (e : Expr) : M Expr := do

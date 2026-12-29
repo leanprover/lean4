@@ -27,6 +27,13 @@ def nestedValues (n : Nat) : MetaM Expr := do
     t := .letE `y nat t (.bvar 0) false
   return .letE `x nat (mkNatLit 0) (.letE `z nat t (.bvar 0) false) false
 
+/-- `nestedValues` with every `Tₖ₊₁` wrapped in metadata. -/
+def nestedMData (n : Nat) : MetaM Expr := do
+  let mut t := Expr.bvar 0
+  for _ in [0:n] do
+    t := .mdata {} (.letE `y nat t (.bvar 0) false)
+  return .letE `x nat (mkNatLit 0) (.letE `z nat t (.bvar 0) false) false
+
 /--
 `let x := 0; let A₁ : Type := Nat; …; let Aₙ : Type := Aₙ₋₁; have h : Aₙ := 0; fun y₁ … yₙ => x`,
 where checking `h` unfolds every `Aᵢ` and `x` stays live.
@@ -77,6 +84,7 @@ def checkScaling (tag : String) (mk : Nat → MetaM Expr) (n : Nat) : MetaM Unit
 run_meta do
   checkScaling "succChain" succChain 200
   checkScaling "nestedValues" nestedValues 200
+  checkScaling "nestedMData" nestedMData 200
   checkScaling "deadAliases" deadAliases 100
   checkScaling "spine" spine 200
   checkScaling "redexes" redexes 100

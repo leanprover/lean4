@@ -238,23 +238,6 @@ extern "C" object * lean_request_resume(size_t token);
 extern "C" bool lean_request_is_suspended();
 extern "C" object * lean_request_copy_out(object * a);
 
-/* Copies `n` into the main heap if this thread works for a request. */
-static name to_main_heap(name const & n) {
-    if (!lean_request_current() || n.is_anonymous()) return n;
-    struct suspension {
-        size_t m_token = lean_request_suspend();
-        ~suspension() { lean_request_resume(m_token); }
-    } guard;
-    std::vector<name> parts;
-    for (name it = n; !it.is_anonymous(); it = it.get_prefix()) parts.push_back(it);
-    name r;
-    for (size_t i = parts.size(); i-- > 0;) {
-        name const & p = parts[i];
-        if (p.is_string()) r = name(r, string_ref(std::string(p.get_string().data())));
-        else r = name(r, p.get_numeral());
-    }
-    return r;
-}
 
 static name_hash_map<object *> * g_init_globals;
 extern "C" uint8_t lean_is_shared_process();
@@ -531,7 +514,7 @@ extern "C" obj_res lean_ir_get_module_name_at(b_obj_arg env, b_obj_arg mod);
 /* markNonNativeModule (mod : @& Name) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
     std::unique_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
-    g_non_native_modules->insert({to_main_heap(TO_REF(name, mod)), true});
+    g_non_native_modules->insert({TO_REF(name, mod), true});
     return box(0);
 }
 
@@ -1149,7 +1132,7 @@ private:
         }
         // The name itself may live in a compacted region of the environment.
         if (m_caches->m_can_retain)
-            g_native_symbol_cache->insert({ to_main_heap(fn), e_new.m_native });
+            g_native_symbol_cache->insert({ fn, e_new.m_native });
         return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
     }
 
@@ -1693,7 +1676,13 @@ void initialize_ir_interpreter() {
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
     // PROTOTYPE (request heaps): the results of the initializers a request ran are its objects
-    ir::lean_request_register_reset([]() { ir::g_init_globals->clear(); });
+    // and so are the names in the symbol caches, as in a process that elaborates one file
+    ir::lean_request_register_reset([]() {
+        ir::g_init_globals->clear();
+        std::unique_lock<std::shared_mutex> lock(*ir::g_native_symbol_cache_mutex);
+        ir::g_native_symbol_cache->clear();
+        ir::g_non_native_modules->clear();
+    });
     register_bool_option(*ir::g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE, "(interpreter) whether to use precompiled code where available");
     DEBUG_CODE({
         ir::g_interpreter_call = new name({"interpreter", "call"});

@@ -1142,6 +1142,9 @@ extern "C" LEAN_EXPORT void lean_request_memory_by_mapping(size_t * files_kb, si
 
 struct main_heap_histogram {
     std::unordered_map<size_t, size_t> m_by_size;
+    // bytes by kind of Lean object (constructor, closure, ...) and by reference count state
+    // (0 persistent, 1 shared between threads, 2 owned by one thread)
+    size_t m_kinds[12][3] = {};
     // per block size: number of pages, committed bytes, used bytes
     std::unordered_map<size_t, std::array<size_t, 3>> m_areas;
     size_t m_total = 0;
@@ -1154,6 +1157,10 @@ static bool main_heap_visit(const mi_heap_t *, const mi_heap_area_t * area, void
         h->m_by_size[block_size]++;
         h->m_total += block_size;
         h->m_blocks++;
+        lean_object * o = static_cast<lean_object *>(block);
+        unsigned tag = lean_ptr_tag(o);
+        unsigned kind = tag <= LeanMaxCtorTag ? 0 : tag - LeanMaxCtorTag;
+        if (kind < 12) h->m_kinds[kind][o->m_rc == 0 ? 0 : o->m_rc < 0 ? 1 : 2] += block_size;
     } else {
         main_heap_histogram * h = static_cast<main_heap_histogram *>(arg);
         auto & a = h->m_areas[area->block_size];
@@ -1219,6 +1226,11 @@ extern "C" LEAN_EXPORT void lean_request_main_heap_report() {
     for (size_t i = 0; i < rows.size() && i < 14; i++)
         fprintf(stderr, "build worker: main heap:   block size %zu: %zu blocks, %zu MB\n",
                 rows[i].second, h.m_by_size[rows[i].second], rows[i].first >> 20);
+    static char const * const kind_names[12] = { "constructor", "promise", "closure", "array", "struct array", "scalar array", "string", "big number", "thunk", "task", "reference", "external" };
+    for (unsigned k = 0; k < 12; k++)
+        if (h.m_kinds[k][0] + h.m_kinds[k][1] + h.m_kinds[k][2] > 0)
+            fprintf(stderr, "build worker: main kinds: %s: persistent %zu KB, shared %zu KB, thread-owned %zu KB\n",
+                    kind_names[k], h.m_kinds[k][0] >> 10, h.m_kinds[k][1] >> 10, h.m_kinds[k][2] >> 10);
     for (auto const & p : h.m_areas)
         fprintf(stderr, "build worker: main pages: block size %zu: %zu pages, committed %zu KB, used %zu KB\n",
                 p.first, p.second[0], p.second[1] >> 10, p.second[2] >> 10);

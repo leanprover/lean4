@@ -61,11 +61,38 @@ The scripts save the standard error of the workers to `worker.log` (`LAKE_LEAN_W
 
 ## Memory
 
-* `p<n>` is `x<n>` with `LEAN_BUILD_WORKER_PURGE`: a worker returns idle memory to the system after
-  each request. `a<n>` is `x<n>` with `LEAN_BUILD_WORKER_ARENA=64`: request heaps live in their own
-  address range of 64 GiB. `q<n>` has both.
-* `memrun.sh <target> <mode>...` prints cost, the memory peak, and the workers' memory at the end
-  of the session. `memrep.sh <target> <mode>` sets `LEAN_BUILD_WORKER_HEAP_REPORT` and prints the
-  largest mappings and the statistics of the allocator.
-* With transparent huge pages, the allocator returns only whole free ranges of 2 MiB. Set
-  `MIMALLOC_ARENA_PURGE_MIN_SIZE=64` to return smaller ranges.
+A heap worker returns idle memory to the system after each request. It gives the free ranges of the
+allocator up lazily (`MADV_FREE`), so the system takes the pages only when it is short of memory,
+and it trims the heaps of the C library. Tools that show resident memory still count lazily freed
+pages. `mbench.sh` therefore also prints `peak_not_lazy_free_MB`, the peak of the anonymous pages
+that the system cannot take back.
+
+Switches of the worker, for experiments:
+
+* `LEAN_BUILD_WORKER_PURGE=off` returns nothing, and `=<MB>` returns only after a request whose
+  heap had at least that much committed.
+* `LEAN_BUILD_WORKER_PURGE_INTERVAL=<ms>` returns at most once per interval.
+* `LEAN_BUILD_WORKER_IDLE_PURGE=<ms>` returns when no request arrived for that long.
+* `LEAN_BUILD_WORKER_NO_TRIM` leaves the heaps of the C library alone.
+* `LEAN_BUILD_WORKER_PURGE_FULL` runs a full collection of the allocator instead of only
+  returning free ranges.
+* `LEAN_BUILD_WORKER_KEEP_ALLOCATOR_OPTIONS` keeps the allocator's own configuration. Without it
+  the worker sets lazy return, a minimum range of 64 KiB, and no delayed return by the allocator.
+* `LEAN_BUILD_WORKER_ARENA=<GiB>` puts request heaps into their own address range.
+
+Modes of `mbench.sh`: `o<n>` is the behavior before these changes (nothing returned), `p<n>` and
+`q<n>` return after each request without and with the address range, `a<n>` only has the address
+range, and `t<n>` has the address range and takes `WPURGE` and `WIDLE`. `WEXTRA="A=1 B=2"` sets
+further variables for the workers in any mode.
+
+Tools:
+
+* `memrun.sh <target> <mode>...` prints cost, the memory peaks, and the workers' memory at the end
+  of the session.
+* `smapsrun.sh <target> <mode>` sets `LEAN_BUILD_WORKER_HEAP_REPORT` and
+  `LEAN_BUILD_WORKER_SMAPS_DIR`, and `smaps.py` attributes the workers' anonymous memory to the
+  allocator's arenas, thread stacks, the heaps of the C library, and binaries.
+* `LEAN_BUILD_WORKER_HEAP_LOG` logs the size of each request heap, and `heaplog.py <worker.log>`
+  summarizes the sizes.
+* `policy.sh` and `variants.sh` run a target with several return policies or sets of variables.
+* `mf.sh` measures the page faults after `MADV_FREE` and `MADV_DONTNEED` in a small C program.

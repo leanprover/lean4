@@ -298,6 +298,7 @@ namespace lean {
    Response: status (0 done, 1 declined), exit code, stdout, stderr. */
 #if !defined(LEAN_WINDOWS) && !defined(LEAN_EMSCRIPTEN)
 }
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <netinet/in.h>
@@ -508,6 +509,7 @@ extern "C" void lean_request_counts(size_t * started, size_t * destroyed);
 extern "C" size_t lean_request_num_escapes();
 extern "C" void lean_request_memory_report(size_t * before_kb, size_t * after_kb);
 extern "C" void lean_request_main_heap_report();
+extern "C" void lean_request_purge_idle();
 extern "C" void lean_request_mappings_report();
 extern "C" void lean_request_memory_by_mapping(size_t * files_kb, size_t * other_kb, size_t * num_file_mappings);
 
@@ -575,6 +577,14 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
 
 /* buildWorkerAccept (listenFd : UInt32) : IO UInt32 */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
+    /* `LEAN_BUILD_WORKER_IDLE_PURGE=<ms>`: a worker that got no request for that long returns its
+       idle memory to the system. */
+    static const char * idle_env = getenv("LEAN_BUILD_WORKER_IDLE_PURGE");
+    if (idle_env) {
+        struct pollfd pfd = { static_cast<int>(listen_fd), POLLIN, 0 };
+        if (poll(&pfd, 1, atoi(idle_env)) == 0)
+            lean_request_purge_idle();
+    }
     while (true) {
         int fd = accept4(static_cast<int>(listen_fd), nullptr, nullptr, SOCK_CLOEXEC);
         if (fd >= 0) return lean_io_result_mk_ok(lean_box_uint32(static_cast<uint32_t>(fd)));

@@ -50,7 +50,8 @@ private meta def countWrites (name : Name) (checked : Bool) : CoreM Nat := do
       d.value.forCodeM fun k => k.forM fun code => do
         let .let decl _ := code | return
         let .fap fn .. := decl.value | return
-        let isWrite := if checked then fn == ``Array.set || fn == ``Array.uset
+        let isWrite := if checked then
+            fn == ``Array.set || fn == ``Array.uset || fn == ``Array.setNoDec || fn == ``Array.usetNoDec
           else fn == ``Array.setExclusiveNoDec || fn == ``Array.usetExclusiveNoDec
         if isWrite then
           modify (· + 1)
@@ -58,8 +59,8 @@ private meta def countWrites (name : Name) (checked : Bool) : CoreM Nat := do
 
 run_meta do
   for (name, checked, exclusive) in [(``firsts, 1, 0), (``twice, 1, 0), (``distinct, 2, 0),
-      (``shared, 2, 0), (``owned, 2, 0), (``bumpAll, 1, 1), (``modifyRow, 0, 2),
-      (``updateChoice, 0, 3), (``escaping, 2, 0)] do
+      (``shared, 2, 0), (``owned, 2, 0), (``bumpAll, 1, 1), (``modifyRow, 1, 1),
+      (``updateChoice, 1, 2), (``escaping, 2, 0)] do
     let c ← countWrites name true
     let e ← countWrites name false
     unless (c, e) == (checked, exclusive) do

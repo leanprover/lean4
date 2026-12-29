@@ -1252,7 +1252,6 @@ static inline lean_object * lean_array_fset(lean_obj_arg a, b_lean_obj_arg i, le
     return lean_array_uset(a, lean_unbox_bounded_idx(i), v);
 }
 
-/* CoalesceRC transfers the old slot's reference to a preceding borrowed read. */
 static inline lean_obj_res lean_array_uset_exclusive_no_dec(u_lean_obj_arg a, size_t i, lean_obj_arg v) {
     assert(lean_is_exclusive(a));
     lean_array_set_core(a, i, v);
@@ -1261,6 +1260,15 @@ static inline lean_obj_res lean_array_uset_exclusive_no_dec(u_lean_obj_arg a, si
 
 static inline lean_obj_res lean_array_fset_exclusive_no_dec(u_lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
     return lean_array_uset_exclusive_no_dec(a, lean_unbox_bounded_idx(i), v);
+}
+
+/* Transfer the slot's reference to a preceding borrowed read, copying the array if needed. */
+static inline lean_obj_res lean_array_uset_no_dec(lean_obj_arg a, size_t i, lean_obj_arg v) {
+    return lean_array_uset_exclusive_no_dec(lean_ensure_exclusive_array(a), i, v);
+}
+
+static inline lean_obj_res lean_array_fset_no_dec(lean_obj_arg a, b_lean_obj_arg i, lean_obj_arg v) {
+    return lean_array_uset_no_dec(a, lean_unbox_bounded_idx(i), v);
 }
 
 LEAN_EXPORT lean_obj_res lean_array_set_panic(lean_obj_arg a, lean_obj_arg v);

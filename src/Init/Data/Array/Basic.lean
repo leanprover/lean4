@@ -193,6 +193,11 @@ This avoids overhead due to unboxing a `Nat` used as an index.
 def uset (xs : Array α) (i : USize) (v : α) (h : i.toNat < xs.size) : Array α :=
   xs.set i.toNat v h
 
+/-- Variant of `Array.setNoDec` for a `USize` index, for use by the compiler. -/
+@[extern "lean_array_uset_no_dec"]
+unsafe opaque usetNoDec (xs : Array α) (i : USize) (v : α) (h : i.toNat < xs.size) :
+    Array α := xs.uset i v h
+
 /-- Variant of `Array.setExclusiveNoDec` for a `USize` index, for use by the compiler. -/
 @[extern "lean_array_uset_exclusive_no_dec"]
 unsafe opaque usetExclusiveNoDec (xs : Array α) (i : USize) (v : α) (h : i.toNat < xs.size) :

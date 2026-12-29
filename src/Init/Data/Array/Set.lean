@@ -36,9 +36,14 @@ def Array.set (xs : Array α) (i : @& Nat) (v : α) (h : i < xs.size := by get_e
 unsafe opaque Array.ensureExclusive (xs : Array α) : Array α := xs
 
 /--
-Compiler primitive for replacing an element of an exclusive array. The caller takes ownership
-of the old element via a preceding borrowed read, so the write must not decrement it.
+Compiler primitive for replacing a slot immediately after borrowing its element.
+The borrow takes ownership of the old reference, including when the write copies the array.
 -/
+@[extern "lean_array_fset_no_dec"]
+unsafe opaque Array.setNoDec (xs : Array α) (i : @& Nat) (v : α) (h : i < xs.size) :
+    Array α := xs.set i v h
+
+/-- Compiler primitive for overwriting a slot of an exclusive array without releasing it. -/
 @[extern "lean_array_fset_exclusive_no_dec"]
 unsafe opaque Array.setExclusiveNoDec (xs : Array α) (i : @& Nat) (v : α) (h : i < xs.size) :
     Array α := xs.set i v h

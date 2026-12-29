@@ -8,6 +8,7 @@ module
 prelude
 public import Init.System.IO
 import Std.Sync.Mutex
+import Lean.Data.Json
 
 /-!
 # PROTOTYPE: Build Sessions
@@ -24,6 +25,7 @@ its own business; see `run_in_build_session` in `shell.cpp`.
 open System
 
 namespace Lake
+open Lean (Json)
 
 /-- The directory and the held lock file of the build session of this process, if any. -/
 builtin_initialize buildSession : Std.Mutex (Option (FilePath × IO.FS.Handle)) ←
@@ -69,6 +71,27 @@ public def endBuildSession : IO Unit := do
       if entry.path.extension == some "log" then
         log := log ++ (← IO.FS.readFile entry.path)
     IO.FS.writeFile logFile log
+  /- `LAKE_LEAN_WORKER_STATS=<file>`: write what the workers held at the end of the session, for
+     tools that measure a build. A worker's own size during the build depends on which requests
+     it served when; what it holds at the end only grows with what the build imports. -/
+  if let some statsFile ← IO.getEnv "LAKE_LEAN_WORKER_STATS" then
+    let mut workers : Nat := 0
+    let mut requests : Nat := 0
+    let mut sumKB : Nat := 0
+    let mut maxKB : Nat := 0
+    let mut lazyKB : Nat := 0
+    for entry in (← dir.readDir) do
+      if entry.path.extension == some "stats" then
+        let .ok json := Json.parse (← IO.FS.readFile entry.path) | continue
+        let get (k : String) : Nat := (json.getObjValAs? Nat k).toOption.getD 0
+        workers := workers + 1
+        requests := requests + get "requests"
+        sumKB := sumKB + get "heldKB"
+        maxKB := max maxKB (get "heldKB")
+        lazyKB := lazyKB + get "lazyFreeKB"
+    IO.FS.writeFile statsFile <| (Json.mkObj [
+      ("workers", .num workers), ("requests", .num requests), ("heldSumKB", .num sumKB),
+      ("heldMaxKB", .num maxKB), ("lazyFreeSumKB", .num lazyKB)]).compress ++ "\n"
   IO.FS.removeDirAll dir
 
 end Lake

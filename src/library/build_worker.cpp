@@ -211,6 +211,25 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
         lean_request_memory_by_mapping(&files_kb, &other_kb, &num_files);
         fprintf(stderr, "build worker: by mapping: module files %zu MB in %zu mappings, other %zu MB\n",
                 files_kb / 1024, num_files, other_kb / 1024);
+        /* What the worker holds now that it has returned its idle memory: anonymous memory
+           without the pages it gave up lazily, which the system takes when it needs them. Unlike
+           the size of the worker during the build, this does not depend on which requests ran
+           when. The build tool reads the file after the worker has removed its pipe. */
+        size_t anon_kb = 0, lazy_kb = 0;
+        if (FILE * f = fopen("/proc/self/smaps_rollup", "r")) {
+            char line[256];
+            while (fgets(line, sizeof(line), f)) {
+                size_t kb;
+                if (sscanf(line, "Anonymous: %zu kB", &kb) == 1) anon_kb = kb;
+                else if (sscanf(line, "LazyFree: %zu kB", &kb) == 1) lazy_kb = kb;
+            }
+            fclose(f);
+        }
+        if (FILE * f = fopen((sock + ".stats").c_str(), "w")) {
+            fprintf(f, "{\"requests\": %zu, \"heldKB\": %zu, \"lazyFreeKB\": %zu}\n",
+                    started, anon_kb - (lazy_kb < anon_kb ? lazy_kb : anon_kb), lazy_kb);
+            fclose(f);
+        }
         unlink(sock.c_str());
         _exit(0);
     }).detach();

@@ -466,6 +466,7 @@ Runs the frontend on the given command line. If `noExit` is set, returns after a
 instead of exiting the process without garbage collection.
 -/
 def shellMainCore (args : List String) (opts : ShellOptions) (noExit := false)
+    (preloadedSetup? : Option ModuleSetup := none)
     (buildWorkerMain : ShellOptions → IO UInt32 := fun _ => pure 1) : IO UInt32 := do
   let opts := { opts with leanOpts := opts.leanOpts.mergeBy (fun _ _ v => v) (Internal.getOptionOverrides ()) }
   if opts.printPrefix then
@@ -540,7 +541,10 @@ def shellMainCore (args : List String) (opts : ShellOptions) (noExit := false)
       pure (contents.sliceFrom endLinePos).copy
     else
       pure contents
-  let setup? ← opts.setupFileName?.mapM ModuleSetup.load
+  -- a build worker has read the setup file already, which for a large project is not small
+  let setup? ← match preloadedSetup? with
+    | some setup => pure (some setup)
+    | none => opts.setupFileName?.mapM ModuleSetup.load
   let mainModuleName ←
     if let some setup := setup? then
       pure setup.name
@@ -657,24 +661,34 @@ where
     throw 1
 
 /--
+Loads the setup file of a request, if it has one that can be read. If not, running the request
+reports the problem.
+-/
+def buildWorkerRequestSetup? (args : Array String) : IO (Option ModuleSetup) := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error _ => return none
+  | .ok (opts, _) =>
+    let some setupFile := opts.setupFileName? | return none
+    try
+      return some (← ModuleSetup.load setupFile)
+    catch _ =>
+      return none
+
+/--
 Returns whether a request must run in a process of its own. A plugin or dynamic library stays
 loaded in the worker, and its native initializer runs only once, so what it registered and created
 would belong to the first request that loaded it.
 -/
-def buildWorkerRequestNeedsProcess (args : Array String) : IO Bool := do
-  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
-  | .error _ => return false
-  | .ok (opts, _) =>
-    let some setupFile := opts.setupFileName? | return false
-    let setup ← ModuleSetup.load setupFile
-    return !setup.dynlibs.isEmpty || !setup.plugins.isEmpty
+def buildWorkerRequestNeedsProcess (setup? : Option ModuleSetup) : Bool :=
+  setup?.any fun setup => !setup.dynlibs.isEmpty || !setup.plugins.isEmpty
 
-def runBuildWorkerRequest (args : Array String) : IO UInt32 := do
+def runBuildWorkerRequest (args : Array String) (setup? : Option ModuleSetup := none) :
+    IO UInt32 := do
   match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
   | .error rc => return rc
   | .ok (opts, files) =>
     try
-      shellMainCore files opts (noExit := true)
+      shellMainCore files opts (noExit := true) (preloadedSetup? := setup?)
     catch e =>
       IO.eprintln s!"error: {e}"
       return 1
@@ -706,11 +720,14 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
     -- Paths in the request are relative to the working directory of the client.
     if req[0]? != some cwd then
       buildWorkerSend fd 1 0 .empty .empty
-    else if (← buildWorkerRequestNeedsProcess (req.extract 1 req.size)) then
+    else
+    let args := req.extract 1 req.size
+    let setup? ← buildWorkerRequestSetup? args
+    if buildWorkerRequestNeedsProcess setup? then
       buildWorkerSend fd 1 0 .empty .empty
     else
       let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
-        runBuildWorkerRequest (req.extract 1 req.size)
+        runBuildWorkerRequest args setup?
       buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
   catch e =>
     -- decline, so that the client does the work itself

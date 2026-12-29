@@ -14,29 +14,35 @@ import Init.Data.Range.Polymorphic.Nat
 import Init.While
 
 /-!
-The lowering of IR declarations to the bytecode that `Lean.Compiler.Bytecode.Loop.run` executes.
+# Lowering from λRC to bytecode
 
-An instruction is a sequence of 32-bit words: the op word, then the word of each operand `i` of
-`Loop.step`. The low 16 bits of the op word hold the constructor index of the `Op`, the high 16 bits
-are zero. The constant 0 of a function is the size of its frame.
+`lower` translates an IR declaration to a bytecode function. It visits the body once and answers
+two questions on the way: in which slot does a variable live, and where does a jump go?
 
-A frame is an array of 8-byte slots, and an operand names a slot by its byte offset. The parameters
-take the first slots, and each variable takes the slot after those of the variables in scope. Hence the
-arms of a `case` share their slots. The parameters of a join point `j` follow the variables in scope at
-its declaration, and the body of `j` shares the slots after them with the code that jumps to `j`. The
-temporaries of an instruction follow the variables in scope at the instruction. The last `record` bytes
-of the frame hold the return record of a call. As an example, the body of `f x_1 x_2`
+The variables in scope occupy the first slots of the frame, in the order of their declaration.
+When a scope ends, its slots become free. So the alternatives of a `case` use the same slots. A
+join point reserves slots for its parameters in the same way.
 
-  case x_1 of
-  | 0 => let x_3 : obj := proj[1] x_2; ret x_3
-  | 1 => let x_4 : obj := proj[0] x_2; ret x_4
+An alternative of a `case` or the body of a join point becomes a block. A block waits until all
+code that jumps to it is complete. The following example leaves out reference counting and the
+check of the memory limit:
+```
+f x_1 x_2 := case x_1 of | c_0 → ret x_2 | c_1 → ret x_1
+```
+The parameters have the slots at the byte offsets 0 and 8. This is the bytecode, with the position
+of each instruction in code words:
+```
+0: br_tag_eq 0 0 3
+4: ret 0
+6: ret 8
+```
+`br_tag_eq` compares the constructor index of the object in slot 0 with the number 0. If they are
+equal, it jumps to the first alternative at position 6, which is 3 code words after the operand at
+position 3. The last alternative needs no test and follows directly.
 
-becomes
-
-  br_tag_eq 0 0 L; load64 16 8 8; ret 16; L: load64 16 8 16; ret 16
-
-because `x_3` and `x_4` both take the slot at byte offset 16, and the field `i` of an object is at byte
-offset `8 + 8 * i`.
+C++ holds the lock of the interpreter state while it calls `lower`. Interpreted code can wait for
+the same lock, so lowering must not run any. In particular, it must not panic, because the message
+can go to an interpreted `stderr` stream.
 -/
 
 namespace Lean.Compiler.Bytecode.Lower
@@ -48,36 +54,52 @@ open Obj (fieldOffset)
 
 set_option autoImplicit false
 
-/-- the index of the bytecode function of `d` -/
+/--
+Returns the function index of `d` for the active setting of `interpreter.prefer_native`. C++
+records the callee, which keeps the bytecode of `d` alive as long as the bytecode of the caller.
+-/
 @[extern "lean_bc_fn_index"] opaque getFnIndex (d : @& Decl) : BaseIO UInt32
-/-- a call site of `fn` for the op `site_call`, or a partial application if `pap`; `args` are slots -/
+/--
+Address of a new site. A site describes an application that C++ resolves by name at execution
+time, here a full or partial application of `fn`. `args` lists byte offsets of argument slots. The
+site borrows both names from the caller's IR.
+-/
 @[extern "lean_bc_site"]
 opaque newSite (fn mod : @& Name) (args : @& Array UInt32) (pap : Bool) : BaseIO UInt64
-/-- a site of the constant `fn` of type `ty` for the op `ldconst` -/
+/--
+Address of a new site for the constant `fn`. The type tells C++ how to read a native constant.
+-/
 @[extern "lean_bc_const_site"]
 opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
-/-- the index of a constant site in the constant table of a thread -/
+/-- index of a constant site in each thread's constant table -/
 @[extern "lean_bc_const_index"] opaque constIndex (site : UInt64) : UInt32
-/-- the C function of a closure of arity `arity` of a bytecode function -/
+/-- address of the C stub for the total closure arity, including the context arguments -/
 @[extern "lean_bc_cstub_addr"] opaque cstubAddr (arity : UInt32) : UInt64
-/-- whether the process has a memory limit -/
+/--
+Whether a memory limit is in force. In this case, a function checks memory at entry, and a
+recursive jump to entry repeats the check.
+-/
 @[extern "lean_bc_has_memory_limit"] opaque hasMemoryLimit : BaseIO Bool
 
-/-! The output: the words and the constant pool of the function that is lowered -/
+/-!
+## Output
 
-/-- appends a word -/
+Lowering writes to two buffers in C++, one for the bytecode and one for the constant pool. The
+position of a code word is its index in the bytecode.
+-/
+
 @[extern "lean_bc_word"] opaque word (w : UInt32) : BaseIO Unit
-/-- appends `v` to the constant pool and the index of `v` to the words -/
+/-- Appends `v` to the constant pool and emits its index as one operand. -/
 @[extern "lean_bc_const"] opaque const (v : UInt64) : BaseIO Unit
 @[extern "lean_bc_num_words"] opaque numWords : BaseIO UInt32
 @[extern "lean_bc_word_at"] opaque wordAt (i : UInt32) : BaseIO UInt32
-/-- sets the word `i` to `w` -/
+/-- Overwrites the code word at position `i` with `w`. -/
 @[extern "lean_bc_patch"] opaque patch (i w : UInt32) : BaseIO Unit
-/-- removes the words from the word `n` on -/
+/-- Truncates the code to `n` words. -/
 @[extern "lean_bc_shrink"] opaque shrink (n : UInt32) : BaseIO Unit
 
 @[extern c inline "(uint32_t)#1"] opaque opNum (op : Op) : UInt32
-/-- the op of the `lean.h` function `fn`; a `USize` is a `UInt64` -/
+/-- candidate primitive instruction for a C symbol -/
 def primOp? : String → Option Op
   | "lean_nat_add" => some .natAdd | "lean_nat_sub" => some .natSub
   | "lean_nat_dec_eq" => some .natDecEq | "lean_nat_dec_lt" => some .natDecLt
@@ -125,26 +147,27 @@ def primOp? : String → Option Op
   | "lean_array_uset_exclusive_no_dec" => some .arrayUSetExclusiveNoDec
   | _ => none
 
-/-- the C name of the standard `extern` entry of `d` for the C backend -/
 def externCName? : Decl → Option String
   | .extern _ _ _ ext => match getExternEntryFor ext `c with
     | some (.standard _ fn) => some fn
     | _ => none
   | _ => none
 
-/-- What the interpreter knows about a declaration. -/
+/-- A declaration and the way to call it. -/
 structure Symbol where
   decl : Decl
-  /-- the address of the native function that takes and returns boxed values, or `0` -/
+  /-- address of the native function that takes and returns objects, or `0` if unavailable -/
   nativeAddr : USize
-  /-- whether the native function consumes the arguments of borrowed parameters, as each `_boxed` function does -/
+  /--
+  whether the native function is a `_boxed` wrapper, which consumes the arguments of borrowed
+  parameters too
+  -/
   consumesBorrowed : Bool
-  /-- whether the declaration is `extern` or compiled -/
+  /-- whether `decl` has a native function or is an `extern` whose address is unknown -/
   native : Bool
-  /-- the op for the `lean.h` function of the declaration -/
   primOp? : Option Op := none
 
-/-- the arguments of the parameters `ps` that the C function of an `extern` declaration takes -/
+/-- Drops the entries for `void` and erased parameters, which the C function omits. -/
 @[inline] def externArgs {α : Type} (ps : @& Array Param) (args : Array α) : Array α :=
   if ps.any skips then ps.zip args |>.filterMap fun (p, a) => if skips p then none else some a
   else args
@@ -152,9 +175,8 @@ where
   skips (p : Param) : Bool := p.ty.isVoid || p.ty.isErased
 
 /--
-The op for the C function `fn` with the parameters `ps`. An op consumes and borrows the same arguments
-as its function, and the annotations of `ps` must agree with that. They can differ if the declaration is
-newer than the running compiler, as in the first stage of a build of Lean.
+A primitive can replace a call only if the arity matches and the primitive agrees with the
+declaration on which objects it consumes.
 -/
 def primOpFor? (fn : String) (ps : Array Param) : Option Op := do
   let op ← primOp? fn
@@ -169,77 +191,90 @@ def mkSymbol (d : Decl) (nativeAddr : USize) (consumesBorrowed : Bool) : Option 
   some { decl := d, nativeAddr, consumesBorrowed, native := native || d.isExtern
          primOp? := guard native *> externCName? d >>= (primOpFor? · d.params) }
 
-/-- the symbol `fn` of the module `mod`, if the current interpreter can find it without waiting for other threads -/
+/--
+The symbol of `fn`, or `none` if lookup fails or would wait for another task. That task could need
+the lock that C++ holds during lowering. A call without a symbol becomes a site.
+-/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
 
 /--
-A branch target. The label `0` is the entry of the function, the label `j + 1` is the join point `j`,
-and the labels after these come from `newLabels`.
+Zero denotes function entry. Join point `j` has label `j.idx + 1`. Case alternatives use labels
+above the range reserved for join points.
 -/
 abbrev Label := Nat
 
-/-- code that starts at `label`, with the first `numVars` slots in use -/
+/-- A pending body and the number of variable slots to keep when lowering resumes at `label`. -/
 structure Block where
   label : Label
   numVars : UInt32
   body : FnBody
 
 structure State where
-  /-- the blocks that are not lowered yet; the last one comes first in the bytecode -/
+  /-- pending blocks, with the next block at the end -/
   blocks : Array Block := #[]
-  /--
-  The last branch operand with the target `l` for each label `l` that is not placed yet, or `0`. This
-  operand holds the index of the previous branch operand with the same target, see `place`.
-  -/
+  /-- position of the latest operand that waits for each label, or zero if none -/
   labels : Array UInt32
-  /-- the slot of the first parameter and the number of parameters of each declared join point; the
-  parameters have consecutive slots -/
+  /-- first parameter byte offset and parameter count for each join point once declared -/
   jps : Array (Option (UInt32 × Nat))
-  /-- the value of `numWords` after the last `jmp`, or `0` if a label follows it -/
+  /-- position after the latest `jmp`, reset to zero whenever we place a label -/
   jmpEnd : UInt32 := 0
-  /-- the slot of each declared variable, or `noSlot` -/
+  /-- slot of each variable by its index, or `noSlot` if undeclared -/
   slots : Array UInt32
-  /-- the number of slots of the variables in scope -/
+  /-- number of slots reserved for variables, including join point parameters -/
   numVars : UInt32 := 0
-  /-- the number of slots in use: those of the variables in scope and the temporaries -/
+  /-- number of slots reserved at this point, including temporaries -/
   numSlots : UInt32 := 0
-  /-- the maximum of `numSlots` so far -/
+  /-- largest value of `numSlots` so far -/
   maxSlots : UInt32 := 0
-  /-- whether the lowering does not support the declaration -/
+  /-- whether lowering met unsupported or malformed IR -/
   failed : Bool := false
 
-/-- no byte offset of a slot, because these are multiples of 8 -/
+/-- marker for a variable with no slot, distinct from every multiple of eight -/
 abbrev noSlot : UInt32 := 1
 
-/-- lowers the body of the function in the reader -/
+/-- The function name identifies recursive tail calls. -/
 abbrev LowerM := ReaderT FunId (StateRefT State BaseIO)
 
 def unsupported : LowerM Unit := modify fun s => { s with failed := true }
 
-/-! Emission of instructions -/
+/-!
+## Instructions
+
+`emit0` to `emit4` append an instruction with the given number of operands.
+-/
 
 def emit0 (op : Op) : LowerM Unit := word (opNum op)
 def emit1 (op : Op) (a : UInt32) : LowerM Unit := do word (opNum op); word a
 def emit2 (op : Op) (a b : UInt32) : LowerM Unit := do word (opNum op); word a; word b
 def emit3 (op : Op) (a b c : UInt32) : LowerM Unit := do word (opNum op); word a; word b; word c
 def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit := do emit3 op a b c; word d
-/-- the op `opn` of the consecutive ops `op1`, `op2`, … -/
+/-- Emits just the opcode at position `n` in the family, counting `op1` as one. -/
 def emitN (op1 : Op) (n : Nat) : LowerM Unit := word (opNum op1 + n.toUInt32 - 1)
 
-/-! Further operands of the last instruction -/
+/-!
+## Jump targets
 
-/--
-The branch operand with the target `l`. A branch operand holds the distance from itself to its target
-in words.
+An operand that refers to a label contains the distance from the operand to the label. Only label
+0 has a known position when a jump to it is emitted. All other jumps go forward, and the operands
+that wait for the same label form a chain. Suppose that the operands at the positions 5 and 12
+refer to label 3. Then `labels[3]` is 12, the operand at 12 contains 5, and the operand at 5
+contains 0. The number 0 ends the chain, because position 0 always contains an opcode. When label
+3 is placed at position 20, the two operands become the distances 15 and 8.
 -/
+
+/-- Appends an operand that refers to `l`. -/
 def target (l : Label) : LowerM Unit := do
   let i ← numWords
   if l == 0 then word (0 - i)
   else word (← modifyGet fun s => (s.labels[l]!, { s with labels := s.labels.set! l i }))
 
-/-! Labels -/
+/-!
+## Labels
 
-/-- `n` new labels with consecutive numbers; the result is the first one -/
+The label of a block is placed when its block is lowered, after all jumps to it.
+-/
+
+/-- Reserves `n` consecutive labels and returns the first. -/
 def newLabels (n : Nat) : LowerM Label :=
   modifyGet fun s => (s.labels.size, { s with labels := Nat.iterate (·.push 0) n s.labels })
 
@@ -249,14 +284,17 @@ def jmp (l : Label) : LowerM Unit := do
   let size ← numWords
   modify fun s => { s with jmpEnd := size }
 
-/-- sets the target of the branch operands in the chain from `i`, see `State.labels`, to `pos` -/
+/-- Replaces the operands in the chain from position `i` on by their distances to `pos`. -/
 partial def resolve (i pos : UInt32) : BaseIO Unit := do
   if i != 0 then
     let prev ← wordAt i
     patch i (pos - i)
     resolve prev pos
 
-/-- places `l` after the last word; a `jmp l` directly before it is removed -/
+/--
+Places `l` at the end of the bytecode. If the bytecode ends with a `jmp` to `l`, this `jmp` has no
+effect and is removed first.
+-/
 def place (l : Label) : LowerM Unit := do
   let size ← numWords
   let (i, afterJmp) ← modifyGet fun s =>
@@ -268,30 +306,40 @@ def place (l : Label) : LowerM Unit := do
     resolve prev size
   else resolve i size
 
-/-! Slots and moves -/
+/-!
+## Slots
 
-/-- the slot of `x`: the byte offset in the frame -/
+From here on, a slot is given by its byte offset. The slots after the variables in scope hold
+temporaries, which are values that only one IR instruction needs.
+
+Jumps to join points and tail calls copy arguments to parameter slots of the same frame. The
+copies take effect at the same time, since a destination can also hold another argument.
+-/
+
+/-- The slot of `x`. If `x` is not declared, lowering fails. -/
 def slot (x : VarId) : LowerM UInt32 := do
   let i := (← get).slots[x.idx]?.getD noSlot
   if i == noSlot then unsupported
   return i
 
-/-- a new temporary -/
+/-- Reserves a temporary and returns its byte offset. -/
 def temp : LowerM UInt32 :=
   modifyGet fun s =>
     let n := s.numSlots + 1
     (s.numSlots * 8, { s with numSlots := n, maxSlots := max s.maxSlots n })
 
-/-- makes the first `n` slots a part of the frame that no temporary uses -/
+/--
+Protects the first `n` slots from temporary allocation. A tail call can need more parameter slots
+than the caller has variables.
+-/
 def reserve (n : UInt32) : LowerM Unit :=
   modify fun s =>
     let n := max s.numSlots n
     { s with numSlots := n, maxSlots := max s.maxSlots n }
 
-/-- ends the use of all temporaries -/
 def freeTemps : LowerM Unit := modify fun s => { s with numSlots := s.numVars }
 
-/-- brings `x` into scope and ends the use of all temporaries; the result is the slot of `x` -/
+/-- Assigns the next variable slot to `x`. Any previous temporaries must be dead. -/
 def declare (x : VarId) : LowerM UInt32 := do
   unless x.idx < (← get).slots.size do unsupported
   modifyGet fun s =>
@@ -300,26 +348,29 @@ def declare (x : VarId) : LowerM UInt32 := do
     (i, { s with
       slots := s.slots.setIfInBounds x.idx i, numVars := n, numSlots := n, maxSlots := max s.maxSlots n })
 
-/-- frees all slots but the first `n`, which belong to variables in scope -/
 def leaveScope (n : UInt32) : LowerM Unit := modify fun s => { s with numVars := n, numSlots := n }
 
-/-- the slot of `a`; an erased argument becomes a temporary with the value `box 0` -/
+/-- The slot of an argument. An erased argument needs a temporary holding boxed zero. -/
 def argSlot : Arg → LowerM UInt32
   | .var x => slot x
   | .erased => do let t ← temp; emit2 .movi t 1; return t
 
-/-- `dst := a` -/
 def moveArg (dst : UInt32) : Arg → LowerM Unit
   | .var x => do let x ← slot x; if x != dst then emit2 .mov dst x
   | .erased => emit2 .movi dst 1
 
-/-- moves `args` to consecutive temporaries; the result is the first one -/
+/--
+Copies a nonempty argument vector to consecutive temporaries and returns the first byte offset.
+-/
 def moveToTemps (args : @& Array Arg) : LowerM UInt32 := do
   let ts ← args.mapM fun _ => temp
   for h : i in *...args.size do moveArg ts[i]! args[i]
   return ts[0]!
 
-/-- the parallel move of `args[i]` to the slot `dst + 8 * i` by `mov` and `movi` -/
+/--
+Emits a parallel assignment starting at byte offset `dst`. The caller must reserve the destination
+range, so that temporaries used to preserve source values lie outside it.
+-/
 def parallelMove (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
   let dstEnd := dst + 8 * args.size.toUInt32
   let slots := (← get).slots
@@ -335,9 +386,15 @@ def parallelMove (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
     for h : i in *...args.size do moveArg (dst + 8 * i.toUInt32) args[i]
 
 /--
-The parallel move of `args[i]` to the slot `dst + 8 * i` and a transfer of control. For at most eight arguments, the moves
-between different slots become one instruction, the op `opMov1` for one move and the following ops for
-more, and `finish` emits its last operand. Without such an instruction, `plain` runs after the moves.
+Emits the copies of `parallelMove`, followed by a jump or a tail call.
+
+One instruction of the family `opMov1` can do both. Its operands are the destinations, the sources
+and a last one, which `finish` appends. For example, let `f x_1 x_2` call itself as `f x_2 x_1`.
+Then `jmp_mov2 0 8 8 0` swaps the slots 0 and 8, and `finish` appends the distance to the start of
+`f`. An argument that is already in its destination needs no copy.
+
+If no copies are necessary or if `args` has more than 8 elements, `plain` emits the jump or the
+tail call as an instruction of its own.
 -/
 @[inline] def moveThen (opMov1 : Op) (dst : UInt32) (args : @& Array Arg)
     (finish plain : LowerM Unit) : LowerM Unit := do
@@ -355,34 +412,35 @@ more, and `finish` emits its last operand. Without such an instruction, `plain` 
     parallelMove dst args
     plain
 
-/-! Expressions -/
+/-!
+## Expressions
+
+The following functions emit the code for an expression whose value goes to the slot `dst`.
+-/
 
 def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
   if v ≤ 0xffffffff then emit2 .movi dst v.toUInt32
   else do emit1 .movk dst; const v
 
-/-- the position of `ty` in the op families from `load64` and `store64` on -/
+/-- index within the load and store families, counting from zero -/
 def widthIdx (ty : IRType) : Nat := ty.width.ctorIdx
 
-/-- stores `args` in the object in the slot `dst` from the byte offset `off` on -/
+/--
+Emits stores of `args` to consecutive fields of the object in slot `dst`, from the byte offset
+`off` on.
+-/
 def storeFields (dst off : UInt32) (args : @& Array Arg) : LowerM Unit := do
   for h : i in *...args.size do emit3 .store64 dst (off + 8 * i.toUInt32) (← argSlot args[i])
 
-/-- whether the op family `ctorn` or `reusen` covers `c` -/
+/-- whether a single constructor or reuse instruction can initialize all the object fields -/
 def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
   1 ≤ args.size && args.size ≤ 8 && args.size == c.size
 
-/--
-`dst := fn args`, evaluated in C++, or `dst := pap fn args` if `pap`. The instruction looks `fn` up when
-it runs, and throws if the interpreter does not know `fn` then. The call also throws if `fn` is an
-`extern` declaration without native code.
--/
 def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg)
     (pap := false) : LowerM Unit := do
   let args ← args.mapM argSlot
   emit1 .site_call dst; const (← newSite fn mod args pap)
 
-/-- `dst := box x` for the value of the scalar type `ty` in the slot `x` -/
 def emitBox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   match ty with
   | .uint8 | .uint16 | .uint32 => emit2 .box dst x
@@ -391,7 +449,7 @@ def emitBox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   | .float32 => emit2 .box_float32 dst x
   | _ => unsupported
 
-/-- `dst := unbox x` for the scalar type `ty` and the object in the slot `x` -/
+/-- Emits code that unboxes the object in slot `x`, which is borrowed, to a scalar of type `ty`. -/
 def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   match ty with
   | .uint8 => emit2 .unbox8 dst x
@@ -403,9 +461,9 @@ def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   | _ => unsupported
 
 /--
-`dst := sym args` for the native function of `sym`, which takes and returns boxed values. As an example, `x_3 : u8 := UInt8.mul x_1 x_2` becomes
-
-  box t1 x_1; box t2 x_2; ncall2 t3 t1 t2 F; unbox8 x_3 t3
+Adapts a call with one to twelve arguments to a native function that takes and returns objects. A
+consuming wrapper gets its own reference to each borrowed object. If a scalar result arrives in a
+heap box, the box is released after unboxing.
 -/
 def emitBoxedCall (dst : UInt32) (sym : @& Symbol) (args : @& Array Arg) : LowerM Unit := do
   let d := sym.decl
@@ -444,7 +502,6 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       emitN .pcall1 args.size; word dst; xs.forM (word ·); word f
     else emit4 .pcall_n dst (← moveToTemps args) args.size.toUInt32 f
 
-/-- see `Loop.closureFixed` -/
 abbrev closureFixed : UInt32 := Loop.closureFixed.toUInt32
 
 def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) : LowerM Unit := do
@@ -511,9 +568,19 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
     if isObj then emit1 .movk dst; const v; emit1 .inc_ref dst else emitConst dst v
   | .isShared x => emit2 .is_shared dst (← slot x)
 
-/-! Function bodies -/
+/-!
+## Function bodies
 
-/-- lowers `dst := fn args; ret dst` -/
+The body of a declaration comes first in the bytecode. The blocks inside it follow, and each block
+is followed by the blocks inside it. The default alternative of a `case`, or else its last
+alternative, is lowered first. It follows the tests of the other alternatives and needs no test
+itself.
+-/
+
+/--
+A tail call to the same function jumps to the entry. A direct tail call to another bytecode
+function reuses the frame. Other calls need an explicit return.
+-/
 def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :
     LowerM Unit := do
   freeTemps
@@ -528,7 +595,7 @@ def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Arra
     let f ← getFnIndex sym.decl
     moveThen .tailcall_mov1 0 args (word f) (emit1 .tailcall f)
 
-/-- lowers `b` up to the first `case` or the end; the other blocks of `b` become `State.blocks` -/
+/-- Emits a block through its final case, jump, return or unreachable instruction. -/
 partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
   match b with
   | .vdecl x ty e b =>
@@ -590,9 +657,17 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
     moveThen .jmp_mov1 firstParam args (target l) (jmp l)
   | .unreachable => emit0 .unreachable
 
-/-! Functions -/
+/-!
+## Declarations
 
-/-- lowers the body of `d`; the result is the size of its frame, or `0` if it cannot be lowered -/
+After the last block, the largest number of slots in use is known. The frame needs these slots and
+one return record.
+-/
+
+/--
+Translates `d` and returns the frame size in bytes, which becomes entry 0 of the constant pool.
+Zero signals that the declaration has no supported body or exceeds the stack limits.
+-/
 @[export lean_bc_lower]
 def lower (d : Decl) : BaseIO UInt32 := do
   let .fdecl f xs _ b info := d | return 0

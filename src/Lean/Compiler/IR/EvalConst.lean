@@ -10,21 +10,29 @@ import Lean.Compiler.IR.Basic
 import all Lean.Compiler.IR.Machine
 
 /-!
-The evaluation of constants. The body of a constant is almost always a sequence of allocations, calls
-and loads of other constants, and its value is cached. `evalBody` runs such a body without bytecode.
-As an example, it evaluates
+# Direct evaluation of constants
 
-  let x_1 : tagged := 5; let x_2 : obj := c; inc x_2; let x_3 : obj := ctor_0 x_1 x_2; ret x_3
+A constant is a declaration without parameters. The interpreter caches the result, so the cost of
+lowering the body to bytecode can fall on a single evaluation. Many constants just build a value
+from literals, constructors and calls, without control flow. We evaluate such bodies directly on
+the value stack.
 
-A body with an instruction outside `canEvalBody` goes through bytecode.
+We check the whole body before starting. If the check fails, the interpreter can run the body as
+bytecode without repeating any effects.
 -/
 
 namespace Lean.IR.EvalConst
 
 set_option autoImplicit false
 
-/-! C++ evaluation of constants, calls and closures. The `n` arguments are the variables from `x` on. A
-result of an object type is a reference. -/
+/-!
+## References to other declarations
+
+C++ resolves names in the active interpreter's environment. For an object constant, `evalLoad`
+returns a borrowed reference. For a full or partial application C++ reads `n` slots starting at
+variable `x`. The evaluator puts these arguments just past the locals, where a bytecode callee can
+use them as the first slots of its frame.
+-/
 
 @[extern "lean_bc_eval_load"]
 opaque evalLoad (fn mod : @& Name) (ty : @& IRType) : BaseIO Scalar
@@ -33,7 +41,10 @@ opaque evalCall (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : StackFrameM Sca
 @[extern "lean_bc_eval_pap"]
 opaque evalPap (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : StackFrameM Obj
 
-/-- whether `evalBody` covers `b` -/
+/--
+Whether `evalBody` supports each instruction in `b`. A call or partial application takes at most
+`Stack.maxVars` arguments, so that they fit past the frame.
+-/
 partial def canEvalBody (b : @& FnBody) : Bool :=
   match b with
   | .vdecl _ _ (.fap _ args _) b | .vdecl _ _ (.pap _ args _) b =>
@@ -45,8 +56,10 @@ partial def canEvalBody (b : @& FnBody) : Bool :=
   | _ => false
 
 set_option compiler.exportBorrowAnnotation true in
-/-- the number of variables of `d` plus one if `evalBody` covers the body of `d`, and its frame and the
-arguments of its calls fit in the headroom of a value stack; otherwise `0` -/
+/--
+Returns the first variable index past the locals if the body and the frame allow direct
+evaluation. Even an empty frame gives index one, leaving zero to signal failure.
+-/
 @[export lean_bc_can_eval]
 def canEval (d : @& Decl) : UInt32 :=
   match d with
@@ -58,10 +71,10 @@ def canEval (d : @& Decl) : UInt32 :=
   | .var x => getObj x
   | .erased => return .erased
 
-/-- the content of the slot of an argument of any type -/
+/-- Raw argument bits for a call or return. Here `Scalar` can carry an object too. -/
 @[inline] def argBits (a : @& Arg) : StackFrameM Scalar := return ⟨(← argObj a).bits⟩
 
-/-- `x := e` for `e : ty`; the variables from `top` on are free -/
+/-- Executes `let x : ty := e`. The arguments of a call go to the slots from `top` on. -/
 def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : StackFrameM Unit := do
   match e with
   | .lit v =>
@@ -95,7 +108,10 @@ where
     args.size.forM fun i _ => do setScalar ⟨top.idx + i⟩ (← argBits args[i])
 
 set_option compiler.exportBorrowAnnotation true in
-/-- the value of the body `b`; the variables from `top` on are free -/
+/--
+The value of the body `b`. `top` is the result of `canEval`. The caller must reserve the slots
+before `top` on the value stack, so that the frame of a callee starts at the slot of `top`.
+-/
 @[export lean_bc_eval_const]
 partial def evalBody (top : @& VarId) (b : @& FnBody) : StackFrameM Scalar := do
   match b with

@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.CompilerM
 public import Lean.Compiler.LCNF.PassManager
+import Lean.Compiler.LCNF.DependsOn
 
 namespace Lean.Compiler.LCNF
 
@@ -45,6 +46,39 @@ structure State where
   decPlaced : Std.HashSet FVarId := {}
 
 abbrev M := StateRefT State CompilerM
+
+/--
+Specializing `Array.mapMUnsafe` can leave only the loop index increment between
+clearing a slot and filling it. Perform a single checked write in that case.
+The placeholder must be scalar since the second write would otherwise release it.
+-/
+def coalesceArrayOverwrite? (tmp : LetDecl .impure) (k : Code .impure) :
+    Option (CompilerM (Code .impure)) := do
+  let .lit (.nat n) := tmp.value | none
+  guard (!Nat.isPossibleRef n)
+  let .let clear k := k | none
+  let .fap put #[.erased, .fvar xs, .fvar i, .fvar v, .erased] := clear.value | none
+  guard (v == tmp.fvarId && (put == ``Array.set || put == ``Array.uset))
+  let removed := ({} : FVarIdSet).insert tmp.fvarId |>.insert clear.fvarId
+  let rec go (k : Code .impure) : Option (CompilerM (Code .impure)) := do
+    let .let d rest := k | none
+    match d.value with
+    | .lit (.usize _) | .fap ``USize.add _ =>
+      guard (!d.dependsOn removed)
+      let next ← go rest
+      return do return .let d (← next)
+    | .fap fn #[.erased, .fvar zs, .fvar j, .fvar val, .erased] =>
+      guard (fn == put && zs == clear.fvarId && i == j && !removed.contains val)
+      guard (!rest.dependsOn removed)
+      return do
+        eraseLetDecl clear
+        let d ← d.updateValue (.fap put #[.erased, .fvar xs, .fvar i, .fvar val, .erased])
+        -- The placeholder can also supply the index, as in `xs.set 0 0`.
+        if d.dependsOn {tmp.fvarId} then return .let tmp (.let d rest)
+        eraseLetDecl tmp
+        return .let d rest
+    | _ => none
+  go k
 
 /--
 Transfer an array slot's reference to the result of an owned read when the next operation
@@ -180,6 +214,8 @@ where
         return k
     | .let decl k =>
       let k ← go k
+      if let some overwrite := coalesceArrayOverwrite? decl k then
+        return ← overwrite
       /- Coalescing the continuation can remove intervening RC instructions and expose a
          matching write. The replacement reuses the already processed tail of `k`. -/
       if let some exchange := coalesceArrayExchange? decl k then

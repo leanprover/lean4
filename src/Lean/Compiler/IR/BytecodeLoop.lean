@@ -133,7 +133,7 @@ class Machine (σ : Type) where
   releaseFields : σ → (o m : UInt64) → σ
   allocClosure : σ → (fn arity fixed : UInt64) → σ × UInt64
   /-- stores the fixed arguments of a closure of a bytecode function in `o`: the boxed index `i` of
-  the function, and the environment and options of the interpreter -/
+  the function, its declaration, and the environment and options of the interpreter -/
   setCtx : σ → (o i : UInt64) → σ
   boxFloat : σ → (bits : UInt64) → (single : Bool) → σ × UInt64
   unboxFloat : σ → (o : UInt64) → (single : Bool) → UInt64
@@ -427,7 +427,9 @@ variable {σ : Type} [Machine σ] {α : Type}
 /-- a frame that starts in the last `stackHeadroom` bytes of its value stack overflows the stack -/
 public abbrev stackHeadroom : UInt64 := 0x1000000
 /-- the largest frame -/
-public abbrev maxFrame : UInt64 := 0x800000
+public abbrev maxFrame : UInt64 := 0x700000
+/-- the largest number of variables of a function -/
+public abbrev maxVars : Nat := (maxFrame / 8).toNat
 /-- The size of the return record of a call: the caller's `fp` and `kp`, the address of the next
 instruction and the address of the result slot. It is in the last bytes of the caller's frame. -/
 public abbrev record : UInt64 := 32
@@ -437,13 +439,19 @@ abbrev rtLogSize : UInt64 := 5
 abbrev rtConstsOff : UInt64 := 8
 /-- the offset of the op `link` in a `bc_rt` -/
 abbrev rtLinkOff : UInt64 := 16
+/-- the offset of the declaration in a `bc_rt` -/
+abbrev rtDeclOff : UInt64 := 24
+/-- the number of fixed arguments of a closure before the arguments of its bytecode function -/
+public abbrev closureFixed : UInt64 := 4
 
-/-- whether the constants of `src/library/ir_bytecode.h` are the ones above; a frame fits between
-the start of the headroom and the inaccessible last `guard` bytes of a value stack -/
+/-- whether the constants of `src/library/ir_bytecode.h` are the ones above; a frame and the arguments
+of a call after it fit between the start of the headroom and the inaccessible last `guard` bytes of a
+value stack -/
 @[export lean_bc_layout_matches]
-def layoutMatches (headroom guard rt consts link : UInt64) : Bool :=
+def layoutMatches (headroom guard rt consts link decl fixed : UInt64) : Bool :=
   headroom == stackHeadroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
-    link == rtLinkOff && maxFrame ≤ headroom - guard
+    link == rtLinkOff && decl == rtDeclOff && fixed == closureFixed &&
+    2 * maxFrame ≤ headroom - guard
 
 /-! The machine of raw memory. A state holds the frame, the current instruction and constant pool,
 and the frame that the current entry from C started with; the memory is implicit. The frame pointer
@@ -488,12 +496,13 @@ c_fn allocCtor fp tag m sz := "(uint64_t)lean_alloc_ctor(#2, #3, #4)"
 c_fn releaseFields fp o m :=
   "({ for (unsigned i_ = 0; i_ < #3; i_++) lean_ctor_release((lean_object *)#2, i_); #1; })"
 c_fn allocClosure fp f ar m := "(uint64_t)lean_alloc_closure((void *)#2, #3, #4)"
-/-- stores `i` and the words 4 and 5 of the value stack header `h` as the fixed arguments of `o` -/
-c_fn setCtx fp o i h :=
+/-- stores `i`, `decl` and the words 4 and 5 of the value stack header `h` as the fixed arguments of `o` -/
+c_fn setCtx fp o i decl h :=
   "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#2); \
-    uint64_t * h_ = (uint64_t *)#4; \
-    lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
-    x_[0] = (lean_object *)#3; x_[1] = (lean_object *)h_[4]; x_[2] = (lean_object *)h_[5]; #1; })"
+    uint64_t * h_ = (uint64_t *)#5; \
+    lean_inc((lean_object *)#4); lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
+    x_[0] = (lean_object *)#3; x_[1] = (lean_object *)#4; \
+    x_[2] = (lean_object *)h_[4]; x_[3] = (lean_object *)h_[5]; #1; })"
 c_fn boxF64 fp v := "({ double d_; __builtin_memcpy(&d_, &#2, 8); (uint64_t)lean_box_float(d_); })"
 c_fn boxF32 fp v :=
   "({ float f_; uint32_t u_ = (uint32_t)#2; __builtin_memcpy(&f_, &u_, 4); \
@@ -596,6 +605,10 @@ c_fn uint32ToNat fp a0 := "(uint64_t)lean_uint32_to_nat((uint32_t)#2)"
 c_fn unboxUInt64 fp a0 := "(uint64_t)lean_unbox_uint64((lean_object *)#2)"
 c_fn boxUInt64 fp a0 := "(uint64_t)lean_box_uint64(#2)"
 c_fn arrayGetSize fp a0 := "(uint64_t)lean_array_get_size((lean_object *)#2)"
+/-- whether the natural number `i` is an index of the array `a` -/
+@[extern c inline "lean_is_scalar((lean_object *)#3) && \
+  lean_unbox((lean_object *)#3) < lean_array_size((lean_object *)#2)"]
+opaque inBounds (fp a i : UInt64) : Bool
 c_fn arrayGetBorrowed fp a0 a1 a2 :=
   "(uint64_t)lean_array_get_borrowed((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
 c_fn arrayFGetBorrowed fp a0 a1 :=
@@ -675,7 +688,7 @@ current one, which has `n` operands, and its result goes to operand 0. -/
 The `bc_rt` of the closure `f` that `papply_m` applies if the op can enter its bytecode, else `0`. The
 op can enter it if `f` is a closure of a bytecode function for the current environment and options
 (words 4 and 5 of the value stack header), misses `m` arguments and has an arity of at most 16. The
-fixed arguments of `f` are `[index, env, opts, args...]`, see `bc_call_closure`.
+fixed arguments of `f` are `[index, decl, env, opts, args...]`, see `bc_call_closure`.
 -/
 @[inline] def papplyRt (fp f m : UInt64) : UInt64 :=
   if isScalar f then 0 else
@@ -683,24 +696,30 @@ fixed arguments of `f` are `[index, env, opts, args...]`, see `bc_call_closure`.
     let xs := closureArgs fp f
     let h := header fp
     if ar != closureNumFixed fp f + m || ar > 16 || closureFun fp f != cstub ar ||
-        ld64 fp (xs + 8) != ld64 fp (h + 32) || ld64 fp (xs + 16) != ld64 fp (h + 40) then 0
-    else rtOf (ld64 fp xs >>> 1)
+        ld64 fp (xs + 16) != ld64 fp (h + 32) || ld64 fp (xs + 24) != ld64 fp (h + 40) then 0
+    else
+      let rt := rtOf (ld64 fp xs >>> 1)
+      if ld64 fp (xs + 8) == ld64 fp (rt + rtDeclOff) then rt else 0
 
 /-- `papply_m A B X0 …` for a closure `f = fp[B]` with `papplyRt ≠ 0`. The callee gets the arguments
-of `f` and `X0 …`. The closure is consumed as by `lean_apply_m`. The interpreter owns the environment
-and the options of `f`, and the callee owns its arguments, so that no `dec` frees an object. -/
+of `f` and `X0 …`. The closure is consumed as by `lean_apply_m`. The interpreter also owns the
+declaration, the environment and the options of `f`, and the callee owns its arguments, so that no
+`dec` frees an object. -/
 @[inline] def Regs.applyFast (s : Regs) (m : Arity) : Regs :=
   let f := ld64 s.fp (s.fp + s.opnd 1)
   let rt := papplyRt s.fp f m.toNat.toUInt64
   let cfp := s.frameEnd
   let xs := closureArgs s.fp f
-  let n := closureNumFixed s.fp f - 3
-  let fp := copyWords s.fp cfp (xs + 24) n
+  let n := closureNumFixed s.fp f - closureFixed
+  let args := xs + 8 * closureFixed
+  let fp := copyWords s.fp cfp args n
   let fp := foldN m (a := fp) fun i fp =>
     st64 fp (cfp + 8 * (n + i.toUInt64)) (ld64 fp (fp + s.opnd (2 + i)))
   let fp := if Raw.isExclusive fp f then
-      freeObject (Raw.dec (Raw.dec fp (ld64 fp (xs + 8))) (ld64 fp (xs + 16))) f
-    else Raw.decRef (incWords fp (xs + 24) n) f
+      let fp := Raw.dec fp (ld64 fp (xs + 8))
+      let fp := Raw.dec fp (ld64 fp (xs + 16))
+      freeObject (Raw.dec fp (ld64 fp (xs + 24))) f
+    else Raw.decRef (incWords fp args n) f
   (s.withFp fp).call rt (2 + m.toNat)
 
 @[inline] instance : Machine Regs where
@@ -731,7 +750,8 @@ and the options of `f`, and the callee owns its arguments, so that no `dec` free
   allocCtor s t m sz := s.withResult (Raw.allocCtor s.fp t m sz)
   releaseFields s o m := let s := s.sync; s.withFp (Raw.releaseFields s.fp o m)
   allocClosure s f ar m := s.withResult (Raw.allocClosure s.fp f ar m)
-  setCtx s o i := s.withFp (Raw.setCtx s.fp o i (header s.fp))
+  setCtx s o i :=
+    s.withFp (Raw.setCtx s.fp o i (ld64 s.fp (rtOf (i >>> 1) + rtDeclOff)) (header s.fp))
   boxFloat s v single :=
     s.withResult (if single then boxF32 s.fp v else boxF64 s.fp v)
   unboxFloat s o single := if single then unboxF32 s.fp o else unboxF64 s.fp o
@@ -785,7 +805,7 @@ and the options of `f`, and the callee owns its arguments, so that no `dec` free
     let u32 i := (x i).toUInt32
     let f i := Float.ofBits (x i)
     let usize i := (x i).toUSize
-    -- the frame pointer for functions that release an element of an array
+    -- the frame pointer for functions that can run other code: they release an object or panic
     let synced (_ : Unit) := s.sync.fp
     s.withResult <| match p with
       | .natAdd => Raw.natAdd s.fp (x 0) (x 1) | .natSub => Raw.natSub s.fp (x 0) (x 1)
@@ -796,7 +816,9 @@ and the options of `f`, and the callee owns its arguments, so that no `dec` free
       | .uint64DecEq => Bool.toUInt64 (x 0 == x 1) | .uint64DecLt => Bool.toUInt64 (x 0 < x 1)
       | .unboxUInt64 => Raw.unboxUInt64 s.fp (x 0) | .boxUInt64 => Raw.boxUInt64 s.fp (x 0)
       | .arrayGetSize => Raw.arrayGetSize s.fp (x 0)
-      | .arrayGetBorrowed => Raw.arrayGetBorrowed s.fp (x 0) (x 1) (x 2)
+      | .arrayGetBorrowed =>
+        let fp := if inBounds s.fp (x 1) (x 2) then s.fp else synced ()
+        Raw.arrayGetBorrowed fp (x 0) (x 1) (x 2)
       | .arrayFGetBorrowed => Raw.arrayFGetBorrowed s.fp (x 0) (x 1)
       | .stringLength => Raw.stringLength s.fp (x 0) | .natMul => Raw.natMul s.fp (x 0) (x 1)
       | .natMod => Raw.natMod s.fp (x 0) (x 1) | .intDecEq => Raw.intDecEq s.fp (x 0) (x 1)

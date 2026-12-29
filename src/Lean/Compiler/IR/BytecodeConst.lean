@@ -18,12 +18,13 @@ As an example, it evaluates
   let x_1 : tagged := 5; let x_2 : obj := c; inc x_2; let x_3 : obj := ctor_0 x_1 x_2; ret x_3
 
 The variable `x_i` lives in the slot `i - 1` of a frame on the value stack, as in bytecode. A body
-with an instruction outside `canEval` goes through bytecode.
+with an instruction outside `canEvalBody` goes through bytecode.
 -/
 
 namespace Lean.IR.BytecodeConst
 
 open BytecodeLoop.Raw
+open BytecodeLoop (maxVars)
 open BytecodeLower (objAddr slot fieldOffset scalarSize scalarLit? withObjLit)
 
 set_option autoImplicit false
@@ -35,16 +36,24 @@ opaque evalLoad (fp : UInt64) (fn mod : @& Name) (ty : @& IRType) : UInt64
 @[extern "lean_bc_eval_call"] opaque evalCall (fn mod : @& Name) (args n : UInt64) : UInt64
 @[extern "lean_bc_eval_pap"] opaque evalPap (fn mod : @& Name) (args n : UInt64) : UInt64
 
-set_option compiler.exportBorrowAnnotation true in
 /-- whether `evalBody` covers `b` -/
-@[export lean_bc_can_eval]
-partial def canEval (b : @& FnBody) : Bool :=
+partial def canEvalBody (b : @& FnBody) : Bool :=
   match b with
-  | .vdecl _ _ (.lit _) b | .vdecl _ _ (.ctor ..) b | .vdecl _ _ (.fap ..) b
-  | .vdecl _ _ (.pap ..) b | .inc _ _ _ _ b | .uset _ _ _ b | .sset _ _ _ _ _ b => canEval b
-  | .vdecl _ _ (.box ty _) b => ty.isScalar && canEval b
+  | .vdecl _ _ (.fap _ args _) b | .vdecl _ _ (.pap _ args _) b =>
+    args.size ≤ maxVars && canEvalBody b
+  | .vdecl _ _ (.lit _) b | .vdecl _ _ (.ctor ..) b | .inc _ _ _ _ b | .uset _ _ _ b | .sset _ _ _ _ _ b => canEvalBody b
+  | .vdecl _ _ (.box ty _) b => ty.isScalar && canEvalBody b
   | .ret _ => true
   | _ => false
+
+set_option compiler.exportBorrowAnnotation true in
+/-- whether `evalBody` covers the body of `d`, and its frame and the arguments of its calls fit in the
+headroom of a value stack -/
+@[export lean_bc_can_eval]
+def canEval (d : @& Decl) : Bool :=
+  match d with
+  | .fdecl _ _ _ b info => info.maxVar ≤ maxVars && canEvalBody b
+  | .extern .. => false
 
 @[inline] def var (fp : UInt64) (x : VarId) : UInt64 := ld64 fp (fp + (slot x).toUInt64)
 

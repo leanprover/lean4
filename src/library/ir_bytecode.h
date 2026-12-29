@@ -46,18 +46,17 @@ static void bc_init_stack_size() {
 #ifdef LEAN_WINDOWS
 static constexpr u64 BC_STACK_CHUNK = 1ull << 16;
 #endif
-struct bc_decl;
 /* The runtime record of a bytecode function: its bytecode and constant pool. Until its first call,
    `code` is `link`, the bytecode of one instruction with the op `link`, whose number is 0. `consts` is
    written before `code`, so a reader that loads `code` first with acquire order sees the matching
-   `consts`. */
-struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; bc_decl * decl; };
+   `consts`. `decl` is the `Decl` of the function, or null in an unused record. */
+struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; lean_object * decl; };
 /* the records of the bytecode functions by index */
 static constexpr size_t BC_MAX_FNS = 1u << 20;
 extern "C" { bc_rt * bc_rt_table; }
 
 /* checks that `Lean.IR.BytecodeLoop` has the same constants */
-extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link);
+extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link, u64 rt_decl, u64 closure_fixed);
 /* see `Lean.IR.BytecodeLoop.Raw.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
@@ -94,7 +93,12 @@ static void * bc_reserve_stack() {
     if (!p) bc_throw_stack_error("reserve");
     // the reservation stays larger than the stack: Windows can only release it as a whole
     void * s = reinterpret_cast<void *>((reinterpret_cast<u64>(p) + size - 1) & ~(size - 1));
-    if (!VirtualAlloc(s, BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE)) bc_throw_stack_error("commit");
+    if (!VirtualAlloc(s, BC_STACK_CHUNK, MEM_COMMIT, PAGE_READWRITE)) {
+        DWORD error = GetLastError();
+        VirtualFree(p, 0, MEM_RELEASE);
+        SetLastError(error);
+        bc_throw_stack_error("commit");
+    }
     return s;
 }
 static void bc_release_stack(void * s) {
@@ -153,7 +157,8 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     flet<u64> fp(s[0], s[0]), env(s[4], reinterpret_cast<u64>(i.m_env.raw()));
     flet<u64> opts(s[5], reinterpret_cast<u64>(i.m_opts.raw())), id(s[6], i.m_caches->m_id);
     u64 * frame = reinterpret_cast<u64 *>(s[0]);
-    std::copy(args, args + n, frame);
+    if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - s)) bc_stack_overflow();
+    memmove(frame, args, n * sizeof(u64)); // `lean_bc_eval_const` passes `args = frame`
     return lean_bc_enter(frame, f);
 }
 /* see `Lean.IR.BytecodeLower` */
@@ -161,40 +166,47 @@ extern "C" uint32_t lean_bc_lower(obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
 /* see `Lean.IR.BytecodeConst` */
-extern "C" uint8_t lean_bc_can_eval(b_obj_arg b);
+extern "C" uint8_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(u64 fp, u64 top, b_obj_arg b);
 
 /* ---------------------------------------------------------------------------------------------
    Closures */
 
-/* A closure of a bytecode function has the fixed arguments `[index, env, opts, args...]`: the index of the
-   function, and the environment and options of the interpreter that made the closure. */
-static constexpr unsigned BC_CLOSURE_FIXED = 3;
-static name const & bc_fn_name(bc_rt * f);
-static size_t bc_num_params(bc_rt * f);
-static object * bc_call_closure(object * index, object * env_, object * opts_, object * const * args, size_t n) {
-    bc_rt * f = &bc_rt_table[lean_unbox(index)];
+/* A closure of a bytecode function has the fixed arguments `[index, decl, env, opts, args...]`: the index of
+   the function, its declaration, and the environment and options of the interpreter that made the closure.
+   A closure from a saved environment can have the index of another function or of an unused record. */
+static constexpr unsigned BC_CLOSURE_FIXED = 4;
+static bc_rt * bc_get_fn(decl const & d);
+static bc_rt * bc_closure_fn(object * index, decl const & d) {
+    if (bc_rt_table) {
+        bc_rt * f = &bc_rt_table[lean_unbox(index)];
+        if (__atomic_load_n(&f->decl, __ATOMIC_RELAXED) == d.raw()) return f;
+    }
+    return bc_get_fn(d);
+}
+static object * bc_call_closure(object * index, object * decl_, object * env_, object * opts_, object * const * args, size_t n) {
+    decl d(decl_);
     elab_environment env(env_);
     options opts(opts_);
-    return interpreter::with_interpreter<object *>(env, opts, bc_fn_name(f), [&](interpreter & i) {
-        return reinterpret_cast<object *>(bc_run(i, f, reinterpret_cast<u64 const *>(args), n));
+    return interpreter::with_interpreter<object *>(env, opts, decl_fun_id(d), [&](interpreter & i) {
+        return reinterpret_cast<object *>(bc_run(i, bc_closure_fn(index, d), reinterpret_cast<u64 const *>(args), n));
     });
 }
 template<size_t> using bc_arg = object *;
-template<size_t... I> static object * bc_cstub_n(object * index, object * env, object * opts, bc_arg<I>... as) {
+template<size_t... I> static object * bc_cstub_n(object * index, object * decl, object * env, object * opts, bc_arg<I>... as) {
     object * args[] = {as...};
-    return bc_call_closure(index, env, opts, args, sizeof...(I));
+    return bc_call_closure(index, decl, env, opts, args, sizeof...(I));
 }
 static object * bc_cstub_m(object ** args) {
-    size_t n = bc_num_params(&bc_rt_table[lean_unbox(args[0])]);
-    return bc_call_closure(args[0], args[1], args[2], args + BC_CLOSURE_FIXED, n);
+    size_t n = decl_params(TO_REF(decl, args[1])).size();
+    return bc_call_closure(args[0], args[1], args[2], args[3], args + BC_CLOSURE_FIXED, n);
 }
 template<size_t... I> static void * bc_mk_cstub(std::index_sequence<I...>) { return reinterpret_cast<void *>(bc_cstub_n<I...>); }
 #define BC_CSTUB(n) bc_mk_cstub(std::make_index_sequence<n>())
 /* the C function of a closure of a bytecode function by arity, which includes `BC_CLOSURE_FIXED` */
 extern "C" void * const bc_cstub_table[LEAN_CLOSURE_MAX_ARGS + 1] = {
-    nullptr, nullptr, nullptr, nullptr, BC_CSTUB(1), BC_CSTUB(2), BC_CSTUB(3), BC_CSTUB(4), BC_CSTUB(5), BC_CSTUB(6),
-    BC_CSTUB(7), BC_CSTUB(8), BC_CSTUB(9), BC_CSTUB(10), BC_CSTUB(11), BC_CSTUB(12), BC_CSTUB(13)};
+    nullptr, nullptr, nullptr, nullptr, nullptr, BC_CSTUB(1), BC_CSTUB(2), BC_CSTUB(3), BC_CSTUB(4), BC_CSTUB(5),
+    BC_CSTUB(6), BC_CSTUB(7), BC_CSTUB(8), BC_CSTUB(9), BC_CSTUB(10), BC_CSTUB(11), BC_CSTUB(12)};
 static void * bc_cstub(unsigned arity) {
     return arity <= LEAN_CLOSURE_MAX_ARGS ? bc_cstub_table[arity] : reinterpret_cast<void *>(bc_cstub_m);
 }
@@ -244,7 +256,8 @@ struct bc_state {
 
     bc_state() {
         if (sizeof(void *) != 8) throw exception("the interpreter needs a 64-bit platform");
-        if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, sizeof(bc_rt), offsetof(bc_rt, consts), offsetof(bc_rt, link)))
+        if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, sizeof(bc_rt), offsetof(bc_rt, consts), offsetof(bc_rt, link),
+                offsetof(bc_rt, decl), BC_CLOSURE_FIXED))
             lean_internal_panic("the constants of `Lean.IR.BytecodeLoop` differ from `ir_bytecode.h`");
         bc_rt_table = static_cast<bc_rt *>(calloc(BC_MAX_FNS, sizeof(bc_rt)));
         if (!bc_rt_table) lean_internal_panic_out_of_memory();
@@ -259,7 +272,7 @@ struct bc_state {
         free_sites(it->second);
         m_num_temporary -= it->second.m_temporary;
         if (bc_rt * f = it->second.m_rt) {
-            f->decl = nullptr;
+            __atomic_store_n(&f->decl, nullptr, __ATOMIC_RELAXED);
             m_free_fns.push_back(f);
         }
         return m_decls.erase(it);
@@ -277,7 +290,7 @@ struct bc_state {
         }
         while (!live.empty()) {
             bc_decl * d = live.back(); live.pop_back();
-            for (uint32_t f : d->m_callees) if (bc_rt_table[f].decl) visit(*bc_rt_table[f].decl);
+            for (uint32_t f : d->m_callees) if (lean_object * k = bc_rt_table[f].decl) visit(m_decls.at(k));
         }
         for (auto it = m_decls.begin(); it != m_decls.end();) it = seen.count(&it->second) ? std::next(it) : erase(it);
         m_sweep_size = std::max<size_t>(4096, 2 * m_decls.size());
@@ -297,13 +310,14 @@ struct bc_state {
     bc_rt * get_fn(decl const & d) {
         bc_decl & e = get(d);
         if (!e.m_rt) {
+            if (m_free_fns.empty() && m_num_fns == BC_MAX_FNS) sweep();
             if (m_free_fns.empty()) {
                 if (m_num_fns == BC_MAX_FNS) throw exception("too many bytecode functions");
                 m_free_fns.push_back(&bc_rt_table[m_num_fns++]);
             }
             e.m_rt = m_free_fns.back();
             m_free_fns.pop_back();
-            e.m_rt->decl = &e;
+            __atomic_store_n(&e.m_rt->decl, d.raw(), __ATOMIC_RELAXED);
             __atomic_store_n(&e.m_rt->code, &e.m_rt->link, __ATOMIC_RELEASE);
         }
         return e.m_rt;
@@ -314,7 +328,7 @@ struct bc_state {
         if (f->code != &f->link) return;
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
-        bc_decl & d = *f->decl;
+        bc_decl & d = m_decls.at(f->decl);
         free_sites(d);
         d.m_callees.clear();
         flet<bc_decl *> cur(m_cur, &d);
@@ -344,8 +358,11 @@ static bc_state & bc_init() {
     (void) init;
     return *g_bc;
 }
-static name const & bc_fn_name(bc_rt * f) { return decl_fun_id(f->decl->m_decl); }
-static size_t bc_num_params(bc_rt * f) { return decl_params(f->decl->m_decl).size(); }
+static bc_rt * bc_get_fn(decl const & d) {
+    bc_state & st = bc_init();
+    std::lock_guard<std::recursive_mutex> lock(st.m_mutex);
+    return st.get_fn(d);
+}
 
 /* the address of the C function of an `extern` declaration or of the unboxed version of a compiled
    function */
@@ -430,35 +447,25 @@ void forget_region(char const * begin, char const * end) {
    Calls between the interpreter class and bytecode */
 
 value bc_call(interpreter & interp, decl const & d, value const * args) {
-    bc_state & st = bc_init();
-    bc_rt * f;
-    {
-        std::lock_guard<std::recursive_mutex> lock(st.m_mutex);
-        f = st.get_fn(d);
-    }
-    return value(bc_run(interp, f, reinterpret_cast<u64 const *>(args), decl_params(d).size()));
+    return value(bc_run(interp, bc_get_fn(d), reinterpret_cast<u64 const *>(args), decl_params(d).size()));
 }
 
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args) {
-    bc_state & st = bc_init();
-    bc_rt * f;
-    {
-        std::lock_guard<std::recursive_mutex> lock(st.m_mutex);
-        f = st.get_fn(d);
-    }
+    bc_rt * f = bc_get_fn(d);
     unsigned fixed = BC_CLOSURE_FIXED;
     unsigned arity = decl_params(d).size() + fixed;
     object * cls = alloc_closure(bc_cstub(arity), arity, n + fixed);
     closure_set(cls, 0, box(f - bc_rt_table));
-    closure_set(cls, 1, interp.m_env.to_obj_arg());
-    closure_set(cls, 2, interp.m_opts.to_obj_arg());
+    closure_set(cls, 1, d.to_obj_arg());
+    closure_set(cls, 2, interp.m_env.to_obj_arg());
+    closure_set(cls, 3, interp.m_opts.to_obj_arg());
     for (unsigned i = 0; i < n; i++) closure_set(cls, i + fixed, args[i]);
     return cls;
 }
 
 bool bc_eval_const(decl const & d, value & r) {
     object * b = decl_fun_body(d).raw();
-    if (!lean_bc_can_eval(b)) return false;
+    if (!lean_bc_can_eval(d.raw())) return false;
     u64 * s = bc_stack();
     u64 fp = s[0], top = fp + 8 * decl_max_var(d).get_small_value();
     if ((top & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
@@ -478,7 +485,7 @@ extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, u64 args, u64 n) {
 
 /* the op `link` of the function `f` with the frame `fp` */
 extern "C" void bc_link(bc_rt * f, u64 * fp) {
-    bc_stack()[0] = reinterpret_cast<u64>(fp + bc_num_params(f));
+    bc_stack()[0] = reinterpret_cast<u64>(fp + decl_params(TO_REF(decl, f->decl)).size());
     std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
     g_bc->link(f);
 }

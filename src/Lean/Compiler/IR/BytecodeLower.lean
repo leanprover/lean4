@@ -30,7 +30,7 @@ because the field `1` of an object is at byte offset `8 + 8 * 1`.
 
 namespace Lean.IR.BytecodeLower
 
-open BytecodeLoop (Op Prim record maxFrame)
+open BytecodeLoop (Op Prim record maxFrame maxVars)
 
 set_option autoImplicit false
 
@@ -65,8 +65,6 @@ opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 @[extern c inline "(uint32_t)#1"] opaque primNum (p : Prim) : UInt32
 @[extern c inline "(uint64_t)#2"] opaque objAddr {α : Type} (a : @& α) : UInt64
 
-/-- the number of closure arguments for the index, environment and options -/
-def closureFixed : UInt32 := 3
 
 /-- the `Prim` of the `lean.h` function `fn` -/
 def prim? : String → Option Prim
@@ -467,6 +465,9 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       emitN .pcall1 args.size; word dst; slotsOf xs; word f
     else emit4 .pcall_n dst (← moveToTemps args) args.size.toUInt32 f
 
+/-- see `BytecodeLoop.closureFixed` -/
+abbrev closureFixed : UInt32 := BytecodeLoop.closureFixed.toUInt32
+
 def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) : LowerM Unit := do
   let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args
   let d := sym.decl
@@ -637,6 +638,7 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
 @[export lean_bc_lower]
 def lower (d : Decl) : BaseIO UInt32 := do
   let .fdecl f xs _ b info := d | return 0
+  if info.maxVar > maxVars then return 0
   let numVars := info.maxVar.toUInt32
   let lower : LowerM Unit := do
     for h : i in *...xs.size do
@@ -646,7 +648,7 @@ def lower (d : Decl) : BaseIO UInt32 := do
   let ((), s) ← (lower { self := f, numVars }).run {
     labels := Array.replicate (info.maxJp + 2) 0
     jps := Array.replicate (info.maxJp + 1) #[] }
-  let frame := (numVars + s.maxTemps) * 8 + record.toUInt32
-  return if s.failed || frame > maxFrame.toUInt32 then 0 else frame
+  let frame := (numVars.toUInt64 + s.maxTemps.toUInt64) * 8 + record
+  return if s.failed || frame > maxFrame then 0 else frame.toUInt32
 
 end Lean.IR.BytecodeLower

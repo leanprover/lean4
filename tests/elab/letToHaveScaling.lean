@@ -127,6 +127,37 @@ def delayedChain (n : Nat) : MetaM Expr := do
     e := .letE `x nat (mkApp2 (mkConst ``Nat.add) (.bvar 0) (mkApp d (.bvar 0))) e false
   return .letE `x nat (mkNatLit 0) e false
 
+/--
+`let x := 0; let f : ∀ a₁ … aₙ : Nat, S = S := fun a₁ … aₙ => Eq.refl S; f` with
+`S = x + a₁ + … + aₙ`.
+-/
+def dependentLambdaValue (n : Nat) : MetaM Expr := do
+  let s := (List.range n).foldl (init := Expr.bvar n) fun s i =>
+    mkApp2 (mkConst ``Nat.add) s (.bvar (n - 1 - i))
+  let ty := (List.range n).foldl (init := mkApp3 (mkConst ``Eq [1]) nat s s) fun t _ =>
+    .forallE `a nat t .default
+  let v := (List.range n).foldl (init := mkApp2 (mkConst ``Eq.refl [1]) nat s) fun v _ =>
+    .lam `a nat v .default
+  return .letE `x nat (mkNatLit 0) (.letE `f ty v (.bvar 0) false) false
+
+/-- `let x := 0; let y₁ := T; …; let yₙ := T; 0` with one shared `T = Nat.succⁿ ?m`. -/
+def sharedMVar (n : Nat) : MetaM Expr := do
+  let t := (List.range n).foldl (init := ← mkFreshExprMVar nat) fun t _ =>
+    mkApp (mkConst ``Nat.succ) t
+  let e := (List.range n).foldl (init := mkNatLit 0) fun e _ => .letE `y nat t e false
+  return .letE `x nat (mkNatLit 0) e false
+
+/--
+`let x := 0; (fun y₁ => T + (fun y₂ => T + (… x …)) 0) 0` with one shared
+`T = ?m + (?m + … + ?m)` of size 400.
+-/
+def sharedMVarRedexes (n : Nat) : MetaM Expr := do
+  let m ← mkFreshExprMVar nat
+  let t := (List.range 400).foldl (init := m) fun t _ => mkApp2 (mkConst ``Nat.add) m t
+  let e := (List.range n).foldl (init := Expr.bvar n) fun e _ =>
+    mkApp (.lam `y nat (mkApp2 (mkConst ``Nat.add) t e) .default) (mkNatLit 0)
+  return .letE `x nat (mkNatLit 0) e false
+
 def heartbeatsOf (mk : Nat → MetaM Expr) (n : Nat) : MetaM Nat := do
   let e ← mk n
   let start ← IO.getNumHeartbeats
@@ -161,3 +192,6 @@ run_meta do
   checkScaling "nestedDomains" nestedDomains 100
   checkScaling "dependentTower" dependentTower 100
   checkScaling "delayedChain" delayedChain 100
+  checkScaling "dependentLambdaValue" dependentLambdaValue 100
+  checkScaling "sharedMVar" sharedMVar 100
+  checkScaling "sharedMVarRedexes" sharedMVarRedexes 50

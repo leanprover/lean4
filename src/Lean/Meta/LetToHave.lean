@@ -47,7 +47,8 @@ checks `f y`.
 A metavariable `?m` is created outside the `let`s that we visit, so its local context contains none
 of their variables. Only a delayed assignment `?m #[x₁, …, xₙ] := ?p` can depend on such a `let`
 variable `y`, when `y` reaches the argument for some `let` variable `xᵢ` of `?p`. Such a `y` remains
-a `let`.
+a `let`. If `?m` has fewer than `n` arguments, a beta-reduction can pass any `let` variable to `?m`,
+so every `let` remains a `let`.
 
 The traversal is very close to the one of `Sym.letToHave`, which differs as follows:
 - It requires a maximally shared input and keeps the result maximally shared.
@@ -108,6 +109,10 @@ private def LooseBVars.union (a b : LooseBVars) : LooseBVars :=
 private def LooseBVars.shiftOut (a : LooseBVars) : LooseBVars :=
   { low := a.low >>> 1, high := a.high.map (· - 1) }
 
+/-- Returns `false` if the index `i` is not in `a`. -/
+private def LooseBVars.mayContain (a : LooseBVars) (i : Nat) : Bool :=
+  if i < 63 then (a.low >>> i.toUInt64) &&& 1 != 0 else a.high.isSome
+
 /-- A lower bound, at least `d`, of the smallest index that is at least `d`. -/
 private def LooseBVars.minIndexFrom (a : LooseBVars) (d : Nat) : Nat :=
   let low := if d < 64 then a.low >>> d.toUInt64 <<< d.toUInt64 else 0
@@ -167,13 +172,8 @@ where
     modify fun s => { s with looseBVarsCache := s.looseBVarsCache.insert { expr := e } r }
     return r
 
-/--
-The key of `e`. A term with metavariables can reach every binder in scope, through delayed
-assignments and beta-reduction, so its key uses the innermost binder.
--/
+/-- The key of `e`. -/
 private def key (e : Expr) : M Key := do
-  if e.hasExprMVar then
-    return ((← get).xs.back?.map (·.fvarId!), e)
   if !e.hasLooseBVars then
     return (none, e)
   let i ← if e.looseBVarRange == 1 then pure 0 else pure ((← looseBVars e).minIndexFrom 0)
@@ -280,12 +280,9 @@ private def cachedType? (e : Expr) : M (Option Expr) := do
   | .bvar idx => return ((← getLCtx).getFVar! (← bvarFVar idx)).type
   | _ => return (← get).types[← key e]?
 
-/--
-Returns `true` if checking `e` cannot unfold a dependent `let` in scope. A term with metavariables
-can reach every binder in scope.
--/
+/-- Returns `true` if checking `e` cannot unfold a dependent `let` in scope. -/
 @[inline] private def isClean (e : Expr) (ctx : Context) : Bool :=
-  !e.hasExprMVar && e.looseBVarRange ≤ ctx.cleanSuffix
+  e.looseBVarRange ≤ ctx.cleanSuffix
 
 /--
 Marks as unfolded the `let` variables that `e` reaches through free variables, their values and
@@ -314,10 +311,6 @@ Marks the `let` variables in scope on which the application `?m args` of a metav
 -/
 private def checkMVar (mvarId : MVarId) (args : Array Expr) : M Unit := do
   let some { fvars, mvarIdPending } ← getDelayedMVarAssignment? mvarId | return
-  unless fvars.size ≤ args.size do
-    -- `?m` gets its missing arguments later, for example by beta-reduction, from any binder.
-    (← get).candidates.forM fun x => addZetaDeltaFVarId x
-    return
   let pendingDecl ← mvarIdPending.getDecl
   for fvar in fvars, arg in args do
     if (pendingDecl.lctx.getFVar! fvar).isLet then
@@ -379,17 +372,20 @@ private def checkDomain (t tf : Expr) : M Unit := do
 mutual
 
 /--
-Checks that `e` (in bound-variable form) has type `expected` (in free-variable form). A lambda is
-checked binder by binder, without inferring its type.
+Checks that `e` (in bound-variable form) has type `expected.instantiateRev ys`, where `expected` is
+in free-variable form except for the loose bound variables of `ys`. A lambda is checked binder by
+binder, without inferring its type.
 -/
-private partial def checkAgainst (e expected : Expr) : M Unit := do
+private partial def checkAgainst (e expected : Expr) (ys : Array Expr := #[]) : M Unit := do
   match e with
   | .lam n t b _ =>
-    let .forallE _ d body _ ← ensureForall expected | unreachable!
+    let (expected, ys) ← if expected.isForall then pure (expected, ys)
+      else pure (← ensureForall (expected.instantiateRev ys), #[])
+    let .forallE _ d body _ := expected | unreachable!
     let tf ← substEnv t
-    checkDefEq tf d
-    withScratch (← key e) n tf none fun x => checkAgainst b (body.instantiate1 x)
-  | _ => checkDefEq (← inferTypeBV e) expected
+    checkDefEq tf (d.instantiateRev ys)
+    withScratch (← key e) n tf none fun x => checkAgainst b body (ys.push x)
+  | _ => checkDefEq (← inferTypeBV e) (expected.instantiateRev ys)
 
 /-- Checks that the type of `a` is the domain of the type of `f`, and returns the type of `f a`. -/
 private partial def checkApp (f a : Expr) : M Expr := do
@@ -438,9 +434,7 @@ private partial def visit (e : Expr) : M Expr :=
 private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
   match e with
   | .bvar .. | .fvar .. | .sort .. | .const .. | .lit .. => return e
-  | .mvar mvarId =>
-    if (← read).checking then checkMVar mvarId #[]
-    return e
+  | .mvar .. => return e
   | _ =>
     let ctx ← read
     if !ctx.checking || isClean e ctx then
@@ -496,8 +490,9 @@ private partial def visitCore (e : Expr) (mvarHead : Bool) : M Expr := do
     withVisitBinder k n t tf (some (← substEnv v', nondep)) fun x => do
       let b' ← visit b
       if ctx.checking then
-        if let some type ← cachedType? b then
-          unless type.containsFVar x.fvarId! do
+        -- The type of `b` can contain `x` only if `b` references `x`.
+        unless (← looseBVars b).mayContain 0 do
+          if let some type ← cachedType? b then
             modify fun s => { s with types := s.types.insert k type }
       let convert := !nondep && !(← getZetaDeltaFVarIds).contains x.fvarId!
       if convert then
@@ -533,24 +528,46 @@ private partial def visitForall (e : Expr) : M Expr := do
 
 end
 
+/--
+Returns `true` if `e` has a delayed-assigned metavariable `?m` with fewer arguments than the
+variables of its delayed assignment. A beta-reduction can pass any `let` variable to `?m`, as `y` in
+`(fun g => let y := v; g y) (?m a)`.
+-/
+private partial def hasUnderAppliedMVar (e : Expr) :
+    StateRefT (Std.HashSet Sym.ExprPtr) MetaM Bool := do
+  if !e.hasExprMVar || (← get).contains { expr := e } then
+    return false
+  modify (·.insert { expr := e })
+  e.withApp fun f args => do
+    if let .mvar mvarId := f then
+      if let some { fvars, .. } ← getDelayedMVarAssignment? mvarId then
+        if args.size < fvars.size then
+          return true
+    if ← args.anyM hasUnderAppliedMVar then
+      return true
+    match f with
+    | .lam _ t b _ | .forallE _ t b _ => hasUnderAppliedMVar t <||> hasUnderAppliedMVar b
+    | .letE _ t v b _ => hasUnderAppliedMVar t <||> hasUnderAppliedMVar v <||> hasUnderAppliedMVar b
+    | .mdata _ b | .proj _ _ b => hasUnderAppliedMVar b
+    | _ => return false
+
 private def main (e : Expr) : MetaM Expr := do
   Prod.fst <$> withTraceNode `Meta.letToHave (fun
       | .ok (_, msg) => pure msg
       | .error ex => pure ex.toMessageData) do
     if e.hasLooseBVars then
       throwError "unexpected loose bound variable in{indentExpr e}"
-    if hasDepLet e then
-      withTrackingZetaDelta <|
-      withTransparency TransparencyMode.all <|
-      withInferTypeConfig do
-        let (r, s) ← visit e |>.run {} |>.run {}
-        if s.numConverted == 0 then
-          trace[Meta.letToHave] "result: (no change)"
-        else
-          trace[Meta.letToHave] "result:{indentExpr r}"
-        return (r, m!"transformed {s.numConverted} `let` expressions into `have` expressions")
-    else
-      return (e, "no `let` expressions")
+    if !hasDepLet e then
+      return (e, m!"no `let` expressions")
+    if ← (hasUnderAppliedMVar e).run' {} then
+      return (e, m!"a delayed-assigned metavariable has missing arguments")
+    withTrackingZetaDelta <| withTransparency TransparencyMode.all <| withInferTypeConfig do
+      let (r, s) ← visit e |>.run {} |>.run {}
+      if s.numConverted == 0 then
+        trace[Meta.letToHave] "result: (no change)"
+      else
+        trace[Meta.letToHave] "result:{indentExpr r}"
+      return (r, m!"transformed {s.numConverted} `let` expressions into `have` expressions")
 
 end LetToHave
 

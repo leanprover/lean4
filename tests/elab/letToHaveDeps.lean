@@ -116,20 +116,42 @@ run_meta do
   let .letE _ _ _ (.app (.app _ x) y) _ ← letToHave e | throwError "unexpected result"
   logInfo m!"{(flags x).take 1 ++ (flags y).take 1}"
 
+/-- The head `?d` of a delayed assignment `?d #[a, b] := ?p`, where `b : Type := Nat` is a `let`. -/
+def delayedAB : MetaM Expr := do
+  let p ← withLocalDeclD `a (mkConst ``Nat) fun a =>
+    withLetDecl `b (mkSort 1) (mkConst ``Nat) fun b => do
+      let p ← mkFreshExprSyntheticOpaqueMVar (mkConst ``Nat)
+      mkLambdaFVars #[a, b] p (usedLetOnly := false)
+  let .lam _ _ (.letE _ _ _ d _) _ := p | throwError "unexpected {p}"
+  return d.getAppFn
+
 /-!
-`let x : Type := Nat; (fun g => g x) (?d 0)`, where `?d #[a, b] := ?p` and `b` is a `let`: after
-beta-reduction `?d` receives `x` for `b`, so `x` remains a `let`.
+`let x : Type := Nat; (fun g => g x) (?d 0)`: after beta-reduction `?d` receives `x` for `b`, so `x`
+remains a `let`.
 -/
 
 /-- info: [(x, false)] -/
 #guard_msgs in
 run_meta do
-  let p ← withLocalDeclD `a (mkConst ``Nat) fun a =>
-    withLetDecl `b (mkSort 1) (mkConst ``Nat) fun b => do
-      let p ← mkFreshExprSyntheticOpaqueMVar (mkConst ``Nat)
-      mkLambdaFVars #[a, b] p (usedLetOnly := false)
-  let .lam _ _ (.letE _ _ _ dab _) _ := p | throwError "unexpected {p}"
   let gType := mkForall `b .default (mkSort 1) (mkConst ``Nat)
   let g := Expr.lam `g gType (mkApp (.bvar 0) (.bvar 1)) .default
-  let e := Expr.letE `x (mkSort 1) (mkConst ``Nat) (mkApp g (mkApp dab.getAppFn (mkNatLit 0))) false
+  let arg := mkApp (← delayedAB) (mkNatLit 0)
+  let e := Expr.letE `x (mkSort 1) (mkConst ``Nat) (mkApp g arg) false
   logInfo m!"{flags (← letToHave e)}"
+
+/-!
+`let x : Type := Nat; (fun g => let y : Type := Nat; g y) (?d 0)`: after beta-reduction `?d`
+receives `y` for `b`, so `y` remains a `let`.
+-/
+
+/-- info: [(x, false), (y, false)] -/
+#guard_msgs in
+run_meta do
+  let gType := mkForall `b .default (mkSort 1) (mkConst ``Nat)
+  let g := Expr.lam `g gType
+    (.letE `y (mkSort 1) (mkConst ``Nat) (mkApp (.bvar 1) (.bvar 0)) false) .default
+  let arg := mkApp (← delayedAB) (mkNatLit 0)
+  let e := Expr.letE `x (mkSort 1) (mkConst ``Nat) (mkApp g arg) false
+  let r ← letToHave e
+  let .letE _ _ _ (.app (.lam _ _ y _) _) _ := r | throwError "unexpected {r}"
+  logInfo m!"{flags r ++ flags y}"

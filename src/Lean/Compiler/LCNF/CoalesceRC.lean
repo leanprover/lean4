@@ -173,8 +173,25 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
     return .let read k
 
 /--
-Coalesce inc/dec operations within individual basic blocks.
+A hash table can borrow a bucket for the lookup and only retain it on the path
+that replaces it. Transfer the slot's reference instead. The intervening constructor
+either clears the slot or embeds the bucket in a new value. The latter must stay
+unobserved until the write, which supplies the reference even if it copies the array.
 -/
+def transferArrayBorrow? (x : FVarId) (k : Code .impure) : CompilerM (Option (Code .impure)) := do
+  let .let d (.let write rest) := k | return none
+  let .ctor .. := d.value | return none
+  let .fap put args@#[.erased, .fvar xs, .fvar i, .fvar v, .erased] := write.value | return none
+  unless v == d.fvarId && (put == ``Array.set || put == ``Array.uset) do return none
+  let some (.fap get #[.erased, .fvar ys, .fvar j, .erased]) ← findLetValue? (pu := .impure) x
+    | return none
+  let natIndex := put == ``Array.set
+  unless xs == ys && i == j && get == (if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed) do
+    return none
+  let put := if natIndex then ``Array.setNoDec else ``Array.usetNoDec
+  return some (.let d (.let (← write.updateValue (.fap put args)) rest))
+
+/-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
   go code |>.run' {}
 where
@@ -185,8 +202,11 @@ where
       let k ← go k
       modify fun s => { s with incAccum := s.incAccum.alter fvarId (fun v? => some ((v?.getD 0) + n)) }
       let s ← get
-      if s.incAccum[fvarId]! == s.incTotal[fvarId]! then
-        return .inc fvarId s.incTotal[fvarId]! check persistent k
+      let total := s.incTotal[fvarId]!
+      if s.incAccum[fvarId]! == total then
+        if total == 1 && !persistent then
+          if let some k ← transferArrayBorrow? fvarId k then return k
+        return .inc fvarId total check persistent k
       else
         return k
     | .dec fvarId n check persistent objs? k _ =>

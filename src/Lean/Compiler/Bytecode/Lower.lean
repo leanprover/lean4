@@ -177,7 +177,7 @@ structure State where
   -/
   labels : Array UInt32
   /-- the parameters of each join point in scope -/
-  jps : Array (Array Param)
+  jps : Array (Option (Array Param))
   /-- the value of `numWords` after the last `jmp`, or `0` if a label follows it -/
   jmpEnd : UInt32 := 0
   temps : UInt32 := 0
@@ -538,7 +538,8 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
     lowerExpr (slot x) ty e
     lowerBody b
   | .jdecl j xs v b =>
-    modify fun s => { s with jps := s.jps.set! j.idx xs }
+    unless j.idx < (← get).jps.size do return ← unsupported
+    modify fun s => { s with jps := s.jps.set! j.idx (some xs) }
     lowerBody b
     place (j.idx + 1)
     lowerBody v
@@ -575,7 +576,7 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
   | .ret (.var x) => emit1 .ret (slot x)
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
-    let ps := (← get).jps[j.idx]!
+    let some (some ps) := (← get).jps[j.idx]? | unsupported
     unless ps.size == args.size do return ← unsupported
     let l := j.idx + 1
     freeTemps
@@ -597,7 +598,7 @@ def lower (d : Decl) : BaseIO UInt32 := do
     lowerBody b
   let ((), s) ← (lower { self := f, numVars }).run {
     labels := Array.replicate (info.maxJp + 2) 0
-    jps := Array.replicate (info.maxJp + 1) #[] }
+    jps := Array.replicate (info.maxJp + 1) none }
   let frame := (numVars.toUInt64 + s.maxTemps.toUInt64) * 8 + record
   return if s.failed || frame > maxFrame then 0 else frame.toUInt32
 

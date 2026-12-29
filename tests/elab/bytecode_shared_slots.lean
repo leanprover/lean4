@@ -3,7 +3,7 @@ import Lean
 /-!
 The arms of a `case` share stack slots, and so do the body of a join point and the code that jumps to
 it. `f` jumps to a join point with its arguments swapped, from inside another join point, and the body
-of the join point uses the slots of the variables in the arms. A variable that is not in scope is
+of the join point uses the slots of the variables in the arms. A variable that is not declared is
 rejected.
 -/
 

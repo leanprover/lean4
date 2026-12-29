@@ -36,10 +36,11 @@ For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpre
 #eval viaAdd 1 2
 
 @[extern "abs"] opaque absolute : UInt32 → UInt32
+@[noinline] def viaAbsolute (n : UInt32) : UInt32 := absolute n
 
 /--
 error: Could not find native implementation of external declaration 'absolute' (symbols 'l_absolute___boxed' or 'l_absolute').
 For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
 -/
 #guard_msgs in
-#eval (#[1, 2] : Array UInt32).map absolute
+#eval viaAbsolute 1

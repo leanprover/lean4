@@ -45,13 +45,14 @@ partial def canEvalBody (b : @& FnBody) : Bool :=
   | _ => false
 
 set_option compiler.exportBorrowAnnotation true in
-/-- whether `evalBody` covers the body of `d`, and its frame and the arguments of its calls fit in the
-headroom of a value stack -/
+/-- the number of variables of `d` plus one if `evalBody` covers the body of `d`, and its frame and the
+arguments of its calls fit in the headroom of a value stack; otherwise `0` -/
 @[export lean_bc_can_eval]
-def canEval (d : @& Decl) : Bool :=
+def canEval (d : @& Decl) : UInt32 :=
   match d with
-  | .fdecl _ _ _ b info => info.maxVar ≤ Stack.maxVars && canEvalBody b
-  | .extern .. => false
+  | .fdecl _ _ _ b info =>
+    if info.maxVar ≤ Stack.maxVars && canEvalBody b then info.maxVar.toUInt32 + 1 else 0
+  | .extern .. => 0
 
 @[inline] def argObj : @& Arg → StackFrameM Obj
   | .var x => getObj x

@@ -168,7 +168,7 @@ extern "C" uint32_t lean_bc_lower(obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
 /* see `Lean.IR.EvalConst` */
-extern "C" uint8_t lean_bc_can_eval(b_obj_arg d);
+extern "C" uint32_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
 
 /* ---------------------------------------------------------------------------------------------
@@ -477,15 +477,15 @@ object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object 
 
 bool bc_eval_const(decl const & d, value & r) {
     object * b = decl_fun_body(d).raw();
-    if (!lean_bc_can_eval(d.raw())) return false;
+    uint32_t top = lean_bc_can_eval(d.raw());
+    if (!top) return false;
     u64 * s = bc_stack();
     u64 * fp = reinterpret_cast<u64 *>(s[0]);
-    unsigned num_vars = decl_max_var(d).get_small_value();
-    u64 end = reinterpret_cast<u64>(fp + num_vars);
+    u64 end = reinterpret_cast<u64>(fp + top - 1);
     if ((end & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
     // a call can overwrite its arguments, which are at `end`, only after it has read them
     flet<u64> frame(s[0], end);
-    r = value(lean_bc_eval_const(box(num_vars + 1), b, fp));
+    r = value(lean_bc_eval_const(box(top), b, fp));
     return true;
 }
 /* The functions that `Lean.IR.EvalConst` calls. The `n` arguments are the variables from `x` on. */

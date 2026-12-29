@@ -2,7 +2,7 @@ import Lean
 
 /-!
 Interprets a function with 100000 `let` variables. A function whose variables do not fit in a frame
-throws an exception.
+throws an exception. The frame includes the arguments of a tail call.
 -/
 
 open Lean IR
@@ -49,3 +49,17 @@ run_meta
   let consts ← [100, 2 ^ 23, 2 ^ 64].mapM fun n => throws [largeConst `c n] `c
   let fns ← [100, 2 ^ 29, 2 ^ 32 + 100].mapM fun n => throws [largeVar `g n, callConst `c `g] `c
   logInfo m!"{consts} {fns}"
+
+/-- info: (interpreter) cannot run 'f', its IR is not supported or it has too many variables -/
+#guard_msgs in
+run_meta
+  let n := 1000000
+  let params := (Array.range n).map fun i => { x := ⟨i + 1⟩, borrow := false, ty := .erased : Param }
+  let g : Decl := .fdecl `g params .tagged (.ret .erased) { maxVar := n, maxJp := 0 }
+  let f : Decl := .fdecl `f #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tagged
+    (.vdecl ⟨2⟩ .tagged (.fap `g (Array.replicate n .erased) .anonymous) <| .ret (.var ⟨2⟩))
+    { maxVar := 2, maxJp := 0 }
+  let env := [g, f, callConst `c `f].foldl (declMapExt.addEntry ·) (← getEnv)
+  match unsafe env.evalConst Nat {} `c with
+  | .ok n => logInfo m!"{n}"
+  | .error e => logInfo m!"{e}"

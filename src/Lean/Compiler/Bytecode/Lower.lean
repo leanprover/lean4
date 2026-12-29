@@ -188,15 +188,16 @@ structure State where
   operand holds the index of the previous branch operand with the same target, see `place`.
   -/
   labels : Array UInt32
-  /-- the slots of the parameters of each join point in scope -/
-  jps : Array (Option (Array UInt32))
+  /-- the slot of the first parameter and the number of parameters of each declared join point; the
+  parameters have consecutive slots -/
+  jps : Array (Option (UInt32 × Nat))
   /-- the value of `numWords` after the last `jmp`, or `0` if a label follows it -/
   jmpEnd : UInt32 := 0
-  /-- the slot of each variable in scope, or `noSlot` -/
+  /-- the slot of each declared variable, or `noSlot` -/
   slots : Array UInt32
   /-- the number of slots of the variables in scope -/
   numVars : UInt32 := 0
-  /-- `numVars` and the number of temporaries in use -/
+  /-- the number of slots in use: those of the variables in scope and the temporaries -/
   numSlots : UInt32 := 0
   /-- the maximum of `numSlots` so far -/
   maxSlots : UInt32 := 0
@@ -277,6 +278,12 @@ def temp : LowerM UInt32 :=
     let n := s.numSlots + 1
     (s.numSlots * 8, { s with numSlots := n, maxSlots := max s.maxSlots n })
 
+/-- makes the first `n` slots a part of the frame that no temporary uses -/
+def reserve (n : UInt32) : LowerM Unit :=
+  modify fun s =>
+    let n := max s.numSlots n
+    { s with numSlots := n, maxSlots := max s.maxSlots n }
+
 /-- ends the use of all temporaries -/
 def freeTemps : LowerM Unit := modify fun s => { s with numSlots := s.numVars }
 
@@ -289,7 +296,7 @@ def declare (x : VarId) : LowerM UInt32 := do
     (i, { s with
       slots := s.slots.setIfInBounds x.idx i, numVars := n, numSlots := n, maxSlots := max s.maxSlots n })
 
-/-- ends the scope of all but the first `n` variables -/
+/-- frees all slots but the first `n`, which belong to variables in scope -/
 def leaveScope (n : UInt32) : LowerM Unit := modify fun s => { s with numVars := n, numSlots := n }
 
 /-- the slot of `a`; an erased argument becomes a temporary with the value `box 0` -/
@@ -308,38 +315,40 @@ def moveToTemps (args : @& Array Arg) : LowerM UInt32 := do
   for h : i in *...args.size do moveArg ts[i]! args[i]
   return ts[0]!
 
-/-- the parallel move `dsts[i] := args[i]` by `mov` and `movi` -/
-def parallelMove (dsts : Array UInt32) (args : @& Array Arg) : LowerM Unit := do
+/-- the parallel move of `args[i]` to the slot `dst + 8 * i` by `mov` and `movi` -/
+def parallelMove (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
+  let dstEnd := dst + 8 * args.size.toUInt32
   let slots := (← get).slots
   let conflict := args.size.any fun i h => match args[i] with
-    | .var x => let x := slots[x.idx]?.getD noSlot; x != dsts[i]! && dsts.contains x
+    | .var x =>
+      let x := slots[x.idx]?.getD noSlot
+      x != dst + 8 * i.toUInt32 && dst ≤ x && x < dstEnd
     | .erased => false
   if conflict then
-    let maxDst := dsts.foldl max 0
-    while (← temp) < maxDst do pure ()
     let t ← moveToTemps args
-    for h : i in *...args.size do emit2 .mov dsts[i]! (t + 8 * i.toUInt32)
+    for i in *...args.size do emit2 .mov (dst + 8 * i.toUInt32) (t + 8 * i.toUInt32)
   else
-    for h : i in *...args.size do moveArg dsts[i]! args[i]
+    for h : i in *...args.size do moveArg (dst + 8 * i.toUInt32) args[i]
 
 /--
-The parallel move `dst i := args[i]` and a transfer of control. For at most eight arguments, the moves
+The parallel move of `args[i]` to the slot `dst + 8 * i` and a transfer of control. For at most eight arguments, the moves
 between different slots become one instruction, the op `opMov1` for one move and the following ops for
 more, and `finish` emits its last operand. Without such an instruction, `plain` runs after the moves.
 -/
-@[inline] def moveThen (opMov1 : Op) (dst : Nat → UInt32) (args : @& Array Arg)
+@[inline] def moveThen (opMov1 : Op) (dst : UInt32) (args : @& Array Arg)
     (finish plain : LowerM Unit) : LowerM Unit := do
+  reserve (dst / 8 + args.size.toUInt32)
   if args.size ≤ 8 then
     let xs ← args.mapM argSlot
-    let moves := (Array.range xs.size).filter fun i => xs[i]! != dst i
+    let moves := (Array.range xs.size).filter fun i => xs[i]! != dst + 8 * i.toUInt32
     if moves.isEmpty then plain
     else
       emitN opMov1 moves.size
-      moves.forM fun i => word (dst i)
+      moves.forM fun i => word (dst + 8 * i.toUInt32)
       moves.forM fun i => word xs[i]!
       finish
   else
-    parallelMove (Array.ofFn fun i : Fin args.size => dst i) args
+    parallelMove dst args
     plain
 
 /-! Expressions -/
@@ -361,8 +370,8 @@ def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
 
 /--
 `dst := fn args`, evaluated in C++, or `dst := pap fn args` if `pap`. The instruction looks `fn` up when
-it runs, and throws if the interpreter does not know `fn` then or has no native code for an `extern`
-declaration.
+it runs, and throws if the interpreter does not know `fn` then. The call also throws if `fn` is an
+`extern` declaration without native code.
 -/
 def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg)
     (pap := false) : LowerM Unit := do
@@ -520,9 +529,8 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
 def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :
     LowerM Unit := do
   freeTemps
-  let param (i : Nat) := 8 * i.toUInt32
   if fn == (← read) then
-    return ← moveThen .jmp_mov1 param args (target 0) (jmp 0)
+    return ← moveThen .jmp_mov1 0 args (target 0) (jmp 0)
   let some sym ← getSymbol fn mod
     | emitSiteCall dst fn mod args; emit1 .ret dst
   if sym.native || sym.decl.params.size != args.size then
@@ -530,7 +538,7 @@ def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Arra
     emit1 .ret dst
   else
     let f ← getFnIndex sym.decl
-    moveThen .tailcall_mov1 param args (word f) (emit1 .tailcall f)
+    moveThen .tailcall_mov1 0 args (word f) (emit1 .tailcall f)
 
 partial def lowerBody (b : @& FnBody) : LowerM Unit := do
   match b with
@@ -548,8 +556,9 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
     lowerBody b
   | .jdecl j xs v b =>
     unless j.idx < (← get).jps.size do return ← unsupported
-    let params ← xs.mapM (declare ·.x)
-    modify fun s => { s with jps := s.jps.set! j.idx (some params) }
+    let firstParam := (← get).numVars * 8
+    xs.forM fun x => discard <| declare x.x
+    modify fun s => { s with jps := s.jps.set! j.idx (some (firstParam, xs.size)) }
     let n := (← get).numVars
     lowerBody b
     place (j.idx + 1)
@@ -590,11 +599,11 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
   | .ret (.var x) => emit1 .ret (← slot x)
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
-    let some (some ps) := (← get).jps[j.idx]? | unsupported
-    unless ps.size == args.size do return ← unsupported
+    let some (some (firstParam, numParams)) := (← get).jps[j.idx]? | unsupported
+    unless numParams == args.size do return ← unsupported
     let l := j.idx + 1
     freeTemps
-    moveThen .jmp_mov1 (ps[·]!) args (target l) (jmp l)
+    moveThen .jmp_mov1 firstParam args (target l) (jmp l)
   | .unreachable => emit0 .unreachable
 
 /-! Functions -/

@@ -84,7 +84,6 @@ fn_body const & decl_fun_body(decl const & b) {
     }
     return cnstr_get_ref_t<fn_body>(b, 3);
 }
-nat const & decl_max_var(decl const & b) { lean_assert(decl_tag(b) == decl_kind::Fun); return cnstr_get_ref_t<nat>(cnstr_get_ref_t<object_ref>(b, 4), 2); }
 /* isMetaRestricted : BaseIO Bool */
 extern "C" uint8 lean_is_meta_restricted();
 extern "C" uint8 lean_environment_imports_permanent(b_obj_arg env);
@@ -267,8 +266,9 @@ struct native_symbol_cache_entry {
     bool m_boxed;
 };
 
-// Caches native symbol lookup successes _and_ failures; we assume no native code is loaded or
-// unloaded after the interpreter is first invoked, so this can be a global cache.
+// Caches native symbol lookup successes, and failures for declarations with an IR body. We assume that
+// no native code is unloaded, so this can be a global cache. A failure for an `extern` declaration is not
+// stored, because `loadDynlib` can load the function before the declaration is called.
 name_hash_map<native_symbol_cache_entry> * g_native_symbol_cache;
 // Imported modules without native code, recorded by `runInitAttrs` and reset when a dynamic library
 // is loaded; guarded by the same mutex.
@@ -370,7 +370,7 @@ struct interpreter {
 
     /** \brief Return cached lookup result for given unmangled function name in the current binary. */
     /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
-    const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
+    symbol_cache_entry lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
         auto e = m_symbol_cache.find(fn);
         if (e != m_symbol_cache.end()) {
             return e->second;
@@ -414,6 +414,7 @@ struct interpreter {
                 }
             }
         }
+        if (is_extern && !e_new.m_native.m_addr) return e_new;
         // The name itself may live in a compacted region of the environment.
         if (m_caches->m_can_retain)
             g_native_symbol_cache->insert({ fn, e_new.m_native });

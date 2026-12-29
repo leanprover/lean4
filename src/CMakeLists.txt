@@ -1102,7 +1102,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
       PREFIX lean-beam-native
       EXCLUDE_FROM_ALL ON
       GIT_REPOSITORY https://github.com/leanprover/lean-beam
-      GIT_TAG af3ebb9e7a45ce788762ce1739c5bd0ec165c647
+      GIT_TAG 8e06b4143ef3a8a4eee3a2ad3b01886bfd54d208
       CONFIGURE_COMMAND ""
       BUILD_COMMAND ${CMAKE_COMMAND}
         -DLEAN_PREFIX=${CMAKE_BINARY_DIR}

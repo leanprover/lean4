@@ -96,7 +96,7 @@ where
           { m with
             map := m.map.insert (.decl decl.name) (initParamsIfNotExported exported decl.params),
             annotatedBorrows := decl.params.foldl (init := m.annotatedBorrows) fun acc p =>
-              if p.borrow then acc.insert p.fvarId else acc
+              if p.borrow && p.type.isPossibleRef then acc.insert p.fvarId else acc
           }
         goCode decl.name code
       | .extern .. => return ()

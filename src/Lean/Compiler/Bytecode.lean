@@ -8,4 +8,3 @@ module
 prelude
 public import Lean.Compiler.Bytecode.Loop
 public import Lean.Compiler.Bytecode.Lower
-public import Lean.Compiler.Bytecode.Const

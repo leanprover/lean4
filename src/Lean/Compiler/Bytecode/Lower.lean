@@ -7,6 +7,7 @@ module
 
 prelude
 import Lean.Compiler.IR.Basic
+import all Lean.Compiler.IR.Machine
 import Lean.Compiler.Bytecode.Loop
 import Init.Data.Range.Polymorphic.Iterators
 import Init.Data.Range.Polymorphic.Nat
@@ -31,7 +32,8 @@ namespace Lean.Compiler.Bytecode.Lower
 
 open IR
 
-open Bytecode.Loop (Op Prim record maxFrame maxVars)
+open Bytecode.Loop (Op Prim record)
+open Frame (fieldOffset)
 
 set_option autoImplicit false
 
@@ -65,7 +67,6 @@ opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 
 @[extern c inline "(uint32_t)#1"] opaque opNum (op : Op) : UInt32
 @[extern c inline "(uint32_t)#1"] opaque primNum (p : Prim) : UInt32
-@[extern c inline "(uint64_t)#2"] opaque objAddr {α : Type} (a : @& α) : UInt64
 
 /-- the `Prim` of the `lean.h` function `fn`; a `USize` is a `UInt64` -/
 def prim? : String → Option Prim
@@ -247,7 +248,8 @@ def place (l : Label) : LowerM Unit := do
 
 /-! Slots and moves -/
 
-@[inline] def slot (x : VarId) : UInt32 := (x.idx.toUInt32 - 1) * 8
+/-- the slot of `x`: the byte offset in the frame -/
+@[inline] def slot (x : VarId) : UInt32 := Frame.varOffset x
 
 def temp : LowerM UInt32 := do
   let n := (← read).numVars
@@ -313,12 +315,8 @@ def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
   if v ≤ 0xffffffff then emit2 .movi dst v.toUInt32
   else do emit1 .movk dst; const v
 
-/-- the byte offset of the field `i` of a constructor object -/
-@[inline] def fieldOffset (i : Nat) : UInt32 := 8 + 8 * i.toUInt32
 /-- the byte offset of the fixed argument `i` of a closure -/
 @[inline] def closureOffset (i : UInt32) : UInt32 := 24 + 8 * i
-
-def scalarSize (c : CtorInfo) : UInt32 := c.usize.toUInt32 * 8 + c.ssize.toUInt32
 
 /-- the position of `ty` in the op families from `load64`, `store64` and `ncallm_u64` on -/
 def widthIdx : IRType → Nat
@@ -442,23 +440,6 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
     emit2 .set_ctx dst (f * 2 + 1)
     storeArgs closureFixed
 
-/--
-The word of the literal `v : ty`, and whether it is an object. The object lives as long as the
-declaration that contains `v`.
--/
-@[inline] def litWord (ty : @& IRType) (v : @& LitVal) : UInt64 × Bool :=
-  match v with
-  | .num n =>
-    match ty with
-    | .float => ((Float.ofNat n).toBits, false)
-    | .float32 => ((Float32.ofNat n).toBits.toUInt64, false)
-    | .uint8 | .uint16 | .uint32 | .uint64 | .usize => (n.toUInt64, false)
-    | _ => let a := objAddr n; (a, a &&& 1 == 0)
-  | .str s => (objAddr s, true)
-  | .byteArray b => (objAddr b, true)
-  | .float bits => (bits, false)
-  | .float32 bits => (bits.toUInt64, false)
-
 def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := do
   freeTemps
   match e with
@@ -466,9 +447,9 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
     if c.isScalar then emitConst dst (2 * c.cidx.toUInt64 + 1)
     else if hasCtorOp c args then
       let xs ← args.mapM argSlot
-      emitN .ctor1 args.size; word dst; word c.cidx.toUInt32; word (scalarSize c); xs.forM (word ·)
+      emitN .ctor1 args.size; word dst; word c.cidx.toUInt32; word c.scalarSize; xs.forM (word ·)
     else
-      emit4 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32 (scalarSize c)
+      emit4 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32 c.scalarSize
       storeFields dst args
   | .reset n x => emit3 .reset dst (slot x) n.toUInt32
   | .reuse x c update args =>
@@ -476,9 +457,9 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
     if hasCtorOp c args then
       let xs ← args.mapM argSlot
       emitN .reuse1 args.size; word dst; word x
-      word (c.cidx.toUInt32 ||| if update then 0x100 else 0); word (scalarSize c); xs.forM (word ·)
+      word (c.cidx.toUInt32 ||| if update then 0x100 else 0); word c.scalarSize; xs.forM (word ·)
     else
-      emit4 .reuse_n dst x (c.cidx.toUInt32 ||| if update then 0x100 else 0) (scalarSize c)
+      emit4 .reuse_n dst x (c.cidx.toUInt32 ||| if update then 0x100 else 0) c.scalarSize
       word c.size.toUInt32
       storeFields dst args
   | .proj i x | .uproj i x => emit3 .load64 dst (slot x) (fieldOffset i)
@@ -502,8 +483,8 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
   | .box ty x => emitBox dst ty x
   | .unbox x => emitUnbox dst ty (slot x)
   | .lit v =>
-    let (v, isObj) := litWord ty v
-    if isObj then emit1 .movk dst; const v; emit1 .inc_ref dst else emitConst dst v
+    let (v, isObj) := v.word ty
+    if isObj then emit1 .movk dst; const v.bits; emit1 .inc_ref dst else emitConst dst v.bits
   | .isShared x => emit2 .is_shared dst (slot x)
 
 /-! Function bodies -/
@@ -589,7 +570,7 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
 @[export lean_bc_lower]
 def lower (d : Decl) : BaseIO UInt32 := do
   let .fdecl f xs _ b info := d | return 0
-  if info.maxVar > maxVars then return 0
+  if info.maxVar > Frame.maxVars then return 0
   let numVars := info.maxVar.toUInt32
   let lower : LowerM Unit := do
     for h : i in *...xs.size do
@@ -600,6 +581,6 @@ def lower (d : Decl) : BaseIO UInt32 := do
     labels := Array.replicate (info.maxJp + 2) 0
     jps := Array.replicate (info.maxJp + 1) none }
   let frame := (numVars.toUInt64 + s.maxTemps.toUInt64) * 8 + record
-  return if s.failed || frame > maxFrame then 0 else frame.toUInt32
+  return if s.failed || frame > Frame.maxSize then 0 else frame.toUInt32
 
 end Lean.Compiler.Bytecode.Lower

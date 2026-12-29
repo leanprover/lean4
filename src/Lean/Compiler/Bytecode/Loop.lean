@@ -7,6 +7,7 @@ module
 
 prelude
 public import Init.Data.UInt.Basic
+import all Lean.Compiler.IR.Machine
 import Init.Data.Float
 import Init.Data.Hashable
 meta import Init.Meta
@@ -24,6 +25,8 @@ next instruction: `step s` is `k (next (setSlot s 16 (load s .b8 (slot s 8) 24))
 -/
 
 namespace Lean.Compiler.Bytecode.Loop
+
+open IR (Frame Word Width)
 
 set_option autoImplicit false
 
@@ -83,10 +86,6 @@ public inductive Prim where
   | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap | .arrayFSet
   | .arrayFSetExclusiveNoDec | .arrayUSetExclusiveNoDec => 3
   | _ => 2
-
-/-- the width of a scalar in bytes -/
-inductive Width where
-  | b1 | b2 | b4 | b8
 
 /-- a number of arguments or fields -/
 inductive Arity where
@@ -205,7 +204,6 @@ variable {σ : Type} [Machine σ] {α : Type}
 @[macro_inline] def put (s : σ) (n : Nat) (v : UInt64) : σ := next (setSlotOf s 0 v) n
 /-- `A := r.2` in the state `r.1`, then the next instruction -/
 @[macro_inline] def setA (n : Nat) (r : σ × UInt64) : σ := let r := r; put r.1 n r.2
-@[macro_inline] def box (v : UInt64) : UInt64 := (v <<< 1) ||| 1
 @[macro_inline] def isScalar (o : UInt64) : Bool := o &&& 1 == 1
 @[macro_inline] def branch (s : σ) (c : Bool) (k : σ → α) : α :=
   let s := s; if c then k (jump s 2) else k (next s 3)
@@ -294,7 +292,7 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   | .reset =>
     let o := slotOf s 1
     if isExclusive s o then k <| put (releaseFields s o (opnd s 2)) 3 o
-    else k <| put (decRef s o) 3 (box 0)
+    else k <| put (decRef s o) 3 (Frame.boxScalar 0).bits
   | .inc => k <| next (inc s (slotOf s 0) 1) 1
   | .inc_n => k <| next (inc s (slotOf s 0) (opnd s 1)) 2
   | .inc_ref => k <| next (incRef s (slotOf s 0) 1) 1
@@ -303,7 +301,7 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   | .dec_ref => k <| next (decRef s (slotOf s 0)) 1
   | .del => k <| next (del s (slotOf s 0)) 1
   | .is_shared => k <| put s 2 (Bool.toUInt64 !(isExclusive s (slotOf s 1)))
-  | .box => k <| put s 2 (box (slotOf s 1))
+  | .box => k <| put s 2 (Frame.boxScalar (slotOf s 1)).bits
   | .unbox => k <| put s 2 (slotOf s 1 >>> 1).toUInt32.toUInt64
   | .unbox8 => k <| put s 2 (slotOf s 1 >>> 1).toUInt8.toUInt64
   | .unbox16 => k <| put s 2 (slotOf s 1 >>> 1).toUInt16.toUInt64
@@ -419,12 +417,6 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
 
 /-! The sizes of frames, instructions and `bc_rt`, see `layoutMatches` -/
 
-/-- a frame that starts in the last `stackHeadroom` bytes of its value stack overflows the stack -/
-public abbrev stackHeadroom : UInt64 := 0x1000000
-/-- the largest frame -/
-public abbrev maxFrame : UInt64 := 0x700000
-/-- the largest number of variables of a function -/
-public abbrev maxVars : Nat := (maxFrame / 8).toNat
 /-- The size of the return record of a call: the caller's `fp` and `kp`, the address of the next
 instruction and the address of the result slot. It is in the last bytes of the caller's frame. -/
 public abbrev record : UInt64 := 32
@@ -444,9 +436,9 @@ of a call after it fit between the start of the headroom and the inaccessible la
 value stack -/
 @[export lean_bc_layout_matches]
 def layoutMatches (headroom guard rt consts link decl fixed : UInt64) : Bool :=
-  headroom == stackHeadroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
+  headroom == Frame.stackHeadroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
     link == rtLinkOff && decl == rtDeclOff && fixed == closureFixed &&
-    2 * maxFrame ≤ headroom - guard
+    2 * Frame.maxSize ≤ headroom - guard
 
 /-! The machine of raw memory. A state holds the frame, the current instruction and constant pool,
 and the frame that the current entry from C started with; the memory is implicit. The frame pointer
@@ -462,14 +454,8 @@ local macro doc:(docComment)? "c_fn " f:ident as:ident* " := " code:str : comman
 @[extern c inline "*(uint16_t *)(#1)"] opaque readOp (ip : UInt64) : Op
 c_fn code32 a := "(uint64_t)*(uint32_t *)(#1)"
 c_fn jumpAt a := "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)*(int32_t *)(#1))"
-c_fn ld64 fp a := "*(uint64_t *)(#2)"
-c_fn ld32 fp a := "(uint64_t)*(uint32_t *)(#2)"
-c_fn ld16 fp a := "(uint64_t)*(uint16_t *)(#2)"
-c_fn ld8 fp a := "(uint64_t)*(uint8_t *)(#2)"
-c_fn st64 fp a v := "(*(uint64_t *)(#2) = #3, #1)"
-c_fn st32 fp a v := "(*(uint32_t *)(#2) = (uint32_t)#3, #1)"
-c_fn st16 fp a v := "(*(uint16_t *)(#2) = (uint16_t)#3, #1)"
-c_fn st8 fp a v := "(*(uint8_t *)(#2) = (uint8_t)#3, #1)"
+@[inline] def ld64 (fp a : UInt64) : UInt64 := (Frame.ld64 ⟨fp⟩ a).bits
+@[inline] def st64 (fp a v : UInt64) : UInt64 := (Frame.st64 ⟨fp⟩ a ⟨v⟩).fp
 /-- `x`, after the effects that returned `fp` -/
 c_fn after fp x := "((void)#1, #2)"
 c_fn moves fp ip m :=
@@ -477,20 +463,10 @@ c_fn moves fp ip m :=
     uint64_t v_[8]; \
     for (unsigned i_ = 0; i_ < #3; i_++) v_[i_] = *(uint64_t *)((char *)f_ + o_[#3 + i_]); \
     for (unsigned i_ = 0; i_ < #3; i_++) *(uint64_t *)((char *)f_ + o_[i_]) = v_[i_]; #1; })"
-c_fn incN fp o m := "(lean_inc_n((lean_object *)#2, #3), #1)"
-c_fn incRefN fp o m := "(lean_inc_ref_n((lean_object *)#2, #3), #1)"
-c_fn dec fp o := "(lean_dec((lean_object *)#2), #1)"
-c_fn decRef fp o := "(lean_dec_ref((lean_object *)#2), #1)"
-c_fn del fp o := "(lean_del_object((lean_object *)#2), #1)"
+@[inline] def dec (fp o : UInt64) : UInt64 := (Frame.dec ⟨fp⟩ ⟨o⟩).fp
+@[inline] def decRef (fp o : UInt64) : UInt64 := (Frame.decRef ⟨fp⟩ ⟨o⟩).fp
 /-- whether `decRef` can free `o`; also true if `o` is shared between threads or persistent -/
 @[extern c inline "lean_internal_get_rc((lean_object *)#2) <= 1"] opaque mayFree (fp o : UInt64) : Bool
-@[extern c inline "lean_is_exclusive((lean_object *)#2)"] opaque isExclusive (fp o : UInt64) : Bool
-c_fn objTag fp o := "(uint64_t)lean_obj_tag((lean_object *)#2)"
-c_fn setTag fp o t := "(lean_ctor_set_tag((lean_object *)#2, (uint8_t)#3), #1)"
-c_fn allocCtor fp tag m sz := "(uint64_t)lean_alloc_ctor(#2, #3, #4)"
-c_fn releaseFields fp o m :=
-  "({ for (unsigned i_ = 0; i_ < #3; i_++) lean_ctor_release((lean_object *)#2, i_); #1; })"
-c_fn allocClosure fp f ar m := "(uint64_t)lean_alloc_closure((void *)#2, #3, #4)"
 /-- stores `i`, `decl` and the words 4 and 5 of the value stack header `h` as the fixed arguments of `o` -/
 c_fn setCtx fp o i decl h :=
   "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#2); \
@@ -498,16 +474,6 @@ c_fn setCtx fp o i decl h :=
     lean_inc((lean_object *)#4); lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
     x_[0] = (lean_object *)#3; x_[1] = (lean_object *)#4; \
     x_[2] = (lean_object *)h_[4]; x_[3] = (lean_object *)h_[5]; #1; })"
-c_fn boxF64 fp v := "({ double d_; __builtin_memcpy(&d_, &#2, 8); (uint64_t)lean_box_float(d_); })"
-c_fn boxF32 fp v :=
-  "({ float f_; uint32_t u_ = (uint32_t)#2; __builtin_memcpy(&f_, &u_, 4); \
-    (uint64_t)lean_box_float32(f_); })"
-c_fn unboxF64 fp o :=
-  "({ double d_ = lean_unbox_float((lean_object *)#2); uint64_t v_; \
-    __builtin_memcpy(&v_, &d_, 8); v_; })"
-c_fn unboxF32 fp o :=
-  "({ float f_ = lean_unbox_float32((lean_object *)#2); uint32_t u_; \
-    __builtin_memcpy(&u_, &f_, 4); (uint64_t)u_; })"
 c_fn applyN fp f m off := "(uint64_t)lean_apply_n((lean_object *)#2, #3, (lean_object **)(#1 + #4))"
 c_fn apply1 fp f a0 := "(uint64_t)lean_apply_1((lean_object *)#2, (lean_object *)#3)"
 c_fn apply2 fp f a0 a1 :=
@@ -580,7 +546,7 @@ c_fn checkStackAt fp cfp mask headroom :=
   "({ if (__builtin_expect((#2 & #3) > #3 - #4, 0)) { \
     extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"
 /-- throws a stack space exception if a frame at `cfp` overflows the value stack -/
-@[inline] def checkStack (fp cfp : UInt64) : UInt64 := checkStackAt fp cfp (stackMask fp) stackHeadroom
+@[inline] def checkStack (fp cfp : UInt64) : UInt64 := checkStackAt fp cfp (stackMask fp) Frame.stackHeadroom
 /-- throws a stack space exception if the native stack pointer is below `limit` -/
 c_fn checkNativeStack fp limit :=
   "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #2, 0)) { \
@@ -647,14 +613,17 @@ c_fn stringGetFast fp a0 a1 :=
 c_fn stringNextFast fp a0 a1 :=
   "(uint64_t)lean_string_utf8_next_fast((lean_object *)#2, (lean_object *)#3)"
 
-structure Regs where
-  fp : UInt64
+/-- `base` is the frame of the current entry from C, where the return records end. -/
+structure Regs extends Frame where
   ip : UInt64
   kp : UInt64
   base : UInt64
 
 @[inline] def Regs.opnd (s : Regs) (i : Nat) : UInt64 := code32 (s.ip + 4 * (1 + i.toUInt64))
 @[inline] def Regs.withFp (s : Regs) (fp : UInt64) : Regs := { s with fp }
+@[inline] def Regs.withFrame (s : Regs) (f : Frame) : Regs := { s with toFrame := f }
+@[inline] def Regs.withFrameResult (s : Regs) (r : Frame × Word) : Regs × UInt64 :=
+  (s.withFrame r.1, r.2.bits)
 /-- `r` and the state after the effect that returned it -/
 @[inline] def Regs.withResult (s : Regs) (r : UInt64) : Regs × UInt64 :=
   (s.withFp (after r s.fp), r)
@@ -712,7 +681,7 @@ declaration. -/
   let fp := copyWords s.fp cfp args n
   let fp := foldN m (a := fp) fun i fp =>
     st64 fp (cfp + 8 * (n + i.toUInt64)) (ld64 fp (fp + s.opnd (2 + i)))
-  let fp := if Raw.isExclusive fp f then
+  let fp := if Frame.isExclusive ⟨fp⟩ ⟨f⟩ then
       let fp := Raw.dec fp (ld64 fp (xs + 8))
       let fp := Raw.dec fp (ld64 fp (xs + 16))
       freeObject (Raw.dec fp (ld64 fp (xs + 24))) f
@@ -724,34 +693,29 @@ declaration. -/
   opnd := Regs.opnd
   next s n := { s with ip := s.ip + 4 * (1 + n.toUInt64) }
   jump s i := { s with ip := jumpAt (s.ip + 4 * (1 + i.toUInt64)) }
-  slot s off := ld64 s.fp (s.fp + off)
-  setSlot s off v := s.withFp (st64 s.fp (s.fp + off) v)
+  slot s off := (s.toFrame.slot off).bits
+  setSlot s off v := s.withFrame (s.toFrame.setSlot off ⟨v⟩)
   moveSlots s m := s.withFp (moves s.fp s.ip m.toUInt64)
   const := Regs.const
-  load s w o off :=
-    match w with
-    | .b8 => ld64 s.fp (o + off) | .b4 => ld32 s.fp (o + off)
-    | .b2 => ld16 s.fp (o + off) | .b1 => ld8 s.fp (o + off)
-  store s w o off v :=
-    match w with
-    | .b8 => s.withFp (st64 s.fp (o + off) v) | .b4 => s.withFp (st32 s.fp (o + off) v)
-    | .b2 => s.withFp (st16 s.fp (o + off) v) | .b1 => s.withFp (st8 s.fp (o + off) v)
-  inc s o m := s.withFp (incN s.fp o m)
-  incRef s o m := s.withFp (incRefN s.fp o m)
+  load s w o off := (s.toFrame.load w ⟨o⟩ off).bits
+  store s w o off v := s.withFrame (s.toFrame.store w ⟨o⟩ off ⟨v⟩)
+  inc s o m := s.withFrame (s.toFrame.inc ⟨o⟩ m)
+  incRef s o m := s.withFrame (s.toFrame.incRef ⟨o⟩ m)
   dec s o := s.withFp (if isScalar o then s.fp else s.decRef o)
   decRef s o := s.withFp (s.decRef o)
-  del s o := s.withFp (Raw.del s.fp o)
-  isExclusive s o := Raw.isExclusive s.fp o
-  tag s o := objTag s.fp o
-  setTag s o t := s.withFp (Raw.setTag s.fp o t)
-  allocCtor s t m sz := s.withResult (Raw.allocCtor s.fp t m sz)
-  releaseFields s o m := let s := s.sync; s.withFp (Raw.releaseFields s.fp o m)
-  allocClosure s f ar m := s.withResult (Raw.allocClosure s.fp f ar m)
+  del s o := s.withFrame (s.toFrame.del ⟨o⟩)
+  isExclusive s o := s.toFrame.isExclusive ⟨o⟩
+  tag s o := (s.toFrame.tag ⟨o⟩).bits
+  setTag s o t := s.withFrame (s.toFrame.setTag ⟨o⟩ t)
+  allocCtor s t m sz := s.withFrameResult (s.toFrame.allocCtor t m sz)
+  releaseFields s o m := let s := s.sync; s.withFrame (s.toFrame.releaseFields ⟨o⟩ m)
+  allocClosure s f ar m := s.withFrameResult (s.toFrame.allocClosure f ar m)
   setCtx s o i :=
     s.withFp (Raw.setCtx s.fp o i (ld64 s.fp (rtOf (i >>> 1) + rtDeclOff)) (header s.fp))
   boxFloat s v single :=
-    s.withResult (if single then boxF32 s.fp v else boxF64 s.fp v)
-  unboxFloat s o single := if single then unboxF32 s.fp o else unboxF64 s.fp o
+    s.withFrameResult (if single then s.toFrame.boxFloat32 ⟨v⟩ else s.toFrame.boxFloat ⟨v⟩)
+  unboxFloat s o single :=
+    (if single then s.toFrame.unboxFloat32 ⟨o⟩ else s.toFrame.unboxFloat ⟨o⟩).bits
   applyN s f m off := let s := s.sync; s.withResult (Raw.applyN s.fp f m off)
   apply s f m x :=
     let s := s.sync
@@ -851,7 +815,7 @@ declaration. -/
 
 @[export lean_bc_run]
 partial def run (fp ip kp base : UInt64) : UInt64 :=
-  step (σ := Regs) ⟨fp, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
+  step (σ := Regs) ⟨⟨fp⟩, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
 
 /-- a call from C of the function of `rt` on the frame `fp` -/
 @[export lean_bc_enter]

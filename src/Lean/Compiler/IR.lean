@@ -16,6 +16,8 @@ public import Lean.Compiler.IR.Sorry
 public import Lean.Compiler.IR.ToIR
 public import Lean.Compiler.IR.ToIRType
 public import Lean.Compiler.IR.Meta
+public import Lean.Compiler.IR.Machine
+public import Lean.Compiler.IR.EvalConst
 
 -- The following imports are not required by the compiler. They are here to ensure that there
 -- are no orphaned modules.

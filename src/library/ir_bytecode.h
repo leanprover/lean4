@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 A bytecode interpreter for λRC IR.
 
 A function becomes bytecode at its first call: `Lean.Compiler.Bytecode.Lower.lower` translates its IR body,
-and the loop `Lean.Compiler.Bytecode.Loop.Raw.run` runs the bytecode. `Lean.Compiler.Bytecode.Const` evaluates
+and the loop `Lean.Compiler.Bytecode.Loop.Raw.run` runs the bytecode. `Lean.IR.EvalConst` evaluates
 most constants without bytecode. This file holds the table of bytecode functions and their linking, the value
 stacks, the closures of bytecode functions, and the call sites that C++ evaluates.
 
@@ -168,9 +168,9 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
 extern "C" uint32_t lean_bc_lower(obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr);
 extern "C" object * lean_bc_extern_c_name(obj_arg d);
-/* see `Lean.Compiler.Bytecode.Const` */
+/* see `Lean.IR.EvalConst` */
 extern "C" uint8_t lean_bc_can_eval(b_obj_arg d);
-extern "C" u64 lean_bc_eval_const(u64 fp, u64 top, b_obj_arg b);
+extern "C" u64 lean_bc_eval_const(u64 * fp, b_obj_arg top, b_obj_arg b);
 
 /* ---------------------------------------------------------------------------------------------
    Closures */
@@ -474,20 +474,26 @@ bool bc_eval_const(decl const & d, value & r) {
     object * b = decl_fun_body(d).raw();
     if (!lean_bc_can_eval(d.raw())) return false;
     u64 * s = bc_stack();
-    u64 fp = s[0], top = fp + 8 * decl_max_var(d).get_small_value();
-    if ((top & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
-    flet<u64> frame(s[0], top); // calls overwrite their arguments at `top` only after they have read them
-    r = value(lean_bc_eval_const(fp, top, b));
+    u64 * fp = reinterpret_cast<u64 *>(s[0]);
+    unsigned num_vars = decl_max_var(d).get_small_value();
+    u64 end = reinterpret_cast<u64>(fp + num_vars);
+    if ((end & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
+    // a call can overwrite its arguments, which are at `end`, only after it has read them
+    flet<u64> frame(s[0], end);
+    r = value(lean_bc_eval_const(fp, box(num_vars + 1), b));
     return true;
 }
+/* The functions that `Lean.IR.EvalConst` calls. The `n` arguments are the variables from `x` on. */
 extern "C" u64 lean_bc_eval_load(u64, b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
     return g_interpreter->load(TO_REF(name, fn), mod, to_type(ty)).m_num;
 }
-extern "C" u64 lean_bc_eval_call(b_obj_arg fn, b_obj_arg mod, u64 args, u64 n) {
-    return g_interpreter->call_values(TO_REF(name, fn), mod, reinterpret_cast<value const *>(args), n).m_num;
+extern "C" u64 lean_bc_eval_call(u64 * fp, b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n) {
+    value const * args = reinterpret_cast<value *>(fp + unbox(x) - 1);
+    return g_interpreter->call_values(TO_REF(name, fn), mod, args, unbox(n)).m_num;
 }
-extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, u64 args, u64 n) {
-    return reinterpret_cast<u64>(g_interpreter->mk_pap(TO_REF(name, fn), mod, n, reinterpret_cast<object **>(args)));
+extern "C" u64 lean_bc_eval_pap(u64 * fp, b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n) {
+    object ** args = reinterpret_cast<object **>(fp + unbox(x) - 1);
+    return reinterpret_cast<u64>(g_interpreter->mk_pap(TO_REF(name, fn), mod, unbox(n), args));
 }
 
 /* the op `link` of the function `f` with the frame `fp` */

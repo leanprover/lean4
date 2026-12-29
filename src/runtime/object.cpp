@@ -1026,6 +1026,8 @@ static void return_idle_memory() {
 }
 
 extern "C" void lean_request_restore_globals();
+static std::atomic<size_t> g_request_generation(0);
+static void request_wake_idle_workers();
 static std::vector<void (*)()> g_request_resets;
 
 /* Registers a function that returns process-wide C++ state to that of a fresh process when a
@@ -1085,6 +1087,13 @@ static void request_release(lean_request * r) {
         mi_heap_destroy(r->m_heap);
     delete r;
     g_num_destroyed_requests++;
+    // this thread and the idle pool threads release their empty pages of the main heap
+    static bool collect_threads = getenv("LEAN_BUILD_WORKER_NO_THREAD_COLLECT") == nullptr;
+    if (collect_threads) {
+        mi_collect(false);
+        g_request_generation++;
+        request_wake_idle_workers();
+    }
     /* The worker returns idle memory to the system after each request.
        `LEAN_BUILD_WORKER_PURGE=<MB>` does so only if the heap had at least that much committed,
        and `LEAN_BUILD_WORKER_PURGE=off` never. */
@@ -1558,6 +1567,20 @@ class task_manager {
                         // We're done
                         break;
                     }
+                    /* PROTOTYPE (request heaps): when a request ended since this thread last
+                       looked, give the pages of the main heap that this thread holds and that
+                       are empty back to the allocator. Each thread has pages of its own for each
+                       object size, so a worker with many threads otherwise keeps many pages that
+                       hold nothing. */
+                    static thread_local size_t seen_generation = 0;
+                    size_t generation = g_request_generation.load(std::memory_order_relaxed);
+                    if (seen_generation != generation) {
+                        seen_generation = generation;
+                        lock.unlock();
+                        mi_collect(false);
+                        lock.lock();
+                        continue;
+                    }
                     // Wait for new tasks
                     m_queue_cv.wait(lock);
                     continue;
@@ -1712,6 +1735,12 @@ class task_manager {
     }
 
 public:
+    /* Wakes the idle workers, so that they notice that a request ended. */
+    void wake_idle_workers() {
+        unique_lock<mutex> lock(m_mutex);
+        m_queue_cv.notify_all();
+    }
+
     task_manager(unsigned max_std_workers):
         m_max_std_workers(max_std_workers) {
     }
@@ -1879,6 +1908,10 @@ public:
 };
 
 static task_manager * g_task_manager = nullptr;
+
+static void request_wake_idle_workers() {
+    if (g_task_manager) g_task_manager->wake_idle_workers();
+}
 
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
 #if defined(LEAN_MULTI_THREAD)

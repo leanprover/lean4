@@ -289,11 +289,13 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_save(b_obj_arg ofname, b_o
         // algorithm, the mixing of multiple `Name` parts seems to result in a nicely distributed
         // 64-bit output.
         size_t base_addr = name(mod, true).hash();
-        // x86-64 user space is currently limited to the lower 47 bits
-        // (https://en.wikipedia.org/wiki/X86-64#Virtual_address_space_details).
-        // On Linux at least, the stack grows down from ~0x7fff... followed by shared libraries,
-        // so reserve a bit of space for them (0x7fff...-0x7f00... = 1TB).
-        base_addr = base_addr % 0x7f0000000000;
+        // Choose the address from 8 TiB to 111 TiB, a range that is usually free. On x86-64 Linux,
+        // user space ends at 128 TiB
+        // (https://en.wikipedia.org/wiki/X86-64#Virtual_address_space_details). The stack, the
+        // shared libraries and other mappings grow down from there, and address space layout
+        // randomization moves them down by up to 16 TiB. mimalloc puts its arenas at a random
+        // address from 2 TiB to 6 TiB and grows them upwards.
+        base_addr = 0x080000000000 + base_addr % 0x670000000000;
         base_addr = base_addr & ~(ALIGN - 1);
         std::vector<region_view> dep_regions = extract_dep_regions(odep_regions);
         cs_obj = object_ref(mk_compactor(reinterpret_cast<void *>(base_addr),

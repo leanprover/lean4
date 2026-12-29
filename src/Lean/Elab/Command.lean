@@ -168,26 +168,11 @@ builtin_initialize moduleLintersRef : IO.Ref (Array ModuleLinter) ← IO.mkRef #
 builtin_initialize statefulLintersRef : IO.Ref (Array StatefulLinterEntry) ← IO.mkRef #[]
 builtin_initialize registerTraceClass `Elab.lint
 
-/--
-PROTOTYPE (shared build process). For each element of `lintersRef`, the imported module whose
-initializer registered it, if any.
--/
-builtin_initialize linterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
-
 def addLinter (l : Linter) : IO Unit := do
-  -- the order matters for readers that take `lintersRef` first and then index this array
-  linterModulesRef.modify (·.push (← getInitializingModule?))
   let ls ← lintersRef.get
   lintersRef.set (ls.push l)
 
-/-- PROTOTYPE (shared build process). Like `linterModulesRef`, for `statefulLintersRef`. -/
-builtin_initialize statefulLinterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
-
-/-- PROTOTYPE (shared build process). Like `linterModulesRef`, for `moduleLintersRef`. -/
-builtin_initialize moduleLinterModulesRef : IO.Ref (Array (Option Name)) ← IO.mkRef #[]
-
 def addModuleLinter (l : ModuleLinter) : IO Unit := do
-  moduleLinterModulesRef.modify (·.push (← getInitializingModule?))
   let ls ← moduleLintersRef.get
   moduleLintersRef.set (ls.push l)
 
@@ -222,7 +207,6 @@ unsafe def registerStatefulLinterImpl (init : σ)
     IO (StatefulLinter σ τ) := do
   unless (← initializing) do
     throw <| .userError "stateful linters can only be registered during initialization"
-  statefulLinterModulesRef.modify (·.push (← getInitializingModule?))
   let ls ← statefulLintersRef.get
   let idx := ls.size
   statefulLintersRef.set <| ls.push
@@ -377,12 +361,6 @@ def runLinters (stx : Syntax) (infoTreePromise? : Option (IO.Promise InfoTree) :
   profileitM Exception "linting" (← getOptions) do
     withTraceNode `Elab.lint (fun _ => return m!"running linters") do
       let linters ← lintersRef.get
-      -- PROTOTYPE (shared build process): other elaborations of this process register linters
-      -- as well; run only those of the modules this one imports.
-      let linters ← if (← isSharedProcess) then
-          let mods ← linterModulesRef.get
-          pure <| (← getEnv).scopeRegistered <| linters.mapIdx fun i l => (mods[i]?.join, l)
-        else pure linters
       let producedInfoTrees ← IO.mkRef ({} : PersistentArray InfoTree)
       let producedCodeQualityEntries ← IO.mkRef (#[] : Array Linter.CodeQualityLogEntry)
       unless linters.isEmpty do
@@ -424,11 +402,6 @@ def runModuleLinters (cmds : Array Syntax)
   profileitM Exception "module linting" (← getOptions) do
     withTraceNode `Elab.lint (fun _ => return m!"running module linters") do
       let linters ← moduleLintersRef.get
-      -- PROTOTYPE (shared build process): as in `runLinters`
-      let linters ← if (← isSharedProcess) then
-          let mods ← moduleLinterModulesRef.get
-          pure <| (← getEnv).scopeRegistered <| linters.mapIdx fun i l => (mods[i]?.join, l)
-        else pure linters
       let producedCodeQualityEntries ← IO.mkRef (#[] : Array Linter.CodeQualityLogEntry)
       unless linters.isEmpty do
         for linter in linters do
@@ -484,32 +457,15 @@ def runStatefulLinters (stx : Syntax) (prev : Array LinterState)
             modify fun s => { savedState with messages := s.messages, traceState := s.traceState }
             let oldStateSize := (Linter.codeQualityLogExt.getState (env := savedState.env)).size
             producedCodeQualityEntries.modify (· ++ newState.extract oldStateSize)
-      -- PROTOTYPE (shared build process): the linters of modules this one does not import keep
-      -- their slot, as states are found by index, but do not run. Another elaboration of this
-      -- process can also have registered linters since `prev` was created.
-      let foreign ← if (← isSharedProcess) then
-          let mods ← statefulLinterModulesRef.get
-          let env ← getEnv
-          pure <| linters.mapIdx fun i _ => match mods[i]?.join with
-            | some mod => (env.getModuleIdx? mod).isNone
-            | none => false
-        else pure (linters.map fun _ => false)
-      let prev := linters.mapIdx fun i l => prev[i]?.getD l.init
       let mut preSt : Array (Option LinterState) := .emptyWithCapacity linters.size
       let mut i := 0
       for l in linters do
-        if foreign[i]! then
-          preSt := preSt.push none
-        else
-          preSt := preSt.push (← run "pre" i (pure none) (l.pre stx prev))
+        preSt := preSt.push (← run "pre" i (pure none) (l.pre stx prev))
         i := i + 1
       let mut postSt : Array LinterState := .emptyWithCapacity linters.size
       i := 0
       for l in linters do
-        if foreign[i]! then
-          postSt := postSt.push prev[i]!
-        else
-          postSt := postSt.push (← run "post" i (pure prev[i]!) (l.post stx prev preSt))
+        postSt := postSt.push (← run "post" i (pure prev[i]!) (l.post stx prev preSt))
         i := i + 1
       if let some infoTreePromise := infoTreePromise? then
         if (← getInfoState).enabled then
@@ -650,12 +606,6 @@ set.
 -/
 def runModuleLintersAsync (cmds : Array Syntax) : CommandElabM Unit := do
   if (← moduleLintersRef.get).isEmpty then return
-  -- PROTOTYPE (shared build process): as in `runStatefulLintersAsync`
-  if (← isSharedProcess) then
-    let mods ← moduleLinterModulesRef.get
-    let env ← getEnv
-    unless mods.any fun mod? => mod?.all fun mod => (env.getModuleIdx? mod).isSome do
-      return
   let codeQualityEntriesPromise ← IO.Promise.new (α := Array Linter.CodeQualityLogEntry)
   modify fun s => { s with codeQualityEntryTasks :=
     s.codeQualityEntryTasks.push (codeQualityEntriesPromise.resultD #[]) }
@@ -673,14 +623,6 @@ def runModuleLintersAsync (cmds : Array Syntax) : CommandElabM Unit := do
 open Language in
 def runStatefulLintersAsync (stx : Syntax) : CommandElabM Unit := do
   if (← statefulLintersRef.get).isEmpty then return
-  -- PROTOTYPE (shared build process): the linters of modules this one does not import do not
-  -- count; starting the machinery for them would take fresh names that a process without them
-  -- does not take, which changes the names of later declarations
-  if (← isSharedProcess) then
-    let mods ← statefulLinterModulesRef.get
-    let env ← getEnv
-    unless mods.any fun mod? => mod?.all fun mod => (env.getModuleIdx? mod).isSome do
-      return
   let statefulLintersCodeQualityEntriesPromise ← IO.Promise.new (α := Array Linter.CodeQualityLogEntry)
   if !Elab.async.get (← getOptions) then
     -- We only block when switching the `Elab.async` in the middle of elaborating a file.

@@ -56,15 +56,6 @@ private unsafe opaque evalInitIn (env : @& Environment) (opts : @& Options) (mod
 builtin_initialize interpretedModInits : IO.Ref NameSet ← IO.mkRef {}
 
 /--
-PROTOTYPE (shared build process). The `[init]` declarations run by the interpreter so far.
-Which initializers of a module an import runs depends on the importer: one that needs the module
-at run time only skips those of the runtime phase, and it sees only the entries of the parts it
-loads. A later elaboration of the same process may thus need more of them, so a shared process
-tracks declarations instead of modules.
--/
-builtin_initialize interpretedInits : IO.Ref NameSet ← IO.mkRef {}
-
-/--
 Records that the module has no native code, so that the interpreter does not look up native symbols
 for its declarations until the next dynamic library is loaded.
 -/
@@ -210,7 +201,7 @@ lower index known to have no native code; returns whether this module has none e
 -/
 private unsafe def runInitAttrForMod
     (env : Environment) (opts : Options) (mod : EffectiveImport) (modIdx : Nat)
-    (noNative : Array Bool := #[]) : IO Bool := withInitializingModule mod.module do
+    (noNative : Array Bool := #[]) : IO Bool := do
   let initRuntime := Elab.inServer.get opts || mod.irPhases != .runtime
 
   -- any native Lean code reachable by the interpreter (i.e. from shared
@@ -232,11 +223,9 @@ private unsafe def runInitAttrForMod
 
   -- As `[init]` decls can have global side effects, ensure we run them at most once,
   -- just like the compiled code does.
-  let shared ← isSharedProcess
-  unless shared do
-    if (← interpretedModInits.get).contains mod.module then
-      return true
-    interpretedModInits.modify (·.insert mod.module)
+  if (← interpretedModInits.get).contains mod.module then
+    return true
+  interpretedModInits.modify (·.insert mod.module)
   let modEntries := regularInitAttr.ext.getModuleEntries env modIdx
   -- `getModuleIREntries` is identical to `getModuleEntries` if we loaded only one of
   -- .olean (from `meta initialize`)/.ir (`initialize` via transitive `meta import`)
@@ -247,10 +236,6 @@ private unsafe def runInitAttrForMod
   for (decl, initDecl) in modEntries do
     if !initRuntime && getIRPhases env decl (some modIdx) == .runtime then
       continue
-    if shared then
-      if (← interpretedInits.get).contains decl then
-        continue
-      interpretedInits.modify (·.insert decl)
     if initDecl.isAnonymous then
         -- Don't check `meta` again as it would not respect `Elab.inServer`
       let initFn ← IO.ofExcept <| evalInitIn env opts mod.module decl
@@ -263,10 +248,9 @@ private unsafe def runInitAttrForMod
 private unsafe def runInitAttrs (env : Environment) (opts : Options) : IO Unit := do
   if !(← isInitializerExecutionEnabled) then
     throw <| IO.userError "`enableInitializersExecution` must be run before calling `importModules (loadExts := true)`"
-  withMainHeap do
-    let mut noNative := Array.emptyWithCapacity env.header.modules.size
-    for mod in env.header.modules, modIdx in 0...* do
-      noNative := noNative.push (← runInitAttrForMod env opts mod modIdx noNative)
+  let mut noNative := Array.emptyWithCapacity env.header.modules.size
+  for mod in env.header.modules, modIdx in 0...* do
+    noNative := noNative.push (← runInitAttrForMod env opts mod modIdx noNative)
 
 /--
 Like `runInitAttrs`, but walks only the given module indices. Used by `--incr-load`: the indices
@@ -279,10 +263,9 @@ unsafe def runInitAttrsForModules
     (env : Environment) (modIdxs : Array Nat) (opts : Options) : IO Unit := do
   if !(← isInitializerExecutionEnabled) then
     throw <| IO.userError "`enableInitializersExecution` must be run before reusing a `--incr-load` snapshot"
-  withMainHeap do
-    for modIdx in modIdxs do
-      if h : modIdx < env.header.modules.size then
-        discard <| runInitAttrForMod env opts env.header.modules[modIdx] modIdx
+  for modIdx in modIdxs do
+    if h : modIdx < env.header.modules.size then
+      discard <| runInitAttrForMod env opts env.header.modules[modIdx] modIdx
 
 /--
 Returns the indices of modules in `env.header.modules` whose `regularInitAttr` has non-empty

@@ -111,7 +111,7 @@ builtin_initialize registerReservedNamePredicate isEqnLikeSuffix fun env n => Id
 
 @[expose] def GetEqnsFn := Name → MetaM (Option (Array Name))
 
-private builtin_initialize getEqnsFnsRef : InitRegistry GetEqnsFn ← InitRegistry.new
+private builtin_initialize getEqnsFnsRef : IO.Ref (List GetEqnsFn) ← IO.mkRef []
 
 /--
 Registers a new function for retrieving equation theorems.
@@ -141,7 +141,7 @@ and
 def registerGetEqnsFn (f : GetEqnsFn) : IO Unit := do
   unless (← initializing) do
     throw (IO.userError "failed to register equation getter, this kind of extension can only be registered during initialization")
-  getEqnsFnsRef.add f
+  getEqnsFnsRef.modify (f :: ·)
 
 /-- Returns `true` iff `declName` is a definition and its type is not a proposition.
     Returns `false` for matchers since their equations are handled by `Lean.Meta.Match.MatchEqs`. -/
@@ -259,8 +259,7 @@ private def getEqnsFor?Core (declName : Name) : MetaM (Option (Array Name)) := w
     return none
   if let some eqs ← alreadyGenerated? declName then
     return some eqs
-  -- latest registration first
-  for f in (← getEqnsFnsRef.get (← getEnv)).reverse do
+  for f in (← getEqnsFnsRef.get) do
     if let some r ← f declName then
       registerEqnThms declName r
       return some r
@@ -289,7 +288,7 @@ def saveEqnAffectingOptions (declName : Name) : MetaM Unit := do
 
 @[expose] def GetUnfoldEqnFn := Name → MetaM (Option Name)
 
-private builtin_initialize getUnfoldEqnFnsRef : InitRegistry GetUnfoldEqnFn ← InitRegistry.new
+private builtin_initialize getUnfoldEqnFnsRef : IO.Ref (List GetUnfoldEqnFn) ← IO.mkRef []
 
 /--
 Registers a new function for retrieving a "unfold" equation theorem.
@@ -319,7 +318,7 @@ should have the theorem
 def registerGetUnfoldEqnFn (f : GetUnfoldEqnFn) : IO Unit := do
   unless (← initializing) do
     throw (IO.userError "failed to register equation getter, this kind of extension can only be registered during initialization")
-  getUnfoldEqnFnsRef.add f
+  getUnfoldEqnFnsRef.modify (f :: ·)
 
 /--
 Returns an "unfold" theorem (`f.eq_def`) for the given declaration.
@@ -333,7 +332,7 @@ def getUnfoldEqnFor? (declName : Name) (nonRec := false) : MetaM (Option Name) :
       if (← isRecursiveDefinition declName) then
         if (← getEnv).contains unfoldName then
           return some unfoldName
-        for f in (← getUnfoldEqnFnsRef.get (← getEnv)).reverse do
+        for f in (← getUnfoldEqnFnsRef.get) do
           if let some r ← f declName then
             return some r
       else if nonRec then

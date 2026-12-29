@@ -259,6 +259,7 @@ static name to_main_heap(name const & n) {
 static name_hash_map<object *> * g_init_globals;
 extern "C" uint8_t lean_is_shared_process();
 extern "C" void lean_mark_persistent_shared(object * o);
+extern "C" void lean_request_register_reset(void (*reset)());
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
@@ -1526,22 +1527,7 @@ public:
             object * r = call_boxed(init_decl, 1, args, mod);
             if (io_result_is_ok(r)) {
                 object * o = io_result_get_value(r);
-                // PROTOTYPE (request heaps): the value outlives the request that initializes it
-                lean_inc(o);
-                object * copy = lean_request_copy_out(o);
-                if (copy != o) {
-                    lean_dec(r);
-                    r = lean_io_result_mk_ok(copy);
-                    o = copy;
-                } else {
-                    lean_dec(o);
-                }
-                if (lean_is_shared_process()) {
-                    // other threads may already use objects reachable from `o`, e.g. via `IO.Ref`s
-                    lean_mark_persistent_shared(o);
-                } else {
-                    mark_persistent(o);
-                }
+                mark_persistent(o);
                 dec_ref(r);
                 const symbol_cache_entry& e = lookup_symbol(decl, mod);
                 if (e.m_native.m_addr) {
@@ -1706,6 +1692,8 @@ void initialize_ir_interpreter() {
     ir::g_interpreter_prefer_native = new name({"interpreter", "prefer_native"});
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
+    // PROTOTYPE (request heaps): the results of the initializers a request ran are its objects
+    ir::lean_request_register_reset([]() { ir::g_init_globals->clear(); });
     register_bool_option(*ir::g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE, "(interpreter) whether to use precompiled code where available");
     DEBUG_CODE({
         ir::g_interpreter_call = new name({"interpreter", "call"});

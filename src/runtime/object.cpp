@@ -1025,6 +1025,15 @@ static void return_idle_memory() {
 #endif
 }
 
+extern "C" void lean_request_restore_globals();
+static std::vector<void (*)()> g_request_resets;
+
+/* Registers a function that returns process-wide C++ state to that of a fresh process when a
+   request ends, before the heap of the request is destroyed. */
+extern "C" LEAN_EXPORT void lean_request_register_reset(void (*reset)()) {
+    g_request_resets.push_back(reset);
+}
+
 static void request_release(lean_request * r) {
     while (true) {
         if (r->m_refs.fetch_sub(1) != 1)
@@ -1066,6 +1075,9 @@ static void request_release(lean_request * r) {
     heap_area_sums sums;
     if ((purge_env && atol(purge_env) > 0) || heap_log)
         mi_heap_visit_blocks(r->m_heap, false, heap_area_visit, &sums);
+    // back to the state of a fresh process, while the objects of the request still exist
+    for (void (*reset)() : g_request_resets) reset();
+    lean_request_restore_globals();
     if (r->m_debug)
         mi_heap_visit_blocks(r->m_heap, true, request_debug_poison, nullptr);
     // level 1 keeps the heap, so that its blocks stay overwritten for the rest of the process

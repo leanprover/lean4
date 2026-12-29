@@ -39,19 +39,13 @@ opaque requestBegin : BaseIO Unit
 @[extern "lean_request_end"]
 opaque requestEnd : BaseIO Unit
 
-@[extern "lean_request_suspend"]
-private opaque requestSuspend : BaseIO USize
-
-@[extern "lean_request_resume"]
-private opaque requestResume (token : USize) : BaseIO Unit
-
 /--
-Runs `x` with allocations in the main heap. Used for code whose results outlive the request, such
-as initializers.
+Records the values of the global reference cells of this process. When a request ends, the cells
+get these values back, so that each request starts from the state of a fresh process and runs the
+initializers of its imports itself.
 -/
-def withMainHeap (x : IO α) : IO α := do
-  let token ← requestSuspend
-  try x finally requestResume token
+@[extern "lean_request_snapshot_globals"]
+opaque requestSnapshotGlobals : BaseIO Unit
 
 /-- Returns the numbers of requests started and of request heaps destroyed. -/
 @[extern "lean_request_stats"]
@@ -82,21 +76,6 @@ def isInitializerExecutionEnabled : BaseIO Bool :=
 unsafe def enableSharedProcess : BaseIO Unit := do
   enableSharedProcessCore
   enableInitializersExecution
-
-private builtin_initialize initializingModuleRef : IO.Ref (Option Name) ← IO.mkRef none
-
-/--
-PROTOTYPE (shared build process). Returns the imported module whose `[init]` declarations are
-running, if any. Registries of process-global state record it so that, in a shared process, an
-environment sees only what the modules it imports have registered.
--/
-def getInitializingModule? : BaseIO (Option Name) :=
-  initializingModuleRef.get
-
-/-- Runs `x`, the initializers of `mod`, which must hold the initializer lock. -/
-def withInitializingModule (mod : Name) (x : IO α) : IO α := do
-  let old ← initializingModuleRef.swap (some mod)
-  try x finally initializingModuleRef.set old
 
 /--
 We say Lean is "initializing" when it is executing `builtin_initialize` declarations or importing modules.

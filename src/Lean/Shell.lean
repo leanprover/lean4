@@ -709,6 +709,8 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
   unsafe enableSharedProcess
   let cwd := (← IO.currentDir).toString
   let listenFd ← buildWorkerListen sock
+  -- every request starts from the global state the worker has now
+  requestSnapshotGlobals
   repeat
     let fd ← buildWorkerAccept listenFd
     -- The request gets its own thread: its standard streams are thread-local. The next request

@@ -16,6 +16,14 @@ module
     let ys := xs.set i []
     ys.set i (v :: b) (by simpa [ys])
 
+@[noinline] def move (xs : Array (List Nat)) (vs : List Nat) (i : USize) (h : i.toNat < xs.size) : Array (List Nat) :=
+  match vs with
+  | [] => xs
+  | v :: tail =>
+    let b := xs.uget i h
+    let ys := xs.uset i (v :: b) h
+    move ys tail i (by simpa [ys])
+
 public def main : IO Unit := do
   for n in [5, 2^80, 2^160] do
     let b := [n, n + 1]
@@ -27,3 +35,9 @@ public def main : IO Unit := do
     unless other xs 0 1 n (by simp [xs]) (by simp [xs]) == #[b, n :: b] do
       throw <| IO.userError "other index"
     unless prepend #[[]] 0 n (by simp) == #[[]] do throw <| IO.userError "empty"
+    let vs := [n, n+1, n+2]
+    let out := move xs vs 0 (by simp [xs])
+    unless out == #[vs.reverse ++ b, b] && xs == #[b, b] && vs == [n, n+1, n+2] do
+      throw <| IO.userError "shared input or bucket"
+    unless move #[[n]] [n+1, n+2] 0 (by simp) == #[[n+2, n+1, n]] do
+      throw <| IO.userError "reused list node"

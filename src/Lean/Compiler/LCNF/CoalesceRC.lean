@@ -173,23 +173,46 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
     return .let read k
 
 /--
+All paths must build the replacement and jump to the write. A call or an early
+exit could observe or release the field before the slot supplies its reference.
+-/
+partial def buildsAndJumps (jp : FVarId) : Code .impure → Bool
+  | .jmp j .. => jp == j
+  | .let d k => (d.value matches .ctor ..) && buildsAndJumps jp k
+  | .oset (k := k) .. => buildsAndJumps jp k
+  | .cases c => c.alts.all fun alt => buildsAndJumps jp alt.getCode
+  | _ => false
+
+/--
 A hash table can borrow a bucket for the lookup and only retain it on the path
 that replaces it. Transfer the slot's reference instead. The intervening constructor
 either clears the slot or embeds the bucket in a new value. The latter must stay
 unobserved until the write, which supplies the reference even if it copies the array.
 -/
 def transferArrayBorrow? (x : FVarId) (k : Code .impure) : CompilerM (Option (Code .impure)) := do
-  let .let d (.let write rest) := k | return none
-  let .ctor .. := d.value | return none
+  let body ← match k with
+    | .let d k' => if d.value matches .ctor .. then pure k' else return none
+    | .jp jp _ => pure jp.value
+    | _ => return none
+  let .let write rest := body | return none
   let .fap put args@#[.erased, .fvar xs, .fvar i, .fvar v, .erased] := write.value | return none
-  unless v == d.fvarId && (put == ``Array.set || put == ``Array.uset) do return none
+  unless put == ``Array.set || put == ``Array.uset do return none
   let some (.fap get #[.erased, .fvar ys, .fvar j, .erased]) ← findLetValue? (pu := .impure) x
     | return none
   let natIndex := put == ``Array.set
   unless xs == ys && i == j && get == (if natIndex then ``Array.getInternalBorrowed else ``Array.ugetBorrowed) do
     return none
   let put := if natIndex then ``Array.setNoDec else ``Array.usetNoDec
-  return some (.let d (.let (← write.updateValue (.fap put args)) rest))
+  let update : CompilerM (Code .impure) := do return Code.let (← write.updateValue (.fap put args)) rest
+  match k with
+  | .let d _ =>
+    unless v == d.fvarId do return none
+    return some (.let d (← update))
+  | .jp jp k' =>
+    -- Rehashing can either reuse a list node or allocate a fresh one.
+    unless buildsAndJumps jp.fvarId k' && !k'.dependsOn {xs} do return none
+    return some (k.updateFun! (← jp.updateValue (← update)) k')
+  | _ => unreachable!
 
 /-- Coalesce inc/dec operations within individual basic blocks. -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do

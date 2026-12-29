@@ -319,6 +319,26 @@ static void check_nat_size(environment const & env, size_t num_bytes) {
             "variable to allow it");
 }
 
+/* Throw a kernel exception unless a `Nat` numeral is in the runtime's normal form:
+   a scalar, or a `ByteArray` of little-endian 64-bit digits with a nonzero top digit
+   and a value above `LEAN_MAX_SMALL_NAT` (see `Init.Data.Nat.BigRuntime`).
+   `reduce_nat` computes with the runtime arithmetic, which relies on this form, but
+   `unsafeCast` can put any object into a literal. */
+static void check_nat_normal(environment const & env, nat const & v) {
+    object * o = v.raw();
+    if (is_scalar(o))
+        return;
+    if (is_sarray(o) && sarray_elem_size(o) == 1) {
+        size_t n = sarray_size(o);
+        if (n >= 8 && n % 8 == 0) {
+            uint64 top = lean_byte_array_uget_uint64_le(o, n - 8);
+            if (top != 0 && (n > 8 || top > LEAN_MAX_SMALL_NAT))
+                return;
+        }
+    }
+    throw kernel_exception(env, "the kernel refused a `Nat` numeral whose runtime object is not in normal form");
+}
+
 /* The runtime `Nat.pow` / `Nat.shiftLeft` require their second argument (the
    exponent / shift amount) to fit in `unsigned int`. Return it as a `size_t`, or
    throw a clean error instead of the runtime's `lean_internal_panic`. */
@@ -330,10 +350,13 @@ static size_t get_count_arg(environment const & env, nat const & count, char con
 }
 
 expr type_checker::infer_lit(expr const & e) {
-    // Bound the size of numerals entering the kernel (e.g. source literals), the
-    // same limit `reduce_nat` enforces on the numerals it computes.
-    if (is_nat_lit(e))
+    // Refuse numerals entering the kernel (e.g. source literals) that are not in the
+    // runtime's normal form, or that exceed the size limit `reduce_nat` enforces on
+    // the numerals it computes.
+    if (is_nat_lit(e)) {
+        check_nat_normal(env(), lit_value(e).get_nat());
         check_nat_size(env(), nat_size_in_bytes(lit_value(e).get_nat()));
+    }
     return lit_type(lit_value(e));
 }
 

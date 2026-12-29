@@ -191,6 +191,12 @@ private noncomputable def inhabitedFromRef {σ α} (r : Ref σ α) : ST σ α :=
 opaque mkRef {σ α} (a : α) : ST σ (Ref σ α) := pure { ref := Classical.choice RefPointed.property, h := Nonempty.intro a }
 @[extern "lean_st_ref_get"]
 opaque Ref.get {σ α} (r : @& Ref σ α) : ST σ α := inhabitedFromRef r
+/--
+Compiler primitive for reading a single object field of the stored constructor.
+The field index must be valid and the field must have a boxed representation.
+-/
+@[extern "lean_st_ref_get_field"]
+unsafe opaque Ref.getField {σ α} (r : @& Ref σ α) (idx : UInt32) : ST σ NonScalar
 @[extern "lean_st_ref_swap"]
 opaque Ref.swap {σ α} (r : @& Ref σ α) (a : α) : ST σ α := inhabitedFromRef r
 @[extern "lean_st_ref_take"]

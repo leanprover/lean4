@@ -1538,30 +1538,39 @@ static inline atomic<object*> * mt_ref_val_addr(object * o) {
 */
 static inline bool ref_maybe_mt(b_obj_arg ref) { return lean_is_mt(ref) || lean_is_persistent(ref); }
 
-extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
+template<typename Project>
+static inline obj_res ref_get(b_obj_arg ref, Project project) {
     if (ref_maybe_mt(ref)) {
         atomic<object *> * val_addr = mt_ref_val_addr(ref);
         while (true) {
-            /*
-              We cannot simply read `val` from the ref and `inc` it like in the `else` branch since someone else could
-              write to the ref in between and remove the last owning reference to the object. Instead, we must take
-              ownership of the RC token in the ref via `exchange`, duplicate it, then put one RC token back. */
+            // Retain the result while the ref's ownership token keeps the whole value alive.
+            // A concurrent writer could release the last reference as soon as we put it back.
             object * val = val_addr->exchange(nullptr);
             if (val != nullptr) {
-                inc(val);
+                object * result = project(val);
+                inc(result);
                 object * tmp = val_addr->exchange(val);
                 lean_assert(tmp == nullptr);
                 (void)tmp;
-                return val;
+                return result;
             }
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
         if (val == nullptr)
             lean_internal_panic("null reference read");
-        inc(val);
-        return val;
+        object * result = project(val);
+        inc(result);
+        return result;
     }
+}
+
+extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
+    return ref_get(ref, [](object * val) { return val; });
+}
+
+extern "C" LEAN_EXPORT obj_res lean_st_ref_get_field(b_obj_arg ref, uint32_t idx) {
+    return ref_get(ref, [idx](object * val) { return lean_ctor_get(val, idx); });
 }
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {

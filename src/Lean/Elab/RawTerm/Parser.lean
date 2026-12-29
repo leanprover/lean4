@@ -129,8 +129,9 @@ structure MetaLetDef where
 
 structure Ctx where
   input : String
-  /-- The current byte position. It changes on almost every byte read, and keeping it in a reference
-  rather than in `State` makes parsing a list of literals about 10% faster. -/
+  /-- The current byte position. It changes on almost every byte read; keeping it in a reference
+  here makes parsing a list of literals about 10% faster than a field of `State`, about 15% faster
+  than a separate `StateRefT` layer and about 35% faster than a separate `StateT` layer. -/
   posRef : IO.Ref String.Pos.Raw
   /-- Position of the input in the source file, for error positions. -/
   srcOffset : String.Pos.Raw
@@ -247,30 +248,69 @@ def liftLex (r : Except LexError α) : M α :=
 
 @[inline] def peek : M UInt8 := do return byteAt (← read).input (← getPos)
 
+@[inline] def skipWsM : M Unit := do setPos (skipWs (← read).input (← getPos))
+
 /-- Is the next token exactly `tok`? -/
 def nextIsTok (tok : String) : M Bool := do return isTokAt (← read).input (← getPos) tok
 
+/-- If the next token is the ASCII character `c`, skip it (and, with `skipWs`, the whitespace after
+it). -/
+@[inline] def tryChar (c : Char) (skipWs := true) : M Bool := do
+  let p ← getPos
+  if byteAt (← read).input p == c.toUInt8 then
+    if skipWs then setPos (RawTerm.skipWs (← read).input p.inc) else setPos p.inc
+    return true
+  return false
+
+/-- If the next token is `tok`, skip it and the whitespace after it. -/
+@[inline] def tryTok (tok : String) : M Bool := do
+  if ← nextIsTok tok then advance tok; return true
+  return false
+
+/-- If the next token is the keyword `kw` (and not a longer identifier), skip it and the whitespace
+after it. -/
+@[inline] def tryKw (kw : String) : M Bool := do
+  if isKwAt (← read).input (← getPos) kw then advance kw; return true
+  return false
+
+/-- If the next token is the anonymous name `_` (and not a name starting with `_`), skip it and the
+whitespace after it. -/
+@[inline] def tryUnderscore : M Bool := do
+  if isUnderscoreAt (← read).input (← getPos) then advance "_"; return true
+  return false
+
+/-- If a binder group opens next, skip its opening bracket and the whitespace after it. -/
+def tryBinderBracket? : M (Option BinderBracket) := do
+  let some br := binderBracketAt? (← read).input (← getPos) | return none
+  advance br.tokens.1
+  return some br
+
 def expectTok (tok : String) : M Unit := do
-  if ← nextIsTok tok then advance tok
-  else err m!"expected `{tok}`"
+  unless ← tryTok tok do err m!"expected `{tok}`"
 
-/-- Is the next token the keyword `kw` (and not a longer identifier)? -/
-def nextIsKw (kw : String) : M Bool := do return isKwAt (← read).input (← getPos) kw
+/-- Read the name at the current position (see `scanName?`), if any, but not the whitespace after
+it. -/
+@[inline] def lexName? : M (Option Name) := do
+  let some l ← liftLex (scanName? (← read).input (← getPos)) | return none
+  setPos l.stop
+  return some l.val
 
-/-- The name at `p` (see `scanName?`), if any. -/
-def nameAt? (p : String.Pos.Raw) : M (Option (Lexed Name)) := do
-  liftLex (scanName? (← read).input p)
+/-- Read a name and the whitespace after it, if there is a name. -/
+@[inline] def readName? : M (Option Name) := do
+  let n? ← lexName?
+  if n?.isSome then skipWsM
+  return n?
 
 /-- Read a binder name: an identifier or `_` (anonymous). -/
 def readBinderName : M Name := do
-  if isUnderscoreAt (← read).input (← getPos) then advance "_"; return .anonymous
-  let some n ← nameAt? (← getPos) | err "expected identifier"
-  finishLexed n
+  if ← tryUnderscore then return .anonymous
+  let some n ← readName? | err "expected identifier"
+  return n
 
 /-- Read a (dotted) name, or fail with `msg`. -/
 def readName (msg : MessageData) : M Name := do
-  let some n ← nameAt? (← getPos) | err msg
-  finishLexed n
+  let some n ← readName? | err msg
+  return n
 
 def readNat : M Nat := do
   let some n := scanNat (← read).input (← getPos) | err "expected numeral"
@@ -440,39 +480,31 @@ partial def parseLevel : M Level := do
   let b ← peek
   let l ←
     if isDigitB b then pure (Level.ofNat (← readNat))
-    else if b == '('.toUInt8 then
-      advance "("
+    else if ← tryChar '(' then
       let l ←
-        if ← nextIsKw "max" then advance "max"; pure (.max (← parseLevel) (← parseLevel))
-        else if ← nextIsKw "imax" then advance "imax"; pure (.imax (← parseLevel) (← parseLevel))
-        else if ← nextIsKw "succ" then advance "succ"; pure (.succ (← parseLevel))
+        if ← tryKw "max" then pure (.max (← parseLevel) (← parseLevel))
+        else if ← tryKw "imax" then pure (.imax (← parseLevel) (← parseLevel))
+        else if ← tryKw "succ" then pure (.succ (← parseLevel))
         else err "expected `max`, `imax` or `succ`"
       expectTok ")"
       pure l
     else pure (.param (← readName "expected universe level"))
   let mut l := l
-  while (← peek) == '+'.toUInt8 do
-    advance "+"
+  while ← tryChar '+' do
     let n ← readNat
     for _ in [0:n] do l := .succ l
   return l
 
-/-- After a name, parse an optional `.{l, …}` universe list. -/
-def parseLevelsOpt (afterName : String.Pos.Raw) : M (List Level) := do
-  let inp := (← read).input
-  if isTokAt inp afterName ".{" then
-    setPos (skipWs inp (afterName + ".{"))
-    let mut ls := #[]
-    if (← peek) != '}'.toUInt8 then
+/-- Parse an optional `.{l, …}` universe list directly after a name, and the whitespace after it. -/
+def parseLevelsOpt : M (List Level) := do
+  unless ← tryTok ".{" do skipWsM; return []
+  let mut ls := #[]
+  unless ← tryChar '}' do
+    ls := ls.push (← parseLevel)
+    while ← tryChar ',' do
       ls := ls.push (← parseLevel)
-      while (← peek) == ','.toUInt8 do
-        advance ","
-        ls := ls.push (← parseLevel)
     expectTok "}"
-    return ls.toList
-  else
-    setPos (skipWs inp afterName)
-    return []
+  return ls.toList
 
 /-! ## Terms -/
 
@@ -608,65 +640,62 @@ partial def parseTerm : M Expr := do
 partial def parseTermCore : M Expr := do
   let inp := (← read).input
   let p ← getPos
-  let b := byteAt inp p
-  if b == '('.toUInt8 then parseApp
-  else if b == '@'.toUInt8 then parseConst
-  else if b == '$'.toUInt8 then parseMeta
-  else if b == '?'.toUInt8 then parseHole
-  else if b == '#'.toUInt8 then advance "#"; return .bvar (← readNat)
-  else if isDigitB b then return .lit (.natVal (← readNat))
-  else if b == '"'.toUInt8 then parseStrLit
+  if ← tryChar '(' then parseApp
+  else if ← tryChar '@' (skipWs := false) then parseConst
+  else if ← tryChar '$' (skipWs := false) then parseMeta
+  else if ← tryChar '?' then parseHole p
+  else if ← tryChar '#' then return .bvar (← readNat)
+  else if isDigitB (byteAt inp p) then return .lit (.natVal (← readNat))
+  else if isTokAt inp p "\"" then parseStrLit
   else if isTokAt inp p "b\"" then parseByteArrayLit
-  else if isTokAt inp p "∀" then advance "∀"; parseForall
-  else if isTokAt inp p "λ" then advance "λ"; parseFun
-  else match ← nameAt? p with
-  | some l =>
-    let n ← finishLexed l
+  else if ← tryTok "∀" then parseForall
+  else if ← tryTok "λ" then parseFun
+  else match ← lexName? with
+  | some n =>
     -- keywords are atomic names that are not quoted with `«…»`
     let kw := match n with
       | .str .anonymous s => if isTokAt inp p "«" then "" else s
       | _ => ""
     match kw with
-    | "fun" => parseFun
-    | "forall" => parseForall
-    | "let" => parseLet false
-    | "raw_let" => parseMetaLet
-    | "have" => parseLet true
-    | "proj" => parseProj
-    | "Prop" => return .sort .zero
-    | "Sort" => let ls ← parseLevelsOpt l.stop; return .sort (ls.headD .zero)
-    | "Type" => let ls ← parseLevelsOpt l.stop; return .sort (.succ (ls.headD .zero))
-    | "case" => let ls ← parseLevelsOpt l.stop; parseCase ls
+    | "Sort" => return .sort ((← parseLevelsOpt).headD .zero)
+    | "Type" => return .sort (.succ ((← parseLevelsOpt).headD .zero))
+    | "case" => parseCase (← parseLevelsOpt)
     | _ =>
-      let s ← get
-      if let some i := s.names[n]? then return .bvar (s.stack.size - 1 - i)
-      if let some x ← outerLocal? n then return x
-      errAt p m!"unknown local `{n}` (use `@{n}` for constants)"
+      skipWsM
+      match kw with
+      | "fun" => parseFun
+      | "forall" => parseForall
+      | "let" => parseLet false
+      | "raw_let" => parseMetaLet
+      | "have" => parseLet true
+      | "proj" => parseProj
+      | "Prop" => return .sort .zero
+      | _ =>
+        let s ← get
+        if let some i := s.names[n]? then return .bvar (s.stack.size - 1 - i)
+        if let some x ← outerLocal? n then return x
+        errAt p m!"unknown local `{n}` (use `@{n}` for constants)"
   | none =>
-    if b == 0 then err "unexpected end of input"
+    if p.atEnd inp then err "unexpected end of input"
     else err m!"unexpected character `{p.get inp}`"
 
 /-- An application `(f a₁ … aₙ)`, possibly continued with `<| g b₁ … bₘ <| …`, where everything
 after `<|` up to the closing `)` is the last argument. The segments are collected first and
 then combined, so that long chains (e.g. lists) need no deep recursion. -/
 partial def parseApp : M Expr := do
-  advance "("
   let segPos ← getPos
   let f ← parseTerm
   let args ← parseArgs
-  if (← peek) == ')'.toUInt8 then
-    advance ")"
-    return ← mkAppSeg segPos f args
+  if ← tryChar ')' then return ← mkAppSeg segPos f args
   -- `<|`: collect the further segments
   let mut segs : Array AppSeg := #[{ pos := segPos, fn := f, args }]
   repeat
-    advance "<|"
+    advance "<|" -- `parseArgs` stops only at `)` and `<|`
     let segPos ← getPos
     let f ← parseTerm
     let args ← parseArgs
     segs := segs.push { pos := segPos, fn := f, args }
-    if (← peek) == ')'.toUInt8 then break
-  advance ")"
+    if ← tryChar ')' then break
   let last := segs.back!
   let mut r ← mkAppSeg last.pos last.fn last.args
   recordPos r last.pos
@@ -695,10 +724,11 @@ where
           unless args.any (exprPtr · == exprPtr r) do recordMetaUse r n m.defPos
     return r
 
+/-- `@c` (after `@`) -/
 partial def parseConst : M Expr := do
-  let p := (← getPos).inc
-  let some { val := n, stop } ← nameAt? p | errAt p "expected constant name after `@`"
-  let ls ← parseLevelsOpt stop
+  let p ← getPos
+  let some n ← lexName? | err "expected constant name after `@`"
+  let ls ← parseLevelsOpt
   -- reserved names such as equation lemmas are created on first use
   if !(← getEnv).contains n && isReservedName (← getEnv) n then
     executeReservedNameAction n
@@ -707,10 +737,10 @@ partial def parseConst : M Expr := do
     errAt p m!"constant `{n}` expects {ci.levelParams.length} universe levels, got {ls.length}"
   return .const n ls
 
+/-- `$m` (after `$`) -/
 partial def parseMeta : M Expr := do
-  let p := (← getPos).inc
-  let some l ← nameAt? p | errAt p "expected name after `$`"
-  let n ← finishLexed l
+  let p ← getPos
+  let some n ← readName? | err "expected name after `$`"
   if let some m := (← get).metas[n]? then
     let d ← depth
     if !m.value.hasLooseBVars || d == m.depth then return m.value
@@ -721,22 +751,22 @@ partial def parseMeta : M Expr := do
     return c
   errAt p m!"unknown meta-let `${n}`"
 
-partial def parseHole : M Expr := do
-  let p ← getPos
-  advance "?"
-  if (← peek) == '('.toUInt8 then return ← parseTacHole p
-  if (← peek) == '['.toUInt8 then return ← parseInstHole p
-  let name ← readBinderName
-  let ty ←
-    if (← nextIsTok ":") && !(← nextIsTok ":=") then
-      advance ":"; parseTerm
-    else errAt p "missing type annotation for this hole, use `?h : T`"
-  mkHole name ty
+/-- The type annotation `: T` of the hole at `p`. -/
+partial def parseHoleType (p : String.Pos.Raw) (msg : MessageData) : M Expr := do
+  if (← nextIsTok ":") && !(← nextIsTok ":=") then
+    advance ":"; parseTerm
+  else errAt p msg
 
-/-- `?(tac) : T`: a hole that is solved by running the tactic sequence `tac` after parsing. The
-tactics are parsed by Lean's parser (see `tacInput`), which decides where they end. -/
+/-- A hole (after `?`), starting at `p`. -/
+partial def parseHole (p : String.Pos.Raw) : M Expr := do
+  if ← tryChar '(' then return ← parseTacHole p
+  if ← tryChar '[' then return ← parseInstHole p
+  let name ← readBinderName
+  mkHole name (← parseHoleType p "missing type annotation for this hole, use `?h : T`")
+
+/-- `?(tac) : T` (after `?(`): a hole that is solved by running the tactic sequence `tac` after
+parsing. The tactics are parsed by Lean's parser (see `tacInput`), which decides where they end. -/
 partial def parseTacHole (p : String.Pos.Raw) : M Expr := do
-  advance "("
   let t ← tacInput
   let env ← getEnv
   let pmctx : Parser.ParserModuleContext :=
@@ -747,22 +777,14 @@ partial def parseTacHole (p : String.Pos.Raw) : M Expr := do
   if let some (pos, _, e) := s.allErrors[0]? then
     errAt (pos.unoffsetBy t.base) m!"cannot parse tactic: {toString e}"
   setPos (skipWs (← read).input (s.pos.unoffsetBy t.base))
-  unless (← peek) == ')'.toUInt8 do err "expected `)` after the tactics of `?(…)`"
-  advance ")"
-  let ty ←
-    if (← nextIsTok ":") && !(← nextIsTok ":=") then
-      advance ":"; parseTerm
-    else errAt p "missing type annotation for this hole, use `?(tac) : T`"
+  unless ← tryChar ')' do err "expected `)` after the tactics of `?(…)`"
+  let ty ← parseHoleType p "missing type annotation for this hole, use `?(tac) : T`"
   mkHole .anonymous ty (tac? := some s.stxStack.back)
 
-/-- `?[] : T`: an instance, found by typeclass resolution right away. -/
+/-- `?[] : T` (after `?[`): an instance, found by typeclass resolution right away. -/
 partial def parseInstHole (p : String.Pos.Raw) : M Expr := do
-  advance "["
   expectTok "]"
-  let ty ←
-    if (← nextIsTok ":") && !(← nextIsTok ":=") then
-      advance ":"; parseTerm
-    else errAt p "missing type annotation for this instance, use `?[] : T`"
+  let ty ← parseHoleType p "missing type annotation for this instance, use `?[] : T`"
   let d ← depth
   -- in a meta-let's value, with a type that mentions the meta-let's parameters
   let note := match (← read).metaLetDef? with
@@ -791,8 +813,8 @@ partial def parseByteArrayLit : M Expr := do
 partial def parseBinders (term : String) : M Nat := do
   let mut n := 0
   repeat
-    if (← nextIsTok term) then advance term; break
-    let some br := binderBracketAt? (← read).input (← getPos)
+    if ← tryTok term then break
+    let some br ← tryBinderBracket?
       | -- single binder `x : T`
         let name ← readBinderName
         expectTok ":"
@@ -803,8 +825,7 @@ partial def parseBinders (term : String) : M Nat := do
     let bi := match br with
       | .paren => BinderInfo.default | .brace => .implicit | .bracket => .instImplicit
       | .strict => .strictImplicit
-    let (opening, close) := br.tokens
-    advance opening
+    let close := br.tokens.2
     let mut names := #[]
     while !(← nextIsTok ":") do names := names.push (← readBinderName)
     if names.isEmpty then err "expected binder name"
@@ -828,11 +849,9 @@ partial def parseForall : M Expr := do
 
 /-- `raw_let $m := v; body` (after `raw_let`) -/
 partial def parseMetaLet : M Expr := do
-  unless (← peek) == '$'.toUInt8 do err "expected `$` and the name of the meta-let"
   let defPos ← getPos
-  let p := defPos.inc
-  let some l ← nameAt? p | errAt p "expected name after `$`"
-  let n ← finishLexed l
+  unless ← tryChar '$' (skipWs := false) do err "expected `$` and the name of the meta-let"
+  let some n ← readName? | err "expected name after `$`"
   expectTok ":="
   let v ← withReader ({ · with metaLetDef? := some { name := n, depth := ← depth } }) parseTerm
   expectTok ";"
@@ -861,10 +880,8 @@ partial def parseLet (nondep : Bool) : M Expr := do
   return .letE name ty val body nondep
 
 partial def parseProj : M Expr := do
-  unless (← peek) == '@'.toUInt8 do err "expected `@StructName`"
-  let p := (← getPos).inc
-  let some l ← nameAt? p | errAt p "expected structure name after `@`"
-  let n ← finishLexed l
+  unless ← tryChar '@' (skipWs := false) do err "expected `@StructName`"
+  let some n ← readName? | err "expected structure name after `@`"
   let i ← readNat
   let t ← parseTerm
   return .proj n i t
@@ -878,13 +895,11 @@ partial def parseClauses : M Clauses := do
   let ty ← parseTerm
   let mi ← majorInfo ty
   let nb := mi.motiveBinders.size
-  let motive ← if (← nextIsKw "returns") then
-      advance "returns"
+  let motive ← if ← tryKw "returns" then
       let r ← parseTerm
       for b in mi.motiveBinders do pushBinder b
       pure (mkLambdas (← popBinders nb) (← liftM r nb))
-    else if (← nextIsKw "motive") then
-      advance "motive"
+    else if ← tryKw "motive" then
       parseTerm
     else err "expected `returns R` or `motive …`"
   return { major, info := mi, motive }
@@ -906,14 +921,12 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
   -- alternatives, in the written order
   expectTok "{"
   let mut alts : Array (ConstructorVal × Expr) := #[]
-  if (← peek) == '|'.toUInt8 then advance "|"
+  discard <| tryChar '|'
   repeat
-    if (← peek) == '}'.toUInt8 then advance "}"; break
+    if ← tryChar '}' then break
     let p ← getPos
-    let wildcard := isUnderscoreAt (← read).input p
-    if wildcard then
+    if ← tryUnderscore then
       -- the catch-all `_ [h] => b`, which makes this a sparse `casesOn`
-      advance "_"
       let h ← if (← nextIsTok "=>") then pure Name.anonymous else readBinderName
       expectTok "=>"
       let (sparseHead, hTy) ← sparseCasesOnHead mi lvls headArgs (alts.map (·.1)) p
@@ -922,7 +935,8 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
       let elseAlt := mkLambdas (← popBinders 1) body
       expectTok "}"
       return mkAppN sparseHead (alts.map (·.2) |>.push elseAlt)
-    let ctorName ← if (← peek) == '@'.toUInt8 then advance "@"; readBinderName else readBinderName
+    discard <| tryChar '@'
+    let ctorName ← readBinderName
     let ctor ← resolveCtor mi.ind ctorName
     let mut fieldNames := #[]
     while !(← nextIsTok "=>") do fieldNames := fieldNames.push (← readBinderName)
@@ -938,7 +952,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
     let alt := mkLambdas (← popBinders fieldNames.size) body
     if alts.any (·.1.cidx == ctor.cidx) then errAt p m!"duplicate alternative for `{ctor.name}`"
     alts := alts.push (ctor, alt)
-    if (← peek) == '|'.toUInt8 then advance "|"
+    discard <| tryChar '|'
   let mut ms := #[]
   for j in [0:nc] do
     let some (_, m) := alts.find? (·.1.cidx == j)

@@ -445,19 +445,9 @@ private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
     let k ← key e
     if let some r := (← get).visited[k]? then
       return r
-    let r ← if k.1.isNone then visitClosed e mvarHead else visitCore e mvarHead
+    let r ← visitCore e mvarHead
     modify fun s => { s with visited := s.visited.insert k r }
     return r
-
-/--
-Visits a closed term, whose result does not depend on the enclosing binders. The dependent `let`s in
-scope are hidden, since no check inside the closed term can unfold them.
--/
-private partial def visitClosed (e : Expr) (mvarHead : Bool) : M Expr := do
-  let (candidates, unfoldedPrefix) ← modifyGet fun s =>
-    ((s.candidates, s.unfoldedPrefix), { s with candidates := #[], unfoldedPrefix := 0 })
-  try withReader (fun _ => {}) do visitCore e mvarHead
-  finally modify fun s => { s with candidates, unfoldedPrefix }
 
 /-- Visits the binder domain `t` and returns the result together with its free-variable form. -/
 private partial def visitDomain (t : Expr) : M (Expr × Expr) := do

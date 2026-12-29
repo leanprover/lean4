@@ -354,9 +354,10 @@ where
 
   isScalarFVar (fvarId : FVarId) : CompilerM Bool := do
     if let some decl := (← findLetDecl? (pu := .impure) fvarId) then
-      return decl.type.isScalar
-    else
-      return (← getType fvarId).isScalar
+      if let .fap f .. := decl.value then
+        let some sig := (← getImpureSignature? f) | throwError m!"Signature missing for {f}"
+        return sig.type.isScalar
+    return (← getType fvarId).isScalar
 
   /-- For each args[i], if args[i] is owned, then mark ps[i] as owned.
      We use this action to preserve tail calls. That is, if we have

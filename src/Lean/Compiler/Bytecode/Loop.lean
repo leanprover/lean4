@@ -20,12 +20,12 @@ each op, and `run` iterates `step`.
 
 As an example, the instruction `load64 A B C` with the operands `A = 16`, `B = 8` and `C = 24` loads
 the 8-byte scalar at byte offset 24 of the object in slot 8 into slot 16, then continues with the
-next instruction: `step k` is `do put k 3 (← (← obj 1).load .b8 (← opnd 2)).bits`.
+next instruction: `step k` is `do put k 3 (← (← obj 1).load .b8 (← opnd 2).toUSize).bits`.
 -/
 
 namespace Lean.Compiler.Bytecode.Loop
 
-open IR (InterpM Stack Obj Width ld64 st64 getSlot setSlot)
+open IR (InterpM FramePtr Obj Width ld64 st64)
 
 set_option autoImplicit false
 
@@ -83,17 +83,17 @@ inductive Arity where
 
 /-! The sizes of frames, instructions and `bc_rt`, see `layoutMatches` -/
 
-/-- The size of the return record of a call: the caller's `fp` and `kp`, the address of the next
+/-- The size of the return record of a call: the caller's `fp` and `pool`, the address of the next
 instruction and the address of the result slot. It is in the last bytes of the caller's frame. -/
 public abbrev record : UInt64 := 32
 /-- the binary logarithm of the size of a `bc_rt`, whose code is at offset 0 -/
-abbrev rtLogSize : UInt64 := 5
+abbrev rtLogSize : USize := 5
 /-- the offset of the constant pool in a `bc_rt` -/
-abbrev rtConstsOff : UInt64 := 8
+abbrev rtConstsOff : USize := 8
 /-- the offset of the op `link` in a `bc_rt` -/
-abbrev rtLinkOff : UInt64 := 16
+abbrev rtLinkOff : USize := 16
 /-- the offset of the declaration in a `bc_rt` -/
-abbrev rtDeclOff : UInt64 := 24
+abbrev rtDeclOff : USize := 24
 /-- the number of fixed arguments of a closure before the arguments of its bytecode function -/
 public abbrev closureFixed : UInt64 := 4
 
@@ -101,46 +101,70 @@ public abbrev closureFixed : UInt64 := 4
 of a call after it fit between the start of the headroom and the inaccessible last `guard` bytes of a
 value stack -/
 @[export lean_bc_layout_matches]
-def layoutMatches (headroom guard rt consts link decl fixed : UInt64) : Bool :=
-  headroom == Stack.headroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
+def layoutMatches (headroom guard : UInt64) (rt consts link decl : USize) (fixed : UInt64) : Bool :=
+  headroom == IR.Stack.headroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
     link == rtLinkOff && decl == rtDeclOff && fixed == closureFixed &&
-    2 * Stack.maxFrame ≤ headroom - guard
+    2 * IR.Stack.maxFrame ≤ headroom - guard
 
 /-! C code -/
 
-/-- `c_fn f a b : T := "code"` declares `f (a b : UInt64) : BaseIO T` as the inline C expression
-`code`. The default of `T` is `UInt64`. -/
-local syntax (docComment)? "c_fn " ident ident* (" : " ident)? " := " str : command
+/-- `c_fn f (a : A) b : T := "code"` declares `f (a : A) (b : UInt64) : BaseIO T` as the inline C
+expression `code`. The default of `T` is `UInt64`. -/
+syntax cParam := ident <|> bracketedBinder
+local syntax (docComment)? "c_fn " ident (ppSpace colGt cParam)* (" : " ident)? " := " str : command
 local macro_rules
   | `($[$doc]? c_fn $f $as* $[: $t]? := $code) => do
-    let params ← as.mapM fun a => `(bracketedBinder| ($a : UInt64))
+    let params ← as.mapM fun
+      | `(cParam| $a:ident) => `(bracketedBinder| ($a : UInt64))
+      | `(cParam| $b:bracketedBinder) => pure b
+      | _ => Macro.throwUnsupported
     let t := t.getD (mkIdent ``UInt64)
     `($[$doc]? @[extern $(mkIdent `c):ident inline $code] opaque $f $params* : BaseIO $t)
 
-@[extern c inline "*(uint16_t *)(#1)"] opaque readOp (ip : UInt64) : Op
-/-- the word at `a` in the code of a function -/
-@[extern c inline "(uint64_t)*(uint32_t *)(#1)"] opaque code32 (a : UInt64) : UInt64
-/-- the target of the branch whose offset is at `a` in the code -/
-@[extern c inline "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)*(int32_t *)(#1))"]
-opaque jumpAt (a : UInt64) : UInt64
-/-- the word at `a` in a constant pool -/
-@[extern c inline "*(uint64_t *)(#1)"] opaque const64 (a : UInt64) : UInt64
-c_fn moves fp ip m : Unit :=
+/-- the address of an instruction: the op, and then operands of 4 bytes -/
+structure CodePtr where
+  addr : USize
+  deriving Inhabited
+
+namespace CodePtr
+
+@[extern c inline "*(uint16_t *)(#1)"] opaque op (ip : CodePtr) : Op
+@[extern c inline "(uint64_t)*(uint32_t *)(#1)"] opaque ld32 (a : USize) : UInt64
+@[extern c inline "(size_t)((char *)(#1) + 4 * (ptrdiff_t)*(int32_t *)(#1))"]
+opaque target (a : USize) : CodePtr
+/-- the operand `i` -/
+@[inline] def opnd (ip : CodePtr) (i : Nat) : UInt64 := ld32 (ip.addr + 4 * (1 + i.toUSize))
+/-- the next instruction, after `n` operands -/
+@[inline] def next (ip : CodePtr) (n : Nat) : CodePtr := ⟨ip.addr + 4 * (1 + n.toUSize)⟩
+/-- the branch target in operand `i` -/
+@[inline] def jump (ip : CodePtr) (i : Nat) : CodePtr := target (ip.addr + 4 * (1 + i.toUSize))
+
+end CodePtr
+
+/-- the constants of a function: words that do not fit in an operand -/
+structure ConstantPool where
+  addr : USize
+
+@[extern c inline "((uint64_t *)#1)[#2]"]
+opaque ConstantPool.get (pool : ConstantPool) (i : UInt64) : UInt64
+
+c_fn moves (fp : FramePtr) (ip : CodePtr) m : Unit :=
   "({ uint64_t * f_ = (uint64_t *)#1; const uint32_t * o_ = (const uint32_t *)(#2 + 4); \
     uint64_t v_[8]; \
     for (unsigned i_ = 0; i_ < #3; i_++) v_[i_] = *(uint64_t *)((char *)f_ + o_[#3 + i_]); \
-    for (unsigned i_ = 0; i_ < #3; i_++) *(uint64_t *)((char *)f_ + o_[i_]) = v_[i_]; lean_box(0); })"
+    for (unsigned i_ = 0; i_ < #3; i_++) *(uint64_t *)((char *)f_ + o_[i_]) = v_[i_]; \
+    lean_box(0); })"
 /-- whether `decRef` can free `o`; also true if `o` is shared between threads or persistent -/
-@[extern c inline "lean_internal_get_rc((lean_object *)#1) <= 1"]
-opaque mayFree (o : UInt64) : BaseIO Bool
+c_fn mayFree (o : Obj) : Bool := "lean_internal_get_rc((lean_object *)#1) <= 1"
 /-- stores `i`, `decl` and the words 4 and 5 of the stack header `hdr` as the fixed arguments of `o` -/
-c_fn setCtx o i decl hdr : Unit :=
+c_fn setCtx (o : Obj) i decl (hdr : USize) : Unit :=
   "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#1); \
     uint64_t * h_ = (uint64_t *)#4; \
     lean_inc((lean_object *)#3); lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
     x_[0] = (lean_object *)#2; x_[1] = (lean_object *)#3; \
     x_[2] = (lean_object *)h_[4]; x_[3] = (lean_object *)h_[5]; lean_box(0); })"
-c_fn applyN f m args := "(uint64_t)lean_apply_n((lean_object *)#1, #2, (lean_object **)#3)"
+c_fn applyN f m (args : USize) :=
+  "(uint64_t)lean_apply_n((lean_object *)#1, #2, (lean_object **)#3)"
 c_fn apply1 f a0 := "(uint64_t)lean_apply_1((lean_object *)#1, (lean_object *)#2)"
 c_fn apply2 f a0 a1 :=
   "(uint64_t)lean_apply_2((lean_object *)#1, (lean_object *)#2, (lean_object *)#3)"
@@ -150,20 +174,22 @@ c_fn apply3 f a0 a1 a2 :=
 c_fn apply4 f a0 a1 a2 a3 :=
   "(uint64_t)lean_apply_4((lean_object *)#1, (lean_object *)#2, (lean_object *)#3, \
     (lean_object *)#4, (lean_object *)#5)"
-c_fn closureArity f := "(uint64_t)lean_closure_arity((lean_object *)#1)"
-c_fn closureNumFixed f := "(uint64_t)lean_closure_num_fixed((lean_object *)#1)"
-c_fn closureFun f := "(uint64_t)lean_closure_fun((lean_object *)#1)"
-c_fn closureArgs f := "(uint64_t)lean_closure_arg_cptr((lean_object *)#1)"
+c_fn closureArity (f : Obj) := "(uint64_t)lean_closure_arity((lean_object *)#1)"
+c_fn closureNumFixed (f : Obj) := "(uint64_t)lean_closure_num_fixed((lean_object *)#1)"
+c_fn closureFun (f : Obj) := "(uint64_t)lean_closure_fun((lean_object *)#1)"
+c_fn closureArgs (f : Obj) : USize := "(size_t)lean_closure_arg_cptr((lean_object *)#1)"
 /-- the entry `arity ≤ 16` of `bc_cstub_table` -/
 c_fn cstub arity := "({ extern void * const bc_cstub_table[]; (uint64_t)bc_cstub_table[#1]; })"
-c_fn freeObject o : Unit := "(lean_free_object((lean_object *)#1), lean_box(0))"
+c_fn freeObject (o : Obj) : Unit := "(lean_free_object((lean_object *)#1), lean_box(0))"
 /-- copies the `n` words at `src` to `dst` -/
-c_fn copyWords dst src n : Unit := "(__builtin_memcpy((void *)#1, (void *)#2, 8 * #3), lean_box(0))"
+c_fn copyWords (dst src : USize) n : Unit :=
+  "(__builtin_memcpy((void *)#1, (void *)#2, 8 * #3), lean_box(0))"
 /-- increments the reference counts of the `n` objects at `a` -/
-c_fn incWords a n : Unit :=
+c_fn incWords (a : USize) n : Unit :=
   "({ for (size_t i_ = 0; i_ < #2; i_++) lean_inc(((lean_object **)#1)[i_]); lean_box(0); })"
-c_fn siteCall fp c :=
-  "({ extern uint64_t bc_site_call(void *, uint64_t *); bc_site_call((void *)#2, (uint64_t *)#1); })"
+c_fn siteCall (fp : FramePtr) c :=
+  "({ extern uint64_t bc_site_call(void *, uint64_t *); \
+    bc_site_call((void *)#2, (uint64_t *)#1); })"
 c_fn loadConst c := "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#1); })"
 /--
 `c_ncall m` declares `ncallm w f a0 a1 …`, the call of the native function `f` with `m` objects. The
@@ -198,25 +224,26 @@ c_ncall 9
 c_ncall 10
 c_ncall 11
 c_ncall 12
-c_fn link fp rt : Unit :=
+c_fn link (fp : FramePtr) (rt : USize) : Unit :=
   "({ extern void bc_link(void *, uint64_t *); bc_link((void *)#2, (uint64_t *)#1); lean_box(0); })"
 c_fn checkMemory : Unit :=
   "({ extern void bc_check_memory(void); bc_check_memory(); lean_box(0); })"
 /-- the size of a stack minus 1; the stack is aligned to its size -/
 @[extern c inline "({ extern uint64_t bc_stack_mask; bc_stack_mask; })"]
-opaque stackMask : BaseIO UInt64
+opaque stackMask : BaseIO USize
 /-- the address of the header of the stack with the frame `fp` -/
-@[inline] def header (fp : UInt64) : BaseIO UInt64 := return fp &&& ~~~(← stackMask)
+@[inline] def header (fp : FramePtr) : BaseIO USize := return fp.addr &&& ~~~(← stackMask)
 /-- the word `i` of the header of the stack with the frame `fp`, see `ir_bytecode.h` -/
-@[inline] def headerWord (fp i : UInt64) : BaseIO UInt64 := do ld64 ((← header fp) + 8 * i)
+@[inline] def headerWord (fp : FramePtr) (i : USize) : BaseIO UInt64 := do
+  ld64 ((← header fp) + 8 * i)
 /-- throws a stack space exception if the offset `fp &&& mask` is greater than `mask - headroom` -/
-c_fn checkStackAt fp mask headroom : Unit :=
+c_fn checkStackAt (fp : FramePtr) (mask : USize) headroom : Unit :=
   "({ if (__builtin_expect((#1 & #2) > #2 - #3, 0)) { \
     extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } \
     lean_box(0); })"
 /-- throws a stack space exception if a frame at `fp` overflows the stack -/
-@[inline] def checkStack (fp : UInt64) : BaseIO Unit := do
-  checkStackAt fp (← stackMask) Stack.headroom
+@[inline] def checkStack (fp : FramePtr) : BaseIO Unit := do
+  checkStackAt fp (← stackMask) IR.Stack.headroom
 /-- throws a stack space exception if the native stack pointer is below `limit` -/
 c_fn checkNativeStack limit : Unit :=
   "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #1, 0)) { \
@@ -225,12 +252,12 @@ c_fn checkNativeStack limit : Unit :=
 c_fn unreachable :=
   "({ extern void bc_unreachable(void) __attribute__((noreturn)); bc_unreachable(); (uint64_t)0; })"
 /-- the address `bc_rt_table + off` -/
-@[extern c inline "({ extern char * bc_rt_table; (uint64_t)(bc_rt_table + #1); })"]
-opaque rtTableAt (off : UInt64) : UInt64
-c_fn ldAcquire a := "__atomic_load_n((uint64_t *)(#1), __ATOMIC_ACQUIRE)"
-@[inline] def rtOf (i : UInt64) : UInt64 := rtTableAt (i <<< rtLogSize)
-@[inline] def rtCode (rt : UInt64) : BaseIO UInt64 := ldAcquire rt
-@[inline] def rtConsts (rt : UInt64) : BaseIO UInt64 := ldAcquire (rt + rtConstsOff)
+@[extern c inline "({ extern char * bc_rt_table; (size_t)(bc_rt_table + #1); })"]
+opaque rtTableAt (off : USize) : USize
+c_fn ldAcquire (a : USize) : USize := "__atomic_load_n((size_t *)(#1), __ATOMIC_ACQUIRE)"
+@[inline] def rtOf (i : UInt64) : USize := rtTableAt (i.toUSize <<< rtLogSize)
+@[inline] def rtCode (rt : USize) : BaseIO CodePtr := return ⟨← ldAcquire rt⟩
+@[inline] def rtConsts (rt : USize) : BaseIO ConstantPool := return ⟨← ldAcquire (rt + rtConstsOff)⟩
 
 namespace Prims
 
@@ -289,34 +316,36 @@ c_fn stringNextFast a0 a1 :=
 
 end Prims
 
-/-- The registers: the address `ip` of the current instruction, the constant pool `kp` of the
-current function, and the frame `base` of the current entry from C, where the return records end. -/
+/-- The registers: the current instruction `ip`, the constant pool `pool` of the current function,
+and the frame `base` of the current entry from C, where the return records end. -/
 structure Regs where
-  ip : UInt64
-  kp : UInt64
-  base : UInt64
+  ip : CodePtr
+  pool : ConstantPool
+  base : FramePtr
 
 abbrev BytecodeInterpM := ReaderT Regs InterpM
 
 @[macro_inline] def isScalar (o : UInt64) : Bool := o &&& 1 == 1
 
-/-- the address of the current frame -/
-@[inline] def getFp : BytecodeInterpM UInt64 := return (← readThe Stack).fp
+/-- the current frame -/
+@[inline] def getFp : BytecodeInterpM FramePtr := readThe FramePtr
 /-- operand `i` of the current instruction -/
-@[inline] def opnd (i : Nat) : BytecodeInterpM UInt64 :=
-  return code32 ((← read).ip + 4 * (1 + i.toUInt64))
+@[inline] def opnd (i : Nat) : BytecodeInterpM UInt64 := return (← read).ip.opnd i
 /-- the slot of operand `i` -/
-@[inline] def arg (i : Nat) : BytecodeInterpM UInt64 := do getSlot (← opnd i)
-@[inline] def obj (i : Nat) : BytecodeInterpM Obj := return ⟨← arg i⟩
+@[inline] def arg (i : Nat) : BytecodeInterpM UInt64 := do
+  (← getFp).getSlot (← opnd i).toUSize
+@[inline] def obj (i : Nat) : BytecodeInterpM Obj := return .ofBits (← arg i)
 /-- the constant `i` of the current function; the constant 0 is the size of its frame -/
-@[inline] def const (i : UInt64) : BytecodeInterpM UInt64 := return const64 ((← read).kp + 8 * i)
+@[inline] def const (i : UInt64) : BytecodeInterpM UInt64 := return (← read).pool.get i
 /-- the end of the current frame, where the frame of a callee starts -/
-@[inline] def frameEnd : BytecodeInterpM UInt64 := return (← getFp) + (← const 0)
+@[inline] def frameEnd : BytecodeInterpM FramePtr :=
+  return ⟨(← getFp).addr + (← const 0).toUSize⟩
 /-- stores the end of the current frame in the stack header, before an operation that can run other
 code of the interpreter -/
-@[inline] def sync : BytecodeInterpM Unit := do st64 (← header (← getFp)) (← frameEnd)
+@[inline] def sync : BytecodeInterpM Unit := do
+  st64 (← header (← getFp)) (← frameEnd).addr.toUInt64
 @[inline] def decRef (o : Obj) : BytecodeInterpM Unit := do
-  if ← mayFree o.bits then sync
+  if ← mayFree o then sync
   o.decRef
 @[inline] def dec (o : Obj) : BytecodeInterpM Unit := do
   unless isScalar o.bits do decRef o
@@ -330,8 +359,8 @@ op can enter it if `f` is a closure of a bytecode function for the current envir
 (words 4 and 5 of the stack header), misses `m` arguments and has an arity of at most 16. The
 fixed arguments of `f` are `[index, decl, env, opts, args...]`, see `bc_call_closure`.
 -/
-@[inline] def papplyRt (f m : UInt64) : BytecodeInterpM UInt64 := do
-  if isScalar f then return 0
+@[inline] def papplyRt (f : Obj) (m : UInt64) : BytecodeInterpM USize := do
+  if isScalar f.bits then return 0
   let ar ← closureArity f
   if ar != (← closureNumFixed f) + m || ar > 16 then return 0
   if (← closureFun f) != (← cstub ar) then return 0
@@ -347,33 +376,33 @@ their own. `k` runs the current instruction. -/
 
 variable (k : BytecodeInterpM UInt64)
 
-/-- continues at the instruction `ip` of the function with the frame `fp` and the
-constant pool `kp` -/
-@[macro_inline] def goto (fp ip kp : UInt64) : BytecodeInterpM UInt64 :=
-  withTheReader Stack (fun _ => { fp }) <| withReader (fun r => { r with ip, kp }) k
+/-- continues at `ip` in the function with the frame `fp` and the constant pool `pool` -/
+@[macro_inline] def goto (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) :
+    BytecodeInterpM UInt64 :=
+  withTheReader FramePtr (fun _ => fp) <| withReader (fun r => { r with ip, pool }) k
 /-- continues after the current instruction, which has `n` operands -/
 @[macro_inline] def next (n : Nat) : BytecodeInterpM UInt64 :=
-  withReader (fun r => { r with ip := r.ip + 4 * (1 + n.toUInt64) }) k
+  withReader (fun r => { r with ip := r.ip.next n }) k
 /-- continues at the branch target in operand `i` -/
 @[macro_inline] def jump (i : Nat) : BytecodeInterpM UInt64 :=
-  withReader (fun r => { r with ip := jumpAt (r.ip + 4 * (1 + i.toUInt64)) }) k
+  withReader (fun r => { r with ip := r.ip.jump i }) k
 /-- stores `v` in the slot of operand 0, then `next k n` -/
 @[macro_inline] def put (n : Nat) (v : UInt64) : BytecodeInterpM UInt64 := do
-  setSlot (← opnd 0) v
+  (← getFp).setSlot (← opnd 0).toUSize v
   next k n
 /-- enters `rt` on the frame `fp` -/
-@[macro_inline] def enter (fp rt : UInt64) : BytecodeInterpM UInt64 := do
+@[macro_inline] def enter (fp : FramePtr) (rt : USize) : BytecodeInterpM UInt64 := do
   goto k fp (← rtCode rt) (← rtConsts rt)
 /-- Enters `rt` on the frame at `frameEnd`. The return record returns to the instruction after the
 current one, which has `n` operands, and its result goes to operand 0. -/
-@[macro_inline] def call (rt : UInt64) (n : Nat) : BytecodeInterpM UInt64 := do
+@[macro_inline] def call (rt : USize) (n : Nat) : BytecodeInterpM UInt64 := do
   let fp ← frameEnd
   checkStack fp
-  let r := fp - record
-  st64 r (← getFp)
-  st64 (r + 8) (← read).kp
-  st64 (r + 16) ((← read).ip + 4 * (1 + n.toUInt64))
-  st64 (r + 24) ((← getFp) + (← opnd 0))
+  let r := fp.addr - record.toUSize
+  st64 r (← getFp).addr.toUInt64
+  st64 (r + 8) (← read).pool.addr.toUInt64
+  st64 (r + 16) ((← read).ip.next n).addr.toUInt64
+  st64 (r + 24) ((← getFp).addr.toUInt64 + (← opnd 0))
   enter k fp rt
 
 /-- `f 0; …; f (m - 1)` for `m ≤ 8` -/
@@ -397,13 +426,13 @@ current one, which has `n` operands, and its result goes to operand 0. -/
   let fp ← getFp
   if fp == (← read).base then return v
   else
-    let r := fp - record
-    st64 (← ld64 (r + 24)) v
-    goto k (← ld64 r) (← ld64 (r + 16)) (← ld64 (r + 8))
+    let r := fp.addr - record.toUSize
+    st64 (← ld64 (r + 24)).toUSize v
+    goto k ⟨(← ld64 r).toUSize⟩ ⟨(← ld64 (r + 16)).toUSize⟩ ⟨(← ld64 (r + 8)).toUSize⟩
 
 /-- stores the operand `i₀ + i` in the word `n + i` after the end of the frame -/
 @[macro_inline] def storeArg (n : UInt64) (i₀ i : Nat) : BytecodeInterpM Unit := do
-  st64 ((← frameEnd) + 8 * (n + i.toUInt64)) (← arg (i₀ + i))
+  (← frameEnd).setSlot (8 * (n + i.toUInt64)).toUSize (← arg (i₀ + i))
 
 /-- `pcallm A X0 … F` -/
 @[macro_inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
@@ -415,30 +444,30 @@ arguments of the closure and `X0 …`, and the closure is consumed as by `lean_a
 frees an object: the environment and the options of the interpreter are those of the closure, and the
 environment refers to the declaration. -/
 @[macro_inline] def papply (m : Arity) : BytecodeInterpM UInt64 := do
-  let f ← arg 1
+  let f ← obj 1
   let rt ← papplyRt f m.toNat.toUInt64
   if rt != 0 then
     let xs ← closureArgs f
     let n := (← closureNumFixed f) - closureFixed
-    let args := xs + 8 * closureFixed
-    copyWords (← frameEnd) args n
+    let args := xs + 8 * closureFixed.toUSize
+    copyWords (← frameEnd).addr args n
     forN m (storeArg n 2)
-    if ← Obj.isExclusive ⟨f⟩ then
-      Obj.dec ⟨← ld64 (xs + 8)⟩
-      Obj.dec ⟨← ld64 (xs + 16)⟩
-      Obj.dec ⟨← ld64 (xs + 24)⟩
+    if ← f.isExclusive then
+      (Obj.ofBits (← ld64 (xs + 8))).dec
+      (Obj.ofBits (← ld64 (xs + 16))).dec
+      (Obj.ofBits (← ld64 (xs + 24))).dec
       freeObject f
     else
       incWords args n
-      Obj.decRef ⟨f⟩
+      f.decRef
     call k rt (2 + m.toNat)
   else
     sync
     let v ← match m with
-      | .a1 => do apply1 f (← arg 2)
-      | .a2 => do apply2 f (← arg 2) (← arg 3)
-      | .a3 => do apply3 f (← arg 2) (← arg 3) (← arg 4)
-      | _ => do apply4 f (← arg 2) (← arg 3) (← arg 4) (← arg 5)
+      | .a1 => do apply1 f.bits (← arg 2)
+      | .a2 => do apply2 f.bits (← arg 2) (← arg 3)
+      | .a3 => do apply3 f.bits (← arg 2) (← arg 3) (← arg 4)
+      | _ => do apply4 f.bits (← arg 2) (← arg 3) (← arg 4) (← arg 5)
     put k (2 + m.toNat) v
 
 /-- stores the operand `i₀ + i` in the field `i` of `o` -/
@@ -534,28 +563,28 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   prim2 k fun a b => return (f (.ofBits a) (.ofBits b)).toUInt64
 
 /-- whether the constant site `i` at the address `site` holds its value -/
-@[macro_inline] def isLoaded (i site : UInt64) : BytecodeInterpM Bool := do
+@[macro_inline] def isLoaded (i : UInt64) (site : USize) : BytecodeInterpM Bool := do
   let fp ← getFp
   if i < (← headerWord fp 3) then return (← ld64 site) == (← headerWord fp 6) else return false
 
 /-- One instruction of the bytecode. No two arms have the same code: the compiler merges equal arms,
 and then the arms share one dispatch. -/
 @[macro_inline] def step : BytecodeInterpM UInt64 := do
-  match readOp (← read).ip with
+  match (← read).ip.op with
   | .mov => put k 2 (← arg 1)
   | .movi => put k 2 (← opnd 1)
   | .movk => put k 2 (← const (← opnd 1))
-  | .load64 => put k 3 (← (← obj 1).load .b8 (← opnd 2)).bits
-  | .load32 => put k 3 (← (← obj 1).load .b4 (← opnd 2)).bits
-  | .load16 => put k 3 (← (← obj 1).load .b2 (← opnd 2)).bits
-  | .load8 => put k 3 (← (← obj 1).load .b1 (← opnd 2)).bits
-  | .store64 => (← obj 0).store .b8 (← opnd 1) ⟨← arg 2⟩; next k 3
-  | .store32 => (← obj 0).store .b4 (← opnd 1) ⟨← arg 2⟩; next k 3
-  | .store16 => (← obj 0).store .b2 (← opnd 1) ⟨← arg 2⟩; next k 3
-  | .store8 => (← obj 0).store .b1 (← opnd 1) ⟨← arg 2⟩; next k 3
+  | .load64 => put k 3 (← (← obj 1).load .b8 (← opnd 2).toUSize).bits
+  | .load32 => put k 3 (← (← obj 1).load .b4 (← opnd 2).toUSize).bits
+  | .load16 => put k 3 (← (← obj 1).load .b2 (← opnd 2).toUSize).bits
+  | .load8 => put k 3 (← (← obj 1).load .b1 (← opnd 2).toUSize).bits
+  | .store64 => (← obj 0).store .b8 (← opnd 1).toUSize ⟨← arg 2⟩; next k 3
+  | .store32 => (← obj 0).store .b4 (← opnd 1).toUSize ⟨← arg 2⟩; next k 3
+  | .store16 => (← obj 0).store .b2 (← opnd 1).toUSize ⟨← arg 2⟩; next k 3
+  | .store8 => (← obj 0).store .b1 (← opnd 1).toUSize ⟨← arg 2⟩; next k 3
   | .proj_inc =>
-    let v ← (← obj 1).load .b8 (← opnd 2)
-    Obj.inc ⟨v.bits⟩ 1
+    let v ← (← obj 1).load .b8 (← opnd 2).toUSize
+    (Obj.ofBits v.bits).inc 1
     put k 3 v.bits
   | .alloc_ctor => put k 4 (← Obj.allocCtor (← opnd 1) (← opnd 2) (← opnd 3)).bits
   | .set_tag => (← obj 0).setTag (← opnd 1); next k 2
@@ -592,29 +621,29 @@ and then the arms share one dispatch. -/
   | .pcall4 => pcall k .a4 | .pcall5 => pcall k .a5 | .pcall6 => pcall k .a6
   | .pcall7 => pcall k .a7 | .pcall8 => pcall k .a8
   | .pcall_n =>
-    copyWords (← frameEnd) ((← getFp) + (← opnd 1)) (← opnd 2)
+    copyWords (← frameEnd).addr ((← getFp).addr + (← opnd 1).toUSize) (← opnd 2)
     call k (rtOf (← opnd 3)) 4
   | .apply_n =>
     let f ← arg 1
     sync
-    put k 4 (← applyN f (← opnd 2) ((← getFp) + (← opnd 3)))
+    put k 4 (← applyN f (← opnd 2) ((← getFp).addr + (← opnd 3).toUSize))
   | .papply_1 => papply k .a1 | .papply_2 => papply k .a2
   | .papply_3 => papply k .a3 | .papply_4 => papply k .a4
   | .alloc_closure =>
     put k 4 (← Obj.allocClosure (← const (← opnd 3)) (← opnd 1) (← opnd 2)).bits
   | .set_ctx =>
     let decl ← ld64 (rtOf ((← opnd 1) >>> 1) + rtDeclOff)
-    setCtx (← arg 0) (← opnd 1) decl (← header (← getFp))
+    setCtx (← obj 0) (← opnd 1) decl (← header (← getFp))
     next k 2
   | .ldconst =>
-    let site := (← headerWord (← getFp) 1) + 16 * (← opnd 1)
+    let site := (← headerWord (← getFp) 1).toUSize + 16 * (← opnd 1).toUSize
     if ← isLoaded (← opnd 1) site then
       put k 3 (← ld64 (site + 8))
     else
       sync
       put k 3 (← loadConst (← const (← opnd 2)))
   | .link =>
-    let rt := (← read).ip - rtLinkOff
+    let rt := (← read).ip.addr - rtLinkOff
     link (← getFp) rt
     enter k (← getFp) rt
   | .site_call =>
@@ -709,12 +738,13 @@ and then the arms share one dispatch. -/
     prim3 k Prims.arrayGetBorrowed
 
 @[export lean_bc_run]
-partial def run (fp ip kp base : UInt64) : BaseIO UInt64 :=
-  step (fun r s => run s.fp r.ip r.kp r.base) { ip, kp, base } { fp }
+partial def run (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) (base : FramePtr) :
+    BaseIO UInt64 :=
+  step (fun r fp => run fp r.ip r.pool r.base) { ip, pool, base } fp
 
 /-- a call from C of the function of `rt` on the frame `fp` -/
 @[export lean_bc_enter]
-def enterFromC (fp rt : UInt64) : BaseIO UInt64 := do
+def enterFromC (fp : FramePtr) (rt : USize) : BaseIO UInt64 := do
   checkStack fp
   checkNativeStack (← headerWord fp 2)
   run fp (← rtCode rt) (← rtConsts rt) fp

@@ -72,7 +72,7 @@ def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : InterpM Unit := d
   match e with
   | .lit v =>
     let (v, isObj) := v.bits ty
-    if isObj then Obj.inc ⟨v⟩ 1
+    if isObj then (Obj.ofBits v).inc 1
     setScalar x ⟨v⟩
   | .ctor c args =>
     if c.isScalar then setObj x (Scalar.box ⟨c.cidx.toUInt64⟩)
@@ -112,7 +112,7 @@ partial def evalBody (top : @& VarId) (b : @& FnBody) : InterpM Scalar := do
     (← getObj x).inc n.toUInt64
     evalBody top b
   | .uset x i y b =>
-    (← getObj x).store .b8 (Obj.fieldOffset i).toUInt64 (← getScalar y)
+    (← getObj x).store .b8 (Obj.fieldOffset i).toUSize (← getScalar y)
     evalBody top b
   | .sset x i off y ty b =>
     let w : Width := match ty with
@@ -120,7 +120,7 @@ partial def evalBody (top : @& VarId) (b : @& FnBody) : InterpM Scalar := do
       | .uint16 => .b2
       | .uint32 | .float32 => .b4
       | _ => .b8
-    (← getObj x).store w (Obj.fieldOffset i + off.toUInt32).toUInt64 (← getScalar y)
+    (← getObj x).store w (Obj.fieldOffset i + off.toUInt32).toUSize (← getScalar y)
     evalBody top b
   | .ret a => argBits a
   | _ => unreachable! -- see `canEvalBody`

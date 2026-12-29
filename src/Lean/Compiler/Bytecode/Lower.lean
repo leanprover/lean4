@@ -247,7 +247,7 @@ def place (l : Label) : LowerM Unit := do
 /-! Slots and moves -/
 
 /-- the slot of `x`: the byte offset in the frame -/
-@[inline] def slot (x : VarId) : UInt32 := Stack.varOffset x
+@[inline] def slot (x : VarId) : UInt32 := FramePtr.varOffset x
 
 def temp : LowerM UInt32 := do
   let n := (← read).numVars

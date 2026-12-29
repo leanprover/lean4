@@ -32,26 +32,31 @@ structure Scalar where
 
 /-- a reference to an object, or a boxed scalar -/
 structure Obj where
-  bits : UInt64
+  addr : USize
   deriving Inhabited
+
+/-- the content of a slot or a field that holds `o` -/
+@[inline] def Obj.bits (o : Obj) : UInt64 := o.addr.toUInt64
+@[inline] def Obj.ofBits (v : UInt64) : Obj := ⟨v.toUSize⟩
 
 /-- the width of a scalar in bytes -/
 inductive Width where
   | b1 | b2 | b4 | b8
 
-/-! The memory in C -/
+/-! The memory in C. An address is a `USize`, and the content is a `UInt64`. -/
 
-@[extern c inline "*(uint64_t *)(#1)"] opaque ld64 (a : UInt64) : BaseIO UInt64
-@[extern c inline "(uint64_t)*(uint32_t *)(#1)"] opaque ld32 (a : UInt64) : BaseIO UInt64
-@[extern c inline "(uint64_t)*(uint16_t *)(#1)"] opaque ld16 (a : UInt64) : BaseIO UInt64
-@[extern c inline "(uint64_t)*(uint8_t *)(#1)"] opaque ld8 (a : UInt64) : BaseIO UInt64
-@[extern c inline "(*(uint64_t *)(#1) = #2, lean_box(0))"] opaque st64 (a v : UInt64) : BaseIO Unit
+@[extern c inline "*(uint64_t *)(#1)"] opaque ld64 (a : USize) : BaseIO UInt64
+@[extern c inline "(uint64_t)*(uint32_t *)(#1)"] opaque ld32 (a : USize) : BaseIO UInt64
+@[extern c inline "(uint64_t)*(uint16_t *)(#1)"] opaque ld16 (a : USize) : BaseIO UInt64
+@[extern c inline "(uint64_t)*(uint8_t *)(#1)"] opaque ld8 (a : USize) : BaseIO UInt64
+@[extern c inline "(*(uint64_t *)(#1) = #2, lean_box(0))"]
+opaque st64 (a : USize) (v : UInt64) : BaseIO Unit
 @[extern c inline "(*(uint32_t *)(#1) = (uint32_t)#2, lean_box(0))"]
-opaque st32 (a v : UInt64) : BaseIO Unit
+opaque st32 (a : USize) (v : UInt64) : BaseIO Unit
 @[extern c inline "(*(uint16_t *)(#1) = (uint16_t)#2, lean_box(0))"]
-opaque st16 (a v : UInt64) : BaseIO Unit
+opaque st16 (a : USize) (v : UInt64) : BaseIO Unit
 @[extern c inline "(*(uint8_t *)(#1) = (uint8_t)#2, lean_box(0))"]
-opaque st8 (a v : UInt64) : BaseIO Unit
+opaque st8 (a : USize) (v : UInt64) : BaseIO Unit
 
 /-! The heap -/
 
@@ -60,18 +65,18 @@ namespace Obj
 /-- the byte offset of the field `i` of a constructor object -/
 @[inline] def fieldOffset (i : Nat) : UInt32 := 8 + 8 * i.toUInt32
 /-- the scalar of width `w` at the byte offset `off` of `o` -/
-@[inline] def load (o : Obj) (w : Width) (off : UInt64) : BaseIO Scalar :=
+@[inline] def load (o : Obj) (w : Width) (off : USize) : BaseIO Scalar :=
   match w with
-  | .b8 => return ⟨← ld64 (o.bits + off)⟩ | .b4 => return ⟨← ld32 (o.bits + off)⟩
-  | .b2 => return ⟨← ld16 (o.bits + off)⟩ | .b1 => return ⟨← ld8 (o.bits + off)⟩
-@[inline] def store (o : Obj) (w : Width) (off : UInt64) (v : Scalar) : BaseIO Unit :=
+  | .b8 => return ⟨← ld64 (o.addr + off)⟩ | .b4 => return ⟨← ld32 (o.addr + off)⟩
+  | .b2 => return ⟨← ld16 (o.addr + off)⟩ | .b1 => return ⟨← ld8 (o.addr + off)⟩
+@[inline] def store (o : Obj) (w : Width) (off : USize) (v : Scalar) : BaseIO Unit :=
   match w with
-  | .b8 => st64 (o.bits + off) v.bits | .b4 => st32 (o.bits + off) v.bits
-  | .b2 => st16 (o.bits + off) v.bits | .b1 => st8 (o.bits + off) v.bits
+  | .b8 => st64 (o.addr + off) v.bits | .b4 => st32 (o.addr + off) v.bits
+  | .b2 => st16 (o.addr + off) v.bits | .b1 => st8 (o.addr + off) v.bits
 @[inline] def field (o : Obj) (i : Nat) : BaseIO Obj :=
-  return ⟨← ld64 (o.bits + (fieldOffset i).toUInt64)⟩
+  return .ofBits (← ld64 (o.addr + (fieldOffset i).toUSize))
 @[inline] def setField (o : Obj) (i : Nat) (v : Obj) : BaseIO Unit :=
-  st64 (o.bits + (fieldOffset i).toUInt64) v.bits
+  st64 (o.addr + (fieldOffset i).toUSize) v.bits
 
 @[extern c inline "(lean_inc_n((lean_object *)#1, #2), lean_box(0))"]
 opaque inc (o : Obj) (n : UInt64) : BaseIO Unit
@@ -95,20 +100,20 @@ opaque setTag (o : Obj) (t : UInt64) : BaseIO Unit
     lean_ctor_release((lean_object *)#1, i_); lean_box(0); })"]
 opaque releaseFields (o : Obj) (m : UInt64) : BaseIO Unit
 /-- a constructor object with `m` fields, which are not initialized, and `sz` bytes of scalars -/
-@[extern c inline "(uint64_t)lean_alloc_ctor(#1, #2, #3)"]
+@[extern c inline "(size_t)lean_alloc_ctor(#1, #2, #3)"]
 opaque allocCtor (tag m sz : UInt64) : BaseIO Obj
 /-- a closure of `fn` with `n` fixed arguments, which are not initialized -/
-@[extern c inline "(uint64_t)lean_alloc_closure((void *)#1, #2, #3)"]
+@[extern c inline "(size_t)lean_alloc_closure((void *)#1, #2, #3)"]
 opaque allocClosure (fn arity n : UInt64) : BaseIO Obj
 
 /-! Boxed values -/
 
-@[extern c inline "(uint64_t)lean_box_uint64(#1)"]
+@[extern c inline "(size_t)lean_box_uint64(#1)"]
 opaque boxUInt64 (v : Scalar) : BaseIO Obj
-@[extern c inline "({ double d_; __builtin_memcpy(&d_, &#1, 8); (uint64_t)lean_box_float(d_); })"]
+@[extern c inline "({ double d_; __builtin_memcpy(&d_, &#1, 8); (size_t)lean_box_float(d_); })"]
 opaque boxFloat (v : Scalar) : BaseIO Obj
 @[extern c inline "({ float f_; uint32_t u_ = (uint32_t)#1; __builtin_memcpy(&f_, &u_, 4); \
-    (uint64_t)lean_box_float32(f_); })"]
+    (size_t)lean_box_float32(f_); })"]
 opaque boxFloat32 (v : Scalar) : BaseIO Obj
 @[extern c inline "({ double d_ = lean_unbox_float((lean_object *)#1); uint64_t v_; \
     __builtin_memcpy(&v_, &d_, 8); v_; })"]
@@ -120,18 +125,30 @@ opaque unboxFloat32 (o : Obj) : BaseIO Scalar
 end Obj
 
 /-- the boxed scalar of an integer of at most 32 bits -/
-@[macro_inline] def Scalar.box (v : Scalar) : Obj := ⟨(v.bits <<< 1) ||| 1⟩
+@[macro_inline] def Scalar.box (v : Scalar) : Obj := .ofBits ((v.bits <<< 1) ||| 1)
 /-- the object of an erased value -/
 @[macro_inline] def Obj.erased : Obj := ⟨1⟩
 
 /-! The stack -/
 
 /--
-The frame of the current function: the variables `x_1`, `x_2`, … and then temporaries, in slots of
-8 bytes. `fp` is the address of `x_1`.
+The address of a frame. A frame has the variables `x_1`, `x_2`, … of a function and then temporaries,
+in slots of 8 bytes.
 -/
-structure Stack where
-  fp : UInt64
+structure FramePtr where
+  addr : USize
+  deriving BEq
+
+namespace FramePtr
+
+/-- the byte offset of the slot of `x` -/
+@[inline] def varOffset (x : VarId) : UInt32 := (x.idx.toUInt32 - 1) * 8
+/-- the content of the slot at the byte offset `off` -/
+@[inline] def getSlot (fp : FramePtr) (off : USize) : BaseIO UInt64 := ld64 (fp.addr + off)
+@[inline] def setSlot (fp : FramePtr) (off : USize) (v : UInt64) : BaseIO Unit :=
+  st64 (fp.addr + off) v
+
+end FramePtr
 
 namespace Stack
 
@@ -144,31 +161,24 @@ abbrev maxFrame : UInt64 := 0x700000
 /-- the largest number of variables of a function -/
 abbrev maxVars : Nat := (maxFrame / 8).toNat
 
-/-- the byte offset of the slot of `x` -/
-@[inline] def varOffset (x : VarId) : UInt32 := (x.idx.toUInt32 - 1) * 8
-
 end Stack
 
 /-- the monad of the interpreters; the context is the frame of the current function -/
-abbrev InterpM := ReaderT Stack BaseIO
-
-/-- the content of the slot at the byte offset `off` -/
-@[inline] def getSlot (off : UInt64) : InterpM UInt64 := do ld64 ((← read).fp + off)
-@[inline] def setSlot (off v : UInt64) : InterpM Unit := do st64 ((← read).fp + off) v
+abbrev InterpM := ReaderT FramePtr BaseIO
 
 @[inline] def getScalar (x : VarId) : InterpM Scalar :=
-  return ⟨← getSlot (Stack.varOffset x).toUInt64⟩
-@[inline] def setScalar (x : VarId) (v : Scalar) : InterpM Unit :=
-  setSlot (Stack.varOffset x).toUInt64 v.bits
+  return ⟨← (← read).getSlot (FramePtr.varOffset x).toUSize⟩
+@[inline] def setScalar (x : VarId) (v : Scalar) : InterpM Unit := do
+  (← read).setSlot (FramePtr.varOffset x).toUSize v.bits
 @[inline] def getObj (x : VarId) : InterpM Obj :=
-  return ⟨← getSlot (Stack.varOffset x).toUInt64⟩
-@[inline] def setObj (x : VarId) (o : Obj) : InterpM Unit :=
-  setSlot (Stack.varOffset x).toUInt64 o.bits
+  return .ofBits (← (← read).getSlot (FramePtr.varOffset x).toUSize)
+@[inline] def setObj (x : VarId) (o : Obj) : InterpM Unit := do
+  (← read).setSlot (FramePtr.varOffset x).toUSize o.bits
 
 /-- the number of bytes after the object fields of a constructor object -/
 def CtorInfo.scalarSize (c : CtorInfo) : UInt32 := c.usize.toUInt32 * 8 + c.ssize.toUInt32
 
-@[extern c inline "(uint64_t)#2"] opaque Obj.ofBorrowed {α : Type} (a : @& α) : Obj
+@[extern c inline "(size_t)#2"] opaque Obj.ofBorrowed {α : Type} (a : @& α) : Obj
 
 /--
 The content of a slot that holds the literal `v : ty`, and whether it refers to an object. The object

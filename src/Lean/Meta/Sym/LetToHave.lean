@@ -239,9 +239,7 @@ partial def visitCore (e : Expr) : M Expr := do
           checkDefEq (← inferTypeO v) tf
     let vf ← substEnv v'
     -- Conservative: a dependent `let` whose subtree contains a metavariable is not a
-    -- candidate — a future assignment could depend on its value (cf. `Meta.letToHave`,
-    -- which keeps such `let`s based on the metavariable's local context; that
-    -- information is not available in bound-variable form). It is still added as a
+    -- candidate — a future assignment could depend on its value. It is still added as a
     -- zeta-expandable declaration and treated as tainted: its value can leak enclosing
     -- candidates during checks.
     let isDep := !nondep

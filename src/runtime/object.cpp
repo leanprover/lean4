@@ -81,6 +81,12 @@ __attribute__((weak)) void free_sized(void *ptr, size_t) {
 #define LEAN_MAX_PRIO 8
 #define LEAN_SYNC_PRIO std::numeric_limits<unsigned>::max()
 
+#if defined(_MSC_VER)
+#define LEAN_REQUEST_NOINLINE __declspec(noinline)
+#else
+#define LEAN_REQUEST_NOINLINE __attribute__((noinline))
+#endif
+
 namespace lean {
 
 static bool should_abort_on_panic() {
@@ -354,10 +360,17 @@ struct request_suspension {
     ~request_suspension() { lean_request_resume(m_token); }
 };
 
+#ifdef LEAN_MIMALLOC
+/* PROTOTYPE (request heaps): big objects go to the heap of the request as well. Out of line, so
+   that `lean_alloc_object` stays small enough to be inlined into its callers. */
+LEAN_REQUEST_NOINLINE static void * request_alloc_object(size_t sz) {
+    return g_request ? mi_theap_malloc(lean_g_tls.mi_theap_default, sz) : mi_malloc(sz);
+}
+#endif
+
 extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #ifdef LEAN_MIMALLOC
-    // PROTOTYPE (request heaps): big objects go to the heap of the request as well
-    void * r = LEAN_UNLIKELY(lean_g_request_heaps) && g_request ? mi_theap_malloc(lean_g_tls.mi_theap_default, sz) : mi_malloc(sz);
+    void * r = LEAN_UNLIKELY(lean_g_request_heaps) ? request_alloc_object(sz) : mi_malloc(sz);
     if (r == nullptr) lean_internal_panic_out_of_memory();
     lean_object * o = (lean_object*)r;
     // not a small object
@@ -371,11 +384,11 @@ extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 }
 
 #if defined(__GNUC__) || defined(__clang__)
-#define LEAN_NOINLINE __attribute__((noinline))
+#define LEAN_REQUEST_NOINLINE __attribute__((noinline))
 #elif defined(_MSC_VER)
-#define LEAN_NOINLINE __declspec(noinline)
+#define LEAN_REQUEST_NOINLINE __declspec(noinline)
 #else
-#define LEAN_NOINLINE
+#define LEAN_REQUEST_NOINLINE
 #endif
 
 static void deactivate_task(lean_task_object * t);
@@ -447,7 +460,7 @@ static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, objec
     return todo;
 }
 
-LEAN_NOINLINE
+LEAN_REQUEST_NOINLINE
 static void lean_del_worklist(object * todo) {
     do {
         object * o = pop_back(todo);
@@ -464,13 +477,13 @@ static void lean_del_worklist(object * todo) {
 
 // Free the root here so the single-object case can tail-call the allocator
 // without saving the worklist across the call.
-LEAN_NOINLINE
+LEAN_REQUEST_NOINLINE
 static void lean_del_ctor_and_children(object * o, object * todo) {
     lean_free_ctor(o);
     lean_del_worklist(todo);
 }
 
-LEAN_NOINLINE
+LEAN_REQUEST_NOINLINE
 static void lean_del_other_root(object * o) {
     object * todo = lean_del_core_other(o, lean_ptr_tag(o), nullptr);
     if (todo != nullptr)
@@ -718,7 +731,7 @@ static inline bool mark_persistent_rc_and_has_children(object * o) {
 // Outlined from the exported entry points so early exits on scalars, already-marked objects, and
 // leaves avoid setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
 template<bool SHARED>
-LEAN_NOINLINE
+LEAN_REQUEST_NOINLINE
 static void mark_persistent_core(object * cur) {
     buffer<object*> todo;
     while (true) {
@@ -844,7 +857,7 @@ static inline bool mark_mt_rc_and_has_children(object * o) {
 
 // Outlined from `lean_mark_mt` so early exits on scalars, already-shared objects, and leaves avoid
 // setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
-LEAN_NOINLINE
+LEAN_REQUEST_NOINLINE
 static void mark_mt_core(object * cur) {
     buffer<object*> todo;
     while (true) {
@@ -3391,7 +3404,7 @@ extern "C" LEAN_EXPORT lean_object* lean_obj_once_cold(lean_object** loc, lean_o
     if (tok->state.load() != 1) {
         // PROTOTYPE (request heaps): the constant outlives the request that first uses it
         {
-            request_suspension suspension(true);
+            request_suspension suspension(LEAN_UNLIKELY(lean_g_request_heaps));
             *loc = init();
         }
         lean_mark_persistent(*loc);

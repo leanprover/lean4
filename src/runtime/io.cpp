@@ -66,6 +66,12 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #endif
 #endif
 
+#if defined(_MSC_VER)
+#define LEAN_REQUEST_NOINLINE __declspec(noinline)
+#else
+#define LEAN_REQUEST_NOINLINE __attribute__((noinline))
+#endif
+
 namespace lean {
 
 extern "C" LEAN_EXPORT void lean_io_result_show_error(b_obj_arg r) {
@@ -1513,7 +1519,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
 // =======================================
 // ST ref primitives
 
-static object * request_write_barrier(b_obj_arg ref, obj_arg a);
+LEAN_REQUEST_NOINLINE static object * request_write_barrier(b_obj_arg ref, obj_arg a);
 
 
 extern "C" bool lean_request_is_suspended();
@@ -1644,7 +1650,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
 static_assert(sizeof(atomic<unsigned short>) == sizeof(unsigned short), "`atomic<unsigned short>` and `unsigned short` must have the same size"); // NOLINT
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
-    a = request_write_barrier(ref, a);
+    if (LEAN_UNLIKELY(lean_g_request_heaps)) a = request_write_barrier(ref, a);
     if (ref_maybe_mt(ref)) {
         /* We must mark `a` as multi-threaded if `ref` is marked as multi-threaded.
            Reason: our runtime relies on the fact that a single-threaded object
@@ -1664,7 +1670,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
 }
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_swap(b_obj_arg ref, obj_arg a) {
-    a = request_write_barrier(ref, a);
+    if (LEAN_UNLIKELY(lean_g_request_heaps)) a = request_write_barrier(ref, a);
     if (ref_maybe_mt(ref)) {
         /* See io_ref_write */
         mark_mt(a);
@@ -1970,12 +1976,11 @@ extern "C" LEAN_EXPORT object * lean_request_copy_out(obj_arg a) {
 /* A value `a` about to be stored in the reference `ref`. If the thread works for a request and
    `ref` is not an object of the request, the value outlives the request: its objects of the request
    heap are copied to the main heap. */
-static object * request_write_barrier(b_obj_arg ref, obj_arg a) {
+LEAN_REQUEST_NOINLINE static object * request_write_barrier(b_obj_arg ref, obj_arg a) {
     // also while the request is suspended, as for initializers: they store objects of the request,
     // such as names of its environment, in global tables
-    if (LEAN_LIKELY(!lean_g_request_heaps)) return a;
     // a recorded global cell is restored when the request ends
-    if (lean_ptr_other(ref) == 1) return a;
+    if (!lean_is_scalar(ref) && lean_ptr_other(ref) == 1) return a;
     if (lean_is_scalar(a) || !lean_request_current() || lean_request_owns(ref) ||
         (!lean_is_st(a) && !lean_request_owns(a)))
         return a;

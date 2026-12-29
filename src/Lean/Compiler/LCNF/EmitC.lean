@@ -17,6 +17,7 @@ import Lean.Compiler.ClosedTermCache
 import Lean.Runtime
 import Lean.Compiler.LCNF.Internalize
 import Lean.Compiler.InitAttr
+import Lean.Compiler.ComputedGotoAttr
 import Init.Omega
 import Init.While
 import Lean.Compiler.LCNF.PrettyPrinter
@@ -124,6 +125,7 @@ structure State where
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
+  gotoTables : Nat := 0
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
 
@@ -908,21 +910,28 @@ where
       emit fvarId
 
   emitCases (cs : Cases .impure) : EmitM Unit := do
+    let table? ← emitGotoTable? cs
     let emitSwitchCases (alts : Array (Alt .impure)) : EmitM Unit := do
       withEmitBlock do
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
+            emitGotoLabel table? s!"case_{info.cidx}"
             emitCode k
           | .default k =>
             emitLn "default: ";
+            emitGotoLabel table? "default"
             emitCode k
         -- Without a default, `simpCase` has removed only alternatives that are unreachable.
         unless alts.any (· matches .default ..) do
+          emitGotoLabel table? "default"
           emitLn "default: LEAN_UNREACHABLE();"
 
-    if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
+    if table?.isSome then
+      emit "switch("; emitTag cs.discr; emitLn ")"
+      emitSwitchCases cs.alts
+    else if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
       emit "if (!"; emitCApp1 "lean_is_scalar" cs.discr; emitLn ")";
       emitCode objAlt.getCode
       emitLn "else"
@@ -939,6 +948,39 @@ where
     else
       emit "switch("; emitTag cs.discr; emitLn ")"
       emitSwitchCases cs.alts
+
+  emitGotoTable? (cs : Cases .impure) : EmitM (Option String) := do
+    unless hasComputedGotoAttribute (← getEnv) (← read).currFn do return none
+    if (← isIf cs).isSome then return none
+    let some numCtors ← numCtors? cs.alts | return none
+    let idx := (← get).gotoTables
+    modify fun s => { s with gotoTables := idx + 1 }
+    let table := s!"{← toCName (← getCurrFn)}_match_{idx}"
+    let mut labels := Array.replicate numCtors s!"&&{table}_default"
+    for alt in cs.alts do
+      if let .ctorAlt info .. := alt then
+        labels := labels.set! info.cidx s!"&&{table}_case_{info.cidx}"
+    emitLn "#if defined(__GNUC__)"
+    emit "{ static const void * const "; emit table; emit "[] = {"
+    emit (", ".intercalate labels.toList); emitLn "};"
+    emit "goto *"; emit table; emit "["; emitTag cs.discr; emitLn "]; }"
+    emitLn "#endif"
+    return some table
+
+  emitGotoLabel (table? : Option String) (label : String) : EmitM Unit := do
+    let some table := table? | return
+    emitLn "#if defined(__GNUC__)"
+    emit table; emit "_"; emit label; emitLn ":"
+    emitLn "#endif"
+
+  numCtors? (alts : Array (Alt .impure)) : EmitM (Option Nat) := do
+    let info? := alts.findSome? fun
+      | .ctorAlt info .. => some info
+      | .default .. => none
+    let some info := info? | return none
+    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return none
+    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return none
+    return some ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"
@@ -1014,6 +1056,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
       -- goto marker for tail recursion
       emitLn "_start:"
+      modify fun s => { s with gotoTables := 0 }
       withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do
         emitCode code
 

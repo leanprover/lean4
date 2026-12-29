@@ -25,7 +25,7 @@ next instruction: `step k` is `do put k 3 (← (← obj 1).load .b8 (← opnd 2)
 
 namespace Lean.Compiler.Bytecode.Loop
 
-open IR (StackFrameM FramePtr Obj Width ld64 st64)
+open IR (FramePtr Obj Width ld64 st64)
 
 set_option autoImplicit false
 
@@ -311,8 +311,11 @@ c_fn stringNextFast a0 a1 :=
 
 end Prims
 
-/-- the control of the bytecode interpreter: where it is in the code, and where it returns to C -/
+/-- the control of the bytecode interpreter: its frame, where it is in the code, and where it returns
+to C -/
 structure Control where
+  /-- the current frame -/
+  fp : FramePtr
   /-- the current instruction -/
   ip : CodePtr
   /-- the constants of the current function -/
@@ -320,12 +323,12 @@ structure Control where
   /-- the frame of the current entry from C, where the return records end -/
   base : FramePtr
 
-abbrev BytecodeInterpM := ReaderT Control StackFrameM
+abbrev BytecodeInterpM := ReaderT Control BaseIO
 
 @[macro_inline] def isScalar (o : UInt64) : Bool := o &&& 1 == 1
 
 /-- the current frame -/
-@[inline] def getFp : BytecodeInterpM FramePtr := readThe FramePtr
+@[inline] def getFp : BytecodeInterpM FramePtr := return (← read).fp
 /-- operand `i` of the current instruction -/
 @[inline] def opnd (i : Nat) : BytecodeInterpM UInt64 := return (← read).ip.opnd i
 /-- the slot of operand `i` -/
@@ -376,7 +379,7 @@ variable (k : BytecodeInterpM UInt64)
 /-- continues at `ip` in the function with the frame `fp` and the constant pool `pool` -/
 @[macro_inline] def goto (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) :
     BytecodeInterpM UInt64 :=
-  withTheReader FramePtr (fun _ => fp) <| withReader (fun c => { c with ip, pool }) k
+  withReader (fun c => { c with fp, ip, pool }) k
 /-- continues after the current instruction, which has `n` operands -/
 @[macro_inline] def next (n : Nat) : BytecodeInterpM UInt64 :=
   withReader (fun c => { c with ip := c.ip.next n }) k
@@ -720,7 +723,7 @@ and then the arms share one dispatch. -/
 @[export lean_bc_run]
 partial def run (fp : FramePtr) (ip : CodePtr) (pool : ConstantPool) (base : FramePtr) :
     BaseIO UInt64 :=
-  step (fun c fp => run fp c.ip c.pool c.base) { ip, pool, base } fp
+  step (fun c => run c.fp c.ip c.pool c.base) { fp, ip, pool, base }
 
 /-- a call from C of the function of `rt` on the frame `fp` -/
 @[export lean_bc_enter]

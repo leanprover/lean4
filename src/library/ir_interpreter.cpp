@@ -182,7 +182,7 @@ union value {
     }
 
     static value from_float32(float f) {
-        value v;
+        value v(uint64(0)); // bytecode reads all of `m_num`
         v.m_float32 = f;
         return v;
     }

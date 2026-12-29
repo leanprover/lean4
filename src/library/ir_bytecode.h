@@ -218,8 +218,18 @@ static void * bc_cstub(unsigned arity) {
 struct bc_site {
     b_obj_arg m_fn, m_mod; // names in the IR of the declaration
     std::vector<uint32_t> m_args; // slot byte offsets
+    bool m_pap = false; // whether the site applies `m_fn` partially
     type m_type = type::Object;
     uint32_t m_const_idx = UINT32_MAX; // index of a constant site in the constant tables
+};
+
+/* the bytecode of a declaration */
+struct bc_fn {
+    bc_rt * m_rt = nullptr; // set by the first call or closure
+    std::vector<uint32_t> m_bc;
+    std::vector<u64> m_consts; // constant pool
+    std::forward_list<bc_site> m_sites; // the sites in `m_consts`
+    std::vector<uint32_t> m_callees; // the functions that `m_bc` calls
 };
 
 /* what the interpreter knows about a declaration */
@@ -227,12 +237,8 @@ struct bc_decl {
     decl m_decl;
     object_ref m_symbol; // `Lean.IR.BytecodeLower.Symbol`, or `box(0)`
     void * m_boxed_addr = nullptr; // the address in `m_symbol`
-    bc_rt * m_rt = nullptr; // the bytecode function, if a call or closure needed one
     bool m_temporary = false; // whether an environment without permanent imports added it
-    std::vector<uint32_t> m_bc;
-    std::vector<u64> m_consts; // constant pool
-    std::forward_list<bc_site> m_sites; // the sites in `m_consts`
-    std::vector<uint32_t> m_callees; // the functions that `m_bc` calls
+    bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`, which selects the callees
     explicit bc_decl(decl const & d): m_decl(d), m_symbol(box(0)) {}
 };
 
@@ -249,7 +255,7 @@ struct bc_state {
     std::atomic<size_t> m_num_const_sites{0};
     std::vector<uint32_t> m_free_const_sites;
     /* the output of `lean_bc_lower` for `m_cur`: the first `m_num_words` elements of `m_words`, and `m_consts` */
-    bc_decl * m_cur = nullptr;
+    bc_fn * m_cur = nullptr;
     std::vector<uint32_t> m_words;
     size_t m_num_words;
     std::vector<u64> m_consts;
@@ -263,17 +269,18 @@ struct bc_state {
         if (!bc_rt_table) lean_internal_panic_out_of_memory();
     }
 
-    void free_sites(bc_decl & d) {
+    void free_sites(bc_fn & d) {
         for (bc_site & s : d.m_sites) if (s.m_const_idx != UINT32_MAX) m_free_const_sites.push_back(s.m_const_idx);
         d.m_sites.clear();
     }
 
     std::map<lean_object *, bc_decl>::iterator erase(std::map<lean_object *, bc_decl>::iterator it) {
-        free_sites(it->second);
         m_num_temporary -= it->second.m_temporary;
-        if (bc_rt * f = it->second.m_rt) {
-            __atomic_store_n(&f->decl, nullptr, __ATOMIC_RELAXED);
-            m_free_fns.push_back(f);
+        for (bc_fn & e : it->second.m_fns) {
+            free_sites(e);
+            if (!e.m_rt) continue;
+            __atomic_store_n(&e.m_rt->decl, nullptr, __ATOMIC_RELAXED);
+            m_free_fns.push_back(e.m_rt);
         }
         return m_decls.erase(it);
     }
@@ -290,7 +297,8 @@ struct bc_state {
         }
         while (!live.empty()) {
             bc_decl * d = live.back(); live.pop_back();
-            for (uint32_t f : d->m_callees) if (lean_object * k = bc_rt_table[f].decl) visit(m_decls.at(k));
+            for (bc_fn & e : d->m_fns)
+                for (uint32_t f : e.m_callees) if (lean_object * k = bc_rt_table[f].decl) visit(m_decls.at(k));
         }
         for (auto it = m_decls.begin(); it != m_decls.end();) it = seen.count(&it->second) ? std::next(it) : erase(it);
         m_sweep_size = std::max<size_t>(4096, 2 * m_decls.size());
@@ -308,7 +316,7 @@ struct bc_state {
     }
 
     bc_rt * get_fn(decl const & d) {
-        bc_decl & e = get(d);
+        bc_fn & e = get(d).m_fns[g_interpreter->m_prefer_native];
         if (!e.m_rt) {
             if (m_free_fns.empty() && m_num_fns == BC_MAX_FNS) sweep();
             if (m_free_fns.empty()) {
@@ -329,9 +337,10 @@ struct bc_state {
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
         bc_decl & d = m_decls.at(f->decl);
-        free_sites(d);
-        d.m_callees.clear();
-        flet<bc_decl *> cur(m_cur, &d);
+        bc_fn & e = d.m_fns[d.m_fns[1].m_rt == f];
+        free_sites(e);
+        e.m_callees.clear();
+        flet<bc_fn *> cur(m_cur, &e);
         m_num_words = 0;
         m_consts.assign(1, 0);
         m_consts[0] = lean_bc_lower(d.m_decl.to_obj_arg());
@@ -339,10 +348,10 @@ struct bc_state {
             decl_fun_body(d.m_decl); // throws if there is no body
             throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it has too many variables");
         }
-        d.m_bc.assign(m_words.begin(), m_words.begin() + m_num_words);
-        d.m_consts = m_consts;
-        __atomic_store_n(&f->consts, d.m_consts.data(), __ATOMIC_RELEASE);
-        __atomic_store_n(&f->code, d.m_bc.data(), __ATOMIC_RELEASE);
+        e.m_bc.assign(m_words.begin(), m_words.begin() + m_num_words);
+        e.m_consts = m_consts;
+        __atomic_store_n(&f->consts, e.m_consts.data(), __ATOMIC_RELEASE);
+        __atomic_store_n(&f->code, e.m_bc.data(), __ATOMIC_RELEASE);
     }
 
     bc_site & add_site(b_obj_arg fn, b_obj_arg mod) {
@@ -418,8 +427,9 @@ extern "C" uint32_t lean_bc_fn_index(b_obj_arg d) {
     g_bc->m_cur->m_callees.push_back(i);
     return i;
 }
-extern "C" u64 lean_bc_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg args) {
+extern "C" u64 lean_bc_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg args, uint8_t pap) {
     bc_site & s = g_bc->add_site(fn, mod);
+    s.m_pap = pap;
     for (size_t i = 0; i < lean_array_size(args); i++) s.m_args.push_back(lean_unbox_uint32(lean_array_get_core(args, i)));
     return reinterpret_cast<u64>(&s);
 }
@@ -438,9 +448,9 @@ void forget_region(char const * begin, char const * end) {
     bc_state * st = __atomic_load_n(&g_bc, __ATOMIC_ACQUIRE);
     if (!st) return;
     std::lock_guard<std::recursive_mutex> lock(st->m_mutex);
-    if (st->m_num_temporary) st->sweep(); // a temporary declaration can refer to names in the region
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
     while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
+    if (st->m_num_temporary) st->sweep(); // a temporary declaration can refer to names in the region
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -495,7 +505,9 @@ extern "C" u64 bc_site_call(bc_site * s, u64 * fp) {
     size_t n = s->m_args.size();
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
     for (size_t i = 0; i < n; i++) vals[i] = value(fp[s->m_args[i] / 8]);
-    return g_interpreter->call_values(TO_REF(name, s->m_fn), s->m_mod, vals, n).m_num;
+    name const & fn = TO_REF(name, s->m_fn);
+    if (s->m_pap) return reinterpret_cast<u64>(g_interpreter->mk_pap(fn, s->m_mod, n, reinterpret_cast<object **>(vals)));
+    return g_interpreter->call_values(fn, s->m_mod, vals, n).m_num;
 }
 
 /* the op `ldconst` for a constant that is not in the constant table of the thread */

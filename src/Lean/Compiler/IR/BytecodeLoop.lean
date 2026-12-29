@@ -488,7 +488,7 @@ c_fn dec fp o := "(lean_dec((lean_object *)#2), #1)"
 c_fn decRef fp o := "(lean_dec_ref((lean_object *)#2), #1)"
 c_fn del fp o := "(lean_del_object((lean_object *)#2), #1)"
 /-- whether `decRef` can free `o` -/
-@[extern c inline "((lean_object *)#2)->m_rc <= 1"] opaque mayFree (fp o : UInt64) : Bool
+@[extern c inline "lean_internal_get_rc((lean_object *)#2) <= 1"] opaque mayFree (fp o : UInt64) : Bool
 @[extern c inline "lean_is_exclusive((lean_object *)#2)"] opaque isExclusive (fp o : UInt64) : Bool
 c_fn objTag fp o := "(uint64_t)lean_obj_tag((lean_object *)#2)"
 c_fn setTag fp o t := "(lean_ctor_set_tag((lean_object *)#2, (uint8_t)#3), #1)"

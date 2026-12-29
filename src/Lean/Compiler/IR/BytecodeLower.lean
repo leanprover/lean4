@@ -36,8 +36,9 @@ set_option autoImplicit false
 
 /-- the index of the bytecode function of `d` -/
 @[extern "lean_bc_fn_index"] opaque getFnIndex (d : @& Decl) : BaseIO UInt32
-/-- a call site of `fn` for the op `site_call`; `args` are slots -/
-@[extern "lean_bc_site"] opaque newSite (fn mod : @& Name) (args : @& Array UInt32) : BaseIO UInt64
+/-- a call site of `fn` for the op `site_call`, or a partial application if `pap`; `args` are slots -/
+@[extern "lean_bc_site"]
+opaque newSite (fn mod : @& Name) (args : @& Array UInt32) (pap : Bool) : BaseIO UInt64
 /-- a site of the constant `fn` of type `ty` for the op `ldconst` -/
 @[extern "lean_bc_const_site"]
 opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
@@ -194,9 +195,7 @@ structure Context where
 
 abbrev LowerM := ReaderT Context (StateRefT State BaseIO)
 
-def unsupported {α : Type} [Inhabited α] : LowerM α := do
-  modify fun s => { s with failed := true }
-  return default
+def unsupported : LowerM Unit := modify fun s => { s with failed := true }
 
 /-! Emission of instructions -/
 
@@ -371,11 +370,14 @@ def storeFields (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
 def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
   1 ≤ args.size && args.size ≤ 8 && args.size == c.size
 
-/-- `dst := fn args`, evaluated in C++. If the interpreter does not know `fn`, the call throws. -/
-def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :
-    LowerM Unit := do
+/--
+`dst := fn args`, evaluated in C++. If the interpreter does not know `fn`, the call throws. If `pap`,
+the result is a closure.
+-/
+def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg)
+    (pap := false) : LowerM Unit := do
   let args ← args.mapM argSlot
-  emit1 .site_call dst; const (← newSite fn mod args)
+  emit1 .site_call dst; const (← newSite fn mod args pap)
 
 /-- `dst := p args` -/
 def emitPrim (dst : UInt32) (p : Prim) (args : @& Array Arg) : LowerM Unit := do
@@ -448,7 +450,7 @@ def moveToTemps (args : @& Array Arg) : LowerM UInt32 := do
 def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
     (args : @& Array Arg) : LowerM Unit := do
   let d := sym.decl
-  unless d.params.size == args.size do unsupported
+  unless d.params.size == args.size do return ← unsupported
   if sym.native then
     let xs := nativeArgs d args
     if let some p := sym.prim? then
@@ -469,7 +471,7 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
 abbrev closureFixed : UInt32 := BytecodeLoop.closureFixed.toUInt32
 
 def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) : LowerM Unit := do
-  let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args
+  let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args (pap := true)
   let d := sym.decl
   let arity := d.params.size.toUInt32
   let n := args.size.toUInt32
@@ -479,6 +481,7 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   if sym.boxedAddr != 0 then
     emit3 .alloc_closure dst arity n; const sym.boxedAddr.toUInt64
     storeArgs 0
+  else if sym.native then emitSiteCall dst fn mod args (pap := true)
   else
     let f ← getFnIndex d
     emit3 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
@@ -539,7 +542,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
   | .pap fn args mod => lowerPap dst fn mod args
   | .ap f args =>
     let f := slot f
-    if args.isEmpty then unsupported
+    if args.isEmpty then return ← unsupported
     if args.size ≤ 4 then
       let xs ← withTemps args
       emitN .papply_1 args.size; word dst; word f; slotsOf xs
@@ -626,7 +629,7 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
     let ps := (← get).jps[j.idx]!
-    unless ps.size == args.size do unsupported
+    unless ps.size == args.size do return ← unsupported
     let l := j.idx + 1
     freeTemps
     moveThen .jmp_mov1 (fun i => slot ps[i]!.x) args (target l) (jmp l)
@@ -642,7 +645,7 @@ def lower (d : Decl) : BaseIO UInt32 := do
   let numVars := info.maxVar.toUInt32
   let lower : LowerM Unit := do
     for h : i in *...xs.size do
-      if xs[i].x.idx != i + 1 then unsupported
+      if xs[i].x.idx != i + 1 then return ← unsupported
     if ← hasMemoryLimit then emit0 .check_memory
     lowerBody b
   let ((), s) ← (lower { self := f, numVars }).run {

@@ -9,7 +9,8 @@ of literals. Both can lie in an `.olean` that `withImportModules` unmaps. `test`
 versions of a module one after the other. The declaration `f` has the same address in both, and the
 address of the literal that the first version returns lies inside another string in the second one.
 `testTemporary` runs a new declaration that refers to a name in an unmapped `.olean`, and `testSig` runs a
-declaration whose IR refers to names in another file, which is unmapped first.
+declaration whose IR refers to names in another file, which is unmapped first. In `testCaller`, a
+function in the unmapped region calls a new declaration that refers to a name in this region.
 -/
 
 open Lean
@@ -105,9 +106,32 @@ unsafe def testSig : IO Unit := do
   let n ← withSig fun env => return (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `foo) 0
   IO.println s!"{n}"
 
+/-- a function in `region` calls `localCallee`, whose IR refers to a name in `region` -/
+@[noinline] unsafe def runCaller (path : System.FilePath) (env : Environment) : IO Nat := do
+  let (d, region) ← CompactedRegion.read (α := IR.Decl) path #[]
+  let callee : IR.Decl :=
+    .fdecl `localCallee #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tobject
+      (.vdecl ⟨2⟩ .tagged (.ctor { name := d.name, cidx := 0, size := 0, usize := 0, ssize := 0 } #[]) <|
+        .ret (.var ⟨1⟩))
+      { maxVar := 2, maxJp := 0 }
+  let n ← do
+    let env := IR.declMapExt.addEntry (IR.declMapExt.addEntry env d) callee
+    pure <| (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `regionCaller) 0
+  region.free
+  return n
+
+unsafe def testCaller (dir : System.FilePath) : CoreM Unit := do
+  let path := dir / "caller.region"
+  discard <| CompactedRegion.save path `caller (callWith `regionCaller `localCallee 7) #[] none
+  let n ← runCaller path (← importModules (loadExts := false) #[] {})
+  for k in *...5000 do
+    discard <| evalCallWith (← getEnv) ``Nat.nextPowerOfTwo k
+  IO.println s!"{n}"
+
 /--
 info: 2000000000000000000004
 2000000000000000000000
+7
 -/
 #guard_msgs in
 #eval show CoreM Unit from
@@ -116,3 +140,4 @@ info: 2000000000000000000004
     compileSig dir
     testTemporary
     testSig
+    testCaller dir

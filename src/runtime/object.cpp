@@ -1299,14 +1299,15 @@ extern "C" LEAN_EXPORT obj_res lean_request_begin() {
     lean_request * r = new lean_request();
     static bool debug = getenv("LEAN_REQUEST_HEAP_DEBUG") != nullptr;
     if (debug) {
-        static std::once_flag once;
-        std::call_once(once, []() {
+        static bool installed = []() {
             struct sigaction sa;
             memset(&sa, 0, sizeof(sa));
             sa.sa_sigaction = request_debug_segv;
             sa.sa_flags = SA_SIGINFO;
             sigaction(SIGSEGV, &sa, nullptr);
-        });
+            return true;
+        }();
+        (void)installed;
         r->m_debug = true;
         // level 2 frees the heap after overwriting it, which finds less but needs no extra memory
         r->m_debug_destroy = getenv("LEAN_REQUEST_HEAP_DEBUG")[0] == '2';
@@ -1315,10 +1316,11 @@ extern "C" LEAN_EXPORT obj_res lean_request_begin() {
         /* For experiments, `LEAN_BUILD_WORKER_ARENA=<GiB>` puts request heaps into their own
            address range. It did not lower the memory further once the worker returned free ranges
            smaller than a huge page, and a request cannot grow past the range. */
+        // a function-local static, not `std::call_once`: that one needs a thread-local of
+        // libstdc++, which does not link into static executables
         static mi_arena_id_t arena;
-        static bool has_arena = false;
-        static std::once_flag once;
-        std::call_once(once, [&]() {
+        static bool has_arena = [&]() {
+            bool has_arena = false;
             const char * gb = getenv("LEAN_BUILD_WORKER_ARENA");
             size_t size = gb ? static_cast<size_t>(atol(gb)) : 0;
             if (size > 0)
@@ -1332,7 +1334,8 @@ extern "C" LEAN_EXPORT obj_res lean_request_begin() {
                 mi_option_set(mi_option_purge_delay, 100000);
                 mi_option_set(mi_option_arena_purge_min_size, 64);
             }
-        });
+            return has_arena;
+        }();
         r->m_heap = has_arena ? mi_heap_new_in_arena(arena) : mi_heap_new();
     }
     g_num_requests++;

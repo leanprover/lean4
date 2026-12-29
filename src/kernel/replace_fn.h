@@ -48,8 +48,9 @@ class replace_cache_core {
     void grow() {
         slot * old = m_slots;
         size_t old_cap = old ? m_mask + 1 : initial_capacity;
-        // The initial array grows when full, the hash table when half full.
-        size_t cap = 4 * m_size;
+        // Start hashing with room for 64 entries. Grow small tables fourfold to
+        // avoid repeated rehashing, then double to bound the space overhead.
+        size_t cap = !old ? 128 : (m_size < 4096 ? 8 : 4) * m_size;
         slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
         if (!slots)
             throw std::bad_alloc();
@@ -135,6 +136,13 @@ using replace_cache = replace_cache_core<true>;
 // (e.g. beta reduction after instantiating metavariables) must use the owning cache.
 using borrowed_replace_cache = replace_cache_core<false>;
 
+// The `expr(r, true)` constructor internally calls the generic `inc(r)`.
+// A live `Expr` is always a heap object, so we can skip the scalar check.
+inline expr retain_expr(b_obj_arg e) {
+    lean_inc_ref(e);
+    return expr(e);
+}
+
 /* The default `skip` of `replace_tpl`: no subterm is skipped. */
 struct replace_skip_none {
     bool operator()(expr const &, unsigned) const { return false; }
@@ -166,10 +174,11 @@ class replace_rec_fn {
     /* If `shared` is true, the lookup for `(e.raw(), offset)` missed. Since then, recursive
        calls could only have added keys for strict subterms of `e`. Expressions are acyclic,
        so none of these can be `e` itself. We can use `insert_new` without a second lookup. */
-    expr save_result(expr const & e, unsigned offset, expr r, bool shared) {
+    // The recursive calls return one owned pointer. Rewrap it in an expr before visiting a sibling.
+    lean_obj_res save_result(expr const & e, unsigned offset, expr r, bool shared) {
         if (shared)
             m_cache.insert_new(e.raw(), offset, r);
-        return r;
+        return r.steal();
     }
 
     static expr const * reuse(expr const & e, bool skip) { return skip ? &e : nullptr; }
@@ -177,21 +186,23 @@ class replace_rec_fn {
 
     LEAN_ALWAYS_INLINE expr apply(expr const & e, unsigned offset) {
         if (expr const * r = reuse(e, m_skip(e, offset)))
-            return *r;
-        return apply_core(e, offset);
+            return retain_expr(r->raw());
+        return expr(apply_core(e, offset));
     }
 
-    expr apply_core(expr const & e, unsigned offset) {
+    lean_obj_res apply_core(expr const & e, unsigned offset) {
         bool shared = false;
         if (m_use_cache && !is_likely_unshared(e)) {
-            if (lean_object * r = m_cache.find(e.raw(), offset))
-                return expr(r, true);
+            if (lean_object * r = m_cache.find(e.raw(), offset)) {
+                lean_inc_ref(r);
+                return r;
+            }
             shared = true;
         }
         return visit(e, offset, shared);
     }
 
-    expr visit(expr const & e, unsigned offset, bool shared) {
+    lean_obj_res visit(expr const & e, unsigned offset, bool shared) {
         if (optional<expr> r = m_f(e, offset)) {
             return save_result(e, offset, std::move(*r), shared);
         } else {
@@ -199,7 +210,7 @@ class replace_rec_fn {
             case expr_kind::Const: case expr_kind::Sort:
             case expr_kind::BVar:  case expr_kind::Lit:
             case expr_kind::MVar:  case expr_kind::FVar:
-                return save_result(e, offset, e, shared);
+                return save_result(e, offset, retain_expr(e.raw()), shared);
             case expr_kind::MData:
                 return save_result(e, offset, update_mdata(e, apply(mdata_expr(e), offset)), shared);
             case expr_kind::Proj:
@@ -232,8 +243,8 @@ public:
     expr operator()(expr const & e) && {
         // The root can only occur once in its own traversal.
         if (expr const * r = reuse(e, m_skip(e, 0)))
-            return *r;
-        return visit(e, 0, false);
+            return retain_expr(r->raw());
+        return expr(visit(e, 0, false));
     }
 };
 

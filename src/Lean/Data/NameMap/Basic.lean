@@ -62,7 +62,8 @@ instance [Monad m] : ForIn m NameSet Name :=
 
 /-- The union of two `NameSet`s. -/
 def append (s t : NameSet) : NameSet :=
-  s.merge t
+  -- Inserting an existing key leaves the tree untouched, even along the search path.
+  t.foldl (init := s) fun s n => Std.TreeSet.insert s n
 
 instance : Append NameSet where
   append := NameSet.append

@@ -45,6 +45,21 @@ inline void inc(object * o, size_t n) { lean_inc_n(o, n); }
 inline void dec(object * o) { lean_dec(o); }
 inline void free_heap_obj(object * o) { lean_free_object(o); }
 
+// A compact object stores its size in the header even without mimalloc.
+inline size_t small_object_byte_size(object * o) {
+    return o->m_cs_sz ? o->m_cs_sz : lean_small_object_size(o);
+}
+
+inline size_t object_data_byte_size(object * o) {
+    switch (lean_ptr_tag(o)) {
+    case LeanArray:       return lean_array_data_byte_size(o);
+    case LeanScalarArray: return lean_sarray_data_byte_size(o);
+    case LeanString:      return lean_string_data_byte_size(o);
+    case LeanClosure:     return lean_closure_data_byte_size(o);
+    default:              return small_object_byte_size(o);
+    }
+}
+
 inline bool is_cnstr(object * o) { return lean_is_ctor(o); }
 inline bool is_closure(object * o) { return lean_is_closure(o); }
 inline bool is_array(object * o) { return lean_is_array(o); }

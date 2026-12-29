@@ -285,26 +285,27 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
-    expr r = instantiate_type_lparams(c_info, const_levels(I));
-    for (size_t i = 0; i < I_val.get_nparams(); i++) {
-        lean_assert(i < args.size());
-        r = whnf(r);
-        if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-        r = instantiate(binding_body(r), args[i]);
+    if (idx >= c_info.to_constructor_val().get_nfields())
+        throw invalid_proj_exception(env(), m_lctx, e);
+    names const & lparams = c_info.get_lparams();
+    levels const & us     = const_levels(I);
+    if (length(lparams) != length(us)) throw invalid_proj_exception(env(), m_lctx, e);
+    /* `declare_constructors` counts one syntactic Pi for each parameter and field. */
+    expr const * r = &c_info.get_type();
+    for (size_t i = 0; i < args.size() + idx; i++) {
+        if (!is_pi(*r))
+            throw invalid_proj_exception(env(), m_lctx, e);
+        r = &binding_body(*r);
     }
-    for (size_t i = 0; i < idx; i++) {
-        r = whnf(r);
-        if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-        if (has_loose_bvars(binding_body(r))) {
-            r = instantiate(binding_body(r), mk_proj(I_name, i, proj_expr(e)));
-        } else {
-            r = binding_body(r);
-        }
-    }
-    r = whnf(r);
-    if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-    r = binding_domain(r);
-    return r;
+    if (!is_pi(*r))
+        throw invalid_proj_exception(env(), m_lctx, e);
+    /* Universe substitution must not affect the arguments we insert. */
+    expr d = instantiate_lparams(binding_domain(*r), lparams, us);
+    if (!has_loose_bvars(d)) return d;
+    args.ensure_capacity(args.size() + idx);
+    for (size_t i = 0; i < idx; i++)
+        args.push_back(mk_proj(I_name, i, proj_expr(e)));
+    return instantiate_rev(d, args);
 }
 
 static size_t nat_size_in_bytes(nat const & n) { return lean_nat_size_in_bytes(n.raw()); }
@@ -344,9 +345,14 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     scope_rec_depth guard;
     check_system("type checker", /* do_check_interrupted */ true);
 
-    auto it = m_st->m_infer_type[infer_only].find(e);
-    if (it != m_st->m_infer_type[infer_only].end())
-        return it->second;
+    auto & cache = m_st->m_infer_type[infer_only];
+    if (auto type = cache.find(e))
+        return *type;
+    if (infer_only) {
+        // Checking also infers the type. Inference alone does not validate the term.
+        if (auto type = m_st->m_infer_type[false].find(e))
+            return *type;
+    }
 
     expr r;
     switch (e.kind()) {
@@ -368,7 +374,7 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     case expr_kind::Let:      r = infer_let(e, infer_only);            break;
     }
 
-    m_st->m_infer_type[infer_only].insert(mk_pair(e, r));
+    cache.insert(e, r);
     return r;
 }
 
@@ -485,6 +491,16 @@ static bool is_let_fvar(local_ctx const & lctx, expr const & e) {
     }
 }
 
+/** \brief Return true if `whnf_core` cannot reduce any application of \c f. */
+bool type_checker::is_stuck_head(expr const & f) const {
+    if (is_fvar(f))
+        return !is_let_fvar(m_lctx, f);
+    if (!is_constant(f))
+        return false;
+    optional<constant_info> info = env().find(const_name(f));
+    return !info || !(info->is_recursor() || info->is_quot());
+}
+
 /** \brief Weak head normal form core procedure. It does not perform delta reduction nor normalization extensions.
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise of recursors and projections.
     We also do not cache results. */
@@ -493,7 +509,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
 }
 
 /* Each reduction step below ends in a tail call whose result is also the result of `e`. Every term
-   is looked up, but the term after a β, ι or `let` step gets no cache entry
+   that may be reducible is looked up, but the term after a β, ι or `let` step gets no cache entry
    (`update_cache = false`): it is fresh and large, and an entry would retain it until the end of
    the declaration. The lookup is still needed. Such a term can be the first term of another chain,
    for example a projection `s.i` that `cheap_proj` leaves stuck, and without the hit a failing
@@ -517,8 +533,12 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
             break;
         else
             return e;
-    case expr_kind::App: case expr_kind::Let:
-    case expr_kind::Proj:
+    case expr_kind::App:
+        /* These applications are never stored in the cache, so do not look them up. */
+        if (is_stuck_head(get_app_fn(e)))
+            return e;
+        break;
+    case expr_kind::Let: case expr_kind::Proj:
         break;
     }
 

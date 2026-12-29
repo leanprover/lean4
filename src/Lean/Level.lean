@@ -65,11 +65,7 @@ open Level
 /-- Universe level metavariable Id   -/
 structure LevelMVarId where
   name : Name
-  deriving Inhabited, Hashable, Repr
-
-@[expose] section
-deriving instance BEq for LevelMVarId
-end
+  deriving Inhabited, BEq, Hashable, Repr
 
 /-- Short for `LevelMVarId` -/
 abbrev LMVarId := LevelMVarId
@@ -777,7 +773,7 @@ def mkNaryMax : List Level → Level
 @[specialize] def substParams (u : Level) (s : Name → Option Level) : Level :=
   go u
 where
-  go (u : Level) : Level :=
+  @[specialize] go (u : Level) : Level :=
     match u with
     | .zero       => u
     | .succ v     => if u.hasParam then u.updateSucc! (go v) else u

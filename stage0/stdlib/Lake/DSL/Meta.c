@@ -45,7 +45,7 @@ lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, 
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
 lean_object* lean_string_from_utf8_unchecked(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
@@ -1858,7 +1858,7 @@ v___x_573_ = lean_st_ref_get(v___y_569_);
 v_mctx_574_ = lean_ctor_get(v___x_573_, 0);
 lean_inc_ref(v_mctx_574_);
 lean_dec(v___x_573_);
-v___x_575_ = l_Lean_instantiateMVarsCore(v_mctx_574_, v_e_568_);
+v___x_575_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_568_, v_mctx_574_);
 v_fst_576_ = lean_ctor_get(v___x_575_, 0);
 lean_inc(v_fst_576_);
 v_snd_577_ = lean_ctor_get(v___x_575_, 1);

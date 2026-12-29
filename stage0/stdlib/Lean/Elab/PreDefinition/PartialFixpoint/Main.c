@@ -146,7 +146,7 @@ lean_object* l_Lean_Meta_toPartialOrder(lean_object*, lean_object*, lean_object*
 lean_object* l_Lean_Elab_Term_elabTermEnsuringType___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l___private_Lean_Elab_SyntheticMVars_0__Lean_Elab_Term_withSynthesizeImp(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_getMVars(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Term_logUnassignedUsingErrorInfos(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_mkSorry(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -7428,7 +7428,7 @@ v___x_2696_ = lean_st_ref_get(v___y_2692_);
 v_mctx_2697_ = lean_ctor_get(v___x_2696_, 0);
 lean_inc_ref(v_mctx_2697_);
 lean_dec(v___x_2696_);
-v___x_2698_ = l_Lean_instantiateMVarsCore(v_mctx_2697_, v_e_2691_);
+v___x_2698_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2691_, v_mctx_2697_);
 v_fst_2699_ = lean_ctor_get(v___x_2698_, 0);
 lean_inc(v_fst_2699_);
 v_snd_2700_ = lean_ctor_get(v___x_2698_, 1);

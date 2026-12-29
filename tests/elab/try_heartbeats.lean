@@ -1,15 +1,11 @@
-/-
-Tests for heartbeat management in `try?`
-
-This file tests that:
-1. Each tactic execution gets a fresh heartbeat budget with the original limit
-2. Tactics that exceed heartbeat limits are filtered out from try? suggestions
-3. `attempt_all` continues past heartbeat failures to find working tactics
--/
-
 module
 public import Lean
 public meta import Lean.Elab.Tactic.Try
+
+/-!
+Check that `try?` gives each tactic a fresh heartbeat budget, filters out tactics that time out,
+and lets `attempt_all` continue to the next suggestion.
+-/
 
 open Lean Meta Elab Tactic Try
 
@@ -17,11 +13,9 @@ open Lean Meta Elab Tactic Try
 opaque CustomGoal : Prop
 axiom customGoalHolds : CustomGoal
 
--- Create a tactic that consumes heartbeats through meta operations
 elab "expensive_meta_tactic" : tactic => do
-  for _ in [:10000] do
-    let mvar ← mkFreshExprMVar (some (mkConst ``Nat))
-    let _ ← instantiateMVars mvar
+  -- Keep the cost between the two budgets independently of elaborator allocations.
+  IO.addHeartbeats (250 * 1000)
   evalTactic (← `(tactic| exact customGoalHolds))
 
 -- Verify that expensive_meta_tactic actually consumes heartbeats:

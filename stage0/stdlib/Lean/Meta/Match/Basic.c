@@ -27,7 +27,7 @@ lean_object* l_Lean_Meta_Match_mkNamedPattern(lean_object*, lean_object*, lean_o
 lean_object* l_Lean_LocalDecl_replaceFVarId(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
@@ -2398,7 +2398,7 @@ v___x_592_ = lean_st_ref_get(v___y_588_);
 v_mctx_593_ = lean_ctor_get(v___x_592_, 0);
 lean_inc_ref(v_mctx_593_);
 lean_dec(v___x_592_);
-v___x_594_ = l_Lean_instantiateMVarsCore(v_mctx_593_, v_e_587_);
+v___x_594_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_587_, v_mctx_593_);
 v_fst_595_ = lean_ctor_get(v___x_594_, 0);
 lean_inc(v_fst_595_);
 v_snd_596_ = lean_ctor_get(v___x_594_, 1);

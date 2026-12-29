@@ -50,7 +50,7 @@ lean_object* l_Lean_MVarId_getType(lean_object*, lean_object*, lean_object*, lea
 uint8_t lean_expr_equal(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* l_Lean_MVarId_getTag(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_mkFreshExprSyntheticOpaqueMVar(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_mkExpectedTypeHint(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1580,7 +1580,7 @@ v___x_443_ = lean_st_ref_get(v___y_439_);
 v_mctx_444_ = lean_ctor_get(v___x_443_, 0);
 lean_inc_ref(v_mctx_444_);
 lean_dec(v___x_443_);
-v___x_445_ = l_Lean_instantiateMVarsCore(v_mctx_444_, v_e_438_);
+v___x_445_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_438_, v_mctx_444_);
 v_fst_446_ = lean_ctor_get(v___x_445_, 0);
 lean_inc(v_fst_446_);
 v_snd_447_ = lean_ctor_get(v___x_445_, 1);

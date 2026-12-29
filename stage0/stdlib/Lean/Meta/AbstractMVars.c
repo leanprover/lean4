@@ -47,7 +47,7 @@ size_t lean_usize_add(size_t, size_t);
 uint64_t l_Lean_instHashableMVarId_hash(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 uint8_t l_Lean_instBEqLevelMVarId_beq(lean_object*, lean_object*);
@@ -1585,7 +1585,7 @@ goto v_resetjp_453_;
 v_resetjp_453_:
 {
 lean_object* v___x_456_; lean_object* v_fst_457_; lean_object* v_snd_458_; lean_object* v___x_460_; uint8_t v_isShared_461_; uint8_t v_isSharedCheck_468_; 
-v___x_456_ = l_Lean_instantiateMVarsCore(v_mctx_445_, v_e_439_);
+v___x_456_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_439_, v_mctx_445_);
 v_fst_457_ = lean_ctor_get(v___x_456_, 0);
 v_snd_458_ = lean_ctor_get(v___x_456_, 1);
 v_isSharedCheck_468_ = !lean_is_exclusive(v___x_456_);
@@ -3478,7 +3478,7 @@ v___x_986_ = lean_st_ref_get(v___y_982_);
 v_mctx_987_ = lean_ctor_get(v___x_986_, 0);
 lean_inc_ref(v_mctx_987_);
 lean_dec(v___x_986_);
-v___x_988_ = l_Lean_instantiateMVarsCore(v_mctx_987_, v_e_981_);
+v___x_988_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_981_, v_mctx_987_);
 v_fst_989_ = lean_ctor_get(v___x_988_, 0);
 lean_inc(v_fst_989_);
 v_snd_990_ = lean_ctor_get(v___x_988_, 1);

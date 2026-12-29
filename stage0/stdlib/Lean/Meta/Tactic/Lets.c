@@ -68,7 +68,7 @@ lean_object* l_Lean_Meta_throwTacticEx___redArg(lean_object*, lean_object*, lean
 lean_object* lean_st_mk_ref(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 uint64_t l_Lean_ExprStructEq_hash(lean_object*);
 uint64_t lean_uint64_mix_hash(uint64_t, uint64_t);
 uint64_t lean_uint64_shift_right(uint64_t, uint64_t);
@@ -4230,7 +4230,7 @@ v___x_1358_ = lean_st_ref_get(v___y_1354_);
 v_mctx_1359_ = lean_ctor_get(v___x_1358_, 0);
 lean_inc_ref(v_mctx_1359_);
 lean_dec(v___x_1358_);
-v___x_1360_ = l_Lean_instantiateMVarsCore(v_mctx_1359_, v_e_1353_);
+v___x_1360_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_1353_, v_mctx_1359_);
 v_fst_1361_ = lean_ctor_get(v___x_1360_, 0);
 lean_inc(v_fst_1361_);
 v_snd_1362_ = lean_ctor_get(v___x_1360_, 1);

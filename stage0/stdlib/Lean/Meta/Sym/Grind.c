@@ -27,7 +27,7 @@ lean_object* l_Lean_Meta_mkFreshExprSyntheticOpaqueMVar(lean_object*, lean_objec
 lean_object* l_Lean_Expr_mvarId_x21(lean_object*);
 lean_object* l_Lean_Meta_Grind_processHypotheses(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_BackwardRule_apply(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_List_reverse___redArg(lean_object*);
 lean_object* l_Lean_MVarId_assumptionCore(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1981,7 +1981,7 @@ v___x_633_ = lean_st_ref_get(v___y_629_);
 v_mctx_634_ = lean_ctor_get(v___x_633_, 0);
 lean_inc_ref(v_mctx_634_);
 lean_dec(v___x_633_);
-v___x_635_ = l_Lean_instantiateMVarsCore(v_mctx_634_, v_e_628_);
+v___x_635_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_628_, v_mctx_634_);
 v_fst_636_ = lean_ctor_get(v___x_635_, 0);
 lean_inc(v_fst_636_);
 v_snd_637_ = lean_ctor_get(v___x_635_, 1);

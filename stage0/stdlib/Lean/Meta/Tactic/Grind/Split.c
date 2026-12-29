@@ -15,7 +15,7 @@ extern "C" {
 #endif
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
-lean_object* l_Lean_instantiateMVarsCore(lean_object*, lean_object*);
+lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_nat_mul(lean_object*, lean_object*);
@@ -14155,7 +14155,7 @@ v___x_4571_ = lean_st_ref_get(v___y_4567_);
 v_mctx_4572_ = lean_ctor_get(v___x_4571_, 0);
 lean_inc_ref(v_mctx_4572_);
 lean_dec(v___x_4571_);
-v___x_4573_ = l_Lean_instantiateMVarsCore(v_mctx_4572_, v_e_4566_);
+v___x_4573_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_4566_, v_mctx_4572_);
 v_fst_4574_ = lean_ctor_get(v___x_4573_, 0);
 lean_inc(v_fst_4574_);
 v_snd_4575_ = lean_ctor_get(v___x_4573_, 1);

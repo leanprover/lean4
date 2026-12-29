@@ -363,11 +363,41 @@ def getSubgoals (lctx : LocalContext) (localInsts : LocalInstances) (xs : Array 
     subgoals := inst.synthOrder.map (mvars[·]!) |>.toList
   }
 
+/--
+For a resolved goal `D α` and an instance `{α : Type u} → [C α] → D α`, the
+only unknown is the instance of `C α`. This includes parent projections and
+instances such as `[Add α] → HAdd α α α`, where the result repeats the parameter.
+-/
+private def tryForwardInstance? (mvar target : Expr) (inst : Instance) :
+    MetaM (Option (MetavarContext × List Expr)) := do
+  unless inst.freshLevels && inst.synthOrder == #[1] do return none
+  let .app _ α := target | return none
+  let .const cls (u :: _) := target.getAppFn | return none
+  let .const declName [_] := inst.val | return none
+  let env ← getEnv
+  let some (.inductInfo _) := env.find? cls | return none
+  let info ← getConstVal declName
+  let .forallE _ (.sort (.succ (.param p))) (.forallE _ premise result .instImplicit) _ := info.type
+    | return none
+  unless info.levelParams == [p] && result.isAppOf cls do return none
+  unless result.getAppArgs.all (· == mkBVar 1) && target.getAppArgs.all (· == α) do return none
+  unless result.getAppNumArgs == target.getAppNumArgs do return none
+  unless result.getAppFn.constLevels!.all (· == mkLevelParam p) &&
+      target.getAppFn.constLevels!.all (· == u) do return none
+  unless (← inferType α) == mkSort (mkLevelSucc u) do return none
+  let type := (premise.instantiateLevelParams [p] [u]).instantiate1 α
+  let subgoal ← mkFreshExprMVar type
+  subgoal.mvarId!.markInstanceTyped
+  mvar.mvarId!.assign (mkApp2 (mkConst declName [u]) α subgoal)
+  return some ((← getMCtx), [subgoal])
+
 private def tryResolveCore (mvar : Expr) (inst : Instance) (type? : Option Expr) :
     MetaM (Option (MetavarContext × List Expr)) := do
   if (← isDiagnosticsEnabled) then
     if let .const declName _ := inst.val.getAppFn then
       recordInstance declName
+  else if let some target := type? then
+    if let some r ← tryForwardInstance? mvar target inst then return some r
   let mvarType ← match type? with
     | some type => pure type
     | none => inferType mvar

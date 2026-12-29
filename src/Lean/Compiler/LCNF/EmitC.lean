@@ -19,7 +19,6 @@ import Lean.Compiler.LCNF.Internalize
 import Lean.Compiler.InitAttr
 import Init.Omega
 import Init.While
-import Lean.Compiler.LCNF.SimpCase
 import Lean.Compiler.LCNF.PrettyPrinter
 import Lean.Compiler.LCNF.Util
 
@@ -909,10 +908,8 @@ where
       emit fvarId
 
   emitCases (cs : Cases .impure) : EmitM Unit := do
-    let exhaustive ← coversAllCtors cs.alts
     let emitSwitchCases (alts : Array (Alt .impure)) : EmitM Unit := do
       withEmitBlock do
-        let alts := if exhaustive then alts else ensureHasDefault alts
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
@@ -921,7 +918,8 @@ where
           | .default k =>
             emitLn "default: ";
             emitCode k
-        if exhaustive then
+        -- Without a default, `simpCase` has removed only alternatives that are unreachable.
+        unless alts.any (· matches .default ..) do
           emitLn "default: LEAN_UNREACHABLE();"
 
     if let some (objAlt, scalarAlts) ← isOneObjectCases cs then
@@ -941,13 +939,6 @@ where
     else
       emit "switch("; emitTag cs.discr; emitLn ")"
       emitSwitchCases cs.alts
-
-  coversAllCtors (alts : Array (Alt .impure)) : EmitM Bool := do
-    let some (Alt.ctorAlt info ..) := alts[0]? | return false
-    if alts.any (· matches .default ..) then return false
-    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return false
-    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return false
-    return alts.size == ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"

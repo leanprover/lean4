@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #include <cstring>
+#include <new>
 #include <vector>
 #include "runtime/sharecommon.h"
 #include "runtime/hash.h"
@@ -14,13 +15,13 @@ namespace lean {
 extern "C" LEAN_EXPORT uint8 lean_sharecommon_eq(b_obj_arg o1, b_obj_arg o2) {
     lean_assert(!lean_is_scalar(o1));
     lean_assert(!lean_is_scalar(o2));
-    size_t sz1 = lean_object_data_byte_size(o1);
-    size_t sz2 = lean_object_data_byte_size(o2);
-    if (sz1 != sz2) return false;
     // compare relevant parts of the header
     uint8_t tag = lean_ptr_tag(o1);
     if (tag != lean_ptr_tag(o2)) return false;
     if (lean_ptr_other(o1) != lean_ptr_other(o2)) return false;
+    size_t sz1 = object_data_byte_size(o1);
+    size_t sz2 = object_data_byte_size(o2);
+    if (sz1 != sz2) return false;
     if (tag == LeanScalarArray) {
         // Ignore the capacity, which differs e.g. between equal big numbers.
         return memcmp(lean_sarray_cptr(o1), lean_sarray_cptr(o2), sz1 - sizeof(lean_sarray_object)) == 0;
@@ -34,7 +35,7 @@ extern "C" LEAN_EXPORT uint8 lean_sharecommon_eq(b_obj_arg o1, b_obj_arg o2) {
 
 extern "C" LEAN_EXPORT uint64_t lean_sharecommon_hash(b_obj_arg o) {
     lean_assert(!lean_is_scalar(o));
-    size_t sz = lean_object_data_byte_size(o);
+    size_t sz = object_data_byte_size(o);
     size_t header_sz = sizeof(lean_object);
     uint8_t tag = lean_ptr_tag(o);
     if (tag == LeanScalarArray) {
@@ -228,7 +229,7 @@ class sharecommon_fn {
         if (missing_child)
             return;
         unsigned tag           = lean_ptr_tag(a);
-        unsigned sz            = lean_object_byte_size(a);
+        unsigned sz            = small_object_byte_size(a);
         unsigned scalar_offset = sizeof(lean_object) + num_objs*sizeof(void*);
         unsigned scalar_sz     = sz - scalar_offset;
         lean_object * new_a    = lean_alloc_ctor(tag, num_objs, scalar_sz);
@@ -287,20 +288,14 @@ extern "C" LEAN_EXPORT obj_res lean_state_sharecommon(b_obj_arg tc, obj_arg s, o
 
 
 /*
-  We do not increment reference counters when inserting Lean objects at `m_cache` and `m_set`.
-  This is correct because
-  - The domain of `m_cache` contains only sub-objects of `lean_sharecommon_quick` parameter,
-    and we know the object referenced by this parameter will remain alive.
-  - The range of `m_cache` contains only new objects that have been maxed shared, and these
-    objects will be are sub-objects of the object returned by `lean_sharecommon_quick`.
-  - `m_set` is like the range of `m_cache`.
+  Both tables borrow their entries. The input keeps cache keys alive, and the result
+  retains the canonical objects, including any strings or scalar arrays from the input.
 */
 
 /*
-  Takes a reference to an object in the range of `m_cache` or in `m_set`. These are single-threaded
-  objects created here, so the sign test of `lean_inc_ref` is skipped. Overflowing the count panics
-  instead of wrapping into the sticky range, since further increments here would walk the count back
-  out of it.
+  Only rebuilt constructors and arrays use this increment. These objects are single-threaded.
+  Overflowing the count panics instead of wrapping into the sticky range, since further
+  increments here would walk the count back out of it.
 */
 static inline void inc_st(lean_object * o) {
 #if defined(__GNUC__) || defined(__clang__)
@@ -318,6 +313,55 @@ static inline void inc_st(lean_object * o) {
 #endif
 }
 
+void sharecommon_quick_fn::grow_set() {
+    decltype(m_set) slots(m_set.empty() ? 64 : 2 * m_set.size());
+    size_t mask = slots.size() - 1;
+    for (auto const & entry : m_set) {
+        if (!entry.m_obj)
+            continue;
+        size_t i = entry.m_hash & mask;
+        while (slots[i].m_obj)
+            i = (i + 1) & mask;
+        slots[i] = entry;
+    }
+    m_set.swap(slots);
+    m_set_mask = mask;
+}
+
+// Keep the hash so growth need not read object contents.
+template<sharecommon_quick_fn::insert_mode mode, unsigned num_objs, unsigned scalar_sz>
+lean_object * sharecommon_quick_fn::insert(lean_object * a) {
+    size_t h = lean_sharecommon_hash(a);
+    size_t i = h & m_set_mask;
+    if (m_set_mask) {
+        while (lean_object * o = m_set[i].m_obj) {
+            if (m_set[i].m_hash == h && lean_sharecommon_eq(o, a)) {
+                if constexpr (mode == insert_mode::copy_small) {
+                    for (unsigned j = 0; j < num_objs; ++j)
+                        lean_dec(lean_ctor_get(a, j));
+                    inc_st(o);
+                }
+                return o;
+            }
+            i = (i + 1) & m_set_mask;
+        }
+    }
+    if (3 * m_set_size >= 2 * m_set.size()) {
+        grow_set();
+        i = h & m_set_mask;
+        while (m_set[i].m_obj)
+            i = (i + 1) & m_set_mask;
+    }
+    if constexpr (mode == insert_mode::copy_small) {
+        lean_object * copy = lean_alloc_ctor(lean_ptr_tag(a), num_objs, scalar_sz);
+        memcpy(lean_ctor_obj_cptr(copy), lean_ctor_obj_cptr(a), num_objs * sizeof(void *) + scalar_sz);
+        a = copy;
+    }
+    m_set[i] = {a, h};
+    ++m_set_size;
+    return a;
+}
+
 lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
     if (!lean_is_exclusive(a)) {
         // We only check the cache if `a` is a shared object
@@ -330,15 +374,6 @@ lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
             inc_st(it->second);
             return it->second;
         }
-        if (m_check_set) {
-            auto it = m_set.find(a);
-            if (it != m_set.end()) {
-                lean_object * result = *it;
-                lean_assert(lean_is_st(result));
-                inc_st(result);
-                return result;
-            }
-        }
     }
     return nullptr;
 }
@@ -349,15 +384,8 @@ lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
 lean_object * sharecommon_quick_fn::save(lean_object * a, lean_object * new_a) {
     lean_assert(lean_is_st(new_a));
     lean_assert(lean_internal_get_rc(new_a) == 1);
-    auto it = m_set.find(new_a);
-    lean_object * result;
-    if (it == m_set.end()) {
-        // `new_a` is a new object
-        m_set.insert(new_a);
-        result = new_a;
-    } else {
-        // We already have a maximally shared object that is equal to `new_a`
-        result = *it;
+    lean_object * result = insert<insert_mode::direct>(new_a);
+    if (result != new_a) {
         DEBUG_CODE({
                 if (lean_is_ctor(new_a)) {
                     lean_assert(lean_is_ctor(result));
@@ -368,8 +396,14 @@ lean_object * sharecommon_quick_fn::save(lean_object * a, lean_object * new_a) {
                     }
                 }
             });
-        lean_dec_ref(new_a); // delete `new_a`
-        // All objects in `m_set` are single threaded.
+        // The duplicate is exclusive and its children are still reachable through the result.
+        if (lean_is_ctor(new_a)) {
+            for (unsigned i = 0, n = lean_ctor_num_objs(new_a); i < n; ++i)
+                lean_dec(lean_ctor_get(new_a, i));
+            lean_free_small_object(new_a);
+        } else {
+            lean_dec_ref(new_a);
+        }
         lean_assert(lean_is_st(result));
         inc_st(result);
         lean_assert(lean_internal_get_rc(result) > 1);
@@ -385,12 +419,7 @@ lean_object * sharecommon_quick_fn::save(lean_object * a, lean_object * new_a) {
 
 // `sarray` and `string`
 lean_object * sharecommon_quick_fn::visit_terminal(lean_object * a) {
-    auto it = m_set.find(a);
-    if (it == m_set.end()) {
-        m_set.insert(a);
-    } else {
-        a = *it;
-    }
+    a = insert<insert_mode::direct>(a);
     lean_inc_ref(a);
     return a;
 }
@@ -407,14 +436,49 @@ lean_object * sharecommon_quick_fn::visit_array(lean_object * a) {
     return save(a, (lean_object*)new_a);
 }
 
+// Keep the temporary key out of recursive traversal frames.
+template<unsigned scalar_sz, typename... Fields>
+__attribute__((noinline))
+lean_object * sharecommon_quick_fn::save_small(lean_object * a, Fields... fields) {
+    constexpr unsigned num_objs = sizeof...(fields);
+    constexpr size_t sz = sizeof(lean_ctor_object) + num_objs * sizeof(void *) + scalar_sz;
+    alignas(lean_ctor_object) unsigned char storage[sz];
+    lean_object * key = &(new (storage) lean_ctor_object)->m_header;
+    lean_set_non_heap_header(key, sz, lean_ptr_tag(a), num_objs);
+    unsigned i = 0;
+    (lean_ctor_set(key, i++, fields), ...);
+    if constexpr (scalar_sz > 0)
+        memcpy(lean_ctor_scalar_cptr(key), lean_ctor_scalar_cptr(a), scalar_sz);
+    lean_object * result = insert<insert_mode::copy_small, num_objs, scalar_sz>(key);
+    if (!lean_is_exclusive(a))
+        m_cache.insert(std::make_pair(a, result));
+    return result;
+}
+
 lean_object * sharecommon_quick_fn::visit_ctor(lean_object * a) {
     lean_object * r = check_cache(a);
     if (r != nullptr) { lean_assert(lean_internal_get_rc(r) > 1); return r; }
     unsigned num_objs      = lean_ctor_num_objs(a);
-    unsigned tag           = lean_ptr_tag(a);
-    unsigned sz            = lean_object_byte_size(a);
+    unsigned sz            = small_object_byte_size(a);
+    constexpr size_t pair_size = sizeof(lean_ctor_object) + 2 * sizeof(void *);
+    // This layout includes `Expr.app` and `Name.str`.
+    if (LEAN_LIKELY(num_objs == 2 && sz == pair_size + 8)) {
+        lean_object * x = visit(lean_ctor_get(a, 0));
+        lean_object * y = visit(lean_ctor_get(a, 1));
+        return save_small<8>(a, x, y);
+    }
+    if (num_objs == 2 && sz == pair_size) {
+        lean_object * x = visit(lean_ctor_get(a, 0));
+        lean_object * y = visit(lean_ctor_get(a, 1));
+        return save_small<0>(a, x, y);
+    }
     unsigned scalar_offset = sizeof(lean_object) + num_objs*sizeof(void*);
     unsigned scalar_sz     = sz - scalar_offset;
+    if (num_objs == 1 && (scalar_sz == 8 || scalar_sz == 0)) {
+        lean_object * x = visit(lean_ctor_get(a, 0));
+        return scalar_sz == 8 ? save_small<8>(a, x) : save_small<0>(a, x);
+    }
+    unsigned tag = lean_ptr_tag(a);
     lean_object * new_a    = lean_alloc_ctor(tag, num_objs, scalar_sz);
     for (unsigned i = 0; i < num_objs; i++) {
         lean_ctor_set(new_a, i, visit(lean_ctor_get(a, i)));

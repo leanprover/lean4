@@ -14,12 +14,12 @@ public section
 namespace Lean.CollectFVars
 
 /--
-State of `collectFVars`. It can be threaded through several calls: subterms visited by
-earlier calls are not visited again.
+State of `collectFVars`. It can be threaded through several calls: compound subterms visited by
+earlier calls are skipped and variable identifiers are deduplicated.
 Use `{}` for an empty state, and `State.ofFVarSet` for a state that already contains free variables.
 -/
 structure State where
-  /-- Visited subterms, compared by pointer. -/
+  /-- Visited compound subterms, compared by pointer. -/
   private visited : Std.HashSet Meta.Sym.ExprPtr := {}
   fvarSet  : FVarIdSet  := {}
   fvarIds  : Array FVarId := #[]
@@ -41,7 +41,10 @@ abbrev Visitor := State → State
 
 mutual
   partial def visit (e : Expr) : Visitor := fun s =>
-    if !e.hasFVar || s.visited.contains { expr := e } then s
+    if !e.hasFVar then s
+    -- The set of identifiers already deduplicates free variables, including distinct nodes.
+    else if e.isFVar then main e s
+    else if s.visited.contains { expr := e } then s
     else main e { s with visited := s.visited.insert { expr := e } }
 
   partial def main : Expr → Visitor

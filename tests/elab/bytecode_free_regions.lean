@@ -13,7 +13,7 @@ declaration whose IR refers to names in another file, which is unmapped first. I
 function in the unmapped region calls a new declaration that refers to a name in this region. In
 `testTwoRegions`, the name lies in another region, which is unmapped first. `testPermanent` adds
 declarations that refer to a name and a string in an unmapped region to an environment with permanent
-imports.
+imports. In `testThreads`, other threads use strings that a declaration refers to while a region is freed.
 -/
 
 open Lean
@@ -176,12 +176,53 @@ unsafe def testPermanent (dir : System.FilePath) : CoreM Unit := do
     discard <| evalCallWith (← getEnv) ``Nat.nextPowerOfTwo k
   IO.println s!"{n}"
 
+/-- counts references to `strs` until `stop` is set -/
+@[noinline] def hammer (strs : Array String) (stop : IO.Ref Bool) : IO Nat := do
+  let mut n := 0
+  while !(← stop.get) do
+    for s in strs do
+      let p := (s, s)
+      n := n + p.1.length + p.2.utf8ByteSize
+  return n
+
+@[noinline] unsafe def runThreads (path₁ path₂ : System.FilePath) (other : Environment)
+    (strs : Array String) : IO Nat := do
+  let (n, region₁) ← CompactedRegion.read (α := Name) path₁ #[]
+  let (d, region₂) ← CompactedRegion.read (α := IR.Decl) path₂ #[]
+  let r ← do
+    let .fdecl f xs ty b info := refersTo `localCallee n "" | return 0
+    let b := strs.foldl (init := b) fun b s =>
+      .vdecl ⟨3⟩ .object (.lit (.str s)) <| .dec ⟨3⟩ 1 true false b
+    let env ← importModules (loadExts := false) #[] {}
+    let env := IR.declMapExt.addEntry (IR.declMapExt.addEntry env d) (.fdecl f xs ty b info)
+    pure <| (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `regionCaller) 0
+  -- the thread keeps the caches of the last environment
+  discard <| IO.ofExcept <| other.evalConst (Nat → Nat) {} `other
+  region₁.free
+  region₂.free
+  return r
+
+unsafe def testThreads (dir : System.FilePath) : IO Unit := do
+  let path₁ := dir / "name.region"
+  let path₂ := dir / "caller2.region"
+  let other := IR.declMapExt.addEntry (← importModules (loadExts := false) #[] {}) (refersTo `other `n "")
+  let mut sum := 0
+  for i in *...20 do
+    let strs := (Array.range 200).map fun k => "".pushn (Char.ofNat (65 + (i + k) % 26)) 32
+    let stop ← IO.mkRef false
+    let ts ← (List.range 2).mapM fun _ => IO.asTask (prio := .dedicated) (hammer strs stop)
+    sum := sum + (← runThreads path₁ path₂ other strs)
+    stop.set true
+    for t in ts do discard <| IO.ofExcept (← IO.wait t)
+  IO.println s!"{sum}"
+
 /--
 info: 2000000000000000000004
 2000000000000000000000
 7
 8
 9
+160
 -/
 #guard_msgs in
 #eval show CoreM Unit from
@@ -193,3 +234,4 @@ info: 2000000000000000000004
     testCaller dir
     testTwoRegions dir
     testPermanent dir
+    testThreads dir

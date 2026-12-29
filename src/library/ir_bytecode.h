@@ -279,7 +279,7 @@ struct bc_state {
     }
 
     /* whether only `m_decls` refers to the declaration `k` */
-    static bool is_unused(lean_object * k, bc_decl const & d) {
+    static bool has_only_table_ref(lean_object * k, bc_decl const & d) {
         return std::abs(__atomic_load_n(&k->m_rc, __ATOMIC_ACQUIRE)) == (is_scalar(d.m_symbol.raw()) ? 1 : 2);
     }
 
@@ -289,7 +289,7 @@ struct bc_state {
         std::vector<bc_decl *> live;
         std::unordered_set<bc_decl *> seen;
         auto visit = [&](bc_decl & d) { if (seen.insert(&d).second) live.push_back(&d); };
-        for (auto & [k, d] : m_decls) if (!is_unused(k, d)) visit(d);
+        for (auto & [k, d] : m_decls) if (!has_only_table_ref(k, d)) visit(d);
         while (!live.empty()) {
             bc_decl * d = live.back(); live.pop_back();
             for (bc_fn & e : d->m_fns)
@@ -446,13 +446,12 @@ void forget_region(char const * begin, char const * end) {
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
     while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
     if (!st->m_num_counted) return;
-    // A declaration outside the region can refer to objects in it. Afterwards, `m_decls` has no counted
-    // reference to such a declaration, so that it never decrements an object in the region.
+    // A declaration outside the region can refer to objects in it. Afterwards, `m_decls` never frees such
+    // a declaration, so that it never decrements an object in the region.
     st->sweep();
     for (auto & [k, d] : st->m_decls) {
-        if (!bc_state::is_unused(k, d)) continue;
-        lean_mark_persistent(k);
-        st->m_num_counted--;
+        if (bc_state::has_only_table_ref(k, d))
+            lean_mark_persistent_shared(k); // other threads can use the objects that `k` refers to
     }
 }
 

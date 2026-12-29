@@ -1,5 +1,6 @@
-# Checks that the depth of interpreted recursion grows with the thread stack size, and that recursion
-# too deep for a small stack reports a stack overflow.
+# Checks that the depth of interpreted recursion grows with the thread stack size, that recursion too
+# deep for a small stack reports a stack overflow, and that the arms of a `match` share their stack
+# slots, so that a function with many arms can recurse deeply.
 ! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
 
 cat > "$TMP_DIR/deep.lean" <<'LEAN'
@@ -16,3 +17,17 @@ out="$(lean --run "$TMP_DIR/deep.lean" 1000000 2>&1)" || fail "Recursion failed 
 
 ! out="$(lean --tstack=65536 --run "$TMP_DIR/deep.lean" 1000000 2>&1)" || fail "Expected a stack overflow"
 [[ "$out" == *"tack overflow"* || "$out" == *"deep recursion"* ]] || fail "Unexpected output: $out"
+
+{
+  echo 'def wide (a b c d : Nat) : Nat → Nat'
+  echo '  | 0 => 0'
+  echo '  | n + 1 => match n % 64 with'
+  for i in $(seq 0 62); do
+    echo "    | $i => wide (b * c % 7) (c * d % 5) (d * a % 11) ((a + $i) * b % 13) n + (a * b + c * d + $i) % 3"
+  done
+  echo '    | _ => wide b c d a n + 1'
+  echo 'def main : IO Unit := IO.println (if wide 1 2 3 4 200000 > 0 then "ok" else "wrong")'
+} > "$TMP_DIR/wide.lean"
+
+out="$(lean --run "$TMP_DIR/wide.lean" 2>&1)" || fail "Recursion with many arms failed: $out"
+[ "$out" = ok ] || fail "Unexpected output: $out"

@@ -352,6 +352,9 @@ where
       let p := ps[i]!
       unless p.borrow || p.type.isScalar do ownArg reason arg
 
+  isScalarFVar (fvarId : FVarId) : CompilerM Bool :=
+    return (← getType fvarId).isScalar
+
   /-- For each args[i], if args[i] is owned, then mark ps[i] as owned.
      We use this action to preserve tail calls. That is, if we have
      a tail call `f xs`, if the i-th parameter is borrowed, but `args[i]` is owned
@@ -369,7 +372,7 @@ where
         If `x` is scalar and `p` is an object boxing is going to insert a fresh allocation right
         before this call that ends up "being owned".
         -/
-        if (← getType x).isScalar && p.type.isPossibleRef then ownFVar p.fvarId reason
+        if (← isScalarFVar x) && p.type.isPossibleRef then ownFVar p.fvarId reason
 
 
   /-- Mark `args[i]` as owned if it is one of the parameters that are currently in scope.
@@ -402,7 +405,7 @@ where
         if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
     | .fap ``Array.get!Internal args =>
       if let .fvar parent := args[1]! then
-        if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
+        if ← isOwned parent <||> isScalarFVar parent then ownFVar z (.forwardProjectionProp z)
       if let .fvar parent := args[2]! then
         if ← isOwned parent then ownFVar z (.forwardProjectionProp z)
     | .fap ``Array.uget args =>

@@ -61,6 +61,72 @@ def redexes (n : Nat) : MetaM Expr := do
     mkApp (.lam `y nat e .default) (mkNatLit 0)
   return .letE `x nat (mkNatLit 0) e false
 
+/-- `let x := 0; fun a => (fun y₁ => (fun y₂ => … x …) #1) #1`, where each argument is a binder. -/
+def redexesUnderBinder (n : Nat) : MetaM Expr := do
+  let e := (List.range n).foldl (init := Expr.bvar (n + 1)) fun e _ =>
+    mkApp (.lam `y nat e .default) (.bvar 1)
+  return .letE `x nat (mkNatLit 0) (.lam `a nat e .default) false
+
+/--
+`let x := 0; fun a => let f : Nat → Nat := Lₙ; f a` with `L₀ = fun y => x` and
+`Lₖ₊₁ = fun y => let f : Nat → Nat := Lₖ; f #2`, where `#2` is the enclosing binder of `y`.
+-/
+def lambdaValues (n : Nat) : MetaM Expr := do
+  let fn := mkForall `y .default nat nat
+  let e := (List.range n).foldl (init := Expr.lam `y nat (.bvar (n + 2)) .default) fun body _ =>
+    .lam `y nat (.letE `f fn body (mkApp (.bvar 0) (.bvar 2)) false) .default
+  return .letE `x nat (mkNatLit 0) (.lam `a nat (.letE `f fn e (mkApp (.bvar 0) (.bvar 1)) false)
+    .default) false
+
+/-- `let x := 0; Tₙ` with `T₀ = x` and `Tₖ₊₁ = let z := (let y := 0; Tₖ); z`. -/
+def nestedBodies (n : Nat) : MetaM Expr := do
+  let mut t := Expr.bvar n
+  for _ in [0:n] do
+    t := .letE `z nat (.letE `y nat (mkNatLit 0) t false) (.bvar 0) false
+  return .letE `x nat (mkNatLit 0) t false
+
+/-- `let x := 0; Tₙ` with `T₀ = x` and `Tₖ₊₁ = let z := (fun y => Tₖ) 0; z`. -/
+def redexBodies (n : Nat) : MetaM Expr := do
+  let mut t := Expr.bvar n
+  for _ in [0:n] do
+    t := .letE `z nat (mkApp (.lam `y nat t .default) (mkNatLit 0)) (.bvar 0) false
+  return .letE `x nat (mkNatLit 0) t false
+
+/-- `let x : Type := Nat; fun _ : Dₙ => 0` with `D₀ = x` and `Dₖ₊₁ = (_ : Nat) → Dₖ → Nat`. -/
+def nestedDomains (n : Nat) : MetaM Expr := do
+  let mut d := Expr.bvar n
+  for _ in [0:n] do
+    d := mkForall `a .default nat (mkForall `b .default d nat)
+  return .letE `x (mkSort 1) nat (.lam `c d (mkNatLit 0) .default) false
+
+/--
+`let x := 0; G fun y₁ => G fun y₂ => … G fun yₙ => x` for an axiom
+`G : (f : Nat → Nat) → (fun _ => Nat) f`.
+-/
+def dependentTower (n : Nat) : MetaM Expr := do
+  unless (← getEnv).contains `G do
+    let type := mkForall `f .default (mkForall `y .default nat nat)
+      (mkApp (.lam `z (mkForall `y .default nat nat) nat .default) (.bvar 0))
+    addDecl (.axiomDecl { name := `G, levelParams := [], type, isUnsafe := false })
+  let e := (List.range n).foldl (init := Expr.bvar n) fun e _ =>
+    mkApp (mkConst `G) (.lam `y nat e .default)
+  return .letE `x nat (mkNatLit 0) e false
+
+/-- The head `?d` of a delayed assignment `?d #[z] := ?p`, where `z : Nat := 0` is a `let`. -/
+def delayedHead : MetaM Expr := do
+  withLetDecl `z nat (mkNatLit 0) fun z => do
+    let p ← mkFreshExprSyntheticOpaqueMVar nat
+    let .letE _ _ _ b _ ← mkLambdaFVars #[z] p (usedLetOnly := false) | throwError "unexpected"
+    return b.getAppFn
+
+/-- `let x₀ := 0; let x₁ := x₀ + ?d x₀; …; let xₙ := xₙ₋₁ + ?d xₙ₋₁; xₙ`. -/
+def delayedChain (n : Nat) : MetaM Expr := do
+  let d ← delayedHead
+  let mut e := Expr.bvar 0
+  for _ in [0:n] do
+    e := .letE `x nat (mkApp2 (mkConst ``Nat.add) (.bvar 0) (mkApp d (.bvar 0))) e false
+  return .letE `x nat (mkNatLit 0) e false
+
 def heartbeatsOf (mk : Nat → MetaM Expr) (n : Nat) : MetaM Nat := do
   let e ← mk n
   let start ← IO.getNumHeartbeats
@@ -88,3 +154,10 @@ run_meta do
   checkScaling "deadAliases" deadAliases 100
   checkScaling "spine" spine 200
   checkScaling "redexes" redexes 100
+  checkScaling "redexesUnderBinder" redexesUnderBinder 100
+  checkScaling "lambdaValues" lambdaValues 100
+  checkScaling "nestedBodies" nestedBodies 100
+  checkScaling "redexBodies" redexBodies 100
+  checkScaling "nestedDomains" nestedDomains 100
+  checkScaling "dependentTower" dependentTower 100
+  checkScaling "delayedChain" delayedChain 100

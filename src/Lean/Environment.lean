@@ -14,7 +14,6 @@ public import Lean.Data.NameTrie
 public import Lean.Setup
 public import Lean.LocalContext
 public import Lean.Util.Path
-public import Lean.Util.FindExpr
 public import Lean.Util.Profile
 public import Lean.Util.InstantiateLevelParams
 public import Lean.Util.FoldConsts

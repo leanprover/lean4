@@ -126,7 +126,8 @@ where
 
 def isCtorUsing (instr : CodeDecl .impure) (x : FVarId) : Bool :=
   match instr with
-  | .let { value := .ctor _ args _, .. } => args.any (·.dependsOn { x })
+  | .let { value := .ctor _ args _, .. }
+  | .let { value := .reuse _ _ _ args _, .. } => args.any (·.dependsOn { x })
   | _ => false
 
 inductive UseClassification where

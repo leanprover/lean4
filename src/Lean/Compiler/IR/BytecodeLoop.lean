@@ -216,8 +216,8 @@ variable {σ : Type} [Machine σ] {α : Type}
   let s := s; let v := v
   if isBase s then done v else k (popCall s v)
 
-/-- `pcallm A X0 … F` -/
 @[macro_inline] def setArgOf (i : Nat) (s : σ) : σ := let s := s; setArg s i (slotOf s (1 + i))
+/-- `pcallm A X0 … F` -/
 @[macro_inline] def pcall (s : σ) (m : Arity) : σ :=
   let s := s
   let s := foldN m setArgOf s
@@ -229,11 +229,11 @@ variable {σ : Type} [Machine σ] {α : Type}
   if canApplyFast s m then k (applyFast s m)
   else k (setA (2 + m.toNat) (apply s (slotOf s 1) m (slotFrom s 2)))
 
-/-- `ctorm A B C X0 …` and `reusem A B C D X0 …`: the fields of `o` from the operands `i₀ + i` -/
 @[macro_inline] def setField (o : UInt64) (i₀ i : Nat) (s : σ) : σ :=
   let s := s
   store s .b8 o (8 + 8 * i.toUInt64) (slotOf s (i₀ + i))
 
+/-- `ctorm A B C X0 …` and `reusem A B C D X0 …`: the fields of `o` from the operands `i₀ + i` -/
 @[macro_inline] def setFields (s : σ) (m : Arity) (i₀ : Nat) (o : UInt64) : σ :=
   let o := o
   next (setSlotOf (foldN m (setField o i₀) s) 0 o) (i₀ + m.toNat)

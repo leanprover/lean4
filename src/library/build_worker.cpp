@@ -20,6 +20,9 @@ Author: Sebastian Ullrich
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <sched.h>
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 #if defined(__linux__)
 #include <linux/perf_event.h>
 #include <sys/syscall.h>
@@ -224,6 +227,17 @@ static std::string g_worker_sock;
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     g_worker_sock = sock;
+#if defined(__GLIBC__)
+    /* The C library gives each thread a heap of its own, up to eight per CPU, and each keeps some
+       memory that it cannot return. C++ code of the kernel and the runtime allocates from them.
+       A worker serves one module at a time, so it limits the number of these heaps.
+       `LEAN_BUILD_WORKER_MALLOC_ARENAS=<n>` sets the limit, 0 leaves the default. */
+    {
+        char const * env = getenv("LEAN_BUILD_WORKER_MALLOC_ARENAS");
+        int arenas = env ? atoi(env) : 4;
+        if (arenas > 0) mallopt(M_ARENA_MAX, arenas);
+    }
+#endif
     bind_worker_to_numa_node(sock);
     open_instruction_counters();
     // a client that went away must not end the worker

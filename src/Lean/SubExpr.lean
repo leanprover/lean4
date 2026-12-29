@@ -54,6 +54,12 @@ def push (p : Pos) (c : Nat) : Pos :=
   if c >= maxChildren then panic! s!"invalid coordinate {c}"
   else p.asNat * maxChildren + c
 
+/--
+Whether `p` is an *extra position*, namely one never produced by a sequence of `push`es to `root`.
+An extra position is not the position of any subexpression.
+-/
+def isExtra (p : Pos) : Bool := p.asNat.log2 % 2 == 1
+
 variable {α : Type} [Inhabited α]
 
 /-- Fold over the position starting at the root and heading to the leaf-/

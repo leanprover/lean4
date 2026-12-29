@@ -57,6 +57,29 @@ def RpcWireFormat.refFieldName : RpcWireFormat → String
   | .v0 => "p"
   | .v1 => "__rpcref"
 
+/--
+Specifies which data the client receives as `SubexprInfo` tags on `CodeWithInfos`.
+The fields present in `SubexprInfo` differ between versions.
+-/
+inductive SubexprInfoVersion where
+  /--
+  In version `0`, we have
+  ```lean
+  structure SubexprInfo where
+    info : WithRpcRef Lean.Elab.InfoWithCtx
+    subexprPos : Lean.SubExpr.Pos
+    diffStatus? : Option DiffTag
+  ```
+  -/
+  | v0
+  /--
+  Version `1` is like `0`, but `info` and `subexprPos` fields are optional.
+  Spans without `info` do not have type information tooltips.
+  Spans without `subexprPos` cannot be selected.
+  -/
+  | v1
+  deriving FromJson, ToJson
+
 end Lean.Lsp
 
 namespace Lean.Server
@@ -101,6 +124,9 @@ structure ReferencedObject where
   id  : USize
   rc  : Nat
 
+/-- State of the RPC encoder.
+Includes the server-side storage that backs RPC references,
+as well as client capabilities that determine how data is encoded. -/
 structure RpcObjectStore : Type where
   /--
   Objects that are being kept alive for the RPC client, together with their type names,
@@ -117,8 +143,11 @@ structure RpcObjectStore : Type where
   Value to use for the next fresh `RpcRef`, monotonically increasing.
   -/
   nextRef : USize := 0
+
   /-- The RPC wire format to follow. -/
   wireFormat : Lsp.RpcWireFormat := .v1
+  /-- The version of `SubexprInfo` to emit. -/
+  subexprInfoVersion : Lsp.SubexprInfoVersion := .v1
 
 def rpcStoreRef [TypeName α] (obj : WithRpcRef α) : StateM RpcObjectStore Lsp.RpcRef := do
   let st ← get

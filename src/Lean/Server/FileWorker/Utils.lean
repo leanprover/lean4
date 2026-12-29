@@ -189,12 +189,13 @@ namespace RpcSession
 def keepAliveTimeMs : Nat :=
   30000
 
-def new (wireFormat : Lsp.RpcWireFormat) : IO (UInt64 × RpcSession) := do
+def new (wireFormat : Lsp.RpcWireFormat) (subexprInfoVersion : Lsp.SubexprInfoVersion) :
+    IO (UInt64 × RpcSession) := do
   /- We generate a random ID to ensure that session IDs do not repeat across re-initializations
   and worker restarts. Otherwise, the client may attempt to use outdated references. -/
   let newId ← ByteArray.toUInt64LE! <$> IO.getRandomBytes 8
   let newSesh := {
-    objects := { wireFormat }
+    objects := { wireFormat, subexprInfoVersion }
     expireTime := (← IO.monoMsNow) + keepAliveTimeMs
   }
   return (newId, newSesh)

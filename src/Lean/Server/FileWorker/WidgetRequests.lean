@@ -61,7 +61,7 @@ def makePopup : WithRpcRef InfoWithCtx → RequestM (RequestTask InfoPopup)
           some <$> ppExprForPopup ti.expr (explicit := true)
         | Elab.Info.ofDelabTermInfo { toTermInfo := ti, explicit, ..} =>
           some <$> ppExprForPopup ti.expr (explicit := explicit)
-        | Elab.Info.ofFieldInfo fi => pure <| some <| TaggedText.text fi.fieldName.toString
+        | Elab.Info.ofFieldInfo fi => pure <| some <| ⟨TaggedText.text fi.fieldName.toString⟩
         | _ => pure none
       return {
         type := type?
@@ -70,8 +70,8 @@ def makePopup : WithRpcRef InfoWithCtx → RequestM (RequestTask InfoPopup)
       }
 where
   maybeWithoutTopLevelHighlight : Bool → CodeWithInfos → CodeWithInfos
-    | true, .tag _ tt => tt
-    | _,    tt        => tt
+    | true, ⟨.tag _ tt⟩ => ⟨tt⟩
+    | _,    tt          => tt
   ppExprForPopup (e : Expr) (explicit : Bool) : MetaM CodeWithInfos := do
     -- When hovering over a metavariable, we want to see its value, even if `pp.instantiateMVars` is false.
     if explicit then
@@ -304,15 +304,31 @@ instance : RpcEncodable HighlightedSubexprInfo where
     | j => do
       return .subexpr (← rpcDecode j)
 
-abbrev HighlightedCodeWithInfos := TaggedText HighlightedSubexprInfo
+structure HighlightedCodeWithInfos where
+  tt : TaggedText HighlightedSubexprInfo
+  deriving Inhabited
+
+instance : RpcEncodable HighlightedCodeWithInfos where
+  rpcEncode a := do
+    let tt : TaggedText HighlightedSubexprInfo :=
+      match (← get).subexprInfoVersion with
+      | .v0 => a.tt.filterMap fun
+        | .highlighted => some .highlighted
+        | .subexpr info => .subexpr <$> info.toV0?
+      | .v1 => a.tt
+    rpcEncode tt
+  rpcDecode j := do
+    let tt ← rpcDecode j
+    return ⟨tt⟩
 
 private def HighlightedCodeWithInfos.ofCodeWithInfos (c : CodeWithInfos) :
     HighlightedCodeWithInfos :=
-  c.map .subexpr
+  ⟨c.tt.map .subexpr⟩
 
 private partial def highlightCodeWithInfos (query : String) (c : CodeWithInfos) :
     HighlightedCodeWithInfos × Bool :=
-  highlightTaggedText query c .highlighted (fun _ => "") fun i _ => pure <| .subexpr i
+  let (tt, h) := highlightTaggedText query c.tt .highlighted (fun _ => "") fun i _ => pure <| .subexpr i
+  (⟨tt⟩, h)
 
 inductive HighlightedMsgEmbed where
   | expr : HighlightedCodeWithInfos → HighlightedMsgEmbed
@@ -363,9 +379,9 @@ where
     | _        => ""
   go e _ := do
     match e with
-    | .expr tt =>
-      let tt ← highlightTaggedText.go (tt := tt) .highlighted fun i _ => pure <| .subexpr i
-      return .expr tt
+    | .expr c =>
+      let tt' ← highlightTaggedText.go (tt := c.tt) .highlighted fun i _ => pure <| .subexpr i
+      return .expr ⟨tt'⟩
     | e =>
       pure <| .ofMsgEmbed e
 

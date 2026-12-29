@@ -600,7 +600,11 @@ struct interpreter {
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
         m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
-        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {}
+        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {
+        // Finalizers run in reverse order: this call registers the one of the value stack before the one of
+        // the caches, whose values can need the value stack when they are dropped.
+        bc_stack();
+    }
 
     interpreter(interpreter const &) = delete;
 
@@ -755,7 +759,6 @@ void interpreter::leave_caches(caches * c) {
     LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
     if (!g_finalizer_registered) {
         g_finalizer_registered = true;
-        bc_stack(); // finalizers run in reverse order, and dropping a cached value needs the value stack
         register_thread_finalizer([](void *) {
             // A reentrant interpreter must not leave another cache after this finalizer runs.
             g_finalizing_caches = true;

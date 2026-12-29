@@ -1,12 +1,15 @@
 module
 
+meta import Lean.Compiler.IR.CompilerM
 meta import Lean.CoreM
 
 /-!
 Bytecode functions are found by the address of their declaration, and their bytecode holds addresses
-of literals. Both can lie in an `.olean` that `withImportModules` unmaps. This test imports two
+of literals. Both can lie in an `.olean` that `withImportModules` unmaps. `test` imports two
 versions of a module one after the other. The declaration `f` has the same address in both, and the
 address of the literal that the first version returns lies inside another string in the second one.
+`testTemporary` runs a new declaration that refers to a name in an unmapped `.olean`, and `testSig` runs a
+declaration whose IR refers to names in another file, which is unmapped first.
 -/
 
 open Lean
@@ -50,3 +53,66 @@ info: 8 200
 -/
 #guard_msgs in
 #eval test
+
+/-- the declaration `f x_1 := let x_2 := k; let x_3 := g x_2; ret x_3` -/
+def callWith (f g : Name) (k : Nat) : IR.Decl :=
+  .fdecl f #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tobject
+    (.vdecl ⟨2⟩ .tobject (.lit (.num k)) <| .vdecl ⟨3⟩ .tobject (.fap g #[.var ⟨2⟩] .anonymous) <|
+      .ret (.var ⟨3⟩))
+    { maxVar := 3, maxJp := 0 }
+
+unsafe def evalCallWith (env : Environment) (g : Name) (k : Nat) : IO Nat := do
+  let env := IR.declMapExt.addEntry env (callWith `callWith g k)
+  return (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `callWith) 0
+
+/-- compiles a module `BytecodeFreeSig` whose IR refers to names in the `.ir.sig` file -/
+def compileSig (dir : System.FilePath) : IO Unit := do
+  let file := dir / "BytecodeFreeSig.lean"
+  IO.FS.writeFile file "module
+@[noinline] public def bar : Nat := 10 ^ 21
+@[noinline] public def qux (n : Nat) : Nat := n + bar
+public def foo (n : Nat) : Nat := qux n + bar
+"
+  let setup := dir / "setup.json"
+  IO.FS.writeFile setup <| toString <| toJson ({ name := `BytecodeFreeSig, isModule := true } : ModuleSetup)
+  let app ← IO.appPath
+  let path (ext : String) := (file.withExtension ext).toString
+  discard <| IO.Process.run
+    { cmd := app.toString
+      args := #["-Dcompiler.postponeCompile=true", "-R", dir.toString, "-o", path "olean", file.toString] }
+  discard <| IO.Process.run
+    { cmd := (app.withFileName "leanir" |>.addExtension System.FilePath.exeExtension).toString
+      args := #[setup.toString, path "ir", path "c"]
+      env := #[("LEAN_PATH", dir.toString)] }
+
+unsafe def withSig (act : Environment → IO Nat) : IO Nat := do
+  let env ← importModules (loadExts := false) (level := .private)
+    #[{ module := `BytecodeFreeSig, importAll := true }] {}
+  let n ← act env
+  env.freeRegions
+  return n
+
+unsafe def testTemporary : CoreM Unit := do
+  let n ← withSig fun env => do
+    let some info := env.find? `foo | throw <| .userError "no `foo`"
+    evalCallWith env info.name 4
+  -- so many declarations that the interpreter frees the unused ones
+  for k in *...5000 do
+    discard <| evalCallWith (← getEnv) ``Nat.nextPowerOfTwo k
+  IO.println s!"{n}"
+
+unsafe def testSig : IO Unit := do
+  let n ← withSig fun env => return (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `foo) 0
+  IO.println s!"{n}"
+
+/--
+info: 2000000000000000000004
+2000000000000000000000
+-/
+#guard_msgs in
+#eval show CoreM Unit from
+  IO.FS.withTempDir fun dir => do
+    searchPathRef.modify (dir :: ·)
+    compileSig dir
+    testTemporary
+    testSig

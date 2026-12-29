@@ -204,8 +204,7 @@ static void * bc_cstub(unsigned arity) {
 
 /* a call or a load of a constant that C++ evaluates */
 struct bc_site {
-    name m_fn;
-    object_ref m_mod;
+    b_obj_arg m_fn, m_mod; // names in the IR of the declaration
     std::vector<uint32_t> m_args; // slot byte offsets
     type m_type = type::Object;
     uint32_t m_const_idx = UINT32_MAX; // index of a constant site in the constant tables
@@ -217,6 +216,7 @@ struct bc_decl {
     object_ref m_symbol; // `Lean.IR.BytecodeLower.Symbol`, or `box(0)`
     void * m_boxed_addr = nullptr; // the address in `m_symbol`
     bc_rt * m_rt = nullptr; // the bytecode function, if a call or closure needed one
+    bool m_temporary = false; // whether an environment without permanent imports added it
     std::vector<uint32_t> m_bc;
     std::vector<u64> m_consts; // constant pool
     std::forward_list<bc_site> m_sites; // the sites in `m_consts`
@@ -230,6 +230,7 @@ struct bc_decl {
 struct bc_state {
     std::recursive_mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
+    size_t m_num_temporary = 0; // the number of temporary declarations
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
     size_t m_num_fns = 0; // the used part of `bc_rt_table`
     std::vector<bc_rt *> m_free_fns; // the unused records in this part
@@ -256,6 +257,7 @@ struct bc_state {
 
     std::map<lean_object *, bc_decl>::iterator erase(std::map<lean_object *, bc_decl>::iterator it) {
         free_sites(it->second);
+        m_num_temporary -= it->second.m_temporary;
         if (bc_rt * f = it->second.m_rt) {
             f->decl = nullptr;
             m_free_fns.push_back(f);
@@ -286,7 +288,10 @@ struct bc_state {
         if (it != m_decls.end()) return it->second;
         if (m_decls.size() >= m_sweep_size) sweep();
         lean_mark_mt(d.raw()); // `sweep` can run on another thread
-        return m_decls.emplace(d.raw(), d).first->second;
+        bc_decl & e = m_decls.emplace(d.raw(), d).first->second;
+        e.m_temporary = !lean_is_persistent(d.raw()) && !g_interpreter->m_caches->m_can_retain;
+        m_num_temporary += e.m_temporary;
+        return e;
     }
 
     bc_rt * get_fn(decl const & d) {
@@ -328,8 +333,8 @@ struct bc_state {
 
     bc_site & add_site(b_obj_arg fn, b_obj_arg mod) {
         bc_site & s = m_cur->m_sites.emplace_front();
-        s.m_fn = TO_REF(name, fn);
-        s.m_mod = object_ref(mod, true);
+        s.m_fn = fn;
+        s.m_mod = mod;
         return s;
     }
 };
@@ -416,6 +421,7 @@ void forget_region(char const * begin, char const * end) {
     bc_state * st = __atomic_load_n(&g_bc, __ATOMIC_ACQUIRE);
     if (!st) return;
     std::lock_guard<std::recursive_mutex> lock(st->m_mutex);
+    if (st->m_num_temporary) st->sweep(); // a temporary declaration can refer to names in the region
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
     while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
 }
@@ -482,12 +488,12 @@ extern "C" u64 bc_site_call(bc_site * s, u64 * fp) {
     size_t n = s->m_args.size();
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
     for (size_t i = 0; i < n; i++) vals[i] = value(fp[s->m_args[i] / 8]);
-    return g_interpreter->call_values(s->m_fn, s->m_mod.raw(), vals, n).m_num;
+    return g_interpreter->call_values(TO_REF(name, s->m_fn), s->m_mod, vals, n).m_num;
 }
 
 /* the op `ldconst` for a constant that is not in the constant table of the thread */
 extern "C" u64 bc_load_const(bc_site * s) {
-    value v = g_interpreter->load(s->m_fn, s->m_mod.raw(), s->m_type);
+    value v = g_interpreter->load(TO_REF(name, s->m_fn), s->m_mod, s->m_type);
     u64 * hdr = bc_stack();
     size_t i = s->m_const_idx;
     if (i >= hdr[3]) {

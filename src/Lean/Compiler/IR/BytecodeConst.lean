@@ -41,8 +41,8 @@ set_option compiler.exportBorrowAnnotation true in
 partial def canEval (b : @& FnBody) : Bool :=
   match b with
   | .vdecl _ _ (.lit _) b | .vdecl _ _ (.ctor ..) b | .vdecl _ _ (.fap ..) b
-  | .vdecl _ _ (.pap ..) b | .vdecl _ _ (.box ..) b
-  | .inc _ _ _ _ b | .uset _ _ _ b | .sset _ _ _ _ _ b => canEval b
+  | .vdecl _ _ (.pap ..) b | .inc _ _ _ _ b | .uset _ _ _ b | .sset _ _ _ _ _ b => canEval b
+  | .vdecl _ _ (.box ty _) b => ty.isScalar && canEval b
   | .ret _ => true
   | _ => false
 

@@ -4,7 +4,7 @@
 cat > "$TMP_DIR"/Loaded.lean <<'LEAN'
 @[extern "bytecode_test_loaded"] opaque loaded (n : @& Nat) : Nat
 LEAN
-cat > "$TMP_DIR"/Unboxed.lean <<'LEAN'
+cat > "$TMP_DIR"/RefCount.lean <<'LEAN'
 @[extern "bytecode_test_ref_count"] opaque refCount (xs : @& Array Nat) : Nat
 LEAN
 cat > "$TMP_DIR"/impl.c <<'C'
@@ -20,9 +20,9 @@ def main (args : List String) : IO Unit := do
   Lean.loadDynlib "./Loaded.so"
   IO.println s!"{loaded args.length}"
 LEAN
-cat > "$TMP_DIR"/unboxed.lean <<'LEAN'
+cat > "$TMP_DIR"/borrowed_arg.lean <<'LEAN'
 import Lean.LoadDynlib
-import Unboxed
+import RefCount
 
 def main (args : List String) : IO Unit := do
   Lean.loadDynlib "./Loaded.so"
@@ -47,8 +47,8 @@ lean -R . -o Loaded.olean -c Loaded.c Loaded.lean || fail "Failed to compile the
 leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o Loaded.so Loaded.c impl.c || fail "Failed to compile the C code of the library"
 out="$(LEAN_PATH=. lean --run same_function.lean a b)" || fail "The interpreted program failed"
 [ "$out" = "102" ] || fail "Unexpected output: $out"
-lean -R . -o Unboxed.olean Unboxed.lean || fail "Failed to compile Unboxed.lean"
-out="$(LEAN_PATH=. lean --run unboxed.lean a b)" || fail "The interpreted program failed"
+lean -R . -o RefCount.olean RefCount.lean || fail "Failed to compile RefCount.lean"
+out="$(LEAN_PATH=. lean --run borrowed_arg.lean a b)" || fail "The interpreted program failed"
 [ "$out" = "1 1 2" ] || fail "Unexpected output: $out"
 out="$(LEAN_PATH=. lean other_branch.lean)" || fail "The evaluation failed"
 [ "$out" = $'1\n101' ] || fail "Unexpected output: $out"

@@ -12,7 +12,7 @@ jobs:
       contains(github.event.label.name, 'lake-ci') ||
       contains(github.event.label.name, 'fsanitize-ci') ||
       contains(github.event.label.name, 'macos-arm-ci') ||
-      contains(github.event.label.name, 'bolt-ci')
+      contains(github.event.label.name, 'downstream')
     steps:
     - run: |
         # Finding latest CI workflow run on current pull request

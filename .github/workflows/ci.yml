@@ -225,7 +225,8 @@ jobs:
             if echo "$labels" | grep -q "macos-arm-ci"; then
               macos_arm=true
             fi
-            if echo "$labels" | grep -q "bolt-ci"; then
+            # A PR that gets a downstream adaptation PR is benchmarked there against a nightly
+            if echo "$labels" | grep -q -E '"name":"downstream(-force)?"'; then
               bolt=true
             fi
           fi
@@ -272,8 +273,9 @@ jobs:
             // actually ship is built that way; everything below it builds unstamped so that it can
             // reuse cached artifacts.
             const stamped = level >= 2;
-            // Nightlies and releases are optimized with BOLT and ThinLTO. The `bolt-ci` label builds a
-            // PR toolchain the same way so that its benchmarks compare like for like with a nightly.
+            // Nightlies and releases are optimized with BOLT and ThinLTO. The toolchain of a PR with a
+            // `downstream` or `downstream-force` label is built the same way so that the benchmarks of
+            // its adaptation PR compare like for like with a nightly.
             const optimized = stamped || ${{ steps.set-level.outputs.bolt }};
             console.log(`level: ${level}, fast: ${fast}`);
             // use large runners where available (original repo)

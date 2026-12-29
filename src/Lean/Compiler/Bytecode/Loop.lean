@@ -26,7 +26,7 @@ next instruction: `step s` is `k (next (setSlot s 16 (load s .b8 (slot s 8) 24))
 
 namespace Lean.Compiler.Bytecode.Loop
 
-open IR (Frame Word Width)
+open IR (Stack Heap Obj Res Width)
 
 set_option autoImplicit false
 
@@ -167,7 +167,7 @@ class Machine (σ : Type) where
   link : σ → σ
   /-- throws an exception if the process exceeds its memory limit -/
   checkMemory : σ → σ
-  unreachable : σ → UInt64
+  unreachable : σ → σ × UInt64
   /-- the `lean.h` function `p` on the arguments `args i` for `i < p.arity` -/
   prim : σ → (p : Prim) → (args : Nat → UInt64) → σ × UInt64
 
@@ -208,9 +208,9 @@ variable {σ : Type} [Machine σ] {α : Type}
 @[macro_inline] def branch (s : σ) (c : Bool) (k : σ → α) : α :=
   let s := s; if c then k (jump s 2) else k (next s 3)
 
-@[macro_inline] def ret (s : σ) (v : UInt64) (k : σ → α) (done : UInt64 → α) : α :=
+@[macro_inline] def ret (s : σ) (v : UInt64) (k : σ → α) (done : σ × UInt64 → α) : α :=
   let s := s; let v := v
-  if isBase s then done v else k (popCall s v)
+  if isBase s then done (s, v) else k (popCall s v)
 
 @[macro_inline] def setArgOf (i : Nat) (s : σ) : σ := let s := s; setArg s i (slotOf s (1 + i))
 /-- `pcallm A X0 … F` -/
@@ -269,8 +269,9 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
 @[macro_inline] def primOp (s : σ) (p : Prim) : σ :=
   let s := s; setA (1 + p.arity) (prim s p (slotFrom s 1))
 
-/-- one instruction: `k` of the next state, or `done` of the value that the bytecode returns to C -/
-@[macro_inline] def step (s : σ) (k : σ → α) (done : UInt64 → α) : α :=
+/-- one instruction: `k` of the next state, or `done` of the last state and the value that the
+bytecode returns to C -/
+@[macro_inline] def step (s : σ) (k : σ → α) (done : σ × UInt64 → α) : α :=
   let s := s
   match op s with
   | .mov => k <| put s 2 (slotOf s 1)
@@ -292,7 +293,7 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   | .reset =>
     let o := slotOf s 1
     if isExclusive s o then k <| put (releaseFields s o (opnd s 2)) 3 o
-    else k <| put (decRef s o) 3 (Frame.boxScalar 0).bits
+    else k <| put (decRef s o) 3 Obj.erased.bits
   | .inc => k <| next (inc s (slotOf s 0) 1) 1
   | .inc_n => k <| next (inc s (slotOf s 0) (opnd s 1)) 2
   | .inc_ref => k <| next (incRef s (slotOf s 0) 1) 1
@@ -301,7 +302,7 @@ byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
   | .dec_ref => k <| next (decRef s (slotOf s 0)) 1
   | .del => k <| next (del s (slotOf s 0)) 1
   | .is_shared => k <| put s 2 (Bool.toUInt64 !(isExclusive s (slotOf s 1)))
-  | .box => k <| put s 2 (Frame.boxScalar (slotOf s 1)).bits
+  | .box => k <| put s 2 (IR.Scalar.box ⟨slotOf s 1⟩).bits
   | .unbox => k <| put s 2 (slotOf s 1 >>> 1).toUInt32.toUInt64
   | .unbox8 => k <| put s 2 (slotOf s 1 >>> 1).toUInt8.toUInt64
   | .unbox16 => k <| put s 2 (slotOf s 1 >>> 1).toUInt16.toUInt64
@@ -436,71 +437,78 @@ of a call after it fit between the start of the headroom and the inaccessible la
 value stack -/
 @[export lean_bc_layout_matches]
 def layoutMatches (headroom guard rt consts link decl fixed : UInt64) : Bool :=
-  headroom == Frame.stackHeadroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
+  headroom == Stack.headroom && rt == 1 <<< rtLogSize && consts == rtConstsOff &&
     link == rtLinkOff && decl == rtDeclOff && fixed == closureFixed &&
-    2 * Frame.maxSize ≤ headroom - guard
+    2 * Stack.maxFrame ≤ headroom - guard
 
-/-! The machine of raw memory. A state holds the frame, the current instruction and constant pool,
-and the frame that the current entry from C started with; the memory is implicit. The frame pointer
-`fp` orders the effects: an effect takes `fp` and returns `fp` or a result, see `Regs.withResult`, and
-each load from a slot or an object takes `fp`. -/
+/-! The machine of raw memory. A state holds the stack, the heap, the current instruction and constant
+pool, and the frame that the current entry from C started with. -/
 
 namespace Raw
 
-/-- `c_fn f a b := "code"` declares `f (a b : UInt64) : UInt64` as the inline C expression `code` -/
-local macro doc:(docComment)? "c_fn " f:ident as:ident* " := " code:str : command =>
-  `($[$doc]? @[extern $(mkIdent `c):ident inline $code] opaque $f ($as* : UInt64) : UInt64)
+/-- `c_fn f a b : T := "code"` declares `f (a b : UInt64) : T` as the inline C expression `code`. A
+parameter `s` has the type `Stack`, a parameter `h` the type `Heap`, and the default of `T` is
+`UInt64`. -/
+local syntax (docComment)? "c_fn " ident ident* (" : " ident)? " := " str : command
+local macro_rules
+  | `($[$doc]? c_fn $f $as* $[: $t]? := $code) => do
+    let params ← as.mapM fun a => match a.getId with
+      | `s => `(bracketedBinder| ($a : Stack))
+      | `h => `(bracketedBinder| ($a : Heap))
+      | _ => `(bracketedBinder| ($a : UInt64))
+    let t := t.getD (mkIdent ``UInt64)
+    `($[$doc]? @[extern $(mkIdent `c):ident inline $code] opaque $f $params* : $t)
 
 @[extern c inline "*(uint16_t *)(#1)"] opaque readOp (ip : UInt64) : Op
 c_fn code32 a := "(uint64_t)*(uint32_t *)(#1)"
 c_fn jumpAt a := "(uint64_t)((char *)(#1) + 4 * (ptrdiff_t)*(int32_t *)(#1))"
-@[inline] def ld64 (fp a : UInt64) : UInt64 := (Frame.ld64 ⟨fp⟩ a).bits
-@[inline] def st64 (fp a v : UInt64) : UInt64 := (Frame.st64 ⟨fp⟩ a ⟨v⟩).fp
-/-- `x`, after the effects that returned `fp` -/
-c_fn after fp x := "((void)#1, #2)"
-c_fn moves fp ip m :=
+/-- `h`, after the operation that returned `r` -/
+c_fn after h r : Heap := "((void)#2, lean_box(0))"
+/-- `s` with its frame at `fp` -/
+c_fn moveTo s fp : Stack := "((void)#1, #2)"
+c_fn moves s ip m : Stack :=
   "({ uint64_t * f_ = (uint64_t *)#1; const uint32_t * o_ = (const uint32_t *)(#2 + 4); \
     uint64_t v_[8]; \
     for (unsigned i_ = 0; i_ < #3; i_++) v_[i_] = *(uint64_t *)((char *)f_ + o_[#3 + i_]); \
     for (unsigned i_ = 0; i_ < #3; i_++) *(uint64_t *)((char *)f_ + o_[i_]) = v_[i_]; #1; })"
-@[inline] def dec (fp o : UInt64) : UInt64 := (Frame.dec ⟨fp⟩ ⟨o⟩).fp
-@[inline] def decRef (fp o : UInt64) : UInt64 := (Frame.decRef ⟨fp⟩ ⟨o⟩).fp
 /-- whether `decRef` can free `o`; also true if `o` is shared between threads or persistent -/
-@[extern c inline "lean_internal_get_rc((lean_object *)#2) <= 1"] opaque mayFree (fp o : UInt64) : Bool
-/-- stores `i`, `decl` and the words 4 and 5 of the value stack header `h` as the fixed arguments of `o` -/
-c_fn setCtx fp o i decl h :=
+@[extern c inline "lean_internal_get_rc((lean_object *)#2) <= 1"]
+opaque mayFree (h : Heap) (o : UInt64) : Bool
+/-- stores `i`, `decl` and the words 4 and 5 of the stack header `hdr` as the fixed arguments of `o` -/
+c_fn setCtx h o i decl hdr : Heap :=
   "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#2); \
     uint64_t * h_ = (uint64_t *)#5; \
     lean_inc((lean_object *)#4); lean_inc((lean_object *)h_[4]); lean_inc((lean_object *)h_[5]); \
     x_[0] = (lean_object *)#3; x_[1] = (lean_object *)#4; \
-    x_[2] = (lean_object *)h_[4]; x_[3] = (lean_object *)h_[5]; #1; })"
-c_fn applyN fp f m off := "(uint64_t)lean_apply_n((lean_object *)#2, #3, (lean_object **)(#1 + #4))"
-c_fn apply1 fp f a0 := "(uint64_t)lean_apply_1((lean_object *)#2, (lean_object *)#3)"
-c_fn apply2 fp f a0 a1 :=
+    x_[2] = (lean_object *)h_[4]; x_[3] = (lean_object *)h_[5]; lean_box(0); })"
+c_fn applyN s h f m off :=
+  "(uint64_t)lean_apply_n((lean_object *)#3, #4, (lean_object **)(#1 + #5))"
+c_fn apply1 h f a0 := "(uint64_t)lean_apply_1((lean_object *)#2, (lean_object *)#3)"
+c_fn apply2 h f a0 a1 :=
   "(uint64_t)lean_apply_2((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
-c_fn apply3 fp f a0 a1 a2 :=
+c_fn apply3 h f a0 a1 a2 :=
   "(uint64_t)lean_apply_3((lean_object *)#2, (lean_object *)#3, (lean_object *)#4, \
     (lean_object *)#5)"
-c_fn apply4 fp f a0 a1 a2 a3 :=
+c_fn apply4 h f a0 a1 a2 a3 :=
   "(uint64_t)lean_apply_4((lean_object *)#2, (lean_object *)#3, (lean_object *)#4, \
     (lean_object *)#5, (lean_object *)#6)"
-c_fn closureArity fp f := "(uint64_t)lean_closure_arity((lean_object *)#2)"
-c_fn closureNumFixed fp f := "(uint64_t)lean_closure_num_fixed((lean_object *)#2)"
-c_fn closureFun fp f := "(uint64_t)lean_closure_fun((lean_object *)#2)"
-c_fn closureArgs fp f := "(uint64_t)lean_closure_arg_cptr((lean_object *)#2)"
+c_fn closureArity h f := "(uint64_t)lean_closure_arity((lean_object *)#2)"
+c_fn closureNumFixed h f := "(uint64_t)lean_closure_num_fixed((lean_object *)#2)"
+c_fn closureFun h f := "(uint64_t)lean_closure_fun((lean_object *)#2)"
+c_fn closureArgs h f := "(uint64_t)lean_closure_arg_cptr((lean_object *)#2)"
 /-- the entry `arity ≤ 16` of `bc_cstub_table` -/
 c_fn cstub arity := "({ extern void * const bc_cstub_table[]; (uint64_t)bc_cstub_table[#1]; })"
-c_fn freeObject fp o := "(lean_free_object((lean_object *)#2), #1)"
+c_fn freeObject h o : Heap := "(lean_free_object((lean_object *)#2), lean_box(0))"
 /-- copies the `n` words at `src` to `dst` -/
-c_fn copyWords fp dst src n := "(__builtin_memcpy((void *)#2, (void *)#3, 8 * #4), #1)"
+c_fn copyWords s dst src n : Stack := "(__builtin_memcpy((void *)#2, (void *)#3, 8 * #4), #1)"
 /-- increments the reference counts of the `n` objects at `a` -/
-c_fn incWords fp a n :=
-  "({ for (size_t i_ = 0; i_ < #3; i_++) lean_inc(((lean_object **)#2)[i_]); #1; })"
-c_fn siteCall fp c :=
-  "({ extern uint64_t bc_site_call(void *, uint64_t *); bc_site_call((void *)#2, (uint64_t *)#1); })"
-c_fn loadConst fp c := "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#2); })"
+c_fn incWords h a n : Heap :=
+  "({ for (size_t i_ = 0; i_ < #3; i_++) lean_inc(((lean_object **)#2)[i_]); lean_box(0); })"
+c_fn siteCall s h c :=
+  "({ extern uint64_t bc_site_call(void *, uint64_t *); bc_site_call((void *)#3, (uint64_t *)#1); })"
+c_fn loadConst h c := "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#2); })"
 /--
-`c_ncall m` declares `ncallm fp w f a0 a1 …`, the call of the native function `f` with `m` objects. The
+`c_ncall m` declares `ncallm h w f a0 a1 …`, the call of the native function `f` with `m` objects. The
 result is an integer of `w` bytes or, for `w = 8`, an object. An argument can also be an integer that
 is zero-extended to 64 bits, see `Lower.maxUnboxedArgs`. As an example, the code of `ncall2`
 for `w = 1` is
@@ -515,10 +523,10 @@ local macro "c_ncall " m:num : command => do
   let code := "(#2 == 1 ? " ++ call "uint8_t" ++ " : #2 == 2 ? " ++ call "uint16_t" ++
     " : #2 == 4 ? " ++ call "uint32_t" ++ " : " ++ call "uint64_t" ++ ")"
   let as := (Array.range m).map fun i => mkIdent (.mkSimple s!"a{i}")
-  let as := #[mkIdent `fp, mkIdent `w, mkIdent `f] ++ as
+  let as := #[mkIdent `w, mkIdent `f] ++ as
   let code := Syntax.mkStrLit code
   let f := mkIdent (.mkSimple s!"ncall{m}")
-  `(@[extern $(mkIdent `c):ident inline $code] opaque $f ($as* : UInt64) : UInt64)
+  `(@[extern $(mkIdent `c):ident inline $code] opaque $f (h : Heap) ($as* : UInt64) : UInt64)
 c_ncall 0
 c_ncall 1
 c_ncall 2
@@ -532,26 +540,29 @@ c_ncall 9
 c_ncall 10
 c_ncall 11
 c_ncall 12
-c_fn link fp rt :=
+c_fn link s rt : Stack :=
   "({ extern void bc_link(void *, uint64_t *); bc_link((void *)#2, (uint64_t *)#1); #1; })"
-c_fn checkMemory fp := "({ extern void bc_check_memory(void); bc_check_memory(); #1; })"
-/-- the size of a value stack minus 1; the stack is aligned to its size -/
-c_fn stackMask fp := "({ extern uint64_t bc_stack_mask; bc_stack_mask; })"
-/-- the header of the value stack of `fp` -/
-@[inline] def header (fp : UInt64) : UInt64 := fp &&& ~~~stackMask fp
-/-- the word `i` of the header of the value stack, see `ir_bytecode.h` -/
-@[inline] def headerWord (fp i : UInt64) : UInt64 := ld64 fp (header fp + 8 * i)
+c_fn checkMemory h : Heap :=
+  "({ extern void bc_check_memory(void); bc_check_memory(); lean_box(0); })"
+/-- the size of a stack minus 1; the stack is aligned to its size -/
+c_fn stackMask s := "({ extern uint64_t bc_stack_mask; bc_stack_mask; })"
+/-- the address of the header of the stack -/
+@[inline] def header (s : Stack) : UInt64 := s.fp &&& ~~~stackMask s
+/-- the word `i` of the header of the stack, see `ir_bytecode.h` -/
+@[inline] def headerWord (s : Stack) (i : UInt64) : UInt64 := s.ld64 (header s + 8 * i)
 /-- throws a stack space exception if the offset `cfp &&& mask` is greater than `mask - headroom` -/
-c_fn checkStackAt fp cfp mask headroom :=
+c_fn checkStackAt s cfp mask headroom : Stack :=
   "({ if (__builtin_expect((#2 & #3) > #3 - #4, 0)) { \
     extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"
-/-- throws a stack space exception if a frame at `cfp` overflows the value stack -/
-@[inline] def checkStack (fp cfp : UInt64) : UInt64 := checkStackAt fp cfp (stackMask fp) Frame.stackHeadroom
+/-- throws a stack space exception if a frame at `cfp` overflows the stack -/
+@[inline] def checkStack (s : Stack) (cfp : UInt64) : Stack :=
+  checkStackAt s cfp (stackMask s) Stack.headroom
 /-- throws a stack space exception if the native stack pointer is below `limit` -/
-c_fn checkNativeStack fp limit :=
+c_fn checkNativeStack h limit : Heap :=
   "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #2, 0)) { \
-    extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"
-c_fn unreachable fp :=
+    extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } \
+    lean_box(0); })"
+c_fn unreachable h :=
   "({ extern void bc_unreachable(void) __attribute__((noreturn)); bc_unreachable(); (uint64_t)0; })"
 /-- the address `bc_rt_table + off` -/
 c_fn rtTableAt off := "({ extern char * bc_rt_table; (uint64_t)(bc_rt_table + #1); })"
@@ -560,233 +571,241 @@ c_fn ldAcquire a := "__atomic_load_n((uint64_t *)(#1), __ATOMIC_ACQUIRE)"
 @[inline] def rtCode (rt : UInt64) : UInt64 := ldAcquire rt
 @[inline] def rtConsts (rt : UInt64) : UInt64 := ldAcquire (rt + rtConstsOff)
 
-c_fn natAdd fp a0 a1 := "(uint64_t)lean_nat_add((lean_object *)#2, (lean_object *)#3)"
-c_fn natSub fp a0 a1 := "(uint64_t)lean_nat_sub((lean_object *)#2, (lean_object *)#3)"
-c_fn natDecEq fp a0 a1 := "(uint64_t)lean_nat_dec_eq((lean_object *)#2, (lean_object *)#3)"
-c_fn natDecLt fp a0 a1 := "(uint64_t)lean_nat_dec_lt((lean_object *)#2, (lean_object *)#3)"
-c_fn natDecLe fp a0 a1 := "(uint64_t)lean_nat_dec_le((lean_object *)#2, (lean_object *)#3)"
-c_fn uint32ToNat fp a0 := "(uint64_t)lean_uint32_to_nat((uint32_t)#2)"
-c_fn unboxUInt64 fp a0 := "(uint64_t)lean_unbox_uint64((lean_object *)#2)"
-c_fn boxUInt64 fp a0 := "(uint64_t)lean_box_uint64(#2)"
-c_fn arrayGetSize fp a0 := "(uint64_t)lean_array_get_size((lean_object *)#2)"
+c_fn natAdd h a0 a1 := "(uint64_t)lean_nat_add((lean_object *)#2, (lean_object *)#3)"
+c_fn natSub h a0 a1 := "(uint64_t)lean_nat_sub((lean_object *)#2, (lean_object *)#3)"
+c_fn natDecEq h a0 a1 := "(uint64_t)lean_nat_dec_eq((lean_object *)#2, (lean_object *)#3)"
+c_fn natDecLt h a0 a1 := "(uint64_t)lean_nat_dec_lt((lean_object *)#2, (lean_object *)#3)"
+c_fn natDecLe h a0 a1 := "(uint64_t)lean_nat_dec_le((lean_object *)#2, (lean_object *)#3)"
+c_fn uint32ToNat h a0 := "(uint64_t)lean_uint32_to_nat((uint32_t)#2)"
+c_fn unboxUInt64 h a0 := "(uint64_t)lean_unbox_uint64((lean_object *)#2)"
+c_fn boxUInt64 h a0 := "(uint64_t)lean_box_uint64(#2)"
+c_fn arrayGetSize h a0 := "(uint64_t)lean_array_get_size((lean_object *)#2)"
 /-- whether the natural number `i` is an index of the array `a` -/
 @[extern c inline "lean_is_scalar((lean_object *)#3) && \
   lean_unbox((lean_object *)#3) < lean_array_size((lean_object *)#2)"]
-opaque inBounds (fp a i : UInt64) : Bool
-c_fn arrayGetBorrowed fp a0 a1 a2 :=
+opaque inBounds (h : Heap) (a i : UInt64) : Bool
+c_fn arrayGetBorrowed h a0 a1 a2 :=
   "(uint64_t)lean_array_get_borrowed((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
-c_fn arrayFGetBorrowed fp a0 a1 :=
+c_fn arrayFGetBorrowed h a0 a1 :=
   "(uint64_t)lean_array_fget_borrowed((lean_object *)#2, (lean_object *)#3)"
-c_fn stringLength fp a0 := "(uint64_t)lean_string_length((lean_object *)#2)"
-c_fn natMul fp a0 a1 := "(uint64_t)lean_nat_mul((lean_object *)#2, (lean_object *)#3)"
-c_fn natMod fp a0 a1 := "(uint64_t)lean_nat_mod((lean_object *)#2, (lean_object *)#3)"
-c_fn intDecEq fp a0 a1 := "(uint64_t)lean_int_dec_eq((lean_object *)#2, (lean_object *)#3)"
-c_fn usizeOfNat fp a0 := "(uint64_t)lean_usize_of_nat((lean_object *)#2)"
-c_fn arrayUGetBorrowed fp a0 a1 :=
+c_fn stringLength h a0 := "(uint64_t)lean_string_length((lean_object *)#2)"
+c_fn natMul h a0 a1 := "(uint64_t)lean_nat_mul((lean_object *)#2, (lean_object *)#3)"
+c_fn natMod h a0 a1 := "(uint64_t)lean_nat_mod((lean_object *)#2, (lean_object *)#3)"
+c_fn intDecEq h a0 a1 := "(uint64_t)lean_int_dec_eq((lean_object *)#2, (lean_object *)#3)"
+c_fn usizeOfNat h a0 := "(uint64_t)lean_usize_of_nat((lean_object *)#2)"
+c_fn arrayUGetBorrowed h a0 a1 :=
   "(uint64_t)lean_array_uget_borrowed((lean_object *)#2, (size_t)#3)"
-c_fn arrayUSet fp a0 a1 a2 :=
+c_fn arrayUSet h a0 a1 a2 :=
   "(uint64_t)lean_array_uset((lean_object *)#2, (size_t)#3, (lean_object *)#4)"
-c_fn arraySet fp a0 a1 a2 :=
+c_fn arraySet h a0 a1 a2 :=
   "(uint64_t)lean_array_set((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
-c_fn arraySwap fp a0 a1 a2 :=
+c_fn arraySwap h a0 a1 a2 :=
   "(uint64_t)lean_array_swap((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
-c_fn arrayFGet fp a0 a1 := "(uint64_t)lean_array_fget((lean_object *)#2, (lean_object *)#3)"
-c_fn arrayUGet fp a0 a1 := "(uint64_t)lean_array_uget((lean_object *)#2, (size_t)#3)"
-c_fn arrayFSet fp a0 a1 a2 :=
+c_fn arrayFGet h a0 a1 := "(uint64_t)lean_array_fget((lean_object *)#2, (lean_object *)#3)"
+c_fn arrayUGet h a0 a1 := "(uint64_t)lean_array_uget((lean_object *)#2, (size_t)#3)"
+c_fn arrayFSet h a0 a1 a2 :=
   "(uint64_t)lean_array_fset((lean_object *)#2, (lean_object *)#3, (lean_object *)#4)"
-c_fn arrayEnsureExclusive fp a0 := "(uint64_t)lean_ensure_exclusive_array((lean_object *)#2)"
-c_fn arrayFSetExclusiveNoDec fp a0 a1 a2 :=
+c_fn arrayEnsureExclusive h a0 := "(uint64_t)lean_ensure_exclusive_array((lean_object *)#2)"
+c_fn arrayFSetExclusiveNoDec h a0 a1 a2 :=
   "(uint64_t)lean_array_fset_exclusive_no_dec((lean_object *)#2, (lean_object *)#3, \
     (lean_object *)#4)"
-c_fn arrayUSetExclusiveNoDec fp a0 a1 a2 :=
+c_fn arrayUSetExclusiveNoDec h a0 a1 a2 :=
   "(uint64_t)lean_array_uset_exclusive_no_dec((lean_object *)#2, (size_t)#3, (lean_object *)#4)"
-c_fn usizeToNat fp a0 := "(uint64_t)lean_usize_to_nat((size_t)#2)"
-c_fn intAdd fp a0 a1 := "(uint64_t)lean_int_add((lean_object *)#2, (lean_object *)#3)"
-c_fn intSub fp a0 a1 := "(uint64_t)lean_int_sub((lean_object *)#2, (lean_object *)#3)"
-c_fn intMul fp a0 a1 := "(uint64_t)lean_int_mul((lean_object *)#2, (lean_object *)#3)"
-c_fn intDecLt fp a0 a1 := "(uint64_t)lean_int_dec_lt((lean_object *)#2, (lean_object *)#3)"
-c_fn byteArrayFGet fp a0 a1 :=
+c_fn usizeToNat h a0 := "(uint64_t)lean_usize_to_nat((size_t)#2)"
+c_fn intAdd h a0 a1 := "(uint64_t)lean_int_add((lean_object *)#2, (lean_object *)#3)"
+c_fn intSub h a0 a1 := "(uint64_t)lean_int_sub((lean_object *)#2, (lean_object *)#3)"
+c_fn intMul h a0 a1 := "(uint64_t)lean_int_mul((lean_object *)#2, (lean_object *)#3)"
+c_fn intDecLt h a0 a1 := "(uint64_t)lean_int_dec_lt((lean_object *)#2, (lean_object *)#3)"
+c_fn byteArrayFGet h a0 a1 :=
   "(uint64_t)lean_byte_array_fget((lean_object *)#2, (lean_object *)#3)"
-c_fn byteArrayUGet fp a0 a1 := "(uint64_t)lean_byte_array_uget((lean_object *)#2, (size_t)#3)"
-c_fn stringGetFast fp a0 a1 :=
+c_fn byteArrayUGet h a0 a1 := "(uint64_t)lean_byte_array_uget((lean_object *)#2, (size_t)#3)"
+c_fn stringGetFast h a0 a1 :=
   "(uint64_t)lean_string_utf8_get_fast((lean_object *)#2, (lean_object *)#3)"
-c_fn stringNextFast fp a0 a1 :=
+c_fn stringNextFast h a0 a1 :=
   "(uint64_t)lean_string_utf8_next_fast((lean_object *)#2, (lean_object *)#3)"
 
 /-- `base` is the frame of the current entry from C, where the return records end. -/
-structure Regs extends Frame where
+structure Regs where
+  stack : Stack
+  heap : Heap
   ip : UInt64
   kp : UInt64
   base : UInt64
 
 @[inline] def Regs.opnd (s : Regs) (i : Nat) : UInt64 := code32 (s.ip + 4 * (1 + i.toUInt64))
-@[inline] def Regs.withFp (s : Regs) (fp : UInt64) : Regs := { s with fp }
-@[inline] def Regs.withFrame (s : Regs) (f : Frame) : Regs := { s with toFrame := f }
-@[inline] def Regs.withFrameResult (s : Regs) (r : Frame × Word) : Regs × UInt64 :=
-  (s.withFrame r.1, r.2.bits)
-/-- `r` and the state after the effect that returned it -/
+@[inline] def Regs.withStack (s : Regs) (stack : Stack) : Regs := { s with stack }
+@[inline] def Regs.withHeap (s : Regs) (heap : Heap) : Regs := { s with heap }
+@[inline] def Regs.withObj (s : Regs) (r : Res Obj) : Regs × UInt64 := (s.withHeap r.heap, r.val.bits)
+/-- `r` and the state after the operation on the heap that returned it -/
 @[inline] def Regs.withResult (s : Regs) (r : UInt64) : Regs × UInt64 :=
-  (s.withFp (after r s.fp), r)
-@[inline] def Regs.enter (s : Regs) (fp rt : UInt64) : Regs :=
-  { s with fp, ip := rtCode rt, kp := rtConsts rt }
+  (s.withHeap (after s.heap r), r)
+/-- continues with the first instruction of `rt` on `stack` -/
+@[inline] def Regs.enter (s : Regs) (stack : Stack) (rt : UInt64) : Regs :=
+  { s with stack, ip := rtCode rt, kp := rtConsts rt }
 /-- the constant `i` of the current function; the constant 0 is the size of its frame -/
-@[inline] def Regs.const (s : Regs) (i : UInt64) : UInt64 := ld64 s.fp (s.kp + 8 * i)
+@[inline] def Regs.const (s : Regs) (i : UInt64) : UInt64 := s.heap.ld64 (s.kp + 8 * i)
 /-- the end of the current frame, where the frame of a callee starts -/
-@[inline] def Regs.frameEnd (s : Regs) : UInt64 := s.fp + s.const 0
-/-- stores the end of the current frame in the value stack header, before an effect that can run
-other code of the interpreter -/
-@[inline] def Regs.sync (s : Regs) : Regs := s.withFp (st64 s.fp (header s.fp) s.frameEnd)
-/-- the frame pointer after `decRef s o` -/
-@[inline] def Regs.decRef (s : Regs) (o : UInt64) : UInt64 :=
-  Raw.decRef (if mayFree s.fp o then s.sync.fp else s.fp) o
+@[inline] def Regs.frameEnd (s : Regs) : UInt64 := s.stack.fp + s.const 0
+/-- stores the end of the current frame in the stack header, before an operation on the heap that can
+run other code of the interpreter -/
+@[inline] def Regs.sync (s : Regs) : Regs :=
+  let stack := s.stack.st64 (header s.stack) s.frameEnd
+  { s with stack, heap := after s.heap stack.fp }
+/-- the heap after `decRef s o` -/
+@[inline] def Regs.decRef (s : Regs) (o : UInt64) : Heap :=
+  (if mayFree s.heap o then s.sync.heap else s.heap).decRef ⟨o⟩
 /-- Enters `rt` on the frame at `s.frameEnd`. The return record returns to the instruction after the
 current one, which has `n` operands, and its result goes to operand 0. -/
 @[inline] def Regs.call (s : Regs) (rt : UInt64) (n : Nat) : Regs :=
   let cfp := s.frameEnd
-  let fp := checkStack s.fp cfp
+  let fp := s.stack.fp
   let r := cfp - record
-  let fp := st64 fp r fp
-  let fp := st64 fp (r + 8) s.kp
-  let fp := st64 fp (r + 16) (s.ip + 4 * (1 + n.toUInt64))
-  let fp := st64 fp (r + 24) (fp + s.opnd 0)
-  s.enter (after fp cfp) rt
+  let stack := checkStack s.stack cfp
+  let stack := stack.st64 r fp
+  let stack := stack.st64 (r + 8) s.kp
+  let stack := stack.st64 (r + 16) (s.ip + 4 * (1 + n.toUInt64))
+  let stack := stack.st64 (r + 24) (fp + s.opnd 0)
+  s.enter (moveTo stack cfp) rt
 
 /--
 The `bc_rt` of the closure `f` that `papply_m` applies if the op can enter its bytecode, else `0`. The
 op can enter it if `f` is a closure of a bytecode function for the current environment and options
-(words 4 and 5 of the value stack header), misses `m` arguments and has an arity of at most 16. The
+(words 4 and 5 of the stack header), misses `m` arguments and has an arity of at most 16. The
 fixed arguments of `f` are `[index, decl, env, opts, args...]`, see `bc_call_closure`.
 -/
-@[inline] def papplyRt (fp f m : UInt64) : UInt64 :=
+@[inline] def papplyRt (s : Stack) (h : Heap) (f m : UInt64) : UInt64 :=
   if isScalar f then 0 else
-    let ar := closureArity fp f
-    let xs := closureArgs fp f
-    if ar != closureNumFixed fp f + m || ar > 16 || closureFun fp f != cstub ar ||
-        ld64 fp (xs + 16) != headerWord fp 4 || ld64 fp (xs + 24) != headerWord fp 5 then 0
+    let ar := closureArity h f
+    let xs := closureArgs h f
+    if ar != closureNumFixed h f + m || ar > 16 || closureFun h f != cstub ar ||
+        h.ld64 (xs + 16) != headerWord s 4 || h.ld64 (xs + 24) != headerWord s 5 then 0
     else
-      let rt := rtOf (ld64 fp xs >>> 1)
-      if ld64 fp (xs + 8) == ld64 fp (rt + rtDeclOff) then rt else 0
+      let rt := rtOf (h.ld64 xs >>> 1)
+      if h.ld64 (xs + 8) == h.ld64 (rt + rtDeclOff) then rt else 0
 
-/-- `papply_m A B X0 …` for a closure `f = fp[B]` with `papplyRt ≠ 0`. The callee gets the arguments
-of `f` and `X0 …`. The closure is consumed as by `lean_apply_m`. No `dec` frees an object: the
+/-- `papply_m A B X0 …` for a closure `f` in the slot `B` with `papplyRt ≠ 0`. The callee gets the
+arguments of `f` and `X0 …`. The closure is consumed as by `lean_apply_m`. No `dec` frees an object: the
 environment and the options of the interpreter are those of `f`, and the environment refers to the
 declaration. -/
 @[inline] def Regs.applyFast (s : Regs) (m : Arity) : Regs :=
-  let f := ld64 s.fp (s.fp + s.opnd 1)
-  let xs := closureArgs s.fp f
-  let rt := rtOf (ld64 s.fp xs >>> 1)
+  let h := s.heap
+  let f := s.stack.slot (s.opnd 1)
+  let xs := closureArgs h f
+  let rt := rtOf (h.ld64 xs >>> 1)
   let cfp := s.frameEnd
-  let n := closureNumFixed s.fp f - closureFixed
+  let n := closureNumFixed h f - closureFixed
   let args := xs + 8 * closureFixed
-  let fp := copyWords s.fp cfp args n
-  let fp := foldN m (a := fp) fun i fp =>
-    st64 fp (cfp + 8 * (n + i.toUInt64)) (ld64 fp (fp + s.opnd (2 + i)))
-  let fp := if Frame.isExclusive ⟨fp⟩ ⟨f⟩ then
-      let fp := Raw.dec fp (ld64 fp (xs + 8))
-      let fp := Raw.dec fp (ld64 fp (xs + 16))
-      freeObject (Raw.dec fp (ld64 fp (xs + 24))) f
-    else Raw.decRef (incWords fp args n) f
-  (s.withFp fp).call rt (2 + m.toNat)
+  let stack := copyWords s.stack cfp args n
+  let stack := foldN m (a := stack) fun i stack =>
+    stack.st64 (cfp + 8 * (n + i.toUInt64)) (stack.slot (s.opnd (2 + i)))
+  let h := after h stack.fp
+  let h := if h.isExclusive ⟨f⟩ then
+      let h := h.dec ⟨h.ld64 (xs + 8)⟩
+      let h := h.dec ⟨h.ld64 (xs + 16)⟩
+      freeObject (h.dec ⟨h.ld64 (xs + 24)⟩) f
+    else (incWords h args n).decRef ⟨f⟩
+  Regs.call { s with stack, heap := h } rt (2 + m.toNat)
 
 @[inline] instance : Machine Regs where
   op s := readOp s.ip
   opnd := Regs.opnd
   next s n := { s with ip := s.ip + 4 * (1 + n.toUInt64) }
   jump s i := { s with ip := jumpAt (s.ip + 4 * (1 + i.toUInt64)) }
-  slot s off := (s.toFrame.slot off).bits
-  setSlot s off v := s.withFrame (s.toFrame.setSlot off ⟨v⟩)
-  moveSlots s m := s.withFp (moves s.fp s.ip m.toUInt64)
+  slot s off := s.stack.slot off
+  setSlot s off v := s.withStack (s.stack.setSlot off v)
+  moveSlots s m := s.withStack (moves s.stack s.ip m.toUInt64)
   const := Regs.const
-  load s w o off := (s.toFrame.load w ⟨o⟩ off).bits
-  store s w o off v := s.withFrame (s.toFrame.store w ⟨o⟩ off ⟨v⟩)
-  inc s o m := s.withFrame (s.toFrame.inc ⟨o⟩ m)
-  incRef s o m := s.withFrame (s.toFrame.incRef ⟨o⟩ m)
-  dec s o := s.withFp (if isScalar o then s.fp else s.decRef o)
-  decRef s o := s.withFp (s.decRef o)
-  del s o := s.withFrame (s.toFrame.del ⟨o⟩)
-  isExclusive s o := s.toFrame.isExclusive ⟨o⟩
-  tag s o := (s.toFrame.tag ⟨o⟩).bits
-  setTag s o t := s.withFrame (s.toFrame.setTag ⟨o⟩ t)
-  allocCtor s t m sz := s.withFrameResult (s.toFrame.allocCtor t m sz)
-  releaseFields s o m := let s := s.sync; s.withFrame (s.toFrame.releaseFields ⟨o⟩ m)
-  allocClosure s f ar m := s.withFrameResult (s.toFrame.allocClosure f ar m)
+  load s w o off := (s.heap.load w ⟨o⟩ off).bits
+  store s w o off v := s.withHeap (s.heap.store w ⟨o⟩ off ⟨v⟩)
+  inc s o m := s.withHeap (s.heap.inc ⟨o⟩ m)
+  incRef s o m := s.withHeap (s.heap.incRef ⟨o⟩ m)
+  dec s o := s.withHeap (if isScalar o then s.heap else s.decRef o)
+  decRef s o := s.withHeap (s.decRef o)
+  del s o := s.withHeap (s.heap.del ⟨o⟩)
+  isExclusive s o := s.heap.isExclusive ⟨o⟩
+  tag s o := s.heap.tag ⟨o⟩
+  setTag s o t := s.withHeap (s.heap.setTag ⟨o⟩ t)
+  allocCtor s t m sz := s.withObj (s.heap.allocCtor t m sz)
+  releaseFields s o m := let s := s.sync; s.withHeap (s.heap.releaseFields ⟨o⟩ m)
+  allocClosure s f ar m := s.withObj (s.heap.allocClosure f ar m)
   setCtx s o i :=
-    s.withFp (Raw.setCtx s.fp o i (ld64 s.fp (rtOf (i >>> 1) + rtDeclOff)) (header s.fp))
-  boxFloat s v single :=
-    s.withFrameResult (if single then s.toFrame.boxFloat32 ⟨v⟩ else s.toFrame.boxFloat ⟨v⟩)
+    s.withHeap (Raw.setCtx s.heap o i (s.heap.ld64 (rtOf (i >>> 1) + rtDeclOff)) (header s.stack))
+  boxFloat s v single := s.withObj (if single then s.heap.boxFloat32 ⟨v⟩ else s.heap.boxFloat ⟨v⟩)
   unboxFloat s o single :=
-    (if single then s.toFrame.unboxFloat32 ⟨o⟩ else s.toFrame.unboxFloat ⟨o⟩).bits
-  applyN s f m off := let s := s.sync; s.withResult (Raw.applyN s.fp f m off)
+    (if single then s.heap.unboxFloat32 ⟨o⟩ else s.heap.unboxFloat ⟨o⟩).bits
+  applyN s f m off := let s := s.sync; s.withResult (Raw.applyN s.stack s.heap f m off)
   apply s f m x :=
     let s := s.sync
     s.withResult <| match m with
-      | .a1 => apply1 s.fp f (x 0) | .a2 => apply2 s.fp f (x 0) (x 1)
-      | .a3 => apply3 s.fp f (x 0) (x 1) (x 2) | _ => apply4 s.fp f (x 0) (x 1) (x 2) (x 3)
-  canApplyFast s m := papplyRt s.fp (ld64 s.fp (s.fp + s.opnd 1)) m.toNat.toUInt64 != 0
+      | .a1 => apply1 s.heap f (x 0) | .a2 => apply2 s.heap f (x 0) (x 1)
+      | .a3 => apply3 s.heap f (x 0) (x 1) (x 2) | _ => apply4 s.heap f (x 0) (x 1) (x 2) (x 3)
+  canApplyFast s m := papplyRt s.stack s.heap (s.stack.slot (s.opnd 1)) m.toNat.toUInt64 != 0
   applyFast := Regs.applyFast
-  siteCall s c := let s := s.sync; s.withResult (Raw.siteCall s.fp c)
+  siteCall s c := let s := s.sync; s.withResult (Raw.siteCall s.stack s.heap c)
   ncall s f m w x :=
     let s := s.sync
     let w := match w with
       | .b8 => 8 | .b4 => 4 | .b2 => 2 | .b1 => 1
     s.withResult <| match m with
-      | .a0 => ncall0 s.fp w f
-      | .a1 => ncall1 s.fp w f (x 0)
-      | .a2 => ncall2 s.fp w f (x 0) (x 1)
-      | .a3 => ncall3 s.fp w f (x 0) (x 1) (x 2)
-      | .a4 => ncall4 s.fp w f (x 0) (x 1) (x 2) (x 3)
-      | .a5 => ncall5 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4)
-      | .a6 => ncall6 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
-      | .a7 => ncall7 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6)
-      | .a8 => ncall8 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7)
-      | .a9 => ncall9 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8)
-      | .a10 => ncall10 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9)
-      | .a11 => ncall11 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
-      | .a12 => ncall12 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
+      | .a0 => ncall0 s.heap w f
+      | .a1 => ncall1 s.heap w f (x 0)
+      | .a2 => ncall2 s.heap w f (x 0) (x 1)
+      | .a3 => ncall3 s.heap w f (x 0) (x 1) (x 2)
+      | .a4 => ncall4 s.heap w f (x 0) (x 1) (x 2) (x 3)
+      | .a5 => ncall5 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4)
+      | .a6 => ncall6 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
+      | .a7 => ncall7 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6)
+      | .a8 => ncall8 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7)
+      | .a9 => ncall9 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8)
+      | .a10 => ncall10 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9)
+      | .a11 => ncall11 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
+      | .a12 => ncall12 s.heap w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
         (x 11)
   isConstLoaded s i :=
-    i < headerWord s.fp 3 && ld64 s.fp (headerWord s.fp 1 + 16 * i) == headerWord s.fp 6
-  loadedConst s i := ld64 s.fp (headerWord s.fp 1 + 16 * i + 8)
-  loadConst s c := let s := s.sync; s.withResult (Raw.loadConst s.fp c)
-  setArg s i v := s.withFp (st64 s.fp (s.frameEnd + 8 * i.toUInt64) v)
-  setArgs s off m := s.withFp (copyWords s.fp s.frameEnd (s.fp + off) m)
+    i < headerWord s.stack 3 && s.heap.ld64 (headerWord s.stack 1 + 16 * i) == headerWord s.stack 6
+  loadedConst s i := s.heap.ld64 (headerWord s.stack 1 + 16 * i + 8)
+  loadConst s c := let s := s.sync; s.withResult (Raw.loadConst s.heap c)
+  setArg s i v := s.withStack (s.stack.st64 (s.frameEnd + 8 * i.toUInt64) v)
+  setArgs s off m := s.withStack (copyWords s.stack s.frameEnd (s.stack.fp + off) m)
   pushCall s fn n := s.call (rtOf fn) n
-  tailCall s fn := s.enter s.fp (rtOf fn)
-  isBase s := s.fp == s.base
+  tailCall s fn := s.enter s.stack (rtOf fn)
+  isBase s := s.stack.fp == s.base
   popCall s v :=
-    let r := s.fp - record
-    let fp := st64 s.fp (ld64 s.fp (r + 24)) v
-    { s with fp := after fp (ld64 fp r), ip := ld64 fp (r + 16), kp := ld64 fp (r + 8) }
-  link s := let rt := s.ip - rtLinkOff; s.enter (Raw.link s.fp rt) rt
-  checkMemory s := s.withFp (Raw.checkMemory s.fp)
-  unreachable s := Raw.unreachable s.fp
+    let r := s.stack.fp - record
+    let stack := s.stack.st64 (s.stack.ld64 (r + 24)) v
+    { s with
+      stack := moveTo stack (stack.ld64 r), ip := stack.ld64 (r + 16), kp := stack.ld64 (r + 8) }
+  link s := let rt := s.ip - rtLinkOff; s.enter (Raw.link s.stack rt) rt
+  checkMemory s := s.withHeap (Raw.checkMemory s.heap)
+  unreachable s := s.withResult (Raw.unreachable s.heap)
   prim s p x :=
     let u8 i := (x i).toUInt8
     let u32 i := (x i).toUInt32
     let f i := Float.ofBits (x i)
-    -- the frame pointer for functions that can run other code: they release an object or panic
-    let synced (_ : Unit) := s.sync.fp
+    let h := s.heap
+    -- the heap for functions that can run other code: they release an object or panic
+    let synced (_ : Unit) := s.sync.heap
     s.withResult <| match p with
-      | .natAdd => Raw.natAdd s.fp (x 0) (x 1) | .natSub => Raw.natSub s.fp (x 0) (x 1)
-      | .natDecEq => Raw.natDecEq s.fp (x 0) (x 1) | .natDecLt => Raw.natDecLt s.fp (x 0) (x 1)
-      | .natDecLe => Raw.natDecLe s.fp (x 0) (x 1) | .uint32Add => (u32 0 + u32 1).toUInt64
+      | .natAdd => Raw.natAdd h (x 0) (x 1) | .natSub => Raw.natSub h (x 0) (x 1)
+      | .natDecEq => Raw.natDecEq h (x 0) (x 1) | .natDecLt => Raw.natDecLt h (x 0) (x 1)
+      | .natDecLe => Raw.natDecLe h (x 0) (x 1) | .uint32Add => (u32 0 + u32 1).toUInt64
       | .uint32Sub => (u32 0 - u32 1).toUInt64 | .uint32DecEq => Bool.toUInt64 (u32 0 == u32 1)
-      | .uint32DecLt => Bool.toUInt64 (u32 0 < u32 1) | .uint32ToNat => Raw.uint32ToNat s.fp (x 0)
+      | .uint32DecLt => Bool.toUInt64 (u32 0 < u32 1) | .uint32ToNat => Raw.uint32ToNat h (x 0)
       | .uint64DecEq => Bool.toUInt64 (x 0 == x 1) | .uint64DecLt => Bool.toUInt64 (x 0 < x 1)
-      | .unboxUInt64 => Raw.unboxUInt64 s.fp (x 0) | .boxUInt64 => Raw.boxUInt64 s.fp (x 0)
-      | .arrayGetSize => Raw.arrayGetSize s.fp (x 0)
+      | .unboxUInt64 => Raw.unboxUInt64 h (x 0) | .boxUInt64 => Raw.boxUInt64 h (x 0)
+      | .arrayGetSize => Raw.arrayGetSize h (x 0)
       | .arrayGetBorrowed =>
-        let fp := if inBounds s.fp (x 1) (x 2) then s.fp else synced ()
-        Raw.arrayGetBorrowed fp (x 0) (x 1) (x 2)
-      | .arrayFGetBorrowed => Raw.arrayFGetBorrowed s.fp (x 0) (x 1)
-      | .stringLength => Raw.stringLength s.fp (x 0) | .natMul => Raw.natMul s.fp (x 0) (x 1)
-      | .natMod => Raw.natMod s.fp (x 0) (x 1) | .intDecEq => Raw.intDecEq s.fp (x 0) (x 1)
+        let h := if inBounds h (x 1) (x 2) then h else synced ()
+        Raw.arrayGetBorrowed h (x 0) (x 1) (x 2)
+      | .arrayFGetBorrowed => Raw.arrayFGetBorrowed h (x 0) (x 1)
+      | .stringLength => Raw.stringLength h (x 0) | .natMul => Raw.natMul h (x 0) (x 1)
+      | .natMod => Raw.natMod h (x 0) (x 1) | .intDecEq => Raw.intDecEq h (x 0) (x 1)
       | .uint32Mul => (u32 0 * u32 1).toUInt64 | .uint32ShiftRight => (u32 0 >>> u32 1).toUInt64
       | .uint32DecLe => Bool.toUInt64 (u32 0 ≤ u32 1)
       | .uint64Add => x 0 + x 1 | .uint64Mul => x 0 * x 1
       | .uint64Xor => x 0 ^^^ x 1 | .uint64ShiftRight => x 0 >>> x 1
-      | .uint64ToUSize => x 0 | .usizeOfNat => Raw.usizeOfNat s.fp (x 0)
-      | .arrayUGetBorrowed => Raw.arrayUGetBorrowed s.fp (x 0) (x 1)
+      | .uint64ToUSize => x 0 | .usizeOfNat => Raw.usizeOfNat h (x 0)
+      | .arrayUGetBorrowed => Raw.arrayUGetBorrowed h (x 0) (x 1)
       | .arrayUSet => Raw.arrayUSet (synced ()) (x 0) (x 1) (x 2)
       | .arraySet => Raw.arraySet (synced ()) (x 0) (x 1) (x 2)
       | .arraySwap => Raw.arraySwap (synced ()) (x 0) (x 1) (x 2)
@@ -799,30 +818,30 @@ declaration. -/
       | .floatAdd => (f 0 + f 1).toBits | .floatSub => (f 0 - f 1).toBits
       | .floatMul => (f 0 * f 1).toBits | .floatDiv => (f 0 / f 1).toBits
       | .floatDecLt => Bool.toUInt64 (f 0 < f 1) | .floatDecLe => Bool.toUInt64 (f 0 ≤ f 1)
-      | .arrayFGet => Raw.arrayFGet s.fp (x 0) (x 1) | .arrayUGet => Raw.arrayUGet s.fp (x 0) (x 1)
+      | .arrayFGet => Raw.arrayFGet h (x 0) (x 1) | .arrayUGet => Raw.arrayUGet h (x 0) (x 1)
       | .arrayFSet => Raw.arrayFSet (synced ()) (x 0) (x 1) (x 2)
-      | .usizeToNat => Raw.usizeToNat s.fp (x 0) | .intAdd => Raw.intAdd s.fp (x 0) (x 1)
-      | .intSub => Raw.intSub s.fp (x 0) (x 1) | .intMul => Raw.intMul s.fp (x 0) (x 1)
-      | .intDecLt => Raw.intDecLt s.fp (x 0) (x 1)
-      | .byteArrayFGet => Raw.byteArrayFGet s.fp (x 0) (x 1)
-      | .byteArrayUGet => Raw.byteArrayUGet s.fp (x 0) (x 1)
-      | .stringGetFast => Raw.stringGetFast s.fp (x 0) (x 1)
-      | .stringNextFast => Raw.stringNextFast s.fp (x 0) (x 1) | .uint8Add => (u8 0 + u8 1).toUInt64
+      | .usizeToNat => Raw.usizeToNat h (x 0) | .intAdd => Raw.intAdd h (x 0) (x 1)
+      | .intSub => Raw.intSub h (x 0) (x 1) | .intMul => Raw.intMul h (x 0) (x 1)
+      | .intDecLt => Raw.intDecLt h (x 0) (x 1)
+      | .byteArrayFGet => Raw.byteArrayFGet h (x 0) (x 1)
+      | .byteArrayUGet => Raw.byteArrayUGet h (x 0) (x 1)
+      | .stringGetFast => Raw.stringGetFast h (x 0) (x 1)
+      | .stringNextFast => Raw.stringNextFast h (x 0) (x 1) | .uint8Add => (u8 0 + u8 1).toUInt64
       | .uint8Sub => (u8 0 - u8 1).toUInt64
       | .arrayEnsureExclusive => Raw.arrayEnsureExclusive (synced ()) (x 0)
-      | .arrayFSetExclusiveNoDec => Raw.arrayFSetExclusiveNoDec s.fp (x 0) (x 1) (x 2)
-      | .arrayUSetExclusiveNoDec => Raw.arrayUSetExclusiveNoDec s.fp (x 0) (x 1) (x 2)
+      | .arrayFSetExclusiveNoDec => Raw.arrayFSetExclusiveNoDec h (x 0) (x 1) (x 2)
+      | .arrayUSetExclusiveNoDec => Raw.arrayUSetExclusiveNoDec h (x 0) (x 1) (x 2)
 
 @[export lean_bc_run]
-partial def run (fp ip kp base : UInt64) : UInt64 :=
-  step (σ := Regs) ⟨⟨fp⟩, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
+partial def run (stack : Stack) (heap : Heap) (ip kp base : UInt64) : Res UInt64 :=
+  step (σ := Regs) ⟨stack, heap, ip, kp, base⟩ (fun s => run s.stack s.heap s.ip s.kp s.base)
+    fun (s, v) => ⟨v, s.heap⟩
 
-/-- a call from C of the function of `rt` on the frame `fp` -/
+/-- a call from C of the function of `rt` on the frame of `s` -/
 @[export lean_bc_enter]
-def enterFromC (fp rt : UInt64) : UInt64 :=
-  let fp := checkStack fp fp
-  let fp := checkNativeStack fp (headerWord fp 2)
-  run fp (rtCode rt) (rtConsts rt) fp
+def enterFromC (s : Stack) (h : Heap) (rt : UInt64) : Res UInt64 :=
+  let s := checkStack s s.fp
+  run s (checkNativeStack h (headerWord s 2)) (rtCode rt) (rtConsts rt) s.fp
 
 end Raw
 

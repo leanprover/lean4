@@ -23,20 +23,21 @@ namespace Lean.IR.EvalConst
 
 set_option autoImplicit false
 
-/-! C++ evaluation of constants, calls and closures. The `n` arguments are the variables from `x` on. -/
+/-! C++ evaluation of constants, calls and closures. The `n` arguments are the variables from `x` on. A
+result of an object type is a reference. -/
 
 @[extern "lean_bc_eval_load"]
-opaque evalLoad (f : Frame) (fn mod : @& Name) (ty : @& IRType) : Word
+opaque evalLoad (h : Heap) (fn mod : @& Name) (ty : @& IRType) : Res Scalar
 @[extern "lean_bc_eval_call"]
-opaque evalCall (f : Frame) (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : Word
+opaque evalCall (s : Stack) (h : Heap) (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : Res Scalar
 @[extern "lean_bc_eval_pap"]
-opaque evalPap (f : Frame) (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : Word
+opaque evalPap (s : Stack) (h : Heap) (fn mod : @& Name) (x : @& VarId) (n : @& Nat) : Res Obj
 
 /-- whether `evalBody` covers `b` -/
 partial def canEvalBody (b : @& FnBody) : Bool :=
   match b with
   | .vdecl _ _ (.fap _ args _) b | .vdecl _ _ (.pap _ args _) b =>
-    args.size ≤ Frame.maxVars && canEvalBody b
+    args.size ≤ Stack.maxVars && canEvalBody b
   | .vdecl _ _ (.lit _) b | .vdecl _ _ (.ctor ..) b | .inc _ _ _ _ b | .uset _ _ _ b
   | .sset _ _ _ _ _ b => canEvalBody b
   | .vdecl _ _ (.box ty _) b => ty.isScalar && canEvalBody b
@@ -49,60 +50,73 @@ headroom of a value stack -/
 @[export lean_bc_can_eval]
 def canEval (d : @& Decl) : Bool :=
   match d with
-  | .fdecl _ _ _ b info => info.maxVar ≤ Frame.maxVars && canEvalBody b
+  | .fdecl _ _ _ b info => info.maxVar ≤ Stack.maxVars && canEvalBody b
   | .extern .. => false
 
-@[inline] def arg (f : Frame) : @& Arg → Word
-  | .var x => f.get x
-  | .erased => Frame.boxScalar 0
+@[inline] def argObj (s : Stack) : @& Arg → Obj
+  | .var x => s.getObj x
+  | .erased => .erased
 
-/-- `store i args[i]` for each argument from `i` on -/
-@[specialize] def storeArgs (f : Frame) (args : @& Array Arg) (store : Frame → Nat → Word → Frame)
-    (i : Nat := 0) : Frame :=
-  if h : i < args.size then storeArgs (store f i (arg f args[i])) args store (i + 1) else f
+/-- the content of the slot of an argument of any type -/
+@[inline] def argBits (s : Stack) (a : @& Arg) : Scalar := ⟨(argObj s a).bits⟩
+
+/-- `store _ i args[i]` for each argument from `i` on, starting with `a` -/
+@[specialize] def forArgs {α : Type} (args : @& Array Arg) (store : α → Nat → @& Arg → α) (a : α)
+    (i : Nat := 0) : α :=
+  if h : i < args.size then forArgs args store (store a i args[i]) (i + 1) else a
+
+/-- the stack and the heap after an instruction -/
+structure State where
+  stack : Stack
+  heap : Heap
+  deriving Inhabited
 
 /-- `x := e` for `e : ty`; the variables from `top` on are free -/
-def assign (f : Frame) (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : Frame :=
-  let storeCallArgs (args : @& Array Arg) := storeArgs f args fun f i v => f.set ⟨top.idx + i⟩ v
-  let setResult (r : Frame × Word) := r.1.set x r.2
+def assign (s : Stack) (h : Heap) (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : State :=
+  let setCallArgs (args : @& Array Arg) :=
+    forArgs args (fun (s : Stack) i a => s.set ⟨top.idx + i⟩ (argBits s a)) s
+  let set (s : Stack) (r : Res Scalar) : State := ⟨s.set x r.val, r.heap⟩
+  let setObj (s : Stack) (r : Res Obj) : State := ⟨s.setObj x r.val, r.heap⟩
   match e with
   | .lit v =>
-    let (v, isObj) := v.word ty
-    (if isObj then f.inc v 1 else f).set x v
+    let (v, isObj) := v.bits ty
+    ⟨s.set x ⟨v⟩, if isObj then h.inc ⟨v⟩ 1 else h⟩
   | .ctor c args =>
-    if c.isScalar then f.set x (Frame.boxScalar c.cidx.toUInt64)
+    if c.isScalar then ⟨s.setObj x (Scalar.box ⟨c.cidx.toUInt64⟩), h⟩
     else
-      let (f, o) := f.allocCtor c.cidx.toUInt64 c.size.toUInt64 c.scalarSize.toUInt64
-      (storeArgs f args fun f i v => f.setField o i v).set x o
+      let ⟨o, h⟩ := h.allocCtor c.cidx.toUInt64 c.size.toUInt64 c.scalarSize.toUInt64
+      setObj s ⟨o, forArgs args (fun h i a => h.setField o i (argObj s a)) h⟩
   | .fap fn args mod =>
-    if args.isEmpty then f.set x (evalLoad f fn mod ty)
-    else let f := storeCallArgs args; f.set x (evalCall f fn mod top args.size)
-  | .pap fn args mod => let f := storeCallArgs args; f.set x (evalPap f fn mod top args.size)
+    if args.isEmpty then set s (evalLoad h fn mod ty)
+    else let s := setCallArgs args; set s (evalCall s h fn mod top args.size)
+  | .pap fn args mod => let s := setCallArgs args; setObj s (evalPap s h fn mod top args.size)
   | .box ty y =>
-    let v := f.get y
+    let v := s.get y
     match ty with
-    | .float => setResult (f.boxFloat v)
-    | .float32 => setResult (f.boxFloat32 v)
-    | .uint64 | .usize => setResult (f.boxUInt64 v)
-    | _ => f.set x (Frame.boxScalar v.bits)
+    | .float => setObj s (h.boxFloat v)
+    | .float32 => setObj s (h.boxFloat32 v)
+    | .uint64 | .usize => setObj s (h.boxUInt64 v)
+    | _ => ⟨s.setObj x v.box, h⟩
   | _ => unreachable! -- see `canEvalBody`
 
 set_option compiler.exportBorrowAnnotation true in
 /-- the value of the body `b`; the variables from `top` on are free -/
 @[export lean_bc_eval_const]
-partial def evalBody (f : Frame) (top : @& VarId) (b : @& FnBody) : Word :=
+partial def evalBody (s : Stack) (h : Heap) (top : @& VarId) (b : @& FnBody) : Res Scalar :=
   match b with
-  | .vdecl x ty e b => evalBody (assign f top x ty e) top b
-  | .inc x n _ _ b => evalBody (f.inc (f.get x) n.toUInt64) top b
-  | .uset x i y b => evalBody (f.setField (f.get x) i (f.get y)) top b
+  | .vdecl x ty e b => let ⟨s, h⟩ := assign s h top x ty e; evalBody s h top b
+  | .inc x n _ _ b => evalBody s (h.inc (s.getObj x) n.toUInt64) top b
+  | .uset x i y b =>
+    evalBody s (h.store .b8 (s.getObj x) (Heap.fieldOffset i).toUInt64 (s.get y)) top b
   | .sset x i off y ty b =>
     let w : Width := match ty with
       | .uint8 => .b1
       | .uint16 => .b2
       | .uint32 | .float32 => .b4
       | _ => .b8
-    evalBody (f.store w (f.get x) (Frame.fieldOffset i + off.toUInt32).toUInt64 (f.get y)) top b
-  | .ret a => arg f a
+    let off := (Heap.fieldOffset i + off.toUInt32).toUInt64
+    evalBody s (h.store w (s.getObj x) off (s.get y)) top b
+  | .ret a => ⟨argBits s a, h⟩
   | _ => unreachable! -- see `canEvalBody`
 
 end Lean.IR.EvalConst

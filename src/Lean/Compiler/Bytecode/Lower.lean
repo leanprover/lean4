@@ -33,7 +33,7 @@ namespace Lean.Compiler.Bytecode.Lower
 open IR
 
 open Bytecode.Loop (Op Prim record)
-open Frame (fieldOffset)
+open Heap (fieldOffset)
 
 set_option autoImplicit false
 
@@ -249,7 +249,7 @@ def place (l : Label) : LowerM Unit := do
 /-! Slots and moves -/
 
 /-- the slot of `x`: the byte offset in the frame -/
-@[inline] def slot (x : VarId) : UInt32 := Frame.varOffset x
+@[inline] def slot (x : VarId) : UInt32 := Stack.varOffset x
 
 def temp : LowerM UInt32 := do
   let n := (← read).numVars
@@ -483,8 +483,8 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
   | .box ty x => emitBox dst ty x
   | .unbox x => emitUnbox dst ty (slot x)
   | .lit v =>
-    let (v, isObj) := v.word ty
-    if isObj then emit1 .movk dst; const v.bits; emit1 .inc_ref dst else emitConst dst v.bits
+    let (v, isObj) := v.bits ty
+    if isObj then emit1 .movk dst; const v; emit1 .inc_ref dst else emitConst dst v
   | .isShared x => emit2 .is_shared dst (slot x)
 
 /-! Function bodies -/
@@ -570,7 +570,7 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
 @[export lean_bc_lower]
 def lower (d : Decl) : BaseIO UInt32 := do
   let .fdecl f xs _ b info := d | return 0
-  if info.maxVar > Frame.maxVars then return 0
+  if info.maxVar > Stack.maxVars then return 0
   let numVars := info.maxVar.toUInt32
   let lower : LowerM Unit := do
     for h : i in *...xs.size do
@@ -581,6 +581,6 @@ def lower (d : Decl) : BaseIO UInt32 := do
     labels := Array.replicate (info.maxJp + 2) 0
     jps := Array.replicate (info.maxJp + 1) none }
   let frame := (numVars.toUInt64 + s.maxTemps.toUInt64) * 8 + record
-  return if s.failed || frame > Frame.maxSize then 0 else frame.toUInt32
+  return if s.failed || frame > Stack.maxFrame then 0 else frame.toUInt32
 
 end Lean.Compiler.Bytecode.Lower

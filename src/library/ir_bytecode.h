@@ -484,7 +484,7 @@ bool bc_eval_const(decl const & d, value & r) {
     return true;
 }
 /* The functions that `Lean.IR.EvalConst` calls. The `n` arguments are the variables from `x` on. */
-extern "C" u64 lean_bc_eval_load(u64, b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
+extern "C" u64 lean_bc_eval_load(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
     return g_interpreter->load(TO_REF(name, fn), mod, to_type(ty)).m_num;
 }
 extern "C" u64 lean_bc_eval_call(u64 * fp, b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n) {

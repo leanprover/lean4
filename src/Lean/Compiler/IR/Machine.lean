@@ -17,8 +17,8 @@ control.
 
 As an example, `let x_3 : obj := proj[1] x_2; inc x_3` is
 
-  s.setObj x_3 (← (← s.getObj x_2).field 1)
-  (← s.getObj x_3).inc 1
+  setObj x_3 (← (← getObj x_2).field 1)
+  (← getObj x_3).inc 1
 -/
 
 namespace Lean.IR
@@ -146,20 +146,24 @@ abbrev maxVars : Nat := (maxFrame / 8).toNat
 
 /-- the byte offset of the slot of `x` -/
 @[inline] def varOffset (x : VarId) : UInt32 := (x.idx.toUInt32 - 1) * 8
-/-- the content of the slot at the byte offset `off` -/
-@[inline] def slot (s : Stack) (off : UInt64) : BaseIO UInt64 := ld64 (s.fp + off)
-@[inline] def setSlot (s : Stack) (off v : UInt64) : BaseIO Unit := st64 (s.fp + off) v
-
-@[inline] def get (s : Stack) (x : VarId) : BaseIO Scalar :=
-  return ⟨← s.slot (varOffset x).toUInt64⟩
-@[inline] def set (s : Stack) (x : VarId) (v : Scalar) : BaseIO Unit :=
-  s.setSlot (varOffset x).toUInt64 v.bits
-@[inline] def getObj (s : Stack) (x : VarId) : BaseIO Obj :=
-  return ⟨← s.slot (varOffset x).toUInt64⟩
-@[inline] def setObj (s : Stack) (x : VarId) (o : Obj) : BaseIO Unit :=
-  s.setSlot (varOffset x).toUInt64 o.bits
 
 end Stack
+
+/-- the monad of the interpreters; the context is the frame of the current function -/
+abbrev InterpM := ReaderT Stack BaseIO
+
+/-- the content of the slot at the byte offset `off` -/
+@[inline] def getSlot (off : UInt64) : InterpM UInt64 := do ld64 ((← read).fp + off)
+@[inline] def setSlot (off v : UInt64) : InterpM Unit := do st64 ((← read).fp + off) v
+
+@[inline] def getScalar (x : VarId) : InterpM Scalar :=
+  return ⟨← getSlot (Stack.varOffset x).toUInt64⟩
+@[inline] def setScalar (x : VarId) (v : Scalar) : InterpM Unit :=
+  setSlot (Stack.varOffset x).toUInt64 v.bits
+@[inline] def getObj (x : VarId) : InterpM Obj :=
+  return ⟨← getSlot (Stack.varOffset x).toUInt64⟩
+@[inline] def setObj (x : VarId) (o : Obj) : InterpM Unit :=
+  setSlot (Stack.varOffset x).toUInt64 o.bits
 
 /-- the number of bytes after the object fields of a constructor object -/
 def CtorInfo.scalarSize (c : CtorInfo) : UInt32 := c.usize.toUInt32 * 8 + c.ssize.toUInt32

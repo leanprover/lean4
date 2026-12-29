@@ -24,19 +24,43 @@ public def owned (xs : Array Nat) (i u v : Nat) (h : i < xs.size) :=
   let ys := xs.set i u
   ys.set i v (by simpa [ys])
 
-private meta def countWrites (name : Name) : CoreM Nat := do
+@[noinline] public def bump (n : Nat) := n + 1
+
+public def bumpAll (xs : Array Nat) := xs.map bump
+
+public def modifyRow (xs : Array (Array Nat)) (i v : Nat) :=
+  xs.modify i fun row => row.push v
+
+public def updateChoice (xs : Array (Option Nat)) (i : Nat) :=
+  xs.modify i fun
+    | none => some 0
+    | some n => some (bump n)
+
+@[noinline] public def retain (xs : @& Array Nat) := (xs, xs.size)
+
+public def escaping (xs : Array Nat) (i v : Nat) (h : i < xs.size) :=
+  let ys := xs.set i 0
+  let r := retain ys
+  (r, ys.set i v (by simpa [ys]))
+
+private meta def countWrites (name : Name) (checked : Bool) : CoreM Nat := do
   let (decls, _) ← collectUsedDecls #[name]
   let count : StateM Nat Unit := do
     for d in decls do
       d.value.forCodeM fun k => k.forM fun code => do
         let .let decl _ := code | return
         let .fap fn .. := decl.value | return
-        if fn == ``Array.set || fn == ``Array.uset then
+        let isWrite := if checked then fn == ``Array.set || fn == ``Array.uset
+          else fn == ``Array.setExclusiveNoDec || fn == ``Array.usetExclusiveNoDec
+        if isWrite then
           modify (· + 1)
   return (count.run 0).2
 
 run_meta do
-  for (name, expected) in [(``firsts, 1), (``twice, 1), (``distinct, 2), (``shared, 2), (``owned, 2)] do
-    let n ← countWrites name
-    unless n == expected do
-      logError m!"{name} contains {n} checked writes, expected {expected}"
+  for (name, checked, exclusive) in [(``firsts, 1, 0), (``twice, 1, 0), (``distinct, 2, 0),
+      (``shared, 2, 0), (``owned, 2, 0), (``bumpAll, 1, 1), (``modifyRow, 0, 2),
+      (``updateChoice, 0, 3), (``escaping, 2, 0)] do
+    let c ← countWrites name true
+    let e ← countWrites name false
+    unless (c, e) == (checked, exclusive) do
+      logError m!"{name} has {c} checked and {e} exclusive writes, expected {checked} and {exclusive}"

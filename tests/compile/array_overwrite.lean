@@ -4,6 +4,22 @@ module
 
 @[noinline] def firsts (xs : Array (Nat × Nat)) := xs.map Prod.fst
 
+@[noinline] def bump (n : Nat) := n + 1
+
+@[noinline] def bumpAll (xs : Array Nat) := xs.map bump
+
+@[noinline] def updateChoice (xs : Array (Option Nat)) (i : Nat) :=
+  xs.modify i fun
+    | none => some 0
+    | some n => some (bump n)
+
+@[noinline] def retain (xs : @& Array Nat) := (xs, xs.size)
+
+@[noinline] def escaping (xs : Array Nat) (i v : Nat) (h : i < xs.size) :=
+  let ys := xs.set i 0
+  let r := retain ys
+  (r, ys.set i v (by simpa [ys]))
+
 @[noinline] def overwrite (xs : Array Nat) (i v : Nat) (h : i < xs.size) :=
   let ys := xs.set i 0
   ys.set i v (by simpa [ys])
@@ -30,3 +46,12 @@ public def main : IO Unit := do
       throw <| IO.userError "aliased element"
     unless snapshot #[n] 0 (n+1) (by simp) == (#[0], #[n+1]) do
       throw <| IO.userError "snapshot"
+    unless escaping #[n] 0 (n+1) (by simp) == ((#[0], 1), #[n+1]) do
+      throw <| IO.userError "escaping borrow"
+    let ys := #[n, n+1, n]
+    unless bumpAll ys == #[n+1, n+2, n+1] && ys == #[n, n+1, n] do
+      throw <| IO.userError "map"
+    let zs := #[some n, none]
+    unless updateChoice zs 0 == #[some (n+1), none] && updateChoice zs 1 == #[some n, some 0] &&
+        updateChoice zs 2 == zs && zs == #[some n, none] do
+      throw <| IO.userError "modify"

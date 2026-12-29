@@ -48,14 +48,49 @@ structure State where
 abbrev M := StateRefT State CompilerM
 
 /--
+After clearing a slot, the resulting array is exclusive and the slot holds a
+scalar. The first use of this array can fill the slot without checking ownership
+or releasing the placeholder. Even a borrowed use can retain an alias, so require
+that every path into a join point leaves the captured array untouched.
+-/
+partial def fillClearedSlot (xs i : FVarId) (put : Name) (k : Code .impure) :
+    CompilerM (Code .impure) := do
+  let target : FVarIdSet := {xs}
+  go target k
+where
+  go (target : FVarIdSet) (k : Code .impure) : CompilerM (Code .impure) := do
+    match k with
+    | .let d rest =>
+      if let .fap fn args@#[.erased, .fvar ys, .fvar j, .fvar v, .erased] := d.value then
+        if fn == put && xs == ys && i == j && v != xs then
+          let fn := if put == ``Array.set then ``Array.setExclusiveNoDec else ``Array.usetExclusiveNoDec
+          return .let (← d.updateValue (.fap fn args)) rest
+      if d.dependsOn target then return k
+      return k.updateCont! (← go target rest)
+    | .inc x _ _ _ rest _ | .dec x _ _ _ _ rest _ =>
+      if x == xs then return k
+      return k.updateCont! (← go target rest)
+    | .jp d rest =>
+      if rest.dependsOn target then
+        return k.updateCont! (← go target rest)
+      let d ← d.updateValue (← go target d.value)
+      return k.updateFun! d rest
+    | .cases c =>
+      let alts ← c.alts.mapMonoM (·.mapCodeM (go target))
+      return k.updateAlts! alts
+    | _ => return k
+
+/--
 Specializing `Array.mapMUnsafe` can leave only the loop index increment between
 clearing a slot and filling it. Perform a single checked write in that case.
 The placeholder must be scalar since the second write would otherwise release it.
 -/
 def coalesceArrayOverwrite? (tmp : LetDecl .impure) (k : Code .impure) :
     Option (CompilerM (Code .impure)) := do
-  let .lit (.nat n) := tmp.value | none
-  guard (!Nat.isPossibleRef n)
+  match tmp.value with
+  | .lit (.nat n) => guard (!Nat.isPossibleRef n)
+  | .ctor info #[] => guard info.isScalar
+  | _ => none
   let .let clear k := k | none
   let .fap put #[.erased, .fvar xs, .fvar i, .fvar v, .erased] := clear.value | none
   guard (v == tmp.fvarId && (put == ``Array.set || put == ``Array.uset))
@@ -78,7 +113,10 @@ def coalesceArrayOverwrite? (tmp : LetDecl .impure) (k : Code .impure) :
         eraseLetDecl tmp
         return .let d rest
     | _ => none
-  go k
+  if let some action := go k then return action
+  return do
+    let k ← fillClearedSlot clear.fvarId i put k
+    return .let tmp (.let clear k)
 
 /--
 Transfer an array slot's reference to the result of an owned read when the next operation
@@ -129,12 +167,13 @@ let row := Array.getInternalBorrowed ◾ arr i ◾
 let tmp := ctor_0[PUnit.unit]
 let ys := Array.setExclusiveNoDec ◾ arr i tmp ◾
 let row' := Array.push ◾ row x
-let zs := Array.set ◾ ys i row' ◾
+let zs := Array.setExclusiveNoDec ◾ ys i row' ◾
 ```
 
 Suppose `xs` is exclusive and `row` has reference count 1. Before the rewrite, the read
 raises the count to 2 and the first write brings it back to 1. After the rewrite, the count
-stays at 1 throughout. The placeholder, `Array.push` and the final `Array.set` are unchanged.
+stays at 1 throughout. The final write is the first use of the exclusive array `ys`
+and replaces a scalar, so `fillClearedSlot` can omit both the check and the decrement.
 We can look past the definition of `tmp` because a nullary scalar constructor cannot observe
 the borrow or change any reference counts. We allow no other intervening instructions.
 

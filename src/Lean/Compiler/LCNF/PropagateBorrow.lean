@@ -27,6 +27,7 @@ public inductive Ownedness where
 
 def Ownedness.join : Ownedness → Ownedness → Ownedness
   | .bot, v => v
+  | v, .bot => v
   | .borrow, .borrow =>  .borrow
   | .own, .own =>  .own
   | _, _ => .top

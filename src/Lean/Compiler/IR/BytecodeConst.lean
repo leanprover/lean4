@@ -25,7 +25,7 @@ namespace Lean.IR.BytecodeConst
 
 open BytecodeLoop.Raw
 open BytecodeLoop (maxVars)
-open BytecodeLower (objAddr slot fieldOffset scalarSize scalarLit? withObjLit)
+open BytecodeLower (slot fieldOffset scalarSize litWord)
 
 set_option autoImplicit false
 
@@ -65,15 +65,12 @@ def canEval (d : @& Decl) : Bool :=
 def storeArgs (fp a : UInt64) (args : @& Array Arg) (i : Nat := 0) : UInt64 :=
   if h : i < args.size then storeArgs (st64 fp a (arg fp args[i])) (a + 8) args (i + 1) else fp
 
-/-- a new reference to the object `a` of the declaration -/
-@[inline] def obj {α : Type} (fp : UInt64) (a : @& α) : UInt64 :=
-  let v := objAddr a
-  after (incN fp v 1) v
-
 /-- the value of `e : ty`; the words from `top` on are free -/
 def evalExpr (fp top : UInt64) (ty : @& IRType) (e : @& Expr) : UInt64 :=
   match e with
-  | .lit v => if let some v := scalarLit? ty v then v else withObjLit v (obj fp)
+  | .lit v =>
+    let (v, isObj) := litWord ty v
+    if isObj then after (incN fp v 1) v else v
   | .ctor c args =>
     if c.isScalar then 2 * c.cidx.toUInt64 + 1
     else

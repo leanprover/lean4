@@ -5,14 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 A bytecode interpreter for λRC IR.
 
 A function becomes bytecode at its first call: `Lean.IR.BytecodeLower.lower` translates its IR body, and
-the loop `Lean.IR.BytecodeLoop.run` runs the bytecode. `Lean.IR.BytecodeConst` evaluates most constants
+the loop `Lean.IR.BytecodeLoop.Raw.run` runs the bytecode. `Lean.IR.BytecodeConst` evaluates most constants
 without bytecode. This file holds the table of bytecode functions and their linking, the value stacks,
 the closures of bytecode functions, and the call sites that C++ evaluates.
 
 Bytecode functions take a pointer `fp` to their frame on a separate value stack. A bytecode function
 calls another one directly: the caller writes the arguments right after its own frame, where the frame
 of the callee starts. Bytecode calls native functions with at most 12 arguments itself. C++ loads
-constants and makes the calls with more arguments or an unknown callee.
+constants, makes the calls with more arguments or an unknown callee, and creates the closures of unknown
+functions.
 
 This file is part of `ir_interpreter.cpp`.
 */
@@ -63,10 +64,12 @@ extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 /* ---------------------------------------------------------------------------------------------
    Value stacks. A stack starts with a header of 8 words:
    0: the first free slot
-   1, 3: the constant table of the thread and its length. The entry `{id, value}` of a constant site holds
-         the value of the constant for the interpreter whose caches have the number `id`.
+   1: the constant table of the thread. The entry `{id, value}` of a constant site holds the value of the
+      constant for the interpreter whose caches have the number `id`.
    2: the native stack limit
-   4, 5, 6: the environment, the options and the `m_id` of the caches of the current interpreter */
+   3: the length of the constant table
+   4, 5, 6: the environment, the options and the `m_id` of the caches of the current interpreter
+   7: unused */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
@@ -150,8 +153,8 @@ static u64 * bc_stack() {
     return s;
 }
 
-/* Entry into bytecode from C++: runs the function `f` on the `n` words at `args`. The header of the value
-   stack returns to its old state on every exit. */
+/* Entry into bytecode from C++: runs the function `f` on the `n` words at `args`. The words 0, 4, 5 and
+   6 of the header of the value stack return to their old values on every exit. */
 static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     u64 * s = bc_stack();
     flet<u64> fp(s[0], s[0]), env(s[4], reinterpret_cast<u64>(i.m_env.raw()));
@@ -229,13 +232,13 @@ struct bc_fn {
     std::vector<uint32_t> m_bc;
     std::vector<u64> m_consts; // constant pool
     std::forward_list<bc_site> m_sites; // the sites in `m_consts`
-    std::vector<uint32_t> m_callees; // the functions that `m_bc` calls
+    std::vector<uint32_t> m_callees; // the functions that `m_bc` calls or applies partially
 };
 
 /* what the interpreter knows about a declaration */
 struct bc_decl {
     decl m_decl;
-    object_ref m_symbol; // `Lean.IR.BytecodeLower.Symbol`, or `box(0)`
+    object_ref m_symbol; // `Option Lean.IR.BytecodeLower.Symbol`
     void * m_boxed_addr = nullptr; // the address in `m_symbol`
     bool m_temporary = false; // whether an environment without permanent imports added it
     bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`, which selects the callees
@@ -246,7 +249,7 @@ struct bc_decl {
    freed when neither an environment nor live bytecode refers to the declaration, see `sweep`, or when
    the declaration lies in a region that is freed, see `forget_region`. */
 struct bc_state {
-    std::recursive_mutex m_mutex;
+    std::mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
     size_t m_num_temporary = 0; // the number of temporary declarations
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
@@ -254,14 +257,13 @@ struct bc_state {
     std::vector<bc_rt *> m_free_fns; // the unused records in this part
     std::atomic<size_t> m_num_const_sites{0};
     std::vector<uint32_t> m_free_const_sites;
-    /* the output of `lean_bc_lower` for `m_cur`: the first `m_num_words` elements of `m_words`, and `m_consts` */
+    /* the output of `lean_bc_lower` for `m_cur` */
     bc_fn * m_cur = nullptr;
     std::vector<uint32_t> m_words;
-    size_t m_num_words;
     std::vector<u64> m_consts;
 
     bc_state() {
-        if (sizeof(void *) != 8) throw exception("the interpreter needs a 64-bit platform");
+        static_assert(sizeof(void *) == 8, "the interpreter needs a 64-bit platform");
         if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, sizeof(bc_rt), offsetof(bc_rt, consts), offsetof(bc_rt, link),
                 offsetof(bc_rt, decl), BC_CLOSURE_FIXED))
             lean_internal_panic("the constants of `Lean.IR.BytecodeLoop` differ from `ir_bytecode.h`");
@@ -341,14 +343,14 @@ struct bc_state {
         free_sites(e);
         e.m_callees.clear();
         flet<bc_fn *> cur(m_cur, &e);
-        m_num_words = 0;
+        m_words.clear();
         m_consts.assign(1, 0);
         m_consts[0] = lean_bc_lower(d.m_decl.to_obj_arg());
         if (m_consts[0] == 0) {
             decl_fun_body(d.m_decl); // throws if there is no body
             throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it has too many variables");
         }
-        e.m_bc.assign(m_words.begin(), m_words.begin() + m_num_words);
+        e.m_bc = m_words;
         e.m_consts = m_consts;
         __atomic_store_n(&f->consts, e.m_consts.data(), __ATOMIC_RELEASE);
         __atomic_store_n(&f->code, e.m_bc.data(), __ATOMIC_RELEASE);
@@ -369,7 +371,7 @@ static bc_state & bc_init() {
 }
 static bc_rt * bc_get_fn(decl const & d) {
     bc_state & st = bc_init();
-    std::lock_guard<std::recursive_mutex> lock(st.m_mutex);
+    std::lock_guard<std::mutex> lock(st.m_mutex);
     return st.get_fn(d);
 }
 
@@ -389,23 +391,18 @@ static void * bc_native_addr(interpreter::symbol_cache_entry const & sym, name c
 }
 
 /* The functions that `Lean.IR.BytecodeLower` calls. They run in `bc_state::link`. */
-__attribute__((noinline)) static void bc_grow_words() { g_bc->m_words.resize(2 * g_bc->m_words.size() + 1024); }
-extern "C" object * lean_bc_word(uint32_t w) {
-    if (LEAN_UNLIKELY(g_bc->m_num_words == g_bc->m_words.size())) bc_grow_words();
-    g_bc->m_words[g_bc->m_num_words++] = w;
-    return box(0);
-}
+extern "C" object * lean_bc_word(uint32_t w) { g_bc->m_words.push_back(w); return box(0); }
 extern "C" object * lean_bc_const(uint64_t v) {
     lean_bc_word(g_bc->m_consts.size());
     g_bc->m_consts.push_back(v);
     return box(0);
 }
-extern "C" uint32_t lean_bc_num_words() { return g_bc->m_num_words; }
+extern "C" uint32_t lean_bc_num_words() { return g_bc->m_words.size(); }
 extern "C" uint32_t lean_bc_word_at(uint32_t i) { return g_bc->m_words[i]; }
 extern "C" object * lean_bc_patch(uint32_t i, uint32_t w) { g_bc->m_words[i] = w; return box(0); }
-extern "C" object * lean_bc_shrink(uint32_t n) { g_bc->m_num_words = n; return box(0); }
+extern "C" object * lean_bc_shrink(uint32_t n) { g_bc->m_words.resize(n); return box(0); }
 extern "C" uint8_t lean_bc_has_memory_limit() { return has_max_memory(); }
-/* `Lean.IR.BytecodeLower.Symbol`, or `none` */
+/* see `Lean.IR.BytecodeLower.getSymbol` */
 extern "C" object * lean_bc_symbol(b_obj_arg fn_, b_obj_arg mod) {
     try {
         name const & fn = TO_REF(name, fn_);
@@ -447,7 +444,7 @@ extern "C" u64 lean_bc_cstub_addr(uint32_t arity) { return reinterpret_cast<u64>
 void forget_region(char const * begin, char const * end) {
     bc_state * st = __atomic_load_n(&g_bc, __ATOMIC_ACQUIRE);
     if (!st) return;
-    std::lock_guard<std::recursive_mutex> lock(st->m_mutex);
+    std::lock_guard<std::mutex> lock(st->m_mutex);
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
     while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
     if (st->m_num_temporary) st->sweep(); // a temporary declaration can refer to names in the region
@@ -496,7 +493,7 @@ extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, u64 args, u64 n) {
 /* the op `link` of the function `f` with the frame `fp` */
 extern "C" void bc_link(bc_rt * f, u64 * fp) {
     bc_stack()[0] = reinterpret_cast<u64>(fp + decl_params(TO_REF(decl, f->decl)).size());
-    std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);
+    std::lock_guard<std::mutex> lock(g_bc->m_mutex);
     g_bc->link(f);
 }
 

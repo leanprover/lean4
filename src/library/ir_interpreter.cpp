@@ -11,8 +11,9 @@ The interpreter lowers a function to bytecode at its first call and runs the byt
 constants, and holds the entry points of the interpreter. The IR is taken from the elab_environment.
 Whenever possible, we switch to native code by checking for the mangled symbol via
 dlsym/GetProcAddress, which is also how we can call external functions (which only works if the file
-declaring them has already been compiled). `call_values` always calls the "boxed" versions of native
-functions, which have a (relatively) homogeneous ABI that we can use without runtime code generation.
+declaring them has already been compiled). `call_values` calls the "boxed" version of a native function
+if there is one. A function without a boxed version takes and returns only objects, so both have a
+homogeneous ABI that we can use without runtime code generation.
 
 */
 #include <string>
@@ -51,7 +52,6 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include "library/constants.h"
 #include "library/time_task.h"
 #include "library/ir_types.h"
-#include "library/init_attribute.h"
 #include "util/nat.h"
 #include "util/option_declarations.h"
 #include "util/name_hash_map.h"
@@ -70,18 +70,11 @@ type to_type(object * obj) {
 }
 type cnstr_get_type(object_ref const & o, unsigned i) { return to_type(cnstr_get(o.raw(), i)); }
 
-/* Return the only Bool scalar field in an object that has `num_obj_fields` object/usize fields */
-static inline bool get_bool_field(object * o, unsigned num_obj_fields) {
-    return cnstr_get_uint8(o, sizeof(void*)*num_obj_fields);
-}
-
-typedef object_ref param;
-bool param_borrow(param const & p) { return get_bool_field(p.raw(), 2); }
+bool param_borrow(param const & p) { return cnstr_get_uint8(p.raw(), 2 * sizeof(void *)); }
 type param_type(param const & p) { return cnstr_get_type(p, 1); }
 
-typedef object_ref decl;
 enum class decl_kind { Fun, Extern };
-decl_kind decl_tag(decl const & a) { return is_scalar(a.raw()) ? static_cast<decl_kind>(unbox(a.raw())) : static_cast<decl_kind>(cnstr_tag(a.raw())); }
+decl_kind decl_tag(decl const & a) { return static_cast<decl_kind>(cnstr_tag(a.raw())); }
 fun_id const & decl_fun_id(decl const & b) { return cnstr_get_ref_t<fun_id>(b, 0); }
 array_ref<param> const & decl_params(decl const & b) { return cnstr_get_ref_t<array_ref<param>>(b, 1); }
 type decl_type(decl const & b) { return cnstr_get_type(b, 2); }
@@ -92,9 +85,6 @@ fn_body const & decl_fun_body(decl const & b) {
     return cnstr_get_ref_t<fn_body>(b, 3);
 }
 nat const & decl_max_var(decl const & b) { lean_assert(decl_tag(b) == decl_kind::Fun); return cnstr_get_ref_t<nat>(cnstr_get_ref_t<object_ref>(b, 4), 2); }
-/* `FnBody.unreachable` is the only body without fields */
-bool fn_body_is_unreachable(fn_body const & b) { return is_scalar(b.raw()); }
-
 /* isMetaRestricted : BaseIO Bool */
 extern "C" uint8 lean_is_meta_restricted();
 extern "C" uint8 lean_environment_imports_permanent(b_obj_arg env);
@@ -534,7 +524,7 @@ struct interpreter {
         // `Unreachable` can be from `mkDummyExternDecl`, which may mean that we failed to run the
         // initializer, suggesting some incorrect `meta` phase setup. Let's make sure we give a
         // better signal than a segfault in that case.
-        if (fn_body_is_unreachable(decl_fun_body(e.m_decl)))
+        if (is_scalar(decl_fun_body(e.m_decl).raw())) // no other body is a scalar
             throw exception(sstream() << "interpreter: cannot evaluate '" << fn
                 << "', its IR body is unreachable (likely a dummy extern from incorrect `meta` phase setup)");
         check_system("interpreter");

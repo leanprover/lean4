@@ -54,9 +54,8 @@ public inductive Op where
   | uint32Sub | uint32DecEq | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64
   | boxUInt64 | arrayGetSize | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod
   | intDecEq | uint32Mul | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor
-  | uint64ShiftRight | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat
-  | arrayUGetBorrowed | arrayUSet | arraySet | arraySwap | usizeMul | usizeLOr | usizeXor
-  | usizeShiftLeft | usizeShiftRight | usizeDecEq | usizeDecLe | uint64Sub | uint64LAnd | uint64LOr
+  | uint64ShiftRight | uint64ToUSize | usizeOfNat | arrayUGetBorrowed | arrayUSet | arraySet
+  | arraySwap | uint64Sub | uint64LAnd | uint64LOr
   | uint64ShiftLeft | uint64DecLe | uint64MixHash | uint32LAnd | uint32LOr | uint32Xor
   | uint32ShiftLeft | uint8DecEq | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul
   | floatDiv | floatDecLt | floatDecLe | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd
@@ -70,9 +69,8 @@ public inductive Prim where
   | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64 | boxUInt64 | arrayGetSize
   | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod | intDecEq | uint32Mul
   | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor | uint64ShiftRight
-  | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat | arrayUGetBorrowed
-  | arrayUSet | arraySet | arraySwap | usizeMul | usizeLOr | usizeXor | usizeShiftLeft
-  | usizeShiftRight | usizeDecEq | usizeDecLe | uint64Sub | uint64LAnd | uint64LOr | uint64ShiftLeft
+  | uint64ToUSize | usizeOfNat | arrayUGetBorrowed | arrayUSet | arraySet | arraySwap | uint64Sub
+  | uint64LAnd | uint64LOr | uint64ShiftLeft
   | uint64DecLe | uint64MixHash | uint32LAnd | uint32LOr | uint32Xor | uint32ShiftLeft | uint8DecEq
   | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul | floatDiv | floatDecLt | floatDecLe
   | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd | intSub | intMul | intDecLt
@@ -243,7 +241,8 @@ variable {σ : Type} [Machine σ] {α : Type}
   let (s, o) := allocCtor s (opnd s 1) m.toNat.toUInt64 (opnd s 2)
   setFields s m 3 o
 
-/-- the object of `reusem A B C D X0 …`: the object `B`, or a new one if `B` is a scalar -/
+/-- the object of `reusem A B C D X0 …` and `reuse_n A B C D E`: the object `B`, with the tag in the low
+byte of `C` if `C` has the bit 8, or a new object if `B` is a scalar -/
 @[macro_inline] def reuseCell (s : σ) (m : UInt64) (k : σ → UInt64 → α) : α :=
   let s := s
   let o := slotOf s 1
@@ -392,15 +391,11 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .uint32DecLe => k <| primOp s .uint32DecLe | .uint64Add => k <| primOp s .uint64Add
   | .uint64Mul => k <| primOp s .uint64Mul | .uint64Xor => k <| primOp s .uint64Xor
   | .uint64ShiftRight => k <| primOp s .uint64ShiftRight
-  | .uint64ToUSize => k <| primOp s .uint64ToUSize | .usizeAdd => k <| primOp s .usizeAdd
-  | .usizeSub => k <| primOp s .usizeSub | .usizeLAnd => k <| primOp s .usizeLAnd
-  | .usizeDecLt => k <| primOp s .usizeDecLt | .usizeOfNat => k <| primOp s .usizeOfNat
+  | .uint64ToUSize => k <| primOp s .uint64ToUSize
+  | .usizeOfNat => k <| primOp s .usizeOfNat
   | .arrayUGetBorrowed => k <| primOp s .arrayUGetBorrowed | .arrayUSet => k <| primOp s .arrayUSet
   | .arraySet => k <| primOp s .arraySet | .arraySwap => k <| primOp s .arraySwap
-  | .usizeMul => k <| primOp s .usizeMul | .usizeLOr => k <| primOp s .usizeLOr
-  | .usizeXor => k <| primOp s .usizeXor | .usizeShiftLeft => k <| primOp s .usizeShiftLeft
-  | .usizeShiftRight => k <| primOp s .usizeShiftRight | .usizeDecEq => k <| primOp s .usizeDecEq
-  | .usizeDecLe => k <| primOp s .usizeDecLe | .uint64Sub => k <| primOp s .uint64Sub
+  | .uint64Sub => k <| primOp s .uint64Sub
   | .uint64LAnd => k <| primOp s .uint64LAnd | .uint64LOr => k <| primOp s .uint64LOr
   | .uint64ShiftLeft => k <| primOp s .uint64ShiftLeft | .uint64DecLe => k <| primOp s .uint64DecLe
   | .uint64MixHash => k <| primOp s .uint64MixHash | .uint32LAnd => k <| primOp s .uint32LAnd
@@ -487,7 +482,7 @@ c_fn incRefN fp o m := "(lean_inc_ref_n((lean_object *)#2, #3), #1)"
 c_fn dec fp o := "(lean_dec((lean_object *)#2), #1)"
 c_fn decRef fp o := "(lean_dec_ref((lean_object *)#2), #1)"
 c_fn del fp o := "(lean_del_object((lean_object *)#2), #1)"
-/-- whether `decRef` can free `o` -/
+/-- whether `decRef` can free `o`; also true if `o` is shared between threads or persistent -/
 @[extern c inline "lean_internal_get_rc((lean_object *)#2) <= 1"] opaque mayFree (fp o : UInt64) : Bool
 @[extern c inline "lean_is_exclusive((lean_object *)#2)"] opaque isExclusive (fp o : UInt64) : Bool
 c_fn objTag fp o := "(uint64_t)lean_obj_tag((lean_object *)#2)"
@@ -540,8 +535,8 @@ c_fn siteCall fp c :=
 c_fn loadConst fp c := "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#2); })"
 /--
 `c_ncall m` declares `ncallm fp w f a0 a1 …`, the call of the native function `f` with `m` objects. The
-result is an integer of `w` bytes or, for `w = 8`, an object. Integer arguments must be zero-extended
-to 64 bits. As an example, the code of `ncall2` for `w = 1` is
+result is an integer of `w` bytes or, for `w = 8`, an object. An argument can also be an integer that
+is zero-extended to 64 bits, see `BytecodeLower.maxUnboxedArgs`. As an example, the code of `ncall2` for `w = 1` is
 
   (uint64_t)((uint8_t (*)(lean_object *, lean_object *))f)((lean_object *)a0, (lean_object *)a1)
 -/
@@ -577,6 +572,8 @@ c_fn checkMemory fp := "({ extern void bc_check_memory(void); bc_check_memory();
 c_fn stackMask fp := "({ extern uint64_t bc_stack_mask; bc_stack_mask; })"
 /-- the header of the value stack of `fp` -/
 @[inline] def header (fp : UInt64) : UInt64 := fp &&& ~~~stackMask fp
+/-- the word `i` of the header of the value stack, see `ir_bytecode.h` -/
+@[inline] def headerWord (fp i : UInt64) : UInt64 := ld64 fp (header fp + 8 * i)
 /-- throws a stack space exception if the offset `cfp &&& mask` is greater than `mask - headroom` -/
 c_fn checkStackAt fp cfp mask headroom :=
   "({ if (__builtin_expect((#2 & #3) > #3 - #4, 0)) { \
@@ -694,22 +691,21 @@ fixed arguments of `f` are `[index, decl, env, opts, args...]`, see `bc_call_clo
   if isScalar f then 0 else
     let ar := closureArity fp f
     let xs := closureArgs fp f
-    let h := header fp
     if ar != closureNumFixed fp f + m || ar > 16 || closureFun fp f != cstub ar ||
-        ld64 fp (xs + 16) != ld64 fp (h + 32) || ld64 fp (xs + 24) != ld64 fp (h + 40) then 0
+        ld64 fp (xs + 16) != headerWord fp 4 || ld64 fp (xs + 24) != headerWord fp 5 then 0
     else
       let rt := rtOf (ld64 fp xs >>> 1)
       if ld64 fp (xs + 8) == ld64 fp (rt + rtDeclOff) then rt else 0
 
 /-- `papply_m A B X0 …` for a closure `f = fp[B]` with `papplyRt ≠ 0`. The callee gets the arguments
-of `f` and `X0 …`. The closure is consumed as by `lean_apply_m`. The interpreter also owns the
-declaration, the environment and the options of `f`, and the callee owns its arguments, so that no
-`dec` frees an object. -/
+of `f` and `X0 …`. The closure is consumed as by `lean_apply_m`. No `dec` frees an object: the
+environment and the options of the interpreter are those of `f`, and the environment refers to the
+declaration. -/
 @[inline] def Regs.applyFast (s : Regs) (m : Arity) : Regs :=
   let f := ld64 s.fp (s.fp + s.opnd 1)
-  let rt := papplyRt s.fp f m.toNat.toUInt64
-  let cfp := s.frameEnd
   let xs := closureArgs s.fp f
+  let rt := rtOf (ld64 s.fp xs >>> 1)
+  let cfp := s.frameEnd
   let n := closureNumFixed s.fp f - closureFixed
   let args := xs + 8 * closureFixed
   let fp := copyWords s.fp cfp args n
@@ -784,9 +780,8 @@ declaration, the environment and the options of `f`, and the callee owns its arg
       | .a12 => ncall12 s.fp w f (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) (x 7) (x 8) (x 9) (x 10)
         (x 11)
   isConstLoaded s i :=
-    let h := header s.fp
-    i < ld64 s.fp (h + 24) && ld64 s.fp (ld64 s.fp (h + 8) + 16 * i) == ld64 s.fp (h + 48)
-  loadedConst s i := ld64 s.fp (ld64 s.fp (header s.fp + 8) + 16 * i + 8)
+    i < headerWord s.fp 3 && ld64 s.fp (headerWord s.fp 1 + 16 * i) == headerWord s.fp 6
+  loadedConst s i := ld64 s.fp (headerWord s.fp 1 + 16 * i + 8)
   loadConst s c := let s := s.sync; s.withResult (Raw.loadConst s.fp c)
   setArg s i v := s.withFp (st64 s.fp (s.frameEnd + 8 * i.toUInt64) v)
   setArgs s off m := s.withFp (copyWords s.fp s.frameEnd (s.fp + off) m)
@@ -804,7 +799,6 @@ declaration, the environment and the options of `f`, and the callee owns its arg
     let u8 i := (x i).toUInt8
     let u32 i := (x i).toUInt32
     let f i := Float.ofBits (x i)
-    let usize i := (x i).toUSize
     -- the frame pointer for functions that can run other code: they release an object or panic
     let synced (_ : Unit) := s.sync.fp
     s.withResult <| match p with
@@ -826,19 +820,11 @@ declaration, the environment and the options of `f`, and the callee owns its arg
       | .uint32DecLe => Bool.toUInt64 (u32 0 ≤ u32 1)
       | .uint64Add => x 0 + x 1 | .uint64Mul => x 0 * x 1
       | .uint64Xor => x 0 ^^^ x 1 | .uint64ShiftRight => x 0 >>> x 1
-      | .uint64ToUSize => (usize 0).toUInt64 | .usizeAdd => (usize 0 + usize 1).toUInt64
-      | .usizeSub => (usize 0 - usize 1).toUInt64 | .usizeLAnd => (usize 0 &&& usize 1).toUInt64
-      | .usizeDecLt => Bool.toUInt64 (usize 0 < usize 1) | .usizeOfNat => Raw.usizeOfNat s.fp (x 0)
+      | .uint64ToUSize => x 0 | .usizeOfNat => Raw.usizeOfNat s.fp (x 0)
       | .arrayUGetBorrowed => Raw.arrayUGetBorrowed s.fp (x 0) (x 1)
       | .arrayUSet => Raw.arrayUSet (synced ()) (x 0) (x 1) (x 2)
       | .arraySet => Raw.arraySet (synced ()) (x 0) (x 1) (x 2)
       | .arraySwap => Raw.arraySwap (synced ()) (x 0) (x 1) (x 2)
-      | .usizeMul => (usize 0 * usize 1).toUInt64 | .usizeLOr => (usize 0 ||| usize 1).toUInt64
-      | .usizeXor => (usize 0 ^^^ usize 1).toUInt64
-      | .usizeShiftLeft => (usize 0 <<< usize 1).toUInt64
-      | .usizeShiftRight => (usize 0 >>> usize 1).toUInt64
-      | .usizeDecEq => Bool.toUInt64 (usize 0 == usize 1)
-      | .usizeDecLe => Bool.toUInt64 (usize 0 ≤ usize 1)
       | .uint64Sub => x 0 - x 1 | .uint64LAnd => x 0 &&& x 1 | .uint64LOr => x 0 ||| x 1
       | .uint64ShiftLeft => x 0 <<< x 1 | .uint64DecLe => Bool.toUInt64 (x 0 ≤ x 1)
       | .uint64MixHash => mixHash (x 0) (x 1) | .uint32LAnd => (u32 0 &&& u32 1).toUInt64
@@ -870,7 +856,7 @@ partial def run (fp ip kp base : UInt64) : UInt64 :=
 @[export lean_bc_enter]
 def enterFromC (fp rt : UInt64) : UInt64 :=
   let fp := checkStack fp fp
-  let fp := checkNativeStack fp (ld64 fp (header fp + 16))
+  let fp := checkNativeStack fp (headerWord fp 2)
   run fp (rtCode rt) (rtConsts rt) fp
 
 end Raw

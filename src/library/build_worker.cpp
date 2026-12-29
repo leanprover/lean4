@@ -279,13 +279,13 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
             lean_request_purge_idle();
     }
     int in = static_cast<int>(listen_fd);
-    /* A worker that got no request for `LEAN_BUILD_WORKER_IDLE_EXIT` ms (default 2000, 0 for
+    /* A worker that got no request for `LEAN_BUILD_WORKER_IDLE_EXIT` ms (default 30000, 0 for
        never) exits, so that a build holds only as many workers as it has parallel steps at the
        time. It first takes its own `busy` lock: a client holds that lock from before it writes
        its request until it exits, so with the lock held no request is on its way, and a client
        that takes the lock afterwards finds no pipe and starts a new worker. */
     static const char * exit_env = getenv("LEAN_BUILD_WORKER_IDLE_EXIT");
-    static int exit_ms = exit_env ? atoi(exit_env) : 2000;
+    static int exit_ms = exit_env ? atoi(exit_env) : 30000;
     while (exit_ms > 0) {
         struct pollfd pfd = { in, POLLIN, 0 };
         int r = poll(&pfd, 1, exit_ms);

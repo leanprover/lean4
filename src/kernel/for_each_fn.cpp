@@ -7,6 +7,7 @@ Author: Leonardo de Moura
 #include <vector>
 #include <unordered_map>
 #include <utility>
+#include "runtime/apply.h"
 #include "runtime/memory.h"
 #include "runtime/interrupt.h"
 #include "runtime/flet.h"
@@ -162,9 +163,8 @@ extern "C" LEAN_EXPORT obj_res lean_find_expr(b_obj_arg p, b_obj_arg e_) {
     expr const & e = TO_REF(expr, e_);
     for_each_core<true>(e, [&](expr const & e) {
         if (found != nullptr) return false;
-        lean_inc(p);
         lean_inc_ref(e.raw());
-        if (lean_unbox(lean_apply_1(p, e.raw()))) {
+        if (lean_unbox(apply_1_borrowed_fn(p, e.raw()))) {
             found = e.raw();
             return false;
         }
@@ -195,9 +195,8 @@ extern "C" LEAN_EXPORT obj_res lean_find_ext_expr(b_obj_arg p, b_obj_arg e_) {
     // Recall that `findExt?` skips partial applications.
     for_each_core<false>(e, [&](expr const & e) {
         if (found != nullptr) return false;
-        lean_inc(p);
         lean_inc_ref(e.raw());
-        switch(lean_unbox(lean_apply_1(p, e.raw()))) {
+        switch(lean_unbox(apply_1_borrowed_fn(p, e.raw()))) {
         case 0: // found
             found = e.raw();
             return false;

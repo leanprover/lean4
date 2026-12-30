@@ -8,6 +8,7 @@ Author: Leonardo de Moura
 #include <memory>
 #include <utility>
 #include <unordered_map>
+#include "runtime/apply.h"
 #include "kernel/replace_fn.h"
 #include "util/alloc.h"
 
@@ -55,8 +56,7 @@ class replace_fn {
 
     expr visit(expr const & e, bool shared) {
         lean_inc_ref(e.raw());
-        lean_inc_ref(m_f);
-        lean_object * r = lean_apply_1(m_f, e.raw());
+        lean_object * r = apply_1_borrowed_fn(m_f, e.raw());
         if (!lean_is_scalar(r)) {
             expr e_new = retain_expr(lean_ctor_get(r, 0));
             lean_dec_ref(r);

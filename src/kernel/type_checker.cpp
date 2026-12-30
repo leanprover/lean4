@@ -580,14 +580,14 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
             r = whnf_core_cached(mk_rev_app(instantiate(binding_body(f), m, args.data() + (num_args - m)), num_args - m, args.data()),
                                  cheap_rec, cheap_proj, false);
         } else if (f == f0) {
-            if (auto r = reduce_recursor(e, cheap_rec, cheap_proj)) {
+            if (auto new_e = reduce_recursor(e, cheap_rec, cheap_proj)) {
                 if (m_diag) {
                     auto f = get_app_fn(e);
                     if (is_constant(f))
                         m_diag->record_unfold(const_name(f));
                 }
                 /* iota-reduction and quotient reduction rules */
-                return whnf_core_cached(*r, cheap_rec, cheap_proj, false);
+                r = whnf_core_cached(*new_e, cheap_rec, cheap_proj, false);
             } else {
                 return e;
             }

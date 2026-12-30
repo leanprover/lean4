@@ -62,9 +62,9 @@ trace: [diag] Diagnostics
     [reduction] fib ↦ 40
   [reduction] unfolded reducible declarations (max: 79, num: 1):
     [reduction] Nat.casesOn ↦ 79
-  [kernel] unfolded declarations (max: 80, num: 6):
-    [kernel] Nat.rec ↦ 80
+  [kernel] unfolded declarations (max: 77, num: 6):
     [kernel] Nat.casesOn ↦ 77
+    [kernel] Nat.rec ↦ 62
     [kernel] fib._f ↦ 39
     [kernel] fib.match_1 ↦ 39
     [kernel] Add.add ↦ 36

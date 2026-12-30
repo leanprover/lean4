@@ -118,6 +118,10 @@ extern "C" LEAN_EXPORT uint64_t lean_expr_mk_app_data(uint64_t fData, uint64_t a
     return mk_app_data(fData, aData);
 }
 
+extern "C" LEAN_EXPORT uint64_t lean_expr_mk_binder_data(uint32_t kindHash, uint64_t tData, uint64_t bData) {
+    return mk_binder_data(kindHash, tData, bData);
+}
+
 // =======================================
 // Constructors
 

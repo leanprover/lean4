@@ -233,6 +233,20 @@ inline uint64_t mk_app_data(uint64_t fData, uint64_t aData) {
     return (static_cast<uint64_t>(range | flags | depth) << 32) | h;
 }
 
+/* The cached data of a lambda or forall expression. Same as `Expr.mkBinderData`. */
+inline uint64_t mk_binder_data(uint32_t kind_hash, uint64_t tData, uint64_t bData) {
+    uint32_t t = tData >> 32;
+    uint32_t b = bData >> 32;
+    uint32_t depth = std::min(std::max(t & 255, b & 255) + 1, 255u);
+    uint32_t flags = (t | b) & 0xf00;
+    // The binder binds the loose variable 0 of the body.
+    uint32_t b_range = b & 0xfffff000;
+    if (b_range) b_range -= 0x1000;
+    uint32_t range = std::max(t & 0xfffff000, b_range);
+    uint32_t h = lean_uint32_mix_hash(lean_uint32_mix_hash(kind_hash, static_cast<uint32_t>(tData)), static_cast<uint32_t>(bData));
+    return (static_cast<uint64_t>(range | flags | depth) << 32) | h;
+}
+
 /* Inline version of `lean_expr_mk_app`. */
 inline obj_res mk_app_core(obj_arg f, obj_arg a) {
     uint64_t data = mk_app_data(get_data_core(f), get_data_core(a));

@@ -192,8 +192,12 @@ opaque Expr.mkData (h : UInt32) (looseBVarRange : Nat := 0) (approxDepth : UInt3
 @[extern "lean_expr_mk_app_data"]
 opaque Expr.mkAppData (fData : Data) (aData : Data) : Data
 
-@[inline] def Expr.mkDataForBinder (h : UInt32) (looseBVarRange : Nat) (approxDepth : UInt32) (hasFVar hasExprMVar hasLevelMVar hasLevelParam : Bool) : Expr.Data :=
-  Expr.mkData h looseBVarRange approxDepth hasFVar hasExprMVar hasLevelMVar hasLevelParam
+/--
+Optimized version of `Expr.mkData` for lambda and forall expressions. `kindHash` distinguishes them,
+`tData` and `bData` are the data of the binder type and body.
+-/
+@[extern "lean_expr_mk_binder_data"]
+opaque Expr.mkBinderData (kindHash : UInt32) (tData : Data) (bData : Data) : Data
 
 @[inline] def Expr.mkDataForLet (h : UInt32) (looseBVarRange : Nat) (approxDepth : UInt32) (hasFVar hasExprMVar hasLevelMVar hasLevelParam : Bool) : Expr.Data :=
   Expr.mkData h looseBVarRange approxDepth hasFVar hasExprMVar hasLevelMVar hasLevelParam
@@ -500,24 +504,8 @@ with
       mkData (mixHash32 (mixHash 23 <| mixHash (hash s) (hash i)).toUInt32 e.data.hash)
           e.data.looseBVarRange.toNat d e.data.hasFVar e.data.hasExprMVar e.data.hasLevelMVar e.data.hasLevelParam
     | .app f a => mkAppData f.data a.data
-    | .lam _ t b _ =>
-      let d := (max t.data.approxDepth.toUInt32 b.data.approxDepth.toUInt32) + 1
-      mkDataForBinder (mixHash32 (mixHash32 29 t.data.hash) b.data.hash)
-        (max t.data.looseBVarRange.toNat (b.data.looseBVarRange.toNat - 1))
-        d
-        (t.data.hasFVar || b.data.hasFVar)
-        (t.data.hasExprMVar || b.data.hasExprMVar)
-        (t.data.hasLevelMVar || b.data.hasLevelMVar)
-        (t.data.hasLevelParam || b.data.hasLevelParam)
-    | .forallE _ t b _ =>
-      let d := (max t.data.approxDepth.toUInt32 b.data.approxDepth.toUInt32) + 1
-      mkDataForBinder (mixHash32 (mixHash32 31 t.data.hash) b.data.hash)
-        (max t.data.looseBVarRange.toNat (b.data.looseBVarRange.toNat - 1))
-        d
-        (t.data.hasFVar || b.data.hasFVar)
-        (t.data.hasExprMVar || b.data.hasExprMVar)
-        (t.data.hasLevelMVar || b.data.hasLevelMVar)
-        (t.data.hasLevelParam || b.data.hasLevelParam)
+    | .lam _ t b _ => mkBinderData 29 t.data b.data
+    | .forallE _ t b _ => mkBinderData 31 t.data b.data
     | .letE _ t v b nondep =>
       let d := (max (max t.data.approxDepth.toUInt32 v.data.approxDepth.toUInt32) b.data.approxDepth.toUInt32) + 1
       mkDataForLet (mixHash32 (mixHash32 (mixHash32 (if nondep then 41 else 37) t.data.hash) v.data.hash) b.data.hash)

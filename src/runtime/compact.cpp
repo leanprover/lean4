@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #include <algorithm>
+#include <bit>
 #include <string>
 #include <vector>
 #include <cstring>
@@ -30,43 +31,11 @@ Author: Leonardo de Moura
 #endif
 
 #define LEAN_COMPACTOR_INIT_SZ 1024*1024
-#define LEAN_MAX_SHARING_TABLE_INITIAL_SIZE 1024*1024
 
 // uncomment to track the number of each kind of object in an .olean file
 // #define LEAN_TAG_COUNTERS
 
 namespace lean {
-
-struct max_sharing_key {
-    size_t m_offset;
-    size_t m_size;
-    max_sharing_key(size_t offset, size_t sz):m_offset(offset), m_size(sz) {}
-};
-
-struct max_sharing_hash {
-    object_compactor * m;
-    max_sharing_hash(object_compactor * manager):m(manager) {}
-    unsigned operator()(max_sharing_key const & k) const {
-        return hash_str(k.m_size, reinterpret_cast<unsigned char const *>(m->m_begin) + k.m_offset, 17);
-    }
-};
-
-struct max_sharing_eq {
-    object_compactor * m;
-    max_sharing_eq(object_compactor * manager):m(manager) {}
-    bool operator()(max_sharing_key const & k1, max_sharing_key const & k2) const {
-        if (k1.m_size != k2.m_size) return false;
-        return memcmp(reinterpret_cast<char*>(m->m_begin) + k1.m_offset, reinterpret_cast<char*>(m->m_begin) + k2.m_offset, k1.m_size) == 0;
-    }
-};
-
-
-struct object_compactor::max_sharing_table {
-    lean::unordered_set<max_sharing_key, max_sharing_hash, max_sharing_eq> m_table;
-    max_sharing_table(object_compactor * manager):
-        m_table(LEAN_MAX_SHARING_TABLE_INITIAL_SIZE, max_sharing_hash(manager), max_sharing_eq(manager)) {
-    }
-};
 
 LEAN_EXPORT std::vector<lib_info> get_loaded_libs() {
     std::vector<lib_info> libs;
@@ -136,7 +105,6 @@ std::vector<lib_info> object_compactor::used_libs() const {
 
 object_compactor::object_compactor(void * base_addr, std::vector<region_view> dep_regions,
                                    bool allow_closures):
-    m_max_sharing_table(new max_sharing_table(this)),
     m_dep_regions(std::move(dep_regions)),
     m_libs(get_loaded_libs()),
     m_allow_closures(allow_closures),
@@ -160,11 +128,9 @@ object_compactor::~object_compactor() {
 */
 object_offset g_null_offset = reinterpret_cast<object_offset>(static_cast<size_t>(-1) - 1);
 
-void * object_compactor::alloc(size_t sz) {
-    size_t rem = sz % sizeof(void*);
-    if (rem != 0)
-        sz = sz + sizeof(void*) - rem;
-    while (static_cast<char*>(m_end) + sz > m_capacity) {
+void * object_compactor::alloc_uninit(size_t sz) {
+    size_t aligned = (sz + sizeof(void*) - 1) / sizeof(void*) * sizeof(void*);
+    while (static_cast<size_t>(static_cast<char*>(m_capacity) - static_cast<char*>(m_end)) < aligned) {
         size_t old_capacity = capacity();
         size_t new_capacity = old_capacity * 2;
         size_t used         = size();
@@ -176,27 +142,53 @@ void * object_compactor::alloc(size_t sz) {
         m_begin    = new_begin;
     }
     void * r = m_end;
-    memset(r, 0, sz);
-    m_end = static_cast<char*>(m_end) + sz;
+    if (aligned > 0)
+        memset(static_cast<char*>(r) + aligned - sizeof(void*), 0, sizeof(void*));
+    m_end = static_cast<char*>(m_end) + aligned;
     lean_assert(m_end <= m_capacity);
     return r;
+}
+
+void * object_compactor::alloc(size_t sz) {
+    void * r = alloc_uninit(sz);
+    memset(r, 0, sz);
+    return r;
+}
+
+void object_compactor::set_offset(object * o, object_offset off) {
+    m_obj_table.insert(m_obj_table.find(obj_slot::hash(o), [=](obj_slot const & s) { return s.m_obj == o; }), obj_slot{o, off});
 }
 
 object_offset object_compactor::save(object * o, object * new_o) {
     lean_assert(m_begin <= new_o && new_o < m_end);
     object_offset off = reinterpret_cast<object_offset>(reinterpret_cast<char*>(new_o) - reinterpret_cast<char*>(m_begin) + reinterpret_cast<size_t>(m_base_addr));
-    m_obj_table.insert(std::make_pair(o, off));
+    set_offset(o, off);
     return off;
 }
 
+/* Hash the `sz` bytes at `p`, which is aligned. The bytes up to the next multiple of 8 must be 0. */
+static uint64_t hash_object(char const * p, size_t sz) {
+    uint64_t h = sz;
+    for (size_t i = 0; i < sz; i += 8) {
+        uint64_t w = 0;
+        memcpy(&w, p + i, sizeof(void*) == 8 ? 8 : std::min<size_t>(8, sz - i));
+        h = (std::rotl(h, 5) ^ w) * 0x9E3779B97F4A7C15ull;
+    }
+    return (h ^ (h >> 32)) * 0x9E3779B97F4A7C15ull;
+}
+
 object_offset object_compactor::save_max_sharing(object * o, object * new_o, size_t new_o_sz) {
-    max_sharing_key k(reinterpret_cast<char*>(new_o) - reinterpret_cast<char*>(m_begin), new_o_sz);
-    auto it = m_max_sharing_table->m_table.find(k);
-    if (it != m_max_sharing_table->m_table.end()) {
+    char const * p = reinterpret_cast<char const *>(new_o);
+    char const * begin = static_cast<char const *>(m_begin);
+    uint64_t h = hash_object(p, new_o_sz);
+    sharing_slot * s = m_max_sharing_table.find(h, [=](sharing_slot const & s) {
+        return s.m_hash == h && s.m_size == new_o_sz && memcmp(begin + s.m_pos, p, new_o_sz) == 0;
+    });
+    if (!s->empty()) {
         m_end = new_o;
-        new_o = reinterpret_cast<lean_object*>(reinterpret_cast<char*>(m_begin) + it->m_offset);
+        new_o = reinterpret_cast<lean_object*>(static_cast<char*>(m_begin) + s->m_pos);
     } else {
-        m_max_sharing_table->m_table.insert(k);
+        m_max_sharing_table.insert(s, sharing_slot{h, static_cast<size_t>(p - begin), new_o_sz});
     }
     return save(o, new_o);
 }
@@ -205,10 +197,9 @@ object_offset object_compactor::to_offset(object * o) {
     if (lean_is_scalar(o)) {
         return o;
     } else {
-        auto it = m_obj_table.find(o);
-        if (it != m_obj_table.end()) {
-            return it->second;
-        }
+        obj_slot * s = m_obj_table.find(obj_slot::hash(o), [=](obj_slot const & s) { return s.m_obj == o; });
+        if (!s->empty())
+            return s->m_offset;
         // Only check dep regions for non-heap objects
         if (!m_dep_regions.empty() && !lean_has_rc(o)) {
             // Binary search dep regions (sorted by begin)
@@ -224,7 +215,7 @@ object_offset object_compactor::to_offset(object * o) {
                     // Object is in this dep region, compute its base_addr-relative pointer
                     object_offset off = reinterpret_cast<object_offset>(
                         reinterpret_cast<size_t>(region.base_addr) + (addr - static_cast<char *>(region.begin)));
-                    m_obj_table.insert(std::make_pair(o, off));
+                    m_obj_table.insert(s, obj_slot{o, off});
                     return off;
                 }
             }
@@ -255,7 +246,7 @@ object_offset object_compactor::compact(object * o) {
 
 object * object_compactor::copy_object(object * o, size_t sz) {
     if (sz == 0) sz = lean_object_byte_size(o);
-    void * mem = alloc(sz);
+    void * mem = alloc_uninit(sz);
     memcpy(mem, o, sz);
     object * r = static_cast<object*>(mem);
     lean_set_non_heap_header(r, sz, lean_ptr_tag(o), lean_ptr_other(o));
@@ -269,7 +260,7 @@ object_offset object_compactor::insert_sarray(object * o) {
     size_t sz        = lean_sarray_size(o);
     unsigned elem_sz = lean_sarray_elem_size(o);
     size_t obj_sz = lean_usize_add_checked(sizeof(lean_sarray_object), lean_usize_mul_checked(elem_sz, sz));
-    lean_sarray_object * new_o = (lean_sarray_object*)alloc(obj_sz);
+    lean_sarray_object * new_o = (lean_sarray_object*)alloc_uninit(obj_sz);
     lean_set_non_heap_header_for_big((lean_object*)new_o, LeanScalarArray, elem_sz);
     new_o->m_size     = sz;
     new_o->m_capacity = sz;
@@ -281,7 +272,7 @@ object_offset object_compactor::insert_string(object * o) {
     size_t sz        = lean_string_size(o);
     size_t len       = lean_string_len(o);
     size_t obj_sz = lean_usize_add_checked(sizeof(lean_string_object), sz);
-    lean_string_object * new_o = (lean_string_object*)alloc(obj_sz);
+    lean_string_object * new_o = (lean_string_object*)alloc_uninit(obj_sz);
     lean_set_non_heap_header_for_big((lean_object*)new_o, LeanString, 0);
     new_o->m_size     = sz;
     new_o->m_capacity = sz;
@@ -303,11 +294,12 @@ object_offset object_compactor::insert_constructor(object * o) {
         object_offset c = to_offset(cnstr_get(o, i));
         m_tmp[base + i] = c;
     }
-    object * new_o = copy_object(o);
+    size_t sz = lean_object_byte_size(o);
+    object * new_o = copy_object(o, sz);
     for (unsigned i = 0; i < num_objs; i++)
         lean_ctor_set(new_o, i, m_tmp[base + i]);
     m_tmp.resize(base);
-    return save_max_sharing(o, new_o, lean_object_byte_size(o));
+    return save_max_sharing(o, new_o, sz);
 }
 
 object_offset object_compactor::insert_array(object * o) {
@@ -319,7 +311,7 @@ object_offset object_compactor::insert_array(object * o) {
         m_tmp[base + i] = c;
     }
     size_t obj_sz = lean_usize_add_checked(sizeof(lean_array_object), lean_usize_mul_checked(sizeof(void*), sz));
-    lean_array_object * new_o = (lean_array_object*)alloc(obj_sz);
+    lean_array_object * new_o = (lean_array_object*)alloc_uninit(obj_sz);
     lean_set_non_heap_header_for_big((lean_object*)new_o, LeanArray, 0);
     new_o->m_size     = sz;
     new_o->m_capacity = sz;

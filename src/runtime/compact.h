@@ -37,12 +37,67 @@ struct region_view {
     void * base_addr;
 };
 
+/* Open-addressed hash table for the compactor. We never remove entries. `S` is the type of the slots.
+   It must be trivially copyable, and all bits are zero in empty slots. It provides `bool empty()`
+   and `uint64_t hash()`. The most significant bits of the hash code select the slot. */
+template<typename S>
+class compactor_table {
+    size_t   m_mask  = (1u << 12) - 1;
+    unsigned m_shift = 64 - 12; // 64 - log2(m_mask + 1)
+    size_t   m_size  = 0;
+    S *      m_slots = static_cast<S *>(calloc_table(m_mask + 1, sizeof(S)));
+
+    void grow() {
+        S * old = m_slots;
+        size_t old_cap = m_mask + 1;
+        m_slots  = static_cast<S *>(calloc_table(4 * old_cap, sizeof(S)));
+        m_mask   = 4 * old_cap - 1;
+        m_shift -= 2;
+        for (size_t i = 0; i < old_cap; i++)
+            if (!old[i].empty())
+                *find(old[i].hash(), [](S const &) { return false; }) = old[i];
+        free_table(old);
+    }
+public:
+    compactor_table() {}
+    compactor_table(compactor_table const &) = delete;
+    compactor_table & operator=(compactor_table const &) = delete;
+    ~compactor_table() { free_table(m_slots); }
+    /* The slot with hash code `h` that satisfies `eq`, or the empty slot where it belongs. */
+    template<typename Eq>
+    S * find(uint64_t h, Eq const & eq) {
+        size_t i = static_cast<size_t>(h >> m_shift);
+        while (!m_slots[i].empty() && !eq(m_slots[i]))
+            i = (i + 1) & m_mask;
+        return m_slots + i;
+    }
+    /* Fill `slot`, an empty slot returned by `find`. This invalidates all slot pointers. */
+    void insert(S * slot, S const & s) {
+        *slot = s;
+        if (2 * ++m_size > m_mask + 1)
+            grow();
+    }
+};
+
 class LEAN_EXPORT object_compactor {
-    struct max_sharing_table;
-    friend struct max_sharing_hash;
-    friend struct max_sharing_eq;
-    lean::unordered_map<object*, object_offset, std::hash<object*>, std::equal_to<object*>> m_obj_table;
-    std::unique_ptr<max_sharing_table> m_max_sharing_table;
+    // Maps the objects we have already processed to their offsets.
+    struct obj_slot {
+        object *      m_obj;
+        object_offset m_offset;
+        bool empty() const { return m_obj == nullptr; }
+        static uint64_t hash(object * o) { return reinterpret_cast<uintptr_t>(o) * 0x9E3779B97F4A7C15ull; }
+        uint64_t hash() const { return hash(m_obj); }
+    };
+    // The objects in the buffer, by content. An object starts at `m_begin + m_pos` and has `m_size > 0` bytes.
+    struct sharing_slot {
+        uint64_t m_hash;
+        size_t   m_pos;
+        size_t   m_size;
+        bool empty() const { return m_size == 0; }
+        uint64_t hash() const { return m_hash; }
+    };
+    compactor_table<obj_slot>     m_obj_table;
+    compactor_table<sharing_slot> m_max_sharing_table;
     // Scratch stack of child offsets, to avoid repeated stack allocs during recursion
     std::vector<object_offset> m_tmp;
     // Dependency regions sorted by `begin` address for binary search in `to_offset`
@@ -60,6 +115,7 @@ class LEAN_EXPORT object_compactor {
     void * m_end;
     void * m_capacity;
     size_t capacity() const { return static_cast<char*>(m_capacity) - static_cast<char*>(m_begin); }
+    void set_offset(object * o, object_offset off);
     object_offset save(object * o, object * new_o);
     object_offset save_max_sharing(object * o, object * new_o, size_t new_o_sz);
     object_offset to_offset(object * o);
@@ -90,6 +146,8 @@ public:
     void const * data() const { return m_begin; }
     // Allocate `sz` bytes of zeroed memory.
     void * alloc(size_t sz);
+    // Allocate `sz` bytes. The bytes added for alignment are 0.
+    void * alloc_uninit(size_t sz);
     void const * base_addr() const { return m_base_addr; }
     /** Returns the distinct loaded libraries that contain a compacted closure's `m_fun` pointer
         — the subset of loaded libraries needed to relocate this region's closures on load.

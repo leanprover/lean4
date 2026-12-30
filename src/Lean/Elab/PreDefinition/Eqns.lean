@@ -969,7 +969,8 @@ def realizeEqns (declName : Name) (declNames : Array Name) : MetaM Unit :=
       let type := types[i]
       trace[Elab.definition.eqns] "eqnType[{i}]: {type}"
       let name := mkEqLikeNameFor (← getEnv) declName s!"{eqnThmSuffixBasePrefix}{i+1}"
-      withDeclNameForAuxNaming name do
+      -- Heartbeats are measured per equation: a definition can have many of them.
+      withCurrHeartbeats <| withDeclNameForAuxNaming name do
         let value ← mkEqnProof declName type
         let (type, value) ← removeUnusedEqnHypotheses type value
         addDecl <| (←mkThmOrUnsafeDef {

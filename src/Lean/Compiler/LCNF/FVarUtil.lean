@@ -136,6 +136,9 @@ partial def Code.mapFVarM [MonadLiftT CompilerM m] [Monad m] (f : FVarId → m F
     return Code.updateCases! c (← Expr.mapFVarM f cs.resultType) (← f cs.discr) (← cs.alts.mapMonoM (·.mapCodeM (mapFVarM f)))
   | .jmp fn args =>
     return Code.updateJmp! c (← f fn) (← args.mapM (Arg.mapFVarM f))
+  | .letValues ps fn args k _ =>
+    return .letValues ps fn (← args.mapM (Arg.mapFVarM f)) (← mapFVarM f k)
+  | .returnValues args _ => return .returnValues (← args.mapM (Arg.mapFVarM f))
   | .return var =>
     return Code.updateReturn! c (← f var)
   | .unreach typ =>
@@ -177,6 +180,10 @@ partial def Code.forFVarM [Monad m] (f : FVarId → m Unit) (c : Code pu) : m Un
   | .jmp fn args =>
     f fn
     args.forM (Arg.forFVarM f)
+  | .letValues _ _ args k _ =>
+    args.forM (Arg.forFVarM f)
+    forFVarM f k
+  | .returnValues args _ => args.forM (Arg.forFVarM f)
   | .return var => f var
   | .unreach typ =>
     Expr.forFVarM f typ
@@ -220,6 +227,7 @@ instance : TraverseFVar (CodeDecl pu) where
     match decl with
     | .fun decl _ => return .fun (← mapFVarM f decl)
     | .jp decl => return .jp (← mapFVarM f decl)
+    | .letValues ps fn args _ => return .letValues ps fn (← args.mapM (Arg.mapFVarM f))
     | .let decl => return .let (← mapFVarM f decl)
     | .uset fvarId i y _ => return .uset (← f fvarId) i (← f y)
     | .oset fvarId i y _ => return .oset (← f fvarId) i (← y.mapFVarM f)
@@ -232,6 +240,7 @@ instance : TraverseFVar (CodeDecl pu) where
     match decl with
     | .fun decl _ => forFVarM f decl
     | .jp decl => forFVarM f decl
+    | .letValues _ _ args _ => args.forM (Arg.forFVarM f)
     | .let decl => forFVarM f decl
     | .uset fvarId i y _ => do f fvarId; f y
     | .oset fvarId i y _ => do f fvarId; y.forFVarM f

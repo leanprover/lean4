@@ -69,7 +69,7 @@ instance {σ : Type} : MonadAttach (ST σ) where
   CanReturn x a := ∃ s s', x s = ⟨a, s'⟩
   attach x s := match h : x s with | ⟨a, s'⟩ => ⟨⟨a, s, s', h⟩, s'⟩
 
-inductive EST.Out (ε : Type) (σ : Type) (α : Type) where
+@[unbox] inductive EST.Out (ε : Type) (σ : Type) (α : Type) where
   | ok : α → ST.Internal.Void σ → EST.Out ε σ α
   | error : ε → ST.Internal.Void σ → EST.Out ε σ α
 

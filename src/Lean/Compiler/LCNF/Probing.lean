@@ -57,7 +57,8 @@ where
       go decl.value
       go k
     | .cases cs => cs.alts.forM (go ·.getCode)
-    | .jmp .. | .return .. | .unreach .. => return ()
+    | .jmp .. | .returnValues .. | .return .. | .unreach .. => return ()
+    | .letValues (k := k) ..
     | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
     | .setTag (k := k) .. | .oset (k := k) .. => go k
   start (decls : Array (Decl pu)) : StateRefT (Array (LetValue pu)) CompilerM Unit :=
@@ -73,7 +74,8 @@ where
     | .fun decl k _ => go decl.value; go k
     | .jp decl k => modify (·.push decl); go decl.value; go k
     | .cases cs => cs.alts.forM (go ·.getCode)
-    | .jmp .. | .return .. | .unreach .. => return ()
+    | .jmp .. | .returnValues .. | .return .. | .unreach .. => return ()
+    | .letValues (k := k) ..
     | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
     | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -87,7 +89,8 @@ where
   | .let decl k => do if (← f decl) then return true else go k
   | .fun decl k _ | .jp decl k => go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
-  | .jmp .. | .return .. | .unreach .. => return false
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. => return false
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -98,7 +101,8 @@ where
   | .let _ k | .jp _ k  => go k
   | .fun decl k _ => do if (← f decl) then return true else go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
-  | .jmp .. | .return .. | .unreach .. => return false
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. => return false
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -110,7 +114,8 @@ where
   | .fun decl k _ => go decl.value <||> go k
   | .jp decl k => do if (← f decl) then return true else go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
-  | .jmp .. | .return .. | .unreach .. => return false
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. => return false
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -122,7 +127,8 @@ where
   | .let _ k => go k
   | .fun decl k _ | .jp decl k => do if (← f decl) then return true else go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
-  | .jmp .. | .return .. | .unreach .. => return false
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. => return false
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -133,7 +139,8 @@ where
   | .let _ k => go k
   | .fun decl k _ | .jp decl k => go decl.value <||> go k
   | .cases cs => do if (← f cs) then return true else cs.alts.anyM (go ·.getCode)
-  | .jmp .. | .return .. | .unreach .. => return false
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. => return false
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -146,7 +153,8 @@ where
   | .fun decl k _ | .jp decl k => go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
   | .jmp fn var => f fn var
-  | .return .. | .unreach .. => return false
+  | .returnValues .. | .return .. | .unreach .. => return false
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -158,7 +166,9 @@ where
   | .fun decl k _ | .jp decl k => go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
   | .jmp .. | .unreach .. => return false
+  | .returnValues args _ => args.anyM fun a => if let .fvar x := a then f x else pure false
   | .return var  => f var
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 
@@ -169,8 +179,9 @@ where
   | .let _ k => go k
   | .fun decl k _ | .jp decl k => go decl.value <||> go k
   | .cases cs => cs.alts.anyM (go ·.getCode)
-  | .jmp .. | .return .. => return false
+  | .jmp .. | .returnValues .. | .return .. => return false
   | .unreach typ  => f typ
+  | .letValues (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) .. | .del (k := k) ..
   | .setTag (k := k) .. | .oset (k := k) .. => go k
 

@@ -92,6 +92,11 @@ partial def Code.elimDead (code : Code pu) : M (Code pu) := do
     let alts ← c.alts.mapMonoM fun alt => return alt.updateCode (← alt.getCode.elimDead)
     collectFVarM c.discr
     return code.updateAlts! alts
+  | .letValues _ _ args k _ =>
+    let k ← k.elimDead
+    args.forM collectArgM
+    return code.updateCont! k
+  | .returnValues args _ => args.forM collectArgM; return code
   | .return fvarId => collectFVarM fvarId; return code
   | .jmp fvarId args => collectFVarM fvarId; args.forM collectArgM; return code
   | .unreach .. => return code

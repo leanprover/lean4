@@ -74,6 +74,8 @@ mutual
 
   partial def LCtx.eraseCode (code : Code pu) (lctx : LCtx) : LCtx :=
     match code with
+    | .letValues ps _ _ k _ => eraseCode k (lctx.eraseParams ps)
+    | .returnValues .. => lctx
     | .let decl k => eraseCode k <| lctx.eraseLetDecl decl
     | .jp decl k | .fun decl k _ => eraseCode k <| eraseFunDecl lctx decl
     | .cases c => eraseAlts c.alts lctx

@@ -52,7 +52,8 @@ partial def Code.applyRenaming (code : Code pu) (r : Renaming) : CompilerM (Code
       | .alt _ ps k _ => return alt.updateAlt! (← ps.mapMonoM (·.applyRenaming r)) (← k.applyRenaming r)
       | .ctorAlt _ k _ => return alt.updateCode (← k.applyRenaming r)
     return code.updateAlts! alts
-  | .jmp .. | .unreach .. | .return .. => return code
+  | .letValues ps f args k _ => return .letValues (← ps.mapMonoM (·.applyRenaming r)) f args (← k.applyRenaming r)
+  | .jmp .. | .unreach .. | .return .. | .returnValues .. => return code
   | .oset (k := k) .. | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) .. | .dec (k := k) ..
   | .del (k := k) .. | .setTag (k := k) .. =>
     return code.updateCont! (← k.applyRenaming r)

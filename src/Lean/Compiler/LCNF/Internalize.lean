@@ -166,6 +166,10 @@ partial def internalizeFunDecl (decl : FunDecl pu) : InternalizeM pu (FunDecl pu
 
 partial def internalizeCode (code : Code pu) : InternalizeM pu (Code pu) := do
   match code with
+  | .letValues ps f args k _ =>
+    let args ← internalizeArgs args
+    return .letValues (← ps.mapM internalizeParam) f args (← internalizeCode k)
+  | .returnValues args _ => return .returnValues (← internalizeArgs args)
   | .let decl k => return .let (← internalizeLetDecl decl) (← internalizeCode k)
   | .fun decl k _ => return .fun (← internalizeFunDecl decl) (← internalizeCode k)
   | .jp decl k => return .jp (← internalizeFunDecl decl) (← internalizeCode k)
@@ -209,6 +213,9 @@ end
 
 partial def internalizeCodeDecl (decl : CodeDecl pu) : InternalizeM pu (CodeDecl pu) := do
   match decl with
+  | .letValues ps f args _ =>
+    let args ← internalizeArgs args
+    return .letValues (← ps.mapM internalizeParam) f args
   | .let decl => return .let (← internalizeLetDecl decl)
   | .fun decl _ => return .fun (← internalizeFunDecl decl)
   | .jp decl => return .jp (← internalizeFunDecl decl)

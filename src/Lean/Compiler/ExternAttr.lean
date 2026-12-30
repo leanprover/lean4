@@ -58,14 +58,25 @@ private def syntaxToExternAttrData (stx : Syntax) : AttrM ExternAttrData := do
       entries := entries.push <| ExternEntry.inline backend str
   return { entries := entries.toList }
 
+-- Applying `extern` to a constructor or projection triggers its compilation in `afterSet`.
+private def canApplyExternAfterDeclaration (env : Environment) (declName : Name) : Bool :=
+  env.isProjectionFn declName || env.isConstructor declName
+
 builtin_initialize externAttr : ParametricAttribute ExternAttrData ←
   registerParametricAttribute {
     name := `extern
     descr := "builtin and foreign functions"
-    getParam := fun _ stx => syntaxToExternAttrData stx
+    applicationTime := .beforeElaboration
+    getParam := fun declName stx => do
+      let env ← withoutExporting getEnv
+      if let some asyncDecl := env.asyncPrefix? then
+        throwError "Cannot apply `[extern]` during asynchronous elaboration of `{.ofConstName asyncDecl}`"
+      if env.contains declName && !canApplyExternAfterDeclaration env declName then
+        throwError "The `[extern]` attribute must be attached to the declaration of `{.ofConstName declName}`"
+      syntaxToExternAttrData stx
     afterSet := fun declName externAttrData => do
       let env ← getEnv
-      if env.isProjectionFn declName || env.isConstructor declName then
+      if canApplyExternAfterDeclaration env declName then
         if let some (.thmInfo ..) := env.find? declName then
           -- We should not mark theorems as extern
           return ()

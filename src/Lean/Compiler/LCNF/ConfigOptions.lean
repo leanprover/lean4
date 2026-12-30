@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.Data.Options
+import Init.Meta.Defs
 
 public section
 
@@ -48,6 +49,8 @@ structure ConfigOptions where
   Insert reset-reuse instructions.
   -/
   resetReuse : Bool := true
+  /-- Return eligible tagged sums as separate fields at direct calls. -/
+  unboxResults : Bool := true
   deriving Inhabited
 
 register_builtin_option compiler.small : Nat := {
@@ -85,6 +88,11 @@ register_builtin_option compiler.reuse : Bool := {
   descr    := "heuristically insert reset/reuse instruction pairs"
 }
 
+register_builtin_option compiler.unboxResults : Bool := {
+  defValue := true
+  descr    := "(compiler) return eligible @[unbox] sums as separate fields at direct calls"
+}
+
 def toConfigOptions (opts : Options) : ConfigOptions := {
   smallThreshold := compiler.small.get opts
   maxRecInline   := compiler.maxRecInline.get opts
@@ -93,6 +101,8 @@ def toConfigOptions (opts : Options) : ConfigOptions := {
   extractClosed := compiler.extract_closed.get opts
   maxRecSpecialize := compiler.maxRecSpecialize.get opts
   resetReuse := compiler.reuse.get opts
+  -- LLVM and C can be linked together. Keep their ABIs identical in LLVM-enabled builds.
+  unboxResults := compiler.unboxResults.get opts && !Internal.hasLLVMBackend ()
 }
 
 end Lean.Compiler.LCNF

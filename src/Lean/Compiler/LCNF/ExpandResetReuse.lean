@@ -245,11 +245,11 @@ partial def processResetCont (resetTokenId : FVarId) (code : Code .impure) (orig
     let decl ← decl.updateValue (← processResetCont resetTokenId decl.value origAllocId isSharedId decl.type)
     let k ← processResetCont resetTokenId k origAllocId isSharedId currentRetType
     return code.updateFun! decl k
-  | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
+  | .letValues (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
   | .del (k := k) .. | .oset (k := k) .. =>
     let k ← processResetCont resetTokenId k origAllocId isSharedId currentRetType
     return code.updateCont! k
-  | .jmp .. | .return .. | .unreach .. => return code
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. => return code
 where
   /--
   On the slow path we have to:
@@ -303,10 +303,10 @@ partial def Code.expandResetReuse (code : Code .impure) (ds : Array (CodeDecl .i
     let alts ← cs.alts.mapMonoM (·.mapCodeM (·.expandResetReuse #[] cs.resultType))
     let code := code.updateAlts! alts
     return attachCodeDecls ds code
-  | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
+  | .letValues (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
   | .dec (k := k) .. | .del (k := k) .. | .oset (k := k) .. =>
     collectAndGo code ds k
-  | .jmp .. | .return .. | .unreach .. =>
+  | .jmp .. | .returnValues .. | .return .. | .unreach .. =>
     return attachCodeDecls ds code
 where
   /--

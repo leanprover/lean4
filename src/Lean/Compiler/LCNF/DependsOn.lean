@@ -44,6 +44,8 @@ private partial def depOn (c : Code pu) : M Bool :=
   | .jp decl k | .fun decl k _ => typeDepOn decl.type <||> depOn decl.value <||> depOn k
   | .cases c => typeDepOn c.resultType <||> fvarDepOn c.discr <||> c.alts.anyM fun alt => depOn alt.getCode
   | .jmp fvarId args => fvarDepOn fvarId <||> args.anyM argDepOn
+  | .letValues _ _ args k _ => args.anyM argDepOn <||> depOn k
+  | .returnValues args _ => args.anyM argDepOn
   | .return fvarId => fvarDepOn fvarId
   | .unreach _ => return false
   | .oset fv1 _ fv2 k _ =>
@@ -68,6 +70,7 @@ private partial def depOn (c : Code pu) : M Bool :=
 
 def CodeDecl.dependsOn (decl : CodeDecl pu) (s : FVarIdSet) : Bool :=
   match decl with
+  | .letValues _ _ args _ => args.any (·.dependsOn s)
   | .let decl => decl.dependsOn s
   | .jp decl | .fun decl _ => decl.dependsOn s
   | .oset (fvarId := fvarId) (y := y) .. =>

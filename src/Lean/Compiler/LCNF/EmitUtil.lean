@@ -34,8 +34,10 @@ where
         modify fun s => { s with localDecls := s.localDecls.push decl }
         decl.value.forCodeM (·.forM visitCode)
         let env ← getEnv
-        if let some initializer := getBuiltinInitFnNameFor? env decl.name <|> getInitFnNameFor? env decl.name then
-          go #[initializer]
+        let initFn? := if isIOUnitInitFn env name then some name else getInitFnNameFor? env name
+        if let some initFn := initFn? then
+          -- `emitInitCall` uses the boxed entry for initializers with multiple results.
+          go #[if (← getResultLayout? initFn).isSome then mkBoxedName initFn else initFn]
       else if let some sig ← getImpureSignature? name then
         modify fun s => { s with extSigs := s.extSigs.push sig }
       else
@@ -43,6 +45,7 @@ where
 
   visitCode (code : Code .impure) : StateRefT CollectUsedDeclsState CoreM Unit := do
     match code with
+    | .letValues _ declName .. => go #[declName]
     | .let decl _ =>
       match decl.value with
       | .const declName .. | .fap declName .. | .pap declName .. =>

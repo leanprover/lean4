@@ -33,6 +33,8 @@ partial def hashCode (code : Code pu) : UInt64 :=
   | .let decl k => mixHash (mixHash (hash decl.fvarId) (hash decl.type)) (mixHash (hash decl.value) (hashCode k))
   | .fun decl k _ | .jp decl k =>
     mixHash (mixHash (mixHash (hash decl.fvarId) (hash decl.type)) (mixHash (hashCode decl.value) (hashCode k))) (hash decl.params)
+  | .letValues ps f args k _ => mixHash (mixHash (hash ps) (hash f)) (mixHash (hash args) (hashCode k))
+  | .returnValues args _ => hash args
   | .return fvarId => hash fvarId
   | .unreach type => hash type
   | .jmp fvarId args => mixHash (hash fvarId) (hash args)

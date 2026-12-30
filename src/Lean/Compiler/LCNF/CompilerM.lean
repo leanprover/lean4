@@ -147,6 +147,7 @@ def eraseParams (params : Array (Param pu)) : CompilerM Unit :=
 
 def eraseCodeDecl (decl : CodeDecl pu) : CompilerM Unit := do
   match decl with
+  | .letValues ps .. => eraseParams ps
   | .let decl => eraseLetDecl decl
   | .jp decl | .fun decl _ => eraseFunDecl decl
   | .sset .. | .uset .. | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => return ()
@@ -484,6 +485,8 @@ mutual
 
   partial def normCodeImp (code : Code pu) : NormalizerM pu t (Code pu) := do
     match code with
+    | .letValues ps f args k _ => return .letValues (← normParams ps) f (← normArgs args) (← normCodeImp k)
+    | .returnValues args _ => return .returnValues (← normArgs args)
     | .let decl k => return code.updateLet! (← normLetDecl decl) (← normCodeImp k)
     | .fun decl k _ | .jp decl k => return code.updateFun! (← normFunDeclImp decl) (← normCodeImp k)
     | .return fvarId => withNormFVarResult (← normFVar fvarId) fun fvarId => return code.updateReturn! fvarId

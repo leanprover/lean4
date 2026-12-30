@@ -76,6 +76,8 @@ where
           let some decl ← findFunDecl? fvarId | unreachable!
           markJpVisited fvarId
           go decl.value
+    | .letValues _ _ args k => (pure <| args.any (·.dependsOn (← read).targetSet)) <||> go k
+    | .returnValues args => return args.any (·.dependsOn (← read).targetSet)
     | .return var => visitVar var
     | .unreach .. => return false
     | .inc (fvarId := fvarId) (k := k) .. | .dec (fvarId := fvarId) (k := k) ..

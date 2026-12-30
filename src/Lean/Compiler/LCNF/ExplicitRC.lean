@@ -44,8 +44,8 @@ where
       go k s
     | .jp decl k => go k (go decl.value s)
     | .cases cases => cases.alts.foldl (init := s) fun s alt => go alt.getCode s
-    | .sset (k := k) .. | .uset (k := k) .. => go k s
-    | .return .. | .jmp .. | .unreach .. => s
+    | .letValues (k := k) .. | .sset (k := k) .. | .uset (k := k) .. => go k s
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. => s
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 structure VarInfo where
@@ -634,6 +634,19 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
     modifyLive fun _ => liveVars
     let ps := (← findFunDecl? fvarId).get!.params
     let code ← addIncBefore args ps code
+    useArgs args
+    return code
+  | .letValues results f args k =>
+    withParams results do
+      let k ← addDecForDeadParams results (← k.explicitRc)
+      let ps := (← getImpureSignature? f).get!.params
+      let k ← addDecAfterFullApp args ps k
+      let code ← addIncBefore args ps (code.updateCont! k)
+      useArgs args
+      return code
+  | .returnValues args =>
+    setRetLiveVars
+    let code ← addIncBeforeConsumeAll args code
     useArgs args
     return code
   | .return fvarId =>

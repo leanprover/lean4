@@ -137,6 +137,9 @@ partial def eqv (code₁ code₂ : Code pu) : EqvM Bool := do
     eqvType decl₁.type decl₂.type <&&>
     withParams decl₁.params decl₂.params (eqv decl₁.value decl₂.value) <&&>
     withFVar decl₁.fvarId decl₂.fvarId (eqv k₁ k₂)
+  | .letValues ps₁ f₁ as₁ k₁ _, .letValues ps₂ f₂ as₂ k₂ _ =>
+    pure (f₁ == f₂) <&&> eqvArgs as₁ as₂ <&&> withParams ps₁ ps₂ (eqv k₁ k₂)
+  | .returnValues as₁ _, .returnValues as₂ _ => eqvArgs as₁ as₂
   | .return fvarId₁, .return fvarId₂ => eqvFVar fvarId₁ fvarId₂
   | .unreach type₁, .unreach type₂ => eqvType type₁ type₂
   | .jmp fvarId₁ args₁, .jmp fvarId₂ args₂ => eqvFVar fvarId₁ fvarId₂ <&&> eqvArgs args₁ args₂

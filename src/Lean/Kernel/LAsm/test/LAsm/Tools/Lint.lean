@@ -958,7 +958,7 @@ private def nonAuditedClients : NameSet :=
 
 private def allowedPublicApiMods : NameSet :=
   #[`LAsm, `LAsm.Types, `LAsm.TypesLemmas, `LAsm.Align, `LAsm.BitVec, `LAsm.FloatFmt, `LAsm.Mem,
-    `LAsm.MemLemmas, `LAsm.ToBytes, `LAsm.Ops, `LAsm.State, `LAsm.Syntax, `LAsm.Wf,
+    `LAsm.MemLemmas, `LAsm.ToBytes, `LAsm.Ops, `LAsm.State, `LAsm.Syntax, `LAsm.WfAttr, `LAsm.Wf,
     `LAsm.Semantics, `LAsm.ByteInterp, `LAsm.ByteInterp.MemCfg].foldl
     (init := {}) fun s m => s.insert m
 

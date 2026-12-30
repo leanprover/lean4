@@ -25,6 +25,7 @@ globs = [
   "LAsm.Types",
   "LAsm.TypesLemmas",
   "LAsm.Wf",
+  "LAsm.WfAttr",
 ]
 # Clang-only tuning for Packed; keep cold/noinline separate (LLVM ignores comma-separated attrs).
 moreLeancArgs = [

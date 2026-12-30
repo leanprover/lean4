@@ -1,6 +1,7 @@
 module
 
 public import LAsm.Syntax
+public import LAsm.WfAttr
 import all LAsm.Syntax
 import LAsm.MemCfg.Impl.SyntaxRelations
 
@@ -296,6 +297,17 @@ theorem PModule.Wf.rel {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig} (
     Module.Rel @Vrel @Frel (mod var₁) (mod var₂) :=
   hm var₁.val var₂.val var₁.label var₂.label var₁.fn var₂.fn
     (fun _ => Vrel) (fun _ _ => Frel)
+
+attribute [lasm_wf]
+  Arg.Rel.var Arg.Rel.imm
+  Args.Rel.nil Args.Rel.cons Args.Rel.varArgs
+  Fns.Rel.nil Fns.Rel.cons
+  ByteArrayExpr.Rel.literal ByteArrayExpr.Rel.uninit
+  Body.Rel.ret Body.Rel.call Body.Rel.letin Body.Rel.memop Body.Rel.ite Body.Rel.goto
+  Body.Rel.loop Body.Rel.letjoin Body.Rel.unreach
+  FnDef.Rel.stackAlloc FnDef.Rel.body
+  Module.Rel.letro Module.Rel.letmem Module.Rel.letfn Module.Rel.ret
+  PBody.Wf.intro PFnDef.Wf.intro PModule.Wf.intro
 
 end
 

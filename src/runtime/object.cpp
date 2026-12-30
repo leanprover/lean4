@@ -646,6 +646,19 @@ static inline bool mark_has_children(object * o) {
     return tag != LeanString && tag != LeanScalarArray;
 }
 
+template<typename F>
+static inline LEAN_ALWAYS_INLINE void mark_ctor_fields(object * o, F const & visit) {
+    object ** fields = lean_ctor_obj_cptr(o);
+    unsigned n = lean_ctor_num_objs(o);
+    lean_assert(n > 0);
+    visit(fields[0]);
+    if (n == 2) {
+        visit(fields[1]);
+    } else {
+        for (unsigned i = 1; i < n; ++i) visit(fields[i]);
+    }
+}
+
 // Marks `o` as persistent (or frozen when `SHARED` and thread-shared) and returns whether its
 // children must be traversed. Marking before pushing keeps scalars, already-marked objects,
 // duplicate DAG children, leaves, and thread-shared references off the worklist.
@@ -692,9 +705,7 @@ static void mark_persistent_core(object * cur) {
         };
         uint8_t tag = lean_ptr_tag(cur);
         if (tag <= LeanMaxCtorTag) {
-            object ** it  = lean_ctor_obj_cptr(cur);
-            object ** end = it + lean_ctor_num_objs(cur);
-            for (; it != end; ++it) visit(*it);
+            mark_ctor_fields(cur, visit);
         } else {
             switch (tag) {
             case LeanExternal: {
@@ -818,9 +829,7 @@ static void mark_mt_core(object * cur) {
         };
         uint8_t tag = lean_ptr_tag(cur);
         if (tag <= LeanMaxCtorTag) {
-            object ** it  = lean_ctor_obj_cptr(cur);
-            object ** end = it + lean_ctor_num_objs(cur);
-            for (; it != end; ++it) visit(*it);
+            mark_ctor_fields(cur, visit);
         } else {
             switch (tag) {
             case LeanExternal: {

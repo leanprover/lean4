@@ -56,7 +56,7 @@ extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
 /* The value stack of the thread. The thread allocates it at the first use and frees it, together with the
-   constant table, when it ends. `Lean.Compiler.Bytecode.Runtime` describes the header. */
+   table of evaluated constants, when it ends. `Lean.Compiler.Bytecode.Runtime` describes the header. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
@@ -218,7 +218,7 @@ struct bc_site {
     std::vector<uint32_t> m_args; // the stack slots of the arguments
     bool m_pap = false; // whether the site applies `m_fn` partially
     type m_type = type::Object;
-    uint32_t m_const_idx = UINT32_MAX; // the entry for this site in the constant tables, if it is a use of a Lean constant
+    uint32_t m_const_idx = UINT32_MAX; // the entry for this site in the tables of evaluated constants, if it is a use of a Lean constant
 };
 
 /* The result of lowering a function. The list `m_sites` never moves its elements, because the constant
@@ -506,8 +506,8 @@ extern "C" u64 bc_site_call(bc_site * s, u64 * fp) {
     return g_interpreter->call_values(fn, s->m_mod, vals, n).m_num;
 }
 
-/* The instruction `ldconst`, if the constant table has no valid value: computes the value of the Lean
-   constant and stores it in the constant table. The table borrows the value. Each value is stored
+/* The instruction `ldconst`, if the table of evaluated constants has no valid value: computes the value
+   of the Lean constant and stores it in this table. The table borrows the value. Each value is stored
    together with the number `m_id` of the caches that own it, because interpreters with other caches use
    the same table. */
 extern "C" u64 bc_load_const(bc_site * s) {

@@ -93,22 +93,20 @@ C stack, which does not grow during a call from bytecode to bytecode.
 When the interpreter lowers `g`, there is possibly no bytecode for `f` yet. The last operand of
 `pcall2` is therefore the index of `f` in the *function table*. It has an entry for every bytecode
 function that was called or that other bytecode calls. At first, the entry of `f` refers to bytecode
-with the single instruction `link`. The first call of `f` executes `link`, which lowers `f`, enters
-the new bytecode into the function table and continues with it. All later calls find the new
-bytecode immediately.
+with the single instruction `link`.
+
+The first call of `f` executes `link`. This instruction is a part of the entry of `f`. From its own
+position in memory, it finds the rest of the entry, which also contains the λRC declaration of `f`.
+It lowers this declaration, enters the new bytecode into the function table and continues with it.
+All later calls find the new bytecode immediately.
 
 ## The constant pool
 
-An operand that stands for a stack slot has 8 bits, because most functions have fewer than 256 stack
-slots. In a larger function, the opcode `wide` in front of an instruction says that the operands of
-this instruction have 32 bits. The index of a function, such as the last operand of `pcall2`, always
-has 32 bits.
-
-None of these operands can contain the address of a C function or the literal `0x123456789abc`.
-Every function has a *constant pool* for such values. It is an array of 64-bit words, and an operand
-can be an index into it. For example, `1 ← movk 1` copies entry 1 of the constant pool to stack slot
-1. Entry 0 is always the size of the stack frame. A call needs this size to place the next stack
-frame.
+An operand has at most 32 bits. This is not enough for the address of a C function or for the
+literal `0x123456789abc`. Every function has a *constant pool* for such values. It is an array of
+64-bit words, and an operand can be an index into it. For example, `1 ← movk 1` copies entry 1 of
+the constant pool to stack slot 1. Entry 0 is always the size of the stack frame. A call needs this
+size to place the next stack frame.
 
 ## Where to read on
 

@@ -148,19 +148,19 @@ private opaque stackMask : BaseIO USize
 
 /--
 What the interpreter needs to know about the running thread: the environment, the options and the
-*constant table*.
+*table of evaluated constants*.
 
-The constant table stores the values of Lean constants. Each instruction `d ← ldconst c i` for a
-constant uses the entry `i`, which consists of a number and a value. The value is valid if the
-number is equal to `cacheId`, which identifies the constants that the running interpreter has
-evaluated. An interpreter for another environment has another `cacheId`, so it ignores these values.
+This table stores the values of Lean constants, so that the loop can read them without a call of a
+C++ function. Each instruction `d ← ldconst c i` for a constant uses the entry `i`, which consists
+of a number and a value. The value is valid if the number is equal to `cacheId`, which identifies
+the constants that the running interpreter has evaluated. An interpreter for another environment has another `cacheId`, so it ignores these values.
 
 The structure borrows all objects in it.
 -/
 structure ThreadContext where
-  /-- The address of the constant table. -/
+  /-- The address of the table of evaluated constants. -/
   private constants : USize
-  /-- The number of entries of the constant table. -/
+  /-- The number of entries of this table. -/
   private capacity : UInt64
   env : Obj
   opts : Obj
@@ -175,10 +175,10 @@ namespace ThreadContext
 
 @[inline] private def entry (c : ThreadContext) (i : UInt64) : USize :=
   c.constants + 16 * i.toUSize
-/-- Whether the entry `i` of the constant table is valid. -/
+/-- Whether the entry `i` of the table of evaluated constants is valid. -/
 @[inline] def isLoaded (c : ThreadContext) (i : UInt64) : BaseIO Bool := do
   if i < c.capacity then return (← ld64 (c.entry i)) == c.cacheId else return false
-/-- The value of the valid entry `i` of the constant table. -/
+/-- The value of the valid entry `i` of the table of evaluated constants. -/
 @[inline] def constant (c : ThreadContext) (i : UInt64) : BaseIO UInt64 := ld64 (c.entry i + 8)
 
 end ThreadContext
@@ -539,8 +539,8 @@ c_call reentrant siteCall (frame : StackFrame) site :=
   "({ extern uint64_t bc_site_call(void *, uint64_t *); \
     bc_site_call((void *)#2, (uint64_t *)#1); })"
 /--
-Computes the value of the Lean constant `site` and stores it in the constant table. See
-`Lower.newConstSite`.
+Computes the value of the Lean constant `site` and stores it in the table of evaluated
+constants. See `Lower.newConstSite`.
 -/
 c_call reentrant loadConst site :=
   "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#1); })"

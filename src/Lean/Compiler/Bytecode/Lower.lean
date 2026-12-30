@@ -80,8 +80,8 @@ the value of the constant.
 @[extern "lean_bc_const_site"]
 opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
 /--
-The index of the entry for `site` in the constant table of each thread. Two sites have different
-entries, even for the same Lean constant. See `Runtime.ThreadContext`.
+The index of the entry for `site` in the table of evaluated constants of each thread. Two sites have
+different entries, even for the same Lean constant. See `Runtime.ThreadContext`.
 -/
 @[extern "lean_bc_const_index"] opaque constIndex (site : UInt64) : UInt32
 /--
@@ -397,8 +397,8 @@ def farConst (v : UInt32) : LowerM UInt16 := do
   return i.toUInt16
 
 /--
-Appends the opcode of a jump to `l` and its first operand. `op` is the opcode if the jump is not far,
-and `wide` says whether the other operands have 32 bits.
+Appends the opcode of a jump to `l` and its first operand. `op` is the opcode if the jump is not
+far, and `wide` says whether the other operands have 32 bits.
 -/
 def jumpTo (op : UInt16) (wide : Bool) (l : Label) : LowerM Unit := do
   if wide then emit0 .wide

@@ -30,9 +30,9 @@ The function `prim2` executes any instruction that computes a result from two in
 the stack slots 0 and 1, calls the C function for `Nat.mul` with their contents and stores the
 result in stack slot 2. Then `k` executes the rest of the bytecode, which starts at byte 6.
 
-A function with more than 256 stack slots can contain the instruction `300 ← natMul 0 1`. The number
-300 needs more than 8 bits, so the opcode `wide` is in front of the instruction, and all its
-operands have 32 bits:
+Most functions have at most 256 stack slots, so 8 bits are enough for the index of a stack slot. A
+larger function can contain the instruction `300 ← natMul 0 1`. The number 300 needs more than 8
+bits, so the opcode `wide` is in front of the instruction, and all its operands have 32 bits:
 ```
 byte     0     2       4    8    12   16
 content  wide  natMul  300  0    1    (next instruction)
@@ -59,7 +59,7 @@ The opcodes. The following list describes the instructions with their operands. 
 * `x`, `y` and `x₁ … xₘ` for the stack slots of inputs,
 * `n`, `tag`, `size` and `arity` for numbers,
 * `c` for an index into the constant pool,
-* `i` for an index into the constant table of the thread (see `ThreadContext`),
+* `i` for an index into the table of evaluated constants (see `ThreadContext`),
 * `f` for an index into the function table,
 * `t` for a jump target.
 
@@ -77,8 +77,8 @@ Copies and constants:
 * `d ← mov x`, `d ← movi n`, `d ← movk c`: Stores the content of `x`, the number `n` or the constant
   `c`.
 * `d ← ldconst c i`: Stores the value of a Lean constant. The value is in the entry `i` of the
-  constant table. If it is not there yet, C++ computes it. The constant `c` is the address of the
-  site.
+  table of evaluated constants. If it is not there yet, C++ computes it. The constant `c` is the
+  address of the site.
 
 Objects:
 * `d ← load64 x n`, …, `d ← load8 x n`: Reads the field of the object `x` that begins `n` bytes

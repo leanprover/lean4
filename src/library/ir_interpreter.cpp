@@ -331,7 +331,7 @@ struct interpreter {
         name_hash_map<constant_cache_entry> m_constant_cache;
         // caches symbol lookups, except failures for `extern` declarations
         name_hash_map<symbol_cache_entry> m_symbol_cache;
-        // identifies these caches in the constant tables, see `bc_load_const`; positive and never used again
+        // identifies these caches in the tables of evaluated constants, see `bc_load_const`; positive and never used again
         uint64 m_id;
         /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;

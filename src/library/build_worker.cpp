@@ -254,6 +254,29 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg odir) {
     int lock_fd = open((dir + "/session.lock").c_str(), O_RDONLY | O_CLOEXEC);
     // a process may only fork while it has one thread
     lean_finalize_task_manager();
+    {
+        /* The shell runs on a thread with a large stack, and the initial thread of the process
+           only waits for it; it holds no lock, so it does not count. A helper thread of the event
+           loop's shutdown may take a moment to end. */
+        unsigned others = 1;
+        for (unsigned tries = 0; tries < 400 && others != 0; tries++) {
+            if (tries > 0) usleep(5000);
+            others = 0;
+            if (DIR * d = opendir("/proc/self/task")) {
+                while (struct dirent * e = readdir(d)) {
+                    int tid = atoi(e->d_name);
+                    if (tid > 0 && tid != getpid() && tid != static_cast<int>(syscall(SYS_gettid))) others++;
+                }
+                closedir(d);
+            }
+        }
+        if (others != 0) {
+            // the clients report this line with their own error
+            fprintf(stderr, "build worker template: %u other threads are left after stopping the task manager; cannot fork\n", others);
+            unlink(req.c_str());
+            _exit(1);
+        }
+    }
     while (true) {
         struct pollfd pfd = { fd, POLLIN, 0 };
         int r = poll(&pfd, 1, 500);

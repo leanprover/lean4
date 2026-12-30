@@ -382,7 +382,7 @@ static pid_t spawn_lean(std::string const & arg, std::string const & log) {
     _exit(127);
 }
 
-/* PROTOTYPE (worker template, `LEAN_BUILD_WORKER_FORK`): asks the template of the session to
+/* PROTOTYPE (worker template): asks the template of the session to
    fork a worker for `sock`, starting the template first if it does not run. */
 static bool fork_build_worker(std::string const & sock) {
     std::string dir = sock.substr(0, sock.find_last_of('/'));
@@ -426,10 +426,12 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
     fd = open_request_pipe(sock);
     if (fd < 0) {
         unlink(sock.c_str());
+        // workers are forked from the template of the session; `LEAN_BUILD_WORKER_FORK=0` starts
+        // each one as a process of its own
         char const * fork_env = getenv("LEAN_BUILD_WORKER_FORK");
         pid_t pid = -1;
         bool started;
-        if (fork_env && *fork_env) {
+        if (!fork_env || strcmp(fork_env, "0") != 0) {
             started = fork_build_worker(sock);
         } else {
             pid = spawn_lean("--build-worker=" + sock, sock + ".log");
@@ -455,15 +457,19 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
    do the work in this process: the build would pass, slower, with nothing to show for it. */
 static bool build_session_failure(std::string const & sock, char const * what, int & rc) {
     fprintf(stderr, "lean: build session: %s (worker '%s')\n", what, sock.c_str());
-    if (FILE * f = fopen((sock + ".log").c_str(), "r")) {
+    auto show_log = [](std::string const & path, char const * title) {
+        FILE * f = fopen(path.c_str(), "r");
+        if (!f) return;
         std::vector<std::string> lines;
         char line[4096];
         while (fgets(line, sizeof(line), f)) lines.push_back(line);
         fclose(f);
-        if (!lines.empty()) fprintf(stderr, "end of the worker's log:\n");
+        if (!lines.empty()) fprintf(stderr, "end of %s:\n", title);
         for (size_t i = lines.size() > 20 ? lines.size() - 20 : 0; i < lines.size(); i++)
             fputs(lines[i].c_str(), stderr);
-    }
+    };
+    show_log(sock + ".log", "the worker's log");
+    show_log(sock.substr(0, sock.find_last_of('/')) + "/template.log", "the log of the worker template");
     rc = 1;
     return true;
 }

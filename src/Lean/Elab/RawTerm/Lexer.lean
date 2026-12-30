@@ -87,7 +87,8 @@ def scanNat (inp : String) (p : String.Pos.Raw) : Option (Lexed Nat) := Id.run d
   if e == p then return none
   -- the runtime converts long numerals in subquadratic time
   if p.byteDistance e > 64 then
-    return (String.Pos.Raw.extract inp p e).toNat?.map ({ val := ·, stop := e })
+    let some sl := do inp.slice? (← inp.pos? p) (← inp.pos? e) | return none
+    return sl.toNat?.map ({ val := ·, stop := e })
   let mut n := 0
   let mut i := p
   while i < e do

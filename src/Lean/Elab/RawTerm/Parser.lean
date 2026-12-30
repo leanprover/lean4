@@ -628,8 +628,7 @@ def sparseCasesOnHead (mi : MajorInfo) (lvls : List Level) (headArgs : Array Exp
 def recordPos (e : Expr) (p : String.Pos.Raw) : M Unit := do
   if (← read).record then
     modify fun s => { s with
-      positions := if s.positions.contains (exprPtr e) then s.positions
-        else s.positions.insert (exprPtr e) p
+      positions := s.positions.insertIfNew (exprPtr e) p
       keep := s.keep.push e }
 
 /-- With `record`, note that `e` is a copy of the value of meta-let `n` (defined at `defPos`). -/

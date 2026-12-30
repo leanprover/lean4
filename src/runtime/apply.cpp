@@ -6,6 +6,10 @@ Author: Leonardo de Moura
 */
 // DO NOT EDIT, this is an automatically generated file
 // Generated using script: script/apply.lean
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstring>
 #include "runtime/apply.h"
 namespace lean {
 #define obj lean_object
@@ -141,6 +145,34 @@ static obj* apply_oversat(obj* f, obj** as, unsigned n) {
   }
   return lean_apply_n(new_f, n+fixed-arity, &as[arity-fixed]);
 }
+
+/*
+`lean_apply_i` supplies a few new arguments, but the closure may supply many more. Handling all cases
+in one function makes even a call with no captures pay for the largest ones. For example, on x86-64
+Clang pushes six registers and reserves more than 150 bytes of stack space before it checks the arity.
+
+During elaboration, most calls use a closure that remains alive because it is persistent or because
+its thread has other references to it. We do not need to free these closures. If in addition all
+arguments fit in registers, then we can tail-call the target without a stack frame.
+
+`lean_apply_i` handles these calls. We keep `apply_i_general` out of line for the other ones.
+*/
+
+/* Return true if `f` has `n` parameters and no captured arguments. If it has captured arguments, then
+   `n` new ones are too many. We compare both fields at once. */
+static inline bool is_exact_without_captures(obj* f, uint16_t n) {
+  static_assert(offsetof(lean_closure_object, m_num_fixed) == offsetof(lean_closure_object, m_arity) + 2);
+  uint32_t fields;
+  memcpy(&fields, &lean_to_closure(f)->m_arity, sizeof(fields));
+  return fields == std::bit_cast<uint32_t>(std::array<uint16_t, 2>{ n, 0 });
+}
+
+/* If the closure `f` remains alive after we release one reference, then release it and return true.
+   Otherwise, do nothing. For a multithreaded closure, our reference could be the last one. */
+static inline bool release_kept(obj* f) {
+  if (lean_internal_get_rc(f) > 1) { lean_internal_sub_rc(f, 1); return true; }
+  return lean_is_persistent(f);
+}
 __attribute__((noinline))
 static obj* apply_1_general(obj* f, obj* a1) {
 if (lean_is_scalar(f)) { lean_dec(a1); return f; } // f is an erased proof
@@ -195,40 +227,29 @@ if (arity == fixed + 1) {
   return fix_args(f, {a1});
 }
 }
-
-/*
-`lean_apply_1` supplies one new argument, but the closure may supply many more.
-Handling all arities in one function can make even a call with no captures pay
-for the largest cases. For example, on x86-64 Clang can push six registers and
-reserve 152 bytes of stack space before it even checks the arity.
-
-Two patterns are particularly common during elaboration. A traversal such as
-`e.find? (·.isLet)` calls the same persistent unary predicate at every node it
-visits. Reusing a partially applied binary function `g x` gives us a shared
-closure with one fixed argument. In both cases we can tail-call the target
-without freeing the closure.
-
-Keep `apply_1_general` out of line so these calls avoid its stack frame. Every
-other call pays for the checks below, so keep the list of special cases short.
-*/
 extern "C" LEAN_EXPORT obj* lean_apply_1(obj* f, obj* a1) {
-  if (!lean_is_scalar(f)) {
+if (LEAN_LIKELY(!lean_is_scalar(f))) {
+  if (is_exact_without_captures(f, 1)) {
+    if (release_kept(f)) return FN1(f)(a1);
+  } else {
     unsigned arity = lean_closure_arity(f);
-    if (arity == 1 && lean_is_persistent(f)) return FN1(f)(a1);
-    if (arity == 2 && lean_closure_num_fixed(f) == 1 && (lean_is_shared(f) || lean_is_persistent(f))) {
-      auto func = FN2(f);
-      obj* x = fx(0);
-      // A locally shared or persistent f stays alive and still owns x, so we can
-      // drop our reference to f before acquiring the callee's reference to x.
-      // For a multithreaded closure, our reference could be the last one.
-      lean_dec_ref(f);
-      lean_inc(x);
-      return func(x, a1);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == fixed + 1 && arity <= 6 && release_kept(f)) {
+      switch (fixed) {
+      case 1: { auto func = FN2(f); lean_object* x0 = fx(0); lean_inc(x0); return func(x0, a1); }
+      case 2: { auto func = FN3(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_inc(x0); lean_inc(x1); return func(x0, x1, a1); }
+      case 3: { auto func = FN4(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_object* x2 = fx(2); lean_inc(x0); lean_inc(x1); lean_inc(x2); return func(x0, x1, x2, a1); }
+      case 4: { auto func = FN5(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_object* x2 = fx(2); lean_object* x3 = fx(3); lean_inc(x0); lean_inc(x1); lean_inc(x2); lean_inc(x3); return func(x0, x1, x2, x3, a1); }
+      case 5: { auto func = FN6(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_object* x2 = fx(2); lean_object* x3 = fx(3); lean_object* x4 = fx(4); lean_inc(x0); lean_inc(x1); lean_inc(x2); lean_inc(x3); lean_inc(x4); return func(x0, x1, x2, x3, x4, a1); }
+      default: lean_unreachable();
+      }
     }
   }
-  return apply_1_general(f, a1);
 }
-extern "C" LEAN_EXPORT obj* lean_apply_2(obj* f, obj* a1, obj* a2) {
+return apply_1_general(f, a1);
+}
+__attribute__((noinline))
+static obj* apply_2_general(obj* f, obj* a1, obj* a2) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -279,7 +300,28 @@ if (arity == fixed + 2) {
   return fix_args(f, {a1, a2});
 }
 }
-extern "C" LEAN_EXPORT obj* lean_apply_3(obj* f, obj* a1, obj* a2, obj* a3) {
+extern "C" LEAN_EXPORT obj* lean_apply_2(obj* f, obj* a1, obj* a2) {
+if (LEAN_LIKELY(!lean_is_scalar(f))) {
+  if (is_exact_without_captures(f, 2)) {
+    if (release_kept(f)) return FN2(f)(a1, a2);
+  } else {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == fixed + 2 && arity <= 6 && release_kept(f)) {
+      switch (fixed) {
+      case 1: { auto func = FN3(f); lean_object* x0 = fx(0); lean_inc(x0); return func(x0, a1, a2); }
+      case 2: { auto func = FN4(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_inc(x0); lean_inc(x1); return func(x0, x1, a1, a2); }
+      case 3: { auto func = FN5(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_object* x2 = fx(2); lean_inc(x0); lean_inc(x1); lean_inc(x2); return func(x0, x1, x2, a1, a2); }
+      case 4: { auto func = FN6(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_object* x2 = fx(2); lean_object* x3 = fx(3); lean_inc(x0); lean_inc(x1); lean_inc(x2); lean_inc(x3); return func(x0, x1, x2, x3, a1, a2); }
+      default: lean_unreachable();
+      }
+    }
+  }
+}
+return apply_2_general(f, a1, a2);
+}
+__attribute__((noinline))
+static obj* apply_3_general(obj* f, obj* a1, obj* a2, obj* a3) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -328,7 +370,27 @@ if (arity == fixed + 3) {
   return fix_args(f, {a1, a2, a3});
 }
 }
-extern "C" LEAN_EXPORT obj* lean_apply_4(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
+extern "C" LEAN_EXPORT obj* lean_apply_3(obj* f, obj* a1, obj* a2, obj* a3) {
+if (LEAN_LIKELY(!lean_is_scalar(f))) {
+  if (is_exact_without_captures(f, 3)) {
+    if (release_kept(f)) return FN3(f)(a1, a2, a3);
+  } else {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == fixed + 3 && arity <= 6 && release_kept(f)) {
+      switch (fixed) {
+      case 1: { auto func = FN4(f); lean_object* x0 = fx(0); lean_inc(x0); return func(x0, a1, a2, a3); }
+      case 2: { auto func = FN5(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_inc(x0); lean_inc(x1); return func(x0, x1, a1, a2, a3); }
+      case 3: { auto func = FN6(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_object* x2 = fx(2); lean_inc(x0); lean_inc(x1); lean_inc(x2); return func(x0, x1, x2, a1, a2, a3); }
+      default: lean_unreachable();
+      }
+    }
+  }
+}
+return apply_3_general(f, a1, a2, a3);
+}
+__attribute__((noinline))
+static obj* apply_4_general(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); lean_dec(a4); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -375,7 +437,26 @@ if (arity == fixed + 4) {
   return fix_args(f, {a1, a2, a3, a4});
 }
 }
-extern "C" LEAN_EXPORT obj* lean_apply_5(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5) {
+extern "C" LEAN_EXPORT obj* lean_apply_4(obj* f, obj* a1, obj* a2, obj* a3, obj* a4) {
+if (LEAN_LIKELY(!lean_is_scalar(f))) {
+  if (is_exact_without_captures(f, 4)) {
+    if (release_kept(f)) return FN4(f)(a1, a2, a3, a4);
+  } else {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == fixed + 4 && arity <= 6 && release_kept(f)) {
+      switch (fixed) {
+      case 1: { auto func = FN5(f); lean_object* x0 = fx(0); lean_inc(x0); return func(x0, a1, a2, a3, a4); }
+      case 2: { auto func = FN6(f); lean_object* x0 = fx(0); lean_object* x1 = fx(1); lean_inc(x0); lean_inc(x1); return func(x0, x1, a1, a2, a3, a4); }
+      default: lean_unreachable();
+      }
+    }
+  }
+}
+return apply_4_general(f, a1, a2, a3, a4);
+}
+__attribute__((noinline))
+static obj* apply_5_general(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); lean_dec(a4); lean_dec(a5); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -420,7 +501,25 @@ if (arity == fixed + 5) {
   return fix_args(f, {a1, a2, a3, a4, a5});
 }
 }
-extern "C" LEAN_EXPORT obj* lean_apply_6(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5, obj* a6) {
+extern "C" LEAN_EXPORT obj* lean_apply_5(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5) {
+if (LEAN_LIKELY(!lean_is_scalar(f))) {
+  if (is_exact_without_captures(f, 5)) {
+    if (release_kept(f)) return FN5(f)(a1, a2, a3, a4, a5);
+  } else {
+    unsigned arity = lean_closure_arity(f);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == fixed + 5 && arity <= 6 && release_kept(f)) {
+      switch (fixed) {
+      case 1: { auto func = FN6(f); lean_object* x0 = fx(0); lean_inc(x0); return func(x0, a1, a2, a3, a4, a5); }
+      default: lean_unreachable();
+      }
+    }
+  }
+}
+return apply_5_general(f, a1, a2, a3, a4, a5);
+}
+__attribute__((noinline))
+static obj* apply_6_general(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5, obj* a6) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); lean_dec(a4); lean_dec(a5); lean_dec(a6); return f; } // f is an erased proof
 unsigned arity = lean_closure_arity(f);
 unsigned fixed = lean_closure_num_fixed(f);
@@ -462,6 +561,14 @@ if (arity == fixed + 6) {
 } else {
   return fix_args(f, {a1, a2, a3, a4, a5, a6});
 }
+}
+extern "C" LEAN_EXPORT obj* lean_apply_6(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5, obj* a6) {
+if (LEAN_LIKELY(!lean_is_scalar(f))) {
+  if (is_exact_without_captures(f, 6)) {
+    if (release_kept(f)) return FN6(f)(a1, a2, a3, a4, a5, a6);
+  }
+}
+return apply_6_general(f, a1, a2, a3, a4, a5, a6);
 }
 extern "C" LEAN_EXPORT obj* lean_apply_7(obj* f, obj* a1, obj* a2, obj* a3, obj* a4, obj* a5, obj* a6, obj* a7) {
 if (lean_is_scalar(f)) { lean_dec(a1); lean_dec(a2); lean_dec(a3); lean_dec(a4); lean_dec(a5); lean_dec(a6); lean_dec(a7); return f; } // f is an erased proof

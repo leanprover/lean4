@@ -54,10 +54,13 @@ def mkParams (n : Nat) : String :=
   genSeq n (s!"x{·}")
 
 
+/-- We generate a fast path for calls with at most this number of arguments, including the captured ones. -/
+def maxRegArgs : Nat := 6
+
 def mkApplyI (n : Nat) (max : Nat) : M Unit := do
   let argDecls := mkArgDecls n
   let args := mkArgs n
-  let header := if n == 1 then "__attribute__((noinline))\nstatic obj* apply_1_general"
+  let header := if n ≤ maxRegArgs then s!"__attribute__((noinline))\nstatic obj* apply_{n}_general"
     else s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}"
   emit s!"{header}(obj* f, {argDecls}) \{
 if (lean_is_scalar(f)) \{ {genSeq n (s!"lean_dec(a{·+1}); ") (sep := "")}return f; } // f is an erased proof
@@ -94,39 +97,56 @@ if (arity == fixed + {n}) \{
   return fix_args(f, \{{args}});
 }
 }\n"
-  if n == 1 then
-    emit "
-/*
-`lean_apply_1` supplies one new argument, but the closure may supply many more.
-Handling all arities in one function can make even a call with no captures pay
-for the largest cases. For example, on x86-64 Clang can push six registers and
-reserve 152 bytes of stack space before it even checks the arity.
-
-Two patterns are particularly common during elaboration. A traversal such as
-`e.find? (·.isLet)` calls the same persistent unary predicate at every node it
-visits. Reusing a partially applied binary function `g x` gives us a shared
-closure with one fixed argument. In both cases we can tail-call the target
-without freeing the closure.
-
-Keep `apply_1_general` out of line so these calls avoid its stack frame. Every
-other call pays for the checks below, so keep the list of special cases short.
-*/
-extern \"C\" LEAN_EXPORT obj* lean_apply_1(obj* f, obj* a1) {
-  if (!lean_is_scalar(f)) {
+  if n ≤ maxRegArgs then
+    emit s!"extern \"C\" LEAN_EXPORT obj* lean_apply_{n}(obj* f, {argDecls}) \{
+if (LEAN_LIKELY(!lean_is_scalar(f))) \{
+  if (is_exact_without_captures(f, {n})) \{
+    if (release_kept(f)) return FN{n}(f)({args});
+  }"
+    if n < maxRegArgs then
+      emit s!" else \{
     unsigned arity = lean_closure_arity(f);
-    if (arity == 1 && lean_is_persistent(f)) return FN1(f)(a1);
-    if (arity == 2 && lean_closure_num_fixed(f) == 1 && (lean_is_shared(f) || lean_is_persistent(f))) {
-      auto func = FN2(f);
-      obj* x = fx(0);
-      // A locally shared or persistent f stays alive and still owns x, so we can
-      // drop our reference to f before acquiring the callee's reference to x.
-      // For a multithreaded closure, our reference could be the last one.
-      lean_dec_ref(f);
-      lean_inc(x);
-      return func(x, a1);
+    unsigned fixed = lean_closure_num_fixed(f);
+    if (arity == fixed + {n} && arity <= {maxRegArgs} && release_kept(f)) \{
+      switch (fixed) \{\n"
+      for k in [1:maxRegArgs - n + 1] do
+        emit s!"      case {k}: \{ auto func = FN{k+n}(f); {mkParamsAssigns k}{genSeq k (s!"lean_inc(x{·}); ") (sep := "")}return func({mkParams k}, {args}); }\n"
+      emit "      default: lean_unreachable();
+      }
     }
-  }
-  return apply_1_general(f, a1);
+  }"
+    emit s!"
+}
+return apply_{n}_general(f, {args});
+}\n"
+
+def mkKept : M Unit := emit "
+/*
+`lean_apply_i` supplies a few new arguments, but the closure may supply many more. Handling all cases
+in one function makes even a call with no captures pay for the largest ones. For example, on x86-64
+Clang pushes six registers and reserves more than 150 bytes of stack space before it checks the arity.
+
+During elaboration, most calls use a closure that remains alive because it is persistent or because
+its thread has other references to it. We do not need to free these closures. If in addition all
+arguments fit in registers, then we can tail-call the target without a stack frame.
+
+`lean_apply_i` handles these calls. We keep `apply_i_general` out of line for the other ones.
+*/
+
+/* Return true if `f` has `n` parameters and no captured arguments. If it has captured arguments, then
+   `n` new ones are too many. We compare both fields at once. */
+static inline bool is_exact_without_captures(obj* f, uint16_t n) {
+  static_assert(offsetof(lean_closure_object, m_num_fixed) == offsetof(lean_closure_object, m_arity) + 2);
+  uint32_t fields;
+  memcpy(&fields, &lean_to_closure(f)->m_arity, sizeof(fields));
+  return fields == std::bit_cast<uint32_t>(std::array<uint16_t, 2>{ n, 0 });
+}
+
+/* If the closure `f` remains alive after we release one reference, then release it and return true.
+   Otherwise, do nothing. For a multithreaded closure, our reference could be the last one. */
+static inline bool release_kept(obj* f) {
+  if (lean_internal_get_rc(f) > 1) { lean_internal_sub_rc(f, 1); return true; }
+  return lean_is_persistent(f);
 }
 "
 
@@ -269,6 +289,10 @@ def mkApplyCpp (max : Nat) : M Unit := do
   mkCopyright
   emit "// DO NOT EDIT, this is an automatically generated file
 // Generated using script: script/apply.lean
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstring>
 #include \"runtime/apply.h\"
 namespace lean {
 #define obj lean_object
@@ -281,6 +305,7 @@ namespace lean {
   mkCurry max
   emit "extern \"C\" obj* lean_apply_n(obj*, unsigned, obj**);\n"
   mkApplyOversat
+  mkKept
   for i in [0:max] do mkApplyI (i+1) max
   mkApplyM max
   mkApplyN max

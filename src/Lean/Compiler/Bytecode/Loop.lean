@@ -252,7 +252,7 @@ variable (k : BytecodeInterpM UInt64)
 /-- Continues at the target of the current instruction, which is a jump. -/
 @[macro_inline] def jump (far : Bool) : BytecodeInterpM UInt64 := do
   let { ip, pool, .. } ← read
-  continueAt k (if far then ip.farTarget pool else ip.target)
+  continueAt k (ip.target pool far)
 /--
 Stores the result `v` and continues with the next instruction. The current one has `n` operands, and
 operand 0 is the stack slot for the result.

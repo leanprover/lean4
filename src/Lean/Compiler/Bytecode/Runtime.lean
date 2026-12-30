@@ -59,35 +59,31 @@ compiler to read 32 bits from an address that is not a multiple of 4.
 -/
 
 @[extern c inline "*(uint16_t *)#1"] opaque opcode (ip : CodePtr) : UInt16
-@[extern c inline "(uint64_t)*(uint8_t *)#1"] private opaque ld8 (a : USize) : UInt64
+@[extern c inline "({ typedef uint32_t __attribute__((aligned(2))) W_; size_t a_ = #1 + 2; \
+    #2 ? (uint64_t)((W_ *)a_)[#3] : (uint64_t)((uint8_t *)a_)[#3]; })"]
+private opaque opndAt (ip : CodePtr) (wide : Bool) (i : USize) : UInt64
+/-- The position after the first `n` operands and the unused byte. -/
+@[extern c inline "(#1 + 2 + (#2 ? 4 * #3 : (#3 + 1) / 2 * 2))"]
+private opaque opndsEnd (ip : CodePtr) (wide : Bool) (n : USize) : CodePtr
 @[extern c inline "({ typedef uint32_t __attribute__((aligned(2))) W_; (uint64_t)*(W_ *)#1; })"]
-private opaque ld32 (a : USize) : UInt64
-/-- The address after the first `n` operands and the unused byte. -/
-@[inline] private def opndsEnd (ip : CodePtr) (wide : Bool) (n : Nat) : USize :=
-  match wide with
-  | true => ip + (2 + 4 * n.toUSize)
-  | false => ip + (2 + (n.toUSize + 1) / 2 * 2)
+private opaque ld32 (ip : CodePtr) : UInt64
 /-- The operand `i`, counted from 0. -/
-@[inline] def opnd (ip : CodePtr) (wide : Bool) (i : Nat) : UInt64 :=
-  match wide with
-  | true => ld32 (ip + (2 + 4 * i.toUSize))
-  | false => ld8 (ip + (2 + i.toUSize))
+@[inline] def opnd (ip : CodePtr) (wide : Bool) (i : Nat) : UInt64 := ip.opndAt wide i.toUSize
 @[inline] def opndUSize (ip : CodePtr) (wide : Bool) (i : Nat) : USize := (ip.opnd wide i).toUSize
 /-- The operand that always has 32 bits. It follows `n` other operands. -/
-@[inline] def opnd32 (ip : CodePtr) (wide : Bool) (n : Nat) : UInt64 := ld32 (ip.opndsEnd wide n)
+@[inline] def opnd32 (ip : CodePtr) (wide : Bool) (n : Nat) : UInt64 :=
+  (ip.opndsEnd wide n.toUSize).ld32
 /-- The position of the next instruction, if this one has `n` operands. -/
-@[inline] def next (ip : CodePtr) (wide : Bool) (n : Nat) : CodePtr := ⟨ip.opndsEnd wide n⟩
+@[inline] def next (ip : CodePtr) (wide : Bool) (n : Nat) : CodePtr := ip.opndsEnd wide n.toUSize
 /-- The position of the next instruction, if this one has `n` operands and then one for `opnd32`. -/
-@[inline] def next32 (ip : CodePtr) (wide : Bool) (n : Nat) : CodePtr := ⟨ip.opndsEnd wide n + 4⟩
+@[inline] def next32 (ip : CodePtr) (wide : Bool) (n : Nat) : CodePtr :=
+  ⟨ip.opndsEnd wide n.toUSize + 4⟩
 /--
 The position two bytes further on. The instruction after the opcode `wide` begins there. In a jump,
 the first operand is the distance to the target and has 16 bits. The functions above find the other
 operands of the jump from `ip.skip`.
 -/
 @[inline] def skip (ip : CodePtr) : CodePtr := ⟨ip + 2⟩
-/-- The target of a jump. The distance counts units of two bytes from the opcode. -/
-@[extern c inline "((size_t)#1 + 2 * (size_t)*(int16_t *)((size_t)#1 + 2))"]
-opaque target (ip : CodePtr) : CodePtr
 
 end CodePtr
 
@@ -102,9 +98,13 @@ private instance : Coe ConstantPool USize := ⟨ConstantPool.addr⟩
 opaque ConstantPool.get (pool : ConstantPool) (i : UInt64) : UInt64
 /-- The size of the stack frame in bytes, which is entry 0. -/
 @[inline] def ConstantPool.frameSize (pool : ConstantPool) : USize := (pool.get 0).toUSize
-/-- The target of a far jump. Its first operand is the index of the distance in `pool`. -/
-@[extern c inline "((size_t)#1 + 2 * (size_t)(int32_t)((uint64_t *)#2)[*(uint16_t *)((size_t)#1 + 2)])"]
-opaque CodePtr.farTarget (ip : CodePtr) (pool : ConstantPool) : CodePtr
+/--
+The target of a jump. The distance counts units of two bytes from the opcode. It is the first
+operand, or for a far jump the constant in `pool` whose index is the first operand.
+-/
+@[extern c inline "(#1 + 2 * (size_t)(#3 ? (int32_t)((uint64_t *)#2)[*(uint16_t *)(#1 + 2)] \
+    : *(int16_t *)(#1 + 2)))"]
+opaque CodePtr.target (ip : CodePtr) (pool : ConstantPool) (far : Bool) : CodePtr
 
 /-- The state of the interpreter loop between two instructions. -/
 structure Activation where
@@ -153,7 +153,8 @@ What the interpreter needs to know about the running thread: the environment, th
 This table stores the values of Lean constants, so that the loop can read them without a call of a
 C++ function. Each instruction `d ← ldconst c i` for a constant uses the entry `i`, which consists
 of a number and a value. The value is valid if the number is equal to `cacheId`, which identifies
-the constants that the running interpreter has evaluated. An interpreter for another environment has another `cacheId`, so it ignores these values.
+the constants that the running interpreter has evaluated. An interpreter for another environment has
+another `cacheId`, so it ignores these values.
 
 The structure borrows all objects in it.
 -/

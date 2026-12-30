@@ -2906,7 +2906,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   let privTrees := moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!)
   -- The `ImportedConsts` of an environment that may be freed own their lookup caches, which are
   -- thus freed together with the import set; leaked environments use the cheaper global cache.
-  -- PROTOTYPE (shared build process): the global cache would keep entries of the environments of
+  -- the global cache would keep entries of the environments of
   -- all elaborations of the process, which can be gone with their heap
   let withCache {α : Type} (t : ImportedConsts α) : BaseIO (ImportedConsts α) := do
     if leakEnv && !(← isSharedProcess) then pure t else ImportedConsts.withCache t
@@ -2939,7 +2939,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
       trustLevel, imports, moduleData, isModule
       modules          := modules.map (·.toEffectiveImport)
       regions          := modules.flatMap (·.parts.map (·.2)) ++ modules.flatMap (·.irParts.map (·.2))
-      -- PROTOTYPE (shared build process): regions are never freed
+      -- regions are never freed
       importsPermanent := leakEnv || (← isSharedProcess)
     }
   }

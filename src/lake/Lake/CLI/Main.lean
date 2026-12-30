@@ -1686,6 +1686,6 @@ def lake : CliM PUnit := do
 
 public def cli (args : List String) : BaseIO ExitCode := do
   let rc ← inline <| (lake).run args
-  -- PROTOTYPE (shared build process): let the workers finish before the process exits
+  -- let the workers finish before the process exits
   endBuildSession.catchExceptions fun _ => pure ()
   return rc

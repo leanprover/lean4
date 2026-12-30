@@ -649,7 +649,7 @@ static object * compacted_region_read_core(b_obj_arg ofname, b_obj_arg odep_regi
     }
 }
 
-/* PROTOTYPE (shared build process): in shared process mode, many module elaborations run in this
+/* In shared process mode, many module elaborations run in this
    one process. Compacted regions are then read once per file and never freed, so all importers
    share one mapping at the file's base address. Without the cache, a second read of the same file
    cannot map at the base address and falls back to a private relocated copy. */
@@ -727,7 +727,7 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
 }
 
 extern "C" LEAN_EXPORT obj_res lean_compacted_region_free(obj_arg region) {
-    // PROTOTYPE: shared regions are referenced by the cache and by other environments
+    // shared regions are referenced by the cache and by other environments
     if (lean_is_shared_process())
         return lean_io_result_mk_ok(lean_box(0));
     char * buffer = region_buffer(region);

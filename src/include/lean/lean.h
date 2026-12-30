@@ -296,7 +296,7 @@ typedef struct {
     // If true, task will not be freed until finished
     uint8_t              m_keep_alive;
     uint8_t              m_deleted;
-    /* PROTOTYPE (request heaps): the request of the thread that created the task, if any */
+    /* The build worker request of the thread that created the task, if any */
     void *               m_request;
 } lean_task_imp;
 

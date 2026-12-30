@@ -14,10 +14,9 @@ namespace Lean
 private builtin_initialize importingRef : IO.Ref Bool ← IO.mkRef false
 
 /--
-PROTOTYPE (shared build process). Returns whether this process elaborates many modules, possibly
-in parallel. Imported compacted regions then are read once per file, shared between all
-environments, and never freed. Initializer execution stays enabled, and `[init]` declarations run
-under a process-wide lock.
+Returns whether this process is a build worker, which elaborates many modules one after the other.
+Imported compacted regions then are read once per file, shared between all environments, and never
+freed.
 -/
 @[extern "lean_is_shared_process"]
 opaque isSharedProcess : BaseIO Bool
@@ -26,9 +25,9 @@ opaque isSharedProcess : BaseIO Bool
 private opaque enableSharedProcessCore : BaseIO Unit
 
 /-!
-PROTOTYPE (request heaps). In a shared process, the Lean objects of one elaboration (a request)
-can live in a heap of their own, which is destroyed as a whole when the request and its tasks have
-finished; see `runtime/object.cpp`. The functions do nothing on a thread without a request.
+In a shared process, the Lean objects of one elaboration (a request) live in a heap of their own,
+which is destroyed as a whole when the request and its tasks have finished; see
+`runtime/object.cpp`.
 -/
 
 /-- Makes the calling thread start a request with a new heap. -/
@@ -46,10 +45,6 @@ initializers of its imports itself.
 -/
 @[extern "lean_request_snapshot_globals"]
 opaque requestSnapshotGlobals : BaseIO Unit
-
-/-- Returns the numbers of requests started and of request heaps destroyed. -/
-@[extern "lean_request_stats"]
-opaque requestStats : BaseIO (Nat × Nat)
 
 private builtin_initialize runInitializersRef : IO.Ref Bool ← IO.mkRef false
 
@@ -72,7 +67,7 @@ unsafe def enableInitializersExecution : BaseIO Unit :=
 def isInitializerExecutionEnabled : BaseIO Bool :=
   runInitializersRef.get
 
-/-- PROTOTYPE (shared build process). Switches this process to the mode of `isSharedProcess`. -/
+/-- Switches this process to the mode of `isSharedProcess`. -/
 unsafe def enableSharedProcess : BaseIO Unit := do
   enableSharedProcessCore
   enableInitializersExecution

@@ -180,7 +180,7 @@ inductive ShellComponent
 | frontend
 | watchdog
 | worker
-/-- PROTOTYPE (shared build process): serve the module build requests of a build session. -/
+/-- Serve the module build requests of a build session. -/
 | buildWorker
 
 builtin_initialize maxMemory : Lean.Option Nat ←
@@ -241,7 +241,7 @@ structure ShellOptions where
   incrSaveFileName? : Option System.FilePath := none
   incrLoadFileName? : Option System.FilePath := none
   incrHeaderSaveFileName? : Option System.FilePath := none
-  /-- PROTOTYPE (shared build process): the request pipe a build worker serves. -/
+  /-- The request pipe a build worker serves. -/
   buildWorkerSocket? : Option String := none
 
 @[export lean_shell_options_mk]
@@ -596,7 +596,7 @@ where
         IO.FS.removeFile tempName
       throw e
 
-/-! ## PROTOTYPE: build workers
+/-! ## Build workers
 
 `lean --build-worker=<pipe>` serves the `lean` processes of a build session, one request at a
 time; see `run_in_build_session` in `shell.cpp`. All requests share the memory-mapped `.olean`
@@ -771,7 +771,7 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
     | IO.eprintln "build worker: `--build-worker` needs the path of the request pipe"
       return 1
   unsafe enableSharedProcess
-  -- PROTOTYPE (worker template): `--build-worker=template:<dir>` forks a worker for each pipe
+  -- `--build-worker=template:<dir>` forks a worker for each pipe
   -- that a client asks for; the call returns in each worker
   let sock ← if sock.startsWith "template:" then
       buildWorkerTemplate (sock.drop "template:".length).copy

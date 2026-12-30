@@ -12,7 +12,7 @@ Author: Sebastian Ullrich
 #include "runtime/sstream.h"
 #include "library/module.h"
 
-/* PROTOTYPE (shared build process): the server side of a build session. See `util/shell.cpp` for
+/* The server side of a build session. See `util/shell.cpp` for
    the protocol and the client side. */
 #if defined(__linux__)
 #include <poll.h>
@@ -70,7 +70,6 @@ static bool write_str(int fd, char const * s, size_t n) {
 
 extern "C" void lean_shared_region_cache_counts(size_t * hits, size_t * misses);
 extern "C" void lean_request_counts(size_t * started, size_t * destroyed);
-extern "C" size_t lean_request_num_escapes();
 extern "C" void lean_request_return_idle_memory();
 
 namespace lean {
@@ -183,8 +182,8 @@ static std::string g_worker_cwd;
     lean_shared_region_cache_counts(&hits, &misses);
     size_t started = 0, destroyed = 0;
     lean_request_counts(&started, &destroyed);
-    fprintf(stderr, "build worker: %s; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu, escaped values %zu\n",
-            why, hits, misses, started, destroyed, lean_request_num_escapes());
+    fprintf(stderr, "build worker: %s; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu\n",
+            why, hits, misses, started, destroyed);
     lean_request_return_idle_memory();
     /* What the worker holds now that it has returned its idle memory: anonymous memory
        without the pages it gave up lazily, which the system takes when it needs them. Unlike
@@ -219,7 +218,7 @@ extern "C" void lean_uv_after_fork();
 
 /* buildWorkerTemplate (dir : @& String) : IO String
 
-   PROTOTYPE (worker template). Makes this process the template of the build session in `dir`: it
+   Makes this process the template of the build session in `dir`: it
    has run the builtin initialization and now stops its threads and forks one child for each
    request it reads from the pipe `<dir>/template.req`. The function returns in each child, with
    the path of the request pipe that the child serves as a worker; it never returns in the
@@ -301,7 +300,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg odir) {
 
 /* buildWorkerResetThreads : BaseIO Unit
 
-   PROTOTYPE. Ends the threads of the task manager and of the event loop and lets them start again
+   Ends the threads of the task manager and of the event loop and lets them start again
    on demand, so that a worker between two requests has the threads of a fresh process. Each
    thread of the pool keeps a stack and pages of its own in the main heap, and a worker otherwise
    keeps as many threads as its most parallel request needed. The size limit of the pool does not

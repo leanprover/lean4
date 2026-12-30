@@ -13,7 +13,7 @@ import Init.Data.String.Search
 import Lean.Data.Json
 
 /-!
-# PROTOTYPE: Build Sessions
+# Build Sessions
 
 A build session tells the `lean` processes of one build that they belong together: for the time
 of the session, no `.olean` file that exists changes. Lake promises this for one build, in which

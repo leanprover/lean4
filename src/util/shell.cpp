@@ -284,7 +284,7 @@ static void report_task_get_blocked_time(std::chrono::nanoseconds d) {
 }
 
 namespace lean {
-/* PROTOTYPE (shared build process): build sessions.
+/* Build sessions.
 
    A build tool that promises that no existing `.olean` file changes for some time sets
    `LEAN_BUILD_SESSION=<dir>` for the `lean` processes of the build and holds an exclusive lock on
@@ -385,7 +385,7 @@ static pid_t spawn_lean(std::string const & arg, std::string const & log) {
     _exit(127);
 }
 
-/* PROTOTYPE (worker template): asks the template of the session to
+/* Asks the template of the session to
    fork a worker for `sock`, starting the template first if it does not run. */
 static bool fork_build_worker(std::string const & sock) {
     std::string dir = sock.substr(0, sock.find_last_of('/'));

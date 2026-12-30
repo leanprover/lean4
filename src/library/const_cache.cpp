@@ -94,7 +94,7 @@ cache g_global_cache = { {&g_global_table}, {nullptr} };
 
 extern "C" void lean_request_register_reset(void (*reset)());
 
-/* PROTOTYPE (request heaps): empties the global cache when a request ends. Its entries hold names
+/* Empties the global cache when a request ends. Its entries hold names
    and results of the request, for lookups in an `ImportedConsts` that has no cache of its own,
    such as `ImportedConsts.empty` of the dummy environment that parses a header. A later request
    would compare its names against these, which are gone with the heap of their request. No thread
@@ -169,7 +169,7 @@ extern "C" bool lean_request_on_end(void * p, void (*fn)(void *));
 extern "C" void lean_request_cancel_on_end(void * p);
 
 void cache_finalize(void * p) {
-    // PROTOTYPE (request heaps): if the owner is freed before its request ends
+    // if the owner is freed before its request ends
     lean_request_cancel_on_end(p);
     cache * c = static_cast<cache *>(p);
     // no concurrent readers remain, as they would hold a reference to the owning `ImportedConsts`
@@ -337,7 +337,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_cache_new() {
     size_t num_slots = view_initial_num_slots;
     table * t = new table{num_slots, new std::atomic<entry *>[num_slots](), {0}, {false}, nullptr};
     cache * c = new cache{{t}, {nullptr}};
-    // PROTOTYPE (request heaps): the owner is never finalized if it dies with a request heap
+    // the owner is never finalized if it dies with a request heap
     lean_request_on_end(c, cache_finalize);
     return lean_alloc_external(get_cache_class(), c);
 }

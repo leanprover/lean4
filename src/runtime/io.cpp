@@ -66,12 +66,6 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #endif
 #endif
 
-#if defined(_MSC_VER)
-#define LEAN_REQUEST_NOINLINE __declspec(noinline)
-#else
-#define LEAN_REQUEST_NOINLINE __attribute__((noinline))
-#endif
-
 namespace lean {
 
 extern "C" LEAN_EXPORT void lean_io_result_show_error(b_obj_arg r) {
@@ -170,7 +164,7 @@ extern "C" LEAN_EXPORT obj_res lean_get_stderr() {
     return get_stream(get_stream_current_stderr(), g_stream_stderr);
 }
 
-/* PROTOTYPE (build workers). setDefaultStdout, setDefaultStderr : FS.Stream -> BaseIO FS.Stream
+/* setDefaultStdout, setDefaultStderr : FS.Stream -> BaseIO FS.Stream
 
    Replaces the stream that a thread writes to when it did not set one of its own, and returns
    the previous one. A `lean` process writes the output of all its threads to its standard
@@ -1554,32 +1548,22 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
 // =======================================
 // ST ref primitives
 
-LEAN_REQUEST_NOINLINE static object * request_write_barrier(b_obj_arg ref, obj_arg a);
-
-
-extern "C" bool lean_request_is_suspended();
-extern "C" bool lean_g_request_heaps;
-extern "C" object * lean_request_copy_out(obj_arg a);
-
 static std::vector<lean_object *> * g_init_refs = new std::vector<lean_object *>();
 static inline atomic<object*> * mt_ref_val_addr(object * o);
 
 extern "C" LEAN_EXPORT obj_res lean_st_mk_ref(obj_arg a) {
-    // PROTOTYPE (request heaps): a reference created while the request is suspended is an object
-    // of the main heap
-    if (LEAN_UNLIKELY(lean_g_request_heaps) && lean_request_is_suspended()) a = lean_request_copy_out(a);
     lean_ref_object * o = (lean_ref_object*)lean_alloc_small_object(sizeof(lean_ref_object));
     lean_set_st_header((lean_object*)o, LeanRef, 0);
     o->m_value = a;
     if (LEAN_UNLIKELY(g_initializing)) {
-        // PROTOTYPE (request heaps): a candidate for a global cell, see `lean_request_snapshot_globals`
+        // a candidate for a global cell, see `lean_request_snapshot_globals`
         lean_inc((lean_object*)o);
         g_init_refs->push_back((lean_object*)o);
     }
     return (lean_object*)o;
 }
 
-/* PROTOTYPE (request heaps): snapshot and restore of the global reference cells.
+/* Snapshot and restore of the global reference cells of a build worker.
 
    The global mutable state of Lean code lives in reference cells that `builtin_initialize`
    declarations create while the process starts. A build worker records their values before its
@@ -1601,8 +1585,6 @@ extern "C" LEAN_EXPORT obj_res lean_request_snapshot_globals() {
         object * v = mt_ref_val_addr(ref)->load();
         if (!v) continue;
         if (!lean_is_scalar(v)) lean_inc(v);
-        // marks the cell for `request_write_barrier`: it may point into a request heap
-        ref->m_other = 1;
         g_global_refs->push_back({ref, v});
     }
     g_init_refs->clear();
@@ -1685,7 +1667,6 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
 static_assert(sizeof(atomic<unsigned short>) == sizeof(unsigned short), "`atomic<unsigned short>` and `unsigned short` must have the same size"); // NOLINT
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
-    if (LEAN_UNLIKELY(lean_g_request_heaps)) a = request_write_barrier(ref, a);
     if (ref_maybe_mt(ref)) {
         /* We must mark `a` as multi-threaded if `ref` is marked as multi-threaded.
            Reason: our runtime relies on the fact that a single-threaded object
@@ -1705,7 +1686,6 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
 }
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_swap(b_obj_arg ref, obj_arg a) {
-    if (LEAN_UNLIKELY(lean_g_request_heaps)) a = request_write_barrier(ref, a);
     if (ref_maybe_mt(ref)) {
         /* See io_ref_write */
         mark_mt(a);
@@ -1819,18 +1799,7 @@ extern "C" LEAN_EXPORT obj_res lean_runtime_mark_persistent_unshared(obj_arg a) 
 }
 
 /* def Runtime.deepCopy : {α : Type} → α → IO α := fun {α} a => pure a */
-/* PROTOTYPE (request heaps), see `runtime/object.cpp` */
-extern "C" bool lean_request_owns(void * p);
-extern "C" bool lean_request_active();
-extern "C" void * lean_request_current();
-extern "C" size_t lean_request_suspend();
-extern "C" object * lean_request_resume(size_t token);
-static std::atomic<size_t> g_request_escapes(0);
-extern "C" LEAN_EXPORT size_t lean_request_num_escapes() { return g_request_escapes.load(); }
-
-/* Copies the objects reachable from `o`. If `only_request`, copies only objects of the heap of the
-   current request and shares the others. Returns `nullptr` and sets `err` on failure. */
-static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err) {
+extern "C" LEAN_EXPORT obj_res lean_runtime_deep_copy(b_obj_arg o) {
     // We point at atomic and non-atomic slots from `todo`.
     // The object we create is only used from this thread,
     // but we also need atomic and ordinary pointer sizes to match.
@@ -1857,20 +1826,6 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
         if (lean_is_scalar(src)) {
             *slot = src;
             continue;
-        }
-        if (only_request && !lean_request_owns(src)) {
-            // Persistent objects and objects shared between threads that are not in the request
-            // heap do not point into it: such objects are never updated in place. A thread-local
-            // object of the main heap can, if it was created while the request was suspended; but
-            // references, tasks and the like of the main heap are shared, and what they hold was
-            // checked when it was stored.
-            uint8_t src_tag = lean_ptr_tag(src);
-            bool container = src_tag <= LeanMaxCtorTag || src_tag == LeanArray || src_tag == LeanClosure;
-            if (!lean_is_st(src) || !container) {
-                lean_inc(src);
-                *slot = src;
-                continue;
-            }
         }
         auto it = copies.find(src);
         if (it != copies.end()) {
@@ -1937,12 +1892,12 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
             }
             case LeanExternal:
                 lean_dec(root);
-                { *err = "external objects cannot be copied"; return nullptr; }
+                return io_result_mk_error("external objects cannot be copied");
             case LeanThunk: {
                 object * v = lean_to_thunk(src)->m_value.load(std::memory_order_acquire);
                 if (!v) {
                     lean_dec(root);
-                    { *err = "only evaluated Thunks can be copied"; return nullptr; }
+                    return io_result_mk_error("only evaluated Thunks can be copied");
                 }
                 new_o = lean_thunk_pure(lean_box(0));
                 todo.push_back({v, reinterpret_cast<object **>(&lean_to_thunk(new_o)->m_value)});
@@ -1952,7 +1907,7 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
                 new_o = copy_finished_task(lean_to_task(src));
                 if (!new_o) {
                     lean_dec(root);
-                    { *err = "only finished Tasks can be copied"; return nullptr; }
+                    return io_result_mk_error("only finished Tasks can be copied");
                 }
                 break;
             case LeanPromise: {
@@ -1970,7 +1925,7 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
                     new_t = copy_finished_task(lean_to_task(src_t));
                     if (!new_t) {
                         lean_dec(root);
-                        { *err = "only resolved Promises can be copied"; return nullptr; }
+                        return io_result_mk_error("only resolved Promises can be copied");
                     }
                     copies.insert({src_t, new_t});
                 }
@@ -1982,7 +1937,7 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
             }
             case LeanRef:
                 lean_dec(root);
-                { *err = "Refs cannot be copied"; return nullptr; }
+                return io_result_mk_error("Refs cannot be copied");
             default:
                 lean_internal_panic_unreachable();
             }
@@ -1990,52 +1945,7 @@ static object * deep_copy_core(b_obj_arg o, bool only_request, char const ** err
         copies.insert({src, new_o});
         *slot = new_o;
     }
-    return root;
-}
-
-extern "C" LEAN_EXPORT obj_res lean_runtime_deep_copy(b_obj_arg o) {
-    char const * err = nullptr;
-    object * r = deep_copy_core(o, false, &err);
-    if (!r) return io_result_mk_error(err);
-    return lean_io_result_mk_ok(r);
-}
-
-static object * request_write_barrier(b_obj_arg ref, obj_arg a);
-
-/* Returns `a` with its objects of the heap of the current request copied to the main heap, for a
-   value that is stored in a global table. */
-extern "C" LEAN_EXPORT object * lean_request_copy_out(obj_arg a) {
-    return request_write_barrier(lean_box(0), a);
-}
-
-/* A value `a` about to be stored in the reference `ref`. If the thread works for a request and
-   `ref` is not an object of the request, the value outlives the request: its objects of the request
-   heap are copied to the main heap. */
-LEAN_REQUEST_NOINLINE static object * request_write_barrier(b_obj_arg ref, obj_arg a) {
-    // also while the request is suspended, as for initializers: they store objects of the request,
-    // such as names of its environment, in global tables
-    // a recorded global cell is restored when the request ends
-    if (!lean_is_scalar(ref) && lean_ptr_other(ref) == 1) return a;
-    if (lean_is_scalar(a) || !lean_request_current() || lean_request_owns(ref) ||
-        (!lean_is_st(a) && !lean_request_owns(a)))
-        return a;
-    char const * err = nullptr;
-    object * r;
-    {
-        struct suspension {
-            size_t m_token = lean_request_suspend();
-            ~suspension() { lean_request_resume(m_token); }
-        } guard;
-        r = deep_copy_core(a, true, &err);
-    }
-    if (!r) {
-        // cannot be copied (a task, a reference, ...); the value escapes
-        if (g_request_escapes++ < 12)
-            fprintf(stderr, "request heaps: value escapes: %s (root tag %u)\n", err, (unsigned)lean_ptr_tag(a));
-        return a;
-    }
-    lean_dec(a);
-    return r;
+    return lean_io_result_mk_ok(root);
 }
 
 #if defined(__has_feature)

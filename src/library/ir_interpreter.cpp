@@ -226,23 +226,15 @@ static name * g_interpreter_prefer_native = nullptr;
 DEBUG_CODE(static name * g_interpreter_step = nullptr;)
 DEBUG_CODE(static name * g_interpreter_call = nullptr;)
 
-// constants (lacking native declarations) initialized by `lean_run_init`
-// We can assume this variable is never written to and read from in parallel; see `enableInitializersExecution`.
-/* PROTOTYPE (request heaps), see `runtime/object.cpp` */
+// request heaps of build workers, see `runtime/object.cpp`
 extern "C" void * lean_request_current();
-extern "C" bool lean_request_get_env(object ** env, object ** opts);
 extern "C" void * lean_request_pool_take(bool (*matches)(void *, void *), void * arg);
 extern "C" void lean_request_pool_put(void * c, void (*free_fn)(void *));
-extern "C" size_t lean_request_suspend();
-extern "C" object * lean_request_resume(size_t token);
-extern "C" bool lean_request_is_suspended();
-extern "C" object * lean_request_copy_out(object * a);
-
-
-static name_hash_map<object *> * g_init_globals;
-extern "C" uint8_t lean_is_shared_process();
-extern "C" void lean_mark_persistent_shared(object * o);
 extern "C" void lean_request_register_reset(void (*reset)());
+
+// constants (lacking native declarations) initialized by `lean_run_init`
+// We can assume this variable is never written to and read from in parallel; see `enableInitializersExecution`.
+static name_hash_map<object *> * g_init_globals;
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
@@ -704,15 +696,8 @@ private:
     object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
         unsigned cls_size = 3 + decl_params(d).size();
         object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
-        if (lean_request_is_suspended()) {
-            // Closures created by an initializer of a request outlive the request and its
-            // environment; see `stub_m_aux`.
-            closure_set(cls, 0, box(0));
-            closure_set(cls, 1, box(0));
-        } else {
-            closure_set(cls, 0, m_env.to_obj_arg());
-            closure_set(cls, 1, m_opts.to_obj_arg());
-        }
+        closure_set(cls, 0, m_env.to_obj_arg());
+        closure_set(cls, 1, m_opts.to_obj_arg());
         closure_set(cls, 2, d.to_obj_arg());
         for (unsigned i = 0; i < n ; i++)
             closure_set(cls, 3 + i, args[i]);
@@ -1163,13 +1148,11 @@ private:
             auto cached = cached_entry->second;
             return cached.m_val;
         }
-        {
-            auto o_entry = g_init_globals->find(fn);
-            if (o_entry != g_init_globals->end()) {
-                // persistent, so no `inc` needed
-                auto o = o_entry->second;
-                return type_is_scalar(t) ? unbox_t(o, t) : o;
-            }
+        auto o_entry = g_init_globals->find(fn);
+        if (o_entry != g_init_globals->end()) {
+            // persistent, so no `inc` needed
+            auto o = o_entry->second;
+            return type_is_scalar(t) ? unbox_t(o, t) : o;
         }
 
         const symbol_cache_entry& e = lookup_symbol(fn, mod);
@@ -1355,19 +1338,6 @@ private:
 
     // static closure stub
     static object * stub_m_aux(object ** args) {
-        if (lean_is_scalar(args[0])) {
-            // A closure created by an initializer in a process with request heaps. Its code is
-            // imported code, so any environment of the request that calls it will do.
-            if (g_interpreter)
-                return g_interpreter->stub_m(args);
-            object * oenv; object * oopts;
-            if (!lean_request_get_env(&oenv, &oopts))
-                lean_internal_panic("initializer closure called without a request environment");
-            return with_interpreter<object *>(TO_REF(elab_environment, oenv), TO_REF(options, oopts),
-                    decl_fun_id(TO_REF(decl, args[2])), [&](interpreter & interp) {
-                return interp.stub_m(args);
-            });
-        }
         elab_environment env(args[0]);
         options opts(args[1]);
         return with_interpreter<object *>(env, opts, decl_fun_id(TO_REF(decl, args[2])), [&](interpreter & interp) {
@@ -1560,7 +1530,7 @@ interpreter::caches *& interpreter::left_caches() {
 
 interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
     if (lean_request_current()) {
-        // PROTOTYPE (request heaps): idle caches belong to the request, which frees them before
+        // idle caches belong to the request, which frees them before
         // its heap, instead of to a thread that may never see the request again.
         std::pair<object *, bool> key(env, prefer_native);
         void * c = lean_request_pool_take([](void * c, void * k) {
@@ -1675,7 +1645,7 @@ void initialize_ir_interpreter() {
     ir::g_interpreter_prefer_native = new name({"interpreter", "prefer_native"});
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
-    // PROTOTYPE (request heaps): the results of the initializers a request ran are its objects
+    // the results of the initializers a request ran are its objects
     // and so are the names in the symbol caches, as in a process that elaborates one file
     ir::lean_request_register_reset([]() {
         ir::g_init_globals->clear();

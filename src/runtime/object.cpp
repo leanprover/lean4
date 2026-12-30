@@ -342,7 +342,7 @@ extern "C" LEAN_EXPORT void * lean_alloc_memory(size_t sz) {
 #endif
 }
 
-// PROTOTYPE (request heaps): the request this thread currently works for, see below
+// the request this thread currently works for, see below
 struct lean_request;
 LEAN_THREAD_PTR(lean_request, g_request);
 /* Whether this process ever started a request. The hooks on hot paths test this flag first, so
@@ -361,7 +361,7 @@ struct request_suspension {
 };
 
 #ifdef LEAN_MIMALLOC
-/* PROTOTYPE (request heaps): big objects go to the heap of the request as well. Out of line, so
+/* Big objects go to the heap of the request as well. Out of line, so
    that `lean_alloc_object` stays small enough to be inlined into its callers. */
 LEAN_REQUEST_NOINLINE static void * request_alloc_object(size_t sz) {
     return g_request ? mi_theap_malloc(lean_g_tls.mi_theap_default, sz) : mi_malloc(sz);
@@ -607,7 +607,7 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         // Which thread first forces a shared thunk depends on scheduling, so its evaluation must not
         // count toward that thread's heartbeats.
         uint64_t heartbeats = shared ? get_num_heartbeats() : 0;
-        // PROTOTYPE (request heaps): the value of a thunk that does not belong to the request of
+        // the value of a thunk that does not belong to the request of
         // this thread, such as one of the main heap, outlives the request
         lean_request * req = LEAN_UNLIKELY(lean_g_request_heaps) ? g_request : nullptr;
         bool foreign = req && !request_owns(req, t);
@@ -938,7 +938,7 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
 
 
 // =======================================
-// PROTOTYPE: request heaps
+// request heaps
 //
 // In a shared build process, the Lean objects of one elaboration ("request") can live in a heap of
 // their own that is destroyed as a whole when the request and all its tasks have finished. The
@@ -951,9 +951,6 @@ struct lean_request {
     mi_heap_t *           m_heap = nullptr;
     // the request thread plus the queued and running tasks of the request
     std::atomic<size_t>   m_refs{1};
-    // an environment that contains all imports, for closures created by initializers
-    std::atomic<object *> m_env{nullptr};
-    std::atomic<object *> m_opts{nullptr};
     // the idle interpreter caches of this request, one per thread as in a process that elaborates
     // one file; freed with the request
     std::mutex            m_pool_mutex;
@@ -1086,30 +1083,6 @@ extern "C" LEAN_EXPORT void * lean_request_current() {
     return g_request ? g_request : g_suspended_request;
 }
 
-/* Whether `p` is an object of the heap of this thread's request. */
-extern "C" LEAN_EXPORT bool lean_request_owns(void * p) {
-    lean_request * r = g_request ? g_request : g_suspended_request;
-    return r && mi_heap_contains(r->m_heap, p);
-}
-
-extern "C" LEAN_EXPORT bool lean_request_active() {
-    return g_request != nullptr;
-}
-
-/* Whether this thread runs code of a request in the main heap, such as initializers. */
-extern "C" LEAN_EXPORT bool lean_request_is_suspended() {
-    return g_suspended_request != nullptr;
-}
-
-/* The environment and options of the current request for closures of initializers, borrowed. */
-extern "C" LEAN_EXPORT bool lean_request_get_env(object ** env, object ** opts) {
-    lean_request * r = g_request ? g_request : g_suspended_request;
-    if (!r || !r->m_env.load()) return false;
-    *env = r->m_env.load();
-    *opts = r->m_opts.load();
-    return true;
-}
-
 /* Takes the idle caches of this thread for the current request if `matches` accepts them. */
 extern "C" LEAN_EXPORT void * lean_request_pool_take(bool (*matches)(void *, void *), void * arg) {
     lean_request * r = g_request ? g_request : g_suspended_request;
@@ -1210,18 +1183,6 @@ extern "C" LEAN_EXPORT obj_res lean_request_end() {
     return box(0);
 }
 
-/* requestSetEnv (env : @& Environment) (opts : @& Options) : BaseIO Unit */
-extern "C" LEAN_EXPORT obj_res lean_request_set_env(b_obj_arg env, b_obj_arg opts) {
-    if (lean_request * r = g_request) {
-        // never released: the objects die with the heap
-        lean_inc(env);
-        lean_inc(opts);
-        r->m_env.store(env);
-        r->m_opts.store(opts);
-    }
-    return box(0);
-}
-
 /* requestSuspend : BaseIO USize -- allocate in the main heap until `requestResume` */
 extern "C" LEAN_EXPORT size_t lean_request_suspend() {
     lean_request * r = request_enter(nullptr);
@@ -1237,14 +1198,6 @@ extern "C" LEAN_EXPORT obj_res lean_request_resume(size_t token) {
         request_enter(r);
     }
     return box(0);
-}
-
-/* requestStats : BaseIO (Nat × Nat) -- requests started and heaps destroyed */
-extern "C" LEAN_EXPORT obj_res lean_request_stats() {
-    object * r = lean_alloc_ctor(0, 2, 0);
-    lean_ctor_set(r, 0, lean_usize_to_nat(g_num_requests.load()));
-    lean_ctor_set(r, 1, lean_usize_to_nat(g_num_destroyed_requests.load()));
-    return r;
 }
 
 extern "C" LEAN_EXPORT void lean_request_counts(size_t * started, size_t * destroyed) {
@@ -1377,7 +1330,7 @@ class task_manager {
                         // We're done
                         break;
                     }
-                    /* PROTOTYPE (request heaps): when a request ended since this thread last
+                    /* when a request ended since this thread last
                        looked, give the pages of the main heap that this thread holds and that
                        are empty back to the allocator. Each thread has pages of its own for each
                        object size, so a worker with many threads otherwise keeps many pages that
@@ -3204,7 +3157,7 @@ void unlock_simple_atomic(std::atomic<int>& lock) {
 extern "C" LEAN_EXPORT lean_object* lean_obj_once_cold(lean_object** loc, lean_once_cell_t* tok, lean_object* (*init)(void)) {
     lock_simple_atomic(tok->lock);
     if (tok->state.load() != 1) {
-        // PROTOTYPE (request heaps): the constant outlives the request that first uses it
+        // the constant outlives the request that first uses it
         {
             request_suspension suspension(LEAN_UNLIKELY(lean_g_request_heaps));
             *loc = init();

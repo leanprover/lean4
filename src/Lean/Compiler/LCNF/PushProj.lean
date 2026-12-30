@@ -129,6 +129,7 @@ partial def Code.pushProj (code : Code .impure) : CompilerM (Code .impure) := do
 where
   go (c : Code .impure) (decls : Array (CodeDecl .impure)) : CompilerM (Code .impure) := do
     match c with
+    | .letValues ps f args k => go k (decls.push (.letValues ps f args))
     | .let decl k => go k (decls.push (.let decl))
     | .jp decl k =>
       let decl ← decl.updateValue (← decl.value.pushProj)
@@ -148,7 +149,7 @@ where
     | .setTag fvarId cidx k _ =>
       go k (decls.push (.setTag fvarId cidx))
     | .cases c => c.pushProjs decls
-    | .jmp .. | .return .. | .unreach .. =>
+    | .jmp .. | .returnValues .. | .return .. | .unreach .. =>
       return attachCodeDecls decls c
 
 end

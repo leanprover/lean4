@@ -193,13 +193,13 @@ where
     | .cases c =>
       let alts ← c.alts.mapMonoM (·.mapCodeM (·.coalesceRC))
       return code.updateAlts! alts
-    | .del _ k _ =>
+    | .letValues _ _ _ k _ | .del _ k _ =>
       let k ← go k
       return code.updateCont! k
     | .oset (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .setTag (k := k) .. =>
       let k ← go k
       return code.updateCont! k
-    | .return .. | .jmp .. | .unreach .. => return code
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. => return code
 
 def Decl.coalesceRC (decl : Decl .impure) : CompilerM (Decl .impure) := do
   let value ← decl.value.mapCodeM Code.coalesceRC

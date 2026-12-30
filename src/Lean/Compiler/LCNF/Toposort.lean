@@ -52,6 +52,7 @@ where
 
   visitConsts (code : Code pu) : ToposortM pu Unit := do
     match code with
+    | .letValues _ declName .. => visitConst declName
     | .let decl _ =>
       match decl.value with
       | .const declName .. | .fap declName .. | .pap declName .. =>

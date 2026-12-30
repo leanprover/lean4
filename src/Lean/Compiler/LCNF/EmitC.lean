@@ -119,6 +119,7 @@ structure Context where
   The parameters of the function that is currently being emitted.
   -/
   currParams : Array (Param .impure) := #[]
+  resultLayout? : Option ResultLayout := none
 
 structure State where
   buf : String := ""
@@ -126,6 +127,7 @@ structure State where
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
   gotoTables : Nat := 0
+  resultTypes : Std.HashSet Nat := {}
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
 
@@ -466,6 +468,17 @@ def paramsWithoutVoid (ps : Array (Param .impure)) :=
 def paramsWithoutErased (ps : Array (Param .impure)) :=
   ps.filter (!·.type.isErased)
 
+def resultTypeName (numObjs : Nat) : String :=
+  s!"struct lean_results_{numObjs}"
+
+def emitResultType (layout : ResultLayout) : EmitM Unit := do
+  if (← get).resultTypes.contains layout.numObjs then return
+  modify fun s => { s with resultTypes := s.resultTypes.insert layout.numObjs }
+  emit (resultTypeName layout.numObjs); emitLn " {"
+  for ty in layout.types, i in [:layout.types.size] do
+    emitLn s!"{ty.toCType} v{i};"
+  emitLn "};"
+
 def emitFnDecls : EmitM Unit := do
   (← getOtherModuleDecls).forM fun sig => do
     match getExternNameFor (← getEnv) `c sig.name with
@@ -496,11 +509,15 @@ where
     emitLn s!"static {decl.type.toCType} {cppBaseName};"
 
   emitFnDeclStandard (sig : Signature .impure) (isExternal : Bool) : EmitM Unit := do
-    let env ← getEnv
     let cppBaseName ← toCName sig.name
-    emitFnDeclAux sig cppBaseName isExternal
+    if let some layout ← getResultLayout? sig.name then
+      emitResultType layout
+      emitFnDeclAux sig cppBaseName isExternal (resultTypeName layout.numObjs)
+    else
+      emitFnDeclAux sig cppBaseName isExternal
 
-  emitFnDeclAux (sig : Signature .impure) (cppBaseName : String) (isExternal : Bool) :
+  emitFnDeclAux (sig : Signature .impure) (cppBaseName : String) (isExternal : Bool)
+      (resultType := sig.type.toCType) :
       EmitM Unit := do
     let ps := sig.params
     let env ← getEnv
@@ -512,7 +529,7 @@ where
         emit "LEAN_EXPORT "
     else if !isExternal then
       emit "LEAN_EXPORT "
-    emit <| sig.type.toCType ++ " " ++ cppBaseName
+    emit <| resultType ++ " " ++ cppBaseName
     unless ps.isEmpty do
       emit "("
       -- We omit void parameters, note that they are guaranteed not to occur in boxed functions
@@ -539,6 +556,7 @@ def offsetExpression (i : Nat) (offset : Nat) : String :=
 
 def isTailCall (code : Code .impure) : EmitM Bool  :=
   match code with
+  | .letValues ps f _ k => return f == (← getCurrFn) && k.isReturnOfValues ps
   | .let { fvarId := fvarId, value := .fap declName _, .. } (.return fvarId') =>
     return fvarId == fvarId' && (← getCurrFn) == declName
   | _ => return false
@@ -554,12 +572,16 @@ where
       else
         declareVar decl.binderName decl.type
         go k true
+    | .letValues ps _ _ k =>
+      if k.isReturnOfValues ps then return didChange
+      declareParams ps
+      go k true
     | .jp decl k =>
       declareParams decl.params
       go k (didChange || !decl.params.isEmpty)
     | .del (k := k) .. | .dec (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
     | .sset (k := k) .. | .uset (k := k) .. | .oset (k := k) .. => go k didChange
-    | .cases .. | .return .. | .jmp .. | .unreach .. => return didChange
+    | .cases .. | .return .. | .returnValues .. | .jmp .. | .unreach .. => return didChange
 
 
   declareVar (binderName : Name) (type : Expr) : EmitM Unit := do
@@ -567,6 +589,11 @@ where
 
   declareParams (ps : Array (Param .impure)) : EmitM Unit := do
     ps.forM fun p => declareVar p.binderName p.type
+
+def emitResultCall (fn : Name) (ps : Array (Param .impure)) (args : Array (Arg .impure)) :
+    EmitM Unit := do
+  let args := (ps.zip args).filterMap fun (p, a) => if p.type.isVoid then none else some a
+  emitCName fn; emit "("; emitArgs args; emitLn ");"
 
 def emitLetDecl (decl : LetDecl .impure) : EmitM Unit := do
   match decl.value with
@@ -651,6 +678,14 @@ where
   emitFap (fn : Name) (args : Array (Arg .impure)) : EmitM Unit := do
     let some sig ← getImpureSignature? fn | unreachable!
     let ps := sig.params
+    if let some layout ← getResultLayout? fn then
+      -- An escaping result (including the closure adapter) needs an ordinary Lean object.
+      return ← withEmitBlock do
+        emit (resultTypeName layout.numObjs); emit " _res = "; emitResultCall fn ps args
+        withEmitAssignment do
+          emitCApp3 "lean_alloc_ctor" s!"_res.v{layout.numObjs}" layout.numObjs 0
+        for i in 0...layout.numObjs do
+          emitCApp3 "lean_ctor_set" decl.binderName i s!"_res.v{i}"; emitLn ";"
     withEmitAssignment do
       match getExternAttrData? (← getEnv) fn |>.bind (getExternEntryFor · `c) with
       | some (.standard _ fn) =>
@@ -741,8 +776,7 @@ where
     emitLn ";"
     return ret
 
-def emitTailCall (decl : LetDecl .impure) : EmitM Unit := do
-  let .fap _ args := decl.value | unreachable!
+def emitTailCall (args : Array (Arg .impure)) : EmitM Unit := do
   let ps ← getCurrParams
   assert! ps.size == args.size
   let (ps, args) := ps.zip args |>.filter (fun (p, _) => !p.type.isVoid) |>.unzip
@@ -799,9 +833,27 @@ mutual
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
   match code with
   | .jp (k := k) .. => emitBasicBlock k
+  | .letValues ps f args k =>
+    if ← isTailCall code then
+      emitTailCall args
+    else
+      let some sig ← getImpureSignature? f | unreachable!
+      let call := emitResultCall f sig.params args
+      if k.isReturnOfValues ps then
+        emit "return "; call
+      else
+        withEmitBlock do
+          emit (resultTypeName (ps.size - 1)); emit " _res = "; call
+          for p in ps, i in [:ps.size] do
+            emit p.binderName; emitLn s!" = _res.v{i};"
+        emitBasicBlock k
+  | .returnValues args =>
+    emit (resultTypeName (args.size - 1)); emit " _res = {"; emitArgs args; emitLn "};"
+    emitLn "return _res;"
   | .let decl k =>
     if ← isTailCall code then
-      emitTailCall decl
+      let .fap _ args := decl.value | unreachable!
+      emitTailCall args
     else
       emitLetDecl decl
       emitBasicBlock k
@@ -983,7 +1035,17 @@ where
     return some ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
-    emit "return "; emit fvarId; emitLn ";"
+    if let some layout := (← read).resultLayout? then
+      -- A boxed result may be shared, e.g. when returning a constant or a parameter.
+      emit (resultTypeName layout.numObjs); emitLn " _res;"
+      for i in 0...layout.numObjs do
+        emit s!"_res.v{i} = "; emitCApp2 "lean_ctor_get" fvarId i; emitLn ";"
+        emitLn s!"lean_inc(_res.v{i});"
+      emit s!"_res.v{layout.numObjs} = "; emitCApp1 "lean_ptr_tag" fvarId; emitLn ";"
+      emitCApp1 "lean_dec_ref" fvarId; emitLn ";"
+      emitLn "return _res;"
+    else
+      emit "return "; emit fvarId; emitLn ";"
 
   emitJmp (fvarId : FVarId) (args : Array (Arg .impure)) : EmitM Unit := do
     let some jpDecl ← findFunDecl? (pu := .impure) fvarId | unreachable!
@@ -1003,9 +1065,10 @@ partial def emitJoinPoints (code : Code .impure) : EmitM Unit := do
     emit decl.binderName; emitLn ":"
     emitCode decl.value
     emitJoinPoints k
-  | .let (k := k) .. | .del (k := k) .. | .dec (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
+  | .letValues (k := k) .. | .let (k := k) ..
+  | .del (k := k) .. | .dec (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
   | .sset (k := k) .. | .uset (k := k) .. | .oset (k := k) .. => emitJoinPoints k
-  | .cases .. | .return .. | .jmp .. | .unreach .. => return ()
+  | .cases .. | .return .. | .returnValues .. | .jmp .. | .unreach .. => return ()
 
 partial def emitCode (code : Code .impure) : EmitM Unit := do
   withEmitBlock do
@@ -1025,20 +1088,14 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
   | .code code =>
     let baseName ← toCName decl.name
     let ps := decl.params
+    let resultLayout? ← getResultLayout? decl.name
+    let ty := match resultLayout? with
+      | some layout => resultTypeName layout.numObjs
+      | none => decl.type.toCType
     if ps.isEmpty then
-      emit "static "
+      emit "static "; emit ty; emit " "; emitCInitName decl.name; emit "(void)"
     else
-      -- make the symbol visible to the interpreter for native execution
-      emit "LEAN_EXPORT "
-
-    emit decl.type.toCType; emit " "
-
-    if ps.isEmpty then
-      emitCInitName decl.name
-      emit "(void)"
-    else
-      emit baseName
-      emit "("
+      emit "LEAN_EXPORT "; emit ty; emit " "; emit baseName; emit "("
       let ps := paramsWithoutVoid ps
       if ps.size > closureMaxArgs && isBoxedName decl.name then
         emit "lean_object** _args"
@@ -1057,7 +1114,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
       -- goto marker for tail recursion
       emitLn "_start:"
       modify fun s => { s with gotoTables := 0 }
-      withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do
+      withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps, resultLayout? }) do
         emitCode code
 
 def emitFns : EmitM Unit := do
@@ -1078,16 +1135,22 @@ def emitMarkPersistent (decl : Decl .impure) : EmitM Unit := do
   if decl.type.isObj then
     emitCApp1 "lean_mark_persistent" (← toCName decl.name); emitLn ";"
 
+def emitInitCall (fn : Name) : EmitM Unit := do
+  withErrRet do
+    if (← getResultLayout? fn).isSome then
+      -- Initializers have type IO α. The boxed adapter takes the erased world token.
+      emitCName (mkBoxedName fn); emit "(lean_box(0))"
+    else
+      emitCName fn; emit "()"
+
 def emitDeclInit (decl : Decl .impure) (isBuiltin : Bool) : EmitM Unit := do
   let env ← getEnv
   if (isBuiltin && isIOUnitBuiltinInitFn env decl.name) || isIOUnitInitFn env decl.name then
-    withErrRet do
-      emitCName decl.name; emit "()"
+    emitInitCall decl.name
     emitLn "lean_dec_ref(res);"
   else if decl.params.isEmpty then
     if let some initFn := (guard isBuiltin *> getBuiltinInitFnNameFor? env decl.name) <|> getInitFnNameFor? env decl.name then
-      withErrRet do
-        emitCName initFn; emit "()"
+      emitInitCall initFn
       emitCName decl.name
       if decl.type.isScalar then
         emitLn <| " = " ++ decl.type.unboxOpName ++ "(lean_io_result_get_value(res));"
@@ -1277,7 +1340,7 @@ def main : EmitM Unit := do
 public def emitCForDecls (modName : Name) (decls : Array Name) : CoreM String := do
   let (localDecls, otherModuleDecls) ← collectUsedDecls decls
   let env ← getEnv
-  let indexMap := getImpureDeclIndices env decls
+  let indexMap := getImpureDeclIndices env (localDecls.map (·.name))
   let localDecls := localDecls.qsort fun l r => indexMap[l.name]! < indexMap[r.name]!
   let (_, { buf, .. }) ←
     main

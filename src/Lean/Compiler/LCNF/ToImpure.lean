@@ -9,6 +9,9 @@ prelude
 import Lean.Compiler.LCNF.ToImpureType
 public import Lean.Compiler.LCNF.PassManager
 import Lean.Compiler.LCNF.PhaseExt
+import Lean.Compiler.IR.UnboxResult
+import Lean.Compiler.ExportAttr
+import Lean.Compiler.ImplementedByAttr
 import Init.Data.Format.Macro
 
 namespace Lean.Compiler.LCNF
@@ -103,9 +106,7 @@ def Arg.toImpure (arg : Arg .pure) : ToImpureM (Arg .impure) := do
   | .fvar fvarId => return .fvar fvarId
   | .erased | .type .. => return .erased
 
-public def lowerResultType (type : Expr) (arity : Nat) : CoreM Expr :=
-  toImpureType (resultTypeForArity type arity)
-where resultTypeForArity (type : Lean.Expr) (arity : Nat) : Expr :=
+def resultTypeForArity (type : Lean.Expr) (arity : Nat) : Expr :=
   if arity == 0 then
     type
   else
@@ -113,6 +114,33 @@ where resultTypeForArity (type : Lean.Expr) (arity : Nat) : Expr :=
     | .forallE _ _ b _ => resultTypeForArity b (arity - 1)
     | .const ``lcErased _ => mkConst ``lcErased
     | _ => panic! "invalid arity"
+
+public def lowerResultType (type : Expr) (arity : Nat) : CoreM Expr :=
+  toImpureType (resultTypeForArity type arity)
+
+/-
+For simplicity, we require all constructors to store the same positive number of object fields
+and no other fields after erasure. This suffices for `Except` and `EST.Out`, where each constructor
+stores one object. In the future, we will extend `ResultLayout` with per-constructor layouts
+to support different numbers of object fields as well as scalar and `USize` fields.
+-/
+def getResultLayoutForType? (type : Expr) : CoreM (Option ResultLayout) := do
+  let some name := type.getAppFn.constName? | return none
+  let env ← getEnv
+  unless IR.UnboxResult.hasUnboxAttr env name do return none
+  let some (.inductInfo ind) := env.find? name | return none
+  let ctors := ind.ctors.toArray
+  if ctors.size < 2 || ctors.size > 256 then return none
+  -- Computed fields override the constructors and eliminator with a different runtime layout.
+  if (getImplementedBy? env (mkCasesOnName name)).isSome then return none
+  let some first := ctors[0]? | return none
+  let numObjs := (← getCtorLayout first).ctorInfo.size
+  if numObjs == 0 then return none
+  for ctor in ctors do
+    if (getImplementedBy? env ctor).isSome || isExtern env ctor then return none
+    let info := (← getCtorLayout ctor).ctorInfo
+    if info.size != numObjs || info.usize != 0 || info.ssize != 0 then return none
+  return some { ctors, numObjs }
 
 def litValueImpureType (v : LCNF.LitValue) : Expr :=
   match v with
@@ -345,12 +373,16 @@ where
 
   lowerDecl : ToImpureM (Decl .impure) := do
     let params ← decl.params.mapM (·.toImpure)
-    let mut resultType ← lowerResultType decl.type decl.params.size
+    let result := resultTypeForArity decl.type decl.params.size
+    let mut resultType ← toImpureType result
     let taggedReturn := taggedReturnAttr.hasTag (← getEnv) decl.name
     match decl.value with
     | .code code =>
       if taggedReturn then
         throwError m!"Error while compiling function '{decl.name}': @[tagged_return] is only valid for extern declarations"
+      if !params.isEmpty && (← getConfig).unboxResults && !isExport (← getEnv) decl.name then
+        if let some layout ← getResultLayoutForType? result then
+          modifyEnv fun env => resultLayoutExt.addEntry env (decl.name, layout)
       let value ← code.toImpure
       return { decl with type := resultType, params, value := .code value }
     | .extern externAttrData =>

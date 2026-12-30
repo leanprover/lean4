@@ -119,8 +119,8 @@ where
         return (alt.updateCode altCode, changed)
       let (alts, altsChanged) := result.unzip
       return (c.updateAlts! alts, altsChanged.any id)
-    | .return .. | .jmp .. | .unreach .. => return (c, false)
-    | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ | .let _ k =>
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. => return (c, false)
+    | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ | .letValues _ _ _ k | .let _ k =>
       goK k
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
@@ -148,7 +148,7 @@ Check how the variable `x` is used in `instr` if at all.
 -/
 def classifyUse (instr : CodeDecl .impure) (x : FVarId) : ReuseM UseClassification := do
   match instr with
-  | .let { value := e@(.fap f args _), .. } =>
+  | .let { value := .fap f args _, .. } | .letValues _ f args =>
     if let some sig := ← getImpureSignature? f then
       let mut result := .none
       for arg in args, param in sig.params do
@@ -163,7 +163,7 @@ def classifyUse (instr : CodeDecl .impure) (x : FVarId) : ReuseM UseClassificati
               | .none, false => .ownedArg
       return result
     else
-      if e.dependsOn { x } then
+      if args.any (·.dependsOn { x }) then
         return .ownedArg
       else
         return .none
@@ -220,7 +220,7 @@ where
       On the other hand, `x` may be live in `k` but dead in `decl`.
       -/
       return (c.updateFun! (← decl.updateValue value) k, found)
-    | .let _ k | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ =>
+    | .letValues _ _ _ k | .let _ k | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ =>
       let instr := c.toCodeDecl!
       if isCtorUsing instr x then
         /-
@@ -242,7 +242,7 @@ where
             return (c.updateCont! k, true)
           | .none =>
             return (c.updateCont! k, false)
-    | .return .. | .jmp .. | .unreach .. =>
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. =>
       return (c, ← c.isFVarLiveIn x)
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
@@ -275,9 +275,9 @@ partial def Code.insertResetReuse (c : Code .impure) : ReuseM (Code .impure) := 
     let decl ← decl.updateValue value
     let k ← k.insertResetReuse
     return c.updateFun! decl k
-  | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _  =>
+  | .letValues _ _ _ k | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _  =>
     return c.updateCont! (← k.insertResetReuse)
-  | .return .. | .jmp .. | .unreach .. => return c
+  | .returnValues .. | .return .. | .jmp .. | .unreach .. => return c
   | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 partial def Decl.insertResetReuseCore (decl : Decl .impure) : ReuseM (Decl .impure) := do
@@ -297,10 +297,10 @@ where
       if let .reset _ var := decl.value then
         modify fun s => s.insert var
       collectResets k
-    | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => collectResets k
+    | .letValues _ _ _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => collectResets k
     | .jp decl k => collectResets decl.value; collectResets k
     | .cases c => c.alts.forM (collectResets ·.getCode)
-    | .unreach .. | .return .. | .jmp .. => return ()
+    | .unreach .. | .returnValues .. | .return .. | .jmp .. => return ()
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 

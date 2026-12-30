@@ -30,11 +30,13 @@ open ImpureType
 def requiresBoxedVersion (sig : Signature .impure) : CompilerM Bool := do
   let ps := sig.params
   let env ← getEnv
-  return (ps.size > 0
+  if (ps.size > 0
     && (sig.type.isScalar
       || ps.any (fun p => p.type.isScalar || p.borrow || p.type.isVoid)
       || isExtern env sig.name))
-    || ps.size > closureMaxArgs
+    || ps.size > closureMaxArgs then
+    return true
+  return (← getResultLayout? sig.name).isSome
 
 /--
 For a given signature we generate the `boxed` version by:
@@ -261,6 +263,15 @@ functions is respected by inserting `box`/`unbox` operations.
 partial def Code.explicitBoxing (code : Code .impure) : BoxM (Code .impure) := do
   match code with
   | .let decl k => visitLet code decl k
+  | .letValues results f args k =>
+    let some sig ← getImpureSignature? f | unreachable!
+    let k ← k.explicitBoxing
+    castArgsIfNeeded args sig.params fun args => return .letValues results f args k
+  | .returnValues args =>
+    let some layout ← getResultLayout? (← read).currDecl | unreachable!
+    let types := layout.types
+    let (args, decls) ← castArgsIfNeededAux args fun i => types[i]!
+    return attachCodeDecls decls (.returnValues args)
   | .jp decl k =>
     let value ← decl.value.explicitBoxing
     let decl ← decl.update (← getResultType) decl.params value

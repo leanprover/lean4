@@ -139,6 +139,9 @@ mutual
     | .fun decl k _ => return f!"fun " ++ (← ppFunDecl decl) ++ ";" ++ .line ++ (← ppCode k)
     | .jp decl k => return f!"jp " ++ (← ppFunDecl decl) ++ ";" ++ .line ++ (← ppCode k)
     | .cases c => return f!"cases {← ppFVar c.discr} : {← ppExpr c.resultType}{← prefixJoin .line c.alts ppAlt}"
+    | .letValues ps f args k _ =>
+      return f!"letValues{← ppParams ps} := {f}{← ppArgs args};" ++ .line ++ (← ppCode k)
+    | .returnValues args _ => return f!"returnValues{← ppArgs args}"
     | .return fvarId => return f!"return {← ppFVar fvarId}"
     | .jmp fvarId args => return f!"goto {← ppFVar fvarId}{← ppArgs args}"
     | .unreach type =>

@@ -15,7 +15,9 @@ namespace Lean.IR.UnboxResult
 /--
 Tags types that the compiler should unbox if they occur in result values.
 
-This attribute currently has no effect.
+The C backend can return the constructor tag and object fields separately at direct calls.
+This requires at least two constructors, each storing the same positive number of object
+fields and no scalars. Erased fields do not affect the layout.
 -/
 @[builtin_doc]
 builtin_initialize unboxAttr : TagAttribute ←

@@ -51,6 +51,8 @@ where
         throwError "`Code.bind` failed, empty `cases` found"
       let resultType ← mkCasesResultType alts
       return .cases ⟨c.typeName, resultType, c.discr, alts⟩
+    | .returnValues .. => throwError "`Code.bind` expected a single return value"
+    | .letValues _ _ _ k _ => return c.updateCont! (← go k)
     | .return fvarId => f fvarId
     | .jmp fvarId .. =>
       unless (← read).contains fvarId do

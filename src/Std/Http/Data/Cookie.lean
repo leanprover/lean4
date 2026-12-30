@@ -176,8 +176,11 @@ private def number? (bytes : List UInt8) (min max : Nat) : Option Nat :=
   let (count, value, rest) := takeDigits bytes max
   if min ≤ count && endsNumber rest then some value else none
 
-/-- `time = hms-time ( non-digit *OCTET )`, `hms-time = time-field ":" time-field ":" time-field`. -/
-private def time? (bytes : List UInt8) : Option PlainTime := do
+/--
+`time = hms-time ( non-digit *OCTET )`, `hms-time = time-field ":" time-field ":" time-field`,
+giving the hour, the minute and the second, in range or not.
+-/
+private def hms? (bytes : List UInt8) : Option (Nat × Nat × Nat) := do
   let field (bytes : List UInt8) : Option (Nat × List UInt8) :=
     let (count, value, rest) := takeDigits bytes 2
     if count ≥ 1 then some (value, rest) else none
@@ -189,14 +192,14 @@ private def time? (bytes : List UInt8) : Option PlainTime := do
   let (minute, rest) ← field (← colon rest)
   let (second, rest) ← field (← colon rest)
   guard (endsNumber rest)
+  return (hour, minute, second)
+
+/-- The time of day, `none` when out of range. -/
+private def plainTime? (hour minute second : Nat) : Option PlainTime := do
   -- A cookie-date has no leap second, which `Second.Ordinal true` would admit.
   let second : Second.Ordinal false ← Bounded.LE.ofNat? second
   return .ofHourMinuteSeconds (← Bounded.LE.ofNat? hour) (← Bounded.LE.ofNat? minute)
     (second.expandTop (by decide))
-
-/-- `day-of-month = 1*2DIGIT ( non-digit *OCTET )`. -/
-private def day? (bytes : List UInt8) : Option Day.Ordinal := do
-  Bounded.ofInt? (← number? bytes 1 2)
 
 /-- `month = ( "jan" / "feb" / … / "dec" ) *OCTET`, case-insensitively. -/
 private def month? (bytes : List UInt8) : Option Month.Ordinal :=
@@ -219,12 +222,18 @@ private structure DateFields where
   month : Option Month.Ordinal := none
   year : Option Year.Offset := none
 
-/-- Gives `token` to the first field that is still missing and that it reads as. -/
-private def DateFields.add (fields : DateFields) (token : List UInt8) : DateFields := Id.run do
+/--
+Gives `token` to the first field that is still missing and whose form it has. `none` when a time or
+a day is out of range, which makes the whole date invalid.
+-/
+private def DateFields.add (fields : DateFields) (token : List UInt8) : Option DateFields := do
   if fields.time.isNone then
-    if let some time := time? token then return { fields with time := some time }
+    if let some (hour, minute, second) := hms? token then
+      return { fields with time := some (← plainTime? hour minute second) }
   if fields.day.isNone then
-    if let some day := day? token then return { fields with day := some day }
+    -- `day-of-month = 1*2DIGIT ( non-digit *OCTET )`
+    if let some day := number? token 1 2 then
+      return { fields with day := some (← Bounded.ofInt? day) }
   if fields.month.isNone then
     if let some month := month? token then return { fields with month := some month }
   if fields.year.isNone then
@@ -233,12 +242,12 @@ private def DateFields.add (fields : DateFields) (token : List UInt8) : DateFiel
 
 /--
 Parses a cookie-date with the algorithm of RFC 6265 §5.1.1, which accepts the date formats servers
-send in `Expires` (IMF-fixdate, RFC 850 and asctime among them). The first token that reads as a
-valid time is the time, then the first that reads as a valid day, month and year. `none` when a
-field is missing, the year is before 1601, or the date does not exist.
+send in `Expires` (IMF-fixdate, RFC 850 and asctime among them). The first token with the form of a
+time is the time, and likewise for the day, the month and the year. `none` when a field is missing
+or out of range, the year is before 1601, or the date does not exist.
 -/
 def parseDate (s : String) : Option Timestamp := do
-  let fields := (dateTokens s).foldl DateFields.add {}
+  let fields ← (dateTokens s).foldlM DateFields.add {}
   let year ← fields.year
   guard (1601 ≤ year)
   let date ← PlainDate.ofYearMonthDay? year (← fields.month) (← fields.day)

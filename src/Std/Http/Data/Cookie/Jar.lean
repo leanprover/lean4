@@ -109,13 +109,16 @@ private def evict (store : Store) (now : Timestamp) (domain : String) : Store :=
 /--
 Stores the cookie of one `Set-Cookie` header value, received at `now` in the response to a
 request for `target` at `origin` (RFC 6265 §5.3). A header that does not parse, is longer than
-`maxCookieSize`, or has a `Domain` the host does not domain-match or that is a public suffix other
-than the host itself, is ignored. A cookie with the name, domain and path of a stored one replaces
-it and keeps its creation time; an expired one only removes it.
+`maxCookieSize`, holds a character no header value can, or has a `Domain` the host does not
+domain-match or that is a public suffix other than the host itself, is ignored. A cookie with the
+name, domain and path of a stored one replaces it and keeps its creation time; an expired one only
+removes it.
 -/
 def receive (store : Store) (now : Timestamp) (origin : URI.Origin) (target : RequestTarget)
     (header : String) : Store := Id.run do
   if header.utf8ByteSize > store.maxCookieSize then return store
+  -- Stored, such a character would keep every other cookie out of the `Cookie` header with it.
+  if (Header.Value.ofString? header).isNone then return store
   let some parsed := parseSetCookie header | return store
   let host := origin.host
   let hostName := toString host

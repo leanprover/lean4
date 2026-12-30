@@ -88,9 +88,10 @@ def sunday1994 : Std.Time.Timestamp := ts 784111777  -- 1994-11-06 08:49:37 UTC
   "01 Jan 2000 24:00:00", "01 Jan 2000 00:60:00", "30 Feb 2001 00:00:00", "29 Feb 2001 00:00:00",
   ""].all (Cookie.parseDate · == none)
 #guard (Cookie.parseDate "29 Feb 2000 00:00:00").isSome
--- A token takes a field only when its value is in range for it, so an out-of-range one leaves the
--- field to a later token: `70` is no day, so it is the year and `1` the day.
-#guard Cookie.parseDate "00:00:00 70 Jan 1" == some (ts 0)
+-- The first token with the form of a field takes it, in range or not (RFC 6265 §5.1.1), so a later
+-- token does not make up for a day, a time or a second out of range.
+#guard ["00:00:00 70 Jan 1", "32 Nov 15 08:49:37", "0 6 Nov 1994 08:49:37",
+  "25:00:00 6 Nov 1994 08:49:37", "08:49:60 6 Nov 1994 08:49:37"].all (Cookie.parseDate · == none)
 
 /-! ## §5.1.3, §5.1.4: domain and path matching -/
 
@@ -238,6 +239,12 @@ def sunday1994 : Std.Time.Timestamp := ts 784111777  -- 1994-11-06 08:49:37 UTC
   let none ← jar.load (origin "https://other.example") (target "/")
   unless none.isEmpty do
     throw <| IO.userError "jar: a cookie went to another host"
+
+-- A header with a character no header value can hold is ignored: stored, it would keep the other
+-- cookies from being sent.
+#guard
+  let store := receive (receive {} "http://a.example" "/" "good=1") "http://a.example" "/" "bad=\x01"
+  header store "http://a.example" "/" == "good=1"
 
 /-! ## `CookieHandler` -/
 

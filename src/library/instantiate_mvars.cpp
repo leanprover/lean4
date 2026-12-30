@@ -223,7 +223,10 @@ class instantiate_direct_fn {
        is encountered. Pass 2 is needed to resolve or write back such MVars. */
     bool m_has_updateable_delayed;
 
-    replace_cache m_cache;
+    /* The cache borrows its keys and values. A parent retains the results of its children, with two
+       exceptions. `assign_mvar` replaces a value that contains keys, and beta-reduction can discard
+       arguments. We store both in `m_saved`. The metavariable context retains the assigned values. */
+    borrowed_replace_cache m_cache;
     std::vector<expr> m_saved;
 
     /* Get and normalize an updateable direct MVar's assignment. Write back the
@@ -260,7 +263,9 @@ class instantiate_direct_fn {
         buffer<expr> args;
         while (is_app_core(e)) {
             object * a = lean_ctor_get(e, 1);
-            args.push_back(expr(result_or(visit(a), a)));
+            object * new_a = visit(a);
+            args.push_back(expr(result_or(new_a, a)));
+            if (new_a) m_saved.push_back(args.back());
             e = lean_ctor_get(e, 0);
         }
         bool preserve_data = false;

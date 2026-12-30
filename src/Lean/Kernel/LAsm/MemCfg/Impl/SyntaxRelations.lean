@@ -1,6 +1,6 @@
 module
 
-public import LAsm.MemCfg.Impl.Semantics
+public import LAsm.MemCfg.Impl.Syntax
 
 @[expose] public section
 

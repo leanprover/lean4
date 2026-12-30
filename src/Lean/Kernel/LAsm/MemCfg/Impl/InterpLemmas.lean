@@ -4,7 +4,6 @@ public import LAsm.MemLemmas
 import LAsm.FloatFmtLemmas
 import LAsm.TypesLemmas
 public import LAsm.MemCfg.Impl.Semantics
-public import LAsm.MemCfg.Impl.SemanticsLemmas
 public import LAsm.MemCfg.Impl.Interp
 public import LAsm.MemCfg.Impl.SyntaxRelations
 import all LAsm.Align
@@ -716,28 +715,45 @@ private theorem allocDataStep_sound {w : AddrWidth} {var₁ var₂ : Var} {state
 
 private theorem callWp_alloc3 {w : AddrWidth} {state₀ : Module.State w} {addr₀}
     {bs₁ bs₂ bs₃ : ByteArray}
-    {P : BitVec w.bits → BitVec w.bits → BitVec w.bits → Module.State w → Prop}
+    {P : BitVec w.bits → BitVec w.bits → BitVec w.bits → Mem w.bits → Prop}
     (hpre₀ : MemPrefix state₀ addr₀)
     (hfit : addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w)
-    (h : AllocInit state₀ bs₁ fun a₁ s₁ =>
-      AllocInit s₁ bs₂ fun a₂ s₂ =>
-      AllocInit s₂ bs₃ fun a₃ s₃ => P a₁ a₂ a₃ s₃) :
+    (h : ∀ (a₁ a₂ a₃ : BitVec w.bits) (m₀ : Mem w.bits),
+      a₁ ≠ 0 → a₂ ≠ 0 → a₃ ≠ 0 →
+      a₁.toNat + bs₁.size < 2 ^ w.bits →
+      a₂.toNat + bs₂.size < 2 ^ w.bits →
+      a₃.toNat + bs₃.size < 2 ^ w.bits →
+      let mb₁ := bs₁.toList.At a₁
+      let mb₂ := bs₂.toList.At a₂
+      let mb₃ := bs₃.toList.At a₃
+      (m₀ =⋆ (Eq state₀.initState.mem ⋆ Eq mb₁ ⋆ Eq mb₂ ⋆ Eq mb₃)) →
+      state₀.initEnv.ro.inter mb₁ = ∅ →
+      state₀.initEnv.ro.inter mb₂ = ∅ →
+      state₀.initEnv.ro.inter mb₃ = ∅ →
+      P a₁ a₂ a₃ m₀) :
     let a₁ := BitVec.ofNat w.bits addr₀
     let m₁ := state₀.mem.storeBytes a₁ bs₁.toList
     let a₂ := BitVec.ofNat w.bits (addr₀ + bs₁.size)
     let m₂ := m₁.storeBytes a₂ bs₂.toList
     let a₃ := BitVec.ofNat w.bits (addr₀ + bs₁.size + bs₂.size)
     let m₃ := m₂.storeBytes a₃ bs₃.toList
-    P a₁ a₂ a₃ ⟨m₃, state₀.romem⟩ ∧
+    P a₁ a₂ a₃ m₃ ∧
       MemPrefix ⟨m₃, state₀.romem⟩ (addr₀ + bs₁.size + bs₂.size + bs₃.size) ∧
       bs₁.size ≤ 2 ^ w.bits ∧ bs₂.size ≤ 2 ^ w.bits ∧ bs₃.size ≤ 2 ^ w.bits := by
   obtain ⟨hne₁, hlt₁, hdM₁, hdR₁, hp₁⟩ := hpre₀.allocByteArray bs₁ (by omega)
-  have h₁ := h _ hne₁ hlt₁ ⟨hdM₁, hdR₁⟩
   obtain ⟨hne₂, hlt₂, hdM₂, hdR₂, hp₂⟩ := hp₁.allocByteArray bs₂ (by omega)
-  have h₂ := h₁ _ hne₂ hlt₂ ⟨hdM₂, hdR₂⟩
   obtain ⟨hne₃, hlt₃, hdM₃, hdR₃, hp₃⟩ := hp₂.allocByteArray bs₃ (by omega)
   have ⟨_, hdl1⟩ := dataLimit_props w
-  exact ⟨h₂ _ hne₃ hlt₃ ⟨hdM₃, hdR₃⟩, hp₃, by omega, by omega, by omega⟩
+  have hsep :
+      ((state₀.mem.union (bs₁.toList.At (BitVec.ofNat w.bits addr₀))).union
+        (bs₂.toList.At (BitVec.ofNat w.bits (addr₀ + bs₁.size)))).union
+        (bs₃.toList.At (BitVec.ofNat w.bits (addr₀ + bs₁.size + bs₂.size))) =⋆
+      (Eq state₀.initState.mem ⋆ Eq (bs₁.toList.At (BitVec.ofNat w.bits addr₀)) ⋆
+        Eq (bs₂.toList.At (BitVec.ofNat w.bits (addr₀ + bs₁.size))) ⋆
+        Eq (bs₃.toList.At (BitVec.ofNat w.bits (addr₀ + bs₁.size + bs₂.size)))) :=
+    ⟨_, _, rfl, hdM₃, ⟨_, _, rfl, hdM₂, ⟨_, _, rfl, hdM₁, rfl, rfl⟩, rfl⟩, rfl⟩
+  exact ⟨h _ _ _ _ hne₁ hne₂ hne₃ hlt₁ hlt₂ hlt₃ hsep hdR₁ hdR₂ hdR₃, hp₃,
+    by omega, by omega, by omega⟩
 
 private theorem loadBytes_call3 {w : AddrWidth} {m : Mem w.bits} {a₁ a₂ a₃}
     {bs₁ bs₂ bs₃ : ByteArray}
@@ -763,6 +779,42 @@ private theorem loadBytes_call3 {w : AddrWidth} {m : Mem w.bits} {a₁ a₂ a₃
   rw [ByteArray.length_toList, hlen₃] at hl₃
   exact ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩
 
+def TopCallWpFn {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    (runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop)
+    {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    (bs₁ bs₂ bs₃ : ByteArray) (Q : ByteArrayRetTy → Prop) : Prop :=
+  Module.Wp runFn Module.State.empty (mod (WpVarFn w Fn)) fun ms fs =>
+    ∀ (addr₁ addr₂ addr₃ : BitVec w.bits) (m₀ : Mem w.bits),
+      addr₁ ≠ 0 → addr₂ ≠ 0 → addr₃ ≠ 0 →
+      addr₁.toNat + bs₁.size < 2 ^ w.bits →
+      addr₂.toNat + bs₂.size < 2 ^ w.bits →
+      addr₃.toNat + bs₃.size < 2 ^ w.bits →
+      let mb₁ := bs₁.toList.At addr₁
+      let mb₂ := bs₂.toList.At addr₂
+      let mb₃ := bs₃.toList.At addr₃
+      (m₀ =⋆ (Eq ms.initState.mem ⋆ Eq mb₁ ⋆ Eq mb₂ ⋆ Eq mb₃)) →
+      ms.initEnv.ro.inter mb₁ = ∅ →
+      ms.initEnv.ro.inter mb₂ = ∅ →
+      ms.initEnv.ro.inter mb₃ = ∅ →
+      runFn (hi ▸ fns.get fs idx : Fn (byteArrayFnSig w).1 (byteArrayFnSig w).2)
+        ms.initEnv (ms.initState.withMem m₀)
+        (addr₁, BitVec.ofNat w.bits bs₁.size,
+         addr₂, BitVec.ofNat w.bits bs₂.size,
+         addr₃, BitVec.ofNat w.bits bs₃.size, ())
+        (fun state' (val, ()) =>
+          ∃ (bs₁' bs₂' bs₃' : ByteArray),
+            bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
+            (∃ R, state'.mem =⋆ (Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆
+              Eq (bs₃'.toList.At addr₃) ⋆ R)) ∧
+            Q (bs₁', bs₂', bs₃', val))
+
+def TopCallWp {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    (bs₁ bs₂ bs₃ : ByteArray) (Q : ByteArrayRetTy → Prop) : Prop :=
+  TopCallWpFn (Fn := FnWp w) (fun f => f) mod idx hi bs₁ bs₂ bs₃ Q
+
 theorem Module.sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
     {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
       (Body.State w → vars Ty.Interp rs → Prop) → Prop}
@@ -785,14 +837,25 @@ theorem Module.sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
       FuncDef.sound hf fuel' env' sp' state' args Q' hb (hF env' state' Q' args hq)) hpre hk
   | ret hfs => exact ⟨_, hpre, hfs, hw⟩
 
-theorem callInterpFuel_sound {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig w))
-    (hwf : Module.Wf mod)
-    bs₁ bs₂ bs₃ {Q} (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
-    (callInterpFuel fuel mod bs₁ bs₂ bs₃).Sat Q := by
+private theorem cast_fnSound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {p q : FnTy} (h : p = q)
+    {F : Fn p.1 p.2} {f : FnValRes w p.1 p.2} (hs : FnSound runFn p.1 p.2 F f) :
+    FnSound runFn q.1 q.2 (h ▸ F) (h ▸ f) := by
+  subst h; exact hs
+
+theorem callInterpFuel_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    (fuel : Nat) {sig : List FnTy} (mod : PModuleTy w sig)
+    (hwf : Module.Wf mod) (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    bs₁ bs₂ bs₃ {Q} (hQ : TopCallWpFn runFn mod idx hi bs₁ bs₂ bs₃ Q) :
+    (callInterpFuel fuel mod idx hi bs₁ bs₂ bs₃).Sat Q := by
   unfold callInterpFuel
-  unfold CallWp at hQ
+  unfold TopCallWpFn at hQ
   have hmod := Module.sound
-    (hwf Ty.Interp Ty.Interp (Pre w) (LabelVal w) (FnWp w) (FnValRes w) EqRV (FnSound (fun f => f)))
+    (hwf Ty.Interp Ty.Interp (Pre w) (LabelVal w) Fn (FnValRes w) EqRV (FnSound runFn))
     (MemPrefix.empty (w := w)) hQ
   refine hmod.bind fun r ⟨funcs₁, hpre₀, hfs, hQ₀⟩ => ?_
   rcases r with ⟨state₀, addr₀, funcs₂⟩
@@ -800,11 +863,10 @@ theorem callInterpFuel_sound {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (by
   split
   · next hfit =>
     obtain ⟨hQ₃, hpre₃, hb₁, hb₂, hb₃⟩ := callWp_alloc3 hpre₀ hfit hQ₀
-    cases hfs with
-    | cons hf₁ _ =>
-      refine (hf₁ fuel _ _ _ _ _ hpre₃.toMemBounded hQ₃).bind (fun (_, _, ()) ⟨hpost, _⟩ => ?_)
-      obtain ⟨_, _, _, hl₁, hl₂, hl₃, hq⟩ := loadBytes_call3 hb₁ hb₂ hb₃ hpost
-      simpa only [hl₁, hl₂, hl₃, ByteArray.mk_toList, Res.Sat] using hq
+    have hf := cast_fnSound hi (Fns.Forall₂_get hfs idx)
+    refine (hf fuel _ _ _ _ _ hpre₃.toMemBounded hQ₃).bind (fun (_, _, ()) ⟨hpost, _⟩ => ?_)
+    obtain ⟨_, _, _, hl₁, hl₂, hl₃, hq⟩ := loadBytes_call3 hb₁ hb₂ hb₃ hpost
+    simpa only [hl₁, hl₂, hl₃, ByteArray.mk_toList, Res.Sat] using hq
   · trivial
 
 private abbrev FuelLabel (w : AddrWidth) (ts : List Ty) : Type := Nat → LabelVal w ts
@@ -1349,38 +1411,47 @@ private theorem Module.exists_fuel_aux {w : AddrWidth} {Fn : List Ty → List Ty
       rcases hb_fit with ⟨rfl, rfl⟩
       exact ⟨state, _, _, _, hpre, hw, hfs, hfs_fit, hfs_i, rfl⟩
 
-theorem callInterpFuel_exists_fuel {w : AddrWidth} (mod : PModuleTy w (byteArraySig w))
-    (hwf : Module.Wf mod)
-    bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true) {Q}
-    (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
-    ∃ fuel r, callInterpFuel fuel mod bs₁ bs₂ bs₃ = .ok r ∧ Q r := by
+private theorem cast_fuelFnOk {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {p q : FnTy} (h : p = q)
+    {F : Fn p.1 p.2} {fp : FuelFnPair w p.1 p.2} (hs : FuelFnOk runFn p.1 p.2 F fp) :
+    FuelFnOk runFn q.1 q.2 (h ▸ F) (h ▸ fp) := by subst h; exact hs
+
+private theorem cast_rfEq {w : AddrWidth} {p q : FnTy} (h : p = q)
+    {fp : FuelFnPair w p.1 p.2} {fi : FnValRes w p.1 p.2} (heq : fp.1 = fi) :
+    (h ▸ fp : FuelFnPair w q.1 q.2).1 = (h ▸ fi : FnValRes w q.1 q.2) := by subst h; exact heq
+
+private theorem cast_rfFit {w : AddrWidth} {p q : FnTy} (h : p = q)
+    {n : Nat} {fp : FuelFnPair w p.1 p.2} (heq : n = fp.2) :
+    n = (h ▸ fp : FuelFnPair w q.1 q.2).2 := by subst h; exact heq
+
+theorem callInterpFuel_exists_fuel {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {sig : List FnTy} (mod : PModuleTy w sig)
+    (hwf : Module.Wf mod) (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    bs₁ bs₂ bs₃ (hfit : Module.allocFits mod idx bs₁ bs₂ bs₃ = true) {Q}
+    (hQ : TopCallWpFn runFn mod idx hi bs₁ bs₂ bs₃ Q) :
+    ∃ fuel r, callInterpFuel fuel mod idx hi bs₁ bs₂ bs₃ = .ok r ∧ Q r := by
   unfold Module.allocFits at hfit
-  rcases hb : Module.staticBounds dataStart (mod FitVar) with ⟨endAddr, maxStk, ⟨⟩⟩
+  rcases hb : Module.staticBounds dataStart (mod FitVar) with ⟨endAddr, stacks⟩
   simp only [hb, decide_eq_true_eq] at hfit
   rcases hfit with ⟨hdataFit, hstkFit⟩
-  unfold CallWp at hQ
+  unfold TopCallWpFn at hQ
   obtain ⟨state₀, funcs_wp, funcs_fuel, funcs_i, hpre₀, hQ₀, hfs, hfs_fit, hfs_i, hmod_eq⟩ :=
     Module.exists_fuel_aux
       (hwf (fun _ => Unit) Ty.Interp (fun _ => Unit) (FuelLabel w)
         (fun _ _ => Nat) (FuelFnPair w) (fun _ _ _ => True) RF_fit)
-      (hwf Ty.Interp Ty.Interp (Pre w) (FuelLabel w) (FnWp w) (FuelFnPair w) EqRV
-        (FuelFnOk (fun f => f)))
+      (hwf Ty.Interp Ty.Interp (Pre w) (FuelLabel w) Fn (FuelFnPair w) EqRV (FuelFnOk runFn))
       (hwf Ty.Interp Ty.Interp (FuelLabel w) (LabelVal w) (FuelFnPair w) (FnValRes w) EqRV RF_eq)
       (hwf Ty.Interp Ty.Interp (FuelLabel w) (FuelLabel w)
         (FuelFnPair w) (FuelFnPair w) EqRV RF_mono)
       (MemPrefix.empty (w := w)) hb (by omega) hQ
   obtain ⟨hQ₃, hpre₃, hb₁, hb₂, hb₃⟩ := callWp_alloc3 hpre₀ hdataFit hQ₀
-  have hf₁ : FuelFnOk (fun f => f) _ _ funcs_wp.1 funcs_fuel.1 := by
-    cases hfs with | cons hf₁ _ => exact hf₁
-  have hf₁_eq : funcs_fuel.1.1 = funcs_i.1 := by
-    cases hfs_i with | cons h _ => exact h
-  have hf₁_fit : maxStk = funcs_fuel.1.2 := by
-    have hhd : ∀ {fs₁ : fns (fun _ _ => Nat) [byteArrayFnSig w]}
-        {fs₂ : fns (FuelFnPair w) [byteArrayFnSig w]},
-        Fns.Forall₂ RF_fit [byteArrayFnSig w] fs₁ fs₂ →
-        fs₁.1 = fs₂.1.2 := by
-      intro fs₁ fs₂ h; cases h with | cons h _ => exact h
-    exact hhd hfs_fit
+  have hf₁ := cast_fuelFnOk hi (Fns.Forall₂_get hfs idx)
+  have hf₁_eq := cast_rfEq hi (Fns.Forall₂_get hfs_i idx)
+  have hf₁_fit := cast_rfFit hi (Fns.Forall₂_get hfs_fit idx)
   obtain ⟨fuel, state', ⟨val, ⟨⟩⟩, hok, hpost, _⟩ :=
     hf₁.2 _ (stackTop w) _ _ _ hpre₃.toMemBounded (hf₁_fit ▸ hstkFit) hQ₃
   obtain ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩ := loadBytes_call3 hb₁ hb₂ hb₃ hpost
@@ -1388,38 +1459,29 @@ theorem callInterpFuel_exists_fuel {w : AddrWidth} (mod : PModuleTy w (byteArray
   unfold callInterpFuel
   rw [hmod_eq]
   simp only [Res.bind, hdataFit, ↓reduceIte, ← hf₁_eq]
-  dsimp only [Mem.storeBytes] at hok ⊢
+  dsimp only [Mem.storeBytes, Module.State.initEnv, Module.State.initState,
+    Body.State.withMem, Body.State.mem] at hok ⊢
   rw [hok]
+  dsimp only [Body.State.mem] at hl₁ hl₂ hl₃
   simp only [hl₁, hl₂, hl₃, ByteArray.mk_toList]
 
-@[expose]
-def callInterpOfWp {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) (hwf : Module.Wf mod)
-    bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true)
-    (h : ∃ Q, CallWp mod bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
-  let f := findFuel (fun fuel => (callInterpFuel fuel mod bs₁ bs₂ bs₃).isOk) (by
+def callInterpOfWp {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (hwf : Module.Wf mod) (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    bs₁ bs₂ bs₃ (hfit : Module.allocFits mod idx bs₁ bs₂ bs₃ = true)
+    (h : ∃ Q, TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
+  let f := findFuel (fun fuel => (callInterpFuel fuel mod idx hi bs₁ bs₂ bs₃).isOk) (by
     rcases h with ⟨Q, hQ⟩
-    obtain ⟨fuel, r, hok, _⟩ := callInterpFuel_exists_fuel mod hwf bs₁ bs₂ bs₃ hfit hQ
+    obtain ⟨fuel, r, hok, _⟩ := callInterpFuel_exists_fuel mod hwf idx hi bs₁ bs₂ bs₃ hfit hQ
     exact ⟨fuel, by simp [hok, Res.isOk]⟩)
-  (callInterpFuel f.1 mod bs₁ bs₂ bs₃).getOk f.2
+  (callInterpFuel f.1 mod idx hi bs₁ bs₂ bs₃).getOk f.2
 
-@[expose]
-def callInterp {w : AddrWidth} : CallInterpTy w :=
-  fun mod hwf bs₁ bs₂ bs₃ hfit h =>
-    callInterpOfWp mod hwf bs₁ bs₂ bs₃ hfit (let ⟨y, hy⟩ := h; ⟨Eq y, hy⟩)
-
-theorem callInterp_sound {w : AddrWidth} : CallInterpSound (callInterp (w := w)) :=
-  fun _ mod hwf bs₁ bs₂ bs₃ _ _ hQ =>
-    Res.Sat_getOk _ (callInterpFuel_sound _ mod hwf bs₁ bs₂ bs₃ hQ)
-
-theorem callInterpDeterministic {w : AddrWidth} (interp₁ interp₂ : CallInterpTy w)
-    (h₁ : CallInterpSound interp₁) (h₂ : CallInterpSound interp₂)
-    (mod : PModuleTy w (byteArraySig w)) (hwf : Module.Wf mod)
-    bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true)
-    (y : ByteArrayRetTy) (hy : CallWp mod bs₁ bs₂ bs₃ (Eq y)) :
-    interp₁ mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ =
-    interp₂ mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ :=
-  (h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy).symm.trans
-    (h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy)
+theorem callInterpOfWp_sound {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (hwf : Module.Wf mod) (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    bs₁ bs₂ bs₃ (hfit : Module.allocFits mod idx bs₁ bs₂ bs₃ = true)
+    (h : ∃ Q, TopCallWp mod idx hi bs₁ bs₂ bs₃ Q)
+    {Q} (hQ : TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) :
+    Q (callInterpOfWp mod hwf idx hi bs₁ bs₂ bs₃ hfit h) :=
+  Res.Sat_getOk _ (callInterpFuel_sound _ mod hwf idx hi bs₁ bs₂ bs₃ hQ)
 
 end LAsm.MemCfg.Impl.Interp
 

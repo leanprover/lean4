@@ -1,10 +1,12 @@
 name = "lasm"
 defaultTargets = ["LAsm"]
-srcDir = ".."
+requiresModuleSystem = true
 
 [[lean_lib]]
 name = "LAsm"
+srcDir = ".."
 globs = [
+  "LAsm",
   "LAsm.Align",
   "LAsm.BitVec",
   "LAsm.ByteInterp.*",
@@ -15,10 +17,13 @@ globs = [
   "LAsm.MemCfg.+",
   "LAsm.MemLemmas",
   "LAsm.Ops",
+  "LAsm.Semantics",
   "LAsm.State",
+  "LAsm.Syntax",
   "LAsm.ToBytes",
   "LAsm.Types",
   "LAsm.TypesLemmas",
+  "LAsm.Wf",
 ]
 # Clang-only tuning for Packed; keep cold/noinline separate (LLVM ignores comma-separated attrs).
 moreLeancArgs = [
@@ -45,3 +50,4 @@ moreLeancArgs = [
   "-mllvm", "-force-attribute=lp_lasm_LAsm_ByteInterp_Packed_copySlotsLoopCold___redArg:cold",
   "-mllvm", "-force-attribute=lp_lasm_LAsm_ByteInterp_Packed_copySlotsLoopCold___redArg:noinline",
 ]
+

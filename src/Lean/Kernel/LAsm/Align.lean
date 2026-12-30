@@ -63,10 +63,21 @@ def bytes (a : Align) : Nat := 2 ^ a.impl.val.val
 @[simp] theorem bytes_a2048 : a2048.bytes = 2048 := by rfl
 @[simp] theorem bytes_a4096 : a4096.bytes = 4096 := by rfl
 
+private theorem two_pow_isPowerOfTwo : ∀ k : Nat, (2 ^ k).IsPowerOfTwo
+  | 0 => Nat.isPowerOfTwo_one
+  | k + 1 => Nat.isPowerOfTwo_mul_two_of_isPowerOfTwo (two_pow_isPowerOfTwo k)
+
 private theorem bytes_eq_two_pow_log2 (a : Align) : a.bytes = 2 ^ a.log2 := by rfl
 
 theorem bytes_pos (a : Align) : 0 < a.bytes := by
   rw [a.bytes_eq_two_pow_log2]; exact Nat.two_pow_pos a.log2
+
+theorem bytes_isPowerOfTwo (a : Align) : a.bytes.IsPowerOfTwo := by
+  rw [a.bytes_eq_two_pow_log2]; exact two_pow_isPowerOfTwo a.log2
+
+theorem bytes_dvd_of_le {a b : Align} (h : a.bytes ≤ b.bytes) : a.bytes ∣ b.bytes := by
+  rw [a.bytes_eq_two_pow_log2, b.bytes_eq_two_pow_log2] at h ⊢
+  exact Nat.pow_dvd_pow 2 ((Nat.pow_le_pow_iff_right (by decide)).mp h)
 
 private theorem log2_le_12 (a : Align) : a.log2 ≤ 12 := Nat.le_of_lt_succ a.impl.val.isLt
 
@@ -74,6 +85,9 @@ private theorem bytes_le_4096 (a : Align) : a.bytes ≤ 4096 :=
   Nat.pow_le_pow_right (by decide) a.log2_le_12
 
 private theorem bytes_dvd_4096 (a : Align) : a.bytes ∣ 4096 := Nat.pow_dvd_pow 2 a.log2_le_12
+
+theorem bytes_lt_two_pow (a : Align) (w : AddrWidth) : a.bytes < 2 ^ w.bits := by
+  cases w <;> exact Nat.lt_of_le_of_lt a.bytes_le_4096 (by decide)
 
 @[simp] theorem ofMemWidth_W8 : Align.ofMemWidth .W8 = .a1 := by rfl
 @[simp] theorem ofMemWidth_W16 : Align.ofMemWidth .W16 = .a2 := by rfl

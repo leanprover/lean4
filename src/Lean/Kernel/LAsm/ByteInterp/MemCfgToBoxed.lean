@@ -3,6 +3,7 @@ module
 import all LAsm.Align
 import all LAsm.State
 import LAsm.MemCfg.Impl.Interp
+import all LAsm.MemCfg.Impl.InterpLemmas
 import all LAsm.MemCfg.Impl.Semantics
 import LAsm.MemCfg.Impl.SyntaxRelations
 import LAsm.ByteInterp.ByteArrayLemmas
@@ -17,6 +18,7 @@ import LAsm.TypesLemmas
 namespace LAsm.ByteInterp
 
 open LAsm.MemCfg.Impl
+open LAsm.MemCfg.Impl.Interp (byteArrayFnSig ByteArrayRetTy)
 
 structure MemLayout where
   roBytes       : ByteArray
@@ -209,13 +211,33 @@ structure CompileState where
   roBytes : ByteArray := ByteArray.empty
   rwBytes : ByteArray := ByteArray.empty
 
-structure CompiledProg where
+structure CompiledProg (sig : List FnTy) where
   prog    : Boxed.Prog
-  entryFn : Nat
-  layout  : MemLayout
+  exports : fns CompileFn sig
+  roBytes : ByteArray
+  rwBytes : ByteArray
 
-def compileModAux {w : AddrWidth} {as rs : List Ty} (st : CompileState) :
-    Module w CompileVar [(as, rs)] → Except String CompiledProg
+def CompiledProg.exportFn {sig : List FnTy} (cp : CompiledProg sig)
+    (idx : Fin sig.length) : CompileFn sig[idx].1 sig[idx].2 :=
+  fns.get cp.exports idx
+
+def CompiledProg.layout {sig : List FnTy} (cp : CompiledProg sig)
+    (idx : Fin sig.length) : MemLayout :=
+  { roBytes := cp.roBytes, rwBytes := cp.rwBytes,
+    entryMaxStack := (fns.get cp.exports idx).maxStack }
+
+def CompiledProg.rwBase {sig : List FnTy} (cp : CompiledProg sig) : Nat :=
+  Interp.alignUp (Interp.dataStart + cp.roBytes.size) 4096
+
+def CompiledProg.dataEnd {sig : List FnTy} (cp : CompiledProg sig) : Nat :=
+  cp.rwBase + cp.rwBytes.size
+
+def checkExportsIdx (n : Nat) : {sig : List FnTy} → fns CompileFn sig → Bool
+  | [], () => true
+  | _ :: _, (fn, rest) => decide (fn.idx < n) && checkExportsIdx n rest
+
+def compileModAux {w : AddrWidth} {sig : List FnTy} (st : CompileState) :
+    Module w CompileVar sig → Except String (CompiledProg sig)
   | .letro align init k =>
     let off := Interp.alignUp st.roBytes.size align.bytes
     if off + Interp.ByteArrayExpr.staticSize init < 2 ^ 32 then
@@ -252,24 +274,23 @@ def compileModAux {w : AddrWidth} {as rs : List Ty} (st : CompileState) :
           .error "function exceeds 256 slots"
     else
       .error "too many functions"
-  | .ret (fn, ()) =>
-    let layout : MemLayout :=
-      { roBytes := st.roBytes, rwBytes := st.rwBytes, entryMaxStack := fn.maxStack }
-    if fn.idx < st.fns.size then
+  | .ret fs =>
+    if checkExportsIdx st.fns.size fs then
+      let rwBase := Interp.alignUp (Interp.dataStart + st.roBytes.size) 4096
       let prog : Boxed.Prog :=
         { code := st.code
           fns := st.fns
           roBase := UInt64.ofNat Interp.dataStart
-          rwBase := UInt64.ofNat layout.rwBase }
+          rwBase := UInt64.ofNat rwBase }
       if checkProgWf prog then
-        .ok { prog, entryFn := fn.idx, layout }
+        .ok { prog, exports := fs, roBytes := st.roBytes, rwBytes := st.rwBytes }
       else
         .error "program failed wf check"
     else
-      .error "invalid entry function index"
+      .error "invalid export function index"
 
-def compileMod {w : AddrWidth} {as rs : List Ty} (mod : PModuleTy w [(as, rs)]) :
-    Except String CompiledProg :=
+def compileModule {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig) :
+    Except String (CompiledProg sig) :=
   compileModAux {} (mod CompileVar)
 
 private theorem align_props (a : Align) :
@@ -480,26 +501,35 @@ theorem compileFuncDef_bounds {w : AddrWidth} {as rs : List Ty} {pc depth : Nat}
     cases h
     omega
 
-structure CompileModPost (st : CompileState) (cp : CompiledProg) : Prop where
+private theorem checkExportsIdx_sound {n : Nat} :
+    ∀ {sig : List FnTy} {fs : fns CompileFn sig},
+      checkExportsIdx n fs = true → ∀ idx : Fin sig.length, (fns.get fs idx).idx < n
+  | [], (), _, idx => Fin.elim0 idx
+  | _ :: _, (_, _), h, ⟨0, _⟩ => of_decide_eq_true (Bool.and_eq_true_iff.mp h).1
+  | _ :: _, (_, _), h, ⟨i + 1, hi⟩ =>
+    checkExportsIdx_sound (Bool.and_eq_true_iff.mp h).2 ⟨i, Nat.lt_of_succ_lt_succ hi⟩
+
+structure CompileModPost {sig : List FnTy} (st : CompileState) (cp : CompiledProg sig) : Prop where
   wf      : cp.prog.Wf
   roBase  : cp.prog.roBase = UInt64.ofNat Interp.dataStart
-  rwBase  : cp.prog.rwBase = UInt64.ofNat cp.layout.rwBase
-  roLt    : cp.layout.roBytes.size < 2 ^ 32
-  rwLt    : cp.layout.rwBytes.size < 2 ^ 32
+  rwBase  : cp.prog.rwBase = UInt64.ofNat cp.rwBase
+  roLt    : cp.roBytes.size < 2 ^ 32
+  rwLt    : cp.rwBytes.size < 2 ^ 32
   codeLe  : st.code.size ≤ cp.prog.code.size
   codeExt : ∀ (i : Nat) (hi : i < st.code.size),
     cp.prog.code[i]'(Nat.lt_of_lt_of_le hi codeLe) = st.code[i]'hi
   fnsLe   : st.fns.size ≤ cp.prog.fns.size
   fnsExt  : ∀ (i : Nat) (hi : i < st.fns.size),
     cp.prog.fns[i]'(Nat.lt_of_lt_of_le hi fnsLe) = st.fns[i]'hi
-  roSeg   : SegmentAt cp.layout.roBytes 0 st.roBytes
-  rwSeg   : SegmentAt cp.layout.rwBytes 0 st.rwBytes
+  roSeg   : SegmentAt cp.roBytes 0 st.roBytes
+  rwSeg   : SegmentAt cp.rwBytes 0 st.rwBytes
+  expIdx  : ∀ (idx : Fin sig.length), (cp.exportFn idx).idx < cp.prog.fns.size
 
 private theorem segmentAt_self (b : ByteArray) : SegmentAt b 0 b :=
   ⟨by omega, fun i hi => by simp⟩
 
-theorem compileModAux_post {w : AddrWidth} {as rs : List Ty} {st : CompileState}
-    {m : Module w CompileVar [(as, rs)]} {cp : CompiledProg}
+theorem compileModAux_post {w : AddrWidth} {sig : List FnTy} {st : CompileState}
+    {m : Module w CompileVar sig} {cp : CompiledProg sig}
     (h : compileModAux st m = .ok cp)
     (hroLt : st.roBytes.size < 2 ^ 32) (hrwLt : st.rwBytes.size < 2 ^ 32) :
     CompileModPost st cp := by
@@ -546,14 +576,15 @@ theorem compileModAux_post {w : AddrWidth} {as rs : List Ty} {st : CompileState}
         · cases h
     · cases h
   | ret fs =>
-    rcases fs with ⟨fn, ⟨⟩⟩
     unfold compileModAux at h
     dsimp only at h
     split at h
-    · split at h
+    · next hchk =>
+      split at h
       · cases h
         exact ⟨checkProgWf_sound ‹_›, rfl, rfl, hroLt, hrwLt, Nat.le_refl _, fun _ _ => rfl,
-          Nat.le_refl _, fun _ _ => rfl, segmentAt_self _, segmentAt_self _⟩
+          Nat.le_refl _, fun _ _ => rfl, segmentAt_self _, segmentAt_self _,
+          checkExportsIdx_sound hchk⟩
       · cases h
     · cases h
 
@@ -1879,24 +1910,22 @@ private theorem allocData_step {w : AddrWidth} {var₁ var₂ : Var} {state : Mo
 private theorem module_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
     {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
       (Body.State w → vars Ty.Interp rs → Prop) → Prop}
-    {as rs : List Ty} {st : CompileState}
-    {m_comp : Module w CompileVar [(as, rs)]} {m_sem : Module w (WpVarFn w Fn) [(as, rs)]}
-    {cp : CompiledProg} {state : Module.State w}
-    {Q : Module.State w → fns Fn [(as, rs)] → Prop}
+    {sig : List FnTy} {st : CompileState}
+    {m_comp : Module w CompileVar sig} {m_sem : Module w (WpVarFn w Fn) sig}
+    {cp : CompiledProg sig} {state : Module.State w}
+    {Q : Module.State w → fns Fn sig → Prop}
     (hcomp : compileModAux st m_comp = .ok cp) (hwp : Module.Wp runFn state m_sem Q)
     (hself : Module.Forall₂ (fun _ => Eq) (fun _ _ => Eq) m_comp m_comp)
     (hrel : ∀ RV, RoRwSub cp.prog RV → Module.Forall₂ RV (FnRel runFn cp.prog) m_comp m_sem)
     (hroLt : st.roBytes.size < 2 ^ 32) (hrwLt : st.rwBytes.size < 2 ^ 32)
-    (hdataLt : cp.layout.dataEnd < 2 ^ w.bits)
-    (hroSub : MemSubRange state.romem Interp.dataStart st.roBytes.size cp.layout.roBytes)
-    (hrwSub : MemSubRange state.mem cp.layout.rwBase st.rwBytes.size cp.layout.rwBytes) :
-    ∃ (state' : Module.State w) (f_sem : Fn as rs),
-      cp.entryFn < cp.prog.fns.size ∧
-      FnRel runFn cp.prog as rs
-        { idx := cp.entryFn, maxStack := cp.layout.entryMaxStack } f_sem ∧
-      MemSubRange state'.romem Interp.dataStart cp.layout.roBytes.size cp.layout.roBytes ∧
-      MemSubRange state'.mem cp.layout.rwBase cp.layout.rwBytes.size cp.layout.rwBytes ∧
-      Q state' (f_sem, ()) := by
+    (hdataLt : cp.dataEnd < 2 ^ w.bits)
+    (hroSub : MemSubRange state.romem Interp.dataStart st.roBytes.size cp.roBytes)
+    (hrwSub : MemSubRange state.mem cp.rwBase st.rwBytes.size cp.rwBytes) :
+    ∃ (state' : Module.State w) (fs_sem : fns Fn sig),
+      Fns.Forall₂ (FnRel runFn cp.prog) sig cp.exports fs_sem ∧
+      MemSubRange state'.romem Interp.dataStart cp.roBytes.size cp.roBytes ∧
+      MemSubRange state'.mem cp.rwBase cp.rwBytes.size cp.rwBytes ∧
+      Q state' fs_sem := by
   induction m_comp generalizing st m_sem state with
   | letro align init k_c ih =>
     cases hrel (RoRwRel cp.prog) (fun _ _ _ h => h) with
@@ -1919,12 +1948,12 @@ private theorem module_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
           have hsegCp := segmentAt_trans hpost.roSeg hsegNew
           simp only [Nat.zero_add] at hsegCp
           have ⟨_, _, haPos, ha4k⟩ := align_props align
-          have hge1 : Interp.dataStart + cp.layout.roBytes.size ≤ cp.layout.rwBase :=
+          have hge1 : Interp.dataStart + cp.roBytes.size ≤ cp.rwBase :=
             alignUp_ge _ 4096
           have hsegLe := hsegCp.1
           have h4k : Interp.dataStart = 4096 := rfl
           have ⟨_, hwHi⟩ := addrWidth_bits_bounds w
-          have hde : cp.layout.rwBase + cp.layout.rwBytes.size = cp.layout.dataEnd := rfl
+          have hde : cp.rwBase + cp.rwBytes.size = cp.dataEnd := rfl
           have haLt : Interp.dataStart + Interp.alignUp st.roBytes.size align.bytes +
               (Interp.ByteArrayExpr.eval init).size < 2 ^ w.bits := by omega
           have hwp' := allocData_step (align := align) hr
@@ -1972,20 +2001,20 @@ private theorem module_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
           have hsegCp := segmentAt_trans hpost.rwSeg hsegNew
           simp only [Nat.zero_add] at hsegCp
           have ⟨_, _, haPos, ha4k⟩ := align_props align
-          have hge1 : Interp.dataStart + cp.layout.roBytes.size ≤ cp.layout.rwBase :=
+          have hge1 : Interp.dataStart + cp.roBytes.size ≤ cp.rwBase :=
             alignUp_ge _ 4096
-          have hrwBaseLt : cp.layout.rwBase < Interp.dataStart + cp.layout.roBytes.size + 4096 :=
+          have hrwBaseLt : cp.rwBase < Interp.dataStart + cp.roBytes.size + 4096 :=
             alignUp_le_add _ (by decide)
-          have hroLe : st.roBytes.size ≤ cp.layout.roBytes.size := by simpa using hpost.roSeg.1
+          have hroLe : st.roBytes.size ≤ cp.roBytes.size := by simpa using hpost.roSeg.1
           have hroCpLt := hpost.roLt
           have h4k : Interp.dataStart = 4096 := rfl
           have ⟨_, hwHi⟩ := addrWidth_bits_bounds w
           have hsegLe := hsegCp.1
-          have hde : cp.layout.rwBase + cp.layout.rwBytes.size = cp.layout.dataEnd := rfl
-          have haLt : cp.layout.rwBase + Interp.alignUp st.rwBytes.size align.bytes +
+          have hde : cp.rwBase + cp.rwBytes.size = cp.dataEnd := rfl
+          have haLt : cp.rwBase + Interp.alignUp st.rwBytes.size align.bytes +
               (Interp.ByteArrayExpr.eval init).size < 2 ^ w.bits := by omega
           have hwp' := allocData_step (align := align) hr
-            (base := cp.layout.rwBase) (off := Interp.alignUp st.rwBytes.size align.bytes)
+            (base := cp.rwBase) (off := Interp.alignUp st.rwBytes.size align.bytes)
             hwp (by omega) (Nat.dvd_trans ha4k (alignUp_dvd _ (by decide)))
             (alignUp_dvd _ haPos) haLt
             (memSubRange_disjoint_at hrwSub (.inl (by omega)) haLt)
@@ -1993,16 +2022,16 @@ private theorem module_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
           have hRwRel : RoRwRel cp.prog w
               (.rwAddr (UInt32.ofNat (Interp.alignUp st.rwBytes.size align.bytes)))
               (BitVec.ofNat w.bits
-                (cp.layout.rwBase + Interp.alignUp st.rwBytes.size align.bytes)) := by
+                (cp.rwBase + Interp.alignUp st.rwBytes.size align.bytes)) := by
             simp only [RoRwRel, hpost.rwBase]
             apply UInt64.toNat.inj
             simp [encTy_toNat, UInt64.toNat_add, UInt32.toNat_toUInt64, UInt32.toNat_ofNat',
               Nat.mod_eq_of_lt (by omega :
-                cp.layout.rwBase + Interp.alignUp st.rwBytes.size align.bytes < 2 ^ w.bits),
-              Nat.mod_eq_of_lt (by omega : cp.layout.rwBase < 2 ^ 64),
+                cp.rwBase + Interp.alignUp st.rwBytes.size align.bytes < 2 ^ w.bits),
+              Nat.mod_eq_of_lt (by omega : cp.rwBase < 2 ^ 64),
               Nat.mod_eq_of_lt (by omega : Interp.alignUp st.rwBytes.size align.bytes < 2 ^ 32),
               Nat.mod_eq_of_lt (by omega :
-                cp.layout.rwBase + Interp.alignUp st.rwBytes.size align.bytes < 2 ^ 64)]
+                cp.rwBase + Interp.alignUp st.rwBytes.size align.bytes < 2 ^ 64)]
           refine ih _ hcomp hwp' (hkSelf _ _ rfl)
             (fun RV hsub => by
               cases hrel RV hsub with | letmem _ hk => exact hk _ _ (hsub _ _ _ hRwRel))
@@ -2097,19 +2126,16 @@ private theorem module_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
             · cases hcomp
         · cases hcomp
   | ret fs =>
-    rcases fs with ⟨fn_c, ⟨⟩⟩
     cases hrel (RoRwRel cp.prog) (fun _ _ _ h => h) with
     | ret hfs =>
-      cases hfs with
-      | cons hfn _ =>
-        unfold compileModAux at hcomp
-        dsimp only at hcomp
-        split at hcomp
-        · split at hcomp
-          · cases hcomp
-            exact ⟨state, _, ‹_›, hfn, hroSub, hrwSub, hwp⟩
-          · cases hcomp
+      unfold compileModAux at hcomp
+      dsimp only at hcomp
+      split at hcomp
+      · split at hcomp
         · cases hcomp
+          exact ⟨state, _, hfs, hroSub, hrwSub, hwp⟩
+        · cases hcomp
+      · cases hcomp
 
 private theorem memRefines_of_memSubRange {w : AddrWidth} {buf backing : ByteArray} {m : Mem w.bits}
     {base len : Nat} (hseg : SegmentAt buf base backing)
@@ -2135,50 +2161,125 @@ private theorem memRefines_of_segmentAt {buf src : ByteArray} {off : Nat}
     simp only [ByteArray.toList_eq_data_toList, ByteArray.getElem_eq_getElem_data,
       Array.getElem_toList])
 
-theorem callWp_boxedWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)} (hwf : Module.Wf mod)
-    {cp : CompiledProg} (hcomp : compileMod mod = .ok cp)
+private theorem cast_fnRel {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {P : Boxed.Prog} {p q : FnTy} (h : p = q)
+    {cf : CompileFn p.1 p.2} {f : Fn p.1 p.2} (hr : FnRel runFn P p.1 p.2 cf f) :
+    FnRel runFn P q.1 q.2 (h ▸ cf) (h ▸ f) := by
+  subst h; exact hr
+
+private theorem cast_compileFn_idx {p q : FnTy} (h : p = q) (cf : CompileFn p.1 p.2) :
+    (h ▸ cf : CompileFn q.1 q.2).idx = cf.idx := by
+  subst h; rfl
+
+private theorem cast_compileFn_maxStack {p q : FnTy} (h : p = q) (cf : CompileFn p.1 p.2) :
+    (h ▸ cf : CompileFn q.1 q.2).maxStack = cf.maxStack := by
+  subst h; rfl
+
+private theorem entry_run_boxedWp {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {P : Boxed.Prog} {as rs : List Ty} {cf : CompileFn as rs} {f_sem : Fn as rs}
+    (hFnRel : FnRel runFn P as rs cf f_sem) (hpwf : P.Wf)
+    {romem m₀ : Mem w.bits} {xs : vars Ty.Interp as}
+    {Q_sem : Body.State w → vars Ty.Interp rs → Prop} {Q_box : Mem 64 → List UInt64 → Prop}
+    {spLo spInit : UInt64}
+    (hcall : runFn f_sem ⟨romem⟩ ⟨m₀⟩ xs Q_sem)
+    (hmi : MemInv romem m₀ spLo spInit m₀)
+    (hlo4k : 4096 ≤ spLo.toNat) (hspInitLt : spInit.toNat < 2 ^ w.bits)
+    (hstk : spLo.toNat + cf.maxStack ≤ spInit.toNat)
+    (hretOk : ∀ (s_end : Body.State w) (rets : vars Ty.Interp rs),
+      Q_sem s_end rets → DomainSub s_end.mem m₀ → Q_box (embedMem s_end.mem) (encVars rets)) :
+    ∃ (hfn : cf.idx < P.fns.size),
+      (encVars xs).length = (P.fns[cf.idx]'hfn).arity.toNat ∧
+      Boxed.Wp P (Boxed.State.init (P.fns[cf.idx]'hfn) (encVars xs)
+        (embedMem romem) (embedMem m₀) spInit spLo) Q_box := by
+  rcases hFnRel with ⟨hfn, har, hret, harLe, hcallee⟩
+  refine ⟨hfn, by rw [encVars_length, har], ?_⟩
+  have htake : (encVars xs).take (P.fns[cf.idx]'hfn).numSlots.toNat = encVars xs :=
+    List.take_of_length_le (by rw [encVars_length, ← har]; exact harLe)
+  have hsmInit : SlotsMatch (Boxed.initFrame (P.fns[cf.idx]'hfn).numSlots.toNat (encVars xs))
+      0 xs := by
+    simpa [Boxed.initFrame, htake] using slotsMatch_append (args := encVars xs)
+      (tail := List.replicate ((P.fns[cf.idx]'hfn).numSlots.toNat - (encVars xs).length) 0)
+      rfl (by have := (P.fns[cf.idx]'hfn).arity.toNat_lt; omega)
+  refine hcallee romem ⟨m₀⟩ xs Q_sem Q_box
+    (Boxed.initFrame (P.fns[cf.idx]'hfn).numSlots.toNat (encVars xs)) []
+    spInit spLo spInit []
+    hcall (by simp) hsmInit hmi hlo4k (UInt64.le_refl _) hspInitLt hstk ?_
+  intro pc' resBase f_end s_end rets hsl' hrs' hq' hsubEnd
+  refine Boxed.Wp.done
+    (by rw [u32_ofNat_of_slice hpwf.codeSizeU32 hsl']; exact codeSliceAt_singleton_get? hsl')
+    rfl ?_
+  rw [hret, hrs']
+  exact hretOk s_end rets hq' hsubEnd
+
+private theorem fn_idx_transport {P : Boxed.Prog} {i j : Nat} (hij : i = j)
+    (hi : i < P.fns.size) {args : List UInt64} {romem m₀ : Mem 64} {spInit spLo : UInt64}
+    {Q : Mem 64 → List UInt64 → Prop}
+    (har : args.length = (P.fns[i]'hi).arity.toNat)
+    (hwp : Boxed.Wp P (Boxed.State.init (P.fns[i]'hi) args romem m₀ spInit spLo) Q) :
+    ∃ (hj : j < P.fns.size),
+      args.length = (P.fns[j]'hj).arity.toNat ∧
+      Boxed.Wp P (Boxed.State.init (P.fns[j]'hj) args romem m₀ spInit spLo) Q := by
+  subst hij; exact ⟨hi, har, hwp⟩
+
+theorem topCallWp_boxedWp {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    (runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop)
+    {sig : List FnTy} {mod : PModuleTy w sig} (hwf : Module.Wf mod)
+    {cp : CompiledProg sig} (hcomp : compileModule mod = .ok cp)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
     {bs₁ bs₂ bs₃ : ByteArray} {Q : ByteArrayRetTy → Prop}
-    (hfits : cp.layout.spInit3 bs₁ bs₂ bs₃ + 8 < USize.size)
-    (hfitsW : cp.layout.spInit3 bs₁ bs₂ bs₃ < 2 ^ w.bits)
-    (hwp : CallWp mod bs₁ bs₂ bs₃ Q) :
-    ∃ (hfn : cp.entryFn < cp.prog.fns.size) (romem m₀ : Mem 64),
+    (hfits : (cp.layout idx).spInit3 bs₁ bs₂ bs₃ + 8 < USize.size)
+    (hfitsW : (cp.layout idx).spInit3 bs₁ bs₂ bs₃ < 2 ^ w.bits)
+    (hwp : Interp.TopCallWpFn runFn mod idx hi bs₁ bs₂ bs₃ Q) :
+    let l := cp.layout idx
+    ∃ (hfn : (cp.exportFn idx).idx < cp.prog.fns.size) (romem m₀ : Mem 64),
       cp.prog.Wf ∧
-      (cp.layout.args3 bs₁ bs₂ bs₃).length = (cp.prog.fns[cp.entryFn]'hfn).arity.toNat ∧
-      MemRefines (cp.layout.initMem3 bs₁ bs₂ bs₃) (romem.union m₀) ∧
+      (l.args3 bs₁ bs₂ bs₃).length = (cp.prog.fns[(cp.exportFn idx).idx]'hfn).arity.toNat ∧
+      MemRefines (l.initMem3 bs₁ bs₂ bs₃) (romem.union m₀) ∧
       romem.inter m₀ = ∅ ∧
       Boxed.Wp cp.prog
-        (Boxed.State.init (cp.prog.fns[cp.entryFn]'hfn)
-          (cp.layout.args3 bs₁ bs₂ bs₃) romem m₀
-          (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃))
-          (UInt64.ofNat (cp.layout.spLo3 bs₁ bs₂ bs₃)))
+        (Boxed.State.init (cp.prog.fns[(cp.exportFn idx).idx]'hfn)
+          (l.args3 bs₁ bs₂ bs₃) romem m₀
+          (UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃))
+          (UInt64.ofNat (l.spLo3 bs₁ bs₂ bs₃)))
         (fun m' rets =>
           ∃ (bs₁' bs₂' bs₃' : ByteArray),
-            m'.loadBytes (BitVec.ofNat 64 cp.layout.addr1) bs₁.size = some bs₁'.toList ∧
-            m'.loadBytes (BitVec.ofNat 64 (cp.layout.addr2 bs₁)) bs₂.size = some bs₂'.toList ∧
-            m'.loadBytes (BitVec.ofNat 64 (cp.layout.addr3 bs₁ bs₂)) bs₃.size = some bs₃'.toList ∧
+            m'.loadBytes (BitVec.ofNat 64 l.addr1) bs₁.size = some bs₁'.toList ∧
+            m'.loadBytes (BitVec.ofNat 64 (l.addr2 bs₁)) bs₂.size = some bs₂'.toList ∧
+            m'.loadBytes (BitVec.ofNat 64 (l.addr3 bs₁ bs₂)) bs₃.size = some bs₃'.toList ∧
             Q (bs₁', bs₂', bs₃', (rets.headD 0).toBitVec)) := by
   have hpost := compileModAux_post hcomp (by decide) (by decide)
-  have hlt64 : cp.layout.spInit3 bs₁ bs₂ bs₃ + 8 < 2 ^ 64 := Nat.lt_of_lt_of_le hfits USize.size_le
+  let l := cp.layout idx
+  change l.spInit3 bs₁ bs₂ bs₃ + 8 < USize.size at hfits
+  change l.spInit3 bs₁ bs₂ bs₃ < 2 ^ w.bits at hfitsW
+  have hlt64 : l.spInit3 bs₁ bs₂ bs₃ + 8 < 2 ^ 64 := Nat.lt_of_lt_of_le hfits USize.size_le
   have ⟨_, hwHi⟩ := addrWidth_bits_bounds w
   have ⟨hsz, hsegRo, hsegRw, hseg1, hseg2, hseg3, hgeRo, hgeA1, hgeA2, hgeA3, hgeSp⟩ :=
-    initMem3_spec cp.layout bs₁ bs₂ bs₃
+    initMem3_spec l bs₁ bs₂ bs₃
   have h4k : Interp.dataStart = 4096 := rfl
-  have hde : cp.layout.rwBase + cp.layout.rwBytes.size = cp.layout.dataEnd := rfl
-  have hspDef : cp.layout.spLo3 bs₁ bs₂ bs₃ + cp.layout.entryMaxStack =
-      cp.layout.spInit3 bs₁ bs₂ bs₃ := rfl
-  unfold CallWp at hwp
-  obtain ⟨st', f_sem, hfn, hFnRel, hroSub, hrwSub, hAlloc⟩ :=
-    module_sound (runFn := fun f => f) hcomp hwp
+  have hroEq : cp.roBytes = l.roBytes := rfl
+  have hrwEq : cp.rwBytes = l.rwBytes := rfl
+  have hrwBaseEq : cp.rwBase = l.rwBase := rfl
+  have hde : l.rwBase + l.rwBytes.size = cp.dataEnd := rfl
+  have hspDef : l.spLo3 bs₁ bs₂ bs₃ + l.entryMaxStack = l.spInit3 bs₁ bs₂ bs₃ := rfl
+  obtain ⟨st', fs_sem, hFsRel, hroSub, hrwSub, hAlloc⟩ :=
+    module_sound hcomp hwp
       (hwf CompileVal CompileVal CompileLabel CompileLabel CompileFn CompileFn
         (fun _ => Eq) (fun _ _ => Eq))
       (fun RV _ => hwf CompileVal Ty.Interp CompileLabel (Pre w)
-        CompileFn (FnWp w) RV (FnRel (fun f => f) cp.prog))
+        CompileFn Fn RV (FnRel runFn cp.prog))
       (by decide) (by decide) (by omega)
       (fun _ _ h => by simp [Module.State.empty, Module.State.romem] at h)
       (fun _ _ h => by simp [Module.State.empty, Module.State.mem] at h)
-  let bv1 := BitVec.ofNat w.bits cp.layout.addr1
-  let bv2 := BitVec.ofNat w.bits (cp.layout.addr2 bs₁)
-  let bv3 := BitVec.ofNat w.bits (cp.layout.addr3 bs₁ bs₂)
+  rw [hroEq] at hroSub
+  rw [hrwBaseEq, hrwEq] at hrwSub
+  let bv1 := BitVec.ofNat w.bits l.addr1
+  let bv2 := BitVec.ofNat w.bits (l.addr2 bs₁)
+  let bv3 := BitVec.ofNat w.bits (l.addr3 bs₁ bs₂)
   have hbvNat : ∀ n, n < 2 ^ w.bits → (BitVec.ofNat w.bits n).toNat = n := fun n hn => by
     simp [Nat.mod_eq_of_lt hn]
   have hbvNe : ∀ n, 0 < n → n < 2 ^ w.bits → BitVec.ofNat w.bits n ≠ 0 := fun n hpos hn h0 => by
@@ -2195,24 +2296,35 @@ theorem callWp_boxedWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)} (hwf
         have := Mem.mem_At_toNat_range (by omega) ha2
         omega)
   have hd_ro_1 := memSubRange_disjoint_at hroSub (.inl (by omega))
-    (by omega : cp.layout.addr1 + bs₁.size < 2 ^ w.bits)
+    (by omega : l.addr1 + bs₁.size < 2 ^ w.bits)
   have hd_ro_2 := memSubRange_disjoint_at hroSub (.inl (by omega))
-    (by omega : cp.layout.addr2 bs₁ + bs₂.size < 2 ^ w.bits)
+    (by omega : l.addr2 bs₁ + bs₂.size < 2 ^ w.bits)
   have hd_ro_3 := memSubRange_disjoint_at hroSub (.inl (by omega))
-    (by omega : cp.layout.addr3 bs₁ bs₂ + bs₃.size < 2 ^ w.bits)
-  have hCall := hAlloc
-    bv1 (hbvNe _ (by omega) (by omega)) (by rw [hbvNat _ (by omega)]; omega)
-      ⟨memSubRange_disjoint_at hrwSub (.inl (by omega)) (by omega), hd_ro_1⟩
-    bv2 (hbvNe _ (by omega) (by omega)) (by rw [hbvNat _ (by omega)]; omega)
-      ⟨mem_inter_union_left (memSubRange_disjoint_at hrwSub (.inl (by omega)) (by omega))
-        (hAtDisj (by omega) (by omega)), hd_ro_2⟩
-    bv3 (hbvNe _ (by omega) (by omega)) (by rw [hbvNat _ (by omega)]; omega)
-      ⟨mem_inter_union_left
-        (mem_inter_union_left (memSubRange_disjoint_at hrwSub (.inl (by omega)) (by omega))
-          (hAtDisj (by omega) (by omega)))
-        (hAtDisj (by omega) (by omega)), hd_ro_3⟩
+    (by omega : l.addr3 bs₁ bs₂ + bs₃.size < 2 ^ w.bits)
+  have hd_m_1 := memSubRange_disjoint_at hrwSub (.inl (by omega))
+    (by omega : l.addr1 + bs₁.size < 2 ^ w.bits)
+  have hd_m_2 : (st'.mem.union (bs₁.toList.At bv1)).inter (bs₂.toList.At bv2) = ∅ :=
+    mem_inter_union_left
+      (memSubRange_disjoint_at hrwSub (.inl (by omega)) (by omega))
+      (hAtDisj (by omega) (by omega))
+  have hd_m_3 : ((st'.mem.union (bs₁.toList.At bv1)).union (bs₂.toList.At bv2)).inter
+      (bs₃.toList.At bv3) = ∅ :=
+    mem_inter_union_left
+      (mem_inter_union_left
+        (memSubRange_disjoint_at hrwSub (.inl (by omega)) (by omega))
+        (hAtDisj (x1 := bs₁) (x2 := bs₃) (by omega) (by omega)))
+      (hAtDisj (x1 := bs₂) (x2 := bs₃) (by omega) (by omega))
   let m₀ : Mem w.bits :=
     ((st'.mem.union (bs₁.toList.At bv1)).union (bs₂.toList.At bv2)).union (bs₃.toList.At bv3)
+  have hsep : m₀ =⋆ (Eq st'.initState.mem ⋆ Eq (bs₁.toList.At bv1) ⋆
+      Eq (bs₂.toList.At bv2) ⋆ Eq (bs₃.toList.At bv3)) :=
+    ⟨_, _, rfl, hd_m_3, ⟨_, _, rfl, hd_m_2, ⟨_, _, rfl, hd_m_1, rfl, rfl⟩, rfl⟩, rfl⟩
+  have hCall := hAlloc bv1 bv2 bv3 m₀
+    (hbvNe _ (by omega) (by omega)) (hbvNe _ (by omega) (by omega)) (hbvNe _ (by omega) (by omega))
+    (by rw [hbvNat _ (by omega)]; omega)
+    (by rw [hbvNat _ (by omega)]; omega)
+    (by rw [hbvNat _ (by omega)]; omega)
+    hsep hd_ro_1 hd_ro_2 hd_ro_3
   have hdisjRoRw : st'.romem.inter st'.mem = ∅ :=
     Mem.inter_empty_of_disjoint (fun a h1 h2 => by
       cases hr1 : st'.romem a with
@@ -2234,13 +2346,13 @@ theorem callWp_boxedWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)} (hwf
     fun {off b} ho => by
       have := byteArray_toList_length b
       rw [embedMem_At (by rw [hbvNat _ (by omega)]; omega), zeroExtend_ofNat_eq (by omega)]
-  have h2p64Buf : (cp.layout.initMem3 bs₁ bs₂ bs₃).size ≤ 2 ^ 64 := by omega
-  have href : MemRefines (cp.layout.initMem3 bs₁ bs₂ bs₃)
+  have h2p64Buf : (l.initMem3 bs₁ bs₂ bs₃).size ≤ 2 ^ 64 := by omega
+  have href : MemRefines (l.initMem3 bs₁ bs₂ bs₃)
       ((embedMem st'.romem).union (embedMem m₀)) := by
     simp only [m₀, bv1, bv2, bv3, embedMem_union,
-      hEmbAt (by omega : cp.layout.addr1 + bs₁.size < 2 ^ w.bits),
-      hEmbAt (by omega : cp.layout.addr2 bs₁ + bs₂.size < 2 ^ w.bits),
-      hEmbAt (by omega : cp.layout.addr3 bs₁ bs₂ + bs₃.size < 2 ^ w.bits)]
+      hEmbAt (by omega : l.addr1 + bs₁.size < 2 ^ w.bits),
+      hEmbAt (by omega : l.addr2 bs₁ + bs₂.size < 2 ^ w.bits),
+      hEmbAt (by omega : l.addr3 bs₁ bs₂ + bs₃.size < 2 ^ w.bits)]
     exact memRefines_union (memRefines_of_memSubRange hsegRo hroSub)
       (memRefines_union (memRefines_union (memRefines_union
         (memRefines_of_memSubRange hsegRw hrwSub)
@@ -2253,14 +2365,14 @@ theorem callWp_boxedWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)} (hwf
   have hm₀Top : m₀ (BitVec.allOnes w.bits) = none := by
     simp [m₀, bv1, bv2, bv3, Mem.union,
       memSubRange_none hrwSub (BitVec.allOnes w.bits) (by simp only [BitVec.toNat_allOnes]; omega),
-      hAtTop (by omega : cp.layout.addr1 + bs₁.size < _),
-      hAtTop (by omega : cp.layout.addr2 bs₁ + bs₂.size < _),
-      hAtTop (by omega : cp.layout.addr3 bs₁ bs₂ + bs₃.size < _)]
+      hAtTop (by omega : l.addr1 + bs₁.size < _),
+      hAtTop (by omega : l.addr2 bs₁ + bs₂.size < _),
+      hAtTop (by omega : l.addr3 bs₁ bs₂ + bs₃.size < _)]
   have hz : StackFreeZone (embedMem st'.romem) (embedMem m₀)
-      (UInt64.ofNat (cp.layout.spLo3 bs₁ bs₂ bs₃))
-      (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃)) := fun a hlo _ => by
+      (UInt64.ofNat (l.spLo3 bs₁ bs₂ bs₃))
+      (UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃)) := fun a hlo _ => by
     rw [UInt64.toNat_ofNat', Nat.mod_eq_of_lt (by omega)] at hlo
-    have hnoneAt : ∀ {off} {b : ByteArray}, off + b.size ≤ cp.layout.spLo3 bs₁ bs₂ bs₃ →
+    have hnoneAt : ∀ {off} {b : ByteArray}, off + b.size ≤ l.spLo3 bs₁ bs₂ bs₃ →
         embedMem (b.toList.At (BitVec.ofNat w.bits off)) a = none := fun {off b} hle => by
       rw [hEmbAt (by omega)]
       cases h : (b.toList.At (BitVec.ofNat 64 off)) a with
@@ -2273,68 +2385,65 @@ theorem callWp_boxedWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)} (hwf
     simp [m₀, bv1, bv2, bv3, embedMem_union, Mem.union,
       memSubRange_embedMem_none hroSub a (by omega),
       memSubRange_embedMem_none hrwSub a (by omega),
-      hnoneAt (by omega : cp.layout.addr1 + bs₁.size ≤ _),
-      hnoneAt (by omega : cp.layout.addr2 bs₁ + bs₂.size ≤ _),
-      hnoneAt (by omega : cp.layout.addr3 bs₁ bs₂ + bs₃.size ≤ _)]
+      hnoneAt (by omega : l.addr1 + bs₁.size ≤ _),
+      hnoneAt (by omega : l.addr2 bs₁ + bs₂.size ≤ _),
+      hnoneAt (by omega : l.addr3 bs₁ bs₂ + bs₃.size ≤ _)]
   let xsSem : vars Ty.Interp (byteArrayFnSig w).1 :=
     (bv1, BitVec.ofNat w.bits bs₁.size, bv2, BitVec.ofNat w.bits bs₂.size,
       bv3, BitVec.ofNat w.bits bs₃.size, ())
-  have hArgsEq : encVars xsSem = cp.layout.args3 bs₁ bs₂ bs₃ := by
+  have hArgsEq : encVars xsSem = l.args3 bs₁ bs₂ bs₃ := by
     have hEq : ∀ n, n < 2 ^ w.bits →
         encTy (t := (w : Ty)) (BitVec.ofNat w.bits n) = UInt64.ofNat n := fun n hn =>
       UInt64.toNat.inj (by
         simp [encTy_toNat, Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)])
     simp only [xsSem, encVars, MemLayout.args3, bv1, bv2, bv3,
-      hEq cp.layout.addr1 (by omega), hEq bs₁.size (by omega),
-      hEq (cp.layout.addr2 bs₁) (by omega), hEq bs₂.size (by omega),
-      hEq (cp.layout.addr3 bs₁ bs₂) (by omega), hEq bs₃.size (by omega)]
-  rcases hFnRel with ⟨_, har, hret, harLe, hcallee⟩
-  dsimp only at har hret harLe hcallee
-  refine ⟨hfn, embedMem st'.romem, embedMem m₀, hpost.wf, by rw [← hArgsEq, encVars_length, har],
-    href, embedMem_inter_empty hdisjAll, ?_⟩
-  rw [← hArgsEq]
-  have htake : (encVars xsSem).take (cp.prog.fns[cp.entryFn]'hfn).numSlots.toNat = encVars xsSem :=
-    List.take_of_length_le (by rw [encVars_length, ← har]; exact harLe)
-  have hsmInit : SlotsMatch
-      (Boxed.initFrame (cp.prog.fns[cp.entryFn]'hfn).numSlots.toNat (encVars xsSem)) 0 xsSem := by
-    simpa [Boxed.initFrame, htake] using slotsMatch_append (args := encVars xsSem)
-      (tail := List.replicate
-        ((cp.prog.fns[cp.entryFn]'hfn).numSlots.toNat - (encVars xsSem).length) 0)
-      rfl (by simp)
-  have hspLoNat : (UInt64.ofNat (cp.layout.spLo3 bs₁ bs₂ bs₃)).toNat =
-      cp.layout.spLo3 bs₁ bs₂ bs₃ := by
+      hEq l.addr1 (by omega), hEq bs₁.size (by omega),
+      hEq (l.addr2 bs₁) (by omega), hEq bs₂.size (by omega),
+      hEq (l.addr3 bs₁ bs₂) (by omega), hEq bs₃.size (by omega)]
+  have hspLoNat : (UInt64.ofNat (l.spLo3 bs₁ bs₂ bs₃)).toNat = l.spLo3 bs₁ bs₂ bs₃ := by
     rw [UInt64.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
-  have hspInitNat : (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃)).toNat =
-      cp.layout.spInit3 bs₁ bs₂ bs₃ := by
+  have hspInitNat : (UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃)).toNat = l.spInit3 bs₁ bs₂ bs₃ := by
     rw [UInt64.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
-  refine hcallee st'.romem ⟨m₀⟩ xsSem _ _ _ []
-    (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃))
-    (UInt64.ofNat (cp.layout.spLo3 bs₁ bs₂ bs₃))
-    (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃)) []
-    hCall (by simp) hsmInit
+  have hFnRel := cast_fnRel hi (Fns.Forall₂_get hFsRel idx)
+  have hIdxEq : (hi ▸ cp.exportFn idx :
+      CompileFn (byteArrayFnSig w).1 (byteArrayFnSig w).2).idx = (cp.exportFn idx).idx :=
+    cast_compileFn_idx hi (cp.exportFn idx)
+  have hStkEq : (hi ▸ cp.exportFn idx :
+      CompileFn (byteArrayFnSig w).1 (byteArrayFnSig w).2).maxStack = l.entryMaxStack :=
+    cast_compileFn_maxStack hi (cp.exportFn idx)
+  dsimp only [CompiledProg.exportFn] at hIdxEq hStkEq
+  obtain ⟨hfn, har, hbwp⟩ := entry_run_boxedWp hFnRel hpost.wf (xs := xsSem)
+    (Q_box := fun m' rets =>
+      ∃ (bs₁' bs₂' bs₃' : ByteArray),
+        m'.loadBytes (BitVec.ofNat 64 l.addr1) bs₁.size = some bs₁'.toList ∧
+        m'.loadBytes (BitVec.ofNat 64 (l.addr2 bs₁)) bs₂.size = some bs₂'.toList ∧
+        m'.loadBytes (BitVec.ofNat 64 (l.addr3 bs₁ bs₂)) bs₃.size = some bs₃'.toList ∧
+        Q (bs₁', bs₂', bs₃', (rets.headD 0).toBitVec))
+    (spLo := UInt64.ofNat (l.spLo3 bs₁ bs₂ bs₃))
+    (spInit := UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃))
+    hCall
     ⟨hdisjAll, fun _ h => h, hz,
       ⟨memSubRange_none hroSub (BitVec.allOnes w.bits)
         (by simp only [BitVec.toNat_allOnes]; omega), hm₀Top⟩⟩
-    (by omega) (UInt64.le_refl _) (by omega) (by omega) ?_
-  intro pc' resBase f_end s_end rets hsl' hrs' hq' hsubEnd
-  rcases rets with ⟨val, ⟨⟩⟩
-  rcases hq' with ⟨bs₁', bs₂', bs₃', h1, h2, h3, ⟨R, hsep⟩, hQ⟩
-  have hl1 := byteArray_toList_length bs₁'
-  have hl2 := byteArray_toList_length bs₂'
-  have hl3 := byteArray_toList_length bs₃'
-  obtain ⟨hld1, hld2, hld3⟩ := Mem.loadBytes_sep3 (by omega) (by omega) (by omega) hsep
-  have hldEmb : ∀ {off n bs}, off < 2 ^ w.bits →
-      s_end.mem.loadBytes (BitVec.ofNat w.bits off) n = some bs →
-      (embedMem s_end.mem).loadBytes (BitVec.ofNat 64 off) n = some bs := fun ho h =>
-    zeroExtend_ofNat_eq ho ▸ embedMem_loadBytes (topFree_of_domainSub hm₀Top hsubEnd) h
-  refine Boxed.Wp.done
-    (by rw [u32_ofNat_of_slice hpost.wf.codeSizeU32 hsl']; exact codeSliceAt_singleton_get? hsl')
-    rfl ?_
-  rw [hret, hrs']
-  exact ⟨bs₁', bs₂', bs₃',
-    by simpa [hl1, h1] using hldEmb (by omega) hld1,
-    by simpa [hl2, h2] using hldEmb (by omega) hld2,
-    by simpa [hl3, h3] using hldEmb (by omega) hld3,
-    by simpa [encVars, encTy] using hQ⟩
+    (by omega) (by omega)
+    (by rw [hStkEq]; omega)
+    (fun s_end ⟨val, ⟨⟩⟩ ⟨bs₁', bs₂', bs₃', h1, h2, h3, ⟨R, hsep'⟩, hQ⟩ hsubEnd => by
+      have hl1 := byteArray_toList_length bs₁'
+      have hl2 := byteArray_toList_length bs₂'
+      have hl3 := byteArray_toList_length bs₃'
+      obtain ⟨hld1, hld2, hld3⟩ := Mem.loadBytes_sep3 (by omega) (by omega) (by omega) hsep'
+      have hldEmb : ∀ {off n bs}, off < 2 ^ w.bits →
+          s_end.mem.loadBytes (BitVec.ofNat w.bits off) n = some bs →
+          (embedMem s_end.mem).loadBytes (BitVec.ofNat 64 off) n = some bs := fun ho h =>
+        zeroExtend_ofNat_eq ho ▸ embedMem_loadBytes (topFree_of_domainSub hm₀Top hsubEnd) h
+      exact ⟨bs₁', bs₂', bs₃',
+        by simpa [hl1, h1] using hldEmb (by omega) hld1,
+        by simpa [hl2, h2] using hldEmb (by omega) hld2,
+        by simpa [hl3, h3] using hldEmb (by omega) hld3,
+        by simpa [encVars, encTy] using hQ⟩)
+  rw [hArgsEq] at har hbwp
+  obtain ⟨hfn', har', hbwp'⟩ := fn_idx_transport hIdxEq hfn har hbwp
+  exact ⟨hfn', embedMem st'.romem, embedMem m₀, hpost.wf, har', href,
+    embedMem_inter_empty hdisjAll, hbwp'⟩
 
 end LAsm.ByteInterp

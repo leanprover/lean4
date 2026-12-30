@@ -1,8 +1,5 @@
 module
 
-public import LAsm.MemCfg.Impl.Semantics
-public import LAsm.MemCfg.Impl.SyntaxRelations
-public import LAsm.MemCfg.Impl.Interp
 import LAsm.MemLemmas
 import LAsm.TypesLemmas
 import all LAsm.State
@@ -120,29 +117,6 @@ theorem Wp.mono {sig s mod Q₁ Q₂}
   | ret => exact hQ _ _ h
 
 end Module
-
-end
-
-@[expose] public section
-
-def CallInterpTy (w : AddrWidth) :=
-  (mod : PModuleTy w (byteArraySig w)) → Module.Wf mod → (bs₁ bs₂ bs₃ : ByteArray) →
-  Interp.Module.allocFits mod bs₁ bs₂ bs₃ = true →
-  (∃ y, CallWp mod bs₁ bs₂ bs₃ (Eq y)) → ByteArrayRetTy
-
-def CallInterpSound {w : AddrWidth} (interp : CallInterpTy w) : Prop :=
-  ∀ Q mod hwf bs₁ bs₂ bs₃ hfit h,
-    CallWp mod bs₁ bs₂ bs₃ Q →
-    Q (interp mod hwf bs₁ bs₂ bs₃ hfit h)
-
-theorem module_call_deterministic {w : AddrWidth}
-    mod hwf bs₁ bs₂ bs₃ hfit callWp
-    (interp₁ interp₂ : CallInterpTy w)
-    (h₁ : CallInterpSound interp₁) (h₂ : CallInterpSound interp₂) :
-    interp₁ mod hwf bs₁ bs₂ bs₃ hfit callWp = interp₂ mod hwf bs₁ bs₂ bs₃ hfit callWp := by
-  rcases callWp with ⟨y, hy⟩
-  rw [← h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
-  rw [← h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
 
 end
 

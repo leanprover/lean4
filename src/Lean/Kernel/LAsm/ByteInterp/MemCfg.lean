@@ -1,40 +1,56 @@
 module
 
-public import LAsm.MemCfg.Impl.SyntaxRelations
+public import LAsm.Wf
+public import LAsm.Semantics
+import all LAsm.Syntax
+import all LAsm.Wf
+import all LAsm.Semantics
 import all LAsm.ByteInterp.Prog
 import LAsm.ByteInterp.Encode
+import LAsm.ByteInterp.OpEmit
 import all LAsm.ByteInterp.MemCfgToBoxed
 import LAsm.ByteInterp.BoxedToPacked
 import LAsm.MemLemmas
 
 namespace LAsm.ByteInterp
 
-open LAsm.MemCfg.Impl
+open LAsm (PModule TopCallWp byteArrayFnSig ByteArrayRetTy fns)
 
-private structure CompiledModData where
+private structure CompiledModData (sig : List FnTy) where
   w       : AddrWidth
   prog    : Prog
-  entryFn : Nat
-  layout  : MemLayout
+  exports : fns CompileFn sig
+  roBytes : ByteArray
+  rwBytes : ByteArray
 
-private def CompiledModImpl : Type := CompiledModData
+private def CompiledModData.exportFn {sig : List FnTy}
+    (d : CompiledModData sig) (idx : Fin sig.length) : CompileFn sig[idx].1 sig[idx].2 :=
+  fns.get d.exports idx
 
-public structure CompiledMod : Type where
+private def CompiledModData.layout {sig : List FnTy}
+    (d : CompiledModData sig) (idx : Fin sig.length) : MemLayout :=
+  { roBytes := d.roBytes, rwBytes := d.rwBytes,
+    entryMaxStack := (fns.get d.exports idx).maxStack }
+
+public structure CompiledMod (sig : List FnTy) : Type where
   private mk ::
-  private impl : CompiledModImpl
+  private impl : CompiledModData sig
 
-public def CompiledMod.memFits (cm : CompiledMod) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
-  let sp := cm.impl.layout.spInit3 bs₁ bs₂ bs₃
-  decide (sp + 8 < USize.size ∧ sp < 2 ^ cm.impl.w.bits)
-
-public def compile {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) :
-    Except String CompiledMod :=
-  match compileMod mod with
+public def compile {w : AddrWidth} {sig : List FnTy} (mod : PModule w sig) :
+    Except String (CompiledMod sig) :=
+  match compileModule (fun var => (mod var).impl) with
   | .error e => .error e
   | .ok cp =>
     match cp.prog.encodeChecked with
     | .error e => .error s!"encodeChecked failed: {reprStr e}"
-    | .ok pp => .ok ⟨{ w, prog := Prog.mk pp, entryFn := cp.entryFn, layout := cp.layout }⟩
+    | .ok pp =>
+      .ok ⟨{ w, prog := Prog.mk pp, exports := cp.exports,
+             roBytes := cp.roBytes, rwBytes := cp.rwBytes }⟩
+
+public def CompiledMod.memFits {sig : List FnTy} (cm : CompiledMod sig)
+    (idx : Fin sig.length) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
+  let sp := (cm.impl.layout idx).spInit3 bs₁ bs₂ bs₃
+  decide (sp + 8 < USize.size ∧ sp < 2 ^ cm.impl.w.bits)
 
 private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
     (out : ByteArray × List UInt64) : ByteArrayRetTy :=
@@ -52,12 +68,13 @@ private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : 
     mem.extract off (off + n) = bs := by
   have hlen : bs.size = n := by
     have := Mem.loadBytes_length hld
-    simpa [ByteArray.toList_eq_data_toList] using this
+    simpa only [ByteArray.toList_eq_data_toList, Array.length_toList, ByteArray.size_data]
+      using this
   apply ByteArray.ext
   apply Array.ext
-  · simp; omega
+  · simp only [ByteArray.size_data, ByteArray.size_extract]; omega
   · intro i hi1 hi2
-    have hi : i < n := by simp at hi1; omega
+    have hi : i < n := by simp only [ByteArray.size_data, ByteArray.size_extract] at hi1; omega
     have hg := Mem.loadBytes_getElem hld i hi
     have haddr : (BitVec.ofNat 64 off + BitVec.ofNat 64 i).toNat = off + i := by
       rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
@@ -65,61 +82,84 @@ private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : 
     obtain ⟨hlt, heq⟩ := href _ _ hg
     change (mem.extract off (off + n))[i]'hi1 = bs.data[i]'hi2
     rw [ByteArray.getElem_extract]
-    simpa [haddr, ByteArray.toList_eq_data_toList] using heq
+    simpa only [haddr, ByteArray.toList_eq_data_toList, Array.getElem_toList] using heq
 
-private theorem callWp_progWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
-    (hwf : Module.Wf mod)
-    {cm : CompiledMod} (hcomp : compile mod = .ok cm)
-    {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
-    {Q : ByteArrayRetTy → Prop} (hwp : CallWp mod bs₁ bs₂ bs₃ Q) :
-    cm.impl.prog.Wp cm.impl.entryFn
-      (cm.impl.layout.args3 bs₁ bs₂ bs₃)
-      (cm.impl.layout.initMem3 bs₁ bs₂ bs₃)
-      (UInt64.ofNat (cm.impl.layout.spInit3 bs₁ bs₂ bs₃))
-      (fun out => Q (extractRet cm.impl.layout bs₁ bs₂ bs₃ out)) := by
-  cases hc : compileMod mod with
-  | error _ => simp [compile, hc] at hcomp
+private theorem boxedToPackedWp {P : Boxed.Prog} {pp : Packed.Prog} {fnIdx : Nat}
+    {args : List UInt64} {mem : ByteArray} {spInit : Nat} {spLo : UInt64}
+    {romem m₀ : Mem 64} {Q_b : Mem 64 → List UInt64 → Prop} {Q : ByteArray × List UInt64 → Prop}
+    (hfn : fnIdx < P.fns.size) (hpwf : P.Wf) (he : P.encodeChecked = .ok pp)
+    (hlen : args.length = (P.fns[fnIdx]'hfn).arity.toNat)
+    (hsz : mem.size = spInit) (hf : spInit + 8 < USize.size)
+    (href : MemRefines mem (romem.union m₀)) (hdisj : romem.inter m₀ = ∅)
+    (hbwp : Boxed.Wp P (Boxed.State.init (P.fns[fnIdx]'hfn) args romem m₀
+      (UInt64.ofNat spInit) spLo) Q_b)
+    (hpost : ∀ mem' rets m', mem'.size = spInit → MemRefines mem' (romem.union m') →
+      romem.inter m' = ∅ → Q_b m' rets → Q (mem', rets)) :
+    (Prog.mk pp).Wp fnIdx args mem (UInt64.ofNat spInit) Q := by
+  have h2p64 : spInit < 2 ^ 64 := Nat.lt_of_lt_of_le (by omega) USize.size_le
+  have hspFit : (UInt64.ofNat spInit).toNat ≤ mem.size := by
+    rw [hsz, UInt64.toNat_ofNat', Nat.mod_eq_of_lt h2p64]; exact Nat.le_refl _
+  obtain ⟨c0, hinit, hpwp⟩ := BoxedToPacked.fn_wp hfn hpwf (checkEncoded_of_encodeChecked he)
+    hlen (by rw [BufFit, hsz]; exact hf) href hdisj hspFit hbwp
+  exact ⟨c0, hinit, hpwp.mono fun mem' rets ⟨m', hsz', href', hdisj', hq⟩ =>
+    hpost mem' rets m' (hsz'.trans hsz) href' hdisj' hq⟩
+
+private theorem compile_eq_ok {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+    {cm : CompiledMod sig} (hcomp : compile mod = .ok cm) :
+    ∃ cp pp, compileModule (fun var => (mod var).impl) = .ok cp ∧
+      cp.prog.encodeChecked = .ok pp ∧
+      cm = ⟨{ w, prog := Prog.mk pp, exports := cp.exports,
+              roBytes := cp.roBytes, rwBytes := cp.rwBytes }⟩ := by
+  cases hc : compileModule (fun var => (mod var).impl) with
+  | error _ => simp only [compile, hc] at hcomp; cases hcomp
   | ok cp =>
     cases he : cp.prog.encodeChecked with
-    | error _ => simp [compile, hc, he] at hcomp
+    | error _ => simp only [compile, hc, he] at hcomp; cases hcomp
     | ok pp =>
       simp only [compile, hc, he, Except.ok.injEq] at hcomp
-      subst hcomp
-      have ⟨hf, hfw⟩ : cp.layout.spInit3 bs₁ bs₂ bs₃ + 8 < USize.size ∧
-          cp.layout.spInit3 bs₁ bs₂ bs₃ < 2 ^ w.bits := of_decide_eq_true hfits
-      have hsz := initMem3_size cp.layout bs₁ bs₂ bs₃
-      have h2p64 : cp.layout.spInit3 bs₁ bs₂ bs₃ < 2 ^ 64 :=
-        Nat.lt_of_lt_of_le (by omega) USize.size_le
-      obtain ⟨hfn, romem, m₀, hpwf, hlen, href, hdisj, hbwp⟩ :=
-        callWp_boxedWp hwf hc hf hfw hwp
-      have hspFit : (UInt64.ofNat (cp.layout.spInit3 bs₁ bs₂ bs₃)).toNat ≤
-          (cp.layout.initMem3 bs₁ bs₂ bs₃).size := by
-        rw [hsz, UInt64.toNat_ofNat', Nat.mod_eq_of_lt h2p64]
-        exact Nat.le_refl _
-      obtain ⟨c0, hinit, hpwp⟩ := BoxedToPacked.fn_wp hfn hpwf (checkEncoded_of_encodeChecked he)
-        hlen (by rw [BufFit, hsz]; exact hf) href hdisj hspFit hbwp
-      refine ⟨c0, hinit, hpwp.mono (fun mem' rets ⟨m', hsz', href', _, bs₁', bs₂', bs₃',
-        hl1, hl2, hl3, hq⟩ => ?_)⟩
-      have hszM : mem'.size = cp.layout.spInit3 bs₁ bs₂ bs₃ := hsz'.trans hsz
-      have hrefM := memRefines_union_right href'
-      have ⟨hb1, hb2, hb3⟩ := layout_bounds cp.layout bs₁ bs₂ bs₃
-      simp only [extractRet,
-        extract_eq_of_loadBytes (by omega) hrefM (by omega) hl1,
-        extract_eq_of_loadBytes (by omega) hrefM (by omega) hl2,
-        extract_eq_of_loadBytes (by omega) hrefM (by omega) hl3]
-      exact hq
+      exact ⟨cp, pp, rfl, he, hcomp.symm⟩
 
-public def CompiledMod.callInterpOfWp (cm : CompiledMod)
-    {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
-    (hwf : Module.Wf mod) (hcomp : compile mod = .ok cm)
-    (bs₁ bs₂ bs₃ : ByteArray) (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
-    (h : ∃ Q, CallWp mod bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
-  let l := cm.impl.layout
-  let out := cm.impl.prog.interpOfWp cm.impl.entryFn
+private theorem topCallWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+    (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits idx bs₁ bs₂ bs₃ = true)
+    {Q : ByteArrayRetTy → Prop} (hwp : TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) :
+    let l := cm.impl.layout idx
+    cm.impl.prog.Wp (cm.impl.exportFn idx).idx
+      (l.args3 bs₁ bs₂ bs₃)
+      (l.initMem3 bs₁ bs₂ bs₃)
+      (UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃))
+      (fun out => Q (extractRet l bs₁ bs₂ bs₃ out)) := by
+  obtain ⟨cp, pp, hc, he, rfl⟩ := compile_eq_ok hcomp
+  have ⟨hf, hfw⟩ : (cp.layout idx).spInit3 bs₁ bs₂ bs₃ + 8 < USize.size ∧
+      (cp.layout idx).spInit3 bs₁ bs₂ bs₃ < 2 ^ w.bits := of_decide_eq_true hfits
+  have h2p64 : (cp.layout idx).spInit3 bs₁ bs₂ bs₃ < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (by omega) USize.size_le
+  obtain ⟨hfn, romem, m₀, hpwf, hlen, href, hdisj, hbwp⟩ :=
+    topCallWp_boxedWp LAsm.Fn.runRaw hwf hc idx hi hf hfw hwp
+  refine boxedToPackedWp (spInit := (cp.layout idx).spInit3 bs₁ bs₂ bs₃)
+    hfn hpwf he hlen (initMem3_size (cp.layout idx) bs₁ bs₂ bs₃) hf href hdisj hbwp
+    fun mem' rets m' hszM href' _ ⟨bs₁', bs₂', bs₃', hl1, hl2, hl3, hq⟩ => ?_
+  have hrefM := memRefines_union_right href'
+  have ⟨hb1, hb2, hb3⟩ := layout_bounds (cp.layout idx) bs₁ bs₂ bs₃
+  change Q (extractRet (cp.layout idx) bs₁ bs₂ bs₃ (mem', rets))
+  simp only [extractRet,
+    extract_eq_of_loadBytes (by omega) hrefM (by omega) hl1,
+    extract_eq_of_loadBytes (by omega) hrefM (by omega) hl2,
+    extract_eq_of_loadBytes (by omega) hrefM (by omega) hl3]
+  exact hq
+
+public def CompiledMod.topCallInterpOfWp {w : AddrWidth} {sig : List FnTy} (cm : CompiledMod sig)
+    {mod : PModule w sig} (hwf : mod.Wf) (hcomp : compile mod = .ok cm)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    (bs₁ bs₂ bs₃ : ByteArray) (hfits : cm.memFits idx bs₁ bs₂ bs₃ = true)
+    (h : ∃ Q, TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
+  let l := cm.impl.layout idx
+  let out := cm.impl.prog.interpOfWp (cm.impl.exportFn idx).idx
     (l.args3 bs₁ bs₂ bs₃)
     (l.initMem3 bs₁ bs₂ bs₃)
     (UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃))
-    (Exists.elim h fun _ hQ => ⟨_, callWp_progWp hwf hcomp hfits hQ⟩)
+    (Exists.elim h fun _ hQ => ⟨_, topCallWp_progWp hwf hcomp idx hi hfits hQ⟩)
   extractRet l bs₁ bs₂ bs₃ out
 
 end LAsm.ByteInterp

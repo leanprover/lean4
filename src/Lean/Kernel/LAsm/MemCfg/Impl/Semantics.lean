@@ -117,46 +117,6 @@ def Module.Wp {w : AddrWidth} {Fn : List Ty → List Ty → Type}
       Wp runFn state (k F) Q
   | ret funcs => Q state funcs
 
-def AllocInit {w : AddrWidth} (state : Module.State w) (b : ByteArray)
-    (Q : BitVec w.bits → Module.State w → Prop) : Prop :=
-  ∀ a,
-    a ≠ 0 →
-    a.toNat + b.size < 2 ^ w.bits →
-    let mb := b.toList.At a
-    state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
-    Q a ⟨state.mem.union mb, state.romem⟩
-
-end
-
-@[expose] public section
-
-abbrev byteArrayFnSig (w : AddrWidth) : FnTy := ⟨[w, w, w, w, w, w], [AluWidth.W64]⟩
-abbrev byteArraySig (w : AddrWidth) : List FnTy := [byteArrayFnSig w]
-abbrev ByteArrayRetTy : Type := ByteArray × ByteArray × ByteArray × BitVec 64
-
-abbrev FnVal (w : AddrWidth) (argts : List Ty) (t_r : List Ty) : Type :=
-  Mem w.bits → vars Ty.Interp argts → Mem w.bits × vars Ty.Interp t_r
-
-end
-
-public section
-
-def CallWp {w : AddrWidth} (mod : PModuleTy w (byteArraySig w))
-    (bs₁ bs₂ bs₃ : ByteArray) (Q : ByteArrayRetTy → Prop) : Prop :=
-  Module.Wp (fun f => f) Module.State.empty (mod (WpVar w)) (fun state f =>
-    AllocInit state bs₁ (fun addr₁ state => AllocInit state bs₂ (fun addr₂ state =>
-      AllocInit state bs₃ (fun addr₃ state =>
-        (f.1) ⟨state.romem⟩ ⟨state.mem⟩
-          (addr₁, BitVec.ofNat w.bits bs₁.size,
-           addr₂, BitVec.ofNat w.bits bs₂.size,
-           addr₃, BitVec.ofNat w.bits bs₃.size, ())
-          (fun state' (val, ()) =>
-            ∃ (bs₁' bs₂' bs₃' : ByteArray),
-              bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
-              (∃ R, state'.mem =⋆ (Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆
-                Eq (bs₃'.toList.At addr₃) ⋆ R))
-              ∧ Q (bs₁', bs₂', bs₃', val))))))
-
 end
 
 end LAsm.MemCfg.Impl

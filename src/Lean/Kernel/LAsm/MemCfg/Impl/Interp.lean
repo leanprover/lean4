@@ -1,9 +1,9 @@
 module
 
 public import LAsm.MemCfg.Impl.Semantics
-import all LAsm.State
 import all LAsm.Impl.Ops
 import all LAsm.Ops
+import all LAsm.State
 
 namespace LAsm.MemCfg.Impl.Interp
 
@@ -320,8 +320,7 @@ def allocDataStep {var : Var} (w : AddrWidth) (alignment : Align) (init : ByteAr
     .ok (BitVec.ofNat w.bits aligned, bs, aligned + bs.length)
   else .oom
 
-@[no_expose]
-def Module.interp {w : AddrWidth} {sig} (state : Module.State w) (addr : Nat) :
+@[no_expose] def Module.interp {w : AddrWidth} {sig} (state : Module.State w) (addr : Nat) :
     Module w (InterpVar w) sig → Res (Module.State w × Nat × fns (FnValRes w) sig)
   | .letro alignment init k =>
     (allocDataStep w alignment init addr).bind
@@ -362,20 +361,25 @@ def Module.staticBounds {w : AddrWidth} (addr : Nat) {sig} :
   | .letfn _ f k => Module.staticBounds addr (k (FuncDef.maxStack f))
   | .ret fs => (addr, fs)
 
-def Module.allocFits {w : AddrWidth} (mod : PModuleTy w (byteArraySig w))
-    (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
-  let (endAddr, (maxStk, ())) := Module.staticBounds dataStart (mod FitVar)
+def Module.allocFits {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
+  let (endAddr, stacks) := Module.staticBounds dataStart (mod FitVar)
   decide (endAddr + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w ∧
-    dataLimit w + maxStk ≤ (stackTop w).toNat)
+    dataLimit w + fns.get stacks idx ≤ (stackTop w).toNat)
 
-@[no_expose]
-def callInterpFuel {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig w))
+abbrev byteArrayFnSig (w : AddrWidth) : FnTy :=
+  ([w, w, w, w, w, w], [AluWidth.W64])
+
+abbrev ByteArrayRetTy : Type := ByteArray × ByteArray × ByteArray × BitVec 64
+
+def callInterpFuel {w : AddrWidth} (fuel : Nat) {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
     (bs₁ bs₂ bs₃ : ByteArray) : Res ByteArrayRetTy :=
   (Module.interp Module.State.empty dataStart (mod (InterpVar w))).bind
     fun (state₀, addr₀, funcs) =>
   if addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w then
     let addr₁ := BitVec.ofNat w.bits addr₀
-    let mem₁ := state₀.mem.storeBytes addr₁ bs₁.toList
+    let mem₁ := state₀.initState.mem.storeBytes addr₁ bs₁.toList
     let addr₂ := BitVec.ofNat w.bits (addr₀ + bs₁.size)
     let mem₂ := mem₁.storeBytes addr₂ bs₂.toList
     let addr₃ := BitVec.ofNat w.bits (addr₀ + bs₁.size + bs₂.size)
@@ -383,11 +387,13 @@ def callInterpFuel {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig
     let args := (addr₁, BitVec.ofNat w.bits bs₁.size,
                  addr₂, BitVec.ofNat w.bits bs₂.size,
                  addr₃, BitVec.ofNat w.bits bs₃.size, ())
-    (funcs.1 fuel ⟨state₀.romem⟩ (stackTop w) ⟨mem₃⟩ args).bind (fun (state', val, ()) =>
-      match state'.mem.loadBytes addr₁ bs₁.size, state'.mem.loadBytes addr₂ bs₂.size,
-        state'.mem.loadBytes addr₃ bs₃.size with
-      | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)
-      | _, _, _ => .stuck)
+    let f : FnValRes w (byteArrayFnSig w).1 (byteArrayFnSig w).2 := hi ▸ fns.get funcs idx
+    (f fuel state₀.initEnv (stackTop w) (state₀.initState.withMem mem₃) args).bind
+      (fun (state', val, ()) =>
+        match state'.mem.loadBytes addr₁ bs₁.size, state'.mem.loadBytes addr₂ bs₂.size,
+          state'.mem.loadBytes addr₃ bs₃.size with
+        | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)
+        | _, _, _ => .stuck)
   else .oom
 
 def findFuelRel (P : Nat → Bool) (a b : Nat) : Prop :=

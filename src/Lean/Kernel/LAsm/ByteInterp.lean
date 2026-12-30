@@ -1,31 +1,29 @@
 module
 
-public import LAsm.ByteInterp.Prog
-public import LAsm.ByteInterp.ProgLemmas
 public import LAsm.ByteInterp.MemCfg
-public import LAsm.MemCfg.Impl.InterpLemmas
-import all LAsm.ByteInterp.MemCfgLemmas
+import LAsm.ByteInterp.ProgLemmas
+import all LAsm.ByteInterp.MemCfg
 
 namespace LAsm.ByteInterp.CompiledMod
 
-open LAsm.MemCfg.Impl
+open LAsm (PModule TopCallWp byteArrayFnSig ByteArrayRetTy)
 
-public theorem callInterpOfWp_sound {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
-    (hwf : Module.Wf mod)
-    {cm : CompiledMod} (hcomp : compile mod = .ok cm)
-    {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
-    {Q : ByteArrayRetTy → Prop} (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
-    Q (cm.callInterpOfWp hwf hcomp bs₁ bs₂ bs₃ hfits ⟨Q, hQ⟩) :=
-  LAsm.ByteInterp.callInterpOfWp_sound hwf hcomp hfits hQ
+public theorem topCallInterpOfWp_sound {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+    (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits idx bs₁ bs₂ bs₃ = true)
+    {Q : ByteArrayRetTy → Prop} (hQ : TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) :
+    Q (cm.topCallInterpOfWp hwf hcomp idx hi bs₁ bs₂ bs₃ hfits ⟨Q, hQ⟩) := by
+  unfold CompiledMod.topCallInterpOfWp
+  exact Prog.interpOfWp_sound (topCallWp_progWp hwf hcomp idx hi hfits hQ)
 
-public theorem callInterpOfWp_eq_memCfg {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
-    (hwf : Module.Wf mod)
-    {cm : CompiledMod} (hcomp : compile mod = .ok cm) {bs₁ bs₂ bs₃ : ByteArray}
-    (h : ∃ y, CallWp mod bs₁ bs₂ bs₃ (Eq y)) (pf₁ pf₂ : ∃ Q, CallWp mod bs₁ bs₂ bs₃ Q)
-    (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
-    (halloc : Interp.Module.allocFits mod bs₁ bs₂ bs₃ = true) :
-    cm.callInterpOfWp hwf hcomp bs₁ bs₂ bs₃ hfits pf₁ =
-      Interp.callInterpOfWp mod hwf bs₁ bs₂ bs₃ halloc pf₂  :=
-  LAsm.ByteInterp.callInterpOfWp_eq_memCfg hwf hcomp hfits halloc h
+public theorem topCallInterpOfWp_eq_of_wp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+    (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
+    (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits idx bs₁ bs₂ bs₃ = true)
+    {y : ByteArrayRetTy} (hy : TopCallWp mod idx hi bs₁ bs₂ bs₃ (Eq y))
+    (pf : ∃ Q, TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) :
+    cm.topCallInterpOfWp hwf hcomp idx hi bs₁ bs₂ bs₃ hfits pf = y :=
+  (topCallInterpOfWp_sound hwf hcomp idx hi hfits hy).symm
 
 end LAsm.ByteInterp.CompiledMod

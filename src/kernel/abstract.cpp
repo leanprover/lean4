@@ -11,23 +11,27 @@ Author: Leonardo de Moura
 #include "kernel/replace_fn.h"
 
 namespace lean {
+struct skip_no_fvar {
+    b_obj_res operator()(b_obj_arg e, unsigned) const { return has_fvar(TO_REF(expr, e)) ? nullptr : e; }
+};
+
 expr abstract(expr const & e, size_t n, expr const * subst) {
     lean_assert(std::all_of(subst, subst+n, [](expr const & e) { return !has_loose_bvars(e) && is_fvar(e); }));
     if (n == 0 || !has_fvar(e))
         return e;
-    return replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
+    return replace_atoms(e, [=](b_obj_arg m_, unsigned offset) -> obj_res {
+            expr const & m = TO_REF(expr, m_);
             if (is_fvar(m)) {
                 unsigned h = hash(m);
                 size_t i = n;
                 while (i > 0) {
                     --i;
                     if (hash(subst[i]) == h && (is_eqp(subst[i], m) || fvar_name(subst[i]) == fvar_name(m)))
-                        return some_expr(mk_bvar(offset + n - i - 1));
+                        return mk_bvar(offset + n - i - 1).steal();
                 }
-                return none_expr();
             }
-            return none_expr();
-        }, true, [](expr const & m, unsigned) { return !has_fvar(m); });
+            return nullptr;
+        }, skip_no_fvar());
 }
 
 static object * lean_expr_abstract_core(object * e0, size_t n, object * subst) {
@@ -41,15 +45,16 @@ static object * lean_expr_abstract_core(object * e0, size_t n, object * subst) {
         object * first = lean_array_get_core(subst, 0);
         if (is_fvar_core(first)) {
             unsigned h = hash(TO_REF(expr, first));
-            expr r = replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
-                    if (is_fvar(m) && hash(m) == h && fvar_name(m) == fvar_name_core(first))
-                        return some_expr(mk_bvar(offset));
-                    return none_expr();
-                }, true, [](expr const & m, unsigned) { return !has_fvar(m); });
+            expr r = replace_atoms(e, [=](b_obj_arg m, unsigned offset) -> obj_res {
+                    if (is_fvar_core(m) && hash(TO_REF(expr, m)) == h && fvar_name_core(m) == fvar_name_core(first))
+                        return mk_bvar(offset).steal();
+                    return nullptr;
+                }, skip_no_fvar());
             return r.steal();
         }
     }
-    expr r = replace_tpl(e, [=](expr const & m, unsigned offset) -> optional<expr> {
+    expr r = replace_atoms(e, [=](b_obj_arg m_, unsigned offset) -> obj_res {
+            expr const & m = TO_REF(expr, m_);
             if (is_fvar(m) || is_mvar(m)) {
                 unsigned h = hash(m);
                 size_t i = n;
@@ -60,11 +65,14 @@ static object * lean_expr_abstract_core(object * e0, size_t n, object * subst) {
                         continue;
                     if (v == m.raw() ||
                         (is_fvar(m) ? fvar_name_core(v) == fvar_name(m) : mvar_name_core(v) == mvar_name(m)))
-                        return some_expr(mk_bvar(offset + n - i - 1));
+                        return mk_bvar(offset + n - i - 1).steal();
                 }
             }
-            return none_expr();
-        }, true, [](expr const & m, unsigned) { return !has_fvar(m) && !has_expr_mvar(m); });
+            return nullptr;
+        }, [](b_obj_arg e, unsigned) -> b_obj_res {
+            expr const & m = TO_REF(expr, e);
+            return has_fvar(m) || has_expr_mvar(m) ? nullptr : e;
+        });
     return r.steal();
 }
 

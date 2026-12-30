@@ -927,7 +927,7 @@ struct elim_nested_inductive_result {
             As.push_back(lctx.mk_local_decl(m_ngen, binding_name(e), binding_domain(e), binding_info(e)));
             e = instantiate(binding_body(e), As.back());
         }
-        e = replace(e, [&](expr const & t, unsigned) {
+        e = replace(e, [&](expr const & t) {
                 if (is_constant(t)) {
                     if (name const * rec_name = aux_rec_name_map.find(const_name(t))) {
                         return some_expr(mk_constant(*rec_name, const_levels(t)));
@@ -969,7 +969,7 @@ struct elim_nested_inductive_result {
 };
 
 static expr strip_mdata(expr const & e) {
-    return replace(e, [](expr const & e, unsigned) {
+    return replace(e, [](expr const & e) {
             if (is_mdata(e)) return some_expr(strip_mdata(mdata_expr(e)));
             return none_expr();
         });
@@ -1144,7 +1144,7 @@ struct elim_nested_inductive_fn {
 
     /* Replace all nested inductive datatype occurrences in `e`. */
     expr replace_all_nested(local_ctx const & lctx, buffer<expr> const & As, expr const & e) {
-        return replace(e, [&](expr const & e, unsigned) { return replace_if_nested(lctx, As, e); });
+        return replace(e, [&](expr const & e) { return replace_if_nested(lctx, As, e); });
     }
 
     expr get_params(expr type, size_t nparams, local_ctx & lctx, buffer<expr> & params) {

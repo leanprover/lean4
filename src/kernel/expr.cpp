@@ -113,14 +113,7 @@ extern "C" LEAN_EXPORT uint64_t lean_expr_mk_data(uint32_t hash, object * bvarRa
 }
 
 extern "C" LEAN_EXPORT uint64_t lean_expr_mk_app_data(uint64_t fData, uint64_t aData) {
-    uint32_t f = fData >> 32;
-    uint32_t a = aData >> 32;
-    uint32_t depth = std::min(std::max(f & 255, a & 255) + 1, 255u);
-    uint32_t flags = (f | a) & 0xf00;
-    // The range occupies the most significant bits, so we can take the maximum before masking.
-    uint32_t range = std::max(f, a) & 0xfffff000;
-    uint32_t h = lean_uint32_mix_hash(static_cast<uint32_t>(fData), static_cast<uint32_t>(aData));
-    return (static_cast<uint64_t>(range | flags | depth) << 32) | h;
+    return mk_app_data(fData, aData);
 }
 
 // =======================================
@@ -153,7 +146,7 @@ expr mk_fvar(name const & n) { return expr(lean_expr_mk_fvar(n.to_obj_arg())); }
 
 expr mk_const(name const & n, levels const & ls) { return expr(lean_expr_mk_const(n.to_obj_arg(), ls.to_obj_arg())); }
 
-expr mk_app(expr const & f, expr const & a) { return expr(lean_expr_mk_app(f.to_obj_arg(), a.to_obj_arg())); }
+expr mk_app(expr const & f, expr const & a) { return expr(mk_app_core(f.to_obj_arg(), a.to_obj_arg())); }
 
 expr mk_sort(level const & l) { return expr(lean_expr_mk_sort(l.to_obj_arg())); }
 
@@ -183,7 +176,7 @@ expr mk_Prop() { return *g_Prop; }
 expr mk_app(expr const & f, size_t num_args, expr const * args) {
     obj_arg r = f.to_obj_arg();
     for (size_t i = 0; i < num_args; i++)
-        r = lean_expr_mk_app(r, args[i].to_obj_arg());
+        r = mk_app_core(r, args[i].to_obj_arg());
     return expr(r);
 }
 
@@ -195,7 +188,7 @@ expr mk_app(size_t num_args, expr const * args) {
 expr mk_rev_app(expr const & f, size_t num_args, expr const * args) {
     obj_arg r = f.to_obj_arg();
     while (num_args > 0)
-        r = lean_expr_mk_app(r, args[--num_args].to_obj_arg());
+        r = mk_app_core(r, args[--num_args].to_obj_arg());
     return expr(r);
 }
 
@@ -323,18 +316,13 @@ static expr lower_loose_bvars_core(expr const & e, size_t start, size_t d) {
     lean_assert(start >= d);
     unsigned s = static_cast<unsigned>(start);
     unsigned delta = static_cast<unsigned>(d);
-    auto lower = [=](expr const & m) {
-        unsigned idx = get_loose_bvar_range(m) - 1;
-        lean_assert(bvar_idx(m) == idx);
-        return mk_bvar(idx - delta);
+    auto lower = [=](b_obj_arg m, unsigned) -> obj_res {
+        if (!is_bvar_core(m)) return nullptr;
+        unsigned idx = get_loose_bvar_range(TO_REF(expr, m)) - 1;
+        return mk_bvar(idx - delta).steal();
     };
-    if (is_bvar(e)) return lower(e);
-    return replace_tpl(e, [=](expr const & e, unsigned offset) -> optional<expr> {
-            if (!is_bvar(e)) return none_expr();
-            lean_assert(bvar_idx(e) >= s + offset);
-            return some_expr(lower(e));
-        }, true, [=](expr const & e, unsigned offset) {
-            return s + offset >= get_loose_bvar_range(e);
+    return replace_atoms(e, lower, [=](b_obj_arg e, unsigned offset) -> b_obj_res {
+            return s + offset >= get_loose_bvar_range(TO_REF(expr, e)) ? e : nullptr;
         });
 }
 
@@ -363,19 +351,14 @@ static expr lift_loose_bvars_core(expr const & e, size_t start, size_t d) {
     if (d > max_loose_bvar_range) lean_internal_panic("too many bound variables");
     unsigned s = static_cast<unsigned>(start);
     unsigned delta = static_cast<unsigned>(d);
-    auto lift = [=](expr const & m) {
-        unsigned idx = get_loose_bvar_range(m) - 1;
-        lean_assert(bvar_idx(m) == idx);
-        return mk_bvar(idx + delta);
+    auto lift = [=](b_obj_arg m, unsigned) -> obj_res {
+        if (!is_bvar_core(m)) return nullptr;
+        unsigned idx = get_loose_bvar_range(TO_REF(expr, m)) - 1;
+        return mk_bvar(idx + delta).steal();
     };
-    if (is_bvar(e)) return lift(e);
-    return replace_tpl(e, [=](expr const & e, unsigned offset) -> optional<expr> {
-            if (!is_bvar(e)) return none_expr();
-            lean_assert(bvar_idx(e) >= s + offset);
-            return some_expr(lift(e));
-        }, true, [=](expr const & e, unsigned offset) {
+    return replace_atoms(e, lift, [=](b_obj_arg e, unsigned offset) -> b_obj_res {
             // See the cutoff bound above lower_loose_bvars_core.
-            return s + offset >= get_loose_bvar_range(e);
+            return s + offset >= get_loose_bvar_range(TO_REF(expr, e)) ? e : nullptr;
         });
 }
 

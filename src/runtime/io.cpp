@@ -1549,13 +1549,20 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
 // ST ref primitives
 
 static std::vector<lean_object *> * g_init_refs = new std::vector<lean_object *>();
+static bool g_record_init_refs = false;
+
+/* Makes this process record the reference cells that its initialization creates, for
+   `lean_request_snapshot_globals`. Must be called before the initialization. */
+extern "C" LEAN_EXPORT void lean_request_record_init_refs() {
+    g_record_init_refs = true;
+}
 static inline atomic<object*> * mt_ref_val_addr(object * o);
 
 extern "C" LEAN_EXPORT obj_res lean_st_mk_ref(obj_arg a) {
     lean_ref_object * o = (lean_ref_object*)lean_alloc_small_object(sizeof(lean_ref_object));
     lean_set_st_header((lean_object*)o, LeanRef, 0);
     o->m_value = a;
-    if (LEAN_UNLIKELY(g_initializing)) {
+    if (LEAN_UNLIKELY(g_record_init_refs) && g_initializing) {
         // a candidate for a global cell, see `lean_request_snapshot_globals`
         lean_inc((lean_object*)o);
         g_init_refs->push_back((lean_object*)o);
@@ -1578,6 +1585,8 @@ static std::vector<global_ref_snapshot> * g_global_refs = nullptr;
 /* requestSnapshotGlobals : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_request_snapshot_globals() {
     if (g_global_refs) return box(0);
+    if (!g_record_init_refs)
+        lean_internal_panic("the reference cells of the initialization were not recorded");
     g_global_refs = new std::vector<global_ref_snapshot>();
     for (object * ref : *g_init_refs) {
         // a cell that is not reachable from a global constant was a temporary of some initializer

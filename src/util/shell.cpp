@@ -595,6 +595,8 @@ static bool run_in_build_session(int, char **, int &) { return false; }
 #endif
 }
 
+extern "C" void lean_request_record_init_refs();
+
 extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
 #ifdef LEAN_EMSCRIPTEN
     // When running in command-line mode under Node.js, we make system directories available in the virtual filesystem.
@@ -626,6 +628,11 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
         int session_rc;
         if (lean::run_in_build_session(argc, argv, session_rc))
             return session_rc;
+    }
+    for (int i = 1; i < argc; i++) {
+        // a build worker needs the reference cells of the initialization, see `buildWorkerMain`
+        if (strncmp(argv[i], "--build-worker", strlen("--build-worker")) == 0)
+            lean_request_record_init_refs();
     }
     auto init_start = std::chrono::steady_clock::now();
     lean::initializer init;

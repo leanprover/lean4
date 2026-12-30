@@ -717,6 +717,9 @@ opaque buildWorkerRecv (fd : UInt32) : IO (Array String)
 @[extern "lean_build_worker_send"]
 opaque buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : IO Unit
 
+@[extern "lean_build_worker_context"]
+opaque buildWorkerContext : BaseIO String
+
 @[extern "lean_build_worker_retire"]
 opaque buildWorkerRetire : BaseIO Bool
 
@@ -727,7 +730,7 @@ opaque buildWorkerFinish : BaseIO Unit
 Serves the `lean` processes of a build session on the socket `sock`; see `run_in_build_session`
 in `shell.cpp`. Each connection carries one command line. The process exits when the session ends.
 -/
-def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
+def serveBuildWorkerRequest (fd : UInt32) (context : String) : IO Unit := do
   let bOut ← IO.mkRef {}
   let bErr ← IO.mkRef {}
   try
@@ -736,7 +739,8 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
     if (← IO.getEnv "LEAN_BUILD_WORKER_TRACE").isSome then
       IO.eprintln s!"build worker: request {req[1]?.getD ""}"
     -- Paths in the request are relative to the working directory of the client.
-    if req[0]? != some cwd then
+    if req[0]? != some context then
+      IO.eprintln "build worker: declined a request from another working directory or environment"
       buildWorkerSend fd 1 0 .empty .empty
     else
     let args := req.extract 1 req.size
@@ -775,7 +779,7 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
   let sock ← if sock.startsWith "template:" then
       buildWorkerTemplate (sock.drop "template:".length).copy
     else pure sock
-  let cwd := (← IO.currentDir).toString
+  let context ← buildWorkerContext
   let listenFd ← buildWorkerListen sock
   -- every request starts from the global state the worker has now
   requestSnapshotGlobals
@@ -786,7 +790,7 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
     unsafe enableInitializersExecution
     requestBegin
     -- no object of the request may be in use after `requestEnd`
-    match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with
+    match (← (serveBuildWorkerRequest fd context).toBaseIO) with
     | .ok _ => pure ()
     | .error _ => pure ()
     requestEnd

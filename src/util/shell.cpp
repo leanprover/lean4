@@ -296,7 +296,8 @@ namespace lean {
    `LEAN_BUILD_WORKERS` workers, by default one per CPU; each starts when a process first needs
    it. A worker exits when the lock is released. Linux only.
 
-   Request: cwd and arguments as length-prefixed strings after a count.
+   Request: the context of the process (see `lean_build_session_context`) and its arguments as
+   length-prefixed strings after a count.
    Response: status (0 done, 1 declined), exit code, stdout, stderr. */
 #if defined(__linux__)
 }
@@ -306,6 +307,7 @@ namespace lean {
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <thread>
+extern "C" void lean_build_session_context(std::string & out);
 namespace lean {
 static bool write_all(int fd, void const * buf, size_t n) {
     char const * p = static_cast<char const *>(buf);
@@ -536,15 +538,16 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
     int resp_fd = -1;
     if (mkfifo(resp.c_str(), 0600) == 0)
         resp_fd = open(resp.c_str(), O_RDWR | O_CLOEXEC);
-    char cwd[4096];
-    bool ok = resp_fd >= 0 && getcwd(cwd, sizeof(cwd)) != nullptr;
+    bool ok = resp_fd >= 0;
     if (ok) {
+        std::string context;
+        lean_build_session_context(context);
         std::string body;
         auto put_u32 = [&](uint32_t v) { body.append(reinterpret_cast<char const *>(&v), sizeof(v)); };
         auto put_str = [&](char const * str, size_t n) { put_u32(static_cast<uint32_t>(n)); body.append(str, n); };
         put_u32(static_cast<uint32_t>(argc + 1));
         put_str(resp.data(), resp.size());
-        put_str(cwd, strlen(cwd));
+        put_str(context.data(), context.size());
         for (int i = 1; i < argc; i++)
             put_str(argv[i], strlen(argv[i]));
         // this process holds the worker's `busy` lock, so no other request is in the pipe

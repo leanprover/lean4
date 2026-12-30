@@ -29,6 +29,7 @@ Author: Sebastian Ullrich
 #endif
 #include <dirent.h>
 #include <climits>
+#include <algorithm>
 #include <signal.h>
 #include <mutex>
 #include <atomic>
@@ -333,6 +334,30 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() {
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" uint8_t lean_uv_event_loop_alive();
 
+/* What a `lean` process takes from its surroundings besides its command line: the working
+   directory and the environment. A worker serves a request only if the client's context is its
+   own. The variables of the session mechanism itself are left out; they may differ by client. */
+extern "C" LEAN_EXPORT void lean_build_session_context(std::string & out) {
+    char cwd[PATH_MAX];
+    out = getcwd(cwd, sizeof(cwd)) ? cwd : "";
+    std::vector<std::string> vars;
+    for (char ** e = environ; e && *e; e++)
+        if (strncmp(*e, "LEAN_BUILD_", strlen("LEAN_BUILD_")) != 0)
+            vars.push_back(*e);
+    std::sort(vars.begin(), vars.end());
+    for (std::string const & v : vars) {
+        out.push_back('\0');
+        out += v;
+    }
+}
+
+/* buildWorkerContext : BaseIO String */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_context() {
+    std::string context;
+    lean_build_session_context(context);
+    return lean_mk_string_from_bytes(context.data(), context.size());
+}
+
 /* buildWorkerRetire : BaseIO Bool
    Called at the end of a request, before its response is sent. A request can leave state behind
    that the end of a process would discard and that a worker cannot take back: handles and
@@ -541,6 +566,7 @@ namespace lean {
 extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() { return 0; }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_context() { return lean_mk_string(""); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }

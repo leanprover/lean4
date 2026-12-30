@@ -729,6 +729,9 @@ opaque buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : 
 @[extern "lean_build_worker_context"]
 opaque buildWorkerContext : BaseIO String
 
+@[extern "lean_build_worker_context_diff"]
+opaque buildWorkerContextDiff (client : @& String) : BaseIO String
+
 @[extern "lean_build_worker_retire"]
 opaque buildWorkerRetire : BaseIO Bool
 
@@ -749,7 +752,8 @@ def serveBuildWorkerRequest (fd : UInt32) (context : String) : IO Unit := do
     let req ← buildWorkerRecv fd
     -- Paths in the request are relative to the working directory of the client.
     if req[0]? != some context then
-      IO.eprintln "build worker: declined a request from another working directory or environment"
+      IO.eprintln s!"build worker: declined a request from another working directory or environment; \
+        it differs in: {← buildWorkerContextDiff (req[0]?.getD "")}"
       buildWorkerSend fd 1 0 .empty .empty
     else
     let args := req.extract 1 req.size

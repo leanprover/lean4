@@ -343,6 +343,40 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_context() {
     return lean_mk_string_from_bytes(context.data(), context.size());
 }
 
+/* buildWorkerContextDiff (client : @& String) : BaseIO String
+   Names what differs between the context of a client and that of this worker, for the log:
+   the working directory, and the names of the environment variables, without their values. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_context_diff(b_obj_arg client) {
+    auto split = [](std::string const & context) {
+        std::vector<std::string> parts;
+        size_t start = 0;
+        while (true) {
+            size_t end = context.find('\0', start);
+            parts.push_back(context.substr(start, end == std::string::npos ? end : end - start));
+            if (end == std::string::npos) break;
+            start = end + 1;
+        }
+        return parts;
+    };
+    std::vector<std::string> theirs = split(std::string(lean_string_cstr(client), lean_string_size(client) - 1));
+    std::vector<std::string> ours = split(g_worker_context);
+    std::string out;
+    auto add = [&](std::string const & name) {
+        if (out.find(name) != std::string::npos) return;
+        if (!out.empty()) out += ", ";
+        out += name;
+    };
+    if (theirs[0] != ours[0]) add("the working directory");
+    auto only_in = [&](std::vector<std::string> const & a, std::vector<std::string> const & b) {
+        for (size_t i = 1; i < a.size(); i++)
+            if (std::find(b.begin() + 1, b.end(), a[i]) == b.end())
+                add(a[i].substr(0, a[i].find('=')));
+    };
+    only_in(theirs, ours);
+    only_in(ours, theirs);
+    return lean_mk_string_from_bytes(out.data(), out.size());
+}
+
 /* buildWorkerRetire : BaseIO Bool
    Called at the end of a request, before its response is sent. A request can leave state behind
    that the end of a process would discard and that a worker cannot take back: tasks that still
@@ -574,6 +608,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_r
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() { return 0; }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_context() { return lean_mk_string(""); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() { return box(0); }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_context_diff(b_obj_arg) { return lean_mk_string(""); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_set_exit_handler(obj_arg) { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }

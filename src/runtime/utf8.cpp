@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include "runtime/optional.h"
 #include "runtime/utf8.h"
@@ -30,8 +31,14 @@ unsigned get_utf8_size(unsigned char c) {
 }
 
 extern "C" LEAN_EXPORT size_t lean_utf8_n_strlen(char const * str, size_t sz) {
-    size_t r = 0;
     size_t i = 0;
+    while (sz - i >= sizeof(uint64_t)) {
+        uint64_t word;
+        memcpy(&word, str + i, sizeof(word));
+        if (word & 0x8080808080808080ull) break;
+        i += sizeof(word);
+    }
+    size_t r = i;
     while (i < sz) {
         unsigned d = get_utf8_size(str[i]);
         r++;

@@ -147,6 +147,51 @@ instance [O α 0] : G α := ⟨O.path α⟩
 
 end Fallback
 
+/-! The instance of higher priority determines the result, also with fresh output arguments. -/
+namespace Priority
+
+class C (m : Type → Type) (P : outParam Type) [A P] : Prop
+instance : C Id Prop := ⟨⟩
+instance [A P] [C m P] : C (StateT Nat m) (Nat → P) := ⟨⟩
+class C' (m : Type → Type) (P : outParam Type) [A P] : Prop
+instance : C' Id Prop := ⟨⟩
+instance [A P] [C' m P] : C' (StateT Nat m) (Nat → P) := ⟨⟩
+
+-- The instances have different subgoals.
+class G (m : Type → Type) where s : String
+instance (priority := low) [B P] [C' m P] : G m := ⟨"low"⟩
+instance (priority := high) [B P] [C m P] : G m := ⟨"high"⟩
+/-- info: "high" -/
+#guard_msgs in
+#eval G.s (StateT Nat Id)
+
+-- The instances have the same subgoal.
+class G' (m : Type → Type) where s : String
+instance (priority := low) [B P] [C m P] : G' m := ⟨"low"⟩
+instance (priority := high) [B P] [C m P] : G' m := ⟨"high"⟩
+/-- info: "high" -/
+#guard_msgs in
+#eval G'.s (StateT Nat Id)
+
+end Priority
+
+/-! A subgoal with an answer can have more answers with fresh output arguments. -/
+namespace MoreAnswers
+
+class C (m : Type → Type) (P : outParam Type) [A P] : Prop
+instance : C Id Prop := ⟨⟩
+instance [A P] [C m P] : C (StateT Nat m) (Nat → P) := ⟨⟩
+class L (k : semiOutParam Type) (m : Type → Type) (P : outParam Type) [A P] : Prop
+class Good (k : Type) : Prop
+instance : Good Nat := ⟨⟩
+class H (m : Type → Type) : Prop
+instance [B P] [L k m P] [Good k] : H m := ⟨⟩
+instance [A P] [C m P] : L Nat (StateT Nat m) (Nat → P) := ⟨⟩
+instance [A P] [C m P] : L Bool m P := ⟨⟩
+example : H (StateT Nat Id) := inferInstance
+
+end MoreAnswers
+
 /-! The search uses each answer of a subgoal once, whatever the number of subgoals. -/
 namespace Once
 

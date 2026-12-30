@@ -202,7 +202,9 @@ structure State where
   result?        : Option AbstractMVarsResult    := none
   generatorStack : Array GeneratorNode           := #[]
   resumeStack    : Array (ConsumerNode × Answer) := #[]
-  /-- All goals, as nodes without subgoals. The search passes them to `retry` when `generatorStack` is empty. -/
+  /-- The goals created since the last `retry`, in order of creation, as nodes without subgoals. -/
+  newGoals       : Array ConsumerNode            := #[]
+  /-- The older goals that wait for `retry`. The last goal is the next one. -/
   retryStack     : Array ConsumerNode            := #[]
   tableEntries   : Std.HashMap Expr TableEntry   := {}
 
@@ -282,7 +284,7 @@ private def newSubgoalCore (key mvar : Expr) (waiter : Waiter) (mkNode : MetaM (
   withTraceNode' `Meta.synthInstance do
     let goal := { key, mvar, mctx := (← getMCtx), subgoals := [], size := 0 }
     modify fun s => { s with
-      retryStack   := s.retryStack.push goal
+      newGoals     := s.newGoals.push goal
       tableEntries := s.tableEntries.insert key { waiters := #[waiter] } }
     match (← mkNode) with
     | none      => pure ((), m!"no instances for {key}")
@@ -798,8 +800,9 @@ private def eraseOutParams? (type : Expr) : MetaM (Option (Expr × Expr)) := do
   return some (← instantiateMVars (← preprocessOutParam inputType), transformer)
 
 /--
-Solves `goal` with fresh output arguments, if it has no answer. The answers become
-answers of the goal, and each consumer unifies them with its own output arguments.
+Solves `goal` with fresh output arguments. The answers become answers of the goal, and each consumer
+unifies them with its own output arguments. The consumers resume in the order in which they started to
+wait, so that an instance of higher priority comes first.
 
 Example: consider an instance `[B P] [C m P] : C (T m) P` where `class C (m) (P : outParam Type) [A P]`
 and `B P` extends `A P`. For the subgoal `@C (StateT Nat Id) ?P (B.toA ?l)`, no instance matches as long
@@ -807,10 +810,12 @@ as `?P` is unknown. The answer to `@C (StateT Nat Id) ?P' ?o` determines `?P`, a
 unifies with the value of `?o`.
 -/
 private def retry (goal : ConsumerNode) : SynthM Unit := do
-  unless (← getEntry goal.key).answers.isEmpty do return
   withMCtx goal.mctx do
     let some (type, transformer) ← eraseOutParams? (← instantiateMVars (← inferType goal.mvar)) | return
     if (← mkTableKey type) == goal.key then return
+    -- `resumeStack` is last-in first-out.
+    modify fun s => { s with
+      tableEntries := s.tableEntries.modify goal.key fun e => { e with waiters := e.waiters.reverse } }
     let subgoal ← mkFreshExprMVar type
     consume { goal with mvar := transformer.beta #[subgoal], mctx := (← getMCtx), subgoals := [subgoal] }
 
@@ -823,12 +828,12 @@ def step : SynthM Bool := do
   else if !s.generatorStack.isEmpty then
     generate
     return true
-  else if let some goal := s.retryStack.back? then
-    modify fun s => { s with retryStack := s.retryStack.pop }
+  else
+    let retryStack := s.retryStack ++ s.newGoals.reverse
+    let some goal := retryStack.back? | return false
+    modify fun s => { s with retryStack := retryStack.pop, newGoals := #[] }
     retry goal
     return true
-  else
-    return false
 
 def getResult : SynthM (Option AbstractMVarsResult) :=
   return (← get).result?

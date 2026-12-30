@@ -1525,6 +1525,13 @@ static inline atomic<object*> * mt_ref_val_addr(object * o) {
     return reinterpret_cast<atomic<object*> *>(&(lean_to_ref(o)->m_value));
 }
 
+// Only the thread that took the value can replace nullptr. Publish the retained
+// or updated value to the next successful exchange or compare-exchange.
+static inline void mt_ref_put(atomic<object *> * addr, object * val) {
+    lean_assert(addr->load() == nullptr);
+    addr->store(val, memory_order_release);
+}
+
 /*
   Important: we have added support for initializing global constants
   at program startup. This feature is particularly useful for
@@ -1549,9 +1556,7 @@ static inline obj_res ref_get(b_obj_arg ref, Project project) {
             if (val != nullptr) {
                 object * result = project(val);
                 inc(result);
-                object * tmp = val_addr->exchange(val);
-                lean_assert(tmp == nullptr);
-                (void)tmp;
+                mt_ref_put(val_addr, val);
                 return result;
             }
         }
@@ -1598,10 +1603,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
            Reason: our runtime relies on the fact that a single-threaded object
            cannot be reached from a multi-thread object. */
         mark_mt(a);
-        atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        object * old_a = val_addr->exchange(a);
-        lean_assert(old_a == nullptr);
-        (void)old_a;
+        mt_ref_put(mt_ref_val_addr(ref), a);
         return box(0);
     } else {
         if (lean_to_ref(ref)->m_value != nullptr)

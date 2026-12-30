@@ -217,10 +217,10 @@ struct bc_site {
 
 /* Storage for one version of a function. Adding sites must preserve the addresses of earlier sites. */
 struct bc_fn {
-    std::vector<uint32_t> m_bc;
-    std::vector<u64> m_consts; // constant pool
-    std::forward_list<bc_site> m_sites; // the sites in `m_consts`
-    std::vector<uint32_t> m_callees; // the functions that `m_bc` calls or applies partially
+    object_ref m_code; // `Option Lean.Compiler.Bytecode.Lower.Bytecode`, whose byte arrays the loop reads
+    std::forward_list<bc_site> m_sites; // the sites in the constant pool
+    std::vector<uint32_t> m_callees; // the functions that the bytecode calls or applies partially
+    bc_fn(): m_code(box(0)) {}
 };
 
 /* A declaration and its two bytecode functions. It owns a reference to the declaration, so that the
@@ -323,12 +323,6 @@ struct bc_state {
         return e.m_rts + g_interpreter->m_prefer_native;
     }
 
-    /* The contents of a `ByteArray` */
-    template<typename T> static std::vector<T> words(b_obj_arg a) {
-        T const * p = reinterpret_cast<T const *>(lean_sarray_cptr(a));
-        return std::vector<T>(p, p + lean_sarray_size(a) / sizeof(T));
-    }
-
     /* Links `f`. Another thread can finish linking before this thread acquires `m_mutex`. The code
        pointer is published last, for readers outside the lock. A lowering failure raises an exception
        and leaves the function unlinked. */
@@ -341,15 +335,15 @@ struct bc_state {
         free_sites(e);
         e.m_callees.clear();
         flet<bc_fn *> cur(m_cur, &e);
-        object_ref code(lean_bc_lower(d.m_decl.to_obj_arg())); // `Option Lean.Compiler.Bytecode.Lower.Bytecode`
-        if (is_scalar(code.raw())) {
+        e.m_code = object_ref(lean_bc_lower(d.m_decl.to_obj_arg()));
+        if (is_scalar(e.m_code.raw())) {
             decl_fun_body(d.m_decl); // throws if there is no body
             throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it has too many variables");
         }
-        e.m_bc = words<uint32_t>(cnstr_get(cnstr_get(code.raw(), 0), 0));
-        e.m_consts = words<u64>(cnstr_get(cnstr_get(code.raw(), 0), 1));
-        __atomic_store_n(&f->consts, e.m_consts.data(), __ATOMIC_RELEASE);
-        __atomic_store_n(&f->code, e.m_bc.data(), __ATOMIC_RELEASE);
+        object * bc = cnstr_get(e.m_code.raw(), 0);
+        auto data = [&](unsigned i) { return static_cast<void const *>(lean_sarray_cptr(cnstr_get(bc, i))); };
+        __atomic_store_n(&f->consts, static_cast<u64 const *>(data(1)), __ATOMIC_RELEASE);
+        __atomic_store_n(&f->code, static_cast<uint32_t const *>(data(0)), __ATOMIC_RELEASE);
     }
 
     bc_site & add_site(b_obj_arg fn, b_obj_arg mod) {
@@ -446,6 +440,8 @@ object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object 
     bc_rt * f = bc_get_fn(d);
     unsigned fixed = BC_CLOSURE_FIXED;
     unsigned arity = decl_params(d).size() + fixed;
+    if (arity > UINT16_MAX)
+        throw exception(sstream() << "(interpreter) cannot create a closure of '" << decl_fun_id(d) << "', it has too many parameters");
     object * cls = alloc_closure(bc_cstub(arity), arity, n + fixed);
     closure_set(cls, 0, box(f - bc_rt_table));
     closure_set(cls, 1, d.to_obj_arg());

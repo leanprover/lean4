@@ -549,6 +549,8 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
     storeFields dst argsOffset args
   else if sym.native then emitSiteCall dst fn mod args (pap := true)
   else
+    -- the runtime stores the arity in 16 bits
+    if arity + closureFixed > 0xffff then return ← unsupported
     let f ← getFnIndex d
     emit3 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
     const (cstubAddr (arity + closureFixed))
@@ -720,7 +722,7 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
       leaveScope numVars
       lowerBlock body
   let code ← IO.mkRef (.emptyWithCapacity (32 * maxVar + 64))
-  let pool ← IO.mkRef (ByteArray.emptyWithCapacity (8 * maxVar + 64) |>.pushWord 0 |>.pushWord 0)
+  let pool ← IO.mkRef (ByteArray.emptyWithCapacity (2 * maxVar + 64) |>.pushWord 0 |>.pushWord 0)
   let ((), s) ← (lower { fn := f, code, pool }).run {
     slots := Array.replicate (maxVar + 1) noSlot
     labels := Array.replicate (info.maxJp + 2) 0

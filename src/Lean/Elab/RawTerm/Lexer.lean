@@ -83,11 +83,17 @@ where
 /-- The decimal numeral at position `p`, if any. -/
 def scanNat (inp : String) (p : String.Pos.Raw) : Option (Lexed Nat) := Id.run do
   let mut e := p
+  while isDigitB (byteAt inp e) do e := e.inc
+  if e == p then return none
+  -- the runtime converts long numerals in subquadratic time
+  if p.byteDistance e > 64 then
+    return (String.Pos.Raw.extract inp p e).toNat?.map ({ val := ·, stop := e })
   let mut n := 0
-  while isDigitB (byteAt inp e) do
-    n := n * 10 + (byteAt inp e - '0'.toUInt8).toNat
-    e := e.inc
-  if e == p then none else some { val := n, stop := e }
+  let mut i := p
+  while i < e do
+    n := n * 10 + (byteAt inp i - '0'.toUInt8).toNat
+    i := i.inc
+  return some { val := n, stop := e }
 
 /-- The name component at `i`, appended to `acc`: an identifier, a quoted `«…»` or, if `allowNum`,
 a numeral. -/
@@ -135,10 +141,6 @@ where
     let q := p + kw
     byteAt inp q != '.'.toUInt8 && !isIdRestAt inp q
 
-/-- Is the anonymous binder name `_` (and not a name starting with `_`) at position `p`? -/
-@[inline] def isUnderscoreAt (inp : String) (p : String.Pos.Raw) : Bool :=
-  byteAt inp p == '_'.toUInt8 && !isIdRestAt inp p.inc
-
 /-- The meta-let name after the `$` at position `p`, if there is one. -/
 def metaNameAt? (inp : String) (p : String.Pos.Raw) : Option Name :=
   if byteAt inp p == '$'.toUInt8 then
@@ -147,18 +149,6 @@ def metaNameAt? (inp : String) (p : String.Pos.Raw) : Option Name :=
     | _ => none
   else none
 
-/-- The bracket that opens a binder group. -/
-inductive BinderBracket where
-  | paren | brace | bracket | strict
-
-def BinderBracket.all : Array BinderBracket := #[.paren, .brace, .bracket, .strict]
-
-def BinderBracket.left : BinderBracket → Char
-  | .paren => '(' | .brace => '{' | .bracket => '[' | .strict => '⦃'
-
-def BinderBracket.right : BinderBracket → Char
-  | .paren => ')' | .brace => '}' | .bracket => ']' | .strict => '⦄'
-
 def hexDigit? (b : UInt8) : Option Nat :=
   if '0'.toUInt8 ≤ b && b ≤ '9'.toUInt8 then some (b - '0'.toUInt8).toNat
   else if 'a'.toUInt8 ≤ b && b ≤ 'f'.toUInt8 then some (b - 'a'.toUInt8 + 10).toNat
@@ -166,23 +156,23 @@ def hexDigit? (b : UInt8) : Option Nat :=
   else none
 
 /-- Decode the escape sequence starting with the `\` at `bs` in a string or byte array literal,
-returning the character code and the position after the sequence. The escapes are those of Lean's
+returning the character and the position after the sequence. The escapes are those of Lean's
 string literals, except that there are no string gaps and surrogates such as `\uD800` are rejected
 rather than read as `\0`; `\uHHHH` only appears in string literals. -/
 def decodeEscape (inp : String) (bs : String.Pos.Raw) (allowU : Bool) :
-    Except LexError (Lexed Nat) := do
+    Except LexError (Lexed Char) := do
   let err (msg : String) : LexError := { pos := bs, msg }
   let i := bs.inc
   let c := byteAt inp i
-  if c == 'n'.toUInt8 then return { val := '\n'.toNat, stop := i.inc }
-  if c == 't'.toUInt8 then return { val := '\t'.toNat, stop := i.inc }
-  if c == 'r'.toUInt8 then return { val := '\r'.toNat, stop := i.inc }
+  if c == 'n'.toUInt8 then return { val := '\n', stop := i.inc }
+  if c == 't'.toUInt8 then return { val := '\t', stop := i.inc }
+  if c == 'r'.toUInt8 then return { val := '\r', stop := i.inc }
   if c == '\\'.toUInt8 || c == '"'.toUInt8 || c == '\''.toUInt8 then
-    return { val := c.toNat, stop := i.inc }
+    return { val := Char.ofUInt8 c, stop := i.inc }
   if c == 'x'.toUInt8 then
     let hi := hexDigit? (byteAt inp i.inc)
     if let (some h, some l) := (hi, hexDigit? (byteAt inp (i.increaseBy 2))) then
-      return { val := h * 16 + l, stop := i.increaseBy 3 }
+      return { val := Char.ofNat (h * 16 + l), stop := i.increaseBy 3 }
     throw <| err "invalid escape sequence: `\\x` must be followed by two hexadecimal digits"
   else if c == 'u'.toUInt8 && allowU then
     let ds := [1, 2, 3, 4].filterMap fun k => hexDigit? (byteAt inp (i.increaseBy k))
@@ -191,10 +181,9 @@ def decodeEscape (inp : String) (bs : String.Pos.Raw) (allowU : Bool) :
     let v := ds.foldl (· * 16 + ·) 0
     let stop := i.increaseBy 5
     -- Lean's lexer silently turns surrogates into `\0`
-    unless v.IsValidChar do
-      throw <| err s!"invalid escape sequence: `{String.Pos.Raw.extract inp bs stop}` is not a \
-        Unicode scalar value"
-    return { val := v, stop }
+    if h : v.IsValidChar then return { val := Char.ofNatAux v h, stop }
+    throw <| err s!"invalid escape sequence: `{String.Pos.Raw.extract inp bs stop}` is not a \
+      Unicode scalar value"
   else if c == 'u'.toUInt8 then
     throw <| err "invalid escape sequence: byte array literals have no `\\u` escapes, use `\\x`"
   else
@@ -215,7 +204,7 @@ def scanStrLit (inp : String) (start : String.Pos.Raw) : Except LexError (Lexed 
     if b == '"'.toUInt8 then break
     if b == '\\'.toUInt8 then
       let c ← decodeEscape inp i (allowU := true)
-      s := s.push (Char.ofNat c.val); i := c.stop
+      s := s.push c.val; i := c.stop
     else
       let c := i.get inp
       s := s.push c; i := i + c
@@ -233,7 +222,7 @@ def scanByteArrayLit (inp : String) (start : String.Pos.Raw) :
     if b == '"'.toUInt8 then break
     if b == '\\'.toUInt8 then
       let c ← decodeEscape inp i (allowU := false)
-      bs := bs.push c.val.toUInt8; i := c.stop
+      bs := bs.push c.val.toUInt8; i := c.stop -- below 256: ASCII or `\xHH`
     else if b < 0x80 then
       bs := bs.push b; i := i.inc
     else

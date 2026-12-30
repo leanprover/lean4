@@ -280,18 +280,31 @@ after it. -/
   if isKwAt (← read).input (← getPos) kw then advance kw; return true
   return false
 
-/-- If the next token is the anonymous name `_` (and not a name starting with `_`), skip it and the
-whitespace after it. -/
+/-- If the next token is the anonymous name `_` (and not a longer name such as `_x` or `_._`), skip
+it and the whitespace after it. -/
 @[inline] def tryUnderscore : M Bool := do
-  if isUnderscoreAt (← read).input (← getPos) then advance "_"; return true
-  return false
+  let inp := (← read).input
+  let p ← getPos
+  unless byteAt inp p == '_'.toUInt8 do return false
+  let some l ← liftLex (scanName? inp p) | return false
+  unless l.stop == p.inc do return false
+  setPos (skipWs inp l.stop)
+  return true
 
-/-- If a binder group opens next, skip its opening bracket and the whitespace after it. -/
-def tryBinderBracket? : M (Option BinderBracket) :=
-  BinderBracket.all.findM? (tryChar ·.left)
+def binderInfos : Array BinderInfo := #[.default, .implicit, .strictImplicit, .instImplicit]
 
-def BinderBracket.binderInfo : BinderBracket → BinderInfo
-  | .paren => .default | .brace => .implicit | .bracket => .instImplicit | .strict => .strictImplicit
+/-- The opening bracket of a binder group with this binder info. -/
+def _root_.Lean.BinderInfo.leftBracket : BinderInfo → Char
+  | .default => '(' | .implicit => '{' | .strictImplicit => '⦃' | .instImplicit => '['
+
+/-- The closing bracket of a binder group with this binder info. -/
+def _root_.Lean.BinderInfo.rightBracket : BinderInfo → Char
+  | .default => ')' | .implicit => '}' | .strictImplicit => '⦄' | .instImplicit => ']'
+
+/-- If a binder group opens next, skip its opening bracket and the whitespace after it, and return
+the group's binder info. -/
+def tryBinderBracket? : M (Option BinderInfo) :=
+  binderInfos.findM? (tryChar ·.leftBracket)
 
 def expectTok (tok : String) : M Unit := do
   unless ← tryTok tok do err m!"expected `{tok}`"
@@ -692,35 +705,38 @@ partial def parseTermCore : M Expr := do
 after `<|` up to the closing `)` is the last argument. The segments are collected first and
 then combined, so that long chains (e.g. lists) need no deep recursion. -/
 partial def parseApp : M Expr := do
-  let segPos ← getPos
-  let f ← parseTerm
-  let args ← parseArgs
-  if ← tryChar ')' then return ← mkAppSeg segPos f args
+  let seg ← parseSeg
+  unless seg.2 do return ← mkAppSeg seg.1.pos seg.1.fn seg.1.args
   -- `<|`: collect the further segments
-  let mut segs : Array AppSeg := #[{ pos := segPos, fn := f, args }]
+  let mut segs : Array AppSeg := #[seg.1]
   repeat
-    advance "<|" -- `parseArgs` stops only at `)` and `<|`
-    let segPos ← getPos
-    let f ← parseTerm
-    let args ← parseArgs
-    segs := segs.push { pos := segPos, fn := f, args }
-    if ← tryChar ')' then break
+    let seg ← parseSeg
+    segs := segs.push seg.1
+    unless seg.2 do break
   let last := segs.back!
+  segs := segs.pop
   let mut r ← mkAppSeg last.pos last.fn last.args
   recordPos r last.pos
-  for seg in segs.pop.reverse do
+  -- popping each segment before extending its arguments, so that `push` works in place
+  while h : segs.size > 0 do
+    let seg := segs[segs.size - 1]
+    segs := segs.pop
     r ← mkAppSeg seg.pos seg.fn (seg.args.push r)
     recordPos r seg.pos
   return r
 where
-  /-- Arguments, up to `)` or `<|`. -/
-  parseArgs : M (Array Expr) := do
-    let mut args := #[]
-    while (← peek) != ')'.toUInt8 do
-      if (← peek) == 0 then err "expected `)`"
-      if ← nextIsTok "<|" then break
-      args := args.push (← parseTerm)
-    return args
+  /-- A segment up to and including `)` or `<|`, and whether it is `<|`. -/
+  parseSeg : M (AppSeg × Bool) := do
+    let pos ← getPos
+    let fn ← parseTerm
+    let (args, more) ← parseArgs #[]
+    return ({ pos, fn, args }, more)
+  /-- Arguments up to and including `)` or `<|`, and whether it is `<|`. -/
+  parseArgs (args : Array Expr) : M (Array Expr × Bool) := do
+    if ← tryChar ')' then return (args, false)
+    if ← tryTok "<|" then return (args, true)
+    if (← getPos).atEnd (← read).input then err "expected `)`"
+    parseArgs (args.push (← parseTerm))
   /-- `(f args)` for the segment starting at `pos`; meta-lets whose value is a `fun` are
   beta-reduced when applied. -/
   mkAppSeg (pos : String.Pos.Raw) (f : Expr) (args : Array Expr) : M Expr := do
@@ -823,7 +839,7 @@ partial def parseBinders (term : String) : M Nat := do
   let mut n := 0
   repeat
     if ← tryTok term then break
-    let some br ← tryBinderBracket?
+    let some bi ← tryBinderBracket?
       | -- single binder `x : T`
         let name ← readBinderName
         expectChar ':'
@@ -831,12 +847,11 @@ partial def parseBinders (term : String) : M Nat := do
         pushBinder { name, type := ty }
         n := n + 1
         continue
-    let bi := br.binderInfo
     let mut names := #[]
     while !(← tryChar ':') do names := names.push (← readBinderName)
     if names.isEmpty then err "expected binder name"
     let ty ← parseTerm
-    expectChar br.right
+    expectChar bi.rightBracket
     for h : i in 0...names.size do
       pushBinder { name := names[i], type := ty.liftLooseBVars 0 i, bi }
     n := n + names.size

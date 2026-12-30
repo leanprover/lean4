@@ -163,6 +163,13 @@ example : ∀ ⦃n : Nat⦄, n = n := raw⟦ λ ⦃n : @Nat⦄ => (@Eq.refl.{1} 
 example : ∀ ⦃n : Nat⦄, n = n := raw⟦ λ⦃n : @Nat⦄=>(@Eq.refl.{1} @Nat n) ⟧
 example : Prop := raw⟦ ∀(n : @Nat), (@Eq.{1} @Nat n n) ⟧
 
+-- `_._` and `_x` are names, only `_` is the anonymous binder
+example : Nat → Nat := raw⟦ fun (_._ : @Nat) => _._ ⟧
+example : Nat → Nat := raw⟦ fun _x : @Nat => _x ⟧
+example : Nat → Nat := raw⟦ fun _ : @Nat => @Nat.zero ⟧
+example : Nat → Nat := raw⟦ fun n : @Nat => case.{1} n : @Nat returns @Nat
+  { zero => @Nat.zero | succ _._ => _._ } ⟧
+
 example («fun» : Nat) : Nat := raw⟦ «fun» ⟧
 example («Prop» : Nat) : Nat := raw⟦ (@Nat.add «Prop» «Prop») ⟧
 

@@ -199,16 +199,6 @@ public:
 };
 template<typename F> void for_each(level const & l, F const & f) { return for_each_level_fn(f)(l); }
 
-/** \brief Functional for applying <tt>F</tt> to the level expressions. */
-class replace_level_fn {
-    std::function<optional<level>(level const &)>  m_f;
-    level apply(level const & l);
-public:
-    template<typename F> replace_level_fn(F const & f):m_f(f) {}
-    level operator()(level const & l) { return apply(l); }
-};
-template<typename F> level replace(level const & l, F const & f) { return replace_level_fn(f)(l); }
-
 /** \brief If \c l contains a parameter that is not in \c ps, then return it. Otherwise, return none. */
 optional<name> get_undef_param(level const & l, names const & lparams);
 

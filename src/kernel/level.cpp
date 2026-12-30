@@ -220,24 +220,6 @@ void for_each_level_fn::apply(level const & l) {
     }
 }
 
-level replace_level_fn::apply(level const & l) {
-    optional<level> r = m_f(l);
-    if (r)
-        return *r;
-    switch (l.kind()) {
-    case level_kind::Succ:
-        return update_succ(l, apply(succ_of(l)));
-    case level_kind::Max: case level_kind::IMax: {
-        level l1 = apply(level_lhs(l));
-        level l2 = apply(level_rhs(l));
-        return update_max(l, l1, l2);
-    }
-    case level_kind::Zero: case level_kind::Param: case level_kind::MVar:
-        return l;
-    }
-    lean_unreachable(); // LCOV_EXCL_LINE
-}
-
 optional<name> get_undef_param(level const & l, names const & ps) {
     optional<name> r;
     for_each(l, [&](level const & l) {
@@ -266,29 +248,49 @@ level update_max(level const & l, level const & new_lhs, level const & new_rhs) 
         return mk_imax(new_lhs, new_rhs);
 }
 
+/* Return an owned result, or `nullptr` if `l` did not change. */
+static obj_res instantiate_core(level const & l, names const & ps, levels const & ls) {
+    if (!has_param(l)) return nullptr;
+    switch (kind(l)) {
+    case level_kind::Zero: case level_kind::MVar:
+        return nullptr;
+    case level_kind::Param: {
+        name const & id = param_id(l);
+        names const *it1  = &ps;
+        levels const *it2 = &ls;
+        /* The assertion at `instantiate` ensures that !is_nil(*it2) is unnecessay, but we
+           we keep it here to ensure the lean_instantiate_lparams does not crash
+           at runtime when misused. */
+        while (!is_nil(*it1) && !is_nil(*it2)) {
+            if (head(*it1) == id)
+                return is_eqp(head(*it2), l) ? nullptr : head(*it2).to_obj_arg();
+            it1 = &tail(*it1);
+            it2 = &tail(*it2);
+        }
+        return nullptr;
+    }
+    case level_kind::Succ: {
+        object * r = instantiate_core(succ_of(l), ps, ls);
+        return r ? mk_succ(level(r)).steal() : nullptr;
+    }
+    case level_kind::Max: case level_kind::IMax: {
+        object * r1 = instantiate_core(level_lhs(l), ps, ls);
+        object * r2 = instantiate_core(level_rhs(l), ps, ls);
+        if (!r1 && !r2) return nullptr;
+        level l1 = r1 ? level(r1) : level_lhs(l);
+        level l2 = r2 ? level(r2) : level_rhs(l);
+        level r = update_max(l, l1, l2);
+        // `mk_max` may return one of its arguments, and it can contain `l`
+        return is_eqp(r, l) ? nullptr : r.steal();
+    }
+    }
+    lean_unreachable(); // LCOV_EXCL_LINE
+}
+
 level instantiate(level const & l, names const & ps, levels const & ls) {
     lean_assert(length(ps) == length(ls));
-    return replace(l, [&ps, &ls](level const & l) {
-            if (!has_param(l)) {
-                return some_level(l);
-            } else if (is_param(l)) {
-                name const & id = param_id(l);
-                names const *it1  = &ps;
-                levels const *it2 = &ls;
-                /* The assertion above ensures that !is_nil(*it2) is unnecessay, but we
-                   we keep it here to ensure the lean_instantiate_lparams does not crash
-                   at runtime when misused. */
-                while (!is_nil(*it1) && !is_nil(*it2)) {
-                    if (head(*it1) == id)
-                        return some_level(head(*it2));
-                    it1 = &tail(*it1);
-                    it2 = &tail(*it2);
-                }
-                return some_level(l);
-            } else {
-                return none_level();
-            }
-        });
+    object * r = instantiate_core(l, ps, ls);
+    return r ? level(r) : l;
 }
 
 static void print(std::ostream & out, level l);

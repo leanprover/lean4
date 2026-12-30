@@ -228,10 +228,79 @@ expr cheap_beta_reduce(expr const & e) {
     return mk_rev_app(*fn, remaining, args.data());
 }
 
-// Keeps `map_reuse`'s buffer out of the traversal's recursive stack frame.
-__attribute__((noinline))
-static expr instantiate_const_lparams(expr const & e, names const & lps, levels const & ls) {
-    return update_constant(e, map_reuse(const_levels(e), [&](level const & l) { return instantiate(l, lps, ls); }));
+/* Replace the universe levels at the atoms of `e`. `inst(l)` returns the replacement for the level `l`.
+
+   Constants in the same expression often share their lists of levels. We remember the results for the
+   last two lists. They live as long as the input and output expressions. */
+template<typename I>
+class instantiate_levels_fn {
+    I const &     m_inst;
+    b_obj_arg     m_last_levels     = nullptr;
+    b_obj_arg     m_last_result     = nullptr;
+    b_obj_arg     m_previous_levels = nullptr;
+    b_obj_arg     m_previous_result = nullptr;
+
+    // Keep the level buffer out of the recursive traversal's stack frame.
+    __attribute__((noinline))
+    levels instantiate_levels(levels const & ls) { return map_reuse(ls, m_inst); }
+
+    expr instantiate_const(expr const & e) {
+        levels const & ls = const_levels(e);
+        if (ls.raw() == m_last_levels)
+            return update_const(e, levels(m_last_result, true));
+        if (ls.raw() == m_previous_levels)
+            return update_const(e, levels(m_previous_result, true));
+        levels r = instantiate_levels(ls);
+        m_previous_levels = m_last_levels;
+        m_previous_result = m_last_result;
+        m_last_levels = ls.raw();
+        m_last_result = r.raw();
+        return update_const(e, std::move(r));
+    }
+
+    obj_res visit_atom(expr const & e) {
+        if (is_const(e))
+            return instantiate_const(e).steal();
+        else if (is_sort(e))
+            return update_sort(e, m_inst(sort_level(e))).steal();
+        else
+            return nullptr;
+    }
+public:
+    explicit instantiate_levels_fn(I const & inst):m_inst(inst) {}
+    expr operator()(expr const & e) && {
+        return replace_atoms<false>(e, [&](b_obj_arg e, unsigned) { return visit_atom(TO_REF(expr, e)); },
+                                    [](b_obj_arg e, unsigned) -> b_obj_res { return has_param_univ(TO_REF(expr, e)) ? nullptr : e; });
+    }
+};
+
+extern "C" object * lean_level_instantiate_params(obj_arg u, b_obj_arg ps, b_obj_arg us);
+
+/* `Level.instantiateParams` */
+static level level_instantiate_params(level const & l, b_obj_arg ps, b_obj_arg us) {
+    // `Level.instantiateParams` returns a level without parameters unchanged and replaces a
+    // parameter by its `getParamSubst` value, so only the remaining levels need the call
+    if (!has_param(l))
+        return l;
+    if (is_param(l)) {
+        while (!lean_is_scalar(ps) && !lean_is_scalar(us)) {
+            if (lean_name_eq(lean_ctor_get(ps, 0), param_id(l).raw()))
+                return level(lean_ctor_get(us, 0), true);
+            ps = lean_ctor_get(ps, 1);
+            us = lean_ctor_get(us, 1);
+        }
+        return l;
+    }
+    return level(lean_level_instantiate_params(l.to_obj_arg(), ps, us));
+}
+
+/* instantiateLevelParamsImpl (e : @& Expr) (paramNames : @& List Name) (lvls : @& List Level) : Expr */
+extern "C" LEAN_EXPORT obj_res lean_expr_instantiate_level_params(b_obj_arg e, b_obj_arg ps, b_obj_arg us) {
+    expr const & a = TO_REF(expr, e);
+    if (!has_param_univ(a))
+        return a.to_obj_arg();
+    auto inst = [=](level const & l) { return level_instantiate_params(l, ps, us); };
+    return instantiate_levels_fn<decltype(inst)>(inst)(a).steal();
 }
 
 /* Return true if `ls` are the parameters `lps`. */
@@ -252,15 +321,8 @@ expr instantiate_lparams(expr const & e, names const & lps, levels const & ls) {
     // Declarations with the same parameter names often use each other at their own parameters.
     if (!has_param_univ(e) || is_identity_subst(lps, ls))
         return e;
-    return replace_atoms<false>(e, [&](b_obj_arg m, unsigned) -> obj_res {
-            expr const & e = TO_REF(expr, m);
-            if (is_constant(e))
-                return instantiate_const_lparams(e, lps, ls).steal();
-            else if (is_sort(e))
-                return update_sort(e, instantiate(sort_level(e), lps, ls)).steal();
-            else
-                return nullptr;
-        }, [](b_obj_arg e, unsigned) -> b_obj_res { return has_param_univ(TO_REF(expr, e)) ? nullptr : e; });
+    auto inst = [&](level const & l) { return instantiate(l, lps, ls); };
+    return instantiate_levels_fn<decltype(inst)>(inst)(e);
 }
 
 expr instantiate_type_lparams(constant_info const & info, levels const & ls) {

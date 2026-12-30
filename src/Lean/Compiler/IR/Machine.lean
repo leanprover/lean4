@@ -11,15 +11,18 @@ public import Init.Data.Float
 public import Init.System.IO
 
 /-!
-# Values in the λRC interpreter
+# Values and stack frames of the interpreter
 
-The interpreter can evaluate a constant, a declaration without parameters, directly from its λRC
-body or run a declaration as bytecode. Both evaluators assume a 64-bit machine. One word holds
-either an unboxed scalar or the runtime representation of a Lean object.
+The interpreter executes λRC code. This module defines how it represents the values of the executed
+code, and the stack frames that contain the variables. Bytecode uses these definitions
+(`Lean.Compiler.Bytecode`), and so does the evaluation of constants without bytecode
+(`Lean.Compiler.IR.EvalConst`).
 
-λRC specifies when to acquire and release references. We represent objects by raw bits so that
-Lean can compile the interpreter without inserting reference counting operations on the values of
-the interpreted program.
+A variable of the executed code contains either a scalar, such as a `UInt8`, or an object. Both fit
+in 64 bits, because the interpreter runs only on 64-bit machines. `Scalar` and `Obj` are Lean
+structures with these bits as their only field. In particular, an `Obj` is a number for the compiler
+of the interpreter. The compiler therefore inserts no reference counting for it. The interpreter
+itself changes the reference counts, as the executed λRC code requires.
 -/
 
 public section
@@ -29,16 +32,16 @@ namespace Lean.IR
 set_option autoImplicit false
 
 /--
-Unboxed bits of a scalar. Narrow values occupy the low bits. Floating point values use their IEEE
-bit patterns.
+The bits of a scalar. A scalar with fewer than 64 bits is in the low bits. A floating point number
+has its IEEE representation.
 -/
 structure Scalar where
   bits : UInt64
   deriving Inhabited
 
 /--
-the address of a heap object, which is even, or the tagged scalar `2 * v + 1`. A copy leaves the
-reference counts unchanged.
+An object of the executed code. This is either the address of a heap object or a *tagged scalar*,
+the number `2 * v + 1` for a scalar `v`. An address is always even.
 -/
 structure Obj where
   private mk ::
@@ -48,15 +51,15 @@ structure Obj where
 @[inline] def Obj.bits (o : Obj) : UInt64 := o.addr.toUInt64
 @[inline] def Obj.ofBits (v : UInt64) : Obj := ⟨v.toUSize⟩
 @[inline] protected def Obj.beq (a b : Obj) : Bool := a.addr == b.addr
-/-- equality of the words, which is pointer equality for heap objects -/
+/-- Two heap objects are equal if they have the same address. -/
 instance : BEq Obj := ⟨Obj.beq⟩
 @[inline] def Obj.isScalar (o : Obj) : Bool := o.bits &&& 1 == 1
 
-/-- access width in bytes, in the order of the bytecode load and store instructions -/
+/-- The size of a value in memory. `b8` stands for 8 bytes. -/
 inductive Width where
   | b8 | b4 | b2 | b1
 
-/-- width of a scalar field in a constructor -/
+/-- The size of a field with a scalar type in a constructor object. -/
 def IRType.width (ty : IRType) : Width :=
   match ty with
   | .uint8 => .b1
@@ -67,11 +70,11 @@ def IRType.width (ty : IRType) : Width :=
 /-!
 ## Memory access
 
-The suffix of a load or store counts bits. A load extends with zeros. A store writes the low bits.
-The caller must supply a valid byte address aligned for the access.
+`ld16 a` reads 16 bits at the address `a` and fills the other bits of the result with zeros. `st16 a
+v` writes the low 16 bits of `v`. The other functions do the same for other sizes.
 
-The value stack consists of `uint64_t` slots. The runtime declares the fields of an object as
-`lean_object *`, and scalar data has other C types. The type `W_` can alias all of them.
+C++ declares stack slots as `uint64_t`, and `lean.h` declares fields of objects as `lean_object *`.
+C permits access to both through one pointer type only if this type has the attribute `may_alias`.
 -/
 
 @[extern c inline "({ typedef uint64_t __attribute__((may_alias)) W_; *(W_ *)#1; })"]
@@ -93,31 +96,42 @@ private opaque st16 (a : USize) (v : UInt64) : BaseIO Unit
 @[extern c inline "(*(uint8_t *)#1 = (uint8_t)#2, lean_box(0))"]
 private opaque st8 (a : USize) (v : UInt64) : BaseIO Unit
 
-/-- `ld64` for a word that contains an address -/
 @[inline] private def ldAddr (a : USize) : BaseIO USize := return (← ld64 a).toUSize
 @[inline] private def stAddr (a v : USize) : BaseIO Unit := st64 a v.toUInt64
 
 /-!
 ## Objects
 
-The operations on objects include reference counting and access to the fields of constructor
-objects. After an eight-byte header come the object fields, then the `USize` fields, then the
-remaining scalar data. The IR numbers the object and `USize` fields together from zero. For the
-remaining data the IR supplies a byte offset from the position of such a number.
+The operations on objects have the same meaning as the λRC instructions that they implement. To
+access a field, we need to know the layout of a constructor object. For example, this is an object
+with two object fields, one `USize` field and one `UInt8` field:
+```
+byte     0        8        16       24       32
+content  header   field 0  field 1  field 2  UInt8
+```
+The λRC instruction `proj` refers to an object field by its number. `uproj` does the same for a
+`USize` field, and the numbers continue after the object fields. `sproj` refers to other data by a
+byte offset from the end of the numbered fields, here from byte 32.
 
-Reading an object field borrows a reference. Writing one transfers a reference into the field. The
-caller accounts for any reference previously in the field.
+A load does not acquire a reference to the object that it reads from the field. A store consumes a
+reference to the object that it writes, and it does not release the old content of the field.
 -/
 
 namespace Obj
 
-/-- byte offset of 8-byte field `i` (object or `USize`) from the start of a constructor object -/
+/--
+The number of bytes from the start of a constructor object to the object field or `USize` field with
+the number `i`.
+-/
 @[inline] def fieldOffset (i : Nat) : USize := 8 + 8 * i.toUSize
-/-- the value of width `w` at the byte offset `off` from the start of `o` -/
+/-- Reads a value of width `w` that begins `off` bytes after the start of the object `o`. -/
 @[inline] def load (o : Obj) (w : Width) (off : USize) : BaseIO Scalar :=
   match w with
   | .b8 => return ⟨← ld64 (o.addr + off)⟩ | .b4 => return ⟨← ld32 (o.addr + off)⟩
   | .b2 => return ⟨← ld16 (o.addr + off)⟩ | .b1 => return ⟨← ld8 (o.addr + off)⟩
+/--
+Writes a value of width `w` to the place that begins `off` bytes after the start of the object `o`.
+-/
 @[inline] def store (o : Obj) (w : Width) (off : USize) (v : Scalar) : BaseIO Unit :=
   match w with
   | .b8 => st64 (o.addr + off) v.bits | .b4 => st32 (o.addr + off) v.bits
@@ -127,7 +141,7 @@ namespace Obj
 
 @[extern c inline "(lean_inc_n((lean_object *)#1, #2), lean_box(0))"]
 opaque inc (o : Obj) (n : UInt64) : BaseIO Unit
-/-- `inc` for a value known to be a heap object -/
+/-- The same as `inc` for an object that is known to be a heap object. -/
 @[extern c inline "(lean_inc_ref_n((lean_object *)#1, #2), lean_box(0))"]
 opaque incRef (o : Obj) (n : UInt64) : BaseIO Unit
 @[extern c inline "(lean_del_object((lean_object *)#1), lean_box(0))"]
@@ -139,14 +153,14 @@ opaque tag (o : Obj) : BaseIO UInt64
 @[extern c inline "(lean_ctor_set_tag((lean_object *)#1, (uint8_t)#2), lean_box(0))"]
 opaque setTag (o : Obj) (t : UInt64) : BaseIO Unit
 /--
-Allocates a constructor with reference count 1, `m` uninitialized object fields and `sz` bytes of
-scalar data, including the `USize` fields.
+Allocates a constructor object with `m` object fields and `sz` bytes of other data. The fields have
+no values yet.
 -/
 @[extern c inline "(size_t)lean_alloc_ctor(#1, #2, #3)"]
 opaque allocCtor (tag m sz : UInt64) : BaseIO Obj
 /--
-Allocates a closure of the C function `fn` with reference count 1, total arity `arity` and `n`
-uninitialized fixed arguments, where `n < arity`.
+Allocates a closure of the C function at address `fn` with `n` captured arguments. The captured
+arguments have no values yet.
 -/
 @[extern c inline "(size_t)lean_alloc_closure((void *)#1, #2, #3)"]
 opaque allocClosure (fn arity n : UInt64) : BaseIO Obj
@@ -154,9 +168,9 @@ opaque allocClosure (fn arity n : UInt64) : BaseIO Obj
 /-!
 ## Boxing
 
-Boxing gives a scalar the representation of a Lean object. The runtime uses heap boxes for
-`UInt64`, `USize`, `Float` and `Float32` and tagged values for smaller unsigned integers. The
-caller owns a new heap box. Unboxing borrows the box.
+*Boxing* converts a scalar to an object. The object is a tagged scalar if the type of the scalar has
+at most 32 bits and is not `Float32`. Otherwise it is a new heap object. *Unboxing* is the inverse,
+and it borrows the object.
 -/
 
 @[extern c inline "(size_t)lean_box_uint64(#1)"]
@@ -175,21 +189,20 @@ opaque unboxFloat32 (o : Obj) : BaseIO Scalar
 
 end Obj
 
-/-- the tagged value for `v`, which must fit in 63 bits -/
+/-- The tagged scalar for `v`. -/
 @[macro_inline, expose] def Scalar.box (v : Scalar) : Obj := .ofBits ((v.bits <<< 1) ||| 1)
-/-- the tagged scalar for an erased value, `lean_box(0)` -/
+/-- The tagged scalar 0, which represents every erased value. -/
 @[inline] def Obj.erased : Obj := ⟨1⟩
 
 /-!
-## Frames on the value stack
+## Stack frames
 
-Each thread has a value stack separate from the C stack. A frame is a contiguous range of
-eight-byte slots for one activation. The first slots hold the arguments in order. Direct
-evaluation locates variables by their IR indices. Lowering assigns slots to variables and records
-byte offsets from the start of the frame in the bytecode.
+A *stack frame* contains the variables of one call. It is an array of 64-bit words, the *stack
+slots*. The first stack slots contain the arguments of the call. The stack frames of a thread are in
+one block of memory, the *value stack*, which is separate from the C stack.
 -/
 
-/-- a frame, represented by the address of its first slot -/
+/-- A stack frame, given by the address of its first stack slot. -/
 structure StackFrame where
   private mk ::
   private addr : USize
@@ -199,54 +212,69 @@ namespace StackFrame
 @[inline] protected def beq (a b : StackFrame) : Bool := a.addr == b.addr
 instance : BEq StackFrame := ⟨StackFrame.beq⟩
 
-/-- byte offset for direct evaluation, where variable indices start at one -/
-@[inline] def varOffset (x : VarId) : USize := (x.idx.toUSize - 1) * 8
-/-- the content of the slot at the byte offset `off` -/
-@[inline] def getSlot (f : StackFrame) (off : USize) : BaseIO UInt64 := ld64 (f.addr + off)
-@[inline] def setSlot (f : StackFrame) (off : USize) (v : UInt64) : BaseIO Unit :=
-  st64 (f.addr + off) v
+/--
+The index of the stack slot for the variable `x` during the evaluation without bytecode. Variables
+are numbered from 1, and stack slots from 0. Bytecode does not use this function, because lowering
+chooses the stack slots.
+-/
+@[inline] def varSlot (x : VarId) : USize := x.idx.toUSize - 1
+/-- The content of the stack slot with the index `i`. -/
+@[inline] def getSlot (f : StackFrame) (i : USize) : BaseIO UInt64 := ld64 (f.addr + 8 * i)
+@[inline] def setSlot (f : StackFrame) (i : USize) (v : UInt64) : BaseIO Unit :=
+  st64 (f.addr + 8 * i) v
 
 end StackFrame
 
 namespace Stack
 
 /-!
-## Space for calls
+## Stack overflow
 
-The value stack grows towards higher addresses and ends in an inaccessible guard. A caller can
-write arguments just past its frame before the next stack check. We bound both the frame and the
-argument vector by `maxFrame` bytes. The check of a new frame therefore leaves `headroom` bytes,
-enough for twice `maxFrame` plus the guard.
+The value stack grows towards higher addresses. Its last part is inaccessible and is called the
+*guard*. At the start of a call, the interpreter checks that more than `headroom` bytes follow the
+start of the new stack frame. The check covers everything that the function writes before the next
+check:
+* its own stack frame, which has at most `maxFrame` bytes,
+* the arguments of its next call, which it writes directly after its stack frame. They also have at
+  most `maxFrame` bytes.
+
+`headroom` is therefore more than `2 * maxFrame` plus the size of the guard.
 -/
 
-/-- threshold in bytes for the stack check, including the guard -/
+/--
+More than this number of bytes, including the guard, must follow the start of a new stack frame.
+-/
 abbrev headroom : UInt64 := 0x1000000
-/-- maximum size in bytes of one frame and of the arguments of one call -/
+/-- The maximum size of a stack frame in bytes. -/
 abbrev maxFrame : UInt64 := 0x700000
 abbrev maxVars : Nat := (maxFrame / 8).toNat
 
 end Stack
 
-/-- Computations that locate the variables of a frame with `StackFrame.varOffset`. -/
+/--
+Computations that access the variables of a stack frame. The variable `x` is in the stack slot
+`StackFrame.varSlot x`.
+-/
 abbrev StackFrameM := ReaderT StackFrame BaseIO
 
 @[inline] def getScalar (x : VarId) : StackFrameM Scalar :=
-  return ⟨← (← read).getSlot (StackFrame.varOffset x)⟩
+  return ⟨← (← read).getSlot (StackFrame.varSlot x)⟩
 @[inline] def setScalar (x : VarId) (v : Scalar) : StackFrameM Unit := do
-  (← read).setSlot (StackFrame.varOffset x) v.bits
+  (← read).setSlot (StackFrame.varSlot x) v.bits
 @[inline] def getObj (x : VarId) : StackFrameM Obj :=
-  return .ofBits (← (← read).getSlot (StackFrame.varOffset x))
+  return .ofBits (← (← read).getSlot (StackFrame.varSlot x))
 @[inline] def setObj (x : VarId) (o : Obj) : StackFrameM Unit := do
-  (← read).setSlot (StackFrame.varOffset x) o.bits
+  (← read).setSlot (StackFrame.varSlot x) o.bits
 
-/-- bytes of scalar data for `Obj.allocCtor`, including the `USize` fields -/
+/-- The number of bytes after the object fields of a constructor object. -/
 def CtorInfo.scalarSize (c : CtorInfo) : UInt32 := c.usize.toUInt32 * 8 + c.ssize.toUInt32
 
+/-- The object `a` of the interpreter itself as an object of the executed code. -/
 @[extern c inline "(size_t)#2"] opaque Obj.ofBorrowed {α : Type} (a : @& α) : Obj
 
 /--
-The word for the literal `v : ty`. The flag is true exactly when the word is a heap pointer
-borrowed from `v`. Acquire a reference before using such a word as an owned object.
+The bits of the literal `v` of type `ty`, and whether they are the address of a heap object. The
+literal `v` owns this heap object, so the caller must acquire a reference to it.
 -/
 @[inline] def LitVal.bits (ty : @& IRType) (v : @& LitVal) : UInt64 × Bool :=
   match v with

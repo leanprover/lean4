@@ -250,15 +250,15 @@ void * lookup_symbol_in_cur_exe(char const * sym) {
 struct interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
-/* the bytecode interpreter, see `ir_bytecode.h` */
-/* the value of the body of `d` applied to `args` */
+// The following functions are defined in `ir_bytecode.h`.
+/* Calls `d` with the arguments `args`. */
 value bc_call(interpreter & interp, decl const & d, value const * args);
-/* the value of the body of the constant `d`, without bytecode; `false` if it needs bytecode */
+/* Evaluates the constant `d` without bytecode and stores the value in `r`. The result is `false` if `d` needs bytecode. */
 bool bc_eval_const(decl const & d, value & r);
-/* the closure of `d` applied to `args` */
+/* Applies `d` partially to `args`. */
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
 
-/* the value stack of the thread */
+/* The value stack of the thread. */
 static uint64_t * bc_stack();
 
 struct native_symbol_cache_entry {
@@ -331,7 +331,7 @@ struct interpreter {
         name_hash_map<constant_cache_entry> m_constant_cache;
         // caches symbol lookups, except failures for `extern` declarations
         name_hash_map<symbol_cache_entry> m_symbol_cache;
-        // number of these caches in the constant tables of `ir_bytecode.h`; positive and never reused
+        // identifies these caches in the constant tables, see `bc_load_const`; positive and never used again
         uint64 m_id;
         /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;
@@ -551,7 +551,7 @@ struct interpreter {
         return r;
     }
 
-    /* the partial application of `fn` to `args` */
+    /* Applies `fn` partially to `args`. */
     object * mk_pap(name const & fn, b_obj_arg mod, size_t n, object ** args) {
         const symbol_cache_entry& sym = lookup_symbol(fn, mod);
         if (sym.m_native.m_addr) {

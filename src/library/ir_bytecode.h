@@ -2,14 +2,15 @@
 Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
-The C++ part of the bytecode interpreter, which `ir_interpreter.cpp` includes.
+The part of the bytecode interpreter that is written in C++. `ir_interpreter.cpp` includes this file.
+The introduction in `Lean.Compiler.Bytecode` explains bytecode and defines the terms that we use here,
+such as stack slot, stack frame, function table and constant pool.
 
-The loop in `Lean.Compiler.Bytecode.Loop` runs bytecode functions. This file owns what the loop
-runs on: a value stack for each thread, and the function table for all threads. It links a
-function at its first call: `Lean.Compiler.Bytecode.Lower` translates it, and the function table
-gets the result. It also connects bytecode to the rest of the process: C++ calls bytecode
-functions, native code applies closures of them, and bytecode calls declarations that C++ finds by
-name at run time.
+The Lean part of the interpreter lowers a function and executes its bytecode. This file does the rest:
+* It allocates a value stack for each thread.
+* It calls bytecode functions from C++ and from native code.
+* It manages the function table, which all threads share, and frees unused bytecode.
+* It finds declarations by name, during lowering and during execution.
 */
 
 extern "C" [[noreturn]] void bc_stack_overflow() { throw stack_space_exception("interpreter"); }
@@ -18,15 +19,15 @@ extern "C" void bc_check_memory() { check_memory("interpreter"); }
 
 typedef uint64_t u64;
 
-/* Value stack sizes in bytes. We round the configured thread stack size down to a power of two and
-   clamp the result to the limits below. The last `BC_STACK_GUARD` bytes stay inaccessible and count
-   towards `BC_STACK_HEADROOM`. */
+/* All value stacks have the same size. It is the configured size of a thread stack, rounded down to a
+   power of two and limited to the range from `BC_STACK_MIN_SIZE` to `BC_STACK_MAX_SIZE`. The last
+   `BC_STACK_GUARD` bytes are inaccessible. For `BC_STACK_HEADROOM` see `Lean.IR.Stack`. */
 static constexpr u64 BC_STACK_MIN_SIZE = 64ull << 20;
 static constexpr u64 BC_STACK_MAX_SIZE = 64ull << 30;
 static constexpr u64 BC_STACK_HEADROOM = 16ull << 20;
 static constexpr u64 BC_STACK_GUARD = 1ull << 20;
-/* All threads use the same size and alignment. Clearing the mask bits of a frame pointer yields the
-   stack header. */
+/* The size of a value stack minus 1. The address of a value stack is a multiple of its size, so
+   `p & ~bc_stack_mask` is the address of the value stack that contains `p`. */
 extern "C" { u64 bc_stack_mask; }
 static void bc_init_stack_size() {
     static bool const init = [] {
@@ -40,11 +41,12 @@ static void bc_init_stack_size() {
 #ifdef LEAN_WINDOWS
 static constexpr u64 BC_STACK_CHUNK = 1ull << 16;
 #endif
-/* A function record borrows `decl` from the table entry that owns the declaration. An unused record
-   has a null `decl`. While `code` points at `link`, the record has no usable constant pool. */
-struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; lean_object * decl; };
-/* The function table never moves. The loop can hold a pointer to a record while another thread adds
-   functions. */
+/* An entry of the function table: the bytecode, the constant pool, the instruction `link` and the
+   declaration. Until the function is lowered, `code` is `&link` and `consts` is unused. An unused entry
+   has no declaration. `bc_decl` owns the declaration. */
+struct bc_rt { const uint16_t * code; const u64 * consts; uint16_t link; lean_object * decl; };
+/* The function table. Its address never changes, because the interpreter loop can hold a pointer to an
+   entry while another thread adds functions. */
 static constexpr size_t BC_MAX_FNS = 1u << 21;
 extern "C" { bc_rt * bc_rt_table; }
 
@@ -53,12 +55,12 @@ extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u
 /* `Lean.Compiler.Bytecode.Loop.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
-/* The thread acquires a value stack on first use and releases the stack and its constant table at
-   thread exit. For the header layout see `Lean.Compiler.Bytecode.Runtime`. */
+/* The value stack of the thread. The thread allocates it at the first use and frees it, together with the
+   constant table, when it ends. `Lean.Compiler.Bytecode.Runtime` describes the header. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
-/* Commits a chunk of the value stack at the first access to the chunk. */
+/* Handles the first access to a part of the value stack: gives memory to this part. */
 static LONG WINAPI bc_commit_chunk(EXCEPTION_POINTERS * info) {
     EXCEPTION_RECORD * r = info->ExceptionRecord;
     if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !g_bc_stack) return EXCEPTION_CONTINUE_SEARCH;
@@ -136,9 +138,9 @@ static u64 * bc_stack() {
     return s;
 }
 
-/* Enters bytecode on this thread's value stack. The argument vector can already start at the stack
-   top. On return or exception, the previous top and interpreter context are restored. The constant
-   table stays with the thread. */
+/* Calls the bytecode function `f` with `n` arguments. The new stack frame starts at the stack top. During
+   the call, the header contains the environment, the options and the number of the caches of `i`.
+   Afterwards these words and the stack top get their old values back. */
 static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     check_stack("interpreter");
     u64 * s = bc_stack();
@@ -146,7 +148,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     flet<u64> opts(s[4], reinterpret_cast<u64>(i.m_opts.raw())), id(s[5], i.m_caches->m_id);
     u64 * frame = reinterpret_cast<u64 *>(s[0]);
     if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - s)) bc_stack_overflow();
-    for (size_t j = 0; j < n; j++) frame[j] = args[j]; // `lean_bc_eval_const` passes `args = frame`
+    for (size_t j = 0; j < n; j++) frame[j] = args[j]; // `args` can be `frame`, see `bc_eval_const`
     return lean_bc_enter(frame, f);
 }
 /* `lower` and `mkSymbol` in `Lean.Compiler.Bytecode.Lower` */
@@ -156,19 +158,19 @@ extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t native_addr, uint8_t con
 extern "C" uint32_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
 
-/* Bytecode closures
+/* Closures of bytecode functions
 
-   Native code can apply a bytecode closure on any thread without knowing about the interpreter. The
-   closure therefore points to a C stub and captures `BC_CLOSURE_FIXED` context arguments before the
-   user arguments: the boxed function index, the declaration, the environment and the options.
+   A closure of a bytecode function points to a *stub*, a C function that calls the interpreter. The
+   closure captures what the stub needs, in front of the other arguments: the index of the function in the
+   function table, the declaration, the environment and the options.
 
-   For example, the partial application of a function `add` with two parameters to `x` is a closure
-   of arity 6 with the stub `bc_cstub_table[6]` and the five fixed arguments `box(i), decl, env,
-   opts, x`. Bytecode can apply it to `y` by entering `add` directly. Native code runs the stub. */
+   For example, let `add` be a bytecode function with two parameters. The partial application `add x` is a
+   closure of arity 6 with the stub `bc_cstub_table[6]` and the captured arguments `box(i), decl, env,
+   opts, x`. When native code applies the closure to `y`, it calls the stub with all six arguments. */
 
-/* The stub consumes the context arguments and passes the user arguments to bytecode. We can use the
-   captured index without locking the table if the record still names the captured declaration.
-   Otherwise we look up the declaration again. */
+/* The common part of all stubs. `args` are the arguments of the bytecode function. The entry with the
+   captured index belongs to another declaration if `sweep` freed the function in the meantime. In this
+   case we look up the declaration. */
 static constexpr unsigned BC_CLOSURE_FIXED = 4;
 static bc_rt * bc_closure_fn(object * index, decl const & d);
 static object * bc_call_closure(object * index, object * decl_, object * env_, object * opts_, object * const * args, size_t n) {
@@ -190,8 +192,8 @@ static object * bc_cstub_m(object ** args) {
 }
 template<size_t... I> static void * bc_mk_cstub(std::index_sequence<I...>) { return reinterpret_cast<void *>(bc_cstub_n<I...>); }
 #define BC_CSTUB(n) bc_mk_cstub(std::make_index_sequence<n>())
-/* The stubs by total closure arity, including the context arguments. Above `LEAN_CLOSURE_MAX_ARGS`
-   the runtime passes all arguments in one array. */
+/* The stubs by the arity of the closure, including the four arguments for the stub. A closure with a
+   larger arity than `LEAN_CLOSURE_MAX_ARGS` gets all arguments in one array and uses `bc_cstub_m`. */
 extern "C" void * const bc_cstub_table[LEAN_CLOSURE_MAX_ARGS + 1] = {
     nullptr, nullptr, nullptr, nullptr, nullptr, BC_CSTUB(1), BC_CSTUB(2), BC_CSTUB(3), BC_CSTUB(4), BC_CSTUB(5),
     BC_CSTUB(6), BC_CSTUB(7), BC_CSTUB(8), BC_CSTUB(9), BC_CSTUB(10), BC_CSTUB(11), BC_CSTUB(12)};
@@ -199,23 +201,28 @@ static void * bc_cstub(unsigned arity) {
     return arity <= LEAN_CLOSURE_MAX_ARGS ? bc_cstub_table[arity] : reinterpret_cast<void *>(bc_cstub_m);
 }
 
-/* The bytecode of the process
+/* The functions of the process
 
-   A function gets its index as soon as lowering needs one, and its bytecode at the first call. So
-   mutually recursive functions can refer to each other. Bytecode contains only the indices of its
-   callees. Each `bc_fn` therefore records `m_callees`, so that `sweep` keeps them alive. */
+   Two functions can call each other. When the first one is lowered, the second one therefore needs an
+   index in the function table before it has bytecode. So a function gets its index when C++ or
+   lowering first refers to it, and its bytecode at its first call.
 
-/* The constant pool holds the site's address. A call site records argument locations. A constant
-   site has an index in each thread's constant table. */
+   Every environment can declare new functions, so unused functions must be freed. A function is in use
+   if an environment or a closure refers to its declaration, or if the bytecode of a function in use
+   refers to its index. `m_callees` contains these indices, and `sweep` follows them. */
+
+/* A *site* describes an application, or a use of a Lean constant, for which C++ finds the declaration by
+   name during execution. The constant pool contains the address of the site. */
 struct bc_site {
     b_obj_arg m_fn, m_mod; // names in the IR of the declaration
-    std::vector<uint32_t> m_args; // slot byte offsets
+    std::vector<uint32_t> m_args; // the stack slots of the arguments
     bool m_pap = false; // whether the site applies `m_fn` partially
     type m_type = type::Object;
-    uint32_t m_const_idx = UINT32_MAX; // index of a constant site in the constant tables
+    uint32_t m_const_idx = UINT32_MAX; // the entry for this site in the constant tables, if it is a use of a Lean constant
 };
 
-/* Storage for one version of a function. Adding sites must preserve the addresses of earlier sites. */
+/* The result of lowering a function. The list `m_sites` never moves its elements, because the constant
+   pool contains their addresses. */
 struct bc_fn {
     object_ref m_code; // `Option Lean.Compiler.Bytecode.Lower.Bytecode`, whose byte arrays the loop reads
     std::forward_list<bc_site> m_sites; // the sites in the constant pool
@@ -223,26 +230,28 @@ struct bc_fn {
     bc_fn(): m_code(box(0)) {}
 };
 
-/* A declaration and its two bytecode functions. It owns a reference to the declaration, so that the
-   names and literals that the bytecode refers to stay alive. */
+/* A declaration with its bytecode. A call in the bytecode goes to a native function or to a bytecode
+   function, depending on the option `interpreter.prefer_native`. There is one version of the bytecode for
+   each value of the option. The bytecode contains addresses of names and literals in the declaration, so
+   `m_decl` keeps the declaration alive. */
 struct bc_decl {
     decl m_decl;
     object_ref m_symbol; // `Option Lean.Compiler.Bytecode.Lower.Symbol`
     void * m_native_addr = nullptr; // the address in `m_symbol`
-    bc_rt * m_rts = nullptr; // the two records, or null before the first use of the function
-    bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`, which selects the callees
+    bc_rt * m_rts = nullptr; // the entries of both versions, or null if there is none yet
+    bc_fn m_fns[2]; // by the value of `interpreter.prefer_native`
     explicit bc_decl(decl const & d): m_decl(d), m_symbol(box(0)) {}
 };
 
-/* All bytecode functions of the process. A thread must hold `m_mutex` to use any other field, except
-   for reads of `m_num_const_sites`. It also holds `m_mutex` while it lowers a function. */
+/* All functions of the process. A thread must hold `m_mutex` to access the fields, except to read
+   `m_num_const_sites`. A thread also holds `m_mutex` while it lowers a function. */
 struct bc_state {
     std::mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
-    size_t m_num_counted = 0; // the number of declarations with a reference count
+    size_t m_num_counted = 0; // the number of declarations in `m_decls` that are not persistent
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
     size_t m_num_fns = 0; // the used part of `bc_rt_table`
-    std::vector<bc_rt *> m_free_fns; // the unused pairs of records in this part
+    std::vector<bc_rt *> m_free_fns; // the unused entries in this part, in pairs
     std::atomic<size_t> m_num_const_sites{0};
     std::vector<uint32_t> m_free_const_sites;
     bc_fn * m_cur = nullptr; // the function being lowered
@@ -271,15 +280,14 @@ struct bc_state {
         return m_decls.erase(it);
     }
 
-    /* The table owns one reference to the declaration and one more through the cached symbol if present.
-       A persistent declaration has count zero and fails this test. */
+    /* Whether only `m_decls` refers to the declaration `k`. It owns one reference through `m_decl`, and a second
+   one through `m_symbol` if there is a symbol. The result is `false` for a persistent declaration. */
     static bool has_only_table_ref(lean_object * k, bc_decl const & d) {
         return std::abs(__atomic_load_n(&k->m_rc, __ATOMIC_ACQUIRE)) == (is_scalar(d.m_symbol.raw()) ? 1 : 2);
     }
 
-    /* Removes unused declarations. The search starts at persistent declarations and declarations with
-       outside references, and follows callee indices in both versions. Every entry that the search
-       misses is reclaimed, including cycles with no live caller. */
+    /* Frees all functions that are not in use. The search starts at the declarations that something other than
+   `m_decls` refers to, and follows the callees. */
     void sweep() {
         std::vector<bc_decl *> live;
         std::unordered_set<bc_decl *> seen;
@@ -323,9 +331,9 @@ struct bc_state {
         return e.m_rts + g_interpreter->m_prefer_native;
     }
 
-    /* Links `f`. Another thread can finish linking before this thread acquires `m_mutex`. The code
-       pointer is published last, for readers outside the lock. A lowering failure raises an exception
-       and leaves the function unlinked. */
+    /* Lowers `f`, unless another thread did so while this thread waited for `m_mutex`. Other threads read the
+   entry without the lock. They read `code` first, so we write `code` last. If lowering fails, we throw an
+   exception and do not change the entry. */
     void link(bc_rt * f) {
         if (f->code != &f->link) return;
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
@@ -343,7 +351,7 @@ struct bc_state {
         object * bc = cnstr_get(e.m_code.raw(), 0);
         auto data = [&](unsigned i) { return static_cast<void const *>(lean_sarray_cptr(cnstr_get(bc, i))); };
         __atomic_store_n(&f->consts, static_cast<u64 const *>(data(1)), __ATOMIC_RELEASE);
-        __atomic_store_n(&f->code, static_cast<uint32_t const *>(data(0)), __ATOMIC_RELEASE);
+        __atomic_store_n(&f->code, static_cast<uint16_t const *>(data(0)), __ATOMIC_RELEASE);
     }
 
     bc_site & add_site(b_obj_arg fn, b_obj_arg mod) {
@@ -372,8 +380,8 @@ static bc_rt * bc_closure_fn(object * index, decl const & d) {
 
 /* Lowering calls these functions on the thread that holds `m_mutex` in `bc_state::link`. */
 extern "C" uint8_t lean_bc_has_memory_limit() { return has_max_memory(); }
-/* `Lean.Compiler.Bytecode.Lower.getSymbol`. A cached symbol of a declaration stays valid while
-   lookup gives the same native address. */
+/* `Lean.Compiler.Bytecode.Lower.getSymbol`. The symbol of a declaration is stored in `m_symbol`. We create a
+   new one if the address of the native function has changed. */
 extern "C" object * lean_bc_symbol(b_obj_arg fn_, b_obj_arg mod) {
     try {
         name const & fn = TO_REF(name, fn_);
@@ -420,8 +428,9 @@ void forget_region(char const * begin, char const * end) {
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
     while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
     if (!st->m_num_counted) return;
-    // A declaration outside the region can refer to objects in it. Afterwards, `m_decls` never frees such
-    // a declaration, so that it never decrements an object in the region.
+    // A declaration outside the region can refer to objects in it, so freeing the declaration later would
+    // access freed memory. We first free all functions that are not in use. If only `m_decls` refers to one of
+    // the other declarations, we make it persistent, so that it is never freed.
     st->sweep();
     for (auto & [k, d] : st->m_decls) {
         if (bc_state::has_only_table_ref(k, d))
@@ -429,8 +438,7 @@ void forget_region(char const * begin, char const * end) {
     }
 }
 
-/* The functions that the rest of the interpreter calls. `ir_interpreter.cpp` describes them at their
-   declarations. */
+/* The functions that `ir_interpreter.cpp` declares and uses. */
 
 value bc_call(interpreter & interp, decl const & d, value const * args) {
     return value(bc_run(interp, bc_get_fn(d), reinterpret_cast<u64 const *>(args), decl_params(d).size()));
@@ -464,8 +472,8 @@ bool bc_eval_const(decl const & d, value & r) {
     r = value(lean_bc_eval_const(box(top), b, fp));
     return true;
 }
-/* The functions that `Lean.Compiler.IR.EvalConst` calls. The arguments are in the slots from
-   variable `x` on. */
+/* The functions that `Lean.Compiler.IR.EvalConst` calls. `fp` is the stack frame. The arguments are in
+   consecutive stack slots, starting with the stack slot of the variable `x`. */
 extern "C" u64 lean_bc_eval_load(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
     return g_interpreter->load(TO_REF(name, fn), mod, to_type(ty)).m_num;
 }
@@ -478,28 +486,30 @@ extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_
     return reinterpret_cast<u64>(g_interpreter->mk_pap(TO_REF(name, fn), mod, unbox(n), args));
 }
 
-/* The op `link`. The loop lacks a frame size for `sync` here. Only the arguments are live in the new
-   frame, so the stack top just past them protects all values needed during linking. */
+/* The instruction `link`. The stack frame `fp` contains only the arguments of `f`. Its caller has not set
+   the stack top, because the size of the stack frame is unknown before lowering. We set the stack top to
+   the end of the arguments. */
 extern "C" void bc_link(bc_rt * f, u64 * fp) {
     bc_stack()[0] = reinterpret_cast<u64>(fp + decl_params(TO_REF(decl, f->decl)).size());
     std::lock_guard<std::mutex> lock(g_bc->m_mutex);
     g_bc->link(f);
 }
 
-/* The op `site_call`: calls the declaration of `s`, or applies it partially. The arguments are in
-   the frame `fp`. */
+/* The instruction `site_call`: applies the declaration that `s` names to the arguments in the stack frame
+   `fp`. */
 extern "C" u64 bc_site_call(bc_site * s, u64 * fp) {
     size_t n = s->m_args.size();
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
-    for (size_t i = 0; i < n; i++) vals[i] = value(fp[s->m_args[i] / 8]);
+    for (size_t i = 0; i < n; i++) vals[i] = value(fp[s->m_args[i]]);
     name const & fn = TO_REF(name, s->m_fn);
     if (s->m_pap) return reinterpret_cast<u64>(g_interpreter->mk_pap(fn, s->m_mod, n, reinterpret_cast<object **>(vals)));
     return g_interpreter->call_values(fn, s->m_mod, vals, n).m_num;
 }
 
-/* The op `ldconst` on a miss: loads the constant and fills the entry for this site in the thread's
-   constant table. The table borrows object values. A nested call can use the same table with
-   different caches, so the loop checks the cache identifier before using the value. */
+/* The instruction `ldconst`, if the constant table has no valid value: computes the value of the Lean
+   constant and stores it in the constant table. The table borrows the value. Each value is stored
+   together with the number `m_id` of the caches that own it, because interpreters with other caches use
+   the same table. */
 extern "C" u64 bc_load_const(bc_site * s) {
     value v = g_interpreter->load(TO_REF(name, s->m_fn), s->m_mod, s->m_type);
     u64 * hdr = bc_stack();

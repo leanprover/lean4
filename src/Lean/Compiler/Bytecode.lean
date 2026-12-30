@@ -9,3 +9,108 @@ prelude
 public import Lean.Compiler.Bytecode.Runtime
 public import Lean.Compiler.Bytecode.Loop
 public import Lean.Compiler.Bytecode.Lower
+
+/-!
+# The bytecode interpreter
+
+Tactics, macros and `#eval` commands run as soon as Lean has elaborated them, before there is a
+native version of their code. The interpreter runs such code from λRC, the last intermediate
+representation of the compiler. We explain it with two functions:
+```
+def f (x y : Nat) : Nat := x * y + x
+def g (x : Nat) : Nat := f x x + 1
+```
+The compiler translates them to λRC as follows:
+```
+def f (x_1 : @& tobj) (x_2 : @& tobj) : tobj :=
+  let x_3 : tobj := Nat.mul x_1 x_2;
+  let x_4 : tobj := Nat.add x_3 x_1;
+  dec x_3;
+  ret x_4
+def g (x_1 : @& tobj) : tobj :=
+  let x_2 : tobj := f x_1 x_1;
+  let x_3 : tagged := 1;
+  let x_4 : tobj := Nat.add x_2 x_3;
+  dec x_2;
+  ret x_4
+```
+
+## Bytecode
+
+To execute `let x_3 := Nat.mul x_1 x_2`, the interpreter must know which C function implements
+`Nat.mul` and where in memory it finds `x_1` and `x_2`. The answers are the same in every call of
+`f`. The interpreter therefore computes them once, when `f` is called for the first time, and writes
+them down as the *bytecode* of `f`:
+```
+natMul 2 0 1
+natAdd 3 2 0
+dec 2
+ret 3
+```
+This translation is called *lowering*. Each line is an *instruction*. It begins with an *opcode*,
+such as `natMul`, which selects the operation. The numbers after it are the *operands*. They say
+where the inputs are and where the result goes. In this example, 0 stands for `x_1`, 1 for `x_2`, 2
+for `x_3` and 3 for `x_4`. If an instruction has a result, its first operand says where the result
+goes. Thus `natMul 2 0 1` means `x_3 := Nat.mul x_1 x_2`.
+
+## Stack frames
+
+Every call of `f` needs its own memory for the four variables. This memory is part of the *stack
+frame* of the call. A stack frame is an array of 64-bit words, which we call *stack slots*. The
+operands 0 to 3 above are the indices of the stack slots that contain the variables. The parameters
+are always in the first stack slots, so a caller knows where to put the arguments.
+
+The bytecode of `g` contains such a call:
+```
+pcall2 1 0 0 f
+movi 2 3
+natAdd 3 1 2
+dec 1
+ret 3
+```
+(`movi 2 3` stores the number 3 in stack slot 2. The runtime represents a small natural number `v`
+by `2 * v + 1`, so this is the literal `1`.)
+
+The instruction `pcall2 1 0 0 f` calls `f` with two arguments. Both come from stack slot 0 of `g`,
+and the result goes to stack slot 1 of `g`. The interpreter performs the call in three steps:
+
+1. It places the stack frame of `f` directly after the stack frame of `g` and copies the two
+   arguments to stack slots 0 and 1 of the new frame.
+2. It saves the four words that it needs in order to continue with `g` later: the address of the
+   stack frame of `g`, the address of the constant pool of `g` (explained below), the position of
+   `movi 2 3`, and the index 1 of the stack slot for the result. Every stack frame ends with space
+   for these four words.
+3. It continues with the first instruction of `f`.
+
+When the interpreter arrives at `ret 3` in `f`, it reads the saved information, copies the result to
+stack slot 1 of `g` and continues with `movi 2 3`.
+
+All stack frames of a thread are in one block of memory, the *value stack*. It is separate from the
+C stack, which does not grow during a call from bytecode to bytecode.
+
+## The function table
+
+When the interpreter lowers `g`, there is possibly no bytecode for `f` yet. The last operand of
+`pcall2` is therefore the index of `f` in the *function table*. It has an entry for every bytecode
+function that was called or that other bytecode calls. At first, the entry of `f` refers to bytecode
+with the single instruction `link`. The first call of `f` executes `link`, which lowers `f`, enters
+the new bytecode into the function table and continues with it. All later calls find the new
+bytecode immediately.
+
+## The constant pool
+
+An operand has 32 bits. This is enough for a stack slot, but not for the address of a C function or
+for the literal `0x123456789abc`. Every function has a *constant pool* for such values. It is an
+array of 64-bit words, and an operand can be an index into it. For example, `movk 1 1` copies entry
+1 of the constant pool to stack slot 1. Entry 0 is always the size of the stack frame. A call needs
+this size to place the next stack frame.
+
+## Where to read on
+
+1. `Lean.Compiler.IR.Machine` defines stack frames and the representation of values.
+2. `Lean.Compiler.Bytecode.Loop` executes bytecode. Its access to memory and to C functions is in
+   `Lean.Compiler.Bytecode.Runtime`.
+3. `Lean.Compiler.Bytecode.Lower` translates λRC to bytecode.
+4. `Lean.Compiler.IR.EvalConst` evaluates simple constants, which run only once, without bytecode.
+5. `src/library/ir_bytecode.h` manages the value stacks and the function table.
+-/

@@ -464,7 +464,9 @@ if(LEAN_LTO)
   set(LEAN_LTO_CC_FLAGS "-flto=thin -ffat-lto-objects")
 endif()
 
-# Tail-duplicate the dispatch of the interpreter loop in `Lean.Compiler.Bytecode.Loop`.
+# In the interpreter loop `Lean.Compiler.Bytecode.Loop`, every case of the `match` on the opcode ends with
+# a jump back to this `match`. With these flags, clang copies the `match` to the end of every case. The
+# processor then predicts the next opcode separately for each opcode, which makes the loop faster.
 set(BYTECODE_LOOP_FLAGS "-mllvm -tail-dup-pred-size=1000 -mllvm -tail-dup-succ-size=1000")
 include(CheckCSourceCompiles)
 set(CMAKE_REQUIRED_FLAGS "${BYTECODE_LOOP_FLAGS}")

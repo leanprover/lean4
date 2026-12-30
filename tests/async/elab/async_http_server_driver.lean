@@ -58,6 +58,20 @@ def getRequest : ByteArray := "GET / HTTP/1.1\r\nHost: a\r\n\r\n".toUTF8
 
 def okHead : Response.Head := { status := .ok }
 
+/-! ## Reading on while a response is written -/
+
+-- A handler that streams its response waits for more of a chunked request whose next line fills the
+-- receive limit without ending. A piece of the response does not stop the reading: the peer has more
+-- to send, and nothing else would wake the reader (RFC 9112 §7.1).
+#guard
+  let head := "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n"
+  let line := "0\r\nx: " ++ String.ofList (List.replicate cfg.maximumRecvSize 'a')
+  let piece : Driver.Input := .pulled (some (Chunk.ofByteArray "hi".toUTF8))
+  let (s, _) := drive fresh [.received (some head.toUTF8), .responded okHead none (.ok none), piece,
+    .received (some line.toUTF8), .bodyInterest true]
+  let (s', _) := drive s [piece]
+  (Driver.sources cfg s true true).recv.isSome && (Driver.sources cfg s' true true).recv.isSome
+
 /-! ## A request answered on a kept-alive connection -/
 
 -- A new connection polls the socket under the keep-alive timer.
@@ -161,6 +175,25 @@ def bodyEnds (cmds : Array Driver.Command) : Array String :=
     s.isClosed && (reports cmds).size == 1 &&
       bodyEnds cmds == #["the connection closed before the request body was complete"] &&
       cmds.any (· matches .close true)
+
+-- A malformed chunk while the handler runs is answered with a 400 that closes the connection, which
+-- does not wait for the handler (RFC 9112 §9.6).
+#guard
+  let head := "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n".toUTF8
+  let (s, cmds) := drive fresh [.received (some head), .bodyInterest true, .received (some "zz\r\n".toUTF8),
+    .bodyInterest true]
+  let out := written cmds
+  s.isClosed && out.startsWith "HTTP/1.1 400 Bad Request\r\n" &&
+    (out.splitOn "Connection: close\r\n").length == 2 && (reports cmds).size == 1 &&
+    cmds.any (· matches .releaseHandler) && (cmds.filter (· matches .close _)).size == 1
+
+-- A response body longer than its `Content-Length` closes the connection, which does not wait for the
+-- rest of that body.
+#guard
+  let (s, cmds) := drive fresh [.received (some getRequest),
+    .responded okHead (some (.fixed 2)) (.ok none), .pulled (some (Chunk.ofByteArray "toolong".toUTF8))]
+  s.isClosed && (cmds.filter (· matches .closeResponse)).size == 1 &&
+    (cmds.filter (· matches .close _)).size == 1
 
 /-! ## A failed response body -/
 

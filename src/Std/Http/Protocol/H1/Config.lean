@@ -40,7 +40,7 @@ structure Config where
 
   /--
   Maximum aggregate byte size of all header field lines in a single message
-  (name + value bytes plus 4 bytes per line for `: ` and `\r\n`). Default: 64 KiB.
+  (each line as received, with its whitespace and line ending). Default: 64 KiB.
   -/
   maxHeaderBytes : Nat := 65536
 

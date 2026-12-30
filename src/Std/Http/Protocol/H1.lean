@@ -454,7 +454,7 @@ timeout or a transport failure): no more output, and no more input.
 Writes no body bytes for the current outgoing message; its head is still written. With
 `forceZero`, the head advertises an empty body.
 -/
-@[inline] def suppressOutgoingBody (machine : Machine dir) (forceZero : Bool := false) :
+@[inline] private def suppressOutgoingBody (machine : Machine dir) (forceZero : Bool := false) :
     Machine dir :=
   machine.modifyWriter fun w =>
     { w with
@@ -499,16 +499,27 @@ private def adoptFraming (machine : Machine dir) (fields : Bool) (size : Option 
   | none, _ => if fields && !omits then none else some machine
 
 /--
+Whether `headers` name a protocol to switch to: an `Upgrade` with a protocol in its list, and the
+`upgrade` connection option that must accompany it (RFC 9110 §7.8).
+-/
+def namesUpgrade (headers : Headers) : Bool :=
+  ((headers.getAll? (.mk "upgrade")).getD #[]).any (·.value.any fun c => c != ',' && !c.isWhitespace) &&
+    (Encode.connectionTokens headers true .v11).contains "upgrade"
+
+/--
 `send` for a server. A 1xx head is written at once without framing fields, or dropped for an
-HTTP/1.0 request (RFC 9110 §15.2), and the writer keeps waiting for the final head. A final head
-without content (to `HEAD`, a 1xx/204/205/304, or a 2xx to `CONNECT`) omits the body; a 2xx to
-`CONNECT` also closes the connection, since this server does not tunnel.
+HTTP/1.0 request (RFC 9110 §15.2), and the writer keeps waiting for the final head. A 101 that
+does not name its protocol (`namesUpgrade`), or a status above 599, is refused (RFC 9110 §15.2.2,
+§15). A final head without content (to `HEAD`, a 1xx/204/205/304, or a 2xx to `CONNECT`) omits the
+body; a 2xx to `CONNECT` also closes the connection, since this server does not tunnel.
 -/
 private def sendResponseHead (machine : Machine .receiving) (head : Response.Head) :
     Machine .receiving :=
   let request := machine.request
   if head.status.isInformational then
     if request.version != .v11 then machine
+    else if head.status == .switchingProtocols && !namesUpgrade head.headers then
+      machine.rejectOutgoing (.other "a 101 response does not name the protocol it switches to")
     else
       -- Like a final head, an interim head says HTTP/1.1 (RFC 9110 §6.2), and a `close` in it ends
       -- the connection after this exchange (RFC 9112 §9.6).
@@ -517,6 +528,8 @@ private def sendResponseHead (machine : Machine .receiving) (head : Response.Hea
         headers := head.headers.erase .contentLength |>.erase .transferEncoding }
       (machine.lowerKeepAlive (Message.Head.shouldKeepAlive (dir := .sending) head)).emit
         (ByteArray.empty ++ head)
+  else if head.status.toCode > 599 then
+    machine.rejectOutgoing (.other s!"the status {head.status.toCode} is outside 100..599")
   else
     let fields := hasFramingHeaders (dir := .sending) head
     let tunnel := startsTunnel request.method head.status
@@ -569,12 +582,12 @@ Sends the head of the outgoing message. Does nothing unless `isWaitingMessage`.
 A server writes a 1xx head at once (dropped for HTTP/1.0) and keeps waiting for the final one;
 `canContinue`, not `send`, resolves `Expect: 100-continue`. A `Content-Length` in the head gives the
 length of a body set as `chunked`. A head whose framing fields otherwise contradict `setKnownSize`, or
-describe no length, or that HTTP/1.0 cannot frame, is not written: a server answers `500 Internal
-Server Error`, a client ends the exchange; both report an `.other` error and halt. A client does the
-same with a request head that `requestHeadError?` refuses, and writes no content for `CONNECT`
-(RFC 9110 §9.3.6). A response without content (to `HEAD`, 1xx/204/205/304, a 2xx to `CONNECT`)
-cannot contradict it; a HEAD response advertises its head's `Content-Length`, and a 2xx to `CONNECT`
-closes the connection after its head.
+describe no length, or that HTTP/1.0 cannot frame, is not written, nor is one with a status above 599
+or a 101 that `namesUpgrade` refuses: a server answers `500 Internal Server Error`, a client ends the
+exchange; both report an `.other` error and halt. A client does the same with a request head that
+`requestHeadError?` refuses, and writes no content for `CONNECT` (RFC 9110 §9.3.6). A response without
+content (to `HEAD`, 1xx/204/205/304, a 2xx to `CONNECT`) cannot contradict it; a HEAD response advertises
+its head's `Content-Length`, and a 2xx to `CONNECT` closes the connection after its head.
 -/
 @[inline] def send (machine : Machine dir) (message : Message.Head dir.swap) : Machine dir :=
   if !machine.isWaitingMessage then
@@ -611,7 +624,8 @@ def sendResponse (machine : Machine .receiving) (head : Response.Head) (size : O
 
 /--
 Sends a response the machine writes itself, with `errorContent` as `text/plain` content (RFC 9110
-§15.5, §15.6); to `HEAD` without the content. Does nothing once a response is under way.
+§15.5, §15.6); to `HEAD` without the content. Body data given before is dropped: it was meant for
+another response. Does nothing once a response is under way.
 -/
 private def sendError (machine : Machine .receiving) (status : Status) (headers : Headers := .empty) :
     Machine .receiving :=
@@ -620,9 +634,9 @@ private def sendError (machine : Machine .receiving) (status : Status) (headers 
   else
     let content := errorContent status
     machine
-    |>.setKnownSize (.fixed content.size)
+    |>.modifyWriter ({ · with userData := #[], userDataBytes := 0 })
     |>.sendData #[{ data := content }]
-    |>.send (errorHead status headers)
+    |>.sendResponse (errorHead status headers) (some (.fixed content.size))
     |>.userClosedBody
 
 /--
@@ -652,7 +666,9 @@ the server sends an interim response or the caller stops waiting for one.
 
 /--
 Resolves an `Expect: 100-continue` decision. With `100 Continue` the interim response is written
-and the body is read. Any other status is sent as the response (typically 417), with a short
+and the body is read. Once the final response was given or the writer closed, `100 Continue` does
+nothing: an interim response comes before the final one (RFC 9110 §15.2), so the body stays unread and
+the connection ends. Any other status is sent as the response (typically 417), with a short
 `text/plain` explanation unless a final response was already sent; keep-alive ends and the reader
 closes, so the body is never read.
 -/
@@ -660,6 +676,7 @@ def canContinue (machine : Machine dir) (status : Status) : Machine dir :=
   match dir, machine.reader.state with
   | .receiving, .continue body =>
     if status == .continue then
+      if !machine.isWaitingMessage then machine else
       { machine.emit (ByteArray.empty ++ ({ status := .continue } : Response.Head)) with
         reader.state := .readBody body }
     else
@@ -831,13 +848,17 @@ def peerWillNotReadBody (machine : Machine dir) : Bool :=
 Abandons the body being written, once the peer's answer makes sending it unnecessary: the data not
 written yet is dropped and the message completed. When the head announced framing the abandoned body
 does not fulfil (bytes still owed under `Content-Length`, or a chunked body without its last chunk),
-keep-alive ends: the peer would read the next message as the rest of this body (RFC 9112 §6.3).
+keep-alive ends: the peer would read the next message as the rest of this body (RFC 9112 §6.3). It
+also ends when a server's response is dropped with its body, since the next response would be read in its
+place (RFC 9112 §9.3.2). Does nothing before the head is given.
 -/
 def abandonOutgoingBody (machine : Machine dir) : Machine dir :=
+  if !machine.writer.sentMessage then machine else
   let truncated :=
     match machine.writer.state with
     | .writingBody (.fixed n) => n > 0
     | .writingBody _ => true
+    | .waitingForFlush => machine.isServer
     | _ => false
   let machine := machine.modifyWriter fun w =>
     { w with userData := .empty, userDataBytes := 0, userClosedBody := true }
@@ -875,6 +896,12 @@ drained internally.
     if drainBodyInternally machine then (machine, none)
     else (machine, some { final, incomplete, chunk := { data, extensions } })
 
+/-- The field value `previous` continued by the folded line `part`, joined with one SP (RFC 9112 §5.2). -/
+private def joinFold (previous part : String) : String :=
+  if part.isEmpty then previous
+  else if previous.isEmpty then part
+  else previous ++ " " ++ part
+
 /--
 Reads one line of the trailer section, `count` fields into it, on its own, so a read that ends
 inside the section does not parse the earlier fields again. The empty line ends the body.
@@ -882,19 +909,19 @@ inside the section does not parse the earlier fields again. The empty line ends 
 private def parseTrailerState (machine : Machine dir)
     (ext : Array (Chunk.ExtensionName × Option Chunk.ExtensionValue)) (count : Nat) :
     Machine dir × Option PulledChunk :=
-  -- A server rejects every field forbidden in a request's trailers; a client discards trailers, so
-  -- none of them, not even a framing field, can reframe the response.
+  -- A server rejects a request whose trailers hold a framing field. Other forbidden fields are
+  -- dropped, and a client drops the framing ones too: none of them can reframe the response.
   let strict := machine.isServer
   let input := machine.reader.input
   -- RFC 9112 §5.2: a user agent replaces an obs-fold in a response with SP. Such a line continues the
-  -- previous trailer field, which a client discards with it.
+  -- previous trailer field, so the forbidden ones are dropped only at the end of the section.
   let folded := !strict && count > 0 && !input.atEnd &&
     (input.curr == ' '.toUInt8 || input.curr == '\t'.toUInt8)
   let (machine, result) :=
     if folded then
       let (machine, part) :=
         parseLine machine .obsFold (parseObsFoldContinuation machine.config) (limit := none)
-      (machine, part.map fun _ => some ("", ""))
+      (machine, part.map fun part => some ("", part))
     else
       parseLine machine .fieldLine (parseTrailerHeader machine.config strict) (limit := none)
   let lineBytes := input.remainingBytes - machine.reader.input.remainingBytes
@@ -904,13 +931,22 @@ private def parseTrailerState (machine : Machine dir)
   | some (some (name, value)) =>
     if !folded && count ≥ machine.config.maxTrailerHeaders then (machine.setFailure .badMessage, none)
     else if !machine.fitsBodyLimit lineBytes then (machine.setFailure .entityTooLarge, none)
-    else if folded then (machine.addBodyBytes lineBytes, none)
+    else if folded then
+      let (name, previous) := machine.reader.trailers.back?.getD ("", "")
+      let value := joinFold previous value
+      if value.utf8ByteSize > machine.config.maxHeaderValueLength then
+        (machine.setFailure .headersTooLarge, none)
+      else
+        let machine := { machine with
+          reader.trailers := machine.reader.trailers.pop.push (name, value) }
+        (machine.addBodyBytes lineBytes, none)
     else
-      let machine :=
-        if isForbiddenTrailerField name then machine
-        else { machine with reader.trailers := machine.reader.trailers.push (name, value) }
+      let machine := { machine with
+        reader.trailers := machine.reader.trailers.push (name, value) }
       (machine.addBodyBytes lineBytes |>.setReaderState (.readBody (.trailers ext (count + 1))), none)
   | some none =>
+    let machine := { machine with
+      reader.trailers := machine.reader.trailers.filter (!isForbiddenTrailerField ·.1) }
     emitBodyChunk (machine.addBodyBytes lineBytes) .complete true false ext .empty (closeBody := true)
   | none => (machine, none)
 
@@ -1124,10 +1160,7 @@ private def processObsFold (machine : Machine dir) : Machine dir :=
   | some _, none => machine.setFailure .badMessage
   | some part, some (name, previous) =>
     let lineBytes := start - machine.reader.input.remainingBytes
-    let value :=
-      if part.isEmpty then previous.value
-      else if previous.value.isEmpty then part
-      else previous.value ++ " " ++ part
+    let value := joinFold previous.value part
     if machine.reader.headerBytesRead + lineBytes > machine.config.maxHeaderBytes ||
         value.utf8ByteSize > machine.config.maxHeaderValueLength then
       machine.setFailure .headersTooLarge

@@ -38,15 +38,14 @@ What the caller must do with the body of the original request when following a r
 inductive RedirectBodyAction where
 
   /--
-  Send an empty body on the redirected request. Chosen when the redirected request is a `GET` or
-  `HEAD`: the method changed (303 See Other, or 301/302 on `POST`), or it already was one.
+  Send an empty body on the redirected request. Chosen when the method changed to `GET` (303 See
+  Other, or 301/302 on `POST`).
   -/
   | empty
 
   /--
-  Reset the original body and resend it on the redirected request. Chosen when the redirect keeps a
-  method other than `GET` or `HEAD` (307/308, and 301/302 on methods other than `POST`); such a
-  redirect is only followed when the body is marked replayable.
+  Reset the original body and resend it on the redirected request. Chosen when the redirect keeps the
+  method; such a redirect is only followed when the body is marked replayable.
   -/
   | replay
 deriving DecidableEq, Repr, Inhabited
@@ -219,7 +218,8 @@ Resource-specific headers that become meaningless when the method changes to GET
 is sent.
 -/
 private def resourceSpecificHeaders : Array Header.Name :=
-  #[.contentType, .contentLength, .contentEncoding, .contentLanguage, .contentLocation, .lastModified]
+  #[.contentType, .contentLength, .contentEncoding, .contentLanguage, .contentLocation, .lastModified,
+    .digest]
 
 /--
 Strips headers that must not survive a cross-origin hop or a method-changing
@@ -354,7 +354,7 @@ Returns `.done` when:
 * no `Location` header is present,
 * the `Location` value does not parse as a URI-reference (RFC 9110 §10.2.2),
 * the target names no host, or resolves to a non-`http(s)` scheme (SSRF guard),
-* the redirect keeps a method other than `GET`/`HEAD` but the body cannot be replayed.
+* the redirect keeps the method but the body cannot be replayed.
 
 Returns `.follow plan` otherwise. The caller is expected to drain the redirect response body and,
 when `plan.bodyAction == .replay`, reset the original body before dispatching the rewritten request.
@@ -425,16 +425,11 @@ def decideRedirect
       RedirectPlan.rewriteHostHeader scrubbed newOrigin
     else scrubbed
 
-  -- A redirect that keeps the method resends the original request (RFC 9110 §15.4), body included:
-  -- 307/308 always, and 301/302 for every method but POST.
-  if !methodChanged && newMethod != Method.get && newMethod != Method.head && !bodyReplayable then
+  -- A redirect that keeps the method resends the original request (RFC 9110 §15.4), body included.
+  if !methodChanged && !bodyReplayable then
     return .done
 
-  let bodyAction : RedirectBodyAction :=
-    if newMethod == Method.get || newMethod == Method.head || methodChanged then
-      .empty
-    else
-      .replay
+  let bodyAction : RedirectBodyAction := if methodChanged then .empty else .replay
 
   let rewrittenTarget := RedirectPlan.rewriteTarget location isCrossOrigin
     request.uri.pathOrRoot

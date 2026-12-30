@@ -61,6 +61,11 @@ run_lean() {
   echo "$rc" > "$name.$tag.rc"
 }
 
+# Fails with the log of the worker, which says why it declined a request or retired.
+fail_with_log() {
+  fail "$1; worker log: $(cat "$SESSION"/*.log 2>/dev/null | tail -20)"
+}
+
 same() {
   cmp -s "$1" "$2" || fail "$1 and $2 differ: $(head -c 2000 "$1" "$2")"
 }
@@ -69,7 +74,8 @@ same() {
 worker_pid() {
   local pid
   for pid in $(pgrep -u "$(id -u)" lean); do
-    if ls -l "/proc/$pid/fd" 2>/dev/null | grep -qF "$SESSION/w0.sock.alive"; then
+    # no pipeline: with `pipefail`, a reader that stops at its first match fails the writer
+    if [[ -n "$(find "/proc/$pid/fd" -lname "$SESSION/w0.sock.alive" 2>/dev/null)" ]]; then
       echo "$pid"
       return
     fi
@@ -99,14 +105,15 @@ in_session() {
   same Plain.process.olean Plain.worker.olean
   [[ -p "$SESSION/w0.sock" ]] || fail "no worker served the requests"
   first_worker="$(worker_pid)"
-  [[ -n "$first_worker" ]] || fail "cannot find the worker"
+  [[ -n "$first_worker" ]] || fail_with_log "cannot find the worker"
 
   # every request starts from the state of a fresh process
   for i in 1 2; do
     run_lean UseState worker 9>&-
     same UseState.process.out UseState.worker.out
   done
-  [[ "$(worker_pid)" == "$first_worker" ]] || fail "the worker did not serve all requests"
+  [[ "$(worker_pid)" == "$first_worker" ]] || fail_with_log "the worker did not serve all requests"
+  ! grep -q "declined a request" "$SESSION/w0.sock.log" || fail_with_log "the worker declined a request"
 
   # a request sees the environment of its client, not that of the worker
   run_lean Env worker 9>&-
@@ -121,7 +128,7 @@ in_session() {
   same Plain.process.out Plain.worker.out
   second_worker="$(worker_pid)"
   [[ -n "$second_worker" && "$second_worker" != "$first_worker" ]] \
-    || fail "the worker did not retire after the working directory changed"
+    || fail_with_log "the worker did not retire after the working directory changed (workers '$first_worker', '$second_worker')"
 
   # a worker that dies during a request is an error, and the next request gets a new worker
   ( sleep 1; kill -KILL "$second_worker" ) 9>&- &

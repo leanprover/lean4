@@ -935,6 +935,11 @@ class task_manager {
     unsigned                                      m_max_prio{0};
     condition_variable                            m_queue_cv;
     condition_variable                            m_task_finished_cv;
+    /* The tasks that `wait_for` is waiting for, one entry per waiting thread, and the number of threads in
+       `wait_any`. Most tasks finish while some thread waits for a different one. We use this information to
+       avoid waking up that thread just to find out that it has to continue waiting. */
+    std::vector<lean_task_object *>               m_awaited_tasks;
+    unsigned                                      m_num_wait_any{0};
     condition_variable                            m_dedicated_finished_cv;
     bool                                          m_shutting_down{false};
 
@@ -1106,12 +1111,18 @@ class task_manager {
            after the store.  This is safe because handle_finished only uses
            `imp`, never `t`. */
         lean_task_imp * imp = t->m_imp;
+        /* A thread that starts to wait after this point observes `m_value`, since we hold the lock until then. */
+        bool awaited = m_num_wait_any > 0 ||
+            std::find(m_awaited_tasks.begin(), m_awaited_tasks.end(), t) != m_awaited_tasks.end();
         t->m_imp   = nullptr;
         t->m_value = v;
         /* `t` may be freed at any point after this line. */
+        /* Notify before we run the synchronous continuations of `t`. One of them may need the result of
+           a computation that is waiting for `t` on another thread. */
+        if (awaited)
+            m_task_finished_cv.notify_all();
         handle_finished(lock, imp);
         free_task_imp(imp);
-        m_task_finished_cv.notify_all();
     }
 
     void handle_finished(unique_lock<mutex> & lock, lean_task_imp * imp) {
@@ -1234,8 +1245,10 @@ public:
                 m_queue_cv.notify_one();
         }
         bool worker = g_current_task_object != nullptr;
+        m_awaited_tasks.push_back(t);
         if (worker) m_num_waiting_workers++;
         m_task_finished_cv.wait(lock, [&]() { return t->m_value != nullptr; });
+        m_awaited_tasks.erase(std::find(m_awaited_tasks.begin(), m_awaited_tasks.end(), t));
         if (worker) m_num_waiting_workers--;
         if (in_pool) {
             m_max_std_workers--;
@@ -1250,8 +1263,10 @@ public:
         bool worker = g_current_task_object != nullptr
             && g_current_task_object->m_imp.load(std::memory_order_relaxed)->m_prio != LEAN_SYNC_PRIO;
         if (worker) m_num_waiting_workers++;
+        m_num_wait_any++;
         while (true) {
             if (object * t = wait_any_check(task_list)) {
+                m_num_wait_any--;
                 if (worker) m_num_waiting_workers--;
                 return t;
             }

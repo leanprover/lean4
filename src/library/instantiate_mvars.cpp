@@ -124,7 +124,7 @@ class instantiate_lmvars_all_fn {
 
     inline level cache(level const & l, level r, bool shared) {
         if (shared) {
-            m_cache.insert(l.raw(), 0, r);
+            m_cache.insert(l.raw(), 0, r.raw());
         }
         return r;
     }
@@ -197,7 +197,7 @@ class instantiate_direct_fn {
 
     inline expr cache(expr const & e, expr r, bool shared) {
         if (shared) {
-            m_cache.insert(e.raw(), 0, r);
+            m_cache.insert(e.raw(), 0, r.raw());
         }
         return r;
     }

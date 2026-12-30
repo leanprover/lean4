@@ -646,11 +646,20 @@ static inline bool mark_has_children(object * o) {
     return tag != LeanString && tag != LeanScalarArray;
 }
 
-template<typename F>
+template<bool SHARED, typename F>
 static inline LEAN_ALWAYS_INLINE void mark_ctor_fields(object * o, F const & visit) {
     object ** fields = lean_ctor_obj_cptr(o);
     unsigned n = lean_ctor_num_objs(o);
     lean_assert(n > 0);
+    // Freezing shared fields has extra reference count branches. Keeping one
+    // copy of the visitor reduces branch misses on mixed constructor arities.
+    if constexpr (SHARED) {
+        object ** end = fields + n;
+        do {
+            visit(*fields);
+        } while (++fields != end);
+        return;
+    }
     visit(fields[0]);
     if (n == 2) {
         visit(fields[1]);
@@ -705,7 +714,7 @@ static void mark_persistent_core(object * cur) {
         };
         uint8_t tag = lean_ptr_tag(cur);
         if (tag <= LeanMaxCtorTag) {
-            mark_ctor_fields(cur, visit);
+            mark_ctor_fields<SHARED>(cur, visit);
         } else {
             switch (tag) {
             case LeanExternal: {
@@ -829,7 +838,7 @@ static void mark_mt_core(object * cur) {
         };
         uint8_t tag = lean_ptr_tag(cur);
         if (tag <= LeanMaxCtorTag) {
-            mark_ctor_fields(cur, visit);
+            mark_ctor_fields<false>(cur, visit);
         } else {
             switch (tag) {
             case LeanExternal: {

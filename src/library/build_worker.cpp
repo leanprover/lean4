@@ -171,7 +171,7 @@ static uint64_t read_instructions() { return 0; }
 static uint64_t g_request_start_instructions = 0;
 
 static std::string g_worker_sock;
-static std::string g_worker_cwd;
+static std::string g_worker_context;
 
 /* Reports what this worker did and holds, removes its pipe, and ends the process. The first
    caller wins; a second one waits for the end of the process. */
@@ -342,16 +342,17 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_context() {
 /* buildWorkerRetire : BaseIO Bool
    Called at the end of a request, before its response is sent. A request can leave state behind
    that the end of a process would discard and that a worker cannot take back: handles and
-   requests of the event loop that are still active, and another working directory. The worker
-   then serves no further request. It removes its pipe here, while the client still holds the
-   `busy` lock: the next client finds no pipe and starts a new worker. */
+   requests of the event loop that are still active, another working directory, and a changed
+   environment. The worker then serves no further request. It removes its pipe here, while the
+   client still holds the `busy` lock: the next client finds no pipe and starts a new worker. */
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() {
     char const * why = nullptr;
-    char cwd[PATH_MAX];
+    std::string context;
+    lean_build_session_context(context);
     if (lean_uv_event_loop_alive())
         why = "the request left active handles in the event loop";
-    else if (!getcwd(cwd, sizeof(cwd)) || g_worker_cwd != cwd)
-        why = "the request changed the working directory";
+    else if (context != g_worker_context)
+        why = "the request changed the working directory or the environment";
     if (!why) return 0;
     fprintf(stderr, "build worker: %s; the worker retires\n", why);
     unlink(g_worker_sock.c_str());
@@ -366,10 +367,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() {
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     g_worker_sock = sock;
-    {
-        char cwd[PATH_MAX];
-        if (getcwd(cwd, sizeof(cwd))) g_worker_cwd = cwd;
-    }
+    lean_build_session_context(g_worker_context);
 #if defined(__GLIBC__)
     /* The C library gives each thread a heap of its own, up to eight per CPU, and each keeps some
        memory that it cannot return. C++ code of the kernel and the runtime allocates from them.

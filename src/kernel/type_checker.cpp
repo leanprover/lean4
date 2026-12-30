@@ -644,20 +644,46 @@ optional<expr> type_checker::unfold_definition_core(expr const & e) {
     return none_expr();
 }
 
-/* Unfold head(e) if it is a constant */
+/* Unfold head(e) if it is a constant, and beta-reduce the result with the arguments that the
+   definition takes. */
 optional<expr> type_checker::unfold_definition(expr const & e) {
-    if (is_app(e)) {
-        expr f0 = get_app_fn(e);
-        if (auto f  = unfold_definition_core(f0)) {
-            buffer<expr> args;
-            get_app_rev_args(e, args);
-            return some_expr(mk_rev_app(*f, args));
-        } else {
-            return none_expr();
-        }
-    } else {
+    if (!is_app(e))
         return unfold_definition_core(e);
+    auto d = is_delta(e);
+    if (!d)
+        return none_expr();
+    expr const & value = d->to_definition_val().get_value();
+    size_t num_args  = get_app_num_args(e);
+    size_t num_extra = num_args;
+    for (expr const * it = &value; is_lambda(*it) && num_extra > 0; it = &binding_body(*it))
+        num_extra--;
+    expr const * prefix = &e;
+    for (size_t i = 0; i < num_extra; i++)
+        prefix = &app_fn(*prefix);
+
+    buffer<expr> args;
+    optional<expr> r;
+    if (is_app(*prefix)) {
+        auto it = m_st->m_unfold.find(*prefix);
+        if (it != m_st->m_unfold.end()) {
+            if (m_diag)
+                m_diag->record_unfold(d->get_name());
+            r = it->second;
+        }
     }
+    if (!r) {
+        r = unfold_definition_core(get_app_fn(e));
+        if (is_app(*prefix)) {
+            get_app_rev_args(*prefix, args);
+            r = apply_beta(*r, args.size(), args.data());
+            m_st->m_unfold.insert(mk_pair(*prefix, *r));
+            args.clear();
+        }
+    }
+    if (num_extra == 0)
+        return r;
+    get_app_rev_args(e, args);
+    return some_expr(mk_rev_app(*r, num_extra, args.data()));
 }
 
 expr mk_bool_true();

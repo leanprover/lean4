@@ -63,6 +63,9 @@ public:
            depend on evaluation order. */
         expr_pair_set             m_success;
         expr_pair_set             m_failure;
+        /* Unfoldings of definitions: maps `c` to its value at its universe levels, and `c a₁ … aₙ`
+           to that value beta-reduced with the arguments, where `n` is at most the number of leading
+           `fun`s of the value. An application with further arguments shares the entry. */
         expr_map<expr>            m_unfold;
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */

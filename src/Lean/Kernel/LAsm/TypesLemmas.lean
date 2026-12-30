@@ -49,6 +49,23 @@ theorem bytes_le_two_pow (w : MemWidth) (aw : AddrWidth) : w.bytes ≤ 2 ^ aw.bi
 
 end MemWidth
 
+@[simp]
+theorem Arg.eval_var {L : List Ty → Type} {F : List Ty → List Ty → Type} {t : Ty}
+    (v : t.Interp) :
+    (Arg.var (var := .interp L F) v).eval = v := rfl
+
+@[simp]
+theorem Arg.eval_imm {L : List Ty → Type} {F : List Ty → List Ty → Type} {t : Ty}
+    (c : t.Interp) :
+    (Arg.imm (var := .interp L F) c).eval = c := rfl
+
+@[simp high]
+theorem evalArgs_varArgs {L : List Ty → Type} {F : List Ty → List Ty → Type} :
+    {l : List Ty} → (vs : vars Ty.Interp l) →
+    evalArgs (varArgs (var := .interp L F) vs) = vs
+  | [], () => rfl
+  | _ :: _, (_, vs) => congrArg (Prod.mk _) (evalArgs_varArgs vs)
+
 end
 
 end LAsm

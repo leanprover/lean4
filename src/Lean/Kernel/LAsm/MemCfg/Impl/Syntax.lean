@@ -7,51 +7,28 @@ public import LAsm.Ops
 
 namespace LAsm.MemCfg.Impl
 
-inductive Arg (val : Ty → Type) : Ty → Type
-  | var {t : Ty} (v : val t) : Arg val t
-  | imm {t : Ty} (c : t.Interp) : Arg val t
-
-def Arg.eval {t : Ty} (a : Arg Ty.Interp t) : t.Interp :=
-  match a with
-  | .var v => v
-  | .imm c => c
-
-def evalArgs {ts : List Ty} (xs : vars (Arg Ty.Interp) ts) : vars Ty.Interp ts :=
-  match ts, xs with
-  | [], () => ()
-  | _ :: _, (a, as) => (a.eval, evalArgs as)
-
-def varArgs {val : Ty → Type} {ts : List Ty} (xs : vars val ts) : vars (Arg val) ts :=
-  match ts, xs with
-  | [], () => ()
-  | _ :: _, (v, vs) => (.var v, varArgs vs)
-
-theorem evalArgs_varArgs {ts : List Ty} (xs : vars Ty.Interp ts) : evalArgs (varArgs xs) = xs :=
-  match ts, xs with
-  | [], () => rfl
-  | _ :: _, (_, xs) => congrArg (Prod.mk _) (evalArgs_varArgs xs)
-
 section body
 variable (var : Var) (t : List Ty)
 inductive Body : Type
-  | ret : vars (Arg var.val) t → Body
-  | call : ∀ {l_d t'}, var.fn l_d t' → vars (Arg var.val) l_d → (vars var.val t' → Body) → Body
-  | letin : ∀ {t' : List Ty} {l : List Ty}, vars (Arg var.val) l → Op l t' → (vars var.val t' → Body) → Body
-  | memop : ∀ {t' : List Ty} {l : List Ty}, vars (Arg var.val) l → MemOp l t' → (vars var.val t' → Body) → Body
-  | ite : Arg var.val .bool → Body → Body → Body
-  | goto : ∀ {t'}, vars (Arg var.val) t' → var.label t' → Body -- break/continue
+  | ret : vars (Arg var) t → Body
+  | call : ∀ {l_d t'}, var.fn l_d t' → vars (Arg var) l_d → (vars var.val t' → Body) → Body
+  | letin : ∀ {t' : List Ty} {l : List Ty},
+      vars (Arg var) l → Op l t' → (vars var.val t' → Body) → Body
+  | memop : ∀ {t' : List Ty} {l : List Ty},
+      vars (Arg var) l → MemOp l t' → (vars var.val t' → Body) → Body
+  | ite : Arg var .bool → Body → Body → Body
+  | goto : ∀ {t'}, vars (Arg var) t' → var.label t' → Body
   | loop : ∀ {t_c t_b : List Ty},
-    vars (Arg var.val) t_c
+    vars (Arg var) t_c
     → (var.label t_c → var.label t_b → vars var.val t_c → Body) -- support mutual goto blocks?
     → (vars var.val t_b → Body)
     → Body
   | unreach : Body -- undefined behavior if executed
 end body
 
-inductive ByteArrayExpr : Type
-  | literal (bs : ByteArray)
-  | uninit (n : Nat)
-  deriving DecidableEq, Inhabited
+inductive ByteArrayExpr (var : Var) : Type
+  | literal (bs : ByteArray) : ByteArrayExpr var
+  | uninit (n : Nat) : ByteArrayExpr var
 
 section mod
 variable (w : AddrWidth) (var : Var) (sig : List FnTy)
@@ -61,11 +38,15 @@ inductive FuncDef (argts : List Ty) (t_r : List Ty) : Type
   | body : (vars var.val argts → Body var t_r) → FuncDef argts t_r
 
 inductive Module : Type
-  | letro (alignment : Align) (init : ByteArrayExpr) : (var.val w → Module) → Module
-  | letmem (alignment : Align) (init : ByteArrayExpr) : (var.val w → Module) → Module
+  | letro (alignment : Align) (init : ByteArrayExpr var) : (var.val w → Module) → Module
+  | letmem (alignment : Align) (init : ByteArrayExpr var) : (var.val w → Module) → Module
   | letfn : ∀ {t_r} (argts : List Ty),
       FuncDef w var argts t_r → (var.fn argts t_r → Module) → Module
   | ret : fns var.fn sig → Module
 end mod
+
+abbrev PBodyTy (t : List Ty) := ∀ Var, Body Var t
+abbrev PFuncDefTy (w : AddrWidth) (argts t_r : List Ty) := ∀ Var, FuncDef w Var argts t_r
+abbrev PModuleTy (w : AddrWidth) (sig : List FnTy) := ∀ Var, Module w Var sig
 
 end LAsm.MemCfg.Impl

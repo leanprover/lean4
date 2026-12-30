@@ -15,6 +15,7 @@ globs = [
   "LAsm.MemCfg.+",
   "LAsm.MemLemmas",
   "LAsm.Ops",
+  "LAsm.State",
   "LAsm.ToBytes",
   "LAsm.Types",
   "LAsm.TypesLemmas",

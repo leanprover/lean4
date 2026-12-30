@@ -218,6 +218,31 @@ abbrev Var.unit : Var where
   label := fun _ => Unit
   fn := fun _ _ => Unit
 
+abbrev Var.interp (L : List Ty → Type) (F : List Ty → List Ty → Type) : Var where
+  val := Ty.Interp
+  label := L
+  fn := F
+
+inductive Arg (var : Var) : Ty → Type
+  | var {t : Ty} (v : var.val t) : Arg var t
+  | imm {t : Ty} (c : t.Interp) : Arg var t
+
+abbrev args (var : Var) (l : List Ty) : Type := vars (Arg var) l
+
+def varArgs {var : Var} : {l : List Ty} → vars var.val l → args var l
+  | [], () => ()
+  | _ :: _, (v, vs) => (.var v, varArgs vs)
+
+def Arg.eval {L : List Ty → Type} {F : List Ty → List Ty → Type} {t : Ty} :
+    Arg (.interp L F) t → t.Interp
+  | .var v => v
+  | .imm c => c
+
+def evalArgs {L : List Ty → Type} {F : List Ty → List Ty → Type} :
+    {l : List Ty} → args (.interp L F) l → vars Ty.Interp l
+  | [], () => ()
+  | _ :: _, (a, as) => (a.eval, evalArgs as)
+
 end
 
 end LAsm

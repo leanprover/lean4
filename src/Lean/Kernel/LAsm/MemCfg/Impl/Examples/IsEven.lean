@@ -1,9 +1,10 @@
 module
 
 import LAsm.TypesLemmas
-import LAsm.MemCfg.Impl.Semantics
-import LAsm.MemCfg.Impl.SemanticsLemmas
 import all LAsm.MemCfg.Impl.Interp
+import all LAsm.MemCfg.Impl.Semantics
+import all LAsm.MemCfg.Impl.SemanticsLemmas
+import all LAsm.State
 import all LAsm.Ops
 
 open LAsm LAsm.MemCfg.Impl
@@ -27,7 +28,7 @@ def isEvenBody {w : AluWidth} (x : var.val w) : Body var [.bool] :=
 
 theorem isEven_wp {aw : AddrWidth} {w : AluWidth} {env : Body.Env aw} {state : Body.State aw}
     (x : BitVec w.bits) Q (hQ : isEvenSpec env state (x, ()) Q) :
-    Body.Wp env state (isEvenBody (WpVar aw) x) (fun _ x => Q state x) := by
+    Body.Wp (fun f => f) env state (isEvenBody (WpVar aw) x) (fun _ x => Q state x) := by
   unfold isEvenBody
   step; step; step; step
   apply Body.Wp.ret
@@ -39,11 +40,11 @@ theorem isEven_wp {aw : AddrWidth} {w : AluWidth} {env : Body.Env aw} {state : B
     BitVec.eq_of_getLsbD_eq fun _ _ => by grind
   grind [BitVec.getLsbD, BitVec.ofBool]
 
-#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W32) ⟨∅⟩
+#reduce Interp.Body.interp 999 Body.Env.empty (Interp.stackTop .W32) Body.State.empty
   (isEvenBody (Interp.InterpVar .W32) 7#32)
-#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W32) ⟨∅⟩
+#reduce Interp.Body.interp 999 Body.Env.empty (Interp.stackTop .W32) Body.State.empty
   (isEvenBody (Interp.InterpVar .W32) 42#32)
-#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W64) ⟨∅⟩
+#reduce Interp.Body.interp 999 Body.Env.empty (Interp.stackTop .W64) Body.State.empty
   (isEvenBody (Interp.InterpVar .W64) 7#64)
-#reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W64) ⟨∅⟩
+#reduce Interp.Body.interp 999 Body.Env.empty (Interp.stackTop .W64) Body.State.empty
   (isEvenBody (Interp.InterpVar .W64) 42#64)

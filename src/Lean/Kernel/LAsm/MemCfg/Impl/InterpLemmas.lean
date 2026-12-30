@@ -10,9 +10,11 @@ public import LAsm.MemCfg.Impl.SyntaxRelations
 import all LAsm.Align
 import all LAsm.Impl.Ops
 import all LAsm.MemCfg.Impl.Interp
+import all LAsm.MemCfg.Impl.Semantics
+import all LAsm.State
 import all LAsm.Ops
 
-@[expose] public section
+public section
 
 namespace LAsm.MemCfg.Impl.Interp
 
@@ -206,8 +208,8 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp args Q) :
 
 theorem MemOp.Wp_interp {w : AddrWidth} {ts argts} (env : Body.Env w) (state : Body.State w)
     (op : MemOp argts ts) args (Q : Body.State w → vars Ty.Interp ts → Prop)
-    (hdisj : env.romem.inter state.mem = ∅)
-    (h : MemOp.Wp env.romem state.mem op args (fun m' r => Q ⟨m'⟩ r)) :
+    (hdisj : env.ro.inter state.mem = ∅)
+    (h : MemOp.Wp env.ro state.mem op args (fun m' r => Q (state.withMem m') r)) :
     ∃ state' x, MemOp.interp env state op args = (state', some x) ∧ Q state' x ∧
       (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
   rcases op with ⟨op⟩
@@ -224,7 +226,7 @@ theorem MemOp.Wp_interp {w : AddrWidth} {ts argts} (env : Body.Env w) (state : B
     rcases args with ⟨a, v, ⟨⟩⟩
     obtain ⟨ha, hok, hq⟩ := h
     obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.mp hok
-    refine ⟨_, (), by simp [interpMemOp, ha, hbs], hq, fun k hk => ?_⟩
+    refine ⟨_, (), by simp [interpMemOp, ha, hbs, Body.State.withMem], hq, fun k hk => ?_⟩
     exact Mem.storeBytes_mem_of_loadBytes_isSome
       (by simpa [Nat.toBytes_length] using hok) hk
   | prefetch hint =>
@@ -266,16 +268,29 @@ private theorem MemBounded.of_subset {w : AddrWidth} {ro m m' : Mem w.bits} {sp 
    Mem.inter_empty_of_disjoint fun k hkr hkm' =>
      Mem.not_mem_of_inter_empty hb.2.2 hkr (hsub k hkm')⟩
 
+private theorem arg_eval_eq {L₁ L₂ F₁ F₂ t} {a₁ : Arg ⟨Ty.Interp, L₁, F₁⟩ t}
+    {a₂ : Arg ⟨Ty.Interp, L₂, F₂⟩ t} (h : Arg.Forall₂ EqRV t a₁ a₂) : a₁.eval = a₂.eval := by
+  cases h with | var hv => exact hv | imm _ => rfl
+
+private theorem args_eval_eq {L₁ L₂ F₁ F₂} :
+    ∀ {l} {xs₁ : args ⟨Ty.Interp, L₁, F₁⟩ l} {xs₂ : args ⟨Ty.Interp, L₂, F₂⟩ l},
+      Args.Forall₂ EqRV l xs₁ xs₂ → evalArgs xs₁ = evalArgs xs₂
+  | [], (), (), _ => rfl
+  | _ :: _, (_, _), (_, _), ⟨h1, h2⟩ => Prod.ext (arg_eval_eq h1) (args_eval_eq h2)
+
 def LabelSound {w : AddrWidth} {t : List Ty} (env : Body.Env w) (sp : BitVec w.bits)
     (Q : Body.State w → vars Ty.Interp t → Prop) :
     ∀ ts, Pre w ts → LabelVal w ts → Prop :=
-  fun _ P l => ∀ state a, MemBounded env.romem state.mem sp → P state a →
+  fun _ P l => ∀ state a, MemBounded env.ro state.mem sp → P state a →
     (l env sp state a).Sat fun r =>
       ∃ state' v, r = ⟨state', t, v⟩ ∧ Q state' v ∧ (∀ k, k ∈ state'.mem → k ∈ state.mem)
 
-def FnSound {w : AddrWidth} : ∀ as t, FnWp w as t → FnValRes w as t → Prop :=
+def FnSound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    (runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop) :
+    ∀ as t, Fn as t → FnValRes w as t → Prop :=
   fun _ _ F f => ∀ fuel env sp state args Q,
-    MemBounded env.romem state.mem sp → F env state args Q →
+    MemBounded env.ro state.mem sp → runFn F env state args Q →
     (f fuel env sp state args).Sat fun r => Q r.1 r.2 ∧ (∀ k, k ∈ r.1.mem → k ∈ state.mem)
 
 private theorem bv1_cases (c : BitVec 1) : c = 1#1 ∨ c = 0#1 := by
@@ -285,20 +300,24 @@ private theorem bv1_cases (c : BitVec 1) : c = 1#1 ∨ c = 0#1 := by
   · left; exact BitVec.eq_of_toNat_eq h
   · right; exact BitVec.eq_of_toNat_eq h
 
-theorem Body.sound {w : AddrWidth} : ∀ (fuel : Nat) {t} {env : Body.Env w} {sp state Q b₁ b₂},
-    Body.Forall₂ EqRV (LabelSound env sp Q) FnSound b₁ b₂ →
-    MemBounded env.romem state.mem sp →
-    Body.Wp env state b₁ Q →
+theorem Body.sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop} :
+    ∀ (fuel : Nat) {t} {env : Body.Env w} {sp state Q b₁ b₂},
+    Body.Forall₂ EqRV (LabelSound env sp Q) (FnSound runFn) b₁ b₂ →
+    MemBounded env.ro state.mem sp →
+    Body.Wp runFn env state b₁ Q →
     (Body.interp fuel env sp state b₂).Sat fun r =>
       ∃ state' v, r = ⟨state', t, v⟩ ∧ Q state' v ∧ (∀ k, k ∈ state'.mem → k ∈ state.mem)
   | 0, _, _, _, _, _, _, _, _, _, _ => trivial
   | fuel + 1, _, env, sp, state, Q, _, _, h, hb, hw => by
     cases h with
     | ret hv =>
-      rw [Args.Forall₂_eq_iff] at hv; subst hv; cases hw with | ret hq => exact ⟨state, _, rfl, hq, fun _ hk => hk⟩
+      cases hw with | ret hq =>
+      rw [args_eval_eq hv] at hq; exact ⟨state, _, rfl, hq, fun _ hk => hk⟩
     | @call _ _ _ _ _ _ _ k₂ hf hx hk_rel =>
-      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | call hfx hk =>
+      rw [args_eval_eq hx] at hfx
       refine (hf fuel _ _ _ _ _ hb hfx).bind fun (state', v) ⟨hv, hsub⟩ => ?_
       have hsat := Body.sound fuel (hk_rel v v (Vars.Forall₂_eq_iff.mpr rfl)) (hb.of_subset hsub) (hk state' v hv)
       dsimp only
@@ -306,12 +325,12 @@ theorem Body.sound {w : AddrWidth} : ∀ (fuel : Nat) {t} {env : Body.Env w} {sp
       rcases hsat with ⟨s'', v', hr, hq, hsub'⟩
       exact ⟨s'', v', hr, hq, fun k hk => hsub k (hsub' k hk)⟩
     | letin hx hk_rel =>
-      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | letin hop hk =>
+      rw [args_eval_eq hx] at hop
       exact Body.sound fuel (hk_rel _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hb (hk _ (Op.Wp_interp _ _ _ hop))
     | memop hx hk_rel =>
-      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | memop hop hk =>
+      rw [args_eval_eq hx] at hop
       obtain ⟨state', x, hstep, hq', hsub⟩ := MemOp.Wp_interp _ _ _ _ _ hb.2.2 hop
       simp only [Body.interp, hstep]
       have hsat := Body.sound fuel (hk_rel x x (Vars.Forall₂_eq_iff.mpr rfl)) (hb.of_subset hsub) (hk state' x hq')
@@ -319,18 +338,20 @@ theorem Body.sound {w : AddrWidth} : ∀ (fuel : Nat) {t} {env : Body.Env w} {sp
       rcases hsat with ⟨s'', v, hr, hq, hsub'⟩
       exact ⟨s'', v, hr, hq, fun k hk => hsub k (hsub' k hk)⟩
     | @ite c₁ _ _ _ _ _ hc htr hfr =>
-      rw [Arg.Forall₂_eq_iff] at hc; subst hc; cases hw with | ite ht hf =>
+      cases hw with | ite ht hf =>
+      have hce := arg_eval_eq hc
       rcases bv1_cases c₁.eval with h1 | h0
-      · simpa [Body.interp, h1] using Body.sound fuel htr hb (ht h1)
-      · simpa [Body.interp, h0] using Body.sound fuel hfr hb (hf h0)
+      · simpa [Body.interp, ← hce, h1] using Body.sound fuel htr hb (ht h1)
+      · simpa [Body.interp, ← hce, h0] using Body.sound fuel hfr hb (hf h0)
     | goto hx hl =>
-      rw [Args.Forall₂_eq_iff] at hx; subst hx
-      cases hw with | goto harg => exact hl state _ hb harg
+      cases hw with | goto harg => rw [args_eval_eq hx] at harg; exact hl state _ hb harg
     | loop hinit hbody hafter =>
-      rw [Args.Forall₂_eq_iff] at hinit; subst hinit
       cases hw with | loop _ _ hbw hcont haw =>
+      rw [args_eval_eq hinit] at hbw
       exact Body.sound fuel (hbody _ _ _ _
-        (fun state' a' hb' ha' => Body.sound fuel (.loop (Args.Forall₂_eq_iff.mpr rfl) hbody hafter) hb' (hcont state' a' ha'))
+        (fun state' a' hb' ha' =>
+          Body.sound fuel (.loop (varArgs_rel (Vars.Forall₂_eq_iff.mpr rfl)) hbody hafter)
+            hb' (hcont state' a' ha'))
         (fun state' b hb' hpb => Body.sound fuel (hafter b b (Vars.Forall₂_eq_iff.mpr rfl)) hb' (haw state' b hpb))
         _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hb hbw
     | unreach => cases hw
@@ -503,12 +524,15 @@ private theorem reclaim_zero {w : AddrWidth} {memM : Mem w.bits} {state' : Body.
   congr 1
   exact (show ([].At p).union memM = memM by funext k; simp [List.At, Mem.union]).symm.trans hunion
 
-theorem FuncDef.sound {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) argts t_r}
+theorem FuncDef.sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {argts t_r} {f₁ : FuncDef w (WpVarFn w Fn) argts t_r}
     {f₂ : FuncDef w (InterpVar w) argts t_r}
-    (h : FuncDef.Forall₂ EqRV FnSound f₁ f₂) :
+    (h : FuncDef.Forall₂ EqRV (FnSound runFn) f₁ f₂) :
     ∀ fuel env sp state args Q,
-      MemBounded env.romem state.mem sp →
-      FuncDef.Wp ⟨state.mem, env.romem⟩ f₁ args Q →
+      MemBounded env.ro state.mem sp →
+      FuncDef.Wp runFn env state f₁ args Q →
       (FuncDef.interp f₂ fuel env sp state args).Sat fun r =>
         Q r.1 r.2 ∧ (∀ k, k ∈ r.1.mem → k ∈ state.mem) := by
   induction h with
@@ -519,11 +543,13 @@ theorem FuncDef.sound {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) ar
     by_cases hzero : size = 0
     · subst hzero
       simp only [beq_self_eq_true, ↓reduceIte]
-      obtain ⟨hpNe, hlen, hpMod, hpLt, hdisj, hunion⟩ := stackFrame_zero_ok (alignment := alignment) (state := ⟨state.mem, env.romem⟩)
+      obtain ⟨hpNe, hlen, hpMod, hpLt, hdisj, hunion⟩ :=
+        stackFrame_zero_ok (alignment := alignment) (state := ⟨state.mem, env.ro⟩)
       have hwp' := hw _ _ hpNe hlen hpMod hpLt hdisj
-      rw [hunion] at hwp'
-      exact (ih _ _ rfl fuel env sp state args _ hb hwp').imp fun ⟨state', r⟩ ⟨⟨_, _, hlen', _, hunion', hq⟩, hsub⟩ =>
-        ⟨reclaim_zero hlen' hunion' ▸ hq, hsub⟩
+      rw [hunion, Body.State.withMem_mem] at hwp'
+      exact (ih _ _ rfl fuel env sp state args _ hb hwp').imp
+        fun ⟨state', r⟩ ⟨⟨_, _, hlen', _, hunion', hq⟩, hsub⟩ =>
+          ⟨reclaim_zero hlen' hunion' ▸ hq, hsub⟩
     · simp only [beq_false_of_ne hzero, Bool.false_eq_true, ↓reduceIte]
       split
       · next hroom =>
@@ -535,8 +561,8 @@ theorem FuncDef.sound {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) ar
         let b : ByteArray := ⟨Array.replicate size 0⟩
         have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
         rw [hlist] at hwp'
-        have hsat := ih p p rfl fuel env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩
-          args _ hb' hwp'
+        have hsat := ih p p rfl fuel env p
+          (state.withMem (state.mem.storeBytes p (List.replicate size 0))) args _ hb' hwp'
         refine hsat.bind fun (state', r) ⟨⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ => ?_
         have hunmap : Mem.unmapRegion state'.mem p size = memM :=
           Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
@@ -555,9 +581,10 @@ def MemPrefix {w : AddrWidth} (state : Module.State w) (addr : Nat) : Prop :=
   (∀ k : BitVec w.bits, (k ∈ state.mem ∨ k ∈ state.romem) → k.toNat < addr) ∧
   state.romem.inter state.mem = ∅
 
-theorem MemPrefix.empty {w : AddrWidth} : MemPrefix (w := w) ⟨∅, ∅⟩ dataStart :=
-  ⟨Nat.le_refl _, Nat.le_of_lt (dataLimit_props w).1, fun k hk => by cases hk <;> simp_all,
-   Mem.inter_empty_of_disjoint fun _ h => by simp at h⟩
+theorem MemPrefix.empty {w : AddrWidth} : MemPrefix (w := w) Module.State.empty dataStart :=
+  ⟨Nat.le_refl _, Nat.le_of_lt (dataLimit_props w).1,
+   fun k hk => by cases hk <;> simp [Module.State.empty, Module.State.mem, Module.State.romem] at *,
+   Mem.inter_empty_of_disjoint fun _ h => by simp [Module.State.empty, Module.State.romem] at h⟩
 
 private theorem MemPrefix.toMemBounded {w : AddrWidth} {state : Module.State w} {addr}
     (h : MemPrefix state addr) :
@@ -634,45 +661,56 @@ private theorem MemPrefix.allocByteArray {w : AddrWidth} {state : Module.State w
   simp only [alignUp_one, ByteArray.length_toList] at h'
   exact ⟨h'.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2.1, h'.2.2.2.2.2.1⟩
 
-private theorem ByteArrayExpr.Wp_eval (e : ByteArrayExpr) {Q} (h : e.Wp Q) :
-    Q (ByteArrayExpr.eval e) := by
-  cases e with
+private theorem ByteArrayExpr.Wp_eval {var₁ var₂ : Var} {e₁ : ByteArrayExpr var₁}
+    {e₂ : ByteArrayExpr var₂} (hr : ByteArrayExpr.Forall₂ e₁ e₂) {Q} (h : e₁.Wp Q) :
+    Q (ByteArrayExpr.eval e₂) := by
+  cases hr with
   | literal _ => exact h
   | uninit _ => exact h _ (by simp [ByteArrayExpr.eval, ByteArray.size])
 
-private theorem ByteArrayExpr.eval_size (e : ByteArrayExpr) :
+private theorem ByteArrayExpr.eval_size {var : Var} (e : ByteArrayExpr var) :
     (ByteArrayExpr.eval e).size = ByteArrayExpr.staticSize e := by
   cases e <;> simp only [ByteArrayExpr.eval, ByteArrayExpr.staticSize, ByteArray.size, Array.size_replicate]
 
-private theorem allocDataStep_ok {w : AddrWidth} {state : Module.State w} {addr alignment init k}
-    (hpre : MemPrefix state addr) (hwp : allocDataWp state alignment init k)
-    (hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit w) :
-    ∃ a bs, allocDataStep w alignment init addr =
-      .ok (a, bs, alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
+private theorem ByteArrayExpr.staticSize_eq {var₁ var₂ : Var} {e₁ : ByteArrayExpr var₁}
+    {e₂ : ByteArrayExpr var₂} (hr : ByteArrayExpr.Forall₂ e₁ e₂) :
+    ByteArrayExpr.staticSize e₁ = ByteArrayExpr.staticSize e₂ := by
+  cases hr <;> rfl
+
+private theorem allocDataStep_ok {w : AddrWidth} {var₁ var₂ : Var} {state : Module.State w}
+    {addr alignment} {init₁ : ByteArrayExpr var₁} {init₂ : ByteArrayExpr var₂} {k}
+    (hpre : MemPrefix state addr) (hr : ByteArrayExpr.Forall₂ init₁ init₂)
+    (hwp : allocDataWp state alignment init₁ k)
+    (hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init₂ ≤ dataLimit w) :
+    ∃ a bs, allocDataStep w alignment init₂ addr =
+      .ok (a, bs, alignUp addr alignment.bytes + ByteArrayExpr.staticSize init₂) ∧
       MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩
-        (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
+        (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init₂) ∧
       MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩
-        (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
+        (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init₂) ∧
       k a (bs.At a) := by
-  let b := ByteArrayExpr.eval init
-  have hlen : b.toList.length = ByteArrayExpr.staticSize init := by
+  let b := ByteArrayExpr.eval init₂
+  have hlen : b.toList.length = ByteArrayExpr.staticSize init₂ := by
     rw [ByteArray.length_toList, ByteArrayExpr.eval_size]
   obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpreM, hpreR⟩ :=
     hpre.alloc alignment.bytes alignment.bytes_pos b.toList (by rwa [hlen])
   refine ⟨_, b.toList, ?_, hlen ▸ hpreM, hlen ▸ hpreR,
-    ByteArrayExpr.Wp_eval init hwp _ haNe hmod (by rw [← ByteArray.length_toList]; exact hlt) ⟨hdisjM, hdisjR⟩⟩
+    ByteArrayExpr.Wp_eval hr hwp _ haNe hmod
+      (by rw [← ByteArray.length_toList]; exact hlt) ⟨hdisjM, hdisjR⟩⟩
   simp only [allocDataStep, ↓reduceIte, b, hlen, hbound]
 
-private theorem allocDataStep_sound {w : AddrWidth} {state : Module.State w} {addr alignment init k}
-    (hpre : MemPrefix state addr) (hwp : allocDataWp state alignment init k) :
-    (allocDataStep w alignment init addr).Sat (fun (a, bs, addr') =>
+private theorem allocDataStep_sound {w : AddrWidth} {var₁ var₂ : Var} {state : Module.State w}
+    {addr alignment} {init₁ : ByteArrayExpr var₁} {init₂ : ByteArrayExpr var₂} {k}
+    (hpre : MemPrefix state addr) (hr : ByteArrayExpr.Forall₂ init₁ init₂)
+    (hwp : allocDataWp state alignment init₁ k) :
+    (allocDataStep w alignment init₂ addr).Sat (fun (a, bs, addr') =>
       MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩ addr' ∧
       MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩ addr' ∧
       k a (bs.At a)) := by
-  by_cases hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit w
-  · obtain ⟨_, _, heq, hpreM, hpreR, hk⟩ := allocDataStep_ok hpre hwp hbound
+  by_cases hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init₂ ≤ dataLimit w
+  · obtain ⟨_, _, heq, hpreM, hpreR, hk⟩ := allocDataStep_ok hpre hr hwp hbound
     rw [heq]; exact ⟨hpreM, hpreR, hk⟩
-  · have hlen : (ByteArrayExpr.eval init).toList.length = ByteArrayExpr.staticSize init := by
+  · have hlen : (ByteArrayExpr.eval init₂).toList.length = ByteArrayExpr.staticSize init₂ := by
       rw [ByteArray.length_toList, ByteArrayExpr.eval_size]
     simp only [allocDataStep, ↓reduceIte, hlen, hbound, Res.Sat]
 
@@ -681,9 +719,9 @@ private theorem callWp_alloc3 {w : AddrWidth} {state₀ : Module.State w} {addr�
     {P : BitVec w.bits → BitVec w.bits → BitVec w.bits → Module.State w → Prop}
     (hpre₀ : MemPrefix state₀ addr₀)
     (hfit : addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w)
-    (h : state₀.AllocInit bs₁ fun a₁ s₁ =>
-      s₁.AllocInit bs₂ fun a₂ s₂ =>
-      s₂.AllocInit bs₃ fun a₃ s₃ => P a₁ a₂ a₃ s₃) :
+    (h : AllocInit state₀ bs₁ fun a₁ s₁ =>
+      AllocInit s₁ bs₂ fun a₂ s₂ =>
+      AllocInit s₂ bs₃ fun a₃ s₃ => P a₁ a₂ a₃ s₃) :
     let a₁ := BitVec.ofNat w.bits addr₀
     let m₁ := state₀.mem.storeBytes a₁ bs₁.toList
     let a₂ := BitVec.ofNat w.bits (addr₀ + bs₁.size)
@@ -725,20 +763,26 @@ private theorem loadBytes_call3 {w : AddrWidth} {m : Mem w.bits} {a₁ a₂ a₃
   rw [ByteArray.length_toList, hlen₃] at hl₃
   exact ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩
 
-theorem Module.sound {w : AddrWidth} {sig} {state : Module.State w} {addr Q m₁ m₂}
-    (h : Module.Forall₂ EqRV FnSound m₁ m₂) (hpre : MemPrefix state addr)
-    (hw : Module.Wp state m₁ Q) :
+theorem Module.sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {sig} {state : Module.State w} {addr Q m₁ m₂}
+    (h : Module.Forall₂ EqRV (FnSound runFn) m₁ m₂) (hpre : MemPrefix state addr)
+    (hw : Module.Wp runFn state m₁ Q) :
     (Module.interp state addr m₂).Sat fun r =>
-      ∃ funcs₁, MemPrefix r.1 r.2.1 ∧ Fns.Forall₂ FnSound sig funcs₁ r.2.2 ∧ Q r.1 funcs₁ := by
+      ∃ funcs₁, MemPrefix r.1 r.2.1 ∧
+        Fns.Forall₂ (FnSound runFn) sig funcs₁ r.2.2 ∧ Q r.1 funcs₁ := by
   induction h generalizing state addr with
-  | letro _ ih =>
-    exact (allocDataStep_sound hpre hw).bind (fun (_, _, _) ⟨_, hpre', hk⟩ => ih _ _ rfl hpre' hk)
-  | letmem _ ih =>
-    exact (allocDataStep_sound hpre hw).bind (fun (_, _, _) ⟨hpre', _, hk⟩ => ih _ _ rfl hpre' hk)
+  | letro hr _ ih =>
+    exact (allocDataStep_sound hpre hr hw).bind
+      (fun (_, _, _) ⟨_, hpre', hk⟩ => ih _ _ rfl hpre' hk)
+  | letmem hr _ ih =>
+    exact (allocDataStep_sound hpre hr hw).bind
+      (fun (_, _, _) ⟨hpre', _, hk⟩ => ih _ _ rfl hpre' hk)
   | letfn hf _ ih =>
     obtain ⟨F, hF, hk⟩ := hw
     refine ih F _ (fun fuel' env' sp' state' args Q' hb hq =>
-      FuncDef.sound hf fuel' env' sp' state' args Q' hb (hF env'.romem state'.mem Q' args hq)) hpre hk
+      FuncDef.sound hf fuel' env' sp' state' args Q' hb (hF env' state' Q' args hq)) hpre hk
   | ret hfs => exact ⟨_, hpre, hfs, hw⟩
 
 theorem callInterpFuel_sound {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig w))
@@ -746,8 +790,9 @@ theorem callInterpFuel_sound {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (by
     bs₁ bs₂ bs₃ {Q} (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
     (callInterpFuel fuel mod bs₁ bs₂ bs₃).Sat Q := by
   unfold callInterpFuel
+  unfold CallWp at hQ
   have hmod := Module.sound
-    (hwf Ty.Interp Ty.Interp (Pre w) (LabelVal w) (FnWp w) (FnValRes w) EqRV FnSound)
+    (hwf Ty.Interp Ty.Interp (Pre w) (LabelVal w) (FnWp w) (FnValRes w) EqRV (FnSound (fun f => f)))
     (MemPrefix.empty (w := w)) hQ
   refine hmod.bind fun r ⟨funcs₁, hpre₀, hfs, hQ₀⟩ => ?_
   rcases r with ⟨state₀, addr₀, funcs₂⟩
@@ -782,16 +827,50 @@ private def RF_mono {w : AddrWidth} : ∀ as t, FuelFnPair w as t → FuelFnPair
 private abbrev RF_eq {w : AddrWidth} : ∀ as t, FuelFnPair w as t → FnValRes w as t → Prop :=
   fun _ _ fp f => fp.1 = f
 
+private def argCastVar {V L₁ L₂ F₁ F₂ t} : Arg ⟨V, L₁, F₁⟩ t → Arg ⟨V, L₂, F₂⟩ t
+  | .var v => .var v
+  | .imm c => .imm c
+
+private def argsCastVar {V L₁ L₂ F₁ F₂} :
+    {l : List Ty} → args ⟨V, L₁, F₁⟩ l → args ⟨V, L₂, F₂⟩ l
+  | [], () => ()
+  | _ :: _, (a, as) => (argCastVar a, argsCastVar as)
+
+private theorem arg_castVar_eval {L₁ L₂ F₁ F₂ t} (a : Arg ⟨Ty.Interp, L₁, F₁⟩ t) :
+    (argCastVar (L₂ := L₂) (F₂ := F₂) a).eval = a.eval := by cases a <;> rfl
+
+private theorem args_castVar_eval {L₁ L₂ F₁ F₂} :
+    ∀ {l} (xs : args ⟨Ty.Interp, L₁, F₁⟩ l),
+      evalArgs (argsCastVar (L₂ := L₂) (F₂ := F₂) xs) = evalArgs xs
+  | [], () => rfl
+  | _ :: _, (a, as) => Prod.ext (arg_castVar_eval a) (args_castVar_eval as)
+
+private theorem arg_castVar_eq {L₁ L₂ F₁ F₂ t} {a₁ : Arg ⟨Ty.Interp, L₁, F₁⟩ t}
+    {a₂ : Arg ⟨Ty.Interp, L₂, F₂⟩ t} (h : Arg.Forall₂ EqRV t a₁ a₂) :
+    argCastVar a₁ = a₂ := by cases h with | var hv => subst hv; rfl | imm _ => rfl
+
+private theorem args_castVar_eq {L₁ L₂ F₁ F₂} :
+    ∀ {l} {xs₁ : args ⟨Ty.Interp, L₁, F₁⟩ l} {xs₂ : args ⟨Ty.Interp, L₂, F₂⟩ l},
+      Args.Forall₂ EqRV l xs₁ xs₂ → argsCastVar xs₁ = xs₂
+  | [], (), (), _ => rfl
+  | _ :: _, (_, _), (_, _), ⟨h1, h2⟩ => Prod.ext (arg_castVar_eq h1) (args_castVar_eq h2)
+
+private theorem argsCastVar_varArgs {V L₁ L₂ F₁ F₂} :
+    ∀ {l} (xs : vars V l),
+      argsCastVar (L₂ := L₂) (F₂ := F₂) (varArgs (var := ⟨V, L₁, F₁⟩) xs) = varArgs xs
+  | [], () => rfl
+  | _ :: _, (_, xs) => Prod.ext rfl (argsCastVar_varArgs xs)
+
 private noncomputable def Body.instFuel {w : AddrWidth} (fuel : Nat) {t : List Ty} :
     Body (FuelVar w) t → Body (InterpVar w) t
-  | .ret v => .ret v
-  | .call f x k => .call f.1 x (fun r => instFuel fuel (k r))
-  | .letin args op k => .letin args op (fun x => instFuel fuel (k x))
-  | .memop args op k => .memop args op (fun x => instFuel fuel (k x))
-  | .ite c e_t e_f => .ite c (instFuel fuel e_t) (instFuel fuel e_f)
-  | .goto args l => .goto args (l fuel)
+  | .ret v => .ret (argsCastVar v)
+  | .call f x k => .call f.1 (argsCastVar x) (fun r => instFuel fuel (k r))
+  | .letin args op k => .letin (argsCastVar args) op (fun x => instFuel fuel (k x))
+  | .memop args op k => .memop (argsCastVar args) op (fun x => instFuel fuel (k x))
+  | .ite c e_t e_f => .ite (argCastVar c) (instFuel fuel e_t) (instFuel fuel e_f)
+  | .goto args l => .goto (argsCastVar args) (l fuel)
   | .loop init body after =>
-    .loop init
+    .loop (argsCastVar init)
       (fun c b a => instFuel fuel (body (fun _ => c) (fun _ => b) a))
       (fun b => instFuel fuel (after b))
   | .unreach => .unreach
@@ -836,7 +915,11 @@ private theorem Body.instFuel_interp_mono {w : AddrWidth} : ∀ k₁ k₂, k₁ 
     | loop hinit hbody hafter =>
       rw [Args.Forall₂_eq_iff] at hinit; subst hinit
       exact Body.instFuel_interp_mono k₁ k₂ hk' (hbody (fun _ => _) (fun _ => _) (fun _ => _) (fun _ => _)
-        (fun _ _ _ _ _ hr => Body.instFuel_interp_mono k₁ k₂ hk' (.loop (Args.Forall₂_eq_iff.mpr rfl) hbody hafter) hr)
+        (fun _ _ _ a _ hr => by
+          dsimp only at hr ⊢
+          rw [← argsCastVar_varArgs (L₁ := FuelLabel w) (F₁ := FuelFnPair w)] at hr ⊢
+          exact Body.instFuel_interp_mono k₁ k₂ hk'
+            (.loop (Args.Forall₂_eq_iff.mpr rfl) hbody hafter) hr)
         (fun _ _ _ b _ hr => Body.instFuel_interp_mono k₁ k₂ hk' (hafter b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
         _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hok
     | unreach => cases hok
@@ -845,21 +928,18 @@ private theorem Body.instFuel_eq {w : AddrWidth} {t} n {b₁ : Body (FuelVar w) 
     (h : Body.Forall₂ EqRV (fun _ l₁ l₂ => l₁ n = l₂) RF_eq b₁ b₂) :
     Body.instFuel n b₁ = b₂ := by
   induction h with
-  | ret hv => rw [Args.Forall₂_eq_iff] at hv; subst hv; rfl
+  | ret hv => simp only [Body.instFuel, args_castVar_eq hv]
   | unreach => rfl
   | call hf hx _ ih =>
-    rw [Args.Forall₂_eq_iff] at hx; subst hx
-    simp only [Body.instFuel, hf]
+    simp only [Body.instFuel, hf, args_castVar_eq hx]
     congr 1; funext r; exact ih r r (Vars.Forall₂_eq_iff.mpr rfl)
   | letin hx _ ih | memop hx _ ih =>
-    rw [Args.Forall₂_eq_iff] at hx; subst hx
-    simp only [Body.instFuel]
+    simp only [Body.instFuel, args_castVar_eq hx]
     congr 1; funext r; exact ih r r (Vars.Forall₂_eq_iff.mpr rfl)
-  | ite hc _ _ ih₁ ih₂ => rw [Arg.Forall₂_eq_iff] at hc; subst hc; simp only [Body.instFuel, ih₁, ih₂]
-  | goto hx hl => rw [Args.Forall₂_eq_iff] at hx; subst hx; simp only [Body.instFuel, hl]
+  | ite hc _ _ ih₁ ih₂ => simp only [Body.instFuel, arg_castVar_eq hc, ih₁, ih₂]
+  | goto hx hl => simp only [Body.instFuel, args_castVar_eq hx, hl]
   | loop hx _ _ ihb iha =>
-    rw [Args.Forall₂_eq_iff] at hx; subst hx
-    simp only [Body.instFuel]
+    simp only [Body.instFuel, args_castVar_eq hx]
     congr 1
     · funext c b a; exact ihb _ _ _ _ rfl rfl a a (Vars.Forall₂_eq_iff.mpr rfl)
     · funext b; exact iha b b (Vars.Forall₂_eq_iff.mpr rfl)
@@ -899,40 +979,40 @@ private theorem varsUnit_rel : ∀ (l : List Ty) (xs : vars Ty.Interp l),
   | [], () => trivial
   | _ :: ts, (_, xs) => ⟨trivial, varsUnit_rel ts xs⟩
 
-private theorem varArgs_rel {V₁ V₂ : Ty → Type} {RV : ∀ t, V₁ t → V₂ t → Prop} :
-    ∀ {l : List Ty} {xs₁ : vars V₁ l} {xs₂ : vars V₂ l},
-      Vars.Forall₂ RV l xs₁ xs₂ → Args.Forall₂ RV l (varArgs xs₁) (varArgs xs₂)
-  | [], (), (), _ => trivial
-  | _ :: _, (_, _), (_, _), ⟨h₁, h₂⟩ => ⟨.var h₁, varArgs_rel h₂⟩
-
 private def FuelLabelOk {w : AddrWidth} {t : List Ty} (env : Body.Env w) (sp : BitVec w.bits)
     (Q : Body.State w → vars Ty.Interp t → Prop) :
     ∀ ts, Pre w ts → FuelLabel w ts → Prop :=
   fun _ P l =>
     (∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (l n₁) (l n₂)) ∧
-    (∀ state a, MemBounded env.romem state.mem sp → P state a →
+    (∀ state a, MemBounded env.ro state.mem sp → P state a →
       ∃ n state' v, l n env sp state a = .ok ⟨state', t, v⟩ ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem))
 
-private def FuelFnOk {w : AddrWidth} : ∀ as t, FnWp w as t → FuelFnPair w as t → Prop :=
+private def FuelFnOk {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    (runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop) :
+    ∀ as t, Fn as t → FuelFnPair w as t → Prop :=
   fun _ _ F fp =>
     (∀ n₁ n₂, n₁ ≤ n₂ → FnMono n₁ n₂ fp.1 fp.1) ∧
     (∀ env sp state args Q,
-      MemBounded env.romem state.mem sp →
+      MemBounded env.ro state.mem sp →
       dataLimit w + fp.2 ≤ sp.toNat →
-      F env state args Q →
+      runFn F env state args Q →
       ∃ n state' v, fp.1 n env sp state args = .ok (state', v) ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem))
 
 private def RF_fit {w : AddrWidth} : ∀ as t, Nat → FuelFnPair w as t → Prop :=
   fun _ _ n fp => n = fp.2
 
-private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp state Q b₁}
+private theorem Body.exists_fuel {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {t} {env : Body.Env w} {sp state Q b₁}
     {b₂ : Body (FuelVar w) t} {b_fit : Body FitVar t}
-    (hw : Body.Wp env state b₁ Q)
-    (hb : MemBounded env.romem state.mem sp)
+    (hw : Body.Wp runFn env state b₁ Q)
+    (hb : MemBounded env.ro state.mem sp)
     (hfit_rel : Body.Forall₂ (fun _ _ _ => True) (fun _ _ _ => True) RF_fit b_fit b₂)
-    (h_sem : Body.Forall₂ EqRV (FuelLabelOk env sp Q) FuelFnOk b₁ b₂)
+    (h_sem : Body.Forall₂ EqRV (FuelLabelOk env sp Q) (FuelFnOk runFn) b₁ b₂)
     (h_mono : ∀ n₁ n₂, n₁ ≤ n₂ → Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono b₂ b₂)
     (hsp : dataLimit w + Body.maxStack b_fit ≤ sp.toNat) :
     ∃ n state' v,
@@ -943,17 +1023,17 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
   | ret hq =>
     intro _ _ _ h_sem _ _
     cases h_sem with | ret hv =>
-    rw [Args.Forall₂_eq_iff] at hv; subst hv
-    exact ⟨1, _, _, rfl, hq, fun _ hk => hk⟩
+    exact ⟨1, _, _, by simp only [Body.instFuel, Body.interp, args_castVar_eval, args_eval_eq hv],
+      hq, fun _ hk => hk⟩
   | call hf hk ih =>
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @call _ _ _ _ _ _ _ k₂ hrel_f hxe hrel_k =>
-      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @call _ _ _ _ _ _ k_fit _ hf_fit _ hk_fit =>
         simp only [Body.maxStack] at hsp
         dsimp only [RF_fit] at hf_fit
+        rw [args_eval_eq hxe] at hf
         obtain ⟨n₁, state₁, r, hfr, hq', hsub₁⟩ :=
           hrel_f.2 env sp _ _ _ hb (by omega) hf
         have h_mono_k : ∀ a b, a ≤ b →
@@ -963,7 +1043,7 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
           ih state₁ r hq' (hb.of_subset hsub₁)
             (hk_fit (varsUnit _) r (varsUnit_rel _ _)) (hrel_k r r (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k (by omega)
         refine ⟨max n₁ n₂ + 1, state₂, v, ?_, hq, fun k hk => hsub₁ k (hsub₂ k hk)⟩
-        simp only [Body.instFuel, Body.interp]
+        simp only [Body.instFuel, Body.interp, args_castVar_eval]
         rw [hrel_f.1 n₁ (max n₁ n₂) (Nat.le_max_left _ _) _ _ _ _ _ hfr]
         exact Body.instFuel_interp_mono n₂ (max n₁ n₂) (Nat.le_max_right _ _)
           (h_mono_k n₂ (max n₁ n₂ + 1) (by omega)) hkv
@@ -971,9 +1051,9 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @letin _ _ _ _ _ _ k₂ hxe hrel_k =>
-      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @letin _ _ _ _ _ k_fit _ _ hk_fit =>
+        have heq := args_eval_eq hxe
         let x := Op.interp op (evalArgs args)
         have h_mono_k : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ x) (k₂ x) :=
           fun a b hab => by cases h_mono a b hab with | letin _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
@@ -981,15 +1061,16 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
           ih (Op.interp op (evalArgs args)) (Op.Wp_interp op (evalArgs args) (Q' state) hop) hb
             (hk_fit (varsUnit _) _ (varsUnit_rel _ _))
             (hrel_k _ _ (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hsp
-        exact ⟨n + 1, state', v,
-          Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_k n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
+        refine ⟨n + 1, state', v, ?_, hq, hsub⟩
+        simp only [Body.instFuel, Body.interp, args_castVar_eval, ← heq]
+        exact Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_k n (n + 1) (Nat.le_succ n)) hok
   | @memop state _ _ _ Q' argts args op hop _ ih =>
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @memop _ _ _ _ _ _ k₂ hxe hrel_k =>
-      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @memop _ _ _ _ _ k_fit _ _ hk_fit =>
+        have heq := args_eval_eq hxe
         obtain ⟨state', x, hstep, hq', hsub₁⟩ := MemOp.Wp_interp env state op (evalArgs args) Q' hb.2.2 hop
         have h_mono_k : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ x) (k₂ x) :=
           fun a b hab => by cases h_mono a b hab with | memop _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
@@ -998,43 +1079,46 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
             (hk_fit (varsUnit _) x (varsUnit_rel _ _))
             (hrel_k x x (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hsp
         refine ⟨n + 1, state'', v, ?_, hq, fun k hk => hsub₁ k (hsub₂ k hk)⟩
-        simp only [Body.instFuel, Body.interp, hstep]
+        simp only [Body.instFuel, Body.interp, args_castVar_eval, ← heq, hstep]
         exact Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_k n (n + 1) (Nat.le_succ n)) hok
   | @ite _ c _ _ _ _ _ iht ihf =>
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @ite _ _ _ _ a₂ b₂' hce hrel_t hrel_f =>
-      rw [Arg.Forall₂_eq_iff] at hce; subst hce
       cases hfit_rel with
       | @ite _ _ _ _ _ _ _ hfit_t hfit_f =>
         simp only [Body.maxStack] at hsp
+        have heqc := arg_eval_eq hce
         rcases bv1_cases c.eval with hc | hc
         · have hm_t : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono a₂ a₂ :=
             fun a b hab => by cases h_mono a b hab with | ite _ hm _ => exact hm
           obtain ⟨n, state', v, hok, hq, hsub⟩ := iht hc hb hfit_t hrel_t hm_t (by omega)
           exact ⟨n + 1, state', v, by
-            simp only [Body.instFuel, Body.interp, hc, beq_self_eq_true, ↓reduceIte]
+            simp only [Body.instFuel, Body.interp, arg_castVar_eval, ← heqc, hc,
+              beq_self_eq_true, ↓reduceIte]
             exact Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_t n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
         · have hm_f : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono b₂' b₂' :=
             fun a b hab => by cases h_mono a b hab with | ite _ _ hm => exact hm
           obtain ⟨n, state', v, hok, hq, hsub⟩ := ihf hc hb hfit_f hrel_f hm_f (by omega)
           exact ⟨n + 1, state', v, by
-            simp only [Body.instFuel, Body.interp, hc]
+            simp only [Body.instFuel, Body.interp, arg_castVar_eval, ← heqc, hc]
             exact Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_f n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
   | goto hl =>
     intro _ _ _ h_sem _ _
     cases h_sem with | goto hxe hrel_l =>
-      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
+      rw [args_eval_eq hxe] at hl
       obtain ⟨n, state', v, hok, hq, hsub⟩ := hrel_l.2 _ _ hb hl
-      exact ⟨n + 1, state', v, hrel_l.1 n (n + 1) (Nat.le_succ n) _ _ _ _ _ hok, hq, hsub⟩
+      refine ⟨n + 1, state', v, ?_, hq, hsub⟩
+      simp only [Body.instFuel, Body.interp, args_castVar_eval]
+      exact hrel_l.1 n (n + 1) (Nat.le_succ n) _ _ _ _ _ hok
   | @loop _ Q t_b t_c arg _ _ P_c P_b _ _ _ ihbody ihcont ihafter =>
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @loop _ _ _ _ _ body₂ _ after₂ hxe hrel_body hrel_after =>
-      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @loop _ _ _ _ _ _ _ _ _ hfit_body hfit_after =>
         simp only [Body.maxStack] at hsp
+        have heq := args_eval_eq hxe
         let c_fuel : FuelLabel w t_c := fun n e sp' s a =>
           Body.interp n e sp' s (Body.instFuel n (.loop (varArgs a) body₂ after₂))
         let b_fuel : FuelLabel w t_b := fun n e sp' s b =>
@@ -1058,7 +1142,7 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
           ⟨hc_mono, fun s a hbs hpc =>
             ihcont s a hpc hbs
               (.loop (varArgs_rel (varsUnit_rel _ _)) hfit_body hfit_after)
-              (.loop (Args.Forall₂_eq_iff.mpr rfl) hrel_body hrel_after)
+              (.loop (varArgs_rel (Vars.Forall₂_eq_iff.mpr rfl)) hrel_body hrel_after)
               (h_mono_loop a) hsp⟩
         have hb_ok : FuelLabelOk env sp Q t_b P_b b_fuel :=
           ⟨hb_mono, fun s b hbs hpb =>
@@ -1075,25 +1159,32 @@ private theorem Body.exists_fuel {w : AddrWidth} {t} {env : Body.Env w} {sp stat
                   (Vars.Forall₂_eq_iff.mpr rfl))
             (by omega)
         refine ⟨n + 1, state', v, ?_, hq, hsub⟩
+        simp only [Body.instFuel, Body.interp, args_castVar_eval, ← heq]
         cases h_mono n (n + 1) (Nat.le_succ n) with
         | loop _ hmb hma =>
           exact Body.instFuel_interp_mono n n (Nat.le_refl n)
             (hmb c_fuel (fun _ => _) b_fuel (fun _ => _)
-              (fun _ _ _ a _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_loop a n (n + 1) (Nat.le_succ n)) hr)
+              (fun _ _ _ a _ hr => by
+                simpa only [Body.instFuel, argsCastVar_varArgs] using
+                  Body.instFuel_interp_mono n n (Nat.le_refl n)
+                    (h_mono_loop a n (n + 1) (Nat.le_succ n)) hr)
               (fun _ _ _ b _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (hma b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
               (evalArgs arg) (evalArgs arg) (Vars.Forall₂_eq_iff.mpr rfl)) hok
 
-private theorem FuncDef.exists_fuel {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) argts t_r}
+private theorem FuncDef.exists_fuel {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {argts t_r} {f₁ : FuncDef w (WpVarFn w Fn) argts t_r}
     {f₂ : FuncDef w (FuelVar w) argts t_r} {f_i : FuncDef w (InterpVar w) argts t_r}
     {f_fit : FuncDef w FitVar argts t_r}
     (hfit_rel : FuncDef.Forall₂ (fun _ _ _ => True) RF_fit f_fit f₂)
-    (h_sem : FuncDef.Forall₂ EqRV FuelFnOk f₁ f₂)
+    (h_sem : FuncDef.Forall₂ EqRV (FuelFnOk runFn) f₁ f₂)
     (h_i : FuncDef.Forall₂ EqRV RF_eq f₂ f_i)
     (h_mono : FuncDef.Forall₂ EqRV RF_mono f₂ f₂) :
     ∀ env sp state args Q,
-      MemBounded env.romem state.mem sp →
+      MemBounded env.ro state.mem sp →
       dataLimit w + FuncDef.maxStack f_fit ≤ sp.toNat →
-      FuncDef.Wp ⟨state.mem, env.romem⟩ f₁ args Q →
+      FuncDef.Wp runFn env state f₁ args Q →
       ∃ n state' v,
         FuncDef.interp f_i n env sp state args = .ok (state', v) ∧ Q state' v ∧
           (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
@@ -1107,9 +1198,10 @@ private theorem FuncDef.exists_fuel {w : AddrWidth} {argts t_r} {f₁ : FuncDef 
       simp only [FuncDef.maxStack] at hsp
       by_cases hzero : size = 0
       · subst hzero
-        obtain ⟨hpNe, hlen, hpMod, hpLt, hdisj, hunion⟩ := stackFrame_zero_ok (alignment := alignment) (state := ⟨state.mem, env.romem⟩)
+        obtain ⟨hpNe, hlen, hpMod, hpLt, hdisj, hunion⟩ :=
+          stackFrame_zero_ok (alignment := alignment) (state := ⟨state.mem, env.ro⟩)
         have hwp' := hw _ _ hpNe hlen hpMod hpLt hdisj
-        rw [hunion] at hwp'
+        rw [hunion, Body.State.withMem_mem] at hwp'
         obtain ⟨fuel, state', v, hok, ⟨_, _, hlen', _, hunion', hq⟩, hsub⟩ :=
           ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl)
             (by cases h_mono with | stackalloc hm => exact hm _ _ rfl)
@@ -1138,11 +1230,11 @@ private theorem FuncDef.exists_fuel {w : AddrWidth} {argts t_r} {f₁ : FuncDef 
           by cases h_mono with | stackalloc hm => exact hm p p rfl
         obtain ⟨fuel, state', v, hok, ⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ :=
           ih p p rfl (hk_fit () p trivial) (hk_i p p rfl) h_mono_k
-            env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩ args _
+            env p (state.withMem (state.mem.storeBytes p (List.replicate size 0))) args _
             hb' hpGeRest hwp'
         have hunmap : Mem.unmapRegion state'.mem p size = memM :=
           Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
-        refine ⟨fuel, ⟨memM⟩, v, ?_, hq,
+        refine ⟨fuel, state'.withMem memM, v, ?_, hq,
           Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
         dsimp only [p, pNat, raw] at hok hunmap
         simp only [FuncDef.interp, hnz, Bool.false_eq_true, hroom, ↓reduceIte, hok, Res.bind, hunmap]
@@ -1172,41 +1264,64 @@ private theorem Module.staticBounds_addr_le {w : AddrWidth} (addr : Nat) {sig}
   | letfn _ _ _ ih => exact ih _ addr
   | ret _ => exact Nat.le_refl _
 
-private theorem Module.exists_fuel_aux {w : AddrWidth} {sig} {state : Module.State w} {addr Q m_wp}
+private theorem Module.exists_fuel_aux {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {sig} {state : Module.State w} {addr Q m_wp}
     {m_fuel : Module w (FuelVar w) sig} {m_i : Module w (InterpVar w) sig}
     {m_fit : Module w FitVar sig} {endAddr fs_fit}
     (hfit_rel : Module.Forall₂ (fun _ _ _ => True) RF_fit m_fit m_fuel)
-    (h_sem : Module.Forall₂ EqRV FuelFnOk m_wp m_fuel)
+    (h_sem : Module.Forall₂ EqRV (FuelFnOk runFn) m_wp m_fuel)
     (h_i : Module.Forall₂ EqRV RF_eq m_fuel m_i)
     (h_mono : Module.Forall₂ EqRV RF_mono m_fuel m_fuel)
     (hpre : MemPrefix state addr)
     (hb_fit : Module.staticBounds addr m_fit = (endAddr, fs_fit))
     (hlim : endAddr ≤ dataLimit w)
-    (hw : Module.Wp state m_wp Q) :
+    (hw : Module.Wp runFn state m_wp Q) :
     ∃ state₀ funcs_wp funcs_fuel funcs_i,
       MemPrefix state₀ endAddr ∧
       Q state₀ funcs_wp ∧
-      Fns.Forall₂ FuelFnOk sig funcs_wp funcs_fuel ∧
+      Fns.Forall₂ (FuelFnOk runFn) sig funcs_wp funcs_fuel ∧
       Fns.Forall₂ RF_fit sig fs_fit funcs_fuel ∧
       Fns.Forall₂ RF_eq sig funcs_fuel funcs_i ∧
       Module.interp state addr m_i = .ok (state₀, endAddr, funcs_i) := by
   induction h_sem generalizing state addr m_i m_fit with
-  | @letro alignment init _ _ _ ih =>
-    cases h_i with | letro hk_i =>
-    cases hfit_rel with | @letro _ _ k_fit _ hk_fit =>
+  | @letro alignment init_wp init_f _ _ hr_sf _ ih =>
+    cases h_i with | @letro _ _ init_i _ _ hr_fi hk_i =>
+    cases hfit_rel with | @letro _ init_fit _ k_fit _ hr_fit hk_fit =>
     simp only [Module.staticBounds] at hb_fit
-    have hstep := Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) (k_fit ()); rw [hb_fit] at h; exact h) hlim
-    obtain ⟨_, _, heq, _, hpre', hk⟩ := allocDataStep_ok hpre hw hstep
+    have hsz1 := ByteArrayExpr.staticSize_eq hr_fit
+    have hsz2 := ByteArrayExpr.staticSize_eq hr_fi
+    have hr_si : ByteArrayExpr.Forall₂ init_wp init_i := by
+      cases hr_sf <;> cases hr_fi <;> constructor
+    have hstep : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init_i ≤ dataLimit w :=
+      Nat.le_trans (by
+        have h := Module.staticBounds_addr_le
+          (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init_fit) (k_fit ())
+        rw [hb_fit, hsz1, hsz2] at h; exact h) hlim
+    obtain ⟨_, _, heq, _, hpre', hk⟩ := allocDataStep_ok hpre hr_si hw hstep
     simp only [Module.interp, heq, Res.bind]
-    exact ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl) (by cases h_mono with | letro hm => exact hm _ _ rfl) hpre' hb_fit hk
-  | @letmem alignment init _ _ _ ih =>
-    cases h_i with | letmem hk_i =>
-    cases hfit_rel with | @letmem _ _ k_fit _ hk_fit =>
+    rw [hsz1, hsz2] at hb_fit
+    exact ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl)
+      (by cases h_mono with | letro _ hm => exact hm _ _ rfl) hpre' hb_fit hk
+  | @letmem alignment init_wp init_f _ _ hr_sf _ ih =>
+    cases h_i with | @letmem _ _ init_i _ _ hr_fi hk_i =>
+    cases hfit_rel with | @letmem _ init_fit _ k_fit _ hr_fit hk_fit =>
     simp only [Module.staticBounds] at hb_fit
-    have hstep := Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) (k_fit ()); rw [hb_fit] at h; exact h) hlim
-    obtain ⟨_, _, heq, hpre', _, hk⟩ := allocDataStep_ok hpre hw hstep
+    have hsz1 := ByteArrayExpr.staticSize_eq hr_fit
+    have hsz2 := ByteArrayExpr.staticSize_eq hr_fi
+    have hr_si : ByteArrayExpr.Forall₂ init_wp init_i := by
+      cases hr_sf <;> cases hr_fi <;> constructor
+    have hstep : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init_i ≤ dataLimit w :=
+      Nat.le_trans (by
+        have h := Module.staticBounds_addr_le
+          (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init_fit) (k_fit ())
+        rw [hb_fit, hsz1, hsz2] at h; exact h) hlim
+    obtain ⟨_, _, heq, hpre', _, hk⟩ := allocDataStep_ok hpre hr_si hw hstep
     simp only [Module.interp, heq, Res.bind]
-    exact ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl) (by cases h_mono with | letmem hm => exact hm _ _ rfl) hpre' hb_fit hk
+    rw [hsz1, hsz2] at hb_fit
+    exact ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl)
+      (by cases h_mono with | letmem _ hm => exact hm _ _ rfl) hpre' hb_fit hk
   | @letfn t_r argts _ f_fuel _ k_fuel hf _ ih =>
     cases h_i with | @letfn _ _ _ f_i _ k_i hf_i hk_i =>
     cases hfit_rel with
@@ -1216,10 +1331,10 @@ private theorem Module.exists_fuel_aux {w : AddrWidth} {sig} {state : Module.Sta
       cases h_mono with | letfn hf_mono hmk =>
       have hg_mono : ∀ n₁ n₂, n₁ ≤ n₂ → FnMono n₁ n₂ g_fuel.1 g_fuel.1 :=
         fun _ _ hn => FuncDef.interp_mono hn hf_i hf_mono
-      have hg_ok : FuelFnOk argts t_r F g_fuel :=
+      have hg_ok : FuelFnOk runFn argts t_r F g_fuel :=
         ⟨hg_mono, fun env' sp' state' args Q' hb hsp hq' =>
           FuncDef.exists_fuel hf_fit hf hf_i hf_mono env' sp' state' args Q' hb hsp
-            (hF env'.romem state'.mem Q' args hq')⟩
+            (hF env' state' Q' args hq')⟩
       simp only [Module.interp]
       exact ih F g_fuel hg_ok
         (hk_fit (FuncDef.maxStack f_fit) g_fuel rfl)
@@ -1243,17 +1358,19 @@ theorem callInterpFuel_exists_fuel {w : AddrWidth} (mod : PModuleTy w (byteArray
   rcases hb : Module.staticBounds dataStart (mod FitVar) with ⟨endAddr, maxStk, ⟨⟩⟩
   simp only [hb, decide_eq_true_eq] at hfit
   rcases hfit with ⟨hdataFit, hstkFit⟩
+  unfold CallWp at hQ
   obtain ⟨state₀, funcs_wp, funcs_fuel, funcs_i, hpre₀, hQ₀, hfs, hfs_fit, hfs_i, hmod_eq⟩ :=
     Module.exists_fuel_aux
       (hwf (fun _ => Unit) Ty.Interp (fun _ => Unit) (FuelLabel w)
         (fun _ _ => Nat) (FuelFnPair w) (fun _ _ _ => True) RF_fit)
-      (hwf Ty.Interp Ty.Interp (Pre w) (FuelLabel w) (FnWp w) (FuelFnPair w) EqRV FuelFnOk)
+      (hwf Ty.Interp Ty.Interp (Pre w) (FuelLabel w) (FnWp w) (FuelFnPair w) EqRV
+        (FuelFnOk (fun f => f)))
       (hwf Ty.Interp Ty.Interp (FuelLabel w) (LabelVal w) (FuelFnPair w) (FnValRes w) EqRV RF_eq)
       (hwf Ty.Interp Ty.Interp (FuelLabel w) (FuelLabel w)
         (FuelFnPair w) (FuelFnPair w) EqRV RF_mono)
       (MemPrefix.empty (w := w)) hb (by omega) hQ
   obtain ⟨hQ₃, hpre₃, hb₁, hb₂, hb₃⟩ := callWp_alloc3 hpre₀ hdataFit hQ₀
-  have hf₁ : FuelFnOk _ _ funcs_wp.1 funcs_fuel.1 := by
+  have hf₁ : FuelFnOk (fun f => f) _ _ funcs_wp.1 funcs_fuel.1 := by
     cases hfs with | cons hf₁ _ => exact hf₁
   have hf₁_eq : funcs_fuel.1.1 = funcs_i.1 := by
     cases hfs_i with | cons h _ => exact h
@@ -1275,6 +1392,7 @@ theorem callInterpFuel_exists_fuel {w : AddrWidth} (mod : PModuleTy w (byteArray
   rw [hok]
   simp only [hl₁, hl₂, hl₃, ByteArray.mk_toList]
 
+@[expose]
 def callInterpOfWp {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) (hwf : Module.Wf mod)
     bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true)
     (h : ∃ Q, CallWp mod bs₁ bs₂ bs₃ Q) : ByteArrayRetTy :=
@@ -1284,6 +1402,7 @@ def callInterpOfWp {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) (hwf : M
     exact ⟨fuel, by simp [hok, Res.isOk]⟩)
   (callInterpFuel f.1 mod bs₁ bs₂ bs₃).getOk f.2
 
+@[expose]
 def callInterp {w : AddrWidth} : CallInterpTy w :=
   fun mod hwf bs₁ bs₂ bs₃ hfit h =>
     callInterpOfWp mod hwf bs₁ bs₂ bs₃ hfit (let ⟨y, hy⟩ := h; ⟨Eq y, hy⟩)

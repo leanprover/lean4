@@ -23,6 +23,9 @@ instance {w} : Membership (BitVec w) (Mem w) := ⟨fun m k => (m k).isSome⟩
 @[expose] def Mem.erase {w} (m : Mem w) (k : BitVec w) : Mem w :=
   fun a => if a = k then none else m a
 
+@[expose] def Mem.Sub {w} (m m' : Mem w) : Prop :=
+  ∀ k b, m k = some b → m' k = some b
+
 @[expose] def Mem.sep {w} (p q : Mem w → Prop) (m : Mem w) : Prop :=
   ∃ a b, a.union b = m ∧ a.inter b = ∅ ∧ p a ∧ q b
 

@@ -1,6 +1,7 @@
 module
 
 public import LAsm.MemCfg.Impl.Semantics
+import all LAsm.State
 import all LAsm.Impl.Ops
 import all LAsm.Ops
 
@@ -226,7 +227,7 @@ private def interpMemOp {w : AddrWidth} {as ts : List Ty} (env : Body.Env w)
   | .load mW dst ext, (a, ()) =>
     if a.toNat < 2 ^ w.bits then
       let addr := a.setWidth w.bits
-      match state.mem.loadBytes addr mW.bytes <|> env.romem.loadBytes addr mW.bytes with
+      match state.mem.loadBytes addr mW.bytes <|> env.ro.loadBytes addr mW.bytes with
       | none => (state, .none)
       | some bs => (state, .some (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ()))
     else (state, .none)
@@ -294,8 +295,8 @@ def FuncDef.interp {w : AddrWidth} {argts t_r} :
       let pNat := (raw / align) * align
       let p := BitVec.ofNat w.bits pNat
       let bs := List.replicate size 0
-      (FuncDef.interp (k p) fuel env p ⟨state.mem.storeBytes p bs⟩ args).bind fun (state', r) =>
-        .ok (⟨Mem.unmapRegion state'.mem p size⟩, r)
+      (FuncDef.interp (k p) fuel env p (state.withMem (state.mem.storeBytes p bs)) args).bind
+        fun (state', r) => .ok (state'.withMem (Mem.unmapRegion state'.mem p size), r)
     else .oom
   | .body b => fun fuel env sp state args =>
     (Body.interp fuel env sp state (b args)).bind (AnyVal.get t_r)
@@ -303,15 +304,15 @@ def FuncDef.interp {w : AddrWidth} {argts t_r} :
 def alignUp (addr alignment : Nat) : Nat :=
   if alignment == 0 then addr else ((addr + alignment - 1) / alignment) * alignment
 
-def ByteArrayExpr.staticSize : ByteArrayExpr → Nat
+def ByteArrayExpr.staticSize {var : Var} : ByteArrayExpr var → Nat
   | .literal bs => bs.size
   | .uninit n => n
 
-def ByteArrayExpr.eval : ByteArrayExpr → ByteArray
+def ByteArrayExpr.eval {var : Var} : ByteArrayExpr var → ByteArray
   | .literal bs => bs
   | .uninit n => ⟨Array.replicate n 0⟩
 
-def allocDataStep (w : AddrWidth) (alignment : Align) (init : ByteArrayExpr)
+def allocDataStep {var : Var} (w : AddrWidth) (alignment : Align) (init : ByteArrayExpr var)
     (addr : Nat) : Res (BitVec w.bits × List UInt8 × Nat) :=
   let bs := (ByteArrayExpr.eval init).toList
   let aligned := alignUp addr alignment.bytes
@@ -319,6 +320,7 @@ def allocDataStep (w : AddrWidth) (alignment : Align) (init : ByteArrayExpr)
     .ok (BitVec.ofNat w.bits aligned, bs, aligned + bs.length)
   else .oom
 
+@[no_expose]
 def Module.interp {w : AddrWidth} {sig} (state : Module.State w) (addr : Nat) :
     Module w (InterpVar w) sig → Res (Module.State w × Nat × fns (FnValRes w) sig)
   | .letro alignment init k =>
@@ -366,9 +368,11 @@ def Module.allocFits {w : AddrWidth} (mod : PModuleTy w (byteArraySig w))
   decide (endAddr + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w ∧
     dataLimit w + maxStk ≤ (stackTop w).toNat)
 
+@[no_expose]
 def callInterpFuel {w : AddrWidth} (fuel : Nat) (mod : PModuleTy w (byteArraySig w))
     (bs₁ bs₂ bs₃ : ByteArray) : Res ByteArrayRetTy :=
-  (Module.interp ⟨∅, ∅⟩ dataStart (mod (InterpVar w))).bind fun (state₀, addr₀, funcs) =>
+  (Module.interp Module.State.empty dataStart (mod (InterpVar w))).bind
+    fun (state₀, addr₀, funcs) =>
   if addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit w then
     let addr₁ := BitVec.ofNat w.bits addr₀
     let mem₁ := state₀.mem.storeBytes addr₁ bs₁.toList

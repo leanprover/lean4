@@ -5,6 +5,8 @@ import LAsm.ByteInterp.Encode
 import LAsm.ByteInterp.BoxedLemmas
 import LAsm.ByteInterp.BoxedToPacked
 import all LAsm.MemCfg.Impl.Interp
+import all LAsm.MemCfg.Impl.Semantics
+import all LAsm.State
 import all LAsm.Types
 import all LAsm.Align
 import LAsm.TypesLemmas
@@ -221,41 +223,44 @@ private theorem boxed_wp_not_det (r : UInt64) :
   have h0 := hRun h 0; rw [← hRun h 1] at h0; exact absurd h0 (by decide)
 
 private theorem memCfg_wp_true :
-    (exampleMod (WpVar .W64)).Wp ⟨∅, ∅⟩ (fun s (main, ()) =>
-      main ⟨s.romem⟩ ⟨s.mem⟩ () (fun _ _ => True)) := by
+    Module.Wp (fun f => f) Module.State.empty (exampleMod (WpVar .W64)) (fun s (main, ()) =>
+      main s.initEnv s.initState () (fun _ _ => True)) := by
   let fn {as rs} (f : FuncDef .W64 (WpVar .W64) as rs) : FnWp .W64 as rs :=
-    fun env s a Q => FuncDef.Wp ⟨s.mem, env.romem⟩ f a Q
+    fun env s a Q => FuncDef.Wp (fun f => f) env s f a Q
   let Fwb := fn (writeByteFn (WpVar .W64))
   let Frb := fn (readByteFn (WpVar .W64))
   refine ⟨Fwb, fun _ _ _ () h => h, Frb, fun _ _ _ () h => h,
     fn (mainFn (WpVar .W64) Fwb Frb), fun _ _ _ () h => h, ?_⟩
-  refine Body.Wp.call (Q' := fun s' _ => s' = ⟨∅⟩) ?_ ?_
+  refine Body.Wp.call (Q' := fun s' _ => s' = Body.State.empty) ?_ ?_
   · intro a b _ hb _ _ mb _
     obtain ⟨x, hx⟩ := ba_singleton hb
     refine Body.Wp.memop (Q' := fun s' _ => s' = ⟨[0x42].At a⟩) ?_ fun _ _ hs => ?_
     · refine MemOp.Wp.store ?_ ?_
-      · simp [Arg.eval, mb, hx, load1]
-      · simp [Arg.eval, mb, hx, toBytes1_66, store1_eq]
+      · simp [Arg.eval, Module.State.empty, Module.State.initState, Body.State.mem,
+          Body.State.withMem, mb, hx, load1]
+      · simp [Arg.eval, Module.State.empty, Module.State.initState, Body.State.mem,
+          Body.State.withMem, mb, hx, toBytes1_66, store1_eq]
     · subst hs
       exact Body.Wp.ret ⟨∅, ⟨#[0x42]⟩, rfl, Mem.inter_empty_left _, by
-        simp [ByteArray.toList_eq_data_toList], rfl⟩
+        simp [Body.State.mem, ByteArray.toList_eq_data_toList], rfl⟩
   · intro s' () hs'; subst hs'
     refine Body.Wp.call (Q' := fun _ _ => True) ?_ fun _ _ _ => Body.Wp.ret trivial
     intro a b _ hb _ _ mb _
     obtain ⟨x, hx⟩ := ba_singleton hb
     refine Body.Wp.memop (Q' := fun s' _ => s' = ⟨[x].At a⟩) ?_ fun _ _ hs => ?_
     · refine MemOp.Wp.load_mem (bs := [x]) ?_ ?_
-      · simp [Arg.eval, mb, hx, load1]
-      · simp [mb, hx]
+      · simp [Arg.eval, Body.State.empty, Body.State.mem, Body.State.withMem, mb, hx, load1]
+      · simp [Body.State.empty, Body.State.mem, Body.State.withMem, mb, hx]
     · subst hs
-      exact Body.Wp.ret ⟨∅, b, hb, Mem.inter_empty_left _, by simp [hx], trivial⟩
+      exact Body.Wp.ret ⟨∅, b, hb, Mem.inter_empty_left _, by simp [Body.State.mem, hx], trivial⟩
 
 private theorem memCfg_wp_not_det (r : BitVec 64) :
-    ¬ (exampleMod (WpVar .W64)).Wp ⟨∅, ∅⟩ (fun s (main, ()) =>
-      main ⟨s.romem⟩ ⟨s.mem⟩ () (fun _ (v, ()) => v = r)) := by
+    ¬ Module.Wp (fun f => f) Module.State.empty (exampleMod (WpVar .W64)) (fun s (main, ()) =>
+      main s.initEnv s.initState () (fun _ (v, ()) => v = r)) := by
   rintro ⟨Fwb, hwb, Frb, hrb, Fmain, hmain, hcall⟩
-  cases hmain ∅ ∅ _ () hcall with | call h1 hk1 =>
-  cases hwb ∅ ∅ _ () h1 1#64 ⟨#[0]⟩ (by decide) rfl (by simp) (by decide) (by simp) with
+  cases hmain Body.Env.empty Body.State.empty _ () hcall with | call h1 hk1 =>
+  cases hwb Body.Env.empty Body.State.empty _ () h1 1#64 ⟨#[0]⟩ (by decide) rfl (by simp)
+    (by decide) (by simp) with
   | memop hmo hkm =>
   cases hkm _ () hmo.2.2 with | ret hpost =>
   obtain ⟨memM, b', hb', hdisj, hunion, hqwb⟩ := hpost
@@ -264,18 +269,18 @@ private theorem memCfg_wp_not_det (r : BitVec 64) :
     funext k; by_cases hk : k = 1#64
     · subst hk; have := congrFun hdisj 1#64; simp [Mem.inter, hx, List.At] at this; exact this
     · have := congrFun hunion k
-      simp [Arg.eval, Mem.union, hx, ByteArray.toList_eq_data_toList, toBytes1_66, store1_eq,
-        at_ne hk] at this
+      simp [Arg.eval, Body.State.empty, Body.State.mem, Body.State.withMem, Mem.union, hx,
+        ByteArray.toList_eq_data_toList, toBytes1_66, store1_eq, at_ne hk] at this
       exact this
   cases hk1 ⟨memM⟩ () hqwb with | call h2 hk2 =>
   have hRun : ∀ b : UInt8, BitVec.zeroExtend 64 (BitVec.ofNat 8 b.toNat) = r := fun b => by
-    cases hrb ∅ ∅ _ () (hmem ▸ h2) 1#64 ⟨#[b]⟩ (by decide) rfl (by simp) (by decide)
-      (by simp) with
+    cases hrb Body.Env.empty Body.State.empty _ () (hmem ▸ h2) 1#64 ⟨#[b]⟩ (by decide) rfl
+      (by simp) (by decide) (by simp) with
     | memop hmo2 hkm2 =>
     obtain ⟨_, bs, hld | hro, hq2⟩ := hmo2
     · have hbs : bs = [b] := by
-        simp only [Arg.eval, Mem.union_empty_left, ByteArray.toList_eq_data_toList,
-          MemWidth.bytes_W8] at hld
+        simp only [Arg.eval, Body.State.empty, Body.State.mem, Body.State.withMem,
+          Mem.union_empty_left, ByteArray.toList_eq_data_toList, MemWidth.bytes_W8] at hld
         rw [BitVec.setWidth_eq, load1] at hld
         exact Option.some.inj hld.symm
       subst hbs
@@ -286,16 +291,17 @@ private theorem memCfg_wp_not_det (r : BitVec 64) :
         DataWidth.bytes, AluWidth.bytes] at hfin
       rw [MemWidth.bits_W8] at hfin
       simpa using hfin
-    · simp [Mem.loadBytes, Mem.get?] at hro
+    · simp [Body.Env.empty, Body.Env.ro, Mem.loadBytes, Mem.get?] at hro
   have h0 := hRun 0; rw [← hRun 1] at h0; exact absurd h0 (by decide)
 
 private def byteInterpResult : List UInt64 :=
   ((Prog.mk packedProg).interpOfWp 2 [] initBuf spInit ⟨_, packed_wp⟩).2
 
 private def memCfgResult : Option (BitVec 64) :=
-  match Interp.Module.interp ⟨∅, ∅⟩ Interp.dataStart (exampleMod (Interp.InterpVar .W64)) with
+  match Interp.Module.interp Module.State.empty Interp.dataStart
+      (exampleMod (Interp.InterpVar .W64)) with
   | .ok (state₀, _, (main, ())) =>
-    match main 10 ⟨state₀.romem⟩ (Interp.stackTop .W64) ⟨state₀.mem⟩ () with
+    match main 10 state₀.initEnv (Interp.stackTop .W64) state₀.initState () with
     | .ok (_, (v, ())) => some v
     | _ => none
   | _ => none

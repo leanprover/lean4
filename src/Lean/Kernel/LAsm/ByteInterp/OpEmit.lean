@@ -4,6 +4,7 @@ import all LAsm.Impl.Types
 import all LAsm.Types
 import all LAsm.Impl.Ops
 import all LAsm.Ops
+import all LAsm.State
 import LAsm.MemCfg.Impl.SyntaxRelations
 import LAsm.MemLemmas
 import LAsm.ToBytes
@@ -76,6 +77,17 @@ inductive CompileVal : Ty → Type
   | roAddr {w : AddrWidth} (off : UInt32) : CompileVal w
   | rwAddr {w : AddrWidth} (off : UInt32) : CompileVal w
 
+structure CompileLabel (ts : List Ty) where
+  pc        : Nat
+  paramBase : Nat
+
+structure CompileFn (as rs : List Ty) where
+  idx      : Nat
+  maxStack : Nat
+
+abbrev CompileVar : Var :=
+  { val := CompileVal, label := CompileLabel, fn := CompileFn }
+
 def slotVars (base : Nat) : (ts : List Ty) → vars CompileVal ts
   | [] => ()
   | _ :: ts => (.slot (UInt16.ofNat base), slotVars (base + 1) ts)
@@ -128,21 +140,21 @@ def storeInstr (sx sa : Slot) (w : MemWidth) : Instr :=
   | .W32 => .hot (.sw sx sa 0)
   | .W64 => .hot (.sd sx sa 0)
 
-def materializeArg (tmp : Nat) {t : Ty} (a : Arg CompileVal t) : Slot × List Instr × Nat :=
+def materializeArg (tmp : Nat) {t : Ty} (a : Arg CompileVar t) : Slot × List Instr × Nat :=
   match t, a with
   | _, .var (.slot s) => (s, [], tmp)
   | _, .var (.roAddr off) => (UInt16.ofNat tmp, [.slow (.roAddr (UInt16.ofNat tmp) off)], tmp + 1)
   | _, .var (.rwAddr off) => (UInt16.ofNat tmp, [.slow (.rwAddr (UInt16.ofNat tmp) off)], tmp + 1)
   | _, .imm c => (UInt16.ofNat tmp, [.hot (.movi (UInt16.ofNat tmp) (encTy c))], tmp + 1)
 
-def emitCopyTo (dst : Nat) {t : Ty} (a : Arg CompileVal t) : List Instr :=
+def emitCopyTo (dst : Nat) {t : Ty} (a : Arg CompileVar t) : List Instr :=
   match t, a with
   | _, .var (.slot s) => if s.toNat == dst then [] else [.hot (.mov (UInt16.ofNat dst) s)]
   | _, .var (.roAddr off) => [.slow (.roAddr (UInt16.ofNat dst) off)]
   | _, .var (.rwAddr off) => [.slow (.rwAddr (UInt16.ofNat dst) off)]
   | _, .imm c => [.hot (.movi (UInt16.ofNat dst) (encTy c))]
 
-def copyArgsTo (dst : Nat) : {ts : List Ty} → vars (Arg CompileVal) ts → List Instr
+def copyArgsTo (dst : Nat) : {ts : List Ty} → vars (Arg CompileVar) ts → List Instr
   | [], () => []
   | _ :: _, (a, as) => emitCopyTo dst a ++ copyArgsTo (dst + 1) as
 
@@ -150,26 +162,26 @@ def movSlice (dst src : Nat) : Nat → List Instr
   | 0 => []
   | k + 1 => .hot (.mov (UInt16.ofNat dst) (UInt16.ofNat src)) :: movSlice (dst + 1) (src + 1) k
 
-def emitUnMat (tmp : Nat) {t : Ty} (a : Arg CompileVal t) (f : Slot → Instr) :
+def emitUnMat (tmp : Nat) {t : Ty} (a : Arg CompileVar t) (f : Slot → Instr) :
     List Instr × Nat :=
   let (sa, ca, t1) := materializeArg tmp a
   (ca ++ [f sa], t1)
 
-def emitBinMat (tmp : Nat) {t₁ t₂ : Ty} (a : Arg CompileVal t₁) (b : Arg CompileVal t₂)
+def emitBinMat (tmp : Nat) {t₁ t₂ : Ty} (a : Arg CompileVar t₁) (b : Arg CompileVar t₂)
     (f : Slot → Slot → Instr) : List Instr × Nat :=
   let (sa, ca, t1) := materializeArg tmp a
   let (sb, cb, t2) := materializeArg t1 b
   (ca ++ cb ++ [f sa sb], t2)
 
-def emitTriMat (tmp : Nat) {t₁ t₂ t₃ : Ty} (a : Arg CompileVal t₁) (b : Arg CompileVal t₂)
-    (c : Arg CompileVal t₃) (f : Slot → Slot → Slot → Instr) : List Instr × Nat :=
+def emitTriMat (tmp : Nat) {t₁ t₂ t₃ : Ty} (a : Arg CompileVar t₁) (b : Arg CompileVar t₂)
+    (c : Arg CompileVar t₃) (f : Slot → Slot → Slot → Instr) : List Instr × Nat :=
   let (sa, ca, t1) := materializeArg tmp a
   let (sb, cb, t2) := materializeArg t1 b
   let (sc, cc, t3) := materializeArg t2 c
   (ca ++ cb ++ cc ++ [f sa sb sc], t3)
 
 def emitAddSub (isSub : Bool) (d : Slot) (tmp : Nat) (w : AluWidth)
-    (a b : Arg CompileVal w) : List Instr × Nat :=
+    (a b : Arg CompileVar w) : List Instr × Nat :=
   match w, isSub, b with
   | .W32, false, .imm c => emitUnMat tmp a (fun sa => .hot (.addizw d sa (Int32.ofBitVec c)))
   | .W32, true, .imm c => emitUnMat tmp a (fun sa => .hot (.addizw d sa (Int32.ofBitVec (-c))))
@@ -187,7 +199,7 @@ def emitAddSub (isSub : Bool) (d : Slot) (tmp : Nat) (w : AluWidth)
   | .W64, true, _ => emitBinMat tmp a b (fun sa sb => .hot (.sub d sa sb))
 
 def emitBitImm (d : Slot) (tmp : Nat) {t : Ty} (opR : Slot → Slot → Slot → HotOp)
-    (opI : Slot → Slot → UInt32 → HotOp) (a b : Arg CompileVal t) : List Instr × Nat :=
+    (opI : Slot → Slot → UInt32 → HotOp) (a b : Arg CompileVar t) : List Instr × Nat :=
   match b with
   | .imm c =>
     if fitsUInt32 c then emitUnMat tmp a (fun sa => .hot (opI d sa (UInt32.ofNat c.toNat)))
@@ -195,7 +207,7 @@ def emitBitImm (d : Slot) (tmp : Nat) {t : Ty} (opR : Slot → Slot → Slot →
   | _ => emitBinMat tmp a b (fun sa sb => .hot (opR d sa sb))
 
 def emitCmpInt (code : CmpCode) (d : Slot) (tmp : Nat) (w : AluWidth)
-    (a b : Arg CompileVal w) : List Instr × Nat :=
+    (a b : Arg CompileVar w) : List Instr × Nat :=
   match b with
   | .imm c =>
     match fitsCmpImm code w c with
@@ -204,7 +216,7 @@ def emitCmpInt (code : CmpCode) (d : Slot) (tmp : Nat) (w : AluWidth)
   | _ => emitBinMat tmp a b (fun sa sb => .hot (.cmp code d sa sb w))
 
 def emitEqOp (code : CmpCode) (d : Slot) (tmp : Nat) {t : Ty}
-    (a b : Arg CompileVal t) : List Instr × Nat :=
+    (a b : Arg CompileVar t) : List Instr × Nat :=
   match b with
   | .imm c =>
     if fitsUInt32 c then
@@ -214,7 +226,7 @@ def emitEqOp (code : CmpCode) (d : Slot) (tmp : Nat) {t : Ty}
 
 def emitShiftOp (d : Slot) (tmp : Nat) (w : AluWidth)
     (opImm : Slot → Slot → UInt8 → AluWidth → HotOp) (op32 op64 : Slot → Slot → Slot → HotOp)
-    (a b : Arg CompileVal w) : List Instr × Nat :=
+    (a b : Arg CompileVar w) : List Instr × Nat :=
   match b with
   | .imm c => emitUnMat tmp a (fun sa => .hot (opImm d sa c.toNat.toUInt8 w))
   | _ =>
@@ -222,7 +234,7 @@ def emitShiftOp (d : Slot) (tmp : Nat) (w : AluWidth)
       .hot (match w with | .W32 => op32 d sa sb | .W64 => op64 d sa sb))
 
 def emitOp (dst tmp : Nat) {as ts : List Ty} (op : Op as ts)
-    (args : vars (Arg CompileVal) as) : List Instr × Nat :=
+    (args : vars (Arg CompileVar) as) : List Instr × Nat :=
   let d := UInt16.ofNat dst
   let d1 := UInt16.ofNat (dst + 1)
   match op.impl, args with
@@ -303,7 +315,7 @@ def emitOp (dst tmp : Nat) {as ts : List Ty} (op : Op as ts)
     emitTriMat tmp a b c (fun sa sb sc => .hot (.subb d d1 sa sb sc w))
 
 def emitMemOp (dst tmp : Nat) {as ts : List Ty} (op : MemOp as ts)
-    (args : vars (Arg CompileVal) as) : List Instr × Nat :=
+    (args : vars (Arg CompileVar) as) : List Instr × Nat :=
   let d := UInt16.ofNat dst
   match op.impl, args with
   | .load mW dstW ext, (a, ()) =>
@@ -315,18 +327,18 @@ def emitMemOp (dst tmp : Nat) {as ts : List Ty} (op : MemOp as ts)
   | .store mW _, (a, x, ()) => emitBinMat tmp a x (fun sa sx => storeInstr sx sa mW)
   | .prefetch _, (_, ()) => ([], max tmp dst)
 
-theorem materializeArg_ge (tmp : Nat) {t : Ty} (a : Arg CompileVal t) :
+theorem materializeArg_ge (tmp : Nat) {t : Ty} (a : Arg CompileVar t) :
     tmp ≤ (materializeArg tmp a).2.2 := by
   cases a with
   | imm _ => simp [materializeArg]
   | var v => cases v <;> simp [materializeArg]
 
-theorem emitBinMat_ge (tmp : Nat) {t₁ t₂ : Ty} (a : Arg CompileVal t₁)
-    (b : Arg CompileVal t₂) (f : Slot → Slot → Instr) : tmp ≤ (emitBinMat tmp a b f).2 :=
+theorem emitBinMat_ge (tmp : Nat) {t₁ t₂ : Ty} (a : Arg CompileVar t₁)
+    (b : Arg CompileVar t₂) (f : Slot → Slot → Instr) : tmp ≤ (emitBinMat tmp a b f).2 :=
   Nat.le_trans (materializeArg_ge tmp a) (materializeArg_ge _ b)
 
-theorem emitTriMat_ge (tmp : Nat) {t₁ t₂ t₃ : Ty} (a : Arg CompileVal t₁)
-    (b : Arg CompileVal t₂) (c : Arg CompileVal t₃) (f : Slot → Slot → Slot → Instr) :
+theorem emitTriMat_ge (tmp : Nat) {t₁ t₂ t₃ : Ty} (a : Arg CompileVar t₁)
+    (b : Arg CompileVar t₂) (c : Arg CompileVar t₃) (f : Slot → Slot → Slot → Instr) :
     tmp ≤ (emitTriMat tmp a b c f).2 :=
   Nat.le_trans (emitBinMat_ge tmp a b (fun _ _ => .slow .trap)) (materializeArg_ge _ c)
 
@@ -415,8 +427,9 @@ private theorem ev_step2_dst {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {d
       Boxed.frameGet_frameSet_same _ _ _ (by omega)]
   · rw [Boxed.frameGet_frameSet_same _ _ _ (by simp; omega)]
 
-theorem materializeArg_sound {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t : Ty}
-    {a : Arg CompileVal t} {v : Arg Ty.Interp t}
+theorem materializeArg_sound {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t : Ty}
+    {a : Arg CompileVar t} {v : Arg ⟨Ty.Interp, L, F⟩ t}
     (hsz : P.code.size < 2 ^ 32) (hdt : depth ≤ tmp)
     (hms : (materializeArg tmp a).2.2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (materializeArg tmp a).2.1)
@@ -442,8 +455,9 @@ theorem materializeArg_sound {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat
         (by simp [materializeArg] at hms; omega) hfl rfl).mono ?_
       rintro s' ⟨hp, hg⟩; exact ⟨hp, by simp [materializeArg]; omega, hg.trans hr⟩
 
-theorem emitCopyTo_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {t : Ty}
-    {a : Arg CompileVal t} {v : Arg Ty.Interp t}
+theorem emitCopyTo_sound {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {t : Ty}
+    {a : Arg CompileVar t} {v : Arg ⟨Ty.Interp, L, F⟩ t}
     (hsz : P.code.size < 2 ^ 32)
     (hdst : dst < s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitCopyTo dst a))
@@ -469,9 +483,10 @@ theorem emitCopyTo_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {t
       refine (ev_step1_dst hsz hslice (Nat.le_refl _) hdst hfl rfl).mono ?_
       rintro s' ⟨hp, hg⟩; exact ⟨hp, hg.trans hr⟩
 
-private theorem argsForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat}
+private theorem argsForall_frameBelow {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat}
     (hle : d₁ ≤ d₂) (hfb : ∀ i : Slot, i.toNat < d₁ → Boxed.frameGet f₂ i = Boxed.frameGet f₁ i) :
-    ∀ {ts : List Ty} {args : vars (Arg CompileVal) ts} {vs : vars (Arg Ty.Interp) ts},
+    ∀ {ts : List Ty} {args : vars (Arg CompileVar) ts} {vs : vars (Arg ⟨Ty.Interp, L, F⟩) ts},
       Args.Forall₂ (ValRel P f₁ d₁) ts args vs → Args.Forall₂ (ValRel P f₂ d₂) ts args vs
   | [], (), (), _ => trivial
   | _ :: _, (a, _), (v, _), ⟨h1, h2⟩ => ⟨by
@@ -485,8 +500,9 @@ private theorem argsForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64}
         | rwAddr _ => exact .var hr,
       argsForall_frameBelow hle hfb h2⟩
 
-theorem copyArgsTo_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {ts : List Ty}
-    {args : vars (Arg CompileVal) ts} {vs : vars (Arg Ty.Interp) ts}
+theorem copyArgsTo_sound {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {ts : List Ty}
+    {args : vars (Arg CompileVar) ts} {vs : vars (Arg ⟨Ty.Interp, L, F⟩) ts}
     (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst)
     (hms : dst + ts.length ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (copyArgsTo dst args))
@@ -624,15 +640,17 @@ theorem slotsMatch_writeSlice {f : List UInt64} {base : Nat} {ts : List Ty}
     · simpa [Boxed.writeSlice, encVars] using
         ih (f := f.set base (encTy v)) (base := base + 1) (by simp; omega) (by simp; omega)
 
-private theorem argForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat} {t : Ty}
-    {a : Arg CompileVal t} {v : Arg Ty.Interp t}
+private theorem argForall_frameBelow {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat} {t : Ty}
+    {a : Arg CompileVar t} {v : Arg ⟨Ty.Interp, L, F⟩ t}
     (hle : d₁ ≤ d₂) (hfb : ∀ i : Slot, i.toNat < d₁ → Boxed.frameGet f₂ i = Boxed.frameGet f₁ i)
     (h : Arg.Forall₂ (ValRel P f₁ d₁) t a v) : Arg.Forall₂ (ValRel P f₂ d₂) t a v :=
   (argsForall_frameBelow hle hfb (ts := [t]) (args := (a, ())) (vs := (v, ())) ⟨h, trivial⟩).1
 
-private theorem runMat2 {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
-    {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
+private theorem runMat2 {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
+    {a : Arg CompileVar t₁} {b : Arg CompileVar t₂}
+    {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂}
     (hsz : P.code.size < 2 ^ 32) (hdt : depth ≤ tmp)
     (hms : (materializeArg (materializeArg tmp a).2.2 b).2.2 ≤ s.frame.length)
     (hfl : s.frame.length ≤ 65536)
@@ -661,9 +679,10 @@ private theorem runMat2 {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   exact ⟨(hp1.weaken hdt).trans (hp1.memEq ▸ hp2.weaken (by omega)),
     Nat.lt_of_lt_of_le hsa ht2, hsb, (hp2.frameBelow _ hsa).trans hga, hgb⟩
 
-private theorem runBin {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
-    {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
+private theorem runBin {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
+    {a : Arg CompileVar t₁} {b : Arg CompileVar t₂}
+    {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂} {f : Slot → Slot → Instr}
     (hsz : P.code.size < 2 ^ 32) (hdt : depth ≤ tmp)
     (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
@@ -683,9 +702,10 @@ private theorem runBin {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   rw [hp2.pcEq]
   simpa [List.length_append] using codeSliceAt_append_right hslice
 
-private theorem runTri {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ t₃ : Ty}
-    {a : Arg CompileVal t₁} {b : Arg CompileVal t₂} {c : Arg CompileVal t₃}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {vc : Arg Ty.Interp t₃}
+private theorem runTri {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ t₃ : Ty}
+    {a : Arg CompileVar t₁} {b : Arg CompileVar t₂} {c : Arg CompileVar t₃}
+    {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂} {vc : Arg ⟨Ty.Interp, L, F⟩ t₃}
     {f : Slot → Slot → Slot → Instr}
     (hsz : P.code.size < 2 ^ 32) (hdt : depth ≤ tmp)
     (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
@@ -738,11 +758,13 @@ private abbrev Next2 (s : Boxed.State) (dst : Nat) (v0 v1 : UInt64) : Boxed.Stat
       (UInt16.ofNat (dst + 1)) v1 }
 
 section RunOps
+variable {L : List Ty → Type} {F : List Ty → List Ty → Type}
 variable {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
 variable (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hfl : s.frame.length ≤ 65536)
 include hsz hdd hfl
 
-private theorem runUn1 {t tR : Ty} {a : Arg CompileVal t} {va : Arg Ty.Interp t} {f : Slot → Instr}
+private theorem runUn1 {t tR : Ty} {a : Arg CompileVar t} {va : Arg ⟨Ty.Interp, L, F⟩ t}
+    {f : Slot → Instr}
     {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
     (hdt : dst + 1 ≤ tmp) (hms : (emitUnMat tmp a f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitUnMat tmp a f).1)
@@ -763,8 +785,8 @@ private theorem runUn1 {t tR : Ty} {a : Arg CompileVal t} {va : Arg Ty.Interp t}
   exact ⟨(hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2),
     (r, ()), ⟨hg2.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
+private theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVar t₁} {b : Arg CompileVar t₂}
+    {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂} {f : Slot → Slot → Instr}
     {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
     (hdt : dst + 1 ≤ tmp) (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
@@ -786,8 +808,8 @@ private theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVal t₁} {b : Arg C
   exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
     (r, ()), ⟨hg3.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
+private theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVar t₁} {b : Arg CompileVar t₂}
+    {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂} {f : Slot → Slot → Instr}
     {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
     (hdt : dst + 2 ≤ tmp) (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
@@ -809,9 +831,9 @@ private theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Ar
   exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
     (r0, r1, ()), ⟨hg0.trans he0.symm, hg1.trans he1.symm, trivial⟩, hq⟩
 
-private theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {c : Arg CompileVal t₃} {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
-    {vc : Arg Ty.Interp t₃} {f : Slot → Slot → Slot → Instr} {vR : UInt64} {r : tR.Interp}
+private theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVar t₁} {b : Arg CompileVar t₂}
+    {c : Arg CompileVar t₃} {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂}
+    {vc : Arg ⟨Ty.Interp, L, F⟩ t₃} {f : Slot → Slot → Slot → Instr} {vR : UInt64} {r : tR.Interp}
     {Q : vars Ty.Interp [tR] → Prop}
     (hdt : dst + 1 ≤ tmp) (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitTriMat tmp a b c f).1)
@@ -838,9 +860,9 @@ private theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : 
   exact ⟨by simpa [emitTriMat, List.length_append, Nat.add_assoc] using hp3.trans (hp3.memEq ▸ hp4),
     (r, ()), ⟨hg4.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runTri2 {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {c : Arg CompileVal t₃} {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
-    {vc : Arg Ty.Interp t₃} {f : Slot → Slot → Slot → Instr}
+private theorem runTri2 {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVar t₁} {b : Arg CompileVar t₂}
+    {c : Arg CompileVar t₃} {va : Arg ⟨Ty.Interp, L, F⟩ t₁} {vb : Arg ⟨Ty.Interp, L, F⟩ t₂}
+    {vc : Arg ⟨Ty.Interp, L, F⟩ t₃} {f : Slot → Slot → Slot → Instr}
     {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
     (hdt : dst + 2 ≤ tmp) (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitTriMat tmp a b c f).1)
@@ -955,6 +977,7 @@ private theorem u8_shiftImm_mask {w : AluWidth} (c : BitVec w.bits) :
   simp [-beq_iff_eq, encInt_toNat, hm, Nat.mod_mod_of_dvd c.toNat hd]
 
 section RunOps
+variable {L : List Ty → Type} {F : List Ty → List Ty → Type}
 variable {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
 variable (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hfl : s.frame.length ≤ 65536)
 include hsz hdd hfl
@@ -962,7 +985,7 @@ include hsz hdd hfl
 private theorem runBitImm {t : Ty} {opR : Slot → Slot → Slot → HotOp}
     {opI : Slot → Slot → UInt32 → HotOp}
     {bvOp : t.Interp → t.Interp → t.Interp} {u64Op : UInt64 → UInt64 → UInt64}
-    {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t} {Q : vars Ty.Interp [t] → Prop}
+    {a b : Arg CompileVar t} {va vb : Arg ⟨Ty.Interp, L, F⟩ t} {Q : vars Ty.Interp [t] → Prop}
     (hdt : dst + [t].length ≤ tmp)
     (hms : (emitBitImm (UInt16.ofNat dst) tmp opR opI a b).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitBitImm (UInt16.ofNat dst) tmp opR opI a b).1)
@@ -994,7 +1017,8 @@ private theorem runBitImm {t : Ty} {opR : Slot → Slot → Slot → HotOp}
       (fun s2 hga hgb => by rw [Boxed.instrWp, ← hga, ← hgb]; exact hR s2 _ _)
       (henc ..).symm hq
 
-private theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t}
+private theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVar t}
+    {va vb : Arg ⟨Ty.Interp, L, F⟩ t}
     {Q : vars Ty.Interp [.bool] → Prop}
     (hc : code = 0 ∨ code = 1) (hdt : dst + [Ty.bool].length ≤ tmp)
     (hms : (emitEqOp code (UInt16.ofNat dst) tmp a b).2 ≤ s.frame.length)
@@ -1024,8 +1048,8 @@ private theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va v
       (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb])
       (emitEq_sound_aux hc va.eval vb.eval).symm hq
 
-private theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVal w}
-    {va vb : Arg Ty.Interp w} {Q : vars Ty.Interp [.bool] → Prop}
+private theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVar w}
+    {va vb : Arg ⟨Ty.Interp, L, F⟩ w} {Q : vars Ty.Interp [.bool] → Prop}
     (hdt : dst + [Ty.bool].length ≤ tmp)
     (hms : (emitCmpInt c.toCode (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitCmpInt c.toCode (UInt16.ofNat dst) tmp w a b).1)
@@ -1057,8 +1081,8 @@ private theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVal w}
       (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
       (by rw [encTy_alu, encTy_alu]; exact henc va.eval vb.eval) hq
 
-private theorem runAddSub (isSub : Bool) {w : AluWidth} {a b : Arg CompileVal w}
-    {va vb : Arg Ty.Interp w} {Q : vars Ty.Interp [w] → Prop}
+private theorem runAddSub (isSub : Bool) {w : AluWidth} {a b : Arg CompileVar w}
+    {va vb : Arg ⟨Ty.Interp, L, F⟩ w} {Q : vars Ty.Interp [w] → Prop}
     (hdt : dst + [Ty.bits (.data (.alu w))].length ≤ tmp)
     (hms : (emitAddSub isSub (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitAddSub isSub (UInt16.ofNat dst) tmp w a b).1)
@@ -1085,8 +1109,9 @@ private theorem runAddSub (isSub : Bool) {w : AluWidth} {a b : Arg CompileVal w}
 
 end RunOps
 
-theorem emitOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {as ts : List Ty}
-    (op : Op as ts) {args : vars (Arg CompileVal) as} {vs : vars (Arg Ty.Interp) as}
+theorem emitOp_sound {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {as ts : List Ty}
+    (op : Op as ts) {args : vars (Arg CompileVar) as} {vs : vars (Arg ⟨Ty.Interp, L, F⟩) as}
     {Q : vars Ty.Interp ts → Prop}
     (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + ts.length ≤ tmp)
     (hms : (emitOp dst tmp op args).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
@@ -1342,9 +1367,10 @@ private theorem setWidth_zeroExtend_eq {aW w : AddrWidth} {a : BitVec aW.bits}
     (a.setWidth w.bits).zeroExtend 64 = a.zeroExtend 64 :=
   BitVec.eq_of_toNat_eq (by simp [Nat.mod_eq_of_lt ha])
 
-theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
+theorem emitMemOp_sound {w : AddrWidth} {L : List Ty → Type} {F : List Ty → List Ty → Type}
+    {P : Boxed.Prog} {s : Boxed.State}
     {romem m : Mem w.bits} {depth dst tmp : Nat} {as ts : List Ty}
-    (op : MemOp as ts) {args : vars (Arg CompileVal) as} {vs : vars (Arg Ty.Interp) as}
+    (op : MemOp as ts) {args : vars (Arg CompileVar) as} {vs : vars (Arg ⟨Ty.Interp, L, F⟩) as}
     {Q : Body.State w → vars Ty.Interp ts → Prop}
     (hro : s.romem = embedMem romem) (hm : s.m = embedMem m)
     (hroTop : romem (BitVec.allOnes w.bits) = none)

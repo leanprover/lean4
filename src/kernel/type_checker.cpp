@@ -346,8 +346,8 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     check_system("type checker", /* do_check_interrupted */ true);
 
     auto & cache = m_st->m_infer_type[infer_only];
-    // Checking `e` visits all subterms of `e`, so it costs at least as much as a full comparison.
-    // Inferring its type can be much cheaper than that.
+    // Inferring the type of `e` can skip most of `e`, so a full comparison can cost much more than
+    // a miss. Checking `e` visits every subterm that is not in the cache.
     if (auto type = cache.find(e, /* budgeted */ infer_only))
         return *type;
     if (infer_only) {

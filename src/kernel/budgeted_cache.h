@@ -27,8 +27,9 @@ class budgeted_cache {
     size_t probe(unsigned h) const;
 public:
     // The returned value is borrowed until the next insertion. If `budgeted`, a comparison that
-    // exhausts the budget counts as a miss.
-    expr const * find(expr const & key, bool budgeted) const;
+    // exhausts the budget counts as a miss. A hit replaces the stored key by `key`, so that the
+    // next lookup of the same object is a pointer comparison.
+    expr const * find(expr const & key, bool budgeted);
     void insert(expr const & key, expr const & value);
 };
 }

@@ -675,12 +675,20 @@ def buildWorkerRequestSetup? (args : Array String) : IO (Option ModuleSetup) := 
       return none
 
 /--
-Returns whether a request must run in a process of its own. A plugin or dynamic library stays
-loaded in the worker, and its native initializer runs only once, so what it registered and created
-would belong to the first request that loaded it.
+Returns whether a request must run in a process of its own:
+* The worker's parser does not accept its command line, which `getopt` may still do.
+* It sets a limit of the process, which would stay in force for later requests.
+* It loads a plugin or dynamic library. That one stays loaded in the worker, and its native
+  initializer runs only once, so what it registered and created would belong to the first request
+  that loaded it.
 -/
-def buildWorkerRequestNeedsProcess (setup? : Option ModuleSetup) : Bool :=
-  setup?.any fun setup => !setup.dynlibs.isEmpty || !setup.plugins.isEmpty
+def buildWorkerRequestNeedsProcess (args : Array String) (setup? : Option ModuleSetup) :
+    BaseIO Bool := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error _ => return true
+  | .ok (opts, _) =>
+    return maxMemory.get opts.leanOpts != 0 || timeout.get opts.leanOpts != 0 ||
+      setup?.any fun setup => !setup.dynlibs.isEmpty || !setup.plugins.isEmpty
 
 def runBuildWorkerRequest (args : Array String) (setup? : Option ModuleSetup := none) :
     IO UInt32 := do
@@ -690,7 +698,8 @@ def runBuildWorkerRequest (args : Array String) (setup? : Option ModuleSetup := 
     try
       shellMainCore files opts (noExit := true) (preloadedSetup? := setup?)
     catch e =>
-      IO.eprintln s!"error: {e}"
+      -- as `lean_main` reports it
+      IO.eprintln s!"{e}"
       return 1
 
 @[extern "lean_build_worker_template"]
@@ -742,7 +751,8 @@ def serveBuildWorkerRequest (fd : UInt32) (context : String) : IO Unit := do
     else
     let args := req.extract 1 req.size
     let setup? ← buildWorkerRequestSetup? args
-    if buildWorkerRequestNeedsProcess setup? then
+    if (← buildWorkerRequestNeedsProcess args setup?) then
+      IO.eprintln "build worker: declined a request that needs a process of its own"
       buildWorkerSend fd 1 0 .empty .empty
     else
       let out := IO.FS.Stream.ofBuffer bOut

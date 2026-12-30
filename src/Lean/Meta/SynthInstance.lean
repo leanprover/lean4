@@ -13,6 +13,7 @@ public import Lean.Meta.AbstractMVars
 public import Lean.Meta.Check
 import Init.While
 import Lean.Util.CollectFVars
+import Lean.Meta.Transform
 
 public section
 namespace Lean.Meta
@@ -593,6 +594,69 @@ private def removeUnusedArguments? (mvarType : Expr) : MetaM (Option (Expr × Ex
         trace[Meta.synthInstance.unusedArgs] "{mvarType}\nhas unused arguments, reduced type{indentExpr mvarType'}\nTransformer{indentExpr transformer}"
         return some (mvarType', transformer)
 
+/--
+Replaces each class-typed subterm of `e` that contains metavariables by a fresh metavariable.
+Example: `Hom ?P (B.toA ?l)` becomes `Hom ?P ?o`. Subterms that are headed by a metavariable or
+that depend on a binder of `e` stay.
+-/
+private def eraseInstsWithMVars (e : Expr) : MetaM Expr :=
+  Core.transform e fun e => do
+    if !e.hasExprMVar || e.getAppFn.isMVar then return .done e
+    if e.hasLooseBVars || !(e.isApp || e.isProj || e.isLambda) then return .continue
+    let type ← inferType e
+    if (← isClass? type).isSome then
+      return .done (← mkFreshExprMVar type)
+    return .continue
+
+/--
+Applies `eraseInstsWithMVars` to the output arguments of the subgoal type `mvarType`. An argument
+whose type mentions a changed argument becomes a fresh metavariable. Returns `none` if nothing changes.
+
+Example: consider an instance `[B P] [C m P] : C (T m) P` where `class C (m) (P : outParam Type) [A P]`
+and `B P` extends `A P`. The subgoal `@C (StateT Nat Id) ?P (B.toA ?l)` becomes
+`@C (StateT Nat Id) ?P ?o`. An answer to the new subgoal determines `?P`, and then `B.toA ?l` unifies
+with the value of `?o`.
+-/
+private def eraseOutParamInsts? (mvarType : Expr) : MetaM (Option Expr) := do
+  unless mvarType.hasExprMVar do return none
+  forallTelescopeReducing mvarType fun xs body => do
+    let body ← whnfR body
+    let .const declName _ := body.getAppFn | return none
+    let some outParamsPos := getOutParamPositions? (← getEnv) declName | return none
+    unless outParamsPos.any fun i => (body.getArg! i).hasExprMVar do return none
+    let mut type    ← inferType body.getAppFn
+    let mut newType := type
+    let mut newArgs := #[]
+    let mut changed := false
+    for arg in body.getAppArgs, i in 0...* do
+      let .forallE _ d b _ ← whnf type | return none
+      let .forallE _ newD newB _ ← whnf newType | return none
+      let newArg ←
+        if !outParamsPos.contains i then pure arg
+        else if d != newD then mkFreshExprMVar newD
+        else eraseInstsWithMVars arg
+      changed := changed || newArg != arg
+      newArgs := newArgs.push newArg
+      type    := b.instantiate1 arg
+      newType := newB.instantiate1 newArg
+    unless changed do return none
+    mkForallFVars xs (mkAppN body.getAppFn newArgs)
+
+/-- Lets `cNode` also wait for the answers to its next subgoal after `eraseOutParamInsts?`. -/
+private def consumeErased (cNode : ConsumerNode) (mvarType : Expr) : SynthM Unit :=
+  withMCtx cNode.mctx do
+    let some mvarType' ← eraseOutParamInsts? mvarType | return
+    let waiter := Waiter.consumerNode cNode
+    let mvarType' ← instantiateMVars mvarType'
+    let key ← mkTableKey mvarType'
+    match (← findEntry? key) with
+    | none       => newSubgoalCore key waiter do
+      mkGeneratorNodeForType? key (← mkFreshExprMVar mvarType') mvarType'
+    | some entry => modify fun s =>
+      { s with
+        resumeStack  := entry.answers.foldl (fun s answer => s.push (cNode, answer)) s.resumeStack,
+        tableEntries := s.tableEntries.insert key { entry with waiters := entry.waiters.push waiter } }
+
 /-- Process the next subgoal in the given consumer node. -/
 def consume (cNode : ConsumerNode) : SynthM Unit := do
   /- Filter out subgoals that have already been assigned when solving typing constraints.
@@ -616,6 +680,8 @@ def consume (cNode : ConsumerNode) : SynthM Unit := do
      let waiter := Waiter.consumerNode cNode
      -- The key renames unassigned metavariables. Instance lookup needs their original identities.
      let mvarType ← instantiateMVars (← inferType mvar)
+     -- The search processes the subgoal added last first: the original one, then the erased one.
+     consumeErased cNode mvarType
      let key ← mkTableKey mvarType
      let entry? ← findEntry? key
      match entry? with

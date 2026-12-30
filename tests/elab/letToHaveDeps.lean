@@ -177,3 +177,28 @@ run_meta do
   let r₂ ← letToHave (deepRefl 64)
   check r₁; check r₂
   logInfo m!"{flags r₁} {flags r₂}"
+
+/-!
+`let z := 5; @id (∀ y₁ … yₙ : Nat, Fin (z + 1)) (let x := z; @id (∀ y₁ … yₙ : Nat, Fin (x + 1))
+(fun y₁ … yₙ => Fin.last x))` for `n = 63` and `n = 64`: the type of the inner `let` body
+references `x` under `n` binders.
+-/
+
+/-- The term above. -/
+def deepId (n : Nat) : Expr :=
+  let nat := mkConst ``Nat
+  let pis (b : Expr) := Nat.iterate (fun e => .forallE `y nat e .default) n b
+  let lams (b : Expr) := Nat.iterate (fun e => .lam `y nat e .default) n b
+  let finSucc (x : Expr) := mkApp (mkConst ``Fin) (mkNatSucc x)
+  let idE (T a : Expr) := mkApp2 (mkConst ``id [1]) T a
+  let inner := Expr.letE `x nat (.bvar 0)
+    (idE (pis (finSucc (.bvar n))) (lams (mkApp (mkConst ``Fin.last) (.bvar n)))) false
+  .letE `z nat (mkNatLit 5) (idE (pis (finSucc (.bvar n))) inner) false
+
+/-- info: [(z, true)] [(x, true)] [(z, true)] [(x, true)] -/
+#guard_msgs in
+run_meta do
+  let r₁ ← letToHave (deepId 63)
+  let r₂ ← letToHave (deepId 64)
+  check r₁; check r₂
+  logInfo m!"{flags r₁} {flags r₁.letBody!.appArg!} {flags r₂} {flags r₂.letBody!.appArg!}"

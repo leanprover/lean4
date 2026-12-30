@@ -99,11 +99,16 @@ bytecode immediately.
 
 ## The constant pool
 
-An operand has 32 bits. This is enough for a stack slot, but not for the address of a C function or
-for the literal `0x123456789abc`. Every function has a *constant pool* for such values. It is an
-array of 64-bit words, and an operand can be an index into it. For example, `movk 1 1` copies entry
-1 of the constant pool to stack slot 1. Entry 0 is always the size of the stack frame. A call needs
-this size to place the next stack frame.
+An operand that stands for a stack slot has 8 bits, because most functions have fewer than 256 stack
+slots. In a larger function, the opcode `wide` in front of an instruction says that the operands of
+this instruction have 32 bits. The index of a function, such as the last operand of `pcall2`, always
+has 32 bits.
+
+None of these operands can contain the address of a C function or the literal `0x123456789abc`.
+Every function has a *constant pool* for such values. It is an array of 64-bit words, and an operand
+can be an index into it. For example, `movk 1 1` copies entry 1 of the constant pool to stack slot
+1. Entry 0 is always the size of the stack frame. A call needs this size to place the next stack
+frame.
 
 ## Where to read on
 

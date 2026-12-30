@@ -17,18 +17,28 @@ an example and defines the terms that we use here, such as operand, stack slot a
 
 We follow the instruction `natMul 2 0 1` of that example. In memory it looks like this:
 ```
-byte     0       2       6       10      14
-content  natMul  2       0       1       (next instruction)
+byte     0       2    3    4    5         6
+content  natMul  2    0    1    (unused)  (next instruction)
 ```
-The opcode has 16 bits, and every operand has 32 bits. The function `step` executes one instruction.
-It reads the opcode and selects the case for it:
+The opcode has 16 bits, and each of the three operands has 8 bits. Every instruction begins at an
+even address, so byte 5 is unused. The function `step` executes one instruction. It reads the opcode
+and selects the case for it:
 ```
 | .natMul => prim2 k Prims.natMul
 ```
 The function `prim2` executes any instruction that computes a result from two inputs. Here, it reads
 the stack slots 0 and 1, calls the C function for `Nat.mul` with their contents and stores the
-result in stack slot 2. Then `k` executes the rest of the bytecode, which starts 14 bytes further
-on.
+result in stack slot 2. Then `k` executes the rest of the bytecode, which starts at byte 6.
+
+A function with more than 256 stack slots can contain the instruction `natMul 300 0 1`. The number
+300 needs more than 8 bits, so the opcode `wide` is in front of the instruction, and all its
+operands have 32 bits:
+```
+byte     0     2       4    8    12   16
+content  wide  natMul  300  0    1    (next instruction)
+```
+When `step` reads the opcode `wide`, it selects the case for `natMul` as before, but this time
+`prim2` reads operands with 32 bits.
 
 The state of the interpreter between two instructions is an `Activation`. It consists of the stack
 frame, the position in the bytecode and the constant pool of the running function, and of the stack
@@ -48,17 +58,24 @@ The opcodes. The following list describes the instructions with their operands. 
 * `x`, `y` and `x₁ … xₘ` for the stack slots of inputs,
 * `n`, `tag`, `size` and `arity` for numbers,
 * `c` for an index into the constant pool,
+* `i` for an index into the constant table of the thread (see `ThreadContext`),
 * `f` for an index into the function table,
-* `t` for a jump target, given as the distance in bytes from this operand to the target.
+* `t` for a jump target.
+
+An operand has 8 bits, or 32 bits if the opcode `wide` is in front of the instruction. There are two
+exceptions:
+* `f` and `i` always have 32 bits. They are the last operand.
+* `t` always has 16 bits. It is the first operand. It contains the distance from the opcode of the
+  jump to the target. The distance counts units of two bytes and is negative for a target in front of
+  the jump.
 
 Some instructions refer to a *site*. This is a C++ record with the name of a declaration that C++
 finds only during execution.
 
 Copies and constants:
 * `mov d x`, `movi d n`, `movk d c`: Stores the content of `x`, the number `n` or the constant `c`.
-* `ldconst d n c`: Stores the value of a Lean constant. The value is in the entry `n` of the
-  constant table of the thread (see `ThreadContext`). If it is not there yet, C++ computes it. The
-  constant `c` is the address of the site.
+* `ldconst d c i`: Stores the value of a Lean constant. The value is in the entry `i` of the constant
+  table. If it is not there yet, C++ computes it. The constant `c` is the address of the site.
 
 Objects:
 * `load64 d x n`, …, `load8 d x n`: Reads the field of the object `x` that begins `n` bytes after
@@ -71,7 +88,8 @@ Objects:
 * `reset d x n`: If `x` is the only reference to its object, releases the `n` object fields and
   stores the object. Otherwise releases `x` and stores the tagged scalar 0.
 * `reuse1 d x tag size x₁`, …, `reuse8`: Does the same as `ctor1`, …, `ctor8`, but uses the memory
-  of the object `x`, which is the result of `reset`. See `reuseCell`.
+  of the object in `x`, which is the result of `reset`. If `x` contains the tagged scalar 0, new
+  memory is allocated.
 * `reuse_n d x tag size n`: The same for `n` object fields, which later instructions store.
 * `inc x`, `inc_n x n`, `dec x`: Changes the reference count of `x`, unless `x` is a tagged scalar.
 * `inc_ref x`, `inc_ref_n x n`, `dec_ref x`: The same, if `x` is known to be a heap object.
@@ -80,10 +98,14 @@ Objects:
 
 Control flow:
 * `jmp t`: Continues at `t`.
-* `br_eq x n t`: Continues at `t` if `x` contains the scalar `n`.
-* `br_tag_eq x n t`: Continues at `t` if `n` is the constructor index of the object `x`.
-* `jmp_mov2 d₁ d₂ x₁ x₂ t`, and in the same way `jmp_mov1`, …, `jmp_mov8`: Copies `x₁` to `d₁` and
+* `br_eq t x n`: Continues at `t` if `x` contains the scalar `n`.
+* `br_tag_eq t x n`: Continues at `t` if `n` is the constructor index of the object `x`.
+* `jmp_mov2 t d₁ d₂ x₁ x₂`, and in the same way `jmp_mov1`, …, `jmp_mov8`: Copies `x₁` to `d₁` and
   `x₂` to `d₂` in parallel and continues at `t`.
+* `far_jmp t`, `far_br_eq t x n`, `far_br_tag_eq t x n`, `far_jmp_mov1`, …, `far_jmp_mov8`: The same
+  for a distance that does not fit in 16 bits. Here `t` is an index into the constant pool, and the
+  constant is the distance.
+* `wide`: Executes the instruction after it, whose operands have 32 bits.
 * `ret x`, `reti n`: Returns the content of `x` or the number `n`.
 * `unreachable`: Throws an exception.
 
@@ -100,30 +122,35 @@ Calls:
 * `apply_n d x n y`: Applies `x` to the contents of `n` consecutive stack slots, starting at `y`.
 * `alloc_closure d arity n c`: Allocates a closure with `n` captured arguments for the C function
   whose address is the constant `c`.
-* `set_ctx x n`: Stores a `ClosureContext` in the closure `x`. The number `n` is the index of the
-  function in the function table, as a tagged scalar.
+* `set_ctx x f`: Stores a `ClosureContext` for the function `f` in the closure `x`. In this
+  instruction, `f` is a tagged scalar.
 * `link`: Lowers the called function and continues with its bytecode.
 * `check_memory`: Throws an exception if the process exceeds its memory limit.
 
 Every other opcode is named after a C function of the runtime. For example, `natAdd d x y` stores
 `lean_nat_add(x, y)`.
 
-The order of the opcodes matters in three places:
+The order of the opcodes matters in four places:
 * `link` is 0. C++ fills the function table with zeros when it allocates it, so each entry contains
   the instruction `link`.
 * `pcall1` to `pcall8` are consecutive, and so is every other numbered family. Lowering computes the
   opcode `pcall3` as `pcall1 + 2`.
+* The jumps from `jmp` to `jmp_mov8` are consecutive, and the far jumps follow in the same order.
+  Lowering computes the opcode of the far jump for `br_eq` as `br_eq + (far_jmp - jmp)`.
 * The loads and the stores are in the order of `Width`. Lowering computes the opcode `load16` as
   `load64 + 2`, because `b2` has the index 2 in `Width`.
 -/
 public inductive Op where
-  | link | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16
+  | link | wide | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16
   | store8 | proj_inc | alloc_ctor | set_tag | reset | inc | inc_n | inc_ref | inc_ref_n | dec
-  | dec_ref | del | is_shared | box | unbox | unbox8 | unbox16 | jmp | br_eq | br_tag_eq | ret
-  | reti | unreachable | check_memory | tailcall | pcall1 | pcall2 | pcall3 | pcall4 | pcall5
+  | dec_ref | del | is_shared | box | unbox | unbox8 | unbox16
+  | jmp | br_eq | br_tag_eq | jmp_mov1 | jmp_mov2 | jmp_mov3 | jmp_mov4 | jmp_mov5 | jmp_mov6
+  | jmp_mov7 | jmp_mov8
+  | far_jmp | far_br_eq | far_br_tag_eq | far_jmp_mov1 | far_jmp_mov2 | far_jmp_mov3 | far_jmp_mov4
+  | far_jmp_mov5 | far_jmp_mov6 | far_jmp_mov7 | far_jmp_mov8
+  | ret | reti | unreachable | check_memory | tailcall | pcall1 | pcall2 | pcall3 | pcall4 | pcall5
   | pcall6 | pcall7 | pcall8 | pcall_n | papply_1 | papply_2 | papply_3 | papply_4 | apply_n
-  | alloc_closure | set_ctx | ldconst | site_call | jmp_mov1 | jmp_mov2 | jmp_mov3 | jmp_mov4
-  | jmp_mov5 | jmp_mov6 | jmp_mov7 | jmp_mov8 | tailcall_mov1 | tailcall_mov2 | tailcall_mov3
+  | alloc_closure | set_ctx | ldconst | site_call | tailcall_mov1 | tailcall_mov2 | tailcall_mov3
   | tailcall_mov4 | tailcall_mov5 | tailcall_mov6 | tailcall_mov7 | tailcall_mov8 | ctor1 | ctor2
   | ctor3 | ctor4 | ctor5 | ctor6 | ctor7 | ctor8 | reuse1 | reuse2 | reuse3 | reuse4 | reuse5
   | reuse6 | reuse7 | reuse8 | reuse_n | box_float | unbox_float | box_float32 | unbox_float32
@@ -182,8 +209,17 @@ inductive Arity where
 
 @[inline] def getFrame : BytecodeInterpM StackFrame := return (← read).frame
 /-- The operand `i`, counted from 0. -/
-@[inline] def opnd (i : Nat) : BytecodeInterpM UInt64 := return (← read).ip.opnd i
-@[inline] def opndUSize (i : Nat) : BytecodeInterpM USize := return (← read).ip.opndUSize i
+@[inline] def opnd (i : Nat) : BytecodeInterpM UInt64 := return (← read).ip.opnd (← read).wide i
+@[inline] def opndUSize (i : Nat) : BytecodeInterpM USize :=
+  return (← read).ip.opndUSize (← read).wide i
+/-- The operand that always has 32 bits. It follows `n` other operands. -/
+@[inline] def opnd32 (n : Nat) : BytecodeInterpM UInt64 :=
+  return (← read).ip.opnd32 (← read).wide n
+/-- The position of the next instruction, if this one has `n` operands. -/
+@[inline] def nextIp (n : Nat) : BytecodeInterpM CodePtr := return (← read).ip.next (← read).wide n
+/-- The position of the next instruction, if this one has `n` operands and then one for `opnd32`. -/
+@[inline] def nextIp32 (n : Nat) : BytecodeInterpM CodePtr :=
+  return (← read).ip.next32 (← read).wide n
 /-- The content of the stack slot whose index is operand `i`. -/
 @[inline] def arg (i : Nat) : BytecodeInterpM UInt64 := do
   (← getFrame).getSlot (← opndUSize i)
@@ -205,12 +241,15 @@ variable (k : BytecodeInterpM UInt64)
 @[macro_inline] def goto (frame : StackFrame) (ip : CodePtr) (pool : ConstantPool) :
     BytecodeInterpM UInt64 :=
   withReader (fun a => { a with frame, ip, pool }) k
+/-- Continues in the running function at the instruction `ip`. -/
+@[macro_inline] def continueAt (ip : CodePtr) : BytecodeInterpM UInt64 :=
+  withReader (fun a => { a with ip }) k
 /-- Continues with the next instruction. The current one has `n` operands. -/
-@[macro_inline] def next (n : Nat) : BytecodeInterpM UInt64 :=
-  withReader (fun a => { a with ip := a.ip.next n }) k
-/-- Continues at the jump target that operand `i` contains. -/
-@[macro_inline] def jump (i : Nat) : BytecodeInterpM UInt64 :=
-  withReader (fun a => { a with ip := a.ip.jump i }) k
+@[macro_inline] def next (n : Nat) : BytecodeInterpM UInt64 := do continueAt k (← nextIp n)
+/-- Continues at the target of the current instruction, which is a jump. -/
+@[macro_inline] def jump (far : Bool) : BytecodeInterpM UInt64 := do
+  let { ip, pool, .. } ← read
+  continueAt k (if far then ip.farTarget pool else ip.target)
 /--
 Stores the result `v` and continues with the next instruction. The current one has `n` operands, and
 operand 0 is the stack slot for the result.
@@ -225,15 +264,14 @@ Continues with the first instruction of `f`. The arguments of `f` are in the fir
 @[macro_inline] def enter (frame : StackFrame) (f : BytecodeFn) : BytecodeInterpM UInt64 := do
   goto k frame (← f.code) (← f.pool)
 /--
-Calls `f`, whose arguments are already in `calleeFrame`. When `f` returns, the caller continues with
-the next instruction. The current one has `n` operands, and operand 0 is the stack slot for the
-result.
+Calls `f`, whose arguments are already in `calleeFrame`. When `f` returns, the caller continues at
+`next`. Operand 0 of the current instruction is the stack slot for the result.
 -/
-@[macro_inline] def call (f : BytecodeFn) (n : Nat) : BytecodeInterpM UInt64 := do
-  let { frame, ip, pool, .. } ← read
+@[macro_inline] def call (f : BytecodeFn) (next : CodePtr) : BytecodeInterpM UInt64 := do
+  let { frame, ip, wide, pool, .. } ← read
   let callee ← calleeFrame
   checkStack callee
-  callee.setCaller { frame, pool, ip := ip.next n, dst := ip.opndUSize 0 }
+  callee.setCaller { frame, pool, ip := next, dst := ip.opndUSize wide 0 }
   enter k callee f
 
 /-- Runs `f 0`, …, `f (m - 1)`, where `m ≤ 8`. -/
@@ -249,9 +287,16 @@ result.
   | .a8 => do f 0; f 1; f 2; f 3; f 4; f 5; f 6; f 7
   | _ => pure ()
 
-/-- Executes a conditional jump with three operands, the last of which is the target. -/
-@[macro_inline] def branch (c : Bool) : BytecodeInterpM UInt64 :=
-  if c then jump k 2 else next k 3
+/--
+Executes a conditional jump with the operands `t x n`. It jumps if `test v n` returns `true`, where
+`v` is the content of the stack slot `x`.
+-/
+@[macro_inline] def branch (far : Bool) (test : UInt64 → UInt64 → BytecodeInterpM Bool) :
+    BytecodeInterpM UInt64 := do
+  let { ip, wide, .. } ← read
+  let args := ip.skip
+  if ← test (← (← getFrame).getSlot (args.opndUSize wide 0)) (args.opnd wide 1) then jump k far
+  else continueAt k (args.next wide 2)
 
 /--
 Returns `v` from the running function. If C++ called this function, the loop ends with the result
@@ -275,7 +320,7 @@ contains the argument, and `n + i` is the index of the parameter.
 /-- Executes `pcall⟨m⟩ d x₁ … xₘ f`. -/
 @[macro_inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
   forN m (storeArg 0 1)
-  call k (.ofIndex (← opnd (1 + m.toNat))) (2 + m.toNat)
+  call k (.ofIndex (← opnd32 (1 + m.toNat))) (← nextIp32 (1 + m.toNat))
 
 /--
 Executes `papply_⟨m⟩ d x x₁ … xₘ`, which consumes the closure `x`. If `closureFn?` finds the
@@ -287,7 +332,7 @@ runtime applies the closure.
   if let some fn ← closureFn? f m.toNat.toUSize then
     let n ← unpackClosure f (← calleeFrame)
     forN m (storeArg n 2)
-    call k fn (2 + m.toNat)
+    call k fn (← nextIp (2 + m.toNat))
   else
     let v ← match m with
       | .a1 => do (apply1 f.bits (← arg 2)).run
@@ -315,43 +360,46 @@ are the last operands of the instruction, starting at operand `i₀`.
   setFields k m 3 (← Obj.allocCtor (← opnd 1) m.toNat.toUInt64 (← opnd 2))
 
 /--
-Returns the memory for an object with `m` object fields. The instruction starts with the operands
-`d x tag size`, where `x` contains the result of `reset`:
-* If `x` contains an object, its memory is used again. If bit 8 of `tag` is set, then the
-  constructor index changes to the low 8 bits of `tag`.
+Returns the memory for an object with `m` object fields and the constructor index `tag`. The
+instruction starts with the operands `d x tag size`, where `x` contains the result of `reset`:
+* If `x` contains an object, its memory is used again.
 * If `x` contains the tagged scalar 0, a new object is allocated.
 -/
 @[macro_inline] def reuseCell (m : UInt64) : BytecodeInterpM Obj := do
   let o ← obj 1
-  let c ← opnd 2
-  if o.isScalar then Obj.allocCtor (c &&& 255) m (← opnd 3)
+  let tag ← opnd 2
+  if o.isScalar then Obj.allocCtor tag m (← opnd 3)
   else
-    if c >>> 8 != 0 then o.setTag c
+    o.setTag tag
     return o
 
 /-- Executes `reuse⟨m⟩ d x tag size x₁ … xₘ`. -/
 @[macro_inline] def reuse (m : Arity) : BytecodeInterpM UInt64 := do
   setFields k m 4 (← reuseCell m.toNat.toUInt64)
 
-/-- Executes `jmp_mov⟨m⟩ d₁ … dₘ x₁ … xₘ t`. -/
-@[macro_inline] def jmpMov (m : Arity) : BytecodeInterpM UInt64 := do
-  moveSlots (← getFrame) (← read).ip m.toNat.toUSize
-  jump k (2 * m.toNat)
+/-- Executes `jmp_mov⟨m⟩ t d₁ … dₘ x₁ … xₘ` or `far_jmp_mov⟨m⟩`. -/
+@[macro_inline] def jmpMov (far : Bool) (m : Arity) : BytecodeInterpM UInt64 := do
+  let { ip, wide, .. } ← read
+  moveSlots (← getFrame) ip.skip wide m.toNat.toUSize
+  jump k far
 /-- Executes `tailcall_mov⟨m⟩ d₁ … dₘ x₁ … xₘ f`. -/
 @[macro_inline] def tailcallMov (m : Arity) : BytecodeInterpM UInt64 := do
-  moveSlots (← getFrame) (← read).ip m.toNat.toUSize
-  enter k (← getFrame) (.ofIndex (← opnd (2 * m.toNat)))
+  let { ip, wide, .. } ← read
+  moveSlots (← getFrame) ip wide m.toNat.toUSize
+  enter k (← getFrame) (.ofIndex (← opnd32 (2 * m.toNat)))
 
 /-- Executes `ncall⟨m⟩ d x₁ … xₘ c`. -/
 @[macro_inline] def ncall (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← const (← opnd (1 + m.toNat))
   let frame ← getFrame
-  let ip := (← read).ip
+  let { ip, wide, .. } ← read
   let call := match m with
-    | .a1 => ncall1 f frame ip | .a2 => ncall2 f frame ip | .a3 => ncall3 f frame ip
-    | .a4 => ncall4 f frame ip | .a5 => ncall5 f frame ip | .a6 => ncall6 f frame ip
-    | .a7 => ncall7 f frame ip | .a8 => ncall8 f frame ip | .a9 => ncall9 f frame ip
-    | .a10 => ncall10 f frame ip | .a11 => ncall11 f frame ip | .a12 => ncall12 f frame ip
+    | .a1 => ncall1 f frame ip wide | .a2 => ncall2 f frame ip wide
+    | .a3 => ncall3 f frame ip wide | .a4 => ncall4 f frame ip wide
+    | .a5 => ncall5 f frame ip wide | .a6 => ncall6 f frame ip wide
+    | .a7 => ncall7 f frame ip wide | .a8 => ncall8 f frame ip wide
+    | .a9 => ncall9 f frame ip wide | .a10 => ncall10 f frame ip wide
+    | .a11 => ncall11 f frame ip wide | .a12 => ncall12 f frame ip wide
   put k (2 + m.toNat) (← call.run)
 
 /--
@@ -382,9 +430,13 @@ more inputs and for functions on other types.
 @[macro_inline] def cmpF64 (f : Float → Float → Bool) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f (.ofBits a) (.ofBits b)).toUInt64)
 
-/-- Executes the current instruction. Then `k` executes the rest of the bytecode. -/
-@[macro_inline] def step : BytecodeInterpM UInt64 := do
+/--
+Executes the current instruction. If its opcode is `wide`, then `onWide` executes the instruction.
+Then `k` executes the rest of the bytecode.
+-/
+@[macro_inline] def stepWith (onWide : BytecodeInterpM UInt64) : BytecodeInterpM UInt64 := do
   match Op.ofCode (← read).ip.opcode with
+  | .wide => onWide
   | .mov => put k 2 (← arg 1)
   | .movi => put k 2 (← opnd 1)
   | .movk => put k 2 (← const (← opnd 1))
@@ -422,20 +474,31 @@ more inputs and for functions on other types.
   | .unbox => put k 2 ((← arg 1) >>> 1).toUInt32.toUInt64
   | .unbox8 => put k 2 ((← arg 1) >>> 1).toUInt8.toUInt64
   | .unbox16 => put k 2 ((← arg 1) >>> 1).toUInt16.toUInt64
-  | .jmp => jump k 0
-  | .br_eq => branch k ((← arg 0) == (← opnd 1))
-  | .br_tag_eq => branch k ((← (← obj 0).tag) == (← opnd 1))
+  | .jmp => jump k false
+  | .br_eq => branch k false fun v n => return v == n
+  | .br_tag_eq => branch k false fun v n => return (← (Obj.ofBits v).tag) == n
+  | .jmp_mov1 => jmpMov k false .a1 | .jmp_mov2 => jmpMov k false .a2
+  | .jmp_mov3 => jmpMov k false .a3 | .jmp_mov4 => jmpMov k false .a4
+  | .jmp_mov5 => jmpMov k false .a5 | .jmp_mov6 => jmpMov k false .a6
+  | .jmp_mov7 => jmpMov k false .a7 | .jmp_mov8 => jmpMov k false .a8
+  | .far_jmp => jump k true
+  | .far_br_eq => branch k true fun v n => return v == n
+  | .far_br_tag_eq => branch k true fun v n => return (← (Obj.ofBits v).tag) == n
+  | .far_jmp_mov1 => jmpMov k true .a1 | .far_jmp_mov2 => jmpMov k true .a2
+  | .far_jmp_mov3 => jmpMov k true .a3 | .far_jmp_mov4 => jmpMov k true .a4
+  | .far_jmp_mov5 => jmpMov k true .a5 | .far_jmp_mov6 => jmpMov k true .a6
+  | .far_jmp_mov7 => jmpMov k true .a7 | .far_jmp_mov8 => jmpMov k true .a8
   | .ret => ret k (← arg 0)
   | .reti => ret k (← opnd 0)
   | .unreachable => unreachable
   | .check_memory => checkMemory; next k 0
-  | .tailcall => enter k (← getFrame) (.ofIndex (← opnd 0))
+  | .tailcall => enter k (← getFrame) (.ofIndex (← opnd32 0))
   | .pcall1 => pcall k .a1 | .pcall2 => pcall k .a2 | .pcall3 => pcall k .a3
   | .pcall4 => pcall k .a4 | .pcall5 => pcall k .a5 | .pcall6 => pcall k .a6
   | .pcall7 => pcall k .a7 | .pcall8 => pcall k .a8
   | .pcall_n =>
     copySlots (← calleeFrame) (← getFrame) (← opndUSize 1) (← opnd 2)
-    call k (.ofIndex (← opnd 3)) 4
+    call k (.ofIndex (← opnd32 3)) (← nextIp32 3)
   | .apply_n =>
     put k 4 (← (applyN (← arg 1) (← opnd 2) (← getFrame) (← opndUSize 3)).run)
   | .papply_1 => papply k .a1 | .papply_2 => papply k .a2
@@ -444,22 +507,21 @@ more inputs and for functions on other types.
     put k 4 (← Obj.allocClosure (← const (← opnd 3)) (← opnd 1) (← opnd 2)).bits
   | .set_ctx =>
     let t ← threadContext
-    let index ← opnd 1
+    let index ← opnd32 1
     setClosureContext (← obj 0)
       { index, decl := ← (BytecodeFn.ofIndex (index >>> 1)).decl, env := t.env, opts := t.opts }
-    next k 2
+    continueAt k (← nextIp32 1)
   | .ldconst =>
     let t ← threadContext
-    if ← t.isLoaded (← opnd 1) then put k 3 (← t.constant (← opnd 1))
-    else put k 3 (← (loadConst (← const (← opnd 2))).run)
+    let i ← opnd32 2
+    let v ← if ← t.isLoaded i then t.constant i else (loadConst (← const (← opnd 1))).run
+    (← getFrame).setSlot (← opndUSize 0) v
+    continueAt k (← nextIp32 2)
   | .link =>
     let f := BytecodeFn.ofLink (← read).ip
     link (← getFrame) f
     enter k (← getFrame) f
   | .site_call => put k 2 (← (siteCall (← getFrame) (← const (← opnd 1))).run)
-  | .jmp_mov1 => jmpMov k .a1 | .jmp_mov2 => jmpMov k .a2 | .jmp_mov3 => jmpMov k .a3
-  | .jmp_mov4 => jmpMov k .a4 | .jmp_mov5 => jmpMov k .a5 | .jmp_mov6 => jmpMov k .a6
-  | .jmp_mov7 => jmpMov k .a7 | .jmp_mov8 => jmpMov k .a8
   | .tailcall_mov1 => tailcallMov k .a1 | .tailcall_mov2 => tailcallMov k .a2
   | .tailcall_mov3 => tailcallMov k .a3 | .tailcall_mov4 => tailcallMov k .a4
   | .tailcall_mov5 => tailcallMov k .a5 | .tailcall_mov6 => tailcallMov k .a6
@@ -523,13 +585,22 @@ more inputs and for functions on other types.
     put k 4 (← call.run)
 
 /--
+Executes the current instruction. Then `k` executes the rest of the bytecode. The compiler generates
+the machine code of each instruction twice: for operands with 8 bits, and for operands with 32 bits
+after the opcode `wide`.
+-/
+@[macro_inline] def step : BytecodeInterpM UInt64 :=
+  stepWith k <| withReader (fun a => { a with ip := a.ip.skip, wide := true }) <|
+    stepWith k do return ← unreachable
+
+/--
 Executes bytecode until the function with the stack frame `base` returns, and returns its result.
 `ip` is the current instruction. The other parameters are the current stack frame and constant pool.
 -/
 @[export lean_bc_run]
 partial def run (frame : StackFrame) (ip : CodePtr) (pool : ConstantPool) (base : StackFrame) :
     BaseIO UInt64 :=
-  step (fun a => run a.frame a.ip a.pool a.base) { frame, ip, pool, base }
+  step (fun a => run a.frame a.ip a.pool a.base) { frame, ip, wide := false, pool, base }
 
 /-- Calls `f` from C++. The arguments are in the first stack slots of `frame`. -/
 @[export lean_bc_enter]

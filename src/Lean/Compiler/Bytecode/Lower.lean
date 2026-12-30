@@ -26,16 +26,17 @@ def h (x_1 : u8) (x_2 : @& tobj) (x_3 : @& tobj) : tobj :=
 ```
 Its bytecode is the following. The number in front of each instruction is its position in bytes.
 ```
- 0: br_eq 0 0 16
-14: inc 1
-20: ret 1
-26: inc 2
-32: ret 2
+ 0: br_eq 7 0 0
+ 6: inc 1
+10: ret 1
+14: inc 2
+18: ret 2
 ```
-The instruction `br_eq 0 0 16` jumps if stack slot 0, which contains `x_1`, is equal to 0, the
-constructor index of `Bool.false`. The last operand is the distance to the jump target. The operand
-is at byte 10 and the target at byte 26, so the distance is 16. If `x_1` is not equal to 0, the
-interpreter continues with the next instruction, which begins the alternative for `Bool.true`.
+The instruction `br_eq 7 0 0` jumps if stack slot 0, which contains `x_1`, is equal to 0, the
+constructor index of `Bool.false`. The first operand is the distance to the jump target. Every
+instruction begins at an even position, so the distance counts units of two bytes. Here, 7 units
+lead from position 0 to position 14. If `x_1` is not equal to 0, the interpreter continues with the
+next instruction, which begins the alternative for `Bool.true`.
 
 `lower` visits the λRC code once and appends instructions to the bytecode. On the way, it answers
 two questions:
@@ -122,6 +123,14 @@ def codeSize (a : ByteArray) : UInt32 := a.usize.toUInt32
 def wordAt (a : ByteArray) (i : UInt32) : UInt32 :=
   let i := i.toNat
   if h : i + 4 ≤ a.size then a.getUInt32LE i else 0
+/-- The two bytes at position `i` as a number. -/
+def halfAt (a : ByteArray) (i : UInt32) : UInt16 :=
+  let i := i.toNat
+  if h : i + 2 ≤ a.size then a.getUInt16LE i else 0
+/-- Overwrites the two bytes at position `i` with `w`. -/
+def setHalf (a : ByteArray) (i : UInt32) (w : UInt16) : ByteArray :=
+  let i := i.toNat
+  if h : i + 2 ≤ a.size then a.setUInt16LE i w else a
 /-- Overwrites the four bytes at position `i` with `w`. -/
 def setWord (a : ByteArray) (i w : UInt32) : ByteArray :=
   let i := i.toNat
@@ -296,7 +305,9 @@ def unsupported : LowerM Unit := modify fun s => { s with failed := true }
 /-!
 ## Appending instructions
 
-`emit0 op`, `emit1 op a`, …, `emit4 op a b c d` append an instruction with the given operands.
+`emit0 op`, `emit1 op a`, …, `emit4 op a b c d` append an instruction with the given operands. If
+all operands are less than 256, they have 8 bits. Otherwise the opcode `wide` comes first, and all
+operands have 32 bits.
 -/
 
 @[inline] def modifyCode (f : ByteArray → ByteArray) : LowerM Unit := do
@@ -304,52 +315,115 @@ def unsupported : LowerM Unit := modify fun s => { s with failed := true }
 /-- The position after the last instruction. -/
 @[inline] def getPos : LowerM UInt32 := return codeSize (← (← read).code.get)
 def emit0 (op : Op) : LowerM Unit := modifyCode (·.pushHalf (opNum op))
-def emit1 (op : Op) (a : UInt32) : LowerM Unit :=
-  modifyCode (·.pushHalf (opNum op) |>.pushWord a)
-def emit2 (op : Op) (a b : UInt32) : LowerM Unit :=
-  modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b)
-def emit3 (op : Op) (a b c : UInt32) : LowerM Unit :=
-  modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b |>.pushWord c)
-def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit :=
-  modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b |>.pushWord c |>.pushWord d)
+/-- The four bytes of the opcode `op` and of two operands with 8 bits. -/
+@[inline] def opWord (op : Op) (a b : UInt32) : UInt32 :=
+  (opNum op).toUInt32 ||| a <<< 16 ||| b <<< 24
+def emit1 (op : Op) (a : UInt32) : LowerM Unit := do
+  if a ≤ 0xff then modifyCode (·.pushWord (opWord op a 0))
+  else emit0 .wide; modifyCode (·.pushHalf (opNum op) |>.pushWord a)
+def emit2 (op : Op) (a b : UInt32) : LowerM Unit := do
+  if a ||| b ≤ 0xff then modifyCode (·.pushWord (opWord op a b))
+  else emit0 .wide; modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b)
+def emit3 (op : Op) (a b c : UInt32) : LowerM Unit := do
+  if a ||| b ||| c ≤ 0xff then modifyCode (·.pushWord (opWord op a b) |>.pushHalf c.toUInt16)
+  else
+    emit0 .wide
+    modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b |>.pushWord c)
+def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit := do
+  if a ||| b ||| c ||| d ≤ 0xff then
+    modifyCode (·.pushWord (opWord op a b) |>.pushHalf (c ||| d <<< 8).toUInt16)
+  else
+    emit0 .wide
+    modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b |>.pushWord c |>.pushWord d)
+/-- Whether an instruction with the operands `as` and `bs` needs the opcode `wide`. -/
+@[inline] def needsWide (as bs : Array UInt32) : Bool :=
+  bs.foldl (· ||| ·) (as.foldl (· ||| ·) 0) > 0xff
+/-- Appends the operands `as` and `bs`, and an unused byte if the size is odd. -/
+@[inline] def pushOperands (code : ByteArray) (wide : Bool) (as bs : Array UInt32) : ByteArray :=
+  if wide then bs.foldl (·.pushWord ·) (as.foldl (·.pushWord ·) code)
+  else
+    let code := bs.foldl (·.push ·.toUInt8) (as.foldl (·.push ·.toUInt8) code)
+    if (as.size + bs.size) % 2 == 1 then code.push 0 else code
 /--
 Appends an instruction of a numbered family, with the operands `as` and `bs`. For example,
 `emitN .pcall1 3` appends `pcall3`.
 -/
-def emitN (op1 : Op) (n : Nat) (as bs : Array UInt32) : LowerM Unit := modifyCode fun code =>
-  bs.foldl (·.pushWord ·) (as.foldl (·.pushWord ·) (code.pushHalf (opNum op1 + n.toUInt16 - 1)))
-/-- Appends one more operand to the last instruction. -/
-def operand (w : UInt32) : LowerM Unit := modifyCode (·.pushWord w)
-/-- Adds `v` to the constant pool and appends the index of `v` as an operand. -/
-def const (v : UInt64) : LowerM Unit := do
-  let i ← (← read).pool.modifyGet fun pool =>
+def emitN (op1 : Op) (n : Nat) (as bs : Array UInt32) : LowerM Unit := do
+  let wide := needsWide as bs
+  if wide then emit0 .wide
+  modifyCode fun code => pushOperands (code.pushHalf (opNum op1 + n.toUInt16 - 1)) wide as bs
+/-- Appends one more operand to the last instruction. This operand always has 32 bits. -/
+def operand32 (w : UInt32) : LowerM Unit := modifyCode (·.pushWord w)
+/-- Adds `v` to the constant pool and returns the index of `v`. -/
+def const (v : UInt64) : LowerM UInt32 := do
+  (← read).pool.modifyGet fun pool =>
     ((pool.usize >>> 3).toUInt32, pool.pushWord v.toUInt32 |>.pushWord (v >>> 32).toUInt32)
-  operand i
 
 /-!
 ## Jumps
 
-An operand for a jump target contains the distance from the operand to the target. At a jump to a
-pending block, the target is unknown, so the operand is a *gap* that is filled later. Several jumps
-can have the same target. We store the list of their gaps in the gaps themselves.
+A jump contains the distance from its opcode to its target. At a jump to a pending block, the target
+is unknown, so the 16 bits for the distance are a *gap* that is filled later. Several jumps can have
+the same target. We store the list of their gaps in the gaps themselves.
 
-For example, suppose that the operands at the positions 10 and 40 are gaps for label 3.
+For example, suppose that the gaps at the positions 10 and 40 belong to jumps to label 3.
 * `labels[3]` is 40, the position of the last gap.
-* The gap at position 40 contains 10, the position of the gap before it.
-* The gap at position 10 contains 0, which ends the list. No gap has position 0, because an opcode
-  is there.
+* The gap at position 40 contains 30, the number of bytes from the gap before it.
+* The gap at position 10 contains 0, which ends the list.
 
-When label 3 is placed at position 100, the gap at position 40 gets the distance 60, and the gap at
-position 10 gets the distance 90.
+When label 3 is placed at position 100, the list tells us which gaps to fill. The jump with the gap
+at position 40 has its opcode at position 38. It is 62 bytes in front of the target, so the gap gets
+the distance 31. The gap at position 10 gets the distance 46.
+
+A distance that does not fit in 16 bits goes to the constant pool, and the jump becomes a *far
+jump*. It has another opcode, for example `far_jmp` for `jmp`, and its gap contains the index of the
+constant. The size of the jump stays the same. There are three reasons for a far jump:
+* The target is the start of the function and is too far away.
+* `place` finds that a jump is too far away from the target. It then changes the opcode in the
+  bytecode.
+* The gap before the gap of the jump is more than 65,535 bytes away. The constant then contains the
+  position of the gap before it, until `place` replaces it with the distance.
+
+The constant index of a far jump has 16 bits. If it does not fit, lowering fails.
 -/
 
-/-- Appends an operand for the jump target `l`. -/
-def target (l : Label) : LowerM Unit := do
-  let i ← getPos
-  if l == 0 then operand (0 - i)
-  else operand (← modifyGet fun s => (s.labels[l]!, { s with labels := s.labels.set! l i }))
+/-- The opcode of the far jump for the jump `op`. -/
+@[inline] def farOp (op : UInt16) : UInt16 := op + (opNum .far_jmp - opNum .jmp)
 
+/-- Adds a constant for a far jump and returns its index. -/
+def farConst (v : UInt32) : LowerM UInt16 := do
+  let i ← const v.toUInt64
+  if i > 0xffff then unsupported
+  return i.toUInt16
 
+/--
+Appends the opcode of a jump to `l` and its first operand. `op` is the opcode if the jump is not far,
+and `wide` says whether the other operands have 32 bits.
+-/
+def jumpTo (op : UInt16) (wide : Bool) (l : Label) : LowerM Unit := do
+  if wide then emit0 .wide
+  let pos ← getPos
+  if l == 0 then
+    let distance := -(pos >>> 1)
+    if pos ≤ 0xffff then near distance else far distance
+  else
+    let gap := pos + 2
+    let prev ← modifyGet fun s => (s.labels[l]!, { s with labels := s.labels.set! l gap })
+    if prev == 0 then near 0
+    else if gap - prev ≤ 0xffff then near (gap - prev)
+    else far prev
+where
+  near (v : UInt32) : LowerM Unit := modifyCode (·.pushWord (op.toUInt32 ||| v <<< 16))
+  far (v : UInt32) : LowerM Unit := do
+    let i ← farConst v
+    modifyCode (·.pushHalf (farOp op) |>.pushHalf i)
+
+/-- Appends the conditional jump `op l x n`. -/
+def branch (op : Op) (l : Label) (x n : UInt32) : LowerM Unit := do
+  let wide : Bool := x ||| n > 0xff
+  jumpTo (opNum op) wide l
+  if wide then modifyCode (·.pushWord x |>.pushWord n)
+  else modifyCode (·.pushHalf (x ||| n <<< 8).toUInt16)
 
 /-- Creates `n` consecutive labels and returns the first one. -/
 def newLabels (n : Nat) : LowerM Label :=
@@ -357,34 +431,59 @@ def newLabels (n : Nat) : LowerM Label :=
 
 /-- Appends a jump to `l`. -/
 def jmp (l : Label) : LowerM Unit := do
-  emit0 .jmp
-  target l
+  jumpTo (opNum .jmp) false l
   let size ← getPos
   modify fun s => { s with jmpEnd := size }
 
+/-- The position of the gap before the one at position `i`, whose content is `back`. -/
+@[inline] def gapBefore (i : UInt32) (back : UInt16) : UInt32 :=
+  if back == 0 then 0 else i - back.toUInt32
+
 /--
 Fills the gap at position `i`, and all gaps before it in the list, with the distance to position
-`pos`.
+`pos`. There is no far jump in the list, and all distances fit in 16 bits.
 -/
-partial def resolve (code : ByteArray) (i pos : UInt32) : ByteArray :=
+partial def fillGaps (code : ByteArray) (i pos : UInt32) : ByteArray :=
   if i == 0 then code
   else
-    let prev := wordAt code i -- read before the update, so that `setWord` need not copy `code`
-    resolve (setWord code i (pos - i)) prev pos
+    let back := halfAt code i -- read before the update, so that `setHalf` need not copy `code`
+    fillGaps (setHalf code i ((pos - (i - 2)) >>> 1).toUInt16) (gapBefore i back) pos
+
+/-- Does the same as `fillGaps` for any list and any distances. -/
+partial def fillFarGaps (i pos : UInt32) : LowerM Unit := do
+  if i == 0 then return
+  let code ← (← read).code.get
+  let op := halfAt code (i - 2)
+  let gap := halfAt code i
+  let distance := (pos - (i - 2)) >>> 1
+  if op ≥ opNum .far_jmp then
+    let entry := 8 * gap.toUInt32
+    let prev ← (← read).pool.modifyGet fun pool =>
+      let prev := wordAt pool entry -- read before the update
+      (prev, setWord pool entry distance)
+    fillFarGaps prev pos
+  else
+    if distance ≤ 0x7fff then modifyCode (setHalf · i distance.toUInt16)
+    else
+      let n ← farConst distance
+      modifyCode fun code => setHalf (setHalf code (i - 2) (farOp op)) i n
+    fillFarGaps (gapBefore i gap) pos
 
 /--
 Makes the current position the target of `l`. If the last instruction is a `jmp` to `l`, then
-`place` removes this instruction, because its target is the next instruction anyway.
+`place` removes this instruction, because its target is the next instruction anyway. In bytecode
+with more than 65,535 bytes, the `jmp` stays.
 -/
 def place (l : Label) : LowerM Unit := do
   let size ← getPos
   let (i, afterJmp) ← modifyGet fun s =>
     ((s.labels[l]!, s.jmpEnd == size), { s with labels := s.labels.set! l 0, jmpEnd := 0 })
-  modifyCode fun code =>
-    if afterJmp && i + 4 == size then
-      let prev := wordAt code i
-      resolve (truncate code (i - 2)) prev (i - 2)
-    else resolve code i size
+  if size > 0xffff then fillFarGaps i size
+  else modifyCode fun code =>
+    if afterJmp && i + 2 == size then
+      let back := halfAt code i
+      fillGaps (truncate code (i - 2)) (gapBefore i back) (i - 2)
+    else fillGaps code i size
 
 /-!
 ## Stack slots
@@ -477,26 +576,31 @@ def parallelMove (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
 /--
 Copies the arguments to consecutive stack slots, starting with `dst`, and then performs a jump or a
 tail call. For example, let `f x_1 x_2` end with the tail call `f x_2 x_1`. This becomes the single
-instruction `jmp_mov2 0 1 1 0 t`, which exchanges the stack slots 0 and 1 and jumps to the start `t`
+instruction `jmp_mov2 t 0 1 1 0`, which exchanges the stack slots 0 and 1 and jumps to the start `t`
 of `f`. Arguments that are already in the correct stack slot are not copied.
 
-`opMov1` is the first opcode of the family, here `jmp_mov1`, and `finish` appends the last operand.
-If there is nothing to copy, or if there are more than 8 arguments, then `plain` appends the jump or
+`moveAnd ds xs` appends this instruction, where `ds` are the destinations and `xs` the sources. If
+there is nothing to copy, or if there are more than 8 arguments, then `plain` appends the jump or
 the tail call as a separate instruction.
 -/
-@[inline] def moveThen (opMov1 : Op) (dst : UInt32) (args : @& Array Arg)
-    (finish plain : LowerM Unit) : LowerM Unit := do
+@[inline] def moveThen (dst : UInt32) (args : @& Array Arg) (plain : LowerM Unit)
+    (moveAnd : (ds xs : Array UInt32) → LowerM Unit) : LowerM Unit := do
   reserve (dst + args.size.toUInt32)
   if args.size ≤ 8 then
     let xs ← args.mapM argSlot
     let moves := (Array.range xs.size).filter fun i => xs[i]! != dst + i.toUInt32
     if moves.isEmpty then plain
-    else
-      emitN opMov1 moves.size (moves.map fun i => dst + i.toUInt32) (moves.map fun i => xs[i]!)
-      finish
+    else moveAnd (moves.map fun i => dst + i.toUInt32) (moves.map fun i => xs[i]!)
   else
     parallelMove dst args
     plain
+
+/-- Copies the arguments to consecutive stack slots, starting with `dst`, and jumps to `l`. -/
+def moveJump (dst : UInt32) (args : @& Array Arg) (l : Label) : LowerM Unit :=
+  moveThen dst args (jmp l) fun ds xs => do
+    let wide := needsWide ds xs
+    jumpTo (opNum .jmp_mov1 + ds.size.toUInt16 - 1) wide l
+    modifyCode (pushOperands · wide ds xs)
 
 /-!
 ## Expressions
@@ -508,7 +612,7 @@ value.
 /-- Stores the number `v` in `dst`. -/
 def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
   if v ≤ 0xffffffff then emit2 .movi dst v.toUInt32
-  else do emit1 .movk dst; const v
+  else do emit2 .movk dst (← const v)
 
 /-- The position of the width of `ty` in the family that starts with `load64` or `store64`. -/
 def widthIdx (ty : IRType) : Nat := ty.width.ctorIdx
@@ -528,7 +632,7 @@ def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
 def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg)
     (pap := false) : LowerM Unit := do
   let args ← args.mapM argSlot
-  emit1 .site_call dst; const (← newSite fn mod args pap)
+  emit2 .site_call dst (← const (← newSite fn mod args pap))
 
 /-- Boxes the scalar of type `ty` in `x`. -/
 def emitBox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
@@ -569,7 +673,7 @@ def emitBoxedCall (dst : UInt32) (sym : @& Symbol) (args : @& Array Arg) : Lower
     return x
   let ret := d.resultType
   let res ← if ret.isScalar then temp else pure dst
-  emitN .ncall1 args.size #[res] xs; const sym.nativeAddr.toUInt64
+  emitN .ncall1 args.size #[res] (xs.push (← const sym.nativeAddr.toUInt64))
   if ret.isScalar then
     emitUnbox dst ret res
     if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
@@ -581,8 +685,11 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
   unless d.params.size == args.size do return ← unsupported
   if sym.native then
     if let some op := sym.primOp? then
-      let xs ← externArgs d.params args |>.mapM argSlot
-      emitN op 1 #[dst] xs
+      match externArgs d.params args with
+      | #[x] => emit2 op dst (← argSlot x)
+      | #[x, y] => emit3 op dst (← argSlot x) (← argSlot y)
+      | #[x, y, z] => emit4 op dst (← argSlot x) (← argSlot y) (← argSlot z)
+      | _ => unsupported -- `Op.primArity` is at most 3
       return
     if sym.nativeAddr != 0 && args.size ≤ 12 then
       return ← emitBoxedCall dst sym args
@@ -591,8 +698,8 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
     let f ← getFnIndex d
     if args.size ≤ 8 then
       let xs ← args.mapM argSlot
-      emitN .pcall1 args.size #[dst] xs; operand f
-    else emit4 .pcall_n dst (← moveToTemps args) args.size.toUInt32 f
+      emitN .pcall1 args.size #[dst] xs; operand32 f
+    else emit3 .pcall_n dst (← moveToTemps args) args.size.toUInt32; operand32 f
 
 abbrev closureFixed : UInt32 := Runtime.closureFixed.toUInt32
 def fieldOffset (i : Nat) : UInt32 := (Obj.fieldOffset i).toUInt32
@@ -606,16 +713,16 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   let n := args.size.toUInt32
   let argsOffset := 24
   if sym.nativeAddr != 0 then
-    emit3 .alloc_closure dst arity n; const sym.nativeAddr.toUInt64
+    emit4 .alloc_closure dst arity n (← const sym.nativeAddr.toUInt64)
     storeFields dst argsOffset args
   else if sym.native then emitSiteCall dst fn mod args (pap := true)
   else
     -- the runtime stores the arity in 16 bits
     if arity + closureFixed > 0xffff then return ← unsupported
     let f ← getFnIndex d
-    emit3 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
-    const (cstubAddr (arity + closureFixed))
-    emit2 .set_ctx dst (f * 2 + 1)
+    emit4 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
+      (← const (cstubAddr (arity + closureFixed)))
+    emit1 .set_ctx dst; operand32 (f * 2 + 1)
     storeFields dst (argsOffset + 8 * closureFixed) args
 
 /-- Stores the value of the expression `e` of type `ty` in `dst`. -/
@@ -630,14 +737,13 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
       emit4 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32 c.scalarSize
       storeFields dst (fieldOffset 0) args
   | .reset n x => emit3 .reset dst (← slot x) n.toUInt32
-  | .reuse x c update args =>
+  | .reuse x c _ args =>
     let x ← slot x
-    let tag := c.cidx.toUInt32 ||| if update then 0x100 else 0
     if hasCtorOp c args then
       let xs ← args.mapM argSlot
-      emitN .reuse1 args.size #[dst, x, tag, c.scalarSize] xs
+      emitN .reuse1 args.size #[dst, x, c.cidx.toUInt32, c.scalarSize] xs
     else
-      emit4 .reuse_n dst x tag c.scalarSize; operand c.size.toUInt32
+      emitN .reuse_n 1 #[dst, x, c.cidx.toUInt32, c.scalarSize, c.size.toUInt32] #[]
       storeFields dst (fieldOffset 0) args
   | .proj i x | .uproj i x => emit3 .load64 dst (← slot x) (fieldOffset i)
   | .sproj n off x =>
@@ -645,7 +751,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
   | .fap fn args mod =>
     if args.isEmpty then
       let site ← newConstSite fn mod ty
-      emit2 .ldconst dst (constIndex site); const site
+      emit2 .ldconst dst (← const site); operand32 (constIndex site)
     else if let some sym ← getSymbol fn mod then lowerCall dst sym fn mod args
     else emitSiteCall dst fn mod args
   | .pap fn args mod => lowerPap dst fn mod args
@@ -660,7 +766,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
   | .unbox x => emitUnbox dst ty (← slot x)
   | .lit v =>
     let (v, isObj) := v.bits ty
-    if isObj then emit1 .movk dst; const v; emit1 .inc_ref dst else emitConst dst v
+    if isObj then emit2 .movk dst (← const v); emit1 .inc_ref dst else emitConst dst v
   | .isShared x => emit2 .is_shared dst (← slot x)
 
 /-!
@@ -682,7 +788,7 @@ Lowers `let x := fn args; ret x`, where `dst` is the stack slot of `x`:
 def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :
     LowerM Unit := do
   if fn == (← read).fn then
-    return ← moveThen .jmp_mov1 0 args (target 0) (jmp 0)
+    return ← moveJump 0 args 0
   let some sym ← getSymbol fn mod
     | emitSiteCall dst fn mod args; emit1 .ret dst
   if sym.native || sym.decl.params.size != args.size then
@@ -690,7 +796,8 @@ def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Arra
     emit1 .ret dst
   else
     let f ← getFnIndex sym.decl
-    moveThen .tailcall_mov1 0 args (operand f) (emit1 .tailcall f)
+    moveThen 0 args (do emit0 .tailcall; operand32 f) fun ds xs => do
+      emitN .tailcall_mov1 ds.size ds xs; operand32 f
 
 /-- Lowers the code `b` up to its `ret`, `jmp`, `case` or `unreachable`. -/
 partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
@@ -740,7 +847,7 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
     let op : Op := if ty.isScalar then .br_eq else .br_tag_eq
     let label ← newLabels (last + 1)
     for i in *...last do
-      if let .ctor c _ := alts[i]! then emit2 op x c.cidx.toUInt32; target (label + i)
+      if let .ctor c _ := alts[i]! then branch op (label + i) x c.cidx.toUInt32
     modify fun s =>
       { s with blocks := (last + 1).fold (init := s.blocks) fun i _ blocks =>
           blocks.push { label := label + i, numVars := s.numVars, body := alts[i]!.body } }
@@ -751,7 +858,7 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
     unless numParams == args.size do return ← unsupported
     let l := j.idx + 1
     freeTemps
-    moveThen .jmp_mov1 firstParam args (target l) (jmp l)
+    moveJump firstParam args l
   | .unreachable => emit0 .unreachable
 
 /-! ## Declarations -/
@@ -766,6 +873,7 @@ Lowers the declaration `d`. The result is `none` in each of the following cases:
 * `d` has no body, or the body is not supported.
 * The number of a variable is greater than `Stack.maxVars`.
 * The stack frame needs more than `Stack.maxFrame` bytes.
+* The index of the constant for a far jump does not fit in 16 bits.
 -/
 @[export lean_bc_lower]
 def lower (d : Decl) : BaseIO (Option Bytecode) := do
@@ -777,13 +885,14 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
     xs.forM fun x => discard <| declare x.x
     if ← hasMemoryLimit then emit0 .check_memory
     lowerBlock b
-    while true do
+    -- after a failure, the gaps are possibly wrong
+    while !(← get).failed do
       let some { label, numVars, body } := (← get).blocks.back? | break
       modify fun s => { s with blocks := s.blocks.pop }
       place label
       leaveScope numVars
       lowerBlock body
-  let code ← IO.mkRef (.emptyWithCapacity (32 * maxVar + 64))
+  let code ← IO.mkRef (.emptyWithCapacity (16 * maxVar + 32))
   let pool ← IO.mkRef (ByteArray.emptyWithCapacity (2 * maxVar + 64) |>.pushWord 0 |>.pushWord 0)
   let ((), s) ← (lower { fn := f, code, pool }).run {
     slots := Array.replicate (maxVar + 1) noSlot

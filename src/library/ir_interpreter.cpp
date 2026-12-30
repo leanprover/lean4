@@ -568,6 +568,13 @@ class interpreter {
         symbol_cache_entry const * m_val = nullptr;
     };
     static constexpr size_t symbol_ptr_cache_size = 1024;
+    /* Similar cache for the values of nullary functions. The values are owned by `m_constant_cache`
+       or persistent. Neither is ever released while the interpreter runs. */
+    struct constant_ptr_cache_entry {
+        lean_object * m_key = nullptr;
+        value m_val;
+    };
+    static constexpr size_t constant_ptr_cache_size = 256;
     /*
     A native loop can invoke the same interpreted closure many times. To avoid looking up its
     callees and evaluating its constants on every iteration, each thread can keep one set of idle
@@ -593,6 +600,7 @@ class interpreter {
         name_hash_map<symbol_cache_entry> m_symbol_cache;
         // allocated on the first persistent lookup
         std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+        std::unique_ptr<constant_ptr_cache_entry[]> m_constant_ptr_cache;
         /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;
         caches * m_next = nullptr;
@@ -615,6 +623,7 @@ class interpreter {
     name_hash_map<constant_cache_entry> & m_constant_cache;
     name_hash_map<symbol_cache_entry> & m_symbol_cache;
     std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
+    std::unique_ptr<constant_ptr_cache_entry[]> & m_constant_ptr_cache;
 
     /** \brief Get current stack frame */
     inline frame & get_frame() {
@@ -1137,6 +1146,22 @@ private:
 
     /** \brief Evaluate nullary function ("constant"). */
     value load(name const & fn, b_obj_arg mod, type t) {
+        lean_object * k = fn.raw();
+        if (lean_is_scalar(k) || !lean_is_persistent(k))
+            return load_core(fn, mod, t);
+        if (!m_constant_ptr_cache)
+            m_constant_ptr_cache = std::make_unique<constant_ptr_cache_entry[]>(constant_ptr_cache_size);
+        size_t i = (reinterpret_cast<size_t>(k) >> 4) & (constant_ptr_cache_size - 1);
+        if (m_constant_ptr_cache[i].m_key == k)
+            return m_constant_ptr_cache[i].m_val;
+        // Evaluating the constant may update the cache.
+        value v = load_core(fn, mod, t);
+        m_constant_ptr_cache[i].m_key = k;
+        m_constant_ptr_cache[i].m_val = v;
+        return v;
+    }
+
+    value load_core(name const & fn, b_obj_arg mod, type t) {
         auto cached_entry = m_constant_cache.find(fn);
         if (cached_entry != m_constant_cache.end()) {
             auto cached = cached_entry->second;
@@ -1383,7 +1408,8 @@ public:
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
         m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
-        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {}
+        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache),
+        m_constant_ptr_cache(m_caches->m_constant_ptr_cache) {}
 
     interpreter(interpreter const &) = delete;
 

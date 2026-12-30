@@ -19,14 +19,14 @@ on these same types distinguished by size (in bits) but not by what the bits rep
 ### Memory
 
 Stores and loads operate on 64-bit and 32-bit values and on low 16-bit and 8-bit parts thereof (sign-extended or zero-extended).
-Memory is represented as a map from 64-bit addresses to bytes, and can be allocated in the following ways:
+Memory is represented as a map from 32-bit or 64-bit addresses (`AddrWidth`) to bytes, and can be allocated in the following ways:
 
 - A module can allocate both read/write memory and read-only memory with different alignments per allocation.
 - A function definition can declare zero or more stack allocations only before its body; they are deallocated after the function returns.
 - A function body can only load from and store into previously allocated memory and has no built-in allocation operations.
 
 There is no notion of block scope or address-taken temporaries,
-so built-in stack allocation within (or scoped to) a block or loop body is not supported (though implemented in LAsm can still be called).
+so built-in stack allocation within (or scoped to) a block or loop body is not supported (though allocators implemented in LAsm can still be called).
 
 ## Semantics and implementations
 
@@ -64,5 +64,6 @@ We intend to add more syntax and semantics to the interface as the language matu
 
 ## Examples
 
-- [IsEven](./MemCfg/Impl/Examples/IsEven.lean)
-- [Loop](./MemCfg/Impl/Examples/Loop.lean)
+- [IsEven](./Examples/IsEven.lean)
+- [Loop](./Examples/Loop.lean)
+- [Underspec](./Examples/Underspec.lean)

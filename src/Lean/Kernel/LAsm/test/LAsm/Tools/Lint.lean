@@ -955,7 +955,7 @@ private def assertClientSealingHygiene (privEnv : Environment) (lm : LocalConstM
       s!"{noElim.size} sealed types checked) ==="
 
 private def nonAuditedClients : NameSet :=
-  #[`LAsm.Tests.NegativeSealing].foldl (init := {}) fun s m => s.insert m
+  #[`LAsm.Tests.NegativeSealing, `LAsm.Tests.DisagreeTest].foldl (init := {}) fun s m => s.insert m
 
 private def allowedPublicApiMods : NameSet :=
   #[`LAsm, `LAsm.Types, `LAsm.TypesLemmas, `LAsm.Align, `LAsm.BitVec, `LAsm.FloatFmt, `LAsm.Mem,

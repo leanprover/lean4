@@ -11,6 +11,7 @@ globs = [
   "LAsm.Align",
   "LAsm.BitVec",
   "LAsm.ByteInterp.*",
+  "LAsm.Examples.+",
   "LAsm.FloatFmt",
   "LAsm.FloatFmtLemmas",
   "LAsm.Impl.+",

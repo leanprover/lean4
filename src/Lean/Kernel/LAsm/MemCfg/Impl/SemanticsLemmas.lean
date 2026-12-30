@@ -69,20 +69,6 @@ theorem Wp.call_cps {t as bs env state} {f : Fn as bs}
     (hf : runFn f env state (evalArgs xs) (fun s' r => Wp runFn env s' (k r) Q)) :
     Wp runFn env state (.call f xs k) Q :=
   .call hf fun _ _ hr => hr
-
-theorem Wp.loop_measure {env state t t_c t_b body after}
-    {Q : Body.State w → vars Ty.Interp t → Prop}
-    (I : Nat → Pre w t_c) (P_b : Pre w t_b) {n arg} (hinit : I n state (evalArgs arg))
-    (hbody : ∀ n state' a, I n state' a →
-      Wp runFn env state' (body (fun state'' a' => ∃ m, m < n ∧ I m state'' a') P_b a) Q)
-    (hafter : ∀ state' b, P_b state' b → Wp runFn env state' (after b) Q) :
-    Wp runFn env state (.loop arg body after) Q :=
-  .loop _ P_b (hbody n state (evalArgs arg) hinit)
-    (fun _ a' ⟨_, _, ha⟩ =>
-      loop_measure I P_b (arg := varArgs a') (by rwa [evalArgs_varArgs]) hbody hafter)
-    hafter
-  termination_by n
-
 end Body
 
 theorem FuncDef.Wp.mono {argts t_r : List Ty} {env : Body.Env w} {state : Body.State w}

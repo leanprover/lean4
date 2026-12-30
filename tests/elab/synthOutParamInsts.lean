@@ -1,6 +1,6 @@
 /-!
-Instance search solves subgoals whose output arguments contain unsolved instances. In every
-section, the transformer `T` needs an order `B P` that extends the order `A P` of its base monad,
+Instance search solves subgoals whose output arguments do not match an instance yet. In most
+sections, the transformer `T` needs an order `B P` that extends the order `A P` of its base monad,
 and `P` is an output parameter.
 -/
 
@@ -60,7 +60,30 @@ instance [B P] [C m P (Hom P)] : C (T m) P (Hom P) := ⟨⟩
 
 example : C (T (StateT Nat Id)) (Nat → Prop) (Hom (Nat → Prop)) := inferInstance
 
+class Carrier (P : Type) where ty : Type
+instance : Carrier Prop := ⟨Nat⟩
+class D (m : Type → Type) (P : outParam Type) (R : outParam Type) : Prop
+instance : D Id Prop Nat := ⟨⟩
+instance [Carrier P] [D m P (Carrier.ty P)] : D (T m) P (Carrier.ty P) := ⟨⟩
+
+example : D (T Id) Prop Nat := inferInstance
+
 end Nested
+
+/-! The output argument contains no instance. -/
+namespace NoInst
+
+inductive Z
+inductive S (α : Type)
+class O (α : Type) (n : outParam Nat) : Prop
+instance : O Z 5 := ⟨⟩
+instance [O α n] : O (S α) (n % 3) := ⟨⟩
+class D (α : Type) : Prop
+instance [O α 2] : D α := ⟨⟩
+
+example : D (S Z) := inferInstance
+
+end NoInst
 
 /-! The type of a second instance argument mentions the order. -/
 namespace DependentArg
@@ -91,6 +114,31 @@ example [B L] [A L] [F m L] : G m := inferInstance
 example [A L] [B L] [F m L] : G m := inferInstance
 
 end Given
+
+/-! The subgoal has an answer, which the search uses once and before any other output. -/
+namespace Once
+
+class C (m : Type → Type) (P : outParam Type) [A P] : Prop
+instance : C Id Prop := ⟨⟩
+instance (priority := low) : C (StateT Nat Id) Prop := ⟨⟩
+instance [A P] [C m P] : C (StateT Nat m) (Nat → P) := ⟨⟩
+
+class Any (m : Type → Type) : Prop
+instance {i : A P} [@C m P i] : Any m := ⟨⟩
+class G (m : Type → Type) (P : outParam Type) : Prop
+instance [Any m] [B P] [C m P] : G m P := ⟨⟩
+example : G (StateT Nat Id) Prop := inferInstance
+
+class Never : Prop
+class K (m : Type → Type) : Prop
+instance [B P₁] [C m P₁] [B P₂] [C m P₂] [B P₃] [C m P₃] [B P₄] [C m P₄] [B P₅] [C m P₅]
+    [B P₆] [C m P₆] [B P₇] [C m P₇] [B P₈] [C m P₈] [B P₉] [C m P₉] [B Q₁] [C m Q₁]
+    [B Q₂] [C m Q₂] [B Q₃] [C m Q₃] [B Q₄] [C m Q₄] [B Q₅] [C m Q₅] [B Q₆] [C m Q₆] [Never] :
+    K m := ⟨⟩
+instance (priority := low) : K m := ⟨⟩
+example : K Id := inferInstance
+
+end Once
 
 /-! The two orders differ. -/
 namespace Distinct

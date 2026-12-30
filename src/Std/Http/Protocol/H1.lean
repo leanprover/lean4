@@ -499,19 +499,27 @@ private def adoptFraming (machine : Machine dir) (fields : Bool) (size : Option 
   | none, _ => if fields && !omits then none else some machine
 
 /--
+Whether `headers` name a protocol to switch to: an `Upgrade` with a protocol in its list, and the
+`upgrade` connection option that must accompany it (RFC 9110 §7.8).
+-/
+def namesUpgrade (headers : Headers) : Bool :=
+  ((headers.getAll? (.mk "upgrade")).getD #[]).any (·.value.any fun c => c != ',' && !c.isWhitespace) &&
+    (Encode.connectionTokens headers true .v11).contains "upgrade"
+
+/--
 `send` for a server. A 1xx head is written at once without framing fields, or dropped for an
-HTTP/1.0 request (RFC 9110 §15.2), and the writer keeps waiting for the final head. A 101 without
-`Upgrade`, or a status above 599, is refused (RFC 9110 §15.2.2, §15). A final head without content (to
-`HEAD`, a 1xx/204/205/304, or a 2xx to `CONNECT`) omits the body; a 2xx to `CONNECT` also closes the
-connection, since this server does not tunnel.
+HTTP/1.0 request (RFC 9110 §15.2), and the writer keeps waiting for the final head. A 101 that
+does not name its protocol (`namesUpgrade`), or a status above 599, is refused (RFC 9110 §15.2.2,
+§15). A final head without content (to `HEAD`, a 1xx/204/205/304, or a 2xx to `CONNECT`) omits the
+body; a 2xx to `CONNECT` also closes the connection, since this server does not tunnel.
 -/
 private def sendResponseHead (machine : Machine .receiving) (head : Response.Head) :
     Machine .receiving :=
   let request := machine.request
   if head.status.isInformational then
     if request.version != .v11 then machine
-    else if head.status == .switchingProtocols && !head.headers.contains (.mk "upgrade") then
-      machine.rejectOutgoing (.other "a 101 response has no Upgrade field")
+    else if head.status == .switchingProtocols && !namesUpgrade head.headers then
+      machine.rejectOutgoing (.other "a 101 response does not name the protocol it switches to")
     else
       -- Like a final head, an interim head says HTTP/1.1 (RFC 9110 §6.2), and a `close` in it ends
       -- the connection after this exchange (RFC 9112 §9.6).
@@ -575,8 +583,8 @@ A server writes a 1xx head at once (dropped for HTTP/1.0) and keeps waiting for 
 `canContinue`, not `send`, resolves `Expect: 100-continue`. A `Content-Length` in the head gives the
 length of a body set as `chunked`. A head whose framing fields otherwise contradict `setKnownSize`, or
 describe no length, or that HTTP/1.0 cannot frame, is not written, nor is one with a status above 599
-or a 101 without `Upgrade`: a server answers `500 Internal Server Error`, a client ends the exchange;
-both report an `.other` error and halt. A client does the same with a request head that
+or a 101 that `namesUpgrade` refuses: a server answers `500 Internal Server Error`, a client ends the
+exchange; both report an `.other` error and halt. A client does the same with a request head that
 `requestHeadError?` refuses, and writes no content for `CONNECT` (RFC 9110 §9.3.6). A response without
 content (to `HEAD`, 1xx/204/205/304, a 2xx to `CONNECT`) cannot contradict it; a HEAD response advertises
 its head's `Content-Length`, and a 2xx to `CONNECT` closes the connection after its head.
@@ -888,6 +896,12 @@ drained internally.
     if drainBodyInternally machine then (machine, none)
     else (machine, some { final, incomplete, chunk := { data, extensions } })
 
+/-- The field value `previous` continued by the folded line `part`, joined with one SP (RFC 9112 §5.2). -/
+private def joinFold (previous part : String) : String :=
+  if part.isEmpty then previous
+  else if previous.isEmpty then part
+  else previous ++ " " ++ part
+
 /--
 Reads one line of the trailer section, `count` fields into it, on its own, so a read that ends
 inside the section does not parse the earlier fields again. The empty line ends the body.
@@ -895,19 +909,19 @@ inside the section does not parse the earlier fields again. The empty line ends 
 private def parseTrailerState (machine : Machine dir)
     (ext : Array (Chunk.ExtensionName × Option Chunk.ExtensionValue)) (count : Nat) :
     Machine dir × Option PulledChunk :=
-  -- A server rejects every field forbidden in a request's trailers; a client discards trailers, so
-  -- none of them, not even a framing field, can reframe the response.
+  -- A server rejects a request whose trailers hold a framing field. Other forbidden fields are
+  -- dropped, and a client drops the framing ones too: none of them can reframe the response.
   let strict := machine.isServer
   let input := machine.reader.input
   -- RFC 9112 §5.2: a user agent replaces an obs-fold in a response with SP. Such a line continues the
-  -- previous trailer field, which a client discards with it.
+  -- previous trailer field, so the forbidden ones are dropped only at the end of the section.
   let folded := !strict && count > 0 && !input.atEnd &&
     (input.curr == ' '.toUInt8 || input.curr == '\t'.toUInt8)
   let (machine, result) :=
     if folded then
       let (machine, part) :=
         parseLine machine .obsFold (parseObsFoldContinuation machine.config) (limit := none)
-      (machine, part.map fun _ => some ("", ""))
+      (machine, part.map fun part => some ("", part))
     else
       parseLine machine .fieldLine (parseTrailerHeader machine.config strict) (limit := none)
   let lineBytes := input.remainingBytes - machine.reader.input.remainingBytes
@@ -917,13 +931,22 @@ private def parseTrailerState (machine : Machine dir)
   | some (some (name, value)) =>
     if !folded && count ≥ machine.config.maxTrailerHeaders then (machine.setFailure .badMessage, none)
     else if !machine.fitsBodyLimit lineBytes then (machine.setFailure .entityTooLarge, none)
-    else if folded then (machine.addBodyBytes lineBytes, none)
+    else if folded then
+      let (name, previous) := machine.reader.trailers.back?.getD ("", "")
+      let value := joinFold previous value
+      if value.utf8ByteSize > machine.config.maxHeaderValueLength then
+        (machine.setFailure .headersTooLarge, none)
+      else
+        let machine := { machine with
+          reader.trailers := machine.reader.trailers.pop.push (name, value) }
+        (machine.addBodyBytes lineBytes, none)
     else
-      let machine :=
-        if isForbiddenTrailerField name then machine
-        else { machine with reader.trailers := machine.reader.trailers.push (name, value) }
+      let machine := { machine with
+        reader.trailers := machine.reader.trailers.push (name, value) }
       (machine.addBodyBytes lineBytes |>.setReaderState (.readBody (.trailers ext (count + 1))), none)
   | some none =>
+    let machine := { machine with
+      reader.trailers := machine.reader.trailers.filter (!isForbiddenTrailerField ·.1) }
     emitBodyChunk (machine.addBodyBytes lineBytes) .complete true false ext .empty (closeBody := true)
   | none => (machine, none)
 
@@ -1137,10 +1160,7 @@ private def processObsFold (machine : Machine dir) : Machine dir :=
   | some _, none => machine.setFailure .badMessage
   | some part, some (name, previous) =>
     let lineBytes := start - machine.reader.input.remainingBytes
-    let value :=
-      if part.isEmpty then previous.value
-      else if previous.value.isEmpty then part
-      else previous.value ++ " " ++ part
+    let value := joinFold previous.value part
     if machine.reader.headerBytesRead + lineBytes > machine.config.maxHeaderBytes ||
         value.utf8ByteSize > machine.config.maxHeaderValueLength then
       machine.setFailure .headersTooLarge

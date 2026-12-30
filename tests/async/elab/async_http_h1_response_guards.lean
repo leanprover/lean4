@@ -63,6 +63,17 @@ def is500 : Machine .receiving × String → Bool
   ((server get).send { status := .switchingProtocols, headers }).step.2.output.toByteArray ==
     "HTTP/1.1 101 Switching Protocols\r\nConnection: upgrade\r\nUpgrade: h2c\r\n\r\n".toUTF8
 
+-- RFC 9110 §7.8: it does so in a non-empty `Upgrade`, with the `upgrade` connection option.
+#guard [[("upgrade", "h2c")], [("upgrade", ""), ("connection", "upgrade")],
+    [("upgrade", ", ,"), ("connection", "upgrade")],
+    [("upgrade", "h2c"), ("connection", "x-hop")]].all fun fields =>
+  let headers := fields.foldl (init := Headers.empty) fun hs (n, v) =>
+    hs.insert (.ofString! n) (.ofString! v)
+  is500 <| run <| (server get).send { status := .switchingProtocols, headers }
+#guard
+  let headers := Headers.empty.insert .connection (.mk "x-hop, Upgrade") |>.insert (.mk "upgrade") (.mk "h2c")
+  !(is500 <| run <| (server get).send { status := .switchingProtocols, headers })
+
 /-! ## `Transfer-Encoding` lists (RFC 9110 §5.6.1.1) -/
 
 /-- The `Transfer-Encoding` value written for the field lines `values`. -/

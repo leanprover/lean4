@@ -271,7 +271,9 @@ def sources (cfg : Http.Config) (s : State) (bodyOpen bodyInterested : Bool) : S
   let pollSocket :=
     !s.handlerRunning || s.responseBody || m.writer.sentMessage || requestBodyInterested || pullStalled
 
-  let inputFull := m.reader.remainingBytes ≥ cfg.maximumRecvSize && s.inputWanted.isNone
+  -- Enough is buffered to go on with, unless a pull found that it is not.
+  let inputFull :=
+    m.reader.remainingBytes ≥ cfg.maximumRecvSize && s.inputWanted.isNone && !pullStalled
 
   -- The request timer times a wait on the client: for more of the request, or for a body chunk a
   -- reader asked for. A wait on the handler alone is not timed, since a response may pause as long

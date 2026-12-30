@@ -216,7 +216,7 @@ def take (n : Nat) : Parser ByteSlice := fun it =>
 /--
 Scans while `pred` is satisfied. Returns `(count, iterator, hitEof)`.
 -/
-private partial def scanWhile (pred : UInt8 → Bool) (count : Nat) (iter : ByteArray.Iterator) :
+private def scanWhile (pred : UInt8 → Bool) (count : Nat) (iter : ByteArray.Iterator) :
     Nat × ByteArray.Iterator × Bool :=
   if h : iter.hasNext then
     if pred (iter.curr' h) then
@@ -225,12 +225,17 @@ private partial def scanWhile (pred : UInt8 → Bool) (count : Nat) (iter : Byte
       (count, iter, false)
   else
     (count, iter, true)
+termination_by iter.remainingBytes
+decreasing_by
+  simp only [ByteArray.Iterator.hasNext, decide_eq_true_eq] at h
+  simp only [ByteArray.Iterator.remainingBytes, ByteArray.Iterator.next']
+  omega
 
 /--
 Scans while `pred` is satisfied, bounded by `limit`.
 Returns `(count, iterator, hitEof)`.
 -/
-private partial def scanWhileUpTo (pred : UInt8 → Bool) (limit : Nat) (count : Nat)
+private def scanWhileUpTo (pred : UInt8 → Bool) (limit : Nat) (count : Nat)
     (iter : ByteArray.Iterator) : Nat × ByteArray.Iterator × Bool :=
   if count ≥ limit then
     (count, iter, false)
@@ -241,6 +246,11 @@ private partial def scanWhileUpTo (pred : UInt8 → Bool) (limit : Nat) (count :
       (count, iter, false)
   else
     (count, iter, true)
+termination_by iter.remainingBytes
+decreasing_by
+  simp only [ByteArray.Iterator.hasNext, decide_eq_true_eq] at h
+  simp only [ByteArray.Iterator.remainingBytes, ByteArray.Iterator.next']
+  omega
 
 /--
 Parses while a predicate is satisfied.

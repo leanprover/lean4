@@ -486,10 +486,15 @@ private def minimalGetRequest : Request.Head :=
     |>.step |>.assertNoError
     |>.drainBody |>.assertNoError |>.assertPulledBody "ok".toUTF8 |>.assertLastChunkFinal |>.run
 
-  -- a server keeps rejecting every field forbidden in a request's trailers
-  MachineTester.receiving "§6.5: forbidden trailer field in a request → badMessage"
-    |>.feed (mkChunkedPost "/" ++ "2\r\nok\r\n0\r\nCache-Control: no-cache\r\n\r\n")
-    |>.step |>.drainBody |>.assertFailedWith .badMessage |>.run
+  -- a server drops them as well, and rejects only a field that would reframe the message
+  for name in ["Cache-Control", "Authorization", "Expect", "Max-Forwards", "Content-Encoding"] do
+    MachineTester.receiving s!"§6.5.1: {name} in request trailers is dropped"
+      |>.feed (mkChunkedPost "/" ++ s!"2\r\nok\r\n0\r\n{name}: x\r\n\r\n")
+      |>.step |>.drainBody |>.assertNoError |>.assertPulledBody "ok".toUTF8 |>.assertLastChunkFinal |>.run
+  for name in ["Content-Length", "Transfer-Encoding", "Host", "Connection", "TE", "Upgrade", "Trailer"] do
+    MachineTester.receiving s!"§6.5.1: {name} in request trailers → badMessage"
+      |>.feed (mkChunkedPost "/" ++ s!"2\r\nok\r\n0\r\n{name}: x\r\n\r\n")
+      |>.step |>.drainBody |>.assertFailedWith .badMessage |>.run
 
   -- RFC 9112 §5.2: a client replaces an obs-fold in a response with SP; a server rejects it
   MachineTester.sending "§5.2: obs-fold in response trailers is accepted"
@@ -514,6 +519,12 @@ private def minimalGetRequest : Request.Head :=
   MachineTester.receiving "§3.2: non-OPTIONS asterisk-form → badMessage"
     |>.feed "GET * HTTP/1.1\r\nHost: example.com\r\n\r\n"
     |>.step |>.assertFailedWith .badMessage |>.run
+
+  MachineTester.receiving "§3.2.2: absolute-form that starts like a host and port"
+    |>.feed "GET a:80/x HTTP/1.1\r\nHost: a\r\n\r\n" |>.step |>.assertNoError |>.run
+
+  MachineTester.receiving "§3.2.3: CONNECT with a path after the port → badMessage"
+    |>.feed "CONNECT a:80/x HTTP/1.1\r\nHost: a:80\r\n\r\n" |>.step |>.assertFailedWith .badMessage |>.run
 
   MachineTester.receiving "§3.2: non-CONNECT authority-form → badMessage"
     |>.feed "GET example.com:80 HTTP/1.1\r\nHost: example.com\r\n\r\n"

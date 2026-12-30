@@ -256,6 +256,15 @@ info: some " "
   | .ok (.authorityForm _) => true
   | _ => false
 
+-- Digits after the colon are a port only at the end of the target: these are absolute-form, whose
+-- path starts with them (RFC 9112 §3.2.2).
+#guard ["a:80/x", "file:0//x", "htt:80/", "a:80x", "a:80?q"].all fun target =>
+  match RequestTarget.parse? target with
+  | some (.absoluteForm uri) => uri.authority.isNone && toString (RequestTarget.absoluteForm uri) == target
+  | _ => false
+-- An http(s) URI needs a host, and `CONNECT` takes only a host and port.
+#guard ["http:80/x", "[::1]:80/x"].all (RequestTarget.parse? · |>.isNone)
+
 -- Parse failure tests
 #eval parseCheckFail "/path with space"
 #eval parseCheckFail "/path/%"

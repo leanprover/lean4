@@ -7,7 +7,7 @@ module
 
 prelude
 import Lean.Compiler.IR.Basic
-import all Lean.Compiler.IR.Machine
+import Lean.Compiler.IR.Machine
 
 /-!
 # Direct evaluation of constants
@@ -122,10 +122,10 @@ partial def evalBody (top : @& VarId) (b : @& FnBody) : StackFrameM Scalar := do
     (← getObj x).inc n.toUInt64
     evalBody top b
   | .uset x i y b =>
-    (← getObj x).store .b8 (Obj.fieldOffset i).toUSize (← getScalar y)
+    (← getObj x).store .b8 (Obj.fieldOffset i) (← getScalar y)
     evalBody top b
   | .sset x i off y ty b =>
-    (← getObj x).store ty.width (Obj.fieldOffset i + off.toUInt32).toUSize (← getScalar y)
+    (← getObj x).store ty.width (Obj.fieldOffset i + off.toUSize) (← getScalar y)
     evalBody top b
   | .ret a => argBits a
   | _ => unreachable! -- see `canEvalBody`

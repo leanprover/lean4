@@ -6,5 +6,6 @@ Authors: Sebastian Graf
 module
 
 prelude
+public import Lean.Compiler.Bytecode.Runtime
 public import Lean.Compiler.Bytecode.Loop
 public import Lean.Compiler.Bytecode.Lower

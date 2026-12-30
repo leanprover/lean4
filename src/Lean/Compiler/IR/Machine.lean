@@ -6,8 +6,8 @@ Authors: Sebastian Graf
 module
 
 prelude
-import Lean.Compiler.IR.Basic
-import Init.Data.Float
+public import Lean.Compiler.IR.Basic
+public import Init.Data.Float
 public import Init.System.IO
 
 /-!
@@ -21,6 +21,8 @@ either an unboxed scalar or the runtime representation of a Lean object.
 Lean can compile the interpreter without inserting reference counting operations on the values of
 the interpreted program.
 -/
+
+public section
 
 namespace Lean.IR
 
@@ -39,11 +41,16 @@ the address of a heap object, which is even, or the tagged scalar `2 * v + 1`. A
 reference counts unchanged.
 -/
 structure Obj where
-  addr : USize
+  private mk ::
+  private addr : USize
   deriving Inhabited
 
 @[inline] def Obj.bits (o : Obj) : UInt64 := o.addr.toUInt64
 @[inline] def Obj.ofBits (v : UInt64) : Obj := ⟨v.toUSize⟩
+@[inline] protected def Obj.beq (a b : Obj) : Bool := a.addr == b.addr
+/-- equality of the words, which is pointer equality for heap objects -/
+instance : BEq Obj := ⟨Obj.beq⟩
+@[inline] def Obj.isScalar (o : Obj) : Bool := o.bits &&& 1 == 1
 
 /-- access width in bytes, in the order of the bytecode load and store instructions -/
 inductive Width where
@@ -62,20 +69,33 @@ def IRType.width (ty : IRType) : Width :=
 
 The suffix of a load or store counts bits. A load extends with zeros. A store writes the low bits.
 The caller must supply a valid byte address aligned for the access.
+
+The value stack consists of `uint64_t` slots. The runtime declares the fields of an object as
+`lean_object *`, and scalar data has other C types. The type `W_` can alias all of them.
 -/
 
-@[extern c inline "*(uint64_t *)(#1)"] opaque ld64 (a : USize) : BaseIO UInt64
-@[extern c inline "(uint64_t)*(uint32_t *)(#1)"] opaque ld32 (a : USize) : BaseIO UInt64
-@[extern c inline "(uint64_t)*(uint16_t *)(#1)"] opaque ld16 (a : USize) : BaseIO UInt64
-@[extern c inline "(uint64_t)*(uint8_t *)(#1)"] opaque ld8 (a : USize) : BaseIO UInt64
-@[extern c inline "(*(uint64_t *)(#1) = #2, lean_box(0))"]
-opaque st64 (a : USize) (v : UInt64) : BaseIO Unit
-@[extern c inline "(*(uint32_t *)(#1) = (uint32_t)#2, lean_box(0))"]
-opaque st32 (a : USize) (v : UInt64) : BaseIO Unit
-@[extern c inline "(*(uint16_t *)(#1) = (uint16_t)#2, lean_box(0))"]
-opaque st16 (a : USize) (v : UInt64) : BaseIO Unit
-@[extern c inline "(*(uint8_t *)(#1) = (uint8_t)#2, lean_box(0))"]
-opaque st8 (a : USize) (v : UInt64) : BaseIO Unit
+@[extern c inline "({ typedef uint64_t __attribute__((may_alias)) W_; *(W_ *)#1; })"]
+private opaque ld64 (a : USize) : BaseIO UInt64
+@[extern c inline "({ typedef uint32_t __attribute__((may_alias)) W_; (uint64_t)*(W_ *)#1; })"]
+private opaque ld32 (a : USize) : BaseIO UInt64
+@[extern c inline "({ typedef uint16_t __attribute__((may_alias)) W_; (uint64_t)*(W_ *)#1; })"]
+private opaque ld16 (a : USize) : BaseIO UInt64
+@[extern c inline "(uint64_t)*(uint8_t *)#1"] private opaque ld8 (a : USize) : BaseIO UInt64
+@[extern c inline "({ typedef uint64_t __attribute__((may_alias)) W_; *(W_ *)#1 = #2; \
+    lean_box(0); })"]
+private opaque st64 (a : USize) (v : UInt64) : BaseIO Unit
+@[extern c inline "({ typedef uint32_t __attribute__((may_alias)) W_; *(W_ *)#1 = (uint32_t)#2; \
+    lean_box(0); })"]
+private opaque st32 (a : USize) (v : UInt64) : BaseIO Unit
+@[extern c inline "({ typedef uint16_t __attribute__((may_alias)) W_; *(W_ *)#1 = (uint16_t)#2; \
+    lean_box(0); })"]
+private opaque st16 (a : USize) (v : UInt64) : BaseIO Unit
+@[extern c inline "(*(uint8_t *)#1 = (uint8_t)#2, lean_box(0))"]
+private opaque st8 (a : USize) (v : UInt64) : BaseIO Unit
+
+/-- `ld64` for a word that contains an address -/
+@[inline] private def ldAddr (a : USize) : BaseIO USize := return (← ld64 a).toUSize
+@[inline] private def stAddr (a v : USize) : BaseIO Unit := st64 a v.toUInt64
 
 /-!
 ## Objects
@@ -92,7 +112,7 @@ caller accounts for any reference previously in the field.
 namespace Obj
 
 /-- byte offset of 8-byte field `i` (object or `USize`) from the start of a constructor object -/
-@[inline] def fieldOffset (i : Nat) : UInt32 := 8 + 8 * i.toUInt32
+@[inline] def fieldOffset (i : Nat) : USize := 8 + 8 * i.toUSize
 /-- the value of width `w` at the byte offset `off` from the start of `o` -/
 @[inline] def load (o : Obj) (w : Width) (off : USize) : BaseIO Scalar :=
   match w with
@@ -103,17 +123,13 @@ namespace Obj
   | .b8 => st64 (o.addr + off) v.bits | .b4 => st32 (o.addr + off) v.bits
   | .b2 => st16 (o.addr + off) v.bits | .b1 => st8 (o.addr + off) v.bits
 @[inline] def setField (o : Obj) (i : Nat) (v : Obj) : BaseIO Unit :=
-  st64 (o.addr + (fieldOffset i).toUSize) v.bits
+  st64 (o.addr + fieldOffset i) v.bits
 
 @[extern c inline "(lean_inc_n((lean_object *)#1, #2), lean_box(0))"]
 opaque inc (o : Obj) (n : UInt64) : BaseIO Unit
 /-- `inc` for a value known to be a heap object -/
 @[extern c inline "(lean_inc_ref_n((lean_object *)#1, #2), lean_box(0))"]
 opaque incRef (o : Obj) (n : UInt64) : BaseIO Unit
-@[extern c inline "(lean_dec((lean_object *)#1), lean_box(0))"] opaque dec (o : Obj) : BaseIO Unit
-/-- `dec` for a value known to be a heap object -/
-@[extern c inline "(lean_dec_ref((lean_object *)#1), lean_box(0))"]
-opaque decRef (o : Obj) : BaseIO Unit
 @[extern c inline "(lean_del_object((lean_object *)#1), lean_box(0))"]
 opaque del (o : Obj) : BaseIO Unit
 @[extern c inline "lean_is_exclusive((lean_object *)#1)"]
@@ -122,13 +138,6 @@ opaque isExclusive (o : Obj) : BaseIO Bool
 opaque tag (o : Obj) : BaseIO UInt64
 @[extern c inline "(lean_ctor_set_tag((lean_object *)#1, (uint8_t)#2), lean_box(0))"]
 opaque setTag (o : Obj) (t : UInt64) : BaseIO Unit
-/--
-Releases the first `m` object fields of the exclusive constructor `o` and overwrites each with
-`lean_box(0)`, so that `o` can be freed later.
--/
-@[extern c inline "({ for (unsigned i_ = 0; i_ < #2; i_++) \
-    lean_ctor_release((lean_object *)#1, i_); lean_box(0); })"]
-opaque releaseFields (o : Obj) (m : UInt64) : BaseIO Unit
 /--
 Allocates a constructor with reference count 1, `m` uninitialized object fields and `sz` bytes of
 scalar data, including the `USize` fields.
@@ -167,9 +176,9 @@ opaque unboxFloat32 (o : Obj) : BaseIO Scalar
 end Obj
 
 /-- the tagged value for `v`, which must fit in 63 bits -/
-@[macro_inline] def Scalar.box (v : Scalar) : Obj := .ofBits ((v.bits <<< 1) ||| 1)
+@[macro_inline, expose] def Scalar.box (v : Scalar) : Obj := .ofBits ((v.bits <<< 1) ||| 1)
 /-- the tagged scalar for an erased value, `lean_box(0)` -/
-@[macro_inline] def Obj.erased : Obj := ⟨1⟩
+@[inline] def Obj.erased : Obj := ⟨1⟩
 
 /-!
 ## Frames on the value stack
@@ -180,21 +189,24 @@ evaluation locates variables by their IR indices. Lowering assigns slots to vari
 byte offsets from the start of the frame in the bytecode.
 -/
 
-/-- address of the first slot of a frame -/
-structure FramePtr where
-  addr : USize
-  deriving BEq
+/-- a frame, represented by the address of its first slot -/
+structure StackFrame where
+  private mk ::
+  private addr : USize
 
-namespace FramePtr
+namespace StackFrame
+
+@[inline] protected def beq (a b : StackFrame) : Bool := a.addr == b.addr
+instance : BEq StackFrame := ⟨StackFrame.beq⟩
 
 /-- byte offset for direct evaluation, where variable indices start at one -/
-@[inline] def varOffset (x : VarId) : UInt32 := (x.idx.toUInt32 - 1) * 8
+@[inline] def varOffset (x : VarId) : USize := (x.idx.toUSize - 1) * 8
 /-- the content of the slot at the byte offset `off` -/
-@[inline] def getSlot (fp : FramePtr) (off : USize) : BaseIO UInt64 := ld64 (fp.addr + off)
-@[inline] def setSlot (fp : FramePtr) (off : USize) (v : UInt64) : BaseIO Unit :=
-  st64 (fp.addr + off) v
+@[inline] def getSlot (f : StackFrame) (off : USize) : BaseIO UInt64 := ld64 (f.addr + off)
+@[inline] def setSlot (f : StackFrame) (off : USize) (v : UInt64) : BaseIO Unit :=
+  st64 (f.addr + off) v
 
-end FramePtr
+end StackFrame
 
 namespace Stack
 
@@ -215,17 +227,17 @@ abbrev maxVars : Nat := (maxFrame / 8).toNat
 
 end Stack
 
-/-- Computations that locate the variables of a frame with `FramePtr.varOffset`. -/
-abbrev StackFrameM := ReaderT FramePtr BaseIO
+/-- Computations that locate the variables of a frame with `StackFrame.varOffset`. -/
+abbrev StackFrameM := ReaderT StackFrame BaseIO
 
 @[inline] def getScalar (x : VarId) : StackFrameM Scalar :=
-  return ⟨← (← read).getSlot (FramePtr.varOffset x).toUSize⟩
+  return ⟨← (← read).getSlot (StackFrame.varOffset x)⟩
 @[inline] def setScalar (x : VarId) (v : Scalar) : StackFrameM Unit := do
-  (← read).setSlot (FramePtr.varOffset x).toUSize v.bits
+  (← read).setSlot (StackFrame.varOffset x) v.bits
 @[inline] def getObj (x : VarId) : StackFrameM Obj :=
-  return .ofBits (← (← read).getSlot (FramePtr.varOffset x).toUSize)
+  return .ofBits (← (← read).getSlot (StackFrame.varOffset x))
 @[inline] def setObj (x : VarId) (o : Obj) : StackFrameM Unit := do
-  (← read).setSlot (FramePtr.varOffset x).toUSize o.bits
+  (← read).setSlot (StackFrame.varOffset x) o.bits
 
 /-- bytes of scalar data for `Obj.allocCtor`, including the `USize` fields -/
 def CtorInfo.scalarSize (c : CtorInfo) : UInt32 := c.usize.toUInt32 * 8 + c.ssize.toUInt32

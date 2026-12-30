@@ -48,13 +48,13 @@ struct bc_rt { const uint32_t * code; const u64 * consts; uint32_t link; lean_ob
 static constexpr size_t BC_MAX_FNS = 1u << 21;
 extern "C" { bc_rt * bc_rt_table; }
 
-/* `Lean.Compiler.Bytecode.Loop.layoutMatches` */
+/* `Lean.Compiler.Bytecode.Runtime.layoutMatches` */
 extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link, u64 rt_decl, u64 closure_fixed);
 /* `Lean.Compiler.Bytecode.Loop.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
 /* The thread acquires a value stack on first use and releases the stack and its constant table at
-   thread exit. For the header layout see "Access to the runtime" in `Lean.Compiler.Bytecode.Loop`. */
+   thread exit. For the header layout see `Lean.Compiler.Bytecode.Runtime`. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 #ifdef LEAN_WINDOWS
@@ -150,7 +150,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     return lean_bc_enter(frame, f);
 }
 /* `lower` and `mkSymbol` in `Lean.Compiler.Bytecode.Lower` */
-extern "C" uint32_t lean_bc_lower(obj_arg d);
+extern "C" object * lean_bc_lower(obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t native_addr, uint8_t consumes);
 /* `canEval` and `evalBody` in `Lean.Compiler.IR.EvalConst` */
 extern "C" uint32_t lean_bc_can_eval(b_obj_arg d);
@@ -245,16 +245,13 @@ struct bc_state {
     std::vector<bc_rt *> m_free_fns; // the unused pairs of records in this part
     std::atomic<size_t> m_num_const_sites{0};
     std::vector<uint32_t> m_free_const_sites;
-    /* The function being lowered and the two buffers for its code and constant pool. */
-    bc_fn * m_cur = nullptr;
-    std::vector<uint32_t> m_words;
-    std::vector<u64> m_consts;
+    bc_fn * m_cur = nullptr; // the function being lowered
 
     bc_state() {
         static_assert(sizeof(void *) == 8, "the interpreter needs a 64-bit platform");
         if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, sizeof(bc_rt), offsetof(bc_rt, consts), offsetof(bc_rt, link),
                 offsetof(bc_rt, decl), BC_CLOSURE_FIXED))
-            lean_internal_panic("the constants of `Lean.Compiler.Bytecode.Loop` differ from `ir_bytecode.h`");
+            lean_internal_panic("the constants of `Lean.Compiler.Bytecode.Runtime` differ from `ir_bytecode.h`");
         bc_rt_table = static_cast<bc_rt *>(calloc(BC_MAX_FNS, sizeof(bc_rt)));
         if (!bc_rt_table) lean_internal_panic_out_of_memory();
     }
@@ -326,6 +323,12 @@ struct bc_state {
         return e.m_rts + g_interpreter->m_prefer_native;
     }
 
+    /* The contents of a `ByteArray` */
+    template<typename T> static std::vector<T> words(b_obj_arg a) {
+        T const * p = reinterpret_cast<T const *>(lean_sarray_cptr(a));
+        return std::vector<T>(p, p + lean_sarray_size(a) / sizeof(T));
+    }
+
     /* Links `f`. Another thread can finish linking before this thread acquires `m_mutex`. The code
        pointer is published last, for readers outside the lock. A lowering failure raises an exception
        and leaves the function unlinked. */
@@ -338,15 +341,13 @@ struct bc_state {
         free_sites(e);
         e.m_callees.clear();
         flet<bc_fn *> cur(m_cur, &e);
-        m_words.clear();
-        m_consts.assign(1, 0);
-        m_consts[0] = lean_bc_lower(d.m_decl.to_obj_arg());
-        if (m_consts[0] == 0) {
+        object_ref code(lean_bc_lower(d.m_decl.to_obj_arg())); // `Option Lean.Compiler.Bytecode.Lower.Bytecode`
+        if (is_scalar(code.raw())) {
             decl_fun_body(d.m_decl); // throws if there is no body
             throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it has too many variables");
         }
-        e.m_bc = m_words;
-        e.m_consts = m_consts;
+        e.m_bc = words<uint32_t>(cnstr_get(cnstr_get(code.raw(), 0), 0));
+        e.m_consts = words<u64>(cnstr_get(cnstr_get(code.raw(), 0), 1));
         __atomic_store_n(&f->consts, e.m_consts.data(), __ATOMIC_RELEASE);
         __atomic_store_n(&f->code, e.m_bc.data(), __ATOMIC_RELEASE);
     }
@@ -376,16 +377,6 @@ static bc_rt * bc_closure_fn(object * index, decl const & d) {
 }
 
 /* Lowering calls these functions on the thread that holds `m_mutex` in `bc_state::link`. */
-extern "C" object * lean_bc_word(uint32_t w) { g_bc->m_words.push_back(w); return box(0); }
-extern "C" object * lean_bc_const(uint64_t v) {
-    lean_bc_word(g_bc->m_consts.size());
-    g_bc->m_consts.push_back(v);
-    return box(0);
-}
-extern "C" uint32_t lean_bc_num_words() { return g_bc->m_words.size(); }
-extern "C" uint32_t lean_bc_word_at(uint32_t i) { return g_bc->m_words[i]; }
-extern "C" object * lean_bc_patch(uint32_t i, uint32_t w) { g_bc->m_words[i] = w; return box(0); }
-extern "C" object * lean_bc_shrink(uint32_t n) { g_bc->m_words.resize(n); return box(0); }
 extern "C" uint8_t lean_bc_has_memory_limit() { return has_max_memory(); }
 /* `Lean.Compiler.Bytecode.Lower.getSymbol`. A cached symbol of a declaration stays valid while
    lookup gives the same native address. */

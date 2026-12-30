@@ -59,8 +59,12 @@ uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 lean_object* l_Std_Http_Protocol_H1_Encode_connectionTokens(lean_object*, uint8_t, uint8_t);
 lean_object* l_Std_Http_Protocol_H1_Rules_requestHeadError_x3f(lean_object*);
 uint8_t l_Std_Http_Protocol_H1_Message_Head_hasExpectContinue(uint8_t, lean_object*);
-lean_object* l_Std_Http_Protocol_H1_Rules_checkReceivingMessageHead(lean_object*, lean_object*);
-lean_object* l_Std_Http_Protocol_H1_Rules_checkSendingMessageHead(uint8_t, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Std_Http_Protocol_H1_Rules_checkReceivingMessageHead(lean_object*, lean_object*);
+struct lean_results_1 l_Std_Http_Protocol_H1_Rules_checkSendingMessageHead(uint8_t, lean_object*);
 lean_object* l_ByteArray_Iterator_remainingBytes(lean_object*);
 lean_object* l_Std_Http_Protocol_H1_parseHeaderField(lean_object*, lean_object*);
 lean_object* l_Std_Http_Protocol_H1_LineScan_afterEof(lean_object*, uint8_t, lean_object*, lean_object*);
@@ -11629,7 +11633,11 @@ lean_ctor_set_uint8(v___x_3007_, sizeof(void*)*8 + 1, v___y_3005_);
 if (v_dir_2901_ == 0)
 {
 lean_object* v___x_3008_; 
-v___x_3008_ = l_Std_Http_Protocol_H1_Rules_checkReceivingMessageHead(v___y_3000_, v___y_2997_);
+{
+struct lean_results_1 _res = l_Std_Http_Protocol_H1_Rules_checkReceivingMessageHead(v___y_3000_, v___y_2997_);
+v___x_3008_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v___x_3008_, 0, _res.v0);
+}
 v___y_2918_ = v___y_2997_;
 v___y_2919_ = v___y_2998_;
 v___y_2920_ = v___y_2999_;
@@ -11648,7 +11656,11 @@ else
 {
 uint8_t v_method_3009_; lean_object* v___x_3010_; 
 v_method_3009_ = lean_ctor_get_uint8(v___y_2997_, sizeof(void*)*2);
-v___x_3010_ = l_Std_Http_Protocol_H1_Rules_checkSendingMessageHead(v_method_3009_, v___y_3003_);
+{
+struct lean_results_1 _res = l_Std_Http_Protocol_H1_Rules_checkSendingMessageHead(v_method_3009_, v___y_3003_);
+v___x_3010_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v___x_3010_, 0, _res.v0);
+}
 v___y_2918_ = v___y_2997_;
 v___y_2919_ = v___y_2998_;
 v___y_2920_ = v___y_2999_;

@@ -43,7 +43,11 @@ lean_object* l_Lean_Fmt_TaggedDoc_taggedText___redArg(lean_object*, lean_object*
 extern lean_object* l_Lean_Fmt_TaggedDoc_empty;
 lean_object* l_Lean_Fmt_Layouts_strLit(lean_object*, lean_object*);
 extern lean_object* l_Lean_Fmt_fmtAttribute;
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_WellFounded_opaqueFix_u2083___at___00Lean_Fmt_fmtInterpolatedStr_spec__0___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 23, .m_capacity = 23, .m_length = 22, .m_data = "interpolatedStrLitKind"};
 static const lean_object* l_WellFounded_opaqueFix_u2083___at___00Lean_Fmt_fmtInterpolatedStr_spec__0___redArg___closed__0 = (const lean_object*)&l_WellFounded_opaqueFix_u2083___at___00Lean_Fmt_fmtInterpolatedStr_spec__0___redArg___closed__0_value;
 static const lean_ctor_object l_WellFounded_opaqueFix_u2083___at___00Lean_Fmt_fmtInterpolatedStr_spec__0___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_WellFounded_opaqueFix_u2083___at___00Lean_Fmt_fmtInterpolatedStr_spec__0___redArg___closed__0_value),LEAN_SCALAR_PTR_LITERAL(216, 181, 130, 246, 88, 58, 26, 43)}};
@@ -78,7 +82,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Parser_StrInt
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__3_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__4_value),LEAN_SCALAR_PTR_LITERAL(198, 35, 59, 82, 181, 253, 146, 162)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_WellFounded_opaqueFix_u2083___at___00Lean_Fmt_fmtInterpolatedStr_spec__0___redArg(lean_object* v_upperBound_7_, lean_object* v_stx_8_, lean_object* v_args_9_, lean_object* v___x_10_, lean_object* v_a_11_, lean_object* v_b_12_, lean_object* v___y_13_, lean_object* v___y_14_){
 _start:
@@ -883,24 +887,27 @@ lean_dec(v_upperBound_221_);
 return v_res_232_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1(){
 _start:
 {
-lean_object* v___x_244_; lean_object* v___x_245_; lean_object* v___x_246_; lean_object* v___x_247_; lean_object* v___x_248_; 
+lean_object* v___x_244_; lean_object* v___x_245_; lean_object* v___x_246_; lean_object* v___x_247_; 
 v___x_244_ = l_Lean_Fmt_fmtAttribute;
 v___x_245_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__1));
 v___x_246_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___closed__5));
 v___x_247_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtInterpolatedStr___boxed), 3, 0);
-v___x_248_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_244_, v___x_245_, v___x_246_, v___x_247_);
-return v___x_248_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_244_, v___x_245_, v___x_246_, v___x_247_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___boxed(lean_object* v_a_249_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___boxed(lean_object* v_a_250_){
 _start:
 {
-lean_object* v_res_250_; 
-v_res_250_ = l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1();
-return v_res_250_;
+lean_object* v_res_251_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1();
+v_res_251_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_251_, 0, _res.v0);
+}
+return v_res_251_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Basic(uint8_t builtin);
@@ -922,7 +929,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1();
+res = l___private_Lean_Fmt_Formatters_Lean_Parser_StrInterpolation_0__Lean_Fmt_fmtInterpolatedStr___regBuiltin_Lean_Fmt_fmtInterpolatedStr__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

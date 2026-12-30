@@ -80,9 +80,13 @@ static const lean_ctor_object l_Lean_Meta_mkStringLitNeProof___redArg___closed__
 static const lean_ctor_object l_Lean_Meta_mkStringLitNeProof___redArg___closed__5_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Meta_mkStringLitNeProof___redArg___closed__5_value_aux_0),((lean_object*)&l_Lean_Meta_mkStringLitNeProof___redArg___closed__1_value),LEAN_SCALAR_PTR_LITERAL(7, 129, 74, 87, 236, 194, 167, 197)}};
 static const lean_ctor_object l_Lean_Meta_mkStringLitNeProof___redArg___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Meta_mkStringLitNeProof___redArg___closed__5_value_aux_1),((lean_object*)&l_Lean_Meta_mkStringLitNeProof___redArg___closed__4_value),LEAN_SCALAR_PTR_LITERAL(124, 104, 18, 182, 200, 74, 29, 227)}};
 static const lean_object* l_Lean_Meta_mkStringLitNeProof___redArg___closed__5 = (const lean_object*)&l_Lean_Meta_mkStringLitNeProof___redArg___closed__5_value;
-LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___redArg(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_mkStringLitNeProof___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_mkStringLitNeProof(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Meta_mkByteArrayLitNeProof___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 10, .m_capacity = 10, .m_length = 9, .m_data = "ByteArray"};
 static const lean_object* l_Lean_Meta_mkByteArrayLitNeProof___closed__0 = (const lean_object*)&l_Lean_Meta_mkByteArrayLitNeProof___closed__0_value;
@@ -267,10 +271,10 @@ lean_dec_ref(v_ba_76_);
 return v_res_78_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___redArg(lean_object* v_s_u2081_91_, lean_object* v_s_u2082_92_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_mkStringLitNeProof___redArg(lean_object* v_s_u2081_91_, lean_object* v_s_u2082_92_){
 _start:
 {
-lean_object* v___x_94_; lean_object* v___x_95_; lean_object* v___x_96_; lean_object* v___x_97_; lean_object* v___x_98_; lean_object* v___x_99_; lean_object* v___x_100_; lean_object* v___x_101_; 
+lean_object* v___x_94_; lean_object* v___x_95_; lean_object* v___x_96_; lean_object* v___x_97_; lean_object* v___x_98_; lean_object* v___x_99_; lean_object* v___x_100_; uint8_t v_tag_101_; 
 v___x_94_ = ((lean_object*)(l_Lean_Meta_mkStringLitNeProof___redArg___closed__3));
 v___x_95_ = ((lean_object*)(l_Lean_Meta_mkStringLitNeProof___redArg___closed__5));
 lean_inc_ref(v_s_u2081_91_);
@@ -282,57 +286,63 @@ v___x_99_ = lean_string_to_utf8(v_s_u2082_92_);
 v___x_100_ = l___private_Lean_Meta_StringLitProof_0__Lean_Meta_mkLitNeProof(v___x_94_, v___x_95_, v___x_96_, v___x_97_, v___x_98_, v___x_99_);
 lean_dec_ref(v___x_99_);
 lean_dec_ref(v___x_98_);
-v___x_101_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_101_, 0, v___x_100_);
-return v___x_101_;
+v_tag_101_ = 0;
+struct lean_results_1 _res = {v___x_100_, v_tag_101_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___redArg___boxed(lean_object* v_s_u2081_102_, lean_object* v_s_u2082_103_, lean_object* v_a_104_){
 _start:
 {
 lean_object* v_res_105_; 
-v_res_105_ = l_Lean_Meta_mkStringLitNeProof___redArg(v_s_u2081_102_, v_s_u2082_103_);
+{
+struct lean_results_1 _res = l_Lean_Meta_mkStringLitNeProof___redArg(v_s_u2081_102_, v_s_u2082_103_);
+v_res_105_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_105_, 0, _res.v0);
+}
 return v_res_105_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof(lean_object* v_s_u2081_106_, lean_object* v_s_u2082_107_, lean_object* v_a_108_, lean_object* v_a_109_, lean_object* v_a_110_, lean_object* v_a_111_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_mkStringLitNeProof(lean_object* v_s_u2081_106_, lean_object* v_s_u2082_107_, lean_object* v_a_108_, lean_object* v_a_109_, lean_object* v_a_110_, lean_object* v_a_111_){
 _start:
 {
-lean_object* v___x_113_; 
-v___x_113_ = l_Lean_Meta_mkStringLitNeProof___redArg(v_s_u2081_106_, v_s_u2082_107_);
-return v___x_113_;
+return l_Lean_Meta_mkStringLitNeProof___redArg(v_s_u2081_106_, v_s_u2082_107_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___boxed(lean_object* v_s_u2081_114_, lean_object* v_s_u2082_115_, lean_object* v_a_116_, lean_object* v_a_117_, lean_object* v_a_118_, lean_object* v_a_119_, lean_object* v_a_120_){
+LEAN_EXPORT lean_object* l_Lean_Meta_mkStringLitNeProof___boxed(lean_object* v_s_u2081_115_, lean_object* v_s_u2082_116_, lean_object* v_a_117_, lean_object* v_a_118_, lean_object* v_a_119_, lean_object* v_a_120_, lean_object* v_a_121_){
 _start:
 {
-lean_object* v_res_121_; 
-v_res_121_ = l_Lean_Meta_mkStringLitNeProof(v_s_u2081_114_, v_s_u2082_115_, v_a_116_, v_a_117_, v_a_118_, v_a_119_);
-lean_dec(v_a_119_);
-lean_dec_ref(v_a_118_);
-lean_dec(v_a_117_);
-lean_dec_ref(v_a_116_);
-return v_res_121_;
+lean_object* v_res_122_; 
+{
+struct lean_results_1 _res = l_Lean_Meta_mkStringLitNeProof(v_s_u2081_115_, v_s_u2082_116_, v_a_117_, v_a_118_, v_a_119_, v_a_120_);
+v_res_122_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_122_, 0, _res.v0);
+}
+lean_dec(v_a_120_);
+lean_dec_ref(v_a_119_);
+lean_dec(v_a_118_);
+lean_dec_ref(v_a_117_);
+return v_res_122_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mkByteArrayLitNeProof(lean_object* v_a_133_, lean_object* v_b_134_){
+LEAN_EXPORT lean_object* l_Lean_Meta_mkByteArrayLitNeProof(lean_object* v_a_134_, lean_object* v_b_135_){
 _start:
 {
-lean_object* v___x_135_; lean_object* v___x_136_; lean_object* v___x_137_; lean_object* v___x_138_; lean_object* v___x_139_; lean_object* v___x_140_; lean_object* v___x_141_; 
-v___x_135_ = ((lean_object*)(l_Lean_Meta_mkByteArrayLitNeProof___closed__2));
-v___x_136_ = ((lean_object*)(l_Lean_Meta_mkByteArrayLitNeProof___closed__4));
-lean_inc_ref(v_a_133_);
-v___x_137_ = lean_alloc_ctor(2, 1, 0);
-lean_ctor_set(v___x_137_, 0, v_a_133_);
-v___x_138_ = l_Lean_Expr_lit___override(v___x_137_);
-lean_inc_ref(v_b_134_);
-v___x_139_ = lean_alloc_ctor(2, 1, 0);
-lean_ctor_set(v___x_139_, 0, v_b_134_);
-v___x_140_ = l_Lean_Expr_lit___override(v___x_139_);
-v___x_141_ = l___private_Lean_Meta_StringLitProof_0__Lean_Meta_mkLitNeProof(v___x_135_, v___x_136_, v___x_138_, v___x_140_, v_a_133_, v_b_134_);
-lean_dec_ref(v_b_134_);
-lean_dec_ref(v_a_133_);
-return v___x_141_;
+lean_object* v___x_136_; lean_object* v___x_137_; lean_object* v___x_138_; lean_object* v___x_139_; lean_object* v___x_140_; lean_object* v___x_141_; lean_object* v___x_142_; 
+v___x_136_ = ((lean_object*)(l_Lean_Meta_mkByteArrayLitNeProof___closed__2));
+v___x_137_ = ((lean_object*)(l_Lean_Meta_mkByteArrayLitNeProof___closed__4));
+lean_inc_ref(v_a_134_);
+v___x_138_ = lean_alloc_ctor(2, 1, 0);
+lean_ctor_set(v___x_138_, 0, v_a_134_);
+v___x_139_ = l_Lean_Expr_lit___override(v___x_138_);
+lean_inc_ref(v_b_135_);
+v___x_140_ = lean_alloc_ctor(2, 1, 0);
+lean_ctor_set(v___x_140_, 0, v_b_135_);
+v___x_141_ = l_Lean_Expr_lit___override(v___x_140_);
+v___x_142_ = l___private_Lean_Meta_StringLitProof_0__Lean_Meta_mkLitNeProof(v___x_136_, v___x_137_, v___x_139_, v___x_141_, v_a_134_, v_b_135_);
+lean_dec_ref(v_b_135_);
+lean_dec_ref(v_a_134_);
+return v___x_142_;
 }
 }
 lean_object* runtime_initialize_Lean_Meta_AppBuilder(uint8_t builtin);

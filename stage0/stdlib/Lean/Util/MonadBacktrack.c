@@ -56,12 +56,18 @@ LEAN_EXPORT lean_object* l_Lean_observing_x3f___redArg___lam__1___boxed(lean_obj
 LEAN_EXPORT lean_object* l_Lean_observing_x3f___redArg___lam__2(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_observing_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_observing_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1(lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0___boxed(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__2(lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_closure_object l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_closure_object l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__0 = (const lean_object*)&l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__0_value;
-static const lean_closure_object l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_closure_object l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__1 = (const lean_object*)&l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__1_value;
 LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -637,103 +643,127 @@ v___x_308_ = l_Lean_observing_x3f___redArg(v_inst_304_, v_inst_305_, v_inst_306_
 return v___x_308_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0(lean_object* v_a_309_){
+LEAN_EXPORT struct lean_results_1 l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0(lean_object* v_a_309_){
 _start:
 {
-lean_object* v___x_310_; 
-v___x_310_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_310_, 0, v_a_309_);
-return v___x_310_;
+uint8_t v_tag_310_; 
+v_tag_310_ = 1;
+struct lean_results_1 _res = {v_a_309_, v_tag_310_};
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1(lean_object* v_a_311_){
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0___boxed(lean_object* v_a_311_){
 _start:
 {
-lean_object* v___x_312_; 
-v___x_312_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_312_, 0, v_a_311_);
-return v___x_312_;
+lean_object* v_res_312_; 
+{
+struct lean_results_1 _res = l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__0(v_a_311_);
+v_res_312_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_312_, 0, _res.v0);
+}
+return v_res_312_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__2(lean_object* v_restoreState_313_, lean_object* v_map_314_, lean_object* v___f_315_, lean_object* v_s_316_){
+LEAN_EXPORT struct lean_results_1 l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1(lean_object* v_a_313_){
 _start:
 {
-lean_object* v___x_317_; lean_object* v___x_318_; 
-v___x_317_ = lean_apply_1(v_restoreState_313_, v_s_316_);
-v___x_318_ = lean_apply_4(v_map_314_, lean_box(0), lean_box(0), v___f_315_, v___x_317_);
-return v___x_318_;
+uint8_t v_tag_314_; 
+v_tag_314_ = 1;
+struct lean_results_1 _res = {v_a_313_, v_tag_314_};
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg(lean_object* v_inst_321_, lean_object* v_inst_322_){
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1___boxed(lean_object* v_a_315_){
 _start:
 {
-lean_object* v_toApplicative_323_; lean_object* v_toFunctor_324_; lean_object* v_saveState_325_; lean_object* v_restoreState_326_; lean_object* v___x_328_; uint8_t v_isShared_329_; uint8_t v_isSharedCheck_338_; 
-v_toApplicative_323_ = lean_ctor_get(v_inst_322_, 0);
-lean_inc_ref(v_toApplicative_323_);
-lean_dec_ref(v_inst_322_);
-v_toFunctor_324_ = lean_ctor_get(v_toApplicative_323_, 0);
-lean_inc_ref(v_toFunctor_324_);
-lean_dec_ref(v_toApplicative_323_);
-v_saveState_325_ = lean_ctor_get(v_inst_321_, 0);
-v_restoreState_326_ = lean_ctor_get(v_inst_321_, 1);
-v_isSharedCheck_338_ = !lean_is_exclusive(v_inst_321_);
-if (v_isSharedCheck_338_ == 0)
+lean_object* v_res_316_; 
 {
-v___x_328_ = v_inst_321_;
-v_isShared_329_ = v_isSharedCheck_338_;
-goto v_resetjp_327_;
+struct lean_results_1 _res = l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__1(v_a_315_);
+v_res_316_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_316_, 0, _res.v0);
+}
+return v_res_316_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__2(lean_object* v_restoreState_317_, lean_object* v_map_318_, lean_object* v___f_319_, lean_object* v_s_320_){
+_start:
+{
+lean_object* v___x_321_; lean_object* v___x_322_; 
+v___x_321_ = lean_apply_1(v_restoreState_317_, v_s_320_);
+v___x_322_ = lean_apply_4(v_map_318_, lean_box(0), lean_box(0), v___f_319_, v___x_321_);
+return v___x_322_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad___redArg(lean_object* v_inst_325_, lean_object* v_inst_326_){
+_start:
+{
+lean_object* v_toApplicative_327_; lean_object* v_toFunctor_328_; lean_object* v_saveState_329_; lean_object* v_restoreState_330_; lean_object* v___x_332_; uint8_t v_isShared_333_; uint8_t v_isSharedCheck_342_; 
+v_toApplicative_327_ = lean_ctor_get(v_inst_326_, 0);
+lean_inc_ref(v_toApplicative_327_);
+lean_dec_ref(v_inst_326_);
+v_toFunctor_328_ = lean_ctor_get(v_toApplicative_327_, 0);
+lean_inc_ref(v_toFunctor_328_);
+lean_dec_ref(v_toApplicative_327_);
+v_saveState_329_ = lean_ctor_get(v_inst_325_, 0);
+v_restoreState_330_ = lean_ctor_get(v_inst_325_, 1);
+v_isSharedCheck_342_ = !lean_is_exclusive(v_inst_325_);
+if (v_isSharedCheck_342_ == 0)
+{
+v___x_332_ = v_inst_325_;
+v_isShared_333_ = v_isSharedCheck_342_;
+goto v_resetjp_331_;
 }
 else
 {
-lean_inc(v_restoreState_326_);
-lean_inc(v_saveState_325_);
-lean_dec(v_inst_321_);
-v___x_328_ = lean_box(0);
-v_isShared_329_ = v_isSharedCheck_338_;
-goto v_resetjp_327_;
+lean_inc(v_restoreState_330_);
+lean_inc(v_saveState_329_);
+lean_dec(v_inst_325_);
+v___x_332_ = lean_box(0);
+v_isShared_333_ = v_isSharedCheck_342_;
+goto v_resetjp_331_;
 }
-v_resetjp_327_:
+v_resetjp_331_:
 {
-lean_object* v_map_330_; lean_object* v___f_331_; lean_object* v___f_332_; lean_object* v___f_333_; lean_object* v___x_334_; lean_object* v___x_336_; 
-v_map_330_ = lean_ctor_get(v_toFunctor_324_, 0);
-lean_inc_n(v_map_330_, 2);
-lean_dec_ref(v_toFunctor_324_);
-v___f_331_ = ((lean_object*)(l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__0));
-v___f_332_ = ((lean_object*)(l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__1));
-v___f_333_ = lean_alloc_closure((void*)(l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__2), 4, 3);
-lean_closure_set(v___f_333_, 0, v_restoreState_326_);
-lean_closure_set(v___f_333_, 1, v_map_330_);
-lean_closure_set(v___f_333_, 2, v___f_332_);
-v___x_334_ = lean_apply_4(v_map_330_, lean_box(0), lean_box(0), v___f_331_, v_saveState_325_);
-if (v_isShared_329_ == 0)
+lean_object* v_map_334_; lean_object* v___f_335_; lean_object* v___f_336_; lean_object* v___f_337_; lean_object* v___x_338_; lean_object* v___x_340_; 
+v_map_334_ = lean_ctor_get(v_toFunctor_328_, 0);
+lean_inc_n(v_map_334_, 2);
+lean_dec_ref(v_toFunctor_328_);
+v___f_335_ = ((lean_object*)(l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__0));
+v___f_336_ = ((lean_object*)(l_Lean_instMonadBacktrackExceptTOfMonad___redArg___closed__1));
+v___f_337_ = lean_alloc_closure((void*)(l_Lean_instMonadBacktrackExceptTOfMonad___redArg___lam__2), 4, 3);
+lean_closure_set(v___f_337_, 0, v_restoreState_330_);
+lean_closure_set(v___f_337_, 1, v_map_334_);
+lean_closure_set(v___f_337_, 2, v___f_336_);
+v___x_338_ = lean_apply_4(v_map_334_, lean_box(0), lean_box(0), v___f_335_, v_saveState_329_);
+if (v_isShared_333_ == 0)
 {
-lean_ctor_set(v___x_328_, 1, v___f_333_);
-lean_ctor_set(v___x_328_, 0, v___x_334_);
-v___x_336_ = v___x_328_;
-goto v_reusejp_335_;
+lean_ctor_set(v___x_332_, 1, v___f_337_);
+lean_ctor_set(v___x_332_, 0, v___x_338_);
+v___x_340_ = v___x_332_;
+goto v_reusejp_339_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_337_; 
-v_reuseFailAlloc_337_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_337_, 0, v___x_334_);
-lean_ctor_set(v_reuseFailAlloc_337_, 1, v___f_333_);
-v___x_336_ = v_reuseFailAlloc_337_;
-goto v_reusejp_335_;
+lean_object* v_reuseFailAlloc_341_; 
+v_reuseFailAlloc_341_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_341_, 0, v___x_338_);
+lean_ctor_set(v_reuseFailAlloc_341_, 1, v___f_337_);
+v___x_340_ = v_reuseFailAlloc_341_;
+goto v_reusejp_339_;
 }
-v_reusejp_335_:
+v_reusejp_339_:
 {
-return v___x_336_;
+return v___x_340_;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad(lean_object* v_s_339_, lean_object* v_m_340_, lean_object* v_00_u03b5_341_, lean_object* v_inst_342_, lean_object* v_inst_343_){
+LEAN_EXPORT lean_object* l_Lean_instMonadBacktrackExceptTOfMonad(lean_object* v_s_343_, lean_object* v_m_344_, lean_object* v_00_u03b5_345_, lean_object* v_inst_346_, lean_object* v_inst_347_){
 _start:
 {
-lean_object* v___x_344_; 
-v___x_344_ = l_Lean_instMonadBacktrackExceptTOfMonad___redArg(v_inst_342_, v_inst_343_);
-return v___x_344_;
+lean_object* v___x_348_; 
+v___x_348_ = l_Lean_instMonadBacktrackExceptTOfMonad___redArg(v_inst_346_, v_inst_347_);
+return v___x_348_;
 }
 }
 lean_object* runtime_initialize_Init_Control_Except(uint8_t builtin);

@@ -62,7 +62,11 @@ lean_object* l_Std_Http_instReprVersion_repr(uint8_t, lean_object*);
 lean_object* l_Std_Http_instReprRequestTarget_repr(lean_object*, lean_object*);
 lean_object* l_Std_Http_instReprHeaders_repr___redArg(lean_object*);
 lean_object* lean_string_length(lean_object*);
-lean_object* l_Std_Internal_Parsec_ByteArray_Parser_run___redArg(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Std_Internal_Parsec_ByteArray_Parser_run___redArg(lean_object*, lean_object*);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Std_Http_instInhabitedRequestTarget_default;
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
@@ -3232,26 +3236,26 @@ return v___x_905_;
 LEAN_EXPORT lean_object* l_Std_Http_Request_Builder_uri_x21(lean_object* v_builder_906_, lean_object* v_uri_907_){
 _start:
 {
-lean_object* v___y_909_; lean_object* v___f_930_; lean_object* v___x_931_; lean_object* v___x_932_; 
+lean_object* v___y_909_; lean_object* v___f_930_; lean_object* v___x_931_; lean_object* v___y_932_; uint8_t v___y_933_; 
 v___f_930_ = ((lean_object*)(l_Std_Http_Request_Builder_uri_x21___closed__1));
 v___x_931_ = lean_string_to_utf8(v_uri_907_);
-v___x_932_ = l_Std_Internal_Parsec_ByteArray_Parser_run___redArg(v___f_930_, v___x_931_);
-if (lean_ptr_tag(v___x_932_) == 0)
 {
-lean_object* v___x_933_; lean_object* v___x_934_; 
-lean_dec_ref_known(v___x_932_, 1);
-v___x_933_ = lean_obj_once(&l_Std_Http_Request_Builder_uri_x21___closed__5, &l_Std_Http_Request_Builder_uri_x21___closed__5_once, _init_l_Std_Http_Request_Builder_uri_x21___closed__5);
-v___x_934_ = l_panic___at___00Std_Http_Request_Builder_uri_x21_spec__0(v___x_933_);
-v___y_909_ = v___x_934_;
+struct lean_results_1 _res = l_Std_Internal_Parsec_ByteArray_Parser_run___redArg(v___f_930_, v___x_931_);
+v___y_932_ = _res.v0;
+v___y_933_ = _res.v1;
+}
+if (v___y_933_ == 0)
+{
+lean_object* v___x_934_; lean_object* v___x_935_; 
+lean_dec(v___y_932_);
+v___x_934_ = lean_obj_once(&l_Std_Http_Request_Builder_uri_x21___closed__5, &l_Std_Http_Request_Builder_uri_x21___closed__5_once, _init_l_Std_Http_Request_Builder_uri_x21___closed__5);
+v___x_935_ = l_panic___at___00Std_Http_Request_Builder_uri_x21_spec__0(v___x_934_);
+v___y_909_ = v___x_935_;
 goto v___jp_908_;
 }
 else
 {
-lean_object* v_a_935_; 
-v_a_935_ = lean_ctor_get(v___x_932_, 0);
-lean_inc(v_a_935_);
-lean_dec_ref_known(v___x_932_, 1);
-v___y_909_ = v_a_935_;
+v___y_909_ = v___y_932_;
 goto v___jp_908_;
 }
 v___jp_908_:

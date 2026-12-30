@@ -27,7 +27,11 @@ static const lean_string_object l_Lake_instInhabitedScript_default___lam__0___cl
 static const lean_object* l_Lake_instInhabitedScript_default___lam__0___closed__0 = (const lean_object*)&l_Lake_instInhabitedScript_default___lam__0___closed__0_value;
 static const lean_ctor_object l_Lake_instInhabitedScript_default___lam__0___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 18}, .m_objs = {((lean_object*)&l_Lake_instInhabitedScript_default___lam__0___closed__0_value)}};
 static const lean_object* l_Lake_instInhabitedScript_default___lam__0___closed__1 = (const lean_object*)&l_Lake_instInhabitedScript_default___lam__0___closed__1_value;
-LEAN_EXPORT lean_object* l_Lake_instInhabitedScript_default___lam__0(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lake_instInhabitedScript_default___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_instInhabitedScript_default___lam__0___boxed(lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Lake_instInhabitedScript_default___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lake_instInhabitedScript_default___lam__0___boxed, .m_arity = 3, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lake_instInhabitedScript_default___closed__0 = (const lean_object*)&l_Lake_instInhabitedScript_default___closed__0_value;
@@ -37,29 +41,33 @@ static const lean_ctor_object l_Lake_instInhabitedScript_default___closed__2_val
 static const lean_object* l_Lake_instInhabitedScript_default___closed__2 = (const lean_object*)&l_Lake_instInhabitedScript_default___closed__2_value;
 LEAN_EXPORT const lean_object* l_Lake_instInhabitedScript_default = (const lean_object*)&l_Lake_instInhabitedScript_default___closed__2_value;
 LEAN_EXPORT const lean_object* l_Lake_instInhabitedScript = (const lean_object*)&l_Lake_instInhabitedScript_default___closed__2_value;
-LEAN_EXPORT lean_object* l_Lake_Script_run(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Script_run(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Script_run___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_instInhabitedScript_default___lam__0(lean_object* v_x_11_, lean_object* v___y_12_){
+LEAN_EXPORT struct lean_results_1 l_Lake_instInhabitedScript_default___lam__0(lean_object* v_x_11_, lean_object* v___y_12_){
 _start:
 {
-lean_object* v___x_14_; lean_object* v___x_15_; 
+lean_object* v___x_14_; uint8_t v_tag_15_; 
 v___x_14_ = ((lean_object*)(l_Lake_instInhabitedScript_default___lam__0___closed__1));
-v___x_15_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_15_, 0, v___x_14_);
-return v___x_15_;
+v_tag_15_ = 1;
+struct lean_results_1 _res = {v___x_14_, v_tag_15_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lake_instInhabitedScript_default___lam__0___boxed(lean_object* v_x_16_, lean_object* v___y_17_, lean_object* v___y_18_){
 _start:
 {
 lean_object* v_res_19_; 
-v_res_19_ = l_Lake_instInhabitedScript_default___lam__0(v_x_16_, v___y_17_);
+{
+struct lean_results_1 _res = l_Lake_instInhabitedScript_default___lam__0(v_x_16_, v___y_17_);
+v_res_19_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_19_, 0, _res.v0);
+}
 lean_dec(v___y_17_);
 lean_dec(v_x_16_);
 return v_res_19_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Script_run(lean_object* v_args_28_, lean_object* v_self_29_, lean_object* v_a_30_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Script_run(lean_object* v_args_28_, lean_object* v_self_29_, lean_object* v_a_30_){
 _start:
 {
 lean_object* v_fn_32_; lean_object* v___x_33_; 
@@ -68,14 +76,23 @@ lean_inc_ref(v_fn_32_);
 lean_dec_ref(v_self_29_);
 lean_inc(v_a_30_);
 v___x_33_ = lean_apply_3(v_fn_32_, v_args_28_, v_a_30_, lean_box(0));
-return v___x_33_;
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_33_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_33_);
+lean_dec_ref(v___x_33_);
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lake_Script_run___boxed(lean_object* v_args_34_, lean_object* v_self_35_, lean_object* v_a_36_, lean_object* v_a_37_){
 _start:
 {
 lean_object* v_res_38_; 
-v_res_38_ = l_Lake_Script_run(v_args_34_, v_self_35_, v_a_36_);
+{
+struct lean_results_1 _res = l_Lake_Script_run(v_args_34_, v_self_35_, v_a_36_);
+v_res_38_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_38_, 0, _res.v0);
+}
 lean_dec(v_a_36_);
 return v_res_38_;
 }

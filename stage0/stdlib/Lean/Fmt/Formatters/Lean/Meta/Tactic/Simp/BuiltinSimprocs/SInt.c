@@ -24,7 +24,11 @@ lean_object* l_Lean_Fmt_fmt(lean_object*, lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* l_Lean_Fmt_Layouts_pseudoApplication(lean_object*, lean_object*);
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtDeclareSIntSimprocs___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_Fmt_fmtDeclareSIntSimprocs___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtDeclareSIntSimprocs___closed__0_value;
 static const lean_string_object l_Lean_Fmt_fmtDeclareSIntSimprocs___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 30, .m_capacity = 30, .m_length = 29, .m_data = "commandDeclare_sint_simprocs_"};
@@ -46,7 +50,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_S
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(251, 38, 36, 196, 187, 48, 204, 130)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDeclareSIntSimprocs(lean_object* v_x_9_, lean_object* v_a_10_, lean_object* v_a_11_){
 _start:
@@ -180,24 +184,27 @@ lean_dec_ref(v_a_45_);
 return v_res_47_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1(){
 _start:
 {
-lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; lean_object* v___x_59_; 
+lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; 
 v___x_55_ = l_Lean_Fmt_fmtAttribute;
 v___x_56_ = ((lean_object*)(l_Lean_Fmt_fmtDeclareSIntSimprocs___closed__2));
 v___x_57_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___closed__2));
 v___x_58_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtDeclareSIntSimprocs___boxed), 3, 0);
-v___x_59_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_55_, v___x_56_, v___x_57_, v___x_58_);
-return v___x_59_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_55_, v___x_56_, v___x_57_, v___x_58_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___boxed(lean_object* v_a_60_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___boxed(lean_object* v_a_61_){
 _start:
 {
-lean_object* v_res_61_; 
-v_res_61_ = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1();
-return v_res_61_;
+lean_object* v_res_62_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1();
+v_res_62_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_62_, 0, _res.v0);
+}
+return v_res_62_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Basic(uint8_t builtin);
@@ -215,7 +222,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1();
+res = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Simp_BuiltinSimprocs_SInt_0__Lean_Fmt_fmtDeclareSIntSimprocs___regBuiltin_Lean_Fmt_fmtDeclareSIntSimprocs__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

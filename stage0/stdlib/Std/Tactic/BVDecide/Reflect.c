@@ -53,7 +53,11 @@ extern lean_object* l_ByteArray_empty;
 lean_object* lean_byte_array_push(lean_object*, uint8_t);
 lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* lean_string_to_utf8(lean_object*);
-lean_object* l_Std_Tactic_BVDecide_LRAT_parseLRATProof(lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Std_Tactic_BVDecide_LRAT_parseLRATProof(lean_object*);
 uint8_t l_Std_Tactic_BVDecide_LRAT_Internal_check(lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_Reflect_verifyCert(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_Reflect_verifyCert___boxed(lean_object*, lean_object*);
@@ -173,25 +177,26 @@ LEAN_EXPORT lean_object* l_Std_DHashMap_Internal_AssocList_foldlM___at___00__pri
 LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_Reflect_verifyCert(lean_object* v_cnf_1_, lean_object* v_cert_2_){
 _start:
 {
-lean_object* v___x_3_; lean_object* v___x_4_; 
+lean_object* v___x_3_; lean_object* v___y_4_; uint8_t v___y_5_; 
 v___x_3_ = lean_string_to_utf8(v_cert_2_);
-v___x_4_ = l_Std_Tactic_BVDecide_LRAT_parseLRATProof(v___x_3_);
-if (lean_ptr_tag(v___x_4_) == 0)
 {
-uint8_t v___x_5_; 
-lean_dec_ref_known(v___x_4_, 1);
+struct lean_results_1 _res = l_Std_Tactic_BVDecide_LRAT_parseLRATProof(v___x_3_);
+v___y_4_ = _res.v0;
+v___y_5_ = _res.v1;
+}
+if (v___y_5_ == 0)
+{
+uint8_t v___x_6_; 
+lean_dec(v___y_4_);
 lean_dec_ref(v_cnf_1_);
-v___x_5_ = 0;
-return v___x_5_;
+v___x_6_ = 0;
+return v___x_6_;
 }
 else
 {
-lean_object* v_a_6_; uint8_t v___x_7_; 
-v_a_6_ = lean_ctor_get(v___x_4_, 0);
-lean_inc(v_a_6_);
-lean_dec_ref_known(v___x_4_, 1);
-v___x_7_ = l_Std_Tactic_BVDecide_LRAT_Internal_check(v_a_6_, v_cnf_1_);
-lean_dec(v_a_6_);
+uint8_t v___x_7_; 
+v___x_7_ = l_Std_Tactic_BVDecide_LRAT_Internal_check(v___y_4_, v_cnf_1_);
+lean_dec(v___y_4_);
 return v___x_7_;
 }
 }

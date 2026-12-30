@@ -28,7 +28,11 @@ lean_object* l_panic___redArg(lean_object*, lean_object*);
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_allImportedModuleNames(lean_object*);
 lean_object* lean_array_get(lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Environment_evalConst___redArg(lean_object*, lean_object*, lean_object*, uint8_t);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_Environment_evalConst___redArg(lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_ofExcept___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isProp(lean_object*);
 lean_object* l_Lean_InductiveVal_numTypeFormers(lean_object*);
@@ -44,7 +48,7 @@ lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_mkLevelParam(lean_object*);
 lean_object* l_List_mapTR_loop___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_mkConst(lean_object*, lean_object*);
-lean_object* l_Lean_Environment_evalConstCheck___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_Environment_evalConstCheck___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Environment_unlockAsync(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_setEnv___redArg___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_setEnv___redArg___lam__0___boxed(lean_object*, lean_object*);
@@ -3155,7 +3159,11 @@ LEAN_EXPORT lean_object* l_Lean_evalConst___redArg___lam__0(lean_object* v_____d
 _start:
 {
 lean_object* v___x_1199_; lean_object* v___x_1200_; 
-v___x_1199_ = l_Lean_Environment_evalConst___redArg(v_____do__lift_1192_, v_____do__lift_1198_, v_constName_1193_, v_checkMeta_1194_);
+{
+struct lean_results_1 _res = l_Lean_Environment_evalConst___redArg(v_____do__lift_1192_, v_____do__lift_1198_, v_constName_1193_, v_checkMeta_1194_);
+v___x_1199_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v___x_1199_, 0, _res.v0);
+}
 v___x_1200_ = l_Lean_ofExcept___redArg(v_inst_1195_, v_inst_1196_, v___x_1197_, v___x_1199_);
 return v___x_1200_;
 }
@@ -3315,7 +3323,11 @@ LEAN_EXPORT lean_object* l_Lean_evalConstCheck___redArg___lam__0(lean_object* v_
 _start:
 {
 lean_object* v___x_1309_; lean_object* v___x_1310_; 
-v___x_1309_ = l_Lean_Environment_evalConstCheck___redArg(v_____do__lift_1302_, v_____do__lift_1308_, v_typeName_1303_, v_constName_1304_);
+{
+struct lean_results_1 _res = l_Lean_Environment_evalConstCheck___redArg(v_____do__lift_1302_, v_____do__lift_1308_, v_typeName_1303_, v_constName_1304_);
+v___x_1309_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v___x_1309_, 0, _res.v0);
+}
 v___x_1310_ = l_Lean_ofExcept___redArg(v_inst_1305_, v_inst_1306_, v___x_1307_, v___x_1309_);
 return v___x_1310_;
 }

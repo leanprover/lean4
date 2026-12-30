@@ -61,7 +61,11 @@ LEAN_EXPORT const lean_object* l_Lean_Elab_instTypeNameInlayHint = (const lean_o
 LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_toCustomInfo(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_ofCustomInfo_x3f(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_ofCustomInfo_x3f___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_resolveDeferred(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_Elab_InlayHint_resolveDeferred(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_resolveDeferred___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_InlayHintLabel_ctorIdx___impl(lean_object* v_x_1_){
 _start:
@@ -325,18 +329,18 @@ lean_dec_ref(v_c_116_);
 return v_res_117_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_resolveDeferred(lean_object* v_i_118_, lean_object* v_a_119_, lean_object* v_a_120_, lean_object* v_a_121_, lean_object* v_a_122_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Elab_InlayHint_resolveDeferred(lean_object* v_i_118_, lean_object* v_a_119_, lean_object* v_a_120_, lean_object* v_a_121_, lean_object* v_a_122_){
 _start:
 {
-lean_object* v_toInlayHintInfo_124_; lean_object* v_lctx_125_; lean_object* v_deferredResolution_126_; lean_object* v___x_128_; uint8_t v_isShared_129_; uint8_t v_isSharedCheck_150_; 
+lean_object* v_toInlayHintInfo_124_; lean_object* v_lctx_125_; lean_object* v_deferredResolution_126_; lean_object* v___x_128_; uint8_t v_isShared_129_; uint8_t v_isSharedCheck_138_; 
 v_toInlayHintInfo_124_ = lean_ctor_get(v_i_118_, 0);
 v_lctx_125_ = lean_ctor_get(v_i_118_, 1);
 v_deferredResolution_126_ = lean_ctor_get(v_i_118_, 2);
-v_isSharedCheck_150_ = !lean_is_exclusive(v_i_118_);
-if (v_isSharedCheck_150_ == 0)
+v_isSharedCheck_138_ = !lean_is_exclusive(v_i_118_);
+if (v_isSharedCheck_138_ == 0)
 {
 v___x_128_ = v_i_118_;
-v_isShared_129_ = v_isSharedCheck_150_;
+v_isShared_129_ = v_isSharedCheck_138_;
 goto v_resetjp_127_;
 }
 else
@@ -346,7 +350,7 @@ lean_inc(v_lctx_125_);
 lean_inc(v_toInlayHintInfo_124_);
 lean_dec(v_i_118_);
 v___x_128_ = lean_box(0);
-v_isShared_129_ = v_isSharedCheck_150_;
+v_isShared_129_ = v_isSharedCheck_138_;
 goto v_resetjp_127_;
 }
 v_resetjp_127_:
@@ -360,123 +364,64 @@ lean_inc_ref(v_a_119_);
 v___x_130_ = lean_apply_6(v_deferredResolution_126_, v_toInlayHintInfo_124_, v_a_119_, v_a_120_, v_a_121_, v_a_122_, lean_box(0));
 if (lean_ptr_tag(v___x_130_) == 0)
 {
-lean_object* v_a_131_; lean_object* v___x_133_; uint8_t v_isShared_134_; uint8_t v_isSharedCheck_141_; 
+lean_object* v_a_131_; lean_object* v___x_133_; 
 v_a_131_ = lean_ctor_get(v___x_130_, 0);
-v_isSharedCheck_141_ = !lean_is_exclusive(v___x_130_);
-if (v_isSharedCheck_141_ == 0)
-{
-v___x_133_ = v___x_130_;
-v_isShared_134_ = v_isSharedCheck_141_;
-goto v_resetjp_132_;
-}
-else
-{
 lean_inc(v_a_131_);
-lean_dec(v___x_130_);
-v___x_133_ = lean_box(0);
-v_isShared_134_ = v_isSharedCheck_141_;
-goto v_resetjp_132_;
-}
-v_resetjp_132_:
-{
-lean_object* v___x_136_; 
+lean_dec_ref_known(v___x_130_, 1);
 if (v_isShared_129_ == 0)
 {
 lean_ctor_set(v___x_128_, 0, v_a_131_);
-v___x_136_ = v___x_128_;
-goto v_reusejp_135_;
+v___x_133_ = v___x_128_;
+goto v_reusejp_132_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_140_; 
-v_reuseFailAlloc_140_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v_reuseFailAlloc_140_, 0, v_a_131_);
-lean_ctor_set(v_reuseFailAlloc_140_, 1, v_lctx_125_);
-lean_ctor_set(v_reuseFailAlloc_140_, 2, v_deferredResolution_126_);
-v___x_136_ = v_reuseFailAlloc_140_;
-goto v_reusejp_135_;
+lean_object* v_reuseFailAlloc_135_; 
+v_reuseFailAlloc_135_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v_reuseFailAlloc_135_, 0, v_a_131_);
+lean_ctor_set(v_reuseFailAlloc_135_, 1, v_lctx_125_);
+lean_ctor_set(v_reuseFailAlloc_135_, 2, v_deferredResolution_126_);
+v___x_133_ = v_reuseFailAlloc_135_;
+goto v_reusejp_132_;
 }
-v_reusejp_135_:
+v_reusejp_132_:
 {
-lean_object* v___x_138_; 
-if (v_isShared_134_ == 0)
-{
-lean_ctor_set(v___x_133_, 0, v___x_136_);
-v___x_138_ = v___x_133_;
-goto v_reusejp_137_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_139_; 
-v_reuseFailAlloc_139_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_139_, 0, v___x_136_);
-v___x_138_ = v_reuseFailAlloc_139_;
-goto v_reusejp_137_;
-}
-v_reusejp_137_:
-{
-return v___x_138_;
-}
-}
+uint8_t v_tag_134_; 
+v_tag_134_ = 0;
+struct lean_results_1 _res = {v___x_133_, v_tag_134_};
+return _res;
 }
 }
 else
 {
-lean_object* v_a_142_; lean_object* v___x_144_; uint8_t v_isShared_145_; uint8_t v_isSharedCheck_149_; 
+lean_object* v_a_136_; uint8_t v_tag_137_; 
 lean_del_object(v___x_128_);
 lean_dec_ref(v_deferredResolution_126_);
 lean_dec_ref(v_lctx_125_);
-v_a_142_ = lean_ctor_get(v___x_130_, 0);
-v_isSharedCheck_149_ = !lean_is_exclusive(v___x_130_);
-if (v_isSharedCheck_149_ == 0)
-{
-v___x_144_ = v___x_130_;
-v_isShared_145_ = v_isSharedCheck_149_;
-goto v_resetjp_143_;
-}
-else
-{
-lean_inc(v_a_142_);
-lean_dec(v___x_130_);
-v___x_144_ = lean_box(0);
-v_isShared_145_ = v_isSharedCheck_149_;
-goto v_resetjp_143_;
-}
-v_resetjp_143_:
-{
-lean_object* v___x_147_; 
-if (v_isShared_145_ == 0)
-{
-v___x_147_ = v___x_144_;
-goto v_reusejp_146_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_148_; 
-v_reuseFailAlloc_148_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_148_, 0, v_a_142_);
-v___x_147_ = v_reuseFailAlloc_148_;
-goto v_reusejp_146_;
-}
-v_reusejp_146_:
-{
-return v___x_147_;
+v_a_136_ = lean_ctor_get(v___x_130_, 0);
+lean_inc(v_a_136_);
+lean_dec_ref_known(v___x_130_, 1);
+v_tag_137_ = 1;
+struct lean_results_1 _res = {v_a_136_, v_tag_137_};
+return _res;
 }
 }
 }
 }
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_resolveDeferred___boxed(lean_object* v_i_151_, lean_object* v_a_152_, lean_object* v_a_153_, lean_object* v_a_154_, lean_object* v_a_155_, lean_object* v_a_156_){
+LEAN_EXPORT lean_object* l_Lean_Elab_InlayHint_resolveDeferred___boxed(lean_object* v_i_139_, lean_object* v_a_140_, lean_object* v_a_141_, lean_object* v_a_142_, lean_object* v_a_143_, lean_object* v_a_144_){
 _start:
 {
-lean_object* v_res_157_; 
-v_res_157_ = l_Lean_Elab_InlayHint_resolveDeferred(v_i_151_, v_a_152_, v_a_153_, v_a_154_, v_a_155_);
-lean_dec(v_a_155_);
-lean_dec_ref(v_a_154_);
-lean_dec(v_a_153_);
-lean_dec_ref(v_a_152_);
-return v_res_157_;
+lean_object* v_res_145_; 
+{
+struct lean_results_1 _res = l_Lean_Elab_InlayHint_resolveDeferred(v_i_139_, v_a_140_, v_a_141_, v_a_142_, v_a_143_);
+v_res_145_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_145_, 0, _res.v0);
+}
+lean_dec(v_a_143_);
+lean_dec_ref(v_a_142_);
+lean_dec(v_a_141_);
+lean_dec_ref(v_a_140_);
+return v_res_145_;
 }
 }
 lean_object* runtime_initialize_Lean_Meta_Basic(uint8_t builtin);

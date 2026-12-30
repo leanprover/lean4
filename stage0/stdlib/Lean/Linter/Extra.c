@@ -17,7 +17,11 @@ lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_NameSet_empty;
 lean_object* l_Lean_NameSet_insert(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
-lean_object* l_Lean_Linter_addBuiltinLinterSet(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_Linter_addBuiltinLinterSet(lean_object*, lean_object*);
 static const lean_string_object l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__0_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "linter"};
 static const lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__0_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_ = (const lean_object*)&l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__0_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2__value;
 static const lean_string_object l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__1_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 6, .m_capacity = 6, .m_length = 5, .m_data = "extra"};
@@ -57,7 +61,7 @@ static const lean_ctor_object l___private_Lean_Linter_Extra_0__Lean_Linter_initF
 static const lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__13_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_ = (const lean_object*)&l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__13_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2__value;
 static lean_once_cell_t l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__14_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2__once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__14_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_;
-LEAN_EXPORT lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_();
 LEAN_EXPORT lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2____boxed(lean_object*);
 static lean_object* _init_l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__5_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_(void){
 _start:
@@ -99,22 +103,25 @@ v___x_37_ = l_Lean_NameSet_insert(v___x_36_, v___x_35_);
 return v___x_37_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_(){
 _start:
 {
-lean_object* v___x_39_; lean_object* v___x_40_; lean_object* v___x_41_; 
+lean_object* v___x_39_; lean_object* v___x_40_; 
 v___x_39_ = ((lean_object*)(l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__2_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_));
 v___x_40_ = lean_obj_once(&l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__14_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_, &l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__14_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2__once, _init_l___private_Lean_Linter_Extra_0__Lean_Linter_initFn___closed__14_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_);
-v___x_41_ = l_Lean_Linter_addBuiltinLinterSet(v___x_39_, v___x_40_);
-return v___x_41_;
+return l_Lean_Linter_addBuiltinLinterSet(v___x_39_, v___x_40_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2____boxed(lean_object* v_a_42_){
+LEAN_EXPORT lean_object* l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2____boxed(lean_object* v_a_43_){
 _start:
 {
-lean_object* v_res_43_; 
-v_res_43_ = l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_();
-return v_res_43_;
+lean_object* v_res_44_; 
+{
+struct lean_results_1 _res = l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_();
+v_res_44_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_44_, 0, _res.v0);
+}
+return v_res_44_;
 }
 }
 lean_object* runtime_initialize_Lean_Linter_Extra_DupNamespace(uint8_t builtin);
@@ -140,7 +147,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Lean_Linter_Extra_UnusedDecidableInType(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2_();
+res = l___private_Lean_Linter_Extra_0__Lean_Linter_initFn_00___x40_Lean_Linter_Extra_4111276407____hygCtx___hyg_2____boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

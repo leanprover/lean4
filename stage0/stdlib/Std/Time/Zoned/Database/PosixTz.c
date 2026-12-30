@@ -34,7 +34,11 @@ uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_int_add(lean_object*, lean_object*);
 lean_object* l_Rat_ofInt(lean_object*);
 lean_object* lean_string_push(lean_object*, uint32_t);
-lean_object* l_Std_Internal_Parsec_String_Parser_run___redArg(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Std_Internal_Parsec_String_Parser_run___redArg(lean_object*, lean_object*);
 static const lean_string_object l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "digit expected"};
 static const lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0 = (const lean_object*)&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0_value;
 static const lean_ctor_object l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0_value)}};
@@ -180,7 +184,7 @@ static const lean_ctor_object l___private_Std_Time_Zoned_Database_PosixTz_0__Std
 static const lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___closed__4 = (const lean_object*)&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___closed__4_value;
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP(uint8_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz(lean_object*, uint8_t);
+LEAN_EXPORT struct lean_results_1 l_Std_Time_TimeZone_parsePosixTz(lean_object*, uint8_t);
 LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(lean_object* v_lo_6_, lean_object* v_hi_7_, lean_object* v_name_8_, lean_object* v_extra_9_, lean_object* v_a_10_){
 _start:
@@ -4418,24 +4422,27 @@ v_res_1102_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_p
 return v_res_1102_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz(lean_object* v_s_1103_, uint8_t v_extended_1104_){
+LEAN_EXPORT struct lean_results_1 l_Std_Time_TimeZone_parsePosixTz(lean_object* v_s_1103_, uint8_t v_extended_1104_){
 _start:
 {
-lean_object* v___x_1105_; lean_object* v___x_1106_; lean_object* v___x_1107_; 
+lean_object* v___x_1105_; lean_object* v___x_1106_; 
 v___x_1105_ = lean_box(v_extended_1104_);
 v___x_1106_ = lean_alloc_closure((void*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___boxed), 2, 1);
 lean_closure_set(v___x_1106_, 0, v___x_1105_);
-v___x_1107_ = l_Std_Internal_Parsec_String_Parser_run___redArg(v___x_1106_, v_s_1103_);
-return v___x_1107_;
+return l_Std_Internal_Parsec_String_Parser_run___redArg(v___x_1106_, v_s_1103_);
 }
 }
-LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz___boxed(lean_object* v_s_1108_, lean_object* v_extended_1109_){
+LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz___boxed(lean_object* v_s_1109_, lean_object* v_extended_1110_){
 _start:
 {
-uint8_t v_extended_boxed_1110_; lean_object* v_res_1111_; 
-v_extended_boxed_1110_ = lean_unbox(v_extended_1109_);
-v_res_1111_ = l_Std_Time_TimeZone_parsePosixTz(v_s_1108_, v_extended_boxed_1110_);
-return v_res_1111_;
+uint8_t v_extended_boxed_1111_; lean_object* v_res_1112_; 
+v_extended_boxed_1111_ = lean_unbox(v_extended_1110_);
+{
+struct lean_results_1 _res = l_Std_Time_TimeZone_parsePosixTz(v_s_1109_, v_extended_boxed_1111_);
+v_res_1112_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1112_, 0, _res.v0);
+}
+return v_res_1112_;
 }
 }
 lean_object* runtime_initialize_Std_Internal_Parsec(uint8_t builtin);

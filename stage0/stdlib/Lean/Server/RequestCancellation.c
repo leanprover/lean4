@@ -46,11 +46,15 @@ LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellationToken_wasCancelled___b
 LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_requestCancelled;
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_run___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_run(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run___redArg(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableM_run___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableM_run(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(uint8_t);
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(uint8_t);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0___boxed(lean_object*);
 static const lean_ctor_object l_Lean_Server_CancellableT_checkCancelled___redArg___lam__1___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1))}};
 static const lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___lam__1___closed__0 = (const lean_object*)&l_Lean_Server_CancellableT_checkCancelled___redArg___lam__1___closed__0_value;
@@ -65,9 +69,9 @@ LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg(lean
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_checkCancelled(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableM_checkCancelled(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_checkCancelled___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableOfMonadLift___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableOfMonadLift(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -327,54 +331,76 @@ v___x_93_ = lean_apply_1(v_x_92_, v_tk_91_);
 return v___x_93_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run___redArg(lean_object* v_tk_94_, lean_object* v_x_95_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableM_run___redArg(lean_object* v_tk_94_, lean_object* v_x_95_){
 _start:
 {
 lean_object* v___x_97_; 
 v___x_97_ = lean_apply_2(v_x_95_, v_tk_94_, lean_box(0));
-return v___x_97_;
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_97_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_97_);
+lean_dec_ref(v___x_97_);
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run___redArg___boxed(lean_object* v_tk_98_, lean_object* v_x_99_, lean_object* v_a_100_){
 _start:
 {
 lean_object* v_res_101_; 
-v_res_101_ = l_Lean_Server_CancellableM_run___redArg(v_tk_98_, v_x_99_);
+{
+struct lean_results_1 _res = l_Lean_Server_CancellableM_run___redArg(v_tk_98_, v_x_99_);
+v_res_101_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_101_, 0, _res.v0);
+}
 return v_res_101_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run(lean_object* v_00_u03b1_102_, lean_object* v_tk_103_, lean_object* v_x_104_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableM_run(lean_object* v_00_u03b1_102_, lean_object* v_tk_103_, lean_object* v_x_104_){
 _start:
 {
 lean_object* v___x_106_; 
 v___x_106_ = lean_apply_2(v_x_104_, v_tk_103_, lean_box(0));
-return v___x_106_;
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_106_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_106_);
+lean_dec_ref(v___x_106_);
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_run___boxed(lean_object* v_00_u03b1_107_, lean_object* v_tk_108_, lean_object* v_x_109_, lean_object* v_a_110_){
 _start:
 {
 lean_object* v_res_111_; 
-v_res_111_ = l_Lean_Server_CancellableM_run(v_00_u03b1_107_, v_tk_108_, v_x_109_);
+{
+struct lean_results_1 _res = l_Lean_Server_CancellableM_run(v_00_u03b1_107_, v_tk_108_, v_x_109_);
+v_res_111_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_111_, 0, _res.v0);
+}
 return v_res_111_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(uint8_t v_a_112_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(uint8_t v_a_112_){
 _start:
 {
-lean_object* v___x_113_; lean_object* v___x_114_; 
-v___x_113_ = lean_box(v_a_112_);
-v___x_114_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_114_, 0, v___x_113_);
-return v___x_114_;
+uint8_t v_tag_113_; lean_object* v___x_114_; 
+v_tag_113_ = 1;
+v___x_114_ = lean_box(v_a_112_);
+struct lean_results_1 _res = {v___x_114_, v_tag_113_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0___boxed(lean_object* v_a_115_){
 _start:
 {
-uint8_t v_a_244__boxed_116_; lean_object* v_res_117_; 
-v_a_244__boxed_116_ = lean_unbox(v_a_115_);
-v_res_117_ = l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(v_a_244__boxed_116_);
+uint8_t v_a_245__boxed_116_; lean_object* v_res_117_; 
+v_a_245__boxed_116_ = lean_unbox(v_a_115_);
+{
+struct lean_results_1 _res = l_Lean_Server_CancellableT_checkCancelled___redArg___lam__0(v_a_245__boxed_116_);
+v_res_117_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_117_, 0, _res.v0);
+}
 return v_res_117_;
 }
 }
@@ -491,26 +517,26 @@ lean_dec_ref(v_a_172_);
 return v_res_173_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(lean_object* v_a_174_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(lean_object* v_a_174_){
 _start:
 {
 uint8_t v___x_176_; 
 v___x_176_ = l_Lean_Server_RequestCancellationToken_wasCancelledByCancelRequest(v_a_174_);
 if (v___x_176_ == 0)
 {
-lean_object* v___x_177_; lean_object* v___x_178_; 
+lean_object* v___x_177_; uint8_t v_tag_178_; 
 v___x_177_ = ((lean_object*)(l_Lean_Server_CancellableT_checkCancelled___redArg___lam__1___closed__0));
-v___x_178_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_178_, 0, v___x_177_);
-return v___x_178_;
+v_tag_178_ = 0;
+struct lean_results_1 _res = {v___x_177_, v_tag_178_};
+return _res;
 }
 else
 {
-lean_object* v___x_179_; lean_object* v___x_180_; 
+lean_object* v___x_179_; uint8_t v_tag_180_; 
 v___x_179_ = ((lean_object*)(l_Lean_Server_CancellableT_checkCancelled___redArg___lam__1___closed__1));
-v___x_180_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_180_, 0, v___x_179_);
-return v___x_180_;
+v_tag_180_ = 0;
+struct lean_results_1 _res = {v___x_179_, v_tag_180_};
+return _res;
 }
 }
 }
@@ -518,96 +544,102 @@ LEAN_EXPORT lean_object* l_Lean_Server_CancellableT_checkCancelled___at___00Lean
 _start:
 {
 lean_object* v_res_183_; 
-v_res_183_ = l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(v_a_181_);
+{
+struct lean_results_1 _res = l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(v_a_181_);
+v_res_183_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_183_, 0, _res.v0);
+}
 lean_dec_ref(v_a_181_);
 return v_res_183_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_checkCancelled(lean_object* v_a_184_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Server_CancellableM_checkCancelled(lean_object* v_a_184_){
 _start:
 {
-lean_object* v___x_186_; 
-v___x_186_ = l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(v_a_184_);
-return v___x_186_;
+return l_Lean_Server_CancellableT_checkCancelled___at___00Lean_Server_CancellableM_checkCancelled_spec__0(v_a_184_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_checkCancelled___boxed(lean_object* v_a_187_, lean_object* v_a_188_){
+LEAN_EXPORT lean_object* l_Lean_Server_CancellableM_checkCancelled___boxed(lean_object* v_a_188_, lean_object* v_a_189_){
 _start:
 {
-lean_object* v_res_189_; 
-v_res_189_ = l_Lean_Server_CancellableM_checkCancelled(v_a_187_);
-lean_dec_ref(v_a_187_);
-return v_res_189_;
+lean_object* v_res_190_; 
+{
+struct lean_results_1 _res = l_Lean_Server_CancellableM_checkCancelled(v_a_188_);
+v_res_190_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_190_, 0, _res.v0);
+}
+lean_dec_ref(v_a_188_);
+return v_res_190_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableOfMonadLift___redArg(lean_object* v_inst_190_, lean_object* v_inst_191_){
+LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableOfMonadLift___redArg(lean_object* v_inst_191_, lean_object* v_inst_192_){
 _start:
 {
-lean_object* v___x_192_; 
-v___x_192_ = lean_apply_2(v_inst_190_, lean_box(0), v_inst_191_);
-return v___x_192_;
+lean_object* v___x_193_; 
+v___x_193_ = lean_apply_2(v_inst_191_, lean_box(0), v_inst_192_);
+return v___x_193_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableOfMonadLift(lean_object* v_m_193_, lean_object* v_n_194_, lean_object* v_inst_195_, lean_object* v_inst_196_){
+LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableOfMonadLift(lean_object* v_m_194_, lean_object* v_n_195_, lean_object* v_inst_196_, lean_object* v_inst_197_){
 _start:
 {
-lean_object* v___x_197_; 
-v___x_197_ = lean_apply_2(v_inst_195_, lean_box(0), v_inst_196_);
-return v___x_197_;
+lean_object* v___x_198_; 
+v___x_198_ = lean_apply_2(v_inst_196_, lean_box(0), v_inst_197_);
+return v___x_198_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableCancellableTOfMonadOfMonadLiftTBaseIO___redArg(lean_object* v_inst_198_, lean_object* v_inst_199_){
+LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableCancellableTOfMonadOfMonadLiftTBaseIO___redArg(lean_object* v_inst_199_, lean_object* v_inst_200_){
 _start:
 {
-lean_object* v___x_200_; 
-v___x_200_ = lean_alloc_closure((void*)(l_Lean_Server_CancellableT_checkCancelled___boxed), 4, 3);
-lean_closure_set(v___x_200_, 0, lean_box(0));
-lean_closure_set(v___x_200_, 1, v_inst_198_);
-lean_closure_set(v___x_200_, 2, v_inst_199_);
-return v___x_200_;
+lean_object* v___x_201_; 
+v___x_201_ = lean_alloc_closure((void*)(l_Lean_Server_CancellableT_checkCancelled___boxed), 4, 3);
+lean_closure_set(v___x_201_, 0, lean_box(0));
+lean_closure_set(v___x_201_, 1, v_inst_199_);
+lean_closure_set(v___x_201_, 2, v_inst_200_);
+return v___x_201_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableCancellableTOfMonadOfMonadLiftTBaseIO(lean_object* v_m_201_, lean_object* v_inst_202_, lean_object* v_inst_203_){
+LEAN_EXPORT lean_object* l_Lean_Server_instMonadCancellableCancellableTOfMonadOfMonadLiftTBaseIO(lean_object* v_m_202_, lean_object* v_inst_203_, lean_object* v_inst_204_){
 _start:
 {
-lean_object* v___x_204_; 
-v___x_204_ = lean_alloc_closure((void*)(l_Lean_Server_CancellableT_checkCancelled___boxed), 4, 3);
-lean_closure_set(v___x_204_, 0, lean_box(0));
-lean_closure_set(v___x_204_, 1, v_inst_202_);
-lean_closure_set(v___x_204_, 2, v_inst_203_);
-return v___x_204_;
+lean_object* v___x_205_; 
+v___x_205_ = lean_alloc_closure((void*)(l_Lean_Server_CancellableT_checkCancelled___boxed), 4, 3);
+lean_closure_set(v___x_205_, 0, lean_box(0));
+lean_closure_set(v___x_205_, 1, v_inst_203_);
+lean_closure_set(v___x_205_, 2, v_inst_204_);
+return v___x_205_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check___redArg(lean_object* v_inst_205_){
+LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check___redArg(lean_object* v_inst_206_){
 _start:
 {
-lean_inc(v_inst_205_);
-return v_inst_205_;
+lean_inc(v_inst_206_);
+return v_inst_206_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check___redArg___boxed(lean_object* v_inst_206_){
+LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check___redArg___boxed(lean_object* v_inst_207_){
 _start:
 {
-lean_object* v_res_207_; 
-v_res_207_ = l_Lean_Server_RequestCancellation_check___redArg(v_inst_206_);
-lean_dec(v_inst_206_);
-return v_res_207_;
+lean_object* v_res_208_; 
+v_res_208_ = l_Lean_Server_RequestCancellation_check___redArg(v_inst_207_);
+lean_dec(v_inst_207_);
+return v_res_208_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check(lean_object* v_m_208_, lean_object* v_inst_209_){
+LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check(lean_object* v_m_209_, lean_object* v_inst_210_){
 _start:
 {
-lean_inc(v_inst_209_);
-return v_inst_209_;
+lean_inc(v_inst_210_);
+return v_inst_210_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check___boxed(lean_object* v_m_210_, lean_object* v_inst_211_){
+LEAN_EXPORT lean_object* l_Lean_Server_RequestCancellation_check___boxed(lean_object* v_m_211_, lean_object* v_inst_212_){
 _start:
 {
-lean_object* v_res_212_; 
-v_res_212_ = l_Lean_Server_RequestCancellation_check(v_m_210_, v_inst_211_);
-lean_dec(v_inst_211_);
-return v_res_212_;
+lean_object* v_res_213_; 
+v_res_213_ = l_Lean_Server_RequestCancellation_check(v_m_211_, v_inst_212_);
+lean_dec(v_inst_212_);
+return v_res_213_;
 }
 }
 lean_object* runtime_initialize_Lean_Server_ServerTask(uint8_t builtin);

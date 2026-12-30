@@ -31,7 +31,11 @@ uint8_t l_Lean_Syntax_isNone(lean_object*);
 uint8_t l_Lean_Syntax_matchesNull(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_Fmt_fmtAttribute;
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtRegisterLinterSet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_Fmt_fmtRegisterLinterSet___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtRegisterLinterSet___closed__0_value;
 static const lean_string_object l_Lean_Fmt_fmtRegisterLinterSet___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Linter"};
@@ -69,7 +73,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(255, 5, 173, 128, 146, 129, 66, 22)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Fmt_fmtRegisterLinterSet(lean_object* v_x_21_, lean_object* v_a_22_, lean_object* v_a_23_){
 _start:
@@ -325,24 +329,27 @@ lean_dec_ref(v_a_92_);
 return v_res_94_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1(){
 _start:
 {
-lean_object* v___x_102_; lean_object* v___x_103_; lean_object* v___x_104_; lean_object* v___x_105_; lean_object* v___x_106_; 
+lean_object* v___x_102_; lean_object* v___x_103_; lean_object* v___x_104_; lean_object* v___x_105_; 
 v___x_102_ = l_Lean_Fmt_fmtAttribute;
 v___x_103_ = ((lean_object*)(l_Lean_Fmt_fmtRegisterLinterSet___closed__3));
 v___x_104_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___closed__2));
 v___x_105_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtRegisterLinterSet___boxed), 3, 0);
-v___x_106_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_102_, v___x_103_, v___x_104_, v___x_105_);
-return v___x_106_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_102_, v___x_103_, v___x_104_, v___x_105_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___boxed(lean_object* v_a_107_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___boxed(lean_object* v_a_108_){
 _start:
 {
-lean_object* v_res_108_; 
-v_res_108_ = l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1();
-return v_res_108_;
+lean_object* v_res_109_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1();
+v_res_109_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_109_, 0, _res.v0);
+}
+return v_res_109_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Basic(uint8_t builtin);
@@ -364,7 +371,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1();
+res = l___private_Lean_Fmt_Formatters_Lean_Linter_Sets_0__Lean_Fmt_fmtRegisterLinterSet___regBuiltin_Lean_Fmt_fmtRegisterLinterSet__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

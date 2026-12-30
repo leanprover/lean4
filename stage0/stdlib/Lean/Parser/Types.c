@@ -89,7 +89,11 @@ lean_object* l_String_decidableLT___boxed(lean_object*, lean_object*);
 lean_object* l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
 lean_object* lean_array_mk(lean_object*);
-lean_object* l_Lean_addBuiltinDocString(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_addBuiltinDocString(lean_object*, lean_object*);
 lean_object* lean_obj_tag_nat(lean_object*);
 lean_object* l_Array_toSubarray___redArg(lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_instInhabitedFileMap_default;
@@ -500,7 +504,7 @@ static const lean_ctor_object l___private_Lean_Parser_Types_0__Lean_Parser_withC
 static const lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__1 = (const lean_object*)&l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__1_value;
 static const lean_string_object l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 541, .m_capacity = 541, .m_length = 540, .m_data = "Run `p` and record result in parser cache for any further invocation with this `parserName`, parser context, and parser state.\n`p` cannot access syntax stack elements pushed before the invocation in order to make caching independent of parser history.\nAs this excludes trailing parsers from being cached, we also reset `lhsPrec`, which is not read but set by leading parsers, to 0\nin order to increase cache hits. Finally, `errorMsg` is also reset to `none` as a leading parser should not be called in the first\nplace if there was an error."};
 static const lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__2 = (const lean_object*)&l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__2_value;
-LEAN_EXPORT lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1();
 LEAN_EXPORT lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___boxed(lean_object*);
 static const lean_array_object l_Lean_Parser_ParserFn_run___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
 static const lean_object* l_Lean_Parser_ParserFn_run___closed__0 = (const lean_object*)&l_Lean_Parser_ParserFn_run___closed__0_value;
@@ -7064,36 +7068,39 @@ return v___x_2151_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1(){
 _start:
 {
-lean_object* v___x_2161_; lean_object* v___x_2162_; lean_object* v___x_2163_; 
+lean_object* v___x_2161_; lean_object* v___x_2162_; 
 v___x_2161_ = ((lean_object*)(l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__1));
 v___x_2162_ = ((lean_object*)(l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___closed__2));
-v___x_2163_ = l_Lean_addBuiltinDocString(v___x_2161_, v___x_2162_);
-return v___x_2163_;
+return l_Lean_addBuiltinDocString(v___x_2161_, v___x_2162_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___boxed(lean_object* v_a_2164_){
+LEAN_EXPORT lean_object* l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___boxed(lean_object* v_a_2165_){
 _start:
 {
-lean_object* v_res_2165_; 
-v_res_2165_ = l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1();
-return v_res_2165_;
+lean_object* v_res_2166_; 
+{
+struct lean_results_1 _res = l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1();
+v_res_2166_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2166_, 0, _res.v0);
+}
+return v_res_2166_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_ParserFn_run(lean_object* v_p_2173_, lean_object* v_ictx_2174_, lean_object* v_pmctx_2175_, lean_object* v_tokens_2176_, lean_object* v_s_2177_){
+LEAN_EXPORT lean_object* l_Lean_Parser_ParserFn_run(lean_object* v_p_2174_, lean_object* v_ictx_2175_, lean_object* v_pmctx_2176_, lean_object* v_tokens_2177_, lean_object* v_s_2178_){
 _start:
 {
-lean_object* v___x_2178_; lean_object* v___x_2179_; lean_object* v___x_2180_; 
-v___x_2178_ = ((lean_object*)(l_Lean_Parser_ParserFn_run___closed__1));
-v___x_2179_ = lean_alloc_ctor(0, 4, 0);
-lean_ctor_set(v___x_2179_, 0, v_ictx_2174_);
-lean_ctor_set(v___x_2179_, 1, v_pmctx_2175_);
-lean_ctor_set(v___x_2179_, 2, v___x_2178_);
-lean_ctor_set(v___x_2179_, 3, v_tokens_2176_);
-v___x_2180_ = lean_apply_2(v_p_2173_, v___x_2179_, v_s_2177_);
-return v___x_2180_;
+lean_object* v___x_2179_; lean_object* v___x_2180_; lean_object* v___x_2181_; 
+v___x_2179_ = ((lean_object*)(l_Lean_Parser_ParserFn_run___closed__1));
+v___x_2180_ = lean_alloc_ctor(0, 4, 0);
+lean_ctor_set(v___x_2180_, 0, v_ictx_2175_);
+lean_ctor_set(v___x_2180_, 1, v_pmctx_2176_);
+lean_ctor_set(v___x_2180_, 2, v___x_2179_);
+lean_ctor_set(v___x_2180_, 3, v_tokens_2177_);
+v___x_2181_ = lean_apply_2(v_p_2174_, v___x_2180_, v_s_2178_);
+return v___x_2181_;
 }
 }
 lean_object* runtime_initialize_Lean_Data_Trie(uint8_t builtin);
@@ -7129,7 +7136,7 @@ l_Lean_Parser_instInhabitedFirstTokens_default = _init_l_Lean_Parser_instInhabit
 lean_mark_persistent(l_Lean_Parser_instInhabitedFirstTokens_default);
 l_Lean_Parser_instInhabitedFirstTokens = _init_l_Lean_Parser_instInhabitedFirstTokens();
 lean_mark_persistent(l_Lean_Parser_instInhabitedFirstTokens);
-res = l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1();
+res = l___private_Lean_Parser_Types_0__Lean_Parser_withCache___regBuiltin_Lean_Parser_withCache_docString__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

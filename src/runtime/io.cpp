@@ -1544,6 +1544,11 @@ static inline obj_res ref_get(b_obj_arg ref, Project project) {
 }
 
 extern "C" LEAN_EXPORT obj_res lean_st_ref_get_mt(b_obj_arg ref) {
+    // We do not need to own the reference to read a scalar, there is nothing to retain. For example,
+    // elaboration checks a shared `IO.CancelToken` at each step. A plain load avoids two atomic exchanges.
+    object * val = mt_ref_val_addr(ref)->load();
+    if (val != nullptr && lean_is_scalar(val))
+        return val;
     return ref_get(ref, [](object * val) { return val; });
 }
 

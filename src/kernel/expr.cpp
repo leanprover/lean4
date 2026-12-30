@@ -10,12 +10,14 @@ Author: Leonardo de Moura
 #include <string>
 #include <algorithm>
 #include <limits>
+#include <optional>
 #include "runtime/hash.h"
 #include "runtime/buffer.h"
 #include "kernel/expr.h"
 #include "kernel/expr_eq_fn.h"
 #include "kernel/expr_sets.h"
 #include "kernel/for_each_fn.h"
+#include "kernel/ptr_pair_set.h"
 #include "kernel/replace_fn.h"
 #include "kernel/abstract.h"
 #include "kernel/instantiate.h"
@@ -272,28 +274,51 @@ static bool has_loose_bvars_in_domain(expr const & b, unsigned vidx, bool strict
     }
 }
 
+class has_loose_bvar_fn {
+    /* Most searches finish after a few nodes. Start remembering shared subterms after this number of nodes. */
+    static constexpr size_t uncached_nodes = 32;
+    std::optional<ptr_pair_set> m_visited;
+    size_t m_counter = 0;
+
+    bool visit(b_obj_arg e_, unsigned idx) {
+        if (++m_counter > uncached_nodes && !is_likely_unshared_core(e_)) {
+            if (!m_visited) m_visited.emplace();
+            if (!m_visited->insert(e_, idx)) return false; // otherwise the search would have ended
+        }
+        expr const & e = TO_REF(expr, e_);
+        switch (e.kind()) {
+        case expr_kind::Const: case expr_kind::Sort:
+        case expr_kind::BVar:  case expr_kind::Lit:
+        case expr_kind::MVar:  case expr_kind::FVar:
+            return false;
+        case expr_kind::MData:
+            return (*this)(mdata_expr(e).raw(), idx);
+        case expr_kind::Proj:
+            return (*this)(proj_expr(e).raw(), idx);
+        case expr_kind::App:
+            return (*this)(app_fn(e).raw(), idx) || (*this)(app_arg(e).raw(), idx);
+        case expr_kind::Lambda: case expr_kind::Pi:
+            return (*this)(binding_domain(e).raw(), idx) || (*this)(binding_body(e).raw(), idx+1);
+        case expr_kind::Let:
+            return (*this)(let_type(e).raw(), idx) || (*this)(let_value(e).raw(), idx) || (*this)(let_body(e).raw(), idx+1);
+        }
+        lean_unreachable();
+    }
+public:
+    LEAN_ALWAYS_INLINE bool operator()(b_obj_arg e, unsigned idx) {
+        unsigned range = get_loose_bvar_range(TO_REF(expr, e));
+        if (idx >= range) return false;
+        // The range is the index of the largest loose bound variable plus one.
+        // Thus, `idx + 1` is at most the range, and it does not overflow.
+        return idx + 1 == range || visit(e, idx);
+    }
+};
+
 bool has_loose_bvar(expr const & e, size_t idx) {
-    if (idx >= get_loose_bvar_range(e))
-        return false;
-    // The loose bvar range has 20 bits. Narrowing keeps the arithmetic of this hot traversal at 32 bits.
-    unsigned i = static_cast<unsigned>(idx);
-    bool found = false;
-    for_each(e, [&](expr const & e, unsigned offset) {
-            if (found)
-                return false; // already found
-            unsigned n_i = i + offset;
-            if (n_i < i)
-                return false; // overflow, vidx cannot be this large
-            if (n_i >= get_loose_bvar_range(e))
-                return false; // expression e does not contain bound variables with idx >= n_i
-            if (is_var(e)) {
-                nat const & vidx = bvar_idx(e);
-                if (vidx == n_i)
-                    found = true;
-            }
-            return true; // continue search
-        });
-    return found;
+    unsigned range = get_loose_bvar_range(e);
+    if (idx >= range) return false;
+    // The loose bvar range has 20 bits, we can narrow `idx`.
+    return idx + 1 == range || has_loose_bvar_fn()(e.raw(), static_cast<unsigned>(idx));
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_has_loose_bvar(b_obj_arg e, b_obj_arg i) {

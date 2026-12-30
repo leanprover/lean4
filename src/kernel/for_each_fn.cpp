@@ -15,82 +15,63 @@ Author: Leonardo de Moura
 
 namespace lean {
 
+enum class for_each_step { Visit, Skip, Stop };
+
 /*
 If `partial_apps = true`, then given a term `g a b`, we also apply the function `m_f` to `g a`,
 and not only to `g`, `a`, and `b`.
+
+`m_f` returns a `for_each_step`. The methods return `false` if the traversal must stop.
 */
 template<bool partial_apps, typename F> class for_each_fn {
     ptr_pair_set m_cache;
-    F const & m_f;
+    F            m_f;
 
-    bool visited(expr const & e) {
-        if (is_likely_unshared(e)) return false;
-        return !m_cache.insert(e.raw(), 0);
+    bool apply_fn(b_obj_arg e) {
+        return is_app_core(e) ? apply_fn(lean_ctor_get(e, 0)) && apply(lean_ctor_get(e, 1)) : apply(e);
     }
 
-    void apply_fn(expr const & e) {
-        if (is_app(e)) {
-            apply_fn(app_fn(e));
-            apply(app_arg(e));
-        } else {
-            apply(e);
-        }
-    }
-
-    void apply(expr const & e) {
-        switch (e.kind()) {
+    bool apply(b_obj_arg e) {
+        switch (expr_kind_core(e)) {
         case expr_kind::Const: case expr_kind::BVar: case expr_kind::Sort:
-            m_f(e);
-            return;
+            return m_f(e) != for_each_step::Stop;
         default:
             break;
         }
 
-        if (visited(e))
-            return;
+        if (!is_likely_unshared_core(e) && !m_cache.insert(e, 0))
+            return true;
 
-        if (!m_f(e))
-            return;
+        switch (m_f(e)) {
+        case for_each_step::Visit: break;
+        case for_each_step::Skip:  return true;
+        case for_each_step::Stop:  return false;
+        }
 
-        switch (e.kind()) {
+        expr const & e_ = TO_REF(expr, e);
+        switch (e_.kind()) {
         case expr_kind::Const: case expr_kind::BVar:
         case expr_kind::Sort:  case expr_kind::Lit:
         case expr_kind::MVar:  case expr_kind::FVar:
-            return;
+            return true;
         case expr_kind::MData:
-            apply(mdata_expr(e));
-            return;
+            return apply(mdata_expr(e_).raw());
         case expr_kind::Proj:
-            apply(proj_expr(e));
-            return;
+            return apply(proj_expr(e_).raw());
         case expr_kind::App:
-            if (partial_apps)
-                apply(app_fn(e));
-            else
-                apply_fn(app_fn(e));
-            apply(app_arg(e));
-            return;
+            return (partial_apps ? apply(app_fn(e_).raw()) : apply_fn(app_fn(e_).raw())) && apply(app_arg(e_).raw());
         case expr_kind::Lambda: case expr_kind::Pi:
-            apply(binding_domain(e));
-            apply(binding_body(e));
-            return;
+            return apply(binding_domain(e_).raw()) && apply(binding_body(e_).raw());
         case expr_kind::Let:
-            apply(let_type(e));
-            apply(let_value(e));
-            apply(let_body(e));
-            return;
+            return apply(let_type(e_).raw()) && apply(let_value(e_).raw()) && apply(let_body(e_).raw());
         }
+        lean_unreachable();
     }
 
 public:
     explicit for_each_fn(F const & f):m_f(f) {}
-    void operator()(expr const & e) { apply(e); }
+    void operator()(expr const & e) { apply(e.raw()); }
 };
-
-template<bool partial_apps, typename F>
-static void for_each_core(expr const & e, F const & f) {
-    for_each_fn<partial_apps, F>{f}(e);
-}
 
 class for_each_offset_fn {
     ptr_pair_set m_cache;
@@ -150,34 +131,37 @@ public:
 };
 
 void for_each(expr const & e, std::function<bool(expr const &)> && f) { // NOLINT
-    for_each_core<true>(e, f);
+    auto g = [&](b_obj_arg e) { return f(TO_REF(expr, e)) ? for_each_step::Visit : for_each_step::Skip; };
+    for_each_fn<true, decltype(g)>{g}(e);
 }
 
 void for_each(expr const & e, std::function<bool(expr const &, unsigned)> && f) { // NOLINT
     return for_each_offset_fn(f)(e);
 }
 
-extern "C" LEAN_EXPORT obj_res lean_find_expr(b_obj_arg p, b_obj_arg e_) {
-    lean_object * found = nullptr;
-    expr const & e = TO_REF(expr, e_);
-    for_each_core<true>(e, [&](expr const & e) {
-        if (found != nullptr) return false;
-        lean_inc(p);
-        lean_inc_ref(e.raw());
-        if (lean_unbox(lean_apply_1(p, e.raw()))) {
-            found = e.raw();
-            return false;
-        }
-        return true;
-    });
-    if (found) {
-        lean_inc_ref(found);
-        lean_object * r = lean_alloc_ctor(1, 1, 0);
-        lean_ctor_set(r, 0, found);
+/* Search `e` using `f`, which returns `for_each_step::Stop` at the result. Return `some` result or `none`. */
+template<bool partial_apps, typename F>
+static obj_res find_expr(b_obj_arg e, F const & f) {
+    object * found = nullptr;
+    auto g = [&](b_obj_arg e) {
+        for_each_step r = f(e);
+        if (r == for_each_step::Stop) found = e;
         return r;
-    } else {
-        return lean_box(0);
-    }
+    };
+    for_each_fn<partial_apps, decltype(g)>{g}(TO_REF(expr, e));
+    if (!found) return lean_box(0);
+    lean_inc_ref(found);
+    object * r = lean_alloc_ctor(1, 1, 0);
+    lean_ctor_set(r, 0, found);
+    return r;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_find_expr(b_obj_arg p, b_obj_arg e) {
+    return find_expr<true>(e, [=](b_obj_arg e) {
+        lean_inc_ref(p);
+        lean_inc_ref(e);
+        return lean_unbox(lean_apply_1(p, e)) ? for_each_step::Stop : for_each_step::Visit;
+    });
 }
 
 /*
@@ -189,33 +173,17 @@ inductive FindStep where
   /-- Do not search subterms -/ | done
 ```
 */
-extern "C" LEAN_EXPORT obj_res lean_find_ext_expr(b_obj_arg p, b_obj_arg e_) {
-    lean_object * found = nullptr;
-    expr const & e = TO_REF(expr, e_);
+extern "C" LEAN_EXPORT obj_res lean_find_ext_expr(b_obj_arg p, b_obj_arg e) {
     // Recall that `findExt?` skips partial applications.
-    for_each_core<false>(e, [&](expr const & e) {
-        if (found != nullptr) return false;
-        lean_inc(p);
-        lean_inc_ref(e.raw());
-        switch(lean_unbox(lean_apply_1(p, e.raw()))) {
-        case 0: // found
-            found = e.raw();
-            return false;
-        case 1: // visit
-            return true;
-        case 2: // done
-            return false;
-        default:
-            lean_unreachable();
+    return find_expr<false>(e, [=](b_obj_arg e) {
+        lean_inc_ref(p);
+        lean_inc_ref(e);
+        switch (lean_unbox(lean_apply_1(p, e))) {
+        case 0: return for_each_step::Stop;  // found
+        case 1: return for_each_step::Visit; // visit
+        case 2: return for_each_step::Skip;  // done
+        default: lean_unreachable();
         }
     });
-    if (found) {
-        lean_inc_ref(found);
-        lean_object * r = lean_alloc_ctor(1, 1, 0);
-        lean_ctor_set(r, 0, found);
-        return r;
-    } else {
-        return lean_box(0);
-    }
 }
 }

@@ -219,7 +219,7 @@ is sent.
 -/
 private def resourceSpecificHeaders : Array Header.Name :=
   #[.contentType, .contentLength, .contentEncoding, .contentLanguage, .contentLocation, .lastModified,
-    .mk "digest"]
+    .digest]
 
 /--
 Strips headers that must not survive a cross-origin hop or a method-changing

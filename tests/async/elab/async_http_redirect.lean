@@ -351,9 +351,9 @@ info: "connection: false, x-hop: false"
 
 -- A `Digest` of the dropped body goes with it (RFC 9110 §15.4), and stays with a body sent again.
 #guard [(Status.seeOther, false), (.temporaryRedirect, true)].all fun (status, kept) =>
-  let headers := Headers.empty.insert (.mk "digest") (.ofString! "sha-256=AAAA")
+  let headers := Headers.empty.insert .digest (.ofString! "sha-256=AAAA")
   match plan? (decideRedirect origin (mkReq .post headers) true status (withLocation "/x")) with
-  | some p => p.headers.contains (.mk "digest") == kept
+  | some p => p.headers.contains .digest == kept
   | none => false
 
 /-! ## `Status.isRedirection` boundaries -/

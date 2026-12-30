@@ -1,0 +1,6 @@
+{
+    "solution_module": "Legit",
+    "theorem_names": ["comm"],
+    "definition_names": ["foo"],
+    "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

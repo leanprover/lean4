@@ -1,0 +1,14 @@
+name = "comparatortest"
+version = "0.1.0"
+
+[[lean_lib]]
+name = "Legit"
+
+[[lean_lib]]
+name = "Budden"
+
+[[lean_lib]]
+name = "AddOverride"
+
+[[lean_lib]]
+name = "PrivateLeak"

@@ -1,0 +1,5 @@
+{
+    "solution_module": "AddOverride",
+    "theorem_names": ["one_plus_one_eq_zero"],
+    "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

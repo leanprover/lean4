@@ -94,6 +94,8 @@ public structure LakeOptions where
   challengeFromExport? : Option FilePath := none
   /-- File received via `lake comparator --solution-from-export` -/
   solutionFromExport? : Option FilePath := none
+  /-- Output path for `lake comparator --emit-challenge` -/
+  emitChallenge? : Option FilePath := none
   /-- Whether `lake check` and `lake comparator` run every bundled checker (via `--paranoid`). -/
   paranoid : Bool := false
   /-- Whether commands should run the project's code in a sandbox (via `--sandbox`). -/
@@ -481,6 +483,9 @@ def lakeLongOption : (opt : String) → CliM PUnit
 | "--solution-from-export" => do
   let file ← takeOptArg "--solution-from-export" "path"
   modifyThe LakeOptions ({· with solutionFromExport? := some file})
+| "--emit-challenge" => do
+  let file ← takeOptArg "--emit-challenge" "path"
+  modifyThe LakeOptions ({· with emitChallenge? := some file})
 | "--paranoid" => modifyThe LakeOptions ({· with paranoid := true})
 | "--sandbox" => modifyThe LakeOptions ({· with sandbox := true})
 | "--inadvisably-no-sandbox" => modifyThe LakeOptions ({· with inadvisablyNoSandbox := true})
@@ -1433,8 +1438,8 @@ protected def comparator : CliM PUnit := do
   let cfg ← mkLoadConfig opts
   exit <| ←
     Check.runComparator opts.comparatorConfig? opts.challengeFromExport? opts.solutionFromExport?
-      opts.paranoid opts.inadvisablyNoSandbox (opts.outFormat matches .json) leanInstall lakeInstall
-      cfg.wsDir
+      opts.emitChallenge? opts.paranoid opts.inadvisablyNoSandbox (opts.outFormat matches .json)
+      leanInstall lakeInstall cfg.wsDir
 
 /--
 The half of `lake check` that runs inside the sandbox, selected by `LAKE_CHECK_EXPORT`.

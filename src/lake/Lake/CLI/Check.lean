@@ -13,6 +13,7 @@ public import Lake.Util.Exit
 public import Lake.Util.Version
 public import Lean.Data.Json.FromToJson
 import Lean.Environment
+import Lean.PrettyPrinter
 import Lean.Replay
 import Init.Data.String.Search
 import Init.Data.String.TakeDrop
@@ -173,7 +174,9 @@ public instance : Lean.ToJson ExternalKernel where
 
 structure Context where
   projectDir : System.FilePath
-  challengeModule : Lean.Name
+  challengeModule : Option Lean.Name
+  challengeImports : Array Lean.Name
+  emitChallenge? : Option System.FilePath
   solutionModule : Lean.Name
   theoremNames : Array Lean.Name
   definitionNames : Array Lean.Name
@@ -189,6 +192,7 @@ structure Context where
   binPath : String
   whichSandbox : SandboxLocation
   whichLake : System.FilePath
+  whichLean : System.FilePath
   /--
   Bound into the sandbox. Redundant for a Lake co-located with the toolchain, but a Lake installed
   on its own keeps its `.olean`s outside `leanPrefix`, and cannot detect its own configuration
@@ -250,7 +254,7 @@ def getLeanPrefix : M System.FilePath := do return (← read).leanPrefix
 def getLakeHome : M System.FilePath := do return (← read).lakeHome
 
 @[inline]
-def getChallengeModule : M Lean.Name := do return (← read).challengeModule
+def getChallengeModule : M (Option Lean.Name) := do return (← read).challengeModule
 
 @[inline]
 def getSolutionModule : M Lean.Name := do return (← read).solutionModule
@@ -981,19 +985,151 @@ where
     step .checkAxioms do
       IO.ofExcept <| checkAxioms solution theoremNames definitionNames (← getLegalAxioms)
 
+/-- Pretty-printer options used when synthesizing a clean challenge from a solution's export:
+implicit and typeclass instance arguments are omitted (`pp.instances := false`, `pp.explicit := false`)
+so re-elaboration binds instances canonically in the clean imported environment rather than copying
+file-local/private overrides from the solution. -/
+def synthChallengePPOptions : Lean.Options :=
+  Lean.Options.empty
+    |>.setBool `pp.universes true
+    |>.setBool `pp.numericTypes true
+    |>.setBool `pp.piBinderTypes true
+    |>.setBool `pp.funBinderTypes true
+    |>.setBool `pp.instances false
+    |>.setBool `pp.explicit false
+
+def formatLevelParams (lvls : List Lean.Name) : String :=
+  if lvls.isEmpty then ""
+  else ".{" ++ ", ".intercalate (lvls.map toString) ++ "}"
+
+/--
+Synthesizes a clean `Challenge.lean` from the solution's NDJSON export (never mapping any untrusted
+`.olean` into this process), compiles it inside the sandbox using only the trusted `challengeImports`,
+and exports it for comparison against the solution.
+-/
+def withSynthesizedChallengeExport (solutionExportPath : System.FilePath)
+    (exportTargets : Array Lean.Name) (f : System.FilePath → M α) : M α := do
+  let leanPrefix ← getLeanPrefix
+  let ctx ← read
+  let baseLeanPath :=
+    if ctx.leanPath.isEmpty then
+      (leanPrefix / "lib" / "lean").toString
+    else
+      ctx.leanPath
+  let baseBinPath :=
+    if ctx.binPath.isEmpty then
+      (leanPrefix / "bin").toString
+    else
+      ctx.binPath
+  IO.FS.withTempDir fun synthDir => do
+    let synthModName := `_SynthChallenge
+    let synthLean := synthDir / s!"{synthModName}.lean"
+    let synthOlean := synthDir / s!"{synthModName}.olean"
+    step (.buildModule .challenge) do
+      progress "Synthesizing clean challenge from solution export"
+      let solution ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk solutionExportPath .read)
+      let emptyEnv ← Lean.mkEmptyEnvironment
+      let quotTargets := [``Quot.mk, ``Quot.lift, ``Quot.ind]
+      let kernelConstMap := quotTargets.foldl (init := solution.constMap) (·.erase ·)
+      let kernelEnv ← emptyEnv.toKernelEnv.replay kernelConstMap
+      let replayEnv := Lean.Environment.ofKernelEnv kernelEnv
+
+      let mut src := "-- Auto-generated clean challenge for `lake comparator`.\n"
+      for imp in ctx.challengeImports do
+        if imp != `Init then
+          src := src ++ s!"import {imp}\n"
+      src := src ++ "set_option autoImplicit false\n\n"
+
+      let coreCtx : Lean.Core.Context := {
+        fileName := "<comparator_synthesized_challenge>"
+        fileMap := default
+        options := synthChallengePPOptions
+      }
+      let coreState : Lean.Core.State := { env := replayEnv }
+      for thmName in ← getTheoremNames do
+        let some ci := replayEnv.find? thmName
+          | throw <| IO.userError s!"Theorem '{thmName}' not found in solution export"
+        let .thmInfo t := ci
+          | throw <| IO.userError s!"Solution constant '{thmName}' is not a theorem"
+        let (fmt, _) ← (Lean.Meta.ppExpr t.type).run' {} {} |>.toIO coreCtx coreState
+        let lvls := formatLevelParams t.levelParams
+        src := src ++ s!"theorem _root_.{thmName}{lvls} : {fmt.pretty} := sorry\n\n"
+
+      IO.FS.writeFile synthLean src
+      if let some outPath := ctx.emitChallenge? then
+        IO.FS.writeFile outPath src
+        progress s!"Wrote synthesized clean challenge to {outPath}"
+
+      let projectDir ← getProjectDir
+      let dotLakeDir := projectDir / ".lake"
+      let mut readable := #[projectDir, leanPrefix, ← getLakeHome]
+      if ← dotLakeDir.pathExists then
+        readable := readable.push dotLakeDir
+      runSandBoxed {
+        cmd := ctx.whichLean.toString
+        args := #["-R", synthDir.toString, "-o", synthOlean.toString, synthLean.toString]
+        envPass := #["PATH", "LEAN_PATH", "LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"]
+        envOverride := #[
+          ("LEAN_ABORT_ON_PANIC", some "1"),
+          ("LEAN_PATH", some baseLeanPath),
+          ("PATH", some baseBinPath)
+        ]
+        readablePaths := readable
+        writablePaths := #[synthDir]
+        tmpfsPaths := ← forbiddenPaths
+      }
+
+    let projectDir ← getProjectDir
+    let dotLakeDir := projectDir / ".lake"
+    let whichLean4Export := ctx.whichLean4Export
+    let exportLeanPath := s!"{synthDir}{System.SearchPath.separator}{baseLeanPath}"
+    let mut exportReadable := #[projectDir, synthDir, leanPrefix, whichLean4Export]
+    if ← dotLakeDir.pathExists then
+      exportReadable := exportReadable.push dotLakeDir
+    progress s!"Exporting {exportTargets} from synthesized challenge"
+    IO.FS.withTempFile fun exportHandle challengeExportPath => do
+      step (.exportModule .challenge) <| runSandBoxedWithStdoutTo exportHandle {
+        cmd := whichLean4Export.toString
+        args := #[synthModName.toString, "--"] ++ exportTargets.map (·.toString)
+        envPass := #["PATH", "LEAN_PATH", "LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"]
+        envOverride := #[
+          ("LEAN_ABORT_ON_PANIC", some "1"),
+          ("LEAN_PATH", some exportLeanPath),
+          ("PATH", some baseBinPath)
+        ]
+        readablePaths := exportReadable
+        writablePaths := #[]
+        tmpfsPaths := ← forbiddenPaths
+      }
+      f challengeExportPath
+
 def compareIt : M Unit := do
   let exportTargets := (← builtinTargets) ++ (← getTheoremNames) ++ (← getLegalAxioms)
     ++ (← primitiveTargets) ++ (← getDefinitionNames)
 
-  let challengeModule ← getChallengeModule
-  withSafeBuildAndExport .challenge challengeModule exportTargets fun challengeExportPath => do
-    let solutionModule ← getSolutionModule
-    withSafeBuildAndExport .solution solutionModule exportTargets fun solutionExportPath => do
-      verifyMatch challengeExportPath solutionExportPath
-      progress "Your solution is okay!"
+  match ← getChallengeModule with
+  | some challengeModule =>
+    withSafeBuildAndExport .challenge challengeModule exportTargets fun challengeExportPath => do
+      let solutionModule ← getSolutionModule
+      withSafeBuildAndExport .solution solutionModule exportTargets fun solutionExportPath => do
+        verifyMatch challengeExportPath solutionExportPath
+        progress "Your solution is okay!"
+  | none =>
+    if let some challengeExportPath := (← read).moduleStore[ModuleKind.challenge]? then
+      let solutionModule ← getSolutionModule
+      withSafeBuildAndExport .solution solutionModule exportTargets fun solutionExportPath => do
+        verifyMatch challengeExportPath solutionExportPath
+        progress "Your solution is okay!"
+    else
+      let solutionModule ← getSolutionModule
+      withSafeBuildAndExport .solution solutionModule exportTargets fun solutionExportPath => do
+        withSynthesizedChallengeExport solutionExportPath exportTargets fun challengeExportPath => do
+          verifyMatch challengeExportPath solutionExportPath
+          progress "Your solution is okay!"
 
 public structure Config where
-  challenge_module : String
+  challenge_module? : Option String := none
+  challenge_imports? : Option (Array String) := none
   solution_module : String
   theorem_names : Array String
   definition_names : Option (Array String) := none
@@ -1235,7 +1371,9 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (js
 
   return .ok {
     projectDir := ← IO.FS.realPath projectDir
-    challengeModule := .anonymous
+    challengeModule := none
+    challengeImports := #[]
+    emitChallenge? := none
     solutionModule := .anonymous
     theoremNames := #[]
     definitionNames := #[]
@@ -1245,6 +1383,7 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (js
     binPath := ""
     whichSandbox := whichSandbox
     whichLake := lake.lake
+    whichLean := lean.lean
     lakeHome := lake.home
     whichLean4Export
     whichLeanChecker
@@ -1302,9 +1441,9 @@ Runs `lake comparator`: builds and exports the challenge and the solution in a s
 the solution against the challenge.
 -/
 public def runComparator (configFile? : Option System.FilePath)
-    (challengeFromExport? solutionFromExport? : Option System.FilePath) (paranoid : Bool)
-    (inadvisablyNoSandbox : Bool) (json : Bool) (lean : LeanInstall) (lake : LakeInstall)
-    (projectDir : System.FilePath) : IO ExitCode := do
+    (challengeFromExport? solutionFromExport? emitChallenge? : Option System.FilePath)
+    (paranoid : Bool) (inadvisablyNoSandbox : Bool) (json : Bool) (lean : LeanInstall)
+    (lake : LakeInstall) (projectDir : System.FilePath) : IO ExitCode := do
   let resolved ← resolveModuleStore "comparator" #[
       ("--challenge-from-export", .challenge, challengeFromExport?),
       ("--solution-from-export", .solution, solutionFromExport?)
@@ -1330,8 +1469,13 @@ public def runComparator (configFile? : Option System.FilePath)
 
   let theoremNames := cfg.theorem_names.map String.toName
   let definitionNames := cfg.definition_names.getD #[] |>.map String.toName
+  let challengeModule := cfg.challenge_module?.map String.toName
+  let challengeImports := cfg.challenge_imports?.getD #[] |>.map String.toName
+  let synthesizingChallenge := challengeModule.isNone && !moduleStore.contains .challenge
   if theoremNames.isEmpty && definitionNames.isEmpty then
     return ← cannotRun "nothing to check: the configuration names no theorems or definitions"
+  if synthesizingChallenge && !definitionNames.isEmpty then
+    return ← cannotRun "cannot synthesize a challenge when `definition_names` is non-empty; provide `challenge_module` instead"
   let externalKernels ←
     match ← resolveExternalKernels cfg with
     | .error rc => return rc
@@ -1343,13 +1487,19 @@ public def runComparator (configFile? : Option System.FilePath)
     return ← cannotRun s!"the external kernel `{builtinComparerName}` has the name of Lake's own \
       comparer"
 
-  let needsProject := !(moduleStore.contains .challenge && moduleStore.contains .solution)
+  let needsProject :=
+    if synthesizingChallenge then
+      !moduleStore.contains .solution || !challengeImports.isEmpty
+    else
+      !(moduleStore.contains .challenge && moduleStore.contains .solution)
   if needsProject then
     if let some rc ← checkManifest "comparator" base.projectDir then
       return rc
 
   let ctx := { base with
-    challengeModule := cfg.challenge_module.toName,
+    challengeModule,
+    challengeImports,
+    emitChallenge?,
     solutionModule := cfg.solution_module.toName,
     theoremNames,
     definitionNames,

@@ -470,8 +470,8 @@ def helpComparator :=
 
 USAGE:
   lake comparator [--config <FILE>] [--challenge-from-export <FILE>]
-                  [--solution-from-export <FILE>] [--paranoid]
-                  [--inadvisably-no-sandbox] [--json]
+                  [--solution-from-export <FILE>] [--emit-challenge <FILE>]
+                  [--paranoid] [--inadvisably-no-sandbox] [--json]
 
 Establishes that every named theorem in a solution Lean file proves the same
 statement as in a challenge Lean file, uses no axiom outside the permitted
@@ -513,6 +513,9 @@ OPTIONS:
   --solution-from-export=<file>
                              judge this export as the solution, instead of
                              building and exporting `solution_module`
+  --emit-challenge=<file>    when `challenge_module` is omitted, also write the
+                             synthesized clean challenge file to `<file>` for
+                             inspection
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
                              `con-leche` and `con-ron`. `con-leche` also
@@ -539,10 +542,18 @@ CONFIGURATION:
     }
   }
 
-  `challenge_module`, `solution_module`, `theorem_names` and
-  `permitted_axioms` are required; the rest may be omitted.
+  `solution_module`, `theorem_names` and `permitted_axioms` are required;
+  the rest may be omitted.
+  If `challenge_module` is omitted (and `--challenge-from-export` is not given),
+  comparator synthesizes a clean challenge file by pretty-printing each named
+  theorem statement from the solution's export with implicit/instance arguments
+  omitted, compiling it against only the trusted `challenge_imports` (default:
+  `Init` only), and comparing the resulting kernel statements against the
+  solution. This catches single-file statement spoofing (such as local/private
+  `OfNat`/`Add`/`LT` instance overrides or private definitions leaking into
+  public theorem types) without mapping any untrusted `.olean` into Lake.
   `definition_names` lists the challenge's definition holes, each of which the
-  challenge has to define as `sorry`.
+  challenge has to define as `sorry` (requires `challenge_module`).
   `permitted_axioms` is deliberately not defaulted: it is what the verdict
   means, so the challenge author states it. The three above are the ones
   `#print axioms` treats as a clean proof.

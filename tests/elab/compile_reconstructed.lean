@@ -24,6 +24,7 @@ public def rearrangeBad (v : Answer) : Answer :=
   | .bad x y => .bad y x
   | .other x _ => .bad x x
 
+set_option compiler.unboxResults false in
 public def applyTest (readIt : IO Nat) : IO Bool := do
   return (← readIt) < 17
 
@@ -32,7 +33,9 @@ run_meta do
     let (decls, _) ← collectUsedDecls #[n]
     emitCForDecls (← getMainModule) (decls.map (·.name))
   let c ← emit ``changeGood
-  if c.contains "lean_mk_ctor_1_2_0(" || c.contains "lean_alloc_ctor(2, 2, 0)" then
+  if c.contains "lean_alloc_ctor(1, 2, 0)" || c.contains "lean_alloc_ctor(2, 2, 0)" then
     throwError "rebuilt an unchanged constructor"
+  unless (← emit ``rearrangeBad).contains "lean_alloc_ctor(1, 2, 0)" do
+    throwError "forwarded a changed constructor"
   let c ← emit ``applyTest
-  if c.contains "lean_mk_ctor_1_1_0(" then throwError "rebuilt an error result"
+  if c.contains "lean_alloc_ctor(1, 1, 0)" then throwError "rebuilt an error result"

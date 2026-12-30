@@ -4,6 +4,9 @@ meta import Lean.Compiler.LCNF.EmitUtil
 
 /-! Check that static results of IO binds remain available after reuse insertion. -/
 
+-- Keep IO results boxed so the C emitter sees the final constructor.
+set_option compiler.unboxResults false
+
 open Lean Compiler LCNF
 set_option compiler.postponeCompile false
 

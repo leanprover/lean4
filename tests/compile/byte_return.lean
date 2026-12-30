@@ -2,6 +2,9 @@ module
 
 /-! Check all 256 byte payloads, effects and both branches of a Boolean result. -/
 
+-- Keep IO results boxed so the C emitter sees the final constructor.
+set_option compiler.unboxResults false
+
 @[noinline] private def nextByte (r : IO.Ref Nat) (n : UInt8) : IO UInt8 := do
   r.set n.toNat
   return n + 1

@@ -4,6 +4,9 @@ meta import Lean.Compiler.LCNF.EmitUtil
 
 /-! Test static lookup for boxed bytes returned inside one-field objects. -/
 
+-- Keep IO results boxed so the C emitter sees the final constructor.
+set_option compiler.unboxResults false
+
 open Lean Compiler LCNF
 set_option compiler.postponeCompile false
 

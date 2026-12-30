@@ -2,6 +2,9 @@ module
 
 /-! Ensure sharing a constant result never bypasses IO or aliases a dynamically chosen value. -/
 
+-- Keep IO results boxed so the C emitter sees the final constructor.
+set_option compiler.unboxResults false
+
 @[noinline] private def record (r : IO.Ref Nat) (n : Nat) : IO Unit := r.set n
 
 @[noinline] private def lookup (r : IO.Ref Nat) (hit : Bool) : IO (Option Nat) := do

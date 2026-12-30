@@ -2,6 +2,9 @@ module
 
 /-! Exercise a static byte and a static unit return following potentially failing IO calls. -/
 
+-- Keep IO results boxed so the C emitter sees the final constructor.
+set_option compiler.unboxResults false
+
 @[noinline] private def readNext (r : IO.Ref Nat) : IO Nat := do
   let n ← r.get
   r.set (n+1)

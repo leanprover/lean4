@@ -13,10 +13,12 @@ namespace lean {
    and need not be transitive, so it is only used to validate a candidate. */
 class budgeted_cache {
     static constexpr size_t comparison_budget = 1024;
-    /* If a comparison exhausts the budget, the next `backoff` comparisons are skipped and count
-       as misses. This spreads the cost of the exhausted comparison over `backoff` lookups. The
-       subterms of a large term are often looked up next and exhaust the budget as well. */
+    /* If a comparison exhausts the budget, the next `backoff` comparisons get only
+       `backoff_budget` steps, and count as misses if they need more. All of them together cost at
+       most as much as the exhausted comparison. The subterms of a large term are often looked up
+       next. The large ones exhaust the budget as well, and the small ones are still found. */
     static constexpr size_t backoff = 128;
+    static constexpr size_t backoff_budget = comparison_budget / backoff;
 
     struct slot {
         // Every Expr constructor has fields, so a scalar marks an empty slot.
@@ -27,7 +29,7 @@ class budgeted_cache {
     std::vector<slot> m_slots;
     size_t m_size = 0;
     size_t m_mask = 0;
-    size_t m_skip = 0; // number of comparisons that remain to be skipped
+    size_t m_backoff = 0; // number of comparisons that remain with `backoff_budget`
     void grow();
     size_t probe(unsigned h) const;
 public:

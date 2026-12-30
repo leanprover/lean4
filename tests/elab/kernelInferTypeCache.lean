@@ -100,7 +100,7 @@ run_meta do
   -- comparison budget. Its copies must still share the check of most subterms.
   let small ← checkCost (copies 100 (chain 256 (mkBVar 0)))
   let large ← checkCost (copies 100 (chain 2048 (mkBVar 0)))
-  unless large ≤ 32 * small do
+  unless large ≤ 64 * small do
     throwError "checking copies used {large} heartbeats after {small}"
 
 run_meta do
@@ -120,6 +120,30 @@ run_meta do
   let large ← cost 16
   unless large ≤ 4 * small do
     throwError "doubling the depth used {large} heartbeats after {small}"
+
+private def ignoreNat (α : Type) (_ : Nat) : Type := α
+
+run_meta do
+  -- The type of `c x` is large, so inferring it again for each copy is expensive. The copies
+  -- must share it even though the comparison of the enclosing term exhausts the budget.
+  let nat := mkConst ``Nat
+  let cost (depth : Nat) := do
+    let mut leaves := (Array.range (2 ^ depth)).map fun i =>
+      mkApp2 (mkConst ``f) (mkBVar 0) (mkRawNatLit i)
+    for _ in [:depth] do
+      leaves := (Array.range (leaves.size / 2)).map fun i =>
+        mkApp2 (mkConst ``f) leaves[2 * i]! leaves[2 * i + 1]!
+    let type := mkForall `x .default nat (mkApp2 (mkConst ``ignoreNat) nat leaves[0]!)
+    withLocalDeclD `c type fun c => do
+      let big := mkApp2 (mkConst ``f) (chain 400 (mkRawNatLit 0)) (chain 400 (mkRawNatLit 1))
+      let e := copies 100 (mkApp2 (mkConst ``f) (mkApp c (mkBVar 0)) big)
+      let start ← IO.getNumHeartbeats
+      discard <| ofExceptKernelException (Kernel.check (← getEnv) (← getLCtx) e)
+      return (← IO.getNumHeartbeats) - start
+  let small ← cost 2
+  let large ← cost 12
+  unless large ≤ 4 * small do
+    throwError "enlarging the type used {large} heartbeats after {small}"
 
 private def constNat (_ : Nat) : Type := Nat
 

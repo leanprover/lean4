@@ -34,12 +34,10 @@ expr const * budgeted_cache::find(expr const & key) {
     auto const & s = m_slots[probe(hash(key))];
     if (!s) return nullptr;
     if (is_eqp(key, s.m_key)) return &s.m_value;
-    if (m_skip > 0) {
-        m_skip--;
-        return nullptr;
-    }
-    auto r = is_equal_budgeted(key, s.m_key, comparison_budget);
-    if (r == budgeted_eq_result::Exhausted) m_skip = backoff;
+    bool backing_off = m_backoff > 0;
+    if (backing_off) m_backoff--;
+    auto r = is_equal_budgeted(key, s.m_key, backing_off ? backoff_budget : comparison_budget);
+    if (r == budgeted_eq_result::Exhausted && !backing_off) m_backoff = backoff;
     return r == budgeted_eq_result::True ? &s.m_value : nullptr;
 }
 

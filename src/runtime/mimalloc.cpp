@@ -6,8 +6,8 @@ Author: Julia Himmel
 */
 
 /*
-Compiles all of mimalloc (`static.c`) together with the runtime's small-object allocation entry
-point in a single translation unit so that mimalloc's allocation fast path inlines into it:
+Compiles all of mimalloc (`static.c`) together with the runtime's allocation entry points in
+a single translation unit so that mimalloc's allocation fast path inlines into them:
 compiled Lean code reaches the allocator, including the heartbeat update, with a single call.
 `static.c` must come first so that mimalloc's headers configure themselves from this variant's
 `MI_*` flags (see `add_mimalloc_variant` in `CMakeLists.txt`) before `lean/mimalloc.h` is seen.
@@ -34,6 +34,18 @@ extern "C" __thread lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_e
 
 extern "C" void lean_mi_theap_cache_init(void) {
     lean_g_tls.mi_theap_default = mi_theap_get_default();
+}
+
+extern "C" LEAN_EXPORT void * lean_alloc_memory(size_t sz) {
+    void * r = mi_malloc(sz);
+    if (LEAN_UNLIKELY(r == nullptr)) lean_internal_panic_out_of_memory();
+    return r;
+}
+
+extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
+    auto * o = static_cast<lean_object *>(lean_alloc_memory(sz));
+    o->m_cs_sz = 0;
+    return o;
 }
 
 static inline mi_theap_t * prepare_small_alloc(size_t sz) {

@@ -317,32 +317,17 @@ static inline void dec(lean_object * o, lean_object* & todo) {
     }
 }
 
+#ifndef LEAN_MIMALLOC
 extern "C" LEAN_EXPORT void * lean_alloc_memory(size_t sz) {
-#ifdef LEAN_MIMALLOC
-    void * r = mi_malloc(sz);
-    if (r == nullptr) lean_internal_panic_out_of_memory();
-    return r;
-#else
     void * r = malloc(sz);
     if (r == nullptr) lean_internal_panic_out_of_memory();
     return r;
-#endif
 }
 
 extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
-#ifdef LEAN_MIMALLOC
-    void * r = mi_malloc(sz);
-    if (r == nullptr) lean_internal_panic_out_of_memory();
-    lean_object * o = (lean_object*)r;
-    // not a small object
-    o->m_cs_sz = 0;
-    return o;
-#else
-    void * r = malloc(sz);
-    if (r == nullptr) lean_internal_panic_out_of_memory();
-    return (lean_object*)r;
-#endif
+    return static_cast<lean_object *>(lean_alloc_memory(sz));
 }
+#endif
 
 #if defined(__GNUC__) || defined(__clang__)
 #define LEAN_NOINLINE __attribute__((noinline))

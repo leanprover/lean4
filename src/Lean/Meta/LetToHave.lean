@@ -14,7 +14,6 @@ public import Lean.Util.CollectFVars
 public import Lean.Util.CollectMVars
 import Lean.Meta.Sym.ExprPtr
 import Init.While
-import Std.Data.TreeSet.Basic
 
 public section
 
@@ -93,27 +92,24 @@ references only `a`, both occurrences of `T` have the key `(a, T)`.
 private abbrev Key := FVarId × ExprStructEq
 
 /--
-The loose bound variable indices of a term: the numbers `s - offset` for the elements `s ≥ offset`
-of `set`. The indices of `fun y => Nat.add y x`, where `x` is `#1` in the body, are `{0}` with the
-offset `1` and the set `{0, 1}`.
+The loose bound variable indices of a term, as the set bits of `bits`. The body of
+`fun y => Nat.add y x`, where `x` is `#1`, has the indices `0b11`, and the `fun` has `0b1`.
 -/
 private structure LooseBVars where
-  offset : Nat := 0
-  set : Std.TreeSet Nat := {}
+  bits : Nat := 0
 
 /-- The indices of `f a`, from the indices of `f` and `a`. -/
 private def LooseBVars.union (a b : LooseBVars) : LooseBVars :=
-  let (a, b) := if a.set.size ≥ b.set.size then (a, b) else (b, a)
-  { a with set := b.set.foldl (init := a.set) fun set i =>
-      if i < b.offset then set else set.insert (i - b.offset + a.offset) }
+  ⟨a.bits ||| b.bits⟩
 
 /-- The indices of `fun _ => b`, from the indices of `b`. -/
 private def LooseBVars.shiftOut (a : LooseBVars) : LooseBVars :=
-  { a with offset := a.offset + 1 }
+  ⟨a.bits >>> 1⟩
 
 /-- The smallest index that is at least `d`, if any. -/
 private def LooseBVars.minIndexFrom (a : LooseBVars) (d : Nat) : Option Nat :=
-  (a.set.getGE? (a.offset + d)).map (· - a.offset)
+  let x := a.bits >>> d
+  if x == 0 then none else some (d + (x &&& (x ^^^ (x - 1))).log2)
 
 private structure State where
   /-- The scratch free variables of the enclosing binders: bvar `i` is `xs[xs.size - i - 1]`. -/
@@ -151,7 +147,7 @@ private partial def looseBVars (e : Expr) : M LooseBVars := do
   if !e.hasLooseBVars then
     return {}
   match e with
-  | .bvar i => return { set := {i} }
+  | .bvar i => return ⟨1 <<< i⟩
   | .app f a => cached do return (← looseBVars f).union (← looseBVars a)
   | .lam _ t b _ | .forallE _ t b _ =>
     cached do return (← looseBVars t).union (← looseBVars b).shiftOut
@@ -208,7 +204,8 @@ private partial def substEnvUnder (e : Expr) (d : Nat) : M Expr := do
   if d == 0 && e.approxDepth ≤ 2 then
     -- A small term is cheaper to substitute than to cache.
     return e.instantiateRev (← get).xs
-  let m ← if e.looseBVarRange == d + 1 then pure d else pure (((← looseBVars e).minIndexFrom d).getD d)
+  let m ← if e.looseBVarRange == d + 1 then pure d
+    else pure (((← looseBVars e).minIndexFrom d).getD d)
   let k := ((← bvarFVar (m - d)).fvarId!, m, (e : ExprStructEq))
   if let some r := (← get).subst[k]? then
     return r

@@ -120,6 +120,18 @@ def farTower (n : Nat) : MetaM Expr := do
     mkApp (mkConst `G) (.lam `y nat e .default)
   return .letE `x nat (mkNatLit 0) e false
 
+/--
+`let x := 0; fun z₀ … zₙ => uₙ` with `u₀ = T`, `uᵢ₊₁ = (fun y => uᵢ) T` and one shared
+`T = x + z₀ + … + zₙ`, so that every `uᵢ` references about `n` binders.
+-/
+def shiftedUnions (n : Nat) : MetaM Expr := do
+  let add := mkConst ``Nat.add
+  let t := (List.range n).foldl (init := mkApp2 add (.bvar (n + 1)) (.bvar 0)) fun s i =>
+    mkApp2 add s (.bvar (i + 1))
+  let u := (List.range n).foldl (init := t) fun u _ => mkApp (.lam `y nat u .default) t
+  let e := (List.range (n + 1)).foldl (init := u) fun e _ => .lam `z nat e .default
+  return .letE `x nat (mkNatLit 0) e false
+
 /-- The head `?d` of a delayed assignment `?d #[z] := ?p`, where `z : Nat := 0` is a `let`. -/
 def delayedHead : MetaM Expr := do
   withLetDecl `z nat (mkNatLit 0) fun z => do
@@ -218,6 +230,7 @@ run_meta do
   checkScaling "nestedDomains" nestedDomains 100
   checkScaling "dependentTower" dependentTower 100
   checkScaling "farTower" farTower 100
+  checkScaling "shiftedUnions" shiftedUnions 100
   checkScaling "delayedChain" delayedChain 100
   checkScaling "dependentLambdaValue" dependentLambdaValue 100
   checkScaling "sharedMVar" sharedMVar 100

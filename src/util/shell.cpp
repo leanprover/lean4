@@ -512,9 +512,10 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
        fewer, wait for the first one. */
     size_t worker = 0;
     bool found = false;
+    int busy_fd = -1;
     for (unsigned i = 0; i < num_workers && !found; i++) {
         std::string busy = std::string(dir) + "/w" + std::to_string(i) + ".busy";
-        int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
         if (busy_fd < 0) continue;
         if (flock(busy_fd, LOCK_EX | LOCK_NB) == 0) {
             worker = i;
@@ -525,7 +526,7 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
     }
     if (!found) {
         std::string busy = std::string(dir) + "/w0.busy";
-        int busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
         if (busy_fd < 0 || flock(busy_fd, LOCK_EX) != 0)
             return build_session_failure(std::string(dir) + "/w0.sock", "cannot wait for a free worker", rc);
     }
@@ -575,7 +576,11 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
     unlink(resp.c_str());
     if (!ok) return build_session_failure(sock, "the worker died during the request", rc);
     // the worker declined, for example because this process has another working directory
-    if (status != 0) return false;
+    if (status != 0) {
+        // this process does the work itself, which can take long: the worker is free meanwhile
+        close(busy_fd);
+        return false;
+    }
     write_all(1, out.data(), out.size());
     write_all(2, err.data(), err.size());
     /* `LEAN_BUILD_REQUEST_STATS=<file>`: write what the request cost in the worker to the file,

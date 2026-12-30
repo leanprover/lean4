@@ -368,6 +368,9 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() {
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     g_worker_sock = sock;
+    /* A `lean` process that a request starts does its work itself, as it does when a process
+       starts it: as a client, it could wait for the worker that waits for it. */
+    unsetenv("LEAN_BUILD_SESSION");
     lean_build_session_context(g_worker_context);
 #if defined(__GLIBC__)
     /* The C library gives each thread a heap of its own, up to eight per CPU, and each keeps some

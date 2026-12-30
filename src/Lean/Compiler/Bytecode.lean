@@ -77,9 +77,9 @@ The instruction `1 := pcall2 0 0 f` calls `f` with two arguments. Both come from
 1. It places the stack frame of `f` directly after the stack frame of `g` and copies the two
    arguments to stack slots 0 and 1 of the new frame.
 2. It saves the four words that it needs in order to continue with `g` later: the address of the
-   stack frame of `g`, the address of the constant pool of `g` (explained below), the position of `2
-   := movi 3`, and the index 1 of the stack slot for the result. Every stack frame ends with space
-   for these four words.
+   stack frame of `g`, the address of the constant pool of `g` (explained below), the position of
+   `2 := movi 3`, and the index 1 of the stack slot for the result. Every stack frame ends with
+   space for these four words.
 3. It continues with the first instruction of `f`.
 
 When the interpreter arrives at `ret 3` in `f`, it reads the saved information, copies the result to

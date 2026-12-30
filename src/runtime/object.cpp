@@ -2100,8 +2100,11 @@ extern "C" LEAN_EXPORT uint32 lean_string_utf8_get(b_obj_arg s, b_obj_arg i0) {
     usize i = lean_unbox(i0);
     char const * str = lean_string_cstr(s);
     usize size = lean_string_size(s) - 1;
-    if (i >= lean_string_size(s) - 1)
+    if (i >= size)
         return lean_char_default_value();
+    unsigned char c = str[i];
+    if ((c & 0x80) == 0)
+        return c;
     uint32 result;
     if (lean_string_utf8_get_core(str, size, i, result))
         return result;
@@ -2638,22 +2641,30 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array_nonlinear(obj_arg a, bool 
     return lean_copy_expand_array(a, expand);
 }
 
-extern "C" LEAN_EXPORT object * lean_array_push(obj_arg a, obj_arg v) {
-    object * r;
-    if (lean_is_exclusive(a)) {
-        if (lean_array_capacity(a) > lean_array_size(a))
-            r = a;
-        else
-            r = lean_copy_expand_array(a, true);
-    } else {
-        r = lean_copy_expand_array_nonlinear(a, lean_array_capacity(a) < 2*lean_array_size(a) + 1);
-    }
-    lean_assert(lean_array_capacity(r) > lean_array_size(r));
-    size_t & sz  = lean_to_array(r)->m_size;
-    object ** it = lean_array_cptr(r) + sz;
+static inline object * array_push_core(obj_arg a, obj_arg v) {
+    lean_assert(lean_array_capacity(a) > lean_array_size(a));
+    size_t & sz  = lean_to_array(a)->m_size;
+    object ** it = lean_array_cptr(a) + sz;
     *it = v;
     sz++;
-    return r;
+    return a;
+}
+
+// Separate function, so that `lean_array_push` does not need a stack frame.
+LEAN_NOINLINE
+static object * array_push_slow(obj_arg a, obj_arg v) {
+    object * r;
+    if (lean_is_exclusive(a))
+        r = lean_copy_expand_array(a, true);
+    else
+        r = lean_copy_expand_array_nonlinear(a, lean_array_capacity(a) < 2*lean_array_size(a) + 1);
+    return array_push_core(r, v);
+}
+
+extern "C" LEAN_EXPORT object * lean_array_push(obj_arg a, obj_arg v) {
+    if (LEAN_LIKELY(lean_is_exclusive(a) && lean_array_capacity(a) > lean_array_size(a)))
+        return array_push_core(a, v);
+    return array_push_slow(a, v);
 }
 
 // =======================================

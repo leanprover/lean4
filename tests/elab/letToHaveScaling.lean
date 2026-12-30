@@ -112,6 +112,14 @@ def dependentTower (n : Nat) : MetaM Expr := do
     mkApp (mkConst `G) (.lam `y nat e .default)
   return .letE `x nat (mkNatLit 0) e false
 
+/-- `dependentTower` with the leaf `Nat.add yₙ₋₆₃ x`, which references a binder 63 levels up. -/
+def farTower (n : Nat) : MetaM Expr := do
+  discard <| dependentTower 0
+  let leaf := mkApp2 (mkConst ``Nat.add) (.bvar (min 63 (n - 1))) (.bvar n)
+  let e := (List.range n).foldl (init := leaf) fun e _ =>
+    mkApp (mkConst `G) (.lam `y nat e .default)
+  return .letE `x nat (mkNatLit 0) e false
+
 /-- The head `?d` of a delayed assignment `?d #[z] := ?p`, where `z : Nat := 0` is a `let`. -/
 def delayedHead : MetaM Expr := do
   withLetDecl `z nat (mkNatLit 0) fun z => do
@@ -209,6 +217,7 @@ run_meta do
   checkScaling "redexBodies" redexBodies 100
   checkScaling "nestedDomains" nestedDomains 100
   checkScaling "dependentTower" dependentTower 100
+  checkScaling "farTower" farTower 100
   checkScaling "delayedChain" delayedChain 100
   checkScaling "dependentLambdaValue" dependentLambdaValue 100
   checkScaling "sharedMVar" sharedMVar 100

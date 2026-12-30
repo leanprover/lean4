@@ -288,6 +288,22 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg odir) {
     }
 }
 
+/* buildWorkerResetThreads : BaseIO Unit
+
+   PROTOTYPE. Ends the threads of the task manager and of the event loop and lets them start again
+   on demand, so that a worker between two requests has the threads of a fresh process. Each
+   thread of the pool keeps a stack and pages of its own in the main heap, and a worker otherwise
+   keeps as many threads as its most parallel request needed. The size limit of the pool does not
+   change, so a request can use as many threads as before. Must be called when no task runs. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() {
+    static bool off = getenv("LEAN_BUILD_WORKER_KEEP_THREADS") != nullptr;
+    if (!off) {
+        lean_finalize_task_manager();
+        lean_init_task_manager();
+    }
+    return box(0);
+}
+
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {

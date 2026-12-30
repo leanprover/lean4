@@ -696,6 +696,9 @@ def runBuildWorkerRequest (args : Array String) (setup? : Option ModuleSetup := 
 @[extern "lean_build_worker_template"]
 opaque buildWorkerTemplate (dir : @& String) : IO String
 
+@[extern "lean_build_worker_reset_threads"]
+opaque buildWorkerResetThreads : BaseIO Unit
+
 @[extern "lean_build_worker_listen"]
 opaque buildWorkerListen (sock : @& String) : IO UInt32
 
@@ -765,6 +768,8 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
       | .error _ => pure ()
       requestEnd
     discard <| IO.wait task
+    -- the next request starts with the threads of a fresh process
+    buildWorkerResetThreads
   return 0
 
 @[export lean_shell_main]

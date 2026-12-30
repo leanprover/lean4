@@ -75,6 +75,52 @@ run_meta do
     let .error (.letTypeMismatch ..) := Kernel.check env {} bad
       | throwError "accepted a proof of the wrong equality"
 
+private opaque f : Nat → Nat → Nat
+private opaque h : (Nat → Nat) → Nat → Nat
+
+private def checkCost (e : Expr) : MetaM Nat := do
+  let start ← IO.getNumHeartbeats
+  discard <| ofExceptKernelException (Kernel.check (← getEnv) {} e)
+  return (← IO.getNumHeartbeats) - start
+
+/-- `h (fun x => f 0 body) (h (fun x => f 1 body) …)` with `n` functions. -/
+private def copies (n : Nat) (body : Expr) : Expr := Id.run do
+  let mut e := mkRawNatLit 0
+  for i in [:n] do
+    let fn := mkLambda `x .default (mkConst ``Nat) (mkApp2 (mkConst ``f) (mkRawNatLit i) body)
+    e := mkApp2 (mkConst ``h) fn e
+  return e
+
+/-- `f x (f x (… body))` with `n` calls of `f`, where `x` is bound variable 0. -/
+private def chain (n : Nat) (body : Expr) : Expr :=
+  Nat.iterate (mkApp2 (mkConst ``f) (mkBVar 0)) n body
+
+run_meta do
+  -- Opening each binder gives a fresh copy of the same body. Only the larger body exceeds the
+  -- comparison budget. Its copies must still share the check of most subterms.
+  let small ← checkCost (copies 100 (chain 256 (mkBVar 0)))
+  let large ← checkCost (copies 100 (chain 2048 (mkBVar 0)))
+  unless large ≤ 32 * small do
+    throwError "checking copies used {large} heartbeats after {small}"
+
+run_meta do
+  -- Each level of `body` opens the previous level twice with a new variable, so checking it
+  -- takes exponential time without structural comparisons. The chain exhausts the comparison
+  -- budget before the kernel reaches `body`.
+  let cost (depth : Nat) := do
+    let nat := mkConst ``Nat
+    let mut body := mkApp2 (mkConst ``f) (mkBVar 0) (mkBVar 1)
+    for _ in [:depth] do
+      let opened (i : Nat) :=
+        let fn := mkLambda `x .default nat (mkApp2 (mkConst ``f) (mkRawNatLit i) body)
+        mkApp2 (mkConst ``h) fn (mkBVar 1)
+      body := mkApp2 (mkConst ``f) (opened 0) (opened 1)
+    checkCost (mkLambda `y .default nat (copies 2 (chain 1700 body)))
+  let small ← cost 8
+  let large ← cost 16
+  unless large ≤ 4 * small do
+    throwError "doubling the depth used {large} heartbeats after {small}"
+
 private def constNat (_ : Nat) : Type := Nat
 
 run_meta do

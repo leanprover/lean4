@@ -29,14 +29,18 @@ size_t budgeted_cache::probe(unsigned h) const {
     return i;
 }
 
-expr const * budgeted_cache::find(expr const & key) const {
+expr const * budgeted_cache::find(expr const & key) {
     if (m_slots.empty()) return nullptr;
     auto const & s = m_slots[probe(hash(key))];
     if (!s) return nullptr;
-    if (is_eqp(key, s.m_key) ||
-        is_equal_budgeted(key, s.m_key, comparison_budget) == budgeted_eq_result::True)
-        return &s.m_value;
-    return nullptr;
+    if (is_eqp(key, s.m_key)) return &s.m_value;
+    if (m_skip > 0) {
+        m_skip--;
+        return nullptr;
+    }
+    auto r = is_equal_budgeted(key, s.m_key, comparison_budget);
+    if (r == budgeted_eq_result::Exhausted) m_skip = backoff;
+    return r == budgeted_eq_result::True ? &s.m_value : nullptr;
 }
 
 void budgeted_cache::insert(expr const & key, expr const & value) {

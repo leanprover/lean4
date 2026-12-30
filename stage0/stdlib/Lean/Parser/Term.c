@@ -15688,7 +15688,7 @@ lean_ctor_set(v___x_702_, 0, v_env_699_);
 lean_ctor_set(v___x_702_, 1, v___x_700_);
 lean_ctor_set(v___x_702_, 2, v___x_701_);
 lean_ctor_set(v___x_702_, 3, v_options_697_);
-v___x_703_ = lean_alloc_ctor(3, 2, 0);
+v___x_703_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_703_, 0, v___x_702_);
 lean_ctor_set(v___x_703_, 1, v_msgData_690_);
 v___x_704_ = lean_alloc_ctor(0, 1, 0);
@@ -15852,7 +15852,7 @@ else
 lean_object* v___x_759_; lean_object* v___x_760_; lean_object* v___x_761_; lean_object* v___x_762_; 
 v___x_759_ = lean_obj_once(&l_Lean_Parser_Command_commentBody_formatter___lam__0___closed__2, &l_Lean_Parser_Command_commentBody_formatter___lam__0___closed__2_once, _init_l_Lean_Parser_Command_commentBody_formatter___lam__0___closed__2);
 v___x_760_ = l_Lean_MessageData_ofSyntax(v_a_742_);
-v___x_761_ = lean_alloc_ctor(7, 2, 0);
+v___x_761_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_761_, 0, v___x_759_);
 lean_ctor_set(v___x_761_, 1, v___x_760_);
 v___x_762_ = l_Lean_throwError___at___00Lean_Parser_Command_commentBody_formatter_spec__0___redArg(v___x_761_, v___y_737_, v___y_738_);

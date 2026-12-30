@@ -70,7 +70,7 @@ uint8_t lean_usize_dec_lt(size_t, size_t);
 lean_object* lean_array_uget(lean_object*, size_t);
 lean_object* l_Lean_Compiler_LCNF_Internalize_internalizeCodeDecl(uint8_t, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_array_get_borrowed(lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Compiler_LCNF_CodeDecl_fvarId___redArg(lean_object*);
+lean_object* l_Lean_Compiler_LCNF_CodeDecl_fvarId(lean_object*);
 lean_object* l_Lean_Compiler_LCNF_attachCodeDecls___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Compiler_LCNF_Code_toExpr(uint8_t, lean_object*, lean_object*);
 lean_object* l_Lean_getClosedTermName_x3f(lean_object*, lean_object*);
@@ -3740,8 +3740,8 @@ goto v___jp_877_;
 }
 else
 {
-lean_dec_ref_known(v_value_941_, 3);
 lean_dec(v_declName_942_);
+lean_dec_ref_known(v_value_941_, 3);
 lean_dec_ref(v_decl_940_);
 v_decl_878_ = v_decl_863_;
 v_k_879_ = v_k_864_;
@@ -4185,8 +4185,8 @@ goto v___jp_1054_;
 }
 else
 {
-lean_dec_ref_known(v_declName_1109_, 2);
 lean_dec(v_pre_1110_);
+lean_dec_ref_known(v_declName_1109_, 2);
 lean_dec_ref_known(v_value_1086_, 3);
 lean_dec(v_fvarId_1085_);
 lean_dec_ref(v_k_1043_);
@@ -4687,13 +4687,13 @@ return v___x_1232_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00__private_Lean_Compiler_LCNF_ExtractClosed_0__Lean_Compiler_LCNF_ExtractClosed_visitCode_performExtraction_spec__0___boxed(lean_object* v_sz_1235_, lean_object* v_i_1236_, lean_object* v_bs_1237_, lean_object* v___y_1238_, lean_object* v___y_1239_, lean_object* v___y_1240_, lean_object* v___y_1241_, lean_object* v___y_1242_, lean_object* v___y_1243_, lean_object* v___y_1244_){
 _start:
 {
-size_t v_sz_boxed_1245_; size_t v_i_boxed_1246_; uint8_t v___y_7523__boxed_1247_; lean_object* v_res_1248_; 
+size_t v_sz_boxed_1245_; size_t v_i_boxed_1246_; uint8_t v___y_7522__boxed_1247_; lean_object* v_res_1248_; 
 v_sz_boxed_1245_ = lean_unbox_usize(v_sz_1235_);
 lean_dec(v_sz_1235_);
 v_i_boxed_1246_ = lean_unbox_usize(v_i_1236_);
 lean_dec(v_i_1236_);
-v___y_7523__boxed_1247_ = lean_unbox(v___y_1238_);
-v_res_1248_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00__private_Lean_Compiler_LCNF_ExtractClosed_0__Lean_Compiler_LCNF_ExtractClosed_visitCode_performExtraction_spec__0(v_sz_boxed_1245_, v_i_boxed_1246_, v_bs_1237_, v___y_7523__boxed_1247_, v___y_1239_, v___y_1240_, v___y_1241_, v___y_1242_, v___y_1243_);
+v___y_7522__boxed_1247_ = lean_unbox(v___y_1238_);
+v_res_1248_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00__private_Lean_Compiler_LCNF_ExtractClosed_0__Lean_Compiler_LCNF_ExtractClosed_visitCode_performExtraction_spec__0(v_sz_boxed_1245_, v_i_boxed_1246_, v_bs_1237_, v___y_7522__boxed_1247_, v___y_1239_, v___y_1240_, v___y_1241_, v___y_1242_, v___y_1243_);
 lean_dec(v___y_1243_);
 lean_dec_ref(v___y_1242_);
 lean_dec(v___y_1241_);
@@ -4774,7 +4774,7 @@ v___x_1294_ = lean_unsigned_to_nat(1u);
 v___x_1295_ = lean_nat_sub(v___x_1293_, v___x_1294_);
 v___x_1296_ = lean_array_get_borrowed(v___x_1286_, v_a_1291_, v___x_1295_);
 lean_dec(v___x_1295_);
-v___x_1297_ = l_Lean_Compiler_LCNF_CodeDecl_fvarId___redArg(v___x_1296_);
+v___x_1297_ = l_Lean_Compiler_LCNF_CodeDecl_fvarId(v___x_1296_);
 v___x_1298_ = lean_alloc_ctor(5, 1, 0);
 lean_ctor_set(v___x_1298_, 0, v___x_1297_);
 v___x_1299_ = l_Lean_Compiler_LCNF_attachCodeDecls___redArg(v_a_1291_, v___x_1298_);
@@ -5217,7 +5217,7 @@ _start:
 lean_object* v___x_1406_; lean_object* v___x_1407_; lean_object* v___x_1408_; lean_object* v___x_1409_; lean_object* v___x_1410_; lean_object* v___x_1411_; 
 v___x_1406_ = ((lean_object*)(l_Lean_Compiler_LCNF_ExtractClosed_visitCode___closed__2));
 v___x_1407_ = lean_unsigned_to_nat(9u);
-v___x_1408_ = lean_unsigned_to_nat(664u);
+v___x_1408_ = lean_unsigned_to_nat(675u);
 v___x_1409_ = ((lean_object*)(l_Lean_Compiler_LCNF_ExtractClosed_visitCode___closed__1));
 v___x_1410_ = ((lean_object*)(l_Lean_Compiler_LCNF_ExtractClosed_visitCode___closed__0));
 v___x_1411_ = l_mkPanicMessageWithDecl(v___x_1410_, v___x_1409_, v___x_1408_, v___x_1407_, v___x_1406_);

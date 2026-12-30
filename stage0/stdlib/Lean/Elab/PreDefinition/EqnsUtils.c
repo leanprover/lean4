@@ -49,7 +49,6 @@ lean_object* l_Lean_Expr_proj___override(lean_object*, lean_object*, lean_object
 lean_object* l_Lean_MVarId_getType_x27(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 uint8_t l_Lean_Expr_isAppOfArity(lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Meta_throwTacticEx___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Expr_appFn_x21(lean_object*);
 lean_object* l_Lean_Expr_appArg_x21(lean_object*);
@@ -180,18 +179,18 @@ static const lean_string_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__2_v
 static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__2 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__2_value;
 static const lean_ctor_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__2_value)}};
 static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__3 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__3_value;
-static lean_once_cell_t l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4;
-static lean_once_cell_t l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5;
+static const lean_ctor_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__3_value)}};
+static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4_value;
+static const lean_ctor_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4_value)}};
+static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5_value;
 static const lean_string_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 27, .m_capacity = 27, .m_length = 26, .m_data = "failed to delta reduce lhs"};
 static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__6 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__6_value;
 static const lean_ctor_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__6_value)}};
 static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__7 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__7_value;
-static lean_once_cell_t l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8;
-static lean_once_cell_t l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9;
+static const lean_ctor_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__7_value)}};
+static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8_value;
+static const lean_ctor_object l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8_value)}};
+static const lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9 = (const lean_object*)&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9_value;
 LEAN_EXPORT lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_Eqns_deltaLHS(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1507,7 +1506,7 @@ lean_ctor_set(v___x_428_, 0, v_env_422_);
 lean_ctor_set(v___x_428_, 1, v_mctx_425_);
 lean_ctor_set(v___x_428_, 2, v_lctx_426_);
 lean_ctor_set(v___x_428_, 3, v_options_427_);
-v___x_429_ = lean_alloc_ctor(3, 2, 0);
+v___x_429_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_429_, 0, v___x_428_);
 lean_ctor_set(v___x_429_, 1, v_msgData_413_);
 v___x_430_ = lean_alloc_ctor(0, 1, 0);
@@ -2691,50 +2690,12 @@ return v___x_813_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__0___boxed(lean_object* v___x_815_, lean_object* v_x_816_){
 _start:
 {
-uint8_t v___x_667__boxed_817_; uint8_t v_res_818_; lean_object* v_r_819_; 
-v___x_667__boxed_817_ = lean_unbox(v___x_815_);
-v_res_818_ = l_Lean_Elab_Eqns_deltaLHS___lam__0(v___x_667__boxed_817_, v_x_816_);
+uint8_t v___x_673__boxed_817_; uint8_t v_res_818_; lean_object* v_r_819_; 
+v___x_673__boxed_817_ = lean_unbox(v___x_815_);
+v_res_818_ = l_Lean_Elab_Eqns_deltaLHS___lam__0(v___x_673__boxed_817_, v_x_816_);
 lean_dec(v_x_816_);
 v_r_819_ = lean_box(v_res_818_);
 return v_r_819_;
-}
-}
-static lean_object* _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4(void){
-_start:
-{
-lean_object* v___x_826_; lean_object* v___x_827_; 
-v___x_826_ = ((lean_object*)(l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__3));
-v___x_827_ = l_Lean_MessageData_ofFormat(v___x_826_);
-return v___x_827_;
-}
-}
-static lean_object* _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5(void){
-_start:
-{
-lean_object* v___x_828_; lean_object* v___x_829_; 
-v___x_828_ = lean_obj_once(&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4, &l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4_once, _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__4);
-v___x_829_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_829_, 0, v___x_828_);
-return v___x_829_;
-}
-}
-static lean_object* _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8(void){
-_start:
-{
-lean_object* v___x_833_; lean_object* v___x_834_; 
-v___x_833_ = ((lean_object*)(l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__7));
-v___x_834_ = l_Lean_MessageData_ofFormat(v___x_833_);
-return v___x_834_;
-}
-}
-static lean_object* _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9(void){
-_start:
-{
-lean_object* v___x_835_; lean_object* v___x_836_; 
-v___x_835_ = lean_obj_once(&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8, &l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8_once, _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__8);
-v___x_836_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_836_, 0, v___x_835_);
-return v___x_836_;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Elab_Eqns_deltaLHS___lam__1(lean_object* v_mvarId_837_, lean_object* v___y_838_, lean_object* v___y_839_, lean_object* v___y_840_, lean_object* v___y_841_){
@@ -2759,7 +2720,7 @@ lean_dec(v_a_844_);
 v___x_848_ = ((lean_object*)(l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__1));
 v___x_849_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_849_, 0, v_mvarId_837_);
-v___x_850_ = lean_obj_once(&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5, &l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5_once, _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5);
+v___x_850_ = ((lean_object*)(l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__5));
 v___x_851_ = l_Lean_Meta_throwTacticEx___redArg(v___x_848_, v___x_849_, v___x_850_, v___y_838_, v___y_839_, v___y_840_, v___y_841_);
 return v___x_851_;
 }
@@ -2850,7 +2811,7 @@ lean_dec_ref(v___x_856_);
 v___x_872_ = ((lean_object*)(l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__1));
 v___x_873_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_873_, 0, v_mvarId_837_);
-v___x_874_ = lean_obj_once(&l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9, &l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9_once, _init_l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9);
+v___x_874_ = ((lean_object*)(l_Lean_Elab_Eqns_deltaLHS___lam__1___closed__9));
 v___x_875_ = l_Lean_Meta_throwTacticEx___redArg(v___x_872_, v___x_873_, v___x_874_, v___y_838_, v___y_839_, v___y_840_, v___y_841_);
 return v___x_875_;
 }

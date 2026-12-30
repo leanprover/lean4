@@ -1111,7 +1111,7 @@ lean_object* v___x_386_; lean_object* v___x_387_; lean_object* v___x_388_; lean_
 v___x_386_ = lean_obj_once(&l_Lean_MVarId_refl___lam__0___closed__9, &l_Lean_MVarId_refl___lam__0___closed__9_once, _init_l_Lean_MVarId_refl___lam__0___closed__9);
 lean_inc(v_a_317_);
 v___x_387_ = l_Lean_indentExpr(v_a_317_);
-v___x_388_ = lean_alloc_ctor(7, 2, 0);
+v___x_388_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_388_, 0, v___x_386_);
 lean_ctor_set(v___x_388_, 1, v___x_387_);
 v___x_389_ = lean_alloc_ctor(1, 1, 0);
@@ -1261,15 +1261,15 @@ lean_object* v___x_358_; lean_object* v___x_359_; lean_object* v___x_360_; lean_
 v___x_358_ = lean_obj_once(&l_Lean_MVarId_refl___lam__0___closed__4, &l_Lean_MVarId_refl___lam__0___closed__4_once, _init_l_Lean_MVarId_refl___lam__0___closed__4);
 lean_inc(v_a_342_);
 v___x_359_ = l_Lean_indentExpr(v_a_342_);
-v___x_360_ = lean_alloc_ctor(7, 2, 0);
+v___x_360_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_360_, 0, v___x_358_);
 lean_ctor_set(v___x_360_, 1, v___x_359_);
 v___x_361_ = lean_obj_once(&l_Lean_MVarId_refl___lam__0___closed__6, &l_Lean_MVarId_refl___lam__0___closed__6_once, _init_l_Lean_MVarId_refl___lam__0___closed__6);
-v___x_362_ = lean_alloc_ctor(7, 2, 0);
+v___x_362_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_362_, 0, v___x_360_);
 lean_ctor_set(v___x_362_, 1, v___x_361_);
 v___x_363_ = l_Lean_indentExpr(v_a_348_);
-v___x_364_ = lean_alloc_ctor(7, 2, 0);
+v___x_364_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_364_, 0, v___x_362_);
 lean_ctor_set(v___x_364_, 1, v___x_363_);
 if (v_isShared_345_ == 0)

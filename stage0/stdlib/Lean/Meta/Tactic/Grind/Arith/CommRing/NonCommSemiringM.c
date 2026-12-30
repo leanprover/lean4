@@ -469,7 +469,7 @@ lean_ctor_set(v___x_138_, 0, v_env_132_);
 lean_ctor_set(v___x_138_, 1, v_mctx_135_);
 lean_ctor_set(v___x_138_, 2, v_lctx_136_);
 lean_ctor_set(v___x_138_, 3, v_options_137_);
-v___x_139_ = lean_alloc_ctor(3, 2, 0);
+v___x_139_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_139_, 0, v___x_138_);
 lean_ctor_set(v___x_139_, 1, v_msgData_123_);
 v___x_140_ = lean_alloc_ctor(0, 1, 0);
@@ -2196,7 +2196,7 @@ if (v___x_837_ == 0)
 lean_object* v___x_838_; lean_object* v___x_839_; lean_object* v___x_840_; lean_object* v___x_841_; 
 v___x_838_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_setTermNonCommSemiringId___redArg___closed__1, &l_Lean_Meta_Grind_Arith_CommRing_setTermNonCommSemiringId___redArg___closed__1_once, _init_l_Lean_Meta_Grind_Arith_CommRing_setTermNonCommSemiringId___redArg___closed__1);
 v___x_839_ = l_Lean_indentExpr(v_e_820_);
-v___x_840_ = lean_alloc_ctor(7, 2, 0);
+v___x_840_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_840_, 0, v___x_838_);
 lean_ctor_set(v___x_840_, 1, v___x_839_);
 v___x_841_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_823_);
@@ -2502,7 +2502,7 @@ lean_object* v___x_1005_; lean_object* v___x_1006_; lean_object* v___x_1007_; le
 v___x_1005_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_instMonadMkVarNonCommSemiringM___lam__0___closed__1, &l_Lean_Meta_Grind_Arith_CommRing_instMonadMkVarNonCommSemiringM___lam__0___closed__1_once, _init_l_Lean_Meta_Grind_Arith_CommRing_instMonadMkVarNonCommSemiringM___lam__0___closed__1);
 lean_inc_ref(v_e_989_);
 v___x_1006_ = l_Lean_indentExpr(v_e_989_);
-v___x_1007_ = lean_alloc_ctor(7, 2, 0);
+v___x_1007_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1007_, 0, v___x_1005_);
 lean_ctor_set(v___x_1007_, 1, v___x_1006_);
 lean_inc_ref(v___x_984_);

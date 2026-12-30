@@ -452,7 +452,7 @@ lean_ctor_set(v___x_106_, 0, v_env_100_);
 lean_ctor_set(v___x_106_, 1, v_mctx_103_);
 lean_ctor_set(v___x_106_, 2, v_lctx_104_);
 lean_ctor_set(v___x_106_, 3, v_options_105_);
-v___x_107_ = lean_alloc_ctor(3, 2, 0);
+v___x_107_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_107_, 0, v___x_106_);
 lean_ctor_set(v___x_107_, 1, v_msgData_91_);
 v___x_108_ = lean_alloc_ctor(0, 1, 0);
@@ -2114,7 +2114,7 @@ if (v___x_766_ == 0)
 lean_object* v___x_767_; lean_object* v___x_768_; lean_object* v___x_769_; lean_object* v___x_770_; 
 v___x_767_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_setTermNatStructId___redArg___closed__1, &l_Lean_Meta_Grind_Arith_Linear_setTermNatStructId___redArg___closed__1_once, _init_l_Lean_Meta_Grind_Arith_Linear_setTermNatStructId___redArg___closed__1);
 v___x_768_ = l_Lean_indentExpr(v_e_749_);
-v___x_769_ = lean_alloc_ctor(7, 2, 0);
+v___x_769_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_769_, 0, v___x_767_);
 lean_ctor_set(v___x_769_, 1, v___x_768_);
 v___x_770_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_752_);

@@ -32,7 +32,6 @@ uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_task_get_own(lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
 lean_object* lean_mk_io_user_error(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* lean_io_process_child_kill(lean_object*, lean_object*, uint8_t);
 lean_object* l_IO_Process_Child_wait(lean_object*, lean_object*);
 uint8_t l_IO_CancelToken_isSet(lean_object*);
@@ -209,8 +208,8 @@ static const lean_string_object l_Lean_Meta_Tactic_BVDecide_External_throwSatTim
 static const lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__0 = (const lean_object*)&l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__0_value;
 static const lean_ctor_object l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__0_value)}};
 static const lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__1 = (const lean_object*)&l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__1_value;
-static lean_once_cell_t l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2;
+static const lean_ctor_object l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__1_value)}};
+static const lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2 = (const lean_object*)&l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2_value;
 LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout(lean_object*, lean_object*, lean_object*);
@@ -3093,7 +3092,8 @@ lean_object* v___x_783_; lean_object* v___x_784_; lean_object* v___x_785_; lean_
 v___x_783_ = lean_io_error_to_string(v_a_779_);
 v___x_784_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_784_, 0, v___x_783_);
-v___x_785_ = l_Lean_MessageData_ofFormat(v___x_784_);
+v___x_785_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_785_, 0, v___x_784_);
 lean_inc(v_ref_769_);
 v___x_786_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_786_, 0, v_ref_769_);
@@ -3290,7 +3290,8 @@ goto v_reusejp_846_;
 v_reusejp_846_:
 {
 lean_object* v___x_848_; lean_object* v___x_849_; lean_object* v___x_851_; 
-v___x_848_ = l_Lean_MessageData_ofFormat(v___x_847_);
+v___x_848_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_848_, 0, v___x_847_);
 lean_inc(v_ref_807_);
 v___x_849_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_849_, 0, v_ref_807_);
@@ -3360,7 +3361,8 @@ goto v_reusejp_860_;
 v_reusejp_860_:
 {
 lean_object* v___x_862_; lean_object* v___x_863_; lean_object* v___x_865_; 
-v___x_862_ = l_Lean_MessageData_ofFormat(v___x_861_);
+v___x_862_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_862_, 0, v___x_861_);
 lean_inc(v_ref_807_);
 v___x_863_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_863_, 0, v_ref_807_);
@@ -3449,7 +3451,8 @@ lean_object* v___x_874_; lean_object* v___x_875_; lean_object* v___x_876_; lean_
 v___x_874_ = lean_io_error_to_string(v_a_870_);
 v___x_875_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_875_, 0, v___x_874_);
-v___x_876_ = l_Lean_MessageData_ofFormat(v___x_875_);
+v___x_876_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_876_, 0, v___x_875_);
 lean_inc(v_ref_807_);
 v___x_877_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_877_, 0, v_ref_807_);
@@ -3827,7 +3830,7 @@ lean_ctor_set(v___x_993_, 0, v_env_990_);
 lean_ctor_set(v___x_993_, 1, v___x_991_);
 lean_ctor_set(v___x_993_, 2, v___x_992_);
 lean_ctor_set(v___x_993_, 3, v_options_988_);
-v___x_994_ = lean_alloc_ctor(3, 2, 0);
+v___x_994_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_994_, 0, v___x_993_);
 lean_ctor_set(v___x_994_, 1, v_msgData_981_);
 v___x_995_ = lean_alloc_ctor(0, 1, 0);
@@ -4050,11 +4053,11 @@ v_resetjp_1069_:
 lean_object* v___x_1072_; lean_object* v___x_1073_; lean_object* v___x_1074_; lean_object* v___x_1075_; lean_object* v___x_1076_; lean_object* v___x_1077_; lean_object* v___x_1079_; 
 v___x_1072_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__2, &l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__2_once, _init_l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__2);
 v___x_1073_ = l_Lean_stringToMessageData(v_cmd_1055_);
-v___x_1074_ = lean_alloc_ctor(7, 2, 0);
+v___x_1074_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1074_, 0, v___x_1072_);
 lean_ctor_set(v___x_1074_, 1, v___x_1073_);
 v___x_1075_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__4, &l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__4_once, _init_l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__4);
-v___x_1076_ = lean_alloc_ctor(7, 2, 0);
+v___x_1076_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1076_, 0, v___x_1074_);
 lean_ctor_set(v___x_1076_, 1, v___x_1075_);
 v___x_1077_ = lean_io_error_to_string(v_a_1068_);
@@ -4076,12 +4079,13 @@ goto v_reusejp_1078_;
 v_reusejp_1078_:
 {
 lean_object* v___x_1080_; lean_object* v___x_1081_; lean_object* v___x_1082_; lean_object* v___x_1083_; lean_object* v___x_1084_; lean_object* v_a_1085_; lean_object* v___x_1087_; uint8_t v_isShared_1088_; uint8_t v_isSharedCheck_1092_; 
-v___x_1080_ = l_Lean_MessageData_ofFormat(v___x_1079_);
-v___x_1081_ = lean_alloc_ctor(7, 2, 0);
+v___x_1080_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_1080_, 0, v___x_1079_);
+v___x_1081_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1081_, 0, v___x_1076_);
 lean_ctor_set(v___x_1081_, 1, v___x_1080_);
 v___x_1082_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__6, &l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__6_once, _init_l_Lean_Meta_Tactic_BVDecide_External_runInterruptible___closed__6);
-v___x_1083_ = lean_alloc_ctor(7, 2, 0);
+v___x_1083_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1083_, 0, v___x_1081_);
 lean_ctor_set(v___x_1083_, 1, v___x_1082_);
 v___x_1084_ = l_Lean_throwError___at___00Lean_Meta_Tactic_BVDecide_External_runInterruptible_spec__0___redArg(v___x_1083_, v_a_1035_, v_a_1036_);
@@ -4158,20 +4162,11 @@ lean_dec_ref(v___y_1112_);
 return v_res_1115_;
 }
 }
-static lean_object* _init_l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2(void){
-_start:
-{
-lean_object* v___x_1119_; lean_object* v___x_1120_; 
-v___x_1119_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__1));
-v___x_1120_ = l_Lean_MessageData_ofFormat(v___x_1119_);
-return v___x_1120_;
-}
-}
 LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg(lean_object* v_a_1121_, lean_object* v_a_1122_){
 _start:
 {
 lean_object* v___x_1124_; lean_object* v___x_1125_; 
-v___x_1124_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2, &l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2_once, _init_l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2);
+v___x_1124_ = ((lean_object*)(l_Lean_Meta_Tactic_BVDecide_External_throwSatTimeout___redArg___closed__2));
 v___x_1125_ = l_Lean_throwError___at___00Lean_Meta_Tactic_BVDecide_External_runInterruptible_spec__0___redArg(v___x_1124_, v_a_1121_, v_a_1122_);
 return v___x_1125_;
 }
@@ -4847,7 +4842,8 @@ goto v_reusejp_1416_;
 v_reusejp_1416_:
 {
 lean_object* v___x_1418_; lean_object* v___x_1419_; 
-v___x_1418_ = l_Lean_MessageData_ofFormat(v___x_1417_);
+v___x_1418_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_1418_, 0, v___x_1417_);
 v___x_1419_ = l_Lean_throwError___at___00Lean_Meta_Tactic_BVDecide_External_runInterruptible_spec__0___redArg(v___x_1418_, v_a_1381_, v_a_1382_);
 return v___x_1419_;
 }
@@ -4930,7 +4926,8 @@ goto v_reusejp_1439_;
 v_reusejp_1439_:
 {
 lean_object* v___x_1441_; lean_object* v___x_1442_; 
-v___x_1441_ = l_Lean_MessageData_ofFormat(v___x_1440_);
+v___x_1441_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_1441_, 0, v___x_1440_);
 v___x_1442_ = l_Lean_throwError___at___00Lean_Meta_Tactic_BVDecide_External_runInterruptible_spec__0___redArg(v___x_1441_, v_a_1381_, v_a_1382_);
 return v___x_1442_;
 }

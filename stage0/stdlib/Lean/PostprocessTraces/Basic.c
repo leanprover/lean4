@@ -449,7 +449,7 @@ LEAN_EXPORT lean_object* l___private_Lean_PostprocessTraces_Basic_0__Lean_Postpr
 _start:
 {
 lean_object* v___x_48_; lean_object* v___x_49_; 
-v___x_48_ = lean_alloc_ctor(3, 2, 0);
+v___x_48_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_48_, 0, v_a_45_);
 lean_ctor_set(v___x_48_, 1, v_m_47_);
 v___x_49_ = lean_apply_1(v_wrap_46_, v___x_48_);
@@ -460,7 +460,7 @@ LEAN_EXPORT lean_object* l___private_Lean_PostprocessTraces_Basic_0__Lean_Postpr
 _start:
 {
 lean_object* v___x_53_; lean_object* v___x_54_; 
-v___x_53_ = lean_alloc_ctor(4, 2, 0);
+v___x_53_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_53_, 0, v_a_50_);
 lean_ctor_set(v___x_53_, 1, v_m_52_);
 v___x_54_ = lean_apply_1(v_wrap_51_, v___x_53_);
@@ -488,7 +488,7 @@ _start:
 {
 switch(lean_ptr_tag(v_a_60_))
 {
-case 3:
+case 4:
 {
 lean_object* v_a_61_; lean_object* v_a_62_; lean_object* v___f_63_; 
 v_a_61_ = lean_ctor_get(v_a_60_, 0);
@@ -503,7 +503,7 @@ v_wrap_59_ = v___f_63_;
 v_a_60_ = v_a_62_;
 goto _start;
 }
-case 4:
+case 5:
 {
 lean_object* v_a_65_; lean_object* v_a_66_; lean_object* v___f_67_; 
 v_a_65_ = lean_ctor_get(v_a_60_, 0);
@@ -518,7 +518,7 @@ v_wrap_59_ = v___f_67_;
 v_a_60_ = v_a_66_;
 goto _start;
 }
-case 9:
+case 10:
 {
 lean_object* v_data_69_; lean_object* v_msg_70_; lean_object* v_children_71_; size_t v_sz_72_; size_t v___x_73_; lean_object* v___x_74_; lean_object* v___x_75_; 
 v_data_69_ = lean_ctor_get(v_a_60_, 0);
@@ -655,7 +655,7 @@ lean_dec_ref_known(v_x_116_, 4);
 v_sz_121_ = lean_array_size(v_children_119_);
 v___x_122_ = ((size_t)0ULL);
 v___x_123_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_PostprocessTraces_TraceTree_toMessageData_spec__0(v_sz_121_, v___x_122_, v_children_119_);
-v___x_124_ = lean_alloc_ctor(9, 3, 0);
+v___x_124_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_124_, 0, v_data_117_);
 lean_ctor_set(v___x_124_, 1, v_msg_118_);
 lean_ctor_set(v___x_124_, 2, v___x_123_);
@@ -1795,11 +1795,11 @@ LEAN_EXPORT lean_object* l___private_Lean_PostprocessTraces_Basic_0__Lean_Elab_P
 _start:
 {
 lean_object* v___x_472_; lean_object* v___x_473_; lean_object* v___x_474_; 
-v___x_472_ = lean_alloc_ctor(9, 3, 0);
+v___x_472_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_472_, 0, v_data_467_);
 lean_ctor_set(v___x_472_, 1, v_msg_468_);
 lean_ctor_set(v___x_472_, 2, v_children_471_);
-v___x_473_ = lean_alloc_ctor(8, 2, 0);
+v___x_473_ = lean_alloc_ctor(9, 2, 0);
 lean_ctor_set(v___x_473_, 0, v_a_469_);
 lean_ctor_set(v___x_473_, 1, v___x_472_);
 v___x_474_ = lean_apply_1(v_wrap_470_, v___x_473_);
@@ -1811,7 +1811,7 @@ _start:
 {
 switch(lean_ptr_tag(v_a_479_))
 {
-case 3:
+case 4:
 {
 lean_object* v_a_480_; lean_object* v_a_481_; lean_object* v___f_482_; 
 v_a_480_ = lean_ctor_get(v_a_479_, 0);
@@ -1826,7 +1826,7 @@ v_wrap_478_ = v___f_482_;
 v_a_479_ = v_a_481_;
 goto _start;
 }
-case 4:
+case 5:
 {
 lean_object* v_a_484_; lean_object* v_a_485_; lean_object* v___f_486_; 
 v_a_484_ = lean_ctor_get(v_a_479_, 0);
@@ -1841,12 +1841,12 @@ v_wrap_478_ = v___f_486_;
 v_a_479_ = v_a_485_;
 goto _start;
 }
-case 8:
+case 9:
 {
 lean_object* v_a_488_; 
 v_a_488_ = lean_ctor_get(v_a_479_, 1);
 lean_inc_ref(v_a_488_);
-if (lean_ptr_tag(v_a_488_) == 9)
+if (lean_ptr_tag(v_a_488_) == 10)
 {
 lean_object* v_a_489_; lean_object* v___x_491_; uint8_t v_isShared_492_; uint8_t v_isSharedCheck_504_; 
 v_a_489_ = lean_ctor_get(v_a_479_, 0);
@@ -1930,8 +1930,8 @@ return v___x_502_;
 else
 {
 lean_object* v___x_506_; 
-lean_dec_ref_known(v_a_479_, 2);
 lean_dec_ref(v_a_488_);
+lean_dec_ref_known(v_a_479_, 2);
 lean_dec_ref(v_wrap_478_);
 v___x_506_ = lean_box(0);
 return v___x_506_;

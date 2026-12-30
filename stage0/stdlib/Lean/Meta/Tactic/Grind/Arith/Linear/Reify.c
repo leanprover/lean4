@@ -438,7 +438,7 @@ _start:
 lean_object* v___x_117_; lean_object* v___x_118_; lean_object* v___x_119_; lean_object* v___x_120_; 
 v___x_117_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_reportInstIssue___redArg___closed__1, &l_Lean_Meta_Grind_Arith_Linear_reportInstIssue___redArg___closed__1_once, _init_l_Lean_Meta_Grind_Arith_Linear_reportInstIssue___redArg___closed__1);
 v___x_118_ = l_Lean_indentExpr(v_e_109_);
-v___x_119_ = lean_alloc_ctor(7, 2, 0);
+v___x_119_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_119_, 0, v___x_117_);
 lean_ctor_set(v___x_119_, 1, v___x_118_);
 v___x_120_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_110_);
@@ -1009,7 +1009,7 @@ lean_ctor_set(v___x_332_, 0, v_env_326_);
 lean_ctor_set(v___x_332_, 1, v_mctx_329_);
 lean_ctor_set(v___x_332_, 2, v_lctx_330_);
 lean_ctor_set(v___x_332_, 3, v_options_331_);
-v___x_333_ = lean_alloc_ctor(3, 2, 0);
+v___x_333_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_333_, 0, v___x_332_);
 lean_ctor_set(v___x_333_, 1, v_msgData_317_);
 v___x_334_ = lean_alloc_ctor(0, 1, 0);
@@ -1119,7 +1119,7 @@ if (v___x_415_ == 0)
 lean_object* v___x_416_; lean_object* v___x_417_; lean_object* v___x_418_; lean_object* v___x_419_; lean_object* v_a_420_; lean_object* v___x_422_; uint8_t v_isShared_423_; uint8_t v_isSharedCheck_427_; 
 v___x_416_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_reify_x3f_toVar___closed__1, &l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_reify_x3f_toVar___closed__1_once, _init_l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_reify_x3f_toVar___closed__1);
 v___x_417_ = l_Lean_indentExpr(v_e_369_);
-v___x_418_ = lean_alloc_ctor(7, 2, 0);
+v___x_418_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_418_, 0, v___x_416_);
 lean_ctor_set(v___x_418_, 1, v___x_417_);
 v___x_419_ = l_Lean_throwError___at___00__private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_reify_x3f_toVar_spec__0___redArg(v___x_418_, v_a_377_, v_a_378_, v_a_379_, v_a_380_);

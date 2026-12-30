@@ -963,7 +963,7 @@ lean_ctor_set(v___x_335_, 0, v_env_329_);
 lean_ctor_set(v___x_335_, 1, v_mctx_332_);
 lean_ctor_set(v___x_335_, 2, v_lctx_333_);
 lean_ctor_set(v___x_335_, 3, v_options_334_);
-v___x_336_ = lean_alloc_ctor(3, 2, 0);
+v___x_336_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_336_, 0, v___x_335_);
 lean_ctor_set(v___x_336_, 1, v_msgData_320_);
 v___x_337_ = lean_alloc_ctor(0, 1, 0);

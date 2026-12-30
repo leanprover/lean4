@@ -11786,7 +11786,7 @@ lean_ctor_set(v___x_3853_, 0, v_env_3847_);
 lean_ctor_set(v___x_3853_, 1, v_mctx_3850_);
 lean_ctor_set(v___x_3853_, 2, v_lctx_3851_);
 lean_ctor_set(v___x_3853_, 3, v_options_3852_);
-v___x_3854_ = lean_alloc_ctor(3, 2, 0);
+v___x_3854_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_3854_, 0, v___x_3853_);
 lean_ctor_set(v___x_3854_, 1, v_msgData_3838_);
 v___x_3855_ = lean_alloc_ctor(0, 1, 0);
@@ -12460,7 +12460,7 @@ v___jp_4023_:
 lean_object* v___x_4032_; lean_object* v___x_4033_; lean_object* v___x_4034_; lean_object* v___x_4035_; 
 v___x_4032_ = lean_obj_once(&l_Lean_Elab_Tactic_Do_suggestInvariant___closed__1, &l_Lean_Elab_Tactic_Do_suggestInvariant___closed__1_once, _init_l_Lean_Elab_Tactic_Do_suggestInvariant___closed__1);
 v___x_4033_ = l_Lean_MessageData_ofExpr(v_a_4022_);
-v___x_4034_ = lean_alloc_ctor(7, 2, 0);
+v___x_4034_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_4034_, 0, v___x_4032_);
 lean_ctor_set(v___x_4034_, 1, v___x_4033_);
 v___x_4035_ = l_Lean_throwError___at___00Lean_Elab_Tactic_Do_suggestInvariant_spec__1___redArg(v___x_4034_, v___y_4028_, v___y_4029_, v___y_4030_, v___y_4031_);

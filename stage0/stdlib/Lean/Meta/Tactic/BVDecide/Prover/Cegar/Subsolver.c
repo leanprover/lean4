@@ -2850,7 +2850,7 @@ lean_object* v___x_1034_; lean_object* v___x_1035_; lean_object* v___x_1036_; le
 lean_dec_ref_known(v___x_1032_, 1);
 v___x_1034_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_Cegar_SubsolverT_reifyNormalized___redArg___lam__2___closed__4, &l_Lean_Meta_Tactic_BVDecide_Cegar_SubsolverT_reifyNormalized___redArg___lam__2___closed__4_once, _init_l_Lean_Meta_Tactic_BVDecide_Cegar_SubsolverT_reifyNormalized___redArg___lam__2___closed__4);
 v___x_1035_ = l_Lean_MessageData_ofExpr(v_type_1029_);
-v___x_1036_ = lean_alloc_ctor(7, 2, 0);
+v___x_1036_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1036_, 0, v___x_1034_);
 lean_ctor_set(v___x_1036_, 1, v___x_1035_);
 v___x_2720__overap_1037_ = l_Lean_throwError___redArg(v___x_1008_, v___x_1009_, v___x_1036_);

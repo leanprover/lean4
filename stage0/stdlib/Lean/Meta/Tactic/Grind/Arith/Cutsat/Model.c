@@ -51,7 +51,6 @@ lean_object* l_Rat_ofInt(lean_object*);
 lean_object* l_Lean_Meta_getNatValue_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_nat_to_int(lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Meta_Grind_Arith_assignEqc(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Expr_cleanupAnnotations(lean_object*);
 uint8_t l_Lean_Expr_isApp(lean_object*);
@@ -1748,7 +1747,8 @@ lean_object* v___x_493_; lean_object* v___x_494_; lean_object* v___x_495_; lean_
 v___x_493_ = lean_io_error_to_string(v_a_489_);
 v___x_494_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_494_, 0, v___x_493_);
-v___x_495_ = l_Lean_MessageData_ofFormat(v___x_494_);
+v___x_495_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_495_, 0, v___x_494_);
 lean_inc(v_ref_421_);
 v___x_496_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_496_, 0, v_ref_421_);

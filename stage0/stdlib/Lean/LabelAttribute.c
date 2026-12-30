@@ -2542,7 +2542,7 @@ lean_ctor_set(v___x_971_, 0, v_env_968_);
 lean_ctor_set(v___x_971_, 1, v___x_969_);
 lean_ctor_set(v___x_971_, 2, v___x_970_);
 lean_ctor_set(v___x_971_, 3, v_options_966_);
-v___x_972_ = lean_alloc_ctor(3, 2, 0);
+v___x_972_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_972_, 0, v___x_971_);
 lean_ctor_set(v___x_972_, 1, v_msgData_959_);
 v___x_973_ = lean_alloc_ctor(0, 1, 0);
@@ -2701,7 +2701,7 @@ else
 lean_object* v___x_1010_; lean_object* v___x_1011_; lean_object* v___x_1012_; lean_object* v___x_1013_; 
 v___x_1010_ = lean_obj_once(&l_Lean_labelled___closed__1, &l_Lean_labelled___closed__1_once, _init_l_Lean_labelled___closed__1);
 v___x_1011_ = l_Lean_MessageData_ofName(v_attrName_1002_);
-v___x_1012_ = lean_alloc_ctor(7, 2, 0);
+v___x_1012_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1012_, 0, v___x_1010_);
 lean_ctor_set(v___x_1012_, 1, v___x_1011_);
 v___x_1013_ = l_Lean_throwError___at___00Lean_labelled_spec__1___redArg(v___x_1012_, v_a_1003_, v_a_1004_);

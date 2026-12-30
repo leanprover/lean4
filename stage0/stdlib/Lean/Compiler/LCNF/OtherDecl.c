@@ -145,7 +145,7 @@ lean_ctor_set(v___x_30_, 2, v___x_27_);
 lean_ctor_set(v___x_30_, 3, v___x_28_);
 if (v_isShared_25_ == 0)
 {
-lean_ctor_set_tag(v___x_24_, 3);
+lean_ctor_set_tag(v___x_24_, 4);
 lean_ctor_set(v___x_24_, 1, v_msg_7_);
 lean_ctor_set(v___x_24_, 0, v___x_30_);
 v___x_32_ = v___x_24_;
@@ -154,7 +154,7 @@ goto v_reusejp_31_;
 else
 {
 lean_object* v_reuseFailAlloc_37_; 
-v_reuseFailAlloc_37_ = lean_alloc_ctor(3, 2, 0);
+v_reuseFailAlloc_37_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_37_, 0, v___x_30_);
 lean_ctor_set(v_reuseFailAlloc_37_, 1, v_msg_7_);
 v___x_32_ = v_reuseFailAlloc_37_;

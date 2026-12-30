@@ -28,8 +28,8 @@ lean_object* l_Std_CancellationToken_wait(lean_object*);
 lean_object* lean_io_basemutex_lock(lean_object*);
 lean_object* lean_io_basemutex_unlock(lean_object*);
 lean_object* l_Std_CancellationToken_selector(lean_object*);
-uint8_t l_Std_CancellationToken_isCancelled(lean_object*);
 lean_object* l_Std_CancellationToken_getCancellationReason(lean_object*);
+uint8_t l_Std_CancellationToken_isCancelled(lean_object*);
 lean_object* l_Std_CancellationToken_new();
 lean_object* l_Std_Mutex_new___redArg(lean_object*);
 uint64_t lean_uint64_add(uint64_t, uint64_t);
@@ -5311,10 +5311,10 @@ return v___x_1232_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_Const_modify___at___00Std_CancellationContext_cancel_spec__0___lam__1___boxed(lean_object* v___x_1233_, lean_object* v_x_1234_){
 _start:
 {
-uint64_t v___x_735__boxed_1235_; lean_object* v_res_1236_; 
-v___x_735__boxed_1235_ = lean_unbox_uint64(v___x_1233_);
+uint64_t v___x_593__boxed_1235_; lean_object* v_res_1236_; 
+v___x_593__boxed_1235_ = lean_unbox_uint64(v___x_1233_);
 lean_dec_ref(v___x_1233_);
-v_res_1236_ = l_Std_DTreeMap_Internal_Impl_Const_modify___at___00Std_CancellationContext_cancel_spec__0___lam__1(v___x_735__boxed_1235_, v_x_1234_);
+v_res_1236_ = l_Std_DTreeMap_Internal_Impl_Const_modify___at___00Std_CancellationContext_cancel_spec__0___lam__1(v___x_593__boxed_1235_, v_x_1234_);
 return v_res_1236_;
 }
 }
@@ -5458,12 +5458,12 @@ return v_t_1239_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_Const_modify___at___00Std_CancellationContext_cancel_spec__0___boxed(lean_object* v___x_1269_, lean_object* v_k_1270_, lean_object* v_t_1271_){
 _start:
 {
-uint64_t v___x_744__boxed_1272_; uint64_t v_k_boxed_1273_; lean_object* v_res_1274_; 
-v___x_744__boxed_1272_ = lean_unbox_uint64(v___x_1269_);
+uint64_t v___x_602__boxed_1272_; uint64_t v_k_boxed_1273_; lean_object* v_res_1274_; 
+v___x_602__boxed_1272_ = lean_unbox_uint64(v___x_1269_);
 lean_dec_ref(v___x_1269_);
 v_k_boxed_1273_ = lean_unbox_uint64(v_k_1270_);
 lean_dec_ref(v_k_1270_);
-v_res_1274_ = l_Std_DTreeMap_Internal_Impl_Const_modify___at___00Std_CancellationContext_cancel_spec__0(v___x_744__boxed_1272_, v_k_boxed_1273_, v_t_1271_);
+v_res_1274_ = l_Std_DTreeMap_Internal_Impl_Const_modify___at___00Std_CancellationContext_cancel_spec__0(v___x_602__boxed_1272_, v_k_boxed_1273_, v_t_1271_);
 return v_res_1274_;
 }
 }
@@ -5551,251 +5551,236 @@ return v_res_1304_;
 LEAN_EXPORT lean_object* l_Std_CancellationContext_cancel(lean_object* v_x_1305_, lean_object* v_reason_1306_){
 _start:
 {
-lean_object* v_state_1308_; lean_object* v_token_1309_; uint64_t v_id_1310_; lean_object* v_parent_x3f_1311_; lean_object* v___x_1312_; lean_object* v___f_1313_; uint8_t v___x_1314_; 
+lean_object* v_state_1308_; uint64_t v_id_1309_; lean_object* v_parent_x3f_1310_; lean_object* v___x_1311_; lean_object* v___f_1312_; lean_object* v___x_1313_; 
 v_state_1308_ = lean_ctor_get(v_x_1305_, 0);
 lean_inc_ref(v_state_1308_);
-v_token_1309_ = lean_ctor_get(v_x_1305_, 1);
-lean_inc_ref(v_token_1309_);
-v_id_1310_ = lean_ctor_get_uint64(v_x_1305_, sizeof(void*)*3);
-v_parent_x3f_1311_ = lean_ctor_get(v_x_1305_, 2);
-lean_inc(v_parent_x3f_1311_);
+v_id_1309_ = lean_ctor_get_uint64(v_x_1305_, sizeof(void*)*3);
+v_parent_x3f_1310_ = lean_ctor_get(v_x_1305_, 2);
+lean_inc(v_parent_x3f_1310_);
 lean_dec_ref(v_x_1305_);
-v___x_1312_ = lean_box_uint64(v_id_1310_);
-v___f_1313_ = lean_alloc_closure((void*)(l_Std_CancellationContext_cancel___lam__0___boxed), 5, 3);
-lean_closure_set(v___f_1313_, 0, v___x_1312_);
-lean_closure_set(v___f_1313_, 1, v_reason_1306_);
-lean_closure_set(v___f_1313_, 2, v_parent_x3f_1311_);
-v___x_1314_ = l_Std_CancellationToken_isCancelled(v_token_1309_);
-if (v___x_1314_ == 0)
+v___x_1311_ = lean_box_uint64(v_id_1309_);
+v___f_1312_ = lean_alloc_closure((void*)(l_Std_CancellationContext_cancel___lam__0___boxed), 5, 3);
+lean_closure_set(v___f_1312_, 0, v___x_1311_);
+lean_closure_set(v___f_1312_, 1, v_reason_1306_);
+lean_closure_set(v___f_1312_, 2, v_parent_x3f_1310_);
+v___x_1313_ = l_Std_Mutex_atomically___at___00Std_CancellationContext_fork_spec__2___redArg(v_state_1308_, v___f_1312_);
+return v___x_1313_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_cancel___boxed(lean_object* v_x_1314_, lean_object* v_reason_1315_, lean_object* v_a_1316_){
+_start:
 {
-lean_object* v___x_1315_; 
-v___x_1315_ = l_Std_Mutex_atomically___at___00Std_CancellationContext_fork_spec__2___redArg(v_state_1308_, v___f_1313_);
-return v___x_1315_;
+lean_object* v_res_1317_; 
+v_res_1317_ = l_Std_CancellationContext_cancel(v_x_1314_, v_reason_1315_);
+return v_res_1317_;
+}
+}
+LEAN_EXPORT uint8_t l_Std_CancellationContext_isCancelled(lean_object* v_x_1318_){
+_start:
+{
+lean_object* v_token_1320_; uint8_t v___x_1321_; 
+v_token_1320_ = lean_ctor_get(v_x_1318_, 1);
+lean_inc_ref(v_token_1320_);
+lean_dec_ref(v_x_1318_);
+v___x_1321_ = l_Std_CancellationToken_isCancelled(v_token_1320_);
+return v___x_1321_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_isCancelled___boxed(lean_object* v_x_1322_, lean_object* v_a_1323_){
+_start:
+{
+uint8_t v_res_1324_; lean_object* v_r_1325_; 
+v_res_1324_ = l_Std_CancellationContext_isCancelled(v_x_1322_);
+v_r_1325_ = lean_box(v_res_1324_);
+return v_r_1325_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_getCancellationReason(lean_object* v_x_1326_){
+_start:
+{
+lean_object* v_token_1328_; lean_object* v___x_1329_; 
+v_token_1328_ = lean_ctor_get(v_x_1326_, 1);
+lean_inc_ref(v_token_1328_);
+lean_dec_ref(v_x_1326_);
+v___x_1329_ = l_Std_CancellationToken_getCancellationReason(v_token_1328_);
+return v___x_1329_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_getCancellationReason___boxed(lean_object* v_x_1330_, lean_object* v_a_1331_){
+_start:
+{
+lean_object* v_res_1332_; 
+v_res_1332_ = l_Std_CancellationContext_getCancellationReason(v_x_1330_);
+return v_res_1332_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_done(lean_object* v_x_1333_){
+_start:
+{
+lean_object* v_token_1335_; lean_object* v___x_1336_; 
+v_token_1335_ = lean_ctor_get(v_x_1333_, 1);
+lean_inc_ref(v_token_1335_);
+lean_dec_ref(v_x_1333_);
+v___x_1336_ = l_Std_CancellationToken_wait(v_token_1335_);
+return v___x_1336_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_done___boxed(lean_object* v_x_1337_, lean_object* v_a_1338_){
+_start:
+{
+lean_object* v_res_1339_; 
+v_res_1339_ = l_Std_CancellationContext_done(v_x_1337_);
+return v_res_1339_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_CancellationContext_doneSelector(lean_object* v_x_1340_){
+_start:
+{
+lean_object* v_token_1341_; lean_object* v___x_1342_; 
+v_token_1341_ = lean_ctor_get(v_x_1340_, 1);
+lean_inc_ref(v_token_1341_);
+lean_dec_ref(v_x_1340_);
+v___x_1342_ = l_Std_CancellationToken_selector(v_token_1341_);
+return v___x_1342_;
+}
+}
+LEAN_EXPORT lean_object* l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(lean_object* v_state_1343_, uint64_t v_id_1344_){
+_start:
+{
+lean_object* v_tokens_1345_; lean_object* v___x_1346_; 
+v_tokens_1345_ = lean_ctor_get(v_state_1343_, 0);
+v___x_1346_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_cancelChildren_spec__0___redArg(v_tokens_1345_, v_id_1344_);
+if (!lean_is_scalar(v___x_1346_))
+{
+lean_object* v_val_1348_; lean_object* v_snd_1349_; lean_object* v___x_1350_; lean_object* v___x_1351_; lean_object* v___x_1352_; lean_object* v___x_1353_; 
+v_val_1348_ = lean_ctor_get(v___x_1346_, 0);
+lean_inc(v_val_1348_);
+lean_dec_ref_known(v___x_1346_, 1);
+v_snd_1349_ = lean_ctor_get(v_val_1348_, 1);
+lean_inc(v_snd_1349_);
+lean_dec(v_val_1348_);
+v___x_1350_ = lean_unsigned_to_nat(1u);
+v___x_1351_ = lean_unsigned_to_nat(0u);
+v___x_1352_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1343_, v___x_1351_, v_snd_1349_);
+lean_dec(v_snd_1349_);
+v___x_1353_ = lean_nat_add(v___x_1350_, v___x_1352_);
+lean_dec(v___x_1352_);
+return v___x_1353_;
 }
 else
 {
-lean_object* v___x_1316_; 
-lean_dec_ref(v___f_1313_);
-lean_dec_ref(v_state_1308_);
-v___x_1316_ = lean_box(0);
-return v___x_1316_;
+lean_object* v___x_1347_; 
+v___x_1347_ = lean_unsigned_to_nat(0u);
+return v___x_1347_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_CancellationContext_cancel___boxed(lean_object* v_x_1317_, lean_object* v_reason_1318_, lean_object* v_a_1319_){
+LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(lean_object* v_state_1354_, lean_object* v_init_1355_, lean_object* v_x_1356_){
 _start:
 {
-lean_object* v_res_1320_; 
-v_res_1320_ = l_Std_CancellationContext_cancel(v_x_1317_, v_reason_1318_);
-return v_res_1320_;
-}
-}
-LEAN_EXPORT uint8_t l_Std_CancellationContext_isCancelled(lean_object* v_x_1321_){
-_start:
+if (!lean_is_scalar(v_x_1356_))
 {
-lean_object* v_token_1323_; uint8_t v___x_1324_; 
-v_token_1323_ = lean_ctor_get(v_x_1321_, 1);
-lean_inc_ref(v_token_1323_);
-lean_dec_ref(v_x_1321_);
-v___x_1324_ = l_Std_CancellationToken_isCancelled(v_token_1323_);
-return v___x_1324_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_CancellationContext_isCancelled___boxed(lean_object* v_x_1325_, lean_object* v_a_1326_){
-_start:
-{
-uint8_t v_res_1327_; lean_object* v_r_1328_; 
-v_res_1327_ = l_Std_CancellationContext_isCancelled(v_x_1325_);
-v_r_1328_ = lean_box(v_res_1327_);
-return v_r_1328_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_CancellationContext_getCancellationReason(lean_object* v_x_1329_){
-_start:
-{
-lean_object* v_token_1331_; lean_object* v___x_1332_; 
-v_token_1331_ = lean_ctor_get(v_x_1329_, 1);
-lean_inc_ref(v_token_1331_);
-lean_dec_ref(v_x_1329_);
-v___x_1332_ = l_Std_CancellationToken_getCancellationReason(v_token_1331_);
-return v___x_1332_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_CancellationContext_getCancellationReason___boxed(lean_object* v_x_1333_, lean_object* v_a_1334_){
-_start:
-{
-lean_object* v_res_1335_; 
-v_res_1335_ = l_Std_CancellationContext_getCancellationReason(v_x_1333_);
-return v_res_1335_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_CancellationContext_done(lean_object* v_x_1336_){
-_start:
-{
-lean_object* v_token_1338_; lean_object* v___x_1339_; 
-v_token_1338_ = lean_ctor_get(v_x_1336_, 1);
-lean_inc_ref(v_token_1338_);
-lean_dec_ref(v_x_1336_);
-v___x_1339_ = l_Std_CancellationToken_wait(v_token_1338_);
-return v___x_1339_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_CancellationContext_done___boxed(lean_object* v_x_1340_, lean_object* v_a_1341_){
-_start:
-{
-lean_object* v_res_1342_; 
-v_res_1342_ = l_Std_CancellationContext_done(v_x_1340_);
-return v_res_1342_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_CancellationContext_doneSelector(lean_object* v_x_1343_){
-_start:
-{
-lean_object* v_token_1344_; lean_object* v___x_1345_; 
-v_token_1344_ = lean_ctor_get(v_x_1343_, 1);
-lean_inc_ref(v_token_1344_);
-lean_dec_ref(v_x_1343_);
-v___x_1345_ = l_Std_CancellationToken_selector(v_token_1344_);
-return v___x_1345_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(lean_object* v_state_1346_, uint64_t v_id_1347_){
-_start:
-{
-lean_object* v_tokens_1348_; lean_object* v___x_1349_; 
-v_tokens_1348_ = lean_ctor_get(v_state_1346_, 0);
-v___x_1349_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_cancelChildren_spec__0___redArg(v_tokens_1348_, v_id_1347_);
-if (!lean_is_scalar(v___x_1349_))
-{
-lean_object* v_val_1351_; lean_object* v_snd_1352_; lean_object* v___x_1353_; lean_object* v___x_1354_; lean_object* v___x_1355_; lean_object* v___x_1356_; 
-v_val_1351_ = lean_ctor_get(v___x_1349_, 0);
-lean_inc(v_val_1351_);
-lean_dec_ref_known(v___x_1349_, 1);
-v_snd_1352_ = lean_ctor_get(v_val_1351_, 1);
-lean_inc(v_snd_1352_);
-lean_dec(v_val_1351_);
-v___x_1353_ = lean_unsigned_to_nat(1u);
-v___x_1354_ = lean_unsigned_to_nat(0u);
-v___x_1355_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1346_, v___x_1354_, v_snd_1352_);
-lean_dec(v_snd_1352_);
-v___x_1356_ = lean_nat_add(v___x_1353_, v___x_1355_);
-lean_dec(v___x_1355_);
-return v___x_1356_;
-}
-else
-{
-lean_object* v___x_1350_; 
-v___x_1350_ = lean_unsigned_to_nat(0u);
-return v___x_1350_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(lean_object* v_state_1357_, lean_object* v_init_1358_, lean_object* v_x_1359_){
-_start:
-{
-if (!lean_is_scalar(v_x_1359_))
-{
-lean_object* v_k_1360_; lean_object* v_l_1361_; lean_object* v_r_1362_; lean_object* v___x_1363_; uint64_t v___x_1364_; lean_object* v___x_1365_; lean_object* v___x_1366_; 
-v_k_1360_ = lean_ctor_get(v_x_1359_, 1);
-v_l_1361_ = lean_ctor_get(v_x_1359_, 3);
-v_r_1362_ = lean_ctor_get(v_x_1359_, 4);
-v___x_1363_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1357_, v_init_1358_, v_l_1361_);
-v___x_1364_ = lean_unbox_uint64(v_k_1360_);
-v___x_1365_ = l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(v_state_1357_, v___x_1364_);
-v___x_1366_ = lean_nat_add(v___x_1363_, v___x_1365_);
-lean_dec(v___x_1365_);
-lean_dec(v___x_1363_);
-v_init_1358_ = v___x_1366_;
-v_x_1359_ = v_r_1362_;
+lean_object* v_k_1357_; lean_object* v_l_1358_; lean_object* v_r_1359_; lean_object* v___x_1360_; uint64_t v___x_1361_; lean_object* v___x_1362_; lean_object* v___x_1363_; 
+v_k_1357_ = lean_ctor_get(v_x_1356_, 1);
+v_l_1358_ = lean_ctor_get(v_x_1356_, 3);
+v_r_1359_ = lean_ctor_get(v_x_1356_, 4);
+v___x_1360_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1354_, v_init_1355_, v_l_1358_);
+v___x_1361_ = lean_unbox_uint64(v_k_1357_);
+v___x_1362_ = l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(v_state_1354_, v___x_1361_);
+v___x_1363_ = lean_nat_add(v___x_1360_, v___x_1362_);
+lean_dec(v___x_1362_);
+lean_dec(v___x_1360_);
+v_init_1355_ = v___x_1363_;
+v_x_1356_ = v_r_1359_;
 goto _start;
 }
 else
 {
-return v_init_1358_;
+return v_init_1355_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0___boxed(lean_object* v_state_1368_, lean_object* v_init_1369_, lean_object* v_x_1370_){
+LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0___boxed(lean_object* v_state_1365_, lean_object* v_init_1366_, lean_object* v_x_1367_){
 _start:
 {
-lean_object* v_res_1371_; 
-v_res_1371_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1368_, v_init_1369_, v_x_1370_);
-lean_dec(v_x_1370_);
-lean_dec_ref(v_state_1368_);
-return v_res_1371_;
+lean_object* v_res_1368_; 
+v_res_1368_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1365_, v_init_1366_, v_x_1367_);
+lean_dec(v_x_1367_);
+lean_dec_ref(v_state_1365_);
+return v_res_1368_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec___boxed(lean_object* v_state_1372_, lean_object* v_id_1373_){
+LEAN_EXPORT lean_object* l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec___boxed(lean_object* v_state_1369_, lean_object* v_id_1370_){
 _start:
 {
-uint64_t v_id_boxed_1374_; lean_object* v_res_1375_; 
-v_id_boxed_1374_ = lean_unbox_uint64(v_id_1373_);
-lean_dec_ref(v_id_1373_);
-v_res_1375_ = l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(v_state_1372_, v_id_boxed_1374_);
-lean_dec_ref(v_state_1372_);
-return v_res_1375_;
+uint64_t v_id_boxed_1371_; lean_object* v_res_1372_; 
+v_id_boxed_1371_ = lean_unbox_uint64(v_id_1370_);
+lean_dec_ref(v_id_1370_);
+v_res_1372_ = l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(v_state_1369_, v_id_boxed_1371_);
+lean_dec_ref(v_state_1369_);
+return v_res_1372_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0(lean_object* v_state_1376_, lean_object* v_init_1377_, lean_object* v_t_1378_){
+LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0(lean_object* v_state_1373_, lean_object* v_init_1374_, lean_object* v_t_1375_){
 _start:
 {
-lean_object* v___x_1379_; 
-v___x_1379_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1376_, v_init_1377_, v_t_1378_);
-return v___x_1379_;
+lean_object* v___x_1376_; 
+v___x_1376_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0_spec__0(v_state_1373_, v_init_1374_, v_t_1375_);
+return v___x_1376_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0___boxed(lean_object* v_state_1380_, lean_object* v_init_1381_, lean_object* v_t_1382_){
+LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0___boxed(lean_object* v_state_1377_, lean_object* v_init_1378_, lean_object* v_t_1379_){
 _start:
 {
-lean_object* v_res_1383_; 
-v_res_1383_ = l_Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0(v_state_1380_, v_init_1381_, v_t_1382_);
-lean_dec(v_t_1382_);
-lean_dec_ref(v_state_1380_);
-return v_res_1383_;
+lean_object* v_res_1380_; 
+v_res_1380_ = l_Std_DTreeMap_Internal_Impl_foldl___at___00__private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec_spec__0(v_state_1377_, v_init_1378_, v_t_1379_);
+lean_dec(v_t_1379_);
+lean_dec_ref(v_state_1377_);
+return v_res_1380_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens___lam__0(uint64_t v_id_1384_, lean_object* v___y_1385_){
+LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens___lam__0(uint64_t v_id_1381_, lean_object* v___y_1382_){
 _start:
 {
-lean_object* v___x_1387_; lean_object* v___x_1388_; 
-v___x_1387_ = lean_st_ref_get(v___y_1385_);
-v___x_1388_ = l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(v___x_1387_, v_id_1384_);
-lean_dec(v___x_1387_);
-return v___x_1388_;
+lean_object* v___x_1384_; lean_object* v___x_1385_; 
+v___x_1384_ = lean_st_ref_get(v___y_1382_);
+v___x_1385_ = l___private_Std_Sync_CancellationContext_0__Std_CancellationContext_countAliveTokensRec(v___x_1384_, v_id_1381_);
+lean_dec(v___x_1384_);
+return v___x_1385_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens___lam__0___boxed(lean_object* v_id_1389_, lean_object* v___y_1390_, lean_object* v___y_1391_){
+LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens___lam__0___boxed(lean_object* v_id_1386_, lean_object* v___y_1387_, lean_object* v___y_1388_){
 _start:
 {
-uint64_t v_id_boxed_1392_; lean_object* v_res_1393_; 
-v_id_boxed_1392_ = lean_unbox_uint64(v_id_1389_);
-lean_dec_ref(v_id_1389_);
-v_res_1393_ = l_Std_CancellationContext_countAliveTokens___lam__0(v_id_boxed_1392_, v___y_1390_);
-lean_dec(v___y_1390_);
-return v_res_1393_;
+uint64_t v_id_boxed_1389_; lean_object* v_res_1390_; 
+v_id_boxed_1389_ = lean_unbox_uint64(v_id_1386_);
+lean_dec_ref(v_id_1386_);
+v_res_1390_ = l_Std_CancellationContext_countAliveTokens___lam__0(v_id_boxed_1389_, v___y_1387_);
+lean_dec(v___y_1387_);
+return v_res_1390_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens(lean_object* v_x_1394_){
+LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens(lean_object* v_x_1391_){
 _start:
 {
-lean_object* v_state_1396_; uint64_t v_id_1397_; lean_object* v___x_1398_; lean_object* v___f_1399_; lean_object* v___x_1400_; 
-v_state_1396_ = lean_ctor_get(v_x_1394_, 0);
-lean_inc_ref(v_state_1396_);
-v_id_1397_ = lean_ctor_get_uint64(v_x_1394_, sizeof(void*)*3);
-lean_dec_ref(v_x_1394_);
-v___x_1398_ = lean_box_uint64(v_id_1397_);
-v___f_1399_ = lean_alloc_closure((void*)(l_Std_CancellationContext_countAliveTokens___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_1399_, 0, v___x_1398_);
-v___x_1400_ = l_Std_Mutex_atomically___at___00Std_CancellationContext_fork_spec__2___redArg(v_state_1396_, v___f_1399_);
-return v___x_1400_;
+lean_object* v_state_1393_; uint64_t v_id_1394_; lean_object* v___x_1395_; lean_object* v___f_1396_; lean_object* v___x_1397_; 
+v_state_1393_ = lean_ctor_get(v_x_1391_, 0);
+lean_inc_ref(v_state_1393_);
+v_id_1394_ = lean_ctor_get_uint64(v_x_1391_, sizeof(void*)*3);
+lean_dec_ref(v_x_1391_);
+v___x_1395_ = lean_box_uint64(v_id_1394_);
+v___f_1396_ = lean_alloc_closure((void*)(l_Std_CancellationContext_countAliveTokens___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_1396_, 0, v___x_1395_);
+v___x_1397_ = l_Std_Mutex_atomically___at___00Std_CancellationContext_fork_spec__2___redArg(v_state_1393_, v___f_1396_);
+return v___x_1397_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens___boxed(lean_object* v_x_1401_, lean_object* v_a_1402_){
+LEAN_EXPORT lean_object* l_Std_CancellationContext_countAliveTokens___boxed(lean_object* v_x_1398_, lean_object* v_a_1399_){
 _start:
 {
-lean_object* v_res_1403_; 
-v_res_1403_ = l_Std_CancellationContext_countAliveTokens(v_x_1401_);
-return v_res_1403_;
+lean_object* v_res_1400_; 
+v_res_1400_ = l_Std_CancellationContext_countAliveTokens(v_x_1398_);
+return v_res_1400_;
 }
 }
 lean_object* runtime_initialize_Std_Sync_CancellationToken(uint8_t builtin);

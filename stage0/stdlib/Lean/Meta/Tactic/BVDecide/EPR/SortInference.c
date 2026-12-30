@@ -1966,7 +1966,7 @@ lean_ctor_set(v___x_601_, 0, v_env_595_);
 lean_ctor_set(v___x_601_, 1, v_mctx_598_);
 lean_ctor_set(v___x_601_, 2, v_lctx_599_);
 lean_ctor_set(v___x_601_, 3, v_options_600_);
-v___x_602_ = lean_alloc_ctor(3, 2, 0);
+v___x_602_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_602_, 0, v___x_601_);
 lean_ctor_set(v___x_602_, 1, v_msgData_586_);
 v___x_603_ = lean_alloc_ctor(0, 1, 0);
@@ -2442,7 +2442,7 @@ lean_object* v___x_755_; lean_object* v___x_756_; lean_object* v___x_757_; lean_
 lean_dec(v___x_709_);
 v___x_755_ = lean_obj_once(&l___private_Lean_Meta_Tactic_BVDecide_EPR_SortInference_0__Lean_Meta_Tactic_BVDecide_EPR_analyzeTerm___closed__7, &l___private_Lean_Meta_Tactic_BVDecide_EPR_SortInference_0__Lean_Meta_Tactic_BVDecide_EPR_analyzeTerm___closed__7_once, _init_l___private_Lean_Meta_Tactic_BVDecide_EPR_SortInference_0__Lean_Meta_Tactic_BVDecide_EPR_analyzeTerm___closed__7);
 v___x_756_ = l_Lean_MessageData_ofExpr(v_e_678_);
-v___x_757_ = lean_alloc_ctor(7, 2, 0);
+v___x_757_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_757_, 0, v___x_755_);
 lean_ctor_set(v___x_757_, 1, v___x_756_);
 v___x_758_ = l_Lean_throwError___at___00__private_Lean_Meta_Tactic_BVDecide_EPR_SortInference_0__Lean_Meta_Tactic_BVDecide_EPR_analyzeTerm_spec__4___redArg(v___x_757_, v_a_681_, v_a_682_, v_a_683_, v_a_684_);

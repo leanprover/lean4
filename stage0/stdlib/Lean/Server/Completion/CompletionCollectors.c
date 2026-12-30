@@ -105,7 +105,6 @@ lean_object* l_Lean_DataValue_str(lean_object*);
 lean_object* l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Server_Completion_getDotCompletionTypeNames(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Std_TreeSet_ofArray___redArg(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isForall(lean_object*);
@@ -16196,7 +16195,8 @@ lean_object* v___x_5770_; lean_object* v___x_5771_; lean_object* v___x_5772_; le
 v___x_5770_ = lean_io_error_to_string(v_a_5766_);
 v___x_5771_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_5771_, 0, v___x_5770_);
-v___x_5772_ = l_Lean_MessageData_ofFormat(v___x_5771_);
+v___x_5772_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_5772_, 0, v___x_5771_);
 lean_inc(v_ref_5751_);
 v___x_5773_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_5773_, 0, v_ref_5751_);

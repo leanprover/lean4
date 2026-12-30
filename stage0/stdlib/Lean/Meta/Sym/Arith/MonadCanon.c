@@ -118,7 +118,7 @@ lean_dec(v_____x_32_);
 lean_dec(v_toPure_28_);
 v___x_35_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1, &l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1_once, _init_l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1);
 v___x_36_ = l_Lean_indentExpr(v_type_29_);
-v___x_37_ = lean_alloc_ctor(7, 2, 0);
+v___x_37_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_37_, 0, v___x_35_);
 lean_ctor_set(v___x_37_, 1, v___x_36_);
 v___x_38_ = l_Lean_throwError___redArg(v_inst_30_, v_inst_31_, v___x_37_);

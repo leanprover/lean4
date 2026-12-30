@@ -28,7 +28,6 @@ lean_object* l_Lean_Elab_Tactic_withMainContext___redArg(lean_object*, lean_obje
 lean_object* lean_io_create_tempfile();
 lean_object* lean_io_remove_file(lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
 extern lean_object* l_Lean_Elab_Tactic_tacticElabAttribute;
@@ -233,7 +232,8 @@ lean_object* v___x_48_; lean_object* v___x_49_; lean_object* v___x_50_; lean_obj
 v___x_48_ = lean_io_error_to_string(v_a_44_);
 v___x_49_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_49_, 0, v___x_48_);
-v___x_50_ = l_Lean_MessageData_ofFormat(v___x_49_);
+v___x_50_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_50_, 0, v___x_49_);
 v___x_51_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_51_, 0, v_ref_32_);
 lean_ctor_set(v___x_51_, 1, v___x_50_);
@@ -551,7 +551,8 @@ lean_object* v___x_125_; lean_object* v___x_126_; lean_object* v___x_127_; lean_
 v___x_125_ = lean_io_error_to_string(v_a_121_);
 v___x_126_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_126_, 0, v___x_125_);
-v___x_127_ = l_Lean_MessageData_ofFormat(v___x_126_);
+v___x_127_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_127_, 0, v___x_126_);
 lean_inc(v_ref_71_);
 v___x_128_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_128_, 0, v_ref_71_);

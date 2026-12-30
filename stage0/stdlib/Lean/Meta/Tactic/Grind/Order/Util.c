@@ -39,7 +39,6 @@ lean_object* l_Lean_PersistentArray_get_x21___redArg(lean_object*, lean_object*,
 lean_object* l_Lean_Meta_Grind_Order_getExpr___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Grind_Arith_quoteIfArithTerm(lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_MessageData_ofExpr(lean_object*);
 uint8_t l_instDecidableEqOrdering(uint8_t, uint8_t);
 static lean_once_cell_t l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -224,30 +223,31 @@ if (v___x_30_ == 0)
 lean_object* v___x_31_; lean_object* v___x_32_; lean_object* v___x_33_; lean_object* v___x_34_; lean_object* v___x_35_; lean_object* v___x_36_; lean_object* v___x_37_; lean_object* v___x_38_; lean_object* v___x_39_; lean_object* v___x_40_; lean_object* v___x_41_; lean_object* v___x_42_; lean_object* v___x_43_; lean_object* v___x_44_; lean_object* v___x_46_; 
 v___x_31_ = l_Lean_Meta_Grind_Arith_quoteIfArithTerm(v_a_21_);
 v___x_32_ = lean_obj_once(&l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__2, &l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__2_once, _init_l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__2);
-v___x_33_ = lean_alloc_ctor(7, 2, 0);
+v___x_33_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_33_, 0, v___x_31_);
 lean_ctor_set(v___x_33_, 1, v___x_32_);
 lean_inc_ref(v___y_28_);
 v___x_34_ = l_Lean_stringToMessageData(v___y_28_);
-v___x_35_ = lean_alloc_ctor(7, 2, 0);
+v___x_35_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_35_, 0, v___x_33_);
 lean_ctor_set(v___x_35_, 1, v___x_34_);
-v___x_36_ = lean_alloc_ctor(7, 2, 0);
+v___x_36_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_36_, 0, v___x_35_);
 lean_ctor_set(v___x_36_, 1, v___x_32_);
 v___x_37_ = l_Lean_Meta_Grind_Arith_quoteIfArithTerm(v_a_23_);
-v___x_38_ = lean_alloc_ctor(7, 2, 0);
+v___x_38_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_38_, 0, v___x_36_);
 lean_ctor_set(v___x_38_, 1, v___x_37_);
 v___x_39_ = lean_obj_once(&l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__4, &l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__4_once, _init_l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__4);
-v___x_40_ = lean_alloc_ctor(7, 2, 0);
+v___x_40_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_40_, 0, v___x_38_);
 lean_ctor_set(v___x_40_, 1, v___x_39_);
 v___x_41_ = l_Int_repr(v_k_19_);
 v___x_42_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_42_, 0, v___x_41_);
-v___x_43_ = l_Lean_MessageData_ofFormat(v___x_42_);
-v___x_44_ = lean_alloc_ctor(7, 2, 0);
+v___x_43_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_43_, 0, v___x_42_);
+v___x_44_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_44_, 0, v___x_40_);
 lean_ctor_set(v___x_44_, 1, v___x_43_);
 if (v_isShared_26_ == 0)
@@ -274,19 +274,19 @@ else
 lean_object* v___x_48_; lean_object* v___x_49_; lean_object* v___x_50_; lean_object* v___x_51_; lean_object* v___x_52_; lean_object* v___x_53_; lean_object* v___x_54_; lean_object* v___x_55_; lean_object* v___x_57_; 
 v___x_48_ = l_Lean_Meta_Grind_Arith_quoteIfArithTerm(v_a_21_);
 v___x_49_ = lean_obj_once(&l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__2, &l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__2_once, _init_l_Lean_Meta_Grind_Order_Cnstr_pp___redArg___closed__2);
-v___x_50_ = lean_alloc_ctor(7, 2, 0);
+v___x_50_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_50_, 0, v___x_48_);
 lean_ctor_set(v___x_50_, 1, v___x_49_);
 lean_inc_ref(v___y_28_);
 v___x_51_ = l_Lean_stringToMessageData(v___y_28_);
-v___x_52_ = lean_alloc_ctor(7, 2, 0);
+v___x_52_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_52_, 0, v___x_50_);
 lean_ctor_set(v___x_52_, 1, v___x_51_);
-v___x_53_ = lean_alloc_ctor(7, 2, 0);
+v___x_53_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_53_, 0, v___x_52_);
 lean_ctor_set(v___x_53_, 1, v___x_49_);
 v___x_54_ = l_Lean_Meta_Grind_Arith_quoteIfArithTerm(v_a_23_);
-v___x_55_ = lean_alloc_ctor(7, 2, 0);
+v___x_55_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_55_, 0, v___x_53_);
 lean_ctor_set(v___x_55_, 1, v___x_54_);
 if (v_isShared_26_ == 0)
@@ -1934,11 +1934,11 @@ v_resetjp_579_:
 lean_object* v___x_582_; lean_object* v___x_583_; lean_object* v___x_584_; lean_object* v___x_585_; lean_object* v___x_586_; lean_object* v_k_587_; uint8_t v_strict_588_; lean_object* v___x_589_; lean_object* v___x_590_; lean_object* v___x_591_; lean_object* v___x_592_; lean_object* v___x_593_; lean_object* v___x_594_; lean_object* v___y_596_; 
 v___x_582_ = lean_obj_once(&l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__1, &l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__1_once, _init_l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__1);
 v___x_583_ = l_Lean_MessageData_ofExpr(v_e_571_);
-v___x_584_ = lean_alloc_ctor(7, 2, 0);
+v___x_584_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_584_, 0, v___x_582_);
 lean_ctor_set(v___x_584_, 1, v___x_583_);
 v___x_585_ = lean_obj_once(&l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3, &l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3_once, _init_l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3);
-v___x_586_ = lean_alloc_ctor(7, 2, 0);
+v___x_586_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_586_, 0, v___x_584_);
 lean_ctor_set(v___x_586_, 1, v___x_585_);
 v_k_587_ = lean_ctor_get(v_k_x27_574_, 0);
@@ -1946,17 +1946,17 @@ lean_inc(v_k_587_);
 v_strict_588_ = lean_ctor_get_uint8(v_k_x27_574_, sizeof(void*)*1);
 lean_dec_ref(v_k_x27_574_);
 v___x_589_ = l_Lean_MessageData_ofExpr(v_a_576_);
-v___x_590_ = lean_alloc_ctor(7, 2, 0);
+v___x_590_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_590_, 0, v___x_586_);
 lean_ctor_set(v___x_590_, 1, v___x_589_);
-v___x_591_ = lean_alloc_ctor(7, 2, 0);
+v___x_591_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_591_, 0, v___x_590_);
 lean_ctor_set(v___x_591_, 1, v___x_585_);
 v___x_592_ = l_Lean_MessageData_ofExpr(v_a_578_);
-v___x_593_ = lean_alloc_ctor(7, 2, 0);
+v___x_593_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_593_, 0, v___x_591_);
 lean_ctor_set(v___x_593_, 1, v___x_592_);
-v___x_594_ = lean_alloc_ctor(7, 2, 0);
+v___x_594_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_594_, 0, v___x_593_);
 lean_ctor_set(v___x_594_, 1, v___x_585_);
 if (v_strict_588_ == 0)
@@ -1982,8 +1982,9 @@ v___jp_595_:
 lean_object* v___x_597_; lean_object* v___x_598_; lean_object* v___x_599_; lean_object* v___x_601_; 
 v___x_597_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_597_, 0, v___y_596_);
-v___x_598_ = l_Lean_MessageData_ofFormat(v___x_597_);
-v___x_599_ = lean_alloc_ctor(7, 2, 0);
+v___x_598_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_598_, 0, v___x_597_);
+v___x_599_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_599_, 0, v___x_594_);
 lean_ctor_set(v___x_599_, 1, v___x_598_);
 if (v_isShared_581_ == 0)
@@ -2143,11 +2144,11 @@ v_resetjp_632_:
 lean_object* v___x_635_; lean_object* v___x_636_; lean_object* v___x_637_; lean_object* v___x_638_; lean_object* v___x_639_; lean_object* v_k_640_; uint8_t v_strict_641_; lean_object* v___x_642_; lean_object* v___x_643_; lean_object* v___x_644_; lean_object* v___x_645_; lean_object* v___x_646_; lean_object* v___x_647_; lean_object* v___y_649_; 
 v___x_635_ = lean_obj_once(&l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__5, &l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__5_once, _init_l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__5);
 v___x_636_ = l_Lean_MessageData_ofExpr(v_e_624_);
-v___x_637_ = lean_alloc_ctor(7, 2, 0);
+v___x_637_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_637_, 0, v___x_635_);
 lean_ctor_set(v___x_637_, 1, v___x_636_);
 v___x_638_ = lean_obj_once(&l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3, &l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3_once, _init_l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3);
-v___x_639_ = lean_alloc_ctor(7, 2, 0);
+v___x_639_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_639_, 0, v___x_637_);
 lean_ctor_set(v___x_639_, 1, v___x_638_);
 v_k_640_ = lean_ctor_get(v_k_x27_627_, 0);
@@ -2155,17 +2156,17 @@ lean_inc(v_k_640_);
 v_strict_641_ = lean_ctor_get_uint8(v_k_x27_627_, sizeof(void*)*1);
 lean_dec_ref(v_k_x27_627_);
 v___x_642_ = l_Lean_MessageData_ofExpr(v_a_629_);
-v___x_643_ = lean_alloc_ctor(7, 2, 0);
+v___x_643_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_643_, 0, v___x_639_);
 lean_ctor_set(v___x_643_, 1, v___x_642_);
-v___x_644_ = lean_alloc_ctor(7, 2, 0);
+v___x_644_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_644_, 0, v___x_643_);
 lean_ctor_set(v___x_644_, 1, v___x_638_);
 v___x_645_ = l_Lean_MessageData_ofExpr(v_a_631_);
-v___x_646_ = lean_alloc_ctor(7, 2, 0);
+v___x_646_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_646_, 0, v___x_644_);
 lean_ctor_set(v___x_646_, 1, v___x_645_);
-v___x_647_ = lean_alloc_ctor(7, 2, 0);
+v___x_647_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_647_, 0, v___x_646_);
 lean_ctor_set(v___x_647_, 1, v___x_638_);
 if (v_strict_641_ == 0)
@@ -2191,8 +2192,9 @@ v___jp_648_:
 lean_object* v___x_650_; lean_object* v___x_651_; lean_object* v___x_652_; lean_object* v___x_654_; 
 v___x_650_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_650_, 0, v___y_649_);
-v___x_651_ = l_Lean_MessageData_ofFormat(v___x_650_);
-v___x_652_ = lean_alloc_ctor(7, 2, 0);
+v___x_651_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_651_, 0, v___x_650_);
+v___x_652_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_652_, 0, v___x_647_);
 lean_ctor_set(v___x_652_, 1, v___x_651_);
 if (v_isShared_634_ == 0)
@@ -2366,7 +2368,7 @@ v___x_689_ = lean_obj_once(&l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___cl
 v___x_690_ = l_Lean_MessageData_ofExpr(v_a_683_);
 if (v_isShared_681_ == 0)
 {
-lean_ctor_set_tag(v___x_680_, 7);
+lean_ctor_set_tag(v___x_680_, 8);
 lean_ctor_set(v___x_680_, 1, v___x_690_);
 lean_ctor_set(v___x_680_, 0, v___x_689_);
 v___x_692_ = v___x_680_;
@@ -2375,7 +2377,7 @@ goto v_reusejp_691_;
 else
 {
 lean_object* v_reuseFailAlloc_700_; 
-v_reuseFailAlloc_700_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_700_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_700_, 0, v___x_689_);
 lean_ctor_set(v_reuseFailAlloc_700_, 1, v___x_690_);
 v___x_692_ = v_reuseFailAlloc_700_;
@@ -2385,11 +2387,11 @@ v_reusejp_691_:
 {
 lean_object* v___x_693_; lean_object* v___x_694_; lean_object* v___x_695_; lean_object* v___x_696_; lean_object* v___x_698_; 
 v___x_693_ = lean_obj_once(&l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3, &l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3_once, _init_l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg___closed__3);
-v___x_694_ = lean_alloc_ctor(7, 2, 0);
+v___x_694_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_694_, 0, v___x_692_);
 lean_ctor_set(v___x_694_, 1, v___x_693_);
 v___x_695_ = l_Lean_MessageData_ofExpr(v_a_685_);
-v___x_696_ = lean_alloc_ctor(7, 2, 0);
+v___x_696_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_696_, 0, v___x_694_);
 lean_ctor_set(v___x_696_, 1, v___x_695_);
 if (v_isShared_688_ == 0)

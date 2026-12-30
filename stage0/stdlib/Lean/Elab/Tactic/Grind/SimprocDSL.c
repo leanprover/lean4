@@ -209,7 +209,7 @@ lean_ctor_set(v___x_88_, 0, v_env_82_);
 lean_ctor_set(v___x_88_, 1, v_mctx_85_);
 lean_ctor_set(v___x_88_, 2, v_lctx_86_);
 lean_ctor_set(v___x_88_, 3, v_options_87_);
-v___x_89_ = lean_alloc_ctor(3, 2, 0);
+v___x_89_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_89_, 0, v___x_88_);
 lean_ctor_set(v___x_89_, 1, v_msgData_73_);
 v___x_90_ = lean_alloc_ctor(0, 1, 0);
@@ -812,7 +812,7 @@ v___x_278_ = lean_obj_once(&l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__1,
 v___x_279_ = l_Lean_MessageData_ofName(v___x_266_);
 if (v_isShared_277_ == 0)
 {
-lean_ctor_set_tag(v___x_276_, 7);
+lean_ctor_set_tag(v___x_276_, 8);
 lean_ctor_set(v___x_276_, 1, v___x_279_);
 lean_ctor_set(v___x_276_, 0, v___x_278_);
 v___x_281_ = v___x_276_;
@@ -821,7 +821,7 @@ goto v_reusejp_280_;
 else
 {
 lean_object* v_reuseFailAlloc_285_; 
-v_reuseFailAlloc_285_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_285_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_285_, 0, v___x_278_);
 lean_ctor_set(v_reuseFailAlloc_285_, 1, v___x_279_);
 v___x_281_ = v_reuseFailAlloc_285_;
@@ -831,7 +831,7 @@ v_reusejp_280_:
 {
 lean_object* v___x_282_; lean_object* v___x_283_; lean_object* v___x_284_; 
 v___x_282_ = lean_obj_once(&l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__3, &l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__3_once, _init_l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__3);
-v___x_283_ = lean_alloc_ctor(7, 2, 0);
+v___x_283_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_283_, 0, v___x_281_);
 lean_ctor_set(v___x_283_, 1, v___x_282_);
 v___x_284_ = l_Lean_throwErrorAt___at___00Lean_Elab_Tactic_Grind_elabSymSimproc_spec__1___redArg(v_stx_253_, v___x_283_, v_a_254_, v_a_255_, v_a_256_, v_a_257_, v_a_258_, v_a_259_, v_a_260_, v_a_261_);
@@ -1445,7 +1445,7 @@ v___x_512_ = lean_obj_once(&l_Lean_Elab_Tactic_Grind_elabSymDischarger___closed_
 v___x_513_ = l_Lean_MessageData_ofName(v___x_500_);
 if (v_isShared_511_ == 0)
 {
-lean_ctor_set_tag(v___x_510_, 7);
+lean_ctor_set_tag(v___x_510_, 8);
 lean_ctor_set(v___x_510_, 1, v___x_513_);
 lean_ctor_set(v___x_510_, 0, v___x_512_);
 v___x_515_ = v___x_510_;
@@ -1454,7 +1454,7 @@ goto v_reusejp_514_;
 else
 {
 lean_object* v_reuseFailAlloc_519_; 
-v_reuseFailAlloc_519_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_519_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_519_, 0, v___x_512_);
 lean_ctor_set(v_reuseFailAlloc_519_, 1, v___x_513_);
 v___x_515_ = v_reuseFailAlloc_519_;
@@ -1464,7 +1464,7 @@ v_reusejp_514_:
 {
 lean_object* v___x_516_; lean_object* v___x_517_; lean_object* v___x_518_; 
 v___x_516_ = lean_obj_once(&l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__3, &l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__3_once, _init_l_Lean_Elab_Tactic_Grind_elabSymSimproc___closed__3);
-v___x_517_ = lean_alloc_ctor(7, 2, 0);
+v___x_517_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_517_, 0, v___x_515_);
 lean_ctor_set(v___x_517_, 1, v___x_516_);
 v___x_518_ = l_Lean_throwErrorAt___at___00Lean_Elab_Tactic_Grind_elabSymSimproc_spec__1___redArg(v_stx_487_, v___x_517_, v_a_488_, v_a_489_, v_a_490_, v_a_491_, v_a_492_, v_a_493_, v_a_494_, v_a_495_);

@@ -88,7 +88,6 @@ lean_object* l_Std_Format_pretty(lean_object*, lean_object*, lean_object*, lean_
 lean_object* l_Lean_Name_toString(lean_object*, uint8_t);
 lean_object* lean_string_utf8_byte_size(lean_object*);
 uint8_t lean_float_decLt(double, double);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* lean_usize_to_nat(size_t);
 lean_object* l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
@@ -1218,8 +1217,8 @@ static const lean_string_object l___private_Init_Data_Array_Basic_0__Array_mapMU
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__2 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__2_value;
 static const lean_ctor_object l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__2_value)}};
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__3 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__3_value;
-static lean_once_cell_t l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4;
+static const lean_ctor_object l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__3_value)}};
+static const lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4_value;
 static const lean_array_object l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__5 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__5_value;
 static lean_once_cell_t l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__6_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -11219,7 +11218,7 @@ _start:
 {
 switch(lean_ptr_tag(v_x_3244_))
 {
-case 9:
+case 10:
 {
 lean_object* v_data_3245_; lean_object* v_children_3246_; double v_startTime_3247_; double v___x_3248_; uint8_t v___x_3249_; 
 v_data_3245_ = lean_ctor_get(v_x_3244_, 0);
@@ -11268,7 +11267,7 @@ return v___x_3252_;
 }
 }
 }
-case 3:
+case 4:
 {
 lean_object* v_a_3259_; 
 v_a_3259_ = lean_ctor_get(v_x_3244_, 1);
@@ -12968,7 +12967,7 @@ _start:
 {
 switch(lean_ptr_tag(v_a_3852_))
 {
-case 9:
+case 10:
 {
 lean_object* v_data_3855_; lean_object* v_msg_3856_; lean_object* v_children_3857_; lean_object* v_cls_3858_; double v_startTime_3859_; double v_stopTime_3860_; lean_object* v_tag_3861_; lean_object* v_fst_3863_; lean_object* v_toThread_3864_; lean_object* v_stringMap_3865_; lean_object* v_funcMap_3866_; lean_object* v_stackMap_3867_; double v___x_3959_; uint8_t v___x_3960_; 
 v_data_3855_ = lean_ctor_get(v_a_3852_, 0);
@@ -13936,7 +13935,7 @@ return v___x_3872_;
 }
 }
 }
-case 3:
+case 4:
 {
 lean_object* v_a_4138_; lean_object* v_a_4139_; lean_object* v___x_4140_; 
 lean_dec(v_ctx_x3f_3851_);
@@ -15003,10 +15002,10 @@ return v___x_4557_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___lam__0___boxed(lean_object* v___x_4566_, lean_object* v___x_4567_, lean_object* v_tr_4568_){
 _start:
 {
-double v___x_3734__boxed_4569_; double v_res_4570_; lean_object* v_r_4571_; 
-v___x_3734__boxed_4569_ = lean_unbox_float(v___x_4567_);
+double v___x_3737__boxed_4569_; double v_res_4570_; lean_object* v_r_4571_; 
+v___x_3737__boxed_4569_ = lean_unbox_float(v___x_4567_);
 lean_dec_ref(v___x_4567_);
-v_res_4570_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___lam__0(v___x_4566_, v___x_3734__boxed_4569_, v_tr_4568_);
+v_res_4570_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___lam__0(v___x_4566_, v___x_3737__boxed_4569_, v_tr_4568_);
 lean_dec_ref(v_tr_4568_);
 lean_dec(v___x_4566_);
 v_r_4571_ = lean_box_float(v_res_4570_);
@@ -15073,10 +15072,10 @@ return v___x_4586_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__6___redArg___lam__0___boxed(lean_object* v___x_4595_, lean_object* v___x_4596_, lean_object* v_tr_4597_){
 _start:
 {
-double v___x_3765__boxed_4598_; double v_res_4599_; lean_object* v_r_4600_; 
-v___x_3765__boxed_4598_ = lean_unbox_float(v___x_4596_);
+double v___x_3768__boxed_4598_; double v_res_4599_; lean_object* v_r_4600_; 
+v___x_3768__boxed_4598_ = lean_unbox_float(v___x_4596_);
 lean_dec_ref(v___x_4596_);
-v_res_4599_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__6___redArg___lam__0(v___x_4595_, v___x_3765__boxed_4598_, v_tr_4597_);
+v_res_4599_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__6___redArg___lam__0(v___x_4595_, v___x_3768__boxed_4598_, v_tr_4597_);
 lean_dec_ref(v_tr_4597_);
 lean_dec(v___x_4595_);
 v_r_4600_ = lean_box_float(v_res_4599_);
@@ -15678,15 +15677,6 @@ v_res_4829_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___0
 return v_res_4829_;
 }
 }
-static lean_object* _init_l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4(void){
-_start:
-{
-lean_object* v___x_4836_; lean_object* v___x_4837_; 
-v___x_4836_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__3));
-v___x_4837_ = l_Lean_MessageData_ofFormat(v___x_4836_);
-return v___x_4837_;
-}
-}
 static lean_object* _init_l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__6(void){
 _start:
 {
@@ -15842,8 +15832,8 @@ lean_ctor_set(v___x_4897_, 2, v___x_4896_);
 lean_ctor_set_float(v___x_4897_, sizeof(void*)*3, v_startTime_4852_);
 lean_ctor_set_float(v___x_4897_, sizeof(void*)*3 + 8, v___x_4853_);
 lean_ctor_set_uint8(v___x_4897_, sizeof(void*)*3 + 16, v___x_4887_);
-v___x_4898_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4, &l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4_once, _init_l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4);
-v___x_4899_ = lean_alloc_ctor(9, 3, 0);
+v___x_4898_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___closed__4));
+v___x_4899_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_4899_, 0, v___x_4897_);
 lean_ctor_set(v___x_4899_, 1, v___x_4898_);
 lean_ctor_set(v___x_4899_, 2, v___x_4893_);
@@ -15883,31 +15873,31 @@ goto v___jp_4888_;
 v___jp_4912_:
 {
 size_t v___x_4919_; lean_object* v___x_4920_; uint8_t v___x_4921_; 
-v___x_4919_ = lean_usize_of_nat(v___y_4915_);
+v___x_4919_ = lean_usize_of_nat(v___y_4913_);
 v___x_4920_ = lean_usize_to_nat(v___x_4919_);
-v___x_4921_ = lean_nat_dec_eq(v___x_4920_, v___y_4915_);
+v___x_4921_ = lean_nat_dec_eq(v___x_4920_, v___y_4913_);
 lean_dec(v___x_4920_);
 if (v___x_4921_ == 0)
 {
 lean_object* v___x_4922_; 
-lean_inc_ref(v___y_4917_);
-v___x_4922_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___y_4917_, v___y_4915_, v___y_4913_, v___y_4916_, v___y_4918_, lean_box(0), lean_box(0), lean_box(0));
+lean_inc_ref(v___y_4915_);
+v___x_4922_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___y_4915_, v___y_4913_, v___y_4914_, v___y_4917_, v___y_4918_, lean_box(0), lean_box(0), lean_box(0));
 lean_dec(v___y_4918_);
-lean_dec(v___y_4915_);
-v___y_4904_ = v___y_4914_;
+lean_dec(v___y_4913_);
+v___y_4904_ = v___y_4916_;
 v___y_4905_ = v___x_4922_;
 goto v___jp_4903_;
 }
 else
 {
 size_t v_lo_4923_; size_t v_hi_4924_; lean_object* v___x_4925_; 
-lean_dec(v___y_4915_);
-v_lo_4923_ = lean_usize_of_nat(v___y_4916_);
-lean_dec(v___y_4916_);
+lean_dec(v___y_4913_);
+v_lo_4923_ = lean_usize_of_nat(v___y_4917_);
+lean_dec(v___y_4917_);
 v_hi_4924_ = lean_usize_of_nat(v___y_4918_);
 lean_dec(v___y_4918_);
-v___x_4925_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__6___redArg(v___y_4913_, v_lo_4923_, v_hi_4924_, v_lo_4923_, v_lo_4923_);
-v___y_4904_ = v___y_4914_;
+v___x_4925_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__6___redArg(v___y_4914_, v_lo_4923_, v_hi_4924_, v_lo_4923_, v_lo_4923_);
+v___y_4904_ = v___y_4916_;
 v___y_4905_ = v___x_4925_;
 goto v___jp_4903_;
 }
@@ -15915,16 +15905,16 @@ goto v___jp_4903_;
 v___jp_4926_:
 {
 uint8_t v___x_4933_; 
-v___x_4933_ = lean_nat_dec_le(v___y_4932_, v___y_4930_);
+v___x_4933_ = lean_nat_dec_le(v___y_4932_, v___y_4928_);
 if (v___x_4933_ == 0)
 {
-lean_dec(v___y_4930_);
+lean_dec(v___y_4928_);
 lean_inc(v___y_4932_);
 v___y_4913_ = v___y_4927_;
 v___y_4914_ = v___y_4929_;
-v___y_4915_ = v___y_4928_;
-v___y_4916_ = v___y_4932_;
-v___y_4917_ = v___y_4931_;
+v___y_4915_ = v___y_4930_;
+v___y_4916_ = v___y_4931_;
+v___y_4917_ = v___y_4932_;
 v___y_4918_ = v___y_4932_;
 goto v___jp_4912_;
 }
@@ -15932,10 +15922,10 @@ else
 {
 v___y_4913_ = v___y_4927_;
 v___y_4914_ = v___y_4929_;
-v___y_4915_ = v___y_4928_;
-v___y_4916_ = v___y_4932_;
-v___y_4917_ = v___y_4931_;
-v___y_4918_ = v___y_4930_;
+v___y_4915_ = v___y_4930_;
+v___y_4916_ = v___y_4931_;
+v___y_4917_ = v___y_4932_;
+v___y_4918_ = v___y_4928_;
 goto v___jp_4912_;
 }
 }
@@ -16029,21 +16019,21 @@ v___x_4963_ = lean_nat_dec_le(v___x_4864_, v___x_4962_);
 if (v___x_4963_ == 0)
 {
 lean_inc(v___x_4962_);
-v___y_4927_ = v___x_4957_;
-v___y_4928_ = v___x_4958_;
-v___y_4929_ = v___x_4954_;
-v___y_4930_ = v___x_4962_;
-v___y_4931_ = v___f_4960_;
+v___y_4927_ = v___x_4958_;
+v___y_4928_ = v___x_4962_;
+v___y_4929_ = v___x_4957_;
+v___y_4930_ = v___f_4960_;
+v___y_4931_ = v___x_4954_;
 v___y_4932_ = v___x_4962_;
 goto v___jp_4926_;
 }
 else
 {
-v___y_4927_ = v___x_4957_;
-v___y_4928_ = v___x_4958_;
-v___y_4929_ = v___x_4954_;
-v___y_4930_ = v___x_4962_;
-v___y_4931_ = v___f_4960_;
+v___y_4927_ = v___x_4958_;
+v___y_4928_ = v___x_4962_;
+v___y_4929_ = v___x_4957_;
+v___y_4930_ = v___f_4960_;
+v___y_4931_ = v___x_4954_;
 v___y_4932_ = v___x_4864_;
 goto v___jp_4926_;
 }
@@ -16063,16 +16053,16 @@ goto v___jp_4903_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7___boxed(lean_object* v_opts_4969_, lean_object* v_startTime_4970_, lean_object* v___x_4971_, lean_object* v_name_4972_, lean_object* v_sz_4973_, lean_object* v_i_4974_, lean_object* v_bs_4975_, lean_object* v___y_4976_){
 _start:
 {
-double v_startTime_boxed_4977_; double v___x_4108__boxed_4978_; size_t v_sz_boxed_4979_; size_t v_i_boxed_4980_; lean_object* v_res_4981_; 
+double v_startTime_boxed_4977_; double v___x_4111__boxed_4978_; size_t v_sz_boxed_4979_; size_t v_i_boxed_4980_; lean_object* v_res_4981_; 
 v_startTime_boxed_4977_ = lean_unbox_float(v_startTime_4970_);
 lean_dec_ref(v_startTime_4970_);
-v___x_4108__boxed_4978_ = lean_unbox_float(v___x_4971_);
+v___x_4111__boxed_4978_ = lean_unbox_float(v___x_4971_);
 lean_dec_ref(v___x_4971_);
 v_sz_boxed_4979_ = lean_unbox_usize(v_sz_4973_);
 lean_dec(v_sz_4973_);
 v_i_boxed_4980_ = lean_unbox_usize(v_i_4974_);
 lean_dec(v_i_4974_);
-v_res_4981_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7(v_opts_4969_, v_startTime_boxed_4977_, v___x_4108__boxed_4978_, v_name_4972_, v_sz_boxed_4979_, v_i_boxed_4980_, v_bs_4975_);
+v_res_4981_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Firefox_Profile_export_spec__7(v_opts_4969_, v_startTime_boxed_4977_, v___x_4111__boxed_4978_, v_name_4972_, v_sz_boxed_4979_, v_i_boxed_4980_, v_bs_4975_);
 lean_dec_ref(v_opts_4969_);
 return v_res_4981_;
 }
@@ -16906,30 +16896,30 @@ return v___x_5284_;
 v___jp_5287_:
 {
 size_t v___x_5293_; lean_object* v___x_5294_; uint8_t v___x_5295_; 
-v___x_5293_ = lean_usize_of_nat(v___y_5289_);
+v___x_5293_ = lean_usize_of_nat(v___y_5290_);
 v___x_5294_ = lean_usize_to_nat(v___x_5293_);
-v___x_5295_ = lean_nat_dec_eq(v___x_5294_, v___y_5289_);
+v___x_5295_ = lean_nat_dec_eq(v___x_5294_, v___y_5290_);
 lean_dec(v___x_5294_);
 if (v___x_5295_ == 0)
 {
 lean_object* v___x_5296_; 
-v___x_5296_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___f_5245_, v___y_5289_, v___y_5288_, v___y_5290_, v___y_5292_, lean_box(0), lean_box(0), lean_box(0));
+v___x_5296_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___f_5245_, v___y_5290_, v___y_5291_, v___y_5288_, v___y_5292_, lean_box(0), lean_box(0), lean_box(0));
 lean_dec(v___y_5292_);
-lean_dec(v___y_5289_);
-v___y_5254_ = v___y_5291_;
+lean_dec(v___y_5290_);
+v___y_5254_ = v___y_5289_;
 v___y_5255_ = v___x_5296_;
 goto v___jp_5253_;
 }
 else
 {
 size_t v_lo_5297_; size_t v_hi_5298_; lean_object* v___x_5299_; 
-lean_dec(v___y_5289_);
-v_lo_5297_ = lean_usize_of_nat(v___y_5290_);
 lean_dec(v___y_5290_);
+v_lo_5297_ = lean_usize_of_nat(v___y_5288_);
+lean_dec(v___y_5288_);
 v_hi_5298_ = lean_usize_of_nat(v___y_5292_);
 lean_dec(v___y_5292_);
-v___x_5299_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__9___redArg(v___y_5288_, v_lo_5297_, v_hi_5298_, v_lo_5297_, v_lo_5297_);
-v___y_5254_ = v___y_5291_;
+v___x_5299_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsortImpl_sort___at___00Lean_Firefox_Profile_export_spec__9___redArg(v___y_5291_, v_lo_5297_, v_hi_5298_, v_lo_5297_, v_lo_5297_);
+v___y_5254_ = v___y_5289_;
 v___y_5255_ = v___x_5299_;
 goto v___jp_5253_;
 }
@@ -16942,18 +16932,18 @@ if (v___x_5306_ == 0)
 {
 lean_dec(v___y_5301_);
 lean_inc(v___y_5305_);
-v___y_5288_ = v___y_5303_;
-v___y_5289_ = v___y_5302_;
-v___y_5290_ = v___y_5305_;
+v___y_5288_ = v___y_5305_;
+v___y_5289_ = v___y_5303_;
+v___y_5290_ = v___y_5302_;
 v___y_5291_ = v___y_5304_;
 v___y_5292_ = v___y_5305_;
 goto v___jp_5287_;
 }
 else
 {
-v___y_5288_ = v___y_5303_;
-v___y_5289_ = v___y_5302_;
-v___y_5290_ = v___y_5305_;
+v___y_5288_ = v___y_5305_;
+v___y_5289_ = v___y_5303_;
+v___y_5290_ = v___y_5302_;
 v___y_5291_ = v___y_5304_;
 v___y_5292_ = v___y_5301_;
 goto v___jp_5287_;
@@ -16976,8 +16966,8 @@ if (v___x_5314_ == 0)
 lean_inc(v___x_5313_);
 v___y_5301_ = v___x_5313_;
 v___y_5302_ = v___x_5310_;
-v___y_5303_ = v___y_5308_;
-v___y_5304_ = v___x_5309_;
+v___y_5303_ = v___x_5309_;
+v___y_5304_ = v___y_5308_;
 v___y_5305_ = v___x_5313_;
 goto v___jp_5300_;
 }
@@ -16985,8 +16975,8 @@ else
 {
 v___y_5301_ = v___x_5313_;
 v___y_5302_ = v___x_5310_;
-v___y_5303_ = v___y_5308_;
-v___y_5304_ = v___x_5309_;
+v___y_5303_ = v___x_5309_;
+v___y_5304_ = v___y_5308_;
 v___y_5305_ = v___x_5309_;
 goto v___jp_5300_;
 }

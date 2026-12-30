@@ -2230,7 +2230,7 @@ lean_ctor_set_float(v___x_521_, sizeof(void*)*3, v___x_518_);
 lean_ctor_set_float(v___x_521_, sizeof(void*)*3 + 8, v___x_518_);
 lean_ctor_set_uint8(v___x_521_, sizeof(void*)*3 + 16, v___x_519_);
 v___x_522_ = ((lean_object*)(l_Lean_addTrace___redArg___lam__0___closed__1));
-v___x_523_ = lean_alloc_ctor(9, 3, 0);
+v___x_523_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_523_, 0, v___x_521_);
 lean_ctor_set(v___x_523_, 1, v_msg_509_);
 lean_ctor_set(v___x_523_, 2, v___x_522_);
@@ -2607,7 +2607,7 @@ v___x_725_ = ((lean_object*)(l___private_Lean_Util_Trace_0__Lean_addTraceNode___
 v_sz_726_ = lean_array_size(v___x_724_);
 v___x_727_ = ((size_t)0ULL);
 v___x_728_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map(lean_box(0), lean_box(0), lean_box(0), v___x_725_, v___f_717_, v_sz_726_, v___x_727_, v___x_724_);
-v_msg_729_ = lean_alloc_ctor(9, 3, 0);
+v_msg_729_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v_msg_729_, 0, v_data_718_);
 lean_ctor_set(v_msg_729_, 1, v_msg_719_);
 lean_ctor_set(v_msg_729_, 2, v___x_728_);
@@ -7375,13 +7375,13 @@ lean_ctor_set_float(v___x_3412_, sizeof(void*)*3, v___x_3410_);
 lean_ctor_set_float(v___x_3412_, sizeof(void*)*3 + 8, v___x_3410_);
 lean_ctor_set_uint8(v___x_3412_, sizeof(void*)*3 + 16, v___x_3391_);
 v___x_3413_ = l_Lean_MessageData_nil;
-v___x_3414_ = lean_alloc_ctor(9, 3, 0);
+v___x_3414_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_3414_, 0, v___x_3412_);
 lean_ctor_set(v___x_3414_, 1, v___x_3413_);
 lean_ctor_set(v___x_3414_, 2, v_snd_3401_);
 if (v_isShared_3406_ == 0)
 {
-lean_ctor_set_tag(v___x_3405_, 8);
+lean_ctor_set_tag(v___x_3405_, 9);
 lean_ctor_set(v___x_3405_, 1, v___x_3414_);
 lean_ctor_set(v___x_3405_, 0, v___x_3407_);
 v___x_3416_ = v___x_3405_;
@@ -7390,7 +7390,7 @@ goto v_reusejp_3415_;
 else
 {
 lean_object* v_reuseFailAlloc_3419_; 
-v_reuseFailAlloc_3419_ = lean_alloc_ctor(8, 2, 0);
+v_reuseFailAlloc_3419_ = lean_alloc_ctor(9, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_3419_, 0, v___x_3407_);
 lean_ctor_set(v_reuseFailAlloc_3419_, 1, v___x_3414_);
 v___x_3416_ = v_reuseFailAlloc_3419_;

@@ -955,7 +955,7 @@ lean_ctor_set(v___x_339_, 0, v_env_333_);
 lean_ctor_set(v___x_339_, 1, v_mctx_336_);
 lean_ctor_set(v___x_339_, 2, v_lctx_337_);
 lean_ctor_set(v___x_339_, 3, v_options_338_);
-v___x_340_ = lean_alloc_ctor(3, 2, 0);
+v___x_340_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_340_, 0, v___x_339_);
 lean_ctor_set(v___x_340_, 1, v_msgData_324_);
 v___x_341_ = lean_alloc_ctor(0, 1, 0);
@@ -1120,11 +1120,11 @@ lean_object* v___x_423_; lean_object* v___x_424_; lean_object* v___x_425_; lean_
 v___x_423_ = lean_obj_once(&l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___lam__1___closed__1, &l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___lam__1___closed__1_once, _init_l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___lam__1___closed__1);
 lean_inc(v_x_417_);
 v___x_424_ = l_Lean_MessageData_ofSyntax(v_x_417_);
-v___x_425_ = lean_alloc_ctor(7, 2, 0);
+v___x_425_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_425_, 0, v___x_423_);
 lean_ctor_set(v___x_425_, 1, v___x_424_);
 v___x_426_ = lean_obj_once(&l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___lam__1___closed__3, &l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___lam__1___closed__3_once, _init_l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___lam__1___closed__3);
-v___x_427_ = lean_alloc_ctor(7, 2, 0);
+v___x_427_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_427_, 0, v___x_425_);
 lean_ctor_set(v___x_427_, 1, v___x_426_);
 v___x_428_ = l_Lean_throwErrorAt___at___00__private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux_spec__3___redArg(v_x_417_, v___x_427_, v_a_412_, v_a_413_, v_a_414_, v_a_415_, v_a_416_, v___y_418_, v___y_419_);
@@ -2153,7 +2153,7 @@ lean_inc_ref(v_x_674_);
 v___x_832_ = l_Lean_MessageData_ofSyntax(v_x_674_);
 if (v_isShared_808_ == 0)
 {
-lean_ctor_set_tag(v___x_807_, 7);
+lean_ctor_set_tag(v___x_807_, 8);
 lean_ctor_set(v___x_807_, 1, v___x_832_);
 lean_ctor_set(v___x_807_, 0, v___x_831_);
 v___x_834_ = v___x_807_;
@@ -2162,7 +2162,7 @@ goto v_reusejp_833_;
 else
 {
 lean_object* v_reuseFailAlloc_848_; 
-v_reuseFailAlloc_848_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_848_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_848_, 0, v___x_831_);
 lean_ctor_set(v_reuseFailAlloc_848_, 1, v___x_832_);
 v___x_834_ = v_reuseFailAlloc_848_;
@@ -2172,7 +2172,7 @@ v_reusejp_833_:
 {
 lean_object* v___x_835_; lean_object* v___x_836_; lean_object* v___x_837_; 
 v___x_835_ = lean_obj_once(&l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___closed__5, &l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___closed__5_once, _init_l___private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux___closed__5);
-v___x_836_ = lean_alloc_ctor(7, 2, 0);
+v___x_836_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_836_, 0, v___x_834_);
 lean_ctor_set(v___x_836_, 1, v___x_835_);
 v___x_837_ = l_Lean_throwErrorAt___at___00__private_Lean_Elab_Do_NestedActions_0__Lean_Elab_Do_expandNestedActionsAux_spec__3___redArg(v_x_674_, v___x_836_, v_snd_805_, v_a_676_, v_a_677_, v_a_678_, v_a_679_, v_a_680_, v_a_681_);

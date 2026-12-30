@@ -25,7 +25,6 @@ lean_object* lean_array_uget(lean_object*, size_t);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_Meta_Grind_Arith_quoteIfArithTerm(lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* l_Int_repr(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
@@ -75,8 +74,8 @@ static const lean_string_object l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__
 static const lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__0 = (const lean_object*)&l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__0_value;
 static const lean_ctor_object l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__0_value)}};
 static const lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__1 = (const lean_object*)&l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__1_value;
-static lean_once_cell_t l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2;
+static const lean_ctor_object l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__1_value)}};
+static const lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2 = (const lean_object*)&l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2_value;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_object* _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5(void){
@@ -162,7 +161,7 @@ v___x_35_ = l_Lean_Meta_Grind_Arith_quoteIfArithTerm(v_fst_19_);
 v___x_36_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5);
 if (v_isShared_33_ == 0)
 {
-lean_ctor_set_tag(v___x_32_, 7);
+lean_ctor_set_tag(v___x_32_, 8);
 lean_ctor_set(v___x_32_, 1, v___x_36_);
 lean_ctor_set(v___x_32_, 0, v___x_35_);
 v___x_38_ = v___x_32_;
@@ -171,7 +170,7 @@ goto v_reusejp_37_;
 else
 {
 lean_object* v_reuseFailAlloc_59_; 
-v_reuseFailAlloc_59_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_59_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_59_, 0, v___x_35_);
 lean_ctor_set(v_reuseFailAlloc_59_, 1, v___x_36_);
 v___x_38_ = v_reuseFailAlloc_59_;
@@ -210,10 +209,11 @@ v___jp_39_:
 lean_object* v___x_41_; lean_object* v___x_42_; lean_object* v___x_44_; 
 v___x_41_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_41_, 0, v___y_40_);
-v___x_42_ = l_Lean_MessageData_ofFormat(v___x_41_);
+v___x_42_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_42_, 0, v___x_41_);
 if (v_isShared_23_ == 0)
 {
-lean_ctor_set_tag(v___x_22_, 7);
+lean_ctor_set_tag(v___x_22_, 8);
 lean_ctor_set(v___x_22_, 1, v___x_42_);
 lean_ctor_set(v___x_22_, 0, v___x_38_);
 v___x_44_ = v___x_22_;
@@ -222,7 +222,7 @@ goto v_reusejp_43_;
 else
 {
 lean_object* v_reuseFailAlloc_50_; 
-v_reuseFailAlloc_50_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_50_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_50_, 0, v___x_38_);
 lean_ctor_set(v_reuseFailAlloc_50_, 1, v___x_42_);
 v___x_44_ = v_reuseFailAlloc_50_;
@@ -231,7 +231,7 @@ goto v_reusejp_43_;
 v_reusejp_43_:
 {
 lean_object* v___x_45_; lean_object* v___x_46_; size_t v___x_47_; size_t v___x_48_; 
-v___x_45_ = lean_alloc_ctor(9, 3, 0);
+v___x_45_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_45_, 0, v___x_28_);
 lean_ctor_set(v___x_45_, 1, v___x_44_);
 lean_ctor_set(v___x_45_, 2, v___x_34_);
@@ -350,14 +350,14 @@ lean_object* v___x_110_; lean_object* v___x_111_; lean_object* v___x_112_; lean_
 v___x_110_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__2));
 v___x_111_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__4, &l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__4_once, _init_l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__4);
 v___x_112_ = l_Lean_MessageData_ofExpr(v_type_93_);
-v___x_113_ = lean_alloc_ctor(7, 2, 0);
+v___x_113_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_113_, 0, v___x_111_);
 lean_ctor_set(v___x_113_, 1, v___x_112_);
 v___x_114_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__6, &l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__6_once, _init_l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__6);
-v___x_115_ = lean_alloc_ctor(7, 2, 0);
+v___x_115_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_115_, 0, v___x_113_);
 lean_ctor_set(v___x_115_, 1, v___x_114_);
-v___x_116_ = lean_alloc_ctor(9, 3, 0);
+v___x_116_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_116_, 0, v___x_110_);
 lean_ctor_set(v___x_116_, 1, v___x_115_);
 lean_ctor_set(v___x_116_, 2, v_a_106_);
@@ -649,15 +649,6 @@ lean_dec_ref(v_as_204_);
 return v_res_215_;
 }
 }
-static lean_object* _init_l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2(void){
-_start:
-{
-lean_object* v___x_219_; lean_object* v___x_220_; 
-v___x_219_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__1));
-v___x_220_ = l_Lean_MessageData_ofFormat(v___x_219_);
-return v___x_220_;
-}
-}
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f(lean_object* v_goal_221_, lean_object* v_a_222_, lean_object* v_a_223_, lean_object* v_a_224_, lean_object* v_a_225_){
 _start:
 {
@@ -713,8 +704,8 @@ if (v___x_244_ == 0)
 {
 lean_object* v___x_245_; lean_object* v___x_246_; lean_object* v___x_247_; lean_object* v___x_248_; lean_object* v___x_250_; 
 v___x_245_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__2));
-v___x_246_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2, &l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2_once, _init_l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2);
-v___x_247_ = lean_alloc_ctor(9, 3, 0);
+v___x_246_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2));
+v___x_247_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_247_, 0, v___x_245_);
 lean_ctor_set(v___x_247_, 1, v___x_246_);
 lean_ctor_set(v___x_247_, 2, v_a_237_);
@@ -860,7 +851,8 @@ lean_object* v___x_274_; lean_object* v___x_275_; lean_object* v___x_276_; lean_
 v___x_274_ = lean_io_error_to_string(v_a_270_);
 v___x_275_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_275_, 0, v___x_274_);
-v___x_276_ = l_Lean_MessageData_ofFormat(v___x_275_);
+v___x_276_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_276_, 0, v___x_275_);
 lean_inc(v_ref_227_);
 v___x_277_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_277_, 0, v_ref_227_);

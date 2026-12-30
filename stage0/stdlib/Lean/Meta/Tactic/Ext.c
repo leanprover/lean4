@@ -6120,11 +6120,11 @@ v___f_2093_ = lean_alloc_closure((void*)(l_Lean_Meta_Ext_ExtTheorems_erase___red
 lean_closure_set(v___f_2093_, 0, v___f_2091_);
 v___x_2094_ = lean_obj_once(&l_Lean_Meta_Ext_ExtTheorems_erase___redArg___closed__1, &l_Lean_Meta_Ext_ExtTheorems_erase___redArg___closed__1_once, _init_l_Lean_Meta_Ext_ExtTheorems_erase___redArg___closed__1);
 v___x_2095_ = l_Lean_MessageData_ofConstName(v_declName_2087_, v___x_2092_);
-v___x_2096_ = lean_alloc_ctor(7, 2, 0);
+v___x_2096_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2096_, 0, v___x_2094_);
 lean_ctor_set(v___x_2096_, 1, v___x_2095_);
 v___x_2097_ = lean_obj_once(&l_Lean_Meta_Ext_ExtTheorems_erase___redArg___closed__3, &l_Lean_Meta_Ext_ExtTheorems_erase___redArg___closed__3_once, _init_l_Lean_Meta_Ext_ExtTheorems_erase___redArg___closed__3);
-v___x_2098_ = lean_alloc_ctor(7, 2, 0);
+v___x_2098_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2098_, 0, v___x_2096_);
 lean_ctor_set(v___x_2098_, 1, v___x_2097_);
 v___x_2099_ = l_Lean_throwError___redArg(v_inst_2084_, v_inst_2085_, v___x_2098_);

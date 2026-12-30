@@ -3636,7 +3636,7 @@ v___x_1267_ = lean_obj_once(&l_Lean_setStructureParents___redArg___lam__0___clos
 v___x_1268_ = l_Lean_MessageData_ofName(v_structName_1239_);
 if (v_isShared_1261_ == 0)
 {
-lean_ctor_set_tag(v___x_1260_, 7);
+lean_ctor_set_tag(v___x_1260_, 8);
 lean_ctor_set(v___x_1260_, 1, v___x_1268_);
 lean_ctor_set(v___x_1260_, 0, v___x_1267_);
 v___x_1270_ = v___x_1260_;
@@ -3645,7 +3645,7 @@ goto v_reusejp_1269_;
 else
 {
 lean_object* v_reuseFailAlloc_1276_; 
-v_reuseFailAlloc_1276_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_1276_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_1276_, 0, v___x_1267_);
 lean_ctor_set(v_reuseFailAlloc_1276_, 1, v___x_1268_);
 v___x_1270_ = v_reuseFailAlloc_1276_;
@@ -3657,7 +3657,7 @@ lean_object* v___x_1271_; lean_object* v___x_1273_;
 v___x_1271_ = lean_obj_once(&l_Lean_setStructureParents___redArg___lam__0___closed__3, &l_Lean_setStructureParents___redArg___lam__0___closed__3_once, _init_l_Lean_setStructureParents___redArg___lam__0___closed__3);
 if (v_isShared_1257_ == 0)
 {
-lean_ctor_set_tag(v___x_1256_, 7);
+lean_ctor_set_tag(v___x_1256_, 8);
 lean_ctor_set(v___x_1256_, 1, v___x_1271_);
 lean_ctor_set(v___x_1256_, 0, v___x_1270_);
 v___x_1273_ = v___x_1256_;
@@ -3666,7 +3666,7 @@ goto v_reusejp_1272_;
 else
 {
 lean_object* v_reuseFailAlloc_1275_; 
-v_reuseFailAlloc_1275_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_1275_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_1275_, 0, v___x_1270_);
 lean_ctor_set(v_reuseFailAlloc_1275_, 1, v___x_1271_);
 v___x_1273_ = v_reuseFailAlloc_1275_;

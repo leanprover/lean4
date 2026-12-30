@@ -73,7 +73,6 @@ extern lean_object* l_Lean_Meta_Grind_Arith_Linear_linearExt;
 lean_object* l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_getStateCoreImpl___redArg(lean_object*, lean_object*);
 lean_object* lean_array_get(lean_object*, lean_object*, lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Meta_Grind_Arith_finalizeModel(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Grind_Arith_traceModel(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -4293,7 +4292,8 @@ lean_object* v___x_1192_; lean_object* v___x_1193_; lean_object* v___x_1194_; le
 v___x_1192_ = lean_io_error_to_string(v_a_1188_);
 v___x_1193_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1193_, 0, v___x_1192_);
-v___x_1194_ = l_Lean_MessageData_ofFormat(v___x_1193_);
+v___x_1194_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_1194_, 0, v___x_1193_);
 lean_inc(v_ref_1179_);
 v___x_1195_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_1195_, 0, v_ref_1179_);
@@ -7954,7 +7954,8 @@ lean_object* v___x_2241_; lean_object* v___x_2242_; lean_object* v___x_2243_; le
 v___x_2241_ = lean_io_error_to_string(v_a_2237_);
 v___x_2242_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2242_, 0, v___x_2241_);
-v___x_2243_ = l_Lean_MessageData_ofFormat(v___x_2242_);
+v___x_2243_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_2243_, 0, v___x_2242_);
 lean_inc(v_ref_2175_);
 v___x_2244_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_2244_, 0, v_ref_2175_);

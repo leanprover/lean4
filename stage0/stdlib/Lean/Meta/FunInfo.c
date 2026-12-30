@@ -78,7 +78,6 @@ lean_object* l_Lean_Syntax_getRange_x3f(lean_object*, uint8_t);
 lean_object* l_Lean_FileMap_toPosition(lean_object*, lean_object*);
 lean_object* l___private_Lean_Meta_Basic_0__Lean_Meta_setAllDiagRanges(lean_object*, lean_object*, lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* lean_infer_type(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Context_config(lean_object*);
 uint8_t l_Lean_Meta_TransparencyMode_lt(uint8_t, uint8_t);
@@ -4876,7 +4875,8 @@ lean_object* v___x_1514_; lean_object* v___x_1515_; lean_object* v___x_1516_; le
 v___x_1514_ = lean_io_error_to_string(v_a_1510_);
 v___x_1515_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1515_, 0, v___x_1514_);
-v___x_1516_ = l_Lean_MessageData_ofFormat(v___x_1515_);
+v___x_1516_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_1516_, 0, v___x_1515_);
 lean_inc(v_ref_1439_);
 v___x_1517_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_1517_, 0, v_ref_1439_);

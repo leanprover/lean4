@@ -2529,7 +2529,7 @@ lean_ctor_set(v___x_827_, 0, v_mvarId_728_);
 v___x_828_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Generalize_0__Lean_Meta_generalizeCore___lam__1___closed__1, &l___private_Lean_Meta_Tactic_Generalize_0__Lean_Meta_generalizeCore___lam__1___closed__1_once, _init_l___private_Lean_Meta_Tactic_Generalize_0__Lean_Meta_generalizeCore___lam__1___closed__1);
 lean_inc(v_a_749_);
 v___x_829_ = l_Lean_indentExpr(v_a_749_);
-v___x_830_ = lean_alloc_ctor(7, 2, 0);
+v___x_830_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_830_, 0, v___x_828_);
 lean_ctor_set(v___x_830_, 1, v___x_829_);
 v___x_831_ = lean_alloc_ctor(1, 1, 0);

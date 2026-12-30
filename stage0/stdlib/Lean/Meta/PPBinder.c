@@ -110,11 +110,11 @@ lean_object* v___x_19_; lean_object* v___x_20_; lean_object* v___x_21_; lean_obj
 v___x_19_ = l_Lean_mkFVar(v_fvarId_13_);
 v___x_20_ = l_Lean_MessageData_ofExpr(v___x_19_);
 v___x_21_ = lean_obj_once(&l_Lean_LocalDecl_ppAsBinder___closed__1, &l_Lean_LocalDecl_ppAsBinder___closed__1_once, _init_l_Lean_LocalDecl_ppAsBinder___closed__1);
-v___x_22_ = lean_alloc_ctor(7, 2, 0);
+v___x_22_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_22_, 0, v___x_20_);
 lean_ctor_set(v___x_22_, 1, v___x_21_);
 v___x_23_ = l_Lean_MessageData_ofExpr(v_type_14_);
-v___x_24_ = lean_alloc_ctor(7, 2, 0);
+v___x_24_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_24_, 0, v___x_22_);
 lean_ctor_set(v___x_24_, 1, v___x_23_);
 lean_inc_ref(v_snd_18_);

@@ -466,7 +466,7 @@ lean_ctor_set(v___x_119_, 0, v_env_111_);
 lean_ctor_set(v___x_119_, 1, v___x_117_);
 lean_ctor_set(v___x_119_, 2, v___x_118_);
 lean_ctor_set(v___x_119_, 3, v_opts_116_);
-v___x_120_ = lean_alloc_ctor(3, 2, 0);
+v___x_120_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_120_, 0, v___x_119_);
 lean_ctor_set(v___x_120_, 1, v_msgData_105_);
 v___x_121_ = lean_alloc_ctor(0, 1, 0);
@@ -604,7 +604,7 @@ lean_dec(v_a_161_);
 v___x_166_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_166_, 0, v_currNamespace_159_);
 lean_ctor_set(v___x_166_, 1, v_openDecls_165_);
-v___x_167_ = lean_alloc_ctor(4, 2, 0);
+v___x_167_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_167_, 0, v___x_166_);
 lean_ctor_set(v___x_167_, 1, v___y_153_);
 lean_inc_ref(v___y_151_);
@@ -1139,7 +1139,7 @@ lean_inc(v_name_315_);
 v___x_320_ = l_Lean_MessageData_ofName(v_name_315_);
 if (v_isShared_318_ == 0)
 {
-lean_ctor_set_tag(v___x_317_, 7);
+lean_ctor_set_tag(v___x_317_, 8);
 lean_ctor_set(v___x_317_, 1, v___x_320_);
 lean_ctor_set(v___x_317_, 0, v___x_319_);
 v___x_322_ = v___x_317_;
@@ -1148,7 +1148,7 @@ goto v_reusejp_321_;
 else
 {
 lean_object* v_reuseFailAlloc_332_; 
-v_reuseFailAlloc_332_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_332_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_332_, 0, v___x_319_);
 lean_ctor_set(v_reuseFailAlloc_332_, 1, v___x_320_);
 v___x_322_ = v_reuseFailAlloc_332_;
@@ -1158,22 +1158,22 @@ v_reusejp_321_:
 {
 lean_object* v___x_323_; lean_object* v___x_324_; lean_object* v_disable_325_; lean_object* v___x_326_; lean_object* v___x_327_; lean_object* v___x_328_; lean_object* v___x_329_; lean_object* v___x_330_; lean_object* v___x_331_; 
 v___x_323_ = lean_obj_once(&l_Lean_Linter_logLint___at___00Lean_Linter_omit_spec__1___closed__3, &l_Lean_Linter_logLint___at___00Lean_Linter_omit_spec__1___closed__3_once, _init_l_Lean_Linter_logLint___at___00Lean_Linter_omit_spec__1___closed__3);
-v___x_324_ = lean_alloc_ctor(7, 2, 0);
+v___x_324_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_324_, 0, v___x_322_);
 lean_ctor_set(v___x_324_, 1, v___x_323_);
 v_disable_325_ = l_Lean_MessageData_note(v___x_324_);
 v___x_326_ = l_Lean_Linter_linterMessageTag;
-v___x_327_ = lean_alloc_ctor(7, 2, 0);
+v___x_327_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_327_, 0, v_msg_311_);
 lean_ctor_set(v___x_327_, 1, v_disable_325_);
-v___x_328_ = lean_alloc_ctor(8, 2, 0);
+v___x_328_ = lean_alloc_ctor(9, 2, 0);
 lean_ctor_set(v___x_328_, 0, v___x_326_);
 lean_ctor_set(v___x_328_, 1, v___x_327_);
-v___x_329_ = lean_alloc_ctor(8, 2, 0);
+v___x_329_ = lean_alloc_ctor(9, 2, 0);
 lean_ctor_set(v___x_329_, 0, v_name_315_);
 lean_ctor_set(v___x_329_, 1, v___x_328_);
 lean_inc(v_stx_310_);
-v___x_330_ = lean_alloc_ctor(11, 2, 0);
+v___x_330_ = lean_alloc_ctor(12, 2, 0);
 lean_ctor_set(v___x_330_, 0, v_stx_310_);
 lean_ctor_set(v___x_330_, 1, v___x_329_);
 v___x_331_ = l_Lean_logWarningAt___at___00Lean_Linter_logLint___at___00Lean_Linter_omit_spec__1_spec__2(v_stx_310_, v___x_330_, v___y_312_, v___y_313_);

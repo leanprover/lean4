@@ -97,7 +97,6 @@ lean_object* l_Lean_Parser_parseHeader(lean_object*, lean_object*);
 lean_object* l_Lean_Elab_HeaderSyntax_imports(lean_object*, uint8_t);
 lean_object* l_Lean_FileMap_toPosition(lean_object*, lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_MessageLog_add(lean_object*, lean_object*);
 lean_object* l_Lean_mkEmptyEnvironment(uint32_t);
 lean_object* l_Lean_Syntax_getPos_x3f(lean_object*, uint8_t);
@@ -1567,7 +1566,8 @@ v___x_376_ = ((lean_object*)(l___private_Lake_Load_Lean_Elab_0__Lake_processHead
 v___x_377_ = lean_io_error_to_string(v_a_367_);
 v___x_378_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_378_, 0, v___x_377_);
-v___x_379_ = l_Lean_MessageData_ofFormat(v___x_378_);
+v___x_379_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_379_, 0, v___x_378_);
 v___x_380_ = lean_alloc_ctor(0, 5, 3);
 lean_ctor_set(v___x_380_, 0, v_fileName_368_);
 lean_ctor_set(v___x_380_, 1, v___x_373_);

@@ -1566,7 +1566,7 @@ lean_object* v___x_569_; lean_object* v___x_570_; lean_object* v___x_571_; lean_
 lean_dec_ref_known(v___x_567_, 1);
 v___x_569_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_mkLawfulOrderLTInst_x3f___closed__4, &l_Lean_Meta_Sym_Arith_mkLawfulOrderLTInst_x3f___closed__4_once, _init_l_Lean_Meta_Sym_Arith_mkLawfulOrderLTInst_x3f___closed__4);
 v___x_570_ = l_Lean_indentExpr(v_lawfulOrderLTType_566_);
-v___x_571_ = lean_alloc_ctor(7, 2, 0);
+v___x_571_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_571_, 0, v___x_569_);
 lean_ctor_set(v___x_571_, 1, v___x_570_);
 v___x_572_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_550_);
@@ -1825,7 +1825,7 @@ lean_object* v___x_646_; lean_object* v___x_647_; lean_object* v___x_648_; lean_
 lean_dec_ref_known(v___x_644_, 1);
 v___x_646_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_mkIsPreorderInst_x3f___closed__3, &l_Lean_Meta_Sym_Arith_mkIsPreorderInst_x3f___closed__3_once, _init_l_Lean_Meta_Sym_Arith_mkIsPreorderInst_x3f___closed__3);
 v___x_647_ = l_Lean_indentExpr(v_isPreorderType_643_);
-v___x_648_ = lean_alloc_ctor(7, 2, 0);
+v___x_648_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_648_, 0, v___x_646_);
 lean_ctor_set(v___x_648_, 1, v___x_647_);
 v___x_649_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_628_);
@@ -2034,7 +2034,7 @@ lean_object* v___x_713_; lean_object* v___x_714_; lean_object* v___x_715_; lean_
 lean_dec_ref_known(v___x_711_, 1);
 v___x_713_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_mkIsPartialOrderInst_x3f___closed__3, &l_Lean_Meta_Sym_Arith_mkIsPartialOrderInst_x3f___closed__3_once, _init_l_Lean_Meta_Sym_Arith_mkIsPartialOrderInst_x3f___closed__3);
 v___x_714_ = l_Lean_indentExpr(v_isPartialOrderType_710_);
-v___x_715_ = lean_alloc_ctor(7, 2, 0);
+v___x_715_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_715_, 0, v___x_713_);
 lean_ctor_set(v___x_715_, 1, v___x_714_);
 v___x_716_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_695_);
@@ -2243,7 +2243,7 @@ lean_object* v___x_780_; lean_object* v___x_781_; lean_object* v___x_782_; lean_
 lean_dec_ref_known(v___x_778_, 1);
 v___x_780_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_mkIsLinearOrderInst_x3f___closed__3, &l_Lean_Meta_Sym_Arith_mkIsLinearOrderInst_x3f___closed__3_once, _init_l_Lean_Meta_Sym_Arith_mkIsLinearOrderInst_x3f___closed__3);
 v___x_781_ = l_Lean_indentExpr(v_isLinearOrderType_777_);
-v___x_782_ = lean_alloc_ctor(7, 2, 0);
+v___x_782_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_782_, 0, v___x_780_);
 lean_ctor_set(v___x_782_, 1, v___x_781_);
 v___x_783_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_762_);
@@ -2452,7 +2452,7 @@ lean_object* v___x_847_; lean_object* v___x_848_; lean_object* v___x_849_; lean_
 lean_dec_ref_known(v___x_845_, 1);
 v___x_847_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_mkIsLinearPreorderInst_x3f___closed__3, &l_Lean_Meta_Sym_Arith_mkIsLinearPreorderInst_x3f___closed__3_once, _init_l_Lean_Meta_Sym_Arith_mkIsLinearPreorderInst_x3f___closed__3);
 v___x_848_ = l_Lean_indentExpr(v_isLinearOrderType_844_);
-v___x_849_ = lean_alloc_ctor(7, 2, 0);
+v___x_849_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_849_, 0, v___x_847_);
 lean_ctor_set(v___x_849_, 1, v___x_848_);
 v___x_850_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_829_);

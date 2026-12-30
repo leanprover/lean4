@@ -1845,7 +1845,7 @@ lean_inc(v_name_640_);
 v___x_645_ = l_Lean_MessageData_ofName(v_name_640_);
 if (v_isShared_643_ == 0)
 {
-lean_ctor_set_tag(v___x_642_, 7);
+lean_ctor_set_tag(v___x_642_, 8);
 lean_ctor_set(v___x_642_, 1, v___x_645_);
 lean_ctor_set(v___x_642_, 0, v___x_644_);
 v___x_647_ = v___x_642_;
@@ -1854,7 +1854,7 @@ goto v_reusejp_646_;
 else
 {
 lean_object* v_reuseFailAlloc_657_; 
-v_reuseFailAlloc_657_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_657_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_657_, 0, v___x_644_);
 lean_ctor_set(v_reuseFailAlloc_657_, 1, v___x_645_);
 v___x_647_ = v_reuseFailAlloc_657_;
@@ -1864,22 +1864,22 @@ v_reusejp_646_:
 {
 lean_object* v___x_648_; lean_object* v___x_649_; lean_object* v_disable_650_; lean_object* v___x_651_; lean_object* v___x_652_; lean_object* v___x_653_; lean_object* v___x_654_; lean_object* v___x_655_; lean_object* v___x_656_; 
 v___x_648_ = lean_obj_once(&l_Lean_Linter_logLint___redArg___closed__3, &l_Lean_Linter_logLint___redArg___closed__3_once, _init_l_Lean_Linter_logLint___redArg___closed__3);
-v___x_649_ = lean_alloc_ctor(7, 2, 0);
+v___x_649_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_649_, 0, v___x_647_);
 lean_ctor_set(v___x_649_, 1, v___x_648_);
 v_disable_650_ = l_Lean_MessageData_note(v___x_649_);
 v___x_651_ = ((lean_object*)(l_Lean_Linter_linterMessageTag));
-v___x_652_ = lean_alloc_ctor(7, 2, 0);
+v___x_652_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_652_, 0, v_msg_639_);
 lean_ctor_set(v___x_652_, 1, v_disable_650_);
-v___x_653_ = lean_alloc_ctor(8, 2, 0);
+v___x_653_ = lean_alloc_ctor(9, 2, 0);
 lean_ctor_set(v___x_653_, 0, v___x_651_);
 lean_ctor_set(v___x_653_, 1, v___x_652_);
-v___x_654_ = lean_alloc_ctor(8, 2, 0);
+v___x_654_ = lean_alloc_ctor(9, 2, 0);
 lean_ctor_set(v___x_654_, 0, v_name_640_);
 lean_ctor_set(v___x_654_, 1, v___x_653_);
 lean_inc(v_stx_638_);
-v___x_655_ = lean_alloc_ctor(11, 2, 0);
+v___x_655_ = lean_alloc_ctor(12, 2, 0);
 lean_ctor_set(v___x_655_, 0, v_stx_638_);
 lean_ctor_set(v___x_655_, 1, v___x_654_);
 v___x_656_ = l_Lean_logWarningAt___redArg(v_inst_633_, v_inst_634_, v_inst_635_, v_inst_636_, v_stx_638_, v___x_655_);

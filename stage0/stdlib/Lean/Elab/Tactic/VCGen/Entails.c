@@ -310,7 +310,7 @@ lean_ctor_set(v___x_16_, 0, v_env_10_);
 lean_ctor_set(v___x_16_, 1, v_mctx_13_);
 lean_ctor_set(v___x_16_, 2, v_lctx_14_);
 lean_ctor_set(v___x_16_, 3, v_options_15_);
-v___x_17_ = lean_alloc_ctor(3, 2, 0);
+v___x_17_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_17_, 0, v___x_16_);
 lean_ctor_set(v___x_17_, 1, v_msgData_1_);
 v___x_18_ = lean_alloc_ctor(0, 1, 0);
@@ -570,9 +570,9 @@ v___jp_66_:
 {
 lean_object* v___x_78_; lean_object* v___x_79_; lean_object* v___x_80_; lean_object* v___x_81_; 
 v___x_78_ = lean_obj_once(&l_Lean_Elab_Tactic_VCGen_unfoldTriple___closed__1, &l_Lean_Elab_Tactic_VCGen_unfoldTriple___closed__1_once, _init_l_Lean_Elab_Tactic_VCGen_unfoldTriple___closed__1);
-v___x_79_ = lean_alloc_ctor(1, 1, 0);
+v___x_79_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_79_, 0, v_goal_53_);
-v___x_80_ = lean_alloc_ctor(7, 2, 0);
+v___x_80_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_80_, 0, v___x_78_);
 lean_ctor_set(v___x_80_, 1, v___x_79_);
 v___x_81_ = l_Lean_throwError___at___00Lean_Elab_Tactic_VCGen_unfoldTriple_spec__0___redArg(v___x_80_, v___y_74_, v___y_75_, v___y_76_, v___y_77_);
@@ -893,9 +893,9 @@ v___jp_193_:
 {
 lean_object* v___x_198_; lean_object* v___x_199_; lean_object* v___x_200_; lean_object* v___x_201_; 
 v___x_198_ = lean_obj_once(&l_Lean_Elab_Tactic_VCGen_introPre___closed__1, &l_Lean_Elab_Tactic_VCGen_introPre___closed__1_once, _init_l_Lean_Elab_Tactic_VCGen_introPre___closed__1);
-v___x_199_ = lean_alloc_ctor(1, 1, 0);
+v___x_199_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_199_, 0, v_goal_180_);
-v___x_200_ = lean_alloc_ctor(7, 2, 0);
+v___x_200_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_200_, 0, v___x_198_);
 lean_ctor_set(v___x_200_, 1, v___x_199_);
 v___x_201_ = l_Lean_throwError___at___00Lean_Elab_Tactic_VCGen_unfoldTriple_spec__0___redArg(v___x_200_, v___y_194_, v___y_195_, v___y_196_, v___y_197_);
@@ -9312,9 +9312,9 @@ v___jp_2338_:
 {
 lean_object* v___x_2343_; lean_object* v___x_2344_; lean_object* v___x_2345_; lean_object* v___x_2346_; 
 v___x_2343_ = lean_obj_once(&l_Lean_Elab_Tactic_VCGen_elimTopPre___redArg___closed__1, &l_Lean_Elab_Tactic_VCGen_elimTopPre___redArg___closed__1_once, _init_l_Lean_Elab_Tactic_VCGen_elimTopPre___redArg___closed__1);
-v___x_2344_ = lean_alloc_ctor(1, 1, 0);
+v___x_2344_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_2344_, 0, v_goal_2329_);
-v___x_2345_ = lean_alloc_ctor(7, 2, 0);
+v___x_2345_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2345_, 0, v___x_2343_);
 lean_ctor_set(v___x_2345_, 1, v___x_2344_);
 v___x_2346_ = l_Lean_throwError___at___00Lean_Elab_Tactic_VCGen_unfoldTriple_spec__0___redArg(v___x_2345_, v___y_2339_, v___y_2340_, v___y_2341_, v___y_2342_);

@@ -1449,8 +1449,8 @@ return v___x_409_;
 else
 {
 lean_dec(v_value_348_);
-lean_dec_ref(v_decl_347_);
 lean_dec_ref_known(v_value_346_, 2);
+lean_dec_ref(v_decl_347_);
 lean_dec_ref(v_decl_335_);
 v___y_339_ = v_a_337_;
 goto v___jp_338_;
@@ -2510,14 +2510,14 @@ goto _start;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Array_contains___at___00Lean_Compiler_LCNF_FixedParams_evalApp_spec__6_spec__9___boxed(lean_object* v_a_787_, lean_object* v___x_788_, lean_object* v_as_789_, lean_object* v_i_790_, lean_object* v_stop_791_){
 _start:
 {
-uint8_t v_a_boxed_792_; uint8_t v___x_8734__boxed_793_; size_t v_i_boxed_794_; size_t v_stop_boxed_795_; uint8_t v_res_796_; lean_object* v_r_797_; 
+uint8_t v_a_boxed_792_; uint8_t v___x_8754__boxed_793_; size_t v_i_boxed_794_; size_t v_stop_boxed_795_; uint8_t v_res_796_; lean_object* v_r_797_; 
 v_a_boxed_792_ = lean_unbox(v_a_787_);
-v___x_8734__boxed_793_ = lean_unbox(v___x_788_);
+v___x_8754__boxed_793_ = lean_unbox(v___x_788_);
 v_i_boxed_794_ = lean_unbox_usize(v_i_790_);
 lean_dec(v_i_790_);
 v_stop_boxed_795_ = lean_unbox_usize(v_stop_791_);
 lean_dec(v_stop_791_);
-v_res_796_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Array_contains___at___00Lean_Compiler_LCNF_FixedParams_evalApp_spec__6_spec__9(v_a_boxed_792_, v___x_8734__boxed_793_, v_as_789_, v_i_boxed_794_, v_stop_boxed_795_);
+v_res_796_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Array_contains___at___00Lean_Compiler_LCNF_FixedParams_evalApp_spec__6_spec__9(v_a_boxed_792_, v___x_8754__boxed_793_, v_as_789_, v_i_boxed_794_, v_stop_boxed_795_);
 lean_dec_ref(v_as_789_);
 v_r_797_ = lean_box(v_res_796_);
 return v_r_797_;
@@ -2547,10 +2547,10 @@ return v___x_806_;
 LEAN_EXPORT lean_object* l_Array_contains___at___00Lean_Compiler_LCNF_FixedParams_evalApp_spec__6___boxed(lean_object* v___x_807_, lean_object* v_as_808_, lean_object* v_a_809_){
 _start:
 {
-uint8_t v___x_8759__boxed_810_; uint8_t v_a_boxed_811_; uint8_t v_res_812_; lean_object* v_r_813_; 
-v___x_8759__boxed_810_ = lean_unbox(v___x_807_);
+uint8_t v___x_8779__boxed_810_; uint8_t v_a_boxed_811_; uint8_t v_res_812_; lean_object* v_r_813_; 
+v___x_8779__boxed_810_ = lean_unbox(v___x_807_);
 v_a_boxed_811_ = lean_unbox(v_a_809_);
-v_res_812_ = l_Array_contains___at___00Lean_Compiler_LCNF_FixedParams_evalApp_spec__6(v___x_8759__boxed_810_, v_as_808_, v_a_boxed_811_);
+v_res_812_ = l_Array_contains___at___00Lean_Compiler_LCNF_FixedParams_evalApp_spec__6(v___x_8779__boxed_810_, v_as_808_, v_a_boxed_811_);
 lean_dec_ref(v_as_808_);
 v_r_813_ = lean_box(v_res_812_);
 return v_r_813_;

@@ -460,7 +460,7 @@ lean_ctor_set(v___x_86_, 0, v_env_80_);
 lean_ctor_set(v___x_86_, 1, v_mctx_83_);
 lean_ctor_set(v___x_86_, 2, v_lctx_84_);
 lean_ctor_set(v___x_86_, 3, v_options_85_);
-v___x_87_ = lean_alloc_ctor(3, 2, 0);
+v___x_87_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_87_, 0, v___x_86_);
 lean_ctor_set(v___x_87_, 1, v_msgData_71_);
 v___x_88_ = lean_alloc_ctor(0, 1, 0);
@@ -558,7 +558,7 @@ _start:
 lean_object* v___x_129_; lean_object* v___x_130_; lean_object* v___x_131_; lean_object* v___x_132_; 
 v___x_129_ = lean_obj_once(&l___private_Lean_Meta_ReduceEval_0__Lean_Meta_throwFailedToEval___redArg___closed__1, &l___private_Lean_Meta_ReduceEval_0__Lean_Meta_throwFailedToEval___redArg___closed__1_once, _init_l___private_Lean_Meta_ReduceEval_0__Lean_Meta_throwFailedToEval___redArg___closed__1);
 v___x_130_ = l_Lean_indentExpr(v_e_123_);
-v___x_131_ = lean_alloc_ctor(7, 2, 0);
+v___x_131_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_131_, 0, v___x_129_);
 lean_ctor_set(v___x_131_, 1, v___x_130_);
 v___x_132_ = l_Lean_throwError___at___00__private_Lean_Meta_ReduceEval_0__Lean_Meta_throwFailedToEval_spec__0___redArg(v___x_131_, v_a_124_, v_a_125_, v_a_126_, v_a_127_);

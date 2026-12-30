@@ -449,11 +449,11 @@ _start:
 lean_object* v___x_133_; lean_object* v___x_134_; lean_object* v___x_135_; lean_object* v___x_136_; lean_object* v___x_137_; lean_object* v___x_138_; 
 v___x_133_ = lean_obj_once(&l_Lean_Elab_throwAlreadyDeclaredUniverseLevel___redArg___closed__1, &l_Lean_Elab_throwAlreadyDeclaredUniverseLevel___redArg___closed__1_once, _init_l_Lean_Elab_throwAlreadyDeclaredUniverseLevel___redArg___closed__1);
 v___x_134_ = l_Lean_MessageData_ofName(v_u_132_);
-v___x_135_ = lean_alloc_ctor(7, 2, 0);
+v___x_135_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_135_, 0, v___x_133_);
 lean_ctor_set(v___x_135_, 1, v___x_134_);
 v___x_136_ = lean_obj_once(&l_Lean_Elab_throwAlreadyDeclaredUniverseLevel___redArg___closed__3, &l_Lean_Elab_throwAlreadyDeclaredUniverseLevel___redArg___closed__3_once, _init_l_Lean_Elab_throwAlreadyDeclaredUniverseLevel___redArg___closed__3);
-v___x_137_ = lean_alloc_ctor(7, 2, 0);
+v___x_137_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_137_, 0, v___x_135_);
 lean_ctor_set(v___x_137_, 1, v___x_136_);
 v___x_138_ = l_Lean_throwError___redArg(v_inst_130_, v_inst_131_, v___x_137_);

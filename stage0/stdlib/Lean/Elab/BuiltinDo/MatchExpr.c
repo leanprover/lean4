@@ -1026,7 +1026,7 @@ lean_object* v___x_434_; lean_object* v___x_435_; lean_object* v___x_436_; lean_
 lean_dec_ref_known(v___x_433_, 1);
 v___x_434_ = lean_obj_once(&l___private_Lean_Elab_BuiltinDo_MatchExpr_0__Lean_Elab_Do_elabDoMatchExpr_elabDoMatchExprNoMeta_elabMatch___closed__3, &l___private_Lean_Elab_BuiltinDo_MatchExpr_0__Lean_Elab_Do_elabDoMatchExpr_elabDoMatchExprNoMeta_elabMatch___closed__3_once, _init_l___private_Lean_Elab_BuiltinDo_MatchExpr_0__Lean_Elab_Do_elabDoMatchExpr_elabDoMatchExprNoMeta_elabMatch___closed__3);
 v___x_435_ = l_Lean_MessageData_ofSyntax(v_pattern_427_);
-v___x_436_ = lean_alloc_ctor(7, 2, 0);
+v___x_436_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_436_, 0, v___x_434_);
 lean_ctor_set(v___x_436_, 1, v___x_435_);
 v___x_437_ = lean_box(v___x_406_);

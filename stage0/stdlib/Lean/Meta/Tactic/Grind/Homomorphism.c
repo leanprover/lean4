@@ -1918,7 +1918,7 @@ lean_ctor_set(v___x_527_, 0, v_env_521_);
 lean_ctor_set(v___x_527_, 1, v_mctx_524_);
 lean_ctor_set(v___x_527_, 2, v_lctx_525_);
 lean_ctor_set(v___x_527_, 3, v_options_526_);
-v___x_528_ = lean_alloc_ctor(3, 2, 0);
+v___x_528_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_528_, 0, v___x_527_);
 lean_ctor_set(v___x_528_, 1, v_msgData_512_);
 v___x_529_ = lean_alloc_ctor(0, 1, 0);
@@ -2034,7 +2034,7 @@ lean_ctor_set_float(v___x_577_, sizeof(void*)*3, v___x_574_);
 lean_ctor_set_float(v___x_577_, sizeof(void*)*3 + 8, v___x_574_);
 lean_ctor_set_uint8(v___x_577_, sizeof(void*)*3 + 16, v___x_575_);
 v___x_578_ = ((lean_object*)(l_Lean_addTrace___at___00__private_Lean_Meta_Tactic_Grind_Homomorphism_0__Lean_Meta_Grind_Homo_firePreds_spec__0___redArg___closed__1));
-v___x_579_ = lean_alloc_ctor(9, 3, 0);
+v___x_579_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_579_, 0, v___x_577_);
 lean_ctor_set(v___x_579_, 1, v_a_549_);
 lean_ctor_set(v___x_579_, 2, v___x_578_);
@@ -6217,7 +6217,7 @@ v___x_1952_ = l_Lean_MessageData_ofExpr(v_e_1872_);
 v___x_1953_ = lean_obj_once(&l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2, &l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2_once, _init_l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2);
 if (v_isShared_1915_ == 0)
 {
-lean_ctor_set_tag(v___x_1914_, 7);
+lean_ctor_set_tag(v___x_1914_, 8);
 lean_ctor_set(v___x_1914_, 1, v___x_1953_);
 lean_ctor_set(v___x_1914_, 0, v___x_1952_);
 v___x_1955_ = v___x_1914_;
@@ -6226,7 +6226,7 @@ goto v_reusejp_1954_;
 else
 {
 lean_object* v_reuseFailAlloc_1959_; 
-v_reuseFailAlloc_1959_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_1959_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_1959_, 0, v___x_1952_);
 lean_ctor_set(v_reuseFailAlloc_1959_, 1, v___x_1953_);
 v___x_1955_ = v_reuseFailAlloc_1959_;
@@ -6237,7 +6237,7 @@ v_reusejp_1954_:
 lean_object* v___x_1956_; lean_object* v___x_1957_; lean_object* v___x_1958_; 
 lean_inc_ref(v_expr_1922_);
 v___x_1956_ = l_Lean_MessageData_ofExpr(v_expr_1922_);
-v___x_1957_ = lean_alloc_ctor(7, 2, 0);
+v___x_1957_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1957_, 0, v___x_1955_);
 lean_ctor_set(v___x_1957_, 1, v___x_1956_);
 v___x_1958_ = l_Lean_addTrace___at___00__private_Lean_Meta_Tactic_Grind_Homomorphism_0__Lean_Meta_Grind_Homo_firePreds_spec__0___redArg(v___x_1948_, v___x_1957_, v_a_1879_, v_a_1880_, v_a_1881_, v_a_1882_);
@@ -7065,7 +7065,7 @@ v___x_2185_ = l_Lean_MessageData_ofExpr(v_a_2144_);
 v___x_2186_ = lean_obj_once(&l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2, &l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2_once, _init_l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2);
 if (v_isShared_2155_ == 0)
 {
-lean_ctor_set_tag(v___x_2154_, 7);
+lean_ctor_set_tag(v___x_2154_, 8);
 lean_ctor_set(v___x_2154_, 1, v___x_2186_);
 lean_ctor_set(v___x_2154_, 0, v___x_2185_);
 v___x_2188_ = v___x_2154_;
@@ -7074,7 +7074,7 @@ goto v_reusejp_2187_;
 else
 {
 lean_object* v_reuseFailAlloc_2192_; 
-v_reuseFailAlloc_2192_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_2192_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_2192_, 0, v___x_2185_);
 lean_ctor_set(v_reuseFailAlloc_2192_, 1, v___x_2186_);
 v___x_2188_ = v_reuseFailAlloc_2192_;
@@ -7085,7 +7085,7 @@ v_reusejp_2187_:
 lean_object* v___x_2189_; lean_object* v___x_2190_; lean_object* v___x_2191_; 
 lean_inc(v_fst_2151_);
 v___x_2189_ = l_Lean_MessageData_ofExpr(v_fst_2151_);
-v___x_2190_ = lean_alloc_ctor(7, 2, 0);
+v___x_2190_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2190_, 0, v___x_2188_);
 lean_ctor_set(v___x_2190_, 1, v___x_2189_);
 v___x_2191_ = l_Lean_addTrace___at___00__private_Lean_Meta_Tactic_Grind_Homomorphism_0__Lean_Meta_Grind_Homo_firePreds_spec__0___redArg(v___x_2181_, v___x_2190_, v_a_2126_, v_a_2127_, v_a_2128_, v_a_2129_);
@@ -7790,7 +7790,7 @@ v___x_2357_ = l_Lean_MessageData_ofExpr(v___x_2328_);
 v___x_2358_ = lean_obj_once(&l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2, &l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2_once, _init_l_Lean_Meta_Grind_Homo_internalize___redArg___closed__2);
 if (v_isShared_2322_ == 0)
 {
-lean_ctor_set_tag(v___x_2321_, 7);
+lean_ctor_set_tag(v___x_2321_, 8);
 lean_ctor_set(v___x_2321_, 1, v___x_2358_);
 lean_ctor_set(v___x_2321_, 0, v___x_2357_);
 v___x_2360_ = v___x_2321_;
@@ -7799,7 +7799,7 @@ goto v_reusejp_2359_;
 else
 {
 lean_object* v_reuseFailAlloc_2364_; 
-v_reuseFailAlloc_2364_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_2364_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_2364_, 0, v___x_2357_);
 lean_ctor_set(v_reuseFailAlloc_2364_, 1, v___x_2358_);
 v___x_2360_ = v_reuseFailAlloc_2364_;
@@ -7810,7 +7810,7 @@ v_reusejp_2359_:
 lean_object* v___x_2361_; lean_object* v___x_2362_; lean_object* v___x_2363_; 
 lean_inc_ref(v___x_2329_);
 v___x_2361_ = l_Lean_MessageData_ofExpr(v___x_2329_);
-v___x_2362_ = lean_alloc_ctor(7, 2, 0);
+v___x_2362_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2362_, 0, v___x_2360_);
 lean_ctor_set(v___x_2362_, 1, v___x_2361_);
 v___x_2363_ = l_Lean_addTrace___at___00__private_Lean_Meta_Tactic_Grind_Homomorphism_0__Lean_Meta_Grind_Homo_firePreds_spec__0___redArg(v___x_2353_, v___x_2362_, v_a_2293_, v_a_2294_, v_a_2295_, v_a_2296_);

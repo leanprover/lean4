@@ -28,7 +28,6 @@ extern lean_object* l_Lean_Meta_Grind_Arith_CommRing_ringExt;
 lean_object* l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_modifyStateImpl___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Nat_reprFast(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Meta_Sym_getConfig___redArg(lean_object*);
 lean_object* l_Lean_Meta_Sym_reportIssue(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_canon(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -722,9 +721,9 @@ return v___x_80_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___lam__0___boxed(lean_object* v___x_83_, lean_object* v_s_84_){
 _start:
 {
-uint8_t v___x_5350__boxed_85_; lean_object* v_res_86_; 
-v___x_5350__boxed_85_ = lean_unbox(v___x_83_);
-v_res_86_ = l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___lam__0(v___x_5350__boxed_85_, v_s_84_);
+uint8_t v___x_5353__boxed_85_; lean_object* v_res_86_; 
+v___x_5353__boxed_85_ = lean_unbox(v___x_83_);
+v_res_86_ = l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___lam__0(v___x_5353__boxed_85_, v_s_84_);
 return v_res_86_;
 }
 }
@@ -859,20 +858,21 @@ v___x_129_ = l_Nat_reprFast(v___x_112_);
 lean_dec(v___x_112_);
 v___x_130_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_130_, 0, v___x_129_);
-v___x_131_ = l_Lean_MessageData_ofFormat(v___x_130_);
+v___x_131_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_131_, 0, v___x_130_);
 lean_inc_ref(v___x_131_);
-v___x_132_ = lean_alloc_ctor(7, 2, 0);
+v___x_132_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_132_, 0, v___x_128_);
 lean_ctor_set(v___x_132_, 1, v___x_131_);
 v___x_133_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__3, &l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__3_once, _init_l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__3);
-v___x_134_ = lean_alloc_ctor(7, 2, 0);
+v___x_134_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_134_, 0, v___x_132_);
 lean_ctor_set(v___x_134_, 1, v___x_133_);
-v___x_135_ = lean_alloc_ctor(7, 2, 0);
+v___x_135_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_135_, 0, v___x_134_);
 lean_ctor_set(v___x_135_, 1, v___x_131_);
 v___x_136_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__5, &l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__5_once, _init_l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__5);
-v___x_137_ = lean_alloc_ctor(7, 2, 0);
+v___x_137_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_137_, 0, v___x_135_);
 lean_ctor_set(v___x_137_, 1, v___x_136_);
 v___x_138_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_99_);
@@ -1610,7 +1610,7 @@ lean_ctor_set(v___x_476_, 0, v_env_470_);
 lean_ctor_set(v___x_476_, 1, v_mctx_473_);
 lean_ctor_set(v___x_476_, 2, v_lctx_474_);
 lean_ctor_set(v___x_476_, 3, v_options_475_);
-v___x_477_ = lean_alloc_ctor(3, 2, 0);
+v___x_477_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_477_, 0, v___x_476_);
 lean_ctor_set(v___x_477_, 1, v_msgData_461_);
 v___x_478_ = lean_alloc_ctor(0, 1, 0);
@@ -8305,7 +8305,7 @@ if (v___x_2503_ == 0)
 lean_object* v___x_2504_; lean_object* v___x_2505_; lean_object* v___x_2506_; lean_object* v___x_2507_; 
 v___x_2504_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_setTermRingId___redArg___closed__1, &l_Lean_Meta_Grind_Arith_CommRing_setTermRingId___redArg___closed__1_once, _init_l_Lean_Meta_Grind_Arith_CommRing_setTermRingId___redArg___closed__1);
 v___x_2505_ = l_Lean_indentExpr(v_e_2485_);
-v___x_2506_ = lean_alloc_ctor(7, 2, 0);
+v___x_2506_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2506_, 0, v___x_2504_);
 lean_ctor_set(v___x_2506_, 1, v___x_2505_);
 v___x_2507_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_2488_);
@@ -8808,7 +8808,7 @@ lean_object* v___x_2755_; lean_object* v___x_2756_; lean_object* v___x_2757_; le
 v___x_2755_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_instMonadMkVarRingM___lam__0___closed__1, &l_Lean_Meta_Grind_Arith_CommRing_instMonadMkVarRingM___lam__0___closed__1_once, _init_l_Lean_Meta_Grind_Arith_CommRing_instMonadMkVarRingM___lam__0___closed__1);
 lean_inc_ref(v_e_2739_);
 v___x_2756_ = l_Lean_indentExpr(v_e_2739_);
-v___x_2757_ = lean_alloc_ctor(7, 2, 0);
+v___x_2757_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2757_, 0, v___x_2755_);
 lean_ctor_set(v___x_2757_, 1, v___x_2756_);
 lean_inc_ref(v___x_2734_);

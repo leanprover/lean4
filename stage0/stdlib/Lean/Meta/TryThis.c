@@ -34,7 +34,6 @@ lean_object* lean_register_option(lean_object*, lean_object*);
 lean_object* l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_FileMap_utf8RangeToLspRange(lean_object*, lean_object*);
 lean_object* l_Lean_MessageData_ofSyntax(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 double lean_float_maximum(double, double);
 double lean_float_minimum(double, double);
 double lean_float_mul(double, double);
@@ -414,7 +413,8 @@ goto v_reusejp_52_;
 v_reusejp_52_:
 {
 lean_object* v___x_54_; 
-v___x_54_ = l_Lean_MessageData_ofFormat(v___x_53_);
+v___x_54_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_54_, 0, v___x_53_);
 return v___x_54_;
 }
 }
@@ -874,7 +874,8 @@ goto v_reusejp_279_;
 v_reusejp_279_:
 {
 lean_object* v___x_281_; 
-v___x_281_ = l_Lean_MessageData_ofFormat(v___x_280_);
+v___x_281_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_281_, 0, v___x_280_);
 return v___x_281_;
 }
 }

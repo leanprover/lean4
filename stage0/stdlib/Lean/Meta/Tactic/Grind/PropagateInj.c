@@ -1889,7 +1889,7 @@ lean_ctor_set(v___x_629_, 0, v_env_623_);
 lean_ctor_set(v___x_629_, 1, v_mctx_626_);
 lean_ctor_set(v___x_629_, 2, v_lctx_627_);
 lean_ctor_set(v___x_629_, 3, v_options_628_);
-v___x_630_ = lean_alloc_ctor(3, 2, 0);
+v___x_630_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_630_, 0, v___x_629_);
 lean_ctor_set(v___x_630_, 1, v_msgData_614_);
 v___x_631_ = lean_alloc_ctor(0, 1, 0);
@@ -2005,7 +2005,7 @@ lean_ctor_set_float(v___x_679_, sizeof(void*)*3, v___x_676_);
 lean_ctor_set_float(v___x_679_, sizeof(void*)*3 + 8, v___x_676_);
 lean_ctor_set_uint8(v___x_679_, sizeof(void*)*3 + 16, v___x_677_);
 v___x_680_ = ((lean_object*)(l_Lean_addTrace___at___00Lean_Meta_Grind_mkInjEq_spec__1___redArg___closed__1));
-v___x_681_ = lean_alloc_ctor(9, 3, 0);
+v___x_681_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_681_, 0, v___x_679_);
 lean_ctor_set(v___x_681_, 1, v_a_651_);
 lean_ctor_set(v___x_681_, 2, v___x_680_);
@@ -2238,7 +2238,7 @@ v___x_769_ = l_Lean_MessageData_ofExpr(v_a_747_);
 v___x_770_ = lean_obj_once(&l_Lean_Meta_Grind_mkInjEq___closed__8, &l_Lean_Meta_Grind_mkInjEq___closed__8_once, _init_l_Lean_Meta_Grind_mkInjEq___closed__8);
 if (v_isShared_745_ == 0)
 {
-lean_ctor_set_tag(v___x_744_, 7);
+lean_ctor_set_tag(v___x_744_, 8);
 lean_ctor_set(v___x_744_, 1, v___x_770_);
 lean_ctor_set(v___x_744_, 0, v___x_769_);
 v___x_772_ = v___x_744_;
@@ -2247,7 +2247,7 @@ goto v_reusejp_771_;
 else
 {
 lean_object* v_reuseFailAlloc_776_; 
-v_reuseFailAlloc_776_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_776_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_776_, 0, v___x_769_);
 lean_ctor_set(v_reuseFailAlloc_776_, 1, v___x_770_);
 v___x_772_ = v_reuseFailAlloc_776_;
@@ -2258,7 +2258,7 @@ v_reusejp_771_:
 lean_object* v___x_773_; lean_object* v___x_774_; lean_object* v___x_775_; 
 lean_inc_ref(v_arg_734_);
 v___x_773_ = l_Lean_MessageData_ofExpr(v_arg_734_);
-v___x_774_ = lean_alloc_ctor(7, 2, 0);
+v___x_774_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_774_, 0, v___x_772_);
 lean_ctor_set(v___x_774_, 1, v___x_773_);
 v___x_775_ = l_Lean_addTrace___at___00Lean_Meta_Grind_mkInjEq_spec__1___redArg(v___x_766_, v___x_774_, v_a_728_, v_a_729_, v_a_730_, v_a_731_);

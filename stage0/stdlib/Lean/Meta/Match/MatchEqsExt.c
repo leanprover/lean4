@@ -1900,7 +1900,7 @@ lean_ctor_set(v___x_662_, 0, v_env_656_);
 lean_ctor_set(v___x_662_, 1, v_mctx_659_);
 lean_ctor_set(v___x_662_, 2, v_lctx_660_);
 lean_ctor_set(v___x_662_, 3, v_options_661_);
-v___x_663_ = lean_alloc_ctor(3, 2, 0);
+v___x_663_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_663_, 0, v___x_662_);
 lean_ctor_set(v___x_663_, 1, v_msgData_647_);
 v___x_664_ = lean_alloc_ctor(0, 1, 0);
@@ -2271,11 +2271,11 @@ lean_dec(v_a_831_);
 lean_dec(v_us_774_);
 v___x_844_ = lean_obj_once(&l_Lean_Meta_Match_getSplitter___closed__7, &l_Lean_Meta_Match_getSplitter___closed__7_once, _init_l_Lean_Meta_Match_getSplitter___closed__7);
 v___x_845_ = l_Lean_MessageData_ofName(v_matchDeclName_773_);
-v___x_846_ = lean_alloc_ctor(7, 2, 0);
+v___x_846_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_846_, 0, v___x_844_);
 lean_ctor_set(v___x_846_, 1, v___x_845_);
 v___x_847_ = lean_obj_once(&l_Lean_Meta_Match_getSplitter___closed__9, &l_Lean_Meta_Match_getSplitter___closed__9_once, _init_l_Lean_Meta_Match_getSplitter___closed__9);
-v___x_848_ = lean_alloc_ctor(7, 2, 0);
+v___x_848_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_848_, 0, v___x_846_);
 lean_ctor_set(v___x_848_, 1, v___x_847_);
 v___x_849_ = l_Lean_throwError___at___00Lean_Meta_Match_getSplitter_spec__1___redArg(v___x_848_, v_a_775_, v_a_776_, v_a_777_, v_a_778_);
@@ -2386,7 +2386,7 @@ v___x_810_ = lean_obj_once(&l_Lean_Meta_Match_getSplitter___closed__2, &l_Lean_M
 v___x_811_ = l_Lean_MessageData_ofName(v_matchDeclName_773_);
 if (v_isShared_803_ == 0)
 {
-lean_ctor_set_tag(v___x_802_, 7);
+lean_ctor_set_tag(v___x_802_, 8);
 lean_ctor_set(v___x_802_, 1, v___x_811_);
 lean_ctor_set(v___x_802_, 0, v___x_810_);
 v___x_813_ = v___x_802_;
@@ -2395,7 +2395,7 @@ goto v_reusejp_812_;
 else
 {
 lean_object* v_reuseFailAlloc_817_; 
-v_reuseFailAlloc_817_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_817_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_817_, 0, v___x_810_);
 lean_ctor_set(v_reuseFailAlloc_817_, 1, v___x_811_);
 v___x_813_ = v_reuseFailAlloc_817_;
@@ -2405,7 +2405,7 @@ v_reusejp_812_:
 {
 lean_object* v___x_814_; lean_object* v___x_815_; lean_object* v___x_816_; 
 v___x_814_ = lean_obj_once(&l_Lean_Meta_Match_getSplitter___closed__4, &l_Lean_Meta_Match_getSplitter___closed__4_once, _init_l_Lean_Meta_Match_getSplitter___closed__4);
-v___x_815_ = lean_alloc_ctor(7, 2, 0);
+v___x_815_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_815_, 0, v___x_813_);
 lean_ctor_set(v___x_815_, 1, v___x_814_);
 v___x_816_ = l_Lean_throwError___at___00Lean_Meta_Match_getSplitter_spec__1___redArg(v___x_815_, v___y_785_, v___y_786_, v___y_787_, v___y_788_);

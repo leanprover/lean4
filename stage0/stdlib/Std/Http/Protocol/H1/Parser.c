@@ -721,17 +721,17 @@ LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_parseFixedSizeData(lean_object*,
 LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_parseFixedSizeData___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_parseChunkSizedData(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_parseChunkSizedData___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_String_mapAux___at___00__private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField_spec__0(lean_object*, lean_object*);
-static const lean_string_object l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "content-length"};
-static const lean_object* l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__0 = (const lean_object*)&l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__0_value;
-static const lean_string_object l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 18, .m_capacity = 18, .m_length = 17, .m_data = "transfer-encoding"};
-static const lean_object* l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__1 = (const lean_object*)&l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__1_value;
-static const lean_string_object l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "host"};
-static const lean_object* l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__2 = (const lean_object*)&l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__2_value;
-static const lean_string_object l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 11, .m_capacity = 11, .m_length = 10, .m_data = "connection"};
-static const lean_object* l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__3 = (const lean_object*)&l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__3_value;
-LEAN_EXPORT uint8_t l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField(lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___boxed(lean_object*);
+LEAN_EXPORT lean_object* l_String_mapAux___at___00Std_Http_Protocol_H1_isFramingTrailerField_spec__0(lean_object*, lean_object*);
+static const lean_string_object l_Std_Http_Protocol_H1_isFramingTrailerField___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "content-length"};
+static const lean_object* l_Std_Http_Protocol_H1_isFramingTrailerField___closed__0 = (const lean_object*)&l_Std_Http_Protocol_H1_isFramingTrailerField___closed__0_value;
+static const lean_string_object l_Std_Http_Protocol_H1_isFramingTrailerField___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 18, .m_capacity = 18, .m_length = 17, .m_data = "transfer-encoding"};
+static const lean_object* l_Std_Http_Protocol_H1_isFramingTrailerField___closed__1 = (const lean_object*)&l_Std_Http_Protocol_H1_isFramingTrailerField___closed__1_value;
+static const lean_string_object l_Std_Http_Protocol_H1_isFramingTrailerField___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "host"};
+static const lean_object* l_Std_Http_Protocol_H1_isFramingTrailerField___closed__2 = (const lean_object*)&l_Std_Http_Protocol_H1_isFramingTrailerField___closed__2_value;
+static const lean_string_object l_Std_Http_Protocol_H1_isFramingTrailerField___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 11, .m_capacity = 11, .m_length = 10, .m_data = "connection"};
+static const lean_object* l_Std_Http_Protocol_H1_isFramingTrailerField___closed__3 = (const lean_object*)&l_Std_Http_Protocol_H1_isFramingTrailerField___closed__3_value;
+LEAN_EXPORT uint8_t l_Std_Http_Protocol_H1_isFramingTrailerField(lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_isFramingTrailerField___boxed(lean_object*);
 static const lean_string_object l_Std_Http_Protocol_H1_isForbiddenTrailerField___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "expect"};
 static const lean_object* l_Std_Http_Protocol_H1_isForbiddenTrailerField___closed__0 = (const lean_object*)&l_Std_Http_Protocol_H1_isForbiddenTrailerField___closed__0_value;
 static const lean_string_object l_Std_Http_Protocol_H1_isForbiddenTrailerField___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 14, .m_capacity = 14, .m_length = 13, .m_data = "authorization"};
@@ -23475,7 +23475,7 @@ lean_dec(v_size_6101_);
 return v_res_6103_;
 }
 }
-LEAN_EXPORT lean_object* l_String_mapAux___at___00__private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField_spec__0(lean_object* v_s_6104_, lean_object* v_p_6105_){
+LEAN_EXPORT lean_object* l_String_mapAux___at___00Std_Http_Protocol_H1_isFramingTrailerField_spec__0(lean_object* v_s_6104_, lean_object* v_p_6105_){
 _start:
 {
 lean_object* v___y_6107_; lean_object* v___y_6108_; uint32_t v___y_6112_; lean_object* v___x_6124_; uint8_t v_decide_6125_; 
@@ -23580,28 +23580,28 @@ goto v___jp_6106_;
 }
 }
 }
-LEAN_EXPORT uint8_t l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField(lean_object* v_name_6137_){
+LEAN_EXPORT uint8_t l_Std_Http_Protocol_H1_isFramingTrailerField(lean_object* v_name_6137_){
 _start:
 {
 lean_object* v___x_6138_; lean_object* v_n_6139_; lean_object* v___x_6140_; uint8_t v___x_6141_; 
 v___x_6138_ = lean_unsigned_to_nat(0u);
-v_n_6139_ = l_String_mapAux___at___00__private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField_spec__0(v_name_6137_, v___x_6138_);
-v___x_6140_ = ((lean_object*)(l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__0));
+v_n_6139_ = l_String_mapAux___at___00Std_Http_Protocol_H1_isFramingTrailerField_spec__0(v_name_6137_, v___x_6138_);
+v___x_6140_ = ((lean_object*)(l_Std_Http_Protocol_H1_isFramingTrailerField___closed__0));
 v___x_6141_ = lean_string_dec_eq(v_n_6139_, v___x_6140_);
 if (v___x_6141_ == 0)
 {
 lean_object* v___x_6142_; uint8_t v___x_6143_; 
-v___x_6142_ = ((lean_object*)(l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__1));
+v___x_6142_ = ((lean_object*)(l_Std_Http_Protocol_H1_isFramingTrailerField___closed__1));
 v___x_6143_ = lean_string_dec_eq(v_n_6139_, v___x_6142_);
 if (v___x_6143_ == 0)
 {
 lean_object* v___x_6144_; uint8_t v___x_6145_; 
-v___x_6144_ = ((lean_object*)(l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__2));
+v___x_6144_ = ((lean_object*)(l_Std_Http_Protocol_H1_isFramingTrailerField___closed__2));
 v___x_6145_ = lean_string_dec_eq(v_n_6139_, v___x_6144_);
 if (v___x_6145_ == 0)
 {
 lean_object* v___x_6146_; uint8_t v___x_6147_; 
-v___x_6146_ = ((lean_object*)(l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___closed__3));
+v___x_6146_ = ((lean_object*)(l_Std_Http_Protocol_H1_isFramingTrailerField___closed__3));
 v___x_6147_ = lean_string_dec_eq(v_n_6139_, v___x_6146_);
 if (v___x_6147_ == 0)
 {
@@ -23658,11 +23658,11 @@ return v___x_6141_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField___boxed(lean_object* v_name_6154_){
+LEAN_EXPORT lean_object* l_Std_Http_Protocol_H1_isFramingTrailerField___boxed(lean_object* v_name_6154_){
 _start:
 {
 uint8_t v_res_6155_; lean_object* v_r_6156_; 
-v_res_6155_ = l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField(v_name_6154_);
+v_res_6155_ = l_Std_Http_Protocol_H1_isFramingTrailerField(v_name_6154_);
 v_r_6156_ = lean_box(v_res_6155_);
 return v_r_6156_;
 }
@@ -23673,8 +23673,8 @@ _start:
 lean_object* v___x_6162_; lean_object* v_n_6163_; uint8_t v___x_6164_; 
 v___x_6162_ = lean_unsigned_to_nat(0u);
 lean_inc_ref(v_name_6161_);
-v_n_6163_ = l_String_mapAux___at___00__private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField_spec__0(v_name_6161_, v___x_6162_);
-v___x_6164_ = l___private_Std_Http_Protocol_H1_Parser_0__Std_Http_Protocol_H1_isFramingTrailerField(v_name_6161_);
+v_n_6163_ = l_String_mapAux___at___00Std_Http_Protocol_H1_isFramingTrailerField_spec__0(v_name_6161_, v___x_6162_);
+v___x_6164_ = l_Std_Http_Protocol_H1_isFramingTrailerField(v_name_6161_);
 if (v___x_6164_ == 0)
 {
 lean_object* v___x_6165_; uint8_t v___x_6166_; 
@@ -23787,7 +23787,7 @@ v_pos_6188_ = lean_ctor_get(v___x_6182_, 0);
 v_fst_6189_ = lean_ctor_get(v_val_6184_, 0);
 lean_inc_n(v_fst_6189_, 2);
 lean_dec(v_val_6184_);
-v___x_6190_ = l_Std_Http_Protocol_H1_isForbiddenTrailerField(v_fst_6189_);
+v___x_6190_ = l_Std_Http_Protocol_H1_isFramingTrailerField(v_fst_6189_);
 if (v___x_6190_ == 0)
 {
 lean_dec(v_fst_6189_);

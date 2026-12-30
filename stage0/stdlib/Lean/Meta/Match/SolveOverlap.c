@@ -92,7 +92,6 @@ lean_object* l_Lean_MVarId_getDecl(lean_object*, lean_object*, lean_object*, lea
 lean_object* l_Lean_mkMVar(lean_object*);
 lean_object* l_Lean_MessageData_ofExpr(lean_object*);
 lean_object* l_Lean_instReprMetavarKind_repr(uint8_t, lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* lean_obj_tag_nat(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_MVarId_withContext___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_MVarId_contradictionQuick_spec__4___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_MVarId_withContext___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_MVarId_contradictionQuick_spec__4___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -6503,7 +6502,7 @@ lean_ctor_set(v___x_1691_, 0, v_env_1685_);
 lean_ctor_set(v___x_1691_, 1, v_mctx_1688_);
 lean_ctor_set(v___x_1691_, 2, v_lctx_1689_);
 lean_ctor_set(v___x_1691_, 3, v_options_1690_);
-v___x_1692_ = lean_alloc_ctor(3, 2, 0);
+v___x_1692_ = lean_alloc_ctor(4, 2, 0);
 lean_ctor_set(v___x_1692_, 0, v___x_1691_);
 lean_ctor_set(v___x_1692_, 1, v_msgData_1676_);
 v___x_1693_ = lean_alloc_ctor(0, 1, 0);
@@ -6619,7 +6618,7 @@ lean_ctor_set_float(v___x_1741_, sizeof(void*)*3, v___x_1738_);
 lean_ctor_set_float(v___x_1741_, sizeof(void*)*3 + 8, v___x_1738_);
 lean_ctor_set_uint8(v___x_1741_, sizeof(void*)*3 + 16, v___x_1739_);
 v___x_1742_ = ((lean_object*)(l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1___closed__1));
-v___x_1743_ = lean_alloc_ctor(9, 3, 0);
+v___x_1743_ = lean_alloc_ctor(10, 3, 0);
 lean_ctor_set(v___x_1743_, 0, v___x_1741_);
 lean_ctor_set(v___x_1743_, 1, v_a_1713_);
 lean_ctor_set(v___x_1743_, 2, v___x_1742_);
@@ -7108,7 +7107,7 @@ lean_dec(v_val_1859_);
 v___x_1932_ = l_Lean_MessageData_ofName(v___x_1931_);
 if (v_isShared_1896_ == 0)
 {
-lean_ctor_set_tag(v___x_1895_, 7);
+lean_ctor_set_tag(v___x_1895_, 8);
 lean_ctor_set(v___x_1895_, 1, v___x_1932_);
 lean_ctor_set(v___x_1895_, 0, v___x_1930_);
 v___x_1934_ = v___x_1895_;
@@ -7117,7 +7116,7 @@ goto v_reusejp_1933_;
 else
 {
 lean_object* v_reuseFailAlloc_1950_; 
-v_reuseFailAlloc_1950_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_1950_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_1950_, 0, v___x_1930_);
 lean_ctor_set(v_reuseFailAlloc_1950_, 1, v___x_1932_);
 v___x_1934_ = v_reuseFailAlloc_1950_;
@@ -7127,12 +7126,12 @@ v_reusejp_1933_:
 {
 lean_object* v___x_1935_; lean_object* v___x_1936_; lean_object* v___x_1937_; lean_object* v___x_1938_; lean_object* v___x_1939_; 
 v___x_1935_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11);
-v___x_1936_ = lean_alloc_ctor(7, 2, 0);
+v___x_1936_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1936_, 0, v___x_1934_);
 lean_ctor_set(v___x_1936_, 1, v___x_1935_);
 v___x_1937_ = l_Lean_Exception_toMessageData(v_a_1917_);
 lean_dec(v_a_1917_);
-v___x_1938_ = lean_alloc_ctor(7, 2, 0);
+v___x_1938_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1938_, 0, v___x_1936_);
 lean_ctor_set(v___x_1938_, 1, v___x_1937_);
 v___x_1939_ = l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1(v___x_1927_, v___x_1938_, v___y_1833_, v___y_1834_, v___y_1835_, v___y_1836_);
@@ -8033,7 +8032,7 @@ lean_dec(v_val_2051_);
 v___x_2124_ = l_Lean_MessageData_ofName(v___x_2123_);
 if (v_isShared_2088_ == 0)
 {
-lean_ctor_set_tag(v___x_2087_, 7);
+lean_ctor_set_tag(v___x_2087_, 8);
 lean_ctor_set(v___x_2087_, 1, v___x_2124_);
 lean_ctor_set(v___x_2087_, 0, v___x_2122_);
 v___x_2126_ = v___x_2087_;
@@ -8042,7 +8041,7 @@ goto v_reusejp_2125_;
 else
 {
 lean_object* v_reuseFailAlloc_2142_; 
-v_reuseFailAlloc_2142_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_2142_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_2142_, 0, v___x_2122_);
 lean_ctor_set(v_reuseFailAlloc_2142_, 1, v___x_2124_);
 v___x_2126_ = v_reuseFailAlloc_2142_;
@@ -8052,12 +8051,12 @@ v_reusejp_2125_:
 {
 lean_object* v___x_2127_; lean_object* v___x_2128_; lean_object* v___x_2129_; lean_object* v___x_2130_; lean_object* v___x_2131_; 
 v___x_2127_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11);
-v___x_2128_ = lean_alloc_ctor(7, 2, 0);
+v___x_2128_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2128_, 0, v___x_2126_);
 lean_ctor_set(v___x_2128_, 1, v___x_2127_);
 v___x_2129_ = l_Lean_Exception_toMessageData(v_a_2109_);
 lean_dec(v_a_2109_);
-v___x_2130_ = lean_alloc_ctor(7, 2, 0);
+v___x_2130_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2130_, 0, v___x_2128_);
 lean_ctor_set(v___x_2130_, 1, v___x_2129_);
 v___x_2131_ = l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1(v___x_2119_, v___x_2130_, v___y_2025_, v___y_2026_, v___y_2027_, v___y_2028_);
@@ -9452,7 +9451,7 @@ lean_dec(v_val_2390_);
 v___x_2462_ = l_Lean_MessageData_ofName(v___x_2461_);
 if (v_isShared_2426_ == 0)
 {
-lean_ctor_set_tag(v___x_2425_, 7);
+lean_ctor_set_tag(v___x_2425_, 8);
 lean_ctor_set(v___x_2425_, 1, v___x_2462_);
 lean_ctor_set(v___x_2425_, 0, v___x_2460_);
 v___x_2464_ = v___x_2425_;
@@ -9461,7 +9460,7 @@ goto v_reusejp_2463_;
 else
 {
 lean_object* v_reuseFailAlloc_2480_; 
-v_reuseFailAlloc_2480_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_2480_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_2480_, 0, v___x_2460_);
 lean_ctor_set(v_reuseFailAlloc_2480_, 1, v___x_2462_);
 v___x_2464_ = v_reuseFailAlloc_2480_;
@@ -9471,12 +9470,12 @@ v_reusejp_2463_:
 {
 lean_object* v___x_2465_; lean_object* v___x_2466_; lean_object* v___x_2467_; lean_object* v___x_2468_; lean_object* v___x_2469_; 
 v___x_2465_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11);
-v___x_2466_ = lean_alloc_ctor(7, 2, 0);
+v___x_2466_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2466_, 0, v___x_2464_);
 lean_ctor_set(v___x_2466_, 1, v___x_2465_);
 v___x_2467_ = l_Lean_Exception_toMessageData(v_a_2447_);
 lean_dec(v_a_2447_);
-v___x_2468_ = lean_alloc_ctor(7, 2, 0);
+v___x_2468_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2468_, 0, v___x_2466_);
 lean_ctor_set(v___x_2468_, 1, v___x_2467_);
 v___x_2469_ = l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1(v___x_2457_, v___x_2468_, v___y_2364_, v___y_2365_, v___y_2366_, v___y_2367_);
@@ -10375,7 +10374,7 @@ lean_dec(v_val_2581_);
 v___x_2653_ = l_Lean_MessageData_ofName(v___x_2652_);
 if (v_isShared_2617_ == 0)
 {
-lean_ctor_set_tag(v___x_2616_, 7);
+lean_ctor_set_tag(v___x_2616_, 8);
 lean_ctor_set(v___x_2616_, 1, v___x_2653_);
 lean_ctor_set(v___x_2616_, 0, v___x_2651_);
 v___x_2655_ = v___x_2616_;
@@ -10384,7 +10383,7 @@ goto v_reusejp_2654_;
 else
 {
 lean_object* v_reuseFailAlloc_2671_; 
-v_reuseFailAlloc_2671_ = lean_alloc_ctor(7, 2, 0);
+v_reuseFailAlloc_2671_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v_reuseFailAlloc_2671_, 0, v___x_2651_);
 lean_ctor_set(v_reuseFailAlloc_2671_, 1, v___x_2653_);
 v___x_2655_ = v_reuseFailAlloc_2671_;
@@ -10394,12 +10393,12 @@ v_reusejp_2654_:
 {
 lean_object* v___x_2656_; lean_object* v___x_2657_; lean_object* v___x_2658_; lean_object* v___x_2659_; lean_object* v___x_2660_; 
 v___x_2656_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_PersistentArray_forInAux___at___00Lean_PersistentArray_forIn___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__2_spec__3_spec__5_spec__6___closed__11);
-v___x_2657_ = lean_alloc_ctor(7, 2, 0);
+v___x_2657_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2657_, 0, v___x_2655_);
 lean_ctor_set(v___x_2657_, 1, v___x_2656_);
 v___x_2658_ = l_Lean_Exception_toMessageData(v_a_2638_);
 lean_dec(v_a_2638_);
-v___x_2659_ = lean_alloc_ctor(7, 2, 0);
+v___x_2659_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2659_, 0, v___x_2657_);
 lean_ctor_set(v___x_2659_, 1, v___x_2658_);
 v___x_2660_ = l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1(v___x_2648_, v___x_2659_, v___y_2555_, v___y_2556_, v___y_2557_, v___y_2558_);
@@ -11548,9 +11547,9 @@ else
 lean_object* v___x_3007_; lean_object* v___x_3008_; lean_object* v___x_3009_; lean_object* v___x_3010_; 
 v___x_3007_ = lean_obj_once(&l___private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop___closed__3, &l___private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop___closed__3_once, _init_l___private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop___closed__3);
 lean_inc(v_mvarId_2907_);
-v___x_3008_ = lean_alloc_ctor(1, 1, 0);
+v___x_3008_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_3008_, 0, v_mvarId_2907_);
-v___x_3009_ = lean_alloc_ctor(7, 2, 0);
+v___x_3009_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_3009_, 0, v___x_3007_);
 lean_ctor_set(v___x_3009_, 1, v___x_3008_);
 v___x_3010_ = l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1(v_cls_3004_, v___x_3009_, v_a_2909_, v_a_2910_, v_a_2911_, v_a_2912_);
@@ -11745,10 +11744,10 @@ if (v___x_2947_ == 0)
 lean_object* v___x_2948_; lean_object* v___x_2949_; lean_object* v___x_2950_; lean_object* v___x_2951_; lean_object* v___x_2952_; 
 lean_del_object(v___x_2945_);
 v___x_2948_ = lean_obj_once(&l___private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop___closed__1, &l___private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop___closed__1_once, _init_l___private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop___closed__1);
-v___x_2949_ = lean_alloc_ctor(1, 1, 0);
+v___x_2949_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_2949_, 0, v_mvarId_2907_);
 v___x_2950_ = l_Lean_indentD(v___x_2949_);
-v___x_2951_ = lean_alloc_ctor(7, 2, 0);
+v___x_2951_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_2951_, 0, v___x_2948_);
 lean_ctor_set(v___x_2951_, 1, v___x_2950_);
 v___x_2952_ = l_Lean_throwError___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_solveOverlap_loop_spec__0___redArg(v___x_2951_, v___y_2915_, v___y_2916_, v___y_2917_, v___y_2918_);
@@ -12099,27 +12098,28 @@ v___x_3078_ = lean_obj_once(&l_Lean_Meta_Match_solveOverlap___closed__1, &l_Lean
 lean_inc_n(v_mvarId_3044_, 2);
 v___x_3079_ = l_Lean_mkMVar(v_mvarId_3044_);
 v___x_3080_ = l_Lean_MessageData_ofExpr(v___x_3079_);
-v___x_3081_ = lean_alloc_ctor(7, 2, 0);
+v___x_3081_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_3081_, 0, v___x_3078_);
 lean_ctor_set(v___x_3081_, 1, v___x_3080_);
 v___x_3082_ = lean_obj_once(&l_Lean_Meta_Match_solveOverlap___closed__3, &l_Lean_Meta_Match_solveOverlap___closed__3_once, _init_l_Lean_Meta_Match_solveOverlap___closed__3);
-v___x_3083_ = lean_alloc_ctor(7, 2, 0);
+v___x_3083_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_3083_, 0, v___x_3081_);
 lean_ctor_set(v___x_3083_, 1, v___x_3082_);
 v___x_3084_ = lean_unsigned_to_nat(0u);
 v___x_3085_ = l_Lean_instReprMetavarKind_repr(v_kind_3077_, v___x_3084_);
-v___x_3086_ = l_Lean_MessageData_ofFormat(v___x_3085_);
-v___x_3087_ = lean_alloc_ctor(7, 2, 0);
+v___x_3086_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_3086_, 0, v___x_3085_);
+v___x_3087_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_3087_, 0, v___x_3083_);
 lean_ctor_set(v___x_3087_, 1, v___x_3086_);
 v___x_3088_ = lean_obj_once(&l_Lean_Meta_Match_solveOverlap___closed__5, &l_Lean_Meta_Match_solveOverlap___closed__5_once, _init_l_Lean_Meta_Match_solveOverlap___closed__5);
-v___x_3089_ = lean_alloc_ctor(7, 2, 0);
+v___x_3089_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_3089_, 0, v___x_3087_);
 lean_ctor_set(v___x_3089_, 1, v___x_3088_);
-v___x_3090_ = lean_alloc_ctor(1, 1, 0);
+v___x_3090_ = lean_alloc_ctor(2, 1, 0);
 lean_ctor_set(v___x_3090_, 0, v_mvarId_3044_);
 v___x_3091_ = l_Lean_indentD(v___x_3090_);
-v___x_3092_ = lean_alloc_ctor(7, 2, 0);
+v___x_3092_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_3092_, 0, v___x_3089_);
 lean_ctor_set(v___x_3092_, 1, v___x_3091_);
 v___x_3093_ = l_Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1(v_cls_3072_, v___x_3092_, v_a_3045_, v_a_3046_, v_a_3047_, v_a_3048_);

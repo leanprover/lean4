@@ -310,7 +310,7 @@ v___x_53_ = lean_obj_once(&l___private_Lean_Elab_Tactic_Injection_0__Lean_Elab_T
 v___x_54_ = lean_box(0);
 v___x_55_ = l_List_mapTR_loop___at___00__private_Lean_Elab_Tactic_Injection_0__Lean_Elab_Tactic_checkUnusedIds_spec__0(v_unusedIds_45_, v___x_54_);
 v___x_56_ = l_Lean_MessageData_ofList(v___x_55_);
-v___x_57_ = lean_alloc_ctor(7, 2, 0);
+v___x_57_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_57_, 0, v___x_53_);
 lean_ctor_set(v___x_57_, 1, v___x_56_);
 v___x_58_ = lean_alloc_ctor(1, 1, 0);

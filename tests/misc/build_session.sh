@@ -49,6 +49,24 @@ cat > Chdir.lean <<'EOF'
   IO.println (← IO.currentDir)
 EOF
 
+cat > Exit.lean <<'EOF'
+#eval IO.println "before the exit"
+#eval (IO.Process.exit 3 : IO Unit)
+#eval IO.println "after the exit"
+EOF
+
+cat > Endless.lean <<'EOF'
+#eval show IO Unit from do
+  let _ ← IO.asTask (prio := .dedicated) (do repeat IO.sleep 100)
+  IO.println "done"
+EOF
+
+cat > Nested.lean <<'EOF'
+#eval show IO Unit from do
+  let out ← IO.Process.output { cmd := "lean", args := #["Plain.lean"] }
+  IO.println s!"{out.exitCode} {out.stdout}"
+EOF
+
 cat > Slow.lean <<'EOF'
 #eval IO.sleep 20000
 EOF
@@ -83,9 +101,11 @@ worker_pid() {
 }
 
 # what a process of its own does
-for name in Plain Tasks Error; do
+for name in Plain Tasks Error Exit Endless Nested; do
   run_lean "$name" process
 done
+[[ "$(cat Exit.process.rc)" == 3 ]] || fail "unexpected exit code: $(cat Exit.process.rc)"
+lean --js Plain.lean > Plain.process.json
 lean State.lean -o State.olean || fail "cannot compile State.lean"
 export LEAN_PATH="$SRC"
 run_lean UseState process
@@ -121,7 +141,20 @@ in_session() {
   BUILD_SESSION_TEST=client run_lean Env worker 9>&-
   [[ "$(cat Env.worker.out)" == "client" ]] || fail "unexpected output: $(cat Env.worker.out)"
 
+  # A request that ends the process, that leaves a task running, or that starts `lean` gives
+  # what a process gives, and the next request does not wait for what it left behind.
+  for name in Exit Endless Nested; do
+    run_lean "$name" worker 9>&-
+    same "$name.process.rc" "$name.worker.rc"
+    same "$name.process.out" "$name.worker.out"
+    same "$name.process.err" "$name.worker.err"
+  done
+  # a command line that only the option parser of a process accepts
+  lean --js Plain.lean > Plain.worker.json 9>&-
+  same Plain.process.json Plain.worker.json
+
   # a worker that a request left in another working directory serves no further request
+  first_worker="$(worker_pid)"
   run_lean Chdir worker 9>&-
   [[ "$(cat Chdir.worker.out)" == "/" ]] || fail "unexpected output: $(cat Chdir.worker.out)"
   run_lean Plain worker 9>&-

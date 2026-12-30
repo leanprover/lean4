@@ -42,16 +42,16 @@ To execute `let x_3 := Nat.mul x_1 x_2`, the interpreter must know which C funct
 `f`. The interpreter therefore computes them once, when `f` is called for the first time, and writes
 them down as the *bytecode* of `f`:
 ```
-2 ← natMul 0 1
-3 ← natAdd 2 0
+2 := natMul 0 1
+3 := natAdd 2 0
 dec 2
 ret 3
 ```
 This translation is called *lowering*. Each line is an *instruction*. It has an *opcode*, such as
 `natMul`, which selects the operation. The numbers are the *operands*. They say where the inputs are
 and where the result goes. If an instruction has a result, we write its operand for the result in
-front of an arrow. In this example, 0 stands for `x_1`, 1 for `x_2`, 2 for `x_3` and 3 for `x_4`.
-Thus `2 ← natMul 0 1` means `x_3 := Nat.mul x_1 x_2`.
+front of `:=`. In this example, 0 stands for `x_1`, 1 for `x_2`, 2 for `x_3` and 3 for `x_4`. Thus
+`2 := natMul 0 1` means `x_3 := Nat.mul x_1 x_2`.
 
 ## Stack frames
 
@@ -62,28 +62,28 @@ are always in the first stack slots, so a caller knows where to put the argument
 
 The bytecode of `g` contains such a call:
 ```
-1 ← pcall2 0 0 f
-2 ← movi 3
-3 ← natAdd 1 2
+1 := pcall2 0 0 f
+2 := movi 3
+3 := natAdd 1 2
 dec 1
 ret 3
 ```
-(`2 ← movi 3` stores the number 3 in stack slot 2. The runtime represents a small natural number `v`
-by `2 * v + 1`, so this is the literal `1`.)
+(`2 := movi 3` stores the number 3 in stack slot 2. The runtime represents a small natural number
+`v` by `2 * v + 1`, so this is the literal `1`.)
 
-The instruction `1 ← pcall2 0 0 f` calls `f` with two arguments. Both come from stack slot 0 of `g`,
-and the result goes to stack slot 1 of `g`. The interpreter performs the call in three steps:
+The instruction `1 := pcall2 0 0 f` calls `f` with two arguments. Both come from stack slot 0 of
+`g`, and the result goes to stack slot 1 of `g`. The interpreter performs the call in three steps:
 
 1. It places the stack frame of `f` directly after the stack frame of `g` and copies the two
    arguments to stack slots 0 and 1 of the new frame.
 2. It saves the four words that it needs in order to continue with `g` later: the address of the
-   stack frame of `g`, the address of the constant pool of `g` (explained below), the position of
-   `2 ← movi 3`, and the index 1 of the stack slot for the result. Every stack frame ends with space
+   stack frame of `g`, the address of the constant pool of `g` (explained below), the position of `2
+   := movi 3`, and the index 1 of the stack slot for the result. Every stack frame ends with space
    for these four words.
 3. It continues with the first instruction of `f`.
 
 When the interpreter arrives at `ret 3` in `f`, it reads the saved information, copies the result to
-stack slot 1 of `g` and continues with `2 ← movi 3`.
+stack slot 1 of `g` and continues with `2 := movi 3`.
 
 All stack frames of a thread are in one block of memory, the *value stack*. It is separate from the
 C stack, which does not grow during a call from bytecode to bytecode.
@@ -104,7 +104,7 @@ All later calls find the new bytecode immediately.
 
 An operand has at most 32 bits. This is not enough for the address of a C function or for the
 literal `0x123456789abc`. Every function has a *constant pool* for such values. It is an array of
-64-bit words, and an operand can be an index into it. For example, `1 ← movk 1` copies entry 1 of
+64-bit words, and an operand can be an index into it. For example, `1 := movk 1` copies entry 1 of
 the constant pool to stack slot 1. Entry 0 is always the size of the stack frame. A call needs this
 size to place the next stack frame.
 

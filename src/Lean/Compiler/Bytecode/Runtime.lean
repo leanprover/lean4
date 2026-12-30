@@ -15,7 +15,7 @@ meta import Init.Data.String.Defs
 /-!
 # Memory and C functions of the interpreter loop
 
-The interpreter loop shares memory with C++. For example, the instruction `1 ← pcall2 0 0 f` from
+The interpreter loop shares memory with C++. For example, the instruction `1 := pcall2 0 0 f` from
 the introduction in `Lean.Compiler.Bytecode` reads the entry of `f` in the function table, which C++
 allocates, and writes to the value stack, where C++ reads the arguments of its own functions.
 `Lean.Compiler.IR.Machine` contains the access to stack slots and to objects. This module contains
@@ -151,7 +151,7 @@ What the interpreter needs to know about the running thread: the environment, th
 *table of evaluated constants*.
 
 This table stores the values of Lean constants, so that the loop can read them without a call of a
-C++ function. Each instruction `d ← ldconst c i` for a constant uses the entry `i`, which consists
+C++ function. Each instruction `d := ldconst c i` for a constant uses the entry `i`, which consists
 of a number and a value. The value is valid if the number is equal to `cacheId`, which identifies
 the constants that the running interpreter has evaluated. An interpreter for another environment has
 another `cacheId`, so it ignores these values.

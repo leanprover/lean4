@@ -114,9 +114,10 @@ def offered (challenge : Challenge) : Array Header.Value :=
 end Challenge
 
 /--
-Supplies credentials in response to a `401` or `407`. The client retries the request once with the
+Supplies credentials in response to a `401` or `407`. The client sends the request again with the
 returned value in `Challenge.credentialHeader`; returning `none` declines the challenge and reports
-the response as-is.
+the response as-is. A request answers at most one `401` and one `407`: a second challenge of the same
+kind goes to the caller.
 
 The result is the full credential field value (`"Basic dXNlcjpwdw=="`, `"Bearer …"`, a `Digest`
 response, …), so an authenticator is free to implement any scheme.

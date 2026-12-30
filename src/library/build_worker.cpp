@@ -315,6 +315,8 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() {
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" uint8_t lean_uv_event_loop_alive();
+extern "C" uint8_t lean_uv_event_loop_has_handles();
+extern "C" bool lean_request_tasks_done(unsigned ms);
 
 /* What a `lean` process takes from its surroundings besides its command line: the working
    directory and the environment. A worker serves a request only if the client's context is its
@@ -342,16 +344,22 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_context() {
 
 /* buildWorkerRetire : BaseIO Bool
    Called at the end of a request, before its response is sent. A request can leave state behind
-   that the end of a process would discard and that a worker cannot take back: handles and
-   requests of the event loop that are still active, another working directory, and a changed
-   environment. The worker then serves no further request. It removes its pipe here, while the
-   client still holds the `busy` lock: the next client finds no pipe and starts a new worker. */
+   that the end of a process would discard and that a worker cannot take back: tasks that still
+   run, handles and requests of the event loop, another working directory, and a changed
+   environment. The worker then serves no further request, and its exit ends what is left, as
+   the exit of a process does. It removes its pipe here, while the client still holds the `busy`
+   lock: the next client finds no pipe and starts a new worker. */
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() {
     char const * why = nullptr;
     std::string context;
     lean_build_session_context(context);
-    if (lean_uv_event_loop_alive())
-        why = "the request left active handles in the event loop";
+    /* Tasks that nobody waits for often end right after the request, for example canceled
+       ones. Waiting a moment for them is cheaper than a new worker, which has to map the
+       `.olean` files again. */
+    if (!lean_request_tasks_done(100))
+        why = "the request left running tasks";
+    else if (lean_uv_event_loop_alive() || lean_uv_event_loop_has_handles())
+        why = "the request left handles or requests in the event loop";
     else if (context != g_worker_context)
         why = "the request changed the working directory or the environment";
     if (!why) return 0;

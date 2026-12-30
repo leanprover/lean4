@@ -16,6 +16,7 @@ Author: Leonardo de Moura
 #include <deque>
 #include <unordered_map>
 #include <mutex>
+#include <chrono>
 #include <thread>
 #if defined(__linux__)
 #include <signal.h>
@@ -1223,6 +1224,19 @@ extern "C" LEAN_EXPORT obj_res lean_request_resume(size_t token) {
         request_enter(r);
     }
     return box(0);
+}
+
+/* Returns whether the request of this thread has no queued or running task, at the latest after
+   `ms` milliseconds. */
+extern "C" LEAN_EXPORT bool lean_request_tasks_done(unsigned ms) {
+    lean_request * r = g_request ? g_request : g_suspended_request;
+    if (!r) return true;
+    auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+    while (r->m_refs.load() != 1) {
+        if (std::chrono::steady_clock::now() >= until) return false;
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
+    return true;
 }
 
 extern "C" LEAN_EXPORT void lean_request_counts(size_t * started, size_t * destroyed) {

@@ -120,8 +120,8 @@ end
 partial def stripMData (e : Expr) : Expr :=
   (go e).run' {}
 where
-  go (e : Expr) : StateM (Std.HashMap USize Expr) Expr := do
-    if let some r := (← get)[exprPtr e]? then return r
+  go (e : Expr) : StateM (Std.HashMap Meta.Sym.ExprPtr Expr) Expr := do
+    if let some r := (← get)[(⟨e⟩ : Meta.Sym.ExprPtr)]? then return r
     let r ← match e with
       | .mdata _ b => go b
       | .app f a => do pure (e.updateApp! (← go f) (← go a))
@@ -130,7 +130,7 @@ where
       | .letE _ t v b _ => do pure (e.updateLetE! (← go t) (← go v) (← go b))
       | .proj _ _ b => do pure (e.updateProj! (← go b))
       | _ => pure e
-    modify (·.insert (exprPtr e) r)
+    modify (·.insert ⟨e⟩ r)
     return r
 
 end Lean.Elab.RawTerm

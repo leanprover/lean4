@@ -668,25 +668,26 @@ private def scheduleRetry (cNode : ConsumerNode) (key : Expr) : SynthM Unit := d
     modify fun s => { s with taskStack := s.taskStack.push (.retry cNode key) }
 
 /--
-Implements `Task.retry`. Example: consider an instance `[B P] [C m P] : C (T m) P` where
-`class C (m) (P : outParam Type) [A P]` and `B P` extends `A P`. For the subgoal
-`@C (StateT Nat Id) ?P (B.toA ?l)`, no instance matches as long as `?P` is unknown. The answer for
-`@C (StateT Nat Id) ?P' ?o` determines `?P`, and then `B.toA ?l` unifies with the value of `?o`.
+Replaces the output arguments of the subgoal type `mvarType` by fresh metavariables and removes the
+binders that the input arguments do not use. Returns the new type and a function that converts a
+solution of the new type into a solution of `mvarType`, up to unification of the output arguments.
+Returns `none` if the class has no output parameters.
+
+Example: `(a b : Nat) → O (r a) (?n a b)` with output `?n a b` becomes `(a : Nat) → O (r a) (?n' a)`.
 -/
-private def retry (cNode : ConsumerNode) (key : Expr) : SynthM Unit := do
-  if (← hasAnswer key) then return
-  let mvar :: _ := cNode.subgoals | return
-  withMCtx cNode.mctx do
-    let mvarType ← instantiateMVars (← inferType mvar)
-    -- Unfold abbreviations of classes, as `preprocess` does for the root goal.
-    let mvarType' ← forallTelescopeReducing mvarType fun xs body => do mkForallFVars xs (← whnfR body)
-    let mvarType' ← instantiateMVars (← preprocessOutParam mvarType')
-    let key' ← mkTableKey mvarType'
-    if key' == (← mkTableKey mvarType) then return
-    match (← findEntry? key') with
-    | none       => newSubgoalCore key' (.consumerNode cNode) do
-      mkGeneratorNodeForType? key' (← mkFreshExprMVar mvarType') mvarType'
-    | some entry => waitFor cNode key' entry
+private def eraseOutParams? (mvarType : Expr) : MetaM (Option (Expr × Option Expr)) := do
+  let inputType? ← forallTelescopeReducing mvarType fun xs body => do
+    let body ← whnfR body
+    let .const declName _ := body.getAppFn | return none
+    let outParamsPos := (getOutParamPositions? (← getEnv) declName).getD #[]
+    if outParamsPos.isEmpty then return none
+    -- `preprocessOutParam` below replaces the placeholders `Prop`.
+    let args := body.getAppArgs.mapIdx fun i arg => if outParamsPos.contains i then mkSort 0 else arg
+    return some (← mkForallFVars xs (mkAppN body.getAppFn args))
+  let some inputType := inputType? | return none
+  match (← removeUnusedArguments? inputType) with
+  | none => return some (← preprocessOutParam inputType, none)
+  | some (inputType', transformer) => return some (← preprocessOutParam inputType', transformer)
 
 /-- Process the next subgoal in the given consumer node. -/
 def consume (cNode : ConsumerNode) : SynthM Unit := do
@@ -741,6 +742,34 @@ def consume (cNode : ConsumerNode) : SynthM Unit := do
      | some entry =>
        scheduleRetry cNode key
        waitFor cNode key entry
+
+/--
+Implements `Task.retry`. Example: consider an instance `[B P] [C m P] : C (T m) P` where
+`class C (m) (P : outParam Type) [A P]` and `B P` extends `A P`. For the subgoal
+`@C (StateT Nat Id) ?P (B.toA ?l)`, no instance matches as long as `?P` is unknown. The answer for
+`@C (StateT Nat Id) ?P' ?o` determines `?P`, and then `B.toA ?l` unifies with the value of `?o`.
+-/
+private def retry (cNode : ConsumerNode) (key : Expr) : SynthM Unit := do
+  if (← hasAnswer key) then return
+  let mvar :: _ := cNode.subgoals | return
+  withMCtx cNode.mctx do
+    let some (type, transformer?) ← eraseOutParams? (← instantiateMVars (← inferType mvar)) | return
+    let mvar' ← mkFreshExprMVar type
+    let key' ← mkTableKey (← instantiateMVars type)
+    if key' == key then return
+    let some transformer := transformer? |
+      match (← findEntry? key') with
+      | none       => newSubgoal (← getMCtx) key' mvar' (.consumerNode cNode)
+      | some entry => waitFor cNode key' entry
+      return
+    -- `cNode` waits for the goal with all binders, which has the subgoal `mvar'`.
+    let goal := transformer.beta #[mvar']
+    let goalKey ← mkTableKey (← instantiateMVars (← inferType goal))
+    match (← findEntry? goalKey) with
+    | some entry => waitFor cNode goalKey entry
+    | none       =>
+      modify fun s => { s with tableEntries := s.tableEntries.insert goalKey { waiters := #[.consumerNode cNode] } }
+      consume { mvar := goal, key := goalKey, mctx := (← getMCtx), subgoals := [mvar'], size := 0 }
 
 /-- Try the next instance in the generator node `gNode`. -/
 def generate (gNode : GeneratorNode) : SynthM Unit := do

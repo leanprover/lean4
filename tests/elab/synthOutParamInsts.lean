@@ -140,6 +140,49 @@ example : K Id := inferInstance
 
 end Once
 
+/-! The search ends if an instance adds binders that its premise does not use. -/
+namespace UnusedBinders
+
+class R (p : Prop) : Type
+abbrev DR (r : α → α → Prop) := ∀ a b, R (r a b)
+instance [DR r] : DR (fun a b => r b a) := fun _ _ => ⟨⟩
+
+class O (p : Prop) (n : outParam Nat) : Type
+abbrev DO (r : α → α → Prop) (n : outParam Nat) := ∀ a b, O (r a b) n
+instance [DO r n] : DO (fun a b => r b a) n := fun _ _ => ⟨⟩
+
+open Std.OppositeOrderInstances in
+/--
+error: failed to synthesize instance of type class
+  DecidableLE α
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs in
+example [LE α] : DecidableLE α := inferInstance
+
+variable (r : Nat → Nat → Prop)
+
+/--
+error: failed to synthesize instance of type class
+  DR r
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs in
+example : DR r := inferInstance
+
+/--
+error: failed to synthesize instance of type class
+  DO r 0
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs in
+example : DO r 0 := inferInstance
+
+end UnusedBinders
+
 /-! The two orders differ. -/
 namespace Distinct
 

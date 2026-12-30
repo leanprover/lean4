@@ -15,14 +15,14 @@ import Init.Data.Hashable
 This module executes bytecode. The introduction in `Lean.Compiler.Bytecode` explains bytecode with
 an example and defines the terms that we use here, such as operand, stack slot and constant pool.
 
-We follow the instruction `natMul 2 0 1` of that example. In memory it looks like this:
+We follow the instruction `2 ← natMul 0 1` of that example. In memory it looks like this:
 ```
 byte     0       2    3    4    5         6
 content  natMul  2    0    1    (unused)  (next instruction)
 ```
-The opcode has 16 bits, and each of the three operands has 8 bits. Every instruction begins at an
-even address, so byte 5 is unused. The function `step` executes one instruction. It reads the opcode
-and selects the case for it:
+The operand for the result comes first, directly after the opcode. The opcode has 16 bits, and each
+of the three operands has 8 bits. Every instruction begins at an even address, so byte 5 is unused.
+The function `step` executes one instruction. It reads the opcode and selects the case for it:
 ```
 | .natMul => prim2 k Prims.natMul
 ```
@@ -30,7 +30,7 @@ The function `prim2` executes any instruction that computes a result from two in
 the stack slots 0 and 1, calls the C function for `Nat.mul` with their contents and stores the
 result in stack slot 2. Then `k` executes the rest of the bytecode, which starts at byte 6.
 
-A function with more than 256 stack slots can contain the instruction `natMul 300 0 1`. The number
+A function with more than 256 stack slots can contain the instruction `300 ← natMul 0 1`. The number
 300 needs more than 8 bits, so the opcode `wide` is in front of the instruction, and all its
 operands have 32 bits:
 ```
@@ -54,7 +54,8 @@ set_option autoImplicit false
 
 /--
 The opcodes. The following list describes the instructions with their operands. We write
-* `d` for the stack slot that receives the result,
+* `d` for the stack slot that receives the result. In `d ← mov x`, the first operand is `d`, and the
+  second one is `x`,
 * `x`, `y` and `x₁ … xₘ` for the stack slots of inputs,
 * `n`, `tag`, `size` and `arity` for numbers,
 * `c` for an index into the constant pool,
@@ -66,35 +67,37 @@ An operand has 8 bits, or 32 bits if the opcode `wide` is in front of the instru
 exceptions:
 * `f` and `i` always have 32 bits. They are the last operand.
 * `t` always has 16 bits. It is the first operand. It contains the distance from the opcode of the
-  jump to the target. The distance counts units of two bytes and is negative for a target in front of
-  the jump.
+  jump to the target. The distance counts units of two bytes and is negative for a target in front
+  of the jump.
 
 Some instructions refer to a *site*. This is a C++ record with the name of a declaration that C++
 finds only during execution.
 
 Copies and constants:
-* `mov d x`, `movi d n`, `movk d c`: Stores the content of `x`, the number `n` or the constant `c`.
-* `ldconst d c i`: Stores the value of a Lean constant. The value is in the entry `i` of the constant
-  table. If it is not there yet, C++ computes it. The constant `c` is the address of the site.
+* `d ← mov x`, `d ← movi n`, `d ← movk c`: Stores the content of `x`, the number `n` or the constant
+  `c`.
+* `d ← ldconst c i`: Stores the value of a Lean constant. The value is in the entry `i` of the
+  constant table. If it is not there yet, C++ computes it. The constant `c` is the address of the
+  site.
 
 Objects:
-* `load64 d x n`, …, `load8 d x n`: Reads the field of the object `x` that begins `n` bytes after
-  the start of the object. For the object field 0, `n` is 8.
+* `d ← load64 x n`, …, `d ← load8 x n`: Reads the field of the object `x` that begins `n` bytes
+  after the start of the object. For the object field 0, `n` is 8.
 * `store64 x n y`, …, `store8 x n y`: Writes `y` to the same place.
-* `proj_inc d x n`: Does `load64 d x n` and then `inc d`.
-* `alloc_ctor d tag n size`: Allocates a constructor object with `n` object fields and `size` bytes
-  of other data.
-* `ctor1 d tag size x₁`, …, `ctor8`: Allocates a constructor object with the fields `x₁ … xₘ`.
-* `reset d x n`: If `x` is the only reference to its object, releases the `n` object fields and
+* `d ← proj_inc x n`: Does `d ← load64 x n` and then `inc d`.
+* `d ← alloc_ctor tag n size`: Allocates a constructor object with `n` object fields and `size`
+  bytes of other data.
+* `d ← ctor1 tag size x₁`, …, `ctor8`: Allocates a constructor object with the fields `x₁ … xₘ`.
+* `d ← reset x n`: If `x` is the only reference to its object, releases the `n` object fields and
   stores the object. Otherwise releases `x` and stores the tagged scalar 0.
-* `reuse1 d x tag size x₁`, …, `reuse8`: Does the same as `ctor1`, …, `ctor8`, but uses the memory
+* `d ← reuse1 x tag size x₁`, …, `reuse8`: Does the same as `ctor1`, …, `ctor8`, but uses the memory
   of the object in `x`, which is the result of `reset`. If `x` contains the tagged scalar 0, new
   memory is allocated.
-* `reuse_n d x tag size n`: The same for `n` object fields, which later instructions store.
+* `d ← reuse_n x tag size n`: The same for `n` object fields, which later instructions store.
 * `inc x`, `inc_n x n`, `dec x`: Changes the reference count of `x`, unless `x` is a tagged scalar.
 * `inc_ref x`, `inc_ref_n x n`, `dec_ref x`: The same, if `x` is known to be a heap object.
-* `del x`, `set_tag x tag`, `is_shared d x`: The λRC instructions with these names.
-* `box d x`, `unbox d x`, … : Converts between a scalar and its representation as an object.
+* `del x`, `set_tag x tag`, `d ← is_shared x`: The λRC instructions with these names.
+* `d ← box x`, `d ← unbox x`, … : Converts between a scalar and its representation as an object.
 
 Control flow:
 * `jmp t`: Continues at `t`.
@@ -110,24 +113,24 @@ Control flow:
 * `unreachable`: Throws an exception.
 
 Calls:
-* `pcall1 d x₁ f`, …, `pcall8`: Calls the bytecode function `f` with the arguments `x₁ … xₘ`.
-* `pcall_n d x n f`: Calls `f` with the contents of `n` consecutive stack slots, starting at `x`.
+* `d ← pcall1 x₁ f`, …, `pcall8`: Calls the bytecode function `f` with the arguments `x₁ … xₘ`.
+* `d ← pcall_n x n f`: Calls `f` with the contents of `n` consecutive stack slots, starting at `x`.
 * `tailcall f`: Continues with `f` in the current stack frame, which contains the arguments.
 * `tailcall_mov2 d₁ d₂ x₁ x₂ f`, and in the same way `tailcall_mov1`, …, `tailcall_mov8`: Copies as
   `jmp_mov2` does, and then does `tailcall f`.
-* `ncall1 d x₁ c`, …, `ncall12`: Calls the native function whose address is the constant `c`. The
+* `d ← ncall1 x₁ c`, …, `ncall12`: Calls the native function whose address is the constant `c`. The
   arguments and the result are objects.
-* `site_call d c`: Lets C++ perform the application that the site at the address `c` describes.
-* `papply_1 d x x₁`, …, `papply_4`: Applies the closure `x` to the arguments `x₁ … xₘ`.
-* `apply_n d x n y`: Applies `x` to the contents of `n` consecutive stack slots, starting at `y`.
-* `alloc_closure d arity n c`: Allocates a closure with `n` captured arguments for the C function
+* `d ← site_call c`: Lets C++ perform the application that the site at the address `c` describes.
+* `d ← papply_1 x x₁`, …, `papply_4`: Applies the closure `x` to the arguments `x₁ … xₘ`.
+* `d ← apply_n x n y`: Applies `x` to the contents of `n` consecutive stack slots, starting at `y`.
+* `d ← alloc_closure arity n c`: Allocates a closure with `n` captured arguments for the C function
   whose address is the constant `c`.
 * `set_ctx x f`: Stores a `ClosureContext` for the function `f` in the closure `x`. In this
   instruction, `f` is a tagged scalar.
 * `link`: Lowers the called function and continues with its bytecode.
 * `check_memory`: Throws an exception if the process exceeds its memory limit.
 
-Every other opcode is named after a C function of the runtime. For example, `natAdd d x y` stores
+Every other opcode is named after a C function of the runtime. For example, `d ← natAdd x y` stores
 `lean_nat_add(x, y)`.
 
 The order of the opcodes matters in four places:
@@ -317,13 +320,13 @@ contains the argument, and `n + i` is the index of the parameter.
 @[macro_inline] def storeArg (n : USize) (i₀ i : Nat) : BytecodeInterpM Unit := do
   (← calleeFrame).setSlot (n + i.toUSize) (← arg (i₀ + i))
 
-/-- Executes `pcall⟨m⟩ d x₁ … xₘ f`. -/
+/-- Executes `d ← pcall⟨m⟩ x₁ … xₘ f`. -/
 @[macro_inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
   forN m (storeArg 0 1)
   call k (.ofIndex (← opnd32 (1 + m.toNat))) (← nextIp32 (1 + m.toNat))
 
 /--
-Executes `papply_⟨m⟩ d x x₁ … xₘ`, which consumes the closure `x`. If `closureFn?` finds the
+Executes `d ← papply_⟨m⟩ x x₁ … xₘ`, which consumes the closure `x`. If `closureFn?` finds the
 bytecode function for this application, then the loop calls the function itself. Otherwise the
 runtime applies the closure.
 -/
@@ -355,13 +358,14 @@ are the last operands of the instruction, starting at operand `i₀`.
   forN m (storeField o i₀)
   put k (i₀ + m.toNat) o.bits
 
-/-- Executes `ctor⟨m⟩ d tag size x₁ … xₘ`. -/
+/-- Executes `d ← ctor⟨m⟩ tag size x₁ … xₘ`. -/
 @[macro_inline] def ctor (m : Arity) : BytecodeInterpM UInt64 := do
   setFields k m 3 (← Obj.allocCtor (← opnd 1) m.toNat.toUInt64 (← opnd 2))
 
 /--
-Returns the memory for an object with `m` object fields and the constructor index `tag`. The
-instruction starts with the operands `d x tag size`, where `x` contains the result of `reset`:
+Returns the memory for an object with `m` object fields and the constructor index `tag`. The first
+four operands of the instruction are `d`, `x`, `tag` and `size`, where `x` contains the result of
+`reset`:
 * If `x` contains an object, its memory is used again.
 * If `x` contains the tagged scalar 0, a new object is allocated.
 -/
@@ -373,7 +377,7 @@ instruction starts with the operands `d x tag size`, where `x` contains the resu
     o.setTag tag
     return o
 
-/-- Executes `reuse⟨m⟩ d x tag size x₁ … xₘ`. -/
+/-- Executes `d ← reuse⟨m⟩ x tag size x₁ … xₘ`. -/
 @[macro_inline] def reuse (m : Arity) : BytecodeInterpM UInt64 := do
   setFields k m 4 (← reuseCell m.toNat.toUInt64)
 
@@ -388,7 +392,7 @@ instruction starts with the operands `d x tag size`, where `x` contains the resu
   moveSlots (← getFrame) ip wide m.toNat.toUSize
   enter k (← getFrame) (.ofIndex (← opnd32 (2 * m.toNat)))
 
-/-- Executes `ncall⟨m⟩ d x₁ … xₘ c`. -/
+/-- Executes `d ← ncall⟨m⟩ x₁ … xₘ c`. -/
 @[macro_inline] def ncall (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← const (← opnd (1 + m.toNat))
   let frame ← getFrame
@@ -403,8 +407,8 @@ instruction starts with the operands `d x tag size`, where `x` contains the resu
   put k (2 + m.toNat) (← call.run)
 
 /--
-Executes an instruction `op d x` that stores `f x` in `d`. The following definitions do the same for
-more inputs and for functions on other types.
+Executes an instruction `d ← op x` that stores `f x` in `d`. The following definitions do the same
+for more inputs and for functions on other types.
 -/
 @[macro_inline] def prim1 (f : UInt64 → NativeCall UInt64) : BytecodeInterpM UInt64 := do
   put k 2 (← (f (← arg 1)).run)

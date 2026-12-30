@@ -15,8 +15,8 @@ meta import Init.Data.String.Defs
 /-!
 # Memory and C functions of the interpreter loop
 
-The interpreter loop shares memory with C++. For example, the instruction `pcall2 1 0 0 f` from the
-introduction in `Lean.Compiler.Bytecode` reads the entry of `f` in the function table, which C++
+The interpreter loop shares memory with C++. For example, the instruction `1 ← pcall2 0 0 f` from
+the introduction in `Lean.Compiler.Bytecode` reads the entry of `f` in the function table, which C++
 allocates, and writes to the value stack, where C++ reads the arguments of its own functions.
 `Lean.Compiler.IR.Machine` contains the access to stack slots and to objects. This module contains
 the access to the rest of the shared memory and the other C functions that the loop calls.
@@ -49,9 +49,9 @@ private instance : Coe CodePtr USize := ⟨CodePtr.addr⟩
 namespace CodePtr
 
 /-!
-An instruction consists of a 16-bit opcode and its operands. Usually an operand has 8 bits. After the
-opcode `wide`, it has 32 bits, and the parameter `wide` of the following functions is `true`. In both
-cases, a last operand that always has 32 bits can follow.
+An instruction consists of a 16-bit opcode and its operands. Usually an operand has 8 bits. After
+the opcode `wide`, it has 32 bits, and the parameter `wide` of the following functions is `true`. In
+both cases, a last operand that always has 32 bits can follow.
 
 All instructions, and all operands with more than 8 bits, begin at an even address. If the number of
 8-bit operands is odd, then an unused byte follows them. The attribute `aligned(2)` permits the C
@@ -150,7 +150,7 @@ private opaque stackMask : BaseIO USize
 What the interpreter needs to know about the running thread: the environment, the options and the
 *constant table*.
 
-The constant table stores the values of Lean constants. Each instruction `ldconst d c i` for a
+The constant table stores the values of Lean constants. Each instruction `d ← ldconst c i` for a
 constant uses the entry `i`, which consists of a number and a value. The value is valid if the
 number is equal to `cacheId`, which identifies the constants that the running interpreter has
 evaluated. An interpreter for another environment has another `cacheId`, so it ignores these values.

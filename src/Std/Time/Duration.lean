@@ -138,14 +138,11 @@ def toSeconds (duration : Duration) : Second.Offset :=
    duration.second
 
 /--
-Converts a `Duration` to a `Millisecond.Offset`
+Converts a `Duration` to a `Millisecond.Offset`, rounding toward zero.
 -/
 @[inline]
 def toMilliseconds (duration : Duration) : Millisecond.Offset :=
-  let secMillis := duration.second.mul 1000
-  let nanosMillis := duration.nano.ediv 1000000 (by decide)
-  let millis := secMillis + (.ofInt nanosMillis.val)
-  millis
+  duration.second.toMilliseconds + duration.nano.toOffset.toMilliseconds
 
 /--
 Converts a `Duration` to a `Nanosecond.Offset`

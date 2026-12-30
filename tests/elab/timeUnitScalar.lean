@@ -83,3 +83,8 @@ def d : Duration := Duration.ofSeconds 90
 
 /-- info: "-12.857142857s" -/
 #guard_msgs in #eval Duration.ofSeconds (-90) / 7
+
+-- Duration conversion also rounds toward zero for negative fractions of a millisecond (#16257).
+#guard [-1000000001, -1000001, -1000000, -999999, -1, 0, 1, 999999, 1000000, 1000001].all fun n =>
+  let ns := Nanosecond.Offset.ofInt n
+  (Duration.ofNanoseconds ns).toMilliseconds == ns.toMilliseconds

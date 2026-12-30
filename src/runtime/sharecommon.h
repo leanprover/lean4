@@ -7,7 +7,7 @@ Author: Leonardo de Moura
 #pragma once
 #include <vector>
 #include "runtime/object.h"
-#include "util/alloc.h"
+#include "util/flat_table.h"
 
 namespace lean {
 extern "C" LEAN_EXPORT uint8 lean_sharecommon_eq(b_obj_arg o1, b_obj_arg o2);
@@ -24,7 +24,14 @@ protected:
     We use `m_cache` to ensure we do **not** traverse a DAG as a tree.
     We use pointer equality for this collection.
     */
-    lean::unordered_map<lean_object *, lean_object *> m_cache;
+    struct cache_slot {
+        lean_object * m_key; // `nullptr` if empty
+        lean_object * m_val;
+        bool empty() const { return m_key == nullptr; }
+        static uint64_t hash(lean_object * o) { return reinterpret_cast<uintptr_t>(o) * 0x9E3779B97F4A7C15ull; }
+        uint64_t hash() const { return hash(m_key); }
+    };
+    flat_table<cache_slot, 6> m_cache;
     // The hash-consing table uses linear probing and never removes entries.
     // A null pointer marks an empty slot. The mask is zero until the first insertion.
     struct shared_entry {

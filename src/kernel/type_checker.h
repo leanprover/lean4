@@ -18,6 +18,7 @@ Author: Leonardo de Moura
 #include "kernel/environment.h"
 #include "kernel/local_ctx.h"
 #include "kernel/expr_maps.h"
+#include "kernel/expr_table.h"
 
 namespace lean {
 /** \brief Lean Type Checker. It can also be used to infer types, check whether a
@@ -42,18 +43,12 @@ class type_checker {
     class binder_scope;
 public:
     class state {
-        class expr_pair_set {
-            lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_set;
-        public:
-            bool contains(expr const & t, expr const & s) const;
-            void insert(expr const & t, expr const & s);
-        };
         environment               m_env;
         name_generator            m_ngen;
         expr_map<binder_family>   m_binders;
         budgeted_cache            m_infer_type[2];
-        expr_map<expr>            m_whnf_core;
-        expr_map<expr>            m_whnf;
+        expr_table                m_whnf_core;
+        expr_table                m_whnf;
         /* Positive and negative caches for `is_def_eq`. Since kernel expressions contain no
            metavariables and each free variable ID has a fixed type and optional value, the result of
            `is_def_eq` is a function of its two arguments, so both results can be cached and shared
@@ -61,12 +56,12 @@ public:
            structure): `is_def_eq` is a sound but incomplete semi-decision procedure and is therefore
            not transitive, so taking a transitive closure of successful pairs would make its result
            depend on evaluation order. */
-        expr_pair_set             m_success;
-        expr_pair_set             m_failure;
-        expr_map<expr>            m_unfold;
+        expr_pair_table           m_success;
+        expr_pair_table           m_failure;
+        expr_table                m_unfold;
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */
-        expr_map<bool>            m_unit_like;
+        expr_table                m_unit_like; // the values are boxed Booleans
         friend type_checker;
     public:
         state(environment const & env);

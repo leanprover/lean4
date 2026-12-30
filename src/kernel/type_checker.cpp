@@ -542,9 +542,8 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
 
-    auto it = m_st->m_whnf_core.find(e);
-    if (it != m_st->m_whnf_core.end())
-        return it->second;
+    if (object * r = m_st->m_whnf_core.find(e))
+        return expr(r, true);
 
     // do the actual work
     expr r;
@@ -602,7 +601,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
     }
 
     if (update_cache && !cheap_rec && !cheap_proj) {
-        m_st->m_whnf_core.insert(mk_pair(e, r));
+        m_st->m_whnf_core.insert(e, r.raw());
     }
     return r;
 }
@@ -628,11 +627,10 @@ optional<expr> type_checker::unfold_definition_core(expr const & e) {
                 m_diag->record_unfold(d->get_name());
             }
             if (len > 0) {
-                auto it = m_st->m_unfold.find(e);
-                if (it != m_st->m_unfold.end())
-                    return some_expr(it->second);
+                if (object * r = m_st->m_unfold.find(e))
+                    return some_expr(expr(r, true));
                 expr result = instantiate_value_lparams(*d, us);
-                m_st->m_unfold.insert(mk_pair(e, result));
+                m_st->m_unfold.insert(e, result.raw());
                 return some_expr(result);
             } else {
                 return some_expr(instantiate_value_lparams(*d, us));
@@ -799,21 +797,20 @@ expr type_checker::whnf(expr const & e) {
     }
 
     // check cache
-    auto it = m_st->m_whnf.find(e);
-    if (it != m_st->m_whnf.end())
-        return it->second;
+    if (object * r = m_st->m_whnf.find(e))
+        return expr(r, true);
 
     expr t = e;
     while (true) {
         expr t1 = whnf_core(t);
         if (auto v = reduce_nat(t1)) {
-            m_st->m_whnf.insert(mk_pair(e, *v));
+            m_st->m_whnf.insert(e, v->raw());
             return *v;
         } else if (auto next_t = unfold_definition(t1)) {
             t = *next_t;
         } else {
             auto r = t1;
-            m_st->m_whnf.insert(mk_pair(e, r));
+            m_st->m_whnf.insert(e, r.raw());
             return r;
         }
     }
@@ -1033,22 +1030,6 @@ lbool type_checker::is_def_eq_proof_irrel(expr const & t, expr const & s) {
     return to_lbool(is_def_eq(t_type, s_type));
 }
 
-// Without C++20 heterogeneous lookup, `contains` implicitly converts `expr_pair_ref`
-// to an owning `expr_pair`, incrementing and decrementing both reference counts.
-bool type_checker::state::expr_pair_set::contains(expr const & t, expr const & s) const {
-    unsigned h1 = hash(t), h2 = hash(s);
-    // Equal hashes leave the insertion order ambiguous. Probe both orders in that case.
-    return (h1 <= h2 && m_set.contains(expr_pair_ref(t, s))) ||
-           (h2 <= h1 && m_set.contains(expr_pair_ref(s, t)));
-}
-
-void type_checker::state::expr_pair_set::insert(expr const & t, expr const & s) {
-    if (hash(t) <= hash(s))
-        m_set.insert(mk_pair(t, s));
-    else
-        m_set.insert(mk_pair(s, t));
-}
-
 /**
 \brief Return `some e'` if `e` is of the form `s.<idx> ...` where `s.<idx>` represents a projection,
 and `e` can be reduced using `whnf_core`.
@@ -1208,11 +1189,10 @@ bool type_checker::lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const 
 
 
 bool type_checker::is_unit_like(expr const & t) {
-    auto it = m_st->m_unit_like.find(t);
-    if (it != m_st->m_unit_like.end())
-        return it->second;
+    if (object * r = m_st->m_unit_like.find(t))
+        return lean_unbox(r) != 0;
     bool r = is_unit_like_core(t);
-    m_st->m_unit_like.insert(mk_pair(t, r));
+    m_st->m_unit_like.insert(t, lean_box(r));
     return r;
 }
 

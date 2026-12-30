@@ -365,14 +365,13 @@ lean_object * sharecommon_quick_fn::insert(lean_object * a) {
 lean_object * sharecommon_quick_fn::check_cache(lean_object * a) {
     if (!lean_is_exclusive(a)) {
         // We only check the cache if `a` is a shared object
-        auto it = m_cache.find(a);
-        if (it != m_cache.end()) {
+        if (cache_slot const * s = m_cache.find(cache_slot::hash(a), [=](cache_slot const & s) { return s.m_key == a; })) {
             // All objects stored in the range of `m_cache` are single threaded.
-            lean_assert(lean_is_st(it->second));
+            lean_assert(lean_is_st(s->m_val));
             // We increment the reference counter because this object
             // will be returned by `lean_sharecommon_quick` or stored into a new object.
-            inc_st(it->second);
-            return it->second;
+            inc_st(s->m_val);
+            return s->m_val;
         }
     }
     return nullptr;
@@ -410,7 +409,7 @@ lean_object * sharecommon_quick_fn::save(lean_object * a, lean_object * new_a) {
     }
     if (!lean_is_exclusive(a)) {
         // We only cache the result if `a` is a shared object.
-        m_cache.insert(std::make_pair(a, result));
+        m_cache.insert_new(cache_slot{a, result});
     }
     lean_assert(result == new_a || lean_internal_get_rc(result) > 1);
     lean_assert(result != new_a || lean_internal_get_rc(result) == 1);
@@ -451,7 +450,7 @@ lean_object * sharecommon_quick_fn::save_small(lean_object * a, Fields... fields
         memcpy(lean_ctor_scalar_cptr(key), lean_ctor_scalar_cptr(a), scalar_sz);
     lean_object * result = insert<insert_mode::copy_small, num_objs, scalar_sz>(key);
     if (!lean_is_exclusive(a))
-        m_cache.insert(std::make_pair(a, result));
+        m_cache.insert_new(cache_slot{a, result});
     return result;
 }
 

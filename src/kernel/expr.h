@@ -114,7 +114,6 @@ public:
 
 typedef list_ref<expr> exprs;
 typedef pair<expr, expr> expr_pair;
-typedef pair<expr const &, expr const &> expr_pair_ref;
 
 inline optional<expr> none_expr() { return optional<expr>(); }
 inline optional<expr> some_expr(expr const & e) { return optional<expr>(e); }
@@ -172,14 +171,6 @@ inline unsigned get_loose_bvar_range(expr const & e) {
 }
 
 struct expr_hash { unsigned operator()(expr const & e) const { return hash(e); } };
-struct expr_pair_hash {
-    using is_transparent = void;
-    unsigned operator()(expr_pair_ref p) const { return static_cast<unsigned>(hash(hash(p.first), hash(p.second))); }
-};
-struct expr_pair_eq {
-    using is_transparent = void;
-    bool operator()(expr_pair_ref p1, expr_pair_ref p2) const { return p1.first == p2.first && p1.second == p2.second; }
-};
 
 // =======================================
 // Testers

@@ -155,14 +155,10 @@ void * object_compactor::alloc(size_t sz) {
     return r;
 }
 
-void object_compactor::set_offset(object * o, object_offset off) {
-    m_obj_table.insert(m_obj_table.find(obj_slot::hash(o), [=](obj_slot const & s) { return s.m_obj == o; }), obj_slot{o, off});
-}
-
 object_offset object_compactor::save(object * o, object * new_o) {
     lean_assert(m_begin <= new_o && new_o < m_end);
     object_offset off = reinterpret_cast<object_offset>(reinterpret_cast<char*>(new_o) - reinterpret_cast<char*>(m_begin) + reinterpret_cast<size_t>(m_base_addr));
-    set_offset(o, off);
+    m_obj_table.insert_new(obj_slot{o, off});
     return off;
 }
 
@@ -181,14 +177,14 @@ object_offset object_compactor::save_max_sharing(object * o, object * new_o, siz
     char const * p = reinterpret_cast<char const *>(new_o);
     char const * begin = static_cast<char const *>(m_begin);
     uint64_t h = hash_object(p, new_o_sz);
-    sharing_slot * s = m_max_sharing_table.find(h, [=](sharing_slot const & s) {
+    sharing_slot const * s = m_max_sharing_table.find(h, [=](sharing_slot const & s) {
         return s.m_hash == h && s.m_size == new_o_sz && memcmp(begin + s.m_pos, p, new_o_sz) == 0;
     });
-    if (!s->empty()) {
+    if (s) {
         m_end = new_o;
         new_o = reinterpret_cast<lean_object*>(static_cast<char*>(m_begin) + s->m_pos);
     } else {
-        m_max_sharing_table.insert(s, sharing_slot{h, static_cast<size_t>(p - begin), new_o_sz});
+        m_max_sharing_table.insert_new(sharing_slot{h, static_cast<size_t>(p - begin), new_o_sz});
     }
     return save(o, new_o);
 }
@@ -197,8 +193,8 @@ object_offset object_compactor::to_offset(object * o) {
     if (lean_is_scalar(o)) {
         return o;
     } else {
-        obj_slot * s = m_obj_table.find(obj_slot::hash(o), [=](obj_slot const & s) { return s.m_obj == o; });
-        if (!s->empty())
+        obj_slot const * s = m_obj_table.find(obj_slot::hash(o), [=](obj_slot const & s) { return s.m_obj == o; });
+        if (s)
             return s->m_offset;
         // Only check dep regions for non-heap objects
         if (!m_dep_regions.empty() && !lean_has_rc(o)) {
@@ -215,7 +211,7 @@ object_offset object_compactor::to_offset(object * o) {
                     // Object is in this dep region, compute its base_addr-relative pointer
                     object_offset off = reinterpret_cast<object_offset>(
                         reinterpret_cast<size_t>(region.base_addr) + (addr - static_cast<char *>(region.begin)));
-                    m_obj_table.insert(s, obj_slot{o, off});
+                    m_obj_table.insert_new(obj_slot{o, off});
                     return off;
                 }
             }

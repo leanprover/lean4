@@ -717,6 +717,12 @@ opaque buildWorkerRecv (fd : UInt32) : IO (Array String)
 @[extern "lean_build_worker_send"]
 opaque buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : IO Unit
 
+@[extern "lean_build_worker_retire"]
+opaque buildWorkerRetire : BaseIO Bool
+
+@[extern "lean_build_worker_finish"]
+opaque buildWorkerFinish : BaseIO Unit
+
 /--
 Serves the `lean` processes of a build session on the socket `sock`; see `run_in_build_session`
 in `shell.cpp`. Each connection carries one command line. The process exits when the session ends.
@@ -749,7 +755,11 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
         finally
           discard <| setDefaultStdout oldOut
           discard <| setDefaultStderr oldErr
+      -- State that only the end of a process discards ends this worker with the request.
+      let retire ← buildWorkerRetire
       buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
+      if retire then
+        buildWorkerFinish
   catch e =>
     -- decline, so that the client does the work itself
     IO.eprintln s!"build worker: {e}"

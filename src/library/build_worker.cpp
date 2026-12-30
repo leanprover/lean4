@@ -28,6 +28,7 @@ Author: Sebastian Ullrich
 #include <sys/syscall.h>
 #endif
 #include <dirent.h>
+#include <climits>
 #include <signal.h>
 #include <mutex>
 #include <atomic>
@@ -176,6 +177,7 @@ static uint64_t read_instructions() { return 0; }
 static uint64_t g_request_start_instructions = 0;
 
 static std::string g_worker_sock;
+static std::string g_worker_cwd;
 
 /* Reports what this worker did and holds, removes its pipe, and ends the process. The first
    caller wins; a second one waits for the end of the process. */
@@ -329,9 +331,39 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() {
 
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
+extern "C" uint8_t lean_uv_event_loop_alive();
+
+/* buildWorkerRetire : BaseIO Bool
+   Called at the end of a request, before its response is sent. A request can leave state behind
+   that the end of a process would discard and that a worker cannot take back: handles and
+   requests of the event loop that are still active, and another working directory. The worker
+   then serves no further request. It removes its pipe here, while the client still holds the
+   `busy` lock: the next client finds no pipe and starts a new worker. */
+extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() {
+    char const * why = nullptr;
+    char cwd[PATH_MAX];
+    if (lean_uv_event_loop_alive())
+        why = "the request left active handles in the event loop";
+    else if (!getcwd(cwd, sizeof(cwd)) || g_worker_cwd != cwd)
+        why = "the request changed the working directory";
+    if (!why) return 0;
+    fprintf(stderr, "build worker: %s; the worker retires\n", why);
+    unlink(g_worker_sock.c_str());
+    return 1;
+}
+
+/* buildWorkerFinish : BaseIO Unit */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() {
+    finish_worker(g_worker_sock, "retired");
+}
+
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     g_worker_sock = sock;
+    {
+        char cwd[PATH_MAX];
+        if (getcwd(cwd, sizeof(cwd))) g_worker_cwd = cwd;
+    }
     if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT")) {
         // for experiments: what a worker looks like before it serves anything
         if (FILE * f = fopen("/proc/self/status", "r")) {
@@ -369,7 +401,13 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     signal(SIGPIPE, SIG_IGN);
     // held for the lifetime of the process: clients use it to notice that the worker died
     int alive_fd = open((sock + ".alive").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
-    if (alive_fd < 0 || flock(alive_fd, LOCK_EX | LOCK_NB) != 0)
+    // a retired worker of this pipe may still be on its way out
+    bool locked = false;
+    for (unsigned tries = 0; alive_fd >= 0 && !locked && tries < 4000; tries++) {
+        if (tries > 0) usleep(2500);
+        locked = flock(alive_fd, LOCK_EX | LOCK_NB) == 0;
+    }
+    if (!locked)
         return io_result_mk_error((sstream() << "build worker: cannot lock '" << sock << ".alive': " << strerror(errno)).str());
     unlink(sock.c_str());
     // opened for reading and writing, so that the pipe never reports an end of file
@@ -502,6 +540,8 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t fd, uint32_t stat
 namespace lean {
 extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
+extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() { return 0; }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t, uint32_t, uint32_t, b_obj_arg, b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }

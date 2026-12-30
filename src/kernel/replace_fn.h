@@ -6,8 +6,6 @@ Author: Leonardo de Moura
 */
 #pragma once
 #include <bit>
-#include <cstdlib>
-#include <new>
 #include <tuple>
 #include <utility>
 #include "runtime/interrupt.h"
@@ -57,9 +55,7 @@ class replace_cache_core {
         // Start hashing with room for 64 entries. Grow small tables fourfold to
         // avoid repeated rehashing, then double to bound the space overhead.
         size_t cap = !old ? 128 : (m_size < 4096 ? 8 : 4) * m_size;
-        slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
-        if (!slots)
-            throw std::bad_alloc();
+        slot * slots = static_cast<slot *>(calloc_table(cap, sizeof(slot)));
         m_slots = slots;
         m_mask = cap - 1;
         m_shift = static_cast<unsigned>(std::countl_zero(static_cast<uint64_t>(m_mask)));
@@ -67,7 +63,7 @@ class replace_cache_core {
         for (size_t i = 0; i < old_cap; i++)
             if (entries[i].m_key)
                 place(entries[i].m_key, entries[i].m_offset, entries[i].m_val);
-        std::free(old);
+        free_table(old);
     }
     lean_object * scan_initial(lean_object * k, unsigned offset) const {
         for (size_t i = 0; i < m_size; i++)
@@ -100,7 +96,7 @@ public:
                     if (m_slots[i].m_key)
                         lean_dec(m_slots[i].m_val);
             }
-            std::free(m_slots);
+            free_table(m_slots);
         } else if constexpr (own_values) {
             for (size_t i = 0; i < m_size; i++)
                 lean_dec(m_initial[i].m_val);

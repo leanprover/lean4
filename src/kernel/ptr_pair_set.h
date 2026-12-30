@@ -6,8 +6,7 @@ Author: Leonardo de Moura
 */
 #pragma once
 #include <cstdint>
-#include <cstdlib>
-#include <new>
+#include "util/alloc.h"
 
 namespace lean {
 /* A set of pairs of a non-null pointer and a word, for the caches of traversals such as
@@ -34,9 +33,7 @@ class ptr_pair_set {
         slot * old = m_slots;
         size_t old_cap = m_mask + 1;
         size_t cap = 2 * old_cap;
-        slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
-        if (!slots)
-            throw std::bad_alloc();
+        slot * slots = static_cast<slot *>(calloc_table(cap, sizeof(slot)));
         m_slots = slots;
         m_mask = cap - 1;
         for (size_t i = 0; i < old_cap; i++) {
@@ -48,14 +45,14 @@ class ptr_pair_set {
             }
         }
         if (old != m_initial)
-            std::free(old);
+            free_table(old);
     }
 public:
     ptr_pair_set() {}
     ptr_pair_set(ptr_pair_set const &) = delete;
     ~ptr_pair_set() {
         if (m_slots != m_initial)
-            std::free(m_slots);
+            free_table(m_slots);
     }
     /* Inserts `(p, w)`, returning whether it was absent. */
     bool insert(void const * p, uintptr_t w) {

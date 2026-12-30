@@ -79,6 +79,7 @@ class expr_eq_fn {
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
             while (true) {
+                if (is_eqp(*curr_a, *curr_b)) return true;
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;
                 if (!apply(app_arg(*curr_a), app_arg(*curr_b))) return false;
@@ -280,6 +281,7 @@ class budgeted_expr_eq_fn {
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
             while (true) {
+                if (is_eqp(*curr_a, *curr_b)) return true;
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;
                 if (!consume()) return false;

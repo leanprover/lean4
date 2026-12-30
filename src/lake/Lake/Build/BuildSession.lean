@@ -8,6 +8,8 @@ module
 prelude
 public import Init.System.IO
 import Std.Sync.Mutex
+import Init.System.Platform
+import Init.Data.String.Search
 import Lean.Data.Json
 
 /-!
@@ -33,12 +35,19 @@ builtin_initialize buildSession : Std.Mutex (Option (FilePath × IO.FS.Handle)) 
 
 /--
 Returns the environment variables that make a `lean` process part of the build session of this
-Lake process. The session is created on the first call. There is no session unless
-`LAKE_LEAN_WORKER` is set, whose value is the number of workers `lean` should use.
+Lake process. The session is created on the first call.
+
+There is a session only on Linux and only if `LAKE_LEAN_WORKER` is set to a positive number.
+`1` lets `lean` use at most one worker per CPU; a larger number is the most workers it may use.
+A worker starts when a build step first needs it.
 -/
 public def getBuildSessionEnv : IO (Array (String × Option String)) := do
-  let some numWorkers ← IO.getEnv "LAKE_LEAN_WORKER"
+  if System.Platform.isWindows || System.Platform.isOSX || System.Platform.isEmscripten then
+    return #[]
+  let some numWorkers := (← IO.getEnv "LAKE_LEAN_WORKER").bind (·.toNat?)
     | return #[]
+  if numWorkers == 0 then
+    return #[]
   let dir ← buildSession.atomically do
     if let some (dir, _) := (← get) then
       return dir
@@ -47,7 +56,8 @@ public def getBuildSessionEnv : IO (Array (String × Option String)) := do
     lock.lock (exclusive := true)
     set (some (dir, lock))
     return dir
-  return #[("LEAN_BUILD_SESSION", some dir.toString), ("LEAN_BUILD_WORKERS", some numWorkers)]
+  return #[("LEAN_BUILD_SESSION", some dir.toString),
+    ("LEAN_BUILD_WORKERS", if numWorkers == 1 then none else some (toString numWorkers))]
 
 /-- Waits until no worker socket is left in `dir`, for at most `fuel` polls of 5 ms. -/
 def waitForWorkers (dir : FilePath) : Nat → IO Unit

@@ -292,12 +292,13 @@ namespace lean {
    command line to a long-lived `lean --build-worker=<dir>/w<i>.sock` process of the session,
    which it starts if needed, and relays the result. If the command line is not one a worker
    takes, or the worker declines, the process continues as a regular `lean` process. If the
-   worker cannot be reached or dies, the process fails. `LEAN_BUILD_WORKERS` is the
-   number of workers of a session. A worker exits when the lock is released.
+   worker cannot be reached or dies, the process fails. A session has at most
+   `LEAN_BUILD_WORKERS` workers, by default one per CPU; each starts when a process first needs
+   it. A worker exits when the lock is released. Linux only.
 
    Request: cwd and arguments as length-prefixed strings after a count.
    Response: status (0 done, 1 declined), exit code, stdout, stderr. */
-#if !defined(LEAN_WINDOWS) && !defined(LEAN_EMSCRIPTEN)
+#if defined(__linux__)
 }
 #include <poll.h>
 #include <sys/file.h>
@@ -499,10 +500,10 @@ static bool run_in_build_session(int argc, char ** argv, int & rc) {
             return false;
         }
     }
-    unsigned num_workers = 1;
+    unsigned num_workers = std::max(1u, std::thread::hardware_concurrency());
     if (char const * n = getenv("LEAN_BUILD_WORKERS")) {
         int v = atoi(n);
-        if (v > 1) num_workers = v;
+        if (v >= 1) num_workers = v;
     }
     /* A worker serves one request at a time: take the first free one, and hold it until this
        process exits. With as many workers as parallel build steps, one is always free; with

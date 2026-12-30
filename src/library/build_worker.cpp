@@ -14,7 +14,7 @@ Author: Sebastian Ullrich
 
 /* PROTOTYPE (shared build process): the server side of a build session. See `util/shell.cpp` for
    the protocol and the client side. */
-#if !defined(LEAN_WINDOWS) && !defined(LEAN_EMSCRIPTEN)
+#if defined(__linux__)
 #include <poll.h>
 #include <unistd.h>
 #include <sys/file.h>

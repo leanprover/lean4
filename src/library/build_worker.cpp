@@ -14,7 +14,8 @@ Author: Sebastian Ullrich
 
 /* The server side of a build session. See `util/shell.cpp` for
    the protocol and the client side. */
-#if defined(__linux__)
+// Build workers need request heaps, see `LEAN_REQUEST_HEAPS` in `object.cpp`.
+#if defined(__linux__) && defined(LEAN_MIMALLOC)
 #include <poll.h>
 #include <unistd.h>
 #include <sys/file.h>
@@ -514,6 +515,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_r
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() { return 0; }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_context() { return lean_mk_string(""); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() { return box(0); }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t, uint32_t, uint32_t, b_obj_arg, b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }

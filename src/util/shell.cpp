@@ -299,7 +299,7 @@ namespace lean {
    Request: the context of the process (see `lean_build_session_context`) and its arguments as
    length-prefixed strings after a count.
    Response: status (0 done, 1 declined), exit code, stdout, stderr. */
-#if defined(__linux__)
+#if defined(__linux__) && defined(LEAN_MIMALLOC)
 }
 #include <poll.h>
 #include <sys/file.h>

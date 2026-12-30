@@ -8,6 +8,7 @@ module
 
 prelude
 public import Lean.Meta.Basic
+public import Lean.Meta.Sym.ExprPtr
 import Lean.Meta.Check
 import Lean.Elab.RawTerm.Subst
 import Lean.Elab.RawTerm.Lexer
@@ -37,14 +38,12 @@ instantiated). Each distinct subterm `e₁` is checked once, also when it occurs
 through a meta-let), and all `inferType` calls share Meta's cache. Instantiating binder bodies costs time proportional to the term size times the binder depth. Throws an error at
 the position of the innermost ill-typed subterm. -/
 public partial def locateError (input : String) (srcOffset : String.Pos.Raw)
-    (positions : Std.HashMap USize String.Pos.Raw)
-    (metaUses : Std.HashMap USize (Name × String.Pos.Raw)) (e : Expr) (dflt : String.Pos.Raw) :
+    (positions : Std.HashMap Meta.Sym.ExprPtr String.Pos.Raw)
+    (metaUses : Std.HashMap Meta.Sym.ExprPtr (Name × String.Pos.Raw)) (e : Expr) (dflt : String.Pos.Raw) :
     MetaM Unit :=
   withCheckSettings do
-  let seen ← IO.mkRef ({} : Std.HashSet USize)
-  -- the instantiated subterms are kept alive, so that their addresses in `seen` stay unique
-  let keep ← IO.mkRef (#[] : Array Expr)
-  go seen keep none e e dflt
+  let seen ← IO.mkRef ({} : Std.HashSet Meta.Sym.ExprPtr)
+  go seen none e e dflt
 where
   /-- `via`: the meta-let whose substituted value the failing subterm is part of. -/
   fail (via : Option (Name × String.Pos.Raw)) (p : String.Pos.Raw) (msg : MessageData) :
@@ -70,17 +69,16 @@ where
         through a meta-let such as \
         `raw_let $n := fun (k : @Nat) => (@OfNat.ofNat.\{u} T k (?[] : (@OfNat.\{u} T k)));`"
     | _ => .nil
-  go (seen : IO.Ref (Std.HashSet USize)) (keep : IO.Ref (Array Expr))
+  go (seen : IO.Ref (Std.HashSet Meta.Sym.ExprPtr))
       (via : Option (Name × String.Pos.Raw))
       (e e₁ : Expr) (p : String.Pos.Raw) : MetaM Unit := do
     -- subterms without a recorded position are reported at, and inherit `via` from, their parent
-    let (p, via) := match positions[exprPtr e]? with
-      | some q => (q, metaUses[exprPtr e]?)
+    let (p, via) := match positions[(⟨e⟩ : Meta.Sym.ExprPtr)]? with
+      | some q => (q, metaUses[(⟨e⟩ : Meta.Sym.ExprPtr)]?)
       | none => (p, via)
-    if (← seen.get).contains (exprPtr e₁) then return
-    seen.modify (·.insert (exprPtr e₁))
-    keep.modify (·.push e₁)
-    let go := go seen keep via
+    if (← seen.get).contains ⟨e₁⟩ then return
+    seen.modify (·.insert ⟨e₁⟩)
+    let go := go seen via
     match e, e₁ with
     | .app .., .app .. =>
       -- the whole spine at once, carrying the function's type along the arguments

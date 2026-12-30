@@ -227,12 +227,10 @@ def markerHeight? : Expr → Option Nat
   | .fvar ⟨.num p k⟩ => if p == markerPrefix then some k else none
   | _ => none
 
-/-- Memoized home heights and instantiated binder bodies, shared by both passes. Keys are
-pointers; `keep` keeps the keys alive. -/
+/-- Memoized home heights and instantiated binder bodies, shared by both passes. -/
 structure Memo where
-  homes : Std.HashMap USize (Option Nat) := {}
-  bodies : Std.HashMap (USize × Nat) Expr := {}
-  keep : Array Expr := #[]
+  homes : Std.HashMap Meta.Sym.ExprPtr (Option Nat) := {}
+  bodies : Std.HashMap (Meta.Sym.ExprPtr × Nat) Expr := {}
 
 def maxOpt : Option Nat → Option Nat → Option Nat
   | some a, some b => some (max a b)
@@ -242,7 +240,7 @@ def maxOpt : Option Nat → Option Nat → Option Nat
 /-- The highest height marker in `e` (its home), if any. -/
 partial def homeOf (e : Expr) : StateM Memo (Option Nat) := do
   if !e.hasFVar then return none
-  if let some h := (← get).homes[exprPtr e]? then return h
+  if let some h := (← get).homes[(⟨e⟩ : Meta.Sym.ExprPtr)]? then return h
   let h ← match e with
     | .fvar _ => pure (markerHeight? e)
     | .app f a => do pure (maxOpt (← homeOf f) (← homeOf a))
@@ -250,7 +248,7 @@ partial def homeOf (e : Expr) : StateM Memo (Option Nat) := do
     | .letE _ t v b _ => do pure (maxOpt (← homeOf t) (maxOpt (← homeOf v) (← homeOf b)))
     | .mdata _ b | .proj _ _ b => homeOf b
     | _ => pure none
-  modify fun m => { m with homes := m.homes.insert (exprPtr e) h, keep := m.keep.push e }
+  modify fun m => { m with homes := m.homes.insert ⟨e⟩ h }
   return h
 
 /-- The height of the binder `e` (a `fun`, `∀` or `let`). -/
@@ -259,10 +257,10 @@ def heightOf (e : Expr) : StateM Memo Nat :=
 
 /-- The body `b` of the binder `e`, instantiated with the marker of its height. -/
 def bodyOf (e b : Expr) : StateM Memo Expr := do
-  let key := (exprPtr b, ← heightOf e)
+  let key : Meta.Sym.ExprPtr × Nat := (⟨b⟩, ← heightOf e)
   if let some r := (← get).bodies[key]? then return r
   let r := b.instantiate1 (mkMarker key.2)
-  modify fun m => { m with bodies := m.bodies.insert key r, keep := m.keep.push b }
+  modify fun m => { m with bodies := m.bodies.insert key r }
   return r
 
 /-- An occurrence of a term: closed terms are counted globally (`0`), open ones per binder
@@ -799,7 +797,7 @@ partial def prHole (e : Expr) : PM Unit := do
     ctx := ctx.insert k (← instanceOf k)
   let (counts, memo) ← modifyGet fun st =>
     ((st.counts, st.memo), { st with counts := {}, memo := {} })
-  let ((), cs) := (countOcc ty false ctx).run { counts, memo := { memo with keep := memo.keep.push ty } }
+  let ((), cs) := (countOcc ty false ctx).run { counts, memo }
   modify fun st => { st with counts := cs.counts, memo := cs.memo }
   let nm := if userName.isAnonymous || userName.hasMacroScopes || !isPrintableName userName then "_"
     else localToRaw userName

@@ -16,6 +16,7 @@ import Lean.Meta.Constructions.SparseCasesOn
 import Lean.Elab.RawTerm.Case
 import Lean.Elab.RawTerm.Lexer
 import Lean.Elab.RawTerm.Check
+public import Lean.Meta.Sym.ExprPtr
 import Lean.ReservedNameAction
 import Lean.Parser.Extension
 import Lean.Parser.Term.Basic
@@ -140,7 +141,7 @@ structure Ctx where
   preprocessing. Since binders are materialized once per depth, holes under the same binders
   share the preprocessed local context. -/
   prep : Expr → MetaM Expr := pure
-    /-- Record the source position of every parsed subterm (to locate type errors, see `parse`). -/
+  /-- Record the source position of every parsed subterm (to locate type errors, see `parse`). -/
   record : Bool := false
   /-- the meta-let whose value is being parsed, if any, for error messages -/
   metaLetDef? : Option MetaLetDef := none
@@ -201,12 +202,11 @@ structure State where
   /-- for `stack[i]`, its types (and value), as they occur in the type of a hole's auxiliary
   metavariable (see `mkHole`) -/
   holeTele : Array HoleTeleEntry := #[]
-  /-- with `record`: source position of parsed subterms, by pointer (`keep` keeps them alive) -/
-  positions : Std.HashMap USize String.Pos.Raw := {}
-  keep : Array Expr := #[]
+  /-- with `record`: source position of parsed subterms -/
+  positions : Std.HashMap Meta.Sym.ExprPtr String.Pos.Raw := {}
   /-- with `record`: copies of meta-let values made at a use (lifted under further binders, or
   beta-reduced) ↦ the meta-let's name and the position of its definition -/
-  metaUses : Std.HashMap USize (Name × String.Pos.Raw) := {}
+  metaUses : Std.HashMap Meta.Sym.ExprPtr (Name × String.Pos.Raw) := {}
   /-- memoized lifting of meta-let values and beta-reduced arguments, shared by the whole parse,
   so that lifted copies of meta-lets that use each other share their lifted subterms -/
   liftCache : LiftCache := {}
@@ -627,14 +627,12 @@ def sparseCasesOnHead (mi : MajorInfo) (lvls : List Level) (headArgs : Array Exp
 /-- With `record`, note that `e` starts at `p`. The innermost (first recorded) position wins. -/
 def recordPos (e : Expr) (p : String.Pos.Raw) : M Unit := do
   if (← read).record then
-    modify fun s => { s with
-      positions := s.positions.insertIfNew (exprPtr e) p
-      keep := s.keep.push e }
+    modify fun s => { s with positions := s.positions.insertIfNew ⟨e⟩ p }
 
 /-- With `record`, note that `e` is a copy of the value of meta-let `n` (defined at `defPos`). -/
 def recordMetaUse (e : Expr) (n : Name) (defPos : String.Pos.Raw) : M Unit := do
   if (← read).record then
-    modify fun s => { s with metaUses := s.metaUses.insert (exprPtr e) (n, defPos) }
+    modify fun s => { s with metaUses := s.metaUses.insert ⟨e⟩ (n, defPos) }
 
 /-- The clauses `t : T returns R` / `t : T motive M` of a `case`. -/
 structure Clauses where
@@ -704,38 +702,30 @@ partial def parseTermCore : M Expr := do
 after `<|` up to the closing `)` is the last argument. The segments are collected first and
 then combined, so that long chains (e.g. lists) need no deep recursion. -/
 partial def parseApp : M Expr := do
-  let seg ← parseSeg
-  unless seg.2 do return ← mkAppSeg seg.1.pos seg.1.fn seg.1.args
-  -- `<|`: collect the further segments
-  let mut segs : Array AppSeg := #[seg.1]
-  repeat
-    let seg ← parseSeg
-    segs := segs.push seg.1
-    unless seg.2 do break
-  let last := segs.back!
-  segs := segs.pop
-  let mut r ← mkAppSeg last.pos last.fn last.args
-  recordPos r last.pos
-  -- popping each segment before extending its arguments, so that `push` works in place
-  while h : segs.size > 0 do
-    let seg := segs[segs.size - 1]
-    segs := segs.pop
-    r ← mkAppSeg seg.pos seg.fn (seg.args.push r)
-    recordPos r seg.pos
-  return r
+  let pos ← getPos
+  let fn ← parseTerm
+  loop #[] pos fn #[]
 where
-  /-- A segment up to and including `)` or `<|`, and whether it is `<|`. -/
-  parseSeg : M (AppSeg × Bool) := do
-    let pos ← getPos
-    let fn ← parseTerm
-    let (args, more) ← parseArgs #[]
-    return ({ pos, fn, args }, more)
-  /-- Arguments up to and including `)` or `<|`, and whether it is `<|`. -/
-  parseArgs (args : Array Expr) : M (Array Expr × Bool) := do
-    if ← tryChar ')' then return (args, false)
-    if ← tryTok "<|" then return (args, true)
+  /-- The arguments `args` of the segment `fn` at `pos`, after the segments `segs`. -/
+  loop (segs : Array AppSeg) (pos : String.Pos.Raw) (fn : Expr) (args : Array Expr) : M Expr := do
+    if ← tryChar ')' then
+      let mut r ← mkAppSeg pos fn args
+      let mut pos := pos
+      let mut segs := segs
+      -- popping each segment before extending its arguments, so that `push` works in place
+      while h : segs.size > 0 do
+        recordPos r pos
+        let seg := segs[segs.size - 1]
+        segs := segs.pop
+        r ← mkAppSeg seg.pos seg.fn (seg.args.push r)
+        pos := seg.pos
+      return r
+    if ← tryTok "<|" then
+      let pos' ← getPos
+      let fn' ← parseTerm
+      return ← loop (segs.push { pos, fn, args }) pos' fn' #[]
     if (← getPos).atEnd (← read).input then err "expected `)`"
-    parseArgs (args.push (← parseTerm))
+    loop segs pos fn (args.push (← parseTerm))
   /-- `(f args)` for the segment starting at `pos`; meta-lets whose value is a `fun` are
   beta-reduced when applied. -/
   mkAppSeg (pos : String.Pos.Raw) (f : Expr) (args : Array Expr) : M Expr := do

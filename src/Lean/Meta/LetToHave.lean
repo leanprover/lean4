@@ -84,12 +84,12 @@ private structure Context where
 
 /--
 The key under which the result and the type of a term `e` are cached: `e` together with the scratch
-free variable of a binder at or inside every binder that `e` can reach, or `none` if `e` reaches no
-binder. The free variable determines all binders that `e` can reach, so equal keys imply equal
-free-variable forms. In `fun a => (fun b => T) (fun c => T)`, where `T` references only `a`, both
-occurrences of `T` have the key `(some a, T)`.
+free variable of a binder at or inside every binder that `e` can reach, or the anonymous free
+variable if `e` reaches no binder. The free variable determines all binders that `e` can reach, so
+equal keys imply equal free-variable forms. In `fun a => (fun b => T) (fun c => T)`, where `T`
+references only `a`, both occurrences of `T` have the key `(a, T)`.
 -/
-private abbrev Key := Option FVarId × ExprStructEq
+private abbrev Key := FVarId × ExprStructEq
 
 /--
 An approximation of the loose bound variable indices of a term: the indices below `63`, exactly, as
@@ -175,9 +175,9 @@ where
 /-- The key of `e`. -/
 private def key (e : Expr) : M Key := do
   if !e.hasLooseBVars then
-    return (none, e)
+    return (⟨.anonymous⟩, e)
   let i ← if e.looseBVarRange == 1 then pure 0 else pure ((← looseBVars e).minIndexFrom 0)
-  return (some (← bvarFVar i).fvarId!, e)
+  return ((← bvarFVar i).fvarId!, e)
 
 /-- `hasDepLet` with a cache for every subterm. -/
 private partial def hasDepLetM (e : Expr) : M Bool := do

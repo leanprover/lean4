@@ -196,11 +196,15 @@ inline unsigned hardware_concurrency() { return 1; }
 #define LEAN_THREAD_EXTERN_PTR(T, V) extern __declspec(thread) T * V
 #define LEAN_THREAD_GLOBAL_PTR(T, V) __declspec(thread) T * V = nullptr
 #define LEAN_THREAD_VALUE(T, V, VAL) static __declspec(thread) T V = VAL
+#define LEAN_THREAD_EXTERN_VALUE(T, V) extern __declspec(thread) T V
+#define LEAN_THREAD_GLOBAL_VALUE(T, V, VAL) __declspec(thread) T V = VAL
 #else
 #define LEAN_THREAD_PTR(T, V) static __thread T * V = nullptr
 #define LEAN_THREAD_EXTERN_PTR(T, V) extern __thread T * V
 #define LEAN_THREAD_GLOBAL_PTR(T, V) __thread T * V = nullptr
 #define LEAN_THREAD_VALUE(T, V, VAL) static __thread T V = VAL
+#define LEAN_THREAD_EXTERN_VALUE(T, V) extern __thread T V
+#define LEAN_THREAD_GLOBAL_VALUE(T, V, VAL) __thread T V = VAL
 #endif
 
 #define MK_THREAD_LOCAL_GET(T, GETTER_NAME, DEF_VALUE)                  \

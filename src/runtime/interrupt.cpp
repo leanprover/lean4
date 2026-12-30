@@ -112,8 +112,16 @@ void check_interrupted() {
 }
 
 void check_system(char const * component_name, bool do_check_interrupted) {
+    // Test here whether the checks have something to do. This function is called for each step of
+    // the kernel and the interpreter.
+#if defined(LEAN_USE_SPLIT_STACK)
     check_stack(component_name);
-    check_memory(component_name);
+#else
+    if (LEAN_UNLIKELY(reinterpret_cast<size_t>(get_stack_pointer()) < g_stack_threshold))
+        check_stack(component_name);
+#endif
+    if (g_max_memory != 0)
+        check_memory(component_name);
     if (do_check_interrupted) {
         check_interrupted();
         check_heartbeat();

@@ -6,6 +6,7 @@ Author: Leonardo de Moura
 */
 #include <memory.h>
 #include <iostream>
+#include <limits>
 #include "runtime/thread.h"
 #include "runtime/exception.h"
 #include "runtime/stackinfo.h"
@@ -73,27 +74,11 @@ size_t get_stack_size(bool main) {
 }
 #endif
 
-#ifndef __has_builtin
-#define __has_builtin(x) 0 /* for non-clang compilers */
-#endif
-
-// taken from https://github.com/llvm/llvm-project/blob/llvmorg-10.0.0-rc1/clang/lib/Basic/Stack.cpp#L24
-static void *get_stack_pointer() {
-#if __GNUC__ || __has_builtin(__builtin_frame_address)
-    return __builtin_frame_address(0);
-#elif defined(_MSC_VER)
-    return _AddressOfReturnAddress();
-#else
-    char x = 0;
-    char *volatile ptr = &x;
-    return ptr;
-#endif
-}
-
 LEAN_THREAD_VALUE(bool, g_stack_info_init, false);
 LEAN_THREAD_VALUE(size_t, g_stack_size, 0);
 LEAN_THREAD_VALUE(size_t, g_stack_base, 0);
-LEAN_THREAD_VALUE(size_t, g_stack_threshold, 0);
+// The initial value sends the first check of a thread to `check_stack`, which initializes it.
+LEAN_THREAD_GLOBAL_VALUE(size_t, g_stack_threshold, std::numeric_limits<size_t>::max());
 
 void save_stack_info(bool main) {
     g_stack_info_init = true;

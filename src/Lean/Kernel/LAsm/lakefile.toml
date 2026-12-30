@@ -1,5 +1,6 @@
 name = "lasm"
 defaultTargets = ["LAsm"]
+testDriver = "LAsmLint"
 requiresModuleSystem = true
 
 [[lean_lib]]
@@ -51,3 +52,14 @@ moreLeancArgs = [
   "-mllvm", "-force-attribute=lp_lasm_LAsm_ByteInterp_Packed_copySlotsLoopCold___redArg:noinline",
 ]
 
+[[lean_lib]]
+name = "LAsmTests"
+srcDir = "test"
+roots = ["LAsm.Tests"]
+globs = ["LAsm.Tests.+"]
+
+[[lean_lib]]
+name = "LAsmLint"
+srcDir = "test"
+roots = ["LAsm.Tools.Lint"]
+needs = ["LAsm", "LAsmTests"]

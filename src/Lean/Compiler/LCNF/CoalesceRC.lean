@@ -153,6 +153,24 @@ def coalesceArrayExchange? (read : LetDecl .impure) (k : Code .impure) :
     return .let arr (.let read k)
 
 /--
+If the only use of a reference snapshot is to acquire one field, retain that
+field during the read. The snapshot must stay protected until the increment,
+even when another thread can replace the contents of the reference.
+-/
+def coalesceRefField? (read : LetDecl .impure) (k : Code .impure) :
+    Option (CompilerM (Code .impure)) := do
+  let .fap ``ST.Prim.Ref.get #[.erased, .erased, .fvar r, .erased] := read.value | none
+  let .let field (.inc y 1 _ false (.dec z 1 _ false _ rest)) := k | none
+  let .oproj i x := field.value | none
+  guard (x == read.fvarId && y == field.fvarId && z == x)
+  return do
+    eraseLetDecl read
+    let idx ← mkLetDecl (pu := .impure) (← mkFreshBinderName `idx) ImpureType.uint32 (.lit (.uint32 i.toUInt32))
+    let field ← field.updateValue (.fap ``ST.Prim.Ref.getField
+      #[.erased, .erased, .fvar r, .fvar idx.fvarId, .erased])
+    return .let idx (.let field rest)
+
+/--
 Coalesce inc/dec operations within individual basic blocks.
 -/
 partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
@@ -180,6 +198,8 @@ where
         return k
     | .let decl k =>
       let k ← go k
+      if let some field := coalesceRefField? decl k then
+        return ← field
       /- Coalescing the continuation can remove intervening RC instructions and expose a
          matching write. The replacement reuses the already processed tail of `k`. -/
       if let some exchange := coalesceArrayExchange? decl k then

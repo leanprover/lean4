@@ -241,36 +241,36 @@ compiler turns them into jumps, and the C stack does not grow.
 variable (k : BytecodeInterpM UInt64)
 
 /-- Continues in the stack frame `frame` at the instruction `ip`. -/
-@[macro_inline] def goto (frame : StackFrame) (ip : CodePtr) (pool : ConstantPool) :
+@[inline] def goto (frame : StackFrame) (ip : CodePtr) (pool : ConstantPool) :
     BytecodeInterpM UInt64 :=
   withReader (fun a => { a with frame, ip, pool }) k
 /-- Continues in the running function at the instruction `ip`. -/
-@[macro_inline] def continueAt (ip : CodePtr) : BytecodeInterpM UInt64 :=
+@[inline] def continueAt (ip : CodePtr) : BytecodeInterpM UInt64 :=
   withReader (fun a => { a with ip }) k
 /-- Continues with the next instruction. The current one has `n` operands. -/
-@[macro_inline] def next (n : Nat) : BytecodeInterpM UInt64 := do continueAt k (← nextIp n)
+@[inline] def next (n : Nat) : BytecodeInterpM UInt64 := do continueAt k (← nextIp n)
 /-- Continues at the target of the current instruction, which is a jump. -/
-@[macro_inline] def jump (far : Bool) : BytecodeInterpM UInt64 := do
+@[inline] def jump (far : Bool) : BytecodeInterpM UInt64 := do
   let { ip, pool, .. } ← read
   continueAt k (ip.target pool far)
 /--
 Stores the result `v` and continues with the next instruction. The current one has `n` operands, and
 operand 0 is the stack slot for the result.
 -/
-@[macro_inline] def put (n : Nat) (v : UInt64) : BytecodeInterpM UInt64 := do
+@[inline] def put (n : Nat) (v : UInt64) : BytecodeInterpM UInt64 := do
   (← getFrame).setSlot (← opndUSize 0) v
   next k n
 /--
 Continues with the first instruction of `f`. The arguments of `f` are in the first stack slots of
 `frame`.
 -/
-@[macro_inline] def enter (frame : StackFrame) (f : BytecodeFn) : BytecodeInterpM UInt64 := do
+@[inline] def enter (frame : StackFrame) (f : BytecodeFn) : BytecodeInterpM UInt64 := do
   goto k frame (← f.code) (← f.pool)
 /--
 Calls `f`, whose arguments are already in `calleeFrame`. When `f` returns, the caller continues at
 `next`. Operand 0 of the current instruction is the stack slot for the result.
 -/
-@[macro_inline] def call (f : BytecodeFn) (next : CodePtr) : BytecodeInterpM UInt64 := do
+@[inline] def call (f : BytecodeFn) (next : CodePtr) : BytecodeInterpM UInt64 := do
   let { frame, ip, wide, pool, .. } ← read
   let callee ← calleeFrame
   checkStack callee
@@ -278,7 +278,7 @@ Calls `f`, whose arguments are already in `calleeFrame`. When `f` returns, the c
   enter k callee f
 
 /-- Runs `f 0`, …, `f (m - 1)`, where `m ≤ 8`. -/
-@[macro_inline] def forN (m : Arity) (f : Nat → BytecodeInterpM Unit) : BytecodeInterpM Unit :=
+@[inline] def forN (m : Arity) (f : Nat → BytecodeInterpM Unit) : BytecodeInterpM Unit :=
   match m with
   | .a1 => f 0
   | .a2 => do f 0; f 1
@@ -294,7 +294,7 @@ Calls `f`, whose arguments are already in `calleeFrame`. When `f` returns, the c
 Executes a conditional jump with the operands `t x n`. It jumps if `test v n` returns `true`, where
 `v` is the content of the stack slot `x`.
 -/
-@[macro_inline] def branch (far : Bool) (test : UInt64 → UInt64 → BytecodeInterpM Bool) :
+@[inline] def branch (far : Bool) (test : UInt64 → UInt64 → BytecodeInterpM Bool) :
     BytecodeInterpM UInt64 := do
   let { ip, wide, .. } ← read
   let args := ip.skip
@@ -305,7 +305,7 @@ Executes a conditional jump with the operands `t x n`. It jumps if `test v n` re
 Returns `v` from the running function. If C++ called this function, the loop ends with the result
 `v`. Otherwise the caller continues.
 -/
-@[macro_inline] def ret (v : UInt64) : BytecodeInterpM UInt64 := do
+@[inline] def ret (v : UInt64) : BytecodeInterpM UInt64 := do
   let frame ← getFrame
   if frame == (← read).base then return v
   else
@@ -317,11 +317,11 @@ Returns `v` from the running function. If C++ called this function, the loop end
 Copies one argument to the stack frame of the callee. Operand `i₀ + i` is the stack slot that
 contains the argument, and `n + i` is the index of the parameter.
 -/
-@[macro_inline] def storeArg (n : USize) (i₀ i : Nat) : BytecodeInterpM Unit := do
+@[inline] def storeArg (n : USize) (i₀ i : Nat) : BytecodeInterpM Unit := do
   (← calleeFrame).setSlot (n + i.toUSize) (← arg (i₀ + i))
 
 /-- Executes `d := pcall⟨m⟩ x₁ … xₘ f`. -/
-@[macro_inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
   forN m (storeArg 0 1)
   call k (.ofIndex (← opnd32 (1 + m.toNat))) (← nextIp32 (1 + m.toNat))
 
@@ -330,7 +330,7 @@ Executes `d := papply_⟨m⟩ x x₁ … xₘ`, which consumes the closure `x`. 
 bytecode function for this application, then the loop calls the function itself. Otherwise the
 runtime applies the closure.
 -/
-@[macro_inline] def papply (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def papply (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← obj 1
   if let some fn ← closureFn? f m.toNat.toUSize then
     let n ← unpackClosure f (← calleeFrame)
@@ -347,19 +347,19 @@ runtime applies the closure.
 /--
 Copies one field to the object `o`. Operand `i₀ + i` is the stack slot that contains field `i`.
 -/
-@[macro_inline] def storeField (o : Obj) (i₀ i : Nat) : BytecodeInterpM Unit := do
+@[inline] def storeField (o : Obj) (i₀ i : Nat) : BytecodeInterpM Unit := do
   o.setField i (← obj (i₀ + i))
 
 /--
 Stores the `m` object fields of `o` and then stores `o` as the result. The stack slots of the fields
 are the last operands of the instruction, starting at operand `i₀`.
 -/
-@[macro_inline] def setFields (m : Arity) (i₀ : Nat) (o : Obj) : BytecodeInterpM UInt64 := do
+@[inline] def setFields (m : Arity) (i₀ : Nat) (o : Obj) : BytecodeInterpM UInt64 := do
   forN m (storeField o i₀)
   put k (i₀ + m.toNat) o.bits
 
 /-- Executes `d := ctor⟨m⟩ tag size x₁ … xₘ`. -/
-@[macro_inline] def ctor (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def ctor (m : Arity) : BytecodeInterpM UInt64 := do
   setFields k m 3 (← Obj.allocCtor (← opnd 1) m.toNat.toUInt64 (← opnd 2))
 
 /--
@@ -369,7 +369,7 @@ four operands of the instruction are `d`, `x`, `tag` and `size`, where `x` conta
 * If `x` contains an object, its memory is used again.
 * If `x` contains the tagged scalar 0, a new object is allocated.
 -/
-@[macro_inline] def reuseCell (m : UInt64) : BytecodeInterpM Obj := do
+@[inline] def reuseCell (m : UInt64) : BytecodeInterpM Obj := do
   let o ← obj 1
   let tag ← opnd 2
   if o.isScalar then Obj.allocCtor tag m (← opnd 3)
@@ -378,22 +378,22 @@ four operands of the instruction are `d`, `x`, `tag` and `size`, where `x` conta
     return o
 
 /-- Executes `d := reuse⟨m⟩ x tag size x₁ … xₘ`. -/
-@[macro_inline] def reuse (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def reuse (m : Arity) : BytecodeInterpM UInt64 := do
   setFields k m 4 (← reuseCell m.toNat.toUInt64)
 
 /-- Executes `jmp_mov⟨m⟩ t d₁ … dₘ x₁ … xₘ` or `far_jmp_mov⟨m⟩`. -/
-@[macro_inline] def jmpMov (far : Bool) (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def jmpMov (far : Bool) (m : Arity) : BytecodeInterpM UInt64 := do
   let { ip, wide, .. } ← read
   moveSlots (← getFrame) ip.skip wide m.toNat.toUSize
   jump k far
 /-- Executes `tailcall_mov⟨m⟩ d₁ … dₘ x₁ … xₘ f`. -/
-@[macro_inline] def tailcallMov (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def tailcallMov (m : Arity) : BytecodeInterpM UInt64 := do
   let { ip, wide, .. } ← read
   moveSlots (← getFrame) ip wide m.toNat.toUSize
   enter k (← getFrame) (.ofIndex (← opnd32 (2 * m.toNat)))
 
 /-- Executes `d := ncall⟨m⟩ x₁ … xₘ c`. -/
-@[macro_inline] def ncall (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def ncall (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← const (← opnd (1 + m.toNat))
   let frame ← getFrame
   let { ip, wide, .. } ← read
@@ -410,28 +410,28 @@ four operands of the instruction are `d`, `x`, `tag` and `size`, where `x` conta
 Executes an instruction `d := op x` that stores `f x` in `d`. The following definitions do the same
 for more inputs and for functions on other types.
 -/
-@[macro_inline] def prim1 (f : UInt64 → NativeCall UInt64) : BytecodeInterpM UInt64 := do
+@[inline] def prim1 (f : UInt64 → NativeCall UInt64) : BytecodeInterpM UInt64 := do
   put k 2 (← (f (← arg 1)).run)
-@[macro_inline] def prim2 (f : UInt64 → UInt64 → NativeCall UInt64) : BytecodeInterpM UInt64 := do
+@[inline] def prim2 (f : UInt64 → UInt64 → NativeCall UInt64) : BytecodeInterpM UInt64 := do
   put k 3 (← (f (← arg 1) (← arg 2)).run)
-@[macro_inline] def prim3 (f : UInt64 → UInt64 → UInt64 → NativeCall UInt64) :
+@[inline] def prim3 (f : UInt64 → UInt64 → UInt64 → NativeCall UInt64) :
     BytecodeInterpM UInt64 := do
   put k 4 (← (f (← arg 1) (← arg 2) (← arg 3)).run)
-@[macro_inline] def u8 (f : UInt8 → UInt8 → UInt8) : BytecodeInterpM UInt64 :=
+@[inline] def u8 (f : UInt8 → UInt8 → UInt8) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f a.toUInt8 b.toUInt8).toUInt64)
-@[macro_inline] def u32 (f : UInt32 → UInt32 → UInt32) : BytecodeInterpM UInt64 :=
+@[inline] def u32 (f : UInt32 → UInt32 → UInt32) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f a.toUInt32 b.toUInt32).toUInt64)
-@[macro_inline] def u64 (f : UInt64 → UInt64 → UInt64) : BytecodeInterpM UInt64 :=
+@[inline] def u64 (f : UInt64 → UInt64 → UInt64) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return f a b)
-@[macro_inline] def f64 (f : Float → Float → Float) : BytecodeInterpM UInt64 :=
+@[inline] def f64 (f : Float → Float → Float) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f (.ofBits a) (.ofBits b)).toBits)
-@[macro_inline] def cmp8 (f : UInt8 → UInt8 → Bool) : BytecodeInterpM UInt64 :=
+@[inline] def cmp8 (f : UInt8 → UInt8 → Bool) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f a.toUInt8 b.toUInt8).toUInt64)
-@[macro_inline] def cmp32 (f : UInt32 → UInt32 → Bool) : BytecodeInterpM UInt64 :=
+@[inline] def cmp32 (f : UInt32 → UInt32 → Bool) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f a.toUInt32 b.toUInt32).toUInt64)
-@[macro_inline] def cmp64 (f : UInt64 → UInt64 → Bool) : BytecodeInterpM UInt64 :=
+@[inline] def cmp64 (f : UInt64 → UInt64 → Bool) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f a b).toUInt64)
-@[macro_inline] def cmpF64 (f : Float → Float → Bool) : BytecodeInterpM UInt64 :=
+@[inline] def cmpF64 (f : Float → Float → Bool) : BytecodeInterpM UInt64 :=
   prim2 k fun a b => .leaf (return (f (.ofBits a) (.ofBits b)).toUInt64)
 
 /--

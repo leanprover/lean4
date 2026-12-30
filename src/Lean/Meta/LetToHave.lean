@@ -109,10 +109,6 @@ private def LooseBVars.union (a b : LooseBVars) : LooseBVars :=
 private def LooseBVars.shiftOut (a : LooseBVars) : LooseBVars :=
   { low := a.low >>> 1, high := a.high.map (· - 1) }
 
-/-- Returns `false` if the index `i` is not in `a`. -/
-private def LooseBVars.mayContain (a : LooseBVars) (i : Nat) : Bool :=
-  if i < 63 then (a.low >>> i.toUInt64) &&& 1 != 0 else a.high.isSome
-
 /-- A lower bound, at least `d`, of the smallest index that is at least `d`. -/
 private def LooseBVars.minIndexFrom (a : LooseBVars) (d : Nat) : Nat :=
   let low := if d < 64 then a.low >>> d.toUInt64 <<< d.toUInt64 else 0
@@ -440,14 +436,15 @@ private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
   | .mvar .. => return e
   | _ =>
     let ctx ← read
-    if !ctx.checking || isClean e ctx then
+    let check := ctx.checking && !isClean e ctx
+    unless check do
       unless (← hasDepLetM e) do
         return e
-    else if mvarHead then
-      checkMVar e.getAppFn.mvarId! (← e.getAppArgs.mapM substEnv)
     let k ← key e
     if let some r := (← get).visited[k]? then
       return r
+    if check && mvarHead then
+      checkMVar e.getAppFn.mvarId! (← e.getAppArgs.mapM substEnv)
     let r ← visitCore e k mvarHead
     modify fun s => { s with visited := s.visited.insert k r }
     return r
@@ -473,7 +470,14 @@ private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr :=
   | .lam n t b _ =>
     let (t', tf) ← visitDomain t
     withVisitBinder k n t tf none fun _ => return e.updateLambdaE! t' (← visit b)
-  | .forallE .. => visitForall e
+  | .forallE n t b _ =>
+    let (t', tf) ← visitDomain t
+    withVisitBinder k n t tf none fun _ => do
+      let b' ← visit b
+      let ctx ← read
+      if ctx.checking && !b.isForall && !isClean b ctx then
+        checkType (← substEnv b')
+      return e.updateForallE! t' b'
   | .letE n t v b nondep =>
     let (t', tf) ← visitDomain t
     let v' ← visit v
@@ -482,11 +486,6 @@ private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr :=
       checkAgainst v tf
     withVisitBinder k n t tf (some (← substEnv v', nondep)) fun x => do
       let b' ← visit b
-      if ctx.checking then
-        if let some type ← cachedType? b then
-          -- The type of `b` can contain `x` only if it has a free variable and `b` references `x`.
-          unless type.hasFVar && (← looseBVars b).mayContain 0 do
-            modify fun s => { s with types := s.types.insert k type }
       let convert := !nondep && !(← getZetaDeltaFVarIds).contains x.fvarId!
       if convert then
         modify fun s => { s with numConverted := s.numConverted + 1 }
@@ -505,19 +504,6 @@ private partial def visitApp (e : Expr) (mvarHead : Bool) : M Expr := do
   if ctx.checking && !isClean e ctx then
     cacheType e (← checkApp f a)
   return r
-
-/-- Visits a `∀`-telescope, and checks that its domains and its body are types. -/
-private partial def visitForall (e : Expr) : M Expr := do
-  match e with
-  | .forallE n t b _ =>
-    let (t', tf) ← visitDomain t
-    withVisitBinder (← key e) n t tf none fun _ => return e.updateForallE! t' (← visitForall b)
-  | _ =>
-    let r ← visit e
-    let ctx ← read
-    if ctx.checking && !isClean e ctx then
-      checkType (← substEnv r)
-    return r
 
 end
 

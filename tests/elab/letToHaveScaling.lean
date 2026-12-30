@@ -158,6 +158,24 @@ def sharedMVarRedexes (n : Nat) : MetaM Expr := do
     mkApp (.lam `y nat (mkApp2 (mkConst ``Nat.add) t e) .default) (mkNatLit 0)
   return .letE `x nat (mkNatLit 0) e false
 
+/--
+`∀ (_ : T) (_ : Fin 0 → T) … (_ : Fin (n - 1) → T), Nat` with one shared
+`T = Nat → … → Nat → (let x := 0; Nat)` of `n` arrows.
+-/
+def sharedTelescope (n : Nat) : MetaM Expr := do
+  let t := (List.range n).foldl (init := Expr.letE `x nat (mkNatLit 0) nat false) fun t _ =>
+    .forallE `a nat t .default
+  let doms := #[t] ++ (List.range n).toArray.map fun i =>
+    Expr.forallE `i (mkApp (mkConst ``Fin) (mkNatLit i)) t .default
+  return doms.foldr (init := nat) fun d e => .forallE `p d e .default
+
+/-- `let x := 0; (… (0 + T) + …) + T` with `n` occurrences of one shared `T = ?d (Nat.succⁿ x)`. -/
+def sharedDelayed (n : Nat) : MetaM Expr := do
+  let t := mkApp (← delayedHead)
+    ((List.range n).foldl (init := Expr.bvar 0) fun t _ => mkApp (mkConst ``Nat.succ) t)
+  let e := (List.range n).foldl (init := mkNatLit 0) fun e _ => mkApp2 (mkConst ``Nat.add) e t
+  return .letE `x nat (mkNatLit 0) e false
+
 def heartbeatsOf (mk : Nat → MetaM Expr) (n : Nat) : MetaM Nat := do
   let e ← mk n
   let start ← IO.getNumHeartbeats
@@ -195,3 +213,5 @@ run_meta do
   checkScaling "dependentLambdaValue" dependentLambdaValue 100
   checkScaling "sharedMVar" sharedMVar 100
   checkScaling "sharedMVarRedexes" sharedMVarRedexes 50
+  checkScaling "sharedTelescope" sharedTelescope 50
+  checkScaling "sharedDelayed" sharedDelayed 100

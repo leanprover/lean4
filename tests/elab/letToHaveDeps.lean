@@ -155,3 +155,25 @@ run_meta do
   let r ← letToHave e
   let .letE _ _ _ (.app (.lam _ _ y _) _) _ := r | throwError "unexpected {r}"
   logInfo m!"{flags r ++ flags y}"
+
+/-!
+`let x := 0; let h : x = x := (let y := x; have w₁ := 0; …; have wₘ := 0; Eq.refl y); h` for
+`m = 63` and `m = 64`: the reference to `y` crosses 63 binders.
+-/
+
+/-- `let x := 0; let h : x = x := (let y := x; have w₁ := 0; …; have wₘ := 0; Eq.refl y); h`. -/
+def deepRefl (m : Nat) : Expr :=
+  let nat := mkConst ``Nat
+  let leaf := mkApp2 (mkConst ``Eq.refl [1]) nat (.bvar m)
+  let v := Expr.letE `y nat (.bvar 0)
+    ((List.range m).foldl (init := leaf) fun e _ => .letE `w nat (mkNatLit 0) e true) false
+  let ty := mkApp3 (mkConst ``Eq [1]) nat (.bvar 0) (.bvar 0)
+  .letE `x nat (mkNatLit 0) (.letE `h ty v (.bvar 0) false) false
+
+/-- info: [(x, true), (h, true)] [(x, true), (h, true)] -/
+#guard_msgs in
+run_meta do
+  let r₁ ← letToHave (deepRefl 63)
+  let r₂ ← letToHave (deepRefl 64)
+  check r₁; check r₂
+  logInfo m!"{flags r₁} {flags r₂}"

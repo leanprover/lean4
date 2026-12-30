@@ -115,7 +115,39 @@ example [A L] [B L] [F m L] : G m := inferInstance
 
 end Given
 
-/-! The subgoal has an answer, which the search uses once and before any other output. -/
+/-! If the search succeeds without fresh output arguments, they have no effect on the result. -/
+namespace Fallback
+
+inductive Z
+inductive S (α : Type)
+class O (α : Type) (n : outParam Nat) where path : List String
+class H (α : Type) where path : List String
+
+-- `O Z 2` is a subgoal of itself.
+instance (priority := low) : O Z 2 := ⟨["direct"]⟩
+instance [H α] : O α 2 := ⟨"O" :: H.path α⟩
+instance [O α 2] : H α := ⟨"H" :: O.path α⟩
+-- The search for `O Z ?n` diverges.
+class D (α : Type)
+instance [D (S α)] : D α := ⟨⟩
+instance [D α] : O α 3 := ⟨[]⟩
+class K (α : Type) where path : List String
+instance [O α 2] : K α := ⟨O.path α⟩
+/-- info: ["direct"] -/
+#guard_msgs in
+#eval K.path Z
+
+-- The fallback applies before the search for `O (S Z) ?n`, which diverges.
+class G (α : Type) where path : List String
+instance (priority := low) : G α := ⟨["fallback"]⟩
+instance [O α 0] : G α := ⟨O.path α⟩
+/-- info: ["fallback"] -/
+#guard_msgs in
+#eval G.path (S Z)
+
+end Fallback
+
+/-! The search uses each answer of a subgoal once, whatever the number of subgoals. -/
 namespace Once
 
 class C (m : Type → Type) (P : outParam Type) [A P] : Prop

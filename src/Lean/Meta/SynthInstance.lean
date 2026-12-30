@@ -81,17 +81,6 @@ structure ConsumerNode where
   size     : Nat -- instance size so far
   deriving Inhabited
 
-/-- A pending step of the search. -/
-inductive Task where
-  /-- Tries the remaining instances of a generator node. -/
-  | generate (node : GeneratorNode)
-  /--
-  Solves the next subgoal of `cNode` with fresh output arguments (`preprocessOutParam`), if the table
-  has no answer for `key`, the key of the subgoal.
-  -/
-  | retry (cNode : ConsumerNode) (key : Expr)
-  deriving Inhabited
-
 inductive Waiter where
   | consumerNode : ConsumerNode → Waiter
   | root         : Waiter
@@ -211,8 +200,10 @@ structure Context where
 -/
 structure State where
   result?        : Option AbstractMVarsResult    := none
-  taskStack      : Array Task                    := #[]
+  generatorStack : Array GeneratorNode           := #[]
   resumeStack    : Array (ConsumerNode × Answer) := #[]
+  /-- All goals, as nodes without subgoals. The search passes them to `retry` when `generatorStack` is empty. -/
+  retryStack     : Array ConsumerNode            := #[]
   tableEntries   : Std.HashMap Expr TableEntry   := {}
 
 abbrev SynthM := ReaderT Context $ StateRefT State MetaM
@@ -287,23 +278,23 @@ private def mkGeneratorNodeForType? (key mvar mvarType : Expr) : MetaM (Option G
 def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
   mkGeneratorNodeForType? key mvar (← instantiateMVars (← inferType mvar))
 
-private def newSubgoalCore (key : Expr) (waiter : Waiter) (mkNode : MetaM (Option GeneratorNode)) : SynthM Unit :=
+private def newSubgoalCore (key mvar : Expr) (waiter : Waiter) (mkNode : MetaM (Option GeneratorNode)) : SynthM Unit :=
   withTraceNode' `Meta.synthInstance do
+    let goal := { key, mvar, mctx := (← getMCtx), subgoals := [], size := 0 }
+    modify fun s => { s with
+      retryStack   := s.retryStack.push goal
+      tableEntries := s.tableEntries.insert key { waiters := #[waiter] } }
     match (← mkNode) with
     | none      => pure ((), m!"no instances for {key}")
     | some node =>
-      let entry : TableEntry := { waiters := #[waiter] }
-      modify fun s =>
-       { s with
-         taskStack    := s.taskStack.push (.generate node)
-         tableEntries := s.tableEntries.insert key entry }
+      modify fun s => { s with generatorStack := s.generatorStack.push node }
       pure ((), m!"new goal {key}")
 
 /--
   Create a new generator node for `mvar` and add `waiter` as its waiter.
   Build `key` with `mkTableKey` on the instantiated type of `mvar` in `mctx`. -/
 def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Waiter) : SynthM Unit :=
-  withMCtx mctx <| newSubgoalCore key waiter (mkGeneratorNode? key mvar)
+  withMCtx mctx <| newSubgoalCore key mvar waiter (mkGeneratorNode? key mvar)
 
 def findEntry? (key : Expr) : SynthM (Option TableEntry) := do
   return (← get).tableEntries[key]?
@@ -604,6 +595,139 @@ private def removeUnusedArguments? (mvarType : Expr) : MetaM (Option (Expr × Ex
         trace[Meta.synthInstance.unusedArgs] "{mvarType}\nhas unused arguments, reduced type{indentExpr mvarType'}\nTransformer{indentExpr transformer}"
         return some (mvarType', transformer)
 
+/-- Process the next subgoal in the given consumer node. -/
+def consume (cNode : ConsumerNode) : SynthM Unit := do
+  /- Filter out subgoals that have already been assigned when solving typing constraints.
+    This may happen when a local instance type depends on other local instances.
+    For example, in Mathlib, we have
+    ```
+    @Submodule.setLike : {R : Type u_1} → {M : Type u_2} →
+      [_inst_1 : Semiring R] →
+      [_inst_2 : AddCommMonoid M] →
+      [_inst_3 : @ModuleS R M _inst_1 _inst_2] →
+      SetLike (@Submodule R M _inst_1 _inst_2 _inst_3) M
+    ```
+  -/
+  let cNode := { cNode with
+    subgoals := ← withMCtx cNode.mctx do
+      cNode.subgoals.filterM (not <$> ·.mvarId!.isAssigned)
+  }
+  match cNode.subgoals with
+  | []      => addAnswer cNode
+  | mvar::_ => withMCtx cNode.mctx do
+     let waiter := Waiter.consumerNode cNode
+     -- The key renames unassigned metavariables. Instance lookup needs their original identities.
+     let mvarType ← instantiateMVars (← inferType mvar)
+     let key ← mkTableKey mvarType
+     let entry? ← findEntry? key
+     match entry? with
+     | none       =>
+       -- Remove unused arguments and try again, see comment at `removeUnusedArguments?`
+       match (← removeUnusedArguments? mvarType) with
+       | none => newSubgoalCore key mvar waiter (mkGeneratorNodeForType? key mvar mvarType)
+       | some (mvarType', transformer) =>
+         let key' ← withMCtx cNode.mctx <| mkTableKey mvarType'
+         match (← findEntry? key') with
+         | none =>
+           let (mctx', mvar') ← withMCtx cNode.mctx do
+             let mvar' ← mkFreshExprMVar mvarType'
+             return (← getMCtx, mvar')
+           newSubgoal mctx' key' mvar' (Waiter.consumerNode { cNode with mctx := mctx', subgoals := mvar'::cNode.subgoals })
+         | some entry' =>
+           let answers' ← entry'.answers.mapM fun a => withMCtx cNode.mctx do
+             let trAnswr := Expr.betaRev transformer #[← instantiateMVars a.result.expr]
+             let trAnswrType ← inferType trAnswr
+             pure { a with result.expr := trAnswr, resultType := trAnswrType }
+           modify fun s =>
+             { s with
+               resumeStack  := answers'.foldl (fun s answer => s.push (cNode, answer)) s.resumeStack,
+               tableEntries := s.tableEntries.insert key' { entry' with waiters := entry'.waiters.push waiter } }
+     | some entry => modify fun s =>
+       { s with
+         resumeStack  := entry.answers.foldl (fun s answer => s.push (cNode, answer)) s.resumeStack,
+         tableEntries := s.tableEntries.insert key { entry with waiters := entry.waiters.push waiter } }
+
+def getTop : SynthM GeneratorNode :=
+  return (← get).generatorStack.back!
+
+@[inline] def modifyTop (f : GeneratorNode → GeneratorNode) : SynthM Unit :=
+  modify fun s => { s with generatorStack := s.generatorStack.modify (s.generatorStack.size - 1) f }
+
+/-- Try the next instance in the node on the top of the generator stack. -/
+def generate : SynthM Unit := do
+  let gNode ← getTop
+  if gNode.currInstanceIdx == 0  then
+    modify fun s => { s with generatorStack := s.generatorStack.pop }
+  else
+    let key  := gNode.key
+    let idx  := gNode.currInstanceIdx - 1
+    let inst := gNode.instances[idx]!
+    let mctx := gNode.mctx
+    let mvar := gNode.mvar
+    if (← getRecordedOption backward.synthInstance.canonInstances) then
+      if gNode.resolvedType?.isSome then
+        if let some entry := (← get).tableEntries[key]? then
+          if entry.answers.any fun answer => answer.result.numMVars == 0 then
+            /-
+            We already have an answer that:
+              1. its result does not have metavariables.
+              2. its types do not have metavariables.
+
+            Thus, we can skip other solutions because we assume instances are "morally canonical".
+            We have added this optimization to address issue #3996.
+
+            Remark: Condition 1 is important since root nodes only take into account results
+            that do **not** contain metavariables. This extra check was added to address issue #4213.
+            -/
+            modify fun s => { s with generatorStack := s.generatorStack.pop }
+            return
+    discard do withMCtx mctx do
+      withTraceNode `Meta.synthInstance.apply
+        (fun _ => return m!"apply {inst.val} to {← instantiateMVars (← inferType mvar)}") do
+      modifyTop fun gNode => { gNode with currInstanceIdx := idx }
+      if let some (mctx, subgoals) ← tryResolveCore mvar inst gNode.resolvedType? then
+        consume { key, mvar, subgoals, mctx, size := 0 }
+        return some ()
+      return none
+
+def getNextToResume : SynthM (ConsumerNode × Answer) := do
+  let r := (← get).resumeStack.back!
+  modify fun s => { s with resumeStack := s.resumeStack.pop }
+  return r
+
+/--
+  Given `(cNode, answer)` on the top of the resume stack, continue execution by using `answer` to solve the
+  next subgoal. -/
+def resume : SynthM Unit := do
+  let (cNode, answer) ← getNextToResume
+  match cNode.subgoals with
+  | []         => panic! "resume found no remaining subgoals"
+  | mvar::rest =>
+    match (← tryAnswer cNode.mctx mvar answer) with
+    | none      => return ()
+    | some mctx =>
+      withMCtx mctx do
+      let goal    ← inferType cNode.mvar
+      let subgoal ← inferType mvar
+      withTraceNode `Meta.synthInstance.resume
+        (fun _ => withMCtx cNode.mctx do
+          return m!"propagating {← instantiateMVars answer.resultType} to subgoal {← instantiateMVars subgoal} of {← instantiateMVars goal}") do
+      trace[Meta.synthInstance.resume] "size: {cNode.size + answer.size}"
+      consume { key := cNode.key, mvar := cNode.mvar, subgoals := rest, mctx, size := cNode.size + answer.size }
+
+/-!
+Type class parameters can be annotated with `outParam` annotations.
+
+Given `C a_1 ... a_n`, we replace `a_i` with a fresh metavariable `?m_i` IF
+`a_i` is an `outParam`.
+The result is type correct because we reject type class declarations IF
+it contains a regular parameter X that depends on an `out` parameter Y.
+
+Then, we execute type class resolution as usual.
+If it succeeds, and metavariables ?m_i have been assigned, we try to unify
+the original type `C a_1 ... a_n` with the normalized one.
+-/
+
 private partial def preprocessOutParam (type : Expr) : MetaM Expr :=
   forallTelescope type fun xs typeBody => do
     /- **Note**: See similar test at preprocess. -/
@@ -649,34 +773,18 @@ private partial def preprocessOutParam (type : Expr) : MetaM Expr :=
       let args ← preprocessArgs cType 0 args
       mkForallFVars xs (mkAppN c args)
 
-/-- Lets `cNode` wait for the answers of the table entry `entry` for `key`. -/
-private def waitFor (cNode : ConsumerNode) (key : Expr) (entry : TableEntry) : SynthM Unit :=
-  modify fun s =>
-    { s with
-      resumeStack  := entry.answers.foldl (fun s answer => s.push (cNode, answer)) s.resumeStack,
-      tableEntries := s.tableEntries.insert key { entry with waiters := entry.waiters.push (.consumerNode cNode) } }
-
-private def hasAnswer (key : Expr) : SynthM Bool :=
-  return (← findEntry? key).any (!·.answers.isEmpty)
-
 /--
-Schedules `Task.retry` for the next subgoal of `cNode`. The search reaches the task when all tasks
-that are scheduled later are done.
--/
-private def scheduleRetry (cNode : ConsumerNode) (key : Expr) : SynthM Unit := do
-  unless (← hasAnswer key) do
-    modify fun s => { s with taskStack := s.taskStack.push (.retry cNode key) }
+Replaces the output arguments of the goal type `type` by fresh metavariables, and removes the binders
+that the input arguments do not use. Returns the new type and a function that converts a solution of
+the new type into a solution of `type`, up to the output arguments. Returns `none` if the class has no
+output parameters.
 
-/--
-Replaces the output arguments of the subgoal type `mvarType` by fresh metavariables and removes the
-binders that the input arguments do not use. Returns the new type and a function that converts a
-solution of the new type into a solution of `mvarType`, up to unification of the output arguments.
-Returns `none` if the class has no output parameters.
-
-Example: `(a b : Nat) → O (r a) (?n a b)` with output `?n a b` becomes `(a : Nat) → O (r a) (?n' a)`.
+Example: if `n` is the output parameter of `O (α : Type) (n : outParam Nat)`, then
+`(a b : Nat) → O (Fin a) (a + b)` becomes `(a : Nat) → O (Fin a) (?n a)`, with the function
+`fun s a b => s a`.
 -/
-private def eraseOutParams? (mvarType : Expr) : MetaM (Option (Expr × Option Expr)) := do
-  let inputType? ← forallTelescopeReducing mvarType fun xs body => do
+private def eraseOutParams? (type : Expr) : MetaM (Option (Expr × Expr)) := do
+  let inputType? ← forallTelescopeReducing type fun xs body => do
     let body ← whnfR body
     let .const declName _ := body.getAppFn | return none
     let outParamsPos := (getOutParamPositions? (← getEnv) declName).getD #[]
@@ -685,149 +793,26 @@ private def eraseOutParams? (mvarType : Expr) : MetaM (Option (Expr × Option Ex
     let args := body.getAppArgs.mapIdx fun i arg => if outParamsPos.contains i then mkSort 0 else arg
     return some (← mkForallFVars xs (mkAppN body.getAppFn args))
   let some inputType := inputType? | return none
-  match (← removeUnusedArguments? inputType) with
-  | none => return some (← preprocessOutParam inputType, none)
-  | some (inputType', transformer) => return some (← preprocessOutParam inputType', transformer)
-
-/-- Process the next subgoal in the given consumer node. -/
-def consume (cNode : ConsumerNode) : SynthM Unit := do
-  /- Filter out subgoals that have already been assigned when solving typing constraints.
-    This may happen when a local instance type depends on other local instances.
-    For example, in Mathlib, we have
-    ```
-    @Submodule.setLike : {R : Type u_1} → {M : Type u_2} →
-      [_inst_1 : Semiring R] →
-      [_inst_2 : AddCommMonoid M] →
-      [_inst_3 : @ModuleS R M _inst_1 _inst_2] →
-      SetLike (@Submodule R M _inst_1 _inst_2 _inst_3) M
-    ```
-  -/
-  let cNode := { cNode with
-    subgoals := ← withMCtx cNode.mctx do
-      cNode.subgoals.filterM (not <$> ·.mvarId!.isAssigned)
-  }
-  match cNode.subgoals with
-  | []      => addAnswer cNode
-  | mvar::_ => withMCtx cNode.mctx do
-     let waiter := Waiter.consumerNode cNode
-     -- The key renames unassigned metavariables. Instance lookup needs their original identities.
-     let mvarType ← instantiateMVars (← inferType mvar)
-     let key ← mkTableKey mvarType
-     let entry? ← findEntry? key
-     match entry? with
-     | none       =>
-       -- Remove unused arguments and try again, see comment at `removeUnusedArguments?`
-       match (← removeUnusedArguments? mvarType) with
-       | none =>
-         scheduleRetry cNode key
-         newSubgoalCore key waiter (mkGeneratorNodeForType? key mvar mvarType)
-       | some (mvarType', transformer) =>
-         let key' ← withMCtx cNode.mctx <| mkTableKey mvarType'
-         scheduleRetry cNode key'
-         match (← findEntry? key') with
-         | none =>
-           let (mctx', mvar') ← withMCtx cNode.mctx do
-             let mvar' ← mkFreshExprMVar mvarType'
-             return (← getMCtx, mvar')
-           newSubgoal mctx' key' mvar' (Waiter.consumerNode { cNode with mctx := mctx', subgoals := mvar'::cNode.subgoals })
-         | some entry' =>
-           let answers' ← entry'.answers.mapM fun a => withMCtx cNode.mctx do
-             let trAnswr := Expr.betaRev transformer #[← instantiateMVars a.result.expr]
-             let trAnswrType ← inferType trAnswr
-             pure { a with result.expr := trAnswr, resultType := trAnswrType }
-           modify fun s =>
-             { s with
-               resumeStack  := answers'.foldl (fun s answer => s.push (cNode, answer)) s.resumeStack,
-               tableEntries := s.tableEntries.insert key' { entry' with waiters := entry'.waiters.push waiter } }
-     | some entry =>
-       scheduleRetry cNode key
-       waitFor cNode key entry
+  let (inputType, transformer) := (← removeUnusedArguments? inputType).getD
+    (inputType, mkLambda `s .default inputType (mkBVar 0))
+  return some (← instantiateMVars (← preprocessOutParam inputType), transformer)
 
 /--
-Implements `Task.retry`. Example: consider an instance `[B P] [C m P] : C (T m) P` where
-`class C (m) (P : outParam Type) [A P]` and `B P` extends `A P`. For the subgoal
-`@C (StateT Nat Id) ?P (B.toA ?l)`, no instance matches as long as `?P` is unknown. The answer for
-`@C (StateT Nat Id) ?P' ?o` determines `?P`, and then `B.toA ?l` unifies with the value of `?o`.
+Solves `goal` with fresh output arguments, if it has no answer. The answers become
+answers of the goal, and each consumer unifies them with its own output arguments.
+
+Example: consider an instance `[B P] [C m P] : C (T m) P` where `class C (m) (P : outParam Type) [A P]`
+and `B P` extends `A P`. For the subgoal `@C (StateT Nat Id) ?P (B.toA ?l)`, no instance matches as long
+as `?P` is unknown. The answer to `@C (StateT Nat Id) ?P' ?o` determines `?P`, and then `B.toA ?l`
+unifies with the value of `?o`.
 -/
-private def retry (cNode : ConsumerNode) (key : Expr) : SynthM Unit := do
-  if (← hasAnswer key) then return
-  let mvar :: _ := cNode.subgoals | return
-  withMCtx cNode.mctx do
-    let some (type, transformer?) ← eraseOutParams? (← instantiateMVars (← inferType mvar)) | return
-    let mvar' ← mkFreshExprMVar type
-    let key' ← mkTableKey (← instantiateMVars type)
-    if key' == key then return
-    let some transformer := transformer? |
-      match (← findEntry? key') with
-      | none       => newSubgoal (← getMCtx) key' mvar' (.consumerNode cNode)
-      | some entry => waitFor cNode key' entry
-      return
-    -- `cNode` waits for the goal with all binders, which has the subgoal `mvar'`.
-    let goal := transformer.beta #[mvar']
-    let goalKey ← mkTableKey (← instantiateMVars (← inferType goal))
-    match (← findEntry? goalKey) with
-    | some entry => waitFor cNode goalKey entry
-    | none       =>
-      modify fun s => { s with tableEntries := s.tableEntries.insert goalKey { waiters := #[.consumerNode cNode] } }
-      consume { mvar := goal, key := goalKey, mctx := (← getMCtx), subgoals := [mvar'], size := 0 }
-
-/-- Try the next instance in the generator node `gNode`. -/
-def generate (gNode : GeneratorNode) : SynthM Unit := do
-  unless gNode.currInstanceIdx == 0 do
-    let key  := gNode.key
-    let idx  := gNode.currInstanceIdx - 1
-    let inst := gNode.instances[idx]!
-    let mctx := gNode.mctx
-    let mvar := gNode.mvar
-    if (← getRecordedOption backward.synthInstance.canonInstances) then
-      if gNode.resolvedType?.isSome then
-        if let some entry := (← get).tableEntries[key]? then
-          if entry.answers.any fun answer => answer.result.numMVars == 0 then
-            /-
-            We already have an answer that:
-              1. its result does not have metavariables.
-              2. its types do not have metavariables.
-
-            Thus, we can skip other solutions because we assume instances are "morally canonical".
-            We have added this optimization to address issue #3996.
-
-            Remark: Condition 1 is important since root nodes only take into account results
-            that do **not** contain metavariables. This extra check was added to address issue #4213.
-            -/
-            return
-    discard do withMCtx mctx do
-      withTraceNode `Meta.synthInstance.apply
-        (fun _ => return m!"apply {inst.val} to {← instantiateMVars (← inferType mvar)}") do
-      modify fun s => { s with taskStack := s.taskStack.push (.generate { gNode with currInstanceIdx := idx }) }
-      if let some (mctx, subgoals) ← tryResolveCore mvar inst gNode.resolvedType? then
-        consume { key, mvar, subgoals, mctx, size := 0 }
-        return some ()
-      return none
-
-def getNextToResume : SynthM (ConsumerNode × Answer) := do
-  let r := (← get).resumeStack.back!
-  modify fun s => { s with resumeStack := s.resumeStack.pop }
-  return r
-
-/--
-  Given `(cNode, answer)` on the top of the resume stack, continue execution by using `answer` to solve the
-  next subgoal. -/
-def resume : SynthM Unit := do
-  let (cNode, answer) ← getNextToResume
-  match cNode.subgoals with
-  | []         => panic! "resume found no remaining subgoals"
-  | mvar::rest =>
-    match (← tryAnswer cNode.mctx mvar answer) with
-    | none      => return ()
-    | some mctx =>
-      withMCtx mctx do
-      let goal    ← inferType cNode.mvar
-      let subgoal ← inferType mvar
-      withTraceNode `Meta.synthInstance.resume
-        (fun _ => withMCtx cNode.mctx do
-          return m!"propagating {← instantiateMVars answer.resultType} to subgoal {← instantiateMVars subgoal} of {← instantiateMVars goal}") do
-      trace[Meta.synthInstance.resume] "size: {cNode.size + answer.size}"
-      consume { key := cNode.key, mvar := cNode.mvar, subgoals := rest, mctx, size := cNode.size + answer.size }
+private def retry (goal : ConsumerNode) : SynthM Unit := do
+  unless (← getEntry goal.key).answers.isEmpty do return
+  withMCtx goal.mctx do
+    let some (type, transformer) ← eraseOutParams? (← instantiateMVars (← inferType goal.mvar)) | return
+    if (← mkTableKey type) == goal.key then return
+    let subgoal ← mkFreshExprMVar type
+    consume { goal with mvar := transformer.beta #[subgoal], mctx := (← getMCtx), subgoals := [subgoal] }
 
 def step : SynthM Bool := do
   checkSystem
@@ -835,11 +820,12 @@ def step : SynthM Bool := do
   if !s.resumeStack.isEmpty then
     resume
     return true
-  else if let some task := s.taskStack.back? then
-    modify fun s => { s with taskStack := s.taskStack.pop }
-    match task with
-    | .generate gNode => generate gNode
-    | .retry cNode key => retry cNode key
+  else if !s.generatorStack.isEmpty then
+    generate
+    return true
+  else if let some goal := s.retryStack.back? then
+    modify fun s => { s with retryStack := s.retryStack.pop }
+    retry goal
     return true
   else
     return false
@@ -872,19 +858,6 @@ def main (type : Expr) (maxResultSize : Nat) : MetaM (Option AbstractMVarsResult
            throw ex
 
 end SynthInstance
-
-/-!
-Type class parameters can be annotated with `outParam` annotations.
-
-Given `C a_1 ... a_n`, we replace `a_i` with a fresh metavariable `?m_i` IF
-`a_i` is an `outParam`.
-The result is type correct because we reject type class declarations IF
-it contains a regular parameter X that depends on an `out` parameter Y.
-
-Then, we execute type class resolution as usual.
-If it succeeds, and metavariables ?m_i have been assigned, we try to unify
-the original type `C a_1 ... a_n` with the normalized one.
--/
 
 /-- Result kind for `preprocess` -/
 private inductive PreprocessKind where

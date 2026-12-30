@@ -295,8 +295,6 @@
     [Meta.synthInstance] ✅️ new goal Std.PartialOrderPackage Nat
       [Meta.synthInstance.instances] #[@Std.LinearOrderPackage.toPartialOrderPackage]
   [Meta.synthInstance.apply] ✅️ apply @Std.LinearOrderPackage.toPartialOrderPackage to Std.PartialOrderPackage Nat
-    [Meta.synthInstance] ✅️ no instances for Std.LinearOrderPackage Nat
-      [Meta.synthInstance.instances] #[]
   [Meta.synthInstance.apply] ✅️ apply @instBEqOfDecidableEq to BEq Nat
     [Meta.synthInstance] ✅️ new goal DecidableEq Nat
       [Meta.synthInstance.instances] #[instDecidableEqNat]

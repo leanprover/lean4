@@ -146,6 +146,26 @@ extern "C" LEAN_EXPORT obj_res lean_get_stderr() {
     return get_stream_current_stderr().to_obj_arg();
 }
 
+/* PROTOTYPE (build workers). setDefaultStdout, setDefaultStderr : FS.Stream -> BaseIO FS.Stream
+
+   Replaces the stream that a thread writes to when it did not set one of its own, and returns
+   the previous one. A `lean` process writes the output of all its threads to its standard
+   streams; a build worker collects the output of a request in buffers, and the tasks of the
+   request run on threads that start with these defaults. */
+extern "C" LEAN_EXPORT obj_res lean_get_set_default_stdout(obj_arg h) {
+    lean_mark_mt(h);
+    object * r = g_stream_stdout;
+    g_stream_stdout = h;
+    return r;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_get_set_default_stderr(obj_arg h) {
+    lean_mark_mt(h);
+    object * r = g_stream_stderr;
+    g_stream_stderr = h;
+    return r;
+}
+
 /* setStdin  : FS.Stream -> BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_set_stdin(obj_arg h) {
     object_ref & x = get_stream_current_stdin();

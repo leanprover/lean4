@@ -699,6 +699,12 @@ opaque buildWorkerTemplate (dir : @& String) : IO String
 @[extern "lean_build_worker_reset_threads"]
 opaque buildWorkerResetThreads : BaseIO Unit
 
+@[extern "lean_get_set_default_stdout"]
+opaque setDefaultStdout : IO.FS.Stream → BaseIO IO.FS.Stream
+
+@[extern "lean_get_set_default_stderr"]
+opaque setDefaultStderr : IO.FS.Stream → BaseIO IO.FS.Stream
+
 @[extern "lean_build_worker_listen"]
 opaque buildWorkerListen (sock : @& String) : IO UInt32
 
@@ -732,8 +738,17 @@ def serveBuildWorkerRequest (fd : UInt32) (cwd : String) : IO Unit := do
     if buildWorkerRequestNeedsProcess setup? then
       buildWorkerSend fd 1 0 .empty .empty
     else
-      let exitCode ← IO.withStdout (.ofBuffer bOut) <| IO.withStderr (.ofBuffer bErr) <|
-        runBuildWorkerRequest args setup?
+      let out := IO.FS.Stream.ofBuffer bOut
+      let err := IO.FS.Stream.ofBuffer bErr
+      -- The tasks of the request write to its output as well, as the threads of a process write
+      -- to its standard streams: their threads start with these streams.
+      let oldOut ← setDefaultStdout out
+      let oldErr ← setDefaultStderr err
+      let exitCode ← try
+          IO.withStdout out <| IO.withStderr err <| runBuildWorkerRequest args setup?
+        finally
+          discard <| setDefaultStdout oldOut
+          discard <| setDefaultStderr oldErr
       buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
   catch e =>
     -- decline, so that the client does the work itself
@@ -756,19 +771,17 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
   requestSnapshotGlobals
   repeat
     let fd ← buildWorkerAccept listenFd
-    -- The request gets its own thread: its standard streams are thread-local. The next request
-    -- starts after this one has ended; the build tool sends one at a time.
-    let task ← IO.asTask (prio := .dedicated) do
-      -- as the frontend does at the start of a process; the import of the request turns it off
-      unsafe enableInitializersExecution
-      requestBegin
-      -- no object of the request may be in use after `requestEnd`
-      match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with
-      | .ok _ => pure ()
-      | .error _ => pure ()
-      requestEnd
-    discard <| IO.wait task
-    -- the next request starts with the threads of a fresh process
+    -- The request runs on this thread, which has the large stack that a process elaborates on.
+    -- as the frontend does at the start of a process; the import of the request turns it off
+    unsafe enableInitializersExecution
+    requestBegin
+    -- no object of the request may be in use after `requestEnd`
+    match (← (serveBuildWorkerRequest fd cwd).toBaseIO) with
+    | .ok _ => pure ()
+    | .error _ => pure ()
+    requestEnd
+    -- The next request starts with the threads of a fresh process. The threads must not end
+    -- while the heap of the request exists.
     buildWorkerResetThreads
   return 0
 

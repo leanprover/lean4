@@ -870,7 +870,7 @@ structure Bytecode where
 
 /--
 Lowers the declaration `d`. The result is `none` in each of the following cases:
-* `d` has no body, or the body is not supported.
+* `d` has no body, or the body is not supported or malformed.
 * The number of a variable is greater than `Stack.maxVars`.
 * The stack frame needs more than `Stack.maxFrame` bytes.
 * The index of the constant for a far jump does not fit in 16 bits.
@@ -899,7 +899,8 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
     labels := Array.replicate (info.maxJp + 2) 0
     jps := Array.replicate (info.maxJp + 1) none }
   let frame := s.maxSlots.toUInt64 * 8 + callerSize.toUInt64
-  if s.failed || frame > Stack.maxFrame then return none
+  -- a gap is still open if a jump is outside the scope of its join point
+  if s.failed || s.labels.any (· != 0) || frame > Stack.maxFrame then return none
   return some { code := ← code.get, pool := setWord (← pool.swap .empty) 0 frame.toUInt32 }
 
 end Lean.Compiler.Bytecode.Lower

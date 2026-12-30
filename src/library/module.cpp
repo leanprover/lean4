@@ -558,10 +558,6 @@ static object * compacted_region_read_core(b_obj_arg ofname, b_obj_arg odep_regi
 #endif
 
         if (!buffer) {
-            static bool report = getenv("LEAN_BUILD_WORKER_HEAP_REPORT") != nullptr;
-            if (report)
-                fprintf(stderr, "build worker: copied instead of mapped: %zu KB, base %p, %s: %s\n",
-                        static_cast<size_t>(size) >> 10, static_cast<void *>(base_addr), strerror(mmap_errno), olean_fn.c_str());
             buffer = static_cast<char *>(malloc(size));
             if (!buffer) {
                 sstream msg;

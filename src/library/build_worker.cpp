@@ -71,11 +71,7 @@ static bool write_str(int fd, char const * s, size_t n) {
 extern "C" void lean_shared_region_cache_counts(size_t * hits, size_t * misses);
 extern "C" void lean_request_counts(size_t * started, size_t * destroyed);
 extern "C" size_t lean_request_num_escapes();
-extern "C" void lean_request_memory_report(size_t * before_kb, size_t * after_kb);
-extern "C" void lean_request_main_heap_report();
-extern "C" void lean_request_purge_idle();
-extern "C" void lean_request_mappings_report();
-extern "C" void lean_request_memory_by_mapping(size_t * files_kb, size_t * other_kb, size_t * num_file_mappings);
+extern "C" void lean_request_return_idle_memory();
 
 namespace lean {
 #if defined(__linux__)
@@ -99,10 +95,8 @@ static bool parse_cpu_list(char const * str, cpu_set_t & set) {
    worker. A worker lives for the whole build, and its memory stays on the node where it was first
    used. Without the binding, the scheduler moves the worker's threads to other nodes over time,
    and they then work on memory that is far away; a process per module does not live long enough
-   for that. `LEAN_BUILD_WORKER_NUMA=off` turns the binding off. */
+   for that. */
 static void bind_worker_to_numa_node(std::string const & sock) {
-    char const * env = getenv("LEAN_BUILD_WORKER_NUMA");
-    if (env && strcmp(env, "off") == 0) return;
     cpu_set_t allowed;
     if (sched_getaffinity(0, sizeof(allowed), &allowed) != 0) return;
     // the nodes that have CPUs this process may use
@@ -191,16 +185,7 @@ static std::string g_worker_cwd;
     lean_request_counts(&started, &destroyed);
     fprintf(stderr, "build worker: %s; region cache hits %zu, misses %zu; request heaps %zu, destroyed %zu, escaped values %zu\n",
             why, hits, misses, started, destroyed, lean_request_num_escapes());
-    size_t before_kb = 0, after_kb = 0;
-    lean_request_memory_report(&before_kb, &after_kb);
-    fprintf(stderr, "build worker: anonymous memory %zu MB, after returning idle memory %zu MB\n",
-            before_kb / 1024, after_kb / 1024);
-    if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT"))
-        lean_request_main_heap_report(), lean_request_mappings_report();
-    size_t files_kb = 0, other_kb = 0, num_files = 0;
-    lean_request_memory_by_mapping(&files_kb, &other_kb, &num_files);
-    fprintf(stderr, "build worker: by mapping: module files %zu MB in %zu mappings, other %zu MB\n",
-            files_kb / 1024, num_files, other_kb / 1024);
+    lean_request_return_idle_memory();
     /* What the worker holds now that it has returned its idle memory: anonymous memory
        without the pages it gave up lazily, which the system takes when it needs them. Unlike
        the size of the worker during the build, this does not depend on which requests ran
@@ -322,11 +307,8 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg odir) {
    keeps as many threads as its most parallel request needed. The size limit of the pool does not
    change, so a request can use as many threads as before. Must be called when no task runs. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() {
-    static bool off = getenv("LEAN_BUILD_WORKER_KEEP_THREADS") != nullptr;
-    if (!off) {
-        lean_finalize_task_manager();
-        lean_init_task_manager();
-    }
+    lean_finalize_task_manager();
+    lean_init_task_manager();
     return box(0);
 }
 
@@ -389,36 +371,11 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
         char cwd[PATH_MAX];
         if (getcwd(cwd, sizeof(cwd))) g_worker_cwd = cwd;
     }
-    if (getenv("LEAN_BUILD_WORKER_HEAP_REPORT")) {
-        // for experiments: what a worker looks like before it serves anything
-        if (FILE * f = fopen("/proc/self/status", "r")) {
-            char line[256];
-            while (fgets(line, sizeof(line), f))
-                if (strncmp(line, "Threads:", 8) == 0 || strncmp(line, "RssAnon:", 8) == 0)
-                    fprintf(stderr, "build worker: at start: %s", line);
-            fclose(f);
-        }
-        if (DIR * d = opendir("/proc/self/task")) {
-            while (struct dirent * e = readdir(d)) {
-                if (atoi(e->d_name) <= 0) continue;
-                std::string path = std::string("/proc/self/task/") + e->d_name + "/comm";
-                char name[64] = "";
-                if (FILE * f = fopen(path.c_str(), "r")) { if (!fgets(name, sizeof(name), f)) name[0] = 0; fclose(f); }
-                fprintf(stderr, "build worker: at start: thread %s %s", e->d_name, name);
-            }
-            closedir(d);
-        }
-    }
 #if defined(__GLIBC__)
     /* The C library gives each thread a heap of its own, up to eight per CPU, and each keeps some
        memory that it cannot return. C++ code of the kernel and the runtime allocates from them.
-       A worker serves one module at a time, so it limits the number of these heaps.
-       `LEAN_BUILD_WORKER_MALLOC_ARENAS=<n>` sets the limit, 0 leaves the default. */
-    {
-        char const * env = getenv("LEAN_BUILD_WORKER_MALLOC_ARENAS");
-        int arenas = env ? atoi(env) : 4;
-        if (arenas > 0) mallopt(M_ARENA_MAX, arenas);
-    }
+       A worker serves one module at a time, so it limits the number of these heaps. */
+    mallopt(M_ARENA_MAX, 4);
 #endif
     bind_worker_to_numa_node(sock);
     open_instruction_counters();
@@ -458,14 +415,6 @@ static std::unordered_map<int, std::vector<std::string>> g_pending;
 /* buildWorkerAccept (listenFd : UInt32) : IO UInt32
    Reads the next request and returns the connection for its response. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
-    /* `LEAN_BUILD_WORKER_IDLE_PURGE=<ms>`: a worker that got no request for that long returns its
-       idle memory to the system. */
-    static const char * idle_env = getenv("LEAN_BUILD_WORKER_IDLE_PURGE");
-    if (idle_env) {
-        struct pollfd pfd = { static_cast<int>(listen_fd), POLLIN, 0 };
-        if (poll(&pfd, 1, atoi(idle_env)) == 0)
-            lean_request_purge_idle();
-    }
     int in = static_cast<int>(listen_fd);
     /* A worker that got no request for `LEAN_BUILD_WORKER_IDLE_EXIT` ms (default 30000, 0 for
        never) exits, so that a build holds only as many workers as it has parallel steps at the

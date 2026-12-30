@@ -815,6 +815,20 @@ def TopCallWp {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
     (bs₁ bs₂ bs₃ : ByteArray) (Q : ByteArrayRetTy → Prop) : Prop :=
   TopCallWpFn (Fn := FnWp w) (fun f => f) mod idx hi bs₁ bs₂ bs₃ Q
 
+def CallWpAtFn {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    (runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop)
+    {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (Q : vars Ty.Interp sig[idx].2 → Prop) : Prop :=
+  Module.Wp runFn Module.State.empty (mod (WpVarFn w Fn)) fun ms fs =>
+    runFn (fns.get fs idx) ms.initEnv ms.initState xs (fun _ r => Q r)
+
+def CallWpAt {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (Q : vars Ty.Interp sig[idx].2 → Prop) : Prop :=
+  CallWpAtFn (Fn := FnWp w) (fun f => f) mod idx xs Q
+
 theorem Module.sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
     {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
       (Body.State w → vars Ty.Interp rs → Prop) → Prop}
@@ -1482,6 +1496,75 @@ theorem callInterpOfWp_sound {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy 
     {Q} (hQ : TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) :
     Q (callInterpOfWp mod hwf idx hi bs₁ bs₂ bs₃ hfit h) :=
   Res.Sat_getOk _ (callInterpFuel_sound _ mod hwf idx hi bs₁ bs₂ bs₃ hQ)
+
+theorem evalFuel_sound {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    (fuel : Nat) {sig : List FnTy} (mod : PModuleTy w sig)
+    (hwf : Module.Wf mod) (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    {Q : vars Ty.Interp sig[idx].2 → Prop} (hQ : CallWpAtFn runFn mod idx xs Q) :
+    (evalFuel fuel mod idx xs).Sat Q := by
+  unfold evalFuel
+  unfold CallWpAtFn at hQ
+  have hmod := Module.sound
+    (hwf Ty.Interp Ty.Interp (Pre w) (LabelVal w) Fn (FnValRes w) EqRV (FnSound runFn))
+    (MemPrefix.empty (w := w)) hQ
+  refine hmod.bind fun r ⟨funcs₁, hpre₀, hfs, hQ₀⟩ => ?_
+  rcases r with ⟨state₀, addr₀, funcs₂⟩
+  dsimp only at hpre₀ hfs hQ₀ ⊢
+  have hf := Fns.Forall₂_get hfs idx
+  refine (hf fuel state₀.initEnv (stackTop w) state₀.initState xs _
+    hpre₀.toMemBounded hQ₀).bind fun (_, r) ⟨hr, _⟩ => hr
+
+theorem eval_exists_fuel {w : AddrWidth} {Fn : List Ty → List Ty → Type}
+    {runFn : ∀ {as rs}, Fn as rs → Body.Env w → Body.State w → vars Ty.Interp as →
+      (Body.State w → vars Ty.Interp rs → Prop) → Prop}
+    {sig : List FnTy} (mod : PModuleTy w sig) (hwf : Module.Wf mod)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (hfit : Module.allocFitsCall mod idx = true)
+    {Q : vars Ty.Interp sig[idx].2 → Prop} (hQ : CallWpAtFn runFn mod idx xs Q) :
+    ∃ fuel r, evalFuel fuel mod idx xs = .ok r ∧ Q r := by
+  unfold Module.allocFitsCall at hfit
+  rcases hb : Module.staticBounds dataStart (mod FitVar) with ⟨endAddr, stacks⟩
+  simp only [hb, decide_eq_true_eq] at hfit
+  rcases hfit with ⟨hdataFit, hstkFit⟩
+  unfold CallWpAtFn at hQ
+  obtain ⟨state₀, funcs_wp, funcs_fuel, funcs_i, hpre₀, hQ₀, hfs, hfs_fit, hfs_i, hmod_eq⟩ :=
+    Module.exists_fuel_aux
+      (hwf (fun _ => Unit) Ty.Interp (fun _ => Unit) (FuelLabel w)
+        (fun _ _ => Nat) (FuelFnPair w) (fun _ _ _ => True) RF_fit)
+      (hwf Ty.Interp Ty.Interp (Pre w) (FuelLabel w) Fn (FuelFnPair w) EqRV (FuelFnOk runFn))
+      (hwf Ty.Interp Ty.Interp (FuelLabel w) (LabelVal w) (FuelFnPair w) (FnValRes w) EqRV RF_eq)
+      (hwf Ty.Interp Ty.Interp (FuelLabel w) (FuelLabel w)
+        (FuelFnPair w) (FuelFnPair w) EqRV RF_mono)
+      (MemPrefix.empty (w := w)) hb hdataFit hQ
+  have hf₁ := Fns.Forall₂_get hfs idx
+  have hf₁_eq : (fns.get funcs_fuel idx).1 = fns.get funcs_i idx := Fns.Forall₂_get hfs_i idx
+  have hf₁_fit : fns.get stacks idx = (fns.get funcs_fuel idx).2 := Fns.Forall₂_get hfs_fit idx
+  obtain ⟨fuel, state', r, hok, hpost, _⟩ :=
+    hf₁.2 state₀.initEnv (stackTop w) state₀.initState xs _
+      hpre₀.toMemBounded (hf₁_fit ▸ hstkFit) hQ₀
+  refine ⟨fuel, r, ?_, hpost⟩
+  unfold evalFuel
+  rw [hmod_eq]
+  simp only [Res.bind, ← hf₁_eq, hok]
+
+def evalOfWp {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig) (hwf : Module.Wf mod)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (hfit : Module.allocFitsCall mod idx = true)
+    (h : ∃ Q, CallWpAt mod idx xs Q) : vars Ty.Interp sig[idx].2 :=
+  let f := findFuel (fun fuel => (evalFuel fuel mod idx xs).isOk) (by
+    rcases h with ⟨Q, hQ⟩
+    obtain ⟨fuel, r, hok, _⟩ := eval_exists_fuel mod hwf idx xs hfit hQ
+    exact ⟨fuel, by simp [hok, Res.isOk]⟩)
+  (evalFuel f.1 mod idx xs).getOk f.2
+
+theorem evalOfWp_sound {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (hwf : Module.Wf mod) (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (hfit : Module.allocFitsCall mod idx = true) (h : ∃ Q, CallWpAt mod idx xs Q)
+    {Q : vars Ty.Interp sig[idx].2 → Prop} (hQ : CallWpAt mod idx xs Q) :
+    Q (evalOfWp mod hwf idx xs hfit h) :=
+  Res.Sat_getOk _ (evalFuel_sound _ mod hwf idx xs hQ)
 
 end LAsm.MemCfg.Impl.Interp
 

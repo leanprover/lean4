@@ -14,7 +14,7 @@ import LAsm.MemLemmas
 
 namespace LAsm.ByteInterp
 
-open LAsm (PModule TopCallWp byteArrayFnSig ByteArrayRetTy fns)
+open LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy fns)
 
 private structure CompiledModData (sig : List FnTy) where
   w       : AddrWidth
@@ -36,6 +36,12 @@ public structure CompiledMod (sig : List FnTy) : Type where
   private mk ::
   private impl : CompiledModData sig
 
+@[expose] public section
+
+abbrev CompiledMod1 (as rs : List Ty) : Type := CompiledMod [(as, rs)]
+
+end
+
 public def compile {w : AddrWidth} {sig : List FnTy} (mod : PModule w sig) :
     Except String (CompiledMod sig) :=
   match compileModule (fun var => (mod var).impl) with
@@ -47,10 +53,22 @@ public def compile {w : AddrWidth} {sig : List FnTy} (mod : PModule w sig) :
       .ok ⟨{ w, prog := Prog.mk pp, exports := cp.exports,
              roBytes := cp.roBytes, rwBytes := cp.rwBytes }⟩
 
+@[expose] public def compile1 {w : AddrWidth} {as rs : List Ty} (mod : PModule w [(as, rs)]) :
+    Except String (CompiledMod1 as rs) :=
+  compile mod
+
 public def CompiledMod.memFits {sig : List FnTy} (cm : CompiledMod sig)
     (idx : Fin sig.length) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
   let sp := (cm.impl.layout idx).spInit3 bs₁ bs₂ bs₃
   decide (sp + 8 < USize.size ∧ sp < 2 ^ cm.impl.w.bits)
+
+public def CompiledMod.memFitsCall {sig : List FnTy} (cm : CompiledMod sig)
+    (idx : Fin sig.length) : Bool :=
+  let sp := (cm.impl.layout idx).spInit1
+  decide (sp + 8 < USize.size ∧ sp < 2 ^ cm.impl.w.bits)
+
+@[expose] public def CompiledMod1.memFits1 {as rs : List Ty} (cm : CompiledMod1 as rs) : Bool :=
+  cm.memFitsCall 0
 
 private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
     (out : ByteArray × List UInt64) : ByteArrayRetTy :=
@@ -161,5 +179,70 @@ public def CompiledMod.topCallInterpOfWp {w : AddrWidth} {sig : List FnTy} (cm :
     (UInt64.ofNat (l.spInit3 bs₁ bs₂ bs₃))
     (Exists.elim h fun _ hQ => ⟨_, topCallWp_progWp hwf hcomp idx hi hfits hQ⟩)
   extractRet l bs₁ bs₂ bs₃ out
+
+private theorem callWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+    (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
+    (idx : Fin sig.length) {xs : vars Ty.Interp sig[idx].1}
+    (hfits : cm.memFitsCall idx = true) {Q : vars Ty.Interp sig[idx].2 → Prop}
+    (hwp : CallWp mod idx xs Q) :
+    let l := cm.impl.layout idx
+    cm.impl.prog.Wp (cm.impl.exportFn idx).idx
+      (encVars xs)
+      l.initMem1
+      (UInt64.ofNat l.spInit1)
+      (fun out => Q (decVars sig[idx].2 out.2)) := by
+  obtain ⟨cp, pp, hc, he, rfl⟩ := compile_eq_ok hcomp
+  let l := cp.layout idx
+  have ⟨hf, hfw⟩ : l.spInit1 + 8 < USize.size ∧ l.spInit1 < 2 ^ w.bits :=
+    of_decide_eq_true hfits
+  obtain ⟨hfn, romem, m₀, hpwf, hlen, href, hdisj, hbwp⟩ :=
+    callWp_boxedWp LAsm.Fn.runRaw hwf hc idx hf hfw hwp
+  exact boxedToPackedWp hfn hpwf he hlen (initMem1_size l) hf href hdisj hbwp
+    fun _ _ _ _ _ _ hq => hq
+
+public def CompiledMod.evalOfWp {w : AddrWidth} {sig : List FnTy} (cm : CompiledMod sig)
+    {mod : PModule w sig} (hwf : mod.Wf) (hcomp : compile mod = .ok cm)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (hfits : cm.memFitsCall idx = true)
+    (h : ∃ Q, CallWp mod idx xs Q) : vars Ty.Interp sig[idx].2 :=
+  let l := cm.impl.layout idx
+  let out := cm.impl.prog.interpOfWp (cm.impl.exportFn idx).idx
+    (encVars xs)
+    l.initMem1
+    (UInt64.ofNat l.spInit1)
+    (Exists.elim h fun _ hQ => ⟨_, callWp_progWp hwf hcomp idx hfits hQ⟩)
+  decVars sig[idx].2 out.2
+
+@[expose] public def CompiledMod1.eval1OfWp {w : AddrWidth} {as rs : List Ty}
+    (cm : CompiledMod1 as rs) {mod : PModule w [(as, rs)]} (hwf : mod.Wf)
+    (hcomp : compile1 mod = .ok cm) (xs : vars Ty.Interp as) (hfits : cm.memFits1 = true)
+    (h : ∃ Q, CallWp mod 0 xs Q) : vars Ty.Interp rs :=
+  cm.evalOfWp hwf hcomp 0 xs hfits h
+
+public def evalOfWp? {w : AddrWidth} {sig : List FnTy} (mod : PModule w sig) (hwf : mod.Wf)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1)
+    (h : ∃ Q, CallWp mod idx xs Q) : Option (vars Ty.Interp sig[idx].2) :=
+  match hcomp : compile mod with
+  | .error _ => none
+  | .ok cm =>
+    if hfit : cm.memFitsCall idx = true then
+      some (cm.evalOfWp hwf hcomp idx xs hfit h)
+    else none
+
+@[expose] public def eval1OfWp? {w : AddrWidth} {as rs : List Ty} (mod : PModule w [(as, rs)])
+    (hwf : mod.Wf) (xs : vars Ty.Interp as)
+    (h : ∃ Q, CallWp mod 0 xs Q) : Option (vars Ty.Interp rs) :=
+  evalOfWp? mod hwf 0 xs h
+
+public def topCallInterpOfWp? {w : AddrWidth} {sig : List FnTy} (mod : PModule w sig)
+    (hwf : mod.Wf) (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
+    (bs₁ bs₂ bs₃ : ByteArray) (h : ∃ Q, TopCallWp mod idx hi bs₁ bs₂ bs₃ Q) :
+    Option ByteArrayRetTy :=
+  match hcomp : compile mod with
+  | .error _ => none
+  | .ok cm =>
+    if hfit : cm.memFits idx bs₁ bs₂ bs₃ = true then
+      some (cm.topCallInterpOfWp hwf hcomp idx hi bs₁ bs₂ bs₃ hfit h)
+    else none
 
 end LAsm.ByteInterp

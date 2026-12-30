@@ -361,6 +361,11 @@ def Module.staticBounds {w : AddrWidth} (addr : Nat) {sig} :
   | .letfn _ f k => Module.staticBounds addr (k (FuncDef.maxStack f))
   | .ret fs => (addr, fs)
 
+def Module.allocFitsCall {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) : Bool :=
+  let (endAddr, stacks) := Module.staticBounds dataStart (mod FitVar)
+  decide (endAddr ≤ dataLimit w ∧ dataLimit w + fns.get stacks idx ≤ (stackTop w).toNat)
+
 def Module.allocFits {w : AddrWidth} {sig : List FnTy} (mod : PModuleTy w sig)
     (idx : Fin sig.length) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
   let (endAddr, stacks) := Module.staticBounds dataStart (mod FitVar)
@@ -395,6 +400,12 @@ def callInterpFuel {w : AddrWidth} (fuel : Nat) {sig : List FnTy} (mod : PModule
         | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)
         | _, _, _ => .stuck)
   else .oom
+
+def evalFuel {w : AddrWidth} (fuel : Nat) {sig : List FnTy} (mod : PModuleTy w sig)
+    (idx : Fin sig.length) (xs : vars Ty.Interp sig[idx].1) : Res (vars Ty.Interp sig[idx].2) :=
+  (Module.interp Module.State.empty dataStart (mod (InterpVar w))).bind fun (state₀, _, funcs) =>
+    (fns.get funcs idx fuel state₀.initEnv (stackTop w) state₀.initState xs).bind
+      fun (_, r) => .ok r
 
 def findFuelRel (P : Nat → Bool) (a b : Nat) : Prop :=
   P b = false ∧ a = b + 1

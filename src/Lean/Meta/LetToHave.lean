@@ -210,6 +210,9 @@ private partial def substEnvUnder (e : Expr) (d : Nat) : M Expr := do
     return e
   if let .bvar i := e then
     return ← bvarFVar (i - d)
+  if d == 0 && e.approxDepth ≤ 2 then
+    -- A small term is cheaper to substitute than to cache.
+    return e.instantiateRev (← get).xs
   let m ← if e.looseBVarRange == d + 1 then pure d else pure ((← looseBVars e).minIndexFrom d)
   let k := ((← bvarFVar (m - d)).fvarId!, m, (e : ExprStructEq))
   if let some r := (← get).subst[k]? then
@@ -445,7 +448,7 @@ private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
     let k ← key e
     if let some r := (← get).visited[k]? then
       return r
-    let r ← visitCore e mvarHead
+    let r ← visitCore e k mvarHead
     modify fun s => { s with visited := s.visited.insert k r }
     return r
 
@@ -456,7 +459,8 @@ private partial def visitDomain (t : Expr) : M (Expr × Expr) := do
   checkDomain t tf
   return (t', tf)
 
-private partial def visitCore (e : Expr) (mvarHead : Bool) : M Expr := do
+/-- Visits `e`, which has the key `k`. -/
+private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr := do
   match e with
   | .app .. => visitApp e mvarHead
   | .mdata _ b => return e.updateMData! (← visit b)
@@ -468,7 +472,7 @@ private partial def visitCore (e : Expr) (mvarHead : Bool) : M Expr := do
     return r
   | .lam n t b _ =>
     let (t', tf) ← visitDomain t
-    withVisitBinder (← key e) n t tf none fun _ => return e.updateLambdaE! t' (← visit b)
+    withVisitBinder k n t tf none fun _ => return e.updateLambdaE! t' (← visit b)
   | .forallE .. => visitForall e
   | .letE n t v b nondep =>
     let (t', tf) ← visitDomain t
@@ -476,13 +480,12 @@ private partial def visitCore (e : Expr) (mvarHead : Bool) : M Expr := do
     let ctx ← read
     if ctx.checking && (!isClean t ctx || !isClean v ctx) then
       checkAgainst v tf
-    let k ← key e
     withVisitBinder k n t tf (some (← substEnv v', nondep)) fun x => do
       let b' ← visit b
       if ctx.checking then
-        -- The type of `b` can contain `x` only if `b` references `x`.
-        unless (← looseBVars b).mayContain 0 do
-          if let some type ← cachedType? b then
+        if let some type ← cachedType? b then
+          -- The type of `b` can contain `x` only if it has a free variable and `b` references `x`.
+          unless type.hasFVar && (← looseBVars b).mayContain 0 do
             modify fun s => { s with types := s.types.insert k type }
       let convert := !nondep && !(← getZetaDeltaFVarIds).contains x.fvarId!
       if convert then

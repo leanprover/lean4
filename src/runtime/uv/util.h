@@ -64,8 +64,12 @@ struct uv_pending_op {
 };
 
 // The `foreach` of a handle's external class: applies `f` to every Lean object `T::lean_refs()` lists.
+// Under the loop lock, since other threads may replace and free these objects.
 template<class T>
 void uv_foreach_refs(void * obj, b_obj_arg f) {
+#ifndef LEAN_EMSCRIPTEN
+    event_loop_guard guard;
+#endif
     for (owned_ref * ref : static_cast<T*>(obj)->lean_refs()) {
         if (lean_object * o = ref->get()) {
             lean_inc(f);

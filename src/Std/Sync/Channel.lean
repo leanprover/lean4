@@ -863,24 +863,29 @@ def trySend (ch : Channel α) (v : α) : BaseIO Bool :=
 
 /--
 Send a value through the channel, returning a task that will resolve once the transmission could be
-completed.
+completed. The task keeps the channel alive, so it never finishes if nobody can receive the value.
 -/
-def send (ch : Channel α) (v : α) : BaseIO (Task Unit) := do
+partial def send (ch : Channel α) (v : α) : BaseIO (Task Unit) := do
   BaseIO.bindTask (sync := true) (← CloseableChannel.send ch.inner v)
     fun
       | .ok .. => return .pure ()
-      | .error .. => unreachable!
+      -- Only if the channel was closed or freed, but it is never closed and this keeps it alive.
+      | .error .. => ch.send v
 
 @[inherit_doc CloseableChannel.tryRecv, inline]
 def tryRecv (ch : Channel α) : BaseIO (Option α) :=
   CloseableChannel.tryRecv ch.inner
 
-@[inherit_doc CloseableChannel.recv]
-def recv [Inhabited α] (ch : Channel α) : BaseIO (Task α) := do
+/--
+Receive a value from the channel, returning a task that will resolve once the transmission could be
+completed. The task keeps the channel alive, so it never finishes if nobody can send a value.
+-/
+partial def recv [Inhabited α] (ch : Channel α) : BaseIO (Task α) := do
   BaseIO.bindTask (sync := true) (← CloseableChannel.recv ch.inner)
     fun
       | some val => return .pure val
-      | none => unreachable!
+      -- Only if the channel was closed or freed, but it is never closed and this keeps it alive.
+      | none => ch.recv
 
 open Async in
 /--

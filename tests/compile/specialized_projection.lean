@@ -1,6 +1,16 @@
 module
 
-/-! Exercise projections before boxing on generic, concrete, scalar and nested option fields. -/
+/-! Exercise projections of generic, concrete, scalar, nested option and void-only constructors. -/
+
+private inductive Token where
+  | empty (x : ST.Internal.Void Unit)
+  | full (n : Nat)
+
+@[noinline] private def retainToken (p : @& (Token × Nat)) := some p.1
+@[noinline] private def duplicateToken (o : @& Option Token) : Option (Token × Token) :=
+  match o with
+  | some t => some (t, t)
+  | none => none
 
 @[noinline] private def first {α : Type} (p : @& (α × Nat)) := p.1
 @[noinline] private def getStr (o : @& Option String) := o.getD "missing"
@@ -12,6 +22,9 @@ module
 @[noinline] private def getNat (p : @& (Nat × Nat)) := p.1
 
 public def main (args : List String) : IO Unit := do
+  let t := Token.empty (ST.Internal.Void.mk ())
+  unless (retainToken (t, args.length)).isSome && (duplicateToken (some t)).isSome do
+    throw <| IO.userError "lost a void-only constructor"
   for n in [:512] do
     let s := toString (args.length+n)
     let a := #[n, n+1]

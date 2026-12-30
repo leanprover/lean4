@@ -1783,12 +1783,22 @@ void exit_without_finalization(int code) {
     std::_Exit(code);
 }
 
+static void (*g_exit_hook)(uint8_t) = nullptr;
+
+/* Installs a function that `IO.Process.exit` and `IO.Process.forceExit` call first. A build
+   worker ends the request of its client with it. */
+extern "C" LEAN_EXPORT void lean_io_set_exit_hook(void (*hook)(uint8_t)) {
+    g_exit_hook = hook;
+}
+
 extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms) {
+    if (g_exit_hook) g_exit_hook(code);
     if (!lean_uv_stop_for_exit(grace_period_ms)) exit_without_finalization(code);
     exit(code);
 }
 
 extern "C" LEAN_EXPORT obj_res lean_io_force_exit(uint8_t code) {
+    if (g_exit_hook) g_exit_hook(code);
     std::_Exit((int)code);
 }
 

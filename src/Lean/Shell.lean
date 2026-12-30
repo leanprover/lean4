@@ -735,6 +735,9 @@ opaque buildWorkerRetire : BaseIO Bool
 @[extern "lean_build_worker_finish"]
 opaque buildWorkerFinish : BaseIO Unit
 
+@[extern "lean_build_worker_set_exit_handler"]
+opaque buildWorkerSetExitHandler (handler : Option (UInt8 → BaseIO Unit)) : BaseIO Unit
+
 /--
 Serves the `lean` processes of a build session on the socket `sock`; see `run_in_build_session`
 in `shell.cpp`. Each connection carries one command line. The process exits when the session ends.
@@ -761,9 +764,14 @@ def serveBuildWorkerRequest (fd : UInt32) (context : String) : IO Unit := do
       -- to its standard streams: their threads start with these streams.
       let oldOut ← setDefaultStdout out
       let oldErr ← setDefaultStderr err
+      -- `IO.Process.exit` in the request ends the request of the client, and then the worker
+      buildWorkerSetExitHandler <| some fun code => do
+        discard <| EIO.toBaseIO do
+          buildWorkerSend fd 0 code.toUInt32 (← bOut.get).data (← bErr.get).data
       let exitCode ← try
           IO.withStdout out <| IO.withStderr err <| runBuildWorkerRequest args setup?
         finally
+          buildWorkerSetExitHandler none
           discard <| setDefaultStdout oldOut
           discard <| setDefaultStderr oldErr
       -- State that only the end of a process discards ends this worker with the request.

@@ -436,9 +436,6 @@ private def reportMessages (msgLog : MessageLog) (opts : Options)
         let s ← msg.toString includeEndPos
         IO.print s
     if maxErrorsReached then
-      -- other modules are being elaborated in this process
-      if (← isSharedProcess) then
-        throw <| IO.userError "maximum number of errors reached"
       IO.Process.exit 1
     return numErrors
 

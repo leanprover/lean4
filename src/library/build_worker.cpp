@@ -315,6 +315,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() {
 /* buildWorkerListen (sock : @& String) : IO UInt32
    Creates the request pipe `sock` and exits the process once the session lock next to it is released. */
 extern "C" uint8_t lean_uv_event_loop_alive();
+extern "C" void lean_io_set_exit_hook(void (*hook)(uint8_t));
 extern "C" uint8_t lean_uv_event_loop_has_handles();
 extern "C" bool lean_request_tasks_done(unsigned ms);
 
@@ -368,6 +369,49 @@ extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() {
     return 1;
 }
 
+/* An exit of the process inside a request ends the request of the client with that exit code
+   and the output so far, and then the worker. */
+static std::mutex g_exit_handler_mutex;
+static object * g_exit_handler = nullptr;
+// whether the response of the current request was sent
+static std::atomic<bool> g_responded(false);
+
+/* buildWorkerSetExitHandler (handler : Option (UInt8 → BaseIO Unit)) : BaseIO Unit
+   The handler sends the response of the current request. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_set_exit_handler(obj_arg handler) {
+    object * h = nullptr;
+    if (!lean_is_scalar(handler)) {
+        h = lean_ctor_get(handler, 0);
+        // threads of tasks call it
+        lean_mark_mt(h);
+        lean_inc(h);
+        lean_dec(handler);
+    }
+    object * old;
+    {
+        std::lock_guard<std::mutex> lock(g_exit_handler_mutex);
+        old = g_exit_handler;
+        g_exit_handler = h;
+    }
+    if (old) lean_dec(old);
+    return box(0);
+}
+
+[[noreturn]] static void exit_in_request(uint8_t code) {
+    static std::atomic<bool> exiting(false);
+    if (exiting.exchange(true)) { while (true) pause(); }
+    object * h;
+    {
+        std::lock_guard<std::mutex> lock(g_exit_handler_mutex);
+        h = g_exit_handler;
+        if (h) lean_inc(h);
+    }
+    // as in `lean_build_worker_retire`: no client may find the pipe once the response is sent
+    unlink(g_worker_sock.c_str());
+    if (h) lean_dec(lean_apply_2(h, box(code), lean_io_mk_world()));
+    finish_worker(g_worker_sock, "a request ended the process");
+}
+
 /* buildWorkerFinish : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() {
     finish_worker(g_worker_sock, "retired");
@@ -376,6 +420,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() {
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg osock) {
     std::string sock(lean_string_cstr(osock));
     g_worker_sock = sock;
+    lean_io_set_exit_hook(exit_in_request);
     /* A `lean` process that a request starts does its work itself, as it does when a process
        starts it: as a client, it could wait for the worker that waits for it. */
     unsetenv("LEAN_BUILD_SESSION");
@@ -473,6 +518,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t listen_fd) {
         if (!ok || strs.empty())
             return io_result_mk_error("build worker: malformed request");
         g_request_start_instructions = read_instructions();
+        g_responded = false;
         // the first string is the response pipe; the client has it open unless it went away
         int fd = open(strs[0].c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) continue;
@@ -508,6 +554,8 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t fd) {
    Sends the response and closes the connection. */
 extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t fd, uint32_t status, uint32_t code, b_obj_arg out, b_obj_arg err) {
     int f = static_cast<int>(fd);
+    // a request that ends the process and one that returns at the same time: one response
+    if (g_responded.exchange(true)) return lean_io_result_mk_ok(lean_box(0));
     bool ok = write_u32(f, status) && write_u32(f, code)
         && write_str(f, reinterpret_cast<char const *>(lean_sarray_cptr(out)), lean_sarray_size(out))
         && write_str(f, reinterpret_cast<char const *>(lean_sarray_cptr(err)), lean_sarray_size(err));
@@ -526,6 +574,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_r
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() { return 0; }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_context() { return lean_mk_string(""); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_finish() { return box(0); }
+extern "C" LEAN_EXPORT obj_res lean_build_worker_set_exit_handler(obj_arg) { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_reset_threads() { return box(0); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_accept(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_recv(uint32_t) { return io_result_mk_error("build worker: unsupported platform"); }

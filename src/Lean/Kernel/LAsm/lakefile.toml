@@ -19,6 +19,7 @@ globs = [
   "LAsm.MemLemmas",
   "LAsm.Ops",
   "LAsm.Semantics",
+  "LAsm.SemanticsLemmas",
   "LAsm.State",
   "LAsm.Syntax",
   "LAsm.ToBytes",

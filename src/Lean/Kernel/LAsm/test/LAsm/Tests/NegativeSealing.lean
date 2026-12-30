@@ -1,6 +1,8 @@
 module
 
 import LAsm
+import LAsm.MemLemmas
+import LAsm.SemanticsLemmas
 import LAsm.ByteInterp
 public meta import Lean
 
@@ -236,7 +238,7 @@ private def checkProbeCompleteness (probedStructs probedWps : Array Name) : Comm
   let env ← getEnv
   let hasPfx (p n : Name) : Bool := n == p || (p.isPrefixOf n && n != p)
   let mut (visited, queue, i) : NameSet × Array Name × Nat :=
-    ({}, #[`LAsm, `LAsm.ByteInterp], 0)
+    ({}, #[`LAsm, `LAsm.MemLemmas, `LAsm.SemanticsLemmas, `LAsm.ByteInterp], 0)
   let mut (missingStructs, missingWps) : Array Name × Array Name := (#[], #[])
   let mut (foundStructs, foundWps) : Nat × Nat := (0, 0)
   while h : i < queue.size do

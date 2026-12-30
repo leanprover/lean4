@@ -3,6 +3,7 @@ module
 public meta import Lean
 public import LAsm
 public import LAsm.MemLemmas
+public import LAsm.SemanticsLemmas
 public import LAsm.ByteInterp
 
 /-!
@@ -208,7 +209,7 @@ private def isSyntaxOrElabType (ty : Expr) : Bool :=
   | _ => false
 
 private def rootPublicModules : Array Name :=
-  #[`LAsm, `LAsm.MemLemmas, `LAsm.ByteInterp]
+  #[`LAsm, `LAsm.MemLemmas, `LAsm.SemanticsLemmas, `LAsm.ByteInterp]
 
 private def getModData (env : Environment) (m : Name) : MetaM ModuleData := do
   let some idx := env.getModuleIdx? m
@@ -959,7 +960,7 @@ private def nonAuditedClients : NameSet :=
 private def allowedPublicApiMods : NameSet :=
   #[`LAsm, `LAsm.Types, `LAsm.TypesLemmas, `LAsm.Align, `LAsm.BitVec, `LAsm.FloatFmt, `LAsm.Mem,
     `LAsm.MemLemmas, `LAsm.ToBytes, `LAsm.Ops, `LAsm.State, `LAsm.Syntax, `LAsm.WfAttr, `LAsm.Wf,
-    `LAsm.Semantics, `LAsm.ByteInterp, `LAsm.ByteInterp.MemCfg].foldl
+    `LAsm.Semantics, `LAsm.SemanticsLemmas, `LAsm.ByteInterp, `LAsm.ByteInterp.MemCfg].foldl
     (init := {}) fun s m => s.insert m
 
 private def clientSearchDirs : Array (System.FilePath × Name) := #[

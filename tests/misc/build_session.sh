@@ -71,12 +71,14 @@ cat > Slow.lean <<'EOF'
 #eval IO.sleep 20000
 EOF
 
-# Runs `lean` on `<name>.lean` with the outputs `<name>.<tag>.*`.
+# Runs `lean` on `<mod>.lean` with the outputs `<mod>.<tag>.*`.
+# The variables of this script must not be ones that the environment exports, such as the `name`
+# of a Nix shell: a client with another environment than its worker does the work itself.
 run_lean() {
-  local name="$1" tag="$2"; shift 2
+  local mod="$1" tag="$2"; shift 2
   local rc=0
-  lean "$name.lean" -o "$name.$tag.olean" "$@" > "$name.$tag.out" 2> "$name.$tag.err" || rc=$?
-  echo "$rc" > "$name.$tag.rc"
+  lean "$mod.lean" -o "$mod.$tag.olean" "$@" > "$mod.$tag.out" 2> "$mod.$tag.err" || rc=$?
+  echo "$rc" > "$mod.$tag.rc"
 }
 
 # Fails with the log of the worker, which says why it declined a request or retired.
@@ -101,8 +103,8 @@ worker_pid() {
 }
 
 # what a process of its own does
-for name in Plain Tasks Error Exit Endless Nested; do
-  run_lean "$name" process
+for mod in Plain Tasks Error Exit Endless Nested; do
+  run_lean "$mod" process
 done
 [[ "$(cat Exit.process.rc)" == 3 ]] || fail "unexpected exit code: $(cat Exit.process.rc)"
 lean --js Plain.lean > Plain.process.json
@@ -116,11 +118,11 @@ in_session() {
   flock -x 9
   export LEAN_BUILD_SESSION="$SESSION" LEAN_BUILD_WORKERS=1
 
-  for name in Plain Tasks Error; do
-    run_lean "$name" worker 9>&-
-    same "$name.process.rc" "$name.worker.rc"
-    same "$name.process.out" "$name.worker.out"
-    same "$name.process.err" "$name.worker.err"
+  for mod in Plain Tasks Error; do
+    run_lean "$mod" worker 9>&-
+    same "$mod.process.rc" "$mod.worker.rc"
+    same "$mod.process.out" "$mod.worker.out"
+    same "$mod.process.err" "$mod.worker.err"
   done
   same Plain.process.olean Plain.worker.olean
   [[ -p "$SESSION/w0.sock" ]] || fail "no worker served the requests"
@@ -143,11 +145,11 @@ in_session() {
 
   # A request that ends the process, that leaves a task running, or that starts `lean` gives
   # what a process gives, and the next request does not wait for what it left behind.
-  for name in Exit Endless Nested; do
-    run_lean "$name" worker 9>&-
-    same "$name.process.rc" "$name.worker.rc"
-    same "$name.process.out" "$name.worker.out"
-    same "$name.process.err" "$name.worker.err"
+  for mod in Exit Endless Nested; do
+    run_lean "$mod" worker 9>&-
+    same "$mod.process.rc" "$mod.worker.rc"
+    same "$mod.process.out" "$mod.worker.out"
+    same "$mod.process.err" "$mod.worker.err"
   done
   # a command line that only the option parser of a process accepts
   lean --js Plain.lean > Plain.worker.json 9>&-

@@ -38,11 +38,8 @@ Instead, we re-implement a type checking algorithm here to be able to interleave
 
 The trace class `trace.Meta.letToHave` reports statistics.
 
-A metavariable `?m` of the input has none of the `let` variables of the input in its local context.
-The assignment of `?m` can depend on a `let` variable `y` only through a delayed assignment
-`?m #[x₁, …, xₙ] := ?p` where `y` reaches the argument for a `let` variable `xᵢ` of `?p`. Such a `y`
-remains a `let`. If an application of `?m` has fewer than `n` arguments, a beta-reduction can pass
-any `let` variable to `?m`, so every `let` remains a `let`.
+A `let` remains a `let` if its variable can reach the value of a delayed-assigned metavariable.
+See `checkMVar`.
 
 Optimizations, present and future:
 - We can avoid doing the transformation if the expression has no `let`s.
@@ -52,11 +49,25 @@ Optimizations, present and future:
   - The cache is currently responsible for the check.
 - A dependent `let` in scope is a *candidate*. A binder is *clean* if it is not a candidate and its
   type cannot reach a candidate. We check a subterm only if one of its loose bound variables refers
-  to a binder that is not clean, and only while some candidate in scope is not unfolded.
+  to a binder that is not clean, and only while some candidate in scope is not unfolded. In
+  ```
+  let x : Type := Nat; let y : Nat := 1; (fun a : x => a) ((fun c : Nat => c) y)
+  ```
+  `x` and `y` are candidates, `a` is not clean because its type is `x`, and `c` is clean.
+  - We check the application of `fun a : x => a`. Its argument has the type `Nat`, and the
+    comparison of `Nat` with the domain `x` unfolds `x`. Thus `x` remains a `let`.
+  - We check the application `(fun c : Nat => c) y`, because `y` is a candidate. The type of `y` is
+    `Nat`, which equals the domain `Nat` without an unfolding.
+  - We skip the body `c` of `fun c : Nat => c`, because `c` is clean.
+  - No check unfolds `y`, so `y` becomes a `have`.
 - We keep bodies in bound-variable form and add a declaration to the local context for each binder
   that we enter. A subterm is put into free-variable form only for `inferType` and `isDefEq`.
-- We cache results and types by the subterm and the innermost binder that it references, so a
-  subterm that occurs under several binders that it does not reference is visited once.
+- We cache results, types and free-variable forms by the subterm and the innermost binder that it
+  references, so a subterm that occurs under several binders that it does not reference is
+  processed once. In `let x := 0; T₁` with `Tₖ = let z := (let y := 0; Tₖ₊₁); z` and `Tₙ = x`, we
+  enter each `let z` with the declaration `z := v`, where `v` is the free-variable form of
+  `let y := 0; Tₖ₊₁`. This `v` contains the free-variable forms of all `Tⱼ` with `j > k`. Each `Tⱼ`
+  references only `x`, so its free-variable form is cached under `x` and computed once.
 - We try to reuse Exprs to promote subexpression sharing.
 - We might consider not transforming lets to haves if we are in a proof that is not inside a `let`.
   For now we assume `abstractNestedProofs` has already been applied.
@@ -298,9 +309,12 @@ private def markReachableLets (e : Expr) : M Unit := do
   modify fun s => { s with reached := visited }
 
 /--
-Marks as unfolded the `let` variables that the application `?m args` can depend on: if `?m` has the
-delayed assignment `?m #[w₁, …, wₙ] := ?p`, each `let` variable that reaches `args[i]` for a `let`
-variable `wᵢ` of `?p`. `args` are in free-variable form.
+Marks as unfolded the `let` variables that the application `?m args` can depend on. A metavariable
+`?m` of the input has no `let` variable of the input in its local context. If `?m` has the delayed
+assignment `?m #[w₁, …, wₙ] := ?p`, the value of `?p` can use the value of `wᵢ` if `wᵢ` is a `let`
+variable. The function marks each `let` variable that reaches `args[i]` for such a `wᵢ`. In
+`let y := 0; ?m y`, where `w₁` is a `let` variable of `?p`, `y` remains a `let`. If `w₁` is a local
+hypothesis of `?p`, `y` can become a `have`. `args` are in free-variable form.
 -/
 private def checkMVar (mvarId : MVarId) (args : Array Expr) : M Unit := do
   let some { fvars, mvarIdPending } ← getDelayedMVarAssignment? mvarId | return

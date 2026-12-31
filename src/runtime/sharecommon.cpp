@@ -24,6 +24,10 @@ extern "C" LEAN_EXPORT uint8 lean_sharecommon_eq(b_obj_arg o1, b_obj_arg o2) {
     if (tag == LeanScalarArray) {
         // Ignore the capacity, which differs e.g. between equal big numbers.
         return memcmp(lean_sarray_cptr(o1), lean_sarray_cptr(o2), sz1 - sizeof(lean_sarray_object)) == 0;
+    } else if (tag == LeanString) {
+        // The size check above compares byte lengths. Ignore the capacity.
+        return lean_string_len(o1) == lean_string_len(o2) &&
+            memcmp(lean_string_cstr(o1), lean_string_cstr(o2), lean_string_size(o1)) == 0;
     } else {
         size_t header_sz = sizeof(lean_object);
         lean_assert(sz1 >= header_sz);
@@ -40,6 +44,9 @@ extern "C" LEAN_EXPORT uint64_t lean_sharecommon_hash(b_obj_arg o) {
     if (tag == LeanScalarArray) {
         // Ignore the capacity, as in `lean_sharecommon_eq`.
         return hash_str(sz - sizeof(lean_sarray_object), lean_sarray_cptr(o), hash(tag, lean_ptr_other(o)));
+    } else if (tag == LeanString) {
+        auto init = hash(hash(tag, lean_ptr_other(o)), lean_string_len(o));
+        return hash_str(lean_string_size(o), reinterpret_cast<unsigned char const *>(lean_string_cstr(o)), init);
     } else {
         // hash relevant parts of the header
         unsigned init = hash(tag, lean_ptr_other(o));

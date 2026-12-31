@@ -34,7 +34,7 @@ opcode which operands follow it, and `decode` uses this to split the bytecode in
 
 The notation is the one of `Loop.Op`, with these differences:
 * A jump target is the position of the target.
-* A function, a Lean constant or a site appears as a name, for example `1 := pcall2 f 0 0`. The site
+* A function, a Lean constant or a site appears as a name, for example `1 := call2 f 0 0`. The site
   of a `site_call` also contains the stack slots of the arguments, which follow the name. The word
   `pap` marks a partial application, for example `3 := site_call pap f 0`.
 * For a closure of a bytecode function, `alloc_closure` shows an index into the constant pool, and
@@ -99,9 +99,9 @@ def Op.operands (op : Op) : List Operand :=
   let family (first : Op) (size : Nat) (operands : Nat → List Operand) :=
     operands <$> Op.numberIn? op first size
   let families :=
-    family .pcall1 8 (d :: fn :: xs ·) <|>
+    family .call1 8 (d :: fn :: xs ·) <|>
     family .ncall1 12 (d :: native :: xs ·) <|>
-    family .papply_1 4 (d :: x :: xs ·) <|>
+    family .apply1 4 (d :: x :: xs ·) <|>
     family .tailcall_mov1 8 (fun m => fn :: xs (2 * m)) <|>
     family .jmp_mov1 8 (fun m => target :: xs (2 * m)) <|>
     family .far_jmp_mov1 8 (fun m => target :: xs (2 * m)) <|>
@@ -123,7 +123,7 @@ def Op.operands (op : Op) : List Operand :=
     | .jmp | .far_jmp => [target]
     | .br_eq | .br_tag_eq | .far_br_eq | .far_br_tag_eq => [target, x, x]
     | .tailcall => [fn]
-    | .pcall_n => [d, fn, word, word]
+    | .call_n => [d, fn, word, word]
     | .apply_n => [d, x, word, word]
     | .alloc_closure => [d, half, half, native]
     | .set_ctx => [x, { kind := .taggedFn, size := 4 }]
@@ -141,7 +141,7 @@ structure Instr where
   operands : List (Kind × Nat)
 
 /-- The last opcode. -/
-def lastOp : Op := .arrayUSetExclusiveNoDec
+def lastOp : Op := .array_uset_exclusive_no_dec
 
 /-- The position of the target of the jump at position `pos`. -/
 def targetPos (code : Bytecode) (pos : Nat) (far : Bool) : Int :=

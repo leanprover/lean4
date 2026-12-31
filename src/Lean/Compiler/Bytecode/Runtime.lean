@@ -15,7 +15,7 @@ meta import Init.Data.String.Defs
 /-!
 # Memory and C functions of the interpreter loop
 
-The interpreter loop shares memory with C++. For example, the instruction `1 := pcall2 f 0 0` from
+The interpreter loop shares memory with C++. For example, the instruction `1 := call2 f 0 0` from
 the introduction in `Lean.Compiler.Bytecode` reads the entry of `f` in the function table, which C++
 allocates, and writes to the value stack, where C++ reads the arguments of its own functions.
 `Lean.Compiler.IR.Machine` contains the access to stack slots and to objects. This module contains

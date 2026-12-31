@@ -90,8 +90,8 @@ The address of the stub for a closure of a bytecode function. `arity` includes t
 -/
 @[extern "lean_bc_cstub_addr"] opaque cstubAddr (arity : UInt32) : UInt64
 /--
-Whether the process has a memory limit. If so, every function starts with `check_memory`. `lean` sets
-the limit before it runs interpreted code, so the result is the same for all functions.
+Whether the process has a memory limit. If so, every function starts with `check_memory`. `lean`
+sets the limit before it runs interpreted code, so the result is the same for all functions.
 -/
 @[extern "lean_bc_has_memory_limit"] opaque hasMemoryLimit : BaseIO Bool
 
@@ -146,50 +146,53 @@ The opcode that replaces a call of the C function with the given name. `primOpFo
 the declaration permits this.
 -/
 def primOp? : String → Option Op
-  | "lean_nat_add" => some .natAdd | "lean_nat_sub" => some .natSub
-  | "lean_nat_dec_eq" => some .natDecEq | "lean_nat_dec_lt" => some .natDecLt
-  | "lean_nat_dec_le" => some .natDecLe | "lean_uint32_add" => some .uint32Add
-  | "lean_uint32_sub" => some .uint32Sub | "lean_uint32_dec_eq" => some .uint32DecEq
-  | "lean_uint32_dec_lt" => some .uint32DecLt | "lean_uint32_to_nat" => some .uint32ToNat
-  | "lean_uint64_dec_eq" | "lean_usize_dec_eq" => some .uint64DecEq
-  | "lean_uint64_dec_lt" | "lean_usize_dec_lt" => some .uint64DecLt
-  | "lean_unbox_uint64" => some .unboxUInt64 | "lean_box_uint64" => some .boxUInt64
-  | "lean_array_get_size" => some .arrayGetSize
-  | "lean_array_get_borrowed" => some .arrayGetBorrowed
-  | "lean_array_fget_borrowed" => some .arrayFGetBorrowed
-  | "lean_string_length" => some .stringLength | "lean_nat_mul" => some .natMul
-  | "lean_nat_mod" => some .natMod | "lean_int_dec_eq" => some .intDecEq
-  | "lean_uint32_mul" => some .uint32Mul | "lean_uint32_shift_right" => some .uint32ShiftRight
-  | "lean_uint32_dec_le" => some .uint32DecLe
-  | "lean_uint64_add" | "lean_usize_add" => some .uint64Add
-  | "lean_uint64_mul" | "lean_usize_mul" => some .uint64Mul
-  | "lean_uint64_xor" | "lean_usize_xor" => some .uint64Xor
-  | "lean_uint64_shift_right" | "lean_usize_shift_right" => some .uint64ShiftRight
-  | "lean_uint64_to_usize" => some .mov | "lean_usize_of_nat" => some .usizeOfNat
-  | "lean_array_uget_borrowed" => some .arrayUGetBorrowed | "lean_array_uset" => some .arrayUSet
-  | "lean_array_set" => some .arraySet | "lean_array_swap" => some .arraySwap
-  | "lean_uint64_sub" | "lean_usize_sub" => some .uint64Sub
-  | "lean_uint64_land" | "lean_usize_land" => some .uint64LAnd
-  | "lean_uint64_lor" | "lean_usize_lor" => some .uint64LOr
-  | "lean_uint64_shift_left" | "lean_usize_shift_left" => some .uint64ShiftLeft
-  | "lean_uint64_dec_le" | "lean_usize_dec_le" => some .uint64DecLe
-  | "lean_uint64_mix_hash" => some .uint64MixHash | "lean_uint32_land" => some .uint32LAnd
-  | "lean_uint32_lor" => some .uint32LOr | "lean_uint32_xor" => some .uint32Xor
-  | "lean_uint32_shift_left" => some .uint32ShiftLeft | "lean_uint8_dec_eq" => some .uint8DecEq
-  | "lean_uint8_dec_lt" => some .uint8DecLt | "lean_uint8_dec_le" => some .uint8DecLe
-  | "lean_float_add" => some .floatAdd | "lean_float_sub" => some .floatSub
-  | "lean_float_mul" => some .floatMul | "lean_float_div" => some .floatDiv
-  | "lean_float_decLt" => some .floatDecLt | "lean_float_decLe" => some .floatDecLe
-  | "lean_array_fget" => some .arrayFGet | "lean_array_uget" => some .arrayUGet
-  | "lean_array_fset" => some .arrayFSet | "lean_usize_to_nat" => some .usizeToNat
-  | "lean_int_add" => some .intAdd | "lean_int_sub" => some .intSub | "lean_int_mul" => some .intMul
-  | "lean_int_dec_lt" => some .intDecLt | "lean_byte_array_fget" => some .byteArrayFGet
-  | "lean_byte_array_uget" => some .byteArrayUGet
-  | "lean_string_utf8_get_fast" => some .stringGetFast
-  | "lean_string_utf8_next_fast" => some .stringNextFast | "lean_uint8_add" => some .uint8Add
-  | "lean_uint8_sub" => some .uint8Sub | "lean_ensure_exclusive_array" => some .arrayEnsureExclusive
-  | "lean_array_fset_exclusive_no_dec" => some .arrayFSetExclusiveNoDec
-  | "lean_array_uset_exclusive_no_dec" => some .arrayUSetExclusiveNoDec
+  | "lean_nat_add" => some .nat_add | "lean_nat_sub" => some .nat_sub
+  | "lean_nat_dec_eq" => some .nat_dec_eq | "lean_nat_dec_lt" => some .nat_dec_lt
+  | "lean_nat_dec_le" => some .nat_dec_le | "lean_uint32_add" => some .uint32_add
+  | "lean_uint32_sub" => some .uint32_sub | "lean_uint32_dec_eq" => some .uint32_dec_eq
+  | "lean_uint32_dec_lt" => some .uint32_dec_lt | "lean_uint32_to_nat" => some .uint32_to_nat
+  | "lean_uint64_dec_eq" | "lean_usize_dec_eq" => some .uint64_dec_eq
+  | "lean_uint64_dec_lt" | "lean_usize_dec_lt" => some .uint64_dec_lt
+  | "lean_unbox_uint64" => some .unbox_uint64 | "lean_box_uint64" => some .box_uint64
+  | "lean_array_get_size" => some .array_get_size
+  | "lean_array_get_borrowed" => some .array_get_borrowed
+  | "lean_array_fget_borrowed" => some .array_fget_borrowed
+  | "lean_string_length" => some .string_length | "lean_nat_mul" => some .nat_mul
+  | "lean_nat_mod" => some .nat_mod | "lean_int_dec_eq" => some .int_dec_eq
+  | "lean_uint32_mul" => some .uint32_mul | "lean_uint32_shift_right" => some .uint32_shift_right
+  | "lean_uint32_dec_le" => some .uint32_dec_le
+  | "lean_uint64_add" | "lean_usize_add" => some .uint64_add
+  | "lean_uint64_mul" | "lean_usize_mul" => some .uint64_mul
+  | "lean_uint64_xor" | "lean_usize_xor" => some .uint64_xor
+  | "lean_uint64_shift_right" | "lean_usize_shift_right" => some .uint64_shift_right
+  | "lean_uint64_to_usize" => some .mov | "lean_usize_of_nat" => some .usize_of_nat
+  | "lean_array_uget_borrowed" => some .array_uget_borrowed | "lean_array_uset" => some .array_uset
+  | "lean_array_set" => some .array_set | "lean_array_swap" => some .array_swap
+  | "lean_uint64_sub" | "lean_usize_sub" => some .uint64_sub
+  | "lean_uint64_land" | "lean_usize_land" => some .uint64_land
+  | "lean_uint64_lor" | "lean_usize_lor" => some .uint64_lor
+  | "lean_uint64_shift_left" | "lean_usize_shift_left" => some .uint64_shift_left
+  | "lean_uint64_dec_le" | "lean_usize_dec_le" => some .uint64_dec_le
+  | "lean_uint64_mix_hash" => some .uint64_mix_hash | "lean_uint32_land" => some .uint32_land
+  | "lean_uint32_lor" => some .uint32_lor | "lean_uint32_xor" => some .uint32_xor
+  | "lean_uint32_shift_left" => some .uint32_shift_left | "lean_uint8_dec_eq" => some .uint8_dec_eq
+  | "lean_uint8_dec_lt" => some .uint8_dec_lt | "lean_uint8_dec_le" => some .uint8_dec_le
+  | "lean_float_add" => some .float_add | "lean_float_sub" => some .float_sub
+  | "lean_float_mul" => some .float_mul | "lean_float_div" => some .float_div
+  | "lean_float_decLt" => some .float_dec_lt | "lean_float_decLe" => some .float_dec_le
+  | "lean_array_fget" => some .array_fget | "lean_array_uget" => some .array_uget
+  | "lean_array_fset" => some .array_fset | "lean_usize_to_nat" => some .usize_to_nat
+  | "lean_int_add" => some .int_add | "lean_int_sub" => some .int_sub
+  | "lean_int_mul" => some .int_mul
+  | "lean_int_dec_lt" => some .int_dec_lt | "lean_byte_array_fget" => some .byte_array_fget
+  | "lean_byte_array_uget" => some .byte_array_uget
+  | "lean_string_utf8_get_fast" => some .string_utf8_get_fast
+  | "lean_string_utf8_next_fast" => some .string_utf8_next_fast
+  | "lean_uint8_add" => some .uint8_add
+  | "lean_uint8_sub" => some .uint8_sub
+  | "lean_ensure_exclusive_array" => some .ensure_exclusive_array
+  | "lean_array_fset_exclusive_no_dec" => some .array_fset_exclusive_no_dec
+  | "lean_array_uset_exclusive_no_dec" => some .array_uset_exclusive_no_dec
   | _ => none
 
 /-- The name of the C function of an `extern` declaration. -/
@@ -359,7 +362,7 @@ def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit :=
   if (as.size + bs.size) % 2 == 1 then code.push 0 else code
 /--
 Appends an instruction of a numbered family, with the operands `as` and `bs`. For example,
-`emitN .pcall1 3` appends `pcall3`.
+`emitN .call1 3` appends `call3`.
 -/
 def emitN (op1 : Op) (n : Nat) (as bs : Array UInt32) : LowerM Unit := do
   if fitsByte as bs then
@@ -521,7 +524,7 @@ def place (l : Label) : LowerM Unit := do
 ## Stack slots
 
 The stack slots of the variables in scope come first. The next ones are *temporaries*, which contain
-values only during one λRC instruction. For example, the arguments of `pcall_n` must be in
+values only during one λRC instruction. For example, the arguments of `call_n` must be in
 consecutive stack slots, so lowering copies them to temporaries.
 
 A variable keeps its stack slot until its scope ends, even if its last use is earlier. A liveness
@@ -584,7 +587,7 @@ For example, let `f` have two parameters. Its low stack slots are 2 to 17. Let t
 `y` and `z` be in the stack slots 1, 300 and 301. For `let z := Nat.add y x`, lowering appends
 ```
 3 := wide_mov 300
-2 := natAdd 3 1
+2 := nat_add 3 1
 301 := wide_mov 2
 ```
 
@@ -743,7 +746,7 @@ def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array
 def emitBox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   match ty with
   | .uint8 | .uint16 | .uint32 => emit2 .box dst x
-  | .uint64 | .usize => emit2 .boxUInt64 dst x
+  | .uint64 | .usize => emit2 .box_uint64 dst x
   | .float => emit2 .box_float dst x
   | .float32 => emit2 .box_float32 dst x
   | _ => unsupported
@@ -754,7 +757,7 @@ def emitUnbox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
   | .uint8 => emit2 .unbox8 dst x
   | .uint16 => emit2 .unbox16 dst x
   | .uint32 => emit2 .unbox dst x
-  | .uint64 | .usize => emit2 .unboxUInt64 dst x
+  | .uint64 | .usize => emit2 .unbox_uint64 dst x
   | .float => emit2 .unbox_float dst x
   | .float32 => emit2 .unbox_float32 dst x
   | _ => unsupported
@@ -804,10 +807,10 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
     let f ← getFnIndex d
     if args.size ≤ 8 then
       let xs ← args.mapM lowArg
-      emitN .pcall1 args.size #[dst] xs; word f
+      emitN .call1 args.size #[dst] xs; word f
     else
       let x ← moveToTemps args
-      emit1 .pcall_n dst; word f; word x; word args.size.toUInt32
+      emit1 .call_n dst; word f; word x; word args.size.toUInt32
 
 abbrev closureFixed : UInt32 := Runtime.closureFixed.toUInt32
 def fieldOffset (i : Nat) : UInt32 := (Obj.fieldOffset i).toUInt32
@@ -871,7 +874,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
     if args.isEmpty then return ← unsupported
     if args.size ≤ 4 then
       let xs ← args.mapM lowArg
-      emitN .papply_1 args.size #[dst, f] xs
+      emitN .apply1 args.size #[dst, f] xs
     else
       let x ← moveToTemps args
       emit2 .apply_n dst f; word args.size.toUInt32; word x
@@ -977,7 +980,7 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
           let t ← lowTemp
           -- a heap object has a smaller index, so `x` can only match as a tagged scalar
           emitConst t (if ty.isScalar then c.cidx.toUInt64 else 2 * c.cidx.toUInt64 + 1)
-          emit3 .uint64DecEq t x t
+          emit3 .uint64_dec_eq t x t
           branch .br_eq (label + i) t 1
     let numVars := (← get).numVars -- a reference to `s` in `fold` would cause a copy of `s.blocks`
     modify fun s =>

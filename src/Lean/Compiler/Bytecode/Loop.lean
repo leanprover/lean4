@@ -15,16 +15,16 @@ import Init.Data.Hashable
 This module executes bytecode. The introduction in `Lean.Compiler.Bytecode` explains bytecode with
 an example and defines the terms that we use here, such as operand, stack slot and constant pool.
 
-We follow the instruction `2 := natMul 0 1` of that example. In memory it looks like this:
+We follow the instruction `2 := nat_mul 0 1` of that example. In memory it looks like this:
 ```
 byte     0       2    3    4    5         6
-content  natMul  2    0    1    (unused)  (next instruction)
+content  nat_mul 2    0    1    (unused)  (next instruction)
 ```
 The operand for the result comes first, directly after the opcode. The opcode has 16 bits, and each
 of the three operands has 8 bits. Every instruction begins at an even address, so byte 5 is unused.
 The function `step` executes one instruction. It reads the opcode and selects the case for it:
 ```
-| .natMul => prim2 k Prims.natMul
+| .nat_mul => prim2 k Prims.natMul
 ```
 The function `prim2` executes any instruction that computes a result from two inputs. Here, it reads
 the stack slots 0 and 1, calls the C function for `Nat.mul` with their contents and stores the
@@ -33,7 +33,7 @@ result in stack slot 2. Then `k` executes the rest of the bytecode, which starts
 Eight bits are enough for the stack slots 0 to 255. Few functions have more of them. If the result
 goes to stack slot 300, then lowering computes it in a stack slot below 256 and copies it:
 ```
-2 := natMul 0 1
+2 := nat_mul 0 1
 300 := wide_mov 2
 ```
 Both operands of `wide_mov` have 32 bits:
@@ -78,8 +78,8 @@ come the larger operands. Only `t` is in front of the operands with 8 bits. Apar
 operands have the order of this list. For example, `d := ncall2 c x₁ x₂` has the order `d x₁ x₂` in
 memory, then an unused byte and `c`.
 
-Some instructions refer to a *site*. This is a C++ record with the name of a declaration that C++
-finds only during execution.
+Some instructions refer to a *site*. This is a C++ record with the name of a declaration. C++ finds
+the declaration by this name when it executes the instruction.
 
 Copies and constants:
 * `d := mov x`, `d := movi n`, `d := movk c`: Stores the content of `x`, the number `n` or the
@@ -124,33 +124,50 @@ Control flow:
 * `unreachable`: Throws an exception.
 
 Calls:
-* `d := pcall1 f x₁`, …, `pcall8`: Calls the bytecode function `f` with the arguments `x₁ … xₘ`.
-* `d := pcall_n f x n`: Calls `f` with the contents of `n` consecutive stack slots, starting at `x`.
+* `d := call1 f x₁`, …, `call8`: Calls the bytecode function `f` with the arguments `x₁ … xₘ`.
+* `d := call_n f x n`: Calls `f` with the contents of `n` consecutive stack slots, starting at `x`.
   Here `x` and `n` have 32 bits.
 * `tailcall f`: Continues with `f` in the current stack frame, which contains the arguments.
 * `tailcall_mov2 f d₁ d₂ x₁ x₂`, and in the same way `tailcall_mov1`, …, `tailcall_mov8`: Copies as
   `jmp_mov2` does, and then does `tailcall f`.
 * `d := ncall1 c x₁`, …, `ncall12`: Calls the native function whose address is the constant `c`. The
   arguments and the result are objects.
-* `d := site_call c`: Lets C++ perform the application that the site at the address `c` describes.
-* `d := papply_1 x x₁`, …, `papply_4`: Applies the closure `x` to the arguments `x₁ … xₘ`.
+* `d := site_call c`: Lets C++ find a function by its name and apply it, fully or partially. The
+  constant `c` is the address of the site, which also contains the stack slots of the arguments.
+  Lowering uses this instruction in three cases:
+  * The function is native and has more than 12 parameters.
+  * The function is `extern`, and its native function is missing. A library that is loaded later can
+    contain it.
+  * Lowering finds no declaration with this name, or the search must wait for another thread.
+
+Closures:
+* `d := alloc_closure arity n c`: Allocates a closure with `n` captured arguments for the C function
+  whose address is the constant `c`. Here `arity` and `n` have 16 bits. The λRC expression
+  `pap g x` becomes this instruction, followed by a `store64` that stores the captured argument `x`.
+* `set_ctx x f`: Stores a `ClosureContext` for the function `f` in the closure `x`. In this
+  instruction, `f` is a tagged scalar. The instruction follows `alloc_closure` if the closure is
+  for a bytecode function. Native code can apply such a closure too, and then needs the context to
+  start the interpreter.
+* `d := apply1 x x₁`, …, `apply4`: Applies the closure `x` to the arguments `x₁ … xₘ`. The closure
+  can be for a native function or a bytecode function.
 * `d := apply_n x n y`: Applies `x` to the contents of `n` consecutive stack slots, starting at `y`.
   Here `n` and `y` have 32 bits.
-* `d := alloc_closure arity n c`: Allocates a closure with `n` captured arguments for the C function
-  whose address is the constant `c`. Here `arity` and `n` have 16 bits.
-* `set_ctx x f`: Stores a `ClosureContext` for the function `f` in the closure `x`. In this
-  instruction, `f` is a tagged scalar.
-* `link`: Lowers the called function and continues with its bytecode.
-* `check_memory`: Throws an exception if the process exceeds its memory limit.
 
-Every other opcode is named after a C function of the runtime. For example, `d := natAdd x y` stores
-`lean_nat_add(x, y)`.
+Other instructions:
+* `link`: Lowers the called function and continues with its bytecode. Only the function table
+  contains this instruction.
+* `check_memory`: Throws an exception if the process exceeds its memory limit. If `lean` runs with a
+  memory limit (`-M`), every function starts with this instruction.
+
+Every other opcode is named after a C function of the runtime. For example, `d := nat_add x y`
+stores `lean_nat_add(x, y)`. The opcodes `float_dec_lt` and `float_dec_le` are named after
+`lean_float_decLt` and `lean_float_decLe`.
 
 The order of the opcodes matters in four places:
 * `link` is 0. C++ fills the function table with zeros when it allocates it, so each entry contains
   the instruction `link`.
-* `pcall1` to `pcall8` are consecutive, and so is every other numbered family. Lowering computes the
-  opcode `pcall3` as `pcall1 + 2`.
+* `call1` to `call8` are consecutive, and so is every other numbered family. Lowering computes the
+  opcode `call3` as `call1 + 2`.
 * The jumps from `jmp` to `jmp_mov8` are consecutive, and the far jumps follow in the same order.
   Lowering computes the opcode of the far jump for `br_eq` as `br_eq + (far_jmp - jmp)`.
 * The loads and the stores are in the order of `Width`. Lowering computes the opcode `load16` as
@@ -164,25 +181,25 @@ public inductive Op where
   | jmp_mov7 | jmp_mov8
   | far_jmp | far_br_eq | far_br_tag_eq | far_jmp_mov1 | far_jmp_mov2 | far_jmp_mov3 | far_jmp_mov4
   | far_jmp_mov5 | far_jmp_mov6 | far_jmp_mov7 | far_jmp_mov8
-  | ret | reti | unreachable | check_memory | tailcall | pcall1 | pcall2 | pcall3 | pcall4 | pcall5
-  | pcall6 | pcall7 | pcall8 | pcall_n | papply_1 | papply_2 | papply_3 | papply_4 | apply_n
-  | alloc_closure | set_ctx | ldconst | site_call | tailcall_mov1 | tailcall_mov2 | tailcall_mov3
-  | tailcall_mov4 | tailcall_mov5 | tailcall_mov6 | tailcall_mov7 | tailcall_mov8 | ctor1 | ctor2
-  | ctor3 | ctor4 | ctor5 | ctor6 | ctor7 | ctor8 | reuse1 | reuse2 | reuse3 | reuse4 | reuse5
-  | reuse6 | reuse7 | reuse8 | reuse_n | box_float | unbox_float | box_float32 | unbox_float32
-  | ncall1 | ncall2 | ncall3 | ncall4 | ncall5 | ncall6 | ncall7 | ncall8 | ncall9 | ncall10
-  | ncall11 | ncall12
-  | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add
-  | uint32Sub | uint32DecEq | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64
-  | boxUInt64 | arrayGetSize | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod
-  | intDecEq | uint32Mul | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor
-  | uint64ShiftRight | usizeOfNat | arrayUGetBorrowed | arrayUSet | arraySet
-  | arraySwap | uint64Sub | uint64LAnd | uint64LOr
-  | uint64ShiftLeft | uint64DecLe | uint64MixHash | uint32LAnd | uint32LOr | uint32Xor
-  | uint32ShiftLeft | uint8DecEq | uint8DecLt | uint8DecLe | floatAdd | floatSub | floatMul
-  | floatDiv | floatDecLt | floatDecLe | arrayFGet | arrayUGet | arrayFSet | usizeToNat | intAdd
-  | intSub | intMul | intDecLt | byteArrayFGet | byteArrayUGet | stringGetFast | stringNextFast
-  | uint8Add | uint8Sub | arrayEnsureExclusive | arrayFSetExclusiveNoDec | arrayUSetExclusiveNoDec
+  | ret | reti | unreachable | check_memory | tailcall | call1 | call2 | call3 | call4 | call5
+  | call6 | call7 | call8 | call_n | apply1 | apply2 | apply3 | apply4 | apply_n | alloc_closure
+  | set_ctx | ldconst | site_call | tailcall_mov1 | tailcall_mov2 | tailcall_mov3 | tailcall_mov4
+  | tailcall_mov5 | tailcall_mov6 | tailcall_mov7 | tailcall_mov8 | ctor1 | ctor2 | ctor3 | ctor4
+  | ctor5 | ctor6 | ctor7 | ctor8 | reuse1 | reuse2 | reuse3 | reuse4 | reuse5 | reuse6 | reuse7
+  | reuse8 | reuse_n | box_float | unbox_float | box_float32 | unbox_float32 | ncall1 | ncall2
+  | ncall3 | ncall4 | ncall5 | ncall6 | ncall7 | ncall8 | ncall9 | ncall10 | ncall11 | ncall12
+  | nat_add | nat_sub | nat_dec_eq | nat_dec_lt | nat_dec_le | uint32_add | uint32_sub
+  | uint32_dec_eq | uint32_dec_lt | uint32_to_nat | uint64_dec_eq | uint64_dec_lt | unbox_uint64
+  | box_uint64 | array_get_size | array_get_borrowed | array_fget_borrowed | string_length | nat_mul
+  | nat_mod | int_dec_eq | uint32_mul | uint32_shift_right | uint32_dec_le | uint64_add | uint64_mul
+  | uint64_xor | uint64_shift_right | usize_of_nat | array_uget_borrowed | array_uset | array_set
+  | array_swap | uint64_sub | uint64_land | uint64_lor | uint64_shift_left | uint64_dec_le
+  | uint64_mix_hash | uint32_land | uint32_lor | uint32_xor | uint32_shift_left | uint8_dec_eq
+  | uint8_dec_lt | uint8_dec_le | float_add | float_sub | float_mul | float_div | float_dec_lt
+  | float_dec_le | array_fget | array_uget | array_fset | usize_to_nat | int_add | int_sub | int_mul
+  | int_dec_lt | byte_array_fget | byte_array_uget | string_utf8_get_fast | string_utf8_next_fast
+  | uint8_add | uint8_sub | ensure_exclusive_array | array_fset_exclusive_no_dec
+  | array_uset_exclusive_no_dec
   deriving Inhabited
 
 /--
@@ -190,27 +207,28 @@ The number of inputs of an opcode that is named after a C function. Erased param
 parameters of type `void` do not count.
 -/
 @[inline] public def Op.primArity : Op → Nat
-  | .mov | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength | .usizeOfNat
-  | .usizeToNat | .arrayEnsureExclusive => 1
-  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap | .arrayFSet
-  | .arrayFSetExclusiveNoDec | .arrayUSetExclusiveNoDec => 3
+  | .mov | .uint32_to_nat | .unbox_uint64 | .box_uint64 | .array_get_size | .string_length
+  | .usize_of_nat | .usize_to_nat | .ensure_exclusive_array => 1
+  | .array_get_borrowed | .array_uset | .array_set | .array_swap | .array_fset
+  | .array_fset_exclusive_no_dec | .array_uset_exclusive_no_dec => 3
   | _ => 2
 
 /--
 Whether the opcode consumes a reference to its input `i`. The inputs are numbered from 0, including
-scalars. For example, input 1 of `arrayUSet` is the index.
+scalars. For example, input 1 of `array_uset` is the index.
 -/
 public def Op.consumes (op : Op) (i : Nat) : Bool :=
   match op with
-  | .arrayUSet | .arraySet | .arrayFSet | .arrayFSetExclusiveNoDec | .arrayUSetExclusiveNoDec =>
+  | .array_uset | .array_set | .array_fset | .array_fset_exclusive_no_dec
+  | .array_uset_exclusive_no_dec =>
     i != 1
-  | .arraySwap | .arrayEnsureExclusive => i == 0
+  | .array_swap | .ensure_exclusive_array => i == 0
   | _ => false
 
 /--
-The number at the end of an opcode. For example, `pcall .a3` executes `pcall3`. This is an inductive
-type, so that the compiler can evaluate a `match` on it when it inlines `pcall .a3`. The machine
-code of `pcall3` therefore contains no loop over the arguments.
+The number at the end of an opcode. For example, `call .a3` executes `call3`. This is an inductive
+type, so that the compiler can evaluate a `match` on it when it inlines `call .a3`. The machine
+code of `call3` therefore contains no loop over the arguments.
 -/
 inductive Arity where
   | a1 | a2 | a3 | a4 | a5 | a6 | a7 | a8 | a9 | a10 | a11 | a12
@@ -284,7 +302,7 @@ Continues with the first instruction of `f`. The arguments of `f` are in the fir
 Calls `f`, whose arguments are already in `calleeFrame`. When `f` returns, the caller continues at
 `next`. Operand 0 of the current instruction is the stack slot for the result.
 -/
-@[inline] def call (f : BytecodeFn) (next : CodePtr) : BytecodeInterpM UInt64 := do
+@[inline] def callFn (f : BytecodeFn) (next : CodePtr) : BytecodeInterpM UInt64 := do
   let { frame, ip, pool, .. } ← read
   let callee ← calleeFrame
   checkStack callee
@@ -333,22 +351,22 @@ contains the argument, and `n + i` is the index of the parameter.
 @[inline] def storeArg (n : USize) (i₀ i : Nat) : BytecodeInterpM Unit := do
   (← calleeFrame).setSlot (n + i.toUSize) (← arg (i₀ + i))
 
-/-- Executes `d := pcall⟨m⟩ f x₁ … xₘ`. -/
-@[inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
+/-- Executes `d := call⟨m⟩ f x₁ … xₘ`. -/
+@[inline] def call (m : Arity) : BytecodeInterpM UInt64 := do
   forN m (storeArg 0 1)
-  call k (.ofIndex (← opnd32 (1 + m.toNat))) (← nextIp (1 + m.toNat) 2)
+  callFn k (.ofIndex (← opnd32 (1 + m.toNat))) (← nextIp (1 + m.toNat) 2)
 
 /--
-Executes `d := papply_⟨m⟩ x x₁ … xₘ`, which consumes the closure `x`. If `closureFn?` finds the
+Executes `d := apply⟨m⟩ x x₁ … xₘ`, which consumes the closure `x`. If `closureFn?` finds the
 bytecode function for this application, then the loop calls the function itself. Otherwise the
 runtime applies the closure.
 -/
-@[inline] def papply (m : Arity) : BytecodeInterpM UInt64 := do
+@[inline] def apply (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← obj 1
   if let some fn ← closureFn? f m.toNat.toUSize then
     let n ← unpackClosure f (← calleeFrame)
     forN m (storeArg n 2)
-    call k fn (← nextIp (2 + m.toNat))
+    callFn k fn (← nextIp (2 + m.toNat))
   else
     let v ← match m with
       | .a1 => do (apply1 f.bits (← arg 2)).run
@@ -509,16 +527,16 @@ for more inputs and for functions on other types.
   | .unreachable => unreachable
   | .check_memory => checkMemory; next k 0
   | .tailcall => enter k (← getFrame) (.ofIndex (← opnd32 0))
-  | .pcall1 => pcall k .a1 | .pcall2 => pcall k .a2 | .pcall3 => pcall k .a3
-  | .pcall4 => pcall k .a4 | .pcall5 => pcall k .a5 | .pcall6 => pcall k .a6
-  | .pcall7 => pcall k .a7 | .pcall8 => pcall k .a8
-  | .pcall_n =>
+  | .call1 => call k .a1 | .call2 => call k .a2 | .call3 => call k .a3
+  | .call4 => call k .a4 | .call5 => call k .a5 | .call6 => call k .a6
+  | .call7 => call k .a7 | .call8 => call k .a8
+  | .call_n =>
     copySlots (← calleeFrame) (← getFrame) (← opnd32 1 2).toUSize (← opnd32 1 4)
-    call k (.ofIndex (← opnd32 1)) (← nextIp 1 6)
+    callFn k (.ofIndex (← opnd32 1)) (← nextIp 1 6)
   | .apply_n =>
     put k 2 (← (applyN (← arg 1) (← opnd32 2) (← getFrame) (← opnd32 2 2).toUSize).run) (tail := 4)
-  | .papply_1 => papply k .a1 | .papply_2 => papply k .a2
-  | .papply_3 => papply k .a3 | .papply_4 => papply k .a4
+  | .apply1 => apply k .a1 | .apply2 => apply k .a2
+  | .apply3 => apply k .a3 | .apply4 => apply k .a4
   | .alloc_closure =>
     let f ← const (← opnd16 1 2)
     put k 1 (← Obj.allocClosure f (← opnd16 1) (← opnd16 1 1)).bits (tail := 3)
@@ -557,46 +575,46 @@ for more inputs and for functions on other types.
   | .ncall4 => ncall k .a4 | .ncall5 => ncall k .a5 | .ncall6 => ncall k .a6
   | .ncall7 => ncall k .a7 | .ncall8 => ncall k .a8 | .ncall9 => ncall k .a9
   | .ncall10 => ncall k .a10 | .ncall11 => ncall k .a11 | .ncall12 => ncall k .a12
-  | .natAdd => prim2 k Prims.natAdd | .natSub => prim2 k Prims.natSub
-  | .natDecEq => prim2 k Prims.natDecEq | .natDecLt => prim2 k Prims.natDecLt
-  | .natDecLe => prim2 k Prims.natDecLe | .uint32Add => u32 k (· + ·)
-  | .uint32Sub => u32 k (· - ·) | .uint32DecEq => cmp32 k (· == ·)
-  | .uint32DecLt => cmp32 k (· < ·) | .uint32ToNat => prim1 k Prims.uint32ToNat
-  | .uint64DecEq => cmp64 k (· == ·) | .uint64DecLt => cmp64 k (· < ·)
-  | .unboxUInt64 => prim1 k Prims.unboxUInt64 | .boxUInt64 => prim1 k Prims.boxUInt64
-  | .arrayGetSize => prim1 k Prims.arrayGetSize
-  | .arrayFGetBorrowed => prim2 k Prims.arrayFGetBorrowed
-  | .stringLength => prim1 k Prims.stringLength | .natMul => prim2 k Prims.natMul
-  | .natMod => prim2 k Prims.natMod | .intDecEq => prim2 k Prims.intDecEq
-  | .uint32Mul => u32 k (· * ·) | .uint32ShiftRight => u32 k (· >>> ·)
-  | .uint32DecLe => cmp32 k (· ≤ ·) | .uint64Add => u64 k (· + ·)
-  | .uint64Mul => u64 k (· * ·) | .uint64Xor => u64 k (· ^^^ ·)
-  | .uint64ShiftRight => u64 k (· >>> ·) | .usizeOfNat => prim1 k Prims.usizeOfNat
-  | .arrayUGetBorrowed => prim2 k Prims.arrayUGetBorrowed
-  | .arrayUSet => prim3 k Prims.arrayUSet
-  | .arraySet => prim3 k Prims.arraySet
-  | .arraySwap => prim3 k Prims.arraySwap | .uint64Sub => u64 k (· - ·)
-  | .uint64LAnd => u64 k (· &&& ·) | .uint64LOr => u64 k (· ||| ·)
-  | .uint64ShiftLeft => u64 k (· <<< ·) | .uint64DecLe => cmp64 k (· ≤ ·)
-  | .uint64MixHash => u64 k mixHash | .uint32LAnd => u32 k (· &&& ·)
-  | .uint32LOr => u32 k (· ||| ·) | .uint32Xor => u32 k (· ^^^ ·)
-  | .uint32ShiftLeft => u32 k (· <<< ·) | .uint8DecEq => cmp8 k (· == ·)
-  | .uint8DecLt => cmp8 k (· < ·) | .uint8DecLe => cmp8 k (· ≤ ·)
-  | .floatAdd => f64 k (· + ·) | .floatSub => f64 k (· - ·) | .floatMul => f64 k (· * ·)
-  | .floatDiv => f64 k (· / ·) | .floatDecLt => cmpF64 k (· < ·)
-  | .floatDecLe => cmpF64 k (· ≤ ·) | .arrayFGet => prim2 k Prims.arrayFGet
-  | .arrayUGet => prim2 k Prims.arrayUGet | .arrayFSet => prim3 k Prims.arrayFSet
-  | .usizeToNat => prim1 k Prims.usizeToNat | .intAdd => prim2 k Prims.intAdd
-  | .intSub => prim2 k Prims.intSub | .intMul => prim2 k Prims.intMul
-  | .intDecLt => prim2 k Prims.intDecLt | .byteArrayFGet => prim2 k Prims.byteArrayFGet
-  | .byteArrayUGet => prim2 k Prims.byteArrayUGet
-  | .stringGetFast => prim2 k Prims.stringGetFast
-  | .stringNextFast => prim2 k Prims.stringNextFast | .uint8Add => u8 k (· + ·)
-  | .uint8Sub => u8 k (· - ·)
-  | .arrayEnsureExclusive => prim1 k Prims.arrayEnsureExclusive
-  | .arrayFSetExclusiveNoDec => prim3 k Prims.arrayFSetExclusiveNoDec
-  | .arrayUSetExclusiveNoDec => prim3 k Prims.arrayUSetExclusiveNoDec
-  | .arrayGetBorrowed =>
+  | .nat_add => prim2 k Prims.natAdd | .nat_sub => prim2 k Prims.natSub
+  | .nat_dec_eq => prim2 k Prims.natDecEq | .nat_dec_lt => prim2 k Prims.natDecLt
+  | .nat_dec_le => prim2 k Prims.natDecLe | .uint32_add => u32 k (· + ·)
+  | .uint32_sub => u32 k (· - ·) | .uint32_dec_eq => cmp32 k (· == ·)
+  | .uint32_dec_lt => cmp32 k (· < ·) | .uint32_to_nat => prim1 k Prims.uint32ToNat
+  | .uint64_dec_eq => cmp64 k (· == ·) | .uint64_dec_lt => cmp64 k (· < ·)
+  | .unbox_uint64 => prim1 k Prims.unboxUInt64 | .box_uint64 => prim1 k Prims.boxUInt64
+  | .array_get_size => prim1 k Prims.arrayGetSize
+  | .array_fget_borrowed => prim2 k Prims.arrayFGetBorrowed
+  | .string_length => prim1 k Prims.stringLength | .nat_mul => prim2 k Prims.natMul
+  | .nat_mod => prim2 k Prims.natMod | .int_dec_eq => prim2 k Prims.intDecEq
+  | .uint32_mul => u32 k (· * ·) | .uint32_shift_right => u32 k (· >>> ·)
+  | .uint32_dec_le => cmp32 k (· ≤ ·) | .uint64_add => u64 k (· + ·)
+  | .uint64_mul => u64 k (· * ·) | .uint64_xor => u64 k (· ^^^ ·)
+  | .uint64_shift_right => u64 k (· >>> ·) | .usize_of_nat => prim1 k Prims.usizeOfNat
+  | .array_uget_borrowed => prim2 k Prims.arrayUGetBorrowed
+  | .array_uset => prim3 k Prims.arrayUSet
+  | .array_set => prim3 k Prims.arraySet
+  | .array_swap => prim3 k Prims.arraySwap | .uint64_sub => u64 k (· - ·)
+  | .uint64_land => u64 k (· &&& ·) | .uint64_lor => u64 k (· ||| ·)
+  | .uint64_shift_left => u64 k (· <<< ·) | .uint64_dec_le => cmp64 k (· ≤ ·)
+  | .uint64_mix_hash => u64 k mixHash | .uint32_land => u32 k (· &&& ·)
+  | .uint32_lor => u32 k (· ||| ·) | .uint32_xor => u32 k (· ^^^ ·)
+  | .uint32_shift_left => u32 k (· <<< ·) | .uint8_dec_eq => cmp8 k (· == ·)
+  | .uint8_dec_lt => cmp8 k (· < ·) | .uint8_dec_le => cmp8 k (· ≤ ·)
+  | .float_add => f64 k (· + ·) | .float_sub => f64 k (· - ·) | .float_mul => f64 k (· * ·)
+  | .float_div => f64 k (· / ·) | .float_dec_lt => cmpF64 k (· < ·)
+  | .float_dec_le => cmpF64 k (· ≤ ·) | .array_fget => prim2 k Prims.arrayFGet
+  | .array_uget => prim2 k Prims.arrayUGet | .array_fset => prim3 k Prims.arrayFSet
+  | .usize_to_nat => prim1 k Prims.usizeToNat | .int_add => prim2 k Prims.intAdd
+  | .int_sub => prim2 k Prims.intSub | .int_mul => prim2 k Prims.intMul
+  | .int_dec_lt => prim2 k Prims.intDecLt | .byte_array_fget => prim2 k Prims.byteArrayFGet
+  | .byte_array_uget => prim2 k Prims.byteArrayUGet
+  | .string_utf8_get_fast => prim2 k Prims.stringGetFast
+  | .string_utf8_next_fast => prim2 k Prims.stringNextFast | .uint8_add => u8 k (· + ·)
+  | .uint8_sub => u8 k (· - ·)
+  | .ensure_exclusive_array => prim1 k Prims.arrayEnsureExclusive
+  | .array_fset_exclusive_no_dec => prim3 k Prims.arrayFSetExclusiveNoDec
+  | .array_uset_exclusive_no_dec => prim3 k Prims.arrayUSetExclusiveNoDec
+  | .array_get_borrowed =>
     let call ← Prims.arrayGetBorrowed (← arg 1) (← arg 2) (← arg 3)
     put k 4 (← call.run)
 

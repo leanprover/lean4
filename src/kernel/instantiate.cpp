@@ -26,7 +26,7 @@ namespace lean {
     starting index. For the other callers, the default `Start` encodes zero in the
     type so it remains a compile-time constant inside the recursive callbacks.
 
-    `replace_tpl` runs the second lambda (`skip`) before consulting the cache. It can
+    `replace_atoms` runs the second lambda (`skip`) before consulting the cache. It can
     return the input unchanged or borrow the answer directly from the substitution
     array. We can borrow `subst(j)` when `offset` is zero or the argument has no
     loose bound variables, since lifting has no effect in either case.
@@ -39,26 +39,26 @@ namespace lean {
 template<bool reverse, typename F, typename Start = std::integral_constant<unsigned, 0>>
 static expr instantiate_core(expr const & a, size_t n, F const & get, Start start = {}) {
     auto subst = [=](unsigned j) -> expr const & { return get(reverse ? n - j - 1 : j); };
-    return replace_tpl(a, [=](expr const & m, unsigned offset) -> optional<expr> {
-            if (!is_bvar(m)) return none_expr();
+    return replace_atoms(a, [=](b_obj_arg m, unsigned offset) -> obj_res {
+            if (!is_bvar_core(m)) return nullptr;
             // A bound variable's range is its index plus one. The skip test ensures idx >= start + offset.
-            unsigned idx = get_loose_bvar_range(m) - 1;
-            lean_assert(bvar_idx(m) == idx && idx >= start + offset);
+            unsigned idx = get_loose_bvar_range(TO_REF(expr, m)) - 1;
+            lean_assert(idx >= start + offset);
             unsigned j = idx - (start + offset);
             if (j < n)
-                return some_expr(lift_loose_bvars(subst(j), offset));
-            return some_expr(mk_bvar(idx - n));
-        }, true, [=](expr const & m, unsigned offset) -> expr const * {
+                return lift_loose_bvars(subst(j), offset).steal();
+            return mk_bvar(idx - n).steal();
+        }, [=](b_obj_arg m, unsigned offset) -> b_obj_res {
             // Each child adds at most one to a cutoff strictly below its parent's 20-bit range.
             // See the [cutoff proof](../../tests/elab/shiftLooseBVarsBounds.lean).
             unsigned first = start + offset;
-            unsigned range = get_loose_bvar_range(m);
-            if (first >= range) return &m;
-            if (is_bvar(m)) {
+            unsigned range = get_loose_bvar_range(TO_REF(expr, m));
+            if (first >= range) return m;
+            if (is_bvar_core(m)) {
                 unsigned j = range - 1 - first;
                 if (j < n) {
                     expr const & v = subst(j);
-                    if (offset == 0 || !has_loose_bvars(v)) return &v;
+                    if (offset == 0 || !has_loose_bvars(v)) return v.raw();
                 }
             }
             return nullptr;
@@ -228,7 +228,7 @@ expr cheap_beta_reduce(expr const & e) {
     return mk_rev_app(*fn, remaining, args.data());
 }
 
-// Keeps `map_reuse`'s buffer out of `replace_tpl`'s recursive stack frame.
+// Keeps `map_reuse`'s buffer out of the traversal's recursive stack frame.
 __attribute__((noinline))
 static expr instantiate_const_lparams(expr const & e, names const & lps, levels const & ls) {
     return update_constant(e, map_reuse(const_levels(e), [&](level const & l) { return instantiate(l, lps, ls); }));
@@ -252,15 +252,15 @@ expr instantiate_lparams(expr const & e, names const & lps, levels const & ls) {
     // Declarations with the same parameter names often use each other at their own parameters.
     if (!has_param_univ(e) || is_identity_subst(lps, ls))
         return e;
-    return replace_tpl(e, [&](expr const & e, unsigned) -> optional<expr> {
-            if (is_constant(e)) {
-                return some_expr(instantiate_const_lparams(e, lps, ls));
-            } else if (is_sort(e)) {
-                return some_expr(update_sort(e, instantiate(sort_level(e), lps, ls)));
-            } else {
-                return none_expr();
-            }
-        }, true, [](expr const & e, unsigned) { return !has_param_univ(e); });
+    return replace_atoms<false>(e, [&](b_obj_arg m, unsigned) -> obj_res {
+            expr const & e = TO_REF(expr, m);
+            if (is_constant(e))
+                return instantiate_const_lparams(e, lps, ls).steal();
+            else if (is_sort(e))
+                return update_sort(e, instantiate(sort_level(e), lps, ls)).steal();
+            else
+                return nullptr;
+        }, [](b_obj_arg e, unsigned) -> b_obj_res { return has_param_univ(TO_REF(expr, e)) ? nullptr : e; });
 }
 
 expr instantiate_type_lparams(constant_info const & info, levels const & ls) {

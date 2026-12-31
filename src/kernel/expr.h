@@ -124,9 +124,10 @@ inline bool is_eqp(optional<expr> const & a, optional<expr> const & b) {
     return static_cast<bool>(a) == static_cast<bool>(b) && (!a || is_eqp(*a, *b));
 }
 
-inline uint64_t get_data(expr const & e) {
-    return lean_ctor_get_uint64(e.raw(), lean_ctor_num_objs(e.raw())*sizeof(object*));
+inline uint64_t get_data_core(b_obj_arg e) {
+    return lean_ctor_get_uint64(e, lean_ctor_num_objs(e)*sizeof(object*));
 }
+inline uint64_t get_data(expr const & e) { return get_data_core(e.raw()); }
 /* This is the implementation in Lean */
 unsigned hash_core(expr const & e);
 inline unsigned hash(expr const & e) {
@@ -182,10 +183,22 @@ struct expr_pair_eq {
 
 // =======================================
 // Testers
-static expr_kind expr_kind_core(object * o) { return static_cast<expr_kind>(cnstr_tag(o)); }
+inline expr_kind expr_kind_core(object * o) { return static_cast<expr_kind>(cnstr_tag(o)); }
 inline bool is_bvar(expr const & e)        { return e.kind() == expr_kind::BVar; }
+inline bool is_bvar_core(object * o)       { return expr_kind_core(o) == expr_kind::BVar; }
 inline bool is_fvar_core(object * o)       { return expr_kind_core(o) == expr_kind::FVar; }
 inline bool is_mvar_core(object * o)       { return expr_kind_core(o) == expr_kind::MVar; }
+inline bool is_app_core(object * o)        { return expr_kind_core(o) == expr_kind::App; }
+bool is_atomic(expr const & e);
+constexpr bool is_atomic_kind(expr_kind k) {
+    return k < expr_kind::App || k == expr_kind::Lit;
+}
+/* Whether `o` has no children. The constructors with children are `App`, `Lambda`, `Pi`, `Let`, `MData` and `Proj`. */
+inline bool is_atomic_core(object * o) {
+    bool r = is_atomic_kind(expr_kind_core(o));
+    lean_assert(r == is_atomic(TO_REF(expr, o)));
+    return r;
+}
 inline bool is_fvar(expr const & e)        { return e.kind() == expr_kind::FVar; }
 inline bool is_const(expr const & e)       { return e.kind() == expr_kind::Const; }
 inline bool is_mvar(expr const & e)        { return e.kind() == expr_kind::MVar; }
@@ -199,13 +212,11 @@ inline bool is_mdata(expr const & e)       { return e.kind() == expr_kind::MData
 inline bool is_proj(expr const & e)        { return e.kind() == expr_kind::Proj; }
 inline bool is_binding(expr const & e)     { return is_lambda(e) || is_pi(e); }
 
-bool is_atomic(expr const & e);
 bool is_arrow(expr const & t);
 // =======================================
 
 // =======================================
 // Constructors
-extern "C" object * lean_expr_mk_app(obj_arg f, obj_arg a);
 extern "C" object * lean_expr_mk_lambda(obj_arg n, obj_arg t, obj_arg e, uint8 bi);
 extern "C" object * lean_expr_mk_forall(obj_arg n, obj_arg t, obj_arg e, uint8 bi);
 extern "C" object * lean_expr_mk_let(obj_arg n, obj_arg t, obj_arg v, obj_arg b, uint8 nondep);
@@ -213,6 +224,28 @@ extern "C" object * lean_expr_mk_sort(obj_arg l);
 extern "C" object * lean_expr_mk_const(obj_arg n, obj_arg ls);
 extern "C" object * lean_expr_mk_mdata(obj_arg m, obj_arg e);
 extern "C" object * lean_expr_mk_proj(obj_arg s, obj_arg idx, obj_arg e);
+
+/* The cached data of an application. Same as `Expr.mkAppData`. */
+inline uint64_t mk_app_data(uint64_t fData, uint64_t aData) {
+    uint32_t f = fData >> 32;
+    uint32_t a = aData >> 32;
+    uint32_t depth = std::min(std::max(f & 255, a & 255) + 1, 255u);
+    uint32_t flags = (f | a) & 0xf00;
+    // The range occupies the most significant bits, so we can take the maximum before masking.
+    uint32_t range = std::max(f, a) & 0xfffff000;
+    uint32_t h = lean_uint32_mix_hash(static_cast<uint32_t>(fData), static_cast<uint32_t>(aData));
+    return (static_cast<uint64_t>(range | flags | depth) << 32) | h;
+}
+
+/* Inline version of `lean_expr_mk_app`. */
+inline obj_res mk_app_core(obj_arg f, obj_arg a) {
+    uint64_t data = mk_app_data(get_data_core(f), get_data_core(a));
+    object * r = lean_alloc_ctor(static_cast<unsigned>(expr_kind::App), 2, sizeof(uint64_t));
+    lean_ctor_set(r, 0, f);
+    lean_ctor_set(r, 1, a);
+    lean_ctor_set_uint64(r, 2*sizeof(object*), data);
+    return r;
+}
 
 expr mk_lit(literal const & lit);
 expr mk_mdata(kvmap const & d, expr const & e);
@@ -307,7 +340,7 @@ inline bool            is_shared(expr const & e)             { return !is_exclus
 inline LEAN_ALWAYS_INLINE expr update_app(expr const & e, expr && new_fn, expr && new_arg) {
     if (is_eqp(app_fn(e), new_fn) && is_eqp(app_arg(e), new_arg))
         return e;
-    return expr(lean_expr_mk_app(new_fn.steal(), new_arg.steal()));
+    return expr(mk_app_core(new_fn.steal(), new_arg.steal()));
 }
 
 inline expr update_binding(expr const & e, expr && new_domain, expr && new_body) {
@@ -434,8 +467,9 @@ inline bool is_constant(expr const & e, name const & n) { return is_const(e, n);
  * results, it ultimately does not affect the correctness of the overall procedure in any case.
  * This should however be kept in mind if we start using `is_likely_unshared` in other contexts.
  */
-inline bool is_likely_unshared(expr const & e) {
-    return lean_internal_get_rc(e.raw()) == 1 || lean_internal_get_rc(e.raw()) == -1;
+inline bool is_likely_unshared_core(b_obj_arg e) {
+    return lean_internal_get_rc(e) == 1 || lean_internal_get_rc(e) == -1;
 }
+inline bool is_likely_unshared(expr const & e) { return is_likely_unshared_core(e.raw()); }
 
 }

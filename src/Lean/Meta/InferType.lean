@@ -107,56 +107,59 @@ def throwIncorrectNumberOfLevels {α} (constName : Name) (us : List Level) : Met
   throwError "incorrect number of universe levels {mkConst constName us}"
 
 /--
-Given `type`, the body of the type of the constant `c` after skipping `n` binders, returns
-`type` with the universe level parameters of `c` instantiated with `us`.
-- If `type` does not contain universe level parameters, there is nothing to instantiate.
+Skips at most `n` leading binders of the type of the constant `c`. Returns the remaining body with
+the universe level parameters of `c` instantiated with `us`, and the number of binders skipped.
+- If the body does not contain universe level parameters, there is nothing to instantiate.
 - If `instantiateTypeLevelParams` has the type of `c` cached at `us`, we skip the binders again in
   the cached type.
-- Otherwise, we instantiate only `type`. We do not use `instantiateTypeLevelParams` here: it
+- Otherwise, we instantiate only the body. We do not use `instantiateTypeLevelParams` here: it
   would instantiate the binder domains too, and its cache holds a single list of universe
   levels for each constant, which often contain universe metavariables.
 -/
-private def instantiateTypeBodyLevelParams (c : ConstantVal) (us : List Level) (type : Expr) (n : Nat) : MetaM Expr := do
+private def instantiateTypeBodyLevelParams (c : ConstantVal) (us : List Level) (n : Nat) : MetaM (Expr × Nat) := do
+  let (type, i) := skipForalls c.type 0
   if !type.hasLevelParam then
-    return type
+    return (type, i)
   if let some (us', r) := (← getThe Core.State).cache.instLevelType.find? c.name then
     if us == us' then
-      return r.getForallBodyMaxDepth n
-  return type.instantiateLevelParams c.levelParams us
+      return (r.getForallBodyMaxDepth i, i)
+  return (type.instantiateLevelParams c.levelParams us, i)
+where
+  skipForalls (type : Expr) (i : Nat) : Expr × Nat :=
+    match type with
+    | .forallE _ _ b _ => if i < n then skipForalls b (i+1) else (type, i)
+    | _ => (type, i)
 
 def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
-  let mut fType := f
   /-
-  If `c? = some (c, us)`, then `f` is the constant `c.{us}`, and `fType` is the body of the type
-  of `c` after skipping `i` binders, with the universe level parameters still to be instantiated.
-  The binder domains are not used here, so we instantiate the universe levels only in the body
-  that remains after consuming the arguments, see `instantiateTypeBodyLevelParams`.
-  The levels must be instantiated before the arguments: an argument may contain a universe
-  parameter with the same name as one of the parameters of `c`.
+  `fType` is the type of `f` after skipping its first `start` binders. Its loose bound variables
+  refer to `args[*...start]`.
   -/
-  let mut c? : Option (ConstantVal × List Level) := none
+  let k (fType : Expr) (start : Nat) : MetaM Expr := do
+    let mut fType := fType
+    let mut j := 0
+    for i in start...args.size do
+      match fType with
+      | .forallE _ _ b _ => fType := b
+      | _ =>
+        match (← whnf <| fType.instantiateBetaRevRange j i args) with
+        | .forallE _ _ b _ => j := i; fType := b
+        | _ => throwFunctionExpected <| mkAppRange f 0 (i+1) args
+    return fType.instantiateBetaRevRange j args.size args
   if let .const c us@(_ :: _) := f then
+    /-
+    The binder domains are not used here. Thus, we skip the binders in the uninstantiated type of
+    `c`, and instantiate the universe levels only in the body that remains.
+    The levels must be instantiated before the arguments: an argument may contain a universe
+    parameter with the same name as one of the parameters of `c`.
+    -/
     let cinfo ← getConstVal c
     unless cinfo.levelParams.length == us.length do
       throwIncorrectNumberOfLevels c us
-    fType := cinfo.type
-    c? := some (cinfo, us)
+    let (fType, i) ← instantiateTypeBodyLevelParams cinfo us args.size
+    k fType i
   else
-    fType ← inferType f
-  let mut j := 0
-  for i in *...args.size do
-    match fType with
-    | Expr.forallE _ _ b _ => fType := b
-    | _ =>
-      if let some (c, us) := c? then
-        fType ← instantiateTypeBodyLevelParams c us fType i
-        c? := none
-      match (← whnf <| fType.instantiateBetaRevRange j i args) with
-      | Expr.forallE _ _ b _ => j := i; fType := b
-      | _ => throwFunctionExpected <| mkAppRange f 0 (i+1) args
-  if let some (c, us) := c? then
-    fType ← instantiateTypeBodyLevelParams c us fType args.size
-  return fType.instantiateBetaRevRange j args.size args
+    k (← inferType f) 0
 
 private def inferConstType (c : Name) (us : List Level) : MetaM Expr := do
   let cinfo ← getConstVal c

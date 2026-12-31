@@ -55,6 +55,13 @@ definitionally equal to `true = true`.
 def eagerReduce {α : Sort u} (a : α) : α := a
 
 /--
+`decide +kernel` uses `@vmReduce (decide p = true) (Eq.refl true)` to request
+evaluation of the closed decision by the VM. A checker can ignore the hint
+and check the proof by ordinary reduction.
+-/
+def vmReduce {α : Sort u} (a : α) : α := a
+
+/--
 `flip f a b` is `f b a`. It is useful for "point-free" programming,
 since it can sometimes be used to avoid introducing variables.
 For example, `(·<·)` is the less-than relation,

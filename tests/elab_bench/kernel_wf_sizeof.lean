@@ -87,6 +87,9 @@ elab "gen_term " id:ident n:num : command => do
     name := id.getId, levelParams := [], type := mkConst ``Tm, value := mkTm n.getNat,
     hints := .abbrev, safety := .safe }
 
+-- Finish checking the generated input before timing either proof.
+set_option Elab.async false
+
 set_option hygiene false in
 run_cmd do
   if (← IO.getEnv "TEST_BENCH") == some "1" then
@@ -96,5 +99,11 @@ run_cmd do
 
 set_option maxRecDepth 1000000
 
-theorem viaWF : t.flagWF = false := by decide +kernel
-theorem viaStructural : t.flagS = false := by decide +kernel
+local elab "#bench " name:ident " : " p:term : command => do
+  let start ← IO.monoNanosNow
+  elabCommand (← `(theorem $name : $p := by decide +kernel))
+  let elapsed := (← IO.monoNanosNow) - start
+  IO.println s!"measurement: {name.getId} {elapsed.toFloat / 1e9} s"
+
+#bench viaWF : t.flagWF = false
+#bench viaStructural : t.flagS = false

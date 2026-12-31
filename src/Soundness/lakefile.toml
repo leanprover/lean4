@@ -1,0 +1,15 @@
+name = "soundness"
+defaultTargets = ["Semantics", "Soundness"]
+testDriver = "Tests"
+
+[[lean_lib]]
+name = "Semantics"
+
+[[lean_lib]]
+name = "Tests"
+
+[[lean_lib]]
+name = "Counterexample"
+
+[[lean_lib]]
+name = "Soundness"

@@ -1459,6 +1459,8 @@ structure DecideConfig where
   A variable is *relevant* if it appears in the target, if it appears in a relevant variable,
   or if it is a proposition that refers to a relevant variable. -/
   revert : Bool := false
+  /-- Allow the decision VM during elaboration and kernel checking. -/
+  vm : Bool := true
 
 /--
 `decide` attempts to prove the main goal (with target type `p`) by synthesizing an instance of `Decidable p`
@@ -1477,6 +1479,8 @@ Options:
 - `decide +kernel` uses kernel for reduction instead of the elaborator.
   It has two key properties: (1) since it uses the kernel, it ignores transparency and can unfold everything,
   and (2) it reduces the `Decidable` instance only once instead of twice.
+- `decide -vm` disables the decision VM for this invocation in both the elaborator
+  and the kernel. Use `decide -vm +kernel` to use ordinary kernel reduction alone.
 - `decide +native` evaluates the `Decidable` instance like `#eval` does,
   using compiled code that follows `@[implemented_by]` and `@[extern]` implementations,
   and asserts the result as a new axiom.

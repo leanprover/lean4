@@ -9,6 +9,7 @@ prelude
 public import Lean.Elab.Tactic.Basic
 public import Lean.Meta.Tactic.Cleanup
 import Lean.Meta.Native
+import Lean.Kernel.VM
 import Lean.Elab.Tactic.ElabTerm
 import Lean.Elab.ConfigEval
 
@@ -80,6 +81,39 @@ def elabNativeDecideCore (tacticName : Name) (expectedType : Expr) : TacticM Exp
     let s := d.appArg!
     return mkApp3 (mkConst ``of_decide_eq_true) expectedType s prf
 
+private inductive VMMode where
+  | off | on | check
+  deriving BEq, Inhabited
+
+@[extern "lean_kernel_vm_mode"]
+private opaque getVMMode : BaseIO VMMode
+
+@[extern "lean_kernel_vm_max_bytes"]
+private opaque getVMMaxBytes : BaseIO USize
+
+private def decideVM (dec : Expr) : MetaM LBool := do
+  let ctx ← readThe Meta.Context
+  if ctx.customCanUnfoldPredicate?.isSome then return .undef
+  let maxExponent ← getRecordedOption exponentiation.threshold
+  -- Word shortcuts can compute powers of two up to 2^64 directly.
+  if maxExponent < 64 then return .undef
+  let maxShift ← getRecordedOption shiftLeft.threshold
+  -- Going through toKernelEnv here would wait for all pending declarations
+  -- and give us access to definitions hidden by the module system.
+  let env ← getEnv
+  let all := (← getTransparency) == .all
+  let lookup := fun n => do
+    let info ← env.find? n
+    if !all && info.isDefinition && getReducibilityStatusCore env n == .irreducible then none
+    else some info
+  let r := Kernel.VM.evalDecision (.custom lookup maxExponent maxShift) dec (← getVMMaxBytes)
+  Core.checkSystem "decide"
+  return r
+
+-- A benchmark may check the same proposition with and without the VM.
+private builtin_initialize noVMLemmasExt : EnvExtension AuxLemmas ←
+  registerEnvExtension (pure {}) (asyncMode := .local)
+
 def evalDecideCore (tacticName : Name) (cfg : Parser.Tactic.DecideConfig) : TacticM Unit := do
   if cfg.revert then
     -- In revert mode: clean up the local context and then revert everything that is left.
@@ -98,26 +132,39 @@ def evalDecideCore (tacticName : Name) (cfg : Parser.Tactic.DecideConfig) : Tact
     else
       doElab expectedType
 where
+  mkProof (p dec : Expr) (useHint : Bool) : Expr :=
+    -- Both `vmReduce` and the ordinary `id` hint request VM evaluation in the kernel.
+    let refl := if !useHint then reflBoolTrue else
+      let eq := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) dec (mkConst ``Bool.true)
+      if cfg.kernel then mkApp2 (mkConst ``vmReduce [0]) eq reflBoolTrue
+      else mkExpectedPropHint reflBoolTrue eq
+    mkApp3 (mkConst ``of_decide_eq_true) p dec.appArg! refl
+
   doElab (expectedType : Expr) : TacticM Expr := do
     let dec ← mkDecide expectedType
-    -- Get instance from `dec`
-    let inst := dec.appArg!
-    -- reduce `dec`
-    let r ← withAtLeastTransparency .default <| whnf dec
+    let mode ← if cfg.vm then getVMMode else pure VMMode.off
+    -- Instance synthesis can introduce a local let even when the goal is closed.
+    let candidate ← if mode != .off && dec.hasFVar then zetaReduce dec else pure dec
+    let result ← if mode == .off then pure LBool.undef else decideVM candidate
+    let r ← match mode, result with
+      | .on, .true => pure (mkConst ``Bool.true)
+      | .on, .false => pure (mkConst ``Bool.false)
+      | _, _ => withAtLeastTransparency .default <| whnf dec
+    if mode == .check && ((result == .true && r.isConstOf ``false) ||
+        (result == .false && r.isConstOf ``true)) then
+      throwError "VM disagrees with elaborator reduction for{indentExpr dec}"
     if r.isConstOf ``true then
-      -- Success!
-      let eq := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) dec (mkConst ``Bool.true)
-      let refl := mkExpectedPropHint reflBoolTrue eq
-      return mkApp3 (mkConst ``of_decide_eq_true) expectedType inst refl
+      return mkProof expectedType dec cfg.vm
     else
-      -- Diagnose the failure, lazily so that there is no performance impact if `decide` isn't being used interactively.
+      -- Diagnose the failure lazily, as the tactic may be used speculatively.
       throwError MessageData.ofLazyM (es := #[expectedType]) do
         diagnose expectedType dec r
 
   doKernel (expectedType : Expr) : TacticM Expr := do
-    let pf ← mkDecideProof expectedType
-    -- Get instance from `pf`
-    let s := pf.appFn!.appArg!
+    let dec ← mkDecide expectedType
+    -- `decide` is available in the prelude before Init.Core defines the hint.
+    let useHint := cfg.vm && (← getEnv).contains ``vmReduce
+    let pf := mkProof expectedType dec useHint
     -- Reduce `decide p` to (hopefully!) `true` by passing `pf` to the kernel.
     -- The `mkAuxLemma` function caches the result in two ways:
     -- 1. First, the function makes use of a `type`-indexed cache per module.
@@ -127,7 +174,7 @@ where
     let lemmaLevels := (← Term.getLevelNames).reverse.filter levelsInType.contains
     try
       let lemmaName ← withOptions (Elab.async.set · false) do
-        mkAuxLemma lemmaLevels expectedType pf
+        mkAuxLemma lemmaLevels expectedType pf (cacheExt := if useHint then auxLemmasExt else noVMLemmasExt)
       return mkConst lemmaName (lemmaLevels.map .param)
     catch ex =>
       -- Diagnose the failure, lazily so that there is no performance impact if `decide` isn't being used interactively.
@@ -135,7 +182,6 @@ where
         -- Report original kernel exception if elab fails as well
         tryCatchRuntimeEx
           (do
-            let dec := mkApp2 (mkConst ``Decidable.decide) expectedType s
             let r ← withAtLeastTransparency .default <| whnf dec
             if r.isConstOf ``true then
               return m!"\

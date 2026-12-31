@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+import all Lean.Kernel.VM.Refinement
+import all Lean.Kernel.VM.Refinement.Run
+import all Lean.Kernel.VM.Refinement.Fuel
+import all Lean.Kernel.VM.Refinement.Constants
+import all Lean.Kernel.VM.Refinement.Closure
+import all Lean.Kernel.VM.Refinement.Constructor
+import all Lean.Kernel.VM.Refinement.General
+import all Lean.Kernel.VM.Refinement.StrictCall
+import all Lean.Kernel.VM.Refinement.Nat
+import all Lean.Kernel.VM.Refinement.NatCode
+import all Lean.Kernel.VM.Refinement.Callback
+import all Lean.Kernel.VM.Refinement.Partial
+import all Lean.Kernel.VM.Refinement.Cases
+import all Lean.Kernel.VM.DeriveProofs
+import all Lean.Kernel.VM.Run
+import all Lean.Kernel.VM.Spec
+
+/-! Quotients retain only the representative in the VM and in the specification. -/
+
+namespace Lean.Kernel.VM.Refinement
+open Lean
+
+variable {c : Context} {p : Program} {Γ : List Slot} {i : Nat}
+  {α rel a : Expr} {us : List Level} {x : Code} {ty : ScalarType}
+
+theorem Returns.quot {q : QuotVal} {k : Nat} {t u v : Spec.Term}
+    (prim : Spec.primitive? c.env c.limit ``Quot.mk k = none)
+    (lookup : c.env.find? ``Quot.mk = some (.quotInfo q)) (arity : q.levelParams.length = k)
+    (kind : q.kind = .ctor) :
+    Returns c (apps (.const ``Quot.mk k) [t,u,v]) [] (.quot v) := by
+  refine Returns.app (Returns.app (Returns.app ⟨1,?_⟩))
+  simp [Spec.eval,Spec.step,Spec.constant,prim,lookup,show (ConstantInfo.quotInfo q).levelParams.length = k from arity,kind,guard]
+
+theorem invokeQuot {s : Store} {k : Nat} {v : Value} {t u : Spec.Term}
+    (bound : i < p.decls.size) (entry : p.decls[i]!.op = .ctor 0 2)
+    (name : p.decls[i]!.name = ``Quot.mk) (prev : Produced p s.constants s.memo)
+    (ret : Returns c t [] (.quot u)) (closed : Soundness.Closed u) (item : (ty.rep c).holds (v,s) u) :
+    Realizes (Remember p ((ScalarType.quot ty).rep c)) s
+      (invoke p k i #[.erased,.erased,v]) t := by
+  cases k with
+  | zero =>
+    rw [invoke.eq_def]
+    exact fun h => False.elim (h rfl)
+  | succ k =>
+    intro h
+    rw [invoke_ctor bound entry,bind_eq] at h ⊢
+    rw [name]
+    have stable : ∀ (u : Store), Produced p u.constants u.memo →
+        let out := strictFields p k p.decls[i]!.lazyMask #[.erased,.erased,v] 2 (countCall u i)
+        out.2.left ≠ 0 → out.1 = #[v] ∧ Produced p out.2.constants out.2.memo := by
+      intro u prior
+      refine Realizes.strict (inv := fun vs z => vs = #[v] ∧ Produced p z.constants z.memo)
+        ⟨rfl,by rwa [countCall_constants, countCall_memo]⟩ ?_
+      rintro vs z j m d ⟨rfl,_⟩ eq
+      exact False.elim ((Strict.empty.push (ScalarType.notThunk item)) j m eq)
+    obtain ⟨field, after⟩ := stable _ prev h
+    exact ⟨.inl ⟨v,congrArg _ field,_,ret,closed,
+      ScalarType.restate item⟩,after⟩
+
+theorem NatCode.quot {q : QuotVal}
+    (bound : i < p.decls.size) (len : p.decls[i]!.arity = 3)
+    (entry : p.decls[i]!.op = .ctor 0 2) (name : p.decls[i]!.name = ``Quot.mk)
+    (prim : Spec.primitive? c.env c.limit ``Quot.mk us.length = none)
+    (lookup : c.env.find? ``Quot.mk = some (.quotInfo q)) (arity : q.levelParams.length = us.length)
+    (kind : q.kind = .ctor) (src : NatCode c p Γ x a ty) :
+    NatCode c p Γ (.call i #[.erased,.erased,x])
+      (.app (.app (.app (.const ``Quot.mk us) α) rel) a) (.quot ty) := by
+  apply NatCode.call
+  intro env ρ limit slots d s valid
+  let post := fun (xs : Array Value) (u : Store) =>
+    Produced p u.constants u.memo ∧ ∃ v, xs = #[.erased,.erased,v] ∧ (ty.rep c).holds (v,u) (ρ.read a)
+  have values : Arguments p env post (debit s) #[] #[.erased,.erased,x].toList := by
+    refine Arguments.erased c valid .empty ?_
+    intro u prev hs
+    refine Arguments.erased c prev hs ?_
+    intro w ok hw
+    refine Arguments.scalar (src.ready limit slots) ok hw ?_
+    intro v r after _ result
+    exact .nil ⟨after,v,rfl,result⟩
+  rw [eval.eq_def]
+  simp only [PackedCtor.normal, PackedCtor.finish, ← evalArgs.eq_def]
+  apply Realizes.tick
+  intro live
+  simp only [entry_eq p _ i bound,entry,len,beq_iff_eq, Bool.and_eq_true,
+    (by decide : ¬ (3:Nat) = 0), and_false, ite_false,bind_eq,show ∀ u, (get : EvalM Store) u = (u,u) from fun _ => rfl] at live ⊢
+  rw [finish_ctor bound entry (by rw [len]; decide)] at live ⊢
+  have inputs := Realizes.evalArgs (d := d) values ((NoRefuel.call _ _ _ _).start live)
+  obtain ⟨prev, v, eq, item⟩ := inputs
+  have sz := congrArg Array.size eq
+  refine Realizes.callSaturated bound (len.trans sz.symm) (by rw [sz]; exact Nat.succ_ne_zero 2) ?_ live
+  intro k
+  rw [eq]
+  exact invokeQuot bound entry name prev (Returns.quot prim lookup arity kind) (ρ.read_closed a) item
+
+theorem Callback.quot {q : QuotVal}
+    (bound : i < p.decls.size) (len : p.decls[i]!.arity = 3)
+    (entry : p.decls[i]!.op = .ctor 0 2) (name : p.decls[i]!.name = ``Quot.mk)
+    (prim : Spec.primitive? c.env c.limit ``Quot.mk us.length = none)
+    (lookup : c.env.find? ``Quot.mk = some (.quotInfo q)) (arity : q.levelParams.length = us.length)
+    (kind : q.kind = .ctor) :
+    Callback c p Γ (.call i #[.erased,.erased]) (.app (.app (.const ``Quot.mk us) α) rel)
+      (.cons ty .nil) (.quot ty) := by
+  constructor
+  intro env ρ limit slots d s valid
+  refine Callback.capture bound (by rw [len]; decide) (by rw [entry]; rfl)
+    (by simp [Cases.count]) ?_
+  refine Arguments.erased c valid .empty ?_
+  intro u prev hs
+  refine Arguments.erased c prev hs ?_
+  intro w ok hw
+  refine .nil ⟨rfl,ok,?_⟩
+  rintro ⟨ws⟩ ts fields s' good k
+  change RecordFields c [_] ws ts at fields
+  cases fields with
+  | @cons _ x _ _ _ _ closed head rest =>
+    cases rest
+    refine Realizes.callSaturated (xs := #[.erased,.erased,x]) bound len (by simp) ?_
+    intro _
+    exact invokeQuot bound entry name good (Returns.quot prim lookup arity kind) closed (head s')
+
+end Lean.Kernel.VM.Refinement

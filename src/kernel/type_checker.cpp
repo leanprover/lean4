@@ -9,11 +9,14 @@ Author: Leonardo de Moura
 #include <limits>
 #include <climits>
 #include <cstdlib>
+#include <cstring>
+#include <atomic>
 #include "runtime/interrupt.h"
 #include "runtime/sstream.h"
 #include "runtime/flet.h"
 #include "util/lbool.h"
 #include "kernel/type_checker.h"
+#include "kernel/init_module.h"
 #include "kernel/expr_maps.h"
 #include "kernel/instantiate.h"
 #include "kernel/kernel_exception.h"
@@ -28,6 +31,14 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_vm_reduce   = nullptr;
+static expr * g_id_prop      = nullptr;
+static expr * g_refl_true    = nullptr;
+static expr * g_decide       = nullptr;
+static expr * g_eq_bool      = nullptr;
+static vm_eval_fn g_eval_bool = nullptr;
+static bool g_check_vm = false;
+static std::atomic<bool> g_disable_vm{false};
 static name * g_string       = nullptr;
 static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
@@ -196,6 +207,86 @@ static bool is_eager_reduce(expr const & e) {
     return is_app(e) && is_app(app_fn(e)) && is_const(app_fn(app_fn(e)), *g_eager_reduce);
 }
 
+expr mk_bool_true();
+expr mk_bool_false();
+
+void set_vm_evaluator(vm_eval_fn eval) {
+    char const * mode = std::getenv("LEAN_KERNEL_VM");
+    g_check_vm = mode && std::strcmp(mode, "check") == 0;
+    if (!mode || g_check_vm || std::strcmp(mode, "on") == 0)
+        g_eval_bool = eval;
+}
+
+// Lean.Elab.Tactic.VMMode has tags off = 0, on = 1, check = 2.
+extern "C" LEAN_EXPORT uint8_t lean_kernel_vm_mode() {
+    return !g_eval_bool || g_disable_vm ? 0 : g_check_vm ? 2 : 1;
+}
+
+extern "C" LEAN_EXPORT size_t lean_kernel_vm_max_bytes() {
+    return g_nat_max_size;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_kernel_disable_vm() {
+    g_disable_vm = true;
+    return lean_box(0);
+}
+
+// Ordinary decide uses @id (decide p = true) (Eq.refl true). The type
+// comparison in try_vm checks the decision procedure and both equalities.
+static bool is_decide_hint(expr const & e) {
+    if (!is_app(app_fn(e))) return false;
+    expr const & f = app_fn(app_fn(e));
+    return is_const(f, *g_vm_reduce) || (f == *g_id_prop && app_arg(e) == *g_refl_true);
+}
+
+bool type_checker::try_vm(expr const & inferred, expr const & expected) {
+    if (g_disable_vm || !is_app(expected) || !is_app(app_fn(expected)) ||
+        app_fn(app_fn(expected)) != *g_eq_bool)
+        return false;
+    expr const & lhs = app_arg(app_fn(expected));
+    if (!is_app(lhs) || !is_app(app_fn(lhs)) || app_fn(app_fn(lhs)) != *g_decide)
+        return false;
+    if (m_st->m_success.contains(inferred, expected))
+        return true;
+    // The hint is untrusted. Replacing just the LHS by true must give the inferred type.
+    expr t = mk_bool_true();
+    if (app_arg(expected) != t || inferred != mk_app(*g_eq_bool, t, t))
+        return false;
+    expr d = lhs;
+    if (has_fvar(lhs)) {
+        // Decision procedures can refer to local let-definitions.
+        // get_value hides the values of nondependent lets (have).
+        d = replace_tpl(lhs, [&](expr const & e, unsigned) {
+            check_system("kernel VM", true);
+            if (is_fvar(e)) {
+                if (auto decl = m_lctx.find_local_decl(e))
+                    return decl->get_value();
+            }
+            return none_expr();
+        }, true, [](expr const & e, unsigned) { return !has_fvar(e); });
+    }
+    if (has_fvar(d) || has_mvar(d) || has_loose_bvars(d))
+        return false;
+    // The session is indexed by the exact kernel environment.
+    // Keep it within the checker lifetime, before any imported regions can be unmapped.
+    if (m_st->m_vm_env.raw() != env().raw()) {
+        m_st->m_vm_env = env();
+        m_st->m_vm_session = object_ref(st_mk_ref(lean_box(0)));
+    }
+    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size, m_st->m_vm_session.raw());
+    check_system("kernel VM", true);
+    // Lean.LBool has tags false = 0, true = 1, undef = 2.
+    if (g_check_vm) {
+        if (r <= 1 && whnf(lhs) != (r == 1 ? t : mk_bool_false()))
+            throw kernel_exception(env(), "kernel VM disagrees with whnf");
+        return false;
+    }
+    if (r != 1)
+        return false;
+    m_st->m_success.insert(inferred, expected);
+    return true;
+}
+
 expr type_checker::infer_app(expr const & e, bool infer_only) {
     // Check a shared prefix separately so other uses can reuse its checked type.
     buffer<expr const *, 8> apps;
@@ -219,8 +310,10 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
         if (!infer_only) {
             expr a_type = infer_type_core(arg, false);
             expr d_type = instantiate_rev(binding_domain(f_type), args);
-            flet<bool> scope(m_eager_reduce, m_eager_reduce || is_eager_reduce(arg));
-            if (!is_def_eq(a_type, d_type))
+            bool eager = is_eager_reduce(arg);
+            flet<bool> scope(m_eager_reduce, m_eager_reduce || eager);
+            bool vm = !eager && g_eval_bool && is_decide_hint(app) && try_vm(a_type, d_type);
+            if (!vm && !is_def_eq(a_type, d_type))
                 throw app_type_mismatch_exception(env(), m_lctx, app, instantiate_rev(f_type, args), a_type);
         }
         args.push_back(arg);
@@ -657,9 +750,6 @@ optional<expr> type_checker::unfold_definition(expr const & e) {
         return unfold_definition_core(e);
     }
 }
-
-expr mk_bool_true();
-expr mk_bool_false();
 
 static inline bool is_nat_lit_ext(expr const & e) { return e == *g_nat_zero || is_nat_lit(e); }
 static inline nat get_nat_val(expr const & e) {
@@ -1392,6 +1482,14 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_vm_reduce   = new name{"vmReduce"};
+    g_id_prop      = new expr(mk_const("id", {mk_level_zero()}));
+    mark_persistent(g_id_prop->raw());
+    g_refl_true    = new expr(mk_app(mk_const({"Eq", "refl"}, {mk_level_one()}), mk_const("Bool"), mk_const(*g_bool_true)));
+    mark_persistent(g_refl_true->raw());
+    g_decide       = new_persistent_expr_const({"Decidable", "decide"});
+    g_eq_bool      = new expr(mk_app(mk_const("Eq", {mk_level_one()}), mk_const("Bool")));
+    mark_persistent(g_eq_bool->raw());
     g_string       = new name{"String"};
     mark_persistent(g_string->raw());
     g_byte_array   = new name{"ByteArray"};
@@ -1422,6 +1520,11 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_vm_reduce;
+    delete g_id_prop;
+    delete g_refl_true;
+    delete g_decide;
+    delete g_eq_bool;
     delete g_string;
     delete g_byte_array;
     delete g_dont_care;

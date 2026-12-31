@@ -8,6 +8,8 @@ module
 public import Lean.Data
 public import Lean.Compiler
 public import Lean.Environment
+public import Lean.Kernel.VM
+public import Lean.Kernel.VM.Core.Snapshot
 public import Lean.Modifiers
 public import Lean.ProjFns
 public import Lean.Runtime

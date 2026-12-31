@@ -1,9 +1,25 @@
+# Checks programs that need much of the value stack, of the thread stack or of the heap.
+
+# Checks a constant whose variables need more than 64 KiB of the value stack. The interpreter runs no
+# other code in this file, so that nothing else prepares the value stack.
+{
+  echo 'set_option compiler.extract_closed false'
+  echo 'set_option maxRecDepth 100000'
+  echo 'set_option trustEvalAsAxioms true'
+  printf 'def large : Array Nat := #[0'
+  for i in $(seq 1 4999); do printf ', %d' "$i"; done
+  echo ']'
+  echo 'theorem large_size : large.size = 5000 := by native_decide'
+} > "$TMP_DIR"/large_const.lean
+lean "$TMP_DIR"/large_const.lean || fail "Failed to evaluate a constant with many variables"
+
+# the sanitizers change the stack and heap sizes
+! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
+
 # Checks that the depth of interpreted recursion grows with the thread stack size, that recursion too
 # deep for a small stack reports a stack overflow, and that the arms of a `match` share their stack
 # slots, so that a function with many arms can recurse deeply. Also checks that the lowering of deeply
 # nested code needs little stack.
-! grep -q -e -fsanitize= "$BUILD_DIR/lakefile.toml" || exit 0
-
 cat > "$TMP_DIR/deep.lean" <<'LEAN'
 def depth (a b c d : Nat) : Nat → Nat
   | 0 => 0
@@ -61,3 +77,17 @@ LEAN
 
 out="$(lean --tstack=8192 "$TMP_DIR/nested.lean" 2>&1)" || fail "Lowering of nested code failed: $out"
 [ "$out" = $'1\n1' ] || fail "Unexpected output: $out"
+
+# Checks that a memory limit stops an interpreted loop that allocates without end.
+cat > "$TMP_DIR/grow.lean" <<'LEAN'
+def grow (xs : List Nat) (n : Nat) : Nat :=
+  match n with
+  | 0 => xs.length
+  | n + 1 => grow (n :: xs) n
+
+def main (args : List String) : IO Unit := IO.println (grow [] args.head!.toNat!)
+LEAN
+out="$(lean -M 2000 --run "$TMP_DIR/grow.lean" 1000 2>&1)" || fail "The program failed below the limit: $out"
+[ "$out" = 1000 ] || fail "Unexpected output: $out"
+! out="$(ulimit -v 40000000; lean -M 2000 --run "$TMP_DIR/grow.lean" 1000000000 2>&1)" || fail "Expected an error"
+[[ "$out" == *"excessive memory consumption"* ]] || fail "Unexpected output: $out"

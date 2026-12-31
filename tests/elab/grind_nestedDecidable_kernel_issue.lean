@@ -15,19 +15,14 @@ example.
 An earlier version of this test (using `Char.isLower`) used `&&` (and `decide`) instead of `if`, but
 since then, `Decidable` has become a subtype of `Bool`, and when using `decide`, Lean only compares
 the `Bool` field and ignores the attached proof.
-However, the issue is still reproducible with `if` because the kernel compares the instance of an
-`ite` directly. The expensive part is comparing the `Decidable.reflects_decide` proofs' types,
-where WHNF unfolds `Reflects` and ends up with a matcher whose discriminant is the `Bool` field.
-Lean then continues WHNF'ing the `Bool` field, which is very expensive.
-So comparisons of `if`'s end up WHNF'ing the `Decidable` instance's boolean value, while comparisons
-of `decide` simply *compare* the boolean values without WHNF'ing.
+With `if`, the kernel compares the instance of an `ite` directly. Comparing the types of the
+`Decidable.reflects_decide` proofs is expensive: WHNF unfolds `Reflects` and ends up with a matcher
+whose discriminant is the `Bool` field, and then continues WHNF'ing the `Bool` field.
+The kernel does not compare the proof arguments of two applications of the same constant, here
+`Decidable.intro`. So, it compares the proposition and the `Bool` field without comparing the proofs.
 
-While it is good that `nestedDecidable` is now marked as highly reducible to the kernel,
-it would still be worthwhile to investigate two things.
-(a) Can we avoid the full WHNF when comparing `if`'s, or more generally, when comparing
-    `Decidable` instances?
-(b) Why is WHNF'ing `UInt32` arithmetic so terribly inefficient? Can we at least stop it from
-    exploding?
+It would still be worthwhile to investigate why WHNF'ing `UInt32` arithmetic is so terribly
+inefficient. Can we at least stop it from exploding?
 -/
 
 section Test
@@ -57,8 +52,8 @@ end Test
 section Control
 
 /-!
-Sanity check: The test above fails if `nestedDecidable` is just a reducible definition,
-lacking the `abbrev` kernel hint that it has on the current toolchain.
+The proofs are also accepted if `nestedDecidable` is just a reducible definition, lacking the
+`abbrev` kernel hint, because the kernel does not compare the `Decidable.reflects_decide` proofs.
 -/
 
 /-- `Grind.nestedDecidable` with a `regular` reducibility hint. -/
@@ -87,7 +82,6 @@ elab "#recheck_with_regular_wrapper " thm:ident : command => liftCoreM do
 
 set_option maxHeartbeats 1000
 
-/-- error: (kernel) deterministic timeout -/
 #guard_msgs in
 #recheck_with_regular_wrapper MyChar.isLower_toUpper
 

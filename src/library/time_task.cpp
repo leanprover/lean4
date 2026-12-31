@@ -27,6 +27,14 @@ void exclude_profiling_time_from_current_task(second_duration time) {
         g_current_time_task->exclude_duration(time);
 }
 
+extern "C" void lean_request_register_reset(void (*reset)());
+
+// a build worker request reports only its own times
+static void reset_cumulative_profiling_times() {
+    lock_guard<mutex> _(*g_cum_times_mutex);
+    g_cum_times->clear();
+}
+
 void display_cumulative_profiling_times(std::ostream & out) {
     if (g_cum_times->empty())
         return;
@@ -47,6 +55,7 @@ extern "C" LEAN_EXPORT obj_res lean_display_cumulative_profiling_times() {
 void initialize_time_task() {
     g_cum_times_mutex = new mutex;
     g_cum_times = new std::map<std::string, second_duration>;
+    lean_request_register_reset(reset_cumulative_profiling_times);
 }
 
 void finalize_time_task() {

@@ -183,6 +183,7 @@ static struct option g_long_options[] = {
     {"tstack",       required_argument, 0, 's'},
     {"server",       no_argument,       0, 'S'},
     {"worker",       no_argument,       0, 'W'},
+    {"build-worker", optional_argument, 0, 'K'},
 #endif
     {"plugin",       required_argument, 0, 'p'},
     {"load-dynlib",  required_argument, 0, 'l'},
@@ -282,6 +283,325 @@ static void report_task_get_blocked_time(std::chrono::nanoseconds d) {
     }
 }
 
+namespace lean {
+/* Build sessions.
+
+   A build tool that promises that no existing `.olean` file changes for some time sets
+   `LEAN_BUILD_SESSION=<dir>` for the `lean` processes of the build and holds an exclusive lock on
+   `<dir>/session.lock` for that time. A `lean` process that sees the variable forwards its
+   command line to a long-lived `lean --build-worker=<dir>/w<i>.sock` process of the session,
+   which it starts if needed, and relays the result. If the command line is not one a worker
+   takes, or the worker declines, the process continues as a regular `lean` process. If the
+   worker cannot be reached or dies, the process fails. A session has at most
+   `LEAN_BUILD_WORKERS` workers, by default one per CPU; each starts when a process first needs
+   it. A worker exits when the lock is released. Linux only.
+
+   Request: the context of the process (see `lean_build_session_context`) and its arguments as
+   length-prefixed strings after a count.
+   Response: status (0 done, 1 declined), exit code, stdout, stderr. */
+#if defined(__linux__) && defined(LEAN_MIMALLOC)
+}
+#include <poll.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <fcntl.h>
+#include <thread>
+extern "C" void lean_build_session_context(std::string & out);
+namespace lean {
+static bool write_all(int fd, void const * buf, size_t n) {
+    char const * p = static_cast<char const *>(buf);
+    while (n > 0) {
+        ssize_t r = write(fd, p, n);
+        if (r < 0) { if (errno == EINTR) continue; return false; }
+        p += r; n -= r;
+    }
+    return true;
+}
+
+
+static bool write_u32(int fd, uint32_t v) { return write_all(fd, &v, sizeof(v)); }
+
+/* Transport: named pipes in the session directory, which need nothing but the file system and so
+   also work where a sandbox forbids sockets. A worker reads requests from the pipe `<sock>` and
+   holds a lock on `<sock>.alive` while it lives. A client holds the lock `w<i>.busy` of its worker
+   until it exits, so a worker has one client at a time. The request names a pipe of the client,
+   to which the worker writes the response. */
+
+/* Opens the request pipe of the worker at `sock`. Fails if no worker reads from it. */
+static int open_request_pipe(std::string const & sock) {
+    int fd = open(sock.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return -1;
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+    return fd;
+}
+
+static bool build_worker_alive(std::string const & sock) {
+    int fd = open((sock + ".alive").c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    bool dead = flock(fd, LOCK_SH | LOCK_NB) == 0;
+    close(fd);
+    return !dead;
+}
+
+/* Reads from the response pipe. This process holds the pipe open for writing too, so that it does
+   not see an end of file before the worker opens it; it therefore has to notice by itself when
+   the worker dies. */
+static bool read_all_from_worker(int fd, void * buf, size_t n, std::string const & sock) {
+    char * p = static_cast<char *>(buf);
+    while (n > 0) {
+        struct pollfd pfd = { fd, POLLIN, 0 };
+        int r = poll(&pfd, 1, 250);
+        if (r < 0 && errno != EINTR) return false;
+        if (r <= 0) {
+            if (!build_worker_alive(sock)) return false;
+            continue;
+        }
+        ssize_t k = read(fd, p, n);
+        if (k < 0 && errno == EINTR) continue;
+        if (k <= 0) return false;
+        p += k; n -= static_cast<size_t>(k);
+    }
+    return true;
+}
+
+/* Starts `lean <arg>` as a process that outlives this one, with its output in `log`. */
+static pid_t spawn_lean(std::string const & arg, std::string const & log) {
+    pid_t pid = fork();
+    if (pid != 0) return pid;
+    setsid();
+    int null_fd = open("/dev/null", O_RDONLY);
+    int log_fd = open(log.c_str(), O_CREAT | O_WRONLY | O_APPEND, 0600);
+    if (null_fd >= 0) dup2(null_fd, 0);
+    if (log_fd >= 0) { dup2(log_fd, 1); dup2(log_fd, 2); }
+    // In particular, the process must not inherit the session lock of the build tool.
+    for (int i = 3; i < 4096; i++) close(i);
+    char * const args[] = { const_cast<char *>("lean"), const_cast<char *>(arg.c_str()), nullptr };
+    char exe[4096];
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    if (n <= 0) _exit(127);
+    exe[n] = 0;
+    execv(exe, args);
+    _exit(127);
+}
+
+/* Asks the template of the session to
+   fork a worker for `sock`, starting the template first if it does not run. */
+static bool fork_build_worker(std::string const & sock) {
+    std::string dir = sock.substr(0, sock.find_last_of('/'));
+    std::string req = dir + "/template.req";
+    int fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+        // one client starts the template; the others wait here
+        int lock_fd = open((dir + "/template.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (lock_fd < 0 || flock(lock_fd, LOCK_EX) != 0) return false;
+        fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) {
+            pid_t pid = spawn_lean("--build-worker=template:" + dir, dir + "/template.log");
+            for (unsigned i = 0; pid > 0 && i < 48000 && fd < 0; i++) {
+                usleep(2500);
+                fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+                int status;
+                if (fd < 0 && waitpid(pid, &status, WNOHANG) == pid) break;
+            }
+        }
+        close(lock_fd);
+    }
+    if (fd < 0) return false;
+    // one `write` of less than `PIPE_BUF` bytes does not mix with those of other clients
+    std::string msg;
+    uint32_t len = static_cast<uint32_t>(sock.size());
+    msg.append(reinterpret_cast<char const *>(&len), sizeof(len));
+    msg.append(sock);
+    bool ok = msg.size() < 4096 && write(fd, msg.data(), msg.size()) == static_cast<ssize_t>(msg.size());
+    close(fd);
+    return ok;
+}
+
+/* Connects to the worker at `sock`, starting it first if it does not run. */
+static int connect_or_spawn_build_worker(std::string const & sock) {
+    int fd = open_request_pipe(sock);
+    if (fd >= 0) return fd;
+    // one client starts the worker; the others wait here
+    int lock_fd = open((sock + ".lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (lock_fd < 0) return -1;
+    if (flock(lock_fd, LOCK_EX) != 0) { close(lock_fd); return -1; }
+    fd = open_request_pipe(sock);
+    if (fd < 0) {
+        unlink(sock.c_str());
+        // workers are forked from the template of the session; `LEAN_BUILD_WORKER_FORK=0` starts
+        // each one as a process of its own
+        char const * fork_env = getenv("LEAN_BUILD_WORKER_FORK");
+        pid_t pid = -1;
+        bool started;
+        if (!fork_env || strcmp(fork_env, "0") != 0) {
+            started = fork_build_worker(sock);
+        } else {
+            pid = spawn_lean("--build-worker=" + sock, sock + ".log");
+            started = pid > 0;
+        }
+        if (started) {
+            // wait until the worker reads requests, which takes as long as its initialization
+            for (unsigned i = 0; i < 48000 && fd < 0; i++) {
+                usleep(2500);
+                fd = open_request_pipe(sock);
+                int status;
+                if (fd < 0 && pid > 0 && waitpid(pid, &status, WNOHANG) == pid) break;
+            }
+        }
+    }
+    flock(lock_fd, LOCK_UN);
+    close(lock_fd);
+    return fd;
+}
+
+/* Reports that the worker at `sock` cannot serve this process, with the end of the worker's log.
+   A session that the build tool asked for and that does not work is an error, not a reason to
+   do the work in this process: the build would pass, slower, with nothing to show for it. */
+static bool build_session_failure(std::string const & sock, char const * what, int & rc) {
+    fprintf(stderr, "lean: build session: %s (worker '%s')\n", what, sock.c_str());
+    auto show_log = [](std::string const & path, char const * title) {
+        FILE * f = fopen(path.c_str(), "r");
+        if (!f) return;
+        std::vector<std::string> lines;
+        char line[4096];
+        while (fgets(line, sizeof(line), f)) lines.push_back(line);
+        fclose(f);
+        if (!lines.empty()) fprintf(stderr, "end of %s:\n", title);
+        for (size_t i = lines.size() > 20 ? lines.size() - 20 : 0; i < lines.size(); i++)
+            fputs(lines[i].c_str(), stderr);
+    };
+    show_log(sock + ".log", "the worker's log");
+    show_log(sock.substr(0, sock.find_last_of('/')) + "/template.log", "the log of the worker template");
+    rc = 1;
+    return true;
+}
+
+/* Runs this command line in a worker of the build session. Returns false if this process has to
+   do the work itself: the command line is not one a worker takes, or the worker declined the
+   request. Must not have written any output in that case. A worker that cannot be reached or
+   that dies during the request is an error. */
+static bool run_in_build_session(int argc, char ** argv, int & rc) {
+    char const * dir = getenv("LEAN_BUILD_SESSION");
+    if (!dir || !*dir || argc < 2) return false;
+    // only elaborations of a file from disk
+    static char const * const unsupported_long[] = {
+        "--server", "--worker", "--build-worker", "--run", "--stdin", "--deps", "--src-deps",
+        "--version", "--help", "--githash", "--short-version", "--features", "--print-",
+        "--incr-", "--plugin", "--load-dynlib", "--threads", "--tstack", "--memory", "--timeout",
+        "--profile", "--stats", "--debug", "--exitOnPanic"
+    };
+    static char const * unsupported_short = "vhgVfrIdjsMTPapleYZHBON";
+    for (int i = 1; i < argc; i++) {
+        char const * arg = argv[i];
+        if (arg[0] == '-' && arg[1] == '-') {
+            for (char const * u : unsupported_long)
+                if (strncmp(arg, u, strlen(u)) == 0)
+                    return false;
+        } else if (arg[0] == '-' && arg[1] != 0 && strchr(unsupported_short, arg[1])) {
+            return false;
+        }
+    }
+    unsigned num_workers = std::max(1u, std::thread::hardware_concurrency());
+    if (char const * n = getenv("LEAN_BUILD_WORKERS")) {
+        int v = atoi(n);
+        if (v >= 1) num_workers = v;
+    }
+    /* A worker serves one request at a time: take the first free one, and hold it until this
+       process exits. With as many workers as parallel build steps, one is always free; with
+       fewer, wait for the first one. */
+    size_t worker = 0;
+    bool found = false;
+    int busy_fd = -1;
+    for (unsigned i = 0; i < num_workers && !found; i++) {
+        std::string busy = std::string(dir) + "/w" + std::to_string(i) + ".busy";
+        busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (busy_fd < 0) continue;
+        if (flock(busy_fd, LOCK_EX | LOCK_NB) == 0) {
+            worker = i;
+            found = true;
+        } else {
+            close(busy_fd);
+        }
+    }
+    if (!found) {
+        std::string busy = std::string(dir) + "/w0.busy";
+        busy_fd = open(busy.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (busy_fd < 0 || flock(busy_fd, LOCK_EX) != 0)
+            return build_session_failure(std::string(dir) + "/w0.sock", "cannot wait for a free worker", rc);
+    }
+    std::string sock = std::string(dir) + "/w" + std::to_string(worker) + ".sock";
+    int fd = connect_or_spawn_build_worker(sock);
+    if (fd < 0) return build_session_failure(sock, "cannot reach or start the worker", rc);
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    std::string resp = sock + ".r" + std::to_string(getpid()) + "." + std::to_string(now.tv_sec) + "." + std::to_string(now.tv_nsec);
+    int resp_fd = -1;
+    if (mkfifo(resp.c_str(), 0600) == 0)
+        resp_fd = open(resp.c_str(), O_RDWR | O_CLOEXEC);
+    bool ok = resp_fd >= 0;
+    if (ok) {
+        std::string context;
+        lean_build_session_context(context);
+        std::string body;
+        auto put_u32 = [&](uint32_t v) { body.append(reinterpret_cast<char const *>(&v), sizeof(v)); };
+        auto put_str = [&](char const * str, size_t n) { put_u32(static_cast<uint32_t>(n)); body.append(str, n); };
+        put_u32(static_cast<uint32_t>(argc + 1));
+        put_str(resp.data(), resp.size());
+        put_str(context.data(), context.size());
+        for (int i = 1; i < argc; i++)
+            put_str(argv[i], strlen(argv[i]));
+        // this process holds the worker's `busy` lock, so no other request is in the pipe
+        ok = write_u32(fd, static_cast<uint32_t>(body.size())) && write_all(fd, body.data(), body.size());
+    }
+    close(fd);
+    uint32_t status = 1, code = 1;
+    std::string out, err;
+    auto get_u32 = [&](uint32_t & v) { return read_all_from_worker(resp_fd, &v, sizeof(v), sock); };
+    auto get_str = [&](std::string & str) {
+        uint32_t n;
+        if (!get_u32(n)) return false;
+        str.resize(n);
+        return n == 0 || read_all_from_worker(resp_fd, &str[0], n, sock);
+    };
+    if (!ok) {
+        if (resp_fd >= 0) close(resp_fd);
+        unlink(resp.c_str());
+        return build_session_failure(sock, "cannot send the request to the worker", rc);
+    }
+    uint64_t instructions = 0;
+    ok = get_u32(status) && get_u32(code) && get_str(out) && get_str(err)
+        && read_all_from_worker(resp_fd, &instructions, sizeof(instructions), sock);
+    close(resp_fd);
+    unlink(resp.c_str());
+    if (!ok) return build_session_failure(sock, "the worker died during the request", rc);
+    // the worker declined, for example because this process has another working directory
+    if (status != 0) {
+        // this process does the work itself, which can take long: the worker is free meanwhile
+        close(busy_fd);
+        return false;
+    }
+    write_all(1, out.data(), out.size());
+    write_all(2, err.data(), err.size());
+    /* `LEAN_BUILD_REQUEST_STATS=<file>`: write what the request cost in the worker to the file,
+       for tools that measure the `lean` process of each module, which is only a client here. */
+    if (char const * stats = getenv("LEAN_BUILD_REQUEST_STATS")) {
+        if (FILE * f = fopen(stats, "w")) {
+            fprintf(f, "{\"instructions\": %llu}\n", static_cast<unsigned long long>(instructions));
+            fclose(f);
+        }
+    }
+    rc = static_cast<int>(code);
+    return true;
+}
+
+#else
+static bool run_in_build_session(int, char **, int &) { return false; }
+#endif
+}
+
+extern "C" void lean_request_record_init_refs();
+
 extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
 #ifdef LEAN_EMSCRIPTEN
     // When running in command-line mode under Node.js, we make system directories available in the virtual filesystem.
@@ -308,6 +628,17 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
     // see https://github.com/leanprover/lean4/issues/4291
     SetConsoleOutputCP(CP_UTF8);
 #endif
+    {
+        // before any initialization: a client of a build session is as cheap as possible
+        int session_rc;
+        if (lean::run_in_build_session(argc, argv, session_rc))
+            return session_rc;
+    }
+    for (int i = 1; i < argc; i++) {
+        // a build worker needs the reference cells of the initialization, see `buildWorkerMain`
+        if (strncmp(argv[i], "--build-worker", strlen("--build-worker")) == 0)
+            lean_request_record_init_refs();
+    }
     auto init_start = std::chrono::steady_clock::now();
     lean::initializer init;
     second_duration init_time = std::chrono::steady_clock::now() - init_start;

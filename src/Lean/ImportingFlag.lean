@@ -13,6 +13,39 @@ namespace Lean
 
 private builtin_initialize importingRef : IO.Ref Bool ← IO.mkRef false
 
+/--
+Returns whether this process is a build worker, which elaborates many modules one after the other.
+Imported compacted regions then are read once per file, shared between all environments, and never
+freed.
+-/
+@[extern "lean_is_shared_process"]
+opaque isSharedProcess : BaseIO Bool
+
+@[extern "lean_enable_shared_process"]
+private opaque enableSharedProcessCore : BaseIO Unit
+
+/-!
+In a shared process, the Lean objects of one elaboration (a request) live in a heap of their own,
+which is destroyed as a whole when the request and its tasks have finished; see
+`runtime/object.cpp`.
+-/
+
+/-- Makes the calling thread start a request with a new heap. -/
+@[extern "lean_request_begin"]
+opaque requestBegin : BaseIO Unit
+
+/-- Ends the request of the calling thread. Its heap is destroyed once its tasks have finished. -/
+@[extern "lean_request_end"]
+opaque requestEnd : BaseIO Unit
+
+/--
+Records the values of the global reference cells of this process. When a request ends, the cells
+get these values back, so that each request starts from the state of a fresh process and runs the
+initializers of its imports itself.
+-/
+@[extern "lean_request_snapshot_globals"]
+opaque requestSnapshotGlobals : BaseIO Unit
+
 private builtin_initialize runInitializersRef : IO.Ref Bool ← IO.mkRef false
 
 /--
@@ -33,6 +66,11 @@ unsafe def enableInitializersExecution : BaseIO Unit :=
 
 def isInitializerExecutionEnabled : BaseIO Bool :=
   runInitializersRef.get
+
+/-- Switches this process to the mode of `isSharedProcess`. -/
+unsafe def enableSharedProcess : BaseIO Unit := do
+  enableSharedProcessCore
+  enableInitializersExecution
 
 /--
 We say Lean is "initializing" when it is executing `builtin_initialize` declarations or importing modules.

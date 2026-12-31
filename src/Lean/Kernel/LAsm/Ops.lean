@@ -1,21 +1,30 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.BitVec
-public import LAsm.FloatFmt
-public import LAsm.Mem
-import all LAsm.Impl.Ops
+prelude
+public import Init
+public import Lean.Kernel.LAsm.BitVec
+public import Lean.Kernel.LAsm.FloatFmt
+public import Lean.Kernel.LAsm.Mem
+import all Lean.Kernel.LAsm.Impl.Ops
+
+open Lean.Kernel.LAsm
 
 -- injective coercions only
 attribute [-instance] BitVec.instNatCast
 attribute [-instance] BitVec.instIntCast
 
-namespace LAsm
+namespace Lean.Kernel.LAsm
 
 /-! ### Operations on LAsm variables -/
 
 /-! Syntax first, semantics below. -/
 
-open BitVec (ofBool intMin)
+open _root_.BitVec (ofBool intMin)
 
 public section
 
@@ -399,4 +408,4 @@ end MemOp.Wp
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

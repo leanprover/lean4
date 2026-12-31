@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.MemCfg.Impl.Semantics
+prelude
+public import Init
+public import Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 section
 variable {V₁ V₂ : Ty → Type} {L₁ L₂ : List Ty → Type} {F₁ F₂ : List Ty → List Ty → Type}
@@ -138,4 +147,4 @@ def Module.Wf {w sig} (mod : PModuleTy w sig) : Prop :=
   ∀ V₁ V₂ L₁ L₂ F₁ F₂ RV RF,
     Module.Forall₂ RV RF (mod ⟨V₁, L₁, F₁⟩) (mod ⟨V₂, L₂, F₂⟩)
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

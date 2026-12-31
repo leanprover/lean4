@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.BitVec
-public import LAsm.FloatFmt
+prelude
+public import Init
+public import Lean.Kernel.LAsm.BitVec
+public import Lean.Kernel.LAsm.FloatFmt
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.FloatFmt
+namespace Lean.Kernel.LAsm.FloatFmt
 open Float.Model (Format UnpackedFloat)
 
 private theorem unpackSign_packComponents {spec : Format} {s : UnpackedFloat.Sign} {e m} :
@@ -104,6 +113,6 @@ theorem truncTo_toUInt (f : FloatFmt) (w : AluWidth) (a : Ty.Interp f)
     all_goals grind [UnpackedFloat.toUInt32, UnpackedFloat.toUInt64,
       UnpackedFloat.toInt, UInt32.ofNatClamp_eq_ofNat, UInt64.ofNatClamp_eq_ofNat]
 
-end LAsm.FloatFmt
+end Lean.Kernel.LAsm.FloatFmt
 
 end

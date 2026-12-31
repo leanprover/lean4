@@ -1,11 +1,11 @@
 module
 
-import LAsm.MemCfg.Impl.Semantics
-import LAsm.MemCfg.Impl.SemanticsLemmas
-import all LAsm.MemCfg.Impl.Interp
-import all LAsm.Ops
+import Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+import Lean.Kernel.LAsm.MemCfg.Impl.SemanticsLemmas
+import all Lean.Kernel.LAsm.MemCfg.Impl.Interp
+import all Lean.Kernel.LAsm.Ops
 
-open LAsm LAsm.MemCfg.Impl
+open Lean.Kernel.LAsm Lean.Kernel.LAsm.MemCfg.Impl
 
 local macro "step" : tactic =>
   `(tactic| (refine Body.Wp.letin_cps ?_;

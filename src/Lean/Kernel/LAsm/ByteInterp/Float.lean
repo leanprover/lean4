@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Types
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Types
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 inductive FCmpOp
   | eq
@@ -129,4 +138,4 @@ inductive FCmpOp
   | 2 => floatAbs f a
   | _ => 0
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

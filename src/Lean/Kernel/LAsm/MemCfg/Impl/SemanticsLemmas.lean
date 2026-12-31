@@ -1,12 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.MemCfg.Impl.Semantics
-public import LAsm.MemCfg.Impl.SyntaxRelations
-public import LAsm.MemCfg.Impl.Interp
+prelude
+public import Init
+public import Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+public import Lean.Kernel.LAsm.MemCfg.Impl.SyntaxRelations
+public import Lean.Kernel.LAsm.MemCfg.Impl.Interp
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 theorem Body.Wp.letin_cps {w t t' argts args} {op : Op argts t'} {k}
     {Q : Body.State w → vars Ty.Interp t → Prop} {env : Body.Env w} {state : Body.State w} :
@@ -69,4 +78,4 @@ theorem module_call_deterministic {w : AddrWidth}
   rw [← h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
   rw [← h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

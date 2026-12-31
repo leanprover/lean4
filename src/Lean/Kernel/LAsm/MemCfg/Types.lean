@@ -1,11 +1,18 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Types
-public import LAsm.Mem
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Types
+public import Lean.Kernel.LAsm.Mem
 
-namespace LAsm.MemCfg
+namespace Lean.Kernel.LAsm.MemCfg
 
-open LAsm
+open Lean.Kernel.LAsm
 
 public structure Body.State (w : AddrWidth) : Type where
   private mk ::
@@ -48,4 +55,4 @@ public structure FnHandle (w : AddrWidth) (as rs : List Ty) : Type where
 public abbrev Var.sem (w : AddrWidth) : Var :=
   { val := Ty.Interp, label := Pre w, fn := FnHandle w }
 
-end LAsm.MemCfg
+end Lean.Kernel.LAsm.MemCfg

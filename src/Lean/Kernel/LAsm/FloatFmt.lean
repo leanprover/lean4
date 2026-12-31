@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Types
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Types
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.FloatFmt
+namespace Lean.Kernel.LAsm.FloatFmt
 open Float.Model (Format UnpackedFloat)
 
 protected abbrev fmt (f : FloatFmt) : Format :=
@@ -41,4 +50,4 @@ protected def truncTo (f : FloatFmt) {n : Nat} (repr : BitVec n → Int)
     ∀ r, (repr (.ofInt _ t) = t → r = .ofInt _ t) → Q r
   | _ => ∀ r, Q r
 
-end LAsm.FloatFmt
+end Lean.Kernel.LAsm.FloatFmt

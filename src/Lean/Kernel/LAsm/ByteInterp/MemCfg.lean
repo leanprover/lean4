@@ -1,23 +1,32 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.MemCfg.Impl.SyntaxRelations
-import all LAsm.ByteInterp.Prog
-import LAsm.ByteInterp.Encode
-import all LAsm.ByteInterp.MemCfgToBoxed
-import LAsm.ByteInterp.BoxedToPacked
-import LAsm.MemLemmas
+prelude
+public import Init
+public import Lean.Kernel.LAsm.MemCfg.Impl.SyntaxRelations
+import all Lean.Kernel.LAsm.ByteInterp.Prog
+import Lean.Kernel.LAsm.ByteInterp.Encode
+import all Lean.Kernel.LAsm.ByteInterp.MemCfgToBoxed
+import Lean.Kernel.LAsm.ByteInterp.BoxedToPacked
+import Lean.Kernel.LAsm.MemLemmas
 
-namespace LAsm.ByteInterp
+open Lean.Kernel.LAsm
 
-open LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.ByteInterp
 
-private structure CompiledModData where
+open Lean.Kernel.LAsm.MemCfg.Impl
+
+structure CompiledModData where
   w       : AddrWidth
   prog    : Prog
   entryFn : Nat
   layout  : MemLayout
 
-private def CompiledModImpl : Type := CompiledModData
+def CompiledModImpl : Type := CompiledModData
 
 public structure CompiledMod : Type where
   private mk ::
@@ -36,7 +45,7 @@ public def compile {w : AddrWidth} (mod : PModuleTy w (byteArraySig w)) :
     | .error e => .error s!"encodeChecked failed: {reprStr e}"
     | .ok pp => .ok ⟨{ w, prog := Prog.mk pp, entryFn := cp.entryFn, layout := cp.layout }⟩
 
-private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
+def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
     (out : ByteArray × List UInt64) : ByteArrayRetTy :=
   let a₁ := l.addr1
   let a₂ := l.addr2 bs₁
@@ -46,7 +55,7 @@ private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
    out.1.extract a₃ (a₃ + bs₃.size),
    (out.2.headD 0).toBitVec)
 
-private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : Nat}
+theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : Nat}
     {bs : ByteArray} (h2p64 : mem.size < 2 ^ 64) (href : MemRefines mem m)
     (hb : off + n ≤ mem.size) (hld : m.loadBytes (BitVec.ofNat 64 off) n = some bs.toList) :
     mem.extract off (off + n) = bs := by
@@ -67,7 +76,7 @@ private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : 
     rw [ByteArray.getElem_extract]
     simpa [haddr, ByteArray.toList_eq_data_toList] using heq
 
-private theorem callWp_progWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
+theorem callWp_progWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
     (hwf : Module.Wf mod)
     {cm : CompiledMod} (hcomp : compile mod = .ok cm)
     {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits bs₁ bs₂ bs₃ = true)
@@ -122,4 +131,4 @@ public def CompiledMod.callInterpOfWp (cm : CompiledMod)
     (Exists.elim h fun _ hQ => ⟨_, callWp_progWp hwf hcomp hfits hQ⟩)
   extractRet l bs₁ bs₂ bs₃ out
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

@@ -1,20 +1,29 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import all LAsm.Impl.Types
-import all LAsm.Types
-import all LAsm.Impl.Ops
-import all LAsm.Ops
-import LAsm.MemCfg.Impl.SyntaxRelations
-import LAsm.MemLemmas
-import LAsm.ToBytes
-import LAsm.ByteInterp.BoxedLemmas
-import LAsm.ByteInterp.InstrLemmas
-import LAsm.ByteInterp.OpInterpLemmas
-import LAsm.ByteInterp.FloatLemmas
+prelude
+public import Init
+import all Lean.Kernel.LAsm.Impl.Types
+import all Lean.Kernel.LAsm.Types
+import all Lean.Kernel.LAsm.Impl.Ops
+import all Lean.Kernel.LAsm.Ops
+import Lean.Kernel.LAsm.MemCfg.Impl.SyntaxRelations
+import Lean.Kernel.LAsm.MemLemmas
+import Lean.Kernel.LAsm.ToBytes
+import Lean.Kernel.LAsm.ByteInterp.BoxedLemmas
+import Lean.Kernel.LAsm.ByteInterp.InstrLemmas
+import Lean.Kernel.LAsm.ByteInterp.OpInterpLemmas
+import Lean.Kernel.LAsm.ByteInterp.FloatLemmas
 
-namespace LAsm.ByteInterp
+open Lean.Kernel.LAsm
 
-open LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.ByteInterp
+
+open Lean.Kernel.LAsm.MemCfg.Impl
 
 @[inline] def encTy {t : Ty} (v : t.Interp) : UInt64 :=
   UInt64.ofBitVec (v.zeroExtend 64)
@@ -365,7 +374,7 @@ theorem u16_ofNat_ne {a b : Nat} (ha : a < 65536) (hb : b < 65536) (hne : a ≠ 
     UInt16.ofNat a ≠ UInt16.ofNat b := fun h =>
   hne (by have := congrArg UInt16.toNat h; rwa [u16_ofNat_toNat ha, u16_ofNat_toNat hb] at this)
 
-private theorem ev_step1 {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {d : Slot} {v : UInt64}
+theorem ev_step1 {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {d : Slot} {v : UInt64}
     {depth : Nat} (hsz : P.code.size < 2 ^ 32) (hslice : CodeSliceAt P.code s.pc.toNat [ins])
     (hd : depth ≤ d.toNat)
     (hi : Boxed.instrWp P s ins
@@ -379,7 +388,7 @@ private theorem ev_step1 {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {d : S
     fun _ hj => Boxed.frameGet_frameSet_ne _ _ _ _ (fun h => by subst h; omega),
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
 
-private theorem ev_step1_dst {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {dst depth : Nat}
+theorem ev_step1_dst {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {dst depth : Nat}
     {v : UInt64} (hsz : P.code.size < 2 ^ 32) (hslice : CodeSliceAt P.code s.pc.toNat [ins])
     (hdd : depth ≤ dst) (hdst : dst < s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hi : Boxed.instrWp P s ins
@@ -390,7 +399,7 @@ private theorem ev_step1_dst {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {d
   refine (ev_step1 (depth := depth) hsz hslice (by omega) hi).mono (fun s' ⟨hp, hf⟩ => ?_)
   exact ⟨hp, by rw [hf, Boxed.frameGet_frameSet_same _ _ _ (by omega)]⟩
 
-private theorem ev_step2_dst {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {dst depth : Nat}
+theorem ev_step2_dst {P : Boxed.Prog} {s : Boxed.State} {ins : Instr} {dst depth : Nat}
     {v0 v1 : UInt64} (hsz : P.code.size < 2 ^ 32) (hslice : CodeSliceAt P.code s.pc.toNat [ins])
     (hdd : depth ≤ dst) (hdst : dst + 2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
     (hi : Boxed.instrWp P s ins (· = { s with
@@ -469,7 +478,7 @@ theorem emitCopyTo_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {t
       refine (ev_step1_dst hsz hslice (Nat.le_refl _) hdst hfl rfl).mono ?_
       rintro s' ⟨hp, hg⟩; exact ⟨hp, hg.trans hr⟩
 
-private theorem argsForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat}
+theorem argsForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat}
     (hle : d₁ ≤ d₂) (hfb : ∀ i : Slot, i.toNat < d₁ → Boxed.frameGet f₂ i = Boxed.frameGet f₁ i) :
     ∀ {ts : List Ty} {args : vars (Arg CompileVal) ts} {vs : vars (Arg Ty.Interp) ts},
       Args.Forall₂ (ValRel P f₁ d₁) ts args vs → Args.Forall₂ (ValRel P f₂ d₂) ts args vs
@@ -515,7 +524,7 @@ theorem copyArgsTo_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {t
       exact hg1
     exact ⟨(hp1.weaken hdd).trans (hp1.memEq ▸ hp2.weaken (by omega)), hkeep, hsm⟩
 
-private theorem slotsMatch_frameSet_lt {f : List UInt64} {d : Slot} {v : UInt64} :
+theorem slotsMatch_frameSet_lt {f : List UInt64} {d : Slot} {v : UInt64} :
     ∀ {ts : List Ty} {base : Nat} {vs : vars Ty.Interp ts},
       d.toNat < base → base + ts.length ≤ 65536 → SlotsMatch f base vs →
       SlotsMatch (Boxed.frameSet f d v) base vs
@@ -624,13 +633,13 @@ theorem slotsMatch_writeSlice {f : List UInt64} {base : Nat} {ts : List Ty}
     · simpa [Boxed.writeSlice, encVars] using
         ih (f := f.set base (encTy v)) (base := base + 1) (by simp; omega) (by simp; omega)
 
-private theorem argForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat} {t : Ty}
+theorem argForall_frameBelow {P : Boxed.Prog} {f₁ f₂ : List UInt64} {d₁ d₂ : Nat} {t : Ty}
     {a : Arg CompileVal t} {v : Arg Ty.Interp t}
     (hle : d₁ ≤ d₂) (hfb : ∀ i : Slot, i.toNat < d₁ → Boxed.frameGet f₂ i = Boxed.frameGet f₁ i)
     (h : Arg.Forall₂ (ValRel P f₁ d₁) t a v) : Arg.Forall₂ (ValRel P f₂ d₂) t a v :=
   (argsForall_frameBelow hle hfb (ts := [t]) (args := (a, ())) (vs := (v, ())) ⟨h, trivial⟩).1
 
-private theorem runMat2 {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
+theorem runMat2 {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
     {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
     (hsz : P.code.size < 2 ^ 32) (hdt : depth ≤ tmp)
@@ -661,7 +670,7 @@ private theorem runMat2 {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   exact ⟨(hp1.weaken hdt).trans (hp1.memEq ▸ hp2.weaken (by omega)),
     Nat.lt_of_lt_of_le hsa ht2, hsb, (hp2.frameBelow _ hsa).trans hga, hgb⟩
 
-private theorem runBin {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
+theorem runBin {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ : Ty}
     {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
     (hsz : P.code.size < 2 ^ 32) (hdt : depth ≤ tmp)
@@ -683,7 +692,7 @@ private theorem runBin {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   rw [hp2.pcEq]
   simpa [List.length_append] using codeSliceAt_append_right hslice
 
-private theorem runTri {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ t₃ : Ty}
+theorem runTri {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ t₃ : Ty}
     {a : Arg CompileVal t₁} {b : Arg CompileVal t₂} {c : Arg CompileVal t₃}
     {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {vc : Arg Ty.Interp t₃}
     {f : Slot → Slot → Slot → Instr}
@@ -723,15 +732,15 @@ private theorem runTri {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   rw [hp3.pcEq, hp2.pcEq]
   simpa [List.length_append, Nat.add_assoc] using codeSliceAt_append_right hslice
 
-private abbrev OpOk (P : Boxed.Prog) (s : Boxed.State) (depth dst len : Nat) {ts : List Ty}
+abbrev OpOk (P : Boxed.Prog) (s : Boxed.State) (depth dst len : Nat) {ts : List Ty}
     (Q : vars Ty.Interp ts → Prop) : Prop :=
   Eventually (Boxed.stepWp P) (fun s' =>
     OpPost s s' len depth s.m ∧ ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s
 
-private abbrev Next1 (s : Boxed.State) (dst : Nat) (v : UInt64) : Boxed.State :=
+abbrev Next1 (s : Boxed.State) (dst : Nat) (v : UInt64) : Boxed.State :=
   { s with pc := s.pc + 1, frame := Boxed.frameSet s.frame (UInt16.ofNat dst) v }
 
-private abbrev Next2 (s : Boxed.State) (dst : Nat) (v0 v1 : UInt64) : Boxed.State :=
+abbrev Next2 (s : Boxed.State) (dst : Nat) (v0 v1 : UInt64) : Boxed.State :=
   { s with
     pc := s.pc + 1
     frame := Boxed.frameSet (Boxed.frameSet s.frame (UInt16.ofNat dst) v0)
@@ -742,7 +751,7 @@ variable {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
 variable (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hfl : s.frame.length ≤ 65536)
 include hsz hdd hfl
 
-private theorem runUn1 {t tR : Ty} {a : Arg CompileVal t} {va : Arg Ty.Interp t} {f : Slot → Instr}
+theorem runUn1 {t tR : Ty} {a : Arg CompileVal t} {va : Arg Ty.Interp t} {f : Slot → Instr}
     {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
     (hdt : dst + 1 ≤ tmp) (hms : (emitUnMat tmp a f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitUnMat tmp a f).1)
@@ -763,7 +772,7 @@ private theorem runUn1 {t tR : Ty} {a : Arg CompileVal t} {va : Arg Ty.Interp t}
   exact ⟨(hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2),
     (r, ()), ⟨hg2.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
     {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
     (hdt : dst + 1 ≤ tmp) (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length)
@@ -786,7 +795,7 @@ private theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVal t₁} {b : Arg C
   exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
     (r, ()), ⟨hg3.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
     {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
     (hdt : dst + 2 ≤ tmp) (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length)
@@ -809,7 +818,7 @@ private theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Ar
   exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
     (r0, r1, ()), ⟨hg0.trans he0.symm, hg1.trans he1.symm, trivial⟩, hq⟩
 
-private theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {c : Arg CompileVal t₃} {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
     {vc : Arg Ty.Interp t₃} {f : Slot → Slot → Slot → Instr} {vR : UInt64} {r : tR.Interp}
     {Q : vars Ty.Interp [tR] → Prop}
@@ -838,7 +847,7 @@ private theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : 
   exact ⟨by simpa [emitTriMat, List.length_append, Nat.add_assoc] using hp3.trans (hp3.memEq ▸ hp4),
     (r, ()), ⟨hg4.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runTri2 {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+theorem runTri2 {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {c : Arg CompileVal t₃} {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
     {vc : Arg Ty.Interp t₃} {f : Slot → Slot → Slot → Instr}
     {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
@@ -869,7 +878,7 @@ private theorem runTri2 {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVal t₁} {b
 
 end RunOps
 
-private theorem addizw_sext32i (a c : BitVec 32) :
+theorem addizw_sext32i (a c : BitVec 32) :
     (encTy (t := AluWidth.W32) a + sext32i (Int32.ofBitVec c)) &&& 0xffffffff =
       encTy (t := AluWidth.W32) (a + c) := by
   have htr : (sext32i (Int32.ofBitVec c)).toBitVec.truncate 32 = c := by
@@ -886,27 +895,27 @@ private theorem addizw_sext32i (a c : BitVec 32) :
   simp only [Nat.mod_eq_of_lt a.isLt]
   rfl
 
-private theorem fitsInt32_sext32i {c : BitVec 64} (h : fitsInt32 c = true) :
+theorem fitsInt32_sext32i {c : BitVec 64} (h : fitsInt32 c = true) :
     sext32i (Int32.ofBitVec (c.truncate 32)) = encTy (t := AluWidth.W64) c := by
   apply UInt64.eq_of_toBitVec_eq
   rw [sext32i_toBitVec]
   simpa [encTy] using (eq_of_beq h).symm
 
-private theorem fitsUInt32_toUInt64 {t : Ty} {c : t.Interp} (h : fitsUInt32 c = true) :
+theorem fitsUInt32_toUInt64 {t : Ty} {c : t.Interp} (h : fitsUInt32 c = true) :
     (UInt32.ofNat c.toNat).toUInt64 = encTy c := by
   have hlt : c.toNat < 2 ^ 32 := of_decide_eq_true h
   apply UInt64.toNat.inj
   rw [encTy_toNat, UInt32.toNat_toUInt64, UInt32.toNat_ofNat', Nat.mod_eq_of_lt hlt]
 
-private theorem encTy_alu (w : AluWidth) (v : BitVec w.bits) : encTy (t := w) v = encInt w v := by
+theorem encTy_alu (w : AluWidth) (v : BitVec w.bits) : encTy (t := w) v = encInt w v := by
   cases w with
   | W32 => exact encTy_u32 v
   | W64 => exact encTy_u64 v
 
-private theorem encTy_fp64 (v : BitVec 64) : encTy (t := FloatFmt.Fp64) v = ⟨v⟩ :=
+theorem encTy_fp64 (v : BitVec 64) : encTy (t := FloatFmt.Fp64) v = ⟨v⟩ :=
   encTy_u64 v
 
-private theorem cmpiImm_of_fits {code : CmpCode} {w : AluWidth} {c : BitVec w.bits} {im : UInt32}
+theorem cmpiImm_of_fits {code : CmpCode} {w : AluWidth} {c : BitVec w.bits} {im : UInt32}
     (h : fitsCmpImm code w c = some im) : cmpiImm code w im = encInt w c := by
   cases w
   · cases h
@@ -916,14 +925,14 @@ private theorem cmpiImm_of_fits {code : CmpCode} {w : AluWidth} {c : BitVec w.bi
     · grind [cmpiImm, interpCmpiImm, fitsInt32_sext32i, UInt32.toInt32_ofBitVec, encTy_u64]
     · exact UInt64.toNat.inj (by grind [cmpiImm, interpCmpiImm, encInt_toNat, fitsUInt32])
 
-private theorem bv1_ofBool_eq (c : BitVec 1) : BitVec.ofBool (c == 1#1) = c := by
+theorem bv1_ofBool_eq (c : BitVec 1) : BitVec.ofBool (c == 1#1) = c := by
   rcases BitVec.eq_zero_or_eq_one c with rfl | rfl <;> decide
 
-private theorem encTy_bool_eq_encBool (c : BitVec 1) :
+theorem encTy_bool_eq_encBool (c : BitVec 1) :
     encTy (t := .bool) c = encBool (c == 1#1) := by
   rcases BitVec.eq_zero_or_eq_one c with rfl | rfl <;> decide
 
-private theorem emitEq_sound_aux {code : CmpCode} {t : Ty} (hc : code = 0 ∨ code = 1)
+theorem emitEq_sound_aux {code : CmpCode} {t : Ty} (hc : code = 0 ∨ code = 1)
     (a b : t.Interp) :
     interpCmpW code .W64 (encTy a) (encTy b) =
       encTy (t := .bool)
@@ -945,7 +954,7 @@ private theorem emitEq_sound_aux {code : CmpCode} {t : Ty} (hc : code = 0 ∨ co
       Bool.false_eq_true, ↓reduceIte, ite_eq_right (show (1 : CmpCode) ≠ 0 by decide),
       decide_eq_true_eq.mpr h]; rfl
 
-private theorem u8_shiftImm_mask {w : AluWidth} (c : BitVec w.bits) :
+theorem u8_shiftImm_mask {w : AluWidth} (c : BitVec w.bits) :
     c.toNat.toUInt8.toUInt64 &&& (if w == .W64 then 63 else 31) =
       encInt w c &&& (if w == .W64 then 63 else 31) := by
   have hm : (if w == .W64 then (63 : UInt64) else 31).toNat =
@@ -959,7 +968,7 @@ variable {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
 variable (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hfl : s.frame.length ≤ 65536)
 include hsz hdd hfl
 
-private theorem runBitImm {t : Ty} {opR : Slot → Slot → Slot → HotOp}
+theorem runBitImm {t : Ty} {opR : Slot → Slot → Slot → HotOp}
     {opI : Slot → Slot → UInt32 → HotOp}
     {bvOp : t.Interp → t.Interp → t.Interp} {u64Op : UInt64 → UInt64 → UInt64}
     {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t} {Q : vars Ty.Interp [t] → Prop}
@@ -994,7 +1003,7 @@ private theorem runBitImm {t : Ty} {opR : Slot → Slot → Slot → HotOp}
       (fun s2 hga hgb => by rw [Boxed.instrWp, ← hga, ← hgb]; exact hR s2 _ _)
       (henc ..).symm hq
 
-private theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t}
+theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t}
     {Q : vars Ty.Interp [.bool] → Prop}
     (hc : code = 0 ∨ code = 1) (hdt : dst + [Ty.bool].length ≤ tmp)
     (hms : (emitEqOp code (UInt16.ofNat dst) tmp a b).2 ≤ s.frame.length)
@@ -1024,7 +1033,7 @@ private theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va v
       (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb])
       (emitEq_sound_aux hc va.eval vb.eval).symm hq
 
-private theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVal w}
+theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVal w}
     {va vb : Arg Ty.Interp w} {Q : vars Ty.Interp [.bool] → Prop}
     (hdt : dst + [Ty.bool].length ≤ tmp)
     (hms : (emitCmpInt c.toCode (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
@@ -1057,7 +1066,7 @@ private theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVal w}
       (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
       (by rw [encTy_alu, encTy_alu]; exact henc va.eval vb.eval) hq
 
-private theorem runAddSub (isSub : Bool) {w : AluWidth} {a b : Arg CompileVal w}
+theorem runAddSub (isSub : Bool) {w : AluWidth} {a b : Arg CompileVal w}
     {va vb : Arg Ty.Interp w} {Q : vars Ty.Interp [w] → Prop}
     (hdt : dst + [Ty.bits (.data (.alu w))].length ≤ tmp)
     (hms : (emitAddSub isSub (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
@@ -1337,7 +1346,7 @@ theorem embedMem_storeBytes {w : AddrWidth} (m : Mem w.bits) {a : BitVec w.bits}
     embedMem (m.storeBytes a bs) = (embedMem m).storeBytes (a.zeroExtend 64) bs := by
   rw [Mem.storeBytes, Mem.storeBytes, embedMem_union, embedMem_At hb]
 
-private theorem setWidth_zeroExtend_eq {aW w : AddrWidth} {a : BitVec aW.bits}
+theorem setWidth_zeroExtend_eq {aW w : AddrWidth} {a : BitVec aW.bits}
     (ha : a.toNat < 2 ^ w.bits) :
     (a.setWidth w.bits).zeroExtend 64 = a.zeroExtend 64 :=
   BitVec.eq_of_toNat_eq (by simp [Nat.mod_eq_of_lt ha])
@@ -1490,4 +1499,4 @@ theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
     rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨_, ⟨⟩⟩
     exact .done ⟨m, hm, OpPost.refl s depth, fun _ h => h, (), trivial, hwp⟩
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

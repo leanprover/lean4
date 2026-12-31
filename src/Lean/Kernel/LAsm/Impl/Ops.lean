@@ -1,15 +1,24 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import LAsm.Types
-import LAsm.BitVec
-import LAsm.FloatFmt
-import LAsm.Mem
+prelude
+public import Init
+import Lean.Kernel.LAsm.Types
+import Lean.Kernel.LAsm.BitVec
+import Lean.Kernel.LAsm.FloatFmt
+import Lean.Kernel.LAsm.Mem
+
+open Lean.Kernel.LAsm
 
 -- injective coercions only
 attribute [-instance] BitVec.instNatCast
 attribute [-instance] BitVec.instIntCast
 
-namespace LAsm.Impl
+namespace Lean.Kernel.LAsm.Impl
 
 inductive Op: List Ty → List Ty → Type
   | const {t} : t.Interp → Op [] [t]
@@ -181,4 +190,4 @@ def MemOp.Wp {w : AddrWidth} {as ts : List Ty} (romem m : Mem w.bits)
       (m.loadBytes p mW.bytes).isSome ∧ Q (m.storeBytes p (Nat.toBytes mW.bytes x.toNat)) ()
   | .prefetch _, (_, ()) => Q m ()
 
-end LAsm.Impl
+end Lean.Kernel.LAsm.Impl

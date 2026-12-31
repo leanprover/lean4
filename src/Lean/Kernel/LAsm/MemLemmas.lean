@@ -1,6 +1,16 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Mem
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Mem
+
+namespace Lean.Kernel.LAsm
+open Lean.Kernel.LAsm
 
 public section
 
@@ -286,3 +296,5 @@ theorem ByteArray.toList_eq_data_toList (b : ByteArray) : b.toList = b.data.toLi
   simpa using ByteArray.toList_loop_eq b b.size 0 [] (Nat.sub_zero b.size)
 
 end
+
+end Lean.Kernel.LAsm

@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Mem
-public import LAsm.MemCfg.Impl.Syntax
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Mem
+public import Lean.Kernel.LAsm.MemCfg.Impl.Syntax
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 structure Module.State (w : AddrWidth) where
   mem : Mem w.bits
@@ -144,4 +153,4 @@ def CallWp (mod : PModuleTy w (byteArraySig w))
 abbrev FnVal (w : AddrWidth) (argts : List Ty) (t_r : List Ty) : Type :=
   Mem w.bits → vars Ty.Interp argts → Mem w.bits × vars Ty.Interp t_r
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

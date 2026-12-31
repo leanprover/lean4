@@ -1,19 +1,28 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import all LAsm.Align
-import LAsm.MemCfg.Impl.Interp
-import LAsm.MemCfg.Impl.SyntaxRelations
-import LAsm.ByteInterp.ByteArrayLemmas
-import LAsm.ByteInterp.MemRefines
-import all LAsm.ByteInterp.OpEmit
-import LAsm.ByteInterp.BoxedLemmas
-import LAsm.ByteInterp.InstrLemmas
-import LAsm.ByteInterp.OpInterpLemmas
-import LAsm.MemLemmas
+prelude
+public import Init
+import all Lean.Kernel.LAsm.Align
+import Lean.Kernel.LAsm.MemCfg.Impl.Interp
+import Lean.Kernel.LAsm.MemCfg.Impl.SyntaxRelations
+import Lean.Kernel.LAsm.ByteInterp.ByteArrayLemmas
+import Lean.Kernel.LAsm.ByteInterp.MemRefines
+import all Lean.Kernel.LAsm.ByteInterp.OpEmit
+import Lean.Kernel.LAsm.ByteInterp.BoxedLemmas
+import Lean.Kernel.LAsm.ByteInterp.InstrLemmas
+import Lean.Kernel.LAsm.ByteInterp.OpInterpLemmas
+import Lean.Kernel.LAsm.MemLemmas
 
-namespace LAsm.ByteInterp
+open Lean.Kernel.LAsm
 
-open LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.ByteInterp
+
+open Lean.Kernel.LAsm.MemCfg.Impl
 
 structure CompileLabel (ts : List Ty) where
   pc        : Nat
@@ -223,7 +232,7 @@ structure CompiledProg where
   layout  : MemLayout
 
 def compileModAux {w : AddrWidth} {as rs : List Ty} (st : CompileState) :
-    Module w CompileVar [(as, rs)] → Except String CompiledProg
+    MemCfg.Impl.Module w CompileVar [(as, rs)] → Except String CompiledProg
   | .letro align init k =>
     let off := Interp.alignUp st.roBytes.size align.bytes
     if off + Interp.ByteArrayExpr.staticSize init < 2 ^ 32 then
@@ -280,7 +289,7 @@ def compileMod {w : AddrWidth} {as rs : List Ty} (mod : PModuleTy w [(as, rs)]) 
     Except String CompiledProg :=
   compileModAux {} (mod CompileVar)
 
-private theorem align_props (a : Align) :
+theorem align_props (a : Align) :
     2 ^ (UInt8.ofNat a.log2).toNat = a.bytes ∧
     UInt8.ofNat a.log2 ≤ 12 ∧
     0 < a.bytes ∧
@@ -291,7 +300,7 @@ private theorem align_props (a : Align) :
   exact ⟨by rw [h8, a.bytes_eq_two_pow_log2], UInt8.le_iff_toNat_le.mpr (by rw [h8]; exact hle),
     a.bytes_pos, a.bytes_dvd_4096⟩
 
-private theorem alignUp_ge (n a : Nat) : n ≤ Interp.alignUp n a := by
+theorem alignUp_ge (n a : Nat) : n ≤ Interp.alignUp n a := by
   unfold Interp.alignUp
   split
   · exact Nat.le_refl n
@@ -302,11 +311,11 @@ private theorem alignUp_ge (n a : Nat) : n ≤ Interp.alignUp n a := by
     rw [Nat.mul_comm]
     omega
 
-private theorem alignUp_dvd (n : Nat) {a : Nat} (ha : 0 < a) : a ∣ Interp.alignUp n a := by
+theorem alignUp_dvd (n : Nat) {a : Nat} (ha : 0 < a) : a ∣ Interp.alignUp n a := by
   unfold Interp.alignUp
   simp [Nat.ne_of_gt ha, Nat.dvd_mul_left]
 
-private theorem alignUp_le_add (n : Nat) {a : Nat} (ha : 0 < a) :
+theorem alignUp_le_add (n : Nat) {a : Nat} (ha : 0 < a) :
     Interp.alignUp n a < n + a := by
   unfold Interp.alignUp
   split
@@ -314,10 +323,10 @@ private theorem alignUp_le_add (n : Nat) {a : Nat} (ha : 0 < a) :
   · have := Nat.div_mul_le_self (n + a - 1) a
     omega
 
-private theorem byteArray_toList_length (b : ByteArray) : b.toList.length = b.size := by
+theorem byteArray_toList_length (b : ByteArray) : b.toList.length = b.size := by
   simp only [ByteArray.toList_eq_data_toList, Array.length_toList, ByteArray.size_data]
 
-private theorem byteArrayExpr_eval_size (e : ByteArrayExpr) :
+theorem byteArrayExpr_eval_size (e : ByteArrayExpr) :
     (Interp.ByteArrayExpr.eval e).size = Interp.ByteArrayExpr.staticSize e := by
   cases e with
   | literal _ => rfl
@@ -327,7 +336,7 @@ def SegmentAt (buf : ByteArray) (off : Nat) (src : ByteArray) : Prop :=
   ∃ hle : off + src.size ≤ buf.size,
     ∀ (i : Nat) (hi : i < src.size), buf[off + i]'(by omega) = src[i]'hi
 
-private theorem padAppend_spec {b seg : ByteArray} {off : Nat} (hle : b.size ≤ off) :
+theorem padAppend_spec {b seg : ByteArray} {off : Nat} (hle : b.size ≤ off) :
     (padAppend b off seg).size = off + seg.size ∧
     SegmentAt (padAppend b off seg) off seg ∧
     ∀ {src o}, SegmentAt b o src → SegmentAt (padAppend b off seg) o src := by
@@ -345,14 +354,14 @@ private theorem padAppend_spec {b seg : ByteArray} {off : Nat} (hle : b.size ≤
     rw [ByteArray.getElem_append_left (by omega), ByteArray.getElem_append_left (by omega)]
     exact hg i hi
 
-private theorem segmentAt_trans {a b c : ByteArray} {o₁ o₂ : Nat}
+theorem segmentAt_trans {a b c : ByteArray} {o₁ o₂ : Nat}
     (h₁ : SegmentAt a o₁ b) (h₂ : SegmentAt b o₂ c) : SegmentAt a (o₁ + o₂) c := by
   obtain ⟨hl₁, hg₁⟩ := h₁
   obtain ⟨hl₂, hg₂⟩ := h₂
   refine ⟨by omega, fun i hi => ?_⟩
   simpa [Nat.add_assoc] using (hg₁ (o₂ + i) (by omega)).trans (hg₂ i hi)
 
-private theorem nat_all_true {n : Nat} {p : (i : Nat) → i < n → Bool}
+theorem nat_all_true {n : Nat} {p : (i : Nat) → i < n → Bool}
     (h : Nat.all n p = true) (i : Nat) (hi : i < n) : p i hi = true := by
   induction n with
   | zero => omega
@@ -503,11 +512,11 @@ structure CompileModPost (st : CompileState) (cp : CompiledProg) : Prop where
   roSeg   : SegmentAt cp.layout.roBytes 0 st.roBytes
   rwSeg   : SegmentAt cp.layout.rwBytes 0 st.rwBytes
 
-private theorem segmentAt_self (b : ByteArray) : SegmentAt b 0 b :=
+theorem segmentAt_self (b : ByteArray) : SegmentAt b 0 b :=
   ⟨by omega, fun i hi => by simp⟩
 
 theorem compileModAux_post {w : AddrWidth} {as rs : List Ty} {st : CompileState}
-    {m : Module w CompileVar [(as, rs)]} {cp : CompiledProg}
+    {m : MemCfg.Impl.Module w CompileVar [(as, rs)]} {cp : CompiledProg}
     (h : compileModAux st m = .ok cp)
     (hroLt : st.roBytes.size < 2 ^ 32) (hrwLt : st.rwBytes.size < 2 ^ 32) :
     CompileModPost st cp := by
@@ -565,7 +574,7 @@ theorem compileModAux_post {w : AddrWidth} {as rs : List Ty} {st : CompileState}
       · cases h
     · cases h
 
-private theorem initMem3_spec (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray) :
+theorem initMem3_spec (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray) :
     let buf := l.initMem3 bs₁ bs₂ bs₃
     buf.size = l.spInit3 bs₁ bs₂ bs₃ ∧
     SegmentAt buf Interp.dataStart l.roBytes ∧
@@ -621,25 +630,25 @@ theorem layout_bounds (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray) :
   unfold MemLayout.spInit3
   omega
 
-private theorem mem_inter_union_left {w} {m₁ m₂ m₃ : Mem w}
+theorem mem_inter_union_left {w} {m₁ m₂ m₃ : Mem w}
     (h1 : m₁.inter m₃ = ∅) (h2 : m₂.inter m₃ = ∅) : (m₁.union m₂).inter m₃ = ∅ :=
   Mem.inter_symm_empty (Mem.inter_union_right_iff.mpr
     ⟨Mem.inter_symm_empty h1, Mem.inter_symm_empty h2⟩)
 
-private abbrev DomainSub {n : Nat} (m₁ m₂ : Mem n) : Prop :=
+abbrev DomainSub {n : Nat} (m₁ m₂ : Mem n) : Prop :=
   ∀ k, k ∈ m₁ → k ∈ m₂
 
-private def StackFreeZone (ro m : Mem 64) (spLo sp : UInt64) : Prop :=
+def StackFreeZone (ro m : Mem 64) (spLo sp : UInt64) : Prop :=
   ∀ a : BitVec 64, spLo.toNat ≤ a.toNat → a.toNat < sp.toNat → (ro.union m) a = none
 
-private structure MemInv {w : AddrWidth} (romem mOrig : Mem w.bits) (spLo sp : UInt64)
+structure MemInv {w : AddrWidth} (romem mOrig : Mem w.bits) (spLo sp : UInt64)
     (m : Mem w.bits) : Prop where
   disjR   : romem.inter m = ∅
   sub     : DomainSub m mOrig
   zone    : StackFreeZone (embedMem romem) (embedMem m) spLo sp
   topFree : romem (BitVec.allOnes w.bits) = none ∧ m (BitVec.allOnes w.bits) = none
 
-private theorem stackFreeZone_of_domainSub {ro m₁ m₂ : Mem 64} {spLo sp : UInt64}
+theorem stackFreeZone_of_domainSub {ro m₁ m₂ : Mem 64} {spLo sp : UInt64}
     (hz : StackFreeZone ro m₂ spLo sp) (hsub : DomainSub m₁ m₂) :
     StackFreeZone ro m₁ spLo sp := by
   intro a hlo hhi
@@ -655,14 +664,14 @@ private theorem stackFreeZone_of_domainSub {ro m₁ m₂ : Mem 64} {spLo sp : UI
       | none => simp [hm2] at hk2
       | some _ => simp [Mem.union, hro, hm2] at h0
 
-private theorem topFree_of_domainSub {w : AddrWidth} {m₁ m₂ : Mem w.bits}
+theorem topFree_of_domainSub {w : AddrWidth} {m₁ m₂ : Mem w.bits}
     (ht : m₂ (BitVec.allOnes w.bits) = none) (hsub : DomainSub m₁ m₂) :
     m₁ (BitVec.allOnes w.bits) = none := by
   cases hm : m₁ (BitVec.allOnes w.bits)
   · rfl
   · exact absurd (hsub (BitVec.allOnes w.bits) (by simp [hm])) (by simp [ht])
 
-private theorem MemInv.of_sub {w : AddrWidth} {ro mO m₁ m₂ : Mem w.bits} {spLo sp : UInt64}
+theorem MemInv.of_sub {w : AddrWidth} {ro mO m₁ m₂ : Mem w.bits} {spLo sp : UInt64}
     (h : MemInv ro mO spLo sp m₁) (hsub : DomainSub m₂ m₁) :
     MemInv ro mO spLo sp m₂ :=
   ⟨Mem.inter_empty_of_disjoint (fun k hr hm => Mem.not_mem_of_inter_empty h.disjR hr (hsub k hm)),
@@ -674,7 +683,7 @@ private theorem MemInv.of_sub {w : AddrWidth} {ro mO m₁ m₂ : Mem w.bits} {sp
      · cases hk),
    ⟨h.topFree.1, topFree_of_domainSub h.topFree.2 hsub⟩⟩
 
-private theorem unmapRegion_reclaimSlab {mEnd m' : Mem 64} {p : BitVec 64} {sz : Nat}
+theorem unmapRegion_reclaimSlab {mEnd m' : Mem 64} {p : BitVec 64} {sz : Nat}
     {bs : List UInt8} (hlen : bs.length = sz)
     (hdisj : m'.inter (bs.At p) = ∅) (hunion : (bs.At p).union m' = mEnd) :
     Boxed.unmapRegion mEnd p sz = m' := by
@@ -695,7 +704,7 @@ private theorem unmapRegion_reclaimSlab {mEnd m' : Mem 64} {p : BitVec 64} {sz :
     | none => simp
     | some _ => exact absurd (by simp [hb]) hnot
 
-private theorem stackAlloc_bounds {s : Boxed.State} {size : Nat} {align : Align}
+theorem stackAlloc_bounds {s : Boxed.State} {size : Nat} {align : Align}
     (hsz : size < 2 ^ 31) (hspLe : s.sp ≤ s.spInit)
     (hlo4k : 4096 ≤ s.spLo.toNat) (hfit : s.spLo.toNat + (size + align.bytes) ≤ s.sp.toNat)
     (hz : StackFreeZone s.romem s.m s.spLo s.sp) :
@@ -767,18 +776,18 @@ private theorem stackAlloc_bounds {s : Boxed.State} {size : Nat} {align : Align}
     simp only [Mem.union, hb]
     exact h0
 
-private def FrameEqBelow (d : Nat) (f₁ f₂ : List UInt64) : Prop :=
+def FrameEqBelow (d : Nat) (f₁ f₂ : List UInt64) : Prop :=
   ∀ i : Slot, i.toNat < d → Boxed.frameGet f₂ i = Boxed.frameGet f₁ i
 
-private theorem frameEqBelow_trans {d : Nat} {f₁ f₂ f₃ : List UInt64}
+theorem frameEqBelow_trans {d : Nat} {f₁ f₂ f₃ : List UInt64}
     (h12 : FrameEqBelow d f₁ f₂) (h23 : FrameEqBelow d f₂ f₃) : FrameEqBelow d f₁ f₃ :=
   fun i hi => (h23 i hi).trans (h12 i hi)
 
-private theorem frameEqBelow_mono {d₁ d₂ : Nat} (hle : d₁ ≤ d₂) {f₁ f₂ : List UInt64}
+theorem frameEqBelow_mono {d₁ d₂ : Nat} (hle : d₁ ≤ d₂) {f₁ f₂ : List UInt64}
     (h : FrameEqBelow d₂ f₁ f₂) : FrameEqBelow d₁ f₁ f₂ :=
   fun i hi => h i (Nat.lt_of_lt_of_le hi hle)
 
-private theorem slotsMatch_of_frameEqBelow {f₁ f₂ : List UInt64} {base depth : Nat} {ts : List Ty}
+theorem slotsMatch_of_frameEqBelow {f₁ f₂ : List UInt64} {base depth : Nat} {ts : List Ty}
     {vs : vars Ty.Interp ts} (hbd : base + ts.length ≤ depth) (hd : depth ≤ 65536)
     (hfe : FrameEqBelow depth f₁ f₂) (hm : SlotsMatch f₁ base vs) : SlotsMatch f₂ base vs := by
   induction ts generalizing base with
@@ -789,12 +798,12 @@ private theorem slotsMatch_of_frameEqBelow {f₁ f₂ : List UInt64} {base depth
     exact ⟨(hfe (UInt16.ofNat base) (by rw [u16_ofNat_toNat (by omega)]; omega)).trans hm.1,
       ih (by omega) hm.2⟩
 
-private theorem u32_ofNat_of_slice {code : Array Instr} {pc : Nat} {ins : List Instr}
+theorem u32_ofNat_of_slice {code : Array Instr} {pc : Nat} {ins : List Instr}
     (hsz : code.size < 2 ^ 32) (hsl : CodeSliceAt code pc ins) : (UInt32.ofNat pc).toNat = pc := by
   have := hsl.bound
   rw [UInt32.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
 
-private theorem u32_add_one_of_slice {code : Array Instr} {pc : Nat} {x : Instr} {xs : List Instr}
+theorem u32_add_one_of_slice {code : Array Instr} {pc : Nat} {x : Instr} {xs : List Instr}
     (hsz : code.size < 2 ^ 32) (hsl : CodeSliceAt code pc (x :: xs)) :
     (UInt32.ofNat pc + 1 : UInt32) = UInt32.ofNat (pc + 1) := by
   have h1 := hsl.bound
@@ -804,7 +813,7 @@ private theorem u32_add_one_of_slice {code : Array Instr} {pc : Nat} {x : Instr}
   rw [Boxed.pc_add_one_toNat_u32 (pc := UInt32.ofNat pc) (by omega) hsz, hpc,
     UInt32.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
 
-private theorem opPost_state_eq {s0 s1 : Boxed.State} {k d : Nat} {pc' : UInt32} {m' : Mem 64}
+theorem opPost_state_eq {s0 s1 : Boxed.State} {k d : Nat} {pc' : UInt32} {m' : Mem 64}
     (hp : OpPost s0 s1 k d m') (hpc : s1.pc = pc') :
     s1 = { s0 with pc := pc', frame := s1.frame, m := m' } := by
   cases s1
@@ -813,15 +822,15 @@ private theorem opPost_state_eq {s0 s1 : Boxed.State} {k d : Nat} {pc' : UInt32}
   exact ⟨hpc, trivial, hp.romemEq, hp.memEq, hp.stkEq, hp.retCountEq,
     hp.spEq, hp.spLoEq, hp.spInitEq, hp.slabsEq⟩
 
-private theorem zeroExtend_ofNat_eq {w : AddrWidth} {n : Nat} (hn : n < 2 ^ w.bits) :
+theorem zeroExtend_ofNat_eq {w : AddrWidth} {n : Nat} (hn : n < 2 ^ w.bits) :
     (BitVec.ofNat w.bits n).zeroExtend 64 = BitVec.ofNat 64 n :=
   BitVec.eq_of_toNat_eq (by simp [Nat.mod_eq_of_lt hn])
 
-private theorem at_topFree {w : AddrWidth} {a : BitVec w.bits} {bs : List UInt8}
+theorem at_topFree {w : AddrWidth} {a : BitVec w.bits} {bs : List UInt8}
     (hb : a.toNat + bs.length < 2 ^ w.bits) : (bs.At a) (BitVec.allOnes w.bits) = none := by
   rw [Mem.At_apply_of_le (by omega), dite_eq_right (by rw [BitVec.toNat_allOnes]; omega)]
 
-private structure BodyCtx {w : AddrWidth} (P : Boxed.Prog) (rs : List Ty) (env : Body.Env w)
+structure BodyCtx {w : AddrWidth} (P : Boxed.Prog) (rs : List Ty) (env : Body.Env w)
     (Q_sem : Body.State w → vars Ty.Interp rs → Prop) where
   fn         : FnMeta
   stk        : List Boxed.SavedFrame
@@ -853,7 +862,7 @@ private structure BodyCtx {w : AddrWidth} (P : Boxed.Prog) (rs : List Ty) (env :
         stk, retCount := fn.retCount, sp := spRet, spLo, spInit, slabs := slabsRet }
       Q_box
 
-private abbrev BodyCtx.mkState {w P rs env Q_sem} (ctx : BodyCtx (w := w) P rs env Q_sem)
+abbrev BodyCtx.mkState {w P rs env Q_sem} (ctx : BodyCtx (w := w) P rs env Q_sem)
     (pc : Nat) (f : List UInt64) (m : Mem w.bits) : Boxed.State :=
   { pc := UInt32.ofNat pc
     frame := f
@@ -866,7 +875,7 @@ private abbrev BodyCtx.mkState {w P rs env Q_sem} (ctx : BodyCtx (w := w) P rs e
     spInit := ctx.spInit
     slabs := ctx.slabsRet }
 
-private def LabelRel {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty} {env : Body.Env w}
+def LabelRel {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty} {env : Body.Env w}
     {Q_sem : Body.State w → vars Ty.Interp rs → Prop}
     (ctx : BodyCtx P rs env Q_sem) (f_cur : List UInt64) (depth_cur : Nat) :
     ∀ ts, CompileLabel ts → Pre w ts → Prop :=
@@ -881,7 +890,7 @@ private def LabelRel {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty} {env : Body
         MemInv env.romem ctx.mOrig ctx.spLo ctx.spRet s_sem.mem →
         Boxed.Wp P (ctx.mkState lbl.pc f_jump s_sem.mem) ctx.Q_box
 
-private def FnRel {w : AddrWidth} (P : Boxed.Prog) :
+def FnRel {w : AddrWidth} (P : Boxed.Prog) :
     ∀ as rs, CompileFn as rs → FnWp w as rs → Prop :=
   fun as rs cf fwp =>
     ∃ (hIdx : cf.idx < P.fns.size),
@@ -916,7 +925,7 @@ private def FnRel {w : AddrWidth} (P : Boxed.Prog) :
             stk, retCount := callee.retCount, sp, spLo, spInit, slabs }
           Q_box
 
-private abbrev BodyGoal {w : AddrWidth} (P : Boxed.Prog) {rs : List Ty} (env : Body.Env w)
+abbrev BodyGoal {w : AddrWidth} (P : Boxed.Prog) {rs : List Ty} (env : Body.Env w)
     (s_sem : Body.State w) (b_sem : Body (WpVar w) rs)
     (Q_sem : Body.State w → vars Ty.Interp rs → Prop) : Prop :=
   ∀ (ctx : BodyCtx P rs env Q_sem) (depth pc : Nat) (f : List UInt64)
@@ -933,7 +942,7 @@ private abbrev BodyGoal {w : AddrWidth} (P : Boxed.Prog) {rs : List Ty} (env : B
       Body.Forall₂ (ValRel P f' d') (LabelRel ctx f' d') (FnRel P) b_comp b_sem) →
     Boxed.Wp P (ctx.mkState pc f s_sem.mem) ctx.Q_box
 
-private abbrev LoopGoal {w : AddrWidth} (P : Boxed.Prog) {rs : List Ty} (env : Body.Env w)
+abbrev LoopGoal {w : AddrWidth} (P : Boxed.Prog) {rs : List Ty} (env : Body.Env w)
     (s_sem : Body.State w) (b_sem : Body (WpVar w) rs)
     (Q_sem : Body.State w → vars Ty.Interp rs → Prop) : Prop :=
   ∀ {t_c t_b : List Ty} {init_s : vars (Arg Ty.Interp) t_c}
@@ -980,7 +989,7 @@ private abbrev LoopGoal {w : AddrWidth} (P : Boxed.Prog) {rs : List Ty} (env : B
           (after_c a₁) (after_s a₂)) →
     Boxed.Wp P (ctx.mkState pcLoop f s_sem.mem) ctx.Q_box
 
-private theorem body_and_loop_sound {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty}
+theorem body_and_loop_sound {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty}
     {env : Body.Env w} {s_sem : Body.State w} {b_sem : Body (WpVar w) rs}
     {Q_sem : Body.State w → vars Ty.Interp rs → Prop}
     (hwp : Body.Wp env s_sem b_sem Q_sem) :
@@ -1488,13 +1497,13 @@ private theorem body_and_loop_sound {w : AddrWidth} {P : Boxed.Prog} {rs : List 
             hms.1 hsliceB hsliceA hms.2.1 hms.2.2
             hstkB hstkA hmi hselfB' hselfA' hrelB hrelA
 
-private theorem body_sound {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty} {env : Body.Env w}
+theorem body_sound {w : AddrWidth} {P : Boxed.Prog} {rs : List Ty} {env : Body.Env w}
     {s_sem : Body.State w} {b_sem : Body (WpVar w) rs}
     {Q_sem : Body.State w → vars Ty.Interp rs → Prop}
     (hwp : Body.Wp env s_sem b_sem Q_sem) : BodyGoal P env s_sem b_sem Q_sem :=
   (body_and_loop_sound hwp).1
 
-private theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
+theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
     {romem : Mem w.bits} {Q_sem : Body.State w → vars Ty.Interp rs → Prop}
     {f_comp : FuncDef w CompileVar as rs} {f_sem : FuncDef w (WpVar w) as rs}
     {code : List Instr} {ms stk pc depth : Nat} {freeSlots : List Nat}
@@ -1758,28 +1767,28 @@ private theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
             (varsRel_slotVars (by omega) (by omega)
               (slotsMatch_of_frameEqBelow (by omega) (by omega) hfe' hsm))
 
-private def RoRwRel (P : Boxed.Prog) : ∀ t, CompileVal t → Ty.Interp t → Prop
+def RoRwRel (P : Boxed.Prog) : ∀ t, CompileVal t → Ty.Interp t → Prop
   | _, .roAddr off, v => P.roBase + off.toUInt64 = encTy v
   | _, .rwAddr off, v => P.rwBase + off.toUInt64 = encTy v
   | _, .slot _, _ => False
 
-private def RoRwSub (P : Boxed.Prog) (RV : ∀ t, CompileVal t → Ty.Interp t → Prop) : Prop :=
+def RoRwSub (P : Boxed.Prog) (RV : ∀ t, CompileVal t → Ty.Interp t → Prop) : Prop :=
   ∀ t cv v, RoRwRel P t cv v → RV t cv v
 
-private def MemSubRange {w : AddrWidth} (m : Mem w.bits) (base len : Nat)
+def MemSubRange {w : AddrWidth} (m : Mem w.bits) (base len : Nat)
     (backing : ByteArray) : Prop :=
   ∀ (a : BitVec w.bits) (b : UInt8), m a = some b →
     base ≤ a.toNat ∧ a.toNat < base + len ∧
     ∃ h : a.toNat - base < backing.size, backing[a.toNat - base]'h = b
 
-private theorem memSubRange_none {w : AddrWidth} {m : Mem w.bits} {base len : Nat}
+theorem memSubRange_none {w : AddrWidth} {m : Mem w.bits} {base len : Nat}
     {backing : ByteArray} (hsub : MemSubRange m base len backing) (a : BitVec w.bits)
     (hge : base + len ≤ a.toNat) : m a = none := by
   cases hm : m a with
   | none => rfl
   | some b => have ⟨_, _, _⟩ := hsub _ b hm; omega
 
-private theorem memSubRange_embedMem_none {w : AddrWidth} {m : Mem w.bits} {base len : Nat}
+theorem memSubRange_embedMem_none {w : AddrWidth} {m : Mem w.bits} {base len : Nat}
     {backing : ByteArray} (hsub : MemSubRange m base len backing) (a : BitVec 64)
     (hge : base + len ≤ a.toNat) : embedMem m a = none := by
   unfold embedMem
@@ -1787,7 +1796,7 @@ private theorem memSubRange_embedMem_none {w : AddrWidth} {m : Mem w.bits} {base
   · next ha => exact memSubRange_none hsub _ (by simpa [Nat.mod_eq_of_lt ha] using hge)
   · rfl
 
-private theorem memSubRange_disjoint_at {w : AddrWidth} {m : Mem w.bits} {base len off : Nat}
+theorem memSubRange_disjoint_at {w : AddrWidth} {m : Mem w.bits} {base len off : Nat}
     {backing seg : ByteArray} (hsub : MemSubRange m base len backing)
     (hdisj : base + len ≤ off ∨ off + seg.size ≤ base) (hlt : off + seg.size < 2 ^ w.bits) :
     m.inter (seg.toList.At (BitVec.ofNat w.bits off)) = ∅ :=
@@ -1800,7 +1809,7 @@ private theorem memSubRange_disjoint_at {w : AddrWidth} {m : Mem w.bits} {base l
       have ⟨_, _⟩ := Mem.mem_At_toNat_range (by omega) hab
       omega)
 
-private theorem memSubRange_union_at {w : AddrWidth} {m : Mem w.bits} {base len off : Nat}
+theorem memSubRange_union_at {w : AddrWidth} {m : Mem w.bits} {base len off : Nat}
     {backing seg : ByteArray} (hsub : MemSubRange m base len backing) (hge : len ≤ off)
     (hseg : SegmentAt backing off seg) (hlt : base + off + seg.size < 2 ^ w.bits) :
     MemSubRange (m.union (seg.toList.At (BitVec.ofNat w.bits (base + off)))) base
@@ -1837,7 +1846,7 @@ private theorem memSubRange_union_at {w : AddrWidth} {m : Mem w.bits} {base len 
     have ⟨h1, h2, h3, h4⟩ := hsub a b hma
     exact ⟨h1, by omega, h3, h4⟩
 
-private theorem allocData_step {w : AddrWidth} {state : Module.State w} {align : Align}
+theorem allocData_step {w : AddrWidth} {state : Module.State w} {align : Align}
     {init : ByteArrayExpr} {base off : Nat} {k : BitVec w.bits → Mem w.bits → Prop}
     (hwp : allocDataWp state align init k) (h4k : 4096 ≤ base) (halignB : align.bytes ∣ base)
     (halignO : align.bytes ∣ off)
@@ -1865,8 +1874,8 @@ private theorem allocData_step {w : AddrWidth} {state : Module.State w} {align :
     exact hwp (Interp.ByteArrayExpr.eval (.uninit n))
       (byteArrayExpr_eval_size (.uninit n)) a haNe haAl haLt ⟨hdM, hdRo⟩
 
-private theorem module_sound {w : AddrWidth} {as rs : List Ty} {st : CompileState}
-    {m_comp : Module w CompileVar [(as, rs)]} {m_sem : Module w (WpVar w) [(as, rs)]}
+theorem module_sound {w : AddrWidth} {as rs : List Ty} {st : CompileState}
+    {m_comp : MemCfg.Impl.Module w CompileVar [(as, rs)]} {m_sem : MemCfg.Impl.Module w (WpVar w) [(as, rs)]}
     {cp : CompiledProg} {state : Module.State w}
     {Q : Module.State w → fns (FnWp w) [(as, rs)] → Prop}
     (hcomp : compileModAux st m_comp = .ok cp) (hwp : Module.Wp state m_sem Q)
@@ -2096,7 +2105,7 @@ private theorem module_sound {w : AddrWidth} {as rs : List Ty} {st : CompileStat
           · cases hcomp
         · cases hcomp
 
-private theorem memRefines_of_memSubRange {w : AddrWidth} {buf backing : ByteArray} {m : Mem w.bits}
+theorem memRefines_of_memSubRange {w : AddrWidth} {buf backing : ByteArray} {m : Mem w.bits}
     {base len : Nat} (hseg : SegmentAt buf base backing)
     (hsub : MemSubRange m base len backing) : MemRefines buf (embedMem m) := fun p b hm => by
   obtain ⟨hle, hget⟩ := hseg
@@ -2109,7 +2118,7 @@ private theorem memRefines_of_memSubRange {w : AddrWidth} {buf backing : ByteArr
     exact ⟨by omega, by simpa [Nat.add_sub_of_le hlo, heq] using hget (p.toNat - base) hidx⟩
   · cases hm
 
-private theorem memRefines_of_segmentAt {buf src : ByteArray} {off : Nat}
+theorem memRefines_of_segmentAt {buf src : ByteArray} {off : Nat}
     (hseg : SegmentAt buf off src) (h2p64 : buf.size ≤ 2 ^ 64) :
     MemRefines buf (src.toList.At (BitVec.ofNat 64 off)) := by
   obtain ⟨hle, hget⟩ := hseg
@@ -2320,4 +2329,4 @@ theorem callWp_boxedWp {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)} (hwf
     by simpa [hl3, h3] using hldEmb (by omega) hld3,
     by simpa [encVars, encTy] using hQ⟩
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

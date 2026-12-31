@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.OpInterp
-import LAsm.ByteInterp.BvBitTactics
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.OpInterp
+import Lean.Kernel.LAsm.ByteInterp.BvBitTactics
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 @[expose, inline] def boolOfBit1 (b : BitVec 1) : Bool :=
   b != 0#1
@@ -449,7 +458,7 @@ local macro "prove_rot " fn:ident rot:ident w:ident amt:ident : tactic =>
         BitVec.truncate_eq_setWidth, BitVec.shiftLeft_eq', BitVec.ushiftRight_eq',
         BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_setWidth, $rot:term,
         BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight,
-        LAsm.ByteInterp.bv_getLsbD_ofNat_two_pow_sub_one]
+        Lean.Kernel.LAsm.ByteInterp.bv_getLsbD_ofNat_two_pow_sub_one]
       grind
     · have ⟨h1, h2⟩ : ($amt &&& 63).toNat = ($amt).toNat % 64 ∧
           (64 - ($amt &&& 63)).toNat = 64 - ($amt).toNat % 64 := u64_rot_amt $amt 6 (by decide)
@@ -540,4 +549,4 @@ theorem interpSmulw_eq (w : AluWidth) (a b : UInt64) :
         rw [heq, hdiv]; simp only [UInt64.toNat_sub, hm]; omega
       · simp only [hm]; omega
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

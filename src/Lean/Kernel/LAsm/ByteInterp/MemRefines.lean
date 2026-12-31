@@ -1,14 +1,23 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Mem
-import LAsm.MemLemmas
-import LAsm.ByteInterp.ByteArrayLemmas
-import LAsm.ByteInterp.USizeLemmas
-import LAsm.ByteInterp.BvBitTactics
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Mem
+import Lean.Kernel.LAsm.MemLemmas
+import Lean.Kernel.LAsm.ByteInterp.ByteArrayLemmas
+import Lean.Kernel.LAsm.ByteInterp.USizeLemmas
+import Lean.Kernel.LAsm.ByteInterp.BvBitTactics
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 @[expose] def BufFit (buf : ByteArray) : Prop :=
   buf.size + 8 < USize.size
@@ -321,4 +330,4 @@ theorem memRefines_atBytes_of_eq_slice {buf : ByteArray} {off : Nat} {bs : List 
           hslice (p.toNat - off) (by omega)⟩
     · cases hm
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

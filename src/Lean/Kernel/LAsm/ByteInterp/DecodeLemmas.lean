@@ -1,12 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Decode
-import LAsm.ByteInterp.ByteArrayLemmas
-import LAsm.ByteInterp.BvBitTactics
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Decode
+import Lean.Kernel.LAsm.ByteInterp.ByteArrayLemmas
+import Lean.Kernel.LAsm.ByteInterp.BvBitTactics
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 private theorem u32_shl3_toUSize_toNat {idx : UInt32} (h : idx.toNat < Packed.constIndexLimit) :
     (idx.toUSize <<< 3).toNat = idx.toNat * 8 := by
@@ -155,4 +164,4 @@ theorem checkEncoded_sound {P : Boxed.Prog} {pp : Packed.Prog} (h : checkEncoded
     | none => simp [hdec] at this
     | some ins => simp [hdec] at this; exact this ▸ rfl
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

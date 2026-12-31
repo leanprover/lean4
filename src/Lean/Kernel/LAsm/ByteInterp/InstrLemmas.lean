@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Instr
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Instr
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 theorem hotOp_wf_call_iff {fns : Array FnMeta} {curFnIdx entry codeLen numSlots retCount : Nat}
     {fnIdx : UInt32} {argBase retBase : Slot} :
@@ -55,4 +64,4 @@ theorem codeSliceAt_self_append (a : Array Instr) (ins : List Instr) :
     CodeSliceAt (a ++ ins.toArray) a.size ins :=
   ⟨by simp, fun i hi => by simp [Array.getElem_append_right (by omega : a.size ≤ a.size + i)]⟩
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

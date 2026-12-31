@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.OpInterp
-public import LAsm.ByteInterp.Float
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.OpInterp
+public import Lean.Kernel.LAsm.ByteInterp.Float
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 abbrev Slot := UInt16
 
@@ -201,4 +210,4 @@ structure CodeSliceAt (code : Array Instr) (base : Nat) (ins : List Instr) : Pro
   getEq : ∀ (i : Nat) (hi : i < ins.length),
     code[base + i]'(Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi base) bound) = ins[i]'hi
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

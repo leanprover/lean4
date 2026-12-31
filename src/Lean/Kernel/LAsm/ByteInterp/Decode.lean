@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Boxed
-public import LAsm.ByteInterp.Packed
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Boxed
+public import Lean.Kernel.LAsm.ByteInterp.Packed
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 abbrev firstSpareOp : Nat := 64
 abbrev isSpareOp (n : Nat) : Prop := firstSpareOp ≤ n
@@ -214,4 +223,4 @@ structure EncodedValid (P : Boxed.Prog) (pp : Packed.Prog) : Prop where
   rwBaseEq    : pp.rwBase = P.rwBase
   decodeEq    : ∀ (i : Nat) (hi : i < P.code.size), decodeWord pp i = some (P.code[i]'hi)
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

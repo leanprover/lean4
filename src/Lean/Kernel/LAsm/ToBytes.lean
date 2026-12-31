@@ -1,14 +1,24 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
+prelude
+public import Init
 @[expose] public section
+
+namespace Lean.Kernel.LAsm
+open Lean.Kernel.LAsm
 
 abbrev Nat.take (v : Nat) (w : Nat) : Nat := v % 2 ^ w
 abbrev Int.take (v : Int) (w : Nat) : Int := v % (2 : Int) ^ w
 
-instance : Coe UInt8 (BitVec 8) := ⟨UInt8.toBitVec⟩
-instance : Coe UInt16 (BitVec 16) := ⟨UInt16.toBitVec⟩
-instance : Coe UInt32 (BitVec 32) := ⟨UInt32.toBitVec⟩
-instance : Coe UInt64 (BitVec 64) := ⟨UInt64.toBitVec⟩
+scoped instance : Coe UInt8 (BitVec 8) := ⟨UInt8.toBitVec⟩
+scoped instance : Coe UInt16 (BitVec 16) := ⟨UInt16.toBitVec⟩
+scoped instance : Coe UInt32 (BitVec 32) := ⟨UInt32.toBitVec⟩
+scoped instance : Coe UInt64 (BitVec 64) := ⟨UInt64.toBitVec⟩
 
 def Int.ofBytes (bs : List UInt8) : Int :=
   bs.foldr (fun b acc => acc * 256 + b.toNat) 0
@@ -384,3 +394,5 @@ theorem UInt64.ofBytes_toBytes (val : UInt64) : UInt64.ofBytes val.toBytes = val
 
 theorem UInt64.toBytes_ofBytes (bs : List UInt8) (h : 8 ≤ bs.length) : (UInt64.ofBytes bs).toBytes = bs.take 8 := by
   exact BitVec.toBytes_ofBytes 64 8 rfl bs h
+
+end Lean.Kernel.LAsm

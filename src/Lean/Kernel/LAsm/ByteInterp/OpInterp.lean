@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Types
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Types
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 inductive LaneWidth
   | W8
@@ -241,4 +250,4 @@ inductive CmpOp
 @[inline] def interpSmulw (w : AluWidth) (a b : UInt64) : UInt64 × UInt64 :=
   (interpMulwLo (w == .W64) a b, interpSmulwHi (w == .W64) a b)
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

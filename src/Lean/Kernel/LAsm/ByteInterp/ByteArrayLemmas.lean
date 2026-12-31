@@ -1,11 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
+prelude
+public import Init
 import Init.Data.ByteArray.Wide.Lemmas
 import all Init.Data.ByteArray.Extra
 import all Init.Data.ByteArray.Wide
-import LAsm.ByteInterp.BvBitTactics
+import Lean.Kernel.LAsm.ByteInterp.BvBitTactics
 
-namespace ByteArray
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm.ByteArray
+open _root_.ByteArray
 
 @[simp] public theorem size_replicate (n : Nat) (v : UInt8) :
     (ByteArray.replicate n v).size = n :=
@@ -95,9 +105,9 @@ public theorem getElem_usetUInt64LE (a : ByteArray) (i : USize) (v : UInt64)
     (a.usetUInt64LE i v h).ugetUInt64LE i (by rw [size_usetUInt64LE]; exact h) = v := by
   simp
 
-end ByteArray
+end Lean.Kernel.LAsm.ByteArray
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 @[expose, inline] public def zeroBytes (n : Nat) : ByteArray :=
   ByteArray.replicate n 0
@@ -129,4 +139,4 @@ public theorem ugetUInt64LE_byte (w : ByteArray) (off : USize) (h : off.toNat + 
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     (apply UInt8.eq_of_toBitVec_eq; simp only [Nat.zero_mul, Nat.add_zero]; bv_bit_grind)
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

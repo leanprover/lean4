@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import LAsm.ByteInterp.Packed
+prelude
+public import Init
+import Lean.Kernel.LAsm.ByteInterp.Packed
 
-namespace LAsm.ByteInterp
+open Lean.Kernel.LAsm
 
-private def ProgImpl : Type := Packed.Prog
+namespace Lean.Kernel.LAsm.ByteInterp
+
+def ProgImpl : Type := Packed.Prog
 
 public structure Prog : Type where
   private mk ::
@@ -28,4 +37,4 @@ public def Prog.interpOfWp (prog : Prog) (fnIdx : Nat) (args : List UInt64)
       cases hc
       exact hp.mono (fun _ _ _ => trivial))
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

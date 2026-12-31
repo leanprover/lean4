@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Packed
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Packed
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp.Packed
+namespace Lean.Kernel.LAsm.ByteInterp.Packed
 
 structure SavedFrame where
   pcByte   : USize
@@ -156,4 +165,4 @@ theorem interpOfWp_irrel {pp : Prog} {c : State} {Q₁ Q₂ : ByteArray → List
     interpOfWp pp c h₁ = interpOfWp pp c h₂ :=
   (interpOfWp_det h₁ h₂).1
 
-end LAsm.ByteInterp.Packed
+end Lean.Kernel.LAsm.ByteInterp.Packed

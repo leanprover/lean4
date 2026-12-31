@@ -1,13 +1,22 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Instr
-public import LAsm.ByteInterp.Eventually
-public import LAsm.ByteInterp.ByteArrayLemmas
-public import LAsm.ByteInterp.USizeLemmas
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Instr
+public import Lean.Kernel.LAsm.ByteInterp.Eventually
+public import Lean.Kernel.LAsm.ByteInterp.ByteArrayLemmas
+public import Lean.Kernel.LAsm.ByteInterp.USizeLemmas
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.ByteInterp.Packed
+namespace Lean.Kernel.LAsm.ByteInterp.Packed
 
 abbrev constIndexLimit : Nat := 134217728 -- 2 ^ 27, so idx * 8 < 2 ^ 30 < USize.size
 
@@ -990,4 +999,4 @@ def interpOfWp (pp : Prog) (c : State) {Q : ByteArray → List UInt64 → Prop}
     (h : Wp pp c Q) : ByteArray × List UInt64 :=
   interpOfWpLoop pp pp.words c.pcByte c.hi c.mem c.ctl rfl h
 
-end LAsm.ByteInterp.Packed
+end Lean.Kernel.LAsm.ByteInterp.Packed

@@ -1,14 +1,23 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Mem
-public import LAsm.ByteInterp.Instr
-public import LAsm.ByteInterp.Eventually
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Mem
+public import Lean.Kernel.LAsm.ByteInterp.Instr
+public import Lean.Kernel.LAsm.ByteInterp.Eventually
+
+open Lean.Kernel.LAsm
 
 -- `.W32` slots are zero-extended (`< 2 ^ 32`); slabs match saved `oldSp`, not frame depth.
 
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 structure Boxed.Prog where
   code    : Array Instr
@@ -40,9 +49,9 @@ structure Boxed.Prog.Wf (P : Boxed.Prog) : Prop where
   fnsSizeLe : P.fns.size ≤ maxFastDepth
   fnsWf : ∀ (i : Nat) (hi : i < P.fns.size), (P.fns[i]'hi).Wf P i
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp
 
-namespace LAsm.ByteInterp.Boxed
+namespace Lean.Kernel.LAsm.ByteInterp.Boxed
 
 structure SavedFrame where
   pc       : UInt32
@@ -373,4 +382,4 @@ def doneWp (P : Prog) (Q : Mem 64 → List UInt64 → Prop) (s : State) : Prop :
 def Wp (P : Prog) (s : State) (Q : Mem 64 → List UInt64 → Prop) : Prop :=
   Eventually (stepWp P) (doneWp P Q) s
 
-end LAsm.ByteInterp.Boxed
+end Lean.Kernel.LAsm.ByteInterp.Boxed

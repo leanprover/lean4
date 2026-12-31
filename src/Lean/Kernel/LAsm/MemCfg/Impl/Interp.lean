@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.MemCfg.Impl.Semantics
-import all LAsm.Impl.Ops
-import all LAsm.Ops
+prelude
+public import Init
+public import Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+import all Lean.Kernel.LAsm.Impl.Ops
+import all Lean.Kernel.LAsm.Ops
 
-namespace LAsm.MemCfg.Impl.Interp
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm.MemCfg.Impl.Interp
 
 @[expose] public section
 
@@ -79,7 +88,7 @@ def f64ToBits (x : Float) : BitVec 64 :=
 
 end
 
-private def interpOp {as ts : List Ty} :
+def interpOp {as ts : List Ty} :
     Impl.Op as ts → vars Ty.Interp as → vars Ty.Interp ts
   | .const c, () => (c, ())
   -- arithmetic
@@ -220,7 +229,7 @@ private def interpOp {as ts : List Ty} :
     let (d, c) := bvSubb a b bin
     (d, c, ())
 
-private def interpMemOp {w : AddrWidth} {as ts : List Ty} (env : Body.Env w)
+def interpMemOp {w : AddrWidth} {as ts : List Ty} (env : Body.Env w)
     (state : Body.State w) :
     Impl.MemOp as ts → vars Ty.Interp as → Body.State w × Option (vars Ty.Interp ts)
   | .load mW dst ext, (a, ()) =>
@@ -415,4 +424,4 @@ def findFuel (P : Nat → Bool) (h : ∃ k, P k = true) : {k // P k = true} :=
 
 end
 
-end LAsm.MemCfg.Impl.Interp
+end Lean.Kernel.LAsm.MemCfg.Impl.Interp

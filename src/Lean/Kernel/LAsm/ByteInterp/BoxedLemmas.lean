@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Boxed
-import LAsm.MemLemmas
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Boxed
+import Lean.Kernel.LAsm.MemLemmas
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 theorem Instr.wf_tgt_in_range {P : Boxed.Prog} {curFnIdx : Nat} {fn : FnMeta} {ins : Instr}
     {tgt : UInt32} (hwf : ins.wf P curFnIdx fn = true) (htgt : ins.tgt? = some tgt) :
@@ -35,9 +44,9 @@ theorem closed_next_in_range_get? {P : Boxed.Prog} {curFnIdx : Nat} {fn : FnMeta
   have := hfn.termEnd pc hle hlt
   grind
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp
 
-namespace LAsm.ByteInterp.Boxed
+namespace Lean.Kernel.LAsm.ByteInterp.Boxed
 
 theorem frameGet_eq_getElem (f : List UInt64) (s : Slot) (h : s.toNat < f.length) :
     frameGet f s = f[s.toNat]'h := by
@@ -199,4 +208,4 @@ theorem Wp.step_fp {P : Prog} {s : State} {op : FpOp} {Q : Mem 64 → List UInt6
   Eventually.step (mid := (· = interpFp s op)) (by simp [stepWp, instrWp, hget])
     (fun _ heq => heq ▸ hk)
 
-end LAsm.ByteInterp.Boxed
+end Lean.Kernel.LAsm.ByteInterp.Boxed

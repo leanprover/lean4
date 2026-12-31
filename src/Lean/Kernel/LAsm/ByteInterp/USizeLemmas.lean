@@ -1,8 +1,15 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
+prelude
+public import Init
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 private theorem numBits_ge_32 : 32 ≤ System.Platform.numBits := by
   cases System.Platform.numBits_eq <;> omega
@@ -83,4 +90,4 @@ theorem array_usize_ge {α : Type} {a : Array α} {i : USize} (h : ¬i < a.usize
   rw [show a.usize.toNat = a.size from usize_ofNat_lt ha] at hle
   exact hle
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

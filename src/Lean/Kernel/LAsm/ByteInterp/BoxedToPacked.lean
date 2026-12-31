@@ -1,21 +1,30 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Boxed
-public import LAsm.ByteInterp.Decode
-public import LAsm.ByteInterp.Packed
-public import LAsm.ByteInterp.PackedLemmas
-public import LAsm.ByteInterp.MemRefines
-import LAsm.MemLemmas
-import LAsm.ByteInterp.InstrLemmas
-import LAsm.ByteInterp.BoxedLemmas
-import LAsm.ByteInterp.DecodeLemmas
-import LAsm.ByteInterp.BvBitTactics
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Boxed
+public import Lean.Kernel.LAsm.ByteInterp.Decode
+public import Lean.Kernel.LAsm.ByteInterp.Packed
+public import Lean.Kernel.LAsm.ByteInterp.PackedLemmas
+public import Lean.Kernel.LAsm.ByteInterp.MemRefines
+import Lean.Kernel.LAsm.MemLemmas
+import Lean.Kernel.LAsm.ByteInterp.InstrLemmas
+import Lean.Kernel.LAsm.ByteInterp.BoxedLemmas
+import Lean.Kernel.LAsm.ByteInterp.DecodeLemmas
+import Lean.Kernel.LAsm.ByteInterp.BvBitTactics
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp.BoxedToPacked
+namespace Lean.Kernel.LAsm.ByteInterp.BoxedToPacked
 
-open LAsm.ByteInterp.Packed
+open Lean.Kernel.LAsm.ByteInterp.Packed
 
 private theorem decodeAluWidth_fast {b : UInt8} {w : AluWidth}
     (h : decodeAluWidth b = some w) : fastAluWidth b = w := by
@@ -1664,4 +1673,4 @@ theorem fn_wp {P : Boxed.Prog} {pp : Packed.Prog} {fnIdx : Nat}
   intro mem' rets ⟨m', hsz, hmr, hq⟩
   exact ⟨m', hsz.trans (congrArg ByteArray.size hmemEq), hmr.refines, hmr.disjoint, hq⟩
 
-end LAsm.ByteInterp.BoxedToPacked
+end Lean.Kernel.LAsm.ByteInterp.BoxedToPacked

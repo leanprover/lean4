@@ -1,10 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Prog
-import all LAsm.ByteInterp.Prog
-import LAsm.ByteInterp.PackedLemmas
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Prog
+import all Lean.Kernel.LAsm.ByteInterp.Prog
+import Lean.Kernel.LAsm.ByteInterp.PackedLemmas
 
-namespace LAsm.ByteInterp.Prog
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm.ByteInterp.Prog
 
 public theorem Wp.mono {prog : Prog} {fnIdx : Nat} {args : List UInt64} {mem : ByteArray}
     {sp : UInt64} {Q₁ Q₂ : ByteArray × List UInt64 → Prop}
@@ -26,4 +35,4 @@ public theorem interpOfWp_sound {prog : Prog} {fnIdx : Nat} {args : List UInt64}
     rw [Packed.interpOfWp_irrel _ hp]
     exact Packed.interpOfWp_sound prog.impl c0 hp
 
-end LAsm.ByteInterp.Prog
+end Lean.Kernel.LAsm.ByteInterp.Prog

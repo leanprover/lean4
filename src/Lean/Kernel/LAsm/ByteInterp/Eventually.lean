@@ -1,8 +1,15 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
+prelude
+public import Init
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 inductive Eventually {State : Type} (trans : State → (State → Prop) → Prop)
     (post : State → Prop) : State → Prop where
@@ -34,4 +41,4 @@ theorem Eventually.sim {S₁ S₂ : Type}
   | done hp => exact .done (hdone _ _ hr hp)
   | step ht _ ih => exact .step (hstep _ _ _ hr ht) (fun _ ⟨_, hr', hk⟩ => ih _ hk hr')
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

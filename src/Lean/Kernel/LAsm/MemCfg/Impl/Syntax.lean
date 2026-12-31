@@ -1,11 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Align
-public import LAsm.Ops
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Align
+public import Lean.Kernel.LAsm.Ops
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 inductive Arg (val : Ty → Type) : Ty → Type
   | var {t : Ty} (v : val t) : Arg val t
@@ -68,4 +77,4 @@ inductive Module : Type
   | ret : fns var.fn sig → Module
 end mod
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

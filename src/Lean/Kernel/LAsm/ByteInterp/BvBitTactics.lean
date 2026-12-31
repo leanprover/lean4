@@ -1,6 +1,13 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-namespace LAsm.ByteInterp
+prelude
+public import Init
+namespace Lean.Kernel.LAsm.ByteInterp
 
 public section
 
@@ -23,14 +30,14 @@ theorem bv_getLsbD_ofNat_two_pow_sub_one {w k i : Nat} :
 scoped macro "bv_bit_norm" : tactic =>
   `(tactic| simp only [
     BitVec.zeroExtend_eq_setWidth, BitVec.truncate_eq_setWidth,
-    LAsm.ByteInterp.extractLsb'_zero_eq_setWidth,
+    Lean.Kernel.LAsm.ByteInterp.extractLsb'_zero_eq_setWidth,
     BitVec.getLsbD_zero, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_xor,
     BitVec.getLsbD_not, BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend,
     BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, BitVec.getLsbD_cast,
     BitVec.getLsbD_rotateLeft, BitVec.getLsbD_rotateRight,
     BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_sshiftRight,
     BitVec.shiftLeft_eq', BitVec.ushiftRight_eq', BitVec.sshiftRight_eq',
-    LAsm.ByteInterp.bv_getLsbD_ofNat_two_pow, LAsm.ByteInterp.bv_getLsbD_ofNat_two_pow_sub_one,
+    Lean.Kernel.LAsm.ByteInterp.bv_getLsbD_ofNat_two_pow, Lean.Kernel.LAsm.ByteInterp.bv_getLsbD_ofNat_two_pow_sub_one,
     UInt8.toBitVec_toUInt32, UInt8.toBitVec_toUInt64, UInt16.toBitVec_toUInt64,
     UInt32.toBitVec_or, UInt32.toBitVec_shiftLeft, UInt32.toBitVec_shiftRight,
     UInt32.toBitVec_ofNat, UInt32.toBitVec_toUInt8, UInt32.toBitVec_toUInt64,
@@ -43,4 +50,4 @@ scoped macro "bv_bit_grind" : tactic =>
 
 end
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

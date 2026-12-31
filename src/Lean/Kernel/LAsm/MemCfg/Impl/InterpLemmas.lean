@@ -1,26 +1,35 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.MemLemmas
-import LAsm.FloatFmtLemmas
-import LAsm.TypesLemmas
-public import LAsm.MemCfg.Impl.Semantics
-public import LAsm.MemCfg.Impl.SemanticsLemmas
-public import LAsm.MemCfg.Impl.Interp
-public import LAsm.MemCfg.Impl.SyntaxRelations
-import all LAsm.Align
-import all LAsm.Impl.Ops
-import all LAsm.MemCfg.Impl.Interp
-import all LAsm.Ops
+prelude
+public import Init
+public import Lean.Kernel.LAsm.MemLemmas
+import Lean.Kernel.LAsm.FloatFmtLemmas
+import Lean.Kernel.LAsm.TypesLemmas
+public import Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+public import Lean.Kernel.LAsm.MemCfg.Impl.SemanticsLemmas
+public import Lean.Kernel.LAsm.MemCfg.Impl.Interp
+public import Lean.Kernel.LAsm.MemCfg.Impl.SyntaxRelations
+import all Lean.Kernel.LAsm.Align
+import all Lean.Kernel.LAsm.Impl.Ops
+import all Lean.Kernel.LAsm.MemCfg.Impl.Interp
+import all Lean.Kernel.LAsm.Ops
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl.Interp
+namespace Lean.Kernel.LAsm.MemCfg.Impl.Interp
 
 theorem ByteArray.mk_toList (b : ByteArray) : ByteArray.mk (Array.mk b.toList) = b := by
-  rw [_root_.ByteArray.toList_eq_data_toList]
+  rw [_root_.Lean.Kernel.LAsm.ByteArray.toList_eq_data_toList]
 
 theorem ByteArray.length_toList (b : ByteArray) : b.toList.length = b.size := by
-  rw [_root_.ByteArray.toList_eq_data_toList]; cases b; rfl
+  rw [_root_.Lean.Kernel.LAsm.ByteArray.toList_eq_data_toList]; cases b; rfl
 
 private theorem f32ToBits_pack_ne_nan {u : Float.Model.UnpackedFloat} (h : u ≠ .notANumber) :
     f32ToBits (.ofModel (.pack u)) = FloatFmt.Fp32.pack u := by
@@ -109,58 +118,58 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp args Q) :
     rcases args with ⟨a, ⟨⟩⟩; cases f <;> exact h
   | umulx | rotl | rotr =>
     rcases args with ⟨a, b, ⟨⟩⟩
-    simpa [LAsm.Impl.Op.Wp, interpOp, bvUmulx_eq,
+    simpa [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, bvUmulx_eq,
       BitVec.rotateLeft_mod_eq_rotateLeft, BitVec.rotateRight_mod_eq_rotateRight] using h
   | @smulx w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; dsimp only [LAsm.Impl.Op.Wp, interpOp] at h ⊢
+    rcases args with ⟨a, b, ⟨⟩⟩; dsimp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp] at h ⊢
     rwa [bvSmulx_eq]
   | @fsqrt f =>
     rcases args with ⟨a, ⟨⟩⟩; cases f
-    · simp only [LAsm.Impl.Op.Wp, interpOp, Float32.sqrt, Float32.Model.sqrt,
+    · simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, Float32.sqrt, Float32.Model.sqrt,
         f32_unpack_ofBits] at h ⊢
       exact f32ToBits_packOrQNaN _ h
-    · simp only [LAsm.Impl.Op.Wp, interpOp, Float.sqrt, Float.Model.sqrt,
+    · simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, Float.sqrt, Float.Model.sqrt,
         f64_unpack_ofBits] at h ⊢
       exact f64ToBits_packOrQNaN _ h
   | @fadd f | @fsub f | @fmul f | @fdiv f =>
     rcases args with ⟨a, b, ⟨⟩⟩; cases f
-    · simp only [LAsm.Impl.Op.Wp, interpOp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul,
+    · simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul,
         Mul.mul, HDiv.hDiv, Div.div, Float32.add, Float32.sub, Float32.mul, Float32.div,
         Float32.Model.add, Float32.Model.sub, Float32.Model.mul, Float32.Model.div,
         f32_unpack_ofBits] at h ⊢
       exact f32ToBits_packOrQNaN _ h
-    · simp only [LAsm.Impl.Op.Wp, interpOp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul,
+    · simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul,
         Mul.mul, HDiv.hDiv, Div.div, Float.add, Float.sub, Float.mul, Float.div, Float.Model.add,
         Float.Model.sub, Float.Model.mul, Float.Model.div, f64_unpack_ofBits] at h ⊢
       exact f64ToBits_packOrQNaN _ h
   | @ffma f =>
     rcases args with ⟨a, b, c, ⟨⟩⟩; cases f
-    · simp only [LAsm.Impl.Op.Wp, interpOp, Float32.fma, Float32.Model.fma,
+    · simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, Float32.fma, Float32.Model.fma,
         f32_unpack_ofBits] at h ⊢
       exact f32ToBits_packOrQNaN _ h
-    · simp only [LAsm.Impl.Op.Wp, interpOp, Float.fma, Float.Model.fma, f64_unpack_ofBits] at h ⊢
+    · simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, Float.fma, Float.Model.fma, f64_unpack_ofBits] at h ⊢
       exact f64ToBits_packOrQNaN _ h
   | eq | ne =>
     rcases args with ⟨a, b, ⟨⟩⟩
-    simpa [LAsm.Impl.Op.Wp, interpOp,
+    simpa [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp,
       show (a == b) = decide (a = b) from Bool.eq_iff_iff.mpr (by simp),
       show (a != b) = decide (a ≠ b) from Bool.eq_iff_iff.mpr (by simp)] using h
   | @feq f | @fne f | @funo f | @flt f | @fgt f | @fle f | @fge f =>
     rcases args with ⟨a, b, ⟨⟩⟩; cases f
-    · simpa [LAsm.Impl.Op.Wp, interpOp, BEq.beq, bne, LT.lt, LE.le, Float32.beq, Float32.Model.beq,
+    · simpa [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, BEq.beq, bne, LT.lt, LE.le, Float32.beq, Float32.Model.beq,
         Float32.isNaN, Float32.Model.isNaN, Float32.lt, Float32.Model.lt, Float32.le,
         Float32.Model.le, f32_unpack_ofBits] using h
-    · simpa [LAsm.Impl.Op.Wp, interpOp, BEq.beq, bne, LT.lt, LE.le, Float.beq, Float.Model.beq,
+    · simpa [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, BEq.beq, bne, LT.lt, LE.le, Float.beq, Float.Model.beq,
         Float.isNaN, Float.Model.isNaN, Float.lt, Float.Model.lt, Float.le,
         Float.Model.le, f64_unpack_ofBits] using h
   | exts =>
     rcases args with ⟨a, ⟨⟩⟩
-    simp only [LAsm.Impl.Op.Wp, interpOp, Float32.toFloat, Float32.Model.toFloat,
+    simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, Float32.toFloat, Float32.Model.toFloat,
       f32_unpack_ofBits] at h ⊢
     exact f64ToBits_packOrQNaN _ h
   | truncd =>
     rcases args with ⟨a, ⟨⟩⟩
-    simp only [LAsm.Impl.Op.Wp, interpOp, Float.toFloat32, Float.Model.toFloat32,
+    simp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, Float.toFloat32, Float.Model.toFloat32,
       f64_unpack_ofBits] at h ⊢
     exact f32ToBits_packOrQNaN _ h
   | @ftosi f w =>
@@ -197,10 +206,10 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp args Q) :
         rwa [f64ToBits_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp64 (a.toNat : Int))]
   | select =>
     rcases args with ⟨c, a, b, ⟨⟩⟩
-    simpa [LAsm.Impl.Op.Wp, interpOp, BitVec.ofBool] using h
+    simpa [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, BitVec.ofBool] using h
   | @addc w | @subb w =>
     rcases args with ⟨a, b, c, ⟨⟩⟩
-    dsimp only [LAsm.Impl.Op.Wp, interpOp, bvAddc, bvSubb] at h ⊢
+    dsimp only [Lean.Kernel.LAsm.Impl.Op.Wp, interpOp, bvAddc, bvSubb] at h ⊢
     rw [BitVec.zeroExtend, ← BitVec.ofNat_toNat]
     cases w <;> grind [BitVec.ofBool]
 
@@ -434,7 +443,7 @@ private theorem stackFrame_props {w : AddrWidth} {ro m : Mem w.bits} {sp : BitVe
   have hpToNat : p.toNat = pNat := by
     simp [p, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hpLt]
   have hlist : b.toList = List.replicate size 0 := by
-    rw [ByteArray.toList_eq_data_toList]; simp [b]
+    rw [Lean.Kernel.LAsm.ByteArray.toList_eq_data_toList]; simp [b]
   have hblen : b.toList.length = size := by simp [hlist]
   have hlen : b.size = size := by rw [← ByteArray.length_toList]; exact hblen
   have hpNe : p ≠ 0 := by
@@ -492,7 +501,7 @@ private theorem stackFrame_zero_ok {w : AddrWidth} {alignment : Align} {state : 
       have := congrArg BitVec.toNat h0; rw [htn] at this
       change alignment.bytes = 0 at this; omega,
     rfl, by simp [htn], by omega, ⟨?_, ?_⟩, ?_⟩
-  all_goals funext k; simp [ByteArray.toList_eq_data_toList, List.At, Mem.inter, Mem.union]
+  all_goals funext k; simp [Lean.Kernel.LAsm.ByteArray.toList_eq_data_toList, List.At, Mem.inter, Mem.union]
 
 private theorem reclaim_zero {w : AddrWidth} {memM : Mem w.bits} {state' : Body.State w}
     {p : BitVec w.bits} {b' : ByteArray}
@@ -1302,5 +1311,5 @@ theorem callInterpDeterministic {w : AddrWidth} (interp₁ interp₂ : CallInter
   (h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy).symm.trans
     (h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy)
 
-end LAsm.MemCfg.Impl.Interp
+end Lean.Kernel.LAsm.MemCfg.Impl.Interp
 

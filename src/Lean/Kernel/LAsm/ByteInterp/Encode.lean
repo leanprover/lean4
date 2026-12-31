@@ -1,12 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Decode
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Decode
+
+open Lean.Kernel.LAsm
 
 -- Unverified 8-byte encoder; output is validated by `checkEncoded`.
 
 @[expose] public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 inductive EncodeError where
   | tooManySlots  (fnIdx numSlots : Nat)
@@ -236,15 +245,15 @@ theorem checkEncoded_of_encodeChecked {P : Boxed.Prog} {pp : Packed.Prog}
     · cases h; assumption
     · cases h
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp
 
 end
 
 section SmokeGuards
 
-open LAsm.ByteInterp
+open Lean.Kernel.LAsm.ByteInterp
 
-private def allOpsCode : Array Instr := #[
+def allOpsCode : Array Instr := #[
   .hot (.add 1 2 3), .hot (.sub 4 5 6), .hot (.mul 7 8 9), .hot (.and 10 11 12),
   .hot (.or 13 14 15), .hot (.xor 16 17 18), .hot (.sll 19 20 21), .hot (.srl 22 23 24),
   .hot (.sra 25 26 27), .hot (.lbu 1 2 (-1)), .hot (.lhu 18 19 (-2)), .hot (.lwu 3 4 16),
@@ -267,7 +276,7 @@ private def allOpsCode : Array Instr := #[
   .hot (.movi 255 0x123456789abcdef0), .hot (.extNarrow 254 255 .W32 .W64 false)
 ]
 
-private def allOpsProg : Boxed.Prog :=
+def allOpsProg : Boxed.Prog :=
   { code := allOpsCode
     fns := #[{
       entry := 0, codeLen := UInt32.ofNat allOpsCode.size
@@ -275,13 +284,13 @@ private def allOpsProg : Boxed.Prog :=
     }]
     roBase := 0x1000, rwBase := 0x2000 }
 
-private theorem allOpsProg_kernel_check :
+theorem allOpsProg_kernel_check :
     (match Boxed.Prog.encode allOpsProg with
     | .ok pp => checkEncoded allOpsProg pp && pp.consts.size == 8
     | .error _ => false) = true := by
   decide +kernel
 
-private theorem smoke_spare_and_errors :
+theorem smoke_spare_and_errors :
     ((decodeWordFields ByteArray.empty 64 0 0 0 0 0 0 0 == none) &&
       (decodeWordFields ByteArray.empty 255 0 0 0 0 0 0 0 == none) &&
       (decodeFCmpOp 7 == none) &&

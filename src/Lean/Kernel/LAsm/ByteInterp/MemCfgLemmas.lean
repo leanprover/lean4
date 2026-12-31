@@ -1,12 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import LAsm.MemCfg.Impl.InterpLemmas
-import all LAsm.ByteInterp.MemCfg
-import LAsm.ByteInterp.ProgLemmas
+prelude
+public import Init
+import Lean.Kernel.LAsm.MemCfg.Impl.InterpLemmas
+import all Lean.Kernel.LAsm.ByteInterp.MemCfg
+import Lean.Kernel.LAsm.ByteInterp.ProgLemmas
 
-namespace LAsm.ByteInterp
+open Lean.Kernel.LAsm
 
-open LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.ByteInterp
+
+open Lean.Kernel.LAsm.MemCfg.Impl
 
 theorem callInterpOfWp_sound {w : AddrWidth} {mod : PModuleTy w (byteArraySig w)}
     (hwf : Module.Wf mod)
@@ -29,4 +38,4 @@ theorem callInterpOfWp_eq_memCfg {w : AddrWidth} {mod : PModuleTy w (byteArraySi
   (callInterpOfWp_sound hwf hcomp hfits hy).symm.trans
     (Interp.callInterp_sound (Eq y) mod hwf bs₁ bs₂ bs₃ halloc ⟨y, hy⟩ hy)
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

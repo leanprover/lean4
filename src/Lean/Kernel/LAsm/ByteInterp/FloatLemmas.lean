@@ -1,14 +1,23 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.Float
-public import LAsm.BitVec
-public import LAsm.FloatFmt
-import LAsm.FloatFmtLemmas
-import LAsm.ByteInterp.BvBitTactics
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.Float
+public import Lean.Kernel.LAsm.BitVec
+public import Lean.Kernel.LAsm.FloatFmt
+import Lean.Kernel.LAsm.FloatFmtLemmas
+import Lean.Kernel.LAsm.ByteInterp.BvBitTactics
+
+open Lean.Kernel.LAsm
 
 public section
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
 open Float.Model (UnpackedFloat)
 
@@ -263,4 +272,4 @@ theorem uiToFp_eq (w : AluWidth) (f : FloatFmt) (a : BitVec w.bits) :
   · rw [u64_zext64]
     exact u64OfF64_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp64 (a.toNat : Int))
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

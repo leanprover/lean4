@@ -1,6 +1,13 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import all LAsm.Impl.Types
+prelude
+public import Init
+import all Lean.Kernel.LAsm.Impl.Types
 
 /-! ### Forward-compatibility disclaimer
 
@@ -12,7 +19,7 @@ Code or proofs that perform case analysis on any inductive type defined in this 
 are not supported and may be broken by routine extension of the LAsm language.
 -/
 
-namespace LAsm
+namespace Lean.Kernel.LAsm
 
 /-! ### Compile-time parameters of operations -/
 
@@ -220,4 +227,4 @@ abbrev Var.unit : Var where
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

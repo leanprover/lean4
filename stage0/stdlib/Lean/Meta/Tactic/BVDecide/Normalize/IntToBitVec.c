@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(lean_object*);
 extern lean_object* l_Lean_Meta_Tactic_BVDecide_symIntToBitVecExt;
 struct lean_results_1 {
@@ -1669,11 +1669,9 @@ return v_res_656_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_addIntToBitVecLemmas_findNumBitsEq___lam__0(lean_object* v___y_657_, lean_object* v___y_658_, lean_object* v___y_659_, lean_object* v___y_660_, lean_object* v___y_661_, lean_object* v___y_662_, lean_object* v___y_663_, lean_object* v___y_664_, lean_object* v___y_665_, lean_object* v___y_666_, lean_object* v___y_667_){
 _start:
 {
-lean_object* v___x_669_; lean_object* v_hypotheses_670_; lean_object* v___x_671_; lean_object* v___x_672_; size_t v_sz_673_; size_t v___x_674_; lean_object* v___y_675_; uint8_t v___y_676_; 
-v___x_669_ = lean_st_ref_get(v___y_658_);
-v_hypotheses_670_ = lean_ctor_get(v___x_669_, 3);
-lean_inc_ref(v_hypotheses_670_);
-lean_dec(v___x_669_);
+uint32_t v_idx_669_; lean_object* v_hypotheses_670_; lean_object* v___x_671_; lean_object* v___x_672_; size_t v_sz_673_; size_t v___x_674_; lean_object* v___y_675_; uint8_t v___y_676_; 
+v_idx_669_ = 3;
+v_hypotheses_670_ = lean_st_ref_get_field(v___y_658_, v_idx_669_);
 v___x_671_ = lean_box(0);
 v___x_672_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_IntToBitVec_0__Lean_Meta_Tactic_BVDecide_Normalize_addIntToBitVecLemmas_findNumBitsEq_spec__0___redArg___closed__0));
 v_sz_673_ = lean_array_size(v_hypotheses_670_);
@@ -2801,12 +2799,10 @@ return v_res_1047_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_intToBitVecPass___lam__1(lean_object* v___f_1048_, lean_object* v___y_1049_, lean_object* v___y_1050_, lean_object* v___y_1051_, lean_object* v___y_1052_, lean_object* v___y_1053_, lean_object* v___y_1054_, lean_object* v___y_1055_, lean_object* v___y_1056_, lean_object* v___y_1057_, lean_object* v___y_1058_, lean_object* v___y_1059_){
 _start:
 {
-lean_object* v_config_1061_; lean_object* v___x_1062_; lean_object* v_target_1063_; lean_object* v_maxSteps_1064_; lean_object* v___x_1065_; lean_object* v___x_1066_; lean_object* v___x_1067_; lean_object* v___x_1068_; lean_object* v___y_1069_; uint8_t v___y_1070_; 
+lean_object* v_config_1061_; uint32_t v_idx_1062_; lean_object* v_target_1063_; lean_object* v_maxSteps_1064_; lean_object* v___x_1065_; lean_object* v___x_1066_; lean_object* v___x_1067_; lean_object* v___x_1068_; lean_object* v___y_1069_; uint8_t v___y_1070_; 
 v_config_1061_ = lean_ctor_get(v___y_1049_, 0);
-v___x_1062_ = lean_st_ref_get(v___y_1050_);
-v_target_1063_ = lean_ctor_get(v___x_1062_, 2);
-lean_inc_ref(v_target_1063_);
-lean_dec(v___x_1062_);
+v_idx_1062_ = 2;
+v_target_1063_ = lean_st_ref_get_field(v___y_1050_, v_idx_1062_);
 v_maxSteps_1064_ = lean_ctor_get(v_config_1061_, 1);
 v___x_1065_ = l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(v_target_1063_);
 lean_dec_ref(v_target_1063_);

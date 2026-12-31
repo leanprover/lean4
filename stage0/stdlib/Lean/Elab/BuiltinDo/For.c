@@ -41,8 +41,9 @@ lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_MessageLog_add(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l___private_Lean_Log_0__Lean_MessageData_appendDescriptionWidgetIfNamed(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_FileMap_toPosition(lean_object*, lean_object*);
 uint8_t l_Lean_MessageData_hasTag(lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getTailPos_x3f(lean_object*, uint8_t);
@@ -7124,7 +7125,7 @@ goto v___jp_2152_;
 }
 v___jp_2152_:
 {
-lean_object* v_toCold_2155_; lean_object* v_currRecDepth_2156_; lean_object* v_ref_2157_; uint16_t v_optionFlags_2158_; uint8_t v_suppressElabErrors_2159_; uint8_t v_checkDeprecated_2160_; uint8_t v_isRecordingDeps_2161_; lean_object* v_ref_2162_; lean_object* v___x_2163_; lean_object* v___x_2164_; lean_object* v_env_2165_; uint8_t v___x_2166_; 
+lean_object* v_toCold_2155_; lean_object* v_currRecDepth_2156_; lean_object* v_ref_2157_; uint16_t v_optionFlags_2158_; uint8_t v_suppressElabErrors_2159_; uint8_t v_checkDeprecated_2160_; uint8_t v_isRecordingDeps_2161_; lean_object* v_ref_2162_; lean_object* v___x_2163_; uint32_t v_idx_2164_; lean_object* v_env_2165_; uint8_t v___x_2166_; 
 v_toCold_2155_ = lean_ctor_get(v_a_2149_, 0);
 v_currRecDepth_2156_ = lean_ctor_get(v_a_2149_, 1);
 v_ref_2157_ = lean_ctor_get(v_a_2149_, 2);
@@ -7144,10 +7145,8 @@ lean_ctor_set_uint16(v___x_2163_, sizeof(void*)*3, v_optionFlags_2158_);
 lean_ctor_set_uint8(v___x_2163_, sizeof(void*)*3 + 2, v_suppressElabErrors_2159_);
 lean_ctor_set_uint8(v___x_2163_, sizeof(void*)*3 + 3, v_checkDeprecated_2160_);
 lean_ctor_set_uint8(v___x_2163_, sizeof(void*)*3 + 4, v_isRecordingDeps_2161_);
-v___x_2164_ = lean_st_ref_get(v_a_2150_);
-v_env_2165_ = lean_ctor_get(v___x_2164_, 0);
-lean_inc_ref(v_env_2165_);
-lean_dec(v___x_2164_);
+v_idx_2164_ = 0;
+v_env_2165_ = lean_st_ref_get_field(v_a_2150_, v_idx_2164_);
 v___x_2166_ = l_Lean_Environment_contains(v_env_2165_, v___y_2154_, v___y_2153_);
 lean_dec_ref(v_env_2165_);
 if (v___x_2166_ == 0)
@@ -7366,11 +7365,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_2250_; lean_object* v_mctx_2251_; lean_object* v___x_2252_; lean_object* v_fst_2253_; lean_object* v_snd_2254_; lean_object* v___x_2255_; lean_object* v_cache_2256_; lean_object* v_zetaDeltaFVarIds_2257_; lean_object* v_postponed_2258_; lean_object* v_diag_2259_; lean_object* v___x_2261_; uint8_t v_isShared_2262_; uint8_t v_isSharedCheck_2268_; 
-v___x_2250_ = lean_st_ref_get(v___y_2246_);
-v_mctx_2251_ = lean_ctor_get(v___x_2250_, 0);
-lean_inc_ref(v_mctx_2251_);
-lean_dec(v___x_2250_);
+uint32_t v_idx_2250_; lean_object* v_mctx_2251_; lean_object* v___x_2252_; lean_object* v_fst_2253_; lean_object* v_snd_2254_; lean_object* v___x_2255_; lean_object* v_cache_2256_; lean_object* v_zetaDeltaFVarIds_2257_; lean_object* v_postponed_2258_; lean_object* v_diag_2259_; lean_object* v___x_2261_; uint8_t v_isShared_2262_; uint8_t v_isSharedCheck_2268_; 
+v_idx_2250_ = 0;
+v_mctx_2251_ = lean_st_ref_get_field(v___y_2246_, v_idx_2250_);
 v___x_2252_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2245_, v_mctx_2251_);
 v_fst_2253_ = lean_ctor_get(v___x_2252_, 0);
 lean_inc(v_fst_2253_);
@@ -7477,11 +7474,9 @@ return v_res_2294_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Elab_BuiltinDo_For_0__Lean_Elab_Do_assertionLanguage_x3f(lean_object* v_a_2301_, lean_object* v_a_2302_, lean_object* v_a_2303_, lean_object* v_a_2304_, lean_object* v_a_2305_, lean_object* v_a_2306_, lean_object* v_a_2307_){
 _start:
 {
-lean_object* v___x_2309_; lean_object* v_env_2310_; lean_object* v___x_2311_; uint8_t v___x_2312_; uint8_t v___x_2313_; 
-v___x_2309_ = lean_st_ref_get(v_a_2307_);
-v_env_2310_ = lean_ctor_get(v___x_2309_, 0);
-lean_inc_ref(v_env_2310_);
-lean_dec(v___x_2309_);
+uint32_t v_idx_2309_; lean_object* v_env_2310_; lean_object* v___x_2311_; uint8_t v___x_2312_; uint8_t v___x_2313_; 
+v_idx_2309_ = 0;
+v_env_2310_ = lean_st_ref_get_field(v_a_2307_, v_idx_2309_);
 v___x_2311_ = ((lean_object*)(l___private_Lean_Elab_BuiltinDo_For_0__Lean_Elab_Do_assertionLanguage_x3f___closed__2));
 v___x_2312_ = 1;
 v___x_2313_ = l_Lean_Environment_contains(v_env_2310_, v___x_2311_, v___x_2312_);
@@ -7744,11 +7739,9 @@ return v_res_2373_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_throwErrorAt___at___00__private_Lean_Elab_BuiltinDo_For_0__Lean_Elab_Do_checkAssertionBinders_spec__0_spec__0_spec__1(lean_object* v_msgData_2374_, lean_object* v___y_2375_, lean_object* v___y_2376_, lean_object* v___y_2377_, lean_object* v___y_2378_){
 _start:
 {
-lean_object* v___x_2380_; lean_object* v_env_2381_; uint8_t v___x_2382_; lean_object* v_env_2383_; lean_object* v___x_2384_; lean_object* v_toCold_2385_; lean_object* v_mctx_2386_; lean_object* v_lctx_2387_; lean_object* v_options_2388_; lean_object* v___x_2389_; lean_object* v___x_2390_; uint8_t v_tag_2391_; 
-v___x_2380_ = lean_st_ref_get(v___y_2378_);
-v_env_2381_ = lean_ctor_get(v___x_2380_, 0);
-lean_inc_ref(v_env_2381_);
-lean_dec(v___x_2380_);
+uint32_t v_idx_2380_; lean_object* v_env_2381_; uint8_t v___x_2382_; lean_object* v_env_2383_; lean_object* v___x_2384_; lean_object* v_toCold_2385_; lean_object* v_mctx_2386_; lean_object* v_lctx_2387_; lean_object* v_options_2388_; lean_object* v___x_2389_; lean_object* v___x_2390_; uint8_t v_tag_2391_; 
+v_idx_2380_ = 0;
+v_env_2381_ = lean_st_ref_get_field(v___y_2378_, v_idx_2380_);
 v___x_2382_ = 0;
 v_env_2383_ = l_Lean_Environment_setRecordingDeps(v_env_2381_, v___x_2382_);
 v___x_2384_ = lean_st_ref_get(v___y_2376_);
@@ -9432,11 +9425,9 @@ return v___x_3375_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Elab_BuiltinDo_For_0__Lean_Elab_Do_ForInApp_mkCall(lean_object* v_g_3376_, lean_object* v_ref_3377_, lean_object* v_gadget_3378_, lean_object* v_annotations_3379_, lean_object* v_a_3380_, lean_object* v_a_3381_, lean_object* v_a_3382_, lean_object* v_a_3383_, lean_object* v_a_3384_, lean_object* v_a_3385_, lean_object* v_a_3386_){
 _start:
 {
-lean_object* v___y_3389_; lean_object* v___y_3390_; lean_object* v___y_3391_; lean_object* v___y_3392_; lean_object* v___y_3393_; lean_object* v___y_3394_; lean_object* v___y_3395_; lean_object* v___x_3451_; lean_object* v_env_3452_; uint8_t v___x_3453_; uint8_t v___x_3454_; 
-v___x_3451_ = lean_st_ref_get(v_a_3386_);
-v_env_3452_ = lean_ctor_get(v___x_3451_, 0);
-lean_inc_ref(v_env_3452_);
-lean_dec(v___x_3451_);
+lean_object* v___y_3389_; lean_object* v___y_3390_; lean_object* v___y_3391_; lean_object* v___y_3392_; lean_object* v___y_3393_; lean_object* v___y_3394_; lean_object* v___y_3395_; uint32_t v_idx_3451_; lean_object* v_env_3452_; uint8_t v___x_3453_; uint8_t v___x_3454_; 
+v_idx_3451_ = 0;
+v_env_3452_ = lean_st_ref_get_field(v_a_3386_, v_idx_3451_);
 v___x_3453_ = 1;
 v___x_3454_ = l_Lean_Environment_contains(v_env_3452_, v_gadget_3378_, v___x_3453_);
 lean_dec_ref(v_env_3452_);

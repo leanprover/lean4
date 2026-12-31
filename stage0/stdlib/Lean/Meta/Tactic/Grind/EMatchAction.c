@@ -95,10 +95,11 @@ lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_array_get(lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Grind_Action_assertAll___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 uint8_t l_Lean_Meta_Grind_isMarkedSubsingletonApp(lean_object*);
@@ -6163,11 +6164,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_2191_; lean_object* v_mctx_2192_; lean_object* v___x_2193_; lean_object* v_fst_2194_; lean_object* v_snd_2195_; lean_object* v___x_2196_; lean_object* v_cache_2197_; lean_object* v_zetaDeltaFVarIds_2198_; lean_object* v_postponed_2199_; lean_object* v_diag_2200_; lean_object* v___x_2202_; uint8_t v_isShared_2203_; uint8_t v_isSharedCheck_2209_; 
-v___x_2191_ = lean_st_ref_get(v___y_2187_);
-v_mctx_2192_ = lean_ctor_get(v___x_2191_, 0);
-lean_inc_ref(v_mctx_2192_);
-lean_dec(v___x_2191_);
+uint32_t v_idx_2191_; lean_object* v_mctx_2192_; lean_object* v___x_2193_; lean_object* v_fst_2194_; lean_object* v_snd_2195_; lean_object* v___x_2196_; lean_object* v_cache_2197_; lean_object* v_zetaDeltaFVarIds_2198_; lean_object* v_postponed_2199_; lean_object* v_diag_2200_; lean_object* v___x_2202_; uint8_t v_isShared_2203_; uint8_t v_isSharedCheck_2209_; 
+v_idx_2191_ = 0;
+v_mctx_2192_ = lean_st_ref_get_field(v___y_2187_, v_idx_2191_);
 v___x_2193_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_2186_, v_mctx_2192_);
 v_fst_2194_ = lean_ctor_get(v___x_2193_, 0);
 lean_inc(v_fst_2194_);

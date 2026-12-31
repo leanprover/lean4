@@ -124,6 +124,7 @@ lean_object* l_System_FilePath_withExtension(lean_object*, lean_object*);
 uint8_t l_System_FilePath_pathExists(lean_object*);
 lean_object* l_Lean_ImportArtifacts_oleanParts(uint8_t, lean_object*);
 lean_object* l_System_FilePath_addExtension(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Array_toSubarray___redArg(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Name_isAnonymous(lean_object*);
 lean_object* l_Lean_Name_eraseMacroScopes(lean_object*);
@@ -29566,11 +29567,9 @@ goto v___jp_9650_;
 }
 v___jp_9675_:
 {
-lean_object* v___x_9685_; lean_object* v_moduleNameMap_9686_; lean_object* v_module_9687_; lean_object* v___x_9688_; 
-v___x_9685_ = lean_st_ref_get(v___y_9329_);
-v_moduleNameMap_9686_ = lean_ctor_get(v___x_9685_, 0);
-lean_inc_ref(v_moduleNameMap_9686_);
-lean_dec(v___x_9685_);
+uint32_t v_idx_9685_; lean_object* v_moduleNameMap_9686_; lean_object* v_module_9687_; lean_object* v___x_9688_; 
+v_idx_9685_ = 0;
+v_moduleNameMap_9686_ = lean_st_ref_get_field(v___y_9329_, v_idx_9685_);
 v_module_9687_ = lean_ctor_get(v_a_9459_, 0);
 v___x_9688_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Environment_getModuleIdx_x3f_spec__0___redArg(v_moduleNameMap_9686_, v_module_9687_);
 lean_dec_ref(v_moduleNameMap_9686_);
@@ -30158,12 +30157,10 @@ return _res;
 }
 else
 {
-lean_object* v_a_9870_; lean_object* v___x_9871_; lean_object* v_moduleNameMap_9872_; lean_object* v_module_9873_; lean_object* v___x_9874_; 
+lean_object* v_a_9870_; uint32_t v_idx_9871_; lean_object* v_moduleNameMap_9872_; lean_object* v_module_9873_; lean_object* v___x_9874_; 
 v_a_9870_ = lean_array_uget_borrowed(v_as_9853_, v_i_9855_);
-v___x_9871_ = lean_st_ref_get(v___y_9857_);
-v_moduleNameMap_9872_ = lean_ctor_get(v___x_9871_, 0);
-lean_inc_ref(v_moduleNameMap_9872_);
-lean_dec(v___x_9871_);
+v_idx_9871_ = 0;
+v_moduleNameMap_9872_ = lean_st_ref_get_field(v___y_9857_, v_idx_9871_);
 v_module_9873_ = lean_ctor_get(v_a_9870_, 0);
 v___x_9874_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Environment_getModuleIdx_x3f_spec__0___redArg(v_moduleNameMap_9872_, v_module_9873_);
 lean_dec_ref(v_moduleNameMap_9872_);

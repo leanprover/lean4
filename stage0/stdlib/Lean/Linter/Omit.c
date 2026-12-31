@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 extern lean_object* l_Lean_Elab_Command_instInhabitedScope_default;
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_List_head_x21___redArg(lean_object*, lean_object*);
 extern lean_object* l_Lean_Linter_linterSetsExt;
 extern lean_object* l_Lean_Linter_instInhabitedLinterSetsState_default;
@@ -387,18 +387,14 @@ return v___x_92_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextPartial___at___00Lean_logAt___at___00Lean_logWarningAt___at___00Lean_Linter_logLint___at___00Lean_Linter_omit_spec__1_spec__2_spec__3_spec__4___redArg(lean_object* v_msgData_93_, lean_object* v___y_94_){
 _start:
 {
-lean_object* v___x_96_; lean_object* v_env_97_; uint8_t v___x_98_; lean_object* v_env_99_; lean_object* v___x_100_; lean_object* v___x_101_; lean_object* v_scopes_102_; lean_object* v___x_103_; lean_object* v_opts_104_; lean_object* v___x_105_; lean_object* v___x_106_; lean_object* v___x_107_; lean_object* v___x_108_; uint8_t v_tag_109_; 
-v___x_96_ = lean_st_ref_get(v___y_94_);
-v_env_97_ = lean_ctor_get(v___x_96_, 0);
-lean_inc_ref(v_env_97_);
-lean_dec(v___x_96_);
+uint32_t v_idx_96_; lean_object* v_env_97_; uint8_t v___x_98_; lean_object* v_env_99_; lean_object* v___x_100_; uint32_t v_idx_101_; lean_object* v_scopes_102_; lean_object* v___x_103_; lean_object* v_opts_104_; lean_object* v___x_105_; lean_object* v___x_106_; lean_object* v___x_107_; lean_object* v___x_108_; uint8_t v_tag_109_; 
+v_idx_96_ = 0;
+v_env_97_ = lean_st_ref_get_field(v___y_94_, v_idx_96_);
 v___x_98_ = 0;
 v_env_99_ = l_Lean_Environment_setRecordingDeps(v_env_97_, v___x_98_);
 v___x_100_ = l_Lean_Elab_Command_instInhabitedScope_default;
-v___x_101_ = lean_st_ref_get(v___y_94_);
-v_scopes_102_ = lean_ctor_get(v___x_101_, 2);
-lean_inc(v_scopes_102_);
-lean_dec(v___x_101_);
+v_idx_101_ = 2;
+v_scopes_102_ = lean_st_ref_get_field(v___y_94_, v_idx_101_);
 v___x_103_ = l_List_head_x21___redArg(v___x_100_, v_scopes_102_);
 lean_dec(v_scopes_102_);
 v_opts_104_ = lean_ctor_get(v___x_103_, 1);
@@ -799,12 +795,10 @@ return _res;
 }
 v___jp_219_:
 {
-lean_object* v___x_221_; lean_object* v___x_222_; lean_object* v_scopes_223_; lean_object* v___x_224_; lean_object* v_opts_225_; uint8_t v___x_226_; uint8_t v___x_227_; 
+lean_object* v___x_221_; uint32_t v_idx_222_; lean_object* v_scopes_223_; lean_object* v___x_224_; lean_object* v_opts_225_; uint8_t v___x_226_; uint8_t v___x_227_; 
 v___x_221_ = l_Lean_Elab_Command_instInhabitedScope_default;
-v___x_222_ = lean_st_ref_get(v___y_134_);
-v_scopes_223_ = lean_ctor_get(v___x_222_, 2);
-lean_inc(v_scopes_223_);
-lean_dec(v___x_222_);
+v_idx_222_ = 2;
+v_scopes_223_ = lean_st_ref_get_field(v___y_134_, v_idx_222_);
 v___x_224_ = l_List_head_x21___redArg(v___x_221_, v_scopes_223_);
 lean_dec(v_scopes_223_);
 v_opts_225_ = lean_ctor_get(v___x_224_, 1);
@@ -1006,11 +1000,9 @@ return v___x_300_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Options_toLinterOptions___at___00Lean_Linter_getLinterOptions___at___00Lean_Linter_omit_spec__0_spec__0___redArg(lean_object* v_o_301_, lean_object* v___y_302_){
 _start:
 {
-lean_object* v___x_304_; lean_object* v_env_305_; lean_object* v___x_306_; lean_object* v_toEnvExtension_307_; lean_object* v_asyncMode_308_; lean_object* v___x_309_; uint8_t v___x_310_; lean_object* v___x_311_; lean_object* v___x_312_; lean_object* v_state_313_; lean_object* v_merged_314_; lean_object* v___x_316_; uint8_t v_isShared_317_; uint8_t v_isSharedCheck_322_; 
-v___x_304_ = lean_st_ref_get(v___y_302_);
-v_env_305_ = lean_ctor_get(v___x_304_, 0);
-lean_inc_ref(v_env_305_);
-lean_dec(v___x_304_);
+uint32_t v_idx_304_; lean_object* v_env_305_; lean_object* v___x_306_; lean_object* v_toEnvExtension_307_; lean_object* v_asyncMode_308_; lean_object* v___x_309_; uint8_t v___x_310_; lean_object* v___x_311_; lean_object* v___x_312_; lean_object* v_state_313_; lean_object* v_merged_314_; lean_object* v___x_316_; uint8_t v_isShared_317_; uint8_t v_isSharedCheck_322_; 
+v_idx_304_ = 0;
+v_env_305_ = lean_st_ref_get_field(v___y_302_, v_idx_304_);
 v___x_306_ = l_Lean_Linter_linterSetsExt;
 v_toEnvExtension_307_ = lean_ctor_get(v___x_306_, 0);
 v_asyncMode_308_ = lean_ctor_get(v_toEnvExtension_307_, 2);
@@ -1086,12 +1078,10 @@ return v_res_327_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Linter_getLinterOptions___at___00Lean_Linter_omit_spec__0(lean_object* v___y_328_, lean_object* v___y_329_){
 _start:
 {
-lean_object* v___x_331_; lean_object* v___x_332_; lean_object* v_scopes_333_; lean_object* v___x_334_; lean_object* v_opts_335_; 
+lean_object* v___x_331_; uint32_t v_idx_332_; lean_object* v_scopes_333_; lean_object* v___x_334_; lean_object* v_opts_335_; 
 v___x_331_ = l_Lean_Elab_Command_instInhabitedScope_default;
-v___x_332_ = lean_st_ref_get(v___y_329_);
-v_scopes_333_ = lean_ctor_get(v___x_332_, 2);
-lean_inc(v_scopes_333_);
-lean_dec(v___x_332_);
+v_idx_332_ = 2;
+v_scopes_333_ = lean_st_ref_get_field(v___y_329_, v_idx_332_);
 v___x_334_ = l_List_head_x21___redArg(v___x_331_, v_scopes_333_);
 lean_dec(v_scopes_333_);
 v_opts_335_ = lean_ctor_get(v___x_334_, 1);

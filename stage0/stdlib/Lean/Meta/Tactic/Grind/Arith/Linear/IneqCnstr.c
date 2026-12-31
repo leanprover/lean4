@@ -34,8 +34,9 @@ uint8_t v1;
 };
 struct lean_results_1 l_Lean_Meta_Grind_Arith_Linear_LinearM_getStruct(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 extern lean_object* l_Lean_Meta_Grind_Arith_Linear_linearExt;
 struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_modifyStateImpl___redArg(lean_object*, lean_object*, lean_object*);
@@ -1376,11 +1377,9 @@ return v_res_423_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Grind_Arith_Linear_IneqCnstr_assert_spec__1_spec__2(lean_object* v_msgData_424_, lean_object* v___y_425_, lean_object* v___y_426_, lean_object* v___y_427_, lean_object* v___y_428_){
 _start:
 {
-lean_object* v___x_430_; lean_object* v_env_431_; uint8_t v___x_432_; lean_object* v_env_433_; lean_object* v___x_434_; lean_object* v_toCold_435_; lean_object* v_mctx_436_; lean_object* v_lctx_437_; lean_object* v_options_438_; lean_object* v___x_439_; lean_object* v___x_440_; uint8_t v_tag_441_; 
-v___x_430_ = lean_st_ref_get(v___y_428_);
-v_env_431_ = lean_ctor_get(v___x_430_, 0);
-lean_inc_ref(v_env_431_);
-lean_dec(v___x_430_);
+uint32_t v_idx_430_; lean_object* v_env_431_; uint8_t v___x_432_; lean_object* v_env_433_; lean_object* v___x_434_; lean_object* v_toCold_435_; lean_object* v_mctx_436_; lean_object* v_lctx_437_; lean_object* v_options_438_; lean_object* v___x_439_; lean_object* v___x_440_; uint8_t v_tag_441_; 
+v_idx_430_ = 0;
+v_env_431_ = lean_st_ref_get_field(v___y_428_, v_idx_430_);
 v___x_432_ = 0;
 v_env_433_ = l_Lean_Environment_setRecordingDeps(v_env_431_, v___x_432_);
 v___x_434_ = lean_st_ref_get(v___y_426_);

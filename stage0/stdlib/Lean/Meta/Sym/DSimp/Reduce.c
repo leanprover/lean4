@@ -22,7 +22,7 @@ uint8_t v1;
 };
 struct lean_results_1 l_Lean_Meta_unfoldDefinition_x3f(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_shareCommon(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Meta_hasSmartUnfoldingDecl(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_find_x3f(lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_ConstantInfo_value_x3f(lean_object*, uint8_t);
@@ -683,11 +683,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_367_; lean_object* v_env_368_; uint8_t v___x_369_; 
-v___x_367_ = lean_st_ref_get(v_a_341_);
-v_env_368_ = lean_ctor_get(v___x_367_, 0);
-lean_inc_ref(v_env_368_);
-lean_dec(v___x_367_);
+uint32_t v_idx_367_; lean_object* v_env_368_; uint8_t v___x_369_; 
+v_idx_367_ = 0;
+v_env_368_ = lean_st_ref_get_field(v_a_341_, v_idx_367_);
 lean_inc(v_declName_344_);
 v___x_369_ = l_Lean_Meta_hasSmartUnfoldingDecl(v_env_368_, v_declName_344_);
 if (v___x_369_ == 0)

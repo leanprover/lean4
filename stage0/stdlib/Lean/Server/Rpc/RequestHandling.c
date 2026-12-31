@@ -94,6 +94,7 @@ lean_object* l_Lean_Syntax_node4(lean_object*, lean_object*, lean_object*, lean_
 lean_object* l_Lean_Syntax_node2(lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Elab_Term_elabTerm(lean_object*, lean_object*, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* l___private_Init_Meta_Defs_0__Lean_getEscapedNameParts_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_quoteNameMk(lean_object*);
@@ -3201,11 +3202,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_1116_; lean_object* v_mctx_1117_; lean_object* v___x_1118_; lean_object* v_fst_1119_; lean_object* v_snd_1120_; lean_object* v___x_1121_; lean_object* v_cache_1122_; lean_object* v_zetaDeltaFVarIds_1123_; lean_object* v_postponed_1124_; lean_object* v_diag_1125_; lean_object* v___x_1127_; uint8_t v_isShared_1128_; uint8_t v_isSharedCheck_1134_; 
-v___x_1116_ = lean_st_ref_get(v___y_1112_);
-v_mctx_1117_ = lean_ctor_get(v___x_1116_, 0);
-lean_inc_ref(v_mctx_1117_);
-lean_dec(v___x_1116_);
+uint32_t v_idx_1116_; lean_object* v_mctx_1117_; lean_object* v___x_1118_; lean_object* v_fst_1119_; lean_object* v_snd_1120_; lean_object* v___x_1121_; lean_object* v_cache_1122_; lean_object* v_zetaDeltaFVarIds_1123_; lean_object* v_postponed_1124_; lean_object* v_diag_1125_; lean_object* v___x_1127_; uint8_t v_isShared_1128_; uint8_t v_isSharedCheck_1134_; 
+v_idx_1116_ = 0;
+v_mctx_1117_ = lean_st_ref_get_field(v___y_1112_, v_idx_1116_);
 v___x_1118_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_1111_, v_mctx_1117_);
 v_fst_1119_ = lean_ctor_get(v___x_1118_, 0);
 lean_inc(v_fst_1119_);
@@ -4136,11 +4135,9 @@ return v___x_1491_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Server_registerRpcProcedure(lean_object* v_method_1492_, lean_object* v_a_1493_, lean_object* v_a_1494_){
 _start:
 {
-lean_object* v___y_1497_; lean_object* v___y_1498_; lean_object* v___x_1563_; lean_object* v_env_1564_; lean_object* v___x_1565_; lean_object* v___x_1566_; lean_object* v___x_1567_; lean_object* v___x_1568_; lean_object* v___x_1569_; lean_object* v___y_1571_; lean_object* v___y_1572_; lean_object* v___x_1581_; lean_object* v___x_1582_; uint8_t v___x_1583_; 
-v___x_1563_ = lean_st_ref_get(v_a_1494_);
-v_env_1564_ = lean_ctor_get(v___x_1563_, 0);
-lean_inc_ref(v_env_1564_);
-lean_dec(v___x_1563_);
+lean_object* v___y_1497_; lean_object* v___y_1498_; uint32_t v_idx_1563_; lean_object* v_env_1564_; lean_object* v___x_1565_; lean_object* v___x_1566_; lean_object* v___x_1567_; lean_object* v___x_1568_; lean_object* v___x_1569_; lean_object* v___y_1571_; lean_object* v___y_1572_; lean_object* v___x_1581_; lean_object* v___x_1582_; uint8_t v___x_1583_; 
+v_idx_1563_ = 0;
+v_env_1564_ = lean_st_ref_get_field(v_a_1494_, v_idx_1563_);
 v___x_1565_ = lean_obj_once(&l_Lean_Server_registerRpcProcedure___closed__23, &l_Lean_Server_registerRpcProcedure___closed__23_once, _init_l_Lean_Server_registerRpcProcedure___closed__23);
 lean_inc(v_method_1492_);
 v___x_1566_ = l_Lean_MessageData_ofName(v_method_1492_);
@@ -4352,12 +4349,10 @@ v___y_1549_ = _res.v1;
 }
 if (v___y_1549_ == 0)
 {
-lean_object* v___x_1550_; lean_object* v_env_1551_; lean_object* v___x_1552_; lean_object* v___x_1553_; 
+uint32_t v_idx_1550_; lean_object* v_env_1551_; lean_object* v___x_1552_; lean_object* v___x_1553_; 
 lean_dec(v___y_1548_);
-v___x_1550_ = lean_st_ref_get(v___y_1498_);
-v_env_1551_ = lean_ctor_get(v___x_1550_, 0);
-lean_inc_ref(v_env_1551_);
-lean_dec(v___x_1550_);
+v_idx_1550_ = 0;
+v_env_1551_ = lean_st_ref_get_field(v___y_1498_, v_idx_1550_);
 v___x_1552_ = l_Lean_Server_userRpcProcedures;
 v___x_1553_ = l_Lean_MapDeclarationExtension_insert___redArg(v___x_1552_, v_env_1551_, v_method_1492_, v___x_1500_, v___x_1508_);
 return l_Lean_setEnv___at___00Lean_Server_registerRpcProcedure_spec__4___redArg(v___x_1553_, v___y_1498_);

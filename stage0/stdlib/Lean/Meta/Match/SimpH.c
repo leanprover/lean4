@@ -73,6 +73,7 @@ struct lean_results_1 l_Lean_Meta_isExprDefEq(lean_object*, lean_object*, lean_o
 struct lean_results_1 l_Lean_MVarId_closeIfDistinctFloatLits(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isFVar(lean_object*);
 lean_object* l_Lean_Expr_fvarId_x21(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_substCore(lean_object*, lean_object*, uint8_t, lean_object*, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 size_t lean_usize_sub(size_t, size_t);
@@ -671,11 +672,9 @@ return v___x_161_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Match_SimpH_0__Lean_Meta_Match_SimpH_substRHS(lean_object* v_eq_162_, lean_object* v_rhs_163_, lean_object* v_a_164_, lean_object* v_a_165_, lean_object* v_a_166_, lean_object* v_a_167_, lean_object* v_a_168_){
 _start:
 {
-lean_object* v___x_170_; lean_object* v_xs_171_; uint8_t v___x_172_; 
-v___x_170_ = lean_st_ref_get(v_a_164_);
-v_xs_171_ = lean_ctor_get(v___x_170_, 1);
-lean_inc(v_xs_171_);
-lean_dec(v___x_170_);
+uint32_t v_idx_170_; lean_object* v_xs_171_; uint8_t v___x_172_; 
+v_idx_170_ = 1;
+v_xs_171_ = lean_st_ref_get_field(v_a_164_, v_idx_170_);
 v___x_172_ = l_List_elem___at___00__private_Lean_Meta_Match_SimpH_0__Lean_Meta_Match_SimpH_substRHS_spec__0(v_rhs_163_, v_xs_171_);
 lean_dec(v_xs_171_);
 if (v___x_172_ == 0)
@@ -687,11 +686,9 @@ return l_panic___at___00__private_Lean_Meta_Match_SimpH_0__Lean_Meta_Match_SimpH
 }
 else
 {
-lean_object* v___x_176_; lean_object* v_mvarId_177_; lean_object* v___x_178_; uint8_t v___x_179_; lean_object* v___y_180_; uint8_t v___y_181_; 
-v___x_176_ = lean_st_ref_get(v_a_164_);
-v_mvarId_177_ = lean_ctor_get(v___x_176_, 0);
-lean_inc(v_mvarId_177_);
-lean_dec(v___x_176_);
+uint32_t v_idx_176_; lean_object* v_mvarId_177_; lean_object* v___x_178_; uint8_t v___x_179_; lean_object* v___y_180_; uint8_t v___y_181_; 
+v_idx_176_ = 0;
+v_mvarId_177_ = lean_st_ref_get_field(v_a_164_, v_idx_176_);
 v___x_178_ = lean_box(0);
 v___x_179_ = 0;
 {
@@ -804,11 +801,9 @@ return v_res_213_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Match_SimpH_0__Lean_Meta_Match_SimpH_isDone___redArg(lean_object* v_a_214_){
 _start:
 {
-lean_object* v___x_216_; lean_object* v_eqs_217_; uint8_t v___x_218_; uint8_t v_tag_219_; lean_object* v___x_220_; 
-v___x_216_ = lean_st_ref_get(v_a_214_);
-v_eqs_217_ = lean_ctor_get(v___x_216_, 2);
-lean_inc(v_eqs_217_);
-lean_dec(v___x_216_);
+uint32_t v_idx_216_; lean_object* v_eqs_217_; uint8_t v___x_218_; uint8_t v_tag_219_; lean_object* v___x_220_; 
+v_idx_216_ = 2;
+v_eqs_217_ = lean_st_ref_get_field(v_a_214_, v_idx_216_);
 v___x_218_ = l_List_isEmpty___redArg(v_eqs_217_);
 lean_dec(v_eqs_217_);
 v_tag_219_ = 0;

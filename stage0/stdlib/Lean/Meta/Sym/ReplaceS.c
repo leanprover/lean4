@@ -78,6 +78,7 @@ lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, 
 lean_object* l_panic___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_instInhabitedSymM___redArg();
 lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 {
 lean_object* v0;
 uint8_t v1;
@@ -2735,15 +2736,13 @@ return v___x_728_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Sym_replaceS(lean_object* v_e_729_, lean_object* v_f_730_, lean_object* v_a_731_, lean_object* v_a_732_, lean_object* v_a_733_, lean_object* v_a_734_, lean_object* v_a_735_, lean_object* v_a_736_){
 _start:
 {
-lean_object* v___x_738_; lean_object* v___x_739_; uint8_t v_debug_740_; lean_object* v___x_741_; lean_object* v_env_742_; lean_object* v___x_743_; lean_object* v___x_744_; uint8_t v___x_745_; lean_object* v___x_746_; lean_object* v___y_747_; uint8_t v___y_748_; 
+lean_object* v___x_738_; lean_object* v___x_739_; uint8_t v_debug_740_; uint32_t v_idx_741_; lean_object* v_env_742_; lean_object* v___x_743_; lean_object* v___x_744_; uint8_t v___x_745_; lean_object* v___x_746_; lean_object* v___y_747_; uint8_t v___y_748_; 
 v___x_738_ = lean_obj_once(&l_Lean_Meta_Sym_replaceS___closed__0, &l_Lean_Meta_Sym_replaceS___closed__0_once, _init_l_Lean_Meta_Sym_replaceS___closed__0);
 v___x_739_ = lean_st_ref_get(v_a_732_);
 v_debug_740_ = lean_ctor_get_uint8(v___x_739_, sizeof(void*)*13);
 lean_dec(v___x_739_);
-v___x_741_ = lean_st_ref_get(v_a_736_);
-v_env_742_ = lean_ctor_get(v___x_741_, 0);
-lean_inc_ref(v_env_742_);
-lean_dec(v___x_741_);
+v_idx_741_ = 0;
+v_env_742_ = lean_st_ref_get_field(v_a_736_, v_idx_741_);
 v___x_743_ = lean_box(v_debug_740_);
 v___x_744_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_replaceS_x27___boxed), 5, 3);
 lean_closure_set(v___x_744_, 0, v_e_729_);

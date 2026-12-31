@@ -89,6 +89,7 @@ lean_object* l_Lean_PersistentEnvExtension_getModuleIREntries___redArg(lean_obje
 lean_object* lean_mk_array(lean_object*, lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
 uint8_t l_Lean_Compiler_hasNospecializeAttribute(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Compiler_getSpecializationArgs_x3f(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_isArrowClass_x3f___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
@@ -3129,12 +3130,10 @@ return _res;
 }
 else
 {
-lean_object* v___x_1080_; lean_object* v___x_1081_; lean_object* v_env_1082_; lean_object* v_type_1083_; lean_object* v___y_1084_; uint8_t v___y_1085_; 
+lean_object* v___x_1080_; uint32_t v_idx_1081_; lean_object* v_env_1082_; lean_object* v_type_1083_; lean_object* v___y_1084_; uint8_t v___y_1085_; 
 v___x_1080_ = lean_array_fget_borrowed(v___x_1055_, v_a_1059_);
-v___x_1081_ = lean_st_ref_get(v___y_1064_);
-v_env_1082_ = lean_ctor_get(v___x_1081_, 0);
-lean_inc_ref(v_env_1082_);
-lean_dec(v___x_1081_);
+v_idx_1081_ = 0;
+v_env_1082_ = lean_st_ref_get_field(v___y_1064_, v_idx_1081_);
 v_type_1083_ = lean_ctor_get(v___x_1080_, 2);
 lean_inc_ref(v_type_1083_);
 {
@@ -3189,12 +3188,10 @@ if (v___x_1092_ == 0)
 {
 if (!lean_is_scalar(v___y_1084_))
 {
-lean_object* v___x_1097_; lean_object* v_env_1098_; uint8_t v___x_1099_; lean_object* v___x_1100_; lean_object* v___x_1101_; 
+uint32_t v_idx_1097_; lean_object* v_env_1098_; uint8_t v___x_1099_; lean_object* v___x_1100_; lean_object* v___x_1101_; 
 lean_dec_ref_known(v___y_1084_, 1);
-v___x_1097_ = lean_st_ref_get(v___y_1064_);
-v_env_1098_ = lean_ctor_get(v___x_1097_, 0);
-lean_inc_ref(v_env_1098_);
-lean_dec(v___x_1097_);
+v_idx_1097_ = 0;
+v_env_1098_ = lean_st_ref_get_field(v___y_1064_, v_idx_1097_);
 v___x_1099_ = l___private_Lean_Compiler_LCNF_SpecInfo_0__Lean_Compiler_LCNF_isWeakSpecType(v_env_1098_, v_type_1083_);
 lean_dec_ref(v_env_1098_);
 v___x_1100_ = lean_alloc_ctor(0, 0, 1);
@@ -3398,11 +3395,9 @@ v___x_1150_ = l_Lean_Compiler_hasNospecializeAttribute(v_env_1147_, v_name_1148_
 lean_dec_ref(v_env_1147_);
 if (v___x_1150_ == 0)
 {
-lean_object* v___x_1151_; lean_object* v_env_1152_; lean_object* v___x_1153_; lean_object* v___x_1154_; lean_object* v___x_1155_; lean_object* v___x_1156_; lean_object* v___y_1157_; uint8_t v___y_1158_; 
-v___x_1151_ = lean_st_ref_get(v___y_1134_);
-v_env_1152_ = lean_ctor_get(v___x_1151_, 0);
-lean_inc_ref(v_env_1152_);
-lean_dec(v___x_1151_);
+uint32_t v_idx_1151_; lean_object* v_env_1152_; lean_object* v___x_1153_; lean_object* v___x_1154_; lean_object* v___x_1155_; lean_object* v___x_1156_; lean_object* v___y_1157_; uint8_t v___y_1158_; 
+v_idx_1151_ = 0;
+v_env_1152_ = lean_st_ref_get_field(v___y_1134_, v_idx_1151_);
 v___x_1153_ = lean_array_get_size(v_params_1149_);
 v___x_1154_ = lean_unsigned_to_nat(0u);
 v___x_1155_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_SpecInfo_0__Lean_Compiler_LCNF_findAtSorted_x3f___closed__0));
@@ -4128,12 +4123,10 @@ return v___x_1483_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addTrace___at___00Lean_Compiler_LCNF_saveSpecEntries_spec__2(lean_object* v_cls_1487_, lean_object* v_msg_1488_, lean_object* v___y_1489_, lean_object* v___y_1490_, lean_object* v___y_1491_, lean_object* v___y_1492_){
 _start:
 {
-lean_object* v_ref_1494_; lean_object* v___x_1495_; lean_object* v_env_1496_; lean_object* v___x_1497_; lean_object* v___y_1498_; uint8_t v___y_1499_; 
+lean_object* v_ref_1494_; uint32_t v_idx_1495_; lean_object* v_env_1496_; lean_object* v___x_1497_; lean_object* v___y_1498_; uint8_t v___y_1499_; 
 v_ref_1494_ = lean_ctor_get(v___y_1491_, 2);
-v___x_1495_ = lean_st_ref_get(v___y_1492_);
-v_env_1496_ = lean_ctor_get(v___x_1495_, 0);
-lean_inc_ref(v_env_1496_);
-lean_dec(v___x_1495_);
+v_idx_1495_ = 0;
+v_env_1496_ = lean_st_ref_get_field(v___y_1492_, v_idx_1495_);
 v___x_1497_ = lean_st_ref_get(v___y_1490_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_1489_);

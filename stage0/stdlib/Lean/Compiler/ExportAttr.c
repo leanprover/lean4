@@ -26,6 +26,7 @@ uint8_t v1;
 };
 struct lean_results_1 l_Lean_addBuiltinDeclarationRanges(lean_object*, lean_object*);
 uint8_t l_Lean_Environment_contains(lean_object*, lean_object*, uint8_t);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_Attribute_Builtin_getId(lean_object*, lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* lean_string_utf8_next_fast(lean_object*, lean_object*);
@@ -616,11 +617,9 @@ return v_res_126_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Compiler_ExportAttr_0__Lean_initFn___lam__2_00___x40_Lean_Compiler_ExportAttr_4291842185____hygCtx___hyg_2_(lean_object* v___y_127_, lean_object* v___y_128_){
 _start:
 {
-lean_object* v___x_130_; lean_object* v_env_131_; uint8_t v_tag_132_; 
-v___x_130_ = lean_st_ref_get(v___y_128_);
-v_env_131_ = lean_ctor_get(v___x_130_, 0);
-lean_inc_ref(v_env_131_);
-lean_dec(v___x_130_);
+uint32_t v_idx_130_; lean_object* v_env_131_; uint8_t v_tag_132_; 
+v_idx_130_ = 0;
+v_env_131_ = lean_st_ref_get_field(v___y_128_, v_idx_130_);
 v_tag_132_ = 0;
 struct lean_results_1 _res = {v_env_131_, v_tag_132_};
 return _res;
@@ -916,11 +915,9 @@ return v___x_227_;
 LEAN_EXPORT struct lean_results_1 l_Lean_withExporting___at___00Lean_withoutExporting___at___00__private_Lean_Compiler_ExportAttr_0__Lean_initFn_00___x40_Lean_Compiler_ExportAttr_4291842185____hygCtx___hyg_2__spec__1_spec__2___redArg(lean_object* v_x_228_, uint8_t v_isExporting_229_, lean_object* v___y_230_, lean_object* v___y_231_){
 _start:
 {
-lean_object* v___x_233_; lean_object* v_env_234_; lean_object* v___x_235_; uint8_t v_isModule_236_; 
-v___x_233_ = lean_st_ref_get(v___y_231_);
-v_env_234_ = lean_ctor_get(v___x_233_, 0);
-lean_inc_ref(v_env_234_);
-lean_dec(v___x_233_);
+uint32_t v_idx_233_; lean_object* v_env_234_; lean_object* v___x_235_; uint8_t v_isModule_236_; 
+v_idx_233_ = 0;
+v_env_234_ = lean_st_ref_get_field(v___y_231_, v_idx_233_);
 v___x_235_ = l_Lean_Environment_header(v_env_234_);
 v_isModule_236_ = lean_ctor_get_uint8(v___x_235_, sizeof(void*)*8 + 4);
 lean_dec_ref(v___x_235_);

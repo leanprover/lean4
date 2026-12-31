@@ -20,6 +20,7 @@ lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Expr_appArg_x21(lean_object*);
 size_t lean_ptr_addr(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_array_get_size(lean_object*);
 size_t lean_usize_shift_right(size_t, size_t);
 uint64_t lean_usize_to_uint64(size_t);
@@ -461,11 +462,9 @@ return v_res_90_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_Grind_Arith_Linear_getNatStruct_spec__0_spec__0(lean_object* v_msgData_91_, lean_object* v___y_92_, lean_object* v___y_93_, lean_object* v___y_94_, lean_object* v___y_95_){
 _start:
 {
-lean_object* v___x_97_; lean_object* v_env_98_; uint8_t v___x_99_; lean_object* v_env_100_; lean_object* v___x_101_; lean_object* v_toCold_102_; lean_object* v_mctx_103_; lean_object* v_lctx_104_; lean_object* v_options_105_; lean_object* v___x_106_; lean_object* v___x_107_; uint8_t v_tag_108_; 
-v___x_97_ = lean_st_ref_get(v___y_95_);
-v_env_98_ = lean_ctor_get(v___x_97_, 0);
-lean_inc_ref(v_env_98_);
-lean_dec(v___x_97_);
+uint32_t v_idx_97_; lean_object* v_env_98_; uint8_t v___x_99_; lean_object* v_env_100_; lean_object* v___x_101_; lean_object* v_toCold_102_; lean_object* v_mctx_103_; lean_object* v_lctx_104_; lean_object* v_options_105_; lean_object* v___x_106_; lean_object* v___x_107_; uint8_t v_tag_108_; 
+v_idx_97_ = 0;
+v_env_98_ = lean_st_ref_get_field(v___y_95_, v_idx_97_);
 v___x_99_ = 0;
 v_env_100_ = l_Lean_Environment_setRecordingDeps(v_env_98_, v___x_99_);
 v___x_101_ = lean_st_ref_get(v___y_93_);
@@ -4363,11 +4362,9 @@ return v_res_1601_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Arith_Linear_OfNatModule_0__Lean_Meta_Grind_Arith_Linear_reifyVar___redArg(lean_object* v_e_1602_, lean_object* v_a_1603_){
 _start:
 {
-lean_object* v___x_1605_; lean_object* v_varMap_1606_; lean_object* v___x_1607_; 
-v___x_1605_ = lean_st_ref_get(v_a_1603_);
-v_varMap_1606_ = lean_ctor_get(v___x_1605_, 0);
-lean_inc_ref(v_varMap_1606_);
-lean_dec(v___x_1605_);
+uint32_t v_idx_1605_; lean_object* v_varMap_1606_; lean_object* v___x_1607_; 
+v_idx_1605_ = 0;
+v_varMap_1606_ = lean_st_ref_get_field(v_a_1603_, v_idx_1605_);
 v___x_1607_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_Linear_OfNatModule_0__Lean_Meta_Grind_Arith_Linear_reifyVar_spec__0___redArg(v_varMap_1606_, v_e_1602_);
 lean_dec_ref(v_varMap_1606_);
 if (lean_obj_tag(v___x_1607_) == 1)
@@ -4417,12 +4414,10 @@ return _res;
 }
 else
 {
-lean_object* v___x_1617_; lean_object* v_vars_1618_; lean_object* v___x_1619_; lean_object* v___x_1620_; lean_object* v_varMap_1621_; lean_object* v_vars_1622_; lean_object* v___x_1624_; uint8_t v_isShared_1625_; uint8_t v_isSharedCheck_1634_; 
+uint32_t v_idx_1617_; lean_object* v_vars_1618_; lean_object* v___x_1619_; lean_object* v___x_1620_; lean_object* v_varMap_1621_; lean_object* v_vars_1622_; lean_object* v___x_1624_; uint8_t v_isShared_1625_; uint8_t v_isSharedCheck_1634_; 
 lean_dec(v___x_1607_);
-v___x_1617_ = lean_st_ref_get(v_a_1603_);
-v_vars_1618_ = lean_ctor_get(v___x_1617_, 1);
-lean_inc_ref(v_vars_1618_);
-lean_dec(v___x_1617_);
+v_idx_1617_ = 1;
+v_vars_1618_ = lean_st_ref_get_field(v_a_1603_, v_idx_1617_);
 v___x_1619_ = lean_array_get_size(v_vars_1618_);
 lean_dec_ref(v_vars_1618_);
 v___x_1620_ = lean_st_ref_take(v_a_1603_);
@@ -5176,11 +5171,9 @@ v___y_1933_ = _res.v1;
 }
 if (v___y_1933_ == 0)
 {
-lean_object* v___x_1934_; lean_object* v_vars_1935_; lean_object* v___x_1936_; uint8_t v___x_1937_; 
-v___x_1934_ = lean_st_ref_get(v___x_1916_);
-v_vars_1935_ = lean_ctor_get(v___x_1934_, 1);
-lean_inc_ref(v_vars_1935_);
-lean_dec(v___x_1934_);
+uint32_t v_idx_1934_; lean_object* v_vars_1935_; lean_object* v___x_1936_; uint8_t v___x_1937_; 
+v_idx_1934_ = 1;
+v_vars_1935_ = lean_st_ref_get_field(v___x_1916_, v_idx_1934_);
 v___x_1936_ = lean_array_get_size(v_vars_1935_);
 v___x_1937_ = lean_nat_dec_lt(v___x_1914_, v___x_1936_);
 if (v___x_1937_ == 0)

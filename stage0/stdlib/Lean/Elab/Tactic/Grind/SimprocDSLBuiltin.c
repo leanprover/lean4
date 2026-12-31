@@ -28,8 +28,9 @@ struct lean_results_1 l_Lean_Elab_Tactic_Grind_elabSymSimproc(lean_object*, lean
 lean_object* l_Lean_Meta_Sym_Simp_Result_withContextDependent(lean_object*);
 struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Meta_Sym_Simp_simp___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Elab_Tactic_Grind_getGoals___redArg(lean_object*);
 uint8_t l_List_isEmpty___redArg(lean_object*);
@@ -1173,11 +1174,9 @@ return v_res_501_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_throwErrorAt___at___00__private_Lean_Elab_Tactic_Grind_SimprocDSLBuiltin_0__Lean_Elab_Tactic_Grind_elabSimprocRewriteSet_spec__0_spec__0_spec__1(lean_object* v_msgData_502_, lean_object* v___y_503_, lean_object* v___y_504_, lean_object* v___y_505_, lean_object* v___y_506_){
 _start:
 {
-lean_object* v___x_508_; lean_object* v_env_509_; uint8_t v___x_510_; lean_object* v_env_511_; lean_object* v___x_512_; lean_object* v_toCold_513_; lean_object* v_mctx_514_; lean_object* v_lctx_515_; lean_object* v_options_516_; lean_object* v___x_517_; lean_object* v___x_518_; uint8_t v_tag_519_; 
-v___x_508_ = lean_st_ref_get(v___y_506_);
-v_env_509_ = lean_ctor_get(v___x_508_, 0);
-lean_inc_ref(v_env_509_);
-lean_dec(v___x_508_);
+uint32_t v_idx_508_; lean_object* v_env_509_; uint8_t v___x_510_; lean_object* v_env_511_; lean_object* v___x_512_; lean_object* v_toCold_513_; lean_object* v_mctx_514_; lean_object* v_lctx_515_; lean_object* v_options_516_; lean_object* v___x_517_; lean_object* v___x_518_; uint8_t v_tag_519_; 
+v_idx_508_ = 0;
+v_env_509_ = lean_st_ref_get_field(v___y_506_, v_idx_508_);
 v___x_510_ = 0;
 v_env_511_ = l_Lean_Environment_setRecordingDeps(v_env_509_, v___x_510_);
 v___x_512_ = lean_st_ref_get(v___y_504_);

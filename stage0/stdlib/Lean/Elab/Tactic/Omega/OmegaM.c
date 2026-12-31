@@ -79,6 +79,7 @@ lean_object* lean_infer_type(lean_object*, lean_object*, lean_object*, lean_obje
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofExpr(lean_object*);
 lean_object* l_Lean_MessageData_ofList(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
@@ -6047,11 +6048,9 @@ return v___x_1870_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Elab_Tactic_Omega_lookup_spec__4_spec__8(lean_object* v_msgData_1873_, lean_object* v___y_1874_, lean_object* v___y_1875_, lean_object* v___y_1876_, lean_object* v___y_1877_){
 _start:
 {
-lean_object* v___x_1879_; lean_object* v_env_1880_; uint8_t v___x_1881_; lean_object* v_env_1882_; lean_object* v___x_1883_; lean_object* v_toCold_1884_; lean_object* v_mctx_1885_; lean_object* v_lctx_1886_; lean_object* v_options_1887_; lean_object* v___x_1888_; lean_object* v___x_1889_; uint8_t v_tag_1890_; 
-v___x_1879_ = lean_st_ref_get(v___y_1877_);
-v_env_1880_ = lean_ctor_get(v___x_1879_, 0);
-lean_inc_ref(v_env_1880_);
-lean_dec(v___x_1879_);
+uint32_t v_idx_1879_; lean_object* v_env_1880_; uint8_t v___x_1881_; lean_object* v_env_1882_; lean_object* v___x_1883_; lean_object* v_toCold_1884_; lean_object* v_mctx_1885_; lean_object* v_lctx_1886_; lean_object* v_options_1887_; lean_object* v___x_1888_; lean_object* v___x_1889_; uint8_t v_tag_1890_; 
+v_idx_1879_ = 0;
+v_env_1880_ = lean_st_ref_get_field(v___y_1877_, v_idx_1879_);
 v___x_1881_ = 0;
 v_env_1882_ = l_Lean_Environment_setRecordingDeps(v_env_1880_, v___x_1881_);
 v___x_1883_ = lean_st_ref_get(v___y_1875_);
@@ -6735,10 +6734,10 @@ return l_List_mapM_loop___at___00Lean_Elab_Tactic_Omega_lookup_spec__2___redArg(
 LEAN_EXPORT lean_object* l_List_mapM_loop___at___00Lean_Elab_Tactic_Omega_lookup_spec__2___boxed(lean_object* v_x_2133_, lean_object* v_x_2134_, lean_object* v___y_2135_, lean_object* v___y_2136_, lean_object* v___y_2137_, lean_object* v___y_2138_, lean_object* v___y_2139_, lean_object* v___y_2140_, lean_object* v___y_2141_, lean_object* v___y_2142_, lean_object* v___y_2143_, lean_object* v___y_2144_){
 _start:
 {
-uint8_t v___y_31331__boxed_2145_; lean_object* v_res_2146_; 
-v___y_31331__boxed_2145_ = lean_unbox(v___y_2138_);
+uint8_t v___y_31332__boxed_2145_; lean_object* v_res_2146_; 
+v___y_31332__boxed_2145_ = lean_unbox(v___y_2138_);
 {
-struct lean_results_1 _res = l_List_mapM_loop___at___00Lean_Elab_Tactic_Omega_lookup_spec__2(v_x_2133_, v_x_2134_, v___y_2135_, v___y_2136_, v___y_2137_, v___y_31331__boxed_2145_, v___y_2139_, v___y_2140_, v___y_2141_, v___y_2142_, v___y_2143_);
+struct lean_results_1 _res = l_List_mapM_loop___at___00Lean_Elab_Tactic_Omega_lookup_spec__2(v_x_2133_, v_x_2134_, v___y_2135_, v___y_2136_, v___y_2137_, v___y_31332__boxed_2145_, v___y_2139_, v___y_2140_, v___y_2141_, v___y_2142_, v___y_2143_);
 v_res_2146_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_2146_, 0, _res.v0);
 }
@@ -6762,10 +6761,10 @@ return l_Lean_addTrace___at___00Lean_Elab_Tactic_Omega_lookup_spec__4___redArg(v
 LEAN_EXPORT lean_object* l_Lean_addTrace___at___00Lean_Elab_Tactic_Omega_lookup_spec__4___boxed(lean_object* v_cls_2161_, lean_object* v_msg_2162_, lean_object* v___y_2163_, lean_object* v___y_2164_, lean_object* v___y_2165_, lean_object* v___y_2166_, lean_object* v___y_2167_, lean_object* v___y_2168_, lean_object* v___y_2169_, lean_object* v___y_2170_, lean_object* v___y_2171_, lean_object* v___y_2172_){
 _start:
 {
-uint8_t v___y_31371__boxed_2173_; lean_object* v_res_2174_; 
-v___y_31371__boxed_2173_ = lean_unbox(v___y_2166_);
+uint8_t v___y_31372__boxed_2173_; lean_object* v_res_2174_; 
+v___y_31372__boxed_2173_ = lean_unbox(v___y_2166_);
 {
-struct lean_results_1 _res = l_Lean_addTrace___at___00Lean_Elab_Tactic_Omega_lookup_spec__4(v_cls_2161_, v_msg_2162_, v___y_2163_, v___y_2164_, v___y_2165_, v___y_31371__boxed_2173_, v___y_2167_, v___y_2168_, v___y_2169_, v___y_2170_, v___y_2171_);
+struct lean_results_1 _res = l_Lean_addTrace___at___00Lean_Elab_Tactic_Omega_lookup_spec__4(v_cls_2161_, v_msg_2162_, v___y_2163_, v___y_2164_, v___y_2165_, v___y_31372__boxed_2173_, v___y_2167_, v___y_2168_, v___y_2169_, v___y_2170_, v___y_2171_);
 v_res_2174_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_2174_, 0, _res.v0);
 }

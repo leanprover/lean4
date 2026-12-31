@@ -80,6 +80,7 @@ lean_object* l_Lean_mkConst(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_isExprDefEq(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_indentExpr(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Syntax_isOfKind(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Elab_Command_elabEvalCoreUnsafe(uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_mapAux___at___00Lean_Html_Syntax_Element_checkNamesMatch_spec__2(lean_object*, lean_object*);
@@ -4381,11 +4382,9 @@ return v_res_1629_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Data_Html_Elab_0__Lean_Elab_Html_elabHtmlCmd_mkMessageData_spec__0_spec__0(lean_object* v_msgData_1658_, lean_object* v___y_1659_, lean_object* v___y_1660_, lean_object* v___y_1661_, lean_object* v___y_1662_){
 _start:
 {
-lean_object* v___x_1664_; lean_object* v_env_1665_; uint8_t v___x_1666_; lean_object* v_env_1667_; lean_object* v___x_1668_; lean_object* v_toCold_1669_; lean_object* v_mctx_1670_; lean_object* v_lctx_1671_; lean_object* v_options_1672_; lean_object* v___x_1673_; lean_object* v___x_1674_; uint8_t v_tag_1675_; 
-v___x_1664_ = lean_st_ref_get(v___y_1662_);
-v_env_1665_ = lean_ctor_get(v___x_1664_, 0);
-lean_inc_ref(v_env_1665_);
-lean_dec(v___x_1664_);
+uint32_t v_idx_1664_; lean_object* v_env_1665_; uint8_t v___x_1666_; lean_object* v_env_1667_; lean_object* v___x_1668_; lean_object* v_toCold_1669_; lean_object* v_mctx_1670_; lean_object* v_lctx_1671_; lean_object* v_options_1672_; lean_object* v___x_1673_; lean_object* v___x_1674_; uint8_t v_tag_1675_; 
+v_idx_1664_ = 0;
+v_env_1665_ = lean_st_ref_get_field(v___y_1662_, v_idx_1664_);
 v___x_1666_ = 0;
 v_env_1667_ = l_Lean_Environment_setRecordingDeps(v_env_1665_, v___x_1666_);
 v___x_1668_ = lean_st_ref_get(v___y_1660_);

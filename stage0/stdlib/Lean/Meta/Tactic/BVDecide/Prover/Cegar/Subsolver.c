@@ -80,6 +80,7 @@ uint8_t v1;
 struct lean_results_1 l_Lean_Meta_mkFreshExprMVar(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_MVarId_withContext___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_ReaderT_bind___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 extern lean_object* l_Lean_Core_instMonadQuotationCoreM;
 lean_object* l_StateRefT_x27_lift___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_StateRefT_x27_instMonadFunctor___aux__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -3688,11 +3689,9 @@ _start:
 {
 if (v_____do__lift_1359_ == 0)
 {
-lean_object* v___x_1372_; lean_object* v_hypotheses_1373_; lean_object* v___x_1374_; uint8_t v_tag_1375_; 
-v___x_1372_ = lean_st_ref_get(v___y_1361_);
-v_hypotheses_1373_ = lean_ctor_get(v___x_1372_, 3);
-lean_inc_ref(v_hypotheses_1373_);
-lean_dec(v___x_1372_);
+uint32_t v_idx_1372_; lean_object* v_hypotheses_1373_; lean_object* v___x_1374_; uint8_t v_tag_1375_; 
+v_idx_1372_ = 3;
+v_hypotheses_1373_ = lean_st_ref_get_field(v___y_1361_, v_idx_1372_);
 v___x_1374_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_1374_, 0, v_hypotheses_1373_);
 v_tag_1375_ = 0;

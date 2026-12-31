@@ -64,9 +64,10 @@ lean_object* v0;
 uint8_t v1;
 };
 struct lean_results_1 l_Lean_PrettyPrinter_Formatter_pushLine___redArg(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofName(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -8604,11 +8605,9 @@ return v___x_3201_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Syntax_MonadTraverser_getCur___at___00Lean_Html_Syntax_content_parenthesizer_spec__0___redArg(lean_object* v___y_3202_){
 _start:
 {
-lean_object* v___x_3204_; lean_object* v_stxTrav_3205_; lean_object* v_cur_3206_; uint8_t v_tag_3207_; 
-v___x_3204_ = lean_st_ref_get(v___y_3202_);
-v_stxTrav_3205_ = lean_ctor_get(v___x_3204_, 0);
-lean_inc_ref(v_stxTrav_3205_);
-lean_dec(v___x_3204_);
+uint32_t v_idx_3204_; lean_object* v_stxTrav_3205_; lean_object* v_cur_3206_; uint8_t v_tag_3207_; 
+v_idx_3204_ = 0;
+v_stxTrav_3205_ = lean_st_ref_get_field(v___y_3202_, v_idx_3204_);
 v_cur_3206_ = lean_ctor_get(v_stxTrav_3205_, 0);
 lean_inc(v_cur_3206_);
 lean_dec_ref(v_stxTrav_3205_);
@@ -9003,11 +9002,9 @@ return v_res_3391_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Syntax_MonadTraverser_getCur___at___00Lean_Html_Syntax_content_formatter_spec__0___redArg(lean_object* v___y_3392_){
 _start:
 {
-lean_object* v___x_3394_; lean_object* v_stxTrav_3395_; lean_object* v_cur_3396_; uint8_t v_tag_3397_; 
-v___x_3394_ = lean_st_ref_get(v___y_3392_);
-v_stxTrav_3395_ = lean_ctor_get(v___x_3394_, 0);
-lean_inc_ref(v_stxTrav_3395_);
-lean_dec(v___x_3394_);
+uint32_t v_idx_3394_; lean_object* v_stxTrav_3395_; lean_object* v_cur_3396_; uint8_t v_tag_3397_; 
+v_idx_3394_ = 0;
+v_stxTrav_3395_ = lean_st_ref_get_field(v___y_3392_, v_idx_3394_);
 v_cur_3396_ = lean_ctor_get(v_stxTrav_3395_, 0);
 lean_inc(v_cur_3396_);
 lean_dec_ref(v_stxTrav_3395_);

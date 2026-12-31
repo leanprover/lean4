@@ -74,8 +74,9 @@ struct lean_results_1 l_Lean_Meta_Grind_Arith_CommRing_NonCommRingM_getRing(lean
 lean_object* l_Lean_mkApp3(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_indentExpr(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Meta_Grind_Arith_CommRing_NonCommRingM_modifyRing___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Level_ofNat(lean_object*);
 extern lean_object* l_Lean_Nat_mkType;
@@ -1729,11 +1730,9 @@ return v_res_388_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_Sym_Arith_MonadCanon_synthInstance___at___00__private_Lean_Meta_Sym_Arith_Functions_0__Lean_Meta_Sym_Arith_mkBinHomoFn___at___00Lean_Meta_Sym_Arith_getAddFn___at___00__private_Lean_Meta_Tactic_Grind_Order_Internalize_0__Lean_Meta_Grind_Order_mkDenote0___at___00__private_Lean_Meta_Tactic_Grind_Order_Internalize_0__Lean_Meta_Grind_Order_mkCommRingCnstr_x3f_spec__1_spec__2_spec__9_spec__14_spec__15_spec__16(lean_object* v_msgData_389_, lean_object* v___y_390_, lean_object* v___y_391_, lean_object* v___y_392_, lean_object* v___y_393_){
 _start:
 {
-lean_object* v___x_395_; lean_object* v_env_396_; uint8_t v___x_397_; lean_object* v_env_398_; lean_object* v___x_399_; lean_object* v_toCold_400_; lean_object* v_mctx_401_; lean_object* v_lctx_402_; lean_object* v_options_403_; lean_object* v___x_404_; lean_object* v___x_405_; uint8_t v_tag_406_; 
-v___x_395_ = lean_st_ref_get(v___y_393_);
-v_env_396_ = lean_ctor_get(v___x_395_, 0);
-lean_inc_ref(v_env_396_);
-lean_dec(v___x_395_);
+uint32_t v_idx_395_; lean_object* v_env_396_; uint8_t v___x_397_; lean_object* v_env_398_; lean_object* v___x_399_; lean_object* v_toCold_400_; lean_object* v_mctx_401_; lean_object* v_lctx_402_; lean_object* v_options_403_; lean_object* v___x_404_; lean_object* v___x_405_; uint8_t v_tag_406_; 
+v_idx_395_ = 0;
+v_env_396_ = lean_st_ref_get_field(v___y_393_, v_idx_395_);
 v___x_397_ = 0;
 v_env_398_ = l_Lean_Environment_setRecordingDeps(v_env_396_, v___x_397_);
 v___x_399_ = lean_st_ref_get(v___y_391_);

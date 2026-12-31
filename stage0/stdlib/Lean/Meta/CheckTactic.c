@@ -15,8 +15,9 @@ extern "C" {
 #endif
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 {
 lean_object* v0;
 uint8_t v1;
@@ -121,11 +122,9 @@ return v_res_33_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_throwErrorAt___at___00Lean_Meta_CheckTactic_matchCheckGoalType_spec__0_spec__0_spec__1(lean_object* v_msgData_34_, lean_object* v___y_35_, lean_object* v___y_36_, lean_object* v___y_37_, lean_object* v___y_38_){
 _start:
 {
-lean_object* v___x_40_; lean_object* v_env_41_; uint8_t v___x_42_; lean_object* v_env_43_; lean_object* v___x_44_; lean_object* v_toCold_45_; lean_object* v_mctx_46_; lean_object* v_lctx_47_; lean_object* v_options_48_; lean_object* v___x_49_; lean_object* v___x_50_; uint8_t v_tag_51_; 
-v___x_40_ = lean_st_ref_get(v___y_38_);
-v_env_41_ = lean_ctor_get(v___x_40_, 0);
-lean_inc_ref(v_env_41_);
-lean_dec(v___x_40_);
+uint32_t v_idx_40_; lean_object* v_env_41_; uint8_t v___x_42_; lean_object* v_env_43_; lean_object* v___x_44_; lean_object* v_toCold_45_; lean_object* v_mctx_46_; lean_object* v_lctx_47_; lean_object* v_options_48_; lean_object* v___x_49_; lean_object* v___x_50_; uint8_t v_tag_51_; 
+v_idx_40_ = 0;
+v_env_41_ = lean_st_ref_get_field(v___y_38_, v_idx_40_);
 v___x_42_ = 0;
 v_env_43_ = l_Lean_Environment_setRecordingDeps(v_env_41_, v___x_42_);
 v___x_44_ = lean_st_ref_get(v___y_36_);

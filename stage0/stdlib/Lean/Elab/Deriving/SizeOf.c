@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_isInductiveCore(lean_object*, lean_object*);
 uint8_t lean_usize_dec_lt(size_t, size_t);
 lean_object* lean_array_uget_borrowed(lean_object*, size_t);
@@ -57,11 +57,9 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_Deriving_SizeOf_0__Lean_Elab_Deri
 LEAN_EXPORT struct lean_results_1 l_Lean_isInductive___at___00Lean_Elab_Deriving_SizeOf_mkSizeOfHandler_spec__1___redArg(lean_object* v_declName_1_, lean_object* v___y_2_){
 _start:
 {
-lean_object* v___x_4_; lean_object* v_env_5_; uint8_t v___x_6_; uint8_t v_tag_7_; lean_object* v___x_8_; 
-v___x_4_ = lean_st_ref_get(v___y_2_);
-v_env_5_ = lean_ctor_get(v___x_4_, 0);
-lean_inc_ref(v_env_5_);
-lean_dec(v___x_4_);
+uint32_t v_idx_4_; lean_object* v_env_5_; uint8_t v___x_6_; uint8_t v_tag_7_; lean_object* v___x_8_; 
+v_idx_4_ = 0;
+v_env_5_ = lean_st_ref_get_field(v___y_2_, v_idx_4_);
 v___x_6_ = l_Lean_isInductiveCore(v_env_5_, v_declName_1_);
 lean_dec_ref(v_env_5_);
 v_tag_7_ = 0;
@@ -131,10 +129,10 @@ return _res;
 LEAN_EXPORT lean_object* l_Lean_Elab_Deriving_SizeOf_mkSizeOfHandler___lam__0___boxed(lean_object* v_____do__lift_34_, lean_object* v___y_35_, lean_object* v___y_36_, lean_object* v___y_37_){
 _start:
 {
-uint8_t v_____do__lift_1306__boxed_38_; lean_object* v_res_39_; 
-v_____do__lift_1306__boxed_38_ = lean_unbox(v_____do__lift_34_);
+uint8_t v_____do__lift_1307__boxed_38_; lean_object* v_res_39_; 
+v_____do__lift_1307__boxed_38_ = lean_unbox(v_____do__lift_34_);
 {
-struct lean_results_1 _res = l_Lean_Elab_Deriving_SizeOf_mkSizeOfHandler___lam__0(v_____do__lift_1306__boxed_38_, v___y_35_, v___y_36_);
+struct lean_results_1 _res = l_Lean_Elab_Deriving_SizeOf_mkSizeOfHandler___lam__0(v_____do__lift_1307__boxed_38_, v___y_35_, v___y_36_);
 v_res_39_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_39_, 0, _res.v0);
 }

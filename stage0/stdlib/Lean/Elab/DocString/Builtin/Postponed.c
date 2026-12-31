@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_array_mk(lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
@@ -34,6 +34,7 @@ lean_object* l_Lean_instInhabitedPersistentEnvExtensionState___redArg(lean_objec
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* lean_thunk_get_own(lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_header(lean_object*);
 extern lean_object* l_Lean_NameSet_empty;
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -1106,20 +1107,16 @@ return v_res_302_;
 LEAN_EXPORT struct lean_results_1 l_Lean_evalConstCheck___at___00__private_Lean_Elab_DocString_Builtin_Postponed_0__Lean_Doc_DeferredCheck_getHandlerUnsafe_spec__0___redArg(lean_object* v_typeName_303_, lean_object* v_constName_304_, lean_object* v___y_305_, lean_object* v___y_306_){
 _start:
 {
-lean_object* v___x_308_; lean_object* v_env_309_; uint8_t v___x_310_; 
-v___x_308_ = lean_st_ref_get(v___y_306_);
-v_env_309_ = lean_ctor_get(v___x_308_, 0);
-lean_inc_ref(v_env_309_);
-lean_dec(v___x_308_);
+uint32_t v_idx_308_; lean_object* v_env_309_; uint8_t v___x_310_; 
+v_idx_308_ = 0;
+v_env_309_ = lean_st_ref_get_field(v___y_306_, v_idx_308_);
 v___x_310_ = lean_has_compile_error(v_env_309_, v_constName_304_);
 lean_dec_ref(v_env_309_);
 if (v___x_310_ == 0)
 {
-lean_object* v___x_311_; lean_object* v_env_312_; lean_object* v___x_313_; lean_object* v___x_314_; 
-v___x_311_ = lean_st_ref_get(v___y_306_);
-v_env_312_ = lean_ctor_get(v___x_311_, 0);
-lean_inc_ref(v_env_312_);
-lean_dec(v___x_311_);
+uint32_t v_idx_311_; lean_object* v_env_312_; lean_object* v___x_313_; lean_object* v___x_314_; 
+v_idx_311_ = 0;
+v_env_312_ = lean_st_ref_get_field(v___y_306_, v_idx_311_);
 v___x_313_ = l_Lean_Core_instMonadOptionsCoreM_checkedOptions(v___y_305_);
 {
 struct lean_results_1 _res = l_Lean_Environment_evalConstCheck___redArg(v_env_312_, v___x_313_, v_typeName_303_, v_constName_304_);
@@ -1141,12 +1138,10 @@ v___y_318_ = _res.v1;
 }
 if (v___y_318_ == 0)
 {
-lean_object* v___x_319_; lean_object* v_env_320_; lean_object* v___x_321_; lean_object* v___x_322_; 
+uint32_t v_idx_319_; lean_object* v_env_320_; lean_object* v___x_321_; lean_object* v___x_322_; 
 lean_dec(v___y_317_);
-v___x_319_ = lean_st_ref_get(v___y_306_);
-v_env_320_ = lean_ctor_get(v___x_319_, 0);
-lean_inc_ref(v_env_320_);
-lean_dec(v___x_319_);
+v_idx_319_ = 0;
+v_env_320_ = lean_st_ref_get_field(v___y_306_, v_idx_319_);
 v___x_321_ = l_Lean_Core_instMonadOptionsCoreM_checkedOptions(v___y_305_);
 {
 struct lean_results_1 _res = l_Lean_Environment_evalConstCheck___redArg(v_env_320_, v___x_321_, v_typeName_303_, v_constName_304_);
@@ -2855,11 +2850,9 @@ return v___x_1124_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Doc_DeferredCheck_run(lean_object* v_inPackage_1127_, lean_object* v_shouldCheck_1128_, lean_object* v_a_1129_, lean_object* v_a_1130_){
 _start:
 {
-lean_object* v___x_1132_; lean_object* v_env_1133_; lean_object* v___x_1134_; lean_object* v_toEnvExtension_1135_; lean_object* v_asyncMode_1136_; lean_object* v___x_1137_; uint8_t v___x_1138_; lean_object* v___x_1139_; lean_object* v___x_1140_; lean_object* v_state_1141_; lean_object* v_snd_1142_; lean_object* v___x_1143_; lean_object* v___x_1144_; lean_object* v___x_1145_; lean_object* v___x_1146_; lean_object* v_moduleNames_1147_; lean_object* v___x_1148_; lean_object* v___x_1149_; lean_object* v___y_1151_; lean_object* v___x_1158_; uint8_t v___x_1159_; 
-v___x_1132_ = lean_st_ref_get(v_a_1130_);
-v_env_1133_ = lean_ctor_get(v___x_1132_, 0);
-lean_inc_ref(v_env_1133_);
-lean_dec(v___x_1132_);
+uint32_t v_idx_1132_; lean_object* v_env_1133_; lean_object* v___x_1134_; lean_object* v_toEnvExtension_1135_; lean_object* v_asyncMode_1136_; lean_object* v___x_1137_; uint8_t v___x_1138_; lean_object* v___x_1139_; lean_object* v___x_1140_; lean_object* v_state_1141_; lean_object* v_snd_1142_; lean_object* v___x_1143_; lean_object* v___x_1144_; lean_object* v___x_1145_; lean_object* v___x_1146_; lean_object* v_moduleNames_1147_; lean_object* v___x_1148_; lean_object* v___x_1149_; lean_object* v___y_1151_; lean_object* v___x_1158_; uint8_t v___x_1159_; 
+v_idx_1132_ = 0;
+v_env_1133_ = lean_st_ref_get_field(v_a_1130_, v_idx_1132_);
 v___x_1134_ = l_Lean_Doc_DeferredCheck_handlerExt;
 v_toEnvExtension_1135_ = lean_ctor_get(v___x_1134_, 0);
 v_asyncMode_1136_ = lean_ctor_get(v_toEnvExtension_1135_, 2);

@@ -13,8 +13,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
@@ -251,11 +252,9 @@ return v_res_71_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_forallTelescopeCompatibleAux_spec__0_spec__0(lean_object* v_msgData_72_, lean_object* v___y_73_, lean_object* v___y_74_, lean_object* v___y_75_, lean_object* v___y_76_){
 _start:
 {
-lean_object* v___x_78_; lean_object* v_env_79_; uint8_t v___x_80_; lean_object* v_env_81_; lean_object* v___x_82_; lean_object* v_toCold_83_; lean_object* v_mctx_84_; lean_object* v_lctx_85_; lean_object* v_options_86_; lean_object* v___x_87_; lean_object* v___x_88_; uint8_t v_tag_89_; 
-v___x_78_ = lean_st_ref_get(v___y_76_);
-v_env_79_ = lean_ctor_get(v___x_78_, 0);
-lean_inc_ref(v_env_79_);
-lean_dec(v___x_78_);
+uint32_t v_idx_78_; lean_object* v_env_79_; uint8_t v___x_80_; lean_object* v_env_81_; lean_object* v___x_82_; lean_object* v_toCold_83_; lean_object* v_mctx_84_; lean_object* v_lctx_85_; lean_object* v_options_86_; lean_object* v___x_87_; lean_object* v___x_88_; uint8_t v_tag_89_; 
+v_idx_78_ = 0;
+v_env_79_ = lean_st_ref_get_field(v___y_76_, v_idx_78_);
 v___x_80_ = 0;
 v_env_81_ = l_Lean_Environment_setRecordingDeps(v_env_79_, v___x_80_);
 v___x_82_ = lean_st_ref_get(v___y_74_);
@@ -717,8 +716,8 @@ goto v___jp_197_;
 }
 else
 {
-lean_dec(v_a_179_);
 lean_dec_ref_known(v_a_177_, 3);
+lean_dec(v_a_179_);
 lean_dec(v_n_175_);
 lean_dec_ref(v_x_157_);
 lean_dec_ref(v_k_153_);

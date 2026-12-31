@@ -15,7 +15,7 @@ extern "C" {
 #endif
 uint8_t l_Lean_Name_hasMacroScopes(lean_object*);
 uint8_t l_Lean_Name_isInternal(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t lean_is_reserved_name(lean_object*, lean_object*);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_find_x3f(lean_object*, lean_object*, uint8_t);
@@ -217,11 +217,9 @@ uint8_t v___x_93_;
 v___x_93_ = l_Lean_Name_isInternal(v_decl_88_);
 if (v___x_93_ == 0)
 {
-lean_object* v___x_94_; lean_object* v_env_95_; uint8_t v___x_96_; 
-v___x_94_ = lean_st_ref_get(v_a_89_);
-v_env_95_ = lean_ctor_get(v___x_94_, 0);
-lean_inc_ref(v_env_95_);
-lean_dec(v___x_94_);
+uint32_t v_idx_94_; lean_object* v_env_95_; uint8_t v___x_96_; 
+v_idx_94_ = 0;
+v_env_95_ = lean_st_ref_get_field(v_a_89_, v_idx_94_);
 v___x_96_ = lean_is_reserved_name(v_env_95_, v_decl_88_);
 if (v___x_96_ == 0)
 {

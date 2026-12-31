@@ -74,7 +74,7 @@ lean_object* lean_string_utf8_extract(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getRange_x3f(lean_object*, uint8_t);
 uint8_t l_Lean_Syntax_Range_includes(lean_object*, lean_object*, uint8_t, uint8_t);
 extern lean_object* l_Lean_Meta_Tactic_TryThis_instImpl_00___x40_Lean_Meta_TryThis_3141183573____hygCtx___hyg_10_;
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -9142,11 +9142,9 @@ return v_res_3124_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_pushInfoTree___at___00Lean_Elab_pushInfoLeaf___at___00Lean_Meta_Hint_mkSuggestionsMessage_spec__1_spec__1___redArg(lean_object* v_t_3125_, lean_object* v___y_3126_){
 _start:
 {
-lean_object* v___x_3128_; lean_object* v_infoState_3129_; uint8_t v_enabled_3130_; 
-v___x_3128_ = lean_st_ref_get(v___y_3126_);
-v_infoState_3129_ = lean_ctor_get(v___x_3128_, 8);
-lean_inc_ref(v_infoState_3129_);
-lean_dec(v___x_3128_);
+uint32_t v_idx_3128_; lean_object* v_infoState_3129_; uint8_t v_enabled_3130_; 
+v_idx_3128_ = 8;
+v_infoState_3129_ = lean_st_ref_get_field(v___y_3126_, v_idx_3128_);
 v_enabled_3130_ = lean_ctor_get_uint8(v_infoState_3129_, sizeof(void*)*3);
 lean_dec_ref(v_infoState_3129_);
 if (v_enabled_3130_ == 0)
@@ -9327,11 +9325,9 @@ return v___x_3178_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_pushInfoLeaf___at___00Lean_Meta_Hint_mkSuggestionsMessage_spec__1(lean_object* v_t_3179_, lean_object* v___y_3180_, lean_object* v___y_3181_){
 _start:
 {
-lean_object* v___x_3183_; lean_object* v_infoState_3184_; uint8_t v_enabled_3185_; 
-v___x_3183_ = lean_st_ref_get(v___y_3181_);
-v_infoState_3184_ = lean_ctor_get(v___x_3183_, 8);
-lean_inc_ref(v_infoState_3184_);
-lean_dec(v___x_3183_);
+uint32_t v_idx_3183_; lean_object* v_infoState_3184_; uint8_t v_enabled_3185_; 
+v_idx_3183_ = 8;
+v_infoState_3184_ = lean_st_ref_get_field(v___y_3181_, v_idx_3183_);
 v_enabled_3185_ = lean_ctor_get_uint8(v_infoState_3184_, sizeof(void*)*3);
 lean_dec_ref(v_infoState_3184_);
 if (v_enabled_3185_ == 0)

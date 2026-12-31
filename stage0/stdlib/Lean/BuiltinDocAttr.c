@@ -22,6 +22,7 @@ lean_object* l_Lean_MessageData_ofName(lean_object*);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_mkConst(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 extern lean_object* l_Lean_declRangeExt;
 lean_object* l_Lean_MapDeclarationExtension_find_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
@@ -210,15 +211,11 @@ LEAN_EXPORT lean_object* l___private_Lean_BuiltinDocAttr_0__Lean_initFn___regBui
 LEAN_EXPORT struct lean_results_1 l_Lean_findDeclarationRangesCore_x3f___at___00Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0_spec__1___redArg(lean_object* v_declName_1_, lean_object* v___y_2_){
 _start:
 {
-lean_object* v___x_4_; lean_object* v_env_5_; lean_object* v___x_6_; lean_object* v_env_7_; lean_object* v___x_8_; lean_object* v_toEnvExtension_9_; lean_object* v_asyncMode_10_; uint8_t v___x_11_; lean_object* v___x_12_; 
-v___x_4_ = lean_st_ref_get(v___y_2_);
-v_env_5_ = lean_ctor_get(v___x_4_, 0);
-lean_inc_ref(v_env_5_);
-lean_dec(v___x_4_);
-v___x_6_ = lean_st_ref_get(v___y_2_);
-v_env_7_ = lean_ctor_get(v___x_6_, 0);
-lean_inc_ref(v_env_7_);
-lean_dec(v___x_6_);
+uint32_t v_idx_4_; lean_object* v_env_5_; uint32_t v_idx_6_; lean_object* v_env_7_; lean_object* v___x_8_; lean_object* v_toEnvExtension_9_; lean_object* v_asyncMode_10_; uint8_t v___x_11_; lean_object* v___x_12_; 
+v_idx_4_ = 0;
+v_env_5_ = lean_st_ref_get_field(v___y_2_, v_idx_4_);
+v_idx_6_ = 0;
+v_env_7_ = lean_st_ref_get_field(v___y_2_, v_idx_6_);
 v___x_8_ = l_Lean_declRangeExt;
 v_toEnvExtension_9_ = lean_ctor_get(v___x_8_, 0);
 v_asyncMode_10_ = lean_ctor_get(v_toEnvExtension_9_, 2);
@@ -263,11 +260,9 @@ return v_res_20_;
 LEAN_EXPORT struct lean_results_1 l_Lean_isRec___at___00Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0_spec__0___redArg(lean_object* v_declName_21_, lean_object* v___y_22_){
 _start:
 {
-lean_object* v___x_24_; lean_object* v_env_25_; uint8_t v___x_26_; uint8_t v_tag_27_; lean_object* v___x_28_; 
-v___x_24_ = lean_st_ref_get(v___y_22_);
-v_env_25_ = lean_ctor_get(v___x_24_, 0);
-lean_inc_ref(v_env_25_);
-lean_dec(v___x_24_);
+uint32_t v_idx_24_; lean_object* v_env_25_; uint8_t v___x_26_; uint8_t v_tag_27_; lean_object* v___x_28_; 
+v_idx_24_ = 0;
+v_env_25_ = lean_st_ref_get_field(v___y_22_, v_idx_24_);
 v___x_26_ = l_Lean_isRecCore(v_env_25_, v_declName_21_);
 lean_dec_ref(v_env_25_);
 v_tag_27_ = 0;
@@ -293,11 +288,9 @@ return v_res_32_;
 LEAN_EXPORT struct lean_results_1 l_Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0(lean_object* v_declName_33_, lean_object* v___y_34_, lean_object* v___y_35_){
 _start:
 {
-lean_object* v_ranges_38_; lean_object* v___x_44_; lean_object* v_env_45_; lean_object* v___y_46_; uint8_t v___y_47_; uint8_t v___x_52_; 
-v___x_44_ = lean_st_ref_get(v___y_35_);
-v_env_45_ = lean_ctor_get(v___x_44_, 0);
-lean_inc_ref(v_env_45_);
-lean_dec(v___x_44_);
+lean_object* v_ranges_38_; uint32_t v_idx_44_; lean_object* v_env_45_; lean_object* v___y_46_; uint8_t v___y_47_; uint8_t v___x_52_; 
+v_idx_44_ = 0;
+v_env_45_ = lean_st_ref_get_field(v___y_35_, v_idx_44_);
 {
 struct lean_results_1 _res = l_Lean_isRec___at___00Lean_findDeclarationRanges_x3f___at___00Lean_declareBuiltinDocStringAndRanges_spec__0_spec__0___redArg(v_declName_33_, v___y_35_);
 v___y_46_ = _res.v0;
@@ -449,11 +442,9 @@ return v___x_107_;
 LEAN_EXPORT struct lean_results_1 l_Lean_declareBuiltinDocStringAndRanges(lean_object* v_declName_108_, lean_object* v_a_109_, lean_object* v_a_110_){
 _start:
 {
-lean_object* v___y_113_; lean_object* v___y_114_; lean_object* v___x_192_; lean_object* v_env_193_; lean_object* v_ref_194_; uint8_t v___x_195_; lean_object* v___x_196_; lean_object* v___x_197_; lean_object* v___x_198_; lean_object* v___x_199_; lean_object* v___y_200_; uint8_t v___y_201_; 
-v___x_192_ = lean_st_ref_get(v_a_110_);
-v_env_193_ = lean_ctor_get(v___x_192_, 0);
-lean_inc_ref(v_env_193_);
-lean_dec(v___x_192_);
+lean_object* v___y_113_; lean_object* v___y_114_; uint32_t v_idx_192_; lean_object* v_env_193_; lean_object* v_ref_194_; uint8_t v___x_195_; lean_object* v___x_196_; lean_object* v___x_197_; lean_object* v___x_198_; lean_object* v___x_199_; lean_object* v___y_200_; uint8_t v___y_201_; 
+v_idx_192_ = 0;
+v_env_193_ = lean_st_ref_get_field(v_a_110_, v_idx_192_);
 v_ref_194_ = lean_ctor_get(v_a_109_, 2);
 v___x_195_ = 0;
 v___x_196_ = l_Lean_Options_empty;

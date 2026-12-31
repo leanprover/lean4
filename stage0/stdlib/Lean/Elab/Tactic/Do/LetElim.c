@@ -24,8 +24,9 @@ lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Nat_reprFast(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 lean_object* lean_mk_array(lean_object*, lean_object*);
@@ -2264,11 +2265,9 @@ return v___x_623_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Elab_Tactic_Do_countUses_spec__3_spec__5(lean_object* v_msgData_624_, lean_object* v___y_625_, lean_object* v___y_626_, lean_object* v___y_627_, lean_object* v___y_628_){
 _start:
 {
-lean_object* v___x_630_; lean_object* v_env_631_; uint8_t v___x_632_; lean_object* v_env_633_; lean_object* v___x_634_; lean_object* v_toCold_635_; lean_object* v_mctx_636_; lean_object* v_lctx_637_; lean_object* v_options_638_; lean_object* v___x_639_; lean_object* v___x_640_; uint8_t v_tag_641_; 
-v___x_630_ = lean_st_ref_get(v___y_628_);
-v_env_631_ = lean_ctor_get(v___x_630_, 0);
-lean_inc_ref(v_env_631_);
-lean_dec(v___x_630_);
+uint32_t v_idx_630_; lean_object* v_env_631_; uint8_t v___x_632_; lean_object* v_env_633_; lean_object* v___x_634_; lean_object* v_toCold_635_; lean_object* v_mctx_636_; lean_object* v_lctx_637_; lean_object* v_options_638_; lean_object* v___x_639_; lean_object* v___x_640_; uint8_t v_tag_641_; 
+v_idx_630_ = 0;
+v_env_631_ = lean_st_ref_get_field(v___y_628_, v_idx_630_);
 v___x_632_ = 0;
 v_env_633_ = l_Lean_Environment_setRecordingDeps(v_env_631_, v___x_632_);
 v___x_634_ = lean_st_ref_get(v___y_626_);
@@ -2596,11 +2595,9 @@ return v___x_737_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkFreshId___at___00Lean_mkFreshFVarId___at___00Lean_Elab_Tactic_Do_countUses_spec__5_spec__9___redArg(lean_object* v___y_740_){
 _start:
 {
-lean_object* v___x_742_; lean_object* v_ngen_743_; lean_object* v_namePrefix_744_; lean_object* v_idx_745_; lean_object* v___x_747_; uint8_t v_isShared_748_; uint8_t v_isSharedCheck_775_; 
-v___x_742_ = lean_st_ref_get(v___y_740_);
-v_ngen_743_ = lean_ctor_get(v___x_742_, 2);
-lean_inc_ref(v_ngen_743_);
-lean_dec(v___x_742_);
+uint32_t v_idx_742_; lean_object* v_ngen_743_; lean_object* v_namePrefix_744_; lean_object* v_idx_745_; lean_object* v___x_747_; uint8_t v_isShared_748_; uint8_t v_isSharedCheck_775_; 
+v_idx_742_ = 2;
+v_ngen_743_ = lean_st_ref_get_field(v___y_740_, v_idx_742_);
 v_namePrefix_744_ = lean_ctor_get(v_ngen_743_, 0);
 v_idx_745_ = lean_ctor_get(v_ngen_743_, 1);
 v_isSharedCheck_775_ = !lean_is_exclusive(v_ngen_743_);

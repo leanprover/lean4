@@ -36,7 +36,7 @@ uint64_t lean_usize_to_uint64(size_t);
 size_t lean_uint64_to_usize(uint64_t);
 size_t lean_usize_sub(size_t, size_t);
 size_t lean_usize_mul(size_t, size_t);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_array_get_borrowed(lean_object*, lean_object*, lean_object*);
 size_t lean_array_size(lean_object*);
 uint8_t lean_usize_dec_lt(size_t, size_t);
@@ -872,11 +872,9 @@ return v___x_278_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Sym_inferType(lean_object* v_e_279_, lean_object* v_a_280_, lean_object* v_a_281_, lean_object* v_a_282_, lean_object* v_a_283_, lean_object* v_a_284_, lean_object* v_a_285_){
 _start:
 {
-lean_object* v___x_287_; lean_object* v_inferType_288_; lean_object* v___x_289_; 
-v___x_287_ = lean_st_ref_get(v_a_281_);
-v_inferType_288_ = lean_ctor_get(v___x_287_, 5);
-lean_inc_ref(v_inferType_288_);
-lean_dec(v___x_287_);
+uint32_t v_idx_287_; lean_object* v_inferType_288_; lean_object* v___x_289_; 
+v_idx_287_ = 5;
+v_inferType_288_ = lean_st_ref_get_field(v_a_281_, v_idx_287_);
 v___x_289_ = l_Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Sym_inferType_spec__0___redArg(v_inferType_288_, v_e_279_);
 lean_dec_ref(v_inferType_288_);
 if (lean_obj_tag(v___x_289_) == 1)
@@ -1066,10 +1064,10 @@ return v___x_347_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Sym_inferType_spec__0_spec__0___boxed(lean_object* v_00_u03b2_348_, lean_object* v_x_349_, lean_object* v_x_350_, lean_object* v_x_351_){
 _start:
 {
-size_t v_x_3144__boxed_352_; lean_object* v_res_353_; 
-v_x_3144__boxed_352_ = lean_unbox_usize(v_x_350_);
+size_t v_x_3145__boxed_352_; lean_object* v_res_353_; 
+v_x_3145__boxed_352_ = lean_unbox_usize(v_x_350_);
 lean_dec(v_x_350_);
-v_res_353_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Sym_inferType_spec__0_spec__0(v_00_u03b2_348_, v_x_349_, v_x_3144__boxed_352_, v_x_351_);
+v_res_353_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Sym_inferType_spec__0_spec__0(v_00_u03b2_348_, v_x_349_, v_x_3145__boxed_352_, v_x_351_);
 lean_dec_ref(v_x_351_);
 lean_dec_ref(v_x_349_);
 return v_res_353_;
@@ -1086,12 +1084,12 @@ return v___x_360_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_insertAux___at___00Lean_PersistentHashMap_insert___at___00Lean_Meta_Sym_inferType_spec__1_spec__2___boxed(lean_object* v_00_u03b2_361_, lean_object* v_x_362_, lean_object* v_x_363_, lean_object* v_x_364_, lean_object* v_x_365_, lean_object* v_x_366_){
 _start:
 {
-size_t v_x_3155__boxed_367_; size_t v_x_3156__boxed_368_; lean_object* v_res_369_; 
-v_x_3155__boxed_367_ = lean_unbox_usize(v_x_363_);
+size_t v_x_3156__boxed_367_; size_t v_x_3157__boxed_368_; lean_object* v_res_369_; 
+v_x_3156__boxed_367_ = lean_unbox_usize(v_x_363_);
 lean_dec(v_x_363_);
-v_x_3156__boxed_368_ = lean_unbox_usize(v_x_364_);
+v_x_3157__boxed_368_ = lean_unbox_usize(v_x_364_);
 lean_dec(v_x_364_);
-v_res_369_ = l_Lean_PersistentHashMap_insertAux___at___00Lean_PersistentHashMap_insert___at___00Lean_Meta_Sym_inferType_spec__1_spec__2(v_00_u03b2_361_, v_x_362_, v_x_3155__boxed_367_, v_x_3156__boxed_368_, v_x_365_, v_x_366_);
+v_res_369_ = l_Lean_PersistentHashMap_insertAux___at___00Lean_PersistentHashMap_insert___at___00Lean_Meta_Sym_inferType_spec__1_spec__2(v_00_u03b2_361_, v_x_362_, v_x_3156__boxed_367_, v_x_3157__boxed_368_, v_x_365_, v_x_366_);
 return v_res_369_;
 }
 }
@@ -1156,11 +1154,9 @@ return v___x_414_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Sym_getLevel___redArg(lean_object* v_type_415_, lean_object* v_a_416_, lean_object* v_a_417_, lean_object* v_a_418_, lean_object* v_a_419_, lean_object* v_a_420_){
 _start:
 {
-lean_object* v___x_422_; lean_object* v_getLevel_423_; lean_object* v___x_424_; 
-v___x_422_ = lean_st_ref_get(v_a_416_);
-v_getLevel_423_ = lean_ctor_get(v___x_422_, 6);
-lean_inc_ref(v_getLevel_423_);
-lean_dec(v___x_422_);
+uint32_t v_idx_422_; lean_object* v_getLevel_423_; lean_object* v___x_424_; 
+v_idx_422_ = 6;
+v_getLevel_423_ = lean_st_ref_get_field(v_a_416_, v_idx_422_);
 v___x_424_ = l_Lean_PersistentHashMap_find_x3f___at___00Lean_Meta_Sym_inferType_spec__0___redArg(v_getLevel_423_, v_type_415_);
 lean_dec_ref(v_getLevel_423_);
 if (lean_obj_tag(v___x_424_) == 1)

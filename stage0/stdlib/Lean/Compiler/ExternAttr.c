@@ -51,6 +51,7 @@ uint8_t lean_name_eq(lean_object*, lean_object*);
 uint8_t lean_string_dec_eq(lean_object*, lean_object*);
 uint64_t lean_uint64_mix_hash(uint64_t, uint64_t);
 uint64_t lean_string_hash(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_header(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_Environment_setExporting(lean_object*, uint8_t);
@@ -1248,11 +1249,9 @@ return v_r_375_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Compiler_ExternAttr_0__Lean_initFn___lam__1_00___x40_Lean_Compiler_ExternAttr_374741994____hygCtx___hyg_2_(lean_object* v_declName_376_, lean_object* v_externAttrData_377_, lean_object* v___y_378_, lean_object* v___y_379_){
 _start:
 {
-lean_object* v___x_381_; lean_object* v_env_382_; uint8_t v___x_383_; lean_object* v___y_385_; lean_object* v___y_386_; 
-v___x_381_ = lean_st_ref_get(v___y_379_);
-v_env_382_ = lean_ctor_get(v___x_381_, 0);
-lean_inc_ref(v_env_382_);
-lean_dec(v___x_381_);
+uint32_t v_idx_381_; lean_object* v_env_382_; uint8_t v___x_383_; lean_object* v___y_385_; lean_object* v___y_386_; 
+v_idx_381_ = 0;
+v_env_382_ = lean_st_ref_get_field(v___y_379_, v_idx_381_);
 lean_inc(v_declName_376_);
 v___x_383_ = l___private_Lean_Compiler_ExternAttr_0__Lean_canApplyExternAfterDeclaration(v_env_382_, v_declName_376_);
 if (v___x_383_ == 0)
@@ -1331,11 +1330,9 @@ return v_res_404_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Compiler_ExternAttr_0__Lean_initFn___lam__2_00___x40_Lean_Compiler_ExternAttr_374741994____hygCtx___hyg_2_(lean_object* v___y_405_, lean_object* v___y_406_){
 _start:
 {
-lean_object* v___x_408_; lean_object* v_env_409_; uint8_t v_tag_410_; 
-v___x_408_ = lean_st_ref_get(v___y_406_);
-v_env_409_ = lean_ctor_get(v___x_408_, 0);
-lean_inc_ref(v_env_409_);
-lean_dec(v___x_408_);
+uint32_t v_idx_408_; lean_object* v_env_409_; uint8_t v_tag_410_; 
+v_idx_408_ = 0;
+v_env_409_ = lean_st_ref_get_field(v___y_406_, v_idx_408_);
 v_tag_410_ = 0;
 struct lean_results_1 _res = {v_env_409_, v_tag_410_};
 return _res;
@@ -1474,11 +1471,9 @@ return v___x_452_;
 LEAN_EXPORT struct lean_results_1 l_Lean_withExporting___at___00Lean_withoutExporting___at___00__private_Lean_Compiler_ExternAttr_0__Lean_initFn_00___x40_Lean_Compiler_ExternAttr_374741994____hygCtx___hyg_2__spec__0_spec__0___redArg(lean_object* v_x_453_, uint8_t v_isExporting_454_, lean_object* v___y_455_, lean_object* v___y_456_){
 _start:
 {
-lean_object* v___x_458_; lean_object* v_env_459_; lean_object* v___x_460_; uint8_t v_isModule_461_; 
-v___x_458_ = lean_st_ref_get(v___y_456_);
-v_env_459_ = lean_ctor_get(v___x_458_, 0);
-lean_inc_ref(v_env_459_);
-lean_dec(v___x_458_);
+uint32_t v_idx_458_; lean_object* v_env_459_; lean_object* v___x_460_; uint8_t v_isModule_461_; 
+v_idx_458_ = 0;
+v_env_459_ = lean_st_ref_get_field(v___y_456_, v_idx_458_);
 v___x_460_ = l_Lean_Environment_header(v_env_459_);
 v_isModule_461_ = lean_ctor_get_uint8(v___x_460_, sizeof(void*)*8 + 4);
 lean_dec_ref(v___x_460_);

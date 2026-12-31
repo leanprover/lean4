@@ -127,8 +127,9 @@ lean_object* l_Lean_Elab_Tactic_Omega_List_maxNatAbs(lean_object*);
 struct lean_results_1 l_Lean_Elab_Tactic_Omega_lookup(lean_object*, lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Omega_bmod__coeffs(lean_object*, lean_object*, lean_object*);
 lean_object* l_Int_bmod(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 uint8_t l_List_isEmpty___redArg(lean_object*);
 lean_object* l_Int_sign(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -8367,11 +8368,9 @@ return v_res_2964_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Elab_Tactic_Omega_Problem_dealWithHardEquality_spec__0_spec__0(lean_object* v_msgData_2965_, lean_object* v___y_2966_, lean_object* v___y_2967_, lean_object* v___y_2968_, lean_object* v___y_2969_){
 _start:
 {
-lean_object* v___x_2971_; lean_object* v_env_2972_; uint8_t v___x_2973_; lean_object* v_env_2974_; lean_object* v___x_2975_; lean_object* v_toCold_2976_; lean_object* v_mctx_2977_; lean_object* v_lctx_2978_; lean_object* v_options_2979_; lean_object* v___x_2980_; lean_object* v___x_2981_; uint8_t v_tag_2982_; 
-v___x_2971_ = lean_st_ref_get(v___y_2969_);
-v_env_2972_ = lean_ctor_get(v___x_2971_, 0);
-lean_inc_ref(v_env_2972_);
-lean_dec(v___x_2971_);
+uint32_t v_idx_2971_; lean_object* v_env_2972_; uint8_t v___x_2973_; lean_object* v_env_2974_; lean_object* v___x_2975_; lean_object* v_toCold_2976_; lean_object* v_mctx_2977_; lean_object* v_lctx_2978_; lean_object* v_options_2979_; lean_object* v___x_2980_; lean_object* v___x_2981_; uint8_t v_tag_2982_; 
+v_idx_2971_ = 0;
+v_env_2972_ = lean_st_ref_get_field(v___y_2969_, v_idx_2971_);
 v___x_2973_ = 0;
 v_env_2974_ = l_Lean_Environment_setRecordingDeps(v_env_2972_, v___x_2973_);
 v___x_2975_ = lean_st_ref_get(v___y_2967_);
@@ -8771,10 +8770,10 @@ return l_Lean_throwError___at___00Lean_Elab_Tactic_Omega_Problem_dealWithHardEqu
 LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_Elab_Tactic_Omega_Problem_dealWithHardEquality_spec__0___boxed(lean_object* v_00_u03b1_3116_, lean_object* v_msg_3117_, lean_object* v___y_3118_, lean_object* v___y_3119_, lean_object* v___y_3120_, lean_object* v___y_3121_, lean_object* v___y_3122_, lean_object* v___y_3123_, lean_object* v___y_3124_, lean_object* v___y_3125_, lean_object* v___y_3126_, lean_object* v___y_3127_){
 _start:
 {
-uint8_t v___y_7695__boxed_3128_; lean_object* v_res_3129_; 
-v___y_7695__boxed_3128_ = lean_unbox(v___y_3121_);
+uint8_t v___y_7696__boxed_3128_; lean_object* v_res_3129_; 
+v___y_7696__boxed_3128_ = lean_unbox(v___y_3121_);
 {
-struct lean_results_1 _res = l_Lean_throwError___at___00Lean_Elab_Tactic_Omega_Problem_dealWithHardEquality_spec__0(v_00_u03b1_3116_, v_msg_3117_, v___y_3118_, v___y_3119_, v___y_3120_, v___y_7695__boxed_3128_, v___y_3122_, v___y_3123_, v___y_3124_, v___y_3125_, v___y_3126_);
+struct lean_results_1 _res = l_Lean_throwError___at___00Lean_Elab_Tactic_Omega_Problem_dealWithHardEquality_spec__0(v_00_u03b1_3116_, v_msg_3117_, v___y_3118_, v___y_3119_, v___y_3120_, v___y_7696__boxed_3128_, v___y_3122_, v___y_3123_, v___y_3124_, v___y_3125_, v___y_3126_);
 v_res_3129_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_3129_, 0, _res.v0);
 }

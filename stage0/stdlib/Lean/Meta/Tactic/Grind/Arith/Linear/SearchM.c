@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
@@ -393,11 +393,9 @@ return v_res_101_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkFreshId___at___00Lean_mkFreshFVarId___at___00Lean_Meta_Grind_Arith_Linear_mkCase_spec__0_spec__0___redArg(lean_object* v___y_102_){
 _start:
 {
-lean_object* v___x_104_; lean_object* v_ngen_105_; lean_object* v_namePrefix_106_; lean_object* v_idx_107_; lean_object* v___x_109_; uint8_t v_isShared_110_; uint8_t v_isSharedCheck_137_; 
-v___x_104_ = lean_st_ref_get(v___y_102_);
-v_ngen_105_ = lean_ctor_get(v___x_104_, 2);
-lean_inc_ref(v_ngen_105_);
-lean_dec(v___x_104_);
+uint32_t v_idx_104_; lean_object* v_ngen_105_; lean_object* v_namePrefix_106_; lean_object* v_idx_107_; lean_object* v___x_109_; uint8_t v_isShared_110_; uint8_t v_isSharedCheck_137_; 
+v_idx_104_ = 2;
+v_ngen_105_ = lean_st_ref_get_field(v___y_102_, v_idx_104_);
 v_namePrefix_106_ = lean_ctor_get(v_ngen_105_, 0);
 v_idx_107_ = lean_ctor_get(v_ngen_105_, 1);
 v_isSharedCheck_137_ = !lean_is_exclusive(v_ngen_105_);

@@ -13,13 +13,14 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getProjectionFnInfo_x3f(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_Name_append(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -97,11 +98,9 @@ LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFi
 LEAN_EXPORT struct lean_results_1 l_Lean_getProjectionFnInfo_x3f___at___00Lean_Meta_Grind_propagateProjEq_spec__0___redArg(lean_object* v_declName_1_, lean_object* v___y_2_){
 _start:
 {
-lean_object* v___x_4_; lean_object* v_env_5_; lean_object* v___x_6_; uint8_t v_tag_7_; 
-v___x_4_ = lean_st_ref_get(v___y_2_);
-v_env_5_ = lean_ctor_get(v___x_4_, 0);
-lean_inc_ref(v_env_5_);
-lean_dec(v___x_4_);
+uint32_t v_idx_4_; lean_object* v_env_5_; lean_object* v___x_6_; uint8_t v_tag_7_; 
+v_idx_4_ = 0;
+v_env_5_ = lean_st_ref_get_field(v___y_2_, v_idx_4_);
 v___x_6_ = l_Lean_Environment_getProjectionFnInfo_x3f(v_env_5_, v_declName_1_);
 lean_dec_ref(v_env_5_);
 v_tag_7_ = 0;
@@ -226,11 +225,9 @@ goto _start;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Grind_propagateProjEq_spec__1_spec__1(lean_object* v_msgData_57_, lean_object* v___y_58_, lean_object* v___y_59_, lean_object* v___y_60_, lean_object* v___y_61_){
 _start:
 {
-lean_object* v___x_63_; lean_object* v_env_64_; uint8_t v___x_65_; lean_object* v_env_66_; lean_object* v___x_67_; lean_object* v_toCold_68_; lean_object* v_mctx_69_; lean_object* v_lctx_70_; lean_object* v_options_71_; lean_object* v___x_72_; lean_object* v___x_73_; uint8_t v_tag_74_; 
-v___x_63_ = lean_st_ref_get(v___y_61_);
-v_env_64_ = lean_ctor_get(v___x_63_, 0);
-lean_inc_ref(v_env_64_);
-lean_dec(v___x_63_);
+uint32_t v_idx_63_; lean_object* v_env_64_; uint8_t v___x_65_; lean_object* v_env_66_; lean_object* v___x_67_; lean_object* v_toCold_68_; lean_object* v_mctx_69_; lean_object* v_lctx_70_; lean_object* v_options_71_; lean_object* v___x_72_; lean_object* v___x_73_; uint8_t v_tag_74_; 
+v_idx_63_ = 0;
+v_env_64_ = lean_st_ref_get_field(v___y_61_, v_idx_63_);
 v___x_65_ = 0;
 v_env_66_ = l_Lean_Environment_setRecordingDeps(v_env_64_, v___x_65_);
 v___x_67_ = lean_st_ref_get(v___y_59_);

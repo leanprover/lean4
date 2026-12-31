@@ -30,6 +30,7 @@ size_t lean_usize_of_nat(lean_object*);
 lean_object* l_Lean_Environment_setExporting(lean_object*, uint8_t);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -1634,11 +1635,9 @@ return v___x_513_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_setOtherDeclMonoType(lean_object* v_declName_514_, lean_object* v_a_515_, lean_object* v_a_516_){
 _start:
 {
-lean_object* v___x_518_; lean_object* v_env_519_; lean_object* v___x_520_; lean_object* v_toEnvExtension_521_; lean_object* v_asyncMode_522_; uint8_t v___x_523_; lean_object* v___x_524_; 
-v___x_518_ = lean_st_ref_get(v_a_516_);
-v_env_519_ = lean_ctor_get(v___x_518_, 0);
-lean_inc_ref(v_env_519_);
-lean_dec(v___x_518_);
+uint32_t v_idx_518_; lean_object* v_env_519_; lean_object* v___x_520_; lean_object* v_toEnvExtension_521_; lean_object* v_asyncMode_522_; uint8_t v___x_523_; lean_object* v___x_524_; 
+v_idx_518_ = 0;
+v_env_519_ = lean_st_ref_get_field(v_a_516_, v_idx_518_);
 v___x_520_ = l_Lean_Compiler_LCNF_monoTypeExt;
 v_toEnvExtension_521_ = lean_ctor_get(v___x_520_, 0);
 v_asyncMode_522_ = lean_ctor_get(v_toEnvExtension_521_, 2);
@@ -2010,11 +2009,9 @@ return v___x_635_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_getOtherDeclMonoType(lean_object* v_declName_636_, lean_object* v_a_637_, lean_object* v_a_638_){
 _start:
 {
-lean_object* v_nextMacroScope_641_; lean_object* v_ngen_642_; lean_object* v_auxDeclNGen_643_; lean_object* v_traceState_644_; lean_object* v_recordedDeps_645_; lean_object* v_messages_646_; lean_object* v_infoState_647_; lean_object* v_snapshotTasks_648_; lean_object* v___y_649_; lean_object* v___y_650_; lean_object* v___y_651_; lean_object* v___y_657_; lean_object* v___y_658_; lean_object* v___x_685_; lean_object* v_env_686_; lean_object* v___x_687_; lean_object* v_toEnvExtension_688_; lean_object* v_asyncMode_689_; uint8_t v___x_690_; lean_object* v___x_691_; 
-v___x_685_ = lean_st_ref_get(v_a_638_);
-v_env_686_ = lean_ctor_get(v___x_685_, 0);
-lean_inc_ref(v_env_686_);
-lean_dec(v___x_685_);
+lean_object* v_nextMacroScope_641_; lean_object* v_ngen_642_; lean_object* v_auxDeclNGen_643_; lean_object* v_traceState_644_; lean_object* v_recordedDeps_645_; lean_object* v_messages_646_; lean_object* v_infoState_647_; lean_object* v_snapshotTasks_648_; lean_object* v___y_649_; lean_object* v___y_650_; lean_object* v___y_651_; lean_object* v___y_657_; lean_object* v___y_658_; uint32_t v_idx_685_; lean_object* v_env_686_; lean_object* v___x_687_; lean_object* v_toEnvExtension_688_; lean_object* v_asyncMode_689_; uint8_t v___x_690_; lean_object* v___x_691_; 
+v_idx_685_ = 0;
+v_env_686_ = lean_st_ref_get_field(v_a_638_, v_idx_685_);
 v___x_687_ = l_Lean_Compiler_LCNF_monoTypeExt;
 v_toEnvExtension_688_ = lean_ctor_get(v___x_687_, 0);
 v_asyncMode_689_ = lean_ctor_get(v_toEnvExtension_688_, 2);

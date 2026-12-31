@@ -34,7 +34,7 @@ uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 lean_object* lean_string_utf8_next_fast(lean_object*, lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* l_String_Slice_posLE(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Parser_getTokenTable(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -50,6 +50,7 @@ lean_object* l_Lean_Syntax_node2(lean_object*, lean_object*, lean_object*, lean_
 lean_object* l_Lean_Syntax_Traverser_fromSyntax(lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
 struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_parenthesizeCategoryCore(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 extern lean_object* l_Lean_Parser_maxPrec;
 uint8_t l_Lean_Exception_isInterrupt(lean_object*);
@@ -1162,11 +1163,9 @@ v___x_370_ = lean_string_utf8_byte_size(v_right_369_);
 v___x_371_ = lean_nat_dec_eq(v___x_370_, v___x_363_);
 if (v___x_371_ == 0)
 {
-lean_object* v___x_372_; lean_object* v_env_373_; lean_object* v___x_374_; lean_object* v___x_375_; lean_object* v___x_376_; lean_object* v___y_377_; uint8_t v___y_378_; 
-v___x_372_ = lean_st_ref_get(v_a_349_);
-v_env_373_ = lean_ctor_get(v___x_372_, 0);
-lean_inc_ref(v_env_373_);
-lean_dec(v___x_372_);
+uint32_t v_idx_372_; lean_object* v_env_373_; lean_object* v___x_374_; lean_object* v___x_375_; lean_object* v___x_376_; lean_object* v___y_377_; uint8_t v___y_378_; 
+v_idx_372_ = 0;
+v_env_373_ = lean_st_ref_get_field(v_a_349_, v_idx_372_);
 v___x_374_ = l_Lean_Parser_getTokenTable(v_env_373_);
 lean_dec_ref(v_env_373_);
 v___x_375_ = lean_box(0);

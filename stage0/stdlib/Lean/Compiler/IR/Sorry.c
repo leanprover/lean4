@@ -15,7 +15,7 @@ extern "C" {
 #endif
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_IR_findRecordedSorryDep_x3f(lean_object*, lean_object*, lean_object*);
 lean_object* l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(lean_object*, lean_object*);
@@ -206,11 +206,9 @@ return _res;
 }
 v___jp_21_:
 {
-lean_object* v___x_24_; lean_object* v_env_25_; lean_object* v___x_26_; lean_object* v___x_27_; 
-v___x_24_ = lean_st_ref_get(v___y_23_);
-v_env_25_ = lean_ctor_get(v___x_24_, 0);
-lean_inc_ref(v_env_25_);
-lean_dec(v___x_24_);
+uint32_t v_idx_24_; lean_object* v_env_25_; lean_object* v___x_26_; lean_object* v___x_27_; 
+v_idx_24_ = 0;
+v_env_25_ = lean_st_ref_get_field(v___y_23_, v_idx_24_);
 v___x_26_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_25_, v_f_6_);
 lean_inc(v_f_6_);
 v___x_27_ = l_Lean_IR_findRecordedSorryDep_x3f(v_env_25_, v_f_6_, v___x_26_);

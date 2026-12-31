@@ -47,6 +47,7 @@ lean_object* l_Lean_Expr_getAppFn(lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_reduceMatcherApp_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_mkEqRefl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_Simp_simpAppArgRange(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -2601,11 +2602,9 @@ return v_res_818_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_getMatcherInfo_x3f___at___00__private_Lean_Meta_Sym_Simp_ControlFlow_0__Lean_Meta_Sym_Simp_simpMatch_spec__0___redArg(lean_object* v_declName_819_, lean_object* v___y_820_){
 _start:
 {
-lean_object* v___x_822_; lean_object* v_env_823_; lean_object* v___x_824_; uint8_t v_tag_825_; 
-v___x_822_ = lean_st_ref_get(v___y_820_);
-v_env_823_ = lean_ctor_get(v___x_822_, 0);
-lean_inc_ref(v_env_823_);
-lean_dec(v___x_822_);
+uint32_t v_idx_822_; lean_object* v_env_823_; lean_object* v___x_824_; uint8_t v_tag_825_; 
+v_idx_822_ = 0;
+v_env_823_ = lean_st_ref_get_field(v___y_820_, v_idx_822_);
 v___x_824_ = l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(v_env_823_, v_declName_819_);
 lean_dec_ref(v_env_823_);
 v_tag_825_ = 0;

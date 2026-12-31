@@ -81,8 +81,9 @@ lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_o
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_Name_append(lean_object*, lean_object*);
 uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -7795,11 +7796,9 @@ return v_res_2749_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Tactic_BVDecide_EPR_EprProblem_stratify_spec__17_spec__26(lean_object* v_msgData_2750_, lean_object* v___y_2751_, lean_object* v___y_2752_, lean_object* v___y_2753_, lean_object* v___y_2754_){
 _start:
 {
-lean_object* v___x_2756_; lean_object* v_env_2757_; uint8_t v___x_2758_; lean_object* v_env_2759_; lean_object* v___x_2760_; lean_object* v_toCold_2761_; lean_object* v_mctx_2762_; lean_object* v_lctx_2763_; lean_object* v_options_2764_; lean_object* v___x_2765_; lean_object* v___x_2766_; uint8_t v_tag_2767_; 
-v___x_2756_ = lean_st_ref_get(v___y_2754_);
-v_env_2757_ = lean_ctor_get(v___x_2756_, 0);
-lean_inc_ref(v_env_2757_);
-lean_dec(v___x_2756_);
+uint32_t v_idx_2756_; lean_object* v_env_2757_; uint8_t v___x_2758_; lean_object* v_env_2759_; lean_object* v___x_2760_; lean_object* v_toCold_2761_; lean_object* v_mctx_2762_; lean_object* v_lctx_2763_; lean_object* v_options_2764_; lean_object* v___x_2765_; lean_object* v___x_2766_; uint8_t v_tag_2767_; 
+v_idx_2756_ = 0;
+v_env_2757_ = lean_st_ref_get_field(v___y_2754_, v_idx_2756_);
 v___x_2758_ = 0;
 v_env_2759_ = l_Lean_Environment_setRecordingDeps(v_env_2757_, v___x_2758_);
 v___x_2760_ = lean_st_ref_get(v___y_2752_);

@@ -26,6 +26,7 @@ lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 LEAN_EXPORT struct lean_results_1 l___private_Lake_DSL_AttributesCore_0__Lake_initFn___lam__0_00___x40_Lake_DSL_AttributesCore_3272526623____hygCtx___hyg_2_(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_DSL_AttributesCore_0__Lake_initFn___lam__0_00___x40_Lake_DSL_AttributesCore_3272526623____hygCtx___hyg_2____boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l___private_Lake_DSL_AttributesCore_0__Lake_initFn___closed__0_00___x40_Lake_DSL_AttributesCore_3272526623____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Lake_DSL_AttributesCore_0__Lake_initFn___lam__0_00___x40_Lake_DSL_AttributesCore_3272526623____hygCtx___hyg_2____boxed, .m_arity = 4, .m_num_fixed = 0, .m_objs = {} };
@@ -558,11 +559,9 @@ return v_res_132_;
 LEAN_EXPORT struct lean_results_1 l___private_Lake_DSL_AttributesCore_0__Lake_initFn___lam__0_00___x40_Lake_DSL_AttributesCore_2501670873____hygCtx___hyg_2_(lean_object* v___y_133_, lean_object* v___y_134_){
 _start:
 {
-lean_object* v___x_136_; lean_object* v_env_137_; uint8_t v_tag_138_; 
-v___x_136_ = lean_st_ref_get(v___y_134_);
-v_env_137_ = lean_ctor_get(v___x_136_, 0);
-lean_inc_ref(v_env_137_);
-lean_dec(v___x_136_);
+uint32_t v_idx_136_; lean_object* v_env_137_; uint8_t v_tag_138_; 
+v_idx_136_ = 0;
+v_env_137_ = lean_st_ref_get_field(v___y_134_, v_idx_136_);
 v_tag_138_ = 0;
 struct lean_results_1 _res = {v_env_137_, v_tag_138_};
 return _res;

@@ -80,6 +80,7 @@ lean_object* l_IO_Promise_result_x21___redArg(lean_object*);
 lean_object* l_IO_CancelToken_new();
 lean_object* lean_dbg_trace(lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Tactic_instInhabitedTacticM___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_Core_getMessageLog___redArg(lean_object*);
 lean_object* l_Lean_Language_Snapshot_Diagnostics_ofMessageLog(lean_object*);
 lean_object* l_Lean_Language_instInhabitedSnapshotTask_default___redArg(lean_object*);
@@ -957,11 +958,9 @@ return v_res_130_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_logAt___at___00Lean_log___at___00Lean_Server_Test_Cancel___aux__Lean__Server__Test__Cancel______elabRules__Lean__Server__Test__Cancel__tacticWait__for__cancel__once__1_spec__1_spec__1_spec__4(lean_object* v_msgData_131_, lean_object* v___y_132_, lean_object* v___y_133_, lean_object* v___y_134_, lean_object* v___y_135_){
 _start:
 {
-lean_object* v___x_137_; lean_object* v_env_138_; uint8_t v___x_139_; lean_object* v_env_140_; lean_object* v___x_141_; lean_object* v_toCold_142_; lean_object* v_mctx_143_; lean_object* v_lctx_144_; lean_object* v_options_145_; lean_object* v___x_146_; lean_object* v___x_147_; uint8_t v_tag_148_; 
-v___x_137_ = lean_st_ref_get(v___y_135_);
-v_env_138_ = lean_ctor_get(v___x_137_, 0);
-lean_inc_ref(v_env_138_);
-lean_dec(v___x_137_);
+uint32_t v_idx_137_; lean_object* v_env_138_; uint8_t v___x_139_; lean_object* v_env_140_; lean_object* v___x_141_; lean_object* v_toCold_142_; lean_object* v_mctx_143_; lean_object* v_lctx_144_; lean_object* v_options_145_; lean_object* v___x_146_; lean_object* v___x_147_; uint8_t v_tag_148_; 
+v_idx_137_ = 0;
+v_env_138_ = lean_st_ref_get_field(v___y_135_, v_idx_137_);
 v___x_139_ = 0;
 v_env_140_ = l_Lean_Environment_setRecordingDeps(v_env_138_, v___x_139_);
 v___x_141_ = lean_st_ref_get(v___y_133_);
@@ -1817,10 +1816,10 @@ lean_object* v___y_483_ = _args[16];
 lean_object* v___y_484_ = _args[17];
 _start:
 {
-uint8_t v___x_13222__boxed_485_; lean_object* v_res_486_; 
-v___x_13222__boxed_485_ = lean_unbox(v___x_472_);
+uint8_t v___x_13223__boxed_485_; lean_object* v_res_486_; 
+v___x_13223__boxed_485_ = lean_unbox(v___x_472_);
 {
-struct lean_results_1 _res = l_Lean_Server_Test_Cancel___aux__Lean__Server__Test__Cancel______elabRules__Lean__Server__Test__Cancel__tacticWait__for__cancel__once__1___lam__0(v___x_467_, v___x_468_, v___x_469_, v___x_470_, v___x_471_, v___x_13222__boxed_485_, v___x_473_, v_val_474_, v_x_475_, v___y_476_, v___y_477_, v___y_478_, v___y_479_, v___y_480_, v___y_481_, v___y_482_, v___y_483_);
+struct lean_results_1 _res = l_Lean_Server_Test_Cancel___aux__Lean__Server__Test__Cancel______elabRules__Lean__Server__Test__Cancel__tacticWait__for__cancel__once__1___lam__0(v___x_467_, v___x_468_, v___x_469_, v___x_470_, v___x_471_, v___x_13223__boxed_485_, v___x_473_, v_val_474_, v_x_475_, v___y_476_, v___y_477_, v___y_478_, v___y_479_, v___y_480_, v___y_481_, v___y_482_, v___y_483_);
 v_res_486_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_486_, 0, _res.v0);
 }

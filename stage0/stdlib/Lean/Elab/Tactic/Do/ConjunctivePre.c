@@ -49,7 +49,7 @@ lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 uint8_t lean_usize_dec_lt(size_t, size_t);
 lean_object* lean_infer_type(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 size_t lean_array_size(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 static const lean_string_object l___private_Lean_Elab_Tactic_Do_ConjunctivePre_0__Lean_Elab_Tactic_VCGen_SpecAttr_specComponents_x3f___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l___private_Lean_Elab_Tactic_Do_ConjunctivePre_0__Lean_Elab_Tactic_VCGen_SpecAttr_specComponents_x3f___closed__0 = (const lean_object*)&l___private_Lean_Elab_Tactic_Do_ConjunctivePre_0__Lean_Elab_Tactic_VCGen_SpecAttr_specComponents_x3f___closed__0_value;
 static const lean_string_object l___private_Lean_Elab_Tactic_Do_ConjunctivePre_0__Lean_Elab_Tactic_VCGen_SpecAttr_specComponents_x3f___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 6, .m_capacity = 6, .m_length = 5, .m_data = "Order"};
@@ -1920,11 +1920,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_581_; lean_object* v_env_582_; uint8_t v___x_583_; uint8_t v_tag_584_; lean_object* v___x_585_; 
-v___x_581_ = lean_st_ref_get(v_a_555_);
-v_env_582_ = lean_ctor_get(v___x_581_, 0);
-lean_inc_ref(v_env_582_);
-lean_dec(v___x_581_);
+uint32_t v_idx_581_; lean_object* v_env_582_; uint8_t v___x_583_; uint8_t v_tag_584_; lean_object* v___x_585_; 
+v_idx_581_ = 0;
+v_env_582_ = lean_st_ref_get_field(v_a_555_, v_idx_581_);
 v___x_583_ = l___private_Lean_Elab_Tactic_Do_ConjunctivePre_0__Lean_Elab_Tactic_VCGen_SpecAttr_isConjunctiveIn(v_env_582_, v_qs_571_, v_fst_561_);
 lean_dec(v_fst_561_);
 lean_dec_ref(v_env_582_);

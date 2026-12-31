@@ -46,7 +46,7 @@ lean_object* l_ReaderT_instApplicativeOfMonad___redArg___lam__4(lean_object*, le
 lean_object* l_Lean_Meta_instMonadMetaM___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_instInhabitedOfMonad___redArg(lean_object*, lean_object*);
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_isClass(lean_object*, lean_object*);
 lean_object* l_Lean_getNonRecStructureCtor_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
@@ -58,6 +58,7 @@ lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* l_Array_extract___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* lean_array_get(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Environment_getProjectionFnInfo_x3f(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_findAsync_x3f(lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_AsyncConstantInfo_toConstantInfo(lean_object*);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -605,11 +606,9 @@ return v_res_146_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_OneFieldStructure_0__Lean_Meta_OneFieldStructure_oneFieldCtor_x3f___redArg(lean_object* v_structName_147_, lean_object* v_a_148_){
 _start:
 {
-lean_object* v___x_150_; lean_object* v_env_151_; uint8_t v___x_152_; 
-v___x_150_ = lean_st_ref_get(v_a_148_);
-v_env_151_ = lean_ctor_get(v___x_150_, 0);
-lean_inc_ref(v_env_151_);
-lean_dec(v___x_150_);
+uint32_t v_idx_150_; lean_object* v_env_151_; uint8_t v___x_152_; 
+v_idx_150_ = 0;
+v_env_151_ = lean_st_ref_get_field(v_a_148_, v_idx_150_);
 v___x_152_ = l_Lean_isClass(v_env_151_, v_structName_147_);
 if (v___x_152_ == 0)
 {
@@ -1703,11 +1702,9 @@ return _res;
 }
 v___jp_464_:
 {
-lean_object* v___x_466_; lean_object* v_env_467_; lean_object* v___x_468_; 
-v___x_466_ = lean_st_ref_get(v_a_372_);
-v_env_467_ = lean_ctor_get(v___x_466_, 0);
-lean_inc_ref(v_env_467_);
-lean_dec(v___x_466_);
+uint32_t v_idx_466_; lean_object* v_env_467_; lean_object* v___x_468_; 
+v_idx_466_ = 0;
+v_env_467_ = lean_st_ref_get_field(v_a_372_, v_idx_466_);
 lean_inc(v_declName_426_);
 v___x_468_ = l_Lean_Environment_getProjectionFnInfo_x3f(v_env_467_, v_declName_426_);
 lean_dec_ref(v_env_467_);

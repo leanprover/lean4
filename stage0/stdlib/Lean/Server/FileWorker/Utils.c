@@ -48,6 +48,7 @@ lean_object* l_Lean_Server_ServerTask_mapCheap___redArg(lean_object*, lean_objec
 lean_object* lean_task_pure(lean_object*);
 lean_object* l_Lean_Server_mkPublishDiagnosticsNotification(lean_object*, lean_object*, lean_object*);
 lean_object* lean_io_mono_ms_now();
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Std_Mutex_new___redArg(lean_object*);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* lean_io_get_random_bytes(size_t);
@@ -1230,11 +1231,9 @@ return v_res_392_;
 LEAN_EXPORT lean_object* l_Lean_Server_FileWorker_EditableDocumentCore_update___lam__0(lean_object* v___y_393_){
 _start:
 {
-lean_object* v___x_395_; lean_object* v_stickyDiagsRef_396_; 
-v___x_395_ = lean_st_ref_get(v___y_393_);
-v_stickyDiagsRef_396_ = lean_ctor_get(v___x_395_, 0);
-lean_inc(v_stickyDiagsRef_396_);
-lean_dec(v___x_395_);
+uint32_t v_idx_395_; lean_object* v_stickyDiagsRef_396_; 
+v_idx_395_ = 0;
+v_stickyDiagsRef_396_ = lean_st_ref_get_field(v___y_393_, v_idx_395_);
 return v_stickyDiagsRef_396_;
 }
 }

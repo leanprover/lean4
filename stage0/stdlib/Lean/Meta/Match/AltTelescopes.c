@@ -18,8 +18,9 @@ lean_object* v0;
 uint8_t v1;
 };
 struct lean_results_1 l___private_Lean_Meta_Basic_0__Lean_Meta_withLocalDeclImp(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 uint8_t lean_usize_dec_lt(size_t, size_t);
 lean_object* lean_array_uget(lean_object*, size_t);
 lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
@@ -409,11 +410,9 @@ return v_res_76_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go_spec__6_spec__9(lean_object* v_msgData_77_, lean_object* v___y_78_, lean_object* v___y_79_, lean_object* v___y_80_, lean_object* v___y_81_){
 _start:
 {
-lean_object* v___x_83_; lean_object* v_env_84_; uint8_t v___x_85_; lean_object* v_env_86_; lean_object* v___x_87_; lean_object* v_toCold_88_; lean_object* v_mctx_89_; lean_object* v_lctx_90_; lean_object* v_options_91_; lean_object* v___x_92_; lean_object* v___x_93_; uint8_t v_tag_94_; 
-v___x_83_ = lean_st_ref_get(v___y_81_);
-v_env_84_ = lean_ctor_get(v___x_83_, 0);
-lean_inc_ref(v_env_84_);
-lean_dec(v___x_83_);
+uint32_t v_idx_83_; lean_object* v_env_84_; uint8_t v___x_85_; lean_object* v_env_86_; lean_object* v___x_87_; lean_object* v_toCold_88_; lean_object* v_mctx_89_; lean_object* v_lctx_90_; lean_object* v_options_91_; lean_object* v___x_92_; lean_object* v___x_93_; uint8_t v_tag_94_; 
+v_idx_83_ = 0;
+v_env_84_ = lean_st_ref_get_field(v___y_81_, v_idx_83_);
 v___x_85_ = 0;
 v_env_86_ = l_Lean_Environment_setRecordingDeps(v_env_84_, v___x_85_);
 v___x_87_ = lean_st_ref_get(v___y_79_);
@@ -1041,10 +1040,10 @@ return l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVar
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0___boxed(lean_object* v_body_346_, lean_object* v_ys_347_, lean_object* v_args_348_, lean_object* v_mask_349_, lean_object* v___x_350_, lean_object* v_i_351_, lean_object* v_altType_352_, lean_object* v_altInfo_353_, lean_object* v_k_354_, lean_object* v_a_355_, lean_object* v_y_356_, lean_object* v___y_357_, lean_object* v___y_358_, lean_object* v___y_359_, lean_object* v___y_360_, lean_object* v___y_361_){
 _start:
 {
-uint8_t v___x_3511__boxed_362_; lean_object* v_res_363_; 
-v___x_3511__boxed_362_ = lean_unbox(v___x_350_);
+uint8_t v___x_3512__boxed_362_; lean_object* v_res_363_; 
+v___x_3512__boxed_362_ = lean_unbox(v___x_350_);
 {
-struct lean_results_1 _res = l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0(v_body_346_, v_ys_347_, v_args_348_, v_mask_349_, v___x_3511__boxed_362_, v_i_351_, v_altType_352_, v_altInfo_353_, v_k_354_, v_a_355_, v_y_356_, v___y_357_, v___y_358_, v___y_359_, v___y_360_);
+struct lean_results_1 _res = l___private_Lean_Meta_Match_AltTelescopes_0__Lean_Meta_Match_forallAltVarsTelescope_go___redArg___lam__0(v_body_346_, v_ys_347_, v_args_348_, v_mask_349_, v___x_3512__boxed_362_, v_i_351_, v_altType_352_, v_altInfo_353_, v_k_354_, v_a_355_, v_y_356_, v___y_357_, v___y_358_, v___y_359_, v___y_360_);
 v_res_363_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_363_, 0, _res.v0);
 }

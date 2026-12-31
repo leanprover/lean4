@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_instBEqError_beq___boxed(lean_object*, lean_object*);
 uint8_t l_instBEqOption_beq___redArg(lean_object*, lean_object*, lean_object*);
@@ -41,6 +41,7 @@ lean_object* l_Lean_Parser_ParserState_next_x27___redArg(lean_object*, lean_obje
 lean_object* l_Lean_Parser_ParserState_mkEOIError(lean_object*, lean_object*);
 lean_object* lean_string_utf8_next_fast(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_atomicFn(lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -1393,11 +1394,9 @@ return v___x_370_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Syntax_MonadTraverser_getCur___at___00Lake_Toml_atom_formatter_spec__0___redArg(lean_object* v___y_371_){
 _start:
 {
-lean_object* v___x_373_; lean_object* v_stxTrav_374_; lean_object* v_cur_375_; uint8_t v_tag_376_; 
-v___x_373_ = lean_st_ref_get(v___y_371_);
-v_stxTrav_374_ = lean_ctor_get(v___x_373_, 0);
-lean_inc_ref(v_stxTrav_374_);
-lean_dec(v___x_373_);
+uint32_t v_idx_373_; lean_object* v_stxTrav_374_; lean_object* v_cur_375_; uint8_t v_tag_376_; 
+v_idx_373_ = 0;
+v_stxTrav_374_ = lean_st_ref_get_field(v___y_371_, v_idx_373_);
 v_cur_375_ = lean_ctor_get(v_stxTrav_374_, 0);
 lean_inc(v_cur_375_);
 lean_dec_ref(v_stxTrav_374_);
@@ -3467,11 +3466,9 @@ return v_res_1290_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Syntax_MonadTraverser_getCur___at___00Lake_Toml_dynamicNode_parenthesizer_spec__0___redArg(lean_object* v___y_1291_){
 _start:
 {
-lean_object* v___x_1293_; lean_object* v_stxTrav_1294_; lean_object* v_cur_1295_; uint8_t v_tag_1296_; 
-v___x_1293_ = lean_st_ref_get(v___y_1291_);
-v_stxTrav_1294_ = lean_ctor_get(v___x_1293_, 0);
-lean_inc_ref(v_stxTrav_1294_);
-lean_dec(v___x_1293_);
+uint32_t v_idx_1293_; lean_object* v_stxTrav_1294_; lean_object* v_cur_1295_; uint8_t v_tag_1296_; 
+v_idx_1293_ = 0;
+v_stxTrav_1294_ = lean_st_ref_get_field(v___y_1291_, v_idx_1293_);
 v_cur_1295_ = lean_ctor_get(v_stxTrav_1294_, 0);
 lean_inc(v_cur_1295_);
 lean_dec_ref(v_stxTrav_1294_);

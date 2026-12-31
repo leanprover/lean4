@@ -70,6 +70,7 @@ lean_object* l_Lean_IR_Decl_params(lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_IR_LocalContext_addLocal(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_IR_LocalContext_addJP(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_IR_LocalContext_addParam(lean_object*, lean_object*);
@@ -1882,11 +1883,9 @@ return v___x_407_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_Checker_markVar(lean_object* v_x_410_, lean_object* v_a_411_, lean_object* v_a_412_, lean_object* v_a_413_, lean_object* v_a_414_){
 _start:
 {
-lean_object* v_foundJPs_417_; lean_object* v___y_418_; lean_object* v___y_419_; lean_object* v___y_420_; lean_object* v___y_425_; lean_object* v___x_432_; lean_object* v_foundVars_433_; uint8_t v___x_434_; 
-v___x_432_ = lean_st_ref_get(v_a_412_);
-v_foundVars_433_ = lean_ctor_get(v___x_432_, 0);
-lean_inc(v_foundVars_433_);
-lean_dec(v___x_432_);
+lean_object* v_foundJPs_417_; lean_object* v___y_418_; lean_object* v___y_419_; lean_object* v___y_420_; lean_object* v___y_425_; uint32_t v_idx_432_; lean_object* v_foundVars_433_; uint8_t v___x_434_; 
+v_idx_432_ = 0;
+v_foundVars_433_ = lean_st_ref_get_field(v_a_412_, v_idx_432_);
 v___x_434_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_IR_Checker_markVar_spec__0___redArg(v_x_410_, v_foundVars_433_);
 lean_dec(v_foundVars_433_);
 if (v___x_434_ == 0)
@@ -1996,11 +1995,9 @@ return v___x_463_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_Checker_markJP(lean_object* v_j_465_, lean_object* v_a_466_, lean_object* v_a_467_, lean_object* v_a_468_, lean_object* v_a_469_){
 _start:
 {
-lean_object* v___y_472_; lean_object* v___y_473_; lean_object* v___y_474_; lean_object* v___y_475_; lean_object* v___y_480_; lean_object* v___x_487_; lean_object* v_foundJPs_488_; uint8_t v___x_489_; 
-v___x_487_ = lean_st_ref_get(v_a_467_);
-v_foundJPs_488_ = lean_ctor_get(v___x_487_, 1);
-lean_inc(v_foundJPs_488_);
-lean_dec(v___x_487_);
+lean_object* v___y_472_; lean_object* v___y_473_; lean_object* v___y_474_; lean_object* v___y_475_; lean_object* v___y_480_; uint32_t v_idx_487_; lean_object* v_foundJPs_488_; uint8_t v___x_489_; 
+v_idx_487_ = 1;
+v_foundJPs_488_ = lean_st_ref_get_field(v_a_467_, v_idx_487_);
 v___x_489_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_IR_Checker_markVar_spec__0___redArg(v_j_465_, v_foundJPs_488_);
 lean_dec(v_foundJPs_488_);
 if (v___x_489_ == 0)

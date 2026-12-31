@@ -97,6 +97,7 @@ lean_object* l_Lean_Meta_Sym_Simp_simpCond___boxed(lean_object*, lean_object*, l
 struct lean_results_1 l_Lean_Meta_Sym_getBoolTrueExpr___redArg(lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_getBoolFalseExpr___redArg(lean_object*);
 lean_object* l_Lean_mkApp7(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
@@ -9285,11 +9286,9 @@ return v_res_2987_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Tactic_Cbv_reduceRecMatcher_spec__0_spec__0(lean_object* v_msgData_2988_, lean_object* v___y_2989_, lean_object* v___y_2990_, lean_object* v___y_2991_, lean_object* v___y_2992_){
 _start:
 {
-lean_object* v___x_2994_; lean_object* v_env_2995_; uint8_t v___x_2996_; lean_object* v_env_2997_; lean_object* v___x_2998_; lean_object* v_toCold_2999_; lean_object* v_mctx_3000_; lean_object* v_lctx_3001_; lean_object* v_options_3002_; lean_object* v___x_3003_; lean_object* v___x_3004_; uint8_t v_tag_3005_; 
-v___x_2994_ = lean_st_ref_get(v___y_2992_);
-v_env_2995_ = lean_ctor_get(v___x_2994_, 0);
-lean_inc_ref(v_env_2995_);
-lean_dec(v___x_2994_);
+uint32_t v_idx_2994_; lean_object* v_env_2995_; uint8_t v___x_2996_; lean_object* v_env_2997_; lean_object* v___x_2998_; lean_object* v_toCold_2999_; lean_object* v_mctx_3000_; lean_object* v_lctx_3001_; lean_object* v_options_3002_; lean_object* v___x_3003_; lean_object* v___x_3004_; uint8_t v_tag_3005_; 
+v_idx_2994_ = 0;
+v_env_2995_ = lean_st_ref_get_field(v___y_2992_, v_idx_2994_);
 v___x_2996_ = 0;
 v_env_2997_ = l_Lean_Environment_setRecordingDeps(v_env_2995_, v___x_2996_);
 v___x_2998_ = lean_st_ref_get(v___y_2990_);
@@ -10189,11 +10188,9 @@ return v_res_3370_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_getMatcherInfo_x3f___at___00Lean_Meta_Tactic_Cbv_tryMatcher_spec__0___redArg(lean_object* v_declName_3371_, lean_object* v___y_3372_){
 _start:
 {
-lean_object* v___x_3374_; lean_object* v_env_3375_; lean_object* v___x_3376_; uint8_t v_tag_3377_; 
-v___x_3374_ = lean_st_ref_get(v___y_3372_);
-v_env_3375_ = lean_ctor_get(v___x_3374_, 0);
-lean_inc_ref(v_env_3375_);
-lean_dec(v___x_3374_);
+uint32_t v_idx_3374_; lean_object* v_env_3375_; lean_object* v___x_3376_; uint8_t v_tag_3377_; 
+v_idx_3374_ = 0;
+v_env_3375_ = lean_st_ref_get_field(v___y_3372_, v_idx_3374_);
 v___x_3376_ = l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(v_env_3375_, v_declName_3371_);
 lean_dec_ref(v_env_3375_);
 v_tag_3377_ = 0;

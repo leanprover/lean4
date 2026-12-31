@@ -16,7 +16,7 @@ extern "C" {
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
@@ -43,6 +43,7 @@ uint8_t l_Lean_Syntax_isNone(lean_object*);
 lean_object* l_Lean_Syntax_getArgs(lean_object*);
 lean_object* lean_array_to_list(lean_object*);
 lean_object* l_List_reverse___redArg(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
 lean_object* lean_array_uget(lean_object*, size_t);
 lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
@@ -481,11 +482,9 @@ return v_r_31_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_CollectParams_0__Lean_Meta_Grind_Collector_pushParam___redArg(lean_object* v_p_32_, lean_object* v_a_33_){
 _start:
 {
-lean_object* v___x_35_; lean_object* v_params_36_; uint8_t v___x_37_; 
-v___x_35_ = lean_st_ref_get(v_a_33_);
-v_params_36_ = lean_ctor_get(v___x_35_, 0);
-lean_inc_ref(v_params_36_);
-lean_dec(v___x_35_);
+uint32_t v_idx_35_; lean_object* v_params_36_; uint8_t v___x_37_; 
+v_idx_35_ = 0;
+v_params_36_ = lean_st_ref_get_field(v_a_33_, v_idx_35_);
 v___x_37_ = l_Array_contains___at___00__private_Lean_Meta_Tactic_Grind_CollectParams_0__Lean_Meta_Grind_Collector_pushParam_spec__0(v_params_36_, v_p_32_);
 lean_dec_ref(v_params_36_);
 if (v___x_37_ == 0)
@@ -628,11 +627,9 @@ return v_r_85_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_CollectParams_0__Lean_Meta_Grind_Collector_pushAnchor___redArg(lean_object* v_a_86_, lean_object* v_a_87_){
 _start:
 {
-lean_object* v___x_89_; lean_object* v_anchors_90_; uint8_t v___x_91_; 
-v___x_89_ = lean_st_ref_get(v_a_87_);
-v_anchors_90_ = lean_ctor_get(v___x_89_, 1);
-lean_inc_ref(v_anchors_90_);
-lean_dec(v___x_89_);
+uint32_t v_idx_89_; lean_object* v_anchors_90_; uint8_t v___x_91_; 
+v_idx_89_ = 1;
+v_anchors_90_ = lean_st_ref_get_field(v_a_87_, v_idx_89_);
 v___x_91_ = l_Array_contains___at___00__private_Lean_Meta_Tactic_Grind_CollectParams_0__Lean_Meta_Grind_Collector_pushAnchor_spec__0(v_anchors_90_, v_a_86_);
 lean_dec_ref(v_anchors_90_);
 if (v___x_91_ == 0)
@@ -2434,12 +2431,10 @@ v___y_845_ = _res.v1;
 }
 if (v___y_845_ == 0)
 {
-lean_object* v___x_846_; lean_object* v_rounds_847_; uint8_t v___x_848_; 
+uint32_t v_idx_846_; lean_object* v_rounds_847_; uint8_t v___x_848_; 
 lean_dec(v___y_844_);
-v___x_846_ = lean_st_ref_get(v___y_826_);
-v_rounds_847_ = lean_ctor_get(v___x_846_, 2);
-lean_inc(v_rounds_847_);
-lean_dec(v___x_846_);
+v_idx_846_ = 2;
+v_rounds_847_ = lean_st_ref_get_field(v___y_826_, v_idx_846_);
 v___x_848_ = lean_nat_dec_le(v_b_825_, v_rounds_847_);
 if (v___x_848_ == 0)
 {

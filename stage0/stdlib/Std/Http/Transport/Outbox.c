@@ -40,6 +40,7 @@ lean_object* lean_io_promise_new();
 lean_object* lean_io_promise_result_opt(lean_object*);
 lean_object* l_Std_CancellationContext_cancel(lean_object*, lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
@@ -955,11 +956,9 @@ return v_res_253_;
 LEAN_EXPORT lean_object* l___private_Std_Http_Transport_Outbox_0__Std_Http_Internal_Outbox_write___redArg___lam__0(lean_object* v_timer_254_, lean_object* v_writeTimeout_255_, lean_object* v_inst_256_, lean_object* v_outbox_257_, lean_object* v_state_258_, lean_object* v_maxWriteBytes_259_, lean_object* v_result_260_){
 _start:
 {
-lean_object* v___y_263_; lean_object* v_fst_274_; lean_object* v_snd_275_; uint8_t v___y_284_; lean_object* v___y_285_; lean_object* v___y_286_; lean_object* v___y_287_; uint8_t v___y_288_; lean_object* v___y_289_; lean_object* v___y_290_; lean_object* v___x_357_; lean_object* v_watchdog_358_; uint8_t v___x_359_; 
-v___x_357_ = lean_st_ref_get(v_timer_254_);
-v_watchdog_358_ = lean_ctor_get(v___x_357_, 1);
-lean_inc_ref(v_watchdog_358_);
-lean_dec(v___x_357_);
+lean_object* v___y_263_; lean_object* v_fst_274_; lean_object* v_snd_275_; uint8_t v___y_284_; lean_object* v___y_285_; lean_object* v___y_286_; lean_object* v___y_287_; uint8_t v___y_288_; lean_object* v___y_289_; lean_object* v___y_290_; uint32_t v_idx_357_; lean_object* v_watchdog_358_; uint8_t v___x_359_; 
+v_idx_357_ = 1;
+v_watchdog_358_ = lean_st_ref_get_field(v_timer_254_, v_idx_357_);
 v___x_359_ = l_Std_Async_Watchdog_disarm(v_watchdog_358_);
 if (v___x_359_ == 0)
 {
@@ -979,11 +978,9 @@ v___x_265_ = lean_unsigned_to_nat(0u);
 v___x_266_ = lean_nat_dec_eq(v___x_264_, v___x_265_);
 if (v___x_266_ == 0)
 {
-lean_object* v___x_267_; lean_object* v_watchdog_268_; lean_object* v___x_269_; lean_object* v___x_270_; lean_object* v___x_271_; 
-v___x_267_ = lean_st_ref_get(v_timer_254_);
-v_watchdog_268_ = lean_ctor_get(v___x_267_, 1);
-lean_inc_ref(v_watchdog_268_);
-lean_dec(v___x_267_);
+uint32_t v_idx_267_; lean_object* v_watchdog_268_; lean_object* v___x_269_; lean_object* v___x_270_; lean_object* v___x_271_; 
+v_idx_267_ = 1;
+v_watchdog_268_ = lean_st_ref_get_field(v_timer_254_, v_idx_267_);
 v___x_269_ = lean_nat_to_int(v_writeTimeout_255_);
 v___x_270_ = l_Std_Async_Watchdog_arm(v_watchdog_268_, v___x_269_);
 lean_dec(v___x_269_);
@@ -1752,14 +1749,12 @@ return v_snd_437_;
 }
 else
 {
-lean_object* v_snd_438_; lean_object* v___x_439_; lean_object* v_watchdog_440_; lean_object* v___x_441_; lean_object* v___x_442_; lean_object* v___x_443_; lean_object* v___x_444_; uint8_t v_failed_445_; 
+lean_object* v_snd_438_; uint32_t v_idx_439_; lean_object* v_watchdog_440_; lean_object* v___x_441_; lean_object* v___x_442_; lean_object* v___x_443_; lean_object* v___x_444_; uint8_t v_failed_445_; 
 v_snd_438_ = lean_ctor_get(v_fst_432_, 1);
 lean_inc(v_snd_438_);
 lean_dec_ref(v_fst_432_);
-v___x_439_ = lean_st_ref_get(v_timer_423_);
-v_watchdog_440_ = lean_ctor_get(v___x_439_, 1);
-lean_inc_ref(v_watchdog_440_);
-lean_dec(v___x_439_);
+v_idx_439_ = 1;
+v_watchdog_440_ = lean_st_ref_get_field(v_timer_423_, v_idx_439_);
 lean_inc(v_writeTimeout_420_);
 v___x_441_ = lean_nat_to_int(v_writeTimeout_420_);
 v___x_442_ = l_Std_Async_Watchdog_arm(v_watchdog_440_, v___x_441_);
@@ -2469,12 +2464,10 @@ return v___x_751_;
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Outbox_lateSelector___redArg(lean_object* v_outbox_752_){
 _start:
 {
-lean_object* v_timer_754_; lean_object* v___x_755_; lean_object* v_ctx_756_; lean_object* v_token_757_; lean_object* v___x_758_; 
+lean_object* v_timer_754_; uint32_t v_idx_755_; lean_object* v_ctx_756_; lean_object* v_token_757_; lean_object* v___x_758_; 
 v_timer_754_ = lean_ctor_get(v_outbox_752_, 4);
-v___x_755_ = lean_st_ref_get(v_timer_754_);
-v_ctx_756_ = lean_ctor_get(v___x_755_, 0);
-lean_inc_ref(v_ctx_756_);
-lean_dec(v___x_755_);
+v_idx_755_ = 0;
+v_ctx_756_ = lean_st_ref_get_field(v_timer_754_, v_idx_755_);
 v_token_757_ = lean_ctor_get(v_ctx_756_, 1);
 lean_inc_ref(v_token_757_);
 lean_dec_ref(v_ctx_756_);

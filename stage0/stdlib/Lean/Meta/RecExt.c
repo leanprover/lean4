@@ -23,7 +23,7 @@ lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_TagDeclarationExtension_tag(lean_object*, lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 uint8_t l_Lean_TagDeclarationExtension_isTagged(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l___private_Lean_Meta_RecExt_0__Lean_Meta_initFn___closed__0_00___x40_Lean_Meta_RecExt_2067193597____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "recExt"};
@@ -218,11 +218,9 @@ return v_res_60_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_isRecursiveDefinition___redArg(lean_object* v_declName_61_, lean_object* v_a_62_){
 _start:
 {
-lean_object* v___x_64_; lean_object* v_env_65_; lean_object* v___x_66_; lean_object* v_toEnvExtension_67_; lean_object* v_asyncMode_68_; lean_object* v___x_69_; uint8_t v___x_70_; uint8_t v_tag_71_; lean_object* v___x_72_; 
-v___x_64_ = lean_st_ref_get(v_a_62_);
-v_env_65_ = lean_ctor_get(v___x_64_, 0);
-lean_inc_ref(v_env_65_);
-lean_dec(v___x_64_);
+uint32_t v_idx_64_; lean_object* v_env_65_; lean_object* v___x_66_; lean_object* v_toEnvExtension_67_; lean_object* v_asyncMode_68_; lean_object* v___x_69_; uint8_t v___x_70_; uint8_t v_tag_71_; lean_object* v___x_72_; 
+v_idx_64_ = 0;
+v_env_65_ = lean_st_ref_get_field(v_a_62_, v_idx_64_);
 v___x_66_ = l_Lean_Meta_recExt;
 v_toEnvExtension_67_ = lean_ctor_get(v___x_66_, 0);
 v_asyncMode_68_ = lean_ctor_get(v_toEnvExtension_67_, 2);

@@ -53,7 +53,7 @@ uint8_t v1;
 };
 struct lean_results_1 l_Lean_registerEnvExtension___redArg(lean_object*, lean_object*, lean_object*, lean_object*, uint8_t, uint8_t);
 lean_object* l_Lean_PersistentHashMap_instInhabited___redArg();
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -1398,12 +1398,10 @@ return v___x_466_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_cacheAuxDecl_spec__0___redArg(lean_object* v_ext_467_, lean_object* v_a_468_, lean_object* v_a_469_){
 _start:
 {
-lean_object* v___x_471_; lean_object* v___x_472_; lean_object* v_env_473_; lean_object* v_asyncMode_474_; lean_object* v___x_475_; uint8_t v___x_476_; lean_object* v___x_477_; lean_object* v_snd_478_; lean_object* v___x_479_; uint8_t v_tag_480_; 
+lean_object* v___x_471_; uint32_t v_idx_472_; lean_object* v_env_473_; lean_object* v_asyncMode_474_; lean_object* v___x_475_; uint8_t v___x_476_; lean_object* v___x_477_; lean_object* v_snd_478_; lean_object* v___x_479_; uint8_t v_tag_480_; 
 v___x_471_ = lean_obj_once(&l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_cacheAuxDecl_spec__0___redArg___closed__1, &l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_cacheAuxDecl_spec__0___redArg___closed__1_once, _init_l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_cacheAuxDecl_spec__0___redArg___closed__1);
-v___x_472_ = lean_st_ref_get(v_a_469_);
-v_env_473_ = lean_ctor_get(v___x_472_, 0);
-lean_inc_ref(v_env_473_);
-lean_dec(v___x_472_);
+v_idx_472_ = 0;
+v_env_473_ = lean_st_ref_get_field(v_a_469_, v_idx_472_);
 v_asyncMode_474_ = lean_ctor_get(v_ext_467_, 2);
 v___x_475_ = lean_box(0);
 v___x_476_ = 0;

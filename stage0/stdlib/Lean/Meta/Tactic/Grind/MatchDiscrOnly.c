@@ -24,7 +24,7 @@ lean_object* l_Lean_Expr_appFnCleanup___redArg(lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isConstOf(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Simp_simpMatchDiscrs_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -260,11 +260,9 @@ return v_r_33_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_getMatcherInfo_x3f___at___00Lean_Meta_Grind_reduceSimpMatchDiscrsOnly_spec__0___redArg(lean_object* v_declName_34_, lean_object* v___y_35_){
 _start:
 {
-lean_object* v___x_37_; lean_object* v_env_38_; lean_object* v___x_39_; uint8_t v_tag_40_; 
-v___x_37_ = lean_st_ref_get(v___y_35_);
-v_env_38_ = lean_ctor_get(v___x_37_, 0);
-lean_inc_ref(v_env_38_);
-lean_dec(v___x_37_);
+uint32_t v_idx_37_; lean_object* v_env_38_; lean_object* v___x_39_; uint8_t v_tag_40_; 
+v_idx_37_ = 0;
+v_env_38_ = lean_st_ref_get_field(v___y_35_, v_idx_37_);
 v___x_39_ = l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(v_env_38_, v_declName_34_);
 lean_dec_ref(v_env_38_);
 v_tag_40_ = 0;

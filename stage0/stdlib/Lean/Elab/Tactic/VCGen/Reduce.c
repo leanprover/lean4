@@ -22,7 +22,7 @@ struct lean_results_1 l_Lean_Meta_projectCore_x3f___redArg(lean_object*, lean_ob
 size_t lean_ptr_addr(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 struct lean_results_1 l_Lean_Meta_Sym_unfoldReducible(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Environment_isProjectionFn(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_shareCommonInc(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_array_get_size(lean_object*);
@@ -32,6 +32,7 @@ lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_array_get_borrowed(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Expr_app___override(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_Internal_Sym_share1___redArg(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_Internal_Sym_assertShared(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
 uint8_t l_Lean_Expr_isApp(lean_object*);
@@ -241,11 +242,9 @@ return v_res_41_;
 LEAN_EXPORT struct lean_results_1 l_Lean_isProjectionFn___at___00__private_Lean_Elab_Tactic_VCGen_Reduce_0__Lean_Elab_Tactic_VCGen_reduceHead_x3f_go_spec__1___redArg(lean_object* v_declName_42_, lean_object* v___y_43_){
 _start:
 {
-lean_object* v___x_45_; lean_object* v_env_46_; uint8_t v___x_47_; uint8_t v_tag_48_; lean_object* v___x_49_; 
-v___x_45_ = lean_st_ref_get(v___y_43_);
-v_env_46_ = lean_ctor_get(v___x_45_, 0);
-lean_inc_ref(v_env_46_);
-lean_dec(v___x_45_);
+uint32_t v_idx_45_; lean_object* v_env_46_; uint8_t v___x_47_; uint8_t v_tag_48_; lean_object* v___x_49_; 
+v_idx_45_ = 0;
+v_env_46_ = lean_st_ref_get_field(v___y_43_, v_idx_45_);
 v___x_47_ = l_Lean_Environment_isProjectionFn(v_env_46_, v_declName_42_);
 lean_dec_ref(v_env_46_);
 v_tag_48_ = 0;
@@ -294,11 +293,9 @@ return v_res_72_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getExprMVarAssignment_x3f___at___00__private_Lean_Elab_Tactic_VCGen_Reduce_0__Lean_Elab_Tactic_VCGen_reduceHead_x3f_go_spec__2___redArg(lean_object* v_mvarId_73_, lean_object* v___y_74_){
 _start:
 {
-lean_object* v___x_76_; lean_object* v_mctx_77_; lean_object* v___x_78_; uint8_t v_tag_79_; 
-v___x_76_ = lean_st_ref_get(v___y_74_);
-v_mctx_77_ = lean_ctor_get(v___x_76_, 0);
-lean_inc_ref(v_mctx_77_);
-lean_dec(v___x_76_);
+uint32_t v_idx_76_; lean_object* v_mctx_77_; lean_object* v___x_78_; uint8_t v_tag_79_; 
+v_idx_76_ = 0;
+v_mctx_77_ = lean_st_ref_get_field(v___y_74_, v_idx_76_);
 v___x_78_ = l_Lean_MetavarContext_getExprAssignmentCore_x3f(v_mctx_77_, v_mvarId_73_);
 lean_dec_ref(v_mctx_77_);
 v_tag_79_ = 0;

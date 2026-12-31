@@ -57,7 +57,7 @@ lean_object* l_List_MergeSort_Internal_mergeSortTR_u2082___redArg(lean_object*, 
 lean_object* l_Lean_Elab_InfoTree_smallestInfo_x3f(lean_object*, lean_object*);
 lean_object* lean_infer_type(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -295,11 +295,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_18_; lean_object* v_mctx_19_; lean_object* v___x_20_; lean_object* v_fst_21_; lean_object* v_snd_22_; lean_object* v___x_23_; lean_object* v_cache_24_; lean_object* v_zetaDeltaFVarIds_25_; lean_object* v_postponed_26_; lean_object* v_diag_27_; lean_object* v___x_29_; uint8_t v_isShared_30_; uint8_t v_isSharedCheck_36_; 
-v___x_18_ = lean_st_ref_get(v___y_14_);
-v_mctx_19_ = lean_ctor_get(v___x_18_, 0);
-lean_inc_ref(v_mctx_19_);
-lean_dec(v___x_18_);
+uint32_t v_idx_18_; lean_object* v_mctx_19_; lean_object* v___x_20_; lean_object* v_fst_21_; lean_object* v_snd_22_; lean_object* v___x_23_; lean_object* v_cache_24_; lean_object* v_zetaDeltaFVarIds_25_; lean_object* v_postponed_26_; lean_object* v_diag_27_; lean_object* v___x_29_; uint8_t v_isShared_30_; uint8_t v_isSharedCheck_36_; 
+v_idx_18_ = 0;
+v_mctx_19_ = lean_st_ref_get_field(v___y_14_, v_idx_18_);
 v___x_20_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_13_, v_mctx_19_);
 v_fst_21_ = lean_ctor_get(v___x_20_, 0);
 lean_inc(v_fst_21_);

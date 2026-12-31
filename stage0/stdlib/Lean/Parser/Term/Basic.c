@@ -78,7 +78,7 @@ lean_object* l_Lean_Parser_many1_parenthesizer___boxed(lean_object*, lean_object
 lean_object* l_Lean_Parser_termParser_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Parser_optional_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_node_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_term_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_visitToken___redArg(lean_object*);
 struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_visitArgs(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -4697,11 +4697,9 @@ return v___x_1778_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Syntax_MonadTraverser_getCur___at___00Lean_Parser_Term_binderDefault_parenthesizer_spec__0___redArg(lean_object* v___y_1779_){
 _start:
 {
-lean_object* v___x_1781_; lean_object* v_stxTrav_1782_; lean_object* v_cur_1783_; uint8_t v_tag_1784_; 
-v___x_1781_ = lean_st_ref_get(v___y_1779_);
-v_stxTrav_1782_ = lean_ctor_get(v___x_1781_, 0);
-lean_inc_ref(v_stxTrav_1782_);
-lean_dec(v___x_1781_);
+uint32_t v_idx_1781_; lean_object* v_stxTrav_1782_; lean_object* v_cur_1783_; uint8_t v_tag_1784_; 
+v_idx_1781_ = 0;
+v_stxTrav_1782_ = lean_st_ref_get_field(v___y_1779_, v_idx_1781_);
 v_cur_1783_ = lean_ctor_get(v_stxTrav_1782_, 0);
 lean_inc(v_cur_1783_);
 lean_dec_ref(v_stxTrav_1782_);

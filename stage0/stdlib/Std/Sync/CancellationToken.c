@@ -14,12 +14,13 @@
 extern "C" {
 #endif
 lean_object* lean_obj_tag_nat(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_io_basemutex_unlock(lean_object*);
 lean_object* lean_io_basemutex_lock(lean_object*);
 lean_object* l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
 lean_object* l_Std_Async_EAsync_tryFinally_x27___redArg(lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* lean_task_map(lean_object*, lean_object*, lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Std_Queue_empty___redArg();
 lean_object* l_Std_Queue_dequeue_x3f___redArg(lean_object*);
 lean_object* lean_io_promise_resolve(lean_object*, lean_object*);
@@ -1160,11 +1161,9 @@ return v_res_341_;
 LEAN_EXPORT uint8_t l_Std_CancellationToken_isCancelled___lam__0(lean_object* v___y_342_){
 _start:
 {
-lean_object* v___x_344_; lean_object* v_reason_345_; 
-v___x_344_ = lean_st_ref_get(v___y_342_);
-v_reason_345_ = lean_ctor_get(v___x_344_, 0);
-lean_inc(v_reason_345_);
-lean_dec(v___x_344_);
+uint32_t v_idx_344_; lean_object* v_reason_345_; 
+v_idx_344_ = 0;
+v_reason_345_ = lean_st_ref_get_field(v___y_342_, v_idx_344_);
 if (!lean_is_scalar(v_reason_345_))
 {
 uint8_t v___x_347_; 
@@ -1213,11 +1212,9 @@ return v_r_361_;
 LEAN_EXPORT lean_object* l_Std_CancellationToken_getCancellationReason___lam__0(lean_object* v___y_362_){
 _start:
 {
-lean_object* v___x_364_; lean_object* v_reason_365_; 
-v___x_364_ = lean_st_ref_get(v___y_362_);
-v_reason_365_ = lean_ctor_get(v___x_364_, 0);
-lean_inc(v_reason_365_);
-lean_dec(v___x_364_);
+uint32_t v_idx_364_; lean_object* v_reason_365_; 
+v_idx_364_ = 0;
+v_reason_365_ = lean_st_ref_get_field(v___y_362_, v_idx_364_);
 return v_reason_365_;
 }
 }
@@ -1380,11 +1377,9 @@ return v_res_422_;
 LEAN_EXPORT struct lean_results_1 l_Std_CancellationToken_wait___lam__1(lean_object* v___f_423_, lean_object* v___y_424_){
 _start:
 {
-lean_object* v___x_426_; lean_object* v_reason_427_; 
-v___x_426_ = lean_st_ref_get(v___y_424_);
-v_reason_427_ = lean_ctor_get(v___x_426_, 0);
-lean_inc(v_reason_427_);
-lean_dec(v___x_426_);
+uint32_t v_idx_426_; lean_object* v_reason_427_; 
+v_idx_426_ = 0;
+v_reason_427_ = lean_st_ref_get_field(v___y_424_, v_idx_426_);
 if (!lean_is_scalar(v_reason_427_))
 {
 lean_object* v___x_447_; uint8_t v_tag_448_; 

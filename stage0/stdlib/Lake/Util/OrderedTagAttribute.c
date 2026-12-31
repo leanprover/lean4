@@ -24,11 +24,12 @@ lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_panicUnloggedWrite(lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofName(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 struct lean_results_1 {
 lean_object* v0;
@@ -1316,11 +1317,9 @@ return _res;
 }
 v___jp_397_:
 {
-lean_object* v___x_398_; lean_object* v_env_399_; lean_object* v___x_400_; 
-v___x_398_ = lean_st_ref_get(v___y_355_);
-v_env_399_ = lean_ctor_get(v___x_398_, 0);
-lean_inc_ref(v_env_399_);
-lean_dec(v___x_398_);
+uint32_t v_idx_398_; lean_object* v_env_399_; lean_object* v___x_400_; 
+v_idx_398_ = 0;
+v_env_399_ = lean_st_ref_get_field(v___y_355_, v_idx_398_);
 v___x_400_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_399_, v_decl_351_);
 lean_dec_ref(v_env_399_);
 if (!lean_is_scalar(v___x_400_))

@@ -52,8 +52,9 @@ lean_object* l_Lean_PersistentArray_set___redArg(lean_object*, lean_object*, lea
 lean_object* l_Lean_Name_append(lean_object*, lean_object*);
 uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Grind_Arith_Cutsat_DvdCnstr_pp___redArg(lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
@@ -511,11 +512,9 @@ goto v___jp_39_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Grind_Arith_Cutsat_DvdCnstr_applyEq_spec__0_spec__0(lean_object* v_msgData_73_, lean_object* v___y_74_, lean_object* v___y_75_, lean_object* v___y_76_, lean_object* v___y_77_){
 _start:
 {
-lean_object* v___x_79_; lean_object* v_env_80_; uint8_t v___x_81_; lean_object* v_env_82_; lean_object* v___x_83_; lean_object* v_toCold_84_; lean_object* v_mctx_85_; lean_object* v_lctx_86_; lean_object* v_options_87_; lean_object* v___x_88_; lean_object* v___x_89_; uint8_t v_tag_90_; 
-v___x_79_ = lean_st_ref_get(v___y_77_);
-v_env_80_ = lean_ctor_get(v___x_79_, 0);
-lean_inc_ref(v_env_80_);
-lean_dec(v___x_79_);
+uint32_t v_idx_79_; lean_object* v_env_80_; uint8_t v___x_81_; lean_object* v_env_82_; lean_object* v___x_83_; lean_object* v_toCold_84_; lean_object* v_mctx_85_; lean_object* v_lctx_86_; lean_object* v_options_87_; lean_object* v___x_88_; lean_object* v___x_89_; uint8_t v_tag_90_; 
+v_idx_79_ = 0;
+v_env_80_ = lean_st_ref_get_field(v___y_77_, v_idx_79_);
 v___x_81_ = 0;
 v_env_82_ = l_Lean_Environment_setRecordingDeps(v_env_80_, v___x_81_);
 v___x_83_ = lean_st_ref_get(v___y_75_);

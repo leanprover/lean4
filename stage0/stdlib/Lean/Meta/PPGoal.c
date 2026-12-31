@@ -47,7 +47,7 @@ lean_object* lean_nat_to_int(lean_object*);
 uint8_t l_Lean_LocalDecl_isImplementationDetail(lean_object*);
 lean_object* l_Lean_Name_simpMacroScopes(lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -1028,11 +1028,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_362_; lean_object* v_mctx_363_; lean_object* v___x_364_; lean_object* v_fst_365_; lean_object* v_snd_366_; lean_object* v___x_367_; lean_object* v_cache_368_; lean_object* v_zetaDeltaFVarIds_369_; lean_object* v_postponed_370_; lean_object* v_diag_371_; lean_object* v___x_373_; uint8_t v_isShared_374_; uint8_t v_isSharedCheck_380_; 
-v___x_362_ = lean_st_ref_get(v___y_358_);
-v_mctx_363_ = lean_ctor_get(v___x_362_, 0);
-lean_inc_ref(v_mctx_363_);
-lean_dec(v___x_362_);
+uint32_t v_idx_362_; lean_object* v_mctx_363_; lean_object* v___x_364_; lean_object* v_fst_365_; lean_object* v_snd_366_; lean_object* v___x_367_; lean_object* v_cache_368_; lean_object* v_zetaDeltaFVarIds_369_; lean_object* v_postponed_370_; lean_object* v_diag_371_; lean_object* v___x_373_; uint8_t v_isShared_374_; uint8_t v_isSharedCheck_380_; 
+v_idx_362_ = 0;
+v_mctx_363_ = lean_st_ref_get_field(v___y_358_, v_idx_362_);
 v___x_364_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_357_, v_mctx_363_);
 v_fst_365_ = lean_ctor_get(v___x_364_, 0);
 lean_inc(v_fst_365_);
@@ -2383,11 +2381,9 @@ return v_res_944_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_ppGoal(lean_object* v_mvarId_954_, lean_object* v_a_955_, lean_object* v_a_956_, lean_object* v_a_957_, lean_object* v_a_958_){
 _start:
 {
-lean_object* v___x_960_; lean_object* v_mctx_961_; lean_object* v___x_962_; 
-v___x_960_ = lean_st_ref_get(v_a_956_);
-v_mctx_961_ = lean_ctor_get(v___x_960_, 0);
-lean_inc_ref(v_mctx_961_);
-lean_dec(v___x_960_);
+uint32_t v_idx_960_; lean_object* v_mctx_961_; lean_object* v___x_962_; 
+v_idx_960_ = 0;
+v_mctx_961_ = lean_st_ref_get_field(v_a_956_, v_idx_960_);
 v___x_962_ = l_Lean_MetavarContext_findDecl_x3f(v_mctx_961_, v_mvarId_954_);
 lean_dec_ref(v_mctx_961_);
 if (!lean_is_scalar(v___x_962_))

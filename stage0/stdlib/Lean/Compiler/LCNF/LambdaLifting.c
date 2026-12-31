@@ -69,6 +69,7 @@ lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
 lean_object* lean_array_fset(lean_object*, lean_object*, lean_object*);
 lean_object* l___private_Lean_Compiler_LCNF_Basic_0__Lean_Compiler_LCNF_updateAltCodeImp___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_isInstanceReducibleCore(lean_object*, lean_object*);
 uint8_t l_Lean_Compiler_LCNF_Decl_inlineable___redArg(lean_object*);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
@@ -3699,11 +3700,9 @@ return v_res_1219_;
 LEAN_EXPORT struct lean_results_1 l_Lean_isInstanceReducible___at___00Lean_Compiler_LCNF_eagerLambdaLifting_spec__0___redArg(lean_object* v_declName_1232_, lean_object* v___y_1233_){
 _start:
 {
-lean_object* v___x_1235_; lean_object* v_env_1236_; uint8_t v___x_1237_; uint8_t v_tag_1238_; lean_object* v___x_1239_; 
-v___x_1235_ = lean_st_ref_get(v___y_1233_);
-v_env_1236_ = lean_ctor_get(v___x_1235_, 0);
-lean_inc_ref(v_env_1236_);
-lean_dec(v___x_1235_);
+uint32_t v_idx_1235_; lean_object* v_env_1236_; uint8_t v___x_1237_; uint8_t v_tag_1238_; lean_object* v___x_1239_; 
+v_idx_1235_ = 0;
+v_env_1236_ = lean_st_ref_get_field(v___y_1233_, v_idx_1235_);
 v___x_1237_ = l_Lean_isInstanceReducibleCore(v_env_1236_, v_declName_1232_);
 lean_dec_ref(v_env_1236_);
 v_tag_1238_ = 0;

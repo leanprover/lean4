@@ -32,6 +32,7 @@ lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_Internal_Sym_assertShared(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getProjectionFnInfo_x3f(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isHeadBetaTargetFn(uint8_t, lean_object*);
 lean_object* l___private_Lean_Expr_0__Lean_Expr_getAppRevArgsAux(lean_object*, lean_object*);
@@ -642,11 +643,9 @@ return v_res_236_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getProjectionFnInfo_x3f___at___00Lean_Meta_Sym_reduceProjApp_x3f_spec__0___redArg(lean_object* v_declName_237_, lean_object* v___y_238_){
 _start:
 {
-lean_object* v___x_240_; lean_object* v_env_241_; lean_object* v___x_242_; uint8_t v_tag_243_; 
-v___x_240_ = lean_st_ref_get(v___y_238_);
-v_env_241_ = lean_ctor_get(v___x_240_, 0);
-lean_inc_ref(v_env_241_);
-lean_dec(v___x_240_);
+uint32_t v_idx_240_; lean_object* v_env_241_; lean_object* v___x_242_; uint8_t v_tag_243_; 
+v_idx_240_ = 0;
+v_env_241_ = lean_st_ref_get_field(v___y_238_, v_idx_240_);
 v___x_242_ = l_Lean_Environment_getProjectionFnInfo_x3f(v_env_241_, v_declName_237_);
 lean_dec_ref(v_env_241_);
 v_tag_243_ = 0;

@@ -45,8 +45,9 @@ lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_Expr_const___override(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_app___override(lean_object*, lean_object*);
 lean_object* l_Lean_mkAppB(lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Meta_mkForallFVars(lean_object*, lean_object*, uint8_t, uint8_t, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_indentExpr(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
@@ -1080,11 +1081,9 @@ return v_res_479_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Elab_mkInhabitantFor_spec__0_spec__0(lean_object* v_msgData_480_, lean_object* v___y_481_, lean_object* v___y_482_, lean_object* v___y_483_, lean_object* v___y_484_){
 _start:
 {
-lean_object* v___x_486_; lean_object* v_env_487_; uint8_t v___x_488_; lean_object* v_env_489_; lean_object* v___x_490_; lean_object* v_toCold_491_; lean_object* v_mctx_492_; lean_object* v_lctx_493_; lean_object* v_options_494_; lean_object* v___x_495_; lean_object* v___x_496_; uint8_t v_tag_497_; 
-v___x_486_ = lean_st_ref_get(v___y_484_);
-v_env_487_ = lean_ctor_get(v___x_486_, 0);
-lean_inc_ref(v_env_487_);
-lean_dec(v___x_486_);
+uint32_t v_idx_486_; lean_object* v_env_487_; uint8_t v___x_488_; lean_object* v_env_489_; lean_object* v___x_490_; lean_object* v_toCold_491_; lean_object* v_mctx_492_; lean_object* v_lctx_493_; lean_object* v_options_494_; lean_object* v___x_495_; lean_object* v___x_496_; uint8_t v_tag_497_; 
+v_idx_486_ = 0;
+v_env_487_ = lean_st_ref_get_field(v___y_484_, v_idx_486_);
 v___x_488_ = 0;
 v_env_489_ = l_Lean_Environment_setRecordingDeps(v_env_487_, v___x_488_);
 v___x_490_ = lean_st_ref_get(v___y_482_);

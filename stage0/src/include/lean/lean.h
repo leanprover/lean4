@@ -921,6 +921,9 @@ static inline lean_object * lean_alloc_ctor(unsigned tag, unsigned num_objs, uns
     return o;
 }
 
+/* Persistent tag-zero constructor containing one boxed byte. */
+LEAN_EXPORT lean_obj_res lean_ctor_0_uint8(uint8_t value);
+
 static inline b_lean_obj_res lean_ctor_get(b_lean_obj_arg o, unsigned i) {
     assert(i < lean_ctor_num_objs(o));
     return lean_ctor_obj_cptr(o)[i];
@@ -3746,11 +3749,66 @@ LEAN_EXPORT lean_obj_res lean_mk_io_user_error(lean_obj_arg str);
 
 /* ST Ref primitives */
 LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
-LEAN_EXPORT lean_obj_res lean_st_ref_get(b_lean_obj_arg);
-LEAN_EXPORT lean_obj_res lean_st_ref_get_field(b_lean_obj_arg, uint32_t);
-LEAN_EXPORT lean_obj_res lean_st_ref_put(b_lean_obj_arg, lean_obj_arg);
-LEAN_EXPORT lean_obj_res lean_st_ref_take(b_lean_obj_arg);
-LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_get_mt(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_get_field_mt(b_lean_obj_arg, uint32_t);
+LEAN_EXPORT lean_obj_res lean_st_ref_put_mt(b_lean_obj_arg, lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_take_mt(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_swap_mt(b_lean_obj_arg, lean_obj_arg);
+
+static inline lean_obj_res lean_st_ref_get(b_lean_obj_arg ref) {
+    if (LEAN_LIKELY(lean_is_st(ref))) {
+        lean_object * val = lean_to_ref(ref)->m_value;
+        assert(val != NULL);
+        lean_inc(val);
+        return val;
+    } else {
+        return lean_st_ref_get_mt(ref);
+    }
+}
+
+static inline lean_obj_res lean_st_ref_get_field(b_lean_obj_arg ref, uint32_t idx) {
+    if (LEAN_LIKELY(lean_is_st(ref))) {
+        lean_object * val = lean_to_ref(ref)->m_value;
+        assert(val != NULL);
+        lean_object * result = lean_ctor_get(val, idx);
+        lean_inc(result);
+        return result;
+    } else {
+        return lean_st_ref_get_field_mt(ref, idx);
+    }
+}
+
+static inline lean_obj_res lean_st_ref_put(b_lean_obj_arg ref, lean_obj_arg a) {
+    if (LEAN_LIKELY(lean_is_st(ref))) {
+        assert(lean_to_ref(ref)->m_value == NULL);
+        lean_to_ref(ref)->m_value = a;
+        return lean_box(0);
+    } else {
+        return lean_st_ref_put_mt(ref, a);
+    }
+}
+
+static inline lean_obj_res lean_st_ref_take(b_lean_obj_arg ref) {
+    if (LEAN_LIKELY(lean_is_st(ref))) {
+        lean_object * val = lean_to_ref(ref)->m_value;
+        assert(val != NULL);
+        lean_to_ref(ref)->m_value = NULL;
+        return val;
+    } else {
+        return lean_st_ref_take_mt(ref);
+    }
+}
+
+static inline lean_obj_res lean_st_ref_swap(b_lean_obj_arg ref, lean_obj_arg a) {
+    if (LEAN_LIKELY(lean_is_st(ref))) {
+        lean_object * old_a = lean_to_ref(ref)->m_value;
+        assert(old_a != NULL);
+        lean_to_ref(ref)->m_value = a;
+        return old_a;
+    } else {
+        return lean_st_ref_swap_mt(ref, a);
+    }
+}
 
 /* pointer address unsafe primitive  */
 static inline size_t lean_ptr_addr(b_lean_obj_arg a) { return (size_t)a; }

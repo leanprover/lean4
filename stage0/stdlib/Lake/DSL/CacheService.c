@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_header(lean_object*);
 lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
@@ -406,11 +406,9 @@ LEAN_EXPORT lean_object* l___private_Lake_DSL_CacheService_0__Lake_DSL_elabCache
 LEAN_EXPORT struct lean_results_1 l_Lean_getMainModule___at___00__private_Lake_DSL_CacheService_0__Lake_DSL_elabCacheServiceCommand_spec__1___redArg(lean_object* v___y_1_){
 _start:
 {
-lean_object* v___x_3_; lean_object* v_env_4_; lean_object* v___x_5_; lean_object* v_mainModule_6_; uint8_t v_tag_7_; 
-v___x_3_ = lean_st_ref_get(v___y_1_);
-v_env_4_ = lean_ctor_get(v___x_3_, 0);
-lean_inc_ref(v_env_4_);
-lean_dec(v___x_3_);
+uint32_t v_idx_3_; lean_object* v_env_4_; lean_object* v___x_5_; lean_object* v_mainModule_6_; uint8_t v_tag_7_; 
+v_idx_3_ = 0;
+v_env_4_ = lean_st_ref_get_field(v___y_1_, v_idx_3_);
 v___x_5_ = l_Lean_Environment_header(v_env_4_);
 lean_dec_ref(v_env_4_);
 v_mainModule_6_ = lean_ctor_get(v___x_5_, 0);
@@ -615,12 +613,10 @@ return v_r_66_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_addMacroStack___at___00Lean_throwError___at___00Lean_throwErrorAt___at___00__private_Lake_DSL_CacheService_0__Lake_DSL_elabCacheServiceCommand_spec__0_spec__0_spec__3___redArg(lean_object* v_msgData_72_, lean_object* v_macroStack_73_, lean_object* v___y_74_){
 _start:
 {
-lean_object* v___x_76_; lean_object* v___x_77_; lean_object* v_scopes_78_; lean_object* v___x_79_; lean_object* v_opts_80_; lean_object* v___x_81_; uint8_t v___x_82_; 
+lean_object* v___x_76_; uint32_t v_idx_77_; lean_object* v_scopes_78_; lean_object* v___x_79_; lean_object* v_opts_80_; lean_object* v___x_81_; uint8_t v___x_82_; 
 v___x_76_ = l_Lean_Elab_Command_instInhabitedScope_default;
-v___x_77_ = lean_st_ref_get(v___y_74_);
-v_scopes_78_ = lean_ctor_get(v___x_77_, 2);
-lean_inc(v_scopes_78_);
-lean_dec(v___x_77_);
+v_idx_77_ = 2;
+v_scopes_78_ = lean_st_ref_get_field(v___y_74_, v_idx_77_);
 v___x_79_ = l_List_head_x21___redArg(v___x_76_, v_scopes_78_);
 lean_dec(v_scopes_78_);
 v_opts_80_ = lean_ctor_get(v___x_79_, 1);
@@ -811,18 +807,14 @@ return v___x_126_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextPartial___at___00Lean_throwError___at___00Lean_throwErrorAt___at___00__private_Lake_DSL_CacheService_0__Lake_DSL_elabCacheServiceCommand_spec__0_spec__0_spec__2___redArg(lean_object* v_msgData_127_, lean_object* v___y_128_){
 _start:
 {
-lean_object* v___x_130_; lean_object* v_env_131_; uint8_t v___x_132_; lean_object* v_env_133_; lean_object* v___x_134_; lean_object* v___x_135_; lean_object* v_scopes_136_; lean_object* v___x_137_; lean_object* v_opts_138_; lean_object* v___x_139_; lean_object* v___x_140_; lean_object* v___x_141_; lean_object* v___x_142_; uint8_t v_tag_143_; 
-v___x_130_ = lean_st_ref_get(v___y_128_);
-v_env_131_ = lean_ctor_get(v___x_130_, 0);
-lean_inc_ref(v_env_131_);
-lean_dec(v___x_130_);
+uint32_t v_idx_130_; lean_object* v_env_131_; uint8_t v___x_132_; lean_object* v_env_133_; lean_object* v___x_134_; uint32_t v_idx_135_; lean_object* v_scopes_136_; lean_object* v___x_137_; lean_object* v_opts_138_; lean_object* v___x_139_; lean_object* v___x_140_; lean_object* v___x_141_; lean_object* v___x_142_; uint8_t v_tag_143_; 
+v_idx_130_ = 0;
+v_env_131_ = lean_st_ref_get_field(v___y_128_, v_idx_130_);
 v___x_132_ = 0;
 v_env_133_ = l_Lean_Environment_setRecordingDeps(v_env_131_, v___x_132_);
 v___x_134_ = l_Lean_Elab_Command_instInhabitedScope_default;
-v___x_135_ = lean_st_ref_get(v___y_128_);
-v_scopes_136_ = lean_ctor_get(v___x_135_, 2);
-lean_inc(v_scopes_136_);
-lean_dec(v___x_135_);
+v_idx_135_ = 2;
+v_scopes_136_ = lean_st_ref_get_field(v___y_128_, v_idx_135_);
 v___x_137_ = l_List_head_x21___redArg(v___x_134_, v_scopes_136_);
 lean_dec(v_scopes_136_);
 v_opts_138_ = lean_ctor_get(v___x_137_, 1);

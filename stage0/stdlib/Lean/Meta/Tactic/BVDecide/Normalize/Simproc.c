@@ -72,7 +72,7 @@ uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_const___override(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_mkStr7(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -3176,17 +3176,15 @@ return v___x_269_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg(lean_object* v_wExpr_280_, lean_object* v_id_281_, lean_object* v_fill_282_, lean_object* v_x_283_, lean_object* v_a_284_, lean_object* v_a_285_, lean_object* v_a_286_, lean_object* v_a_287_, lean_object* v_a_288_, lean_object* v_a_289_, lean_object* v_a_290_, lean_object* v_a_291_, lean_object* v_a_292_, lean_object* v_a_293_){
 _start:
 {
-lean_object* v___f_295_; lean_object* v___f_296_; lean_object* v_key_297_; lean_object* v___x_298_; lean_object* v_oneWidthCache_299_; lean_object* v___x_300_; 
+lean_object* v___f_295_; lean_object* v___f_296_; lean_object* v_key_297_; uint32_t v_idx_298_; lean_object* v_oneWidthCache_299_; lean_object* v___x_300_; 
 v___f_295_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__2));
 v___f_296_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__5));
 lean_inc_ref(v_wExpr_280_);
 v_key_297_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_297_, 0, v_wExpr_280_);
 lean_ctor_set(v_key_297_, 1, v_id_281_);
-v___x_298_ = lean_st_ref_get(v_a_284_);
-v_oneWidthCache_299_ = lean_ctor_get(v___x_298_, 0);
-lean_inc_ref(v_oneWidthCache_299_);
-lean_dec(v___x_298_);
+v_idx_298_ = 0;
+v_oneWidthCache_299_ = lean_st_ref_get_field(v_a_284_, v_idx_298_);
 lean_inc_ref(v_key_297_);
 v___x_300_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_295_, v___f_296_, v_oneWidthCache_299_, v_key_297_);
 lean_dec_ref(v_oneWidthCache_299_);
@@ -3347,17 +3345,15 @@ return v_res_337_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp(lean_object* v_00_u03b1_338_, lean_object* v_wExpr_339_, lean_object* v_id_340_, lean_object* v_fill_341_, lean_object* v_x_342_, lean_object* v_a_343_, lean_object* v_a_344_, lean_object* v_a_345_, lean_object* v_a_346_, lean_object* v_a_347_, lean_object* v_a_348_, lean_object* v_a_349_, lean_object* v_a_350_, lean_object* v_a_351_, lean_object* v_a_352_){
 _start:
 {
-lean_object* v___f_354_; lean_object* v___f_355_; lean_object* v_key_356_; lean_object* v___x_357_; lean_object* v_oneWidthCache_358_; lean_object* v___x_359_; 
+lean_object* v___f_354_; lean_object* v___f_355_; lean_object* v_key_356_; uint32_t v_idx_357_; lean_object* v_oneWidthCache_358_; lean_object* v___x_359_; 
 v___f_354_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__2));
 v___f_355_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__5));
 lean_inc_ref(v_wExpr_339_);
 v_key_356_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_356_, 0, v_wExpr_339_);
 lean_ctor_set(v_key_356_, 1, v_id_340_);
-v___x_357_ = lean_st_ref_get(v_a_343_);
-v_oneWidthCache_358_ = lean_ctor_get(v___x_357_, 0);
-lean_inc_ref(v_oneWidthCache_358_);
-lean_dec(v___x_357_);
+v_idx_357_ = 0;
+v_oneWidthCache_358_ = lean_st_ref_get_field(v_a_343_, v_idx_357_);
 lean_inc_ref(v_key_356_);
 v___x_359_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_354_, v___f_355_, v_oneWidthCache_358_, v_key_356_);
 lean_dec_ref(v_oneWidthCache_358_);
@@ -3528,7 +3524,7 @@ return v___x_414_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg(lean_object* v_wExpr_415_, lean_object* v_startExpr_416_, lean_object* v_lenExpr_417_, lean_object* v_x_418_, lean_object* v_a_419_, lean_object* v_a_420_, lean_object* v_a_421_, lean_object* v_a_422_, lean_object* v_a_423_, lean_object* v_a_424_, lean_object* v_a_425_, lean_object* v_a_426_, lean_object* v_a_427_, lean_object* v_a_428_){
 _start:
 {
-lean_object* v___f_430_; lean_object* v___f_431_; lean_object* v___x_432_; lean_object* v_key_433_; lean_object* v___x_434_; lean_object* v_extractCache_435_; lean_object* v___x_436_; 
+lean_object* v___f_430_; lean_object* v___f_431_; lean_object* v___x_432_; lean_object* v_key_433_; uint32_t v_idx_434_; lean_object* v_extractCache_435_; lean_object* v___x_436_; 
 v___f_430_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__1));
 v___f_431_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__3));
 lean_inc_ref(v_lenExpr_417_);
@@ -3540,10 +3536,8 @@ lean_inc_ref(v_wExpr_415_);
 v_key_433_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_433_, 0, v_wExpr_415_);
 lean_ctor_set(v_key_433_, 1, v___x_432_);
-v___x_434_ = lean_st_ref_get(v_a_419_);
-v_extractCache_435_ = lean_ctor_get(v___x_434_, 1);
-lean_inc_ref(v_extractCache_435_);
-lean_dec(v___x_434_);
+v_idx_434_ = 1;
+v_extractCache_435_ = lean_st_ref_get_field(v_a_419_, v_idx_434_);
 lean_inc_ref(v_key_433_);
 v___x_436_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_430_, v___f_431_, v_extractCache_435_, v_key_433_);
 lean_dec_ref(v_extractCache_435_);
@@ -3695,7 +3689,7 @@ return v_res_474_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp(lean_object* v_00_u03b1_475_, lean_object* v_wExpr_476_, lean_object* v_startExpr_477_, lean_object* v_lenExpr_478_, lean_object* v_x_479_, lean_object* v_a_480_, lean_object* v_a_481_, lean_object* v_a_482_, lean_object* v_a_483_, lean_object* v_a_484_, lean_object* v_a_485_, lean_object* v_a_486_, lean_object* v_a_487_, lean_object* v_a_488_, lean_object* v_a_489_){
 _start:
 {
-lean_object* v___f_491_; lean_object* v___f_492_; lean_object* v___x_493_; lean_object* v_key_494_; lean_object* v___x_495_; lean_object* v_extractCache_496_; lean_object* v___x_497_; 
+lean_object* v___f_491_; lean_object* v___f_492_; lean_object* v___x_493_; lean_object* v_key_494_; uint32_t v_idx_495_; lean_object* v_extractCache_496_; lean_object* v___x_497_; 
 v___f_491_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__1));
 v___f_492_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__3));
 lean_inc_ref(v_lenExpr_478_);
@@ -3707,10 +3701,8 @@ lean_inc_ref(v_wExpr_476_);
 v_key_494_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_494_, 0, v_wExpr_476_);
 lean_ctor_set(v_key_494_, 1, v___x_493_);
-v___x_495_ = lean_st_ref_get(v_a_480_);
-v_extractCache_496_ = lean_ctor_get(v___x_495_, 1);
-lean_inc_ref(v_extractCache_496_);
-lean_dec(v___x_495_);
+v_idx_495_ = 1;
+v_extractCache_496_ = lean_st_ref_get_field(v_a_480_, v_idx_495_);
 lean_inc_ref(v_key_494_);
 v___x_497_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_491_, v___f_492_, v_extractCache_496_, v_key_494_);
 lean_dec_ref(v_extractCache_496_);
@@ -3927,7 +3919,7 @@ return v___x_562_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withAppendOp___redArg(lean_object* v_wlExpr_563_, lean_object* v_wrExpr_564_, lean_object* v_wResExpr_565_, lean_object* v_x_566_, lean_object* v_a_567_, lean_object* v_a_568_, lean_object* v_a_569_, lean_object* v_a_570_, lean_object* v_a_571_, lean_object* v_a_572_, lean_object* v_a_573_, lean_object* v_a_574_, lean_object* v_a_575_, lean_object* v_a_576_){
 _start:
 {
-lean_object* v___f_578_; lean_object* v___f_579_; lean_object* v___x_580_; lean_object* v_key_581_; lean_object* v___x_582_; lean_object* v_appendCache_583_; lean_object* v___x_584_; 
+lean_object* v___f_578_; lean_object* v___f_579_; lean_object* v___x_580_; lean_object* v_key_581_; uint32_t v_idx_582_; lean_object* v_appendCache_583_; lean_object* v___x_584_; 
 v___f_578_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__1));
 v___f_579_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__3));
 lean_inc_ref(v_wResExpr_565_);
@@ -3939,10 +3931,8 @@ lean_inc_ref(v_wlExpr_563_);
 v_key_581_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_581_, 0, v_wlExpr_563_);
 lean_ctor_set(v_key_581_, 1, v___x_580_);
-v___x_582_ = lean_st_ref_get(v_a_567_);
-v_appendCache_583_ = lean_ctor_get(v___x_582_, 2);
-lean_inc_ref(v_appendCache_583_);
-lean_dec(v___x_582_);
+v_idx_582_ = 2;
+v_appendCache_583_ = lean_st_ref_get_field(v_a_567_, v_idx_582_);
 lean_inc_ref(v_key_581_);
 v___x_584_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_578_, v___f_579_, v_appendCache_583_, v_key_581_);
 lean_dec_ref(v_appendCache_583_);
@@ -4101,7 +4091,7 @@ return v_res_627_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withAppendOp(lean_object* v_00_u03b1_628_, lean_object* v_wlExpr_629_, lean_object* v_wrExpr_630_, lean_object* v_wResExpr_631_, lean_object* v_x_632_, lean_object* v_a_633_, lean_object* v_a_634_, lean_object* v_a_635_, lean_object* v_a_636_, lean_object* v_a_637_, lean_object* v_a_638_, lean_object* v_a_639_, lean_object* v_a_640_, lean_object* v_a_641_, lean_object* v_a_642_){
 _start:
 {
-lean_object* v___f_644_; lean_object* v___f_645_; lean_object* v___x_646_; lean_object* v_key_647_; lean_object* v___x_648_; lean_object* v_appendCache_649_; lean_object* v___x_650_; 
+lean_object* v___f_644_; lean_object* v___f_645_; lean_object* v___x_646_; lean_object* v_key_647_; uint32_t v_idx_648_; lean_object* v_appendCache_649_; lean_object* v___x_650_; 
 v___f_644_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__1));
 v___f_645_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withExtractOp___redArg___closed__3));
 lean_inc_ref(v_wResExpr_631_);
@@ -4113,10 +4103,8 @@ lean_inc_ref(v_wlExpr_629_);
 v_key_647_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_647_, 0, v_wlExpr_629_);
 lean_ctor_set(v_key_647_, 1, v___x_646_);
-v___x_648_ = lean_st_ref_get(v_a_633_);
-v_appendCache_649_ = lean_ctor_get(v___x_648_, 2);
-lean_inc_ref(v_appendCache_649_);
-lean_dec(v___x_648_);
+v_idx_648_ = 2;
+v_appendCache_649_ = lean_st_ref_get_field(v_a_633_, v_idx_648_);
 lean_inc_ref(v_key_647_);
 v___x_650_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_644_, v___f_645_, v_appendCache_649_, v_key_647_);
 lean_dec_ref(v_appendCache_649_);
@@ -4275,17 +4263,15 @@ return v_res_694_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedUnOp(lean_object* v_wExpr_695_, lean_object* v_id_696_, lean_object* v_operand_697_, lean_object* v_fill_698_, lean_object* v_a_699_, lean_object* v_a_700_, lean_object* v_a_701_, lean_object* v_a_702_, lean_object* v_a_703_, lean_object* v_a_704_, lean_object* v_a_705_, lean_object* v_a_706_, lean_object* v_a_707_, lean_object* v_a_708_){
 _start:
 {
-lean_object* v_operation_711_; lean_object* v___y_712_; lean_object* v___y_713_; lean_object* v___y_714_; lean_object* v___y_715_; lean_object* v___y_716_; lean_object* v___y_717_; lean_object* v___f_721_; lean_object* v___f_722_; lean_object* v_key_723_; lean_object* v___x_724_; lean_object* v_oneWidthCache_725_; lean_object* v___x_726_; 
+lean_object* v_operation_711_; lean_object* v___y_712_; lean_object* v___y_713_; lean_object* v___y_714_; lean_object* v___y_715_; lean_object* v___y_716_; lean_object* v___y_717_; lean_object* v___f_721_; lean_object* v___f_722_; lean_object* v_key_723_; uint32_t v_idx_724_; lean_object* v_oneWidthCache_725_; lean_object* v___x_726_; 
 v___f_721_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__2));
 v___f_722_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__5));
 lean_inc_ref(v_wExpr_695_);
 v_key_723_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_723_, 0, v_wExpr_695_);
 lean_ctor_set(v_key_723_, 1, v_id_696_);
-v___x_724_ = lean_st_ref_get(v_a_699_);
-v_oneWidthCache_725_ = lean_ctor_get(v___x_724_, 0);
-lean_inc_ref(v_oneWidthCache_725_);
-lean_dec(v___x_724_);
+v_idx_724_ = 0;
+v_oneWidthCache_725_ = lean_st_ref_get_field(v_a_699_, v_idx_724_);
 lean_inc_ref(v_key_723_);
 v___x_726_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_721_, v___f_722_, v_oneWidthCache_725_, v_key_723_);
 lean_dec_ref(v_oneWidthCache_725_);
@@ -4433,17 +4419,15 @@ return v_res_759_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedBinOp(lean_object* v_wExpr_760_, lean_object* v_id_761_, lean_object* v_lhs_762_, lean_object* v_rhs_763_, lean_object* v_fill_764_, lean_object* v_a_765_, lean_object* v_a_766_, lean_object* v_a_767_, lean_object* v_a_768_, lean_object* v_a_769_, lean_object* v_a_770_, lean_object* v_a_771_, lean_object* v_a_772_, lean_object* v_a_773_, lean_object* v_a_774_){
 _start:
 {
-lean_object* v_operation_777_; lean_object* v___y_778_; lean_object* v___y_779_; lean_object* v___y_780_; lean_object* v___y_781_; lean_object* v___y_782_; lean_object* v___y_783_; lean_object* v___f_787_; lean_object* v___f_788_; lean_object* v_key_789_; lean_object* v___x_790_; lean_object* v_oneWidthCache_791_; lean_object* v___x_792_; 
+lean_object* v_operation_777_; lean_object* v___y_778_; lean_object* v___y_779_; lean_object* v___y_780_; lean_object* v___y_781_; lean_object* v___y_782_; lean_object* v___y_783_; lean_object* v___f_787_; lean_object* v___f_788_; lean_object* v_key_789_; uint32_t v_idx_790_; lean_object* v_oneWidthCache_791_; lean_object* v___x_792_; 
 v___f_787_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__2));
 v___f_788_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_withCachedOp___redArg___closed__5));
 lean_inc_ref(v_wExpr_760_);
 v_key_789_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_789_, 0, v_wExpr_760_);
 lean_ctor_set(v_key_789_, 1, v_id_761_);
-v___x_790_ = lean_st_ref_get(v_a_765_);
-v_oneWidthCache_791_ = lean_ctor_get(v___x_790_, 0);
-lean_inc_ref(v_oneWidthCache_791_);
-lean_dec(v___x_790_);
+v_idx_790_ = 0;
+v_oneWidthCache_791_ = lean_st_ref_get_field(v_a_765_, v_idx_790_);
 lean_inc_ref(v_key_789_);
 v___x_792_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___redArg(v___f_787_, v___f_788_, v_oneWidthCache_791_, v_key_789_);
 lean_dec_ref(v_oneWidthCache_791_);
@@ -5393,16 +5377,14 @@ return v___x_1169_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement___redArg(lean_object* v_e_1170_, lean_object* v_wExpr_1171_, lean_object* v_a_1172_, lean_object* v_a_1173_, lean_object* v_a_1174_, lean_object* v_a_1175_, lean_object* v_a_1176_, lean_object* v_a_1177_, lean_object* v_a_1178_){
 _start:
 {
-lean_object* v_operation_1181_; lean_object* v___y_1182_; lean_object* v___y_1183_; lean_object* v___y_1184_; lean_object* v___y_1185_; lean_object* v___y_1186_; lean_object* v___y_1187_; lean_object* v___x_1191_; lean_object* v_key_1192_; lean_object* v___x_1193_; lean_object* v_oneWidthCache_1194_; lean_object* v___x_1195_; 
+lean_object* v_operation_1181_; lean_object* v___y_1182_; lean_object* v___y_1183_; lean_object* v___y_1184_; lean_object* v___y_1185_; lean_object* v___y_1186_; lean_object* v___y_1187_; lean_object* v___x_1191_; lean_object* v_key_1192_; uint32_t v_idx_1193_; lean_object* v_oneWidthCache_1194_; lean_object* v___x_1195_; 
 v___x_1191_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement___redArg___closed__1));
 lean_inc_ref(v_wExpr_1171_);
 v_key_1192_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1192_, 0, v_wExpr_1171_);
 lean_ctor_set(v_key_1192_, 1, v___x_1191_);
-v___x_1193_ = lean_st_ref_get(v_a_1172_);
-v_oneWidthCache_1194_ = lean_ctor_get(v___x_1193_, 0);
-lean_inc_ref(v_oneWidthCache_1194_);
-lean_dec(v___x_1193_);
+v_idx_1193_ = 0;
+v_oneWidthCache_1194_ = lean_st_ref_get_field(v_a_1172_, v_idx_1193_);
 v___x_1195_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1194_, v_key_1192_);
 lean_dec_ref(v_oneWidthCache_1194_);
 if (lean_obj_tag(v___x_1195_) == 1)
@@ -5681,16 +5663,14 @@ return v___x_1319_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkNeg___redArg(lean_object* v_e_1320_, lean_object* v_wExpr_1321_, lean_object* v_a_1322_, lean_object* v_a_1323_, lean_object* v_a_1324_, lean_object* v_a_1325_, lean_object* v_a_1326_, lean_object* v_a_1327_, lean_object* v_a_1328_){
 _start:
 {
-lean_object* v_operation_1331_; lean_object* v___y_1332_; lean_object* v___y_1333_; lean_object* v___y_1334_; lean_object* v___y_1335_; lean_object* v___y_1336_; lean_object* v___y_1337_; lean_object* v___x_1341_; lean_object* v_key_1342_; lean_object* v___x_1343_; lean_object* v_oneWidthCache_1344_; lean_object* v___x_1345_; 
+lean_object* v_operation_1331_; lean_object* v___y_1332_; lean_object* v___y_1333_; lean_object* v___y_1334_; lean_object* v___y_1335_; lean_object* v___y_1336_; lean_object* v___y_1337_; lean_object* v___x_1341_; lean_object* v_key_1342_; uint32_t v_idx_1343_; lean_object* v_oneWidthCache_1344_; lean_object* v___x_1345_; 
 v___x_1341_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkNeg___redArg___closed__1));
 lean_inc_ref(v_wExpr_1321_);
 v_key_1342_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1342_, 0, v_wExpr_1321_);
 lean_ctor_set(v_key_1342_, 1, v___x_1341_);
-v___x_1343_ = lean_st_ref_get(v_a_1322_);
-v_oneWidthCache_1344_ = lean_ctor_get(v___x_1343_, 0);
-lean_inc_ref(v_oneWidthCache_1344_);
-lean_dec(v___x_1343_);
+v_idx_1343_ = 0;
+v_oneWidthCache_1344_ = lean_st_ref_get_field(v_a_1322_, v_idx_1343_);
 v___x_1345_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1344_, v_key_1342_);
 lean_dec_ref(v_oneWidthCache_1344_);
 if (lean_obj_tag(v___x_1345_) == 1)
@@ -5884,16 +5864,14 @@ return v___x_1428_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkOr___redArg(lean_object* v_lhs_1429_, lean_object* v_rhs_1430_, lean_object* v_wExpr_1431_, lean_object* v_a_1432_, lean_object* v_a_1433_, lean_object* v_a_1434_, lean_object* v_a_1435_, lean_object* v_a_1436_, lean_object* v_a_1437_, lean_object* v_a_1438_){
 _start:
 {
-lean_object* v_operation_1441_; lean_object* v___y_1442_; lean_object* v___y_1443_; lean_object* v___y_1444_; lean_object* v___y_1445_; lean_object* v___y_1446_; lean_object* v___y_1447_; lean_object* v___x_1451_; lean_object* v_key_1452_; lean_object* v___x_1453_; lean_object* v_oneWidthCache_1454_; lean_object* v___x_1455_; 
+lean_object* v_operation_1441_; lean_object* v___y_1442_; lean_object* v___y_1443_; lean_object* v___y_1444_; lean_object* v___y_1445_; lean_object* v___y_1446_; lean_object* v___y_1447_; lean_object* v___x_1451_; lean_object* v_key_1452_; uint32_t v_idx_1453_; lean_object* v_oneWidthCache_1454_; lean_object* v___x_1455_; 
 v___x_1451_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkOr___redArg___closed__1));
 lean_inc_ref(v_wExpr_1431_);
 v_key_1452_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1452_, 0, v_wExpr_1431_);
 lean_ctor_set(v_key_1452_, 1, v___x_1451_);
-v___x_1453_ = lean_st_ref_get(v_a_1432_);
-v_oneWidthCache_1454_ = lean_ctor_get(v___x_1453_, 0);
-lean_inc_ref(v_oneWidthCache_1454_);
-lean_dec(v___x_1453_);
+v_idx_1453_ = 0;
+v_oneWidthCache_1454_ = lean_st_ref_get_field(v_a_1432_, v_idx_1453_);
 v___x_1455_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1454_, v_key_1452_);
 lean_dec_ref(v_oneWidthCache_1454_);
 if (lean_obj_tag(v___x_1455_) == 1)
@@ -6091,16 +6069,14 @@ return v___x_1543_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAnd___redArg(lean_object* v_lhs_1544_, lean_object* v_rhs_1545_, lean_object* v_wExpr_1546_, lean_object* v_a_1547_, lean_object* v_a_1548_, lean_object* v_a_1549_, lean_object* v_a_1550_, lean_object* v_a_1551_, lean_object* v_a_1552_, lean_object* v_a_1553_){
 _start:
 {
-lean_object* v_operation_1556_; lean_object* v___y_1557_; lean_object* v___y_1558_; lean_object* v___y_1559_; lean_object* v___y_1560_; lean_object* v___y_1561_; lean_object* v___y_1562_; lean_object* v___x_1566_; lean_object* v_key_1567_; lean_object* v___x_1568_; lean_object* v_oneWidthCache_1569_; lean_object* v___x_1570_; 
+lean_object* v_operation_1556_; lean_object* v___y_1557_; lean_object* v___y_1558_; lean_object* v___y_1559_; lean_object* v___y_1560_; lean_object* v___y_1561_; lean_object* v___y_1562_; lean_object* v___x_1566_; lean_object* v_key_1567_; uint32_t v_idx_1568_; lean_object* v_oneWidthCache_1569_; lean_object* v___x_1570_; 
 v___x_1566_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAnd___redArg___closed__1));
 lean_inc_ref(v_wExpr_1546_);
 v_key_1567_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1567_, 0, v_wExpr_1546_);
 lean_ctor_set(v_key_1567_, 1, v___x_1566_);
-v___x_1568_ = lean_st_ref_get(v_a_1547_);
-v_oneWidthCache_1569_ = lean_ctor_get(v___x_1568_, 0);
-lean_inc_ref(v_oneWidthCache_1569_);
-lean_dec(v___x_1568_);
+v_idx_1568_ = 0;
+v_oneWidthCache_1569_ = lean_st_ref_get_field(v_a_1547_, v_idx_1568_);
 v___x_1570_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1569_, v_key_1567_);
 lean_dec_ref(v_oneWidthCache_1569_);
 if (lean_obj_tag(v___x_1570_) == 1)
@@ -6298,16 +6274,14 @@ return v___x_1658_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkXor___redArg(lean_object* v_lhs_1659_, lean_object* v_rhs_1660_, lean_object* v_wExpr_1661_, lean_object* v_a_1662_, lean_object* v_a_1663_, lean_object* v_a_1664_, lean_object* v_a_1665_, lean_object* v_a_1666_, lean_object* v_a_1667_, lean_object* v_a_1668_){
 _start:
 {
-lean_object* v_operation_1671_; lean_object* v___y_1672_; lean_object* v___y_1673_; lean_object* v___y_1674_; lean_object* v___y_1675_; lean_object* v___y_1676_; lean_object* v___y_1677_; lean_object* v___x_1681_; lean_object* v_key_1682_; lean_object* v___x_1683_; lean_object* v_oneWidthCache_1684_; lean_object* v___x_1685_; 
+lean_object* v_operation_1671_; lean_object* v___y_1672_; lean_object* v___y_1673_; lean_object* v___y_1674_; lean_object* v___y_1675_; lean_object* v___y_1676_; lean_object* v___y_1677_; lean_object* v___x_1681_; lean_object* v_key_1682_; uint32_t v_idx_1683_; lean_object* v_oneWidthCache_1684_; lean_object* v___x_1685_; 
 v___x_1681_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkXor___redArg___closed__1));
 lean_inc_ref(v_wExpr_1661_);
 v_key_1682_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1682_, 0, v_wExpr_1661_);
 lean_ctor_set(v_key_1682_, 1, v___x_1681_);
-v___x_1683_ = lean_st_ref_get(v_a_1662_);
-v_oneWidthCache_1684_ = lean_ctor_get(v___x_1683_, 0);
-lean_inc_ref(v_oneWidthCache_1684_);
-lean_dec(v___x_1683_);
+v_idx_1683_ = 0;
+v_oneWidthCache_1684_ = lean_st_ref_get_field(v_a_1662_, v_idx_1683_);
 v___x_1685_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1684_, v_key_1682_);
 lean_dec_ref(v_oneWidthCache_1684_);
 if (lean_obj_tag(v___x_1685_) == 1)
@@ -6505,16 +6479,14 @@ return v___x_1773_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAdd___redArg(lean_object* v_lhs_1774_, lean_object* v_rhs_1775_, lean_object* v_wExpr_1776_, lean_object* v_a_1777_, lean_object* v_a_1778_, lean_object* v_a_1779_, lean_object* v_a_1780_, lean_object* v_a_1781_, lean_object* v_a_1782_, lean_object* v_a_1783_){
 _start:
 {
-lean_object* v_operation_1786_; lean_object* v___y_1787_; lean_object* v___y_1788_; lean_object* v___y_1789_; lean_object* v___y_1790_; lean_object* v___y_1791_; lean_object* v___y_1792_; lean_object* v___x_1796_; lean_object* v_key_1797_; lean_object* v___x_1798_; lean_object* v_oneWidthCache_1799_; lean_object* v___x_1800_; 
+lean_object* v_operation_1786_; lean_object* v___y_1787_; lean_object* v___y_1788_; lean_object* v___y_1789_; lean_object* v___y_1790_; lean_object* v___y_1791_; lean_object* v___y_1792_; lean_object* v___x_1796_; lean_object* v_key_1797_; uint32_t v_idx_1798_; lean_object* v_oneWidthCache_1799_; lean_object* v___x_1800_; 
 v___x_1796_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAdd___redArg___closed__1));
 lean_inc_ref(v_wExpr_1776_);
 v_key_1797_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1797_, 0, v_wExpr_1776_);
 lean_ctor_set(v_key_1797_, 1, v___x_1796_);
-v___x_1798_ = lean_st_ref_get(v_a_1777_);
-v_oneWidthCache_1799_ = lean_ctor_get(v___x_1798_, 0);
-lean_inc_ref(v_oneWidthCache_1799_);
-lean_dec(v___x_1798_);
+v_idx_1798_ = 0;
+v_oneWidthCache_1799_ = lean_st_ref_get_field(v_a_1777_, v_idx_1798_);
 v___x_1800_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1799_, v_key_1797_);
 lean_dec_ref(v_oneWidthCache_1799_);
 if (lean_obj_tag(v___x_1800_) == 1)
@@ -6712,16 +6684,14 @@ return v___x_1888_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkSub___redArg(lean_object* v_lhs_1889_, lean_object* v_rhs_1890_, lean_object* v_wExpr_1891_, lean_object* v_a_1892_, lean_object* v_a_1893_, lean_object* v_a_1894_, lean_object* v_a_1895_, lean_object* v_a_1896_, lean_object* v_a_1897_, lean_object* v_a_1898_){
 _start:
 {
-lean_object* v_operation_1901_; lean_object* v___y_1902_; lean_object* v___y_1903_; lean_object* v___y_1904_; lean_object* v___y_1905_; lean_object* v___y_1906_; lean_object* v___y_1907_; lean_object* v___x_1911_; lean_object* v_key_1912_; lean_object* v___x_1913_; lean_object* v_oneWidthCache_1914_; lean_object* v___x_1915_; 
+lean_object* v_operation_1901_; lean_object* v___y_1902_; lean_object* v___y_1903_; lean_object* v___y_1904_; lean_object* v___y_1905_; lean_object* v___y_1906_; lean_object* v___y_1907_; lean_object* v___x_1911_; lean_object* v_key_1912_; uint32_t v_idx_1913_; lean_object* v_oneWidthCache_1914_; lean_object* v___x_1915_; 
 v___x_1911_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkSub___redArg___closed__1));
 lean_inc_ref(v_wExpr_1891_);
 v_key_1912_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1912_, 0, v_wExpr_1891_);
 lean_ctor_set(v_key_1912_, 1, v___x_1911_);
-v___x_1913_ = lean_st_ref_get(v_a_1892_);
-v_oneWidthCache_1914_ = lean_ctor_get(v___x_1913_, 0);
-lean_inc_ref(v_oneWidthCache_1914_);
-lean_dec(v___x_1913_);
+v_idx_1913_ = 0;
+v_oneWidthCache_1914_ = lean_st_ref_get_field(v_a_1892_, v_idx_1913_);
 v___x_1915_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_1914_, v_key_1912_);
 lean_dec_ref(v_oneWidthCache_1914_);
 if (lean_obj_tag(v___x_1915_) == 1)
@@ -6919,16 +6889,14 @@ return v___x_2003_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkMul___redArg(lean_object* v_lhs_2004_, lean_object* v_rhs_2005_, lean_object* v_wExpr_2006_, lean_object* v_a_2007_, lean_object* v_a_2008_, lean_object* v_a_2009_, lean_object* v_a_2010_, lean_object* v_a_2011_, lean_object* v_a_2012_, lean_object* v_a_2013_){
 _start:
 {
-lean_object* v_operation_2016_; lean_object* v___y_2017_; lean_object* v___y_2018_; lean_object* v___y_2019_; lean_object* v___y_2020_; lean_object* v___y_2021_; lean_object* v___y_2022_; lean_object* v___x_2026_; lean_object* v_key_2027_; lean_object* v___x_2028_; lean_object* v_oneWidthCache_2029_; lean_object* v___x_2030_; 
+lean_object* v_operation_2016_; lean_object* v___y_2017_; lean_object* v___y_2018_; lean_object* v___y_2019_; lean_object* v___y_2020_; lean_object* v___y_2021_; lean_object* v___y_2022_; lean_object* v___x_2026_; lean_object* v_key_2027_; uint32_t v_idx_2028_; lean_object* v_oneWidthCache_2029_; lean_object* v___x_2030_; 
 v___x_2026_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkMul___redArg___closed__1));
 lean_inc_ref(v_wExpr_2006_);
 v_key_2027_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_2027_, 0, v_wExpr_2006_);
 lean_ctor_set(v_key_2027_, 1, v___x_2026_);
-v___x_2028_ = lean_st_ref_get(v_a_2007_);
-v_oneWidthCache_2029_ = lean_ctor_get(v___x_2028_, 0);
-lean_inc_ref(v_oneWidthCache_2029_);
-lean_dec(v___x_2028_);
+v_idx_2028_ = 0;
+v_oneWidthCache_2029_ = lean_st_ref_get_field(v_a_2007_, v_idx_2028_);
 v___x_2030_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_2029_, v_key_2027_);
 lean_dec_ref(v_oneWidthCache_2029_);
 if (lean_obj_tag(v___x_2030_) == 1)
@@ -7700,7 +7668,7 @@ return v___x_2352_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAppend___redArg(lean_object* v_lhs_2355_, lean_object* v_rhs_2356_, lean_object* v_wlExpr_2357_, lean_object* v_wrExpr_2358_, lean_object* v_wResExpr_2359_, lean_object* v_a_2360_, lean_object* v_a_2361_, lean_object* v_a_2362_, lean_object* v_a_2363_, lean_object* v_a_2364_, lean_object* v_a_2365_, lean_object* v_a_2366_){
 _start:
 {
-lean_object* v_operation_2369_; lean_object* v___y_2370_; lean_object* v___y_2371_; lean_object* v___y_2372_; lean_object* v___y_2373_; lean_object* v___y_2374_; lean_object* v___y_2375_; lean_object* v___x_2379_; lean_object* v_key_2380_; lean_object* v___x_2381_; lean_object* v_appendCache_2382_; lean_object* v___x_2383_; 
+lean_object* v_operation_2369_; lean_object* v___y_2370_; lean_object* v___y_2371_; lean_object* v___y_2372_; lean_object* v___y_2373_; lean_object* v___y_2374_; lean_object* v___y_2375_; lean_object* v___x_2379_; lean_object* v_key_2380_; uint32_t v_idx_2381_; lean_object* v_appendCache_2382_; lean_object* v___x_2383_; 
 lean_inc_ref(v_wResExpr_2359_);
 lean_inc_ref(v_wrExpr_2358_);
 v___x_2379_ = lean_alloc_ctor(0, 2, 0);
@@ -7710,10 +7678,8 @@ lean_inc_ref(v_wlExpr_2357_);
 v_key_2380_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_2380_, 0, v_wlExpr_2357_);
 lean_ctor_set(v_key_2380_, 1, v___x_2379_);
-v___x_2381_ = lean_st_ref_get(v_a_2360_);
-v_appendCache_2382_ = lean_ctor_get(v___x_2381_, 2);
-lean_inc_ref(v_appendCache_2382_);
-lean_dec(v___x_2381_);
+v_idx_2381_ = 2;
+v_appendCache_2382_ = lean_st_ref_get_field(v_a_2360_, v_idx_2381_);
 v___x_2383_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAppend_spec__0___redArg(v_appendCache_2382_, v_key_2380_);
 lean_dec_ref(v_appendCache_2382_);
 if (lean_obj_tag(v___x_2383_) == 1)
@@ -8008,16 +7974,14 @@ return v___x_2524_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkNatShiftRight___redArg(lean_object* v_lhs_2525_, lean_object* v_rhs_2526_, lean_object* v_wExpr_2527_, lean_object* v_a_2528_, lean_object* v_a_2529_, lean_object* v_a_2530_, lean_object* v_a_2531_, lean_object* v_a_2532_, lean_object* v_a_2533_, lean_object* v_a_2534_){
 _start:
 {
-lean_object* v_operation_2537_; lean_object* v___y_2538_; lean_object* v___y_2539_; lean_object* v___y_2540_; lean_object* v___y_2541_; lean_object* v___y_2542_; lean_object* v___y_2543_; lean_object* v___x_2547_; lean_object* v_key_2548_; lean_object* v___x_2549_; lean_object* v_oneWidthCache_2550_; lean_object* v___x_2551_; 
+lean_object* v_operation_2537_; lean_object* v___y_2538_; lean_object* v___y_2539_; lean_object* v___y_2540_; lean_object* v___y_2541_; lean_object* v___y_2542_; lean_object* v___y_2543_; lean_object* v___x_2547_; lean_object* v_key_2548_; uint32_t v_idx_2549_; lean_object* v_oneWidthCache_2550_; lean_object* v___x_2551_; 
 v___x_2547_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkNatShiftRight___redArg___closed__1));
 lean_inc_ref(v_wExpr_2527_);
 v_key_2548_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_2548_, 0, v_wExpr_2527_);
 lean_ctor_set(v_key_2548_, 1, v___x_2547_);
-v___x_2549_ = lean_st_ref_get(v_a_2528_);
-v_oneWidthCache_2550_ = lean_ctor_get(v___x_2549_, 0);
-lean_inc_ref(v_oneWidthCache_2550_);
-lean_dec(v___x_2549_);
+v_idx_2549_ = 0;
+v_oneWidthCache_2550_ = lean_st_ref_get_field(v_a_2528_, v_idx_2549_);
 v___x_2551_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_2550_, v_key_2548_);
 lean_dec_ref(v_oneWidthCache_2550_);
 if (lean_obj_tag(v___x_2551_) == 1)
@@ -8204,16 +8168,14 @@ return v___x_2632_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkNatShiftLeft___redArg(lean_object* v_lhs_2633_, lean_object* v_rhs_2634_, lean_object* v_wExpr_2635_, lean_object* v_a_2636_, lean_object* v_a_2637_, lean_object* v_a_2638_, lean_object* v_a_2639_, lean_object* v_a_2640_, lean_object* v_a_2641_, lean_object* v_a_2642_){
 _start:
 {
-lean_object* v_operation_2645_; lean_object* v___y_2646_; lean_object* v___y_2647_; lean_object* v___y_2648_; lean_object* v___y_2649_; lean_object* v___y_2650_; lean_object* v___y_2651_; lean_object* v___x_2655_; lean_object* v_key_2656_; lean_object* v___x_2657_; lean_object* v_oneWidthCache_2658_; lean_object* v___x_2659_; 
+lean_object* v_operation_2645_; lean_object* v___y_2646_; lean_object* v___y_2647_; lean_object* v___y_2648_; lean_object* v___y_2649_; lean_object* v___y_2650_; lean_object* v___y_2651_; lean_object* v___x_2655_; lean_object* v_key_2656_; uint32_t v_idx_2657_; lean_object* v_oneWidthCache_2658_; lean_object* v___x_2659_; 
 v___x_2655_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkNatShiftLeft___redArg___closed__1));
 lean_inc_ref(v_wExpr_2635_);
 v_key_2656_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_2656_, 0, v_wExpr_2635_);
 lean_ctor_set(v_key_2656_, 1, v___x_2655_);
-v___x_2657_ = lean_st_ref_get(v_a_2636_);
-v_oneWidthCache_2658_ = lean_ctor_get(v___x_2657_, 0);
-lean_inc_ref(v_oneWidthCache_2658_);
-lean_dec(v___x_2657_);
+v_idx_2657_ = 0;
+v_oneWidthCache_2658_ = lean_st_ref_get_field(v_a_2636_, v_idx_2657_);
 v___x_2659_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_2658_, v_key_2656_);
 lean_dec_ref(v_oneWidthCache_2658_);
 if (lean_obj_tag(v___x_2659_) == 1)
@@ -8629,16 +8591,14 @@ return v___x_2940_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkBEq___redArg(lean_object* v_lhs_2941_, lean_object* v_rhs_2942_, lean_object* v_wExpr_2943_, lean_object* v_a_2944_, lean_object* v_a_2945_, lean_object* v_a_2946_, lean_object* v_a_2947_, lean_object* v_a_2948_, lean_object* v_a_2949_, lean_object* v_a_2950_){
 _start:
 {
-lean_object* v_operation_2953_; lean_object* v___y_2954_; lean_object* v___y_2955_; lean_object* v___y_2956_; lean_object* v___y_2957_; lean_object* v___y_2958_; lean_object* v___y_2959_; lean_object* v___x_2963_; lean_object* v_key_2964_; lean_object* v___x_2965_; lean_object* v_oneWidthCache_2966_; lean_object* v___x_2967_; 
+lean_object* v_operation_2953_; lean_object* v___y_2954_; lean_object* v___y_2955_; lean_object* v___y_2956_; lean_object* v___y_2957_; lean_object* v___y_2958_; lean_object* v___y_2959_; lean_object* v___x_2963_; lean_object* v_key_2964_; uint32_t v_idx_2965_; lean_object* v_oneWidthCache_2966_; lean_object* v___x_2967_; 
 v___x_2963_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkBEq___redArg___closed__1));
 lean_inc_ref(v_wExpr_2943_);
 v_key_2964_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_2964_, 0, v_wExpr_2943_);
 lean_ctor_set(v_key_2964_, 1, v___x_2963_);
-v___x_2965_ = lean_st_ref_get(v_a_2944_);
-v_oneWidthCache_2966_ = lean_ctor_get(v___x_2965_, 0);
-lean_inc_ref(v_oneWidthCache_2966_);
-lean_dec(v___x_2965_);
+v_idx_2965_ = 0;
+v_oneWidthCache_2966_ = lean_st_ref_get_field(v_a_2944_, v_idx_2965_);
 v___x_2967_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_2966_, v_key_2964_);
 lean_dec_ref(v_oneWidthCache_2966_);
 if (lean_obj_tag(v___x_2967_) == 1)
@@ -8810,7 +8770,7 @@ return v_res_3038_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkExtractLsb_x27___redArg(lean_object* v_wExpr_3039_, lean_object* v_startExpr_3040_, lean_object* v_lenExpr_3041_, lean_object* v_target_3042_, lean_object* v_a_3043_, lean_object* v_a_3044_, lean_object* v_a_3045_, lean_object* v_a_3046_, lean_object* v_a_3047_, lean_object* v_a_3048_, lean_object* v_a_3049_){
 _start:
 {
-lean_object* v_e_3052_; lean_object* v___y_3053_; lean_object* v___y_3054_; lean_object* v___y_3055_; lean_object* v___y_3056_; lean_object* v___y_3057_; lean_object* v___y_3058_; lean_object* v___x_3062_; lean_object* v_key_3063_; lean_object* v___x_3064_; lean_object* v_extractCache_3065_; lean_object* v___x_3066_; 
+lean_object* v_e_3052_; lean_object* v___y_3053_; lean_object* v___y_3054_; lean_object* v___y_3055_; lean_object* v___y_3056_; lean_object* v___y_3057_; lean_object* v___y_3058_; lean_object* v___x_3062_; lean_object* v_key_3063_; uint32_t v_idx_3064_; lean_object* v_extractCache_3065_; lean_object* v___x_3066_; 
 lean_inc_ref(v_lenExpr_3041_);
 lean_inc_ref(v_startExpr_3040_);
 v___x_3062_ = lean_alloc_ctor(0, 2, 0);
@@ -8820,10 +8780,8 @@ lean_inc_ref(v_wExpr_3039_);
 v_key_3063_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_3063_, 0, v_wExpr_3039_);
 lean_ctor_set(v_key_3063_, 1, v___x_3062_);
-v___x_3064_ = lean_st_ref_get(v_a_3043_);
-v_extractCache_3065_ = lean_ctor_get(v___x_3064_, 1);
-lean_inc_ref(v_extractCache_3065_);
-lean_dec(v___x_3064_);
+v_idx_3064_ = 1;
+v_extractCache_3065_ = lean_st_ref_get_field(v_a_3043_, v_idx_3064_);
 v___x_3066_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkAppend_spec__0___redArg(v_extractCache_3065_, v_key_3063_);
 lean_dec_ref(v_extractCache_3065_);
 if (lean_obj_tag(v___x_3066_) == 1)
@@ -8995,16 +8953,14 @@ return v___x_3138_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkSshiftRight___redArg(lean_object* v_e_3139_, lean_object* v_sExpr_3140_, lean_object* v_wExpr_3141_, lean_object* v_a_3142_, lean_object* v_a_3143_, lean_object* v_a_3144_, lean_object* v_a_3145_, lean_object* v_a_3146_, lean_object* v_a_3147_, lean_object* v_a_3148_){
 _start:
 {
-lean_object* v_operation_3151_; lean_object* v___y_3152_; lean_object* v___y_3153_; lean_object* v___y_3154_; lean_object* v___y_3155_; lean_object* v___y_3156_; lean_object* v___y_3157_; lean_object* v___x_3161_; lean_object* v_key_3162_; lean_object* v___x_3163_; lean_object* v_oneWidthCache_3164_; lean_object* v___x_3165_; 
+lean_object* v_operation_3151_; lean_object* v___y_3152_; lean_object* v___y_3153_; lean_object* v___y_3154_; lean_object* v___y_3155_; lean_object* v___y_3156_; lean_object* v___y_3157_; lean_object* v___x_3161_; lean_object* v_key_3162_; uint32_t v_idx_3163_; lean_object* v_oneWidthCache_3164_; lean_object* v___x_3165_; 
 v___x_3161_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkSshiftRight___redArg___closed__1));
 lean_inc_ref(v_wExpr_3141_);
 v_key_3162_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_3162_, 0, v_wExpr_3141_);
 lean_ctor_set(v_key_3162_, 1, v___x_3161_);
-v___x_3163_ = lean_st_ref_get(v_a_3142_);
-v_oneWidthCache_3164_ = lean_ctor_get(v___x_3163_, 0);
-lean_inc_ref(v_oneWidthCache_3164_);
-lean_dec(v___x_3163_);
+v_idx_3163_ = 0;
+v_oneWidthCache_3164_ = lean_st_ref_get_field(v_a_3142_, v_idx_3163_);
 v___x_3165_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_3164_, v_key_3162_);
 lean_dec_ref(v_oneWidthCache_3164_);
 if (lean_obj_tag(v___x_3165_) == 1)
@@ -9175,16 +9131,14 @@ return v___x_3234_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkMsb___redArg(lean_object* v_e_3235_, lean_object* v_wExpr_3236_, lean_object* v_a_3237_, lean_object* v_a_3238_, lean_object* v_a_3239_, lean_object* v_a_3240_, lean_object* v_a_3241_, lean_object* v_a_3242_, lean_object* v_a_3243_){
 _start:
 {
-lean_object* v_operation_3246_; lean_object* v___y_3247_; lean_object* v___y_3248_; lean_object* v___y_3249_; lean_object* v___y_3250_; lean_object* v___y_3251_; lean_object* v___y_3252_; lean_object* v___x_3256_; lean_object* v_key_3257_; lean_object* v___x_3258_; lean_object* v_oneWidthCache_3259_; lean_object* v___x_3260_; 
+lean_object* v_operation_3246_; lean_object* v___y_3247_; lean_object* v___y_3248_; lean_object* v___y_3249_; lean_object* v___y_3250_; lean_object* v___y_3251_; lean_object* v___y_3252_; lean_object* v___x_3256_; lean_object* v_key_3257_; uint32_t v_idx_3258_; lean_object* v_oneWidthCache_3259_; lean_object* v___x_3260_; 
 v___x_3256_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkMsb___redArg___closed__1));
 lean_inc_ref(v_wExpr_3236_);
 v_key_3257_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_3257_, 0, v_wExpr_3236_);
 lean_ctor_set(v_key_3257_, 1, v___x_3256_);
-v___x_3258_ = lean_st_ref_get(v_a_3237_);
-v_oneWidthCache_3259_ = lean_ctor_get(v___x_3258_, 0);
-lean_inc_ref(v_oneWidthCache_3259_);
-lean_dec(v___x_3258_);
+v_idx_3258_ = 0;
+v_oneWidthCache_3259_ = lean_st_ref_get_field(v_a_3237_, v_idx_3258_);
 v___x_3260_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Simproc_0__Lean_Meta_Tactic_BVDecide_Normalize_BitVec_mkComplement_spec__0___redArg(v_oneWidthCache_3259_, v_key_3257_);
 lean_dec_ref(v_oneWidthCache_3259_);
 if (lean_obj_tag(v___x_3260_) == 1)

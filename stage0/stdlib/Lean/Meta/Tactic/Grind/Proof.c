@@ -15,8 +15,9 @@ extern "C" {
 #endif
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_indentExpr(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 size_t lean_ptr_addr(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 struct lean_results_1 {
@@ -3468,11 +3469,9 @@ return v___x_1102_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Meta_Tactic_Grind_Proof_0__Lean_Meta_Grind_mkHCongrProof_spec__11_spec__17(lean_object* v_msgData_1103_, lean_object* v___y_1104_, lean_object* v___y_1105_, lean_object* v___y_1106_, lean_object* v___y_1107_){
 _start:
 {
-lean_object* v___x_1109_; lean_object* v_env_1110_; uint8_t v___x_1111_; lean_object* v_env_1112_; lean_object* v___x_1113_; lean_object* v_toCold_1114_; lean_object* v_mctx_1115_; lean_object* v_lctx_1116_; lean_object* v_options_1117_; lean_object* v___x_1118_; lean_object* v___x_1119_; uint8_t v_tag_1120_; 
-v___x_1109_ = lean_st_ref_get(v___y_1107_);
-v_env_1110_ = lean_ctor_get(v___x_1109_, 0);
-lean_inc_ref(v_env_1110_);
-lean_dec(v___x_1109_);
+uint32_t v_idx_1109_; lean_object* v_env_1110_; uint8_t v___x_1111_; lean_object* v_env_1112_; lean_object* v___x_1113_; lean_object* v_toCold_1114_; lean_object* v_mctx_1115_; lean_object* v_lctx_1116_; lean_object* v_options_1117_; lean_object* v___x_1118_; lean_object* v___x_1119_; uint8_t v_tag_1120_; 
+v_idx_1109_ = 0;
+v_env_1110_ = lean_st_ref_get_field(v___y_1107_, v_idx_1109_);
 v___x_1111_ = 0;
 v_env_1112_ = l_Lean_Environment_setRecordingDeps(v_env_1110_, v___x_1111_);
 v___x_1113_ = lean_st_ref_get(v___y_1105_);
@@ -5950,8 +5949,8 @@ return _res;
 else
 {
 lean_object* v___x_1950_; 
-lean_dec(v_proof_x3f_1931_);
 lean_dec_ref_known(v_target_x3f_1930_, 1);
+lean_dec(v_proof_x3f_1931_);
 lean_dec(v___y_1928_);
 lean_dec(v_acc_1911_);
 lean_dec_ref(v_lhs_1909_);
@@ -6166,8 +6165,8 @@ return _res;
 else
 {
 lean_object* v___x_2016_; 
-lean_dec(v_proof_x3f_1993_);
 lean_dec_ref_known(v_target_x3f_1992_, 1);
+lean_dec(v_proof_x3f_1993_);
 lean_dec(v___y_1990_);
 lean_dec(v_lhsEqCommon_x3f_1973_);
 lean_dec_ref(v_rhs_1971_);

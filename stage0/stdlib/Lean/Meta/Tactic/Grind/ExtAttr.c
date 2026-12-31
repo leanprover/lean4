@@ -42,6 +42,7 @@ lean_object* v0;
 uint8_t v1;
 };
 struct lean_results_1 l_Lean_Meta_Ext_isExtTheorem___redArg(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_isStructure(lean_object*, lean_object*);
 static lean_once_cell_t l_Lean_addMessageContextPartial___at___00Lean_throwError___at___00Lean_Meta_Grind_validateExtAttr_spec__0_spec__0___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_addMessageContextPartial___at___00Lean_throwError___at___00Lean_Meta_Grind_validateExtAttr_spec__0_spec__0___closed__0;
@@ -297,11 +298,9 @@ v___x_66_ = lean_unbox(v___y_64_);
 lean_dec(v___y_64_);
 if (v___x_66_ == 0)
 {
-lean_object* v___x_67_; lean_object* v_env_68_; uint8_t v___x_69_; 
-v___x_67_ = lean_st_ref_get(v_a_62_);
-v_env_68_ = lean_ctor_get(v___x_67_, 0);
-lean_inc_ref(v_env_68_);
-lean_dec(v___x_67_);
+uint32_t v_idx_67_; lean_object* v_env_68_; uint8_t v___x_69_; 
+v_idx_67_ = 0;
+v_env_68_ = lean_st_ref_get_field(v_a_62_, v_idx_67_);
 lean_inc(v_declName_60_);
 v___x_69_ = l_Lean_isStructure(v_env_68_, v_declName_60_);
 lean_dec_ref(v_env_68_);

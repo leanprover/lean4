@@ -40,6 +40,7 @@ uint8_t v1;
 struct lean_results_1 l_Lean_PrettyPrinter_ppExprWithInfos(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Std_Format_defWidth;
 lean_object* l_Lean_Widget_TaggedText_prettyTagged(lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_get(lean_object*);
 extern lean_object* l_Lean_instInhabitedFileMap_default;
 uint8_t l_Lean_getPPInstantiateMVars(lean_object*);
@@ -1998,11 +1999,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_602_; lean_object* v_mctx_603_; lean_object* v___x_604_; lean_object* v_fst_605_; lean_object* v_snd_606_; lean_object* v___x_607_; lean_object* v_cache_608_; lean_object* v_zetaDeltaFVarIds_609_; lean_object* v_postponed_610_; lean_object* v_diag_611_; lean_object* v___x_613_; uint8_t v_isShared_614_; uint8_t v_isSharedCheck_620_; 
-v___x_602_ = lean_st_ref_get(v___y_598_);
-v_mctx_603_ = lean_ctor_get(v___x_602_, 0);
-lean_inc_ref(v_mctx_603_);
-lean_dec(v___x_602_);
+uint32_t v_idx_602_; lean_object* v_mctx_603_; lean_object* v___x_604_; lean_object* v_fst_605_; lean_object* v_snd_606_; lean_object* v___x_607_; lean_object* v_cache_608_; lean_object* v_zetaDeltaFVarIds_609_; lean_object* v_postponed_610_; lean_object* v_diag_611_; lean_object* v___x_613_; uint8_t v_isShared_614_; uint8_t v_isSharedCheck_620_; 
+v_idx_602_ = 0;
+v_mctx_603_ = lean_st_ref_get_field(v___y_598_, v_idx_602_);
 v___x_604_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_597_, v_mctx_603_);
 v_fst_605_ = lean_ctor_get(v___x_604_, 0);
 lean_inc(v_fst_605_);
@@ -2121,7 +2120,7 @@ v___y_660_ = _res.v1;
 }
 if (v___y_660_ == 0)
 {
-lean_object* v_fmt_661_; lean_object* v_infos_662_; lean_object* v___x_663_; lean_object* v___x_664_; lean_object* v___x_665_; lean_object* v___x_666_; lean_object* v_env_667_; lean_object* v___x_668_; lean_object* v_toCold_669_; lean_object* v_mctx_670_; lean_object* v_currNamespace_671_; lean_object* v_openDecls_672_; lean_object* v___x_673_; lean_object* v_ngen_674_; lean_object* v___x_675_; lean_object* v___x_676_; lean_object* v___x_677_; lean_object* v___x_678_; lean_object* v___x_679_; lean_object* v___x_680_; uint8_t v_tag_681_; 
+lean_object* v_fmt_661_; lean_object* v_infos_662_; lean_object* v___x_663_; lean_object* v___x_664_; lean_object* v___x_665_; uint32_t v_idx_666_; lean_object* v_env_667_; lean_object* v___x_668_; lean_object* v_toCold_669_; lean_object* v_mctx_670_; lean_object* v_currNamespace_671_; lean_object* v_openDecls_672_; uint32_t v_idx_673_; lean_object* v_ngen_674_; lean_object* v___x_675_; lean_object* v___x_676_; lean_object* v___x_677_; lean_object* v___x_678_; lean_object* v___x_679_; lean_object* v___x_680_; uint8_t v_tag_681_; 
 v_fmt_661_ = lean_ctor_get(v___y_659_, 0);
 lean_inc(v_fmt_661_);
 v_infos_662_ = lean_ctor_get(v___y_659_, 1);
@@ -2130,10 +2129,8 @@ lean_dec(v___y_659_);
 v___x_663_ = lean_unsigned_to_nat(0u);
 v___x_664_ = l_Std_Format_defWidth;
 v___x_665_ = l_Lean_Widget_TaggedText_prettyTagged(v_fmt_661_, v___x_663_, v___x_664_);
-v___x_666_ = lean_st_ref_get(v_a_648_);
-v_env_667_ = lean_ctor_get(v___x_666_, 0);
-lean_inc_ref(v_env_667_);
-lean_dec(v___x_666_);
+v_idx_666_ = 0;
+v_env_667_ = lean_st_ref_get_field(v_a_648_, v_idx_666_);
 v___x_668_ = lean_st_ref_get(v_a_646_);
 v_toCold_669_ = lean_ctor_get(v_a_647_, 0);
 v_mctx_670_ = lean_ctor_get(v___x_668_, 0);
@@ -2141,10 +2138,8 @@ lean_inc_ref(v_mctx_670_);
 lean_dec(v___x_668_);
 v_currNamespace_671_ = lean_ctor_get(v_toCold_669_, 4);
 v_openDecls_672_ = lean_ctor_get(v_toCold_669_, 5);
-v___x_673_ = lean_st_ref_get(v_a_648_);
-v_ngen_674_ = lean_ctor_get(v___x_673_, 2);
-lean_inc_ref(v_ngen_674_);
-lean_dec(v___x_673_);
+v_idx_673_ = 2;
+v_ngen_674_ = lean_st_ref_get_field(v_a_648_, v_idx_673_);
 v___x_675_ = lean_box(0);
 v___x_676_ = l_Lean_instInhabitedFileMap_default;
 lean_inc(v_openDecls_672_);

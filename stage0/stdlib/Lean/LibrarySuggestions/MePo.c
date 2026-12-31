@@ -81,6 +81,7 @@ uint8_t l_Lean_LibrarySuggestions_isDeniedPremise(lean_object*, lean_object*, ui
 uint8_t l_Lean_wasOriginallyTheorem(lean_object*, lean_object*);
 lean_object* l_Lean_ConstantInfo_type(lean_object*);
 lean_object* l_Lean_Expr_getUsedConstantsAsSet(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_Environment_constants(lean_object*);
 struct lean_results_1 l_Lean_MVarId_getRelevantConstants(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -7840,13 +7841,11 @@ return v_res_2247_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo(lean_object* v_initialRelevant_2252_, lean_object* v_score_2253_, lean_object* v_accept_2254_, lean_object* v_maxSuggestions_2255_, double v_p_2256_, double v_c_2257_, lean_object* v_a_2258_, lean_object* v_a_2259_){
 _start:
 {
-lean_object* v___f_2261_; lean_object* v___x_2262_; lean_object* v_env_2263_; lean_object* v___x_2264_; lean_object* v___x_2265_; lean_object* v_a_2267_; lean_object* v___x_2285_; lean_object* v___y_2286_; uint8_t v___y_2287_; 
+lean_object* v___f_2261_; uint32_t v_idx_2262_; lean_object* v_env_2263_; lean_object* v___x_2264_; lean_object* v___x_2265_; lean_object* v_a_2267_; lean_object* v___x_2285_; lean_object* v___y_2286_; uint8_t v___y_2287_; 
 v___f_2261_ = lean_alloc_closure((void*)(l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo___lam__0___boxed), 7, 1);
 lean_closure_set(v___f_2261_, 0, v_accept_2254_);
-v___x_2262_ = lean_st_ref_get(v_a_2259_);
-v_env_2263_ = lean_ctor_get(v___x_2262_, 0);
-lean_inc_ref(v_env_2263_);
-lean_dec(v___x_2262_);
+v_idx_2262_ = 0;
+v_env_2263_ = lean_st_ref_get_field(v_a_2259_, v_idx_2262_);
 v___x_2264_ = ((lean_object*)(l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo___closed__0));
 v___x_2265_ = ((lean_object*)(l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo___closed__1));
 v___x_2285_ = l_Lean_Environment_constants(v_env_2263_);
@@ -8427,11 +8426,9 @@ v___y_2692_ = _res.v1;
 }
 if (v___y_2692_ == 0)
 {
-lean_object* v___x_2693_; lean_object* v_env_2694_; lean_object* v___f_2695_; lean_object* v_score_2697_; lean_object* v___y_2698_; lean_object* v___y_2699_; 
-v___x_2693_ = lean_st_ref_get(v_a_2689_);
-v_env_2694_ = lean_ctor_get(v___x_2693_, 0);
-lean_inc_ref(v_env_2694_);
-lean_dec(v___x_2693_);
+uint32_t v_idx_2693_; lean_object* v_env_2694_; lean_object* v___f_2695_; lean_object* v_score_2697_; lean_object* v___y_2698_; lean_object* v___y_2699_; 
+v_idx_2693_ = 0;
+v_env_2694_ = lean_st_ref_get_field(v_a_2689_, v_idx_2693_);
 v___f_2695_ = lean_alloc_closure((void*)(l_Lean_LibrarySuggestions_mepoSelector___lam__0___boxed), 5, 1);
 lean_closure_set(v___f_2695_, 0, v_env_2694_);
 if (v_useRarity_2681_ == 0)

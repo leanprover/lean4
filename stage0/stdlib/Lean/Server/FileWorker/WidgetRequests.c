@@ -107,6 +107,7 @@ extern lean_object* l_Lean_pp_explicit;
 extern lean_object* l_Lean_pp_mvars_anonymous;
 lean_object* l_Lean_PrettyPrinter_Delaborator_delabApp___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Widget_ppExprTagged(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_MetavarContext_getExprAssignmentCore_x3f(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Lsp_instFromJsonLineRange_fromJson(lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -4733,11 +4734,9 @@ return v_res_1292_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getExprMVarAssignment_x3f___at___00__private_Lean_Server_FileWorker_WidgetRequests_0__Lean_Widget_makePopup_ppExprForPopup_spec__0___redArg(lean_object* v_mvarId_1293_, lean_object* v___y_1294_){
 _start:
 {
-lean_object* v___x_1296_; lean_object* v_mctx_1297_; lean_object* v___x_1298_; uint8_t v_tag_1299_; 
-v___x_1296_ = lean_st_ref_get(v___y_1294_);
-v_mctx_1297_ = lean_ctor_get(v___x_1296_, 0);
-lean_inc_ref(v_mctx_1297_);
-lean_dec(v___x_1296_);
+uint32_t v_idx_1296_; lean_object* v_mctx_1297_; lean_object* v___x_1298_; uint8_t v_tag_1299_; 
+v_idx_1296_ = 0;
+v_mctx_1297_ = lean_st_ref_get_field(v___y_1294_, v_idx_1296_);
 v___x_1298_ = l_Lean_MetavarContext_getExprAssignmentCore_x3f(v_mctx_1297_, v_mvarId_1293_);
 lean_dec_ref(v_mctx_1297_);
 v_tag_1299_ = 0;

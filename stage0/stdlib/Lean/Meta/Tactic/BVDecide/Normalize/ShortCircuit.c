@@ -33,7 +33,7 @@ lean_object* l_Lean_mkApp4(lean_object*, lean_object*, lean_object*, lean_object
 lean_object* l_Lean_Expr_app___override(lean_object*, lean_object*);
 lean_object* l_Lean_mkAppB(lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_shareCommonInc(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(lean_object*);
 lean_object* l_Lean_Meta_Tactic_BVDecide_Normalize_PreProcessM_mapSimpHyps___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_BVDecide_Normalize_ShortCircuit_0__Lean_Meta_Tactic_BVDecide_Normalize_shortCircuitProc___lam__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*0 + 8, .m_other = 0, .m_tag = 0}, .m_objs = {LEAN_SCALAR_PTR_LITERAL(0, 0, 0, 0, 0, 0, 0, 0)}};
@@ -1149,7 +1149,7 @@ return v_res_379_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_shortCircuitPass___lam__1(lean_object* v___f_380_, lean_object* v___y_381_, lean_object* v___y_382_, lean_object* v___y_383_, lean_object* v___y_384_, lean_object* v___y_385_, lean_object* v___y_386_, lean_object* v___y_387_, lean_object* v___y_388_, lean_object* v___y_389_, lean_object* v___y_390_, lean_object* v___y_391_){
 _start:
 {
-lean_object* v_config_393_; lean_object* v_maxSteps_394_; lean_object* v___x_395_; lean_object* v_config_396_; lean_object* v___x_397_; lean_object* v_methods_398_; lean_object* v___x_399_; lean_object* v_target_400_; lean_object* v___x_401_; lean_object* v___x_402_; 
+lean_object* v_config_393_; lean_object* v_maxSteps_394_; lean_object* v___x_395_; lean_object* v_config_396_; lean_object* v___x_397_; lean_object* v_methods_398_; uint32_t v_idx_399_; lean_object* v_target_400_; lean_object* v___x_401_; lean_object* v___x_402_; 
 v_config_393_ = lean_ctor_get(v___y_381_, 0);
 v_maxSteps_394_ = lean_ctor_get(v_config_393_, 1);
 v___x_395_ = lean_unsigned_to_nat(2u);
@@ -1161,10 +1161,8 @@ v___x_397_ = lean_alloc_closure((void*)(l___private_Lean_Meta_Tactic_BVDecide_No
 v_methods_398_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_methods_398_, 0, v___f_380_);
 lean_ctor_set(v_methods_398_, 1, v___x_397_);
-v___x_399_ = lean_st_ref_get(v___y_382_);
-v_target_400_ = lean_ctor_get(v___x_399_, 2);
-lean_inc_ref(v_target_400_);
-lean_dec(v___x_399_);
+v_idx_399_ = 2;
+v_target_400_ = lean_st_ref_get_field(v___y_382_, v_idx_399_);
 v___x_401_ = l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(v_target_400_);
 lean_dec_ref(v_target_400_);
 v___x_402_ = lean_alloc_closure((void*)(l_Lean_Meta_Tactic_BVDecide_Normalize_PreProcessM_mapSimpHyps___boxed), 14, 2);

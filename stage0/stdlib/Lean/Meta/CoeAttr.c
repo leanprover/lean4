@@ -23,6 +23,7 @@ lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 uint8_t l_Lean_instBEqAttributeKind_beq(uint8_t, uint8_t);
 uint64_t l___private_Lean_Meta_Basic_0__Lean_Meta_Config_toKey(lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Std_DTreeMap_Internal_Impl_insert___at___00Lean_NameMap_insert_spec__0___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
@@ -1305,12 +1306,10 @@ return v_res_356_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_getCoeFnInfo_x3f___redArg(lean_object* v_fn_357_, lean_object* v_a_358_){
 _start:
 {
-lean_object* v___x_360_; lean_object* v___x_361_; lean_object* v_env_362_; lean_object* v___x_363_; lean_object* v_ext_364_; lean_object* v_toEnvExtension_365_; lean_object* v_asyncMode_366_; uint8_t v___x_367_; lean_object* v___x_368_; lean_object* v___x_369_; uint8_t v_tag_370_; 
+lean_object* v___x_360_; uint32_t v_idx_361_; lean_object* v_env_362_; lean_object* v___x_363_; lean_object* v_ext_364_; lean_object* v_toEnvExtension_365_; lean_object* v_asyncMode_366_; uint8_t v___x_367_; lean_object* v___x_368_; lean_object* v___x_369_; uint8_t v_tag_370_; 
 v___x_360_ = lean_box(1);
-v___x_361_ = lean_st_ref_get(v_a_358_);
-v_env_362_ = lean_ctor_get(v___x_361_, 0);
-lean_inc_ref(v_env_362_);
-lean_dec(v___x_361_);
+v_idx_361_ = 0;
+v_env_362_ = lean_st_ref_get_field(v_a_358_, v_idx_361_);
 v___x_363_ = l_Lean_Meta_coeExt;
 v_ext_364_ = lean_ctor_get(v___x_363_, 1);
 v_toEnvExtension_365_ = lean_ctor_get(v_ext_364_, 0);
@@ -1672,12 +1671,10 @@ return v___x_466_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstVal___at___00Lean_mkConstWithLevelParams___at___00Lean_Meta_registerCoercion_spec__2_spec__3_spec__4_spec__8_spec__10_spec__11_spec__12___redArg(lean_object* v_msg_467_, lean_object* v_declHint_468_, lean_object* v___y_469_){
 _start:
 {
-lean_object* v___x_471_; lean_object* v___x_472_; lean_object* v_env_473_; uint8_t v___x_474_; 
+lean_object* v___x_471_; uint32_t v_idx_472_; lean_object* v_env_473_; uint8_t v___x_474_; 
 v___x_471_ = lean_box(0);
-v___x_472_ = lean_st_ref_get(v___y_469_);
-v_env_473_ = lean_ctor_get(v___x_472_, 0);
-lean_inc_ref(v_env_473_);
-lean_dec(v___x_472_);
+v_idx_472_ = 0;
+v_env_473_ = lean_st_ref_get_field(v___y_469_, v_idx_472_);
 v___x_474_ = l_Lean_Name_isAnonymous(v_declHint_468_);
 if (v___x_474_ == 0)
 {
@@ -1949,11 +1946,9 @@ return v_res_567_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_registerCoercion_spec__4_spec__7(lean_object* v_msgData_568_, lean_object* v___y_569_, lean_object* v___y_570_, lean_object* v___y_571_, lean_object* v___y_572_){
 _start:
 {
-lean_object* v___x_574_; lean_object* v_env_575_; uint8_t v___x_576_; lean_object* v_env_577_; lean_object* v___x_578_; lean_object* v_toCold_579_; lean_object* v_mctx_580_; lean_object* v_lctx_581_; lean_object* v_options_582_; lean_object* v___x_583_; lean_object* v___x_584_; uint8_t v_tag_585_; 
-v___x_574_ = lean_st_ref_get(v___y_572_);
-v_env_575_ = lean_ctor_get(v___x_574_, 0);
-lean_inc_ref(v_env_575_);
-lean_dec(v___x_574_);
+uint32_t v_idx_574_; lean_object* v_env_575_; uint8_t v___x_576_; lean_object* v_env_577_; lean_object* v___x_578_; lean_object* v_toCold_579_; lean_object* v_mctx_580_; lean_object* v_lctx_581_; lean_object* v_options_582_; lean_object* v___x_583_; lean_object* v___x_584_; uint8_t v_tag_585_; 
+v_idx_574_ = 0;
+v_env_575_ = lean_st_ref_get_field(v___y_572_, v_idx_574_);
 v___x_576_ = 0;
 v_env_577_ = l_Lean_Environment_setRecordingDeps(v_env_575_, v___x_576_);
 v___x_578_ = lean_st_ref_get(v___y_570_);
@@ -2187,11 +2182,9 @@ return v_res_702_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstVal___at___00Lean_mkConstWithLevelParams___at___00Lean_Meta_registerCoercion_spec__2_spec__3(lean_object* v_constName_703_, lean_object* v___y_704_, lean_object* v___y_705_, lean_object* v___y_706_, lean_object* v___y_707_){
 _start:
 {
-lean_object* v___x_709_; lean_object* v_env_710_; uint8_t v___x_711_; lean_object* v___x_712_; 
-v___x_709_ = lean_st_ref_get(v___y_707_);
-v_env_710_ = lean_ctor_get(v___x_709_, 0);
-lean_inc_ref(v_env_710_);
-lean_dec(v___x_709_);
+uint32_t v_idx_709_; lean_object* v_env_710_; uint8_t v___x_711_; lean_object* v___x_712_; 
+v_idx_709_ = 0;
+v_env_710_ = lean_st_ref_get_field(v___y_707_, v_idx_709_);
 v___x_711_ = 0;
 v___x_712_ = l_Lean_Environment_findConstVal_x3f(v_env_710_, v_constName_703_, v___x_711_);
 lean_dec_ref(v_env_710_);

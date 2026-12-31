@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(lean_object*, lean_object*);
 lean_object* l_instMonadEIO___redArg();
 lean_object* l_StateRefT_x27_instMonad___redArg(lean_object*);
@@ -40,6 +40,7 @@ struct lean_results_1 l_Lean_Meta_isExprDefEq(lean_object*, lean_object*, lean_o
 struct lean_results_1 l_Lean_Meta_withLocalDeclNoLocalInstanceUpdate___redArg(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Meta_instantiateForall(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Exception_isInterrupt(lean_object*);
 uint8_t l_Lean_Exception_isRuntime(lean_object*);
@@ -846,11 +847,9 @@ return v_res_112_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Meta_Match_MatcherApp_Transform_0__Lean_Meta_MatcherApp_updateAlts_spec__0_spec__0(lean_object* v_msgData_113_, lean_object* v___y_114_, lean_object* v___y_115_, lean_object* v___y_116_, lean_object* v___y_117_){
 _start:
 {
-lean_object* v___x_119_; lean_object* v_env_120_; uint8_t v___x_121_; lean_object* v_env_122_; lean_object* v___x_123_; lean_object* v_toCold_124_; lean_object* v_mctx_125_; lean_object* v_lctx_126_; lean_object* v_options_127_; lean_object* v___x_128_; lean_object* v___x_129_; uint8_t v_tag_130_; 
-v___x_119_ = lean_st_ref_get(v___y_117_);
-v_env_120_ = lean_ctor_get(v___x_119_, 0);
-lean_inc_ref(v_env_120_);
-lean_dec(v___x_119_);
+uint32_t v_idx_119_; lean_object* v_env_120_; uint8_t v___x_121_; lean_object* v_env_122_; lean_object* v___x_123_; lean_object* v_toCold_124_; lean_object* v_mctx_125_; lean_object* v_lctx_126_; lean_object* v_options_127_; lean_object* v___x_128_; lean_object* v___x_129_; uint8_t v_tag_130_; 
+v_idx_119_ = 0;
+v_env_120_ = lean_st_ref_get_field(v___y_117_, v_idx_119_);
 v___x_121_ = 0;
 v_env_122_ = l_Lean_Environment_setRecordingDeps(v_env_120_, v___x_121_);
 v___x_123_ = lean_st_ref_get(v___y_115_);
@@ -1146,11 +1145,11 @@ return _res;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Match_MatcherApp_Transform_0__Lean_Meta_MatcherApp_updateAlts___lam__1___boxed(lean_object* v___x_223_, lean_object* v_refined_224_, lean_object* v_unrefinedArgType_225_, lean_object* v_binderType_226_, lean_object* v_numParams_227_, lean_object* v_xs_228_, lean_object* v_alt_229_, lean_object* v___y_230_, lean_object* v___y_231_, lean_object* v___y_232_, lean_object* v___y_233_, lean_object* v___y_234_){
 _start:
 {
-uint8_t v___x_3327__boxed_235_; uint8_t v_refined_boxed_236_; lean_object* v_res_237_; 
-v___x_3327__boxed_235_ = lean_unbox(v___x_223_);
+uint8_t v___x_3328__boxed_235_; uint8_t v_refined_boxed_236_; lean_object* v_res_237_; 
+v___x_3328__boxed_235_ = lean_unbox(v___x_223_);
 v_refined_boxed_236_ = lean_unbox(v_refined_224_);
 {
-struct lean_results_1 _res = l___private_Lean_Meta_Match_MatcherApp_Transform_0__Lean_Meta_MatcherApp_updateAlts___lam__1(v___x_3327__boxed_235_, v_refined_boxed_236_, v_unrefinedArgType_225_, v_binderType_226_, v_numParams_227_, v_xs_228_, v_alt_229_, v___y_230_, v___y_231_, v___y_232_, v___y_233_);
+struct lean_results_1 _res = l___private_Lean_Meta_Match_MatcherApp_Transform_0__Lean_Meta_MatcherApp_updateAlts___lam__1(v___x_3328__boxed_235_, v_refined_boxed_236_, v_unrefinedArgType_225_, v_binderType_226_, v_numParams_227_, v_xs_228_, v_alt_229_, v___y_230_, v___y_231_, v___y_232_, v___y_233_);
 v_res_237_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_237_, 0, _res.v0);
 }
@@ -15567,11 +15566,9 @@ return v_res_6158_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_getMatcherInfo_x3f___at___00Lean_Meta_MatcherApp_transform___at___00Lean_Meta_MatcherApp_inferMatchType_spec__4_spec__16___redArg(lean_object* v_declName_6159_, lean_object* v___y_6160_){
 _start:
 {
-lean_object* v___x_6162_; lean_object* v_env_6163_; lean_object* v___x_6164_; uint8_t v_tag_6165_; 
-v___x_6162_ = lean_st_ref_get(v___y_6160_);
-v_env_6163_ = lean_ctor_get(v___x_6162_, 0);
-lean_inc_ref(v_env_6163_);
-lean_dec(v___x_6162_);
+uint32_t v_idx_6162_; lean_object* v_env_6163_; lean_object* v___x_6164_; uint8_t v_tag_6165_; 
+v_idx_6162_ = 0;
+v_env_6163_ = lean_st_ref_get_field(v___y_6160_, v_idx_6162_);
 v___x_6164_ = l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(v_env_6163_, v_declName_6159_);
 lean_dec_ref(v_env_6163_);
 v_tag_6165_ = 0;
@@ -15595,11 +15592,9 @@ return v_res_6169_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_MatcherApp_transform___at___00Lean_Meta_MatcherApp_inferMatchType_spec__4(lean_object* v_matcherApp_6172_, uint8_t v_useSplitter_6173_, uint8_t v_addEqualities_6174_, lean_object* v_onParams_6175_, lean_object* v_onMotive_6176_, lean_object* v_onAlt_6177_, lean_object* v_onRemaining_6178_, lean_object* v___y_6179_, lean_object* v___y_6180_, lean_object* v___y_6181_, lean_object* v___y_6182_){
 _start:
 {
-lean_object* v___x_6184_; lean_object* v_env_6185_; lean_object* v_toMatcherInfo_6186_; lean_object* v_matcherName_6187_; lean_object* v_matcherLevels_6188_; lean_object* v_params_6189_; lean_object* v_motive_6190_; lean_object* v_discrs_6191_; lean_object* v_alts_6192_; lean_object* v_remaining_6193_; lean_object* v___y_6195_; lean_object* v___y_6196_; lean_object* v___y_6197_; lean_object* v___y_6198_; lean_object* v___y_6199_; lean_object* v___y_6200_; lean_object* v___y_6201_; lean_object* v___y_6202_; lean_object* v___y_6203_; lean_object* v___y_6204_; lean_object* v___y_6205_; lean_object* v___y_6206_; lean_object* v___y_6207_; uint8_t v_isCasesOn_6260_; lean_object* v___y_6262_; lean_object* v___y_6263_; lean_object* v___y_6264_; lean_object* v___y_6265_; lean_object* v___y_6266_; lean_object* v___y_6267_; size_t v___y_6268_; lean_object* v_matcherLevels_6269_; lean_object* v___y_6270_; lean_object* v___y_6271_; lean_object* v___y_6272_; lean_object* v___y_6273_; lean_object* v_numDiscrEqs_6406_; lean_object* v___y_6407_; lean_object* v___y_6408_; lean_object* v___y_6409_; lean_object* v___y_6410_; 
-v___x_6184_ = lean_st_ref_get(v___y_6182_);
-v_env_6185_ = lean_ctor_get(v___x_6184_, 0);
-lean_inc_ref(v_env_6185_);
-lean_dec(v___x_6184_);
+uint32_t v_idx_6184_; lean_object* v_env_6185_; lean_object* v_toMatcherInfo_6186_; lean_object* v_matcherName_6187_; lean_object* v_matcherLevels_6188_; lean_object* v_params_6189_; lean_object* v_motive_6190_; lean_object* v_discrs_6191_; lean_object* v_alts_6192_; lean_object* v_remaining_6193_; lean_object* v___y_6195_; lean_object* v___y_6196_; lean_object* v___y_6197_; lean_object* v___y_6198_; lean_object* v___y_6199_; lean_object* v___y_6200_; lean_object* v___y_6201_; lean_object* v___y_6202_; lean_object* v___y_6203_; lean_object* v___y_6204_; lean_object* v___y_6205_; lean_object* v___y_6206_; lean_object* v___y_6207_; uint8_t v_isCasesOn_6260_; lean_object* v___y_6262_; lean_object* v___y_6263_; lean_object* v___y_6264_; lean_object* v___y_6265_; lean_object* v___y_6266_; lean_object* v___y_6267_; size_t v___y_6268_; lean_object* v_matcherLevels_6269_; lean_object* v___y_6270_; lean_object* v___y_6271_; lean_object* v___y_6272_; lean_object* v___y_6273_; lean_object* v_numDiscrEqs_6406_; lean_object* v___y_6407_; lean_object* v___y_6408_; lean_object* v___y_6409_; lean_object* v___y_6410_; 
+v_idx_6184_ = 0;
+v_env_6185_ = lean_st_ref_get_field(v___y_6182_, v_idx_6184_);
 v_toMatcherInfo_6186_ = lean_ctor_get(v_matcherApp_6172_, 0);
 lean_inc_ref(v_toMatcherInfo_6186_);
 v_matcherName_6187_ = lean_ctor_get(v_matcherApp_6172_, 1);

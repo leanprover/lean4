@@ -59,7 +59,7 @@ lean_object* l_Lean_Kernel_enableDiag(lean_object*, uint8_t);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 uint16_t l_Lean_OptionFlags_ofOptions(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Kernel_isDiagnosticsEnabled(lean_object*);
 uint16_t lean_uint16_land(uint16_t, uint16_t);
 uint8_t lean_uint16_dec_eq(uint16_t, uint16_t);
@@ -1396,12 +1396,10 @@ goto v___jp_394_;
 }
 v___jp_451_:
 {
-uint16_t v___x_453_; lean_object* v___x_454_; lean_object* v_env_455_; uint8_t v___x_456_; uint16_t v___x_457_; uint16_t v___x_458_; uint16_t v___x_459_; uint8_t v___x_460_; 
+uint16_t v___x_453_; uint32_t v_idx_454_; lean_object* v_env_455_; uint8_t v___x_456_; uint16_t v___x_457_; uint16_t v___x_458_; uint16_t v___x_459_; uint8_t v___x_460_; 
 v___x_453_ = l_Lean_OptionFlags_ofOptions(v___y_452_);
-v___x_454_ = lean_st_ref_get(v___y_355_);
-v_env_455_ = lean_ctor_get(v___x_454_, 0);
-lean_inc_ref(v_env_455_);
-lean_dec(v___x_454_);
+v_idx_454_ = 0;
+v_env_455_ = lean_st_ref_get_field(v___y_355_, v_idx_454_);
 v___x_456_ = l_Lean_Kernel_isDiagnosticsEnabled(v_env_455_);
 lean_dec_ref(v_env_455_);
 v___x_457_ = 512;

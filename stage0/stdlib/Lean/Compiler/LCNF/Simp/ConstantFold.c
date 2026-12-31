@@ -240,6 +240,7 @@ lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_o
 lean_object* l_Lean_mkAtom(lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_LetDecl_updateValue___redArg(uint8_t, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_takeNewEntries___redArg(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_registerPersistentEnvExtensionUnsafe___redArg(lean_object*);
 lean_object* l_Lean_instInhabitedPersistentEnvExtensionState___redArg(lean_object*);
@@ -53297,11 +53298,9 @@ return v_res_20493_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Compiler_LCNF_Simp_ConstantFold_0__Lean_Compiler_LCNF_Simp_ConstantFold_getFolder(lean_object* v_declName_20494_, lean_object* v_a_20495_, lean_object* v_a_20496_){
 _start:
 {
-lean_object* v___x_20498_; lean_object* v_env_20499_; lean_object* v___x_20500_; lean_object* v___x_20501_; 
-v___x_20498_ = lean_st_ref_get(v_a_20496_);
-v_env_20499_ = lean_ctor_get(v___x_20498_, 0);
-lean_inc_ref(v_env_20499_);
-lean_dec(v___x_20498_);
+uint32_t v_idx_20498_; lean_object* v_env_20499_; lean_object* v___x_20500_; lean_object* v___x_20501_; 
+v_idx_20498_ = 0;
+v_env_20499_ = lean_st_ref_get_field(v_a_20496_, v_idx_20498_);
 v___x_20500_ = l_Lean_Core_instMonadOptionsCoreM_checkedOptions(v_a_20495_);
 {
 struct lean_results_1 _res = l___private_Lean_Compiler_LCNF_Simp_ConstantFold_0__Lean_Compiler_LCNF_Simp_ConstantFold_getFolderCoreUnsafe(v_env_20499_, v___x_20500_, v_declName_20494_);
@@ -56063,11 +56062,9 @@ return v___x_21470_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_Simp_ConstantFold_getFolders___redArg(lean_object* v_a_21471_){
 _start:
 {
-lean_object* v___x_21473_; lean_object* v_env_21474_; lean_object* v___x_21475_; lean_object* v_toEnvExtension_21476_; lean_object* v_asyncMode_21477_; lean_object* v___x_21478_; uint8_t v___x_21479_; lean_object* v___x_21480_; lean_object* v___x_21481_; lean_object* v_state_21482_; lean_object* v_snd_21483_; uint8_t v_tag_21484_; 
-v___x_21473_ = lean_st_ref_get(v_a_21471_);
-v_env_21474_ = lean_ctor_get(v___x_21473_, 0);
-lean_inc_ref(v_env_21474_);
-lean_dec(v___x_21473_);
+uint32_t v_idx_21473_; lean_object* v_env_21474_; lean_object* v___x_21475_; lean_object* v_toEnvExtension_21476_; lean_object* v_asyncMode_21477_; lean_object* v___x_21478_; uint8_t v___x_21479_; lean_object* v___x_21480_; lean_object* v___x_21481_; lean_object* v_state_21482_; lean_object* v_snd_21483_; uint8_t v_tag_21484_; 
+v_idx_21473_ = 0;
+v_env_21474_ = lean_st_ref_get_field(v_a_21471_, v_idx_21473_);
 v___x_21475_ = l_Lean_Compiler_LCNF_Simp_ConstantFold_folderExt;
 v_toEnvExtension_21476_ = lean_ctor_get(v___x_21475_, 0);
 v_asyncMode_21477_ = lean_ctor_get(v_toEnvExtension_21476_, 2);

@@ -23,6 +23,7 @@ lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 lean_object* lean_nat_mul(lean_object*, lean_object*);
@@ -553,11 +554,9 @@ return v_res_74_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getReflectionResult___redArg(lean_object* v_a_75_, lean_object* v_a_76_){
 _start:
 {
-lean_object* v___x_78_; lean_object* v_satExpr_79_; lean_object* v_unusedHypotheses_80_; lean_object* v___x_81_; uint8_t v_tag_82_; 
-v___x_78_ = lean_st_ref_get(v_a_76_);
-v_satExpr_79_ = lean_ctor_get(v___x_78_, 0);
-lean_inc_ref(v_satExpr_79_);
-lean_dec(v___x_78_);
+uint32_t v_idx_78_; lean_object* v_satExpr_79_; lean_object* v_unusedHypotheses_80_; lean_object* v___x_81_; uint8_t v_tag_82_; 
+v_idx_78_ = 0;
+v_satExpr_79_ = lean_st_ref_get_field(v_a_76_, v_idx_78_);
 v_unusedHypotheses_80_ = lean_ctor_get(v_a_75_, 1);
 lean_inc_ref(v_unusedHypotheses_80_);
 v___x_81_ = lean_alloc_ctor(0, 2, 0);
@@ -853,11 +852,9 @@ return v_res_239_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getTheoryState___redArg(lean_object* v_a_240_){
 _start:
 {
-lean_object* v___x_242_; lean_object* v_theoryState_243_; uint8_t v_tag_244_; 
-v___x_242_ = lean_st_ref_get(v_a_240_);
-v_theoryState_243_ = lean_ctor_get(v___x_242_, 3);
-lean_inc_ref(v_theoryState_243_);
-lean_dec(v___x_242_);
+uint32_t v_idx_242_; lean_object* v_theoryState_243_; uint8_t v_tag_244_; 
+v_idx_242_ = 3;
+v_theoryState_243_ = lean_st_ref_get_field(v_a_240_, v_idx_242_);
 v_tag_244_ = 0;
 struct lean_results_1 _res = {v_theoryState_243_, v_tag_244_};
 return _res;
@@ -879,11 +876,9 @@ return v_res_247_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getTheoryState(lean_object* v_a_248_, lean_object* v_a_249_, lean_object* v_a_250_, lean_object* v_a_251_, lean_object* v_a_252_, lean_object* v_a_253_, lean_object* v_a_254_, lean_object* v_a_255_, lean_object* v_a_256_, lean_object* v_a_257_, lean_object* v_a_258_, lean_object* v_a_259_, lean_object* v_a_260_, lean_object* v_a_261_){
 _start:
 {
-lean_object* v___x_263_; lean_object* v_theoryState_264_; uint8_t v_tag_265_; 
-v___x_263_ = lean_st_ref_get(v_a_249_);
-v_theoryState_264_ = lean_ctor_get(v___x_263_, 3);
-lean_inc_ref(v_theoryState_264_);
-lean_dec(v___x_263_);
+uint32_t v_idx_263_; lean_object* v_theoryState_264_; uint8_t v_tag_265_; 
+v_idx_263_ = 3;
+v_theoryState_264_ = lean_st_ref_get_field(v_a_249_, v_idx_263_);
 v_tag_265_ = 0;
 struct lean_results_1 _res = {v_theoryState_264_, v_tag_265_};
 return _res;
@@ -1584,11 +1579,9 @@ return v_res_546_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getUsedHyps___redArg(lean_object* v_a_547_){
 _start:
 {
-lean_object* v___x_549_; lean_object* v_usedHyps_550_; uint8_t v_tag_551_; 
-v___x_549_ = lean_st_ref_get(v_a_547_);
-v_usedHyps_550_ = lean_ctor_get(v___x_549_, 2);
-lean_inc_ref(v_usedHyps_550_);
-lean_dec(v___x_549_);
+uint32_t v_idx_549_; lean_object* v_usedHyps_550_; uint8_t v_tag_551_; 
+v_idx_549_ = 2;
+v_usedHyps_550_ = lean_st_ref_get_field(v_a_547_, v_idx_549_);
 v_tag_551_ = 0;
 struct lean_results_1 _res = {v_usedHyps_550_, v_tag_551_};
 return _res;
@@ -1610,11 +1603,9 @@ return v_res_554_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getUsedHyps(lean_object* v_a_555_, lean_object* v_a_556_, lean_object* v_a_557_, lean_object* v_a_558_, lean_object* v_a_559_, lean_object* v_a_560_, lean_object* v_a_561_, lean_object* v_a_562_, lean_object* v_a_563_, lean_object* v_a_564_, lean_object* v_a_565_, lean_object* v_a_566_, lean_object* v_a_567_, lean_object* v_a_568_){
 _start:
 {
-lean_object* v___x_570_; lean_object* v_usedHyps_571_; uint8_t v_tag_572_; 
-v___x_570_ = lean_st_ref_get(v_a_556_);
-v_usedHyps_571_ = lean_ctor_get(v___x_570_, 2);
-lean_inc_ref(v_usedHyps_571_);
-lean_dec(v___x_570_);
+uint32_t v_idx_570_; lean_object* v_usedHyps_571_; uint8_t v_tag_572_; 
+v_idx_570_ = 2;
+v_usedHyps_571_ = lean_st_ref_get_field(v_a_556_, v_idx_570_);
 v_tag_572_ = 0;
 struct lean_results_1 _res = {v_usedHyps_571_, v_tag_572_};
 return _res;
@@ -2157,11 +2148,9 @@ return v_res_834_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getSolverTime___redArg(lean_object* v_a_835_){
 _start:
 {
-lean_object* v___x_837_; lean_object* v_solverTimeBudgetMs_838_; uint8_t v_tag_839_; 
-v___x_837_ = lean_st_ref_get(v_a_835_);
-v_solverTimeBudgetMs_838_ = lean_ctor_get(v___x_837_, 4);
-lean_inc(v_solverTimeBudgetMs_838_);
-lean_dec(v___x_837_);
+uint32_t v_idx_837_; lean_object* v_solverTimeBudgetMs_838_; uint8_t v_tag_839_; 
+v_idx_837_ = 4;
+v_solverTimeBudgetMs_838_ = lean_st_ref_get_field(v_a_835_, v_idx_837_);
 v_tag_839_ = 0;
 struct lean_results_1 _res = {v_solverTimeBudgetMs_838_, v_tag_839_};
 return _res;
@@ -2183,11 +2172,9 @@ return v_res_842_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getSolverTime(lean_object* v_a_843_, lean_object* v_a_844_, lean_object* v_a_845_, lean_object* v_a_846_, lean_object* v_a_847_, lean_object* v_a_848_, lean_object* v_a_849_, lean_object* v_a_850_, lean_object* v_a_851_, lean_object* v_a_852_, lean_object* v_a_853_, lean_object* v_a_854_, lean_object* v_a_855_, lean_object* v_a_856_){
 _start:
 {
-lean_object* v___x_858_; lean_object* v_solverTimeBudgetMs_859_; uint8_t v_tag_860_; 
-v___x_858_ = lean_st_ref_get(v_a_844_);
-v_solverTimeBudgetMs_859_ = lean_ctor_get(v___x_858_, 4);
-lean_inc(v_solverTimeBudgetMs_859_);
-lean_dec(v___x_858_);
+uint32_t v_idx_858_; lean_object* v_solverTimeBudgetMs_859_; uint8_t v_tag_860_; 
+v_idx_858_ = 4;
+v_solverTimeBudgetMs_859_ = lean_st_ref_get_field(v_a_844_, v_idx_858_);
 v_tag_860_ = 0;
 struct lean_results_1 _res = {v_solverTimeBudgetMs_859_, v_tag_860_};
 return _res;
@@ -2401,11 +2388,9 @@ return v_res_952_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getRounds___redArg(lean_object* v_a_953_){
 _start:
 {
-lean_object* v___x_955_; lean_object* v_roundBudget_956_; uint8_t v_tag_957_; 
-v___x_955_ = lean_st_ref_get(v_a_953_);
-v_roundBudget_956_ = lean_ctor_get(v___x_955_, 5);
-lean_inc(v_roundBudget_956_);
-lean_dec(v___x_955_);
+uint32_t v_idx_955_; lean_object* v_roundBudget_956_; uint8_t v_tag_957_; 
+v_idx_955_ = 5;
+v_roundBudget_956_ = lean_st_ref_get_field(v_a_953_, v_idx_955_);
 v_tag_957_ = 0;
 struct lean_results_1 _res = {v_roundBudget_956_, v_tag_957_};
 return _res;
@@ -2427,11 +2412,9 @@ return v_res_960_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getRounds(lean_object* v_a_961_, lean_object* v_a_962_, lean_object* v_a_963_, lean_object* v_a_964_, lean_object* v_a_965_, lean_object* v_a_966_, lean_object* v_a_967_, lean_object* v_a_968_, lean_object* v_a_969_, lean_object* v_a_970_, lean_object* v_a_971_, lean_object* v_a_972_, lean_object* v_a_973_, lean_object* v_a_974_){
 _start:
 {
-lean_object* v___x_976_; lean_object* v_roundBudget_977_; uint8_t v_tag_978_; 
-v___x_976_ = lean_st_ref_get(v_a_962_);
-v_roundBudget_977_ = lean_ctor_get(v___x_976_, 5);
-lean_inc(v_roundBudget_977_);
-lean_dec(v___x_976_);
+uint32_t v_idx_976_; lean_object* v_roundBudget_977_; uint8_t v_tag_978_; 
+v_idx_976_ = 5;
+v_roundBudget_977_ = lean_st_ref_get_field(v_a_962_, v_idx_976_);
 v_tag_978_ = 0;
 struct lean_results_1 _res = {v_roundBudget_977_, v_tag_978_};
 return _res;
@@ -3014,11 +2997,9 @@ return v_res_1190_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_run___redArg(lean_object* v_ctx_1191_, lean_object* v_x_1192_, lean_object* v_goal_1193_, lean_object* v_reflectionResult_1194_, lean_object* v_a_1195_, lean_object* v_a_1196_, lean_object* v_a_1197_, lean_object* v_a_1198_, lean_object* v_a_1199_, lean_object* v_a_1200_, lean_object* v_a_1201_, lean_object* v_a_1202_, lean_object* v_a_1203_, lean_object* v_a_1204_, lean_object* v_a_1205_, lean_object* v_a_1206_){
 _start:
 {
-lean_object* v___x_1208_; lean_object* v_theoryState_1209_; lean_object* v_eprState_1210_; lean_object* v___x_1211_; lean_object* v_config_1212_; lean_object* v_satExpr_1213_; lean_object* v_unusedHypotheses_1214_; lean_object* v_timeout_1215_; lean_object* v_cegarRounds_1216_; lean_object* v___x_1217_; uint8_t v___x_1218_; lean_object* v___x_1219_; lean_object* v___x_1220_; lean_object* v___x_1221_; lean_object* v___x_1222_; lean_object* v___x_1223_; lean_object* v___x_1224_; 
-v___x_1208_ = lean_st_ref_get(v_a_1197_);
-v_theoryState_1209_ = lean_ctor_get(v___x_1208_, 4);
-lean_inc_ref(v_theoryState_1209_);
-lean_dec(v___x_1208_);
+uint32_t v_idx_1208_; lean_object* v_theoryState_1209_; lean_object* v_eprState_1210_; lean_object* v___x_1211_; lean_object* v_config_1212_; lean_object* v_satExpr_1213_; lean_object* v_unusedHypotheses_1214_; lean_object* v_timeout_1215_; lean_object* v_cegarRounds_1216_; lean_object* v___x_1217_; uint8_t v___x_1218_; lean_object* v___x_1219_; lean_object* v___x_1220_; lean_object* v___x_1221_; lean_object* v___x_1222_; lean_object* v___x_1223_; lean_object* v___x_1224_; 
+v_idx_1208_ = 4;
+v_theoryState_1209_ = lean_st_ref_get_field(v_a_1197_, v_idx_1208_);
 v_eprState_1210_ = lean_ctor_get(v_theoryState_1209_, 1);
 lean_inc_ref(v_eprState_1210_);
 lean_dec_ref(v_theoryState_1209_);
@@ -3133,11 +3114,9 @@ return v_res_1245_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_run(lean_object* v_00_u03b1_1246_, lean_object* v_ctx_1247_, lean_object* v_x_1248_, lean_object* v_goal_1249_, lean_object* v_reflectionResult_1250_, lean_object* v_a_1251_, lean_object* v_a_1252_, lean_object* v_a_1253_, lean_object* v_a_1254_, lean_object* v_a_1255_, lean_object* v_a_1256_, lean_object* v_a_1257_, lean_object* v_a_1258_, lean_object* v_a_1259_, lean_object* v_a_1260_, lean_object* v_a_1261_, lean_object* v_a_1262_){
 _start:
 {
-lean_object* v___x_1264_; lean_object* v_theoryState_1265_; lean_object* v_eprState_1266_; lean_object* v___x_1267_; lean_object* v_config_1268_; lean_object* v_satExpr_1269_; lean_object* v_unusedHypotheses_1270_; lean_object* v_timeout_1271_; lean_object* v_cegarRounds_1272_; lean_object* v___x_1273_; uint8_t v___x_1274_; lean_object* v___x_1275_; lean_object* v___x_1276_; lean_object* v___x_1277_; lean_object* v___x_1278_; lean_object* v___x_1279_; lean_object* v___x_1280_; 
-v___x_1264_ = lean_st_ref_get(v_a_1253_);
-v_theoryState_1265_ = lean_ctor_get(v___x_1264_, 4);
-lean_inc_ref(v_theoryState_1265_);
-lean_dec(v___x_1264_);
+uint32_t v_idx_1264_; lean_object* v_theoryState_1265_; lean_object* v_eprState_1266_; lean_object* v___x_1267_; lean_object* v_config_1268_; lean_object* v_satExpr_1269_; lean_object* v_unusedHypotheses_1270_; lean_object* v_timeout_1271_; lean_object* v_cegarRounds_1272_; lean_object* v___x_1273_; uint8_t v___x_1274_; lean_object* v___x_1275_; lean_object* v___x_1276_; lean_object* v___x_1277_; lean_object* v___x_1278_; lean_object* v___x_1279_; lean_object* v___x_1280_; 
+v_idx_1264_ = 4;
+v_theoryState_1265_ = lean_st_ref_get_field(v_a_1253_, v_idx_1264_);
 v_eprState_1266_ = lean_ctor_get(v_theoryState_1265_, 1);
 lean_inc_ref(v_eprState_1266_);
 lean_dec_ref(v_theoryState_1265_);
@@ -3253,11 +3232,9 @@ return v_res_1302_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_getSatSolver___redArg(lean_object* v_a_1303_){
 _start:
 {
-lean_object* v___x_1305_; lean_object* v_theoryState_1306_; lean_object* v_satSolver_1307_; uint8_t v_tag_1308_; 
-v___x_1305_ = lean_st_ref_get(v_a_1303_);
-v_theoryState_1306_ = lean_ctor_get(v___x_1305_, 3);
-lean_inc_ref(v_theoryState_1306_);
-lean_dec(v___x_1305_);
+uint32_t v_idx_1305_; lean_object* v_theoryState_1306_; lean_object* v_satSolver_1307_; uint8_t v_tag_1308_; 
+v_idx_1305_ = 3;
+v_theoryState_1306_ = lean_st_ref_get_field(v_a_1303_, v_idx_1305_);
 v_satSolver_1307_ = lean_ctor_get(v_theoryState_1306_, 4);
 lean_inc_ref(v_satSolver_1307_);
 lean_dec_ref(v_theoryState_1306_);
@@ -5761,11 +5738,9 @@ return v___x_2208_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_CegarM_createCert___redArg(lean_object* v_cert_2209_, lean_object* v_a_2210_){
 _start:
 {
-lean_object* v___x_2212_; lean_object* v_usedHyps_2213_; lean_object* v___x_2214_; uint8_t v_tag_2215_; 
-v___x_2212_ = lean_st_ref_get(v_a_2210_);
-v_usedHyps_2213_ = lean_ctor_get(v___x_2212_, 2);
-lean_inc_ref(v_usedHyps_2213_);
-lean_dec(v___x_2212_);
+uint32_t v_idx_2212_; lean_object* v_usedHyps_2213_; lean_object* v___x_2214_; uint8_t v_tag_2215_; 
+v_idx_2212_ = 2;
+v_usedHyps_2213_ = lean_st_ref_get_field(v_a_2210_, v_idx_2212_);
 v___x_2214_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_2214_, 0, v_usedHyps_2213_);
 lean_ctor_set(v___x_2214_, 1, v_cert_2209_);

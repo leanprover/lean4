@@ -72,8 +72,9 @@ lean_object* l_ReaderT_instMonadExceptOf___redArg___lam__0___boxed(lean_object*,
 struct lean_results_1 l_Lean_Meta_Grind_alreadyInternalized___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_throwError___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Grind_Arith_CommRing_mkSVarCore___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_instMonadEIO___redArg();
 lean_object* l_Lean_Meta_Grind_Arith_CommRing_State_getNCSemiring(lean_object*, lean_object*);
 extern lean_object* l_Lean_Meta_Grind_Arith_CommRing_instInhabitedSemiringState_default;
@@ -476,11 +477,9 @@ return v_res_118_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_Grind_Arith_CommRing_NonCommSemiringM_getSemiring_spec__0_spec__0(lean_object* v_msgData_125_, lean_object* v___y_126_, lean_object* v___y_127_, lean_object* v___y_128_, lean_object* v___y_129_){
 _start:
 {
-lean_object* v___x_131_; lean_object* v_env_132_; uint8_t v___x_133_; lean_object* v_env_134_; lean_object* v___x_135_; lean_object* v_toCold_136_; lean_object* v_mctx_137_; lean_object* v_lctx_138_; lean_object* v_options_139_; lean_object* v___x_140_; lean_object* v___x_141_; uint8_t v_tag_142_; 
-v___x_131_ = lean_st_ref_get(v___y_129_);
-v_env_132_ = lean_ctor_get(v___x_131_, 0);
-lean_inc_ref(v_env_132_);
-lean_dec(v___x_131_);
+uint32_t v_idx_131_; lean_object* v_env_132_; uint8_t v___x_133_; lean_object* v_env_134_; lean_object* v___x_135_; lean_object* v_toCold_136_; lean_object* v_mctx_137_; lean_object* v_lctx_138_; lean_object* v_options_139_; lean_object* v___x_140_; lean_object* v___x_141_; uint8_t v_tag_142_; 
+v_idx_131_ = 0;
+v_env_132_ = lean_st_ref_get_field(v___y_129_, v_idx_131_);
 v___x_133_ = 0;
 v_env_134_ = l_Lean_Environment_setRecordingDeps(v_env_132_, v___x_133_);
 v___x_135_ = lean_st_ref_get(v___y_127_);

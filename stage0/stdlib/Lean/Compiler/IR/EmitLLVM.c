@@ -60,7 +60,7 @@ size_t lean_llvm_build_gep2(size_t, size_t, size_t, size_t, lean_object*, lean_o
 size_t lean_llvm_append_basic_block_in_context(size_t, size_t, lean_object*);
 size_t lean_llvm_build_br(size_t, size_t, size_t);
 size_t lean_llvm_build_cond_br(size_t, size_t, size_t, size_t, size_t);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint64_t l_Lean_IR_instHashableVarId_hash(lean_object*);
 uint64_t lean_uint64_shift_right(uint64_t, uint64_t);
 uint64_t lean_uint64_xor(uint64_t, uint64_t);
@@ -226,6 +226,7 @@ lean_object* lean_llvm_initialize_target_info();
 size_t lean_llvm_create_context();
 size_t lean_llvm_create_module(size_t, lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 size_t lean_llvm_create_memory_buffer_with_contents_of_file(size_t, lean_object*);
 size_t lean_llvm_parse_bitcode(size_t, size_t);
 size_t lean_llvm_get_first_function(size_t, size_t);
@@ -2628,11 +2629,9 @@ return v_res_532_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_EmitLLVM_emitJp___redArg(lean_object* v_jp_535_, lean_object* v_a_536_){
 _start:
 {
-lean_object* v___x_538_; lean_object* v_jp2bb_539_; lean_object* v___x_540_; 
-v___x_538_ = lean_st_ref_get(v_a_536_);
-v_jp2bb_539_ = lean_ctor_get(v___x_538_, 1);
-lean_inc_ref(v_jp2bb_539_);
-lean_dec(v___x_538_);
+uint32_t v_idx_538_; lean_object* v_jp2bb_539_; lean_object* v___x_540_; 
+v_idx_538_ = 1;
+v_jp2bb_539_ = lean_st_ref_get_field(v_a_536_, v_idx_538_);
 v___x_540_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_IR_EmitLLVM_emitJp_spec__0___redArg(v_jp2bb_539_, v_jp_535_);
 lean_dec_ref(v_jp2bb_539_);
 if (!lean_is_scalar(v___x_540_))
@@ -8845,11 +8844,9 @@ return v_res_3393_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_EmitLLVM_emitLhsSlot___00__redArg(lean_object* v_x_3396_, lean_object* v_a_3397_){
 _start:
 {
-lean_object* v___x_3399_; lean_object* v_var2val_3400_; lean_object* v___x_3401_; 
-v___x_3399_ = lean_st_ref_get(v_a_3397_);
-v_var2val_3400_ = lean_ctor_get(v___x_3399_, 0);
-lean_inc_ref(v_var2val_3400_);
-lean_dec(v___x_3399_);
+uint32_t v_idx_3399_; lean_object* v_var2val_3400_; lean_object* v___x_3401_; 
+v_idx_3399_ = 0;
+v_var2val_3400_ = lean_st_ref_get_field(v_a_3397_, v_idx_3399_);
 v___x_3401_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_IR_EmitLLVM_emitLhsSlot___00spec__0___redArg(v_var2val_3400_, v_x_3396_);
 lean_dec_ref(v_var2val_3400_);
 if (!lean_is_scalar(v___x_3401_))

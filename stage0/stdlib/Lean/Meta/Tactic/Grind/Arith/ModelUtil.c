@@ -22,8 +22,9 @@ uint8_t lean_usize_dec_lt(size_t, size_t);
 lean_object* lean_array_uget(lean_object*, size_t);
 lean_object* l_Lean_Meta_Grind_Arith_quoteIfArithTerm(lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
@@ -5217,11 +5218,9 @@ return v_res_1707_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Grind_Arith_traceModel_spec__0_spec__0(lean_object* v_msgData_1708_, lean_object* v___y_1709_, lean_object* v___y_1710_, lean_object* v___y_1711_, lean_object* v___y_1712_){
 _start:
 {
-lean_object* v___x_1714_; lean_object* v_env_1715_; uint8_t v___x_1716_; lean_object* v_env_1717_; lean_object* v___x_1718_; lean_object* v_toCold_1719_; lean_object* v_mctx_1720_; lean_object* v_lctx_1721_; lean_object* v_options_1722_; lean_object* v___x_1723_; lean_object* v___x_1724_; uint8_t v_tag_1725_; 
-v___x_1714_ = lean_st_ref_get(v___y_1712_);
-v_env_1715_ = lean_ctor_get(v___x_1714_, 0);
-lean_inc_ref(v_env_1715_);
-lean_dec(v___x_1714_);
+uint32_t v_idx_1714_; lean_object* v_env_1715_; uint8_t v___x_1716_; lean_object* v_env_1717_; lean_object* v___x_1718_; lean_object* v_toCold_1719_; lean_object* v_mctx_1720_; lean_object* v_lctx_1721_; lean_object* v_options_1722_; lean_object* v___x_1723_; lean_object* v___x_1724_; uint8_t v_tag_1725_; 
+v_idx_1714_ = 0;
+v_env_1715_ = lean_st_ref_get_field(v___y_1712_, v_idx_1714_);
 v___x_1716_ = 0;
 v_env_1717_ = l_Lean_Environment_setRecordingDeps(v_env_1715_, v___x_1716_);
 v___x_1718_ = lean_st_ref_get(v___y_1710_);

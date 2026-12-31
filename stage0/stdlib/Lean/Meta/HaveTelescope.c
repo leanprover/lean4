@@ -67,7 +67,7 @@ lean_object* lean_infer_type(lean_object*, lean_object*, lean_object*, lean_obje
 struct lean_results_1 l_Lean_Meta_getLevel(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_CollectFVars_State_ofFVarSet(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_getLevel___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -1258,11 +1258,9 @@ return v_res_315_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkFreshId___at___00Lean_mkFreshFVarId___at___00__private_Lean_Meta_HaveTelescope_0__Lean_Meta_getHaveTelescopeInfo_collect_spec__6_spec__8___redArg(lean_object* v___y_316_){
 _start:
 {
-lean_object* v___x_318_; lean_object* v_ngen_319_; lean_object* v_namePrefix_320_; lean_object* v_idx_321_; lean_object* v___x_323_; uint8_t v_isShared_324_; uint8_t v_isSharedCheck_351_; 
-v___x_318_ = lean_st_ref_get(v___y_316_);
-v_ngen_319_ = lean_ctor_get(v___x_318_, 2);
-lean_inc_ref(v_ngen_319_);
-lean_dec(v___x_318_);
+uint32_t v_idx_318_; lean_object* v_ngen_319_; lean_object* v_namePrefix_320_; lean_object* v_idx_321_; lean_object* v___x_323_; uint8_t v_isShared_324_; uint8_t v_isSharedCheck_351_; 
+v_idx_318_ = 2;
+v_ngen_319_ = lean_st_ref_get_field(v___y_316_, v_idx_318_);
 v_namePrefix_320_ = lean_ctor_get(v_ngen_319_, 0);
 v_idx_321_ = lean_ctor_get(v_ngen_319_, 1);
 v_isSharedCheck_351_ = !lean_is_exclusive(v_ngen_319_);

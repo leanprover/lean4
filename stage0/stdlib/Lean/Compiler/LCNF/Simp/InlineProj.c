@@ -26,7 +26,7 @@ lean_object* l_Lean_Compiler_LCNF_Decl_getArity___redArg(lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l_Lean_Compiler_LCNF_Decl_instantiateParamsLevelParams(uint8_t, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_array_push(lean_object*, lean_object*);
 extern lean_object* l_Lean_instEmptyCollectionFVarIdHashSet;
@@ -80,6 +80,7 @@ struct lean_results_1 l_Lean_Compiler_LCNF_getType(lean_object*, lean_object*, l
 struct lean_results_1 l_Lean_Compiler_LCNF_isClass_x3f___redArg(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_LetValue_inferType(uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_st_mk_ref(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_eraseCodeDecls(uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapFinIdxMUnsafe_map___at___00__private_Lean_Compiler_LCNF_Simp_InlineProj_0__Lean_Compiler_LCNF_Simp_inlineProjInst_x3f_pruneCtor_x3f_spec__0___redArg(lean_object*, lean_object*, size_t, size_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapFinIdxMUnsafe_map___at___00__private_Lean_Compiler_LCNF_Simp_InlineProj_0__Lean_Compiler_LCNF_Simp_inlineProjInst_x3f_pruneCtor_x3f_spec__0___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1648,7 +1649,7 @@ goto _start;
 }
 case 3:
 {
-lean_object* v_declName_476_; lean_object* v_us_477_; lean_object* v_args_478_; lean_object* v___y_480_; lean_object* v___y_481_; lean_object* v___y_482_; lean_object* v___y_483_; lean_object* v___y_484_; lean_object* v___y_485_; lean_object* v___y_486_; lean_object* v___y_487_; lean_object* v___x_518_; lean_object* v_env_519_; uint8_t v___x_520_; lean_object* v___x_521_; 
+lean_object* v_declName_476_; lean_object* v_us_477_; lean_object* v_args_478_; lean_object* v___y_480_; lean_object* v___y_481_; lean_object* v___y_482_; lean_object* v___y_483_; lean_object* v___y_484_; lean_object* v___y_485_; lean_object* v___y_486_; lean_object* v___y_487_; uint32_t v_idx_518_; lean_object* v_env_519_; uint8_t v___x_520_; lean_object* v___x_521_; 
 v_declName_476_ = lean_ctor_get(v_value_470_, 0);
 lean_inc(v_declName_476_);
 v_us_477_ = lean_ctor_get(v_value_470_, 1);
@@ -1656,10 +1657,8 @@ lean_inc(v_us_477_);
 v_args_478_ = lean_ctor_get(v_value_470_, 2);
 lean_inc_ref(v_args_478_);
 lean_dec_ref_known(v_value_470_, 3);
-v___x_518_ = lean_st_ref_get(v_a_457_);
-v_env_519_ = lean_ctor_get(v___x_518_, 0);
-lean_inc_ref(v_env_519_);
-lean_dec(v___x_518_);
+v_idx_518_ = 0;
+v_env_519_ = lean_st_ref_get_field(v_a_457_, v_idx_518_);
 v___x_520_ = 0;
 v___x_521_ = l_Lean_Environment_find_x3f(v_env_519_, v_declName_476_, v___x_520_);
 lean_dec_ref(v_env_519_);
@@ -1949,12 +1948,10 @@ goto v___jp_459_;
 }
 else
 {
-lean_object* v___x_503_; lean_object* v___x_504_; lean_object* v_env_505_; lean_object* v_levelParams_506_; lean_object* v___x_507_; lean_object* v___x_508_; lean_object* v___y_509_; uint8_t v___y_510_; 
+lean_object* v___x_503_; uint32_t v_idx_504_; lean_object* v_env_505_; lean_object* v_levelParams_506_; lean_object* v___x_507_; lean_object* v___x_508_; lean_object* v___y_509_; uint8_t v___y_510_; 
 v___x_503_ = l_Lean_Compiler_LCNF_Decl_instantiateParamsLevelParams(v___x_465_, v_val_493_, v_us_477_);
-v___x_504_ = lean_st_ref_get(v___y_487_);
-v_env_505_ = lean_ctor_get(v___x_504_, 0);
-lean_inc_ref(v_env_505_);
-lean_dec(v___x_504_);
+v_idx_504_ = 0;
+v_env_505_ = lean_st_ref_get_field(v___y_487_, v_idx_504_);
 v_levelParams_506_ = lean_ctor_get(v_toSignature_498_, 1);
 lean_inc(v_levelParams_506_);
 lean_dec_ref(v_toSignature_498_);

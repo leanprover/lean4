@@ -15,7 +15,7 @@ extern "C" {
 #endif
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Name_isAnonymous(lean_object*);
 lean_object* l_Lean_Environment_setExporting(lean_object*, uint8_t);
 uint8_t l_Lean_Environment_contains(lean_object*, lean_object*, uint8_t);
@@ -33,6 +33,7 @@ uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 extern lean_object* l_Lean_unknownIdentifierMessageTag;
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_Environment_find_x3f(lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -505,12 +506,10 @@ return v___x_108_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00__private_Lean_Compiler_IR_UnboxResult_0__Lean_IR_UnboxResult_initFn_00___x40_Lean_Compiler_IR_UnboxResult_2345642679____hygCtx___hyg_2__spec__0_spec__0_spec__1_spec__4_spec__5_spec__6___redArg(lean_object* v_msg_109_, lean_object* v_declHint_110_, lean_object* v___y_111_){
 _start:
 {
-lean_object* v___x_113_; lean_object* v___x_114_; lean_object* v_env_115_; uint8_t v___x_116_; 
+lean_object* v___x_113_; uint32_t v_idx_114_; lean_object* v_env_115_; uint8_t v___x_116_; 
 v___x_113_ = lean_box(0);
-v___x_114_ = lean_st_ref_get(v___y_111_);
-v_env_115_ = lean_ctor_get(v___x_114_, 0);
-lean_inc_ref(v_env_115_);
-lean_dec(v___x_114_);
+v_idx_114_ = 0;
+v_env_115_ = lean_st_ref_get_field(v___y_111_, v_idx_114_);
 v___x_116_ = l_Lean_Name_isAnonymous(v_declHint_110_);
 if (v___x_116_ == 0)
 {
@@ -880,11 +879,9 @@ return v_res_259_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00__private_Lean_Compiler_IR_UnboxResult_0__Lean_IR_UnboxResult_initFn_00___x40_Lean_Compiler_IR_UnboxResult_2345642679____hygCtx___hyg_2__spec__0(lean_object* v_constName_260_, lean_object* v___y_261_, lean_object* v___y_262_){
 _start:
 {
-lean_object* v___x_264_; lean_object* v_env_265_; uint8_t v___x_266_; lean_object* v___x_267_; 
-v___x_264_ = lean_st_ref_get(v___y_262_);
-v_env_265_ = lean_ctor_get(v___x_264_, 0);
-lean_inc_ref(v_env_265_);
-lean_dec(v___x_264_);
+uint32_t v_idx_264_; lean_object* v_env_265_; uint8_t v___x_266_; lean_object* v___x_267_; 
+v_idx_264_ = 0;
+v_env_265_ = lean_st_ref_get_field(v___y_262_, v_idx_264_);
 v___x_266_ = 0;
 v___x_267_ = l_Lean_Environment_find_x3f(v_env_265_, v_constName_260_, v___x_266_);
 lean_dec_ref(v_env_265_);

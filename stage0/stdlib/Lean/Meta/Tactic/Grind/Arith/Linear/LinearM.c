@@ -26,8 +26,9 @@ uint8_t v1;
 };
 struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_modifyStateImpl___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Meta_Grind_SolverExtension_getState___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 lean_object* l_instMonadEIO___redArg();
@@ -431,11 +432,9 @@ return v_res_171_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_Grind_Arith_Linear_LinearM_getStruct_spec__0_spec__0(lean_object* v_msgData_172_, lean_object* v___y_173_, lean_object* v___y_174_, lean_object* v___y_175_, lean_object* v___y_176_){
 _start:
 {
-lean_object* v___x_178_; lean_object* v_env_179_; uint8_t v___x_180_; lean_object* v_env_181_; lean_object* v___x_182_; lean_object* v_toCold_183_; lean_object* v_mctx_184_; lean_object* v_lctx_185_; lean_object* v_options_186_; lean_object* v___x_187_; lean_object* v___x_188_; uint8_t v_tag_189_; 
-v___x_178_ = lean_st_ref_get(v___y_176_);
-v_env_179_ = lean_ctor_get(v___x_178_, 0);
-lean_inc_ref(v_env_179_);
-lean_dec(v___x_178_);
+uint32_t v_idx_178_; lean_object* v_env_179_; uint8_t v___x_180_; lean_object* v_env_181_; lean_object* v___x_182_; lean_object* v_toCold_183_; lean_object* v_mctx_184_; lean_object* v_lctx_185_; lean_object* v_options_186_; lean_object* v___x_187_; lean_object* v___x_188_; uint8_t v_tag_189_; 
+v_idx_178_ = 0;
+v_env_179_ = lean_st_ref_get_field(v___y_176_, v_idx_178_);
 v___x_180_ = 0;
 v_env_181_ = l_Lean_Environment_setRecordingDeps(v_env_179_, v___x_180_);
 v___x_182_ = lean_st_ref_get(v___y_174_);

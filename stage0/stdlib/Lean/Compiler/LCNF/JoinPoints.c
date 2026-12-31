@@ -121,6 +121,7 @@ struct lean_results_1 l_Lean_Compiler_LCNF_LetDecl_updateValue___redArg(uint8_t,
 lean_object* l_Lean_FVarIdSet_insert(lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Array_append___redArg(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_Compiler_LCNF_getPurity___redArg(lean_object*);
 lean_object* l_Lean_Compiler_LCNF_LCtx_toLocalContext(lean_object*, uint8_t);
 lean_object* l_Lean_Core_instMonadOptionsCoreM_checkedOptions(lean_object*);
@@ -15145,12 +15146,10 @@ return v___x_5516_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addTrace___at___00Lean_Compiler_LCNF_Decl_findJoinPoints_x3f_spec__0(lean_object* v_cls_5520_, lean_object* v_msg_5521_, lean_object* v___y_5522_, lean_object* v___y_5523_, lean_object* v___y_5524_, lean_object* v___y_5525_){
 _start:
 {
-lean_object* v_ref_5527_; lean_object* v___x_5528_; lean_object* v_env_5529_; lean_object* v___x_5530_; lean_object* v___y_5531_; uint8_t v___y_5532_; 
+lean_object* v_ref_5527_; uint32_t v_idx_5528_; lean_object* v_env_5529_; lean_object* v___x_5530_; lean_object* v___y_5531_; uint8_t v___y_5532_; 
 v_ref_5527_ = lean_ctor_get(v___y_5524_, 2);
-v___x_5528_ = lean_st_ref_get(v___y_5525_);
-v_env_5529_ = lean_ctor_get(v___x_5528_, 0);
-lean_inc_ref(v_env_5529_);
-lean_dec(v___x_5528_);
+v_idx_5528_ = 0;
+v_env_5529_ = lean_st_ref_get_field(v___y_5525_, v_idx_5528_);
 v___x_5530_ = lean_st_ref_get(v___y_5523_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_5522_);

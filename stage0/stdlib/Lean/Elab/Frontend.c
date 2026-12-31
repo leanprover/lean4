@@ -49,6 +49,7 @@ lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* l_Lean_ModuleArtifacts_irParts(lean_object*);
 lean_object* l_Array_append___redArg(lean_object*, lean_object*);
 extern lean_object* l_Lean_Elab_Command_instInhabitedScope_default;
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_List_head_x21___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_parseCommand(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_profileit(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -976,11 +977,9 @@ return v_res_185_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Frontend_getParserState___redArg(lean_object* v_a_186_){
 _start:
 {
-lean_object* v___x_188_; lean_object* v_parserState_189_; uint8_t v_tag_190_; 
-v___x_188_ = lean_st_ref_get(v_a_186_);
-v_parserState_189_ = lean_ctor_get(v___x_188_, 1);
-lean_inc_ref(v_parserState_189_);
-lean_dec(v___x_188_);
+uint32_t v_idx_188_; lean_object* v_parserState_189_; uint8_t v_tag_190_; 
+v_idx_188_ = 1;
+v_parserState_189_ = lean_st_ref_get_field(v_a_186_, v_idx_188_);
 v_tag_190_ = 0;
 struct lean_results_1 _res = {v_parserState_189_, v_tag_190_};
 return _res;
@@ -1022,11 +1021,9 @@ return v_res_202_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Frontend_getCommandState___redArg(lean_object* v_a_203_){
 _start:
 {
-lean_object* v___x_205_; lean_object* v_commandState_206_; uint8_t v_tag_207_; 
-v___x_205_ = lean_st_ref_get(v_a_203_);
-v_commandState_206_ = lean_ctor_get(v___x_205_, 0);
-lean_inc_ref(v_commandState_206_);
-lean_dec(v___x_205_);
+uint32_t v_idx_205_; lean_object* v_commandState_206_; uint8_t v_tag_207_; 
+v_idx_205_ = 0;
+v_commandState_206_ = lean_st_ref_get_field(v_a_203_, v_idx_205_);
 v_tag_207_ = 0;
 struct lean_results_1 _res = {v_commandState_206_, v_tag_207_};
 return _res;

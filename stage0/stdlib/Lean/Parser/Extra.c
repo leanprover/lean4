@@ -99,6 +99,7 @@ lean_object* l_Lean_Parser_optionalNoAntiquot(lean_object*);
 lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_PrettyPrinter_formatterAttribute;
 struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_visitArgs(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Formatter_charLitNoAntiquot_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Formatter_withAntiquotSuffixSplice_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -6722,11 +6723,9 @@ return v_res_2998_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Syntax_MonadTraverser_getCur___at___00Lean_Parser_sepByIndent_formatter_spec__0___redArg(lean_object* v___y_2999_){
 _start:
 {
-lean_object* v___x_3001_; lean_object* v_stxTrav_3002_; lean_object* v_cur_3003_; uint8_t v_tag_3004_; 
-v___x_3001_ = lean_st_ref_get(v___y_2999_);
-v_stxTrav_3002_ = lean_ctor_get(v___x_3001_, 0);
-lean_inc_ref(v_stxTrav_3002_);
-lean_dec(v___x_3001_);
+uint32_t v_idx_3001_; lean_object* v_stxTrav_3002_; lean_object* v_cur_3003_; uint8_t v_tag_3004_; 
+v_idx_3001_ = 0;
+v_stxTrav_3002_ = lean_st_ref_get_field(v___y_2999_, v_idx_3001_);
 v_cur_3003_ = lean_ctor_get(v_stxTrav_3002_, 0);
 lean_inc(v_cur_3003_);
 lean_dec_ref(v_stxTrav_3002_);

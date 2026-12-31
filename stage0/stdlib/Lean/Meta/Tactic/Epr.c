@@ -109,6 +109,7 @@ lean_object* l_Lean_mkApp3(lean_object*, lean_object*, lean_object*, lean_object
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_mkFVar(lean_object*);
 lean_object* l_Lean_mkAppN(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -5658,11 +5659,9 @@ return v_res_1843_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkFreshId___at___00Lean_mkFreshFVarId___at___00__private_Lean_Meta_Tactic_Epr_0__Lean_Meta_Tactic_Epr_extractSkolemFns_registerSkolemFn_spec__2_spec__2___redArg(lean_object* v___y_1844_){
 _start:
 {
-lean_object* v___x_1846_; lean_object* v_ngen_1847_; lean_object* v_namePrefix_1848_; lean_object* v_idx_1849_; lean_object* v___x_1851_; uint8_t v_isShared_1852_; uint8_t v_isSharedCheck_1879_; 
-v___x_1846_ = lean_st_ref_get(v___y_1844_);
-v_ngen_1847_ = lean_ctor_get(v___x_1846_, 2);
-lean_inc_ref(v_ngen_1847_);
-lean_dec(v___x_1846_);
+uint32_t v_idx_1846_; lean_object* v_ngen_1847_; lean_object* v_namePrefix_1848_; lean_object* v_idx_1849_; lean_object* v___x_1851_; uint8_t v_isShared_1852_; uint8_t v_isSharedCheck_1879_; 
+v_idx_1846_ = 2;
+v_ngen_1847_ = lean_st_ref_get_field(v___y_1844_, v_idx_1846_);
 v_namePrefix_1848_ = lean_ctor_get(v_ngen_1847_, 0);
 v_idx_1849_ = lean_ctor_get(v_ngen_1847_, 1);
 v_isSharedCheck_1879_ = !lean_is_exclusive(v_ngen_1847_);
@@ -6731,11 +6730,9 @@ return v_res_2263_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Meta_Tactic_Epr_0__Lean_Meta_Tactic_Epr_extractSkolemFns_go_spec__7_spec__7(lean_object* v_msgData_2264_, lean_object* v___y_2265_, lean_object* v___y_2266_, lean_object* v___y_2267_, lean_object* v___y_2268_){
 _start:
 {
-lean_object* v___x_2270_; lean_object* v_env_2271_; uint8_t v___x_2272_; lean_object* v_env_2273_; lean_object* v___x_2274_; lean_object* v_toCold_2275_; lean_object* v_mctx_2276_; lean_object* v_lctx_2277_; lean_object* v_options_2278_; lean_object* v___x_2279_; lean_object* v___x_2280_; uint8_t v_tag_2281_; 
-v___x_2270_ = lean_st_ref_get(v___y_2268_);
-v_env_2271_ = lean_ctor_get(v___x_2270_, 0);
-lean_inc_ref(v_env_2271_);
-lean_dec(v___x_2270_);
+uint32_t v_idx_2270_; lean_object* v_env_2271_; uint8_t v___x_2272_; lean_object* v_env_2273_; lean_object* v___x_2274_; lean_object* v_toCold_2275_; lean_object* v_mctx_2276_; lean_object* v_lctx_2277_; lean_object* v_options_2278_; lean_object* v___x_2279_; lean_object* v___x_2280_; uint8_t v_tag_2281_; 
+v_idx_2270_ = 0;
+v_env_2271_ = lean_st_ref_get_field(v___y_2268_, v_idx_2270_);
 v___x_2272_ = 0;
 v_env_2273_ = l_Lean_Environment_setRecordingDeps(v_env_2271_, v___x_2272_);
 v___x_2274_ = lean_st_ref_get(v___y_2266_);
@@ -8754,10 +8751,10 @@ return _res;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Epr_0__Lean_Meta_Tactic_Epr_extractSkolemFns_go___lam__0___boxed(lean_object* v_body_2817_, lean_object* v_binderType_2818_, lean_object* v_binderName_2819_, lean_object* v_binderInfo_2820_, lean_object* v_e_2821_, lean_object* v_x_2822_, lean_object* v___y_2823_, lean_object* v___y_2824_, lean_object* v___y_2825_, lean_object* v___y_2826_, lean_object* v___y_2827_, lean_object* v___y_2828_, lean_object* v___y_2829_, lean_object* v___y_2830_, lean_object* v___y_2831_){
 _start:
 {
-uint8_t v_binderInfo_26844__boxed_2832_; lean_object* v_res_2833_; 
-v_binderInfo_26844__boxed_2832_ = lean_unbox(v_binderInfo_2820_);
+uint8_t v_binderInfo_26845__boxed_2832_; lean_object* v_res_2833_; 
+v_binderInfo_26845__boxed_2832_ = lean_unbox(v_binderInfo_2820_);
 {
-struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Epr_0__Lean_Meta_Tactic_Epr_extractSkolemFns_go___lam__0(v_body_2817_, v_binderType_2818_, v_binderName_2819_, v_binderInfo_26844__boxed_2832_, v_e_2821_, v_x_2822_, v___y_2823_, v___y_2824_, v___y_2825_, v___y_2826_, v___y_2827_, v___y_2828_, v___y_2829_, v___y_2830_);
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Epr_0__Lean_Meta_Tactic_Epr_extractSkolemFns_go___lam__0(v_body_2817_, v_binderType_2818_, v_binderName_2819_, v_binderInfo_26845__boxed_2832_, v_e_2821_, v_x_2822_, v___y_2823_, v___y_2824_, v___y_2825_, v___y_2826_, v___y_2827_, v___y_2828_, v___y_2829_, v___y_2830_);
 v_res_2833_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_2833_, 0, _res.v0);
 }

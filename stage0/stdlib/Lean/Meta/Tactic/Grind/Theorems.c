@@ -43,7 +43,7 @@ lean_object* l_Lean_PersistentHashMap_getCollisionNodeSize___redArg(lean_object*
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntries___redArg();
 size_t lean_usize_sub(size_t, size_t);
 size_t lean_usize_mul(size_t, size_t);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_wasOriginallyTheorem(lean_object*, lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -55,6 +55,7 @@ uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 extern lean_object* l_Lean_instMonadExceptOfExceptionCoreM;
 lean_object* l_StateRefT_x27_instMonadExceptOf___redArg___lam__2(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_StateRefT_x27_instMonadExceptOf___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -4005,11 +4006,9 @@ return v_res_1223_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__0_spec__0(lean_object* v_msgData_1224_, lean_object* v___y_1225_, lean_object* v___y_1226_, lean_object* v___y_1227_, lean_object* v___y_1228_){
 _start:
 {
-lean_object* v___x_1230_; lean_object* v_env_1231_; uint8_t v___x_1232_; lean_object* v_env_1233_; lean_object* v___x_1234_; lean_object* v_toCold_1235_; lean_object* v_mctx_1236_; lean_object* v_lctx_1237_; lean_object* v_options_1238_; lean_object* v___x_1239_; lean_object* v___x_1240_; uint8_t v_tag_1241_; 
-v___x_1230_ = lean_st_ref_get(v___y_1228_);
-v_env_1231_ = lean_ctor_get(v___x_1230_, 0);
-lean_inc_ref(v_env_1231_);
-lean_dec(v___x_1230_);
+uint32_t v_idx_1230_; lean_object* v_env_1231_; uint8_t v___x_1232_; lean_object* v_env_1233_; lean_object* v___x_1234_; lean_object* v_toCold_1235_; lean_object* v_mctx_1236_; lean_object* v_lctx_1237_; lean_object* v_options_1238_; lean_object* v___x_1239_; lean_object* v___x_1240_; uint8_t v_tag_1241_; 
+v_idx_1230_ = 0;
+v_env_1231_ = lean_st_ref_get_field(v___y_1228_, v_idx_1230_);
 v___x_1232_ = 0;
 v_env_1233_ = l_Lean_Environment_setRecordingDeps(v_env_1231_, v___x_1232_);
 v___x_1234_ = lean_st_ref_get(v___y_1226_);
@@ -4182,13 +4181,13 @@ return v___x_1309_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__2___redArg___boxed(lean_object* v_s_1310_, lean_object* v___x_1311_, lean_object* v_as_1312_, lean_object* v_i_1313_, lean_object* v_stop_1314_){
 _start:
 {
-uint8_t v___x_2228__boxed_1315_; size_t v_i_boxed_1316_; size_t v_stop_boxed_1317_; uint8_t v_res_1318_; lean_object* v_r_1319_; 
-v___x_2228__boxed_1315_ = lean_unbox(v___x_1311_);
+uint8_t v___x_2229__boxed_1315_; size_t v_i_boxed_1316_; size_t v_stop_boxed_1317_; uint8_t v_res_1318_; lean_object* v_r_1319_; 
+v___x_2229__boxed_1315_ = lean_unbox(v___x_1311_);
 v_i_boxed_1316_ = lean_unbox_usize(v_i_1313_);
 lean_dec(v_i_1313_);
 v_stop_boxed_1317_ = lean_unbox_usize(v_stop_1314_);
 lean_dec(v_stop_1314_);
-v_res_1318_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__2___redArg(v_s_1310_, v___x_2228__boxed_1315_, v_as_1312_, v_i_boxed_1316_, v_stop_boxed_1317_);
+v_res_1318_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__2___redArg(v_s_1310_, v___x_2229__boxed_1315_, v_as_1312_, v_i_boxed_1316_, v_stop_boxed_1317_);
 lean_dec_ref(v_as_1312_);
 lean_dec_ref(v_s_1310_);
 v_r_1319_ = lean_box(v_res_1318_);
@@ -4236,11 +4235,9 @@ return v_res_1337_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Theorems_eraseDecl___redArg(lean_object* v_s_1338_, lean_object* v_declName_1339_, lean_object* v_a_1340_, lean_object* v_a_1341_, lean_object* v_a_1342_, lean_object* v_a_1343_){
 _start:
 {
-lean_object* v___x_1349_; lean_object* v_env_1350_; uint8_t v___x_1351_; 
-v___x_1349_ = lean_st_ref_get(v_a_1343_);
-v_env_1350_ = lean_ctor_get(v___x_1349_, 0);
-lean_inc_ref(v_env_1350_);
-lean_dec(v___x_1349_);
+uint32_t v_idx_1349_; lean_object* v_env_1350_; uint8_t v___x_1351_; 
+v_idx_1349_ = 0;
+v_env_1350_ = lean_st_ref_get_field(v_a_1343_, v_idx_1349_);
 lean_inc(v_declName_1339_);
 v___x_1351_ = l_Lean_wasOriginallyTheorem(v_env_1350_, v_declName_1339_);
 if (v___x_1351_ == 0)
@@ -4476,13 +4473,13 @@ return v___x_1445_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__2___boxed(lean_object* v_00_u03b1_1446_, lean_object* v_s_1447_, lean_object* v___x_1448_, lean_object* v_as_1449_, lean_object* v_i_1450_, lean_object* v_stop_1451_){
 _start:
 {
-uint8_t v___x_2382__boxed_1452_; size_t v_i_boxed_1453_; size_t v_stop_boxed_1454_; uint8_t v_res_1455_; lean_object* v_r_1456_; 
-v___x_2382__boxed_1452_ = lean_unbox(v___x_1448_);
+uint8_t v___x_2384__boxed_1452_; size_t v_i_boxed_1453_; size_t v_stop_boxed_1454_; uint8_t v_res_1455_; lean_object* v_r_1456_; 
+v___x_2384__boxed_1452_ = lean_unbox(v___x_1448_);
 v_i_boxed_1453_ = lean_unbox_usize(v_i_1450_);
 lean_dec(v_i_1450_);
 v_stop_boxed_1454_ = lean_unbox_usize(v_stop_1451_);
 lean_dec(v_stop_1451_);
-v_res_1455_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__2(v_00_u03b1_1446_, v_s_1447_, v___x_2382__boxed_1452_, v_as_1449_, v_i_boxed_1453_, v_stop_boxed_1454_);
+v_res_1455_ = l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Lean_Meta_Grind_Theorems_eraseDecl_spec__2(v_00_u03b1_1446_, v_s_1447_, v___x_2384__boxed_1452_, v_as_1449_, v_i_boxed_1453_, v_stop_boxed_1454_);
 lean_dec_ref(v_as_1449_);
 lean_dec_ref(v_s_1447_);
 v_r_1456_ = lean_box(v_res_1455_);
@@ -5315,12 +5312,10 @@ return v___x_1782_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstVal___at___00Lean_Meta_Grind_getProofForDecl_spec__0_spec__0_spec__1_spec__3_spec__4_spec__5___redArg(lean_object* v_msg_1783_, lean_object* v_declHint_1784_, lean_object* v___y_1785_){
 _start:
 {
-lean_object* v___x_1787_; lean_object* v___x_1788_; lean_object* v_env_1789_; uint8_t v___x_1790_; 
+lean_object* v___x_1787_; uint32_t v_idx_1788_; lean_object* v_env_1789_; uint8_t v___x_1790_; 
 v___x_1787_ = lean_box(0);
-v___x_1788_ = lean_st_ref_get(v___y_1785_);
-v_env_1789_ = lean_ctor_get(v___x_1788_, 0);
-lean_inc_ref(v_env_1789_);
-lean_dec(v___x_1788_);
+v_idx_1788_ = 0;
+v_env_1789_ = lean_st_ref_get_field(v___y_1785_, v_idx_1788_);
 v___x_1790_ = l_Lean_Name_isAnonymous(v_declHint_1784_);
 if (v___x_1790_ == 0)
 {
@@ -5738,11 +5733,9 @@ return v_res_1972_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstVal___at___00Lean_Meta_Grind_getProofForDecl_spec__0(lean_object* v_constName_1973_, lean_object* v___y_1974_, lean_object* v___y_1975_, lean_object* v___y_1976_, lean_object* v___y_1977_){
 _start:
 {
-lean_object* v___x_1979_; lean_object* v_env_1980_; uint8_t v___x_1981_; lean_object* v___x_1982_; 
-v___x_1979_ = lean_st_ref_get(v___y_1977_);
-v_env_1980_ = lean_ctor_get(v___x_1979_, 0);
-lean_inc_ref(v_env_1980_);
-lean_dec(v___x_1979_);
+uint32_t v_idx_1979_; lean_object* v_env_1980_; uint8_t v___x_1981_; lean_object* v___x_1982_; 
+v_idx_1979_ = 0;
+v_env_1980_ = lean_st_ref_get_field(v___y_1977_, v_idx_1979_);
 v___x_1981_ = 0;
 v___x_1982_ = l_Lean_Environment_findConstVal_x3f(v_env_1980_, v_constName_1973_, v___x_1981_);
 lean_dec_ref(v_env_1980_);
@@ -5809,11 +5802,9 @@ v___y_2007_ = _res.v1;
 }
 if (v___y_2007_ == 0)
 {
-lean_object* v___x_2014_; lean_object* v_env_2015_; uint8_t v___x_2016_; 
-v___x_2014_ = lean_st_ref_get(v_a_2004_);
-v_env_2015_ = lean_ctor_get(v___x_2014_, 0);
-lean_inc_ref(v_env_2015_);
-lean_dec(v___x_2014_);
+uint32_t v_idx_2014_; lean_object* v_env_2015_; uint8_t v___x_2016_; 
+v_idx_2014_ = 0;
+v_env_2015_ = lean_st_ref_get_field(v_a_2004_, v_idx_2014_);
 lean_inc(v_declName_2000_);
 v___x_2016_ = l_Lean_wasOriginallyTheorem(v_env_2015_, v_declName_2000_);
 if (v___x_2016_ == 0)

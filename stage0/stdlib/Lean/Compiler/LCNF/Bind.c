@@ -22,6 +22,7 @@ struct lean_results_1 l___private_Lean_Compiler_LCNF_CompilerM_0__Lean_Compiler_
 lean_object* l_Lean_FVarIdSet_insert(lean_object*, lean_object*);
 uint8_t l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_getPurity___redArg(lean_object*);
 lean_object* l_Lean_Compiler_LCNF_LCtx_toLocalContext(lean_object*, uint8_t);
@@ -211,12 +212,10 @@ return v___x_32_;
 LEAN_EXPORT struct lean_results_1 l_Lean_throwError___at___00__private_Lean_Compiler_LCNF_Bind_0__Lean_Compiler_LCNF_CompilerM_codeBind_go_spec__1___redArg(lean_object* v_msg_33_, lean_object* v___y_34_, lean_object* v___y_35_, lean_object* v___y_36_, lean_object* v___y_37_){
 _start:
 {
-lean_object* v_ref_39_; lean_object* v___x_40_; lean_object* v_env_41_; lean_object* v___x_42_; lean_object* v___y_43_; uint8_t v___y_44_; 
+lean_object* v_ref_39_; uint32_t v_idx_40_; lean_object* v_env_41_; lean_object* v___x_42_; lean_object* v___y_43_; uint8_t v___y_44_; 
 v_ref_39_ = lean_ctor_get(v___y_36_, 2);
-v___x_40_ = lean_st_ref_get(v___y_37_);
-v_env_41_ = lean_ctor_get(v___x_40_, 0);
-lean_inc_ref(v_env_41_);
-lean_dec(v___x_40_);
+v_idx_40_ = 0;
+v_env_41_ = lean_st_ref_get_field(v___y_37_, v_idx_40_);
 v___x_42_ = lean_st_ref_get(v___y_35_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_34_);

@@ -15,13 +15,14 @@ extern "C" {
 #endif
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 size_t lean_ptr_addr(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l_Array_toSubarray___redArg(lean_object*, lean_object*, lean_object*);
@@ -2726,11 +2727,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_966_; lean_object* v_mctx_967_; lean_object* v___x_968_; lean_object* v_fst_969_; lean_object* v_snd_970_; lean_object* v___x_971_; lean_object* v_cache_972_; lean_object* v_zetaDeltaFVarIds_973_; lean_object* v_postponed_974_; lean_object* v_diag_975_; lean_object* v___x_977_; uint8_t v_isShared_978_; uint8_t v_isSharedCheck_984_; 
-v___x_966_ = lean_st_ref_get(v___y_962_);
-v_mctx_967_ = lean_ctor_get(v___x_966_, 0);
-lean_inc_ref(v_mctx_967_);
-lean_dec(v___x_966_);
+uint32_t v_idx_966_; lean_object* v_mctx_967_; lean_object* v___x_968_; lean_object* v_fst_969_; lean_object* v_snd_970_; lean_object* v___x_971_; lean_object* v_cache_972_; lean_object* v_zetaDeltaFVarIds_973_; lean_object* v_postponed_974_; lean_object* v_diag_975_; lean_object* v___x_977_; uint8_t v_isShared_978_; uint8_t v_isSharedCheck_984_; 
+v_idx_966_ = 0;
+v_mctx_967_ = lean_st_ref_get_field(v___y_962_, v_idx_966_);
 v___x_968_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_961_, v_mctx_967_);
 v_fst_969_ = lean_ctor_get(v___x_968_, 0);
 lean_inc(v_fst_969_);

@@ -15,7 +15,7 @@ extern "C" {
 #endif
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
@@ -447,11 +447,9 @@ return v_res_107_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_withEnableInfoTree___at___00Lean_Elab_Mutual_addPreDefsFromUnary_spec__2___redArg(uint8_t v_flag_108_, lean_object* v_x_109_, lean_object* v___y_110_, lean_object* v___y_111_, lean_object* v___y_112_, lean_object* v___y_113_, lean_object* v___y_114_, lean_object* v___y_115_){
 _start:
 {
-lean_object* v___x_117_; lean_object* v_infoState_118_; uint8_t v_enabled_119_; lean_object* v_a_121_; lean_object* v___y_125_; uint8_t v___y_126_; lean_object* v___x_127_; 
-v___x_117_ = lean_st_ref_get(v___y_115_);
-v_infoState_118_ = lean_ctor_get(v___x_117_, 8);
-lean_inc_ref(v_infoState_118_);
-lean_dec(v___x_117_);
+uint32_t v_idx_117_; lean_object* v_infoState_118_; uint8_t v_enabled_119_; lean_object* v_a_121_; lean_object* v___y_125_; uint8_t v___y_126_; lean_object* v___x_127_; 
+v_idx_117_ = 8;
+v_infoState_118_ = lean_st_ref_get_field(v___y_115_, v_idx_117_);
 v_enabled_119_ = lean_ctor_get_uint8(v_infoState_118_, sizeof(void*)*3);
 lean_dec_ref(v_infoState_118_);
 {
@@ -1124,12 +1122,10 @@ goto v___jp_241_;
 }
 v___jp_345_:
 {
-uint16_t v___x_347_; lean_object* v___x_348_; lean_object* v_env_349_; uint8_t v___x_350_; uint16_t v___x_351_; uint16_t v___x_352_; uint16_t v___x_353_; uint8_t v___x_354_; 
+uint16_t v___x_347_; uint32_t v_idx_348_; lean_object* v_env_349_; uint8_t v___x_350_; uint16_t v___x_351_; uint16_t v___x_352_; uint16_t v___x_353_; uint8_t v___x_354_; 
 v___x_347_ = l_Lean_OptionFlags_ofOptions(v___y_346_);
-v___x_348_ = lean_st_ref_get(v_a_211_);
-v_env_349_ = lean_ctor_get(v___x_348_, 0);
-lean_inc_ref(v_env_349_);
-lean_dec(v___x_348_);
+v_idx_348_ = 0;
+v_env_349_ = lean_st_ref_get_field(v_a_211_, v_idx_348_);
 v___x_350_ = l_Lean_Kernel_isDiagnosticsEnabled(v_env_349_);
 lean_dec_ref(v_env_349_);
 v___x_351_ = 512;

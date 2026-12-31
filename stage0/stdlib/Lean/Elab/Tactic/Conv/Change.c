@@ -23,7 +23,7 @@ uint8_t l_Lean_Syntax_isOfKind(lean_object*, lean_object*);
 extern lean_object* l_Lean_Elab_unsupportedSyntaxExceptionId;
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Elab_Tactic_Conv_getLhs___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Elab_Tactic_elabChangeDefaultError___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Elab_Tactic_elabChange(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_getMVars(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -160,11 +160,9 @@ v___y_44_ = _res.v1;
 }
 if (v___y_44_ == 0)
 {
-lean_object* v___x_45_; lean_object* v_mctx_46_; lean_object* v_mvarCounter_47_; lean_object* v___x_48_; lean_object* v___y_49_; uint8_t v___y_50_; 
-v___x_45_ = lean_st_ref_get(v___y_39_);
-v_mctx_46_ = lean_ctor_get(v___x_45_, 0);
-lean_inc_ref(v_mctx_46_);
-lean_dec(v___x_45_);
+uint32_t v_idx_45_; lean_object* v_mctx_46_; lean_object* v_mvarCounter_47_; lean_object* v___x_48_; lean_object* v___y_49_; uint8_t v___y_50_; 
+v_idx_45_ = 0;
+v_mctx_46_ = lean_st_ref_get_field(v___y_39_, v_idx_45_);
 v_mvarCounter_47_ = lean_ctor_get(v_mctx_46_, 3);
 lean_inc(v_mvarCounter_47_);
 lean_dec_ref(v_mctx_46_);

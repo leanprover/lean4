@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getProjectionFnInfo_x3f(lean_object*, lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -52,6 +52,7 @@ uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, le
 lean_object* l_Lean_MessageData_ofExpr(lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_PreProcessM_closeTarget___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(lean_object*);
@@ -153,11 +154,9 @@ LEAN_EXPORT lean_object* l_WellFounded_opaqueFix_u2083___at___00Lean_Meta_Tactic
 LEAN_EXPORT struct lean_results_1 l_Lean_getProjectionFnInfo_x3f___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Reduction_0__Lean_Meta_Tactic_BVDecide_Normalize_dsimpProj_x27_spec__0___redArg(lean_object* v_declName_1_, lean_object* v___y_2_){
 _start:
 {
-lean_object* v___x_4_; lean_object* v_env_5_; lean_object* v___x_6_; uint8_t v_tag_7_; 
-v___x_4_ = lean_st_ref_get(v___y_2_);
-v_env_5_ = lean_ctor_get(v___x_4_, 0);
-lean_inc_ref(v_env_5_);
-lean_dec(v___x_4_);
+uint32_t v_idx_4_; lean_object* v_env_5_; lean_object* v___x_6_; uint8_t v_tag_7_; 
+v_idx_4_ = 0;
+v_env_5_ = lean_st_ref_get_field(v___y_2_, v_idx_4_);
 v___x_6_ = l_Lean_Environment_getProjectionFnInfo_x3f(v_env_5_, v_declName_1_);
 lean_dec_ref(v_env_5_);
 v_tag_7_ = 0;
@@ -1089,11 +1088,9 @@ return v_res_369_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00Lean_Meta_Tactic_BVDecide_Normalize_reductionPass_spec__0_spec__0(lean_object* v_msgData_370_, lean_object* v___y_371_, lean_object* v___y_372_, lean_object* v___y_373_, lean_object* v___y_374_){
 _start:
 {
-lean_object* v___x_376_; lean_object* v_env_377_; uint8_t v___x_378_; lean_object* v_env_379_; lean_object* v___x_380_; lean_object* v_toCold_381_; lean_object* v_mctx_382_; lean_object* v_lctx_383_; lean_object* v_options_384_; lean_object* v___x_385_; lean_object* v___x_386_; uint8_t v_tag_387_; 
-v___x_376_ = lean_st_ref_get(v___y_374_);
-v_env_377_ = lean_ctor_get(v___x_376_, 0);
-lean_inc_ref(v_env_377_);
-lean_dec(v___x_376_);
+uint32_t v_idx_376_; lean_object* v_env_377_; uint8_t v___x_378_; lean_object* v_env_379_; lean_object* v___x_380_; lean_object* v_toCold_381_; lean_object* v_mctx_382_; lean_object* v_lctx_383_; lean_object* v_options_384_; lean_object* v___x_385_; lean_object* v___x_386_; uint8_t v_tag_387_; 
+v_idx_376_ = 0;
+v_env_377_ = lean_st_ref_get_field(v___y_374_, v_idx_376_);
 v___x_378_ = 0;
 v_env_379_ = l_Lean_Environment_setRecordingDeps(v_env_377_, v___x_378_);
 v___x_380_ = lean_st_ref_get(v___y_372_);
@@ -2066,11 +2063,9 @@ return v_res_737_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_reductionPass___lam__0(lean_object* v_config_738_, lean_object* v___y_739_, lean_object* v___y_740_, lean_object* v___y_741_, lean_object* v___y_742_, lean_object* v___y_743_, lean_object* v___y_744_, lean_object* v___y_745_, lean_object* v___y_746_, lean_object* v___y_747_, lean_object* v___y_748_, lean_object* v___y_749_){
 _start:
 {
-lean_object* v___x_751_; lean_object* v_hypotheses_752_; lean_object* v___x_753_; lean_object* v_newHyps_754_; lean_object* v___x_755_; lean_object* v___x_756_; lean_object* v___x_757_; lean_object* v___y_758_; uint8_t v___y_759_; 
-v___x_751_ = lean_st_ref_get(v___y_740_);
-v_hypotheses_752_ = lean_ctor_get(v___x_751_, 3);
-lean_inc_ref(v_hypotheses_752_);
-lean_dec(v___x_751_);
+uint32_t v_idx_751_; lean_object* v_hypotheses_752_; lean_object* v___x_753_; lean_object* v_newHyps_754_; lean_object* v___x_755_; lean_object* v___x_756_; lean_object* v___x_757_; lean_object* v___y_758_; uint8_t v___y_759_; 
+v_idx_751_ = 3;
+v_hypotheses_752_ = lean_st_ref_get_field(v___y_740_, v_idx_751_);
 v___x_753_ = lean_array_get_size(v_hypotheses_752_);
 v_newHyps_754_ = lean_mk_empty_array_with_capacity(v___x_753_);
 v___x_755_ = lean_unsigned_to_nat(0u);
@@ -2203,7 +2198,7 @@ return v_res_796_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_reductionPass___lam__1(lean_object* v___y_797_, lean_object* v___y_798_, lean_object* v___y_799_, lean_object* v___y_800_, lean_object* v___y_801_, lean_object* v___y_802_, lean_object* v___y_803_, lean_object* v___y_804_, lean_object* v___y_805_, lean_object* v___y_806_, lean_object* v___y_807_){
 _start:
 {
-lean_object* v_config_809_; lean_object* v_maxSteps_810_; uint8_t v___x_811_; lean_object* v_config_812_; lean_object* v___f_813_; lean_object* v___x_814_; lean_object* v_target_815_; lean_object* v___x_816_; 
+lean_object* v_config_809_; lean_object* v_maxSteps_810_; uint8_t v___x_811_; lean_object* v_config_812_; lean_object* v___f_813_; uint32_t v_idx_814_; lean_object* v_target_815_; lean_object* v___x_816_; 
 v_config_809_ = lean_ctor_get(v___y_797_, 0);
 v_maxSteps_810_ = lean_ctor_get(v_config_809_, 1);
 v___x_811_ = 1;
@@ -2213,10 +2208,8 @@ lean_ctor_set(v_config_812_, 0, v_maxSteps_810_);
 lean_ctor_set_uint8(v_config_812_, sizeof(void*)*1, v___x_811_);
 v___f_813_ = lean_alloc_closure((void*)(l_Lean_Meta_Tactic_BVDecide_Normalize_reductionPass___lam__0___boxed), 13, 1);
 lean_closure_set(v___f_813_, 0, v_config_812_);
-v___x_814_ = lean_st_ref_get(v___y_798_);
-v_target_815_ = lean_ctor_get(v___x_814_, 2);
-lean_inc_ref(v_target_815_);
-lean_dec(v___x_814_);
+v_idx_814_ = 2;
+v_target_815_ = lean_st_ref_get_field(v___y_798_, v_idx_814_);
 v___x_816_ = l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(v_target_815_);
 lean_dec_ref(v_target_815_);
 return l_Lean_MVarId_withContext___at___00Lean_Meta_Tactic_BVDecide_Normalize_reductionPass_spec__2___redArg(v___x_816_, v___f_813_, v___y_797_, v___y_798_, v___y_799_, v___y_800_, v___y_801_, v___y_802_, v___y_803_, v___y_804_, v___y_805_, v___y_806_, v___y_807_);

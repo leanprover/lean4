@@ -18,7 +18,7 @@ lean_object* l_Lean_Expr_headBeta(lean_object*);
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
 uint8_t lean_level_is_equiv(lean_object*, lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
@@ -453,11 +453,9 @@ return v_res_91_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkFreshId___at___00Lean_mkFreshFVarId___at___00Lean_Compiler_LCNF_InferType_Pure_compatibleTypesFull_spec__0_spec__0___redArg(lean_object* v___y_92_){
 _start:
 {
-lean_object* v___x_94_; lean_object* v_ngen_95_; lean_object* v_namePrefix_96_; lean_object* v_idx_97_; lean_object* v___x_99_; uint8_t v_isShared_100_; uint8_t v_isSharedCheck_127_; 
-v___x_94_ = lean_st_ref_get(v___y_92_);
-v_ngen_95_ = lean_ctor_get(v___x_94_, 2);
-lean_inc_ref(v_ngen_95_);
-lean_dec(v___x_94_);
+uint32_t v_idx_94_; lean_object* v_ngen_95_; lean_object* v_namePrefix_96_; lean_object* v_idx_97_; lean_object* v___x_99_; uint8_t v_isShared_100_; uint8_t v_isSharedCheck_127_; 
+v_idx_94_ = 2;
+v_ngen_95_ = lean_st_ref_get_field(v___y_92_, v_idx_94_);
 v_namePrefix_96_ = lean_ctor_get(v_ngen_95_, 0);
 v_idx_97_ = lean_ctor_get(v_ngen_95_, 1);
 v_isSharedCheck_127_ = !lean_is_exclusive(v_ngen_95_);

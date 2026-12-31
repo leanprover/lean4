@@ -46,6 +46,7 @@ lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_getBuiltinInitFnNameFor_x3f(lean_object*, lean_object*);
 lean_object* lean_get_init_fn_name_for(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -679,11 +680,9 @@ v___x_238_ = l_Std_DHashMap_Internal_Raw_u2080_contains___at___00__private_Lean_
 lean_dec_ref(v_seen_235_);
 if (v___x_238_ == 0)
 {
-lean_object* v___x_239_; lean_object* v_env_240_; lean_object* v___x_241_; lean_object* v_seen_242_; lean_object* v_order_243_; lean_object* v___x_245_; uint8_t v_isShared_246_; uint8_t v_isSharedCheck_263_; 
-v___x_239_ = lean_st_ref_get(v_a_213_);
-v_env_240_ = lean_ctor_get(v___x_239_, 0);
-lean_inc_ref(v_env_240_);
-lean_dec(v___x_239_);
+uint32_t v_idx_239_; lean_object* v_env_240_; lean_object* v___x_241_; lean_object* v_seen_242_; lean_object* v_order_243_; lean_object* v___x_245_; uint8_t v_isShared_246_; uint8_t v_isSharedCheck_263_; 
+v_idx_239_ = 0;
+v_env_240_ = lean_st_ref_get_field(v_a_213_, v_idx_239_);
 v___x_241_ = lean_st_ref_take(v_a_209_);
 v_seen_242_ = lean_ctor_get(v___x_241_, 0);
 v_order_243_ = lean_ctor_get(v___x_241_, 1);

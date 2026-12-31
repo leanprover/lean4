@@ -79,7 +79,7 @@ uint8_t l_Lean_BinderInfo_isInstImplicit(uint8_t);
 uint8_t l_Lean_BinderInfo_isImplicit(uint8_t);
 lean_object* l_Lean_NameSet_insert(lean_object*, lean_object*);
 lean_object* lean_array_fset(lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_isInstanceReducibleCore(lean_object*, lean_object*);
 uint8_t l_Lean_NameSet_contains(lean_object*, lean_object*);
 lean_object* lean_nat_to_int(lean_object*);
@@ -99,6 +99,7 @@ extern lean_object* l_Lean_maxCtorScalarsSize;
 extern lean_object* l_Lean_usizeSize;
 lean_object* l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(lean_object*, uint8_t);
 lean_object* lean_string_append(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 extern lean_object* l_Lean_maxCtorNumObjs;
@@ -28186,11 +28187,9 @@ return v_res_8548_;
 LEAN_EXPORT struct lean_results_1 l_Lean_isInstanceReducible___at___00Lean_Compiler_LCNF_Decl_isTemplateLike_spec__0___redArg(lean_object* v_declName_8549_, lean_object* v___y_8550_){
 _start:
 {
-lean_object* v___x_8552_; lean_object* v_env_8553_; uint8_t v___x_8554_; uint8_t v_tag_8555_; lean_object* v___x_8556_; 
-v___x_8552_ = lean_st_ref_get(v___y_8550_);
-v_env_8553_ = lean_ctor_get(v___x_8552_, 0);
-lean_inc_ref(v_env_8553_);
-lean_dec(v___x_8552_);
+uint32_t v_idx_8552_; lean_object* v_env_8553_; uint8_t v___x_8554_; uint8_t v_tag_8555_; lean_object* v___x_8556_; 
+v_idx_8552_ = 0;
+v_env_8553_ = lean_st_ref_get_field(v___y_8550_, v_idx_8552_);
 v___x_8554_ = l_Lean_isInstanceReducibleCore(v_env_8553_, v_declName_8549_);
 lean_dec_ref(v_env_8553_);
 v_tag_8555_ = 0;

@@ -29,8 +29,9 @@ lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, 
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr5(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Tactic_Do_ProofMode_SPred_mkAnd_x21(lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_TSyntax_getId(lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -896,11 +897,9 @@ return v___x_251_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Elab_Tactic_Do_ProofMode_MGoal_focusHypWithInfo_spec__0_spec__0(lean_object* v_msgData_252_, lean_object* v___y_253_, lean_object* v___y_254_, lean_object* v___y_255_, lean_object* v___y_256_){
 _start:
 {
-lean_object* v___x_258_; lean_object* v_env_259_; uint8_t v___x_260_; lean_object* v_env_261_; lean_object* v___x_262_; lean_object* v_toCold_263_; lean_object* v_mctx_264_; lean_object* v_lctx_265_; lean_object* v_options_266_; lean_object* v___x_267_; lean_object* v___x_268_; uint8_t v_tag_269_; 
-v___x_258_ = lean_st_ref_get(v___y_256_);
-v_env_259_ = lean_ctor_get(v___x_258_, 0);
-lean_inc_ref(v_env_259_);
-lean_dec(v___x_258_);
+uint32_t v_idx_258_; lean_object* v_env_259_; uint8_t v___x_260_; lean_object* v_env_261_; lean_object* v___x_262_; lean_object* v_toCold_263_; lean_object* v_mctx_264_; lean_object* v_lctx_265_; lean_object* v_options_266_; lean_object* v___x_267_; lean_object* v___x_268_; uint8_t v_tag_269_; 
+v_idx_258_ = 0;
+v_env_259_ = lean_st_ref_get_field(v___y_256_, v_idx_258_);
 v___x_260_ = 0;
 v_env_261_ = l_Lean_Environment_setRecordingDeps(v_env_259_, v___x_260_);
 v___x_262_ = lean_st_ref_get(v___y_254_);

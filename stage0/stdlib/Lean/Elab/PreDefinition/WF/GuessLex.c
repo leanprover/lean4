@@ -25,7 +25,7 @@ uint8_t l_Lean_instBEqFVarId_beq(lean_object*, lean_object*);
 size_t lean_usize_add(size_t, size_t);
 struct lean_results_1 l___private_Lean_Meta_Basic_0__Lean_Meta_lambdaTelescopeImp(lean_object*, lean_object*, uint8_t, uint8_t, uint8_t, uint8_t, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Name_isAnonymous(lean_object*);
 lean_object* l_Lean_Environment_setExporting(lean_object*, uint8_t);
 uint8_t l_Lean_Environment_contains(lean_object*, lean_object*, uint8_t);
@@ -70,6 +70,7 @@ lean_object* l_Lean_Meta_Match_MatcherInfo_getMotivePos(lean_object*);
 lean_object* l_Array_toSubarray___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Subarray_copy___redArg(lean_object*);
 lean_object* l_Lean_Meta_Match_MatcherInfo_numAlts(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 uint8_t l_Lean_isCasesOnRecursor(lean_object*, lean_object*);
 lean_object* l_Lean_Name_getPrefix(lean_object*);
 lean_object* l_Lean_Environment_find_x3f(lean_object*, lean_object*, uint8_t);
@@ -1979,11 +1980,9 @@ return v_res_269_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_logAt___at___00Lean_log___at___00Lean_logWarning___at___00Lean_checkPrivateInPublic___at___00Lean_resolveGlobalName___at___00__private_Lean_Elab_PreDefinition_WF_GuessLex_0__Lean_Elab_WF_GuessLex_naryVarNames_freshen_spec__0_spec__1_spec__3_spec__6_spec__8_spec__9(lean_object* v_msgData_270_, lean_object* v___y_271_, lean_object* v___y_272_, lean_object* v___y_273_, lean_object* v___y_274_){
 _start:
 {
-lean_object* v___x_276_; lean_object* v_env_277_; uint8_t v___x_278_; lean_object* v_env_279_; lean_object* v___x_280_; lean_object* v_toCold_281_; lean_object* v_mctx_282_; lean_object* v_lctx_283_; lean_object* v_options_284_; lean_object* v___x_285_; lean_object* v___x_286_; uint8_t v_tag_287_; 
-v___x_276_ = lean_st_ref_get(v___y_274_);
-v_env_277_ = lean_ctor_get(v___x_276_, 0);
-lean_inc_ref(v_env_277_);
-lean_dec(v___x_276_);
+uint32_t v_idx_276_; lean_object* v_env_277_; uint8_t v___x_278_; lean_object* v_env_279_; lean_object* v___x_280_; lean_object* v_toCold_281_; lean_object* v_mctx_282_; lean_object* v_lctx_283_; lean_object* v_options_284_; lean_object* v___x_285_; lean_object* v___x_286_; uint8_t v_tag_287_; 
+v_idx_276_ = 0;
+v_env_277_ = lean_st_ref_get_field(v___y_274_, v_idx_276_);
 v___x_278_ = 0;
 v_env_279_ = l_Lean_Environment_setRecordingDeps(v_env_277_, v___x_278_);
 v___x_280_ = lean_st_ref_get(v___y_272_);
@@ -2575,11 +2574,9 @@ return v___x_496_;
 LEAN_EXPORT struct lean_results_1 l_Lean_checkPrivateInPublic___at___00Lean_resolveGlobalName___at___00__private_Lean_Elab_PreDefinition_WF_GuessLex_0__Lean_Elab_WF_GuessLex_naryVarNames_freshen_spec__0_spec__1(lean_object* v_id_497_, lean_object* v___y_498_, lean_object* v___y_499_, lean_object* v___y_500_, lean_object* v___y_501_){
 _start:
 {
-lean_object* v___x_503_; lean_object* v_env_504_; lean_object* v___x_505_; lean_object* v___y_506_; uint8_t v___y_507_; uint8_t v_isExporting_511_; 
-v___x_503_ = lean_st_ref_get(v___y_501_);
-v_env_504_ = lean_ctor_get(v___x_503_, 0);
-lean_inc_ref(v_env_504_);
-lean_dec(v___x_503_);
+uint32_t v_idx_503_; lean_object* v_env_504_; lean_object* v___x_505_; lean_object* v___y_506_; uint8_t v___y_507_; uint8_t v_isExporting_511_; 
+v_idx_503_ = 0;
+v_env_504_ = lean_st_ref_get_field(v___y_501_, v_idx_503_);
 v___x_505_ = l_Lean_ResolveName_backward_privateInPublic_warn;
 {
 struct lean_results_1 _res = l_Lean_Option_getM___at___00Lean_checkPrivateInPublic___at___00Lean_resolveGlobalName___at___00__private_Lean_Elab_PreDefinition_WF_GuessLex_0__Lean_Elab_WF_GuessLex_naryVarNames_freshen_spec__0_spec__1_spec__2___redArg(v___x_505_, v___y_500_);
@@ -5523,12 +5520,10 @@ return v___x_1751_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_Meta_matchMatcherApp_x3f___at___00__private_Lean_Elab_PreDefinition_WF_GuessLex_0__Lean_Elab_WF_GuessLex_withRecApps_loop_spec__5_spec__5_spec__7_spec__12_spec__14_spec__15_spec__16___redArg(lean_object* v_msg_1752_, lean_object* v_declHint_1753_, lean_object* v___y_1754_){
 _start:
 {
-lean_object* v___x_1756_; lean_object* v___x_1757_; lean_object* v_env_1758_; uint8_t v___x_1759_; 
+lean_object* v___x_1756_; uint32_t v_idx_1757_; lean_object* v_env_1758_; uint8_t v___x_1759_; 
 v___x_1756_ = lean_box(0);
-v___x_1757_ = lean_st_ref_get(v___y_1754_);
-v_env_1758_ = lean_ctor_get(v___x_1757_, 0);
-lean_inc_ref(v_env_1758_);
-lean_dec(v___x_1757_);
+v_idx_1757_ = 0;
+v_env_1758_ = lean_st_ref_get_field(v___y_1754_, v_idx_1757_);
 v___x_1759_ = l_Lean_Name_isAnonymous(v_declHint_1753_);
 if (v___x_1759_ == 0)
 {
@@ -5914,11 +5909,9 @@ return v_res_1934_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00Lean_Meta_matchMatcherApp_x3f___at___00__private_Lean_Elab_PreDefinition_WF_GuessLex_0__Lean_Elab_WF_GuessLex_withRecApps_loop_spec__5_spec__5___redArg(lean_object* v_constName_1935_, lean_object* v___y_1936_, lean_object* v___y_1937_, lean_object* v___y_1938_, lean_object* v___y_1939_, lean_object* v___y_1940_, lean_object* v___y_1941_){
 _start:
 {
-lean_object* v___x_1943_; lean_object* v_env_1944_; uint8_t v___x_1945_; lean_object* v___x_1946_; 
-v___x_1943_ = lean_st_ref_get(v___y_1941_);
-v_env_1944_ = lean_ctor_get(v___x_1943_, 0);
-lean_inc_ref(v_env_1944_);
-lean_dec(v___x_1943_);
+uint32_t v_idx_1943_; lean_object* v_env_1944_; uint8_t v___x_1945_; lean_object* v___x_1946_; 
+v_idx_1943_ = 0;
+v_env_1944_ = lean_st_ref_get_field(v___y_1941_, v_idx_1943_);
 v___x_1945_ = 0;
 v___x_1946_ = l_Lean_Environment_find_x3f(v_env_1944_, v_constName_1935_, v___x_1945_);
 lean_dec_ref(v_env_1944_);
@@ -6365,11 +6358,9 @@ return v_res_2103_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_getMatcherInfo_x3f___at___00Lean_Meta_matchMatcherApp_x3f___at___00__private_Lean_Elab_PreDefinition_WF_GuessLex_0__Lean_Elab_WF_GuessLex_withRecApps_loop_spec__5_spec__7___redArg(lean_object* v_declName_2104_, lean_object* v___y_2105_){
 _start:
 {
-lean_object* v___x_2107_; lean_object* v_env_2108_; lean_object* v___x_2109_; uint8_t v_tag_2110_; 
-v___x_2107_ = lean_st_ref_get(v___y_2105_);
-v_env_2108_ = lean_ctor_get(v___x_2107_, 0);
-lean_inc_ref(v_env_2108_);
-lean_dec(v___x_2107_);
+uint32_t v_idx_2107_; lean_object* v_env_2108_; lean_object* v___x_2109_; uint8_t v_tag_2110_; 
+v_idx_2107_ = 0;
+v_env_2108_ = lean_st_ref_get_field(v___y_2105_, v_idx_2107_);
 v___x_2109_ = l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(v_env_2108_, v_declName_2104_);
 lean_dec_ref(v_env_2108_);
 v_tag_2110_ = 0;

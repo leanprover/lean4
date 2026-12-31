@@ -15,7 +15,7 @@ extern "C" {
 #endif
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
 lean_object* l_Lean_mkPrivateName(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_find_x3f(lean_object*, lean_object*, uint8_t);
@@ -38,6 +38,7 @@ lean_object* lean_array_fget(lean_object*, lean_object*);
 extern lean_object* l_Lean_unknownIdentifierMessageTag;
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_List_lengthTR___redArg(lean_object*);
 lean_object* lean_nat_log2(lean_object*);
 lean_object* lean_nat_pow(lean_object*, lean_object*);
@@ -1456,11 +1457,9 @@ return v_res_182_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__5_spec__8(lean_object* v_msgData_183_, lean_object* v___y_184_, lean_object* v___y_185_, lean_object* v___y_186_, lean_object* v___y_187_){
 _start:
 {
-lean_object* v___x_189_; lean_object* v_env_190_; uint8_t v___x_191_; lean_object* v_env_192_; lean_object* v___x_193_; lean_object* v_toCold_194_; lean_object* v_mctx_195_; lean_object* v_lctx_196_; lean_object* v_options_197_; lean_object* v___x_198_; lean_object* v___x_199_; uint8_t v_tag_200_; 
-v___x_189_ = lean_st_ref_get(v___y_187_);
-v_env_190_ = lean_ctor_get(v___x_189_, 0);
-lean_inc_ref(v_env_190_);
-lean_dec(v___x_189_);
+uint32_t v_idx_189_; lean_object* v_env_190_; uint8_t v___x_191_; lean_object* v_env_192_; lean_object* v___x_193_; lean_object* v_toCold_194_; lean_object* v_mctx_195_; lean_object* v_lctx_196_; lean_object* v_options_197_; lean_object* v___x_198_; lean_object* v___x_199_; uint8_t v_tag_200_; 
+v_idx_189_ = 0;
+v_env_190_ = lean_st_ref_get_field(v___y_187_, v_idx_189_);
 v___x_191_ = 0;
 v_env_192_ = l_Lean_Environment_setRecordingDeps(v_env_190_, v___x_191_);
 v___x_193_ = lean_st_ref_get(v___y_185_);
@@ -1769,12 +1768,10 @@ return v___x_303_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__0_spec__0_spec__1_spec__9_spec__11_spec__12___redArg(lean_object* v_msg_304_, lean_object* v_declHint_305_, lean_object* v___y_306_){
 _start:
 {
-lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v_env_310_; uint8_t v___x_311_; 
+lean_object* v___x_308_; uint32_t v_idx_309_; lean_object* v_env_310_; uint8_t v___x_311_; 
 v___x_308_ = lean_box(0);
-v___x_309_ = lean_st_ref_get(v___y_306_);
-v_env_310_ = lean_ctor_get(v___x_309_, 0);
-lean_inc_ref(v_env_310_);
-lean_dec(v___x_309_);
+v_idx_309_ = 0;
+v_env_310_ = lean_st_ref_get_field(v___y_306_, v_idx_309_);
 v___x_311_ = l_Lean_Name_isAnonymous(v_declHint_305_);
 if (v___x_311_ == 0)
 {
@@ -2152,11 +2149,9 @@ return v_res_470_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__0(lean_object* v_constName_471_, lean_object* v___y_472_, lean_object* v___y_473_, lean_object* v___y_474_, lean_object* v___y_475_){
 _start:
 {
-lean_object* v___x_477_; lean_object* v_env_478_; uint8_t v___x_479_; lean_object* v___x_480_; 
-v___x_477_ = lean_st_ref_get(v___y_475_);
-v_env_478_ = lean_ctor_get(v___x_477_, 0);
-lean_inc_ref(v_env_478_);
-lean_dec(v___x_477_);
+uint32_t v_idx_477_; lean_object* v_env_478_; uint8_t v___x_479_; lean_object* v___x_480_; 
+v_idx_477_ = 0;
+v_env_478_ = lean_st_ref_get_field(v___y_475_, v_idx_477_);
 v___x_479_ = 0;
 v___x_480_ = l_Lean_Environment_find_x3f(v_env_478_, v_constName_471_, v___x_479_);
 lean_dec_ref(v_env_478_);
@@ -2317,10 +2312,10 @@ return _res;
 LEAN_EXPORT lean_object* l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__4_spec__6___boxed(lean_object* v___x_526_, lean_object* v_x_527_, lean_object* v___y_528_, lean_object* v___y_529_, lean_object* v___y_530_, lean_object* v___y_531_, lean_object* v___y_532_){
 _start:
 {
-uint8_t v___x_5640__boxed_533_; lean_object* v_res_534_; 
-v___x_5640__boxed_533_ = lean_unbox(v___x_526_);
+uint8_t v___x_5643__boxed_533_; lean_object* v_res_534_; 
+v___x_5643__boxed_533_ = lean_unbox(v___x_526_);
 {
-struct lean_results_1 _res = l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__4_spec__6(v___x_5640__boxed_533_, v_x_527_, v___y_528_, v___y_529_, v___y_530_, v___y_531_);
+struct lean_results_1 _res = l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__4_spec__6(v___x_5643__boxed_533_, v_x_527_, v___y_528_, v___y_529_, v___y_530_, v___y_531_);
 v_res_534_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_534_, 0, _res.v0);
 }
@@ -2697,11 +2692,9 @@ return v___x_679_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor___lam__1(lean_object* v_declName_680_, lean_object* v___x_681_, lean_object* v___y_682_, lean_object* v___y_683_, lean_object* v___y_684_, lean_object* v___y_685_){
 _start:
 {
-lean_object* v___x_687_; lean_object* v_env_688_; lean_object* v___y_689_; uint8_t v___y_690_; 
-v___x_687_ = lean_st_ref_get(v___y_685_);
-v_env_688_ = lean_ctor_get(v___x_687_, 0);
-lean_inc_ref(v_env_688_);
-lean_dec(v___x_687_);
+uint32_t v_idx_687_; lean_object* v_env_688_; lean_object* v___y_689_; uint8_t v___y_690_; 
+v_idx_687_ = 0;
+v_env_688_ = lean_st_ref_get_field(v___y_685_, v_idx_687_);
 lean_inc(v_declName_680_);
 {
 struct lean_results_1 _res = l_Lean_getConstInfo___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor_spec__0(v_declName_680_, v___y_682_, v___y_683_, v___y_684_, v___y_685_);
@@ -2989,11 +2982,9 @@ return v_res_766_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecFor(lean_object* v_declName_767_, lean_object* v_a_768_, lean_object* v_a_769_, lean_object* v_a_770_, lean_object* v_a_771_){
 _start:
 {
-lean_object* v___x_773_; lean_object* v_env_774_; lean_object* v___x_775_; lean_object* v___x_776_; lean_object* v___f_777_; lean_object* v___y_778_; uint8_t v___y_779_; 
-v___x_773_ = lean_st_ref_get(v_a_771_);
-v_env_774_ = lean_ctor_get(v___x_773_, 0);
-lean_inc_ref(v_env_774_);
-lean_dec(v___x_773_);
+uint32_t v_idx_773_; lean_object* v_env_774_; lean_object* v___x_775_; lean_object* v___x_776_; lean_object* v___f_777_; lean_object* v___y_778_; uint8_t v___y_779_; 
+v_idx_773_ = 0;
+v_env_774_ = lean_st_ref_get_field(v_a_771_, v_idx_773_);
 v___x_775_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecSuffix___closed__0));
 lean_inc_n(v_declName_767_, 2);
 v___x_776_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_mkRealizedName(v_env_774_, v_declName_767_, v___x_775_);
@@ -4590,12 +4581,10 @@ return v_res_1664_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEqIffEnumToBitVecEqFor(lean_object* v_declName_1665_, lean_object* v_a_1666_, lean_object* v_a_1667_, lean_object* v_a_1668_, lean_object* v_a_1669_){
 _start:
 {
-lean_object* v___x_1671_; lean_object* v___x_1672_; lean_object* v_env_1673_; lean_object* v___x_1674_; lean_object* v___x_1675_; lean_object* v___f_1676_; lean_object* v___y_1677_; uint8_t v___y_1678_; 
+lean_object* v___x_1671_; uint32_t v_idx_1672_; lean_object* v_env_1673_; lean_object* v___x_1674_; lean_object* v___x_1675_; lean_object* v___f_1676_; lean_object* v___y_1677_; uint8_t v___y_1678_; 
 v___x_1671_ = l_Lean_instInhabitedExpr;
-v___x_1672_ = lean_st_ref_get(v_a_1669_);
-v_env_1673_ = lean_ctor_get(v___x_1672_, 0);
-lean_inc_ref(v_env_1673_);
-lean_dec(v___x_1672_);
+v_idx_1672_ = 0;
+v_env_1673_ = lean_st_ref_get_field(v_a_1669_, v_idx_1672_);
 v___x_1674_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_eqIffEnumToBitVecEqSuffix___closed__0));
 lean_inc_n(v_declName_1665_, 2);
 v___x_1675_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_mkRealizedName(v_env_1673_, v_declName_1665_, v___x_1674_);
@@ -5131,11 +5120,9 @@ return v_res_1864_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getEnumToBitVecLeFor(lean_object* v_declName_1865_, lean_object* v_a_1866_, lean_object* v_a_1867_, lean_object* v_a_1868_, lean_object* v_a_1869_){
 _start:
 {
-lean_object* v___x_1871_; lean_object* v_env_1872_; lean_object* v___x_1873_; lean_object* v___x_1874_; lean_object* v___f_1875_; lean_object* v___y_1876_; uint8_t v___y_1877_; 
-v___x_1871_ = lean_st_ref_get(v_a_1869_);
-v_env_1872_ = lean_ctor_get(v___x_1871_, 0);
-lean_inc_ref(v_env_1872_);
-lean_dec(v___x_1871_);
+uint32_t v_idx_1871_; lean_object* v_env_1872_; lean_object* v___x_1873_; lean_object* v___x_1874_; lean_object* v___f_1875_; lean_object* v___y_1876_; uint8_t v___y_1877_; 
+v_idx_1871_ = 0;
+v_env_1872_ = lean_st_ref_get_field(v_a_1869_, v_idx_1871_);
 v___x_1873_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecLeSuffix___closed__0));
 lean_inc_n(v_declName_1865_, 2);
 v___x_1874_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_mkRealizedName(v_env_1872_, v_declName_1865_, v___x_1873_);
@@ -8214,12 +8201,10 @@ return v_res_3175_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getMatchEqCondForAux(lean_object* v_declName_3177_, lean_object* v_kind_3178_, lean_object* v_a_3179_, lean_object* v_a_3180_, lean_object* v_a_3181_, lean_object* v_a_3182_){
 _start:
 {
-lean_object* v___f_3184_; lean_object* v___x_3185_; lean_object* v_env_3186_; lean_object* v___x_3187_; lean_object* v___x_3188_; lean_object* v___y_3189_; lean_object* v___y_3190_; uint8_t v___y_3191_; 
+lean_object* v___f_3184_; uint32_t v_idx_3185_; lean_object* v_env_3186_; lean_object* v___x_3187_; lean_object* v___x_3188_; lean_object* v___y_3189_; lean_object* v___y_3190_; uint8_t v___y_3191_; 
 v___f_3184_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_getMatchEqCondForAux___closed__0));
-v___x_3185_ = lean_st_ref_get(v_a_3182_);
-v_env_3186_ = lean_ctor_get(v___x_3185_, 0);
-lean_inc_ref(v_env_3186_);
-lean_dec(v___x_3185_);
+v_idx_3185_ = 0;
+v_env_3186_ = lean_st_ref_get_field(v_a_3182_, v_idx_3185_);
 v___x_3187_ = ((lean_object*)(l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_matchEqCondSuffix___closed__0));
 lean_inc_n(v_declName_3177_, 2);
 v___x_3188_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_mkRealizedName(v_env_3186_, v_declName_3177_, v___x_3187_);
@@ -8479,11 +8464,9 @@ return v___x_3267_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_isMatcher___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2__spec__3___redArg(lean_object* v_declName_3268_, lean_object* v___y_3269_){
 _start:
 {
-lean_object* v___x_3271_; lean_object* v_env_3272_; uint8_t v___x_3273_; uint8_t v_tag_3274_; lean_object* v___x_3275_; 
-v___x_3271_ = lean_st_ref_get(v___y_3269_);
-v_env_3272_ = lean_ctor_get(v___x_3271_, 0);
-lean_inc_ref(v_env_3272_);
-lean_dec(v___x_3271_);
+uint32_t v_idx_3271_; lean_object* v_env_3272_; uint8_t v___x_3273_; uint8_t v_tag_3274_; lean_object* v___x_3275_; 
+v_idx_3271_ = 0;
+v_env_3272_ = lean_st_ref_get_field(v___y_3269_, v_idx_3271_);
 v___x_3273_ = l_Lean_Meta_isMatcherCore(v_env_3272_, v_declName_3268_);
 lean_dec_ref(v_env_3272_);
 v_tag_3274_ = 0;
@@ -8554,12 +8537,10 @@ return v_res_3296_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2__spec__0_spec__0_spec__3_spec__6_spec__8_spec__9_spec__10___redArg(lean_object* v_msg_3297_, lean_object* v_declHint_3298_, lean_object* v___y_3299_){
 _start:
 {
-lean_object* v___x_3301_; lean_object* v___x_3302_; lean_object* v_env_3303_; uint8_t v___x_3304_; 
+lean_object* v___x_3301_; uint32_t v_idx_3302_; lean_object* v_env_3303_; uint8_t v___x_3304_; 
 v___x_3301_ = lean_box(0);
-v___x_3302_ = lean_st_ref_get(v___y_3299_);
-v_env_3303_ = lean_ctor_get(v___x_3302_, 0);
-lean_inc_ref(v_env_3303_);
-lean_dec(v___x_3302_);
+v_idx_3302_ = 0;
+v_env_3303_ = lean_st_ref_get_field(v___y_3299_, v_idx_3302_);
 v___x_3304_ = l_Lean_Name_isAnonymous(v_declHint_3298_);
 if (v___x_3304_ == 0)
 {
@@ -9039,11 +9020,9 @@ return v_res_3501_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2__spec__0_spec__0(lean_object* v_constName_3502_, lean_object* v___y_3503_, lean_object* v___y_3504_){
 _start:
 {
-lean_object* v___x_3506_; lean_object* v_env_3507_; uint8_t v___x_3508_; lean_object* v___x_3509_; 
-v___x_3506_ = lean_st_ref_get(v___y_3504_);
-v_env_3507_ = lean_ctor_get(v___x_3506_, 0);
-lean_inc_ref(v_env_3507_);
-lean_dec(v___x_3506_);
+uint32_t v_idx_3506_; lean_object* v_env_3507_; uint8_t v___x_3508_; lean_object* v___x_3509_; 
+v_idx_3506_ = 0;
+v_env_3507_ = lean_st_ref_get_field(v___y_3504_, v_idx_3506_);
 v___x_3508_ = 0;
 v___x_3509_ = l_Lean_Environment_find_x3f(v_env_3507_, v_constName_3502_, v___x_3508_);
 lean_dec_ref(v_env_3507_);
@@ -9202,10 +9181,10 @@ return _res;
 LEAN_EXPORT lean_object* l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2__spec__0_spec__1___boxed(lean_object* v___x_3551_, lean_object* v_x_3552_, lean_object* v___y_3553_, lean_object* v___y_3554_, lean_object* v___y_3555_){
 _start:
 {
-uint8_t v___x_8049__boxed_3556_; lean_object* v_res_3557_; 
-v___x_8049__boxed_3556_ = lean_unbox(v___x_3551_);
+uint8_t v___x_8052__boxed_3556_; lean_object* v_res_3557_; 
+v___x_8052__boxed_3556_ = lean_unbox(v___x_3551_);
 {
-struct lean_results_1 _res = l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2__spec__0_spec__1(v___x_8049__boxed_3556_, v_x_3552_, v___y_3553_, v___y_3554_);
+struct lean_results_1 _res = l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2__spec__0_spec__1(v___x_8052__boxed_3556_, v_x_3552_, v___y_3553_, v___y_3554_);
 v_res_3557_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_3557_, 0, _res.v0);
 }
@@ -9512,11 +9491,9 @@ return v___x_3633_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_initFn___lam__0_00___x40_Lean_Meta_Tactic_BVDecide_Normalize_Enums_253798575____hygCtx___hyg_2_(lean_object* v___x_3634_, lean_object* v_name_3635_, lean_object* v___y_3636_, lean_object* v___y_3637_){
 _start:
 {
-lean_object* v___x_3639_; lean_object* v_env_3640_; lean_object* v___x_3641_; 
-v___x_3639_ = lean_st_ref_get(v___y_3637_);
-v_env_3640_ = lean_ctor_get(v___x_3639_, 0);
-lean_inc_ref(v_env_3640_);
-lean_dec(v___x_3639_);
+uint32_t v_idx_3639_; lean_object* v_env_3640_; lean_object* v___x_3641_; 
+v_idx_3639_ = 0;
+v_env_3640_ = lean_st_ref_get_field(v___y_3637_, v_idx_3639_);
 v___x_3641_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_isRealizedName_x3f(v_env_3640_, v_name_3635_);
 if (lean_obj_tag(v___x_3641_) == 1)
 {
@@ -10234,12 +10211,10 @@ return v_res_3903_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecCtor_spec__1_spec__2_spec__4_spec__6_spec__7_spec__8___redArg(lean_object* v_msg_3904_, lean_object* v_declHint_3905_, lean_object* v___y_3906_){
 _start:
 {
-lean_object* v___x_3908_; lean_object* v___x_3909_; lean_object* v_env_3910_; uint8_t v___x_3911_; 
+lean_object* v___x_3908_; uint32_t v_idx_3909_; lean_object* v_env_3910_; uint8_t v___x_3911_; 
 v___x_3908_ = lean_box(0);
-v___x_3909_ = lean_st_ref_get(v___y_3906_);
-v_env_3910_ = lean_ctor_get(v___x_3909_, 0);
-lean_inc_ref(v_env_3910_);
-lean_dec(v___x_3909_);
+v_idx_3909_ = 0;
+v_env_3910_ = lean_st_ref_get_field(v___y_3906_, v_idx_3909_);
 v___x_3911_ = l_Lean_Name_isAnonymous(v_declHint_3905_);
 if (v___x_3911_ == 0)
 {
@@ -10711,11 +10686,9 @@ return v_res_4160_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecCtor_spec__1(lean_object* v_constName_4161_, lean_object* v___y_4162_, lean_object* v___y_4163_, lean_object* v___y_4164_, lean_object* v___y_4165_, lean_object* v___y_4166_, lean_object* v___y_4167_, lean_object* v___y_4168_, lean_object* v___y_4169_, lean_object* v___y_4170_){
 _start:
 {
-lean_object* v___x_4172_; lean_object* v_env_4173_; uint8_t v___x_4174_; lean_object* v___x_4175_; 
-v___x_4172_ = lean_st_ref_get(v___y_4170_);
-v_env_4173_ = lean_ctor_get(v___x_4172_, 0);
-lean_inc_ref(v_env_4173_);
-lean_dec(v___x_4172_);
+uint32_t v_idx_4172_; lean_object* v_env_4173_; uint8_t v___x_4174_; lean_object* v___x_4175_; 
+v_idx_4172_ = 0;
+v_env_4173_ = lean_st_ref_get_field(v___y_4170_, v_idx_4172_);
 v___x_4174_ = 0;
 v___x_4175_ = l_Lean_Environment_find_x3f(v_env_4173_, v_constName_4161_, v___x_4174_);
 lean_dec_ref(v_env_4173_);
@@ -10881,10 +10854,10 @@ return _res;
 LEAN_EXPORT lean_object* l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecCtor_spec__0_spec__0___boxed(lean_object* v___x_4231_, lean_object* v_x_4232_, lean_object* v___y_4233_, lean_object* v___y_4234_, lean_object* v___y_4235_, lean_object* v___y_4236_, lean_object* v___y_4237_, lean_object* v___y_4238_, lean_object* v___y_4239_, lean_object* v___y_4240_, lean_object* v___y_4241_, lean_object* v___y_4242_){
 _start:
 {
-uint8_t v___x_18844__boxed_4243_; lean_object* v_res_4244_; 
-v___x_18844__boxed_4243_ = lean_unbox(v___x_4231_);
+uint8_t v___x_18846__boxed_4243_; lean_object* v_res_4244_; 
+v___x_18846__boxed_4243_ = lean_unbox(v___x_4231_);
 {
-struct lean_results_1 _res = l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecCtor_spec__0_spec__0(v___x_18844__boxed_4243_, v_x_4232_, v___y_4233_, v___y_4234_, v___y_4235_, v___y_4236_, v___y_4237_, v___y_4238_, v___y_4239_, v___y_4240_, v___y_4241_);
+struct lean_results_1 _res = l_List_allM___at___00Lean_isEnumType___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecCtor_spec__0_spec__0(v___x_18846__boxed_4243_, v_x_4232_, v___y_4233_, v___y_4234_, v___y_4235_, v___y_4236_, v___y_4237_, v___y_4238_, v___y_4239_, v___y_4240_, v___y_4241_);
 v_res_4244_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_4244_, 0, _res.v0);
 }
@@ -11149,13 +11122,11 @@ lean_object* v_arg_4346_;
 v_arg_4346_ = lean_ctor_get(v_e_4331_, 1);
 if (lean_ptr_tag(v_arg_4346_) == 4)
 {
-lean_object* v_declName_4347_; lean_object* v_declName_4348_; lean_object* v___x_4349_; lean_object* v_env_4350_; lean_object* v___x_4351_; 
+lean_object* v_declName_4347_; lean_object* v_declName_4348_; uint32_t v_idx_4349_; lean_object* v_env_4350_; lean_object* v___x_4351_; 
 v_declName_4347_ = lean_ctor_get(v_fn_4345_, 0);
 v_declName_4348_ = lean_ctor_get(v_arg_4346_, 0);
-v___x_4349_ = lean_st_ref_get(v_a_4340_);
-v_env_4350_ = lean_ctor_get(v___x_4349_, 0);
-lean_inc_ref(v_env_4350_);
-lean_dec(v___x_4349_);
+v_idx_4349_ = 0;
+v_env_4350_ = lean_st_ref_get_field(v_a_4340_, v_idx_4349_);
 v___x_4351_ = l_Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecType_x3f(v_env_4350_, v_declName_4347_);
 if (lean_obj_tag(v___x_4351_) == 1)
 {
@@ -12307,11 +12278,9 @@ return v_res_4916_;
 LEAN_EXPORT struct lean_results_1 l_Lean_ForEachExprWhere_visited___at___00__private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__9_spec__14_spec__18___redArg(lean_object* v_e_4917_, lean_object* v_a_4918_){
 _start:
 {
-lean_object* v___x_4920_; lean_object* v_visited_4921_; size_t v___x_4922_; size_t v___x_4923_; size_t v___x_4924_; lean_object* v___x_4925_; size_t v___x_4926_; uint8_t v___x_4927_; 
-v___x_4920_ = lean_st_ref_get(v_a_4918_);
-v_visited_4921_ = lean_ctor_get(v___x_4920_, 0);
-lean_inc_ref(v_visited_4921_);
-lean_dec(v___x_4920_);
+uint32_t v_idx_4920_; lean_object* v_visited_4921_; size_t v___x_4922_; size_t v___x_4923_; size_t v___x_4924_; lean_object* v___x_4925_; size_t v___x_4926_; uint8_t v___x_4927_; 
+v_idx_4920_ = 0;
+v_visited_4921_ = lean_st_ref_get_field(v_a_4918_, v_idx_4920_);
 v___x_4922_ = lean_ptr_addr(v_e_4917_);
 v___x_4923_ = ((size_t)8191ULL);
 v___x_4924_ = lean_usize_mod(v___x_4922_, v___x_4923_);
@@ -12716,11 +12685,9 @@ return v_m_5031_;
 LEAN_EXPORT struct lean_results_1 l_Lean_ForEachExprWhere_checked___at___00__private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__9_spec__14_spec__19___redArg(lean_object* v_e_5074_, lean_object* v_a_5075_){
 _start:
 {
-lean_object* v___x_5077_; lean_object* v_checked_5078_; uint8_t v___x_5079_; 
-v___x_5077_ = lean_st_ref_get(v_a_5075_);
-v_checked_5078_ = lean_ctor_get(v___x_5077_, 1);
-lean_inc_ref(v_checked_5078_);
-lean_dec(v___x_5077_);
+uint32_t v_idx_5077_; lean_object* v_checked_5078_; uint8_t v___x_5079_; 
+v_idx_5077_ = 1;
+v_checked_5078_ = lean_st_ref_get_field(v_a_5075_, v_idx_5077_);
 v___x_5079_ = l_Std_DHashMap_Internal_Raw_u2080_contains___at___00Lean_ForEachExprWhere_checked___at___00__private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__9_spec__14_spec__19_spec__23___redArg(v_checked_5078_, v_e_5074_);
 lean_dec_ref(v_checked_5078_);
 if (v___x_5079_ == 0)
@@ -13967,13 +13934,11 @@ lean_object* v_fn_5534_;
 v_fn_5534_ = lean_ctor_get(v_e_5514_, 0);
 if (lean_ptr_tag(v_fn_5534_) == 4)
 {
-lean_object* v_arg_5535_; lean_object* v_declName_5536_; lean_object* v___x_5537_; lean_object* v_env_5538_; lean_object* v___x_5539_; 
+lean_object* v_arg_5535_; lean_object* v_declName_5536_; uint32_t v_idx_5537_; lean_object* v_env_5538_; lean_object* v___x_5539_; 
 v_arg_5535_ = lean_ctor_get(v_e_5514_, 1);
 v_declName_5536_ = lean_ctor_get(v_fn_5534_, 0);
-v___x_5537_ = lean_st_ref_get(v___y_5526_);
-v_env_5538_ = lean_ctor_get(v___x_5537_, 0);
-lean_inc_ref(v_env_5538_);
-lean_dec(v___x_5537_);
+v_idx_5537_ = 0;
+v_env_5538_ = lean_st_ref_get_field(v___y_5526_, v_idx_5537_);
 v___x_5539_ = l_Lean_Meta_Tactic_BVDecide_Normalize_enumToBitVecType_x3f(v_env_5538_, v_declName_5536_);
 if (lean_obj_tag(v___x_5539_) == 1)
 {
@@ -14357,9 +14322,9 @@ return v___x_5623_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__10___lam__0___boxed(lean_object* v___x_5631_, lean_object* v_e_5632_){
 _start:
 {
-uint8_t v___x_86565__boxed_5633_; uint8_t v_res_5634_; lean_object* v_r_5635_; 
-v___x_86565__boxed_5633_ = lean_unbox(v___x_5631_);
-v_res_5634_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__10___lam__0(v___x_86565__boxed_5633_, v_e_5632_);
+uint8_t v___x_86568__boxed_5633_; uint8_t v_res_5634_; lean_object* v_r_5635_; 
+v___x_86568__boxed_5633_ = lean_unbox(v___x_5631_);
+v_res_5634_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__10___lam__0(v___x_86568__boxed_5633_, v_e_5632_);
 lean_dec_ref(v_e_5632_);
 v_r_5635_ = lean_box(v_res_5634_);
 return v_r_5635_;
@@ -14508,11 +14473,9 @@ return v___x_5709_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfoInduct___at___00__private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess_spec__0(lean_object* v_constName_5710_, lean_object* v___y_5711_, lean_object* v___y_5712_, lean_object* v___y_5713_, lean_object* v___y_5714_, lean_object* v___y_5715_, lean_object* v___y_5716_, lean_object* v___y_5717_, lean_object* v___y_5718_, lean_object* v___y_5719_, lean_object* v___y_5720_, lean_object* v___y_5721_, lean_object* v___y_5722_){
 _start:
 {
-lean_object* v___x_5724_; lean_object* v_env_5725_; lean_object* v___x_5726_; 
-v___x_5724_ = lean_st_ref_get(v___y_5722_);
-v_env_5725_ = lean_ctor_get(v___x_5724_, 0);
-lean_inc_ref(v_env_5725_);
-lean_dec(v___x_5724_);
+uint32_t v_idx_5724_; lean_object* v_env_5725_; lean_object* v___x_5726_; 
+v_idx_5724_ = 0;
+v_env_5725_ = lean_st_ref_get_field(v___y_5722_, v_idx_5724_);
 v___x_5726_ = l_Lean_isInductiveCore_x3f(v_env_5725_, v_constName_5710_);
 lean_dec_ref(v_env_5725_);
 if (!lean_is_scalar(v___x_5726_))
@@ -15082,11 +15045,9 @@ return v_relevantIndex_5959_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_BVDecide_Normalize_Enums_0__Lean_Meta_Tactic_BVDecide_Normalize_enumsPass_postprocess___lam__0(lean_object* v___y_5960_, lean_object* v___y_5961_, lean_object* v___y_5962_, lean_object* v___y_5963_, lean_object* v___y_5964_, lean_object* v___y_5965_, lean_object* v___y_5966_, lean_object* v___y_5967_, lean_object* v___y_5968_, lean_object* v___y_5969_, lean_object* v___y_5970_, lean_object* v___y_5971_){
 _start:
 {
-lean_object* v___x_5973_; lean_object* v_typeAnalysis_5974_; lean_object* v_interestingEnums_5975_; lean_object* v_buckets_5976_; lean_object* v___x_5977_; lean_object* v_relevantIndex_5978_; size_t v_sz_5979_; size_t v___x_5980_; lean_object* v___y_5981_; uint8_t v___y_5982_; 
-v___x_5973_ = lean_st_ref_get(v___y_5962_);
-v_typeAnalysis_5974_ = lean_ctor_get(v___x_5973_, 1);
-lean_inc_ref(v_typeAnalysis_5974_);
-lean_dec(v___x_5973_);
+uint32_t v_idx_5973_; lean_object* v_typeAnalysis_5974_; lean_object* v_interestingEnums_5975_; lean_object* v_buckets_5976_; lean_object* v___x_5977_; lean_object* v_relevantIndex_5978_; size_t v_sz_5979_; size_t v___x_5980_; lean_object* v___y_5981_; uint8_t v___y_5982_; 
+v_idx_5973_ = 1;
+v_typeAnalysis_5974_ = lean_st_ref_get_field(v___y_5962_, v_idx_5973_);
 v_interestingEnums_5975_ = lean_ctor_get(v_typeAnalysis_5974_, 1);
 lean_inc_ref(v_interestingEnums_5975_);
 lean_dec_ref(v_typeAnalysis_5974_);
@@ -15105,11 +15066,9 @@ v___y_5982_ = _res.v1;
 lean_dec_ref(v_buckets_5976_);
 if (v___y_5982_ == 0)
 {
-lean_object* v___x_5983_; lean_object* v_hypotheses_5984_; lean_object* v___x_5985_; lean_object* v___x_5986_; uint8_t v___x_5987_; 
-v___x_5983_ = lean_st_ref_get(v___y_5962_);
-v_hypotheses_5984_ = lean_ctor_get(v___x_5983_, 3);
-lean_inc_ref(v_hypotheses_5984_);
-lean_dec(v___x_5983_);
+uint32_t v_idx_5983_; lean_object* v_hypotheses_5984_; lean_object* v___x_5985_; lean_object* v___x_5986_; uint8_t v___x_5987_; 
+v_idx_5983_ = 3;
+v_hypotheses_5984_ = lean_st_ref_get_field(v___y_5962_, v_idx_5983_);
 v___x_5985_ = lean_array_get_size(v_hypotheses_5984_);
 v___x_5986_ = lean_box(0);
 v___x_5987_ = lean_nat_dec_lt(v___x_5977_, v___x_5985_);
@@ -17625,11 +17584,9 @@ return v___x_6934_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_enumsPass___lam__6(lean_object* v___x_6935_, lean_object* v___y_6936_, lean_object* v___y_6937_, lean_object* v___y_6938_, lean_object* v___y_6939_, lean_object* v___y_6940_, lean_object* v___y_6941_, lean_object* v___y_6942_, lean_object* v___y_6943_, lean_object* v___y_6944_, lean_object* v___y_6945_, lean_object* v___y_6946_){
 _start:
 {
-lean_object* v___x_6948_; lean_object* v_typeAnalysis_6949_; lean_object* v_interestingEnums_6950_; lean_object* v_interestingMatchers_6951_; lean_object* v_size_6952_; lean_object* v_buckets_6953_; lean_object* v___x_6955_; uint8_t v_isShared_6956_; uint8_t v_isSharedCheck_7048_; 
-v___x_6948_ = lean_st_ref_get(v___y_6937_);
-v_typeAnalysis_6949_ = lean_ctor_get(v___x_6948_, 1);
-lean_inc_ref(v_typeAnalysis_6949_);
-lean_dec(v___x_6948_);
+uint32_t v_idx_6948_; lean_object* v_typeAnalysis_6949_; lean_object* v_interestingEnums_6950_; lean_object* v_interestingMatchers_6951_; lean_object* v_size_6952_; lean_object* v_buckets_6953_; lean_object* v___x_6955_; uint8_t v_isShared_6956_; uint8_t v_isSharedCheck_7048_; 
+v_idx_6948_ = 1;
+v_typeAnalysis_6949_ = lean_st_ref_get_field(v___y_6937_, v_idx_6948_);
 v_interestingEnums_6950_ = lean_ctor_get(v_typeAnalysis_6949_, 1);
 lean_inc_ref(v_interestingEnums_6950_);
 v_interestingMatchers_6951_ = lean_ctor_get(v_typeAnalysis_6949_, 2);
@@ -18031,11 +17988,9 @@ return v_res_7062_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Tactic_BVDecide_Normalize_enumsPass___lam__5(lean_object* v___y_7063_, lean_object* v___y_7064_, lean_object* v___y_7065_, lean_object* v___y_7066_, lean_object* v___y_7067_, lean_object* v___y_7068_, lean_object* v___y_7069_, lean_object* v___y_7070_, lean_object* v___y_7071_, lean_object* v___y_7072_, lean_object* v___y_7073_){
 _start:
 {
-lean_object* v___x_7075_; lean_object* v_target_7076_; lean_object* v___x_7077_; lean_object* v___f_7078_; 
-v___x_7075_ = lean_st_ref_get(v___y_7064_);
-v_target_7076_ = lean_ctor_get(v___x_7075_, 2);
-lean_inc_ref(v_target_7076_);
-lean_dec(v___x_7075_);
+uint32_t v_idx_7075_; lean_object* v_target_7076_; lean_object* v___x_7077_; lean_object* v___f_7078_; 
+v_idx_7075_ = 2;
+v_target_7076_ = lean_st_ref_get_field(v___y_7064_, v_idx_7075_);
 v___x_7077_ = l_Lean_Meta_Tactic_BVDecide_Normalize_Target_mvarId(v_target_7076_);
 lean_dec_ref(v_target_7076_);
 lean_inc(v___x_7077_);

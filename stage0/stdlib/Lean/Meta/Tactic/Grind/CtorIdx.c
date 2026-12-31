@@ -43,7 +43,7 @@ uint8_t l_Lean_Expr_isAppOfArity(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
 lean_object* l_Lean_Expr_constLevels_x21(lean_object*);
 lean_object* l_Lean_Meta_mkCtorIdxHInjTheoremNameFor(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Environment_containsOnBranch(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_executeReservedNameAction(lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_instInhabitedExpr;
@@ -554,15 +554,13 @@ return _res;
 }
 else
 {
-lean_object* v___x_192_; lean_object* v___x_193_; lean_object* v___x_194_; lean_object* v___x_195_; lean_object* v_env_196_; uint8_t v___x_197_; 
+lean_object* v___x_192_; lean_object* v___x_193_; lean_object* v___x_194_; uint32_t v_idx_195_; lean_object* v_env_196_; uint8_t v___x_197_; 
 v___x_192_ = l_Lean_Expr_getAppFn(v___y_178_);
 v___x_193_ = l_Lean_Expr_constLevels_x21(v___x_192_);
 lean_dec_ref(v___x_192_);
 v___x_194_ = l_Lean_Meta_mkCtorIdxHInjTheoremNameFor(v_name_184_);
-v___x_195_ = lean_st_ref_get(v___y_170_);
-v_env_196_ = lean_ctor_get(v___x_195_, 0);
-lean_inc_ref(v_env_196_);
-lean_dec(v___x_195_);
+v_idx_195_ = 0;
+v_env_196_ = lean_st_ref_get_field(v___y_170_, v_idx_195_);
 v___x_197_ = l_Lean_Environment_containsOnBranch(v_env_196_, v___x_194_);
 lean_dec_ref(v_env_196_);
 if (v___x_197_ == 0)

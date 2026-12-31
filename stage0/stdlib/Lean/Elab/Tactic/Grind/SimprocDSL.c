@@ -22,8 +22,9 @@ lean_object* v0;
 uint8_t v1;
 };
 struct lean_results_1 l_Lean_Elab_mkElabAttribute___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Syntax_getKind(lean_object*);
 lean_object* l_Lean_KeyedDeclsAttribute_getEntries___redArg(lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Elab_Tactic_Grind_saveState___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -198,11 +199,9 @@ return v_res_74_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_throwErrorAt___at___00Lean_Elab_Tactic_Grind_elabSymSimproc_spec__1_spec__1_spec__2(lean_object* v_msgData_75_, lean_object* v___y_76_, lean_object* v___y_77_, lean_object* v___y_78_, lean_object* v___y_79_){
 _start:
 {
-lean_object* v___x_81_; lean_object* v_env_82_; uint8_t v___x_83_; lean_object* v_env_84_; lean_object* v___x_85_; lean_object* v_toCold_86_; lean_object* v_mctx_87_; lean_object* v_lctx_88_; lean_object* v_options_89_; lean_object* v___x_90_; lean_object* v___x_91_; uint8_t v_tag_92_; 
-v___x_81_ = lean_st_ref_get(v___y_79_);
-v_env_82_ = lean_ctor_get(v___x_81_, 0);
-lean_inc_ref(v_env_82_);
-lean_dec(v___x_81_);
+uint32_t v_idx_81_; lean_object* v_env_82_; uint8_t v___x_83_; lean_object* v_env_84_; lean_object* v___x_85_; lean_object* v_toCold_86_; lean_object* v_mctx_87_; lean_object* v_lctx_88_; lean_object* v_options_89_; lean_object* v___x_90_; lean_object* v___x_91_; uint8_t v_tag_92_; 
+v_idx_81_ = 0;
+v_env_82_ = lean_st_ref_get_field(v___y_79_, v_idx_81_);
 v___x_83_ = 0;
 v_env_84_ = l_Lean_Environment_setRecordingDeps(v_env_82_, v___x_83_);
 v___x_85_ = lean_st_ref_get(v___y_77_);
@@ -558,11 +557,9 @@ return v___x_220_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_Grind_elabSymSimproc(lean_object* v_stx_221_, lean_object* v_a_222_, lean_object* v_a_223_, lean_object* v_a_224_, lean_object* v_a_225_, lean_object* v_a_226_, lean_object* v_a_227_, lean_object* v_a_228_, lean_object* v_a_229_){
 _start:
 {
-lean_object* v___x_231_; lean_object* v_env_232_; lean_object* v___x_233_; lean_object* v___x_234_; lean_object* v___x_235_; lean_object* v___x_236_; lean_object* v___y_237_; uint8_t v___y_238_; 
-v___x_231_ = lean_st_ref_get(v_a_229_);
-v_env_232_ = lean_ctor_get(v___x_231_, 0);
-lean_inc_ref(v_env_232_);
-lean_dec(v___x_231_);
+uint32_t v_idx_231_; lean_object* v_env_232_; lean_object* v___x_233_; lean_object* v___x_234_; lean_object* v___x_235_; lean_object* v___x_236_; lean_object* v___y_237_; uint8_t v___y_238_; 
+v_idx_231_ = 0;
+v_env_232_ = lean_st_ref_get_field(v_a_229_, v_idx_231_);
 v___x_233_ = l_Lean_Elab_Tactic_Grind_symSimprocElabAttribute;
 lean_inc_n(v_stx_221_, 2);
 v___x_234_ = l_Lean_Syntax_getKind(v_stx_221_);
@@ -983,11 +980,9 @@ return v___x_416_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_Grind_elabSymDischarger(lean_object* v_stx_417_, lean_object* v_a_418_, lean_object* v_a_419_, lean_object* v_a_420_, lean_object* v_a_421_, lean_object* v_a_422_, lean_object* v_a_423_, lean_object* v_a_424_, lean_object* v_a_425_){
 _start:
 {
-lean_object* v___x_427_; lean_object* v_env_428_; lean_object* v___x_429_; lean_object* v___x_430_; lean_object* v___x_431_; lean_object* v___x_432_; lean_object* v___y_433_; uint8_t v___y_434_; 
-v___x_427_ = lean_st_ref_get(v_a_425_);
-v_env_428_ = lean_ctor_get(v___x_427_, 0);
-lean_inc_ref(v_env_428_);
-lean_dec(v___x_427_);
+uint32_t v_idx_427_; lean_object* v_env_428_; lean_object* v___x_429_; lean_object* v___x_430_; lean_object* v___x_431_; lean_object* v___x_432_; lean_object* v___y_433_; uint8_t v___y_434_; 
+v_idx_427_ = 0;
+v_env_428_ = lean_st_ref_get_field(v_a_425_, v_idx_427_);
 v___x_429_ = l_Lean_Elab_Tactic_Grind_symDischargerElabAttribute;
 lean_inc_n(v_stx_417_, 2);
 v___x_430_ = l_Lean_Syntax_getKind(v_stx_417_);

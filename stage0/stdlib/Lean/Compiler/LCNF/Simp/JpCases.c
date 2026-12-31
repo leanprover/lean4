@@ -81,6 +81,7 @@ struct lean_results_1 l_Lean_registerTraceClass(lean_object*, uint8_t, lean_obje
 struct lean_results_1 l_Lean_Compiler_LCNF_getConfig___redArg(lean_object*);
 uint8_t l_Lean_instBEqFVarId_beq(lean_object*, lean_object*);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_Compiler_LCNF_getPurity___redArg(lean_object*);
 lean_object* l_Lean_Compiler_LCNF_LCtx_toLocalContext(lean_object*, uint8_t);
 lean_object* l_Lean_Core_instMonadOptionsCoreM_checkedOptions(lean_object*);
@@ -4887,12 +4888,10 @@ return v___x_1482_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addTrace___at___00Lean_Compiler_LCNF_Simp_simpJpCases_x3f_spec__4(lean_object* v_cls_1486_, lean_object* v_msg_1487_, lean_object* v___y_1488_, lean_object* v___y_1489_, lean_object* v___y_1490_, lean_object* v___y_1491_){
 _start:
 {
-lean_object* v_ref_1493_; lean_object* v___x_1494_; lean_object* v_env_1495_; lean_object* v___x_1496_; lean_object* v___y_1497_; uint8_t v___y_1498_; 
+lean_object* v_ref_1493_; uint32_t v_idx_1494_; lean_object* v_env_1495_; lean_object* v___x_1496_; lean_object* v___y_1497_; uint8_t v___y_1498_; 
 v_ref_1493_ = lean_ctor_get(v___y_1490_, 2);
-v___x_1494_ = lean_st_ref_get(v___y_1491_);
-v_env_1495_ = lean_ctor_get(v___x_1494_, 0);
-lean_inc_ref(v_env_1495_);
-lean_dec(v___x_1494_);
+v_idx_1494_ = 0;
+v_env_1495_ = lean_st_ref_get_field(v___y_1491_, v_idx_1494_);
 v___x_1496_ = lean_st_ref_get(v___y_1489_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_1488_);

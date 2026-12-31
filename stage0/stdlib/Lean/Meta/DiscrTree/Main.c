@@ -23,7 +23,7 @@ struct lean_results_1 l_Lean_Meta_unfoldDefinition_x3f(lean_object*, uint8_t, le
 lean_object* l_Lean_Expr_etaExpandedStrict_x3f(lean_object*);
 lean_object* l_Lean_Expr_getAppFn(lean_object*);
 lean_object* l_Lean_Meta_Context_config(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_getProjectionFnInfo_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getAppNumArgs(lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
@@ -87,6 +87,7 @@ uint8_t l_Lean_Meta_ParamInfo_isStrictImplicit(lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_mkMVar(lean_object*);
 uint8_t l_Lean_Expr_isConstOf(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 uint8_t l_Lean_isClass(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_DiscrTree_mkNoindexAnnotation(lean_object*);
 uint8_t l_Lean_instBEqMVarId_beq(lean_object*, lean_object*);
@@ -1624,11 +1625,9 @@ return v_res_388_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getProjectionFnInfo_x3f___at___00__private_Lean_Meta_DiscrTree_Main_0__Lean_Meta_DiscrTree_reduceUntilBadKey_spec__0___redArg(lean_object* v_declName_389_, lean_object* v___y_390_){
 _start:
 {
-lean_object* v___x_392_; lean_object* v_env_393_; lean_object* v___x_394_; uint8_t v_tag_395_; 
-v___x_392_ = lean_st_ref_get(v___y_390_);
-v_env_393_ = lean_ctor_get(v___x_392_, 0);
-lean_inc_ref(v_env_393_);
-lean_dec(v___x_392_);
+uint32_t v_idx_392_; lean_object* v_env_393_; lean_object* v___x_394_; uint8_t v_tag_395_; 
+v_idx_392_ = 0;
+v_env_393_ = lean_st_ref_get_field(v___y_390_, v_idx_392_);
 v___x_394_ = l_Lean_Environment_getProjectionFnInfo_x3f(v_env_393_, v_declName_389_);
 lean_dec_ref(v_env_393_);
 v_tag_395_ = 0;
@@ -2719,11 +2718,9 @@ return v_res_824_;
 LEAN_EXPORT struct lean_results_1 l_Lean_isRec___at___00__private_Lean_Meta_DiscrTree_Main_0__Lean_Meta_DiscrTree_getKeyArgs_spec__2___redArg(lean_object* v_declName_825_, lean_object* v___y_826_){
 _start:
 {
-lean_object* v___x_828_; lean_object* v_env_829_; uint8_t v___x_830_; uint8_t v_tag_831_; lean_object* v___x_832_; 
-v___x_828_ = lean_st_ref_get(v___y_826_);
-v_env_829_ = lean_ctor_get(v___x_828_, 0);
-lean_inc_ref(v_env_829_);
-lean_dec(v___x_828_);
+uint32_t v_idx_828_; lean_object* v_env_829_; uint8_t v___x_830_; uint8_t v_tag_831_; lean_object* v___x_832_; 
+v_idx_828_ = 0;
+v_env_829_ = lean_st_ref_get_field(v___y_826_, v_idx_828_);
 v___x_830_ = l_Lean_isRecCore(v_env_829_, v_declName_825_);
 lean_dec_ref(v_env_829_);
 v_tag_831_ = 0;
@@ -2887,11 +2884,9 @@ return v_res_881_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getReducibilityStatus___at___00Lean_isReducible___at___00__private_Lean_Meta_DiscrTree_Main_0__Lean_Meta_DiscrTree_getKeyArgs_spec__0_spec__0___redArg(lean_object* v_declName_882_, lean_object* v___y_883_){
 _start:
 {
-lean_object* v___x_885_; lean_object* v_env_886_; uint8_t v___x_887_; uint8_t v_tag_888_; lean_object* v___x_889_; 
-v___x_885_ = lean_st_ref_get(v___y_883_);
-v_env_886_ = lean_ctor_get(v___x_885_, 0);
-lean_inc_ref(v_env_886_);
-lean_dec(v___x_885_);
+uint32_t v_idx_885_; lean_object* v_env_886_; uint8_t v___x_887_; uint8_t v_tag_888_; lean_object* v___x_889_; 
+v_idx_885_ = 0;
+v_env_886_ = lean_st_ref_get_field(v___y_883_, v_idx_885_);
 v___x_887_ = l_Lean_getReducibilityStatusCore(v_env_886_, v_declName_882_);
 lean_dec_ref(v_env_886_);
 v_tag_888_ = 0;
@@ -3170,11 +3165,9 @@ v___x_992_ = lean_unbox(v___y_990_);
 lean_dec(v___y_990_);
 if (v___x_992_ == 0)
 {
-lean_object* v___x_993_; lean_object* v_env_994_; lean_object* v___x_995_; 
-v___x_993_ = lean_st_ref_get(v___y_979_);
-v_env_994_ = lean_ctor_get(v___x_993_, 0);
-lean_inc_ref(v_env_994_);
-lean_dec(v___x_993_);
+uint32_t v_idx_993_; lean_object* v_env_994_; lean_object* v___x_995_; 
+v_idx_993_ = 0;
+v_env_994_ = lean_st_ref_get_field(v___y_979_, v_idx_993_);
 v___x_995_ = l_Lean_Meta_isMatcherAppCore_x3f(v_env_994_, v___y_949_);
 lean_dec_ref(v_env_994_);
 if (lean_obj_tag(v___x_995_) == 1)

@@ -35,11 +35,12 @@ lean_object* lean_ensure_exclusive_array(lean_object*);
 lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
 lean_object* lean_array_fset_exclusive_no_dec(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Level_hasMVar(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_MetavarContext_getLevelDecl(lean_object*, lean_object*);
 lean_object* l_Lean_MetavarContext_getDecl(lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 struct lean_results_1 {
@@ -93,11 +94,9 @@ LEAN_EXPORT lean_object* l_Lean_Meta_hasAssignableMVar___boxed(lean_object*, lea
 LEAN_EXPORT struct lean_results_1 l_Lean_isLevelMVarAssignable___at___00Lean_Meta_hasAssignableLevelMVar_spec__0___redArg(lean_object* v_mvarId_1_, lean_object* v___y_2_){
 _start:
 {
-lean_object* v___x_4_; lean_object* v_mctx_5_; lean_object* v_levelAssignDepth_6_; lean_object* v_decl_7_; lean_object* v_depth_8_; uint8_t v___x_9_; uint8_t v_tag_10_; lean_object* v___x_11_; 
-v___x_4_ = lean_st_ref_get(v___y_2_);
-v_mctx_5_ = lean_ctor_get(v___x_4_, 0);
-lean_inc_ref(v_mctx_5_);
-lean_dec(v___x_4_);
+uint32_t v_idx_4_; lean_object* v_mctx_5_; lean_object* v_levelAssignDepth_6_; lean_object* v_decl_7_; lean_object* v_depth_8_; uint8_t v___x_9_; uint8_t v_tag_10_; lean_object* v___x_11_; 
+v_idx_4_ = 0;
+v_mctx_5_ = lean_st_ref_get_field(v___y_2_, v_idx_4_);
 v_levelAssignDepth_6_ = lean_ctor_get(v_mctx_5_, 1);
 lean_inc(v_levelAssignDepth_6_);
 v_decl_7_ = l_Lean_MetavarContext_getLevelDecl(v_mctx_5_, v_mvarId_1_);
@@ -313,11 +312,9 @@ return v_res_81_;
 LEAN_EXPORT struct lean_results_1 l_Lean_MVarId_isAssignable___at___00__private_Lean_Meta_HasAssignableMVar_0__Lean_Meta_hasAssignableMVar_go_spec__0___redArg(lean_object* v_mvarId_82_, lean_object* v___y_83_){
 _start:
 {
-lean_object* v___x_85_; lean_object* v_mctx_86_; lean_object* v_decl_87_; lean_object* v_depth_88_; lean_object* v_depth_89_; uint8_t v___x_90_; uint8_t v_tag_91_; lean_object* v___x_92_; 
-v___x_85_ = lean_st_ref_get(v___y_83_);
-v_mctx_86_ = lean_ctor_get(v___x_85_, 0);
-lean_inc_ref(v_mctx_86_);
-lean_dec(v___x_85_);
+uint32_t v_idx_85_; lean_object* v_mctx_86_; lean_object* v_decl_87_; lean_object* v_depth_88_; lean_object* v_depth_89_; uint8_t v___x_90_; uint8_t v_tag_91_; lean_object* v___x_92_; 
+v_idx_85_ = 0;
+v_mctx_86_ = lean_st_ref_get_field(v___y_83_, v_idx_85_);
 v_decl_87_ = l_Lean_MetavarContext_getDecl(v_mctx_86_, v_mvarId_82_);
 v_depth_88_ = lean_ctor_get(v_decl_87_, 3);
 lean_inc(v_depth_88_);

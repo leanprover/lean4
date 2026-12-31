@@ -77,6 +77,7 @@ lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_Kernel_enableDiag(lean_object*, uint8_t);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 uint16_t l_Lean_OptionFlags_ofOptions(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Kernel_isDiagnosticsEnabled(lean_object*);
 uint16_t lean_uint16_land(uint16_t, uint16_t);
 uint8_t lean_uint16_dec_eq(uint16_t, uint16_t);
@@ -5861,12 +5862,10 @@ goto v___jp_1840_;
 }
 v___jp_1913_:
 {
-uint16_t v___x_1915_; lean_object* v___x_1916_; lean_object* v_env_1917_; uint8_t v___x_1918_; uint16_t v___x_1919_; uint16_t v___x_1920_; uint16_t v___x_1921_; uint8_t v___x_1922_; 
+uint16_t v___x_1915_; uint32_t v_idx_1916_; lean_object* v_env_1917_; uint8_t v___x_1918_; uint16_t v___x_1919_; uint16_t v___x_1920_; uint16_t v___x_1921_; uint8_t v___x_1922_; 
 v___x_1915_ = l_Lean_OptionFlags_ofOptions(v___y_1914_);
-v___x_1916_ = lean_st_ref_get(v_a_1838_);
-v_env_1917_ = lean_ctor_get(v___x_1916_, 0);
-lean_inc_ref(v_env_1917_);
-lean_dec(v___x_1916_);
+v_idx_1916_ = 0;
+v_env_1917_ = lean_st_ref_get_field(v_a_1838_, v_idx_1916_);
 v___x_1918_ = l_Lean_Kernel_isDiagnosticsEnabled(v_env_1917_);
 lean_dec_ref(v_env_1917_);
 v___x_1919_ = 512;

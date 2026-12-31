@@ -26,7 +26,7 @@ lean_object* l_Lean_Compiler_LCNF_instInhabitedCodeDecl_default___redArg();
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_array_get_borrowed(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Compiler_LCNF_CodeDecl_fvarId(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(lean_object*, lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -871,11 +871,9 @@ return v_r_353_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_Simp_isUsed___redArg(lean_object* v_fvarId_354_, lean_object* v_a_355_){
 _start:
 {
-lean_object* v___x_357_; lean_object* v_used_358_; uint8_t v___x_359_; uint8_t v_tag_360_; lean_object* v___x_361_; 
-v___x_357_ = lean_st_ref_get(v_a_355_);
-v_used_358_ = lean_ctor_get(v___x_357_, 1);
-lean_inc(v_used_358_);
-lean_dec(v___x_357_);
+uint32_t v_idx_357_; lean_object* v_used_358_; uint8_t v___x_359_; uint8_t v_tag_360_; lean_object* v___x_361_; 
+v_idx_357_ = 1;
+v_used_358_ = lean_st_ref_get_field(v_a_355_, v_idx_357_);
 v___x_359_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_Simp_isUsed_spec__0___redArg(v_fvarId_354_, v_used_358_);
 lean_dec(v_used_358_);
 v_tag_360_ = 0;

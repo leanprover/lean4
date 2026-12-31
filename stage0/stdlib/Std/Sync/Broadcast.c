@@ -14,9 +14,10 @@
 extern "C" {
 #endif
 lean_object* lean_task_pure(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_nat_mod(lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
@@ -4071,11 +4072,9 @@ v_closed_1125_ = lean_ctor_get_uint8(v___x_1124_, sizeof(void*)*10);
 lean_dec(v___x_1124_);
 if (v_closed_1125_ == 0)
 {
-lean_object* v___x_1126_; lean_object* v_receivers_1127_; 
-v___x_1126_ = lean_st_ref_get(v___y_1122_);
-v_receivers_1127_ = lean_ctor_get(v___x_1126_, 7);
-lean_inc(v_receivers_1127_);
-lean_dec(v___x_1126_);
+uint32_t v_idx_1126_; lean_object* v_receivers_1127_; 
+v_idx_1126_ = 7;
+v_receivers_1127_ = lean_st_ref_get_field(v___y_1122_, v_idx_1126_);
 if (!lean_is_scalar(v_receivers_1127_))
 {
 lean_object* v___x_1128_; 
@@ -4170,11 +4169,9 @@ v_closed_1168_ = lean_ctor_get_uint8(v___x_1167_, sizeof(void*)*10);
 lean_dec(v___x_1167_);
 if (v_closed_1168_ == 0)
 {
-lean_object* v___x_1169_; lean_object* v_receivers_1170_; 
-v___x_1169_ = lean_st_ref_get(v___y_1165_);
-v_receivers_1170_ = lean_ctor_get(v___x_1169_, 7);
-lean_inc(v_receivers_1170_);
-lean_dec(v___x_1169_);
+uint32_t v_idx_1169_; lean_object* v_receivers_1170_; 
+v_idx_1169_ = 7;
+v_receivers_1170_ = lean_st_ref_get_field(v___y_1165_, v_idx_1169_);
 if (!lean_is_scalar(v_receivers_1170_))
 {
 lean_object* v___x_1171_; 
@@ -5697,11 +5694,9 @@ return v_res_1807_;
 LEAN_EXPORT struct lean_results_1 l___private_Std_Sync_Broadcast_0__Std_Bounded_isEmpty___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_getValueByPosition___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_unsubscribe_spec__0_spec__0___redArg(lean_object* v_a_1808_){
 _start:
 {
-lean_object* v___x_1810_; lean_object* v_size_1811_; lean_object* v___x_1812_; uint8_t v___x_1813_; uint8_t v_tag_1814_; lean_object* v___x_1815_; 
-v___x_1810_ = lean_st_ref_get(v_a_1808_);
-v_size_1811_ = lean_ctor_get(v___x_1810_, 3);
-lean_inc(v_size_1811_);
-lean_dec(v___x_1810_);
+uint32_t v_idx_1810_; lean_object* v_size_1811_; lean_object* v___x_1812_; uint8_t v___x_1813_; uint8_t v_tag_1814_; lean_object* v___x_1815_; 
+v_idx_1810_ = 3;
+v_size_1811_ = lean_st_ref_get_field(v_a_1808_, v_idx_1810_);
 v___x_1812_ = lean_unsigned_to_nat(0u);
 v___x_1813_ = lean_nat_dec_eq(v_size_1811_, v___x_1812_);
 lean_dec(v_size_1811_);
@@ -10438,11 +10433,9 @@ return v_res_3028_;
 LEAN_EXPORT uint8_t l___private_Std_Sync_Broadcast_0__Std_Bounded_isEmpty___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_getValueByPosition___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_tryRecv_x27___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_tryRecv_spec__0_spec__0_spec__1___redArg(lean_object* v_a_3029_){
 _start:
 {
-lean_object* v___x_3031_; lean_object* v_size_3032_; lean_object* v___x_3033_; uint8_t v___x_3034_; 
-v___x_3031_ = lean_st_ref_get(v_a_3029_);
-v_size_3032_ = lean_ctor_get(v___x_3031_, 3);
-lean_inc(v_size_3032_);
-lean_dec(v___x_3031_);
+uint32_t v_idx_3031_; lean_object* v_size_3032_; lean_object* v___x_3033_; uint8_t v___x_3034_; 
+v_idx_3031_ = 3;
+v_size_3032_ = lean_st_ref_get_field(v_a_3029_, v_idx_3031_);
 v___x_3033_ = lean_unsigned_to_nat(0u);
 v___x_3034_ = lean_nat_dec_eq(v_size_3032_, v___x_3033_);
 lean_dec(v_size_3032_);
@@ -10677,11 +10670,9 @@ return v_res_3108_;
 LEAN_EXPORT lean_object* l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_tryRecv_x27___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_tryRecv_spec__0___redArg(lean_object* v_receiverId_3109_, lean_object* v_a_3110_){
 _start:
 {
-lean_object* v___x_3112_; lean_object* v_receivers_3113_; lean_object* v___x_3114_; 
-v___x_3112_ = lean_st_ref_get(v_a_3110_);
-v_receivers_3113_ = lean_ctor_get(v___x_3112_, 7);
-lean_inc(v_receivers_3113_);
-lean_dec(v___x_3112_);
+uint32_t v_idx_3112_; lean_object* v_receivers_3113_; lean_object* v___x_3114_; 
+v_idx_3112_ = 7;
+v_receivers_3113_ = lean_st_ref_get_field(v_a_3110_, v_idx_3112_);
 v___x_3114_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_unsubscribe_spec__1___redArg(v_receivers_3113_, v_receiverId_3109_);
 if (lean_obj_tag(v___x_3114_) == 1)
 {
@@ -11004,11 +10995,9 @@ return v___x_3235_;
 LEAN_EXPORT lean_object* l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recv___redArg___lam__1(lean_object* v_id_3236_, lean_object* v___f_3237_, lean_object* v___y_3238_){
 _start:
 {
-lean_object* v___x_3240_; lean_object* v_receivers_3241_; uint8_t v___x_3242_; 
-v___x_3240_ = lean_st_ref_get(v___y_3238_);
-v_receivers_3241_ = lean_ctor_get(v___x_3240_, 7);
-lean_inc(v_receivers_3241_);
-lean_dec(v___x_3240_);
+uint32_t v_idx_3240_; lean_object* v_receivers_3241_; uint8_t v___x_3242_; 
+v_idx_3240_ = 7;
+v_receivers_3241_ = lean_st_ref_get_field(v___y_3238_, v_idx_3240_);
 v___x_3242_ = l_Std_DTreeMap_Internal_Impl_contains___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recv_spec__0___redArg(v_id_3236_, v_receivers_3241_);
 lean_dec(v_receivers_3241_);
 if (v___x_3242_ == 0)
@@ -11639,11 +11628,9 @@ return v_res_3495_;
 LEAN_EXPORT struct lean_results_1 l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_tryRecv_x27___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux_spec__1___redArg(lean_object* v_receiverId_3496_, lean_object* v_a_3497_){
 _start:
 {
-lean_object* v___x_3499_; lean_object* v_receivers_3500_; lean_object* v___x_3501_; 
-v___x_3499_ = lean_st_ref_get(v_a_3497_);
-v_receivers_3500_ = lean_ctor_get(v___x_3499_, 7);
-lean_inc(v_receivers_3500_);
-lean_dec(v___x_3499_);
+uint32_t v_idx_3499_; lean_object* v_receivers_3500_; lean_object* v___x_3501_; 
+v_idx_3499_ = 7;
+v_receivers_3500_ = lean_st_ref_get_field(v_a_3497_, v_idx_3499_);
 v___x_3501_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00__private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_unsubscribe_spec__1___redArg(v_receivers_3500_, v_receiverId_3496_);
 if (lean_obj_tag(v___x_3501_) == 1)
 {
@@ -12162,10 +12149,10 @@ return _res;
 LEAN_EXPORT lean_object* l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux___redArg___lam__2___boxed(lean_object* v_____do__lift_3651_, lean_object* v___y_3652_, lean_object* v___y_3653_){
 _start:
 {
-uint8_t v_____do__lift_3401__boxed_3654_; lean_object* v_res_3655_; 
-v_____do__lift_3401__boxed_3654_ = lean_unbox(v_____do__lift_3651_);
+uint8_t v_____do__lift_3402__boxed_3654_; lean_object* v_res_3655_; 
+v_____do__lift_3402__boxed_3654_ = lean_unbox(v_____do__lift_3651_);
 {
-struct lean_results_1 _res = l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux___redArg___lam__2(v_____do__lift_3401__boxed_3654_, v___y_3652_);
+struct lean_results_1 _res = l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux___redArg___lam__2(v_____do__lift_3402__boxed_3654_, v___y_3652_);
 v_res_3655_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_3655_, 0, _res.v0);
 }
@@ -12283,10 +12270,10 @@ return _res;
 LEAN_EXPORT lean_object* l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux___redArg___lam__3___boxed(lean_object* v_waiter_3694_, lean_object* v_id_3695_, lean_object* v___f_3696_, lean_object* v_____do__lift_3697_, lean_object* v___y_3698_, lean_object* v___y_3699_){
 _start:
 {
-uint8_t v_____do__lift_3451__boxed_3700_; lean_object* v_res_3701_; 
-v_____do__lift_3451__boxed_3700_ = lean_unbox(v_____do__lift_3697_);
+uint8_t v_____do__lift_3452__boxed_3700_; lean_object* v_res_3701_; 
+v_____do__lift_3452__boxed_3700_ = lean_unbox(v_____do__lift_3697_);
 {
-struct lean_results_1 _res = l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux___redArg___lam__3(v_waiter_3694_, v_id_3695_, v___f_3696_, v_____do__lift_3451__boxed_3700_, v___y_3698_);
+struct lean_results_1 _res = l___private_Std_Sync_Broadcast_0__Std_Bounded_Receiver_recvSelector_registerAux___redArg___lam__3(v_waiter_3694_, v_id_3695_, v___f_3696_, v_____do__lift_3452__boxed_3700_, v___y_3698_);
 v_res_3701_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_3701_, 0, _res.v0);
 }

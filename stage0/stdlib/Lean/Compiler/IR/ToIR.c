@@ -38,7 +38,7 @@ lean_object* lean_array_fset_exclusive_no_dec(lean_object*, lean_object*, lean_o
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* l_Lean_IR_toIRType(lean_object*);
 uint8_t l_Lean_IR_IRType_isScalar(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_IR_instInhabitedArg_default;
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
@@ -57,6 +57,7 @@ lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_Environment_mainModule(lean_object*);
 lean_object* l_Lean_Environment_header(lean_object*);
 lean_object* lean_array_get(lean_object*, lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_array_pop(lean_object*);
 lean_object* lean_usize_to_nat(size_t);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -506,11 +507,9 @@ return v_res_83_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_ToIR_getFVarValue___redArg(lean_object* v_fvarId_84_, lean_object* v_a_85_){
 _start:
 {
-lean_object* v___x_87_; lean_object* v_vars_88_; lean_object* v___x_89_; uint8_t v_tag_90_; 
-v___x_87_ = lean_st_ref_get(v_a_85_);
-v_vars_88_ = lean_ctor_get(v___x_87_, 1);
-lean_inc_ref(v_vars_88_);
-lean_dec(v___x_87_);
+uint32_t v_idx_87_; lean_object* v_vars_88_; lean_object* v___x_89_; uint8_t v_tag_90_; 
+v_idx_87_ = 1;
+v_vars_88_ = lean_st_ref_get_field(v_a_85_, v_idx_87_);
 v___x_89_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x21___at___00Lean_IR_ToIR_getFVarValue_spec__0(v_vars_88_, v_fvarId_84_);
 lean_dec_ref(v_vars_88_);
 v_tag_90_ = 0;
@@ -639,11 +638,9 @@ return v_res_143_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_ToIR_getJoinPointValue___redArg(lean_object* v_fvarId_144_, lean_object* v_a_145_){
 _start:
 {
-lean_object* v___x_147_; lean_object* v_joinPoints_148_; lean_object* v___x_149_; uint8_t v_tag_150_; 
-v___x_147_ = lean_st_ref_get(v_a_145_);
-v_joinPoints_148_ = lean_ctor_get(v___x_147_, 2);
-lean_inc_ref(v_joinPoints_148_);
-lean_dec(v___x_147_);
+uint32_t v_idx_147_; lean_object* v_joinPoints_148_; lean_object* v___x_149_; uint8_t v_tag_150_; 
+v_idx_147_ = 2;
+v_joinPoints_148_ = lean_st_ref_get_field(v_a_145_, v_idx_147_);
 v___x_149_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x21___at___00Lean_IR_ToIR_getJoinPointValue_spec__0(v_joinPoints_148_, v_fvarId_144_);
 lean_dec_ref(v_joinPoints_148_);
 v_tag_150_ = 0;
@@ -1746,12 +1743,10 @@ return v_res_551_;
 LEAN_EXPORT struct lean_results_1 l_Lean_IR_ToIR_getDeclModule___redArg(lean_object* v_fn_552_, lean_object* v_a_553_){
 _start:
 {
-lean_object* v___x_555_; lean_object* v___x_556_; lean_object* v_env_557_; lean_object* v___x_558_; 
+lean_object* v___x_555_; uint32_t v_idx_556_; lean_object* v_env_557_; lean_object* v___x_558_; 
 v___x_555_ = lean_box(0);
-v___x_556_ = lean_st_ref_get(v_a_553_);
-v_env_557_ = lean_ctor_get(v___x_556_, 0);
-lean_inc_ref(v_env_557_);
-lean_dec(v___x_556_);
+v_idx_556_ = 0;
+v_env_557_ = lean_st_ref_get_field(v_a_553_, v_idx_556_);
 v___x_558_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_557_, v_fn_552_);
 if (!lean_is_scalar(v___x_558_))
 {
@@ -6895,11 +6890,9 @@ v___y_2167_ = _res.v1;
 }
 if (v___y_2167_ == 0)
 {
-lean_object* v___x_2168_; lean_object* v_nextJpId_2169_; lean_object* v___x_2170_; lean_object* v___x_2171_; lean_object* v___x_2172_; lean_object* v_nextVarId_2173_; lean_object* v___x_2175_; uint8_t v_isShared_2176_; uint8_t v_isSharedCheck_2187_; 
-v___x_2168_ = lean_st_ref_get(v_a_2135_);
-v_nextJpId_2169_ = lean_ctor_get(v___x_2168_, 4);
-lean_inc(v_nextJpId_2169_);
-lean_dec(v___x_2168_);
+uint32_t v_idx_2168_; lean_object* v_nextJpId_2169_; lean_object* v___x_2170_; lean_object* v___x_2171_; lean_object* v___x_2172_; lean_object* v_nextVarId_2173_; lean_object* v___x_2175_; uint8_t v_isShared_2176_; uint8_t v_isSharedCheck_2187_; 
+v_idx_2168_ = 4;
+v_nextJpId_2169_ = lean_st_ref_get_field(v_a_2135_, v_idx_2168_);
 v___x_2170_ = lean_unsigned_to_nat(1u);
 v___x_2171_ = lean_nat_sub(v_nextJpId_2169_, v___x_2170_);
 lean_dec(v_nextJpId_2169_);

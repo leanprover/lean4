@@ -31,6 +31,7 @@ struct lean_results_1 l_Lean_Meta_mkFreshExprSyntheticOpaqueMVar(lean_object*, l
 lean_object* l_Lean_Expr_mvarId_x21(lean_object*);
 struct lean_results_1 l_Lean_Meta_Grind_processHypotheses(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_hasMVar(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Sym_BackwardRule_apply(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_List_reverse___redArg(lean_object*);
@@ -1474,11 +1475,9 @@ return _res;
 }
 else
 {
-lean_object* v___x_536_; lean_object* v_mctx_537_; lean_object* v___x_538_; lean_object* v_fst_539_; lean_object* v_snd_540_; lean_object* v___x_541_; lean_object* v_cache_542_; lean_object* v_zetaDeltaFVarIds_543_; lean_object* v_postponed_544_; lean_object* v_diag_545_; lean_object* v___x_547_; uint8_t v_isShared_548_; uint8_t v_isSharedCheck_554_; 
-v___x_536_ = lean_st_ref_get(v___y_532_);
-v_mctx_537_ = lean_ctor_get(v___x_536_, 0);
-lean_inc_ref(v_mctx_537_);
-lean_dec(v___x_536_);
+uint32_t v_idx_536_; lean_object* v_mctx_537_; lean_object* v___x_538_; lean_object* v_fst_539_; lean_object* v_snd_540_; lean_object* v___x_541_; lean_object* v_cache_542_; lean_object* v_zetaDeltaFVarIds_543_; lean_object* v_postponed_544_; lean_object* v_diag_545_; lean_object* v___x_547_; uint8_t v_isShared_548_; uint8_t v_isSharedCheck_554_; 
+v_idx_536_ = 0;
+v_mctx_537_ = lean_st_ref_get_field(v___y_532_, v_idx_536_);
 v___x_538_ = l_Lean_instantiateExprMVars___at___00Lean_instantiateMVarsCore_spec__0(v_e_531_, v_mctx_537_);
 v_fst_539_ = lean_ctor_get(v___x_538_, 0);
 lean_inc(v_fst_539_);

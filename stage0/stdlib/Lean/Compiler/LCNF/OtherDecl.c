@@ -15,6 +15,7 @@ extern "C" {
 #endif
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -84,12 +85,10 @@ return v___x_6_;
 LEAN_EXPORT struct lean_results_1 l_Lean_throwError___at___00Lean_Compiler_LCNF_getOtherDeclType_spec__0___redArg(lean_object* v_msg_7_, lean_object* v___y_8_, lean_object* v___y_9_, lean_object* v___y_10_, lean_object* v___y_11_){
 _start:
 {
-lean_object* v_ref_13_; lean_object* v___x_14_; lean_object* v_env_15_; lean_object* v___x_16_; lean_object* v___y_17_; uint8_t v___y_18_; 
+lean_object* v_ref_13_; uint32_t v_idx_14_; lean_object* v_env_15_; lean_object* v___x_16_; lean_object* v___y_17_; uint8_t v___y_18_; 
 v_ref_13_ = lean_ctor_get(v___y_10_, 2);
-v___x_14_ = lean_st_ref_get(v___y_11_);
-v_env_15_ = lean_ctor_get(v___x_14_, 0);
-lean_inc_ref(v_env_15_);
-lean_dec(v___x_14_);
+v_idx_14_ = 0;
+v_env_15_ = lean_st_ref_get_field(v___y_11_, v_idx_14_);
 v___x_16_ = lean_st_ref_get(v___y_9_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_8_);

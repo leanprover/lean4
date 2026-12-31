@@ -82,8 +82,9 @@ uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, le
 lean_object* l_Lean_LocalDecl_userName(lean_object*);
 lean_object* l_Lean_MessageData_ofName(lean_object*);
 lean_object* l_Lean_Exception_toMessageData(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isRawNatLit(lean_object*);
@@ -4816,11 +4817,9 @@ return v_res_1335_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_addTrace___at___00__private_Lean_Meta_Match_SolveOverlap_0__Lean_Meta_Match_injectionAny_spec__1_spec__1(lean_object* v_msgData_1336_, lean_object* v___y_1337_, lean_object* v___y_1338_, lean_object* v___y_1339_, lean_object* v___y_1340_){
 _start:
 {
-lean_object* v___x_1342_; lean_object* v_env_1343_; uint8_t v___x_1344_; lean_object* v_env_1345_; lean_object* v___x_1346_; lean_object* v_toCold_1347_; lean_object* v_mctx_1348_; lean_object* v_lctx_1349_; lean_object* v_options_1350_; lean_object* v___x_1351_; lean_object* v___x_1352_; uint8_t v_tag_1353_; 
-v___x_1342_ = lean_st_ref_get(v___y_1340_);
-v_env_1343_ = lean_ctor_get(v___x_1342_, 0);
-lean_inc_ref(v_env_1343_);
-lean_dec(v___x_1342_);
+uint32_t v_idx_1342_; lean_object* v_env_1343_; uint8_t v___x_1344_; lean_object* v_env_1345_; lean_object* v___x_1346_; lean_object* v_toCold_1347_; lean_object* v_mctx_1348_; lean_object* v_lctx_1349_; lean_object* v_options_1350_; lean_object* v___x_1351_; lean_object* v___x_1352_; uint8_t v_tag_1353_; 
+v_idx_1342_ = 0;
+v_env_1343_ = lean_st_ref_get_field(v___y_1340_, v_idx_1342_);
 v___x_1344_ = 0;
 v_env_1345_ = l_Lean_Environment_setRecordingDeps(v_env_1343_, v___x_1344_);
 v___x_1346_ = lean_st_ref_get(v___y_1338_);

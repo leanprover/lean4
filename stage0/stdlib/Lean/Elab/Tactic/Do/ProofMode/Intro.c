@@ -13,8 +13,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 {
 lean_object* v0;
 uint8_t v1;
@@ -3244,11 +3245,9 @@ return v_res_1326_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Elab_Tactic_Do_ProofMode_mIntroForall___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__1_spec__1_spec__3(lean_object* v_msgData_1327_, lean_object* v___y_1328_, lean_object* v___y_1329_, lean_object* v___y_1330_, lean_object* v___y_1331_){
 _start:
 {
-lean_object* v___x_1333_; lean_object* v_env_1334_; uint8_t v___x_1335_; lean_object* v_env_1336_; lean_object* v___x_1337_; lean_object* v_toCold_1338_; lean_object* v_mctx_1339_; lean_object* v_lctx_1340_; lean_object* v_options_1341_; lean_object* v___x_1342_; lean_object* v___x_1343_; uint8_t v_tag_1344_; 
-v___x_1333_ = lean_st_ref_get(v___y_1331_);
-v_env_1334_ = lean_ctor_get(v___x_1333_, 0);
-lean_inc_ref(v_env_1334_);
-lean_dec(v___x_1333_);
+uint32_t v_idx_1333_; lean_object* v_env_1334_; uint8_t v___x_1335_; lean_object* v_env_1336_; lean_object* v___x_1337_; lean_object* v_toCold_1338_; lean_object* v_mctx_1339_; lean_object* v_lctx_1340_; lean_object* v_options_1341_; lean_object* v___x_1342_; lean_object* v___x_1343_; uint8_t v_tag_1344_; 
+v_idx_1333_ = 0;
+v_env_1334_ = lean_st_ref_get_field(v___y_1331_, v_idx_1333_);
 v___x_1335_ = 0;
 v_env_1336_ = l_Lean_Environment_setRecordingDeps(v_env_1334_, v___x_1335_);
 v___x_1337_ = lean_st_ref_get(v___y_1329_);
@@ -3460,10 +3459,10 @@ lean_object* v___y_1428_ = _args[16];
 lean_object* v___y_1429_ = _args[17];
 _start:
 {
-uint8_t v___x_15792__boxed_1430_; lean_object* v_res_1431_; 
-v___x_15792__boxed_1430_ = lean_unbox(v___x_1414_);
+uint8_t v___x_15793__boxed_1430_; lean_object* v_res_1431_; 
+v___x_15793__boxed_1430_ = lean_unbox(v___x_1414_);
 {
-struct lean_results_1 _res = l_Lean_Elab_Tactic_Do_ProofMode_mIntroForall___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__1___lam__0(v___x_1412_, v_ident_1413_, v___x_15792__boxed_1430_, v_hyps_1415_, v___x_1416_, v_target_1417_, v_u_1418_, v_k_1419_, v___y_1420_, v___y_1421_, v___y_1422_, v___y_1423_, v_s_1424_, v___y_1425_, v___y_1426_, v___y_1427_, v___y_1428_);
+struct lean_results_1 _res = l_Lean_Elab_Tactic_Do_ProofMode_mIntroForall___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__1___lam__0(v___x_1412_, v_ident_1413_, v___x_15793__boxed_1430_, v_hyps_1415_, v___x_1416_, v_target_1417_, v_u_1418_, v_k_1419_, v___y_1420_, v___y_1421_, v___y_1422_, v___y_1423_, v_s_1424_, v___y_1425_, v___y_1426_, v___y_1427_, v___y_1428_);
 v_res_1431_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_1431_, 0, _res.v0);
 }
@@ -3856,11 +3855,9 @@ return v_res_1594_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkFreshId___at___00Lean_Elab_Tactic_Do_ProofMode_mIntro___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__4_spec__8___redArg(lean_object* v___y_1595_){
 _start:
 {
-lean_object* v___x_1597_; lean_object* v_ngen_1598_; lean_object* v_namePrefix_1599_; lean_object* v_idx_1600_; lean_object* v___x_1602_; uint8_t v_isShared_1603_; uint8_t v_isSharedCheck_1630_; 
-v___x_1597_ = lean_st_ref_get(v___y_1595_);
-v_ngen_1598_ = lean_ctor_get(v___x_1597_, 2);
-lean_inc_ref(v_ngen_1598_);
-lean_dec(v___x_1597_);
+uint32_t v_idx_1597_; lean_object* v_ngen_1598_; lean_object* v_namePrefix_1599_; lean_object* v_idx_1600_; lean_object* v___x_1602_; uint8_t v_isShared_1603_; uint8_t v_isSharedCheck_1630_; 
+v_idx_1597_ = 2;
+v_ngen_1598_ = lean_st_ref_get_field(v___y_1595_, v_idx_1597_);
 v_namePrefix_1599_ = lean_ctor_get(v_ngen_1598_, 0);
 v_idx_1600_ = lean_ctor_get(v_ngen_1598_, 1);
 v_isSharedCheck_1630_ = !lean_is_exclusive(v_ngen_1598_);
@@ -4850,12 +4847,12 @@ return v___x_2057_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_insertAux___at___00Lean_PersistentHashMap_insert___at___00Lean_MVarId_assign___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__2_spec__4_spec__8___boxed(lean_object* v_00_u03b2_2058_, lean_object* v_x_2059_, lean_object* v_x_2060_, lean_object* v_x_2061_, lean_object* v_x_2062_, lean_object* v_x_2063_){
 _start:
 {
-size_t v_x_16885__boxed_2064_; size_t v_x_16886__boxed_2065_; lean_object* v_res_2066_; 
-v_x_16885__boxed_2064_ = lean_unbox_usize(v_x_2060_);
+size_t v_x_16887__boxed_2064_; size_t v_x_16888__boxed_2065_; lean_object* v_res_2066_; 
+v_x_16887__boxed_2064_ = lean_unbox_usize(v_x_2060_);
 lean_dec(v_x_2060_);
-v_x_16886__boxed_2065_ = lean_unbox_usize(v_x_2061_);
+v_x_16888__boxed_2065_ = lean_unbox_usize(v_x_2061_);
 lean_dec(v_x_2061_);
-v_res_2066_ = l_Lean_PersistentHashMap_insertAux___at___00Lean_PersistentHashMap_insert___at___00Lean_MVarId_assign___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__2_spec__4_spec__8(v_00_u03b2_2058_, v_x_2059_, v_x_16885__boxed_2064_, v_x_16886__boxed_2065_, v_x_2062_, v_x_2063_);
+v_res_2066_ = l_Lean_PersistentHashMap_insertAux___at___00Lean_PersistentHashMap_insert___at___00Lean_MVarId_assign___at___00Lean_Elab_Tactic_Do_ProofMode_elabMIntro_spec__2_spec__4_spec__8(v_00_u03b2_2058_, v_x_2059_, v_x_16887__boxed_2064_, v_x_16888__boxed_2065_, v_x_2062_, v_x_2063_);
 return v_res_2066_;
 }
 }

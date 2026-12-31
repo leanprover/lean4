@@ -42,8 +42,9 @@ lean_object* lean_nat_add(lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l_Lean_MessageData_ofName(lean_object*);
 lean_object* l_Lean_Elab_getBetterRef(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Core_instMonadOptionsCoreM_checkedOptions(lean_object*);
 extern lean_object* l_Lean_Elab_pp_macroStack;
 lean_object* l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(lean_object*, lean_object*);
@@ -983,11 +984,9 @@ return v_res_260_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Elab_wfRecursion_spec__0_spec__0(lean_object* v_msgData_261_, lean_object* v___y_262_, lean_object* v___y_263_, lean_object* v___y_264_, lean_object* v___y_265_){
 _start:
 {
-lean_object* v___x_267_; lean_object* v_env_268_; uint8_t v___x_269_; lean_object* v_env_270_; lean_object* v___x_271_; lean_object* v_toCold_272_; lean_object* v_mctx_273_; lean_object* v_lctx_274_; lean_object* v_options_275_; lean_object* v___x_276_; lean_object* v___x_277_; uint8_t v_tag_278_; 
-v___x_267_ = lean_st_ref_get(v___y_265_);
-v_env_268_ = lean_ctor_get(v___x_267_, 0);
-lean_inc_ref(v_env_268_);
-lean_dec(v___x_267_);
+uint32_t v_idx_267_; lean_object* v_env_268_; uint8_t v___x_269_; lean_object* v_env_270_; lean_object* v___x_271_; lean_object* v_toCold_272_; lean_object* v_mctx_273_; lean_object* v_lctx_274_; lean_object* v_options_275_; lean_object* v___x_276_; lean_object* v___x_277_; uint8_t v_tag_278_; 
+v_idx_267_ = 0;
+v_env_268_ = lean_st_ref_get_field(v___y_265_, v_idx_267_);
 v___x_269_ = 0;
 v_env_270_ = l_Lean_Environment_setRecordingDeps(v_env_268_, v___x_269_);
 v___x_271_ = lean_st_ref_get(v___y_263_);
@@ -1529,13 +1528,13 @@ return _res;
 LEAN_EXPORT lean_object* l_Lean_Elab_wfRecursion___lam__0___boxed(lean_object* v_a_466_, lean_object* v_sz_467_, lean_object* v___x_468_, lean_object* v___x_469_, lean_object* v___y_470_, lean_object* v___y_471_, lean_object* v___y_472_, lean_object* v___y_473_, lean_object* v___y_474_, lean_object* v___y_475_, lean_object* v___y_476_){
 _start:
 {
-size_t v_sz_boxed_477_; size_t v___x_40714__boxed_478_; lean_object* v_res_479_; 
+size_t v_sz_boxed_477_; size_t v___x_40715__boxed_478_; lean_object* v_res_479_; 
 v_sz_boxed_477_ = lean_unbox_usize(v_sz_467_);
 lean_dec(v_sz_467_);
-v___x_40714__boxed_478_ = lean_unbox_usize(v___x_468_);
+v___x_40715__boxed_478_ = lean_unbox_usize(v___x_468_);
 lean_dec(v___x_468_);
 {
-struct lean_results_1 _res = l_Lean_Elab_wfRecursion___lam__0(v_a_466_, v_sz_boxed_477_, v___x_40714__boxed_478_, v___x_469_, v___y_470_, v___y_471_, v___y_472_, v___y_473_, v___y_474_, v___y_475_);
+struct lean_results_1 _res = l_Lean_Elab_wfRecursion___lam__0(v_a_466_, v_sz_boxed_477_, v___x_40715__boxed_478_, v___x_469_, v___y_470_, v___y_471_, v___y_472_, v___y_473_, v___y_474_, v___y_475_);
 v_res_479_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_479_, 0, _res.v0);
 }
@@ -3003,11 +3002,9 @@ return _res;
 }
 v___jp_1026_:
 {
-lean_object* v___x_1033_; lean_object* v_env_1034_; lean_object* v___y_1035_; uint8_t v___y_1036_; 
-v___x_1033_ = lean_st_ref_get(v___y_1032_);
-v_env_1034_ = lean_ctor_get(v___x_1033_, 0);
-lean_inc_ref(v_env_1034_);
-lean_dec(v___x_1033_);
+uint32_t v_idx_1033_; lean_object* v_env_1034_; lean_object* v___y_1035_; uint8_t v___y_1036_; 
+v_idx_1033_ = 0;
+v_env_1034_ = lean_st_ref_get_field(v___y_1032_, v_idx_1033_);
 {
 struct lean_results_1 _res = l_Lean_Elab_addAsAxiom___redArg(v_snd_996_, v___y_1031_, v___y_1032_);
 v___y_1035_ = _res.v0;
@@ -3418,13 +3415,13 @@ lean_object* v___y_1149_ = _args[16];
 lean_object* v___y_1150_ = _args[17];
 _start:
 {
-size_t v_sz_boxed_1151_; size_t v___x_41660__boxed_1152_; lean_object* v_res_1153_; 
+size_t v_sz_boxed_1151_; size_t v___x_41661__boxed_1152_; lean_object* v_res_1153_; 
 v_sz_boxed_1151_ = lean_unbox_usize(v_sz_1134_);
 lean_dec(v_sz_1134_);
-v___x_41660__boxed_1152_ = lean_unbox_usize(v___x_1135_);
+v___x_41661__boxed_1152_ = lean_unbox_usize(v___x_1135_);
 lean_dec(v___x_1135_);
 {
-struct lean_results_1 _res = l_Lean_Elab_wfRecursion___lam__3(v_snd_1133_, v_sz_boxed_1151_, v___x_41660__boxed_1152_, v_a_1136_, v_fst_1137_, v_fixedArgs_1138_, v_fst_1139_, v___x_1140_, v___x_1141_, v___x_1142_, v_wfRel_1143_, v___y_1144_, v___y_1145_, v___y_1146_, v___y_1147_, v___y_1148_, v___y_1149_);
+struct lean_results_1 _res = l_Lean_Elab_wfRecursion___lam__3(v_snd_1133_, v_sz_boxed_1151_, v___x_41661__boxed_1152_, v_a_1136_, v_fst_1137_, v_fixedArgs_1138_, v_fst_1139_, v___x_1140_, v___x_1141_, v___x_1142_, v_wfRel_1143_, v___y_1144_, v___y_1145_, v___y_1146_, v___y_1147_, v___y_1148_, v___y_1149_);
 v_res_1153_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_1153_, 0, _res.v0);
 }
@@ -3600,13 +3597,13 @@ lean_object* v___y_1237_ = _args[18];
 lean_object* v___y_1238_ = _args[19];
 _start:
 {
-size_t v_sz_boxed_1239_; size_t v___x_41916__boxed_1240_; lean_object* v_res_1241_; 
+size_t v_sz_boxed_1239_; size_t v___x_41918__boxed_1240_; lean_object* v_res_1241_; 
 v_sz_boxed_1239_ = lean_unbox_usize(v_sz_1219_);
 lean_dec(v_sz_1219_);
-v___x_41916__boxed_1240_ = lean_unbox_usize(v___x_1220_);
+v___x_41918__boxed_1240_ = lean_unbox_usize(v___x_1220_);
 lean_dec(v___x_1220_);
 {
-struct lean_results_1 _res = l_Lean_Elab_wfRecursion___lam__4(v_sz_boxed_1239_, v___x_41916__boxed_1240_, v_a_1221_, v_snd_1222_, v_fst_1223_, v_fst_1224_, v___x_1225_, v___x_1226_, v_declName_1227_, v_fst_1228_, v_wf_1229_, v_fixedArgs_1230_, v_type_1231_, v___y_1232_, v___y_1233_, v___y_1234_, v___y_1235_, v___y_1236_, v___y_1237_);
+struct lean_results_1 _res = l_Lean_Elab_wfRecursion___lam__4(v_sz_boxed_1239_, v___x_41918__boxed_1240_, v_a_1221_, v_snd_1222_, v_fst_1223_, v_fst_1224_, v___x_1225_, v___x_1226_, v_declName_1227_, v_fst_1228_, v_wf_1229_, v_fixedArgs_1230_, v_type_1231_, v___y_1232_, v___y_1233_, v___y_1234_, v___y_1235_, v___y_1236_, v___y_1237_);
 v_res_1241_ = lean_alloc_ctor(_res.v1, 1, 0);
 lean_ctor_set(v_res_1241_, 0, _res.v0);
 }
@@ -3646,11 +3643,9 @@ return v_res_1266_;
 LEAN_EXPORT struct lean_results_1 l_Lean_withEnv___at___00Lean_Elab_wfRecursion_spec__8___redArg(lean_object* v_env_1267_, lean_object* v_x_1268_, lean_object* v___y_1269_, lean_object* v___y_1270_, lean_object* v___y_1271_, lean_object* v___y_1272_, lean_object* v___y_1273_, lean_object* v___y_1274_){
 _start:
 {
-lean_object* v___x_1276_; lean_object* v_env_1277_; lean_object* v_a_1279_; lean_object* v___y_1283_; uint8_t v___y_1284_; lean_object* v___x_1285_; 
-v___x_1276_ = lean_st_ref_get(v___y_1274_);
-v_env_1277_ = lean_ctor_get(v___x_1276_, 0);
-lean_inc_ref(v_env_1277_);
-lean_dec(v___x_1276_);
+uint32_t v_idx_1276_; lean_object* v_env_1277_; lean_object* v_a_1279_; lean_object* v___y_1283_; uint8_t v___y_1284_; lean_object* v___x_1285_; 
+v_idx_1276_ = 0;
+v_env_1277_ = lean_st_ref_get_field(v___y_1274_, v_idx_1276_);
 {
 struct lean_results_1 _res = l_Lean_setEnv___at___00Lean_Elab_wfRecursion_spec__10___redArg(v_env_1267_, v___y_1272_, v___y_1274_);
 v___y_1283_ = _res.v0;
@@ -4074,11 +4069,9 @@ return v_res_1430_;
 LEAN_EXPORT struct lean_results_1 l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_wfRecursion_spec__21_spec__25___redArg(lean_object* v_x_1431_, uint8_t v_isExporting_1432_, lean_object* v___y_1433_, lean_object* v___y_1434_, lean_object* v___y_1435_, lean_object* v___y_1436_, lean_object* v___y_1437_, lean_object* v___y_1438_){
 _start:
 {
-lean_object* v___x_1440_; lean_object* v_env_1441_; lean_object* v___x_1442_; uint8_t v_isModule_1443_; 
-v___x_1440_ = lean_st_ref_get(v___y_1438_);
-v_env_1441_ = lean_ctor_get(v___x_1440_, 0);
-lean_inc_ref(v_env_1441_);
-lean_dec(v___x_1440_);
+uint32_t v_idx_1440_; lean_object* v_env_1441_; lean_object* v___x_1442_; uint8_t v_isModule_1443_; 
+v_idx_1440_ = 0;
+v_env_1441_ = lean_st_ref_get_field(v___y_1438_, v_idx_1440_);
 v___x_1442_ = l_Lean_Environment_header(v_env_1441_);
 v_isModule_1443_ = lean_ctor_get_uint8(v___x_1442_, sizeof(void*)*8 + 4);
 lean_dec_ref(v___x_1442_);
@@ -4653,7 +4646,7 @@ v___y_1636_ = _res.v1;
 }
 if (v___y_1636_ == 0)
 {
-lean_object* v___x_1637_; lean_object* v___y_1639_; lean_object* v___y_1640_; lean_object* v___y_1641_; lean_object* v___y_1642_; lean_object* v___y_1643_; lean_object* v___y_1644_; lean_object* v___y_1645_; lean_object* v___y_1646_; size_t v_sz_1654_; lean_object* v___x_1655_; lean_object* v___x_1656_; lean_object* v___f_1657_; lean_object* v___x_1658_; lean_object* v_env_1659_; lean_object* v___x_1660_; lean_object* v___y_1661_; uint8_t v___y_1662_; 
+lean_object* v___x_1637_; lean_object* v___y_1639_; lean_object* v___y_1640_; lean_object* v___y_1641_; lean_object* v___y_1642_; lean_object* v___y_1643_; lean_object* v___y_1644_; lean_object* v___y_1645_; lean_object* v___y_1646_; size_t v_sz_1654_; lean_object* v___x_1655_; lean_object* v___x_1656_; lean_object* v___f_1657_; uint32_t v_idx_1658_; lean_object* v_env_1659_; lean_object* v___x_1660_; lean_object* v___y_1661_; uint8_t v___y_1662_; 
 v___x_1637_ = lean_box(0);
 v_sz_1654_ = lean_array_size(v___y_1635_);
 v___x_1655_ = lean_box_usize(v_sz_1654_);
@@ -4664,10 +4657,8 @@ lean_closure_set(v___f_1657_, 0, v___y_1635_);
 lean_closure_set(v___f_1657_, 1, v___x_1655_);
 lean_closure_set(v___f_1657_, 2, v___x_1656_);
 lean_closure_set(v___f_1657_, 3, v___x_1637_);
-v___x_1658_ = lean_st_ref_get(v_a_1629_);
-v_env_1659_ = lean_ctor_get(v___x_1658_, 0);
-lean_inc_ref(v_env_1659_);
-lean_dec(v___x_1658_);
+v_idx_1658_ = 0;
+v_env_1659_ = lean_st_ref_get_field(v_a_1629_, v_idx_1658_);
 v___x_1660_ = l_Lean_Environment_unlockAsync(v_env_1659_);
 {
 struct lean_results_1 _res = l_Lean_withEnv___at___00Lean_Elab_wfRecursion_spec__8___redArg(v___x_1660_, v___f_1657_, v_a_1624_, v_a_1625_, v_a_1626_, v_a_1627_, v_a_1628_, v_a_1629_);
@@ -5243,11 +5234,9 @@ return _res;
 }
 v___jp_1765_:
 {
-lean_object* v___x_1772_; lean_object* v_env_1773_; lean_object* v___x_1774_; lean_object* v___y_1775_; uint8_t v___y_1776_; 
-v___x_1772_ = lean_st_ref_get(v___y_1771_);
-v_env_1773_ = lean_ctor_get(v___x_1772_, 0);
-lean_inc_ref(v_env_1773_);
-lean_dec(v___x_1772_);
+uint32_t v_idx_1772_; lean_object* v_env_1773_; lean_object* v___x_1774_; lean_object* v___y_1775_; uint8_t v___y_1776_; 
+v_idx_1772_ = 0;
+v_env_1773_ = lean_st_ref_get_field(v___y_1771_, v_idx_1772_);
 v___x_1774_ = l_Lean_Environment_unlockAsync(v_env_1773_);
 {
 struct lean_results_1 _res = l_Lean_withEnv___at___00Lean_Elab_wfRecursion_spec__8___redArg(v___x_1774_, v___f_1709_, v___y_1766_, v___y_1767_, v___y_1768_, v___y_1769_, v___y_1770_, v___y_1771_);

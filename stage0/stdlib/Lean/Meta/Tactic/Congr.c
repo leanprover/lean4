@@ -24,8 +24,9 @@ struct lean_results_1 l_Lean_Meta_SavedState_restore___redArg(lean_object*, lean
 struct lean_results_1 l_Lean_Meta_mkConstWithFreshMVarLevels(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_MVarId_apply(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_MVarId_checkNotAssigned(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_MVarId_getType_x27(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1451,11 +1452,9 @@ return v_res_454_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_MVarId_congrImplies_x3f_spec__0_spec__0(lean_object* v_msgData_455_, lean_object* v___y_456_, lean_object* v___y_457_, lean_object* v___y_458_, lean_object* v___y_459_){
 _start:
 {
-lean_object* v___x_461_; lean_object* v_env_462_; uint8_t v___x_463_; lean_object* v_env_464_; lean_object* v___x_465_; lean_object* v_toCold_466_; lean_object* v_mctx_467_; lean_object* v_lctx_468_; lean_object* v_options_469_; lean_object* v___x_470_; lean_object* v___x_471_; uint8_t v_tag_472_; 
-v___x_461_ = lean_st_ref_get(v___y_459_);
-v_env_462_ = lean_ctor_get(v___x_461_, 0);
-lean_inc_ref(v_env_462_);
-lean_dec(v___x_461_);
+uint32_t v_idx_461_; lean_object* v_env_462_; uint8_t v___x_463_; lean_object* v_env_464_; lean_object* v___x_465_; lean_object* v_toCold_466_; lean_object* v_mctx_467_; lean_object* v_lctx_468_; lean_object* v_options_469_; lean_object* v___x_470_; lean_object* v___x_471_; uint8_t v_tag_472_; 
+v_idx_461_ = 0;
+v_env_462_ = lean_st_ref_get_field(v___y_459_, v_idx_461_);
 v___x_463_ = 0;
 v_env_464_ = l_Lean_Environment_setRecordingDeps(v_env_462_, v___x_463_);
 v___x_465_ = lean_st_ref_get(v___y_457_);
@@ -1672,8 +1671,8 @@ return _res;
 }
 else
 {
-lean_dec(v_tail_534_);
 lean_dec_ref_known(v___y_532_, 2);
+lean_dec(v_tail_534_);
 v___y_519_ = v___y_510_;
 v___y_520_ = v___y_511_;
 v___y_521_ = v___y_512_;

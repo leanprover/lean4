@@ -68,8 +68,9 @@ uint8_t l_Lean_Meta_Grind_Order_Weight_isNeg(lean_object*);
 lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_Grind_Order_ToPropagate_pp___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
@@ -1123,11 +1124,9 @@ return v_res_147_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00__private_Lean_Meta_Tactic_Grind_Order_Assert_0__Lean_Meta_Grind_Order_getDist_spec__0_spec__0(lean_object* v_msgData_148_, lean_object* v___y_149_, lean_object* v___y_150_, lean_object* v___y_151_, lean_object* v___y_152_){
 _start:
 {
-lean_object* v___x_154_; lean_object* v_env_155_; uint8_t v___x_156_; lean_object* v_env_157_; lean_object* v___x_158_; lean_object* v_toCold_159_; lean_object* v_mctx_160_; lean_object* v_lctx_161_; lean_object* v_options_162_; lean_object* v___x_163_; lean_object* v___x_164_; uint8_t v_tag_165_; 
-v___x_154_ = lean_st_ref_get(v___y_152_);
-v_env_155_ = lean_ctor_get(v___x_154_, 0);
-lean_inc_ref(v_env_155_);
-lean_dec(v___x_154_);
+uint32_t v_idx_154_; lean_object* v_env_155_; uint8_t v___x_156_; lean_object* v_env_157_; lean_object* v___x_158_; lean_object* v_toCold_159_; lean_object* v_mctx_160_; lean_object* v_lctx_161_; lean_object* v_options_162_; lean_object* v___x_163_; lean_object* v___x_164_; uint8_t v_tag_165_; 
+v_idx_154_ = 0;
+v_env_155_ = lean_st_ref_get_field(v___y_152_, v_idx_154_);
 v___x_156_ = 0;
 v_env_157_ = l_Lean_Environment_setRecordingDeps(v_env_155_, v___x_156_);
 v___x_158_ = lean_st_ref_get(v___y_150_);

@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_header(lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_Environment_setExporting(lean_object*, uint8_t);
@@ -36,6 +36,7 @@ uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 extern lean_object* l_Lean_unknownIdentifierMessageTag;
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 uint8_t l_Lean_ConstantInfo_isDefinition(lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -331,11 +332,9 @@ return v___x_39_;
 LEAN_EXPORT struct lean_results_1 l_Lean_withExporting___at___00__private_Lean_Meta_Match_MatchPatternAttr_0__Lean_initFn_00___x40_Lean_Meta_Match_MatchPatternAttr_2799799417____hygCtx___hyg_2__spec__2___redArg(lean_object* v_x_40_, uint8_t v_isExporting_41_, lean_object* v___y_42_, lean_object* v___y_43_){
 _start:
 {
-lean_object* v___x_45_; lean_object* v_env_46_; lean_object* v___x_47_; uint8_t v_isModule_48_; 
-v___x_45_ = lean_st_ref_get(v___y_43_);
-v_env_46_ = lean_ctor_get(v___x_45_, 0);
-lean_inc_ref(v_env_46_);
-lean_dec(v___x_45_);
+uint32_t v_idx_45_; lean_object* v_env_46_; lean_object* v___x_47_; uint8_t v_isModule_48_; 
+v_idx_45_ = 0;
+v_env_46_ = lean_st_ref_get_field(v___y_43_, v_idx_45_);
 v___x_47_ = l_Lean_Environment_header(v_env_46_);
 v_isModule_48_ = lean_ctor_get_uint8(v___x_47_, sizeof(void*)*8 + 4);
 lean_dec_ref(v___x_47_);
@@ -836,12 +835,10 @@ return v___x_199_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00__private_Lean_Meta_Match_MatchPatternAttr_0__Lean_initFn_00___x40_Lean_Meta_Match_MatchPatternAttr_2799799417____hygCtx___hyg_2__spec__0_spec__0_spec__2_spec__5_spec__6_spec__7___redArg(lean_object* v_msg_200_, lean_object* v_declHint_201_, lean_object* v___y_202_){
 _start:
 {
-lean_object* v___x_204_; lean_object* v___x_205_; lean_object* v_env_206_; uint8_t v___x_207_; 
+lean_object* v___x_204_; uint32_t v_idx_205_; lean_object* v_env_206_; uint8_t v___x_207_; 
 v___x_204_ = lean_box(0);
-v___x_205_ = lean_st_ref_get(v___y_202_);
-v_env_206_ = lean_ctor_get(v___x_205_, 0);
-lean_inc_ref(v_env_206_);
-lean_dec(v___x_205_);
+v_idx_205_ = 0;
+v_env_206_ = lean_st_ref_get_field(v___y_202_, v_idx_205_);
 v___x_207_ = l_Lean_Name_isAnonymous(v_declHint_201_);
 if (v___x_207_ == 0)
 {
@@ -1258,11 +1255,9 @@ return v_res_372_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00__private_Lean_Meta_Match_MatchPatternAttr_0__Lean_initFn_00___x40_Lean_Meta_Match_MatchPatternAttr_2799799417____hygCtx___hyg_2__spec__0(lean_object* v_constName_373_, lean_object* v___y_374_, lean_object* v___y_375_){
 _start:
 {
-lean_object* v___x_377_; lean_object* v_env_378_; uint8_t v___x_379_; lean_object* v___x_380_; 
-v___x_377_ = lean_st_ref_get(v___y_375_);
-v_env_378_ = lean_ctor_get(v___x_377_, 0);
-lean_inc_ref(v_env_378_);
-lean_dec(v___x_377_);
+uint32_t v_idx_377_; lean_object* v_env_378_; uint8_t v___x_379_; lean_object* v___x_380_; 
+v_idx_377_ = 0;
+v_env_378_ = lean_st_ref_get_field(v___y_375_, v_idx_377_);
 v___x_379_ = 0;
 v___x_380_ = l_Lean_Environment_find_x3f(v_env_378_, v_constName_373_, v___x_379_);
 lean_dec_ref(v_env_378_);

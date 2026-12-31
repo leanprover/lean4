@@ -33,7 +33,7 @@ lean_object* l_Lean_TSyntax_getId(lean_object*);
 lean_object* l_Lean_NameSet_insert(lean_object*, lean_object*);
 size_t lean_usize_add(size_t, size_t);
 lean_object* lean_register_option(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_header(lean_object*);
 lean_object* l_String_toRawSubstring_x27(lean_object*);
 lean_object* l_Lean_Syntax_node1(lean_object*, lean_object*, lean_object*);
@@ -838,11 +838,9 @@ return v_res_274_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getMainModule___at___00Lean_Linter___aux__Lean__Linter__Sets______elabRules__Lean__Linter__command__Register__linter__set___x3a_x3d____1_spec__2___redArg(lean_object* v___y_275_){
 _start:
 {
-lean_object* v___x_277_; lean_object* v_env_278_; lean_object* v___x_279_; lean_object* v_mainModule_280_; uint8_t v_tag_281_; 
-v___x_277_ = lean_st_ref_get(v___y_275_);
-v_env_278_ = lean_ctor_get(v___x_277_, 0);
-lean_inc_ref(v_env_278_);
-lean_dec(v___x_277_);
+uint32_t v_idx_277_; lean_object* v_env_278_; lean_object* v___x_279_; lean_object* v_mainModule_280_; uint8_t v_tag_281_; 
+v_idx_277_ = 0;
+v_env_278_ = lean_st_ref_get_field(v___y_275_, v_idx_277_);
 v___x_279_ = l_Lean_Environment_header(v_env_278_);
 lean_dec_ref(v_env_278_);
 v_mainModule_280_ = lean_ctor_get(v___x_279_, 0);

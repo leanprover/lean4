@@ -15,7 +15,7 @@ extern "C" {
 #endif
 lean_object* l_Lean_Meta_Sym_getRatValue_x3f(lean_object*);
 lean_object* l_Lean_Meta_Sym_getIntValue_x3f(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_instantiate_level_mvars(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -1260,11 +1260,9 @@ return v_r_349_;
 LEAN_EXPORT struct lean_results_1 l_Lean_instantiateLevelMVars___at___00__private_Lean_Meta_Tactic_Cbv_Util_0__Lean_Meta_Tactic_Cbv_isProp_spec__0___redArg(lean_object* v_l_350_, lean_object* v___y_351_){
 _start:
 {
-lean_object* v___x_353_; lean_object* v_mctx_354_; lean_object* v___x_355_; lean_object* v_fst_356_; lean_object* v_snd_357_; lean_object* v___x_358_; lean_object* v_cache_359_; lean_object* v_zetaDeltaFVarIds_360_; lean_object* v_postponed_361_; lean_object* v_diag_362_; lean_object* v___x_364_; uint8_t v_isShared_365_; uint8_t v_isSharedCheck_371_; 
-v___x_353_ = lean_st_ref_get(v___y_351_);
-v_mctx_354_ = lean_ctor_get(v___x_353_, 0);
-lean_inc_ref(v_mctx_354_);
-lean_dec(v___x_353_);
+uint32_t v_idx_353_; lean_object* v_mctx_354_; lean_object* v___x_355_; lean_object* v_fst_356_; lean_object* v_snd_357_; lean_object* v___x_358_; lean_object* v_cache_359_; lean_object* v_zetaDeltaFVarIds_360_; lean_object* v_postponed_361_; lean_object* v_diag_362_; lean_object* v___x_364_; uint8_t v_isShared_365_; uint8_t v_isSharedCheck_371_; 
+v_idx_353_ = 0;
+v_mctx_354_ = lean_st_ref_get_field(v___y_351_, v_idx_353_);
 v___x_355_ = lean_instantiate_level_mvars(v_mctx_354_, v_l_350_);
 v_fst_356_ = lean_ctor_get(v___x_355_, 0);
 lean_inc(v_fst_356_);

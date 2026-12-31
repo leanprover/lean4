@@ -39,7 +39,7 @@ lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* l_Lean_mkAppN(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_mkDecide(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Meta_mkEqRefl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Environment_contains(lean_object*, lean_object*, uint8_t);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
@@ -9039,11 +9039,9 @@ return v_res_3226_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Simp_BuiltinSimprocs_Nat_0__Nat_applySimprocConst___redArg(lean_object* v_expr_3227_, lean_object* v_nm_3228_, lean_object* v_args_3229_, lean_object* v_a_3230_){
 _start:
 {
-lean_object* v___x_3232_; lean_object* v_env_3233_; uint8_t v___x_3234_; uint8_t v___x_3235_; 
-v___x_3232_ = lean_st_ref_get(v_a_3230_);
-v_env_3233_ = lean_ctor_get(v___x_3232_, 0);
-lean_inc_ref(v_env_3233_);
-lean_dec(v___x_3232_);
+uint32_t v_idx_3232_; lean_object* v_env_3233_; uint8_t v___x_3234_; uint8_t v___x_3235_; 
+v_idx_3232_ = 0;
+v_env_3233_ = lean_st_ref_get_field(v_a_3230_, v_idx_3232_);
 v___x_3234_ = 1;
 v___x_3235_ = l_Lean_Environment_contains(v_env_3233_, v_nm_3228_, v___x_3234_);
 lean_dec_ref(v_env_3233_);
@@ -9242,11 +9240,9 @@ return v___x_3326_;
 LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Simp_BuiltinSimprocs_Nat_0__Nat_applyEqLemma___redArg(lean_object* v_e_3327_, lean_object* v_lemmaName_3328_, lean_object* v_args_3329_, lean_object* v_a_3330_){
 _start:
 {
-lean_object* v___x_3332_; lean_object* v_env_3333_; uint8_t v___x_3334_; uint8_t v___x_3335_; 
-v___x_3332_ = lean_st_ref_get(v_a_3330_);
-v_env_3333_ = lean_ctor_get(v___x_3332_, 0);
-lean_inc_ref(v_env_3333_);
-lean_dec(v___x_3332_);
+uint32_t v_idx_3332_; lean_object* v_env_3333_; uint8_t v___x_3334_; uint8_t v___x_3335_; 
+v_idx_3332_ = 0;
+v_env_3333_ = lean_st_ref_get_field(v_a_3330_, v_idx_3332_);
 v___x_3334_ = 1;
 v___x_3335_ = l_Lean_Environment_contains(v_env_3333_, v_lemmaName_3328_, v___x_3334_);
 lean_dec_ref(v_env_3333_);

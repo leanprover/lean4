@@ -21,7 +21,7 @@ lean_object* v0;
 uint8_t v1;
 };
 struct lean_results_1 l_Lean_Elab_Do_elabDoElem(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -481,11 +481,9 @@ return v_res_110_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_withInfoTreeContext___at___00Lean_Elab_withMacroExpansionInfo___at___00Lean_Elab_Term_withMacroExpansion___at___00Lean_Elab_Do_elabDoRepeat_spec__1_spec__2_spec__3___redArg___lam__0(lean_object* v___y_111_, lean_object* v_mkInfoTree_112_, lean_object* v___y_113_, lean_object* v___y_114_, lean_object* v___y_115_, lean_object* v___y_116_, lean_object* v___y_117_, lean_object* v_a_118_, lean_object* v_a_x3f_119_){
 _start:
 {
-lean_object* v___x_121_; lean_object* v_infoState_122_; lean_object* v_trees_123_; lean_object* v___x_124_; 
-v___x_121_ = lean_st_ref_get(v___y_111_);
-v_infoState_122_ = lean_ctor_get(v___x_121_, 8);
-lean_inc_ref(v_infoState_122_);
-lean_dec(v___x_121_);
+uint32_t v_idx_121_; lean_object* v_infoState_122_; lean_object* v_trees_123_; lean_object* v___x_124_; 
+v_idx_121_ = 8;
+v_infoState_122_ = lean_st_ref_get_field(v___y_111_, v_idx_121_);
 v_trees_123_ = lean_ctor_get(v_infoState_122_, 2);
 lean_inc_ref(v_trees_123_);
 lean_dec_ref(v_infoState_122_);
@@ -686,11 +684,9 @@ return v___x_180_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_getResetInfoTrees___at___00Lean_Elab_withInfoTreeContext___at___00Lean_Elab_withMacroExpansionInfo___at___00Lean_Elab_Term_withMacroExpansion___at___00Lean_Elab_Do_elabDoRepeat_spec__1_spec__2_spec__3_spec__4___redArg(lean_object* v___y_181_){
 _start:
 {
-lean_object* v___x_183_; lean_object* v_infoState_184_; lean_object* v_trees_185_; lean_object* v___x_186_; lean_object* v_infoState_187_; lean_object* v_env_188_; lean_object* v_nextMacroScope_189_; lean_object* v_ngen_190_; lean_object* v_auxDeclNGen_191_; lean_object* v_traceState_192_; lean_object* v_cache_193_; lean_object* v_recordedDeps_194_; lean_object* v_messages_195_; lean_object* v_snapshotTasks_196_; lean_object* v___x_198_; uint8_t v_isShared_199_; uint8_t v_isSharedCheck_217_; 
-v___x_183_ = lean_st_ref_get(v___y_181_);
-v_infoState_184_ = lean_ctor_get(v___x_183_, 8);
-lean_inc_ref(v_infoState_184_);
-lean_dec(v___x_183_);
+uint32_t v_idx_183_; lean_object* v_infoState_184_; lean_object* v_trees_185_; lean_object* v___x_186_; lean_object* v_infoState_187_; lean_object* v_env_188_; lean_object* v_nextMacroScope_189_; lean_object* v_ngen_190_; lean_object* v_auxDeclNGen_191_; lean_object* v_traceState_192_; lean_object* v_cache_193_; lean_object* v_recordedDeps_194_; lean_object* v_messages_195_; lean_object* v_snapshotTasks_196_; lean_object* v___x_198_; uint8_t v_isShared_199_; uint8_t v_isSharedCheck_217_; 
+v_idx_183_ = 8;
+v_infoState_184_ = lean_st_ref_get_field(v___y_181_, v_idx_183_);
 v_trees_185_ = lean_ctor_get(v_infoState_184_, 2);
 lean_inc_ref(v_trees_185_);
 lean_dec_ref(v_infoState_184_);
@@ -830,11 +826,9 @@ return v_res_220_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_withInfoTreeContext___at___00Lean_Elab_withMacroExpansionInfo___at___00Lean_Elab_Term_withMacroExpansion___at___00Lean_Elab_Do_elabDoRepeat_spec__1_spec__2_spec__3___redArg(lean_object* v_x_221_, lean_object* v_mkInfoTree_222_, lean_object* v___y_223_, lean_object* v___y_224_, lean_object* v___y_225_, lean_object* v___y_226_, lean_object* v___y_227_, lean_object* v___y_228_){
 _start:
 {
-lean_object* v___x_230_; lean_object* v_infoState_231_; uint8_t v_enabled_232_; 
-v___x_230_ = lean_st_ref_get(v___y_228_);
-v_infoState_231_ = lean_ctor_get(v___x_230_, 8);
-lean_inc_ref(v_infoState_231_);
-lean_dec(v___x_230_);
+uint32_t v_idx_230_; lean_object* v_infoState_231_; uint8_t v_enabled_232_; 
+v_idx_230_ = 8;
+v_infoState_231_ = lean_st_ref_get_field(v___y_228_, v_idx_230_);
 v_enabled_232_ = lean_ctor_get_uint8(v_infoState_231_, sizeof(void*)*3);
 lean_dec_ref(v_infoState_231_);
 if (v_enabled_232_ == 0)

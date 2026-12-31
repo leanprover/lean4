@@ -17,7 +17,7 @@ lean_object* l_Lean_Elab_Tactic_Do_SplitInfo_splitterName(lean_object*);
 lean_object* l_Lean_Expr_getAppNumArgs(lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_getRevArg_x21(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_array_get_size(lean_object*);
 size_t lean_ptr_addr(lean_object*);
 size_t lean_usize_shift_right(size_t, size_t);
@@ -996,7 +996,7 @@ return v_res_373_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_VCGen_mkBackwardRuleFromSpecCached(lean_object* v_specThm_376_, lean_object* v_info_377_, lean_object* v_a_378_, lean_object* v_a_379_, lean_object* v_a_380_, lean_object* v_a_381_, lean_object* v_a_382_, lean_object* v_a_383_, lean_object* v_a_384_, lean_object* v_a_385_, lean_object* v_a_386_, lean_object* v_a_387_, lean_object* v_a_388_){
 _start:
 {
-lean_object* v_proof_390_; lean_object* v_excessArgs_391_; lean_object* v___x_392_; lean_object* v___x_393_; lean_object* v___x_394_; lean_object* v___x_395_; lean_object* v_key_396_; lean_object* v___x_397_; lean_object* v_specBackwardRuleCache_398_; lean_object* v___x_399_; 
+lean_object* v_proof_390_; lean_object* v_excessArgs_391_; lean_object* v___x_392_; lean_object* v___x_393_; lean_object* v___x_394_; lean_object* v___x_395_; lean_object* v_key_396_; uint32_t v_idx_397_; lean_object* v_specBackwardRuleCache_398_; lean_object* v___x_399_; 
 v_proof_390_ = lean_ctor_get(v_specThm_376_, 1);
 v_excessArgs_391_ = lean_ctor_get(v_info_377_, 3);
 v___x_392_ = l_Lean_Elab_Tactic_VCGen_SpecAttr_SpecProof_key(v_proof_390_);
@@ -1008,10 +1008,8 @@ lean_ctor_set(v___x_395_, 1, v___x_394_);
 v_key_396_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_396_, 0, v___x_392_);
 lean_ctor_set(v_key_396_, 1, v___x_395_);
-v___x_397_ = lean_st_ref_get(v_a_379_);
-v_specBackwardRuleCache_398_ = lean_ctor_get(v___x_397_, 0);
-lean_inc_ref(v_specBackwardRuleCache_398_);
-lean_dec(v___x_397_);
+v_idx_397_ = 0;
+v_specBackwardRuleCache_398_ = lean_st_ref_get_field(v_a_379_, v_idx_397_);
 v___x_399_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Elab_Tactic_VCGen_mkBackwardRuleFromSpecCached_spec__0___redArg(v_specBackwardRuleCache_398_, v_key_396_);
 lean_dec_ref(v_specBackwardRuleCache_398_);
 if (lean_obj_tag(v___x_399_) == 1)
@@ -1338,7 +1336,7 @@ return v___x_507_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_VCGen_mkBackwardRuleForSplitCached___redArg(lean_object* v_splitInfo_508_, lean_object* v_info_509_, lean_object* v_a_510_, lean_object* v_a_511_, lean_object* v_a_512_, lean_object* v_a_513_, lean_object* v_a_514_, lean_object* v_a_515_, lean_object* v_a_516_){
 _start:
 {
-lean_object* v_excessArgs_518_; lean_object* v___x_519_; lean_object* v___x_520_; lean_object* v___x_521_; lean_object* v___x_522_; lean_object* v_key_523_; lean_object* v___x_524_; lean_object* v_wpSplitBackwardRuleCache_525_; lean_object* v___x_526_; 
+lean_object* v_excessArgs_518_; lean_object* v___x_519_; lean_object* v___x_520_; lean_object* v___x_521_; lean_object* v___x_522_; lean_object* v_key_523_; uint32_t v_idx_524_; lean_object* v_wpSplitBackwardRuleCache_525_; lean_object* v___x_526_; 
 v_excessArgs_518_ = lean_ctor_get(v_info_509_, 3);
 v___x_519_ = l_Lean_Elab_Tactic_Do_SplitInfo_splitterName(v_splitInfo_508_);
 v___x_520_ = l_Lean_Elab_Tactic_VCGen_WPApp_instWP(v_info_509_);
@@ -1349,10 +1347,8 @@ lean_ctor_set(v___x_522_, 1, v___x_521_);
 v_key_523_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_523_, 0, v___x_519_);
 lean_ctor_set(v_key_523_, 1, v___x_522_);
-v___x_524_ = lean_st_ref_get(v_a_510_);
-v_wpSplitBackwardRuleCache_525_ = lean_ctor_get(v___x_524_, 1);
-lean_inc_ref(v_wpSplitBackwardRuleCache_525_);
-lean_dec(v___x_524_);
+v_idx_524_ = 1;
+v_wpSplitBackwardRuleCache_525_ = lean_st_ref_get_field(v_a_510_, v_idx_524_);
 v___x_526_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Elab_Tactic_VCGen_mkBackwardRuleFromSpecCached_spec__0___redArg(v_wpSplitBackwardRuleCache_525_, v_key_523_);
 lean_dec_ref(v_wpSplitBackwardRuleCache_525_);
 if (lean_obj_tag(v___x_526_) == 1)
@@ -2366,7 +2362,7 @@ goto v___jp_838_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_VCGen_mkBackwardRuleForAssertionSplitCached___redArg(lean_object* v_splitInfo_900_, lean_object* v_rel_901_, lean_object* v_numStates_902_, uint8_t v_inPre_903_, lean_object* v_a_904_, lean_object* v_a_905_, lean_object* v_a_906_, lean_object* v_a_907_, lean_object* v_a_908_, lean_object* v_a_909_, lean_object* v_a_910_){
 _start:
 {
-lean_object* v___x_912_; lean_object* v___x_913_; lean_object* v___x_914_; lean_object* v___x_915_; lean_object* v___x_916_; lean_object* v___x_917_; lean_object* v___x_918_; lean_object* v___x_919_; lean_object* v___x_920_; lean_object* v_key_921_; lean_object* v___x_922_; lean_object* v_assertionSplitBackwardRuleCache_923_; lean_object* v___x_924_; 
+lean_object* v___x_912_; lean_object* v___x_913_; lean_object* v___x_914_; lean_object* v___x_915_; lean_object* v___x_916_; lean_object* v___x_917_; lean_object* v___x_918_; lean_object* v___x_919_; lean_object* v___x_920_; lean_object* v_key_921_; uint32_t v_idx_922_; lean_object* v_assertionSplitBackwardRuleCache_923_; lean_object* v___x_924_; 
 v___x_912_ = l_Lean_Elab_Tactic_Do_SplitInfo_splitterName(v_splitInfo_900_);
 v___x_913_ = lean_unsigned_to_nat(1u);
 v___x_914_ = l_Lean_Expr_getAppNumArgs(v_rel_901_);
@@ -2386,10 +2382,8 @@ lean_ctor_set(v___x_920_, 1, v___x_918_);
 v_key_921_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_921_, 0, v___x_912_);
 lean_ctor_set(v_key_921_, 1, v___x_920_);
-v___x_922_ = lean_st_ref_get(v_a_904_);
-v_assertionSplitBackwardRuleCache_923_ = lean_ctor_get(v___x_922_, 2);
-lean_inc_ref(v_assertionSplitBackwardRuleCache_923_);
-lean_dec(v___x_922_);
+v_idx_922_ = 2;
+v_assertionSplitBackwardRuleCache_923_ = lean_st_ref_get_field(v_a_904_, v_idx_922_);
 v___x_924_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Elab_Tactic_VCGen_mkBackwardRuleForAssertionSplitCached_spec__0___redArg(v_assertionSplitBackwardRuleCache_923_, v_key_921_);
 lean_dec_ref(v_assertionSplitBackwardRuleCache_923_);
 if (lean_obj_tag(v___x_924_) == 1)
@@ -3193,17 +3187,15 @@ return v_res_1253_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_VCGen_mkLatticeOpRuleCached___redArg(lean_object* v_rhs_1254_, lean_object* v_op_1255_, lean_object* v_a_1256_, lean_object* v_a_1257_, lean_object* v_a_1258_, lean_object* v_a_1259_, lean_object* v_a_1260_, lean_object* v_a_1261_, lean_object* v_a_1262_){
 _start:
 {
-lean_object* v_numConst_1264_; lean_object* v___x_1265_; lean_object* v___x_1266_; lean_object* v_key_1267_; lean_object* v___x_1268_; lean_object* v_latticeBackwardRuleCache_1269_; lean_object* v___x_1270_; 
+lean_object* v_numConst_1264_; lean_object* v___x_1265_; lean_object* v___x_1266_; lean_object* v_key_1267_; uint32_t v_idx_1268_; lean_object* v_latticeBackwardRuleCache_1269_; lean_object* v___x_1270_; 
 v_numConst_1264_ = lean_ctor_get(v_op_1255_, 1);
 v___x_1265_ = l_Lean_Expr_getAppPrefix(v_rhs_1254_, v_numConst_1264_);
 v___x_1266_ = l_Lean_Expr_getAppNumArgs(v_rhs_1254_);
 v_key_1267_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1267_, 0, v___x_1265_);
 lean_ctor_set(v_key_1267_, 1, v___x_1266_);
-v___x_1268_ = lean_st_ref_get(v_a_1256_);
-v_latticeBackwardRuleCache_1269_ = lean_ctor_get(v___x_1268_, 3);
-lean_inc_ref(v_latticeBackwardRuleCache_1269_);
-lean_dec(v___x_1268_);
+v_idx_1268_ = 3;
+v_latticeBackwardRuleCache_1269_ = lean_st_ref_get_field(v_a_1256_, v_idx_1268_);
 v___x_1270_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Elab_Tactic_VCGen_mkLatticeOpRuleCached_spec__0___redArg(v_latticeBackwardRuleCache_1269_, v_key_1267_);
 lean_dec_ref(v_latticeBackwardRuleCache_1269_);
 if (lean_obj_tag(v___x_1270_) == 1)
@@ -3481,17 +3473,15 @@ return v___x_1388_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_VCGen_mkFrameBackwardRuleCached___redArg(lean_object* v_fp_1389_, lean_object* v_info_1390_, lean_object* v_a_1391_, lean_object* v_a_1392_, lean_object* v_a_1393_, lean_object* v_a_1394_, lean_object* v_a_1395_, lean_object* v_a_1396_, lean_object* v_a_1397_){
 _start:
 {
-lean_object* v_excessArgs_1399_; lean_object* v___x_1400_; lean_object* v___x_1401_; lean_object* v_key_1402_; lean_object* v___x_1403_; lean_object* v_frameBackwardRuleCache_1404_; lean_object* v___x_1405_; 
+lean_object* v_excessArgs_1399_; lean_object* v___x_1400_; lean_object* v___x_1401_; lean_object* v_key_1402_; uint32_t v_idx_1403_; lean_object* v_frameBackwardRuleCache_1404_; lean_object* v___x_1405_; 
 v_excessArgs_1399_ = lean_ctor_get(v_info_1390_, 3);
 v___x_1400_ = l_Lean_Elab_Tactic_VCGen_WPApp_instWP(v_info_1390_);
 v___x_1401_ = lean_array_get_size(v_excessArgs_1399_);
 v_key_1402_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_key_1402_, 0, v___x_1400_);
 lean_ctor_set(v_key_1402_, 1, v___x_1401_);
-v___x_1403_ = lean_st_ref_get(v_a_1391_);
-v_frameBackwardRuleCache_1404_ = lean_ctor_get(v___x_1403_, 4);
-lean_inc_ref(v_frameBackwardRuleCache_1404_);
-lean_dec(v___x_1403_);
+v_idx_1403_ = 4;
+v_frameBackwardRuleCache_1404_ = lean_st_ref_get_field(v_a_1391_, v_idx_1403_);
 v___x_1405_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Elab_Tactic_VCGen_mkLatticeOpRuleCached_spec__0___redArg(v_frameBackwardRuleCache_1404_, v_key_1402_);
 lean_dec_ref(v_frameBackwardRuleCache_1404_);
 if (lean_obj_tag(v___x_1405_) == 1)
@@ -4240,11 +4230,9 @@ return v___x_1652_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Elab_Tactic_VCGen_mkBackwardRuleForRIntroCached___redArg(lean_object* v_e_1657_, lean_object* v_a_1658_, lean_object* v_a_1659_, lean_object* v_a_1660_, lean_object* v_a_1661_, lean_object* v_a_1662_, lean_object* v_a_1663_, lean_object* v_a_1664_){
 _start:
 {
-lean_object* v___x_1666_; lean_object* v_rintroBackwardRuleCache_1667_; lean_object* v_declName_1668_; lean_object* v_numPremises_1669_; lean_object* v___x_1670_; 
-v___x_1666_ = lean_st_ref_get(v_a_1658_);
-v_rintroBackwardRuleCache_1667_ = lean_ctor_get(v___x_1666_, 5);
-lean_inc_ref(v_rintroBackwardRuleCache_1667_);
-lean_dec(v___x_1666_);
+uint32_t v_idx_1666_; lean_object* v_rintroBackwardRuleCache_1667_; lean_object* v_declName_1668_; lean_object* v_numPremises_1669_; lean_object* v___x_1670_; 
+v_idx_1666_ = 5;
+v_rintroBackwardRuleCache_1667_ = lean_st_ref_get_field(v_a_1658_, v_idx_1666_);
 v_declName_1668_ = lean_ctor_get(v_e_1657_, 0);
 lean_inc(v_declName_1668_);
 v_numPremises_1669_ = lean_ctor_get(v_e_1657_, 1);

@@ -15,8 +15,9 @@ extern "C" {
 #endif
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* lean_nat_to_int(lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 {
 lean_object* v0;
 uint8_t v1;
@@ -3540,11 +3541,9 @@ return v_res_1421_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_Meta_Grind_Arith_Cutsat_DvdCnstr_throwUnexpected_spec__0_spec__0(lean_object* v_msgData_1422_, lean_object* v___y_1423_, lean_object* v___y_1424_, lean_object* v___y_1425_, lean_object* v___y_1426_){
 _start:
 {
-lean_object* v___x_1428_; lean_object* v_env_1429_; uint8_t v___x_1430_; lean_object* v_env_1431_; lean_object* v___x_1432_; lean_object* v_toCold_1433_; lean_object* v_mctx_1434_; lean_object* v_lctx_1435_; lean_object* v_options_1436_; lean_object* v___x_1437_; lean_object* v___x_1438_; uint8_t v_tag_1439_; 
-v___x_1428_ = lean_st_ref_get(v___y_1426_);
-v_env_1429_ = lean_ctor_get(v___x_1428_, 0);
-lean_inc_ref(v_env_1429_);
-lean_dec(v___x_1428_);
+uint32_t v_idx_1428_; lean_object* v_env_1429_; uint8_t v___x_1430_; lean_object* v_env_1431_; lean_object* v___x_1432_; lean_object* v_toCold_1433_; lean_object* v_mctx_1434_; lean_object* v_lctx_1435_; lean_object* v_options_1436_; lean_object* v___x_1437_; lean_object* v___x_1438_; uint8_t v_tag_1439_; 
+v_idx_1428_ = 0;
+v_env_1429_ = lean_st_ref_get_field(v___y_1426_, v_idx_1428_);
 v___x_1430_ = 0;
 v_env_1431_ = l_Lean_Environment_setRecordingDeps(v_env_1429_, v___x_1430_);
 v___x_1432_ = lean_st_ref_get(v___y_1424_);

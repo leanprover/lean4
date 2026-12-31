@@ -32,7 +32,7 @@ lean_object* lean_array_uget_borrowed(lean_object*, size_t);
 lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 uint8_t l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(lean_object*, lean_object*);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 size_t lean_ptr_addr(lean_object*);
 size_t lean_usize_mod(size_t, size_t);
 lean_object* lean_array_uget(lean_object*, size_t);
@@ -54,6 +54,7 @@ extern lean_object* l_Lean_ForEachExprWhere_initCache;
 lean_object* lean_st_mk_ref(lean_object*);
 uint64_t l_Lean_Expr_hash(lean_object*);
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 size_t lean_usize_add(size_t, size_t);
 lean_object* lean_array_push(lean_object*, lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_findParam_x3f___redArg(uint8_t, lean_object*, lean_object*);
@@ -1220,11 +1221,9 @@ return v_m_344_;
 LEAN_EXPORT struct lean_results_1 l_Lean_ForEachExprWhere_checked___at___00__private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00Lean_Compiler_LCNF_Closure_collectType_spec__2_spec__4_spec__10___redArg(lean_object* v_e_387_, lean_object* v_a_388_){
 _start:
 {
-lean_object* v___x_390_; lean_object* v_checked_391_; uint8_t v___x_392_; 
-v___x_390_ = lean_st_ref_get(v_a_388_);
-v_checked_391_ = lean_ctor_get(v___x_390_, 1);
-lean_inc_ref(v_checked_391_);
-lean_dec(v___x_390_);
+uint32_t v_idx_390_; lean_object* v_checked_391_; uint8_t v___x_392_; 
+v_idx_390_ = 1;
+v_checked_391_ = lean_st_ref_get_field(v_a_388_, v_idx_390_);
 v___x_392_ = l_Std_DHashMap_Internal_Raw_u2080_contains___at___00Lean_ForEachExprWhere_checked___at___00__private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00Lean_Compiler_LCNF_Closure_collectType_spec__2_spec__4_spec__10_spec__14___redArg(v_checked_391_, v_e_387_);
 lean_dec_ref(v_checked_391_);
 if (v___x_392_ == 0)
@@ -1307,11 +1306,9 @@ return v_res_413_;
 LEAN_EXPORT struct lean_results_1 l_Lean_ForEachExprWhere_visited___at___00__private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00Lean_Compiler_LCNF_Closure_collectType_spec__2_spec__4_spec__9___redArg(lean_object* v_e_414_, lean_object* v_a_415_){
 _start:
 {
-lean_object* v___x_417_; lean_object* v_visited_418_; size_t v___x_419_; size_t v___x_420_; size_t v___x_421_; lean_object* v___x_422_; size_t v___x_423_; uint8_t v___x_424_; 
-v___x_417_ = lean_st_ref_get(v_a_415_);
-v_visited_418_ = lean_ctor_get(v___x_417_, 0);
-lean_inc_ref(v_visited_418_);
-lean_dec(v___x_417_);
+uint32_t v_idx_417_; lean_object* v_visited_418_; size_t v___x_419_; size_t v___x_420_; size_t v___x_421_; lean_object* v___x_422_; size_t v___x_423_; uint8_t v___x_424_; 
+v_idx_417_ = 0;
+v_visited_418_ = lean_st_ref_get_field(v_a_415_, v_idx_417_);
 v___x_419_ = lean_ptr_addr(v_e_414_);
 v___x_420_ = ((size_t)8191ULL);
 v___x_421_ = lean_usize_mod(v___x_419_, v___x_420_);
@@ -2520,11 +2517,9 @@ return v___x_842_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_Closure_collectFVar(lean_object* v_fvarId_843_, lean_object* v_a_844_, lean_object* v_a_845_, lean_object* v_a_846_, lean_object* v_a_847_, lean_object* v_a_848_, lean_object* v_a_849_){
 _start:
 {
-lean_object* v___x_851_; lean_object* v_visited_852_; uint8_t v___x_853_; 
-v___x_851_ = lean_st_ref_get(v_a_845_);
-v_visited_852_ = lean_ctor_get(v___x_851_, 0);
-lean_inc_ref(v_visited_852_);
-lean_dec(v___x_851_);
+uint32_t v_idx_851_; lean_object* v_visited_852_; uint8_t v___x_853_; 
+v_idx_851_ = 0;
+v_visited_852_ = lean_st_ref_get_field(v_a_845_, v_idx_851_);
 v___x_853_ = l_Std_DHashMap_Internal_Raw_u2080_contains___at___00Lean_Compiler_LCNF_Closure_collectFVar_spec__4___redArg(v_visited_852_, v_fvarId_843_);
 lean_dec_ref(v_visited_852_);
 if (v___x_853_ == 0)

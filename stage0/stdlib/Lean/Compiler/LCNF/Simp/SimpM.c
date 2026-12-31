@@ -13,6 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 {
 lean_object* v0;
@@ -703,11 +704,9 @@ return v___x_126_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_Simp_instMonadFVarSubstSimpMPureFalse___lam__0(lean_object* v___y_139_, lean_object* v___y_140_, lean_object* v___y_141_, lean_object* v___y_142_, lean_object* v___y_143_, lean_object* v___y_144_, lean_object* v___y_145_){
 _start:
 {
-lean_object* v___x_147_; lean_object* v_subst_148_; uint8_t v_tag_149_; 
-v___x_147_ = lean_st_ref_get(v___y_140_);
-v_subst_148_ = lean_ctor_get(v___x_147_, 0);
-lean_inc_ref(v_subst_148_);
-lean_dec(v___x_147_);
+uint32_t v_idx_147_; lean_object* v_subst_148_; uint8_t v_tag_149_; 
+v_idx_147_ = 0;
+v_subst_148_ = lean_st_ref_get_field(v___y_140_, v_idx_147_);
 v_tag_149_ = 0;
 struct lean_results_1 _res = {v_subst_148_, v_tag_149_};
 return _res;
@@ -1845,12 +1844,10 @@ return v___x_617_;
 LEAN_EXPORT struct lean_results_1 l_Lean_throwError___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__0___redArg(lean_object* v_msg_618_, lean_object* v___y_619_, lean_object* v___y_620_, lean_object* v___y_621_, lean_object* v___y_622_){
 _start:
 {
-lean_object* v_ref_624_; lean_object* v___x_625_; lean_object* v_env_626_; lean_object* v___x_627_; lean_object* v___y_628_; uint8_t v___y_629_; 
+lean_object* v_ref_624_; uint32_t v_idx_625_; lean_object* v_env_626_; lean_object* v___x_627_; lean_object* v___y_628_; uint8_t v___y_629_; 
 v_ref_624_ = lean_ctor_get(v___y_621_, 2);
-v___x_625_ = lean_st_ref_get(v___y_622_);
-v_env_626_ = lean_ctor_get(v___x_625_, 0);
-lean_inc_ref(v_env_626_);
-lean_dec(v___x_625_);
+v_idx_625_ = 0;
+v_env_626_ = lean_st_ref_get_field(v___y_622_, v_idx_625_);
 v___x_627_ = lean_st_ref_get(v___y_620_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_619_);
@@ -1979,12 +1976,10 @@ return v_res_676_;
 LEAN_EXPORT struct lean_results_1 l_Lean_addTrace___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__2___redArg(lean_object* v_cls_680_, lean_object* v_msg_681_, lean_object* v___y_682_, lean_object* v___y_683_, lean_object* v___y_684_, lean_object* v___y_685_){
 _start:
 {
-lean_object* v_ref_687_; lean_object* v___x_688_; lean_object* v_env_689_; lean_object* v___x_690_; lean_object* v___y_691_; uint8_t v___y_692_; 
+lean_object* v_ref_687_; uint32_t v_idx_688_; lean_object* v_env_689_; lean_object* v___x_690_; lean_object* v___y_691_; uint8_t v___y_692_; 
 v_ref_687_ = lean_ctor_get(v___y_684_, 2);
-v___x_688_ = lean_st_ref_get(v___y_685_);
-v_env_689_ = lean_ctor_get(v___x_688_, 0);
-lean_inc_ref(v_env_689_);
-lean_dec(v___x_688_);
+v_idx_688_ = 0;
+v_env_689_ = lean_st_ref_get_field(v___y_685_, v_idx_688_);
 v___x_690_ = lean_st_ref_get(v___y_683_);
 {
 struct lean_results_1 _res = l_Lean_Compiler_LCNF_getPurity___redArg(v___y_682_);
@@ -2356,10 +2351,10 @@ return v___x_822_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__1_spec__1___redArg___boxed(lean_object* v_x_823_, lean_object* v_x_824_, lean_object* v_x_825_){
 _start:
 {
-size_t v_x_5983__boxed_826_; lean_object* v_res_827_; 
-v_x_5983__boxed_826_ = lean_unbox_usize(v_x_824_);
+size_t v_x_5985__boxed_826_; lean_object* v_res_827_; 
+v_x_5985__boxed_826_ = lean_unbox_usize(v_x_824_);
 lean_dec(v_x_824_);
-v_res_827_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__1_spec__1___redArg(v_x_823_, v_x_5983__boxed_826_, v_x_825_);
+v_res_827_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__1_spec__1___redArg(v_x_823_, v_x_5985__boxed_826_, v_x_825_);
 lean_dec(v_x_825_);
 lean_dec_ref(v_x_823_);
 return v_res_827_;
@@ -2790,10 +2785,10 @@ return v___x_977_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__1_spec__1___boxed(lean_object* v_00_u03b2_978_, lean_object* v_x_979_, lean_object* v_x_980_, lean_object* v_x_981_){
 _start:
 {
-size_t v_x_6292__boxed_982_; lean_object* v_res_983_; 
-v_x_6292__boxed_982_ = lean_unbox_usize(v_x_980_);
+size_t v_x_6294__boxed_982_; lean_object* v_res_983_; 
+v_x_6294__boxed_982_ = lean_unbox_usize(v_x_980_);
 lean_dec(v_x_980_);
-v_res_983_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__1_spec__1(v_00_u03b2_978_, v_x_979_, v_x_6292__boxed_982_, v_x_981_);
+v_res_983_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Compiler_LCNF_Simp_SimpM_0__Lean_Compiler_LCNF_Simp_withInlining_check_spec__1_spec__1(v_00_u03b2_978_, v_x_979_, v_x_6294__boxed_982_, v_x_981_);
 lean_dec(v_x_981_);
 lean_dec_ref(v_x_979_);
 return v_res_983_;
@@ -3780,11 +3775,9 @@ return v_res_1386_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_Simp_withAddMustInline___redArg(lean_object* v_fvarId_1387_, lean_object* v_x_1388_, lean_object* v_a_1389_, lean_object* v_a_1390_, lean_object* v_a_1391_, lean_object* v_a_1392_, lean_object* v_a_1393_, lean_object* v_a_1394_, lean_object* v_a_1395_){
 _start:
 {
-lean_object* v___x_1397_; lean_object* v_funDeclInfoMap_1398_; lean_object* v___x_1399_; lean_object* v_a_1401_; lean_object* v___y_1406_; uint8_t v___y_1407_; lean_object* v___x_1408_; 
-v___x_1397_ = lean_st_ref_get(v_a_1390_);
-v_funDeclInfoMap_1398_ = lean_ctor_get(v___x_1397_, 3);
-lean_inc_ref(v_funDeclInfoMap_1398_);
-lean_dec(v___x_1397_);
+uint32_t v_idx_1397_; lean_object* v_funDeclInfoMap_1398_; lean_object* v___x_1399_; lean_object* v_a_1401_; lean_object* v___y_1406_; uint8_t v___y_1407_; lean_object* v___x_1408_; 
+v_idx_1397_ = 3;
+v_funDeclInfoMap_1398_ = lean_st_ref_get_field(v_a_1390_, v_idx_1397_);
 v___x_1399_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Compiler_LCNF_Simp_withAddMustInline_spec__0___redArg(v_funDeclInfoMap_1398_, v_fvarId_1387_);
 lean_dec_ref(v_funDeclInfoMap_1398_);
 lean_inc(v_fvarId_1387_);
@@ -3963,11 +3956,9 @@ return v_res_1472_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_Simp_isOnceOrMustInline___redArg(lean_object* v_fvarId_1473_, lean_object* v_a_1474_){
 _start:
 {
-lean_object* v___x_1484_; lean_object* v_funDeclInfoMap_1485_; lean_object* v___x_1486_; 
-v___x_1484_ = lean_st_ref_get(v_a_1474_);
-v_funDeclInfoMap_1485_ = lean_ctor_get(v___x_1484_, 3);
-lean_inc_ref(v_funDeclInfoMap_1485_);
-lean_dec(v___x_1484_);
+uint32_t v_idx_1484_; lean_object* v_funDeclInfoMap_1485_; lean_object* v___x_1486_; 
+v_idx_1484_ = 3;
+v_funDeclInfoMap_1485_ = lean_st_ref_get_field(v_a_1474_, v_idx_1484_);
 v___x_1486_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_Compiler_LCNF_Simp_withAddMustInline_spec__0___redArg(v_funDeclInfoMap_1485_, v_fvarId_1473_);
 lean_dec_ref(v_funDeclInfoMap_1485_);
 if (lean_obj_tag(v___x_1486_) == 1)

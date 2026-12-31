@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Lean_Environment_find_x3f(lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_stringToMessageData(lean_object*);
 lean_object* l_Lean_MessageData_ofConstName(lean_object*, uint8_t);
@@ -34,6 +34,7 @@ uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 extern lean_object* l_Lean_unknownIdentifierMessageTag;
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Environment_setRecordingDeps(lean_object*, uint8_t);
 lean_object* l_Lean_ConstantInfo_levelParams(lean_object*);
 lean_object* l_Lean_Expr_instantiateLevelParamsNoCache(lean_object*, lean_object*, lean_object*);
@@ -1482,12 +1483,10 @@ return v___x_419_;
 LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_getOtherDeclBaseType_spec__1___redArg(lean_object* v_ext_420_, lean_object* v_a_421_, lean_object* v_a_422_){
 _start:
 {
-lean_object* v___x_424_; lean_object* v___x_425_; lean_object* v_env_426_; lean_object* v_asyncMode_427_; lean_object* v___x_428_; uint8_t v___x_429_; lean_object* v___x_430_; lean_object* v_snd_431_; lean_object* v___x_432_; uint8_t v_tag_433_; 
+lean_object* v___x_424_; uint32_t v_idx_425_; lean_object* v_env_426_; lean_object* v_asyncMode_427_; lean_object* v___x_428_; uint8_t v___x_429_; lean_object* v___x_430_; lean_object* v_snd_431_; lean_object* v___x_432_; uint8_t v_tag_433_; 
 v___x_424_ = lean_obj_once(&l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_getOtherDeclBaseType_spec__1___redArg___closed__1, &l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_getOtherDeclBaseType_spec__1___redArg___closed__1_once, _init_l_Lean_Compiler_LCNF_CacheExtension_find_x3f___at___00Lean_Compiler_LCNF_getOtherDeclBaseType_spec__1___redArg___closed__1);
-v___x_425_ = lean_st_ref_get(v_a_422_);
-v_env_426_ = lean_ctor_get(v___x_425_, 0);
-lean_inc_ref(v_env_426_);
-lean_dec(v___x_425_);
+v_idx_425_ = 0;
+v_env_426_ = lean_st_ref_get_field(v_a_422_, v_idx_425_);
 v_asyncMode_427_ = lean_ctor_get(v_ext_420_, 2);
 v___x_428_ = lean_box(0);
 v___x_429_ = 0;
@@ -1842,12 +1841,10 @@ return v___x_551_;
 LEAN_EXPORT struct lean_results_1 l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_Compiler_LCNF_getOtherDeclBaseType_spec__0_spec__0_spec__2_spec__7_spec__8_spec__9___redArg(lean_object* v_msg_552_, lean_object* v_declHint_553_, lean_object* v___y_554_){
 _start:
 {
-lean_object* v___x_556_; lean_object* v___x_557_; lean_object* v_env_558_; uint8_t v___x_559_; 
+lean_object* v___x_556_; uint32_t v_idx_557_; lean_object* v_env_558_; uint8_t v___x_559_; 
 v___x_556_ = lean_box(0);
-v___x_557_ = lean_st_ref_get(v___y_554_);
-v_env_558_ = lean_ctor_get(v___x_557_, 0);
-lean_inc_ref(v_env_558_);
-lean_dec(v___x_557_);
+v_idx_557_ = 0;
+v_env_558_ = lean_st_ref_get_field(v___y_554_, v_idx_557_);
 v___x_559_ = l_Lean_Name_isAnonymous(v_declHint_553_);
 if (v___x_559_ == 0)
 {
@@ -2217,11 +2214,9 @@ return v_res_702_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getConstInfo___at___00Lean_Compiler_LCNF_getOtherDeclBaseType_spec__0(lean_object* v_constName_703_, lean_object* v___y_704_, lean_object* v___y_705_){
 _start:
 {
-lean_object* v___x_707_; lean_object* v_env_708_; uint8_t v___x_709_; lean_object* v___x_710_; 
-v___x_707_ = lean_st_ref_get(v___y_705_);
-v_env_708_ = lean_ctor_get(v___x_707_, 0);
-lean_inc_ref(v_env_708_);
-lean_dec(v___x_707_);
+uint32_t v_idx_707_; lean_object* v_env_708_; uint8_t v___x_709_; lean_object* v___x_710_; 
+v_idx_707_ = 0;
+v_env_708_ = lean_st_ref_get_field(v___y_705_, v_idx_707_);
 v___x_709_ = 0;
 v___x_710_ = l_Lean_Environment_find_x3f(v_env_708_, v_constName_703_, v___x_709_);
 lean_dec_ref(v_env_708_);

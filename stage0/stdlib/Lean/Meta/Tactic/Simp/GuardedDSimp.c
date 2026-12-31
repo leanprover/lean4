@@ -50,6 +50,7 @@ struct lean_results_1 l_Lean_Meta_mkLambdaFVars(lean_object*, lean_object*, uint
 lean_object* l_Lean_Expr_lam___override(lean_object*, lean_object*, lean_object*, uint8_t);
 struct lean_results_1 l___private_Lean_Meta_Basic_0__Lean_Meta_withLetDeclImp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_mkAppN(lean_object*, lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 struct lean_results_1 l_Lean_Meta_getFunInfoNArgs(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
@@ -1040,13 +1041,11 @@ uint8_t v___x_228_;
 v___x_228_ = lean_expr_eqv(v___y_227_, v_e_160_);
 if (v___x_228_ == 0)
 {
-lean_object* v___x_229_; lean_object* v_lastRewrite_x3f_230_; 
+uint32_t v_idx_229_; lean_object* v_lastRewrite_x3f_230_; 
 lean_del_object(v___x_206_);
 lean_del_object(v___x_183_);
-v___x_229_ = lean_st_ref_get(v___y_165_);
-v_lastRewrite_x3f_230_ = lean_ctor_get(v___x_229_, 10);
-lean_inc(v_lastRewrite_x3f_230_);
-lean_dec(v___x_229_);
+v_idx_229_ = 10;
+v_lastRewrite_x3f_230_ = lean_st_ref_get_field(v___y_165_, v_idx_229_);
 if (!lean_is_scalar(v_lastRewrite_x3f_230_))
 {
 lean_object* v_val_233_; lean_object* v_snd_234_; lean_object* v___x_236_; uint8_t v_isShared_237_; uint8_t v_isSharedCheck_256_; 
@@ -3783,16 +3782,12 @@ goto v_resetjp_1406_;
 }
 v_resetjp_1406_:
 {
-uint8_t v_again_1409_; lean_object* v___x_1410_; lean_object* v_numRefused_1411_; lean_object* v___x_1412_; lean_object* v_refusal_x3f_1413_; lean_object* v___x_1414_; lean_object* v___y_1415_; uint8_t v___y_1416_; 
+uint8_t v_again_1409_; uint32_t v_idx_1410_; lean_object* v_numRefused_1411_; uint32_t v_idx_1412_; lean_object* v_refusal_x3f_1413_; lean_object* v___x_1414_; lean_object* v___y_1415_; uint8_t v___y_1416_; 
 v_again_1409_ = 1;
-v___x_1410_ = lean_st_ref_get(v___y_1373_);
-v_numRefused_1411_ = lean_ctor_get(v___x_1410_, 7);
-lean_inc(v_numRefused_1411_);
-lean_dec(v___x_1410_);
-v___x_1412_ = lean_st_ref_get(v___y_1373_);
-v_refusal_x3f_1413_ = lean_ctor_get(v___x_1412_, 8);
-lean_inc(v_refusal_x3f_1413_);
-lean_dec(v___x_1412_);
+v_idx_1410_ = 7;
+v_numRefused_1411_ = lean_st_ref_get_field(v___y_1373_, v_idx_1410_);
+v_idx_1412_ = 8;
+v_refusal_x3f_1413_ = lean_st_ref_get_field(v___y_1373_, v_idx_1412_);
 v___x_1414_ = lean_box(0);
 lean_inc(v_fst_1405_);
 lean_inc(v_fst_1401_);
@@ -4766,14 +4761,12 @@ v___y_1698_ = _res.v1;
 }
 if (v___y_1698_ == 0)
 {
-lean_object* v_paramInfo_1699_; lean_object* v___x_1700_; lean_object* v_refusal_x3f_1701_; lean_object* v___x_1702_; uint8_t v___x_1703_; lean_object* v___y_1704_; uint8_t v___y_1705_; 
+lean_object* v_paramInfo_1699_; uint32_t v_idx_1700_; lean_object* v_refusal_x3f_1701_; lean_object* v___x_1702_; uint8_t v___x_1703_; lean_object* v___y_1704_; uint8_t v___y_1705_; 
 v_paramInfo_1699_ = lean_ctor_get(v___y_1697_, 0);
 lean_inc_ref(v_paramInfo_1699_);
 lean_dec(v___y_1697_);
-v___x_1700_ = lean_st_ref_get(v___y_1690_);
-v_refusal_x3f_1701_ = lean_ctor_get(v___x_1700_, 8);
-lean_inc(v_refusal_x3f_1701_);
-lean_dec(v___x_1700_);
+v_idx_1700_ = 8;
+v_refusal_x3f_1701_ = lean_st_ref_get_field(v___y_1690_, v_idx_1700_);
 v___x_1702_ = lean_box(0);
 v___x_1703_ = 0;
 lean_inc_ref(v_args_1686_);

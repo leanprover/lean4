@@ -21,7 +21,7 @@ lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_array_push(lean_object*, lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* lean_array_uget_borrowed(lean_object*, size_t);
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_NameSet_contains(lean_object*, lean_object*);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_NameSet_insert(lean_object*, lean_object*);
@@ -31,6 +31,7 @@ lean_object* v0;
 uint8_t v1;
 };
 struct lean_results_1 l_Lean_Compiler_LCNF_getLocalImpureDecl_x3f___redArg(lean_object*, lean_object*);
+lean_object* lean_st_ref_get(lean_object*);
 struct lean_results_1 l_Lean_Compiler_LCNF_getResultLayout_x3f___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Compiler_LCNF_mkBoxedName(lean_object*);
 uint8_t l_Lean_isIOUnitInitFn(lean_object*, lean_object*);
@@ -327,12 +328,10 @@ lean_object* v_a_89_; lean_object* v___y_95_; lean_object* v___y_98_; uint8_t v_
 v___x_103_ = lean_usize_dec_eq(v_i_81_, v_stop_82_);
 if (v___x_103_ == 0)
 {
-lean_object* v___x_104_; lean_object* v___x_105_; lean_object* v_visited_106_; uint8_t v___x_107_; 
+lean_object* v___x_104_; uint32_t v_idx_105_; lean_object* v_visited_106_; uint8_t v___x_107_; 
 v___x_104_ = lean_array_uget_borrowed(v_as_80_, v_i_81_);
-v___x_105_ = lean_st_ref_get(v___y_84_);
-v_visited_106_ = lean_ctor_get(v___x_105_, 0);
-lean_inc(v_visited_106_);
-lean_dec(v___x_105_);
+v_idx_105_ = 0;
+v_visited_106_ = lean_st_ref_get_field(v___y_84_, v_idx_105_);
 v___x_107_ = l_Lean_NameSet_contains(v_visited_106_, v___x_104_);
 lean_dec(v_visited_106_);
 if (v___x_107_ == 0)

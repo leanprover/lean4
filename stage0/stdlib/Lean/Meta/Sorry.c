@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 uint8_t l_Lean_Environment_contains(lean_object*, lean_object*, uint8_t);
 uint8_t l_Lean_Expr_isSorry(lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
@@ -154,11 +154,9 @@ LEAN_EXPORT lean_object* l_Lean_Declaration_forEachSorryM(lean_object*, lean_obj
 LEAN_EXPORT struct lean_results_1 l_Lean_hasConst___at___00Lean_Meta_mkSorry_spec__0___redArg(lean_object* v_constName_1_, uint8_t v_skipRealize_2_, lean_object* v___y_3_){
 _start:
 {
-lean_object* v___x_5_; lean_object* v_env_6_; uint8_t v___x_7_; uint8_t v_tag_8_; lean_object* v___x_9_; 
-v___x_5_ = lean_st_ref_get(v___y_3_);
-v_env_6_ = lean_ctor_get(v___x_5_, 0);
-lean_inc_ref(v_env_6_);
-lean_dec(v___x_5_);
+uint32_t v_idx_5_; lean_object* v_env_6_; uint8_t v___x_7_; uint8_t v_tag_8_; lean_object* v___x_9_; 
+v_idx_5_ = 0;
+v_env_6_ = lean_st_ref_get_field(v___y_3_, v_idx_5_);
 v___x_7_ = l_Lean_Environment_contains(v_env_6_, v_constName_1_, v_skipRealize_2_);
 lean_dec_ref(v_env_6_);
 v_tag_8_ = 0;
@@ -650,11 +648,9 @@ return v_res_186_;
 LEAN_EXPORT struct lean_results_1 l_Lean_getMainModule___at___00Lean_Meta_mkLabeledSorry_spec__0___redArg(lean_object* v___y_187_){
 _start:
 {
-lean_object* v___x_189_; lean_object* v_env_190_; lean_object* v___x_191_; lean_object* v_mainModule_192_; uint8_t v_tag_193_; 
-v___x_189_ = lean_st_ref_get(v___y_187_);
-v_env_190_ = lean_ctor_get(v___x_189_, 0);
-lean_inc_ref(v_env_190_);
-lean_dec(v___x_189_);
+uint32_t v_idx_189_; lean_object* v_env_190_; lean_object* v___x_191_; lean_object* v_mainModule_192_; uint8_t v_tag_193_; 
+v_idx_189_ = 0;
+v_env_190_ = lean_st_ref_get_field(v___y_187_, v_idx_189_);
 v___x_191_ = l_Lean_Environment_header(v_env_190_);
 lean_dec_ref(v_env_190_);
 v_mainModule_192_ = lean_ctor_get(v___x_191_, 0);

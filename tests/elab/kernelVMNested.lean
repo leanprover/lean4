@@ -139,6 +139,7 @@ run_cmd liftTermElabM do
       (← `(sizeOf tree == 0), LBool.false),
       (← `(sizeOf (Formula.both (.lit 1) (.lit 2)) == 6), .true),
       (← `(ok tree), .true),
+      (← `(ok tree == (sizeOf tree == 0)), .false),
       (← `(okWF tree), .true),
       (← `(okWF (.both tree (.lit 0))), .false),
       (← `(okWF (.some (.extra (.lit 0) .nil))), .false),

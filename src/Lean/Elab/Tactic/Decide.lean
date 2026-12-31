@@ -106,7 +106,7 @@ private def decideVM (dec : Expr) : MetaM LBool := do
     let info ← env.find? n
     if !all && info.isDefinition && getReducibilityStatusCore env n == .irreducible then none
     else some info
-  let r := Kernel.VM.evalDecision (.custom lookup maxExponent maxShift) dec (← getVMMaxBytes)
+  let r := Kernel.VM.evalDecision (.custom lookup maxExponent maxShift env.find?) dec (← getVMMaxBytes)
   Core.checkSystem "decide"
   return r
 

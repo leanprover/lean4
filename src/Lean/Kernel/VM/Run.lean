@@ -318,23 +318,8 @@ structure Decl where
   isRead : Bool := false
   deriving Inhabited
 
-inductive RuleView where
-  | minor (index : Nat) (fields : Array Expr) (forward : Bool)
-  | other
-
-structure RuleTable where
-  ctors : Array Name
-  fields : Array Nat
-  views : Array RuleView
-
+-- Only verified code and its layout hints survive between decisions.
 structure Table where
-  ids : Std.HashMap Name Nat := {}
-  specialized : Std.HashMap (Name × Array (Nat × Expr)) Nat := {}
-  shared : Std.HashSet Name := {}
-  closed : Std.HashMap UInt64 (Expr × Nat) := {}
-  recursors : Std.HashMap Name RuleTable := {}
-  wrappers : Std.HashMap Name (RecursorVal × Array Nat) := {}
-  projections : Std.HashMap (Name × Nat × Expr) Expr := {}
   decls : Array Decl := #[]
   blocks : Std.HashMap Nat Code := {}
   bodies : Refinement.CallIndex := {}

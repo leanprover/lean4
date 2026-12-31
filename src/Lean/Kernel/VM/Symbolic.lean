@@ -541,7 +541,7 @@ end Cache
 def executeQuery (env : Decls) (r : Cache.Request) : {v // Cache.compute env r = v} :=
   match env with
   | .kernel k => Cache.query k r k.constants.map₁ k.header.importsPermanent r.hash rfl rfl (Cache.answer k r)
-  | .custom f a b => ⟨Cache.compute (.custom f a b) r, rfl⟩
+  | .custom f a b l => ⟨Cache.compute (.custom f a b l) r, rfl⟩
 
 def run (env : Decls) (limit : Nat) (c : Case) (p : Pattern) : Option Head :=
   (executeQuery env ⟨limit,c,p⟩).val

@@ -111,10 +111,14 @@ no local declaration shadows a dependency.
 Elaboration uses `.custom` to restrict lookup to visible, transparent declarations
 without waiting for unrelated asynchronous proofs. A lookup function alone
 cannot support these cache checks, so we bypass the symbolic reduction cache.
+
+The compiler can also inspect visible type synonyms to infer argument layouts.
+The interpreter uses only `lookup` for reduction.
 -/
 public inductive Decls where
   | kernel (env : Environment)
   | custom (lookup : Name → Option ConstantInfo) (maxExponent maxShift : Nat)
+      (layoutLookup : Name → Option ConstantInfo := lookup)
 
 public instance : Coe Environment Decls := ⟨.kernel⟩
 

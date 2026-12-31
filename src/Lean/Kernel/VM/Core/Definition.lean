@@ -927,39 +927,51 @@ def unaryRec (Γ : List Slot) (ds : DeclBuffer env) :
     | _ => none
   | _, _ => none
 
+-- Specializations of the same mutual recursor share the motives and minors.
+def checkPrefix (seen : Prefixes) (fn : Expr) : Option {_seen : Prefixes // Independent fn } := do
+  if let some prev := seen[fn.hash]? then
+    if equal : Closed.same fn prev.val then
+      return ⟨seen,fun ρ => by
+        unfold Locals.read
+        rw [Closed.same_agree equal,Closed.same_agree equal]
+        exact prev.property ρ⟩
+  if ok : Inline.scan 0 524288 fn ≠ 0 then
+    have h : Independent fn := fun ρ => Inline.readAt (Inline.scan_closed ok) _ ρ.subst 1
+    return ⟨seen.insert fn.hash ⟨fn,h⟩,h⟩
+  else none
+
 -- Compile a mutual recursor once per concrete child layout. The prefix
 -- contains all motives and minor premises and must be closed.
-def specializeRec (next : Lower env) (n : Name) (Γ : List Slot) (e : Expr) :
+def specializeRec (next : Lower env) (n : Name) (Γ : List Slot) (e : Expr) (seen : Prefixes) :
     Option ((ds : DeclBuffer env) → Option (Output env Γ e ds)) :=
   match e with
   | .app fn (.bvar i) => do
     match lookup : Γ[i]? with
     | some (.value ty) =>
       guard (concreteRows ty)
-      if ok : Inline.scan 0 524288 fn ≠ 0 then
-        return fun ds => do
-          let body : Expr := .app fn (.bvar 0)
-          let abs : Expr := .lam .anonymous (.sort .zero) body .default
-          let arg := Output.var (env := env) (ds := ds) i (.data ty) lookup
-          let f : Frame env Γ [] abs [.bvar i] ds :=
-            ⟨ds,[arg.code],[.value ty],body,.refl,rfl,fun p view h =>
-              .cons (arg.sound p view h) (fun _ _ => rfl) .nil⟩
-          let b ← lowerBody (directBody next) (.num n ty.layoutHash.toNat) f (recursive := true)
-          return ⟨b.decls,.call b.id #[arg.code],b.result,b.grows,by
-            intro p view h
-            obtain ⟨lt,arity,code,op,source⟩ := b.valid p view h
-            refine Parameter.callClosed (fn := abs) (es := [.bvar i]) ?_ lt op ?_ ?_
-              (f.valid p view (b.grows.trans h)) source
-            · intro ρ
-              have eq : Spec.term abs = .lam (.app (ρ.read fn) (.var 0)) := by
-                change Spec.Term.lam (.app (Spec.read fn (0+1) (fun _ => .stuck)) (.var 0)) = _
-                rw [Inline.readAt (Inline.scan_closed ok) _ ρ.subst 1]
-                rfl
-              rw [eq]
-              exact (eta (ρ.read_closed fn)).applyMany [ρ.read (.bvar i)]
-            · exact arity.symm
-            · rw [arity]; exact Nat.succ_ne_zero 0⟩
-      else none
+      let ⟨prefixes,ok⟩ ← checkPrefix seen fn
+      return fun ds => do
+        let ds := {ds with layouts.prefixes := prefixes}
+        let body : Expr := .app fn (.bvar 0)
+        let abs : Expr := .lam .anonymous (.sort .zero) body .default
+        let arg := Output.var (env := env) (ds := ds) i (.data ty) lookup
+        let f : Frame env Γ [] abs [.bvar i] ds :=
+          ⟨ds,[arg.code],[.value ty],body,.refl,rfl,fun p view h =>
+            .cons (arg.sound p view h) (fun _ _ => rfl) .nil⟩
+        let b ← lowerBody (directBody next) (.num n ty.layoutHash.toNat) f (recursive := true)
+        return ⟨b.decls,.call b.id #[arg.code],b.result,b.grows,by
+          intro p view h
+          obtain ⟨lt,arity,code,op,source⟩ := b.valid p view h
+          refine Parameter.callClosed (fn := abs) (es := [.bvar i]) ?_ lt op ?_ ?_
+            (f.valid p view (b.grows.trans h)) source
+          · intro ρ
+            have eq : Spec.term abs = .lam (.app (ρ.read fn) (.var 0)) := by
+              change Spec.Term.lam (.app (Spec.read fn (0+1) (fun _ => .stuck)) (.var 0)) = _
+              rw [ok ρ]
+            rw [eq]
+            exact (eta (ρ.read_closed fn)).applyMany [ρ.read (.bvar i)]
+          · exact arity.symm
+          · rw [arity]; exact Nat.succ_ne_zero 0⟩
     | _ => none
   | _ => none
 
@@ -1183,7 +1195,7 @@ def constantApplication (std : Option (PLift (Numerals env))) (next : Lower env)
   | some (.recInfo r) =>
     if args.length == r.getMajorIdx then return ← waiting next r e args ds
     if r.numMotives > 1 && args.length == r.getMajorIdx+1 && r.getMajorInduct != ``List then
-      if let some emit := specializeRec next n Γ e then return ← emit ds
+      if let some emit := specializeRec next n Γ e ds.layouts.prefixes then return ← emit ds
     let elim ← eliminator (e := e) us.length lookup args shape
     return ← casesOn next elim ds fun major => do
       let arity := r.getMajorIdx + 1

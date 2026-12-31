@@ -262,6 +262,13 @@ def returnsSort (e : @& Expr) (propOnly := false) : Bool :=
   | .forallE _ _ b _ => returnsSort b propOnly
   | e => if propOnly then e.isProp else e.isSort
 
+-- Inspect irreducible type synonyms for layout hints. The proof of the
+-- emitted code still uses the restricted lookup.
+@[inline] def layoutInfo? (env : Decls) (n : Name) : Option ConstantInfo :=
+  match env with
+  | .kernel env => env.find? n
+  | .custom _ _ _ lookup => lookup n
+
 -- Limit the *total* expansion through aliases and structure fields.
 def infer (env : Decls) (packLists : Bool) :
     Nat → List Slot → (@& Expr) → Infer MethodResult
@@ -359,7 +366,7 @@ def infer (env : Decls) (packLists : Bool) :
       let .const n _ := head | failure
       if let some w := Unsigned.width? (.str n "ofNat") then return .data w.val.ty
       let xs := e.getAppArgs
-      match env.find? n with
+      match layoutInfo? env n with
       | some (.defnInfo d) =>
         guard (d.value.getNumHeadLambdas ≤ xs.size)
         next (d.value.beta xs)

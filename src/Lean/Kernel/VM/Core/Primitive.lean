@@ -8,7 +8,7 @@ module
 prelude
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Core.Emit
-import all Lean.Kernel.VM.Refinement.Binary
+import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Link
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Core.Function
@@ -44,7 +44,7 @@ def natOp : (n : Name) → Option { ty // NatPrimitive n ty }
 def threshold? (env : Decls) (n : Name) : Option Nat :=
   match env with
   | .kernel _ => none
-  | .custom _ maxExponent maxShift =>
+  | .custom _ maxExponent maxShift _ =>
     match n with
     | ``Nat.pow => some maxExponent
     | ``Nat.shiftLeft => some maxShift
@@ -64,21 +64,31 @@ def Output.boundedBinary {env : Decls} {Γ : List Slot} {ds : DeclBuffer env} {a
     (impl : scalar? n = some (.binary f)) (limit : Nat)
     (x : Output env Γ a ds) (y : Output env Γ b x.decls)
     (hx : x.data? = some .nat) (hy : y.data? = some .nat) :
-    Output env Γ (.app (.app (.const n []) a) b) ds :=
-  let checked := fun a b => if exceeds limit b then .stuck `threshold else f a b
-  let decl : Decl := ⟨n, 2, 3, 0, .prim (.binary checked), false⟩
-  .scalar (y.decls.push decl) (.call y.decls.size #[x.code,y.code]) ty
-    (x.grows.trans (y.grows.trans (.push decl))) fun p fields hp => by
-      obtain ⟨lt,atIndex⟩ := hp.last
-      have keep := (Extends.push decl).trans hp
-      refine Fusion.code (f := checked) (input := .nat) (second := .nat) ?_ lt
-        ⟨_,_,by rw [atIndex]⟩ (x.data hx p fields (y.grows.trans keep)).demand
-        (y.data hy p fields keep).demand
-      intro s u v t r lim _ _ hu hv
-      unfold checked
-      split
-      · exact ty.stuck _ _ _ _
-      · exact Fusion.applyOp op impl lim hu hv
+    Output env Γ (.app (.app (.const n []) a) b) ds := Id.run do
+  -- Guard the argument so analyses of the primitive, in particular the
+  -- constructor of a power with a positive base, also apply in the elaborator.
+  if let .lit (.natVal m) := y.code then
+    if m ≤ limit then
+      return .binary n f ty op impl x y hx hy
+  let check := fun v => if exceeds limit v then .stuck `threshold else v
+  let decl : Decl := ⟨`threshold, 1, 1, 0, .prim (.unary check), false⟩
+  let arg : Output env Γ b x.decls :=
+    .scalar (y.decls.push decl) (.call y.decls.size #[y.code]) .nat (y.grows.trans (.push decl))
+      fun p fields hp => by
+        obtain ⟨lt,atIndex⟩ := hp.last
+        have src := y.data hy p fields ((Extends.push decl).trans hp)
+        apply NatCode.ofSucc
+        intro vs ρ lim slots d s valid
+        refine Realizes.unaryPrim (f := check) valid lt ⟨_,_,by rw [atIndex]⟩
+          (src.demand.sound lim slots d) ?_
+        intro v s' h
+        unfold unaryResult check
+        split
+        · exact h
+        · split
+          · exact ScalarType.nat.stuck _ _ _ _
+          · exact h
+  return .binary n f ty op impl x arg hx rfl
 
 theorem eta {c : Refinement.Context} {t : Spec.Term} (closed : Soundness.Closed t) :
     Reduces c t (.lam (.app t (.var 0))) := by

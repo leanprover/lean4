@@ -180,12 +180,18 @@ def StepEntry.key (e : Expr) := e.hash &&& 1023
 structure KeyEntry (env : Decls) extends SavedKey where
   valid : SavedKey.Correct env toSavedKey
 
+-- A closed recursor prefix can be moved under the binder for its major premise.
+def Independent (fn : Expr) := ∀ ρ : Locals, Spec.read fn 1 (fun _ => .stuck) = ρ.read fn
+
+abbrev Prefixes := Std.TreeMap UInt64 {fn : Expr // Independent fn}
+
 structure Layouts (env : Decls) where
   signatures : LayoutCache := {}
   nestedList : Option Name := none
   keys : Std.TreeMap UInt64 (KeyEntry env) := {}
   compared : Std.TreeMap UInt64 {ty : ScalarType // Transport.CanCompare (context env) env ty} := {}
   minors : Std.TreeMap UInt64 (Minor env) := {}
+  prefixes : Prefixes := {}
   reductions : Std.TreeMap UInt64 (StepEntry env) := {}
   forks : Std.TreeMap UInt64 Bool := {}
   -- Recompiling an outer loop can also recompile its nested loops.

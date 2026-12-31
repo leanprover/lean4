@@ -1,5 +1,6 @@
 module
 import Lean
+meta import all Lean.Elab.Tactic.Decide
 meta import Lean.Kernel.VM.Core
 import all Init.Data.UInt.Decidable
 
@@ -29,6 +30,21 @@ example : nested = 14 := by
 example : nested = 14 := by
   fail_if_success decide -vm
   decide -vm +kernel
+
+-- Inferring a callback's argument layout may require inspecting an irreducible
+-- type synonym. The computation itself must respect transparency.
+def Alias := Nat
+def pack (n : Nat) : Alias := n
+def unpack (n : Alias) : Nat := n
+attribute [irreducible] Alias
+
+def throughAlias (n : Nat) := (fun f : Alias → Nat => f (pack n)) unpack
+
+run_meta do
+  for (x, expected) in [(mkRawNatLit 7, LBool.true), (mkRawNatLit 8, .false), (mkConst ``hidden, .undef)] do
+    let e ← mkDecide (← mkEq (mkApp (mkConst ``throughAlias) x) (mkRawNatLit 7))
+    unless (← Elab.Tactic.decideVM e) == expected do
+      throwError "unexpected VM answer for {e}, expected {expected}"
 
 -- Check the same proposition in both modes within one auxiliary lemma cache.
 theorem mixed : twice 8 = 16 ∧ twice 8 = 16 ∧ twice 8 = 16 := by
@@ -132,3 +148,26 @@ run_meta do
       unless Kernel.VM.Core.evaluate decls e == (if i < limit then .true else .undef) do
         throwError "elaborator threshold ignored for {e}"
       unless Kernel.VM.Core.evaluate env e == .true do throwError "unexpected kernel result for {e}"
+
+-- The layout depends on whether the modulus is zero. Checking the exponent
+-- must preserve the information that a positive base gives a positive modulus.
+def Residue : Nat → Type
+  | 0 => Int
+  | n+1 => Fin (n+1)
+
+def residue : (m : Nat) → Nat → Residue m
+  | 0, x => (x : Int)
+  | n+1, x => (⟨x % (n+1), Nat.mod_lt _ (Nat.succ_pos _)⟩ : Fin (n+1))
+
+def sameResidue : (m : Nat) → Residue m → Residue m → Bool
+  | 0, x, y => @BEq.beq Int _ x y
+  | n+1, x, y => @BEq.beq (Fin (n+1)) _ x y
+
+def congruent (n : Nat) := sameResidue (2^n) (residue (2^n) 5) (residue (2^n) 1)
+
+set_option exponentiation.threshold 64 in
+run_meta do
+  for (n, expected) in [(2, LBool.true), (3, .false), (65, .undef)] do
+    let e := mkApp (mkConst ``congruent) (mkRawNatLit n)
+    unless (← Elab.Tactic.decideVM e) == expected do
+      throwError "unexpected VM answer for {e}, expected {expected}"

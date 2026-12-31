@@ -20,7 +20,8 @@ void reset_non_native_modules();
 typedef std::map<char const *, char const *> compacted_regions;
 /** \brief Free the bytecode of the declarations in `rs`, before the regions are freed. Remove the regions from `rs`
     that a function outside of `rs` still needs, because it calls a declaration in the region or one that
-    refers to the region. */
+    refers to the region. An environment that outlives `rs` must not have looked up a name that lies in `rs`,
+    because the cache of imported constants keeps this name. */
 void forget_regions(compacted_regions & rs);
 }
 void initialize_ir_interpreter();

@@ -21,7 +21,9 @@ functions outside of the region call a function in it, and run again after the r
 it. In `testConstants`, a function in the region uses a constant, and a function that is lowered
 later uses another constant. In `testRunning`, the region is freed while a function that called a
 function in it runs, and this function then calls itself. In `testClosure`, a function whose
-environment no longer exists is applied by its last closure after the region is freed. In
+environment no longer exists is environment no longer exists is applied by its last closure after the region is freed. In
+`testKeptRegion`, a function in one region refers to a name in another region. In
+`testThreads`,
 `testThreads`, other threads use strings that a declaration refers to while a region is freed.
 -/
 
@@ -243,6 +245,10 @@ def useConst (f c : Name) : IR.Decl :=
     (.vdecl ⟨2⟩ .tobject (.fap c #[] .anonymous) <| .inc ⟨2⟩ 1 true false (.ret (.var ⟨2⟩)))
     { maxVar := 2, maxJp := 0 }
 
+/-- the constant `c := k` -/
+def constant (c : Name) (k : Nat) : IR.Decl :=
+  .fdecl c #[] .tobject (.vdecl ⟨1⟩ .tobject (.lit (.num k)) (.ret (.var ⟨1⟩))) { maxVar := 1, maxJp := 0 }
+
 /-- runs `constCaller` in `env` with the bytecode that calls a function in the region -/
 @[noinline] unsafe def runConstants (path : System.FilePath) (env : Environment) : IO (List Nat) := do
   let (d, region) ← CompactedRegion.read (α := IR.Decl) path #[]
@@ -254,9 +260,7 @@ def useConst (f c : Name) : IR.Decl :=
 unsafe def testConstants (dir : System.FilePath) : CoreM Unit := do
   let path := dir / "constants.region"
   discard <| CompactedRegion.save path `constants (useConst `constInRegion `const1) #[] none
-  let const (c : Name) (k : Nat) : IR.Decl :=
-    .fdecl c #[] .tobject (.vdecl ⟨1⟩ .tobject (.lit (.num k)) (.ret (.var ⟨1⟩))) { maxVar := 1, maxJp := 0 }
-  let env := [const `const1 111, const `const2 222, callWith `constCaller `constInRegion 0,
+  let env := [constant `const1 111, constant `const2 222, callWith `constCaller `constInRegion 0,
     useConst `constLater `const2].foldl (IR.declMapExt.addEntry ·) (← getEnv)
   let r ← runConstants path env
   IO.println s!"{r} {(← IO.ofExcept <| env.evalConst (Nat → Nat) {} `constLater) 0}"
@@ -370,6 +374,30 @@ unsafe def testClosure (dir : System.FilePath) : CoreM Unit := do
   let apply ← IO.ofExcept <| env.evalConst (Closure → (Nat → Nat) → Nat) {} `applyClosure
   IO.println s!"{n} {apply c (sweepAndFill (← IO.mkRef #[]))}"
 
+@[noinline] unsafe def lowerKept (caller : IR.Decl) (path₁ path₂ : System.FilePath) :
+    IO (CompactedRegion × CompactedRegion) := do
+  let (_, region₁) ← CompactedRegion.read (α := Name) path₁ #[]
+  let (d, region₂) ← CompactedRegion.read (α := IR.Decl) path₂ #[region₁]
+  discard <| runSurvivors [caller] d
+  return (region₁, region₂)
+
+unsafe def testKeptRegion (dir : System.FilePath) : IO Unit := do
+  for order in *...3 do
+    let path₁ := dir / s!"kept{order}.name.region"
+    let path₂ := dir / s!"kept{order}.region"
+    let n := `nameInKeptRegion
+    let compactor ← CompactedRegion.save path₁ `kept₁ n #[] none
+    discard <| CompactedRegion.save path₂ `kept₂ (refersTo `inKeptRegion n "") #[] (some compactor)
+    let caller := callWith `keptCaller `inKeptRegion (90 + order)
+    let (region₁, region₂) ← lowerKept caller path₁ path₂
+    -- the thread keeps the caches of the last environment
+    discard <| runSurvivors [const `other 1] (const `other2 2)
+    match order with
+    | 0 => CompactedRegion.freeAll #[region₁, region₂]
+    | 1 => region₁.free; region₂.free
+    | _ => region₂.free; region₁.free
+    IO.println s!"{← runSurvivors [caller] (const `inKeptRegion 7)}"
+
 /-- counts references to `strs` until `stop` is set -/
 @[noinline] def hammer (strs : Array String) (stop : IO.Ref Bool) : IO Nat := do
   let mut n := 0
@@ -421,6 +449,9 @@ info: 2000000000000000000004
 [111, 111] 222
 82
 40 40
+[90]
+[91]
+[92]
 160
 -/
 #guard_msgs in
@@ -438,4 +469,5 @@ info: 2000000000000000000004
     testConstants dir
     testRunning dir
     testClosure dir
+    testKeptRegion dir
     testThreads dir

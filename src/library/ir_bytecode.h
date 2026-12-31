@@ -295,7 +295,7 @@ struct bc_state {
 
     /* Removes each region from `rs` that contains an object which the objects `todo` refer to. */
     static void remove_reachable(compacted_regions & rs, std::vector<lean_object *> todo) {
-        std::unordered_set<lean_object *> seen(todo.begin(), todo.end());
+        std::unordered_set<lean_object *> seen;
         auto visit = [&](lean_object * o) { if (!lean_is_scalar(o) && seen.insert(o).second) todo.push_back(o); };
         while (!todo.empty()) {
             lean_object * o = todo.back(); todo.pop_back();
@@ -313,25 +313,24 @@ struct bc_state {
        `m_decls` refers to, and follows the callees. The caller wants to free the regions `rs`, so nothing
        else refers to them, and the search does not start at a declaration in `rs`. A function in use can
        still call a declaration from an environment that no longer exists, and this declaration can lie in
-       a region or refer to one. Such regions are removed from `rs`. */
+       a region or refer to one. Such regions are removed from `rs`. The callee can also lie in another
+       region, which an earlier search kept. */
     void sweep(compacted_regions & rs) {
         std::vector<bc_decl *> live;
         std::unordered_set<bc_decl *> seen;
         auto visit = [&](bc_decl & d) { if (seen.insert(&d).second) live.push_back(&d); };
-        auto is_root = [&](lean_object * k, bc_decl const & d) { return find_region(rs, k) == rs.end() && !has_only_table_ref(k, d); };
-        for (auto & [k, d] : m_decls) if (is_root(k, d)) visit(d);
+        for (auto & [k, d] : m_decls) if (find_region(rs, k) == rs.end() && !has_only_table_ref(k, d)) visit(d);
+        std::vector<lean_object *> callees;
         while (!live.empty()) {
             bc_decl * d = live.back(); live.pop_back();
             for (bc_fn & e : d->m_fns)
-                for (uint32_t f : e.m_callees) visit(m_decls.at(bc_rt_table[f].decl));
+                for (uint32_t f : e.m_callees) {
+                    lean_object * k = bc_rt_table[f].decl;
+                    visit(m_decls.at(k));
+                    if (!rs.empty()) callees.push_back(k);
+                }
         }
-        std::vector<lean_object *> callees; // the declarations in use that are not roots
-        for (auto it = m_decls.begin(); it != m_decls.end();) {
-            auto & [k, d] = *it;
-            if (!seen.count(&d)) { it = erase(it); continue; }
-            if (!rs.empty() && !is_root(k, d)) callees.push_back(k);
-            ++it;
-        }
+        for (auto it = m_decls.begin(); it != m_decls.end();) it = seen.count(&it->second) ? std::next(it) : erase(it);
         remove_reachable(rs, std::move(callees));
         m_sweep_size = std::max<size_t>(4096, 2 * m_decls.size());
     }

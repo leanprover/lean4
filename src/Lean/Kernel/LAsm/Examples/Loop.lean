@@ -1,10 +1,18 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm
-import LAsm.SemanticsLemmas
-import LAsm.ByteInterp
-meta import LAsm
-meta import LAsm.ByteInterp
+
+prelude
+public import Init
+public import Lean.Kernel.LAsm
+import Lean.Kernel.LAsm.SemanticsLemmas
+import Lean.Kernel.LAsm.ByteInterp
+meta import Lean.Kernel.LAsm
+meta import Lean.Kernel.LAsm.ByteInterp
 
 /-!
 # Public-API Loop Identity (`Loop`)
@@ -15,9 +23,9 @@ Demonstrates verifying an `AluWidth`- and `AddrWidth`-polymorphic loop-identity 
 `ByteInterp` checks.
 -/
 
-namespace LAsm.Examples.Loop
+namespace Lean.Kernel.LAsm.Examples.Loop
 
-open LAsm
+open Lean.Kernel.LAsm
 
 local macro "step" : tactic =>
   `(tactic| (refine Body.Wp.letin ?_;
@@ -82,7 +90,7 @@ theorem loopIdent_callWp (aw : AddrWidth := .W64) (w : AluWidth := .W64) (x : Bi
 
 end
 
-private def runLoopIdent (aw : AddrWidth) (w : AluWidth) (x : BitVec w.bits) :
+def runLoopIdent (aw : AddrWidth) (w : AluWidth) (x : BitVec w.bits) :
     Option (BitVec w.bits) :=
   (ByteInterp.eval1OfWp? (loopIdentMod aw w) (loopIdentMod_wf aw w) (x, ())
     ⟨_, loopIdent_callWp aw w x⟩).map Prod.fst
@@ -91,4 +99,4 @@ private def runLoopIdent (aw : AddrWidth) (w : AluWidth) (x : BitVec w.bits) :
 #guard runLoopIdent .W64 .W32 13#32 == some 13#32
 #guard runLoopIdent .W64 .W64 42#64 == some 42#64
 
-end LAsm.Examples.Loop
+end Lean.Kernel.LAsm.Examples.Loop

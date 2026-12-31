@@ -1,6 +1,17 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ToBytes
+
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ToBytes
+
+namespace Lean.Kernel.LAsm
+open Lean.Kernel.LAsm
 
 public section
 
@@ -30,16 +41,18 @@ instance {w} : Membership (BitVec w) (Mem w) := ⟨fun m k => (m k).isSome⟩
   ∃ a b, a.union b = m ∧ a.inter b = ∅ ∧ p a ∧ q b
 
 -- type with: \st
-infixl:60 " ⋆ " => Mem.sep
-notation:70 m " =⋆ " P => P m
+scoped infixl:60 " ⋆ " => Mem.sep
+scoped notation:70 m " =⋆ " P => P m
 
 @[expose] def Mem.loadBytes {w} (m : Mem w) (a : BitVec w) (n : Nat) : Option (List UInt8) :=
   ((List.range n).map (fun i => m.get? (a + .ofNat _ i))).mapM id
 
-@[expose] def List.At {w} (bs : List UInt8) (a : BitVec w) : _root_.Mem w :=
+@[expose] def List.At {w} (bs : List UInt8) (a : BitVec w) : Mem w :=
   fun x => bs[(x - a).toNat]?
 
 @[expose] def Mem.storeBytes {w} (m : Mem w) (a : BitVec w) (bs : List UInt8) : Mem w :=
   m.union (bs.At a)
 
 end
+
+end Lean.Kernel.LAsm

@@ -1,10 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.State
-public import LAsm.MemCfg.Impl.Syntax
-import all LAsm.State
 
-namespace LAsm.MemCfg.Impl
+prelude
+public import Init
+public import Lean.Kernel.LAsm.State
+public import Lean.Kernel.LAsm.MemCfg.Impl.Syntax
+import all Lean.Kernel.LAsm.State
+
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 @[expose] public section
 
@@ -119,4 +129,4 @@ def Module.Wp {w : AddrWidth} {Fn : List Ty → List Ty → Type}
 
 end
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

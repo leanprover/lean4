@@ -1,13 +1,23 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Types
-public import LAsm.Mem
 
-namespace LAsm
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Types
+public import Lean.Kernel.LAsm.Mem
 
-private def BodyStateImpl (w : AddrWidth) : Type := Mem w.bits
+open Lean.Kernel.LAsm
 
-private def BodyEnvImpl (w : AddrWidth) : Type := Mem w.bits
+namespace Lean.Kernel.LAsm
+
+def BodyStateImpl (w : AddrWidth) : Type := Mem w.bits
+
+def BodyEnvImpl (w : AddrWidth) : Type := Mem w.bits
 
 public section
 
@@ -83,4 +93,4 @@ private abbrev Module.State.ofMem {w : AddrWidth} (mem romem : Mem w.bits) : Mod
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

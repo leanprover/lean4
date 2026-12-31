@@ -1,11 +1,11 @@
 module
 
-public import LAsm
-import LAsm.SemanticsLemmas
-import LAsm.MemLemmas
-import LAsm.ByteInterp
-meta import LAsm
-meta import LAsm.ByteInterp
+public import Lean.Kernel.LAsm
+import Lean.Kernel.LAsm.SemanticsLemmas
+import Lean.Kernel.LAsm.MemLemmas
+import Lean.Kernel.LAsm.ByteInterp
+meta import Lean.Kernel.LAsm
+meta import Lean.Kernel.LAsm.ByteInterp
 
 /-!
 # Heterogeneous Multi-Export, Stateful Multi-Call Session, & 32-Bit Memory Showcase
@@ -21,24 +21,24 @@ meta import LAsm.ByteInterp
    memory/stack/global `ByteInterp` `#guard`.
 -/
 
-namespace LAsm.Tests.MultiExportSessionTest
+namespace Lean.Kernel.LAsm.Tests.MultiExportSessionTest
 
-open LAsm
+open Lean.Kernel.LAsm
 
 /-! ### Local byte helpers -/
 
-private theorem bv64_ofNat_ofBytes_toBytes (v : BitVec 64) :
+theorem bv64_ofNat_ofBytes_toBytes (v : BitVec 64) :
     BitVec.ofNat 64 (Nat.ofBytes (Nat.toBytes 8 v.toNat)) = v := by
   apply BitVec.eq_of_toNat_eq
   rw [Nat.ofBytes_toBytes, BitVec.toNat_ofNat]
   change (v.toNat % 2 ^ 64) % 2 ^ 64 = v.toNat
   rw [Nat.mod_mod, Nat.mod_eq_of_lt v.isLt]
 
-private theorem tagBytes_toList : "A".toUTF8.toList = [65] := by
+theorem tagBytes_toList : "A".toUTF8.toList = [65] := by
   rw [ByteArray.toList_eq_data_toList]
   decide
 
-private theorem load64_sep {w : AddrWidth} {romem m : Mem w.bits} {ptr : BitVec w.bits}
+theorem load64_sep {w : AddrWidth} {romem m : Mem w.bits} {ptr : BitVec w.bits}
     {v : BitVec 64} {Q : Mem w.bits → vars Ty.Interp [.u64] → Prop} {F : Mem w.bits → Prop}
     (hsep : m =⋆ (Eq ((Nat.toBytes 8 v.toNat).At ptr) ⋆ F)) (h : Q m (v, ())) :
     MemOp.Wp romem m (.load .W64 .W64 .zext)
@@ -51,7 +51,7 @@ private theorem load64_sep {w : AddrWidth} {romem m : Mem w.bits} {ptr : BitVec 
   rw [BitVec.zeroExtend_eq_setWidth, BitVec.setWidth_eq, bv64_ofNat_ofBytes_toBytes]
   exact h
 
-private theorem store64_sep {w : AddrWidth} {romem m : Mem w.bits} {ptr : BitVec w.bits}
+theorem store64_sep {w : AddrWidth} {romem m : Mem w.bits} {ptr : BitVec w.bits}
     {v : BitVec 64} {oldBs : List UInt8}
     {Q : Mem w.bits → vars Ty.Interp [] → Prop} {F : Mem w.bits → Prop}
     (hlen : oldBs.length = 8) (hsep : m =⋆ (Eq (oldBs.At ptr) ⋆ F))
@@ -326,15 +326,15 @@ end
 
 /-! ### 3. Live `ByteInterp` execution checks (`evalOfWp?`, `topCallInterpOfWp?`, and `.W32`) -/
 
-private def runAddTag (x : BitVec 64) : Option (BitVec 64) :=
+def runAddTag (x : BitVec 64) : Option (BitVec 64) :=
   (ByteInterp.evalOfWp? multiExportMod multiExportMod_wf 0 (x, ())
     ⟨_, multiExport_callWp x⟩).map Prod.fst
 
-private def runSumTagged (bs₁ bs₂ bs₃ : ByteArray) : Option (BitVec 64) :=
+def runSumTagged (bs₁ bs₂ bs₃ : ByteArray) : Option (BitVec 64) :=
   (ByteInterp.topCallInterpOfWp? multiExportMod multiExportMod_wf 1 rfl bs₁ bs₂ bs₃
     ⟨_, multiExport_topCallWp bs₁ bs₂ bs₃⟩).map (·.2.2.2)
 
-private def runCounter (w : AddrWidth) (v₀ d₁ d₂ : BitVec 64) : Option (BitVec 64) :=
+def runCounter (w : AddrWidth) (v₀ d₁ d₂ : BitVec 64) : Option (BitVec 64) :=
   (ByteInterp.eval1OfWp? (counterRunMod w) (counterRunMod_wf w) (v₀, d₁, d₂, ())
     ⟨_, counterRun_callWp w v₀ d₁ d₂⟩).map Prod.fst
 
@@ -343,4 +343,4 @@ private def runCounter (w : AddrWidth) (v₀ d₁ d₂ : BitVec 64) : Option (Bi
 #guard runCounter .W32 10#64 5#64 7#64 == some 22#64
 #guard runCounter .W64 10#64 5#64 7#64 == some 22#64
 
-end LAsm.Tests.MultiExportSessionTest
+end Lean.Kernel.LAsm.Tests.MultiExportSessionTest

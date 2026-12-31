@@ -1,10 +1,18 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm
-import LAsm.SemanticsLemmas
-import LAsm.ByteInterp
-meta import LAsm
-meta import LAsm.ByteInterp
+
+prelude
+public import Init
+public import Lean.Kernel.LAsm
+import Lean.Kernel.LAsm.SemanticsLemmas
+import Lean.Kernel.LAsm.ByteInterp
+meta import Lean.Kernel.LAsm
+meta import Lean.Kernel.LAsm.ByteInterp
 
 /-!
 # Public-API Parity Check (`IsEven`)
@@ -15,9 +23,9 @@ public `LAsm` interface: proves `PFnDef.Wf`/`PModule.Wf` directly from
 matching on `AluWidth` or `AddrWidth`.
 -/
 
-namespace LAsm.Examples.IsEven
+namespace Lean.Kernel.LAsm.Examples.IsEven
 
-open LAsm
+open Lean.Kernel.LAsm
 
 public section
 
@@ -108,7 +116,7 @@ theorem isEven_callWp_eq (aw : AddrWidth := .W64) (w : AluWidth := .W64) (x : Bi
 
 end
 
-private def runIsEven (aw : AddrWidth) (w : AluWidth) (x : BitVec w.bits) : Option (BitVec 1) :=
+def runIsEven (aw : AddrWidth) (w : AluWidth) (x : BitVec w.bits) : Option (BitVec 1) :=
   (ByteInterp.eval1OfWp? (isEvenMod aw w) (isEvenMod_wf aw w) (x, ())
     ⟨_, isEven_callWp_eq aw w x⟩).map Prod.fst
 
@@ -117,4 +125,4 @@ private def runIsEven (aw : AddrWidth) (w : AluWidth) (x : BitVec w.bits) : Opti
 #guard runIsEven .W64 .W32 7#32 == some 0#1
 #guard runIsEven .W64 .W64 42#64 == some 1#1
 
-end LAsm.Examples.IsEven
+end Lean.Kernel.LAsm.Examples.IsEven

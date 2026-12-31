@@ -1,19 +1,28 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public meta import Lean
+
+prelude
+public import Init
+public meta import Lean.Meta.Transform
+public meta import Lean.Elab.Tactic.Basic
 
 /-! Attribute `@[lasm_wf]` and direct-`Expr` `lasm_wf` tactic for PHOAS well-formedness goals. -/
 
-namespace LAsm
+namespace Lean.Kernel.LAsm
 
 public meta section
 
 open Lean Meta
 
 /-- Lookup key `(conclusionHeadConst, primaryArgHeadConst?)` for O(1) dispatch. -/
-private abbrev WfKey := Name × Option Name
+abbrev WfKey := Name × Option Name
 
-private structure WfState where
+structure WfState where
   byKey : Std.HashMap WfKey (Array Name) := {}
   headsWithArgKey : Std.HashSet Name := {}
   allHeads : Std.HashSet Name := {}
@@ -22,7 +31,7 @@ private structure WfState where
 /-- Index of the primary dispatch argument for `head` applied to `args`:
 for binary relations (≥ 2 explicit binders on `head`), the second-to-last explicit argument;
 for unary predicates (1 explicit binder on `head`), that explicit argument. -/
-private def primaryArgIdx? (head : Name) (numArgs : Nat) : MetaM (Option Nat) := do
+def primaryArgIdx? (head : Name) (numArgs : Nat) : MetaM (Option Nat) := do
   let some ci := (← getEnv).find? head | return none
   let mut ty := ci.type
   let mut idx := 0
@@ -37,7 +46,7 @@ private def primaryArgIdx? (head : Name) (numArgs : Nat) : MetaM (Option Nat) :=
   else if 1 ≤ numArgs then return some 0
   else return none
 
-private def computeWfKey (declName : Name) : MetaM WfKey := do
+def computeWfKey (declName : Name) : MetaM WfKey := do
   let ci ← getConstInfo declName
   forallTelescope ci.type fun _ body => do
     let body := body.consumeMData
@@ -76,31 +85,31 @@ initialize registerBuiltinAttribute {
 }
 
 /-- Universe-insensitive head key for indexing local hypotheses in `AssumpMap`. -/
-private inductive HeadKey where
+inductive HeadKey where
   | const (n : Name)
   | fvar (id : FVarId)
   deriving BEq, Hashable
 
-private def headKey? (e : Expr) : Option HeadKey :=
+def headKey? (e : Expr) : Option HeadKey :=
   match e.consumeMData.getAppFn.consumeMData with
   | .const n _ => some (.const n)
   | .fvar id => some (.fvar id)
   | _ => none
 
-private def isNonLetFVar (e : Expr) : MetaM Bool := do
+def isNonLetFVar (e : Expr) : MetaM Bool := do
   let .fvar id := e.consumeMData | return false
   return match (← getLCtx).find? id with
     | some ldecl => !ldecl.isLet
     | none => true
 
-/-- Indexed local hypotheses for O(1) exact lookup and head-filtered `isDefEq` fallback. -/
-private structure AssumpMap where
+/-- Indexed local hypotheses for O(1) exact lookup and head-filtered `Meta.isDefEq` fallback. -/
+structure AssumpMap where
   exact : Std.HashMap Expr Expr := {}
   byHead : Std.HashMap HeadKey (Array (Expr × Expr)) := {}
   other : Array (Expr × Expr) := #[]
 
 /-- Recursively unpack `And` projections (and skip `True`) into `AssumpMap`, avoiding `casesOn`. -/
-private partial def addAssump (m : AssumpMap) (prf ty : Expr) : MetaM AssumpMap := do
+partial def addAssump (m : AssumpMap) (prf ty : Expr) : MetaM AssumpMap := do
   let ty := ty.consumeMData
   let splitAnd (e : Expr) : MetaM (Option AssumpMap) := do
     if e.isConstOf ``True then return some m
@@ -110,7 +119,7 @@ private partial def addAssump (m : AssumpMap) (prf ty : Expr) : MetaM AssumpMap 
     return none
   if let some m' ← splitAnd ty then return m'
   let fn0 := ty.getAppFn.consumeMData
-  let tyW ← if ← isNonLetFVar fn0 then pure ty else whnf ty
+  let tyW ← if ← isNonLetFVar fn0 then pure ty else Meta.whnf ty
   if tyW != ty then
     if let some m' ← splitAnd tyW then return m'
   let mut exact := m.exact.insert ty prf
@@ -120,41 +129,41 @@ private partial def addAssump (m : AssumpMap) (prf ty : Expr) : MetaM AssumpMap 
   else
     return { m with exact, other := m.other.push (tyW, prf) }
 
-private def isSkipWhnfHead (st : WfState) (hk? : Option HeadKey) : Bool :=
+def isSkipWhnfHead (st : WfState) (hk? : Option HeadKey) : Bool :=
   match hk? with
   | some (.const n) =>
-    st.allHeads.contains n || n == `LAsm.Vars.Rel || n == `LAsm.Args.Rel || n == `LAsm.Fns.Rel
+    st.allHeads.contains n || n == `Lean.Kernel.LAsm.Vars.Rel || n == `Lean.Kernel.LAsm.Args.Rel || n == `Lean.Kernel.LAsm.Fns.Rel
   | _ => false
 
-private def lookupAssump (st : WfState) (m : AssumpMap) (tgt : Expr) : MetaM (Option Expr) := do
+def lookupAssump (st : WfState) (m : AssumpMap) (tgt : Expr) : MetaM (Option Expr) := do
   if m.exact.isEmpty && m.byHead.isEmpty && m.other.isEmpty then return none
   if let some prf := m.exact.get? tgt then return some prf
   let tryKey (hk : HeadKey) : MetaM (Option Expr) := do
     if let some arr := m.byHead.get? hk then
       for (ty, prf) in arr do
-        if ← isDefEq ty tgt then return some prf
+        if ← Meta.isDefEq ty tgt then return some prf
     return none
   let hk0? := headKey? tgt
   if let some hk := hk0? then
     if let some prf ← tryKey hk then return some prf
   if !(← isNonLetFVar tgt.getAppFn) && !isSkipWhnfHead st hk0? then
-    let tgtW ← whnf tgt
+    let tgtW ← Meta.whnf tgt
     if let some prf := m.exact.get? tgtW then return some prf
     let hkW? := headKey? tgtW
     if hkW? != hk0? then
       if let some hk := hkW? then
         if let some prf ← tryKey hk then return some prf
   for (ty, prf) in m.other do
-    if ← isDefEq ty tgt then return some prf
+    if ← Meta.isDefEq ty tgt then return some prf
   return none
 
 /-- Eta-expand a `Prod` / `Unit` / `PUnit` variable `e : ty` using projections (zero `casesOn`). -/
-private partial def etaExpandProdUnit (e ty : Expr) : MetaM (Option Expr) := do
+partial def etaExpandProdUnit (e ty : Expr) : MetaM (Option Expr) := do
   let ty := ty.consumeMData
   if ty.isForall || ty.isSort || (← isNonLetFVar ty.getAppFn) then return none
   let tyW ←
     if ty.isConstOf ``Unit || ty.isConstOf ``PUnit || ty.isAppOfArity ``Prod 2 then pure ty
-    else whnf ty
+    else Meta.whnf ty
   if tyW.isConstOf ``Unit then return some (mkConst ``Unit.unit)
   if tyW.isConstOf ``PUnit then return some (mkConst ``PUnit.unit tyW.constLevels!)
   if tyW.isAppOfArity ``Prod 2 then
@@ -168,8 +177,8 @@ private partial def etaExpandProdUnit (e ty : Expr) : MetaM (Option Expr) := do
     return some (mkApp4 (mkConst ``Prod.mk lvls) α β e1 e2)
   return none
 
-/-- Fast head beta + `Prod.casesOn`/`PUnit.casesOn`/`Prod.proj` reduction before `whnf`. -/
-private partial def fastHeadReduce (e : Expr) : Expr :=
+/-- Fast head beta + `Prod.casesOn`/`PUnit.casesOn`/`Prod.proj` reduction before `Meta.whnf`. -/
+partial def fastHeadReduce (e : Expr) : Expr :=
   let e := e.consumeMData.headBeta.consumeMData
   let fn := e.getAppFn.consumeMData
   let args := e.getAppArgs
@@ -192,20 +201,20 @@ private partial def fastHeadReduce (e : Expr) : Expr :=
   else e
 
 /-- Pre-parsed `@[lasm_wf]` lemma for fast syntactic conclusion matching. -/
-private structure PreparedLemma where
+structure PreparedLemma where
   canFastMatch : Bool
   numParams : Nat
   paramTypes : Array Expr
   concl : Expr
   subgoalIdxs : Array Nat
 
-private partial def isConstPattern (e : Expr) : Bool :=
+partial def isConstPattern (e : Expr) : Bool :=
   match e.consumeMData with
   | .bvar _ | .const _ _ | .lit _ | .sort _ => true
   | e@(.app ..) => e.getAppFn.consumeMData.isConst && e.getAppArgs.all isConstPattern
   | _ => false
 
-private def prepareLemma (declName : Name) : MetaM PreparedLemma := do
+def prepareLemma (declName : Name) : MetaM PreparedLemma := do
   let ci ← getConstInfo declName
   let noFast (e : Expr) : PreparedLemma :=
     { canFastMatch := false, numParams := 0, paramTypes := #[], concl := e, subgoalIdxs := #[] }
@@ -238,7 +247,7 @@ private def prepareLemma (declName : Name) : MetaM PreparedLemma := do
   }
 
 /-- Match a pure constant-pattern conclusion (using bvars `0..n-1`) against `tgt`. -/
-private partial def matchConclBVar (n : Nat) (pat tgt : Expr)
+partial def matchConclBVar (n : Nat) (pat tgt : Expr)
     (assign : Array (Option Expr)) : Option (Array (Option Expr)) :=
   let pat := pat.consumeMData
   let tgt := tgt.consumeMData
@@ -263,7 +272,7 @@ private partial def matchConclBVar (n : Nat) (pat tgt : Expr)
   | _ => if pat == tgt then some assign else none
 
 /-- Abstract a batch of introduced local binders around `body` using C++ `Expr.abstract`. -/
-private def wrapLams (binders : Array (Name × BinderInfo × Expr × Expr)) (body : Expr) : Expr :=
+def wrapLams (binders : Array (Name × BinderInfo × Expr × Expr)) (body : Expr) : Expr :=
   let fvs := binders.map (·.2.2.2)
   let bodyAbs := body.abstract fvs
   let rec go : Nat → Expr → Expr
@@ -274,7 +283,7 @@ private def wrapLams (binders : Array (Name × BinderInfo × Expr × Expr)) (bod
   go binders.size bodyAbs
 
 /-- Reduce tuple-binder `match` redexes (without unfolding user helpers) for readable errors. -/
-private def cleanStuckExpr (e : Expr) : MetaM Expr :=
+def cleanStuckExpr (e : Expr) : MetaM Expr :=
   Meta.transform e (pre := fun sub => do
     let sub' := fastHeadReduce sub
     if let .reduced r ← Meta.reduceMatcher? sub' then
@@ -283,7 +292,7 @@ private def cleanStuckExpr (e : Expr) : MetaM Expr :=
     return .continue)
 
 /-- Record the deepest stuck subgoal (smallest remaining `fuel`) inside its live local context. -/
-private def recordStuck (deepestRef : IO.Ref (Option (Nat × MessageData)))
+def recordStuck (deepestRef : IO.Ref (Option (Nat × MessageData)))
     (remFuel : Nat) (tgt : Expr) : MetaM Unit := do
   if (← deepestRef.get).all (fun (prevFuel, _) => remFuel < prevFuel) then
     let tgt ← cleanStuckExpr (← instantiateMVars tgt)
@@ -291,7 +300,7 @@ private def recordStuck (deepestRef : IO.Ref (Option (Nat × MessageData)))
     deepestRef.set (some (remFuel, msg))
 
 /-- Core direct-`Expr` head-driven proof synthesizer for `lasm_wf`. -/
-private partial def synthWf (st : WfState)
+partial def synthWf (st : WfState)
     (lemmaCache : IO.Ref (Std.HashMap Name PreparedLemma))
     (deepestRef : IO.Ref (Option (Nat × MessageData)))
     (assumps : AssumpMap) : Nat → Expr → MetaM Expr
@@ -328,7 +337,7 @@ private partial def synthWf (st : WfState)
       if let some prf ← synthTrivAnd tgt then return prf
       if tgt.isAppOfArity ``Eq 3 then
         let args := tgt.getAppArgs
-        if ← isDefEq args[1]! args[2]! then
+        if ← Meta.isDefEq args[1]! args[2]! then
           return mkApp2 (mkConst ``Eq.refl tgt.getAppFn.constLevels!) args[0]! args[1]!
       let getPrep (declName : Name) : MetaM PreparedLemma := do
         if let some pl := (← lemmaCache.get).get? declName then return pl
@@ -359,7 +368,7 @@ private partial def synthWf (st : WfState)
             let ci ← getConstInfo declName
             let us ← ci.levelParams.mapM fun _ => mkFreshLevelMVar
             let (mvars, bis, concl) ← forallMetaTelescope (ci.instantiateTypeLevelParams us)
-            if ← isDefEq concl curTgt then
+            if ← Meta.isDefEq concl curTgt then
               for h : i in [:mvars.size] do
                 let mvInst ← instantiateMVars mvars[i]
                 if mvInst.isMVar then
@@ -408,7 +417,7 @@ private partial def synthWf (st : WfState)
               let cands := st.byKey.getD (head, some sh) #[]
               if !cands.isEmpty then
                 if let some prf ← tryCands cands curTgt then return ← retOk prf
-            let argWhnf ← whnf arg0
+            let argWhnf ← Meta.whnf arg0
             let whnfHead? := argWhnf.consumeMData.getAppFn.consumeMData.constName?
             if whnfHead? != synHead? then
               if let some wh := whnfHead? then
@@ -416,10 +425,10 @@ private partial def synthWf (st : WfState)
                 if !cands.isEmpty then
                   let mut newArgs := args.set! idx argWhnf
                   if let some a1 := arg1? then
-                    newArgs := newArgs.set! (idx + 1) (← whnf a1)
+                    newArgs := newArgs.set! (idx + 1) (← Meta.whnf a1)
                   curTgt := mkAppN tgt.getAppFn newArgs
                   if let some prf ← tryCands cands curTgt then return ← retOk prf
-        let tgtWhnf ← whnf curTgt
+        let tgtWhnf ← Meta.whnf curTgt
         if tgtWhnf != curTgt then
           if let some prf ← synthTrivAnd tgtWhnf then return ← retOk prf
         let genCands := st.byKey.getD (head, none) #[]
@@ -431,7 +440,7 @@ private partial def synthWf (st : WfState)
             return ← retOk (← synthWf st lemmaCache deepestRef assumps fuel tgtWhnf)
         recordStuck deepestRef (fuel + 1) curTgt
       else
-        let tgtWhnf ← whnf tgt
+        let tgtWhnf ← Meta.whnf tgt
         if tgtWhnf != tgt then
           return ← retOk (← synthWf st lemmaCache deepestRef assumps fuel tgtWhnf)
         recordStuck deepestRef (fuel + 1) tgt
@@ -490,4 +499,4 @@ elab "lasm_wf" : tactic => Lean.Elab.Tactic.liftMetaFinishingTactic runLasmWf
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

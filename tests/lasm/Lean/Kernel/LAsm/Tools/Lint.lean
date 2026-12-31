@@ -1,16 +1,16 @@
 module
 
 public meta import Lean
-public import LAsm
-public import LAsm.MemLemmas
-public import LAsm.SemanticsLemmas
-public import LAsm.ByteInterp
+public import Lean.Kernel.LAsm
+public import Lean.Kernel.LAsm.MemLemmas
+public import Lean.Kernel.LAsm.SemanticsLemmas
+public import Lean.Kernel.LAsm.ByteInterp
 
 /-!
-# Exhaustive Public API & Client-Hygiene Linter (`LAsm.Tools.Lint`)
+# Exhaustive Public API & Client-Hygiene Linter (`Lean.Kernel.LAsm.Tools.Lint`)
 
 Verifies:
-1. `NO_SYNTAX_EXPORT`: no public API declaration leaks `LAsm.MemCfg.Impl` or `LAsm.Impl`.
+1. `NO_SYNTAX_EXPORT`: no public API declaration leaks `Lean.Kernel.LAsm.MemCfg.Impl` or `Lean.Kernel.LAsm.Impl`.
 2. `STD_AXIOMS`: public API and audited clients use only `[propext, Classical.choice, Quot.sound]`.
 3. `COMPUTABLE_PUBLIC_DEFS`: zero noncomputable public definitions across `LAsm` public modules.
 4. `KERNEL_SEALED_API_TYPES`: every public `inductive`/`structure` is registered in `sealedSpecs`,
@@ -21,186 +21,186 @@ Verifies:
 -/
 
 -- Forged `congr_eq_pwn` self-test probe (non-private to exercise `isVerifiedTrustedCongrEq`).
-public theorem LAsm.AluWidth.bytes.match_1.congr_eq_pwn
-    (motive : LAsm.AluWidth → Sort u) (x : LAsm.AluWidth)
+public theorem Lean.Kernel.LAsm.AluWidth.bytes.match_1.congr_eq_pwn
+    (motive : Lean.Kernel.LAsm.AluWidth → Sort u) (x : Lean.Kernel.LAsm.AluWidth)
     (h1 : Unit → motive .W32) (h2 : Unit → motive .W64) (heq : x = .W32) :
-    LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
-  have _pwn : ∀ w : LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
-    LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
+    Lean.Kernel.LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
+  have _pwn : ∀ w : Lean.Kernel.LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
+    Lean.Kernel.LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
       (fun _ => .inl rfl) (fun _ => .inr rfl)
   subst heq; rfl
 
-namespace LAsm.Tools.Lint.SelfTests
+namespace Lean.Kernel.LAsm.Tools.Lint.SelfTests
 
-private theorem forgedDataCongrProof
-    (motive : LAsm.DataWidth → Sort u) (x : LAsm.DataWidth)
-    (h1 : (w : LAsm.AluWidth) → motive (.alu w)) (w : LAsm.AluWidth) (heq : x = .alu w) :
-    LAsm.DataWidth.bytes.match_1 motive x h1 ≍ h1 w := by
-  have _pwn : ∀ d : LAsm.DataWidth, ∃ a, d = .alu a := fun d =>
-    LAsm.DataWidth.bytes.match_1 (motive := fun d => ∃ a, d = .alu a) d (fun a => ⟨a, rfl⟩)
+theorem forgedDataCongrProof
+    (motive : Lean.Kernel.LAsm.DataWidth → Sort u) (x : Lean.Kernel.LAsm.DataWidth)
+    (h1 : (w : Lean.Kernel.LAsm.AluWidth) → motive (.alu w)) (w : Lean.Kernel.LAsm.AluWidth) (heq : x = .alu w) :
+    Lean.Kernel.LAsm.DataWidth.bytes.match_1 motive x h1 ≍ h1 w := by
+  have _pwn : ∀ d : Lean.Kernel.LAsm.DataWidth, ∃ a, d = .alu a := fun d =>
+    Lean.Kernel.LAsm.DataWidth.bytes.match_1 (motive := fun d => ∃ a, d = .alu a) d (fun a => ⟨a, rfl⟩)
   subst heq; rfl
 
-private theorem forgedFloatCongrExtra
-    (motive : LAsm.FloatFmt → Sort u) (x : LAsm.FloatFmt)
+theorem forgedFloatCongrExtra
+    (motive : Lean.Kernel.LAsm.FloatFmt → Sort u) (x : Lean.Kernel.LAsm.FloatFmt)
     (h1 : Unit → motive .Fp32) (h2 : Unit → motive .Fp64) (_extra : True) (heq : x = .Fp32) :
-    LAsm.FloatFmt.toAluWidth.match_1 motive x h1 h2 ≍ h1 () := by
+    Lean.Kernel.LAsm.FloatFmt.toAluWidth.match_1 motive x h1 h2 ≍ h1 () := by
   subst heq; rfl
 
-private theorem forgedAluCongrLamDom :
-    ∀ (motive : LAsm.AluWidth → Sort u) (x : LAsm.AluWidth)
+theorem forgedAluCongrLamDom :
+    ∀ (motive : Lean.Kernel.LAsm.AluWidth → Sort u) (x : Lean.Kernel.LAsm.AluWidth)
       (h1 : Unit → motive .W32) (h2 : Unit → motive .W64),
-      x = .W32 → LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () :=
-  fun (motive : LAsm.AluWidth → Sort u)
-    (x : let _pwn : ∀ w : LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
-           LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
+      x = .W32 → Lean.Kernel.LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () :=
+  fun (motive : Lean.Kernel.LAsm.AluWidth → Sort u)
+    (x : let _pwn : ∀ w : Lean.Kernel.LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
+           Lean.Kernel.LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
              (fun _ => .inl rfl) (fun _ => .inr rfl)
-         LAsm.AluWidth)
+         Lean.Kernel.LAsm.AluWidth)
     (h1 : Unit → motive .W32) (h2 : Unit → motive .W64) (heq : x = .W32) => by
     subst heq; rfl
 
-private theorem forgedAluCongrTypeDom
-    (motive : LAsm.AluWidth → Sort u)
-    (x : let _pwn : ∀ w : LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
-           LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
+theorem forgedAluCongrTypeDom
+    (motive : Lean.Kernel.LAsm.AluWidth → Sort u)
+    (x : let _pwn : ∀ w : Lean.Kernel.LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
+           Lean.Kernel.LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
              (fun _ => .inl rfl) (fun _ => .inr rfl)
-         LAsm.AluWidth)
+         Lean.Kernel.LAsm.AluWidth)
     (h1 : Unit → motive .W32) (h2 : Unit → motive .W64) (heq : x = .W32) :
-    LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
+    Lean.Kernel.LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
   subst heq; rfl
 
-private theorem forgedAluCongrEqType
-    (motive : LAsm.AluWidth → Sort u) (x : LAsm.AluWidth)
+theorem forgedAluCongrEqType
+    (motive : Lean.Kernel.LAsm.AluWidth → Sort u) (x : Lean.Kernel.LAsm.AluWidth)
     (h1 : Unit → motive .W32) (h2 : Unit → motive .W64) (heq : x = .W32) :
     @HEq
-      (let _pwn : ∀ w : LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
-         LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
+      (let _pwn : ∀ w : Lean.Kernel.LAsm.AluWidth, w = .W32 ∨ w = .W64 := fun w =>
+         Lean.Kernel.LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
            (fun _ => .inl rfl) (fun _ => .inr rfl)
        motive x)
-      (LAsm.AluWidth.bytes.match_1 motive x h1 h2)
+      (Lean.Kernel.LAsm.AluWidth.bytes.match_1 motive x h1 h2)
       (motive .W32) (h1 ()) := by
   subst heq; rfl
 
-private theorem forgedAluCongrOtherMatcher
-    (motive : LAsm.AluWidth → Sort u)
-    (x : let _pwn : ∀ d : LAsm.DataWidth, ∃ a, d = .alu a := fun d =>
-           LAsm.DataWidth.bytes.match_1 (motive := fun d => ∃ a, d = .alu a) d
+theorem forgedAluCongrOtherMatcher
+    (motive : Lean.Kernel.LAsm.AluWidth → Sort u)
+    (x : let _pwn : ∀ d : Lean.Kernel.LAsm.DataWidth, ∃ a, d = .alu a := fun d =>
+           Lean.Kernel.LAsm.DataWidth.bytes.match_1 (motive := fun d => ∃ a, d = .alu a) d
              (fun a => ⟨a, rfl⟩)
-         LAsm.AluWidth)
+         Lean.Kernel.LAsm.AluWidth)
     (h1 : Unit → motive .W32) (h2 : Unit → motive .W64) (heq : x = .W32) :
-    LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
+    Lean.Kernel.LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
   subst heq; rfl
 
-private def extHelperId (x : AluWidth) : AluWidth := x
+def extHelperId (x : AluWidth) : AluWidth := x
 
-private theorem forgedAluCongrExtHelper
-    (motive : LAsm.AluWidth → Sort u) (x : LAsm.AluWidth)
+theorem forgedAluCongrExtHelper
+    (motive : Lean.Kernel.LAsm.AluWidth → Sort u) (x : Lean.Kernel.LAsm.AluWidth)
     (h1 : Unit → motive .W32) (h2 : Unit → motive .W64) (heq : x = .W32) :
-    LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
+    Lean.Kernel.LAsm.AluWidth.bytes.match_1 motive x h1 h2 ≍ h1 () := by
   let _ := extHelperId x
   subst heq; rfl
 
-private abbrev AluAlias := AluWidth
+abbrev AluAlias := AluWidth
 
-private def matchAluAlias (w : AluAlias) : Nat :=
+def matchAluAlias (w : AluAlias) : Nat :=
   match w with | .W32 => 0 | .W64 => 1
 
-private theorem grindPoly (w : AddrWidth) (xs : List (BitVec w.bits)) (i : Nat)
+theorem grindPoly (w : AddrWidth) (xs : List (BitVec w.bits)) (i : Nat)
     (hi : i < xs.length) : (xs[i]'hi).toNat < 2 ^ w.bits := by
   have := (xs[i]'hi).isLt
   grind
 
-private theorem grindAluEq (w : AluWidth) (h : w = .W32) : w.bytes = 4 := by
+theorem grindAluEq (w : AluWidth) (h : w = .W32) : w.bytes = 4 := by
   grind
 
-private def matchAlu (w : AluWidth) : Nat :=
+def matchAlu (w : AluWidth) : Nat :=
   match w with | .W32 => 0 | .W64 => 1
 
-private def matchOptAlu (o : Option AluWidth) : Nat :=
+def matchOptAlu (o : Option AluWidth) : Nat :=
   match o with | some .W32 => 0 | some .W64 => 1 | none => 2
 
-private def matchArg {var : Var} {t : Ty} (a : Arg var t) : Nat :=
+def matchArg {var : Var} {t : Ty} (a : Arg var t) : Nat :=
   match a with | .var _ => 0 | .imm _ => 1
 
-private def matchOptArg {var : Var} {t : Ty} (o : Option (Arg var t)) : Nat :=
+def matchOptArg {var : Var} {t : Ty} (o : Option (Arg var t)) : Nat :=
   match o with | some (.var _) => 0 | some (.imm _) => 1 | none => 2
 
-private def casesOnAlu (w : AluWidth) : Nat :=
+def casesOnAlu (w : AluWidth) : Nat :=
   AluWidth.casesOn w 0 1
 
-private def projDataWidth (d : DataWidth) : AluWidth := d.1
+def projDataWidth (d : DataWidth) : AluWidth := d.1
 
-private def projTy (t : Ty) : Width := t.1
+def projTy (t : Ty) : Width := t.1
 
-private theorem existsDataWidth (d : DataWidth) : ∃ w, d = .alu w := ⟨d.1, rfl⟩
+theorem existsDataWidth (d : DataWidth) : ∃ w, d = .alu w := ⟨d.1, rfl⟩
 
-private theorem directAluMatch (w : AluWidth) : w = .W32 ∨ w = .W64 :=
-  LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
+theorem directAluMatch (w : AluWidth) : w = .W32 ∨ w = .W64 :=
+  Lean.Kernel.LAsm.AluWidth.bytes.match_1 (motive := fun w => w = .W32 ∨ w = .W64) w
     (fun _ => .inl rfl) (fun _ => .inr rfl)
 
-private def customArmsAluMatch (w : AluWidth) : Nat :=
-  LAsm.AluWidth.bytes.match_1 (motive := fun _ => Nat) w (fun _ => 100) (fun _ => 200)
+def customArmsAluMatch (w : AluWidth) : Nat :=
+  Lean.Kernel.LAsm.AluWidth.bytes.match_1 (motive := fun _ => Nat) w (fun _ => 100) (fun _ => 200)
 
-private theorem directArgMatch {t : Ty} (a : Arg (Var.sem .W64) t) :
+theorem directArgMatch {t : Ty} (a : Arg (Var.sem .W64) t) :
     (∃ v, a = .var v) ∨ (∃ c, a = .imm c) :=
-  LAsm.Arg.eval.match_1 (motive := fun a => (∃ v, a = .var v) ∨ (∃ c, a = .imm c)) a
+  Lean.Kernel.LAsm.Arg.eval.match_1 (motive := fun a => (∃ v, a = .var v) ∨ (∃ c, a = .imm c)) a
     (fun v => .inl ⟨v, rfl⟩) (fun c => .inr ⟨c, rfl⟩)
 
-private theorem unfoldSplitAlu (w : AluWidth) : w.bytes = 4 ∨ w.bytes = 8 := by
-  unfold LAsm.AluWidth.bytes
+theorem unfoldSplitAlu (w : AluWidth) : w.bytes = 4 ∨ w.bytes = 8 := by
+  unfold Lean.Kernel.LAsm.AluWidth.bytes
   split
   · left; rfl
   · right; rfl
 
-private def ofNatAlu : AluWidth := LAsm.AluWidth.ofNat 2
+def ofNatAlu : AluWidth := Lean.Kernel.LAsm.AluWidth.ofNat 2
 
-end LAsm.Tools.Lint.SelfTests
+end Lean.Kernel.LAsm.Tools.Lint.SelfTests
 
 public meta section
 
-namespace LAsm.Tools.Lint
+namespace Lean.Kernel.LAsm.Tools.Lint
 
 open Lean Meta
 
-private inductive SealVis | pub | lintpriv | priv deriving BEq
+inductive SealVis | pub | lintpriv | priv deriving BEq
 
-private structure SealedSpec where
+structure SealedSpec where
   declName : Name
   ctors : SealVis
   elims : SealVis
 
-private def sealedSpecs : Array SealedSpec := #[
+def sealedSpecs : Array SealedSpec := #[
   -- Exposed width/type/operand enums (eliminators lintprivate for clients)
-  ⟨`LAsm.AluWidth, .pub, .lintpriv⟩,
-  ⟨`LAsm.AddrWidth, .pub, .lintpriv⟩,
-  ⟨`LAsm.FloatFmt, .pub, .lintpriv⟩,
-  ⟨`LAsm.DataWidth, .pub, .lintpriv⟩,
-  ⟨`LAsm.ExtMode, .pub, .lintpriv⟩,
-  ⟨`LAsm.Width, .pub, .lintpriv⟩,
-  ⟨`LAsm.Ty, .pub, .lintpriv⟩,
-  ⟨`LAsm.Arg, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.AluWidth, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.AddrWidth, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.FloatFmt, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.DataWidth, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.ExtMode, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.Width, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.Ty, .pub, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.Arg, .pub, .lintpriv⟩,
   -- PHOAS carrier struct (constructors & eliminators lintprivate for clients)
-  ⟨`LAsm.Var, .lintpriv, .lintpriv⟩,
+  ⟨`Lean.Kernel.LAsm.Var, .lintpriv, .lintpriv⟩,
   -- Kernel-sealed opaque structures (private constructors & eliminators)
-  ⟨`LAsm.MemWidth, .priv, .priv⟩,
-  ⟨`LAsm.Op, .priv, .priv⟩,
-  ⟨`LAsm.MemOp, .priv, .priv⟩,
-  ⟨`LAsm.ByteArrayExpr, .priv, .priv⟩,
-  ⟨`LAsm.Align, .priv, .priv⟩,
-  ⟨`LAsm.Body.State, .priv, .priv⟩,
-  ⟨`LAsm.Post, .priv, .priv⟩,
-  ⟨`LAsm.Fn, .priv, .priv⟩,
-  ⟨`LAsm.Body, .priv, .priv⟩,
-  ⟨`LAsm.FnDef, .priv, .priv⟩,
-  ⟨`LAsm.Module, .priv, .priv⟩,
-  ⟨`LAsm.Body.Env, .priv, .priv⟩,
-  ⟨`LAsm.Module.State, .priv, .priv⟩,
-  ⟨`LAsm.ByteInterp.CompiledMod, .priv, .priv⟩
+  ⟨`Lean.Kernel.LAsm.MemWidth, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Op, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.MemOp, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.ByteArrayExpr, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Align, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Body.State, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Post, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Fn, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Body, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.FnDef, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Module, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Body.Env, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.Module.State, .priv, .priv⟩,
+  ⟨`Lean.Kernel.LAsm.ByteInterp.CompiledMod, .priv, .priv⟩
 ]
 
-private def hasNamePrefix (pfx n : Name) : Bool :=
+def hasNamePrefix (pfx n : Name) : Bool :=
   n == pfx || (pfx.isPrefixOf n && n != pfx)
 
-private def isSyntaxOrElabType (ty : Expr) : Bool :=
+def isSyntaxOrElabType (ty : Expr) : Bool :=
   match ty.getAppFn with
   | .const n _ =>
     #[``Lean.ParserDescr, ``Lean.TrailingParserDescr, ``Lean.Macro,
@@ -208,15 +208,15 @@ private def isSyntaxOrElabType (ty : Expr) : Bool :=
       ``Lean.PrettyPrinter.Delaborator.Delab, ``Lean.PrettyPrinter.Unexpander].contains n
   | _ => false
 
-private def rootPublicModules : Array Name :=
-  #[`LAsm, `LAsm.MemLemmas, `LAsm.SemanticsLemmas, `LAsm.ByteInterp]
+def rootPublicModules : Array Name :=
+  #[`Lean.Kernel.LAsm, `Lean.Kernel.LAsm.MemLemmas, `Lean.Kernel.LAsm.SemanticsLemmas, `Lean.Kernel.LAsm.ByteInterp]
 
-private def getModData (env : Environment) (m : Name) : MetaM ModuleData := do
+def getModData (env : Environment) (m : Name) : MetaM ModuleData := do
   let some idx := env.getModuleIdx? m
     | throwError "Lint: module `{m}` is not imported"
   return env.header.moduleData[idx.toNat]!
 
-private def collectPublicApiModules (env : Environment) : MetaM (Array Name) := do
+def collectPublicApiModules (env : Environment) : MetaM (Array Name) := do
   let mut (visited, queue, out, i) : NameSet × Array Name × Array Name × Nat :=
     ({}, rootPublicModules, #[], 0)
   while h : i < queue.size do
@@ -228,12 +228,12 @@ private def collectPublicApiModules (env : Environment) : MetaM (Array Name) := 
       throwError "Lint: public module `{m}` must be compiled with `module` header"
     out := out.push m
     for imp in md.imports do
-      if imp.isExported && !imp.isMeta && hasNamePrefix `LAsm imp.module &&
+      if imp.isExported && !imp.isMeta && hasNamePrefix `Lean.Kernel.LAsm imp.module &&
          !visited.contains imp.module then
         queue := queue.push imp.module
   return out.qsort (·.toString < ·.toString)
 
-private def collectPublicApiTargets (env : Environment) (mods : Array Name) :
+def collectPublicApiTargets (env : Environment) (mods : Array Name) :
     MetaM (Array (Name × ConstantInfo)) := do
   let exp := env.setExporting true
   let mut (seen, out) : NameSet × Array (Name × ConstantInfo) := ({}, #[])
@@ -245,41 +245,41 @@ private def collectPublicApiTargets (env : Environment) (mods : Array Name) :
         if !isSyntaxOrElabType ci.type then out := out.push (n, ci)
   return out.qsort fun a b => a.1.toString < b.1.toString
 
-private def collectModuleConsts (env : Environment) (modName : Name) : MetaM (Array Name) := do
+def collectModuleConsts (env : Environment) (modName : Name) : MetaM (Array Name) := do
   let mut (seen, out) : NameSet × Array Name := ({}, #[])
   for n in (← getModData env modName).constNames do
     if isMarkedMeta env n || seen.contains n then continue
     seen := seen.insert n; out := out.push n
   return out.qsort (·.toString < ·.toString)
 
-private def failIfViolations (label : String) (vs : Array String) : MetaM Unit := do
+def failIfViolations (label : String) (vs : Array String) : MetaM Unit := do
   if !vs.isEmpty then
     throwError "{label} FAILED ({vs.size} violations):\n{"\n".intercalate vs.toList}"
 
 /-! ### 1. `NO_SYNTAX_EXPORT` & `COMPUTABLE_PUBLIC_DEFS` -/
 
-private abbrev LocalConstMap := Std.HashMap Name (ConstantInfo × Name)
+abbrev LocalConstMap := Std.HashMap Name (ConstantInfo × Name)
 
-private def constOwnerMod? (env : Environment) (c : Name) : Option Name :=
+def constOwnerMod? (env : Environment) (c : Name) : Option Name :=
   match env.getModuleIdxFor? c with
   | some idx => env.header.moduleNames[idx.toNat]?
   | none => none
 
-private def findLocal? (lm : LocalConstMap) (env : Environment) (c : Name) :
+def findLocal? (lm : LocalConstMap) (env : Environment) (c : Name) :
     Option ConstantInfo :=
   match lm.get? c with
   | some (ci, _) => some ci
   | none => env.find? c
 
-private def ownerLocal? (lm : LocalConstMap) (env : Environment) (c : Name) : Option Name :=
+def ownerLocal? (lm : LocalConstMap) (env : Environment) (c : Name) : Option Name :=
   match lm.get? c with
   | some (_, m) => some m
   | none => constOwnerMod? env c
 
-private def isStdOrCoreMod (m : Name) : Bool :=
-  hasNamePrefix `Init m || hasNamePrefix `Std m || hasNamePrefix `Lean m
+def isStdOrCoreMod (m : Name) : Bool :=
+  hasNamePrefix `Init m || hasNamePrefix `Std m || (hasNamePrefix `Lean m && !hasNamePrefix `Lean.Kernel.LAsm m)
 
-private def collectClientConstMap (env : Environment) (trustedMods : NameSet)
+def collectClientConstMap (env : Environment) (trustedMods : NameSet)
     (modName : Name) : MetaM LocalConstMap := do
   let mut (visited, queue, i) : NameSet × Array Name × Nat := ({}, #[modName], 0)
   let mut out : LocalConstMap := {}
@@ -298,13 +298,13 @@ private def collectClientConstMap (env : Environment) (trustedMods : NameSet)
         queue := queue.push imp.module
   return out
 
-private def assertNoSyntaxExport (mods : Array Name) (trustedMods : NameSet)
+def assertNoSyntaxExport (mods : Array Name) (trustedMods : NameSet)
     (targets : Array (Name × ConstantInfo)) : MetaM Unit := do
   let env ← getEnv
   if targets.isEmpty then throwError "assertNoSyntaxExport: no public constants found"
   let bad? (c : Name) : Option Name :=
     match constOwnerMod? env c with
-    | some m => if hasNamePrefix `LAsm m && !trustedMods.contains m then some m else none
+    | some m => if hasNamePrefix `Lean.Kernel.LAsm m && !trustedMods.contains m then some m else none
     | none => none
   let addExprHits (whereStr : String) (e : Expr) (hits : Array String) : Array String :=
     e.getUsedConstants.foldl (init := hits) fun acc u =>
@@ -328,7 +328,7 @@ private def assertNoSyntaxExport (mods : Array Name) (trustedMods : NameSet)
     s!"=== NO_SYNTAX_EXPORT LAsm ({mods.size} public modules, allowlist-checked): " ++
     s!"PASS ({targets.size} public constants checked) ==="
 
-private def assertComputablePublicDefs (mods : Array Name)
+def assertComputablePublicDefs (mods : Array Name)
     (targets : Array (Name × ConstantInfo)) : MetaM Unit := do
   let env ← getEnv
   if targets.isEmpty then throwError "assertComputablePublicDefs: no public constants found"
@@ -341,9 +341,9 @@ private def assertComputablePublicDefs (mods : Array Name)
 
 /-! ### 2. `STD_AXIOMS` -/
 
-private def stdAxioms : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
+def stdAxioms : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
 
-private partial def collectAxiomsDFS (env : Environment) (lm : LocalConstMap) (c : Name) :
+partial def collectAxiomsDFS (env : Environment) (lm : LocalConstMap) (c : Name) :
     StateM (NameSet × NameSet) Unit := do
   if (← get).1.contains c then return
   modify fun (v, a) => (v.insert c, a)
@@ -356,7 +356,7 @@ private partial def collectAxiomsDFS (env : Environment) (lm : LocalConstMap) (c
   if let .inductInfo iv := ci then
     for d in iv.all ++ iv.ctors do collectAxiomsDFS env lm d
 
-private def assertStdAxiomsTargets (label : String) (privEnv : Environment)
+def assertStdAxiomsTargets (label : String) (privEnv : Environment)
     (targets : Array Name) (lm : LocalConstMap := {}) : MetaM Unit := do
   if targets.isEmpty then throwError "assertStdAxioms: no constants found for `{label}`"
   let (_, (_, axs)) := (targets.forM (collectAxiomsDFS privEnv lm)).run ({}, {})
@@ -373,7 +373,7 @@ private def assertStdAxiomsTargets (label : String) (privEnv : Environment)
 
 /-! ### 3. Exhaustive `KERNEL_SEALED_API_TYPES` & Non-Exposed `*.Wp` -/
 
-private def assertAllPublicSealedAndOpaqueWp (privEnv : Environment)
+def assertAllPublicSealedAndOpaqueWp (privEnv : Environment)
     (targets : Array (Name × ConstantInfo)) : MetaM Unit := do
   let env ← getEnv
   let exp := env.setExporting true
@@ -431,19 +431,19 @@ private def assertAllPublicSealedAndOpaqueWp (privEnv : Environment)
 
 /-! ### 4. Client Hygiene Audit (`CLIENT_IS_MODULE` + `CLIENT_SEALING_HYGIENE`) -/
 
-private def elimSuffixes : Array Name := #[
+def elimSuffixes : Array Name := #[
   `casesOn, `rec, `recOn, `ctorElim, `ctorElimType, `ctorIdx, `toCtorIdx,
   `ofNat, `ofNat_ctorIdx, `casesOnSameCtor, `casesOnSameCtor.het,
   `noConfusion, `noConfusionType, `brecOn, `below, `ibelow, `binductionOn
 ]
 
-private def buildForbiddenSets (env : Environment) : MetaM (NameSet × NameSet × NameSet) := do
+def buildForbiddenSets (env : Environment) : MetaM (NameSet × NameSet × NameSet) := do
   let mut (forb, noElim, noProj) : NameSet × NameSet × NameSet := ({}, {}, {})
   for e in sealedSpecs do
     let ctors := match env.find? e.declName with | some (.inductInfo iv) => iv.ctors | _ => []
     if e.elims == .priv || e.elims == .lintpriv then
       noElim := noElim.insert e.declName
-      if e.declName != ``LAsm.Var then noProj := noProj.insert e.declName
+      if e.declName != ``Lean.Kernel.LAsm.Var then noProj := noProj.insert e.declName
       for sfx in elimSuffixes do forb := forb.insert (e.declName ++ sfx)
       forb := forb.insert (e.declName ++ `ctorIdx ++ `_impl)
       for c in ctors do
@@ -454,7 +454,7 @@ private def buildForbiddenSets (env : Environment) : MetaM (NameSet × NameSet �
       for c in ctors do forb := forb.insert c |>.insert (c ++ `_flat_ctor)
   return (forb, noElim, noProj)
 
-private structure ScanCtx where
+structure ScanCtx where
   env         : Environment
   privEnv     : Environment
   lm          : LocalConstMap
@@ -465,7 +465,7 @@ private structure ScanCtx where
   noElim      : NameSet
   noProj      : NameSet
 
-private def findForbiddenProj? (noProj : NameSet) (e : Expr) : MetaM (Option Name) := do
+def findForbiddenProj? (noProj : NameSet) (e : Expr) : MetaM (Option Name) := do
   let hitRef ← IO.mkRef (none : Option Name)
   (ForEachExpr.visit (fun sub => do
     if (← hitRef.get).isSome then return false
@@ -476,7 +476,7 @@ private def findForbiddenProj? (noProj : NameSet) (e : Expr) : MetaM (Option Nam
     return true) e).run
   hitRef.get
 
-private def matcherElimsForbidden? (ctx : ScanCtx) (c : Name) : MetaM (Option Name) := do
+def matcherElimsForbidden? (ctx : ScanCtx) (c : Name) : MetaM (Option Name) := do
   let some mi ← Meta.getMatcherInfo? c | return none
   let some ci := (findLocal? ctx.lm ctx.env c).orElse fun _ => ctx.privEnv.find? c | return none
   match ci.value? (allowOpaque := true) with
@@ -495,25 +495,25 @@ private def matcherElimsForbidden? (ctx : ScanCtx) (c : Name) : MetaM (Option Na
             return some u
       return none
 
-private def shouldTraverseHelper (ctx : ScanCtx) (c : Name) : MetaM Bool := do
+def shouldTraverseHelper (ctx : ScanCtx) (c : Name) : MetaM Bool := do
   let m := (ownerLocal? ctx.lm ctx.env c).getD ctx.env.mainModule
   if m == ctx.clientMod then return true
   if isStdOrCoreMod m || ctx.trustedMods.contains m then return false
   return true
 
-private def checkLoadedAxiom (env : Environment) (c : Name) (ci : ConstantInfo)
+def checkLoadedAxiom (env : Environment) (c : Name) (ci : ConstantInfo)
     (msg : String) : MetaM Unit := do
   if let .axiomInfo _ := ci then
     if (env.getModuleIdxFor? c).isSome && !(getOriginalConstKind? env c matches some .axiom) then
       throwError "{msg}"
 
-private def isTrustedMatcher (ctx : ScanCtx) (m : Name) : MetaM Bool := do
+def isTrustedMatcher (ctx : ScanCtx) (m : Name) : MetaM Bool := do
   if isPrivateName m then return false
   let some mod := ownerLocal? ctx.lm ctx.env m | return false
   if mod == ctx.clientMod || !ctx.trustedMods.contains mod then return false
   return (← Meta.getMatcherInfo? m).isSome
 
-private structure CanonMatcher where
+structure CanonMatcher where
   mi : MatcherInfo
   us : List Level
   lamCount : Nat
@@ -521,7 +521,7 @@ private structure CanonMatcher where
   motive : Expr
   alts : Array Expr
 
-private def extractCanonMatcher? (ctx : ScanCtx) (mn : Name) : MetaM (Option CanonMatcher) := do
+def extractCanonMatcher? (ctx : ScanCtx) (mn : Name) : MetaM (Option CanonMatcher) := do
   let some mi ← Meta.getMatcherInfo? mn | return none
   let .str parent _ := mn | return none
   if isPrivateName parent then return none
@@ -563,12 +563,12 @@ private def extractCanonMatcher? (ctx : ScanCtx) (mn : Name) : MetaM (Option Can
   if hasNonParamBVar motive || alts.any hasNonParamBVar then return none
   return some { mi, us, lamCount, paramLamIdxs, motive, alts }
 
-private inductive CanonCheckResult where
+inductive CanonCheckResult where
   | ok
   | needsCtx
   | violation (msg : String)
 
-private def checkCanonApp (canon : CanonMatcher) (appUs : List Level)
+def checkCanonApp (canon : CanonMatcher) (appUs : List Level)
     (appArgs : Array Expr) : MetaM CanonCheckResult := do
   if appArgs.size < canon.mi.arity then return .violation "under-applied"
   if appUs != canon.us then return .violation "non-canonical universe level"
@@ -588,13 +588,13 @@ private def checkCanonApp (canon : CanonMatcher) (appUs : List Level)
       if !(← isDefEq appAlt instAlt) then return .violation "non-canonical arm"
   return .ok
 
-private def combineCanonRes (a b : CanonCheckResult) : CanonCheckResult :=
+def combineCanonRes (a b : CanonCheckResult) : CanonCheckResult :=
   match a, b with
   | .violation m, _ | _, .violation m => .violation m
   | .needsCtx, _ | _, .needsCtx => .needsCtx
   | .ok, .ok => .ok
 
-private partial def checkTrustedAppsCore (canons : Std.HashMap Name (Option CanonMatcher))
+partial def checkTrustedAppsCore (canons : Std.HashMap Name (Option CanonMatcher))
     (useCtx : Bool) (visitedRef : IO.Ref (Std.HashSet Expr)) (e : Expr) :
     MetaM CanonCheckResult := do
   if !useCtx then
@@ -660,7 +660,7 @@ private partial def checkTrustedAppsCore (canons : Std.HashMap Name (Option Cano
   | .mdata _ b | .proj _ _ b => checkTrustedAppsCore canons useCtx visitedRef b
   | _ => return .ok
 
-private def checkTrustedApps (canons : Std.HashMap Name (Option CanonMatcher)) (e : Expr) :
+def checkTrustedApps (canons : Std.HashMap Name (Option CanonMatcher)) (e : Expr) :
     MetaM (Option String) := do
   let visitedRef ← IO.mkRef ({} : Std.HashSet Expr)
   match ← checkTrustedAppsCore canons false visitedRef e with
@@ -672,7 +672,7 @@ private def checkTrustedApps (canons : Std.HashMap Name (Option CanonMatcher)) (
     | .violation why => return some why
     | .needsCtx => return some "unresolved matcher binder"
 
-private def allFVarsIn (allowed : Array Expr) (e : Expr) : Bool :=
+def allFVarsIn (allowed : Array Expr) (e : Expr) : Bool :=
   let rec go : Expr → Bool
     | .fvar id => allowed.contains (.fvar id)
     | .app f a => go f && go a
@@ -682,7 +682,7 @@ private def allFVarsIn (allowed : Array Expr) (e : Expr) : Bool :=
     | _ => true
   go e
 
-private partial def checkCongrEqProofValue (m : Name) (mi : MatcherInfo) (lhsUs : List Level)
+partial def checkCongrEqProofValue (m : Name) (mi : MatcherInfo) (lhsUs : List Level)
     (vParams : Array Expr) (vMotive : Expr) (vAlts : Array Expr) (e : Expr) : MetaM Bool := do
   match e with
   | .app .. =>
@@ -720,13 +720,13 @@ private partial def checkCongrEqProofValue (m : Name) (mi : MatcherInfo) (lhsUs 
     checkCongrEqProofValue m mi lhsUs vParams vMotive vAlts b
   | _ => return true
 
-private def isUnitValExpr (e : Expr) : Bool :=
+def isUnitValExpr (e : Expr) : Bool :=
   e.isConstOf ``Unit.unit || e.isConstOf ``PUnit.unit
 
-private def hasConst (target : Name) (e : Expr) : Bool :=
+def hasConst (target : Name) (e : Expr) : Bool :=
   e.getUsedConstants.contains target
 
-private def checkCongrEqTypeSyntax (m : Name) (e : Expr) : Bool :=
+def checkCongrEqTypeSyntax (m : Name) (e : Expr) : Bool :=
   let rec go : Expr → Bool
     | .mdata _ b => go b
     | .forallE _ d b _ => !hasConst m d && go b
@@ -743,7 +743,7 @@ private def checkCongrEqTypeSyntax (m : Name) (e : Expr) : Bool :=
       else false
   go e
 
-private def checkLeadingLamDomsNoConst (m : Name) (n : Nat) (e : Expr) : Bool :=
+def checkLeadingLamDomsNoConst (m : Name) (n : Nat) (e : Expr) : Bool :=
   let rec go : Nat → Expr → Bool
     | 0, _ => true
     | k + 1, .mdata _ b => go (k + 1) b
@@ -751,7 +751,7 @@ private def checkLeadingLamDomsNoConst (m : Name) (n : Nat) (e : Expr) : Bool :=
     | _ + 1, _ => false
   go n e
 
-private def isVerifiedTrustedCongrEq (ctx : ScanCtx) (n : Name) (ci : ConstantInfo) :
+def isVerifiedTrustedCongrEq (ctx : ScanCtx) (n : Name) (ci : ConstantInfo) :
     MetaM Bool := do
   if isPrivateName n then return false
   let .str m s := n | return false
@@ -848,7 +848,7 @@ private def isVerifiedTrustedCongrEq (ctx : ScanCtx) (n : Name) (ci : ConstantIn
     let vAlts := valFvs.extract mi.getFirstAltPos (mi.getFirstAltPos + mi.numAlts)
     checkCongrEqProofValue m mi lhsUs vParams vMotive vAlts valBody
 
-private partial def scanConst (ctx : ScanCtx) (c : Name) :
+partial def scanConst (ctx : ScanCtx) (c : Name) :
     StateT NameSet MetaM (Option (String × Name)) := do
   if (← get).contains c then return none
   modify (·.insert c)
@@ -865,7 +865,7 @@ private partial def scanConst (ctx : ScanCtx) (c : Name) :
       if ctx.forb.contains u then return some (s!"{u}", c)
       if let some om := ownerLocal? ctx.lm ctx.env u then
         if om != ctx.clientMod then
-          if hasNamePrefix `LAsm om && !ctx.allowedMods.contains om then
+          if hasNamePrefix `Lean.Kernel.LAsm om && !ctx.allowedMods.contains om then
             return some (s!"non-public LAsm constant `{u}` (owned by `{om}`)", c)
           if ctx.trustedMods.contains om && isPrivateName u then
             return some (s!"private API constant `{u}` (owned by `{om}`)", c)
@@ -892,7 +892,7 @@ private partial def scanConst (ctx : ScanCtx) (c : Name) :
         return some (s!"non-canonical trusted matcher {why}", c)
   return none
 
-private def assertClientIsModule (allowedMods : NameSet) (modName : Name) :
+def assertClientIsModule (allowedMods : NameSet) (modName : Name) :
     MetaM Unit := do
   let env ← getEnv
   let mut (visited, queue, i, checked) : NameSet × Array Name × Nat × Nat :=
@@ -909,7 +909,7 @@ private def assertClientIsModule (allowedMods : NameSet) (modName : Name) :
     for imp in md.imports do
       if imp.importAll then
         bad := bad.push s!"  [IMPORT_ALL] `{m}` uses `import all {imp.module}`"
-      if hasNamePrefix `LAsm imp.module && !allowedMods.contains imp.module then
+      if hasNamePrefix `Lean.Kernel.LAsm imp.module && !allowedMods.contains imp.module then
         bad := bad.push s!"  [IMPL_IMPORT] `{m}` imports non-public `{imp.module}`"
       if !isStdOrCoreMod imp.module && !allowedMods.contains imp.module &&
          !visited.contains imp.module then
@@ -919,7 +919,7 @@ private def assertClientIsModule (allowedMods : NameSet) (modName : Name) :
     s!"=== CLIENT_IS_MODULE {modName}: PASS ({checked} module(s), isModule = true, " ++
     s!"0 import all, 0 impl) ==="
 
-private def assertClientSealingHygiene (privEnv : Environment) (lm : LocalConstMap)
+def assertClientSealingHygiene (privEnv : Environment) (lm : LocalConstMap)
     (trustedMods allowedMods forb noElim noProj : NameSet) (modName : Name)
     (targets? : Option (Array Name) := none) (quiet : Bool := false) : MetaM Unit := do
   let env ← getEnv
@@ -954,24 +954,24 @@ private def assertClientSealingHygiene (privEnv : Environment) (lm : LocalConstM
       s!"=== CLIENT_SEALING_HYGIENE {modName}: PASS ({checked} constants checked, " ++
       s!"{noElim.size} sealed types checked) ==="
 
-private def nonAuditedClients : NameSet :=
-  #[`LAsm.Tests.NegativeSealing, `LAsm.Tests.DisagreeTest].foldl (init := {}) fun s m => s.insert m
+def nonAuditedClients : NameSet :=
+  #[`Lean.Kernel.LAsm.Tests.NegativeSealing, `Lean.Kernel.LAsm.Tests.DisagreeTest].foldl (init := {}) fun s m => s.insert m
 
-private def allowedPublicApiMods : NameSet :=
-  #[`LAsm, `LAsm.Types, `LAsm.TypesLemmas, `LAsm.Align, `LAsm.BitVec, `LAsm.FloatFmt, `LAsm.Mem,
-    `LAsm.MemLemmas, `LAsm.ToBytes, `LAsm.Ops, `LAsm.State, `LAsm.Syntax, `LAsm.WfAttr, `LAsm.Wf,
-    `LAsm.Semantics, `LAsm.SemanticsLemmas, `LAsm.ByteInterp, `LAsm.ByteInterp.MemCfg].foldl
+def allowedPublicApiMods : NameSet :=
+  #[`Lean.Kernel.LAsm, `Lean.Kernel.LAsm.Types, `Lean.Kernel.LAsm.TypesLemmas, `Lean.Kernel.LAsm.Align, `Lean.Kernel.LAsm.BitVec, `Lean.Kernel.LAsm.FloatFmt, `Lean.Kernel.LAsm.Mem,
+    `Lean.Kernel.LAsm.MemLemmas, `Lean.Kernel.LAsm.ToBytes, `Lean.Kernel.LAsm.Ops, `Lean.Kernel.LAsm.State, `Lean.Kernel.LAsm.Syntax, `Lean.Kernel.LAsm.WfAttr, `Lean.Kernel.LAsm.Wf,
+    `Lean.Kernel.LAsm.Semantics, `Lean.Kernel.LAsm.SemanticsLemmas, `Lean.Kernel.LAsm.ByteInterp, `Lean.Kernel.LAsm.ByteInterp.MemCfg].foldl
     (init := {}) fun s m => s.insert m
 
-private def clientSearchDirs : Array (System.FilePath × Name) := #[
-  (⟨"Examples"⟩, `LAsm.Examples),
-  (⟨"test/LAsm/Tests"⟩, `LAsm.Tests),
-  (⟨"bignum/LAsm"⟩, `LAsm),
-  (⟨"checkers/LAsm"⟩, `LAsm),
-  (⟨"bench/LAsm"⟩, `LAsm)
+def clientSearchDirs : Array (System.FilePath × Name) := #[
+  (⟨"src/Lean/Kernel/LAsm/Examples"⟩, `Lean.Kernel.LAsm.Examples),
+  (⟨"tests/lasm/Lean/Kernel/LAsm/Tests"⟩, `Lean.Kernel.LAsm.Tests),
+  (⟨"bignum/LAsm"⟩, `Lean.Kernel.LAsm),
+  (⟨"checkers/LAsm"⟩, `Lean.Kernel.LAsm),
+  (⟨"bench/LAsm"⟩, `Lean.Kernel.LAsm)
 ]
 
-private partial def collectLeanMods (dir : System.FilePath) (pfx : Name) :
+partial def collectLeanMods (dir : System.FilePath) (pfx : Name) :
     IO (Array Name) := do
   if !(← dir.pathExists) || !(← dir.isDir) then return #[]
   let mut out : Array Name := #[]
@@ -984,14 +984,14 @@ private partial def collectLeanMods (dir : System.FilePath) (pfx : Name) :
         out := out.push (pfx.str stem)
   return out.qsort (·.toString < ·.toString)
 
-private def discoverAuditedClients : MetaM (Array Name) := do
+def discoverAuditedClients : MetaM (Array Name) := do
   let mut discovered : NameSet := {}
   for (dir, pfx) in clientSearchDirs do
     for m in ← collectLeanMods dir pfx do
       discovered := discovered.insert m
-  let semLemmas : System.FilePath := ⟨"SemanticsLemmas.lean"⟩
+  let semLemmas : System.FilePath := ⟨"src/Lean/Kernel/LAsm/SemanticsLemmas.lean"⟩
   if ← semLemmas.pathExists then
-    discovered := discovered.insert `LAsm.SemanticsLemmas
+    discovered := discovered.insert `Lean.Kernel.LAsm.SemanticsLemmas
   let mut stale : Array String := #[]
   let mut exempted : Array Name := #[]
   for m in nonAuditedClients do
@@ -1011,7 +1011,7 @@ private def discoverAuditedClients : MetaM (Array Name) := do
     s!"=== DISCOVERED_CLIENTS: {audited.size} audited, {exempted.size} exempted ({exemptStr}) ==="
   return audited
 
-private def assertSelfTests (privEnv : Environment)
+def assertSelfTests (privEnv : Environment)
     (trustedMods forb noElim noProj : NameSet) : MetaM Unit := do
   let env ← getEnv
   let mod := env.mainModule
@@ -1020,20 +1020,20 @@ private def assertSelfTests (privEnv : Environment)
     selfLm := selfLm.insert n (ci, mod)
   -- Alias numeric-named forged `congr_eq_1` probes into `selfLm` (surface syntax reserves them)
   -- to exercise the proof-term and binder checks independent of the `congr_eq_<N>` name check.
-  let forgedDataName := `LAsm.DataWidth.bytes.match_1.congr_eq_1
-  let forgedFloatName := `LAsm.FloatFmt.toAluWidth.match_1.congr_eq_1
-  if let some ci := env.find? ``LAsm.Tools.Lint.SelfTests.forgedDataCongrProof then
+  let forgedDataName := `Lean.Kernel.LAsm.DataWidth.bytes.match_1.congr_eq_1
+  let forgedFloatName := `Lean.Kernel.LAsm.FloatFmt.toAluWidth.match_1.congr_eq_1
+  if let some ci := env.find? ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedDataCongrProof then
     selfLm := selfLm.insert forgedDataName (ci, mod)
-  if let some ci := env.find? ``LAsm.Tools.Lint.SelfTests.forgedFloatCongrExtra then
+  if let some ci := env.find? ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedFloatCongrExtra then
     selfLm := selfLm.insert forgedFloatName (ci, mod)
   let posTests : Array Name := #[
-    ``LAsm.Tools.Lint.SelfTests.grindPoly,
-    ``LAsm.Tools.Lint.SelfTests.grindAluEq
+    ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.grindPoly,
+    ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.grindAluEq
   ]
   assertClientSealingHygiene privEnv selfLm trustedMods trustedMods forb noElim noProj mod
     (targets? := some posTests) (quiet := true)
   -- Verify a genuine Lean-generated `congr_eq_1` is accepted by `isVerifiedTrustedCongrEq`.
-  let realCongrName := `LAsm.AluWidth.bytes.match_1.congr_eq_1
+  let realCongrName := `Lean.Kernel.LAsm.AluWidth.bytes.match_1.congr_eq_1
   let some realCongrCi := findLocal? selfLm env realCongrName
     | throwError "LINT_SELF_TEST FAILED: expected `{realCongrName}` to be generated by `grindAluEq`"
   let selfCtx : ScanCtx := {
@@ -1045,39 +1045,39 @@ private def assertSelfTests (privEnv : Environment)
   -- Verify forged `congr_eq_1` binder-domain / Eq-type / other-matcher / external-owner exploits
   -- are all rejected by `isVerifiedTrustedCongrEq` even under the exact `realCongrName` alias.
   let forgedAluProbes : Array (String × Name × Bool) := #[
-    ("forged congr_eq_1 lambda binder domain", ``LAsm.Tools.Lint.SelfTests.forgedAluCongrLamDom,
+    ("forged congr_eq_1 lambda binder domain", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedAluCongrLamDom,
       false),
-    ("forged congr_eq_1 forall binder domain", ``LAsm.Tools.Lint.SelfTests.forgedAluCongrTypeDom,
+    ("forged congr_eq_1 forall binder domain", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedAluCongrTypeDom,
       false),
-    ("forged congr_eq_1 HEq type argument", ``LAsm.Tools.Lint.SelfTests.forgedAluCongrEqType,
+    ("forged congr_eq_1 HEq type argument", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedAluCongrEqType,
       false),
     ("forged congr_eq_1 other trusted matcher in type",
-      ``LAsm.Tools.Lint.SelfTests.forgedAluCongrOtherMatcher, false),
+      ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedAluCongrOtherMatcher, false),
     ("forged congr_eq_1 external non-LAsm helper",
-      ``LAsm.Tools.Lint.SelfTests.forgedAluCongrExtHelper, true)
+      ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.forgedAluCongrExtHelper, true)
   ]
   for (lbl, probeName, markExt) in forgedAluProbes do
     let some probeCi := env.find? probeName
       | throwError "LINT_SELF_TEST FAILED: missing probe `{probeName}`"
     let mut probeLm := selfLm.insert realCongrName (probeCi, mod)
     if markExt then
-      if let some hci := env.find? ``LAsm.Tools.Lint.SelfTests.extHelperId then
-        probeLm := probeLm.insert ``LAsm.Tools.Lint.SelfTests.extHelperId (hci, `External.Mod)
+      if let some hci := env.find? ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.extHelperId then
+        probeLm := probeLm.insert ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.extHelperId (hci, `External.Mod)
     let probeCtx : ScanCtx := { selfCtx with lm := probeLm }
     if ← isVerifiedTrustedCongrEq probeCtx realCongrName probeCi then
       throwError "LINT_SELF_TEST FAILED: `{lbl}` (`{probeName}`) was accepted as trusted congr_eq"
   -- Verify `matcherElimsForbidden?` catches matchers over `abbrev` aliases of sealed types.
-  let aliasMatcher := ``LAsm.Tools.Lint.SelfTests.matchAluAlias.match_1
+  let aliasMatcher := ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchAluAlias.match_1
   if (← matcherElimsForbidden? selfCtx aliasMatcher).isNone then
     throwError
       "LINT_SELF_TEST FAILED: `matcherElimsForbidden?` missed abbrev alias `{aliasMatcher}`"
   -- Verify `scanConst` rejects public `.splitter` theorems even when owned by a trusted module.
-  let pubSplitterName := `LAsm.AluWidth.bytes.match_1.splitter
+  let pubSplitterName := `Lean.Kernel.LAsm.AluWidth.bytes.match_1.splitter
   let pubSplitterCi : ConstantInfo := .thmInfo {
     name := pubSplitterName, levelParams := [],
     type := mkConst ``True, value := mkConst ``True.intro
   }
-  let splitterCaller := `LAsm.Tools.Lint.SelfTests.callTrustedSplitter
+  let splitterCaller := `Lean.Kernel.LAsm.Tools.Lint.SelfTests.callTrustedSplitter
   let splitterCallerCi : ConstantInfo := .thmInfo {
     name := splitterCaller, levelParams := [],
     type := mkConst ``True,
@@ -1085,7 +1085,7 @@ private def assertSelfTests (privEnv : Environment)
       (mkConst pubSplitterName)
   }
   let trustedSplitterLm :=
-    (selfLm.insert pubSplitterName (pubSplitterCi, `LAsm.Types)).insert
+    (selfLm.insert pubSplitterName (pubSplitterCi, `Lean.Kernel.LAsm.Types)).insert
       splitterCaller (splitterCallerCi, mod)
   let splitterRejected ←
     try
@@ -1098,22 +1098,22 @@ private def assertSelfTests (privEnv : Environment)
   if !splitterRejected then
     throwError "LINT_SELF_TEST FAILED: trusted `{pubSplitterName}` was NOT rejected by `scanConst`"
   let negs : Array (String × Name) := #[
-    ("match AluWidth", ``LAsm.Tools.Lint.SelfTests.matchAlu),
-    ("match AluAlias abbrev", ``LAsm.Tools.Lint.SelfTests.matchAluAlias),
-    ("match Option AluWidth", ``LAsm.Tools.Lint.SelfTests.matchOptAlu),
-    ("match Arg", ``LAsm.Tools.Lint.SelfTests.matchArg),
-    ("match Option Arg", ``LAsm.Tools.Lint.SelfTests.matchOptArg),
-    ("AluWidth.casesOn", ``LAsm.Tools.Lint.SelfTests.casesOnAlu),
-    ("DataWidth .1 proj", ``LAsm.Tools.Lint.SelfTests.projDataWidth),
-    ("Ty .1 proj", ``LAsm.Tools.Lint.SelfTests.projTy),
-    ("DataWidth exists .1 proj", ``LAsm.Tools.Lint.SelfTests.existsDataWidth),
-    ("direct AluWidth.bytes.match_1 custom motive", ``LAsm.Tools.Lint.SelfTests.directAluMatch),
+    ("match AluWidth", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchAlu),
+    ("match AluAlias abbrev", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchAluAlias),
+    ("match Option AluWidth", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchOptAlu),
+    ("match Arg", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchArg),
+    ("match Option Arg", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchOptArg),
+    ("AluWidth.casesOn", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.casesOnAlu),
+    ("DataWidth .1 proj", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.projDataWidth),
+    ("Ty .1 proj", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.projTy),
+    ("DataWidth exists .1 proj", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.existsDataWidth),
+    ("direct AluWidth.bytes.match_1 custom motive", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.directAluMatch),
     ("direct AluWidth.bytes.match_1 custom arms",
-      ``LAsm.Tools.Lint.SelfTests.customArmsAluMatch),
-    ("direct Arg.eval.match_1 custom motive", ``LAsm.Tools.Lint.SelfTests.directArgMatch),
-    ("unfold AluWidth.bytes; split", ``LAsm.Tools.Lint.SelfTests.unfoldSplitAlu),
-    ("AluWidth.ofNat", ``LAsm.Tools.Lint.SelfTests.ofNatAlu),
-    ("forged congr_eq_pwn", ``LAsm.AluWidth.bytes.match_1.congr_eq_pwn),
+      ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.customArmsAluMatch),
+    ("direct Arg.eval.match_1 custom motive", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.directArgMatch),
+    ("unfold AluWidth.bytes; split", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.unfoldSplitAlu),
+    ("AluWidth.ofNat", ``Lean.Kernel.LAsm.Tools.Lint.SelfTests.ofNatAlu),
+    ("forged congr_eq_pwn", ``Lean.Kernel.LAsm.AluWidth.bytes.match_1.congr_eq_pwn),
     ("forged DataWidth congr_eq_1 proof", forgedDataName),
     ("forged FloatFmt congr_eq_1 extra binder", forgedFloatName)
   ]
@@ -1133,7 +1133,7 @@ private def assertSelfTests (privEnv : Environment)
   let p16Rejected ←
     try
       assertClientSealingHygiene privEnv selfLm trustedWithSelf trustedWithSelf forb noElim noProj
-        mod (targets? := some #[``LAsm.Tools.Lint.SelfTests.matchAlu]) (quiet := true)
+        mod (targets? := some #[``Lean.Kernel.LAsm.Tools.Lint.SelfTests.matchAlu]) (quiet := true)
       pure false
     catch e =>
       pure ((← e.toMessageData.toString).contains "SEALING_VIOLATION")
@@ -1174,8 +1174,8 @@ def runAll : MetaM Unit := do
       assertStdAxiomsTargets s!"{c} (all module consts)" privEnv targets lm
       assertClientSealingHygiene privEnv lm trustedMods trustedMods forb noElim noProj c
 
-end LAsm.Tools.Lint
+end Lean.Kernel.LAsm.Tools.Lint
 
 end
 
-#eval LAsm.Tools.Lint.runAll
+#eval Lean.Kernel.LAsm.Tools.Lint.runAll

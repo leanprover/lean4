@@ -1,12 +1,22 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.ByteInterp.MemCfg
-import LAsm.ByteInterp.ProgLemmas
-import all LAsm.ByteInterp.MemCfg
 
-namespace LAsm.ByteInterp.CompiledMod
+prelude
+public import Init
+public import Lean.Kernel.LAsm.ByteInterp.MemCfg
+import Lean.Kernel.LAsm.ByteInterp.ProgLemmas
+import all Lean.Kernel.LAsm.ByteInterp.MemCfg
 
-open LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy)
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm.ByteInterp.CompiledMod
+
+open Lean.Kernel.LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy)
 
 public theorem topCallInterpOfWp_sound {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
     (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
@@ -44,11 +54,11 @@ public theorem evalOfWp_eq_of_wp {w : AddrWidth} {sig : List FnTy} {mod : PModul
     cm.evalOfWp hwf hcomp idx xs hfits pf = y :=
   (evalOfWp_sound hwf hcomp idx hfits hy).symm
 
-end LAsm.ByteInterp.CompiledMod
+end Lean.Kernel.LAsm.ByteInterp.CompiledMod
 
-namespace LAsm.ByteInterp.CompiledMod1
+namespace Lean.Kernel.LAsm.ByteInterp.CompiledMod1
 
-open LAsm (PModule CallWp)
+open Lean.Kernel.LAsm (PModule CallWp)
 
 public theorem eval1OfWp_sound {w : AddrWidth} {as rs : List Ty} {mod : PModule w [(as, rs)]}
     (hwf : mod.Wf) {cm : CompiledMod1 as rs} (hcomp : compile1 mod = .ok cm)
@@ -65,11 +75,11 @@ public theorem eval1OfWp_eq_of_wp {w : AddrWidth} {as rs : List Ty} {mod : PModu
     cm.eval1OfWp hwf hcomp xs hfits pf = y :=
   (eval1OfWp_sound hwf hcomp hfits hy).symm
 
-end LAsm.ByteInterp.CompiledMod1
+end Lean.Kernel.LAsm.ByteInterp.CompiledMod1
 
-namespace LAsm.ByteInterp
+namespace Lean.Kernel.LAsm.ByteInterp
 
-open LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy)
+open Lean.Kernel.LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy)
 
 public theorem evalOfWp?_sound {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
     (hwf : mod.Wf) (idx : Fin sig.length) {xs : vars Ty.Interp sig[idx].1}
@@ -101,4 +111,4 @@ public theorem topCallInterpOfWp?_sound {w : AddrWidth} {sig : List FnTy} {mod :
     · cases Option.some.inj hr; exact CompiledMod.topCallInterpOfWp_sound hwf ‹_› idx hi ‹_› hQ
     · cases hr
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

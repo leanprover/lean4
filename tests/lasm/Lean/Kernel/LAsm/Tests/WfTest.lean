@@ -1,18 +1,18 @@
 module
 
-public import LAsm
+public import Lean.Kernel.LAsm
 
 /-!
-# Smoke Tests for `@[lasm_wf]` and `lasm_wf` (`LAsm.Tests.WfTest`)
+# Smoke Tests for `@[lasm_wf]` and `lasm_wf` (`Lean.Kernel.LAsm.Tests.WfTest`)
 
 Exercises `by lasm_wf` over plain `import LAsm` on `PBody.Wf`, `PFnDef.Wf`, and `PModule.Wf`
 covering `letro`, `letmem`, `letfn`, `stackAlloc`, `letin`, `memop`, `ite`, `loop`, `letjoin`,
 `goto`, `call`, `ret`, `unreach`, `varArgs`, and a `private @[lasm_wf]` helper lemma.
 -/
 
-namespace LAsm.Tests.WfTest
+namespace Lean.Kernel.LAsm.Tests.WfTest
 
-open LAsm
+open Lean.Kernel.LAsm
 
 public section
 
@@ -69,10 +69,10 @@ theorem smokeMod_wf (w : AddrWidth) : (smokeMod w).Wf := by lasm_wf
 
 end
 
-private def privIncBody {var : Var} (x : var.val .u64) : Body var [.u64] :=
+def privIncBody {var : Var} (x : var.val .u64) : Body var [.u64] :=
   .letin (.var x, .imm 1#64, ()) .add fun (y, ()) => .ret (.var y, ())
 
-@[lasm_wf] private theorem privIncBody_rel {var₁ var₂ : Var}
+@[lasm_wf] theorem privIncBody_rel {var₁ var₂ : Var}
     {Vrel : ∀ {t : Ty}, var₁.val t → var₂.val t → Prop}
     {Lrel : ∀ {ts : List Ty}, var₁.label ts → var₂.label ts → Prop}
     {Frel : ∀ {as rs : List Ty}, var₁.fn as rs → var₂.fn as rs → Prop}
@@ -89,10 +89,10 @@ theorem privHelperMod_wf : privHelperMod.Wf := by lasm_wf
 
 end
 
-@[irreducible] private def unregBody {var : Var} (x : var.val .u64) : Body var [.u64] :=
+@[irreducible] def unregBody {var : Var} (x : var.val .u64) : Body var [.u64] :=
   .letin (.var x, .imm 1#64, ()) .add fun (y, ()) => .ret (.var y, ())
 
-private def unregHelperMod : PModule .W64 [([.u64], [.u64])] := fun _var =>
+def unregHelperMod : PModule .W64 [([.u64], [.u64])] := fun _var =>
   .letfn (smokeFn .W64 _var) fun okFn =>
   .letfn (.body (as := [.u64]) fun (x, ()) => unregBody x) fun badFn =>
   .letfn
@@ -115,7 +115,7 @@ example : unregHelperMod.Wf := by lasm_wf
 
 -- Unlike unregHelperMod (missing @[lasm_wf]), nonParamMod is genuinely non-parametric (not Wf).
 open Classical in
-private noncomputable def nonParamMod : PModule .W64 [([], [])] := fun var =>
+noncomputable def nonParamMod : PModule .W64 [([], [])] := fun var =>
   .letfn (.body (as := []) fun () =>
     if Nonempty (var.val .u64) then .ret () else .unreach) fun f =>
   .ret (f, ())
@@ -130,4 +130,4 @@ Body.Rel (@Vrel) (@Lrel) (@Frel) (if Nonempty (var₁.val Ty.u64) then Body.ret 
 #guard_msgs in
 example : nonParamMod.Wf := by lasm_wf
 
-end LAsm.Tests.WfTest
+end Lean.Kernel.LAsm.Tests.WfTest

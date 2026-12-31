@@ -1,16 +1,26 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.State
-public import LAsm.Syntax
-import LAsm.MemLemmas
-import all LAsm.State
-import all LAsm.Syntax
-import all LAsm.MemCfg.Impl.Semantics
-import all LAsm.MemCfg.Impl.SemanticsLemmas
 
-namespace LAsm
+prelude
+public import Init
+public import Lean.Kernel.LAsm.State
+public import Lean.Kernel.LAsm.Syntax
+import Lean.Kernel.LAsm.MemLemmas
+import all Lean.Kernel.LAsm.State
+import all Lean.Kernel.LAsm.Syntax
+import all Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+import all Lean.Kernel.LAsm.MemCfg.Impl.SemanticsLemmas
 
-private def PostImpl (w : AddrWidth) (rs : List Ty) : Type :=
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm
+
+def PostImpl (w : AddrWidth) (rs : List Ty) : Type :=
   Body.State w → vars Ty.Interp rs → Prop
 
 public section
@@ -42,7 +52,7 @@ def Post.Imp {w : AddrWidth} {rs : List Ty} (Q₁ Q₂ : Post w rs) : Prop :=
 
 end
 
-private def FnImpl (w : AddrWidth) (as rs : List Ty) : Type :=
+def FnImpl (w : AddrWidth) (as rs : List Ty) : Type :=
   { run : Body.Env w → Body.State w → vars Ty.Interp as → Post w rs → Prop //
     ∀ env s xs Q₁ Q₂, Post.Imp Q₁ Q₂ → run env s xs Q₁ → run env s xs Q₂ }
 
@@ -120,20 +130,20 @@ theorem Post.Imp.apply {w : AddrWidth} {rs : List Ty} {Q₁ Q₂ : Post w rs} (h
 
 def ByteArrayExpr.Wp {w : AddrWidth} (e : ByteArrayExpr (Var.sem w)) (Q : ByteArray → Prop) :
     Prop :=
-  LAsm.MemCfg.Impl.ByteArrayExpr.Wp e.impl Q
+  Lean.Kernel.LAsm.MemCfg.Impl.ByteArrayExpr.Wp e.impl Q
 
 theorem ByteArrayExpr.Wp.literal {w : AddrWidth} {bs : ByteArray} {Q : ByteArray → Prop}
     (h : Q bs) : (ByteArrayExpr.literal (var := Var.sem w) bs).Wp Q :=
-  LAsm.MemCfg.Impl.ByteArrayExpr.Wp.literal h
+  Lean.Kernel.LAsm.MemCfg.Impl.ByteArrayExpr.Wp.literal h
 
 theorem ByteArrayExpr.Wp.uninit {w : AddrWidth} {n : Nat} {Q : ByteArray → Prop}
     (h : ∀ b : ByteArray, b.size = n → Q b) :
     (ByteArrayExpr.uninit (var := Var.sem w) n).Wp Q :=
-  LAsm.MemCfg.Impl.ByteArrayExpr.Wp.uninit h
+  Lean.Kernel.LAsm.MemCfg.Impl.ByteArrayExpr.Wp.uninit h
 
 theorem ByteArrayExpr.Wp.mono {w : AddrWidth} {e : ByteArrayExpr (Var.sem w)}
     {Q₁ Q₂ : ByteArray → Prop} (h : e.Wp Q₁) (hQ : ∀ b, Q₁ b → Q₂ b) : e.Wp Q₂ :=
-  LAsm.MemCfg.Impl.ByteArrayExpr.Wp.mono h hQ
+  Lean.Kernel.LAsm.MemCfg.Impl.ByteArrayExpr.Wp.mono h hQ
 
 def Fn.Wp {w : AddrWidth} {as rs : List Ty} (env : Body.Env w) (s : Body.State w)
     (f : Fn w as rs) (xs : vars Ty.Interp as) (Q : Post w rs) : Prop :=
@@ -146,26 +156,26 @@ theorem Fn.Wp.mono {w : AddrWidth} {as rs : List Ty} {env : Body.Env w} {s : Bod
 
 def Body.Wp {w : AddrWidth} {rs : List Ty} (env : Body.Env w) (s : Body.State w)
     (b : Body (Var.sem w) rs) (Q : Post w rs) : Prop :=
-  LAsm.MemCfg.Impl.Body.Wp Fn.runRaw env s b.impl Q.impl
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp Fn.runRaw env s b.impl Q.impl
 
 theorem Body.Wp.ret {w : AddrWidth} {rs : List Ty} {env : Body.Env w} {s : Body.State w}
     {xs : args (Var.sem w) rs} {Q : Post w rs}
     (h : Q s (evalArgs xs)) : Body.Wp env s (.ret xs) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.ret h
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.ret h
 
 theorem Body.Wp.call {w : AddrWidth} {rs as bs : List Ty} {env : Body.Env w} {s : Body.State w}
     {f : Fn w as bs} {xs : args (Var.sem w) as} {k : vars Ty.Interp bs → Body (Var.sem w) rs}
     {Q : Post w rs}
     (hf : f.Wp env s (evalArgs xs) (Q.withRet fun s' r => Body.Wp env s' (k r) Q)) :
     Body.Wp env s (.call f xs k) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.call_cps hf
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.call_cps hf
 
 theorem Body.Wp.letin {w : AddrWidth} {rs as ts : List Ty} {env : Body.Env w} {s : Body.State w}
     {xs : args (Var.sem w) as} {op : Op as ts} {k : vars Ty.Interp ts → Body (Var.sem w) rs}
     {Q : Post w rs}
     (h : op.Wp (evalArgs xs) (fun r => Body.Wp env s (k r) Q)) :
     Body.Wp env s (.letin xs op k) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.letin_cps h
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.letin_cps h
 
 theorem Body.Wp.memop {w : AddrWidth} {rs as ts : List Ty} {env : Body.Env w} {s : Body.State w}
     {xs : args (Var.sem w) as} {op : MemOp as ts} {k : vars Ty.Interp ts → Body (Var.sem w) rs}
@@ -173,19 +183,19 @@ theorem Body.Wp.memop {w : AddrWidth} {rs as ts : List Ty} {env : Body.Env w} {s
     (h : MemOp.Wp env.ro s.mem op (evalArgs xs)
       (fun m' r => Body.Wp env (s.withMem m') (k r) Q)) :
     Body.Wp env s (.memop xs op k) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.memop_cps h
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.memop_cps h
 
 theorem Body.Wp.ite {w : AddrWidth} {rs : List Ty} {env : Body.Env w} {s : Body.State w}
     {c : Arg (Var.sem w) .bool} {e_t e_f : Body (Var.sem w) rs} {Q : Post w rs}
     (ht : c.eval = 1#1 → Body.Wp env s e_t Q)
     (hf : c.eval = 0#1 → Body.Wp env s e_f Q) :
     Body.Wp env s (.ite c e_t e_f) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.ite ht hf
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.ite ht hf
 
 theorem Body.Wp.goto {w : AddrWidth} {rs ts : List Ty} {env : Body.Env w} {s : Body.State w}
     {xs : args (Var.sem w) ts} {l : Pre w ts} {Q : Post w rs}
     (h : l s (evalArgs xs)) : Body.Wp env s (.goto xs l) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.goto h
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.goto h
 
 theorem Body.Wp.loop {w : AddrWidth} {rs t_c t_b : List Ty} {env : Body.Env w} {s : Body.State w}
     {init : args (Var.sem w) t_c}
@@ -197,7 +207,7 @@ theorem Body.Wp.loop {w : AddrWidth} {rs t_c t_b : List Ty} {env : Body.Env w} {
       Body.Wp env s' (Body.loop (varArgs arg_c) body after) Q)
     (hafter : ∀ s' arg_b, P_b s' arg_b → Body.Wp env s' (after arg_b) Q) :
     Body.Wp env s (Body.loop init body after) Q :=
-  LAsm.MemCfg.Impl.Body.Wp.loop P_c P_b hbody hcont hafter
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.loop P_c P_b hbody hcont hafter
 
 theorem Body.Wp.letjoin {w : AddrWidth} {rs as : List Ty} {env : Body.Env w} {s : Body.State w}
     {body : Pre w as → Body (Var.sem w) rs} {join : vars Ty.Interp as → Body (Var.sem w) rs}
@@ -215,11 +225,11 @@ theorem Body.Wp.unreach {w : AddrWidth} {rs : List Ty} {env : Body.Env w} {s : B
 theorem Body.Wp.mono {w : AddrWidth} {rs : List Ty} {env : Body.Env w} {s : Body.State w}
     {b : Body (Var.sem w) rs} {Q₁ Q₂ : Post w rs}
     (h : Body.Wp env s b Q₁) (hQ : Q₁.Imp Q₂) : Body.Wp env s b Q₂ :=
-  LAsm.MemCfg.Impl.Body.Wp.mono hQ h
+  Lean.Kernel.LAsm.MemCfg.Impl.Body.Wp.mono hQ h
 
 def FnDef.Wp {w : AddrWidth} {as rs : List Ty} (env : Body.Env w) (s : Body.State w)
     (f : FnDef w (Var.sem w) as rs) (xs : vars Ty.Interp as) (Q : Post w rs) : Prop :=
-  LAsm.MemCfg.Impl.FuncDef.Wp Fn.runRaw env s f.impl xs Q.impl
+  Lean.Kernel.LAsm.MemCfg.Impl.FuncDef.Wp Fn.runRaw env s f.impl xs Q.impl
 
 theorem FnDef.Wp.body {w : AddrWidth} {as rs : List Ty} {env : Body.Env w} {s : Body.State w}
     {b : vars Ty.Interp as → Body (Var.sem w) rs} {xs : vars Ty.Interp as} {Q : Post w rs}
@@ -235,7 +245,7 @@ theorem FnDef.Wp.stackAlloc {w : AddrWidth} {as rs : List Ty} {env : Body.Env w}
       FnDef.Wp env (s.withMem (s.mem.union mb)) (k a) xs (Q.stackDealloc a size)) :
     FnDef.Wp env s (.stackAlloc size alignment k) xs Q :=
   fun a b hne hsz hal hlt hdisj =>
-    LAsm.MemCfg.Impl.FuncDef.Wp.mono
+    Lean.Kernel.LAsm.MemCfg.Impl.FuncDef.Wp.mono
       (fun s' r ⟨m', bs, hlen, ⟨_, _, hsm, hd, hm1, hm2⟩, hq⟩ => by
         subst hm1; subst hm2
         have hbl : ByteArray.toList ⟨bs.toArray⟩ = bs := ByteArray.toList_eq_data_toList _
@@ -247,18 +257,18 @@ theorem FnDef.Wp.stackAlloc {w : AddrWidth} {as rs : List Ty} {env : Body.Env w}
 theorem FnDef.Wp.mono {w : AddrWidth} {as rs : List Ty} {env : Body.Env w} {s : Body.State w}
     {f : FnDef w (Var.sem w) as rs} {xs : vars Ty.Interp as} {Q₁ Q₂ : Post w rs}
     (h : FnDef.Wp env s f xs Q₁) (hQ : Q₁.Imp Q₂) : FnDef.Wp env s f xs Q₂ :=
-  LAsm.MemCfg.Impl.FuncDef.Wp.mono hQ h
+  Lean.Kernel.LAsm.MemCfg.Impl.FuncDef.Wp.mono hQ h
 
 def Module.Wp {w : AddrWidth} (ms : Module.State w) {sig : List FnTy}
     (mod : Module w (Var.sem w) sig)
     (Q : Module.State w → ExportFns w sig → Prop) : Prop :=
-  LAsm.MemCfg.Impl.Module.Wp Fn.runRaw ms mod.impl Q
+  Lean.Kernel.LAsm.MemCfg.Impl.Module.Wp Fn.runRaw ms mod.impl Q
 
 theorem Module.Wp.mono {w : AddrWidth} {ms : Module.State w} {sig : List FnTy}
     {mod : Module w (Var.sem w) sig} {Q₁ Q₂ : Module.State w → ExportFns w sig → Prop}
     (h : Module.Wp ms mod Q₁) (hQ : ∀ ms' fs, Q₁ ms' fs → Q₂ ms' fs) :
     Module.Wp ms mod Q₂ :=
-  LAsm.MemCfg.Impl.Module.Wp.mono h hQ
+  Lean.Kernel.LAsm.MemCfg.Impl.Module.Wp.mono h hQ
 
 theorem Module.Wp.letro {w : AddrWidth} {ms : Module.State w} {sig : List FnTy}
     {alignment : Align} {init : ByteArrayExpr (Var.sem w)}
@@ -278,7 +288,7 @@ theorem Module.Wp.letro {w : AddrWidth} {ms : Module.State w} {sig : List FnTy}
     Module.Wp ms (.letro alignment init k) Q :=
   ByteArrayExpr.Wp.mono hk fun b hb a hne halign hlt hdisj =>
     hb (Module.State.ofMem ms.mem (ms.romem.union (b.toList.At a))) a hne halign hlt hdisj rfl rfl
-      (LAsm.MemCfg.Impl.Body.Env.Sub.union_left hdisj.2)
+      (Lean.Kernel.LAsm.MemCfg.Impl.Body.Env.Sub.union_left hdisj.2)
 
 theorem Module.Wp.letmem {w : AddrWidth} {ms : Module.State w} {sig : List FnTy}
     {alignment : Align} {init : ByteArrayExpr (Var.sem w)}
@@ -311,8 +321,8 @@ theorem Module.Wp.letfn {w : AddrWidth} {ms : Module.State w} {as rs : List Ty} 
       Module.Wp ms' (k g) Q) :
     Module.Wp ms (.letfn f k) Q :=
   let F : Fn w as rs :=
-    ⟨⟨fun env s xs Q' => LAsm.MemCfg.Impl.FuncDef.Wp Fn.runRaw env s f.impl xs Q'.impl,
-      fun _ _ _ _ _ hQ h => LAsm.MemCfg.Impl.FuncDef.Wp.mono hQ h⟩⟩
+    ⟨⟨fun env s xs Q' => Lean.Kernel.LAsm.MemCfg.Impl.FuncDef.Wp Fn.runRaw env s f.impl xs Q'.impl,
+      fun _ _ _ _ _ hQ h => Lean.Kernel.LAsm.MemCfg.Impl.FuncDef.Wp.mono hQ h⟩⟩
   ⟨F, fun _ _ _ _ h => h,
     hk ms F (Body.Env.Sub.refl _) (fun _ _ h => h) fun _ _ _ _ _ hf => hf⟩
 
@@ -365,4 +375,4 @@ def TopCallWp {w : AddrWidth} {sig : List FnTy} (mod : PModule w sig)
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

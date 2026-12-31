@@ -1,39 +1,39 @@
 module
 
-import LAsm
-import LAsm.ByteInterp
-import LAsm.MemLemmas
-import all LAsm.Examples.Underspec
-import all LAsm.Syntax
-import all LAsm.Semantics
-import all LAsm.State
-import all LAsm.Ops
-import all LAsm.MemCfg.Impl.Semantics
-import LAsm.MemCfg.Impl.Interp
-meta import LAsm
-meta import LAsm.ByteInterp
-meta import LAsm.Examples.Underspec
-meta import LAsm.MemCfg.Impl.Interp
+import Lean.Kernel.LAsm
+import Lean.Kernel.LAsm.ByteInterp
+import Lean.Kernel.LAsm.MemLemmas
+import all Lean.Kernel.LAsm.Examples.Underspec
+import all Lean.Kernel.LAsm.Syntax
+import all Lean.Kernel.LAsm.Semantics
+import all Lean.Kernel.LAsm.State
+import all Lean.Kernel.LAsm.Ops
+import all Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+import Lean.Kernel.LAsm.MemCfg.Impl.Interp
+meta import Lean.Kernel.LAsm
+meta import Lean.Kernel.LAsm.ByteInterp
+meta import Lean.Kernel.LAsm.Examples.Underspec
+meta import Lean.Kernel.LAsm.MemCfg.Impl.Interp
 
 /-!
-# Cross-Interpreter Disagreement Regression Test (`LAsm.Tests.DisagreeTest`)
+# Cross-Interpreter Disagreement Regression Test (`Lean.Kernel.LAsm.Tests.DisagreeTest`)
 
-Confirms on the same `Wp`-safe module (`LAsm.Examples.Underspec.exampleMod`):
+Confirms on the same `Wp`-safe module (`Lean.Kernel.LAsm.Examples.Underspec.exampleMod`):
 1. `CallWp` is genuinely nondeterministic (`∀ r, ¬ CallWp exampleMod 0 () (Eq (r, ()))`).
 2. `ByteInterp` evaluates `exampleMod` to `0x42#64` (reusing the stale stack byte),
    while the reference `MemCfg.Impl.Interp` evaluates it to `0#64` (zero-initializing
    stack frames), witnessing `0x42#64 ≠ 0#64`.
 -/
 
-namespace LAsm.Tests.DisagreeTest
+namespace Lean.Kernel.LAsm.Tests.DisagreeTest
 
-open LAsm LAsm.Examples.Underspec
+open Lean.Kernel.LAsm Lean.Kernel.LAsm.Examples.Underspec
 
-private theorem load1 (a : BitVec 64) (x : UInt8) :
+theorem load1 (a : BitVec 64) (x : UInt8) :
     ([x].At a).loadBytes a 1 = some [x] :=
   Mem.loadBytes_At [x] a (by change 1 ≤ 2 ^ 64; decide)
 
-private theorem memCfg_wp_not_det (r : BitVec 64) :
+theorem memCfg_wp_not_det (r : BitVec 64) :
     ¬ CallWp exampleMod 0 () (Eq (r, ())) := by
   intro hcall
   dsimp only [CallWp, Module.Wp, Fn.Wp, Module.State.empty, Module.State.initEnv,
@@ -87,10 +87,10 @@ private theorem memCfg_wp_not_det (r : BitVec 64) :
       · exact absurd (Mem.loadBytes_some_mem hro MemWidth.W8.bytes_pos) (Mem.not_mem_empty _)
     exact absurd ((hRun 0).trans (hRun 1).symm) (by decide)
 
-private def byteInterpResult : Option (BitVec 64) :=
+def byteInterpResult : Option (BitVec 64) :=
   (ByteInterp.eval1OfWp? exampleMod exampleMod_wf () ⟨_, exampleMod_callWp_byte⟩).map Prod.fst
 
-private def memCfgResult : Option (BitVec 64) :=
+def memCfgResult : Option (BitVec 64) :=
   match MemCfg.Impl.Interp.evalFuel 20 (fun var => (exampleMod var).impl) 0 () with
   | .ok (v, ()) => some v
   | _ => none
@@ -99,4 +99,4 @@ private def memCfgResult : Option (BitVec 64) :=
 #guard memCfgResult == some 0#64
 #guard byteInterpResult != memCfgResult
 
-end LAsm.Tests.DisagreeTest
+end Lean.Kernel.LAsm.Tests.DisagreeTest

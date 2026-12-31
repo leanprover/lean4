@@ -1,17 +1,27 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Align
-public import LAsm.Ops
-import LAsm.MemCfg.Impl.Syntax
 
-namespace LAsm
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Align
+public import Lean.Kernel.LAsm.Ops
+import Lean.Kernel.LAsm.MemCfg.Impl.Syntax
 
-private def ByteArrayExprImpl (var : Var) : Type := LAsm.MemCfg.Impl.ByteArrayExpr var
-private def BodyImpl (var : Var) (rs : List Ty) : Type := LAsm.MemCfg.Impl.Body var rs
-private def FnDefImpl (w : AddrWidth) (var : Var) (as rs : List Ty) : Type :=
-  LAsm.MemCfg.Impl.FuncDef w var as rs
-private def ModuleImpl (w : AddrWidth) (var : Var) (sig : List FnTy) : Type :=
-  LAsm.MemCfg.Impl.Module w var sig
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm
+
+def ByteArrayExprImpl (var : Var) : Type := Lean.Kernel.LAsm.MemCfg.Impl.ByteArrayExpr var
+def BodyImpl (var : Var) (rs : List Ty) : Type := Lean.Kernel.LAsm.MemCfg.Impl.Body var rs
+def FnDefImpl (w : AddrWidth) (var : Var) (as rs : List Ty) : Type :=
+  Lean.Kernel.LAsm.MemCfg.Impl.FuncDef w var as rs
+def ModuleImpl (w : AddrWidth) (var : Var) (sig : List FnTy) : Type :=
+  Lean.Kernel.LAsm.MemCfg.Impl.Module w var sig
 
 public section
 
@@ -109,4 +119,4 @@ def Module.ret {w : AddrWidth} {var : Var} {sig : List FnTy} (fs : fns var.fn si
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

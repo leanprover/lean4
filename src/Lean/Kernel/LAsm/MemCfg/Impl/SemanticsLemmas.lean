@@ -1,11 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-import LAsm.MemLemmas
-import LAsm.TypesLemmas
-import all LAsm.State
-import all LAsm.MemCfg.Impl.Semantics
 
-namespace LAsm.MemCfg.Impl
+prelude
+public import Init
+import Lean.Kernel.LAsm.MemLemmas
+import Lean.Kernel.LAsm.TypesLemmas
+import all Lean.Kernel.LAsm.State
+import all Lean.Kernel.LAsm.MemCfg.Impl.Semantics
+
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 open Mem
 
@@ -106,4 +116,4 @@ end Module
 
 end
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

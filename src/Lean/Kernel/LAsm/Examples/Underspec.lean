@@ -1,11 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm
-public import LAsm.ByteInterp
-import LAsm.SemanticsLemmas
-import LAsm.MemLemmas
-meta import LAsm
-meta import LAsm.ByteInterp
+
+prelude
+public import Init
+public import Lean.Kernel.LAsm
+public import Lean.Kernel.LAsm.ByteInterp
+import Lean.Kernel.LAsm.SemanticsLemmas
+import Lean.Kernel.LAsm.MemLemmas
+meta import Lean.Kernel.LAsm
+meta import Lean.Kernel.LAsm.ByteInterp
 
 /-!
 # Underspecified and Nondeterministic `LAsm` Semantics (`Underspec`)
@@ -16,7 +24,7 @@ Demonstrates:
    is safe and yields an arbitrary byte (`v.toNat < 256`).
 2. Public negative `¬ CallWp` theorems via `ByteInterp.CompiledMod.evalOfWp_sound`:
    refuting `CallWp ... (fun _ => False)` and out-of-range / wrong concrete outputs using
-   only the public `LAsm` + `LAsm.ByteInterp` interface, witnessed by live `ByteInterp` runs.
+   only the public `LAsm` + `Lean.Kernel.LAsm.ByteInterp` interface, witnessed by live `ByteInterp` runs.
 3. Uninitialized mutable globals (`ByteArrayExpr.uninit`): safe to load as an arbitrary byte
    via one-way `ByteArrayExpr.Wp.uninit`.
 4. Underspecified FP operations (`Op.exts`, `Op.ftosi` on NaN, `Op.fadd` qNaN payload) and
@@ -24,15 +32,15 @@ Demonstrates:
    `evalOfWp_sound` negative `¬ CallWp` refutation.
 -/
 
-namespace LAsm.Examples.Underspec
+namespace Lean.Kernel.LAsm.Examples.Underspec
 
-open LAsm
+open Lean.Kernel.LAsm
 
-private theorem ba_singleton {b : ByteArray} (hb : b.size = 1) : ∃ x : UInt8, b.toList = [x] :=
+theorem ba_singleton {b : ByteArray} (hb : b.size = 1) : ∃ x : UInt8, b.toList = [x] :=
   match b.toList, (ByteArray.length_toList b).trans hb with
   | [x], _ => ⟨x, rfl⟩
 
-private theorem zext8_64_lt_256 (x : UInt8) :
+theorem zext8_64_lt_256 (x : UInt8) :
     (ExtMode.zext.extend DataWidth.W64.bits
       (BitVec.ofNat MemWidth.W8.bits (Nat.ofBytes [x]))).toNat < 256 := by
   have hx : x.toNat < 256 := x.toBitVec.isLt
@@ -292,7 +300,7 @@ end
 
 /-! ### 4. Live `ByteInterp` execution checks (witnessing `compile` + `memFits1`) -/
 
-private def runMod1 {as : List Ty} {r : Ty} (mod : PModule .W64 [(as, [r])]) (hwf : mod.Wf)
+def runMod1 {as : List Ty} {r : Ty} (mod : PModule .W64 [(as, [r])]) (hwf : mod.Wf)
     (xs : vars Ty.Interp as) (hwp : ∃ Q, CallWp mod 0 xs Q) : Option r.Interp :=
   (ByteInterp.eval1OfWp? mod hwf xs hwp).map Prod.fst
 
@@ -306,4 +314,4 @@ private def runMod1 {as : List Ty} {r : Ty} (mod : PModule .W64 [(as, [r])]) (hw
 #guard (runMod1 extsMod extsMod_wf (0x7fc00000#32, ()) ⟨_, extsMod_safe 0x7fc00000#32⟩).map
   FloatFmt.Fp64.isQNaN == some true
 
-end LAsm.Examples.Underspec
+end Lean.Kernel.LAsm.Examples.Underspec

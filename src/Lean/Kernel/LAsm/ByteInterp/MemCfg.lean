@@ -1,33 +1,43 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Wf
-public import LAsm.Semantics
-import all LAsm.Syntax
-import all LAsm.Wf
-import all LAsm.Semantics
-import all LAsm.ByteInterp.Prog
-import LAsm.ByteInterp.Encode
-import LAsm.ByteInterp.OpEmit
-import all LAsm.ByteInterp.MemCfgToBoxed
-import LAsm.ByteInterp.BoxedToPacked
-import LAsm.MemLemmas
 
-namespace LAsm.ByteInterp
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Wf
+public import Lean.Kernel.LAsm.Semantics
+import all Lean.Kernel.LAsm.Syntax
+import all Lean.Kernel.LAsm.Wf
+import all Lean.Kernel.LAsm.Semantics
+import all Lean.Kernel.LAsm.ByteInterp.Prog
+import Lean.Kernel.LAsm.ByteInterp.Encode
+import Lean.Kernel.LAsm.ByteInterp.OpEmit
+import all Lean.Kernel.LAsm.ByteInterp.MemCfgToBoxed
+import Lean.Kernel.LAsm.ByteInterp.BoxedToPacked
+import Lean.Kernel.LAsm.MemLemmas
 
-open LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy fns)
+open Lean.Kernel.LAsm
 
-private structure CompiledModData (sig : List FnTy) where
+namespace Lean.Kernel.LAsm.ByteInterp
+
+open Lean.Kernel.LAsm (PModule CallWp TopCallWp byteArrayFnSig ByteArrayRetTy fns)
+
+structure CompiledModData (sig : List FnTy) where
   w       : AddrWidth
   prog    : Prog
   exports : fns CompileFn sig
   roBytes : ByteArray
   rwBytes : ByteArray
 
-private def CompiledModData.exportFn {sig : List FnTy}
+def CompiledModData.exportFn {sig : List FnTy}
     (d : CompiledModData sig) (idx : Fin sig.length) : CompileFn sig[idx].1 sig[idx].2 :=
   fns.get d.exports idx
 
-private def CompiledModData.layout {sig : List FnTy}
+def CompiledModData.layout {sig : List FnTy}
     (d : CompiledModData sig) (idx : Fin sig.length) : MemLayout :=
   { roBytes := d.roBytes, rwBytes := d.rwBytes,
     entryMaxStack := (fns.get d.exports idx).maxStack }
@@ -70,7 +80,7 @@ public def CompiledMod.memFitsCall {sig : List FnTy} (cm : CompiledMod sig)
 @[expose] public def CompiledMod1.memFits1 {as rs : List Ty} (cm : CompiledMod1 as rs) : Bool :=
   cm.memFitsCall 0
 
-private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
+def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
     (out : ByteArray × List UInt64) : ByteArrayRetTy :=
   let a₁ := l.addr1
   let a₂ := l.addr2 bs₁
@@ -80,7 +90,7 @@ private def extractRet (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray)
    out.1.extract a₃ (a₃ + bs₃.size),
    (out.2.headD 0).toBitVec)
 
-private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : Nat}
+theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : Nat}
     {bs : ByteArray} (h2p64 : mem.size < 2 ^ 64) (href : MemRefines mem m)
     (hb : off + n ≤ mem.size) (hld : m.loadBytes (BitVec.ofNat 64 off) n = some bs.toList) :
     mem.extract off (off + n) = bs := by
@@ -102,7 +112,7 @@ private theorem extract_eq_of_loadBytes {mem : ByteArray} {m : Mem 64} {off n : 
     rw [ByteArray.getElem_extract]
     simpa only [haddr, ByteArray.toList_eq_data_toList, Array.getElem_toList] using heq
 
-private theorem boxedToPackedWp {P : Boxed.Prog} {pp : Packed.Prog} {fnIdx : Nat}
+theorem boxedToPackedWp {P : Boxed.Prog} {pp : Packed.Prog} {fnIdx : Nat}
     {args : List UInt64} {mem : ByteArray} {spInit : Nat} {spLo : UInt64}
     {romem m₀ : Mem 64} {Q_b : Mem 64 → List UInt64 → Prop} {Q : ByteArray × List UInt64 → Prop}
     (hfn : fnIdx < P.fns.size) (hpwf : P.Wf) (he : P.encodeChecked = .ok pp)
@@ -122,7 +132,7 @@ private theorem boxedToPackedWp {P : Boxed.Prog} {pp : Packed.Prog} {fnIdx : Nat
   exact ⟨c0, hinit, hpwp.mono fun mem' rets ⟨m', hsz', href', hdisj', hq⟩ =>
     hpost mem' rets m' (hsz'.trans hsz) href' hdisj' hq⟩
 
-private theorem compile_eq_ok {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+theorem compile_eq_ok {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
     {cm : CompiledMod sig} (hcomp : compile mod = .ok cm) :
     ∃ cp pp, compileModule (fun var => (mod var).impl) = .ok cp ∧
       cp.prog.encodeChecked = .ok pp ∧
@@ -137,7 +147,7 @@ private theorem compile_eq_ok {w : AddrWidth} {sig : List FnTy} {mod : PModule w
       simp only [compile, hc, he, Except.ok.injEq] at hcomp
       exact ⟨cp, pp, rfl, he, hcomp.symm⟩
 
-private theorem topCallWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+theorem topCallWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
     (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
     (idx : Fin sig.length) (hi : sig[idx] = byteArrayFnSig w)
     {bs₁ bs₂ bs₃ : ByteArray} (hfits : cm.memFits idx bs₁ bs₂ bs₃ = true)
@@ -154,7 +164,7 @@ private theorem topCallWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModul
   have h2p64 : (cp.layout idx).spInit3 bs₁ bs₂ bs₃ < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (by omega) USize.size_le
   obtain ⟨hfn, romem, m₀, hpwf, hlen, href, hdisj, hbwp⟩ :=
-    topCallWp_boxedWp LAsm.Fn.runRaw hwf hc idx hi hf hfw hwp
+    topCallWp_boxedWp Lean.Kernel.LAsm.Fn.runRaw hwf hc idx hi hf hfw hwp
   refine boxedToPackedWp (spInit := (cp.layout idx).spInit3 bs₁ bs₂ bs₃)
     hfn hpwf he hlen (initMem3_size (cp.layout idx) bs₁ bs₂ bs₃) hf href hdisj hbwp
     fun mem' rets m' hszM href' _ ⟨bs₁', bs₂', bs₃', hl1, hl2, hl3, hq⟩ => ?_
@@ -180,7 +190,7 @@ public def CompiledMod.topCallInterpOfWp {w : AddrWidth} {sig : List FnTy} (cm :
     (Exists.elim h fun _ hQ => ⟨_, topCallWp_progWp hwf hcomp idx hi hfits hQ⟩)
   extractRet l bs₁ bs₂ bs₃ out
 
-private theorem callWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
+theorem callWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w sig}
     (hwf : mod.Wf) {cm : CompiledMod sig} (hcomp : compile mod = .ok cm)
     (idx : Fin sig.length) {xs : vars Ty.Interp sig[idx].1}
     (hfits : cm.memFitsCall idx = true) {Q : vars Ty.Interp sig[idx].2 → Prop}
@@ -196,7 +206,7 @@ private theorem callWp_progWp {w : AddrWidth} {sig : List FnTy} {mod : PModule w
   have ⟨hf, hfw⟩ : l.spInit1 + 8 < USize.size ∧ l.spInit1 < 2 ^ w.bits :=
     of_decide_eq_true hfits
   obtain ⟨hfn, romem, m₀, hpwf, hlen, href, hdisj, hbwp⟩ :=
-    callWp_boxedWp LAsm.Fn.runRaw hwf hc idx hf hfw hwp
+    callWp_boxedWp Lean.Kernel.LAsm.Fn.runRaw hwf hc idx hf hfw hwp
   exact boxedToPackedWp hfn hpwf he hlen (initMem1_size l) hf href hdisj hbwp
     fun _ _ _ _ _ _ hq => hq
 
@@ -245,4 +255,4 @@ public def topCallInterpOfWp? {w : AddrWidth} {sig : List FnTy} (mod : PModule w
       some (cm.topCallInterpOfWp hwf hcomp idx hi bs₁ bs₂ bs₃ hfit h)
     else none
 
-end LAsm.ByteInterp
+end Lean.Kernel.LAsm.ByteInterp

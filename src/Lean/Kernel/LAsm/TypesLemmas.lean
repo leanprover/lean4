@@ -1,10 +1,20 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Types
-import all LAsm.Impl.Types
-import all LAsm.Types
 
-namespace LAsm
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Types
+import all Lean.Kernel.LAsm.Impl.Types
+import all Lean.Kernel.LAsm.Types
+
+open Lean.Kernel.LAsm
+
+namespace Lean.Kernel.LAsm
 
 public section
 
@@ -90,4 +100,4 @@ theorem evalArgs_varArgs {L : List Ty → Type} {F : List Ty → List Ty → Typ
 
 end
 
-end LAsm
+end Lean.Kernel.LAsm

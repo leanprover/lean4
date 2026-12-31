@@ -1,11 +1,21 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andres Erbsen, Sarah Fujimori
+-/
 module
 
-public import LAsm.Align
-public import LAsm.Ops
+
+prelude
+public import Init
+public import Lean.Kernel.LAsm.Align
+public import Lean.Kernel.LAsm.Ops
+
+open Lean.Kernel.LAsm
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl
+namespace Lean.Kernel.LAsm.MemCfg.Impl
 
 section body
 variable (var : Var) (t : List Ty)
@@ -49,4 +59,4 @@ abbrev PBodyTy (t : List Ty) := ∀ Var, Body Var t
 abbrev PFuncDefTy (w : AddrWidth) (argts t_r : List Ty) := ∀ Var, FuncDef w Var argts t_r
 abbrev PModuleTy (w : AddrWidth) (sig : List FnTy) := ∀ Var, Module w Var sig
 
-end LAsm.MemCfg.Impl
+end Lean.Kernel.LAsm.MemCfg.Impl

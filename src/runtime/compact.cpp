@@ -166,8 +166,9 @@ void * object_compactor::alloc(size_t sz) {
         sz = sz + sizeof(void*) - rem;
     while (static_cast<char*>(m_end) + sz > m_capacity) {
         size_t old_capacity = capacity();
-        size_t new_capacity = old_capacity * 2;
         size_t used         = size();
+        // Doubling can overflow `size_t` on 32-bit systems; grow exactly in that case.
+        size_t new_capacity = old_capacity <= SIZE_MAX / 2 ? old_capacity * 2 : used + sz;
         void * new_begin    = lean_alloc_memory(new_capacity);
         memcpy(new_begin, m_begin, used);
         m_end      = static_cast<char*>(new_begin) + used;

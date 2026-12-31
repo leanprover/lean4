@@ -156,6 +156,22 @@ def sharedArrowDomains (n : Nat) : MetaM Expr := do
     mkApp2 (mkConst ``And) e (p (.forallE `i (fin (i + 1)) t .default))
   return .letE `x nat (mkNatLit 0) e false
 
+/--
+`let x := 0; [(fun y : Fin 1 => T) ⟨0, _⟩, …, (fun y : Fin n => T) ⟨0, _⟩]` with one shared
+`T = Nat.succ (… (Nat.succ x))` of size `n`.
+-/
+def distinctBinders (n : Nat) : MetaM Expr := do
+  let mut t := Expr.bvar 1
+  for _ in [0:n] do
+    t := mkApp (mkConst ``Nat.succ) t
+  let mut l := mkApp (mkConst ``List.nil [0]) nat
+  for k in [0:n] do
+    let f := Expr.lam `y (mkApp (mkConst ``Fin) (mkNatLit (k + 1))) t .default
+    let i := mkApp3 (mkConst ``Fin.mk) (mkNatLit (k + 1)) (mkNatLit 0)
+      (mkApp (mkConst ``Nat.zero_lt_succ) (mkNatLit k))
+    l := mkApp3 (mkConst ``List.cons [0]) nat (mkApp f i) l
+  return .letE `x nat (mkNatLit 0) l false
+
 /-- `let x := 0; (… (x + T) + …) + T` with `n` occurrences of one shared `T = ?m 0 … 0`. -/
 def sharedMVarSpine (n : Nat) : MetaM Expr := do
   let ty := (List.range n).foldl (init := nat) fun t _ => .forallE `a nat t .default
@@ -266,6 +282,7 @@ run_meta do
   checkScaling "letDomains" letDomains 50
   checkScaling "sharedArrowDomains" sharedArrowDomains 50
   checkScaling "sharedMVarSpine" sharedMVarSpine 200
+  checkScaling "distinctBinders" distinctBinders 50
   checkScaling "delayedChain" delayedChain 100
   checkScaling "dependentLambdaValue" dependentLambdaValue 100
   checkScaling "sharedMVar" sharedMVar 100

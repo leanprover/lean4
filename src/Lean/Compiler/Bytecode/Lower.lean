@@ -571,7 +571,8 @@ def leaveScope (n : UInt32) : LowerM Unit := modify fun s =>
 In a function with many variables, a variable can have a stack slot above 255, which does not fit in
 an operand with 8 bits. If the largest variable number is at least 200, then lowering reserves 16
 *low* stack slots after the parameters. They contain no variables, but copies that are necessary
-during one λRC instruction.
+during one λRC instruction. A function with smaller variable numbers needs no low stack slots,
+because its temporaries also have stack slots below 256.
 
 For example, let `f` have two parameters. Its low stack slots are 2 to 17. Let the variables `x`,
 `y` and `z` be in the stack slots 1, 300 and 301. For `let z := Nat.add y x`, lowering appends
@@ -672,7 +673,7 @@ of `f`. Arguments that are already in the correct stack slot are not copied.
 
 `moveAnd ds xs` appends this instruction, where `ds` are the destinations and `xs` the sources. If
 there is nothing to copy, then `plain` appends the jump or the tail call. If there are more than 8
-arguments, or if one of the stack slots does not fit in 8 bits, then separate instructions copy the
+arguments, or if a stack slot can be too large for 8 bits, then separate instructions copy the
 arguments first.
 -/
 @[inline] def moveThen (dst : UInt32) (args : @& Array Arg) (plain : LowerM Unit)
@@ -680,6 +681,7 @@ arguments first.
   let dstEnd := dst + args.size.toUInt32
   reserve dstEnd
   let s ← get
+  -- at most 8 erased arguments need a temporary
   let fits := s.numSlots ≤ 0xf8 || dstEnd ≤ 0x100 && args.all fun
     | .var x => s.slots[x.idx]?.getD noSlot ≤ 0xff
     | .erased => false
@@ -763,7 +765,7 @@ def emitBoxedCall (dst : UInt32) (sym : @& Symbol) (args : @& Array Arg) : Lower
     let .var y := a | lowArg a
     if p.ty.isScalar then
       let x ← slot y
-      let t ← lowTemp
+      let t ← lowTemp -- also contains the copy of `x`, because there are only 16 low stack slots
       if x ≤ 0xff then emitBox t p.ty x else emitMov t x; emitBox t p.ty t
       return t
     let x ← lowSlot y
@@ -814,14 +816,13 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   if arity + (if sym.native then 0 else closureFixed) > 0xffff then return ← unsupported
   let n := args.size.toUInt32
   let argsOffset := 24
-  -- the position of an argument in a larger closure does not fit in the operand of `store64`
-  let large := args.size > 0x1000
-  if sym.nativeAddr != 0 && !large then
+  -- `store64` has 16 bits for the position of an argument in the closure
+  if args.size > 0x1000 || sym.native && sym.nativeAddr == 0 then
+    emitSiteCall dst fn mod args (pap := true)
+  else if sym.native then
     emit1 .alloc_closure dst; half arity; half n; constOperand sym.nativeAddr.toUInt64
     storeFields dst argsOffset args
-  else if sym.native then emitSiteCall dst fn mod args (pap := true)
   else
-    if large then return ← emitSiteCall dst fn mod args (pap := true)
     let f ← getFnIndex d
     emit1 .alloc_closure dst; half (arity + closureFixed); half (n + closureFixed)
     constOperand (cstubAddr (arity + closureFixed))
@@ -972,9 +973,10 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
           emitConst t (if ty.isScalar then c.cidx.toUInt64 else 2 * c.cidx.toUInt64 + 1)
           emit3 .uint64DecEq t x t
           branch .br_eq (label + i) t 1
+    let numVars := (← get).numVars -- a reference to `s` in `fold` would cause a copy of `s.blocks`
     modify fun s =>
       { s with blocks := (last + 1).fold (init := s.blocks) fun i _ blocks =>
-          blocks.push { label := label + i, numVars := s.numVars, body := alts[i]!.body } }
+          blocks.push { label := label + i, numVars, body := alts[i]!.body } }
   | .ret (.var x) => emit1 .ret (← lowSlot x)
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
@@ -1006,6 +1008,7 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
   -- `info` does not count the parameters of a declaration from `mkDummyExternDecl`
   let maxVar := xs.foldl (max · ·.x.idx) info.maxVar
   if maxVar > Stack.maxVars then return none
+  -- 0 means that there are no low stack slots
   let low := if maxVar < 200 then 0 else max 1 (min xs.size 240)
   let lower : LowerM Unit := do
     xs.forM fun x => discard <| declare x.x

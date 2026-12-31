@@ -268,6 +268,12 @@ public unsafe def main : IO Unit := do
   expectDistinct a b
   expectBoth "function spine below budget" a b 7 .undef
   expectBoth "function spine exact budget" a b 8 .true
+  let spine ← IO.mkRef (← chain 1024 true)
+  let a := mkApp2 (← spine.get) (mkBVar 0) (mkBVar 1)
+  let b := mkApp2 (← spine.get) (mkBVar 0) (mkBVar 1)
+  expectDistinct a.appFn! b.appFn!
+  expectBoth "shared prefix below budget" a b 1 .undef
+  expectBoth "shared prefix exact budget" a b 2 .true
   let a ← chain 40 false true
   let b ← chain 40 false true
   expectDistinct a b

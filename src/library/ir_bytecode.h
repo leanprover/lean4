@@ -313,8 +313,9 @@ struct bc_state {
        `m_decls` refers to, and follows the callees. The caller wants to free the regions `rs`, so nothing
        else refers to them, and the search does not start at a declaration in `rs`. A function in use can
        still call a declaration from an environment that no longer exists, and this declaration can lie in
-       a region or refer to one. Such regions are removed from `rs`. The callee can also lie in another
-       region, which an earlier search kept. */
+       a region or refer to one. Such regions are removed from `rs`, and stay mapped until the process ends:
+       the callee can return a literal of the region, so the region can be in use after all functions that
+       call the callee are freed. */
     void sweep(compacted_regions & rs) {
         std::vector<bc_decl *> live;
         std::unordered_set<bc_decl *> seen;
@@ -366,20 +367,24 @@ struct bc_state {
 
     /* Lowers `f`, unless another thread did so while this thread waited for `m_mutex`. Other threads read the
    entry without the lock. They read `code` first, so we write `code` last. If lowering fails, we throw an
-   exception and do not change the entry. */
+   exception, do not change the entry, and forget the sites and callees that lowering recorded. */
     void link(bc_rt * f) {
         if (f->code != &f->link) return;
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
         bc_decl & d = m_decls.at(f->decl);
         bc_fn & e = d.m_fns[f - d.m_rts];
-        free_sites(e);
-        e.m_callees.clear();
-        flet<bc_fn *> cur(m_cur, &e);
-        e.m_code = object_ref(lean_bc_lower(d.m_decl.to_obj_arg()));
-        if (is_scalar(e.m_code.raw())) {
-            decl_fun_body(d.m_decl); // throws if there is no body
-            throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it is too large");
+        try {
+            flet<bc_fn *> cur(m_cur, &e);
+            e.m_code = object_ref(lean_bc_lower(d.m_decl.to_obj_arg()));
+            if (is_scalar(e.m_code.raw())) {
+                decl_fun_body(d.m_decl); // throws if there is no body
+                throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it is too large");
+            }
+        } catch (...) {
+            free_sites(e);
+            e.m_callees.clear();
+            throw;
         }
         object * bc = cnstr_get(e.m_code.raw(), 0);
         auto data = [&](unsigned i) { return static_cast<void const *>(lean_sarray_cptr(cnstr_get(bc, i))); };

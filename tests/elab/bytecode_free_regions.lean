@@ -1,6 +1,7 @@
 module
 
 meta import Lean.Compiler.IR.CompilerM
+meta import Lean.Compiler.Bytecode.Format
 meta import Lean.CoreM
 
 /-!
@@ -21,10 +22,11 @@ functions outside of the region call a function in it, and run again after the r
 it. In `testConstants`, a function in the region uses a constant, and a function that is lowered
 later uses another constant. In `testRunning`, the region is freed while a function that called a
 function in it runs, and this function then calls itself. In `testClosure`, a function whose
-environment no longer exists is environment no longer exists is applied by its last closure after the region is freed. In
+environment no longer exists is applied by its last closure after the region is freed. In
 `testKeptRegion`, a function in one region refers to a name in another region. In
-`testThreads`,
-`testThreads`, other threads use strings that a declaration refers to while a region is freed.
+`testFailedLowering`, the lowering of a function fails after it reached a call of a function in the
+region, so the region is freed although the caller is alive. In `testThreads`, other threads use
+strings that a declaration refers to while a region is freed.
 -/
 
 open Lean
@@ -398,6 +400,24 @@ unsafe def testKeptRegion (dir : System.FilePath) : IO Unit := do
     | _ => region₂.free; region₁.free
     IO.println s!"{← runSurvivors [caller] (const `inKeptRegion 7)}"
 
+@[noinline] unsafe def lowerFailing (caller : IR.Decl) (path : System.FilePath) : IO CompactedRegion := do
+  let (d, region) ← CompactedRegion.read (α := IR.Decl) path #[]
+  let env := IR.declMapExt.addEntry (← importModules (loadExts := false) #[] {}) d
+  if let .ok s ← Compiler.Bytecode.Format.formatDecl env {} caller then IO.println s
+  return region
+
+unsafe def testFailedLowering (dir : System.FilePath) : IO Unit := do
+  let path := dir / "failing.region"
+  discard <| CompactedRegion.save path `failing (const `inFailingRegion 1) #[] none
+  -- the jump has no join point
+  let caller : IR.Decl := .fdecl `failing #[param 1] .tobject
+    (.vdecl ⟨2⟩ .tobject (.fap `inFailingRegion #[.var ⟨1⟩] .anonymous) <| .jmp ⟨1⟩ #[])
+    { maxVar := 2, maxJp := 0 }
+  (← lowerFailing caller path).free
+  let maps : System.FilePath := "/proc/self/maps"
+  let mapped := (← maps.pathExists) && ((← IO.FS.readFile maps).splitOn "failing.region").length > 1
+  IO.println s!"{caller.name} {mapped}"
+
 /-- counts references to `strs` until `stop` is set -/
 @[noinline] def hammer (strs : Array String) (stop : IO.Ref Bool) : IO Nat := do
   let mut n := 0
@@ -452,6 +472,7 @@ info: 2000000000000000000004
 [90]
 [91]
 [92]
+failing false
 160
 -/
 #guard_msgs in
@@ -470,4 +491,5 @@ info: 2000000000000000000004
     testRunning dir
     testClosure dir
     testKeptRegion dir
+    testFailedLowering dir
     testThreads dir

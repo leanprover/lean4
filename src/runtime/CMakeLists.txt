@@ -8,6 +8,10 @@ if(USE_MIMALLOC)
   # The default value 16 is only necessary for mimalloc to be compatible with the system allocator, which
   # we do not care about.
   set(MIMALLOC_OPTS -DMI_SHARED_LIB -DMI_SHARED_LIB_EXPORT -O3 -DNDEBUG -DMI_WIN_NOREDIRECT -DMI_MAX_ALIGN_SIZE=8 -Wno-unused-function)
+  # Do not request transparent huge pages using `madvise`. When the memory is fragmented, the kernel then tries to
+  # compact it on page faults, which can dominate the kernel time of a parallel build. Systems that enable huge
+  # pages for all processes still use them.
+  list(APPEND MIMALLOC_OPTS -DMI_NO_THP)
   if(CMAKE_CXX_COMPILER_ID MATCHES "AppleClang|Clang")
     list(APPEND MIMALLOC_OPTS -Wno-deprecated)
   endif()

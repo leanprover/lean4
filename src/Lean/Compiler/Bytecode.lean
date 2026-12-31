@@ -62,7 +62,7 @@ are always in the first stack slots, so a caller knows where to put the argument
 
 The bytecode of `g` contains such a call:
 ```
-1 := pcall2 0 0 f
+1 := pcall2 f 0 0
 2 := movi 3
 3 := natAdd 1 2
 dec 1
@@ -71,7 +71,7 @@ ret 3
 (`2 := movi 3` stores the number 3 in stack slot 2. The runtime represents a small natural number
 `v` by `2 * v + 1`, so this is the literal `1`.)
 
-The instruction `1 := pcall2 0 0 f` calls `f` with two arguments. Both come from stack slot 0 of
+The instruction `1 := pcall2 f 0 0` calls `f` with two arguments. Both come from stack slot 0 of
 `g`, and the result goes to stack slot 1 of `g`. The interpreter performs the call in three steps:
 
 1. It places the stack frame of `f` directly after the stack frame of `g` and copies the two
@@ -90,7 +90,7 @@ C stack, which does not grow during a call from bytecode to bytecode.
 
 ## The function table
 
-When the interpreter lowers `g`, there is possibly no bytecode for `f` yet. The last operand of
+When the interpreter lowers `g`, there is possibly no bytecode for `f` yet. The operand `f` of
 `pcall2` is therefore the index of `f` in the *function table*. It has an entry for every bytecode
 function that was called or that other bytecode calls. At first, the entry of `f` refers to bytecode
 with the single instruction `link`.

@@ -73,8 +73,10 @@ An operand has 8 bits, with these exceptions:
   counts units of two bytes and is negative for a target in front of the jump.
 * An operand has 16 or 32 bits if the description of the instruction says so.
 
-The operands with 8 bits come first in memory. If their number is odd, an unused byte follows. Then
-come the larger operands. Only `t` is in front of the operands with 8 bits.
+In memory, the operands with 8 bits come first. If their number is odd, an unused byte follows. Then
+come the larger operands. Only `t` is in front of the operands with 8 bits. Apart from that, the
+operands have the order of this list. For example, `d := ncall2 c x₁ x₂` has the order `d x₁ x₂` in
+memory, then an unused byte and `c`.
 
 Some instructions refer to a *site*. This is a C++ record with the name of a declaration that C++
 finds only during execution.
@@ -121,13 +123,13 @@ Control flow:
 * `unreachable`: Throws an exception.
 
 Calls:
-* `d := pcall1 x₁ f`, …, `pcall8`: Calls the bytecode function `f` with the arguments `x₁ … xₘ`.
-* `d := pcall_n x n f`: Calls `f` with the contents of `n` consecutive stack slots, starting at `x`.
+* `d := pcall1 f x₁`, …, `pcall8`: Calls the bytecode function `f` with the arguments `x₁ … xₘ`.
+* `d := pcall_n f x n`: Calls `f` with the contents of `n` consecutive stack slots, starting at `x`.
   Here `x` and `n` have 32 bits.
 * `tailcall f`: Continues with `f` in the current stack frame, which contains the arguments.
-* `tailcall_mov2 d₁ d₂ x₁ x₂ f`, and in the same way `tailcall_mov1`, …, `tailcall_mov8`: Copies as
+* `tailcall_mov2 f d₁ d₂ x₁ x₂`, and in the same way `tailcall_mov1`, …, `tailcall_mov8`: Copies as
   `jmp_mov2` does, and then does `tailcall f`.
-* `d := ncall1 x₁ c`, …, `ncall12`: Calls the native function whose address is the constant `c`. The
+* `d := ncall1 c x₁`, …, `ncall12`: Calls the native function whose address is the constant `c`. The
   arguments and the result are objects.
 * `d := site_call c`: Lets C++ perform the application that the site at the address `c` describes.
 * `d := papply_1 x x₁`, …, `papply_4`: Applies the closure `x` to the arguments `x₁ … xₘ`.
@@ -330,7 +332,7 @@ contains the argument, and `n + i` is the index of the parameter.
 @[inline] def storeArg (n : USize) (i₀ i : Nat) : BytecodeInterpM Unit := do
   (← calleeFrame).setSlot (n + i.toUSize) (← arg (i₀ + i))
 
-/-- Executes `d := pcall⟨m⟩ x₁ … xₘ f`. -/
+/-- Executes `d := pcall⟨m⟩ f x₁ … xₘ`. -/
 @[inline] def pcall (m : Arity) : BytecodeInterpM UInt64 := do
   forN m (storeArg 0 1)
   call k (.ofIndex (← opnd32 (1 + m.toNat))) (← nextIp (1 + m.toNat) 2)
@@ -395,12 +397,12 @@ three operands of the instruction are `d`, `x` and `tag`, where `tag` is the con
 @[inline] def jmpMov (far : Bool) (m : Arity) : BytecodeInterpM UInt64 := do
   moveSlots (← getFrame) (← read).ip.skip m.toNat.toUSize
   jump k far
-/-- Executes `tailcall_mov⟨m⟩ d₁ … dₘ x₁ … xₘ f`. -/
+/-- Executes `tailcall_mov⟨m⟩ f d₁ … dₘ x₁ … xₘ`. -/
 @[inline] def tailcallMov (m : Arity) : BytecodeInterpM UInt64 := do
   moveSlots (← getFrame) (← read).ip m.toNat.toUSize
   enter k (← getFrame) (.ofIndex (← opnd32 (2 * m.toNat)))
 
-/-- Executes `d := ncall⟨m⟩ x₁ … xₘ c`. -/
+/-- Executes `d := ncall⟨m⟩ c x₁ … xₘ`. -/
 @[inline] def ncall (m : Arity) : BytecodeInterpM UInt64 := do
   let f ← const (← opnd16 (1 + m.toNat))
   let frame ← getFrame
@@ -510,8 +512,8 @@ for more inputs and for functions on other types.
   | .pcall4 => pcall k .a4 | .pcall5 => pcall k .a5 | .pcall6 => pcall k .a6
   | .pcall7 => pcall k .a7 | .pcall8 => pcall k .a8
   | .pcall_n =>
-    copySlots (← calleeFrame) (← getFrame) (← opnd32 1).toUSize (← opnd32 1 2)
-    call k (.ofIndex (← opnd32 1 4)) (← nextIp 1 6)
+    copySlots (← calleeFrame) (← getFrame) (← opnd32 1 2).toUSize (← opnd32 1 4)
+    call k (.ofIndex (← opnd32 1)) (← nextIp 1 6)
   | .apply_n =>
     put k 2 (← (applyN (← arg 1) (← opnd32 2) (← getFrame) (← opnd32 2 2).toUSize).run) (tail := 4)
   | .papply_1 => papply k .a1 | .papply_2 => papply k .a2

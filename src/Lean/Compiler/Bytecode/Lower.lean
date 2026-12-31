@@ -798,7 +798,7 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       emitN .pcall1 args.size #[dst] xs; word f
     else
       let x ← moveToTemps args
-      emit1 .pcall_n dst; word x; word args.size.toUInt32; word f
+      emit1 .pcall_n dst; word f; word x; word args.size.toUInt32
 
 abbrev closureFixed : UInt32 := Runtime.closureFixed.toUInt32
 def fieldOffset (i : Nat) : UInt32 := (Obj.fieldOffset i).toUInt32

@@ -3270,7 +3270,7 @@ v___x_1096_ = l_Repr_addAppParen(v___x_1095_, v_prec_1020_);
 return v___x_1096_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_1101_; uint8_t v___x_1102_; 
 v___x_1101_ = lean_unsigned_to_nat(1024u);
@@ -3290,6 +3290,7 @@ v___y_1022_ = v___x_1104_;
 goto v___jp_1021_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1021_:
 {

@@ -26,7 +26,11 @@ lean_object* lean_string_utf8_extract_fast(lean_object*, lean_object*, lean_obje
 uint8_t l_Lake_testProc(lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 lean_object* l_Lake_mkCmdLog(lean_object*);
-lean_object* l_IO_Process_output(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_IO_Process_output(lean_object*, lean_object*);
 uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l_String_Slice_trimAscii(lean_object*);
@@ -872,7 +876,7 @@ return v_res_224_;
 LEAN_EXPORT lean_object* l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit(lean_object* v_args_227_, lean_object* v_repo_228_, lean_object* v_a_229_){
 _start:
 {
-lean_object* v_a_232_; lean_object* v_a_233_; lean_object* v___x_235_; lean_object* v___x_236_; lean_object* v___x_237_; lean_object* v___x_238_; lean_object* v___x_239_; uint8_t v___x_240_; uint8_t v___x_241_; lean_object* v___x_242_; lean_object* v___x_243_; lean_object* v___x_244_; lean_object* v___x_245_; uint8_t v___x_246_; lean_object* v___x_247_; lean_object* v___x_248_; lean_object* v___x_249_; 
+lean_object* v_a_232_; lean_object* v_a_233_; lean_object* v___x_235_; lean_object* v___x_236_; lean_object* v___x_237_; lean_object* v___x_238_; lean_object* v___x_239_; uint8_t v___x_240_; uint8_t v___x_241_; lean_object* v___x_242_; lean_object* v___x_243_; lean_object* v___x_244_; lean_object* v___x_245_; uint8_t v___x_246_; lean_object* v___x_247_; lean_object* v___x_248_; lean_object* v___y_249_; uint8_t v___y_250_; 
 v___x_235_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
 v___x_236_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
 v___x_237_ = lean_alloc_ctor(1, 1, 0);
@@ -898,19 +902,20 @@ v___x_247_ = lean_alloc_ctor(0, 1, 1);
 lean_ctor_set(v___x_247_, 0, v___x_245_);
 lean_ctor_set_uint8(v___x_247_, sizeof(void*)*1, v___x_246_);
 v___x_248_ = lean_array_push(v_a_229_, v___x_247_);
-v___x_249_ = l_IO_Process_output(v___x_242_, v___x_243_);
-if (lean_ptr_tag(v___x_249_) == 0)
 {
-lean_object* v_a_250_; uint32_t v_exitCode_251_; lean_object* v_stdout_252_; lean_object* v_stderr_253_; uint32_t v___x_254_; uint8_t v___x_255_; lean_object* v___y_257_; lean_object* v___x_270_; lean_object* v___x_271_; lean_object* v___y_272_; lean_object* v___x_273_; uint8_t v___x_274_; 
-v_a_250_ = lean_ctor_get(v___x_249_, 0);
-lean_inc(v_a_250_);
-lean_dec_ref_known(v___x_249_, 1);
-v_exitCode_251_ = lean_ctor_get_uint32(v_a_250_, sizeof(void*)*2);
-v_stdout_252_ = lean_ctor_get(v_a_250_, 0);
+struct lean_results_1 _res = l_IO_Process_output(v___x_242_, v___x_243_);
+v___y_249_ = _res.v0;
+v___y_250_ = _res.v1;
+}
+if (v___y_250_ == 0)
+{
+uint32_t v_exitCode_251_; lean_object* v_stdout_252_; lean_object* v_stderr_253_; uint32_t v___x_254_; uint8_t v___x_255_; lean_object* v___y_257_; lean_object* v___x_270_; lean_object* v___x_271_; lean_object* v___y_272_; lean_object* v___x_273_; uint8_t v___x_274_; 
+v_exitCode_251_ = lean_ctor_get_uint32(v___y_249_, sizeof(void*)*2);
+v_stdout_252_ = lean_ctor_get(v___y_249_, 0);
 lean_inc_ref(v_stdout_252_);
-v_stderr_253_ = lean_ctor_get(v_a_250_, 1);
+v_stderr_253_ = lean_ctor_get(v___y_249_, 1);
 lean_inc_ref(v_stderr_253_);
-lean_dec(v_a_250_);
+lean_dec(v___y_249_);
 v___x_254_ = 0;
 v___x_255_ = lean_uint32_dec_eq(v_exitCode_251_, v___x_254_);
 v___x_270_ = lean_box(v___x_255_);
@@ -1017,23 +1022,20 @@ goto v___jp_231_;
 }
 else
 {
-lean_object* v_a_286_; lean_object* v___x_287_; lean_object* v___x_288_; lean_object* v___x_289_; uint8_t v___x_290_; lean_object* v___x_291_; lean_object* v___x_292_; lean_object* v___x_293_; 
-v_a_286_ = lean_ctor_get(v___x_249_, 0);
-lean_inc(v_a_286_);
-lean_dec_ref_known(v___x_249_, 1);
-v___x_287_ = ((lean_object*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___closed__1));
-v___x_288_ = lean_io_error_to_string(v_a_286_);
-v___x_289_ = lean_string_append(v___x_287_, v___x_288_);
-lean_dec_ref(v___x_288_);
-v___x_290_ = 3;
-v___x_291_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_291_, 0, v___x_289_);
-lean_ctor_set_uint8(v___x_291_, sizeof(void*)*1, v___x_290_);
-v___x_292_ = lean_array_push(v___x_248_, v___x_291_);
-v___x_293_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_293_, 0, v___x_244_);
-lean_ctor_set(v___x_293_, 1, v___x_292_);
-return v___x_293_;
+lean_object* v___x_286_; lean_object* v___x_287_; lean_object* v___x_288_; uint8_t v___x_289_; lean_object* v___x_290_; lean_object* v___x_291_; lean_object* v___x_292_; 
+v___x_286_ = ((lean_object*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___closed__1));
+v___x_287_ = lean_io_error_to_string(v___y_249_);
+v___x_288_ = lean_string_append(v___x_286_, v___x_287_);
+lean_dec_ref(v___x_287_);
+v___x_289_ = 3;
+v___x_290_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_290_, 0, v___x_288_);
+lean_ctor_set_uint8(v___x_290_, sizeof(void*)*1, v___x_289_);
+v___x_291_ = lean_array_push(v___x_248_, v___x_290_);
+v___x_292_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_292_, 0, v___x_244_);
+lean_ctor_set(v___x_292_, 1, v___x_291_);
+return v___x_292_;
 }
 v___jp_231_:
 {
@@ -1045,1360 +1047,1358 @@ return v___x_234_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___boxed(lean_object* v_args_294_, lean_object* v_repo_295_, lean_object* v_a_296_, lean_object* v_a_297_){
+LEAN_EXPORT lean_object* l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___boxed(lean_object* v_args_293_, lean_object* v_repo_294_, lean_object* v_a_295_, lean_object* v_a_296_){
 _start:
 {
-lean_object* v_res_298_; 
-v_res_298_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit(v_args_294_, v_repo_295_, v_a_296_);
-return v_res_298_;
+lean_object* v_res_297_; 
+v_res_297_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit(v_args_293_, v_repo_294_, v_a_295_);
+return v_res_297_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_clone___closed__1(void){
 _start:
 {
-lean_object* v___x_300_; lean_object* v___x_301_; lean_object* v___x_302_; lean_object* v___x_303_; 
-v___x_300_ = ((lean_object*)(l_Lake_GitRepo_clone___closed__0));
-v___x_301_ = lean_unsigned_to_nat(3u);
-v___x_302_ = lean_mk_empty_array_with_capacity(v___x_301_);
-v___x_303_ = lean_array_push(v___x_302_, v___x_300_);
-return v___x_303_;
+lean_object* v___x_299_; lean_object* v___x_300_; lean_object* v___x_301_; lean_object* v___x_302_; 
+v___x_299_ = ((lean_object*)(l_Lake_GitRepo_clone___closed__0));
+v___x_300_ = lean_unsigned_to_nat(3u);
+v___x_301_ = lean_mk_empty_array_with_capacity(v___x_300_);
+v___x_302_ = lean_array_push(v___x_301_, v___x_299_);
+return v___x_302_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_clone(lean_object* v_url_304_, lean_object* v_repo_305_, lean_object* v_a_306_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_clone(lean_object* v_url_303_, lean_object* v_repo_304_, lean_object* v_a_305_){
 _start:
 {
-lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v___x_310_; lean_object* v___x_311_; lean_object* v___x_312_; lean_object* v___x_313_; lean_object* v___x_314_; uint8_t v___x_315_; uint8_t v___x_316_; lean_object* v___x_317_; lean_object* v___x_318_; 
-v___x_308_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_309_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_310_ = lean_obj_once(&l_Lake_GitRepo_clone___closed__1, &l_Lake_GitRepo_clone___closed__1_once, _init_l_Lake_GitRepo_clone___closed__1);
-v___x_311_ = lean_array_push(v___x_310_, v_url_304_);
-v___x_312_ = lean_array_push(v___x_311_, v_repo_305_);
-v___x_313_ = lean_box(0);
-v___x_314_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_315_ = 1;
-v___x_316_ = 0;
-v___x_317_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_317_, 0, v___x_308_);
-lean_ctor_set(v___x_317_, 1, v___x_309_);
-lean_ctor_set(v___x_317_, 2, v___x_312_);
-lean_ctor_set(v___x_317_, 3, v___x_313_);
-lean_ctor_set(v___x_317_, 4, v___x_314_);
-lean_ctor_set_uint8(v___x_317_, sizeof(void*)*5, v___x_315_);
-lean_ctor_set_uint8(v___x_317_, sizeof(void*)*5 + 1, v___x_316_);
-v___x_318_ = l_Lake_proc(v___x_317_, v___x_315_, v___x_313_, v_a_306_);
-return v___x_318_;
+lean_object* v___x_307_; lean_object* v___x_308_; lean_object* v___x_309_; lean_object* v___x_310_; lean_object* v___x_311_; lean_object* v___x_312_; lean_object* v___x_313_; uint8_t v___x_314_; uint8_t v___x_315_; lean_object* v___x_316_; lean_object* v___x_317_; 
+v___x_307_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_308_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_309_ = lean_obj_once(&l_Lake_GitRepo_clone___closed__1, &l_Lake_GitRepo_clone___closed__1_once, _init_l_Lake_GitRepo_clone___closed__1);
+v___x_310_ = lean_array_push(v___x_309_, v_url_303_);
+v___x_311_ = lean_array_push(v___x_310_, v_repo_304_);
+v___x_312_ = lean_box(0);
+v___x_313_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_314_ = 1;
+v___x_315_ = 0;
+v___x_316_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_316_, 0, v___x_307_);
+lean_ctor_set(v___x_316_, 1, v___x_308_);
+lean_ctor_set(v___x_316_, 2, v___x_311_);
+lean_ctor_set(v___x_316_, 3, v___x_312_);
+lean_ctor_set(v___x_316_, 4, v___x_313_);
+lean_ctor_set_uint8(v___x_316_, sizeof(void*)*5, v___x_314_);
+lean_ctor_set_uint8(v___x_316_, sizeof(void*)*5 + 1, v___x_315_);
+v___x_317_ = l_Lake_proc(v___x_316_, v___x_314_, v___x_312_, v_a_305_);
+return v___x_317_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_clone___boxed(lean_object* v_url_319_, lean_object* v_repo_320_, lean_object* v_a_321_, lean_object* v_a_322_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_clone___boxed(lean_object* v_url_318_, lean_object* v_repo_319_, lean_object* v_a_320_, lean_object* v_a_321_){
 _start:
 {
-lean_object* v_res_323_; 
-v_res_323_ = l_Lake_GitRepo_clone(v_url_319_, v_repo_320_, v_a_321_);
-return v_res_323_;
+lean_object* v_res_322_; 
+v_res_322_ = l_Lake_GitRepo_clone(v_url_318_, v_repo_319_, v_a_320_);
+return v_res_322_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_quietInit(lean_object* v_repo_332_, lean_object* v_a_333_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_quietInit(lean_object* v_repo_331_, lean_object* v_a_332_){
 _start:
 {
-lean_object* v___x_335_; lean_object* v___x_336_; lean_object* v___x_337_; lean_object* v___x_338_; lean_object* v___x_339_; uint8_t v___x_340_; uint8_t v___x_341_; lean_object* v___x_342_; lean_object* v___x_343_; lean_object* v___x_344_; 
-v___x_335_ = ((lean_object*)(l_Lake_GitRepo_quietInit___closed__2));
-v___x_336_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_337_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_338_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_338_, 0, v_repo_332_);
-v___x_339_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_340_ = 1;
-v___x_341_ = 0;
-v___x_342_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_342_, 0, v___x_336_);
-lean_ctor_set(v___x_342_, 1, v___x_337_);
-lean_ctor_set(v___x_342_, 2, v___x_335_);
-lean_ctor_set(v___x_342_, 3, v___x_338_);
-lean_ctor_set(v___x_342_, 4, v___x_339_);
-lean_ctor_set_uint8(v___x_342_, sizeof(void*)*5, v___x_340_);
-lean_ctor_set_uint8(v___x_342_, sizeof(void*)*5 + 1, v___x_341_);
-v___x_343_ = lean_box(0);
-v___x_344_ = l_Lake_proc(v___x_342_, v___x_340_, v___x_343_, v_a_333_);
-return v___x_344_;
+lean_object* v___x_334_; lean_object* v___x_335_; lean_object* v___x_336_; lean_object* v___x_337_; lean_object* v___x_338_; uint8_t v___x_339_; uint8_t v___x_340_; lean_object* v___x_341_; lean_object* v___x_342_; lean_object* v___x_343_; 
+v___x_334_ = ((lean_object*)(l_Lake_GitRepo_quietInit___closed__2));
+v___x_335_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_336_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_337_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_337_, 0, v_repo_331_);
+v___x_338_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_339_ = 1;
+v___x_340_ = 0;
+v___x_341_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_341_, 0, v___x_335_);
+lean_ctor_set(v___x_341_, 1, v___x_336_);
+lean_ctor_set(v___x_341_, 2, v___x_334_);
+lean_ctor_set(v___x_341_, 3, v___x_337_);
+lean_ctor_set(v___x_341_, 4, v___x_338_);
+lean_ctor_set_uint8(v___x_341_, sizeof(void*)*5, v___x_339_);
+lean_ctor_set_uint8(v___x_341_, sizeof(void*)*5 + 1, v___x_340_);
+v___x_342_ = lean_box(0);
+v___x_343_ = l_Lake_proc(v___x_341_, v___x_339_, v___x_342_, v_a_332_);
+return v___x_343_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_quietInit___boxed(lean_object* v_repo_345_, lean_object* v_a_346_, lean_object* v_a_347_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_quietInit___boxed(lean_object* v_repo_344_, lean_object* v_a_345_, lean_object* v_a_346_){
 _start:
 {
-lean_object* v_res_348_; 
-v_res_348_ = l_Lake_GitRepo_quietInit(v_repo_345_, v_a_346_);
-return v_res_348_;
+lean_object* v_res_347_; 
+v_res_347_ = l_Lake_GitRepo_quietInit(v_repo_344_, v_a_345_);
+return v_res_347_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_bareInit(lean_object* v_repo_358_, lean_object* v_a_359_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_bareInit(lean_object* v_repo_357_, lean_object* v_a_358_){
 _start:
 {
-lean_object* v___x_361_; lean_object* v___x_362_; lean_object* v___x_363_; lean_object* v___x_364_; lean_object* v___x_365_; uint8_t v___x_366_; uint8_t v___x_367_; lean_object* v___x_368_; lean_object* v___x_369_; lean_object* v___x_370_; 
-v___x_361_ = ((lean_object*)(l_Lake_GitRepo_bareInit___closed__1));
-v___x_362_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_363_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_364_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_364_, 0, v_repo_358_);
-v___x_365_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_366_ = 1;
-v___x_367_ = 0;
-v___x_368_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_368_, 0, v___x_362_);
-lean_ctor_set(v___x_368_, 1, v___x_363_);
-lean_ctor_set(v___x_368_, 2, v___x_361_);
-lean_ctor_set(v___x_368_, 3, v___x_364_);
-lean_ctor_set(v___x_368_, 4, v___x_365_);
-lean_ctor_set_uint8(v___x_368_, sizeof(void*)*5, v___x_366_);
-lean_ctor_set_uint8(v___x_368_, sizeof(void*)*5 + 1, v___x_367_);
-v___x_369_ = lean_box(0);
-v___x_370_ = l_Lake_proc(v___x_368_, v___x_366_, v___x_369_, v_a_359_);
-return v___x_370_;
+lean_object* v___x_360_; lean_object* v___x_361_; lean_object* v___x_362_; lean_object* v___x_363_; lean_object* v___x_364_; uint8_t v___x_365_; uint8_t v___x_366_; lean_object* v___x_367_; lean_object* v___x_368_; lean_object* v___x_369_; 
+v___x_360_ = ((lean_object*)(l_Lake_GitRepo_bareInit___closed__1));
+v___x_361_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_362_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_363_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_363_, 0, v_repo_357_);
+v___x_364_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_365_ = 1;
+v___x_366_ = 0;
+v___x_367_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_367_, 0, v___x_361_);
+lean_ctor_set(v___x_367_, 1, v___x_362_);
+lean_ctor_set(v___x_367_, 2, v___x_360_);
+lean_ctor_set(v___x_367_, 3, v___x_363_);
+lean_ctor_set(v___x_367_, 4, v___x_364_);
+lean_ctor_set_uint8(v___x_367_, sizeof(void*)*5, v___x_365_);
+lean_ctor_set_uint8(v___x_367_, sizeof(void*)*5 + 1, v___x_366_);
+v___x_368_ = lean_box(0);
+v___x_369_ = l_Lake_proc(v___x_367_, v___x_365_, v___x_368_, v_a_358_);
+return v___x_369_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_bareInit___boxed(lean_object* v_repo_371_, lean_object* v_a_372_, lean_object* v_a_373_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_bareInit___boxed(lean_object* v_repo_370_, lean_object* v_a_371_, lean_object* v_a_372_){
 _start:
 {
-lean_object* v_res_374_; 
-v_res_374_ = l_Lake_GitRepo_bareInit(v_repo_371_, v_a_372_);
-return v_res_374_;
+lean_object* v_res_373_; 
+v_res_373_ = l_Lake_GitRepo_bareInit(v_repo_370_, v_a_371_);
+return v_res_373_;
 }
 }
-LEAN_EXPORT uint8_t l_Lake_GitRepo_insideWorkTree(lean_object* v_repo_383_){
+LEAN_EXPORT uint8_t l_Lake_GitRepo_insideWorkTree(lean_object* v_repo_382_){
 _start:
 {
-lean_object* v___x_385_; lean_object* v___x_386_; lean_object* v___x_387_; lean_object* v___x_388_; lean_object* v___x_389_; uint8_t v___x_390_; uint8_t v___x_391_; lean_object* v___x_392_; uint8_t v___x_393_; 
-v___x_385_ = ((lean_object*)(l_Lake_GitRepo_insideWorkTree___closed__2));
-v___x_386_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_387_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_388_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_388_, 0, v_repo_383_);
-v___x_389_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_390_ = 1;
-v___x_391_ = 0;
-v___x_392_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_392_, 0, v___x_386_);
-lean_ctor_set(v___x_392_, 1, v___x_387_);
-lean_ctor_set(v___x_392_, 2, v___x_385_);
-lean_ctor_set(v___x_392_, 3, v___x_388_);
-lean_ctor_set(v___x_392_, 4, v___x_389_);
-lean_ctor_set_uint8(v___x_392_, sizeof(void*)*5, v___x_390_);
-lean_ctor_set_uint8(v___x_392_, sizeof(void*)*5 + 1, v___x_391_);
-v___x_393_ = l_Lake_testProc(v___x_392_);
-return v___x_393_;
+lean_object* v___x_384_; lean_object* v___x_385_; lean_object* v___x_386_; lean_object* v___x_387_; lean_object* v___x_388_; uint8_t v___x_389_; uint8_t v___x_390_; lean_object* v___x_391_; uint8_t v___x_392_; 
+v___x_384_ = ((lean_object*)(l_Lake_GitRepo_insideWorkTree___closed__2));
+v___x_385_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_386_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_387_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_387_, 0, v_repo_382_);
+v___x_388_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_389_ = 1;
+v___x_390_ = 0;
+v___x_391_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_391_, 0, v___x_385_);
+lean_ctor_set(v___x_391_, 1, v___x_386_);
+lean_ctor_set(v___x_391_, 2, v___x_384_);
+lean_ctor_set(v___x_391_, 3, v___x_387_);
+lean_ctor_set(v___x_391_, 4, v___x_388_);
+lean_ctor_set_uint8(v___x_391_, sizeof(void*)*5, v___x_389_);
+lean_ctor_set_uint8(v___x_391_, sizeof(void*)*5 + 1, v___x_390_);
+v___x_392_ = l_Lake_testProc(v___x_391_);
+return v___x_392_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_insideWorkTree___boxed(lean_object* v_repo_394_, lean_object* v_a_395_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_insideWorkTree___boxed(lean_object* v_repo_393_, lean_object* v_a_394_){
 _start:
 {
-uint8_t v_res_396_; lean_object* v_r_397_; 
-v_res_396_ = l_Lake_GitRepo_insideWorkTree(v_repo_394_);
-v_r_397_ = lean_box(v_res_396_);
-return v_r_397_;
+uint8_t v_res_395_; lean_object* v_r_396_; 
+v_res_395_ = l_Lake_GitRepo_insideWorkTree(v_repo_393_);
+v_r_396_ = lean_box(v_res_395_);
+return v_r_396_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetch___closed__3(void){
 _start:
 {
-lean_object* v___x_401_; lean_object* v___x_402_; lean_object* v___x_403_; lean_object* v___x_404_; 
-v___x_401_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__0));
-v___x_402_ = lean_unsigned_to_nat(4u);
-v___x_403_ = lean_mk_empty_array_with_capacity(v___x_402_);
-v___x_404_ = lean_array_push(v___x_403_, v___x_401_);
-return v___x_404_;
+lean_object* v___x_400_; lean_object* v___x_401_; lean_object* v___x_402_; lean_object* v___x_403_; 
+v___x_400_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__0));
+v___x_401_ = lean_unsigned_to_nat(4u);
+v___x_402_ = lean_mk_empty_array_with_capacity(v___x_401_);
+v___x_403_ = lean_array_push(v___x_402_, v___x_400_);
+return v___x_403_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetch___closed__4(void){
 _start:
 {
-lean_object* v___x_405_; lean_object* v___x_406_; lean_object* v___x_407_; 
-v___x_405_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__1));
-v___x_406_ = lean_obj_once(&l_Lake_GitRepo_fetch___closed__3, &l_Lake_GitRepo_fetch___closed__3_once, _init_l_Lake_GitRepo_fetch___closed__3);
-v___x_407_ = lean_array_push(v___x_406_, v___x_405_);
-return v___x_407_;
+lean_object* v___x_404_; lean_object* v___x_405_; lean_object* v___x_406_; 
+v___x_404_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__1));
+v___x_405_ = lean_obj_once(&l_Lake_GitRepo_fetch___closed__3, &l_Lake_GitRepo_fetch___closed__3_once, _init_l_Lake_GitRepo_fetch___closed__3);
+v___x_406_ = lean_array_push(v___x_405_, v___x_404_);
+return v___x_406_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetch___closed__5(void){
 _start:
 {
-lean_object* v___x_408_; lean_object* v___x_409_; lean_object* v___x_410_; 
-v___x_408_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__2));
-v___x_409_ = lean_obj_once(&l_Lake_GitRepo_fetch___closed__4, &l_Lake_GitRepo_fetch___closed__4_once, _init_l_Lake_GitRepo_fetch___closed__4);
-v___x_410_ = lean_array_push(v___x_409_, v___x_408_);
-return v___x_410_;
+lean_object* v___x_407_; lean_object* v___x_408_; lean_object* v___x_409_; 
+v___x_407_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__2));
+v___x_408_ = lean_obj_once(&l_Lake_GitRepo_fetch___closed__4, &l_Lake_GitRepo_fetch___closed__4_once, _init_l_Lake_GitRepo_fetch___closed__4);
+v___x_409_ = lean_array_push(v___x_408_, v___x_407_);
+return v___x_409_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_fetch(lean_object* v_repo_411_, lean_object* v_remote_412_, lean_object* v_a_413_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_fetch(lean_object* v_repo_410_, lean_object* v_remote_411_, lean_object* v_a_412_){
 _start:
 {
-lean_object* v___x_415_; lean_object* v___x_416_; lean_object* v___x_417_; lean_object* v___x_418_; lean_object* v___x_419_; lean_object* v___x_420_; uint8_t v___x_421_; uint8_t v___x_422_; lean_object* v___x_423_; lean_object* v___x_424_; lean_object* v___x_425_; 
-v___x_415_ = lean_obj_once(&l_Lake_GitRepo_fetch___closed__5, &l_Lake_GitRepo_fetch___closed__5_once, _init_l_Lake_GitRepo_fetch___closed__5);
-v___x_416_ = lean_array_push(v___x_415_, v_remote_412_);
-v___x_417_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_418_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_419_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_419_, 0, v_repo_411_);
-v___x_420_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_421_ = 1;
-v___x_422_ = 0;
-v___x_423_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_423_, 0, v___x_417_);
-lean_ctor_set(v___x_423_, 1, v___x_418_);
-lean_ctor_set(v___x_423_, 2, v___x_416_);
-lean_ctor_set(v___x_423_, 3, v___x_419_);
-lean_ctor_set(v___x_423_, 4, v___x_420_);
-lean_ctor_set_uint8(v___x_423_, sizeof(void*)*5, v___x_421_);
-lean_ctor_set_uint8(v___x_423_, sizeof(void*)*5 + 1, v___x_422_);
-v___x_424_ = lean_box(0);
-v___x_425_ = l_Lake_proc(v___x_423_, v___x_421_, v___x_424_, v_a_413_);
-return v___x_425_;
+lean_object* v___x_414_; lean_object* v___x_415_; lean_object* v___x_416_; lean_object* v___x_417_; lean_object* v___x_418_; lean_object* v___x_419_; uint8_t v___x_420_; uint8_t v___x_421_; lean_object* v___x_422_; lean_object* v___x_423_; lean_object* v___x_424_; 
+v___x_414_ = lean_obj_once(&l_Lake_GitRepo_fetch___closed__5, &l_Lake_GitRepo_fetch___closed__5_once, _init_l_Lake_GitRepo_fetch___closed__5);
+v___x_415_ = lean_array_push(v___x_414_, v_remote_411_);
+v___x_416_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_417_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_418_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_418_, 0, v_repo_410_);
+v___x_419_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_420_ = 1;
+v___x_421_ = 0;
+v___x_422_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_422_, 0, v___x_416_);
+lean_ctor_set(v___x_422_, 1, v___x_417_);
+lean_ctor_set(v___x_422_, 2, v___x_415_);
+lean_ctor_set(v___x_422_, 3, v___x_418_);
+lean_ctor_set(v___x_422_, 4, v___x_419_);
+lean_ctor_set_uint8(v___x_422_, sizeof(void*)*5, v___x_420_);
+lean_ctor_set_uint8(v___x_422_, sizeof(void*)*5 + 1, v___x_421_);
+v___x_423_ = lean_box(0);
+v___x_424_ = l_Lake_proc(v___x_422_, v___x_420_, v___x_423_, v_a_412_);
+return v___x_424_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_fetch___boxed(lean_object* v_repo_426_, lean_object* v_remote_427_, lean_object* v_a_428_, lean_object* v_a_429_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_fetch___boxed(lean_object* v_repo_425_, lean_object* v_remote_426_, lean_object* v_a_427_, lean_object* v_a_428_){
 _start:
 {
-lean_object* v_res_430_; 
-v_res_430_ = l_Lake_GitRepo_fetch(v_repo_426_, v_remote_427_, v_a_428_);
-return v_res_430_;
+lean_object* v_res_429_; 
+v_res_429_ = l_Lake_GitRepo_fetch(v_repo_425_, v_remote_426_, v_a_427_);
+return v_res_429_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_addWorktreeDetach___closed__3(void){
 _start:
 {
-lean_object* v___x_434_; lean_object* v___x_435_; lean_object* v___x_436_; lean_object* v___x_437_; 
-v___x_434_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__0));
-v___x_435_ = lean_unsigned_to_nat(5u);
-v___x_436_ = lean_mk_empty_array_with_capacity(v___x_435_);
-v___x_437_ = lean_array_push(v___x_436_, v___x_434_);
-return v___x_437_;
+lean_object* v___x_433_; lean_object* v___x_434_; lean_object* v___x_435_; lean_object* v___x_436_; 
+v___x_433_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__0));
+v___x_434_ = lean_unsigned_to_nat(5u);
+v___x_435_ = lean_mk_empty_array_with_capacity(v___x_434_);
+v___x_436_ = lean_array_push(v___x_435_, v___x_433_);
+return v___x_436_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_addWorktreeDetach___closed__4(void){
 _start:
 {
-lean_object* v___x_438_; lean_object* v___x_439_; lean_object* v___x_440_; 
-v___x_438_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__1));
-v___x_439_ = lean_obj_once(&l_Lake_GitRepo_addWorktreeDetach___closed__3, &l_Lake_GitRepo_addWorktreeDetach___closed__3_once, _init_l_Lake_GitRepo_addWorktreeDetach___closed__3);
-v___x_440_ = lean_array_push(v___x_439_, v___x_438_);
-return v___x_440_;
+lean_object* v___x_437_; lean_object* v___x_438_; lean_object* v___x_439_; 
+v___x_437_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__1));
+v___x_438_ = lean_obj_once(&l_Lake_GitRepo_addWorktreeDetach___closed__3, &l_Lake_GitRepo_addWorktreeDetach___closed__3_once, _init_l_Lake_GitRepo_addWorktreeDetach___closed__3);
+v___x_439_ = lean_array_push(v___x_438_, v___x_437_);
+return v___x_439_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_addWorktreeDetach___closed__5(void){
 _start:
 {
-lean_object* v___x_441_; lean_object* v___x_442_; lean_object* v___x_443_; 
-v___x_441_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__2));
-v___x_442_ = lean_obj_once(&l_Lake_GitRepo_addWorktreeDetach___closed__4, &l_Lake_GitRepo_addWorktreeDetach___closed__4_once, _init_l_Lake_GitRepo_addWorktreeDetach___closed__4);
-v___x_443_ = lean_array_push(v___x_442_, v___x_441_);
-return v___x_443_;
+lean_object* v___x_440_; lean_object* v___x_441_; lean_object* v___x_442_; 
+v___x_440_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__2));
+v___x_441_ = lean_obj_once(&l_Lake_GitRepo_addWorktreeDetach___closed__4, &l_Lake_GitRepo_addWorktreeDetach___closed__4_once, _init_l_Lake_GitRepo_addWorktreeDetach___closed__4);
+v___x_442_ = lean_array_push(v___x_441_, v___x_440_);
+return v___x_442_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_addWorktreeDetach(lean_object* v_path_444_, lean_object* v_rev_445_, lean_object* v_repo_446_, lean_object* v_a_447_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_addWorktreeDetach(lean_object* v_path_443_, lean_object* v_rev_444_, lean_object* v_repo_445_, lean_object* v_a_446_){
 _start:
 {
-lean_object* v___x_449_; lean_object* v___x_450_; lean_object* v___x_451_; lean_object* v___x_452_; lean_object* v___x_453_; lean_object* v___x_454_; lean_object* v___x_455_; uint8_t v___x_456_; uint8_t v___x_457_; lean_object* v___x_458_; lean_object* v___x_459_; lean_object* v___x_460_; 
-v___x_449_ = lean_obj_once(&l_Lake_GitRepo_addWorktreeDetach___closed__5, &l_Lake_GitRepo_addWorktreeDetach___closed__5_once, _init_l_Lake_GitRepo_addWorktreeDetach___closed__5);
-v___x_450_ = lean_array_push(v___x_449_, v_path_444_);
-v___x_451_ = lean_array_push(v___x_450_, v_rev_445_);
-v___x_452_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_453_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_454_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_454_, 0, v_repo_446_);
-v___x_455_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_456_ = 1;
-v___x_457_ = 0;
-v___x_458_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_458_, 0, v___x_452_);
-lean_ctor_set(v___x_458_, 1, v___x_453_);
-lean_ctor_set(v___x_458_, 2, v___x_451_);
-lean_ctor_set(v___x_458_, 3, v___x_454_);
-lean_ctor_set(v___x_458_, 4, v___x_455_);
-lean_ctor_set_uint8(v___x_458_, sizeof(void*)*5, v___x_456_);
-lean_ctor_set_uint8(v___x_458_, sizeof(void*)*5 + 1, v___x_457_);
-v___x_459_ = lean_box(0);
-v___x_460_ = l_Lake_proc(v___x_458_, v___x_456_, v___x_459_, v_a_447_);
-return v___x_460_;
+lean_object* v___x_448_; lean_object* v___x_449_; lean_object* v___x_450_; lean_object* v___x_451_; lean_object* v___x_452_; lean_object* v___x_453_; lean_object* v___x_454_; uint8_t v___x_455_; uint8_t v___x_456_; lean_object* v___x_457_; lean_object* v___x_458_; lean_object* v___x_459_; 
+v___x_448_ = lean_obj_once(&l_Lake_GitRepo_addWorktreeDetach___closed__5, &l_Lake_GitRepo_addWorktreeDetach___closed__5_once, _init_l_Lake_GitRepo_addWorktreeDetach___closed__5);
+v___x_449_ = lean_array_push(v___x_448_, v_path_443_);
+v___x_450_ = lean_array_push(v___x_449_, v_rev_444_);
+v___x_451_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_452_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_453_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_453_, 0, v_repo_445_);
+v___x_454_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_455_ = 1;
+v___x_456_ = 0;
+v___x_457_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_457_, 0, v___x_451_);
+lean_ctor_set(v___x_457_, 1, v___x_452_);
+lean_ctor_set(v___x_457_, 2, v___x_450_);
+lean_ctor_set(v___x_457_, 3, v___x_453_);
+lean_ctor_set(v___x_457_, 4, v___x_454_);
+lean_ctor_set_uint8(v___x_457_, sizeof(void*)*5, v___x_455_);
+lean_ctor_set_uint8(v___x_457_, sizeof(void*)*5 + 1, v___x_456_);
+v___x_458_ = lean_box(0);
+v___x_459_ = l_Lake_proc(v___x_457_, v___x_455_, v___x_458_, v_a_446_);
+return v___x_459_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_addWorktreeDetach___boxed(lean_object* v_path_461_, lean_object* v_rev_462_, lean_object* v_repo_463_, lean_object* v_a_464_, lean_object* v_a_465_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_addWorktreeDetach___boxed(lean_object* v_path_460_, lean_object* v_rev_461_, lean_object* v_repo_462_, lean_object* v_a_463_, lean_object* v_a_464_){
 _start:
 {
-lean_object* v_res_466_; 
-v_res_466_ = l_Lake_GitRepo_addWorktreeDetach(v_path_461_, v_rev_462_, v_repo_463_, v_a_464_);
-return v_res_466_;
+lean_object* v_res_465_; 
+v_res_465_ = l_Lake_GitRepo_addWorktreeDetach(v_path_460_, v_rev_461_, v_repo_462_, v_a_463_);
+return v_res_465_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_checkoutBranch___closed__2(void){
 _start:
 {
-lean_object* v___x_469_; lean_object* v___x_470_; lean_object* v___x_471_; lean_object* v___x_472_; 
-v___x_469_ = ((lean_object*)(l_Lake_GitRepo_checkoutBranch___closed__0));
-v___x_470_ = lean_unsigned_to_nat(3u);
-v___x_471_ = lean_mk_empty_array_with_capacity(v___x_470_);
-v___x_472_ = lean_array_push(v___x_471_, v___x_469_);
-return v___x_472_;
+lean_object* v___x_468_; lean_object* v___x_469_; lean_object* v___x_470_; lean_object* v___x_471_; 
+v___x_468_ = ((lean_object*)(l_Lake_GitRepo_checkoutBranch___closed__0));
+v___x_469_ = lean_unsigned_to_nat(3u);
+v___x_470_ = lean_mk_empty_array_with_capacity(v___x_469_);
+v___x_471_ = lean_array_push(v___x_470_, v___x_468_);
+return v___x_471_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_checkoutBranch___closed__3(void){
 _start:
 {
-lean_object* v___x_473_; lean_object* v___x_474_; lean_object* v___x_475_; 
-v___x_473_ = ((lean_object*)(l_Lake_GitRepo_checkoutBranch___closed__1));
-v___x_474_ = lean_obj_once(&l_Lake_GitRepo_checkoutBranch___closed__2, &l_Lake_GitRepo_checkoutBranch___closed__2_once, _init_l_Lake_GitRepo_checkoutBranch___closed__2);
-v___x_475_ = lean_array_push(v___x_474_, v___x_473_);
-return v___x_475_;
+lean_object* v___x_472_; lean_object* v___x_473_; lean_object* v___x_474_; 
+v___x_472_ = ((lean_object*)(l_Lake_GitRepo_checkoutBranch___closed__1));
+v___x_473_ = lean_obj_once(&l_Lake_GitRepo_checkoutBranch___closed__2, &l_Lake_GitRepo_checkoutBranch___closed__2_once, _init_l_Lake_GitRepo_checkoutBranch___closed__2);
+v___x_474_ = lean_array_push(v___x_473_, v___x_472_);
+return v___x_474_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutBranch(lean_object* v_branch_476_, lean_object* v_repo_477_, lean_object* v_a_478_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutBranch(lean_object* v_branch_475_, lean_object* v_repo_476_, lean_object* v_a_477_){
 _start:
 {
-lean_object* v___x_480_; lean_object* v___x_481_; lean_object* v___x_482_; lean_object* v___x_483_; lean_object* v___x_484_; lean_object* v___x_485_; uint8_t v___x_486_; uint8_t v___x_487_; lean_object* v___x_488_; lean_object* v___x_489_; lean_object* v___x_490_; 
-v___x_480_ = lean_obj_once(&l_Lake_GitRepo_checkoutBranch___closed__3, &l_Lake_GitRepo_checkoutBranch___closed__3_once, _init_l_Lake_GitRepo_checkoutBranch___closed__3);
-v___x_481_ = lean_array_push(v___x_480_, v_branch_476_);
-v___x_482_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_483_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_484_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_484_, 0, v_repo_477_);
-v___x_485_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_486_ = 1;
-v___x_487_ = 0;
-v___x_488_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_488_, 0, v___x_482_);
-lean_ctor_set(v___x_488_, 1, v___x_483_);
-lean_ctor_set(v___x_488_, 2, v___x_481_);
-lean_ctor_set(v___x_488_, 3, v___x_484_);
-lean_ctor_set(v___x_488_, 4, v___x_485_);
-lean_ctor_set_uint8(v___x_488_, sizeof(void*)*5, v___x_486_);
-lean_ctor_set_uint8(v___x_488_, sizeof(void*)*5 + 1, v___x_487_);
-v___x_489_ = lean_box(0);
-v___x_490_ = l_Lake_proc(v___x_488_, v___x_486_, v___x_489_, v_a_478_);
-return v___x_490_;
+lean_object* v___x_479_; lean_object* v___x_480_; lean_object* v___x_481_; lean_object* v___x_482_; lean_object* v___x_483_; lean_object* v___x_484_; uint8_t v___x_485_; uint8_t v___x_486_; lean_object* v___x_487_; lean_object* v___x_488_; lean_object* v___x_489_; 
+v___x_479_ = lean_obj_once(&l_Lake_GitRepo_checkoutBranch___closed__3, &l_Lake_GitRepo_checkoutBranch___closed__3_once, _init_l_Lake_GitRepo_checkoutBranch___closed__3);
+v___x_480_ = lean_array_push(v___x_479_, v_branch_475_);
+v___x_481_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_482_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_483_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_483_, 0, v_repo_476_);
+v___x_484_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_485_ = 1;
+v___x_486_ = 0;
+v___x_487_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_487_, 0, v___x_481_);
+lean_ctor_set(v___x_487_, 1, v___x_482_);
+lean_ctor_set(v___x_487_, 2, v___x_480_);
+lean_ctor_set(v___x_487_, 3, v___x_483_);
+lean_ctor_set(v___x_487_, 4, v___x_484_);
+lean_ctor_set_uint8(v___x_487_, sizeof(void*)*5, v___x_485_);
+lean_ctor_set_uint8(v___x_487_, sizeof(void*)*5 + 1, v___x_486_);
+v___x_488_ = lean_box(0);
+v___x_489_ = l_Lake_proc(v___x_487_, v___x_485_, v___x_488_, v_a_477_);
+return v___x_489_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutBranch___boxed(lean_object* v_branch_491_, lean_object* v_repo_492_, lean_object* v_a_493_, lean_object* v_a_494_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutBranch___boxed(lean_object* v_branch_490_, lean_object* v_repo_491_, lean_object* v_a_492_, lean_object* v_a_493_){
 _start:
 {
-lean_object* v_res_495_; 
-v_res_495_ = l_Lake_GitRepo_checkoutBranch(v_branch_491_, v_repo_492_, v_a_493_);
-return v_res_495_;
+lean_object* v_res_494_; 
+v_res_494_ = l_Lake_GitRepo_checkoutBranch(v_branch_490_, v_repo_491_, v_a_492_);
+return v_res_494_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_checkoutDetach___closed__1(void){
 _start:
 {
-lean_object* v___x_497_; lean_object* v___x_498_; lean_object* v___x_499_; lean_object* v___x_500_; 
-v___x_497_ = ((lean_object*)(l_Lake_GitRepo_checkoutBranch___closed__0));
-v___x_498_ = lean_unsigned_to_nat(4u);
-v___x_499_ = lean_mk_empty_array_with_capacity(v___x_498_);
-v___x_500_ = lean_array_push(v___x_499_, v___x_497_);
-return v___x_500_;
+lean_object* v___x_496_; lean_object* v___x_497_; lean_object* v___x_498_; lean_object* v___x_499_; 
+v___x_496_ = ((lean_object*)(l_Lake_GitRepo_checkoutBranch___closed__0));
+v___x_497_ = lean_unsigned_to_nat(4u);
+v___x_498_ = lean_mk_empty_array_with_capacity(v___x_497_);
+v___x_499_ = lean_array_push(v___x_498_, v___x_496_);
+return v___x_499_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_checkoutDetach___closed__2(void){
 _start:
 {
-lean_object* v___x_501_; lean_object* v___x_502_; lean_object* v___x_503_; 
-v___x_501_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__2));
-v___x_502_ = lean_obj_once(&l_Lake_GitRepo_checkoutDetach___closed__1, &l_Lake_GitRepo_checkoutDetach___closed__1_once, _init_l_Lake_GitRepo_checkoutDetach___closed__1);
-v___x_503_ = lean_array_push(v___x_502_, v___x_501_);
-return v___x_503_;
+lean_object* v___x_500_; lean_object* v___x_501_; lean_object* v___x_502_; 
+v___x_500_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__2));
+v___x_501_ = lean_obj_once(&l_Lake_GitRepo_checkoutDetach___closed__1, &l_Lake_GitRepo_checkoutDetach___closed__1_once, _init_l_Lake_GitRepo_checkoutDetach___closed__1);
+v___x_502_ = lean_array_push(v___x_501_, v___x_500_);
+return v___x_502_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutDetach(lean_object* v_hash_504_, lean_object* v_repo_505_, lean_object* v_a_506_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutDetach(lean_object* v_hash_503_, lean_object* v_repo_504_, lean_object* v_a_505_){
 _start:
 {
-lean_object* v___x_508_; lean_object* v___x_509_; lean_object* v___x_510_; lean_object* v___x_511_; lean_object* v___x_512_; lean_object* v___x_513_; lean_object* v___x_514_; lean_object* v___x_515_; uint8_t v___x_516_; uint8_t v___x_517_; lean_object* v___x_518_; lean_object* v___x_519_; lean_object* v___x_520_; 
-v___x_508_ = ((lean_object*)(l_Lake_GitRepo_checkoutDetach___closed__0));
-v___x_509_ = lean_obj_once(&l_Lake_GitRepo_checkoutDetach___closed__2, &l_Lake_GitRepo_checkoutDetach___closed__2_once, _init_l_Lake_GitRepo_checkoutDetach___closed__2);
-v___x_510_ = lean_array_push(v___x_509_, v_hash_504_);
-v___x_511_ = lean_array_push(v___x_510_, v___x_508_);
-v___x_512_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_513_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_514_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_514_, 0, v_repo_505_);
-v___x_515_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_516_ = 1;
-v___x_517_ = 0;
-v___x_518_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_518_, 0, v___x_512_);
-lean_ctor_set(v___x_518_, 1, v___x_513_);
-lean_ctor_set(v___x_518_, 2, v___x_511_);
-lean_ctor_set(v___x_518_, 3, v___x_514_);
-lean_ctor_set(v___x_518_, 4, v___x_515_);
-lean_ctor_set_uint8(v___x_518_, sizeof(void*)*5, v___x_516_);
-lean_ctor_set_uint8(v___x_518_, sizeof(void*)*5 + 1, v___x_517_);
-v___x_519_ = lean_box(0);
-v___x_520_ = l_Lake_proc(v___x_518_, v___x_516_, v___x_519_, v_a_506_);
-return v___x_520_;
+lean_object* v___x_507_; lean_object* v___x_508_; lean_object* v___x_509_; lean_object* v___x_510_; lean_object* v___x_511_; lean_object* v___x_512_; lean_object* v___x_513_; lean_object* v___x_514_; uint8_t v___x_515_; uint8_t v___x_516_; lean_object* v___x_517_; lean_object* v___x_518_; lean_object* v___x_519_; 
+v___x_507_ = ((lean_object*)(l_Lake_GitRepo_checkoutDetach___closed__0));
+v___x_508_ = lean_obj_once(&l_Lake_GitRepo_checkoutDetach___closed__2, &l_Lake_GitRepo_checkoutDetach___closed__2_once, _init_l_Lake_GitRepo_checkoutDetach___closed__2);
+v___x_509_ = lean_array_push(v___x_508_, v_hash_503_);
+v___x_510_ = lean_array_push(v___x_509_, v___x_507_);
+v___x_511_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_512_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_513_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_513_, 0, v_repo_504_);
+v___x_514_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_515_ = 1;
+v___x_516_ = 0;
+v___x_517_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_517_, 0, v___x_511_);
+lean_ctor_set(v___x_517_, 1, v___x_512_);
+lean_ctor_set(v___x_517_, 2, v___x_510_);
+lean_ctor_set(v___x_517_, 3, v___x_513_);
+lean_ctor_set(v___x_517_, 4, v___x_514_);
+lean_ctor_set_uint8(v___x_517_, sizeof(void*)*5, v___x_515_);
+lean_ctor_set_uint8(v___x_517_, sizeof(void*)*5 + 1, v___x_516_);
+v___x_518_ = lean_box(0);
+v___x_519_ = l_Lake_proc(v___x_517_, v___x_515_, v___x_518_, v_a_505_);
+return v___x_519_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutDetach___boxed(lean_object* v_hash_521_, lean_object* v_repo_522_, lean_object* v_a_523_, lean_object* v_a_524_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_checkoutDetach___boxed(lean_object* v_hash_520_, lean_object* v_repo_521_, lean_object* v_a_522_, lean_object* v_a_523_){
 _start:
 {
-lean_object* v_res_525_; 
-v_res_525_ = l_Lake_GitRepo_checkoutDetach(v_hash_521_, v_repo_522_, v_a_523_);
-return v_res_525_;
+lean_object* v_res_524_; 
+v_res_524_ = l_Lake_GitRepo_checkoutDetach(v_hash_520_, v_repo_521_, v_a_522_);
+return v_res_524_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_gcAuto(lean_object* v_repo_534_, lean_object* v_a_535_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_gcAuto(lean_object* v_repo_533_, lean_object* v_a_534_){
 _start:
 {
-lean_object* v___x_537_; lean_object* v___x_538_; lean_object* v___x_539_; lean_object* v___x_540_; lean_object* v___x_541_; uint8_t v___x_542_; uint8_t v___x_543_; lean_object* v___x_544_; lean_object* v___x_545_; lean_object* v___x_546_; 
-v___x_537_ = ((lean_object*)(l_Lake_GitRepo_gcAuto___closed__2));
-v___x_538_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_539_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_540_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_540_, 0, v_repo_534_);
-v___x_541_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_542_ = 1;
-v___x_543_ = 0;
-v___x_544_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_544_, 0, v___x_538_);
-lean_ctor_set(v___x_544_, 1, v___x_539_);
-lean_ctor_set(v___x_544_, 2, v___x_537_);
-lean_ctor_set(v___x_544_, 3, v___x_540_);
-lean_ctor_set(v___x_544_, 4, v___x_541_);
-lean_ctor_set_uint8(v___x_544_, sizeof(void*)*5, v___x_542_);
-lean_ctor_set_uint8(v___x_544_, sizeof(void*)*5 + 1, v___x_543_);
-v___x_545_ = lean_box(0);
-v___x_546_ = l_Lake_proc(v___x_544_, v___x_542_, v___x_545_, v_a_535_);
-return v___x_546_;
+lean_object* v___x_536_; lean_object* v___x_537_; lean_object* v___x_538_; lean_object* v___x_539_; lean_object* v___x_540_; uint8_t v___x_541_; uint8_t v___x_542_; lean_object* v___x_543_; lean_object* v___x_544_; lean_object* v___x_545_; 
+v___x_536_ = ((lean_object*)(l_Lake_GitRepo_gcAuto___closed__2));
+v___x_537_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_538_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_539_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_539_, 0, v_repo_533_);
+v___x_540_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_541_ = 1;
+v___x_542_ = 0;
+v___x_543_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_543_, 0, v___x_537_);
+lean_ctor_set(v___x_543_, 1, v___x_538_);
+lean_ctor_set(v___x_543_, 2, v___x_536_);
+lean_ctor_set(v___x_543_, 3, v___x_539_);
+lean_ctor_set(v___x_543_, 4, v___x_540_);
+lean_ctor_set_uint8(v___x_543_, sizeof(void*)*5, v___x_541_);
+lean_ctor_set_uint8(v___x_543_, sizeof(void*)*5 + 1, v___x_542_);
+v___x_544_ = lean_box(0);
+v___x_545_ = l_Lake_proc(v___x_543_, v___x_541_, v___x_544_, v_a_534_);
+return v___x_545_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_gcAuto___boxed(lean_object* v_repo_547_, lean_object* v_a_548_, lean_object* v_a_549_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_gcAuto___boxed(lean_object* v_repo_546_, lean_object* v_a_547_, lean_object* v_a_548_){
 _start:
 {
-lean_object* v_res_550_; 
-v_res_550_ = l_Lake_GitRepo_gcAuto(v_repo_547_, v_a_548_);
-return v_res_550_;
+lean_object* v_res_549_; 
+v_res_549_ = l_Lake_GitRepo_gcAuto(v_repo_546_, v_a_547_);
+return v_res_549_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_clean(lean_object* v_repo_559_, lean_object* v_a_560_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_clean(lean_object* v_repo_558_, lean_object* v_a_559_){
 _start:
 {
-lean_object* v___x_562_; lean_object* v___x_563_; lean_object* v___x_564_; lean_object* v___x_565_; lean_object* v___x_566_; uint8_t v___x_567_; uint8_t v___x_568_; lean_object* v___x_569_; lean_object* v___x_570_; lean_object* v___x_571_; 
-v___x_562_ = ((lean_object*)(l_Lake_GitRepo_clean___closed__2));
-v___x_563_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_564_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_565_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_565_, 0, v_repo_559_);
-v___x_566_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_567_ = 1;
-v___x_568_ = 0;
-v___x_569_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_569_, 0, v___x_563_);
-lean_ctor_set(v___x_569_, 1, v___x_564_);
-lean_ctor_set(v___x_569_, 2, v___x_562_);
-lean_ctor_set(v___x_569_, 3, v___x_565_);
-lean_ctor_set(v___x_569_, 4, v___x_566_);
-lean_ctor_set_uint8(v___x_569_, sizeof(void*)*5, v___x_567_);
-lean_ctor_set_uint8(v___x_569_, sizeof(void*)*5 + 1, v___x_568_);
-v___x_570_ = lean_box(0);
-v___x_571_ = l_Lake_proc(v___x_569_, v___x_567_, v___x_570_, v_a_560_);
-return v___x_571_;
+lean_object* v___x_561_; lean_object* v___x_562_; lean_object* v___x_563_; lean_object* v___x_564_; lean_object* v___x_565_; uint8_t v___x_566_; uint8_t v___x_567_; lean_object* v___x_568_; lean_object* v___x_569_; lean_object* v___x_570_; 
+v___x_561_ = ((lean_object*)(l_Lake_GitRepo_clean___closed__2));
+v___x_562_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_563_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_564_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_564_, 0, v_repo_558_);
+v___x_565_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_566_ = 1;
+v___x_567_ = 0;
+v___x_568_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_568_, 0, v___x_562_);
+lean_ctor_set(v___x_568_, 1, v___x_563_);
+lean_ctor_set(v___x_568_, 2, v___x_561_);
+lean_ctor_set(v___x_568_, 3, v___x_564_);
+lean_ctor_set(v___x_568_, 4, v___x_565_);
+lean_ctor_set_uint8(v___x_568_, sizeof(void*)*5, v___x_566_);
+lean_ctor_set_uint8(v___x_568_, sizeof(void*)*5 + 1, v___x_567_);
+v___x_569_ = lean_box(0);
+v___x_570_ = l_Lake_proc(v___x_568_, v___x_566_, v___x_569_, v_a_559_);
+return v___x_570_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_clean___boxed(lean_object* v_repo_572_, lean_object* v_a_573_, lean_object* v_a_574_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_clean___boxed(lean_object* v_repo_571_, lean_object* v_a_572_, lean_object* v_a_573_){
 _start:
 {
-lean_object* v_res_575_; 
-v_res_575_ = l_Lake_GitRepo_clean(v_repo_572_, v_a_573_);
-return v_res_575_;
+lean_object* v_res_574_; 
+v_res_574_ = l_Lake_GitRepo_clean(v_repo_571_, v_a_572_);
+return v_res_574_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_resolveRevision_x3f___closed__2(void){
 _start:
 {
-lean_object* v___x_578_; lean_object* v___x_579_; lean_object* v___x_580_; lean_object* v___x_581_; 
-v___x_578_ = ((lean_object*)(l_Lake_GitRepo_insideWorkTree___closed__0));
-v___x_579_ = lean_unsigned_to_nat(4u);
-v___x_580_ = lean_mk_empty_array_with_capacity(v___x_579_);
-v___x_581_ = lean_array_push(v___x_580_, v___x_578_);
-return v___x_581_;
+lean_object* v___x_577_; lean_object* v___x_578_; lean_object* v___x_579_; lean_object* v___x_580_; 
+v___x_577_ = ((lean_object*)(l_Lake_GitRepo_insideWorkTree___closed__0));
+v___x_578_ = lean_unsigned_to_nat(4u);
+v___x_579_ = lean_mk_empty_array_with_capacity(v___x_578_);
+v___x_580_ = lean_array_push(v___x_579_, v___x_577_);
+return v___x_580_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_resolveRevision_x3f___closed__3(void){
 _start:
 {
-lean_object* v___x_582_; lean_object* v___x_583_; lean_object* v___x_584_; 
-v___x_582_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__0));
-v___x_583_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__2, &l_Lake_GitRepo_resolveRevision_x3f___closed__2_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__2);
-v___x_584_ = lean_array_push(v___x_583_, v___x_582_);
-return v___x_584_;
+lean_object* v___x_581_; lean_object* v___x_582_; lean_object* v___x_583_; 
+v___x_581_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__0));
+v___x_582_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__2, &l_Lake_GitRepo_resolveRevision_x3f___closed__2_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__2);
+v___x_583_ = lean_array_push(v___x_582_, v___x_581_);
+return v___x_583_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_resolveRevision_x3f___closed__4(void){
 _start:
 {
-lean_object* v___x_585_; lean_object* v___x_586_; lean_object* v___x_587_; 
-v___x_585_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__1));
-v___x_586_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__3, &l_Lake_GitRepo_resolveRevision_x3f___closed__3_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__3);
-v___x_587_ = lean_array_push(v___x_586_, v___x_585_);
-return v___x_587_;
+lean_object* v___x_584_; lean_object* v___x_585_; lean_object* v___x_586_; 
+v___x_584_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__1));
+v___x_585_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__3, &l_Lake_GitRepo_resolveRevision_x3f___closed__3_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__3);
+v___x_586_ = lean_array_push(v___x_585_, v___x_584_);
+return v___x_586_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision_x3f(lean_object* v_rev_588_, lean_object* v_repo_589_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision_x3f(lean_object* v_rev_587_, lean_object* v_repo_588_){
 _start:
 {
-lean_object* v___x_591_; lean_object* v___x_592_; lean_object* v___x_593_; lean_object* v___x_594_; lean_object* v___x_595_; lean_object* v___x_596_; uint8_t v___x_597_; uint8_t v___x_598_; lean_object* v___x_599_; lean_object* v___x_600_; 
-v___x_591_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__4, &l_Lake_GitRepo_resolveRevision_x3f___closed__4_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__4);
-v___x_592_ = lean_array_push(v___x_591_, v_rev_588_);
-v___x_593_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_594_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_595_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_595_, 0, v_repo_589_);
-v___x_596_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_597_ = 1;
-v___x_598_ = 0;
-v___x_599_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_599_, 0, v___x_593_);
-lean_ctor_set(v___x_599_, 1, v___x_594_);
-lean_ctor_set(v___x_599_, 2, v___x_592_);
-lean_ctor_set(v___x_599_, 3, v___x_595_);
-lean_ctor_set(v___x_599_, 4, v___x_596_);
-lean_ctor_set_uint8(v___x_599_, sizeof(void*)*5, v___x_597_);
-lean_ctor_set_uint8(v___x_599_, sizeof(void*)*5 + 1, v___x_598_);
-v___x_600_ = l_Lake_captureProc_x3f(v___x_599_);
-return v___x_600_;
+lean_object* v___x_590_; lean_object* v___x_591_; lean_object* v___x_592_; lean_object* v___x_593_; lean_object* v___x_594_; lean_object* v___x_595_; uint8_t v___x_596_; uint8_t v___x_597_; lean_object* v___x_598_; lean_object* v___x_599_; 
+v___x_590_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__4, &l_Lake_GitRepo_resolveRevision_x3f___closed__4_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__4);
+v___x_591_ = lean_array_push(v___x_590_, v_rev_587_);
+v___x_592_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_593_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_594_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_594_, 0, v_repo_588_);
+v___x_595_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_596_ = 1;
+v___x_597_ = 0;
+v___x_598_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_598_, 0, v___x_592_);
+lean_ctor_set(v___x_598_, 1, v___x_593_);
+lean_ctor_set(v___x_598_, 2, v___x_591_);
+lean_ctor_set(v___x_598_, 3, v___x_594_);
+lean_ctor_set(v___x_598_, 4, v___x_595_);
+lean_ctor_set_uint8(v___x_598_, sizeof(void*)*5, v___x_596_);
+lean_ctor_set_uint8(v___x_598_, sizeof(void*)*5 + 1, v___x_597_);
+v___x_599_ = l_Lake_captureProc_x3f(v___x_598_);
+return v___x_599_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision_x3f___boxed(lean_object* v_rev_601_, lean_object* v_repo_602_, lean_object* v_a_603_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision_x3f___boxed(lean_object* v_rev_600_, lean_object* v_repo_601_, lean_object* v_a_602_){
 _start:
 {
-lean_object* v_res_604_; 
-v_res_604_ = l_Lake_GitRepo_resolveRevision_x3f(v_rev_601_, v_repo_602_);
-return v_res_604_;
+lean_object* v_res_603_; 
+v_res_603_ = l_Lake_GitRepo_resolveRevision_x3f(v_rev_600_, v_repo_601_);
+return v_res_603_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_findCommit_x3f(lean_object* v_rev_606_, lean_object* v_repo_607_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_findCommit_x3f(lean_object* v_rev_605_, lean_object* v_repo_606_){
 _start:
 {
-lean_object* v___x_609_; lean_object* v___x_610_; lean_object* v___x_611_; lean_object* v___x_612_; lean_object* v___x_613_; lean_object* v___x_614_; lean_object* v___x_615_; lean_object* v___x_616_; uint8_t v___x_617_; uint8_t v___x_618_; lean_object* v___x_619_; lean_object* v___x_620_; 
-v___x_609_ = ((lean_object*)(l_Lake_GitRepo_findCommit_x3f___closed__0));
-v___x_610_ = lean_string_append(v_rev_606_, v___x_609_);
-v___x_611_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__4, &l_Lake_GitRepo_resolveRevision_x3f___closed__4_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__4);
-v___x_612_ = lean_array_push(v___x_611_, v___x_610_);
-v___x_613_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_614_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_615_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_615_, 0, v_repo_607_);
-v___x_616_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_617_ = 1;
-v___x_618_ = 0;
-v___x_619_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_619_, 0, v___x_613_);
-lean_ctor_set(v___x_619_, 1, v___x_614_);
-lean_ctor_set(v___x_619_, 2, v___x_612_);
-lean_ctor_set(v___x_619_, 3, v___x_615_);
-lean_ctor_set(v___x_619_, 4, v___x_616_);
-lean_ctor_set_uint8(v___x_619_, sizeof(void*)*5, v___x_617_);
-lean_ctor_set_uint8(v___x_619_, sizeof(void*)*5 + 1, v___x_618_);
-v___x_620_ = l_Lake_captureProc_x3f(v___x_619_);
-return v___x_620_;
+lean_object* v___x_608_; lean_object* v___x_609_; lean_object* v___x_610_; lean_object* v___x_611_; lean_object* v___x_612_; lean_object* v___x_613_; lean_object* v___x_614_; lean_object* v___x_615_; uint8_t v___x_616_; uint8_t v___x_617_; lean_object* v___x_618_; lean_object* v___x_619_; 
+v___x_608_ = ((lean_object*)(l_Lake_GitRepo_findCommit_x3f___closed__0));
+v___x_609_ = lean_string_append(v_rev_605_, v___x_608_);
+v___x_610_ = lean_obj_once(&l_Lake_GitRepo_resolveRevision_x3f___closed__4, &l_Lake_GitRepo_resolveRevision_x3f___closed__4_once, _init_l_Lake_GitRepo_resolveRevision_x3f___closed__4);
+v___x_611_ = lean_array_push(v___x_610_, v___x_609_);
+v___x_612_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_613_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_614_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_614_, 0, v_repo_606_);
+v___x_615_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_616_ = 1;
+v___x_617_ = 0;
+v___x_618_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_618_, 0, v___x_612_);
+lean_ctor_set(v___x_618_, 1, v___x_613_);
+lean_ctor_set(v___x_618_, 2, v___x_611_);
+lean_ctor_set(v___x_618_, 3, v___x_614_);
+lean_ctor_set(v___x_618_, 4, v___x_615_);
+lean_ctor_set_uint8(v___x_618_, sizeof(void*)*5, v___x_616_);
+lean_ctor_set_uint8(v___x_618_, sizeof(void*)*5 + 1, v___x_617_);
+v___x_619_ = l_Lake_captureProc_x3f(v___x_618_);
+return v___x_619_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_findCommit_x3f___boxed(lean_object* v_rev_621_, lean_object* v_repo_622_, lean_object* v_a_623_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_findCommit_x3f___boxed(lean_object* v_rev_620_, lean_object* v_repo_621_, lean_object* v_a_622_){
 _start:
 {
-lean_object* v_res_624_; 
-v_res_624_ = l_Lake_GitRepo_findCommit_x3f(v_rev_621_, v_repo_622_);
-return v_res_624_;
+lean_object* v_res_623_; 
+v_res_623_ = l_Lake_GitRepo_findCommit_x3f(v_rev_620_, v_repo_621_);
+return v_res_623_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision(lean_object* v_rev_627_, lean_object* v_repo_628_, lean_object* v_a_629_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision(lean_object* v_rev_626_, lean_object* v_repo_627_, lean_object* v_a_628_){
 _start:
 {
-uint8_t v___x_631_; 
-v___x_631_ = l_Lake_GitRev_isFullSha1(v_rev_627_);
-if (v___x_631_ == 0)
+uint8_t v___x_630_; 
+v___x_630_ = l_Lake_GitRev_isFullSha1(v_rev_626_);
+if (v___x_630_ == 0)
 {
-lean_object* v___x_632_; 
-lean_inc_ref(v_repo_628_);
-lean_inc_ref(v_rev_627_);
-v___x_632_ = l_Lake_GitRepo_resolveRevision_x3f(v_rev_627_, v_repo_628_);
-if (lean_obj_tag(v___x_632_) == 1)
+lean_object* v___x_631_; 
+lean_inc_ref(v_repo_627_);
+lean_inc_ref(v_rev_626_);
+v___x_631_ = l_Lake_GitRepo_resolveRevision_x3f(v_rev_626_, v_repo_627_);
+if (lean_obj_tag(v___x_631_) == 1)
 {
-lean_object* v_val_633_; lean_object* v___x_634_; 
-lean_dec_ref(v_repo_628_);
-lean_dec_ref(v_rev_627_);
-v_val_633_ = lean_ctor_get(v___x_632_, 0);
-lean_inc(v_val_633_);
-lean_dec_ref_known(v___x_632_, 1);
-v___x_634_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_634_, 0, v_val_633_);
-lean_ctor_set(v___x_634_, 1, v_a_629_);
-return v___x_634_;
+lean_object* v_val_632_; lean_object* v___x_633_; 
+lean_dec_ref(v_repo_627_);
+lean_dec_ref(v_rev_626_);
+v_val_632_ = lean_ctor_get(v___x_631_, 0);
+lean_inc(v_val_632_);
+lean_dec_ref_known(v___x_631_, 1);
+v___x_633_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_633_, 0, v_val_632_);
+lean_ctor_set(v___x_633_, 1, v_a_628_);
+return v___x_633_;
 }
 else
 {
-lean_object* v___x_635_; lean_object* v___x_636_; lean_object* v___x_637_; lean_object* v___x_638_; lean_object* v___x_639_; uint8_t v___x_640_; lean_object* v___x_641_; lean_object* v___x_642_; lean_object* v___x_643_; lean_object* v___x_644_; 
-lean_dec(v___x_632_);
-v___x_635_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__0));
-v___x_636_ = lean_string_append(v_repo_628_, v___x_635_);
-v___x_637_ = lean_string_append(v___x_636_, v_rev_627_);
-lean_dec_ref(v_rev_627_);
-v___x_638_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__1));
-v___x_639_ = lean_string_append(v___x_637_, v___x_638_);
-v___x_640_ = 3;
-v___x_641_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_641_, 0, v___x_639_);
-lean_ctor_set_uint8(v___x_641_, sizeof(void*)*1, v___x_640_);
-v___x_642_ = lean_array_get_size(v_a_629_);
-v___x_643_ = lean_array_push(v_a_629_, v___x_641_);
-v___x_644_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_644_, 0, v___x_642_);
-lean_ctor_set(v___x_644_, 1, v___x_643_);
+lean_object* v___x_634_; lean_object* v___x_635_; lean_object* v___x_636_; lean_object* v___x_637_; lean_object* v___x_638_; uint8_t v___x_639_; lean_object* v___x_640_; lean_object* v___x_641_; lean_object* v___x_642_; lean_object* v___x_643_; 
+lean_dec(v___x_631_);
+v___x_634_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__0));
+v___x_635_ = lean_string_append(v_repo_627_, v___x_634_);
+v___x_636_ = lean_string_append(v___x_635_, v_rev_626_);
+lean_dec_ref(v_rev_626_);
+v___x_637_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__1));
+v___x_638_ = lean_string_append(v___x_636_, v___x_637_);
+v___x_639_ = 3;
+v___x_640_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_640_, 0, v___x_638_);
+lean_ctor_set_uint8(v___x_640_, sizeof(void*)*1, v___x_639_);
+v___x_641_ = lean_array_get_size(v_a_628_);
+v___x_642_ = lean_array_push(v_a_628_, v___x_640_);
+v___x_643_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_643_, 0, v___x_641_);
+lean_ctor_set(v___x_643_, 1, v___x_642_);
+return v___x_643_;
+}
+}
+else
+{
+lean_object* v___x_644_; 
+lean_dec_ref(v_repo_627_);
+v___x_644_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_644_, 0, v_rev_626_);
+lean_ctor_set(v___x_644_, 1, v_a_628_);
 return v___x_644_;
 }
 }
-else
-{
-lean_object* v___x_645_; 
-lean_dec_ref(v_repo_628_);
-v___x_645_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_645_, 0, v_rev_627_);
-lean_ctor_set(v___x_645_, 1, v_a_629_);
-return v___x_645_;
 }
-}
-}
-LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision___boxed(lean_object* v_rev_646_, lean_object* v_repo_647_, lean_object* v_a_648_, lean_object* v_a_649_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRevision___boxed(lean_object* v_rev_645_, lean_object* v_repo_646_, lean_object* v_a_647_, lean_object* v_a_648_){
 _start:
 {
-lean_object* v_res_650_; 
-v_res_650_ = l_Lake_GitRepo_resolveRevision(v_rev_646_, v_repo_647_, v_a_648_);
-return v_res_650_;
+lean_object* v_res_649_; 
+v_res_649_ = l_Lake_GitRepo_resolveRevision(v_rev_645_, v_repo_646_, v_a_647_);
+return v_res_649_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision_x3f(lean_object* v_repo_651_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision_x3f(lean_object* v_repo_650_){
 _start:
 {
-lean_object* v___x_653_; lean_object* v___x_654_; 
-v___x_653_ = ((lean_object*)(l_Lake_GitRev_head___closed__0));
-v___x_654_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_653_, v_repo_651_);
-return v___x_654_;
+lean_object* v___x_652_; lean_object* v___x_653_; 
+v___x_652_ = ((lean_object*)(l_Lake_GitRev_head___closed__0));
+v___x_653_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_652_, v_repo_650_);
+return v___x_653_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision_x3f___boxed(lean_object* v_repo_655_, lean_object* v_a_656_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision_x3f___boxed(lean_object* v_repo_654_, lean_object* v_a_655_){
 _start:
 {
-lean_object* v_res_657_; 
-v_res_657_ = l_Lake_GitRepo_getHeadRevision_x3f(v_repo_655_);
-return v_res_657_;
+lean_object* v_res_656_; 
+v_res_656_ = l_Lake_GitRepo_getHeadRevision_x3f(v_repo_654_);
+return v_res_656_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision(lean_object* v_repo_659_, lean_object* v_a_660_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision(lean_object* v_repo_658_, lean_object* v_a_659_){
 _start:
 {
-lean_object* v___x_662_; lean_object* v___x_663_; 
-v___x_662_ = ((lean_object*)(l_Lake_GitRev_head___closed__0));
-lean_inc_ref(v_repo_659_);
-v___x_663_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_662_, v_repo_659_);
-if (lean_obj_tag(v___x_663_) == 1)
+lean_object* v___x_661_; lean_object* v___x_662_; 
+v___x_661_ = ((lean_object*)(l_Lake_GitRev_head___closed__0));
+lean_inc_ref(v_repo_658_);
+v___x_662_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_661_, v_repo_658_);
+if (lean_obj_tag(v___x_662_) == 1)
 {
-lean_object* v_val_664_; lean_object* v___x_665_; 
-lean_dec_ref(v_repo_659_);
-v_val_664_ = lean_ctor_get(v___x_663_, 0);
-lean_inc(v_val_664_);
-lean_dec_ref_known(v___x_663_, 1);
-v___x_665_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_665_, 0, v_val_664_);
-lean_ctor_set(v___x_665_, 1, v_a_660_);
-return v___x_665_;
+lean_object* v_val_663_; lean_object* v___x_664_; 
+lean_dec_ref(v_repo_658_);
+v_val_663_ = lean_ctor_get(v___x_662_, 0);
+lean_inc(v_val_663_);
+lean_dec_ref_known(v___x_662_, 1);
+v___x_664_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_664_, 0, v_val_663_);
+lean_ctor_set(v___x_664_, 1, v_a_659_);
+return v___x_664_;
 }
 else
 {
-lean_object* v___x_666_; lean_object* v___x_667_; uint8_t v___x_668_; lean_object* v___x_669_; lean_object* v___x_670_; lean_object* v___x_671_; lean_object* v___x_672_; 
-lean_dec(v___x_663_);
-v___x_666_ = ((lean_object*)(l_Lake_GitRepo_getHeadRevision___closed__0));
-v___x_667_ = lean_string_append(v_repo_659_, v___x_666_);
-v___x_668_ = 3;
-v___x_669_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_669_, 0, v___x_667_);
-lean_ctor_set_uint8(v___x_669_, sizeof(void*)*1, v___x_668_);
-v___x_670_ = lean_array_get_size(v_a_660_);
-v___x_671_ = lean_array_push(v_a_660_, v___x_669_);
-v___x_672_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_672_, 0, v___x_670_);
-lean_ctor_set(v___x_672_, 1, v___x_671_);
-return v___x_672_;
+lean_object* v___x_665_; lean_object* v___x_666_; uint8_t v___x_667_; lean_object* v___x_668_; lean_object* v___x_669_; lean_object* v___x_670_; lean_object* v___x_671_; 
+lean_dec(v___x_662_);
+v___x_665_ = ((lean_object*)(l_Lake_GitRepo_getHeadRevision___closed__0));
+v___x_666_ = lean_string_append(v_repo_658_, v___x_665_);
+v___x_667_ = 3;
+v___x_668_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_668_, 0, v___x_666_);
+lean_ctor_set_uint8(v___x_668_, sizeof(void*)*1, v___x_667_);
+v___x_669_ = lean_array_get_size(v_a_659_);
+v___x_670_ = lean_array_push(v_a_659_, v___x_668_);
+v___x_671_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_671_, 0, v___x_669_);
+lean_ctor_set(v___x_671_, 1, v___x_670_);
+return v___x_671_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision___boxed(lean_object* v_repo_673_, lean_object* v_a_674_, lean_object* v_a_675_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevision___boxed(lean_object* v_repo_672_, lean_object* v_a_673_, lean_object* v_a_674_){
 _start:
 {
-lean_object* v_res_676_; 
-v_res_676_ = l_Lake_GitRepo_getHeadRevision(v_repo_673_, v_a_674_);
-return v_res_676_;
+lean_object* v_res_675_; 
+v_res_675_ = l_Lake_GitRepo_getHeadRevision(v_repo_672_, v_a_673_);
+return v_res_675_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetchRevision_x3f___closed__1(void){
 _start:
 {
-lean_object* v___x_678_; lean_object* v___x_679_; lean_object* v___x_680_; lean_object* v___x_681_; 
-v___x_678_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__0));
-v___x_679_ = lean_unsigned_to_nat(6u);
-v___x_680_ = lean_mk_empty_array_with_capacity(v___x_679_);
-v___x_681_ = lean_array_push(v___x_680_, v___x_678_);
-return v___x_681_;
+lean_object* v___x_677_; lean_object* v___x_678_; lean_object* v___x_679_; lean_object* v___x_680_; 
+v___x_677_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__0));
+v___x_678_ = lean_unsigned_to_nat(6u);
+v___x_679_ = lean_mk_empty_array_with_capacity(v___x_678_);
+v___x_680_ = lean_array_push(v___x_679_, v___x_677_);
+return v___x_680_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetchRevision_x3f___closed__2(void){
 _start:
 {
-lean_object* v___x_682_; lean_object* v___x_683_; lean_object* v___x_684_; 
-v___x_682_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__1));
-v___x_683_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__1, &l_Lake_GitRepo_fetchRevision_x3f___closed__1_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__1);
-v___x_684_ = lean_array_push(v___x_683_, v___x_682_);
-return v___x_684_;
+lean_object* v___x_681_; lean_object* v___x_682_; lean_object* v___x_683_; 
+v___x_681_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__1));
+v___x_682_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__1, &l_Lake_GitRepo_fetchRevision_x3f___closed__1_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__1);
+v___x_683_ = lean_array_push(v___x_682_, v___x_681_);
+return v___x_683_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetchRevision_x3f___closed__3(void){
 _start:
 {
-lean_object* v___x_685_; lean_object* v___x_686_; lean_object* v___x_687_; 
-v___x_685_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__2));
-v___x_686_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__2, &l_Lake_GitRepo_fetchRevision_x3f___closed__2_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__2);
-v___x_687_ = lean_array_push(v___x_686_, v___x_685_);
-return v___x_687_;
+lean_object* v___x_684_; lean_object* v___x_685_; lean_object* v___x_686_; 
+v___x_684_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__2));
+v___x_685_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__2, &l_Lake_GitRepo_fetchRevision_x3f___closed__2_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__2);
+v___x_686_ = lean_array_push(v___x_685_, v___x_684_);
+return v___x_686_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_fetchRevision_x3f___closed__4(void){
 _start:
 {
-lean_object* v___x_688_; lean_object* v___x_689_; lean_object* v___x_690_; 
-v___x_688_ = ((lean_object*)(l_Lake_GitRepo_fetchRevision_x3f___closed__0));
-v___x_689_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__3, &l_Lake_GitRepo_fetchRevision_x3f___closed__3_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__3);
-v___x_690_ = lean_array_push(v___x_689_, v___x_688_);
-return v___x_690_;
+lean_object* v___x_687_; lean_object* v___x_688_; lean_object* v___x_689_; 
+v___x_687_ = ((lean_object*)(l_Lake_GitRepo_fetchRevision_x3f___closed__0));
+v___x_688_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__3, &l_Lake_GitRepo_fetchRevision_x3f___closed__3_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__3);
+v___x_689_ = lean_array_push(v___x_688_, v___x_687_);
+return v___x_689_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_fetchRevision_x3f(lean_object* v_repo_692_, lean_object* v_remote_693_, lean_object* v_rev_694_, lean_object* v_a_695_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_fetchRevision_x3f(lean_object* v_repo_691_, lean_object* v_remote_692_, lean_object* v_rev_693_, lean_object* v_a_694_){
 _start:
 {
-lean_object* v_a_698_; lean_object* v_a_699_; lean_object* v___x_701_; lean_object* v___x_702_; lean_object* v_args_703_; lean_object* v___x_704_; lean_object* v___x_705_; lean_object* v___x_706_; lean_object* v___x_707_; lean_object* v___x_708_; uint8_t v___x_709_; uint8_t v___x_710_; lean_object* v___x_711_; lean_object* v___x_712_; lean_object* v___x_713_; lean_object* v___x_714_; uint8_t v___x_715_; lean_object* v___x_716_; lean_object* v___x_717_; lean_object* v___x_718_; 
-v___x_701_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__4, &l_Lake_GitRepo_fetchRevision_x3f___closed__4_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__4);
-v___x_702_ = lean_array_push(v___x_701_, v_remote_693_);
-v_args_703_ = lean_array_push(v___x_702_, v_rev_694_);
-v___x_704_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_705_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-lean_inc_ref(v_repo_692_);
-v___x_706_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_706_, 0, v_repo_692_);
-v___x_707_ = lean_unsigned_to_nat(0u);
-v___x_708_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_709_ = 1;
-v___x_710_ = 0;
-v___x_711_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_711_, 0, v___x_704_);
-lean_ctor_set(v___x_711_, 1, v___x_705_);
-lean_ctor_set(v___x_711_, 2, v_args_703_);
-lean_ctor_set(v___x_711_, 3, v___x_706_);
-lean_ctor_set(v___x_711_, 4, v___x_708_);
-lean_ctor_set_uint8(v___x_711_, sizeof(void*)*5, v___x_709_);
-lean_ctor_set_uint8(v___x_711_, sizeof(void*)*5 + 1, v___x_710_);
-v___x_712_ = lean_box(0);
-v___x_713_ = lean_array_get_size(v_a_695_);
-lean_inc_ref(v___x_711_);
-v___x_714_ = l_Lake_mkCmdLog(v___x_711_);
-v___x_715_ = 0;
-v___x_716_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_716_, 0, v___x_714_);
-lean_ctor_set_uint8(v___x_716_, sizeof(void*)*1, v___x_715_);
-v___x_717_ = lean_array_push(v_a_695_, v___x_716_);
-v___x_718_ = l_IO_Process_output(v___x_711_, v___x_712_);
-if (lean_ptr_tag(v___x_718_) == 0)
+lean_object* v_a_697_; lean_object* v_a_698_; lean_object* v___x_700_; lean_object* v___x_701_; lean_object* v_args_702_; lean_object* v___x_703_; lean_object* v___x_704_; lean_object* v___x_705_; lean_object* v___x_706_; lean_object* v___x_707_; uint8_t v___x_708_; uint8_t v___x_709_; lean_object* v___x_710_; lean_object* v___x_711_; lean_object* v___x_712_; lean_object* v___x_713_; uint8_t v___x_714_; lean_object* v___x_715_; lean_object* v___x_716_; lean_object* v___y_717_; uint8_t v___y_718_; 
+v___x_700_ = lean_obj_once(&l_Lake_GitRepo_fetchRevision_x3f___closed__4, &l_Lake_GitRepo_fetchRevision_x3f___closed__4_once, _init_l_Lake_GitRepo_fetchRevision_x3f___closed__4);
+v___x_701_ = lean_array_push(v___x_700_, v_remote_692_);
+v_args_702_ = lean_array_push(v___x_701_, v_rev_693_);
+v___x_703_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_704_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+lean_inc_ref(v_repo_691_);
+v___x_705_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_705_, 0, v_repo_691_);
+v___x_706_ = lean_unsigned_to_nat(0u);
+v___x_707_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_708_ = 1;
+v___x_709_ = 0;
+v___x_710_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_710_, 0, v___x_703_);
+lean_ctor_set(v___x_710_, 1, v___x_704_);
+lean_ctor_set(v___x_710_, 2, v_args_702_);
+lean_ctor_set(v___x_710_, 3, v___x_705_);
+lean_ctor_set(v___x_710_, 4, v___x_707_);
+lean_ctor_set_uint8(v___x_710_, sizeof(void*)*5, v___x_708_);
+lean_ctor_set_uint8(v___x_710_, sizeof(void*)*5 + 1, v___x_709_);
+v___x_711_ = lean_box(0);
+v___x_712_ = lean_array_get_size(v_a_694_);
+lean_inc_ref(v___x_710_);
+v___x_713_ = l_Lake_mkCmdLog(v___x_710_);
+v___x_714_ = 0;
+v___x_715_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_715_, 0, v___x_713_);
+lean_ctor_set_uint8(v___x_715_, sizeof(void*)*1, v___x_714_);
+v___x_716_ = lean_array_push(v_a_694_, v___x_715_);
 {
-lean_object* v_a_719_; uint32_t v_exitCode_720_; lean_object* v_stdout_721_; lean_object* v_stderr_722_; uint32_t v___x_723_; uint8_t v___x_724_; lean_object* v___y_726_; lean_object* v___x_758_; lean_object* v___x_759_; lean_object* v___y_760_; lean_object* v___x_761_; uint8_t v___x_762_; 
-v_a_719_ = lean_ctor_get(v___x_718_, 0);
-lean_inc(v_a_719_);
-lean_dec_ref_known(v___x_718_, 1);
-v_exitCode_720_ = lean_ctor_get_uint32(v_a_719_, sizeof(void*)*2);
-v_stdout_721_ = lean_ctor_get(v_a_719_, 0);
-lean_inc_ref(v_stdout_721_);
-v_stderr_722_ = lean_ctor_get(v_a_719_, 1);
-lean_inc_ref(v_stderr_722_);
-lean_dec(v_a_719_);
-v___x_723_ = 0;
-v___x_724_ = lean_uint32_dec_eq(v_exitCode_720_, v___x_723_);
-v___x_758_ = lean_box(v___x_724_);
-v___x_759_ = lean_box(v___x_715_);
-v___y_760_ = lean_alloc_closure((void*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__0___boxed), 5, 2);
-lean_closure_set(v___y_760_, 0, v___x_758_);
-lean_closure_set(v___y_760_, 1, v___x_759_);
-v___x_761_ = lean_string_utf8_byte_size(v_stdout_721_);
-v___x_762_ = lean_nat_dec_eq(v___x_761_, v___x_707_);
-if (v___x_762_ == 0)
+struct lean_results_1 _res = l_IO_Process_output(v___x_710_, v___x_711_);
+v___y_717_ = _res.v0;
+v___y_718_ = _res.v1;
+}
+if (v___y_718_ == 0)
 {
-lean_object* v___x_763_; lean_object* v___x_764_; lean_object* v___x_765_; lean_object* v___x_766_; lean_object* v___x_767_; lean_object* v___x_768_; lean_object* v_a_769_; lean_object* v_a_770_; lean_object* v___x_771_; 
-v___x_763_ = ((lean_object*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___closed__0));
-v___x_764_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_764_, 0, v_stdout_721_);
-lean_ctor_set(v___x_764_, 1, v___x_707_);
-lean_ctor_set(v___x_764_, 2, v___x_761_);
-v___x_765_ = l_String_Slice_trimAscii(v___x_764_);
-v___x_766_ = l_String_Slice_toString(v___x_765_);
+uint32_t v_exitCode_719_; lean_object* v_stdout_720_; lean_object* v_stderr_721_; uint32_t v___x_722_; uint8_t v___x_723_; lean_object* v___y_725_; lean_object* v___x_757_; lean_object* v___x_758_; lean_object* v___y_759_; lean_object* v___x_760_; uint8_t v___x_761_; 
+v_exitCode_719_ = lean_ctor_get_uint32(v___y_717_, sizeof(void*)*2);
+v_stdout_720_ = lean_ctor_get(v___y_717_, 0);
+lean_inc_ref(v_stdout_720_);
+v_stderr_721_ = lean_ctor_get(v___y_717_, 1);
+lean_inc_ref(v_stderr_721_);
+lean_dec(v___y_717_);
+v___x_722_ = 0;
+v___x_723_ = lean_uint32_dec_eq(v_exitCode_719_, v___x_722_);
+v___x_757_ = lean_box(v___x_723_);
+v___x_758_ = lean_box(v___x_714_);
+v___y_759_ = lean_alloc_closure((void*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__0___boxed), 5, 2);
+lean_closure_set(v___y_759_, 0, v___x_757_);
+lean_closure_set(v___y_759_, 1, v___x_758_);
+v___x_760_ = lean_string_utf8_byte_size(v_stdout_720_);
+v___x_761_ = lean_nat_dec_eq(v___x_760_, v___x_706_);
+if (v___x_761_ == 0)
+{
+lean_object* v___x_762_; lean_object* v___x_763_; lean_object* v___x_764_; lean_object* v___x_765_; lean_object* v___x_766_; lean_object* v___x_767_; lean_object* v_a_768_; lean_object* v_a_769_; lean_object* v___x_770_; 
+v___x_762_ = ((lean_object*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___closed__0));
+v___x_763_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_763_, 0, v_stdout_720_);
+lean_ctor_set(v___x_763_, 1, v___x_706_);
+lean_ctor_set(v___x_763_, 2, v___x_760_);
+v___x_764_ = l_String_Slice_trimAscii(v___x_763_);
+v___x_765_ = l_String_Slice_toString(v___x_764_);
+lean_dec_ref(v___x_764_);
+v___x_766_ = lean_string_append(v___x_762_, v___x_765_);
 lean_dec_ref(v___x_765_);
-v___x_767_ = lean_string_append(v___x_763_, v___x_766_);
-lean_dec_ref(v___x_766_);
-v___x_768_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__0(v___x_724_, v___x_715_, v___x_767_, v___x_717_);
-v_a_769_ = lean_ctor_get(v___x_768_, 0);
+v___x_767_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__0(v___x_723_, v___x_714_, v___x_766_, v___x_716_);
+v_a_768_ = lean_ctor_get(v___x_767_, 0);
+lean_inc(v_a_768_);
+v_a_769_ = lean_ctor_get(v___x_767_, 1);
 lean_inc(v_a_769_);
-v_a_770_ = lean_ctor_get(v___x_768_, 1);
-lean_inc(v_a_770_);
-lean_dec_ref(v___x_768_);
-v___x_771_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__1(v_stderr_722_, v___x_707_, v___y_760_, v_a_769_, v_a_770_);
-v___y_726_ = v___x_771_;
-goto v___jp_725_;
+lean_dec_ref(v___x_767_);
+v___x_770_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__1(v_stderr_721_, v___x_706_, v___y_759_, v_a_768_, v_a_769_);
+v___y_725_ = v___x_770_;
+goto v___jp_724_;
 }
 else
 {
-lean_object* v___x_772_; lean_object* v___x_773_; 
-lean_dec_ref(v_stdout_721_);
-v___x_772_ = lean_box(0);
-v___x_773_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__1(v_stderr_722_, v___x_707_, v___y_760_, v___x_772_, v___x_717_);
-v___y_726_ = v___x_773_;
-goto v___jp_725_;
+lean_object* v___x_771_; lean_object* v___x_772_; 
+lean_dec_ref(v_stdout_720_);
+v___x_771_ = lean_box(0);
+v___x_772_ = l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___lam__1(v_stderr_721_, v___x_706_, v___y_759_, v___x_771_, v___x_716_);
+v___y_725_ = v___x_772_;
+goto v___jp_724_;
 }
-v___jp_725_:
+v___jp_724_:
 {
-if (lean_ptr_tag(v___y_726_) == 0)
+if (lean_ptr_tag(v___y_725_) == 0)
 {
-if (v___x_724_ == 0)
+if (v___x_723_ == 0)
 {
-lean_object* v_a_727_; lean_object* v___x_729_; uint8_t v_isShared_730_; uint8_t v_isSharedCheck_734_; 
-lean_dec_ref(v_repo_692_);
-v_a_727_ = lean_ctor_get(v___y_726_, 1);
-v_isSharedCheck_734_ = !lean_is_exclusive(v___y_726_);
-if (v_isSharedCheck_734_ == 0)
+lean_object* v_a_726_; lean_object* v___x_728_; uint8_t v_isShared_729_; uint8_t v_isSharedCheck_733_; 
+lean_dec_ref(v_repo_691_);
+v_a_726_ = lean_ctor_get(v___y_725_, 1);
+v_isSharedCheck_733_ = !lean_is_exclusive(v___y_725_);
+if (v_isSharedCheck_733_ == 0)
 {
-lean_object* v_unused_735_; 
-v_unused_735_ = lean_ctor_get(v___y_726_, 0);
-lean_dec(v_unused_735_);
-v___x_729_ = v___y_726_;
-v_isShared_730_ = v_isSharedCheck_734_;
-goto v_resetjp_728_;
-}
-else
-{
-lean_inc(v_a_727_);
-lean_dec(v___y_726_);
-v___x_729_ = lean_box(0);
-v_isShared_730_ = v_isSharedCheck_734_;
-goto v_resetjp_728_;
-}
-v_resetjp_728_:
-{
-lean_object* v___x_732_; 
-if (v_isShared_730_ == 0)
-{
-lean_ctor_set(v___x_729_, 0, v___x_712_);
-v___x_732_ = v___x_729_;
-goto v_reusejp_731_;
+lean_object* v_unused_734_; 
+v_unused_734_ = lean_ctor_get(v___y_725_, 0);
+lean_dec(v_unused_734_);
+v___x_728_ = v___y_725_;
+v_isShared_729_ = v_isSharedCheck_733_;
+goto v_resetjp_727_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_733_; 
-v_reuseFailAlloc_733_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_733_, 0, v___x_712_);
-lean_ctor_set(v_reuseFailAlloc_733_, 1, v_a_727_);
-v___x_732_ = v_reuseFailAlloc_733_;
-goto v_reusejp_731_;
+lean_inc(v_a_726_);
+lean_dec(v___y_725_);
+v___x_728_ = lean_box(0);
+v_isShared_729_ = v_isSharedCheck_733_;
+goto v_resetjp_727_;
 }
-v_reusejp_731_:
+v_resetjp_727_:
 {
-return v___x_732_;
-}
-}
+lean_object* v___x_731_; 
+if (v_isShared_729_ == 0)
+{
+lean_ctor_set(v___x_728_, 0, v___x_711_);
+v___x_731_ = v___x_728_;
+goto v_reusejp_730_;
 }
 else
 {
-lean_object* v_a_736_; lean_object* v___x_738_; uint8_t v_isShared_739_; uint8_t v_isSharedCheck_754_; 
-v_a_736_ = lean_ctor_get(v___y_726_, 1);
-v_isSharedCheck_754_ = !lean_is_exclusive(v___y_726_);
-if (v_isSharedCheck_754_ == 0)
-{
-lean_object* v_unused_755_; 
-v_unused_755_ = lean_ctor_get(v___y_726_, 0);
-lean_dec(v_unused_755_);
-v___x_738_ = v___y_726_;
-v_isShared_739_ = v_isSharedCheck_754_;
-goto v_resetjp_737_;
+lean_object* v_reuseFailAlloc_732_; 
+v_reuseFailAlloc_732_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_732_, 0, v___x_711_);
+lean_ctor_set(v_reuseFailAlloc_732_, 1, v_a_726_);
+v___x_731_ = v_reuseFailAlloc_732_;
+goto v_reusejp_730_;
 }
-else
+v_reusejp_730_:
 {
-lean_inc(v_a_736_);
-lean_dec(v___y_726_);
-v___x_738_ = lean_box(0);
-v_isShared_739_ = v_isSharedCheck_754_;
-goto v_resetjp_737_;
-}
-v_resetjp_737_:
-{
-lean_object* v___x_740_; lean_object* v___x_741_; 
-v___x_740_ = ((lean_object*)(l_Lake_GitRev_fetchHead___closed__0));
-lean_inc_ref(v_repo_692_);
-v___x_741_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_740_, v_repo_692_);
-if (lean_obj_tag(v___x_741_) == 1)
-{
-lean_object* v___x_743_; 
-lean_dec_ref(v_repo_692_);
-if (v_isShared_739_ == 0)
-{
-lean_ctor_set(v___x_738_, 0, v___x_741_);
-v___x_743_ = v___x_738_;
-goto v_reusejp_742_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_744_; 
-v_reuseFailAlloc_744_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_744_, 0, v___x_741_);
-lean_ctor_set(v_reuseFailAlloc_744_, 1, v_a_736_);
-v___x_743_ = v_reuseFailAlloc_744_;
-goto v_reusejp_742_;
-}
-v_reusejp_742_:
-{
-return v___x_743_;
-}
-}
-else
-{
-lean_object* v___x_745_; lean_object* v___x_746_; uint8_t v___x_747_; lean_object* v___x_748_; lean_object* v___x_749_; lean_object* v___x_750_; lean_object* v___x_752_; 
-lean_dec(v___x_741_);
-v___x_745_ = ((lean_object*)(l_Lake_GitRepo_fetchRevision_x3f___closed__5));
-v___x_746_ = lean_string_append(v_repo_692_, v___x_745_);
-v___x_747_ = 3;
-v___x_748_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_748_, 0, v___x_746_);
-lean_ctor_set_uint8(v___x_748_, sizeof(void*)*1, v___x_747_);
-v___x_749_ = lean_array_get_size(v_a_736_);
-v___x_750_ = lean_array_push(v_a_736_, v___x_748_);
-if (v_isShared_739_ == 0)
-{
-lean_ctor_set_tag(v___x_738_, 1);
-lean_ctor_set(v___x_738_, 1, v___x_750_);
-lean_ctor_set(v___x_738_, 0, v___x_749_);
-v___x_752_ = v___x_738_;
-goto v_reusejp_751_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_753_; 
-v_reuseFailAlloc_753_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_753_, 0, v___x_749_);
-lean_ctor_set(v_reuseFailAlloc_753_, 1, v___x_750_);
-v___x_752_ = v_reuseFailAlloc_753_;
-goto v_reusejp_751_;
-}
-v_reusejp_751_:
-{
-return v___x_752_;
-}
-}
+return v___x_731_;
 }
 }
 }
 else
 {
-lean_object* v_a_756_; lean_object* v_a_757_; 
-lean_dec_ref(v_repo_692_);
-v_a_756_ = lean_ctor_get(v___y_726_, 0);
+lean_object* v_a_735_; lean_object* v___x_737_; uint8_t v_isShared_738_; uint8_t v_isSharedCheck_753_; 
+v_a_735_ = lean_ctor_get(v___y_725_, 1);
+v_isSharedCheck_753_ = !lean_is_exclusive(v___y_725_);
+if (v_isSharedCheck_753_ == 0)
+{
+lean_object* v_unused_754_; 
+v_unused_754_ = lean_ctor_get(v___y_725_, 0);
+lean_dec(v_unused_754_);
+v___x_737_ = v___y_725_;
+v_isShared_738_ = v_isSharedCheck_753_;
+goto v_resetjp_736_;
+}
+else
+{
+lean_inc(v_a_735_);
+lean_dec(v___y_725_);
+v___x_737_ = lean_box(0);
+v_isShared_738_ = v_isSharedCheck_753_;
+goto v_resetjp_736_;
+}
+v_resetjp_736_:
+{
+lean_object* v___x_739_; lean_object* v___x_740_; 
+v___x_739_ = ((lean_object*)(l_Lake_GitRev_fetchHead___closed__0));
+lean_inc_ref(v_repo_691_);
+v___x_740_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_739_, v_repo_691_);
+if (lean_obj_tag(v___x_740_) == 1)
+{
+lean_object* v___x_742_; 
+lean_dec_ref(v_repo_691_);
+if (v_isShared_738_ == 0)
+{
+lean_ctor_set(v___x_737_, 0, v___x_740_);
+v___x_742_ = v___x_737_;
+goto v_reusejp_741_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_743_; 
+v_reuseFailAlloc_743_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_743_, 0, v___x_740_);
+lean_ctor_set(v_reuseFailAlloc_743_, 1, v_a_735_);
+v___x_742_ = v_reuseFailAlloc_743_;
+goto v_reusejp_741_;
+}
+v_reusejp_741_:
+{
+return v___x_742_;
+}
+}
+else
+{
+lean_object* v___x_744_; lean_object* v___x_745_; uint8_t v___x_746_; lean_object* v___x_747_; lean_object* v___x_748_; lean_object* v___x_749_; lean_object* v___x_751_; 
+lean_dec(v___x_740_);
+v___x_744_ = ((lean_object*)(l_Lake_GitRepo_fetchRevision_x3f___closed__5));
+v___x_745_ = lean_string_append(v_repo_691_, v___x_744_);
+v___x_746_ = 3;
+v___x_747_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_747_, 0, v___x_745_);
+lean_ctor_set_uint8(v___x_747_, sizeof(void*)*1, v___x_746_);
+v___x_748_ = lean_array_get_size(v_a_735_);
+v___x_749_ = lean_array_push(v_a_735_, v___x_747_);
+if (v_isShared_738_ == 0)
+{
+lean_ctor_set_tag(v___x_737_, 1);
+lean_ctor_set(v___x_737_, 1, v___x_749_);
+lean_ctor_set(v___x_737_, 0, v___x_748_);
+v___x_751_ = v___x_737_;
+goto v_reusejp_750_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_752_; 
+v_reuseFailAlloc_752_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_752_, 0, v___x_748_);
+lean_ctor_set(v_reuseFailAlloc_752_, 1, v___x_749_);
+v___x_751_ = v_reuseFailAlloc_752_;
+goto v_reusejp_750_;
+}
+v_reusejp_750_:
+{
+return v___x_751_;
+}
+}
+}
+}
+}
+else
+{
+lean_object* v_a_755_; lean_object* v_a_756_; 
+lean_dec_ref(v_repo_691_);
+v_a_755_ = lean_ctor_get(v___y_725_, 0);
+lean_inc(v_a_755_);
+v_a_756_ = lean_ctor_get(v___y_725_, 1);
 lean_inc(v_a_756_);
-v_a_757_ = lean_ctor_get(v___y_726_, 1);
-lean_inc(v_a_757_);
-lean_dec_ref_known(v___y_726_, 2);
+lean_dec_ref_known(v___y_725_, 2);
+v_a_697_ = v_a_755_;
 v_a_698_ = v_a_756_;
-v_a_699_ = v_a_757_;
-goto v___jp_697_;
+goto v___jp_696_;
 }
 }
 }
 else
 {
-lean_object* v_a_774_; lean_object* v___x_775_; lean_object* v___x_776_; lean_object* v___x_777_; uint8_t v___x_778_; lean_object* v___x_779_; lean_object* v___x_780_; 
-lean_dec_ref(v_repo_692_);
-v_a_774_ = lean_ctor_get(v___x_718_, 0);
-lean_inc(v_a_774_);
-lean_dec_ref_known(v___x_718_, 1);
-v___x_775_ = ((lean_object*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___closed__1));
-v___x_776_ = lean_io_error_to_string(v_a_774_);
-v___x_777_ = lean_string_append(v___x_775_, v___x_776_);
-lean_dec_ref(v___x_776_);
-v___x_778_ = 3;
-v___x_779_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_779_, 0, v___x_777_);
-lean_ctor_set_uint8(v___x_779_, sizeof(void*)*1, v___x_778_);
-v___x_780_ = lean_array_push(v___x_717_, v___x_779_);
-v_a_698_ = v___x_713_;
-v_a_699_ = v___x_780_;
-goto v___jp_697_;
+lean_object* v___x_773_; lean_object* v___x_774_; lean_object* v___x_775_; uint8_t v___x_776_; lean_object* v___x_777_; lean_object* v___x_778_; 
+lean_dec_ref(v_repo_691_);
+v___x_773_ = ((lean_object*)(l___private_Lake_Util_Git_0__Lake_GitRepo_testExecGit___closed__1));
+v___x_774_ = lean_io_error_to_string(v___y_717_);
+v___x_775_ = lean_string_append(v___x_773_, v___x_774_);
+lean_dec_ref(v___x_774_);
+v___x_776_ = 3;
+v___x_777_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_777_, 0, v___x_775_);
+lean_ctor_set_uint8(v___x_777_, sizeof(void*)*1, v___x_776_);
+v___x_778_ = lean_array_push(v___x_716_, v___x_777_);
+v_a_697_ = v___x_712_;
+v_a_698_ = v___x_778_;
+goto v___jp_696_;
 }
-v___jp_697_:
+v___jp_696_:
 {
-lean_object* v___x_700_; 
-v___x_700_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_700_, 0, v_a_698_);
-lean_ctor_set(v___x_700_, 1, v_a_699_);
-return v___x_700_;
+lean_object* v___x_699_; 
+v___x_699_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_699_, 0, v_a_697_);
+lean_ctor_set(v___x_699_, 1, v_a_698_);
+return v___x_699_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_fetchRevision_x3f___boxed(lean_object* v_repo_781_, lean_object* v_remote_782_, lean_object* v_rev_783_, lean_object* v_a_784_, lean_object* v_a_785_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_fetchRevision_x3f___boxed(lean_object* v_repo_779_, lean_object* v_remote_780_, lean_object* v_rev_781_, lean_object* v_a_782_, lean_object* v_a_783_){
 _start:
 {
-lean_object* v_res_786_; 
-v_res_786_ = l_Lake_GitRepo_fetchRevision_x3f(v_repo_781_, v_remote_782_, v_rev_783_, v_a_784_);
-return v_res_786_;
+lean_object* v_res_784_; 
+v_res_784_ = l_Lake_GitRepo_fetchRevision_x3f(v_repo_779_, v_remote_780_, v_rev_781_, v_a_782_);
+return v_res_784_;
 }
 }
 LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg(){
 _start:
 {
-lean_object* v___x_790_; 
-v___x_790_ = ((lean_object*)(l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg___closed__0));
-return v___x_790_;
+lean_object* v___x_788_; 
+v___x_788_ = ((lean_object*)(l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg___closed__0));
+return v___x_788_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg___boxed(lean_object* v___dummy_791_){
+LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg___boxed(lean_object* v___dummy_789_){
 _start:
 {
-lean_object* v_res_792_; 
-v_res_792_ = l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg();
-return v_res_792_;
+lean_object* v_res_790_; 
+v_res_790_ = l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg();
+return v_res_790_;
 }
 }
 static lean_object* _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0(void){
 _start:
 {
+lean_object* v___x_791_; 
+v___x_791_ = l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg();
+return v___x_791_;
+}
+}
+LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0(lean_object* v_s_792_){
+_start:
+{
 lean_object* v___x_793_; 
-v___x_793_ = l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___redArg();
+v___x_793_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0);
 return v___x_793_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0(lean_object* v_s_794_){
+LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___boxed(lean_object* v_s_794_){
 _start:
 {
-lean_object* v___x_795_; 
-v___x_795_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0);
-return v___x_795_;
+lean_object* v_res_795_; 
+v_res_795_ = l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0(v_s_794_);
+lean_dec_ref(v_s_794_);
+return v_res_795_;
 }
 }
-LEAN_EXPORT lean_object* l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___boxed(lean_object* v_s_796_){
+LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(lean_object* v___x_796_, lean_object* v___x_797_, lean_object* v___x_798_, lean_object* v_a_799_, lean_object* v_b_800_){
 _start:
 {
-lean_object* v_res_797_; 
-v_res_797_ = l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0(v_s_796_);
-lean_dec_ref(v_s_796_);
-return v_res_797_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(lean_object* v___x_798_, lean_object* v___x_799_, lean_object* v___x_800_, lean_object* v_a_801_, lean_object* v_b_802_){
-_start:
+lean_object* v_it_802_; lean_object* v_startInclusive_803_; lean_object* v_endExclusive_804_; 
+if (!lean_is_scalar(v_a_799_))
 {
-lean_object* v_it_804_; lean_object* v_startInclusive_805_; lean_object* v_endExclusive_806_; 
-if (!lean_is_scalar(v_a_801_))
+lean_object* v_currPos_809_; lean_object* v_searcher_810_; lean_object* v___x_812_; uint8_t v_isShared_813_; uint8_t v_isSharedCheck_833_; 
+v_currPos_809_ = lean_ctor_get(v_a_799_, 0);
+v_searcher_810_ = lean_ctor_get(v_a_799_, 1);
+v_isSharedCheck_833_ = !lean_is_exclusive(v_a_799_);
+if (v_isSharedCheck_833_ == 0)
 {
-lean_object* v_currPos_811_; lean_object* v_searcher_812_; lean_object* v___x_814_; uint8_t v_isShared_815_; uint8_t v_isSharedCheck_835_; 
-v_currPos_811_ = lean_ctor_get(v_a_801_, 0);
-v_searcher_812_ = lean_ctor_get(v_a_801_, 1);
-v_isSharedCheck_835_ = !lean_is_exclusive(v_a_801_);
-if (v_isSharedCheck_835_ == 0)
-{
-v___x_814_ = v_a_801_;
-v_isShared_815_ = v_isSharedCheck_835_;
-goto v_resetjp_813_;
+v___x_812_ = v_a_799_;
+v_isShared_813_ = v_isSharedCheck_833_;
+goto v_resetjp_811_;
 }
 else
 {
-lean_inc(v_searcher_812_);
-lean_inc(v_currPos_811_);
-lean_dec(v_a_801_);
-v___x_814_ = lean_box(0);
-v_isShared_815_ = v_isSharedCheck_835_;
-goto v_resetjp_813_;
+lean_inc(v_searcher_810_);
+lean_inc(v_currPos_809_);
+lean_dec(v_a_799_);
+v___x_812_ = lean_box(0);
+v_isShared_813_ = v_isSharedCheck_833_;
+goto v_resetjp_811_;
 }
-v_resetjp_813_:
+v_resetjp_811_:
 {
-uint8_t v_decide_816_; 
-v_decide_816_ = lean_nat_dec_eq(v_searcher_812_, v___x_800_);
-if (v_decide_816_ == 0)
+uint8_t v_decide_814_; 
+v_decide_814_ = lean_nat_dec_eq(v_searcher_810_, v___x_798_);
+if (v_decide_814_ == 0)
 {
-uint32_t v___x_817_; uint32_t v___x_818_; uint8_t v___x_819_; 
-v___x_817_ = 10;
-v___x_818_ = lean_string_utf8_get_fast(v___x_798_, v_searcher_812_);
-v___x_819_ = lean_uint32_dec_eq(v___x_818_, v___x_817_);
-if (v___x_819_ == 0)
+uint32_t v___x_815_; uint32_t v___x_816_; uint8_t v___x_817_; 
+v___x_815_ = 10;
+v___x_816_ = lean_string_utf8_get_fast(v___x_796_, v_searcher_810_);
+v___x_817_ = lean_uint32_dec_eq(v___x_816_, v___x_815_);
+if (v___x_817_ == 0)
 {
-lean_object* v___x_820_; lean_object* v___x_822_; 
-v___x_820_ = lean_string_utf8_next_fast(v___x_798_, v_searcher_812_);
-lean_dec(v_searcher_812_);
-if (v_isShared_815_ == 0)
+lean_object* v___x_818_; lean_object* v___x_820_; 
+v___x_818_ = lean_string_utf8_next_fast(v___x_796_, v_searcher_810_);
+lean_dec(v_searcher_810_);
+if (v_isShared_813_ == 0)
 {
-lean_ctor_set(v___x_814_, 1, v___x_820_);
-v___x_822_ = v___x_814_;
-goto v_reusejp_821_;
+lean_ctor_set(v___x_812_, 1, v___x_818_);
+v___x_820_ = v___x_812_;
+goto v_reusejp_819_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_824_; 
-v_reuseFailAlloc_824_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_824_, 0, v_currPos_811_);
-lean_ctor_set(v_reuseFailAlloc_824_, 1, v___x_820_);
-v___x_822_ = v_reuseFailAlloc_824_;
-goto v_reusejp_821_;
+lean_object* v_reuseFailAlloc_822_; 
+v_reuseFailAlloc_822_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_822_, 0, v_currPos_809_);
+lean_ctor_set(v_reuseFailAlloc_822_, 1, v___x_818_);
+v___x_820_ = v_reuseFailAlloc_822_;
+goto v_reusejp_819_;
 }
-v_reusejp_821_:
+v_reusejp_819_:
 {
-v_a_801_ = v___x_822_;
+v_a_799_ = v___x_820_;
 goto _start;
 }
 }
 else
 {
-lean_object* v___x_825_; lean_object* v___x_826_; lean_object* v___x_827_; lean_object* v_slice_828_; lean_object* v_nextIt_830_; 
-v___x_825_ = lean_string_utf8_next_fast(v___x_798_, v_searcher_812_);
-v___x_826_ = lean_nat_sub(v___x_825_, v_searcher_812_);
-v___x_827_ = lean_nat_add(v_searcher_812_, v___x_826_);
-lean_dec(v___x_826_);
-v_slice_828_ = l_String_Slice_subslice_x21(v___x_799_, v_currPos_811_, v_searcher_812_);
-lean_inc(v___x_827_);
-if (v_isShared_815_ == 0)
+lean_object* v___x_823_; lean_object* v___x_824_; lean_object* v___x_825_; lean_object* v_slice_826_; lean_object* v_nextIt_828_; 
+v___x_823_ = lean_string_utf8_next_fast(v___x_796_, v_searcher_810_);
+v___x_824_ = lean_nat_sub(v___x_823_, v_searcher_810_);
+v___x_825_ = lean_nat_add(v_searcher_810_, v___x_824_);
+lean_dec(v___x_824_);
+v_slice_826_ = l_String_Slice_subslice_x21(v___x_797_, v_currPos_809_, v_searcher_810_);
+lean_inc(v___x_825_);
+if (v_isShared_813_ == 0)
 {
-lean_ctor_set(v___x_814_, 1, v___x_827_);
-lean_ctor_set(v___x_814_, 0, v___x_827_);
-v_nextIt_830_ = v___x_814_;
-goto v_reusejp_829_;
+lean_ctor_set(v___x_812_, 1, v___x_825_);
+lean_ctor_set(v___x_812_, 0, v___x_825_);
+v_nextIt_828_ = v___x_812_;
+goto v_reusejp_827_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_833_; 
-v_reuseFailAlloc_833_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_833_, 0, v___x_827_);
-lean_ctor_set(v_reuseFailAlloc_833_, 1, v___x_827_);
-v_nextIt_830_ = v_reuseFailAlloc_833_;
-goto v_reusejp_829_;
+lean_object* v_reuseFailAlloc_831_; 
+v_reuseFailAlloc_831_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_831_, 0, v___x_825_);
+lean_ctor_set(v_reuseFailAlloc_831_, 1, v___x_825_);
+v_nextIt_828_ = v_reuseFailAlloc_831_;
+goto v_reusejp_827_;
 }
-v_reusejp_829_:
+v_reusejp_827_:
 {
-lean_object* v_startInclusive_831_; lean_object* v_endExclusive_832_; 
-v_startInclusive_831_ = lean_ctor_get(v_slice_828_, 0);
-lean_inc(v_startInclusive_831_);
-v_endExclusive_832_ = lean_ctor_get(v_slice_828_, 1);
-lean_inc(v_endExclusive_832_);
-lean_dec_ref(v_slice_828_);
-v_it_804_ = v_nextIt_830_;
-v_startInclusive_805_ = v_startInclusive_831_;
-v_endExclusive_806_ = v_endExclusive_832_;
-goto v___jp_803_;
-}
-}
-}
-else
-{
-lean_object* v___x_834_; 
-lean_del_object(v___x_814_);
-lean_dec(v_searcher_812_);
-v___x_834_ = lean_box(1);
-lean_inc(v___x_800_);
-v_it_804_ = v___x_834_;
-v_startInclusive_805_ = v_currPos_811_;
-v_endExclusive_806_ = v___x_800_;
-goto v___jp_803_;
+lean_object* v_startInclusive_829_; lean_object* v_endExclusive_830_; 
+v_startInclusive_829_ = lean_ctor_get(v_slice_826_, 0);
+lean_inc(v_startInclusive_829_);
+v_endExclusive_830_ = lean_ctor_get(v_slice_826_, 1);
+lean_inc(v_endExclusive_830_);
+lean_dec_ref(v_slice_826_);
+v_it_802_ = v_nextIt_828_;
+v_startInclusive_803_ = v_startInclusive_829_;
+v_endExclusive_804_ = v_endExclusive_830_;
+goto v___jp_801_;
 }
 }
 }
 else
 {
-lean_dec(v___x_800_);
-lean_dec_ref(v___x_798_);
-return v_b_802_;
+lean_object* v___x_832_; 
+lean_del_object(v___x_812_);
+lean_dec(v_searcher_810_);
+v___x_832_ = lean_box(1);
+lean_inc(v___x_798_);
+v_it_802_ = v___x_832_;
+v_startInclusive_803_ = v_currPos_809_;
+v_endExclusive_804_ = v___x_798_;
+goto v___jp_801_;
 }
-v___jp_803_:
+}
+}
+else
 {
-lean_object* v___x_807_; lean_object* v___x_808_; lean_object* v___x_809_; 
-lean_inc_ref(v___x_798_);
-v___x_807_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_807_, 0, v___x_798_);
-lean_ctor_set(v___x_807_, 1, v_startInclusive_805_);
-lean_ctor_set(v___x_807_, 2, v_endExclusive_806_);
-v___x_808_ = l_String_Slice_toString(v___x_807_);
-lean_dec_ref_known(v___x_807_, 3);
-v___x_809_ = lean_array_push(v_b_802_, v___x_808_);
-v_a_801_ = v_it_804_;
-v_b_802_ = v___x_809_;
+lean_dec(v___x_798_);
+lean_dec_ref(v___x_796_);
+return v_b_800_;
+}
+v___jp_801_:
+{
+lean_object* v___x_805_; lean_object* v___x_806_; lean_object* v___x_807_; 
+lean_inc_ref(v___x_796_);
+v___x_805_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_805_, 0, v___x_796_);
+lean_ctor_set(v___x_805_, 1, v_startInclusive_803_);
+lean_ctor_set(v___x_805_, 2, v_endExclusive_804_);
+v___x_806_ = l_String_Slice_toString(v___x_805_);
+lean_dec_ref_known(v___x_805_, 3);
+v___x_807_ = lean_array_push(v_b_800_, v___x_806_);
+v_a_799_ = v_it_802_;
+v_b_800_ = v___x_807_;
 goto _start;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg___boxed(lean_object* v___x_836_, lean_object* v___x_837_, lean_object* v___x_838_, lean_object* v_a_839_, lean_object* v_b_840_){
+LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg___boxed(lean_object* v___x_834_, lean_object* v___x_835_, lean_object* v___x_836_, lean_object* v_a_837_, lean_object* v_b_838_){
 _start:
 {
-lean_object* v_res_841_; 
-v_res_841_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v___x_836_, v___x_837_, v___x_838_, v_a_839_, v_b_840_);
-lean_dec_ref(v___x_837_);
-return v_res_841_;
+lean_object* v_res_839_; 
+v_res_839_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v___x_834_, v___x_835_, v___x_836_, v_a_837_, v_b_838_);
+lean_dec_ref(v___x_835_);
+return v_res_839_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_getHeadRevisions___closed__3(void){
 _start:
 {
-lean_object* v___x_850_; lean_object* v___x_851_; lean_object* v___x_852_; lean_object* v___x_853_; 
-v___x_850_ = ((lean_object*)(l_Lake_GitRepo_getHeadRevisions___closed__2));
-v___x_851_ = lean_unsigned_to_nat(2u);
-v___x_852_ = lean_mk_empty_array_with_capacity(v___x_851_);
-v___x_853_ = lean_array_push(v___x_852_, v___x_850_);
-return v___x_853_;
+lean_object* v___x_848_; lean_object* v___x_849_; lean_object* v___x_850_; lean_object* v___x_851_; 
+v___x_848_ = ((lean_object*)(l_Lake_GitRepo_getHeadRevisions___closed__2));
+v___x_849_ = lean_unsigned_to_nat(2u);
+v___x_850_ = lean_mk_empty_array_with_capacity(v___x_849_);
+v___x_851_ = lean_array_push(v___x_850_, v___x_848_);
+return v___x_851_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevisions(lean_object* v_repo_854_, lean_object* v_n_855_, lean_object* v_a_856_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevisions(lean_object* v_repo_852_, lean_object* v_n_853_, lean_object* v_a_854_){
 _start:
 {
-lean_object* v___y_859_; lean_object* v_args_905_; lean_object* v___x_906_; uint8_t v___x_907_; 
-v_args_905_ = ((lean_object*)(l_Lake_GitRepo_getHeadRevisions___closed__1));
-v___x_906_ = lean_unsigned_to_nat(0u);
-v___x_907_ = lean_nat_dec_eq(v_n_855_, v___x_906_);
-if (v___x_907_ == 0)
+lean_object* v___y_857_; lean_object* v_args_903_; lean_object* v___x_904_; uint8_t v___x_905_; 
+v_args_903_ = ((lean_object*)(l_Lake_GitRepo_getHeadRevisions___closed__1));
+v___x_904_ = lean_unsigned_to_nat(0u);
+v___x_905_ = lean_nat_dec_eq(v_n_853_, v___x_904_);
+if (v___x_905_ == 0)
 {
-lean_object* v___x_908_; lean_object* v___x_909_; lean_object* v___x_910_; lean_object* v___x_911_; 
-v___x_908_ = l_Nat_reprFast(v_n_855_);
-v___x_909_ = lean_obj_once(&l_Lake_GitRepo_getHeadRevisions___closed__3, &l_Lake_GitRepo_getHeadRevisions___closed__3_once, _init_l_Lake_GitRepo_getHeadRevisions___closed__3);
-v___x_910_ = lean_array_push(v___x_909_, v___x_908_);
-v___x_911_ = l_Array_append___redArg(v_args_905_, v___x_910_);
-lean_dec_ref(v___x_910_);
-v___y_859_ = v___x_911_;
-goto v___jp_858_;
+lean_object* v___x_906_; lean_object* v___x_907_; lean_object* v___x_908_; lean_object* v___x_909_; 
+v___x_906_ = l_Nat_reprFast(v_n_853_);
+v___x_907_ = lean_obj_once(&l_Lake_GitRepo_getHeadRevisions___closed__3, &l_Lake_GitRepo_getHeadRevisions___closed__3_once, _init_l_Lake_GitRepo_getHeadRevisions___closed__3);
+v___x_908_ = lean_array_push(v___x_907_, v___x_906_);
+v___x_909_ = l_Array_append___redArg(v_args_903_, v___x_908_);
+lean_dec_ref(v___x_908_);
+v___y_857_ = v___x_909_;
+goto v___jp_856_;
 }
 else
 {
-v___y_859_ = v_args_905_;
-goto v___jp_858_;
+v___y_857_ = v_args_903_;
+goto v___jp_856_;
 }
-v___jp_858_:
+v___jp_856_:
 {
-lean_object* v___x_860_; lean_object* v___x_861_; lean_object* v___x_862_; lean_object* v___x_863_; lean_object* v___x_864_; uint8_t v___x_865_; uint8_t v___x_866_; lean_object* v___x_867_; lean_object* v___x_868_; 
-v___x_860_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_861_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_862_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_862_, 0, v_repo_854_);
-v___x_863_ = lean_unsigned_to_nat(0u);
-v___x_864_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_865_ = 1;
-v___x_866_ = 0;
-v___x_867_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_867_, 0, v___x_860_);
-lean_ctor_set(v___x_867_, 1, v___x_861_);
-lean_ctor_set(v___x_867_, 2, v___y_859_);
-lean_ctor_set(v___x_867_, 3, v___x_862_);
-lean_ctor_set(v___x_867_, 4, v___x_864_);
-lean_ctor_set_uint8(v___x_867_, sizeof(void*)*5, v___x_865_);
-lean_ctor_set_uint8(v___x_867_, sizeof(void*)*5 + 1, v___x_866_);
-v___x_868_ = l_Lake_captureProc_x27(v___x_867_, v_a_856_);
-if (lean_ptr_tag(v___x_868_) == 0)
+lean_object* v___x_858_; lean_object* v___x_859_; lean_object* v___x_860_; lean_object* v___x_861_; lean_object* v___x_862_; uint8_t v___x_863_; uint8_t v___x_864_; lean_object* v___x_865_; lean_object* v___x_866_; 
+v___x_858_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_859_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_860_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_860_, 0, v_repo_852_);
+v___x_861_ = lean_unsigned_to_nat(0u);
+v___x_862_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_863_ = 1;
+v___x_864_ = 0;
+v___x_865_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_865_, 0, v___x_858_);
+lean_ctor_set(v___x_865_, 1, v___x_859_);
+lean_ctor_set(v___x_865_, 2, v___y_857_);
+lean_ctor_set(v___x_865_, 3, v___x_860_);
+lean_ctor_set(v___x_865_, 4, v___x_862_);
+lean_ctor_set_uint8(v___x_865_, sizeof(void*)*5, v___x_863_);
+lean_ctor_set_uint8(v___x_865_, sizeof(void*)*5 + 1, v___x_864_);
+v___x_866_ = l_Lake_captureProc_x27(v___x_865_, v_a_854_);
+if (lean_ptr_tag(v___x_866_) == 0)
 {
-lean_object* v_a_869_; lean_object* v_a_870_; lean_object* v___x_872_; uint8_t v_isShared_873_; uint8_t v_isSharedCheck_895_; 
-v_a_869_ = lean_ctor_get(v___x_868_, 0);
-v_a_870_ = lean_ctor_get(v___x_868_, 1);
-v_isSharedCheck_895_ = !lean_is_exclusive(v___x_868_);
-if (v_isSharedCheck_895_ == 0)
+lean_object* v_a_867_; lean_object* v_a_868_; lean_object* v___x_870_; uint8_t v_isShared_871_; uint8_t v_isSharedCheck_893_; 
+v_a_867_ = lean_ctor_get(v___x_866_, 0);
+v_a_868_ = lean_ctor_get(v___x_866_, 1);
+v_isSharedCheck_893_ = !lean_is_exclusive(v___x_866_);
+if (v_isSharedCheck_893_ == 0)
 {
-v___x_872_ = v___x_868_;
-v_isShared_873_ = v_isSharedCheck_895_;
-goto v_resetjp_871_;
+v___x_870_ = v___x_866_;
+v_isShared_871_ = v_isSharedCheck_893_;
+goto v_resetjp_869_;
 }
 else
 {
-lean_inc(v_a_870_);
-lean_inc(v_a_869_);
-lean_dec(v___x_868_);
-v___x_872_ = lean_box(0);
-v_isShared_873_ = v_isSharedCheck_895_;
-goto v_resetjp_871_;
+lean_inc(v_a_868_);
+lean_inc(v_a_867_);
+lean_dec(v___x_866_);
+v___x_870_ = lean_box(0);
+v_isShared_871_ = v_isSharedCheck_893_;
+goto v_resetjp_869_;
 }
-v_resetjp_871_:
+v_resetjp_869_:
 {
-lean_object* v_stdout_874_; lean_object* v___x_875_; lean_object* v___x_876_; lean_object* v___x_877_; lean_object* v_str_878_; lean_object* v_startInclusive_879_; lean_object* v_endExclusive_880_; lean_object* v___x_882_; uint8_t v_isShared_883_; uint8_t v_isSharedCheck_894_; 
-v_stdout_874_ = lean_ctor_get(v_a_869_, 0);
-lean_inc_ref(v_stdout_874_);
-lean_dec(v_a_869_);
-v___x_875_ = lean_string_utf8_byte_size(v_stdout_874_);
-v___x_876_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_876_, 0, v_stdout_874_);
-lean_ctor_set(v___x_876_, 1, v___x_863_);
-lean_ctor_set(v___x_876_, 2, v___x_875_);
-v___x_877_ = l_String_Slice_trimAscii(v___x_876_);
-v_str_878_ = lean_ctor_get(v___x_877_, 0);
-v_startInclusive_879_ = lean_ctor_get(v___x_877_, 1);
-v_endExclusive_880_ = lean_ctor_get(v___x_877_, 2);
-v_isSharedCheck_894_ = !lean_is_exclusive(v___x_877_);
-if (v_isSharedCheck_894_ == 0)
+lean_object* v_stdout_872_; lean_object* v___x_873_; lean_object* v___x_874_; lean_object* v___x_875_; lean_object* v_str_876_; lean_object* v_startInclusive_877_; lean_object* v_endExclusive_878_; lean_object* v___x_880_; uint8_t v_isShared_881_; uint8_t v_isSharedCheck_892_; 
+v_stdout_872_ = lean_ctor_get(v_a_867_, 0);
+lean_inc_ref(v_stdout_872_);
+lean_dec(v_a_867_);
+v___x_873_ = lean_string_utf8_byte_size(v_stdout_872_);
+v___x_874_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_874_, 0, v_stdout_872_);
+lean_ctor_set(v___x_874_, 1, v___x_861_);
+lean_ctor_set(v___x_874_, 2, v___x_873_);
+v___x_875_ = l_String_Slice_trimAscii(v___x_874_);
+v_str_876_ = lean_ctor_get(v___x_875_, 0);
+v_startInclusive_877_ = lean_ctor_get(v___x_875_, 1);
+v_endExclusive_878_ = lean_ctor_get(v___x_875_, 2);
+v_isSharedCheck_892_ = !lean_is_exclusive(v___x_875_);
+if (v_isSharedCheck_892_ == 0)
 {
-v___x_882_ = v___x_877_;
-v_isShared_883_ = v_isSharedCheck_894_;
-goto v_resetjp_881_;
+v___x_880_ = v___x_875_;
+v_isShared_881_ = v_isSharedCheck_892_;
+goto v_resetjp_879_;
 }
 else
 {
-lean_inc(v_endExclusive_880_);
-lean_inc(v_startInclusive_879_);
-lean_inc(v_str_878_);
-lean_dec(v___x_877_);
-v___x_882_ = lean_box(0);
-v_isShared_883_ = v_isSharedCheck_894_;
-goto v_resetjp_881_;
+lean_inc(v_endExclusive_878_);
+lean_inc(v_startInclusive_877_);
+lean_inc(v_str_876_);
+lean_dec(v___x_875_);
+v___x_880_ = lean_box(0);
+v_isShared_881_ = v_isSharedCheck_892_;
+goto v_resetjp_879_;
 }
-v_resetjp_881_:
+v_resetjp_879_:
 {
-lean_object* v___x_884_; lean_object* v___x_885_; lean_object* v___x_887_; 
-v___x_884_ = lean_string_utf8_extract_fast(v_str_878_, v_startInclusive_879_, v_endExclusive_880_);
-lean_dec(v_endExclusive_880_);
-lean_dec(v_startInclusive_879_);
-lean_dec_ref(v_str_878_);
-v___x_885_ = lean_string_utf8_byte_size(v___x_884_);
-lean_inc_ref(v___x_884_);
-if (v_isShared_883_ == 0)
+lean_object* v___x_882_; lean_object* v___x_883_; lean_object* v___x_885_; 
+v___x_882_ = lean_string_utf8_extract_fast(v_str_876_, v_startInclusive_877_, v_endExclusive_878_);
+lean_dec(v_endExclusive_878_);
+lean_dec(v_startInclusive_877_);
+lean_dec_ref(v_str_876_);
+v___x_883_ = lean_string_utf8_byte_size(v___x_882_);
+lean_inc_ref(v___x_882_);
+if (v_isShared_881_ == 0)
 {
-lean_ctor_set(v___x_882_, 2, v___x_885_);
-lean_ctor_set(v___x_882_, 1, v___x_863_);
-lean_ctor_set(v___x_882_, 0, v___x_884_);
-v___x_887_ = v___x_882_;
-goto v_reusejp_886_;
+lean_ctor_set(v___x_880_, 2, v___x_883_);
+lean_ctor_set(v___x_880_, 1, v___x_861_);
+lean_ctor_set(v___x_880_, 0, v___x_882_);
+v___x_885_ = v___x_880_;
+goto v_reusejp_884_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_893_; 
-v_reuseFailAlloc_893_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v_reuseFailAlloc_893_, 0, v___x_884_);
-lean_ctor_set(v_reuseFailAlloc_893_, 1, v___x_863_);
-lean_ctor_set(v_reuseFailAlloc_893_, 2, v___x_885_);
-v___x_887_ = v_reuseFailAlloc_893_;
-goto v_reusejp_886_;
+lean_object* v_reuseFailAlloc_891_; 
+v_reuseFailAlloc_891_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v_reuseFailAlloc_891_, 0, v___x_882_);
+lean_ctor_set(v_reuseFailAlloc_891_, 1, v___x_861_);
+lean_ctor_set(v_reuseFailAlloc_891_, 2, v___x_883_);
+v___x_885_ = v_reuseFailAlloc_891_;
+goto v_reusejp_884_;
 }
-v_reusejp_886_:
+v_reusejp_884_:
 {
-lean_object* v___x_888_; lean_object* v___x_889_; lean_object* v___x_891_; 
-v___x_888_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0);
-v___x_889_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v___x_884_, v___x_887_, v___x_885_, v___x_888_, v___x_864_);
-lean_dec_ref(v___x_887_);
-if (v_isShared_873_ == 0)
+lean_object* v___x_886_; lean_object* v___x_887_; lean_object* v___x_889_; 
+v___x_886_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0);
+v___x_887_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v___x_882_, v___x_885_, v___x_883_, v___x_886_, v___x_862_);
+lean_dec_ref(v___x_885_);
+if (v_isShared_871_ == 0)
 {
-lean_ctor_set(v___x_872_, 0, v___x_889_);
-v___x_891_ = v___x_872_;
-goto v_reusejp_890_;
+lean_ctor_set(v___x_870_, 0, v___x_887_);
+v___x_889_ = v___x_870_;
+goto v_reusejp_888_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_892_; 
-v_reuseFailAlloc_892_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_892_, 0, v___x_889_);
-lean_ctor_set(v_reuseFailAlloc_892_, 1, v_a_870_);
-v___x_891_ = v_reuseFailAlloc_892_;
-goto v_reusejp_890_;
+lean_object* v_reuseFailAlloc_890_; 
+v_reuseFailAlloc_890_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_890_, 0, v___x_887_);
+lean_ctor_set(v_reuseFailAlloc_890_, 1, v_a_868_);
+v___x_889_ = v_reuseFailAlloc_890_;
+goto v_reusejp_888_;
 }
-v_reusejp_890_:
+v_reusejp_888_:
 {
-return v___x_891_;
+return v___x_889_;
 }
 }
 }
@@ -2406,781 +2406,781 @@ return v___x_891_;
 }
 else
 {
-lean_object* v_a_896_; lean_object* v_a_897_; lean_object* v___x_899_; uint8_t v_isShared_900_; uint8_t v_isSharedCheck_904_; 
-v_a_896_ = lean_ctor_get(v___x_868_, 0);
-v_a_897_ = lean_ctor_get(v___x_868_, 1);
-v_isSharedCheck_904_ = !lean_is_exclusive(v___x_868_);
-if (v_isSharedCheck_904_ == 0)
+lean_object* v_a_894_; lean_object* v_a_895_; lean_object* v___x_897_; uint8_t v_isShared_898_; uint8_t v_isSharedCheck_902_; 
+v_a_894_ = lean_ctor_get(v___x_866_, 0);
+v_a_895_ = lean_ctor_get(v___x_866_, 1);
+v_isSharedCheck_902_ = !lean_is_exclusive(v___x_866_);
+if (v_isSharedCheck_902_ == 0)
 {
-v___x_899_ = v___x_868_;
-v_isShared_900_ = v_isSharedCheck_904_;
-goto v_resetjp_898_;
+v___x_897_ = v___x_866_;
+v_isShared_898_ = v_isSharedCheck_902_;
+goto v_resetjp_896_;
 }
 else
 {
-lean_inc(v_a_897_);
-lean_inc(v_a_896_);
-lean_dec(v___x_868_);
-v___x_899_ = lean_box(0);
-v_isShared_900_ = v_isSharedCheck_904_;
-goto v_resetjp_898_;
+lean_inc(v_a_895_);
+lean_inc(v_a_894_);
+lean_dec(v___x_866_);
+v___x_897_ = lean_box(0);
+v_isShared_898_ = v_isSharedCheck_902_;
+goto v_resetjp_896_;
 }
-v_resetjp_898_:
+v_resetjp_896_:
 {
-lean_object* v___x_902_; 
-if (v_isShared_900_ == 0)
+lean_object* v___x_900_; 
+if (v_isShared_898_ == 0)
 {
-v___x_902_ = v___x_899_;
-goto v_reusejp_901_;
+v___x_900_ = v___x_897_;
+goto v_reusejp_899_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_903_; 
-v_reuseFailAlloc_903_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_903_, 0, v_a_896_);
-lean_ctor_set(v_reuseFailAlloc_903_, 1, v_a_897_);
-v___x_902_ = v_reuseFailAlloc_903_;
-goto v_reusejp_901_;
+lean_object* v_reuseFailAlloc_901_; 
+v_reuseFailAlloc_901_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_901_, 0, v_a_894_);
+lean_ctor_set(v_reuseFailAlloc_901_, 1, v_a_895_);
+v___x_900_ = v_reuseFailAlloc_901_;
+goto v_reusejp_899_;
 }
-v_reusejp_901_:
+v_reusejp_899_:
 {
-return v___x_902_;
+return v___x_900_;
 }
 }
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevisions___boxed(lean_object* v_repo_912_, lean_object* v_n_913_, lean_object* v_a_914_, lean_object* v_a_915_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getHeadRevisions___boxed(lean_object* v_repo_910_, lean_object* v_n_911_, lean_object* v_a_912_, lean_object* v_a_913_){
 _start:
 {
-lean_object* v_res_916_; 
-v_res_916_ = l_Lake_GitRepo_getHeadRevisions(v_repo_912_, v_n_913_, v_a_914_);
-lean_dec(v_n_913_);
-return v_res_916_;
+lean_object* v_res_914_; 
+v_res_914_ = l_Lake_GitRepo_getHeadRevisions(v_repo_910_, v_n_911_, v_a_912_);
+lean_dec(v_n_911_);
+return v_res_914_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1(lean_object* v___x_917_, lean_object* v___x_918_, lean_object* v___x_919_, lean_object* v_inst_920_, lean_object* v_R_921_, lean_object* v_a_922_, lean_object* v_b_923_){
+LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1(lean_object* v___x_915_, lean_object* v___x_916_, lean_object* v___x_917_, lean_object* v_inst_918_, lean_object* v_R_919_, lean_object* v_a_920_, lean_object* v_b_921_){
 _start:
 {
-lean_object* v___x_924_; 
-v___x_924_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v___x_917_, v___x_918_, v___x_919_, v_a_922_, v_b_923_);
-return v___x_924_;
+lean_object* v___x_922_; 
+v___x_922_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v___x_915_, v___x_916_, v___x_917_, v_a_920_, v_b_921_);
+return v___x_922_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___boxed(lean_object* v___x_925_, lean_object* v___x_926_, lean_object* v___x_927_, lean_object* v_inst_928_, lean_object* v_R_929_, lean_object* v_a_930_, lean_object* v_b_931_){
+LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___boxed(lean_object* v___x_923_, lean_object* v___x_924_, lean_object* v___x_925_, lean_object* v_inst_926_, lean_object* v_R_927_, lean_object* v_a_928_, lean_object* v_b_929_){
 _start:
 {
-lean_object* v_res_932_; 
-v_res_932_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1(v___x_925_, v___x_926_, v___x_927_, v_inst_928_, v_R_929_, v_a_930_, v_b_931_);
-lean_dec_ref(v___x_926_);
-return v_res_932_;
+lean_object* v_res_930_; 
+v_res_930_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1(v___x_923_, v___x_924_, v___x_925_, v_inst_926_, v_R_927_, v_a_928_, v_b_929_);
+lean_dec_ref(v___x_924_);
+return v_res_930_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRemoteRevision(lean_object* v_rev_933_, lean_object* v_remote_934_, lean_object* v_repo_935_, lean_object* v_a_936_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRemoteRevision(lean_object* v_rev_931_, lean_object* v_remote_932_, lean_object* v_repo_933_, lean_object* v_a_934_){
 _start:
 {
-lean_object* v_rev_939_; lean_object* v___y_940_; uint8_t v___x_942_; 
-v___x_942_ = l_Lake_GitRev_isFullSha1(v_rev_933_);
-if (v___x_942_ == 0)
+lean_object* v_rev_937_; lean_object* v___y_938_; uint8_t v___x_940_; 
+v___x_940_ = l_Lake_GitRev_isFullSha1(v_rev_931_);
+if (v___x_940_ == 0)
 {
-lean_object* v___x_943_; lean_object* v___x_944_; lean_object* v___x_945_; lean_object* v___x_946_; 
-v___x_943_ = ((lean_object*)(l_Lake_GitRev_withRemote___closed__0));
-v___x_944_ = lean_string_append(v_remote_934_, v___x_943_);
-v___x_945_ = lean_string_append(v___x_944_, v_rev_933_);
-lean_inc_ref(v_repo_935_);
-v___x_946_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_945_, v_repo_935_);
+lean_object* v___x_941_; lean_object* v___x_942_; lean_object* v___x_943_; lean_object* v___x_944_; 
+v___x_941_ = ((lean_object*)(l_Lake_GitRev_withRemote___closed__0));
+v___x_942_ = lean_string_append(v_remote_932_, v___x_941_);
+v___x_943_ = lean_string_append(v___x_942_, v_rev_931_);
+lean_inc_ref(v_repo_933_);
+v___x_944_ = l_Lake_GitRepo_resolveRevision_x3f(v___x_943_, v_repo_933_);
+if (lean_obj_tag(v___x_944_) == 1)
+{
+lean_object* v_val_945_; 
+lean_dec_ref(v_repo_933_);
+lean_dec_ref(v_rev_931_);
+v_val_945_ = lean_ctor_get(v___x_944_, 0);
+lean_inc(v_val_945_);
+lean_dec_ref_known(v___x_944_, 1);
+v_rev_937_ = v_val_945_;
+v___y_938_ = v_a_934_;
+goto v___jp_936_;
+}
+else
+{
+lean_object* v___x_946_; 
+lean_dec(v___x_944_);
+lean_inc_ref(v_repo_933_);
+lean_inc_ref(v_rev_931_);
+v___x_946_ = l_Lake_GitRepo_resolveRevision_x3f(v_rev_931_, v_repo_933_);
 if (lean_obj_tag(v___x_946_) == 1)
 {
 lean_object* v_val_947_; 
-lean_dec_ref(v_repo_935_);
-lean_dec_ref(v_rev_933_);
+lean_dec_ref(v_repo_933_);
+lean_dec_ref(v_rev_931_);
 v_val_947_ = lean_ctor_get(v___x_946_, 0);
 lean_inc(v_val_947_);
 lean_dec_ref_known(v___x_946_, 1);
-v_rev_939_ = v_val_947_;
-v___y_940_ = v_a_936_;
-goto v___jp_938_;
+v_rev_937_ = v_val_947_;
+v___y_938_ = v_a_934_;
+goto v___jp_936_;
 }
 else
 {
-lean_object* v___x_948_; 
+lean_object* v___x_948_; lean_object* v___x_949_; lean_object* v___x_950_; lean_object* v___x_951_; lean_object* v___x_952_; uint8_t v___x_953_; lean_object* v___x_954_; lean_object* v___x_955_; lean_object* v___x_956_; lean_object* v___x_957_; 
 lean_dec(v___x_946_);
-lean_inc_ref(v_repo_935_);
-lean_inc_ref(v_rev_933_);
-v___x_948_ = l_Lake_GitRepo_resolveRevision_x3f(v_rev_933_, v_repo_935_);
-if (lean_obj_tag(v___x_948_) == 1)
-{
-lean_object* v_val_949_; 
-lean_dec_ref(v_repo_935_);
-lean_dec_ref(v_rev_933_);
-v_val_949_ = lean_ctor_get(v___x_948_, 0);
-lean_inc(v_val_949_);
-lean_dec_ref_known(v___x_948_, 1);
-v_rev_939_ = v_val_949_;
-v___y_940_ = v_a_936_;
-goto v___jp_938_;
-}
-else
-{
-lean_object* v___x_950_; lean_object* v___x_951_; lean_object* v___x_952_; lean_object* v___x_953_; lean_object* v___x_954_; uint8_t v___x_955_; lean_object* v___x_956_; lean_object* v___x_957_; lean_object* v___x_958_; lean_object* v___x_959_; 
-lean_dec(v___x_948_);
-v___x_950_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__0));
-v___x_951_ = lean_string_append(v_repo_935_, v___x_950_);
-v___x_952_ = lean_string_append(v___x_951_, v_rev_933_);
-lean_dec_ref(v_rev_933_);
-v___x_953_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__1));
-v___x_954_ = lean_string_append(v___x_952_, v___x_953_);
-v___x_955_ = 3;
-v___x_956_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v___x_956_, 0, v___x_954_);
-lean_ctor_set_uint8(v___x_956_, sizeof(void*)*1, v___x_955_);
-v___x_957_ = lean_array_get_size(v_a_936_);
-v___x_958_ = lean_array_push(v_a_936_, v___x_956_);
-v___x_959_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_959_, 0, v___x_957_);
-lean_ctor_set(v___x_959_, 1, v___x_958_);
-return v___x_959_;
+v___x_948_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__0));
+v___x_949_ = lean_string_append(v_repo_933_, v___x_948_);
+v___x_950_ = lean_string_append(v___x_949_, v_rev_931_);
+lean_dec_ref(v_rev_931_);
+v___x_951_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision___closed__1));
+v___x_952_ = lean_string_append(v___x_950_, v___x_951_);
+v___x_953_ = 3;
+v___x_954_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v___x_954_, 0, v___x_952_);
+lean_ctor_set_uint8(v___x_954_, sizeof(void*)*1, v___x_953_);
+v___x_955_ = lean_array_get_size(v_a_934_);
+v___x_956_ = lean_array_push(v_a_934_, v___x_954_);
+v___x_957_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_957_, 0, v___x_955_);
+lean_ctor_set(v___x_957_, 1, v___x_956_);
+return v___x_957_;
 }
 }
 }
 else
 {
-lean_object* v___x_960_; 
-lean_dec_ref(v_repo_935_);
-lean_dec_ref(v_remote_934_);
-v___x_960_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_960_, 0, v_rev_933_);
-lean_ctor_set(v___x_960_, 1, v_a_936_);
-return v___x_960_;
+lean_object* v___x_958_; 
+lean_dec_ref(v_repo_933_);
+lean_dec_ref(v_remote_932_);
+v___x_958_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_958_, 0, v_rev_931_);
+lean_ctor_set(v___x_958_, 1, v_a_934_);
+return v___x_958_;
 }
-v___jp_938_:
+v___jp_936_:
 {
-lean_object* v___x_941_; 
-v___x_941_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_941_, 0, v_rev_939_);
-lean_ctor_set(v___x_941_, 1, v___y_940_);
-return v___x_941_;
+lean_object* v___x_939_; 
+v___x_939_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_939_, 0, v_rev_937_);
+lean_ctor_set(v___x_939_, 1, v___y_938_);
+return v___x_939_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRemoteRevision___boxed(lean_object* v_rev_961_, lean_object* v_remote_962_, lean_object* v_repo_963_, lean_object* v_a_964_, lean_object* v_a_965_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_resolveRemoteRevision___boxed(lean_object* v_rev_959_, lean_object* v_remote_960_, lean_object* v_repo_961_, lean_object* v_a_962_, lean_object* v_a_963_){
 _start:
 {
-lean_object* v_res_966_; 
-v_res_966_ = l_Lake_GitRepo_resolveRemoteRevision(v_rev_961_, v_remote_962_, v_repo_963_, v_a_964_);
-return v_res_966_;
+lean_object* v_res_964_; 
+v_res_964_ = l_Lake_GitRepo_resolveRemoteRevision(v_rev_959_, v_remote_960_, v_repo_961_, v_a_962_);
+return v_res_964_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_findRemoteRevision(lean_object* v_repo_967_, lean_object* v_rev_x3f_968_, lean_object* v_remote_969_, lean_object* v_a_970_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_findRemoteRevision(lean_object* v_repo_965_, lean_object* v_rev_x3f_966_, lean_object* v_remote_967_, lean_object* v_a_968_){
 _start:
 {
-lean_object* v___x_972_; 
-lean_inc_ref(v_remote_969_);
-lean_inc_ref(v_repo_967_);
-v___x_972_ = l_Lake_GitRepo_fetch(v_repo_967_, v_remote_969_, v_a_970_);
-if (lean_ptr_tag(v___x_972_) == 0)
+lean_object* v___x_970_; 
+lean_inc_ref(v_remote_967_);
+lean_inc_ref(v_repo_965_);
+v___x_970_ = l_Lake_GitRepo_fetch(v_repo_965_, v_remote_967_, v_a_968_);
+if (lean_ptr_tag(v___x_970_) == 0)
 {
-if (!lean_is_scalar(v_rev_x3f_968_))
+if (!lean_is_scalar(v_rev_x3f_966_))
 {
-lean_object* v_a_976_; lean_object* v_val_977_; lean_object* v___x_978_; 
-v_a_976_ = lean_ctor_get(v___x_972_, 1);
-lean_inc(v_a_976_);
-lean_dec_ref_known(v___x_972_, 2);
-v_val_977_ = lean_ctor_get(v_rev_x3f_968_, 0);
-lean_inc(v_val_977_);
-lean_dec_ref_known(v_rev_x3f_968_, 1);
-v___x_978_ = l_Lake_GitRepo_resolveRemoteRevision(v_val_977_, v_remote_969_, v_repo_967_, v_a_976_);
-return v___x_978_;
+lean_object* v_a_974_; lean_object* v_val_975_; lean_object* v___x_976_; 
+v_a_974_ = lean_ctor_get(v___x_970_, 1);
+lean_inc(v_a_974_);
+lean_dec_ref_known(v___x_970_, 2);
+v_val_975_ = lean_ctor_get(v_rev_x3f_966_, 0);
+lean_inc(v_val_975_);
+lean_dec_ref_known(v_rev_x3f_966_, 1);
+v___x_976_ = l_Lake_GitRepo_resolveRemoteRevision(v_val_975_, v_remote_967_, v_repo_965_, v_a_974_);
+return v___x_976_;
 }
 else
 {
-lean_object* v_a_973_; lean_object* v___x_974_; lean_object* v___x_975_; 
-v_a_973_ = lean_ctor_get(v___x_972_, 1);
-lean_inc(v_a_973_);
-lean_dec_ref_known(v___x_972_, 2);
-v___x_974_ = ((lean_object*)(l_Lake_Git_upstreamBranch___closed__0));
-v___x_975_ = l_Lake_GitRepo_resolveRemoteRevision(v___x_974_, v_remote_969_, v_repo_967_, v_a_973_);
-return v___x_975_;
+lean_object* v_a_971_; lean_object* v___x_972_; lean_object* v___x_973_; 
+v_a_971_ = lean_ctor_get(v___x_970_, 1);
+lean_inc(v_a_971_);
+lean_dec_ref_known(v___x_970_, 2);
+v___x_972_ = ((lean_object*)(l_Lake_Git_upstreamBranch___closed__0));
+v___x_973_ = l_Lake_GitRepo_resolveRemoteRevision(v___x_972_, v_remote_967_, v_repo_965_, v_a_971_);
+return v___x_973_;
 }
 }
 else
 {
-lean_object* v_a_979_; lean_object* v_a_980_; lean_object* v___x_982_; uint8_t v_isShared_983_; uint8_t v_isSharedCheck_987_; 
-lean_dec_ref(v_remote_969_);
-lean_dec(v_rev_x3f_968_);
-lean_dec_ref(v_repo_967_);
-v_a_979_ = lean_ctor_get(v___x_972_, 0);
-v_a_980_ = lean_ctor_get(v___x_972_, 1);
-v_isSharedCheck_987_ = !lean_is_exclusive(v___x_972_);
-if (v_isSharedCheck_987_ == 0)
+lean_object* v_a_977_; lean_object* v_a_978_; lean_object* v___x_980_; uint8_t v_isShared_981_; uint8_t v_isSharedCheck_985_; 
+lean_dec_ref(v_remote_967_);
+lean_dec(v_rev_x3f_966_);
+lean_dec_ref(v_repo_965_);
+v_a_977_ = lean_ctor_get(v___x_970_, 0);
+v_a_978_ = lean_ctor_get(v___x_970_, 1);
+v_isSharedCheck_985_ = !lean_is_exclusive(v___x_970_);
+if (v_isSharedCheck_985_ == 0)
 {
-v___x_982_ = v___x_972_;
-v_isShared_983_ = v_isSharedCheck_987_;
-goto v_resetjp_981_;
+v___x_980_ = v___x_970_;
+v_isShared_981_ = v_isSharedCheck_985_;
+goto v_resetjp_979_;
 }
 else
 {
-lean_inc(v_a_980_);
-lean_inc(v_a_979_);
-lean_dec(v___x_972_);
-v___x_982_ = lean_box(0);
-v_isShared_983_ = v_isSharedCheck_987_;
-goto v_resetjp_981_;
+lean_inc(v_a_978_);
+lean_inc(v_a_977_);
+lean_dec(v___x_970_);
+v___x_980_ = lean_box(0);
+v_isShared_981_ = v_isSharedCheck_985_;
+goto v_resetjp_979_;
 }
-v_resetjp_981_:
+v_resetjp_979_:
 {
-lean_object* v___x_985_; 
-if (v_isShared_983_ == 0)
+lean_object* v___x_983_; 
+if (v_isShared_981_ == 0)
 {
-v___x_985_ = v___x_982_;
-goto v_reusejp_984_;
+v___x_983_ = v___x_980_;
+goto v_reusejp_982_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_986_; 
-v_reuseFailAlloc_986_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_986_, 0, v_a_979_);
-lean_ctor_set(v_reuseFailAlloc_986_, 1, v_a_980_);
-v___x_985_ = v_reuseFailAlloc_986_;
-goto v_reusejp_984_;
+lean_object* v_reuseFailAlloc_984_; 
+v_reuseFailAlloc_984_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_984_, 0, v_a_977_);
+lean_ctor_set(v_reuseFailAlloc_984_, 1, v_a_978_);
+v___x_983_ = v_reuseFailAlloc_984_;
+goto v_reusejp_982_;
 }
-v_reusejp_984_:
+v_reusejp_982_:
 {
-return v___x_985_;
+return v___x_983_;
 }
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_findRemoteRevision___boxed(lean_object* v_repo_988_, lean_object* v_rev_x3f_989_, lean_object* v_remote_990_, lean_object* v_a_991_, lean_object* v_a_992_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_findRemoteRevision___boxed(lean_object* v_repo_986_, lean_object* v_rev_x3f_987_, lean_object* v_remote_988_, lean_object* v_a_989_, lean_object* v_a_990_){
 _start:
 {
-lean_object* v_res_993_; 
-v_res_993_ = l_Lake_GitRepo_findRemoteRevision(v_repo_988_, v_rev_x3f_989_, v_remote_990_, v_a_991_);
-return v_res_993_;
+lean_object* v_res_991_; 
+v_res_991_ = l_Lake_GitRepo_findRemoteRevision(v_repo_986_, v_rev_x3f_987_, v_remote_988_, v_a_989_);
+return v_res_991_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_branchExists___closed__2(void){
 _start:
 {
-lean_object* v___x_996_; lean_object* v___x_997_; lean_object* v___x_998_; lean_object* v___x_999_; 
-v___x_996_ = ((lean_object*)(l_Lake_GitRepo_branchExists___closed__0));
-v___x_997_ = lean_unsigned_to_nat(3u);
-v___x_998_ = lean_mk_empty_array_with_capacity(v___x_997_);
-v___x_999_ = lean_array_push(v___x_998_, v___x_996_);
-return v___x_999_;
+lean_object* v___x_994_; lean_object* v___x_995_; lean_object* v___x_996_; lean_object* v___x_997_; 
+v___x_994_ = ((lean_object*)(l_Lake_GitRepo_branchExists___closed__0));
+v___x_995_ = lean_unsigned_to_nat(3u);
+v___x_996_ = lean_mk_empty_array_with_capacity(v___x_995_);
+v___x_997_ = lean_array_push(v___x_996_, v___x_994_);
+return v___x_997_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_branchExists___closed__3(void){
 _start:
 {
-lean_object* v___x_1000_; lean_object* v___x_1001_; lean_object* v___x_1002_; 
-v___x_1000_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__0));
-v___x_1001_ = lean_obj_once(&l_Lake_GitRepo_branchExists___closed__2, &l_Lake_GitRepo_branchExists___closed__2_once, _init_l_Lake_GitRepo_branchExists___closed__2);
-v___x_1002_ = lean_array_push(v___x_1001_, v___x_1000_);
-return v___x_1002_;
+lean_object* v___x_998_; lean_object* v___x_999_; lean_object* v___x_1000_; 
+v___x_998_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__0));
+v___x_999_ = lean_obj_once(&l_Lake_GitRepo_branchExists___closed__2, &l_Lake_GitRepo_branchExists___closed__2_once, _init_l_Lake_GitRepo_branchExists___closed__2);
+v___x_1000_ = lean_array_push(v___x_999_, v___x_998_);
+return v___x_1000_;
 }
 }
-LEAN_EXPORT uint8_t l_Lake_GitRepo_branchExists(lean_object* v_rev_1003_, lean_object* v_repo_1004_){
+LEAN_EXPORT uint8_t l_Lake_GitRepo_branchExists(lean_object* v_rev_1001_, lean_object* v_repo_1002_){
 _start:
 {
-lean_object* v___x_1006_; lean_object* v___x_1007_; lean_object* v___x_1008_; lean_object* v___x_1009_; lean_object* v___x_1010_; lean_object* v___x_1011_; lean_object* v___x_1012_; lean_object* v___x_1013_; uint8_t v___x_1014_; uint8_t v___x_1015_; lean_object* v___x_1016_; uint8_t v___x_1017_; 
-v___x_1006_ = ((lean_object*)(l_Lake_GitRepo_branchExists___closed__1));
-v___x_1007_ = lean_string_append(v___x_1006_, v_rev_1003_);
-v___x_1008_ = lean_obj_once(&l_Lake_GitRepo_branchExists___closed__3, &l_Lake_GitRepo_branchExists___closed__3_once, _init_l_Lake_GitRepo_branchExists___closed__3);
-v___x_1009_ = lean_array_push(v___x_1008_, v___x_1007_);
-v___x_1010_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1011_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1012_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1012_, 0, v_repo_1004_);
-v___x_1013_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1014_ = 1;
-v___x_1015_ = 0;
-v___x_1016_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1016_, 0, v___x_1010_);
-lean_ctor_set(v___x_1016_, 1, v___x_1011_);
-lean_ctor_set(v___x_1016_, 2, v___x_1009_);
-lean_ctor_set(v___x_1016_, 3, v___x_1012_);
-lean_ctor_set(v___x_1016_, 4, v___x_1013_);
-lean_ctor_set_uint8(v___x_1016_, sizeof(void*)*5, v___x_1014_);
-lean_ctor_set_uint8(v___x_1016_, sizeof(void*)*5 + 1, v___x_1015_);
-v___x_1017_ = l_Lake_testProc(v___x_1016_);
-return v___x_1017_;
+lean_object* v___x_1004_; lean_object* v___x_1005_; lean_object* v___x_1006_; lean_object* v___x_1007_; lean_object* v___x_1008_; lean_object* v___x_1009_; lean_object* v___x_1010_; lean_object* v___x_1011_; uint8_t v___x_1012_; uint8_t v___x_1013_; lean_object* v___x_1014_; uint8_t v___x_1015_; 
+v___x_1004_ = ((lean_object*)(l_Lake_GitRepo_branchExists___closed__1));
+v___x_1005_ = lean_string_append(v___x_1004_, v_rev_1001_);
+v___x_1006_ = lean_obj_once(&l_Lake_GitRepo_branchExists___closed__3, &l_Lake_GitRepo_branchExists___closed__3_once, _init_l_Lake_GitRepo_branchExists___closed__3);
+v___x_1007_ = lean_array_push(v___x_1006_, v___x_1005_);
+v___x_1008_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1009_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1010_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1010_, 0, v_repo_1002_);
+v___x_1011_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1012_ = 1;
+v___x_1013_ = 0;
+v___x_1014_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1014_, 0, v___x_1008_);
+lean_ctor_set(v___x_1014_, 1, v___x_1009_);
+lean_ctor_set(v___x_1014_, 2, v___x_1007_);
+lean_ctor_set(v___x_1014_, 3, v___x_1010_);
+lean_ctor_set(v___x_1014_, 4, v___x_1011_);
+lean_ctor_set_uint8(v___x_1014_, sizeof(void*)*5, v___x_1012_);
+lean_ctor_set_uint8(v___x_1014_, sizeof(void*)*5 + 1, v___x_1013_);
+v___x_1015_ = l_Lake_testProc(v___x_1014_);
+return v___x_1015_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_branchExists___boxed(lean_object* v_rev_1018_, lean_object* v_repo_1019_, lean_object* v_a_1020_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_branchExists___boxed(lean_object* v_rev_1016_, lean_object* v_repo_1017_, lean_object* v_a_1018_){
 _start:
 {
-uint8_t v_res_1021_; lean_object* v_r_1022_; 
-v_res_1021_ = l_Lake_GitRepo_branchExists(v_rev_1018_, v_repo_1019_);
-lean_dec_ref(v_rev_1018_);
-v_r_1022_ = lean_box(v_res_1021_);
-return v_r_1022_;
+uint8_t v_res_1019_; lean_object* v_r_1020_; 
+v_res_1019_ = l_Lake_GitRepo_branchExists(v_rev_1016_, v_repo_1017_);
+lean_dec_ref(v_rev_1016_);
+v_r_1020_ = lean_box(v_res_1019_);
+return v_r_1020_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_revisionExists___closed__0(void){
 _start:
 {
-lean_object* v___x_1023_; lean_object* v___x_1024_; lean_object* v___x_1025_; lean_object* v___x_1026_; 
-v___x_1023_ = ((lean_object*)(l_Lake_GitRepo_insideWorkTree___closed__0));
-v___x_1024_ = lean_unsigned_to_nat(3u);
-v___x_1025_ = lean_mk_empty_array_with_capacity(v___x_1024_);
-v___x_1026_ = lean_array_push(v___x_1025_, v___x_1023_);
-return v___x_1026_;
+lean_object* v___x_1021_; lean_object* v___x_1022_; lean_object* v___x_1023_; lean_object* v___x_1024_; 
+v___x_1021_ = ((lean_object*)(l_Lake_GitRepo_insideWorkTree___closed__0));
+v___x_1022_ = lean_unsigned_to_nat(3u);
+v___x_1023_ = lean_mk_empty_array_with_capacity(v___x_1022_);
+v___x_1024_ = lean_array_push(v___x_1023_, v___x_1021_);
+return v___x_1024_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_revisionExists___closed__1(void){
 _start:
 {
-lean_object* v___x_1027_; lean_object* v___x_1028_; lean_object* v___x_1029_; 
-v___x_1027_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__0));
-v___x_1028_ = lean_obj_once(&l_Lake_GitRepo_revisionExists___closed__0, &l_Lake_GitRepo_revisionExists___closed__0_once, _init_l_Lake_GitRepo_revisionExists___closed__0);
-v___x_1029_ = lean_array_push(v___x_1028_, v___x_1027_);
-return v___x_1029_;
+lean_object* v___x_1025_; lean_object* v___x_1026_; lean_object* v___x_1027_; 
+v___x_1025_ = ((lean_object*)(l_Lake_GitRepo_resolveRevision_x3f___closed__0));
+v___x_1026_ = lean_obj_once(&l_Lake_GitRepo_revisionExists___closed__0, &l_Lake_GitRepo_revisionExists___closed__0_once, _init_l_Lake_GitRepo_revisionExists___closed__0);
+v___x_1027_ = lean_array_push(v___x_1026_, v___x_1025_);
+return v___x_1027_;
 }
 }
-LEAN_EXPORT uint8_t l_Lake_GitRepo_revisionExists(lean_object* v_rev_1030_, lean_object* v_repo_1031_){
+LEAN_EXPORT uint8_t l_Lake_GitRepo_revisionExists(lean_object* v_rev_1028_, lean_object* v_repo_1029_){
 _start:
 {
-lean_object* v___x_1033_; lean_object* v___x_1034_; lean_object* v___x_1035_; lean_object* v___x_1036_; lean_object* v___x_1037_; lean_object* v___x_1038_; lean_object* v___x_1039_; lean_object* v___x_1040_; uint8_t v___x_1041_; uint8_t v___x_1042_; lean_object* v___x_1043_; uint8_t v___x_1044_; 
-v___x_1033_ = ((lean_object*)(l_Lake_GitRepo_findCommit_x3f___closed__0));
-v___x_1034_ = lean_string_append(v_rev_1030_, v___x_1033_);
-v___x_1035_ = lean_obj_once(&l_Lake_GitRepo_revisionExists___closed__1, &l_Lake_GitRepo_revisionExists___closed__1_once, _init_l_Lake_GitRepo_revisionExists___closed__1);
-v___x_1036_ = lean_array_push(v___x_1035_, v___x_1034_);
-v___x_1037_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1038_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1039_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1039_, 0, v_repo_1031_);
-v___x_1040_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1041_ = 1;
-v___x_1042_ = 0;
-v___x_1043_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1043_, 0, v___x_1037_);
-lean_ctor_set(v___x_1043_, 1, v___x_1038_);
-lean_ctor_set(v___x_1043_, 2, v___x_1036_);
-lean_ctor_set(v___x_1043_, 3, v___x_1039_);
-lean_ctor_set(v___x_1043_, 4, v___x_1040_);
-lean_ctor_set_uint8(v___x_1043_, sizeof(void*)*5, v___x_1041_);
-lean_ctor_set_uint8(v___x_1043_, sizeof(void*)*5 + 1, v___x_1042_);
-v___x_1044_ = l_Lake_testProc(v___x_1043_);
-return v___x_1044_;
+lean_object* v___x_1031_; lean_object* v___x_1032_; lean_object* v___x_1033_; lean_object* v___x_1034_; lean_object* v___x_1035_; lean_object* v___x_1036_; lean_object* v___x_1037_; lean_object* v___x_1038_; uint8_t v___x_1039_; uint8_t v___x_1040_; lean_object* v___x_1041_; uint8_t v___x_1042_; 
+v___x_1031_ = ((lean_object*)(l_Lake_GitRepo_findCommit_x3f___closed__0));
+v___x_1032_ = lean_string_append(v_rev_1028_, v___x_1031_);
+v___x_1033_ = lean_obj_once(&l_Lake_GitRepo_revisionExists___closed__1, &l_Lake_GitRepo_revisionExists___closed__1_once, _init_l_Lake_GitRepo_revisionExists___closed__1);
+v___x_1034_ = lean_array_push(v___x_1033_, v___x_1032_);
+v___x_1035_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1036_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1037_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1037_, 0, v_repo_1029_);
+v___x_1038_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1039_ = 1;
+v___x_1040_ = 0;
+v___x_1041_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1041_, 0, v___x_1035_);
+lean_ctor_set(v___x_1041_, 1, v___x_1036_);
+lean_ctor_set(v___x_1041_, 2, v___x_1034_);
+lean_ctor_set(v___x_1041_, 3, v___x_1037_);
+lean_ctor_set(v___x_1041_, 4, v___x_1038_);
+lean_ctor_set_uint8(v___x_1041_, sizeof(void*)*5, v___x_1039_);
+lean_ctor_set_uint8(v___x_1041_, sizeof(void*)*5 + 1, v___x_1040_);
+v___x_1042_ = l_Lake_testProc(v___x_1041_);
+return v___x_1042_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_revisionExists___boxed(lean_object* v_rev_1045_, lean_object* v_repo_1046_, lean_object* v_a_1047_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_revisionExists___boxed(lean_object* v_rev_1043_, lean_object* v_repo_1044_, lean_object* v_a_1045_){
 _start:
 {
-uint8_t v_res_1048_; lean_object* v_r_1049_; 
-v_res_1048_ = l_Lake_GitRepo_revisionExists(v_rev_1045_, v_repo_1046_);
-v_r_1049_ = lean_box(v_res_1048_);
-return v_r_1049_;
+uint8_t v_res_1046_; lean_object* v_r_1047_; 
+v_res_1046_ = l_Lake_GitRepo_revisionExists(v_rev_1043_, v_repo_1044_);
+v_r_1047_ = lean_box(v_res_1046_);
+return v_r_1047_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getTags(lean_object* v_repo_1055_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getTags(lean_object* v_repo_1053_){
 _start:
 {
-lean_object* v___x_1057_; lean_object* v___x_1058_; lean_object* v___x_1059_; lean_object* v___x_1060_; lean_object* v___x_1061_; lean_object* v___x_1062_; lean_object* v___x_1063_; uint8_t v___x_1064_; uint8_t v___x_1065_; lean_object* v___x_1066_; lean_object* v___x_1067_; 
-v___x_1057_ = lean_box(0);
-v___x_1058_ = ((lean_object*)(l_Lake_GitRepo_getTags___closed__1));
-v___x_1059_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1060_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1061_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1061_, 0, v_repo_1055_);
-v___x_1062_ = lean_unsigned_to_nat(0u);
-v___x_1063_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1064_ = 1;
-v___x_1065_ = 0;
-v___x_1066_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1066_, 0, v___x_1059_);
-lean_ctor_set(v___x_1066_, 1, v___x_1060_);
-lean_ctor_set(v___x_1066_, 2, v___x_1058_);
-lean_ctor_set(v___x_1066_, 3, v___x_1061_);
-lean_ctor_set(v___x_1066_, 4, v___x_1063_);
-lean_ctor_set_uint8(v___x_1066_, sizeof(void*)*5, v___x_1064_);
-lean_ctor_set_uint8(v___x_1066_, sizeof(void*)*5 + 1, v___x_1065_);
-v___x_1067_ = l_Lake_captureProc_x3f(v___x_1066_);
-if (lean_obj_tag(v___x_1067_) == 1)
+lean_object* v___x_1055_; lean_object* v___x_1056_; lean_object* v___x_1057_; lean_object* v___x_1058_; lean_object* v___x_1059_; lean_object* v___x_1060_; lean_object* v___x_1061_; uint8_t v___x_1062_; uint8_t v___x_1063_; lean_object* v___x_1064_; lean_object* v___x_1065_; 
+v___x_1055_ = lean_box(0);
+v___x_1056_ = ((lean_object*)(l_Lake_GitRepo_getTags___closed__1));
+v___x_1057_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1058_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1059_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1059_, 0, v_repo_1053_);
+v___x_1060_ = lean_unsigned_to_nat(0u);
+v___x_1061_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1062_ = 1;
+v___x_1063_ = 0;
+v___x_1064_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1064_, 0, v___x_1057_);
+lean_ctor_set(v___x_1064_, 1, v___x_1058_);
+lean_ctor_set(v___x_1064_, 2, v___x_1056_);
+lean_ctor_set(v___x_1064_, 3, v___x_1059_);
+lean_ctor_set(v___x_1064_, 4, v___x_1061_);
+lean_ctor_set_uint8(v___x_1064_, sizeof(void*)*5, v___x_1062_);
+lean_ctor_set_uint8(v___x_1064_, sizeof(void*)*5 + 1, v___x_1063_);
+v___x_1065_ = l_Lake_captureProc_x3f(v___x_1064_);
+if (lean_obj_tag(v___x_1065_) == 1)
 {
-lean_object* v_val_1068_; lean_object* v___x_1069_; lean_object* v___x_1070_; lean_object* v___x_1071_; lean_object* v___x_1072_; lean_object* v___x_1073_; 
-v_val_1068_ = lean_ctor_get(v___x_1067_, 0);
-lean_inc_n(v_val_1068_, 2);
-lean_dec_ref_known(v___x_1067_, 1);
-v___x_1069_ = lean_string_utf8_byte_size(v_val_1068_);
-v___x_1070_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_1070_, 0, v_val_1068_);
-lean_ctor_set(v___x_1070_, 1, v___x_1062_);
-lean_ctor_set(v___x_1070_, 2, v___x_1069_);
-v___x_1071_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0);
-v___x_1072_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v_val_1068_, v___x_1070_, v___x_1069_, v___x_1071_, v___x_1063_);
-lean_dec_ref_known(v___x_1070_, 3);
-v___x_1073_ = lean_array_to_list(v___x_1072_);
-return v___x_1073_;
+lean_object* v_val_1066_; lean_object* v___x_1067_; lean_object* v___x_1068_; lean_object* v___x_1069_; lean_object* v___x_1070_; lean_object* v___x_1071_; 
+v_val_1066_ = lean_ctor_get(v___x_1065_, 0);
+lean_inc_n(v_val_1066_, 2);
+lean_dec_ref_known(v___x_1065_, 1);
+v___x_1067_ = lean_string_utf8_byte_size(v_val_1066_);
+v___x_1068_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_1068_, 0, v_val_1066_);
+lean_ctor_set(v___x_1068_, 1, v___x_1060_);
+lean_ctor_set(v___x_1068_, 2, v___x_1067_);
+v___x_1069_ = lean_obj_once(&l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0, &l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0_once, _init_l_String_Slice_splitToSubslice___at___00Lake_GitRepo_getHeadRevisions_spec__0___closed__0);
+v___x_1070_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lake_GitRepo_getHeadRevisions_spec__1___redArg(v_val_1066_, v___x_1068_, v___x_1067_, v___x_1069_, v___x_1061_);
+lean_dec_ref_known(v___x_1068_, 3);
+v___x_1071_ = lean_array_to_list(v___x_1070_);
+return v___x_1071_;
 }
 else
 {
-lean_dec(v___x_1067_);
-return v___x_1057_;
+lean_dec(v___x_1065_);
+return v___x_1055_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getTags___boxed(lean_object* v_repo_1074_, lean_object* v_a_1075_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getTags___boxed(lean_object* v_repo_1072_, lean_object* v_a_1073_){
 _start:
 {
-lean_object* v_res_1076_; 
-v_res_1076_ = l_Lake_GitRepo_getTags(v_repo_1074_);
-return v_res_1076_;
+lean_object* v_res_1074_; 
+v_res_1074_ = l_Lake_GitRepo_getTags(v_repo_1072_);
+return v_res_1074_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_findTag_x3f___closed__2(void){
 _start:
 {
-lean_object* v___x_1079_; lean_object* v___x_1080_; lean_object* v___x_1081_; lean_object* v___x_1082_; 
-v___x_1079_ = ((lean_object*)(l_Lake_GitRepo_findTag_x3f___closed__0));
-v___x_1080_ = lean_unsigned_to_nat(4u);
-v___x_1081_ = lean_mk_empty_array_with_capacity(v___x_1080_);
-v___x_1082_ = lean_array_push(v___x_1081_, v___x_1079_);
-return v___x_1082_;
+lean_object* v___x_1077_; lean_object* v___x_1078_; lean_object* v___x_1079_; lean_object* v___x_1080_; 
+v___x_1077_ = ((lean_object*)(l_Lake_GitRepo_findTag_x3f___closed__0));
+v___x_1078_ = lean_unsigned_to_nat(4u);
+v___x_1079_ = lean_mk_empty_array_with_capacity(v___x_1078_);
+v___x_1080_ = lean_array_push(v___x_1079_, v___x_1077_);
+return v___x_1080_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_findTag_x3f___closed__3(void){
 _start:
 {
-lean_object* v___x_1083_; lean_object* v___x_1084_; lean_object* v___x_1085_; 
-v___x_1083_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__1));
-v___x_1084_ = lean_obj_once(&l_Lake_GitRepo_findTag_x3f___closed__2, &l_Lake_GitRepo_findTag_x3f___closed__2_once, _init_l_Lake_GitRepo_findTag_x3f___closed__2);
-v___x_1085_ = lean_array_push(v___x_1084_, v___x_1083_);
-return v___x_1085_;
+lean_object* v___x_1081_; lean_object* v___x_1082_; lean_object* v___x_1083_; 
+v___x_1081_ = ((lean_object*)(l_Lake_GitRepo_fetch___closed__1));
+v___x_1082_ = lean_obj_once(&l_Lake_GitRepo_findTag_x3f___closed__2, &l_Lake_GitRepo_findTag_x3f___closed__2_once, _init_l_Lake_GitRepo_findTag_x3f___closed__2);
+v___x_1083_ = lean_array_push(v___x_1082_, v___x_1081_);
+return v___x_1083_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_findTag_x3f___closed__4(void){
 _start:
 {
-lean_object* v___x_1086_; lean_object* v___x_1087_; lean_object* v___x_1088_; 
-v___x_1086_ = ((lean_object*)(l_Lake_GitRepo_findTag_x3f___closed__1));
-v___x_1087_ = lean_obj_once(&l_Lake_GitRepo_findTag_x3f___closed__3, &l_Lake_GitRepo_findTag_x3f___closed__3_once, _init_l_Lake_GitRepo_findTag_x3f___closed__3);
-v___x_1088_ = lean_array_push(v___x_1087_, v___x_1086_);
-return v___x_1088_;
+lean_object* v___x_1084_; lean_object* v___x_1085_; lean_object* v___x_1086_; 
+v___x_1084_ = ((lean_object*)(l_Lake_GitRepo_findTag_x3f___closed__1));
+v___x_1085_ = lean_obj_once(&l_Lake_GitRepo_findTag_x3f___closed__3, &l_Lake_GitRepo_findTag_x3f___closed__3_once, _init_l_Lake_GitRepo_findTag_x3f___closed__3);
+v___x_1086_ = lean_array_push(v___x_1085_, v___x_1084_);
+return v___x_1086_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_findTag_x3f(lean_object* v_rev_1089_, lean_object* v_repo_1090_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_findTag_x3f(lean_object* v_rev_1087_, lean_object* v_repo_1088_){
 _start:
 {
-lean_object* v___x_1092_; lean_object* v___x_1093_; lean_object* v___x_1094_; lean_object* v___x_1095_; lean_object* v___x_1096_; lean_object* v___x_1097_; uint8_t v___x_1098_; uint8_t v___x_1099_; lean_object* v___x_1100_; lean_object* v___x_1101_; 
-v___x_1092_ = lean_obj_once(&l_Lake_GitRepo_findTag_x3f___closed__4, &l_Lake_GitRepo_findTag_x3f___closed__4_once, _init_l_Lake_GitRepo_findTag_x3f___closed__4);
-v___x_1093_ = lean_array_push(v___x_1092_, v_rev_1089_);
-v___x_1094_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1095_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1096_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1096_, 0, v_repo_1090_);
-v___x_1097_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1098_ = 1;
-v___x_1099_ = 0;
-v___x_1100_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1100_, 0, v___x_1094_);
-lean_ctor_set(v___x_1100_, 1, v___x_1095_);
-lean_ctor_set(v___x_1100_, 2, v___x_1093_);
-lean_ctor_set(v___x_1100_, 3, v___x_1096_);
-lean_ctor_set(v___x_1100_, 4, v___x_1097_);
-lean_ctor_set_uint8(v___x_1100_, sizeof(void*)*5, v___x_1098_);
-lean_ctor_set_uint8(v___x_1100_, sizeof(void*)*5 + 1, v___x_1099_);
-v___x_1101_ = l_Lake_captureProc_x3f(v___x_1100_);
-return v___x_1101_;
+lean_object* v___x_1090_; lean_object* v___x_1091_; lean_object* v___x_1092_; lean_object* v___x_1093_; lean_object* v___x_1094_; lean_object* v___x_1095_; uint8_t v___x_1096_; uint8_t v___x_1097_; lean_object* v___x_1098_; lean_object* v___x_1099_; 
+v___x_1090_ = lean_obj_once(&l_Lake_GitRepo_findTag_x3f___closed__4, &l_Lake_GitRepo_findTag_x3f___closed__4_once, _init_l_Lake_GitRepo_findTag_x3f___closed__4);
+v___x_1091_ = lean_array_push(v___x_1090_, v_rev_1087_);
+v___x_1092_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1093_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1094_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1094_, 0, v_repo_1088_);
+v___x_1095_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1096_ = 1;
+v___x_1097_ = 0;
+v___x_1098_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1098_, 0, v___x_1092_);
+lean_ctor_set(v___x_1098_, 1, v___x_1093_);
+lean_ctor_set(v___x_1098_, 2, v___x_1091_);
+lean_ctor_set(v___x_1098_, 3, v___x_1094_);
+lean_ctor_set(v___x_1098_, 4, v___x_1095_);
+lean_ctor_set_uint8(v___x_1098_, sizeof(void*)*5, v___x_1096_);
+lean_ctor_set_uint8(v___x_1098_, sizeof(void*)*5 + 1, v___x_1097_);
+v___x_1099_ = l_Lake_captureProc_x3f(v___x_1098_);
+return v___x_1099_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_findTag_x3f___boxed(lean_object* v_rev_1102_, lean_object* v_repo_1103_, lean_object* v_a_1104_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_findTag_x3f___boxed(lean_object* v_rev_1100_, lean_object* v_repo_1101_, lean_object* v_a_1102_){
 _start:
 {
-lean_object* v_res_1105_; 
-v_res_1105_ = l_Lake_GitRepo_findTag_x3f(v_rev_1102_, v_repo_1103_);
-return v_res_1105_;
+lean_object* v_res_1103_; 
+v_res_1103_ = l_Lake_GitRepo_findTag_x3f(v_rev_1100_, v_repo_1101_);
+return v_res_1103_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__2(void){
 _start:
 {
-lean_object* v___x_1108_; lean_object* v___x_1109_; lean_object* v___x_1110_; lean_object* v___x_1111_; 
-v___x_1108_ = ((lean_object*)(l_Lake_GitRepo_getRemoteUrl_x3f___closed__0));
-v___x_1109_ = lean_unsigned_to_nat(3u);
-v___x_1110_ = lean_mk_empty_array_with_capacity(v___x_1109_);
-v___x_1111_ = lean_array_push(v___x_1110_, v___x_1108_);
-return v___x_1111_;
+lean_object* v___x_1106_; lean_object* v___x_1107_; lean_object* v___x_1108_; lean_object* v___x_1109_; 
+v___x_1106_ = ((lean_object*)(l_Lake_GitRepo_getRemoteUrl_x3f___closed__0));
+v___x_1107_ = lean_unsigned_to_nat(3u);
+v___x_1108_ = lean_mk_empty_array_with_capacity(v___x_1107_);
+v___x_1109_ = lean_array_push(v___x_1108_, v___x_1106_);
+return v___x_1109_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__3(void){
 _start:
 {
-lean_object* v___x_1112_; lean_object* v___x_1113_; lean_object* v___x_1114_; 
-v___x_1112_ = ((lean_object*)(l_Lake_GitRepo_getRemoteUrl_x3f___closed__1));
-v___x_1113_ = lean_obj_once(&l_Lake_GitRepo_getRemoteUrl_x3f___closed__2, &l_Lake_GitRepo_getRemoteUrl_x3f___closed__2_once, _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__2);
-v___x_1114_ = lean_array_push(v___x_1113_, v___x_1112_);
-return v___x_1114_;
+lean_object* v___x_1110_; lean_object* v___x_1111_; lean_object* v___x_1112_; 
+v___x_1110_ = ((lean_object*)(l_Lake_GitRepo_getRemoteUrl_x3f___closed__1));
+v___x_1111_ = lean_obj_once(&l_Lake_GitRepo_getRemoteUrl_x3f___closed__2, &l_Lake_GitRepo_getRemoteUrl_x3f___closed__2_once, _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__2);
+v___x_1112_ = lean_array_push(v___x_1111_, v___x_1110_);
+return v___x_1112_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getRemoteUrl_x3f(lean_object* v_remote_1115_, lean_object* v_repo_1116_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getRemoteUrl_x3f(lean_object* v_remote_1113_, lean_object* v_repo_1114_){
 _start:
 {
-lean_object* v___x_1118_; lean_object* v___x_1119_; lean_object* v___x_1120_; lean_object* v___x_1121_; lean_object* v___x_1122_; lean_object* v___x_1123_; uint8_t v___x_1124_; uint8_t v___x_1125_; lean_object* v___x_1126_; lean_object* v___x_1127_; 
-v___x_1118_ = lean_obj_once(&l_Lake_GitRepo_getRemoteUrl_x3f___closed__3, &l_Lake_GitRepo_getRemoteUrl_x3f___closed__3_once, _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__3);
-v___x_1119_ = lean_array_push(v___x_1118_, v_remote_1115_);
-v___x_1120_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1121_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1122_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1122_, 0, v_repo_1116_);
-v___x_1123_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1124_ = 1;
-v___x_1125_ = 0;
-v___x_1126_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1126_, 0, v___x_1120_);
-lean_ctor_set(v___x_1126_, 1, v___x_1121_);
-lean_ctor_set(v___x_1126_, 2, v___x_1119_);
-lean_ctor_set(v___x_1126_, 3, v___x_1122_);
-lean_ctor_set(v___x_1126_, 4, v___x_1123_);
-lean_ctor_set_uint8(v___x_1126_, sizeof(void*)*5, v___x_1124_);
-lean_ctor_set_uint8(v___x_1126_, sizeof(void*)*5 + 1, v___x_1125_);
-v___x_1127_ = l_Lake_captureProc_x3f(v___x_1126_);
-return v___x_1127_;
+lean_object* v___x_1116_; lean_object* v___x_1117_; lean_object* v___x_1118_; lean_object* v___x_1119_; lean_object* v___x_1120_; lean_object* v___x_1121_; uint8_t v___x_1122_; uint8_t v___x_1123_; lean_object* v___x_1124_; lean_object* v___x_1125_; 
+v___x_1116_ = lean_obj_once(&l_Lake_GitRepo_getRemoteUrl_x3f___closed__3, &l_Lake_GitRepo_getRemoteUrl_x3f___closed__3_once, _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__3);
+v___x_1117_ = lean_array_push(v___x_1116_, v_remote_1113_);
+v___x_1118_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1119_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1120_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1120_, 0, v_repo_1114_);
+v___x_1121_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1122_ = 1;
+v___x_1123_ = 0;
+v___x_1124_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1124_, 0, v___x_1118_);
+lean_ctor_set(v___x_1124_, 1, v___x_1119_);
+lean_ctor_set(v___x_1124_, 2, v___x_1117_);
+lean_ctor_set(v___x_1124_, 3, v___x_1120_);
+lean_ctor_set(v___x_1124_, 4, v___x_1121_);
+lean_ctor_set_uint8(v___x_1124_, sizeof(void*)*5, v___x_1122_);
+lean_ctor_set_uint8(v___x_1124_, sizeof(void*)*5 + 1, v___x_1123_);
+v___x_1125_ = l_Lake_captureProc_x3f(v___x_1124_);
+return v___x_1125_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getRemoteUrl_x3f___boxed(lean_object* v_remote_1128_, lean_object* v_repo_1129_, lean_object* v_a_1130_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getRemoteUrl_x3f___boxed(lean_object* v_remote_1126_, lean_object* v_repo_1127_, lean_object* v_a_1128_){
 _start:
 {
-lean_object* v_res_1131_; 
-v_res_1131_ = l_Lake_GitRepo_getRemoteUrl_x3f(v_remote_1128_, v_repo_1129_);
-return v_res_1131_;
+lean_object* v_res_1129_; 
+v_res_1129_ = l_Lake_GitRepo_getRemoteUrl_x3f(v_remote_1126_, v_repo_1127_);
+return v_res_1129_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_addRemote___closed__0(void){
 _start:
 {
-lean_object* v___x_1132_; lean_object* v___x_1133_; lean_object* v___x_1134_; lean_object* v___x_1135_; 
-v___x_1132_ = ((lean_object*)(l_Lake_GitRepo_getRemoteUrl_x3f___closed__0));
-v___x_1133_ = lean_unsigned_to_nat(4u);
-v___x_1134_ = lean_mk_empty_array_with_capacity(v___x_1133_);
-v___x_1135_ = lean_array_push(v___x_1134_, v___x_1132_);
-return v___x_1135_;
+lean_object* v___x_1130_; lean_object* v___x_1131_; lean_object* v___x_1132_; lean_object* v___x_1133_; 
+v___x_1130_ = ((lean_object*)(l_Lake_GitRepo_getRemoteUrl_x3f___closed__0));
+v___x_1131_ = lean_unsigned_to_nat(4u);
+v___x_1132_ = lean_mk_empty_array_with_capacity(v___x_1131_);
+v___x_1133_ = lean_array_push(v___x_1132_, v___x_1130_);
+return v___x_1133_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_addRemote___closed__1(void){
 _start:
 {
-lean_object* v___x_1136_; lean_object* v___x_1137_; lean_object* v___x_1138_; 
-v___x_1136_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__1));
-v___x_1137_ = lean_obj_once(&l_Lake_GitRepo_addRemote___closed__0, &l_Lake_GitRepo_addRemote___closed__0_once, _init_l_Lake_GitRepo_addRemote___closed__0);
-v___x_1138_ = lean_array_push(v___x_1137_, v___x_1136_);
-return v___x_1138_;
+lean_object* v___x_1134_; lean_object* v___x_1135_; lean_object* v___x_1136_; 
+v___x_1134_ = ((lean_object*)(l_Lake_GitRepo_addWorktreeDetach___closed__1));
+v___x_1135_ = lean_obj_once(&l_Lake_GitRepo_addRemote___closed__0, &l_Lake_GitRepo_addRemote___closed__0_once, _init_l_Lake_GitRepo_addRemote___closed__0);
+v___x_1136_ = lean_array_push(v___x_1135_, v___x_1134_);
+return v___x_1136_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_addRemote(lean_object* v_remote_1139_, lean_object* v_url_1140_, lean_object* v_repo_1141_, lean_object* v_a_1142_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_addRemote(lean_object* v_remote_1137_, lean_object* v_url_1138_, lean_object* v_repo_1139_, lean_object* v_a_1140_){
 _start:
 {
-lean_object* v___x_1144_; lean_object* v___x_1145_; lean_object* v___x_1146_; lean_object* v___x_1147_; lean_object* v___x_1148_; lean_object* v___x_1149_; lean_object* v___x_1150_; uint8_t v___x_1151_; uint8_t v___x_1152_; lean_object* v___x_1153_; lean_object* v___x_1154_; lean_object* v___x_1155_; 
-v___x_1144_ = lean_obj_once(&l_Lake_GitRepo_addRemote___closed__1, &l_Lake_GitRepo_addRemote___closed__1_once, _init_l_Lake_GitRepo_addRemote___closed__1);
-v___x_1145_ = lean_array_push(v___x_1144_, v_remote_1139_);
-v___x_1146_ = lean_array_push(v___x_1145_, v_url_1140_);
-v___x_1147_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1148_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1149_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1149_, 0, v_repo_1141_);
-v___x_1150_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1151_ = 1;
-v___x_1152_ = 0;
-v___x_1153_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1153_, 0, v___x_1147_);
-lean_ctor_set(v___x_1153_, 1, v___x_1148_);
-lean_ctor_set(v___x_1153_, 2, v___x_1146_);
-lean_ctor_set(v___x_1153_, 3, v___x_1149_);
-lean_ctor_set(v___x_1153_, 4, v___x_1150_);
-lean_ctor_set_uint8(v___x_1153_, sizeof(void*)*5, v___x_1151_);
-lean_ctor_set_uint8(v___x_1153_, sizeof(void*)*5 + 1, v___x_1152_);
-v___x_1154_ = lean_box(0);
-v___x_1155_ = l_Lake_proc(v___x_1153_, v___x_1151_, v___x_1154_, v_a_1142_);
-return v___x_1155_;
+lean_object* v___x_1142_; lean_object* v___x_1143_; lean_object* v___x_1144_; lean_object* v___x_1145_; lean_object* v___x_1146_; lean_object* v___x_1147_; lean_object* v___x_1148_; uint8_t v___x_1149_; uint8_t v___x_1150_; lean_object* v___x_1151_; lean_object* v___x_1152_; lean_object* v___x_1153_; 
+v___x_1142_ = lean_obj_once(&l_Lake_GitRepo_addRemote___closed__1, &l_Lake_GitRepo_addRemote___closed__1_once, _init_l_Lake_GitRepo_addRemote___closed__1);
+v___x_1143_ = lean_array_push(v___x_1142_, v_remote_1137_);
+v___x_1144_ = lean_array_push(v___x_1143_, v_url_1138_);
+v___x_1145_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1146_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1147_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1147_, 0, v_repo_1139_);
+v___x_1148_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1149_ = 1;
+v___x_1150_ = 0;
+v___x_1151_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1151_, 0, v___x_1145_);
+lean_ctor_set(v___x_1151_, 1, v___x_1146_);
+lean_ctor_set(v___x_1151_, 2, v___x_1144_);
+lean_ctor_set(v___x_1151_, 3, v___x_1147_);
+lean_ctor_set(v___x_1151_, 4, v___x_1148_);
+lean_ctor_set_uint8(v___x_1151_, sizeof(void*)*5, v___x_1149_);
+lean_ctor_set_uint8(v___x_1151_, sizeof(void*)*5 + 1, v___x_1150_);
+v___x_1152_ = lean_box(0);
+v___x_1153_ = l_Lake_proc(v___x_1151_, v___x_1149_, v___x_1152_, v_a_1140_);
+return v___x_1153_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_addRemote___boxed(lean_object* v_remote_1156_, lean_object* v_url_1157_, lean_object* v_repo_1158_, lean_object* v_a_1159_, lean_object* v_a_1160_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_addRemote___boxed(lean_object* v_remote_1154_, lean_object* v_url_1155_, lean_object* v_repo_1156_, lean_object* v_a_1157_, lean_object* v_a_1158_){
 _start:
 {
-lean_object* v_res_1161_; 
-v_res_1161_ = l_Lake_GitRepo_addRemote(v_remote_1156_, v_url_1157_, v_repo_1158_, v_a_1159_);
-return v_res_1161_;
+lean_object* v_res_1159_; 
+v_res_1159_ = l_Lake_GitRepo_addRemote(v_remote_1154_, v_url_1155_, v_repo_1156_, v_a_1157_);
+return v_res_1159_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_setRemoteUrl___closed__1(void){
 _start:
 {
-lean_object* v___x_1163_; lean_object* v___x_1164_; lean_object* v___x_1165_; 
-v___x_1163_ = ((lean_object*)(l_Lake_GitRepo_setRemoteUrl___closed__0));
-v___x_1164_ = lean_obj_once(&l_Lake_GitRepo_addRemote___closed__0, &l_Lake_GitRepo_addRemote___closed__0_once, _init_l_Lake_GitRepo_addRemote___closed__0);
-v___x_1165_ = lean_array_push(v___x_1164_, v___x_1163_);
-return v___x_1165_;
+lean_object* v___x_1161_; lean_object* v___x_1162_; lean_object* v___x_1163_; 
+v___x_1161_ = ((lean_object*)(l_Lake_GitRepo_setRemoteUrl___closed__0));
+v___x_1162_ = lean_obj_once(&l_Lake_GitRepo_addRemote___closed__0, &l_Lake_GitRepo_addRemote___closed__0_once, _init_l_Lake_GitRepo_addRemote___closed__0);
+v___x_1163_ = lean_array_push(v___x_1162_, v___x_1161_);
+return v___x_1163_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_setRemoteUrl(lean_object* v_remote_1166_, lean_object* v_url_1167_, lean_object* v_repo_1168_, lean_object* v_a_1169_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_setRemoteUrl(lean_object* v_remote_1164_, lean_object* v_url_1165_, lean_object* v_repo_1166_, lean_object* v_a_1167_){
 _start:
 {
-lean_object* v___x_1171_; lean_object* v___x_1172_; lean_object* v___x_1173_; lean_object* v___x_1174_; lean_object* v___x_1175_; lean_object* v___x_1176_; lean_object* v___x_1177_; uint8_t v___x_1178_; uint8_t v___x_1179_; lean_object* v___x_1180_; lean_object* v___x_1181_; lean_object* v___x_1182_; 
-v___x_1171_ = lean_obj_once(&l_Lake_GitRepo_setRemoteUrl___closed__1, &l_Lake_GitRepo_setRemoteUrl___closed__1_once, _init_l_Lake_GitRepo_setRemoteUrl___closed__1);
-v___x_1172_ = lean_array_push(v___x_1171_, v_remote_1166_);
-v___x_1173_ = lean_array_push(v___x_1172_, v_url_1167_);
-v___x_1174_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1175_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1176_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1176_, 0, v_repo_1168_);
-v___x_1177_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1178_ = 1;
-v___x_1179_ = 0;
-v___x_1180_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1180_, 0, v___x_1174_);
-lean_ctor_set(v___x_1180_, 1, v___x_1175_);
-lean_ctor_set(v___x_1180_, 2, v___x_1173_);
-lean_ctor_set(v___x_1180_, 3, v___x_1176_);
-lean_ctor_set(v___x_1180_, 4, v___x_1177_);
-lean_ctor_set_uint8(v___x_1180_, sizeof(void*)*5, v___x_1178_);
-lean_ctor_set_uint8(v___x_1180_, sizeof(void*)*5 + 1, v___x_1179_);
-v___x_1181_ = lean_box(0);
-v___x_1182_ = l_Lake_proc(v___x_1180_, v___x_1178_, v___x_1181_, v_a_1169_);
-return v___x_1182_;
+lean_object* v___x_1169_; lean_object* v___x_1170_; lean_object* v___x_1171_; lean_object* v___x_1172_; lean_object* v___x_1173_; lean_object* v___x_1174_; lean_object* v___x_1175_; uint8_t v___x_1176_; uint8_t v___x_1177_; lean_object* v___x_1178_; lean_object* v___x_1179_; lean_object* v___x_1180_; 
+v___x_1169_ = lean_obj_once(&l_Lake_GitRepo_setRemoteUrl___closed__1, &l_Lake_GitRepo_setRemoteUrl___closed__1_once, _init_l_Lake_GitRepo_setRemoteUrl___closed__1);
+v___x_1170_ = lean_array_push(v___x_1169_, v_remote_1164_);
+v___x_1171_ = lean_array_push(v___x_1170_, v_url_1165_);
+v___x_1172_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1173_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1174_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1174_, 0, v_repo_1166_);
+v___x_1175_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1176_ = 1;
+v___x_1177_ = 0;
+v___x_1178_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1178_, 0, v___x_1172_);
+lean_ctor_set(v___x_1178_, 1, v___x_1173_);
+lean_ctor_set(v___x_1178_, 2, v___x_1171_);
+lean_ctor_set(v___x_1178_, 3, v___x_1174_);
+lean_ctor_set(v___x_1178_, 4, v___x_1175_);
+lean_ctor_set_uint8(v___x_1178_, sizeof(void*)*5, v___x_1176_);
+lean_ctor_set_uint8(v___x_1178_, sizeof(void*)*5 + 1, v___x_1177_);
+v___x_1179_ = lean_box(0);
+v___x_1180_ = l_Lake_proc(v___x_1178_, v___x_1176_, v___x_1179_, v_a_1167_);
+return v___x_1180_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_setRemoteUrl___boxed(lean_object* v_remote_1183_, lean_object* v_url_1184_, lean_object* v_repo_1185_, lean_object* v_a_1186_, lean_object* v_a_1187_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_setRemoteUrl___boxed(lean_object* v_remote_1181_, lean_object* v_url_1182_, lean_object* v_repo_1183_, lean_object* v_a_1184_, lean_object* v_a_1185_){
 _start:
 {
-lean_object* v_res_1188_; 
-v_res_1188_ = l_Lake_GitRepo_setRemoteUrl(v_remote_1183_, v_url_1184_, v_repo_1185_, v_a_1186_);
-return v_res_1188_;
+lean_object* v_res_1186_; 
+v_res_1186_ = l_Lake_GitRepo_setRemoteUrl(v_remote_1181_, v_url_1182_, v_repo_1183_, v_a_1184_);
+return v_res_1186_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getFilteredRemoteUrl_x3f(lean_object* v_remote_1189_, lean_object* v_repo_1190_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getFilteredRemoteUrl_x3f(lean_object* v_remote_1187_, lean_object* v_repo_1188_){
 _start:
 {
-lean_object* v___x_1192_; 
-v___x_1192_ = l_Lake_GitRepo_getRemoteUrl_x3f(v_remote_1189_, v_repo_1190_);
-if (!lean_is_scalar(v___x_1192_))
+lean_object* v___x_1190_; 
+v___x_1190_ = l_Lake_GitRepo_getRemoteUrl_x3f(v_remote_1187_, v_repo_1188_);
+if (!lean_is_scalar(v___x_1190_))
 {
-lean_object* v_val_1193_; lean_object* v___x_1194_; 
-v_val_1193_ = lean_ctor_get(v___x_1192_, 0);
-lean_inc(v_val_1193_);
-lean_dec_ref_known(v___x_1192_, 1);
-v___x_1194_ = l_Lake_Git_filterUrl_x3f(v_val_1193_);
-return v___x_1194_;
+lean_object* v_val_1191_; lean_object* v___x_1192_; 
+v_val_1191_ = lean_ctor_get(v___x_1190_, 0);
+lean_inc(v_val_1191_);
+lean_dec_ref_known(v___x_1190_, 1);
+v___x_1192_ = l_Lake_Git_filterUrl_x3f(v_val_1191_);
+return v___x_1192_;
 }
 else
 {
-return v___x_1192_;
+return v___x_1190_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_getFilteredRemoteUrl_x3f___boxed(lean_object* v_remote_1195_, lean_object* v_repo_1196_, lean_object* v_a_1197_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_getFilteredRemoteUrl_x3f___boxed(lean_object* v_remote_1193_, lean_object* v_repo_1194_, lean_object* v_a_1195_){
 _start:
 {
-lean_object* v_res_1198_; 
-v_res_1198_ = l_Lake_GitRepo_getFilteredRemoteUrl_x3f(v_remote_1195_, v_repo_1196_);
-return v_res_1198_;
+lean_object* v_res_1196_; 
+v_res_1196_ = l_Lake_GitRepo_getFilteredRemoteUrl_x3f(v_remote_1193_, v_repo_1194_);
+return v_res_1196_;
 }
 }
 static lean_object* _init_l_Lake_GitRepo_pruneRemote___closed__1(void){
 _start:
 {
-lean_object* v___x_1200_; lean_object* v___x_1201_; lean_object* v___x_1202_; 
-v___x_1200_ = ((lean_object*)(l_Lake_GitRepo_pruneRemote___closed__0));
-v___x_1201_ = lean_obj_once(&l_Lake_GitRepo_getRemoteUrl_x3f___closed__2, &l_Lake_GitRepo_getRemoteUrl_x3f___closed__2_once, _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__2);
-v___x_1202_ = lean_array_push(v___x_1201_, v___x_1200_);
-return v___x_1202_;
+lean_object* v___x_1198_; lean_object* v___x_1199_; lean_object* v___x_1200_; 
+v___x_1198_ = ((lean_object*)(l_Lake_GitRepo_pruneRemote___closed__0));
+v___x_1199_ = lean_obj_once(&l_Lake_GitRepo_getRemoteUrl_x3f___closed__2, &l_Lake_GitRepo_getRemoteUrl_x3f___closed__2_once, _init_l_Lake_GitRepo_getRemoteUrl_x3f___closed__2);
+v___x_1200_ = lean_array_push(v___x_1199_, v___x_1198_);
+return v___x_1200_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_pruneRemote(lean_object* v_remote_1203_, lean_object* v_repo_1204_, lean_object* v_a_1205_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_pruneRemote(lean_object* v_remote_1201_, lean_object* v_repo_1202_, lean_object* v_a_1203_){
 _start:
 {
-lean_object* v___x_1207_; lean_object* v___x_1208_; lean_object* v___x_1209_; lean_object* v___x_1210_; lean_object* v___x_1211_; lean_object* v___x_1212_; uint8_t v___x_1213_; uint8_t v___x_1214_; lean_object* v___x_1215_; lean_object* v___x_1216_; lean_object* v___x_1217_; 
-v___x_1207_ = lean_obj_once(&l_Lake_GitRepo_pruneRemote___closed__1, &l_Lake_GitRepo_pruneRemote___closed__1_once, _init_l_Lake_GitRepo_pruneRemote___closed__1);
-v___x_1208_ = lean_array_push(v___x_1207_, v_remote_1203_);
-v___x_1209_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1210_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1211_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1211_, 0, v_repo_1204_);
-v___x_1212_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1213_ = 1;
-v___x_1214_ = 0;
-v___x_1215_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1215_, 0, v___x_1209_);
-lean_ctor_set(v___x_1215_, 1, v___x_1210_);
-lean_ctor_set(v___x_1215_, 2, v___x_1208_);
-lean_ctor_set(v___x_1215_, 3, v___x_1211_);
-lean_ctor_set(v___x_1215_, 4, v___x_1212_);
-lean_ctor_set_uint8(v___x_1215_, sizeof(void*)*5, v___x_1213_);
-lean_ctor_set_uint8(v___x_1215_, sizeof(void*)*5 + 1, v___x_1214_);
-v___x_1216_ = lean_box(0);
-v___x_1217_ = l_Lake_proc(v___x_1215_, v___x_1213_, v___x_1216_, v_a_1205_);
-return v___x_1217_;
+lean_object* v___x_1205_; lean_object* v___x_1206_; lean_object* v___x_1207_; lean_object* v___x_1208_; lean_object* v___x_1209_; lean_object* v___x_1210_; uint8_t v___x_1211_; uint8_t v___x_1212_; lean_object* v___x_1213_; lean_object* v___x_1214_; lean_object* v___x_1215_; 
+v___x_1205_ = lean_obj_once(&l_Lake_GitRepo_pruneRemote___closed__1, &l_Lake_GitRepo_pruneRemote___closed__1_once, _init_l_Lake_GitRepo_pruneRemote___closed__1);
+v___x_1206_ = lean_array_push(v___x_1205_, v_remote_1201_);
+v___x_1207_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1208_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1209_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1209_, 0, v_repo_1202_);
+v___x_1210_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1211_ = 1;
+v___x_1212_ = 0;
+v___x_1213_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1213_, 0, v___x_1207_);
+lean_ctor_set(v___x_1213_, 1, v___x_1208_);
+lean_ctor_set(v___x_1213_, 2, v___x_1206_);
+lean_ctor_set(v___x_1213_, 3, v___x_1209_);
+lean_ctor_set(v___x_1213_, 4, v___x_1210_);
+lean_ctor_set_uint8(v___x_1213_, sizeof(void*)*5, v___x_1211_);
+lean_ctor_set_uint8(v___x_1213_, sizeof(void*)*5 + 1, v___x_1212_);
+v___x_1214_ = lean_box(0);
+v___x_1215_ = l_Lake_proc(v___x_1213_, v___x_1211_, v___x_1214_, v_a_1203_);
+return v___x_1215_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_pruneRemote___boxed(lean_object* v_remote_1218_, lean_object* v_repo_1219_, lean_object* v_a_1220_, lean_object* v_a_1221_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_pruneRemote___boxed(lean_object* v_remote_1216_, lean_object* v_repo_1217_, lean_object* v_a_1218_, lean_object* v_a_1219_){
 _start:
 {
-lean_object* v_res_1222_; 
-v_res_1222_ = l_Lake_GitRepo_pruneRemote(v_remote_1218_, v_repo_1219_, v_a_1220_);
-return v_res_1222_;
+lean_object* v_res_1220_; 
+v_res_1220_ = l_Lake_GitRepo_pruneRemote(v_remote_1216_, v_repo_1217_, v_a_1218_);
+return v_res_1220_;
 }
 }
-LEAN_EXPORT uint8_t l_Lake_GitRepo_hasNoDiff(lean_object* v_repo_1233_){
+LEAN_EXPORT uint8_t l_Lake_GitRepo_hasNoDiff(lean_object* v_repo_1231_){
 _start:
 {
-lean_object* v___x_1235_; lean_object* v___x_1236_; lean_object* v___x_1237_; lean_object* v___x_1238_; lean_object* v___x_1239_; uint8_t v___x_1240_; uint8_t v___x_1241_; lean_object* v___x_1242_; uint8_t v___x_1243_; 
-v___x_1235_ = ((lean_object*)(l_Lake_GitRepo_hasNoDiff___closed__2));
-v___x_1236_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
-v___x_1237_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
-v___x_1238_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1238_, 0, v_repo_1233_);
-v___x_1239_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
-v___x_1240_ = 1;
-v___x_1241_ = 0;
-v___x_1242_ = lean_alloc_ctor(0, 5, 2);
-lean_ctor_set(v___x_1242_, 0, v___x_1236_);
-lean_ctor_set(v___x_1242_, 1, v___x_1237_);
-lean_ctor_set(v___x_1242_, 2, v___x_1235_);
-lean_ctor_set(v___x_1242_, 3, v___x_1238_);
-lean_ctor_set(v___x_1242_, 4, v___x_1239_);
-lean_ctor_set_uint8(v___x_1242_, sizeof(void*)*5, v___x_1240_);
-lean_ctor_set_uint8(v___x_1242_, sizeof(void*)*5 + 1, v___x_1241_);
-v___x_1243_ = l_Lake_testProc(v___x_1242_);
-return v___x_1243_;
+lean_object* v___x_1233_; lean_object* v___x_1234_; lean_object* v___x_1235_; lean_object* v___x_1236_; lean_object* v___x_1237_; uint8_t v___x_1238_; uint8_t v___x_1239_; lean_object* v___x_1240_; uint8_t v___x_1241_; 
+v___x_1233_ = ((lean_object*)(l_Lake_GitRepo_hasNoDiff___closed__2));
+v___x_1234_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__0));
+v___x_1235_ = ((lean_object*)(l_Lake_Git_filterUrl_x3f___closed__1));
+v___x_1236_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1236_, 0, v_repo_1231_);
+v___x_1237_ = ((lean_object*)(l_Lake_GitRepo_captureGit___closed__1));
+v___x_1238_ = 1;
+v___x_1239_ = 0;
+v___x_1240_ = lean_alloc_ctor(0, 5, 2);
+lean_ctor_set(v___x_1240_, 0, v___x_1234_);
+lean_ctor_set(v___x_1240_, 1, v___x_1235_);
+lean_ctor_set(v___x_1240_, 2, v___x_1233_);
+lean_ctor_set(v___x_1240_, 3, v___x_1236_);
+lean_ctor_set(v___x_1240_, 4, v___x_1237_);
+lean_ctor_set_uint8(v___x_1240_, sizeof(void*)*5, v___x_1238_);
+lean_ctor_set_uint8(v___x_1240_, sizeof(void*)*5 + 1, v___x_1239_);
+v___x_1241_ = l_Lake_testProc(v___x_1240_);
+return v___x_1241_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_hasNoDiff___boxed(lean_object* v_repo_1244_, lean_object* v_a_1245_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_hasNoDiff___boxed(lean_object* v_repo_1242_, lean_object* v_a_1243_){
 _start:
 {
-uint8_t v_res_1246_; lean_object* v_r_1247_; 
-v_res_1246_ = l_Lake_GitRepo_hasNoDiff(v_repo_1244_);
-v_r_1247_ = lean_box(v_res_1246_);
-return v_r_1247_;
+uint8_t v_res_1244_; lean_object* v_r_1245_; 
+v_res_1244_ = l_Lake_GitRepo_hasNoDiff(v_repo_1242_);
+v_r_1245_ = lean_box(v_res_1244_);
+return v_r_1245_;
 }
 }
-LEAN_EXPORT uint8_t l_Lake_GitRepo_hasDiff(lean_object* v_repo_1248_){
+LEAN_EXPORT uint8_t l_Lake_GitRepo_hasDiff(lean_object* v_repo_1246_){
 _start:
 {
-uint8_t v___x_1250_; 
-v___x_1250_ = l_Lake_GitRepo_hasNoDiff(v_repo_1248_);
-if (v___x_1250_ == 0)
+uint8_t v___x_1248_; 
+v___x_1248_ = l_Lake_GitRepo_hasNoDiff(v_repo_1246_);
+if (v___x_1248_ == 0)
 {
-uint8_t v___x_1251_; 
-v___x_1251_ = 1;
-return v___x_1251_;
+uint8_t v___x_1249_; 
+v___x_1249_ = 1;
+return v___x_1249_;
 }
 else
 {
-uint8_t v___x_1252_; 
-v___x_1252_ = 0;
-return v___x_1252_;
+uint8_t v___x_1250_; 
+v___x_1250_ = 0;
+return v___x_1250_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_GitRepo_hasDiff___boxed(lean_object* v_repo_1253_, lean_object* v_a_1254_){
+LEAN_EXPORT lean_object* l_Lake_GitRepo_hasDiff___boxed(lean_object* v_repo_1251_, lean_object* v_a_1252_){
 _start:
 {
-uint8_t v_res_1255_; lean_object* v_r_1256_; 
-v_res_1255_ = l_Lake_GitRepo_hasDiff(v_repo_1253_);
-v_r_1256_ = lean_box(v_res_1255_);
-return v_r_1256_;
+uint8_t v_res_1253_; lean_object* v_r_1254_; 
+v_res_1253_ = l_Lake_GitRepo_hasDiff(v_repo_1251_);
+v_r_1254_ = lean_box(v_res_1253_);
+return v_r_1254_;
 }
 }
 lean_object* runtime_initialize_Init_Data_ToString(uint8_t builtin);

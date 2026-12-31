@@ -493,7 +493,7 @@ return v___x_124_;
 }
 }
 }
-default: 
+case 6:
 {
 lean_object* v_k_127_; lean_object* v_a_128_; lean_object* v___x_130_; uint8_t v_isShared_131_; uint8_t v_isSharedCheck_136_; 
 v_k_127_ = lean_ctor_get(v_e_73_, 0);
@@ -539,6 +539,7 @@ return v___x_134_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

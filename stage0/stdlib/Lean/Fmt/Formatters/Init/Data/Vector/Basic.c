@@ -21,7 +21,11 @@ extern lean_object* l_Lean_Fmt_Error_partialFormatter;
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getArgs(lean_object*);
 lean_object* l_Lean_Fmt_fmtArrayLit___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtVectorLit___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Vector"};
 static const lean_object* l_Lean_Fmt_fmtVectorLit___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtVectorLit___closed__0_value;
 static const lean_string_object l_Lean_Fmt_fmtVectorLit___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 11, .m_capacity = 11, .m_length = 10, .m_data = "term#v[_,]"};
@@ -41,7 +45,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Init_Data_Vector_B
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__2_value),LEAN_SCALAR_PTR_LITERAL(18, 196, 42, 163, 9, 242, 213, 249)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Fmt_fmtVectorLit(lean_object* v_x_6_, lean_object* v_a_7_, lean_object* v_a_8_){
 _start:
@@ -87,24 +91,27 @@ lean_dec_ref(v_a_22_);
 return v_res_24_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1(){
 _start:
 {
-lean_object* v___x_33_; lean_object* v___x_34_; lean_object* v___x_35_; lean_object* v___x_36_; lean_object* v___x_37_; 
+lean_object* v___x_33_; lean_object* v___x_34_; lean_object* v___x_35_; lean_object* v___x_36_; 
 v___x_33_ = l_Lean_Fmt_fmtAttribute;
 v___x_34_ = ((lean_object*)(l_Lean_Fmt_fmtVectorLit___closed__2));
 v___x_35_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___closed__3));
 v___x_36_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtVectorLit___boxed), 3, 0);
-v___x_37_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_33_, v___x_34_, v___x_35_, v___x_36_);
-return v___x_37_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_33_, v___x_34_, v___x_35_, v___x_36_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___boxed(lean_object* v_a_38_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___boxed(lean_object* v_a_39_){
 _start:
 {
-lean_object* v_res_39_; 
-v_res_39_ = l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1();
-return v_res_39_;
+lean_object* v_res_40_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1();
+v_res_40_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_40_, 0, _res.v0);
+}
+return v_res_40_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Basic(uint8_t builtin);
@@ -126,7 +133,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1();
+res = l___private_Lean_Fmt_Formatters_Init_Data_Vector_Basic_0__Lean_Fmt_fmtVectorLit___regBuiltin_Lean_Fmt_fmtVectorLit__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

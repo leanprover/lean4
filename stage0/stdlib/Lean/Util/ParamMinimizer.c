@@ -408,7 +408,7 @@ v___y_86_ = v___x_106_;
 goto v___jp_85_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_107_; uint8_t v___x_108_; 
 v___x_107_ = lean_unsigned_to_nat(1024u);
@@ -428,6 +428,7 @@ v___y_93_ = v___x_110_;
 goto v___jp_92_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_78_:
 {

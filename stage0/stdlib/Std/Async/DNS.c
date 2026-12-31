@@ -17,11 +17,15 @@ lean_object* lean_io_promise_result_opt(lean_object*);
 lean_object* lean_task_map(lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* lean_mk_io_user_error(lean_object*);
 lean_object* l_Function_uncurry(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Except_map(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Except_map___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
 lean_object* lean_uv_dns_get_info(lean_object*, lean_object*, uint8_t);
 lean_object* lean_uv_dns_get_name(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___lam__0(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Std_Async_DNS_getAddrInfo___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___lam__0___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___lam__1(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___lam__1___boxed(lean_object*, lean_object*, lean_object*);
@@ -34,7 +38,7 @@ static const lean_object* l_Std_Async_DNS_getAddrInfo___closed__2 = (const lean_
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__0(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__1(lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Std_Async_DNS_getNameInfo___lam__1(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__1___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__2(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__2___boxed(lean_object*, lean_object*, lean_object*);
@@ -46,11 +50,11 @@ static const lean_closure_object l_Std_Async_DNS_getNameInfo___closed__2_value =
 static const lean_object* l_Std_Async_DNS_getNameInfo___closed__2 = (const lean_object*)&l_Std_Async_DNS_getNameInfo___closed__2_value;
 static const lean_closure_object l_Std_Async_DNS_getNameInfo___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*1, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Async_DNS_getNameInfo___lam__2___boxed, .m_arity = 3, .m_num_fixed = 1, .m_objs = {((lean_object*)&l_Std_Async_DNS_getNameInfo___closed__2_value)} };
 static const lean_object* l_Std_Async_DNS_getNameInfo___closed__3 = (const lean_object*)&l_Std_Async_DNS_getNameInfo___closed__3_value;
-static const lean_closure_object l_Std_Async_DNS_getNameInfo___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Except_map, .m_arity = 5, .m_num_fixed = 4, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Std_Async_DNS_getNameInfo___closed__1_value)} };
+static const lean_closure_object l_Std_Async_DNS_getNameInfo___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Except_map___boxed, .m_arity = 5, .m_num_fixed = 4, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Std_Async_DNS_getNameInfo___closed__1_value)} };
 static const lean_object* l_Std_Async_DNS_getNameInfo___closed__4 = (const lean_object*)&l_Std_Async_DNS_getNameInfo___closed__4_value;
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___lam__0(lean_object* v___x_1_, lean_object* v_x_2_){
+LEAN_EXPORT struct lean_results_1 l_Std_Async_DNS_getAddrInfo___lam__0(lean_object* v___x_1_, lean_object* v_x_2_){
 _start:
 {
 if (!lean_is_scalar(v_x_2_))
@@ -59,15 +63,20 @@ lean_object* v_val_5_;
 lean_dec_ref(v___x_1_);
 v_val_5_ = lean_ctor_get(v_x_2_, 0);
 lean_inc(v_val_5_);
-return v_val_5_;
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v_val_5_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v_val_5_);
+lean_dec_ref(v_val_5_);
+return _res;
 }
 else
 {
-lean_object* v___x_3_; lean_object* v___x_4_; 
+lean_object* v___x_3_; uint8_t v_tag_4_; 
 v___x_3_ = lean_mk_io_user_error(v___x_1_);
-v___x_4_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_4_, 0, v___x_3_);
-return v___x_4_;
+v_tag_4_ = 0;
+struct lean_results_1 _res = {v___x_3_, v_tag_4_};
+return _res;
 }
 }
 }
@@ -75,7 +84,11 @@ LEAN_EXPORT lean_object* l_Std_Async_DNS_getAddrInfo___lam__0___boxed(lean_objec
 _start:
 {
 lean_object* v_res_8_; 
-v_res_8_ = l_Std_Async_DNS_getAddrInfo___lam__0(v___x_6_, v_x_7_);
+{
+struct lean_results_1 _res = l_Std_Async_DNS_getAddrInfo___lam__0(v___x_6_, v_x_7_);
+v_res_8_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_8_, 0, _res.v0);
+}
 lean_dec(v_x_7_);
 return v_res_8_;
 }
@@ -370,7 +383,7 @@ lean_ctor_set(v___x_92_, 1, v_service_91_);
 return v___x_92_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__1(lean_object* v___x_93_, lean_object* v_x_94_){
+LEAN_EXPORT struct lean_results_1 l_Std_Async_DNS_getNameInfo___lam__1(lean_object* v___x_93_, lean_object* v_x_94_){
 _start:
 {
 if (!lean_is_scalar(v_x_94_))
@@ -379,15 +392,20 @@ lean_object* v_val_97_;
 lean_dec_ref(v___x_93_);
 v_val_97_ = lean_ctor_get(v_x_94_, 0);
 lean_inc(v_val_97_);
-return v_val_97_;
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v_val_97_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v_val_97_);
+lean_dec_ref(v_val_97_);
+return _res;
 }
 else
 {
-lean_object* v___x_95_; lean_object* v___x_96_; 
+lean_object* v___x_95_; uint8_t v_tag_96_; 
 v___x_95_ = lean_mk_io_user_error(v___x_93_);
-v___x_96_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_96_, 0, v___x_95_);
-return v___x_96_;
+v_tag_96_ = 0;
+struct lean_results_1 _res = {v___x_95_, v_tag_96_};
+return _res;
 }
 }
 }
@@ -395,7 +413,11 @@ LEAN_EXPORT lean_object* l_Std_Async_DNS_getNameInfo___lam__1___boxed(lean_objec
 _start:
 {
 lean_object* v_res_100_; 
-v_res_100_ = l_Std_Async_DNS_getNameInfo___lam__1(v___x_98_, v_x_99_);
+{
+struct lean_results_1 _res = l_Std_Async_DNS_getNameInfo___lam__1(v___x_98_, v_x_99_);
+v_res_100_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_100_, 0, _res.v0);
+}
 lean_dec(v_x_99_);
 return v_res_100_;
 }

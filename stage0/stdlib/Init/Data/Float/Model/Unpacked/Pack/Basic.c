@@ -201,7 +201,7 @@ v___x_63_ = l_Float_Model_UnpackedFloat_packedZero(v_spec_57_, v_sign_62_);
 lean_dec_ref(v_spec_57_);
 return v___x_63_;
 }
-default: 
+case 3:
 {
 uint8_t v_sign_64_; lean_object* v_mantissa_65_; lean_object* v_exponent_66_; lean_object* v_mantissaBitsWithoutImplicit_67_; lean_object* v_exponentBits_68_; lean_object* v___x_69_; lean_object* v___x_70_; lean_object* v___x_71_; lean_object* v___x_72_; lean_object* v___x_73_; lean_object* v_biasedExponent_74_; lean_object* v___x_75_; lean_object* v___x_76_; lean_object* v___x_77_; lean_object* v___x_78_; uint8_t v___x_79_; 
 v_sign_64_ = lean_ctor_get_uint8(v_x_58_, sizeof(void*)*2);
@@ -272,6 +272,7 @@ lean_dec_ref(v_spec_57_);
 return v___x_91_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

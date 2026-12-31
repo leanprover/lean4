@@ -2710,7 +2710,7 @@ v___x_843_ = l_Lean_mkStrLit(v_str_840_);
 v___x_844_ = l_Lean_mkAppB(v___x_841_, v___x_842_, v___x_843_);
 return v___x_844_;
 }
-default: 
+case 2:
 {
 lean_object* v_pre_845_; lean_object* v_i_846_; lean_object* v___x_847_; lean_object* v___x_848_; lean_object* v___x_849_; lean_object* v___x_850_; 
 v_pre_845_ = lean_ctor_get(v_a_837_, 0);
@@ -2724,6 +2724,7 @@ v___x_849_ = l_Lean_mkNatLit(v_i_846_);
 v___x_850_ = l_Lean_mkAppB(v___x_847_, v___x_848_, v___x_849_);
 return v___x_850_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -3300,7 +3301,7 @@ v___x_1129_ = l_Lean_Expr_lit___override(v_l_1124_);
 v___x_1130_ = l_Lean_Expr_app___override(v___x_1128_, v___x_1129_);
 return v___x_1130_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_1131_; lean_object* v___x_1132_; lean_object* v___x_1133_; 
 v___x_1131_ = lean_obj_once(&l_Lean_instToExprLiteral___lam__0___closed__9, &l_Lean_instToExprLiteral___lam__0___closed__9_once, _init_l_Lean_instToExprLiteral___lam__0___closed__9);
@@ -3308,6 +3309,7 @@ v___x_1132_ = l_Lean_Expr_lit___override(v_l_1124_);
 v___x_1133_ = l_Lean_Expr_app___override(v___x_1131_, v___x_1132_);
 return v___x_1133_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

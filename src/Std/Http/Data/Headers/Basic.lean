@@ -184,6 +184,15 @@ private def splitOutsideQuotes (s : String) (sep : Char) : List String :=
   (parts.push part).toList
 
 /--
+Joins the elements of comma-separated field values into one list, each as written, without the empty
+ones (`gzip, , chunked`): a recipient accepts those, but a sender must not write them (RFC 9110 §5.6.1).
+-/
+def joinElements (values : Array Value) : String :=
+  let elements := values.flatMap fun value =>
+    (splitOutsideQuotes value.value ',').toArray.map (·.trimAscii.toString) |>.filter (!·.isEmpty)
+  ", ".intercalate elements.toList
+
+/--
 Checks a transfer parameter: `token BWS "=" BWS ( token / quoted-string )` (RFC 9112 §7).
 -/
 private def isTransferParameter (param : String) : Bool :=

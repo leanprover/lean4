@@ -345,15 +345,13 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     scope_rec_depth guard;
     check_system("type checker", /* do_check_interrupted */ true);
 
-    auto it = m_st->m_infer_type[infer_only].find(e);
-    if (it != m_st->m_infer_type[infer_only].end())
-        return it->second;
+    auto & cache = m_st->m_infer_type[infer_only];
+    if (auto type = cache.find(e))
+        return *type;
     if (infer_only) {
-        /* Checking `e` computes the same type. The converse does not hold: a type in the
-           `infer_only` cache does not say that `e` is type correct. */
-        auto it = m_st->m_infer_type[false].find(e);
-        if (it != m_st->m_infer_type[false].end())
-            return it->second;
+        // Checking also infers the type. Inference alone does not validate the term.
+        if (auto type = m_st->m_infer_type[false].find(e))
+            return *type;
     }
 
     expr r;
@@ -376,7 +374,7 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     case expr_kind::Let:      r = infer_let(e, infer_only);            break;
     }
 
-    m_st->m_infer_type[infer_only].insert(mk_pair(e, r));
+    cache.insert(e, r);
     return r;
 }
 

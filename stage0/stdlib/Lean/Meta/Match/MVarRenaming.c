@@ -97,11 +97,12 @@ v___x_15_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_15_, 0, v_v_10_);
 return v___x_15_;
 }
-default: 
+case 2:
 {
 v_t_7_ = v_r_12_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

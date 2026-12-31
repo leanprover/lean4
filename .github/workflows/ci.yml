@@ -197,6 +197,7 @@ jobs:
           lake_ci=false
           fsanitize=false
           macos_arm=false
+          bolt=false
           target_stage=1
 
           if [[ -n "${{ steps.set-release.outputs.RELEASE_TAG }}" || -n "${{ steps.set-release-custom.outputs.RELEASE_TAG }}" ]]; then
@@ -224,6 +225,10 @@ jobs:
             if echo "$labels" | grep -q "macos-arm-ci"; then
               macos_arm=true
             fi
+            # A PR that gets a downstream adaptation PR is benchmarked there against a nightly
+            if echo "$labels" | grep -q -E '"name":"downstream(-force)?"'; then
+              bolt=true
+            fi
           fi
           if ! diff src/stdlib_flags.h stage0/src/stdlib_flags.h; then
             target_stage=2
@@ -235,6 +240,7 @@ jobs:
             echo "lake-ci=$lake_ci"
             echo "fsanitize=$fsanitize"
             echo "macos-arm=$macos_arm"
+            echo "bolt=$bolt"
             echo "target-stage=$target_stage"
           } >> "$GITHUB_OUTPUT"
         env:
@@ -267,6 +273,10 @@ jobs:
             // actually ship is built that way; everything below it builds unstamped so that it can
             // reuse cached artifacts.
             const stamped = level >= 2;
+            // Nightlies and releases are optimized with BOLT and ThinLTO. The toolchain of a PR with a
+            // `downstream` or `downstream-force` label is built the same way so that the benchmarks of
+            // its adaptation PR compare like for like with a nightly.
+            const optimized = stamped || ${{ steps.set-level.outputs.bolt }};
             console.log(`level: ${level}, fast: ${fast}`);
             // use large runners where available (original repo)
             let large = ${{ github.repository == 'leanprover/lean4' }};
@@ -294,7 +304,7 @@ jobs:
               {
                 // portable release build: use channel with older glibc (2.26)
                 "name": "Linux release",
-                "os": large ? (stamped ? chonkRelease : chonk) : "ubuntu-latest",
+                "os": large ? (optimized ? chonkRelease : chonk) : "ubuntu-latest",
                 "release": stamped,
                 // Unstamped builds are published too (`pr-release.yml`, `grove.yml`), so always pack
                 // and upload the artifact.
@@ -314,14 +324,14 @@ jobs:
                 "binary-check": "ldd -v",
                 // Bolt requires LBR perf information which is available on the `chonk-release`
                 // runner only
-                "bolt": large && stamped && !isFork,
-                // We only want LTO in release mode
-                "lto": large && stamped,
+                "bolt": large && optimized && !isFork,
+                "lto": large && optimized,
                 // We are not warning-free yet on all platforms, start with Linux
                 // A stamped build would reject the `.olean`s the cache holds from other commits, so
-                // it neither enables the cache for the build nor transfers it.
-                "CMAKE_OPTIONS": "-DLEAN_EXTRA_CXX_FLAGS=-Werror" + (stamped ? "" : " -DUSE_LAKE_CACHE=ON"),
-                "lake-cache": !stamped,
+                // it neither enables the cache for the build nor transfers it. Neither does a BOLT
+                // build, which rewrites `libleanshared` while the cache upload still reads `stage1/`.
+                "CMAKE_OPTIONS": "-DLEAN_EXTRA_CXX_FLAGS=-Werror" + (optimized ? "" : " -DUSE_LAKE_CACHE=ON"),
+                "lake-cache": !optimized,
                 // Round-trips the uploaded cache; `merge-ci` and above only, since it is serial
                 "verify-lake-cache": level >= 1,
               },
@@ -363,8 +373,9 @@ jobs:
                 // * `verif` only checks proofs, which takes over 7 minutes under the sanitizers
                 // * vcgenSepLogic is too big
                 // * do_scaling is too big
+                // * letToHaveScaling measures scaling, which the sanitizers do not change
                 // * rawTermRoundtrip, sym_arith_ground, sym_arith_module and simpMatchLookup run out of memory
-                "CTEST_OPTIONS": "-E 'StackOverflow|interactive|async_select_channel|9366|elab/grind|pkg/|lake/|kernelMaxRecDepth|bench/|elab/try_|treeMap2|docparse/|async_|^verif$|vcgenSepLogic|do_scaling|rawTermRoundtrip|sym_arith_ground|sym_arith_module.lean|simpMatchLookup'"
+                "CTEST_OPTIONS": "-E 'StackOverflow|interactive|async_select_channel|9366|elab/grind|pkg/|lake/|kernelMaxRecDepth|bench/|elab/try_|treeMap2|docparse/|async_|^verif$|vcgenSepLogic|do_scaling|letToHaveScaling|rawTermRoundtrip|sym_arith_ground|sym_arith_module.lean|simpMatchLookup'"
               },
               {
                 "name": "Linux tsanitize",

@@ -27,6 +27,7 @@ public inductive Ownedness where
 
 def Ownedness.join : Ownedness → Ownedness → Ownedness
   | .bot, v => v
+  | v, .bot => v
   | .borrow, .borrow =>  .borrow
   | .own, .own =>  .own
   | _, _ => .top
@@ -89,6 +90,9 @@ where
           modify fun s => { s with values := s.values.insert p.fvarId init }
       collectCode k
       collectCode decl.value
+    | .letValues ps _ _ k =>
+      for p in ps do join p.fvarId .own
+      collectCode k
     | .let decl k =>
       collectLetValue decl.fvarId decl.value
       collectCode k
@@ -100,7 +104,7 @@ where
           join p.fvarId argValue
     | .cases cs => cs.alts.forM (·.forCodeM collectCode)
     | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => collectCode k
-    | .return .. | .unreach .. => return ()
+    | .returnValues .. | .return .. | .unreach .. => return ()
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
   collectLetValue (z : FVarId) (v : LetValue .impure) : InferM Unit := do
@@ -162,8 +166,8 @@ where
       let decl ← decl.update decl.type ps (← goCode decl.value)
       return code.updateFun! decl (← goCode k)
     | .cases cs => return code.updateAlts! <| ← cs.alts.mapMonoM (·.mapCodeM goCode)
-    | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => return code.updateCont! (← goCode k)
-    | .return .. | .jmp .. | .unreach .. => return code
+    | .letValues _ _ _ k | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => return code.updateCont! (← goCode k)
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. => return code
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 end Lean.Compiler.LCNF

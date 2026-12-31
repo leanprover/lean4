@@ -188,7 +188,7 @@ v___x_24_ = l_Std_Tactic_BVDecide_instHashableBVBit_hash(v_idx_22_);
 v___x_25_ = lean_uint64_mix_hash(v___x_23_, v___x_24_);
 return v___x_25_;
 }
-default: 
+case 2:
 {
 lean_object* v_l_26_; lean_object* v_r_27_; uint64_t v___x_28_; uint64_t v___x_29_; uint64_t v___x_30_; uint64_t v___x_31_; uint64_t v___x_32_; 
 v_l_26_ = lean_ctor_get(v_t_20_, 0);
@@ -200,6 +200,7 @@ v___x_31_ = lean_uint64_of_nat(v_r_27_);
 v___x_32_ = lean_uint64_mix_hash(v___x_30_, v___x_31_);
 return v___x_32_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

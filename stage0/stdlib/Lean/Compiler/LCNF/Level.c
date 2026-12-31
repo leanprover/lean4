@@ -1211,7 +1211,7 @@ return v___x_315_;
 }
 }
 }
-default: 
+case 5:
 {
 lean_object* v___x_323_; lean_object* v___x_324_; 
 lean_dec_ref_known(v_u_215_, 1);
@@ -1219,6 +1219,7 @@ v___x_323_ = lean_obj_once(&l_Lean_Compiler_LCNF_NormLevelParam_normLevel___clos
 v___x_324_ = l_panic___at___00Lean_Compiler_LCNF_NormLevelParam_normLevel_spec__2(v___x_323_, v_a_216_);
 return v___x_324_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

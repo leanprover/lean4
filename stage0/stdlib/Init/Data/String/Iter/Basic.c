@@ -54,12 +54,13 @@ lean_dec_ref_known(v_val_6_, 1);
 v___x_13_ = lean_apply_3(v_recur_5_, v_it_12_, v_acc_4_, lean_box(0));
 return v___x_13_;
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_recur_5_);
 lean_dec_ref(v_inst_2_);
 return v_acc_4_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

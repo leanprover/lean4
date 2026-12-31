@@ -8,6 +8,8 @@ module
 prelude
 public import Lean.Compiler.LCNF.PrettyPrinter
 public import Lean.Compiler.LCNF.CompatibleTypes
+import Lean.Compiler.LCNF.PhaseExt
+import Lean.Compiler.Options
 
 public section
 
@@ -256,11 +258,39 @@ def run (x : CheckM α) : CompilerM α :=
   x |>.run {} |>.run' {} |>.run {}
 
 end Pure
+
+private def checkResults (decl : Decl .impure) : CompilerM Unit := do
+  decl.value.forCodeM fun code => code.forM fun c => do
+    match c with
+    | .letValues ps f args _ =>
+      let some layout ← getResultLayout? f
+        | throwError "invalid LCNF multiple-result call to '{f}' without a result layout"
+      let some sig ← getImpureSignature? f
+        | throwError "invalid LCNF multiple-result call to unknown function '{f}'"
+      unless args.size == sig.params.size && ps.map (·.type) == layout.types && ps.all (!·.borrow) do
+        throwError "invalid LCNF multiple-result signature at call to '{f}' in '{decl.name}'"
+    | .returnValues args =>
+      let some layout ← getResultLayout? decl.name
+        | throwError "invalid LCNF multiple return without a result layout in '{decl.name}'"
+      unless args.size == layout.numObjs + 1 do
+        throwError "invalid LCNF result arity in '{decl.name}'"
+      let .fvar tag := args.back!
+        | throwError "erased LCNF result tag in '{decl.name}'"
+      unless (← getType tag) == ImpureType.uint8 do
+        throwError "invalid LCNF result tag type in '{decl.name}'"
+      if let some (.lit (.uint8 i)) ← findLetValue? (pu := .impure) tag then
+        unless i.toNat < layout.ctors.size do
+          throwError "LCNF result tag {i} out of range in '{decl.name}'"
+    | _ => pure ()
+
 end Check
 
 def Decl.check (decl : Decl pu) : CompilerM Unit :=
   match pu with
   | .pure => Check.Pure.run do decl.value.forCodeM (Check.Pure.checkFunDeclCore decl.name decl.params decl.type)
-  | .impure => return () -- TODO: port the IR check once it actually makes sense to
+  | .impure => do
+    if compiler.check.get (← getOptions) then
+      -- Saved declarations have normalized identifiers independent of the current local context.
+      CompilerM.run (phase := .impure) do Check.checkResults (← decl.internalize)
 
 end Lean.Compiler.LCNF

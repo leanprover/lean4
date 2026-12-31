@@ -55,6 +55,14 @@ def impureIrrelevantType (type : Expr) : MetaM Bool := do
 public def setHasTrivialImpureStructure? (declName : Name) : CoreM Unit :=
   Irrelevant.setHasTrivialStructure? impureTrivialStructureInfoExt impureIrrelevantType declName
 
+/--
+Returns the cached constructor and field information when impure lowering can represent
+`declName` by its single relevant field. This decision is made before instantiating the parameters.
+
+For example, `ST.Out σ α` has two fields in the mono phase. Impure lowering discards the state
+token, leaving only `val : α`. Thus `ST.Out` has `ctorName := ST.Out.mk`, `numParams := 2`
+and `fieldIdx := 0`, where field indices exclude the parameters `σ` and `α`.
+-/
 public def hasTrivialImpureStructure? (declName : Name) : CoreM (Option TrivialStructureInfo) :=
   Irrelevant.hasTrivialStructure? impureTrivialStructureInfoExt declName
 
@@ -79,15 +87,45 @@ def builtinImpureType? : Name → Option Expr
   | _ => none
 
 /--
+Returns the head of a mono type after recursively replacing each trivial structure with the
+instantiated type of its single relevant field. Arrow types are returned unchanged.
+
+For example, `ST.Out lcAny (List Nat)` yields `List`, and `ST.Out lcAny (ST.Out lcAny lcVoid)`
+yields `lcVoid`. The mono type of `ST.Out σ (PLift True)` is `ST.Out lcAny lcErased`, so its
+head after unwrapping is `lcErased`.
+
+`ctorHasRelevantField` needs to see through the same wrappers as `setCtorLayout`. Otherwise,
+a constructor whose fields all disappear can be mistaken for a heap object. We stop at the
+head because `toImpureType` would look up the representation of a mutually recursive inductive
+while `compileInductives` is still computing it.
+-/
+partial def getImpureTypeHead (type : Expr) : CoreM Expr := do
+  if let .mdata _ b := type then
+    getImpureTypeHead b
+  else
+    let head := type.getAppFn
+    let .const name _ := head | return head
+    let some info ← hasTrivialImpureStructure? name | return head
+    let ctorType ← getOtherDeclBaseType info.ctorName []
+    let ctorType ← instantiateForall ctorType type.getAppArgs[*...info.numParams]
+    getImpureTypeHead (← toMonoType (getParamTypes ctorType)[info.fieldIdx]!)
+
+/--
+Returns the mono type of a field given its free variable from the constructor telescope.
+Both `ctorHasRelevantField` and `setCtorLayout` start from this type, which may still contain
+state tokens (`lcVoid`) and wrappers such as `ST.Out` that disappear during impure lowering.
+-/
+def getMonoFieldType (field : Expr) : MetaM Expr := do
+  toMonoType (← toLCNFType (← field.fvarId!.getType))
+
+/--
 Returns `true` if the constructor has a field that is not erased at runtime.
 -/
 public def ctorHasRelevantField (ctorInfo : ConstructorVal) : CoreM Bool :=
-  Meta.MetaM.run' <| Meta.forallTelescope ctorInfo.type fun params _ => do
-    for field in params[ctorInfo.numParams...*] do
-      let fieldType ← field.fvarId!.getType
-      let lcnfFieldType ← toLCNFType fieldType
-      let monoFieldType ← toMonoType lcnfFieldType
-      if !monoFieldType.isErased then return true
+  Meta.MetaM.run' <| Meta.forallTelescopeReducing ctorInfo.type fun params _ => do
+    for field in params[ctorInfo.numParams...(ctorInfo.numParams + ctorInfo.numFields)] do
+      let head ← getImpureTypeHead (← getMonoFieldType field)
+      if !head.isErased && !head.isVoid then return true
     return false
 
 /--
@@ -136,13 +174,9 @@ def isAnyProducingType (type : Expr) : Bool :=
   | .forallE _ _ b _ => isAnyProducingType b
   | _ => false
 
-public partial def toImpureType (type : Expr) : CoreM Expr := do
-  match type with
-  | .const name _ => visitApp name #[]
-  | .app .. =>
-    -- All mono types are in headBeta form.
-    let .const name _ := type.getAppFn | unreachable!
-    visitApp name type.getAppArgs
+public def toImpureType (type : Expr) : CoreM Expr := do
+  match ← getImpureTypeHead type with
+  | .const name _ => nameToImpureType name
   | .forallE _ _ b _ =>
     -- Type formers are erased, but can be used polymorphically as
     -- an arrow type producing `lcAny`. The runtime representation of
@@ -152,16 +186,7 @@ public partial def toImpureType (type : Expr) : CoreM Expr := do
       return ImpureType.tobject
     else
       return ImpureType.object
-  | .mdata _ b => toImpureType b
   | _ => unreachable!
-where
-  visitApp (declName : Name) (args : Array Lean.Expr) : CoreM Expr := do
-    if let some info ← hasTrivialImpureStructure? declName then
-      let ctorType ← getOtherDeclBaseType info.ctorName []
-      let monoType ← toMonoType (getParamTypes (← instantiateForall ctorType args[*...info.numParams]))[info.fieldIdx]!
-      toImpureType monoType
-    else
-      nameToImpureType declName
 
 public inductive CtorFieldInfo where
   | erased
@@ -238,10 +263,7 @@ where
       let mut has4BScalar := false
       let mut has8BScalar := false
       for field in params[ctorInfo.numParams...(ctorInfo.numParams + ctorInfo.numFields)] do
-        let fieldType ← field.fvarId!.getType
-        let lcnfFieldType ← LCNF.toLCNFType fieldType
-        let monoFieldType ← LCNF.toMonoType lcnfFieldType
-        let irFieldType ← toImpureType monoFieldType
+        let irFieldType ← toImpureType (← getMonoFieldType field)
         let ctorField ← match irFieldType with
         | ImpureType.object | ImpureType.tagged | ImpureType.tobject => do
           let i := nextIdx

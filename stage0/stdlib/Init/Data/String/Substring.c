@@ -1925,11 +1925,12 @@ goto v___jp_416_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_del_object(v___x_408_);
 goto v___jp_430_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_410_:
 {

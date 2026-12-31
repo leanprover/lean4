@@ -1514,11 +1514,12 @@ v_a_352_ = v___x_358_;
 v_b_353_ = v___x_420_;
 goto _start;
 }
-default: 
+case 3:
 {
 v_a_352_ = v___x_358_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else

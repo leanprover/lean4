@@ -412,7 +412,7 @@ _start:
 lean_object* v___x_155_; lean_object* v___x_156_; lean_object* v___x_157_; lean_object* v___x_158_; lean_object* v___x_159_; 
 v___x_155_ = lean_obj_once(&l___private_Lean_Meta_Sym_Arith_Reify_0__Lean_Meta_Sym_Arith_reportRingAppIssue___redArg___closed__1, &l___private_Lean_Meta_Sym_Arith_Reify_0__Lean_Meta_Sym_Arith_reportRingAppIssue___redArg___closed__1_once, _init_l___private_Lean_Meta_Sym_Arith_Reify_0__Lean_Meta_Sym_Arith_reportRingAppIssue___redArg___closed__1);
 v___x_156_ = l_Lean_indentExpr(v_e_154_);
-v___x_157_ = lean_alloc_ctor(7, 2, 0);
+v___x_157_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_157_, 0, v___x_155_);
 lean_ctor_set(v___x_157_, 1, v___x_156_);
 v___x_158_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_reportIssueIfVerbose___boxed), 8, 1);
@@ -2439,7 +2439,7 @@ _start:
 lean_object* v___x_877_; lean_object* v___x_878_; lean_object* v___x_879_; lean_object* v___x_880_; lean_object* v___x_881_; 
 v___x_877_ = lean_obj_once(&l___private_Lean_Meta_Sym_Arith_Reify_0__Lean_Meta_Sym_Arith_reportSemiringAppIssue___redArg___closed__1, &l___private_Lean_Meta_Sym_Arith_Reify_0__Lean_Meta_Sym_Arith_reportSemiringAppIssue___redArg___closed__1_once, _init_l___private_Lean_Meta_Sym_Arith_Reify_0__Lean_Meta_Sym_Arith_reportSemiringAppIssue___redArg___closed__1);
 v___x_878_ = l_Lean_indentExpr(v_e_876_);
-v___x_879_ = lean_alloc_ctor(7, 2, 0);
+v___x_879_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_879_, 0, v___x_877_);
 lean_ctor_set(v___x_879_, 1, v___x_878_);
 v___x_880_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_reportIssueIfVerbose___boxed), 8, 1);

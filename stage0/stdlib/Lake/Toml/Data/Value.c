@@ -699,7 +699,7 @@ v___x_151_ = 0;
 return v___x_151_;
 }
 }
-default: 
+case 6:
 {
 if (lean_ptr_tag(v_x_107_) == 6)
 {
@@ -741,6 +741,7 @@ v___x_158_ = 0;
 return v___x_158_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1533,7 +1534,7 @@ lean_dec_ref_known(v_v_447_, 2);
 v___x_460_ = l_Lake_Toml_ppInlineArray(v_xs_459_);
 return v___x_460_;
 }
-default: 
+case 6:
 {
 lean_object* v_xs_461_; lean_object* v___x_462_; 
 v_xs_461_ = lean_ctor_get(v_v_447_, 1);
@@ -1542,6 +1543,7 @@ lean_dec_ref_known(v_v_447_, 2);
 v___x_462_ = l_Lake_Toml_ppInlineTable(v_xs_461_);
 return v___x_462_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

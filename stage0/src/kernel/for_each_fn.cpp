@@ -19,9 +19,9 @@ namespace lean {
 If `partial_apps = true`, then given a term `g a b`, we also apply the function `m_f` to `g a`,
 and not only to `g`, `a`, and `b`.
 */
-template<bool partial_apps> class for_each_fn {
+template<bool partial_apps, typename F> class for_each_fn {
     ptr_pair_set m_cache;
-    std::function<bool(expr const &)> m_f; // NOLINT
+    F const & m_f;
 
     bool visited(expr const & e) {
         if (is_likely_unshared(e)) return false;
@@ -83,10 +83,14 @@ template<bool partial_apps> class for_each_fn {
     }
 
 public:
-    for_each_fn(std::function<bool(expr const &)> && f):m_f(f) {}        // NOLINT
-    for_each_fn(std::function<bool(expr const &)> const & f):m_f(f) {}   // NOLINT
+    explicit for_each_fn(F const & f):m_f(f) {}
     void operator()(expr const & e) { apply(e); }
 };
+
+template<bool partial_apps, typename F>
+static void for_each_core(expr const & e, F const & f) {
+    for_each_fn<partial_apps, F>{f}(e);
+}
 
 class for_each_offset_fn {
     ptr_pair_set m_cache;
@@ -146,7 +150,7 @@ public:
 };
 
 void for_each(expr const & e, std::function<bool(expr const &)> && f) { // NOLINT
-    return for_each_fn<true>(f)(e);
+    for_each_core<true>(e, f);
 }
 
 void for_each(expr const & e, std::function<bool(expr const &, unsigned)> && f) { // NOLINT
@@ -156,18 +160,18 @@ void for_each(expr const & e, std::function<bool(expr const &, unsigned)> && f) 
 extern "C" LEAN_EXPORT obj_res lean_find_expr(b_obj_arg p, b_obj_arg e_) {
     lean_object * found = nullptr;
     expr const & e = TO_REF(expr, e_);
-    for_each_fn<true>([&](expr const & e) {
+    for_each_core<true>(e, [&](expr const & e) {
         if (found != nullptr) return false;
         lean_inc(p);
-        lean_inc(e.raw());
+        lean_inc_ref(e.raw());
         if (lean_unbox(lean_apply_1(p, e.raw()))) {
             found = e.raw();
             return false;
         }
         return true;
-    })(e);
+    });
     if (found) {
-        lean_inc(found);
+        lean_inc_ref(found);
         lean_object * r = lean_alloc_ctor(1, 1, 0);
         lean_ctor_set(r, 0, found);
         return r;
@@ -189,10 +193,10 @@ extern "C" LEAN_EXPORT obj_res lean_find_ext_expr(b_obj_arg p, b_obj_arg e_) {
     lean_object * found = nullptr;
     expr const & e = TO_REF(expr, e_);
     // Recall that `findExt?` skips partial applications.
-    for_each_fn<false>([&](expr const & e) {
+    for_each_core<false>(e, [&](expr const & e) {
         if (found != nullptr) return false;
         lean_inc(p);
-        lean_inc(e.raw());
+        lean_inc_ref(e.raw());
         switch(lean_unbox(lean_apply_1(p, e.raw()))) {
         case 0: // found
             found = e.raw();
@@ -204,9 +208,9 @@ extern "C" LEAN_EXPORT obj_res lean_find_ext_expr(b_obj_arg p, b_obj_arg e_) {
         default:
             lean_unreachable();
         }
-    })(e);
+    });
     if (found) {
-        lean_inc(found);
+        lean_inc_ref(found);
         lean_object * r = lean_alloc_ctor(1, 1, 0);
         lean_ctor_set(r, 0, found);
         return r;

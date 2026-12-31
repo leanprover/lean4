@@ -5,6 +5,8 @@ for f in l_Color_code l_Shape_size l_Msg_sum; do
 done
 # `Msg.sum` has no code for the constructor `never`
 ! grep -q '1000u' exhaustive_switch.lean.c || exit 1
+# UBSan reports a reached `__builtin_unreachable()`, so the `switch` keeps a comparison
+[[ "$(leanc --print-cflags)" != *-fsanitize=*undefined* ]] || exit 0
 # `Info.toUInt64` and `Info.idxToUInt64` have one basic block without a comparison
 leanc -O3 -DNDEBUG -S -emit-llvm -o _tmp_exhaustive_switch.ll exhaustive_switch.lean.c || exit 1
 for f in l_Info_toUInt64 l_Info_idxToUInt64; do

@@ -79,6 +79,7 @@ class expr_eq_fn {
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
             while (true) {
+                if (is_eqp(*curr_a, *curr_b)) return true;
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;
                 if (!apply(app_arg(*curr_a), app_arg(*curr_b))) return false;
@@ -137,13 +138,6 @@ extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a_, b_obj_arg b_) {
     return expr_eq_fn<true>::compare_root(a, b);
 }
 
-// Constructor indices of Lean.LBool.
-enum class budgeted_eq_result : uint8 { False, True, Exhausted };
-
-/**
-   Budgeted equality breaks referential transparency: pointer sharing can determine whether a
-   comparison finishes within the budget. Exhaustion must be handled as an inconclusive result.
-*/
 template<bool CompareBinderInfo>
 class budgeted_expr_eq_fn {
     ptr_pair_set m_cache;
@@ -246,9 +240,13 @@ class budgeted_expr_eq_fn {
         lean_unreachable(); // LCOV_EXCL_LINE
     }
 
-    bool apply(expr const & a, expr const & b, bool root = false) {
+    bool apply(expr const & a, expr const & b) {
         if (is_eqp(a, b))          return true;
         if (hash(a) != hash(b))    return false;
+        return apply_core(a, b, false);
+    }
+
+    bool apply_core(expr const & a, expr const & b, bool root) {
         if (a.kind() != b.kind())  return false;
         switch (a.kind()) {
         case expr_kind::BVar: return bvar_idx(a) == bvar_idx(b);
@@ -287,6 +285,7 @@ class budgeted_expr_eq_fn {
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
             while (true) {
+                if (is_eqp(*curr_a, *curr_b)) return true;
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;
                 if (!consume()) return false;
@@ -319,17 +318,34 @@ public:
         size_t consumed = m_initial_budget - m_remaining;
         if (consumed > 0) add_heartbeats(consumed);
     }
-    budgeted_eq_result operator()(expr const & a, expr const & b) {
-        if (apply(a, b, true)) return budgeted_eq_result::True;
-        return m_exhausted ? budgeted_eq_result::Exhausted : budgeted_eq_result::False;
+    // Keep the pair table out of the stack frame for trivial comparisons.
+    __attribute__((noinline))
+    static budgeted_eq_result compare_root(expr const & a, expr const & b, size_t budget) {
+        budgeted_expr_eq_fn cmp(budget);
+        if (cmp.apply_core(a, b, true)) return budgeted_eq_result::True;
+        return cmp.m_exhausted ? budgeted_eq_result::Exhausted : budgeted_eq_result::False;
     }
 };
 
-extern "C" LEAN_EXPORT uint8 lean_expr_eqv_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(budgeted_expr_eq_fn<false>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+budgeted_eq_result is_equal_budgeted(expr const & a, expr const & b, size_t budget) {
+    if (is_eqp(a, b))          return budgeted_eq_result::True;
+    if (hash(a) != hash(b))    return budgeted_eq_result::False;
+    return budgeted_expr_eq_fn<false>::compare_root(a, b, budget);
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_equal_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(budgeted_expr_eq_fn<true>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+extern "C" LEAN_EXPORT uint8 lean_expr_eqv_budgeted(b_obj_arg a_, b_obj_arg b_, size_t budget) {
+    expr const & a = TO_REF(expr, a_);
+    expr const & b = TO_REF(expr, b_);
+    if (is_eqp(a, b))          return static_cast<uint8>(budgeted_eq_result::True);
+    if (hash(a) != hash(b))    return static_cast<uint8>(budgeted_eq_result::False);
+    return static_cast<uint8>(budgeted_expr_eq_fn<false>::compare_root(a, b, budget));
+}
+
+extern "C" LEAN_EXPORT uint8 lean_expr_equal_budgeted(b_obj_arg a_, b_obj_arg b_, size_t budget) {
+    expr const & a = TO_REF(expr, a_);
+    expr const & b = TO_REF(expr, b_);
+    if (is_eqp(a, b))          return static_cast<uint8>(budgeted_eq_result::True);
+    if (hash(a) != hash(b))    return static_cast<uint8>(budgeted_eq_result::False);
+    return static_cast<uint8>(budgeted_expr_eq_fn<true>::compare_root(a, b, budget));
 }
 }

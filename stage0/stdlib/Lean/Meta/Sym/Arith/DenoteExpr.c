@@ -1177,7 +1177,7 @@ v___x_557_ = l_Lean_Meta_Sym_Arith_getMulFn___redArg(v_inst_505_, v_inst_504_, v
 v___x_558_ = lean_apply_4(v_toBind_552_, lean_box(0), lean_box(0), v___x_557_, v___f_556_);
 return v___x_558_;
 }
-default: 
+case 8:
 {
 lean_object* v_toApplicative_559_; lean_object* v_toBind_560_; lean_object* v_toPure_561_; lean_object* v_a_562_; lean_object* v_k_563_; lean_object* v___f_564_; lean_object* v___x_565_; lean_object* v___x_566_; 
 v_toApplicative_559_ = lean_ctor_get(v_inst_503_, 0);
@@ -1210,6 +1210,7 @@ v___x_565_ = l_Lean_Meta_Sym_Arith_getPowFn___redArg(v_inst_505_, v_inst_504_, v
 v___x_566_ = lean_apply_4(v_toBind_560_, lean_box(0), lean_box(0), v___x_565_, v___f_564_);
 return v___x_566_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

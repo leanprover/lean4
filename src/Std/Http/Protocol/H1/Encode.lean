@@ -31,17 +31,13 @@ open Std Std.Internal Http.Internal Rules
 /--
 The `Transfer-Encoding` value for a chunked message: the caller's own codings when they end in
 `chunked` (`gzip, chunked`), since the body bytes were coded for them, and `chunked` otherwise.
-Several field lines are written as one.
+Several field lines are written as one, without empty list elements.
 -/
 def chunkedCodings (headers : Headers) : Header.Value :=
   match headers.getAll? Header.Name.transferEncoding with
   | some values =>
     if Header.TransferEncoding.finalCodingIsChunked? values == some true then
-      match values with
-      | #[value] => value
-      | _ =>
-        let combined := ", ".intercalate (values.map (·.value)).toList
-        (Header.Value.ofString? combined).getD (.mk "chunked")
+      (Header.Value.ofString? (Header.TransferEncoding.joinElements values)).getD (.mk "chunked")
     else
       .mk "chunked"
   | none => .mk "chunked"

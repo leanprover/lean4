@@ -234,8 +234,23 @@ static expr instantiate_const_lparams(expr const & e, names const & lps, levels 
     return update_constant(e, map_reuse(const_levels(e), [&](level const & l) { return instantiate(l, lps, ls); }));
 }
 
+/* Return true if `ls` are the parameters `lps`. */
+static bool is_identity_subst(names const & lps, levels const & ls) {
+    names const * ps = &lps;
+    levels const * us = &ls;
+    while (!is_nil(*ps) && !is_nil(*us)) {
+        level const & u = head(*us);
+        if (!is_param(u) || param_id(u) != head(*ps))
+            return false;
+        ps = &tail(*ps);
+        us = &tail(*us);
+    }
+    return is_nil(*ps) && is_nil(*us);
+}
+
 expr instantiate_lparams(expr const & e, names const & lps, levels const & ls) {
-    if (!has_param_univ(e))
+    // Declarations with the same parameter names often use each other at their own parameters.
+    if (!has_param_univ(e) || is_identity_subst(lps, ls))
         return e;
     return replace_tpl(e, [&](expr const & e, unsigned) -> optional<expr> {
             if (is_constant(e)) {

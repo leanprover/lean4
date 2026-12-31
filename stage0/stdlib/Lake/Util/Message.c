@@ -24,7 +24,6 @@ lean_object* l_Lean_mkErrorStringWithPos(lean_object*, lean_object*, lean_object
 uint8_t lean_string_dec_eq(lean_object*, lean_object*);
 lean_object* l_Lean_FileMap_toPosition(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_Error_toString(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* l_Lean_Exception_getRef(lean_object*);
 lean_object* l_Lean_Exception_toMessageData(lean_object*);
 lean_object* l_Lean_Syntax_getTailPos_x3f(lean_object*, uint8_t);
@@ -75,7 +74,8 @@ v___x_13_ = ((lean_object*)(l_Lake_mkParserErrorMessage___closed__0));
 v___x_14_ = l_Lean_Parser_Error_toString(v_e_4_);
 v___x_15_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_15_, 0, v___x_14_);
-v___x_16_ = l_Lean_MessageData_ofFormat(v___x_15_);
+v___x_16_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_16_, 0, v___x_15_);
 v___x_17_ = lean_alloc_ctor(0, 5, 3);
 lean_ctor_set(v___x_17_, 0, v_fileName_5_);
 lean_ctor_set(v___x_17_, 1, v___x_8_);
@@ -390,7 +390,7 @@ lean_dec_ref(v_str_106_);
 v_str_96_ = v_str_114_;
 goto v___jp_95_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_115_; lean_object* v___x_116_; lean_object* v___x_117_; lean_object* v_str_118_; 
 v___x_115_ = ((lean_object*)(l_Lake_mkMessageStringCore___closed__3));
@@ -401,6 +401,7 @@ lean_dec_ref(v_str_106_);
 v_str_96_ = v_str_118_;
 goto v___jp_95_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

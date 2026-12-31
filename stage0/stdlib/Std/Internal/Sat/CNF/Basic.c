@@ -1430,16 +1430,16 @@ if (v_pol_490_ == 0)
 uint8_t v___x_496_; 
 v___x_496_ = 0;
 v___y_470_ = v___x_495_;
-v___y_471_ = v_polarities_493_;
-v___y_472_ = v___x_494_;
+v___y_471_ = v___x_494_;
+v___y_472_ = v_polarities_493_;
 v___y_473_ = v___x_496_;
 goto v___jp_469_;
 }
 else
 {
 v___y_470_ = v___x_495_;
-v___y_471_ = v_polarities_493_;
-v___y_472_ = v___x_494_;
+v___y_471_ = v___x_494_;
+v___y_472_ = v_polarities_493_;
 v___y_473_ = v___x_489_;
 goto v___jp_469_;
 }
@@ -1448,11 +1448,11 @@ goto v___jp_469_;
 v___jp_469_:
 {
 lean_object* v___x_474_; lean_object* v___x_475_; 
-v___x_474_ = lean_byte_array_push(v___y_471_, v___y_473_);
+v___x_474_ = lean_byte_array_push(v___y_472_, v___y_473_);
 v___x_475_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_475_, 0, v___y_470_);
 lean_ctor_set(v___x_475_, 1, v___x_474_);
-v_i_467_ = v___y_472_;
+v_i_467_ = v___y_471_;
 v_acc_468_ = v___x_475_;
 goto _start;
 }

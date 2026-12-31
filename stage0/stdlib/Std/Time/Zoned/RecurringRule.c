@@ -555,7 +555,7 @@ goto v___jp_84_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_day_141_; lean_object* v___x_143_; uint8_t v_isShared_144_; uint8_t v_isSharedCheck_164_; 
 v_day_141_ = lean_ctor_get(v_x_73_, 0);
@@ -661,6 +661,7 @@ goto v___jp_75_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_75_:
 {
@@ -1472,7 +1473,7 @@ v___x_404_ = l_Std_Time_TimeZone_TransitionSpec_toEpochDayJulian(v_year_398_, v_
 lean_dec(v_day_403_);
 return v___x_404_;
 }
-default: 
+case 2:
 {
 lean_object* v_day_405_; lean_object* v___x_406_; 
 v_day_405_ = lean_ctor_get(v_spec_397_, 0);
@@ -1482,6 +1483,7 @@ v___x_406_ = l_Std_Time_TimeZone_TransitionSpec_toEpochDayJulian0(v_year_398_, v
 lean_dec(v_day_405_);
 return v___x_406_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

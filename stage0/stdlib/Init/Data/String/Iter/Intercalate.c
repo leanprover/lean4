@@ -56,12 +56,13 @@ lean_dec_ref_known(v_val_7_, 1);
 v___x_14_ = lean_apply_4(v_recur_6_, v_it_13_, v_acc_4_, lean_box(0), lean_box(0));
 return v___x_14_;
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_recur_6_);
 lean_dec_ref(v_inst_2_);
 return v_acc_4_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -176,12 +177,13 @@ lean_dec_ref_known(v_val_37_, 1);
 v___x_59_ = lean_apply_4(v_recur_36_, v_it_58_, v_acc_34_, lean_box(0), lean_box(0));
 return v___x_59_;
 }
-default: 
+case 2:
 {
 lean_dec_ref(v_recur_36_);
 lean_dec_ref(v_inst_31_);
 return v_acc_34_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

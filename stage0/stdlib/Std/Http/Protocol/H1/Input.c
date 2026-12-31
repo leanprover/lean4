@@ -805,12 +805,12 @@ return v___x_103_;
 v___jp_106_:
 {
 lean_object* v___x_110_; lean_object* v___x_111_; 
-v___x_110_ = lean_nat_add(v___y_108_, v___y_109_);
-v___x_111_ = l_ByteArray_extract(v___y_107_, v___y_108_, v___x_110_);
+v___x_110_ = lean_nat_add(v___y_109_, v___y_107_);
+v___x_111_ = l_ByteArray_extract(v___y_108_, v___y_109_, v___x_110_);
 lean_dec(v___x_110_);
-lean_dec(v___y_108_);
-lean_dec_ref(v___y_107_);
-v___y_92_ = v___y_109_;
+lean_dec(v___y_109_);
+lean_dec_ref(v___y_108_);
+v___y_92_ = v___y_107_;
 v___y_93_ = v___x_111_;
 goto v___jp_91_;
 }
@@ -825,9 +825,9 @@ if (v___x_117_ == 0)
 {
 lean_inc(v_idx_115_);
 lean_inc_ref(v_array_114_);
-v___y_107_ = v_array_114_;
-v___y_108_ = v_idx_115_;
-v___y_109_ = v___y_113_;
+v___y_107_ = v___y_113_;
+v___y_108_ = v_array_114_;
+v___y_109_ = v_idx_115_;
 goto v___jp_106_;
 }
 else
@@ -839,9 +839,9 @@ if (v___x_119_ == 0)
 {
 lean_inc(v_idx_115_);
 lean_inc_ref(v_array_114_);
-v___y_107_ = v_array_114_;
-v___y_108_ = v_idx_115_;
-v___y_109_ = v___y_113_;
+v___y_107_ = v___y_113_;
+v___y_108_ = v_array_114_;
+v___y_109_ = v_idx_115_;
 goto v___jp_106_;
 }
 else
@@ -1516,7 +1516,7 @@ v___y_344_ = v___x_372_;
 goto v___jp_343_;
 }
 }
-default: 
+case 4:
 {
 lean_object* v___x_373_; uint8_t v___x_374_; 
 v___x_373_ = lean_unsigned_to_nat(1024u);
@@ -1536,6 +1536,7 @@ v___y_351_ = v___x_376_;
 goto v___jp_350_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_322_:
 {
@@ -3029,7 +3030,7 @@ v___y_985_ = v___x_1093_;
 goto v___jp_984_;
 }
 }
-default: 
+case 24:
 {
 lean_object* v___x_1094_; uint8_t v___x_1095_; 
 v___x_1094_ = lean_unsigned_to_nat(1024u);
@@ -3049,6 +3050,7 @@ v___y_992_ = v___x_1097_;
 goto v___jp_991_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_823_:
 {
@@ -3750,12 +3752,13 @@ uint8_t v___x_1265_;
 v___x_1265_ = 11;
 return v___x_1265_;
 }
-default: 
+case 4:
 {
 uint8_t v___x_1266_; 
 v___x_1266_ = 14;
 return v___x_1266_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -7849,7 +7852,7 @@ return v___x_2793_;
 }
 }
 }
-default: 
+case 24:
 {
 uint32_t v___x_2794_; uint32_t v___x_2795_; uint8_t v___x_2796_; 
 v___x_2794_ = lean_uint8_to_uint32(v_b_1588_);
@@ -7894,6 +7897,7 @@ else
 goto v___jp_2130_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_1589_:
 {
@@ -13006,7 +13010,7 @@ goto v___jp_2820_;
 }
 }
 }
-default: 
+case 24:
 {
 uint32_t v___x_3975_; uint32_t v___x_3976_; uint8_t v___x_3977_; 
 v___x_3975_ = lean_uint8_to_uint32(v___x_3139_);
@@ -13051,6 +13055,7 @@ else
 goto v___jp_2857_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3140_:
 {

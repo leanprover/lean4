@@ -1585,7 +1585,7 @@ v___x_445_ = 0;
 return v___x_445_;
 }
 }
-default: 
+case 3:
 {
 if (lean_ptr_tag(v_x_421_) == 3)
 {
@@ -1610,6 +1610,7 @@ v___x_449_ = 0;
 return v___x_449_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2737,8 +2738,8 @@ goto v___jp_725_;
 }
 else
 {
-lean_dec_ref_known(v___x_747_, 2);
 lean_dec(v_tail_748_);
+lean_dec_ref_known(v___x_747_, 2);
 lean_del_object(v___x_745_);
 goto v___jp_725_;
 }
@@ -3539,13 +3540,14 @@ v_date_1009_ = lean_ctor_get(v_dt_950_, 0);
 v___x_1010_ = l_Lake_Date_toString(v_date_1009_);
 return v___x_1010_;
 }
-default: 
+case 3:
 {
 lean_object* v_time_1011_; lean_object* v___x_1012_; 
 v_time_1011_ = lean_ctor_get(v_dt_950_, 0);
 v___x_1012_ = l_Lake_Toml_Time_toString(v_time_1011_);
 return v___x_1012_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

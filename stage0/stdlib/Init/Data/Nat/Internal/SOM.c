@@ -995,7 +995,7 @@ v___x_273_ = l_Nat_Internal_SOM_Expr_toPoly(v_b_271_);
 v___x_274_ = l_Nat_Internal_SOM_Poly_add(v___x_272_, v___x_273_);
 return v___x_274_;
 }
-default: 
+case 3:
 {
 lean_object* v_a_275_; lean_object* v_b_276_; lean_object* v___x_277_; lean_object* v___x_278_; lean_object* v___x_279_; 
 v_a_275_ = lean_ctor_get(v_x_256_, 0);
@@ -1005,6 +1005,7 @@ v___x_278_ = l_Nat_Internal_SOM_Expr_toPoly(v_b_276_);
 v___x_279_ = l_Nat_Internal_SOM_Poly_mul(v___x_277_, v___x_278_);
 return v___x_279_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

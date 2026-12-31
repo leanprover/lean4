@@ -692,7 +692,7 @@ lean_dec_ref_known(v_t_182_, 1);
 v___x_185_ = lean_apply_1(v_k_183_, v_ticks_184_);
 return v___x_185_;
 }
-default: 
+case 2:
 {
 lean_object* v_indent_186_; lean_object* v_ticks_187_; lean_object* v___x_188_; 
 v_indent_186_ = lean_ctor_get(v_t_182_, 0);
@@ -703,6 +703,7 @@ lean_dec_ref_known(v_t_182_, 2);
 v___x_188_ = lean_apply_2(v_k_183_, v_indent_186_, v_ticks_187_);
 return v___x_188_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1138,7 +1139,7 @@ v_inOutput_326_ = v_inOutput_338_;
 goto v___jp_325_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_indent_357_; lean_object* v_ticks_358_; uint8_t v___x_359_; 
 lean_dec(v___x_342_);
@@ -1212,6 +1213,7 @@ goto v___jp_298_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_344_:
 {

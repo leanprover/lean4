@@ -387,7 +387,7 @@ v___x_125_ = 0;
 v___x_126_ = lean_byte_array_copy_slice(v___x_121_, v___x_122_, v_out_107_, v___x_123_, v___x_124_, v___x_125_);
 return v___x_126_;
 }
-default: 
+case 3:
 {
 lean_object* v___x_127_; lean_object* v___x_128_; lean_object* v___x_129_; lean_object* v___x_130_; uint8_t v___x_131_; lean_object* v___x_132_; 
 v___x_127_ = lean_obj_once(&l_Std_Http_Internal_instEncodeV11Version___lam__0___closed__10, &l_Std_Http_Internal_instEncodeV11Version___lam__0___closed__10_once, _init_l_Std_Http_Internal_instEncodeV11Version___lam__0___closed__10);
@@ -398,6 +398,7 @@ v___x_131_ = 0;
 v___x_132_ = lean_byte_array_copy_slice(v___x_127_, v___x_128_, v_out_107_, v___x_129_, v___x_130_, v___x_131_);
 return v___x_132_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

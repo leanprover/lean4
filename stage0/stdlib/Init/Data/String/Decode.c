@@ -2925,12 +2925,13 @@ lean_object* v___x_1246_;
 v___x_1246_ = lean_unsigned_to_nat(3u);
 return v___x_1246_;
 }
-default: 
+case 4:
 {
 lean_object* v___x_1247_; 
 v___x_1247_ = lean_unsigned_to_nat(4u);
 return v___x_1247_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

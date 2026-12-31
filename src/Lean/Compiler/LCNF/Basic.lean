@@ -406,6 +406,11 @@ inductive Code (pu : Purity) where
   | inc (fvarId : FVarId) (n : Nat) (check : Bool) (persistent : Bool) (k : Code pu) (h : pu = .impure := by purity_tac)
   | dec (fvarId : FVarId) (n : Nat) (check : Bool) (persistent : Bool) (objs? : Option Nat) (k : Code pu) (h : pu = .impure := by purity_tac)
   | del (fvarId : FVarId) (k : Code pu) (h : pu = .impure := by purity_tac)
+  /-- A direct call binding each result separately. Object results are owned. -/
+  | letValues (results : Array (Param pu)) (fn : Name) (args : Array (Arg pu)) (k : Code pu)
+      (h : pu = .impure := by purity_tac)
+  /-- Transfer ownership of all the results to the caller. -/
+  | returnValues (args : Array (Arg pu)) (h : pu = .impure := by purity_tac)
   deriving Inhabited
 
 end
@@ -488,14 +493,15 @@ inductive CodeDecl (pu : Purity) where
   | inc (fvarId : FVarId) (n : Nat) (check : Bool) (persistent : Bool) (h : pu = .impure := by purity_tac)
   | dec (fvarId : FVarId) (n : Nat) (check : Bool) (persistent : Bool) (objs? : Option Nat) (h : pu = .impure := by purity_tac)
   | del (fvarId : FVarId) (h : pu = .impure := by purity_tac)
+  | letValues (results : Array (Param pu)) (fn : Name) (args : Array (Arg pu))
+      (h : pu = .impure := by purity_tac)
   deriving Inhabited
 
-def CodeDecl.fvarId : CodeDecl pu → FVarId
+def CodeDecl.fvarId : CodeDecl .pure → FVarId
   | .let decl | .fun decl _ | .jp decl => decl.fvarId
-  | .uset fvarId .. | .sset fvarId .. | .inc fvarId .. | .dec fvarId .. | .del fvarId ..
-  | .oset fvarId .. | .setTag fvarId .. => fvarId
 
 def Code.toCodeDecl! : Code pu → CodeDecl pu
+  | .letValues ps f args _ _ => .letValues ps f args
   | .let decl _ => .let decl
   | .fun decl _ _ => .fun decl
   | .jp decl _ => .jp decl
@@ -514,6 +520,7 @@ where
   go (i : Nat) (code : Code pu) : Code pu :=
     if i > 0 then
       match decls[i-1]! with
+      | .letValues ps f args _ => go (i-1) (.letValues ps f args code)
       | .let decl => go (i-1) (.let decl code)
       | .fun decl _ => go (i-1) (.fun decl code)
       | .jp decl => go (i-1) (.jp decl code)
@@ -537,6 +544,9 @@ mutual
       | .jp d₁ k₁, .jp d₂ k₂ => eqFunDecl d₁ d₂ && eqImp k₁ k₂
       | .cases c₁, .cases c₂ => eqCases c₁ c₂
       | .jmp j₁ as₁, .jmp j₂ as₂ => j₁ == j₂ && as₁ == as₂
+      | .letValues ps₁ f₁ as₁ k₁ _, .letValues ps₂ f₂ as₂ k₂ _ =>
+        ps₁ == ps₂ && f₁ == f₂ && as₁ == as₂ && eqImp k₁ k₂
+      | .returnValues as₁ _, .returnValues as₂ _ => as₁ == as₂
       | .return r₁, .return r₂ => r₁ == r₂
       | .unreach t₁, .unreach t₂ => t₁ == t₂
       | .oset v₁ i₁ y₁ k₁ _, .oset v₂ i₂ y₂ k₂ _ =>
@@ -652,6 +662,7 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
   | .inc fvarId n check persistent k _ => if ptrEq k k' then c else .inc fvarId n check persistent k'
   | .dec fvarId n check persistent o k _ =>
     if ptrEq k k' then c else .dec fvarId n check persistent o k'
+  | .letValues ps f args k _ => if ptrEq k k' then c else .letValues ps f args k'
   | .del fvarId k _ => if ptrEq k k' then c else .del fvarId k'
   | _ => unreachable!
 
@@ -838,7 +849,7 @@ def Alt.mapCodeM [Monad m] (alt : Alt pu) (f : Code pu → m (Code pu)) : m (Alt
   return alt.updateCode (← f alt.getCode)
 
 def Code.isDecl : Code pu → Bool
-  | .let .. | .fun .. | .jp .. => true
+  | .let .. | .letValues .. | .fun .. | .jp .. => true
   | _ => false
 
 def Code.isFun : Code pu → Bool
@@ -849,17 +860,23 @@ def Code.isReturnOf : Code pu → FVarId → Bool
   | .return fvarId, fvarId' => fvarId == fvarId'
   | _, _ => false
 
+def Code.isReturnOfValues (code : Code pu) (ps : Array (Param pu)) : Bool :=
+  match code with
+  | .returnValues args _ => args == ps.map Param.toArg
+  | _ => false
+
 partial def Code.size (c : Code pu) : Nat :=
   go c 0
 where
   go (c : Code pu) (n : Nat) : Nat :=
     match c with
+    | .letValues (k := k) ..
     | .let (k := k) .. | .oset (k := k) .. | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) ..
     | .dec (k := k) .. | .setTag (k := k) .. | .del (k := k) .. => go k (n + 1)
     | .jp decl k | .fun decl k _ => go k <| go decl.value n
     | .cases c => c.alts.foldl (init := n+1) fun n alt => go alt.getCode (n+1)
     | .jmp .. => n+1
-    | .return .. | unreach .. => n -- `return` & `unreach` have weight zero
+    | .returnValues .. | .return .. | unreach .. => n -- `return` & `unreach` have weight zero
 
 /-- Return true iff `c.size ≤ n` -/
 partial def Code.sizeLe (c : Code pu) (n : Nat) : Bool :=
@@ -873,12 +890,13 @@ where
 
   go (c : Code pu) : EStateM Unit Nat Unit := do
     match c with
+    | .letValues (k := k) ..
     | .let (k := k) .. | .oset (k := k) .. | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) ..
     | .dec (k := k) .. | .setTag (k := k) .. | .del (k := k) .. => inc; go k
     | .jp decl k | .fun decl k _ => inc; go decl.value; go k
     | .cases c => inc; c.alts.forM fun alt => go alt.getCode
     | .jmp .. => inc
-    | .return .. | unreach .. => return ()
+    | .returnValues .. | .return .. | unreach .. => return ()
 
 @[inline]
 partial def Code.forM [Monad m] (c : Code pu) (f : Code pu → m Unit) : m Unit :=
@@ -888,11 +906,12 @@ where
   go (c : Code pu) : m Unit := do
     f c
     match c with
+    | .letValues (k := k) ..
     | .let (k := k) .. | .oset (k := k) .. | .sset (k := k) .. | .uset (k := k) .. | .inc (k := k) ..
     | .dec (k := k) .. | .setTag (k := k) .. | .del (k := k) .. => go k
     | .fun decl k _ | .jp decl k => go decl.value; go k
     | .cases c => c.alts.forM fun alt => go alt.getCode
-    | .unreach .. | .return .. | .jmp .. => return ()
+    | .unreach .. | .return .. | .returnValues .. | .jmp .. => return ()
 
 partial def Code.instantiateValueLevelParams (code : Code .pure) (levelParams : List Name) (us : List Level) : Code .pure :=
   instCode code
@@ -1178,6 +1197,8 @@ partial def Code.collectUsed (code : Code pu) (s : FVarIdHashSet := {}) : FVarId
       match alt with
       | .default k | .ctorAlt _ k _  => k.collectUsed s
       | .alt _ ps k _ => k.collectUsed <| collectParams ps s
+  | .letValues ps _ args k _ => k.collectUsed (collectArgs args (collectParams ps s))
+  | .returnValues args _ => collectArgs args s
   | .return fvarId => s.insert fvarId
   | .unreach type => collectType type s
   | .jmp fvarId args => collectArgs args <| s.insert fvarId
@@ -1199,6 +1220,7 @@ end
 
 def CodeDecl.collectUsed (codeDecl : CodeDecl pu) (s : FVarIdHashSet := ∅) : FVarIdHashSet :=
   match codeDecl with
+  | .letValues ps _ args _ => collectArgs args (collectParams ps s)
   | .let decl => collectLetValue decl.value <| collectType decl.type s
   | .jp decl | .fun decl _ => decl.collectUsed s
   | .sset (fvarId := fvarId) (y := y) .. | .uset (fvarId := fvarId) (y := y) .. =>
@@ -1229,7 +1251,10 @@ where
     match code with
     | .jp decl k | .fun decl k _ => visit decl.value; visit k
     | .cases c => c.alts.forM fun alt => visit alt.getCode
-    | .unreach .. | .jmp .. | .return .. => return ()
+    | .unreach .. | .jmp .. | .return .. | .returnValues .. => return ()
+    | .letValues _ f _ k _ =>
+      if decls.any (·.name == f) then modify fun s => s.insert f
+      visit k
     | .let decl k =>
       match decl.value with
       | .const declName .. | .fap declName .. | .pap declName .. =>

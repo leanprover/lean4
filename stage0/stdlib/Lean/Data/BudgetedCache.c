@@ -240,7 +240,7 @@ lean_ctor_set(v___x_81_, 0, v_snd_70_);
 v___x_82_ = lean_apply_2(v_toPure_69_, lean_box(0), v___x_81_);
 return v___x_82_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_83_; lean_object* v___x_84_; lean_object* v___x_85_; 
 lean_dec(v_snd_70_);
@@ -250,6 +250,7 @@ v___x_84_ = lean_apply_1(v_onEvict_75_, v___x_83_);
 v___x_85_ = lean_apply_4(v_toBind_76_, lean_box(0), lean_box(0), v___x_84_, v___f_77_);
 return v___x_85_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

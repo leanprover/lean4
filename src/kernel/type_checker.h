@@ -14,6 +14,7 @@ Author: Leonardo de Moura
 #include "util/lbool.h"
 #include "util/name_set.h"
 #include "util/name_generator.h"
+#include "kernel/budgeted_cache.h"
 #include "kernel/environment.h"
 #include "kernel/local_ctx.h"
 #include "kernel/expr_maps.h"
@@ -41,7 +42,6 @@ class type_checker {
     class binder_scope;
 public:
     class state {
-        typedef expr_map<expr> infer_cache;
         class expr_pair_set {
             lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_set;
         public:
@@ -51,7 +51,7 @@ public:
         environment               m_env;
         name_generator            m_ngen;
         expr_map<binder_family>   m_binders;
-        infer_cache               m_infer_type[2];
+        budgeted_cache            m_infer_type[2];
         expr_map<expr>            m_whnf_core;
         expr_map<expr>            m_whnf;
         /* Positive and negative caches for `is_def_eq`. Since kernel expressions contain no

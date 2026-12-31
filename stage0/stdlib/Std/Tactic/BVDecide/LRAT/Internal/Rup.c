@@ -825,13 +825,14 @@ case 1:
 v_val_280_ = v___x_275_;
 goto v___jp_279_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_305_; 
 v___x_305_ = 0;
 v_val_280_ = v___x_305_;
 goto v___jp_279_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_234_:
 {

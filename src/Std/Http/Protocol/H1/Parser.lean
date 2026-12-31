@@ -855,14 +855,14 @@ Returns `true` if `name` (compared case-insensitively) frames or routes a messag
 trailer section such a field is an attempt to reframe the message after the fact, which a downstream
 proxy might act on, so the message is rejected.
 -/
-def isFramingTrailerField (name : String) : Bool :=
+public def isFramingTrailerField (name : String) : Bool :=
   let n := name.toLower
   n == "content-length" || n == "transfer-encoding" || n == "host" ||
   n == "connection" || n == "te" || n == "upgrade" || n == "trailer"
 
 /--
-Returns `true` if `name` (compared case-insensitively) is a field that MUST NOT appear in HTTP/1.1
-trailer sections per RFC 9112 §6.5: the framing and routing fields of `isFramingTrailerField`, and
+Returns `true` if `name` (compared case-insensitively) is a field a sender must not put in a trailer
+section and a recipient must not merge into the header section (RFC 9110 §6.5.1): the framing and routing fields of `isFramingTrailerField`, and
 fields that control how the message is processed (`expect`, `authorization`, `max-forwards`,
 `cache-control`, `content-encoding`).
 -/
@@ -872,16 +872,17 @@ public def isForbiddenTrailerField (name : String) : Bool :=
   n == "authorization" || n == "max-forwards" || n == "cache-control" || n == "content-encoding"
 
 /--
-Parses a trailer header (used after a chunked body). With `strict`, every field forbidden in
-trailers (`isForbiddenTrailerField`) is rejected, so that a downstream proxy cannot reinterpret
-one. Without it they are parsed and left for the caller to drop: RFC 9110 §6.5.1 asks a recipient
-not to merge them, not to reject a message that is otherwise complete.
+Parses a trailer header (used after a chunked body). With `strict`, a field that frames or routes
+the message (`isFramingTrailerField`) is rejected, so that a downstream proxy cannot reinterpret it.
+Every other forbidden field (`isForbiddenTrailerField`) is parsed and left for the caller to drop:
+RFC 9110 §6.5.1 asks a recipient not to merge it, not to reject a message that is otherwise
+complete.
 -/
 public def parseTrailerHeader (limits : H1.Config) (strict : Bool := true) :
     Parser (Option (String × String)) := do
   let result ← parseSingleHeader limits
   if let some (name, _) := result then
-    if strict && isForbiddenTrailerField name then
+    if strict && isFramingTrailerField name then
       fail s!"forbidden trailer field: {name}"
   return result
 

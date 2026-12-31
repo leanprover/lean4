@@ -819,11 +819,12 @@ goto v___jp_124_;
 }
 }
 }
-default: 
+case 3:
 {
 lean_dec_ref(v_s_109_);
 return v_b_112_;
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_113_:
 {

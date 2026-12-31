@@ -60,7 +60,11 @@ static lean_once_cell_t l_Lean_Expr_NumObjs_main___closed__1_once = LEAN_ONCE_CE
 static lean_object* l_Lean_Expr_NumObjs_main___closed__1;
 LEAN_EXPORT lean_object* l_Lean_Expr_NumObjs_main(lean_object*);
 LEAN_EXPORT lean_object* l___private_Lean_Util_NumObjs_0__Lean_Expr_numObjs_unsafe__1(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Expr_numObjs(lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_Expr_numObjs(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Expr_numObjs___boxed(lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_DHashMap_Internal_AssocList_contains___at___00Std_DHashMap_Internal_Raw_u2080_contains___at___00Lean_Expr_NumObjs_visit_spec__0_spec__0___redArg(lean_object* v_a_1_, lean_object* v_x_2_){
 _start:
@@ -684,21 +688,25 @@ v___x_233_ = l_Lean_Expr_NumObjs_main(v_e_232_);
 return v___x_233_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Expr_numObjs(lean_object* v_e_234_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Expr_numObjs(lean_object* v_e_234_){
 _start:
 {
-lean_object* v___x_236_; lean_object* v___x_237_; 
+lean_object* v___x_236_; uint8_t v_tag_237_; 
 v___x_236_ = l_Lean_Expr_NumObjs_main(v_e_234_);
-v___x_237_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_237_, 0, v___x_236_);
-return v___x_237_;
+v_tag_237_ = 0;
+struct lean_results_1 _res = {v___x_236_, v_tag_237_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Expr_numObjs___boxed(lean_object* v_e_238_, lean_object* v_a_239_){
 _start:
 {
 lean_object* v_res_240_; 
-v_res_240_ = l_Lean_Expr_numObjs(v_e_238_);
+{
+struct lean_results_1 _res = l_Lean_Expr_numObjs(v_e_238_);
+v_res_240_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_240_, 0, _res.v0);
+}
 return v_res_240_;
 }
 }

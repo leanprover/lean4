@@ -438,12 +438,13 @@ uint64_t v___x_90_;
 v___x_90_ = 1ULL;
 return v___x_90_;
 }
-default: 
+case 2:
 {
 uint64_t v___x_91_; 
 v___x_91_ = 2ULL;
 return v___x_91_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -521,7 +522,7 @@ v___y_121_ = v___x_141_;
 goto v___jp_120_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_142_; uint8_t v___x_143_; 
 v___x_142_ = lean_unsigned_to_nat(1024u);
@@ -541,6 +542,7 @@ v___y_128_ = v___x_145_;
 goto v___jp_127_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_113_:
 {
@@ -643,12 +645,13 @@ uint32_t v___x_160_;
 v___x_160_ = lean_uint32_once(&l_Lean_Cadical_Internal_Status_toInt32___closed__1, &l_Lean_Cadical_Internal_Status_toInt32___closed__1_once, _init_l_Lean_Cadical_Internal_Status_toInt32___closed__1);
 return v___x_160_;
 }
-default: 
+case 2:
 {
 uint32_t v___x_161_; 
 v___x_161_ = lean_uint32_once(&l_Lean_Cadical_Internal_Status_toInt32___closed__2, &l_Lean_Cadical_Internal_Status_toInt32___closed__2_once, _init_l_Lean_Cadical_Internal_Status_toInt32___closed__2);
 return v___x_161_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

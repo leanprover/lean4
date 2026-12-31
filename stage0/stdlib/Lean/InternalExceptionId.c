@@ -41,7 +41,11 @@ static const lean_object* l_Lean_instBEqInternalExceptionId___closed__0 = (const
 LEAN_EXPORT const lean_object* l_Lean_instBEqInternalExceptionId = (const lean_object*)&l_Lean_instBEqInternalExceptionId___closed__0_value;
 static const lean_array_object l___private_Lean_InternalExceptionId_0__Lean_initFn___closed__0_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
 static const lean_object* l___private_Lean_InternalExceptionId_0__Lean_initFn___closed__0_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_ = (const lean_object*)&l___private_Lean_InternalExceptionId_0__Lean_initFn___closed__0_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2__value;
-LEAN_EXPORT lean_object* l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_();
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_();
 LEAN_EXPORT lean_object* l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2____boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_internalExceptionsRef;
 LEAN_EXPORT uint8_t l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_any___at___00Array_contains___at___00Lean_registerInternalExceptionId_spec__0_spec__0(lean_object*, lean_object*, size_t, size_t);
@@ -52,7 +56,7 @@ static const lean_string_object l_Lean_registerInternalExceptionId___closed__0_v
 static const lean_object* l_Lean_registerInternalExceptionId___closed__0 = (const lean_object*)&l_Lean_registerInternalExceptionId___closed__0_value;
 static const lean_string_object l_Lean_registerInternalExceptionId___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 24, .m_capacity = 24, .m_length = 23, .m_data = "' has already been used"};
 static const lean_object* l_Lean_registerInternalExceptionId___closed__1 = (const lean_object*)&l_Lean_registerInternalExceptionId___closed__1_value;
-LEAN_EXPORT lean_object* l_Lean_registerInternalExceptionId(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_registerInternalExceptionId(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_registerInternalExceptionId___boxed(lean_object*, lean_object*);
 static const lean_string_object l_Lean_InternalExceptionId_toString___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 21, .m_capacity = 21, .m_length = 20, .m_data = "internal exception #"};
 static const lean_object* l_Lean_InternalExceptionId_toString___closed__0 = (const lean_object*)&l_Lean_InternalExceptionId_toString___closed__0_value;
@@ -62,7 +66,7 @@ static const lean_string_object l_Lean_InternalExceptionId_getName___closed__0_v
 static const lean_object* l_Lean_InternalExceptionId_getName___closed__0 = (const lean_object*)&l_Lean_InternalExceptionId_getName___closed__0_value;
 static lean_once_cell_t l_Lean_InternalExceptionId_getName___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_InternalExceptionId_getName___closed__1;
-LEAN_EXPORT lean_object* l_Lean_InternalExceptionId_getName(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_InternalExceptionId_getName(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_InternalExceptionId_getName___boxed(lean_object*, lean_object*);
 static lean_object* _init_l_Lean_instInhabitedInternalExceptionId_default(void){
 _start:
@@ -99,22 +103,26 @@ v_r_9_ = lean_box(v_res_8_);
 return v_r_9_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_(){
 _start:
 {
-lean_object* v___x_15_; lean_object* v___x_16_; lean_object* v___x_17_; 
+lean_object* v___x_15_; lean_object* v___x_16_; uint8_t v_tag_17_; 
 v___x_15_ = ((lean_object*)(l___private_Lean_InternalExceptionId_0__Lean_initFn___closed__0_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_));
 v___x_16_ = lean_st_mk_ref(v___x_15_);
-v___x_17_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_17_, 0, v___x_16_);
-return v___x_17_;
+v_tag_17_ = 0;
+struct lean_results_1 _res = {v___x_16_, v_tag_17_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2____boxed(lean_object* v_a_18_){
 _start:
 {
 lean_object* v_res_19_; 
-v_res_19_ = l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_();
+{
+struct lean_results_1 _res = l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_();
+v_res_19_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_19_, 0, _res.v0);
+}
 return v_res_19_;
 }
 }
@@ -196,7 +204,7 @@ v_r_50_ = lean_box(v_res_49_);
 return v_r_50_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_registerInternalExceptionId(lean_object* v_name_53_){
+LEAN_EXPORT struct lean_results_1 l_Lean_registerInternalExceptionId(lean_object* v_name_53_){
 _start:
 {
 lean_object* v___x_55_; lean_object* v___x_56_; uint8_t v___x_57_; 
@@ -205,19 +213,19 @@ v___x_56_ = lean_st_ref_get(v___x_55_);
 v___x_57_ = l_Array_contains___at___00Lean_registerInternalExceptionId_spec__0(v___x_56_, v_name_53_);
 if (v___x_57_ == 0)
 {
-lean_object* v___x_58_; lean_object* v___x_59_; lean_object* v___x_60_; lean_object* v___x_61_; lean_object* v___x_62_; 
+lean_object* v___x_58_; lean_object* v___x_59_; lean_object* v___x_60_; lean_object* v___x_61_; uint8_t v_tag_62_; 
 v___x_58_ = lean_array_get_size(v___x_56_);
 lean_dec(v___x_56_);
 v___x_59_ = lean_st_ref_take(v___x_55_);
 v___x_60_ = lean_array_push(v___x_59_, v_name_53_);
 v___x_61_ = lean_st_ref_put(v___x_55_, v___x_60_);
-v___x_62_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_62_, 0, v___x_58_);
-return v___x_62_;
+v_tag_62_ = 0;
+struct lean_results_1 _res = {v___x_58_, v_tag_62_};
+return _res;
 }
 else
 {
-lean_object* v___x_63_; lean_object* v___x_64_; lean_object* v___x_65_; lean_object* v___x_66_; lean_object* v___x_67_; lean_object* v___x_68_; lean_object* v___x_69_; 
+lean_object* v___x_63_; lean_object* v___x_64_; lean_object* v___x_65_; lean_object* v___x_66_; lean_object* v___x_67_; lean_object* v___x_68_; uint8_t v_tag_69_; 
 lean_dec(v___x_56_);
 v___x_63_ = ((lean_object*)(l_Lean_registerInternalExceptionId___closed__0));
 v___x_64_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_name_53_, v___x_57_);
@@ -226,9 +234,9 @@ lean_dec_ref(v___x_64_);
 v___x_66_ = ((lean_object*)(l_Lean_registerInternalExceptionId___closed__1));
 v___x_67_ = lean_string_append(v___x_65_, v___x_66_);
 v___x_68_ = lean_mk_io_user_error(v___x_67_);
-v___x_69_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_69_, 0, v___x_68_);
-return v___x_69_;
+v_tag_69_ = 1;
+struct lean_results_1 _res = {v___x_68_, v_tag_69_};
+return _res;
 }
 }
 }
@@ -236,7 +244,11 @@ LEAN_EXPORT lean_object* l_Lean_registerInternalExceptionId___boxed(lean_object*
 _start:
 {
 lean_object* v_res_72_; 
-v_res_72_ = l_Lean_registerInternalExceptionId(v_name_70_);
+{
+struct lean_results_1 _res = l_Lean_registerInternalExceptionId(v_name_70_);
+v_res_72_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_72_, 0, _res.v0);
+}
 return v_res_72_;
 }
 }
@@ -269,7 +281,7 @@ v___x_82_ = lean_mk_io_user_error(v___x_81_);
 return v___x_82_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_InternalExceptionId_getName(lean_object* v_id_83_){
+LEAN_EXPORT struct lean_results_1 l_Lean_InternalExceptionId_getName(lean_object* v_id_83_){
 _start:
 {
 lean_object* v___x_85_; lean_object* v___x_86_; lean_object* v___x_87_; uint8_t v___x_88_; 
@@ -279,21 +291,21 @@ v___x_87_ = lean_array_get_size(v___x_86_);
 v___x_88_ = lean_nat_dec_lt(v_id_83_, v___x_87_);
 if (v___x_88_ == 0)
 {
-lean_object* v___x_89_; lean_object* v___x_90_; 
+lean_object* v___x_89_; uint8_t v_tag_90_; 
 lean_dec(v___x_86_);
 v___x_89_ = lean_obj_once(&l_Lean_InternalExceptionId_getName___closed__1, &l_Lean_InternalExceptionId_getName___closed__1_once, _init_l_Lean_InternalExceptionId_getName___closed__1);
-v___x_90_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_90_, 0, v___x_89_);
-return v___x_90_;
+v_tag_90_ = 1;
+struct lean_results_1 _res = {v___x_89_, v_tag_90_};
+return _res;
 }
 else
 {
-lean_object* v___x_91_; lean_object* v___x_92_; 
+lean_object* v___x_91_; uint8_t v_tag_92_; 
 v___x_91_ = lean_array_fget(v___x_86_, v_id_83_);
 lean_dec(v___x_86_);
-v___x_92_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_92_, 0, v___x_91_);
-return v___x_92_;
+v_tag_92_ = 0;
+struct lean_results_1 _res = {v___x_91_, v_tag_92_};
+return _res;
 }
 }
 }
@@ -301,7 +313,11 @@ LEAN_EXPORT lean_object* l_Lean_InternalExceptionId_getName___boxed(lean_object*
 _start:
 {
 lean_object* v_res_95_; 
-v_res_95_ = l_Lean_InternalExceptionId_getName(v_id_93_);
+{
+struct lean_results_1 _res = l_Lean_InternalExceptionId_getName(v_id_93_);
+v_res_95_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_95_, 0, _res.v0);
+}
 lean_dec(v_id_93_);
 return v_res_95_;
 }
@@ -329,7 +345,7 @@ l_Lean_instInhabitedInternalExceptionId_default = _init_l_Lean_instInhabitedInte
 lean_mark_persistent(l_Lean_instInhabitedInternalExceptionId_default);
 l_Lean_instInhabitedInternalExceptionId = _init_l_Lean_instInhabitedInternalExceptionId();
 lean_mark_persistent(l_Lean_instInhabitedInternalExceptionId);
-res = l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2_();
+res = l___private_Lean_InternalExceptionId_0__Lean_initFn_00___x40_Lean_InternalExceptionId_3474817028____hygCtx___hyg_2____boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 l_Lean_internalExceptionsRef = lean_io_result_get_value(res);
 lean_mark_persistent(l_Lean_internalExceptionsRef);

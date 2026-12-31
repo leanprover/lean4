@@ -843,7 +843,7 @@ return v_res_376_;
 LEAN_EXPORT lean_object* l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressItemFast(lean_object* v_acc_385_, lean_object* v_item_386_){
 _start:
 {
-lean_object* v_acc_388_; lean_object* v_acc_392_; lean_object* v_label_395_; lean_object* v_detail_x3f_396_; lean_object* v_documentation_x3f_397_; lean_object* v_kind_x3f_398_; lean_object* v_textEdit_x3f_399_; lean_object* v_sortText_x3f_400_; lean_object* v_data_x3f_401_; lean_object* v_tags_x3f_402_; lean_object* v_acc_404_; lean_object* v_acc_417_; lean_object* v___y_421_; lean_object* v___y_425_; lean_object* v_id_x3f_429_; lean_object* v___y_430_; lean_object* v_acc_431_; lean_object* v_pos_457_; lean_object* v_cPos_x3f_458_; lean_object* v_id_x3f_459_; lean_object* v___y_460_; lean_object* v_acc_475_; lean_object* v_acc_496_; lean_object* v_replace_511_; lean_object* v___y_512_; lean_object* v_acc_545_; lean_object* v_acc_595_; lean_object* v___y_605_; lean_object* v_value_609_; lean_object* v___y_610_; lean_object* v___y_611_; lean_object* v_acc_628_; lean_object* v___y_637_; lean_object* v___x_651_; lean_object* v_acc_652_; lean_object* v___x_653_; lean_object* v_acc_654_; uint8_t v___x_655_; 
+lean_object* v_acc_388_; lean_object* v_acc_392_; lean_object* v_label_395_; lean_object* v_detail_x3f_396_; lean_object* v_documentation_x3f_397_; lean_object* v_kind_x3f_398_; lean_object* v_textEdit_x3f_399_; lean_object* v_sortText_x3f_400_; lean_object* v_data_x3f_401_; lean_object* v_tags_x3f_402_; lean_object* v_acc_404_; lean_object* v_acc_417_; lean_object* v___y_421_; lean_object* v___y_425_; lean_object* v___y_429_; lean_object* v_id_x3f_430_; lean_object* v_acc_431_; lean_object* v_pos_457_; lean_object* v_cPos_x3f_458_; lean_object* v_id_x3f_459_; lean_object* v___y_460_; lean_object* v_acc_475_; lean_object* v_acc_496_; lean_object* v_replace_511_; lean_object* v___y_512_; lean_object* v_acc_545_; lean_object* v_acc_595_; lean_object* v___y_605_; lean_object* v___y_609_; lean_object* v_value_610_; lean_object* v___y_611_; lean_object* v_acc_628_; lean_object* v___y_637_; lean_object* v___x_651_; lean_object* v_acc_652_; lean_object* v___x_653_; lean_object* v_acc_654_; uint8_t v___x_655_; 
 v_label_395_ = lean_ctor_get(v_item_386_, 0);
 lean_inc_ref(v_label_395_);
 v_detail_x3f_396_ = lean_ctor_get(v_item_386_, 1);
@@ -979,13 +979,13 @@ goto v___jp_416_;
 }
 v___jp_428_:
 {
-if (lean_obj_tag(v_id_x3f_429_) == 1)
+if (lean_obj_tag(v_id_x3f_430_) == 1)
 {
 lean_object* v_val_432_; lean_object* v_acc_433_; 
-v_val_432_ = lean_ctor_get(v_id_x3f_429_, 0);
+v_val_432_ = lean_ctor_get(v_id_x3f_430_, 0);
 lean_inc(v_val_432_);
-lean_dec_ref_known(v_id_x3f_429_, 1);
-v_acc_433_ = lean_string_append(v_acc_431_, v___y_430_);
+lean_dec_ref_known(v_id_x3f_430_, 1);
+v_acc_433_ = lean_string_append(v_acc_431_, v___y_429_);
 if (lean_obj_tag(v_val_432_) == 0)
 {
 lean_object* v_declName_434_; lean_object* v___x_435_; lean_object* v_acc_436_; uint8_t v___x_437_; lean_object* v___x_438_; uint8_t v___x_439_; 
@@ -1053,7 +1053,7 @@ goto v___jp_420_;
 }
 else
 {
-lean_dec(v_id_x3f_429_);
+lean_dec(v_id_x3f_430_);
 v_acc_417_ = v_acc_431_;
 goto v___jp_416_;
 }
@@ -1088,16 +1088,16 @@ v___x_472_ = l_Nat_reprFast(v_val_470_);
 lean_dec(v_val_470_);
 v_acc_473_ = lean_string_append(v___x_471_, v___x_472_);
 lean_dec_ref(v___x_472_);
-v_id_x3f_429_ = v_id_x3f_459_;
-v___y_430_ = v___x_463_;
+v___y_429_ = v___x_463_;
+v_id_x3f_430_ = v_id_x3f_459_;
 v_acc_431_ = v_acc_473_;
 goto v___jp_428_;
 }
 else
 {
 lean_dec(v_cPos_x3f_458_);
-v_id_x3f_429_ = v_id_x3f_459_;
-v___y_430_ = v___x_463_;
+v___y_429_ = v___x_463_;
+v_id_x3f_430_ = v_id_x3f_459_;
 v_acc_431_ = v_acc_469_;
 goto v___jp_428_;
 }
@@ -1398,18 +1398,18 @@ v___jp_608_:
 {
 lean_object* v___x_612_; lean_object* v___x_613_; lean_object* v___x_614_; lean_object* v___x_615_; lean_object* v_acc_616_; lean_object* v___x_617_; lean_object* v_acc_618_; uint8_t v___x_619_; 
 v___x_612_ = ((lean_object*)(l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressMarkupContentFast___closed__1));
-v___x_613_ = lean_string_append(v___y_610_, v___x_612_);
+v___x_613_ = lean_string_append(v___y_609_, v___x_612_);
 v___x_614_ = lean_string_append(v___x_613_, v___y_611_);
 v___x_615_ = ((lean_object*)(l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressMarkupContentFast___closed__2));
 v_acc_616_ = lean_string_append(v___x_614_, v___x_615_);
 v___x_617_ = ((lean_object*)(l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressItemDataFast___closed__1));
 v_acc_618_ = lean_string_append(v_acc_616_, v___x_617_);
-v___x_619_ = l___private_Lean_Data_Json_Printer_0__Lean_Json_needEscape(v_value_609_);
+v___x_619_ = l___private_Lean_Data_Json_Printer_0__Lean_Json_needEscape(v_value_610_);
 if (v___x_619_ == 0)
 {
 lean_object* v___x_620_; lean_object* v___x_621_; 
-v___x_620_ = lean_string_append(v_acc_618_, v_value_609_);
-lean_dec_ref(v_value_609_);
+v___x_620_ = lean_string_append(v_acc_618_, v_value_610_);
+lean_dec_ref(v_value_610_);
 v___x_621_ = lean_string_append(v___x_620_, v___x_617_);
 v___y_605_ = v___x_621_;
 goto v___jp_604_;
@@ -1417,10 +1417,10 @@ goto v___jp_604_;
 else
 {
 lean_object* v___x_622_; lean_object* v___f_623_; lean_object* v___x_624_; lean_object* v___x_625_; lean_object* v___x_626_; 
-v___x_622_ = lean_string_utf8_byte_size(v_value_609_);
+v___x_622_ = lean_string_utf8_byte_size(v_value_610_);
 v___f_623_ = lean_alloc_closure((void*)(l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressMarkupContentFast___lam__0___boxed), 6, 2);
 lean_closure_set(v___f_623_, 0, v___x_622_);
-lean_closure_set(v___f_623_, 1, v_value_609_);
+lean_closure_set(v___f_623_, 1, v_value_610_);
 v___x_624_ = lean_unsigned_to_nat(0u);
 v___x_625_ = l_WellFounded_opaqueFix_u2083___redArg(v___f_623_, v___x_624_, v_acc_618_, lean_box(0));
 v___x_626_ = lean_string_append(v___x_625_, v___x_617_);
@@ -1446,8 +1446,8 @@ if (v_kind_630_ == 0)
 {
 lean_object* v___x_634_; 
 v___x_634_ = ((lean_object*)(l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressMarkupContentFast___closed__3));
-v_value_609_ = v_value_631_;
-v___y_610_ = v_acc_633_;
+v___y_609_ = v_acc_633_;
+v_value_610_ = v_value_631_;
 v___y_611_ = v___x_634_;
 goto v___jp_608_;
 }
@@ -1455,8 +1455,8 @@ else
 {
 lean_object* v___x_635_; 
 v___x_635_ = ((lean_object*)(l___private_Lean_Server_Completion_CompletionItemCompression_0__Lean_Lsp_ResolvableCompletionList_compressMarkupContentFast___closed__4));
-v_value_609_ = v_value_631_;
-v___y_610_ = v_acc_633_;
+v___y_609_ = v_acc_633_;
+v_value_610_ = v_value_631_;
 v___y_611_ = v___x_635_;
 goto v___jp_608_;
 }

@@ -72,12 +72,13 @@ uint64_t v___x_6_;
 v___x_6_ = 19ULL;
 return v___x_6_;
 }
-default: 
+case 5:
 {
 uint64_t v___x_7_; 
 v___x_7_ = 23ULL;
 return v___x_7_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -126,12 +127,13 @@ lean_object* v___x_25_;
 v___x_25_ = ((lean_object*)(l_Lean_Meta_TransparencyMode_toString___closed__4));
 return v___x_25_;
 }
-default: 
+case 5:
 {
 lean_object* v___x_26_; 
 v___x_26_ = ((lean_object*)(l_Lean_Meta_TransparencyMode_toString___closed__5));
 return v___x_26_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -245,7 +247,7 @@ uint8_t v___x_46_;
 v___x_46_ = 0;
 return v___x_46_;
 }
-default: 
+case 5:
 {
 switch(v_x_32_)
 {
@@ -275,6 +277,7 @@ return v___x_50_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

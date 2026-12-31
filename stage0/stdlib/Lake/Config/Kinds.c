@@ -210,20 +210,22 @@ v___x_77_ = lean_box(0);
 return v___x_77_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_78_; 
 v___x_78_ = lean_box(0);
 return v___x_78_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_79_; 
 v___x_79_ = lean_box(0);
 return v___x_79_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

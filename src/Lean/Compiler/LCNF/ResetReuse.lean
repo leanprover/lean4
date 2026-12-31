@@ -67,6 +67,17 @@ structure Context where
 
 abbrev ReuseM := ReaderT Context CompilerM
 
+/-- Keep final allocations that the C emitter can replace by an immutable result.
+At this stage, byte arguments have not yet been boxed. -/
+def isStaticReturn (info : CtorInfo) (args : Array (Arg .impure)) : CompilerM Bool := do
+  unless info.size == 1 && info.usize == 0 && info.ssize == 0 do return false
+  let #[.fvar x] := args | return false
+  if info.cidx == 0 && (← getType x) == ImpureType.uint8 then return true
+  match ← findLetValue? (pu := .impure) x with
+  | some (.ctor i #[]) => return i.size == 0 && i.usize == 0 && i.ssize == 0
+  | some (.lit (.nat n)) => return !Nat.isPossibleRef n
+  | _ => return false
+
 def mayReuse (c₁ c₂ : CtorInfo) : ReuseM Bool :=
   return c₁.size == c₂.size && c₁.usize == c₂.usize && c₁.ssize == c₂.ssize &&
   /- The following condition is a heuristic.
@@ -101,7 +112,7 @@ where
       return (c.updateCont! k, changed)
     match c with
     | .let decl@{ value := .ctor info' ys _, .. } k =>
-      if ← mayReuse info info' then
+      if (← mayReuse info info') && !(k.isReturnOf decl.fvarId && (← isStaticReturn info' ys)) then
         let updateNecessary := info.cidx != info'.cidx
         let code := .let (← decl.update decl.type (.reuse w info' updateNecessary ys)) k
         return (code, true)
@@ -249,6 +260,22 @@ where
 
 end
 
+/-- Once type parameters have been erased, an arm that changes the result type may
+just return the original object. Require exactly its projections in field order. -/
+def reconstructsDiscr (x : FVarId) (info : CtorInfo) (code : Code .impure) : Bool := Id.run do
+  if info.size == 0 || info.usize != 0 || info.ssize != 0 then return false
+  let mut k := code
+  let mut fields : Array (Arg .impure) := #[]
+  for i in [:info.size] do
+    let .let d next := k | return false
+    let .oproj j y := d.value | return false
+    unless i == j && y == x do return false
+    fields := fields.push (.fvar d.fvarId)
+    k := next
+  let .let d next := k | return false
+  let .ctor info' args := d.value | return false
+  return info == info' && fields == args && next.isReturnOf d.fvarId
+
 /--
 This function corresponds to `R` from the paper. It searches for memory cells that could be relevant
 for reuse and then invokes `D` and `S` to attempt reuse.
@@ -263,6 +290,9 @@ partial def Code.insertResetReuse (c : Code .impure) : ReuseM (Code .impure) := 
         let alt ← alt.mapCodeM (·.insertResetReuse)
         match alt with
         | .ctorAlt info k =>
+          if !(← read).relaxedReuse && reconstructsDiscr cs.discr info k then
+            eraseCode k
+            return alt.updateCode (.return cs.discr)
           if info.isScalar || alreadyFound || borrowed then
             -- If `alreadyFound`, then we don't try to reuse memory cell to avoid
             -- double reset.

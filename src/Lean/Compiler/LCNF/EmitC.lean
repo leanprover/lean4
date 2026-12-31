@@ -316,6 +316,16 @@ def ctorScalarSizeExpression (usize : Nat) (ssize : Nat) : String :=
   else
     s!"sizeof(size_t)*{usize} + {ssize}"
 
+def mkHeader {α : Type} [ToString α] (csSz : α) (other : Nat) (tag : Nat) : String :=
+  s!"\{.m_rc = 0, .m_cs_sz = {csSz}, .m_other = {other}, .m_tag = {tag}}"
+
+def mkCtorHeader (numObjs : Nat) (usize : Nat) (ssize : Nat) (tag : Nat) : String :=
+  let size := s!"sizeof(lean_ctor_object) + sizeof(void*)*{numObjs} + {ctorScalarSizeExpression usize ssize}"
+  mkHeader size numObjs tag
+
+def taggedLiteral (v : Nat) : String :=
+  s!"((lean_object*)(((size_t)({v}) << 1) | 1))"
+
 structure GroundState where
   auxCounter : Nat := 0
 
@@ -410,7 +420,7 @@ where
 
   groundArgToCLit (a : SimpleGroundArg) : GroundM String := do
     match a with
-    | .tagged val => return s!"((lean_object*)(((size_t)({val}) << 1) | 1))"
+    | .tagged val => return taggedLiteral val
     | .reference decl =>  return s!"((lean_object*)&{← findValueDecl decl})"
     | .rawReference decl => return s!"((lean_object*)&{decl})"
 
@@ -449,13 +459,6 @@ where
       return packed
     let argArray := String.intercalate "," (objArgs ++ usizeArgs ++ scalarArgs).toList
     return s!"\{.m_header = {header}, .m_objs = \{{argArray}}}"
-
-  mkCtorHeader (numObjs : Nat) (usize : Nat) (ssize : Nat) (tag : Nat) : String :=
-    let size := s!"sizeof(lean_ctor_object) + sizeof(void*)*{numObjs} + {ctorScalarSizeExpression usize ssize}"
-    mkHeader size numObjs tag
-
-  mkHeader {α : Type} [ToString α] (csSz : α) (other : Nat) (tag : Nat) : String :=
-    s!"\{.m_rc = 0, .m_cs_sz = {csSz}, .m_other = {other}, .m_tag = {tag}}"
 
 def toOnceTokenName (cppBaseName : String) : String :=
   s!"{cppBaseName}_once"
@@ -828,6 +831,40 @@ where
     | .erased => false
 
 
+/-- An effect can keep a constant result in the function until after closed-term extraction.
+Only replace a final allocation so no subsequent operation can mutate the static object. -/
+def emitStaticResult (d : LetDecl .impure) (k : Code .impure) : EmitM Bool := do
+  let .ctor info #[arg] := d.value | return false
+  unless info.size == 1 && info.usize == 0 && info.ssize == 0 && k.isReturnOf d.fvarId do
+    return false
+  if let some v ← tagged? arg then
+    let header := mkCtorHeader 1 0 0 info.cidx
+    let lit := s!"\{.m_header = {header}, .m_objs = \{{taggedLiteral v}}}"
+    emitLn s!"static const lean_ctor_object _result = {lit};"
+    emit d.binderName; emitLn " = (lean_object*)&_result;"
+    return true
+  if info.cidx == 0 then
+    if let .fvar x := arg then
+      if let some (.box uint8 y) ← findLetValue? (pu := .impure) x then
+        emit d.binderName; emit " = "; emitCApp1 "lean_ctor_0_uint8" y; emitLn ";"
+        return true
+  return false
+where
+  tagged? (arg : Arg .impure) : EmitM (Option Nat) := do
+    let .fvar x := arg | return some 0
+    match ← findLetValue? (pu := .impure) x with
+    | some (.ctor i #[]) =>
+      return if i.size == 0 && i.usize == 0 && i.ssize == 0 then some i.cidx else none
+    | some (.lit (.nat n)) => return if Nat.isPossibleRef n then none else some n
+    | some (.box ty y) =>
+      unless ty.boxOpName == "lean_box" do return none
+      match ← findLetValue? (pu := .impure) y with
+      | some (.lit (.uint8 v)) => return some v.toNat
+      | some (.lit (.uint16 v)) => return some v.toNat
+      | _ => return none
+    | some .erased => return some 0
+    | _ => return none
+
 mutual
 
 partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
@@ -854,6 +891,8 @@ partial def emitBasicBlock (code : Code .impure) : EmitM Unit := do
     if ← isTailCall code then
       let .fap _ args := decl.value | unreachable!
       emitTailCall args
+    else if ← emitStaticResult decl k then
+      emitReturn decl.fvarId
     else
       emitLetDecl decl
       emitBasicBlock k

@@ -23,9 +23,7 @@ trace: [Compiler.IR] [result]
       inc x_1;
       ret x_1
     def A.foo._boxed (x_1 : tobj) : tobj :=
-      let x_2 : tobj := A.foo x_1;
-      dec x_1;
-      ret x_2
+      ret x_1
 -/
 #guard_msgs in
 set_option trace.compiler.ir.result true in
@@ -50,9 +48,7 @@ trace: [Compiler.IR] [result]
       inc x_1;
       ret x_1
     def B.foo._boxed (x_1 : tobj) : tobj :=
-      let x_2 : tobj := B.foo x_1;
-      dec x_1;
-      ret x_2
+      ret x_1
 -/
 #guard_msgs in
 set_option trace.compiler.ir.result true in

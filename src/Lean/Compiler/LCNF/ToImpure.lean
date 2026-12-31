@@ -100,6 +100,16 @@ def lowerProj (base : FVarId) (spills : Array (LetDecl .impure)) (ctorInfo : Cto
   | .erased => ⟨.erased, ImpureType.erased⟩
   | .void => ⟨.erased, ImpureType.void⟩
 
+/-- The layout of a polymorphic field must allow both tagged and heap values.
+At a concrete projection the monomorphic type can rule one out. The field is
+still boxed, even if its use site expects a scalar. -/
+def specializeProjType (layoutType monoType : Expr) : CoreM Expr := do
+  if layoutType != ImpureType.tobject then return layoutType
+  -- Synthesized case parameters can retain loose variables from the constructor telescope.
+  if monoType.hasLooseBVars || monoType.hasFVar || !monoType.getAppFn.isConst then return layoutType
+  let type := (← toImpureType monoType).boxed
+  return if type == ImpureType.object || type == ImpureType.tagged then type else layoutType
+
 def Arg.toImpure (arg : Arg .pure) : ToImpureM (Arg .impure) := do
   let arg ← normArg arg
   match arg with
@@ -179,6 +189,7 @@ partial def lowerLet (decl : LetDecl .pure) (k : Code .pure) : ToImpureM (Code .
         let ⟨ctorInfo, fields⟩ ← getCtorLayout ctorName
         let spills ← lowerSpillObjs fvarId fields[i]!.spillDepth
         let ⟨result, type⟩ := lowerProj fvarId spills ctorInfo fields[i]!
+        let type ← specializeProjType type decl.type
         match result with
         | .erased => continueErased decl.fvarId
         | _ => return attachLetDecls spills (← continueLet ⟨decl.fvarId, decl.binderName, type, result⟩)
@@ -346,6 +357,7 @@ partial def Alt.toImpure (discr : FVarId) (alt : Alt .pure) : ToImpureM (Alt .im
         match params[i]?, fields[i]? with
         | some param, some field =>
           let ⟨result, type⟩ := lowerProj discr spills ctorInfo field
+          let type ← specializeProjType type param.type
           match result with
           | .erased =>
             addSubst param.fvarId .erased

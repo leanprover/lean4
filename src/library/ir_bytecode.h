@@ -154,6 +154,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
 /* `lower` and `mkSymbol` in `Lean.Compiler.Bytecode.Lower` */
 extern "C" object * lean_bc_lower(obj_arg d);
 extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t native_addr, uint8_t consumes);
+extern "C" object * lean_bc_format(obj_arg env, obj_arg d, obj_arg code);
 /* `canEval` and `evalBody` in `Lean.Compiler.IR.EvalConst` */
 extern "C" uint32_t lean_bc_can_eval(b_obj_arg d);
 extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
@@ -529,4 +530,33 @@ extern "C" u64 bc_load_const(bc_site * s) {
     e[0] = hdr[5];
     e[1] = v.m_num;
     return v.m_num;
+}
+
+/* `lean_bc_format` calls these functions on the thread that holds `m_mutex` in `lean_bc_format_decl`. */
+extern "C" object * lean_bc_fn_name(uint32_t i) {
+    return decl_fun_id(TO_REF(decl, bc_rt_table[i].decl)).to_obj_arg();
+}
+extern "C" object * lean_bc_site_info(u64 site) {
+    bc_site * s = reinterpret_cast<bc_site *>(site);
+    object * args = alloc_array(0, s->m_args.size());
+    for (uint32_t x : s->m_args) args = array_push(args, lean_box_uint32(x));
+    return mk_cnstr(0, TO_REF(name, s->m_fn), object_ref(args)).steal();
+}
+
+/* formatDecl (env : @& Environment) (opts : @& Options) (d : @& Decl) : BaseIO (Except String String) */
+extern "C" LEAN_EXPORT object * lean_bc_format_decl(b_obj_arg env, b_obj_arg opts, b_obj_arg d_) {
+    decl const & d = TO_REF(decl, d_);
+    try {
+        return interpreter::with_interpreter<object *>(TO_REF(elab_environment, env), TO_REF(options, opts), decl_fun_id(d), [&](interpreter &) {
+            bc_state & st = bc_init();
+            std::lock_guard<std::mutex> lock(st.m_mutex);
+            bc_rt * f = st.get_fn(d);
+            st.link(f);
+            bc_decl & e = st.m_decls.at(d.raw());
+            inc(env);
+            return lean_bc_format(env, d.to_obj_arg(), cnstr_get_ref(e.m_fns[f - e.m_rts].m_code, 0).to_obj_arg());
+        });
+    } catch (exception & ex) {
+        return mk_cnstr(0, string_ref(ex.what())).steal();
+    }
 }

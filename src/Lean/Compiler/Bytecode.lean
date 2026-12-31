@@ -9,6 +9,7 @@ prelude
 public import Lean.Compiler.Bytecode.Runtime
 public import Lean.Compiler.Bytecode.Loop
 public import Lean.Compiler.Bytecode.Lower
+public import Lean.Compiler.Bytecode.Format
 
 /-!
 # The bytecode interpreter
@@ -114,6 +115,8 @@ size to place the next stack frame.
 2. `Lean.Compiler.Bytecode.Loop` executes bytecode. Its access to memory and to C functions is in
    `Lean.Compiler.Bytecode.Runtime`.
 3. `Lean.Compiler.Bytecode.Lower` translates λRC to bytecode.
-4. `Lean.Compiler.IR.EvalConst` evaluates simple constants, which run only once, without bytecode.
-5. `src/library/ir_bytecode.h` manages the value stacks and the function table.
+4. `Lean.Compiler.Bytecode.Format` prints bytecode. `set_option trace.compiler.bytecode true` prints
+   the bytecode of each function that Lean compiles.
+5. `Lean.Compiler.IR.EvalConst` evaluates simple constants, which run only once, without bytecode.
+6. `src/library/ir_bytecode.h` manages the value stacks and the function table.
 -/

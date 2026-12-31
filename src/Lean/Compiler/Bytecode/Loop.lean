@@ -218,7 +218,7 @@ inductive Arity where
   | .a1 => 1 | .a2 => 2 | .a3 => 3 | .a4 => 4 | .a5 => 5 | .a6 => 6 | .a7 => 7 | .a8 => 8
   | .a9 => 9 | .a10 => 10 | .a11 => 11 | .a12 => 12
 
-@[extern c inline "#1"] opaque Op.ofCode (c : UInt16) : Op
+@[extern c inline "#1"] public opaque Op.ofCode (c : UInt16) : Op
 
 /-! ## Operands of the current instruction -/
 

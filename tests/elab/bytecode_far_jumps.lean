@@ -1,5 +1,6 @@
 module
 meta import all Lean.Compiler.Bytecode.Lower
+meta import all Lean.Compiler.Bytecode.Format
 meta import Lean
 
 /-!
@@ -73,6 +74,7 @@ meta def join (n m : Nat) (w := 0) : Decl :=
 /-- the size of the bytecode, and the results of `f x 7 8` -/
 meta def run (d : Decl) (xs : List Nat) : CoreM (Nat × List Nat) := do
   let some r ← Lower.lower d | throwError "not lowered"
+  discard <| ofExcept (Format.decode r)
   let env := declMapExt.addEntry (← getEnv) d
   let f ← ofExcept <| unsafe env.evalConst (Nat → Nat → Nat → Nat) {} `f
   return (r.code.size, xs.map (f · 7 8))

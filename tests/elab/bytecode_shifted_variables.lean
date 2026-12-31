@@ -4,7 +4,7 @@ import Lean
 Shifts the stack slots of all variables in the functions of `Programs` by `k` and checks that the
 result of `Programs.main` stays the same. If `k` is 200 or more, the interpreter copies variables to
 low stack slots. There are two ways to shift: `k` unused variables or `k` unused parameters in front
-of the others.
+of the others. The test also decodes the bytecode of all functions.
 -/
 
 namespace Programs
@@ -213,4 +213,7 @@ run_meta
       let env := ds.foldl (fun env d => declMapExt.addEntry env (c.decl d)) env
       let main ← ofExcept <| unsafe env.evalConst (Nat → List Nat) {} (c.name ``Programs.main)
       unless inputs.map main == inputs.map Programs.main do wrong := wrong.push (repr mode, k)
+      for d in ds do
+        if let .error e ← Compiler.Bytecode.Format.formatDecl env {} (c.decl d) then
+          throwError "{d.name}, {repr mode} {k}: {e}"
   logInfo m!"wrong: {wrong.toList}"

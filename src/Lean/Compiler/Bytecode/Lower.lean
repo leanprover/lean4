@@ -24,19 +24,20 @@ def h (x_1 : u8) (x_2 : @& tobj) (x_3 : @& tobj) : tobj :=
   Bool.false → inc x_3; ret x_3
   Bool.true → inc x_2; ret x_2
 ```
-Its bytecode is the following. The number in front of each instruction is its position in bytes.
+Its bytecode is the following, as `set_option trace.compiler.bytecode true` prints it. The number in
+front of each instruction is its position in bytes.
 ```
- 0: br_eq 7 0 0
+ 0: br_eq 14 0 0
  6: inc 1
 10: ret 1
 14: inc 2
 18: ret 2
 ```
-The instruction `br_eq 7 0 0` jumps if stack slot 0, which contains `x_1`, is equal to 0, the
-constructor index of `Bool.false`. The first operand is the distance to the jump target. Every
-instruction begins at an even position, so the distance counts units of two bytes. Here, 7 units
-lead from position 0 to position 14. If `x_1` is not equal to 0, the interpreter continues with the
-next instruction, which begins the alternative for `Bool.true`.
+The instruction `br_eq 14 0 0` jumps to position 14 if stack slot 0, which contains `x_1`, is equal
+to 0, the constructor index of `Bool.false`. In memory, the operand for the target contains the
+distance from the jump. Every instruction begins at an even position, so the distance counts units
+of two bytes, and the operand contains the number 7. If `x_1` is not equal to 0, the interpreter
+continues with the next instruction, which begins the alternative for `Bool.true`.
 
 `lower` visits the λRC code once and appends instructions to the bytecode. On the way, it answers
 two questions:

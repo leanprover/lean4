@@ -117,23 +117,13 @@ level mk_imax(level const & l1, level const & l2) {
         return mk_imax_core(l1, l2);
 }
 
-bool operator==(level const & l1, level const & l2) {
+bool level_eq_core(level const & l1, level const & l2) {
     if (kind(l1) != kind(l2)) return false;
-    if (hash(l1) != hash(l2)) return false;
-    if (is_eqp(l1, l2))       return true;
     switch (kind(l1)) {
     case level_kind::Zero:
-        return true;
+        lean_unreachable();
     case level_kind::Param: case level_kind::MVar:
         return level_id(l1) == level_id(l2);
-    case level_kind::Max: case level_kind::IMax: case level_kind::Succ:
-        if (get_depth(l1) != get_depth(l2))
-            return false;
-        break;
-    }
-    switch (kind(l1)) {
-    case level_kind::Zero: case level_kind::Param: case level_kind::MVar:
-        lean_unreachable(); // LCOV_EXCL_LINE
     case level_kind::Max: case level_kind::IMax:
         return
             level_lhs(l1) == level_lhs(l2) &&

@@ -75,7 +75,7 @@ public:
 typedef list_ref<level> levels;
 typedef pair<level, level> level_pair;
 
-bool operator==(level const & l1, level const & l2);
+inline bool operator==(level const & l1, level const & l2);
 inline bool operator!=(level const & l1, level const & l2) { return !operator==(l1, l2); }
 
 struct level_hash { unsigned operator()(level const & n) const { return n.hash(); } };
@@ -104,6 +104,14 @@ pair<level, unsigned> to_offset(level l);
 inline uint64_t get_data(level const & l) {
     lean_assert(!l.is_zero());
     return lean_ctor_get_uint64(l.raw(), lean_ctor_num_objs(l.raw())*sizeof(object*));
+}
+/* Slow path of `operator==`. Requires distinct objects other than `zero` with the same data. */
+bool level_eq_core(level const & l1, level const & l2);
+inline bool operator==(level const & l1, level const & l2) {
+    if (is_eqp(l1, l2)) return true;
+    // Equal levels have the same hash, depth, and flags. `zero` is a scalar, it is only equal to itself.
+    if (l1.is_zero() || l2.is_zero() || get_data(l1) != get_data(l2)) return false;
+    return level_eq_core(l1, l2);
 }
 /* This is the implementation in Lean */
 unsigned hash_core(level const & l);

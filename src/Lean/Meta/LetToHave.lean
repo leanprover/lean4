@@ -21,44 +21,65 @@ public section
 # Transforming nondependent `let`s into `have`s
 
 A `let` expression `let x : t := v; b` is *nondependent* if `fun x : t => b` is type correct.
-Nondependent `let`s are those that can be transformed into `have x := v; b`.
-This module has a procedure that detects which `let`s are nondependent and does the transformation,
-attempting to do so efficiently.
+Then `have x : t := v; b` can replace it. The function `letToHave` finds the nondependent `let`s
+of a term and transforms them. The running example is
+```lean
+let x : Type := Nat; let y : Nat := 1; (fun a : x => a) ((fun c : Nat => c) y)
+```
+In this term, the `let` of `y` is nondependent and the `let` of `x` is dependent: the argument of
+`fun a : x => a` has the type `Nat`, which equals `x` only through the value of `x`. The result is
+```lean
+let x : Type := Nat; have y : Nat := 1; (fun a : x => a) ((fun c : Nat => c) y)
+```
 
-Dependence checking is approximated using the `withTrackingZetaDelta` technique:
-given `let x := v; b`, we add a `x := v` declaration to the local context,
-and then type check `b` with `withTrackingZetaDelta` enabled to record whether `x` is unfolded.
-If `x` is not unfolded, then we know that `b` does not depend on `v`.
-This is a conservative check, since `isDefEq` may unfold local definitions unnecessarily.
+## Dependence check
 
-The module has its own type checker, which interleaves checking and transformation. It caches its
-results by the term and the binders that the term can reach, so each such pair is checked once.
+The traversal enters `let x := v; b` with a scratch declaration `x := v` in the local context, and
+type checks `b` under `withTrackingZetaDelta`. If a check unfolds `x`, the `let` stays a `let`.
+Otherwise it becomes a `have`. In the example, the check of the outer application compares the type
+`Nat` of its argument with the domain `x` and unfolds `x`. No check unfolds `y`. The verdict is
+conservative: `isDefEq` can unfold `x` also where `b` type checks without the value of `x`, and then
+`x` stays a `let`.
 
-This type checker adds the declaration `x := v` when it enters `let x := v; b`, but it keeps `b` in
-bound-variable form. Every other binder gets a declaration in the same way. A subterm of `b` is put
-into free-variable form only when the checker infers its type or compares it with `isDefEq`. Thus
-entering a binder does not traverse its body.
+## Traversal
 
-The checker checks a subterm only if the check can unfold a dependent `let`. In
-`let x := 1; fun y : Nat => f y`, the type `Nat` of `y` cannot reach `x`, so the check of `f y` is
-skipped. In `let x := 1; fun y : Fin x => f y`, the type of `y` can reach `x`, so the checker
-checks `f y`.
+The traversal type checks and transforms in one pass. It keeps each body in bound-variable form and
+adds a scratch declaration for each binder that it enters. In the example, the body of the `let` of
+`y` is `(fun a : #1 => a) ((fun c : Nat => c) #0)` under the scratch declarations `x := Nat` and
+`y := 1`. A subterm goes into free-variable form only for `inferType` and `isDefEq`: the check of
+the outer application compares `Nat` with the scratch variable of `x`.
 
-A metavariable `?m` is created outside the `let`s that we visit, so its local context contains none
-of their variables. Only a delayed assignment `?m #[x₁, …, xₙ] := ?p` can depend on such a `let`
-variable `y`, when `y` reaches the argument for some `let` variable `xᵢ` of `?p`. Such a `y` remains
-a `let`. If `?m` has fewer than `n` arguments, a beta-reduction can pass any `let` variable to `?m`,
-so every `let` remains a `let`.
+A dependent `let` in scope is a *candidate*. A binder is *clean* if it is not a candidate and its
+type cannot reach a candidate. The traversal checks a subterm only if one of its loose bound
+variables refers to a binder that is not clean. In the example, `x` and `y` are candidates, `a` is
+not clean because its type is `x`, and `c` is clean. Thus the traversal skips the body `c` of
+`fun c : Nat => c`. When every candidate in scope is unfolded, no check can change a verdict, and
+the traversal checks nothing below that point.
 
-The traversal is very close to the one of `Sym.letToHave`, which differs as follows:
-- It requires a maximally shared input and keeps the result maximally shared.
-- It keys its caches by pointer, and compares terms by pointer before it calls `isDefEq`.
-- It keeps every dependent `let` whose body contains a metavariable. This module keeps such a
-  `let` only if its variable reaches a delayed assignment, as described above.
-- Its cache keys are pointers. The cache keys of this module are a term and the innermost binder
-  that the term references, so a term that occurs under different binders shares one entry.
+The result and the type of a subterm are cached under the subterm and the scratch variable of the
+innermost binder that the subterm references (`Key`). A subterm that occurs under several binders
+that it does not reference is thus visited once.
 
-The trace class `trace.Meta.letToHave` reports statistics.
+## Metavariables
+
+The local context of a metavariable `?m` of the input contains none of the `let` variables of the
+input. The assignment of `?m` can depend on a `let` variable `z` only through a delayed assignment
+`?m #[w₁, …, wₙ] := ?p` where `z` reaches the argument for a `let` variable `wᵢ` of `?p`. Such a `z`
+stays a `let`. If an application of `?m` has fewer than `n` arguments, a beta-reduction can pass any
+`let` variable to `?m`, and every `let` stays a `let`.
+
+## Relation to `Sym.letToHave`
+
+The traversal follows `Sym.letToHave`. `Sym.letToHave` differs in four points:
+- It requires a maximally shared input and returns a maximally shared result.
+- It compares two terms by pointer before it calls `isDefEq`.
+- It keys its caches by pointer and empties the caches of open terms at each binder. The cache keys
+  of this module also contain the innermost binder that the term references, so a term that occurs
+  under different binders shares one entry.
+- It keeps each dependent `let` whose body contains a metavariable. This module keeps such a `let`
+  only if its variable reaches a delayed assignment, as described above.
+
+The trace class `trace.Meta.letToHave` reports the result and the number of transformed `let`s.
 -/
 
 namespace Lean.Meta
@@ -543,8 +564,9 @@ private def main (e : Expr) : MetaM Expr := do
 end LetToHave
 
 /--
-Transforms nondependent `let` expressions into `have` expressions. `e` must be type correct.
-The `Meta.letToHave` trace class logs errors and messages.
+Transforms the nondependent `let` expressions of `e` into `have` expressions. `e` must be type
+correct. If an application of a delayed-assigned metavariable in `e` has fewer arguments than its
+delayed assignment has variables, the result is `e`.
 -/
 def letToHave (e : Expr) : MetaM Expr := do
   profileitM Exception "let-to-have transformation" (← getOptions) do

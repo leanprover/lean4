@@ -86,21 +86,18 @@ namespace Lean.Meta
 
 namespace LetToHave
 
-/-- Returns `true` if there are any `letE (nondep := false)` subexpressions. -/
+/-- Returns `true` if `e` contains a dependent `let`. -/
 private def hasDepLet (e : Expr) : Bool :=
   Option.isSome <| e.find? (· matches .letE (nondep := false) ..)
 
 private structure Context where
   /--
-  Whether a candidate, that is, a dependent `let` in scope, was not unfolded at the entry into the
-  innermost binder. If `checking` is `true`, the subterms that are not clean are checked.
+  `true` if a candidate in scope was live when the traversal entered the innermost binder. A
+  candidate is *live* if no check unfolded it. The traversal checks a term only if `checking` is
+  `true` and the term is not clean.
   -/
   checking : Bool := false
-  /--
-  The number of innermost binders that are not dependent `let`s and whose types cannot reach one.
-  Checking a subterm whose loose bound variables all refer to these binders cannot unfold a
-  dependent `let`.
-  -/
+  /-- The number of innermost binders that are clean. -/
   cleanSuffix : Nat := 0
 
 /--
@@ -137,15 +134,15 @@ private structure State where
   xs : Array Expr := #[]
   /-- The scratch free variable of each binder term, by the key of the term. -/
   scratch : Std.HashMap Key FVarId := {}
-  /-- Results of `visit`. -/
+  /-- The results of `visit`, by the key of the term. -/
   visited : Std.HashMap Key Expr := {}
-  /-- Types, in free-variable form. -/
+  /-- The types of terms in bound-variable form, in free-variable form, by the key of the term. -/
   types : Std.HashMap Key Expr := {}
-  /-- Results of `substEnvUnder`. -/
+  /-- The results of `substEnvUnder`, by the cache key that it describes. -/
   subst : Std.HashMap (FVarId × Nat × ExprStructEq) Expr := {}
-  /-- Results of `hasDepLetM`. -/
+  /-- The results of `hasDepLetM`, by pointer. -/
   hasDepLetCache : Std.HashMap Sym.ExprPtr Bool := {}
-  /-- Results of `looseBVars`. -/
+  /-- The results of `looseBVars`, by pointer. -/
   looseBVarsCache : Std.HashMap Sym.ExprPtr LooseBVars := {}
   /-- The scratch free variables of the dependent `let`s in scope, innermost last. -/
   candidates : Array FVarId := #[]
@@ -163,7 +160,7 @@ private def bvarFVar (i : Nat) : M Expr := do
   let xs := (← get).xs
   return xs[xs.size - i - 1]!
 
-/-- The loose bound variable indices of a term `e`, as `LooseBVars`, cached for every subterm. -/
+/-- The loose bound variable indices of `e`. -/
 private partial def looseBVars (e : Expr) : M LooseBVars := do
   if !e.hasLooseBVars then
     return {}
@@ -184,14 +181,14 @@ where
     modify fun s => { s with looseBVarsCache := s.looseBVarsCache.insert { expr := e } r }
     return r
 
-/-- The key of `e`. -/
+/-- The `Key` of `e`, which is in bound-variable form. -/
 private def key (e : Expr) : M Key := do
   if !e.hasLooseBVars then
     return (⟨.anonymous⟩, e)
   let i ← if e.looseBVarRange == 1 then pure 0 else pure (((← looseBVars e).minIndexFrom 0).getD 0)
   return ((← bvarFVar i).fvarId!, e)
 
-/-- `hasDepLet` with a cache for every subterm. -/
+/-- `hasDepLet e`, with the results for the subterms of `e` cached. -/
 private partial def hasDepLetM (e : Expr) : M Bool := do
   if e.approxDepth ≤ 5 then
     return hasDepLet e
@@ -212,10 +209,10 @@ where
 
 /--
 Puts `e` into free-variable form under `d` binders of `e`: replaces each loose bound variable `#i`
-with `i ≥ d` by the scratch free variable of `#(i - d)`. The result is determined by `e`, the
-smallest such index `m`, and the scratch free variable of `#(m - d)`, which form the cache key. Thus
-the bodies `Tₖ` in `let x := 0; let y := (fun z => Tₖ) 0; …`, which reference only `x`, are
-substituted once.
+with `i ≥ d` by the scratch free variable of `#(i - d)`. The result is cached under `e`, the
+smallest such index `m`, and the scratch free variable of `#(m - d)`. In
+`fun x => f (fun y z => T) (fun w z => T)`, where `T` references only `z` and `x`, both occurrences
+of `T` are substituted under `d = 1` with the cache key `(x, 2, T)`.
 -/
 private partial def substEnvUnder (e : Expr) (d : Nat) : M Expr := do
   if e.looseBVarRange ≤ d then
@@ -247,8 +244,8 @@ private def substEnv (e : Expr) : M Expr :=
   substEnvUnder e 0
 
 /--
-Returns `true` if a candidate is live, that is, not unfolded yet. An unfolded candidate remains
-unfolded, so the search starts at `unfoldedPrefix`.
+Returns `true` if a candidate in scope is live. Sets `unfoldedPrefix` to the index of the outermost
+live candidate.
 -/
 private def anyLiveCandidate : M Bool := do
   let zetaDeltaFVarIds ← getZetaDeltaFVarIds
@@ -266,7 +263,7 @@ private def checkDefEq (t s : Expr) : M Unit := do
   unless (← isDefEq t s) do
     throwError "type mismatch{indentExpr t}\nis not definitionally equal to{indentExpr s}"
 
-/-- Puts `type`, which is in free-variable form, into the form `.forallE ..`. -/
+/-- Puts `type`, which is in free-variable form, into the form `.forallE ..`, or throws. -/
 private def ensureForall (type : Expr) : M Expr := do
   if type.isForall then
     return type
@@ -285,14 +282,14 @@ private def cacheType (e type : Expr) : M Unit := do
   let k ← key e
   modify fun s => { s with types := s.types.insert k type }
 
-/-- Returns `true` if checking `e` cannot unfold a dependent `let` in scope. -/
+/-- Returns `true` if `e` is *clean*, that is, each loose bound variable of `e` refers to a clean
+binder. -/
 @[inline] private def isClean (e : Expr) (ctx : Context) : Bool :=
   e.looseBVarRange ≤ ctx.cleanSuffix
 
 /--
-Marks as unfolded the `let` variables that `e` reaches through free variables, their values and
-their types. `e` is in free-variable form and can be used in an unknown manner, for example through
-a metavariable.
+Marks as unfolded each `let` variable that `e` reaches through free variables, `let` values and
+types. `e` is in free-variable form.
 -/
 private def markReachableLets (e : Expr) : M Unit := do
   let mut visited := (← get).reached
@@ -311,8 +308,9 @@ private def markReachableLets (e : Expr) : M Unit := do
   modify fun s => { s with reached := visited }
 
 /--
-Marks the `let` variables in scope on which the application `?m args` of a metavariable depends.
-`args` are in free-variable form.
+Marks as unfolded the `let` variables that the application `?m args` can depend on: if `?m` has the
+delayed assignment `?m #[w₁, …, wₙ] := ?p`, each `let` variable that reaches `args[i]` for a `let`
+variable `wᵢ` of `?p`. `args` are in free-variable form.
 -/
 private def checkMVar (mvarId : MVarId) (args : Array Expr) : M Unit := do
   let some { fvars, mvarIdPending } ← getDelayedMVarAssignment? mvarId | return
@@ -347,9 +345,8 @@ private def withScratch (key : Key) (n : Name) (type : Expr) (value? : Option (E
 
 /--
 Enters a binder of the visited term with the domain `t` and its free-variable form `tf`, as
-`withScratch`. A dependent `let` becomes a candidate. The binder is clean unless it is a candidate
-or `t` can reach one. The value of a `have` is hidden in the local context, so only a dependent
-`let` can leak its value.
+`withScratch`. A dependent `let` becomes a candidate. The binder is clean if it is not a candidate
+and `t` is clean.
 -/
 private def withVisitBinder (key : Key) (n : Name) (t tf : Expr) (value? : Option (Expr × Bool))
     (k : Expr → M α) : M α := do
@@ -371,9 +368,9 @@ private def withVisitBinder (key : Key) (n : Name) (t tf : Expr) (value? : Optio
 mutual
 
 /--
-Checks that `e` (in bound-variable form) has type `expected.instantiateRev ys`, where `expected` is
-in free-variable form except for the loose bound variables of `ys`. A lambda is checked binder by
-binder, without inferring its type.
+Checks that `e`, which is in bound-variable form, has the type `expected.instantiateRev ys`. The
+loose bound variables of `expected` refer to `ys`. A lambda `e` is checked binder by binder against
+the binders of `expected`.
 -/
 private partial def checkAgainst (e expected : Expr) (ys : Array Expr := #[]) : M Unit := do
   match e with
@@ -417,15 +414,16 @@ private partial def sortLevel (e : Expr) : M Level := do
   let .sort u ← whnf (← inferTypeBV e) | throwTypeExpected (← substEnv e)
   return u
 
-/-- Checks that `t`, which is in bound-variable form, is a type, if `t` can reach a candidate. -/
+/-- Checks that `t`, which is in bound-variable form, is a type, if `checking` is `true` and `t` is
+not clean. -/
 private partial def checkType (t : Expr) : M Unit := do
   let ctx ← read
   if ctx.checking && !isClean t ctx then
     discard <| sortLevel t
 
 /--
-The type of the telescope of `fun`s and `let`s `e` (in bound-variable form) under the scratch free
-variables `ys` of the binders entered so far.
+The type of `ys` followed by the telescope of `fun`s and `let`s `e`, which is in bound-variable
+form. `ys` are the scratch free variables of the outer binders of this telescope.
 -/
 private partial def telescopeType (e : Expr) (ys : Array Expr) : M Expr := do
   match e with
@@ -440,9 +438,9 @@ end
 mutual
 
 /--
-Transforms the `let`s of `e`, which is in bound-variable form, and checks the subterms of `e` that
-can unfold a dependent `let`. `mvarHead?` is `some b` if it is known whether the head of `e` is a
-metavariable.
+Transforms the nondependent `let`s of `e`, which is in bound-variable form, and checks the subterms
+of `e` that are not clean, if `checking` is `true`. If `mvarHead?` is `some b`, then `b` is `true`
+exactly if the head of `e` is a metavariable.
 -/
 private partial def visit (e : Expr) (mvarHead? : Option Bool := none) : M Expr := do
   match e with
@@ -464,13 +462,15 @@ private partial def visit (e : Expr) (mvarHead? : Option Bool := none) : M Expr 
     modify fun s => { s with visited := s.visited.insert k r }
     return r
 
-/-- Visits the binder domain `t` and returns the result together with its free-variable form. -/
+/-- Visits the binder domain `t`, checks that `t` is a type, and returns the result of the visit
+together with its free-variable form. -/
 private partial def visitDomain (t : Expr) : M (Expr × Expr) := do
   let t' ← visit t
   checkType t
   return (t', ← substEnv t')
 
-/-- Visits `e`, which has the key `k`. -/
+/-- Visits `e`, which has the key `k`. `mvarHead` is `true` exactly if the head of `e` is a
+metavariable. -/
 private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr := do
   match e with
   | .app .. => visitApp e mvarHead
@@ -507,7 +507,7 @@ private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr :=
 
 /--
 Visits the application `e`. If `mvarHead` is `true`, the head of `e` is a metavariable, which
-`visit` checks together with its arguments, so this function does not visit that head on its own.
+`visit` checked together with its arguments. Then the result has the same head as `e`.
 -/
 private partial def visitApp (e : Expr) (mvarHead : Bool) : M Expr := do
   let .app f a := e | unreachable!

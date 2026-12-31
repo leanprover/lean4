@@ -29,6 +29,15 @@ public def getOriginalConstKind? (env : Environment) (declName : Name) : Option 
     (env.setExporting false |>.findAsync? declName).map (·.kind)
 
 /--
+Checks whether `declName` is an inductive type that the public scope sees as an axiom, or not at all,
+because it was declared together with a private type or constructor; see
+`Declaration.isAbstractInductive`. This also holds where the current scope has access to the full
+type.
+-/
+public def isAbstractInductive (env : Environment) (declName : Name) : Bool :=
+  privateConstKindsExt.find? (asyncMode := .local) env declName matches some .induct
+
+/--
 Checks whether the declaration was originally declared as a definition; see also
 `Lean.getOriginalConstKind?`. Returns `false` if the declaration was not found.
 -/

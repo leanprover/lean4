@@ -35,10 +35,11 @@ private def projInfo (c : Name) : MetaM (Option (Name × Nat × Bool × Bool × 
   let field := Name.mkSimple field
   let some structInfo := getStructureInfo? env s | return none
   let isFromClass := isClass env s
-  let info ← getConstInfoInduct s
   if let some fieldInfo := getFieldInfo? env s field then
+    let some info := env.getProjectionFnInfo? c | return none
     return (field, info.numParams, true, fieldInfo.subobject?.isSome, isFromClass)
   else if structInfo.parentInfo.any (·.projFn == c) then
+    let some info := env.getAuxParentProjectionInfo? c | return none
     return (field, info.numParams, false, true, isFromClass)
   else
     return none

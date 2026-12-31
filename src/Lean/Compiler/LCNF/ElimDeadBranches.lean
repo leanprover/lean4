@@ -69,8 +69,8 @@ instance : Repr Value where
   reprPrec v _ := Value.toFormat v
 
 def inductValOfCtor (ctorName : Name) (env : Environment) : InductiveVal := Id.run do
-  let some (.ctorInfo info) ← env.find? ctorName | unreachable!
-  let some (.inductInfo info) ← env.find? info.induct | unreachable!
+  let some (.ctorInfo info) ← findConstInfo? env ctorName | unreachable!
+  let some (.inductInfo info) ← findConstInfo? env info.induct | unreachable!
   return info
 
 mutual
@@ -255,7 +255,7 @@ where
     let decl ← mkAuxLetDecl <| .lit <| .nat <| val
     return (#[.let decl], decl.fvarId)
   | .ctor ctorName vs => do
-    let some (.ctorInfo ctorInfo) := (← getEnv).find? ctorName | unreachable!
+    let some (.ctorInfo ctorInfo) := findConstInfo? (← getEnv) ctorName | unreachable!
     let fields ← vs.mapM go
     let flatten acc := fun (decls, var) => (acc.fst ++ decls, acc.snd.push <| .fvar var)
     let (decls, args) :=
@@ -519,7 +519,7 @@ where
         else
           return .top
       | none =>
-        let some (.ctorInfo info) := env.find? declName | return .top
+        let some (.ctorInfo info) := findConstInfo? env declName | return .top
         let args := args[info.numParams...*].toArray
         if info.numFields == args.size then
           return .ctor declName (← args.mapM findArgValue)

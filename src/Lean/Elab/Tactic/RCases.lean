@@ -305,7 +305,9 @@ partial def rcasesCore (g : MVarId) (fs : FVarSubst) (clears : Array FVarId) (e 
     let _ ← asFVar e
     Term.synthesizeSyntheticMVarsNoPostponing
     let type ← whnfD (← inferType e)
-    let failK {α} _ : TermElabM α :=
+    let failK {α} _ : TermElabM α := do
+      if let some msg ← inaccessibleInductiveMsg? type then
+        throwError "Tactic `rcases` failed: {msg}"
       throwError "Tactic `rcases` failed: `{e} : {type}` is not an inductive datatype"
     let (r, subgoals) ← matchConst type.getAppFn failK fun
       | ConstantInfo.quotInfo info, _ => do

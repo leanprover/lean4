@@ -10,6 +10,7 @@ public import Lean.Elab.App
 public import Lean.Elab.DeclNameGen
 import Lean.Compiler.NoncomputableAttr
 import Lean.Meta.WrapInstance
+import Lean.OriginalConstKind
 
 public section
 
@@ -300,6 +301,9 @@ def applyDerivingHandlers (className : Name) (typeNames : Array Name) (setExpose
   -- are reported by the callers.
   Command.withoutCheckDeprecated do
   withTraceNode `Elab.Deriving (fun _ => return m!"running deriving handlers for `{.ofConstName className}`") do
+    -- The handlers need access to the constructors
+    let env ← getEnv
+    withoutExporting (when := typeNames.any (isAbstractInductive env)) do
     match (← derivingHandlersRef.get).find? className with
     | some handlers =>
       for handler in handlers do

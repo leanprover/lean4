@@ -12,6 +12,7 @@ import Lean.Meta.SameCtorUtils
 import Init.Omega
 import Lean.Meta.Tactic.Subst
 import Lean.Meta.Tactic.Simp.Attr
+import Lean.OriginalConstKind
 public section
 namespace Lean.Meta
 
@@ -179,7 +180,7 @@ def mkInjectiveTheorems (declName : Name) : MetaM Unit := do
       -- Generated proofs must not capture hypotheses from the surrounding context (#2188).
       withLCtx {} {} do
       for ctor in info.ctors do
-        withExporting (isExporting := !isPrivateName ctor) do
+        withExporting (isExporting := !isPrivateName ctor && !isAbstractInductive (← getEnv) declName) do
           let ctorVal ← getConstInfoCtor ctor
           if ctorVal.numFields > 0 then
             mkInjectiveTheoremsFor ctorVal

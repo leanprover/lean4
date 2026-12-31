@@ -115,7 +115,9 @@ where
   mkInstanceCmd? : TermElabM (Option Syntax) :=
     withExporting (isExporting := !isPrivateName ctorName) do
       let ctx ← mkContext ``Inhabited "default" inductiveTypeName
-      let auxFunName := (← getCurrNamespace) ++ ctx.auxFunNames[0]!
+      let mut auxFunName := (← getCurrNamespace) ++ ctx.auxFunNames[0]!
+      if isPrivateName inductiveTypeName then
+        auxFunName := mkPrivateName (← getEnv) auxFunName
       let indVal ← getConstInfoInduct inductiveTypeName
       let (auxType, auxVal, usedInstIdxs) ←
         try

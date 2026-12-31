@@ -775,6 +775,8 @@ def getInductiveValFromMajor (induction : Bool) (major : Expr) : TacticM Inducti
     matchConstInduct majorType.getAppFn
       (fun _ => do
         let tacticName := if induction then `induction else `cases
+        if let some msg ← inaccessibleInductiveMsg? majorType then
+          Meta.throwTacticEx tacticName mvarId msg
         let mut hint := m!"\n\nExplanation: the `{tacticName}` tactic is for constructor-based reasoning \
           as well as for applying custom {tacticName} principles with a `using` clause or a registered `@[{tacticName}_eliminator]` theorem. \
           The above type neither is an inductive type nor has a registered theorem."

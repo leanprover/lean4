@@ -10,6 +10,7 @@ prelude
 public import Lean.Meta.Basic
 import Lean.AddDecl
 import Lean.Meta.CompletionName
+import Lean.OriginalConstKind
 import Lean.Linter.Deprecated
 import Lean.Compiler.ImplementedByAttr
 import Lean.Compiler.LCNF.Util
@@ -74,8 +75,8 @@ returns the constructor index of the given value.
 Does nothing if `T` does not eliminate into `Type` or if `T` is unsafe.
 Assumes `T.casesOn` to be defined already.
 -/
-public def mkCtorIdx (indName : Name) : MetaM Unit :=
-  withExporting (isExporting := ! isPrivateName indName) do
+public def mkCtorIdx (indName : Name) : MetaM Unit := do
+  withExporting (isExporting := !isPrivateName indName && !isAbstractInductive (← getEnv) indName) do
   prependError m!"failed to construct `T.ctorIdx` for `{.ofConstName indName}`:" do
     unless genCtorIdx.get (← getOptions) do return
     let declName := mkCtorIdxName indName

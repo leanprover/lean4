@@ -48,7 +48,7 @@ def simpAppApp? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
 
 def simpCtorDiscr? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
   let .const declName _ _ := e | failure
-  let some (.ctorInfo _) := (← getEnv).find? declName | failure
+  let some (.ctorInfo _) := findConstInfo? (← getEnv) declName | failure
   let some fvarId ← simpCtorDiscrCore? e.toExpr | failure
   return .fvar fvarId #[]
 

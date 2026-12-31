@@ -13,6 +13,7 @@ import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.CtorElim
 import Lean.Elab.App
 import Lean.Meta.SameCtorUtils
+import Lean.OriginalConstKind
 
 /-!
 See `mkCasesOnSameCtor` below.
@@ -94,7 +95,7 @@ public def mkCasesOnSameCtorHet (declName : Name) (indName : Name) : MetaM Unit 
         let e := mkApp e (← mkEqSymm heq)
         mkLambdaFVars (params ++ #[motive] ++ ism1 ++ ism2 ++ #[heq] ++ alts) e
 
-  withExporting (isExporting := !isPrivateName declName) do
+  withExporting (isExporting := !isPrivateName declName && !isAbstractInductive (← getEnv) indName) do
     addDecl (.defnDecl (← mkDefinitionValInferringUnsafe
       (name        := declName)
       (levelParams := casesOnInfo.levelParams)
@@ -219,7 +220,7 @@ public def mkCasesOnSameCtor (declName : Name) (indName : Name) : MetaM Unit := 
         }
 
         -- Compare attributes with `mkMatcherAuxDefinition`
-        withExporting (isExporting := !isPrivateName declName) do
+        withExporting (isExporting := !isPrivateName declName && !isAbstractInductive (← getEnv) indName) do
           addDecl decl
         Elab.Term.elabAsElim.setTag declName
         Match.addMatcherInfo declName matcherInfo

@@ -61,7 +61,7 @@ def findCtor? (fvarId : FVarId) : DiscrM (Option CtorInfo) := do
   | some { value := .lit (.nat n), .. } =>
     return some <| .natVal n
   | some { value := .const declName _ args, .. } =>
-    let some (.ctorInfo val) := (← getEnv).find? declName | return none
+    let some (.ctorInfo val) := findConstInfo? (← getEnv) declName | return none
     return some <| .ctor val args
   | _ => return none
 
@@ -76,7 +76,7 @@ def getIndInfo? (type : Expr) (ind : Name) : CoreM (Option (List Level × Array 
   let type := type.headBeta
   let .const declName us := type.getAppFn | return none
   unless declName == ind do return none
-  let .inductInfo info ← getConstInfo declName | return none
+  let .inductInfo info ← getConstInfoForCodegen declName | return none
   unless type.getAppNumArgs >= info.numParams do return none
   let args := type.getAppArgs[*...info.numParams].toArray.map fun
     | .fvar fvarId => .fvar fvarId
@@ -93,7 +93,7 @@ We use this information to simplify nested cases on the same discriminant.
   withReader (fun _ => ctx) x
 where
   updateCtx : DiscrM DiscrM.Context := do
-    let ctorVal ← getConstInfoCtor ctorName
+    let .ctorInfo ctorVal ← getConstInfoForCodegen ctorName | throwError "`{ctorName}` is not a constructor"
     let fieldArgs := ctorFields.map (Arg.fvar ·.fvarId)
     let ctx ← read
     if let some (us, params) ← getIndInfo? (← getType discr) ctorVal.induct then

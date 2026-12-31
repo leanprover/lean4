@@ -578,8 +578,8 @@ def Folder.getObjTagNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .
   let #[_, .fvar fvarId] := args | return none
   let some (.const declName _ _) ← findLetValue? (pu := .pure) fvarId | return none
   let env ← getEnv
-  let some (.ctorInfo ctorVal) := env.find? declName | return none
-  let some (.inductInfo inductVal) := env.find? ctorVal.induct | return none
+  let some (.ctorInfo ctorVal) := findConstInfo? env declName | return none
+  let some (.inductInfo inductVal) := findConstInfo? env ctorVal.induct | return none
   /-
   If called on single ctor inductives we might learn that they are trivial inductives later and
   unwrap them. Similarly for runtime built-ins their actual stored tag might be different from cidx.

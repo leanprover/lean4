@@ -565,7 +565,8 @@ private def reduceFieldProjs (e : Expr) (zetaDelta := true) : StructElabM Expr :
   let postVisit (e : Expr) : StructElabM TransformStep := do
     if let Expr.const projName .. := e.getAppFn then
       if let some projInfo ← getProjectionFnInfo? projName then
-        let ConstantInfo.ctorInfo cval := (← getEnv).find? projInfo.ctorName | unreachable!
+        -- The constructor may be private to another module
+        let some (.ctorInfo cval) := (← getEnv).find? projInfo.ctorName | return .continue
         if let some info ← findParentFieldInfo? cval.induct then
           let args := e.getAppArgs
           if let some major := args[projInfo.numParams]? then
@@ -709,7 +710,8 @@ private partial def withStructFields (view : StructView) (sourceStructNames : Li
   let fields := getStructureFields env structName
   let parentInfos := getStructureParentInfo env structName
 
-  let ctorVal := getStructureCtor env structName
+  let some ctorVal := getStructureCtor? env structName
+    | throwError "Cannot extend structure `{.ofConstName structName}`: its constructor is private"
   let ctor := mkAppN (mkConst ctorVal.name us) params
   let (fieldMVars, _, _) ← forallMetaTelescope (← inferType ctor)
   assert! fieldMVars.size == fields.size

@@ -9,6 +9,7 @@ prelude
 public import Lean.Util.ForEachExprWhere
 public import Lean.Meta.PPGoal
 import Lean.Meta.AppBuilder
+import Lean.OriginalConstKind
 
 public section
 
@@ -50,6 +51,16 @@ Throws an exception with the error message constructed by `mkTacticExMsg`.
 -/
 def throwTacticEx (tacticName : Name) (mvarId? : Option MVarId) (msg? : Option MessageData := none) : MetaM α :=
   throwError mkTacticExMsg tacticName mvarId? msg?
+
+/--
+If `type` is an application of an inductive type whose definition is not accessible in the current
+scope, returns a message that says so.
+-/
+def inaccessibleInductiveMsg? (type : Expr) : CoreM (Option MessageData) := do
+  let some declName := type.getAppFn.constName? | return none
+  unless isAbstractInductive (← getEnv) declName do return none
+  return m!"the constructors of `{.ofConstName declName}` are not accessible, as its definition \
+    involves a private constructor"
 
 /--
 Rethrows the error as a nested error with the given tactic name prepended.

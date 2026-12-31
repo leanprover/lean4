@@ -78,7 +78,7 @@ partial def shouldExtractLetValue (isRoot : Bool) (v : LetValue .pure) : M Bool 
     if hasNeverExtractAttribute (← getEnv) name then
       return false
     if isRoot then
-      if let some constInfo := (← getEnv).find? name then
+      if let some constInfo := findConstInfo? (← getEnv) name then
         let shouldExtract := match constInfo with
         | .defnInfo val => val.type.isForall
         | .ctorInfo _ => !(args.all isIrrelevantArg)

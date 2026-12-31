@@ -2769,7 +2769,9 @@ respectively.
 -/
 def mkInductiveDerivingHandler
     (className : Name) (perMutualBlock : DerivingM Bool) (levelShape : Option LevelShape := none)
-    : DerivingHandler := fun names => do
+    : DerivingHandler := fun names =>
+  -- `className` itself is only available in the private scope if it is private
+  withoutExporting (when := isPrivateName className) do
   unless ← names.allM isInductive do
     return false
   -- We group by mutual block while keeping the order the user provided
@@ -2976,7 +2978,7 @@ provided to the deriving handler that don't yet have such an instance before run
 def derivePrerequisite (className : Name) (preHandler : DerivingHandler) (handler : DerivingHandler)
     : DerivingHandler := fun names => do
   let prereqNames ←
-    liftTermElabM do
+    withoutExporting (when := isPrivateName className) <| liftTermElabM do
       let instances ← getGlobalInstancesIndex
       let mut needToDerive := #[]
       for name in names do

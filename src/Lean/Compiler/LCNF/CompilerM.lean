@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.LCtx
 public import Lean.Compiler.LCNF.ConfigOptions
+public import Lean.Compiler.LCNF.ConstInfo
 
 public section
 
@@ -109,7 +110,7 @@ def findLetValue? (fvarId : FVarId) : CompilerM (Option (LetValue pu)) := do
 
 def isConstructorApp (fvarId : FVarId) : CompilerM Bool := do
   let some (.const declName _ _) ← findLetValue? fvarId | return false
-  return (← getEnv).find? declName matches some (.ctorInfo ..)
+  return findConstInfo? (← getEnv) declName matches some (.ctorInfo ..)
 
 def Arg.isConstructorApp (arg : Arg pu) : CompilerM Bool := do
   let .fvar fvarId := arg | return false
@@ -549,7 +550,8 @@ def CompilerM.run (x : CompilerM α) (s : State := {}) (phase : Phase := .base) 
   x { phase, config := toConfigOptions (← getOptions) } |>.run' s
 
 /-- Environment extension for local caching of key-value pairs, not persisted in .olean files. -/
-structure CacheExtension (α β : Type) [BEq α] [Hashable α] extends EnvExtension (List α × PHashMap α β)
+structure CacheExtension (α β : Type) [BEq α] [Hashable α] where
+  toEnvExtension : EnvExtension (List α × PHashMap α β)
 deriving Inhabited
 
 namespace CacheExtension
@@ -563,7 +565,7 @@ def register [BEq α] [Hashable α] [Inhabited β] :
         (e :: s.1, s.2.insert e (newState.2.find! e)))
 
 def insert [BEq α] [Hashable α] [Inhabited β] (ext : CacheExtension α β) (a : α) (b : β) : CoreM Unit := do
-  modifyEnv (ext.modifyState · fun ⟨as, m⟩ => (a :: as, m.insert a b))
+  modifyEnv (ext.toEnvExtension.modifyState · fun ⟨as, m⟩ => (a :: as, m.insert a b))
 
 def find? [BEq α] [Hashable α] [Inhabited β] (ext : CacheExtension α β) (a : α) : CoreM (Option β) := do
   return ext.toEnvExtension.getState (← getEnv) |>.2.find? a

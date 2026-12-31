@@ -10,6 +10,7 @@ public import Lean.Compiler.BorrowedAnnotation
 public import Lean.Meta.InferType
 import Init.Omega
 import Lean.OriginalConstKind
+import Lean.Compiler.LCNF.ConstInfo
 
 public section
 
@@ -221,7 +222,8 @@ where
           -- This branch can happen under `backward.privateInPublic`; restore original behavior of
           -- failing here, which is caught and ignored above by `observing`.
           throwError "internal compiler error: private in public"
-        let .inductInfo _ ← getConstInfo declName | return anyExpr
+        unless (← getConstInfo declName) matches .inductInfo _ || isAbstractInductive (← getEnv) declName do
+          return anyExpr
         pure <| .const declName us
       | .fvar .. => pure f
       | _ => return anyExpr
@@ -350,7 +352,7 @@ partial def getArrowArity (e : Expr) :=
 /-- Return `true` if `type` is an inductive datatype with 0 constructors. -/
 def isInductiveWithNoCtors (type : Expr) : CoreM Bool := do
   let .const declName _ := type.getAppFn | return false
-  let some (.inductInfo info) := (← getEnv).find? declName | return false
+  let some (.inductInfo info) := findConstInfo? (← getEnv) declName | return false
   return info.numCtors == 0
 
 def mkBoxedName (n : Name) : Name :=

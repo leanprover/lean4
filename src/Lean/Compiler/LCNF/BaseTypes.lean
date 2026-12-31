@@ -20,11 +20,13 @@ Example: constructors, inductive types, foreign functions.
 builtin_initialize baseTypeExt : CacheExtension Name Expr ← CacheExtension.register
 
 def getOtherDeclBaseType (declName : Name) (us : List Level) : CoreM Expr := do
-  let info ← getConstInfo declName
+  let info ← getConstInfoForCodegen declName
   let type ← match (← baseTypeExt.find? declName) with
     | some type => pure type
     | none =>
-      let type ← Meta.MetaM.run' <| toLCNFType info.type
+      let type ← match info, getAbstractInductiveInfo? (← getEnv) declName with
+        | .ctorInfo _, some info => pure info.type
+        | _, _ => Meta.MetaM.run' <| toLCNFType info.type
       baseTypeExt.insert declName type
       pure type
   return type.instantiateLevelParamsNoCache info.levelParams us

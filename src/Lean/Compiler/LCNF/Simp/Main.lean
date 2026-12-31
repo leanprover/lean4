@@ -74,7 +74,7 @@ simplification opportunities by eta-expanding them.
 def etaPolyApp? (letDecl : LetDecl .pure) : OptionT SimpM (FunDecl .pure) := do
   guard <| (← read).config.etaPoly
   let .const declName us args := letDecl.value | failure
-  let some info := (← getEnv).find? declName | failure
+  let some info := findConstInfo? (← getEnv) declName | failure
   guard <| (← hasLocalInst info.type)
   guard <| !(← isInstanceReducible declName)
   let some ⟨.pure, decl⟩ ← getDecl? declName | failure
@@ -187,7 +187,7 @@ partial def simpCasesOnCtor? (cases : Cases .pure) : SimpM (Option (Code .pure))
     return some ret
   | .fvar discr =>
     let some ctorInfo ← findCtor? discr | return none
-    let some (.ctorInfo ctorVal) := (← getEnv).find? ctorInfo.getName | return none
+    let some (.ctorInfo ctorVal) := findConstInfo? (← getEnv) ctorInfo.getName | return none
     unless cases.typeName == ctorVal.induct do
       return none
     let (alt, cases) := cases.extractAlt! ctorInfo.getName

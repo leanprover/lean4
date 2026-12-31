@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import Lean.Compiler.LCNF.ConstInfo
 public import Init.Data.FloatArray.Basic
 public import Lean.CoreM
 public import Lean.Util.Recognizers
@@ -31,7 +32,7 @@ def isLcCast? (e : Expr) : Option Expr :=
     none
 
 def getCtorArity? (declName : Name) : CoreM (Option Nat) := do
-  let .ctorInfo val ← getConstInfo declName | return none
+  let .ctorInfo val ← getConstInfoForCodegen declName | return none
   return val.numParams + val.numFields
 
 /--

@@ -146,7 +146,7 @@ partial def lowerLet (decl : LetDecl .pure) (k : Code .pure) : ToImpureM (Code .
     else
       match (← normFVar fvarId) with
       | .fvar fvarId =>
-        let some (.inductInfo { ctors := [ctorName], .. }) := (← Lean.getEnv).find? typeName
+        let some (.inductInfo { ctors := [ctorName], .. }) := findConstInfo? (← Lean.getEnv) typeName
           | panic! "projection of non-structure type"
         let ⟨ctorInfo, fields⟩ ← getCtorLayout ctorName
         let spills ← lowerSpillObjs fvarId fields[i]!.spillDepth
@@ -165,7 +165,7 @@ partial def lowerLet (decl : LetDecl .pure) (k : Code .pure) : ToImpureM (Code .
       return (← mkApplication name decl.params.size irArgs)
 
     let env ← Lean.getEnv
-    match env.find? name with
+    match findConstInfo? env name with
     | some (.ctorInfo ctorVal) =>
       if let some info ← hasTrivialImpureStructure? ctorVal.induct then
         let arg := args[info.numParams + info.fieldIdx]!

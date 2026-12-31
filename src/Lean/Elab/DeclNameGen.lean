@@ -46,8 +46,8 @@ private def getParentProjArg (e : Expr) : MetaM (Option Expr) := do
   let env ← getEnv
   let some info := env.getProjectionFnInfo? c | return none
   unless e.getAppNumArgs == info.numParams + 1 do return none
-  let some (.ctorInfo cVal) := env.find? info.ctorName | return none
-  if isSubobjectField? env cVal.induct (Name.mkSimple field) |>.isNone then return none
+  let some structName := env.getProjectionStructureName? c | return none
+  if isSubobjectField? env structName (Name.mkSimple field) |>.isNone then return none
   return e.appArg!
 
 /--

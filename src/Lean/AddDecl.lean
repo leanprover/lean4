@@ -37,6 +37,7 @@ private def Environment.addDeclAux (env : Environment) (opts : Options) (decl : 
     (cancelTk? : Option IO.CancelToken := none) : Except Kernel.Exception Environment :=
   env.addDeclCore (Core.getMaxHeartbeats opts).toUSize (kernelMaxRecDepth opts) decl cancelTk?
     (!debug.skipKernelTC.get opts)
+    (exportAbstract := ResolveName.backward.privateInPublic.get opts)
 
 open Linter in
 /--
@@ -206,6 +207,15 @@ def recordOriginalConstKind (env : Environment) (declName : Name) (kind : Consta
     Environment :=
   privateConstKindsExt.insert env declName kind
 
+/--
+Returns true if `declName` is an auxiliary declaration of an inductive type exported as an axiom,
+such as `T.casesOn` or `T.c.elim`, whose type `type` mentions a private constructor.
+-/
+private def mentionsAbstractCtor (env : Environment) (declName : Name) (type : Expr) : Bool :=
+  let parent := declName.getPrefix
+  (isAbstractInductive env parent || isAbstractInductive env parent.getPrefix) &&
+    (type.find? (·.constName?.any isPrivateName)).isSome
+
 private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :=
   withTraceNode `addDecl (fun _ => return m!"adding declarations {decl.getNames}") do
   -- register namespaces for newly added constants; this used to be done by the kernel itself
@@ -236,7 +246,15 @@ private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :
     | .axiomDecl ax => pure (ax.name, .axiomInfo ax, .axiom)
     | _ =>
       trace[addDecl] "no matching async adding rules, adding synchronously"
-      return (← doAdd)
+      doAdd
+      if (← getEnv).header.isModule && decl.isAbstractInductive &&
+          !(← ResolveName.backward.privateInPublic.getM) then
+        let .inductDecl _ _ types _ := decl | unreachable!
+        for type in types do
+          modifyEnv (privateConstKindsExt.insert · type.name .induct)
+          for ctor in type.ctors do
+            modifyEnv (privateConstKindsExt.insert · ctor.name .ctor)
+      return
 
   -- Check early so we can avoid related env ext panics that would happen before the check in the
   -- kernel.
@@ -250,6 +268,9 @@ private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :
     else
       trace[addDecl] "not exporting private declaration at all"
       exportedInfo? := none
+  else if exportedInfo?.isSome && mentionsAbstractCtor (← getEnv) name info.type then
+    trace[addDecl] "not exporting {name} as its type mentions a private constructor"
+    exportedInfo? := none
   else
     -- preserve original constant kind in extension if different from exported one
     if exportedInfo?.isSome then

@@ -50,7 +50,7 @@ run_meta
   let fns ← [100, 2 ^ 29, 2 ^ 32 + 100].mapM fun n => throws [largeVar `g n, callConst `c `g] `c
   logInfo m!"{consts} {fns}"
 
-/-- info: (interpreter) cannot run 'f', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'f', its IR is not supported or it is too large -/
 #guard_msgs in
 run_meta
   let n := 1000000

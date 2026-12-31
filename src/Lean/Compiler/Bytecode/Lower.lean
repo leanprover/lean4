@@ -325,6 +325,9 @@ If an operand does not fit, lowering fails.
   (← read).code.modify f
 /-- The position after the last instruction. -/
 @[inline] def getPos : LowerM UInt32 := return codeSize (← (← read).code.get)
+/-- Lets lowering fail if a position in the bytecode does not fit in 32 bits. -/
+def checkSize : LowerM Unit := do
+  if (← (← read).code.get).usize > 0xffffffff then unsupported
 def emit0 (op : Op) : LowerM Unit := modifyCode (·.pushHalf (opNum op))
 /-- The four bytes of the opcode `op` and of two operands with 8 bits. -/
 @[inline] def opWord (op : Op) (a b : UInt32) : UInt32 :=
@@ -992,6 +995,7 @@ Lowers the declaration `d`. The result is `none` in each of the following cases:
 * `d` has no body, or the body is not supported or malformed.
 * The number of a variable is greater than `Stack.maxVars`.
 * The stack frame needs more than `Stack.maxFrame` bytes.
+* The bytecode has 4 GiB or more.
 * An operand does not fit in its number of bits. For example, the constant pool can have at most
   65,536 entries.
 -/
@@ -1016,6 +1020,7 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
       modify ({ · with numVars := n, numSlots := n, maxSlots := n })
     if ← hasMemoryLimit then emit0 .check_memory
     lowerBlock b
+    checkSize
     -- after a failure, the gaps are possibly wrong
     while !(← get).failed do
       let some { label, numVars, body } := (← get).blocks.back? | break
@@ -1023,6 +1028,7 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
       place label
       leaveScope numVars
       lowerBlock body
+      checkSize
   let code ← IO.mkRef (.emptyWithCapacity (16 * maxVar + 32))
   let pool ← IO.mkRef (ByteArray.emptyWithCapacity (2 * maxVar + 64) |>.pushWord 0 |>.pushWord 0)
   let ((), s) ← (lower { fn := f, code, pool, low := low.toUInt32 }).run {

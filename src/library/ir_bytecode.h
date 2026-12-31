@@ -346,7 +346,7 @@ struct bc_state {
         e.m_code = object_ref(lean_bc_lower(d.m_decl.to_obj_arg()));
         if (is_scalar(e.m_code.raw())) {
             decl_fun_body(d.m_decl); // throws if there is no body
-            throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it has too many variables");
+            throw exception(sstream() << "(interpreter) cannot run '" << decl_fun_id(d.m_decl) << "', its IR is not supported or it is too large");
         }
         object * bc = cnstr_get(e.m_code.raw(), 0);
         auto data = [&](unsigned i) { return static_cast<void const *>(lean_sarray_cptr(cnstr_get(bc, i))); };

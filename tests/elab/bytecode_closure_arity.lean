@@ -33,7 +33,7 @@ def withWide (n : Nat) : CoreM Environment :=
 /--
 info: 42
 ---
-info: (interpreter) cannot run 'f', its IR is not supported or it has too many variables
+info: (interpreter) cannot run 'f', its IR is not supported or it is too large
 -/
 #guard_msgs in
 run_meta

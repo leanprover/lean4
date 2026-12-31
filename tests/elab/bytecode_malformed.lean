@@ -29,25 +29,25 @@ unsafe def run (body : FnBody) : CoreM Unit := do
 
 def param : Param := { x := ⟨2⟩, borrow := false, ty := .tobject }
 
-/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it is too large -/
 #guard_msgs in
 #eval run <| .vdecl ⟨1⟩ .tobject (.lit (.num 3)) <|
   .jdecl ⟨5⟩ #[param] (.ret (.var ⟨2⟩)) (.jmp ⟨5⟩ #[.var ⟨1⟩])
 
-/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it is too large -/
 #guard_msgs in
 #eval run <| .vdecl ⟨1⟩ .tobject (.lit (.num 3)) (.jmp ⟨5⟩ #[.var ⟨1⟩])
 
-/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it is too large -/
 #guard_msgs in
 #eval run (.jmp ⟨0⟩ #[])
 
-/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it is too large -/
 #guard_msgs in
 #eval run <| .vdecl ⟨1⟩ .tobject (.lit (.num 3)) <|
   .jdecl ⟨0⟩ #[param] (.jmp ⟨0⟩ #[.var ⟨2⟩]) (.jmp ⟨0⟩ #[.var ⟨1⟩])
 
-/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'badJp', its IR is not supported or it is too large -/
 #guard_msgs in
 #eval
   let ctor (i : Nat) (b : FnBody) : Alt :=

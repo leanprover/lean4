@@ -46,7 +46,7 @@ run_meta
   let f ← ofExcept <| unsafe env.evalConst (Bool → Bool → Nat) {} `f
   logInfo m!"{f false false} {f false true} {f true false} {f true true}"
 
-/-- info: (interpreter) cannot run 'g', its IR is not supported or it has too many variables -/
+/-- info: (interpreter) cannot run 'g', its IR is not supported or it is too large -/
 #guard_msgs in
 run_meta
   let g : Decl := .fdecl `g #[param 1] .tobject (.ret (.var ⟨2⟩)) { maxVar := 2, maxJp := 0 }

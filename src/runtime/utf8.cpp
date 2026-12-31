@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 Author: Leonardo de Moura
 */
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include "runtime/optional.h"
 #include "runtime/utf8.h"
@@ -29,10 +31,22 @@ unsigned get_utf8_size(unsigned char c) {
         return 1; /* invalid */
 }
 
+/* Return true if there is no non-ASCII character in the 8 bytes at `str`. */
+static inline bool is_ascii8(void const * str) {
+    uint64_t w;
+    memcpy(&w, str, sizeof(w));
+    return (w & 0x8080808080808080ull) == 0;
+}
+
 extern "C" LEAN_EXPORT size_t lean_utf8_n_strlen(char const * str, size_t sz) {
     size_t r = 0;
     size_t i = 0;
     while (i < sz) {
+        if (sz - i >= 8 && is_ascii8(str + i)) {
+            r += 8;
+            i += 8;
+            continue;
+        }
         unsigned d = get_utf8_size(str[i]);
         r++;
         i += d;
@@ -178,6 +192,11 @@ bool validate_utf8_one(uint8_t const * str, size_t size, size_t & pos) {
 
 bool validate_utf8(uint8_t const * str, size_t size, size_t & pos, size_t & i) {
     while (pos < size) {
+        if (size - pos >= 8 && is_ascii8(str + pos)) {
+            pos += 8;
+            i += 8;
+            continue;
+        }
         if (!validate_utf8_one(str, size, pos)) return false;
         i++;
     }

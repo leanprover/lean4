@@ -34,7 +34,7 @@ class flat_table {
         for (size_t i = 0; i < old_cap; i++)
             if (!old[i].empty())
                 *probe(old[i].hash(), [](S const &) { return false; }) = old[i];
-        free_table(old);
+        if (old) free_table(old, old_cap, sizeof(S));
     }
     template<typename Eq>
     S * probe(uint64_t h, Eq const & eq) const {
@@ -47,7 +47,7 @@ public:
     flat_table() {}
     flat_table(flat_table const &) = delete;
     flat_table & operator=(flat_table const &) = delete;
-    ~flat_table() { free_table(m_slots); }
+    ~flat_table() { if (m_slots) free_table(m_slots, (m_mask + 1), sizeof(S)); }
     /* The entry with hash code `h` that satisfies `eq`, or `nullptr`. It is valid until the next insertion. */
     template<typename Eq>
     S const * find(uint64_t h, Eq const & eq) const {

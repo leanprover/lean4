@@ -26,23 +26,29 @@ template<class T> using allocator = mi_stl_allocator<T>;
 template<class T> using allocator = std::allocator<T>;
 #endif
 
-// Zero-initialized memory for tables without constructors. Release it with `free_table`.
+/* Zero-initialized memory for a table with `n` slots of `sz > 0` bytes and without constructors. Release it
+   using `free_table` with the same arguments. We use mimalloc for small tables only. It can return the pages of a released large table to the
+   operating system. With several threads and processes, this increased the kernel time of a Mathlib build. */
+static constexpr size_t max_mimalloc_table_size = 4096;
+
 inline void * calloc_table(size_t n, size_t sz) {
+    void * r;
 #ifdef LEAN_MIMALLOC
-    void * r = mi_calloc(n, sz);
-#else
-    void * r = std::calloc(n, sz);
+    if (n <= max_mimalloc_table_size / sz)
+        r = mi_calloc(n, sz);
+    else
 #endif
+        r = std::calloc(n, sz); // checks for overflow
     if (!r) throw std::bad_alloc();
     return r;
 }
 
-inline void free_table(void * p) {
+inline void free_table(void * p, [[maybe_unused]] size_t n, [[maybe_unused]] size_t sz) {
 #ifdef LEAN_MIMALLOC
-    mi_free(p);
-#else
-    std::free(p);
+    if (n <= max_mimalloc_table_size / sz)
+        return mi_free(p);
 #endif
+    std::free(p);
 }
 
 // `unordered_map/set` allocates per insert, so specializing to the custom allocator can

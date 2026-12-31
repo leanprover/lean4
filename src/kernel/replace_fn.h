@@ -63,7 +63,8 @@ class replace_cache_core {
         for (size_t i = 0; i < old_cap; i++)
             if (entries[i].m_key)
                 place(entries[i].m_key, entries[i].m_offset, entries[i].m_val);
-        free_table(old);
+        if (old)
+            free_table(old, old_cap, sizeof(slot));
     }
     lean_object * scan_initial(lean_object * k, unsigned offset) const {
         for (size_t i = 0; i < m_size; i++)
@@ -96,7 +97,7 @@ public:
                     if (m_slots[i].m_key)
                         lean_dec(m_slots[i].m_val);
             }
-            free_table(m_slots);
+            free_table(m_slots, (m_mask + 1), sizeof(slot));
         } else if constexpr (own_values) {
             for (size_t i = 0; i < m_size; i++)
                 lean_dec(m_initial[i].m_val);

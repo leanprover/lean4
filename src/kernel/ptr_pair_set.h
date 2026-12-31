@@ -51,14 +51,14 @@ class ptr_pair_set {
             }
         }
         if (old != m_initial)
-            free_table(old);
+            free_table(old, old_cap, sizeof(slot));
     }
 public:
     ptr_pair_set() {}
     ptr_pair_set(ptr_pair_set const &) = delete;
     ~ptr_pair_set() {
         if (m_slots != m_initial)
-            free_table(m_slots);
+            free_table(m_slots, (m_mask + 1), sizeof(slot));
     }
     /* Inserts `(p, w)`, returning whether it was absent. */
     bool insert(void const * p, uintptr_t w) {

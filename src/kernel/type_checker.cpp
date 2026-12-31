@@ -994,7 +994,7 @@ bool type_checker::try_eta_struct_core(expr const & t_, expr const & s_) {
     get_app_args(s, s_args);
     for (size_t i = sf_val.get_nparams(); i < s_args.size(); i++) {
         expr proj = mk_proj(sf_val.get_induct(), i - sf_val.get_nparams(), t);
-        if (!is_def_eq(proj, s_args[i])) return false;
+        if (!is_def_eq_core(proj, s_args[i], def_eq_mode::Argument)) return false;
     }
     return true;
 }
@@ -1004,22 +1004,21 @@ bool type_checker::try_eta_struct_core(expr const & t_, expr const & s_) {
     \c a_i and \c b_i are also definitionally equal for every 1 <= i <= n.
     Return false otherwise. */
 bool type_checker::is_def_eq_app(expr const & t, expr const & s) {
-    if (is_app(t) && is_app(s)) {
-        buffer<expr> t_args;
-        buffer<expr> s_args;
-        expr t_fn = get_app_args(t, t_args);
-        expr s_fn = get_app_args(s, s_args);
-        if (is_def_eq(t_fn, s_fn) && t_args.size() == s_args.size()) {
-            size_t i = 0;
-            for (; i < t_args.size(); i++) {
-                if (!is_def_eq(t_args[i], s_args[i]))
-                    break;
-            }
-            if (i == t_args.size())
-                return true;
-        }
+    if (!is_app(t) || !is_app(s)) return false;
+    buffer<expr_pair_ref, 4> args;
+    expr const * a = &t;
+    expr const * b = &s;
+    while (!is_eqp(*a, *b) && is_app(*a) && is_app(*b)) {
+        if (!is_eqp(app_arg(*a), app_arg(*b)))
+            args.emplace_back(app_arg(*a), app_arg(*b));
+        a = &app_fn(*a);
+        b = &app_fn(*b);
     }
-    return false;
+    if (is_app(*a) != is_app(*b) || !is_def_eq(*a, *b)) return false;
+    for (size_t i = args.size(); i > 0; --i)
+        if (!is_def_eq_core(args[i-1].first, args[i-1].second, def_eq_mode::Argument))
+            return false;
+    return true;
 }
 
 /** \brief Return true if \c t and \c s are definitionally equal due to proof irrelevant.
@@ -1268,19 +1267,20 @@ bool type_checker::is_def_eq_unit_like(expr const & t, expr const & s) {
     return is_def_eq_core(t_type, infer_type(s));
 }
 
-bool type_checker::is_def_eq_core(expr const & t, expr const & s, bool update_cache) {
+bool type_checker::is_def_eq_core(expr const & t, expr const & s, def_eq_mode mode) {
     scope_rec_depth guard;
     check_system("is_definitionally_equal", /* do_check_interrupted */ true);
     // Structural equality and cache hits never need a new entry.
     if (t == s || m_st->m_success.contains(t, s))
         return true;
-    bool r = is_def_eq_step(t, s);
-    if (r && update_cache)
+    bool r = is_def_eq_step(t, s, mode == def_eq_mode::Argument);
+    if (r && mode != def_eq_mode::Uncached)
         m_st->m_success.insert(t, s);
     return r;
 }
 
-bool type_checker::is_def_eq_step(expr const & t, expr const & s) {
+bool type_checker::is_def_eq_step(expr const & t, expr const & s, bool same_type) {
+    if (same_type && is_prop(infer_type(t))) return true;
     lbool r = quick_is_def_eq_core(t, s);
     if (r != l_undef) return r == l_true;
 
@@ -1294,8 +1294,10 @@ bool type_checker::is_def_eq_step(expr const & t, expr const & s) {
         }
     }
 
-    r = is_def_eq_proof_irrel(t, s);
-    if (r != l_undef) return r == l_true;
+    if (!same_type) {
+        r = is_def_eq_proof_irrel(t, s);
+        if (r != l_undef) return r == l_true;
+    }
 
     /*
       Apply whnf (without using delta-reduction or normalizer extensions), *and*
@@ -1353,7 +1355,7 @@ bool type_checker::is_def_eq_step(expr const & t, expr const & s) {
 }
 
 bool type_checker::is_def_eq(expr const & t, expr const & s) {
-    return is_def_eq_core(t, s, /* update_cache */ true);
+    return is_def_eq_core(t, s, def_eq_mode::Cached);
 }
 
 type_checker::type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag, definition_safety ds):

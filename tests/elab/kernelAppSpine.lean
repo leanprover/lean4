@@ -57,6 +57,35 @@ run_meta do
   let addType ← ofExceptKernelException (Kernel.check env {} add)
   check (mkApp4 (mkConst ``id [1]) addType add zero one) nat
 
+opaque indexed (n : Nat) (h : n = n) (m : Nat) : Nat
+axiom selfEq (n : Nat) : n = n
+
+run_meta do
+  let env ← getEnv
+  let zero := mkRawNatLit 0
+  let one := mkRawNatLit 1
+  let z := mkApp2 (mkConst ``Nat.add) zero zero
+  let f := mkApp3 (mkConst ``indexed)
+  let h := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) zero
+  let h' := mkApp (mkConst ``selfEq) z
+  let check (a b : Expr) (expected : Bool) := do
+    let actual ← ofExceptKernelException (Kernel.isDefEq env {} a b)
+    unless actual == expected do
+      throwError "unexpected kernel comparison result for {a} and {b}"
+  check (f zero h zero) (f z h' zero) true
+  check (f zero h zero) (f z h' one) false
+  check (f zero h zero) (f one (mkApp (mkConst ``selfEq) one) zero) false
+  check h (mkApp (mkConst ``selfEq) one) false
+
+def parity (_ : Nat) (m : Nat) := m % 2
+def countDown (n : Nat) : Nat := Nat.rec 0 (fun _ r => r) n
+
+run_elab do
+  let type ← Elab.Term.elabTermAndSynthesize (← `(parity (countDown 10000) 0 = parity 0 2)) none
+  let value ← Meta.mkEqRefl type.appArg!
+  let decl := Declaration.thmDecl { name := `discardedArgument, levelParams := [], type, value }
+  discard <| ofExceptKernelException ((← getEnv).toKernelEnv.addDeclCore 10000 0 decl none)
+
 -- A long flat application should not consume one kernel recursion level per argument.
 run_meta do
   let nat := mkConst ``Nat

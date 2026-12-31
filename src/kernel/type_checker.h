@@ -138,8 +138,9 @@ private:
     reduction_status lazy_delta_reduction_step(expr & t_n, expr & s_n);
     lbool lazy_delta_reduction(expr & t_n, expr & s_n);
     bool lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const & sname, nat const & idx);
-    bool is_def_eq_core(expr const & t, expr const & s, bool update_cache = false);
-    bool is_def_eq_step(expr const & t, expr const & s);
+    enum class def_eq_mode { Uncached, Cached, Argument };
+    bool is_def_eq_core(expr const & t, expr const & s, def_eq_mode mode = def_eq_mode::Uncached);
+    bool is_def_eq_step(expr const & t, expr const & s, bool same_type);
     /** \brief Like \c check, but ignores undefined universes */
     expr check_ignore_undefined_universes(expr const & e);
     optional<expr> try_unfold_proj_app(expr const & e);

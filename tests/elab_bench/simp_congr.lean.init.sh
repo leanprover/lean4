@@ -1,1 +1,1 @@
-TEST_LEAN_ARGS=( --tstack=16384 )
+TEST_LEAN_ARGS=( --tstack=32768 )

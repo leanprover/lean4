@@ -139,8 +139,8 @@ static u64 * bc_stack() {
 }
 
 /* Calls the bytecode function `f` with `n` arguments. The new stack frame starts at the stack top. During
-   the call, the header contains the environment, the options and the number of the caches of `i`.
-   Afterwards these words and the stack top get their old values back. */
+   the call, the header contains the environment and the options of `i`, and the number `m_id` that
+   identifies the caches of `i`. Afterwards these words and the stack top get their old values back. */
 static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     check_stack("interpreter");
     u64 * s = bc_stack();
@@ -233,7 +233,8 @@ struct bc_fn {
 
 /* A declaration with its bytecode. A call in the bytecode goes to a native function or to a bytecode
    function, depending on the option `interpreter.prefer_native`. There is one version of the bytecode for
-   each value of the option. The bytecode contains addresses of names and literals in the declaration, so
+   each value of the option. It calls the declarations from the environment in which the function was
+   lowered, as native code calls the functions that it was linked with. The bytecode contains addresses of names and literals in the declaration, so
    `m_decl` keeps the declaration alive. */
 struct bc_decl {
     decl m_decl;
@@ -249,10 +250,10 @@ struct bc_decl {
 struct bc_state {
     std::mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
-    size_t m_num_counted = 0; // the number of declarations in `m_decls` that are not persistent
+    size_t m_num_counted = 0; // at least the number of declarations in `m_decls` that are not persistent
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
     size_t m_num_fns = 0; // the used part of `bc_rt_table`
-    std::vector<bc_rt *> m_free_fns; // the unused entries in this part, in pairs
+    std::vector<bc_rt *> m_free_fns; // the unused pairs of entries in this part, given by their first entries
     std::atomic<size_t> m_num_const_sites{0};
     std::vector<uint32_t> m_free_const_sites;
     bc_fn * m_cur = nullptr; // the function being lowered
@@ -281,8 +282,9 @@ struct bc_state {
         return m_decls.erase(it);
     }
 
-    /* Whether only `m_decls` refers to the declaration `k`. It owns one reference through `m_decl`, and a second
-   one through `m_symbol` if there is a symbol. The result is `false` for a persistent declaration. */
+    /* Whether only `m_decls` refers to the declaration `k`. Its entry `d` owns one reference to `k` through
+       `m_decl`, and a second one through `m_symbol` if there is a symbol. The result is `false` for a
+       persistent declaration. */
     static bool has_only_table_ref(lean_object * k, bc_decl const & d) {
         return std::abs(__atomic_load_n(&k->m_rc, __ATOMIC_ACQUIRE)) == (is_scalar(d.m_symbol.raw()) ? 1 : 2);
     }
@@ -540,7 +542,7 @@ extern "C" object * lean_bc_site_info(u64 site) {
     bc_site * s = reinterpret_cast<bc_site *>(site);
     object * args = alloc_array(0, s->m_args.size());
     for (uint32_t x : s->m_args) args = array_push(args, lean_box_uint32(x));
-    return mk_cnstr(0, TO_REF(name, s->m_fn), object_ref(args)).steal();
+    return mk_cnstr(0, TO_REF(name, s->m_fn), object_ref(mk_cnstr(0, object_ref(box(s->m_pap)), object_ref(args)))).steal();
 }
 
 /* formatDecl (env : @& Environment) (opts : @& Options) (d : @& Decl) : BaseIO (Except String String) */

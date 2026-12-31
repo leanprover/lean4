@@ -27,8 +27,8 @@ unsafe def test : CoreM Unit := do
   for k in *...5000 do
     let n := (← evalIn k) 0
     unless n == 2 ^ 70 + k do throwError "{n}, expected 2 ^ 70 + {k}"
-  IO.println s!"{first 0 - 2 ^ 70}"
+  IO.println s!"{first 0 == 2 ^ 70}"
 
-/-- info: 0 -/
+/-- info: true -/
 #guard_msgs in
 #eval test

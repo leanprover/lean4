@@ -35,7 +35,10 @@ opcode which operands follow it, and `decode` uses this to split the bytecode in
 The notation is the one of `Loop.Op`, with these differences:
 * A jump target is the position of the target.
 * A function, a Lean constant or a site appears as a name, for example `1 := pcall2 f 0 0`. The site
-  of a `site_call` also contains the stack slots of the arguments, which follow the name.
+  of a `site_call` also contains the stack slots of the arguments, which follow the name. The word
+  `pap` marks a partial application, for example `3 := site_call pap f 0`.
+* The function for a closure of a bytecode function appears in `set_ctx`. The instruction
+  `alloc_closure` contains only the index of an address in the constant pool.
 * `ldconst` appears without its operand `i`.
 -/
 
@@ -197,8 +200,11 @@ def decode (code : Bytecode) : Except String (Array Instr) := do
 
 /-- The name of the function with index `i` in the function table. -/
 @[extern "lean_bc_fn_name"] opaque fnName (i : UInt32) : BaseIO Name
-/-- The name of the declaration in a site, and the stack slots of the arguments. -/
-@[extern "lean_bc_site_info"] opaque siteInfo (site : UInt64) : BaseIO (Name × Array UInt32)
+/--
+The name of the declaration in a site, whether the site applies it partially, and the stack slots of
+the arguments.
+-/
+@[extern "lean_bc_site_info"] opaque siteInfo (site : UInt64) : BaseIO (Name × Bool × Array UInt32)
 
 deriving instance Repr for Op
 
@@ -231,8 +237,8 @@ def formatOperand (natives : Array (UInt64 × Name)) (code : Bytecode) (kind : K
     | some (_, n) => return s!" {n}"
     | none => return s!" {v}"
   | .site =>
-    let (name, args) ← siteInfo (poolEntry code v)
-    return args.foldl (init := s!" {name}") fun s x => s!"{s} {x}"
+    let (name, pap, args) ← siteInfo (poolEntry code v)
+    return args.foldl (init := s!"{if pap then " pap" else ""} {name}") fun s x => s!"{s} {x}"
   | .constIndex => return ""
 
 def formatInstr (natives : Array (UInt64 × Name)) (code : Bytecode) (instr : Instr) :

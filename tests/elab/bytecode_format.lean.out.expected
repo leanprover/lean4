@@ -80,3 +80,39 @@
        0: 0 := ldconst second._closed_0
       10: inc_ref 0
       14: ret 0
+   0: 2 := reset 1 9
+   6: 3 := reuse_n 2 3 9 300
+  14: store64 3 0 8
+  20: store64 3 0 16
+  26: store64 3 0 24
+  32: store64 3 0 32
+  38: store64 3 0 40
+  44: store64 3 0 48
+  50: store64 3 0 56
+  56: store64 3 0 64
+  62: store64 3 0 72
+  68: 4 := alloc_ctor 4 9 300
+  76: store64 4 0 8
+  82: store64 4 0 16
+  88: store64 4 0 24
+  94: store64 4 0 32
+ 100: store64 4 0 40
+ 106: store64 4 0 48
+ 112: store64 4 0 56
+ 118: store64 4 0 64
+ 124: store64 4 0 72
+ 130: 6 := mov 0
+ 134: 7 := mov 0
+ 138: 8 := mov 0
+ 142: 9 := mov 0
+ 146: 10 := mov 0
+ 150: 11 := mov 0
+ 154: 5 := apply_n 0 6 6
+ 166: 6 := site_call unknown 0
+ 172: 7 := site_call pap unknown 0
+ 178: 8 := load32 3 84
+ 184: store32 3 8 84
+ 190: set_tag 3 7
+ 194: inc_n 3 255
+ 198: inc_n 3 45
+ 202: ret 3

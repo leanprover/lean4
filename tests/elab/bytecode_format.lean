@@ -71,3 +71,34 @@ run_meta
   let d : Decl := .fdecl `unknown #[] .tagged (.vdecl ⟨1⟩ .tagged (.lit (.num 1)) (.ret (.var ⟨1⟩)))
     { maxVar := 1, maxJp := 0 }
   logInfo (← ofExcept (← formatDecl (← getEnv) {} d))
+
+/-! Instructions that the functions above do not contain -/
+
+/--
+```
+f x_1 x_2 :=
+  let x_3 := reset x_2;
+  let x_4 := reuse x_3 in ctor_3 x_1 … x_1;
+  let x_5 := ctor_4 x_1 … x_1;
+  let x_6 := app x_1 x_1 … x_1;
+  let x_7 := unknown x_1;
+  let x_8 := pap unknown x_1;
+  let x_9 : u32 := sproj[9, 4] x_4; sset x_4[9, 4] := x_9; set_tag x_4 7; inc[300] x_4;
+  ret x_4
+```
+-/
+def rare : Decl :=
+  let xs (n : Nat) : Array Arg := .replicate n (.var ⟨1⟩)
+  let ctor (i : Nat) : CtorInfo := { name := `c, cidx := i, size := 9, usize := 0, ssize := 300 }
+  .fdecl `rare (#[1, 2].map fun i => { x := ⟨i⟩, borrow := false, ty := .tobject }) .tobject
+    (.vdecl ⟨3⟩ .object (.reset 9 ⟨2⟩) <|
+     .vdecl ⟨4⟩ .object (.reuse ⟨3⟩ (ctor 3) true (xs 9)) <|
+     .vdecl ⟨5⟩ .object (.ctor (ctor 4) (xs 9)) <|
+     .vdecl ⟨6⟩ .tobject (.ap ⟨1⟩ (xs 6)) <|
+     .vdecl ⟨7⟩ .tobject (.fap `unknown (xs 1) .anonymous) <|
+     .vdecl ⟨8⟩ .tobject (.pap `unknown (xs 1) .anonymous) <|
+     .vdecl ⟨9⟩ .uint32 (.sproj 9 4 ⟨4⟩) <| .sset ⟨4⟩ 9 4 ⟨9⟩ .uint32 <| .setTag ⟨4⟩ 7 <|
+     .inc ⟨4⟩ 300 true false <| .ret (.var ⟨4⟩))
+    { maxVar := 9, maxJp := 0 }
+
+run_meta logInfo (← ofExcept (← formatDecl (← getEnv) {} rare))

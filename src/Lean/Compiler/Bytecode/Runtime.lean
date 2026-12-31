@@ -382,14 +382,18 @@ abbrev callerSize : USize := 32
   return { frame := ⟨← ldAddr a⟩, pool := ⟨← ldAddr (a + 8)⟩, ip := ⟨← ldAddr (a + 16)⟩
            dst := ← ldAddr (a + 24) }
 
+/-- Copies `n` words. -/
+private c_fn copyWords (dst src n : USize) : Unit :=
+  "(__builtin_memcpy((void *)#1, (void *)#2, 8 * #3), lean_box(0))"
 /--
 Copies `n` stack slots of `src`, starting with stack slot `i`, to the first stack slots of `dst`.
 -/
-c_fn copySlots (dst src : StackFrame) (i : USize) n : Unit :=
-  "(__builtin_memcpy((void *)#1, (uint64_t *)#2 + #3, 8 * #4), lean_box(0))"
+@[inline] def copySlots (dst src : StackFrame) (i : USize) (n : UInt64) : BaseIO Unit :=
+  copyWords dst (src + 8 * i) n.toUSize
 /--
-Performs the copies of an instruction `ip` with the operands `d₁ … dₘ x₁ … xₘ`, where `m ≤ 8`. It
-reads all stack slots `x₁ … xₘ` before it writes to `d₁ … dₘ`, so a stack slot can occur in both
+Copies the stack slots `x₁ … xₘ` to `d₁ … dₘ`, where `m ≤ 8`. The operands `d₁ … dₘ x₁ … xₘ` begin
+two bytes after `ip`. In a jump, the distance comes before them, so `ip` is `CodePtr.skip` of the
+jump. All stack slots `x₁ … xₘ` are read before the first write, so a stack slot can occur in both
 lists.
 -/
 c_fn moveSlots (f : StackFrame) (ip : CodePtr) (m : USize) : Unit :=
@@ -445,9 +449,6 @@ private c_fn freeClosure (f : Obj) : Unit :=
   "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#1); \
     lean_dec(x_[1]); lean_dec(x_[2]); lean_dec(x_[3]); \
     lean_free_object((lean_object *)#1); lean_box(0); })"
-/-- Copies `n` words. -/
-private c_fn copyWords (dst src n : USize) : Unit :=
-  "(__builtin_memcpy((void *)#1, (void *)#2, 8 * #3), lean_box(0))"
 /-- Acquires a reference to each of the `n` values in the array at address `a`. -/
 private c_fn incWords (a n : USize) : Unit :=
   "({ for (size_t i_ = 0; i_ < #2; i_++) lean_inc(((lean_object **)#1)[i_]); lean_box(0); })"

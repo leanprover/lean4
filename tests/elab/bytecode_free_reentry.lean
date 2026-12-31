@@ -4,9 +4,12 @@ The release of an object can run interpreted code: the last reference to a promi
 bytecode function that releases the object.
 -/
 
-@[noinline] def cont (r : IO.Ref Nat) (x : Option Nat) : BaseIO Unit := do
-  let y := x.getD 7
-  r.set (y + 1)
+@[noinline] def fill (n : Nat) (a b c d e f g h : Nat) : Nat :=
+  if n = 0 then a + b + c + d + e + f + g + h
+  else fill (n - 1) (b + 1) (c + 1) (d + 1) (e + 1) (f + 1) (g + 1) (h + 1) (a + 1)
+
+@[noinline] def cont (r : IO.Ref Nat) (x : Option Nat) : BaseIO Unit :=
+  r.set (fill 100 (x.getD 7) 2 3 4 5 6 7 8)
 
 /-- a promise whose release calls `cont r none` -/
 @[noinline] def mkPromise (r : IO.Ref Nat) : IO (IO.Promise Nat) := do
@@ -40,11 +43,11 @@ def test (f : IO.Promise Nat → Nat) : IO Unit := do
   IO.println s!"{n} {← r.get}"
 
 /--
-info: 5006 8
-5017 8
-5006 8
-5006 8
-5006 8
+info: 5006 842
+5017 842
+5006 842
+5006 842
+5006 842
 -/
 #guard_msgs in
 #eval do

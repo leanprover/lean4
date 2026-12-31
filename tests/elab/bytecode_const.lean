@@ -1,3 +1,7 @@
+module
+meta import all Lean.Compiler.IR.EvalConst
+meta import Lean
+
 /-!
 Interpreted constants: the interpreter evaluates their bodies without bytecode, except for bodies
 with an instruction such as a branch.
@@ -33,8 +37,7 @@ def boxedF : List Float := [flt, half flt]
 def boxedF32 : List Float32 := [flt32]
 def boxedU8 : List UInt8 := [scalars.a, 3]
 def shared : (Nat × Nat) × (Nat × Nat) := let p := (big, twice big); (p, p)
-def pap : Nat → Nat := sum3 200 u64
-def papNative : Nat → Nat := Nat.add small
+def paps : List (Nat → Nat) := [sum3 200 u64, Nat.add small]
 def erased : { n : Nat // n = n } × Option (Fin 3) := (⟨twice small, rfl⟩, some 2)
 def many : Array Nat := #[small, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, big]
 def branch : Nat := match scalars.name.length with
@@ -54,8 +57,17 @@ def branch : Nat := match scalars.name.length with
 #guard boxedF32 == [7.0]
 #guard boxedU8 == [200, 3]
 #guard shared == ((2 ^ 80, 2 ^ 81), (2 ^ 80, 2 ^ 81))
-#guard pap 6 == 200 + 0xffff_ffff_ffff_fff0 + 6
-#guard papNative 6 == 11
+#guard paps.map (· 6) == [200 + 0xffff_ffff_ffff_fff0 + 6, 11]
 #guard erased.1.val == 10 && erased.2 == some 2
 #guard many.size == 14 && many.back! == 2 ^ 80
 #guard branch == 42
+
+/-! The constants above that need bytecode, because they contain a branch or `proj` -/
+
+open Lean IR in
+/-- info: [boxedU8, branch] -/
+#guard_msgs in
+run_meta
+  let ds := (getDecls (← getEnv)).filter fun d => d.params.isEmpty && EvalConst.canEval d == 0
+  let names := ds.reverse.map (privateToUserName ·.name) |>.filter (!·.isInternal)
+  logInfo m!"{names}"

@@ -42,8 +42,8 @@ If the body refers to another declaration, C++ finds this declaration by its nam
 @[extern "lean_bc_eval_load"]
 opaque evalLoad (fn mod : @& Name) (ty : @& IRType) : BaseIO Scalar
 /--
-Calls `fn` with `n` arguments. The arguments are in consecutive stack slots, starting with the stack
-slot of `top`. See `evalBody`.
+Calls `fn` with `n` arguments. The arguments are in consecutive stack slots after the variables of
+the constant, and `top` is the variable that belongs to the first of these stack slots.
 -/
 @[extern "lean_bc_eval_call"]
 opaque evalCall (fn mod : @& Name) (top : @& VarId) (n : @& Nat) : StackFrameM Scalar
@@ -119,8 +119,8 @@ where
 
 set_option compiler.exportBorrowAnnotation true in
 /--
-Evaluates the body `b`. `top` is the first variable that does not occur in `b`. In the introduction,
-the last variable of `x` is `x_3`, so `top` is 4.
+Evaluates the body `b`. `top` is the variable after the last variable of `b`. In the introduction,
+the last variable of `x` is `x_3`, so `top` is `x_4`.
 
 The arguments of a call go to consecutive stack slots, starting with the stack slot of `top`. The
 stack frame of a called bytecode function starts there too, so its arguments are already in the

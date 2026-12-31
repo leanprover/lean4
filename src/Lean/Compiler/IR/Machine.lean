@@ -32,8 +32,8 @@ namespace Lean.IR
 set_option autoImplicit false
 
 /--
-The bits of a scalar. A scalar with fewer than 64 bits is in the low bits. A floating point number
-has its IEEE representation.
+The bits of a scalar. A scalar with fewer than 64 bits is in the low bits, and all other bits are 0.
+Boxing and comparisons rely on these zeros. A floating point number has its IEEE representation.
 -/
 structure Scalar where
   bits : UInt64
@@ -74,7 +74,8 @@ def IRType.width (ty : IRType) : Width :=
 v` writes the low 16 bits of `v`. The other functions do the same for other sizes.
 
 C++ declares stack slots as `uint64_t`, and `lean.h` declares fields of objects as `lean_object *`.
-C permits access to both through one pointer type only if this type has the attribute `may_alias`.
+In C, a pointer to a character type, such as `uint8_t *`, can access both. A pointer to a larger
+type can do so only if the type has the attribute `may_alias`.
 -/
 
 @[extern c inline "({ typedef uint64_t __attribute__((may_alias)) W_; *(W_ *)#1; })"]
@@ -239,6 +240,9 @@ check:
   most `maxFrame` bytes.
 
 `headroom` is therefore more than `2 * maxFrame` plus the size of the guard.
+
+A tail call needs no check. The stack frame of the new function starts at the same address as the
+one of the old function, and it also has at most `maxFrame` bytes.
 -/
 
 /--
@@ -283,7 +287,7 @@ literal `v` owns this heap object, so the caller must acquire a reference to it.
     | .float => ((Float.ofNat n).toBits, false)
     | .float32 => ((Float32.ofNat n).toBits.toUInt64, false)
     | .uint8 | .uint16 | .uint32 | .uint64 | .usize => (n.toUInt64, false)
-    | _ => let o := Obj.ofBorrowed n; (o.bits, o.bits &&& 1 == 0)
+    | _ => let o := Obj.ofBorrowed n; (o.bits, !o.isScalar)
   | .str s => ((Obj.ofBorrowed s).bits, true)
   | .byteArray b => ((Obj.ofBorrowed b).bits, true)
   | .float bits => (bits, false)

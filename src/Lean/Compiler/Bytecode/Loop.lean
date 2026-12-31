@@ -109,6 +109,7 @@ Objects:
 * `inc_ref x`, `inc_ref_n x n`, `dec_ref x`: The same, if `x` is known to be a heap object.
 * `del x`, `set_tag x tag`, `d := is_shared x`: The λRC instructions with these names.
 * `d := box x`, `d := unbox x`, … : Converts between a scalar and its representation as an object.
+  `unbox8` and `unbox16` keep only the low 8 or 16 bits, as native code does.
 
 Control flow:
 * `jmp t`: Continues at `t`.

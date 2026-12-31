@@ -21,72 +21,62 @@ public section
 # Transforming nondependent `let`s into `have`s
 
 A `let` expression `let x : t := v; b` is *nondependent* if `fun x : t => b` is type correct.
-Then `have x : t := v; b` can replace it. The function `letToHave` finds the nondependent `let`s
-of a term and transforms them. The running example is
-```lean
-let x : Type := Nat; let y : Nat := 1; (fun a : x => a) ((fun c : Nat => c) y)
-```
-In this term, the `let` of `y` is nondependent and the `let` of `x` is dependent: the argument of
-`fun a : x => a` has the type `Nat`, which equals `x` only through the value of `x`. The result is
-```lean
-let x : Type := Nat; have y : Nat := 1; (fun a : x => a) ((fun c : Nat => c) y)
-```
+Nondependent `let`s are those that can be transformed into `have x := v; b`.
+This module has a procedure that detects which `let`s are nondependent and does the transformation,
+attempting to do so efficiently.
 
-## Dependence check
+Dependence checking is approximated using the `withTrackingZetaDelta` technique:
+given `let x := v; b`, we add a `x := v` declaration to the local context,
+and then type check `b` with `withTrackingZetaDelta` enabled to record whether `x` is unfolded.
+If `x` is not unfolded, then we know that `b` does not depend on `v`.
+This is a conservative check, since `isDefEq` may unfold local definitions unnecessarily.
 
-The traversal enters `let x := v; b` with a scratch declaration `x := v` in the local context, and
-type checks `b` under `withTrackingZetaDelta`. If a check unfolds `x`, the `let` stays a `let`.
-Otherwise it becomes a `have`. In the example, the check of the outer application compares the type
-`Nat` of its argument with the domain `x` and unfolds `x`. No check unfolds `y`. The verdict is
-conservative: `isDefEq` can unfold `x` also where `b` type checks without the value of `x`, and then
-`x` stays a `let`.
+We do not use `Lean.Meta.check` directly. A naive algorithm would be to do `Meta.check (b.instantiate1 x)`
+for each `let` body, which would involve rechecking subexpressions multiple times when there are nested `let`s,
+and furthermore we do not need to fully typecheck the body when evaluating dependence.
+Instead, we re-implement a type checking algorithm here to be able to interleave checking and transformation.
 
-## Traversal
+The trace class `trace.Meta.letToHave` reports statistics.
 
-The traversal type checks and transforms in one pass. It keeps each body in bound-variable form and
-adds a scratch declaration for each binder that it enters. In the example, the body of the `let` of
-`y` is `(fun a : #1 => a) ((fun c : Nat => c) #0)` under the scratch declarations `x := Nat` and
-`y := 1`. A subterm goes into free-variable form only for `inferType` and `isDefEq`: the check of
-the outer application compares `Nat` with the scratch variable of `x`.
+A metavariable `?m` of the input has none of the `let` variables of the input in its local context.
+The assignment of `?m` can depend on a `let` variable `y` only through a delayed assignment
+`?m #[x₁, …, xₙ] := ?p` where `y` reaches the argument for a `let` variable `xᵢ` of `?p`. Such a `y`
+remains a `let`. If an application of `?m` has fewer than `n` arguments, a beta-reduction can pass
+any `let` variable to `?m`, so every `let` remains a `let`.
 
-A dependent `let` in scope is a *candidate*. A binder is *clean* if it is not a candidate and its
-type cannot reach a candidate. The traversal checks a subterm only if one of its loose bound
-variables refers to a binder that is not clean. In the example, `x` and `y` are candidates, `a` is
-not clean because its type is `x`, and `c` is clean. Thus the traversal skips the body `c` of
-`fun c : Nat => c`. When every candidate in scope is unfolded, no check can change a verdict, and
-the traversal checks nothing below that point.
+Optimizations, present and future:
+- We can avoid doing the transformation if the expression has no `let`s.
+- We can also avoid doing the transformation to `let`-free subexpressions that are not inside a `let`,
+  however checking for `let`s is O(n), so we only try this for expressions with a small `approxDepth`.
+  (We can consider precomputing this somehow.)
+  - The cache is currently responsible for the check.
+- A dependent `let` in scope is a *candidate*. A binder is *clean* if it is not a candidate and its
+  type cannot reach a candidate. We check a subterm only if one of its loose bound variables refers
+  to a binder that is not clean, and only while some candidate in scope is not unfolded.
+- We keep bodies in bound-variable form and add a declaration to the local context for each binder
+  that we enter. A subterm is put into free-variable form only for `inferType` and `isDefEq`.
+- We cache results and types by the subterm and the innermost binder that it references, so a
+  subterm that occurs under several binders that it does not reference is visited once.
+- We try to reuse Exprs to promote subexpression sharing.
+- We might consider not transforming lets to haves if we are in a proof that is not inside a `let`.
+  For now we assume `abstractNestedProofs` has already been applied.
 
-The result and the type of a subterm are cached under the subterm and the scratch variable of the
-innermost binder that the subterm references (`Key`). A subterm that occurs under several binders
-that it does not reference is thus visited once.
-
-## Metavariables
-
-The local context of a metavariable `?m` of the input contains none of the `let` variables of the
-input. The assignment of `?m` can depend on a `let` variable `z` only through a delayed assignment
-`?m #[w₁, …, wₙ] := ?p` where `z` reaches the argument for a `let` variable `wᵢ` of `?p`. Such a `z`
-stays a `let`. If an application of `?m` has fewer than `n` arguments, a beta-reduction can pass any
-`let` variable to `?m`, and every `let` stays a `let`.
-
-## Relation to `Sym.letToHave`
-
-The traversal follows `Sym.letToHave`. `Sym.letToHave` differs in four points:
-- It requires a maximally shared input and returns a maximally shared result.
-- It compares two terms by pointer before it calls `isDefEq`.
-- It keys its caches by pointer and empties the caches of open terms at each binder. The cache keys
-  of this module also contain the innermost binder that the term references, so a term that occurs
-  under different binders shares one entry.
-- It keeps each dependent `let` whose body contains a metavariable. This module keeps such a `let`
-  only if its variable reaches a delayed assignment, as described above.
-
-The trace class `trace.Meta.letToHave` reports the result and the number of transformed `let`s.
+The traversal is close to the one of `Sym.letToHave`, which differs as follows:
+- It requires a maximally shared input and keeps the result maximally shared.
+- It keys its caches by pointer, and compares terms by pointer before it calls `isDefEq`.
+- It keeps every dependent `let` whose body contains a metavariable.
 -/
 
 namespace Lean.Meta
 
 namespace LetToHave
 
-/-- Returns `true` if `e` contains a dependent `let`. -/
+/--
+Returns `true` if there are any `letE (nondep := false)` subexpressions.
+If true, then we must be sure to visit the subexpression.
+If false, then we might still need to visit the subexpression,
+but if we are not currently under any nondependent lets it is safe to skip it.
+-/
 private def hasDepLet (e : Expr) : Bool :=
   Option.isSome <| e.find? (· matches .letE (nondep := false) ..)
 
@@ -564,9 +554,11 @@ private def main (e : Expr) : MetaM Expr := do
 end LetToHave
 
 /--
-Transforms the nondependent `let` expressions of `e` into `have` expressions. `e` must be type
-correct. If an application of a delayed-assigned metavariable in `e` has fewer arguments than its
-delayed assignment has variables, the result is `e`.
+Transforms nondependent `let` expressions into `have` expressions.
+If `e` is not type correct, returns `e`.
+If an application of a delayed-assigned metavariable in `e` has fewer arguments than its delayed
+assignment has variables, returns `e`.
+The `Meta.letToHave` trace class logs errors and messages.
 -/
 def letToHave (e : Expr) : MetaM Expr := do
   profileitM Exception "let-to-have transformation" (← getOptions) do

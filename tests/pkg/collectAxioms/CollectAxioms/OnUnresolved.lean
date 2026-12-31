@@ -2,6 +2,7 @@ module
 
 import CollectAxioms.Left
 import CollectAxioms.Chain.Top
+import CollectAxioms.PrivateInPublic
 meta import Lean
 
 /-! `collectAxioms` on imported declarations whose bodies are not loaded, per `onUnresolved`. -/
@@ -35,3 +36,17 @@ error: cannot collect the axioms of 'localThm': it depends on imported declarati
 /-- info: #[`chainAx] -/
 #guard_msgs in
 #eval show CoreM _ from collectAxioms ``localThm (onUnresolved := .interactive)
+
+/-!
+An imported private theorem that is exported under `privateInPublic` is unresolved, not an axiom.
+-/
+
+/--
+error: cannot collect the axioms of 'pipDef': it depends on imported declarations whose bodies are not loaded, [_private.CollectAxioms.PrivateInPublic.0.pipThm]. Pass `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for display, or `onUnresolved := .ignore` to leave them out.
+-/
+#guard_msgs in
+#eval show CoreM _ from collectAxioms ``pipDef
+
+/-- info: #[] -/
+#guard_msgs in
+#eval show CoreM _ from collectAxioms ``pipDef (onUnresolved := .interactive)

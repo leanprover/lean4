@@ -6,7 +6,8 @@ Authors: Sebastian Graf
 module
 
 prelude
-import Lean.Compiler.Bytecode.Loop
+import Lean.Compiler.Bytecode.Op
+import Lean.Compiler.Bytecode.Runtime
 import Init.Data.ByteArray.Wide
 import Init.Data.Range.Polymorphic.Iterators
 import Init.Data.Range.Polymorphic.Nat
@@ -16,8 +17,8 @@ import Init.While
 # Lowering λRC to bytecode
 
 Lowering translates the λRC declaration of a function to bytecode. The introduction in
-`Lean.Compiler.Bytecode` shows the result for two functions without branches, and `Loop.Op` lists
-all instructions. Here is a function with a branch:
+`Lean.Compiler.Bytecode` shows the result for two functions without branches, and `Op` lists all
+instructions. Here is a function with a branch:
 ```
 def h (x_1 : u8) (x_2 : @& tobj) (x_3 : @& tobj) : tobj :=
   case x_1 : u8 of
@@ -59,7 +60,6 @@ namespace Lean.Compiler.Bytecode.Lower
 
 open IR
 
-open Bytecode.Loop (Op)
 open Bytecode.Runtime (callerSize)
 
 set_option autoImplicit false
@@ -140,7 +140,6 @@ def setWord (a : ByteArray) (i w : UInt32) : ByteArray :=
   let i := i.toNat
   if h : i + 4 ≤ a.size then a.setUInt32LE i w else a
 
-@[extern c inline "(uint16_t)#1"] opaque opNum (op : Op) : UInt16
 /--
 The opcode that replaces a call of the C function with the given name. `primOpFor?` checks whether
 the declaration permits this.
@@ -338,10 +337,10 @@ If an operand does not fit, lowering fails.
 /-- Lets lowering fail if a position in the bytecode does not fit in 32 bits. -/
 def checkSize : LowerM Unit := do
   if (← (← read).code.get).usize > 0xffffffff then unsupported
-def emit0 (op : Op) : LowerM Unit := modifyCode (·.pushHalf (opNum op))
+def emit0 (op : Op) : LowerM Unit := modifyCode (·.pushHalf (op.toCode))
 /-- The four bytes of the opcode `op` and of two operands with 8 bits. -/
 @[inline] def opWord (op : Op) (a b : UInt32) : UInt32 :=
-  (opNum op).toUInt32 ||| a <<< 16 ||| b <<< 24
+  (op.toCode).toUInt32 ||| a <<< 16 ||| b <<< 24
 def emit1 (op : Op) (a : UInt32) : LowerM Unit :=
   if a ≤ 0xff then modifyCode (·.pushWord (opWord op a 0)) else unsupported
 def emit2 (op : Op) (a b : UInt32) : LowerM Unit :=
@@ -366,7 +365,7 @@ Appends an instruction of a numbered family, with the operands `as` and `bs`. Fo
 -/
 def emitN (op1 : Op) (n : Nat) (as bs : Array UInt32) : LowerM Unit := do
   if fitsByte as bs then
-    modifyCode fun code => pushOperands (code.pushHalf (opNum op1 + n.toUInt16 - 1)) as bs
+    modifyCode fun code => pushOperands (code.pushHalf (op1.toCode + n.toUInt16 - 1)) as bs
   else unsupported
 /-- Appends an operand with 32 bits to the last instruction. -/
 def word (w : UInt32) : LowerM Unit := modifyCode (·.pushWord w)
@@ -386,11 +385,11 @@ def emit2Half (op : Op) (a b w : UInt32) : LowerM Unit :=
 /-- Appends `d := mov x`, or `d := wide_mov x` if an operand does not fit in 8 bits. -/
 def emitMov (d x : UInt32) : LowerM Unit :=
   if d ||| x ≤ 0xff then modifyCode (·.pushWord (opWord .mov d x))
-  else modifyCode (·.pushHalf (opNum .wide_mov) |>.pushWord d |>.pushWord x)
+  else modifyCode (·.pushHalf (Op.toCode .wide_mov) |>.pushWord d |>.pushWord x)
 /-- Appends `d := movi n`, or `d := wide_movi n` if an operand does not fit in 8 bits. -/
 def emitMovi (d n : UInt32) : LowerM Unit :=
   if d ||| n ≤ 0xff then modifyCode (·.pushWord (opWord .movi d n))
-  else modifyCode (·.pushHalf (opNum .wide_movi) |>.pushWord d |>.pushWord n)
+  else modifyCode (·.pushHalf (Op.toCode .wide_movi) |>.pushWord d |>.pushWord n)
 /-- Adds `v` to the constant pool and returns the index of `v`. -/
 def const (v : UInt64) : LowerM UInt32 := do
   (← read).pool.modifyGet fun pool =>
@@ -426,7 +425,7 @@ constant. The size of the jump stays the same. There are three reasons for a far
 -/
 
 /-- The opcode of the far jump for the jump `op`. -/
-@[inline] def farOp (op : UInt16) : UInt16 := op + (opNum .far_jmp - opNum .jmp)
+@[inline] def farOp (op : UInt16) : UInt16 := op + (Op.toCode .far_jmp - Op.toCode .jmp)
 
 /-- Adds a constant for a far jump and returns its index. -/
 def farConst (v : UInt32) : LowerM UInt16 := do
@@ -457,7 +456,7 @@ where
 
 /-- Appends the conditional jump `op l x n`. -/
 def branch (op : Op) (l : Label) (x n : UInt32) : LowerM Unit := do
-  jumpTo (opNum op) l
+  jumpTo (op.toCode) l
   if x ||| n ≤ 0xff then modifyCode (·.pushHalf (x ||| n <<< 8).toUInt16) else unsupported
 
 /-- Creates `n` consecutive labels and returns the first one. -/
@@ -466,7 +465,7 @@ def newLabels (n : Nat) : LowerM Label :=
 
 /-- Appends a jump to `l`. -/
 def jmp (l : Label) : LowerM Unit := do
-  jumpTo (opNum .jmp) l
+  jumpTo (Op.toCode .jmp) l
   let size ← getPos
   modify fun s => { s with jmpEnd := size }
 
@@ -491,7 +490,7 @@ partial def fillFarGaps (i pos : UInt32) : LowerM Unit := do
   let op := halfAt code (i - 2)
   let gap := halfAt code i
   let distance := (pos - (i - 2)) >>> 1
-  if op ≥ opNum .far_jmp then
+  if op ≥ Op.toCode .far_jmp then
     let entry := 8 * gap.toUInt32
     let prev ← (← read).pool.modifyGet fun pool =>
       let prev := wordAt pool entry -- read before the update
@@ -706,7 +705,7 @@ arguments first.
 /-- Copies the arguments to consecutive stack slots, starting with `dst`, and jumps to `l`. -/
 def moveJump (dst : UInt32) (args : @& Array Arg) (l : Label) : LowerM Unit :=
   moveThen dst args (jmp l) fun ds xs => do
-    jumpTo (opNum .jmp_mov1 + ds.size.toUInt16 - 1) l
+    jumpTo (Op.toCode .jmp_mov1 + ds.size.toUInt16 - 1) l
     if fitsByte ds xs then modifyCode (pushOperands · ds xs) else unsupported
 
 /-!

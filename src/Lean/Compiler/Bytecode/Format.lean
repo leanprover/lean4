@@ -8,7 +8,7 @@ module
 prelude
 public import Lean.Compiler.IR.Basic
 public import Lean.CoreM
-public import Lean.Compiler.Bytecode.Loop
+public import Lean.Compiler.Bytecode.Op
 import all Lean.Compiler.Bytecode.Lower
 import Lean.Compiler.IR.EmitUtil
 import Init.Data.Range.Polymorphic.Iterators
@@ -32,7 +32,7 @@ the function `h` from the introduction of `Lean.Compiler.Bytecode.Lower`, the ou
 The text comes from the two byte arrays that the interpreter executes. `Op.operands` says for each
 opcode which operands follow it, and `decode` uses this to split the bytecode into instructions.
 
-The notation is the one of `Loop.Op`, with these differences:
+The notation is the one of `Op`, with these differences:
 * A jump target is the position of the target.
 * A function, a Lean constant or a site appears as a name, for example `1 := call2 f 0 0`. The site
   of a `site_call` also contains the stack slots of the arguments, which follow the name. The word
@@ -45,8 +45,7 @@ The notation is the one of `Loop.Op`, with these differences:
 namespace Lean.Compiler.Bytecode.Format
 
 open IR
-open Bytecode.Loop (Op)
-open Bytecode.Lower (Bytecode opNum halfAt wordAt)
+open Bytecode.Lower (Bytecode halfAt wordAt)
 
 set_option autoImplicit false
 
@@ -79,11 +78,11 @@ structure Operand where
 
 /-- If `op` belongs to the family `first`, …, with `size` opcodes, its number in the family. -/
 def Op.numberIn? (op first : Op) (size : Nat) : Option Nat :=
-  let n := (opNum op).toNat + 1 - (opNum first).toNat
+  let n := (op.toCode).toNat + 1 - (first.toCode).toNat
   if 1 ≤ n && n ≤ size then some n else none
 
 def Op.isFar (op : Op) : Bool :=
-  opNum .far_jmp ≤ opNum op && opNum op ≤ opNum .far_jmp_mov8
+  Op.toCode .far_jmp ≤ op.toCode && op.toCode ≤ Op.toCode .far_jmp_mov8
 
 /-- The operands of `op`, in the order of the list in the documentation of `Op`. -/
 def Op.operands (op : Op) : List Operand :=
@@ -153,7 +152,7 @@ def targetPos (code : Bytecode) (pos : Nat) (far : Bool) : Int :=
 /-- Decodes the instruction at position `pos`. Also returns the position of the next instruction. -/
 def decodeInstr (code : Bytecode) (pos : Nat) : Except String (Instr × Nat) := do
   let opcode := halfAt code.code pos.toUInt32
-  if opcode > opNum lastOp then throw s!"invalid opcode {opcode} at position {pos}"
+  if opcode > lastOp.toCode then throw s!"invalid opcode {opcode} at position {pos}"
   let op := Op.ofCode opcode
   let operands := Op.operands op
   let isJump := operands.any (·.kind == .target)
@@ -210,7 +209,7 @@ deriving instance Repr for Op
 
 /-- The name of an opcode without its namespace. -/
 def Op.name (op : Op) : String :=
-  (toString (repr op)).drop "Lean.Compiler.Bytecode.Loop.Op.".length |>.toString
+  (toString (repr op)).drop "Lean.Compiler.Bytecode.Op.".length |>.toString
 
 def poolEntry (code : Bytecode) (i : Nat) : UInt64 :=
   let i := 8 * i.toUInt32

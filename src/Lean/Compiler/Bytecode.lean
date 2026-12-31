@@ -6,6 +6,7 @@ Authors: Sebastian Graf
 module
 
 prelude
+public import Lean.Compiler.Bytecode.Op
 public import Lean.Compiler.Bytecode.Runtime
 public import Lean.Compiler.Bytecode.Loop
 public import Lean.Compiler.Bytecode.Lower
@@ -111,12 +112,13 @@ size to place the next stack frame.
 
 ## Where to read on
 
-1. `Lean.Compiler.IR.Machine` defines stack frames and the representation of values.
-2. `Lean.Compiler.Bytecode.Loop` executes bytecode. Its access to memory and to C functions is in
+1. `Lean.Compiler.Bytecode.Op` lists all instructions.
+2. `Lean.Compiler.IR.Machine` defines stack frames and the representation of values.
+3. `Lean.Compiler.Bytecode.Loop` executes bytecode. Its access to memory and to C functions is in
    `Lean.Compiler.Bytecode.Runtime`.
-3. `Lean.Compiler.Bytecode.Lower` translates λRC to bytecode.
-4. `Lean.Compiler.Bytecode.Format` prints bytecode. `set_option trace.compiler.bytecode true` prints
+4. `Lean.Compiler.Bytecode.Lower` translates λRC to bytecode.
+5. `Lean.Compiler.Bytecode.Format` prints bytecode. `set_option trace.compiler.bytecode true` prints
    the bytecode of each function that Lean compiles.
-5. `Lean.Compiler.IR.EvalConst` evaluates simple constants, which run only once, without bytecode.
-6. `src/library/ir_bytecode.h` manages the value stacks and the function table.
+6. `Lean.Compiler.IR.EvalConst` evaluates simple constants, which run only once, without bytecode.
+7. `src/library/ir_bytecode.h` manages the value stacks and the function table.
 -/

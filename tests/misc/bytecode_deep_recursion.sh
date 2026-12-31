@@ -46,14 +46,14 @@ def cases (n : Nat) : FnBody :=
       .ctor { name := `Bool.true, cidx := 1, size := 0, usize := 0, ssize := 0 } b,
       .default (.ret (.var ⟨1⟩))]
 
-/-- `join j x_2 := (join j x_2 := …; jmp j x_1); jmp j x_1`, nested `n` times -/
+/-- `join j_1 x_3 := (join j_0 x_2 := ret x_2; jmp j_0 x_1); jmp j_1 x_1`, nested `n` times -/
 def joins (n : Nat) : FnBody :=
-  n.fold (init := .ret (.var ⟨2⟩)) fun _ _ b =>
-    .jdecl ⟨0⟩ #[param 2] b (.jmp ⟨0⟩ #[.var ⟨1⟩])
+  n.fold (init := .ret (.var ⟨2⟩)) fun i _ b =>
+    .jdecl ⟨i⟩ #[param (i + 2)] b (.jmp ⟨i⟩ #[.var ⟨1⟩])
 
 run_meta
   for body in [cases 100000, joins 100000] do
-    let f : Decl := .fdecl `f #[param 1] .tobject body { maxVar := 2, maxJp := 0 }
+    let f : Decl := .fdecl `f #[param 1] .tobject body { maxVar := 100001, maxJp := 100000 }
     let env := declMapExt.addEntry (← getEnv) f
     let f ← ofExcept <| unsafe env.evalConst (Nat → Nat) {} `f
     IO.println s!"{f 1}"

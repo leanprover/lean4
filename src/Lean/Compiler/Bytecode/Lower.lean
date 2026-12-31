@@ -257,7 +257,7 @@ abbrev Label := Nat
 structure Block where
   /-- The target of the jumps to the block. -/
   label : Label
-  /-- The number of stack slots for the variables in scope at the start of the block. -/
+  /-- The value of `State.numVars` at the start of the block. -/
   numVars : UInt32
   body : FnBody
 
@@ -277,12 +277,17 @@ structure State where
   jmpEnd : UInt32 := 0
   /-- The stack slot of each variable, or `noSlot` if the variable is not declared. -/
   slots : Array UInt32
-  /-- The number of stack slots for variables in scope, including parameters of join points. -/
+  /--
+  The index of the stack slot after the variables in scope. The parameters of join points and the
+  low stack slots are in front of it too.
+  -/
   numVars : UInt32 := 0
   /-- The index of the stack slot for the next temporary. It is at least `numVars`. -/
   numSlots : UInt32 := 0
   /-- The maximum of `numSlots` so far. -/
   maxSlots : UInt32 := 0
+  /-- The number of low stack slots in use. The section "Low stack slots" explains them. -/
+  numLow : UInt32 := 0
   /-- Whether lowering has failed, because the λRC code is not supported or malformed. -/
   failed : Bool := false
 
@@ -296,6 +301,8 @@ structure Context where
   code : IO.Ref ByteArray
   /-- The constant pool. -/
   pool : IO.Ref ByteArray
+  /-- The first low stack slot, or 0 if there are none. -/
+  low : UInt32
 
 abbrev LowerM := ReaderT Context (StateRefT State BaseIO)
 
@@ -305,9 +312,13 @@ def unsupported : LowerM Unit := modify fun s => { s with failed := true }
 /-!
 ## Appending instructions
 
-`emit0 op`, `emit1 op a`, …, `emit4 op a b c d` append an instruction with the given operands. If
-all operands are less than 256, they have 8 bits. Otherwise the opcode `wide` comes first, and all
-operands have 32 bits.
+`emit0 op`, `emit1 op a`, …, `emit4 op a b c d` append an instruction whose operands have 8 bits. If
+the number of operands is odd, they also append an unused byte. `half` and `word` then append the
+larger operands. For example, `d := ldconst c i` is
+```
+emit1 .ldconst d; half c; word i
+```
+If an operand does not fit, lowering fails.
 -/
 
 @[inline] def modifyCode (f : ByteArray → ByteArray) : LowerM Unit := do
@@ -318,46 +329,61 @@ def emit0 (op : Op) : LowerM Unit := modifyCode (·.pushHalf (opNum op))
 /-- The four bytes of the opcode `op` and of two operands with 8 bits. -/
 @[inline] def opWord (op : Op) (a b : UInt32) : UInt32 :=
   (opNum op).toUInt32 ||| a <<< 16 ||| b <<< 24
-def emit1 (op : Op) (a : UInt32) : LowerM Unit := do
-  if a ≤ 0xff then modifyCode (·.pushWord (opWord op a 0))
-  else emit0 .wide; modifyCode (·.pushHalf (opNum op) |>.pushWord a)
-def emit2 (op : Op) (a b : UInt32) : LowerM Unit := do
-  if a ||| b ≤ 0xff then modifyCode (·.pushWord (opWord op a b))
-  else emit0 .wide; modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b)
-def emit3 (op : Op) (a b c : UInt32) : LowerM Unit := do
+def emit1 (op : Op) (a : UInt32) : LowerM Unit :=
+  if a ≤ 0xff then modifyCode (·.pushWord (opWord op a 0)) else unsupported
+def emit2 (op : Op) (a b : UInt32) : LowerM Unit :=
+  if a ||| b ≤ 0xff then modifyCode (·.pushWord (opWord op a b)) else unsupported
+def emit3 (op : Op) (a b c : UInt32) : LowerM Unit :=
   if a ||| b ||| c ≤ 0xff then modifyCode (·.pushWord (opWord op a b) |>.pushHalf c.toUInt16)
-  else
-    emit0 .wide
-    modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b |>.pushWord c)
-def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit := do
+  else unsupported
+def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit :=
   if a ||| b ||| c ||| d ≤ 0xff then
     modifyCode (·.pushWord (opWord op a b) |>.pushHalf (c ||| d <<< 8).toUInt16)
-  else
-    emit0 .wide
-    modifyCode (·.pushHalf (opNum op) |>.pushWord a |>.pushWord b |>.pushWord c |>.pushWord d)
-/-- Whether an instruction with the operands `as` and `bs` needs the opcode `wide`. -/
-@[inline] def needsWide (as bs : Array UInt32) : Bool :=
-  bs.foldl (· ||| ·) (as.foldl (· ||| ·) 0) > 0xff
-/-- Appends the operands `as` and `bs`, and an unused byte if the size is odd. -/
-@[inline] def pushOperands (code : ByteArray) (wide : Bool) (as bs : Array UInt32) : ByteArray :=
-  if wide then bs.foldl (·.pushWord ·) (as.foldl (·.pushWord ·) code)
-  else
-    let code := bs.foldl (·.push ·.toUInt8) (as.foldl (·.push ·.toUInt8) code)
-    if (as.size + bs.size) % 2 == 1 then code.push 0 else code
+  else unsupported
+/-- Whether all operands fit in 8 bits. -/
+@[inline] def fitsByte (as bs : Array UInt32) : Bool :=
+  bs.foldl (· ||| ·) (as.foldl (· ||| ·) 0) ≤ 0xff
+/-- Appends the 8-bit operands `as` and `bs`, and an unused byte if the size is odd. -/
+@[inline] def pushOperands (code : ByteArray) (as bs : Array UInt32) : ByteArray :=
+  let code := bs.foldl (·.push ·.toUInt8) (as.foldl (·.push ·.toUInt8) code)
+  if (as.size + bs.size) % 2 == 1 then code.push 0 else code
 /--
 Appends an instruction of a numbered family, with the operands `as` and `bs`. For example,
 `emitN .pcall1 3` appends `pcall3`.
 -/
 def emitN (op1 : Op) (n : Nat) (as bs : Array UInt32) : LowerM Unit := do
-  let wide := needsWide as bs
-  if wide then emit0 .wide
-  modifyCode fun code => pushOperands (code.pushHalf (opNum op1 + n.toUInt16 - 1)) wide as bs
-/-- Appends one more operand to the last instruction. This operand always has 32 bits. -/
-def operand32 (w : UInt32) : LowerM Unit := modifyCode (·.pushWord w)
+  if fitsByte as bs then
+    modifyCode fun code => pushOperands (code.pushHalf (opNum op1 + n.toUInt16 - 1)) as bs
+  else unsupported
+/-- Appends an operand with 32 bits to the last instruction. -/
+def word (w : UInt32) : LowerM Unit := modifyCode (·.pushWord w)
+/-- Appends an operand with 16 bits to the last instruction. -/
+def half (w : UInt32) : LowerM Unit :=
+  if w ≤ 0xffff then modifyCode (·.pushHalf w.toUInt16) else unsupported
+/-- The same as `emit1 op a; half w`. -/
+def emit1Half (op : Op) (a w : UInt32) : LowerM Unit :=
+  if a ≤ 0xff && w ≤ 0xffff then
+    modifyCode (·.pushWord (opWord op a 0) |>.pushHalf w.toUInt16)
+  else unsupported
+/-- The same as `emit2 op a b; half w`. -/
+def emit2Half (op : Op) (a b w : UInt32) : LowerM Unit :=
+  if a ||| b ≤ 0xff && w ≤ 0xffff then
+    modifyCode (·.pushWord (opWord op a b) |>.pushHalf w.toUInt16)
+  else unsupported
+/-- Appends `d := mov x`, or `d := wide_mov x` if an operand does not fit in 8 bits. -/
+def emitMov (d x : UInt32) : LowerM Unit :=
+  if d ||| x ≤ 0xff then modifyCode (·.pushWord (opWord .mov d x))
+  else modifyCode (·.pushHalf (opNum .wide_mov) |>.pushWord d |>.pushWord x)
+/-- Appends `d := movi n`, or `d := wide_movi n` if an operand does not fit in 8 bits. -/
+def emitMovi (d n : UInt32) : LowerM Unit :=
+  if d ||| n ≤ 0xff then modifyCode (·.pushWord (opWord .movi d n))
+  else modifyCode (·.pushHalf (opNum .wide_movi) |>.pushWord d |>.pushWord n)
 /-- Adds `v` to the constant pool and returns the index of `v`. -/
 def const (v : UInt64) : LowerM UInt32 := do
   (← read).pool.modifyGet fun pool =>
     ((pool.usize >>> 3).toUInt32, pool.pushWord v.toUInt32 |>.pushWord (v >>> 32).toUInt32)
+/-- Adds `v` to the constant pool and appends the index of `v` as an operand. -/
+def constOperand (v : UInt64) : LowerM Unit := do half (← const v)
 
 /-!
 ## Jumps
@@ -384,7 +410,6 @@ constant. The size of the jump stays the same. There are three reasons for a far
 * The gap before the gap of the jump is more than 65,535 bytes away. The constant then contains the
   position of the gap before it, until `place` replaces it with the distance.
 
-The constant index of a far jump has 16 bits. If it does not fit, lowering fails.
 -/
 
 /-- The opcode of the far jump for the jump `op`. -/
@@ -398,10 +423,9 @@ def farConst (v : UInt32) : LowerM UInt16 := do
 
 /--
 Appends the opcode of a jump to `l` and its first operand. `op` is the opcode if the jump is not
-far, and `wide` says whether the other operands have 32 bits.
+far.
 -/
-def jumpTo (op : UInt16) (wide : Bool) (l : Label) : LowerM Unit := do
-  if wide then emit0 .wide
+def jumpTo (op : UInt16) (l : Label) : LowerM Unit := do
   let pos ← getPos
   if l == 0 then
     let distance := -(pos >>> 1)
@@ -420,10 +444,8 @@ where
 
 /-- Appends the conditional jump `op l x n`. -/
 def branch (op : Op) (l : Label) (x n : UInt32) : LowerM Unit := do
-  let wide : Bool := x ||| n > 0xff
-  jumpTo (opNum op) wide l
-  if wide then modifyCode (·.pushWord x |>.pushWord n)
-  else modifyCode (·.pushHalf (x ||| n <<< 8).toUInt16)
+  jumpTo (opNum op) l
+  if x ||| n ≤ 0xff then modifyCode (·.pushHalf (x ||| n <<< 8).toUInt16) else unsupported
 
 /-- Creates `n` consecutive labels and returns the first one. -/
 def newLabels (n : Nat) : LowerM Label :=
@@ -431,7 +453,7 @@ def newLabels (n : Nat) : LowerM Label :=
 
 /-- Appends a jump to `l`. -/
 def jmp (l : Label) : LowerM Unit := do
-  jumpTo (opNum .jmp) false l
+  jumpTo (opNum .jmp) l
   let size ← getPos
   modify fun s => { s with jmpEnd := size }
 
@@ -492,6 +514,10 @@ The stack slots of the variables in scope come first. The next ones are *tempora
 values only during one λRC instruction. For example, the arguments of `pcall_n` must be in
 consecutive stack slots, so lowering copies them to temporaries.
 
+A variable keeps its stack slot until its scope ends, even if its last use is earlier. A liveness
+analysis of the λRC code can find the last uses, so that later variables can use the same stack
+slots.
+
 In this section and in the following ones, a parameter or result of type `UInt32` with a name such
 as `dst` is the index of a stack slot.
 -/
@@ -518,7 +544,7 @@ def reserve (n : UInt32) : LowerM Unit :=
     { s with numSlots := n, maxSlots := max s.maxSlots n }
 
 /-- Frees all temporaries. -/
-def freeTemps : LowerM Unit := modify fun s => { s with numSlots := s.numVars }
+def freeTemps : LowerM Unit := modify fun s => { s with numSlots := s.numVars, numLow := 0 }
 
 /-- Frees all temporaries and assigns the next stack slot to `x`. -/
 def declare (x : VarId) : LowerM UInt32 :=
@@ -527,11 +553,67 @@ def declare (x : VarId) : LowerM UInt32 :=
       let i := s.numVars
       let n := s.numVars + 1
       (i, { s with
-        slots := s.slots.set x.idx i, numVars := n, numSlots := n, maxSlots := max s.maxSlots n })
+        slots := s.slots.set x.idx i, numVars := n, numSlots := n, maxSlots := max s.maxSlots n
+        numLow := 0 })
     else (noSlot, { s with failed := true })
 
 /-- Frees all stack slots except the first `n`. -/
-def leaveScope (n : UInt32) : LowerM Unit := modify fun s => { s with numVars := n, numSlots := n }
+def leaveScope (n : UInt32) : LowerM Unit := modify fun s =>
+  { s with numVars := n, numSlots := n, numLow := 0 }
+
+/-!
+## Low stack slots
+
+In a function with many variables, a variable can have a stack slot above 255, which does not fit in
+an operand with 8 bits. If the largest variable number is at least 200, then lowering reserves 16
+*low* stack slots after the parameters. They contain no variables, but copies that are necessary
+during one λRC instruction.
+
+For example, let `f` have two parameters. Its low stack slots are 2 to 17. Let the variables `x`,
+`y` and `z` be in the stack slots 1, 300 and 301. For `let z := Nat.add y x`, lowering appends
+```
+3 := wide_mov 300
+2 := natAdd 3 1
+301 := wide_mov 2
+```
+
+If `f` has more than 240 parameters, then the low stack slots are 240 to 255. A caller stores
+parameters there, so `f` begins with instructions that move these parameters to stack slots behind
+all other parameters. A tail call of `f` to itself stores its arguments in the same place as a
+caller does. It jumps to the start of `f`, so the same instructions move them.
+-/
+
+/-- The number of low stack slots. -/
+abbrev maxLow : UInt32 := 16
+
+/-- An unused low stack slot. -/
+def newLow : LowerM UInt32 := do
+  let low := (← read).low
+  let n ← modifyGet fun s => (s.numLow, { s with numLow := s.numLow + 1 })
+  if low == 0 || n ≥ maxLow then unsupported
+  return low + n
+
+/-- The stack slot `x` if it is below 256, or a low stack slot with a copy of its content. -/
+@[inline] def toLow (x : UInt32) : LowerM UInt32 := do
+  if x ≤ 0xff then return x
+  let r ← newLow
+  emitMov r x
+  return r
+
+/-- The same as `slot`, but below 256. -/
+def lowSlot (x : VarId) : LowerM UInt32 := do toLow (← slot x)
+
+/-- A new temporary below 256. -/
+def lowTemp : LowerM UInt32 := do
+  if (← get).numSlots ≤ 0xff then temp else newLow
+
+/-- Runs `act` and then frees the temporaries of `act`. -/
+@[inline] def withTemps (act : LowerM Unit) : LowerM Unit := do
+  let s ← get
+  let numSlots := s.numSlots
+  let numLow := s.numLow
+  act
+  modify fun s => { s with numSlots, numLow }
 
 /--
 The stack slot of an argument. For an erased argument, it is a temporary that contains the tagged
@@ -539,12 +621,17 @@ scalar 0.
 -/
 def argSlot : Arg → LowerM UInt32
   | .var x => slot x
-  | .erased => do let t ← temp; emit2 .movi t 1; return t
+  | .erased => do let t ← temp; emitMovi t 1; return t
+
+/-- The same as `argSlot`, but below 256. -/
+def lowArg : Arg → LowerM UInt32
+  | .var x => lowSlot x
+  | .erased => do let t ← lowTemp; emit2 .movi t 1; return t
 
 /-- Copies an argument to `dst`. -/
 def moveArg (dst : UInt32) : Arg → LowerM Unit
-  | .var x => do let x ← slot x; if x != dst then emit2 .mov dst x
-  | .erased => emit2 .movi dst 1
+  | .var x => do let x ← slot x; if x != dst then emitMov dst x
+  | .erased => emitMovi dst 1
 
 /--
 Copies the arguments to consecutive temporaries and returns the first one. `args` is not empty.
@@ -569,7 +656,7 @@ def parallelMove (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
     | .erased => false
   if conflict then
     let t ← moveToTemps args
-    for i in *...args.size do emit2 .mov (dst + i.toUInt32) (t + i.toUInt32)
+    for i in *...args.size do emitMov (dst + i.toUInt32) (t + i.toUInt32)
   else
     for h : i in *...args.size do moveArg (dst + i.toUInt32) args[i]
 
@@ -580,13 +667,19 @@ instruction `jmp_mov2 t 0 1 1 0`, which exchanges the stack slots 0 and 1 and ju
 of `f`. Arguments that are already in the correct stack slot are not copied.
 
 `moveAnd ds xs` appends this instruction, where `ds` are the destinations and `xs` the sources. If
-there is nothing to copy, or if there are more than 8 arguments, then `plain` appends the jump or
-the tail call as a separate instruction.
+there is nothing to copy, then `plain` appends the jump or the tail call. If there are more than 8
+arguments, or if one of the stack slots does not fit in 8 bits, then separate instructions copy the
+arguments first.
 -/
 @[inline] def moveThen (dst : UInt32) (args : @& Array Arg) (plain : LowerM Unit)
     (moveAnd : (ds xs : Array UInt32) → LowerM Unit) : LowerM Unit := do
-  reserve (dst + args.size.toUInt32)
-  if args.size ≤ 8 then
+  let dstEnd := dst + args.size.toUInt32
+  reserve dstEnd
+  let s ← get
+  let fits := s.numSlots ≤ 0xf8 || dstEnd ≤ 0x100 && args.all fun
+    | .var x => s.slots[x.idx]?.getD noSlot ≤ 0xff
+    | .erased => false
+  if args.size ≤ 8 && fits then
     let xs ← args.mapM argSlot
     let moves := (Array.range xs.size).filter fun i => xs[i]! != dst + i.toUInt32
     if moves.isEmpty then plain
@@ -598,9 +691,8 @@ the tail call as a separate instruction.
 /-- Copies the arguments to consecutive stack slots, starting with `dst`, and jumps to `l`. -/
 def moveJump (dst : UInt32) (args : @& Array Arg) (l : Label) : LowerM Unit :=
   moveThen dst args (jmp l) fun ds xs => do
-    let wide := needsWide ds xs
-    jumpTo (opNum .jmp_mov1 + ds.size.toUInt16 - 1) wide l
-    modifyCode (pushOperands · wide ds xs)
+    jumpTo (opNum .jmp_mov1 + ds.size.toUInt16 - 1) l
+    if fitsByte ds xs then modifyCode (pushOperands · ds xs) else unsupported
 
 /-!
 ## Expressions
@@ -611,8 +703,8 @@ value.
 
 /-- Stores the number `v` in `dst`. -/
 def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
-  if v ≤ 0xffffffff then emit2 .movi dst v.toUInt32
-  else do emit2 .movk dst (← const v)
+  if v ≤ 0xffffffff then emitMovi dst v.toUInt32
+  else do emit1Half .movk dst (← const v)
 
 /-- The position of the width of `ty` in the family that starts with `load64` or `store64`. -/
 def widthIdx (ty : IRType) : Nat := ty.width.ctorIdx
@@ -622,17 +714,18 @@ Stores the arguments in consecutive fields of the object in `dst`. The first fie
 bytes after the start of the object.
 -/
 def storeFields (dst off : UInt32) (args : @& Array Arg) : LowerM Unit := do
-  for h : i in *...args.size do emit3 .store64 dst (off + 8 * i.toUInt32) (← argSlot args[i])
+  for h : i in *...args.size do
+    withTemps do emit2Half .store64 dst (← lowArg args[i]) (off + 8 * i.toUInt32)
 
 /-- Whether one instruction of the family `ctor1` or `reuse1` can store all object fields. -/
 def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
-  1 ≤ args.size && args.size ≤ 8 && args.size == c.size
+  1 ≤ args.size && args.size ≤ 8 && args.size == c.size && c.scalarSize ≤ 0xff
 
 /-- Applies a function that C++ finds by its name. See `newSite`. -/
 def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg)
     (pap := false) : LowerM Unit := do
   let args ← args.mapM argSlot
-  emit2 .site_call dst (← const (← newSite fn mod args pap))
+  emit1Half .site_call dst (← const (← newSite fn mod args pap))
 
 /-- Boxes the scalar of type `ty` in `x`. -/
 def emitBox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
@@ -663,17 +756,18 @@ parameter, then we acquire a reference to this argument before the call.
 def emitBoxedCall (dst : UInt32) (sym : @& Symbol) (args : @& Array Arg) : LowerM Unit := do
   let d := sym.decl
   let xs ← d.params.zip args |>.mapM fun (p, a) => do
-    let x ← argSlot a
-    if a matches .erased then return x
+    let .var y := a | lowArg a
     if p.ty.isScalar then
-      let t ← temp
-      emitBox t p.ty x
+      let x ← slot y
+      let t ← lowTemp
+      if x ≤ 0xff then emitBox t p.ty x else emitMov t x; emitBox t p.ty t
       return t
+    let x ← lowSlot y
     if p.borrow && sym.consumesBorrowed then emit1 .inc x
     return x
   let ret := d.resultType
-  let res ← if ret.isScalar then temp else pure dst
-  emitN .ncall1 args.size #[res] (xs.push (← const sym.nativeAddr.toUInt64))
+  let res ← if ret.isScalar then lowTemp else pure dst
+  emitN .ncall1 args.size #[res] xs; constOperand sym.nativeAddr.toUInt64
   if ret.isScalar then
     emitUnbox dst ret res
     if ret matches .uint64 | .usize | .float | .float32 then emit1 .dec res
@@ -686,9 +780,9 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
   if sym.native then
     if let some op := sym.primOp? then
       match externArgs d.params args with
-      | #[x] => emit2 op dst (← argSlot x)
-      | #[x, y] => emit3 op dst (← argSlot x) (← argSlot y)
-      | #[x, y, z] => emit4 op dst (← argSlot x) (← argSlot y) (← argSlot z)
+      | #[x] => emit2 op dst (← lowArg x)
+      | #[x, y] => emit3 op dst (← lowArg x) (← lowArg y)
+      | #[x, y, z] => emit4 op dst (← lowArg x) (← lowArg y) (← lowArg z)
       | _ => unsupported -- `Op.primArity` is at most 3
       return
     if sym.nativeAddr != 0 && args.size ≤ 12 then
@@ -697,9 +791,11 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
   else
     let f ← getFnIndex d
     if args.size ≤ 8 then
-      let xs ← args.mapM argSlot
-      emitN .pcall1 args.size #[dst] xs; operand32 f
-    else emit3 .pcall_n dst (← moveToTemps args) args.size.toUInt32; operand32 f
+      let xs ← args.mapM lowArg
+      emitN .pcall1 args.size #[dst] xs; word f
+    else
+      let x ← moveToTemps args
+      emit1 .pcall_n dst; word x; word args.size.toUInt32; word f
 
 abbrev closureFixed : UInt32 := Runtime.closureFixed.toUInt32
 def fieldOffset (i : Nat) : UInt32 := (Obj.fieldOffset i).toUInt32
@@ -710,19 +806,22 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args (pap := true)
   let d := sym.decl
   let arity := d.params.size.toUInt32
+  -- the runtime stores the arity in 16 bits
+  if arity + (if sym.native then 0 else closureFixed) > 0xffff then return ← unsupported
   let n := args.size.toUInt32
   let argsOffset := 24
-  if sym.nativeAddr != 0 then
-    emit4 .alloc_closure dst arity n (← const sym.nativeAddr.toUInt64)
+  -- the position of an argument in a larger closure does not fit in the operand of `store64`
+  let large := args.size > 0x1000
+  if sym.nativeAddr != 0 && !large then
+    emit1 .alloc_closure dst; half arity; half n; constOperand sym.nativeAddr.toUInt64
     storeFields dst argsOffset args
   else if sym.native then emitSiteCall dst fn mod args (pap := true)
   else
-    -- the runtime stores the arity in 16 bits
-    if arity + closureFixed > 0xffff then return ← unsupported
+    if large then return ← emitSiteCall dst fn mod args (pap := true)
     let f ← getFnIndex d
-    emit4 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
-      (← const (cstubAddr (arity + closureFixed)))
-    emit1 .set_ctx dst; operand32 (f * 2 + 1)
+    emit1 .alloc_closure dst; half (arity + closureFixed); half (n + closureFixed)
+    constOperand (cstubAddr (arity + closureFixed))
+    emit1 .set_ctx dst; word (f * 2 + 1)
     storeFields dst (argsOffset + 8 * closureFixed) args
 
 /-- Stores the value of the expression `e` of type `ty` in `dst`. -/
@@ -731,43 +830,46 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
   | .ctor c args =>
     if c.isScalar then emitConst dst (2 * c.cidx.toUInt64 + 1)
     else if hasCtorOp c args then
-      let xs ← args.mapM argSlot
+      let xs ← args.mapM lowArg
       emitN .ctor1 args.size #[dst, c.cidx.toUInt32, c.scalarSize] xs
     else
-      emit4 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32 c.scalarSize
+      emit3 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32; half c.scalarSize
       storeFields dst (fieldOffset 0) args
-  | .reset n x => emit3 .reset dst (← slot x) n.toUInt32
+  | .reset n x => emit3 .reset dst (← lowSlot x) n.toUInt32
   | .reuse x c _ args =>
-    let x ← slot x
+    let x ← lowSlot x
     if hasCtorOp c args then
-      let xs ← args.mapM argSlot
+      let xs ← args.mapM lowArg
       emitN .reuse1 args.size #[dst, x, c.cidx.toUInt32, c.scalarSize] xs
     else
-      emitN .reuse_n 1 #[dst, x, c.cidx.toUInt32, c.scalarSize, c.size.toUInt32] #[]
+      emit4 .reuse_n dst x c.cidx.toUInt32 c.size.toUInt32; half c.scalarSize
       storeFields dst (fieldOffset 0) args
-  | .proj i x | .uproj i x => emit3 .load64 dst (← slot x) (fieldOffset i)
+  | .proj i x | .uproj i x => emit2Half .load64 dst (← lowSlot x) (fieldOffset i)
   | .sproj n off x =>
-    emitN .load64 (widthIdx ty + 1) #[dst, ← slot x, fieldOffset n + off.toUInt32] #[]
+    emitN .load64 (widthIdx ty + 1) #[dst, ← lowSlot x] #[]
+    half (fieldOffset n + off.toUInt32)
   | .fap fn args mod =>
     if args.isEmpty then
       let site ← newConstSite fn mod ty
-      emit2 .ldconst dst (← const site); operand32 (constIndex site)
+      emit1Half .ldconst dst (← const site); word (constIndex site)
     else if let some sym ← getSymbol fn mod then lowerCall dst sym fn mod args
     else emitSiteCall dst fn mod args
   | .pap fn args mod => lowerPap dst fn mod args
   | .ap f args =>
-    let f ← slot f
+    let f ← lowSlot f
     if args.isEmpty then return ← unsupported
     if args.size ≤ 4 then
-      let xs ← args.mapM argSlot
+      let xs ← args.mapM lowArg
       emitN .papply_1 args.size #[dst, f] xs
-    else emit4 .apply_n dst f args.size.toUInt32 (← moveToTemps args)
-  | .box ty x => emitBox dst ty (← slot x)
-  | .unbox x => emitUnbox dst ty (← slot x)
+    else
+      let x ← moveToTemps args
+      emit2 .apply_n dst f; word args.size.toUInt32; word x
+  | .box ty x => emitBox dst ty (← lowSlot x)
+  | .unbox x => emitUnbox dst ty (← lowSlot x)
   | .lit v =>
     let (v, isObj) := v.bits ty
-    if isObj then emit2 .movk dst (← const v); emit1 .inc_ref dst else emitConst dst v
-  | .isShared x => emit2 .is_shared dst (← slot x)
+    if isObj then emit1Half .movk dst (← const v); emit1 .inc_ref dst else emitConst dst v
+  | .isShared x => emit2 .is_shared dst (← lowSlot x)
 
 /-!
 ## Function bodies
@@ -796,23 +898,27 @@ def lowerTailCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Arra
     emit1 .ret dst
   else
     let f ← getFnIndex sym.decl
-    moveThen 0 args (do emit0 .tailcall; operand32 f) fun ds xs => do
-      emitN .tailcall_mov1 ds.size ds xs; operand32 f
+    moveThen 0 args (do emit0 .tailcall; word f) fun ds xs => do
+      emitN .tailcall_mov1 ds.size ds xs; word f
 
 /-- Lowers the code `b` up to its `ret`, `jmp`, `case` or `unreachable`. -/
 partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
+  if (← read).low != 0 then freeTemps
   match b with
   | .vdecl x ty e b =>
-    let dst ← declare x
+    let slot ← declare x
+    let dst ← if slot ≤ 0xff then pure slot else newLow
     if let (.fap fn args mod, .ret (.var y)) := (e, b) then
       if !args.isEmpty && x == y then
         return ← lowerTailCall dst fn mod args
     if let .proj i y := e then
       if let .inc z 1 _ _ b := b then
         if z == x then
-          emit3 .proj_inc dst (← slot y) (fieldOffset i)
+          emit2Half .proj_inc dst (← lowSlot y) (fieldOffset i)
+          if dst != slot then emitMov slot dst
           return ← lowerBlock b
     lowerExpr dst ty e
+    if dst != slot then emitMov slot dst
     lowerBlock b
   | .jdecl j xs v b =>
     unless j.idx < (← get).jps.size do return ← unsupported
@@ -822,24 +928,31 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
     modify fun s =>
       { s with blocks := s.blocks.push { label := j.idx + 1, numVars := s.numVars, body := v } }
     lowerBlock b
-  | .set x i y b => freeTemps; emit3 .store64 (← slot x) (fieldOffset i) (← argSlot y); lowerBlock b
-  | .setTag x cidx b => emit2 .set_tag (← slot x) cidx.toUInt32; lowerBlock b
-  | .uset x i y b => emit3 .store64 (← slot x) (fieldOffset i) (← slot y); lowerBlock b
+  | .set x i y b =>
+    freeTemps
+    emit2Half .store64 (← lowSlot x) (← lowArg y) (fieldOffset i)
+    lowerBlock b
+  | .setTag x cidx b => emit2 .set_tag (← lowSlot x) cidx.toUInt32; lowerBlock b
+  | .uset x i y b => emit2Half .store64 (← lowSlot x) (← lowSlot y) (fieldOffset i); lowerBlock b
   | .sset x i off y ty b =>
-    emitN .store64 (widthIdx ty + 1) #[← slot x, fieldOffset i + off.toUInt32, ← slot y] #[]
+    emitN .store64 (widthIdx ty + 1) #[← lowSlot x, ← lowSlot y] #[]
+    half (fieldOffset i + off.toUInt32)
     lowerBlock b
   | .inc x n c _ b =>
-    let x ← slot x
+    let x ← lowSlot x
     if n == 1 then emit1 (if c then .inc else .inc_ref) x
-    else if n > 1 then emit2 (if c then .inc_n else .inc_ref_n) x n.toUInt32
+    else
+      (n / 0xff).forM fun _ _ => emit2 (if c then .inc_n else .inc_ref_n) x 0xff
+      if n % 0xff != 0 then emit2 (if c then .inc_n else .inc_ref_n) x (n % 0xff).toUInt32
     lowerBlock b
   | .dec x n c _ b =>
-    let x ← slot x
+    let x ← lowSlot x
     n.forM fun _ _ => emit1 (if c then .dec else .dec_ref) x
     lowerBlock b
-  | .del x b => emit1 .del (← slot x); lowerBlock b
+  | .del x b => emit1 .del (← lowSlot x); lowerBlock b
   | .case _ x ty alts =>
-    let x ← slot x
+    freeTemps
+    let x ← lowSlot x
     -- the last alternative that can match follows the tests of the others
     let some last := alts.findIdx? Alt.isDefault <|>
         (if alts.isEmpty then none else some (alts.size - 1))
@@ -847,18 +960,24 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
     let op : Op := if ty.isScalar then .br_eq else .br_tag_eq
     let label ← newLabels (last + 1)
     for i in *...last do
-      if let .ctor c _ := alts[i]! then branch op (label + i) x c.cidx.toUInt32
+      if let .ctor c _ := alts[i]! then
+        if c.cidx ≤ 0xff then branch op (label + i) x c.cidx.toUInt32
+        else withTemps do
+          let t ← lowTemp
+          -- a heap object has a smaller index, so `x` can only match as a tagged scalar
+          emitConst t (if ty.isScalar then c.cidx.toUInt64 else 2 * c.cidx.toUInt64 + 1)
+          emit3 .uint64DecEq t x t
+          branch .br_eq (label + i) t 1
     modify fun s =>
       { s with blocks := (last + 1).fold (init := s.blocks) fun i _ blocks =>
           blocks.push { label := label + i, numVars := s.numVars, body := alts[i]!.body } }
-  | .ret (.var x) => emit1 .ret (← slot x)
+  | .ret (.var x) => emit1 .ret (← lowSlot x)
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
     let some (some (firstParam, numParams)) := (← get).jps[j.idx]? | unsupported
     unless numParams == args.size do return ← unsupported
-    let l := j.idx + 1
     freeTemps
-    moveJump firstParam args l
+    moveJump firstParam args (j.idx + 1)
   | .unreachable => emit0 .unreachable
 
 /-! ## Declarations -/
@@ -873,7 +992,8 @@ Lowers the declaration `d`. The result is `none` in each of the following cases:
 * `d` has no body, or the body is not supported or malformed.
 * The number of a variable is greater than `Stack.maxVars`.
 * The stack frame needs more than `Stack.maxFrame` bytes.
-* The index of the constant for a far jump does not fit in 16 bits.
+* An operand does not fit in its number of bits. For example, the constant pool can have at most
+  65,536 entries.
 -/
 @[export lean_bc_lower]
 def lower (d : Decl) : BaseIO (Option Bytecode) := do
@@ -881,8 +1001,19 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
   -- `info` does not count the parameters of a declaration from `mkDummyExternDecl`
   let maxVar := xs.foldl (max · ·.x.idx) info.maxVar
   if maxVar > Stack.maxVars then return none
+  let low := if maxVar < 200 then 0 else max 1 (min xs.size 240)
   let lower : LowerM Unit := do
     xs.forM fun x => discard <| declare x.x
+    if low != 0 then
+      let free := max (← get).numVars (low.toUInt32 + maxLow)
+      -- the parameters in the low stack slots move behind the others
+      let moved := xs.extract low (low + maxLow.toNat)
+      for h : i in *...moved.size do
+        let dst := free + i.toUInt32
+        emitMov dst (low + i).toUInt32
+        modify fun s => { s with slots := s.slots.set! moved[i].x.idx dst }
+      let n := free + moved.size.toUInt32
+      modify ({ · with numVars := n, numSlots := n, maxSlots := n })
     if ← hasMemoryLimit then emit0 .check_memory
     lowerBlock b
     -- after a failure, the gaps are possibly wrong
@@ -894,7 +1025,7 @@ def lower (d : Decl) : BaseIO (Option Bytecode) := do
       lowerBlock body
   let code ← IO.mkRef (.emptyWithCapacity (16 * maxVar + 32))
   let pool ← IO.mkRef (ByteArray.emptyWithCapacity (2 * maxVar + 64) |>.pushWord 0 |>.pushWord 0)
-  let ((), s) ← (lower { fn := f, code, pool }).run {
+  let ((), s) ← (lower { fn := f, code, pool, low := low.toUInt32 }).run {
     slots := Array.replicate (maxVar + 1) noSlot
     labels := Array.replicate (info.maxJp + 2) 0
     jps := Array.replicate (info.maxJp + 1) none }

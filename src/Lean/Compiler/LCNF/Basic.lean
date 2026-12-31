@@ -11,6 +11,9 @@ public import Lean.Compiler.ExternAttr
 public import Lean.Compiler.Specialize
 public import Lean.Compiler.LCNF.Types
 import Init.Omega
+import Init.Data.Array.Attach
+import Init.Data.Array.Mem
+import Init.Data.Array.Monadic
 import Lean.Runtime
 
 public section
@@ -136,14 +139,16 @@ private unsafe def Arg.updateTypeImp (arg : Arg pu) (type' : Expr) : Arg pu :=
   | .type ty _ => if ptrEq ty type' then arg else .type type'
   | _ => unreachable!
 
-@[implemented_by Arg.updateTypeImp] opaque Arg.updateType! (arg : Arg pu) (type : Expr) : Arg pu
+@[implemented_by Arg.updateTypeImp]
+def Arg.updateType! (arg : Arg pu) (type : Expr) : Arg pu :=
+  match arg with
+  | .type _ h => .type type h
+  | _ => unreachable!
 
-private unsafe def Arg.updateFVarImp (arg : Arg pu) (fvarId' : FVarId) : Arg pu :=
+def Arg.updateFVar! (arg : Arg pu) (fvarId' : FVarId) : Arg pu :=
   match arg with
   | .fvar fvarId => if fvarId' == fvarId then arg else .fvar fvarId'
   | _ => unreachable!
-
-@[implemented_by Arg.updateFVarImp] opaque Arg.updateFVar! (arg : Arg pu) (fvarId' : FVarId) : Arg pu
 
 /-- Constructor information.
 
@@ -253,36 +258,40 @@ def Arg.toLetValue (arg : Arg pu) : LetValue pu :=
   | .fvar fvarId => .fvar fvarId #[]
   | .erased | .type .. => .erased
 
-private unsafe def LetValue.updateProjImp (e : LetValue pu) (fvarId' : FVarId) : LetValue pu :=
+def LetValue.updateProj! (e : LetValue pu) (fvarId' : FVarId) : LetValue pu :=
   match e with
-  | .proj s i fvarId _ => if fvarId == fvarId' then e else .proj s i fvarId'
-  | .sproj i offset fvarId _ => if fvarId == fvarId' then e else .sproj i offset fvarId'
-  | .uproj i fvarId _ => if fvarId == fvarId' then e else .uproj i fvarId'
-  | .oproj i fvarId _ => if fvarId == fvarId' then e else .oproj i fvarId'
+  | .proj s i fvarId h => if fvarId == fvarId' then e else .proj s i fvarId' h
+  | .sproj i offset fvarId h => if fvarId == fvarId' then e else .sproj i offset fvarId' h
+  | .uproj i fvarId h => if fvarId == fvarId' then e else .uproj i fvarId' h
+  | .oproj i fvarId h => if fvarId == fvarId' then e else .oproj i fvarId' h
   | _ => unreachable!
-
-@[implemented_by LetValue.updateProjImp] opaque LetValue.updateProj! (e : LetValue pu) (fvarId' : FVarId) : LetValue pu
 
 private unsafe def LetValue.updateConstImp (e : LetValue pu) (declName' : Name) (us' : List Level) (args' : Array (Arg pu)) : LetValue pu :=
   match e with
   | .const declName us args _ => if declName == declName' && ptrEq us us' && ptrEq args args' then e else .const declName' us' args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateConstImp] opaque LetValue.updateConst! (e : LetValue pu) (declName' : Name) (us' : List Level) (args' : Array (Arg pu)) : LetValue pu
+@[implemented_by LetValue.updateConstImp]
+def LetValue.updateConst! (e : LetValue pu) (declName' : Name) (us' : List Level) (args' : Array (Arg pu)) : LetValue pu :=
+  match e with
+  | .const _ _ _ h => .const declName' us' args' h
+  | _ => unreachable!
 
 private unsafe def LetValue.updateFVarImp (e : LetValue pu) (fvarId' : FVarId) (args' : Array (Arg pu)) : LetValue pu :=
   match e with
   | .fvar fvarId args => if fvarId == fvarId' && ptrEq args args' then e else .fvar fvarId' args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateFVarImp] opaque LetValue.updateFVar! (e : LetValue pu) (fvarId' : FVarId) (args' : Array (Arg pu)) : LetValue pu
-
-private unsafe def LetValue.updateResetImp (e : LetValue pu) (n' : Nat) (fvarId' : FVarId) : LetValue pu :=
+@[implemented_by LetValue.updateFVarImp]
+def LetValue.updateFVar! (e : LetValue pu) (fvarId' : FVarId) (args' : Array (Arg pu)) : LetValue pu :=
   match e with
-  | .reset n fvarId _ => if n == n' && fvarId == fvarId' then e else .reset n' fvarId'
+  | .fvar _ _ => .fvar fvarId' args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateResetImp] opaque LetValue.updateReset! (e : LetValue pu) (n' : Nat) (fvarId' : FVarId) : LetValue pu
+def LetValue.updateReset! (e : LetValue pu) (n' : Nat) (fvarId' : FVarId) : LetValue pu :=
+  match e with
+  | .reset n fvarId h => if n == n' && fvarId == fvarId' then e else .reset n' fvarId' h
+  | _ => unreachable!
 
 private unsafe def LetValue.updateReuseImp (e : LetValue pu) (var' : FVarId) (i' : CtorInfo)
     (updateHeader' : Bool) (args' : Array (Arg pu)) : LetValue pu :=
@@ -294,43 +303,55 @@ private unsafe def LetValue.updateReuseImp (e : LetValue pu) (var' : FVarId) (i'
       .reuse var' i' updateHeader' args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateReuseImp] opaque LetValue.updateReuse! (e : LetValue pu)
-    (var' : FVarId) (i' : CtorInfo) (updateHeader' : Bool) (args' : Array (Arg pu)) : LetValue pu
+@[implemented_by LetValue.updateReuseImp]
+def LetValue.updateReuse! (e : LetValue pu) (var' : FVarId) (i' : CtorInfo) (updateHeader' : Bool)
+    (args' : Array (Arg pu)) : LetValue pu :=
+  match e with
+  | .reuse _ _ _ _ h => .reuse var' i' updateHeader' args' h
+  | _ => unreachable!
 
 private unsafe def LetValue.updateFapImp (e : LetValue pu) (declName' : Name) (args' : Array (Arg pu)) : LetValue pu :=
   match e with
   | .fap declName args _ => if declName == declName' && ptrEq args args' then e else .fap declName' args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateFapImp] opaque LetValue.updateFap! (e : LetValue pu) (declName' : Name) (args' : Array (Arg pu)) : LetValue pu
+@[implemented_by LetValue.updateFapImp]
+def LetValue.updateFap! (e : LetValue pu) (declName' : Name) (args' : Array (Arg pu)) : LetValue pu :=
+  match e with
+  | .fap _ _ h => .fap declName' args' h
+  | _ => unreachable!
 
 private unsafe def LetValue.updatePapImp (e : LetValue pu) (declName' : Name) (args' : Array (Arg pu)) : LetValue pu :=
   match e with
   | .pap declName args _ => if declName == declName' && ptrEq args args' then e else .pap declName' args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updatePapImp] opaque LetValue.updatePap! (e : LetValue pu) (declName' : Name) (args' : Array (Arg pu)) : LetValue pu
+@[implemented_by LetValue.updatePapImp]
+def LetValue.updatePap! (e : LetValue pu) (declName' : Name) (args' : Array (Arg pu)) : LetValue pu :=
+  match e with
+  | .pap _ _ h => .pap declName' args' h
+  | _ => unreachable!
 
 private unsafe def LetValue.updateBoxImp (e : LetValue pu) (ty' : Expr) (fvarId' : FVarId) : LetValue pu :=
   match e with
   | .box ty fvarId _ => if ptrEq ty ty' && fvarId == fvarId' then e else .box ty' fvarId'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateBoxImp] opaque LetValue.updateBox! (e : LetValue pu) (ty' : Expr) (fvarId' : FVarId) : LetValue pu
-
-private unsafe def LetValue.updateUnboxImp (e : LetValue pu) (fvarId' : FVarId) : LetValue pu :=
+@[implemented_by LetValue.updateBoxImp]
+def LetValue.updateBox! (e : LetValue pu) (ty' : Expr) (fvarId' : FVarId) : LetValue pu :=
   match e with
-  | .unbox fvarId _ => if fvarId == fvarId' then e else .unbox fvarId'
+  | .box _ _ h => .box ty' fvarId' h
   | _ => unreachable!
 
-@[implemented_by LetValue.updateUnboxImp] opaque LetValue.updateUnbox! (e : LetValue pu) (fvarId' : FVarId) : LetValue pu
-
-private unsafe def LetValue.updateIsSharedImp (e : LetValue pu) (fvarId' : FVarId) : LetValue pu :=
+def LetValue.updateUnbox! (e : LetValue pu) (fvarId' : FVarId) : LetValue pu :=
   match e with
-  | .isShared fvarId _ => if fvarId == fvarId' then e else .isShared fvarId'
+  | .unbox fvarId h => if fvarId == fvarId' then e else .unbox fvarId' h
   | _ => unreachable!
 
-@[implemented_by LetValue.updateIsSharedImp] opaque LetValue.updateIsShared! (e : LetValue pu) (fvarId' : FVarId) : LetValue pu
+def LetValue.updateIsShared! (e : LetValue pu) (fvarId' : FVarId) : LetValue pu :=
+  match e with
+  | .isShared fvarId h => if fvarId == fvarId' then e else .isShared fvarId' h
+  | _ => unreachable!
 
 private unsafe def LetValue.updateArgsImp (e : LetValue pu) (args' : Array (Arg pu)) : LetValue pu :=
   match e with
@@ -343,7 +364,16 @@ private unsafe def LetValue.updateArgsImp (e : LetValue pu) (args' : Array (Arg 
     if ptrEq args args' then e else .reuse var info updateHeader args'
   | _ => unreachable!
 
-@[implemented_by LetValue.updateArgsImp] opaque LetValue.updateArgs! (e : LetValue pu) (args' : Array (Arg pu)) : LetValue pu
+@[implemented_by LetValue.updateArgsImp]
+def LetValue.updateArgs! (e : LetValue pu) (args' : Array (Arg pu)) : LetValue pu :=
+  match e with
+  | .const declName us _ h => .const declName us args' h
+  | .fvar fvarId _ => .fvar fvarId args'
+  | .pap declName _ h => .pap declName args' h
+  | .fap declName _ h => .fap declName args' h
+  | .ctor info _ h => .ctor info args' h
+  | .reuse var info updateHeader _ h => .reuse var info updateHeader args' h
+  | _ => unreachable!
 
 def LetValue.toExpr (e : LetValue pu) : Expr :=
   match e with
@@ -435,6 +465,9 @@ def FunDecl.type : FunDecl pu → Expr
 def FunDecl.value : FunDecl pu → Code pu
   | .mk (value := value) .. => value
 
+theorem FunDecl.sizeOf_value_lt (d : FunDecl pu) : sizeOf d.value < sizeOf d := by
+  cases d; simp [FunDecl.value]; omega
+
 @[inline]
 def FunDecl.updateBinderName : FunDecl pu → Name → FunDecl pu
   | .mk fvarId _ params type value, new =>
@@ -460,6 +493,9 @@ def Cases.discr : Cases pu → FVarId
 @[inline]
 def Cases.alts : Cases pu → Array (Alt pu)
   | .mk (alts := alts) .. => alts
+
+theorem Cases.sizeOf_alts_lt (c : Cases pu) : sizeOf c.alts < sizeOf c := by
+  cases c; simp [Cases.alts]; omega
 
 @[inline]
 def Cases.updateAlts : Cases pu → Array (Alt pu) → Cases pu
@@ -585,12 +621,70 @@ mutual
     | _, _ => false
 end
 
-@[implemented_by eqImp] protected opaque Code.beq : Code pu → Code pu → Bool
+mutual
+  @[implemented_by eqImp]
+  def Code.beq (c₁ c₂ : Code pu) : Bool :=
+    match c₁, c₂ with
+    | .let d₁ k₁, .let d₂ k₂ => d₁ == d₂ && Code.beq k₁ k₂
+    | .fun d₁ k₁ _, .fun d₂ k₂ _
+    | .jp d₁ k₁, .jp d₂ k₂ => FunDecl.beq d₁ d₂ && Code.beq k₁ k₂
+    | .cases c₁, .cases c₂ => Cases.beq c₁ c₂
+    | .jmp j₁ as₁, .jmp j₂ as₂ => j₁ == j₂ && as₁ == as₂
+    | .letValues ps₁ f₁ as₁ k₁ _, .letValues ps₂ f₂ as₂ k₂ _ =>
+      ps₁ == ps₂ && f₁ == f₂ && as₁ == as₂ && Code.beq k₁ k₂
+    | .returnValues as₁ _, .returnValues as₂ _ => as₁ == as₂
+    | .return r₁, .return r₂ => r₁ == r₂
+    | .unreach t₁, .unreach t₂ => t₁ == t₂
+    | .oset v₁ i₁ y₁ k₁ _, .oset v₂ i₂ y₂ k₂ _ =>
+      v₁ == v₂ && i₁ == i₂ && y₁ == y₂ && Code.beq k₁ k₂
+    | .uset v₁ i₁ y₁ k₁ _, .uset v₂ i₂ y₂ k₂ _ =>
+      v₁ == v₂ && i₁ == i₂ && y₁ == y₂ && Code.beq k₁ k₂
+    | .sset v₁ i₁ o₁ y₁ ty₁ k₁ _, .sset v₂ i₂ o₂ y₂ ty₂ k₂ _ =>
+      v₁ == v₂ && i₁ == i₂ && o₁ == o₂ && y₁ == y₂ && ty₁ == ty₂ && Code.beq k₁ k₂
+    | .setTag v₁ c₁ k₁ _, .setTag v₂ c₂ k₂ _ =>
+      v₁ == v₂ && c₁ == c₂ && Code.beq k₁ k₂
+    | .inc v₁ n₁ c₁ p₁ k₁ _, .inc v₂ n₂ c₂ p₂ k₂ _ =>
+      v₁ == v₂ && n₁ == n₂ && c₁ == c₂ && p₁ == p₂ && Code.beq k₁ k₂
+    | .dec v₁ n₁ c₁ p₁ o₁ k₁ _, .dec v₂ n₂ c₂ p₂ o₂ k₂ _ =>
+      v₁ == v₂ && n₁ == n₂ && c₁ == c₂ && p₁ == p₂ && o₁ == o₂ && Code.beq k₁ k₂
+    | .del v₁ k₁ _, .del v₂ k₂ _ =>
+      v₁ == v₂ && Code.beq k₁ k₂
+    | _, _ => false
+  termination_by sizeOf c₁
+
+  @[implemented_by eqFunDecl]
+  def FunDecl.beq (d₁ d₂ : FunDecl pu) : Bool :=
+    match d₁, d₂ with
+    | ⟨f₁, n₁, ps₁, t₁, v₁⟩, ⟨f₂, n₂, ps₂, t₂, v₂⟩ =>
+      f₁ == f₂ && n₁ == n₂ && ps₁ == ps₂ && t₁ == t₂ && Code.beq v₁ v₂
+  termination_by sizeOf d₁
+
+  @[implemented_by eqCases]
+  def Cases.beq (c₁ c₂ : Cases pu) : Bool :=
+    match c₁, c₂ with
+    | ⟨tn₁, rt₁, d₁, ⟨alts₁⟩⟩, ⟨tn₂, rt₂, d₂, ⟨alts₂⟩⟩ =>
+      rt₁ == rt₂ && d₁ == d₂ && tn₁ == tn₂ && Alts.beq alts₁ alts₂
+  termination_by sizeOf c₁
+
+  private def Alts.beq (alts₁ alts₂ : List (Alt pu)) : Bool :=
+    match alts₁, alts₂ with
+    | [], [] => true
+    | a₁ :: as₁, a₂ :: as₂ => Alt.beq a₁ a₂ && Alts.beq as₁ as₂
+    | _, _ => false
+  termination_by sizeOf alts₁
+
+  @[implemented_by eqAlt]
+  def Alt.beq (a₁ a₂ : Alt pu) : Bool :=
+    match a₁, a₂ with
+    | .default k₁, .default k₂ => Code.beq k₁ k₂
+    | .alt c₁ ps₁ k₁ _, .alt c₂ ps₂ k₂ _ => c₁ == c₂ && ps₁ == ps₂ && Code.beq k₁ k₂
+    | .ctorAlt i₁ k₁ _, .ctorAlt i₂ k₂ _ => i₁ == i₂ && Code.beq k₁ k₂
+    | _, _ => false
+  termination_by sizeOf a₁
+end
 
 instance : BEq (Code pu) where
   beq := Code.beq
-
-@[implemented_by eqFunDecl] protected opaque FunDecl.beq : FunDecl pu → FunDecl pu → Bool
 
 instance : BEq (FunDecl pu) where
   beq := FunDecl.beq
@@ -599,6 +693,9 @@ def Alt.getCode : Alt pu → Code pu
   | .default k => k
   | .alt _ _ k _ => k
   | .ctorAlt _ k _ => k
+
+theorem Alt.sizeOf_getCode_lt (a : Alt pu) : sizeOf a.getCode < sizeOf a := by
+  cases a <;> simp [Alt.getCode] <;> omega
 
 def Alt.getParams : Alt .pure → Array (Param .pure)
   | .default _ => #[]
@@ -616,21 +713,34 @@ private unsafe def updateAltCodeImp (alt : Alt pu) (k' : Code pu) : Alt pu :=
   | .alt ctorName ps k _ => if ptrEq k k' then alt else .alt ctorName ps k'
   | .ctorAlt info k _ => if ptrEq k k' then alt else .ctorAlt info k'
 
-@[implemented_by updateAltCodeImp] opaque Alt.updateCode (alt : Alt pu) (c : Code pu) : Alt pu
+@[implemented_by updateAltCodeImp]
+def Alt.updateCode (alt : Alt pu) (c : Code pu) : Alt pu :=
+  match alt with
+  | .default _ => .default c
+  | .alt ctorName ps _ h => .alt ctorName ps c h
+  | .ctorAlt info _ h => .ctorAlt info c h
 
 private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Code pu) : Alt pu :=
   match alt with
   | .alt ctorName ps k _ => if ptrEq k k' && ptrEq ps ps' then alt else .alt ctorName ps' k'
   | _ => unreachable!
 
-@[implemented_by updateAltImp] opaque Alt.updateAlt! (alt : Alt pu) (ps' : Array (Param pu)) (k' : Code pu) : Alt pu
+@[implemented_by updateAltImp]
+def Alt.updateAlt! (alt : Alt pu) (ps' : Array (Param pu)) (k' : Code pu) : Alt pu :=
+  match alt with
+  | .alt ctorName _ _ h => .alt ctorName ps' k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateAltsImp (c : Code pu) (alts : Array (Alt pu)) : Code pu :=
   match c with
   | .cases cs => if ptrEq cs.alts alts then c else .cases <| cs.updateAlts alts
   | _ => unreachable!
 
-@[implemented_by updateAltsImp] opaque Code.updateAlts! (c : Code pu) (alts : Array (Alt pu)) : Code pu
+@[implemented_by updateAltsImp]
+def Code.updateAlts! (c : Code pu) (alts : Array (Alt pu)) : Code pu :=
+  match c with
+  | .cases cs => .cases <| cs.updateAlts alts
+  | _ => unreachable!
 
 @[inline] private unsafe def updateCasesImp (c : Code pu) (resultType : Expr) (discr : FVarId) (alts : Array (Alt pu)) : Code pu :=
   match c with
@@ -641,14 +751,22 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .cases <| ⟨cs.typeName, resultType, discr, alts⟩
   | _ => unreachable!
 
-@[implemented_by updateCasesImp] opaque Code.updateCases! (c : Code pu) (resultType : Expr) (discr : FVarId) (alts : Array (Alt pu)) : Code pu
+@[implemented_by updateCasesImp]
+def Code.updateCases! (c : Code pu) (resultType : Expr) (discr : FVarId) (alts : Array (Alt pu)) : Code pu :=
+  match c with
+  | .cases cs => .cases <| ⟨cs.typeName, resultType, discr, alts⟩
+  | _ => unreachable!
 
 @[inline] private unsafe def updateLetImp (c : Code pu) (decl' : LetDecl pu) (k' : Code pu) : Code pu :=
   match c with
   | .let decl k => if ptrEq k k' && ptrEq decl decl' then c else .let decl' k'
   | _ => unreachable!
 
-@[implemented_by updateLetImp] opaque Code.updateLet! (c : Code pu) (decl' : LetDecl pu) (k' : Code pu) : Code pu
+@[implemented_by updateLetImp]
+def Code.updateLet! (c : Code pu) (decl' : LetDecl pu) (k' : Code pu) : Code pu :=
+  match c with
+  | .let _ _ => .let decl' k'
+  | _ => unreachable!
 
 @[inline] private unsafe def updateContImp (c : Code pu) (k' : Code pu) : Code pu :=
   match c with
@@ -666,7 +784,21 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
   | .del fvarId k _ => if ptrEq k k' then c else .del fvarId k'
   | _ => unreachable!
 
-@[implemented_by updateContImp] opaque Code.updateCont! (c : Code pu) (k' : Code pu) : Code pu
+@[implemented_by updateContImp]
+def Code.updateCont! (c : Code pu) (k' : Code pu) : Code pu :=
+  match c with
+  | .let decl _ => .let decl k'
+  | .fun decl _ h => .fun decl k' h
+  | .jp decl _ => .jp decl k'
+  | .oset fvarId offset y _ h => .oset fvarId offset y k' h
+  | .sset fvarId i offset y ty _ h => .sset fvarId i offset y ty k' h
+  | .uset fvarId offset y _ h => .uset fvarId offset y k' h
+  | .setTag fvarId cidx _ h => .setTag fvarId cidx k' h
+  | .inc fvarId n check persistent _ h => .inc fvarId n check persistent k' h
+  | .dec fvarId n check persistent o _ h => .dec fvarId n check persistent o k' h
+  | .letValues ps f args _ h => .letValues ps f args k' h
+  | .del fvarId _ h => .del fvarId k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateFunImp (c : Code pu) (decl' : FunDecl pu) (k' : Code pu) : Code pu :=
   match c with
@@ -674,37 +806,38 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
   | .jp decl k => if ptrEq k k' && ptrEq decl decl' then c else .jp decl' k'
   | _ => unreachable!
 
-@[implemented_by updateFunImp] opaque Code.updateFun! (c : Code pu) (decl' : FunDecl pu) (k' : Code pu) : Code pu
+@[implemented_by updateFunImp]
+def Code.updateFun! (c : Code pu) (decl' : FunDecl pu) (k' : Code pu) : Code pu :=
+  match c with
+  | .fun _ _ h => .fun decl' k' h
+  | .jp _ _ => .jp decl' k'
+  | _ => unreachable!
 
-@[inline] private unsafe def updateReturnImp (c : Code pu) (fvarId' : FVarId) : Code pu :=
+@[inline] def Code.updateReturn! (c : Code pu) (fvarId' : FVarId) : Code pu :=
   match c with
   | .return fvarId => if fvarId == fvarId' then c else .return fvarId'
   | _ => unreachable!
-
-@[implemented_by updateReturnImp] opaque Code.updateReturn! (c : Code pu) (fvarId' : FVarId) : Code pu
 
 @[inline] private unsafe def updateJmpImp (c : Code pu) (fvarId' : FVarId) (args' : Array (Arg pu)) : Code pu :=
   match c with
   | .jmp fvarId args => if fvarId == fvarId' && ptrEq args args' then c else .jmp fvarId' args'
   | _ => unreachable!
 
-@[implemented_by updateJmpImp] opaque Code.updateJmp! (c : Code pu) (fvarId' : FVarId) (args' : Array (Arg pu)) : Code pu
+@[implemented_by updateJmpImp]
+def Code.updateJmp! (c : Code pu) (fvarId' : FVarId) (args' : Array (Arg pu)) : Code pu :=
+  match c with
+  | .jmp _ _ => .jmp fvarId' args'
+  | _ => unreachable!
 
 @[inline] private unsafe def updateUnreachImp (c : Code pu) (type' : Expr) : Code pu :=
   match c with
   | .unreach type => if ptrEq type type' then c else .unreach type'
   | _ => unreachable!
 
-@[implemented_by updateUnreachImp] opaque Code.updateUnreach! (c : Code pu) (type' : Expr) : Code pu
-
-@[inline] private unsafe def updateSsetImp (c : Code pu) (fvarId' : FVarId) (i' : Nat)
-    (offset' : Nat) (y' : FVarId) (ty' : Expr) (k' : Code pu) : Code pu :=
+@[implemented_by updateUnreachImp]
+def Code.updateUnreach! (c : Code pu) (type' : Expr) : Code pu :=
   match c with
-  | .sset fvarId i offset y ty k _ =>
-    if ptrEq fvarId fvarId' && i == i' && offset == offset' && ptrEq y y' && ptrEq ty ty' && ptrEq k k' then
-      c
-    else
-      .sset fvarId' i' offset' y' ty' k'
+  | .unreach _ => .unreach type'
   | _ => unreachable!
 
 @[inline] private unsafe def updateOsetImp (c : Code pu) (fvarId' : FVarId)
@@ -717,11 +850,29 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .oset fvarId' i' y' k'
   | _ => unreachable!
 
-@[implemented_by updateOsetImp] opaque Code.updateOset! (c : Code pu) (fvarId' : FVarId)
-    (i' : Nat) (y' : Arg pu) (k' : Code pu) : Code pu
+@[implemented_by updateOsetImp]
+def Code.updateOset! (c : Code pu) (fvarId' : FVarId)
+    (i' : Nat) (y' : Arg pu) (k' : Code pu) : Code pu :=
+  match c with
+  | .oset _ _ _ _ h => .oset fvarId' i' y' k' h
+  | _ => unreachable!
 
-@[implemented_by updateSsetImp] opaque Code.updateSset! (c : Code pu) (fvarId' : FVarId) (i' : Nat)
-    (offset' : Nat) (y' : FVarId) (ty' : Expr) (k' : Code pu) : Code pu
+@[inline] private unsafe def updateSsetImp (c : Code pu) (fvarId' : FVarId) (i' : Nat)
+    (offset' : Nat) (y' : FVarId) (ty' : Expr) (k' : Code pu) : Code pu :=
+  match c with
+  | .sset fvarId i offset y ty k _ =>
+    if ptrEq fvarId fvarId' && i == i' && offset == offset' && ptrEq y y' && ptrEq ty ty' && ptrEq k k' then
+      c
+    else
+      .sset fvarId' i' offset' y' ty' k'
+  | _ => unreachable!
+
+@[implemented_by updateSsetImp]
+def Code.updateSset! (c : Code pu) (fvarId' : FVarId) (i' : Nat)
+    (offset' : Nat) (y' : FVarId) (ty' : Expr) (k' : Code pu) : Code pu :=
+  match c with
+  | .sset _ _ _ _ _ _ h => .sset fvarId' i' offset' y' ty' k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateUsetImp (c : Code pu) (fvarId' : FVarId)
     (i' : Nat) (y' : FVarId) (k' : Code pu) : Code pu :=
@@ -733,8 +884,12 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .uset fvarId' i' y' k'
   | _ => unreachable!
 
-@[implemented_by updateUsetImp] opaque Code.updateUset! (c : Code pu) (fvarId' : FVarId)
-    (i' : Nat) (y' : FVarId) (k' : Code pu) : Code pu
+@[implemented_by updateUsetImp]
+def Code.updateUset! (c : Code pu) (fvarId' : FVarId)
+    (i' : Nat) (y' : FVarId) (k' : Code pu) : Code pu :=
+  match c with
+  | .uset _ _ _ _ h => .uset fvarId' i' y' k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateSetTagImp (c : Code pu) (fvarId' : FVarId) (cidx' : Nat)
     (k' : Code pu) : Code pu :=
@@ -746,8 +901,12 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .setTag fvarId' cidx' k'
   | _ => unreachable!
 
-@[implemented_by updateSetTagImp] opaque Code.updateSetTag! (c : Code pu) (fvarId' : FVarId)
-    (cidx' : Nat) (k' : Code pu) : Code pu
+@[implemented_by updateSetTagImp]
+def Code.updateSetTag! (c : Code pu) (fvarId' : FVarId) (cidx' : Nat)
+    (k' : Code pu) : Code pu :=
+  match c with
+  | .setTag _ _ _ h => .setTag fvarId' cidx' k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateIncImp (c : Code pu) (fvarId' : FVarId) (n' : Nat)
     (check' : Bool) (persistent' : Bool) (k' : Code pu) : Code pu :=
@@ -763,8 +922,12 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .inc fvarId' n' check' persistent' k'
   | _ => unreachable!
 
-@[implemented_by updateIncImp] opaque Code.updateInc! (c : Code pu) (fvarId' : FVarId) (n' : Nat)
-    (check' : Bool) (persistent' : Bool) (k' : Code pu) : Code pu
+@[implemented_by updateIncImp]
+def Code.updateInc! (c : Code pu) (fvarId' : FVarId) (n' : Nat)
+    (check' : Bool) (persistent' : Bool) (k' : Code pu) : Code pu :=
+  match c with
+  | .inc _ _ _ _ _ h => .inc fvarId' n' check' persistent' k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateDecImp (c : Code pu) (fvarId' : FVarId) (n' : Nat)
     (check' : Bool) (persistent' : Bool) (objs?' : Option Nat) (k' : Code pu) : Code pu :=
@@ -781,8 +944,12 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .dec fvarId' n' check' persistent' objs?' k'
   | _ => unreachable!
 
-@[implemented_by updateDecImp] opaque Code.updateDec! (c : Code pu) (fvarId' : FVarId)
-    (n' : Nat) (check' : Bool) (persistent' : Bool) (objs? : Option Nat) (k' : Code pu) : Code pu
+@[implemented_by updateDecImp]
+def Code.updateDec! (c : Code pu) (fvarId' : FVarId) (n' : Nat)
+    (check' : Bool) (persistent' : Bool) (objs? : Option Nat) (k' : Code pu) : Code pu :=
+  match c with
+  | .dec _ _ _ _ _ _ h => .dec fvarId' n' check' persistent' objs? k' h
+  | _ => unreachable!
 
 @[inline] private unsafe def updateDelImp (c : Code pu) (fvarId' : FVarId) (k' : Code pu) :
     Code pu :=
@@ -794,8 +961,11 @@ private unsafe def updateAltImp (alt : Alt pu) (ps' : Array (Param pu)) (k' : Co
       .del fvarId' k'
   | _ => unreachable!
 
-@[implemented_by updateDelImp] opaque Code.updateDel! (c : Code pu) (fvarId' : FVarId)
-    (k' : Code pu) : Code pu
+@[implemented_by updateDelImp]
+def Code.updateDel! (c : Code pu) (fvarId' : FVarId) (k' : Code pu) : Code pu :=
+  match c with
+  | .del _ _ h => .del fvarId' k' h
+  | _ => unreachable!
 
 private unsafe def updateParamCoreImp (p : Param pu) (type : Expr) : Param pu :=
   if ptrEq type p.type then
@@ -808,7 +978,9 @@ Low-level update `Param` function. It does not update the local context.
 Consider using `Param.update : Param → Expr → CompilerM Param` if you want the local context
 to be updated.
 -/
-@[implemented_by updateParamCoreImp] opaque Param.updateCore (p : Param pu) (type : Expr) : Param pu
+@[implemented_by updateParamCoreImp]
+def Param.updateCore (p : Param pu) (type : Expr) : Param pu :=
+  { p with type }
 
 private unsafe def updateLetDeclCoreImp (decl : LetDecl pu) (type : Expr) (value : LetValue pu) : LetDecl pu :=
   if ptrEq type decl.type && ptrEq value decl.value then
@@ -821,7 +993,9 @@ Low-level update `LetDecl` function. It does not update the local context.
 Consider using `LetDecl.update : LetDecl → Expr → Expr → CompilerM LetDecl` if you want the local context
 to be updated.
 -/
-@[implemented_by updateLetDeclCoreImp] opaque LetDecl.updateCore (decl : LetDecl pu) (type : Expr) (value : LetValue pu) : LetDecl pu
+@[implemented_by updateLetDeclCoreImp]
+def LetDecl.updateCore (decl : LetDecl pu) (type : Expr) (value : LetValue pu) : LetDecl pu :=
+  { decl with type, value }
 
 private unsafe def updateFunDeclCoreImp (decl: FunDecl pu) (type : Expr) (params : Array (Param pu)) (value : Code pu) : FunDecl pu :=
   if ptrEq type decl.type && ptrEq params decl.params && ptrEq value decl.value then
@@ -834,7 +1008,9 @@ Low-level update `FunDecl` function. It does not update the local context.
 Consider using `FunDecl.update : LetDecl → Expr → Array Param → Code → CompilerM FunDecl` if you want the local context
 to be updated.
 -/
-@[implemented_by updateFunDeclCoreImp] opaque FunDecl.updateCore (decl : FunDecl pu) (type : Expr) (params : Array (Param pu)) (value : Code pu) : FunDecl pu
+@[implemented_by updateFunDeclCoreImp]
+def FunDecl.updateCore (decl : FunDecl pu) (type : Expr) (params : Array (Param pu)) (value : Code pu) : FunDecl pu :=
+  ⟨decl.fvarId, decl.binderName, params, type, value⟩
 
 def Cases.extractAlt! (cases : Cases pu) (ctorName : Name) : Alt pu × Cases pu :=
   let found i := (cases.alts[i]!, cases.updateAlts (cases.alts.eraseIdx! i))
@@ -865,7 +1041,40 @@ def Code.isReturnOfValues (code : Code pu) (ps : Array (Param pu)) : Bool :=
   | .returnValues args _ => args == ps.map Param.toArg
   | _ => false
 
-partial def Code.size (c : Code pu) : Nat :=
+@[local wf_preprocess] private theorem array_forM_wfParam [Monad m] {xs : Array α}
+    {f : α → m PUnit} :
+    (wfParam xs).forM f = xs.attach.unattach.forM f := by
+  rw [Array.unattach_attach]; rfl
+
+@[local wf_preprocess] private theorem array_forM_unattach [Monad m] {P : α → Prop}
+    {xs : Array (Subtype P)} {f : α → m PUnit} :
+    xs.unattach.forM f = xs.forM fun ⟨x, h⟩ =>
+      binderNameHint x f <| binderNameHint h () <| f (wfParam x) := by
+  rw [Array.forM, Array.forM, Array.foldlM_unattach]
+
+@[local wf_preprocess] private theorem cases_alts_wfParam (c : Cases pu) :
+    (wfParam c).alts = wfParam c.alts := by
+  simp [wfParam]
+
+@[local wf_preprocess] private theorem cases_alts_foldl_wfParam {c : Cases pu}
+    {f : β → Alt pu → β} {x : β} {stop : Nat} :
+    (wfParam c).alts.foldl f x 0 stop = (wfParam c.alts).foldl f x 0 stop := by
+  simp [wfParam]
+
+@[local wf_preprocess] private theorem cases_alts_forM_wfParam [Monad m] {c : Cases pu}
+    {f : Alt pu → m PUnit} {stop : Nat} :
+    (wfParam c).alts.forM f 0 stop = (wfParam c.alts).forM f 0 stop := by
+  simp [wfParam]
+
+private theorem sizeOf_alt_lt_of_mem {a : Alt pu} {c : Cases pu} (h : a ∈ c.alts) :
+    sizeOf a < sizeOf c :=
+  Nat.lt_trans (Array.sizeOf_lt_of_mem h) (Cases.sizeOf_alts_lt c)
+
+private theorem sizeOf_getCode_lt_of_mem {a : Alt pu} {c : Cases pu} (h : a ∈ c.alts) :
+    sizeOf a.getCode < sizeOf c :=
+  Nat.lt_trans (Alt.sizeOf_getCode_lt a) (sizeOf_alt_lt_of_mem h)
+
+def Code.size (c : Code pu) : Nat :=
   go c 0
 where
   go (c : Code pu) (n : Nat) : Nat :=
@@ -877,9 +1086,15 @@ where
     | .cases c => c.alts.foldl (init := n+1) fun n alt => go alt.getCode (n+1)
     | .jmp .. => n+1
     | .returnValues .. | .return .. | unreach .. => n -- `return` & `unreach` have weight zero
+  termination_by sizeOf c
+  decreasing_by
+    all_goals first
+      | decreasing_tactic
+      | (have := FunDecl.sizeOf_value_lt decl; simp_all; omega)
+      | (have := sizeOf_getCode_lt_of_mem (by assumption); simp_all; omega)
 
 /-- Return true iff `c.size ≤ n` -/
-partial def Code.sizeLe (c : Code pu) (n : Nat) : Bool :=
+def Code.sizeLe (c : Code pu) (n : Nat) : Bool :=
   match go c |>.run 0 with
   | .ok .. => true
   | .error .. => false
@@ -897,9 +1112,15 @@ where
     | .cases c => inc; c.alts.forM fun alt => go alt.getCode
     | .jmp .. => inc
     | .returnValues .. | .return .. | unreach .. => return ()
+  termination_by sizeOf c
+  decreasing_by
+    all_goals first
+      | decreasing_tactic
+      | (have := FunDecl.sizeOf_value_lt decl; simp_all; omega)
+      | (have := sizeOf_getCode_lt_of_mem (by assumption); simp_all; omega)
 
 @[inline]
-partial def Code.forM [Monad m] (c : Code pu) (f : Code pu → m Unit) : m Unit :=
+def Code.forM [Monad m] (c : Code pu) (f : Code pu → m Unit) : m Unit :=
   go c
 where
   @[specialize]
@@ -912,6 +1133,12 @@ where
     | .fun decl k _ | .jp decl k => go decl.value; go k
     | .cases c => c.alts.forM fun alt => go alt.getCode
     | .unreach .. | .return .. | .returnValues .. | .jmp .. => return ()
+  termination_by sizeOf c
+  decreasing_by
+    all_goals first
+      | decreasing_tactic
+      | (have := FunDecl.sizeOf_value_lt decl; simp_all; omega)
+      | (have := sizeOf_getCode_lt_of_mem (by assumption); simp_all; omega)
 
 partial def Code.instantiateValueLevelParams (code : Code .pure) (levelParams : List Name) (us : List Level) : Code .pure :=
   instCode code
@@ -961,7 +1188,7 @@ inductive DeclValue (pu : Purity) where
   | extern (externAttrData : ExternAttrData)
   deriving Inhabited, BEq
 
-partial def DeclValue.size : DeclValue pu → Nat
+def DeclValue.size : DeclValue pu → Nat
   | .code c => c.size
   | .extern .. => 0
 
@@ -1148,7 +1375,7 @@ def Decl.isTemplateLike (decl : Decl pu) : CoreM Bool := do
   else
     return false
 
-private partial def collectType (e : Expr) : FVarIdHashSet → FVarIdHashSet :=
+private def collectType (e : Expr) : FVarIdHashSet → FVarIdHashSet :=
   if e.hasFVar then
     match e with
     | .forallE _ d b _ => collectType b ∘ collectType d
@@ -1179,14 +1406,17 @@ private def collectLetValue (e : LetValue pu) (s : FVarIdHashSet) : FVarIdHashSe
   | .lit .. | .erased => s
   | .reuse fvarId _ _ args _ => collectArgs args <| s.insert fvarId
 
-private partial def collectParams (ps : Array (Param pu)) (s : FVarIdHashSet) : FVarIdHashSet :=
+private def collectParams (ps : Array (Param pu)) (s : FVarIdHashSet) : FVarIdHashSet :=
   ps.foldl (init := s) fun s p => collectType p.type s
 
 mutual
-partial def FunDecl.collectUsed (decl : FunDecl pu) (s : FVarIdHashSet := {}) : FVarIdHashSet :=
+def FunDecl.collectUsed (decl : FunDecl pu) (s : FVarIdHashSet := {}) : FVarIdHashSet :=
   decl.value.collectUsed <| collectParams decl.params <| collectType decl.type s
+termination_by sizeOf decl
+decreasing_by
+  exact FunDecl.sizeOf_value_lt decl
 
-partial def Code.collectUsed (code : Code pu) (s : FVarIdHashSet := {}) : FVarIdHashSet :=
+def Code.collectUsed (code : Code pu) (s : FVarIdHashSet := {}) : FVarIdHashSet :=
   match code with
   | .let decl k => k.collectUsed <| collectLetValue decl.value <| collectType decl.type s
   | .jp decl k | .fun decl k _ => k.collectUsed <| decl.collectUsed s
@@ -1194,7 +1424,7 @@ partial def Code.collectUsed (code : Code pu) (s : FVarIdHashSet := {}) : FVarId
     let s := s.insert c.discr
     let s := collectType c.resultType s
     c.alts.foldl (init := s) fun s alt =>
-      match alt with
+      match _h : alt with
       | .default k | .ctorAlt _ k _  => k.collectUsed s
       | .alt _ ps k _ => k.collectUsed <| collectParams ps s
   | .letValues ps _ args k _ => k.collectUsed (collectArgs args (collectParams ps s))
@@ -1213,6 +1443,11 @@ partial def Code.collectUsed (code : Code pu) (s : FVarIdHashSet := {}) : FVarId
   | .inc (fvarId := fvarId) (k := k) .. | .dec (fvarId := fvarId) (k := k) ..
   | .del (fvarId := fvarId) (k := k) .. | .setTag (fvarId := fvarId) (k := k) .. =>
     k.collectUsed <| s.insert fvarId
+termination_by sizeOf code
+decreasing_by
+  all_goals first
+    | decreasing_tactic
+    | (have := sizeOf_alt_lt_of_mem (by assumption); simp_all; omega)
 end
 
 @[inline] def collectUsedAtExpr (s : FVarIdHashSet) (e : Expr) : FVarIdHashSet :=
@@ -1239,7 +1474,7 @@ This is an overapproximation, and relies on the fact that our frontend
 computes strongly connected components.
 See comment at `recursive` field.
 -/
-partial def markRecDecls (decls : Array (Decl pu)) : Array (Decl pu)  :=
+def markRecDecls (decls : Array (Decl pu)) : Array (Decl pu)  :=
   let (_, isRec) := go |>.run {}
   decls.map fun decl =>
     if isRec.contains decl.name then
@@ -1264,6 +1499,12 @@ where
       visit k
     | .oset (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) ..
     | .dec (k := k) .. | .del (k := k) .. | .setTag (k := k) .. => visit k
+  termination_by sizeOf code
+  decreasing_by
+    all_goals first
+      | decreasing_tactic
+      | (have := FunDecl.sizeOf_value_lt decl; simp_all; omega)
+      | (have := sizeOf_getCode_lt_of_mem (by assumption); simp_all; omega)
 
   go : StateM NameSet Unit :=
     decls.forM (·.value.forCodeM visit)

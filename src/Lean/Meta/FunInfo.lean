@@ -78,47 +78,59 @@ private partial def isStuckProjApp (env : Environment) (e : Expr) : Bool :=
     | none => false
   | _ => false
 
-/--
-Returns `some head?` if the result of the (possibly dependent) function type `type` is a sort, or an
-application of an inductive type (`head?` is its name), of a bound variable, or of a projection of
-a bound variable. The gadgets `outParam`, `semiOutParam`, `optParam`, and `autoParam` are skipped.
+/-- Bound the work spent following reducible definitions before falling back to ordinary inference. -/
+private def maxTypeUnfolds : Nat := 8
 
-Once the annotations and binders are stripped, reduction cannot expose further binders.
+private def unfoldReducibleType? (env : Environment) (type : Expr) (fuel : Nat) : Option Expr := do
+  guard (fuel > 0)
+  let .const c _ := type.getAppFn | none
+  guard (getReducibilityStatusCore env c == .reducible)
+  let some (.defnInfo info) := env.find? c | none
+  -- Only the shape of the result matters, so we can skip universe substitution.
+  return info.value.betaRev type.getAppRevArgs
+
+/--
+Returns `some head?` if reduction cannot expose further binders. If the head is an inductive
+type, return its name so we can track changes to its class status.
 -/
-private partial def stuckResult? (env : Environment) (type : Expr) : Option (Option Name) :=
+private def stuckHead? (env : Environment) (type : Expr) : Option (Option Name) :=
+  match type.getAppFn with
+  | .sort _ | .bvar _ => some none
+  | .const declName _ =>
+    if isInductiveCore env declName then
+      some (some declName)
+    else if isStuckProjApp env type then
+      some none
+    else
+      none
+  | _ => none
+
+private partial def stuckResult? (env : Environment) (type : Expr) (fuel := maxTypeUnfolds) : Option (Option Name) :=
   match type.consumeTypeAnnotations with
-  | .forallE _ _ b _ => stuckResult? env b
-  | .sort _ => some none
-  | type =>
-    match type.getAppFn with
-    | .bvar _ => some none
-    | .const declName _ =>
-      if isInductiveCore env declName then
-        some (some declName)
-      else if isStuckProjApp env type then
-        some none
-      else
-        none
-    | _ => none
+  | .forallE _ _ b _ => stuckResult? env b fuel
+  | type => do
+    if let some head? := stuckHead? env type then return head?
+    stuckResult? env (← unfoldReducibleType? env type fuel) (fuel - 1)
 
 /--
-Collects `GenericFunInfo.nonClasses` for the first `maxArgs?` binders. Type annotations can
-expose more binders, so we strip them before inspecting each domain. Returns `none` if the
-telescope requires further reduction or a parameter type does not satisfy `stuckResult?`.
+Collects `GenericFunInfo.nonClasses` for the first `maxArgs?` binders. Unfolding a reducible
+definition in the result can expose more binders whose domains must also be checked.
 -/
 private partial def collectNonClasses? (env : Environment) (type : Expr) (maxArgs? : Option Nat)
-    (i : Nat := 0) (acc : Array Name := #[]) : Option (Array Name) :=
+    (i : Nat := 0) (acc : Array Name := #[]) (fuel := maxTypeUnfolds) : Option (Array Name) :=
   if maxArgs? == some i then
     some acc
   else match type.consumeTypeAnnotations with
     | .forallE _ d b _ =>
       match stuckResult? env d with
       | none => none
-      | some none => collectNonClasses? env b maxArgs? (i+1) acc
+      | some none => collectNonClasses? env b maxArgs? (i+1) acc fuel
       | some (some declName) =>
         let acc := if isClass env declName || acc.contains declName then acc else acc.push declName
-        collectNonClasses? env b maxArgs? (i+1) acc
-    | result => if (stuckResult? env result).isSome then some acc else none
+        collectNonClasses? env b maxArgs? (i+1) acc fuel
+    | result => do
+      if (stuckHead? env result).isSome then return acc
+      collectNonClasses? env (← unfoldReducibleType? env result fuel) maxArgs? i acc (fuel - 1)
 
 /-- Returns the sorted indices of the variables in `fvars` that occur in `e`. -/
 private def collectDeps (fvars : Array Expr) (e : Expr) : Array Nat :=

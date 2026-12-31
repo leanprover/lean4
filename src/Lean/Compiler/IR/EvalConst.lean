@@ -95,7 +95,7 @@ def assign (top x : @& VarId) (ty : @& IRType) (e : @& Expr) : StackFrameM Unit 
     if c.isScalar then setObj x (Scalar.box ⟨c.cidx.toUInt64⟩)
     else
       let o ← Obj.allocCtor c.cidx.toUInt64 c.size.toUInt64 c.scalarSize.toUInt64
-      args.size.forM fun i _ => do o.setField i (← argObj args[i])
+      args.size.forM fun i _ => do o.setField i.toUSize (← argObj args[i])
       setObj x o
   | .fap fn args mod =>
     if args.isEmpty then setScalar x (← evalLoad fn mod ty)
@@ -136,10 +136,10 @@ partial def evalBody (top : @& VarId) (b : @& FnBody) : StackFrameM Scalar := do
     (← getObj x).inc n.toUInt64
     evalBody top b
   | .uset x i y b =>
-    (← getObj x).store .b8 (Obj.fieldOffset i) (← getScalar y)
+    (← getObj x).store .bits64 (Obj.fieldOffset i.toUSize) (← getScalar y)
     evalBody top b
   | .sset x i off y ty b =>
-    (← getObj x).store ty.width (Obj.fieldOffset i + off.toUSize) (← getScalar y)
+    (← getObj x).store ty.width (Obj.fieldOffset i.toUSize + off.toUSize) (← getScalar y)
     evalBody top b
   | .ret a => argBits a
   | _ => unreachable! -- see `canEvalBody`

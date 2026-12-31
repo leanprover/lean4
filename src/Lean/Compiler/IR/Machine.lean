@@ -55,17 +55,17 @@ structure Obj where
 instance : BEq Obj := ⟨Obj.beq⟩
 @[inline] def Obj.isScalar (o : Obj) : Bool := o.bits &&& 1 == 1
 
-/-- The size of a value in memory. `b8` stands for 8 bytes. -/
+/-- The size of a value in memory. -/
 inductive Width where
-  | b8 | b4 | b2 | b1
+  | bits64 | bits32 | bits16 | bits8
 
 /-- The size of a field with a scalar type in a constructor object. -/
 def IRType.width (ty : IRType) : Width :=
   match ty with
-  | .uint8 => .b1
-  | .uint16 => .b2
-  | .uint32 | .float32 => .b4
-  | _ => .b8
+  | .uint8 => .bits8
+  | .uint16 => .bits16
+  | .uint32 | .float32 => .bits32
+  | _ => .bits64
 
 /-!
 ## Memory access
@@ -124,20 +124,20 @@ namespace Obj
 The number of bytes from the start of a constructor object to the object field or `USize` field with
 the number `i`.
 -/
-@[inline] def fieldOffset (i : Nat) : USize := 8 + 8 * i.toUSize
+@[inline] def fieldOffset (i : USize) : USize := 8 + 8 * i
 /-- Reads a value of width `w` that begins `off` bytes after the start of the object `o`. -/
 @[inline] def load (o : Obj) (w : Width) (off : USize) : BaseIO Scalar :=
   match w with
-  | .b8 => return ⟨← ld64 (o.addr + off)⟩ | .b4 => return ⟨← ld32 (o.addr + off)⟩
-  | .b2 => return ⟨← ld16 (o.addr + off)⟩ | .b1 => return ⟨← ld8 (o.addr + off)⟩
+  | .bits64 => return ⟨← ld64 (o.addr + off)⟩ | .bits32 => return ⟨← ld32 (o.addr + off)⟩
+  | .bits16 => return ⟨← ld16 (o.addr + off)⟩ | .bits8 => return ⟨← ld8 (o.addr + off)⟩
 /--
 Writes a value of width `w` to the place that begins `off` bytes after the start of the object `o`.
 -/
 @[inline] def store (o : Obj) (w : Width) (off : USize) (v : Scalar) : BaseIO Unit :=
   match w with
-  | .b8 => st64 (o.addr + off) v.bits | .b4 => st32 (o.addr + off) v.bits
-  | .b2 => st16 (o.addr + off) v.bits | .b1 => st8 (o.addr + off) v.bits
-@[inline] def setField (o : Obj) (i : Nat) (v : Obj) : BaseIO Unit :=
+  | .bits64 => st64 (o.addr + off) v.bits | .bits32 => st32 (o.addr + off) v.bits
+  | .bits16 => st16 (o.addr + off) v.bits | .bits8 => st8 (o.addr + off) v.bits
+@[inline] def setField (o : Obj) (i : USize) (v : Obj) : BaseIO Unit :=
   st64 (o.addr + fieldOffset i) v.bits
 
 @[extern c inline "(lean_inc_n((lean_object *)#1, #2), lean_box(0))"]

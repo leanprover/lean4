@@ -813,7 +813,7 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       emit1 .call_n dst; word f; word x; word args.size.toUInt32
 
 abbrev closureFixed : UInt32 := Runtime.closureFixed.toUInt32
-def fieldOffset (i : Nat) : UInt32 := (Obj.fieldOffset i).toUInt32
+def fieldOffset (i : Nat) : UInt32 := (Obj.fieldOffset i.toUSize).toUInt32
 
 /-- Applies `fn` partially. -/
 def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) :

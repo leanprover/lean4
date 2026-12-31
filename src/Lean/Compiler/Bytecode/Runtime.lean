@@ -49,40 +49,37 @@ private instance : Coe CodePtr USize := ⟨CodePtr.addr⟩
 namespace CodePtr
 
 /-!
-An instruction consists of a 16-bit opcode, a number of operands with 8 bits, and possibly a *tail*
-with larger operands. A jump also has 16 bits for its target, directly after the opcode. Every
-instruction begins at an even address, and so does its tail. If the number of 8-bit operands is odd,
-then an unused byte follows them. The attribute `aligned(2)` permits the C compiler to read 32 bits
-from an address that is not a multiple of 4.
-
-Positions in the tail count units of two bytes. In `d := ldconst c i`, there is one 8-bit operand
-`d`, the 16-bit operand `c` is at position 0 of the tail, and the 32-bit operand `i` is at
-position 1.
+The functions `operand8`, `operand16` and `operand32` read an operand that begins `off` bytes after
+the start of the instruction. Every instruction begins at an even address, and so does every operand
+with 16 or 32 bits. The attribute `aligned(2)` permits the C compiler to read 32 bits from an
+address that is not a multiple of 4.
 -/
 
 @[extern c inline "*(uint16_t *)#1"] opaque opcode (ip : CodePtr) : UInt16
-@[extern c inline "(uint64_t)((uint8_t *)#1)[2 + #2]"]
-private opaque ld8 (ip : CodePtr) (i : USize) : UInt64
-@[extern c inline "(uint64_t)*(uint16_t *)#1"] private opaque ld16 (ip : CodePtr) : UInt64
-@[extern c inline "({ typedef uint32_t __attribute__((aligned(2))) W_; (uint64_t)*(W_ *)#1; })"]
-private opaque ld32 (ip : CodePtr) : UInt64
-/-- The 8-bit operand `i`, counted from 0. -/
-@[inline] def opnd (ip : CodePtr) (i : Nat) : UInt64 := ip.ld8 i.toUSize
-@[inline] def opndUSize (ip : CodePtr) (i : Nat) : USize := (ip.opnd i).toUSize
-/-- The position `k` in the tail of an instruction with `n` 8-bit operands. -/
-@[inline] def tail (ip : CodePtr) (n : Nat) (k : Nat) : CodePtr :=
-  ⟨ip + (2 + (n.toUSize + 1) / 2 * 2 + 2 * k.toUSize)⟩
-/-- The 16-bit operand at the position `k` in the tail. -/
-@[inline] def opnd16 (ip : CodePtr) (n k : Nat) : UInt64 := (ip.tail n k).ld16
-/-- The 32-bit operand at the position `k` in the tail. -/
-@[inline] def opnd32 (ip : CodePtr) (n k : Nat) : UInt64 := (ip.tail n k).ld32
-/--
-The position two bytes further on. In a jump, the 16 bits for the target are in front of the other
-operands, so the functions above find these operands from `ip.skip`.
--/
-@[inline] def skip (ip : CodePtr) : CodePtr := ⟨ip + 2⟩
+@[extern c inline "(uint64_t)*(uint8_t *)(#1 + #2)"]
+opaque operand8 (ip : CodePtr) (off : USize) : UInt64
+@[extern c inline "(uint64_t)*(uint16_t *)(#1 + #2)"]
+opaque operand16 (ip : CodePtr) (off : USize) : UInt64
+@[extern c inline
+  "({ typedef uint32_t __attribute__((aligned(2))) W_; (uint64_t)*(W_ *)(#1 + #2); })"]
+opaque operand32 (ip : CodePtr) (off : USize) : UInt64
+/-- The position `n` bytes after `ip`. -/
+@[inline] def advance (ip : CodePtr) (n : USize) : CodePtr := ⟨ip + n⟩
 
 end CodePtr
+
+/-- A list of consecutive operands with 8 bits, given by the address of the first one. -/
+structure OperandList where
+  private mk ::
+  private addr : USize
+
+private instance : Coe OperandList USize := ⟨OperandList.addr⟩
+
+/-- The list of operands that begins `off` bytes after the start of the instruction. -/
+@[inline] def CodePtr.operandList (ip : CodePtr) (off : USize) : OperandList := ⟨ip + off⟩
+/-- The operand `i` of the list, counted from 0. -/
+@[extern c inline "(uint64_t)((uint8_t *)#1)[#2]"]
+opaque OperandList.get (xs : OperandList) (i : USize) : UInt64
 
 /-- The constant pool of a bytecode function. -/
 structure ConstantPool where
@@ -364,7 +361,7 @@ structure Caller where
   /-- The instruction after the call. -/
   ip : CodePtr
   /-- The index of the stack slot in `frame` for the result. -/
-  dst : USize
+  dst : UInt64
 
 /-- The size of a `Caller` in bytes. -/
 abbrev callerSize : USize := 32
@@ -375,12 +372,12 @@ abbrev callerSize : USize := 32
   stAddr a c.frame
   stAddr (a + 8) c.pool
   stAddr (a + 16) c.ip
-  stAddr (a + 24) c.dst
+  st64 (a + 24) c.dst
 /-- The `Caller` in front of the stack frame `f`. -/
 @[inline] def _root_.Lean.IR.StackFrame.caller (f : StackFrame) : BaseIO Caller := do
   let a := f - callerSize
   return { frame := ⟨← ldAddr a⟩, pool := ⟨← ldAddr (a + 8)⟩, ip := ⟨← ldAddr (a + 16)⟩
-           dst := ← ldAddr (a + 24) }
+           dst := ← ld64 (a + 24) }
 
 /-- Copies `n` words. -/
 private c_fn copyWords (dst src n : USize) : Unit :=
@@ -391,16 +388,13 @@ Copies `n` stack slots of `src`, starting with stack slot `i`, to the first stac
 @[inline] def copySlots (dst src : StackFrame) (i : USize) (n : UInt64) : BaseIO Unit :=
   copyWords dst (src + 8 * i) n.toUSize
 /--
-Copies the stack slots `x₁ … xₘ` to `d₁ … dₘ`, where `m ≤ 8`. The operands `d₁ … dₘ x₁ … xₘ` begin
-two bytes after `ip`. In a jump, the distance comes before them, so `ip` is `CodePtr.skip` of the
-jump. All stack slots `x₁ … xₘ` are read before the first write, so a stack slot can occur in both
-lists.
+Copies the stack slots `xs` to the stack slots `ds`. Both lists have `m ≤ 8` operands. All stack
+slots of `xs` are read before the first write, so a stack slot can occur in both lists.
 -/
-c_fn moveSlots (f : StackFrame) (ip : CodePtr) (m : USize) : Unit :=
-  "({ uint64_t * f_ = (uint64_t *)#1; const uint8_t * o_ = (const uint8_t *)(#2 + 2); \
-    uint64_t v_[8]; \
-    for (size_t i_ = 0; i_ < #3; i_++) v_[i_] = f_[o_[#3 + i_]]; \
-    for (size_t i_ = 0; i_ < #3; i_++) f_[o_[i_]] = v_[i_]; \
+c_fn moveSlots (f : StackFrame) (ds xs : OperandList) (m : USize) : Unit :=
+  "({ uint64_t * f_ = (uint64_t *)#1; uint64_t v_[8]; \
+    for (size_t i_ = 0; i_ < #4; i_++) v_[i_] = f_[((uint8_t *)#3)[i_]]; \
+    for (size_t i_ = 0; i_ < #4; i_++) f_[((uint8_t *)#2)[i_]] = v_[i_]; \
     lean_box(0); })"
 private c_fn checkStackAt (f : StackFrame) (mask : USize) headroom : Unit :=
   "({ if (__builtin_expect((#1 & #2) > #2 - #3, 0)) { \
@@ -542,18 +536,18 @@ constants. See `Lower.newConstSite`.
 c_call reentrant loadConst site :=
   "({ extern uint64_t bc_load_const(void *); bc_load_const((void *)#1); })"
 /--
-The command `c_ncall m` declares `ncall⟨m⟩ fn frame ip`, which calls the native function at the
-address `fn` with `m` arguments. The operands 1 to `m` of the instruction `ip` are the stack slots
-of the arguments. The arguments and the result are objects.
+The command `c_ncall m` declares `ncall⟨m⟩ fn frame xs`, which calls the native function at the
+address `fn`. Its `m` arguments are the contents of the stack slots `xs`. The arguments and the
+result are objects.
 -/
 local macro "c_ncall " m:num : command => do
   let m := m.getNat
   let types := ", ".intercalate (List.replicate m "lean_object *")
   let args := ", ".intercalate ((List.range m).map fun i =>
-    s!"(lean_object *)((uint64_t *)#2)[((uint8_t *)(#3 + 2))[{i + 1}]]")
+    s!"(lean_object *)((uint64_t *)#2)[((uint8_t *)#3)[{i}]]")
   let code := Syntax.mkStrLit s!"(uint64_t)((lean_object * (*)({types}))#1)({args})"
   let f := mkIdent (.mkSimple s!"ncall{m}")
-  `(c_call reentrant $f fn (frame : StackFrame) (ip : CodePtr) := $code)
+  `(c_call reentrant $f fn (frame : StackFrame) (xs : OperandList) := $code)
 c_ncall 1
 c_ncall 2
 c_ncall 3

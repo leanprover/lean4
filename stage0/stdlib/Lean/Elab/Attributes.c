@@ -25,7 +25,11 @@ lean_object* l_Lean_Macro_getCurrNamespace(lean_object*, lean_object*);
 uint8_t l_Lean_Name_isAnonymous(lean_object*);
 lean_object* l_Lean_Elab_liftMacroM___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
-lean_object* l_Lean_getAttributeImpl(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_getAttributeImpl(lean_object*, lean_object*);
 extern lean_object* l_Lean_regularInitAttr;
 lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -860,27 +864,27 @@ lean_inc(v_module_262_);
 lean_dec_ref(v_toImport_261_);
 v___x_263_ = lean_obj_once(&l_Lean_Elab_elabAttr___redArg___lam__10___closed__1, &l_Lean_Elab_elabAttr___redArg___lam__10___closed__1_once, _init_l_Lean_Elab_elabAttr___redArg___lam__10___closed__1);
 v___x_264_ = l_Lean_MessageData_ofName(v_attrName_245_);
-v___x_265_ = lean_alloc_ctor(7, 2, 0);
+v___x_265_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_265_, 0, v___x_263_);
 lean_ctor_set(v___x_265_, 1, v___x_264_);
 v___x_266_ = lean_obj_once(&l_Lean_Elab_elabAttr___redArg___lam__10___closed__3, &l_Lean_Elab_elabAttr___redArg___lam__10___closed__3_once, _init_l_Lean_Elab_elabAttr___redArg___lam__10___closed__3);
-v___x_267_ = lean_alloc_ctor(7, 2, 0);
+v___x_267_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_267_, 0, v___x_265_);
 lean_ctor_set(v___x_267_, 1, v___x_266_);
 v___x_268_ = l_Lean_MessageData_ofName(v_module_262_);
 lean_inc_ref(v___x_268_);
-v___x_269_ = lean_alloc_ctor(7, 2, 0);
+v___x_269_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_269_, 0, v___x_267_);
 lean_ctor_set(v___x_269_, 1, v___x_268_);
 v___x_270_ = lean_obj_once(&l_Lean_Elab_elabAttr___redArg___lam__10___closed__5, &l_Lean_Elab_elabAttr___redArg___lam__10___closed__5_once, _init_l_Lean_Elab_elabAttr___redArg___lam__10___closed__5);
-v___x_271_ = lean_alloc_ctor(7, 2, 0);
+v___x_271_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_271_, 0, v___x_269_);
 lean_ctor_set(v___x_271_, 1, v___x_270_);
-v___x_272_ = lean_alloc_ctor(7, 2, 0);
+v___x_272_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_272_, 0, v___x_271_);
 lean_ctor_set(v___x_272_, 1, v___x_268_);
 v___x_273_ = lean_obj_once(&l_Lean_Elab_elabAttr___redArg___lam__10___closed__7, &l_Lean_Elab_elabAttr___redArg___lam__10___closed__7_once, _init_l_Lean_Elab_elabAttr___redArg___lam__10___closed__7);
-v___x_274_ = lean_alloc_ctor(7, 2, 0);
+v___x_274_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_274_, 0, v___x_272_);
 lean_ctor_set(v___x_274_, 1, v___x_273_);
 v___x_275_ = l_Lean_throwError___redArg(v_inst_246_, v_inst_247_, v___x_274_);
@@ -1114,19 +1118,21 @@ return v___x_413_;
 LEAN_EXPORT lean_object* l_Lean_Elab_elabAttr___redArg___lam__12(lean_object* v_attrName_414_, lean_object* v_attr_415_, lean_object* v_inst_416_, lean_object* v___f_417_, lean_object* v___x_418_, lean_object* v_toBind_419_, lean_object* v___f_420_, lean_object* v___x_421_, lean_object* v_inst_422_, lean_object* v_inst_423_, lean_object* v_inst_424_, lean_object* v_toMonadRef_425_, lean_object* v_inst_426_, lean_object* v___x_427_, lean_object* v_inst_428_, lean_object* v_getEnv_429_, lean_object* v_____do__lift_430_){
 _start:
 {
-lean_object* v___x_431_; 
+lean_object* v___y_431_; uint8_t v___y_432_; 
 lean_inc(v_attrName_414_);
-v___x_431_ = l_Lean_getAttributeImpl(v_____do__lift_430_, v_attrName_414_);
-if (lean_ptr_tag(v___x_431_) == 1)
 {
-lean_object* v_a_432_; lean_object* v___f_433_; lean_object* v___f_434_; lean_object* v___f_435_; lean_object* v___x_436_; 
-v_a_432_ = lean_ctor_get(v___x_431_, 0);
-lean_inc_n(v_a_432_, 2);
-lean_dec_ref_known(v___x_431_, 1);
+struct lean_results_1 _res = l_Lean_getAttributeImpl(v_____do__lift_430_, v_attrName_414_);
+v___y_431_ = _res.v0;
+v___y_432_ = _res.v1;
+}
+if (v___y_432_ == 1)
+{
+lean_object* v___f_433_; lean_object* v___f_434_; lean_object* v___f_435_; lean_object* v___x_436_; 
 lean_inc_n(v_toBind_419_, 2);
 lean_inc_ref(v_inst_416_);
+lean_inc(v___y_431_);
 v___f_433_ = lean_alloc_closure((void*)(l_Lean_Elab_elabAttr___redArg___lam__6___boxed), 8, 7);
-lean_closure_set(v___f_433_, 0, v_a_432_);
+lean_closure_set(v___f_433_, 0, v___y_431_);
 lean_closure_set(v___f_433_, 1, v_attr_415_);
 lean_closure_set(v___f_433_, 2, v_inst_416_);
 lean_closure_set(v___f_433_, 3, v___f_417_);
@@ -1138,7 +1144,7 @@ v___f_434_ = lean_alloc_closure((void*)(l_Lean_Elab_elabAttr___redArg___lam__7),
 lean_closure_set(v___f_434_, 0, v___f_433_);
 lean_inc(v_getEnv_429_);
 v___f_435_ = lean_alloc_closure((void*)(l_Lean_Elab_elabAttr___redArg___lam__11___boxed), 16, 15);
-lean_closure_set(v___f_435_, 0, v_a_432_);
+lean_closure_set(v___f_435_, 0, v___y_431_);
 lean_closure_set(v___f_435_, 1, v___x_421_);
 lean_closure_set(v___f_435_, 2, v___f_433_);
 lean_closure_set(v___f_435_, 3, v_inst_416_);
@@ -1159,7 +1165,7 @@ return v___x_436_;
 else
 {
 lean_object* v___x_437_; lean_object* v___x_438_; lean_object* v___x_439_; lean_object* v___x_440_; lean_object* v___x_441_; lean_object* v___x_442_; 
-lean_dec_ref(v___x_431_);
+lean_dec(v___y_431_);
 lean_dec(v_getEnv_429_);
 lean_dec_ref(v___x_427_);
 lean_dec(v_inst_426_);
@@ -1175,11 +1181,11 @@ lean_dec(v___f_417_);
 lean_dec(v_attr_415_);
 v___x_437_ = lean_obj_once(&l_Lean_Elab_elabAttr___redArg___lam__12___closed__1, &l_Lean_Elab_elabAttr___redArg___lam__12___closed__1_once, _init_l_Lean_Elab_elabAttr___redArg___lam__12___closed__1);
 v___x_438_ = l_Lean_MessageData_ofName(v_attrName_414_);
-v___x_439_ = lean_alloc_ctor(7, 2, 0);
+v___x_439_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_439_, 0, v___x_437_);
 lean_ctor_set(v___x_439_, 1, v___x_438_);
 v___x_440_ = lean_obj_once(&l_Lean_Elab_elabAttr___redArg___lam__12___closed__3, &l_Lean_Elab_elabAttr___redArg___lam__12___closed__3_once, _init_l_Lean_Elab_elabAttr___redArg___lam__12___closed__3);
-v___x_441_ = lean_alloc_ctor(7, 2, 0);
+v___x_441_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_441_, 0, v___x_439_);
 lean_ctor_set(v___x_441_, 1, v___x_440_);
 v___x_442_ = l_Lean_throwError___redArg(v_inst_416_, v_inst_428_, v___x_441_);

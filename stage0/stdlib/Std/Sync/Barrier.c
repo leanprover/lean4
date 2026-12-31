@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* lean_st_ref_get(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
@@ -110,11 +110,9 @@ return v_res_35_;
 LEAN_EXPORT uint8_t l_Std_Barrier_wait___lam__0(lean_object* v_generationId_36_, uint8_t v___x_37_, lean_object* v___y_38_){
 _start:
 {
-lean_object* v___x_40_; lean_object* v_generationId_41_; uint8_t v___x_42_; 
-v___x_40_ = lean_st_ref_get(v___y_38_);
-v_generationId_41_ = lean_ctor_get(v___x_40_, 1);
-lean_inc(v_generationId_41_);
-lean_dec(v___x_40_);
+uint32_t v_idx_40_; lean_object* v_generationId_41_; uint8_t v___x_42_; 
+v_idx_40_ = 1;
+v_generationId_41_ = lean_st_ref_get_field(v___y_38_, v_idx_40_);
 v___x_42_ = lean_nat_dec_eq(v_generationId_41_, v_generationId_36_);
 lean_dec(v_generationId_41_);
 if (v___x_42_ == 0)
@@ -197,11 +195,9 @@ return v_res_79_;
 LEAN_EXPORT uint8_t l_Std_Barrier_wait___lam__1(lean_object* v_numThreads_80_, lean_object* v_cvar_81_, lean_object* v_lock_82_, lean_object* v___y_83_){
 _start:
 {
-lean_object* v___x_85_; lean_object* v_generationId_86_; lean_object* v___x_87_; lean_object* v_count_88_; lean_object* v_generationId_89_; lean_object* v___x_91_; uint8_t v_isShared_92_; uint8_t v_isSharedCheck_122_; 
-v___x_85_ = lean_st_ref_get(v___y_83_);
-v_generationId_86_ = lean_ctor_get(v___x_85_, 1);
-lean_inc(v_generationId_86_);
-lean_dec(v___x_85_);
+uint32_t v_idx_85_; lean_object* v_generationId_86_; lean_object* v___x_87_; lean_object* v_count_88_; lean_object* v_generationId_89_; lean_object* v___x_91_; uint8_t v_isShared_92_; uint8_t v_isSharedCheck_122_; 
+v_idx_85_ = 1;
+v_generationId_86_ = lean_st_ref_get_field(v___y_83_, v_idx_85_);
 v___x_87_ = lean_st_ref_take(v___y_83_);
 v_count_88_ = lean_ctor_get(v___x_87_, 0);
 v_generationId_89_ = lean_ctor_get(v___x_87_, 1);
@@ -244,12 +240,10 @@ goto v_reusejp_95_;
 }
 v_reusejp_95_:
 {
-lean_object* v___x_97_; lean_object* v___x_98_; lean_object* v_count_99_; uint8_t v___x_100_; 
+lean_object* v___x_97_; uint32_t v_idx_98_; lean_object* v_count_99_; uint8_t v___x_100_; 
 v___x_97_ = lean_st_ref_put(v___y_83_, v___x_96_);
-v___x_98_ = lean_st_ref_get(v___y_83_);
-v_count_99_ = lean_ctor_get(v___x_98_, 0);
-lean_inc(v_count_99_);
-lean_dec(v___x_98_);
+v_idx_98_ = 0;
+v_count_99_ = lean_st_ref_get_field(v___y_83_, v_idx_98_);
 v___x_100_ = lean_nat_dec_lt(v_count_99_, v_numThreads_80_);
 lean_dec(v_count_99_);
 if (v___x_100_ == 0)

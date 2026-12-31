@@ -57,6 +57,25 @@ def trailersOf (response : String) : String × Array (String × String) :=
     "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nContent-Length: 5\r\nX-A: 1\r\nHost: b\r\n\r\n" ==
   ("", #[("X-A", "1")])
 
+/-- The trailer fields of a chunked response whose trailer section is `section`. -/
+def foldedTrailers (trailers : String) : Array (String × String) :=
+  (trailersOf ("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n" ++ trailers ++ "\r\n")).2
+
+-- A line folding in a response is replaced with one SP (RFC 9112 §5.2), an empty line part adding
+-- none.
+#guard foldedTrailers "X-A: 1\r\n  2\r\n\t3\r\nX-B: 4\r\n" == #[("X-A", "1 2 3"), ("X-B", "4")]
+#guard foldedTrailers "X-A:\r\n 1\r\n  \r\n" == #[("X-A", "1")]
+
+-- The continuation of a dropped field is dropped with it, not joined to the field before it.
+#guard foldedTrailers "X-A: 1\r\nHost: b\r\n c\r\nX-B: 2\r\n" == #[("X-A", "1"), ("X-B", "2")]
+
+-- A folded value is held to `maxHeaderValueLength` as a whole.
+#guard
+  let (machine, _) := read
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-A: 123\r\n 456\r\n\r\n"
+    { config := { maxHeaderValueLength := 6 } }
+  machine.error == some .headersTooLarge
+
 -- Taking them leaves none.
 #guard
   let (machine, _) := read "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-A: 1\r\n\r\n"

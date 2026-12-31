@@ -99,6 +99,11 @@ partial def Code.toExprM (code : Code pu) : ToExprM Expr := do
     let value ← decl.toExprM
     let body ← withFVar decl.fvarId k.toExprM
     return .letE decl.binderName type value body true
+  | .letValues ps f args k _ =>
+    let app := mkAppN (mkConst f) (← args.mapM Arg.toExprM)
+    let body ← withParams ps do mkLambdaM ps (← k.toExprM)
+    return mkApp2 (mkConst `letValues) app body
+  | .returnValues args _ => return mkAppN (mkConst `returnValues) (← args.mapM Arg.toExprM)
   | .return fvarId => fvarId.toExprM
   | .jmp fvarId args => return mkAppN (← fvarId.toExprM) (← args.mapM Arg.toExprM)
   | .unreach type => return mkApp (mkConst ``lcUnreachable) (← abstractM type)

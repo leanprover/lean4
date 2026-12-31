@@ -17,7 +17,11 @@ lean_object* l_Lean_SourceInfo_fromRef(lean_object*, uint8_t);
 lean_object* l_Lean_Name_mkStr5(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_node1(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Grind_AC_check___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Meta_Grind_Action_solverAction(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_Meta_Grind_Action_solverAction(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Meta_Grind_Action_ac___lam__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_Meta_Grind_Action_ac___lam__0___closed__0 = (const lean_object*)&l_Lean_Meta_Grind_Action_ac___lam__0___closed__0_value;
 static const lean_string_object l_Lean_Meta_Grind_Action_ac___lam__0___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Parser"};
@@ -34,18 +38,18 @@ static const lean_ctor_object l_Lean_Meta_Grind_Action_ac___lam__0___closed__5_v
 static const lean_ctor_object l_Lean_Meta_Grind_Action_ac___lam__0___closed__5_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Meta_Grind_Action_ac___lam__0___closed__5_value_aux_2),((lean_object*)&l_Lean_Meta_Grind_Action_ac___lam__0___closed__3_value),LEAN_SCALAR_PTR_LITERAL(148, 105, 19, 51, 118, 250, 248, 43)}};
 static const lean_ctor_object l_Lean_Meta_Grind_Action_ac___lam__0___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Meta_Grind_Action_ac___lam__0___closed__5_value_aux_3),((lean_object*)&l_Lean_Meta_Grind_Action_ac___lam__0___closed__4_value),LEAN_SCALAR_PTR_LITERAL(134, 101, 98, 118, 98, 241, 140, 11)}};
 static const lean_object* l_Lean_Meta_Grind_Action_ac___lam__0___closed__5 = (const lean_object*)&l_Lean_Meta_Grind_Action_ac___lam__0___closed__5_value;
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Action_ac___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Lean_Meta_Grind_Action_ac___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Meta_Grind_Action_ac___lam__0___boxed, .m_arity = 10, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_Meta_Grind_Action_ac___closed__0 = (const lean_object*)&l_Lean_Meta_Grind_Action_ac___closed__0_value;
 static const lean_closure_object l_Lean_Meta_Grind_Action_ac___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Meta_Grind_AC_check___boxed, .m_arity = 11, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_Meta_Grind_Action_ac___closed__1 = (const lean_object*)&l_Lean_Meta_Grind_Action_ac___closed__1_value;
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Action_ac(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___lam__0(lean_object* v___y_12_, lean_object* v___y_13_, lean_object* v___y_14_, lean_object* v___y_15_, lean_object* v___y_16_, lean_object* v___y_17_, lean_object* v___y_18_, lean_object* v___y_19_, lean_object* v___y_20_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Action_ac___lam__0(lean_object* v___y_12_, lean_object* v___y_13_, lean_object* v___y_14_, lean_object* v___y_15_, lean_object* v___y_16_, lean_object* v___y_17_, lean_object* v___y_18_, lean_object* v___y_19_, lean_object* v___y_20_){
 _start:
 {
-lean_object* v_ref_22_; uint8_t v___x_23_; lean_object* v___x_24_; lean_object* v___x_25_; lean_object* v___x_26_; lean_object* v___x_27_; lean_object* v___x_28_; lean_object* v___x_29_; 
+lean_object* v_ref_22_; uint8_t v___x_23_; lean_object* v___x_24_; lean_object* v___x_25_; lean_object* v___x_26_; lean_object* v___x_27_; lean_object* v___x_28_; uint8_t v_tag_29_; 
 v_ref_22_ = lean_ctor_get(v___y_19_, 2);
 v___x_23_ = 0;
 v___x_24_ = l_Lean_SourceInfo_fromRef(v_ref_22_, v___x_23_);
@@ -56,16 +60,20 @@ v___x_27_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_27_, 0, v___x_24_);
 lean_ctor_set(v___x_27_, 1, v___x_25_);
 v___x_28_ = l_Lean_Syntax_node1(v___x_24_, v___x_26_, v___x_27_);
-v___x_29_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_29_, 0, v___x_28_);
-return v___x_29_;
+v_tag_29_ = 0;
+struct lean_results_1 _res = {v___x_28_, v_tag_29_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___lam__0___boxed(lean_object* v___y_30_, lean_object* v___y_31_, lean_object* v___y_32_, lean_object* v___y_33_, lean_object* v___y_34_, lean_object* v___y_35_, lean_object* v___y_36_, lean_object* v___y_37_, lean_object* v___y_38_, lean_object* v___y_39_){
 _start:
 {
 lean_object* v_res_40_; 
-v_res_40_ = l_Lean_Meta_Grind_Action_ac___lam__0(v___y_30_, v___y_31_, v___y_32_, v___y_33_, v___y_34_, v___y_35_, v___y_36_, v___y_37_, v___y_38_);
+{
+struct lean_results_1 _res = l_Lean_Meta_Grind_Action_ac___lam__0(v___y_30_, v___y_31_, v___y_32_, v___y_33_, v___y_34_, v___y_35_, v___y_36_, v___y_37_, v___y_38_);
+v_res_40_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_40_, 0, _res.v0);
+}
 lean_dec(v___y_38_);
 lean_dec_ref(v___y_37_);
 lean_dec(v___y_36_);
@@ -78,31 +86,34 @@ lean_dec(v___y_30_);
 return v_res_40_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac(lean_object* v_a_43_, lean_object* v_kna_44_, lean_object* v_kp_45_, lean_object* v_a_46_, lean_object* v_a_47_, lean_object* v_a_48_, lean_object* v_a_49_, lean_object* v_a_50_, lean_object* v_a_51_, lean_object* v_a_52_, lean_object* v_a_53_, lean_object* v_a_54_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Action_ac(lean_object* v_a_43_, lean_object* v_kna_44_, lean_object* v_kp_45_, lean_object* v_a_46_, lean_object* v_a_47_, lean_object* v_a_48_, lean_object* v_a_49_, lean_object* v_a_50_, lean_object* v_a_51_, lean_object* v_a_52_, lean_object* v_a_53_, lean_object* v_a_54_){
 _start:
 {
-lean_object* v___f_56_; lean_object* v___x_57_; lean_object* v___x_58_; 
+lean_object* v___f_56_; lean_object* v___x_57_; 
 v___f_56_ = ((lean_object*)(l_Lean_Meta_Grind_Action_ac___closed__0));
 v___x_57_ = ((lean_object*)(l_Lean_Meta_Grind_Action_ac___closed__1));
-v___x_58_ = l_Lean_Meta_Grind_Action_solverAction(v___x_57_, v___f_56_, v_a_43_, v_kna_44_, v_kp_45_, v_a_46_, v_a_47_, v_a_48_, v_a_49_, v_a_50_, v_a_51_, v_a_52_, v_a_53_, v_a_54_);
-return v___x_58_;
+return l_Lean_Meta_Grind_Action_solverAction(v___x_57_, v___f_56_, v_a_43_, v_kna_44_, v_kp_45_, v_a_46_, v_a_47_, v_a_48_, v_a_49_, v_a_50_, v_a_51_, v_a_52_, v_a_53_, v_a_54_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___boxed(lean_object* v_a_59_, lean_object* v_kna_60_, lean_object* v_kp_61_, lean_object* v_a_62_, lean_object* v_a_63_, lean_object* v_a_64_, lean_object* v_a_65_, lean_object* v_a_66_, lean_object* v_a_67_, lean_object* v_a_68_, lean_object* v_a_69_, lean_object* v_a_70_, lean_object* v_a_71_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_ac___boxed(lean_object* v_a_60_, lean_object* v_kna_61_, lean_object* v_kp_62_, lean_object* v_a_63_, lean_object* v_a_64_, lean_object* v_a_65_, lean_object* v_a_66_, lean_object* v_a_67_, lean_object* v_a_68_, lean_object* v_a_69_, lean_object* v_a_70_, lean_object* v_a_71_, lean_object* v_a_72_){
 _start:
 {
-lean_object* v_res_72_; 
-v_res_72_ = l_Lean_Meta_Grind_Action_ac(v_a_59_, v_kna_60_, v_kp_61_, v_a_62_, v_a_63_, v_a_64_, v_a_65_, v_a_66_, v_a_67_, v_a_68_, v_a_69_, v_a_70_);
-lean_dec(v_a_70_);
-lean_dec_ref(v_a_69_);
-lean_dec(v_a_68_);
-lean_dec_ref(v_a_67_);
-lean_dec(v_a_66_);
-lean_dec_ref(v_a_65_);
-lean_dec(v_a_64_);
-lean_dec_ref(v_a_63_);
-lean_dec(v_a_62_);
-return v_res_72_;
+lean_object* v_res_73_; 
+{
+struct lean_results_1 _res = l_Lean_Meta_Grind_Action_ac(v_a_60_, v_kna_61_, v_kp_62_, v_a_63_, v_a_64_, v_a_65_, v_a_66_, v_a_67_, v_a_68_, v_a_69_, v_a_70_, v_a_71_);
+v_res_73_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_73_, 0, _res.v0);
+}
+lean_dec(v_a_71_);
+lean_dec_ref(v_a_70_);
+lean_dec(v_a_69_);
+lean_dec_ref(v_a_68_);
+lean_dec(v_a_67_);
+lean_dec_ref(v_a_66_);
+lean_dec(v_a_65_);
+lean_dec_ref(v_a_64_);
+lean_dec(v_a_63_);
+return v_res_73_;
 }
 }
 lean_object* runtime_initialize_Lean_Meta_Tactic_Grind_Action(uint8_t builtin);

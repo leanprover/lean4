@@ -358,14 +358,6 @@ private def recvSelector (ch : Zero α) : Selector (Option α) where
 
 end Zero
 
-open Async in
-private structure Bounded.Consumer (α : Type) where
-  promise : IO.Promise Bool
-  waiter : Option (Waiter (Option α))
-
-private def Bounded.Consumer.resolve (c : Bounded.Consumer α) (b : Bool) : BaseIO Unit :=
-  c.promise.resolve b
-
 /--
 The central state structure for a bounded channel. Maintains the following invariants:
 1. `0 < capacity`
@@ -383,15 +375,16 @@ as well as its [implementation](https://go.dev/src/runtime/chan.go).
 -/
 private structure Bounded.State (α : Type) where
   /--
-  Producers that are blocked on a consumer taking their value as there was no buffer space
-  available when they tried to enqueue.
+  Producers that are blocked as there was no buffer space available when they tried to enqueue. A
+  consumer that frees a slot moves the value of the first one into the buffer. They will be resolved
+  to `false` if the channel closes.
   -/
-  producers : Std.Queue (IO.Promise Bool)
+  producers : Std.Queue (α × IO.Promise Bool)
   /--
   Consumers that are blocked on a producer providing them a value, as there was no value
-  enqueued when they tried to dequeue. They will be resolved to `false` if the channel closes.
+  enqueued when they tried to dequeue. They will be resolved to `none` if the channel closes.
   -/
-  consumers : Std.Queue (Bounded.Consumer α)
+  consumers : Std.Queue (Consumer α)
   /--
   The capacity of the buffer space.
   -/
@@ -457,27 +450,36 @@ private theorem incMod_lt {idx cap : Nat} (h : idx < cap) : incMod idx cap < cap
   split <;> omega
 
 /--
+Precondition: The buffer must not be full.
+-/
+private def push [Monad m] [MonadLiftT (ST IO.RealWorld) m] (v : α) :
+    AtomicT (Bounded.State α) m Unit := do
+  let st ← get
+  st.buf[st.sendIdx]'st.hsend |>.set (some v)
+  set { st with
+    bufCount := st.bufCount + 1
+    sendIdx := incMod st.sendIdx st.capacity
+    hsend := incMod_lt st.hsend
+  }
+
+/--
 Precondition: The channel must not be closed.
 -/
 private def trySend' (v : α) : AtomicT (Bounded.State α) BaseIO Bool := do
-  let mut st ← get
-  if st.bufCount = st.capacity then
-    return false
-  else
-    st.buf[st.sendIdx]'st.hsend |>.set (some v)
-    st := { st with
-      bufCount := st.bufCount + 1
-      sendIdx := incMod st.sendIdx st.capacity
-      hsend := incMod_lt st.hsend
-    }
-
+  while true do
+    let st ← get
     if let some (consumer, consumers) := st.consumers.dequeue? then
-      consumer.resolve true
-      st := { st with consumers }
+      let success ← consumer.resolve (some v)
+      set { st with consumers }
+      if success then
+        break
+    else if st.bufCount = st.capacity then
+      return false
+    else
+      push v
+      break
 
-    set st
-
-    return true
+  return true
 
 private def trySend (ch : Bounded α) (v : α) : BaseIO Bool := do
   ch.state.atomically do
@@ -486,7 +488,7 @@ private def trySend (ch : Bounded α) (v : α) : BaseIO Bool := do
     else
       trySend' v
 
-private partial def send (ch : Bounded α) (v : α) : BaseIO (Task (Except Error Unit)) := do
+private def send (ch : Bounded α) (v : α) : BaseIO (Task (Except Error Unit)) := do
   ch.state.atomically do
     if (← get).closed then
       return .pure <| .error .closed
@@ -494,19 +496,20 @@ private partial def send (ch : Bounded α) (v : α) : BaseIO (Task (Except Error
       return .pure <| .ok ()
     else
       let promise ← IO.Promise.new
-      modify fun st => { st with producers := st.producers.enqueue promise }
-      BaseIO.bindTask promise.result? fun res => do
-        if res.getD false then
-          Bounded.send ch v
-        else
-          return .pure <| .error .closed
+      modify fun st => { st with producers := st.producers.enqueue (v, promise) }
+      return promise.result?.map
+        fun
+          | none | some false => .error .closed
+          | some true => .ok ()
 
 private def close (ch : Bounded α) : EIO Error Unit := do
   ch.state.atomically do
     let st ← get
     if st.closed then throw .alreadyClosed
-    for consumer in st.consumers.toArray do consumer.resolve false
-    for producer in st.producers.toArray do producer.resolve false
+    for consumer in st.consumers.toArray do
+      discard <| consumer.resolve none
+    for (_, promise) in st.producers.toArray do
+      promise.resolve false
     set { st with consumers := ∅, producers := ∅, closed := true }
     return ()
 
@@ -516,23 +519,23 @@ private def isClosed (ch : Bounded α) : BaseIO Bool :=
 
 private def tryRecv' [Monad m] [MonadLiftT (ST IO.RealWorld) m] [MonadLiftT BaseIO m] :
     AtomicT (Bounded.State α) m (Option α) := do
-  let mut st ← get
+  let st ← get
   if st.bufCount == 0 then
     return none
   else
     let val ← st.buf[st.recvIdx]'st.hrecv |>.swap none
-    let nextRecvIdx := incMod st.recvIdx st.capacity
-    st := { st with
+    let st := { st with
       bufCount := st.bufCount - 1
-      recvIdx := nextRecvIdx,
+      recvIdx := incMod st.recvIdx st.capacity
       hrecv := incMod_lt st.hrecv
     }
 
-    if let some (producer, producers) := st.producers.dequeue? then
-      producer.resolve true
-      st := { st with producers }
-
-    set st
+    if let some ((v, promise), producers) := st.producers.dequeue? then
+      set { st with producers }
+      push v
+      promise.resolve true
+    else
+      set st
 
     return val
 
@@ -540,7 +543,7 @@ private def tryRecv (ch : Bounded α) : BaseIO (Option α) :=
   ch.state.atomically do
     tryRecv'
 
-private partial def recv (ch : Bounded α) : BaseIO (Task (Option α)) := do
+private def recv (ch : Bounded α) : BaseIO (Task (Option α)) := do
   ch.state.atomically do
     if let some val ← tryRecv' then
       return .pure <| some val
@@ -548,12 +551,8 @@ private partial def recv (ch : Bounded α) : BaseIO (Task (Option α)) := do
       return .pure none
     else
       let promise ← IO.Promise.new
-      modify fun st => { st with consumers := st.consumers.enqueue ⟨promise, none⟩ }
-      BaseIO.bindTask promise.result? fun res => do
-        if res.getD false then
-          Bounded.recv ch
-        else
-          return .pure none
+      modify fun st => { st with consumers := st.consumers.enqueue (.normal promise) }
+      return promise.result?.map (·.bind id)
 
 @[inline]
 private def recvReady' [Monad m] [MonadLiftT (ST IO.RealWorld) m] :
@@ -562,7 +561,7 @@ private def recvReady' [Monad m] [MonadLiftT (ST IO.RealWorld) m] :
   return st.bufCount != 0 || st.closed
 
 open Async in
-private partial def recvSelector (ch : Bounded α) : Selector (Option α) where
+private def recvSelector (ch : Bounded α) : Selector (Option α) where
   tryFn := do
     ch.state.atomically do
       if ← recvReady' then
@@ -571,46 +570,27 @@ private partial def recvSelector (ch : Bounded α) : Selector (Option α) where
       else
         return none
 
-  registerFn x := registerAux ch x
-
-  unregisterFn := do
-    ch.state.atomically do
-      let st ← get
-      let consumers ← st.consumers.filterM fun c => do
-        match c.waiter with
-        | some waiter => return !(← waiter.checkFinished)
-        | none => return true
-
-      set { st with consumers }
-where
-  registerAux (ch : Bounded α) (waiter : Waiter (Option α)) : IO Unit := do
+  registerFn waiter := do
     ch.state.atomically do
       -- We did drop the lock between `tryFn` and now so maybe ready?
       if ← recvReady' then
-        -- if we lose we must trigger the next promise (if available) to avoid deadlocking
-        let lose := do
-          let st ← get
-          if let some (consumer, consumers) := st.consumers.dequeue? then
-            consumer.resolve true
-            set { st with consumers }
+        let lose := return ()
         let win promise := do
           -- We know we are ready so the value by this is fine
           promise.resolve (.ok (← tryRecv'))
 
         waiter.race lose win
       else
-        let promise ← IO.Promise.new
-        modify fun st => { st with consumers := st.consumers.enqueue ⟨promise, some waiter⟩ }
+        modify fun st => { st with consumers := st.consumers.enqueue (.select waiter) }
 
-        IO.chainTask promise.result? fun
-          | none => return ()
-          | some res =>
-            if res then
-              registerAux ch waiter
-            else
-              let lose := return ()
-              let win promise := promise.resolve (.ok none)
-              waiter.race lose win
+  unregisterFn := do
+    ch.state.atomically do
+      let st ← get
+      let consumers ← st.consumers.filterM
+        fun
+          | .normal .. => return true
+          | .select waiter => return !(← waiter.checkFinished)
+      set { st with consumers }
 
 end Bounded
 
@@ -863,7 +843,8 @@ def trySend (ch : Channel α) (v : α) : BaseIO Bool :=
 
 /--
 Send a value through the channel, returning a task that will resolve once the transmission could be
-completed.
+completed. The task does not keep the channel alive: the caller must hold a reference to the channel
+until the task finishes, otherwise the task panics.
 -/
 def send (ch : Channel α) (v : α) : BaseIO (Task Unit) := do
   BaseIO.bindTask (sync := true) (← CloseableChannel.send ch.inner v)
@@ -875,7 +856,11 @@ def send (ch : Channel α) (v : α) : BaseIO (Task Unit) := do
 def tryRecv (ch : Channel α) : BaseIO (Option α) :=
   CloseableChannel.tryRecv ch.inner
 
-@[inherit_doc CloseableChannel.recv]
+/--
+Receive a value from the channel, returning a task that will resolve once the transmission could be
+completed. The task does not keep the channel alive: the caller must hold a reference to the channel
+until the task finishes, otherwise the task panics and yields `default`.
+-/
 def recv [Inhabited α] (ch : Channel α) : BaseIO (Task α) := do
   BaseIO.bindTask (sync := true) (← CloseableChannel.recv ch.inner)
     fun

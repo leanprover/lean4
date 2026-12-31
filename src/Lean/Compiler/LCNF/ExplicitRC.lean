@@ -44,8 +44,8 @@ where
       go k s
     | .jp decl k => go k (go decl.value s)
     | .cases cases => cases.alts.foldl (init := s) fun s alt => go alt.getCode s
-    | .sset (k := k) .. | .uset (k := k) .. => go k s
-    | .return .. | .jmp .. | .unreach .. => s
+    | .letValues (k := k) .. | .sset (k := k) .. | .uset (k := k) .. => go k s
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. => s
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 structure VarInfo where
@@ -547,7 +547,7 @@ def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code 
       addIncBeforeConsumeAll args (code.updateLet! decl k)
     | .oproj (var := fvarId) .. =>
       let k ← addDecIfNeeded fvarId k
-      let k ← if ← isBorrowed decl.fvarId then pure k else addInc decl.fvarId k
+      let k ← if !decl.type.isPossibleRef || (← isBorrowed decl.fvarId) then pure k else addInc decl.fvarId k
       pure <| code.updateLet! decl k
     | .uproj (var := fvarId) .. | .sproj (var := fvarId) .. | .unbox (fvarId := fvarId) .. =>
       let k ← addDecIfNeeded fvarId k
@@ -577,6 +577,28 @@ def LetDecl.explicitRc (code : Code .impure) (decl : LetDecl .impure) (k : Code 
   bindVar decl.fvarId
   return k
 
+/--
+When every branch jumps with a projection of the same parent, analyze the join
+parameter as another projection of that parent. The join may borrow it only
+if the backward liveness analysis still sees that borrow at entry.
+-/
+def Context.addJoinParent (ctx : Context) (decl : FunDecl .impure) (k : Code .impure) :
+    Context := Id.run do
+  let #[p] := decl.params | return ctx
+  if p.borrow || !p.type.isPossibleRef || ctx.resetTargets.contains p.fvarId then return ctx
+  let .cases c := k | return ctx
+  let mut parent? := none
+  for alt in c.alts do
+    let .let d (.jmp jp #[.fvar arg]) := alt.getCode | return ctx
+    let .oproj _ parent := d.value | return ctx
+    if jp != decl.fvarId || arg != d.fvarId || ctx.resetTargets.contains arg then return ctx
+    if let some prev := parent? then
+      if prev != parent then return ctx
+    parent? := some parent
+  let some parent := parent? | return ctx
+  unless ctx.derivedValMap.contains parent do return ctx
+  return ctx.addDerivedValue #[parent] p.fvarId
+
 partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
   match code with
   | .let decl k =>
@@ -587,10 +609,15 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
   | .jp decl k =>
     let (decl, jpLive) ←
       withParams decl.params do
+      withReader (·.addJoinParent decl k) do
       withCollectLiveVars do
         let value ← decl.value.explicitRc
-        let value ← addDecForDeadParams decl.params value
-        decl.updateValue value
+        let mut ps := decl.params
+        if let #[p] := ps then
+          if !p.borrow && (← isBorrowed p.fvarId) then
+            ps := #[← p.updateBorrow true]
+        let value ← addDecForDeadParams ps value
+        decl.update decl.type ps value
     withReader (fun ctx => { ctx with jpLiveVarMap := ctx.jpLiveVarMap.insert decl.fvarId jpLive }) do
       let k ← k.explicitRc
       return code.updateFun! decl k
@@ -634,6 +661,19 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
     modifyLive fun _ => liveVars
     let ps := (← findFunDecl? fvarId).get!.params
     let code ← addIncBefore args ps code
+    useArgs args
+    return code
+  | .letValues results f args k =>
+    withParams results do
+      let k ← addDecForDeadParams results (← k.explicitRc)
+      let ps := (← getImpureSignature? f).get!.params
+      let k ← addDecAfterFullApp args ps k
+      let code ← addIncBefore args ps (code.updateCont! k)
+      useArgs args
+      return code
+  | .returnValues args =>
+    setRetLiveVars
+    let code ← addIncBeforeConsumeAll args code
     useArgs args
     return code
   | .return fvarId =>

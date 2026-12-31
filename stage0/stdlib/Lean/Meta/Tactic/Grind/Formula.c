@@ -2447,7 +2447,7 @@ lean_dec(v_proveAtom_1114_);
 lean_dec(v_inst_1113_);
 v___x_1126_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Formula_0__Lean_Meta_Grind_Formula_prove_go___redArg___lam__5___closed__3, &l___private_Lean_Meta_Tactic_Grind_Formula_0__Lean_Meta_Grind_Formula_prove_go___redArg___lam__5___closed__3_once, _init_l___private_Lean_Meta_Tactic_Grind_Formula_0__Lean_Meta_Grind_Formula_prove_go___redArg___lam__5___closed__3);
 v___x_1127_ = l_Lean_indentExpr(v_e_1112_);
-v___x_1128_ = lean_alloc_ctor(7, 2, 0);
+v___x_1128_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_1128_, 0, v___x_1126_);
 lean_ctor_set(v___x_1128_, 1, v___x_1127_);
 v___x_1129_ = l_Lean_throwError___redArg(v_inst_1117_, v_inst_1118_, v___x_1128_);

@@ -178,29 +178,37 @@ def disown (action : ContextAsync α) (prio := Task.Priority.default) : ContextA
 /--
 Runs all computations concurrently and returns the result of the first to complete, which is an
 exception if that computation failed. Each computation runs in its own child context; once the first
-completes, all of these contexts are cancelled.
+completes, or if iterating `xs` throws, all of these contexts are cancelled. Throws an error if `xs`
+is empty.
 -/
 def raceAll [ForM ContextAsync c (ContextAsync α)] (xs : c)
     (prio := Task.Priority.default) : ContextAsync α := do
   let raceCtx ← (← getContext).fork
   let promise ← IO.Promise.new
+  let isEmpty ← IO.mkRef true
 
-  ForM.forM xs fun x => do
-    let ctx ← raceCtx.fork
-    let task ← async (x ctx) prio
+  try
+    ForM.forM xs fun x => do
+      isEmpty.set false
+      let ctx ← raceCtx.fork
+      let task ← async (x ctx) prio
 
-    -- Not `ContextAsync.background`, whose own child context would stay alive until a losing
-    -- computation that ignores cancellation finishes.
-    Async.background (prio := prio) do
-      try
-        let result ← await task
-        promise.resolve (.ok result)
-      catch e =>
-        discard $ promise.resolve (.error e)
+      -- Not `ContextAsync.background`, whose own child context would stay alive until a losing
+      -- computation that ignores cancellation finishes.
+      Async.background (prio := prio) do
+        try
+          let result ← await task
+          promise.resolve (.ok result)
+        catch e =>
+          discard $ promise.resolve (.error e)
 
-  let result ← await promise
-  raceCtx.cancel .cancel
-  Async.ofExcept result
+    if ← isEmpty.get then
+      throw <| .userError "ContextAsync.raceAll requires at least one computation"
+
+    let result ← await promise
+    Async.ofExcept result
+  finally
+    raceCtx.cancel .cancel
 
 /--
 Launches a `ContextAsync` computation as an asynchronous task with a forked child context.

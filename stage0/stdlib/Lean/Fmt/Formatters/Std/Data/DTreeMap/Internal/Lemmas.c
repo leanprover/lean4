@@ -23,7 +23,11 @@ uint8_t l_Lean_Syntax_isNone(lean_object*);
 uint8_t l_Lean_Syntax_matchesNull(lean_object*, lean_object*);
 lean_object* l_Lean_Fmt_fmtSimpToModelLike(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getArgs(lean_object*);
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtTreeMapSimpToModel___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "Std"};
 static const lean_object* l_Lean_Fmt_fmtTreeMapSimpToModel___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtTreeMapSimpToModel___closed__0_value;
 static const lean_string_object l_Lean_Fmt_fmtTreeMapSimpToModel___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 9, .m_capacity = 9, .m_length = 8, .m_data = "DTreeMap"};
@@ -52,7 +56,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__2_value),LEAN_SCALAR_PTR_LITERAL(205, 13, 216, 5, 20, 224, 255, 184)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Fmt_fmtTreeMapSimpToModel(lean_object* v_x_12_, lean_object* v_a_13_, lean_object* v_a_14_){
 _start:
@@ -194,24 +198,27 @@ lean_dec_ref(v_a_57_);
 return v_res_59_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1(){
 _start:
 {
-lean_object* v___x_68_; lean_object* v___x_69_; lean_object* v___x_70_; lean_object* v___x_71_; lean_object* v___x_72_; 
+lean_object* v___x_68_; lean_object* v___x_69_; lean_object* v___x_70_; lean_object* v___x_71_; 
 v___x_68_ = l_Lean_Fmt_fmtAttribute;
 v___x_69_ = ((lean_object*)(l_Lean_Fmt_fmtTreeMapSimpToModel___closed__5));
 v___x_70_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___closed__3));
 v___x_71_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtTreeMapSimpToModel___boxed), 3, 0);
-v___x_72_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_68_, v___x_69_, v___x_70_, v___x_71_);
-return v___x_72_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_68_, v___x_69_, v___x_70_, v___x_71_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___boxed(lean_object* v_a_73_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___boxed(lean_object* v_a_74_){
 _start:
 {
-lean_object* v_res_74_; 
-v_res_74_ = l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1();
-return v_res_74_;
+lean_object* v_res_75_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1();
+v_res_75_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_75_, 0, _res.v0);
+}
+return v_res_75_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_Formatters_Std_Data_DHashMap_Internal_RawLemmas(uint8_t builtin);
@@ -233,7 +240,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1();
+res = l___private_Lean_Fmt_Formatters_Std_Data_DTreeMap_Internal_Lemmas_0__Lean_Fmt_fmtTreeMapSimpToModel___regBuiltin_Lean_Fmt_fmtTreeMapSimpToModel__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

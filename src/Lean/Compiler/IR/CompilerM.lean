@@ -101,6 +101,8 @@ builtin_initialize declMapExt : SimplePersistentEnvExtension Decl DeclMap ←
             return d
           -- Bodies of imported IR decls are not relevant for codegen, only interpretation
           match d with
+          -- Not even an exported function becomes an `extern` with a C name: a call of a C function
+          -- omits the erased arguments, but a compiled Lean function has parameters for them.
           | .fdecl f xs ty b info => return .extern f xs ty { entries := [.opaque] }
           | d => some d
       else entries
@@ -215,8 +217,9 @@ private def findInterpDeclIn (env : @& Environment) (mod : @& Name) (declName : 
 
 set_option compiler.exportBorrowAnnotation true in
 /--
-Whether the lookup of `declName` waits for other threads: the declarations of the current module are known
-only after all previous environment branches are checked. `mod` is as in `findInterpDeclIn`, or anonymous.
+Whether the lookup of `declName` waits for other threads. The declarations of the current module are
+known only after all previous environment branches are checked. `mod` is as in `findInterpDeclIn`, or
+anonymous.
 -/
 @[export lean_ir_lookup_waits]
 private def lookupWaits (env : @& Environment) (mod declName : @& Name) : BaseIO Bool := do

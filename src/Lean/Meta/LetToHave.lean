@@ -254,11 +254,6 @@ private def ensureForall (type : Expr) : M Expr := do
     throwFunctionExpected type
   return type'
 
-/-- Checks that `type`, which is in free-variable form, is a type. -/
-private def checkType (type : Expr) : M Unit := do
-  unless (← whnf (← inferType type)).isSort do
-    throwTypeExpected type
-
 /-- The type of `f a`, where `fnType` is the type of `f` in the form `.forallE ..`. -/
 private def appType (fnType a : Expr) : M Expr := do
   let .forallE _ _ body _ := fnType | unreachable!
@@ -268,12 +263,6 @@ private def appType (fnType a : Expr) : M Expr := do
 private def cacheType (e type : Expr) : M Unit := do
   let k ← key e
   modify fun s => { s with types := s.types.insert k type }
-
-/-- The type of `e`, which is in bound-variable form, if it is already known. -/
-private def cachedType? (e : Expr) : M (Option Expr) := do
-  match e with
-  | .bvar idx => return ((← getLCtx).getFVar! (← bvarFVar idx)).type
-  | _ => return (← get).types[← key e]?
 
 /-- Returns `true` if checking `e` cannot unfold a dependent `let` in scope. -/
 @[inline] private def isClean (e : Expr) (ctx : Context) : Bool :=
@@ -331,8 +320,9 @@ private def withScratch (key : Key) (n : Name) (type : Expr) (value? : Option (E
     | some (v, nondep) => lctx.mkLetDecl fvarId n type v nondep
     | none => lctx.mkLocalDecl fvarId n type
   modify fun s => { s with xs := s.xs.push x }
-  try withLCtx lctx {} (k x)
-  finally modify fun s => { s with xs := s.xs.pop }
+  let r ← withLCtx lctx {} (k x)
+  modify fun s => { s with xs := s.xs.pop }
+  return r
 
 /--
 Enters a binder of the visited term with the domain `t` and its free-variable form `tf`, as
@@ -347,22 +337,15 @@ private def withVisitBinder (key : Key) (n : Name) (t tf : Expr) (value? : Optio
   withScratch key n tf value? fun x => do
     if isCandidate then
       modify fun s => { s with candidates := s.candidates.push x.fvarId! }
-    try
-      let checking ← if isCandidate then pure true else anyLiveCandidate
-      withReader (fun ctx => { ctx with
-          checking
-          cleanSuffix := if clean then ctx.cleanSuffix + 1 else 0 }) do
-        k x
-    finally
-      if isCandidate then
-        modify fun s => { s with candidates := s.candidates.pop }
-        modify fun s => { s with unfoldedPrefix := min s.unfoldedPrefix s.candidates.size }
-
-/-- Checks that the binder domain `t` is a type. `tf` is the free-variable form of `t`. -/
-private def checkDomain (t tf : Expr) : M Unit := do
-  let ctx ← read
-  if ctx.checking && !isClean t ctx then
-    checkType tf
+    let checking ← if isCandidate then pure true else anyLiveCandidate
+    let r ← withReader (fun ctx => { ctx with
+        checking
+        cleanSuffix := if clean then ctx.cleanSuffix + 1 else 0 }) do
+      k x
+    if isCandidate then
+      modify fun s => { s with candidates := s.candidates.pop }
+      modify fun s => { s with unfoldedPrefix := min s.unfoldedPrefix s.candidates.size }
+    return r
 
 mutual
 
@@ -392,15 +375,32 @@ private partial def checkApp (f a : Expr) : M Expr := do
 
 /-- The type, in free-variable form, of `e`, which is in bound-variable form. -/
 private partial def inferTypeBV (e : Expr) : M Expr := do
-  if let some type ← cachedType? e then
+  if let .bvar idx := e then
+    return ((← getLCtx).getFVar! (← bvarFVar idx)).type
+  if let some type := (← get).types[← key e]? then
     return type
   let type ← if !e.hasLooseBVars then inferType e else match e with
     | .mdata _ b => inferTypeBV b
     | .app f a => do appType (← ensureForall (← inferTypeBV f)) a
     | .lam .. | .letE .. => telescopeType e #[]
+    | .forallE n t b _ => do
+      let u ← sortLevel t
+      withScratch (← key e) n (← substEnv t) none fun _ =>
+        return mkSort (mkLevelIMax' u (← sortLevel b))
     | _ => do inferType (← substEnv e)
   cacheType e type
   return type
+
+/-- The universe level of the type `e`, which is in bound-variable form. -/
+private partial def sortLevel (e : Expr) : M Level := do
+  let .sort u ← whnf (← inferTypeBV e) | throwTypeExpected (← substEnv e)
+  return u
+
+/-- Checks that `t`, which is in bound-variable form, is a type, if `t` can reach a candidate. -/
+private partial def checkType (t : Expr) : M Unit := do
+  let ctx ← read
+  if ctx.checking && !isClean t ctx then
+    discard <| sortLevel t
 
 /--
 The type of the telescope of `fun`s and `let`s `e` (in bound-variable form) under the scratch free
@@ -420,13 +420,10 @@ mutual
 
 /--
 Transforms the `let`s of `e`, which is in bound-variable form, and checks the subterms of `e` that
-can unfold a dependent `let`.
+can unfold a dependent `let`. `mvarHead?` is `some b` if it is known whether the head of `e` is a
+metavariable.
 -/
-private partial def visit (e : Expr) : M Expr :=
-  visitAt e (e.hasExprMVar && e.getAppFn.isMVar)
-
-/-- `visit e`, where `mvarHead` is `true` if the head of `e` is a metavariable. -/
-private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
+private partial def visit (e : Expr) (mvarHead? : Option Bool := none) : M Expr := do
   match e with
   | .bvar .. | .fvar .. | .sort .. | .const .. | .lit .. => return e
   | .mvar .. => return e
@@ -439,6 +436,7 @@ private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
     let k ← key e
     if let some r := (← get).visited[k]? then
       return r
+    let mvarHead := mvarHead?.getD (e.hasExprMVar && e.getAppFn.isMVar)
     if check && mvarHead then
       checkMVar e.getAppFn.mvarId! (← e.getAppArgs.mapM substEnv)
     let r ← visitCore e k mvarHead
@@ -448,9 +446,8 @@ private partial def visitAt (e : Expr) (mvarHead : Bool) : M Expr := do
 /-- Visits the binder domain `t` and returns the result together with its free-variable form. -/
 private partial def visitDomain (t : Expr) : M (Expr × Expr) := do
   let t' ← visit t
-  let tf ← substEnv t'
-  checkDomain t tf
-  return (t', tf)
+  checkType t
+  return (t', ← substEnv t')
 
 /-- Visits `e`, which has the key `k`. -/
 private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr := do
@@ -470,9 +467,8 @@ private partial def visitCore (e : Expr) (k : Key) (mvarHead : Bool) : M Expr :=
     let (t', tf) ← visitDomain t
     withVisitBinder k n t tf none fun _ => do
       let b' ← visit b
-      let ctx ← read
-      if ctx.checking && !b.isForall && !isClean b ctx then
-        checkType (← substEnv b')
+      unless b.isForall do
+        checkType b
       return e.updateForallE! t' b'
   | .letE n t v b nondep =>
     let (t', tf) ← visitDomain t
@@ -494,7 +490,7 @@ Visits the application `e`. If `mvarHead` is `true`, the head of `e` is a metava
 -/
 private partial def visitApp (e : Expr) (mvarHead : Bool) : M Expr := do
   let .app f a := e | unreachable!
-  let f' ← if !mvarHead then visitAt f false else if f.isMVar then pure f else visitApp f true
+  let f' ← if !mvarHead then visit f (some false) else if f.isMVar then pure f else visitApp f true
   let r := e.updateApp! f' (← visit a)
   let ctx ← read
   if ctx.checking && !isClean e ctx then

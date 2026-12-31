@@ -132,6 +132,37 @@ def shiftedUnions (n : Nat) : MetaM Expr := do
   let e := (List.range (n + 1)).foldl (init := u) fun e _ => .lam `z nat e .default
   return .letE `x nat (mkNatLit 0) e false
 
+/-- `let x := 0; ∀ a₁ : Nat, let y₁ := x; ∀ a₂ : Nat, let y₂ := y₁; …; Fin yₙ`. -/
+def letForall (n : Nat) : MetaM Expr := do
+  let e := (List.range n).foldl (init := mkApp (mkConst ``Fin) (.bvar 0)) fun e _ =>
+    .forallE `a nat (.letE `y nat (.bvar 1) e false) .default
+  return .letE `x nat (mkNatLit 0) e false
+
+/-- `let x := 0; ∀ h₁ : (let y₁ := x; ∀ h₂ : (let y₂ := y₁; … Fin yₙ), Nat), Nat`. -/
+def letDomains (n : Nat) : MetaM Expr := do
+  let d := (List.range n).foldl (init := mkApp (mkConst ``Fin) (.bvar 0)) fun d _ =>
+    .letE `y nat (.bvar 0) (.forallE `h d nat .default) false
+  return .letE `x nat (mkNatLit 0) (.forallE `h d nat .default) false
+
+/--
+`let x := 0; P T ∧ P (Fin (x + 1) → T) ∧ … ∧ P (Fin (x + n) → T)` with `P D = Nonempty (D → Nat)`
+and one shared `T = Nat → … → Nat` of `n` arrows.
+-/
+def sharedArrowDomains (n : Nat) : MetaM Expr := do
+  let t := (List.range n).foldl (init := nat) fun t _ => .forallE `a nat t .default
+  let p (d : Expr) := mkApp (mkConst ``Nonempty [1]) (.forallE `d d nat .default)
+  let fin (i : Nat) := mkApp (mkConst ``Fin) (mkApp2 (mkConst ``Nat.add) (.bvar 0) (mkNatLit i))
+  let e := (List.range n).foldl (init := p t) fun e i =>
+    mkApp2 (mkConst ``And) e (p (.forallE `i (fin (i + 1)) t .default))
+  return .letE `x nat (mkNatLit 0) e false
+
+/-- `let x := 0; (… (x + T) + …) + T` with `n` occurrences of one shared `T = ?m 0 … 0`. -/
+def sharedMVarSpine (n : Nat) : MetaM Expr := do
+  let ty := (List.range n).foldl (init := nat) fun t _ => .forallE `a nat t .default
+  let t := mkAppN (← mkFreshExprMVar ty) (.replicate n (mkNatLit 0))
+  let e := (List.range n).foldl (init := Expr.bvar 0) fun e _ => mkApp2 (mkConst ``Nat.add) e t
+  return .letE `x nat (mkNatLit 0) e false
+
 /-- The head `?d` of a delayed assignment `?d #[z] := ?p`, where `z : Nat := 0` is a `let`. -/
 def delayedHead : MetaM Expr := do
   withLetDecl `z nat (mkNatLit 0) fun z => do
@@ -231,6 +262,10 @@ run_meta do
   checkScaling "dependentTower" dependentTower 100
   checkScaling "farTower" farTower 100
   checkScaling "shiftedUnions" shiftedUnions 100
+  checkScaling "letForall" letForall 50
+  checkScaling "letDomains" letDomains 50
+  checkScaling "sharedArrowDomains" sharedArrowDomains 50
+  checkScaling "sharedMVarSpine" sharedMVarSpine 200
   checkScaling "delayedChain" delayedChain 100
   checkScaling "dependentLambdaValue" dependentLambdaValue 100
   checkScaling "sharedMVar" sharedMVar 100

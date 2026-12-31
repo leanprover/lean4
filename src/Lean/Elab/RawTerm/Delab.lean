@@ -39,15 +39,9 @@ def isIdent (s : String) : Bool :=
   | [] => false
   | c :: cs => isIdFirst c && cs.all isIdRest
 
-def componentToRaw (s : String) : String :=
-  if isIdent s then s else "«" ++ s ++ "»"
-
-def nameToRaw : Name → String
-  | .anonymous => "«»"
-  | .str .anonymous s => componentToRaw s
-  | .str p s => nameToRaw p ++ "." ++ componentToRaw s
-  | .num .anonymous n => "«" ++ toString n ++ "»"
-  | .num p n => nameToRaw p ++ "." ++ toString n
+/-- `n` in raw syntax, for `isPrintableName n`. -/
+def nameToRaw (n : Name) : String :=
+  n.toStringWithSep "." (escape := true)
 
 /-- Whether raw terms can express `n`: `«…»` cannot quote a name component containing `»`, `⟧`
 would end the raw term, and a numeric first component would be read as a string (`«7»`). -/
@@ -68,7 +62,8 @@ partial def checkPrintableLevel : Level → MetaM Unit
 /-- A local name; keywords must be quoted since they are only recognized unquoted. -/
 def localToRaw (n : Name) : String :=
   match n with
-  | .str .anonymous s => if keywords.contains s then "«" ++ s ++ "»" else componentToRaw s
+  | .str .anonymous s =>
+    if keywords.contains s then idBeginEscape.toString ++ s ++ idEndEscape.toString else nameToRaw n
   | _ => nameToRaw n
 
 /-- Append `l` in raw syntax to `acc`, which is extended in place. -/
@@ -81,19 +76,24 @@ partial def appendLevel (acc : String) (l : Level) : String :=
       | .param n => acc ++ nameToRaw n
       | .max a b => appendLevel (appendLevel (acc ++ "(max ") a ++ " ") b ++ ")"
       | .imax a b => appendLevel (appendLevel (acc ++ "(imax ") a ++ " ") b ++ ")"
-      | .mvar _ => acc ++ "?u"
+      -- `exprToRaw` and `printHole` reject universe metavariables
+      | .mvar _ => unreachable!
       | _ => acc ++ "0"
     if k == 0 then acc else acc ++ "+" ++ toString k
 
 /-- Append the universe levels `.{l₁, …, lₙ}` to `acc`. -/
-def appendLevels (acc : String) (ls : List Level) : String :=
-  let acc := ls.foldl (init := (acc ++ ".{", true)) (fun (acc, first) l =>
-    (appendLevel (if first then acc else acc ++ ", ") l, false)) |>.1
-  acc ++ "}"
+def appendLevels (acc : String) (ls : List Level) : String := Id.run do
+  let mut acc := acc ++ ".{"
+  let mut first := true
+  for l in ls do
+    unless first do acc := acc ++ ", "
+    acc := appendLevel acc l
+    first := false
+  return acc ++ "}"
 
 def strLitToRaw (s : String) : String := Id.run do
   let mut r := "\""
-  for c in s.toList do
+  for c in s do
     if c == '"' then r := r ++ "\\\""
     else if c == '\\' then r := r ++ "\\\\"
     else if c == '\n' then r := r ++ "\\n"
@@ -273,7 +273,7 @@ structure CountState where
   skeletons : Std.HashMap Expr (Std.HashSet (Array Nat)) := {}
   memo : Memo := {}
 
-def withMemoC (act : StateM Memo α) : StateM CountState α := do
+def withCountMemo (act : StateM Memo α) : StateM CountState α := do
   let m ← modifyGet fun s => (s.memo, { s with memo := {} })
   let (r, m) := act.run m
   modify fun s => { s with memo := m }
@@ -286,7 +286,7 @@ height. -/
 partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Nat USize := {}) :
     StateM CountState Unit := do
   if isUnshared e then return
-  let home ← withMemoC (homeOf e)
+  let home ← withCountMemo (homeOf e)
   let key := (e, match home with | some k => ctx.findD k 0 | none => 0)
   let c := (← get).counts.getD key 0
   modify fun s => { s with counts := s.counts.insert key (c+1) }
@@ -301,8 +301,8 @@ partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Na
           | none => some (({} : Std.HashSet (Array Nat)).insert ls) }
   let go (e : Expr) := countOcc e litPatterns ctx
   let goBody (b : Expr) := do
-    let body ← withMemoC (bodyOf e b)
-    countOcc body litPatterns (ctx.insert (← withMemoC (heightOf e)) (exprPtr e))
+    let body ← withCountMemo (bodyOf e b)
+    countOcc body litPatterns (ctx.insert (← withCountMemo (heightOf e)) (exprPtr e))
   match e with
   | .app f a => go f; go a
   | .lam _ t b _ | .forallE _ t b _ => go t; goBody b
@@ -363,7 +363,7 @@ structure BinderName where
   name : String
   suffix? : Option NameSuffix := none
 
-structure PState where
+structure PrintState where
   /-- `frames[0]` is the top level, `frames[p+1]` the body of the binder at position `p` -/
   frames : Array Frame := #[{}]
   /-- printed names of the binders, by position -/
@@ -389,45 +389,46 @@ structure PState where
   /-- abort when the output exceeds this many bytes (0: unlimited) -/
   maxBytes : Nat := 0
 
-abbrev PM := StateT PState MetaM
+abbrev PrintM := StateT PrintState MetaM
 
-def withMemo (act : StateM Memo α) : PM α := do
+def withMemo (act : StateM Memo α) : PrintM α := do
   let m ← modifyGet fun s => (s.memo, { s with memo := {} })
   let (r, m) := act.run m
   modify fun s => { s with memo := m }
   return r
 
 /-- Apply `f` to the current frame, in place. -/
-@[inline] def modifyTop (f : Frame → Frame) : PM Unit :=
+@[inline] def modifyTop (f : Frame → Frame) : PrintM Unit :=
   modify fun st => { st with frames := st.frames.modify (st.frames.size - 1) f }
 
-def checkSize : PM Unit := do
+/-- Add `n` bytes to the output size, checking `maxBytes`. -/
+def addSize (n : Nat) : PrintM Unit := do
+  modify fun st => { st with size := st.size + n }
   let st ← get
   if st.maxBytes != 0 && st.size > st.maxBytes then
     throwError "raw delab: output exceeds {st.maxBytes} bytes"
 
 /-- Append new text to the current frame. -/
-def emit (s : String) : PM Unit := do
+def emit (s : String) : PrintM Unit := do
   modifyTop fun f => { f with out := f.out ++ .str s }
-  modify fun st => { st with size := st.size + s.utf8ByteSize }
-  checkSize
+  addSize s.utf8ByteSize
 
 /-- Append already emitted text (moved, so not counted again). -/
-def emitDoc (d : Doc) : PM Unit :=
+def emitDoc (d : Doc) : PrintM Unit :=
   modifyTop fun f => { f with out := f.out ++ d }
 
 /-- Emit a binder keyword; at the start of a scope, it is kept apart (see `Frame`). -/
-def emitLeadKw (kw : String) : PM Unit := do
+def emitLeadKw (kw : String) : PrintM Unit := do
   let f := (← get).frames.back!
   if f.leadKw.isNone && f.out matches .empty then
     modifyTop ({ · with leadKw := some kw })
-    modify fun st => { st with size := st.size + kw.utf8ByteSize }
+    addSize kw.utf8ByteSize
   else
     emit kw
 
 /-- Run `act` and return the text it emits into the current frame (instead of emitting it).
 Meta-lets it defines still go to their home frames. -/
-def capture (act : PM Unit) : PM Doc := do
+def capture (act : PrintM Unit) : PrintM Doc := do
   let f := (← get).frames.back!
   let (savedOut, savedKw) := (f.out, f.leadKw)
   modifyTop ({ · with out := .empty, leadKw := none })
@@ -445,7 +446,7 @@ def baseName (n : Name) : String :=
 
 /-- A name for a binder with base name `n` that is not in scope. Suffixes of names that left scope
 are reused, most recent first. -/
-def freshName (n : Name) : PM BinderName := do
+def freshName (n : Name) : PrintM BinderName := do
   let base := baseName n
   let used := (← get).used
   if !used.contains base then return { name := base }
@@ -466,7 +467,7 @@ def freshName (n : Name) : PM BinderName := do
 
 /-- Enter the binder named `nm` with height `hgt`: its name comes into scope, and a frame for its
 body is pushed. -/
-def pushBinder (nm : BinderName) (hgt : Nat) (binder : Expr) : PM Unit :=
+def pushBinder (nm : BinderName) (hgt : Nat) (binder : Expr) : PrintM Unit :=
   modify fun st => { st with
     heightPos := st.heightPos.alter hgt fun ps => some (st.names.size :: ps.getD [])
     binders := st.binders.push (exprPtr binder)
@@ -476,7 +477,7 @@ def pushBinder (nm : BinderName) (hgt : Nat) (binder : Expr) : PM Unit :=
     frames := st.frames.push {} }
 
 /-- Leave the binder with height `hgt`, returning the frame of its body. -/
-def popBinder (hgt : Nat) : PM Frame := do
+def popBinder (hgt : Nat) : PrintM Frame := do
   let f := (← get).frames.back!
   modify fun st =>
     { st with
@@ -498,7 +499,7 @@ def shareBase (e : Expr) : String :=
   | .forallE .. => "ty"
   | _ => "s"
 
-def shareName (e : Expr) (base? : Option String := none) : PM String := do
+def shareName (e : Expr) (base? : Option String := none) : PrintM String := do
   let base := base?.getD (shareBase e)
   let mut cand := base
   if (← get).defNames.contains base then
@@ -510,12 +511,12 @@ def shareName (e : Expr) (base? : Option String := none) : PM String := do
   return cand
 
 /-- The current binder instance of height `k` (see `OccKey`). -/
-def instanceOf (k : Nat) : PM USize := do
+def instanceOf (k : Nat) : PrintM USize := do
   let st ← get
   let some (p :: _) := st.heightPos[k]? | throwError "raw delab: unbound height {k}"
   return st.binders[p]!
 
-def isShared (e : Expr) : PM Bool := do
+def isShared (e : Expr) : PrintM Bool := do
   if isUnshared e || e.hasLooseBVars then return false
   let inst ← match ← withMemo (homeOf e) with
     | none => pure 0
@@ -524,7 +525,7 @@ def isShared (e : Expr) : PM Bool := do
 
 /-- The index of the frame of the scope where a meta-let for `e` is placed: the body of the
 innermost binder with the height of `e`'s home. -/
-def homeFrame (e : Expr) : PM Nat := do
+def homeFrame (e : Expr) : PrintM Nat := do
   match ← withMemo (homeOf e) with
   | none => return 0
   | some k =>
@@ -533,7 +534,7 @@ def homeFrame (e : Expr) : PM Nat := do
 
 /-- If `e` is printed through a literal pattern: the pattern's function and the literal
 arguments. -/
-def patternUse? (e : Expr) : PM (Option (Expr × Array Nat)) := do
+def patternUse? (e : Expr) : PrintM (Option (Expr × Array Nat)) := do
   if (← get).patterns.isEmpty || isAtomic e || e.hasLooseBVars then return none
   let some { skeleton := sk, lits := ls, .. } := abstractLits e | return none
   let some pat := (← get).patterns[sk]? | return none
@@ -554,13 +555,13 @@ where
     return args.mapM id
 
 /-- Is `e` printed as an application `(f a₁ … aₙ)` by `prCore`? -/
-def isPlainApp (e : Expr) : PM Bool := do
+def isPlainApp (e : Expr) : PrintM Bool := do
   return e.isApp && !e.getAppFn.isMVar && !(← isShared e) && (← patternUse? e).isNone &&
     (← caseView? e).isNone
 
 /-- Is `e` the start of a chain of at least `n` applications, each in the last argument of the
 previous one? -/
-def isAppChain (e : Expr) (n : Nat) : PM Bool := do
+def isAppChain (e : Expr) (n : Nat) : PrintM Bool := do
   let mut e := e
   for _ in 0...n do
     unless ← isPlainApp e do return false
@@ -569,7 +570,7 @@ def isAppChain (e : Expr) (n : Nat) : PM Bool := do
 
 /-- Split the application `e` into a head and arguments: the head is the longest shared proper
 prefix of the spine, so that it is printed as a meta-let. -/
-def splitApp (e : Expr) : PM (Expr × Array Expr) := do
+def splitApp (e : Expr) : PrintM (Expr × Array Expr) := do
   let mut f := e.appFn!
   let mut nargs := 1
   while f.isApp && !(← isShared f) do
@@ -579,55 +580,54 @@ def splitApp (e : Expr) : PM (Expr × Array Expr) := do
 
 mutual
 
-partial def pr (e : Expr) : PM Unit := do
+partial def printTerm (e : Expr) : PrintM Unit := do
   if (← isShared e) then emit ("$" ++ (← defOf e)) else
   if let some (fn, args) ← patternUse? e then
     emit ("($" ++ (← defOf fn (base? := shareBase e)))
     for a in args do emit (" " ++ toString a)
     emit ")"
     return
-  prCore e
+  printCore e
 
 /-- Return the meta-let name for the shared term `e`, emitting its definition in its home scope
 if needed. -/
-partial def defOf (e : Expr) (base? : Option String := none) : PM String := do
+partial def defOf (e : Expr) (base? : Option String := none) : PrintM String := do
   let fi ← homeFrame e
   if let some n := (← get).frames[fi]!.defs[e]? then return n
   let name ← shareName e base?
-  let text ← capture (prCore e)
-  let defText := Doc.str ("raw_let $" ++ name ++ " := ") ++ text ++ .str ";\n"
+  let text ← capture (printCore e)
+  let head := "raw_let $" ++ name ++ " := "
+  let tail := ";\n"
+  addSize (head.utf8ByteSize + tail.utf8ByteSize)
+  let defText := Doc.str head ++ text ++ .str tail
   modify fun st => { st with
-    size := st.size + name.utf8ByteSize + 14
     frames := st.frames.modify fi fun home =>
       { home with defOut := home.defOut ++ defText, defs := home.defs.insert e name } }
   return name
 
 /-- Arguments that are binders are parenthesized for readability (`(t)` is just `t`). -/
-partial def prArg (e : Expr) : PM Unit := do
+partial def printArg (e : Expr) : PrintM Unit := do
   match e with
   | .lam .. | .forallE .. | .letE .. | .proj .. =>
-    if (← isShared e) then pr e else emit "("; pr e; emit ")"
-  | _ => pr e
+    if (← isShared e) then printTerm e else emit "("; printTerm e; emit ")"
+  | _ => printTerm e
 
 /-- Print the binder `e` (a `fun`/`∀`). Consecutive binders are grouped unless a meta-let has to
 be placed between them. -/
-partial def prBinder (e : Expr) (isLam : Bool) (n : Name) (t b : Expr) (bi : BinderInfo) :
-    PM Unit := do
-  let (o, c) := match bi with
-    | .default => ("(", ")") | .implicit => ("{", "}")
-    | .instImplicit => ("[", "]") | .strictImplicit => ("⦃", "⦄")
+partial def printBinder (e : Expr) (isLam : Bool) (n : Name) (t b : Expr) (bi : BinderInfo) :
+    PrintM Unit := do
   let kw := if isLam then "fun " else "∀ "
   emitLeadKw kw
-  emit o
+  emit bi.leftBracket.toString
   -- the type is printed before the binder's name comes into scope
-  let ty ← capture (pr t)
+  let ty ← capture (printTerm t)
   let nm ← freshName n
-  emit (nm.name ++ " : "); emitDoc ty; emit c
+  emit (nm.name ++ " : "); emitDoc ty; emit bi.rightBracket.toString
   let hgt ← withMemo (heightOf e)
   let body ← withMemo (bodyOf e b)
   pushBinder nm hgt e
   let bodyShared ← isShared body
-  pr body
+  printTerm body
   let f ← popBinder hgt
   -- group with a directly following binder of the same kind if no meta-let sits in between
   if f.defOut matches .empty && f.leadKw == some kw && !bodyShared then
@@ -639,17 +639,17 @@ partial def prBinder (e : Expr) (isLam : Bool) (n : Name) (t b : Expr) (bi : Bin
 
 /-- Print the application `e` as `(f a₁ … aₙ)`. A long chain of applications in the last argument
 is printed as `(f a <| g b <| h c <| …)` rather than `(f a (g b (h c …)))`. -/
-partial def prApp (e : Expr) : PM Unit := do
+partial def printApp (e : Expr) : PrintM Unit := do
   emit "("
   let mut e := e
   let mut chain := false
   repeat
     let (f, args) ← splitApp e
     -- a shared `fun` in head position would be beta-reduced by the parser
-    if f.isLambda then emit "("; prCore f; emit ")" else pr f
+    if f.isLambda then emit "("; printCore f; emit ")" else printTerm f
     for a in args.pop do
       emit " "
-      prArg a
+      printArg a
     let last := args.back!
     if ← (if chain then isPlainApp last else isAppChain last 4) then
       emit " <| "
@@ -657,11 +657,11 @@ partial def prApp (e : Expr) : PM Unit := do
       e := last
     else
       emit " "
-      prArg last
+      printArg last
       break
   emit ")"
 
-partial def prCore (e : Expr) : PM Unit := do
+partial def printCore (e : Expr) : PrintM Unit := do
   match e with
   | .bvar i => emit ("#" ++ toString i)
   | .fvar fid =>
@@ -672,8 +672,12 @@ partial def prCore (e : Expr) : PM Unit := do
     else
       let some decl := (← getLCtx).find? fid | throwError "raw delab: unknown free variable"
       checkPrintableName decl.userName
+      -- the parser resolves the name to the innermost local with that name
+      unless (← getLCtx).findFromUserName? decl.userName |>.any (·.fvarId == fid) do
+        throwError "raw delab: the local `{decl.userName}` is shadowed by a later local of the \
+          same name, which raw terms cannot express"
       emit (localToRaw decl.userName)
-  | .mvar _ => prHole e
+  | .mvar _ => printHole e
   | .sort l =>
     match l with
     | .zero => emit "Prop"
@@ -689,74 +693,75 @@ partial def prCore (e : Expr) : PM Unit := do
   | .lit (.natVal n) => emit (toString n)
   | .lit (.strVal s) => emit (strLitToRaw s)
   | .lit (.byteArrayVal bs) => emit bs.quote
-  | .mdata _ e => pr e
+  | .mdata _ e => printTerm e
   | .proj s i e =>
     checkPrintableName s
     emit ("proj @" ++ nameToRaw s ++ " " ++ toString i ++ " ")
-    pr e
+    printTerm e
   | .app .. =>
-    if e.getAppFn.isMVar then return ← prHole e
-    if let some v ← caseView? e then return ← prCase v
-    prApp e
-  | .lam n t b bi => prBinder e true n t b bi
-  | .forallE n t b bi => prBinder e false n t b bi
+    if e.getAppFn.isMVar then return ← printHole e
+    if let some v ← caseView? e then return ← printCase v
+    printApp e
+  | .lam n t b bi => printBinder e (isLam := true) n t b bi
+  | .forallE n t b bi => printBinder e (isLam := false) n t b bi
   | .letE n t v b nondep =>
     emit (if nondep then "have " else "let ")
-    let tDoc ← capture (pr t)
-    let vDoc ← capture (pr v)
+    let tDoc ← capture (printTerm t)
+    let vDoc ← capture (printTerm v)
     let nm ← freshName n
     emit (nm.name ++ " : "); emitDoc tDoc
     emit " := "; emitDoc vDoc; emit "; "
     let hgt ← withMemo (heightOf e)
     let body ← withMemo (bodyOf e b)
     pushBinder nm hgt e
-    pr body
+    printTerm body
     let f ← popBinder hgt
     emitDoc f.text
 
-partial def prCase (v : CaseView) : PM Unit := do
+partial def printCase (v : CaseView) : PrintM Unit := do
   unless v.extra.isEmpty do emit "("
   emit "case"
   if let some l := v.motiveLvl? then
     checkPrintableLevel l
     emit (appendLevels "" [l])
   emit " "
-  pr v.major
+  printTerm v.major
   emit " : "
-  pr v.majorTy
+  printTerm v.majorTy
   let nb := v.ind.numIndices + 1
   if v.nondep then
     let mut body := v.motiveFn
     for _ in 0...nb do body := body.bindingBody!
     emit " returns "
-    pr body
+    printTerm body
   else
     emit " motive "
-    pr v.motiveFn
+    printTerm v.motiveFn
   emit " {"
   for minor in v.minors, ctor in v.ctors, i in 0...v.minors.size do
     emit (if i == 0 then " " else " | ")
     emit (ctorToRaw v.ind.name ctor)
-    prAltBinders minor (← getConstInfoCtor ctor).numFields
+    printAltBinders minor (← getConstInfoCtor ctor).numFields
   if let some el := v.else? then
     emit " | _"
-    if el.bindingBody!.hasLooseBVars then prAltBinders el 1
-    else emit " => "; pr el.bindingBody!
+    if el.bindingBody!.hasLooseBVars then printAltBinders el 1
+    else emit " => "; printTerm el.bindingBody!
   emit " }"
   unless v.extra.isEmpty do
-    for a in v.extra do emit " "; prArg a
+    for a in v.extra do emit " "; printArg a
     emit ")"
 where
   ctorToRaw (indName c : Name) : String :=
-    match c.replacePrefix indName .anonymous with
-    | .str .anonymous s => if isIdent s && !keywords.contains s then s else "@" ++ nameToRaw c
+    match c with
+    | .str p s =>
+      if p == indName && isIdent s && !keywords.contains s then s else "@" ++ nameToRaw c
     | _ => "@" ++ nameToRaw c
 
 /-- Print the `case` alternative `e`, which binds `n` fields (or the catch-all's hypothesis), as
 ` x₁ … xₙ => body`: the binders have no types, since the parser computes them from the `casesOn`
 type. Meta-lets placed at these binders come after the `=>`. -/
-partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
-  if n == 0 then emit " => "; return ← pr e
+partial def printAltBinders (e : Expr) (n : Nat) : PrintM Unit := do
+  if n == 0 then emit " => "; return ← printTerm e
   let mut cur := e
   let mut names := #[]
   let mut hgts := #[]
@@ -769,7 +774,7 @@ partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
     names := names.push nm.name
     hgts := hgts.push hgt
     cur := body
-  pr cur
+  printTerm cur
   -- the text of each binder's scope goes into the enclosing scope; the outermost one after the
   -- names, so that no meta-let comes before the `=>`
   let mut text := Doc.empty
@@ -783,7 +788,7 @@ partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
 
 /-- Print an unassigned metavariable `?m`, or `?m a₁ … aₙ` as built by `elimMVarDeps` under
 binders, as a typed hole. A delayed-assigned `?m` is named after its pending goal. -/
-partial def prHole (e : Expr) : PM Unit := do
+partial def printHole (e : Expr) : PrintM Unit := do
   let .mvar m := e.getAppFn | unreachable!
   let goal := match (← getDelayedMVarAssignment? m) with
     | some d => d.mvarIdPending
@@ -802,7 +807,7 @@ partial def prHole (e : Expr) : PM Unit := do
   let nm := if userName.isAnonymous || userName.hasMacroScopes || !isPrintableName userName then "_"
     else localToRaw userName
   emit ("(?" ++ nm ++ " : ")
-  pr ty
+  printTerm ty
   emit ")"
 
 end
@@ -845,7 +850,7 @@ public def exprToRaw (e : Expr) (share := true) (maxBytes := 0) (litPatterns := 
       throwError "raw delab: the local `{decl.userName}` has the free variable id \
         `{decl.fvarId.name}`, which the raw term printer reserves for its own use"
     used := used.insert (localToRaw decl.userName)
-  let ((), st) ← (pr e).run { counts := cs.counts, memo := cs.memo, used, maxBytes, patterns }
+  let ((), st) ← (printTerm e).run { counts := cs.counts, memo := cs.memo, used, maxBytes, patterns }
   return st.frames[0]!.text.render
 
 end Lean.Elab.RawTerm.Delab

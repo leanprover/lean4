@@ -21,12 +21,8 @@ Returns `none` for let decls.
 protected def LocalDecl.ppAsBinder : LocalDecl → Option MessageData
   | .ldecl .. => none
   | .cdecl _ fvarId _ type binderInfo _ =>
-    let (lBracket, rBracket) : String × String := match binderInfo with
-      | .implicit       => ("{", "}")
-      | .strictImplicit => ("⦃", "⦄")
-      | .instImplicit   => ("[", "]")
-      | .default        => ("(", ")")
-    some <| .bracket lBracket m!"{mkFVar fvarId} : {type}" rBracket
+    some <| .bracket binderInfo.leftBracket.toString m!"{mkFVar fvarId} : {type}"
+      binderInfo.rightBracket.toString
 
 /--
 Pretty-prints a free variable and its type as a binder,

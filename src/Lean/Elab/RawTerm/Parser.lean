@@ -293,14 +293,6 @@ it and the whitespace after it. -/
 
 def binderInfos : Array BinderInfo := #[.default, .implicit, .strictImplicit, .instImplicit]
 
-/-- The opening bracket of a binder group with this binder info. -/
-def _root_.Lean.BinderInfo.leftBracket : BinderInfo → Char
-  | .default => '(' | .implicit => '{' | .strictImplicit => '⦃' | .instImplicit => '['
-
-/-- The closing bracket of a binder group with this binder info. -/
-def _root_.Lean.BinderInfo.rightBracket : BinderInfo → Char
-  | .default => ')' | .implicit => '}' | .strictImplicit => '⦄' | .instImplicit => ']'
-
 /-- If a binder group opens next, skip its opening bracket and the whitespace after it, and return
 the group's binder info. -/
 def tryBinderBracket? : M (Option BinderInfo) :=
@@ -673,7 +665,7 @@ partial def parseTermCore : M Expr := do
   | some n =>
     -- keywords are atomic names that are not quoted with `«…»`
     let kw := match n with
-      | .str .anonymous s => if isTokAt inp p "«" then "" else s
+      | .str .anonymous s => if p.get inp == idBeginEscape then "" else s
       | _ => ""
     match kw with
     | "Sort" => return .sort ((← parseLevelsOpt).headD .zero)

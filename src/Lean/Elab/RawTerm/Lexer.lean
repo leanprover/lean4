@@ -100,23 +100,23 @@ def scanNat (inp : String) (p : String.Pos.Raw) : Option (Lexed Nat) := Id.run d
 a numeral. -/
 partial def scanComponent (inp : String) (acc : Name) (i : String.Pos.Raw) (allowNum : Bool) :
     Except LexError (Option (Lexed Name)) := do
-  if isTokAt inp i "«" then
-    let start := i + "«"
+  if i.atEnd inp then return none
+  let c := i.get inp
+  if c == idBeginEscape then
+    let start := i + c
     let stop := toClose start
-    if stop.atEnd inp then throw { pos := i, msg := "unterminated identifier escape `«`" }
-    return some { val := .str acc (String.Pos.Raw.extract inp start stop), stop := stop + "»" }
-  let b := byteAt inp i
-  if isDigitB b then
+    if stop.atEnd inp then
+      throw { pos := i, msg := s!"unterminated identifier escape `{idBeginEscape}`" }
+    return some { val := .str acc (String.Pos.Raw.extract inp start stop), stop := stop + idEndEscape }
+  if c.isDigit then
     unless allowNum do return none
     return (scanNat inp i).map fun n => { n with val := .num acc n.val }
-  if b == 0 then return none
-  let c := i.get inp
   unless isIdFirst c do return none
   let stop := rest (i + c)
   return some { val := .str acc (String.Pos.Raw.extract inp i stop), stop }
 where
   toClose (j : String.Pos.Raw) : String.Pos.Raw :=
-    if j.atEnd inp || isTokAt inp j "»" then j else toClose (j.next inp)
+    if j.atEnd inp || j.get inp == idEndEscape then j else toClose (j.next inp)
   rest (j : String.Pos.Raw) : String.Pos.Raw :=
     let b := byteAt inp j
     if b < 0x80 then

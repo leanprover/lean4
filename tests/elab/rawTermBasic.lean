@@ -231,3 +231,15 @@ open Lean Meta Elab.RawTerm in
   let fid : FVarId := ⟨.num `_raw_hgt 0⟩
   withLCtx ((← getLCtx).mkLocalDecl fid `x (mkConst ``Nat)) (← getLocalInstances) do
     discard <| Delab.exprToRaw (.lam `y (mkConst ``Nat) (mkFVar fid) .default)
+
+-- a local shadowed by a later local of the same name cannot be referred to by its name
+/--
+error: raw delab: the local `x` is shadowed by a later local of the same name, which raw terms cannot express
+-/
+#guard_msgs in
+open Lean Meta Elab.RawTerm in
+#eval show MetaM Unit from do
+  withLocalDeclD `x (mkConst ``Nat) fun x₁ => withLocalDeclD `x (mkConst ``Nat) fun x₂ => do
+    -- the innermost `x` is fine
+    discard <| Delab.exprToRaw x₂
+    discard <| Delab.exprToRaw x₁

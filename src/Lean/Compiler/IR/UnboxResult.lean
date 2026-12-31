@@ -22,7 +22,7 @@ fields and no scalars. Erased fields do not affect the layout.
 @[builtin_doc]
 builtin_initialize unboxAttr : TagAttribute ←
   registerTagAttribute `unbox "compiler tries to unbox result values if their types are tagged with `[unbox]`" fun declName => do
-    let cinfo ← getConstInfo declName;
+    let cinfo ← withoutExporting <| getConstInfo declName
     match cinfo with
     | ConstantInfo.inductInfo v =>
       if v.isRec then throwError "Cannot add attribute `[unbox]` to `{.ofConstName declName}`: Recursive inductive datatypes are not supported"

@@ -1709,7 +1709,9 @@ private def applyComputedFields (indViews : Array InductiveView) : CommandElabM 
         |>.set `elaboratingComputedFields true}) <|
     elabCommand <| ← `(mutual $computedFieldDefs* end)
 
+  let isAbstract := indViews.any (isAbstractInductive (← getEnv) ·.declName)
   liftTermElabM do Term.withDeclName indViews[0]!.declName do
+    withoutExporting (when := isAbstract) do
     ComputedFields.setComputedFields computedFields
 
 private def applyDerivingHandlers (views : Array InductiveView) : CommandElabM Unit := do

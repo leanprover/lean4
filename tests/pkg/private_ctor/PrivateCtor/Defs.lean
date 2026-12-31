@@ -123,3 +123,31 @@ public def Child.make : Child := { p := 11, q := (4 : Nat) }
 public structure Open where
   s : S
   n : Nat
+
+/-- Returned by value, so all modules must agree on its representation. -/
+@[unbox] public inductive Res where
+  | private ok (n : List Nat)
+  | err (s : List Nat)
+
+@[noinline] public def Res.make (n : Nat) : Res := if n = 0 then .err [7] else .ok [n]
+@[noinline] public def Res.get : Res → Nat
+  | .ok n => n.length
+  | .err s => s.length + 10
+@[inline] public def Res.sum : Res → Nat
+  | .ok n => n.sum
+  | .err s => s.sum + 100
+
+/-- Computed fields change the representation of the constructors. -/
+public inductive Comp where
+  | private leaf (n : Nat)
+  | private node (l r : Comp)
+with
+  @[computed_field] public size : Comp → Nat
+    | .leaf n => n
+    | .node l r => l.size + r.size + 1
+
+@[noinline] public def Comp.make (n : Nat) : Comp := .node (.leaf n) (.leaf (n + 1))
+@[inline] public def Comp.left : Comp → Nat
+  | .leaf n => n
+  | .node l _ => l.size
+@[inline] public def Comp.wrap (c : Comp) : Comp := .node c c

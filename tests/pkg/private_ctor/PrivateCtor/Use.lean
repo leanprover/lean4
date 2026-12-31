@@ -129,6 +129,12 @@ theorem Wrap.ext' (a b : Wrap) (h : a = b) : a.s.x = b.s.x := by cases h; rfl
 
 def usePriv : List Nat := [viaPair 257, viaHidden 0 (· + 1), viaHidden 3 (· + 1), viaSingle 2 (· * 2)]
 
+@[noinline] def mkRes (n : Nat) : Res := if n = 5 then .err [1, 2] else Res.make n
+def useRes : List Nat :=
+  [(Res.make 0).get, (Res.make 3).get, (mkRes 5).sum, (mkRes 4).sum, (Res.make 0).sum]
+def useComp : List Nat :=
+  [(Comp.make 3).size, (Comp.make 3).left, (Comp.make 3).wrap.size, (Comp.make 3).wrap.left]
+
 public def results : List Nat :=
   [useS (S.make 1), useS (mapS (S.make 1)), (mapS (S.make 1)).x,
    (Trivial.ofNat 256).val.toNat, (Trivial.ofNat 5).val.toNat,
@@ -137,5 +143,5 @@ public def results : List Nat :=
    cop, (Mix.make 4).depth, usePub.depth, Enum.last.toNat, Enum.b.toNat,
    childP Child.make,
    ({ s := S.make 2, t := Trivial.ofNat 9, e := .last, l := [S.make 3] } : Wrap).t.val.toNat,
-   ({ s := S.make 2, n := 1 } : Open).f] ++ useProjs [S.make 8] ++ usePriv
+   ({ s := S.make 2, n := 1 } : Open).f] ++ useProjs [S.make 8] ++ usePriv ++ useRes ++ useComp
 

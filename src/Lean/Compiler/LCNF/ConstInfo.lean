@@ -40,9 +40,15 @@ def setAbstractInductiveInfo (info : ConstantInfo) : CoreM Unit := do
 def getAbstractInductiveInfo? (env : Environment) (declName : Name) : Option ConstantInfo :=
   abstractInductiveExt.find? env declName
 
-/-- Names of the current module that have an entry in `abstractInductiveExt`. -/
+/--
+Names of the current module that may be missing from the constants of importing modules, but for which
+the code generator accesses environment extensions there: the ones that have an entry in
+`abstractInductiveExt`, and the `casesOn` of the types, which computed fields override.
+-/
 def getLocalAbstractInductiveNames (env : Environment) : Array Name :=
-  abstractInductiveExt.getState env |>.toArray.map (·.1)
+  abstractInductiveExt.getState env |>.toArray.flatMap fun
+    | (n, .inductInfo _) => #[n, mkCasesOnName n]
+    | (n, _) => #[n]
 
 /--
 Variant of `Environment.find?` for the code generator that also finds inductive types and

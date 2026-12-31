@@ -13,7 +13,8 @@ declaration whose IR refers to names in another file, which is unmapped first. I
 function in the unmapped region calls a new declaration that refers to a name in this region. In
 `testTwoRegions`, the name lies in another region, which is unmapped first. `testPermanent` adds
 declarations that refer to a name and a string in an unmapped region to an environment with permanent
-imports. In `testThreads`, other threads use strings that a declaration refers to while a region is freed.
+imports. In `testSurvivor`, functions outside of the unmapped region call a function in it, and run again
+with a new version of this function. In `testThreads`, other threads use strings that a declaration refers to while a region is freed.
 -/
 
 open Lean
@@ -176,6 +177,42 @@ unsafe def testPermanent (dir : System.FilePath) : CoreM Unit := do
     discard <| evalCallWith (← getEnv) ``Nat.nextPowerOfTwo k
   IO.println s!"{n}"
 
+/-- the declaration `f x_1 := let x_2 := k; ret x_2` -/
+def const (f : Name) (k : Nat) : IR.Decl :=
+  .fdecl f #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tobject
+    (.vdecl ⟨2⟩ .tobject (.lit (.num k)) (.ret (.var ⟨2⟩))) { maxVar := 2, maxJp := 0 }
+
+/-- the declaration `f x_1 := let x_2 := pap g; let x_3 := app x_2 x_1; ret x_3` -/
+def applyPap (f g : Name) : IR.Decl :=
+  .fdecl f #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tobject
+    (.vdecl ⟨2⟩ .object (.pap g #[] .anonymous) <|
+      .vdecl ⟨3⟩ .tobject (.ap ⟨2⟩ #[.var ⟨1⟩]) (.ret (.var ⟨3⟩)))
+    { maxVar := 3, maxJp := 0 }
+
+/-- evaluates `f 0` for each function `f` in `callers`, which call `callee` -/
+@[noinline] unsafe def runSurvivors (callers : List IR.Decl) (callee : IR.Decl) : IO (List Nat) := do
+  let env ← importModules (loadExts := false) #[] {}
+  let env := (callee :: callers).foldl (IR.declMapExt.addEntry ·) env
+  callers.mapM fun d => return (← IO.ofExcept <| env.evalConst (Nat → Nat) {} d.name) 0
+
+@[noinline] unsafe def runSurvivorsInRegion (path : System.FilePath) (callers : List IR.Decl) :
+    IO (List Nat) := do
+  let (callee, region) ← CompactedRegion.read (α := IR.Decl) path #[]
+  let r ← runSurvivors callers callee
+  -- the thread keeps the caches of the last environment
+  discard <| runSurvivors [const `other 1] (const `other2 2)
+  region.free
+  return r
+
+unsafe def testSurvivor (dir : System.FilePath) : IO Unit := do
+  let path := dir / "survivor.region"
+  discard <| CompactedRegion.save path `survivor (const `inRegion 42) #[] none
+  let callers := [callWith `survivor `inRegion 1, applyPap `survivorPap `inRegion]
+  let r ← runSurvivorsInRegion path callers
+  -- these functions get the entries of the freed functions in the function table
+  let other ← runSurvivors ((List.range 5).map fun i => const (.num `unrelated i) (70 + i)) (const `other 1)
+  IO.println s!"{r} {other} {← runSurvivors callers (const `inRegion 43)}"
+
 /-- counts references to `strs` until `stop` is set -/
 @[noinline] def hammer (strs : Array String) (stop : IO.Ref Bool) : IO Nat := do
   let mut n := 0
@@ -222,6 +259,7 @@ info: 2000000000000000000004
 7
 8
 9
+[42, 42] [70, 71, 72, 73, 74] [43, 43]
 160
 -/
 #guard_msgs in
@@ -234,4 +272,5 @@ info: 2000000000000000000004
     testCaller dir
     testTwoRegions dir
     testPermanent dir
+    testSurvivor dir
     testThreads dir

@@ -170,8 +170,7 @@ extern "C" u64 lean_bc_eval_const(b_obj_arg top, b_obj_arg b, u64 * fp);
    opts, x`. When native code applies the closure to `y`, it calls the stub with all six arguments. */
 
 /* The common part of all stubs. `args` are the arguments of the bytecode function. The entry with the
-   captured index belongs to another declaration if `sweep` freed the function in the meantime. In this
-   case we look up the declaration. */
+   captured index can belong to another declaration by now. In this case we look up the declaration. */
 static constexpr unsigned BC_CLOSURE_FIXED = 4;
 static bc_rt * bc_closure_fn(object * index, decl const & d);
 static object * bc_call_closure(object * index, object * decl_, object * env_, object * opts_, object * const * args, size_t n) {
@@ -305,6 +304,18 @@ struct bc_state {
         m_sweep_size = std::max<size_t>(4096, 2 * m_decls.size());
     }
 
+    /* Lets every function lower again at its next call if its bytecode refers to a function that `erase` freed.
+       The entry of the freed function must still be unused. */
+    void unlink_callers() {
+        auto is_unused = [](uint32_t f) { return !bc_rt_table[f].decl; };
+        for (auto & [_, d] : m_decls)
+            for (int i : {0, 1}) {
+                std::vector<uint32_t> const & fs = d.m_fns[i].m_callees;
+                if (std::any_of(fs.begin(), fs.end(), is_unused))
+                    __atomic_store_n(&d.m_rts[i].code, &d.m_rts[i].link, __ATOMIC_RELEASE);
+            }
+    }
+
     bc_decl & get(decl const & d) {
         auto it = m_decls.find(d.raw());
         if (it != m_decls.end()) return it->second;
@@ -429,7 +440,12 @@ void forget_region(char const * begin, char const * end) {
     if (!st) return;
     std::lock_guard<std::mutex> lock(st->m_mutex);
     auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
-    while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) it = st->erase(it);
+    bool has_fns = false; // whether a declaration in the region has entries in the function table
+    while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) {
+        has_fns |= it->second.m_rts != nullptr;
+        it = st->erase(it);
+    }
+    if (has_fns) st->unlink_callers();
     if (!st->m_num_counted) return;
     // A declaration outside the region can refer to objects in it, so freeing the declaration later would
     // access freed memory. We first free all functions that are not in use. If only `m_decls` refers to one of

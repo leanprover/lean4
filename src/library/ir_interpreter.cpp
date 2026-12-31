@@ -16,6 +16,7 @@ if there is one. A function without a boxed version takes and returns only objec
 homogeneous ABI that we can use without runtime code generation.
 
 */
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <memory>

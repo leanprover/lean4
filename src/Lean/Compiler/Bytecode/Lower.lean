@@ -89,7 +89,10 @@ different entries, even for the same Lean constant. See `Runtime.ThreadContext`.
 The address of the stub for a closure of a bytecode function. `arity` includes the `ClosureContext`.
 -/
 @[extern "lean_bc_cstub_addr"] opaque cstubAddr (arity : UInt32) : UInt64
-/-- Whether the process has a memory limit. If so, every function starts with `check_memory`. -/
+/--
+Whether the process has a memory limit. If so, every function starts with `check_memory`. `lean` sets
+the limit before it runs interpreted code, so the result is the same for all functions.
+-/
 @[extern "lean_bc_has_memory_limit"] opaque hasMemoryLimit : BaseIO Bool
 
 /-!
@@ -276,7 +279,10 @@ structure State where
   jps : Array (Option (UInt32 × Nat))
   /-- The position after the last `jmp`, or 0 if a label was placed after it. -/
   jmpEnd : UInt32 := 0
-  /-- The stack slot of each variable, or `noSlot` if the variable is not declared. -/
+  /--
+  The stack slot of each variable, or `noSlot` before its declaration. The entries of variables that
+  are no longer in scope stay.
+  -/
   slots : Array UInt32
   /--
   The index of the stack slot after the variables in scope. The parameters of join points and the
@@ -497,8 +503,8 @@ partial def fillFarGaps (i pos : UInt32) : LowerM Unit := do
 
 /--
 Makes the current position the target of `l`. If the last instruction is a `jmp` to `l`, then
-`place` removes this instruction, because its target is the next instruction anyway. In bytecode
-with more than 65,535 bytes, the `jmp` stays.
+`place` removes this instruction, because its target is the next instruction anyway. If more than
+65,535 bytes precede the current position, the `jmp` stays.
 -/
 def place (l : Label) : LowerM Unit := do
   let size ← getPos
@@ -572,7 +578,7 @@ In a function with many variables, a variable can have a stack slot above 255, w
 an operand with 8 bits. If the largest variable number is at least 200, then lowering reserves 16
 *low* stack slots after the parameters. They contain no variables, but copies that are necessary
 during one λRC instruction. A function with smaller variable numbers needs no low stack slots,
-because its temporaries also have stack slots below 256.
+because its temporaries for operands with 8 bits also have stack slots below 256.
 
 For example, let `f` have two parameters. Its low stack slots are 2 to 17. Let the variables `x`,
 `y` and `z` be in the stack slots 1, 300 and 301. For `let z := Nat.add y x`, lowering appends

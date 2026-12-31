@@ -37,8 +37,8 @@ The notation is the one of `Loop.Op`, with these differences:
 * A function, a Lean constant or a site appears as a name, for example `1 := pcall2 f 0 0`. The site
   of a `site_call` also contains the stack slots of the arguments, which follow the name. The word
   `pap` marks a partial application, for example `3 := site_call pap f 0`.
-* The function for a closure of a bytecode function appears in `set_ctx`. The instruction
-  `alloc_closure` contains only the index of an address in the constant pool.
+* For a closure of a bytecode function, `alloc_closure` shows an index into the constant pool, and
+  the `set_ctx` after it shows the name of the function.
 * `ldconst` appears without its operand `i`.
 -/
 

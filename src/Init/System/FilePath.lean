@@ -136,8 +136,21 @@ instance : Div FilePath where
 instance : HDiv FilePath String FilePath where
   hDiv p sub := FilePath.join p ⟨sub⟩
 
+-- ASCII bytes cannot occur inside a multibyte UTF-8 character.
+@[inline] private def posOfLastAscii (s : String) (p : UInt8 → Bool) : Option s.Pos :=
+  go s.utf8ByteSize (Nat.le_refl _)
+where
+  @[specialize] go (i : Nat) (h : i ≤ s.utf8ByteSize) : Option s.Pos :=
+    match i with
+    | 0 => none
+    | i + 1 =>
+      if p (s.getUTF8Byte ⟨i⟩ h) then
+        s.pos? ⟨i⟩
+      else
+        go i (Nat.le_of_succ_le h)
+
 private def posOfLastSep (p : FilePath) : Option p.toString.Pos :=
-  p.toString.revFind? pathSeparators.contains
+  posOfLastAscii p.toString fun b => b == '/'.toUInt8 || (isWindows && b == '\\'.toUInt8)
 
 private def afterRootDirectory (p : FilePath) : p.toString.Pos :=
   if pathSeparators.contains p.toString.front then
@@ -152,13 +165,14 @@ If the path is that of the root directory or the root of a drive letter, `none` 
 Otherwise, the path's parent directory is returned.
 -/
 def parent (p : FilePath) : Option FilePath :=
-  let extractParentPath := FilePath.mk <$> String.Slice.copy <$> String.sliceTo _ <$> posOfLastSep p
+  let lastSep := posOfLastSep p
+  let extractParentPath := FilePath.mk <$> String.Slice.copy <$> String.sliceTo _ <$> lastSep
   if p.isAbsolute then
     let afterRootDirectory := afterRootDirectory p
     if afterRootDirectory.IsAtEnd then
       -- `p` is a root directory
       none
-    else if (posOfLastSep p).bind String.Pos.next? = some afterRootDirectory then
+    else if lastSep.bind String.Pos.next? = some afterRootDirectory then
       -- `p` is a direct child of the root
       some ⟨String.sliceTo _ afterRootDirectory |>.copy⟩
     else
@@ -180,6 +194,12 @@ def fileName (p : FilePath) : Option String :=
     | none        => p.toString
   if lastPart.isEmpty || lastPart == "." || lastPart == ".." then none else some lastPart
 
+private def stem (fname : String) : String :=
+  match posOfLastAscii fname (· == extSeparator.toUInt8) |>.map String.Pos.offset with
+  | some ⟨0⟩ => fname
+  | some pos => String.Pos.Raw.extract fname 0 pos
+  | none     => fname
+
 /--
 Extracts the stem (non-extension) part of `p.fileName`.
 
@@ -193,11 +213,7 @@ Examples:
  * `("files/picture.jpg" : System.FilePath).fileStem = some "picture"`
 -/
 def fileStem (p : FilePath) : Option String :=
-  p.fileName.map fun fname =>
-    match fname.revFind? '.' |>.map String.Pos.offset with
-    | some ⟨0⟩ => fname
-    | some pos => String.Pos.Raw.extract fname 0 pos
-    | none     => fname
+  p.fileName.map stem
 
 /--
 Extracts the extension part of `p.fileName`.
@@ -213,7 +229,7 @@ Examples:
 -/
 def extension (p : FilePath) : Option String :=
   p.fileName.bind fun fname =>
-    match fname.revFind? '.' |>.map String.Pos.offset with
+    match posOfLastAscii fname (· == extSeparator.toUInt8) |>.map String.Pos.offset with
     | some 0   => none
     | some pos => some <| String.Pos.Raw.extract fname (pos + '.') fname.rawEndPos
     | none     => none
@@ -230,6 +246,29 @@ def withFileName (p : FilePath) (fname : String) : FilePath :=
   | some p => p / fname
 
 /--
+Appends `ext` to the file name of `p`, first removing the last extension if `replace` is `true`.
+An empty `ext` adds nothing. A path without a file name is returned unchanged.
+
+To avoid rebuilding the parent directory, append directly to the original path or to the prefix
+ending at the stem whenever this produces exactly the same path as `withFileName`.
+-/
+private def setExtension (p : FilePath) (ext : String) (replace : Bool) : FilePath :=
+  match p.fileName with
+  | none => p
+  | some fname =>
+    let base := if replace then stem fname else fname
+    let dirSize := p.toString.utf8ByteSize - fname.utf8ByteSize
+    -- Rejoining can change the separator on Windows, and a child of "/" is joined with "//".
+    if isWindows || dirSize == 1 then
+      p.withFileName (appendExt base)
+    else if base.utf8ByteSize == fname.utf8ByteSize then
+      ⟨appendExt p.toString⟩
+    else
+      ⟨appendExt (String.Pos.Raw.extract p.toString 0 ⟨dirSize + base.utf8ByteSize⟩)⟩
+where
+  appendExt (s : String) := if ext.isEmpty then s else s ++ "." ++ ext
+
+/--
 Appends the extension `ext` to a path `p`.
 
 `ext` should not have leading `.`, as this function adds one. If `ext` is the empty string, no
@@ -238,9 +277,7 @@ Appends the extension `ext` to a path `p`.
 Unlike `System.FilePath.withExtension`, this does not remove any existing extension.
 -/
 def addExtension (p : FilePath) (ext : String) : FilePath :=
-  match p.fileName with
-  | none => p
-  | some fname => p.withFileName (if ext.isEmpty then fname else fname ++ "." ++ ext)
+  p.setExtension ext false
 
 /--
 Replaces the current extension in a path `p` with `ext`, adding it if there is no extension. If the
@@ -256,9 +293,7 @@ Examples:
 * `("files/archive.tar.gz" : System.FilePath).withExtension "xz" = ⟨"files.tar.xz"⟩`
 -/
 def withExtension (p : FilePath) (ext : String) : FilePath :=
-  match p.fileStem with
-  | none => p
-  | some stem => p.withFileName (if ext.isEmpty then stem else stem ++ "." ++ ext)
+  p.setExtension ext true
 
 /--
 Splits a path into a list of individual file names at the platform-specific path separator.

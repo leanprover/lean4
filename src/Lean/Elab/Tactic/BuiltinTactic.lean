@@ -327,12 +327,29 @@ partial def evalChoiceAux (choiceStx : Syntax) (i : Nat) : TacticM Unit :=
   -- Allow assigning synthetic opaque so that it is as capable as `exact rfl`.
   liftMetaTactic fun mvarId => do withAssignableSyntheticOpaque mvarId.refl; pure []
 
+private def introIds (ids : Array Syntax) : TacticM Unit := do
+  let fvars ← liftMetaTacticAux fun mvarId => do
+    let (fvars, mvarId) ← mvarId.introN ids.size (ids.map getNameOfIdent').toList
+    return (fvars, [mvarId])
+  withMainContext do
+    for stx in ids, fvar in fvars do
+      Term.addLocalVarInfo stx (mkFVar fvar)
+
 @[builtin_tactic Lean.Parser.Tactic.intro] def evalIntro : Tactic := fun stx => do
   match stx with
   | `(tactic| intro) =>
     -- `intro` is implicitly `intro _`
     introStep stx `_
   | `(tactic| intro%$tk $ts:term*) =>
+    -- Keep intermediate goals for names that the infoview can select.
+    let saveSteps := (← getInfoState).enabled && !Lean.internal.cmdlineSnapshots.get (← getOptions)
+    if ts.size > 1 && ts.all (canBatch saveSteps) then
+      -- Stay within the visible telescope. Between arguments, `intro` can expose a
+      -- `let` by head beta reduction that `introN` would unfold. This also keeps
+      -- errors on the first excess argument, with the preceding names in scope.
+      let type ← withRef ts[0]! do return (← getMainDecl).type
+      if ts.size ≤ getIntrosSize type then
+        return ← introIds ts.raw
     for t in ts, i in 0...* do
       -- We want `intro` and `intro h` to have similar tactic info so that the goal states
       -- are similar at each position, so we include `intro` with the first argument for the tactic info range.
@@ -340,6 +357,9 @@ partial def evalChoiceAux (choiceStx : Syntax) (i : Nat) : TacticM Unit :=
       withTacticInfoContext ctxRef <| withRef t do evalArg t
   | _ => throwUnsupportedSyntax
 where
+  canBatch (saveSteps : Bool) (t : Term) : Bool :=
+    (!saveSteps || (t.raw.getPos? (canonicalOnly := true)).isNone) &&
+    ((t.raw.isIdent && t.raw.getId != `rfl) || t.raw.isOfKind ``Parser.Term.hole)
   /--
   Evaluates an `intro` argument.
   -/
@@ -406,13 +426,7 @@ where
   | `(tactic| intros) => liftMetaTactic fun mvarId => do
     let (_, mvarId) ← mvarId.intros
     return [mvarId]
-  | `(tactic| intros $ids*) => do
-    let fvars ← liftMetaTacticAux fun mvarId => do
-      let (fvars, mvarId) ← mvarId.introN ids.size (ids.map getNameOfIdent').toList
-      return (fvars, [mvarId])
-    withMainContext do
-      for stx in ids, fvar in fvars do
-        Term.addLocalVarInfo stx (mkFVar fvar)
+  | `(tactic| intros $ids*) => introIds ids
   | _ => throwUnsupportedSyntax
 
 @[builtin_tactic Lean.Parser.Tactic.revert] def evalRevert : Tactic := fun stx =>
@@ -426,11 +440,7 @@ where
   match stx with
   | `(tactic| clear $hs*) => do
     let fvarIds ← getFVarIds hs
-    let fvarIds ← withMainContext <| sortFVarIds fvarIds
-    for fvarId in fvarIds.reverse do
-      withMainContext do
-        let mvarId ← (← getMainGoal).clear fvarId
-        replaceMainGoal [mvarId]
+    liftMetaTactic1 (·.clearMany fvarIds)
   | _ => throwUnsupportedSyntax
 
 @[builtin_tactic Lean.Parser.Tactic.clearValue] def evalClearValue : Tactic := fun stx => do

@@ -65,12 +65,21 @@ where go
   | none, node .. => panic! "unexpected context-free info tree node"
   | _, hole .. => pure none
 
-/-- `InfoTree.visitM` specialized to `Unit` return type -/
-def InfoTree.visitM' [Monad m]
+/-- Like `InfoTree.visitM`, but visit children in place without collecting their results. -/
+partial def InfoTree.visitM' [Monad m]
     (preNode  : ContextInfo → Info → (children : PersistentArray InfoTree) → m Bool := fun _ _ _ => pure true)
     (postNode : ContextInfo → Info → (children : PersistentArray InfoTree) → m Unit := fun _ _ _ => pure ())
     (ctx? : Option ContextInfo := none) (t : InfoTree) : m Unit :=
-  t.visitM preNode (fun ci i cs _ => postNode ci i cs) ctx? |> discard
+  go ctx? t
+where
+  go : Option ContextInfo → InfoTree → m Unit
+    | ctx?, context ctx t => go (ctx.mergeIntoOuter? ctx?) t
+    | some ctx, node i cs => do
+      if ← preNode ctx i cs then
+        cs.forM (go <| i.updateContext? ctx)
+      postNode ctx i cs
+    | none, node .. => panic! "unexpected context-free info tree node"
+    | _, hole .. => pure ()
 
 /--
   Visit nodes bottom-up, passing in a surrounding context (the innermost one) and the union of nested results (empty at leaves). -/

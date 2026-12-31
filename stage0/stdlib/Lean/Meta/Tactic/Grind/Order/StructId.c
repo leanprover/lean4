@@ -13,157 +13,99 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* l_Lean_Meta_Grind_getConfig___redArg(lean_object*);
-lean_object* l_Lean_Meta_Sym_Arith_classifyOrder_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_Meta_Grind_getConfig___redArg(lean_object*);
+struct lean_results_1 l_Lean_Meta_Sym_Arith_classifyOrder_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Order_getStructId_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(lean_object* v_type_1_, lean_object* v_a_2_, lean_object* v_a_3_, lean_object* v_a_4_, lean_object* v_a_5_, lean_object* v_a_6_, lean_object* v_a_7_, lean_object* v_a_8_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(lean_object* v_type_1_, lean_object* v_a_2_, lean_object* v_a_3_, lean_object* v_a_4_, lean_object* v_a_5_, lean_object* v_a_6_, lean_object* v_a_7_, lean_object* v_a_8_){
 _start:
 {
-lean_object* v___x_10_; 
-v___x_10_ = l_Lean_Meta_Grind_getConfig___redArg(v_a_2_);
-if (lean_obj_tag(v___x_10_) == 0)
+lean_object* v___y_10_; uint8_t v___y_11_; 
 {
-lean_object* v_a_11_; lean_object* v___x_13_; uint8_t v_isShared_14_; uint8_t v_isSharedCheck_21_; 
-v_a_11_ = lean_ctor_get(v___x_10_, 0);
-v_isSharedCheck_21_ = !lean_is_exclusive(v___x_10_);
-if (v_isSharedCheck_21_ == 0)
-{
-v___x_13_ = v___x_10_;
-v_isShared_14_ = v_isSharedCheck_21_;
-goto v_resetjp_12_;
+struct lean_results_1 _res = l_Lean_Meta_Grind_getConfig___redArg(v_a_2_);
+v___y_10_ = _res.v0;
+v___y_11_ = _res.v1;
 }
-else
+if (v___y_11_ == 0)
 {
-lean_inc(v_a_11_);
-lean_dec(v___x_10_);
+uint8_t v_order_12_; 
+v_order_12_ = lean_ctor_get_uint8(v___y_10_, sizeof(void*)*19 + 30);
+lean_dec(v___y_10_);
+if (v_order_12_ == 0)
+{
+lean_object* v___x_13_; uint8_t v_tag_14_; 
+lean_dec_ref(v_type_1_);
 v___x_13_ = lean_box(0);
-v_isShared_14_ = v_isSharedCheck_21_;
-goto v_resetjp_12_;
+v_tag_14_ = 0;
+struct lean_results_1 _res = {v___x_13_, v_tag_14_};
+return _res;
 }
-v_resetjp_12_:
+else
 {
-uint8_t v_order_15_; 
-v_order_15_ = lean_ctor_get_uint8(v_a_11_, sizeof(void*)*18 + 30);
-lean_dec(v_a_11_);
-if (v_order_15_ == 0)
+return l_Lean_Meta_Sym_Arith_classifyOrder_x3f(v_type_1_, v_a_3_, v_a_4_, v_a_5_, v_a_6_, v_a_7_, v_a_8_);
+}
+}
+else
 {
-lean_object* v___x_16_; lean_object* v___x_18_; 
+uint8_t v_tag_17_; 
 lean_dec_ref(v_type_1_);
-v___x_16_ = lean_box(0);
-if (v_isShared_14_ == 0)
-{
-lean_ctor_set(v___x_13_, 0, v___x_16_);
-v___x_18_ = v___x_13_;
-goto v_reusejp_17_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_19_; 
-v_reuseFailAlloc_19_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_19_, 0, v___x_16_);
-v___x_18_ = v_reuseFailAlloc_19_;
-goto v_reusejp_17_;
-}
-v_reusejp_17_:
-{
-return v___x_18_;
-}
-}
-else
-{
-lean_object* v___x_20_; 
-lean_del_object(v___x_13_);
-v___x_20_ = l_Lean_Meta_Sym_Arith_classifyOrder_x3f(v_type_1_, v_a_3_, v_a_4_, v_a_5_, v_a_6_, v_a_7_, v_a_8_);
-return v___x_20_;
+v_tag_17_ = 1;
+struct lean_results_1 _res = {v___y_10_, v_tag_17_};
+return _res;
 }
 }
 }
-else
-{
-lean_object* v_a_22_; lean_object* v___x_24_; uint8_t v_isShared_25_; uint8_t v_isSharedCheck_29_; 
-lean_dec_ref(v_type_1_);
-v_a_22_ = lean_ctor_get(v___x_10_, 0);
-v_isSharedCheck_29_ = !lean_is_exclusive(v___x_10_);
-if (v_isSharedCheck_29_ == 0)
-{
-v___x_24_ = v___x_10_;
-v_isShared_25_ = v_isSharedCheck_29_;
-goto v_resetjp_23_;
-}
-else
-{
-lean_inc(v_a_22_);
-lean_dec(v___x_10_);
-v___x_24_ = lean_box(0);
-v_isShared_25_ = v_isSharedCheck_29_;
-goto v_resetjp_23_;
-}
-v_resetjp_23_:
-{
-lean_object* v___x_27_; 
-if (v_isShared_25_ == 0)
-{
-v___x_27_ = v___x_24_;
-goto v_reusejp_26_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_28_; 
-v_reuseFailAlloc_28_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_28_, 0, v_a_22_);
-v___x_27_ = v_reuseFailAlloc_28_;
-goto v_reusejp_26_;
-}
-v_reusejp_26_:
-{
-return v___x_27_;
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___redArg___boxed(lean_object* v_type_30_, lean_object* v_a_31_, lean_object* v_a_32_, lean_object* v_a_33_, lean_object* v_a_34_, lean_object* v_a_35_, lean_object* v_a_36_, lean_object* v_a_37_, lean_object* v_a_38_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___redArg___boxed(lean_object* v_type_18_, lean_object* v_a_19_, lean_object* v_a_20_, lean_object* v_a_21_, lean_object* v_a_22_, lean_object* v_a_23_, lean_object* v_a_24_, lean_object* v_a_25_, lean_object* v_a_26_){
 _start:
 {
-lean_object* v_res_39_; 
-v_res_39_ = l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(v_type_30_, v_a_31_, v_a_32_, v_a_33_, v_a_34_, v_a_35_, v_a_36_, v_a_37_);
-lean_dec(v_a_37_);
-lean_dec_ref(v_a_36_);
-lean_dec(v_a_35_);
-lean_dec_ref(v_a_34_);
-lean_dec(v_a_33_);
-lean_dec_ref(v_a_32_);
-lean_dec_ref(v_a_31_);
-return v_res_39_;
+lean_object* v_res_27_; 
+{
+struct lean_results_1 _res = l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(v_type_18_, v_a_19_, v_a_20_, v_a_21_, v_a_22_, v_a_23_, v_a_24_, v_a_25_);
+v_res_27_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_27_, 0, _res.v0);
+}
+lean_dec(v_a_25_);
+lean_dec_ref(v_a_24_);
+lean_dec(v_a_23_);
+lean_dec_ref(v_a_22_);
+lean_dec(v_a_21_);
+lean_dec_ref(v_a_20_);
+lean_dec_ref(v_a_19_);
+return v_res_27_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f(lean_object* v_type_40_, lean_object* v_a_41_, lean_object* v_a_42_, lean_object* v_a_43_, lean_object* v_a_44_, lean_object* v_a_45_, lean_object* v_a_46_, lean_object* v_a_47_, lean_object* v_a_48_, lean_object* v_a_49_, lean_object* v_a_50_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Meta_Grind_Order_getStructId_x3f(lean_object* v_type_28_, lean_object* v_a_29_, lean_object* v_a_30_, lean_object* v_a_31_, lean_object* v_a_32_, lean_object* v_a_33_, lean_object* v_a_34_, lean_object* v_a_35_, lean_object* v_a_36_, lean_object* v_a_37_, lean_object* v_a_38_){
 _start:
 {
-lean_object* v___x_52_; 
-v___x_52_ = l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(v_type_40_, v_a_43_, v_a_45_, v_a_46_, v_a_47_, v_a_48_, v_a_49_, v_a_50_);
-return v___x_52_;
+return l_Lean_Meta_Grind_Order_getStructId_x3f___redArg(v_type_28_, v_a_31_, v_a_33_, v_a_34_, v_a_35_, v_a_36_, v_a_37_, v_a_38_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___boxed(lean_object* v_type_53_, lean_object* v_a_54_, lean_object* v_a_55_, lean_object* v_a_56_, lean_object* v_a_57_, lean_object* v_a_58_, lean_object* v_a_59_, lean_object* v_a_60_, lean_object* v_a_61_, lean_object* v_a_62_, lean_object* v_a_63_, lean_object* v_a_64_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Order_getStructId_x3f___boxed(lean_object* v_type_42_, lean_object* v_a_43_, lean_object* v_a_44_, lean_object* v_a_45_, lean_object* v_a_46_, lean_object* v_a_47_, lean_object* v_a_48_, lean_object* v_a_49_, lean_object* v_a_50_, lean_object* v_a_51_, lean_object* v_a_52_, lean_object* v_a_53_){
 _start:
 {
-lean_object* v_res_65_; 
-v_res_65_ = l_Lean_Meta_Grind_Order_getStructId_x3f(v_type_53_, v_a_54_, v_a_55_, v_a_56_, v_a_57_, v_a_58_, v_a_59_, v_a_60_, v_a_61_, v_a_62_, v_a_63_);
-lean_dec(v_a_63_);
-lean_dec_ref(v_a_62_);
-lean_dec(v_a_61_);
-lean_dec_ref(v_a_60_);
-lean_dec(v_a_59_);
-lean_dec_ref(v_a_58_);
-lean_dec(v_a_57_);
-lean_dec_ref(v_a_56_);
-lean_dec(v_a_55_);
-lean_dec(v_a_54_);
-return v_res_65_;
+lean_object* v_res_54_; 
+{
+struct lean_results_1 _res = l_Lean_Meta_Grind_Order_getStructId_x3f(v_type_42_, v_a_43_, v_a_44_, v_a_45_, v_a_46_, v_a_47_, v_a_48_, v_a_49_, v_a_50_, v_a_51_, v_a_52_);
+v_res_54_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_54_, 0, _res.v0);
+}
+lean_dec(v_a_52_);
+lean_dec_ref(v_a_51_);
+lean_dec(v_a_50_);
+lean_dec_ref(v_a_49_);
+lean_dec(v_a_48_);
+lean_dec_ref(v_a_47_);
+lean_dec(v_a_46_);
+lean_dec_ref(v_a_45_);
+lean_dec(v_a_44_);
+lean_dec(v_a_43_);
+return v_res_54_;
 }
 }
 lean_object* runtime_initialize_Lean_Meta_Tactic_Grind_Order_Types(uint8_t builtin);

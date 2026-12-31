@@ -345,7 +345,7 @@ v___x_140_ = l_Repr_addAppParen(v___x_139_, v_prec_90_);
 return v___x_140_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_145_; lean_object* v_mantissa_146_; lean_object* v_exponent_147_; lean_object* v___y_149_; lean_object* v___x_167_; uint8_t v___x_168_; 
 v_sign_145_ = lean_ctor_get_uint8(v_x_89_, sizeof(void*)*2);
@@ -397,9 +397,9 @@ lean_object* v___x_162_; lean_object* v___x_163_;
 v___x_162_ = l_Int_repr(v_exponent_147_);
 v___x_163_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_163_, 0, v___x_162_);
-v___y_92_ = v___x_159_;
+v___y_92_ = v___y_149_;
 v___y_93_ = v___x_150_;
-v___y_94_ = v___y_149_;
+v___y_94_ = v___x_159_;
 v___y_95_ = v___x_163_;
 goto v___jp_91_;
 }
@@ -410,20 +410,21 @@ v___x_164_ = l_Int_repr(v_exponent_147_);
 v___x_165_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_165_, 0, v___x_164_);
 v___x_166_ = l_Repr_addAppParen(v___x_165_, v___x_152_);
-v___y_92_ = v___x_159_;
+v___y_92_ = v___y_149_;
 v___y_93_ = v___x_150_;
-v___y_94_ = v___y_149_;
+v___y_94_ = v___x_159_;
 v___y_95_ = v___x_166_;
 goto v___jp_91_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_91_:
 {
 lean_object* v___x_96_; lean_object* v___x_97_; lean_object* v___x_98_; lean_object* v___x_99_; lean_object* v___x_100_; uint8_t v___x_101_; lean_object* v___x_102_; lean_object* v___x_103_; 
 v___x_96_ = lean_alloc_ctor(5, 2, 0);
-lean_ctor_set(v___x_96_, 0, v___y_92_);
+lean_ctor_set(v___x_96_, 0, v___y_94_);
 lean_ctor_set(v___x_96_, 1, v___y_95_);
 lean_inc(v___y_93_);
 v___x_97_ = lean_alloc_ctor(5, 2, 0);
@@ -433,9 +434,9 @@ v___x_98_ = ((lean_object*)(l_Float_Model_instReprUnpackedFloat_repr___closed__1
 v___x_99_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_99_, 0, v___x_97_);
 lean_ctor_set(v___x_99_, 1, v___x_98_);
-lean_inc(v___y_94_);
+lean_inc(v___y_92_);
 v___x_100_ = lean_alloc_ctor(4, 2, 0);
-lean_ctor_set(v___x_100_, 0, v___y_94_);
+lean_ctor_set(v___x_100_, 0, v___y_92_);
 lean_ctor_set(v___x_100_, 1, v___x_99_);
 v___x_101_ = 0;
 v___x_102_ = lean_alloc_ctor(6, 1, 1);
@@ -528,7 +529,7 @@ v___x_193_ = 0;
 return v___x_193_;
 }
 }
-default: 
+case 3:
 {
 if (lean_obj_tag(v_x_177_) == 3)
 {
@@ -573,6 +574,7 @@ v___x_207_ = 0;
 return v___x_207_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_178_:
 {

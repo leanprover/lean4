@@ -127,13 +127,7 @@ return v___x_37_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00List_unattach_spec__0___redArg(lean_object* v_a_38_, lean_object* v_a_39_){
 _start:
 {
-if (lean_obj_tag(v_a_38_) == 0)
-{
-lean_object* v___x_40_; 
-v___x_40_ = l_List_reverse___redArg(v_a_39_);
-return v___x_40_;
-}
-else
+if (!lean_is_scalar(v_a_38_))
 {
 lean_object* v_head_41_; lean_object* v_tail_42_; lean_object* v___x_44_; uint8_t v_isShared_45_; uint8_t v_isSharedCheck_50_; 
 v_head_41_ = lean_ctor_get(v_a_38_, 0);
@@ -179,6 +173,12 @@ v_a_39_ = v___x_47_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_40_; 
+v___x_40_ = l_List_reverse___redArg(v_a_39_);
+return v___x_40_;
 }
 }
 }

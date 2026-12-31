@@ -1443,12 +1443,13 @@ lean_object* v___x_414_;
 v___x_414_ = ((lean_object*)(l_LeanExport_Scan_ErrTag_describe___closed__19));
 return v___x_414_;
 }
-default: 
+case 20:
 {
 lean_object* v___x_415_; 
 v___x_415_ = ((lean_object*)(l_LeanExport_Scan_ErrTag_describe___closed__20));
 return v___x_415_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1498,7 +1499,7 @@ return v_res_428_;
 LEAN_EXPORT lean_object* l_LeanExport_Scan_ScanRes_ctorElim___redArg(lean_object* v_t_429_, lean_object* v_k_430_){
 _start:
 {
-if (lean_obj_tag(v_t_429_) == 0)
+if (lean_ptr_tag(v_t_429_) == 0)
 {
 lean_object* v_val_431_; size_t v_pos_432_; lean_object* v___x_433_; lean_object* v___x_434_; 
 v_val_431_ = lean_ctor_get(v_t_429_, 0);
@@ -1615,7 +1616,7 @@ return v_res_486_;
 LEAN_EXPORT lean_object* l_LeanExport_Scan_NameRec_ctorElim___redArg(lean_object* v_t_487_, lean_object* v_k_488_){
 _start:
 {
-if (lean_obj_tag(v_t_487_) == 0)
+if (lean_ptr_tag(v_t_487_) == 0)
 {
 lean_object* v_pre_489_; lean_object* v_s_490_; lean_object* v___x_491_; 
 v_pre_489_ = lean_ctor_get(v_t_487_, 0);
@@ -1708,7 +1709,7 @@ return v_res_526_;
 LEAN_EXPORT lean_object* l_LeanExport_Scan_LevelRec_ctorElim___redArg(lean_object* v_t_527_, lean_object* v_k_528_){
 _start:
 {
-switch(lean_obj_tag(v_t_527_))
+switch(lean_ptr_tag(v_t_527_))
 {
 case 1:
 {
@@ -2030,7 +2031,7 @@ return v_res_657_;
 LEAN_EXPORT lean_object* l_LeanExport_Scan_ExprRec_ctorElim___redArg(lean_object* v_t_658_, lean_object* v_k_659_){
 _start:
 {
-switch(lean_obj_tag(v_t_658_))
+switch(lean_ptr_tag(v_t_658_))
 {
 case 2:
 {
@@ -2474,7 +2475,7 @@ return v_res_850_;
 LEAN_EXPORT lean_object* l_LeanExport_Scan_DeclRec_ctorElim___redArg(lean_object* v_t_851_, lean_object* v_k_852_){
 _start:
 {
-switch(lean_obj_tag(v_t_851_))
+switch(lean_ptr_tag(v_t_851_))
 {
 case 0:
 {
@@ -2543,7 +2544,7 @@ lean_dec_ref_known(v_t_851_, 2);
 v___x_875_ = lean_apply_2(v_k_852_, v_cv_873_, v_kind_874_);
 return v___x_875_;
 }
-default: 
+case 5:
 {
 lean_object* v_types_876_; lean_object* v_ctors_877_; lean_object* v_recs_878_; lean_object* v___x_879_; 
 v_types_876_ = lean_ctor_get(v_t_851_, 0);
@@ -2556,6 +2557,7 @@ lean_dec_ref_known(v_t_851_, 3);
 v___x_879_ = lean_apply_3(v_k_852_, v_types_876_, v_ctors_877_, v_recs_878_);
 return v___x_879_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

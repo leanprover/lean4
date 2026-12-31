@@ -4218,15 +4218,16 @@ value of type `α`.
 `Except ε : Type u → Type v` is a `Monad` that represents computations that may throw exceptions:
 the `pure` operation is `Except.ok` and the `bind` operation returns the first encountered
 `Except.error`.
+
+For direct calls, the compiler can return the tag and payload separately to avoid allocating
+an intermediate `Except` value.
 -/
-@[suggest_for Result, suggest_for Exception, suggest_for Either]
+@[unbox, suggest_for Result, suggest_for Exception, suggest_for Either]
 inductive Except (ε : Type u) (α : Type v) where
   /-- A failure value of type `ε` -/
   | error : ε → Except ε α
   /-- A success value of type `α` -/
   | ok    : α → Except ε α
-
-attribute [unbox] Except
 
 instance {ε : Type u} {α : Type v} [Inhabited ε] : Inhabited (Except ε α) where
   default := Except.error default

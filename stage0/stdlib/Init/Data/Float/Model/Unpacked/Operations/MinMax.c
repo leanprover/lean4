@@ -124,7 +124,7 @@ lean_dec_ref_known(v_x_1_, 0);
 return v_x_2_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_18_; lean_object* v_mantissa_19_; lean_object* v_exponent_20_; lean_object* v___x_22_; uint8_t v_isShared_23_; uint8_t v_isSharedCheck_27_; 
 v_sign_18_ = lean_ctor_get_uint8(v_x_2_, sizeof(void*)*2);
@@ -172,9 +172,10 @@ goto v___jp_3_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_2_))
 {
@@ -327,6 +328,7 @@ goto v___jp_3_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_3_:
 {
@@ -448,7 +450,7 @@ lean_dec_ref_known(v_x_58_, 0);
 return v_x_59_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_75_; lean_object* v_mantissa_76_; lean_object* v_exponent_77_; lean_object* v___x_79_; uint8_t v_isShared_80_; uint8_t v_isSharedCheck_84_; 
 v_sign_75_ = lean_ctor_get_uint8(v_x_59_, sizeof(void*)*2);
@@ -496,9 +498,10 @@ goto v___jp_60_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_59_))
 {
@@ -692,6 +695,7 @@ goto v___jp_60_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_60_:
 {
@@ -816,7 +820,7 @@ lean_dec_ref_known(v_x_126_, 0);
 return v_x_125_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_142_; lean_object* v_mantissa_143_; lean_object* v_exponent_144_; lean_object* v___x_146_; uint8_t v_isShared_147_; uint8_t v_isSharedCheck_151_; 
 v_sign_142_ = lean_ctor_get_uint8(v_x_126_, sizeof(void*)*2);
@@ -864,9 +868,10 @@ goto v___jp_127_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_126_))
 {
@@ -1019,6 +1024,7 @@ goto v___jp_127_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_127_:
 {
@@ -1140,7 +1146,7 @@ lean_dec_ref_known(v_x_183_, 0);
 return v_x_182_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_199_; lean_object* v_mantissa_200_; lean_object* v_exponent_201_; lean_object* v___x_203_; uint8_t v_isShared_204_; uint8_t v_isSharedCheck_208_; 
 v_sign_199_ = lean_ctor_get_uint8(v_x_183_, sizeof(void*)*2);
@@ -1188,9 +1194,10 @@ goto v___jp_184_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_183_))
 {
@@ -1384,6 +1391,7 @@ goto v___jp_184_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_184_:
 {

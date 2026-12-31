@@ -9,6 +9,7 @@ prelude
 public import Lean.Meta.Sym.Apply
 public import Std.Internal.Order.Heyting
 import Std.Internal.Order.FrameClosure
+import Std.WP.Triple.Basic
 import Lean.Meta.Sym.Simp.Rewrite
 import Lean.Meta.AppBuilder
 import Lean.Meta.AbstractMVars
@@ -77,10 +78,16 @@ public def LatticeOp.exists : LatticeOp :=
     applies? := fun rhs => match rhs.getAppFn with
       | .const _ [u] => u.isZero
       | _ => false }
+/-- The entailment `x ⊑ y` as a proposition: closes with the `⊤`-fixed `top_le_prop`. -/
+public def LatticeOp.rel : LatticeOp :=
+  { head := ``PartialOrder.rel, terminal? := ``Lean.Order.top_le_prop }
+/-- The Hoare triple as a proposition: closes with the `⊤`-fixed `top_le_prop`. -/
+public def LatticeOp.triple : LatticeOp :=
+  { head := ``Std.WP.Triple, numConst := 6, terminal? := ``Lean.Order.top_le_prop }
 /-- The magic-wand residual `upperAdjoint f b`: framed for its excess state arguments, closes with
 `le_upperAdjoint`. -/
 public def LatticeOp.upperAdjoint : LatticeOp :=
-  { head := ``Lean.Order.PreservesSup.upperAdjoint,
+  { head := ``Lean.Order.PreservesSup.upperAdjoint, numConst := 4,
     rewrites := #[``Lean.Order.FrameOp.upperAdjoint_pointwise_apply, ``Lean.Order.FrameOp.upperAdjoint_ignore],
     terminal? := ``Lean.Order.PreservesSup.le_upperAdjoint }
 /-- Indexed infimum `iInf`/`⨅`: distributes via `iInf_apply`, closes with `le_iInf`. -/
@@ -104,7 +111,7 @@ def projectsRewritableOperand (rhs : Expr) : Bool :=
     | .const ``Lean.Order.bot _ | .const ``Lean.Order.top _
     | .const ``Lean.Order.FrameOp.prod _ => true
     | .const ``Lean.Order.PreservesSup.upperAdjoint _ =>
-      eposts.getAppArgs[2]?.any (·.isAppOf ``Lean.Order.FrameOp.prod)
+      eposts.getAppArgs[4]?.any (·.isAppOf ``Lean.Order.FrameOp.prod)
     | _ => false
 
 public def LatticeOp.fst : LatticeOp :=
@@ -120,26 +127,13 @@ public def LatticeOp.snd : LatticeOp :=
 
 /-- The built-in connective splits, whose rewrites and terminals seed every saturation. -/
 public def builtinLatticeOps : Array LatticeOp :=
-  #[.meet, .himp, .ofProp, .top, .and, .exists, .upperAdjoint, .iInf, .iSup, .fst, .snd]
+  #[.meet, .himp, .ofProp, .top, .and, .exists, .rel, .triple, .upperAdjoint, .iInf, .iSup,
+    .fst, .snd]
 
 /-- Lattice splits of the built-in connectives, keyed by operator head. `splitLatticeOp?` looks a
 head up here. -/
 public def latticeOps : Std.HashMap Name LatticeOp :=
   builtinLatticeOps.foldl (fun t s => t.insert s.head s) {}
-
-/-- Index terminal lemmas by the head constant of their conclusion's RHS, recording the RHS argument
-count so a split can size the excess state arguments to frame. -/
-def mkLatticeTerminals (names : Array Name) : MetaM (Std.HashMap Name (Name × Nat)) := do
-  let mut m : Std.HashMap Name (Name × Nat) := {}
-  for n in names do
-    let ty ← Meta.inferType (← mkConstWithFreshMVarLevels n)
-    let (_, _, concl) ← forallMetaTelescope ty
-    let some (_, _, _, rhs) := (← instantiateMVars concl).app4? ``PartialOrder.rel
-      | throwError "lattice terminal {n} does not conclude a `⊑` relation"
-    let some h := rhs.getAppFn.constName?
-      | throwError "lattice terminal {n} has no head constant on its conclusion right-hand side"
-    m := m.insert h (n, rhs.getAppNumArgs)
-  return m
 
 /--
 Saturate `e` by rewriting at the root with the equations from `rewrites`, handling over-application,
@@ -196,11 +190,9 @@ For `⊓`, produces `∀ a b s⃗ pre, pre ⊑ a s⃗ → pre ⊑ b s⃗ → pre
 `upperAdjoint f b`, produces `∀ f b s⃗ pre, f (fun u⃗ => ⌜u⃗ = s⃗⌝ ⊓ pre) ⊑ b → pre ⊑ upperAdjoint f b s⃗`.
 -/
 public def mkLatticeOpRule (rhs : Expr) (op : LatticeOp) : SymM BackwardRule := do
-  -- Merge the operator's own rewrites and terminal with the built-in connective seeds: saturation can
-  -- reduce to any built-in connective, so its rewrites and terminals are always in scope.
+  -- Merge the operator's own rewrites with those of the built-in connectives: saturation can reduce to
+  -- any built-in connective.
   let rewrites := builtinLatticeOps.foldl (· ++ ·.rewrites) op.rewrites
-  let terminals ← mkLatticeTerminals
-    (builtinLatticeOps.foldl (fun ts s => ts ++ s.terminal?.toArray) #[] ++ op.terminal?.toArray)
   rhs.withApp fun head args => do
     -- Hold the operator's `numConst` leading arguments (its carrier type and typeclass instances)
     -- concrete; make the operands and excess state arguments after them schematic, so the rule serves
@@ -213,10 +205,13 @@ public def mkLatticeOpRule (rhs : Expr) (op : LatticeOp) : SymM BackwardRule := 
     let (reduced, eqProof?) ← saturateLatticeOp rewrites rhs'
     let pre ← mkFreshExprMVar (← Meta.inferType rhs')
     let redHead := reduced.getAppFn.constName?.getD .anonymous
-    let termProof? ← terminals[redHead]?.mapM fun (termLemma, rhsArgCount) => do
+    let redOp? := if redHead == op.head then some op else latticeOps[redHead]?
+    let termProof? ← (redOp?.bind (·.terminal?)).mapM fun termLemma => do
       let args := reduced.getAppArgs
-      mkExcessArgsFrameApply termLemma (mkAppN reduced.getAppFn (args.extract 0 rhsArgCount)) pre
-        (args.extract rhsArgCount).toList
+      -- The arguments past the arity of the operator are the excess state arguments.
+      let arity := (← getConstInfo redHead).type.getNumHeadForalls
+      mkExcessArgsFrameApply termLemma (mkAppN reduced.getAppFn (args.extract 0 arity)) pre
+        (args.extract arity).toList
     let prf ←
       match (termProof?, eqProof?) with
       | (none, none) =>

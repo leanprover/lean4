@@ -168,7 +168,7 @@ return v_x_7_;
 }
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_7_))
 {
@@ -285,6 +285,7 @@ return v_x_7_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

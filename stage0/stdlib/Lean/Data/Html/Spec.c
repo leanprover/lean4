@@ -209,13 +209,7 @@ return v_r_12_;
 LEAN_EXPORT uint8_t l_List_elem___at___00Lean_Html_isAsciiWhitespace_spec__0(lean_object* v_a_13_, lean_object* v_x_14_){
 _start:
 {
-if (lean_obj_tag(v_x_14_) == 0)
-{
-uint8_t v___x_15_; 
-v___x_15_ = 0;
-return v___x_15_;
-}
-else
+if (!lean_is_scalar(v_x_14_))
 {
 lean_object* v_head_16_; lean_object* v_tail_17_; uint8_t v___x_18_; 
 v_head_16_ = lean_ctor_get(v_x_14_, 0);
@@ -230,6 +224,12 @@ else
 {
 return v___x_18_;
 }
+}
+else
+{
+uint8_t v___x_15_; 
+v___x_15_ = 0;
+return v___x_15_;
 }
 }
 }
@@ -474,20 +474,21 @@ return v___x_245_;
 }
 else
 {
-lean_object* v___x_253_; uint8_t v___x_254_; 
+uint8_t v___x_253_; 
 lean_dec(v_x_239_);
-v___x_253_ = lean_nat_add(v_m_243_, v___x_242_);
-lean_dec(v_m_243_);
-v___x_254_ = lean_nat_dec_le(v___x_253_, v_x_240_);
-if (v___x_254_ == 0)
+v___x_253_ = lean_nat_dec_lt(v_m_243_, v_x_240_);
+if (v___x_253_ == 0)
 {
-lean_dec(v___x_253_);
+lean_dec(v_m_243_);
 lean_dec(v_x_240_);
-return v___x_254_;
+return v___x_253_;
 }
 else
 {
-v_x_239_ = v___x_253_;
+lean_object* v___x_254_; 
+v___x_254_ = lean_nat_add(v_m_243_, v___x_242_);
+lean_dec(v_m_243_);
+v_x_239_ = v___x_254_;
 goto _start;
 }
 }

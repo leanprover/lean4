@@ -96,7 +96,7 @@ LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFi
 _start:
 {
 lean_object* v_it_18_; lean_object* v_out_19_; lean_object* v_it_23_; lean_object* v_startInclusive_24_; lean_object* v_endExclusive_25_; 
-if (lean_obj_tag(v_a_15_) == 0)
+if (!lean_is_scalar(v_a_15_))
 {
 lean_object* v_currPos_38_; lean_object* v_searcher_39_; lean_object* v___x_41_; uint8_t v_isShared_42_; uint8_t v_isSharedCheck_63_; 
 v_currPos_38_ = lean_ctor_get(v_a_15_, 0);
@@ -278,11 +278,7 @@ return v_res_69_;
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lake_toUpperCamelCaseString_spec__2(lean_object* v_x_70_, lean_object* v_x_71_){
 _start:
 {
-if (lean_obj_tag(v_x_71_) == 0)
-{
-return v_x_70_;
-}
-else
+if (!lean_is_scalar(v_x_71_))
 {
 lean_object* v_head_72_; lean_object* v_tail_73_; lean_object* v___x_74_; 
 v_head_72_ = lean_ctor_get(v_x_71_, 0);
@@ -291,6 +287,10 @@ v___x_74_ = lean_string_append(v_x_70_, v_head_72_);
 v_x_70_ = v___x_74_;
 v_x_71_ = v_tail_73_;
 goto _start;
+}
+else
+{
+return v_x_70_;
 }
 }
 }

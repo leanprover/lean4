@@ -98,7 +98,7 @@ return v___x_10_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_toPolyS(lean_object* v_x_11_){
 _start:
 {
-switch(lean_obj_tag(v_x_11_))
+switch(lean_ptr_tag(v_x_11_))
 {
 case 0:
 {
@@ -252,7 +252,7 @@ v___x_48_ = lean_unsigned_to_nat(0u);
 v___x_49_ = lean_nat_dec_eq(v_k_44_, v___x_48_);
 if (v___x_49_ == 0)
 {
-switch(lean_obj_tag(v_a_43_))
+switch(lean_ptr_tag(v_a_43_))
 {
 case 0:
 {
@@ -371,7 +371,7 @@ return v___x_72_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Expr_toPolyS__nc(lean_object* v_x_73_){
 _start:
 {
-switch(lean_obj_tag(v_x_73_))
+switch(lean_ptr_tag(v_x_73_))
 {
 case 0:
 {
@@ -525,7 +525,7 @@ v___x_110_ = lean_unsigned_to_nat(0u);
 v___x_111_ = lean_nat_dec_eq(v_k_106_, v___x_110_);
 if (v___x_111_ == 0)
 {
-switch(lean_obj_tag(v_a_105_))
+switch(lean_ptr_tag(v_a_105_))
 {
 case 0:
 {
@@ -698,7 +698,7 @@ return v_res_155_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteS___redArg(lean_object* v_inst_156_, lean_object* v_ctx_157_, lean_object* v_p_158_){
 _start:
 {
-if (lean_obj_tag(v_p_158_) == 0)
+if (lean_ptr_tag(v_p_158_) == 0)
 {
 lean_object* v_k_159_; lean_object* v___x_160_; 
 v_k_159_ = lean_ctor_get(v_p_158_, 0);
@@ -762,17 +762,7 @@ return v_res_184_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_denoteSList___redArg(lean_object* v_inst_185_, lean_object* v_ctx_186_, lean_object* v_x_187_){
 _start:
 {
-if (lean_obj_tag(v_x_187_) == 0)
-{
-lean_object* v_ofNat_188_; lean_object* v___x_189_; lean_object* v___x_190_; 
-v_ofNat_188_ = lean_ctor_get(v_inst_185_, 3);
-lean_inc(v_ofNat_188_);
-lean_dec_ref(v_inst_185_);
-v___x_189_ = lean_unsigned_to_nat(0u);
-v___x_190_ = lean_apply_1(v_ofNat_188_, v___x_189_);
-return v___x_190_;
-}
-else
+if (!lean_is_scalar(v_x_187_))
 {
 lean_object* v_toAdd_191_; lean_object* v_head_192_; lean_object* v_tail_193_; lean_object* v___x_194_; lean_object* v___x_195_; lean_object* v___x_196_; 
 v_toAdd_191_ = lean_ctor_get(v_inst_185_, 0);
@@ -787,6 +777,16 @@ v___x_194_ = l_Lean_Grind_CommRing_Poly_denoteS___redArg(v_inst_185_, v_ctx_186_
 v___x_195_ = l_Lean_Grind_CommRing_Poly_denoteSList___redArg(v_inst_185_, v_ctx_186_, v_tail_193_);
 v___x_196_ = lean_apply_2(v_toAdd_191_, v___x_194_, v___x_195_);
 return v___x_196_;
+}
+else
+{
+lean_object* v_ofNat_188_; lean_object* v___x_189_; lean_object* v___x_190_; 
+v_ofNat_188_ = lean_ctor_get(v_inst_185_, 3);
+lean_inc(v_ofNat_188_);
+lean_dec_ref(v_inst_185_);
+v___x_189_ = lean_unsigned_to_nat(0u);
+v___x_190_ = lean_apply_1(v_ofNat_188_, v___x_189_);
+return v___x_190_;
 }
 }
 }

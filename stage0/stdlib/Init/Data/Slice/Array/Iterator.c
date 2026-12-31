@@ -374,7 +374,7 @@ return v___x_66_;
 LEAN_EXPORT lean_object* l_instIteratorLoopSubarrayIteratorIdOfMonad___redArg___lam__0(lean_object* v_toPure_67_, lean_object* v_recur_68_, lean_object* v_it_69_, lean_object* v_____do__lift_70_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_70_) == 0)
+if (lean_ptr_tag(v_____do__lift_70_) == 0)
 {
 lean_object* v_a_71_; lean_object* v___x_72_; 
 lean_dec_ref(v_it_69_);
@@ -430,7 +430,7 @@ lean_dec_ref_known(v_s_80_, 1);
 v___x_87_ = lean_apply_4(v_recur_76_, v_it_86_, v_acc_78_, lean_box(0), lean_box(0));
 return v___x_87_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_88_; 
 lean_dec(v_toBind_79_);
@@ -439,6 +439,7 @@ lean_dec(v_recur_76_);
 v___x_88_ = lean_apply_2(v_toPure_75_, lean_box(0), v_acc_78_);
 return v___x_88_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -635,7 +636,7 @@ return v___x_154_;
 LEAN_EXPORT lean_object* l_Subarray_forIn___redArg___lam__1(lean_object* v_toPure_155_, lean_object* v_recur_156_, lean_object* v___x_157_, lean_object* v_____do__lift_158_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_158_) == 0)
+if (lean_ptr_tag(v_____do__lift_158_) == 0)
 {
 lean_object* v_a_159_; lean_object* v___x_160_; 
 lean_dec_ref(v___x_157_);

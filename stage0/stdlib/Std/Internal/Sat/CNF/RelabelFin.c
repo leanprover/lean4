@@ -215,12 +215,7 @@ if (v___x_60_ == 0)
 lean_object* v___x_61_; lean_object* v___x_62_; 
 v___x_61_ = lean_array_uget_borrowed(v_as_51_, v_i_52_);
 v___x_62_ = l_Std_Internal_Sat_CNF_Clause_maxLiteral(v___x_61_);
-if (lean_obj_tag(v___x_62_) == 0)
-{
-v___y_56_ = v_b_54_;
-goto v___jp_55_;
-}
-else
+if (!lean_is_scalar(v___x_62_))
 {
 lean_object* v_val_63_; lean_object* v___x_64_; 
 v_val_63_ = lean_ctor_get(v___x_62_, 0);
@@ -228,6 +223,11 @@ lean_inc(v_val_63_);
 lean_dec_ref_known(v___x_62_, 1);
 v___x_64_ = lean_array_push(v_b_54_, v_val_63_);
 v___y_56_ = v___x_64_;
+goto v___jp_55_;
+}
+else
+{
+v___y_56_ = v_b_54_;
 goto v___jp_55_;
 }
 }
@@ -339,13 +339,7 @@ _start:
 {
 lean_object* v___x_100_; 
 v___x_100_ = l_Std_Internal_Sat_CNF_maxLiteral(v_f_99_);
-if (lean_obj_tag(v___x_100_) == 0)
-{
-lean_object* v___x_101_; 
-v___x_101_ = lean_unsigned_to_nat(0u);
-return v___x_101_;
-}
-else
+if (!lean_is_scalar(v___x_100_))
 {
 lean_object* v_val_102_; lean_object* v___x_103_; lean_object* v___x_104_; 
 v_val_102_ = lean_ctor_get(v___x_100_, 0);
@@ -355,6 +349,12 @@ v___x_103_ = lean_unsigned_to_nat(1u);
 v___x_104_ = lean_nat_add(v_val_102_, v___x_103_);
 lean_dec(v_val_102_);
 return v___x_104_;
+}
+else
+{
+lean_object* v___x_101_; 
+v___x_101_ = lean_unsigned_to_nat(0u);
+return v___x_101_;
 }
 }
 }

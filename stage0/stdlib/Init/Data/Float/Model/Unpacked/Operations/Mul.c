@@ -71,7 +71,7 @@ lean_dec_ref_known(v_x_6_, 0);
 v___x_11_ = lean_box(1);
 return v___x_11_;
 }
-default: 
+case 3:
 {
 uint8_t v_sign_12_; 
 v_sign_12_ = lean_ctor_get_uint8(v_x_6_, 0);
@@ -134,6 +134,7 @@ return v___x_20_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 case 1:
@@ -185,7 +186,7 @@ lean_dec_ref_known(v_x_6_, 0);
 return v_x_7_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_27_; 
 v_sign_27_ = lean_ctor_get_uint8(v_x_6_, 0);
@@ -248,9 +249,10 @@ return v___x_35_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
-default: 
+case 3:
 {
 switch(lean_obj_tag(v_x_7_))
 {
@@ -379,7 +381,7 @@ else
 return v_x_7_;
 }
 }
-default: 
+case 3:
 {
 uint8_t v_sign_58_; lean_object* v_mantissa_59_; lean_object* v_exponent_60_; uint8_t v_sign_61_; lean_object* v_mantissa_62_; lean_object* v_exponent_63_; uint8_t v___y_65_; 
 v_sign_58_ = lean_ctor_get_uint8(v_x_6_, sizeof(void*)*2);
@@ -429,8 +431,10 @@ lean_dec(v___x_67_);
 return v___x_69_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

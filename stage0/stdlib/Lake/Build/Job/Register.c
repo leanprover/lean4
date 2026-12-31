@@ -204,7 +204,7 @@ return v___x_22_;
 LEAN_EXPORT lean_object* l_Lake_Job_renew___redArg___lam__0(lean_object* v_x_30_){
 _start:
 {
-if (lean_obj_tag(v_x_30_) == 0)
+if (lean_ptr_tag(v_x_30_) == 0)
 {
 lean_object* v_a_31_; lean_object* v_trace_32_; lean_object* v___x_34_; uint8_t v_isShared_35_; uint8_t v_isSharedCheck_64_; 
 v_a_31_ = lean_ctor_get(v_x_30_, 1);
@@ -887,7 +887,7 @@ lean_inc(v_a_268_);
 lean_inc(v_a_267_);
 lean_inc_ref(v_a_266_);
 v___x_327_ = lean_apply_7(v_x_265_, v_a_266_, v_a_267_, v_a_268_, v_a_269_, v_a_270_, v_a_271_, lean_box(0));
-if (lean_obj_tag(v___x_327_) == 0)
+if (lean_ptr_tag(v___x_327_) == 0)
 {
 lean_object* v_a_328_; lean_object* v_a_329_; lean_object* v___x_330_; lean_object* v___x_331_; lean_object* v_a_332_; lean_object* v___x_333_; lean_object* v___y_335_; lean_object* v_data_350_; uint8_t v___x_351_; 
 v_a_328_ = lean_ctor_get(v___x_327_, 0);
@@ -1017,7 +1017,7 @@ return v___x_288_;
 }
 v___jp_289_:
 {
-if (lean_obj_tag(v___y_290_) == 0)
+if (lean_ptr_tag(v___y_290_) == 0)
 {
 lean_object* v_a_291_; lean_object* v_a_292_; lean_object* v___x_293_; uint8_t v___x_294_; 
 v_a_291_ = lean_ctor_get(v___y_290_, 0);

@@ -45,11 +45,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Lean_Meta_MonadSimp_Result_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
-{
-return v_k_6_;
-}
-else
+if (!lean_is_scalar(v_t_5_))
 {
 lean_object* v_e_7_; lean_object* v_h_8_; lean_object* v___x_9_; 
 v_e_7_ = lean_ctor_get(v_t_5_, 0);
@@ -59,6 +55,10 @@ lean_inc_ref(v_h_8_);
 lean_dec_ref_known(v_t_5_, 2);
 v___x_9_ = lean_apply_2(v_k_6_, v_e_7_, v_h_8_);
 return v___x_9_;
+}
+else
+{
+return v_k_6_;
 }
 }
 }

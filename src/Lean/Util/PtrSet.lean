@@ -37,6 +37,9 @@ unsafe abbrev PtrSet.insert (s : PtrSet α) (a : α) : PtrSet α :=
 unsafe abbrev PtrSet.contains (s : PtrSet α) (a : α) : Bool :=
   Std.HashSet.contains s { value := a }
 
+unsafe abbrev PtrSet.containsThenInsert (s : PtrSet α) (a : α) : Bool × PtrSet α :=
+  Std.HashSet.containsThenInsert s { value := a }
+
 /--
 Map of pointers. It is a low-level auxiliary datastructure used for traversing DAGs.
 -/

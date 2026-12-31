@@ -7,7 +7,11 @@ module
 
 prelude
 public import Lean.ResolveName
+import Init.Data.Array.Bootstrap
+import Init.Data.Array.Monadic
 import Init.Data.Array.QSort
+import Init.Data.List.Nat.Range
+import Init.Data.List.Range
 
 namespace Lean
 
@@ -107,6 +111,41 @@ public def ofModules (consts : ImportedConsts ConstantInfo) (owned : Array (Arra
     for h : j in [0:ks.size] do
       m := { m with foreign := m.foreign.insert ks[j] (valAt vs j) }
   return m
+
+/--
+Specialization of `ofModules` for sets. Keep one sorted key array per module and read foreign
+keys directly from the summaries, avoiding intermediate pairs of key and value arrays.
+-/
+@[inline] public def ofModules' {σ : Type} (consts : ImportedConsts ConstantInfo)
+    (ownedKeys : Array (Array κ)) (summaries : Array σ) (foreignKeys : σ → Array κ) :
+    ImportedDeclKeyedMap κ Unit := Id.run do
+  let mut foreign : PHashMap κ Unit := {}
+  for s in summaries do
+    for k in foreignKeys s do
+      foreign := foreign.insert k ()
+  return { consts, ownedKeys, ownedVals := .replicate ownedKeys.size #[], foreign }
+
+omit [Key κ] in
+public theorem ofModules'_eq_ofModules {σ : Type} (consts : ImportedConsts ConstantInfo)
+    (ownedKeys : Array (Array κ)) (summaries : Array σ) (foreignKeys : σ → Array κ) :
+    ofModules' consts ownedKeys summaries foreignKeys =
+      ofModules consts (ownedKeys.map (·, #[])) (summaries.map fun s => (foreignKeys s, #[])) := by
+  simp only [ofModules', ofModules, Array.forIn_map]
+  simp [Function.comp_def, Array.map_const', Std.Legacy.Range.size, valAt]
+  -- Only the foreign map changes in the two nested loops of `ofModules`.
+  let withForeign (foreign : PHashMap κ Unit) : ImportedDeclKeyedMap κ Unit :=
+    { consts, ownedKeys, ownedVals := .replicate ownedKeys.size #[], foreign }
+  symm
+  refine Array.foldl_hom withForeign ?_
+  intro _ s
+  -- The indexed loop visits the keys in array order.
+  have keys (ks : Array κ) :
+      (List.range' 0 ks.size).attach.map (fun i => ks[i.val]'(by simpa using i.property)) =
+        ks.toList := by
+    apply List.ext_getElem <;> simp
+  rw [← Array.foldl_toList, ← keys (foreignKeys s), List.foldl_map]
+  apply List.foldl_hom withForeign
+  exact fun _ _ => rfl
 
 public def find? (m : ImportedDeclKeyedMap κ α) (k : κ) : Option α :=
   m.foreign.find? k <|> findOwned? m k

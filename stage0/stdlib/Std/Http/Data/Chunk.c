@@ -712,7 +712,16 @@ _start:
 lean_object* v___x_189_; 
 lean_inc_ref(v_s_188_);
 v___x_189_ = l_Std_Http_Chunk_ExtensionName_ofString_x3f(v_s_188_);
-if (lean_obj_tag(v___x_189_) == 0)
+if (!lean_is_scalar(v___x_189_))
+{
+lean_object* v_val_199_; 
+lean_dec_ref(v_s_188_);
+v_val_199_ = lean_ctor_get(v___x_189_, 0);
+lean_inc(v_val_199_);
+lean_dec_ref_known(v___x_189_, 1);
+return v_val_199_;
+}
+else
 {
 lean_object* v___x_190_; lean_object* v___x_191_; lean_object* v___x_192_; lean_object* v___x_193_; lean_object* v___x_194_; lean_object* v___x_195_; lean_object* v___x_196_; lean_object* v___x_197_; lean_object* v___x_198_; 
 v___x_190_ = ((lean_object*)(l_Std_Http_Chunk_ExtensionName_ofString_x21___closed__0));
@@ -727,15 +736,6 @@ v___x_197_ = l_mkPanicMessageWithDecl(v___x_190_, v___x_191_, v___x_192_, v___x_
 lean_dec_ref(v___x_196_);
 v___x_198_ = l_panic___at___00Std_Http_Chunk_ExtensionName_ofString_x21_spec__0(v___x_197_);
 return v___x_198_;
-}
-else
-{
-lean_object* v_val_199_; 
-lean_dec_ref(v_s_188_);
-v_val_199_ = lean_ctor_get(v___x_189_, 0);
-lean_inc(v_val_199_);
-lean_dec_ref_known(v___x_189_, 1);
-return v_val_199_;
 }
 }
 }
@@ -905,13 +905,7 @@ return v___x_269_;
 LEAN_EXPORT uint8_t l_List_all___at___00Std_Http_Chunk_ExtensionValue_ofString_x3f_spec__0(lean_object* v_x_270_){
 _start:
 {
-if (lean_obj_tag(v_x_270_) == 0)
-{
-uint8_t v___x_271_; 
-v___x_271_ = 1;
-return v___x_271_;
-}
-else
+if (!lean_is_scalar(v_x_270_))
 {
 lean_object* v_head_272_; lean_object* v_tail_273_; uint32_t v___x_298_; uint32_t v___x_299_; uint8_t v___x_300_; 
 v_head_272_ = lean_ctor_get(v_x_270_, 0);
@@ -1054,6 +1048,12 @@ goto _start;
 }
 }
 }
+else
+{
+uint8_t v___x_271_; 
+v___x_271_ = 1;
+return v___x_271_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_List_all___at___00Std_Http_Chunk_ExtensionValue_ofString_x3f_spec__0___boxed(lean_object* v_x_317_){
@@ -1105,7 +1105,16 @@ _start:
 lean_object* v___x_331_; 
 lean_inc_ref(v_s_330_);
 v___x_331_ = l_Std_Http_Chunk_ExtensionValue_ofString_x3f(v_s_330_);
-if (lean_obj_tag(v___x_331_) == 0)
+if (!lean_is_scalar(v___x_331_))
+{
+lean_object* v_val_341_; 
+lean_dec_ref(v_s_330_);
+v_val_341_ = lean_ctor_get(v___x_331_, 0);
+lean_inc(v_val_341_);
+lean_dec_ref_known(v___x_331_, 1);
+return v_val_341_;
+}
+else
 {
 lean_object* v___x_332_; lean_object* v___x_333_; lean_object* v___x_334_; lean_object* v___x_335_; lean_object* v___x_336_; lean_object* v___x_337_; lean_object* v___x_338_; lean_object* v___x_339_; lean_object* v___x_340_; 
 v___x_332_ = ((lean_object*)(l_Std_Http_Chunk_ExtensionName_ofString_x21___closed__0));
@@ -1120,15 +1129,6 @@ v___x_339_ = l_mkPanicMessageWithDecl(v___x_332_, v___x_333_, v___x_334_, v___x_
 lean_dec_ref(v___x_338_);
 v___x_340_ = l_panic___at___00Std_Http_Chunk_ExtensionValue_ofString_x21_spec__0(v___x_339_);
 return v___x_340_;
-}
-else
-{
-lean_object* v_val_341_; 
-lean_dec_ref(v_s_330_);
-v_val_341_ = lean_ctor_get(v___x_331_, 0);
-lean_inc(v_val_341_);
-lean_dec_ref_known(v___x_331_, 1);
-return v_val_341_;
 }
 }
 }
@@ -1277,12 +1277,7 @@ v___x_391_ = lean_byte_array_size(v___x_388_);
 v___x_392_ = lean_byte_array_size(v___x_389_);
 v_out_393_ = lean_byte_array_copy_slice(v___x_389_, v___x_390_, v___x_388_, v___x_391_, v___x_392_, v___x_383_);
 lean_dec_ref(v___x_389_);
-if (lean_obj_tag(v_snd_386_) == 0)
-{
-v___y_379_ = v_out_393_;
-goto v___jp_378_;
-}
-else
+if (!lean_is_scalar(v_snd_386_))
 {
 lean_object* v_val_394_; uint8_t v___x_395_; lean_object* v___x_396_; lean_object* v___x_397_; lean_object* v___x_398_; lean_object* v___x_399_; lean_object* v___x_400_; lean_object* v___x_401_; 
 v_val_394_ = lean_ctor_get(v_snd_386_, 0);
@@ -1296,6 +1291,11 @@ v___x_400_ = lean_byte_array_size(v___x_398_);
 v___x_401_ = lean_byte_array_copy_slice(v___x_398_, v___x_390_, v___x_396_, v___x_399_, v___x_400_, v___x_383_);
 lean_dec_ref(v___x_398_);
 v___y_379_ = v___x_401_;
+goto v___jp_378_;
+}
+else
+{
+v___y_379_ = v_out_393_;
 goto v___jp_378_;
 }
 }

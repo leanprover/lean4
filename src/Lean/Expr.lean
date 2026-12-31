@@ -1212,20 +1212,24 @@ def isAppOfArity' : Expr → Name → Nat → Bool
   | app f _,    n, a+1 => isAppOfArity' f n a
   | _,          _,  _   => false
 
-private def getAppNumArgsAux : Expr → Nat → Nat
+/--
+Auxiliary definition for `getAppNumArgs`. The counter is a `UInt64`. Each application is a distinct
+heap object, so it cannot overflow.
+-/
+private def getAppNumArgsAux : Expr → UInt64 → UInt64
   | app f _, n => getAppNumArgsAux f (n+1)
   | _,       n => n
 
 /-- Counts the number `n` of arguments for an expression `f a₁ .. aₙ`. -/
 def getAppNumArgs (e : Expr) : Nat :=
-  getAppNumArgsAux e 0
+  (getAppNumArgsAux e 0).toNat
 
 /-- Like `getAppNumArgs` but ignores metadata. -/
 def getAppNumArgs' (e : Expr) : Nat :=
-  go e 0
+  (go e 0).toNat
 where
-  /-- Auxiliary definition for `getAppNumArgs'`. -/
-  go : Expr → Nat → Nat
+  /-- Auxiliary definition for `getAppNumArgs'`. See `getAppNumArgsAux` for the `UInt64` counter. -/
+  go : Expr → UInt64 → UInt64
     | mdata _ b, n => go b n
     | app f _  , n => go f (n + 1)
     | _        , n => n
@@ -1241,48 +1245,31 @@ def getBoundedAppFn : (maxArgs : Nat) → Expr → Expr
   | maxArgs' + 1, .app f _ => getBoundedAppFn maxArgs' f
   | _, e => e
 
-private def getAppArgsAux : Expr → Array Expr → Nat → Array Expr
-  | app f a, as, i => getAppArgsAux f (as.set! i a) (i-1)
-  | _,       as, _ => as
+/--
+Collects the arguments of an application into an array with capacity `cap`.
+
+The array is created at the head of the application, not passed as an accumulator. An accumulator
+would be inferred as borrowed, and every `push` would then copy the array.
+-/
+private def getAppArgsAux (cap : @& Nat) : (@& Expr) → Array Expr
+  | app f a => (getAppArgsAux cap f).push a
+  | _       => .emptyWithCapacity cap
 
 /-- Given `f a₁ a₂ ... aₙ`, returns `#[a₁, ..., aₙ]` -/
 @[inline] def getAppArgs (e : Expr) : Array Expr :=
-  let dummy := mkSort Level.zero
-  let nargs := e.getAppNumArgs
-  getAppArgsAux e (.replicate nargs dummy) (nargs-1)
+  if e.isApp then getAppArgsAux e.getAppNumArgs e else #[]
 
-private def getBoundedAppArgsAux : Expr → Array Expr → Nat → Array Expr
-  | app f a, as, i + 1 => getBoundedAppArgsAux f (as.set! i a) i
-  | _,       as, _     => as
-
-/--
-Like `Lean.Expr.getAppArgs` but returns up to `maxArgs` arguments.
-
-In particular, given `f a₁ a₂ ... aₙ`, returns `#[aₖ₊₁, ..., aₙ]`
-where `k` is minimal such that the size of this array is at most `maxArgs`.
--/
-@[inline] def getBoundedAppArgs (maxArgs : Nat) (e : Expr) : Array Expr :=
-  let dummy := mkSort Level.zero
-  let nargs := min maxArgs e.getAppNumArgs
-  getBoundedAppArgsAux e (.replicate nargs dummy) nargs
-
-private def getAppRevArgsAux : Expr → Array Expr → Array Expr
+private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr
   | app f a, as => getAppRevArgsAux f (as.push a)
   | _,       as => as
 
 /-- Same as `getAppArgs` but reverse the output array. -/
 @[inline] def getAppRevArgs (e : Expr) : Array Expr :=
-  getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs)
-
-@[specialize] def withAppAux (k : Expr → Array Expr → α) : Expr → Array Expr → Nat → α
-  | app f a, as, i => withAppAux k f (as.set! i a) (i-1)
-  | f,       as, _ => k f as
+  if e.isApp then getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs) else #[]
 
 /-- Given `e = f a₁ a₂ ... aₙ`, returns `k f #[a₁, ..., aₙ]`. -/
 @[inline] def withApp (e : Expr) (k : Expr → Array Expr → α) : α :=
-  let dummy := mkSort Level.zero
-  let nargs := e.getAppNumArgs
-  withAppAux k e (.replicate nargs dummy) (nargs-1)
+  k e.getAppFn e.getAppArgs
 
 /-- Return the function (name) and arguments of an application. -/
 def getAppFnArgs (e : Expr) : Name × Array Expr :=
@@ -1294,13 +1281,29 @@ Note that `f` may be an application.
 The resulting array has size `n` even if `f.getAppNumArgs < n`.
 -/
 @[inline] def getAppArgsN (e : Expr) (n : Nat) : Array Expr :=
-  let dummy := mkSort Level.zero
-  loop n e (.replicate n dummy)
+  if n == 0 then #[]
+  else if n < UInt64.size then
+    let n := n.toUInt64
+    loop n n e
+  else
+    -- An application cannot have `2^64` arguments.
+    panic! "too few arguments at"
 where
-  loop : Nat → Expr → Array Expr → Array Expr
-    | 0,   _,        as => as
-    | i+1, .app f a, as => loop i f (as.set! i a)
-    | _,   _,        _  => panic! "too few arguments at"
+  /-- Auxiliary definition for `getAppArgsN`. See `getAppArgsAux`. -/
+  loop (cap : UInt64) (i : UInt64) (e : @& Expr) : Array Expr :=
+    if i == 0 then .emptyWithCapacity cap.toNat
+    else match e with
+      | .app f a => (loop cap (i-1) f).push a
+      | _        => panic! "too few arguments at"
+
+/--
+Like `Lean.Expr.getAppArgs` but returns up to `maxArgs` arguments.
+
+In particular, given `f a₁ a₂ ... aₙ`, returns `#[aₖ₊₁, ..., aₙ]`
+where `k` is minimal such that the size of this array is at most `maxArgs`.
+-/
+@[inline] def getBoundedAppArgs (maxArgs : Nat) (e : Expr) : Array Expr :=
+  e.getAppArgsN (min maxArgs e.getAppNumArgs)
 
 /--
 Given `e` of the form `f a_1 ... a_n`, return `f`.
@@ -1325,13 +1328,13 @@ def traverseApp {M} [Monad M]
   (f : Expr → M Expr) (e : Expr) : M Expr :=
   e.withApp fun fn args => mkAppN <$> f fn <*> args.mapM f
 
-@[specialize] private def withAppRevAux (k : Expr → Array Expr → α) : Expr → Array Expr → α
+@[specialize] private def withAppRevAux (k : Expr → Array Expr → α) : (@& Expr) → Array Expr → α
   | app f a, as => withAppRevAux k f (as.push a)
   | f,       as => k f as
 
 /-- Same as `withApp` but with arguments reversed. -/
 @[inline] def withAppRev (e : Expr) (k : Expr → Array Expr → α) : α :=
-  withAppRevAux k e (Array.mkEmpty e.getAppNumArgs)
+  if e.isApp then withAppRevAux k e (.emptyWithCapacity e.getAppNumArgs) else k e #[]
 
 def getRevArgD : Expr → Nat → Expr → Expr
   | app _ a, 0,   _ => a

@@ -502,7 +502,7 @@ v_ref_63_ = lean_ctor_get(v___y_61_, 5);
 lean_inc_ref(v___y_61_);
 lean_inc(v_ref_63_);
 v___x_64_ = lean_apply_3(v___f_57_, v_ref_63_, v___y_61_, v___y_62_);
-if (lean_obj_tag(v___x_64_) == 0)
+if (lean_ptr_tag(v___x_64_) == 0)
 {
 lean_object* v_a_65_; lean_object* v_a_66_; lean_object* v___x_68_; uint8_t v_isShared_69_; uint8_t v_isSharedCheck_84_; 
 v_a_65_ = lean_ctor_get(v___x_64_, 0);
@@ -1343,7 +1343,7 @@ goto v___jp_429_;
 }
 v___jp_429_:
 {
-if (lean_obj_tag(v___y_430_) == 0)
+if (lean_ptr_tag(v___y_430_) == 0)
 {
 lean_object* v_a_431_; lean_object* v_a_432_; lean_object* v___x_434_; uint8_t v_isShared_435_; uint8_t v_isSharedCheck_439_; 
 v_a_431_ = lean_ctor_get(v___y_430_, 0);

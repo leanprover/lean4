@@ -71,8 +71,8 @@ where
             ctorArgs1 := ctorArgs1.push a
             ctorArgs2 := ctorArgs2.push b
             rhsCont := fun rhs => `(Ordering.then (compare $a $b) $rhs) >>= rhsCont
-        let lPat ← `(@$(mkIdent ctorName):ident $ctorArgs1:term*)
-        let rPat ← `(@$(mkIdent ctorName):ident $ctorArgs2:term*)
+        let lPat ← `(@$(mkCIdent ctorName):ident $ctorArgs1:term*)
+        let rPat ← `(@$(mkCIdent ctorName):ident $ctorArgs2:term*)
         let patterns := indPatterns ++ #[lPat, rPat]
         let ltPatterns := indPatterns ++ #[lPat, ←`(_)]
         let gtPatterns := indPatterns ++ #[←`(_), lPat] -- Use the lPat again, we don’t want the `.(a)` pattern here
@@ -164,9 +164,7 @@ def mkMutualBlock (ctx : Context) : TermElabM Syntax := do
 
 def mkOrdInstanceCmds (declName : Name) : TermElabM (Array Syntax) := do
   let ctx ← mkContext ``Ord "ord" declName (supportsRec := false)
-  let mut cmds := #[← mkMutualBlock ctx] ++ (← mkInstanceCmds ctx `Ord #[declName])
-  unless ctx.usePartial do
-    cmds := cmds.push (← `(command| attribute [method_specs] $(mkIdent ctx.instName):ident))
+  let cmds := #[← mkMutualBlock ctx] ++ (← mkInstanceCmds ctx `Ord #[declName] (methodSpecs := true))
   trace[Elab.Deriving.ord] "\n{cmds}"
   return cmds
 

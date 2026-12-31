@@ -23,11 +23,7 @@ LEAN_EXPORT lean_object* lean_list_to_array(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_List_toArrayAux___redArg(lean_object* v_x_1_, lean_object* v_x_2_){
 _start:
 {
-if (lean_obj_tag(v_x_1_) == 0)
-{
-return v_x_2_;
-}
-else
+if (!lean_is_scalar(v_x_1_))
 {
 lean_object* v_head_3_; lean_object* v_tail_4_; lean_object* v___x_5_; 
 v_head_3_ = lean_ctor_get(v_x_1_, 0);
@@ -39,6 +35,10 @@ v___x_5_ = lean_array_push(v_x_2_, v_head_3_);
 v_x_1_ = v_tail_4_;
 v_x_2_ = v___x_5_;
 goto _start;
+}
+else
+{
+return v_x_2_;
 }
 }
 }

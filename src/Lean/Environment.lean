@@ -975,6 +975,15 @@ private def findTaskCore (env : Environment) (n : Name) (skipRealize := false) :
     -- see `findAsyncCore?`
     .pure <| .ofConstantInfo <$> (env.base.get env |>.constants.map₂.find? n)
 
+/-- Like `findAsync?`, but avoid allocating tasks for the type and body of an imported constant. -/
+@[inline] def withAsyncConst (env : @& Environment) (n : @& Name)
+    (onImported : ConstantInfo → α) (onLocal : Option AsyncConstantInfo → α)
+    (skipRealize := false) : α :=
+  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
+    onImported c
+  else
+    onLocal (env.findAsyncCore? n (skipRealize := skipRealize))
+
 /--
 Looks up the given declaration name in the environment, avoiding forcing any in-progress elaboration
 tasks unless necessary. This can usually be done efficiently because `addConstAsync` ensures that
@@ -989,14 +998,13 @@ negative lookups are as fast as positive ones.
 
 Use `findTask` instead if any blocking should be avoided.
 -/
-def findAsync? (env : Environment) (n : Name) (skipRealize := false) : Option AsyncConstantInfo := do
-  -- Avoid going through `AsyncConstantInfo` for `base` access
-  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
-    return .ofConstantInfo c
-  findAsyncCore? (skipRealize := skipRealize) env n
+def findAsync? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Option AsyncConstantInfo :=
+  env.withAsyncConst n (fun c => some (.ofConstantInfo c)) id skipRealize
 
 /-- Like `findAsync?` but returns a task instead of resorting to blocking. -/
-def findTask (env : Environment) (n : Name) (skipRealize := false) : Task (Option AsyncConstantInfo) := Id.run do
+def findTask (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Task (Option AsyncConstantInfo) := Id.run do
   -- Avoid going through `AsyncConstantInfo` for `base` access
   if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
     return .pure <| some <| .ofConstantInfo c
@@ -1006,17 +1014,14 @@ def findTask (env : Environment) (n : Name) (skipRealize := false) : Task (Optio
 Like `findAsync` but blocks on everything but the constant's body (if any), which is not accessible
 through the result.
 -/
-def findConstVal? (env : Environment) (n : Name) (skipRealize := false) : Option ConstantVal := do
-  -- Avoid going through `AsyncConstantInfo` for `base` access
-  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
-    return c.toConstantVal
-  env.findAsyncCore? n (skipRealize := skipRealize) |>.map (·.toConstantVal)
+def findConstVal? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Option ConstantVal :=
+  env.withAsyncConst n (fun c => some c.toConstantVal) (fun c? => c?.map (·.toConstantVal)) skipRealize
 
 /-- Like `findAsync?`, but blocks until the constant's info is fully available.  -/
-def find? (env : Environment) (n : Name) (skipRealize := false) : Option ConstantInfo := do
-  if let some c := env.base.get env |>.constants.map₁.findConstCached? n then
-    return c
-  env.findAsyncCore? n (skipRealize := skipRealize) |>.map (·.toConstantInfo)
+def find? (env : @& Environment) (n : @& Name) (skipRealize := false) :
+    Option ConstantInfo :=
+  env.withAsyncConst n some (fun c? => c?.map (·.toConstantInfo)) skipRealize
 
 /-- Checks if, in the public scope (`Environment.isExporting`), the given name refers to a
 definition with a visible body, i.e. `ConstantInfo.hasValue`. Recall that outside the module
@@ -1336,8 +1341,9 @@ NOTE: Unlike `findAsync`, this function defaults `skipRealize` to `true` to avoi
 blocking on realizations, which should always be brought into scope by running `realizeConst`, which
 does its own, optimized existence check.
 -/
-def contains (env : Environment) (n : Name) (skipRealize := true) : Bool :=
-  env.findAsync? (skipRealize := skipRealize) n |>.isSome
+def contains (env : @& Environment) (n : @& Name) (skipRealize := true) : Bool :=
+  -- Inlining avoids constructing the tasks in `AsyncConstantInfo` on imported hits.
+  (inline <| env.findAsync? (skipRealize := skipRealize) n).isSome
 
 /--
 Checks whether the given declaration is known on the current branch, in which case `findAsync?` will
@@ -1756,7 +1762,7 @@ different environment branches are reconciled.
 
 -- `unsafe` fails to infer `Nonempty` here
 private unsafe def getStateUnsafe {σ : Type} [Inhabited σ] (ext : EnvExtension σ)
-    (env : Environment) (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous)
+    (env : @& Environment) (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous)
     (genRecorded := false) : σ := Id.run do
   if env.isRecordingDeps && (if ext.isGenTracked then !genRecorded else !ext.logWrites) then
     return panicUnrecordedRead ext
@@ -1824,7 +1830,7 @@ computation (`Lean.recordExtGenAccess`), which reading a generation-tracked exte
 `Environment.isRecordingDeps` is set requires.
 -/
 @[implemented_by getStateUnsafe]
-opaque getState {σ : Type} [Inhabited σ] (ext : EnvExtension σ) (env : Environment)
+opaque getState {σ : Type} [Inhabited σ] (ext : EnvExtension σ) (env : @& Environment)
   (asyncMode := ext.asyncMode) (asyncDecl : Name := .anonymous) (genRecorded := false) : σ
 
 /--
@@ -2012,6 +2018,9 @@ instance {α β σ} [Inhabited σ] : Inhabited (PersistentEnvExtension α β σ)
 
 namespace PersistentEnvExtension
 
+-- Inline the projection and lookup together so the successful bounds check can borrow
+-- the extension state even though the panic fallback returns an owned value.
+set_option compiler.small 2 in
 /--
 Returns the data saved by `ext.exportEntriesFn` when `m` was elaborated. See docs on the function for
 details. When using the module system, `level` can be used to select the level of data to retrieve,
@@ -2045,9 +2054,9 @@ def getModuleIREntries {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExte
 Get the current state of the given extension in the given environment. For `genRecorded`, see
 `EnvExtension.getState`.
 -/
-def getState {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExtension α β σ) (env : Environment)
-    (asyncMode := ext.toEnvExtension.asyncMode) (asyncDecl : Name := .anonymous)
-    (genRecorded := false) : σ :=
+@[inline] def getState {α β σ : Type} [Inhabited σ] (ext : PersistentEnvExtension α β σ)
+    (env : Environment) (asyncMode := ext.toEnvExtension.asyncMode)
+    (asyncDecl : Name := .anonymous) (genRecorded := false) : σ :=
   (ext.toEnvExtension.getState (asyncMode := asyncMode) (asyncDecl := asyncDecl)
     (genRecorded := genRecorded) env).state
 
@@ -2113,9 +2122,15 @@ structure PersistentEnvExtensionDescr (α β σ : Type) extends PersistentEnvExt
   exportEntriesFn : σ → Array α := useDefaultIfOtherFieldGiven (fun _ => #[]) exportEntriesFnEx
   exportEntriesFnEx := fun _ s => .uniform (exportEntriesFn s)
 
+-- `[Inhabited σ]` makes `registerPersistentEnvExtensionUnsafe` template-like, so the compiler
+-- skips specialization inside its body. Keeping the scan in this monomorphic helper lets the
+-- compiler specialize `Array.any` to the name comparison and avoid per-iteration allocations.
+private def checkPersistentEnvExtensionName (name : Name) : IO Unit := do
+  if (← persistentEnvExtensionsRef.get).any (·.name == name) then
+    throw <| IO.userError s!"invalid environment extension, '{name}' has already been used"
+
 unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ) := do
-  let pExts ← persistentEnvExtensionsRef.get
-  if pExts.any (fun ext => ext.name == descr.name) then throw (IO.userError s!"invalid environment extension, '{descr.name}' has already been used")
+  checkPersistentEnvExtensionName descr.name
   let replay? := descr.replay?.map fun replay =>
     fun oldState newState newConsts s => { s with state := replay oldState.state newState.state newConsts s.state }
   let ext ← registerEnvExtension (asyncMode := descr.asyncMode) (replay? := replay?)
@@ -2493,18 +2508,52 @@ abbrev ImportStateM := StateRefT ImportState IO
 @[inline] nonrec def ImportStateM.run (x : ImportStateM α) (s : ImportState := default) : IO (α × ImportState) :=
   x.run s
 
-private def readModuleDataPartsOfMod (mod : Name) : IO (Array (ModuleData × CompactedRegion)) := do
-  let mFile ← findOLean mod
-  unless (← mFile.pathExists) do
-    throw <| IO.userError s!"object file '{mFile}' of module {mod} does not exist"
-  let main ← unsafe CompactedRegion.read (α := ModuleData) mFile #[]
-  if !main.1.isModule then
+/--
+Read the module data for `mod` when the setup file does not list its artifacts.
+For a module `A`, `level` determines which files to load. The levels are cumulative.
+
+* `.exported` loads `A.olean` for exported declarations and environment extension entries.
+* `.server` also loads `A.olean.server` for additional extension data such as declaration
+  locations. The kernel still sees only the exported declarations.
+* `.private` loads all three files, including `A.olean.private` for private declarations
+  and extension entries.
+
+In a file using `module`, both `import A` and `public import A` request `.exported` on the
+command line and `.server` in the language server. `import all A` requests `.private` in both.
+An importing file without `module` requests `.private` for every import. If `A` itself was
+built without `module`, all its data is in `A.olean`. IR files are loaded separately.
+
+We may encounter the same module again at a higher level. Consider this command-line example.
+
+```lean
+module
+-- Re-export A's public declarations. Only A.olean is needed so far.
+public import A
+-- Also use A's private declarations in this file. Now we need all three parts.
+import all A
+```
+
+On the first visit, `importModulesCore` passes `#[]` for `loaded` and saves the result.
+On the second visit, it requests `.private` and passes the saved result as `loaded`.
+We reuse the earlier regions because later parts can contain pointers into them.
+Without the second import, we avoid opening two files on the command line and one in the
+language server. With only `import all A`, we load all three parts in a single call.
+-/
+private def readModuleDataPartsOfMod (mod : Name) (level : OLeanLevel)
+    (loaded : Array (ModuleData × CompactedRegion)) : IO (Array (ModuleData × CompactedRegion)) := do
+  let main ← if let some main := loaded[0]? then pure main else do
+    let mFile ← findOLean mod
+    unless (← mFile.pathExists) do
+      throw <| IO.userError s!"object file '{mFile}' of module {mod} does not exist"
+    unsafe CompactedRegion.read (α := ModuleData) mFile #[]
+  if !main.1.isModule || level == .exported then
     return #[main]
-  -- Opportunistically load all available parts.
-  -- Necessary because the import level may be upgraded a later import.
-  let sFile := OLeanLevel.server.adjustFileName mFile
-  let server ← unsafe CompactedRegion.read (α := ModuleData) sFile #[main.2]
-  let pFile := OLeanLevel.private.adjustFileName mFile
+  let server ← if let some server := loaded[1]? then pure server else do
+    let sFile := OLeanLevel.server.adjustFileName main.2.filePath
+    unsafe CompactedRegion.read (α := ModuleData) sFile #[main.2]
+  if level == .server then
+    return #[main, server]
+  let pFile := OLeanLevel.private.adjustFileName main.2.filePath
   let priv ← unsafe CompactedRegion.read (α := ModuleData) pFile #[main.2, server.2]
   return #[main, server, priv]
 
@@ -2642,7 +2691,11 @@ where
         let needsFullIR := needsIRTrans || importAll
         let needsIR := needsFullIR || ((loadIRSig || loadCodegenIR) && needsData)
         let irPhases := if irPhases == mod.irPhases then irPhases else .all
-        let parts ← if needsData && mod.parts.isEmpty then loadData i else pure mod.parts
+        let parts ←
+          if needsData && (mod.parts.isEmpty || (importAll && !mod.importAll)) then
+            loadData i importAll mod.parts
+          else
+            pure mod.parts
         let irParts ←
           if needsIR && (mod.irParts.isEmpty || needsFullIR && mod.irParts.size < 2) then
             loadIR i needsFullIR mod.irParts
@@ -2657,7 +2710,7 @@ where
         continue
 
       -- newly discovered module
-      let parts ← if needsData then loadData i else pure #[]
+      let parts ← if needsData then loadData i importAll else pure #[]
       let irParts ← if needsIR then loadIR i needsFullIR else pure #[]
       let mod := { i with importAll, isExported, irPhases, parts, irParts, needsIRTrans, hasData := needsData }
       goRec mod
@@ -2666,14 +2719,15 @@ where
         moduleNames := s.moduleNames.push i.module
       }
   -- .olean + .olean.server (optional) + .olean.private (optional)
-  loadData i := do
+  loadData i (all : Bool) (loaded : Array (ModuleData × CompactedRegion) := #[]) := do
     if let some arts := arts.find? i.module then
+      unless loaded.isEmpty do return loaded
       -- Opportunistically load all available parts.
       -- Producer (e.g., Lake) should limit parts to the proper import level.
       let fnames := arts.oleanParts (inServer := globalLevel ≥ .server)
       readModuleDataParts fnames
     else
-      readModuleDataPartsOfMod i.module
+      readModuleDataPartsOfMod i.module (if all then .private else globalLevel) loaded
   -- .ir.sig + .ir (optional)
   loadIR i (full : Bool) (loaded : Array (ModuleData × CompactedRegion) := #[]) := do
     if let some arts := arts.find? i.module then

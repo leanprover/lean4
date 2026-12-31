@@ -496,7 +496,7 @@ v___x_126_ = 0;
 return v___x_126_;
 }
 }
-default: 
+case 7:
 {
 if (lean_obj_tag(v_x_99_) == 7)
 {
@@ -511,6 +511,7 @@ v___x_128_ = 0;
 return v___x_128_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -852,7 +853,7 @@ v___y_188_ = v___x_295_;
 goto v___jp_187_;
 }
 }
-default: 
+case 7:
 {
 lean_object* v___x_296_; uint8_t v___x_297_; 
 v___x_296_ = lean_unsigned_to_nat(1024u);
@@ -872,6 +873,7 @@ v___y_195_ = v___x_299_;
 goto v___jp_194_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_180_:
 {
@@ -1021,12 +1023,13 @@ uint64_t v___x_334_;
 v___x_334_ = 31ULL;
 return v___x_334_;
 }
-default: 
+case 7:
 {
 uint64_t v___x_335_; 
 v___x_335_ = 37ULL;
 return v___x_335_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1043,7 +1046,7 @@ return v_r_338_;
 LEAN_EXPORT lean_object* l___private_Lean_HeadIndex_0__Lean_Expr_headNumArgs_go(lean_object* v_a_341_, lean_object* v_a_342_){
 _start:
 {
-switch(lean_obj_tag(v_a_341_))
+switch(lean_ptr_tag(v_a_341_))
 {
 case 5:
 {
@@ -1107,7 +1110,7 @@ return v_res_358_;
 LEAN_EXPORT lean_object* l___private_Lean_HeadIndex_0__Lean_Expr_toHeadIndexQuick_x3f(lean_object* v_x_365_){
 _start:
 {
-switch(lean_obj_tag(v_x_365_))
+switch(lean_ptr_tag(v_x_365_))
 {
 case 2:
 {
@@ -1249,7 +1252,7 @@ return v___x_405_;
 LEAN_EXPORT lean_object* l___private_Lean_HeadIndex_0__Lean_Expr_toHeadIndexSlow(lean_object* v_x_406_){
 _start:
 {
-switch(lean_obj_tag(v_x_406_))
+switch(lean_ptr_tag(v_x_406_))
 {
 case 2:
 {
@@ -1373,13 +1376,7 @@ _start:
 {
 lean_object* v___x_432_; 
 v___x_432_ = l___private_Lean_HeadIndex_0__Lean_Expr_toHeadIndexQuick_x3f(v_e_431_);
-if (lean_obj_tag(v___x_432_) == 0)
-{
-lean_object* v___x_433_; 
-v___x_433_ = l___private_Lean_HeadIndex_0__Lean_Expr_toHeadIndexSlow(v_e_431_);
-return v___x_433_;
-}
-else
+if (!lean_is_scalar(v___x_432_))
 {
 lean_object* v_val_434_; 
 lean_dec_ref(v_e_431_);
@@ -1387,6 +1384,12 @@ v_val_434_ = lean_ctor_get(v___x_432_, 0);
 lean_inc(v_val_434_);
 lean_dec_ref_known(v___x_432_, 1);
 return v_val_434_;
+}
+else
+{
+lean_object* v___x_433_; 
+v___x_433_ = l___private_Lean_HeadIndex_0__Lean_Expr_toHeadIndexSlow(v_e_431_);
+return v___x_433_;
 }
 }
 }

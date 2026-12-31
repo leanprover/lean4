@@ -917,34 +917,9 @@ LEAN_EXPORT lean_object* l_Lean_opaqueId___boxed(lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_instBEqOption_beq___redArg(lean_object* v_inst_1_, lean_object* v_x_2_, lean_object* v_x_3_){
 _start:
 {
-if (lean_obj_tag(v_x_2_) == 0)
+if (!lean_is_scalar(v_x_2_))
 {
-lean_dec_ref(v_inst_1_);
-if (lean_obj_tag(v_x_3_) == 0)
-{
-uint8_t v___x_4_; 
-v___x_4_ = 1;
-return v___x_4_;
-}
-else
-{
-uint8_t v___x_5_; 
-lean_dec_ref_known(v_x_3_, 1);
-v___x_5_ = 0;
-return v___x_5_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_3_) == 0)
-{
-uint8_t v___x_6_; 
-lean_dec_ref_known(v_x_2_, 1);
-lean_dec_ref(v_inst_1_);
-v___x_6_ = 0;
-return v___x_6_;
-}
-else
+if (!lean_is_scalar(v_x_3_))
 {
 lean_object* v_val_7_; lean_object* v_val_8_; lean_object* v___x_9_; uint8_t v___x_10_; 
 v_val_7_ = lean_ctor_get(v_x_2_, 0);
@@ -956,6 +931,31 @@ lean_dec_ref_known(v_x_3_, 1);
 v___x_9_ = lean_apply_2(v_inst_1_, v_val_7_, v_val_8_);
 v___x_10_ = lean_unbox(v___x_9_);
 return v___x_10_;
+}
+else
+{
+uint8_t v___x_6_; 
+lean_dec_ref_known(v_x_2_, 1);
+lean_dec_ref(v_inst_1_);
+v___x_6_ = 0;
+return v___x_6_;
+}
+}
+else
+{
+lean_dec_ref(v_inst_1_);
+if (!lean_is_scalar(v_x_3_))
+{
+uint8_t v___x_5_; 
+lean_dec_ref_known(v_x_3_, 1);
+v___x_5_ = 0;
+return v___x_5_;
+}
+else
+{
+uint8_t v___x_4_; 
+v___x_4_ = 1;
+return v___x_4_;
 }
 }
 }
@@ -2425,7 +2425,7 @@ return v_res_761_;
 LEAN_EXPORT lean_object* l_Legacy_DoResultPRBC_ctorElim___redArg(lean_object* v_t_762_, lean_object* v_k_763_){
 _start:
 {
-switch(lean_obj_tag(v_t_762_))
+switch(lean_ptr_tag(v_t_762_))
 {
 case 2:
 {
@@ -2767,7 +2767,7 @@ return v_res_949_;
 LEAN_EXPORT lean_object* l_Legacy_DoResultSBC_ctorElim___redArg(lean_object* v_t_950_, lean_object* v_k_951_){
 _start:
 {
-if (lean_obj_tag(v_t_950_) == 0)
+if (lean_ptr_tag(v_t_950_) == 0)
 {
 lean_object* v_a_952_; lean_object* v_a_953_; lean_object* v___x_954_; 
 v_a_952_ = lean_ctor_get(v_t_950_, 0);
@@ -5595,10 +5595,10 @@ return v___x_2514_;
 LEAN_EXPORT uint8_t l_instDecidableEqSum_decEq___redArg(lean_object* v_inst_2515_, lean_object* v_inst_2516_, lean_object* v_x_2517_, lean_object* v_x_2518_){
 _start:
 {
-if (lean_obj_tag(v_x_2517_) == 0)
+if (lean_ptr_tag(v_x_2517_) == 0)
 {
 lean_dec_ref(v_inst_2516_);
-if (lean_obj_tag(v_x_2518_) == 0)
+if (lean_ptr_tag(v_x_2518_) == 0)
 {
 lean_object* v_val_2519_; lean_object* v_val_2520_; lean_object* v___x_2521_; uint8_t v___x_2522_; 
 v_val_2519_ = lean_ctor_get(v_x_2517_, 0);
@@ -5624,7 +5624,7 @@ return v___x_2523_;
 else
 {
 lean_dec_ref(v_inst_2515_);
-if (lean_obj_tag(v_x_2518_) == 0)
+if (lean_ptr_tag(v_x_2518_) == 0)
 {
 uint8_t v___x_2524_; 
 lean_dec_ref_known(v_x_2518_, 1);

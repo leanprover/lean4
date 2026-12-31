@@ -87,18 +87,20 @@ def packMutual (fixedParamPerms : FixedParamPerms) (argsPacker : ArgsPacker) (pr
     let vals ← preDefs.mapIdxM fun i preDef =>
       fixedParamPerms.perms[i]!.instantiateLambda preDef.value ys
 
-    let type ← argsPacker.uncurryType types
+    let packedType ← argsPacker.uncurryType types
 
     -- Temporarily add the unary function as an axiom, so that all expressions
     -- are still type correct
-    let type ← mkForallFVars ys type
+    let type ← mkForallFVars ys packedType
     let preDefNew := { preDefs[0]! with declName := newFn, type }
     addAsAxiom preDefNew
 
     let us := preDefs[0]!.levelParams.map mkLevelParam
     let f := mkAppN (mkConst newFn us) ys
 
-    let value ← argsPacker.uncurry vals
+    -- The bodies are packed at the declared types: their inferred types may differ syntactically
+    -- from the declared ones, and `Mutual.mkCodomain` is sensitive to that.
+    let value ← argsPacker.uncurryWithType packedType vals
     let value ← packCalls fixedParamPerms argsPacker (preDefs.map (·.declName)) f value
     let value ← mkLambdaFVars ys value
     return { preDefNew with value }

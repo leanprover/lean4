@@ -56,17 +56,18 @@ def Array.matchPrefix : Array String → String → Option String := fun a s => 
   return none
 
 
-def T.check : T → IO Unit := fun (t,a) => do
+def T.check (trie : T) (queries := keys) : IO Unit := do
+  let (t, a) := trie
   -- Check lookup equivalence
-  keys.forM fun s => do
+  queries.forM fun s => do
     unless t.find? s = a.find? (· == s) do
       IO.println s!"find? differs: key = {s}"
   -- Check findPrefix equivalence
-  keys.forM fun s => do
+  queries.forM fun s => do
     unless (t.findPrefix s).sorted = (a.findPrefix s).sorted do
       IO.println s!"findPrefix differs: key = {s}"
   -- Check matchPrefix equivalence
-  keys.forM fun s => do
+  queries.forM fun s => do
     unless t.matchPrefix s 0 = a.matchPrefix s do
       IO.println s!"matchPrefix differs: key = {s}, got: {t.matchPrefix s 0} exp: {a.matchPrefix s} "
     let s' := "somePrefix" ++ s
@@ -86,3 +87,8 @@ def main : IO Unit := do
       IO.println s!"Inserting {s}"
       t := t.insert s
       t.check
+  -- Exercise every position in a wide node, plus misses and multibyte keys.
+  let ascii := (Array.range 128).map fun n => String.singleton (Char.ofNat n)
+  let t := ascii.reverse.foldl T.insert T.empty
+  t.check (ascii ++ keys)
+  (t.insert "hö").check (ascii ++ keys)

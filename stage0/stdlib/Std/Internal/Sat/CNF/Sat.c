@@ -39,14 +39,7 @@ LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_anyMUnsafe_a
 LEAN_EXPORT uint8_t l_List_any___at___00Std_Internal_Sat_CNF_Clause_eval_spec__0___redArg(lean_object* v_a_1_, lean_object* v_x_2_){
 _start:
 {
-if (lean_obj_tag(v_x_2_) == 0)
-{
-uint8_t v___x_3_; 
-lean_dec_ref(v_a_1_);
-v___x_3_ = 0;
-return v___x_3_;
-}
-else
+if (!lean_is_scalar(v_x_2_))
 {
 lean_object* v_head_4_; lean_object* v_tail_5_; lean_object* v_fst_6_; lean_object* v_snd_7_; lean_object* v___x_8_; uint8_t v___x_9_; 
 v_head_4_ = lean_ctor_get(v_x_2_, 0);
@@ -99,6 +92,13 @@ v___x_15_ = lean_unbox(v___x_8_);
 return v___x_15_;
 }
 }
+}
+else
+{
+uint8_t v___x_3_; 
+lean_dec_ref(v_a_1_);
+v___x_3_ = 0;
+return v___x_3_;
 }
 }
 }

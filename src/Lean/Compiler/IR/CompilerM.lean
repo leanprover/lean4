@@ -77,8 +77,7 @@ private abbrev sortDecls (decls : Array Decl) : Array Decl :=
   decls.qsort declLt
 
 private abbrev findAtSorted? (decls : Array Decl) (declName : Name) : Option Decl :=
-  let tmpDecl := Decl.extern declName #[] default default
-  decls.binSearch tmpDecl declLt
+  findSortedByNameCore? Decl.name decls declName
 
 builtin_initialize declMapExt : SimplePersistentEnvExtension Decl DeclMap ←
   registerSimplePersistentEnvExtension {

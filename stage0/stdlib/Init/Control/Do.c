@@ -60,7 +60,7 @@ return v___x_15_;
 LEAN_EXPORT lean_object* l_EarlyReturn_runK___redArg(lean_object* v_x_16_, lean_object* v_ret_17_, lean_object* v_pure_18_){
 _start:
 {
-if (lean_obj_tag(v_x_16_) == 0)
+if (lean_ptr_tag(v_x_16_) == 0)
 {
 lean_object* v_a_19_; lean_object* v___x_20_; 
 lean_dec(v_pure_18_);
@@ -85,7 +85,7 @@ return v___x_22_;
 LEAN_EXPORT lean_object* l_EarlyReturn_runK(lean_object* v_00_u03c1_23_, lean_object* v_00_u03b1_24_, lean_object* v_00_u03b2_25_, lean_object* v_x_26_, lean_object* v_ret_27_, lean_object* v_pure_28_){
 _start:
 {
-if (lean_obj_tag(v_x_26_) == 0)
+if (lean_ptr_tag(v_x_26_) == 0)
 {
 lean_object* v_a_29_; lean_object* v___x_30_; 
 lean_dec(v_pure_28_);
@@ -140,15 +140,7 @@ return v___x_44_;
 LEAN_EXPORT lean_object* l_Break_runK___redArg(lean_object* v_x_45_, lean_object* v_breakK_46_, lean_object* v_successK_47_){
 _start:
 {
-if (lean_obj_tag(v_x_45_) == 0)
-{
-lean_object* v___x_48_; lean_object* v___x_49_; 
-lean_dec(v_successK_47_);
-v___x_48_ = lean_box(0);
-v___x_49_ = lean_apply_1(v_breakK_46_, v___x_48_);
-return v___x_49_;
-}
-else
+if (!lean_is_scalar(v_x_45_))
 {
 lean_object* v_val_50_; lean_object* v___x_51_; 
 lean_dec(v_breakK_46_);
@@ -158,20 +150,20 @@ lean_dec_ref_known(v_x_45_, 1);
 v___x_51_ = lean_apply_1(v_successK_47_, v_val_50_);
 return v___x_51_;
 }
+else
+{
+lean_object* v___x_48_; lean_object* v___x_49_; 
+lean_dec(v_successK_47_);
+v___x_48_ = lean_box(0);
+v___x_49_ = lean_apply_1(v_breakK_46_, v___x_48_);
+return v___x_49_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Break_runK(lean_object* v_00_u03b1_52_, lean_object* v_00_u03b2_53_, lean_object* v_x_54_, lean_object* v_breakK_55_, lean_object* v_successK_56_){
 _start:
 {
-if (lean_obj_tag(v_x_54_) == 0)
-{
-lean_object* v___x_57_; lean_object* v___x_58_; 
-lean_dec(v_successK_56_);
-v___x_57_ = lean_box(0);
-v___x_58_ = lean_apply_1(v_breakK_55_, v___x_57_);
-return v___x_58_;
-}
-else
+if (!lean_is_scalar(v_x_54_))
 {
 lean_object* v_val_59_; lean_object* v___x_60_; 
 lean_dec(v_breakK_55_);
@@ -180,6 +172,14 @@ lean_inc(v_val_59_);
 lean_dec_ref_known(v_x_54_, 1);
 v___x_60_ = lean_apply_1(v_successK_56_, v_val_59_);
 return v___x_60_;
+}
+else
+{
+lean_object* v___x_57_; lean_object* v___x_58_; 
+lean_dec(v_successK_56_);
+v___x_57_ = lean_box(0);
+v___x_58_ = lean_apply_1(v_breakK_55_, v___x_57_);
+return v___x_58_;
 }
 }
 }
@@ -216,15 +216,7 @@ return v___x_72_;
 LEAN_EXPORT lean_object* l_Continue_runK___redArg(lean_object* v_x_73_, lean_object* v_continueK_74_, lean_object* v_successK_75_){
 _start:
 {
-if (lean_obj_tag(v_x_73_) == 0)
-{
-lean_object* v___x_76_; lean_object* v___x_77_; 
-lean_dec(v_successK_75_);
-v___x_76_ = lean_box(0);
-v___x_77_ = lean_apply_1(v_continueK_74_, v___x_76_);
-return v___x_77_;
-}
-else
+if (!lean_is_scalar(v_x_73_))
 {
 lean_object* v_a_78_; lean_object* v___x_79_; 
 lean_dec(v_continueK_74_);
@@ -234,20 +226,20 @@ lean_dec_ref_known(v_x_73_, 1);
 v___x_79_ = lean_apply_1(v_successK_75_, v_a_78_);
 return v___x_79_;
 }
+else
+{
+lean_object* v___x_76_; lean_object* v___x_77_; 
+lean_dec(v_successK_75_);
+v___x_76_ = lean_box(0);
+v___x_77_ = lean_apply_1(v_continueK_74_, v___x_76_);
+return v___x_77_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Continue_runK(lean_object* v_00_u03b1_80_, lean_object* v_00_u03b2_81_, lean_object* v_x_82_, lean_object* v_continueK_83_, lean_object* v_successK_84_){
 _start:
 {
-if (lean_obj_tag(v_x_82_) == 0)
-{
-lean_object* v___x_85_; lean_object* v___x_86_; 
-lean_dec(v_successK_84_);
-v___x_85_ = lean_box(0);
-v___x_86_ = lean_apply_1(v_continueK_83_, v___x_85_);
-return v___x_86_;
-}
-else
+if (!lean_is_scalar(v_x_82_))
 {
 lean_object* v_a_87_; lean_object* v___x_88_; 
 lean_dec(v_continueK_83_);
@@ -256,6 +248,14 @@ lean_inc(v_a_87_);
 lean_dec_ref_known(v_x_82_, 1);
 v___x_88_ = lean_apply_1(v_successK_84_, v_a_87_);
 return v___x_88_;
+}
+else
+{
+lean_object* v___x_85_; lean_object* v___x_86_; 
+lean_dec(v_successK_84_);
+v___x_85_ = lean_box(0);
+v___x_86_ = lean_apply_1(v_continueK_83_, v___x_85_);
+return v___x_86_;
 }
 }
 }

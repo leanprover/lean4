@@ -181,7 +181,7 @@ def bad400 : String := r400
   let text := String.fromUTF8! encoded
   assert! text == "0\x0d\n\x0d\n"
 
--- Trailer injection: forbidden field names must be rejected (RFC 9112 §6.5).
+-- Trailer injection: fields that frame or route a message are rejected (RFC 9110 §6.5.1).
 -- A client injecting framing or routing fields via trailers could confuse proxies.
 #eval show IO _ from do
   -- content-length in trailer must be rejected
@@ -208,25 +208,13 @@ def bad400 : String := r400
   let responseD ← sendRaw clientD serverD rawD bodyHandler
   assertExact responseD bad400
 
-  -- authorization in trailer must be rejected
-  let (clientE, serverE) ← Mock.new
-  let rawE := "POST / HTTP/1.1\x0d\nHost: example.com\x0d\nTransfer-Encoding: chunked\x0d\nConnection: close\x0d\n\x0d\n5\x0d\nhello\x0d\n0\x0d\nAuthorization: Bearer token\x0d\n\x0d\n".toUTF8
-  let responseE ← sendRaw clientE serverE rawE bodyHandler
-  assertExact responseE bad400
-
-  -- cache-control in trailer must be rejected
-  let (clientF, serverF) ← Mock.new
-  let rawF := "POST / HTTP/1.1\x0d\nHost: example.com\x0d\nTransfer-Encoding: chunked\x0d\nConnection: close\x0d\n\x0d\n5\x0d\nhello\x0d\n0\x0d\nCache-Control: no-cache\x0d\n\x0d\n".toUTF8
-  let responseF ← sendRaw clientF serverF rawF bodyHandler
-  assertExact responseF bad400
-
   -- te in trailer must be rejected
   let (clientG, serverG) ← Mock.new
   let rawG := "POST / HTTP/1.1\x0d\nHost: example.com\x0d\nTransfer-Encoding: chunked\x0d\nConnection: close\x0d\n\x0d\n5\x0d\nhello\x0d\n0\x0d\nTE: trailers\x0d\n\x0d\n".toUTF8
   let responseG ← sendRaw clientG serverG rawG bodyHandler
   assertExact responseG bad400
 
--- Forbidden trailer field names are rejected regardless of case.
+-- Framing trailer field names are rejected regardless of case.
 #eval show IO _ from do
   let (clientA, serverA) ← Mock.new
   let rawA := "POST / HTTP/1.1\x0d\nHost: example.com\x0d\nTransfer-Encoding: chunked\x0d\nConnection: close\x0d\n\x0d\n5\x0d\nhello\x0d\n0\x0d\nCONTENT-LENGTH: 0\x0d\n\x0d\n".toUTF8
@@ -238,7 +226,16 @@ def bad400 : String := r400
   let responseB ← sendRaw clientB serverB rawB bodyHandler
   assertExact responseB bad400
 
--- Non-forbidden custom trailers are still allowed after the fix.
+-- Other fields a trailer must not carry are dropped: the handler sees neither them nor an error.
+#eval show IO _ from do
+  for field in ["Authorization: Bearer token", "Cache-Control: no-cache"] do
+    let (client, server) ← Mock.new
+    let raw := s!"POST / HTTP/1.1\x0d\nHost: example.com\x0d\nTransfer-Encoding: chunked\x0d\nConnection: close\x0d\n\x0d\n5\x0d\nhello\x0d\n0\x0d\n{field}\x0d\n\x0d\n".toUTF8
+    let response ← sendRaw client server raw bodyHandler
+    assertStatus response "HTTP/1.1 200"
+    assertContains response "hello"
+
+-- Custom trailers are allowed.
 #eval show IO _ from do
   let (client, server) ← Mock.new
   let raw := "POST / HTTP/1.1\x0d\nHost: example.com\x0d\nTransfer-Encoding: chunked\x0d\nConnection: close\x0d\n\x0d\n5\x0d\nhello\x0d\n0\x0d\nChecksum: deadbeef\x0d\nX-Timing: 12ms\x0d\n\x0d\n".toUTF8

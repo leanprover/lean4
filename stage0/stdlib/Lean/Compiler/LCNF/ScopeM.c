@@ -19,17 +19,21 @@ uint8_t l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(lean_object*, lean_
 lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_FVarIdSet_insert(lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___redArg___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_getScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_setScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_clearScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0___boxed(lean_object*);
@@ -46,446 +50,445 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg(lean_
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_isInScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_addToScope(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(lean_object* v_a_1_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(lean_object* v_a_1_){
 _start:
 {
-lean_object* v___x_3_; lean_object* v___x_4_; 
+lean_object* v___x_3_; uint8_t v_tag_4_; 
 v___x_3_ = lean_st_ref_get(v_a_1_);
-v___x_4_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_4_, 0, v___x_3_);
-return v___x_4_;
+v_tag_4_ = 0;
+struct lean_results_1 _res = {v___x_3_, v_tag_4_};
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___redArg___boxed(lean_object* v_a_5_, lean_object* v_a_6_){
 _start:
 {
 lean_object* v_res_7_; 
-v_res_7_ = l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(v_a_5_);
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(v_a_5_);
+v_res_7_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_7_, 0, _res.v0);
+}
 lean_dec(v_a_5_);
 return v_res_7_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope(lean_object* v_a_8_, lean_object* v_a_9_, lean_object* v_a_10_, lean_object* v_a_11_, lean_object* v_a_12_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_getScope(lean_object* v_a_8_, lean_object* v_a_9_, lean_object* v_a_10_, lean_object* v_a_11_, lean_object* v_a_12_){
 _start:
 {
-lean_object* v___x_14_; 
-v___x_14_ = l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(v_a_8_);
-return v___x_14_;
+return l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(v_a_8_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___boxed(lean_object* v_a_15_, lean_object* v_a_16_, lean_object* v_a_17_, lean_object* v_a_18_, lean_object* v_a_19_, lean_object* v_a_20_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_getScope___boxed(lean_object* v_a_16_, lean_object* v_a_17_, lean_object* v_a_18_, lean_object* v_a_19_, lean_object* v_a_20_, lean_object* v_a_21_){
 _start:
 {
-lean_object* v_res_21_; 
-v_res_21_ = l_Lean_Compiler_LCNF_ScopeM_getScope(v_a_15_, v_a_16_, v_a_17_, v_a_18_, v_a_19_);
-lean_dec(v_a_19_);
-lean_dec_ref(v_a_18_);
-lean_dec(v_a_17_);
-lean_dec_ref(v_a_16_);
-lean_dec(v_a_15_);
-return v_res_21_;
+lean_object* v_res_22_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_getScope(v_a_16_, v_a_17_, v_a_18_, v_a_19_, v_a_20_);
+v_res_22_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_22_, 0, _res.v0);
+}
+lean_dec(v_a_20_);
+lean_dec_ref(v_a_19_);
+lean_dec(v_a_18_);
+lean_dec_ref(v_a_17_);
+lean_dec(v_a_16_);
+return v_res_22_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(lean_object* v_newScope_22_, lean_object* v_a_23_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(lean_object* v_newScope_23_, lean_object* v_a_24_){
 _start:
 {
-lean_object* v___x_25_; lean_object* v___x_26_; lean_object* v___x_27_; 
-v___x_25_ = lean_box(0);
-v___x_26_ = lean_st_ref_swap(v_a_23_, v_newScope_22_);
-lean_dec(v___x_26_);
-v___x_27_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_27_, 0, v___x_25_);
-return v___x_27_;
+lean_object* v___x_26_; lean_object* v___x_27_; uint8_t v_tag_28_; 
+v___x_26_ = lean_box(0);
+v___x_27_ = lean_st_ref_swap(v_a_24_, v_newScope_23_);
+lean_dec(v___x_27_);
+v_tag_28_ = 0;
+struct lean_results_1 _res = {v___x_26_, v_tag_28_};
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___redArg___boxed(lean_object* v_newScope_28_, lean_object* v_a_29_, lean_object* v_a_30_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___redArg___boxed(lean_object* v_newScope_29_, lean_object* v_a_30_, lean_object* v_a_31_){
 _start:
 {
-lean_object* v_res_31_; 
-v_res_31_ = l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(v_newScope_28_, v_a_29_);
-lean_dec(v_a_29_);
-return v_res_31_;
+lean_object* v_res_32_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(v_newScope_29_, v_a_30_);
+v_res_32_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_32_, 0, _res.v0);
+}
+lean_dec(v_a_30_);
+return v_res_32_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope(lean_object* v_newScope_32_, lean_object* v_a_33_, lean_object* v_a_34_, lean_object* v_a_35_, lean_object* v_a_36_, lean_object* v_a_37_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_setScope(lean_object* v_newScope_33_, lean_object* v_a_34_, lean_object* v_a_35_, lean_object* v_a_36_, lean_object* v_a_37_, lean_object* v_a_38_){
 _start:
 {
-lean_object* v___x_39_; 
-v___x_39_ = l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(v_newScope_32_, v_a_33_);
-return v___x_39_;
+return l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(v_newScope_33_, v_a_34_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___boxed(lean_object* v_newScope_40_, lean_object* v_a_41_, lean_object* v_a_42_, lean_object* v_a_43_, lean_object* v_a_44_, lean_object* v_a_45_, lean_object* v_a_46_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_setScope___boxed(lean_object* v_newScope_42_, lean_object* v_a_43_, lean_object* v_a_44_, lean_object* v_a_45_, lean_object* v_a_46_, lean_object* v_a_47_, lean_object* v_a_48_){
 _start:
 {
-lean_object* v_res_47_; 
-v_res_47_ = l_Lean_Compiler_LCNF_ScopeM_setScope(v_newScope_40_, v_a_41_, v_a_42_, v_a_43_, v_a_44_, v_a_45_);
+lean_object* v_res_49_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_setScope(v_newScope_42_, v_a_43_, v_a_44_, v_a_45_, v_a_46_, v_a_47_);
+v_res_49_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_49_, 0, _res.v0);
+}
+lean_dec(v_a_47_);
+lean_dec_ref(v_a_46_);
 lean_dec(v_a_45_);
 lean_dec_ref(v_a_44_);
 lean_dec(v_a_43_);
-lean_dec_ref(v_a_42_);
-lean_dec(v_a_41_);
-return v_res_47_;
+return v_res_49_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(lean_object* v_a_48_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(lean_object* v_a_50_){
 _start:
 {
-lean_object* v___x_50_; lean_object* v___x_51_; 
-v___x_50_ = lean_box(1);
-v___x_51_ = l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(v___x_50_, v_a_48_);
-return v___x_51_;
+lean_object* v___x_52_; 
+v___x_52_ = lean_box(1);
+return l_Lean_Compiler_LCNF_ScopeM_setScope___redArg(v___x_52_, v_a_50_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg___boxed(lean_object* v_a_52_, lean_object* v_a_53_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg___boxed(lean_object* v_a_55_, lean_object* v_a_56_){
 _start:
 {
-lean_object* v_res_54_; 
-v_res_54_ = l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(v_a_52_);
-lean_dec(v_a_52_);
-return v_res_54_;
+lean_object* v_res_57_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(v_a_55_);
+v_res_57_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_57_, 0, _res.v0);
+}
+lean_dec(v_a_55_);
+return v_res_57_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope(lean_object* v_a_55_, lean_object* v_a_56_, lean_object* v_a_57_, lean_object* v_a_58_, lean_object* v_a_59_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_clearScope(lean_object* v_a_58_, lean_object* v_a_59_, lean_object* v_a_60_, lean_object* v_a_61_, lean_object* v_a_62_){
 _start:
 {
-lean_object* v___x_61_; 
-v___x_61_ = l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(v_a_55_);
-return v___x_61_;
+return l_Lean_Compiler_LCNF_ScopeM_clearScope___redArg(v_a_58_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___boxed(lean_object* v_a_62_, lean_object* v_a_63_, lean_object* v_a_64_, lean_object* v_a_65_, lean_object* v_a_66_, lean_object* v_a_67_){
-_start:
-{
-lean_object* v_res_68_; 
-v_res_68_ = l_Lean_Compiler_LCNF_ScopeM_clearScope(v_a_62_, v_a_63_, v_a_64_, v_a_65_, v_a_66_);
-lean_dec(v_a_66_);
-lean_dec_ref(v_a_65_);
-lean_dec(v_a_64_);
-lean_dec_ref(v_a_63_);
-lean_dec(v_a_62_);
-return v_res_68_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0(lean_object* v_x_69_){
-_start:
-{
-lean_object* v_fst_70_; 
-v_fst_70_ = lean_ctor_get(v_x_69_, 0);
-lean_inc(v_fst_70_);
-return v_fst_70_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0___boxed(lean_object* v_x_71_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_clearScope___boxed(lean_object* v_a_66_, lean_object* v_a_67_, lean_object* v_a_68_, lean_object* v_a_69_, lean_object* v_a_70_, lean_object* v_a_71_){
 _start:
 {
 lean_object* v_res_72_; 
-v_res_72_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0(v_x_71_);
-lean_dec_ref(v_x_71_);
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_clearScope(v_a_66_, v_a_67_, v_a_68_, v_a_69_, v_a_70_);
+v_res_72_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_72_, 0, _res.v0);
+}
+lean_dec(v_a_70_);
+lean_dec_ref(v_a_69_);
+lean_dec(v_a_68_);
+lean_dec_ref(v_a_67_);
+lean_dec(v_a_66_);
 return v_res_72_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1(lean_object* v___x_73_, lean_object* v_x_74_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0(lean_object* v_x_73_){
 _start:
 {
-lean_inc(v___x_73_);
-return v___x_73_;
+lean_object* v_fst_74_; 
+v_fst_74_ = lean_ctor_get(v_x_73_, 0);
+lean_inc(v_fst_74_);
+return v_fst_74_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1___boxed(lean_object* v___x_75_, lean_object* v_x_76_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0___boxed(lean_object* v_x_75_){
 _start:
 {
-lean_object* v_res_77_; 
-v_res_77_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1(v___x_75_, v_x_76_);
-lean_dec(v_x_76_);
-lean_dec(v___x_75_);
-return v_res_77_;
+lean_object* v_res_76_; 
+v_res_76_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__0(v_x_75_);
+lean_dec_ref(v_x_75_);
+return v_res_76_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__2(lean_object* v_toFunctor_78_, lean_object* v_inst_79_, lean_object* v_inst_80_, lean_object* v_x_81_, lean_object* v___f_82_, lean_object* v_scope_83_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1(lean_object* v___x_77_, lean_object* v_x_78_){
 _start:
 {
-lean_object* v_map_84_; lean_object* v___x_85_; lean_object* v___x_86_; lean_object* v___f_87_; lean_object* v_y_88_; lean_object* v___x_89_; 
-v_map_84_ = lean_ctor_get(v_toFunctor_78_, 0);
-lean_inc(v_map_84_);
-lean_dec_ref(v_toFunctor_78_);
-v___x_85_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_setScope___boxed), 7, 1);
-lean_closure_set(v___x_85_, 0, v_scope_83_);
-v___x_86_ = lean_apply_2(v_inst_79_, lean_box(0), v___x_85_);
-v___f_87_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1___boxed), 2, 1);
-lean_closure_set(v___f_87_, 0, v___x_86_);
-v_y_88_ = lean_apply_4(v_inst_80_, lean_box(0), lean_box(0), v_x_81_, v___f_87_);
-v___x_89_ = lean_apply_4(v_map_84_, lean_box(0), lean_box(0), v___f_82_, v_y_88_);
-return v___x_89_;
+lean_inc(v___x_77_);
+return v___x_77_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg(lean_object* v_inst_91_, lean_object* v_inst_92_, lean_object* v_inst_93_, lean_object* v_x_94_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1___boxed(lean_object* v___x_79_, lean_object* v_x_80_){
 _start:
 {
-lean_object* v_toApplicative_95_; lean_object* v_toBind_96_; lean_object* v_toFunctor_97_; lean_object* v___f_98_; lean_object* v___x_99_; lean_object* v___x_100_; lean_object* v___f_101_; lean_object* v___x_102_; 
-v_toApplicative_95_ = lean_ctor_get(v_inst_92_, 0);
-lean_inc_ref(v_toApplicative_95_);
-v_toBind_96_ = lean_ctor_get(v_inst_92_, 1);
-lean_inc(v_toBind_96_);
-lean_dec_ref(v_inst_92_);
-v_toFunctor_97_ = lean_ctor_get(v_toApplicative_95_, 0);
-lean_inc_ref(v_toFunctor_97_);
-lean_dec_ref(v_toApplicative_95_);
-v___f_98_ = ((lean_object*)(l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___closed__0));
-v___x_99_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_getScope___boxed), 6, 0);
-lean_inc(v_inst_91_);
-v___x_100_ = lean_apply_2(v_inst_91_, lean_box(0), v___x_99_);
-v___f_101_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__2), 6, 5);
-lean_closure_set(v___f_101_, 0, v_toFunctor_97_);
-lean_closure_set(v___f_101_, 1, v_inst_91_);
-lean_closure_set(v___f_101_, 2, v_inst_93_);
-lean_closure_set(v___f_101_, 3, v_x_94_);
-lean_closure_set(v___f_101_, 4, v___f_98_);
-v___x_102_ = lean_apply_4(v_toBind_96_, lean_box(0), lean_box(0), v___x_100_, v___f_101_);
-return v___x_102_;
+lean_object* v_res_81_; 
+v_res_81_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1(v___x_79_, v_x_80_);
+lean_dec(v_x_80_);
+lean_dec(v___x_79_);
+return v_res_81_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope(lean_object* v_m_103_, lean_object* v_00_u03b1_104_, lean_object* v_inst_105_, lean_object* v_inst_106_, lean_object* v_inst_107_, lean_object* v_x_108_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__2(lean_object* v_toFunctor_82_, lean_object* v_inst_83_, lean_object* v_inst_84_, lean_object* v_x_85_, lean_object* v___f_86_, lean_object* v_scope_87_){
 _start:
 {
-lean_object* v___x_109_; 
-v___x_109_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg(v_inst_105_, v_inst_106_, v_inst_107_, v_x_108_);
-return v___x_109_;
+lean_object* v_map_88_; lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v___f_91_; lean_object* v_y_92_; lean_object* v___x_93_; 
+v_map_88_ = lean_ctor_get(v_toFunctor_82_, 0);
+lean_inc(v_map_88_);
+lean_dec_ref(v_toFunctor_82_);
+v___x_89_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_setScope___boxed), 7, 1);
+lean_closure_set(v___x_89_, 0, v_scope_87_);
+v___x_90_ = lean_apply_2(v_inst_83_, lean_box(0), v___x_89_);
+v___f_91_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__1___boxed), 2, 1);
+lean_closure_set(v___f_91_, 0, v___x_90_);
+v_y_92_ = lean_apply_4(v_inst_84_, lean_box(0), lean_box(0), v_x_85_, v___f_91_);
+v___x_93_ = lean_apply_4(v_map_88_, lean_box(0), lean_box(0), v___f_86_, v_y_92_);
+return v___x_93_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0(lean_object* v_x_110_, lean_object* v_____r_111_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg(lean_object* v_inst_95_, lean_object* v_inst_96_, lean_object* v_inst_97_, lean_object* v_x_98_){
 _start:
 {
-lean_inc(v_x_110_);
-return v_x_110_;
+lean_object* v_toApplicative_99_; lean_object* v_toBind_100_; lean_object* v_toFunctor_101_; lean_object* v___f_102_; lean_object* v___x_103_; lean_object* v___x_104_; lean_object* v___f_105_; lean_object* v___x_106_; 
+v_toApplicative_99_ = lean_ctor_get(v_inst_96_, 0);
+lean_inc_ref(v_toApplicative_99_);
+v_toBind_100_ = lean_ctor_get(v_inst_96_, 1);
+lean_inc(v_toBind_100_);
+lean_dec_ref(v_inst_96_);
+v_toFunctor_101_ = lean_ctor_get(v_toApplicative_99_, 0);
+lean_inc_ref(v_toFunctor_101_);
+lean_dec_ref(v_toApplicative_99_);
+v___f_102_ = ((lean_object*)(l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___closed__0));
+v___x_103_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_getScope___boxed), 6, 0);
+lean_inc(v_inst_95_);
+v___x_104_ = lean_apply_2(v_inst_95_, lean_box(0), v___x_103_);
+v___f_105_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg___lam__2), 6, 5);
+lean_closure_set(v___f_105_, 0, v_toFunctor_101_);
+lean_closure_set(v___f_105_, 1, v_inst_95_);
+lean_closure_set(v___f_105_, 2, v_inst_97_);
+lean_closure_set(v___f_105_, 3, v_x_98_);
+lean_closure_set(v___f_105_, 4, v___f_102_);
+v___x_106_ = lean_apply_4(v_toBind_100_, lean_box(0), lean_box(0), v___x_104_, v___f_105_);
+return v___x_106_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0___boxed(lean_object* v_x_112_, lean_object* v_____r_113_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope(lean_object* v_m_107_, lean_object* v_00_u03b1_108_, lean_object* v_inst_109_, lean_object* v_inst_110_, lean_object* v_inst_111_, lean_object* v_x_112_){
 _start:
 {
-lean_object* v_res_114_; 
-v_res_114_ = l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0(v_x_112_, v_____r_113_);
-lean_dec(v_x_112_);
-return v_res_114_;
+lean_object* v___x_113_; 
+v___x_113_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg(v_inst_109_, v_inst_110_, v_inst_111_, v_x_112_);
+return v___x_113_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg(lean_object* v_inst_115_, lean_object* v_inst_116_, lean_object* v_inst_117_, lean_object* v_x_118_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0(lean_object* v_x_114_, lean_object* v_____r_115_){
 _start:
 {
-lean_object* v_toBind_119_; lean_object* v___f_120_; lean_object* v___x_121_; lean_object* v___x_122_; lean_object* v___x_123_; lean_object* v___x_124_; 
-v_toBind_119_ = lean_ctor_get(v_inst_116_, 1);
-v___f_120_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0___boxed), 2, 1);
-lean_closure_set(v___f_120_, 0, v_x_118_);
-v___x_121_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_clearScope___boxed), 6, 0);
-lean_inc(v_inst_115_);
-v___x_122_ = lean_apply_2(v_inst_115_, lean_box(0), v___x_121_);
-lean_inc(v_toBind_119_);
-v___x_123_ = lean_apply_4(v_toBind_119_, lean_box(0), lean_box(0), v___x_122_, v___f_120_);
-v___x_124_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg(v_inst_115_, v_inst_116_, v_inst_117_, v___x_123_);
-return v___x_124_;
+lean_inc(v_x_114_);
+return v_x_114_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope(lean_object* v_m_125_, lean_object* v_00_u03b1_126_, lean_object* v_inst_127_, lean_object* v_inst_128_, lean_object* v_inst_129_, lean_object* v_x_130_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0___boxed(lean_object* v_x_116_, lean_object* v_____r_117_){
 _start:
 {
-lean_object* v___x_131_; 
-v___x_131_ = l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg(v_inst_127_, v_inst_128_, v_inst_129_, v_x_130_);
-return v___x_131_;
+lean_object* v_res_118_; 
+v_res_118_ = l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0(v_x_116_, v_____r_117_);
+lean_dec(v_x_116_);
+return v_res_118_;
 }
 }
-LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(lean_object* v_k_132_, lean_object* v_t_133_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg(lean_object* v_inst_119_, lean_object* v_inst_120_, lean_object* v_inst_121_, lean_object* v_x_122_){
 _start:
 {
-if (lean_obj_tag(v_t_133_) == 0)
+lean_object* v_toBind_123_; lean_object* v___f_124_; lean_object* v___x_125_; lean_object* v___x_126_; lean_object* v___x_127_; lean_object* v___x_128_; 
+v_toBind_123_ = lean_ctor_get(v_inst_120_, 1);
+v___f_124_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg___lam__0___boxed), 2, 1);
+lean_closure_set(v___f_124_, 0, v_x_122_);
+v___x_125_ = lean_alloc_closure((void*)(l_Lean_Compiler_LCNF_ScopeM_clearScope___boxed), 6, 0);
+lean_inc(v_inst_119_);
+v___x_126_ = lean_apply_2(v_inst_119_, lean_box(0), v___x_125_);
+lean_inc(v_toBind_123_);
+v___x_127_ = lean_apply_4(v_toBind_123_, lean_box(0), lean_box(0), v___x_126_, v___f_124_);
+v___x_128_ = l_Lean_Compiler_LCNF_ScopeM_withBackTrackingScope___redArg(v_inst_119_, v_inst_120_, v_inst_121_, v___x_127_);
+return v___x_128_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_withNewScope(lean_object* v_m_129_, lean_object* v_00_u03b1_130_, lean_object* v_inst_131_, lean_object* v_inst_132_, lean_object* v_inst_133_, lean_object* v_x_134_){
+_start:
 {
-lean_object* v_k_134_; lean_object* v_l_135_; lean_object* v_r_136_; uint8_t v___x_137_; 
-v_k_134_ = lean_ctor_get(v_t_133_, 1);
-v_l_135_ = lean_ctor_get(v_t_133_, 3);
-v_r_136_ = lean_ctor_get(v_t_133_, 4);
-v___x_137_ = l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(v_k_132_, v_k_134_);
-switch(v___x_137_)
+lean_object* v___x_135_; 
+v___x_135_ = l_Lean_Compiler_LCNF_ScopeM_withNewScope___redArg(v_inst_131_, v_inst_132_, v_inst_133_, v_x_134_);
+return v___x_135_;
+}
+}
+LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(lean_object* v_k_136_, lean_object* v_t_137_){
+_start:
+{
+if (!lean_is_scalar(v_t_137_))
+{
+lean_object* v_k_138_; lean_object* v_l_139_; lean_object* v_r_140_; uint8_t v___x_141_; 
+v_k_138_ = lean_ctor_get(v_t_137_, 1);
+v_l_139_ = lean_ctor_get(v_t_137_, 3);
+v_r_140_ = lean_ctor_get(v_t_137_, 4);
+v___x_141_ = l___private_Lean_Data_Name_0__Lean_Name_quickCmpImpl(v_k_136_, v_k_138_);
+switch(v___x_141_)
 {
 case 0:
 {
-v_t_133_ = v_l_135_;
+v_t_137_ = v_l_139_;
 goto _start;
 }
 case 1:
 {
-uint8_t v___x_139_; 
-v___x_139_ = 1;
-return v___x_139_;
+uint8_t v___x_143_; 
+v___x_143_ = 1;
+return v___x_143_;
 }
-default: 
+case 2:
 {
-v_t_133_ = v_r_136_;
+v_t_137_ = v_r_140_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
 {
-uint8_t v___x_141_; 
-v___x_141_ = 0;
-return v___x_141_;
+uint8_t v___x_145_; 
+v___x_145_ = 0;
+return v___x_145_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg___boxed(lean_object* v_k_142_, lean_object* v_t_143_){
+LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg___boxed(lean_object* v_k_146_, lean_object* v_t_147_){
 _start:
 {
-uint8_t v_res_144_; lean_object* v_r_145_; 
-v_res_144_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(v_k_142_, v_t_143_);
-lean_dec(v_t_143_);
-lean_dec(v_k_142_);
-v_r_145_ = lean_box(v_res_144_);
-return v_r_145_;
+uint8_t v_res_148_; lean_object* v_r_149_; 
+v_res_148_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(v_k_146_, v_t_147_);
+lean_dec(v_t_147_);
+lean_dec(v_k_146_);
+v_r_149_ = lean_box(v_res_148_);
+return v_r_149_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(lean_object* v_fvarId_146_, lean_object* v_a_147_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(lean_object* v_fvarId_150_, lean_object* v_a_151_){
 _start:
 {
-lean_object* v___x_149_; lean_object* v_a_150_; lean_object* v___x_152_; uint8_t v_isShared_153_; uint8_t v_isSharedCheck_159_; 
-v___x_149_ = l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(v_a_147_);
-v_a_150_ = lean_ctor_get(v___x_149_, 0);
-v_isSharedCheck_159_ = !lean_is_exclusive(v___x_149_);
-if (v_isSharedCheck_159_ == 0)
+lean_object* v___y_153_; uint8_t v___y_154_; uint8_t v___x_155_; uint8_t v_tag_156_; lean_object* v___x_157_; 
 {
-v___x_152_ = v___x_149_;
-v_isShared_153_ = v_isSharedCheck_159_;
-goto v_resetjp_151_;
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_getScope___redArg(v_a_151_);
+v___y_153_ = _res.v0;
+v___y_154_ = _res.v1;
 }
-else
-{
-lean_inc(v_a_150_);
-lean_dec(v___x_149_);
-v___x_152_ = lean_box(0);
-v_isShared_153_ = v_isSharedCheck_159_;
-goto v_resetjp_151_;
-}
-v_resetjp_151_:
-{
-uint8_t v___x_154_; lean_object* v___x_155_; lean_object* v___x_157_; 
-v___x_154_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(v_fvarId_146_, v_a_150_);
-lean_dec(v_a_150_);
-v___x_155_ = lean_box(v___x_154_);
-if (v_isShared_153_ == 0)
-{
-lean_ctor_set(v___x_152_, 0, v___x_155_);
-v___x_157_ = v___x_152_;
-goto v_reusejp_156_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_158_; 
-v_reuseFailAlloc_158_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_158_, 0, v___x_155_);
-v___x_157_ = v_reuseFailAlloc_158_;
-goto v_reusejp_156_;
-}
-v_reusejp_156_:
-{
-return v___x_157_;
+v___x_155_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(v_fvarId_150_, v___y_153_);
+lean_dec(v___y_153_);
+v_tag_156_ = 0;
+v___x_157_ = lean_box(v___x_155_);
+struct lean_results_1 _res = {v___x_157_, v_tag_156_};
+return _res;
 }
 }
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg___boxed(lean_object* v_fvarId_160_, lean_object* v_a_161_, lean_object* v_a_162_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg___boxed(lean_object* v_fvarId_158_, lean_object* v_a_159_, lean_object* v_a_160_){
 _start:
 {
-lean_object* v_res_163_; 
-v_res_163_ = l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(v_fvarId_160_, v_a_161_);
-lean_dec(v_a_161_);
-lean_dec(v_fvarId_160_);
-return v_res_163_;
+lean_object* v_res_161_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(v_fvarId_158_, v_a_159_);
+v_res_161_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_161_, 0, _res.v0);
+}
+lean_dec(v_a_159_);
+lean_dec(v_fvarId_158_);
+return v_res_161_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope(lean_object* v_fvarId_164_, lean_object* v_a_165_, lean_object* v_a_166_, lean_object* v_a_167_, lean_object* v_a_168_, lean_object* v_a_169_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_isInScope(lean_object* v_fvarId_162_, lean_object* v_a_163_, lean_object* v_a_164_, lean_object* v_a_165_, lean_object* v_a_166_, lean_object* v_a_167_){
 _start:
 {
-lean_object* v___x_171_; 
-v___x_171_ = l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(v_fvarId_164_, v_a_165_);
-return v___x_171_;
+return l_Lean_Compiler_LCNF_ScopeM_isInScope___redArg(v_fvarId_162_, v_a_163_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___boxed(lean_object* v_fvarId_172_, lean_object* v_a_173_, lean_object* v_a_174_, lean_object* v_a_175_, lean_object* v_a_176_, lean_object* v_a_177_, lean_object* v_a_178_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_isInScope___boxed(lean_object* v_fvarId_171_, lean_object* v_a_172_, lean_object* v_a_173_, lean_object* v_a_174_, lean_object* v_a_175_, lean_object* v_a_176_, lean_object* v_a_177_){
 _start:
 {
-lean_object* v_res_179_; 
-v_res_179_ = l_Lean_Compiler_LCNF_ScopeM_isInScope(v_fvarId_172_, v_a_173_, v_a_174_, v_a_175_, v_a_176_, v_a_177_);
-lean_dec(v_a_177_);
-lean_dec_ref(v_a_176_);
-lean_dec(v_a_175_);
-lean_dec_ref(v_a_174_);
-lean_dec(v_a_173_);
-lean_dec(v_fvarId_172_);
-return v_res_179_;
+lean_object* v_res_178_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_isInScope(v_fvarId_171_, v_a_172_, v_a_173_, v_a_174_, v_a_175_, v_a_176_);
+v_res_178_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_178_, 0, _res.v0);
+}
+lean_dec(v_a_176_);
+lean_dec_ref(v_a_175_);
+lean_dec(v_a_174_);
+lean_dec_ref(v_a_173_);
+lean_dec(v_a_172_);
+lean_dec(v_fvarId_171_);
+return v_res_178_;
 }
 }
-LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0(lean_object* v_00_u03b2_180_, lean_object* v_k_181_, lean_object* v_t_182_){
+LEAN_EXPORT uint8_t l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0(lean_object* v_00_u03b2_179_, lean_object* v_k_180_, lean_object* v_t_181_){
 _start:
 {
-uint8_t v___x_183_; 
-v___x_183_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(v_k_181_, v_t_182_);
-return v___x_183_;
+uint8_t v___x_182_; 
+v___x_182_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___redArg(v_k_180_, v_t_181_);
+return v___x_182_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___boxed(lean_object* v_00_u03b2_184_, lean_object* v_k_185_, lean_object* v_t_186_){
+LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0___boxed(lean_object* v_00_u03b2_183_, lean_object* v_k_184_, lean_object* v_t_185_){
 _start:
 {
-uint8_t v_res_187_; lean_object* v_r_188_; 
-v_res_187_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0(v_00_u03b2_184_, v_k_185_, v_t_186_);
-lean_dec(v_t_186_);
-lean_dec(v_k_185_);
-v_r_188_ = lean_box(v_res_187_);
-return v_r_188_;
+uint8_t v_res_186_; lean_object* v_r_187_; 
+v_res_186_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_Compiler_LCNF_ScopeM_isInScope_spec__0(v_00_u03b2_183_, v_k_184_, v_t_185_);
+lean_dec(v_t_185_);
+lean_dec(v_k_184_);
+v_r_187_ = lean_box(v_res_186_);
+return v_r_187_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(lean_object* v_fvarId_189_, lean_object* v_a_190_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(lean_object* v_fvarId_188_, lean_object* v_a_189_){
 _start:
 {
-lean_object* v___x_192_; lean_object* v___x_193_; lean_object* v___x_194_; lean_object* v___x_195_; lean_object* v___x_196_; 
-v___x_192_ = lean_st_ref_take(v_a_190_);
-v___x_193_ = lean_box(0);
-v___x_194_ = l_Lean_FVarIdSet_insert(v___x_192_, v_fvarId_189_);
-v___x_195_ = lean_st_ref_put(v_a_190_, v___x_194_);
-v___x_196_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_196_, 0, v___x_193_);
-return v___x_196_;
+lean_object* v___x_191_; lean_object* v___x_192_; lean_object* v___x_193_; lean_object* v___x_194_; uint8_t v_tag_195_; 
+v___x_191_ = lean_st_ref_take(v_a_189_);
+v___x_192_ = lean_box(0);
+v___x_193_ = l_Lean_FVarIdSet_insert(v___x_191_, v_fvarId_188_);
+v___x_194_ = lean_st_ref_put(v_a_189_, v___x_193_);
+v_tag_195_ = 0;
+struct lean_results_1 _res = {v___x_192_, v_tag_195_};
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg___boxed(lean_object* v_fvarId_197_, lean_object* v_a_198_, lean_object* v_a_199_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg___boxed(lean_object* v_fvarId_196_, lean_object* v_a_197_, lean_object* v_a_198_){
 _start:
 {
-lean_object* v_res_200_; 
-v_res_200_ = l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(v_fvarId_197_, v_a_198_);
-lean_dec(v_a_198_);
-return v_res_200_;
+lean_object* v_res_199_; 
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(v_fvarId_196_, v_a_197_);
+v_res_199_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_199_, 0, _res.v0);
+}
+lean_dec(v_a_197_);
+return v_res_199_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope(lean_object* v_fvarId_201_, lean_object* v_a_202_, lean_object* v_a_203_, lean_object* v_a_204_, lean_object* v_a_205_, lean_object* v_a_206_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Compiler_LCNF_ScopeM_addToScope(lean_object* v_fvarId_200_, lean_object* v_a_201_, lean_object* v_a_202_, lean_object* v_a_203_, lean_object* v_a_204_, lean_object* v_a_205_){
 _start:
 {
-lean_object* v___x_208_; 
-v___x_208_ = l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(v_fvarId_201_, v_a_202_);
-return v___x_208_;
+return l_Lean_Compiler_LCNF_ScopeM_addToScope___redArg(v_fvarId_200_, v_a_201_);
 }
 }
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_ScopeM_addToScope___boxed(lean_object* v_fvarId_209_, lean_object* v_a_210_, lean_object* v_a_211_, lean_object* v_a_212_, lean_object* v_a_213_, lean_object* v_a_214_, lean_object* v_a_215_){
 _start:
 {
 lean_object* v_res_216_; 
-v_res_216_ = l_Lean_Compiler_LCNF_ScopeM_addToScope(v_fvarId_209_, v_a_210_, v_a_211_, v_a_212_, v_a_213_, v_a_214_);
+{
+struct lean_results_1 _res = l_Lean_Compiler_LCNF_ScopeM_addToScope(v_fvarId_209_, v_a_210_, v_a_211_, v_a_212_, v_a_213_, v_a_214_);
+v_res_216_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_216_, 0, _res.v0);
+}
 lean_dec(v_a_214_);
 lean_dec_ref(v_a_213_);
 lean_dec(v_a_212_);

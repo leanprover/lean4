@@ -345,7 +345,7 @@ return v___x_58_;
 LEAN_EXPORT lean_object* l_Lake_instReprGlob_repr(lean_object* v_x_71_, lean_object* v_prec_72_){
 _start:
 {
-switch(lean_obj_tag(v_x_71_))
+switch(lean_ptr_tag(v_x_71_))
 {
 case 0:
 {
@@ -433,7 +433,7 @@ v___x_98_ = l_Repr_addAppParen(v___x_97_, v_prec_72_);
 return v___x_98_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v_a_103_; lean_object* v___y_105_; lean_object* v___x_114_; uint8_t v___x_115_; 
 v_a_103_ = lean_ctor_get(v_x_71_, 0);
@@ -476,6 +476,7 @@ v___x_113_ = l_Repr_addAppParen(v___x_112_, v_prec_72_);
 return v___x_113_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -491,11 +492,11 @@ return v_res_120_;
 LEAN_EXPORT uint8_t l_Lake_instDecidableEqGlob_decEq(lean_object* v_x_123_, lean_object* v_x_124_){
 _start:
 {
-switch(lean_obj_tag(v_x_123_))
+switch(lean_ptr_tag(v_x_123_))
 {
 case 0:
 {
-if (lean_obj_tag(v_x_124_) == 0)
+if (lean_ptr_tag(v_x_124_) == 0)
 {
 lean_object* v_a_125_; lean_object* v_a_126_; uint8_t v___x_127_; 
 v_a_125_ = lean_ctor_get(v_x_123_, 0);
@@ -512,7 +513,7 @@ return v___x_128_;
 }
 case 1:
 {
-if (lean_obj_tag(v_x_124_) == 1)
+if (lean_ptr_tag(v_x_124_) == 1)
 {
 lean_object* v_a_129_; lean_object* v_a_130_; uint8_t v___x_131_; 
 v_a_129_ = lean_ctor_get(v_x_123_, 0);
@@ -527,9 +528,9 @@ v___x_132_ = 0;
 return v___x_132_;
 }
 }
-default: 
+case 2:
 {
-if (lean_obj_tag(v_x_124_) == 2)
+if (lean_ptr_tag(v_x_124_) == 2)
 {
 lean_object* v_a_133_; lean_object* v_a_134_; uint8_t v___x_135_; 
 v_a_133_ = lean_ctor_get(v_x_123_, 0);
@@ -544,6 +545,7 @@ v___x_136_ = 0;
 return v___x_136_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -745,7 +747,7 @@ return v_res_340_;
 LEAN_EXPORT lean_object* l_Lake_Glob_toString(lean_object* v_x_341_){
 _start:
 {
-switch(lean_obj_tag(v_x_341_))
+switch(lean_ptr_tag(v_x_341_))
 {
 case 0:
 {
@@ -769,7 +771,7 @@ v___x_348_ = ((lean_object*)(l_Lake_term_____x2e_x2b___closed__2));
 v___x_349_ = lean_string_append(v___x_347_, v___x_348_);
 return v___x_349_;
 }
-default: 
+case 2:
 {
 lean_object* v_a_350_; uint8_t v___x_351_; lean_object* v___x_352_; lean_object* v___x_353_; lean_object* v___x_354_; 
 v_a_350_ = lean_ctor_get(v_x_341_, 0);
@@ -781,13 +783,14 @@ v___x_353_ = ((lean_object*)(l_Lake_term_____x2e_x2a___closed__15));
 v___x_354_ = lean_string_append(v___x_352_, v___x_353_);
 return v___x_354_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
 LEAN_EXPORT uint8_t l_Lake_Glob_matches(lean_object* v_m_357_, lean_object* v_x_358_){
 _start:
 {
-switch(lean_obj_tag(v_x_358_))
+switch(lean_ptr_tag(v_x_358_))
 {
 case 0:
 {
@@ -821,13 +824,14 @@ return v___x_364_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_a_365_; uint8_t v___x_366_; 
 v_a_365_ = lean_ctor_get(v_x_358_, 0);
 v___x_366_ = l_Lean_Name_isPrefixOf(v_a_365_, v_m_357_);
 return v___x_366_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -873,7 +877,7 @@ return v_res_392_;
 LEAN_EXPORT lean_object* l_Lake_Glob_forEachModuleIn___redArg(lean_object* v_inst_393_, lean_object* v_inst_394_, lean_object* v_dir_395_, lean_object* v_f_396_, lean_object* v_x_397_){
 _start:
 {
-switch(lean_obj_tag(v_x_397_))
+switch(lean_ptr_tag(v_x_397_))
 {
 case 0:
 {
@@ -902,7 +906,7 @@ lean_dec_ref(v_dir_395_);
 v___x_404_ = l_Lean_forEachModuleInDir___redArg(v_inst_393_, v_inst_394_, v___x_403_, v___f_401_);
 return v___x_404_;
 }
-default: 
+case 2:
 {
 lean_object* v_toApplicative_405_; lean_object* v_toSeqRight_406_; lean_object* v_a_407_; lean_object* v___f_408_; lean_object* v___f_409_; lean_object* v___x_410_; lean_object* v___x_411_; 
 v_toApplicative_405_ = lean_ctor_get(v_inst_393_, 0);
@@ -925,13 +929,14 @@ v___x_410_ = lean_apply_1(v_f_396_, v_a_407_);
 v___x_411_ = lean_apply_4(v_toSeqRight_406_, lean_box(0), lean_box(0), v___x_410_, v___f_409_);
 return v___x_411_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
 LEAN_EXPORT lean_object* l_Lake_Glob_forEachModuleIn(lean_object* v_m_412_, lean_object* v_inst_413_, lean_object* v_inst_414_, lean_object* v_dir_415_, lean_object* v_f_416_, lean_object* v_x_417_){
 _start:
 {
-switch(lean_obj_tag(v_x_417_))
+switch(lean_ptr_tag(v_x_417_))
 {
 case 0:
 {
@@ -960,7 +965,7 @@ lean_dec_ref(v_dir_415_);
 v___x_424_ = l_Lean_forEachModuleInDir___redArg(v_inst_413_, v_inst_414_, v___x_423_, v___f_421_);
 return v___x_424_;
 }
-default: 
+case 2:
 {
 lean_object* v_toApplicative_425_; lean_object* v_toSeqRight_426_; lean_object* v_a_427_; lean_object* v___f_428_; lean_object* v___f_429_; lean_object* v___x_430_; lean_object* v___x_431_; 
 v_toApplicative_425_ = lean_ctor_get(v_inst_413_, 0);
@@ -983,6 +988,7 @@ v___x_430_ = lean_apply_1(v_f_416_, v_a_427_);
 v___x_431_ = lean_apply_4(v_toSeqRight_426_, lean_box(0), lean_box(0), v___x_430_, v___f_429_);
 return v___x_431_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

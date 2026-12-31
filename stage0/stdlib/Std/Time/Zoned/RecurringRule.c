@@ -262,7 +262,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Std_Time_TimeZone_TransitionSpec_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
+if (lean_ptr_tag(v_t_5_) == 0)
 {
 lean_object* v_month_7_; lean_object* v_week_8_; lean_object* v_day_9_; lean_object* v___x_10_; 
 v_month_7_ = lean_ctor_get(v_t_5_, 0);
@@ -382,7 +382,7 @@ LEAN_EXPORT lean_object* l_Std_Time_TimeZone_instReprTransitionSpec_repr(lean_ob
 _start:
 {
 lean_object* v___y_76_; lean_object* v___y_77_; lean_object* v___y_78_; lean_object* v___y_85_; lean_object* v___y_86_; lean_object* v___y_87_; 
-switch(lean_obj_tag(v_x_73_))
+switch(lean_ptr_tag(v_x_73_))
 {
 case 0:
 {
@@ -515,8 +515,8 @@ goto v_reusejp_127_;
 }
 v_reusejp_127_:
 {
-v___y_85_ = v___y_122_;
-v___y_86_ = v___x_123_;
+v___y_85_ = v___x_123_;
+v___y_86_ = v___y_122_;
 v___y_87_ = v___x_128_;
 goto v___jp_84_;
 }
@@ -546,8 +546,8 @@ v_reusejp_132_:
 {
 lean_object* v___x_134_; 
 v___x_134_ = l_Repr_addAppParen(v___x_133_, v___x_130_);
-v___y_85_ = v___y_122_;
-v___y_86_ = v___x_123_;
+v___y_85_ = v___x_123_;
+v___y_86_ = v___y_122_;
 v___y_87_ = v___x_134_;
 goto v___jp_84_;
 }
@@ -555,7 +555,7 @@ goto v___jp_84_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v_day_141_; lean_object* v___x_143_; uint8_t v_isShared_144_; uint8_t v_isSharedCheck_164_; 
 v_day_141_ = lean_ctor_get(v_x_73_, 0);
@@ -661,6 +661,7 @@ goto v___jp_75_;
 }
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_75_:
 {
@@ -683,13 +684,13 @@ return v___x_83_;
 v___jp_84_:
 {
 lean_object* v___x_88_; lean_object* v___x_89_; uint8_t v___x_90_; lean_object* v___x_91_; lean_object* v___x_92_; 
-lean_inc(v___y_86_);
-v___x_88_ = lean_alloc_ctor(5, 2, 0);
-lean_ctor_set(v___x_88_, 0, v___y_86_);
-lean_ctor_set(v___x_88_, 1, v___y_87_);
 lean_inc(v___y_85_);
+v___x_88_ = lean_alloc_ctor(5, 2, 0);
+lean_ctor_set(v___x_88_, 0, v___y_85_);
+lean_ctor_set(v___x_88_, 1, v___y_87_);
+lean_inc(v___y_86_);
 v___x_89_ = lean_alloc_ctor(4, 2, 0);
-lean_ctor_set(v___x_89_, 0, v___y_85_);
+lean_ctor_set(v___x_89_, 0, v___y_86_);
 lean_ctor_set(v___x_89_, 1, v___x_88_);
 v___x_90_ = 0;
 v___x_91_ = lean_alloc_ctor(6, 1, 1);
@@ -1445,7 +1446,7 @@ return v_res_396_;
 LEAN_EXPORT lean_object* l_Std_Time_TimeZone_TransitionSpec_toEpochDay(lean_object* v_spec_397_, lean_object* v_year_398_){
 _start:
 {
-switch(lean_obj_tag(v_spec_397_))
+switch(lean_ptr_tag(v_spec_397_))
 {
 case 0:
 {
@@ -1472,7 +1473,7 @@ v___x_404_ = l_Std_Time_TimeZone_TransitionSpec_toEpochDayJulian(v_year_398_, v_
 lean_dec(v_day_403_);
 return v___x_404_;
 }
-default: 
+case 2:
 {
 lean_object* v_day_405_; lean_object* v___x_406_; 
 v_day_405_ = lean_ctor_get(v_spec_397_, 0);
@@ -1482,6 +1483,7 @@ v___x_406_ = l_Std_Time_TimeZone_TransitionSpec_toEpochDayJulian0(v_year_398_, v
 lean_dec(v_day_405_);
 return v___x_406_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1635,13 +1637,7 @@ return v_res_478_;
 LEAN_EXPORT lean_object* l_Option_repr___at___00Std_Time_TimeZone_instReprDaylightSavingRule_repr_spec__0(lean_object* v_x_487_, lean_object* v_x_488_){
 _start:
 {
-if (lean_obj_tag(v_x_487_) == 0)
-{
-lean_object* v___x_489_; 
-v___x_489_ = ((lean_object*)(l_Option_repr___at___00Std_Time_TimeZone_instReprDaylightSavingRule_repr_spec__0___closed__1));
-return v___x_489_;
-}
-else
+if (!lean_is_scalar(v_x_487_))
 {
 lean_object* v_val_490_; lean_object* v___x_491_; lean_object* v___x_492_; lean_object* v___x_493_; lean_object* v___x_494_; 
 v_val_490_ = lean_ctor_get(v_x_487_, 0);
@@ -1654,6 +1650,12 @@ lean_ctor_set(v___x_493_, 0, v___x_491_);
 lean_ctor_set(v___x_493_, 1, v___x_492_);
 v___x_494_ = l_Repr_addAppParen(v___x_493_, v_x_488_);
 return v___x_494_;
+}
+else
+{
+lean_object* v___x_489_; 
+v___x_489_ = ((lean_object*)(l_Option_repr___at___00Std_Time_TimeZone_instReprDaylightSavingRule_repr_spec__0___closed__1));
+return v___x_489_;
 }
 }
 }
@@ -1826,13 +1828,7 @@ return v_res_578_;
 LEAN_EXPORT lean_object* l_Option_repr___at___00Std_Time_TimeZone_instReprRecurringRule_repr_spec__0(lean_object* v_x_581_, lean_object* v_x_582_){
 _start:
 {
-if (lean_obj_tag(v_x_581_) == 0)
-{
-lean_object* v___x_583_; 
-v___x_583_ = ((lean_object*)(l_Option_repr___at___00Std_Time_TimeZone_instReprDaylightSavingRule_repr_spec__0___closed__1));
-return v___x_583_;
-}
-else
+if (!lean_is_scalar(v_x_581_))
 {
 lean_object* v_val_584_; lean_object* v___x_585_; lean_object* v___x_586_; lean_object* v___x_587_; lean_object* v___x_588_; 
 v_val_584_ = lean_ctor_get(v_x_581_, 0);
@@ -1845,6 +1841,12 @@ lean_ctor_set(v___x_587_, 0, v___x_585_);
 lean_ctor_set(v___x_587_, 1, v___x_586_);
 v___x_588_ = l_Repr_addAppParen(v___x_587_, v_x_582_);
 return v___x_588_;
+}
+else
+{
+lean_object* v___x_583_; 
+v___x_583_ = ((lean_object*)(l_Option_repr___at___00Std_Time_TimeZone_instReprDaylightSavingRule_repr_spec__0___closed__1));
+return v___x_583_;
 }
 }
 }

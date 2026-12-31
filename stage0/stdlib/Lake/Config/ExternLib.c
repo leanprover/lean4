@@ -137,14 +137,7 @@ _start:
 {
 lean_object* v___x_51_; 
 v___x_51_ = l_Lake_Package_findTargetDecl_x3f(v_name_49_, v_self_50_);
-if (lean_obj_tag(v___x_51_) == 0)
-{
-lean_object* v___x_52_; 
-lean_dec_ref(v_self_50_);
-v___x_52_ = lean_box(0);
-return v___x_52_;
-}
-else
+if (!lean_is_scalar(v___x_51_))
 {
 lean_object* v_val_53_; lean_object* v___x_55_; uint8_t v_isShared_56_; uint8_t v_isSharedCheck_67_; 
 v_val_53_ = lean_ctor_get(v___x_51_, 0);
@@ -213,6 +206,13 @@ return v___x_65_;
 }
 }
 }
+}
+else
+{
+lean_object* v___x_52_; 
+lean_dec_ref(v_self_50_);
+v___x_52_ = lean_box(0);
+return v___x_52_;
 }
 }
 }

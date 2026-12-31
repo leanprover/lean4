@@ -278,7 +278,7 @@ level update_max(level const & l, level const & new_lhs, level const & new_rhs) 
 
 level instantiate(level const & l, names const & ps, levels const & ls) {
     lean_assert(length(ps) == length(ls));
-    return replace(l, [=](level const & l) {
+    return replace(l, [&ps, &ls](level const & l) {
             if (!has_param(l)) {
                 return some_level(l);
             } else if (is_param(l)) {

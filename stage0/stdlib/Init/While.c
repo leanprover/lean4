@@ -33,7 +33,7 @@ LEAN_EXPORT lean_object* l_Lean_instForInLoopUnitOfMonad(lean_object*, lean_obje
 LEAN_EXPORT lean_object* l_repeatM_body___redArg___lam__0(lean_object* v_recur_1_, lean_object* v_toPure_2_, lean_object* v_____do__lift_3_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_3_) == 0)
+if (lean_ptr_tag(v_____do__lift_3_) == 0)
 {
 lean_object* v_val_4_; lean_object* v___x_5_; 
 lean_dec(v_toPure_2_);
@@ -117,7 +117,7 @@ return v___x_39_;
 LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_impl___redArg___lam__0(lean_object* v_inst_40_, lean_object* v_f_41_, lean_object* v_toPure_42_, lean_object* v_____do__lift_43_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_43_) == 0)
+if (lean_ptr_tag(v_____do__lift_43_) == 0)
 {
 lean_object* v_val_44_; lean_object* v___x_45_; 
 lean_dec(v_toPure_42_);
@@ -170,7 +170,7 @@ return v___x_64_;
 LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___redArg___lam__0(lean_object* v_inst_65_, lean_object* v_f_66_, lean_object* v_toPure_67_, lean_object* v_____do__lift_68_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_68_) == 0)
+if (lean_ptr_tag(v_____do__lift_68_) == 0)
 {
 lean_object* v_val_69_; lean_object* v___x_70_; 
 lean_dec(v_toPure_67_);
@@ -204,7 +204,7 @@ return v___x_80_;
 LEAN_EXPORT lean_object* l_Lean_Loop_forIn___redArg___lam__0(lean_object* v_toPure_81_, lean_object* v_____do__lift_82_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_82_) == 0)
+if (lean_ptr_tag(v_____do__lift_82_) == 0)
 {
 lean_object* v_a_83_; lean_object* v___x_85_; uint8_t v_isShared_86_; uint8_t v_isSharedCheck_91_; 
 v_a_83_ = lean_ctor_get(v_____do__lift_82_, 0);

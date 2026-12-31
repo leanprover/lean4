@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #pragma once
+#include <vector>
 #include "runtime/object.h"
 #include "util/alloc.h"
 
@@ -19,26 +20,31 @@ and uses C++ hashmap.
 */
 class LEAN_EXPORT sharecommon_quick_fn {
 protected:
-    struct set_hash {
-        std::size_t operator()(lean_object * o) const { return static_cast<std::size_t>(lean_sharecommon_hash(o)); }
-    };
-    struct set_eq {
-        std::size_t operator()(lean_object * o1, lean_object * o2) const { return lean_sharecommon_eq(o1, o2); }
-    };
-
     /*
     We use `m_cache` to ensure we do **not** traverse a DAG as a tree.
     We use pointer equality for this collection.
     */
     lean::unordered_map<lean_object *, lean_object *> m_cache;
-    /* Set of maximally shared terms. AKA hash-consing table. */
-    lean::unordered_set<lean_object *, set_hash, set_eq> m_set;
-    /*
-    If `true`, `check_cache` will also check `m_set`.
-    This is useful when the input term may contain terms that have already
-    been hashconsed.
-    */
-    bool m_check_set;
+    // The hash-consing table uses linear probing and never removes entries.
+    // A null pointer marks an empty slot. The mask is zero until the first insertion.
+    struct shared_entry {
+        lean_object * m_obj;
+        size_t m_hash;
+    };
+    std::vector<shared_entry> m_set;
+    size_t m_set_size = 0;
+    size_t m_set_mask = 0;
+    void grow_set();
+
+    // Both modes return the canonical object. `direct` stores the supplied object on a miss
+    // and leaves reference counting to the caller. `copy_small` returns an owned reference
+    // and consumes the stack key's child references, transferring them to a heap copy on
+    // a miss or releasing them on a hit.
+    enum class insert_mode { direct, copy_small };
+    template<insert_mode mode, unsigned num_objs = 0, unsigned scalar_sz = 0>
+    lean_object * insert(lean_object * a);
+    template<unsigned scalar_sz, typename... Fields>
+    lean_object * save_small(lean_object * a, Fields... fields);
 
     lean_object * check_cache(lean_object * a);
     lean_object * save(lean_object * a, lean_object * new_a);
@@ -47,8 +53,6 @@ protected:
     lean_object * visit_ctor(lean_object * a);
     lean_object * visit(lean_object * a);
 public:
-    sharecommon_quick_fn(bool s = false):m_check_set(s) {}
-    void set_check_set(bool f) { m_check_set = f; }
     lean_object * operator()(lean_object * a) {
         return visit(a);
     }

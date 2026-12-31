@@ -457,3 +457,51 @@ example (b : Bool) (n : Nat) : ⦃ fun s => s = n ⦄ pickPeek b ⦃ fun r _ => 
   vcgen +jp [pickPeek]
   trace_state
   all_goals sorry
+
+/-! `vcgen` eta-reduces `fun x => storeAt v x`, the join point of `store_partial_app`, to the partial
+application `storeAt v`. -/
+
+def storeAt (v x : Nat) : StateM Nat Unit := do
+  set (v + x)
+  set (v + x + 1)
+
+def store_partial_app (v : Nat) : StateM Nat Unit := do
+  let s ← get
+  let x ← if 0 < s then pure (s + v) else pure v
+  storeAt v x
+
+example : ⦃ fun _ => True ⦄ store_partial_app v ⦃ fun _ s => v + v < s ⦄ := by
+  vcgen +jp [store_partial_app, storeAt] with finish
+
+/--
+trace: case vc1
+v s x✝¹ x✝ : Nat
+h✝ : x✝ = s ∧ (0 < s ∧ x✝¹ = s + v ∨ ¬0 < s ∧ x✝¹ = v)
+⊢ v + v < v + x✝¹ + 1
+---
+warning: declaration uses `sorry`
+-/
+#guard_msgs in
+example : ⦃ fun _ => True ⦄ store_partial_app v ⦃ fun _ s => v + v < s ⦄ := by
+  vcgen +jp [store_partial_app, storeAt]
+  trace_state
+  all_goals sorry
+
+-- A join point without parameters.
+example (b : Bool) :
+    ⦃ fun _ => True ⦄
+    (have __vcgen_jp := storeAt 1 2
+     if b then (do set 1; __vcgen_jp) else (do set 2; __vcgen_jp) : StateM Nat Unit)
+    ⦃ fun _ s => s = 4 ⦄ := by
+  vcgen +jp [storeAt] with finish
+
+-- `Cont` is not syntactically a function type, so `__vcgen_jp` is an ordinary `have`.
+def Cont := Nat → StateM Nat Unit
+
+example (b : Bool) :
+    ⦃ fun _ => True ⦄
+    (have __vcgen_jp : Cont := fun x => storeAt 1 x
+     if b then (show Nat → StateM Nat Unit from __vcgen_jp) 1
+     else (show Nat → StateM Nat Unit from __vcgen_jp) 2 : StateM Nat Unit)
+    ⦃ fun _ s => s < 5 ⦄ := by
+  vcgen +jp [storeAt] with finish

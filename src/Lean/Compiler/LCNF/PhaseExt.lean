@@ -58,7 +58,7 @@ private def sortedEntries (s : AbstractDeclExtState pu β) (lt : β pu → β pu
   let decls := s.foldl (init := #[]) fun ps _ v => ps.push v
   decls.qsort lt
 
-private def replayFn (phase : Phase) : ReplayFn (AbstractDeclExtState phase.toPurity β) :=
+private def replayFn : ReplayFn (PHashMap Name α) :=
   fun oldState newState _ otherState =>
     PersistentHashMap.foldlNewEntries (·.insert · ·) newState oldState otherState
 
@@ -100,14 +100,14 @@ def mkDeclExt (phase : Phase) (name : Name := by exact decl_name%) :
       return { exported, server := exported, «private» := all }
     statsFn := statsFn,
     asyncMode := .sync,
-    replay? := some (replayFn phase)
+    replay? := some replayFn
   }
 
 
 builtin_initialize baseExt : DeclExt .pure ← mkDeclExt .base
 builtin_initialize monoExt : DeclExt .pure ← mkDeclExt .mono
 builtin_initialize impureExt : EnvExtension (DeclExtState .impure) ←
-  registerEnvExtension (mkInitial := pure {}) (asyncMode := .sync) (replay? := some (replayFn .impure))
+  registerEnvExtension (mkInitial := pure {}) (asyncMode := .sync) (replay? := some replayFn)
 
 
 abbrev SigExtState (pu : Purity) := AbstractDeclExtState pu Signature
@@ -141,10 +141,41 @@ def mkSigDeclExt (phase : Phase) (name : Name := by exact decl_name%) :
       return { exported, server := exported, «private» := all }
     statsFn := statsFn,
     asyncMode := .sync,
-    replay? := some (replayFn phase)
+    replay? := some replayFn
   }
 
 builtin_initialize impureSigExt : SigExt .impure ← mkSigDeclExt .impure
+
+/-- A tagged sum whose constructors all store the same number of object fields.
+The native entry point returns these fields followed by the constructor index. -/
+structure ResultLayout where
+  ctors : Array Name
+  numObjs : Nat
+  deriving Inhabited, BEq
+
+def ResultLayout.types (layout : ResultLayout) : Array Expr :=
+  (Array.replicate layout.numObjs ImpureType.tobject).push ImpureType.uint8
+
+/-- The producer chooses the native result ABI. Missing entries, including those from
+older modules, use the single result described by the ordinary impure signature. -/
+builtin_initialize resultLayoutExt :
+    PersistentEnvExtension (Name × ResultLayout) (Name × ResultLayout) (PHashMap Name ResultLayout) ←
+  registerPersistentEnvExtension {
+    mkInitial := pure {}
+    addImportedFn := fun _ => pure {}
+    addEntryFn := fun s (n, layout) => s.insert n layout
+    exportEntriesFnEx env s := Id.run do
+      let all := s.toArray.qsort fun a b => Name.quickLt a.1 b.1
+      let exported := all.filter (isDeclPublic env ·.1)
+      return { exported, server := exported, «private» := all }
+    asyncMode := .sync
+    replay? := some replayFn
+  }
+
+def getResultLayout? (declName : Name) : CoreM (Option ResultLayout) := do
+  return findExtEntry? (← getEnv) resultLayoutExt declName
+    (fun es n => (es.binSearch (n, default) (fun a b => Name.quickLt a.1 b.1)).map Prod.snd)
+    (·.find?)
 
 def getDeclCore? (env : Environment) (ext : DeclExt pu) (declName : Name) : Option (Decl pu) :=
   findExtEntry? env ext declName findDeclAtSorted? (·.find?)

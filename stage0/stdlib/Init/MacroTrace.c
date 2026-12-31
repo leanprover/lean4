@@ -234,14 +234,7 @@ v___x_166_ = l_Lean_Name_eraseMacroScopes(v___x_165_);
 lean_dec(v___x_165_);
 lean_inc(v___x_166_);
 v___x_167_ = l___private_Init_Meta_Defs_0__Lean_getEscapedNameParts_x3f(v___x_137_, v___x_166_);
-if (lean_obj_tag(v___x_167_) == 0)
-{
-lean_object* v___x_168_; 
-v___x_168_ = l_Lean_quoteNameMk(v___x_166_);
-v___y_142_ = v___x_168_;
-goto v___jp_141_;
-}
-else
+if (!lean_is_scalar(v___x_167_))
 {
 lean_object* v_val_169_; lean_object* v___x_170_; lean_object* v___x_171_; lean_object* v___x_172_; lean_object* v___x_173_; lean_object* v___x_174_; lean_object* v___x_175_; lean_object* v___x_176_; lean_object* v___x_177_; lean_object* v___x_178_; lean_object* v___x_179_; 
 lean_dec(v___x_166_);
@@ -263,6 +256,13 @@ lean_ctor_set(v___x_179_, 0, v___x_175_);
 lean_ctor_set(v___x_179_, 1, v___x_170_);
 lean_ctor_set(v___x_179_, 2, v___x_178_);
 v___y_142_ = v___x_179_;
+goto v___jp_141_;
+}
+else
+{
+lean_object* v___x_168_; 
+v___x_168_ = l_Lean_quoteNameMk(v___x_166_);
+v___y_142_ = v___x_168_;
 goto v___jp_141_;
 }
 v___jp_141_:

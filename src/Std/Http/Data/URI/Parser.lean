@@ -358,7 +358,7 @@ def parseURI (config : URI.Config := {}) : Parser URI := do
   return { scheme, authority, path, query, fragment }
 
 /--
-Parses a request target with combined parsing and validation.
+Parses a request target, which is the whole input, with combined parsing and validation.
 -/
 def parseRequestTarget (config : URI.Config := {}) : Parser RequestTarget :=
   asterisk <|> origin <|> absoluteHttp <|> authority <|> absolute
@@ -414,10 +414,12 @@ where
     absoluteFromScheme scheme
 
   -- authority-form = host ":" port
+  -- With more after the port it is an absolute-form whose path starts with digits, as `a:80/x`.
   authority : Parser RequestTarget := attempt do
     let host ← parseHost config
     skipByteChar ':'
     let port ← parsePortNumber
+    eof
     return .authorityForm { host, port := .value port }
 
 /--

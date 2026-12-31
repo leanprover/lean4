@@ -205,13 +205,7 @@ return v_res_44_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lake_formatCycle___at___00Lake_buildCycleError_spec__0_spec__0(lean_object* v_a_46_, lean_object* v_a_47_){
 _start:
 {
-if (lean_obj_tag(v_a_46_) == 0)
-{
-lean_object* v___x_48_; 
-v___x_48_ = l_List_reverse___redArg(v_a_47_);
-return v___x_48_;
-}
-else
+if (!lean_is_scalar(v_a_46_))
 {
 lean_object* v_head_49_; lean_object* v_tail_50_; lean_object* v___x_52_; uint8_t v_isShared_53_; uint8_t v_isSharedCheck_61_; 
 v_head_49_ = lean_ctor_get(v_a_46_, 0);
@@ -262,6 +256,12 @@ v_a_47_ = v___x_58_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_48_; 
+v___x_48_ = l_List_reverse___redArg(v_a_47_);
+return v___x_48_;
 }
 }
 }

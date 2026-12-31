@@ -62,6 +62,7 @@ def addImportedGlobals (mkInitial : IO σ) (ofOLeanEntry : σ → α → ImportM
     (addImportedEntry : σ → β → σ) (as : Array (Array (Entry α))) : ImportM σ := do
   let mut s ← mkInitial
   for a in as do
+    if a.isEmpty then continue
     for e in a do
       if let .global a := e then
         s := addImportedEntry s (← ofOLeanEntry s a)
@@ -133,6 +134,7 @@ def addImportedFn (descr : Descr α β σ) (as : Array (Array (Entry α))) : Imp
   let mut s ← descr.importGlobals as
   let mut scopedEntries : ScopedEntries β := {}
   for a in as do
+    if a.isEmpty then continue
     for e in a do
       if let Entry.scoped ns a := e then
         let b ← descr.ofOLeanEntry s a
@@ -153,6 +155,7 @@ private def addImportedFnLazy (initial : σ) (addImportedEntry : σ → α → �
         | s, .scoped .. => s
   let mut scopedEntries : ScopedEntries α := {}
   for a in as do
+    if a.isEmpty then continue
     for e in a do
       if let Entry.scoped ns a := e then
         scopedEntries := scopedEntries.insert ns a
@@ -448,10 +451,16 @@ def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
       let some summaryExt := (← persistentEnvExtensionsRef.get).find? (·.name == summaryName)
         | throw <| .userError s!"summary extension '{summaryName}' is not registered"
       let env := (← read).env
+      /- Read the summary table once to avoid looking up the extension state for each module.
+         During import there is only one environment branch, so `asyncMode := .local` reads
+         the same entries as `getModuleEntries` at level `.exported`. -/
+      let summaries := (summaryExt.toEnvExtension.getState env (asyncMode := .local)).importedEntries
       addImported descr.initial <| as.mapIdx fun i a =>
-        let summary? : Option EnvExtensionEntry :=
-          (summaryExt.getModuleEntries env (i : ModuleIdx))[0]?
-        ((unsafe unsafeCast summary? : Option ι), a) }
+        let summary? : Option EnvExtensionEntry := summaries[i]![0]?
+        if summary?.isNone && a.isEmpty then
+          (none, #[])
+        else
+          ((unsafe unsafeCast summary? : Option ι), a) }
   let _ : PersistentEnvExtension ι Unit Unit ← registerPersistentEnvExtension {
     name := summaryName
     mkInitial := pure ()

@@ -12,6 +12,8 @@ import Lean.Data.Name
 import Std.Data.HashMap.Basic
 import Std.Data.HashSet.Basic
 import Init.Data.Array.QSort
+import Init.Data.ByteArray.Extra
+import Init.Data.Nat.Log2
 import Init.While
 import Init.Omega
 import Init.Data.Array.Lemmas
@@ -410,24 +412,84 @@ structure SortElem (cands : Array (Nat × ConstTrie α)) where
   idx : Nat
   c : {c // IsCandChild cands c}
 
+/-!
+## Filtering children before sorting
+
+When checking imports for duplicate declarations, we can skip a name prefix if only one module
+contributes to it or if some direct import already checked all contributing modules together.
+Bit `i` of `covered[m]` means that direct import `i` loaded module `m` at the required visibility
+level or higher. For example, suppose our direct imports are `A` and `B`. If `A` covers `X` and
+`Y`, while `B` covers `Y` and `Z`, the masks for `X`, `Y` and `Z` are `01`, `11` and `10` in
+binary. Only `X` and `Z` still need to be checked against each other.
+
+At a wide node, a linear pass identifies many such prefixes before we sort the children.
+We group children into buckets by the low bits of their key hashes and use one byte per bucket.
+The low seven bits record the intersection of the children's coverage masks. The high bit lets
+us recognize a singleton even when the child has no coverage bits among the first seven.
+Only children in buckets whose byte is zero need to be sorted.
+
+Two children with the same key always land in the same bucket, so the singleton flag is clear.
+If their coverage masks are disjoint, the intersection is zero. Discarding higher coverage bits
+and including unrelated children through hash collisions can only clear bits. We may therefore
+sort extra children, but we never discard an unchecked duplicate.
+-/
+
+/-- Use a power of two with at least four buckets per child. -/
+@[inline] def bucketCount (total : Nat) : Nat :=
+  1 <<< (total.log2 + 3)
+
+@[inline] def bucketIdx (hash : UInt64) (n : Nat) : Nat :=
+  (hash &&& (n.toUInt64 - 1)).toNat
+
+/--
+A fresh bucket contains 255. Intersect the low seven bits of the modules' coverage masks.
+Reserve 128 for a single child without any such bits. A second child clears that flag.
+-/
+@[inline] def updateMask (old mask : UInt8) : UInt8 :=
+  if old == 255 && mask == 0 then 128 else old &&& mask
+
+@[inline] def addMask (mask : UInt8) (masks : ByteArray) (c : ConstTrie α) : ByteArray :=
+  let i := bucketIdx c.key.hash masks.size
+  if h : i < masks.size then masks.set i (updateMask masks[i] mask) h else masks
+
+def childMasks (cands : Array (Nat × ConstTrie α)) (covered : Array UInt64) (n : Nat) :
+    ByteArray :=
+  cands.foldl (init := ByteArray.replicate n 255) fun masks p =>
+    p.2.children.foldl (addMask (covered[p.1]!.toUInt8 &&& 127)) masks
+
+@[inline] def needsCheck (masks : ByteArray) (hash : UInt64) : Bool :=
+  if masks.isEmpty then true else
+    let i := bucketIdx hash masks.size
+    if h : i < masks.size then masks[i] == 0 else true
+
+@[inline] def masksFor (cands : Array (Nat × ConstTrie α)) (covered : Array UInt64) (total : Nat) :
+    ByteArray :=
+  if covered.isEmpty || total < 64 then ByteArray.empty
+  else childMasks cands covered (bucketCount total)
+
 /--
 Folds over the children of `cands`, the nodes of several modules for one name prefix, grouped by
 key in key hash order. `single` receives a child whose key occurs in only one of the modules,
-`multi` the children sharing a key, with their module indices in module order.
+`multi` the children sharing a key, with their module indices in module order. With a nonempty
+`covered`, groups that cannot contain an unchecked duplicate may be skipped.
 -/
 @[inline] def foldChildGroups (cands : Array (Nat × ConstTrie α)) (init : σ)
     (single : σ → Nat → ConstTrie α → σ)
     (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
-      (∀ x ∈ g, IsCandChild cands x.2) → σ) : σ := Id.run do
+      (∀ x ∈ g, IsCandChild cands x.2) → σ) (covered : Array UInt64 := #[]) : σ := Id.run do
   -- Flatten the candidates' children with their key hashes so that sort comparisons stay within
   -- the flattened elements, then sort by (hash, module order).
   let mut total := 0
   for (_, t) in cands do
     total := total + t.children.size
+  let masks := masksFor cands covered total
   let mut all : Array (SortElem cands) := .mkEmpty total
   for h : p in cands do
     for h' : c in p.2.children do
-      all := all.push ⟨c.key.hash, p.1, ⟨c, p, h, h'⟩⟩
+      let hash := c.key.hash
+      all := if needsCheck masks hash then
+        all.push ⟨hash, p.1, ⟨c, p, h, h'⟩⟩
+      else all
   let sorted := all.qsort fun a b => a.hash < b.hash || (a.hash == b.hash && a.idx < b.idx)
   return go sorted 0 init
 where
@@ -531,7 +593,7 @@ def collectDupsAux (covered : Array UInt64) (key : Name)
     acc := acc.push { name := key, entries }
   -- no duplicate can hide below a single-module subtree, so those are skipped without a visit
   return foldChildGroups cands acc (fun acc _ _ => acc)
-    (fun acc g _ _ => collectDupsAux covered g[0]!.2.key g acc)
+    (fun acc g _ _ => collectDupsAux covered g[0]!.2.key g acc) covered
 termination_by maxSize cands
 decreasing_by exact maxSize_lt ‹_› ‹_›
 

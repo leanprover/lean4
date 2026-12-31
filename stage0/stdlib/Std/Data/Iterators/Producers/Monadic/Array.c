@@ -225,7 +225,7 @@ return v_res_67_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_ArrayIterator_instIteratorLoop___redArg___lam__0(lean_object* v_toPure_68_, lean_object* v_recur_69_, lean_object* v_it_70_, lean_object* v_____do__lift_71_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_71_) == 0)
+if (lean_ptr_tag(v_____do__lift_71_) == 0)
 {
 lean_object* v_a_72_; lean_object* v___x_73_; 
 lean_dec_ref(v_it_70_);
@@ -281,7 +281,7 @@ lean_dec_ref_known(v_s_81_, 1);
 v___x_88_ = lean_apply_4(v_recur_77_, v_it_87_, v_acc_79_, lean_box(0), lean_box(0));
 return v___x_88_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_89_; 
 lean_dec(v_toBind_80_);
@@ -290,6 +290,7 @@ lean_dec(v_recur_77_);
 v___x_89_ = lean_apply_2(v_toPure_76_, lean_box(0), v_acc_79_);
 return v___x_89_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -147,6 +147,16 @@ bool event_loop::stop_for_exit(deadline until) {
     }
 
     g_holds_exit_lock = true;
+#ifndef LEAN_WINDOWS
+    // libuv's signal handler uses the pipe that `uv_library_shutdown` closes, so no signal handle may
+    // stay started. `uv_walk` skips the loop's own handle for `SIGCHLD`, a private field of the loop.
+    uv_walk(m_loop, [](uv_handle_t * handle, void *) {
+        if (handle->type == UV_SIGNAL && !uv_is_closing(handle)) {
+            uv_signal_stop((uv_signal_t*)handle);
+        }
+    }, nullptr);
+    uv_signal_stop(&m_loop->child_watcher);
+#endif
     // Waits for running thread-pool requests now. `exit()` would do so in libuv's exit handler, which
     // may run after the allocator's, while other threads still start and allocate. On a thread of its
     // own, since a DNS lookup may take far longer than `until`.

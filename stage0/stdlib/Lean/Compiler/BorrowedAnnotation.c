@@ -38,18 +38,18 @@ _start:
 lean_object* v___x_8_; lean_object* v___x_9_; 
 v___x_8_ = ((lean_object*)(l_Lean_markBorrowed___closed__1));
 v___x_9_ = l_Lean_annotation_x3f(v___x_8_, v_e_7_);
-if (lean_obj_tag(v___x_9_) == 0)
-{
-uint8_t v___x_10_; 
-v___x_10_ = 0;
-return v___x_10_;
-}
-else
+if (!lean_is_scalar(v___x_9_))
 {
 uint8_t v___x_11_; 
 lean_dec_ref_known(v___x_9_, 1);
 v___x_11_ = 1;
 return v___x_11_;
+}
+else
+{
+uint8_t v___x_10_; 
+v___x_10_ = 0;
+return v___x_10_;
 }
 }
 }

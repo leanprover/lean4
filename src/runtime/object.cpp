@@ -10,6 +10,7 @@ Author: Leonardo de Moura
 #include <string>
 #include <algorithm>
 #include <vector>
+#include <utility>
 #include <deque>
 #include <cmath>
 #include <lean/lean.h>
@@ -219,51 +220,17 @@ extern "C" LEAN_EXPORT object * lean_sorry(uint8) {
 }
 
 extern "C" LEAN_EXPORT size_t lean_object_byte_size(lean_object * o) {
-    if (o->m_cs_sz == 0) {
-        /* Recall that multi-threaded, single-threaded and persistent objects are stored in the heap.
-           Persistent objects are multi-threaded and/or single-threaded that have been "promoted" to
-           a persistent status. */
-        switch (lean_ptr_tag(o)) {
-        case LeanArray:       return lean_array_byte_size(o);
-        case LeanScalarArray: return lean_sarray_byte_size(o);
-        case LeanString:      return lean_string_byte_size(o);
-        case LeanClosure:     return lean_closure_byte_size(o);
-        default:              return lean_small_object_size(o);
-        }
-    } else {
-        /* See comment at `lean_set_non_heap_header`, for small objects we store the object size in the RC field. */
-        switch (lean_ptr_tag(o)) {
-        case LeanArray:       return lean_array_byte_size(o);
-        case LeanScalarArray: return lean_sarray_byte_size(o);
-        case LeanString:      return lean_string_byte_size(o);
-        case LeanClosure:     return lean_closure_byte_size(o);
-        default:              return o->m_cs_sz;
-        }
+    switch (lean_ptr_tag(o)) {
+    case LeanArray:       return lean_array_byte_size(o);
+    case LeanScalarArray: return lean_sarray_byte_size(o);
+    case LeanString:      return lean_string_byte_size(o);
+    case LeanClosure:     return lean_closure_byte_size(o);
+    default:              return small_object_byte_size(o);
     }
 }
 
 extern "C" LEAN_EXPORT size_t lean_object_data_byte_size(lean_object * o) {
-    if (o->m_cs_sz == 0) {
-        /* Recall that multi-threaded, single-threaded and persistent objects are stored in the heap.
-           Persistent objects are multi-threaded and/or single-threaded that have been "promoted" to
-           a persistent status. */
-        switch (lean_ptr_tag(o)) {
-        case LeanArray:       return lean_array_data_byte_size(o);
-        case LeanScalarArray: return lean_sarray_data_byte_size(o);
-        case LeanString:      return lean_string_data_byte_size(o);
-        case LeanClosure:     return lean_closure_data_byte_size(o);
-        default:              return lean_small_object_size(o);
-        }
-    } else {
-        /* See comment at `lean_set_non_heap_header`, for small objects we store the object size in the RC field. */
-        switch (lean_ptr_tag(o)) {
-        case LeanArray:       return lean_array_data_byte_size(o);
-        case LeanScalarArray: return lean_sarray_data_byte_size(o);
-        case LeanString:      return lean_string_data_byte_size(o);
-        case LeanClosure:     return lean_closure_data_byte_size(o);
-        default:              return o->m_cs_sz;
-        }
-    }
+    return object_data_byte_size(o);
 }
 
 extern "C" LEAN_EXPORT void lean_dealloc(void * o, size_t sz) {
@@ -282,6 +249,24 @@ extern "C" LEAN_EXPORT void lean_free_object(lean_object * o) {
     case LeanClosure:     return lean_dealloc(o, lean_closure_byte_size(o));
     default:              return lean_free_small_object(o);
     }
+}
+
+// The only field is an immediate, so the whole table can remain persistent.
+template<size_t... I>
+static lean_object * byte_result(uint8_t value, std::index_sequence<I...>) {
+    struct entry {
+        lean_object header;
+        lean_object * fields[1];
+    };
+    static_assert(offsetof(entry, fields) == offsetof(lean_ctor_object, m_objs));
+    static const entry table[] = {
+        {{0, sizeof(entry), 1, 0}, {reinterpret_cast<lean_object *>((I << 1) | 1)}}...
+    };
+    return const_cast<lean_object *>(&table[value].header);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_ctor_0_uint8(uint8_t value) {
+    return byte_result(value, std::make_index_sequence<256>{});
 }
 
 static inline lean_object * get_next(lean_object * o) {
@@ -378,12 +363,20 @@ extern "C" LEAN_EXPORT lean_object * lean_alloc_object(size_t sz) {
 #endif
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+#define LEAN_NOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define LEAN_NOINLINE __declspec(noinline)
+#else
+#define LEAN_NOINLINE
+#endif
+
 static void deactivate_task(lean_task_object * t);
 static void deactivate_promise(lean_promise_object * t);
 
 /* The deletion worklist is passed by value and returned rather than by reference so that it can
    live in a register across the constructor loop, which is by far the hottest deletion path. */
-static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
+static inline LEAN_ALWAYS_INLINE object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     switch (tag) {
     case LeanClosure: {
         object ** it  = lean_closure_arg_cptr(o);
@@ -430,17 +423,51 @@ static object * lean_del_core_other(object * o, uint8 tag, object * todo) {
     return todo;
 }
 
-static object * lean_del_core(object * o, object * todo) {
-    uint8 tag = lean_ptr_tag(o);
-    if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
-        object ** it  = lean_ctor_obj_cptr(o);
-        object ** end = it + lean_ctor_num_objs(o);
-        for (; it != end; ++it) dec(*it, todo);
-        lean_free_small_object(o);
-        return todo;
-    } else {
-        return lean_del_core_other(o, tag, todo);
+static inline LEAN_ALWAYS_INLINE object * lean_dec_ctor_fields(object * o, object * todo) {
+    object ** fields = lean_ctor_obj_cptr(o);
+    unsigned n = lean_ctor_num_objs(o);
+    // Keep the common two-field case separate to avoid the loop exit check.
+    if (n == 2) {
+        dec(fields[0], todo);
+        dec(fields[1], todo);
+    } else if (n > 2) {
+        dec(fields[0], todo);
+        dec(fields[1], todo);
+        for (unsigned i = 2; i < n; ++i) dec(fields[i], todo);
+    } else if (n == 1) {
+        dec(fields[0], todo);
     }
+    return todo;
+}
+
+LEAN_NOINLINE
+static void lean_del_worklist(object * todo) {
+    do {
+        object * o = pop_back(todo);
+        uint8 tag = lean_ptr_tag(o);
+        if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
+            todo = lean_dec_ctor_fields(o, todo);
+            // set_next may have overwritten the size needed by lean_free_ctor.
+            lean_free_small_object(o);
+        } else {
+            todo = lean_del_core_other(o, tag, todo);
+        }
+    } while (todo != nullptr);
+}
+
+// Free the root here so the single-object case can tail-call the allocator
+// without saving the worklist across the call.
+LEAN_NOINLINE
+static void lean_del_ctor_and_children(object * o, object * todo) {
+    lean_free_ctor(o);
+    lean_del_worklist(todo);
+}
+
+LEAN_NOINLINE
+static void lean_del_other_root(object * o) {
+    object * todo = lean_del_core_other(o, lean_ptr_tag(o), nullptr);
+    if (todo != nullptr)
+        lean_del_worklist(todo);
 }
 
 // sync with tests/verif/Verif/runtime/RC.lean (`incRefHugeN`)
@@ -475,13 +502,12 @@ extern "C" LEAN_EXPORT void lean_dec_ref_cold(lean_object * o) {
         if (std::atomic_fetch_add_explicit(lean_get_rc_mt_addr(o), 1, std::memory_order_acq_rel) != -1)
             return;
     }
-    object * todo = nullptr;
-    while (true) {
-        todo = lean_del_core(o, todo);
-        if (todo == nullptr)
-            return;
-        o = pop_back(todo);
-    }
+    if (LEAN_UNLIKELY(!lean_is_ctor(o)))
+        return lean_del_other_root(o);
+    object * todo = lean_dec_ctor_fields(o, nullptr);
+    if (LEAN_LIKELY(todo == nullptr))
+        return lean_free_ctor(o);
+    lean_del_ctor_and_children(o, todo);
 }
 
 
@@ -639,82 +665,122 @@ static bool freeze_rc(object * o) {
     }
 }
 
+// Whether `o` can hold child object pointers to traverse. Reads only the 8-byte object header
+// already touched when updating `m_rc`, so leaves (`LeanString`, `LeanScalarArray`, 0-object
+// constructors) are marked in place without entering the worklist.
+static inline bool mark_has_children(object * o) {
+    uint8_t tag = lean_ptr_tag(o);
+    if (tag <= LeanMaxCtorTag)
+        return lean_ctor_num_objs(o) != 0;
+    return tag != LeanString && tag != LeanScalarArray;
+}
+
+// Marks `o` as persistent (or frozen when `SHARED` and thread-shared) and returns whether its
+// children must be traversed. Marking before pushing keeps scalars, already-marked objects,
+// duplicate DAG children, leaves, and thread-shared references off the worklist.
 template<bool SHARED>
-static void mark_persistent_core(object * o) {
-    buffer<object*> todo;
-    todo.push_back(o);
-    while (!todo.empty()) {
-        object * o = todo.back();
-        todo.pop_back();
-        if (lean_is_scalar(o))
-            continue;
-        // Other threads may change the contents of a thread-shared reference or thunk.
-        bool shared = SHARED && !lean_is_st(o);
-        if (SHARED ? freeze_rc(o) : zero_rc(o)) {
+static inline bool mark_persistent_rc_and_has_children(object * o) {
+    // Capture thread-sharing before `freeze_rc` overwrites `m_rc`, because other threads may
+    // replace and free the contents of a thread-shared reference or thunk.
+    bool shared = SHARED && !lean_is_st(o);
+    if (!(SHARED ? freeze_rc(o) : zero_rc(o)))
+        return false;
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
-            // do not report as leak
-            // NOTE: Most persistent objects are actually reachable from global
-            // variables up to the end of the process. However, this is *not*
-            // true for closures inside of persistent thunks, which are
-            // "orphaned" after being evaluated.
-            __lsan_ignore_object(o);
+    // do not report as leak
+    // NOTE: Most persistent objects are actually reachable from global
+    // variables up to the end of the process. However, this is *not*
+    // true for closures inside of persistent thunks, which are
+    // "orphaned" after being evaluated.
+    __lsan_ignore_object(o);
 #endif
 #endif
-            uint8_t tag = lean_ptr_tag(o);
-            if (tag <= LeanMaxCtorTag) {
-                object ** it  = lean_ctor_obj_cptr(o);
-                object ** end = it + lean_ctor_num_objs(o);
-                for (; it != end; ++it) todo.push_back(*it);
-            } else {
-                switch (tag) {
-                case LeanScalarArray:
-                case LeanString:
-                    break;
-                case LeanExternal: {
-                    object * fn = lean_alloc_closure(SHARED ? (void*)mark_persistent_shared_fn : (void*)mark_persistent_fn, 1, 0);
-                    lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
-                    lean_dec(fn);
-                    break;
-                }
-                case LeanTask:
-                    // A task that is not finished yet marks its value itself when it finishes, as
-                    // `o` is never freed then (see `resolve_core`), like a thunk when it is forced.
-                    if (object * v = lean_to_task(o)->m_value)
-                        todo.push_back(v);
-                    break;
-                case LeanPromise:
-                    todo.push_back((lean_object *)lean_to_promise(o)->m_result);
-                    break;
-                case LeanClosure: {
-                    object ** it  = lean_closure_arg_cptr(o);
-                    object ** end = it + lean_closure_num_fixed(o);
-                    for (; it != end; ++it) todo.push_back(*it);
-                    break;
-                }
-                case LeanArray: {
-                    object ** it  = lean_array_cptr(o);
-                    object ** end = it + lean_array_size(o);
-                    for (; it != end; ++it) todo.push_back(*it);
-                    break;
-                }
-                case LeanThunk:
-                    // The thread that forces a shared thunk frees its closure, but its value, once
-                    // set, stays.
-                    if (!shared)
-                        if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
-                    if (object * v = lean_to_thunk(o)->m_value) todo.push_back(v);
-                    break;
-                case LeanRef:
-                    // Another thread may replace and free the value of a shared reference.
-                    if (!shared)
-                        if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
-                    break;
-                default:
-                    lean_unreachable();
-                    break;
+    if (shared && lean_ptr_tag(o) == LeanRef)
+        return false;
+    return mark_has_children(o);
+}
+
+// Outlined from the exported entry points so early exits on scalars, already-marked objects, and
+// leaves avoid setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
+template<bool SHARED>
+LEAN_NOINLINE
+static void mark_persistent_core(object * cur) {
+    buffer<object*> todo;
+    while (true) {
+        // Follow the first traversable child directly in `next` rather than pushing and
+        // immediately popping it, avoiding worklist traffic on chains such as `List` and `Name`.
+        object * next = nullptr;
+        auto visit = [&](object * c) {
+            if (!lean_is_scalar(c) && mark_persistent_rc_and_has_children<SHARED>(c)) {
+                if (next == nullptr) {
+                    next = c;
+                } else {
+                    todo.push_back(c);
                 }
             }
+        };
+        uint8_t tag = lean_ptr_tag(cur);
+        if (tag <= LeanMaxCtorTag) {
+            object ** it  = lean_ctor_obj_cptr(cur);
+            object ** end = it + lean_ctor_num_objs(cur);
+            for (; it != end; ++it) visit(*it);
+        } else {
+            switch (tag) {
+            case LeanExternal: {
+                object * fn = lean_alloc_closure(SHARED ? (void*)mark_persistent_shared_fn : (void*)mark_persistent_fn, 1, 0);
+                lean_to_external(cur)->m_class->m_foreach(lean_to_external(cur)->m_data, fn);
+                lean_dec(fn);
+                break;
+            }
+            case LeanTask:
+                // Do not wait for unfinished tasks; `resolve_core` marks their values
+                // multi-threaded, and an object that is never freed may point to
+                // multi-threaded objects.
+                if (object * v = lean_to_task(cur)->m_value)
+                    visit(v);
+                break;
+            case LeanPromise:
+                visit((lean_object *)lean_to_promise(cur)->m_result);
+                break;
+            case LeanClosure: {
+                object ** it  = lean_closure_arg_cptr(cur);
+                object ** end = it + lean_closure_num_fixed(cur);
+                for (; it != end; ++it) visit(*it);
+                break;
+            }
+            case LeanArray: {
+                object ** it  = lean_array_cptr(cur);
+                object ** end = it + lean_array_size(cur);
+                for (; it != end; ++it) visit(*it);
+                break;
+            }
+            case LeanThunk: {
+                // The thread that forces a shared thunk frees its closure, but its value, once
+                // set, stays. `freeze_rc` wrote 0 for unshared objects and `LEAN_RC_FROZEN` for
+                // thread-shared ones, so `lean_has_rc(cur)` recovers whether `cur` was shared.
+                bool shared = SHARED && lean_has_rc(cur);
+                if (!shared)
+                    if (object * c = lean_to_thunk(cur)->m_closure) visit(c);
+                if (object * v = lean_to_thunk(cur)->m_value) visit(v);
+                break;
+            }
+            case LeanRef:
+                // Thread-shared references were already filtered out by `mark_persistent_rc_and_has_children`.
+                lean_assert(!SHARED || !lean_has_rc(cur));
+                if (object * v = lean_to_ref(cur)->m_value) visit(v);
+                break;
+            default:
+                lean_unreachable();
+                break;
+            }
+        }
+        if (next != nullptr) {
+            cur = next;
+        } else if (!todo.empty()) {
+            cur = todo.back();
+            todo.pop_back();
+        } else {
+            break;
         }
     }
 }
@@ -722,6 +788,8 @@ static void mark_persistent_core(object * o) {
 /* Marks all that `o` reaches as persistent. The caller ensures that no other thread uses these
    objects. */
 extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
+    if (lean_is_scalar(o) || !mark_persistent_rc_and_has_children<false>(o))
+        return;
     mark_persistent_core<false>(o);
 }
 
@@ -731,6 +799,8 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
    contents of thread-shared references and the closures of thread-shared thunks, which other threads
    may replace and free, are left as they are. */
 extern "C" LEAN_EXPORT void lean_mark_persistent_shared(object * o) {
+    if (lean_is_scalar(o) || !mark_persistent_rc_and_has_children<true>(o))
+        return;
     mark_persistent_core<true>(o);
 }
 
@@ -745,16 +815,87 @@ static obj_res mark_mt_fn(obj_arg o) {
     return lean_box(0);
 }
 
-/* Marks `o` as thread-shared if it is not yet. Marking when pushing rather than when popping
-   keeps scalars, already-shared objects and repeated children of a DAG off the worklist. */
-static inline void mark_mt_push(buffer<object*> & todo, object * o) {
-    if (!lean_is_scalar(o) && is_unshared(o)) {
-        // A count that overflowed, or is too large for the live thread-shared range, freezes at
-        // `LEAN_RC_STICKY`, where no later `lean_mark_mt` takes it for an unshared one.
-        // sync with tests/verif/Verif/runtime/RC.lean (`markMtRc`)
-        int rc = lean_internal_get_rc(o);
-        lean_internal_set_rc(o, rc < 0 || -rc <= LEAN_RC_STICKY_DROP ? LEAN_RC_STICKY : -rc);
-        todo.push_back(o);
+// Marks an unshared heap object `o` as thread-shared and returns whether its children must be
+// traversed. Marking before pushing keeps scalars, already-shared objects, duplicate DAG children,
+// and leaves off the worklist.
+static inline bool mark_mt_rc_and_has_children(object * o) {
+    // A count that overflowed, or is too large for the live thread-shared range, freezes at
+    // `LEAN_RC_STICKY`, where no later `lean_mark_mt` takes it for an unshared one.
+    // sync with tests/verif/Verif/runtime/RC.lean (`markMtRc`)
+    int rc = lean_internal_get_rc(o);
+    lean_internal_set_rc(o, rc < 0 || -rc <= LEAN_RC_STICKY_DROP ? LEAN_RC_STICKY : -rc);
+    return mark_has_children(o);
+}
+
+// Outlined from `lean_mark_mt` so early exits on scalars, already-shared objects, and leaves avoid
+// setting up the `buffer<object*> todo` stack frame and callee-saved register spills.
+LEAN_NOINLINE
+static void mark_mt_core(object * cur) {
+    buffer<object*> todo;
+    while (true) {
+        // Follow the first traversable child directly in `next` rather than pushing and
+        // immediately popping it, avoiding worklist traffic on chains such as `List` and `Name`.
+        object * next = nullptr;
+        auto visit = [&](object * c) {
+            if (!lean_is_scalar(c) && is_unshared(c) && mark_mt_rc_and_has_children(c)) {
+                if (next == nullptr) {
+                    next = c;
+                } else {
+                    todo.push_back(c);
+                }
+            }
+        };
+        uint8_t tag = lean_ptr_tag(cur);
+        if (tag <= LeanMaxCtorTag) {
+            object ** it  = lean_ctor_obj_cptr(cur);
+            object ** end = it + lean_ctor_num_objs(cur);
+            for (; it != end; ++it) visit(*it);
+        } else {
+            switch (tag) {
+            case LeanExternal: {
+                object * fn = lean_alloc_closure((void*)mark_mt_fn, 1, 0);
+                lean_to_external(cur)->m_class->m_foreach(lean_to_external(cur)->m_data, fn);
+                lean_dec(fn);
+                break;
+            }
+            case LeanTask:
+                visit(lean_task_get(cur));
+                break;
+            case LeanPromise:
+                visit((lean_object *)lean_to_promise(cur)->m_result);
+                break;
+            case LeanClosure: {
+                object ** it  = lean_closure_arg_cptr(cur);
+                object ** end = it + lean_closure_num_fixed(cur);
+                for (; it != end; ++it) visit(*it);
+                break;
+            }
+            case LeanArray: {
+                object ** it  = lean_array_cptr(cur);
+                object ** end = it + lean_array_size(cur);
+                for (; it != end; ++it) visit(*it);
+                break;
+            }
+            case LeanThunk:
+                if (object * c = lean_to_thunk(cur)->m_closure) visit(c);
+                if (object * v = lean_to_thunk(cur)->m_value) visit(v);
+                break;
+            case LeanRef:
+                if (object * v = lean_to_ref(cur)->m_value) visit(v);
+                break;
+            default:
+                lean_unreachable();
+                break;
+            }
+        }
+        if (next != nullptr) {
+            cur = next;
+        } else if (!todo.empty()) {
+            cur = todo.back();
+            todo.pop_back();
+        } else {
+            break;
+        }
     }
 }
 
@@ -762,60 +903,9 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
 #ifndef LEAN_MULTI_THREAD
     return;
 #endif
-    if (lean_is_scalar(o) || !is_unshared(o)) return;
-
-    buffer<object*> todo;
-    mark_mt_push(todo, o);
-    while (!todo.empty()) {
-        object * o = todo.back();
-        todo.pop_back();
-        uint8_t tag = lean_ptr_tag(o);
-        if (tag <= LeanMaxCtorTag) {
-            object ** it  = lean_ctor_obj_cptr(o);
-            object ** end = it + lean_ctor_num_objs(o);
-            for (; it != end; ++it) mark_mt_push(todo, *it);
-        } else {
-            switch (tag) {
-            case LeanScalarArray:
-            case LeanString:
-                break;
-            case LeanExternal: {
-                object * fn = lean_alloc_closure((void*)mark_mt_fn, 1, 0);
-                lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
-                lean_dec(fn);
-                break;
-            }
-            case LeanTask:
-                mark_mt_push(todo, lean_task_get(o));
-                break;
-            case LeanPromise:
-                mark_mt_push(todo, (lean_object *)lean_to_promise(o)->m_result);
-                break;
-            case LeanClosure: {
-                object ** it  = lean_closure_arg_cptr(o);
-                object ** end = it + lean_closure_num_fixed(o);
-                for (; it != end; ++it) mark_mt_push(todo, *it);
-                break;
-            }
-            case LeanArray: {
-                object ** it  = lean_array_cptr(o);
-                object ** end = it + lean_array_size(o);
-                for (; it != end; ++it) mark_mt_push(todo, *it);
-                break;
-            }
-            case LeanThunk:
-                if (object * c = lean_to_thunk(o)->m_closure) mark_mt_push(todo, c);
-                if (object * v = lean_to_thunk(o)->m_value) mark_mt_push(todo, v);
-                break;
-            case LeanRef:
-                if (object * v = lean_to_ref(o)->m_value) mark_mt_push(todo, v);
-                break;
-            default:
-                lean_unreachable();
-                break;
-            }
-        }
-    }
+    if (lean_is_scalar(o) || !is_unshared(o) || !mark_mt_rc_and_has_children(o))
+        return;
+    mark_mt_core(o);
 }
 
 // =======================================
@@ -1028,13 +1118,7 @@ class task_manager {
     }
 
     void resolve_core(unique_lock<mutex> & lock, lean_task_object * t, object * v) {
-        // Marking `t` persistent leaves the value of the unfinished task to this point. If `t` is
-        // marked only after this check, the value stays multi-threaded: an object that is never
-        // freed may point to multi-threaded objects, but never to single-threaded ones.
-        if (lean_is_never_freed((object *)t))
-            lean_mark_persistent_shared(v);
-        else
-            mark_mt(v);
+        mark_mt(v);
         /* Extract everything from `t` before setting m_value.  Once m_value
            is set, lock-free readers (lean_task_get) can observe the result,
            drop their last ref, and free `t` — so `t` must not be accessed
@@ -1881,8 +1965,42 @@ extern "C" LEAN_EXPORT object * lean_string_append(object * s1, object * s2) {
     return r;
 }
 
+// Compare `[0, sz)` using two overlapping end loads; requires `sizeof(T) <= sz <= 2 * sizeof(T)`.
+template <typename T>
+static inline bool mem_eq_ends(char const * p1, char const * p2, size_t sz) {
+    lean_assert(sizeof(T) <= sz && sz <= 2 * sizeof(T));
+    T a1, a2, b1, b2;
+    memcpy(&a1, p1, sizeof(T));
+    memcpy(&a2, p2, sizeof(T));
+    memcpy(&b1, p1 + sz - sizeof(T), sizeof(T));
+    memcpy(&b2, p2 + sz - sizeof(T), sizeof(T));
+    return ((a1 ^ a2) | (b1 ^ b2)) == 0;
+}
+
+// Use fixed-size comparisons to avoid a call to `memcmp` for short strings.
+static inline bool string_bytes_eq_short(char const * p1, char const * p2, size_t sz) {
+    lean_assert(sz <= 16);
+    if (sz >= 8) return mem_eq_ends<uint64_t>(p1, p2, sz);
+    if (sz >= 4) return mem_eq_ends<uint32_t>(p1, p2, sz);
+    if (sz >= 2) return mem_eq_ends<uint16_t>(p1, p2, sz);
+    return sz == 0 || p1[0] == p2[0];
+}
+
+static inline bool string_bytes_eq_medium(char const * p1, char const * p2, size_t sz) {
+    lean_assert(16 < sz && sz <= 32);
+    // The two blocks may overlap. Compare both so the compiler can combine the results.
+    bool first = std::memcmp(p1, p2, 16) == 0;
+    bool last = std::memcmp(p1 + (sz - 16), p2 + (sz - 16), 16) == 0;
+    return first && last;
+}
+
 extern "C" LEAN_EXPORT bool lean_string_eq_cold(b_lean_obj_arg s1, b_lean_obj_arg s2) {
-    return std::memcmp(lean_string_cstr(s1), lean_string_cstr(s2), lean_string_size(s1)) == 0;
+    size_t sz = lean_string_size(s1);
+    char const * p1 = lean_string_cstr(s1);
+    char const * p2 = lean_string_cstr(s2);
+    if (LEAN_LIKELY(sz <= 16))
+        return string_bytes_eq_short(p1, p2, sz);
+    return std::memcmp(p1, p2, sz) == 0;
 }
 
 extern "C" LEAN_EXPORT bool lean_sarray_eq_cold(b_lean_obj_arg a1, b_lean_obj_arg a2) {
@@ -2498,16 +2616,32 @@ extern "C" LEAN_EXPORT obj_res lean_copy_expand_array(obj_arg a, bool expand) {
     object * r     = lean_alloc_array(sz, cap);
     if (lean_array_is_marked_linear(a)) lean_array_mark_linear_core(r);
     object ** it   = lean_array_cptr(a);
-    object ** end  = it + sz;
     object ** dest = lean_array_cptr(r);
-    if (lean_is_exclusive(a)) {
-        // transfer ownership of elements directly instead of inc+dec
+    int rc = lean_internal_get_rc(a);
+    if (rc == 1) {
+        // Transfer ownership of the elements to the new array.
         memcpy(dest, it, sz * sizeof(object *));
         lean_dealloc(a, lean_array_byte_size(a));
+    } else if (rc == 0) {
+        // Elements of a persistent array are scalars, persistent objects, or frozen objects.
+        if (sz != 0) memcpy(dest, it, sz * sizeof(object *));
     } else {
-        for (; it != end; ++it, ++dest) {
-            *dest = *it;
-            lean_inc(*it);
+        auto copy = [&](size_t i) {
+            object * v = it[i];
+            dest[i] = v;
+            lean_inc(v);
+        };
+        // Unroll only for multiples of four to cover common 32-element PersistentHashMap
+        // nodes without the overhead of handling a remainder on small arrays.
+        if (sz % 4 == 0) {
+            for (size_t i = 0; i < sz; i += 4) {
+                copy(i);
+                copy(i + 1);
+                copy(i + 2);
+                copy(i + 3);
+            }
+        } else {
+            for (size_t i = 0; i < sz; ++i) copy(i);
         }
         lean_dec(a);
     }
@@ -2544,23 +2678,40 @@ extern "C" LEAN_EXPORT object * lean_array_push(obj_arg a, obj_arg v) {
 // =======================================
 // Name primitives
 
-extern "C" LEAN_EXPORT uint8 lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) {
-    if (n1 == n2)
-        return true;
-    if (lean_is_scalar(n1) != lean_is_scalar(n2) || lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
-        return false;
+// Specialize for string components up to 32 bytes so the loop can run without calls.
+// When a numeral or longer string needs comparison, name_eq_loop<false> handles
+// that component and all remaining prefixes.
+template<bool specializeShortStrings>
+static uint8 name_eq_loop(b_lean_obj_arg n1, b_lean_obj_arg n2) {
     while (true) {
         lean_assert(!lean_is_scalar(n1));
         lean_assert(!lean_is_scalar(n2));
         lean_assert(n1 && n2);
         if (lean_ptr_tag(n1) != lean_ptr_tag(n2))
             return false;
-        if (lean_ptr_tag(n1) == 1) {
-            if (!lean_string_eq(lean_ctor_get(n1, 1), lean_ctor_get(n2, 1)))
+        object * x = lean_ctor_get(n1, 1);
+        object * y = lean_ctor_get(n2, 1);
+        if (x != y) {
+            if constexpr (specializeShortStrings) {
+                if (lean_ptr_tag(n1) != 1)
+                    return name_eq_loop<false>(n1, n2);
+                size_t n = lean_string_size(x); // Includes the trailing zero.
+                if (n != lean_string_size(y))
+                    return false;
+                char const * a = lean_string_cstr(x);
+                char const * b = lean_string_cstr(y);
+                if (n <= 16) {
+                    if (!string_bytes_eq_short(a, b, n))
+                        return false;
+                } else if (n <= 32) {
+                    if (!string_bytes_eq_medium(a, b, n))
+                        return false;
+                } else {
+                    return name_eq_loop<false>(n1, n2);
+                }
+            } else if (!(lean_ptr_tag(n1) == 1 ? lean_string_eq(x, y) : lean_nat_eq(x, y))) {
                 return false;
-        } else {
-            if (!lean_nat_eq(lean_ctor_get(n1, 1), lean_ctor_get(n2, 1)))
-                return false;
+            }
         }
         n1 = lean_ctor_get(n1, 0);
         n2 = lean_ctor_get(n2, 0);
@@ -2568,12 +2719,11 @@ extern "C" LEAN_EXPORT uint8 lean_name_eq(b_lean_obj_arg n1, b_lean_obj_arg n2) 
             return true;
         if (lean_is_scalar(n1) != lean_is_scalar(n2))
             return false;
-        /*
-        // The `return false` in the following `if` is seldom reached.
-        if (lean_name_hash_ptr(n1) != lean_name_hash_ptr(n2))
-            return false;
-        */
     }
+}
+
+extern "C" LEAN_EXPORT uint8 lean_name_eq_cold(b_lean_obj_arg n1, b_lean_obj_arg n2) {
+    return name_eq_loop<true>(n1, n2);
 }
 
 // =======================================

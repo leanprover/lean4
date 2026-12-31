@@ -342,13 +342,7 @@ return v___x_96_;
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_Grind_CommRing_InvVars_denoteVars_spec__0___redArg(lean_object* v_ctx_97_, lean_object* v_a_98_, lean_object* v_a_99_){
 _start:
 {
-if (lean_obj_tag(v_a_98_) == 0)
-{
-lean_object* v___x_100_; 
-v___x_100_ = l_List_reverse___redArg(v_a_99_);
-return v___x_100_;
-}
-else
+if (!lean_is_scalar(v_a_98_))
 {
 lean_object* v_head_101_; lean_object* v_tail_102_; lean_object* v___x_104_; uint8_t v_isShared_105_; uint8_t v_isSharedCheck_112_; 
 v_head_101_ = lean_ctor_get(v_a_98_, 0);
@@ -400,6 +394,12 @@ v_a_99_ = v___x_109_;
 goto _start;
 }
 }
+}
+else
+{
+lean_object* v___x_100_; 
+v___x_100_ = l_List_reverse___redArg(v_a_99_);
+return v___x_100_;
 }
 }
 }
@@ -596,7 +596,7 @@ return v_m_163_;
 LEAN_EXPORT lean_object* l_Lean_Grind_CommRing_Poly_cancelInv_go(lean_object* v_x_180_, lean_object* v_y_181_, lean_object* v_a_182_, lean_object* v_a_183_){
 _start:
 {
-if (lean_obj_tag(v_a_182_) == 0)
+if (lean_ptr_tag(v_a_182_) == 0)
 {
 lean_object* v_k_184_; lean_object* v___x_185_; 
 lean_dec(v_y_181_);
@@ -659,11 +659,7 @@ return v___x_200_;
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lean_Grind_CommRing_Poly_cancelInvs_spec__0(lean_object* v_x_201_, lean_object* v_x_202_){
 _start:
 {
-if (lean_obj_tag(v_x_202_) == 0)
-{
-return v_x_201_;
-}
-else
+if (!lean_is_scalar(v_x_202_))
 {
 lean_object* v_head_203_; lean_object* v_tail_204_; lean_object* v_fst_205_; lean_object* v_snd_206_; lean_object* v___x_207_; 
 v_head_203_ = lean_ctor_get(v_x_202_, 0);
@@ -680,6 +676,10 @@ v___x_207_ = l_Lean_Grind_CommRing_Poly_cancelInv(v_snd_206_, v_fst_205_, v_x_20
 v_x_201_ = v___x_207_;
 v_x_202_ = v_tail_204_;
 goto _start;
+}
+else
+{
+return v_x_201_;
 }
 }
 }
@@ -957,11 +957,7 @@ return v_q_278_;
 LEAN_EXPORT lean_object* l_List_foldl___at___00Lean_Grind_CommRing_Poly_toPolyQ_spec__0(lean_object* v_x_301_, lean_object* v_x_302_){
 _start:
 {
-if (lean_obj_tag(v_x_302_) == 0)
-{
-return v_x_301_;
-}
-else
+if (!lean_is_scalar(v_x_302_))
 {
 lean_object* v_head_303_; lean_object* v_tail_304_; lean_object* v_fst_305_; lean_object* v_snd_306_; lean_object* v___x_307_; 
 v_head_303_ = lean_ctor_get(v_x_302_, 0);
@@ -979,6 +975,10 @@ lean_dec(v_fst_305_);
 v_x_301_ = v___x_307_;
 v_x_302_ = v_tail_304_;
 goto _start;
+}
+else
+{
+return v_x_301_;
 }
 }
 }

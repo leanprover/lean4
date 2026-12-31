@@ -1470,13 +1470,7 @@ if (v___x_476_ == 0)
 {
 lean_object* v___x_477_; 
 v___x_477_ = l___private_Lean_Data_Markdown_Unicode_CaseFolding_0__Lean_Markdown_fold_x3f(v_c_474_);
-if (lean_obj_tag(v___x_477_) == 0)
-{
-lean_object* v___x_478_; 
-v___x_478_ = lean_string_push(v_out_473_, v_c_474_);
-return v___x_478_;
-}
-else
+if (!lean_is_scalar(v___x_477_))
 {
 lean_object* v_val_479_; lean_object* v___x_480_; 
 v_val_479_ = lean_ctor_get(v___x_477_, 0);
@@ -1485,6 +1479,12 @@ lean_dec_ref_known(v___x_477_, 1);
 v___x_480_ = lean_string_append(v_out_473_, v_val_479_);
 lean_dec(v_val_479_);
 return v___x_480_;
+}
+else
+{
+lean_object* v___x_478_; 
+v___x_478_ = lean_string_push(v_out_473_, v_c_474_);
+return v___x_478_;
 }
 }
 else

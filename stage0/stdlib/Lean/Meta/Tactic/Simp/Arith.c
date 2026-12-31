@@ -21,13 +21,7 @@ LEAN_EXPORT lean_object* l_Lean_Meta_Simp_Arith_parentIsTarget___boxed(lean_obje
 LEAN_EXPORT uint8_t l_Lean_Meta_Simp_Arith_parentIsTarget(lean_object* v_parent_x3f_1_){
 _start:
 {
-if (lean_obj_tag(v_parent_x3f_1_) == 0)
-{
-uint8_t v___x_2_; 
-v___x_2_ = 0;
-return v___x_2_;
-}
-else
+if (!lean_is_scalar(v_parent_x3f_1_))
 {
 lean_object* v_val_3_; uint8_t v___x_4_; 
 v_val_3_ = lean_ctor_get(v_parent_x3f_1_, 0);
@@ -51,6 +45,12 @@ else
 {
 return v___x_4_;
 }
+}
+else
+{
+uint8_t v___x_2_; 
+v___x_2_ = 0;
+return v___x_2_;
 }
 }
 }

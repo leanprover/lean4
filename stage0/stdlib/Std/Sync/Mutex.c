@@ -179,7 +179,7 @@ return v_res_41_;
 LEAN_EXPORT lean_object* l_Std_Condvar_waitUntil___redArg___lam__0(lean_object* v_toPure_42_, lean_object* v_____do__lift_43_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_43_) == 0)
+if (lean_ptr_tag(v_____do__lift_43_) == 0)
 {
 lean_object* v_a_44_; lean_object* v___x_46_; uint8_t v_isShared_47_; uint8_t v_isSharedCheck_52_; 
 v_a_44_ = lean_ctor_get(v_____do__lift_43_, 0);

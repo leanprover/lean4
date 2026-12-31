@@ -1106,19 +1106,19 @@ _start:
 {
 lean_object* v___x_446_; 
 v___x_446_ = lean_apply_2(v___f_442_, v_xs_444_, v_i_445_);
-if (lean_obj_tag(v___x_446_) == 0)
-{
-lean_object* v___x_447_; 
-v___x_447_ = l_outOfBounds___redArg(v_inst_443_);
-return v___x_447_;
-}
-else
+if (!lean_is_scalar(v___x_446_))
 {
 lean_object* v_val_448_; 
 v_val_448_ = lean_ctor_get(v___x_446_, 0);
 lean_inc(v_val_448_);
 lean_dec_ref_known(v___x_446_, 1);
 return v_val_448_;
+}
+else
+{
+lean_object* v___x_447_; 
+v___x_447_ = l_outOfBounds___redArg(v_inst_443_);
+return v___x_447_;
 }
 }
 }
@@ -2320,14 +2320,7 @@ return v___f_973_;
 LEAN_EXPORT lean_object* l_List_get_x3fInternal___redArg(lean_object* v_x_974_, lean_object* v_x_975_){
 _start:
 {
-if (lean_obj_tag(v_x_974_) == 0)
-{
-lean_object* v___x_976_; 
-lean_dec(v_x_975_);
-v___x_976_ = lean_box(0);
-return v___x_976_;
-}
-else
+if (!lean_is_scalar(v_x_974_))
 {
 lean_object* v_head_977_; lean_object* v_tail_978_; lean_object* v_zero_979_; uint8_t v_isZero_980_; 
 v_head_977_ = lean_ctor_get(v_x_974_, 0);
@@ -2353,6 +2346,13 @@ v_x_974_ = v_tail_978_;
 v_x_975_ = v_n_983_;
 goto _start;
 }
+}
+else
+{
+lean_object* v___x_976_; 
+lean_dec(v_x_975_);
+v___x_976_ = lean_box(0);
+return v___x_976_;
 }
 }
 }
@@ -2385,20 +2385,7 @@ return v_res_995_;
 LEAN_EXPORT lean_object* l_List_get_x21Internal___redArg(lean_object* v_inst_998_, lean_object* v_x_999_, lean_object* v_x_1000_){
 _start:
 {
-if (lean_obj_tag(v_x_999_) == 0)
-{
-lean_object* v___x_1001_; lean_object* v___x_1002_; lean_object* v___x_1003_; lean_object* v___x_1004_; lean_object* v___x_1005_; lean_object* v___x_1006_; lean_object* v___x_1007_; 
-lean_dec(v_x_1000_);
-v___x_1001_ = ((lean_object*)(l_outOfBounds___redArg___closed__0));
-v___x_1002_ = ((lean_object*)(l_List_get_x21Internal___redArg___closed__0));
-v___x_1003_ = lean_unsigned_to_nat(333u);
-v___x_1004_ = lean_unsigned_to_nat(18u);
-v___x_1005_ = ((lean_object*)(l_List_get_x21Internal___redArg___closed__1));
-v___x_1006_ = l_mkPanicMessageWithDecl(v___x_1001_, v___x_1002_, v___x_1003_, v___x_1004_, v___x_1005_);
-v___x_1007_ = l_panic___redArg(v_inst_998_, v___x_1006_);
-return v___x_1007_;
-}
-else
+if (!lean_is_scalar(v_x_999_))
 {
 lean_object* v_head_1008_; lean_object* v_tail_1009_; lean_object* v_zero_1010_; uint8_t v_isZero_1011_; 
 v_head_1008_ = lean_ctor_get(v_x_999_, 0);
@@ -2421,6 +2408,19 @@ v_x_999_ = v_tail_1009_;
 v_x_1000_ = v_n_1013_;
 goto _start;
 }
+}
+else
+{
+lean_object* v___x_1001_; lean_object* v___x_1002_; lean_object* v___x_1003_; lean_object* v___x_1004_; lean_object* v___x_1005_; lean_object* v___x_1006_; lean_object* v___x_1007_; 
+lean_dec(v_x_1000_);
+v___x_1001_ = ((lean_object*)(l_outOfBounds___redArg___closed__0));
+v___x_1002_ = ((lean_object*)(l_List_get_x21Internal___redArg___closed__0));
+v___x_1003_ = lean_unsigned_to_nat(333u);
+v___x_1004_ = lean_unsigned_to_nat(18u);
+v___x_1005_ = ((lean_object*)(l_List_get_x21Internal___redArg___closed__1));
+v___x_1006_ = l_mkPanicMessageWithDecl(v___x_1001_, v___x_1002_, v___x_1003_, v___x_1004_, v___x_1005_);
+v___x_1007_ = l_panic___redArg(v_inst_998_, v___x_1006_);
+return v___x_1007_;
 }
 }
 }

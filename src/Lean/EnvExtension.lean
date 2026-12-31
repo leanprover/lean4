@@ -79,8 +79,9 @@ def getEntries {α σ : Type} [Inhabited σ] (ext : SimplePersistentEnvExtension
   (PersistentEnvExtension.getState (asyncMode := asyncMode) ext env).1
 
 /-- Get the current state of the given `SimplePersistentEnvExtension`. -/
-def getState {α σ : Type} [Inhabited σ] (ext : SimplePersistentEnvExtension α σ) (env : Environment)
-    (asyncMode := ext.toEnvExtension.asyncMode) (asyncDecl : Name := .anonymous) : σ :=
+@[inline] def getState {α σ : Type} [Inhabited σ] (ext : SimplePersistentEnvExtension α σ)
+    (env : Environment) (asyncMode := ext.toEnvExtension.asyncMode)
+    (asyncDecl : Name := .anonymous) : σ :=
   (PersistentEnvExtension.getState (asyncMode := asyncMode) (asyncDecl := asyncDecl) ext env).2.get
 
 /-- Set the current state of the given `SimplePersistentEnvExtension`. This change is *not* persisted across files. -/
@@ -94,11 +95,11 @@ def modifyState {α σ : Type} (ext : SimplePersistentEnvExtension α σ) (env :
 end SimplePersistentEnvExtension
 
 /--
-`entries.binSearch (declName, default) (fun a b => Name.quickLt a.1 b.1)` with the same probes, but
-comparing the names directly: one `Name.quickCmp` per probe instead of up to two calls of a closure.
-The USize cutoff keeps `lo + hi` below `USize.size`, including on 32-bit platforms.
+Search entries sorted by `Name.quickLt` on their keys. Use the same probes as `Array.binSearch`
+with one `Name.quickCmp` per probe. The cutoff keeps `lo + hi` below `USize.size` on 32-bit platforms.
 -/
-def findSortedByName? (entries : Array (Name × α)) (declName : Name) : Option (Name × α) :=
+@[specialize] def findSortedByNameCore? (key : α → Name) (entries : Array α) (declName : Name) :
+    Option α :=
   if h : 0 < entries.size then
     if hs : entries.size < 2147483647 then
       goUSize hs 0 (USize.ofNat32 (entries.size - 1) (by omega)) (by simp) (by simp; omega)
@@ -106,8 +107,8 @@ def findSortedByName? (entries : Array (Name × α)) (declName : Name) : Option 
       go 0 (entries.size - 1) (by omega) (by omega)
   else none
 where
-  goUSize (hsize : entries.size < 2147483647) (lo hi : USize)
-      (hlo : lo.toNat ≤ hi.toNat) (hhi : hi.toNat < entries.size) : Option (Name × α) :=
+  @[specialize] goUSize (hsize : entries.size < 2147483647) (lo hi : USize)
+      (hlo : lo.toNat ≤ hi.toNat) (hhi : hi.toNat < entries.size) : Option α :=
     let m := (lo + hi) / 2
     have hs : 4294967296 ≤ 2 ^ System.Platform.numBits := USize.le_size
     have htwo : (2 : USize).toNat = 2 := by simp
@@ -117,7 +118,7 @@ where
     have hnext : (m + 1).toNat = m.toNat + 1 := by
       rw [USize.toNat_add, USize.toNat_one, Nat.mod_eq_of_lt (by omega)]
     let e := entries.uget m (by omega)
-    match Name.quickCmp e.1 declName with
+    match Name.quickCmp (key e) declName with
     | .lt => if h : m + 1 ≤ hi then goUSize hsize (m + 1) hi h hhi else none
     | .gt =>
       if h : lo < m then
@@ -137,14 +138,18 @@ where
     · rw [hp]
       omega
 
-  go (lo hi : Nat) (hlo : lo ≤ hi) (hhi : hi < entries.size) : Option (Name × α) :=
+  @[specialize] go (lo hi : Nat) (hlo : lo ≤ hi) (hhi : hi < entries.size) : Option α :=
     let m := (lo + hi) / 2
     let e := entries[m]'(by omega)
-    match Name.quickCmp e.1 declName with
+    match Name.quickCmp (key e) declName with
     | .lt => if h : m + 1 ≤ hi then go (m + 1) hi h hhi else none
     | .gt => if h : m = 0 ∨ m - 1 < lo then none else go lo (m - 1) (by omega) (by omega)
     | .eq => some e
   termination_by hi + 1 - lo
+
+/-- Look up `declName` in entries sorted by `Name.quickLt` on the first component. -/
+def findSortedByName? (entries : Array (Name × α)) (declName : Name) : Option (Name × α) :=
+  findSortedByNameCore? Prod.fst entries declName
 
 /-- `entries.find? (·.1 == declName)`, without calling a closure on each entry. -/
 def findByName? (entries : Array (Name × α)) (declName : Name) : Option (Name × α) :=

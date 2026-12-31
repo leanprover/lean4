@@ -174,14 +174,7 @@ return v___f_47_;
 LEAN_EXPORT lean_object* l_Lake_instMonadLiftTOptionOfAlternative__lake___redArg___lam__0(lean_object* v_failure_48_, lean_object* v_toPure_49_, lean_object* v_00_u03b1_50_, lean_object* v_x_51_){
 _start:
 {
-if (lean_obj_tag(v_x_51_) == 0)
-{
-lean_object* v___x_52_; 
-lean_dec(v_toPure_49_);
-v___x_52_ = lean_apply_1(v_failure_48_, lean_box(0));
-return v___x_52_;
-}
-else
+if (!lean_is_scalar(v_x_51_))
 {
 lean_object* v_val_53_; lean_object* v___x_54_; 
 lean_dec(v_failure_48_);
@@ -190,6 +183,13 @@ lean_inc(v_val_53_);
 lean_dec_ref_known(v_x_51_, 1);
 v___x_54_ = lean_apply_2(v_toPure_49_, lean_box(0), v_val_53_);
 return v___x_54_;
+}
+else
+{
+lean_object* v___x_52_; 
+lean_dec(v_toPure_49_);
+v___x_52_ = lean_apply_1(v_failure_48_, lean_box(0));
+return v___x_52_;
 }
 }
 }
@@ -222,7 +222,7 @@ return v___x_62_;
 LEAN_EXPORT lean_object* l_Lake_instMonadLiftTExceptOfPureOfMonadExceptOf__lake___redArg___lam__0(lean_object* v_inst_63_, lean_object* v_inst_64_, lean_object* v_00_u03b1_65_, lean_object* v_x_66_){
 _start:
 {
-if (lean_obj_tag(v_x_66_) == 0)
+if (lean_ptr_tag(v_x_66_) == 0)
 {
 lean_object* v_a_67_; lean_object* v_throw_68_; lean_object* v___x_69_; 
 lean_dec(v_inst_64_);

@@ -122,7 +122,14 @@ return v___x_9_;
 LEAN_EXPORT lean_object* l_Lean_FindLevelMVar_visitLevel(lean_object* v_p_20_, lean_object* v_l_21_, lean_object* v_s_22_){
 _start:
 {
-if (lean_obj_tag(v_s_22_) == 0)
+if (!lean_is_scalar(v_s_22_))
+{
+lean_dec(v_l_21_);
+lean_dec_ref(v_p_20_);
+lean_inc_ref(v_s_22_);
+return v_s_22_;
+}
+else
 {
 uint8_t v___x_23_; 
 v___x_23_ = l_Lean_Level_hasMVar(v_l_21_);
@@ -138,13 +145,6 @@ lean_object* v___x_24_;
 v___x_24_ = l_Lean_FindLevelMVar_mainLevel(v_p_20_, v_l_21_, v_s_22_);
 return v___x_24_;
 }
-}
-else
-{
-lean_dec(v_l_21_);
-lean_dec_ref(v_p_20_);
-lean_inc_ref(v_s_22_);
-return v_s_22_;
 }
 }
 }
@@ -266,7 +266,7 @@ LEAN_EXPORT lean_object* l_Lean_FindLevelMVar_main(lean_object* v_p_77_, lean_ob
 _start:
 {
 lean_object* v_d_81_; lean_object* v_b_82_; lean_object* v___y_83_; 
-switch(lean_obj_tag(v_x_78_))
+switch(lean_ptr_tag(v_x_78_))
 {
 case 3:
 {
@@ -381,7 +381,13 @@ return v___x_85_;
 LEAN_EXPORT lean_object* l_Lean_FindLevelMVar_visit(lean_object* v_p_109_, lean_object* v_e_110_, lean_object* v_s_111_){
 _start:
 {
-if (lean_obj_tag(v_s_111_) == 0)
+if (!lean_is_scalar(v_s_111_))
+{
+lean_dec_ref(v_e_110_);
+lean_dec_ref(v_p_109_);
+return v_s_111_;
+}
+else
 {
 uint8_t v___x_112_; 
 v___x_112_ = l_Lean_Expr_hasLevelMVar(v_e_110_);
@@ -397,12 +403,6 @@ lean_object* v___x_113_;
 v___x_113_ = l_Lean_FindLevelMVar_main(v_p_109_, v_e_110_, v_s_111_);
 return v___x_113_;
 }
-}
-else
-{
-lean_dec_ref(v_e_110_);
-lean_dec_ref(v_p_109_);
-return v_s_111_;
 }
 }
 }

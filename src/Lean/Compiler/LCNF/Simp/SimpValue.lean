@@ -52,13 +52,45 @@ def simpCtorDiscr? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
   let some fvarId ← simpCtorDiscrCore? e.toExpr | failure
   return .fvar fvarId #[]
 
+/--
+Rewrite `x + 1 ≤ y` to `x < y` for natural numbers. This pattern can arise even when the
+source already uses `<`, since `Nat.LT x y` is defined as `Nat.LE (Nat.succ x) y`.
+For example, comparing two `String.Pos.Raw` values can produce the following monomorphic LCNF.
+
+```
+let one := 1
+let next := Nat.add x one
+let result := Nat.ble next y
+```
+
+We replace the last line with `let result := Nat.decLt x y`. The simplifier can then remove
+the addition if `next` has no other uses, avoiding allocation when the successor is a big `Nat`.
+
+We wait until monomorphization has lowered `Nat.succ x` to `Nat.add x 1` and both `Nat.decLe`
+and `Nat.decLt` return `Bool` in LCNF. The same rule then handles `Nat.ble` and `Nat.decLe`.
+-/
+@[inline] def simpNatSuccLe? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
+  let .const declName _ args := e | failure
+  guard <| declName == ``Nat.ble || declName == ``Nat.decLe
+  guard <| (← getPhase) == .mono
+  let #[.fvar lhs, rhs] := args | failure
+  let some (.const ``Nat.add _ #[x, .fvar k]) ← findLetValue? (pu := .pure) lhs | failure
+  let some (.lit (.nat 1)) ← findLetValue? (pu := .pure) k | failure
+  /- During bootstrapping, `Init.Prelude` declares `Nat.ble` and `Nat.decLe` before `Nat.decLt`.
+     We may therefore match this pattern before we can emit a call to `Nat.decLt`. -/
+  guard <| (← getEnv).contains ``Nat.decLt
+  return .const ``Nat.decLt [] #[x, rhs]
+
 def applyImplementedBy? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
   guard <| (← read).config.implementedBy
   let .const declName us args := e | failure
   let some declNameNew := getImplementedBy? (← getEnv) declName | failure
   return .const declNameNew us args
 
-/-- Try to apply simple simplifications. -/
+/-- Try only the simplifications that can match the outer constructor of `e`. -/
 def simpValue? (e : LetValue .pure) : SimpM (Option (LetValue .pure)) :=
-  -- TODO: more simplifications
-  simpProj? e <|> simpAppApp? e <|> simpCtorDiscr? e <|> applyImplementedBy? e
+  match e with
+  | .proj .. => simpProj? e
+  | .fvar .. => simpAppApp? e
+  | .const .. => simpCtorDiscr? e <|> simpNatSuccLe? e <|> applyImplementedBy? e
+  | .lit .. | .erased => return none

@@ -388,10 +388,10 @@ return v_res_93_;
 LEAN_EXPORT lean_object* l_Std_Http_Body_Empty_recvSelector___redArg___lam__2(lean_object* v___x_96_, lean_object* v___f_97_, lean_object* v_win_98_, lean_object* v_waiter_99_){
 _start:
 {
-lean_object* v_lose_101_; lean_object* v___x_310__overap_102_; lean_object* v___x_103_; 
+lean_object* v_lose_101_; lean_object* v___x_212__overap_102_; lean_object* v___x_103_; 
 v_lose_101_ = ((lean_object*)(l_Std_Http_Body_Empty_recvSelector___redArg___lam__2___closed__0));
-v___x_310__overap_102_ = l_Std_Async_Waiter_race___redArg(v___x_96_, v___f_97_, v_waiter_99_, v_lose_101_, v_win_98_);
-v___x_103_ = lean_apply_1(v___x_310__overap_102_, lean_box(0));
+v___x_212__overap_102_ = l_Std_Async_Waiter_race___redArg(v___x_96_, v___f_97_, v_waiter_99_, v_lose_101_, v_win_98_);
+v___x_103_ = lean_apply_1(v___x_212__overap_102_, lean_box(0));
 return v___x_103_;
 }
 }
@@ -605,7 +605,7 @@ return v___x_210_;
 LEAN_EXPORT lean_object* l_Std_Http_Body_instCoeContextAsyncResponseEmptyAny___lam__0(lean_object* v___x_217_, lean_object* v___f_218_, lean_object* v_x_219_){
 _start:
 {
-if (lean_obj_tag(v_x_219_) == 0)
+if (lean_ptr_tag(v_x_219_) == 0)
 {
 lean_object* v_a_221_; lean_object* v___x_223_; uint8_t v_isShared_224_; uint8_t v_isSharedCheck_229_; 
 lean_dec_ref(v___f_218_);

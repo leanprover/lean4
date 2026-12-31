@@ -461,30 +461,9 @@ return v_r_224_;
 LEAN_EXPORT uint8_t l_ptrEqList___redArg(lean_object* v_x_225_, lean_object* v_x_226_){
 _start:
 {
-if (lean_obj_tag(v_x_225_) == 0)
+if (!lean_is_scalar(v_x_225_))
 {
-if (lean_obj_tag(v_x_226_) == 0)
-{
-uint8_t v___x_227_; 
-v___x_227_ = 1;
-return v___x_227_;
-}
-else
-{
-uint8_t v___x_228_; 
-v___x_228_ = 0;
-return v___x_228_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_226_) == 0)
-{
-uint8_t v___x_229_; 
-v___x_229_ = 0;
-return v___x_229_;
-}
-else
+if (!lean_is_scalar(v_x_226_))
 {
 lean_object* v_head_230_; lean_object* v_tail_231_; lean_object* v_head_232_; lean_object* v_tail_233_; size_t v___x_234_; size_t v___x_235_; uint8_t v___x_236_; 
 v_head_230_ = lean_ctor_get(v_x_225_, 0);
@@ -504,6 +483,27 @@ v_x_225_ = v_tail_231_;
 v_x_226_ = v_tail_233_;
 goto _start;
 }
+}
+else
+{
+uint8_t v___x_229_; 
+v___x_229_ = 0;
+return v___x_229_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_226_))
+{
+uint8_t v___x_228_; 
+v___x_228_ = 0;
+return v___x_228_;
+}
+else
+{
+uint8_t v___x_227_; 
+v___x_227_ = 1;
+return v___x_227_;
 }
 }
 }

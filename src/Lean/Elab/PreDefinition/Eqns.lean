@@ -10,6 +10,7 @@ import Lean.Meta.HaveTelescope
 import Lean.Meta.LetToHave
 import Lean.Meta.Match.NamedPatterns
 import Lean.Meta.Match.Rewrite
+import Lean.Meta.Match.Value
 import Lean.Meta.Tactic.Contradiction
 import Lean.Meta.Tactic.Refl
 import Lean.Meta.Tactic.Simp.Main
@@ -111,7 +112,7 @@ An attempt is expensive when the matcher has many alternatives: the congruence e
 argument for each of them. For a `match` with `n` literal alternatives, the equation of the last
 one would need `n` attempts. So, an alternative is skipped, without trying it, when the attempt
 is known to fail:
-1. a discriminant and the corresponding pattern are different literals (see `litValue?`), so the
+1. a discriminant and the corresponding pattern are different literals (see `getCanonicalMatchValue?`), so the
    hypothesis `discr = pattern` cannot be proved by reflexivity, and
 2. the local context has no hypotheses (see `hasHyp`), so it cannot be proved by assumption.
 
@@ -121,7 +122,7 @@ If it contains `h : "b" = "a"`, the first alternative is tried, and it applies.
 def rwMatcherApp? (e : Expr) : MetaM (Option Simp.Result) := do
   let some app ← matchMatcherApp? e | return none
   let f := { app with remaining := #[] }.toExpr
-  let discrLits ← app.discrs.mapM litValue?
+  let discrLits := app.discrs.map getCanonicalMatchValue?
   let altLits ←
     if !discrLits.any (·.isSome) then pure #[]
     else if (← hasHyp) then pure #[]
@@ -134,54 +135,6 @@ def rwMatcherApp? (e : Expr) : MetaM (Option Simp.Result) := do
       return some (← r.addExtraArgs app.remaining)
   return none
 where
-  /-- Returns `true` if `n` is a `Nat` numeral. -/
-  isNumeral (n : Expr) : Bool := n.isRawNatLit || n.nat?.isSome
-
-  /--
-  Returns `true` if `e` has the shape of a literal supported by `litValue?`, and recognizing it
-  does not require evaluating its type: the type is a constant, or `Fin n` or `BitVec n` where
-  `n` is a numeral.
-  -/
-  isLitCandidate (e : Expr) : Bool :=
-    match_expr e with
-    | OfNat.ofNat type _ _ =>
-      match_expr type with
-      | Nat => true | Int => true
-      | UInt8 => true | UInt16 => true | UInt32 => true | UInt64 => true
-      | Int8 => true | Int16 => true | Int32 => true | Int64 => true
-      | Fin n => isNumeral n
-      | BitVec n => isNumeral n
-      | _ => false
-    | Neg.neg type _ _ =>
-      match_expr type with
-      | Int => true | Int8 => true | Int16 => true | Int32 => true | Int64 => true
-      | _ => false
-    | Char.ofNat _ => true
-    | BitVec.ofNat n _ => isNumeral n
-    | _ => false
-
-  /--
-  Returns `e` if it is a literal in its standard representation: a `String` literal, or a numeral
-  or character of type `Nat`, `Int`, `Char`, `UInt8`, `UInt16`, `UInt32`, `UInt64`, `Int8`, `Int16`,
-  `Int32`, `Int64`, `Fin n`, or `BitVec n`. Two such literals of the same type denote different values if and only if they are
-  structurally different.
-
-  The standard representation is the one `normLitValue` produces. A literal that is not in its
-  standard representation is not accepted. For example, `(5 : UInt8)` elaborated using a local
-  instance of `OfNat UInt8 5`: the functions that recognize literals do not inspect the instance,
-  and this term may denote a number different from `5`.
-
-  `e` is first checked with `isLitCandidate`, because these functions reduce the type of `e`. For
-  example, they evaluate `n` in `BitVec n`.
-  `Float` and `Float32` literals are not supported: `5` and `5.0` denote the same value, and
-  `normLitValue` does not change them.
-  -/
-  litValue? (e : Expr) : MetaM (Option Expr) := do
-    if e.isStringLit then return some e
-    unless isLitCandidate e do return none
-    unless (← isMatchValue e) do return none
-    if (← normLitValue e) == e then return some e else return none
-
   /--
   Returns `true` if the local context may contain a hypothesis: a local declaration whose type is
   a proposition, or is in a universe that may be `Prop`.
@@ -198,7 +151,7 @@ where
       if u.isNeverZero then return none else return some ()
     return hyp?.isSome
 
-  /-- Returns, for each alternative of the matcher, the literals (see `litValue?`) in its patterns. -/
+  /-- Returns, for each alternative of the matcher, the literals (see `getCanonicalMatchValue?`) in its patterns. -/
   getAltLits (app : MatcherApp) : MetaM (Array (Array (Option Expr))) := do
     let mut type := (← getConstVal app.matcherName).type
     for _ in *...(app.numParams + 1 + app.numDiscrs) do
@@ -208,7 +161,7 @@ where
     for _ in *...app.numAlts do
       let .forallE _ d b _ := type | return #[]
       -- The type of an alternative is `∀ fields, motive patterns`.
-      altLits := altLits.push (← d.getForallBody.getAppArgs.mapM litValue?)
+      altLits := altLits.push (d.getForallBody.getAppArgs.map getCanonicalMatchValue?)
       type := b
     return altLits
 
@@ -307,7 +260,7 @@ def skipMatcherReduction (app : MatcherApp) : MetaM Bool := do
       unless (← matchesAnyTerm pats[j]) do anyTerm := anyTerm.set! j false
     type := b
   for discr in app.discrs, any in anyTerm do
-    if !any && (← rwMatcherApp?.litValue? discr).isNone then
+    if !any && (getCanonicalMatchValue? discr).isNone then
       let .fvar fvarId := discr | return false
       if (← fvarId.getDecl).value?.isSome then return false
   return anyTerm.any (!·)
@@ -399,7 +352,7 @@ def rwLitMatcherLHS? (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withCon
   let target ← mvarId.getType'
   let some (_, lhs, _) := target.eq? | return none
   let some app ← matchMatcherApp? lhs | return none
-  unless (← app.discrs.anyM fun d => return (← rwMatcherApp?.litValue? d).isSome) do return none
+  unless app.discrs.any fun d => (getCanonicalMatchValue? d).isSome do return none
   rwMatcherLHS? mvarId
 
 /--
@@ -1016,7 +969,8 @@ def realizeEqns (declName : Name) (declNames : Array Name) : MetaM Unit :=
       let type := types[i]
       trace[Elab.definition.eqns] "eqnType[{i}]: {type}"
       let name := mkEqLikeNameFor (← getEnv) declName s!"{eqnThmSuffixBasePrefix}{i+1}"
-      withDeclNameForAuxNaming name do
+      -- Heartbeats are measured per equation: a definition can have many of them.
+      withCurrHeartbeats <| withDeclNameForAuxNaming name do
         let value ← mkEqnProof declName type
         let (type, value) ← removeUnusedEqnHypotheses type value
         addDecl <| (←mkThmOrUnsafeDef {

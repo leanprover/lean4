@@ -116,7 +116,7 @@ return v___x_24_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_AC_ofSeq(lean_object* v_m_25_){
 _start:
 {
-if (lean_obj_tag(v_m_25_) == 0)
+if (lean_ptr_tag(v_m_25_) == 0)
 {
 lean_object* v_x_26_; lean_object* v___x_27_; lean_object* v___x_28_; lean_object* v___x_29_; 
 v_x_26_ = lean_ctor_get(v_m_25_, 0);
@@ -196,7 +196,7 @@ return v___x_68_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_AC_ofExpr(lean_object* v_m_69_){
 _start:
 {
-if (lean_obj_tag(v_m_69_) == 0)
+if (lean_ptr_tag(v_m_69_) == 0)
 {
 lean_object* v_x_70_; lean_object* v___x_71_; lean_object* v___x_72_; lean_object* v___x_73_; 
 v_x_70_ = lean_ctor_get(v_m_69_, 0);

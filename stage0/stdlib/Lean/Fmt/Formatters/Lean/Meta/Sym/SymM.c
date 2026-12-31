@@ -21,7 +21,11 @@ extern lean_object* l_Lean_Fmt_Error_partialFormatter;
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 lean_object* l_Lean_Fmt_fmt(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Fmt_fmtTraceTerm(lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtDoElemReportIssue___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_Fmt_fmtDoElemReportIssue___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtDoElemReportIssue___closed__0_value;
 static const lean_string_object l_Lean_Fmt_fmtDoElemReportIssue___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Meta"};
@@ -45,7 +49,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(57, 60, 209, 128, 33, 10, 69, 36)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___boxed(lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 24, .m_capacity = 24, .m_length = 23, .m_data = "doElemReportDbgIssue!__"};
 static const lean_object* l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__0_value;
@@ -62,7 +66,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(13, 208, 116, 49, 149, 185, 191, 1)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDoElemReportIssue(lean_object* v_x_10_, lean_object* v_a_11_, lean_object* v_a_12_){
 _start:
@@ -87,7 +91,7 @@ lean_object* v___x_17_; lean_object* v_reportTk_18_; lean_object* v___x_19_;
 v___x_17_ = lean_unsigned_to_nat(0u);
 v_reportTk_18_ = l_Lean_Syntax_getArg(v_x_10_, v___x_17_);
 v___x_19_ = l_Lean_Fmt_fmt(v_reportTk_18_, v_a_11_, v_a_12_);
-if (lean_obj_tag(v___x_19_) == 0)
+if (lean_ptr_tag(v___x_19_) == 0)
 {
 lean_object* v_a_20_; lean_object* v_a_21_; lean_object* v___x_22_; lean_object* v___x_23_; lean_object* v___x_24_; 
 v_a_20_ = lean_ctor_get(v___x_19_, 0);
@@ -118,98 +122,104 @@ lean_dec_ref(v_a_26_);
 return v_res_28_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1(){
 _start:
 {
-lean_object* v___x_36_; lean_object* v___x_37_; lean_object* v___x_38_; lean_object* v___x_39_; lean_object* v___x_40_; 
+lean_object* v___x_36_; lean_object* v___x_37_; lean_object* v___x_38_; lean_object* v___x_39_; 
 v___x_36_ = l_Lean_Fmt_fmtAttribute;
 v___x_37_ = ((lean_object*)(l_Lean_Fmt_fmtDoElemReportIssue___closed__4));
 v___x_38_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___closed__2));
 v___x_39_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtDoElemReportIssue___boxed), 3, 0);
-v___x_40_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_36_, v___x_37_, v___x_38_, v___x_39_);
-return v___x_40_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_36_, v___x_37_, v___x_38_, v___x_39_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___boxed(lean_object* v_a_41_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___boxed(lean_object* v_a_42_){
 _start:
 {
-lean_object* v_res_42_; 
-v_res_42_ = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1();
-return v_res_42_;
+lean_object* v_res_43_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1();
+v_res_43_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_43_, 0, _res.v0);
+}
+return v_res_43_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDoElemReportDbgIssue(lean_object* v_x_49_, lean_object* v_a_50_, lean_object* v_a_51_){
+LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDoElemReportDbgIssue(lean_object* v_x_50_, lean_object* v_a_51_, lean_object* v_a_52_){
 _start:
 {
-lean_object* v___x_52_; uint8_t v___x_53_; 
-v___x_52_ = ((lean_object*)(l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__1));
-lean_inc(v_x_49_);
-v___x_53_ = l_Lean_Syntax_isOfKind(v_x_49_, v___x_52_);
-if (v___x_53_ == 0)
+lean_object* v___x_53_; uint8_t v___x_54_; 
+v___x_53_ = ((lean_object*)(l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__1));
+lean_inc(v_x_50_);
+v___x_54_ = l_Lean_Syntax_isOfKind(v_x_50_, v___x_53_);
+if (v___x_54_ == 0)
 {
-lean_object* v___x_54_; lean_object* v___x_55_; 
-lean_dec(v_x_49_);
-v___x_54_ = l_Lean_Fmt_Error_partialFormatter;
-v___x_55_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_55_, 0, v___x_54_);
-lean_ctor_set(v___x_55_, 1, v_a_51_);
-return v___x_55_;
+lean_object* v___x_55_; lean_object* v___x_56_; 
+lean_dec(v_x_50_);
+v___x_55_ = l_Lean_Fmt_Error_partialFormatter;
+v___x_56_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_56_, 0, v___x_55_);
+lean_ctor_set(v___x_56_, 1, v_a_52_);
+return v___x_56_;
 }
 else
 {
-lean_object* v___x_56_; lean_object* v_reportTk_57_; lean_object* v___x_58_; 
-v___x_56_ = lean_unsigned_to_nat(0u);
-v_reportTk_57_ = l_Lean_Syntax_getArg(v_x_49_, v___x_56_);
-v___x_58_ = l_Lean_Fmt_fmt(v_reportTk_57_, v_a_50_, v_a_51_);
-if (lean_obj_tag(v___x_58_) == 0)
+lean_object* v___x_57_; lean_object* v_reportTk_58_; lean_object* v___x_59_; 
+v___x_57_ = lean_unsigned_to_nat(0u);
+v_reportTk_58_ = l_Lean_Syntax_getArg(v_x_50_, v___x_57_);
+v___x_59_ = l_Lean_Fmt_fmt(v_reportTk_58_, v_a_51_, v_a_52_);
+if (lean_ptr_tag(v___x_59_) == 0)
 {
-lean_object* v_a_59_; lean_object* v_a_60_; lean_object* v___x_61_; lean_object* v___x_62_; lean_object* v___x_63_; 
-v_a_59_ = lean_ctor_get(v___x_58_, 0);
-lean_inc(v_a_59_);
-v_a_60_ = lean_ctor_get(v___x_58_, 1);
+lean_object* v_a_60_; lean_object* v_a_61_; lean_object* v___x_62_; lean_object* v___x_63_; lean_object* v___x_64_; 
+v_a_60_ = lean_ctor_get(v___x_59_, 0);
 lean_inc(v_a_60_);
-lean_dec_ref_known(v___x_58_, 2);
-v___x_61_ = lean_unsigned_to_nat(1u);
-v___x_62_ = l_Lean_Syntax_getArg(v_x_49_, v___x_61_);
-lean_dec(v_x_49_);
-v___x_63_ = l_Lean_Fmt_fmtTraceTerm(v_a_59_, v___x_62_, v_a_50_, v_a_60_);
-return v___x_63_;
+v_a_61_ = lean_ctor_get(v___x_59_, 1);
+lean_inc(v_a_61_);
+lean_dec_ref_known(v___x_59_, 2);
+v___x_62_ = lean_unsigned_to_nat(1u);
+v___x_63_ = l_Lean_Syntax_getArg(v_x_50_, v___x_62_);
+lean_dec(v_x_50_);
+v___x_64_ = l_Lean_Fmt_fmtTraceTerm(v_a_60_, v___x_63_, v_a_51_, v_a_61_);
+return v___x_64_;
 }
 else
 {
-lean_dec(v_x_49_);
-return v___x_58_;
+lean_dec(v_x_50_);
+return v___x_59_;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDoElemReportDbgIssue___boxed(lean_object* v_x_64_, lean_object* v_a_65_, lean_object* v_a_66_){
+LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDoElemReportDbgIssue___boxed(lean_object* v_x_65_, lean_object* v_a_66_, lean_object* v_a_67_){
 _start:
 {
-lean_object* v_res_67_; 
-v_res_67_ = l_Lean_Fmt_fmtDoElemReportDbgIssue(v_x_64_, v_a_65_, v_a_66_);
-lean_dec_ref(v_a_65_);
-return v_res_67_;
+lean_object* v_res_68_; 
+v_res_68_ = l_Lean_Fmt_fmtDoElemReportDbgIssue(v_x_65_, v_a_66_, v_a_67_);
+lean_dec_ref(v_a_66_);
+return v_res_68_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1(){
 _start:
 {
-lean_object* v___x_74_; lean_object* v___x_75_; lean_object* v___x_76_; lean_object* v___x_77_; lean_object* v___x_78_; 
-v___x_74_ = l_Lean_Fmt_fmtAttribute;
-v___x_75_ = ((lean_object*)(l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__1));
-v___x_76_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1));
-v___x_77_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtDoElemReportDbgIssue___boxed), 3, 0);
-v___x_78_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_74_, v___x_75_, v___x_76_, v___x_77_);
-return v___x_78_;
+lean_object* v___x_75_; lean_object* v___x_76_; lean_object* v___x_77_; lean_object* v___x_78_; 
+v___x_75_ = l_Lean_Fmt_fmtAttribute;
+v___x_76_ = ((lean_object*)(l_Lean_Fmt_fmtDoElemReportDbgIssue___closed__1));
+v___x_77_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___closed__1));
+v___x_78_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtDoElemReportDbgIssue___boxed), 3, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_75_, v___x_76_, v___x_77_, v___x_78_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___boxed(lean_object* v_a_79_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___boxed(lean_object* v_a_81_){
 _start:
 {
-lean_object* v_res_80_; 
-v_res_80_ = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1();
-return v_res_80_;
+lean_object* v_res_82_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1();
+v_res_82_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_82_, 0, _res.v0);
+}
+return v_res_82_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Basic(uint8_t builtin);
@@ -231,10 +241,10 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1();
+res = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportIssue___regBuiltin_Lean_Fmt_fmtDoElemReportIssue__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1();
+res = l___private_Lean_Fmt_Formatters_Lean_Meta_Sym_SymM_0__Lean_Fmt_fmtDoElemReportDbgIssue___regBuiltin_Lean_Fmt_fmtDoElemReportDbgIssue__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

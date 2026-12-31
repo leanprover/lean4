@@ -62,9 +62,19 @@ lean_object* v___x_14_;
 lean_inc_ref(v_f_x3f_12_);
 lean_inc_ref(v_e_13_);
 v___x_14_ = lean_apply_1(v_f_x3f_12_, v_e_13_);
-if (lean_obj_tag(v___x_14_) == 0)
+if (!lean_is_scalar(v___x_14_))
 {
-switch(lean_obj_tag(v_e_13_))
+lean_object* v_val_94_; 
+lean_dec_ref(v_e_13_);
+lean_dec_ref(v_f_x3f_12_);
+v_val_94_ = lean_ctor_get(v___x_14_, 0);
+lean_inc(v_val_94_);
+lean_dec_ref_known(v___x_14_, 1);
+return v_val_94_;
+}
+else
+{
+switch(lean_ptr_tag(v_e_13_))
 {
 case 7:
 {
@@ -343,16 +353,6 @@ lean_dec_ref(v_f_x3f_12_);
 return v_e_13_;
 }
 }
-}
-else
-{
-lean_object* v_val_94_; 
-lean_dec_ref(v_e_13_);
-lean_dec_ref(v_f_x3f_12_);
-v_val_94_ = lean_ctor_get(v___x_14_, 0);
-lean_inc(v_val_94_);
-lean_dec_ref_known(v___x_14_, 1);
-return v_val_94_;
 }
 }
 }

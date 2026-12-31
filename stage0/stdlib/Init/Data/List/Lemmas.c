@@ -27,14 +27,7 @@ return v___x_6_;
 LEAN_EXPORT lean_object* l_List_foldlRecOn___redArg(lean_object* v_x_7_, lean_object* v_x_8_, lean_object* v_x_9_, lean_object* v_x_10_, lean_object* v_x_11_){
 _start:
 {
-if (lean_obj_tag(v_x_7_) == 0)
-{
-lean_dec(v_x_11_);
-lean_dec(v_x_9_);
-lean_dec(v_x_8_);
-return v_x_10_;
-}
-else
+if (!lean_is_scalar(v_x_7_))
 {
 lean_object* v_head_12_; lean_object* v_tail_13_; lean_object* v___f_14_; lean_object* v___x_15_; lean_object* v___x_16_; 
 v_head_12_ = lean_ctor_get(v_x_7_, 0);
@@ -54,6 +47,13 @@ v_x_9_ = v___x_15_;
 v_x_10_ = v___x_16_;
 v_x_11_ = v___f_14_;
 goto _start;
+}
+else
+{
+lean_dec(v_x_11_);
+lean_dec(v_x_9_);
+lean_dec(v_x_8_);
+return v_x_10_;
 }
 }
 }

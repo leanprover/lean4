@@ -53,7 +53,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Lake_BuildInfo_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
+if (lean_ptr_tag(v_t_5_) == 0)
 {
 lean_object* v_package_7_; lean_object* v_target_8_; lean_object* v___x_9_; 
 v_package_7_ = lean_ctor_get(v_t_5_, 0);
@@ -174,7 +174,7 @@ return v_res_54_;
 LEAN_EXPORT lean_object* l_Lake_BuildInfo_key(lean_object* v_x_55_){
 _start:
 {
-if (lean_obj_tag(v_x_55_) == 0)
+if (lean_ptr_tag(v_x_55_) == 0)
 {
 lean_object* v_package_56_; lean_object* v_target_57_; lean_object* v___x_59_; uint8_t v_isShared_60_; uint8_t v_isSharedCheck_65_; 
 v_package_56_ = lean_ctor_get(v_x_55_, 0);

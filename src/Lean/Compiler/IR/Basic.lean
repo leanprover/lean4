@@ -361,7 +361,7 @@ inductive Decl where
 
 namespace Decl
 
-def name : Decl → FunId
+@[inline] def name : Decl → FunId
   | .fdecl f ..  => f
   | .extern f .. => f
 

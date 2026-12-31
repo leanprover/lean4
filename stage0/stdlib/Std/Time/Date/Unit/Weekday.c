@@ -711,7 +711,7 @@ v___y_176_ = v___x_212_;
 goto v___jp_175_;
 }
 }
-default: 
+case 6:
 {
 lean_object* v___x_213_; uint8_t v___x_214_; 
 v___x_213_ = lean_unsigned_to_nat(1024u);
@@ -731,6 +731,7 @@ v___y_183_ = v___x_216_;
 goto v___jp_182_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_140_:
 {
@@ -1942,12 +1943,13 @@ lean_object* v___x_550_;
 v___x_550_ = lean_obj_once(&l_Std_Time_Weekday_toOrdinal___closed__35, &l_Std_Time_Weekday_toOrdinal___closed__35_once, _init_l_Std_Time_Weekday_toOrdinal___closed__35);
 return v___x_550_;
 }
-default: 
+case 6:
 {
 lean_object* v___x_551_; 
 v___x_551_ = lean_obj_once(&l_Std_Time_Weekday_toOrdinal___closed__41, &l_Std_Time_Weekday_toOrdinal___closed__41_once, _init_l_Std_Time_Weekday_toOrdinal___closed__41);
 return v___x_551_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2001,12 +2003,13 @@ lean_object* v___x_566_;
 v___x_566_ = lean_unsigned_to_nat(6u);
 return v___x_566_;
 }
-default: 
+case 6:
 {
 lean_object* v___x_567_; 
 v___x_567_ = lean_unsigned_to_nat(7u);
 return v___x_567_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -2138,7 +2141,17 @@ _start:
 {
 lean_object* v___x_627_; 
 v___x_627_ = l_Std_Time_Weekday_ofNat_x3f(v_n_626_);
-if (lean_obj_tag(v___x_627_) == 0)
+if (!lean_is_scalar(v___x_627_))
+{
+lean_object* v_val_633_; uint8_t v___x_634_; 
+v_val_633_ = lean_ctor_get(v___x_627_, 0);
+lean_inc(v_val_633_);
+lean_dec_ref_known(v___x_627_, 1);
+v___x_634_ = lean_unbox(v_val_633_);
+lean_dec(v_val_633_);
+return v___x_634_;
+}
+else
 {
 uint8_t v___x_628_; lean_object* v___x_629_; lean_object* v___x_630_; lean_object* v___x_631_; uint8_t v___x_632_; 
 v___x_628_ = 0;
@@ -2149,16 +2162,6 @@ lean_dec(v___x_630_);
 v___x_632_ = lean_unbox(v___x_631_);
 lean_dec(v___x_631_);
 return v___x_632_;
-}
-else
-{
-lean_object* v_val_633_; uint8_t v___x_634_; 
-v_val_633_ = lean_ctor_get(v___x_627_, 0);
-lean_inc(v_val_633_);
-lean_dec_ref_known(v___x_627_, 1);
-v___x_634_ = lean_unbox(v_val_633_);
-lean_dec(v_val_633_);
-return v___x_634_;
 }
 }
 }
@@ -2213,12 +2216,13 @@ uint8_t v___x_644_;
 v___x_644_ = 6;
 return v___x_644_;
 }
-default: 
+case 6:
 {
 uint8_t v___x_645_; 
 v___x_645_ = 0;
 return v___x_645_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

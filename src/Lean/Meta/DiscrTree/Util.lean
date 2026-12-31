@@ -11,7 +11,7 @@ namespace Lean.Meta.DiscrTree
 namespace Trie
 
 /-!
-Accessors for traversals. They view `t` through `Trie.force`, which is free for `chain`, `node` and
+Accessors for traversals. They view `t` through `Trie.force`, which is free for `chain`, `node`, `wide` and
 `lazy`, but allocates when unfolding a `suffix`; traversals that need to be fast handle `suffix`
 separately.
 -/
@@ -34,6 +34,7 @@ def asNode (t : Trie α) : Array α × Array (Key × Trie α) :=
   match t.force with
   | ⟨.chain k v, _⟩ => ⟨#[], #[(k, v)]⟩
   | ⟨.node vs cs, _⟩ => ⟨vs, cs⟩
+  | ⟨.wide vs cs, _⟩ => ⟨vs, cs.toArray⟩
 
 /--
 Returns the values stored at the current trie node.
@@ -44,6 +45,7 @@ def nodeValues (t : Trie α) : Array α :=
   match t.force with
   | ⟨.chain _ _, _⟩ => #[]
   | ⟨.node vs _, _⟩ => vs
+  | ⟨.wide vs _, _⟩ => vs
 
 /--
 Returns the child nodes of the current trie node.
@@ -54,6 +56,7 @@ def nodeChildren (t : Trie α) : Array (Key × Trie α) :=
   match t.force with
   | ⟨.chain k v, _⟩ => #[(k, v)]
   | ⟨.node _ cs, _⟩ => cs
+  | ⟨.wide _ cs, _⟩ => cs.toArray
 
 /-- Whether the current trie node has children. -/
 @[inline]
@@ -61,6 +64,7 @@ def hasChildren (t : Trie α) : Bool :=
   match t.force with
   | ⟨.chain .., _⟩ => true
   | ⟨.node _ cs, _⟩ => !cs.isEmpty
+  | ⟨.wide _ cs, _⟩ => !cs.isEmpty
 
 /-- Returns the child of the current trie node for `Key.star`, the minimal key. -/
 @[inline]
@@ -68,6 +72,7 @@ def starChild? (t : Trie α) : Option (Trie α) :=
   match t.force with
   | ⟨.chain k c, _⟩ => if k == .star then some c else none
   | ⟨.node _ cs, _⟩ => if h : 0 < cs.size then (if cs[0].1 == .star then some cs[0].2 else none) else none
+  | ⟨.wide _ cs, _⟩ => cs.get? .star
 
 /-- Returns the child of the current trie node for `k`. -/
 @[inline]
@@ -75,6 +80,7 @@ def findChild? (t : Trie α) (k : Key) : Option (Trie α) :=
   match t.force with
   | ⟨.chain k' c, _⟩ => if k' == k then some c else none
   | ⟨.node _ cs, _⟩ => (cs.binSearch (k, default) (fun a b => a.1 < b.1)).map (·.2)
+  | ⟨.wide _ cs, _⟩ => cs.get? k
 
 /-- Monadically folds over the children of the current trie node. -/
 @[inline]
@@ -82,6 +88,7 @@ def foldChildrenM [Monad m] (f : σ → Key → Trie α → m σ) (init : σ) (t
   match t.force with
   | ⟨.chain k c, _⟩ => f init k c
   | ⟨.node _ cs, _⟩ => cs.foldlM (init := init) fun s (k, c) => f s k c
+  | ⟨.wide _ cs, _⟩ => cs.foldlM f init
 
 /--
 Whether the subterms `todo` match the remaining keys `ks[i:]` of a suffix, as when traversing its
@@ -142,6 +149,7 @@ def isEmptyNode (t : Trie α) : Bool :=
   match t.force with
   | ⟨.chain _ _, _⟩ => false
   | ⟨.node vs children, _⟩ => vs.isEmpty && children.isEmpty
+  | ⟨.wide vs children, _⟩ => vs.isEmpty && children.isEmpty
 
 /--
 Monadically fold the keys and values stored in a `Trie`.
@@ -271,6 +279,7 @@ partial def Trie.mapArraysM (t : DiscrTree.Trie α) (f : Array α → m (Array �
         return some (k, child)
     return Trie.mkNode vs children
   | t@(.lazy _) | t@(.suffix ..) => t.force.1.mapArraysM f
+  | .wide vs cs => (Trie.node vs cs.toArray).mapArraysM f
 
 /-- Apply a monadic function to the array of values at each node in a `DiscrTree`. -/
 @[inline]

@@ -98,6 +98,16 @@ example : id (∀ n, n ≥ 0) := by
   exact Nat.zero_le n
 
 /-!
+Head beta reduction between two generated arguments exposes a `let` before the next arrow.
+-/
+macro "introTwo" : tactic => `(tactic| intro a b)
+
+example : ∀ n : Nat, (fun k => let m := k; True → m = n) n := by
+  introTwo
+  intro
+  rfl
+
+/-!
 Patterns.
 -/
 /--

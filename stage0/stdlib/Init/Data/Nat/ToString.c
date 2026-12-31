@@ -24,11 +24,7 @@ LEAN_EXPORT lean_object* l_Nat_ofDigitChars___boxed(lean_object*, lean_object*, 
 LEAN_EXPORT lean_object* l_List_foldl___at___00Nat_ofDigitChars_spec__0(lean_object* v_b_1_, lean_object* v_x_2_, lean_object* v_x_3_){
 _start:
 {
-if (lean_obj_tag(v_x_3_) == 0)
-{
-return v_x_2_;
-}
-else
+if (!lean_is_scalar(v_x_3_))
 {
 lean_object* v_head_4_; lean_object* v_tail_5_; lean_object* v___x_6_; uint32_t v___x_7_; lean_object* v___x_8_; lean_object* v___x_9_; lean_object* v___x_10_; lean_object* v___x_11_; 
 v_head_4_ = lean_ctor_get(v_x_3_, 0);
@@ -46,6 +42,10 @@ lean_dec(v___x_6_);
 v_x_2_ = v___x_11_;
 v_x_3_ = v_tail_5_;
 goto _start;
+}
+else
+{
+return v_x_2_;
 }
 }
 }

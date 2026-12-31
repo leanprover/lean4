@@ -773,7 +773,7 @@ def mkNaryMax : List Level → Level
 @[specialize] def substParams (u : Level) (s : Name → Option Level) : Level :=
   go u
 where
-  go (u : Level) : Level :=
+  @[specialize] go (u : Level) : Level :=
     match u with
     | .zero       => u
     | .succ v     => if u.hasParam then u.updateSucc! (go v) else u

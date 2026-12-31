@@ -84,7 +84,7 @@ return v_res_56_;
 LEAN_EXPORT lean_object* l_Std_WP_Gadget_forInLoopWithInvariant___redArg___lam__0(lean_object* v_toPure_57_, lean_object* v_____do__lift_58_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_58_) == 0)
+if (lean_ptr_tag(v_____do__lift_58_) == 0)
 {
 lean_object* v_a_59_; lean_object* v___x_61_; uint8_t v_isShared_62_; uint8_t v_isSharedCheck_67_; 
 v_a_59_ = lean_ctor_get(v_____do__lift_58_, 0);

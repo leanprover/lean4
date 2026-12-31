@@ -631,13 +631,7 @@ lean_ctor_set(v___x_234_, 1, v___x_232_);
 lean_ctor_set(v___x_234_, 2, v___x_233_);
 v___x_235_ = l_String_Slice_Pos_prev_x3f(v___x_234_, v_pos_231_);
 lean_dec_ref_known(v___x_234_, 3);
-if (lean_obj_tag(v___x_235_) == 0)
-{
-lean_object* v___x_236_; 
-v___x_236_ = lean_box(0);
-return v___x_236_;
-}
-else
+if (!lean_is_scalar(v___x_235_))
 {
 lean_object* v_val_237_; lean_object* v___x_239_; uint8_t v_isShared_240_; uint8_t v_isSharedCheck_244_; 
 v_val_237_ = lean_ctor_get(v___x_235_, 0);
@@ -677,6 +671,12 @@ v_reusejp_241_:
 return v___x_242_;
 }
 }
+}
+else
+{
+lean_object* v___x_236_; 
+v___x_236_ = lean_box(0);
+return v___x_236_;
 }
 }
 }

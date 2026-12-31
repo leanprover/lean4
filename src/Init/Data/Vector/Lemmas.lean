@@ -2511,10 +2511,10 @@ theorem foldr_map_hom {g : α → β} {f : α → α → α} {f' : β → β →
   rcases ys with ⟨ys, rfl⟩
   simp
 
-@[simp, grind _=_] theorem foldl_append {β : Type _} {f : β → α → β} {b} {xs : Vector α n} {ys : Vector α k} :
+@[simp, grind =] theorem foldl_append {β : Type _} {f : β → α → β} {b} {xs : Vector α n} {ys : Vector α k} :
     (xs ++ ys).foldl f b = ys.foldl f (xs.foldl f b) := foldlM_append
 
-@[simp, grind _=_] theorem foldr_append {f : α → β → β} {b} {xs : Vector α n} {ys : Vector α k} :
+@[simp, grind =] theorem foldr_append {f : α → β → β} {b} {xs : Vector α n} {ys : Vector α k} :
     (xs ++ ys).foldr f b = xs.foldr f (ys.foldr f b) := foldrM_append
 
 @[simp, grind =] theorem foldl_flatten {f : β → α → β} {b} {xss : Vector (Vector α m) n} :

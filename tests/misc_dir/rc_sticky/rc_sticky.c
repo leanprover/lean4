@@ -79,10 +79,58 @@ static void test_cascade_leaves_never_freed_counts(void) {
         CHECK_RC(child, g_never_freed[i]);
         release(child);
     }
-    lean_object * shared = leaf(-2);
-    lean_dec(box1(shared));
-    CHECK_RC(shared, -1);
-    lean_dec(shared);
+    for (int n = 1; n <= 5; n++) {
+        lean_object * shared = leaf(-n - 1);
+        lean_object * parent = lean_alloc_ctor(0, n, 0);
+        for (int j = 0; j < n; j++)
+            lean_ctor_set(parent, j, shared);
+        lean_dec(parent);
+        CHECK_RC(shared, -1);
+        lean_dec(shared);
+    }
+}
+
+/* Each field queues a separate box for deletion. Keep one reference to each leaf to check the cascade. */
+static void test_cascade_ctor_fields(void) {
+    enum { max_fields = 5 };
+    for (unsigned n = 0; n <= max_fields; ++n) {
+        lean_object * parent = lean_alloc_ctor(0, n, 0);
+        lean_object * leaves[max_fields];
+        for (unsigned i = 0; i < n; ++i) {
+            leaves[i] = leaf(2);
+            lean_ctor_set(parent, i, box1(leaves[i]));
+        }
+        lean_dec(parent);
+        for (unsigned i = 0; i < n; ++i) {
+            CHECK_RC(leaves[i], 1);
+            release(leaves[i]);
+        }
+    }
+}
+
+/* Queuing a child can overwrite its size with a worklist link. Both children own
+   the same leaf so its final count checks that we visited each exactly once. */
+static void check_cascade_root(unsigned tag, unsigned bytes, bool shared) {
+    lean_object * root;
+    lean_object ** fields;
+    if (tag == LeanArray) {
+        root = lean_alloc_array(2, 4);
+        fields = lean_array_cptr(root);
+    } else if (tag == LeanClosure) {
+        root = lean_alloc_closure(NULL, 3, 2);
+        fields = lean_closure_arg_cptr(root);
+    } else {
+        root = lean_alloc_ctor(tag, 2, 0);
+        fields = lean_ctor_obj_cptr(root);
+    }
+    lean_object * keep = leaf(3);
+    fields[0] = box1(keep);
+    fields[1] = lean_alloc_ctor(0, 1, bytes);
+    lean_ctor_set(fields[1], 0, keep);
+    if (shared) lean_mark_mt(root);
+    lean_dec(root);
+    CHECK_RC(keep, shared ? -1 : 1);
+    lean_dec(keep);
 }
 
 /* Counts no increment may adjust: persistent, and frozen ones. */
@@ -165,6 +213,12 @@ int main(void) {
     lean_initialize_runtime_module();
     test_drop_leaves_never_freed_counts();
     test_cascade_leaves_never_freed_counts();
+    test_cascade_ctor_fields();
+    unsigned tags[] = {0, LeanArray, LeanClosure};
+    for (unsigned i = 0; i < sizeof(tags) / sizeof(tags[0]); ++i) {
+        check_cascade_root(tags[i], 0, false);
+        check_cascade_root(tags[i], LEAN_MAX_CTOR_SCALARS_SIZE, true);
+    }
     test_inc_leaves_frozen_counts();
     test_mark_mt_freezes_large_counts();
     test_mark_mt_after_overflow();

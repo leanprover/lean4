@@ -266,7 +266,7 @@ return v___x_71_;
 LEAN_EXPORT lean_object* l_Lean_IR_toIRType(lean_object* v_type_73_){
 _start:
 {
-if (lean_obj_tag(v_type_73_) == 4)
+if (lean_ptr_tag(v_type_73_) == 4)
 {
 lean_object* v_declName_77_; 
 v_declName_77_ = lean_ctor_get(v_type_73_, 0);

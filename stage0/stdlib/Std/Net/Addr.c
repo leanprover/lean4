@@ -662,9 +662,9 @@ return v___x_151_;
 LEAN_EXPORT uint8_t l_Std_Net_instDecidableEqIPAddr_decEq(lean_object* v_x_152_, lean_object* v_x_153_){
 _start:
 {
-if (lean_obj_tag(v_x_152_) == 0)
+if (lean_ptr_tag(v_x_152_) == 0)
 {
-if (lean_obj_tag(v_x_153_) == 0)
+if (lean_ptr_tag(v_x_153_) == 0)
 {
 lean_object* v_addr_154_; lean_object* v_addr_155_; uint8_t v___x_156_; 
 v_addr_154_ = lean_ctor_get(v_x_152_, 0);
@@ -681,7 +681,7 @@ return v___x_157_;
 }
 else
 {
-if (lean_obj_tag(v_x_153_) == 0)
+if (lean_ptr_tag(v_x_153_) == 0)
 {
 uint8_t v___x_158_; 
 v___x_158_ = 0;
@@ -834,9 +834,9 @@ return v___x_212_;
 LEAN_EXPORT uint8_t l_Std_Net_instDecidableEqSocketAddress_decEq(lean_object* v_x_213_, lean_object* v_x_214_){
 _start:
 {
-if (lean_obj_tag(v_x_213_) == 0)
+if (lean_ptr_tag(v_x_213_) == 0)
 {
-if (lean_obj_tag(v_x_214_) == 0)
+if (lean_ptr_tag(v_x_214_) == 0)
 {
 lean_object* v_addr_215_; lean_object* v_addr_216_; uint8_t v___x_217_; 
 v_addr_215_ = lean_ctor_get(v_x_213_, 0);
@@ -853,7 +853,7 @@ return v___x_218_;
 }
 else
 {
-if (lean_obj_tag(v_x_214_) == 0)
+if (lean_ptr_tag(v_x_214_) == 0)
 {
 uint8_t v___x_219_; 
 v___x_219_ = 0;
@@ -1288,7 +1288,7 @@ return v___x_430_;
 LEAN_EXPORT uint8_t l_Std_Net_IPAddr_family(lean_object* v_x_433_){
 _start:
 {
-if (lean_obj_tag(v_x_433_) == 0)
+if (lean_ptr_tag(v_x_433_) == 0)
 {
 uint8_t v___x_434_; 
 v___x_434_ = 0;
@@ -1315,7 +1315,7 @@ return v_r_438_;
 LEAN_EXPORT lean_object* l_Std_Net_IPAddr_toString(lean_object* v_x_439_){
 _start:
 {
-if (lean_obj_tag(v_x_439_) == 0)
+if (lean_ptr_tag(v_x_439_) == 0)
 {
 lean_object* v_addr_440_; lean_object* v___x_441_; 
 v_addr_440_ = lean_ctor_get(v_x_439_, 0);
@@ -1343,7 +1343,7 @@ return v_res_445_;
 LEAN_EXPORT lean_object* l_Std_Net_SocketAddress_instToString___lam__0(lean_object* v_x_448_){
 _start:
 {
-if (lean_obj_tag(v_x_448_) == 0)
+if (lean_ptr_tag(v_x_448_) == 0)
 {
 lean_object* v_addr_449_; lean_object* v_addr_450_; uint16_t v_port_451_; lean_object* v___x_452_; lean_object* v___x_453_; lean_object* v___x_454_; lean_object* v___x_455_; lean_object* v___x_456_; lean_object* v___x_457_; 
 v_addr_449_ = lean_ctor_get(v_x_448_, 0);
@@ -1390,7 +1390,7 @@ return v_res_470_;
 LEAN_EXPORT uint8_t l_Std_Net_SocketAddress_family(lean_object* v_x_473_){
 _start:
 {
-if (lean_obj_tag(v_x_473_) == 0)
+if (lean_ptr_tag(v_x_473_) == 0)
 {
 uint8_t v___x_474_; 
 v___x_474_ = 0;
@@ -1417,7 +1417,7 @@ return v_r_478_;
 LEAN_EXPORT lean_object* l_Std_Net_SocketAddress_ipAddr(lean_object* v_x_479_){
 _start:
 {
-if (lean_obj_tag(v_x_479_) == 0)
+if (lean_ptr_tag(v_x_479_) == 0)
 {
 lean_object* v_addr_480_; lean_object* v___x_482_; uint8_t v_isShared_483_; uint8_t v_isSharedCheck_488_; 
 v_addr_480_ = lean_ctor_get(v_x_479_, 0);

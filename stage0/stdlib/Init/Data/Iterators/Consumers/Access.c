@@ -73,7 +73,7 @@ lean_dec_ref_known(v___x_5_, 1);
 v___x_15_ = lean_apply_3(v_recur_4_, v_it_14_, v_n_3_, lean_box(0));
 return v___x_15_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_16_; 
 lean_dec_ref(v_recur_4_);
@@ -81,6 +81,7 @@ lean_dec(v_n_3_);
 v___x_16_ = lean_box(0);
 return v___x_16_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

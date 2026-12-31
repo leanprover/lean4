@@ -278,7 +278,7 @@ return v_res_53_;
 LEAN_EXPORT lean_object* l_Lean_Fmt_InputError_ctorElim___redArg(lean_object* v_t_54_, lean_object* v_k_55_){
 _start:
 {
-if (lean_obj_tag(v_t_54_) == 0)
+if (lean_ptr_tag(v_t_54_) == 0)
 {
 lean_object* v_msg_56_; lean_object* v___x_57_; 
 v_msg_56_ = lean_ctor_get(v_t_54_, 0);
@@ -368,7 +368,7 @@ return v___x_96_;
 LEAN_EXPORT lean_object* l_Lean_Fmt_instToStringInputError___lam__0(lean_object* v_x_102_){
 _start:
 {
-if (lean_obj_tag(v_x_102_) == 0)
+if (lean_ptr_tag(v_x_102_) == 0)
 {
 lean_object* v_msg_103_; 
 v_msg_103_ = lean_ctor_get(v_x_102_, 0);
@@ -396,7 +396,7 @@ return v_res_106_;
 LEAN_EXPORT lean_object* l_Lean_Fmt_InputError_ref_x3f(lean_object* v_x_109_){
 _start:
 {
-if (lean_obj_tag(v_x_109_) == 0)
+if (lean_ptr_tag(v_x_109_) == 0)
 {
 lean_object* v___x_110_; 
 v___x_110_ = lean_box(0);
@@ -641,7 +641,7 @@ return v_res_209_;
 LEAN_EXPORT lean_object* l_Lean_Fmt_Error_ctorElim___redArg(lean_object* v_t_210_, lean_object* v_k_211_){
 _start:
 {
-if (lean_obj_tag(v_t_210_) == 0)
+if (lean_ptr_tag(v_t_210_) == 0)
 {
 uint8_t v_err_212_; lean_object* v___x_213_; lean_object* v___x_214_; 
 v_err_212_ = lean_ctor_get_uint8(v_t_210_, 0);
@@ -745,7 +745,7 @@ return v___x_260_;
 LEAN_EXPORT lean_object* l_Lean_Fmt_instToStringError___lam__0(lean_object* v_x_267_){
 _start:
 {
-switch(lean_obj_tag(v_x_267_))
+switch(lean_ptr_tag(v_x_267_))
 {
 case 0:
 {
@@ -757,7 +757,7 @@ case 1:
 {
 lean_object* v_err_269_; 
 v_err_269_ = lean_ctor_get(v_x_267_, 0);
-if (lean_obj_tag(v_err_269_) == 0)
+if (lean_ptr_tag(v_err_269_) == 0)
 {
 lean_object* v_msg_270_; 
 v_msg_270_ = lean_ctor_get(v_err_269_, 0);
@@ -780,7 +780,7 @@ v_msg_273_ = lean_ctor_get(v_err_272_, 2);
 lean_inc_ref(v_msg_273_);
 return v_msg_273_;
 }
-default: 
+case 3:
 {
 lean_object* v_err_274_; lean_object* v_msg_275_; 
 v_err_274_ = lean_ctor_get(v_x_267_, 0);
@@ -788,6 +788,7 @@ v_msg_275_ = lean_ctor_get(v_err_274_, 1);
 lean_inc_ref(v_msg_275_);
 return v_msg_275_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -803,7 +804,7 @@ return v_res_277_;
 LEAN_EXPORT lean_object* l_Lean_Fmt_Error_ref_x3f(lean_object* v_x_280_){
 _start:
 {
-switch(lean_obj_tag(v_x_280_))
+switch(lean_ptr_tag(v_x_280_))
 {
 case 0:
 {

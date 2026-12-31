@@ -75,11 +75,13 @@ type cnstr_get_type(object_ref const & o, unsigned i) { return to_type(cnstr_get
 bool arg_is_irrelevant(arg const & a) { return is_scalar(a.raw()); }
 var_id const & arg_var_id(arg const & a) { lean_assert(!arg_is_irrelevant(a)); return cnstr_get_ref_t<var_id>(a, 0); }
 
-enum class lit_val_kind { Num, Str, ByteArray };
+enum class lit_val_kind { Num, Str, ByteArray, Float, Float32 };
 lit_val_kind lit_val_tag(lit_val const & l) { return static_cast<lit_val_kind>(cnstr_tag(l.raw())); }
 nat const & lit_val_num(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Num); return cnstr_get_ref_t<nat>(l, 0); }
 string_ref const & lit_val_str(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Str); return cnstr_get_ref_t<string_ref>(l, 0); }
 byte_array_ref const & lit_val_byte_array(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::ByteArray); return cnstr_get_ref_t<byte_array_ref>(l, 0); }
+uint64_t lit_val_float_bits(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Float); return cnstr_get_uint64(l.raw(), 0); }
+uint32_t lit_val_float32_bits(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Float32); return cnstr_get_uint32(l.raw(), 0); }
 
 nat const & ctor_info_tag(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 1); }
 nat const & ctor_info_size(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 2); }
@@ -395,9 +397,8 @@ void * lookup_symbol_in_cur_exe(char const * sym) {
 class interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
-/* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
-   that implements them natively, instead of calling their boxed wrappers, which box scalar
-   arguments and results on the heap. */
+/* Evaluate common `extern` primitives directly using their native implementations
+   to avoid setting up a frame and calling a boxed wrapper. */
 enum class prim_kind : uint8_t {
     none,
     usize_add, usize_sub, usize_mul, usize_div, usize_mod, usize_land, usize_lor, usize_xor,
@@ -406,7 +407,10 @@ enum class prim_kind : uint8_t {
     uint64_add, uint64_sub, uint64_mul, uint64_div, uint64_mod, uint64_land, uint64_lor, uint64_xor,
     uint64_shift_left, uint64_shift_right, uint64_dec_eq, uint64_dec_lt, uint64_dec_le,
     uint64_to_usize,
-    array_uget, array_uget_borrowed, array_uset, array_usize
+    array_uget, array_uget_borrowed, array_uset, array_usize, array_size,
+    array_ensure_exclusive, array_set_exclusive_no_dec, array_uset_exclusive_no_dec,
+    nat_add, nat_sub, nat_mul, nat_dec_lt, nat_dec_le, nat_dec_eq, nat_div, nat_mod,
+    string_dec_eq, string_utf8_byte_size, uint32_dec_eq
 };
 
 static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_kind; } g_prims[] = {
@@ -443,7 +447,24 @@ static constexpr struct { char const * m_prefix; char const * m_fn; prim_kind m_
     {"Array", "uget", prim_kind::array_uget},
     {"Array", "ugetBorrowed", prim_kind::array_uget_borrowed},
     {"Array", "uset", prim_kind::array_uset},
-    {"Array", "usize", prim_kind::array_usize}
+    {"Array", "usize", prim_kind::array_usize},
+    {"Array", "ensureExclusive", prim_kind::array_ensure_exclusive},
+    {"Array", "setExclusiveNoDec", prim_kind::array_set_exclusive_no_dec},
+    {"Array", "usetExclusiveNoDec", prim_kind::array_uset_exclusive_no_dec},
+    {"Array", "size", prim_kind::array_size},
+    {"Nat", "add", prim_kind::nat_add},
+    {"Nat", "sub", prim_kind::nat_sub},
+    {"Nat", "mul", prim_kind::nat_mul},
+    {"Nat", "decLt", prim_kind::nat_dec_lt},
+    {"Nat", "decLe", prim_kind::nat_dec_le},
+    {"Nat", "decEq", prim_kind::nat_dec_eq},
+    {"Nat", "beq", prim_kind::nat_dec_eq},
+    {"Nat", "ble", prim_kind::nat_dec_le},
+    {"Nat", "div", prim_kind::nat_div},
+    {"Nat", "mod", prim_kind::nat_mod},
+    {"String", "decEq", prim_kind::string_dec_eq},
+    {"String", "utf8ByteSize", prim_kind::string_utf8_byte_size},
+    {"UInt32", "decEq", prim_kind::uint32_dec_eq}
 };
 
 static prim_kind find_prim(name const & fn) {
@@ -488,13 +509,34 @@ void reset_non_native_modules() {
     g_non_native_modules->clear();
 }
 
+// The IR manages reference counts explicitly. Popping a frame only moves the
+// stack top, and the next call can reuse the slots without resizing the vector.
+template<typename T>
+class slot_stack {
+    std::vector<T> m_slots;
+    size_t m_top = 0;
+public:
+    size_t size() const { return m_top; }
+    T & operator[](size_t i) {
+        lean_assert(i < m_top);
+        return m_slots[i];
+    }
+    void resize(size_t n) {
+        if (n > m_slots.size()) m_slots.resize(n);
+        m_top = n;
+    }
+    void shrink(size_t n) {
+        lean_assert(n <= m_top);
+        m_top = n;
+    }
+};
+
 class interpreter {
-    // stack of IR variable slots
-    std::vector<value> m_arg_stack;
-    // stack of join points
-    std::vector<fn_body const *> m_jp_stack;
+    slot_stack<value> m_arg_stack;
+    slot_stack<fn_body const *> m_jp_stack;
     struct frame {
-        name m_fn;
+        // The symbol cache or the calling closure stub owns the declaration throughout the call.
+        name const & m_fn;
         // base pointers into the stack above
         size_t m_arg_bp;
         size_t m_jp_bp;
@@ -583,7 +625,6 @@ class interpreter {
     inline value & var(var_id const & v) {
         // variables are 1-indexed
         size_t i = get_frame().m_arg_bp + v.get_small_value() - 1;
-        lean_assert(i < m_arg_stack.size());
         return m_arg_stack[i];
     }
 
@@ -591,7 +632,6 @@ class interpreter {
     inline fn_body const * & get_jp(jp_id const & j) {
         // join points are 1-indexed
         size_t i = get_frame().m_jp_bp + j.get_small_value() - 1;
-        lean_assert(i < m_jp_stack.size());
         return m_jp_stack[i];
     }
 
@@ -615,6 +655,13 @@ private:
     value eval_arg(arg const & a) {
         // an "irrelevant" argument is type- or proof-erased; we can use an arbitrary value for it
         return arg_is_irrelevant(a) ? box(0) : var(arg_var_id(a));
+    }
+
+    void push_args(array_ref<arg> const & args) {
+        size_t start = m_arg_stack.size();
+        m_arg_stack.resize(start + args.size());
+        for (size_t i = 0; i < args.size(); i++)
+            m_arg_stack[start + i] = eval_arg(args[i]);
     }
 
     /** \brief Allocate constructor object with given tag and arguments */
@@ -783,6 +830,10 @@ private:
                         return lit_val_str(expr_lit_val(e)).to_obj_arg();
                     case lit_val_kind::ByteArray:
                         return lit_val_byte_array(expr_lit_val(e)).to_obj_arg();
+                    case lit_val_kind::Float:
+                        return value::from_float(lean_float_of_bits(lit_val_float_bits(expr_lit_val(e))));
+                    case lit_val_kind::Float32:
+                        return value::from_float32(lean_float32_of_bits(lit_val_float32_bits(expr_lit_val(e))));
                 }
                 break;
             case expr_kind::IsShared:
@@ -820,21 +871,20 @@ private:
                     expr const & e = fn_body_vdecl_expr(b);
                     fn_body const & cont = fn_body_vdecl_cont(b);
                     // tail recursion?
-                    if (expr_tag(e) == expr_kind::FAp && expr_fap_fun(e) == get_frame().m_fn &&
-                        fn_body_tag(cont) == fn_body_kind::Ret && !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
-                        arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b)) {
+                    if (expr_tag(e) == expr_kind::FAp && fn_body_tag(cont) == fn_body_kind::Ret &&
+                        !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
+                        arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b) &&
+                        expr_fap_fun(e) == get_frame().m_fn) {
                         // tail recursion! copy argument values to parameter slots and reset `b`
                         array_ref<arg> const & args = expr_fap_args(e);
                         // argument and parameter slots may overlap, so first copy arguments to end of stack
                         size_t old_size = m_arg_stack.size();
-                        for (const auto & arg : args) {
-                            m_arg_stack.push_back(eval_arg(arg));
-                        }
+                        push_args(args);
                         // now copy to parameter slots
                         for (size_t i = 0; i < args.size(); i++) {
                             m_arg_stack[get_frame().m_arg_bp + i] = m_arg_stack[old_size + i];
                         }
-                        m_arg_stack.resize(old_size);
+                        m_arg_stack.shrink(old_size);
                         b = b0;
                         check_system();
                         break;
@@ -984,8 +1034,8 @@ private:
     }
 
     void pop_frame(value DEBUG_CODE(r), type DEBUG_CODE(t)) {
-        m_arg_stack.resize(get_frame().m_arg_bp);
-        m_jp_stack.resize(get_frame().m_jp_bp);
+        m_arg_stack.shrink(get_frame().m_arg_bp);
+        m_jp_stack.shrink(get_frame().m_jp_bp);
         m_call_stack.pop_back();
         DEBUG_CODE({
             lean_trace(*g_interpreter_call,
@@ -1156,6 +1206,7 @@ private:
        its parameters: see `Array.uget [◾, &obj, usize, ◾] tobj` etc. */
     value eval_prim(prim_kind k, array_ref<arg> const & args) {
         auto n = [&](size_t i) { return eval_arg(args[i]).m_num; };
+        auto obj = [&](size_t i) { return eval_arg(args[i]).m_obj; };
         switch (k) {
         case prim_kind::usize_add: return lean_usize_add(n(0), n(1));
         case prim_kind::usize_sub: return lean_usize_sub(n(0), n(1));
@@ -1170,7 +1221,7 @@ private:
         case prim_kind::usize_dec_eq: return lean_usize_dec_eq(n(0), n(1));
         case prim_kind::usize_dec_lt: return lean_usize_dec_lt(n(0), n(1));
         case prim_kind::usize_dec_le: return lean_usize_dec_le(n(0), n(1));
-        case prim_kind::usize_of_nat: return lean_usize_of_nat(eval_arg(args[0]).m_obj);
+        case prim_kind::usize_of_nat: return lean_usize_of_nat(obj(0));
         case prim_kind::usize_to_nat: return lean_usize_to_nat(n(0));
         case prim_kind::usize_to_uint64: return lean_usize_to_uint64(n(0));
         case prim_kind::uint64_add: return lean_uint64_add(n(0), n(1));
@@ -1187,11 +1238,29 @@ private:
         case prim_kind::uint64_dec_lt: return lean_uint64_dec_lt(n(0), n(1));
         case prim_kind::uint64_dec_le: return lean_uint64_dec_le(n(0), n(1));
         case prim_kind::uint64_to_usize: return lean_uint64_to_usize(n(0));
-        case prim_kind::array_uget: return lean_array_uget(eval_arg(args[1]).m_obj, n(2));
+        case prim_kind::array_uget: return lean_array_uget(obj(1), n(2));
         case prim_kind::array_uget_borrowed:
-            return const_cast<object *>(lean_array_uget_borrowed(eval_arg(args[1]).m_obj, n(2)));
-        case prim_kind::array_uset: return lean_array_uset(eval_arg(args[1]).m_obj, n(2), eval_arg(args[3]).m_obj);
-        case prim_kind::array_usize: return lean_array_size(eval_arg(args[1]).m_obj);
+            return const_cast<object *>(lean_array_uget_borrowed(obj(1), n(2)));
+        case prim_kind::array_uset: return lean_array_uset(obj(1), n(2), obj(3));
+        case prim_kind::array_usize: return lean_array_size(obj(1));
+        case prim_kind::array_size: return lean_array_get_size(obj(1));
+        case prim_kind::array_ensure_exclusive:
+            return lean_ensure_exclusive_array(obj(1));
+        case prim_kind::array_set_exclusive_no_dec:
+            return lean_array_fset_exclusive_no_dec(obj(1), obj(2), obj(3));
+        case prim_kind::array_uset_exclusive_no_dec:
+            return lean_array_uset_exclusive_no_dec(obj(1), n(2), obj(3));
+        case prim_kind::nat_add: return lean_nat_add(obj(0), obj(1));
+        case prim_kind::nat_sub: return lean_nat_sub(obj(0), obj(1));
+        case prim_kind::nat_mul: return lean_nat_mul(obj(0), obj(1));
+        case prim_kind::nat_dec_lt: return lean_nat_dec_lt(obj(0), obj(1));
+        case prim_kind::nat_dec_le: return lean_nat_dec_le(obj(0), obj(1));
+        case prim_kind::nat_dec_eq: return lean_nat_dec_eq(obj(0), obj(1));
+        case prim_kind::nat_div: return lean_nat_div(obj(0), obj(1));
+        case prim_kind::nat_mod: return lean_nat_mod(obj(0), obj(1));
+        case prim_kind::string_dec_eq: return lean_string_dec_eq(obj(0), obj(1));
+        case prim_kind::string_utf8_byte_size: return lean_string_utf8_byte_size(obj(0));
+        case prim_kind::uint32_dec_eq: return lean_uint32_dec_eq(n(0), n(1));
         case prim_kind::none: break;
         }
         lean_unreachable();
@@ -1240,9 +1309,7 @@ private:
                                           << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
             }
             // evaluate args in old stack frame
-            for (const auto & arg : args) {
-                m_arg_stack.push_back(eval_arg(arg));
-            }
+            push_args(args);
             push_frame(e.m_decl, old_size);
             r = eval_decl_body(e.m_decl);
         }
@@ -1254,9 +1321,9 @@ private:
     object * stub_m(object ** args) {
         decl d(args[2]);
         size_t old_size = m_arg_stack.size();
-        for (size_t i = 0; i < decl_params(d).size(); i++) {
-            m_arg_stack.push_back(args[3 + i]);
-        }
+        m_arg_stack.resize(old_size + decl_params(d).size());
+        for (size_t i = 0; i < decl_params(d).size(); i++)
+            m_arg_stack[old_size + i] = args[3 + i];
         push_frame(d, old_size);
         object * r = eval_decl_body(d).m_obj;
         pop_frame(r, type::TObject);

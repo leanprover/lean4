@@ -99,26 +99,28 @@ bool has_univ_param_core(expr const & e) { return lean_expr_has_level_param(e.to
 extern "C" unsigned lean_expr_loose_bvar_range(object * e);
 unsigned get_loose_bvar_range_core(expr const & e) { return lean_expr_loose_bvar_range(e.to_obj_arg()); }
 
+static constexpr unsigned max_loose_bvar_range = (1u << 20) - 1;
+
 extern "C" LEAN_EXPORT uint64_t lean_expr_mk_data(uint32_t hash, object * bvarRange, uint32_t approxDepth, uint8_t hasFVar, uint8_t hasExprMVar, uint8_t hasLevelMVar, uint8_t hasLevelParam) {
     if (approxDepth > 255) approxDepth = 255;
     if (!is_scalar(bvarRange)) lean_internal_panic("too many bound variables");
     size_t range = unbox(bvarRange);
-    if (range > 1048575) lean_internal_panic("too many bound variables");
+    if (range > max_loose_bvar_range) lean_internal_panic("too many bound variables");
     uint32_t r = static_cast<uint32_t>(range);
     return ((uint64_t) hash) + (((uint64_t) approxDepth) << 32) + (((uint64_t) hasFVar) << 40)
     + (((uint64_t) hasExprMVar) << 41) + (((uint64_t) hasLevelMVar) << 42) + (((uint64_t) hasLevelParam) << 43)
     + (((uint64_t) r) << 44);
 }
 
-inline uint16_t get_approx_depth(uint64_t data) { return (data >> 32) & 255; }
-inline uint32_t get_bvar_range(uint64_t data) { return data >> 44; }
-
 extern "C" LEAN_EXPORT uint64_t lean_expr_mk_app_data(uint64_t fData, uint64_t aData) {
-  uint16_t depth = std::max(get_approx_depth(fData), get_approx_depth(aData)) + 1;
-  if (depth > 255) depth = 255;
-  uint32_t range = std::max(get_bvar_range(fData), get_bvar_range(aData));
-  uint32_t h = lean_uint32_mix_hash(static_cast<uint32_t>(fData), static_cast<uint32_t>(aData));
-  return ((fData | aData) & (((uint64_t) 15) << 40)) | ((uint64_t) h) | (((uint64_t) depth) << 32) | (((uint64_t) range) << 44);
+    uint32_t f = fData >> 32;
+    uint32_t a = aData >> 32;
+    uint32_t depth = std::min(std::max(f & 255, a & 255) + 1, 255u);
+    uint32_t flags = (f | a) & 0xf00;
+    // The range occupies the most significant bits, so we can take the maximum before masking.
+    uint32_t range = std::max(f, a) & 0xfffff000;
+    uint32_t h = lean_uint32_mix_hash(static_cast<uint32_t>(fData), static_cast<uint32_t>(aData));
+    return (static_cast<uint64_t>(range | flags | depth) << 32) | h;
 }
 
 // =======================================
@@ -179,10 +181,10 @@ expr mk_Prop() { return *g_Prop; }
 // Auxiliary constructors and accessors
 
 expr mk_app(expr const & f, size_t num_args, expr const * args) {
-    expr r = f;
+    obj_arg r = f.to_obj_arg();
     for (size_t i = 0; i < num_args; i++)
-        r = mk_app(r, args[i]);
-    return r;
+        r = lean_expr_mk_app(r, args[i].to_obj_arg());
+    return expr(r);
 }
 
 expr mk_app(size_t num_args, expr const * args) {
@@ -191,13 +193,10 @@ expr mk_app(size_t num_args, expr const * args) {
 }
 
 expr mk_rev_app(expr const & f, size_t num_args, expr const * args) {
-    expr r = f;
-    size_t i = num_args;
-    while (i > 0) {
-        --i;
-        r = mk_app(r, args[i]);
-    }
-    return r;
+    obj_arg r = f.to_obj_arg();
+    while (num_args > 0)
+        r = lean_expr_mk_app(r, args[--num_args].to_obj_arg());
+    return expr(r);
 }
 
 expr const & get_app_args(expr const & e, buffer<expr> & args) {
@@ -310,24 +309,39 @@ extern "C" LEAN_EXPORT uint8 lean_expr_has_loose_bvar(b_obj_arg e, b_obj_arg i) 
     return has_loose_bvar(TO_REF(expr, e), lean_unbox(i));
 }
 
+/* For both lowering and lifting, `s + offset` fits in 20 bits at every skip test.
+   At the root we check `start < get_loose_bvar_range(e)` before narrowing (#16279).
+   We descend only when the cutoff is strictly below the parent's 20-bit range (#8560).
+   A child adds at most one binder, so its cutoff is at most the parent's range.
+   Thus `s + offset < s` is impossible, even for arbitrarily deep expressions.
+   See the [arithmetic proof](../../tests/elab/shiftLooseBVarsBounds.lean).
+
+   Keep both traversals and their caches off the path that returns the input unchanged. */
+__attribute__((noinline))
+static expr lower_loose_bvars_core(expr const & e, size_t start, size_t d) {
+    // Every variable we lower satisfies idx >= s + offset >= start >= d.
+    lean_assert(start >= d);
+    unsigned s = static_cast<unsigned>(start);
+    unsigned delta = static_cast<unsigned>(d);
+    auto lower = [=](expr const & m) {
+        unsigned idx = get_loose_bvar_range(m) - 1;
+        lean_assert(bvar_idx(m) == idx);
+        return mk_bvar(idx - delta);
+    };
+    if (is_bvar(e)) return lower(e);
+    return replace_tpl(e, [=](expr const & e, unsigned offset) -> optional<expr> {
+            if (!is_bvar(e)) return none_expr();
+            lean_assert(bvar_idx(e) >= s + offset);
+            return some_expr(lower(e));
+        }, true, [=](expr const & e, unsigned offset) {
+            return s + offset >= get_loose_bvar_range(e);
+        });
+}
+
 expr lower_loose_bvars(expr const & e, size_t start, size_t d) {
     if (d == 0 || start >= get_loose_bvar_range(e))
         return e;
-    lean_assert(start >= d);
-    // The loose bvar range has 20 bits. Narrowing keeps the arithmetic of this hot traversal at 32 bits.
-    unsigned s = static_cast<unsigned>(start);
-    return replace_tpl(e, [=](expr const & e, unsigned offset) -> optional<expr> {
-            unsigned s1 = s + offset;
-            if (is_bvar(e) && bvar_idx(e) >= s1) {
-                lean_assert(bvar_idx(e) >= offset + d);
-                return some_expr(mk_bvar(bvar_idx(e) - nat(d)));
-            } else {
-                return none_expr();
-            }
-        }, true, [=](expr const & e, unsigned offset) {
-            unsigned s1 = s + offset;
-            return s1 < s || s1 >= get_loose_bvar_range(e);
-        });
+    return lower_loose_bvars_core(e, start, d);
 }
 
 expr lower_loose_bvars(expr const & e, size_t d) {
@@ -342,21 +356,33 @@ extern "C" LEAN_EXPORT object * lean_expr_lower_loose_bvars(b_obj_arg e, b_obj_a
     return lower_loose_bvars(TO_REF(expr, e), lean_unbox(s), lean_unbox(d)).steal();
 }
 
+__attribute__((noinline))
+static expr lift_loose_bvars_core(expr const & e, size_t start, size_t d) {
+    // Check d before narrowing it. The sum of two 20-bit values fits in unsigned,
+    // and mk_bvar checks that the resulting range still fits in 20 bits.
+    if (d > max_loose_bvar_range) lean_internal_panic("too many bound variables");
+    unsigned s = static_cast<unsigned>(start);
+    unsigned delta = static_cast<unsigned>(d);
+    auto lift = [=](expr const & m) {
+        unsigned idx = get_loose_bvar_range(m) - 1;
+        lean_assert(bvar_idx(m) == idx);
+        return mk_bvar(idx + delta);
+    };
+    if (is_bvar(e)) return lift(e);
+    return replace_tpl(e, [=](expr const & e, unsigned offset) -> optional<expr> {
+            if (!is_bvar(e)) return none_expr();
+            lean_assert(bvar_idx(e) >= s + offset);
+            return some_expr(lift(e));
+        }, true, [=](expr const & e, unsigned offset) {
+            // See the cutoff bound above lower_loose_bvars_core.
+            return s + offset >= get_loose_bvar_range(e);
+        });
+}
+
 expr lift_loose_bvars(expr const & e, size_t start, size_t d) {
     if (d == 0 || start >= get_loose_bvar_range(e))
         return e;
-    // The loose bvar range has 20 bits. Narrowing keeps the arithmetic of this hot traversal at 32 bits.
-    unsigned s = static_cast<unsigned>(start);
-    return replace_tpl(e, [=](expr const & e, unsigned offset) -> optional<expr> {
-            if (is_var(e) && bvar_idx(e) >= s + offset) {
-                return some_expr(mk_bvar(bvar_idx(e) + nat(d)));
-            } else {
-                return none_expr();
-            }
-        }, true, [=](expr const & e, unsigned offset) {
-            unsigned s1 = s + offset;
-            return s1 < s || s1 >= get_loose_bvar_range(e);
-        });
+    return lift_loose_bvars_core(e, start, d);
 }
 
 expr lift_loose_bvars(expr const & e, size_t d) {

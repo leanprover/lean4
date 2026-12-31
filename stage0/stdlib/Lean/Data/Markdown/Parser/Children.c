@@ -745,15 +745,15 @@ return v___x_198_;
 }
 else
 {
-if (lean_obj_tag(v_pendingList_x3f_195_) == 0)
-{
-return v___x_198_;
-}
-else
+if (!lean_is_scalar(v_pendingList_x3f_195_))
 {
 uint8_t v___x_199_; 
 v___x_199_ = 0;
 return v___x_199_;
+}
+else
+{
+return v___x_198_;
 }
 }
 }

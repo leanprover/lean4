@@ -131,12 +131,13 @@ return v___x_16_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_19_; 
 v___x_19_ = lean_box(2);
 return v___x_19_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -230,12 +231,13 @@ return v___x_41_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_44_; 
 v___x_44_ = lean_box(2);
 return v___x_44_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -339,12 +341,13 @@ return v___x_68_;
 }
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_71_; 
 v___x_71_ = lean_box(2);
 return v___x_71_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -457,7 +460,7 @@ return v_res_132_;
 LEAN_EXPORT lean_object* l_Std_Iterators_Types_Attach_instIteratorLoop___redArg___lam__1(lean_object* v_toPure_133_, lean_object* v_recur_134_, lean_object* v_it_135_, lean_object* v_____do__lift_136_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_136_) == 0)
+if (lean_ptr_tag(v_____do__lift_136_) == 0)
 {
 lean_object* v_a_137_; lean_object* v___x_138_; 
 lean_dec(v_it_135_);
@@ -513,7 +516,7 @@ lean_dec_ref_known(v_s_146_, 1);
 v___x_153_ = lean_apply_4(v_recur_142_, v_it_152_, v_acc_144_, lean_box(0), lean_box(0));
 return v___x_153_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_154_; 
 lean_dec(v_toBind_145_);
@@ -522,6 +525,7 @@ lean_dec(v_recur_142_);
 v___x_154_ = lean_apply_2(v_toPure_141_, lean_box(0), v_acc_144_);
 return v___x_154_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

@@ -1,0 +1,77 @@
+/*
+Check size, initialization, and heartbeat accounting for small objects and constructors.
+*/
+#include <lean/lean.h>
+
+int printf(char const *fmt, ...);
+void lean_initialize_runtime_module(void);
+lean_obj_res lean_io_get_num_heartbeats(void);
+
+#define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); return 1; } } while (0)
+
+static size_t heartbeats(void) {
+    return lean_unbox(lean_io_get_num_heartbeats());
+}
+
+static int check_ctor(unsigned tag, unsigned fields, unsigned bytes) {
+    size_t before = heartbeats();
+    lean_object *o = lean_alloc_ctor(tag, fields, bytes);
+    CHECK(heartbeats() == before + 1);
+    CHECK(lean_is_exclusive(o));
+    CHECK(lean_ptr_tag(o) == tag);
+    CHECK(lean_ctor_num_objs(o) == fields);
+    unsigned size = sizeof(lean_ctor_object) + fields * sizeof(void *) + bytes;
+#ifdef LEAN_MIMALLOC
+    unsigned aligned = lean_align(size, LEAN_OBJECT_SIZE_DELTA);
+    CHECK(lean_small_object_size(o) == aligned);
+    for (unsigned i = size; i < aligned; ++i)
+        CHECK(((unsigned char *)o)[i] == 0);
+#else
+    CHECK(lean_small_object_size(o) == size);
+#endif
+    for (unsigned i = 0; i < fields; ++i)
+        lean_ctor_set(o, i, lean_box(i));
+    lean_dec_ref_known(o, fields);
+    return 0;
+}
+
+/* Keep enough constructors live to exhaust a page and force several refills. */
+static int check_refills(void) {
+    enum { count = 16384 };
+    static lean_object *live[count];
+    size_t before = heartbeats();
+    for (unsigned i = 0; i < count; ++i) {
+        live[i] = lean_alloc_ctor(i % 4, 2, 0);
+        lean_ctor_set(live[i], 0, lean_box(i));
+        lean_ctor_set(live[i], 1, lean_box(0));
+    }
+    CHECK(heartbeats() == before + count);
+    for (unsigned i = 0; i < count; ++i) {
+        CHECK(lean_is_exclusive(live[i]) && lean_ptr_tag(live[i]) == i % 4);
+        CHECK(lean_ctor_num_objs(live[i]) == 2 && lean_ctor_get(live[i], 0) == lean_box(i));
+        lean_del_object(live[i]);
+    }
+    return 0;
+}
+
+int main(void) {
+    lean_initialize_runtime_module();
+    CHECK(check_refills() == 0);
+    CHECK(check_ctor(0, 0, 0) == 0);
+    CHECK(check_ctor(1, 1, 0) == 0);
+    CHECK(check_ctor(1, 0, 1) == 0);
+    CHECK(check_ctor(3, 3, 5) == 0);
+    CHECK(check_ctor(LeanMaxCtorTag, LEAN_MAX_CTOR_NUM_OBJS, LEAN_MAX_CTOR_SCALARS_SIZE) == 0);
+    for (unsigned bytes = 0; bytes <= LEAN_MAX_CTOR_SCALARS_SIZE; ++bytes)
+        CHECK(check_ctor(2, 2, bytes) == 0);
+#ifdef LEAN_MIMALLOC
+    for (unsigned n = LEAN_OBJECT_SIZE_DELTA; n <= MI_SMALL_SIZE_MAX; n += LEAN_OBJECT_SIZE_DELTA) {
+        size_t before = heartbeats();
+        lean_object *o = lean_alloc_small_object_core(n);
+        CHECK(heartbeats() == before + 1);
+        CHECK(lean_small_object_size(o) == n);
+        lean_free_small_object(o);
+    }
+#endif
+    return 0;
+}

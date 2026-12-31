@@ -60,6 +60,15 @@ instance : EmptyCollection (Trie α) :=
 instance : Inhabited (Trie α) where
   default := empty
 
+/-- Find the child whose edge is labeled `c`. A node has at most 256 distinct byte labels. -/
+@[inline] private def findChildIdx? (cs : ByteArray) (c : UInt8) : Option Nat := Id.run do
+  -- Keep the loop result unboxed. Inlining lets callers eliminate the final `Option`.
+  let mut i : USize := 0
+  for b in cs do
+    if b == c then break
+    i := i + 1
+  return if i < cs.usize then some i.toNat else none
+
 /-- Insert or update the value at the given key `s`.  -/
 partial def upsert (t : Trie α) (s : String) (f : Option α → α) : Trie α :=
   let rec insertEmpty (i : Nat) : Trie α :=
@@ -90,7 +99,7 @@ partial def upsert (t : Trie α) (s : String) (f : Option α → α) : Trie α :
     | i, node v cs ts =>
       if h : i < s.utf8ByteSize then
         let c := s.getUTF8Byte ⟨i⟩ h
-        match cs.findIdx? (· == c) with
+        match findChildIdx? cs c with
           | none   =>
             let t := insertEmpty (i + 1)
             node v (cs.push c) (ts.push t)
@@ -123,7 +132,7 @@ partial def find? (t : Trie α) (s : String) : Option α :=
     | i, node val cs ts =>
       if h : i < s.utf8ByteSize then
         let c := s.getUTF8Byte ⟨i⟩ h
-        match cs.findIdx? (· == c) with
+        match findChildIdx? cs c with
         | none   => none
         | some idx => loop (i + 1) ts[idx]!
       else
@@ -159,7 +168,7 @@ partial def findPrefix (t : Trie α) (pre : String) : Array α := go t 0
           then go t' (i + 1)
           else .empty
         | node _val cs ts =>
-          match cs.findIdx? (· == c) with
+          match findChildIdx? cs c with
           | none   => .empty
           | some idx => go ts[idx]! (i + 1)
       else
@@ -186,7 +195,7 @@ partial def matchPrefix (s : String) (t : Trie α) (i : String.Pos.Raw)
       let res := if v.isSome then v else res
       if h : i < endByte then
         let c := s.getUTF8Byte ⟨i⟩ (by simp [String.Pos.Raw.lt_iff]; omega)
-        match cs.findIdx? (· == c) with
+        match findChildIdx? cs c with
         | none => res
         | some idx => loop ts[idx]! (i + 1) res
       else

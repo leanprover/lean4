@@ -1,6 +1,7 @@
 module
 
 import all Lean.ConstTrie
+import Init.Data.ByteArray.Lemmas
 import Verif.Init.Data.Array.QSort.Basic
 
 /-!
@@ -343,23 +344,173 @@ end
 def flatPairs (cands : Array (Nat × ConstTrie α)) : List (Nat × ConstTrie α) :=
   cands.toList.flatMap fun p => p.2.children.toList.map fun c => (p.1, c)
 
+def readMask (masks : ByteArray) (hash : UInt64) : UInt8 :=
+  let i := bucketIdx hash masks.size
+  if h : i < masks.size then masks[i] else 0
+
+theorem readMask_addMask (m : ByteArray) (h : UInt64) (v : UInt8) (c : ConstTrie α) :
+    readMask (addMask v m c) h =
+      if bucketIdx c.key.hash m.size = bucketIdx h m.size then updateMask (readMask m h) v
+      else readMask m h := by
+  unfold addMask readMask
+  dsimp only
+  split
+  · have hs {i : Nat} {x : UInt8} {hi : i < m.size} : (m.set i x hi).size = m.size := by
+      simp only [ByteArray.size, ByteArray.data_set, Array.size_set]
+    simp only [hs]
+    split
+    · simp only [ByteArray.getElem_eq_getElem_data, ByteArray.data_set, Array.getElem_set]
+      split
+      · next he => simp [he]
+      · simp
+    · simp [updateMask]
+  · split
+    · split
+      · omega
+      · simp
+    · simp [updateMask]
+
+theorem childMasks_eq (cands : Array (Nat × ConstTrie α)) (covered : Array UInt64) (n : Nat) :
+    childMasks cands covered n = (flatPairs cands).foldl
+      (fun masks p => addMask (covered[p.1]!.toUInt8 &&& 127) masks p.2) (ByteArray.replicate n 255) := by
+  simp [childMasks, flatPairs, List.foldl_flatMap, List.foldl_map, ← Array.foldl_toList]
+
+theorem updateMask_le (m v : UInt8) : updateMask m v &&& m = updateMask m v := by
+  unfold updateMask
+  split
+  · next h => simp at h; rw [h.1]; rfl
+  · grind
+
+/--
+The final mask is a subset of the initial one and of every matching child's coverage bits,
+except that the first hit in an empty bucket may still carry the singleton flag.
+-/
+theorem readMask_le (covered : Array UInt64) (l : List (Nat × ConstTrie α))
+    (init : ByteArray) (h : UInt64) :
+    let m := readMask (l.foldl
+      (fun masks p => addMask (covered[p.1]!.toUInt8 &&& 127) masks p.2) init) h
+    m &&& readMask init h = m ∧
+    ∀ x ∈ l, x.2.key.hash = h → m &&& (covered[x.1]!.toUInt8 &&& 127) = m ∨
+      (readMask init h = 255 ∧ ∀ y ∈ l, y.2.key.hash = h → x = y) := by
+  induction l generalizing init with
+  | nil => simp [UInt8.and_self]
+  | cons p l ih =>
+    obtain ⟨ih₁, ih₂⟩ := ih (addMask (covered[p.1]!.toUInt8 &&& 127) init p.2)
+    simp only [List.foldl_cons]
+    generalize readMask (List.foldl _ _ _) _ = r at *
+    generalize he : readMask (addMask _ _ _) h = b at ih₁ ih₂
+    have hb : b &&& readMask init h = b := by
+      rw [← he, readMask_addMask]
+      split
+      · exact updateMask_le _ _
+      · exact UInt8.and_self
+    have hp (hk : p.2.key.hash = h) : b = updateMask (readMask init h)
+        (covered[p.1]!.toUInt8 &&& 127) := by
+      rw [← he, readMask_addMask, hk, ite_eq_left rfl]
+    have hn (hk : p.2.key.hash = h) : b ≠ 255 := by
+      rw [hp hk, updateMask]
+      split
+      · decide
+      · intro heq
+        have he' := congrArg (· &&& (127 : UInt8)) heq
+        simp only [UInt8.and_assoc, UInt8.and_self] at he'
+        rw [heq] at he'
+        contradiction
+    refine ⟨by grind, ?_⟩
+    intro x hx hk
+    rcases List.mem_cons.mp hx with rfl | hx
+    · have h := hp hk
+      unfold updateMask at h
+      split at h
+      · next hu =>
+        simp only [Bool.and_eq_true, beq_iff_eq] at hu
+        by_cases hz : r = 0
+        · simp [hz]
+        · right
+          refine ⟨hu.1, fun y hy hyk => ?_⟩
+          rcases List.mem_cons.mp hy with rfl | hy
+          · rfl
+          · have hr := (ih₂ y hy hyk).resolve_right (fun h' => hn hk h'.1)
+            have hr' : r &&& 127 = r := by grind
+            rw [h] at ih₁
+            have : r &&& (128 &&& 127) = r := by rw [← UInt8.and_assoc, ih₁, hr']
+            rw [show (128 : UInt8) &&& 127 = 0 from rfl, UInt8.and_zero] at this
+            exact absurd this.symm hz
+      · left; grind
+    · rcases ih₂ x hx hk with heq | ⟨h₁, h₂⟩
+      · exact .inl heq
+      · rw [h₁] at hb
+        have hi : readMask init h = 255 := by
+          rw [show (255 : UInt8) = -1 from rfl, UInt8.neg_one_and] at hb
+          exact hb
+        exact .inr ⟨hi, fun y hy hyk => (List.mem_cons.mp hy).elim
+          (fun he => False.elim (hn (he ▸ hyk) h₁)) (fun hy => h₂ y hy hyk)⟩
+
+def selected (cands : Array (Nat × ConstTrie α)) (covered : Array UInt64) (total : Nat)
+    (x : Nat × ConstTrie α) : Bool :=
+  needsCheck (masksFor cands covered total) x.2.key.hash
+
+/-- Children with the same key and disjoint masks both survive the bucket filter. -/
+theorem selected_of_disjoint (covered : Array UInt64) (total : Nat)
+    {x y : Nat × ConstTrie α} (hx : x ∈ flatPairs cands) (hy : y ∈ flatPairs cands)
+    (hxy : x ≠ y) (hkey : x.2.key = y.2.key)
+    (hcov : covered.isEmpty ∨ covered[x.1]! &&& covered[y.1]! = 0) :
+    selected cands covered total x = true ∧ selected cands covered total y = true := by
+  unfold selected masksFor
+  rw [← hkey, and_self]
+  split
+  · rfl
+  · next h =>
+    have hc := hcov.resolve_left (fun he => h (by simp [he]))
+    have h₁ := (readMask_le covered (flatPairs cands) (ByteArray.replicate (bucketCount total) 255)
+      x.2.key.hash).2
+    rw [← childMasks_eq] at h₁
+    have he : y.2.key.hash = x.2.key.hash := by rw [hkey]
+    have hm := (h₁ x hx rfl).resolve_right (fun h => hxy (h.2 y hy he))
+    have hn := (h₁ y hy he).resolve_right (fun h => hxy (h.2 x hx rfl).symm)
+    have hz : readMask (childMasks cands covered (bucketCount total)) x.2.key.hash = 0 := by
+      generalize readMask _ _ = r at *
+      rw [← hm, ← hn]
+      have ht : covered[y.1]!.toUInt8 &&& covered[x.1]!.toUInt8 = 0 := by
+        rw [UInt8.and_comm, ← UInt64.toUInt8_and, hc]; rfl
+      calc
+        _ = r &&& (covered[y.1]!.toUInt8 &&& covered[x.1]!.toUInt8) &&& (127 &&& 127) := by ac_rfl
+        _ = 0 := by rw [ht]; simp
+    unfold needsCheck
+    split
+    · rfl
+    · unfold readMask at hz
+      dsimp only at hz ⊢
+      split
+      · next hi => rw [dite_eq_left hi] at hz; simp [hz]
+      · rfl
+
 def ltE (a b : Elem cands) : Bool := a.1 < b.1 || (a.1 == b.1 && a.idx < b.idx)
 
-theorem foldChildGroups_eq (init : σ) (single : σ → Nat → ConstTrie α → σ)
+theorem foldl_filter_push {xs : Array α} {p : α → Bool} {f : α → β}
+    {init : Array β} (h : stop = xs.size) :
+    xs.foldl (fun a x => if p x then a.push (f x) else a) init 0 stop =
+      init ++ (xs.filter p).map f := by
+  subst stop
+  rw [← Array.foldl_filter, Array.foldl_push_eq_append rfl]
+
+theorem foldChildGroups_eq (covered : Array UInt64) (init : σ) (single : σ → Nat → ConstTrie α → σ)
     (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
       (∀ x ∈ g, IsCandChild cands x.2) → σ) :
-    ∃ all : Array (Elem cands),
-      foldChildGroups cands init single multi =
+    ∃ (total : Nat) (all : Array (Elem cands)),
+      foldChildGroups cands init single multi covered =
         foldChildGroups.go cands single multi (all.qsort ltE) 0 init ∧
       all.toList.map (fun x => (x.1, pr x)) =
-        (flatPairs cands).map (fun z => (z.2.key.hash, z)) := by
-  refine ⟨_, rfl, ?_⟩
-  simp
+        ((flatPairs cands).filter (selected cands covered total)).map (fun z => (z.2.key.hash, z)) := by
+  refine ⟨cands.foldl (fun n p => n + p.2.children.size) 0, _, rfl, ?_⟩
+  simp [foldl_filter_push]
   rw [show cands.size = cands.attach.size by simp, Array.foldl_append_eq_append]
   change List.map _ (Array.toList (_ ++ Array.flatten _)) = _
-  simp [flatPairs, pr, Function.comp_def, List.flatMap]
+  simp [selected, flatPairs, pr, Function.comp_def, List.filter_map, List.flatMap]
+  let masks := masksFor cands covered (cands.foldl (fun n p => n + p.2.children.size) 0)
   exact congrArg _ (List.attach_map_val (f := fun (p : Nat × ConstTrie α) =>
-    p.2.children.toList.map fun c => (c.key.hash, p.1, c)))
+    (p.2.children.toList.filter fun c => needsCheck masks c.key.hash).map fun c =>
+      (c.key.hash, p.1, c)))
 
 theorem ltE_iff {a b : Elem cands} :
     ltE a b = true ↔ a.1.toNat < b.1.toNat ∨ (a.1.toNat = b.1.toNat ∧ a.idx < b.idx) := by
@@ -380,14 +531,14 @@ theorem ltE_trans (a b c : Elem cands) (h₁ : ltE a b = true) (h₂ : ltE b c =
     ltE a c = true := by
   rw [ltE_iff] at *; omega
 
-theorem sorted_facts (all : Array (Elem cands))
+theorem sorted_facts (covered : Array UInt64) (total : Nat) (all : Array (Elem cands))
     (hall : all.toList.map (fun x => (x.1, pr x)) =
-      (flatPairs cands).map (fun z => (z.2.key.hash, z)))
+      ((flatPairs cands).filter (selected cands covered total)).map (fun z => (z.2.key.hash, z)))
     (sorted : Array (Elem cands)) (hsd : sorted = all.qsort ltE) :
     (∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].c.1.key.hash) ∧
     (∀ p q (hpq : p ≤ q) (hq : q < sorted.size),
       (sorted[p]'(by omega)).1.toNat ≤ sorted[q].1.toNat) ∧
-    (sorted.toList.map pr).Perm (flatPairs cands) ∧
+    (sorted.toList.map pr).Perm ((flatPairs cands).filter (selected cands covered total)) ∧
     (sorted.toList.map pr).Pairwise (fun a b => a.2.key.hash = b.2.key.hash → a.1 ≤ b.1) := by
   have hspec := Verif.Array.QSort.qsort_spec ltE ltE_asymm ltE_trans all
   have hperm : sorted.Perm all := hsd ▸ hspec.1
@@ -396,7 +547,7 @@ theorem sorted_facts (all : Array (Elem cands))
   have hS1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].c.1.key.hash := by
     intro k h
     have hm : sorted[k] ∈ all := hperm.mem_iff.mp (Array.getElem_mem h)
-    have : (sorted[k].1, pr sorted[k]) ∈ (flatPairs cands).map (fun z => (z.2.key.hash, z)) := by
+    have : (sorted[k].1, pr sorted[k]) ∈ ((flatPairs cands).filter (selected cands covered total)).map (fun z => (z.2.key.hash, z)) := by
       rw [← hall]; exact List.mem_map_of_mem (Array.mem_toList_iff.mpr hm)
     obtain ⟨z, _, hz⟩ := List.mem_map.mp this
     obtain ⟨h1, rfl⟩ := Prod.mk.inj hz
@@ -406,7 +557,7 @@ theorem sorted_facts (all : Array (Elem cands))
     rcases Nat.eq_or_lt_of_le hpq with rfl | h
     · exact Nat.le_refl _
     · have := not_ltE_iff.mp (hsorted p q h hq); omega
-  · have h1 : (all.toList.map pr) = flatPairs cands := by
+  · have h1 : (all.toList.map pr) = (flatPairs cands).filter (selected cands covered total) := by
       have := congrArg (List.map Prod.snd) hall
       simpa [Function.comp_def] using this
     rw [← h1]
@@ -421,7 +572,8 @@ theorem sorted_facts (all : Array (Elem cands))
 
 /-- A group passed to `multi` by `foldChildGroups`. -/
 def GoodGroup' (cands : Array (Nat × ConstTrie α)) (g : Array (Nat × ConstTrie α)) : Prop :=
-  (∃ l : List (Nat × ConstTrie α), l.Perm (flatPairs cands) ∧ g.toList.Sublist l ∧
+  (∃ (l : List (Nat × ConstTrie α)) (f : Nat × ConstTrie α → Bool),
+    l.Perm ((flatPairs cands).filter f) ∧ g.toList.Sublist l ∧
     l.Pairwise (fun a b => a.2.key.hash = b.2.key.hash → a.1 ≤ b.1)) ∧
   ∀ z ∈ g, z.2.key.hash = g[0]!.2.key.hash ∧ lastPartEq g[0]!.2.key z.2.key = true
 
@@ -429,32 +581,33 @@ section
 variable {single : σ → Nat → ConstTrie α → σ}
   {multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size → (∀ x ∈ g, IsCandChild cands x.2) → σ}
 
-theorem foldChildGroups_inv (init : σ) (Inv : σ → Prop) (h₀ : Inv init)
+theorem foldChildGroups_inv {covered : Array UInt64} (init : σ) (Inv : σ → Prop) (h₀ : Inv init)
     (hs : ∀ s i c, Inv s → Inv (single s i c))
     (hm : ∀ s g h₁ h₂, Inv s → GoodGroup' cands g → Inv (multi s g h₁ h₂)) :
-    Inv (foldChildGroups cands init single multi) := by
-  obtain ⟨all, heq, hall⟩ := foldChildGroups_eq init single multi
-  obtain ⟨hS1, -, hperm, hpw⟩ := sorted_facts all hall _ rfl
+    Inv (foldChildGroups cands init single multi covered) := by
+  obtain ⟨n, all, heq, hall⟩ := foldChildGroups_eq covered init single multi
+  obtain ⟨hS1, -, hperm, hpw⟩ := sorted_facts covered n all hall _ rfl
   rw [heq]
   refine go_inv _ hS1 Inv hs (fun s g h₁ h₂ hi hg => hm s g h₁ h₂ hi ?_) 0 init h₀
-  exact ⟨⟨_, hperm, hg.1, hpw⟩, hg.2⟩
+  exact ⟨⟨_, _, hperm, hg.1, hpw⟩, hg.2⟩
 
-theorem foldChildGroups_complete (init : σ) (Q : σ → Prop)
+theorem foldChildGroups_complete {covered : Array UInt64} (init : σ) (Q : σ → Prop)
     (hs : ∀ s i c, Q s → Q (single s i c)) (hm : ∀ s g h₁ h₂, Q s → Q (multi s g h₁ h₂))
     (x y : Nat × ConstTrie α) (hx : x ∈ flatPairs cands) (hy : y ∈ flatPairs cands) (hxy : x ≠ y)
-    (hkey : x.2.key = y.2.key)
+    (hkey : x.2.key = y.2.key) (hcov : covered.isEmpty ∨ covered[x.1]! &&& covered[y.1]! = 0)
     (hmulti : ∀ s g h₁ h₂, GoodGroup' cands g → x ∈ g → y ∈ g → Q (multi s g h₁ h₂)) :
-    Q (foldChildGroups cands init single multi) := by
-  obtain ⟨all, heq, hall⟩ := foldChildGroups_eq init single multi
-  obtain ⟨hS1, hmono, hperm, hpw⟩ := sorted_facts all hall _ rfl
+    Q (foldChildGroups cands init single multi covered) := by
+  obtain ⟨n, all, heq, hall⟩ := foldChildGroups_eq covered init single multi
+  obtain ⟨hS1, hmono, hperm, hpw⟩ := sorted_facts covered n all hall _ rfl
   rw [heq]
-  obtain ⟨p, hp, hpx⟩ := List.getElem_of_mem (hperm.mem_iff.mpr hx)
-  obtain ⟨q, hq, hqy⟩ := List.getElem_of_mem (hperm.mem_iff.mpr hy)
+  obtain ⟨hx', hy'⟩ := selected_of_disjoint covered n hx hy hxy hkey hcov
+  obtain ⟨p, hp, hpx⟩ := List.getElem_of_mem (hperm.mem_iff.mpr (List.mem_filter.mpr ⟨hx, hx'⟩))
+  obtain ⟨q, hq, hqy⟩ := List.getElem_of_mem (hperm.mem_iff.mpr (List.mem_filter.mpr ⟨hy, hy'⟩))
   simp only [List.getElem_map, Array.getElem_toList, List.length_map, Array.length_toList]
     at hpx hqy hp hq
   subst hpx hqy
   exact go_complete _ hS1 hmono Q hs hm p q hp hq hxy hkey
-    (fun s g h₁ h₂ hg hxg hyg => hmulti s g h₁ h₂ ⟨⟨_, hperm, hg.1, hpw⟩, hg.2⟩ hxg hyg) 0 init
+    (fun s g h₁ h₂ hg hxg hyg => hmulti s g h₁ h₂ ⟨⟨_, _, hperm, hg.1, hpw⟩, hg.2⟩ hxg hyg) 0 init
     (.inl ⟨Nat.zero_le _, Nat.zero_le _⟩)
 
 end
@@ -472,7 +625,7 @@ theorem collectDupsAux_eq (covered : Array UInt64) (key : Name) (cands : Array (
           (if 1 < (cands.filterMap fun p => p.2.val?.map ((·, p.1))).size then
             acc.push { name := key, entries := cands.filterMap fun p => p.2.val?.map ((·, p.1)) }
           else acc)
-          (fun acc _ _ => acc) (fun acc g _ _ => collectDupsAux covered g[0]!.2.key g acc) := by
+          (fun acc _ _ => acc) (fun acc g _ _ => collectDupsAux covered g[0]!.2.key g acc) covered := by
   rw [collectDupsAux]
   by_cases hc : covered.isEmpty <;> simp [hc] <;> repeat' split
   all_goals rfl
@@ -647,8 +800,8 @@ decreasing_by exact maxSize_lt h₁ h₂
 
 theorem GoodGroup'.mem_flat {cands g : Array (Nat × ConstTrie α)} (hg : GoodGroup' cands g)
     (hz : z ∈ g) : z ∈ flatPairs cands := by
-  obtain ⟨⟨l, hperm, hsub, -⟩, -⟩ := hg
-  exact hperm.mem_iff.mp (hsub.subset (Array.mem_toList_iff.mpr hz))
+  obtain ⟨⟨l, f, hperm, hsub, -⟩, -⟩ := hg
+  exact (List.mem_filter.mp (hperm.mem_iff.mp (hsub.subset (Array.mem_toList_iff.mpr hz)))).1
 
 theorem GoodGroup'.wf {cands g : Array (Nat × ConstTrie α)} (hg : GoodGroup' cands g)
     (hne : 0 < g.size) (hwf : ∀ p ∈ cands, WF p.2 ∧ p.2.key = K) :
@@ -709,7 +862,7 @@ theorem collectDupsAux_complete (covered : Array UInt64) (K : Name)
       (fun (s : Array (Duplicate α)) =>
         ∃ d ∈ s, d.name = n ∧ (vi, i) ∈ d.entries ∧ (vj, j) ∈ d.entries)
       (fun s i c h => h) hQm (i, ci) (j, cj) (mem_flatPairs.mpr ⟨_, hi, hci⟩)
-      (mem_flatPairs.mpr ⟨_, hj, hcj⟩) (by simp [hij]) hkey
+      (mem_flatPairs.mpr ⟨_, hj, hcj⟩) (by simp [hij]) hkey hcov
     intro s g h₁ h₂ hg hxg hyg
     exact collectDupsAux_complete covered _ g s (hg.wf h₁ hwf) hxg hyg hij hvci hvcj hcov
 termination_by maxSize cands
@@ -737,9 +890,10 @@ theorem GoodGroup'.ordered {cands g : Array (Nat × ConstTrie α)} (hg : GoodGro
     (hord : cands.toList.Pairwise (fun a b => a.1 < b.1)) :
     g.toList.Pairwise (fun a b => a.1 < b.1) := by
   have hkeys := hg.wf hne hwf
-  have ⟨⟨l, hperm, hsub, hpw⟩, hhash⟩ := hg
+  have ⟨⟨l, f, hperm, hsub, hpw⟩, hhash⟩ := hg
   have hnd : g.toList.Nodup :=
-    hsub.nodup (hperm.nodup_iff.mpr (flatPairs_nodup (fun p hp => (hwf p hp).1) hord))
+    hsub.nodup (hperm.nodup_iff.mpr (List.filter_sublist.nodup
+      (flatPairs_nodup (fun p hp => (hwf p hp).1) hord)))
   have hle : g.toList.Pairwise (fun a b => a.1 ≤ b.1) := by
     refine (hpw.sublist hsub).imp_of_mem fun ha hb h => h ?_
     rw [(hhash _ (Array.mem_toList_iff.mp ha)).1, (hhash _ (Array.mem_toList_iff.mp hb)).1]

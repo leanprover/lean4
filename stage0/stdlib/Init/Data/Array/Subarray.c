@@ -2053,9 +2053,9 @@ return v___x_571_;
 LEAN_EXPORT lean_object* l_Subarray_all___redArg___lam__0___boxed(lean_object* v_p_572_, lean_object* v___x_573_, lean_object* v_v_574_){
 _start:
 {
-uint8_t v___x_337__boxed_575_; uint8_t v_res_576_; lean_object* v_r_577_; 
-v___x_337__boxed_575_ = lean_unbox(v___x_573_);
-v_res_576_ = l_Subarray_all___redArg___lam__0(v_p_572_, v___x_337__boxed_575_, v_v_574_);
+uint8_t v___x_146__boxed_575_; uint8_t v_res_576_; lean_object* v_r_577_; 
+v___x_146__boxed_575_ = lean_unbox(v___x_573_);
+v_res_576_ = l_Subarray_all___redArg___lam__0(v_p_572_, v___x_146__boxed_575_, v_v_574_);
 v_r_577_ = lean_box(v_res_576_);
 return v_r_577_;
 }
@@ -2295,14 +2295,7 @@ return v___x_651_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Subarray_0__Subarray_findSomeRevM_x3f_find___redArg___lam__0(lean_object* v_inst_652_, lean_object* v_as_653_, lean_object* v_f_654_, lean_object* v_n_655_, lean_object* v_toPure_656_, lean_object* v_r_657_){
 _start:
 {
-if (lean_obj_tag(v_r_657_) == 0)
-{
-lean_object* v___x_658_; 
-lean_dec(v_toPure_656_);
-v___x_658_ = l___private_Init_Data_Array_Subarray_0__Subarray_findSomeRevM_x3f_find___redArg(v_inst_652_, v_as_653_, v_f_654_, v_n_655_);
-return v___x_658_;
-}
-else
+if (!lean_is_scalar(v_r_657_))
 {
 lean_object* v___x_659_; 
 lean_dec(v_f_654_);
@@ -2310,6 +2303,13 @@ lean_dec_ref(v_as_653_);
 lean_dec_ref(v_inst_652_);
 v___x_659_ = lean_apply_2(v_toPure_656_, lean_box(0), v_r_657_);
 return v___x_659_;
+}
+else
+{
+lean_object* v___x_658_; 
+lean_dec(v_toPure_656_);
+v___x_658_ = l___private_Init_Data_Array_Subarray_0__Subarray_findSomeRevM_x3f_find___redArg(v_inst_652_, v_as_653_, v_f_654_, v_n_655_);
+return v___x_658_;
 }
 }
 }

@@ -114,6 +114,8 @@ def ClientCapabilities.rpcWireFormat (c : ClientCapabilities) : RpcWireFormat :=
 structure LeanServerCapabilities where
   moduleHierarchyProvider? : Option ModuleHierarchyOptions
   rpcProvider? : Option RpcOptions
+  /-- Set if the server supports the `$/lean/extraFoldingRanges` request. -/
+  extraFoldingRangeProvider? : Option ExtraFoldingRangeOptions
   deriving FromJson, ToJson
 
 -- TODO largely unimplemented

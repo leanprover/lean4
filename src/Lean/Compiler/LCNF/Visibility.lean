@@ -18,6 +18,7 @@ namespace Lean.Compiler.LCNF
 
 private partial def collectUsedDecls (code : Code pu) (s : NameSet := {}) : NameSet :=
   match code with
+  | .letValues _ f _ k _ => collectUsedDecls k (s.insert f)
   | .let decl k => collectUsedDecls k <| collectLetValue decl.value s
   | .jp decl k | .fun decl k _ => collectUsedDecls decl.value <| collectUsedDecls k s
   | .cases c =>

@@ -13,6 +13,7 @@ namespace Lean.Meta.Grind
 
 def instantiateExtTheorem (thm : Ext.ExtTheorem) (e : Expr) : GoalM Unit := withNewMCtxDepth do
   unless (← getGeneration e) < (← getMaxGeneration) do return ()
+  if (← checkMaxExtInstancesExceeded) then return ()
   let_expr Eq α lhs rhs := e | return ()
   let c ← mkConstWithFreshMVarLevels thm.declName
   let (mvars, bis, type) ← withDefault <| forallMetaTelescopeReducing (← inferType c)
@@ -49,5 +50,6 @@ def instantiateExtTheorem (thm : Ext.ExtTheorem) (e : Expr) : GoalM Unit := with
     return ()
   trace[grind.ext] "{thm.declName}: {prop'}"
   addNewRawFact proof' prop' ((← getGeneration e) + 1) (.ext thm.declName) .other
+  modify fun s => { s with numExtInstances := s.numExtInstances + 1 }
 
 end Lean.Meta.Grind

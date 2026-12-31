@@ -62,7 +62,29 @@ LEAN_EXPORT lean_object* l_List_scanr(lean_object*, lean_object*, lean_object*, 
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Scan_Basic_0__List_scanAuxM_go___redArg(lean_object* v_inst_1_, lean_object* v_f_2_, lean_object* v_a_3_, lean_object* v_a_4_, lean_object* v_a_5_){
 _start:
 {
-if (lean_obj_tag(v_a_3_) == 0)
+if (!lean_is_scalar(v_a_3_))
+{
+lean_object* v_toBind_18_; lean_object* v_head_19_; lean_object* v_tail_20_; lean_object* v___f_21_; lean_object* v___x_22_; lean_object* v___x_23_; 
+v_toBind_18_ = lean_ctor_get(v_inst_1_, 1);
+lean_inc(v_toBind_18_);
+v_head_19_ = lean_ctor_get(v_a_3_, 0);
+lean_inc(v_head_19_);
+v_tail_20_ = lean_ctor_get(v_a_3_, 1);
+lean_inc(v_tail_20_);
+lean_dec_ref_known(v_a_3_, 2);
+lean_inc(v_f_2_);
+lean_inc(v_a_4_);
+v___f_21_ = lean_alloc_closure((void*)(l___private_Init_Data_List_Scan_Basic_0__List_scanAuxM_go___redArg___lam__0), 6, 5);
+lean_closure_set(v___f_21_, 0, v_a_4_);
+lean_closure_set(v___f_21_, 1, v_a_5_);
+lean_closure_set(v___f_21_, 2, v_inst_1_);
+lean_closure_set(v___f_21_, 3, v_f_2_);
+lean_closure_set(v___f_21_, 4, v_tail_20_);
+v___x_22_ = lean_apply_2(v_f_2_, v_a_4_, v_head_19_);
+v___x_23_ = lean_apply_4(v_toBind_18_, lean_box(0), lean_box(0), v___x_22_, v___f_21_);
+return v___x_23_;
+}
+else
 {
 lean_object* v_toApplicative_6_; lean_object* v___x_8_; uint8_t v_isShared_9_; uint8_t v_isSharedCheck_15_; 
 v_toApplicative_6_ = lean_ctor_get(v_inst_1_, 0);
@@ -117,28 +139,6 @@ v___x_13_ = lean_apply_2(v_toPure_10_, lean_box(0), v___x_12_);
 return v___x_13_;
 }
 }
-}
-else
-{
-lean_object* v_toBind_18_; lean_object* v_head_19_; lean_object* v_tail_20_; lean_object* v___f_21_; lean_object* v___x_22_; lean_object* v___x_23_; 
-v_toBind_18_ = lean_ctor_get(v_inst_1_, 1);
-lean_inc(v_toBind_18_);
-v_head_19_ = lean_ctor_get(v_a_3_, 0);
-lean_inc(v_head_19_);
-v_tail_20_ = lean_ctor_get(v_a_3_, 1);
-lean_inc(v_tail_20_);
-lean_dec_ref_known(v_a_3_, 2);
-lean_inc(v_f_2_);
-lean_inc(v_a_4_);
-v___f_21_ = lean_alloc_closure((void*)(l___private_Init_Data_List_Scan_Basic_0__List_scanAuxM_go___redArg___lam__0), 6, 5);
-lean_closure_set(v___f_21_, 0, v_a_4_);
-lean_closure_set(v___f_21_, 1, v_a_5_);
-lean_closure_set(v___f_21_, 2, v_inst_1_);
-lean_closure_set(v___f_21_, 3, v_f_2_);
-lean_closure_set(v___f_21_, 4, v_tail_20_);
-v___x_22_ = lean_apply_2(v_f_2_, v_a_4_, v_head_19_);
-v___x_23_ = lean_apply_4(v_toBind_18_, lean_box(0), lean_box(0), v___x_22_, v___f_21_);
-return v___x_23_;
 }
 }
 }

@@ -191,23 +191,9 @@ LEAN_EXPORT lean_object* l_List_MergeSort_Internal_mergeSortTR_u2082(lean_object
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Impl_0__List_MergeSort_Internal_mergeTR_go___redArg(lean_object* v_le_1_, lean_object* v_a_2_, lean_object* v_a_3_, lean_object* v_a_4_){
 _start:
 {
-if (lean_obj_tag(v_a_2_) == 0)
+if (!lean_is_scalar(v_a_2_))
 {
-lean_object* v___x_5_; 
-lean_dec_ref(v_le_1_);
-v___x_5_ = l_List_reverseAux___redArg(v_a_4_, v_a_3_);
-return v___x_5_;
-}
-else
-{
-if (lean_obj_tag(v_a_3_) == 0)
-{
-lean_object* v___x_6_; 
-lean_dec_ref(v_le_1_);
-v___x_6_ = l_List_reverseAux___redArg(v_a_4_, v_a_2_);
-return v___x_6_;
-}
-else
+if (!lean_is_scalar(v_a_3_))
 {
 lean_object* v_head_7_; lean_object* v_tail_8_; lean_object* v_head_9_; lean_object* v_tail_10_; lean_object* v___x_11_; uint8_t v___x_12_; 
 v_head_7_ = lean_ctor_get(v_a_2_, 0);
@@ -320,6 +306,20 @@ goto _start;
 }
 }
 }
+else
+{
+lean_object* v___x_6_; 
+lean_dec_ref(v_le_1_);
+v___x_6_ = l_List_reverseAux___redArg(v_a_4_, v_a_2_);
+return v___x_6_;
+}
+}
+else
+{
+lean_object* v___x_5_; 
+lean_dec_ref(v_le_1_);
+v___x_5_ = l_List_reverseAux___redArg(v_a_4_, v_a_3_);
+return v___x_5_;
 }
 }
 }
@@ -351,16 +351,7 @@ return v___x_48_;
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Impl_0__List_MergeSort_Internal_splitRevAt_go___redArg(lean_object* v_a_49_, lean_object* v_a_50_, lean_object* v_a_51_){
 _start:
 {
-if (lean_obj_tag(v_a_49_) == 0)
-{
-lean_object* v___x_52_; 
-lean_dec(v_a_50_);
-v___x_52_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_52_, 0, v_a_51_);
-lean_ctor_set(v___x_52_, 1, v_a_49_);
-return v___x_52_;
-}
-else
+if (!lean_is_scalar(v_a_49_))
 {
 lean_object* v_head_53_; lean_object* v_tail_54_; lean_object* v_zero_55_; uint8_t v_isZero_56_; 
 v_head_53_ = lean_ctor_get(v_a_49_, 0);
@@ -430,6 +421,15 @@ goto _start;
 }
 }
 }
+}
+else
+{
+lean_object* v___x_52_; 
+lean_dec(v_a_50_);
+v___x_52_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_52_, 0, v_a_51_);
+lean_ctor_set(v___x_52_, 1, v_a_49_);
+return v___x_52_;
 }
 }
 }

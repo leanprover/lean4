@@ -36,14 +36,7 @@ return v___x_9_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_FilterMap_0__Std_Internal_optionPelim_x27___redArg(lean_object* v_t_10_, lean_object* v_n_11_, lean_object* v_s_12_){
 _start:
 {
-if (lean_obj_tag(v_t_10_) == 0)
-{
-lean_object* v___x_13_; 
-lean_dec(v_s_12_);
-v___x_13_ = lean_apply_1(v_n_11_, lean_box(0));
-return v___x_13_;
-}
-else
+if (!lean_is_scalar(v_t_10_))
 {
 lean_object* v_val_14_; lean_object* v___x_15_; 
 lean_dec(v_n_11_);
@@ -52,6 +45,13 @@ lean_inc(v_val_14_);
 lean_dec_ref_known(v_t_10_, 1);
 v___x_15_ = lean_apply_2(v_s_12_, v_val_14_, lean_box(0));
 return v___x_15_;
+}
+else
+{
+lean_object* v___x_13_; 
+lean_dec(v_s_12_);
+v___x_13_ = lean_apply_1(v_n_11_, lean_box(0));
+return v___x_13_;
 }
 }
 }

@@ -203,7 +203,11 @@ static const lean_string_object l___private_Lean_Cadical_Basic_0__Lean_Cadical_S
 static const lean_object* l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__3 = (const lean_object*)&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__3_value;
 static const lean_ctor_object l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 18}, .m_objs = {((lean_object*)&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__3_value)}};
 static const lean_object* l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4 = (const lean_object*)&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4_value;
-LEAN_EXPORT lean_object* l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit(lean_object*, uint8_t);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit(lean_object*, uint8_t);
 LEAN_EXPORT lean_object* l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_new();
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_new___boxed(lean_object*);
@@ -211,9 +215,9 @@ LEAN_EXPORT uint16_t l_Lean_Cadical_Solver_state(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_state___boxed(lean_object*, lean_object*);
 static lean_once_cell_t l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0;
-LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_clause_spec__1(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_panic___at___00Lean_Cadical_Solver_clause_spec__1(lean_object*);
 LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_clause_spec__1___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(lean_object*, lean_object*, size_t, size_t, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(lean_object*, lean_object*, size_t, size_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Cadical_Solver_clause___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 19, .m_capacity = 19, .m_length = 18, .m_data = "Lean.Cadical.Basic"};
 static const lean_object* l_Lean_Cadical_Solver_clause___closed__0 = (const lean_object*)&l_Lean_Cadical_Solver_clause___closed__0_value;
@@ -223,7 +227,7 @@ static const lean_string_object l_Lean_Cadical_Solver_clause___closed__2_value =
 static const lean_object* l_Lean_Cadical_Solver_clause___closed__2 = (const lean_object*)&l_Lean_Cadical_Solver_clause___closed__2_value;
 static lean_once_cell_t l_Lean_Cadical_Solver_clause___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Cadical_Solver_clause___closed__3;
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_clause(lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_clause(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_clause___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_inconsistent(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_inconsistent___boxed(lean_object*, lean_object*);
@@ -233,7 +237,7 @@ static const lean_string_object l_Lean_Cadical_Solver_assume___closed__1_value =
 static const lean_object* l_Lean_Cadical_Solver_assume___closed__1 = (const lean_object*)&l_Lean_Cadical_Solver_assume___closed__1_value;
 static lean_once_cell_t l_Lean_Cadical_Solver_assume___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Cadical_Solver_assume___closed__2;
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_assume(lean_object*, lean_object*, uint8_t);
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_assume(lean_object*, lean_object*, uint8_t);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_assume___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0;
@@ -265,7 +269,7 @@ static const lean_string_object l_Lean_Cadical_Solver_val___closed__3_value = {.
 static const lean_object* l_Lean_Cadical_Solver_val___closed__3 = (const lean_object*)&l_Lean_Cadical_Solver_val___closed__3_value;
 static lean_once_cell_t l_Lean_Cadical_Solver_val___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Cadical_Solver_val___closed__4;
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_val(lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_val(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_val___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_resetAssumptions(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_resetAssumptions___boxed(lean_object*, lean_object*);
@@ -321,11 +325,11 @@ static lean_once_cell_t l_Lean_Cadical_Solver_terminate___closed__2_once = LEAN_
 static lean_object* l_Lean_Cadical_Solver_terminate___closed__2;
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_terminate(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_terminate___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printConfigurations();
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_printConfigurations();
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printConfigurations___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printStatistics(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_printStatistics(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printStatistics___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printResources(lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_printResources(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printResources___boxed(lean_object*, lean_object*);
 static uint16_t _init_l_Lean_Cadical_instInhabitedState_default(void){
 _start:
@@ -975,12 +979,13 @@ uint64_t v___x_207_;
 v___x_207_ = 1ULL;
 return v___x_207_;
 }
-default: 
+case 2:
 {
 uint64_t v___x_208_; 
 v___x_208_ = 2ULL;
 return v___x_208_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1058,7 +1063,7 @@ v___y_238_ = v___x_258_;
 goto v___jp_237_;
 }
 }
-default: 
+case 2:
 {
 lean_object* v___x_259_; uint8_t v___x_260_; 
 v___x_259_ = lean_unsigned_to_nat(1024u);
@@ -1078,6 +1083,7 @@ v___y_245_ = v___x_262_;
 goto v___jp_244_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_230_:
 {
@@ -1180,12 +1186,13 @@ uint32_t v___x_277_;
 v___x_277_ = lean_uint32_once(&l_Lean_Cadical_Status_toInt32___closed__1, &l_Lean_Cadical_Status_toInt32___closed__1_once, _init_l_Lean_Cadical_Status_toInt32___closed__1);
 return v___x_277_;
 }
-default: 
+case 2:
 {
 uint32_t v___x_278_; 
 v___x_278_ = lean_uint32_once(&l_Lean_Cadical_Status_toInt32___closed__2, &l_Lean_Cadical_Status_toInt32___closed__2_once, _init_l_Lean_Cadical_Status_toInt32___closed__2);
 return v___x_278_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1216,12 +1223,13 @@ lean_object* v___x_288_;
 v___x_288_ = ((lean_object*)(l_Lean_Cadical_Status_toString___closed__1));
 return v___x_288_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_289_; 
 v___x_289_ = ((lean_object*)(l_Lean_Cadical_Status_toString___closed__2));
 return v___x_289_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1251,12 +1259,13 @@ uint8_t v___x_297_;
 v___x_297_ = 1;
 return v___x_297_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_298_; 
 v___x_298_ = 2;
 return v___x_298_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -1297,7 +1306,7 @@ v___x_308_ = l_Int_toNat(v___x_307_);
 return v___x_308_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit(lean_object* v_lit_312_, uint8_t v_pol_313_){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit(lean_object* v_lit_312_, uint8_t v_pol_313_){
 _start:
 {
 lean_object* v___x_315_; lean_object* v_lit_316_; lean_object* v___x_317_; uint8_t v___x_318_; 
@@ -1312,30 +1321,30 @@ v_lit_319_ = lean_int32_of_nat(v_lit_316_);
 lean_dec(v_lit_316_);
 if (v_pol_313_ == 0)
 {
-uint32_t v___x_320_; lean_object* v___x_321_; lean_object* v___x_322_; 
+uint32_t v___x_320_; uint8_t v_tag_321_; lean_object* v___x_322_; 
 v___x_320_ = lean_int32_neg(v_lit_319_);
-v___x_321_ = lean_box_uint32(v___x_320_);
-v___x_322_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_322_, 0, v___x_321_);
-return v___x_322_;
+v_tag_321_ = 0;
+v___x_322_ = lean_box_uint32(v___x_320_);
+struct lean_results_1 _res = {v___x_322_, v_tag_321_};
+return _res;
 }
 else
 {
-lean_object* v___x_323_; lean_object* v___x_324_; 
-v___x_323_ = lean_box_uint32(v_lit_319_);
-v___x_324_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_324_, 0, v___x_323_);
-return v___x_324_;
+uint8_t v_tag_323_; lean_object* v___x_324_; 
+v_tag_323_ = 0;
+v___x_324_ = lean_box_uint32(v_lit_319_);
+struct lean_results_1 _res = {v___x_324_, v_tag_323_};
+return _res;
 }
 }
 else
 {
-lean_object* v___x_325_; lean_object* v___x_326_; 
+lean_object* v___x_325_; uint8_t v_tag_326_; 
 lean_dec(v_lit_316_);
 v___x_325_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
-v___x_326_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_326_, 0, v___x_325_);
-return v___x_326_;
+v_tag_326_ = 1;
+struct lean_results_1 _res = {v___x_325_, v_tag_326_};
+return _res;
 }
 }
 }
@@ -1344,7 +1353,11 @@ _start:
 {
 uint8_t v_pol_boxed_330_; lean_object* v_res_331_; 
 v_pol_boxed_330_ = lean_unbox(v_pol_328_);
-v_res_331_ = l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit(v_lit_327_, v_pol_boxed_330_);
+{
+struct lean_results_1 _res = l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit(v_lit_327_, v_pol_boxed_330_);
+v_res_331_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_331_, 0, _res.v0);
+}
 lean_dec(v_lit_327_);
 return v_res_331_;
 }
@@ -1398,35 +1411,44 @@ lean_closure_set(v___x_346_, 2, v___x_345_);
 return v___x_346_;
 }
 }
-LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_clause_spec__1(lean_object* v_msg_347_){
+LEAN_EXPORT struct lean_results_1 l_panic___at___00Lean_Cadical_Solver_clause_spec__1(lean_object* v_msg_347_){
 _start:
 {
-lean_object* v___x_349_; lean_object* v___x_806__overap_350_; lean_object* v___x_351_; 
+lean_object* v___x_349_; lean_object* v___x_748__overap_350_; lean_object* v___x_351_; 
 v___x_349_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0, &l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_clause_spec__1___closed__0);
-v___x_806__overap_350_ = lean_panic_fn_borrowed(v___x_349_, v_msg_347_);
-v___x_351_ = lean_apply_1(v___x_806__overap_350_, lean_box(0));
-return v___x_351_;
+v___x_748__overap_350_ = lean_panic_fn_borrowed(v___x_349_, v_msg_347_);
+v___x_351_ = lean_apply_1(v___x_748__overap_350_, lean_box(0));
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_351_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_351_);
+lean_dec_ref(v___x_351_);
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_clause_spec__1___boxed(lean_object* v_msg_352_, lean_object* v___y_353_){
 _start:
 {
 lean_object* v_res_354_; 
-v_res_354_ = l_panic___at___00Lean_Cadical_Solver_clause_spec__1(v_msg_352_);
+{
+struct lean_results_1 _res = l_panic___at___00Lean_Cadical_Solver_clause_spec__1(v_msg_352_);
+v_res_354_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_354_, 0, _res.v0);
+}
 return v_res_354_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(lean_object* v_s_355_, lean_object* v_c_356_, size_t v_sz_357_, size_t v_i_358_, lean_object* v_b_359_){
+LEAN_EXPORT struct lean_results_1 l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(lean_object* v_s_355_, lean_object* v_c_356_, size_t v_sz_357_, size_t v_i_358_, lean_object* v_b_359_){
 _start:
 {
 uint8_t v___x_361_; 
 v___x_361_ = lean_usize_dec_lt(v_i_358_, v_sz_357_);
 if (v___x_361_ == 0)
 {
-lean_object* v___x_362_; 
-v___x_362_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_362_, 0, v_b_359_);
-return v___x_362_;
+uint8_t v_tag_362_; 
+v_tag_362_ = 0;
+struct lean_results_1 _res = {v_b_359_, v_tag_362_};
+return _res;
 }
 else
 {
@@ -1440,23 +1462,23 @@ v___x_368_ = lean_obj_once(&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solve
 v___x_369_ = lean_nat_dec_lt(v___x_368_, v_lit_367_);
 if (v___x_369_ == 0)
 {
-lean_object* v___x_370_; uint32_t v_a_372_; uint8_t v___x_378_; uint8_t v___x_379_; uint8_t v___x_380_; uint32_t v_lit_381_; 
+lean_object* v___x_370_; uint32_t v_a_372_; uint8_t v___x_379_; uint8_t v___x_380_; uint8_t v___x_381_; uint32_t v_lit_382_; 
 v___x_370_ = lean_box(0);
-v___x_378_ = lean_byte_array_uget(v_polarities_364_, v_i_358_);
-v___x_379_ = 1;
-v___x_380_ = lean_uint8_dec_eq(v___x_378_, v___x_379_);
-v_lit_381_ = lean_int32_of_nat(v_lit_367_);
+v___x_379_ = lean_byte_array_uget(v_polarities_364_, v_i_358_);
+v___x_380_ = 1;
+v___x_381_ = lean_uint8_dec_eq(v___x_379_, v___x_380_);
+v_lit_382_ = lean_int32_of_nat(v_lit_367_);
 lean_dec(v_lit_367_);
-if (v___x_380_ == 0)
+if (v___x_381_ == 0)
 {
-uint32_t v___x_382_; 
-v___x_382_ = lean_int32_neg(v_lit_381_);
-v_a_372_ = v___x_382_;
+uint32_t v___x_383_; 
+v___x_383_ = lean_int32_neg(v_lit_382_);
+v_a_372_ = v___x_383_;
 goto v___jp_371_;
 }
 else
 {
-v_a_372_ = v_lit_381_;
+v_a_372_ = v_lit_382_;
 goto v___jp_371_;
 }
 v___jp_371_:
@@ -1473,1028 +1495,970 @@ goto _start;
 }
 else
 {
-lean_object* v___x_383_; lean_object* v___x_384_; 
+lean_object* v___x_384_; uint8_t v_tag_385_; 
 lean_dec(v_lit_367_);
-v___x_383_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
-v___x_384_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_384_, 0, v___x_383_);
-return v___x_384_;
+v___x_384_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
+v_tag_385_ = 1;
+struct lean_results_1 _res = {v___x_384_, v_tag_385_};
+return _res;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0___boxed(lean_object* v_s_385_, lean_object* v_c_386_, lean_object* v_sz_387_, lean_object* v_i_388_, lean_object* v_b_389_, lean_object* v___y_390_){
+LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0___boxed(lean_object* v_s_386_, lean_object* v_c_387_, lean_object* v_sz_388_, lean_object* v_i_389_, lean_object* v_b_390_, lean_object* v___y_391_){
 _start:
 {
-size_t v_sz_boxed_391_; size_t v_i_boxed_392_; lean_object* v_res_393_; 
-v_sz_boxed_391_ = lean_unbox_usize(v_sz_387_);
-lean_dec(v_sz_387_);
-v_i_boxed_392_ = lean_unbox_usize(v_i_388_);
-lean_dec(v_i_388_);
-v_res_393_ = l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(v_s_385_, v_c_386_, v_sz_boxed_391_, v_i_boxed_392_, v_b_389_);
-lean_dec_ref(v_c_386_);
-lean_dec_ref(v_s_385_);
-return v_res_393_;
+size_t v_sz_boxed_392_; size_t v_i_boxed_393_; lean_object* v_res_394_; 
+v_sz_boxed_392_ = lean_unbox_usize(v_sz_388_);
+lean_dec(v_sz_388_);
+v_i_boxed_393_ = lean_unbox_usize(v_i_389_);
+lean_dec(v_i_389_);
+{
+struct lean_results_1 _res = l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(v_s_386_, v_c_387_, v_sz_boxed_392_, v_i_boxed_393_, v_b_390_);
+v_res_394_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_394_, 0, _res.v0);
+}
+lean_dec_ref(v_c_387_);
+lean_dec_ref(v_s_386_);
+return v_res_394_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_clause___closed__3(void){
 _start:
 {
-lean_object* v___x_397_; lean_object* v___x_398_; lean_object* v___x_399_; lean_object* v___x_400_; lean_object* v___x_401_; lean_object* v___x_402_; 
-v___x_397_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__2));
-v___x_398_ = lean_unsigned_to_nat(2u);
-v___x_399_ = lean_unsigned_to_nat(176u);
-v___x_400_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__1));
-v___x_401_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_402_ = l_mkPanicMessageWithDecl(v___x_401_, v___x_400_, v___x_399_, v___x_398_, v___x_397_);
-return v___x_402_;
+lean_object* v___x_398_; lean_object* v___x_399_; lean_object* v___x_400_; lean_object* v___x_401_; lean_object* v___x_402_; lean_object* v___x_403_; 
+v___x_398_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__2));
+v___x_399_ = lean_unsigned_to_nat(2u);
+v___x_400_ = lean_unsigned_to_nat(176u);
+v___x_401_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__1));
+v___x_402_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_403_ = l_mkPanicMessageWithDecl(v___x_402_, v___x_401_, v___x_400_, v___x_399_, v___x_398_);
+return v___x_403_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_clause(lean_object* v_s_403_, lean_object* v_clause_404_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_clause(lean_object* v_s_404_, lean_object* v_clause_405_){
 _start:
 {
-uint16_t v___x_406_; uint16_t v___x_407_; uint16_t v___x_408_; uint16_t v___x_409_; uint8_t v___x_410_; 
-v___x_406_ = l_Lean_Cadical_Solver_state(v_s_403_);
-v___x_407_ = 366;
-v___x_408_ = lean_uint16_land(v___x_406_, v___x_407_);
-v___x_409_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
-v___x_410_ = lean_uint16_dec_eq(v___x_408_, v___x_409_);
-if (v___x_410_ == 0)
+uint16_t v___x_407_; uint16_t v___x_408_; uint16_t v___x_409_; uint16_t v___x_410_; uint8_t v___x_411_; 
+v___x_407_ = l_Lean_Cadical_Solver_state(v_s_404_);
+v___x_408_ = 366;
+v___x_409_ = lean_uint16_land(v___x_407_, v___x_408_);
+v___x_410_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
+v___x_411_ = lean_uint16_dec_eq(v___x_409_, v___x_410_);
+if (v___x_411_ == 0)
 {
-lean_object* v_atoms_411_; lean_object* v___x_412_; size_t v_sz_413_; size_t v___x_414_; lean_object* v___x_415_; 
-v_atoms_411_ = lean_ctor_get(v_clause_404_, 0);
-v___x_412_ = lean_box(0);
-v_sz_413_ = lean_array_size(v_atoms_411_);
-v___x_414_ = ((size_t)0ULL);
-v___x_415_ = l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(v_s_403_, v_clause_404_, v_sz_413_, v___x_414_, v___x_412_);
-if (lean_obj_tag(v___x_415_) == 0)
+lean_object* v_atoms_412_; lean_object* v___x_413_; size_t v_sz_414_; size_t v___x_415_; lean_object* v___y_416_; uint8_t v___y_417_; 
+v_atoms_412_ = lean_ctor_get(v_clause_405_, 0);
+v___x_413_ = lean_box(0);
+v_sz_414_ = lean_array_size(v_atoms_412_);
+v___x_415_ = ((size_t)0ULL);
 {
-lean_object* v___x_417_; uint8_t v_isShared_418_; uint8_t v_isSharedCheck_425_; 
-v_isSharedCheck_425_ = !lean_is_exclusive(v___x_415_);
-if (v_isSharedCheck_425_ == 0)
+struct lean_results_1 _res = l___private_Std_Internal_Sat_CNF_Basic_0__Std_Internal_Sat_CNF_Clause_forIn_x27ImplUnsafe_loop___at___00Lean_Cadical_Solver_clause_spec__0(v_s_404_, v_clause_405_, v_sz_414_, v___x_415_, v___x_413_);
+v___y_416_ = _res.v0;
+v___y_417_ = _res.v1;
+}
+if (v___y_417_ == 0)
 {
-lean_object* v_unused_426_; 
-v_unused_426_ = lean_ctor_get(v___x_415_, 0);
-lean_dec(v_unused_426_);
-v___x_417_ = v___x_415_;
-v_isShared_418_ = v_isSharedCheck_425_;
-goto v_resetjp_416_;
+lean_object* v_solver_418_; uint32_t v___x_419_; lean_object* v___x_420_; uint8_t v_tag_421_; 
+lean_dec(v___y_416_);
+v_solver_418_ = lean_ctor_get(v_s_404_, 0);
+v___x_419_ = lean_uint32_once(&l_Lean_Cadical_Status_toInt32___closed__2, &l_Lean_Cadical_Status_toInt32___closed__2_once, _init_l_Lean_Cadical_Status_toInt32___closed__2);
+v___x_420_ = lean_cadical_solver_add(v_solver_418_, v___x_419_);
+v_tag_421_ = 0;
+struct lean_results_1 _res = {v___x_420_, v_tag_421_};
+return _res;
 }
 else
 {
-lean_dec(v___x_415_);
-v___x_417_ = lean_box(0);
-v_isShared_418_ = v_isSharedCheck_425_;
-goto v_resetjp_416_;
-}
-v_resetjp_416_:
-{
-lean_object* v_solver_419_; uint32_t v___x_420_; lean_object* v___x_421_; lean_object* v___x_423_; 
-v_solver_419_ = lean_ctor_get(v_s_403_, 0);
-v___x_420_ = lean_uint32_once(&l_Lean_Cadical_Status_toInt32___closed__2, &l_Lean_Cadical_Status_toInt32___closed__2_once, _init_l_Lean_Cadical_Status_toInt32___closed__2);
-v___x_421_ = lean_cadical_solver_add(v_solver_419_, v___x_420_);
-if (v_isShared_418_ == 0)
-{
-lean_ctor_set(v___x_417_, 0, v___x_421_);
-v___x_423_ = v___x_417_;
-goto v_reusejp_422_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_424_; 
-v_reuseFailAlloc_424_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_424_, 0, v___x_421_);
-v___x_423_ = v_reuseFailAlloc_424_;
-goto v_reusejp_422_;
-}
-v_reusejp_422_:
-{
-return v___x_423_;
-}
+struct lean_results_1 _res = {v___y_416_, v___y_417_};
+return _res;
 }
 }
 else
 {
-return v___x_415_;
-}
-}
-else
-{
-lean_object* v___x_427_; lean_object* v___x_428_; 
-v___x_427_ = lean_obj_once(&l_Lean_Cadical_Solver_clause___closed__3, &l_Lean_Cadical_Solver_clause___closed__3_once, _init_l_Lean_Cadical_Solver_clause___closed__3);
-v___x_428_ = l_panic___at___00Lean_Cadical_Solver_clause_spec__1(v___x_427_);
-return v___x_428_;
+lean_object* v___x_422_; 
+v___x_422_ = lean_obj_once(&l_Lean_Cadical_Solver_clause___closed__3, &l_Lean_Cadical_Solver_clause___closed__3_once, _init_l_Lean_Cadical_Solver_clause___closed__3);
+return l_panic___at___00Lean_Cadical_Solver_clause_spec__1(v___x_422_);
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_clause___boxed(lean_object* v_s_429_, lean_object* v_clause_430_, lean_object* v_a_431_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_clause___boxed(lean_object* v_s_425_, lean_object* v_clause_426_, lean_object* v_a_427_){
 _start:
 {
-lean_object* v_res_432_; 
-v_res_432_ = l_Lean_Cadical_Solver_clause(v_s_429_, v_clause_430_);
-lean_dec_ref(v_clause_430_);
-lean_dec_ref(v_s_429_);
-return v_res_432_;
+lean_object* v_res_428_; 
+{
+struct lean_results_1 _res = l_Lean_Cadical_Solver_clause(v_s_425_, v_clause_426_);
+v_res_428_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_428_, 0, _res.v0);
+}
+lean_dec_ref(v_clause_426_);
+lean_dec_ref(v_s_425_);
+return v_res_428_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_inconsistent(lean_object* v_s_433_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_inconsistent(lean_object* v_s_429_){
 _start:
 {
-lean_object* v_solver_435_; uint8_t v___x_436_; 
-v_solver_435_ = lean_ctor_get(v_s_433_, 0);
-v___x_436_ = lean_cadical_solver_inconsistent(v_solver_435_);
-return v___x_436_;
+lean_object* v_solver_431_; uint8_t v___x_432_; 
+v_solver_431_ = lean_ctor_get(v_s_429_, 0);
+v___x_432_ = lean_cadical_solver_inconsistent(v_solver_431_);
+return v___x_432_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_inconsistent___boxed(lean_object* v_s_437_, lean_object* v_a_438_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_inconsistent___boxed(lean_object* v_s_433_, lean_object* v_a_434_){
 _start:
 {
-uint8_t v_res_439_; lean_object* v_r_440_; 
-v_res_439_ = l_Lean_Cadical_Solver_inconsistent(v_s_437_);
-lean_dec_ref(v_s_437_);
-v_r_440_ = lean_box(v_res_439_);
-return v_r_440_;
+uint8_t v_res_435_; lean_object* v_r_436_; 
+v_res_435_ = l_Lean_Cadical_Solver_inconsistent(v_s_433_);
+lean_dec_ref(v_s_433_);
+v_r_436_ = lean_box(v_res_435_);
+return v_r_436_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_assume___closed__2(void){
 _start:
 {
-lean_object* v___x_443_; lean_object* v___x_444_; lean_object* v___x_445_; lean_object* v___x_446_; lean_object* v___x_447_; lean_object* v___x_448_; 
-v___x_443_ = ((lean_object*)(l_Lean_Cadical_Solver_assume___closed__1));
-v___x_444_ = lean_unsigned_to_nat(2u);
-v___x_445_ = lean_unsigned_to_nat(191u);
-v___x_446_ = ((lean_object*)(l_Lean_Cadical_Solver_assume___closed__0));
-v___x_447_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_448_ = l_mkPanicMessageWithDecl(v___x_447_, v___x_446_, v___x_445_, v___x_444_, v___x_443_);
-return v___x_448_;
+lean_object* v___x_439_; lean_object* v___x_440_; lean_object* v___x_441_; lean_object* v___x_442_; lean_object* v___x_443_; lean_object* v___x_444_; 
+v___x_439_ = ((lean_object*)(l_Lean_Cadical_Solver_assume___closed__1));
+v___x_440_ = lean_unsigned_to_nat(2u);
+v___x_441_ = lean_unsigned_to_nat(191u);
+v___x_442_ = ((lean_object*)(l_Lean_Cadical_Solver_assume___closed__0));
+v___x_443_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_444_ = l_mkPanicMessageWithDecl(v___x_443_, v___x_442_, v___x_441_, v___x_440_, v___x_439_);
+return v___x_444_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_assume(lean_object* v_s_449_, lean_object* v_lit_450_, uint8_t v_pol_451_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_assume(lean_object* v_s_445_, lean_object* v_lit_446_, uint8_t v_pol_447_){
 _start:
 {
-uint32_t v_a_454_; uint16_t v___x_464_; uint16_t v___x_465_; uint16_t v___x_466_; uint16_t v___x_467_; uint8_t v___x_468_; 
-v___x_464_ = l_Lean_Cadical_Solver_state(v_s_449_);
-v___x_465_ = 358;
-v___x_466_ = lean_uint16_land(v___x_464_, v___x_465_);
-v___x_467_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
-v___x_468_ = lean_uint16_dec_eq(v___x_466_, v___x_467_);
-if (v___x_468_ == 0)
+uint32_t v_a_450_; uint16_t v___x_454_; uint16_t v___x_455_; uint16_t v___x_456_; uint16_t v___x_457_; uint8_t v___x_458_; 
+v___x_454_ = l_Lean_Cadical_Solver_state(v_s_445_);
+v___x_455_ = 358;
+v___x_456_ = lean_uint16_land(v___x_454_, v___x_455_);
+v___x_457_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
+v___x_458_ = lean_uint16_dec_eq(v___x_456_, v___x_457_);
+if (v___x_458_ == 0)
 {
-lean_object* v___x_469_; lean_object* v_lit_470_; lean_object* v___x_471_; uint8_t v___x_472_; 
-v___x_469_ = lean_unsigned_to_nat(1u);
-v_lit_470_ = lean_nat_add(v_lit_450_, v___x_469_);
-v___x_471_ = lean_obj_once(&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2, &l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2_once, _init_l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2);
-v___x_472_ = lean_nat_dec_lt(v___x_471_, v_lit_470_);
-if (v___x_472_ == 0)
+lean_object* v___x_459_; lean_object* v_lit_460_; lean_object* v___x_461_; uint8_t v___x_462_; 
+v___x_459_ = lean_unsigned_to_nat(1u);
+v_lit_460_ = lean_nat_add(v_lit_446_, v___x_459_);
+v___x_461_ = lean_obj_once(&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2, &l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2_once, _init_l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2);
+v___x_462_ = lean_nat_dec_lt(v___x_461_, v_lit_460_);
+if (v___x_462_ == 0)
 {
-uint32_t v_lit_473_; 
-v_lit_473_ = lean_int32_of_nat(v_lit_470_);
-lean_dec(v_lit_470_);
-if (v_pol_451_ == 0)
+uint32_t v_lit_463_; 
+v_lit_463_ = lean_int32_of_nat(v_lit_460_);
+lean_dec(v_lit_460_);
+if (v_pol_447_ == 0)
 {
-uint32_t v___x_474_; 
-v___x_474_ = lean_int32_neg(v_lit_473_);
-v_a_454_ = v___x_474_;
-goto v___jp_453_;
+uint32_t v___x_464_; 
+v___x_464_ = lean_int32_neg(v_lit_463_);
+v_a_450_ = v___x_464_;
+goto v___jp_449_;
 }
 else
 {
-v_a_454_ = v_lit_473_;
-goto v___jp_453_;
-}
-}
-else
-{
-lean_object* v___x_475_; lean_object* v___x_476_; 
-lean_dec(v_lit_470_);
-lean_dec_ref(v_s_449_);
-v___x_475_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
-v___x_476_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_476_, 0, v___x_475_);
-return v___x_476_;
+v_a_450_ = v_lit_463_;
+goto v___jp_449_;
 }
 }
 else
 {
-lean_object* v___x_477_; lean_object* v___x_478_; 
-lean_dec_ref(v_s_449_);
-v___x_477_ = lean_obj_once(&l_Lean_Cadical_Solver_assume___closed__2, &l_Lean_Cadical_Solver_assume___closed__2_once, _init_l_Lean_Cadical_Solver_assume___closed__2);
-v___x_478_ = l_panic___at___00Lean_Cadical_Solver_clause_spec__1(v___x_477_);
-return v___x_478_;
+lean_object* v___x_465_; uint8_t v_tag_466_; 
+lean_dec(v_lit_460_);
+v___x_465_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
+v_tag_466_ = 1;
+struct lean_results_1 _res = {v___x_465_, v_tag_466_};
+return _res;
 }
-v___jp_453_:
-{
-lean_object* v_solver_455_; lean_object* v___x_457_; uint8_t v_isShared_458_; uint8_t v_isSharedCheck_463_; 
-v_solver_455_ = lean_ctor_get(v_s_449_, 0);
-v_isSharedCheck_463_ = !lean_is_exclusive(v_s_449_);
-if (v_isSharedCheck_463_ == 0)
-{
-v___x_457_ = v_s_449_;
-v_isShared_458_ = v_isSharedCheck_463_;
-goto v_resetjp_456_;
 }
 else
 {
-lean_inc(v_solver_455_);
-lean_dec(v_s_449_);
-v___x_457_ = lean_box(0);
-v_isShared_458_ = v_isSharedCheck_463_;
-goto v_resetjp_456_;
+lean_object* v___x_467_; 
+v___x_467_ = lean_obj_once(&l_Lean_Cadical_Solver_assume___closed__2, &l_Lean_Cadical_Solver_assume___closed__2_once, _init_l_Lean_Cadical_Solver_assume___closed__2);
+return l_panic___at___00Lean_Cadical_Solver_clause_spec__1(v___x_467_);
 }
-v_resetjp_456_:
+v___jp_449_:
 {
-lean_object* v___x_459_; lean_object* v___x_461_; 
-v___x_459_ = lean_cadical_solver_assume(v_solver_455_, v_a_454_);
-lean_dec(v_solver_455_);
-if (v_isShared_458_ == 0)
-{
-lean_ctor_set(v___x_457_, 0, v___x_459_);
-v___x_461_ = v___x_457_;
-goto v_reusejp_460_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_462_; 
-v_reuseFailAlloc_462_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_462_, 0, v___x_459_);
-v___x_461_ = v_reuseFailAlloc_462_;
-goto v_reusejp_460_;
-}
-v_reusejp_460_:
-{
-return v___x_461_;
+lean_object* v_solver_451_; lean_object* v___x_452_; uint8_t v_tag_453_; 
+v_solver_451_ = lean_ctor_get(v_s_445_, 0);
+v___x_452_ = lean_cadical_solver_assume(v_solver_451_, v_a_450_);
+v_tag_453_ = 0;
+struct lean_results_1 _res = {v___x_452_, v_tag_453_};
+return _res;
 }
 }
 }
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_assume___boxed(lean_object* v_s_479_, lean_object* v_lit_480_, lean_object* v_pol_481_, lean_object* v_a_482_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_assume___boxed(lean_object* v_s_470_, lean_object* v_lit_471_, lean_object* v_pol_472_, lean_object* v_a_473_){
 _start:
 {
-uint8_t v_pol_boxed_483_; lean_object* v_res_484_; 
-v_pol_boxed_483_ = lean_unbox(v_pol_481_);
-v_res_484_ = l_Lean_Cadical_Solver_assume(v_s_479_, v_lit_480_, v_pol_boxed_483_);
-lean_dec(v_lit_480_);
-return v_res_484_;
+uint8_t v_pol_boxed_474_; lean_object* v_res_475_; 
+v_pol_boxed_474_ = lean_unbox(v_pol_472_);
+{
+struct lean_results_1 _res = l_Lean_Cadical_Solver_assume(v_s_470_, v_lit_471_, v_pol_boxed_474_);
+v_res_475_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_475_, 0, _res.v0);
+}
+lean_dec(v_lit_471_);
+lean_dec_ref(v_s_470_);
+return v_res_475_;
 }
 }
 static lean_object* _init_l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0(void){
 _start:
 {
-uint8_t v___x_485_; lean_object* v___x_486_; lean_object* v___x_487_; lean_object* v___x_488_; 
-v___x_485_ = 0;
-v___x_486_ = l_instMonadBaseIO;
-v___x_487_ = lean_box(v___x_485_);
-v___x_488_ = l_instInhabitedOfMonad___redArg(v___x_486_, v___x_487_);
-return v___x_488_;
+uint8_t v___x_476_; lean_object* v___x_477_; lean_object* v___x_478_; lean_object* v___x_479_; 
+v___x_476_ = 0;
+v___x_477_ = l_instMonadBaseIO;
+v___x_478_ = lean_box(v___x_476_);
+v___x_479_ = l_instInhabitedOfMonad___redArg(v___x_477_, v___x_478_);
+return v___x_479_;
 }
 }
-LEAN_EXPORT uint8_t l_panic___at___00Lean_Cadical_Solver_solve_spec__0(lean_object* v_msg_489_){
+LEAN_EXPORT uint8_t l_panic___at___00Lean_Cadical_Solver_solve_spec__0(lean_object* v_msg_480_){
 _start:
 {
-lean_object* v___x_491_; lean_object* v___x_211__overap_492_; lean_object* v___x_493_; uint8_t v___x_494_; 
-v___x_491_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0);
-v___x_211__overap_492_ = lean_panic_fn_borrowed(v___x_491_, v_msg_489_);
-v___x_493_ = lean_apply_1(v___x_211__overap_492_, lean_box(0));
-v___x_494_ = lean_unbox(v___x_493_);
-return v___x_494_;
+lean_object* v___x_482_; lean_object* v___x_188__overap_483_; lean_object* v___x_484_; uint8_t v___x_485_; 
+v___x_482_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_solve_spec__0___closed__0);
+v___x_188__overap_483_ = lean_panic_fn_borrowed(v___x_482_, v_msg_480_);
+v___x_484_ = lean_apply_1(v___x_188__overap_483_, lean_box(0));
+v___x_485_ = lean_unbox(v___x_484_);
+return v___x_485_;
 }
 }
-LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_solve_spec__0___boxed(lean_object* v_msg_495_, lean_object* v___y_496_){
+LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_solve_spec__0___boxed(lean_object* v_msg_486_, lean_object* v___y_487_){
 _start:
 {
-uint8_t v_res_497_; lean_object* v_r_498_; 
-v_res_497_ = l_panic___at___00Lean_Cadical_Solver_solve_spec__0(v_msg_495_);
-v_r_498_ = lean_box(v_res_497_);
-return v_r_498_;
+uint8_t v_res_488_; lean_object* v_r_489_; 
+v_res_488_ = l_panic___at___00Lean_Cadical_Solver_solve_spec__0(v_msg_486_);
+v_r_489_ = lean_box(v_res_488_);
+return v_r_489_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_solve___closed__2(void){
 _start:
 {
-lean_object* v___x_501_; lean_object* v___x_502_; lean_object* v___x_503_; lean_object* v___x_504_; lean_object* v___x_505_; lean_object* v___x_506_; 
-v___x_501_ = ((lean_object*)(l_Lean_Cadical_Solver_solve___closed__1));
-v___x_502_ = lean_unsigned_to_nat(2u);
-v___x_503_ = lean_unsigned_to_nat(198u);
-v___x_504_ = ((lean_object*)(l_Lean_Cadical_Solver_solve___closed__0));
-v___x_505_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_506_ = l_mkPanicMessageWithDecl(v___x_505_, v___x_504_, v___x_503_, v___x_502_, v___x_501_);
-return v___x_506_;
+lean_object* v___x_492_; lean_object* v___x_493_; lean_object* v___x_494_; lean_object* v___x_495_; lean_object* v___x_496_; lean_object* v___x_497_; 
+v___x_492_ = ((lean_object*)(l_Lean_Cadical_Solver_solve___closed__1));
+v___x_493_ = lean_unsigned_to_nat(2u);
+v___x_494_ = lean_unsigned_to_nat(198u);
+v___x_495_ = ((lean_object*)(l_Lean_Cadical_Solver_solve___closed__0));
+v___x_496_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_497_ = l_mkPanicMessageWithDecl(v___x_496_, v___x_495_, v___x_494_, v___x_493_, v___x_492_);
+return v___x_497_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_solve(lean_object* v_s_507_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_solve(lean_object* v_s_498_){
 _start:
 {
-uint16_t v___x_509_; uint16_t v___x_510_; uint16_t v___x_511_; uint16_t v___x_512_; uint8_t v___x_513_; 
-v___x_509_ = l_Lean_Cadical_Solver_state(v_s_507_);
-v___x_510_ = 358;
-v___x_511_ = lean_uint16_land(v___x_509_, v___x_510_);
-v___x_512_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
-v___x_513_ = lean_uint16_dec_eq(v___x_511_, v___x_512_);
-if (v___x_513_ == 0)
+uint16_t v___x_500_; uint16_t v___x_501_; uint16_t v___x_502_; uint16_t v___x_503_; uint8_t v___x_504_; 
+v___x_500_ = l_Lean_Cadical_Solver_state(v_s_498_);
+v___x_501_ = 358;
+v___x_502_ = lean_uint16_land(v___x_500_, v___x_501_);
+v___x_503_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
+v___x_504_ = lean_uint16_dec_eq(v___x_502_, v___x_503_);
+if (v___x_504_ == 0)
 {
-lean_object* v_solver_514_; uint8_t v___x_515_; 
-v_solver_514_ = lean_ctor_get(v_s_507_, 0);
-v___x_515_ = lean_cadical_solver_solve(v_solver_514_);
-switch(v___x_515_)
+lean_object* v_solver_505_; uint8_t v___x_506_; 
+v_solver_505_ = lean_ctor_get(v_s_498_, 0);
+v___x_506_ = lean_cadical_solver_solve(v_solver_505_);
+switch(v___x_506_)
 {
 case 0:
 {
-uint8_t v___x_516_; 
-v___x_516_ = 0;
-return v___x_516_;
+uint8_t v___x_507_; 
+v___x_507_ = 0;
+return v___x_507_;
 }
 case 1:
 {
-uint8_t v___x_517_; 
-v___x_517_ = 1;
-return v___x_517_;
+uint8_t v___x_508_; 
+v___x_508_ = 1;
+return v___x_508_;
 }
-default: 
+case 2:
 {
-uint8_t v___x_518_; 
-v___x_518_ = 2;
-return v___x_518_;
+uint8_t v___x_509_; 
+v___x_509_ = 2;
+return v___x_509_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
 {
-lean_object* v___x_519_; uint8_t v___x_520_; 
-v___x_519_ = lean_obj_once(&l_Lean_Cadical_Solver_solve___closed__2, &l_Lean_Cadical_Solver_solve___closed__2_once, _init_l_Lean_Cadical_Solver_solve___closed__2);
-v___x_520_ = l_panic___at___00Lean_Cadical_Solver_solve_spec__0(v___x_519_);
-return v___x_520_;
+lean_object* v___x_510_; uint8_t v___x_511_; 
+v___x_510_ = lean_obj_once(&l_Lean_Cadical_Solver_solve___closed__2, &l_Lean_Cadical_Solver_solve___closed__2_once, _init_l_Lean_Cadical_Solver_solve___closed__2);
+v___x_511_ = l_panic___at___00Lean_Cadical_Solver_solve_spec__0(v___x_510_);
+return v___x_511_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_solve___boxed(lean_object* v_s_521_, lean_object* v_a_522_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_solve___boxed(lean_object* v_s_512_, lean_object* v_a_513_){
 _start:
 {
-uint8_t v_res_523_; lean_object* v_r_524_; 
-v_res_523_ = l_Lean_Cadical_Solver_solve(v_s_521_);
-lean_dec_ref(v_s_521_);
-v_r_524_ = lean_box(v_res_523_);
-return v_r_524_;
+uint8_t v_res_514_; lean_object* v_r_515_; 
+v_res_514_ = l_Lean_Cadical_Solver_solve(v_s_512_);
+lean_dec_ref(v_s_512_);
+v_r_515_ = lean_box(v_res_514_);
+return v_r_515_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_solveWithTerminator___closed__2(void){
 _start:
 {
-lean_object* v___x_527_; lean_object* v___x_528_; lean_object* v___x_529_; lean_object* v___x_530_; lean_object* v___x_531_; lean_object* v___x_532_; 
-v___x_527_ = ((lean_object*)(l_Lean_Cadical_Solver_solveWithTerminator___closed__1));
-v___x_528_ = lean_unsigned_to_nat(2u);
-v___x_529_ = lean_unsigned_to_nat(208u);
-v___x_530_ = ((lean_object*)(l_Lean_Cadical_Solver_solveWithTerminator___closed__0));
-v___x_531_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_532_ = l_mkPanicMessageWithDecl(v___x_531_, v___x_530_, v___x_529_, v___x_528_, v___x_527_);
-return v___x_532_;
+lean_object* v___x_518_; lean_object* v___x_519_; lean_object* v___x_520_; lean_object* v___x_521_; lean_object* v___x_522_; lean_object* v___x_523_; 
+v___x_518_ = ((lean_object*)(l_Lean_Cadical_Solver_solveWithTerminator___closed__1));
+v___x_519_ = lean_unsigned_to_nat(2u);
+v___x_520_ = lean_unsigned_to_nat(208u);
+v___x_521_ = ((lean_object*)(l_Lean_Cadical_Solver_solveWithTerminator___closed__0));
+v___x_522_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_523_ = l_mkPanicMessageWithDecl(v___x_522_, v___x_521_, v___x_520_, v___x_519_, v___x_518_);
+return v___x_523_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_solveWithTerminator(lean_object* v_s_533_, lean_object* v_shouldTerminate_534_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_solveWithTerminator(lean_object* v_s_524_, lean_object* v_shouldTerminate_525_){
 _start:
 {
-uint16_t v___x_536_; uint16_t v___x_537_; uint16_t v___x_538_; uint16_t v___x_539_; uint8_t v___x_540_; 
-v___x_536_ = l_Lean_Cadical_Solver_state(v_s_533_);
-v___x_537_ = 358;
-v___x_538_ = lean_uint16_land(v___x_536_, v___x_537_);
-v___x_539_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
-v___x_540_ = lean_uint16_dec_eq(v___x_538_, v___x_539_);
-if (v___x_540_ == 0)
+uint16_t v___x_527_; uint16_t v___x_528_; uint16_t v___x_529_; uint16_t v___x_530_; uint8_t v___x_531_; 
+v___x_527_ = l_Lean_Cadical_Solver_state(v_s_524_);
+v___x_528_ = 358;
+v___x_529_ = lean_uint16_land(v___x_527_, v___x_528_);
+v___x_530_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
+v___x_531_ = lean_uint16_dec_eq(v___x_529_, v___x_530_);
+if (v___x_531_ == 0)
 {
-lean_object* v_solver_541_; uint8_t v___x_542_; 
-v_solver_541_ = lean_ctor_get(v_s_533_, 0);
-v___x_542_ = lean_cadical_solver_solve_with_terminator(v_solver_541_, v_shouldTerminate_534_);
-switch(v___x_542_)
+lean_object* v_solver_532_; uint8_t v___x_533_; 
+v_solver_532_ = lean_ctor_get(v_s_524_, 0);
+v___x_533_ = lean_cadical_solver_solve_with_terminator(v_solver_532_, v_shouldTerminate_525_);
+switch(v___x_533_)
 {
 case 0:
 {
-uint8_t v___x_543_; 
-v___x_543_ = 0;
-return v___x_543_;
+uint8_t v___x_534_; 
+v___x_534_ = 0;
+return v___x_534_;
 }
 case 1:
 {
-uint8_t v___x_544_; 
-v___x_544_ = 1;
-return v___x_544_;
+uint8_t v___x_535_; 
+v___x_535_ = 1;
+return v___x_535_;
 }
-default: 
+case 2:
 {
-uint8_t v___x_545_; 
-v___x_545_ = 2;
-return v___x_545_;
+uint8_t v___x_536_; 
+v___x_536_ = 2;
+return v___x_536_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
 {
-lean_object* v___x_546_; uint8_t v___x_547_; 
-v___x_546_ = lean_obj_once(&l_Lean_Cadical_Solver_solveWithTerminator___closed__2, &l_Lean_Cadical_Solver_solveWithTerminator___closed__2_once, _init_l_Lean_Cadical_Solver_solveWithTerminator___closed__2);
-v___x_547_ = l_panic___at___00Lean_Cadical_Solver_solve_spec__0(v___x_546_);
-return v___x_547_;
+lean_object* v___x_537_; uint8_t v___x_538_; 
+v___x_537_ = lean_obj_once(&l_Lean_Cadical_Solver_solveWithTerminator___closed__2, &l_Lean_Cadical_Solver_solveWithTerminator___closed__2_once, _init_l_Lean_Cadical_Solver_solveWithTerminator___closed__2);
+v___x_538_ = l_panic___at___00Lean_Cadical_Solver_solve_spec__0(v___x_537_);
+return v___x_538_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_solveWithTerminator___boxed(lean_object* v_s_548_, lean_object* v_shouldTerminate_549_, lean_object* v_a_550_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_solveWithTerminator___boxed(lean_object* v_s_539_, lean_object* v_shouldTerminate_540_, lean_object* v_a_541_){
 _start:
 {
-uint8_t v_res_551_; lean_object* v_r_552_; 
-v_res_551_ = l_Lean_Cadical_Solver_solveWithTerminator(v_s_548_, v_shouldTerminate_549_);
-lean_dec_ref(v_shouldTerminate_549_);
-lean_dec_ref(v_s_548_);
-v_r_552_ = lean_box(v_res_551_);
-return v_r_552_;
+uint8_t v_res_542_; lean_object* v_r_543_; 
+v_res_542_ = l_Lean_Cadical_Solver_solveWithTerminator(v_s_539_, v_shouldTerminate_540_);
+lean_dec_ref(v_shouldTerminate_540_);
+lean_dec_ref(v_s_539_);
+v_r_543_ = lean_box(v_res_542_);
+return v_r_543_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_val___closed__1(void){
 _start:
 {
-uint16_t v___x_554_; lean_object* v___x_555_; 
-v___x_554_ = 32;
-v___x_555_ = l_Lean_Cadical_State_toString(v___x_554_);
-return v___x_555_;
+uint16_t v___x_545_; lean_object* v___x_546_; 
+v___x_545_ = 32;
+v___x_546_ = l_Lean_Cadical_State_toString(v___x_545_);
+return v___x_546_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_val___closed__2(void){
 _start:
 {
-lean_object* v___x_556_; lean_object* v___x_557_; lean_object* v___x_558_; 
-v___x_556_ = lean_obj_once(&l_Lean_Cadical_Solver_val___closed__1, &l_Lean_Cadical_Solver_val___closed__1_once, _init_l_Lean_Cadical_Solver_val___closed__1);
-v___x_557_ = ((lean_object*)(l_Lean_Cadical_Solver_val___closed__0));
-v___x_558_ = lean_string_append(v___x_557_, v___x_556_);
-return v___x_558_;
+lean_object* v___x_547_; lean_object* v___x_548_; lean_object* v___x_549_; 
+v___x_547_ = lean_obj_once(&l_Lean_Cadical_Solver_val___closed__1, &l_Lean_Cadical_Solver_val___closed__1_once, _init_l_Lean_Cadical_Solver_val___closed__1);
+v___x_548_ = ((lean_object*)(l_Lean_Cadical_Solver_val___closed__0));
+v___x_549_ = lean_string_append(v___x_548_, v___x_547_);
+return v___x_549_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_val___closed__4(void){
 _start:
 {
-lean_object* v___x_560_; lean_object* v___x_561_; lean_object* v___x_562_; 
-v___x_560_ = ((lean_object*)(l_Lean_Cadical_Solver_val___closed__3));
-v___x_561_ = lean_obj_once(&l_Lean_Cadical_Solver_val___closed__2, &l_Lean_Cadical_Solver_val___closed__2_once, _init_l_Lean_Cadical_Solver_val___closed__2);
-v___x_562_ = lean_string_append(v___x_561_, v___x_560_);
-return v___x_562_;
+lean_object* v___x_551_; lean_object* v___x_552_; lean_object* v___x_553_; 
+v___x_551_ = ((lean_object*)(l_Lean_Cadical_Solver_val___closed__3));
+v___x_552_ = lean_obj_once(&l_Lean_Cadical_Solver_val___closed__2, &l_Lean_Cadical_Solver_val___closed__2_once, _init_l_Lean_Cadical_Solver_val___closed__2);
+v___x_553_ = lean_string_append(v___x_552_, v___x_551_);
+return v___x_553_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_val(lean_object* v_s_563_, lean_object* v_lit_564_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_val(lean_object* v_s_554_, lean_object* v_lit_555_){
 _start:
 {
-uint16_t v___x_566_; uint16_t v___x_567_; uint8_t v___x_568_; 
-v___x_566_ = l_Lean_Cadical_Solver_state(v_s_563_);
-v___x_567_ = 32;
-v___x_568_ = lean_uint16_dec_eq(v___x_566_, v___x_567_);
+uint16_t v___x_557_; uint16_t v___x_558_; uint8_t v___x_559_; 
+v___x_557_ = l_Lean_Cadical_Solver_state(v_s_554_);
+v___x_558_ = 32;
+v___x_559_ = lean_uint16_dec_eq(v___x_557_, v___x_558_);
+if (v___x_559_ == 0)
+{
+lean_object* v___x_560_; lean_object* v___x_561_; lean_object* v___x_562_; lean_object* v___x_563_; uint8_t v_tag_564_; 
+v___x_560_ = lean_obj_once(&l_Lean_Cadical_Solver_val___closed__4, &l_Lean_Cadical_Solver_val___closed__4_once, _init_l_Lean_Cadical_Solver_val___closed__4);
+v___x_561_ = l_Lean_Cadical_State_toString(v___x_557_);
+v___x_562_ = lean_string_append(v___x_560_, v___x_561_);
+lean_dec_ref(v___x_561_);
+v___x_563_ = lean_alloc_ctor(18, 1, 0);
+lean_ctor_set(v___x_563_, 0, v___x_562_);
+v_tag_564_ = 1;
+struct lean_results_1 _res = {v___x_563_, v_tag_564_};
+return _res;
+}
+else
+{
+lean_object* v___x_565_; lean_object* v_lit_566_; lean_object* v___x_567_; uint8_t v___x_568_; 
+v___x_565_ = lean_unsigned_to_nat(1u);
+v_lit_566_ = lean_nat_add(v_lit_555_, v___x_565_);
+v___x_567_ = lean_obj_once(&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2, &l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2_once, _init_l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2);
+v___x_568_ = lean_nat_dec_lt(v___x_567_, v_lit_566_);
 if (v___x_568_ == 0)
 {
-lean_object* v___x_569_; lean_object* v___x_570_; lean_object* v___x_571_; lean_object* v___x_572_; lean_object* v___x_573_; 
-lean_dec_ref(v_s_563_);
-v___x_569_ = lean_obj_once(&l_Lean_Cadical_Solver_val___closed__4, &l_Lean_Cadical_Solver_val___closed__4_once, _init_l_Lean_Cadical_Solver_val___closed__4);
-v___x_570_ = l_Lean_Cadical_State_toString(v___x_566_);
-v___x_571_ = lean_string_append(v___x_569_, v___x_570_);
-lean_dec_ref(v___x_570_);
-v___x_572_ = lean_alloc_ctor(18, 1, 0);
-lean_ctor_set(v___x_572_, 0, v___x_571_);
-v___x_573_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_573_, 0, v___x_572_);
-return v___x_573_;
+lean_object* v_solver_569_; uint32_t v_lit_570_; uint32_t v___x_571_; uint8_t v___x_572_; uint8_t v_tag_573_; lean_object* v___x_574_; 
+v_solver_569_ = lean_ctor_get(v_s_554_, 0);
+v_lit_570_ = lean_int32_of_nat(v_lit_566_);
+lean_dec(v_lit_566_);
+v___x_571_ = lean_cadical_solver_val(v_solver_569_, v_lit_570_);
+v___x_572_ = lean_int32_dec_eq(v_lit_570_, v___x_571_);
+v_tag_573_ = 0;
+v___x_574_ = lean_box(v___x_572_);
+struct lean_results_1 _res = {v___x_574_, v_tag_573_};
+return _res;
 }
 else
 {
-lean_object* v___x_574_; lean_object* v_lit_575_; lean_object* v___x_576_; uint8_t v___x_577_; 
-v___x_574_ = lean_unsigned_to_nat(1u);
-v_lit_575_ = lean_nat_add(v_lit_564_, v___x_574_);
-v___x_576_ = lean_obj_once(&l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2, &l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2_once, _init_l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__2);
-v___x_577_ = lean_nat_dec_lt(v___x_576_, v_lit_575_);
-if (v___x_577_ == 0)
-{
-lean_object* v_solver_578_; lean_object* v___x_580_; uint8_t v_isShared_581_; uint8_t v_isSharedCheck_589_; 
-v_solver_578_ = lean_ctor_get(v_s_563_, 0);
-v_isSharedCheck_589_ = !lean_is_exclusive(v_s_563_);
-if (v_isSharedCheck_589_ == 0)
-{
-v___x_580_ = v_s_563_;
-v_isShared_581_ = v_isSharedCheck_589_;
-goto v_resetjp_579_;
-}
-else
-{
-lean_inc(v_solver_578_);
-lean_dec(v_s_563_);
-v___x_580_ = lean_box(0);
-v_isShared_581_ = v_isSharedCheck_589_;
-goto v_resetjp_579_;
-}
-v_resetjp_579_:
-{
-uint32_t v_lit_582_; uint32_t v___x_583_; uint8_t v___x_584_; lean_object* v___x_585_; lean_object* v___x_587_; 
-v_lit_582_ = lean_int32_of_nat(v_lit_575_);
-lean_dec(v_lit_575_);
-v___x_583_ = lean_cadical_solver_val(v_solver_578_, v_lit_582_);
-lean_dec(v_solver_578_);
-v___x_584_ = lean_int32_dec_eq(v_lit_582_, v___x_583_);
-v___x_585_ = lean_box(v___x_584_);
-if (v_isShared_581_ == 0)
-{
-lean_ctor_set(v___x_580_, 0, v___x_585_);
-v___x_587_ = v___x_580_;
-goto v_reusejp_586_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_588_; 
-v_reuseFailAlloc_588_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_588_, 0, v___x_585_);
-v___x_587_ = v_reuseFailAlloc_588_;
-goto v_reusejp_586_;
-}
-v_reusejp_586_:
-{
-return v___x_587_;
-}
-}
-}
-else
-{
-lean_object* v___x_590_; lean_object* v___x_591_; 
-lean_dec(v_lit_575_);
-lean_dec_ref(v_s_563_);
-v___x_590_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
-v___x_591_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_591_, 0, v___x_590_);
-return v___x_591_;
+lean_object* v___x_575_; uint8_t v_tag_576_; 
+lean_dec(v_lit_566_);
+v___x_575_ = ((lean_object*)(l___private_Lean_Cadical_Basic_0__Lean_Cadical_Solver_toApiLit___closed__4));
+v_tag_576_ = 1;
+struct lean_results_1 _res = {v___x_575_, v_tag_576_};
+return _res;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_val___boxed(lean_object* v_s_592_, lean_object* v_lit_593_, lean_object* v_a_594_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_val___boxed(lean_object* v_s_577_, lean_object* v_lit_578_, lean_object* v_a_579_){
 _start:
 {
-lean_object* v_res_595_; 
-v_res_595_ = l_Lean_Cadical_Solver_val(v_s_592_, v_lit_593_);
-lean_dec(v_lit_593_);
-return v_res_595_;
+lean_object* v_res_580_; 
+{
+struct lean_results_1 _res = l_Lean_Cadical_Solver_val(v_s_577_, v_lit_578_);
+v_res_580_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_580_, 0, _res.v0);
+}
+lean_dec(v_lit_578_);
+lean_dec_ref(v_s_577_);
+return v_res_580_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_resetAssumptions(lean_object* v_s_596_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_resetAssumptions(lean_object* v_s_581_){
 _start:
 {
-lean_object* v_solver_598_; lean_object* v___x_599_; 
-v_solver_598_ = lean_ctor_get(v_s_596_, 0);
-v___x_599_ = lean_cadical_solver_reset_assumptions(v_solver_598_);
-return v___x_599_;
+lean_object* v_solver_583_; lean_object* v___x_584_; 
+v_solver_583_ = lean_ctor_get(v_s_581_, 0);
+v___x_584_ = lean_cadical_solver_reset_assumptions(v_solver_583_);
+return v___x_584_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_resetAssumptions___boxed(lean_object* v_s_600_, lean_object* v_a_601_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_resetAssumptions___boxed(lean_object* v_s_585_, lean_object* v_a_586_){
 _start:
 {
-lean_object* v_res_602_; 
-v_res_602_ = l_Lean_Cadical_Solver_resetAssumptions(v_s_600_);
-lean_dec_ref(v_s_600_);
-return v_res_602_;
+lean_object* v_res_587_; 
+v_res_587_ = l_Lean_Cadical_Solver_resetAssumptions(v_s_585_);
+lean_dec_ref(v_s_585_);
+return v_res_587_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_status(lean_object* v_s_603_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_status(lean_object* v_s_588_){
 _start:
 {
-lean_object* v_solver_605_; uint8_t v___x_606_; 
-v_solver_605_ = lean_ctor_get(v_s_603_, 0);
-v___x_606_ = lean_cadical_solver_status(v_solver_605_);
-switch(v___x_606_)
+lean_object* v_solver_590_; uint8_t v___x_591_; 
+v_solver_590_ = lean_ctor_get(v_s_588_, 0);
+v___x_591_ = lean_cadical_solver_status(v_solver_590_);
+switch(v___x_591_)
 {
 case 0:
 {
-uint8_t v___x_607_; 
-v___x_607_ = 0;
-return v___x_607_;
+uint8_t v___x_592_; 
+v___x_592_ = 0;
+return v___x_592_;
 }
 case 1:
 {
-uint8_t v___x_608_; 
-v___x_608_ = 1;
-return v___x_608_;
+uint8_t v___x_593_; 
+v___x_593_ = 1;
+return v___x_593_;
 }
-default: 
+case 2:
 {
-uint8_t v___x_609_; 
-v___x_609_ = 2;
-return v___x_609_;
+uint8_t v___x_594_; 
+v___x_594_ = 2;
+return v___x_594_;
+}
+default: LEAN_UNREACHABLE();
 }
 }
 }
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_status___boxed(lean_object* v_s_595_, lean_object* v_a_596_){
+_start:
+{
+uint8_t v_res_597_; lean_object* v_r_598_; 
+v_res_597_ = l_Lean_Cadical_Solver_status(v_s_595_);
+lean_dec_ref(v_s_595_);
+v_r_598_ = lean_box(v_res_597_);
+return v_r_598_;
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_status___boxed(lean_object* v_s_610_, lean_object* v_a_611_){
+}
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isValidOption(lean_object* v_opt_599_){
+_start:
+{
+uint8_t v___x_600_; 
+v___x_600_ = lean_cadical_solver_is_valid_option(v_opt_599_);
+return v___x_600_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isValidOption___boxed(lean_object* v_opt_601_){
+_start:
+{
+uint8_t v_res_602_; lean_object* v_r_603_; 
+v_res_602_ = l_Lean_Cadical_Solver_isValidOption(v_opt_601_);
+lean_dec_ref(v_opt_601_);
+v_r_603_ = lean_box(v_res_602_);
+return v_r_603_;
+}
+}
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isPreprocessingOption(lean_object* v_opt_604_){
+_start:
+{
+uint8_t v___x_605_; 
+v___x_605_ = lean_cadical_solver_is_preprocessing_option(v_opt_604_);
+return v___x_605_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isPreprocessingOption___boxed(lean_object* v_opt_606_){
+_start:
+{
+uint8_t v_res_607_; lean_object* v_r_608_; 
+v_res_607_ = l_Lean_Cadical_Solver_isPreprocessingOption(v_opt_606_);
+lean_dec_ref(v_opt_606_);
+v_r_608_ = lean_box(v_res_607_);
+return v_r_608_;
+}
+}
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isValidLongOption(lean_object* v_opt_609_){
+_start:
+{
+uint8_t v___x_610_; 
+v___x_610_ = lean_cadical_solver_is_valid_long_option(v_opt_609_);
+return v___x_610_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isValidLongOption___boxed(lean_object* v_opt_611_){
 _start:
 {
 uint8_t v_res_612_; lean_object* v_r_613_; 
-v_res_612_ = l_Lean_Cadical_Solver_status(v_s_610_);
-lean_dec_ref(v_s_610_);
+v_res_612_ = l_Lean_Cadical_Solver_isValidLongOption(v_opt_611_);
+lean_dec_ref(v_opt_611_);
 v_r_613_ = lean_box(v_res_612_);
 return v_r_613_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isValidOption(lean_object* v_opt_614_){
+LEAN_EXPORT uint32_t l_Lean_Cadical_Solver_getOption(lean_object* v_s_614_, lean_object* v_opt_615_){
 _start:
 {
-uint8_t v___x_615_; 
-v___x_615_ = lean_cadical_solver_is_valid_option(v_opt_614_);
-return v___x_615_;
+lean_object* v_solver_617_; uint32_t v___x_618_; 
+v_solver_617_ = lean_ctor_get(v_s_614_, 0);
+v___x_618_ = lean_cadical_solver_get(v_solver_617_, v_opt_615_);
+return v___x_618_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isValidOption___boxed(lean_object* v_opt_616_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_getOption___boxed(lean_object* v_s_619_, lean_object* v_opt_620_, lean_object* v_a_621_){
 _start:
 {
-uint8_t v_res_617_; lean_object* v_r_618_; 
-v_res_617_ = l_Lean_Cadical_Solver_isValidOption(v_opt_616_);
-lean_dec_ref(v_opt_616_);
-v_r_618_ = lean_box(v_res_617_);
-return v_r_618_;
-}
-}
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isPreprocessingOption(lean_object* v_opt_619_){
-_start:
-{
-uint8_t v___x_620_; 
-v___x_620_ = lean_cadical_solver_is_preprocessing_option(v_opt_619_);
-return v___x_620_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isPreprocessingOption___boxed(lean_object* v_opt_621_){
-_start:
-{
-uint8_t v_res_622_; lean_object* v_r_623_; 
-v_res_622_ = l_Lean_Cadical_Solver_isPreprocessingOption(v_opt_621_);
-lean_dec_ref(v_opt_621_);
-v_r_623_ = lean_box(v_res_622_);
+uint32_t v_res_622_; lean_object* v_r_623_; 
+v_res_622_ = l_Lean_Cadical_Solver_getOption(v_s_619_, v_opt_620_);
+lean_dec_ref(v_opt_620_);
+lean_dec_ref(v_s_619_);
+v_r_623_ = lean_box_uint32(v_res_622_);
 return v_r_623_;
-}
-}
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isValidLongOption(lean_object* v_opt_624_){
-_start:
-{
-uint8_t v___x_625_; 
-v___x_625_ = lean_cadical_solver_is_valid_long_option(v_opt_624_);
-return v___x_625_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isValidLongOption___boxed(lean_object* v_opt_626_){
-_start:
-{
-uint8_t v_res_627_; lean_object* v_r_628_; 
-v_res_627_ = l_Lean_Cadical_Solver_isValidLongOption(v_opt_626_);
-lean_dec_ref(v_opt_626_);
-v_r_628_ = lean_box(v_res_627_);
-return v_r_628_;
-}
-}
-LEAN_EXPORT uint32_t l_Lean_Cadical_Solver_getOption(lean_object* v_s_629_, lean_object* v_opt_630_){
-_start:
-{
-lean_object* v_solver_632_; uint32_t v___x_633_; 
-v_solver_632_ = lean_ctor_get(v_s_629_, 0);
-v___x_633_ = lean_cadical_solver_get(v_solver_632_, v_opt_630_);
-return v___x_633_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_getOption___boxed(lean_object* v_s_634_, lean_object* v_opt_635_, lean_object* v_a_636_){
-_start:
-{
-uint32_t v_res_637_; lean_object* v_r_638_; 
-v_res_637_ = l_Lean_Cadical_Solver_getOption(v_s_634_, v_opt_635_);
-lean_dec_ref(v_opt_635_);
-lean_dec_ref(v_s_634_);
-v_r_638_ = lean_box_uint32(v_res_637_);
-return v_r_638_;
 }
 }
 static lean_object* _init_l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0(void){
 _start:
 {
-uint8_t v___x_639_; lean_object* v___x_640_; lean_object* v___x_641_; lean_object* v___x_642_; 
-v___x_639_ = 0;
-v___x_640_ = l_instMonadBaseIO;
-v___x_641_ = lean_box(v___x_639_);
-v___x_642_ = l_instInhabitedOfMonad___redArg(v___x_640_, v___x_641_);
-return v___x_642_;
+uint8_t v___x_624_; lean_object* v___x_625_; lean_object* v___x_626_; lean_object* v___x_627_; 
+v___x_624_ = 0;
+v___x_625_ = l_instMonadBaseIO;
+v___x_626_ = lean_box(v___x_624_);
+v___x_627_ = l_instInhabitedOfMonad___redArg(v___x_625_, v___x_626_);
+return v___x_627_;
 }
 }
-LEAN_EXPORT uint8_t l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(lean_object* v_msg_643_){
+LEAN_EXPORT uint8_t l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(lean_object* v_msg_628_){
 _start:
 {
-lean_object* v___x_645_; lean_object* v___x_132__overap_646_; lean_object* v___x_647_; uint8_t v___x_648_; 
-v___x_645_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0);
-v___x_132__overap_646_ = lean_panic_fn_borrowed(v___x_645_, v_msg_643_);
-v___x_647_ = lean_apply_1(v___x_132__overap_646_, lean_box(0));
-v___x_648_ = lean_unbox(v___x_647_);
-return v___x_648_;
+lean_object* v___x_630_; lean_object* v___x_120__overap_631_; lean_object* v___x_632_; uint8_t v___x_633_; 
+v___x_630_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___closed__0);
+v___x_120__overap_631_ = lean_panic_fn_borrowed(v___x_630_, v_msg_628_);
+v___x_632_ = lean_apply_1(v___x_120__overap_631_, lean_box(0));
+v___x_633_ = lean_unbox(v___x_632_);
+return v___x_633_;
 }
 }
-LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___boxed(lean_object* v_msg_649_, lean_object* v___y_650_){
+LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_setOption_spec__0___boxed(lean_object* v_msg_634_, lean_object* v___y_635_){
 _start:
 {
-uint8_t v_res_651_; lean_object* v_r_652_; 
-v_res_651_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v_msg_649_);
-v_r_652_ = lean_box(v_res_651_);
-return v_r_652_;
+uint8_t v_res_636_; lean_object* v_r_637_; 
+v_res_636_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v_msg_634_);
+v_r_637_ = lean_box(v_res_636_);
+return v_r_637_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_setOption___closed__2(void){
 _start:
 {
-lean_object* v___x_655_; lean_object* v___x_656_; lean_object* v___x_657_; lean_object* v___x_658_; lean_object* v___x_659_; lean_object* v___x_660_; 
-v___x_655_ = ((lean_object*)(l_Lean_Cadical_Solver_setOption___closed__1));
-v___x_656_ = lean_unsigned_to_nat(2u);
-v___x_657_ = lean_unsigned_to_nat(245u);
-v___x_658_ = ((lean_object*)(l_Lean_Cadical_Solver_setOption___closed__0));
-v___x_659_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_660_ = l_mkPanicMessageWithDecl(v___x_659_, v___x_658_, v___x_657_, v___x_656_, v___x_655_);
-return v___x_660_;
+lean_object* v___x_640_; lean_object* v___x_641_; lean_object* v___x_642_; lean_object* v___x_643_; lean_object* v___x_644_; lean_object* v___x_645_; 
+v___x_640_ = ((lean_object*)(l_Lean_Cadical_Solver_setOption___closed__1));
+v___x_641_ = lean_unsigned_to_nat(2u);
+v___x_642_ = lean_unsigned_to_nat(245u);
+v___x_643_ = ((lean_object*)(l_Lean_Cadical_Solver_setOption___closed__0));
+v___x_644_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_645_ = l_mkPanicMessageWithDecl(v___x_644_, v___x_643_, v___x_642_, v___x_641_, v___x_640_);
+return v___x_645_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_setOption(lean_object* v_s_661_, lean_object* v_opt_662_, uint32_t v_val_663_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_setOption(lean_object* v_s_646_, lean_object* v_opt_647_, uint32_t v_val_648_){
 _start:
 {
-uint16_t v___x_665_; uint16_t v___x_666_; uint8_t v___x_667_; 
-v___x_665_ = l_Lean_Cadical_Solver_state(v_s_661_);
-v___x_666_ = 2;
-v___x_667_ = lean_uint16_dec_eq(v___x_665_, v___x_666_);
-if (v___x_667_ == 0)
+uint16_t v___x_650_; uint16_t v___x_651_; uint8_t v___x_652_; 
+v___x_650_ = l_Lean_Cadical_Solver_state(v_s_646_);
+v___x_651_ = 2;
+v___x_652_ = lean_uint16_dec_eq(v___x_650_, v___x_651_);
+if (v___x_652_ == 0)
 {
-lean_object* v___x_668_; uint8_t v___x_669_; 
-v___x_668_ = lean_obj_once(&l_Lean_Cadical_Solver_setOption___closed__2, &l_Lean_Cadical_Solver_setOption___closed__2_once, _init_l_Lean_Cadical_Solver_setOption___closed__2);
-v___x_669_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v___x_668_);
-return v___x_669_;
+lean_object* v___x_653_; uint8_t v___x_654_; 
+v___x_653_ = lean_obj_once(&l_Lean_Cadical_Solver_setOption___closed__2, &l_Lean_Cadical_Solver_setOption___closed__2_once, _init_l_Lean_Cadical_Solver_setOption___closed__2);
+v___x_654_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v___x_653_);
+return v___x_654_;
 }
 else
 {
-lean_object* v_solver_670_; uint8_t v___x_671_; 
-v_solver_670_ = lean_ctor_get(v_s_661_, 0);
-v___x_671_ = lean_cadical_solver_set(v_solver_670_, v_opt_662_, v_val_663_);
-return v___x_671_;
+lean_object* v_solver_655_; uint8_t v___x_656_; 
+v_solver_655_ = lean_ctor_get(v_s_646_, 0);
+v___x_656_ = lean_cadical_solver_set(v_solver_655_, v_opt_647_, v_val_648_);
+return v___x_656_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_setOption___boxed(lean_object* v_s_672_, lean_object* v_opt_673_, lean_object* v_val_674_, lean_object* v_a_675_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_setOption___boxed(lean_object* v_s_657_, lean_object* v_opt_658_, lean_object* v_val_659_, lean_object* v_a_660_){
 _start:
 {
-uint32_t v_val_boxed_676_; uint8_t v_res_677_; lean_object* v_r_678_; 
-v_val_boxed_676_ = lean_unbox_uint32(v_val_674_);
-lean_dec(v_val_674_);
-v_res_677_ = l_Lean_Cadical_Solver_setOption(v_s_672_, v_opt_673_, v_val_boxed_676_);
-lean_dec_ref(v_opt_673_);
-lean_dec_ref(v_s_672_);
-v_r_678_ = lean_box(v_res_677_);
-return v_r_678_;
+uint32_t v_val_boxed_661_; uint8_t v_res_662_; lean_object* v_r_663_; 
+v_val_boxed_661_ = lean_unbox_uint32(v_val_659_);
+lean_dec(v_val_659_);
+v_res_662_ = l_Lean_Cadical_Solver_setOption(v_s_657_, v_opt_658_, v_val_boxed_661_);
+lean_dec_ref(v_opt_658_);
+lean_dec_ref(v_s_657_);
+v_r_663_ = lean_box(v_res_662_);
+return v_r_663_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_setLongOption___closed__2(void){
 _start:
 {
-lean_object* v___x_681_; lean_object* v___x_682_; lean_object* v___x_683_; lean_object* v___x_684_; lean_object* v___x_685_; lean_object* v___x_686_; 
-v___x_681_ = ((lean_object*)(l_Lean_Cadical_Solver_setLongOption___closed__1));
-v___x_682_ = lean_unsigned_to_nat(2u);
-v___x_683_ = lean_unsigned_to_nat(249u);
-v___x_684_ = ((lean_object*)(l_Lean_Cadical_Solver_setLongOption___closed__0));
-v___x_685_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_686_ = l_mkPanicMessageWithDecl(v___x_685_, v___x_684_, v___x_683_, v___x_682_, v___x_681_);
-return v___x_686_;
+lean_object* v___x_666_; lean_object* v___x_667_; lean_object* v___x_668_; lean_object* v___x_669_; lean_object* v___x_670_; lean_object* v___x_671_; 
+v___x_666_ = ((lean_object*)(l_Lean_Cadical_Solver_setLongOption___closed__1));
+v___x_667_ = lean_unsigned_to_nat(2u);
+v___x_668_ = lean_unsigned_to_nat(249u);
+v___x_669_ = ((lean_object*)(l_Lean_Cadical_Solver_setLongOption___closed__0));
+v___x_670_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_671_ = l_mkPanicMessageWithDecl(v___x_670_, v___x_669_, v___x_668_, v___x_667_, v___x_666_);
+return v___x_671_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_setLongOption(lean_object* v_s_687_, lean_object* v_opt_688_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_setLongOption(lean_object* v_s_672_, lean_object* v_opt_673_){
 _start:
 {
-uint16_t v___x_690_; uint16_t v___x_691_; uint8_t v___x_692_; 
-v___x_690_ = l_Lean_Cadical_Solver_state(v_s_687_);
-v___x_691_ = 2;
-v___x_692_ = lean_uint16_dec_eq(v___x_690_, v___x_691_);
-if (v___x_692_ == 0)
+uint16_t v___x_675_; uint16_t v___x_676_; uint8_t v___x_677_; 
+v___x_675_ = l_Lean_Cadical_Solver_state(v_s_672_);
+v___x_676_ = 2;
+v___x_677_ = lean_uint16_dec_eq(v___x_675_, v___x_676_);
+if (v___x_677_ == 0)
 {
-lean_object* v___x_693_; uint8_t v___x_694_; 
-v___x_693_ = lean_obj_once(&l_Lean_Cadical_Solver_setLongOption___closed__2, &l_Lean_Cadical_Solver_setLongOption___closed__2_once, _init_l_Lean_Cadical_Solver_setLongOption___closed__2);
-v___x_694_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v___x_693_);
-return v___x_694_;
+lean_object* v___x_678_; uint8_t v___x_679_; 
+v___x_678_ = lean_obj_once(&l_Lean_Cadical_Solver_setLongOption___closed__2, &l_Lean_Cadical_Solver_setLongOption___closed__2_once, _init_l_Lean_Cadical_Solver_setLongOption___closed__2);
+v___x_679_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v___x_678_);
+return v___x_679_;
 }
 else
 {
-lean_object* v_solver_695_; uint8_t v___x_696_; 
-v_solver_695_ = lean_ctor_get(v_s_687_, 0);
-v___x_696_ = lean_cadical_solver_set_long_option(v_solver_695_, v_opt_688_);
-return v___x_696_;
+lean_object* v_solver_680_; uint8_t v___x_681_; 
+v_solver_680_ = lean_ctor_get(v_s_672_, 0);
+v___x_681_ = lean_cadical_solver_set_long_option(v_solver_680_, v_opt_673_);
+return v___x_681_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_setLongOption___boxed(lean_object* v_s_697_, lean_object* v_opt_698_, lean_object* v_a_699_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_setLongOption___boxed(lean_object* v_s_682_, lean_object* v_opt_683_, lean_object* v_a_684_){
 _start:
 {
-uint8_t v_res_700_; lean_object* v_r_701_; 
-v_res_700_ = l_Lean_Cadical_Solver_setLongOption(v_s_697_, v_opt_698_);
-lean_dec_ref(v_opt_698_);
-lean_dec_ref(v_s_697_);
-v_r_701_ = lean_box(v_res_700_);
-return v_r_701_;
+uint8_t v_res_685_; lean_object* v_r_686_; 
+v_res_685_ = l_Lean_Cadical_Solver_setLongOption(v_s_682_, v_opt_683_);
+lean_dec_ref(v_opt_683_);
+lean_dec_ref(v_s_682_);
+v_r_686_ = lean_box(v_res_685_);
+return v_r_686_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isValidConfiguration(lean_object* v_opt_702_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_isValidConfiguration(lean_object* v_opt_687_){
 _start:
 {
-uint8_t v___x_703_; 
-v___x_703_ = lean_cadical_solver_is_valid_configuration(v_opt_702_);
-return v___x_703_;
+uint8_t v___x_688_; 
+v___x_688_ = lean_cadical_solver_is_valid_configuration(v_opt_687_);
+return v___x_688_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isValidConfiguration___boxed(lean_object* v_opt_704_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_isValidConfiguration___boxed(lean_object* v_opt_689_){
 _start:
 {
-uint8_t v_res_705_; lean_object* v_r_706_; 
-v_res_705_ = l_Lean_Cadical_Solver_isValidConfiguration(v_opt_704_);
-lean_dec_ref(v_opt_704_);
-v_r_706_ = lean_box(v_res_705_);
-return v_r_706_;
+uint8_t v_res_690_; lean_object* v_r_691_; 
+v_res_690_ = l_Lean_Cadical_Solver_isValidConfiguration(v_opt_689_);
+lean_dec_ref(v_opt_689_);
+v_r_691_ = lean_box(v_res_690_);
+return v_r_691_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_configure___closed__2(void){
 _start:
 {
-lean_object* v___x_709_; lean_object* v___x_710_; lean_object* v___x_711_; lean_object* v___x_712_; lean_object* v___x_713_; lean_object* v___x_714_; 
-v___x_709_ = ((lean_object*)(l_Lean_Cadical_Solver_configure___closed__1));
-v___x_710_ = lean_unsigned_to_nat(2u);
-v___x_711_ = lean_unsigned_to_nat(255u);
-v___x_712_ = ((lean_object*)(l_Lean_Cadical_Solver_configure___closed__0));
-v___x_713_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_714_ = l_mkPanicMessageWithDecl(v___x_713_, v___x_712_, v___x_711_, v___x_710_, v___x_709_);
-return v___x_714_;
+lean_object* v___x_694_; lean_object* v___x_695_; lean_object* v___x_696_; lean_object* v___x_697_; lean_object* v___x_698_; lean_object* v___x_699_; 
+v___x_694_ = ((lean_object*)(l_Lean_Cadical_Solver_configure___closed__1));
+v___x_695_ = lean_unsigned_to_nat(2u);
+v___x_696_ = lean_unsigned_to_nat(255u);
+v___x_697_ = ((lean_object*)(l_Lean_Cadical_Solver_configure___closed__0));
+v___x_698_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_699_ = l_mkPanicMessageWithDecl(v___x_698_, v___x_697_, v___x_696_, v___x_695_, v___x_694_);
+return v___x_699_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_configure(lean_object* v_s_715_, lean_object* v_opt_716_){
+LEAN_EXPORT uint8_t l_Lean_Cadical_Solver_configure(lean_object* v_s_700_, lean_object* v_opt_701_){
 _start:
 {
-uint16_t v___x_718_; uint16_t v___x_719_; uint8_t v___x_720_; 
-v___x_718_ = l_Lean_Cadical_Solver_state(v_s_715_);
-v___x_719_ = 2;
-v___x_720_ = lean_uint16_dec_eq(v___x_718_, v___x_719_);
-if (v___x_720_ == 0)
+uint16_t v___x_703_; uint16_t v___x_704_; uint8_t v___x_705_; 
+v___x_703_ = l_Lean_Cadical_Solver_state(v_s_700_);
+v___x_704_ = 2;
+v___x_705_ = lean_uint16_dec_eq(v___x_703_, v___x_704_);
+if (v___x_705_ == 0)
 {
-lean_object* v___x_721_; uint8_t v___x_722_; 
-v___x_721_ = lean_obj_once(&l_Lean_Cadical_Solver_configure___closed__2, &l_Lean_Cadical_Solver_configure___closed__2_once, _init_l_Lean_Cadical_Solver_configure___closed__2);
-v___x_722_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v___x_721_);
-return v___x_722_;
+lean_object* v___x_706_; uint8_t v___x_707_; 
+v___x_706_ = lean_obj_once(&l_Lean_Cadical_Solver_configure___closed__2, &l_Lean_Cadical_Solver_configure___closed__2_once, _init_l_Lean_Cadical_Solver_configure___closed__2);
+v___x_707_ = l_panic___at___00Lean_Cadical_Solver_setOption_spec__0(v___x_706_);
+return v___x_707_;
 }
 else
 {
-lean_object* v_solver_723_; uint8_t v___x_724_; 
-v_solver_723_ = lean_ctor_get(v_s_715_, 0);
-v___x_724_ = lean_cadical_solver_configure(v_solver_723_, v_opt_716_);
-return v___x_724_;
+lean_object* v_solver_708_; uint8_t v___x_709_; 
+v_solver_708_ = lean_ctor_get(v_s_700_, 0);
+v___x_709_ = lean_cadical_solver_configure(v_solver_708_, v_opt_701_);
+return v___x_709_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_configure___boxed(lean_object* v_s_725_, lean_object* v_opt_726_, lean_object* v_a_727_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_configure___boxed(lean_object* v_s_710_, lean_object* v_opt_711_, lean_object* v_a_712_){
 _start:
 {
-uint8_t v_res_728_; lean_object* v_r_729_; 
-v_res_728_ = l_Lean_Cadical_Solver_configure(v_s_725_, v_opt_726_);
-lean_dec_ref(v_opt_726_);
-lean_dec_ref(v_s_725_);
-v_r_729_ = lean_box(v_res_728_);
-return v_r_729_;
+uint8_t v_res_713_; lean_object* v_r_714_; 
+v_res_713_ = l_Lean_Cadical_Solver_configure(v_s_710_, v_opt_711_);
+lean_dec_ref(v_opt_711_);
+lean_dec_ref(v_s_710_);
+v_r_714_ = lean_box(v_res_713_);
+return v_r_714_;
 }
 }
 static lean_object* _init_l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0(void){
 _start:
 {
-lean_object* v___x_730_; lean_object* v___x_731_; lean_object* v___x_732_; 
-v___x_730_ = lean_box(0);
-v___x_731_ = l_instMonadBaseIO;
-v___x_732_ = l_instInhabitedOfMonad___redArg(v___x_731_, v___x_730_);
-return v___x_732_;
+lean_object* v___x_715_; lean_object* v___x_716_; lean_object* v___x_717_; 
+v___x_715_ = lean_box(0);
+v___x_716_ = l_instMonadBaseIO;
+v___x_717_ = l_instInhabitedOfMonad___redArg(v___x_716_, v___x_715_);
+return v___x_717_;
 }
 }
-LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(lean_object* v_msg_733_){
+LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(lean_object* v_msg_718_){
 _start:
 {
-lean_object* v___x_735_; lean_object* v___x_246__overap_736_; lean_object* v___x_737_; 
-v___x_735_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0);
-v___x_246__overap_736_ = lean_panic_fn_borrowed(v___x_735_, v_msg_733_);
-v___x_737_ = lean_apply_1(v___x_246__overap_736_, lean_box(0));
-return v___x_737_;
+lean_object* v___x_720_; lean_object* v___x_234__overap_721_; lean_object* v___x_722_; 
+v___x_720_ = lean_obj_once(&l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0, &l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0_once, _init_l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___closed__0);
+v___x_234__overap_721_ = lean_panic_fn_borrowed(v___x_720_, v_msg_718_);
+v___x_722_ = lean_apply_1(v___x_234__overap_721_, lean_box(0));
+return v___x_722_;
 }
 }
-LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___boxed(lean_object* v_msg_738_, lean_object* v___y_739_){
+LEAN_EXPORT lean_object* l_panic___at___00Lean_Cadical_Solver_terminate_spec__0___boxed(lean_object* v_msg_723_, lean_object* v___y_724_){
 _start:
 {
-lean_object* v_res_740_; 
-v_res_740_ = l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(v_msg_738_);
-return v_res_740_;
+lean_object* v_res_725_; 
+v_res_725_ = l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(v_msg_723_);
+return v_res_725_;
 }
 }
 static lean_object* _init_l_Lean_Cadical_Solver_terminate___closed__2(void){
 _start:
 {
-lean_object* v___x_743_; lean_object* v___x_744_; lean_object* v___x_745_; lean_object* v___x_746_; lean_object* v___x_747_; lean_object* v___x_748_; 
-v___x_743_ = ((lean_object*)(l_Lean_Cadical_Solver_terminate___closed__1));
-v___x_744_ = lean_unsigned_to_nat(2u);
-v___x_745_ = lean_unsigned_to_nat(260u);
-v___x_746_ = ((lean_object*)(l_Lean_Cadical_Solver_terminate___closed__0));
-v___x_747_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
-v___x_748_ = l_mkPanicMessageWithDecl(v___x_747_, v___x_746_, v___x_745_, v___x_744_, v___x_743_);
-return v___x_748_;
+lean_object* v___x_728_; lean_object* v___x_729_; lean_object* v___x_730_; lean_object* v___x_731_; lean_object* v___x_732_; lean_object* v___x_733_; 
+v___x_728_ = ((lean_object*)(l_Lean_Cadical_Solver_terminate___closed__1));
+v___x_729_ = lean_unsigned_to_nat(2u);
+v___x_730_ = lean_unsigned_to_nat(260u);
+v___x_731_ = ((lean_object*)(l_Lean_Cadical_Solver_terminate___closed__0));
+v___x_732_ = ((lean_object*)(l_Lean_Cadical_Solver_clause___closed__0));
+v___x_733_ = l_mkPanicMessageWithDecl(v___x_732_, v___x_731_, v___x_730_, v___x_729_, v___x_728_);
+return v___x_733_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_terminate(lean_object* v_s_749_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_terminate(lean_object* v_s_734_){
 _start:
 {
-uint16_t v___x_751_; uint16_t v___x_755_; uint8_t v___x_756_; 
-v___x_751_ = l_Lean_Cadical_Solver_state(v_s_749_);
-v___x_755_ = 16;
-v___x_756_ = lean_uint16_dec_eq(v___x_751_, v___x_755_);
-if (v___x_756_ == 0)
+uint16_t v___x_736_; uint16_t v___x_740_; uint8_t v___x_741_; 
+v___x_736_ = l_Lean_Cadical_Solver_state(v_s_734_);
+v___x_740_ = 16;
+v___x_741_ = lean_uint16_dec_eq(v___x_736_, v___x_740_);
+if (v___x_741_ == 0)
 {
-uint16_t v___x_757_; uint16_t v___x_758_; uint16_t v___x_759_; uint8_t v___x_760_; 
-v___x_757_ = 358;
-v___x_758_ = lean_uint16_land(v___x_751_, v___x_757_);
-v___x_759_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
-v___x_760_ = lean_uint16_dec_eq(v___x_758_, v___x_759_);
-if (v___x_760_ == 0)
+uint16_t v___x_742_; uint16_t v___x_743_; uint16_t v___x_744_; uint8_t v___x_745_; 
+v___x_742_ = 358;
+v___x_743_ = lean_uint16_land(v___x_736_, v___x_742_);
+v___x_744_ = lean_uint16_once(&l_Lean_Cadical_State_isReady___closed__1, &l_Lean_Cadical_State_isReady___closed__1_once, _init_l_Lean_Cadical_State_isReady___closed__1);
+v___x_745_ = lean_uint16_dec_eq(v___x_743_, v___x_744_);
+if (v___x_745_ == 0)
 {
-goto v___jp_752_;
+goto v___jp_737_;
 }
 else
 {
-lean_object* v___x_761_; lean_object* v___x_762_; 
-v___x_761_ = lean_obj_once(&l_Lean_Cadical_Solver_terminate___closed__2, &l_Lean_Cadical_Solver_terminate___closed__2_once, _init_l_Lean_Cadical_Solver_terminate___closed__2);
-v___x_762_ = l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(v___x_761_);
-return v___x_762_;
+lean_object* v___x_746_; lean_object* v___x_747_; 
+v___x_746_ = lean_obj_once(&l_Lean_Cadical_Solver_terminate___closed__2, &l_Lean_Cadical_Solver_terminate___closed__2_once, _init_l_Lean_Cadical_Solver_terminate___closed__2);
+v___x_747_ = l_panic___at___00Lean_Cadical_Solver_terminate_spec__0(v___x_746_);
+return v___x_747_;
 }
 }
 else
 {
-goto v___jp_752_;
+goto v___jp_737_;
 }
-v___jp_752_:
+v___jp_737_:
 {
-lean_object* v_solver_753_; lean_object* v___x_754_; 
-v_solver_753_ = lean_ctor_get(v_s_749_, 0);
-v___x_754_ = lean_cadical_solver_terminate(v_solver_753_);
-return v___x_754_;
+lean_object* v_solver_738_; lean_object* v___x_739_; 
+v_solver_738_ = lean_ctor_get(v_s_734_, 0);
+v___x_739_ = lean_cadical_solver_terminate(v_solver_738_);
+return v___x_739_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_terminate___boxed(lean_object* v_s_763_, lean_object* v_a_764_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_terminate___boxed(lean_object* v_s_748_, lean_object* v_a_749_){
 _start:
 {
-lean_object* v_res_765_; 
-v_res_765_ = l_Lean_Cadical_Solver_terminate(v_s_763_);
-lean_dec_ref(v_s_763_);
-return v_res_765_;
+lean_object* v_res_750_; 
+v_res_750_ = l_Lean_Cadical_Solver_terminate(v_s_748_);
+lean_dec_ref(v_s_748_);
+return v_res_750_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printConfigurations(){
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_printConfigurations(){
 _start:
 {
-lean_object* v___x_767_; 
-v___x_767_ = lean_cadical_solver_configurations();
-return v___x_767_;
+lean_object* v___x_752_; 
+v___x_752_ = lean_cadical_solver_configurations();
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_752_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_752_);
+lean_dec_ref(v___x_752_);
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printConfigurations___boxed(lean_object* v_a_768_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printConfigurations___boxed(lean_object* v_a_753_){
 _start:
 {
-lean_object* v_res_769_; 
-v_res_769_ = l_Lean_Cadical_Solver_printConfigurations();
-return v_res_769_;
+lean_object* v_res_754_; 
+{
+struct lean_results_1 _res = l_Lean_Cadical_Solver_printConfigurations();
+v_res_754_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_754_, 0, _res.v0);
+}
+return v_res_754_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printStatistics(lean_object* v_s_770_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_printStatistics(lean_object* v_s_755_){
 _start:
 {
-lean_object* v_solver_772_; lean_object* v___x_773_; 
-v_solver_772_ = lean_ctor_get(v_s_770_, 0);
-v___x_773_ = lean_cadical_solver_statistics(v_solver_772_);
-return v___x_773_;
+lean_object* v_solver_757_; lean_object* v___x_758_; 
+v_solver_757_ = lean_ctor_get(v_s_755_, 0);
+v___x_758_ = lean_cadical_solver_statistics(v_solver_757_);
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_758_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_758_);
+lean_dec_ref(v___x_758_);
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printStatistics___boxed(lean_object* v_s_774_, lean_object* v_a_775_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printStatistics___boxed(lean_object* v_s_759_, lean_object* v_a_760_){
 _start:
 {
-lean_object* v_res_776_; 
-v_res_776_ = l_Lean_Cadical_Solver_printStatistics(v_s_774_);
-lean_dec_ref(v_s_774_);
-return v_res_776_;
+lean_object* v_res_761_; 
+{
+struct lean_results_1 _res = l_Lean_Cadical_Solver_printStatistics(v_s_759_);
+v_res_761_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_761_, 0, _res.v0);
+}
+lean_dec_ref(v_s_759_);
+return v_res_761_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printResources(lean_object* v_s_777_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Cadical_Solver_printResources(lean_object* v_s_762_){
 _start:
 {
-lean_object* v_solver_779_; lean_object* v___x_780_; 
-v_solver_779_ = lean_ctor_get(v_s_777_, 0);
-v___x_780_ = lean_cadical_solver_resources(v_solver_779_);
-return v___x_780_;
+lean_object* v_solver_764_; lean_object* v___x_765_; 
+v_solver_764_ = lean_ctor_get(v_s_762_, 0);
+v___x_765_ = lean_cadical_solver_resources(v_solver_764_);
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_765_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_765_);
+lean_dec_ref(v___x_765_);
+return _res;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printResources___boxed(lean_object* v_s_781_, lean_object* v_a_782_){
+LEAN_EXPORT lean_object* l_Lean_Cadical_Solver_printResources___boxed(lean_object* v_s_766_, lean_object* v_a_767_){
 _start:
 {
-lean_object* v_res_783_; 
-v_res_783_ = l_Lean_Cadical_Solver_printResources(v_s_781_);
-lean_dec_ref(v_s_781_);
-return v_res_783_;
+lean_object* v_res_768_; 
+{
+struct lean_results_1 _res = l_Lean_Cadical_Solver_printResources(v_s_766_);
+v_res_768_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_768_, 0, _res.v0);
+}
+lean_dec_ref(v_s_766_);
+return v_res_768_;
 }
 }
 lean_object* runtime_initialize_Lean_Cadical_Internal(uint8_t builtin);

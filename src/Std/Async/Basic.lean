@@ -599,17 +599,23 @@ def concurrentlyAll (xs : Array (BaseAsync α)) (prio := Task.Priority.default) 
 /--
 Runs all computations concurrently and returns the result of the first one to finish.
 All other results are lost, and the tasks are not cancelled, so they'll continue their execution
-until the end.
+until the end. Returns an error if `xs` is empty.
 -/
 @[inline, specialize]
-def raceAll [Inhabited α] [ForM BaseAsync c (BaseAsync α)] (xs : c) (prio := Task.Priority.default) : BaseAsync α := do
+def raceAll [Inhabited α] [ForM BaseAsync c (BaseAsync α)] (xs : c)
+    (prio := Task.Priority.default) : BaseAsync (Except IO.Error α) := do
   let promise ← IO.Promise.new
+  let isEmpty ← IO.mkRef true
 
   ForM.forM xs fun x => do
+    isEmpty.set false
     let task₁ ← MonadAsync.async (t := Task) (prio := prio) x
     BaseIO.chainTask task₁ (liftM ∘ promise.resolve)
 
-  MonadAwait.await promise.result!
+  if ← isEmpty.get then
+    return .error <| .userError "BaseAsync.raceAll requires at least one computation"
+
+  return .ok (← MonadAwait.await promise.result!)
 
 end BaseAsync
 
@@ -944,15 +950,21 @@ def concurrentlyAll (xs : Array (EAsync ε α)) (prio := Task.Priority.default) 
 /--
 Runs all computations concurrently and returns the result of the first one to finish.
 All other results are lost, and the tasks are not cancelled, so they'll continue their execution
-until the end.
+until the end. Throws `onEmpty` if `xs` is empty.
 -/
 @[inline, specialize]
-def raceAll [Inhabited α] [ForM (EAsync ε) c (EAsync ε α)] (xs : c) (prio := Task.Priority.default) : EAsync ε α := do
+def raceAll [Inhabited α] [ForM (EAsync ε) c (EAsync ε α)] (xs : c) (onEmpty : ε)
+    (prio := Task.Priority.default) : EAsync ε α := do
   let promise ← IO.Promise.new
+  let isEmpty ← IO.mkRef true
 
   ForM.forM xs fun x => do
+    isEmpty.set false
     let task₁ ← MonadAsync.async (t := ETask ε) (prio := prio) x
     BaseIO.chainTask task₁ (liftM ∘ promise.resolve)
+
+  if ← isEmpty.get then
+    throw onEmpty
 
   let result ← MonadAwait.await promise.result!
   EAsync.ofExcept result
@@ -1084,15 +1096,20 @@ def concurrentlyAll (xs : Array (Async α)) (prio := Task.Priority.default) : As
 /--
 Runs all computations concurrently and returns the result of the first one to finish.
 All other results are lost, and the tasks are not cancelled, so they'll continue their execution
-until the end.
+until the end. Throws an error if `xs` is empty.
 -/
 @[inline, specialize]
 def raceAll [ForM Async c (Async α)] (xs : c) (prio := Task.Priority.default) : Async α := do
   let promise ← IO.Promise.new
+  let isEmpty ← IO.mkRef true
 
   ForM.forM xs fun x => do
+    isEmpty.set false
     let task₁ ← MonadAsync.async (t := AsyncTask) (prio := prio) x
     BaseIO.chainTask task₁ (liftM ∘ promise.resolve)
+
+  if ← isEmpty.get then
+    throw <| .userError "Async.raceAll requires at least one computation"
 
   let result ← MonadAwait.await promise
   Async.ofExcept result

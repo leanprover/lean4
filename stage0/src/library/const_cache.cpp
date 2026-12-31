@@ -218,9 +218,15 @@ static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t em
     set_heartbeats(heartbeats);
     // Marked even when it is not cached, so that the result is never exclusive: whether it is
     // cached depends on other threads, and an exclusive result would let the caller save
-    // allocations, making heartbeats nondeterministic.
-    lean_mark_mt(r);
-    if (empty == t->m_num_slots)
+    // allocations, making heartbeats nondeterministic. An entry of the global cache pins the result
+    // for the rest of the process, so it is made persistent there: hits then return it without
+    // atomic reference counting.
+    bool cached = empty != t->m_num_slots;
+    if (cached && !owned)
+        lean_mark_persistent_shared(r);
+    else
+        lean_mark_mt(r);
+    if (!cached)
         return r;
     // Pin the key, and the root unless it owns the cache; hits only compare them. An owned cache
     // releases its keys from whichever thread frees it, so they must be multi-threaded.

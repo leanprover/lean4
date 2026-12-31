@@ -225,17 +225,17 @@ return v___x_65_;
 LEAN_EXPORT lean_object* l_Lean_Elab_addDeclarationRangesFromSyntax___redArg___lam__0(lean_object* v_val_66_, lean_object* v_x_67_){
 _start:
 {
-if (lean_obj_tag(v_x_67_) == 0)
-{
-lean_inc_ref(v_val_66_);
-return v_val_66_;
-}
-else
+if (!lean_is_scalar(v_x_67_))
 {
 lean_object* v_val_68_; 
 v_val_68_ = lean_ctor_get(v_x_67_, 0);
 lean_inc(v_val_68_);
 return v_val_68_;
+}
+else
+{
+lean_inc_ref(v_val_66_);
+return v_val_66_;
 }
 }
 }

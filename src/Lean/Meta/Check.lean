@@ -233,7 +233,7 @@ def mkHasTypeButIsExpectedMsg (givenType expectedType : Expr)
     let mut msg ← (try
       let givenTypeType ← inferType givenType
       let expectedTypeType ← inferType expectedType
-      if (← isDefEqGuarded givenTypeType expectedTypeType) then
+      if (← withoutModifyingState <| isDefEqGuarded givenTypeType expectedTypeType) then
         let (givenType, expectedType) ← addPPExplicitToExposeDiff givenType expectedType
         let trailing := trailing?.map (m!"\n" ++ ·) |>.getD .nil
         pure m!"has type{indentExpr givenType}\n\

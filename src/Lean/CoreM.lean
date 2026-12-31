@@ -541,6 +541,7 @@ instance : Elab.MonadInfoTree CoreM where
   modifyCache fun ⟨c₁, c₂⟩ => ⟨c₁, f c₂⟩
 
 def instantiateTypeLevelParams (c : ConstantVal) (us : List Level) : CoreM Expr := do
+  if us.isEmpty then return c.type
   if let some (us', r) := (← get).cache.instLevelType.find? c.name then
     if us == us' then
       return r
@@ -549,6 +550,8 @@ def instantiateTypeLevelParams (c : ConstantVal) (us : List Level) : CoreM Expr 
   return r
 
 def instantiateValueLevelParams (c : ConstantInfo) (us : List Level) (allowOpaque := false) : CoreM Expr := do
+  if us.isEmpty then
+    if let .defnInfo d := c then return d.value
   if let some (us', r) := (← get).cache.instLevelValue.find? c.name then
     if us == us' then
       return r
@@ -790,6 +793,10 @@ def logSnapshotTask (task : Language.SnapshotTask Language.SnapshotTree) : CoreM
 /--
 Marks `a`, about to be captured by a new task, as persistent when compiling on the command line
 (`internal.cmdlineSnapshots`).
+
+`a` should not reach tasks of short-lived results, such as snapshot tasks or the lazy info trees of
+`Elab.InfoState`: once marked persistent, those tasks are never freed and would keep their results
+alive for the rest of the process.
 -/
 def markPersistentForAsync {α : Type} (a : α) (opts : Options) : BaseIO Unit := do
   if internal.cmdlineSnapshots.get opts then
@@ -808,7 +815,7 @@ def wrapAsync {α : Type} (act : α → CoreM β) (cancelTk? : Option IO.CancelT
   let st := { st with auxDeclNGen := childDeclNGen, ngen := childNGen }
   let ctx ← read
   let ctx := { ctx with cancelTk? }
-  markPersistentForAsync st ctx.options
+  markPersistentForAsync { st with snapshotTasks := #[], infoState := {} } ctx.options
   markPersistentForAsync ctx ctx.options
   let heartbeats := (← IO.getNumHeartbeats) - ctx.initHeartbeats
   return fun a => withCurrHeartbeats (do

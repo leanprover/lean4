@@ -16,11 +16,11 @@ namespace Lean
 namespace CollectMVars
 
 /--
-State of `Expr.collectMVars`. It can be threaded through several calls: subterms visited by
-earlier calls are not visited again. Use `{}` for an empty state.
+State of `Expr.collectMVars`. It can be threaded through several calls: compound subterms visited by
+earlier calls are skipped and variable identifiers are deduplicated. Use `{}` for an empty state.
 -/
 structure State where
-  /-- Visited subterms, compared by pointer. -/
+  /-- Visited compound subterms, compared by pointer. -/
   private visited : Std.HashSet Meta.Sym.ExprPtr := {}
   /-- Metavariables in `result`. -/
   private mvarSet : MVarIdSet := {}
@@ -35,7 +35,9 @@ abbrev Visitor := State → State
 
 mutual
   partial def visit (e : Expr) : Visitor := fun s =>
-    if !e.hasExprMVar || s.visited.contains { expr := e } then s
+    if !e.hasExprMVar then s
+    else if e.isMVar then main e s
+    else if s.visited.contains { expr := e } then s
     else main e { s with visited := s.visited.insert { expr := e } }
 
   partial def main : Expr → Visitor

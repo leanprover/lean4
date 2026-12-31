@@ -19,7 +19,6 @@ lean_object* l_Nat_reprFast(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* l_Lean_stringToMessageData(lean_object*);
-lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 extern lean_object* l_Lean_MessageData_nil;
 static const lean_string_object l_Lean_Internal_ErrorUtils_Nat_toOrdinal___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "th"};
 static const lean_object* l_Lean_Internal_ErrorUtils_Nat_toOrdinal___closed__0 = (const lean_object*)&l_Lean_Internal_ErrorUtils_Nat_toOrdinal___closed__0_value;
@@ -64,23 +63,23 @@ static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsString_
 LEAN_EXPORT const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsString = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsString___closed__4_value;
 static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsString___closed__0_value)}};
 static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__0 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__0_value;
-static lean_once_cell_t l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1;
+static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__0_value)}};
+static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1_value;
 static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsString___closed__1_value)}};
 static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__2 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__2_value;
-static lean_once_cell_t l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3;
+static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__2_value)}};
+static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3_value;
 static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsString___closed__2_value)}};
 static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__4 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__4_value;
-static lean_once_cell_t l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5;
+static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__4_value)}};
+static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5_value;
 static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 3}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsString___closed__3_value)}};
 static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__6 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__6_value;
-static lean_once_cell_t l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7;
-static lean_once_cell_t l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8;
-LEAN_EXPORT lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData;
+static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__6_value)}};
+static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7_value;
+static const lean_ctor_object l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*4 + 0, .m_other = 4, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1_value),((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3_value),((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5_value),((lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7_value)}};
+static const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8 = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8_value;
+LEAN_EXPORT const lean_object* l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData = (const lean_object*)&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8_value;
 LEAN_EXPORT lean_object* l_Lean_Internal_ErrorUtils_List_toOxford___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Internal_ErrorUtils_List_toOxford(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Internal_ErrorUtils_instHasPluralDefaultsString___lam__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "s"};
@@ -314,115 +313,19 @@ lean_dec(v_x_70_);
 return v_res_71_;
 }
 }
-static lean_object* _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1(void){
-_start:
-{
-lean_object* v___x_84_; lean_object* v___x_85_; 
-v___x_84_ = ((lean_object*)(l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__0));
-v___x_85_ = l_Lean_MessageData_ofFormat(v___x_84_);
-return v___x_85_;
-}
-}
-static lean_object* _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3(void){
-_start:
-{
-lean_object* v___x_88_; lean_object* v___x_89_; 
-v___x_88_ = ((lean_object*)(l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__2));
-v___x_89_ = l_Lean_MessageData_ofFormat(v___x_88_);
-return v___x_89_;
-}
-}
-static lean_object* _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5(void){
-_start:
-{
-lean_object* v___x_92_; lean_object* v___x_93_; 
-v___x_92_ = ((lean_object*)(l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__4));
-v___x_93_ = l_Lean_MessageData_ofFormat(v___x_92_);
-return v___x_93_;
-}
-}
-static lean_object* _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7(void){
-_start:
-{
-lean_object* v___x_96_; lean_object* v___x_97_; 
-v___x_96_ = ((lean_object*)(l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__6));
-v___x_97_ = l_Lean_MessageData_ofFormat(v___x_96_);
-return v___x_97_;
-}
-}
-static lean_object* _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8(void){
-_start:
-{
-lean_object* v___x_98_; lean_object* v___x_99_; lean_object* v___x_100_; lean_object* v___x_101_; lean_object* v___x_102_; 
-v___x_98_ = lean_obj_once(&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7, &l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7_once, _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__7);
-v___x_99_ = lean_obj_once(&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5, &l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5_once, _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__5);
-v___x_100_ = lean_obj_once(&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3, &l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3_once, _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__3);
-v___x_101_ = lean_obj_once(&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1, &l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1_once, _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__1);
-v___x_102_ = lean_alloc_ctor(0, 4, 0);
-lean_ctor_set(v___x_102_, 0, v___x_101_);
-lean_ctor_set(v___x_102_, 1, v___x_100_);
-lean_ctor_set(v___x_102_, 2, v___x_99_);
-lean_ctor_set(v___x_102_, 3, v___x_98_);
-return v___x_102_;
-}
-}
-static lean_object* _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData(void){
-_start:
-{
-lean_object* v___x_103_; 
-v___x_103_ = lean_obj_once(&l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8, &l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8_once, _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData___closed__8);
-return v___x_103_;
-}
-}
 LEAN_EXPORT lean_object* l_Lean_Internal_ErrorUtils_List_toOxford___redArg(lean_object* v_inst_104_, lean_object* v_inst_105_, lean_object* v_x_106_){
 _start:
 {
-if (lean_obj_tag(v_x_106_) == 0)
-{
-lean_object* v_emp_107_; 
-lean_dec(v_inst_104_);
-v_emp_107_ = lean_ctor_get(v_inst_105_, 0);
-lean_inc(v_emp_107_);
-lean_dec_ref(v_inst_105_);
-return v_emp_107_;
-}
-else
+if (!lean_is_scalar(v_x_106_))
 {
 lean_object* v_tail_108_; 
 v_tail_108_ = lean_ctor_get(v_x_106_, 1);
-if (lean_obj_tag(v_tail_108_) == 0)
-{
-lean_object* v_head_109_; 
-lean_dec_ref(v_inst_105_);
-lean_dec(v_inst_104_);
-v_head_109_ = lean_ctor_get(v_x_106_, 0);
-lean_inc(v_head_109_);
-lean_dec_ref_known(v_x_106_, 2);
-return v_head_109_;
-}
-else
+if (!lean_is_scalar(v_tail_108_))
 {
 lean_object* v_tail_110_; 
 lean_inc_ref(v_tail_108_);
 v_tail_110_ = lean_ctor_get(v_tail_108_, 1);
-if (lean_obj_tag(v_tail_110_) == 0)
-{
-lean_object* v_head_111_; lean_object* v_head_112_; lean_object* v_and_113_; lean_object* v___x_114_; lean_object* v___x_115_; 
-v_head_111_ = lean_ctor_get(v_x_106_, 0);
-lean_inc(v_head_111_);
-lean_dec_ref_known(v_x_106_, 2);
-v_head_112_ = lean_ctor_get(v_tail_108_, 0);
-lean_inc(v_head_112_);
-lean_dec_ref_known(v_tail_108_, 2);
-v_and_113_ = lean_ctor_get(v_inst_105_, 1);
-lean_inc(v_and_113_);
-lean_dec_ref(v_inst_105_);
-lean_inc(v_inst_104_);
-v___x_114_ = lean_apply_2(v_inst_104_, v_head_111_, v_and_113_);
-v___x_115_ = lean_apply_2(v_inst_104_, v___x_114_, v_head_112_);
-return v___x_115_;
-}
-else
+if (!lean_is_scalar(v_tail_110_))
 {
 lean_object* v_tail_116_; 
 v_tail_116_ = lean_ctor_get(v_tail_110_, 1);
@@ -466,7 +369,43 @@ v___x_130_ = lean_apply_2(v_inst_104_, v___x_128_, v___x_129_);
 return v___x_130_;
 }
 }
+else
+{
+lean_object* v_head_111_; lean_object* v_head_112_; lean_object* v_and_113_; lean_object* v___x_114_; lean_object* v___x_115_; 
+v_head_111_ = lean_ctor_get(v_x_106_, 0);
+lean_inc(v_head_111_);
+lean_dec_ref_known(v_x_106_, 2);
+v_head_112_ = lean_ctor_get(v_tail_108_, 0);
+lean_inc(v_head_112_);
+lean_dec_ref_known(v_tail_108_, 2);
+v_and_113_ = lean_ctor_get(v_inst_105_, 1);
+lean_inc(v_and_113_);
+lean_dec_ref(v_inst_105_);
+lean_inc(v_inst_104_);
+v___x_114_ = lean_apply_2(v_inst_104_, v_head_111_, v_and_113_);
+v___x_115_ = lean_apply_2(v_inst_104_, v___x_114_, v_head_112_);
+return v___x_115_;
 }
+}
+else
+{
+lean_object* v_head_109_; 
+lean_dec_ref(v_inst_105_);
+lean_dec(v_inst_104_);
+v_head_109_ = lean_ctor_get(v_x_106_, 0);
+lean_inc(v_head_109_);
+lean_dec_ref_known(v_x_106_, 2);
+return v_head_109_;
+}
+}
+else
+{
+lean_object* v_emp_107_; 
+lean_dec(v_inst_104_);
+v_emp_107_ = lean_ctor_get(v_inst_105_, 0);
+lean_inc(v_emp_107_);
+lean_dec_ref(v_inst_105_);
+return v_emp_107_;
 }
 }
 }
@@ -501,7 +440,7 @@ _start:
 {
 lean_object* v___x_148_; lean_object* v___x_149_; 
 v___x_148_ = lean_obj_once(&l_Lean_Internal_ErrorUtils_instHasPluralDefaultsMessageData___lam__0___closed__0, &l_Lean_Internal_ErrorUtils_instHasPluralDefaultsMessageData___lam__0___closed__0_once, _init_l_Lean_Internal_ErrorUtils_instHasPluralDefaultsMessageData___lam__0___closed__0);
-v___x_149_ = lean_alloc_ctor(7, 2, 0);
+v___x_149_ = lean_alloc_ctor(8, 2, 0);
 lean_ctor_set(v___x_149_, 0, v_x_147_);
 lean_ctor_set(v___x_149_, 1, v___x_148_);
 return v___x_149_;
@@ -587,8 +526,6 @@ lean_initialize_runtime_module();
 res = runtime_initialize_Lean_Message(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData = _init_l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData();
-lean_mark_persistent(l_Lean_Internal_ErrorUtils_instHasOxfordStringsMessageData);
 l_Lean_Internal_ErrorUtils_instHasPluralDefaultsMessageData = _init_l_Lean_Internal_ErrorUtils_instHasPluralDefaultsMessageData();
 lean_mark_persistent(l_Lean_Internal_ErrorUtils_instHasPluralDefaultsMessageData);
 return lean_io_result_mk_ok(lean_box(0));

@@ -78,8 +78,8 @@ structure Reader where
   /-- The peer closed its side of the connection. -/
   peerClosed : Bool := false
   /--
-  The trailer fields of the incoming message read so far, but for those that may not appear in a
-  trailer (RFC 9110 §6.5.1), which are dropped. A continuation line of a field is dropped too.
+  The trailer fields of the incoming message read so far. Those that may not appear in a trailer
+  (RFC 9110 §6.5.1) are dropped at the end of the section.
   -/
   trailers : Array (String × String) := #[]
   /-- The machine stopped taking input. Input already buffered is still parsed. -/

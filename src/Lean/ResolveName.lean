@@ -484,12 +484,10 @@ After `open Foo open Boo`, we have
 def resolveGlobalConstNoOverload (id : Syntax) : m Name := do
   ensureNonAmbiguous id (← resolveGlobalConst id)
 
-/-- Resolves the name `n` in the local context. -/
-def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String)) := do
-  let lctx ← getLCtx
-  let auxDeclToFullName := (← getLCtx).auxDeclToFullName
+/-- Resolve a local name using candidate declarations in their original declaration order. -/
+def resolveLocalNameCore (view : MacroScopesView) (decls : PArray (Option LocalDecl))
+    (auxDeclToFullName : FVarIdMap Name) : m (Option (Expr × List String)) := do
   let currNamespace ← getCurrNamespace
-  let view := extractMacroScopes n
   /- Simple case. "Match" function for regular local declarations. -/
   let matchLocalDecl? (localDecl : LocalDecl) (givenName : Name) : Option LocalDecl := do
     guard (localDecl.userName == givenName)
@@ -579,7 +577,7 @@ def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String))
   /- Traverse the local context backwards looking for match `givenNameView`. -/
   let findLocalDecl? (givenNameView : MacroScopesView) : Option LocalDecl :=
     let givenName := givenNameView.review
-    let localDecl? := lctx.decls.findSomeRev? fun localDecl? => do
+    let localDecl? := decls.findSomeRev? fun localDecl? => do
       let localDecl ← localDecl?
       if localDecl.isAuxDecl then
         if let some fullDeclName := auxDeclToFullName.get? localDecl.fvarId then
@@ -592,7 +590,7 @@ def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String))
       localDecl?
     else
       -- Search auxDecls again trying an exact match of the given name
-      lctx.decls.findSomeRev? fun localDecl? => do
+      decls.findSomeRev? fun localDecl? => do
         let localDecl ← localDecl?
         guard localDecl.isAuxDecl
         matchLocalDecl? localDecl givenName
@@ -634,6 +632,11 @@ def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String))
         return none
     return some (decl.toExpr, projs)
   loop view.name [] none
+
+/-- Resolves the name `n` in the local context. -/
+def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String)) := do
+  let lctx ← getLCtx
+  resolveLocalNameCore (extractMacroScopes n) lctx.decls lctx.auxDeclToFullName
 
 /--
 Finds an efficient name that unambiguously resolves to the given name `n₀`, if possible.

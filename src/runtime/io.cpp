@@ -164,6 +164,16 @@ extern "C" LEAN_EXPORT obj_res lean_get_set_stderr(obj_arg h) {
     return r;
 }
 
+/* Sets the stdin and stdout streams that threads start with. Threads read these when they first use
+   their own stdin or stdout stream, so this must be called before other threads can do so. */
+extern "C" LEAN_EXPORT obj_res lean_set_default_stdin_stdout(obj_arg in, obj_arg out) {
+    mark_persistent(in);
+    mark_persistent(out);
+    g_stream_stdin  = in;
+    g_stream_stdout = out;
+    return box(0);
+}
+
 static FILE * io_get_handle(lean_object * hfile) {
     return static_cast<FILE *>(lean_get_external_data(hfile));
 }
@@ -1515,111 +1525,63 @@ static inline atomic<object*> * mt_ref_val_addr(object * o) {
     return reinterpret_cast<atomic<object*> *>(&(lean_to_ref(o)->m_value));
 }
 
-/*
-  Important: we have added support for initializing global constants
-  at program startup. This feature is particularly useful for
-  initializing `ST.Ref` values. Any `ST.Ref` value created during
-  initialization will be marked as persistent. Thus, to make `ST.Ref`
-  API thread-safe, we must treat persistent `ST.Ref` objects created
-  during initialization as a multi-threaded object. Then, whenever we store
-  a value `val` into a global `ST.Ref`, we have to mark `va`l as a multi-threaded
-  object as we do for multi-threaded `ST.Ref`s. It makes sense since
-  the global `ST.Ref` may be used to communicate data between threads.
-*/
-static inline bool ref_maybe_mt(b_obj_arg ref) { return lean_is_mt(ref) || lean_is_persistent(ref); }
-
-extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
-    if (ref_maybe_mt(ref)) {
-        atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        while (true) {
-            /*
-              We cannot simply read `val` from the ref and `inc` it like in the `else` branch since someone else could
-              write to the ref in between and remove the last owning reference to the object. Instead, we must take
-              ownership of the RC token in the ref via `exchange`, duplicate it, then put one RC token back. */
-            object * val = val_addr->exchange(nullptr);
-            if (val != nullptr) {
-                inc(val);
-                object * tmp = val_addr->exchange(val);
-                lean_assert(tmp == nullptr);
-                (void)tmp;
-                return val;
-            }
+template<typename Project>
+static inline obj_res ref_get(b_obj_arg ref, Project project) {
+    atomic<object *> * val_addr = mt_ref_val_addr(ref);
+    while (true) {
+        // Retain the result while the ref's ownership token keeps the whole value alive.
+        // A concurrent writer could release the last reference as soon as we put it back.
+        object * val = val_addr->exchange(nullptr);
+        if (val != nullptr) {
+            object * result = project(val);
+            inc(result);
+            object * tmp = val_addr->exchange(val);
+            lean_assert(tmp == nullptr);
+            (void)tmp;
+            return result;
         }
-    } else {
-        object * val = lean_to_ref(ref)->m_value;
-        if (val == nullptr)
-            lean_internal_panic("null reference read");
-        inc(val);
-        return val;
     }
 }
 
-extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
-    if (ref_maybe_mt(ref)) {
-        atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        while (true) {
-            object * val = val_addr->exchange(nullptr);
-            if (val != nullptr)
-                return val;
-        }
-    } else {
-        object * val = lean_to_ref(ref)->m_value;
-        if (val == nullptr)
-            lean_internal_panic("null reference read");
-        lean_to_ref(ref)->m_value = nullptr;
-        return val;
+extern "C" LEAN_EXPORT obj_res lean_st_ref_get_mt(b_obj_arg ref) {
+    return ref_get(ref, [](object * val) { return val; });
+}
+
+extern "C" LEAN_EXPORT obj_res lean_st_ref_get_field_mt(b_obj_arg ref, uint32_t idx) {
+    return ref_get(ref, [idx](object * val) { return lean_ctor_get(val, idx); });
+}
+
+extern "C" LEAN_EXPORT obj_res lean_st_ref_take_mt(b_obj_arg ref) {
+    atomic<object *> * val_addr = mt_ref_val_addr(ref);
+    while (true) {
+        object * val = val_addr->exchange(nullptr);
+        if (val != nullptr)
+            return val;
     }
 }
 
 static_assert(sizeof(atomic<unsigned short>) == sizeof(unsigned short), "`atomic<unsigned short>` and `unsigned short` must have the same size"); // NOLINT
 
-extern "C" LEAN_EXPORT uint8_t lean_io_initializing();
-
-/* Marks `a`, about to be stored in the thread-shared or persistent `ref`. During initialization,
-   values stored in persistent references are made persistent instead, as the references keep them
-   for the rest of the process; values replaced during initialization leak. */
-static inline void mark_ref_value(b_obj_arg ref, object * a) {
-    if (lean_is_persistent(ref) && lean_io_initializing())
-        lean_mark_persistent_shared(a);
-    else
-        mark_mt(a);
+extern "C" LEAN_EXPORT obj_res lean_st_ref_put_mt(b_obj_arg ref, obj_arg a) {
+    /* We must mark `a` as multi-threaded if `ref` is marked as multi-threaded.
+       Reason: our runtime relies on the fact that a single-threaded object
+       cannot be reached from a multi-thread object. */
+    mark_mt(a);
+    atomic<object *> * val_addr = mt_ref_val_addr(ref);
+    object * old_a = val_addr->exchange(a);
+    lean_assert(old_a == nullptr);
+    (void)old_a;
+    return box(0);
 }
 
-extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
-    if (ref_maybe_mt(ref)) {
-        /* We must mark `a` as multi-threaded if `ref` is marked as multi-threaded.
-           Reason: our runtime relies on the fact that a single-threaded object
-           cannot be reached from a multi-thread object. */
-        mark_ref_value(ref, a);
-        atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        object * old_a = val_addr->exchange(a);
-        lean_assert(old_a == nullptr);
-        (void)old_a;
-        return box(0);
-    } else {
-        if (lean_to_ref(ref)->m_value != nullptr)
-            dec(lean_to_ref(ref)->m_value);
-        lean_to_ref(ref)->m_value = a;
-        return box(0);
-    }
-}
-
-extern "C" LEAN_EXPORT obj_res lean_st_ref_swap(b_obj_arg ref, obj_arg a) {
-    if (ref_maybe_mt(ref)) {
-        /* See io_ref_write */
-        mark_ref_value(ref, a);
-        atomic<object *> * val_addr = mt_ref_val_addr(ref);
-        while (true) {
-            object * old_a = val_addr->load();
-            if (old_a != nullptr && val_addr->compare_exchange_strong(old_a, a))
-                return old_a;
-        }
-    } else {
-        object * old_a = lean_to_ref(ref)->m_value;
-        if (old_a == nullptr)
-            lean_internal_panic("null reference read");
-        lean_to_ref(ref)->m_value = a;
-        return old_a;
+extern "C" LEAN_EXPORT obj_res lean_st_ref_swap_mt(b_obj_arg ref, obj_arg a) {
+    /* See io_ref_write */
+    mark_mt(a);
+    atomic<object *> * val_addr = mt_ref_val_addr(ref);
+    while (true) {
+        object * old_a = val_addr->load();
+        if (old_a != nullptr && val_addr->compare_exchange_strong(old_a, a))
+            return old_a;
     }
 }
 

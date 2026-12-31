@@ -114,32 +114,11 @@ return v___x_8_;
 LEAN_EXPORT lean_object* l_List_toString___redArg(lean_object* v_inst_12_, lean_object* v_x_13_){
 _start:
 {
-if (lean_obj_tag(v_x_13_) == 0)
-{
-lean_object* v___x_14_; 
-lean_dec_ref(v_inst_12_);
-v___x_14_ = ((lean_object*)(l_List_toString___redArg___closed__0));
-return v___x_14_;
-}
-else
+if (!lean_is_scalar(v_x_13_))
 {
 lean_object* v_tail_15_; 
 v_tail_15_ = lean_ctor_get(v_x_13_, 1);
-if (lean_obj_tag(v_tail_15_) == 0)
-{
-lean_object* v_head_16_; lean_object* v___x_17_; lean_object* v___x_18_; lean_object* v___x_19_; lean_object* v___x_20_; lean_object* v___x_21_; 
-v_head_16_ = lean_ctor_get(v_x_13_, 0);
-lean_inc(v_head_16_);
-lean_dec_ref_known(v_x_13_, 2);
-v___x_17_ = ((lean_object*)(l_List_toString___redArg___closed__1));
-v___x_18_ = lean_apply_1(v_inst_12_, v_head_16_);
-v___x_19_ = lean_string_append(v___x_17_, v___x_18_);
-lean_dec_ref(v___x_18_);
-v___x_20_ = ((lean_object*)(l_List_toString___redArg___closed__2));
-v___x_21_ = lean_string_append(v___x_19_, v___x_20_);
-return v___x_21_;
-}
-else
+if (!lean_is_scalar(v_tail_15_))
 {
 lean_object* v_head_22_; lean_object* v___f_23_; lean_object* v___x_24_; lean_object* v___x_25_; lean_object* v___x_26_; lean_object* v___x_27_; uint32_t v___x_28_; lean_object* v___x_29_; 
 lean_inc_ref(v_tail_15_);
@@ -158,6 +137,27 @@ v___x_28_ = 93;
 v___x_29_ = lean_string_push(v___x_27_, v___x_28_);
 return v___x_29_;
 }
+else
+{
+lean_object* v_head_16_; lean_object* v___x_17_; lean_object* v___x_18_; lean_object* v___x_19_; lean_object* v___x_20_; lean_object* v___x_21_; 
+v_head_16_ = lean_ctor_get(v_x_13_, 0);
+lean_inc(v_head_16_);
+lean_dec_ref_known(v_x_13_, 2);
+v___x_17_ = ((lean_object*)(l_List_toString___redArg___closed__1));
+v___x_18_ = lean_apply_1(v_inst_12_, v_head_16_);
+v___x_19_ = lean_string_append(v___x_17_, v___x_18_);
+lean_dec_ref(v___x_18_);
+v___x_20_ = ((lean_object*)(l_List_toString___redArg___closed__2));
+v___x_21_ = lean_string_append(v___x_19_, v___x_20_);
+return v___x_21_;
+}
+}
+else
+{
+lean_object* v___x_14_; 
+lean_dec_ref(v_inst_12_);
+v___x_14_ = ((lean_object*)(l_List_toString___redArg___closed__0));
+return v___x_14_;
 }
 }
 }

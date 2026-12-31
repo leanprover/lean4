@@ -275,15 +275,7 @@ return v___x_116_;
 LEAN_EXPORT lean_object* l_Lake_recFetchMemoize___redArg___lam__2(lean_object* v_compute_117_, lean_object* v_a_118_, lean_object* v___y_119_, lean_object* v_toBind_120_, lean_object* v___f_121_, lean_object* v_toApplicative_122_, lean_object* v_a_123_){
 _start:
 {
-if (lean_obj_tag(v_a_123_) == 0)
-{
-lean_object* v___x_124_; lean_object* v___x_125_; 
-lean_dec_ref(v_toApplicative_122_);
-v___x_124_ = lean_apply_2(v_compute_117_, v_a_118_, v___y_119_);
-v___x_125_ = lean_apply_4(v_toBind_120_, lean_box(0), lean_box(0), v___x_124_, v___f_121_);
-return v___x_125_;
-}
-else
+if (!lean_is_scalar(v_a_123_))
 {
 lean_object* v_val_126_; lean_object* v_toPure_127_; lean_object* v___x_128_; 
 lean_dec(v___f_121_);
@@ -299,6 +291,14 @@ lean_inc(v_toPure_127_);
 lean_dec_ref(v_toApplicative_122_);
 v___x_128_ = lean_apply_2(v_toPure_127_, lean_box(0), v_val_126_);
 return v___x_128_;
+}
+else
+{
+lean_object* v___x_124_; lean_object* v___x_125_; 
+lean_dec_ref(v_toApplicative_122_);
+v___x_124_ = lean_apply_2(v_compute_117_, v_a_118_, v___y_119_);
+v___x_125_ = lean_apply_4(v_toBind_120_, lean_box(0), lean_box(0), v___x_124_, v___f_121_);
+return v___x_125_;
 }
 }
 }

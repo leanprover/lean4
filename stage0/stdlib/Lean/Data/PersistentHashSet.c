@@ -297,13 +297,7 @@ _start:
 {
 lean_object* v___x_82_; 
 v___x_82_ = l_Lean_PersistentHashMap_findEntry_x3f___redArg(v_x_78_, v_x_79_, v_s_80_, v_a_81_);
-if (lean_obj_tag(v___x_82_) == 0)
-{
-lean_object* v___x_83_; 
-v___x_83_ = lean_box(0);
-return v___x_83_;
-}
-else
+if (!lean_is_scalar(v___x_82_))
 {
 lean_object* v_val_84_; lean_object* v___x_86_; uint8_t v_isShared_87_; uint8_t v_isSharedCheck_92_; 
 v_val_84_ = lean_ctor_get(v___x_82_, 0);
@@ -348,6 +342,12 @@ return v___x_90_;
 }
 }
 }
+else
+{
+lean_object* v___x_83_; 
+v___x_83_ = lean_box(0);
+return v___x_83_;
+}
 }
 }
 LEAN_EXPORT lean_object* l_Lean_PersistentHashSet_find_x3f___redArg___boxed(lean_object* v_x_93_, lean_object* v_x_94_, lean_object* v_s_95_, lean_object* v_a_96_){
@@ -364,13 +364,7 @@ _start:
 {
 lean_object* v___x_103_; 
 v___x_103_ = l_Lean_PersistentHashMap_findEntry_x3f___redArg(v_x_99_, v_x_100_, v_s_101_, v_a_102_);
-if (lean_obj_tag(v___x_103_) == 0)
-{
-lean_object* v___x_104_; 
-v___x_104_ = lean_box(0);
-return v___x_104_;
-}
-else
+if (!lean_is_scalar(v___x_103_))
 {
 lean_object* v_val_105_; lean_object* v___x_107_; uint8_t v_isShared_108_; uint8_t v_isSharedCheck_113_; 
 v_val_105_ = lean_ctor_get(v___x_103_, 0);
@@ -414,6 +408,12 @@ v_reusejp_110_:
 return v___x_111_;
 }
 }
+}
+else
+{
+lean_object* v___x_104_; 
+v___x_104_ = lean_box(0);
+return v___x_104_;
 }
 }
 }

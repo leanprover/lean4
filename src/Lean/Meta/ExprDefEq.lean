@@ -1268,95 +1268,55 @@ end
 
 end CheckAssignment
 
+/-- Check variables in an assignment, skipping subterms without relevant variables. -/
+@[inline] private unsafe def checkAssignmentVars (e : Expr) (hasVars : Expr → Bool)
+    (checkFVar : FVarId → Bool) (checkMVar : MVarId → Bool) : Bool :=
+  let go {m : Type → Type} [Monad m] (checkVisited : Expr → m Bool) : m Bool :=
+    let rec @[specialize] visit (e : @& Expr) : m Bool := do
+      if !hasVars e then return true
+      if !isExclusiveUnsafe e then
+        if ← checkVisited e then return true
+      match e with
+      | .mdata _ b | .proj _ _ b => visit b
+      | .app f a | .lam _ f a _ | .forallE _ f a _ => visit f <&&> visit a
+      | .letE _ t v b _ => visit t <&&> visit v <&&> visit b
+      | .fvar id => return checkFVar id
+      | .mvar id => return checkMVar id
+      | _ => return true
+    visit e
+  -- Choose at the root since even shallow subterms of a large expression can be heavily shared.
+  if e.approxDepth < 4 then
+    Id.run (go fun _ => pure false)
+  else
+    runST fun ω =>
+      let check : StateRefT (PtrSet Expr) (ST ω) Bool :=
+        go fun e => modifyGet (·.containsThenInsert e)
+      check.run' mkPtrSet
+
 namespace CheckAssignmentQuick
 
-unsafe def checkImpl
-    (hasCtxLocals : Bool)
-    (mctx : MetavarContext) (lctx : LocalContext) (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
-  let rec visit (e : Expr) : StateM (PtrSet Expr) Bool := do
-    if !e.hasExprMVar && !e.hasFVar then
-      return true
-    if (← get).contains e then
-      return true
-    modify fun visited => visited.insert e
-    match e with
-    | .mdata _ b       => visit b
-    | .proj _ _ s      => visit s
-    | .app f a         => visit f <&&> visit a
-    | .lam _ d b _     => visit d <&&> visit b
-    | .forallE _ d b _ => visit d <&&> visit b
-    | .letE _ t v b _  => visit t <&&> visit v <&&> visit b
-    | .bvar .. | .sort .. | .const ..
-    | .lit .. => return true
-    | .fvar fvarId ..  =>
-      if mvarDecl.lctx.contains fvarId then
-        return true
-      /-
-      Recall: if `nondep := true` then the ldecl is locally a cdecl. See comment in `CheckAssignment.checkFVar`.
-      -/
-      if let some (LocalDecl.ldecl (nondep := false) ..) := lctx.find? fvarId then
-        return false -- need expensive CheckAssignment.check
-      if fvars.any fun x => x.fvarId! == fvarId then
-        return true
-      return false -- We could throw an exception here, but we would have to use ExceptM. So, we let CheckAssignment.check do it
-    | .mvar mvarId'    =>
-      let none := mctx.getExprAssignmentCore? mvarId' | return false -- use CheckAssignment.check to instantiate
-      if mvarId' == mvarId then return false -- occurs check failed, use CheckAssignment.check to throw exception
-      let some mvarDecl' := mctx.findDecl? mvarId' | return false
-      if hasCtxLocals then return false -- use CheckAssignment.check
-      if !mvarDecl'.lctx.isSubPrefixOf mvarDecl.lctx fvars then return false -- use CheckAssignment.check
-      let none := mctx.getDelayedMVarAssignmentCore? mvarId' | return false -- use CheckAssignment.check
-      return true
-  if !e.hasExprMVar && !e.hasFVar then
-    true
-  else
-    visit e |>.run' mkPtrSet
+unsafe def checkImpl (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext)
+    (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
+  checkAssignmentVars e (fun e => e.hasExprMVar || e.hasFVar) checkFVar checkMVar
+where
+  checkFVar (id : FVarId) : Bool := Id.run do
+    if mvarDecl.lctx.contains id then return true
+    -- Nondependent let declarations count as local constants, as in `CheckAssignment.checkFVar`.
+    if let some (LocalDecl.ldecl (nondep := false) ..) := lctx.find? id then return false
+    return fvars.any fun x => x.fvarId! == id
+  checkMVar (id : MVarId) : Bool := Id.run do
+    if hasCtxLocals || id == mvarId then return false
+    let none := mctx.getExprAssignmentCore? id | return false
+    let some decl := mctx.findDecl? id | return false
+    unless decl.lctx.isSubPrefixOf mvarDecl.lctx fvars do return false
+    return (mctx.getDelayedMVarAssignmentCore? id).isNone
 
-def check (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext) (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
+/-- A `false` result means the assignment needs the full check and may still succeed. -/
+def check (hasCtxLocals : Bool) (mctx : MetavarContext) (lctx : LocalContext)
+    (mvarDecl : MetavarDecl) (mvarId : MVarId) (fvars : Array Expr) (e : Expr) : Bool :=
   unsafe checkImpl hasCtxLocals mctx lctx mvarDecl mvarId fvars e
 
 end CheckAssignmentQuick
-
-/-- `typeOccursCheck` implementation using unsafe (i.e., pointer equality) features. -/
-private unsafe def typeOccursCheckImp (mctx : MetavarContext) (mvarId : MVarId) (v : Expr) : Bool :=
-  if v.hasExprMVar then
-    visit v |>.run' mkPtrSet
-  else
-    true
-where
-  alreadyVisited (e : Expr) : StateM (PtrSet Expr) Bool := do
-    if (← get).contains e then
-      return true
-    else
-      modify fun s => s.insert e
-      return false
-  occursCheck (type : Expr) : Bool :=
-    let go : StateM MetavarContext Bool := do
-      Lean.occursCheck mvarId type
-    -- Remark: it is ok to discard the "updated" `MetavarContext` because
-    -- this function assumes all assigned metavariables have already been
-    -- instantiated.
-    go.run' mctx
-  visitMVar (mvarId' : MVarId) : Bool :=
-    if let some mvarDecl := mctx.findDecl? mvarId' then
-      occursCheck mvarDecl.type
-    else
-      false
-  visit (e : Expr) : StateM (PtrSet Expr) Bool := do
-    if !e.hasExprMVar then
-      return true
-    else if (← alreadyVisited e) then
-      return true
-    else match e with
-      | .mdata _ b       => visit b
-      | .proj _ _ s      => visit s
-      | .app f a         => visit f <&&> visit a
-      | .lam _ d b _     => visit d <&&> visit b
-      | .forallE _ d b _ => visit d <&&> visit b
-      | .letE _ t v b _  => visit t <&&> visit v <&&> visit b
-      | .mvar mvarId'    => return visitMVar mvarId'
-      | .bvar .. | .sort .. | .const .. | .fvar ..
-      | .lit .. => return true
 
 /--
 Check whether there are invalid occurrences of `mvarId` in the type of other metavariables in `v`.
@@ -1369,7 +1329,13 @@ The assignment `?m_1 := (?m_2).1` should not be accepted.
 See issue #4405 for additional examples.
 -/
 private def typeOccursCheck (mctx : MetavarContext) (mvarId : MVarId) (v : Expr) : Bool :=
-  unsafe typeOccursCheckImp mctx mvarId v
+  if !v.hasExprMVar then true else
+    unsafe checkAssignmentVars v Expr.hasExprMVar (fun _ => true) fun id =>
+      match mctx.findDecl? id with
+      | none => false
+      | some decl =>
+        -- Assigned metavariables have already been instantiated.
+        (Lean.occursCheck (m := StateM MetavarContext) mvarId decl.type).run' mctx
 
 /--
   Auxiliary function for handling constraints of the form `?m a₁ ... aₙ =?= v`.
@@ -1965,7 +1931,9 @@ private def isAssignable : Expr → MetaM Bool
   | _            => pure false
 
 private def etaEq (t s : Expr) : Bool :=
-  match t.etaExpanded? with
+  -- When `t` is not a lambda, `etaExpanded?` can only succeed with `some t`.
+  -- Use the strict version to avoid repeating the caller's failed `t == s` check.
+  match t.etaExpandedStrict? with
   | some t => t == s
   | none   => false
 
@@ -2041,7 +2009,7 @@ Consumes unused lets/haves, depending on the current configuration.
 - When `zetaUnused`, all unused lets may be consumed.
 - Otherwise, when `zeta` is true, then unused lets can be consumed, unless they are nondependent and `cfg.zetaHave` is false.
 -/
-private partial def consumeLetIfZeta (e : Expr) : MetaM Expr := do
+private def consumeLetIfZeta (e : Expr) : MetaM Expr := do
   let cfg ← getConfig
   if cfg.zeta || cfg.zetaUnused then
     return consumeUnusedLet e (consumeNondep := cfg.zetaUnused || cfg.zetaHave)
@@ -2051,8 +2019,8 @@ private partial def consumeLetIfZeta (e : Expr) : MetaM Expr := do
 mutual
 
 private partial def isDefEqQuick (t s : Expr) : MetaM LBool := do
-  let t ← consumeLetIfZeta t
-  let s ← consumeLetIfZeta s
+  let t ← if t matches .letE .. then consumeLetIfZeta t else pure t
+  let s ← if s matches .letE .. then consumeLetIfZeta s else pure s
   match t, s with
   | .lit  l₁,      .lit l₂     => return (l₁ == l₂).toLBool
   | .sort u,       .sort v     => toLBoolM <| isLevelDefEqAux u v
@@ -2095,101 +2063,109 @@ private partial def isDefEqQuickOther (t s : Expr) : MetaM LBool := do
     Perhaps, we should mark the annotations we do want to preserve
     (e.g., hints for the pretty printer), and consume all others.
   -/
-  if let some t := patternAnnotation? t then
-    isDefEqQuick t s
-  else if let some s := patternAnnotation? s then
-    isDefEqQuick t s
-  else if t == s then
+  if t matches .mdata .. then
+    if let some t := patternAnnotation? t then
+      return (← isDefEqQuick t s)
+
+  if s matches .mdata .. then
+    if let some s := patternAnnotation? s then
+      return (← isDefEqQuick t s)
+
+  if t == s then
     return LBool.true
-  else if etaEq t s || etaEq s t then
-    return LBool.true  -- t =?= (fun xs => t xs)
-  else
-    let tFn := t.getAppFn
-    let sFn := s.getAppFn
-    if !tFn.isMVar && !sFn.isMVar then
-      return LBool.undef
-    else if (← isAssigned tFn) then
-      let t ← instantiateMVars t
-      isDefEqQuick t s
-    else if (← isAssigned sFn) then
-      let s ← instantiateMVars s
-      isDefEqQuick t s
-    else if let some t ← expandDelayedAssigned? t then
-      isDefEqQuick t s
-    else if let some s ← expandDelayedAssigned? s then
-      isDefEqQuick t s
-    /- Remark: we do not eagerly synthesize synthetic metavariables when the constraint is not stuck.
-       Reason: we may fail to solve a constraint of the form `?x =?= A` when the synthesized instance
-       is not definitionally equal to `A`. We left the code here as a reminder of this issue. -/
+
+  if t matches .lam .. && etaEq t s then
+    return LBool.true
+
+  if s matches .lam .. && etaEq s t then
+    return LBool.true
+
+  let tFn := t.getAppFn
+  let sFn := s.getAppFn
+  if !tFn.isMVar && !sFn.isMVar then
+    return LBool.undef
+  else if (← isAssigned tFn) then
+    let t ← instantiateMVars t
+    isDefEqQuick t s
+  else if (← isAssigned sFn) then
+    let s ← instantiateMVars s
+    isDefEqQuick t s
+  else if let some t ← expandDelayedAssigned? t then
+    isDefEqQuick t s
+  else if let some s ← expandDelayedAssigned? s then
+    isDefEqQuick t s
+  /- Remark: we do not eagerly synthesize synthetic metavariables when the constraint is not stuck.
+      Reason: we may fail to solve a constraint of the form `?x =?= A` when the synthesized instance
+      is not definitionally equal to `A`. We left the code here as a reminder of this issue. -/
 --    else if (← isSynthetic tFn <&&> trySynthPending tFn) then
 --      let t ← instantiateMVars t
 --     isDefEqQuick t s
 --    else if (← isSynthetic sFn <&&> trySynthPending sFn) then
 --      let s ← instantiateMVars s
 --      isDefEqQuick t s
-    else if tFn.isMVar && sFn.isMVar && tFn == sFn then
-      Bool.toLBool <$> isDefEqMVarSelf tFn t.getAppArgs s.getAppArgs
+  else if tFn.isMVar && sFn.isMVar && tFn == sFn then
+    Bool.toLBool <$> isDefEqMVarSelf tFn t.getAppArgs s.getAppArgs
+  else
+    let tAssign? ← isAssignable tFn
+    let sAssign? ← isAssignable sFn
+    let assignableMsg (b : Bool) := if b then "[assignable]" else "[nonassignable]"
+    trace[Meta.isDefEq] "{t} {assignableMsg tAssign?} =?= {s} {assignableMsg sAssign?}"
+    if tAssign? && !sAssign? then
+      toLBoolM <| processAssignment' t s
+    else if !tAssign? && sAssign? then
+      toLBoolM <| processAssignment' s t
+    else if !tAssign? && !sAssign? then
+      /- Trying to unify `?m ... =?= ?n ...` where both `?m` and `?n` cannot be assigned.
+          This can happen when both of them are `syntheticOpaque` (e.g., metavars associated with tactics), or a metavariables
+          from previous levels.
+
+          If their types are propositions and are defeq, we can solve the constraint by proof irrelevance.
+          This test is important for fixing a performance problem exposed by test `isDefEqPerfIssue.lean`.
+          Without the proof irrelevance check, this example timeouts. Recall that:
+
+          1- The elaborator has a pending list of things to do: Tactics, TC, etc.
+          2- The elaborator only tries tactics after it tried to solve pending TC problems, delayed elaboration, etc.
+            The motivation: avoid unassigned metavariables in goals.
+          3- Each pending tactic goal is represented as a metavariable. It is marked as `syntheticOpaque` to make it clear
+            that it should not be assigned by unification.
+          4- When we abstract a term containing metavariables, we often create new metavariables.
+            Example: when abstracting `x` at `f ?m`, we obtain `fun x => f (?m' x)`. If `x` is in the scope of `?m`.
+            If `?m` is `syntheticOpaque`, so is `?m'`, and we also have the delayed assignment `?m' x := ?m`
+          5- When checking a metavariable assignment, `?m := v` we check whether the type of `?m` is defeq to type of `v`
+            with default reducibility setting.
+
+          Now consider the following fragment
+          ```
+            let a' := g 100 a ⟨i, h⟩ ⟨i - Nat.zero.succ, by exact Nat.lt_of_le_of_lt (Nat.pred_le i) h⟩
+            have : a'.size - i >= 0 := sorry
+            f (i+1) a'
+          ```
+          The elaborator tries to synthesize the instance `OfNat Nat 1` before we generate the tactic proof for `by exact ...` (remark 2).
+          The solution `instOfNatNat 1` is synthesized. Let `m? a i h a' this` be the "hole" associated with the pending instance.
+          Then, `isDefEq` tries to assign `m? a i h a' this := instOfNatNat 1` which is reduced to
+          `m? := mkLambdaFVars #[a, i, h, a', this] (instOfNatNat 1)`. Note that, this is an abstraction step (remark 4), and the type
+          contains the `syntheticOpaque` metavariable for the pending tactic proof (remark 3). Thus, a new `syntheticOpaque`
+          opaque is created (remark 4). Then, `isDefEq` must check whether the type of `?m` is defeq to
+          `mkLambdaFVars #[a, i, h, a', this] (instOfNatNat 1)` (remark 5). The two types are almost identical, but they
+          contain different `syntheticOpaque` in the subterm corresponding to the `by exact ...` tactic proof. Without the following
+          proof irrelevance test, the check will fail, and `isDefEq` timeouts unfolding `g` and its dependencies.
+
+          Note that this test does not prevent a similar performance problem in a use-case where the tactic is used to synthesize a
+          term that is not a proof. TODO: add better support for checking the delayed assignments. This is not high priority because
+          tactics are usually only used for synthesizing proofs.
+      -/
+      match (← isDefEqProofIrrel t s) with
+      | LBool.true => return LBool.true
+      | LBool.false => return LBool.false
+      | _ =>
+        let cfg ← getConfig
+        if cfg.isDefEqStuckEx then do
+          trace[Meta.isDefEq.stuck] "{t} =?= {s}"
+          Meta.throwIsDefEqStuck
+        else
+          return LBool.false
     else
-      let tAssign? ← isAssignable tFn
-      let sAssign? ← isAssignable sFn
-      let assignableMsg (b : Bool) := if b then "[assignable]" else "[nonassignable]"
-      trace[Meta.isDefEq] "{t} {assignableMsg tAssign?} =?= {s} {assignableMsg sAssign?}"
-      if tAssign? && !sAssign? then
-        toLBoolM <| processAssignment' t s
-      else if !tAssign? && sAssign? then
-        toLBoolM <| processAssignment' s t
-      else if !tAssign? && !sAssign? then
-        /- Trying to unify `?m ... =?= ?n ...` where both `?m` and `?n` cannot be assigned.
-           This can happen when both of them are `syntheticOpaque` (e.g., metavars associated with tactics), or a metavariables
-           from previous levels.
-
-           If their types are propositions and are defeq, we can solve the constraint by proof irrelevance.
-           This test is important for fixing a performance problem exposed by test `isDefEqPerfIssue.lean`.
-           Without the proof irrelevance check, this example timeouts. Recall that:
-
-           1- The elaborator has a pending list of things to do: Tactics, TC, etc.
-           2- The elaborator only tries tactics after it tried to solve pending TC problems, delayed elaboration, etc.
-              The motivation: avoid unassigned metavariables in goals.
-           3- Each pending tactic goal is represented as a metavariable. It is marked as `syntheticOpaque` to make it clear
-              that it should not be assigned by unification.
-           4- When we abstract a term containing metavariables, we often create new metavariables.
-              Example: when abstracting `x` at `f ?m`, we obtain `fun x => f (?m' x)`. If `x` is in the scope of `?m`.
-              If `?m` is `syntheticOpaque`, so is `?m'`, and we also have the delayed assignment `?m' x := ?m`
-           5- When checking a metavariable assignment, `?m := v` we check whether the type of `?m` is defeq to type of `v`
-              with default reducibility setting.
-
-           Now consider the following fragment
-           ```
-             let a' := g 100 a ⟨i, h⟩ ⟨i - Nat.zero.succ, by exact Nat.lt_of_le_of_lt (Nat.pred_le i) h⟩
-             have : a'.size - i >= 0 := sorry
-             f (i+1) a'
-           ```
-           The elaborator tries to synthesize the instance `OfNat Nat 1` before we generate the tactic proof for `by exact ...` (remark 2).
-           The solution `instOfNatNat 1` is synthesized. Let `m? a i h a' this` be the "hole" associated with the pending instance.
-           Then, `isDefEq` tries to assign `m? a i h a' this := instOfNatNat 1` which is reduced to
-           `m? := mkLambdaFVars #[a, i, h, a', this] (instOfNatNat 1)`. Note that, this is an abstraction step (remark 4), and the type
-           contains the `syntheticOpaque` metavariable for the pending tactic proof (remark 3). Thus, a new `syntheticOpaque`
-           opaque is created (remark 4). Then, `isDefEq` must check whether the type of `?m` is defeq to
-           `mkLambdaFVars #[a, i, h, a', this] (instOfNatNat 1)` (remark 5). The two types are almost identical, but they
-           contain different `syntheticOpaque` in the subterm corresponding to the `by exact ...` tactic proof. Without the following
-           proof irrelevance test, the check will fail, and `isDefEq` timeouts unfolding `g` and its dependencies.
-
-           Note that this test does not prevent a similar performance problem in a use-case where the tactic is used to synthesize a
-           term that is not a proof. TODO: add better support for checking the delayed assignments. This is not high priority because
-           tactics are usually only used for synthesizing proofs.
-        -/
-        match (← isDefEqProofIrrel t s) with
-        | LBool.true => return LBool.true
-        | LBool.false => return LBool.false
-        | _ =>
-          let cfg ← getConfig
-          if cfg.isDefEqStuckEx then do
-            trace[Meta.isDefEq.stuck] "{t} =?= {s}"
-            Meta.throwIsDefEqStuck
-          else
-            return LBool.false
-      else
-        isDefEqQuickMVarMVar t s
+      isDefEqQuickMVarMVar t s
 
 /-- Both `t` and `s` are terms of the form `?m ...` -/
 private partial def isDefEqQuickMVarMVar (t s : Expr) : MetaM LBool := do
@@ -2485,12 +2461,26 @@ private def sameInductive (t s : Expr) : MetaM Bool := do
   unless s.isAppOf n do return false
   return (← getEnv).find? n matches some (.inductInfo _)
 
+/--
+`isDefEq` tries `whnfCore` before consulting its cache and again after instantiating
+metavariables. For a constant-headed application, a `noIota` hit tells us that
+`whnfCore` would return the application unchanged. We may still need to reduce
+numerals or unfold the head definition later.
+-/
+private def noCoreReduction (e : Expr) : MetaM Bool := do
+  match e with
+  | .const .. | .sort .. | .forallE .. | .lam .. | .lit .. => return true
+  | .app f _ =>
+    let .const n _ := f.getAppFn | return false
+    return (← get).cache.noIota.contains (← getEnv) n
+  | _ => return false
+
 private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
   whenUndefDo (isDefEqEta t s) do
   whenUndefDo (isDefEqEta s t) do
   if (← isDefEqProj t s) then return true
-  let t' ← whnfCore t
-  let s' ← whnfCore s
+  let t' ← if (← noCoreReduction t) then pure t else whnfCore t
+  let s' ← if (← noCoreReduction s) then pure s else whnfCore s
   if t != t' || s != s' then
     Meta.isExprDefEqAux t' s'
   else
@@ -2563,6 +2553,8 @@ With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency
 avoids computing its cache key twice.
 -/
 private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
+  if (← noCoreReduction t) && (← noCoreReduction s) then
+    return (t, s)
   let reduce (_ : Unit) : MetaM (Expr × Expr) := do
     return (← whnfCore t, ← whnfCore s)
   if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then

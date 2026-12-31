@@ -271,10 +271,11 @@ uint8_t v___x_80_;
 v___x_80_ = 0;
 return v___x_80_;
 }
-default: 
+case 2:
 {
 return v_x_78_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }
@@ -329,12 +330,13 @@ lean_object* v___x_98_;
 v___x_98_ = ((lean_object*)(l_Lean_LBool_toString___closed__1));
 return v___x_98_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_99_; 
 v___x_99_ = ((lean_object*)(l_Lean_LBool_toString___closed__2));
 return v___x_99_;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 }

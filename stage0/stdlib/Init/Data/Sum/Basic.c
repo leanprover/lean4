@@ -64,10 +64,10 @@ LEAN_EXPORT lean_object* l_Sum_instDecidableRelSumLex___boxed(lean_object*, lean
 LEAN_EXPORT uint8_t l_Sum_instBEq_beq___redArg(lean_object* v_inst_1_, lean_object* v_inst_2_, lean_object* v_x_3_, lean_object* v_x_4_){
 _start:
 {
-if (lean_obj_tag(v_x_3_) == 0)
+if (lean_ptr_tag(v_x_3_) == 0)
 {
 lean_dec_ref(v_inst_2_);
-if (lean_obj_tag(v_x_4_) == 0)
+if (lean_ptr_tag(v_x_4_) == 0)
 {
 lean_object* v_val_5_; lean_object* v_val_6_; lean_object* v___x_7_; uint8_t v___x_8_; 
 v_val_5_ = lean_ctor_get(v_x_3_, 0);
@@ -93,7 +93,7 @@ return v___x_9_;
 else
 {
 lean_dec_ref(v_inst_1_);
-if (lean_obj_tag(v_x_4_) == 0)
+if (lean_ptr_tag(v_x_4_) == 0)
 {
 uint8_t v___x_10_; 
 lean_dec_ref_known(v_x_4_, 1);
@@ -171,7 +171,7 @@ return v___x_43_;
 LEAN_EXPORT uint8_t l_Sum_isLeft___redArg(lean_object* v_x_44_){
 _start:
 {
-if (lean_obj_tag(v_x_44_) == 0)
+if (lean_ptr_tag(v_x_44_) == 0)
 {
 uint8_t v___x_45_; 
 v___x_45_ = 1;
@@ -216,7 +216,7 @@ return v_r_58_;
 LEAN_EXPORT uint8_t l_Sum_isRight___redArg(lean_object* v_x_59_){
 _start:
 {
-if (lean_obj_tag(v_x_59_) == 0)
+if (lean_ptr_tag(v_x_59_) == 0)
 {
 uint8_t v___x_60_; 
 v___x_60_ = 0;
@@ -333,7 +333,7 @@ return v_res_101_;
 LEAN_EXPORT lean_object* l_Sum_getLeft_x3f___redArg(lean_object* v_x_102_){
 _start:
 {
-if (lean_obj_tag(v_x_102_) == 0)
+if (lean_ptr_tag(v_x_102_) == 0)
 {
 lean_object* v_val_103_; lean_object* v___x_105_; uint8_t v_isShared_106_; uint8_t v_isSharedCheck_110_; 
 v_val_103_ = lean_ctor_get(v_x_102_, 0);
@@ -395,7 +395,7 @@ return v___x_115_;
 LEAN_EXPORT lean_object* l_Sum_getRight_x3f___redArg(lean_object* v_x_116_){
 _start:
 {
-if (lean_obj_tag(v_x_116_) == 0)
+if (lean_ptr_tag(v_x_116_) == 0)
 {
 lean_object* v___x_117_; 
 lean_dec_ref_known(v_x_116_, 1);
@@ -456,7 +456,7 @@ return v___x_129_;
 LEAN_EXPORT lean_object* l_Sum_elim___redArg(lean_object* v_f_130_, lean_object* v_g_131_, lean_object* v_x_132_){
 _start:
 {
-if (lean_obj_tag(v_x_132_) == 0)
+if (lean_ptr_tag(v_x_132_) == 0)
 {
 lean_object* v_a_133_; lean_object* v___x_134_; 
 lean_dec(v_g_131_);
@@ -565,10 +565,10 @@ return v___x_179_;
 LEAN_EXPORT uint8_t l_Sum_instDecidableLiftRel___redArg(lean_object* v_inst_180_, lean_object* v_inst_181_, lean_object* v_x_182_, lean_object* v_x_183_){
 _start:
 {
-if (lean_obj_tag(v_x_182_) == 0)
+if (lean_ptr_tag(v_x_182_) == 0)
 {
 lean_dec_ref(v_inst_181_);
-if (lean_obj_tag(v_x_183_) == 0)
+if (lean_ptr_tag(v_x_183_) == 0)
 {
 lean_object* v_val_184_; lean_object* v_val_185_; lean_object* v___x_186_; uint8_t v___x_187_; 
 v_val_184_ = lean_ctor_get(v_x_182_, 0);
@@ -594,7 +594,7 @@ return v___x_188_;
 else
 {
 lean_dec_ref(v_inst_180_);
-if (lean_obj_tag(v_x_183_) == 0)
+if (lean_ptr_tag(v_x_183_) == 0)
 {
 uint8_t v___x_189_; 
 lean_dec_ref_known(v_x_183_, 1);
@@ -648,10 +648,10 @@ return v_r_222_;
 LEAN_EXPORT uint8_t l_Sum_instDecidableRelSumLex___redArg(lean_object* v_inst_223_, lean_object* v_inst_224_, lean_object* v_x_225_, lean_object* v_x_226_){
 _start:
 {
-if (lean_obj_tag(v_x_225_) == 0)
+if (lean_ptr_tag(v_x_225_) == 0)
 {
 lean_dec_ref(v_inst_224_);
-if (lean_obj_tag(v_x_226_) == 0)
+if (lean_ptr_tag(v_x_226_) == 0)
 {
 lean_object* v_val_227_; lean_object* v_val_228_; lean_object* v___x_229_; uint8_t v___x_230_; 
 v_val_227_ = lean_ctor_get(v_x_225_, 0);
@@ -677,7 +677,7 @@ return v___x_231_;
 else
 {
 lean_dec_ref(v_inst_223_);
-if (lean_obj_tag(v_x_226_) == 0)
+if (lean_ptr_tag(v_x_226_) == 0)
 {
 uint8_t v___x_232_; 
 lean_dec_ref_known(v_x_226_, 1);

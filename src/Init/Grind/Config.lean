@@ -78,6 +78,11 @@ structure Config where
   /-- If `extAll` is `true`, `grind` uses any extensionality theorems available in the environment. -/
   extAll : Bool := false
   /--
+  Maximum number of extensionality theorem instances, including function extensionality, generated
+  in a proof search tree branch.
+  -/
+  extInstances : Nat := 50
+  /--
   If `etaStruct` is `true`, then for each term `t : S` such that `S` is a structure,
   and is tagged with `[grind ext]`, `grind` adds the equation `t = ⟨t.1, ..., t.n⟩`
   which holds by reflexivity. Moreover, the extensionality theorem for `S` is not used.

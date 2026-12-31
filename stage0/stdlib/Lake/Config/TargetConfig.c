@@ -150,9 +150,9 @@ return v___x_33_;
 LEAN_EXPORT lean_object* l_Lake_instInhabitedTargetConfig_default___redArg___lam__1___boxed(lean_object* v_x_34_, lean_object* v___y_35_){
 _start:
 {
-uint8_t v_x_439__boxed_36_; lean_object* v_res_37_; 
-v_x_439__boxed_36_ = lean_unbox(v_x_34_);
-v_res_37_ = l_Lake_instInhabitedTargetConfig_default___redArg___lam__1(v_x_439__boxed_36_, v___y_35_);
+uint8_t v_x_297__boxed_36_; lean_object* v_res_37_; 
+v_x_297__boxed_36_ = lean_unbox(v_x_34_);
+v_res_37_ = l_Lake_instInhabitedTargetConfig_default___redArg___lam__1(v_x_297__boxed_36_, v___y_35_);
 lean_dec(v___y_35_);
 return v_res_37_;
 }
@@ -498,7 +498,7 @@ return v_res_152_;
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Internal_Impl_get_x3f___at___00Lake_Package_findTargetConfig_x3f_spec__0___redArg(lean_object* v_t_153_, lean_object* v_k_154_){
 _start:
 {
-if (lean_obj_tag(v_t_153_) == 0)
+if (!lean_is_scalar(v_t_153_))
 {
 lean_object* v_k_155_; lean_object* v_v_156_; lean_object* v_l_157_; lean_object* v_r_158_; uint8_t v___x_159_; 
 v_k_155_ = lean_ctor_get(v_t_153_, 1);
@@ -521,11 +521,12 @@ v___x_161_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_161_, 0, v_v_156_);
 return v___x_161_;
 }
-default: 
+case 2:
 {
 v_t_153_ = v_r_158_;
 goto _start;
 }
+default: LEAN_UNREACHABLE();
 }
 }
 else
@@ -552,13 +553,7 @@ _start:
 lean_object* v_targetDeclMap_169_; lean_object* v___x_170_; 
 v_targetDeclMap_169_ = lean_ctor_get(v_self_168_, 16);
 v___x_170_ = l_Std_DTreeMap_Internal_Impl_get_x3f___at___00Lake_Package_findTargetConfig_x3f_spec__0___redArg(v_targetDeclMap_169_, v_name_167_);
-if (lean_obj_tag(v___x_170_) == 0)
-{
-lean_object* v___x_171_; 
-v___x_171_ = lean_box(0);
-return v___x_171_;
-}
-else
+if (!lean_is_scalar(v___x_170_))
 {
 lean_object* v_val_172_; lean_object* v___x_174_; uint8_t v_isShared_175_; uint8_t v_isSharedCheck_183_; 
 v_val_172_ = lean_ctor_get(v___x_170_, 0);
@@ -618,6 +613,12 @@ return v___x_181_;
 }
 }
 }
+}
+else
+{
+lean_object* v___x_171_; 
+v___x_171_ = lean_box(0);
+return v___x_171_;
 }
 }
 }

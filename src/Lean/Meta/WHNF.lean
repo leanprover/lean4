@@ -463,6 +463,50 @@ end
     | some v => whnfEasyCases v k
     | none   => return e
 
+/--
+Skips the leading lambdas of `e` that `e.betaRev revArgs (preserveMData := preserveMData)`
+consumes, where `sz` is `revArgs.size`.
+Returns the remaining body and the number of lambdas skipped.
+-/
+private def skipBetaRevLambdas (e : Expr) (sz : Nat) (preserveMData : Bool) (i : Nat := 0) : Expr × Nat :=
+  match e with
+  | .lam _ _ b _ => if i + 1 < sz then skipBetaRevLambdas b sz preserveMData (i+1) else (b, i+1)
+  | .mdata _ b => if preserveMData then (e, i) else skipBetaRevLambdas b sz preserveMData i
+  | _ => (e, i)
+
+/--
+Returns the value of `fInfo` at universe levels `us`, beta-reduced with `revArgs`.
+
+`betaRev` discards the binder domains of the lambdas it consumes. Thus, we skip these lambdas in
+the uninstantiated value, and only the remaining body needs the universe levels.
+- If the body does not contain universe level parameters, there is nothing to instantiate.
+  This is the case for projection functions.
+- If `instantiateValueLevelParams` has the value cached at `us`, we use it.
+- If it has the value cached at other universe levels, the levels of `fInfo` vary, which is common
+  when they contain universe metavariables. We instantiate only the body and keep the cached value.
+- Otherwise, we use `instantiateValueLevelParams`, which caches the instantiated value.
+-/
+private def unfoldCore (fInfo : ConstantInfo) (us : List Level) (revArgs : Array Expr) (preserveMData := false) : MetaM Expr := do
+  let sz := revArgs.size
+  if us.isEmpty || sz == 0 then
+    return (← instantiateValueLevelParams fInfo us).betaRev revArgs (preserveMData := preserveMData)
+  let (body, i) := skipBetaRevLambdas fInfo.value! sz preserveMData
+  let mut body := body
+  if body.hasLevelParam then
+    match (← getThe Core.State).cache.instLevelValue.find? fInfo.name with
+    | some (us', val) =>
+      if us == us' then
+        return val.betaRev revArgs (preserveMData := preserveMData)
+      body := body.instantiateLevelParams fInfo.levelParams us
+    | none =>
+      return (← instantiateValueLevelParams fInfo us).betaRev revArgs (preserveMData := preserveMData)
+  -- The remaining steps are the ones `betaRev` performs after skipping the lambdas.
+  if i == sz then
+    return body.instantiate revArgs
+  else
+    let n := sz - i
+    return Expr.mkAppRevRange (body.instantiateRange n sz revArgs) 0 n revArgs
+
 @[specialize] private def deltaDefinition (c : ConstantInfo) (lvls : List Level)
     (failK : Unit → MetaM α) (successK : Expr → MetaM α) : MetaM α := do
   if c.levelParams.length != lvls.length then
@@ -475,9 +519,7 @@ end
   if c.levelParams.length != lvls.length then
     failK ()
   else
-    let val ← instantiateValueLevelParams c lvls
-    let val := val.betaRev revArgs (preserveMData := preserveMData)
-    successK val
+    successK (← unfoldCore c lvls revArgs preserveMData)
 
 inductive ReduceMatcherResult where
   | reduced (val : Expr)
@@ -736,10 +778,11 @@ where
       | .app f ..       =>
         let cfg ← getConfig
         let f := f.getAppFn
-        let f' ← if f.isConst then do
+        if let .const cname lvls := f then
           trace[Meta.whnf] f
-          pure f
-        else go f
+          unless cfg.iota do return e
+          return ← iota e cname lvls
+        let f' ← go f
         /-
         If `f'` is a lambda, then we perform beta-reduction here IF
         1- `cfg.beta` is enabled, OR
@@ -766,26 +809,7 @@ where
           arguments again in `reduceMatcher?` on every application.
           -/
           let .const cname lvls := f'.getAppFn | return e
-          let env ← getEnv
-          if (← get).cache.noIota.contains env cname then return e
-          if let some info := getMatcherInfoCore? env cname then
-            match (← reduceMatcherCore e cname lvls info) with
-            | .reduced eNew => go eNew
-            | _ => pure e
-          else
-            let some cinfo := env.find? cname | return e
-            match cinfo with
-            | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | c@(.defnInfo _) => do
-              if (← isAuxDef c.name) then
-                recordUnfold c.name
-                deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
-              else
-                cacheNoIota env cname e
-            | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
-            | .axiomInfo val => recordUnfoldAxiom val.name; return e
-            | _ => return e
+          iota e cname lvls
       | .proj _ i c =>
         let k (c : Expr) := do
           match (← projectCore? c i) with
@@ -798,6 +822,28 @@ where
         -- Remark: If the current transparency setting is `reducible`, we should not increase it to `instances`
         | .yesWithDeltaI => k (← whnfAtMostI c)
       | _ => unreachable!
+
+  iota (e : Expr) (cname : Name) (lvls : List Level) : MetaM Expr := do
+    let env ← getEnv
+    if (← get).cache.noIota.contains env cname then return e
+    if let some info := getMatcherInfoCore? env cname then
+      match (← reduceMatcherCore e cname lvls info) with
+      | .reduced eNew => go eNew
+      | _ => pure e
+    else
+      let some cinfo := env.find? cname | return e
+      match cinfo with
+      | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
+      | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
+      | c@(.defnInfo _) => do
+        if (← isAuxDef c.name) then
+          recordUnfold c.name
+          deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
+        else
+          cacheNoIota env cname e
+      | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
+      | .axiomInfo val => recordUnfoldAxiom val.name; return e
+      | _ => return e
 
 private abbrev SmartUnfoldingM := StateRefT (ExprStructMap Expr) (OptionT MetaM)
 
@@ -995,7 +1041,7 @@ private def deltaBetaCached (fInfo : ConstantInfo) (us : List Level) (e : Expr) 
     return r
   let r ← match c.old.find? key with
     | some r => pure r
-    | none => pure <| (← instantiateValueLevelParams fInfo us).betaRev e.getAppRevArgs
+    | none => unfoldCore fInfo us e.getAppRevArgs
   modifyUnfoldCache (·.insert key r)
   return r
 
@@ -1303,7 +1349,18 @@ where
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
-partial def whnfImp (e : Expr) : MetaM Expr :=
+partial def whnfImp (e : Expr) : MetaM Expr := do
+  match e.getAppFn with
+  | .const n _ =>
+    -- Imported inductives and constructors are already in weak head normal form
+    -- except for numeral reduction at `Nat.succ`.
+    match (← getEnv).withAsyncConst n some (fun _ => none) with
+    | some (.inductInfo _) => return e
+    | some (.ctorInfo _) => if n != ``Nat.succ then return e
+    | _ => pure ()
+  | .fvar fvarId =>
+    unless ← fvarId.isLetVar do return e
+  | _ => pure ()
   withIncRecDepth <| whnfEasyCases e fun e => do
     if (← useWHNFCache e) then
       -- one key for the lookup and the insertion: the configuration does not change in between
@@ -1345,6 +1402,23 @@ where
       match (← reduceNat? e') with
       | some v => return v
       | none   =>
+        /-
+        Do not unfold a matcher application that `whnfCore` has just failed to reduce.
+        `whnfCore` reduces the matcher body applied to the discriminants, and it is stuck because
+        some discriminant does not reduce to a constructor. Unfolding the matcher produces the same
+        `casesOn` application, so `whnfCore` would reduce the same discriminants a second time and
+        get stuck again. With `k` nested stuck matchers, e.g. `a - k` for a variable `a`, each
+        level would reduce the level below twice, and `whnf` would take `2^k` steps.
+
+        With `smartUnfolding`, `unfoldDefinition?` already returns `none` for matchers.
+
+        This check is not in `unfoldDefinition?` because `isDefEq` also uses that function, and
+        there unfolding a stuck matcher is useful: it exposes the `casesOn` application, which can
+        then be compared with the other side.
+        -/
+        if !(← getOptionFlags).smartUnfolding then
+          if let .const declName _ := e'.getAppFn then
+            if (← getMatcherInfo? declName).isSome then return e'
         match (← unfoldDefinition? e') with
         | some e'' => whnfImp e''
         | none => return e'

@@ -126,8 +126,32 @@ expr type_checker::infer_constant(expr const & e, bool infer_only) {
     return instantiate_type_lparams(info, ls);
 }
 
+class type_checker::binder_scope {
+    type_checker & m_tc;
+    flet<local_ctx> m_save;
+    buffer<binder_family *> m_bound;
+public:
+    explicit binder_scope(type_checker & tc):m_tc(tc), m_save(tc.m_lctx, tc.m_lctx) {}
+
+    ~binder_scope() {
+        for (auto * family : m_bound)
+            --family->m_active;
+    }
+
+    expr bind(expr const & e, expr const & type) {
+        auto & family = m_tc.m_st->m_binders[type];
+        if (family.m_active == family.m_vars.size())
+            family.m_vars.push_back(mk_fvar(m_tc.m_st->m_ngen.next()));
+        m_bound.push_back(&family);
+        expr const & var = family.m_vars[family.m_active++];
+        lean_assert(!m_tc.m_lctx.find_local_decl(var));
+        m_tc.m_lctx.mk_local_decl(fvar_name(var), binding_name(e), type, binding_info(e));
+        return var;
+    }
+};
+
 expr type_checker::infer_lambda(expr const & _e, bool infer_only) {
-    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    binder_scope scope(*this);
     buffer<expr> fvars;
     expr e = _e;
     while (is_lambda(e)) {
@@ -136,8 +160,7 @@ expr type_checker::infer_lambda(expr const & _e, bool infer_only) {
             ensure_sort_core(infer_type_core(d, infer_only), d);
         }
         /* Extend the local context only after `d` has been checked, as `infer_pi` does. */
-        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(e), d, binding_info(e));
-        fvars.push_back(fvar);
+        fvars.push_back(scope.bind(e, d));
         e = binding_body(e);
     }
     expr r = infer_type_core(instantiate_rev(e, fvars.size(), fvars.data()), infer_only);
@@ -146,7 +169,7 @@ expr type_checker::infer_lambda(expr const & _e, bool infer_only) {
 }
 
 expr type_checker::infer_pi(expr const & _e, bool infer_only) {
-    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    binder_scope scope(*this);
     buffer<expr> fvars;
     buffer<level> us;
     expr e = _e;
@@ -154,8 +177,7 @@ expr type_checker::infer_pi(expr const & _e, bool infer_only) {
         expr d  = instantiate_rev(binding_domain(e), fvars.size(), fvars.data());
         expr t1 = ensure_sort_core(infer_type_core(d, infer_only), d);
         us.push_back(sort_level(t1));
-        expr fvar  = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(e), d, binding_info(e));
-        fvars.push_back(fvar);
+        fvars.push_back(scope.bind(e, d));
         e = binding_body(e);
     }
     e = instantiate_rev(e, fvars.size(), fvars.data());
@@ -171,42 +193,40 @@ expr type_checker::infer_pi(expr const & _e, bool infer_only) {
 
 /* Returns `true` if `e` is of the form `eagerReduce _ _` */
 static bool is_eager_reduce(expr const & e) {
-    return is_const(get_app_fn(e), *g_eager_reduce) && get_app_num_args(e) == 2;
+    return is_app(e) && is_app(app_fn(e)) && is_const(app_fn(app_fn(e)), *g_eager_reduce);
 }
 
 expr type_checker::infer_app(expr const & e, bool infer_only) {
-    if (!infer_only) {
-        expr f_type = ensure_pi_core(infer_type_core(app_fn(e), infer_only), e);
-        expr a_type = infer_type_core(app_arg(e), infer_only);
-        expr d_type = binding_domain(f_type);
-        if (is_eager_reduce(app_arg(e))) {
-            // If argument is of the form `eagerReduce`, set m_eager_reduction mode
-            flet<bool> scope(m_eager_reduce, true);
-            if (!is_def_eq(a_type, d_type)) {
-                throw app_type_mismatch_exception(env(), m_lctx, e, f_type, a_type);
-            }
-        } else if (!is_def_eq(a_type, d_type)) {
-            throw app_type_mismatch_exception(env(), m_lctx, e, f_type, a_type);
+    // Check a shared prefix separately so other uses can reuse its checked type.
+    buffer<expr const *, 8> apps;
+    expr const * f = &e;
+    do {
+        apps.push_back(f);
+        f = &app_fn(*f);
+    } while (is_app(*f) && (infer_only || is_likely_unshared(*f)));
+
+    expr f_type = infer_type_core(*f, infer_only);
+    // Keep the substitution pending while the codomain exposes another Pi.
+    buffer<expr> args;
+    while (!apps.empty()) {
+        expr const & app = *apps.back();
+        apps.pop_back();
+        if (!is_pi(f_type)) {
+            f_type = ensure_pi_core(instantiate_rev(f_type, args), infer_only ? e : app);
+            args.clear();
         }
-        return instantiate(binding_body(f_type), app_arg(e));
-    } else {
-        buffer<expr> args;
-        expr const & f = get_app_args(e, args);
-        expr f_type    = infer_type_core(f, true);
-        size_t j        = 0;
-        size_t nargs    = args.size();
-        for (size_t i = 0; i < nargs; i++) {
-            if (is_pi(f_type)) {
-                f_type = binding_body(f_type);
-            } else {
-                f_type = instantiate_rev(f_type, i-j, args.data()+j);
-                f_type = ensure_pi_core(f_type, e);
-                f_type = binding_body(f_type);
-                j = i;
-            }
+        expr const & arg = app_arg(app);
+        if (!infer_only) {
+            expr a_type = infer_type_core(arg, false);
+            expr d_type = instantiate_rev(binding_domain(f_type), args);
+            flet<bool> scope(m_eager_reduce, m_eager_reduce || is_eager_reduce(arg));
+            if (!is_def_eq(a_type, d_type))
+                throw app_type_mismatch_exception(env(), m_lctx, app, instantiate_rev(f_type, args), a_type);
         }
-        return instantiate_rev(f_type, nargs-j, args.data()+j);
+        args.push_back(arg);
+        f_type = binding_body(f_type);
     }
+    return instantiate_rev(f_type, args);
 }
 
 expr type_checker::infer_let(expr const & _e, bool infer_only) {
@@ -223,8 +243,9 @@ expr type_checker::infer_let(expr const & _e, bool infer_only) {
                 throw def_type_mismatch_exception(env(), m_lctx, let_name(e), val_type, type);
             }
         }
-        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does. */
-        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val);
+        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does.
+           The value of a `have` is hidden from its body: it is checked like `(fun x : type => body) val`. */
+        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val, let_nondep(e));
         fvars.push_back(fvar);
         e = let_body(e);
     }
@@ -264,26 +285,27 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
-    expr r = instantiate_type_lparams(c_info, const_levels(I));
-    for (size_t i = 0; i < I_val.get_nparams(); i++) {
-        lean_assert(i < args.size());
-        r = whnf(r);
-        if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-        r = instantiate(binding_body(r), args[i]);
+    if (idx >= c_info.to_constructor_val().get_nfields())
+        throw invalid_proj_exception(env(), m_lctx, e);
+    names const & lparams = c_info.get_lparams();
+    levels const & us     = const_levels(I);
+    if (length(lparams) != length(us)) throw invalid_proj_exception(env(), m_lctx, e);
+    /* `declare_constructors` counts one syntactic Pi for each parameter and field. */
+    expr const * r = &c_info.get_type();
+    for (size_t i = 0; i < args.size() + idx; i++) {
+        if (!is_pi(*r))
+            throw invalid_proj_exception(env(), m_lctx, e);
+        r = &binding_body(*r);
     }
-    for (size_t i = 0; i < idx; i++) {
-        r = whnf(r);
-        if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-        if (has_loose_bvars(binding_body(r))) {
-            r = instantiate(binding_body(r), mk_proj(I_name, i, proj_expr(e)));
-        } else {
-            r = binding_body(r);
-        }
-    }
-    r = whnf(r);
-    if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
-    r = binding_domain(r);
-    return r;
+    if (!is_pi(*r))
+        throw invalid_proj_exception(env(), m_lctx, e);
+    /* Universe substitution must not affect the arguments we insert. */
+    expr d = instantiate_lparams(binding_domain(*r), lparams, us);
+    if (!has_loose_bvars(d)) return d;
+    args.ensure_capacity(args.size() + idx);
+    for (size_t i = 0; i < idx; i++)
+        args.push_back(mk_proj(I_name, i, proj_expr(e)));
+    return instantiate_rev(d, args);
 }
 
 static size_t nat_size_in_bytes(nat const & n) { return lean_nat_size_in_bytes(n.raw()); }
@@ -323,9 +345,14 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     scope_rec_depth guard;
     check_system("type checker", /* do_check_interrupted */ true);
 
-    auto it = m_st->m_infer_type[infer_only].find(e);
-    if (it != m_st->m_infer_type[infer_only].end())
-        return it->second;
+    auto & cache = m_st->m_infer_type[infer_only];
+    if (auto type = cache.find(e))
+        return *type;
+    if (infer_only) {
+        // Checking also infers the type. Inference alone does not validate the term.
+        if (auto type = m_st->m_infer_type[false].find(e))
+            return *type;
+    }
 
     expr r;
     switch (e.kind()) {
@@ -347,7 +374,7 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     case expr_kind::Let:      r = infer_let(e, infer_only);            break;
     }
 
-    m_st->m_infer_type[infer_only].insert(mk_pair(e, r));
+    cache.insert(e, r);
     return r;
 }
 
@@ -464,6 +491,16 @@ static bool is_let_fvar(local_ctx const & lctx, expr const & e) {
     }
 }
 
+/** \brief Return true if `whnf_core` cannot reduce any application of \c f. */
+bool type_checker::is_stuck_head(expr const & f) const {
+    if (is_fvar(f))
+        return !is_let_fvar(m_lctx, f);
+    if (!is_constant(f))
+        return false;
+    optional<constant_info> info = env().find(const_name(f));
+    return !info || !(info->is_recursor() || info->is_quot());
+}
+
 /** \brief Weak head normal form core procedure. It does not perform delta reduction nor normalization extensions.
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise of recursors and projections.
     We also do not cache results. */
@@ -472,7 +509,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
 }
 
 /* Each reduction step below ends in a tail call whose result is also the result of `e`. Every term
-   is looked up, but the term after a β, ι or `let` step gets no cache entry
+   that may be reducible is looked up, but the term after a β, ι or `let` step gets no cache entry
    (`update_cache = false`): it is fresh and large, and an entry would retain it until the end of
    the declaration. The lookup is still needed. Such a term can be the first term of another chain,
    for example a projection `s.i` that `cheap_proj` leaves stuck, and without the hit a failing
@@ -496,8 +533,12 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
             break;
         else
             return e;
-    case expr_kind::App: case expr_kind::Let:
-    case expr_kind::Proj:
+    case expr_kind::App:
+        /* These applications are never stored in the cache, so do not look them up. */
+        if (is_stuck_head(get_app_fn(e)))
+            return e;
+        break;
+    case expr_kind::Let: case expr_kind::Proj:
         break;
     }
 
@@ -522,10 +563,11 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
     case expr_kind::App: {
-        buffer<expr> args;
-        expr f0 = get_app_rev_args(e, args);
+        expr const & f0 = get_app_fn(e);
         expr f = whnf_core(f0, cheap_rec, cheap_proj);
         if (is_lambda(f)) {
+            buffer<expr> args;
+            get_app_rev_args(e, args);
             size_t m = 1;
             size_t num_args = args.size();
             while (is_lambda(binding_body(f)) && m < num_args) {
@@ -548,6 +590,8 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
                 return e;
             }
         } else {
+            buffer<expr> args;
+            get_app_rev_args(e, args);
             r = whnf_core_cached(mk_rev_app(f, args.size(), args.data()), cheap_rec, cheap_proj, false);
         }
         break;
@@ -785,7 +829,7 @@ expr type_checker::whnf(expr const & e) {
 bool type_checker::is_def_eq_binding(expr t, expr s) {
     lean_assert(t.kind() == s.kind());
     lean_assert(is_binding(t));
-    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    binder_scope scope(*this);
     expr_kind k = t.kind();
     buffer<expr> subst;
     do {
@@ -800,7 +844,7 @@ bool type_checker::is_def_eq_binding(expr t, expr s) {
             // free variable is used inside t or s
             if (!var_s_type)
                 var_s_type = instantiate_rev(binding_domain(s), subst.size(), subst.data());
-            subst.push_back(m_lctx.mk_local_decl(m_st->m_ngen, binding_name(s), *var_s_type, binding_info(s)));
+            subst.push_back(scope.bind(s, *var_s_type));
         } else {
             subst.push_back(*g_dont_care); // don't care
         }
@@ -833,9 +877,12 @@ bool type_checker::is_def_eq(levels const & ls1, levels const & ls2) {
 
 /** \brief This is an auxiliary method for is_def_eq. It handles the "easy cases". */
 lbool type_checker::quick_is_def_eq(expr const & t, expr const & s) {
-    /* Cheap structural check plus the positive `is_def_eq` cache. */
-    if (t == s || succeeded_before(t, s))
+    if (t == s || m_st->m_success.contains(t, s))
         return l_true;
+    return quick_is_def_eq_core(t, s);
+}
+
+lbool type_checker::quick_is_def_eq_core(expr const & t, expr const & s) {
     if (t.kind() == s.kind()) {
         switch (t.kind()) {
         case expr_kind::Lambda: case expr_kind::Pi:
@@ -986,42 +1033,20 @@ lbool type_checker::is_def_eq_proof_irrel(expr const & t, expr const & s) {
     return to_lbool(is_def_eq(t_type, s_type));
 }
 
-bool type_checker::failed_before(expr const & t, expr const & s) const {
-    if (hash(t) < hash(s)) {
-        return m_st->m_failure.find(mk_pair(t, s)) != m_st->m_failure.end();
-    } else if (hash(t) > hash(s)) {
-        return m_st->m_failure.find(mk_pair(s, t)) != m_st->m_failure.end();
-    } else {
-        return
-            m_st->m_failure.find(mk_pair(t, s)) != m_st->m_failure.end() ||
-            m_st->m_failure.find(mk_pair(s, t)) != m_st->m_failure.end();
-    }
+// Without C++20 heterogeneous lookup, `contains` implicitly converts `expr_pair_ref`
+// to an owning `expr_pair`, incrementing and decrementing both reference counts.
+bool type_checker::state::expr_pair_set::contains(expr const & t, expr const & s) const {
+    unsigned h1 = hash(t), h2 = hash(s);
+    // Equal hashes leave the insertion order ambiguous. Probe both orders in that case.
+    return (h1 <= h2 && m_set.contains(expr_pair_ref(t, s))) ||
+           (h2 <= h1 && m_set.contains(expr_pair_ref(s, t)));
 }
 
-void type_checker::cache_failure(expr const & t, expr const & s) {
+void type_checker::state::expr_pair_set::insert(expr const & t, expr const & s) {
     if (hash(t) <= hash(s))
-        m_st->m_failure.insert(mk_pair(t, s));
+        m_set.insert(mk_pair(t, s));
     else
-        m_st->m_failure.insert(mk_pair(s, t));
-}
-
-bool type_checker::succeeded_before(expr const & t, expr const & s) const {
-    if (hash(t) < hash(s)) {
-        return m_st->m_success.find(mk_pair(t, s)) != m_st->m_success.end();
-    } else if (hash(t) > hash(s)) {
-        return m_st->m_success.find(mk_pair(s, t)) != m_st->m_success.end();
-    } else {
-        return
-            m_st->m_success.find(mk_pair(t, s)) != m_st->m_success.end() ||
-            m_st->m_success.find(mk_pair(s, t)) != m_st->m_success.end();
-    }
-}
-
-void type_checker::cache_success(expr const & t, expr const & s) {
-    if (hash(t) <= hash(s))
-        m_st->m_success.insert(mk_pair(t, s));
-    else
-        m_st->m_success.insert(mk_pair(s, t));
+        m_set.insert(mk_pair(s, t));
 }
 
 /**
@@ -1082,12 +1107,12 @@ auto type_checker::lazy_delta_reduction_step(expr & t_n, expr & s_n) -> reductio
                 // We try to check if their arguments are definitionally equal.
                 // If they are, then t_n and s_n must be definitionally equal, and we can
                 // skip the delta-reduction step.
-                if (!failed_before(t_n, s_n)) {
+                if (!m_st->m_failure.contains(t_n, s_n)) {
                     if (is_def_eq(const_levels(get_app_fn(t_n)), const_levels(get_app_fn(s_n))) &&
                         is_def_eq_args(t_n, s_n)) {
                         return reduction_status::DefEqual;
                     } else {
-                        cache_failure(t_n, s_n);
+                        m_st->m_failure.insert(t_n, s_n);
                     }
                 }
             }
@@ -1243,10 +1268,20 @@ bool type_checker::is_def_eq_unit_like(expr const & t, expr const & s) {
     return is_def_eq_core(t_type, infer_type(s));
 }
 
-bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
+bool type_checker::is_def_eq_core(expr const & t, expr const & s, bool update_cache) {
     scope_rec_depth guard;
     check_system("is_definitionally_equal", /* do_check_interrupted */ true);
-    lbool r = quick_is_def_eq(t, s);
+    // Structural equality and cache hits never need a new entry.
+    if (t == s || m_st->m_success.contains(t, s))
+        return true;
+    bool r = is_def_eq_step(t, s);
+    if (r && update_cache)
+        m_st->m_success.insert(t, s);
+    return r;
+}
+
+bool type_checker::is_def_eq_step(expr const & t, expr const & s) {
+    lbool r = quick_is_def_eq_core(t, s);
     if (r != l_undef) return r == l_true;
 
     // Very basic support for proofs by reflection. If `t` has no free variables and `s` is `Bool.true`,
@@ -1318,10 +1353,7 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
 }
 
 bool type_checker::is_def_eq(expr const & t, expr const & s) {
-    bool r = is_def_eq_core(t, s);
-    if (r)
-        cache_success(t, s);
-    return r;
+    return is_def_eq_core(t, s, /* update_cache */ true);
 }
 
 type_checker::type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag, definition_safety ds):

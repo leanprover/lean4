@@ -21,7 +21,7 @@ LEAN_EXPORT lean_object* l_Lean_Meta_Sym_DSimp_Result_getResultExpr___boxed(lean
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_DSimp_Result_markAsDone(lean_object* v_x_3_){
 _start:
 {
-if (lean_obj_tag(v_x_3_) == 0)
+if (lean_ptr_tag(v_x_3_) == 0)
 {
 lean_object* v___x_4_; 
 lean_dec_ref_known(v_x_3_, 0);
@@ -76,7 +76,7 @@ return v___x_11_;
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_DSimp_Result_getResultExpr(lean_object* v_x_14_, lean_object* v_x_15_){
 _start:
 {
-if (lean_obj_tag(v_x_15_) == 0)
+if (lean_ptr_tag(v_x_15_) == 0)
 {
 lean_inc_ref(v_x_14_);
 return v_x_14_;

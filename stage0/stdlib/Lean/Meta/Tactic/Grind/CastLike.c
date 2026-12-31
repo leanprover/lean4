@@ -99,7 +99,7 @@ return v_r_27_;
 LEAN_EXPORT uint8_t l_Lean_Meta_Grind_isEnvelopeEmbeddingFn(lean_object* v_f_28_){
 _start:
 {
-if (lean_obj_tag(v_f_28_) == 4)
+if (lean_ptr_tag(v_f_28_) == 4)
 {
 lean_object* v_declName_29_; uint8_t v___x_30_; 
 v_declName_29_ = lean_ctor_get(v_f_28_, 0);
@@ -165,7 +165,7 @@ return v_r_53_;
 LEAN_EXPORT uint8_t l_Lean_Meta_Grind_isCastLikeFn(lean_object* v_f_54_){
 _start:
 {
-if (lean_obj_tag(v_f_54_) == 4)
+if (lean_ptr_tag(v_f_54_) == 4)
 {
 lean_object* v_declName_55_; uint8_t v___x_56_; 
 v_declName_55_ = lean_ctor_get(v_f_54_, 0);

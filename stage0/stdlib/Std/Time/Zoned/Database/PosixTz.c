@@ -34,7 +34,11 @@ uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_int_add(lean_object*, lean_object*);
 lean_object* l_Rat_ofInt(lean_object*);
 lean_object* lean_string_push(lean_object*, uint32_t);
-lean_object* l_Std_Internal_Parsec_String_Parser_run___redArg(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Std_Internal_Parsec_String_Parser_run___redArg(lean_object*, lean_object*);
 static const lean_string_object l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "digit expected"};
 static const lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0 = (const lean_object*)&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0_value;
 static const lean_ctor_object l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat___closed__0_value)}};
@@ -180,7 +184,7 @@ static const lean_ctor_object l___private_Std_Time_Zoned_Database_PosixTz_0__Std
 static const lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___closed__4 = (const lean_object*)&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___closed__4_value;
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP(uint8_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz(lean_object*, uint8_t);
+LEAN_EXPORT struct lean_results_1 l_Std_Time_TimeZone_parsePosixTz(lean_object*, uint8_t);
 LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(lean_object* v_lo_6_, lean_object* v_hi_7_, lean_object* v_name_8_, lean_object* v_extra_9_, lean_object* v_a_10_){
 _start:
@@ -658,9 +662,9 @@ return v___x_141_;
 LEAN_EXPORT lean_object* l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___lam__0___boxed(lean_object* v___x_143_, lean_object* v_x_144_){
 _start:
 {
-uint8_t v___x_4037__boxed_145_; uint8_t v_res_146_; lean_object* v_r_147_; 
-v___x_4037__boxed_145_ = lean_unbox(v___x_143_);
-v_res_146_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___lam__0(v___x_4037__boxed_145_, v_x_144_);
+uint8_t v___x_3242__boxed_145_; uint8_t v_res_146_; lean_object* v_r_147_; 
+v___x_3242__boxed_145_ = lean_unbox(v___x_143_);
+v_res_146_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___lam__0(v___x_3242__boxed_145_, v_x_144_);
 lean_dec(v_x_144_);
 v_r_147_ = lean_box(v_res_146_);
 return v_r_147_;
@@ -850,7 +854,7 @@ return v___x_205_;
 }
 else
 {
-lean_object* v___x_207_; lean_object* v___y_209_; lean_object* v_pos_210_; lean_object* v_res_211_; lean_object* v___y_222_; lean_object* v___y_223_; lean_object* v_snd_224_; lean_object* v_err_225_; uint32_t v___x_229_; lean_object* v_pos_231_; lean_object* v_fst_232_; lean_object* v_snd_233_; lean_object* v_res_234_; lean_object* v_err_253_; uint8_t v_decide_257_; 
+lean_object* v___x_207_; lean_object* v___y_209_; lean_object* v_pos_210_; lean_object* v_res_211_; lean_object* v___y_222_; lean_object* v_snd_223_; lean_object* v___y_224_; lean_object* v_err_225_; uint32_t v___x_229_; lean_object* v_pos_231_; lean_object* v_fst_232_; lean_object* v_snd_233_; lean_object* v_res_234_; lean_object* v_err_253_; uint8_t v_decide_257_; 
 v___x_207_ = lean_nat_to_int(v_fst_186_);
 v___x_229_ = 58;
 v_decide_257_ = lean_nat_dec_eq(v_snd_187_, v___x_171_);
@@ -881,7 +885,7 @@ v___x_265_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_T
 v___x_266_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__8, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__8_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__8);
 v___x_267_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__10));
 v___x_268_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(v___x_265_, v___x_266_, v___x_267_, v___f_262_, v_it_x27_264_);
-if (lean_obj_tag(v___x_268_) == 0)
+if (lean_ptr_tag(v___x_268_) == 0)
 {
 lean_object* v_pos_269_; lean_object* v_res_270_; lean_object* v_fst_271_; lean_object* v_snd_272_; 
 lean_dec_ref(v___x_192_);
@@ -959,16 +963,16 @@ return v___x_219_;
 v___jp_221_:
 {
 uint8_t v_decide_226_; 
-v_decide_226_ = lean_nat_dec_eq(v_snd_224_, v_snd_224_);
-lean_dec(v_snd_224_);
+v_decide_226_ = lean_nat_dec_eq(v_snd_223_, v_snd_223_);
+lean_dec(v_snd_223_);
 if (v_decide_226_ == 0)
 {
 lean_object* v___x_227_; 
-lean_dec(v___y_222_);
+lean_dec(v___y_224_);
 lean_dec(v___x_207_);
 lean_del_object(v___x_189_);
 v___x_227_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_227_, 0, v___y_223_);
+lean_ctor_set(v___x_227_, 0, v___y_222_);
 lean_ctor_set(v___x_227_, 1, v_err_225_);
 return v___x_227_;
 }
@@ -977,8 +981,8 @@ else
 lean_object* v___x_228_; 
 lean_dec(v_err_225_);
 v___x_228_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__5, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__5_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__5);
-v___y_209_ = v___y_222_;
-v_pos_210_ = v___y_223_;
+v___y_209_ = v___y_224_;
+v_pos_210_ = v___y_222_;
 v_res_211_ = v___x_228_;
 goto v___jp_208_;
 }
@@ -998,9 +1002,9 @@ if (v___x_238_ == 0)
 lean_object* v___x_239_; 
 lean_dec(v_fst_232_);
 v___x_239_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__7));
-v___y_222_ = v_res_234_;
-v___y_223_ = v_pos_231_;
-v_snd_224_ = v_snd_233_;
+v___y_222_ = v_pos_231_;
+v_snd_223_ = v_snd_233_;
+v___y_224_ = v_res_234_;
 v_err_225_ = v___x_239_;
 goto v___jp_221_;
 }
@@ -1018,7 +1022,7 @@ v___x_244_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_T
 v___x_245_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__8, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__8_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__8);
 v___x_246_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS___closed__9));
 v___x_247_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(v___x_244_, v___x_245_, v___x_246_, v___f_241_, v_it_x27_243_);
-if (lean_obj_tag(v___x_247_) == 0)
+if (lean_ptr_tag(v___x_247_) == 0)
 {
 lean_object* v_pos_248_; lean_object* v_res_249_; 
 lean_dec(v_snd_233_);
@@ -1039,9 +1043,9 @@ lean_object* v_err_250_;
 v_err_250_ = lean_ctor_get(v___x_247_, 1);
 lean_inc(v_err_250_);
 lean_dec_ref_known(v___x_247_, 2);
-v___y_222_ = v_res_234_;
-v___y_223_ = v_pos_231_;
-v_snd_224_ = v_snd_233_;
+v___y_222_ = v_pos_231_;
+v_snd_223_ = v_snd_233_;
+v___y_224_ = v_res_234_;
 v_err_225_ = v_err_250_;
 goto v___jp_221_;
 }
@@ -1052,9 +1056,9 @@ else
 lean_object* v___x_251_; 
 lean_dec(v_fst_232_);
 v___x_251_ = lean_box(0);
-v___y_222_ = v_res_234_;
-v___y_223_ = v_pos_231_;
-v_snd_224_ = v_snd_233_;
+v___y_222_ = v_pos_231_;
+v_snd_223_ = v_snd_233_;
+v___y_224_ = v_res_234_;
 v_err_225_ = v___x_251_;
 goto v___jp_221_;
 }
@@ -1177,7 +1181,7 @@ _start:
 {
 lean_object* v___x_300_; 
 v___x_300_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseSign(v_a_299_);
-if (lean_obj_tag(v___x_300_) == 0)
+if (lean_ptr_tag(v___x_300_) == 0)
 {
 lean_object* v_pos_301_; lean_object* v_res_302_; lean_object* v___x_303_; lean_object* v___x_304_; 
 v_pos_301_ = lean_ctor_get(v___x_300_, 0);
@@ -1187,7 +1191,7 @@ lean_inc(v_res_302_);
 lean_dec_ref_known(v___x_300_, 2);
 v___x_303_ = lean_unsigned_to_nat(24u);
 v___x_304_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS(v___x_303_, v_pos_301_);
-if (lean_obj_tag(v___x_304_) == 0)
+if (lean_ptr_tag(v___x_304_) == 0)
 {
 lean_object* v_pos_305_; lean_object* v_res_306_; lean_object* v___x_308_; uint8_t v_isShared_309_; uint8_t v_isSharedCheck_315_; 
 v_pos_305_ = lean_ctor_get(v___x_304_, 0);
@@ -1524,30 +1528,9 @@ return v___x_382_;
 LEAN_EXPORT uint8_t l_instBEqOption_beq___at___00__private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseName_spec__0(lean_object* v_x_383_, lean_object* v_x_384_){
 _start:
 {
-if (lean_obj_tag(v_x_383_) == 0)
+if (!lean_is_scalar(v_x_383_))
 {
-if (lean_obj_tag(v_x_384_) == 0)
-{
-uint8_t v___x_385_; 
-v___x_385_ = 1;
-return v___x_385_;
-}
-else
-{
-uint8_t v___x_386_; 
-v___x_386_ = 0;
-return v___x_386_;
-}
-}
-else
-{
-if (lean_obj_tag(v_x_384_) == 0)
-{
-uint8_t v___x_387_; 
-v___x_387_ = 0;
-return v___x_387_;
-}
-else
+if (!lean_is_scalar(v_x_384_))
 {
 lean_object* v_val_388_; lean_object* v_val_389_; uint32_t v___x_390_; uint32_t v___x_391_; uint8_t v___x_392_; 
 v_val_388_ = lean_ctor_get(v_x_383_, 0);
@@ -1556,6 +1539,27 @@ v___x_390_ = lean_unbox_uint32(v_val_388_);
 v___x_391_ = lean_unbox_uint32(v_val_389_);
 v___x_392_ = lean_uint32_dec_eq(v___x_390_, v___x_391_);
 return v___x_392_;
+}
+else
+{
+uint8_t v___x_387_; 
+v___x_387_ = 0;
+return v___x_387_;
+}
+}
+else
+{
+if (!lean_is_scalar(v_x_384_))
+{
+uint8_t v___x_386_; 
+v___x_386_ = 0;
+return v___x_386_;
+}
+else
+{
+uint8_t v___x_385_; 
+v___x_385_ = 1;
+return v___x_385_;
 }
 }
 }
@@ -1813,7 +1817,7 @@ v_reusejp_456_:
 {
 lean_object* v___x_458_; 
 v___x_458_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_quotedName(v___x_457_);
-if (lean_obj_tag(v___x_458_) == 0)
+if (lean_ptr_tag(v___x_458_) == 0)
 {
 lean_object* v_pos_459_; lean_object* v_res_460_; lean_object* v___x_462_; uint8_t v_isShared_463_; uint8_t v_isSharedCheck_492_; 
 v_pos_459_ = lean_ctor_get(v___x_458_, 0);
@@ -2124,7 +2128,7 @@ v___x_550_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_T
 v___x_551_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__2, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__2_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__2);
 v___x_552_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__3));
 v___x_553_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(v___x_550_, v___x_551_, v___x_552_, v___f_546_, v_it_x27_549_);
-if (lean_obj_tag(v___x_553_) == 0)
+if (lean_ptr_tag(v___x_553_) == 0)
 {
 lean_object* v_pos_554_; lean_object* v_res_555_; lean_object* v___x_557_; uint8_t v_isShared_558_; uint8_t v_isSharedCheck_685_; 
 v_pos_554_ = lean_ctor_get(v___x_553_, 0);
@@ -2235,7 +2239,7 @@ v___x_576_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_T
 v___f_577_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__7, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__7_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__7);
 v___x_578_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec___closed__8));
 v___x_579_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(v___x_550_, v___x_576_, v___x_578_, v___f_577_, v_it_x27_575_);
-if (lean_obj_tag(v___x_579_) == 0)
+if (lean_ptr_tag(v___x_579_) == 0)
 {
 lean_object* v_pos_580_; lean_object* v_res_581_; lean_object* v___x_583_; uint8_t v_isShared_584_; uint8_t v_isSharedCheck_667_; 
 v_pos_580_ = lean_ctor_get(v___x_579_, 0);
@@ -2854,7 +2858,7 @@ v___x_725_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_T
 v___x_726_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__2, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__2_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__2);
 v___x_727_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__3));
 v___x_728_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(v___x_725_, v___x_726_, v___x_727_, v___f_721_, v_it_x27_724_);
-if (lean_obj_tag(v___x_728_) == 0)
+if (lean_ptr_tag(v___x_728_) == 0)
 {
 lean_object* v_pos_729_; lean_object* v_res_730_; lean_object* v___x_732_; uint8_t v_isShared_733_; uint8_t v_isSharedCheck_738_; 
 v_pos_729_ = lean_ctor_get(v___x_728_, 0);
@@ -2987,7 +2991,7 @@ v___x_763_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_T
 v___x_764_ = lean_obj_once(&l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__2, &l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__2_once, _init_l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec___closed__2);
 v___x_765_ = ((lean_object*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulian0Spec___closed__1));
 v___x_766_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parseBoundedNat(v___x_763_, v___x_764_, v___x_765_, v___f_762_, v_a_761_);
-if (lean_obj_tag(v___x_766_) == 0)
+if (lean_ptr_tag(v___x_766_) == 0)
 {
 lean_object* v_pos_767_; lean_object* v_res_768_; lean_object* v___x_770_; uint8_t v_isShared_771_; uint8_t v_isSharedCheck_776_; 
 v_pos_767_ = lean_ctor_get(v___x_766_, 0);
@@ -3176,7 +3180,7 @@ _start:
 lean_object* v___x_815_; 
 lean_inc_ref(v_a_814_);
 v___x_815_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseMwdSpec(v_a_814_);
-if (lean_obj_tag(v___x_815_) == 0)
+if (lean_ptr_tag(v___x_815_) == 0)
 {
 lean_dec_ref(v_a_814_);
 return v___x_815_;
@@ -3238,7 +3242,7 @@ lean_del_object(v___x_818_);
 lean_dec(v_err_816_);
 lean_inc_ref(v_a_814_);
 v___x_825_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseJulianSpec(v_a_814_);
-if (lean_obj_tag(v___x_825_) == 0)
+if (lean_ptr_tag(v___x_825_) == 0)
 {
 lean_dec_ref(v_a_814_);
 return v___x_825_;
@@ -3279,7 +3283,7 @@ _start:
 {
 lean_object* v___x_839_; 
 v___x_839_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseSpec(v_a_838_);
-if (lean_obj_tag(v___x_839_) == 0)
+if (lean_ptr_tag(v___x_839_) == 0)
 {
 lean_object* v_pos_840_; lean_object* v_res_841_; lean_object* v___x_843_; uint8_t v_isShared_844_; uint8_t v_isSharedCheck_883_; 
 v_pos_840_ = lean_ctor_get(v___x_839_, 0);
@@ -3333,7 +3337,7 @@ v_it_x27_868_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v_it_x27_868_, 0, v_fst_852_);
 lean_ctor_set(v_it_x27_868_, 1, v___x_867_);
 v___x_869_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseSign(v_it_x27_868_);
-if (lean_obj_tag(v___x_869_) == 0)
+if (lean_ptr_tag(v___x_869_) == 0)
 {
 lean_object* v_pos_870_; lean_object* v_res_871_; lean_object* v___y_873_; 
 v_pos_870_ = lean_ctor_get(v___x_869_, 0);
@@ -3359,7 +3363,7 @@ v___jp_872_:
 {
 lean_object* v___x_874_; 
 v___x_874_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseHMS(v___y_873_, v_pos_870_);
-if (lean_obj_tag(v___x_874_) == 0)
+if (lean_ptr_tag(v___x_874_) == 0)
 {
 lean_object* v_pos_875_; lean_object* v_res_876_; lean_object* v___x_877_; 
 lean_dec(v_snd_853_);
@@ -3549,7 +3553,7 @@ _start:
 {
 lean_object* v___x_909_; 
 v___x_909_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseName(v_a_908_);
-if (lean_obj_tag(v___x_909_) == 0)
+if (lean_ptr_tag(v___x_909_) == 0)
 {
 lean_object* v_pos_910_; lean_object* v_res_911_; lean_object* v___x_913_; uint8_t v_isShared_914_; uint8_t v_isSharedCheck_1089_; 
 v_pos_910_ = lean_ctor_get(v___x_909_, 0);
@@ -3581,7 +3585,7 @@ if (v___x_917_ == 0)
 lean_object* v___x_918_; 
 lean_del_object(v___x_913_);
 v___x_918_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseOffset(v_pos_910_);
-if (lean_obj_tag(v___x_918_) == 0)
+if (lean_ptr_tag(v___x_918_) == 0)
 {
 lean_object* v_pos_919_; lean_object* v_res_920_; lean_object* v___x_922_; uint8_t v_isShared_923_; uint8_t v_isSharedCheck_1075_; 
 v_pos_919_ = lean_ctor_get(v___x_918_, 0);
@@ -3614,7 +3618,7 @@ if (v_decide_927_ == 0)
 lean_object* v___x_928_; 
 lean_del_object(v___x_922_);
 v___x_928_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseName(v_pos_919_);
-if (lean_obj_tag(v___x_928_) == 0)
+if (lean_ptr_tag(v___x_928_) == 0)
 {
 lean_object* v_pos_929_; lean_object* v_res_930_; lean_object* v___x_932_; uint8_t v_isShared_933_; uint8_t v_isSharedCheck_1060_; 
 v_pos_929_ = lean_ctor_get(v___x_928_, 0);
@@ -3645,7 +3649,7 @@ if (v___x_935_ == 0)
 lean_object* v___x_936_; 
 lean_del_object(v___x_932_);
 v___x_936_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseDstOffset(v_res_920_, v_pos_929_);
-if (lean_obj_tag(v___x_936_) == 0)
+if (lean_ptr_tag(v___x_936_) == 0)
 {
 lean_object* v_pos_937_; lean_object* v_res_938_; lean_object* v___x_940_; uint8_t v_isShared_941_; uint8_t v_isSharedCheck_1045_; 
 v_pos_937_ = lean_ctor_get(v___x_936_, 0);
@@ -3791,7 +3795,7 @@ v_reusejp_963_:
 {
 lean_object* v___x_965_; 
 v___x_965_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseRule(v_extended_907_, v___x_964_);
-if (lean_obj_tag(v___x_965_) == 0)
+if (lean_ptr_tag(v___x_965_) == 0)
 {
 lean_object* v_pos_966_; lean_object* v_res_967_; lean_object* v___x_969_; uint8_t v_isShared_970_; uint8_t v_isSharedCheck_1019_; 
 v_pos_966_ = lean_ctor_get(v___x_965_, 0);
@@ -3903,7 +3907,7 @@ v_reusejp_985_:
 {
 lean_object* v___x_987_; 
 v___x_987_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_posixParseRule(v_extended_907_, v_it_x27_986_);
-if (lean_obj_tag(v___x_987_) == 0)
+if (lean_ptr_tag(v___x_987_) == 0)
 {
 lean_object* v_pos_988_; lean_object* v_res_989_; lean_object* v___x_991_; uint8_t v_isShared_992_; uint8_t v_isSharedCheck_1001_; 
 v_pos_988_ = lean_ctor_get(v___x_987_, 0);
@@ -4418,24 +4422,27 @@ v_res_1102_ = l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_p
 return v_res_1102_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz(lean_object* v_s_1103_, uint8_t v_extended_1104_){
+LEAN_EXPORT struct lean_results_1 l_Std_Time_TimeZone_parsePosixTz(lean_object* v_s_1103_, uint8_t v_extended_1104_){
 _start:
 {
-lean_object* v___x_1105_; lean_object* v___x_1106_; lean_object* v___x_1107_; 
+lean_object* v___x_1105_; lean_object* v___x_1106_; 
 v___x_1105_ = lean_box(v_extended_1104_);
 v___x_1106_ = lean_alloc_closure((void*)(l___private_Std_Time_Zoned_Database_PosixTz_0__Std_Time_TimeZone_parsePosixTzP___boxed), 2, 1);
 lean_closure_set(v___x_1106_, 0, v___x_1105_);
-v___x_1107_ = l_Std_Internal_Parsec_String_Parser_run___redArg(v___x_1106_, v_s_1103_);
-return v___x_1107_;
+return l_Std_Internal_Parsec_String_Parser_run___redArg(v___x_1106_, v_s_1103_);
 }
 }
-LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz___boxed(lean_object* v_s_1108_, lean_object* v_extended_1109_){
+LEAN_EXPORT lean_object* l_Std_Time_TimeZone_parsePosixTz___boxed(lean_object* v_s_1109_, lean_object* v_extended_1110_){
 _start:
 {
-uint8_t v_extended_boxed_1110_; lean_object* v_res_1111_; 
-v_extended_boxed_1110_ = lean_unbox(v_extended_1109_);
-v_res_1111_ = l_Std_Time_TimeZone_parsePosixTz(v_s_1108_, v_extended_boxed_1110_);
-return v_res_1111_;
+uint8_t v_extended_boxed_1111_; lean_object* v_res_1112_; 
+v_extended_boxed_1111_ = lean_unbox(v_extended_1110_);
+{
+struct lean_results_1 _res = l_Std_Time_TimeZone_parsePosixTz(v_s_1109_, v_extended_boxed_1111_);
+v_res_1112_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1112_, 0, _res.v0);
+}
+return v_res_1112_;
 }
 }
 lean_object* runtime_initialize_Std_Internal_Parsec(uint8_t builtin);

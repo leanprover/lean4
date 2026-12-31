@@ -83,7 +83,7 @@ return v_res_33_;
 LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_toRepeatInvariant___redArg(lean_object* v_inv_34_, lean_object* v_a_35_){
 _start:
 {
-if (lean_obj_tag(v_a_35_) == 0)
+if (lean_ptr_tag(v_a_35_) == 0)
 {
 lean_object* v_val_36_; uint8_t v___x_37_; lean_object* v___x_38_; lean_object* v___x_39_; 
 v_val_36_ = lean_ctor_get(v_a_35_, 0);

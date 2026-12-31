@@ -21,7 +21,11 @@ extern lean_object* l_Lean_Fmt_Error_partialFormatter;
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 lean_object* l_Lean_Fmt_fmt(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Fmt_fmtTraceTerm(lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_Fmt_fmtDoElemReportEMatchIssue___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_Fmt_fmtDoElemReportEMatchIssue___closed__0 = (const lean_object*)&l_Lean_Fmt_fmtDoElemReportEMatchIssue___closed__0_value;
 static const lean_string_object l_Lean_Fmt_fmtDoElemReportEMatchIssue___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Meta"};
@@ -48,7 +52,7 @@ static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_G
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2_value_aux_0),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(76, 82, 26, 235, 141, 57, 128, 249)}};
 static const lean_ctor_object l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2_value_aux_1),((lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(211, 18, 22, 230, 76, 211, 205, 119)}};
 static const lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2 = (const lean_object*)&l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2_value;
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1();
 LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Fmt_fmtDoElemReportEMatchIssue(lean_object* v_x_12_, lean_object* v_a_13_, lean_object* v_a_14_){
 _start:
@@ -73,7 +77,7 @@ lean_object* v___x_19_; lean_object* v_reportTk_20_; lean_object* v___x_21_;
 v___x_19_ = lean_unsigned_to_nat(0u);
 v_reportTk_20_ = l_Lean_Syntax_getArg(v_x_12_, v___x_19_);
 v___x_21_ = l_Lean_Fmt_fmt(v_reportTk_20_, v_a_13_, v_a_14_);
-if (lean_obj_tag(v___x_21_) == 0)
+if (lean_ptr_tag(v___x_21_) == 0)
 {
 lean_object* v_a_22_; lean_object* v_a_23_; lean_object* v___x_24_; lean_object* v___x_25_; lean_object* v___x_26_; 
 v_a_22_ = lean_ctor_get(v___x_21_, 0);
@@ -104,24 +108,27 @@ lean_dec_ref(v_a_28_);
 return v_res_30_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1(){
 _start:
 {
-lean_object* v___x_38_; lean_object* v___x_39_; lean_object* v___x_40_; lean_object* v___x_41_; lean_object* v___x_42_; 
+lean_object* v___x_38_; lean_object* v___x_39_; lean_object* v___x_40_; lean_object* v___x_41_; 
 v___x_38_ = l_Lean_Fmt_fmtAttribute;
 v___x_39_ = ((lean_object*)(l_Lean_Fmt_fmtDoElemReportEMatchIssue___closed__5));
 v___x_40_ = ((lean_object*)(l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___closed__2));
 v___x_41_ = lean_alloc_closure((void*)(l_Lean_Fmt_fmtDoElemReportEMatchIssue___boxed), 3, 0);
-v___x_42_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_38_, v___x_39_, v___x_40_, v___x_41_);
-return v___x_42_;
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_38_, v___x_39_, v___x_40_, v___x_41_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___boxed(lean_object* v_a_43_){
+LEAN_EXPORT lean_object* l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___boxed(lean_object* v_a_44_){
 _start:
 {
-lean_object* v_res_44_; 
-v_res_44_ = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1();
-return v_res_44_;
+lean_object* v_res_45_; 
+{
+struct lean_results_1 _res = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1();
+v_res_45_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_45_, 0, _res.v0);
+}
+return v_res_45_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Basic(uint8_t builtin);
@@ -143,7 +150,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1();
+res = l___private_Lean_Fmt_Formatters_Lean_Meta_Tactic_Grind_EMatch_0__Lean_Fmt_fmtDoElemReportEMatchIssue___regBuiltin_Lean_Fmt_fmtDoElemReportEMatchIssue__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

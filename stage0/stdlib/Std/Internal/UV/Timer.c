@@ -24,7 +24,11 @@ lean_object* lean_uv_timer_next(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_nextResult___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next___lam__0___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next(lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Std_Internal_UV_Timer_next(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next___boxed(lean_object*, lean_object*);
 lean_object* lean_uv_timer_reset(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_reset___boxed(lean_object*, lean_object*);
@@ -63,18 +67,18 @@ return v_res_15_;
 LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next___lam__0(lean_object* v_val_16_, lean_object* v_r_17_){
 _start:
 {
-if (lean_obj_tag(v_r_17_) == 0)
-{
-lean_object* v___x_19_; 
-v___x_19_ = lean_box(0);
-return v___x_19_;
-}
-else
+if (!lean_is_scalar(v_r_17_))
 {
 lean_object* v___x_20_; lean_object* v___x_21_; 
 v___x_20_ = lean_box(0);
 v___x_21_ = lean_io_promise_resolve(v___x_20_, v_val_16_);
 return v___x_21_;
+}
+else
+{
+lean_object* v___x_19_; 
+v___x_19_ = lean_box(0);
+return v___x_19_;
 }
 }
 }
@@ -88,139 +92,80 @@ lean_dec(v_val_22_);
 return v_res_25_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next(lean_object* v_timer_26_){
+LEAN_EXPORT struct lean_results_1 l_Std_Internal_UV_Timer_next(lean_object* v_timer_26_){
 _start:
 {
 lean_object* v___x_28_; 
 v___x_28_ = lean_uv_timer_next(v_timer_26_);
-if (lean_obj_tag(v___x_28_) == 0)
+if (lean_ptr_tag(v___x_28_) == 0)
 {
-lean_object* v_a_29_; lean_object* v___x_31_; uint8_t v_isShared_32_; uint8_t v_isSharedCheck_42_; 
+lean_object* v_a_29_; lean_object* v___x_30_; lean_object* v___f_31_; lean_object* v___x_32_; lean_object* v___x_33_; uint8_t v___x_34_; lean_object* v___x_35_; uint8_t v_tag_36_; 
 v_a_29_ = lean_ctor_get(v___x_28_, 0);
-v_isSharedCheck_42_ = !lean_is_exclusive(v___x_28_);
-if (v_isSharedCheck_42_ == 0)
-{
-v___x_31_ = v___x_28_;
-v_isShared_32_ = v_isSharedCheck_42_;
-goto v_resetjp_30_;
-}
-else
-{
 lean_inc(v_a_29_);
-lean_dec(v___x_28_);
-v___x_31_ = lean_box(0);
-v_isShared_32_ = v_isSharedCheck_42_;
-goto v_resetjp_30_;
-}
-v_resetjp_30_:
-{
-lean_object* v___x_33_; lean_object* v___f_34_; lean_object* v___x_35_; lean_object* v___x_36_; uint8_t v___x_37_; lean_object* v___x_38_; lean_object* v___x_40_; 
-v___x_33_ = lean_io_promise_new();
-lean_inc(v___x_33_);
-v___f_34_ = lean_alloc_closure((void*)(l_Std_Internal_UV_Timer_next___lam__0___boxed), 3, 1);
-lean_closure_set(v___f_34_, 0, v___x_33_);
-v___x_35_ = lean_io_promise_result_opt(v_a_29_);
+lean_dec_ref_known(v___x_28_, 1);
+v___x_30_ = lean_io_promise_new();
+lean_inc(v___x_30_);
+v___f_31_ = lean_alloc_closure((void*)(l_Std_Internal_UV_Timer_next___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_31_, 0, v___x_30_);
+v___x_32_ = lean_io_promise_result_opt(v_a_29_);
 lean_dec(v_a_29_);
-v___x_36_ = lean_unsigned_to_nat(0u);
-v___x_37_ = 1;
-v___x_38_ = l_BaseIO_chainTask___redArg(v___x_35_, v___f_34_, v___x_36_, v___x_37_);
-if (v_isShared_32_ == 0)
-{
-lean_ctor_set(v___x_31_, 0, v___x_33_);
-v___x_40_ = v___x_31_;
-goto v_reusejp_39_;
+v___x_33_ = lean_unsigned_to_nat(0u);
+v___x_34_ = 1;
+v___x_35_ = l_BaseIO_chainTask___redArg(v___x_32_, v___f_31_, v___x_33_, v___x_34_);
+v_tag_36_ = 0;
+struct lean_results_1 _res = {v___x_30_, v_tag_36_};
+return _res;
 }
 else
 {
-lean_object* v_reuseFailAlloc_41_; 
-v_reuseFailAlloc_41_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_41_, 0, v___x_33_);
-v___x_40_ = v_reuseFailAlloc_41_;
-goto v_reusejp_39_;
-}
-v_reusejp_39_:
-{
-return v___x_40_;
+lean_object* v_a_37_; uint8_t v_tag_38_; 
+v_a_37_ = lean_ctor_get(v___x_28_, 0);
+lean_inc(v_a_37_);
+lean_dec_ref_known(v___x_28_, 1);
+v_tag_38_ = 1;
+struct lean_results_1 _res = {v_a_37_, v_tag_38_};
+return _res;
 }
 }
 }
-else
-{
-lean_object* v_a_43_; lean_object* v___x_45_; uint8_t v_isShared_46_; uint8_t v_isSharedCheck_50_; 
-v_a_43_ = lean_ctor_get(v___x_28_, 0);
-v_isSharedCheck_50_ = !lean_is_exclusive(v___x_28_);
-if (v_isSharedCheck_50_ == 0)
-{
-v___x_45_ = v___x_28_;
-v_isShared_46_ = v_isSharedCheck_50_;
-goto v_resetjp_44_;
-}
-else
-{
-lean_inc(v_a_43_);
-lean_dec(v___x_28_);
-v___x_45_ = lean_box(0);
-v_isShared_46_ = v_isSharedCheck_50_;
-goto v_resetjp_44_;
-}
-v_resetjp_44_:
-{
-lean_object* v___x_48_; 
-if (v_isShared_46_ == 0)
-{
-v___x_48_ = v___x_45_;
-goto v_reusejp_47_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_49_; 
-v_reuseFailAlloc_49_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_49_, 0, v_a_43_);
-v___x_48_ = v_reuseFailAlloc_49_;
-goto v_reusejp_47_;
-}
-v_reusejp_47_:
-{
-return v___x_48_;
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next___boxed(lean_object* v_timer_51_, lean_object* v_a_52_){
+LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_next___boxed(lean_object* v_timer_39_, lean_object* v_a_40_){
 _start:
 {
-lean_object* v_res_53_; 
-v_res_53_ = l_Std_Internal_UV_Timer_next(v_timer_51_);
-lean_dec(v_timer_51_);
-return v_res_53_;
+lean_object* v_res_41_; 
+{
+struct lean_results_1 _res = l_Std_Internal_UV_Timer_next(v_timer_39_);
+v_res_41_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_41_, 0, _res.v0);
+}
+lean_dec(v_timer_39_);
+return v_res_41_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_reset___boxed(lean_object* v_timer_56_, lean_object* v_a_00___x40___internal___hyg_57_){
+LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_reset___boxed(lean_object* v_timer_44_, lean_object* v_a_00___x40___internal___hyg_45_){
 _start:
 {
-lean_object* v_res_58_; 
-v_res_58_ = lean_uv_timer_reset(v_timer_56_);
-lean_dec(v_timer_56_);
-return v_res_58_;
+lean_object* v_res_46_; 
+v_res_46_ = lean_uv_timer_reset(v_timer_44_);
+lean_dec(v_timer_44_);
+return v_res_46_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_stop___boxed(lean_object* v_timer_61_, lean_object* v_a_00___x40___internal___hyg_62_){
+LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_stop___boxed(lean_object* v_timer_49_, lean_object* v_a_00___x40___internal___hyg_50_){
 _start:
 {
-lean_object* v_res_63_; 
-v_res_63_ = lean_uv_timer_stop(v_timer_61_);
-lean_dec(v_timer_61_);
-return v_res_63_;
+lean_object* v_res_51_; 
+v_res_51_ = lean_uv_timer_stop(v_timer_49_);
+lean_dec(v_timer_49_);
+return v_res_51_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_cancel___boxed(lean_object* v_timer_66_, lean_object* v_a_00___x40___internal___hyg_67_){
+LEAN_EXPORT lean_object* l_Std_Internal_UV_Timer_cancel___boxed(lean_object* v_timer_54_, lean_object* v_a_00___x40___internal___hyg_55_){
 _start:
 {
-lean_object* v_res_68_; 
-v_res_68_ = lean_uv_timer_cancel(v_timer_66_);
-lean_dec(v_timer_66_);
-return v_res_68_;
+lean_object* v_res_56_; 
+v_res_56_ = lean_uv_timer_cancel(v_timer_54_);
+lean_dec(v_timer_54_);
+return v_res_56_;
 }
 }
 lean_object* runtime_initialize_Init_System_Promise(uint8_t builtin);

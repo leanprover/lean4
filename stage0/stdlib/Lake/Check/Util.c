@@ -111,7 +111,7 @@ return v___x_42_;
 LEAN_EXPORT lean_object* l_Lake_Check_runForUsedConsts___redArg___lam__4(lean_object* v_info_43_, lean_object* v_inst_44_, lean_object* v_f_45_, lean_object* v_toBind_46_, lean_object* v___f_47_, lean_object* v_toPure_48_, lean_object* v_____r_49_){
 _start:
 {
-switch(lean_obj_tag(v_info_43_))
+switch(lean_ptr_tag(v_info_43_))
 {
 case 5:
 {

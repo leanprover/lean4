@@ -8,11 +8,13 @@ Author: Leonardo de Moura
 #include <unordered_set>
 #include <memory>
 #include <utility>
+#include <vector>
 #include <algorithm>
 #include "runtime/flet.h"
 #include "util/lbool.h"
 #include "util/name_set.h"
 #include "util/name_generator.h"
+#include "kernel/budgeted_cache.h"
 #include "kernel/environment.h"
 #include "kernel/local_ctx.h"
 #include "kernel/expr_maps.h"
@@ -21,17 +23,39 @@ namespace lean {
 /** \brief Lean Type Checker. It can also be used to infer types, check whether a
     type \c A is convertible to a type \c B, etc. */
 class type_checker {
+    /** \brief Reusable free variables for binders with structurally equal instantiated domains.
+
+        The first `m_active` entries of `m_vars` are in scope. Opening a binder takes the
+        next entry, allocating it if necessary. Leaving the scope releases the entry for
+        reuse. Thus `fun x : Nat => f x` and `fun (b : Bool) (y : Nat) => g (f y)` open
+        with the same ID for `x` and `y`, so the two applications of `f` share a cache key.
+
+        This is sound because simultaneously live binders have distinct IDs and each ID
+        always denotes a variable of the same type, including its dependencies on outer
+        locals. Renaming a binder or adding unrelated locals preserves typing and
+        definitional equality. `let` and `have` declarations get fresh IDs since their
+        values and the visibility of those values can affect reduction. */
+    struct binder_family {
+        std::vector<expr> m_vars;
+        size_t m_active = 0;
+    };
+    class binder_scope;
 public:
     class state {
-        typedef expr_map<expr> infer_cache;
-        typedef lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> expr_pair_set;
+        class expr_pair_set {
+            lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_set;
+        public:
+            bool contains(expr const & t, expr const & s) const;
+            void insert(expr const & t, expr const & s);
+        };
         environment               m_env;
         name_generator            m_ngen;
-        infer_cache               m_infer_type[2];
+        expr_map<binder_family>   m_binders;
+        budgeted_cache            m_infer_type[2];
         expr_map<expr>            m_whnf_core;
         expr_map<expr>            m_whnf;
         /* Positive and negative caches for `is_def_eq`. Since kernel expressions contain no
-           metavariables and free variables are globally unique with fixed types, the result of
+           metavariables and each free variable ID has a fixed type and optional value, the result of
            `is_def_eq` is a function of its two arguments, so both results can be cached and shared
            across calls. We intentionally use plain pair sets (not an equivalence-closure/union-find
            structure): `is_def_eq` is a sound but incomplete semi-decision procedure and is therefore
@@ -86,6 +110,7 @@ private:
     optional<expr> reduce_proj_core(expr c, name const & sname, size_t idx);
     optional<expr> reduce_proj(expr const & e, bool cheap_rec, bool cheap_proj);
     expr whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj);
+    bool is_stuck_head(expr const & f) const;
     optional<constant_info> is_delta(expr const & e) const;
     optional<expr> unfold_definition_core(expr const & e);
 
@@ -93,6 +118,7 @@ private:
     bool is_def_eq(level const & l1, level const & l2);
     bool is_def_eq(levels const & ls1, levels const & ls2);
     lbool quick_is_def_eq(expr const & t, expr const & s);
+    lbool quick_is_def_eq_core(expr const & t, expr const & s);
     lbool is_def_eq_offset(expr const & t, expr const & s);
     bool is_def_eq_args(expr t, expr s);
     optional<expr> eta_expand_iota_reduce_recursor(expr const & s);
@@ -109,14 +135,11 @@ private:
     bool is_unit_like(expr const & t);
     bool is_unit_like_core(expr const & t);
     bool is_def_eq_unit_like(expr const & t, expr const & s);
-    bool failed_before(expr const & t, expr const & s) const;
-    void cache_failure(expr const & t, expr const & s);
-    bool succeeded_before(expr const & t, expr const & s) const;
-    void cache_success(expr const & t, expr const & s);
     reduction_status lazy_delta_reduction_step(expr & t_n, expr & s_n);
     lbool lazy_delta_reduction(expr & t_n, expr & s_n);
     bool lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const & sname, nat const & idx);
-    bool is_def_eq_core(expr const & t, expr const & s);
+    bool is_def_eq_core(expr const & t, expr const & s, bool update_cache = false);
+    bool is_def_eq_step(expr const & t, expr const & s);
     /** \brief Like \c check, but ignores undefined universes */
     expr check_ignore_undefined_universes(expr const & e);
     optional<expr> try_unfold_proj_app(expr const & e);
@@ -129,6 +152,10 @@ private:
     optional<expr> reduce_byte_array_size(expr const & e);
     optional<expr> reduce_byte_array_get_as_nat(expr const & e);
 public:
+    /** \warning Reusing a local context from a kernel exception is unsafe. It may contain
+        `_kernel_fresh` IDs that this checker will generate again, causing variable capture.
+        This cannot affect the soundness of declaration checking, which starts with an
+        empty local context. */
     type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe);
     type_checker(environment const & env, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe):type_checker(env, local_ctx(), diag, ds) {}
     type_checker(type_checker const &) = delete;

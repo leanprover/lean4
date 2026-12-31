@@ -108,8 +108,6 @@ private inductive EmbedFmt
   /-- Nested text is ignored. -/
   | trace (cls : Name) (msg : Format) (collapsed : Bool)
     (children : StrictOrLazy (Array Format) (Array MessageData))
-  /-- Nested tags are ignored, show nested text as-is. -/
-  | ignoreTags
   deriving Inhabited
 
 private abbrev MsgFmtM := StateT (Array EmbedFmt) IO
@@ -121,9 +119,12 @@ where
   pushEmbed (e : EmbedFmt) : MsgFmtM Nat :=
     modifyGet fun es => (es.size, es.push e)
 
-  withIgnoreTags (fmt : Format) : MsgFmtM Format := do
-    let t ← pushEmbed EmbedFmt.ignoreTags
-    return Format.tag t fmt
+  stripTags : Format → Format
+    | .nest n f     => .nest n (stripTags f)
+    | .append f₁ f₂ => .append (stripTags f₁) (stripTags f₂)
+    | .group f b    => .group (stripTags f) b
+    | .tag _ f      => stripTags f
+    | f             => f
 
   mkContextInfo (nCtx : NamingContext) (ctx : MessageDataContext) : Elab.ContextInfo := {
     env           := ctx.env
@@ -137,7 +138,8 @@ where
   }
 
   go (nCtx : NamingContext) : Option MessageDataContext → MessageData → MsgFmtM Format
-  | none,     ofFormatWithInfos ⟨fmt, _⟩ => withIgnoreTags fmt
+  | _,        ofFormat fmt                   => return stripTags fmt
+  | none,     ofFormatWithInfos ⟨fmt, _⟩     => return stripTags fmt
   | some ctx, ofFormatWithInfos ⟨fmt, infos⟩ => do
     let t ← pushEmbed <| EmbedFmt.code (mkContextInfo nCtx ctx) infos
     return Format.tag t fmt
@@ -224,7 +226,6 @@ partial def msgToInteractive (msgData : MessageData) (hasWidgets : Bool) (indent
                 }
               | .strict children => pure <| .strict (← children.mapM (fmtToTT · (col+2)))
           return .tag (.trace indent cls (← fmtToTT msg col) collapsed children) default
-        | .ignoreTags => return .text tt.stripTags
   fmtToTT fmt indent
 
 /-- Transform a Lean Message concerning the given text into an LSP Diagnostic. -/

@@ -101,17 +101,17 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Float_Model_UnpackedFloat_Accuracy_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 0)
-{
-return v_k_6_;
-}
-else
+if (!lean_is_scalar(v_t_5_))
 {
 uint8_t v_relativeToPlusOneHalfUlp_7_; lean_object* v___x_8_; lean_object* v___x_9_; 
 v_relativeToPlusOneHalfUlp_7_ = lean_ctor_get_uint8(v_t_5_, 0);
 v___x_8_ = lean_box(v_relativeToPlusOneHalfUlp_7_);
 v___x_9_ = lean_apply_1(v_k_6_, v___x_8_);
 return v___x_9_;
+}
+else
+{
+return v_k_6_;
 }
 }
 }
@@ -213,12 +213,7 @@ return v_res_56_;
 LEAN_EXPORT lean_object* l_Float_Model_UnpackedFloat_Accuracy_roundToNearestEven(lean_object* v_mantissa_57_, lean_object* v_x_58_){
 _start:
 {
-if (lean_obj_tag(v_x_58_) == 0)
-{
-lean_inc(v_mantissa_57_);
-return v_mantissa_57_;
-}
-else
+if (!lean_is_scalar(v_x_58_))
 {
 uint8_t v_relativeToPlusOneHalfUlp_59_; 
 v_relativeToPlusOneHalfUlp_59_ = lean_ctor_get_uint8(v_x_58_, 0);
@@ -238,14 +233,20 @@ v___x_62_ = lean_nat_add(v_mantissa_57_, v___x_61_);
 lean_dec(v___x_61_);
 return v___x_62_;
 }
-default: 
+case 2:
 {
 lean_object* v___x_63_; lean_object* v___x_64_; 
 v___x_63_ = lean_unsigned_to_nat(1u);
 v___x_64_ = lean_nat_add(v_mantissa_57_, v___x_63_);
 return v___x_64_;
 }
+default: LEAN_UNREACHABLE();
 }
+}
+else
+{
+lean_inc(v_mantissa_57_);
+return v_mantissa_57_;
 }
 }
 }
@@ -332,17 +333,7 @@ return v_res_89_;
 LEAN_EXPORT lean_object* l_Float_Model_UnpackedFloat_ExtendedMantissa_ofMantissaAndAccuracy(lean_object* v_mantissa_90_, lean_object* v_accuracy_91_){
 _start:
 {
-if (lean_obj_tag(v_accuracy_91_) == 0)
-{
-uint8_t v___x_92_; lean_object* v___x_93_; 
-v___x_92_ = 0;
-v___x_93_ = lean_alloc_ctor(0, 1, 2);
-lean_ctor_set(v___x_93_, 0, v_mantissa_90_);
-lean_ctor_set_uint8(v___x_93_, sizeof(void*)*1, v___x_92_);
-lean_ctor_set_uint8(v___x_93_, sizeof(void*)*1 + 1, v___x_92_);
-return v___x_93_;
-}
-else
+if (!lean_is_scalar(v_accuracy_91_))
 {
 uint8_t v_relativeToPlusOneHalfUlp_94_; 
 v_relativeToPlusOneHalfUlp_94_ = lean_ctor_get_uint8(v_accuracy_91_, 0);
@@ -370,7 +361,7 @@ lean_ctor_set_uint8(v___x_100_, sizeof(void*)*1, v___x_98_);
 lean_ctor_set_uint8(v___x_100_, sizeof(void*)*1 + 1, v___x_99_);
 return v___x_100_;
 }
-default: 
+case 2:
 {
 uint8_t v___x_101_; lean_object* v___x_102_; 
 v___x_101_ = 1;
@@ -380,7 +371,18 @@ lean_ctor_set_uint8(v___x_102_, sizeof(void*)*1, v___x_101_);
 lean_ctor_set_uint8(v___x_102_, sizeof(void*)*1 + 1, v___x_101_);
 return v___x_102_;
 }
+default: LEAN_UNREACHABLE();
 }
+}
+else
+{
+uint8_t v___x_92_; lean_object* v___x_93_; 
+v___x_92_ = 0;
+v___x_93_ = lean_alloc_ctor(0, 1, 2);
+lean_ctor_set(v___x_93_, 0, v_mantissa_90_);
+lean_ctor_set_uint8(v___x_93_, sizeof(void*)*1, v___x_92_);
+lean_ctor_set_uint8(v___x_93_, sizeof(void*)*1 + 1, v___x_92_);
+return v___x_93_;
 }
 }
 }

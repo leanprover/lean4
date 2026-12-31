@@ -425,30 +425,7 @@ v___x_122_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_122_, 0, v___x_117_);
 lean_ctor_set(v___x_122_, 1, v___x_121_);
 v___x_123_ = l_List_appendTR___redArg(v_prefix_115_, v___x_122_);
-if (lean_obj_tag(v_suffix_116_) == 0)
-{
-lean_object* v___x_125_; 
-if (v_isShared_120_ == 0)
-{
-lean_ctor_set(v___x_119_, 0, v___x_123_);
-v___x_125_ = v___x_119_;
-goto v_reusejp_124_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_126_; 
-v_reuseFailAlloc_126_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_126_, 0, v___x_123_);
-lean_ctor_set(v_reuseFailAlloc_126_, 1, v_suffix_116_);
-v___x_125_ = v_reuseFailAlloc_126_;
-goto v_reusejp_124_;
-}
-v_reusejp_124_:
-{
-return v___x_125_;
-}
-}
-else
+if (!lean_is_scalar(v_suffix_116_))
 {
 lean_object* v_tail_127_; lean_object* v___x_129_; 
 v_tail_127_ = lean_ctor_get(v_suffix_116_, 1);
@@ -473,6 +450,29 @@ goto v_reusejp_128_;
 v_reusejp_128_:
 {
 return v___x_129_;
+}
+}
+else
+{
+lean_object* v___x_125_; 
+if (v_isShared_120_ == 0)
+{
+lean_ctor_set(v___x_119_, 0, v___x_123_);
+v___x_125_ = v___x_119_;
+goto v_reusejp_124_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_126_; 
+v_reuseFailAlloc_126_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_126_, 0, v___x_123_);
+lean_ctor_set(v_reuseFailAlloc_126_, 1, v_suffix_116_);
+v___x_125_ = v_reuseFailAlloc_126_;
+goto v_reusejp_124_;
+}
+v_reusejp_124_:
+{
+return v___x_125_;
 }
 }
 }

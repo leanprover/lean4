@@ -245,7 +245,7 @@ return v_res_4_;
 LEAN_EXPORT lean_object* l_Lean_Elab_PartialContextInfo_ctorElim___redArg(lean_object* v_t_5_, lean_object* v_k_6_){
 _start:
 {
-if (lean_obj_tag(v_t_5_) == 1)
+if (lean_ptr_tag(v_t_5_) == 1)
 {
 lean_object* v_parentDecl_7_; lean_object* v___x_8_; 
 v_parentDecl_7_ = lean_ctor_get(v_t_5_, 0);
@@ -425,7 +425,7 @@ return v_res_77_;
 LEAN_EXPORT lean_object* l_Lean_Elab_CompletionInfo_ctorElim___redArg(lean_object* v_t_78_, lean_object* v_k_79_){
 _start:
 {
-switch(lean_obj_tag(v_t_78_))
+switch(lean_ptr_tag(v_t_78_))
 {
 case 0:
 {
@@ -1086,7 +1086,7 @@ v___y_330_ = v___x_354_;
 goto v___jp_329_;
 }
 }
-default: 
+case 3:
 {
 lean_object* v___x_355_; uint8_t v___x_356_; 
 v___x_355_ = lean_unsigned_to_nat(1024u);
@@ -1106,6 +1106,7 @@ v___y_337_ = v___x_358_;
 goto v___jp_336_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_315_:
 {
@@ -1199,7 +1200,7 @@ return v_res_368_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Info_ctorElim___redArg(lean_object* v_t_369_, lean_object* v_k_370_){
 _start:
 {
-if (lean_obj_tag(v_t_369_) == 12)
+if (lean_ptr_tag(v_t_369_) == 12)
 {
 lean_object* v_i_371_; lean_object* v___x_372_; 
 v_i_371_ = lean_ctor_get(v_t_369_, 0);
@@ -1570,7 +1571,7 @@ return v_res_538_;
 LEAN_EXPORT lean_object* l_Lean_Elab_InfoTree_ctorElim___redArg(lean_object* v_t_539_, lean_object* v_k_540_){
 _start:
 {
-if (lean_obj_tag(v_t_539_) == 2)
+if (lean_ptr_tag(v_t_539_) == 2)
 {
 lean_object* v_mvarId_541_; lean_object* v___x_542_; 
 v_mvarId_541_ = lean_ctor_get(v_t_539_, 0);

@@ -24,17 +24,17 @@ LEAN_EXPORT lean_object* l_Dyadic_divAtPrec___boxed(lean_object*, lean_object*, 
 LEAN_EXPORT lean_object* l_Dyadic_invAtPrec(lean_object* v_x_1_, lean_object* v_prec_2_){
 _start:
 {
-if (lean_obj_tag(v_x_1_) == 0)
-{
-return v_x_1_;
-}
-else
+if (!lean_is_scalar(v_x_1_))
 {
 lean_object* v___x_3_; lean_object* v___x_4_; lean_object* v___x_5_; 
 v___x_3_ = l_Dyadic_toRat(v_x_1_);
 v___x_4_ = l_Rat_inv(v___x_3_);
 v___x_5_ = l_Rat_toDyadic(v___x_4_, v_prec_2_);
 return v___x_5_;
+}
+else
+{
+return v_x_1_;
 }
 }
 }
@@ -50,12 +50,7 @@ return v_res_8_;
 LEAN_EXPORT lean_object* l_Dyadic_divAtPrec(lean_object* v_a_9_, lean_object* v_b_10_, lean_object* v_prec_11_){
 _start:
 {
-if (lean_obj_tag(v_b_10_) == 0)
-{
-lean_dec(v_a_9_);
-return v_b_10_;
-}
-else
+if (!lean_is_scalar(v_b_10_))
 {
 lean_object* v___x_12_; lean_object* v___x_13_; lean_object* v___x_14_; lean_object* v___x_15_; 
 v___x_12_ = l_Dyadic_toRat(v_a_9_);
@@ -64,6 +59,11 @@ v___x_14_ = l_Rat_div(v___x_12_, v___x_13_);
 lean_dec_ref(v___x_12_);
 v___x_15_ = l_Rat_toDyadic(v___x_14_, v_prec_11_);
 return v___x_15_;
+}
+else
+{
+lean_dec(v_a_9_);
+return v_b_10_;
 }
 }
 }

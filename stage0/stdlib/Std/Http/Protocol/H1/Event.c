@@ -489,13 +489,7 @@ return v_res_183_;
 LEAN_EXPORT lean_object* l_Option_repr___at___00Std_Http_Protocol_H1_instReprEvent_repr_spec__0(lean_object* v_x_190_, lean_object* v_x_191_){
 _start:
 {
-if (lean_obj_tag(v_x_190_) == 0)
-{
-lean_object* v___x_192_; 
-v___x_192_ = ((lean_object*)(l_Option_repr___at___00Std_Http_Protocol_H1_instReprEvent_repr_spec__0___closed__1));
-return v___x_192_;
-}
-else
+if (!lean_is_scalar(v_x_190_))
 {
 lean_object* v_val_193_; lean_object* v___x_195_; uint8_t v_isShared_196_; uint8_t v_isSharedCheck_204_; 
 v_val_193_ = lean_ctor_get(v_x_190_, 0);
@@ -545,6 +539,12 @@ v___x_202_ = l_Repr_addAppParen(v___x_201_, v_x_191_);
 return v___x_202_;
 }
 }
+}
+else
+{
+lean_object* v___x_192_; 
+v___x_192_ = ((lean_object*)(l_Option_repr___at___00Std_Http_Protocol_H1_instReprEvent_repr_spec__0___closed__1));
+return v___x_192_;
 }
 }
 }
@@ -791,7 +791,7 @@ v___y_270_ = v___x_344_;
 goto v___jp_269_;
 }
 }
-default: 
+case 7:
 {
 lean_object* v___x_345_; uint8_t v___x_346_; 
 v___x_345_ = lean_unsigned_to_nat(1024u);
@@ -811,6 +811,7 @@ v___y_277_ = v___x_348_;
 goto v___jp_276_;
 }
 }
+default: LEAN_UNREACHABLE();
 }
 v___jp_248_:
 {

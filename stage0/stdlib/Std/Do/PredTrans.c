@@ -566,7 +566,7 @@ return v_res_213_;
 LEAN_EXPORT lean_object* l_Std_Do_PredTrans_pushExcept___redArg___lam__0(lean_object* v_fst_214_, lean_object* v_fst_215_, lean_object* v_x_216_){
 _start:
 {
-if (lean_obj_tag(v_x_216_) == 0)
+if (lean_ptr_tag(v_x_216_) == 0)
 {
 lean_object* v_a_217_; lean_object* v___x_218_; 
 lean_dec(v_fst_215_);
@@ -675,15 +675,7 @@ return v_res_247_;
 LEAN_EXPORT lean_object* l_Std_Do_PredTrans_pushOption___redArg___lam__0(lean_object* v_fst_248_, lean_object* v_fst_249_, lean_object* v_x_250_){
 _start:
 {
-if (lean_obj_tag(v_x_250_) == 0)
-{
-lean_object* v___x_251_; lean_object* v___x_252_; 
-lean_dec(v_fst_249_);
-v___x_251_ = lean_box(0);
-v___x_252_ = lean_apply_1(v_fst_248_, v___x_251_);
-return v___x_252_;
-}
-else
+if (!lean_is_scalar(v_x_250_))
 {
 lean_object* v_val_253_; lean_object* v___x_254_; 
 lean_dec(v_fst_248_);
@@ -692,6 +684,14 @@ lean_inc(v_val_253_);
 lean_dec_ref_known(v_x_250_, 1);
 v___x_254_ = lean_apply_1(v_fst_249_, v_val_253_);
 return v___x_254_;
+}
+else
+{
+lean_object* v___x_251_; lean_object* v___x_252_; 
+lean_dec(v_fst_249_);
+v___x_251_ = lean_box(0);
+v___x_252_ = lean_apply_1(v_fst_248_, v___x_251_);
+return v___x_252_;
 }
 }
 }

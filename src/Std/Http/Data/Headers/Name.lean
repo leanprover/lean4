@@ -298,6 +298,11 @@ Standard Last-Modified header name
 def lastModified : Header.Name := .mk "last-modified"
 
 /--
+Standard Digest header name
+-/
+def digest : Header.Name := .mk "digest"
+
+/--
 Standard Referer header name
 -/
 def referer : Header.Name := .mk "referer"

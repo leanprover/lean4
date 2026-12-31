@@ -2222,7 +2222,7 @@ unsafe def Environment.freeRegions (env : Environment) : IO Unit :=
     ```
 
     TODO: statically check for this. -/
-  env.header.regions.forM CompactedRegion.free
+  CompactedRegion.freeAll env.header.regions
 
 def OLeanLevel.adjustFileName (base : System.FilePath) : OLeanLevel → System.FilePath
   | .exported => base

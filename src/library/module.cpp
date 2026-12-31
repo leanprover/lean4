@@ -7,6 +7,7 @@ Authors: Leonardo de Moura, Gabriel Ebner, Sebastian Ullrich
 .olean serialization and deserialization.
 */
 #include <unordered_map>
+#include <tuple>
 #include <vector>
 #include <utility>
 #include <string>
@@ -584,7 +585,7 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
                 return io_result_mk_error(msg.str());
             }
             // The buffer outlives this call (its lifetime is the Lean `CompactedRegion`'s, freed by
-            // `lean_compacted_region_free`). It is only reached through interior pointers (the
+            // `lean_compacted_regions_free`). It is only reached through interior pointers (the
             // region's `root` and the objects read out of it), and a persistent/`leakEnv` region is
             // never freed at all, so tell LeakSanitizer not to report it. Under `mmap` (the common
             // path) the buffer is not a heap allocation and needs no such treatment.
@@ -647,18 +648,25 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
     }
 }
 
-extern "C" LEAN_EXPORT obj_res lean_compacted_region_free(obj_arg region) {
-    char * buffer = region_buffer(region);
-    size_t full_sz = region_size(region);
-    bool is_mmap = lean_ctor_get_uint8(region, sizeof(void*) * 5) != 0;
-    // `root` points into the buffer we are about to release. Overwrite it with a scalar so that
-    // decrementing this structure now, or any reference to it that outlives the `free` (e.g. one
-    // still sitting in `env.header.regions`), does not dereference freed memory. The old value is a
-    // refcount-free buffer object, so it needs no decrement.
-    lean_ctor_set(region, 1, lean_box(0));
-    lean_dec_ref(region);
-    ir::forget_region(buffer, buffer + full_sz);
-    release_region_buffer(buffer, full_sz, is_mmap);
+extern "C" LEAN_EXPORT obj_res lean_compacted_regions_free(obj_arg regions) {
+    ir::compacted_regions ranges;
+    std::vector<std::tuple<char *, size_t, bool>> buffers;
+    for (size_t i = 0; i < lean_array_size(regions); i++) {
+        b_obj_arg region = lean_array_get_core(regions, i);
+        char * buffer = region_buffer(region);
+        size_t size = region_size(region);
+        buffers.emplace_back(buffer, size, lean_ctor_get_uint8(region, sizeof(void*) * 5) != 0);
+        ranges.emplace(buffer, buffer + size);
+        // `root` points into the buffer we are about to release. Overwrite it with a scalar so that
+        // decrementing this structure now, or any reference to it that outlives the `free` (e.g. one
+        // still sitting in `env.header.regions`), does not dereference freed memory. The old value is a
+        // refcount-free buffer object, so it needs no decrement.
+        lean_ctor_set(region, 1, lean_box(0));
+    }
+    lean_dec_ref(regions);
+    ir::forget_regions(ranges);
+    for (auto [buffer, size, is_mmap] : buffers)
+        if (ranges.count(buffer)) release_region_buffer(buffer, size, is_mmap);
     return lean_io_result_mk_ok(lean_box(0));
 }
 

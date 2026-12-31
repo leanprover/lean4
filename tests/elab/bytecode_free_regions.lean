@@ -13,8 +13,16 @@ declaration whose IR refers to names in another file, which is unmapped first. I
 function in the unmapped region calls a new declaration that refers to a name in this region. In
 `testTwoRegions`, the name lies in another region, which is unmapped first. `testPermanent` adds
 declarations that refer to a name and a string in an unmapped region to an environment with permanent
-imports. In `testSurvivor`, functions outside of the unmapped region call a function in it, and run again
-with a new version of this function. In `testThreads`, other threads use strings that a declaration refers to while a region is freed.
+imports.
+
+A function calls the declarations from the environment in which it ran first. In `testSurvivor`,
+functions outside of the region call a function in it, and run again after the region is freed. In
+`testStaleCallee`, the function that they call lies outside of the region and refers to a string in
+it. In `testConstants`, a function in the region uses a constant, and a function that is lowered
+later uses another constant. In `testRunning`, the region is freed while a function that called a
+function in it runs, and this function then calls itself. In `testClosure`, a function whose
+environment no longer exists is applied by its last closure after the region is freed. In
+`testThreads`, other threads use strings that a declaration refers to while a region is freed.
 -/
 
 open Lean
@@ -213,6 +221,155 @@ unsafe def testSurvivor (dir : System.FilePath) : IO Unit := do
   let other ← runSurvivors ((List.range 5).map fun i => const (.num `unrelated i) (70 + i)) (const `other 1)
   IO.println s!"{r} {other} {← runSurvivors callers (const `inRegion 43)}"
 
+@[noinline] unsafe def runStaleCallee (path : System.FilePath) (callers : List IR.Decl) :
+    IO (List Nat) := do
+  let (s, region) ← CompactedRegion.read (α := String) path #[]
+  let r ← runSurvivors callers (refersTo `staleCallee `n s)
+  -- the thread keeps the caches of the last environment
+  discard <| runSurvivors [const `other 1] (const `other2 2)
+  region.free
+  return r
+
+unsafe def testStaleCallee (dir : System.FilePath) : IO Unit := do
+  let path := dir / "stale.region"
+  discard <| CompactedRegion.save path `stale ("".pushn 'x' 4096) #[] none
+  let callers := [callWith `staleCaller `staleCallee 5, callWith `staleOuter `staleCaller 6]
+  let r ← runStaleCallee path callers
+  IO.println s!"{r} {← runSurvivors callers (refersTo `staleCallee `n "")}"
+
+/-- the declaration `f x_1 := let x_2 := c; ret x_2` for a constant `c` -/
+def useConst (f c : Name) : IR.Decl :=
+  .fdecl f #[{ x := ⟨1⟩, borrow := false, ty := .tobject }] .tobject
+    (.vdecl ⟨2⟩ .tobject (.fap c #[] .anonymous) <| .inc ⟨2⟩ 1 true false (.ret (.var ⟨2⟩)))
+    { maxVar := 2, maxJp := 0 }
+
+/-- runs `constCaller` in `env` with the bytecode that calls a function in the region -/
+@[noinline] unsafe def runConstants (path : System.FilePath) (env : Environment) : IO (List Nat) := do
+  let (d, region) ← CompactedRegion.read (α := IR.Decl) path #[]
+  let r ← [IR.declMapExt.addEntry env d, env].mapM fun env =>
+    return (← IO.ofExcept <| env.evalConst (Nat → Nat) {} `constCaller) 0
+  region.free
+  return r
+
+unsafe def testConstants (dir : System.FilePath) : CoreM Unit := do
+  let path := dir / "constants.region"
+  discard <| CompactedRegion.save path `constants (useConst `constInRegion `const1) #[] none
+  let const (c : Name) (k : Nat) : IR.Decl :=
+    .fdecl c #[] .tobject (.vdecl ⟨1⟩ .tobject (.lit (.num k)) (.ret (.var ⟨1⟩))) { maxVar := 1, maxJp := 0 }
+  let env := [const `const1 111, const `const2 222, callWith `constCaller `constInRegion 0,
+    useConst `constLater `const2].foldl (IR.declMapExt.addEntry ·) (← getEnv)
+  let r ← runConstants path env
+  IO.println s!"{r} {(← IO.ofExcept <| env.evalConst (Nat → Nat) {} `constLater) 0}"
+
+def boolCtor (b : Bool) : IR.CtorInfo :=
+  { name := if b then `Bool.true else `Bool.false, cidx := b.toNat, size := 0, usize := 0, ssize := 0 }
+
+/-- `let x_{i+1} := x_i + x_j; …; ret x_60`, starting at `i` -/
+def addUpTo60 (i j : Nat) : IR.FnBody :=
+  (List.range (60 - i)).foldr (init := .ret (.var ⟨60⟩)) fun k b =>
+    .vdecl ⟨i + k + 1⟩ .tobject (.fap ``Nat.add #[.var ⟨i + k⟩, .var ⟨j⟩] .anonymous) b
+
+def param (i : Nat) (ty : IR.IRType := .tobject) : IR.Param := { x := ⟨i⟩, borrow := false, ty }
+
+/-- `running b g := if b then g 0; g 0 + running false g + 40 else inRegion 0` -/
+def running : IR.Decl :=
+  .fdecl `running #[param 1 .tagged, param 2 .object] .tobject
+    (.vdecl ⟨3⟩ .tagged (.lit (.num 0)) <| .case `Bool ⟨1⟩ .tagged #[
+      .ctor (boolCtor false) <| .dec ⟨2⟩ 1 true false <|
+        .vdecl ⟨4⟩ .tobject (.fap `inRegion #[.var ⟨3⟩] .anonymous) <| .ret (.var ⟨4⟩),
+      .ctor (boolCtor true) <| .inc ⟨2⟩ 2 true false <| .vdecl ⟨5⟩ .tobject (.ap ⟨2⟩ #[.var ⟨3⟩]) <|
+        .vdecl ⟨6⟩ .tobject (.fap `running #[.var ⟨3⟩, .var ⟨2⟩] .anonymous) <|
+        .vdecl ⟨7⟩ .tobject (.ap ⟨2⟩ #[.var ⟨3⟩]) <| .vdecl ⟨8⟩ .tagged (.lit (.num 1)) <|
+        .vdecl ⟨20⟩ .tobject (.fap ``Nat.add #[.var ⟨7⟩, .var ⟨6⟩] .anonymous) (addUpTo60 20 8)])
+    { maxVar := 60, maxJp := 0 }
+
+unsafe def evalRunning (env : Environment) (inRegion : IR.Decl) (b : Bool) (g : Nat → Nat) : IO Nat := do
+  let env := [inRegion, running].foldl (IR.declMapExt.addEntry ·) env
+  return (← IO.ofExcept <| env.evalConst (Bool → (Nat → Nat) → Nat) {} `running) b g
+
+@[noinline] unsafe def lowerRunning (env : Environment) (path : System.FilePath) : IO CompactedRegion := do
+  let (d, region) ← CompactedRegion.read (α := IR.Decl) path #[]
+  discard <| evalRunning env d false id
+  return region
+
+/-- frees the region at the first call, and fills freed memory at the second one -/
+@[noinline] unsafe def freeAndFill (region : IO.Ref (Option CompactedRegion))
+    (keep : IO.Ref (Array ByteArray)) (n : Nat) : Nat :=
+  match unsafeIO (do
+    if let some region ← region.modifyGet (·, none) then region.free
+    else for size in *...600 do
+      keep.modify (·.push ⟨.replicate (4 * size) 0xff⟩)) with
+  | .ok _ => n
+  | .error _ => n + 1000
+
+unsafe def testRunning (dir : System.FilePath) : CoreM Unit := do
+  let path := dir / "running.region"
+  discard <| CompactedRegion.save path `running (const `inRegion 42) #[] none
+  let region ← lowerRunning (← getEnv) path
+  -- the thread keeps the caches of the last environment
+  discard <| runSurvivors [const `other 1] (const `other2 2)
+  IO.println s!"{← evalRunning (← getEnv) (const `inRegion 42) true
+    (freeAndFill (← IO.mkRef (some region)) (← IO.mkRef #[]))}"
+
+/-- `makeClosure b := if b then pap applied else inRegion 0; pap applied` -/
+def makeClosure : IR.Decl :=
+  .fdecl `makeClosure #[param 1 .tagged] .object
+    (.vdecl ⟨2⟩ .object (.pap `applied #[] .anonymous) <| .case `Bool ⟨1⟩ .tagged #[
+      .ctor (boolCtor false) <| .vdecl ⟨3⟩ .tagged (.lit (.num 0)) <|
+        .vdecl ⟨4⟩ .tobject (.fap `inRegion #[.var ⟨3⟩] .anonymous) <| .dec ⟨4⟩ 1 true false <|
+        .ret (.var ⟨2⟩),
+      .ctor (boolCtor true) (.ret (.var ⟨2⟩))])
+    { maxVar := 4, maxJp := 0 }
+
+/-- `applied g := g 0 + 40` -/
+def applied : IR.Decl :=
+  .fdecl `applied #[param 1 .object] .tobject
+    (.vdecl ⟨2⟩ .tagged (.lit (.num 0)) <| .vdecl ⟨20⟩ .tobject (.ap ⟨1⟩ #[.var ⟨2⟩]) <|
+      .vdecl ⟨3⟩ .tagged (.lit (.num 1)) (addUpTo60 20 3))
+    { maxVar := 60, maxJp := 0 }
+
+/-- `applyClosure c g := c g` -/
+def applyClosure : IR.Decl :=
+  .fdecl `applyClosure #[param 1 .object, param 2 .object] .tobject
+    (.vdecl ⟨3⟩ .tobject (.ap ⟨1⟩ #[.var ⟨2⟩]) <| .ret (.var ⟨3⟩)) { maxVar := 3, maxJp := 0 }
+
+abbrev Closure := (Nat → Nat) → Nat
+
+@[noinline] unsafe def evalClosure (env : Environment) (ds : List IR.Decl) (b : Bool) : IO Closure := do
+  let env := (makeClosure :: ds).foldl (IR.declMapExt.addEntry ·) env
+  return (← IO.ofExcept <| env.evalConst (Bool → Closure) {} `makeClosure) b
+
+@[noinline] unsafe def lowerClosure (env : Environment) (path : System.FilePath) : IO CompactedRegion := do
+  let (d, region) ← CompactedRegion.read (α := IR.Decl) path #[]
+  -- a copy that only this environment refers to
+  let .fdecl f xs ty b info := applied | return region
+  discard <| evalClosure env [d, .fdecl f xs ty b { info with sorryDep? := none }] false
+  return region
+
+/-- evaluates so many functions that the interpreter frees the unused ones, and fills freed memory -/
+@[noinline] unsafe def sweepAndFill (keep : IO.Ref (Array ByteArray)) (n : Nat) : Nat :=
+  match unsafeIO (do
+    let env ← importModules (loadExts := false) #[] {}
+    for k in *...10000 do
+      discard <| evalCallWith (IR.declMapExt.addEntry env (const `tmp k)) `tmp k
+    for size in *...600 do keep.modify (·.push ⟨.replicate (4 * size) 0xff⟩)) with
+  | .ok _ => n
+  | .error _ => n + 1000
+
+unsafe def testClosure (dir : System.FilePath) : CoreM Unit := do
+  let path := dir / "closure.region"
+  discard <| CompactedRegion.save path `closure (const `inRegion 42) #[] none
+  let region ← lowerClosure (← getEnv) path
+  let ds := [const `inRegion 43, const `applied 7]
+  let c ← evalClosure (← getEnv) ds true
+  -- the thread keeps the caches of the last environment
+  discard <| runSurvivors [const `other 1] (const `other2 2)
+  region.free
+  let n := (← evalClosure (← getEnv) ds false) id
+  let env := IR.declMapExt.addEntry (← getEnv) applyClosure
+  let apply ← IO.ofExcept <| env.evalConst (Closure → (Nat → Nat) → Nat) {} `applyClosure
+  IO.println s!"{n} {apply c (sweepAndFill (← IO.mkRef #[]))}"
+
 /-- counts references to `strs` until `stop` is set -/
 @[noinline] def hammer (strs : Array String) (stop : IO.Ref Bool) : IO Nat := do
   let mut n := 0
@@ -259,7 +416,11 @@ info: 2000000000000000000004
 7
 8
 9
-[42, 42] [70, 71, 72, 73, 74] [43, 43]
+[42, 42] [70, 71, 72, 73, 74] [42, 42]
+[5, 5] [5, 5]
+[111, 111] 222
+82
+40 40
 160
 -/
 #guard_msgs in
@@ -273,4 +434,8 @@ info: 2000000000000000000004
     testTwoRegions dir
     testPermanent dir
     testSurvivor dir
+    testStaleCallee dir
+    testConstants dir
+    testRunning dir
+    testClosure dir
     testThreads dir

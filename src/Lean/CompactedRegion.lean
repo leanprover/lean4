@@ -62,11 +62,18 @@ subsequent saves will dereference dangling pointers.
 public def Compactor := CompactorSpec.type
 
 /--
+Frees compacted regions and their contents. No live references to the contents may exist at the
+time of invocation.
+-/
+@[extern "lean_compacted_regions_free"]
+public unsafe opaque CompactedRegion.freeAll (regions : Array CompactedRegion) : IO Unit
+
+/--
 Frees a compacted region and its contents. No live references to the contents may exist at the
 time of invocation.
 -/
-@[extern "lean_compacted_region_free"]
-public unsafe opaque CompactedRegion.free (region : CompactedRegion) : IO Unit
+public unsafe def CompactedRegion.free (region : CompactedRegion) : IO Unit :=
+  CompactedRegion.freeAll #[region]
 
 /--
 Saves arbitrary data to a compacted region on disk.

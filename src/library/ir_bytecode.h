@@ -249,7 +249,6 @@ struct bc_decl {
 struct bc_state {
     std::mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
-    size_t m_num_counted = 0; // at least the number of declarations in `m_decls` that are not persistent
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
     size_t m_num_fns = 0; // the used part of `bc_rt_table`
     std::vector<bc_rt *> m_free_fns; // the unused pairs of entries in this part, given by their first entries
@@ -272,7 +271,6 @@ struct bc_state {
     }
 
     std::map<lean_object *, bc_decl>::iterator erase(std::map<lean_object *, bc_decl>::iterator it) {
-        m_num_counted -= !lean_is_persistent(it->first);
         for (bc_fn & e : it->second.m_fns) free_sites(e);
         if (bc_rt * f = it->second.m_rts) {
             for (int i : {0, 1}) __atomic_store_n(&f[i].decl, nullptr, __ATOMIC_RELAXED);
@@ -288,42 +286,64 @@ struct bc_state {
         return std::abs(__atomic_load_n(&k->m_rc, __ATOMIC_ACQUIRE)) == (is_scalar(d.m_symbol.raw()) ? 1 : 2);
     }
 
+    /* The region in `rs` that contains the address `p`, or `rs.end()`. */
+    static compacted_regions::iterator find_region(compacted_regions & rs, void const * p) {
+        char const * c = static_cast<char const *>(p);
+        auto it = rs.upper_bound(c);
+        return it != rs.begin() && c < std::prev(it)->second ? std::prev(it) : rs.end();
+    }
+
+    /* Removes each region from `rs` that contains an object which the objects `todo` refer to. */
+    static void remove_reachable(compacted_regions & rs, std::vector<lean_object *> todo) {
+        std::unordered_set<lean_object *> seen(todo.begin(), todo.end());
+        auto visit = [&](lean_object * o) { if (!lean_is_scalar(o) && seen.insert(o).second) todo.push_back(o); };
+        while (!todo.empty()) {
+            lean_object * o = todo.back(); todo.pop_back();
+            auto it = find_region(rs, o);
+            if (it != rs.end()) rs.erase(it);
+            if (lean_is_ctor(o)) {
+                for (unsigned i = 0; i < lean_ctor_num_objs(o); i++) visit(lean_ctor_get(o, i));
+            } else if (lean_is_array(o)) {
+                for (size_t i = 0; i < lean_array_size(o); i++) visit(lean_array_get_core(o, i));
+            }
+        }
+    }
+
     /* Frees all functions that are not in use. The search starts at the declarations that something other than
-   `m_decls` refers to, and follows the callees. */
-    void sweep() {
+       `m_decls` refers to, and follows the callees. The caller wants to free the regions `rs`, so nothing
+       else refers to them, and the search does not start at a declaration in `rs`. A function in use can
+       still call a declaration from an environment that no longer exists, and this declaration can lie in
+       a region or refer to one. Such regions are removed from `rs`. */
+    void sweep(compacted_regions & rs) {
         std::vector<bc_decl *> live;
         std::unordered_set<bc_decl *> seen;
         auto visit = [&](bc_decl & d) { if (seen.insert(&d).second) live.push_back(&d); };
-        for (auto & [k, d] : m_decls) if (!has_only_table_ref(k, d)) visit(d);
+        auto is_root = [&](lean_object * k, bc_decl const & d) { return find_region(rs, k) == rs.end() && !has_only_table_ref(k, d); };
+        for (auto & [k, d] : m_decls) if (is_root(k, d)) visit(d);
         while (!live.empty()) {
             bc_decl * d = live.back(); live.pop_back();
             for (bc_fn & e : d->m_fns)
-                for (uint32_t f : e.m_callees) if (lean_object * k = bc_rt_table[f].decl) visit(m_decls.at(k));
+                for (uint32_t f : e.m_callees) visit(m_decls.at(bc_rt_table[f].decl));
         }
-        for (auto it = m_decls.begin(); it != m_decls.end();) it = seen.count(&it->second) ? std::next(it) : erase(it);
+        std::vector<lean_object *> callees; // the declarations in use that are not roots
+        for (auto it = m_decls.begin(); it != m_decls.end();) {
+            auto & [k, d] = *it;
+            if (!seen.count(&d)) { it = erase(it); continue; }
+            if (!rs.empty() && !is_root(k, d)) callees.push_back(k);
+            ++it;
+        }
+        remove_reachable(rs, std::move(callees));
         m_sweep_size = std::max<size_t>(4096, 2 * m_decls.size());
     }
 
-    /* Lets every function lower again at its next call if its bytecode refers to a function that `erase` freed.
-       The entry of the freed function must still be unused. */
-    void unlink_callers() {
-        auto is_unused = [](uint32_t f) { return !bc_rt_table[f].decl; };
-        for (auto & [_, d] : m_decls)
-            for (int i : {0, 1}) {
-                std::vector<uint32_t> const & fs = d.m_fns[i].m_callees;
-                if (std::any_of(fs.begin(), fs.end(), is_unused))
-                    __atomic_store_n(&d.m_rts[i].code, &d.m_rts[i].link, __ATOMIC_RELEASE);
-            }
-    }
+    void sweep() { compacted_regions none; sweep(none); }
 
     bc_decl & get(decl const & d) {
         auto it = m_decls.find(d.raw());
         if (it != m_decls.end()) return it->second;
         if (m_decls.size() >= m_sweep_size) sweep();
         lean_mark_mt(d.raw()); // `sweep` can run on another thread
-        bc_decl & e = m_decls.emplace(d.raw(), d).first->second;
-        m_num_counted += !lean_is_persistent(d.raw());
-        return e;
+        return m_decls.emplace(d.raw(), d).first->second;
     }
 
     bc_rt * get_fn(decl const & d) {
@@ -435,26 +455,11 @@ extern "C" u64 lean_bc_const_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
 extern "C" uint32_t lean_bc_const_index(u64 site) { return reinterpret_cast<bc_site *>(site)->m_const_idx; }
 extern "C" u64 lean_bc_cstub_addr(uint32_t arity) { return reinterpret_cast<u64>(bc_cstub(arity)); }
 
-void forget_region(char const * begin, char const * end) {
+void forget_regions(compacted_regions & rs) {
     bc_state * st = __atomic_load_n(&g_bc, __ATOMIC_ACQUIRE);
     if (!st) return;
     std::lock_guard<std::mutex> lock(st->m_mutex);
-    auto it = st->m_decls.lower_bound(reinterpret_cast<lean_object *>(const_cast<char *>(begin)));
-    bool has_fns = false; // whether a declaration in the region has entries in the function table
-    while (it != st->m_decls.end() && reinterpret_cast<char const *>(it->first) < end) {
-        has_fns |= it->second.m_rts != nullptr;
-        it = st->erase(it);
-    }
-    if (has_fns) st->unlink_callers();
-    if (!st->m_num_counted) return;
-    // A declaration outside the region can refer to objects in it, so freeing the declaration later would
-    // access freed memory. We first free all functions that are not in use. If only `m_decls` refers to one of
-    // the other declarations, we make it persistent, so that it is never freed.
-    st->sweep();
-    for (auto & [k, d] : st->m_decls) {
-        if (bc_state::has_only_table_ref(k, d))
-            lean_mark_persistent_shared(k); // other threads can use the objects that `k` refers to
-    }
+    st->sweep(rs);
 }
 
 /* The functions that `ir_interpreter.cpp` declares and uses. */

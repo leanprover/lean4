@@ -316,10 +316,11 @@ unsafe def run (body : FnBody) : CoreM Unit := do
 end Malformed
 
 /-!
-## Unreachable code
+## Unreachable code and unsupported types
 
 Checks that interpreted code that reaches `unreachable` throws an exception. The IR of a function with an
-`init` or `implemented_by` attribute has such a body.
+`init` or `implemented_by` attribute has such a body. The interpreter also rejects a use of a constant of a
+`struct` type.
 -/
 
 namespace Unreachable
@@ -332,6 +333,16 @@ run_meta
     (.vdecl ⟨1⟩ .tobject (.fap `unreachableF #[.erased] .anonymous) (.ret (.var ⟨1⟩)))
     { maxVar := 1, maxJp := 0 }
   logConst [f, c] `unreachableC
+
+/-- info: (interpreter) cannot run 'structConst', its IR is not supported or it is too large -/
+#guard_msgs in
+run_meta
+  -- the `case` makes the interpreter create bytecode for the constant
+  let c := .fdecl `structConst #[] .tobject
+    (.vdecl ⟨1⟩ .tagged (.lit (.num 0)) <| .case `Bool ⟨1⟩ .tagged #[
+      .default (.vdecl ⟨2⟩ (.struct none #[]) (.fap `other #[] .anonymous) (.ret (.var ⟨1⟩)))])
+    { maxVar := 2, maxJp := 0 }
+  logConst [c] `structConst
 
 end Unreachable
 

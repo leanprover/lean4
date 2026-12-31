@@ -863,6 +863,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := 
     half (fieldOffset n + off.toUInt32)
   | .fap fn args mod =>
     if args.isEmpty then
+      if ty matches .struct .. | .union .. then return ← unsupported
       let site ← newConstSite fn mod ty
       emit1Half .ldconst dst (← const site); word (constIndex site)
     else if let some sym ← getSymbol fn mod then lowerCall dst sym fn mod args

@@ -30,9 +30,9 @@ The function `step` executes one instruction. It reads the opcode and selects th
 The function `prim2` executes any instruction that computes a result from two inputs. If `f` is the
 C function for the computation, `prim2 k f` is
 ```
-exec k (d := x y) => do (f (← getSlot x) (← getSlot y)).run
+exec k (d x y) => do setSlot d (← (f (← getSlot x) (← getSlot y)).run)
 ```
-The list `(d := x y)` gives names to the three operands. Here, `d` is 2, `x` is 0 and `y` is 1. So
+The list `(d x y)` gives names to the three operands. Here, `d` is 2, `x` is 0 and `y` is 1. So
 the instruction reads the stack slots 0 and 1, calls the C function for `Nat.mul` with their
 contents, and stores the result in stack slot 2. `f` returns a `NativeCall`, which describes a call
 of a C function, and `run` performs this call. Then `k` executes the rest of the bytecode, which
@@ -260,8 +260,10 @@ inductive Arity where
 @[inline] def setSlot (d v : UInt64) : BytecodeInterpM Unit := do (← getFrame).setSlot d.toUSize v
 /-- The content of the stack slot `x`, which is an object. -/
 @[inline] def getObj (x : UInt64) : BytecodeInterpM Obj := return .ofBits (← getSlot x)
+@[inline] def setObj (d : UInt64) (o : Obj) : BytecodeInterpM Unit := setSlot d o.bits
 /-- The content of the stack slot `x`, which is a scalar. -/
 @[inline] def getScalar (x : UInt64) : BytecodeInterpM Scalar := return ⟨← getSlot x⟩
+@[inline] def setScalar (d : UInt64) (v : Scalar) : BytecodeInterpM Unit := setSlot d v.bits
 /-- The entry `c` of the constant pool. -/
 @[inline] def getConst (c : UInt64) : BytecodeInterpM UInt64 := return (← read).pool.get c
 
@@ -330,10 +332,11 @@ instruction. The list has the order of the operands in memory. It contains
 * `n:16` or `f:32` for an operand with 16 or 32 bits, which begins at an even address,
 * `xs[m]` for `m` operands with 8 bits, where `xs.get i` is the operand `i`, counted from 0.
 
-Most instructions do something and then continue with the next instruction. For them, we use `exec`:
-* `exec k (x n) => e` runs `e` and then continues with `k` at the next instruction.
-* `exec k (d := x n:16) => e` also stores the result of `e` in the stack slot `d`. This is the first
-  operand in memory, and it has 8 bits.
+Each use of a name in `e` reads the operand from memory. In `setSlot d (← f)`, the loop therefore
+reads `d` after the call of `f`, and the C compiler need not save `d` during the call.
+
+Most instructions do something and then continue with the next instruction. For them, we write
+`exec k (d x) => e`. This runs `e` and then continues with `k` at the next instruction.
 -/
 
 declare_syntax_cat operand
@@ -341,14 +344,14 @@ local syntax ident : operand
 local syntax ident noWs ":" noWs num : operand
 local syntax ident noWs "[" term "]" : operand
 local syntax "decode " "(" operand* ")" (ppSpace ident)? " => " term : term
-local syntax "exec " term:max " (" (atomic(ident " := "))? operand* ")" " => " term : term
+local syntax "exec " term:max " (" operand* ")" " => " term : term
 
 /-- The first even number that is not less than `n`. -/
 @[inline] def alignUp (n : USize) : USize := (n + 1) / 2 * 2
 
 /--
-Binds the names in `ops` to the operands that begin `off` bytes after `ip`. The body is `body next`,
-where `next` is a term for the position of the next instruction.
+Replaces the names in `ops` by reads of the operands that begin `off` bytes after `ip`. The body is
+`body next`, where `next` is a term for the position of the next instruction.
 -/
 meta def bindOperands (ip off : Term) (ops : List (TSyntax `operand))
     (body : Term → MacroM Term) : MacroM Term := do
@@ -357,36 +360,30 @@ meta def bindOperands (ip off : Term) (ops : List (TSyntax `operand))
   | op :: ops =>
     match op with
     | `(operand| $x:ident) =>
-      `(let $x := CodePtr.operand8 $ip $off
+      `(letI $x := CodePtr.operand8 $ip $off
         $(← bindOperands ip (← `($off + 1)) ops body))
     | `(operand| $x:ident:16) =>
-      `(let $x := CodePtr.operand16 $ip (alignUp $off)
+      `(letI $x := CodePtr.operand16 $ip (alignUp $off)
         $(← bindOperands ip (← `(alignUp $off + 2)) ops body))
     | `(operand| $x:ident:32) =>
-      `(let $x := CodePtr.operand32 $ip (alignUp $off)
+      `(letI $x := CodePtr.operand32 $ip (alignUp $off)
         $(← bindOperands ip (← `(alignUp $off + 4)) ops body))
     | `(operand| $xs:ident[$m]) =>
-      `(let $xs := CodePtr.operandList $ip $off
+      `(letI $xs := CodePtr.operandList $ip $off
         $(← bindOperands ip (← `($off + Arity.toUSize $m)) ops body))
     | _ => Macro.throwUnsupported
 
--- The opcode is in the bytes 0 and 1, so the operands begin at byte 2. In `exec k (d := …)`, byte 2
--- contains `d`, and the other operands begin at byte 3.
+-- The opcode is in the bytes 0 and 1, so the operands begin at byte 2.
 local macro_rules
   | `(decode ($ops*) $[$next]? => $e) => do
     let e ← bindOperands (← `(ip)) (← `(2)) ops.toList fun next' =>
       match next with
-      | some next => `(let $next := $next'; $e)
+      | some next => `(letI $next := $next'; $e)
       | none => pure e
     `(do let ip := (← read).ip; $e:term)
   | `(exec $k ($ops*) => $e) => do
     let e ← bindOperands (← `(ip)) (← `(2)) ops.toList fun next =>
       `(do $e:term; continueAt $k $next)
-    `(do let ip := (← read).ip; $e:term)
-  | `(exec $k ($_ := $ops*) => $e) => do
-    -- `d` is read after `e`, so that the C compiler need not save it when `e` calls a C function.
-    let e ← bindOperands (← `(ip)) (← `(3)) ops.toList fun next =>
-      `(do setSlot (CodePtr.operand8 ip 2) (← $e:term); continueAt $k $next)
     `(do let ip := (← read).ip; $e:term)
 
 /-! ## Families of instructions -/
@@ -409,7 +406,7 @@ partial application of an `@[inline]` definition, and not if `f` is a `fun`.
 
 /-- Executes `d := load⟨w⟩ x n`. -/
 @[inline] def load (k : BytecodeInterpM UInt64) (w : IR.Width) : BytecodeInterpM UInt64 :=
-  exec k (d := x n:16) => return (← (← getObj x).load w n.toUSize).bits
+  exec k (d x n:16) => do setScalar d (← (← getObj x).load w n.toUSize)
 /-- Executes `store⟨w⟩ x y n`. -/
 @[inline] def store (k : BytecodeInterpM UInt64) (w : IR.Width) : BytecodeInterpM UInt64 :=
   exec k (x y n:16) => do (← getObj x).store w n.toUSize (← getScalar y)
@@ -447,7 +444,7 @@ the callee.
     enterCallee k d (.ofIndex f) next
 /-- Executes `d := ncall⟨m⟩ c x₁ … xₘ`. -/
 @[inline] def ncall (k : BytecodeInterpM UInt64) (m : Arity) : BytecodeInterpM UInt64 :=
-  exec k (d := xs[m] c:16) => do
+  exec k (d xs[m] c:16) => do
     let f ← getConst c
     let frame ← getFrame
     let call := match m with
@@ -457,7 +454,7 @@ the callee.
       | .a7 => ncall7 f frame xs | .a8 => ncall8 f frame xs
       | .a9 => ncall9 f frame xs | .a10 => ncall10 f frame xs
       | .a11 => ncall11 f frame xs | .a12 => ncall12 f frame xs
-    call.run
+    setSlot d (← call.run)
 /--
 Executes `d := apply⟨m⟩ x x₁ … xₘ`, which consumes the closure `x`. If `closureFn?` finds the
 bytecode function for this application, then the loop calls the function itself. Otherwise the
@@ -487,10 +484,10 @@ runtime applies the closure.
   o.setField i (.ofBits (← getSlotAt xs i))
 /-- Executes `d := ctor⟨m⟩ tag size x₁ … xₘ`. -/
 @[inline] def ctor (k : BytecodeInterpM UInt64) (m : Arity) : BytecodeInterpM UInt64 :=
-  exec k (d := tag size xs[m]) => do
+  exec k (d tag size xs[m]) => do
     let o ← Obj.allocCtor tag m.toUInt64 size
     forN m (storeField o xs)
-    return o.bits
+    setObj d o
 /--
 Returns the memory for a constructor object with the constructor index `tag`, `m` object fields and
 `size` bytes of other data. Here `old` is the result of `reset`:
@@ -504,10 +501,10 @@ Returns the memory for a constructor object with the constructor index `tag`, `m
     return old
 /-- Executes `d := reuse⟨m⟩ x tag size x₁ … xₘ`. -/
 @[inline] def reuse (k : BytecodeInterpM UInt64) (m : Arity) : BytecodeInterpM UInt64 :=
-  exec k (d := x tag size xs[m]) => do
+  exec k (d x tag size xs[m]) => do
     let o ← reuseOrAlloc (← getObj x) tag m.toUInt64 size
     forN m (storeField o xs)
-    return o.bits
+    setObj d o
 
 /--
 Executes an instruction `d := op x` that stores `f v` in `d`, where `v` is the content of `x`.
@@ -515,13 +512,14 @@ Executes an instruction `d := op x` that stores `f v` in `d`, where `v` is the c
 -/
 @[inline] def prim1 (k : BytecodeInterpM UInt64) (f : UInt64 → NativeCall UInt64) :
     BytecodeInterpM UInt64 :=
-  exec k (d := x) => do (f (← getSlot x)).run
+  exec k (d x) => do setSlot d (← (f (← getSlot x)).run)
 @[inline] def prim2 (k : BytecodeInterpM UInt64) (f : UInt64 → UInt64 → NativeCall UInt64) :
     BytecodeInterpM UInt64 :=
-  exec k (d := x y) => do (f (← getSlot x) (← getSlot y)).run
+  exec k (d x y) => do setSlot d (← (f (← getSlot x) (← getSlot y)).run)
 @[inline] def prim3 (k : BytecodeInterpM UInt64)
     (f : UInt64 → UInt64 → UInt64 → NativeCall UInt64) : BytecodeInterpM UInt64 :=
-  exec k (d := x y z) => do (f (← getSlot x) (← getSlot y) (← getSlot z)).run
+  exec k (d x y z) => do
+    setSlot d (← (f (← getSlot x) (← getSlot y) (← getSlot z)).run)
 /--
 Executes an instruction `d := op x y` for a function `f` on `UInt8`. `cmpUInt8` does the same for a
 comparison, whose result is 0 or 1. The definitions for the other types are analogous.
@@ -556,39 +554,40 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
 /-- Executes the current instruction. Then `k` executes the rest of the bytecode. -/
 @[macro_inline] def step (k : BytecodeInterpM UInt64) : BytecodeInterpM UInt64 := do
   match Op.ofCode (← read).ip.opcode with
-  | .mov => exec k (d := x) => getSlot x
-  | .movi => exec k (d := n) => return n
-  | .movk => exec k (d := c:16) => getConst c
+  | .mov => exec k (d x) => do setSlot d (← getSlot x)
+  | .movi => exec k (d n) => setSlot d n
+  | .movk => exec k (d c:16) => do setSlot d (← getConst c)
   | .wide_mov => exec k (d:32 x:32) => do setSlot d (← getSlot x)
   | .wide_movi => exec k (d:32 n:32) => setSlot d n
-  | .ldconst => exec k (d := c:16 i:32) => do
+  | .ldconst => exec k (d c:16 i:32) => do
     let t ← threadContext
-    if ← t.isLoaded i then t.constant i else (loadConst (← getConst c)).run
+    if ← t.isLoaded i then setSlot d (← t.constant i)
+    else setSlot d (← (loadConst (← getConst c)).run)
   | .load64 => load k .bits64 | .load32 => load k .bits32
   | .load16 => load k .bits16 | .load8 => load k .bits8
   | .store64 => store k .bits64 | .store32 => store k .bits32
   | .store16 => store k .bits16 | .store8 => store k .bits8
-  | .proj_inc => exec k (d := x n:16) => do
+  | .proj_inc => exec k (d x n:16) => do
     let field := Obj.ofBits (← (← getObj x).load .bits64 n.toUSize).bits
     field.inc 1
-    return field.bits
-  | .alloc_ctor => exec k (d := tag n size:16) => return (← Obj.allocCtor tag n size).bits
+    setObj d field
+  | .alloc_ctor => exec k (d tag n size:16) => do setObj d (← Obj.allocCtor tag n size)
   | .ctor1 => ctor k .a1 | .ctor2 => ctor k .a2 | .ctor3 => ctor k .a3
   | .ctor4 => ctor k .a4 | .ctor5 => ctor k .a5 | .ctor6 => ctor k .a6
   | .ctor7 => ctor k .a7 | .ctor8 => ctor k .a8
-  | .reset => exec k (d := x n) => do
+  | .reset => exec k (d x n) => do
     let o ← getObj x
     if ← o.isExclusive then
       (releaseFields o n).run
-      return o.bits
+      setObj d o
     else
       decRef o
-      return Obj.erased.bits
+      setObj d .erased
   | .reuse1 => reuse k .a1 | .reuse2 => reuse k .a2 | .reuse3 => reuse k .a3
   | .reuse4 => reuse k .a4 | .reuse5 => reuse k .a5 | .reuse6 => reuse k .a6
   | .reuse7 => reuse k .a7 | .reuse8 => reuse k .a8
-  | .reuse_n => exec k (d := x tag n size:16) => do
-    return (← reuseOrAlloc (← getObj x) tag n size).bits
+  | .reuse_n => exec k (d x tag n size:16) => do
+    setObj d (← reuseOrAlloc (← getObj x) tag n size)
   | .inc => exec k (x) => do (← getObj x).inc 1
   | .inc_n => exec k (x n) => do (← getObj x).inc n
   | .inc_ref => exec k (x) => do (← getObj x).incRef 1
@@ -597,15 +596,15 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
   | .dec_ref => exec k (x) => do decRef (← getObj x)
   | .del => exec k (x) => do (← getObj x).del
   | .set_tag => exec k (x tag) => do (← getObj x).setTag tag
-  | .is_shared => exec k (d := x) => return (!(← (← getObj x).isExclusive)).toUInt64
-  | .box => exec k (d := x) => return (← getScalar x).box.bits
-  | .unbox => exec k (d := x) => return ((← getSlot x) >>> 1).toUInt32.toUInt64
-  | .unbox8 => exec k (d := x) => return ((← getSlot x) >>> 1).toUInt8.toUInt64
-  | .unbox16 => exec k (d := x) => return ((← getSlot x) >>> 1).toUInt16.toUInt64
-  | .box_float => exec k (d := x) => return (← Obj.boxFloat (← getScalar x)).bits
-  | .unbox_float => exec k (d := x) => return (← (← getObj x).unboxFloat).bits
-  | .box_float32 => exec k (d := x) => return (← Obj.boxFloat32 (← getScalar x)).bits
-  | .unbox_float32 => exec k (d := x) => return (← (← getObj x).unboxFloat32).bits
+  | .is_shared => exec k (d x) => do setSlot d (!(← (← getObj x).isExclusive)).toUInt64
+  | .box => exec k (d x) => do setObj d (← getScalar x).box
+  | .unbox => exec k (d x) => do setSlot d ((← getSlot x) >>> 1).toUInt32.toUInt64
+  | .unbox8 => exec k (d x) => do setSlot d ((← getSlot x) >>> 1).toUInt8.toUInt64
+  | .unbox16 => exec k (d x) => do setSlot d ((← getSlot x) >>> 1).toUInt16.toUInt64
+  | .box_float => exec k (d x) => do setObj d (← Obj.boxFloat (← getScalar x))
+  | .unbox_float => exec k (d x) => do setScalar d (← (← getObj x).unboxFloat)
+  | .box_float32 => exec k (d x) => do setObj d (← Obj.boxFloat32 (← getScalar x))
+  | .unbox_float32 => exec k (d x) => do setScalar d (← (← getObj x).unboxFloat32)
   | .jmp => jump k (far := false)
   | .br_eq => branch k (far := false) fun v n => return v == n
   | .br_tag_eq => branch k (far := false) fun v n => return (← (Obj.ofBits v).tag) == n
@@ -646,17 +645,18 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
   | .ncall4 => ncall k .a4 | .ncall5 => ncall k .a5 | .ncall6 => ncall k .a6
   | .ncall7 => ncall k .a7 | .ncall8 => ncall k .a8 | .ncall9 => ncall k .a9
   | .ncall10 => ncall k .a10 | .ncall11 => ncall k .a11 | .ncall12 => ncall k .a12
-  | .site_call => exec k (d := c:16) => do (siteCall (← getFrame) (← getConst c)).run
-  | .alloc_closure => exec k (d := arity:16 n:16 c:16) => do
-    return (← Obj.allocClosure (← getConst c) arity n).bits
+  | .site_call => exec k (d c:16) => do
+    setSlot d (← (siteCall (← getFrame) (← getConst c)).run)
+  | .alloc_closure => exec k (d arity:16 n:16 c:16) => do
+    setObj d (← Obj.allocClosure (← getConst c) arity n)
   | .set_ctx => exec k (x taggedF:32) => do
     let t ← threadContext
     let decl ← (BytecodeFn.ofIndex (taggedF >>> 1)).decl
     setClosureContext (← getObj x) { index := taggedF, decl, env := t.env, opts := t.opts }
   | .apply1 => apply k .a1 | .apply2 => apply k .a2
   | .apply3 => apply k .a3 | .apply4 => apply k .a4
-  | .apply_n => exec k (d := x n:32 y:32) => do
-    (applyN (← getSlot x) n (← getFrame) y.toUSize).run
+  | .apply_n => exec k (d x n:32 y:32) => do
+    setSlot d (← (applyN (← getSlot x) n (← getFrame) y.toUSize).run)
   | .link =>
     let f := BytecodeFn.ofLink (← read).ip
     link (← getFrame) f
@@ -699,9 +699,9 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
   | .uint8_sub => binUInt8 k (· - ·) | .ensure_exclusive_array => prim1 k Prims.arrayEnsureExclusive
   | .array_fset_exclusive_no_dec => prim3 k Prims.arrayFSetExclusiveNoDec
   | .array_uset_exclusive_no_dec => prim3 k Prims.arrayUSetExclusiveNoDec
-  | .array_get_borrowed => exec k (d := x y z) => do
+  | .array_get_borrowed => exec k (d x y z) => do
     let call ← Prims.arrayGetBorrowed (← getSlot x) (← getSlot y) (← getSlot z)
-    call.run
+    setSlot d (← call.run)
 
 /--
 Executes bytecode until the function with the stack frame `base` returns, and returns its result.

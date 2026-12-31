@@ -28,6 +28,11 @@ The following metrics are collected from a combination of `lakeprof report` and 
 - `build/lakeprof/longest build path//instructions`
 - `build/lakeprof/longest rebuild path//instructions`
 
+The per-module metrics are collected by the shell wrappers in `fake_root/bin`, which only run
+`lean` and `leanir` under `perf stat` and keep their outputs, and `process_raw.py`, which turns
+those outputs into measurements after the build. As `build//*` includes the wrappers, they are
+kept cheap.
+
 The following metrics are collected individually for each module:
 
 - `build/module/<name>//lines`

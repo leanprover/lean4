@@ -7,6 +7,7 @@
 # Created by bench suite
 *.measurements.jsonl
 measurements.jsonl
+measurements.raw/
 
 # Created by compile tests
 *.lean.c

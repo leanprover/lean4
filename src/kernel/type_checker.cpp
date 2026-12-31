@@ -608,7 +608,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
 }
 
 /** \brief Return some definition \c d iff \c e is a target for delta-reduction, and the given definition is the one
-    to be expanded. If \c is_delta succeeds, then \c unfold_definition will also succeed. */
+    to be expanded. If \c is_delta succeeds, then \c unfold_whnf_core will also succeed. */
 optional<constant_info> type_checker::is_delta(expr const & e) const {
     expr const & f = get_app_fn(e);
     if (is_constant(f)) {
@@ -619,43 +619,84 @@ optional<constant_info> type_checker::is_delta(expr const & e) const {
     return none_constant_info();
 }
 
-optional<expr> type_checker::unfold_definition_core(expr const & e) {
-    if (is_constant(e)) {
-        if (auto d = is_delta(e)) {
-            levels const & us = const_levels(e);
-            size_t len = length(us);
-            if (m_diag) {
-                m_diag->record_unfold(d->get_name());
-            }
-            if (len > 0) {
-                auto it = m_st->m_unfold.find(e);
-                if (it != m_st->m_unfold.end())
-                    return some_expr(it->second);
-                expr result = instantiate_value_lparams(*d, us);
-                m_st->m_unfold.insert(mk_pair(e, result));
-                return some_expr(result);
-            } else {
-                return some_expr(instantiate_value_lparams(*d, us));
-            }
-        }
-    }
-    return none_expr();
+/* Return the value of the definition \c d at the universe levels of the constant \c c. */
+expr type_checker::instantiate_value(constant_info const & d, expr const & c) {
+    expr const & v = d.to_definition_val().get_value();
+    levels const & us = const_levels(c);
+    if (is_nil(us) || !has_univ_param(v))
+        return v;
+    auto it = m_st->m_unfold.find(c);
+    if (it != m_st->m_unfold.end())
+        return it->second;
+    lean_assert(d.get_num_lparams() == length(us));
+    expr result = instantiate_lparams(v, d.get_lparams(), us);
+    m_st->m_unfold.insert(mk_pair(c, result));
+    return result;
 }
 
-/* Unfold head(e) if it is a constant */
-optional<expr> type_checker::unfold_definition(expr const & e) {
-    if (is_app(e)) {
-        expr f0 = get_app_fn(e);
-        if (auto f  = unfold_definition_core(f0)) {
-            buffer<expr> args;
-            get_app_rev_args(e, args);
-            return some_expr(mk_rev_app(*f, args));
-        } else {
-            return none_expr();
-        }
-    } else {
-        return unfold_definition_core(e);
+/* Unfold the application \c e of the definition \c d whose value is a lambda, and perform the
+   beta reduction steps that consume its leading lambdas. */
+expr type_checker::unfold_app(constant_info const & d, expr const & e) {
+    buffer<expr> args;
+    expr const & fn = get_app_rev_args(e, args);
+    size_t num_args = args.size();
+    lean_assert(num_args > 0);
+    /* Skip the consumed lambdas before checking for universe level parameters: if the remaining
+       body has none, as in projection functions, we avoid universe instantiation altogether.
+       When the body still has level parameters, we instantiate the whole value via `m_unfold`
+       rather than `*body` directly so that multiple applications of `fn` (possibly with different
+       arities) share one universe instantiation and its closed subterms. */
+    expr const * body = &d.to_definition_val().get_value();
+    lean_assert(is_lambda(*body));
+    size_t m = 0;
+    do {
+        body = &binding_body(*body);
+        m++;
+    } while (m < num_args && is_lambda(*body));
+    expr value;
+    if (has_univ_param(*body)) {
+        value = instantiate_value(d, fn);
+        body  = &value;
+        for (size_t i = 0; i < m; i++)
+            body = &binding_body(*body);
     }
+    return mk_rev_app(instantiate(*body, m, args.data() + (num_args - m)), num_args - m, args.data());
+}
+
+/** \brief Unfold the head of \c e, an application or occurrence of the definition \c d, and apply
+    `whnf_core` to the result.
+    If \c e is an application of a definition whose value is a lambda, the unfolded application is
+    fresh and often large. So, its `whnf_core` is cached using the application \c e as the key, and
+    the unfolded application is built only when the lookup fails. As in `whnf_core`, a result
+    obtained using \c cheap_proj is not cached. */
+expr type_checker::unfold_whnf_core(constant_info const & d, expr const & e, bool cheap_proj) {
+    if (m_diag)
+        m_diag->record_unfold(d.get_name());
+    if (!is_app(e)) {
+        lean_assert(is_constant(e));
+        return whnf_core(instantiate_value(d, e), false, cheap_proj);
+    }
+    if (!is_lambda(d.to_definition_val().get_value())) {
+        buffer<expr> args;
+        expr const & fn = get_app_rev_args(e, args);
+        return whnf_core(mk_rev_app(instantiate_value(d, fn), args), false, cheap_proj);
+    }
+    auto it = m_st->m_unfold_app.find(e);
+    if (it != m_st->m_unfold_app.end()) {
+        /* A cache hit does not reach `whnf_core`. The callers are loops that must be interruptible. */
+        check_system("type checker: unfold", /* do_check_interrupted */ true);
+        return it->second;
+    }
+    expr r = whnf_core_cached(unfold_app(d, e), false, cheap_proj, false);
+    if (!cheap_proj)
+        m_st->m_unfold_app.insert(mk_pair(e, r));
+    return r;
+}
+
+optional<expr> type_checker::unfold_whnf_core(expr const & e, bool cheap_proj) {
+    if (optional<constant_info> d = is_delta(e))
+        return some_expr(unfold_whnf_core(*d, e, cheap_proj));
+    return none_expr();
 }
 
 expr mk_bool_true();
@@ -803,18 +844,16 @@ expr type_checker::whnf(expr const & e) {
     if (it != m_st->m_whnf.end())
         return it->second;
 
-    expr t = e;
+    expr t = whnf_core(e);
     while (true) {
-        expr t1 = whnf_core(t);
-        if (auto v = reduce_nat(t1)) {
+        if (auto v = reduce_nat(t)) {
             m_st->m_whnf.insert(mk_pair(e, *v));
             return *v;
-        } else if (auto next_t = unfold_definition(t1)) {
+        } else if (auto next_t = unfold_whnf_core(t, false)) {
             t = *next_t;
         } else {
-            auto r = t1;
-            m_st->m_whnf.insert(mk_pair(e, r));
-            return r;
+            m_st->m_whnf.insert(mk_pair(e, t));
+            return t;
         }
     }
 }
@@ -1226,21 +1265,21 @@ auto type_checker::lazy_delta_reduction_step(expr & t_n, expr & s_n) -> reductio
         if (auto s_n_new = try_unfold_proj_app(s_n)) {
             s_n = *s_n_new;
         } else {
-            t_n = whnf_core(*unfold_definition(t_n), false, true);
+            t_n = unfold_whnf_core(*d_t, t_n, true);
         }
     } else if (!d_t && d_s) {
         /* If `t_n` is a projection application, we try to unfold it instead. See comment above. */
         if (auto t_n_new = try_unfold_proj_app(t_n)) {
             t_n = *t_n_new;
         } else {
-            s_n = whnf_core(*unfold_definition(s_n), false, true);
+            s_n = unfold_whnf_core(*d_s, s_n, true);
         }
     } else {
         int c = compare(d_t->get_hints(), d_s->get_hints());
         if (c < 0) {
-            t_n = whnf_core(*unfold_definition(t_n), false, true);
+            t_n = unfold_whnf_core(*d_t, t_n, true);
         } else if (c > 0) {
-            s_n = whnf_core(*unfold_definition(s_n), false, true);
+            s_n = unfold_whnf_core(*d_s, s_n, true);
         } else {
             if (is_app(t_n) && is_app(s_n) && is_eqp(*d_t, *d_s) && d_t->get_hints().is_regular()) {
                 // Optimization:
@@ -1256,8 +1295,8 @@ auto type_checker::lazy_delta_reduction_step(expr & t_n, expr & s_n) -> reductio
                     }
                 }
             }
-            t_n = whnf_core(*unfold_definition(t_n), false, true);
-            s_n = whnf_core(*unfold_definition(s_n), false, true);
+            t_n = unfold_whnf_core(*d_t, t_n, true);
+            s_n = unfold_whnf_core(*d_s, s_n, true);
         }
     }
     switch (quick_is_def_eq(t_n, s_n)) {

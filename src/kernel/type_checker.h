@@ -65,6 +65,8 @@ public:
         expr_pair_set             m_success;
         expr_pair_set             m_failure;
         expr_map<expr>            m_unfold;
+        /* Cache for `unfold_whnf_core`. */
+        expr_map<expr>            m_unfold_app;
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */
         expr_map<bool>            m_unit_like;
@@ -115,7 +117,10 @@ private:
     expr whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj);
     bool is_stuck_head(expr const & f) const;
     optional<constant_info> is_delta(expr const & e) const;
-    optional<expr> unfold_definition_core(expr const & e);
+    expr instantiate_value(constant_info const & d, expr const & c);
+    expr unfold_app(constant_info const & d, expr const & e);
+    expr unfold_whnf_core(constant_info const & d, expr const & e, bool cheap_proj);
+    optional<expr> unfold_whnf_core(expr const & e, bool cheap_proj);
 
     bool is_def_eq_binding(expr t, expr s);
     bool is_def_eq(level const & l1, level const & l2);
@@ -207,7 +212,6 @@ public:
     expr whnf_core_cheap(expr const & e) {
         return whnf_core(e, true, true);
     }
-    optional<expr> unfold_definition(expr const & e);
 };
 
 void initialize_type_checker();

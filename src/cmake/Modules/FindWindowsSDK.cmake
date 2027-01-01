@@ -2,15 +2,11 @@
 #
 # Relevant Wikipedia article: http://en.wikipedia.org/wiki/Microsoft_Windows_SDK
 #
-# Pass "COMPONENTS tools" to ignore Visual Studio version checks: in case
-# you just want the tool binaries to run, rather than the libraries and headers
-# for compiling.
-#
 # Variables:
-#  WINDOWSSDK_FOUND - if any version of the windows or platform SDK was found that is usable with the current version of visual studio
+#  WINDOWSSDK_FOUND - if any version of the windows or platform SDK was found
 #  WINDOWSSDK_LATEST_DIR
 #  WINDOWSSDK_LATEST_NAME
-#  WINDOWSSDK_FOUND_PREFERENCE - if we found an entry indicating a "preferred" SDK listed for this visual studio version
+#  WINDOWSSDK_FOUND_PREFERENCE - if we found an entry indicating a "preferred" SDK listed
 #  WINDOWSSDK_PREFERRED_DIR
 #  WINDOWSSDK_PREFERRED_NAME
 #
@@ -61,7 +57,6 @@ set(_preferred_sdk_dirs) # pre-output
 set(_win_sdk_dirs) # pre-output
 set(_win_sdk_versanddirs) # pre-output
 set(_win_sdk_buildsanddirs) # pre-output
-set(_winsdk_vistaonly) # search parameters
 set(_winsdk_kits) # search parameters
 
 set(_WINDOWSSDK_ANNOUNCE OFF)
@@ -97,13 +92,7 @@ set(
   10.0.10056.0
 )
 
-if(WindowsSDK_FIND_COMPONENTS MATCHES "tools")
-  set(_WINDOWSSDK_IGNOREMSVC ON)
-  _winsdk_announce("Checking for tools from Windows/Platform SDKs...")
-else()
-  set(_WINDOWSSDK_IGNOREMSVC OFF)
-  _winsdk_announce("Checking for Windows/Platform SDKs...")
-endif()
+_winsdk_announce("Checking for Windows/Platform SDKs...")
 
 # Appends to the three main pre-output lists used only if the path exists
 # and is not already in the list.
@@ -241,206 +230,61 @@ function(_winsdk_check_platformsdk_registry _platformsdkname _build _platformsdk
   endforeach()
 endfunction()
 
-###
-# Detect toolchain information: to know whether it's OK to use Vista+ only SDKs
-###
-set(_winsdk_vistaonly_ok OFF)
-if(MSVC AND NOT _WINDOWSSDK_IGNOREMSVC)
-  # VC 10 and older has broad target support
-  if(MSVC_VERSION LESS 1700)
-    # VC 11 by default targets Vista and later only, so we can add a few more SDKs that (might?) only work on vista+
-  elseif("${CMAKE_VS_PLATFORM_TOOLSET}" MATCHES "_xp")
-    # This is the XP-compatible v110+ toolset
-  elseif("${CMAKE_VS_PLATFORM_TOOLSET}" STREQUAL "v100" OR "${CMAKE_VS_PLATFORM_TOOLSET}" STREQUAL "v90")
-    # This is the VS2010/VS2008 toolset
-  else()
-    # OK, we're VC11 or newer and not using a backlevel or XP-compatible toolset.
-    # These versions have no XP (and possibly Vista pre-SP1) support
-    set(_winsdk_vistaonly_ok ON)
-    if(_WINDOWSSDK_ANNOUNCE AND NOT _WINDOWSSDK_VISTAONLY_PESTERED)
-      set(_WINDOWSSDK_VISTAONLY_PESTERED ON CACHE INTERNAL "" FORCE)
-      message(
-        STATUS
-        "FindWindowsSDK: Detected Visual Studio 2012 or newer, not using the _xp toolset variant: including SDK versions that drop XP support in search!"
-      )
-    endif()
-  endif()
-endif()
-if(_WINDOWSSDK_IGNOREMSVC)
-  set(_winsdk_vistaonly_ok ON)
+# Environment variable for SDK dir
+if(EXISTS "$ENV{WindowsSDKDir}" AND (NOT "$ENV{WindowsSDKDir}" STREQUAL ""))
+  _winsdk_conditional_append_preferred("WindowsSDKDir environment variable" "$ENV{WindowsSDKDir}")
 endif()
 
-###
-# MSVC version checks - keeps messy conditionals in one place
-# (messy because of _WINDOWSSDK_IGNOREMSVC)
-###
-set(_winsdk_msvc_greater_1200 OFF)
-if(_WINDOWSSDK_IGNOREMSVC OR (MSVC AND (MSVC_VERSION GREATER 1200)))
-  set(_winsdk_msvc_greater_1200 ON)
-endif()
-# Newer than VS .NET/VS Toolkit 2003
-set(_winsdk_msvc_greater_1310 OFF)
-if(_WINDOWSSDK_IGNOREMSVC OR (MSVC AND (MSVC_VERSION GREATER 1310)))
-  set(_winsdk_msvc_greater_1310 ON)
-endif()
+get_filename_component(
+  _sdkdir
+  "[HKEY_CURRENT_USER\\Software\\Microsoft\\Microsoft SDKs\\Windows;CurrentInstallFolder]"
+  ABSOLUTE
+)
+_winsdk_conditional_append_preferred("Per-user current Windows SDK" "${_sdkdir}")
 
-# VS2005/2008
-set(_winsdk_msvc_less_1600 OFF)
-if(_WINDOWSSDK_IGNOREMSVC OR (MSVC AND (MSVC_VERSION LESS 1600)))
-  set(_winsdk_msvc_less_1600 ON)
-endif()
+get_filename_component(
+  _sdkdir
+  "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Microsoft SDKs\\Windows;CurrentInstallFolder]"
+  ABSOLUTE
+)
+_winsdk_conditional_append_preferred("System-wide current Windows SDK" "${_sdkdir}")
 
-# VS2013+
-set(_winsdk_msvc_not_less_1800 OFF)
-if(_WINDOWSSDK_IGNOREMSVC OR (MSVC AND (NOT MSVC_VERSION LESS 1800)))
-  set(_winsdk_msvc_not_less_1800 ON)
-endif()
+_winsdk_check_microsoft_sdks_registry(v10.0A)
 
-###
-# START body of find module
-###
-if(_winsdk_msvc_greater_1310) # Newer than VS .NET/VS Toolkit 2003
-  ###
-  # Look for "preferred" SDKs
-  ###
+# Windows Software Development Kit (SDK) for Windows 10
+# Several different versions living in the same directory - if nothing else we can assume RTM (10240)
+_winsdk_check_microsoft_sdks_registry(v10.0 10.0.10240.0)
+foreach(_win10build ${_winsdk_win10vers})
+  _winsdk_check_win10_kits(${_win10build})
+endforeach()
 
-  # Environment variable for SDK dir
-  if(EXISTS "$ENV{WindowsSDKDir}" AND (NOT "$ENV{WindowsSDKDir}" STREQUAL ""))
-    _winsdk_conditional_append_preferred("WindowsSDKDir environment variable" "$ENV{WindowsSDKDir}")
-  endif()
+_winsdk_check_microsoft_sdks_registry(v8.1A 8.1.51636)
+# Windows Software Development Kit (SDK) for Windows 8.1
+_winsdk_check_microsoft_sdks_registry(v8.1 8.1.25984.0)
+_winsdk_check_windows_kits_registry("Windows Kits 8.1" 8.1.25984.0 KitsRoot81)
+_winsdk_check_microsoft_sdks_registry(v8.0A 8.0.50727)
+# Microsoft Windows SDK for Windows 8 and .NET Framework 4.5
+_winsdk_check_microsoft_sdks_registry(v8.0 6.2.9200.16384)
+_winsdk_check_windows_kits_registry("Windows Kits 8.0" 6.2.9200.16384 KitsRoot)
+_winsdk_check_microsoft_sdks_registry(v7.1A 7.1.51106)
+# Microsoft Windows SDK for Windows 7 and .NET Framework 4
+_winsdk_check_microsoft_sdks_registry(v7.1 7.1.7600.0.30514)
+_winsdk_check_microsoft_sdks_registry(v7.0A 6.1.7600.16385)
+_winsdk_check_microsoft_sdks_registry(v7.0 6.1.7600.16385)
+_winsdk_check_microsoft_sdks_registry(v6.1 6.1.6000.16384.10)
+_winsdk_check_microsoft_sdks_registry(v6.0A 6.1.6723.1)
+_winsdk_check_microsoft_sdks_registry(v6.0 6.0.6000.16384)
 
-  if(_winsdk_msvc_less_1600)
-    # Per-user current Windows SDK for VS2005/2008
-    get_filename_component(
-      _sdkdir
-      "[HKEY_CURRENT_USER\\Software\\Microsoft\\Microsoft SDKs\\Windows;CurrentInstallFolder]"
-      ABSOLUTE
-    )
-    _winsdk_conditional_append_preferred("Per-user current Windows SDK" "${_sdkdir}")
-
-    # System-wide current Windows SDK for VS2005/2008
-    get_filename_component(
-      _sdkdir
-      "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Microsoft SDKs\\Windows;CurrentInstallFolder]"
-      ABSOLUTE
-    )
-    _winsdk_conditional_append_preferred("System-wide current Windows SDK" "${_sdkdir}")
-  endif()
-
-  ###
-  # Begin the massive list of SDK searching!
-  ###
-  if(_winsdk_vistaonly_ok AND _winsdk_msvc_not_less_1800)
-    # These require at least Visual Studio 2013 (VC12)
-
-    _winsdk_check_microsoft_sdks_registry(v10.0A)
-
-    # Windows Software Development Kit (SDK) for Windows 10
-    # Several different versions living in the same directory - if nothing else we can assume RTM (10240)
-    _winsdk_check_microsoft_sdks_registry(v10.0 10.0.10240.0)
-    foreach(_win10build ${_winsdk_win10vers})
-      _winsdk_check_win10_kits(${_win10build})
-    endforeach()
-  endif() # vista-only and 2013+
-
-  # Included in Visual Studio 2013
-  # Includes the v120_xp toolset
-  _winsdk_check_microsoft_sdks_registry(v8.1A 8.1.51636)
-
-  if(_winsdk_vistaonly_ok AND _winsdk_msvc_not_less_1800)
-    # Windows Software Development Kit (SDK) for Windows 8.1
-    # http://msdn.microsoft.com/en-gb/windows/desktop/bg162891
-    _winsdk_check_microsoft_sdks_registry(v8.1 8.1.25984.0)
-    _winsdk_check_windows_kits_registry("Windows Kits 8.1" 8.1.25984.0 KitsRoot81)
-  endif() # vista-only and 2013+
-
-  if(_winsdk_vistaonly_ok)
-    # Included in Visual Studio 2012
-    _winsdk_check_microsoft_sdks_registry(v8.0A 8.0.50727)
-
-    # Microsoft Windows SDK for Windows 8 and .NET Framework 4.5
-    # This is the first version to also include the DirectX SDK
-    # http://msdn.microsoft.com/en-US/windows/desktop/hh852363.aspx
-    _winsdk_check_microsoft_sdks_registry(v8.0 6.2.9200.16384)
-    _winsdk_check_windows_kits_registry("Windows Kits 8.0" 6.2.9200.16384 KitsRoot)
-  endif() # vista-only
-
-  # Included with VS 2012 Update 1 or later
-  # Introduces v110_xp toolset
-  _winsdk_check_microsoft_sdks_registry(v7.1A 7.1.51106)
-  if(_winsdk_vistaonly_ok)
-    # Microsoft Windows SDK for Windows 7 and .NET Framework 4
-    # http://www.microsoft.com/downloads/en/details.aspx?FamilyID=6b6c21d2-2006-4afa-9702-529fa782d63b
-    _winsdk_check_microsoft_sdks_registry(v7.1 7.1.7600.0.30514)
-  endif() # vista-only
-
-  # Included with VS 2010
-  _winsdk_check_microsoft_sdks_registry(v7.0A 6.1.7600.16385)
-
-  # Windows SDK for Windows 7 and .NET Framework 3.5 SP1
-  # Works with VC9
-  # http://www.microsoft.com/en-us/download/details.aspx?id=18950
-  _winsdk_check_microsoft_sdks_registry(v7.0 6.1.7600.16385)
-
-  # Two versions call themselves "v6.1":
-  # Older:
-  # Windows Vista Update & .NET 3.0 SDK
-  # http://www.microsoft.com/en-us/download/details.aspx?id=14477
-
-  # Newer:
-  # Windows Server 2008 & .NET 3.5 SDK
-  # may have broken VS9SP1? they recommend v7.0 instead, or a KB...
-  # http://www.microsoft.com/en-us/download/details.aspx?id=24826
-  _winsdk_check_microsoft_sdks_registry(v6.1 6.1.6000.16384.10)
-
-  # Included in VS 2008
-  _winsdk_check_microsoft_sdks_registry(v6.0A 6.1.6723.1)
-
-  # Microsoft Windows Software Development Kit for Windows Vista and .NET Framework 3.0 Runtime Components
-  # http://blogs.msdn.com/b/stanley/archive/2006/11/08/microsoft-windows-software-development-kit-for-windows-vista-and-net-framework-3-0-runtime-components.aspx
-  _winsdk_check_microsoft_sdks_registry(v6.0 6.0.6000.16384)
-endif()
-
-# Let's not forget the Platform SDKs, which sometimes are useful!
-if(_winsdk_msvc_greater_1200)
-  _winsdk_check_platformsdk_registry(
-    "Microsoft Platform SDK for Windows Server 2003 R2"
-    "5.2.3790.2075.51"
-    "D2FF9F89-8AA2-4373-8A31-C838BF4DBBE1"
-  )
-  _winsdk_check_platformsdk_registry(
-    "Microsoft Platform SDK for Windows Server 2003 SP1"
-    "5.2.3790.1830.15"
-    "8F9E5EF3-A9A5-491B-A889-C58EFFECE8B3"
-  )
-endif()
-###
-# Finally, look for "preferred" SDKs
-###
-if(_winsdk_msvc_greater_1310) # Newer than VS .NET/VS Toolkit 2003
-  # Environment variable for SDK dir
-  if(EXISTS "$ENV{WindowsSDKDir}" AND (NOT "$ENV{WindowsSDKDir}" STREQUAL ""))
-    _winsdk_conditional_append_preferred("WindowsSDKDir environment variable" "$ENV{WindowsSDKDir}")
-  endif()
-
-  if(_winsdk_msvc_less_1600)
-    # Per-user current Windows SDK for VS2005/2008
-    get_filename_component(
-      _sdkdir
-      "[HKEY_CURRENT_USER\\Software\\Microsoft\\Microsoft SDKs\\Windows;CurrentInstallFolder]"
-      ABSOLUTE
-    )
-    _winsdk_conditional_append_preferred("Per-user current Windows SDK" "${_sdkdir}")
-
-    # System-wide current Windows SDK for VS2005/2008
-    get_filename_component(
-      _sdkdir
-      "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Microsoft SDKs\\Windows;CurrentInstallFolder]"
-      ABSOLUTE
-    )
-    _winsdk_conditional_append_preferred("System-wide current Windows SDK" "${_sdkdir}")
-  endif()
-endif()
+_winsdk_check_platformsdk_registry(
+  "Microsoft Platform SDK for Windows Server 2003 R2"
+  "5.2.3790.2075.51"
+  "D2FF9F89-8AA2-4373-8A31-C838BF4DBBE1"
+)
+_winsdk_check_platformsdk_registry(
+  "Microsoft Platform SDK for Windows Server 2003 SP1"
+  "5.2.3790.1830.15"
+  "8F9E5EF3-A9A5-491B-A889-C58EFFECE8B3"
+)
 
 function(windowssdk_name_lookup _dir _outvar)
   list(FIND _win_sdk_versanddirs "${_dir}" _diridx)

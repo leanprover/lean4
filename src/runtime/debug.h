@@ -9,10 +9,6 @@ Author: Leonardo de Moura
 #include <typeinfo>
 #include "runtime/exception.h"
 
-#ifndef __has_builtin
-#define __has_builtin(x) 0
-#endif
-
 #ifdef LEAN_DEBUG
 #define DEBUG_CODE(CODE) CODE
 #else

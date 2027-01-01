@@ -26,11 +26,7 @@ compiled Lean code reaches the allocator, including the heartbeat update, with a
    into the generic path, which handles an uninitialized theap. This keeps the fast path free of
    an initialization check while threads that skip `lean_mi_theap_cache_init` stay correct. The
    sentinel is internal to mimalloc but part of this translation unit. */
-#ifdef _MSC_VER
-extern "C" __declspec(thread) lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty };
-#else
 extern "C" __thread lean_runtime_tls lean_g_tls = { 0, (mi_theap_t*)&_mi_theap_empty };
-#endif
 
 extern "C" void lean_mi_theap_cache_init(void) {
     lean_g_tls.mi_theap_default = mi_theap_get_default();

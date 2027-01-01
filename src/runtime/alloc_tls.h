@@ -35,11 +35,7 @@ typedef struct lean_runtime_tls {
     uint64_t heartbeat;
     struct mi_theap_s * mi_theap_default;
 } lean_runtime_tls;
-#ifdef _MSC_VER
-extern __declspec(thread) lean_runtime_tls lean_g_tls;
-#else
 extern __thread lean_runtime_tls lean_g_tls;
-#endif
 /* Defined in `runtime/mimalloc.cpp`; only available (and only needed) with mimalloc. */
 void lean_mi_theap_cache_init(void);
 }

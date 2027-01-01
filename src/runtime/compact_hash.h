@@ -5,10 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #pragma once
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
 #include <lean/lean.h>
+
+#if defined(__GNUC__) || defined(__clang__)
+#define LEAN_COMPACT_MEMCPY __builtin_memcpy
+#else
+#include <string.h>
+#define LEAN_COMPACT_MEMCPY memcpy
+#endif
 
 #if defined(__SIZEOF_INT128__)
 #define LEAN_COMPACT_HASH_C0 UINT64_C(0xA0761D6478BD642F)
@@ -50,24 +54,24 @@ static inline uint64_t lean_compact_hash_object(char const * p, size_t sz) {
     if (sizeof(void*) == 8) {
         if (sz == 32) {
             uint64_t w0, w1, w2, w3;
-            memcpy(&w0, p, 8); memcpy(&w1, p + 8, 8);
-            memcpy(&w2, p + 16, 8); memcpy(&w3, p + 24, 8);
+            LEAN_COMPACT_MEMCPY(&w0, p, 8); LEAN_COMPACT_MEMCPY(&w1, p + 8, 8);
+            LEAN_COMPACT_MEMCPY(&w2, p + 16, 8); LEAN_COMPACT_MEMCPY(&w3, p + 24, 8);
             return lean_compact_hash_words_4(w0, w1, w2, w3);
         }
         if (sz == 24) {
             uint64_t w0, w1, w2;
-            memcpy(&w0, p, 8); memcpy(&w1, p + 8, 8); memcpy(&w2, p + 16, 8);
+            LEAN_COMPACT_MEMCPY(&w0, p, 8); LEAN_COMPACT_MEMCPY(&w1, p + 8, 8); LEAN_COMPACT_MEMCPY(&w2, p + 16, 8);
             return lean_compact_hash_words_3(w0, w1, w2);
         }
         if (sz == 16) {
             uint64_t w0, w1;
-            memcpy(&w0, p, 8); memcpy(&w1, p + 8, 8);
+            LEAN_COMPACT_MEMCPY(&w0, p, 8); LEAN_COMPACT_MEMCPY(&w1, p + 8, 8);
             return lean_compact_hash_words_2(w0, w1);
         }
         if (sz == 40) {
             uint64_t w0, w1, w2, w3, w4;
-            memcpy(&w0, p, 8); memcpy(&w1, p + 8, 8);
-            memcpy(&w2, p + 16, 8); memcpy(&w3, p + 24, 8); memcpy(&w4, p + 32, 8);
+            LEAN_COMPACT_MEMCPY(&w0, p, 8); LEAN_COMPACT_MEMCPY(&w1, p + 8, 8);
+            LEAN_COMPACT_MEMCPY(&w2, p + 16, 8); LEAN_COMPACT_MEMCPY(&w3, p + 24, 8); LEAN_COMPACT_MEMCPY(&w4, p + 32, 8);
             return lean_compact_hash_words_5(w0, w1, w2, w3, w4);
         }
         size_t aligned = (sz + (size_t)7) & ~(size_t)7;
@@ -75,13 +79,13 @@ static inline uint64_t lean_compact_hash_object(char const * p, size_t sz) {
         size_t i = 0;
         for (; i + 16 <= aligned; i += 16) {
             uint64_t w0, w1;
-            memcpy(&w0, p + i, 8);
-            memcpy(&w1, p + i + 8, 8);
+            LEAN_COMPACT_MEMCPY(&w0, p + i, 8);
+            LEAN_COMPACT_MEMCPY(&w1, p + i + 8, 8);
             h = lean_compact_hash_mum(w0 ^ h, w1 ^ LEAN_COMPACT_HASH_C1);
         }
         if (i < aligned) {
             uint64_t w0;
-            memcpy(&w0, p + i, 8);
+            LEAN_COMPACT_MEMCPY(&w0, p + i, 8);
             h = lean_compact_hash_mum(w0 ^ h, LEAN_COMPACT_HASH_C2);
         }
         return lean_compact_hash_mum(h, (uint64_t)sz ^ LEAN_COMPACT_HASH_C3);
@@ -91,7 +95,7 @@ static inline uint64_t lean_compact_hash_object(char const * p, size_t sz) {
     for (size_t i = 0; i < sz; i += 8) {
         uint64_t w = 0;
         size_t rem = sz - i;
-        memcpy(&w, p + i, sizeof(void*) == 8 || rem >= 8 ? 8 : rem);
+        LEAN_COMPACT_MEMCPY(&w, p + i, sizeof(void*) == 8 || rem >= 8 ? 8 : rem);
         h = (((h << 5) | (h >> 59)) ^ w) * UINT64_C(0x9E3779B97F4A7C15);
     }
     h ^= h >> 30;

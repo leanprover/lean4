@@ -69,11 +69,11 @@ set_option autoImplicit false
 /--
 The address of a new *site*. A site describes an application of a function that C++ finds by its
 name when it executes the application. We use it if `getSymbol` finds no symbol, or if we cannot
-call the native function directly. `args` are the stack slots of the arguments, and `pap` says
-whether the application is partial. The instruction `site_call` performs the application.
+call the native function directly. `pap` says whether the application is partial. The instruction
+`site_call` performs the application.
 -/
 @[extern "lean_bc_site"]
-opaque newSite (fn mod : @& Name) (args : @& Array UInt32) (pap : Bool) : BaseIO UInt64
+opaque newSite (fn mod : @& Name) (pap : Bool) : BaseIO UInt64
 /--
 The address of a new site for the Lean constant `fn` of type `ty`. The instruction `ldconst` reads
 the value of the constant.
@@ -230,21 +230,28 @@ where
   skips (p : Param) : Bool := p.ty.isVoid || p.ty.isErased
 
 /--
-The opcode that replaces a call of the C function `fn` with the parameters `ps`. The opcode must
-have the same number of inputs as the declaration and consume the same objects.
+The opcode that replaces a call of the C function `fn` with the parameters `ps` and the result type
+`ret`. The opcode must have the types of the declaration and consume the same objects. An `extern`
+declaration can give other types to a C function. For example, `lean_uint64_sub` with the result type
+`UInt8` would leave bits in a stack slot that `Scalar` requires to be 0.
 -/
-def primOpFor? (fn : String) (ps : Array Param) : Option Op := do
+def primOpFor? (fn : String) (ps : Array Param) (ret : IRType) : Option Op := do
   let op ← primOp? fn
+  let (inputs, result) ← op.signature?
   let ps := externArgs ps ps
-  guard <| ps.size == op.primArity &&
+  guard <| ps.toList.map (normalize ·.ty) == inputs && normalize ret == result &&
     ps.size.all fun i _ => ps[i].ty.isScalar || ps[i].borrow != op.consumes i
   return op
+where
+  /-- The type that stands for `ty` in `Op.signature?`. -/
+  normalize (ty : IRType) : IRType :=
+    if ty.isObj then .object else if ty matches .usize then .uint64 else ty
 
 @[export lean_bc_mk_symbol]
 def mkSymbol (d : Decl) (nativeAddr : USize) (consumesBorrowed : Bool) : Option Symbol :=
   let native := nativeAddr != 0
   some { decl := d, nativeAddr, consumesBorrowed, native := native || d.isExtern
-         primOp? := guard native *> externCName? d >>= (primOpFor? · d.params) }
+         primOp? := guard native *> externCName? d >>= (primOpFor? · d.params d.resultType) }
 
 /--
 The symbol of `fn`. The result is `none` if there is no such declaration, or if C++ must wait for
@@ -738,8 +745,8 @@ def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
 /-- Applies a function that C++ finds by its name. See `newSite`. -/
 def emitSiteCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg)
     (pap := false) : LowerM Unit := do
-  let args ← args.mapM argSlot
-  emit1Half .site_call dst (← const (← newSite fn mod args pap))
+  let x ← if args.isEmpty then pure 0 else moveToTemps args
+  emit1Half .site_call dst (← const (← newSite fn mod pap)); word x; word args.size.toUInt32
 
 /-- Boxes the scalar of type `ty` in `x`. -/
 def emitBox (dst : UInt32) (ty : @& IRType) (x : UInt32) : LowerM Unit :=
@@ -797,7 +804,7 @@ def lowerCall (dst : UInt32) (sym : @& Symbol) (fn : @& FunId) (mod : @& Name)
       | #[x] => emit2 op dst (← lowArg x)
       | #[x, y] => emit3 op dst (← lowArg x) (← lowArg y)
       | #[x, y, z] => emit4 op dst (← lowArg x) (← lowArg y) (← lowArg z)
-      | _ => unsupported -- `Op.primArity` is at most 3
+      | _ => unsupported -- `Op.signature?` has at most 3 inputs
       return
     if sym.nativeAddr != 0 && args.size ≤ 12 then
       return ← emitBoxedCall dst sym args

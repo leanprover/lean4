@@ -475,8 +475,8 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
   | .ncall4 => ncall k .a4 | .ncall5 => ncall k .a5 | .ncall6 => ncall k .a6
   | .ncall7 => ncall k .a7 | .ncall8 => ncall k .a8 | .ncall9 => ncall k .a9
   | .ncall10 => ncall k .a10 | .ncall11 => ncall k .a11 | .ncall12 => ncall k .a12
-  | .site_call => exec k (d c:16) => do
-    setSlot d (← (siteCall (← getFrame) (← getConst c)).run)
+  | .site_call => exec k (d c:16 x:32 n:32) => do
+    setSlot d (← (siteCall (← getConst c) (← getFrame) x.toUSize n).run)
   | .alloc_closure => exec k (d arity:16 n:16 c:16) => do
     setObj d (← Obj.allocClosure (← getConst c) arity n)
   | .set_ctx => exec k (x taggedF:32) => do

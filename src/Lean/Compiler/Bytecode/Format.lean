@@ -34,9 +34,8 @@ opcode which operands follow it, and `decode` uses this to split the bytecode in
 
 The notation is the one of `Op`, with these differences:
 * A jump target is the position of the target.
-* A function, a Lean constant or a site appears as a name, for example `1 := call2 f 0 0`. The site
-  of a `site_call` also contains the stack slots of the arguments, which follow the name. The word
-  `pap` marks a partial application, for example `3 := site_call pap f 0`.
+* A function, a Lean constant or a site appears as a name, for example `1 := call2 f 0 0`. The word
+  `pap` marks the site of a partial application, for example `3 := site_call pap f 2 1`.
 * For a closure of a bytecode function, `alloc_closure` shows an index into the constant pool, and
   the `set_ctx` after it shows the name of the function.
 * `ldconst` appears without its operand `i`.
@@ -127,8 +126,8 @@ def Op.operands (op : Op) : List Operand :=
     | .alloc_closure => [d, half, half, native]
     | .set_ctx => [x, { kind := .taggedFn, size := 4 }]
     | .ldconst => [d, site, { kind := .constIndex, size := 4 }]
-    | .site_call => [d, site]
-    | op => d :: xs op.primArity
+    | .site_call => [d, site, word, word]
+    | op => d :: xs (op.signature?.elim 0 (·.1.length))
 
 /-! ## Decoding -/
 
@@ -199,11 +198,8 @@ def decode (code : Bytecode) : Except String (Array Instr) := do
 
 /-- The name of the function with index `i` in the function table. -/
 @[extern "lean_bc_fn_name"] opaque fnName (i : UInt32) : BaseIO Name
-/--
-The name of the declaration in a site, whether the site applies it partially, and the stack slots of
-the arguments.
--/
-@[extern "lean_bc_site_info"] opaque siteInfo (site : UInt64) : BaseIO (Name × Bool × Array UInt32)
+/-- The name of the declaration in a site, and whether the site applies it partially. -/
+@[extern "lean_bc_site_info"] opaque siteInfo (site : UInt64) : BaseIO (Name × Bool)
 
 deriving instance Repr for Op
 
@@ -236,8 +232,8 @@ def formatOperand (natives : Array (UInt64 × Name)) (code : Bytecode) (kind : K
     | some (_, n) => return s!" {n}"
     | none => return s!" {v}"
   | .site =>
-    let (name, pap, args) ← siteInfo (poolEntry code v)
-    return args.foldl (init := s!"{if pap then " pap" else ""} {name}") fun s x => s!"{s} {x}"
+    let (name, pap) ← siteInfo (poolEntry code v)
+    return s!"{if pap then " pap" else ""} {name}"
   | .constIndex => return ""
 
 def formatInstr (natives : Array (UInt64 × Name)) (code : Bytecode) (instr : Instr) :

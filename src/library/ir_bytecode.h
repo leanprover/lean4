@@ -231,7 +231,6 @@ static void * bc_cstub(unsigned arity) {
    name during execution. The constant pool contains the address of the site. */
 struct bc_site {
     b_obj_arg m_fn, m_mod; // names in the IR of the declaration
-    std::vector<uint32_t> m_args; // the stack slots of the arguments
     bool m_pap = false; // whether the site applies `m_fn` partially
     type m_type = type::Object;
     uint32_t m_const_idx = UINT32_MAX; // the entry for this site in the tables of evaluated constants, if it is a use of a Lean constant
@@ -459,10 +458,9 @@ extern "C" uint32_t lean_bc_fn_index(b_obj_arg d) {
     g_bc->m_cur->m_callees.push_back(i);
     return i;
 }
-extern "C" u64 lean_bc_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg args, uint8_t pap) {
+extern "C" u64 lean_bc_site(b_obj_arg fn, b_obj_arg mod, uint8_t pap) {
     bc_site & s = g_bc->add_site(fn, mod);
     s.m_pap = pap;
-    for (size_t i = 0; i < lean_array_size(args); i++) s.m_args.push_back(lean_unbox_uint32(lean_array_get_core(args, i)));
     return reinterpret_cast<u64>(&s);
 }
 extern "C" u64 lean_bc_const_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
@@ -522,7 +520,7 @@ extern "C" u64 lean_bc_eval_load(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
     return g_interpreter->load(TO_REF(name, fn), mod, to_type(ty)).m_num;
 }
 extern "C" u64 lean_bc_eval_call(b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n, u64 * fp) {
-    value const * args = reinterpret_cast<value *>(fp + unbox(x) - 1);
+    value * args = reinterpret_cast<value *>(fp + unbox(x) - 1);
     return g_interpreter->call_values(TO_REF(name, fn), mod, args, unbox(n)).m_num;
 }
 extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n, u64 * fp) {
@@ -539,15 +537,12 @@ extern "C" void bc_link(bc_rt * f, u64 * fp) {
     g_bc->link(f);
 }
 
-/* The instruction `site_call`: applies the declaration that `s` names to the arguments in the stack frame
-   `fp`. */
-extern "C" u64 bc_site_call(bc_site * s, u64 * fp) {
-    size_t n = s->m_args.size();
-    value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
-    for (size_t i = 0; i < n; i++) vals[i] = value(fp[s->m_args[i]]);
+/* The instruction `site_call`: applies the declaration that `s` names to the `n` arguments in the stack
+   slots `args`. */
+extern "C" u64 bc_site_call(bc_site * s, u64 * args, uint32_t n) {
     name const & fn = TO_REF(name, s->m_fn);
-    if (s->m_pap) return reinterpret_cast<u64>(g_interpreter->mk_pap(fn, s->m_mod, n, reinterpret_cast<object **>(vals)));
-    return g_interpreter->call_values(fn, s->m_mod, vals, n).m_num;
+    if (s->m_pap) return reinterpret_cast<u64>(g_interpreter->mk_pap(fn, s->m_mod, n, reinterpret_cast<object **>(args)));
+    return g_interpreter->call_values(fn, s->m_mod, reinterpret_cast<value *>(args), n).m_num;
 }
 
 /* The instruction `ldconst`, if the table of evaluated constants has no valid value: computes the value
@@ -580,9 +575,7 @@ extern "C" object * lean_bc_fn_name(uint32_t i) {
 }
 extern "C" object * lean_bc_site_info(u64 site) {
     bc_site * s = reinterpret_cast<bc_site *>(site);
-    object * args = alloc_array(0, s->m_args.size());
-    for (uint32_t x : s->m_args) args = array_push(args, lean_box_uint32(x));
-    return mk_cnstr(0, TO_REF(name, s->m_fn), object_ref(mk_cnstr(0, object_ref(box(s->m_pap)), object_ref(args)))).steal();
+    return mk_cnstr(0, TO_REF(name, s->m_fn), object_ref(box(s->m_pap))).steal();
 }
 
 /* formatDecl (env : @& Environment) (opts : @& Options) (d : @& Decl) : BaseIO (Except String String) */

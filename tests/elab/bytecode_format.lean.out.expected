@@ -37,25 +37,26 @@
 [compiler.bytecode] join
        0: 3 := movi 1
        4: 4 := nat_dec_eq 2 3
-      10: br_eq 78 4 1
+      10: br_eq 90 4 1
       16: 5 := movi 3
       20: 6 := nat_sub 2 5
       26: dec 2
       30: inc 1
-      34: 7 := site_call missing 1
-      40: inc 7
-      44: 8 := ncall1 Nat.reprFast 7
-      50: dec 7
-      54: inc 8
-      58: 9 := ncall2 String.append 0 8
-      66: dec_ref 8
-      70: jmp_mov2 0 0 2 9 6
-      78: dec 2
-      82: dec 1
-      86: 5 := ldconst join._closed_0
-      96: inc 5
-     100: 6 := ncall2 String.append 0 5
-     108: ret 6
+      34: 8 := mov 1
+      38: 7 := site_call missing 8 1
+      52: inc 7
+      56: 8 := ncall1 Nat.reprFast 7
+      62: dec 7
+      66: inc 8
+      70: 9 := ncall2 String.append 0 8
+      78: dec_ref 8
+      82: jmp_mov2 0 0 2 9 6
+      90: dec 2
+      94: dec 1
+      98: 5 := ldconst join._closed_0
+     108: inc 5
+     112: 6 := ncall2 String.append 0 5
+     120: ret 6
 [compiler.bytecode] closure
        0: tailcall f
 [compiler.bytecode] closure._boxed
@@ -108,11 +109,13 @@
  146: 10 := mov 0
  150: 11 := mov 0
  154: 5 := apply_n 0 6 6
- 166: 6 := site_call unknown 0
- 172: 7 := site_call pap unknown 0
- 178: 8 := load32 3 84
- 184: store32 3 8 84
- 190: set_tag 3 7
- 194: inc_n 3 255
- 198: inc_n 3 45
- 202: ret 3
+ 166: 7 := mov 0
+ 170: 6 := site_call unknown 7 1
+ 184: 8 := mov 0
+ 188: 7 := site_call pap unknown 8 1
+ 202: 8 := load32 3 84
+ 208: store32 3 8 84
+ 214: set_tag 3 7
+ 218: inc_n 3 255
+ 222: inc_n 3 45
+ 226: ret 3

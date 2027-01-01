@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.Compiler.IR.Machine
+import Lean.Compiler.Bytecode.Op
 import all Lean.Compiler.IR.Machine
 meta import Init.Meta
 meta import Init.Data.ToString.Macro
@@ -305,8 +306,10 @@ abbrev closureFixed : USize := 4
 
 /--
 Whether C++ and this module agree on the layout of the memory that they share. C++ calls this
-function once. The function also checks that the headroom, without the guard, has space for two
-stack frames of the maximum size. `IR.Stack` explains why.
+function once. The function also checks two other facts:
+* The headroom, without the guard, has space for two stack frames of the maximum size. `IR.Stack`
+  explains why.
+* The opcode `link` is 0, because C++ fills the function table with zeros.
 -/
 @[export lean_bc_layout_matches]
 def layoutMatches (headroom guard : UInt64) (record pool link decl fixed : USize)
@@ -315,7 +318,7 @@ def layoutMatches (headroom guard : UInt64) (record pool link decl fixed : USize
     link == linkOffset && decl == declOffset && fixed == closureFixed &&
     constants == constantsOffset && capacity == capacityOffset && env == envOffset &&
     opts == optsOffset && cacheId == cacheIdOffset &&
-    2 * IR.Stack.maxFrame ≤ headroom - guard
+    2 * IR.Stack.maxFrame ≤ headroom - guard && Op.link.toCode == 0
 
 namespace BytecodeFn
 
@@ -533,10 +536,13 @@ c_call reentrant apply4 f a0 a1 a2 a3 :=
 
 /-! ## Other C functions -/
 
-/-- Performs the application `site`. See `Lower.newSite`. -/
-c_call reentrant siteCall (frame : StackFrame) site :=
-  "({ extern uint64_t bc_site_call(void *, uint64_t *); \
-    bc_site_call((void *)#2, (uint64_t *)#1); })"
+/--
+Performs the application `site` to the contents of `n` stack slots of `frame`, starting with stack
+slot `i`. See `Lower.newSite`.
+-/
+c_call reentrant siteCall site (frame : StackFrame) (i : USize) n :=
+  "({ extern uint64_t bc_site_call(void *, uint64_t *, uint32_t); \
+    bc_site_call((void *)#1, (uint64_t *)#2 + #3, #4); })"
 /--
 Computes the value of the Lean constant `site` and stores it in the table of evaluated
 constants. See `Lower.newConstSite`.

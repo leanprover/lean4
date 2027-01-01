@@ -520,15 +520,16 @@ struct interpreter {
                                   << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
     }
 
-    /** \brief Call `fn` with the arguments `vals`. */
-    value call_values(name const & fn, b_obj_arg mod, value const * vals, size_t n) {
+    /** \brief Call `fn` with the arguments `vals`, which are on the value stack. A native function takes objects, so we
+        box scalars in place. */
+    value call_values(name const & fn, b_obj_arg mod, value * vals, size_t n) {
         const symbol_cache_entry& e = lookup_symbol(fn, mod);
         if (!e.m_native.m_addr) {
             if (decl_tag(e.m_decl) == decl_kind::Extern)
                 throw_missing_extern(fn, e.m_mod);
             return bc_call(*this, e.m_decl, vals);
         }
-        object ** args = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1)); // NOLINT
+        object ** args = reinterpret_cast<object **>(vals);
         for (size_t i = 0; i < n; i++) {
             type t = param_type(decl_params(e.m_decl)[i]);
             args[i] = box_t(vals[i], t);

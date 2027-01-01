@@ -4,8 +4,8 @@
 mkdir "$TMP_DIR"/narrow_args
 cd "$TMP_DIR"/narrow_args
 # Checks interpreted calls of native functions with integer parameters at their largest values. The
-# functions take up to 12 arguments, so that some of them are passed on the stack. Also checks native
-# functions with a float result.
+# functions take up to 14 arguments, so that some of them are passed on the stack. A call with more than 12
+# arguments is a `site_call`. Also checks native functions with a float result.
 cat > NarrowNative.lean <<'LEAN'
 @[noinline] def narrow8 (a : UInt8) (b : UInt16) (c : UInt32) (d : UInt8) (e : UInt16) (f : UInt32)
     (g : UInt8) (h : UInt16) : List Nat :=
@@ -20,6 +20,11 @@ cat > NarrowNative.lean <<'LEAN'
     (g : Array Nat) (h : UInt8) (i : UInt64) (j : UInt16) (k : String) (l : UInt8) : List Nat :=
   [a.length, b.toNat, c.toNat, d.toNat, e.toNat, f.toNat, g.size, h.toNat, i.toNat, j.toNat,
     k.length, l.toNat]
+
+/-- boxes scalars between two objects, one of which is borrowed -/
+@[noinline] def mixed14 (a : @& Array Nat) (b : UInt64) (c : Array Nat) (d : UInt8) (e : Float) (f : USize)
+    (g : @& String) (h : UInt32) (i j k l m n : Nat) : Array Nat :=
+  c.push b.toNat ++ #[a.size, d.toNat, e.toUInt64.toNat, f.toNat, g.length, h.toNat, i, j, k, l, m, n]
 
 @[noinline] def wide12 (a b c d e f g h i j k l : UInt64) : UInt64 :=
   a - b + c - d + e - f + g - h + i - j + k - l
@@ -39,6 +44,11 @@ import NarrowNative
 /-- `n - 1` for the size `n` of an integer type, computed at run time -/
 @[noinline] def last (n : Nat) : IO Nat := return n - 1
 
+/-- the result for the same array as a borrowed and as an owned argument, and the array afterwards -/
+@[noinline] def callMixed14 (n : Nat) (u8 : UInt8) (u32 : UInt32) (u64 : UInt64) : List Nat :=
+  let xs := #[n]
+  (mixed14 xs u64 xs u8 2.5 7 "abc" u32 1 2 3 4 5 6 ++ xs).toList
+
 def check (name : String) (actual expected : List Nat) : IO Unit :=
   unless actual == expected do throw <| .userError s!"{name}: {actual}, expected {expected}"
 
@@ -53,6 +63,8 @@ def main : IO Unit := do
     [n8, n16, n32, n8, n16, n32, n8, n16, n32, n8, n16, n32]
   check "mixed12" (mixed12 "a" u8 7 u16 u64 u32 #[1, 2] u8 u64 u16 "abc" u8)
     [1, n8, 7, n16, n64, n32, 2, n8, n64, n16, 3, n8]
+  for _ in [0:100] do
+    check "mixed14" (callMixed14 n8 u8 u32 u64) [n8, n64, 1, n8, 2, 7, 3, n32, 1, 2, 3, 4, 5, 6, n8]
   check "wide12" [(wide12 u64 1 2 3 4 5 6 7 8 9 10 u64).toNat] [5]
   -- the results wrap around, so that the upper bits of a register can be set
   check "result8" [(result8 (result8 u8 3) n8).toNat] [1]
@@ -141,6 +153,43 @@ lean -R . -o Decls.olean Decls.lean || fail "Failed to compile the new declarati
 out="$(LEAN_PATH=. lean --load-dynlib=./Decls.so main.lean)" || fail "The evaluation failed"
 [ "$out" = "(13, 13)
 (10, #[10, 11, 12, 13, 14], #[1010, 1011, 1012, 1013, 1014], #[2010, 2011, 2012, 2013, 2014])" ] || fail "Unexpected output: $out"
+
+mkdir "$TMP_DIR"/other_types
+cd "$TMP_DIR"/other_types
+# Checks `extern` declarations that give other types to C functions for which the interpreter has an opcode.
+# The library has its own functions for them. A tagged scalar with unused high bits has a wrong address.
+cat > OtherTypes.lean <<'LEAN'
+@[extern "lean_uint64_sub"] opaque sub8 (a b : UInt8) : UInt8
+@[extern "lean_uint64_sub"] opaque subFloat (a b : Float) : Float
+@[extern "lean_uint64_to_usize"] opaque low8 (a : UInt64) : UInt8
+LEAN
+cat > impl.c <<'C'
+#include <lean/lean.h>
+LEAN_EXPORT lean_obj_res l_sub8___boxed(lean_obj_arg a, lean_obj_arg b) {
+  return lean_box((uint8_t)(lean_unbox(a) - lean_unbox(b)));
+}
+LEAN_EXPORT lean_obj_res l_subFloat___boxed(lean_obj_arg a, lean_obj_arg b) {
+  double r = lean_unbox_float(a) - lean_unbox_float(b);
+  lean_dec(a);
+  lean_dec(b);
+  return lean_box_float(r);
+}
+LEAN_EXPORT lean_obj_res l_low8___boxed(lean_obj_arg a) {
+  uint8_t r = (uint8_t)lean_unbox_uint64(a);
+  lean_dec(a);
+  return lean_box(r);
+}
+C
+cat > other_types_main.lean <<'LEAN'
+import OtherTypes
+unsafe def test (a b : UInt8) (x y : Float) (n : UInt64) : USize × Float × USize :=
+  (ptrAddrUnsafe (sub8 a b), subFloat x y, ptrAddrUnsafe (low8 n))
+#eval test 0 1 5.5 2 0x1ff
+LEAN
+lean -R . -o OtherTypes.olean OtherTypes.lean || fail "Failed to compile the declarations"
+leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o OtherTypes.so impl.c || fail "Failed to compile the C code of the library"
+out="$(LEAN_PATH=. lean --load-dynlib=./OtherTypes.so other_types_main.lean)" || fail "The evaluation failed"
+[ "$out" = "(511, 3.500000, 511)" ] || fail "Unexpected output: $out"
 
 mkdir "$TMP_DIR"/load_dynlib
 cd "$TMP_DIR"/load_dynlib

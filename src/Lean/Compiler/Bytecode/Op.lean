@@ -7,6 +7,7 @@ module
 
 prelude
 public import Init.Core
+public import Lean.Compiler.IR.Basic
 
 /-!
 # Opcodes
@@ -98,9 +99,10 @@ Calls:
   `jmp_mov2` does, and then does `tailcall f`.
 * `d := ncall1 c x₁`, …, `ncall12`: Calls the native function whose address is the constant `c`. The
   arguments and the result are objects.
-* `d := site_call c`: Lets C++ find a function by its name and apply it, fully or partially. The
-  constant `c` is the address of the site, which also contains the stack slots of the arguments.
-  Lowering uses this instruction in three cases:
+* `d := site_call c x n`: Lets C++ find a function by its name and apply it, fully or partially. The
+  constant `c` is the address of the site. The arguments are in `n` consecutive stack slots, starting
+  at `x`. C++ can change the contents of these stack slots. Here `x` and `n` have 32 bits. Lowering
+  uses this instruction in three cases:
   * The function is native and has more than 12 parameters.
   * The function is `extern`, and its native function is missing. A library that is loaded later can
     contain it.
@@ -169,15 +171,38 @@ public inductive Op where
   deriving Inhabited
 
 /--
-The number of inputs of an opcode that is named after a C function. Erased parameters and
-parameters of type `void` do not count.
+The types of the inputs and of the result, for `mov` and for an opcode that is named after a C
+function. Erased parameters and parameters of type `void` are not inputs. The type `object` stands
+for every type of objects, and `uint64` also stands for `usize`.
 -/
-@[inline] public def Op.primArity : Op → Nat
-  | .mov | .uint32_to_nat | .unbox_uint64 | .box_uint64 | .array_get_size | .string_length
-  | .usize_of_nat | .usize_to_nat | .ensure_exclusive_array => 1
-  | .array_get_borrowed | .array_uset | .array_set | .array_swap | .array_fset
-  | .array_fset_exclusive_no_dec | .array_uset_exclusive_no_dec => 3
-  | _ => 2
+public def Op.signature? : Op → Option (List IR.IRType × IR.IRType)
+  | .mov => some ([.uint64], .uint64)
+  | .nat_add | .nat_sub | .nat_mul | .nat_mod | .int_add | .int_sub | .int_mul
+  | .array_fget_borrowed | .array_fget | .string_utf8_next_fast => some ([.object, .object], .object)
+  | .nat_dec_eq | .nat_dec_lt | .nat_dec_le | .int_dec_eq | .int_dec_lt | .byte_array_fget =>
+    some ([.object, .object], .uint8)
+  | .uint8_add | .uint8_sub | .uint8_dec_eq | .uint8_dec_lt | .uint8_dec_le =>
+    some ([.uint8, .uint8], .uint8)
+  | .uint32_add | .uint32_sub | .uint32_mul | .uint32_land | .uint32_lor | .uint32_xor
+  | .uint32_shift_left | .uint32_shift_right => some ([.uint32, .uint32], .uint32)
+  | .uint32_dec_eq | .uint32_dec_lt | .uint32_dec_le => some ([.uint32, .uint32], .uint8)
+  | .uint64_add | .uint64_sub | .uint64_mul | .uint64_land | .uint64_lor | .uint64_xor
+  | .uint64_shift_left | .uint64_shift_right | .uint64_mix_hash =>
+    some ([.uint64, .uint64], .uint64)
+  | .uint64_dec_eq | .uint64_dec_lt | .uint64_dec_le => some ([.uint64, .uint64], .uint8)
+  | .float_add | .float_sub | .float_mul | .float_div => some ([.float, .float], .float)
+  | .float_dec_lt | .float_dec_le => some ([.float, .float], .uint8)
+  | .uint32_to_nat => some ([.uint32], .object)
+  | .usize_to_nat | .box_uint64 => some ([.uint64], .object)
+  | .usize_of_nat | .unbox_uint64 => some ([.object], .uint64)
+  | .array_get_size | .string_length | .ensure_exclusive_array => some ([.object], .object)
+  | .string_utf8_get_fast => some ([.object, .object], .uint32)
+  | .array_uget_borrowed | .array_uget => some ([.object, .uint64], .object)
+  | .byte_array_uget => some ([.object, .uint64], .uint8)
+  | .array_get_borrowed | .array_set | .array_swap | .array_fset | .array_fset_exclusive_no_dec =>
+    some ([.object, .object, .object], .object)
+  | .array_uset | .array_uset_exclusive_no_dec => some ([.object, .uint64, .object], .object)
+  | _ => none
 
 /--
 Whether the opcode consumes a reference to its input `i`. The inputs are numbered from 0, including

@@ -6,7 +6,7 @@ instruction can use it. `f n` has `n` unused variables in front of the ones that
 stack slots are around this limit. It contains an instruction of each kind that treats operands
 specially: calls, tail calls, conditional jumps, jumps that copy arguments, closures, constants and
 constructors. The result must not depend on `n`. The other tests cover native calls with boxed
-arguments, large constructor indices, large reference count changes and large scalar fields.
+arguments, calls with very many arguments, large constructor indices, large reference count changes and large scalar fields.
 -/
 
 open Lean IR
@@ -210,3 +210,23 @@ def scalarFields (x : UInt64) : UInt64 :=
 where @[noinline] id' (s : Scalars) : Scalars := s
 
 #guard scalarFields 1 == 201
+
+/-! A call and a partial application of a missing function need space on the value stack for all arguments. -/
+run_meta
+  for (n, tooLarge) in [(0, false), (1, false), (300, false), (800000, false), (2000000, true)] do
+    for pap in [false, true] do
+      if n == 0 && !pap then continue -- a constant
+      let args := Array.replicate n (var 1)
+      let e := if pap then .pap `missing args .anonymous else .fap `missing args .anonymous
+      let d : Decl := .fdecl `callMissing #[param 1 .tagged] .tobject
+        (.vdecl ⟨2⟩ .tobject e <| .ret (var 2)) { maxVar := 2, maxJp := 0 }
+      let env := declMapExt.addEntry (← getEnv) d
+      let call : Decl := .fdecl `start #[] .tobject
+        (.vdecl ⟨1⟩ .tagged (.lit (.num 7)) <|
+         .vdecl ⟨2⟩ .tobject (.fap `callMissing #[var 1] .anonymous) <| .ret (var 2))
+        { maxVar := 2, maxJp := 0 }
+      match unsafe (declMapExt.addEntry env call).evalConst Nat {} `start with
+      | .ok _ => throwError "no error for {n} arguments"
+      | .error e =>
+        unless (e.splitOn (if tooLarge then "too large" else "unknown declaration 'missing'")).length == 2 do
+          throwError "{n} arguments: {e}"

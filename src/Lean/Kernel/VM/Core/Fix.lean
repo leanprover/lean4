@@ -14,7 +14,6 @@ import all Lean.Kernel.VM.Core.Function
 import all Lean.Kernel.VM.Core.Signature
 import all Lean.Kernel.VM.Core.Initial
 import all Lean.Kernel.VM.Core.Join
-import all Lean.Kernel.VM.Core.Walk
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.FieldRules
 import all Lean.Kernel.VM.Refinement.Nat
@@ -56,11 +55,11 @@ def prepare (next : Lower env) (B H F : Expr) (α δ : ScalarType) (ds : DeclBuf
     | .chunk .bottom, .chunk _ => α
     | _,_ => ty
   let measure ← immediate (Γ := Γ) next H (Fix.domain δ) ds
-  let ⟨ty,metric⟩ ← Walk.step? measure (Fix.domain δ)
+  let ⟨ty,metric⟩ ← measure.step? (Fix.domain δ)
   let ⟨size⟩ ← Widen.into ty .nat
   let args := Fix.signature α β
   let step ← immediate (Γ := Γ) next F args measure.decls
-  let ⟨out,callback⟩ ← Walk.step? step args
+  let ⟨out,callback⟩ ← step.step? args
   let ⟨w⟩ ← Widen.into out β
   let stop : Decl := ⟨`WellFounded.Nat.fix.stop,0,0,0,.unknown,false⟩
   let ds₁ := step.decls.push stop

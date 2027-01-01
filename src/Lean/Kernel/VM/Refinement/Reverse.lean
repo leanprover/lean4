@@ -193,37 +193,6 @@ variable {c : Context} {p : Program} {id : Nat} {ty : ScalarType}
 def Reverse.nilCheck (c : Context) : Bool :=
   decide (Derive.run c.env c.limit [Derive.Loop.nilInput] Reverse.start = some (.call 3 []))
 
-theorem NatCode.nilReverse {elem : ScalarType} (link : TernaryLink p id reverse)
-    (ok : Reverse.nilCheck c)
-    (left : NatCode c p Γ x t (.emptyList elem)) (right : NatCode c p Γ y z ty) :
-    NatCode c p Γ (.call id #[.erased,x,y])
-      (.app (.app (.app (.const ``List.reverseAux [u]) a) t) z) ty := by
-  apply NatCode.call
-  intro env ρ limit bindings d s valid
-  refine Realizes.typeBinary valid link (left.demand.sound limit bindings d) (right.demand.sound limit bindings d) ?_
-  intro v w prev store hv hw
-  obtain ⟨vs,hv,us,ret,fields⟩ | ⟨why,hv⟩ := hv
-  case inr =>
-    change v = .stuck why at hv
-    subst v
-    exact ty.stuck ..
-  have eq : vs = #[] ∧ us = [] := by
-    cases fields with
-    | nil => simp_all
-  obtain ⟨rfl,rfl⟩ := eq
-  change v = .ctor ``List.nil 0 #[] at hv
-  subst v
-  rw [show binaryResult reverse (.ctor ``List.nil 0 #[]) w = w by cases w <;> rfl]
-  refine ScalarType.observes hw ?_
-  intro result resultOk
-  simp only [Reverse.nilCheck,decide_eq_true_eq] at ok
-  refine .of_gives (Soundness.run_ok (ctx := c.model)
-    (ArrayOps.slots_default (ρ.read_closed a) (ρ.read_closed a) (ρ.read_closed z)
-      (ρ.read_closed t)) ?_ ok resultOk.gives)
-  intro x hx
-  obtain rfl := List.mem_singleton.mp hx
-  exact ⟨_,ret.gives,fun _ => rfl⟩
-
 theorem NatCode.listReverse (link : TernaryLink p id reverse)
     (ok : Reverse.check c)
     (left : NatCode c p Γ x t (.chunk ty)) (right : NatCode c p Γ y z (.chunk ty)) :

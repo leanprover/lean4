@@ -364,36 +364,28 @@ theorem dropChunk (ok : Loop.detect? c.env c.limit ``List.drop 1 = some .drop)
 variable {c : Context} {p : Program} {id : Nat} {ty : ScalarType}
   {Γ : List Slot} {a t z : Expr} {x y : Code} {u : Level}
 
-theorem NatCode.nilAppend (link : TernaryLink p id Selector.append)
-    (ok : Loop.detect? c.env c.limit ``List.append 1 = some .append)
-    (left : NatCode c p Γ x t (.record ``List.nil 0 .nil)) (right : NatCode c p Γ y z ty) :
+theorem NatCode.nilIdentity {elem : ScalarType} {n : Name} {op : Value → Value → Value}
+    (link : TernaryLink p id op)
+    (idOp : ∀ w, binaryResult op (.ctor ``List.nil 0 #[]) w = w)
+    (ok : Derive.run c.env c.limit [Loop.nilInput]
+      (.app (.app (.app (.const n 1) (.hole 0)) (.hole 4)) (.hole 3)) = some (.call 3 []))
+    (left : NatCode c p Γ x t (.emptyList elem)) (right : NatCode c p Γ y z ty) :
     NatCode c p Γ (.call id #[.erased,x,y])
-      (.app (.app (.app (.const ``List.append [u]) a) t) z) ty := by
+      (.app (.app (.app (.const n [u]) a) t) z) ty := by
   apply NatCode.call
   intro env ρ limit slots d s valid
   refine Realizes.typeBinary valid link (left.demand.sound limit slots d) (right.demand.sound limit slots d) ?_
   intro v w prev store hv hw
   rcases hv with ⟨vs,hv,us,ret,fields⟩ | ⟨r,dead⟩
-  · have eq : vs = #[] ∧ us = [] := by
-      cases fields with
-      | nil => simp_all
+  · have eq : vs = #[] ∧ us = [] := by cases fields with | nil => simp_all
     obtain ⟨rfl,rfl⟩ := eq
-    change v = _ at hv
-    subst v
-    rw [show binaryResult Selector.append (.ctor ``List.nil 0 #[]) w = w by cases w <;> rfl]
-    apply ScalarType.observes hw
-    obtain ⟨_,_,_,nil,_,_⟩ := Soundness.detect_ok (ctx := c.model) ok
-    intro v h
-    apply Returns.of_gives
-    apply Soundness.run_ok (ArrayOps.slots_default (ρ.read_closed a) (ρ.read_closed a)
-      (ρ.read_closed z) (ρ.read_closed t)) _ nil h.gives
-    intro k hk
-    have hk : k = Loop.nilInput := List.mem_singleton.mp hk
-    subst k
-    exact ⟨_,ret.gives,fun _ => rfl⟩
-  · change v = .stuck r at dead
-    subst v
-    exact ty.stuck _ _ _ _
+    change v = _ at hv; subst v
+    rw [idOp w]
+    refine ScalarType.observes hw fun _ h => .of_gives ?_
+    refine Soundness.run_ok (ctx := c.model) (ArrayOps.slots_default (ρ.read_closed a) (ρ.read_closed a)
+      (ρ.read_closed z) (ρ.read_closed t)) ?_ ok h.gives
+    intro k hk; obtain rfl := List.mem_singleton.mp hk; exact ⟨_,ret.gives,fun _ => rfl⟩
+  · change v = .stuck r at dead; subst v; exact ty.stuck _ _ _ _
 
 theorem NatCode.listAppend (link : TernaryLink p id Selector.append)
     (ok : Loop.detect? c.env c.limit ``List.append 1 = some .append)

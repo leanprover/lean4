@@ -84,9 +84,9 @@ def appendLists
   | .data (.emptyList elem), .data ty =>
     return .call ``List.append (.ternary 6 fun _ => Selector.append) rfl inputs ty
       y.decls grows fun p view keep link =>
-        .nilAppend ⟨link.bound,implements link⟩ ok
-          (.retype (α := .emptyList elem) (fun _ _ h => h) (x.raw left p view (y.grows.trans keep)))
-          (y.raw right p view keep)
+        .nilIdentity ⟨link.bound,implements link⟩ (fun w => by cases w <;> rfl)
+          (by obtain ⟨_,_,_,nil,_,_⟩ := Soundness.detect_ok (ctx := (contextAt env p).model) ok; exact nil)
+          (x.raw left p view (y.grows.trans keep)) (y.raw right p view keep)
   | _,_ => pure ()
   match hx : x.data?, hy : y.data? with
   | some l, some r =>
@@ -133,7 +133,8 @@ def lowerReverse (checks : ListChecks env) (next fallback : Lower env) (Γ : Lis
       if ok : Reverse.nilCheck (context env) then
         return .call ``List.reverseAux (.ternary 6 fun _ => reverse) rfl #[.erased,x.code,y.code]
           ty y.decls (x.grows.trans y.grows) fun p view keep link =>
-            .nilReverse ⟨link.bound,implements link⟩ ok
+            .nilIdentity ⟨link.bound,implements link⟩ (fun w => by cases w <;> rfl)
+              (of_decide_eq_true ok)
               (x.raw left p view (y.grows.trans keep)) (y.raw right p view keep)
     | _,_ => pure ()
     if let .isTrue ok := checks.reverse.get then

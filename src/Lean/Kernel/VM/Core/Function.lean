@@ -471,4 +471,30 @@ def Output.bindBoth (y : Output env Γ b ds) (x : Output env Γ a y.decls)
     rw [ρ.read_closed fn (ρ.read b) 0,ρ.read_closed a (ρ.read b) 0] at run
     exact run
 
+theorem methodCallback {c : Refinement.Context} {prog : Program} {Γ : List Slot}
+    {x : Code} {e : Expr} {first args : FieldTypes} {out : MethodResult} {ty : ScalarType}
+    (h : Parameter c prog Γ x e (.method first out))
+    (inv : Invokes args (.more first out) (.data ty)) :
+    Callback c prog Γ x e args ty := by
+  constructor
+  intro _ ρ limit bindings d st valid live
+  obtain ⟨cb,hv⟩ := h.sound limit bindings d st valid live
+  exact ⟨⟨cb.1.1,fun _ _ fields _ ok _ => inv cb fields ok⟩,hv⟩
+
+def Output.step? {env : Decls} {Γ : List Slot} {e : Expr} {ds : DeclBuffer env}
+    (x : Output env Γ e ds) (types : FieldTypes) :
+    Option { ty // ∀ p : Program, HasFields p → Extends x.decls (linked p) →
+      Callback (contextAt env p) p Γ x.code e types ty } := do
+  match hf : x.result with
+  | .data _ => none
+  | .more first out =>
+    let ⟨⟨actual,.data ty⟩,call⟩ ← invokeTypes (.more first out) (Cases.count types) | none
+    let ⟨joined,_,w⟩ ← Widen.commonFields actual types
+    if ok : joined = actual then
+      return ⟨ty,fun p view h => by
+        have cb := x.sound p view h
+        rw [hf] at cb; subst joined
+        exact methodCallback cb fun fn fields valid => call fn (w _ _ _ fields) valid⟩
+    else none
+
 end Lean.Kernel.VM.Core

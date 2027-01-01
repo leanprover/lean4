@@ -55,8 +55,6 @@ import all Lean.Kernel.VM.Core.Flatten
 import all Lean.Kernel.VM.Core.ListFold
 import all Lean.Kernel.VM.Core.Walk
 import all Lean.Kernel.VM.Core.Fix
-import all Lean.Kernel.VM.Core.Pred
-import all Lean.Kernel.VM.Core.MapClosure
 import all Lean.Kernel.VM.Core.Division
 import all Lean.Kernel.VM.Core.ListRange
 import all Lean.Kernel.VM.Core.Definition

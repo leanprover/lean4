@@ -1,0 +1,242 @@
+/-
+Copyright (c) 2027 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import Init.Data.SInt.Basic
+public import Lean.Data.LBool
+public import Lean.Kernel.VM.PArray
+import Init.Data.Array.Lemmas
+import Init.Data.List.Impl
+import Init.Data.List.Lemmas
+import Init.Omega
+
+/-!
+# Bytecode instructions, universal runtime values, and interpreter state
+-/
+
+namespace Lean.Kernel.VM
+
+@[expose] public section
+
+def maxItems : Nat := 1048576
+
+inductive WordKind where
+  | fin | bitvec
+  | u8 | u16 | u32 | u64
+  | i8 | i16 | i32 | i64
+  deriving DecidableEq, Repr, Inhabited
+
+namespace WordKind
+
+def inductName : WordKind → Name
+  | .fin => ``Fin
+  | .bitvec => ``BitVec
+  | .u8 => ``UInt8
+  | .u16 => ``UInt16
+  | .u32 => ``UInt32
+  | .u64 => ``UInt64
+  | .i8 => ``Int8
+  | .i16 => ``Int16
+  | .i32 => ``Int32
+  | .i64 => ``Int64
+
+def ctorName : WordKind → Name
+  | .fin => ``Fin.mk
+  | .bitvec => ``BitVec.ofFin
+  | .u8 => ``UInt8.ofBitVec
+  | .u16 => ``UInt16.ofBitVec
+  | .u32 => ``UInt32.ofBitVec
+  | .u64 => ``UInt64.ofBitVec
+  | .i8 => ``Int8.ofUInt8
+  | .i16 => ``Int16.ofUInt16
+  | .i32 => ``Int32.ofUInt32
+  | .i64 => ``Int64.ofUInt64
+
+def numParams : WordKind → Nat
+  | .fin | .bitvec => 1
+  | _ => 0
+
+def numFields : WordKind → Nat
+  | .fin => 2
+  | _ => 1
+
+end WordKind
+
+inductive NatOp where
+  | succ | add | sub | mul | div | mod | gcd
+  | land | lor | xor | pow | shiftLeft | shiftRight
+  | beq | ble
+  deriving DecidableEq, Repr, Inhabited
+
+inductive PrimOp where
+  | nat (op : NatOp)
+  | eqRec (skipCheck : Bool)
+  | quotMk
+  | quotLift
+  | quotRecCheck
+  | natFix
+  | natFixStep
+  deriving DecidableEq, Repr, Inhabited
+
+mutual
+inductive Code where
+  | val (v : Value)
+  | erased
+  | stuck (reason : Name)
+  | var (idx : Nat)
+  | letE (val : Code) (body : Code)
+  | closure (arity : Nat) (body : Code)
+  | app (fn : Code) (args : Array Code)
+  | call (declIdx : Nat) (args : Array Code)
+  | ctor (name : Name) (tag : Nat) (lazyMask : Nat) (fields : Array Code)
+  | proj (induct : Name) (idx : Nat) (struct : Code)
+  | cases (induct : Name) (scrut : Code) (branches : Array (Name × Nat × Code))
+  | delay (body : Code)
+  | type (head : Option Name) (args : Array Code)
+  | array (isVec : Bool) (elems : Array Code)
+  | list (elems : Array Code)
+  | prim (op : PrimOp) (args : Array Code)
+
+inductive Value where
+  | nat (n : Nat)
+  | int (i : Int)
+  | word (kind : WordKind) (n : Nat)
+  | array (isVec : Bool) (xs : PArray Value)
+  | ctor (name : Name) (tag : Nat) (fields : Array Value)
+  | fn (arity : Nat) (code : Code) (env : Array Value)
+  | thunk (addr : Nat)
+  | quot (v : Value)
+  | type (head : Option Name) (args : Array Value)
+  | erased
+  | stuck (reason : Name)
+end
+
+instance : Inhabited Code := ⟨.erased⟩
+instance : Inhabited Value := ⟨.erased⟩
+
+namespace Code
+
+mutual
+def size : Code → Nat
+  | .val _ | .erased | .stuck _ | .var _ => 1
+  | .letE v b => 1 + size v + size b
+  | .closure _ b | .delay b | .proj _ _ b => 1 + size b
+  | .app f as => 1 + size f + listSize as.toList
+  | .call _ as | .ctor _ _ _ as | .type _ as | .array _ as | .list as | .prim _ as =>
+    1 + listSize as.toList
+  | .cases _ s bs => 1 + size s + branchListSize bs.toList
+
+def listSize : List Code → Nat
+  | [] => 1
+  | c :: cs => 1 + size c + listSize cs
+
+def branchListSize : List (Name × Nat × Code) → Nat
+  | [] => 1
+  | (_, _, c) :: bs => 1 + size c + branchListSize bs
+end
+
+@[inline] def arraySize (cs : Array Code) : Nat := listSize cs.toList
+@[inline] def branchesSize (bs : Array (Name × Nat × Code)) : Nat := branchListSize bs.toList
+
+theorem listSize_mem_lt {c : Code} {cs : List Code} (h : c ∈ cs) :
+    c.size < listSize cs := by
+  induction cs with
+  | nil => contradiction
+  | cons hd tl ih =>
+    simp only [listSize]
+    rcases List.mem_cons.mp h with rfl | hmem
+    · omega
+    · have := ih hmem; omega
+
+theorem arraySize_elem_lt {cs : Array Code} {i : Nat} (hi : i < cs.size) :
+    cs[i].size < arraySize cs :=
+  listSize_mem_lt (Array.getElem_mem_toList hi)
+
+theorem branchListSize_mem_lt {b : Name × Nat × Code} {bs : List (Name × Nat × Code)} (h : b ∈ bs) :
+    b.2.2.size < branchListSize bs := by
+  induction bs with
+  | nil => contradiction
+  | cons hd tl ih =>
+    rcases hd with ⟨_, _, c⟩
+    simp only [branchListSize]
+    rcases List.mem_cons.mp h with rfl | hmem
+    · dsimp; omega
+    · have := ih hmem; omega
+
+theorem branchesSize_elem_lt {bs : Array (Name × Nat × Code)} {i : Nat} (hi : i < bs.size) :
+    bs[i].2.2.size < branchesSize bs :=
+  branchListSize_mem_lt (Array.getElem_mem_toList hi)
+
+end Code
+
+namespace WordKind
+
+def unpackFields (k : WordKind) (n : Nat) : Array Value :=
+  match k with
+  | .fin => #[.nat n, .erased]
+  | .bitvec => #[.word .fin n]
+  | .u8 | .u16 | .u32 | .u64 => #[.word .bitvec n]
+  | .i8 => #[.word .u8 n]
+  | .i16 => #[.word .u16 n]
+  | .i32 => #[.word .u32 n]
+  | .i64 => #[.word .u64 n]
+
+end WordKind
+
+namespace Value
+
+@[inline] def ofBool (b : Bool) : Value :=
+  if b then .ctor ``Bool.true 1 #[] else .ctor ``Bool.false 0 #[]
+
+def ofList (xs : List Value) : Value :=
+  go xs.reverse (.ctor ``List.nil 0 #[])
+where
+  go : List Value → Value → Value
+    | [], acc => acc
+    | h :: t, acc => go t (.ctor ``List.cons 1 #[h, acc])
+
+def toList? (v : Value) (limit : Nat := maxItems) : Option (Array Value) :=
+  go limit v #[]
+where
+  go : Nat → Value → Array Value → Option (Array Value)
+    | fuel, .ctor name _ fs, acc =>
+      if name == ``List.nil && fs.isEmpty then
+        some acc
+      else
+        match fuel with
+        | 0 => none
+        | fuel' + 1 =>
+          if h : name == ``List.cons && fs.size == 2 then
+            have hsz : 2 = fs.size := (beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).2).symm
+            go fuel' (fs[1]'(hsz ▸ Nat.lt_succ_self 1)) (acc.push (fs[0]'(hsz ▸ Nat.zero_lt_succ 1)))
+          else
+            none
+    | _, _, _ => none
+
+end Value
+
+structure Decl where
+  name      : Name := .anonymous
+  numLevels : Nat  := 0
+  arity     : Nat
+  code      : Code
+  deriving Inhabited
+
+inductive ThunkCell where
+  | uneval (code : Code) (env : Array Value)
+  | blackhole
+  | val (v : Value)
+  deriving Inhabited
+
+structure State where
+  steps : Nat
+  heap  : Array ThunkCell := #[]
+  deriving Inhabited
+
+end
+
+end Lean.Kernel.VM

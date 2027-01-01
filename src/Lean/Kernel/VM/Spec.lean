@@ -114,16 +114,16 @@ public inductive Decls where
 
 public instance : Coe Environment Decls := ⟨.kernel⟩
 
-@[inline] def Decls.find? (decls : Decls) (n : Name) : Option ConstantInfo :=
+@[inline] public def Decls.find? (decls : Decls) (n : Name) : Option ConstantInfo :=
   match decls with
   | .kernel env => env.find? n
   | .custom lookup .. => lookup n
 
-@[inline] def Decls.maxExponent? : Decls → Option Nat
+@[inline] public def Decls.maxExponent? : Decls → Option Nat
   | .kernel _ => none
   | .custom _ maxExponent _ => some maxExponent
 
-@[inline] def Decls.maxShift? : Decls → Option Nat
+@[inline] public def Decls.maxShift? : Decls → Option Nat
   | .kernel _ => none
   | .custom _ _ maxShift => some maxShift
 
@@ -187,7 +187,7 @@ abbrev Eval := Term → List Term → Option Value
 def bool (b : Bool) : Option Value :=
   some (.ctor (if b then ``Bool.true else ``Bool.false) [])
 
-def numBytes (a : Nat) : Nat :=
+public def numBytes (a : Nat) : Nat :=
   if a < 2^63 then 8 else (a.log2 / 64 + 1) * 8
 
 def numeral (limit n : Nat) : Option Value :=
@@ -219,7 +219,9 @@ def proofField (env : Decls) (type : Expr) (field : Nat) : Bool := Id.run do
 
 -- Parameters are fixed by the common type. Once earlier fields agree, any
 -- trailing proofs have convertible types and can be skipped by proof irrelevance.
-def dataFields (env : Decls) (ctor : Name) (size : Nat) : Nat := Id.run do
+-- Only trailing proofs are stripped so dataFields is a simple prefix length;
+-- constructors with non-trailing erased proofs conservatively fail comparison.
+public def dataFields (env : Decls) (ctor : Name) (size : Nat) : Nat := Id.run do
   if size == 0 then return 0
   let some (.ctorInfo c) := env.find? ctor | return size
   return countData c size
@@ -230,7 +232,7 @@ where
 
 -- The kernel computes field zero of string and byte-array literals.
 -- Compare that field only when eta holds and all later fields are proofs.
-def literalLayout (env : Decls) (name ctor : Name) (fields : Nat) : Bool := Id.run do
+public def literalLayout (env : Decls) (name ctor : Name) (fields : Nat) : Bool := Id.run do
   let some (.inductInfo i) := env.find? name | return false
   let some (.ctorInfo c) := env.find? ctor | return false
   return i.hasEta && c.induct == name && i.ctors == [ctor] && c.numParams == 0 &&
@@ -286,7 +288,7 @@ def Term.isAppOfArity : Term → Name → Nat → Bool
   | _, _, _ => false
 
 -- Limit the number of pairs inspected by a single K reduction.
-def maxDataChecks := 16777216
+public def maxDataChecks := 16777216
 
 -- Adding Quot checks the types of Eq and its sole constructor (kernel/quot.cpp).
 -- Also check the constructor name and argument layout used by the shortcut.

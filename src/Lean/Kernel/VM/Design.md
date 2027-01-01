@@ -242,6 +242,12 @@ shared definitions. To keep both cache hits and `.undef` fallbacks cheap:
 * **Scope:** Closed `Bool` decisions entered via `decide` / `decide +kernel`
   hints (`@vmReduce` and `@id (decide p = true) (Eq.refl true)`), controlled by
   `decide -vm`, `LEAN_KERNEL_VM={on,off,check}`, and `leanchecker --no-vm`.
+* **Trailing proof fields in `Eq.rec` comparison:** Normal construction,
+  projection, and pattern matching support proof fields in any position,
+  whereas `Eq.rec` runtime endpoint comparison (`Spec.dataFields` /
+  `Compare.compareHead`) strips only trailing proof fields so the data portion
+  of a constructor is a simple prefix. Dynamic `Eq.rec` transport over
+  constructors with non-trailing erased proofs conservatively returns `.undef`.
 * **Planned V2 extensions:** The V1 architecture is designed so verified native
   builtins for hot library functions (e.g., `String.decEq`, `String.compare`,
   `ByteArray.beq`), packed `Value.bytes` / `Value.str` buffers, an explicit

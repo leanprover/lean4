@@ -405,12 +405,56 @@ bool type_checker::is_prop(expr const & e) {
     return normalizes_to_zero(sort_level(s));
 }
 
+/** \brief Return true iff \c e is a proof */
+bool type_checker::is_proof(expr const & e_) {
+    auto & cache = m_st->m_infer_type[true];
+    if (auto type = cache.find(e_)) {
+        return is_prop(*type);
+    }
+    expr e = e_;
+    while (true) {
+        switch (e.kind()) {
+        case expr_kind::BVar: case expr_kind::MVar:
+            lean_unreachable();
+        case expr_kind::Pi: case expr_kind::Sort: case expr_kind::Lit:
+            return false;
+        case expr_kind::Const: {
+            return is_prop(infer_constant(e, true)); // This can be improved by remarking that, for every declaration, either it's never a proof or there exists a set of level params such that that decl is a proof iff those levels are set to 0. We can cache a mask of levels and simply check each relevant levels are indeed 0 here.
+        }
+        case expr_kind::FVar:{
+            expr ty = m_lctx.get_type(e);
+            return is_prop(ty);
+        }
+        case expr_kind::Proj:
+            return is_prop(infer_proj(e, true)); // This can be improved.
+        case expr_kind::MData:{
+            e = mdata_expr(e);
+            break;
+        }
+        case expr_kind::App:{
+            e = get_app_fn(e);
+            break;
+        }
+        case expr_kind::Lambda: {
+            expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(e), binding_domain(e), binding_info(e));
+            e = instantiate(binding_body(e), fvar);
+            break;
+        }
+        case expr_kind::Let:{
+            expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), let_type(e), let_value(e));
+            e = instantiate(binding_body(e), fvar);
+            break;
+        }
+        }
+    }
+}
+
 optional<expr> type_checker::inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj) {
     return inductive_reduce_rec(env(), e,
                                 [&](expr const & e) { return cheap_rec ? whnf_core(e, cheap_rec, cheap_proj) : whnf(e); },
                                 [&](expr const & e) { return infer(e); },
                                 [&](expr const & e1, expr const & e2) { return is_def_eq(e1, e2); },
-                                [&](expr const & e) { return is_prop(e); });
+                                [&](expr const & e) { return is_proof(e); });
 }
 
 /** \brief Apply normalizer extensions to \c e.
@@ -1057,7 +1101,7 @@ bool type_checker::is_def_eq_app(expr const & t, expr const & s) {
     Return false otherwise. */
 lbool type_checker::is_def_eq_proof_irrel(expr const & t, expr const & s) {
     // Proof irrelevance support for Prop (aka Type.{0})
-    return is_prop(infer_type(t)) ? l_true : l_undef;
+    return is_proof(t) ? l_true : l_undef;
 }
 
 // Without C++20 heterogeneous lookup, `contains` implicitly converts `expr_pair_ref`

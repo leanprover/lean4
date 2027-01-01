@@ -201,6 +201,8 @@ public:
     bool is_def_eq(expr const & t, expr const & s);
     /** \brief Return true iff t is a proposition. */
     bool is_prop(expr const & t);
+    /** \brief Return true iff t is a proof. */
+    bool is_proof(expr const & t);
     /** \brief Return the weak head normal form of \c t. */
     expr whnf(expr const & t);
     /** \brief Return a Sort if \c t is convertible to Sort. Throw an exception otherwise.

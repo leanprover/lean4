@@ -43,18 +43,19 @@ def isIdent (s : String) : Bool :=
 def nameToRaw (n : Name) : String :=
   n.toStringWithSep "." (escape := true)
 
-/-- Whether raw terms can express `n`: `«…»` cannot quote a name component containing `»`, `⟧`
-would end the raw term, and a numeric first component would be read as a string (`«7»`). -/
-def isPrintableName (n : Name) : Bool :=
-  !n.isAnonymous && !n.getRoot.isNum && !n.anyS fun s => s.contains '⟧' || s.contains '»'
+/-- Whether raw terms can express `n`: `«…»` cannot quote a name component containing `»`, and `⟧`
+would end the raw term. With `bare`, `n` is printed where a numeral can occur as well (e.g. a local
+or a universe level parameter), so that its first component cannot be numeric. -/
+def isPrintableName (n : Name) (bare : Bool) : Bool :=
+  !n.isAnonymous && !(bare && n.getRoot.isNum) && !n.anyS fun s => s.contains '⟧' || s.contains '»'
 
-def checkPrintableName (n : Name) : MetaM Unit := do
-  unless isPrintableName n do
-    throwError "raw delab: raw terms cannot express the name `{n}`: it contains `⟧` or `»`, starts \
-      with a number or is anonymous"
+def checkPrintableName (n : Name) (bare : Bool) : MetaM Unit := do
+  unless isPrintableName n bare do
+    throwError "raw delab: raw terms cannot express the name `{n}`: it contains `⟧` or `»`\
+      {if bare then ", starts with a number" else ""} or is anonymous"
 
 partial def checkPrintableLevel : Level → MetaM Unit
-  | .param n => checkPrintableName n
+  | .param n => checkPrintableName n (bare := true)
   | .succ l => checkPrintableLevel l
   | .max a b | .imax a b => do checkPrintableLevel a; checkPrintableLevel b
   | _ => return
@@ -671,7 +672,7 @@ partial def printCore (e : Expr) : PrintM Unit := do
       emit st.names[p]!
     else
       let some decl := (← getLCtx).find? fid | throwError "raw delab: unknown free variable"
-      checkPrintableName decl.userName
+      checkPrintableName decl.userName (bare := true)
       -- the parser resolves the name to the innermost local with that name
       unless (← getLCtx).findFromUserName? decl.userName |>.any (·.fvarId == fid) do
         throwError "raw delab: the local `{decl.userName}` is shadowed by a later local of the \
@@ -685,7 +686,7 @@ partial def printCore (e : Expr) : PrintM Unit := do
     | .succ l => checkPrintableLevel l; emit (appendLevels "Type" [l])
     | l => checkPrintableLevel l; emit (appendLevels "Sort" [l])
   | .const n ls =>
-    checkPrintableName n
+    checkPrintableName n (bare := false)
     for l in ls do checkPrintableLevel l
     emit ("@" ++ nameToRaw n)
     unless ls.isEmpty do
@@ -695,7 +696,7 @@ partial def printCore (e : Expr) : PrintM Unit := do
   | .lit (.byteArrayVal bs) => emit bs.quote
   | .mdata _ e => printTerm e
   | .proj s i e =>
-    checkPrintableName s
+    checkPrintableName s (bare := false)
     emit ("proj @" ++ nameToRaw s ++ " " ++ toString i ++ " ")
     printTerm e
   | .app .. =>
@@ -804,7 +805,7 @@ partial def printHole (e : Expr) : PrintM Unit := do
     ((st.counts, st.memo), { st with counts := {}, memo := {} })
   let ((), cs) := (countOcc ty false ctx).run { counts, memo }
   modify fun st => { st with counts := cs.counts, memo := cs.memo }
-  let nm := if userName.isAnonymous || userName.hasMacroScopes || !isPrintableName userName then "_"
+  let nm := if userName.isAnonymous || userName.hasMacroScopes || !isPrintableName userName (bare := true) then "_"
     else localToRaw userName
   emit ("(?" ++ nm ++ " : ")
   printTerm ty

@@ -187,7 +187,7 @@ example («with» : Nat) : Nat := show_raw_term Nat.add «with» «with»
 def «foo⟧bar» : Nat := 1
 
 /--
-error: raw delab: raw terms cannot express the name `«foo⟧bar»`: it contains `⟧` or `»`, starts with a number or is anonymous
+error: raw delab: raw terms cannot express the name `«foo⟧bar»`: it contains `⟧` or `»` or is anonymous
 -/
 #guard_msgs in
 example : Nat := show_raw_term «foo⟧bar»
@@ -243,3 +243,15 @@ open Lean Meta Elab.RawTerm in
     -- the innermost `x` is fine
     discard <| Delab.exprToRaw x₂
     discard <| Delab.exprToRaw x₁
+
+-- constant names can start with a number, since no numeral can follow the `@`
+/-- info: (@Nat.add @7.foo @7) -/
+#guard_msgs in
+open Lean Meta Elab.RawTerm in
+#eval show MetaM Unit from do
+  let names : List Name := [.num .anonymous 7, .str (.num .anonymous 7) "foo"]
+  for n in names do
+    addDecl <| .defnDecl { name := n, levelParams := [], type := mkConst ``Nat, value := mkNatLit 7, hints := .abbrev, safety := .safe }
+  let e := mkApp2 (mkConst ``Nat.add) (mkConst (.str (.num .anonymous 7) "foo")) (mkConst (.num .anonymous 7))
+  IO.println (← Delab.exprToRaw e)
+  if let some err ← roundtrip e then throwError err

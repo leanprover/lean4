@@ -96,9 +96,8 @@ def scanNat (inp : String) (p : String.Pos.Raw) : Option (Lexed Nat) := Id.run d
     i := i.inc
   return some { val := n, stop := e }
 
-/-- The name component at `i`, appended to `acc`: an identifier, a quoted `«…»` or, if `allowNum`,
-a numeral. -/
-partial def scanComponent (inp : String) (acc : Name) (i : String.Pos.Raw) (allowNum : Bool) :
+/-- The name component at `i`, appended to `acc`: an identifier, a quoted `«…»` or a numeral. -/
+partial def scanComponent (inp : String) (acc : Name) (i : String.Pos.Raw) :
     Except LexError (Option (Lexed Name)) := do
   if i.atEnd inp then return none
   let c := i.get inp
@@ -109,7 +108,6 @@ partial def scanComponent (inp : String) (acc : Name) (i : String.Pos.Raw) (allo
       throw { pos := i, msg := s!"unterminated identifier escape `{idBeginEscape}`" }
     return some { val := .str acc (String.Pos.Raw.extract inp start stop), stop := stop + idEndEscape }
   if c.isDigit then
-    unless allowNum do return none
     return (scanNat inp i).map fun n => { n with val := .num acc n.val }
   unless isIdFirst c do return none
   let stop := rest (i + c)
@@ -125,15 +123,16 @@ where
       let c := j.get inp
       if isIdRest c then rest (j + c) else j
 
-/-- The (possibly dotted) name at `p`, if any. Its first component cannot be a numeral. -/
+/-- The (possibly dotted) name at `p`, if any. Where a numeral can occur as well, e.g. in term
+position, callers check for it first, so that `7` is a numeral and not a name. -/
 partial def scanName? (inp : String) (p : String.Pos.Raw) :
     Except LexError (Option (Lexed Name)) := do
-  let some c ← scanComponent inp .anonymous p false | return none
+  let some c ← scanComponent inp .anonymous p | return none
   loop c
 where
   loop (c : Lexed Name) : Except LexError (Option (Lexed Name)) := do
     if byteAt inp c.stop == '.'.toUInt8 then
-      if let some c' ← scanComponent inp c.val c.stop.inc true then return ← loop c'
+      if let some c' ← scanComponent inp c.val c.stop.inc then return ← loop c'
     return some c
 
 /-- Is the keyword `kw` at position `p`, and not the start of a longer name? -/

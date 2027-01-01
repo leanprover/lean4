@@ -540,8 +540,17 @@ instance : Elab.MonadInfoTree CoreM where
 @[inline] def modifyInstLevelValueCache (f : InstantiateLevelCache → InstantiateLevelCache) : CoreM Unit :=
   modifyCache fun ⟨c₁, c₂⟩ => ⟨c₁, f c₂⟩
 
+private def isIdentityLevelParams : List Name → List Level → Bool
+  | p :: ps, .param p' :: us => p == p' && isIdentityLevelParams ps us
+  | [],      []              => true
+  | _,       _               => false
+
 def instantiateTypeLevelParams (c : ConstantVal) (us : List Level) : CoreM Expr := do
-  if us.isEmpty then return c.type
+  if us.isEmpty || !c.type.hasLevelParam then
+    return c.type
+  if let .param _ :: _ := us then
+    if isIdentityLevelParams c.levelParams us then
+      return c.type
   if let some (us', r) := (← get).cache.instLevelType.find? c.name then
     if us == us' then
       return r
@@ -550,14 +559,18 @@ def instantiateTypeLevelParams (c : ConstantVal) (us : List Level) : CoreM Expr 
   return r
 
 def instantiateValueLevelParams (c : ConstantInfo) (us : List Level) (allowOpaque := false) : CoreM Expr := do
-  if us.isEmpty then
-    if let .defnInfo d := c then return d.value
+  unless c.hasValue (allowOpaque := allowOpaque) do
+    throwError "Not a definition or theorem: {.ofConstName c.name}"
+  let val := c.value! (allowOpaque := allowOpaque)
+  if us.isEmpty || !val.hasLevelParam then
+    return val
+  if let .param _ :: _ := us then
+    if isIdentityLevelParams c.levelParams us then
+      return val
   if let some (us', r) := (← get).cache.instLevelValue.find? c.name then
     if us == us' then
       return r
-  unless c.hasValue (allowOpaque := allowOpaque) do
-    throwError "Not a definition or theorem: {.ofConstName c.name}"
-  let r := c.instantiateValueLevelParams! us (allowOpaque := allowOpaque)
+  let r := val.instantiateLevelParams c.levelParams us
   modifyInstLevelValueCache fun s => s.insert c.name (us, r)
   return r
 

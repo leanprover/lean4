@@ -49,7 +49,7 @@ def pickResult : List Nat → Spec.Term → Spec.Term
 abbrev Slot := InputSlot Spec.Term
 
 namespace Slot
-export InputSlot (value method history siblings recursive ignored children projected child delayed below
+export InputSlot (value method history siblings recursive ignored projected child delayed below
   treeBelow treeDelayed)
 end Slot
 
@@ -229,12 +229,6 @@ def Slot.rep (c : Context) (p : Program) : Slot → ValueRep c
     { holds := fun v t => ∀ i : Nat, i < 2 → ∀ d (s : Store), Produced p s.constants s.memo →
         Realizes (Remember p ((if i = 0 then left else right).rep c p)) s (apply p d v.1 #[.nat i])
           (.proj ``PProd i (.proj ``PProd 0 t))
-      expand := fun _ _ _ red h i hi d s ok =>
-        (h i hi d s ok).expand ((red.receiver _ _).receiver _ _) }
-  | .children out =>
-    { holds := fun v t => ∀ i : Nat, i < 2 → ∀ d (s : Store), Produced p s.constants s.memo →
-        Realizes (Remember p (out.rep c p)) s (apply p d v.1 #[.nat i])
-          (.proj ``PProd 0 (.proj ``PProd i t))
       expand := fun _ _ _ red h i hi d s ok =>
         (h i hi d s ok).expand ((red.receiver _ _).receiver _ _) }
   | .projected ind i out =>
@@ -649,7 +643,6 @@ theorem ScalarType.observes {x : Value × Store} {t u : Spec.Term}
   | choice _ _ l r => exact h.imp l r
   | erased | type | bottom => exact h
   | carrier => exact Carrier.lift h head
-  | tree => exact TreeValue.lift h head
   | family => exact FamilyValue.lift h head
   | chunk | methods => exact h.imp_left fun ⟨vs,r,eq,sp⟩ =>
     ⟨vs,r,eq,fun s => (sp s).lift fun _ h => (head (Returns.of_gives h)).gives⟩

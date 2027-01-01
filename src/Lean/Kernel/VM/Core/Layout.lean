@@ -21,7 +21,6 @@ import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.WrapperCode
 import all Lean.Kernel.VM.Refinement.FieldRules
 import all Lean.Kernel.VM.Refinement.Family
-import all Lean.Kernel.VM.Refinement.TreeValue
 import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Refinement.ListArray
 import all Lean.Kernel.VM.Refinement.ArrayValue
@@ -345,15 +344,6 @@ theorem coversRecord {name : Name} {tag : Nat} {fields : FieldTypes}
   · exact .inl ⟨⟨name,tag,fields⟩,vs,us,_,List.mem_cons_self,.direct eq,h,ret,rfl,cells⟩
   · exact .inr why
 
-theorem coversTree {node tip : Name} {fields : FieldTypes}
-    (fork : r.names[0]? = some node) (leaf : r.names[1]? = some tip) :
-    Covers r (.tree node tip fields)
-      [⟨node,0,fields.withChildren (.tree node tip fields)⟩,⟨tip,1,.nil⟩] := by
-  intro p view v s t x
-  rcases TreeValue.expose x with l | h
-  · exact (coversRecord leaf).include (fun _ hz => List.mem_cons_of_mem _ hz) p view v s t l
-  · exact (coversRecord fork).include (by simp) p view v s t h
-
 def familyRows (r : Eliminator env e) (ty : ScalarType) (ps : FieldTypes)
     (start : Nat) (rows : FamilyRows) :
     Option {xs : List Row // ∀ {i name row}, rows[i]? = some (name,row) →
@@ -392,10 +382,6 @@ def layouts (r : @& Eliminator env e) (src : @& ScalarType) :
       if eq : r.names[tag] = name then
         some ⟨_,coversRecord (by rw [Array.getElem?_eq_getElem bound, eq])⟩
       else none
-    else none
-  | .tree node tip fields =>
-    if h : r.names[0]? = some node ∧ r.names[1]? = some tip then
-      some ⟨_,coversTree h.1 h.2⟩
     else none
   | .family rows payload => do
     let ⟨xs,h⟩ ← familyRows r (.family rows payload) payload 0 rows

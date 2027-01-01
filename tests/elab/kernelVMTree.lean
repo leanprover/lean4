@@ -17,24 +17,22 @@ inductive Tree (α : Type) where
 
 run_cmd do
   let fields := Refinement.FieldTypes.cons .nat .nil
-  let tree := Refinement.ScalarType.tree ``Tree.node ``Tree.tip fields
+  let family := Refinement.ScalarType.family [(``Tree.node,[some 0,none,none]),(``Tree.tip,[])] fields
   let tip := Refinement.ScalarType.record ``Tree.tip 1 .nil
   let fork (l r : Refinement.ScalarType) := Refinement.ScalarType.record ``Tree.node 0
     (.cons .nat (.cons l (.cons r .nil)))
-  let a := fork tree (fork tip tip)
-  let b := fork (fork tip tip) tree
+  let a := fork family (fork tip tip)
+  let b := fork (fork tip tip) family
   for (x,y) in [(a,b),(b,a)] do
-    unless (Widen.common x y).map (·.val) == some (fork tree tree) do
+    unless (Widen.common x y).map (·.val) == some (fork family family) do
       throwError "failed to join tree branches"
-  let family := Refinement.ScalarType.family [(``Tree.node,[some 0,none,none]),(``Tree.tip,[])] fields
-  for layout in [tree,family] do
-    let choice := Refinement.ScalarType.choice tip (fork layout tip)
-    for (x,y) in [(choice,layout),(layout,choice)] do
-      unless (Widen.common x y).map (·.val) == some layout do
-        throwError "failed to join recursive and unfolded layouts"
-    let broken := Refinement.ScalarType.choice tip (fork layout .bool)
-    unless (Widen.common broken layout).isNone && (Widen.common layout broken).isNone do
-      throwError "accepted an incompatible recursive field"
+  let choice := Refinement.ScalarType.choice tip (fork family tip)
+  for (x,y) in [(choice,family),(family,choice)] do
+    unless (Widen.common x y).map (·.val) == some family do
+      throwError "failed to join recursive and unfolded layouts"
+  let broken := Refinement.ScalarType.choice tip (fork family .bool)
+  unless (Widen.common broken family).isNone && (Widen.common family broken).isNone do
+    throwError "accepted an incompatible recursive field"
 
 def root : Tree Nat → Nat
   | .tip => 0

@@ -36,15 +36,13 @@ import all Lean.Kernel.VM.Core.TreeJump
 import all Lean.Kernel.VM.Core.HistoryProofs
 import all Lean.Kernel.VM.Core.AccumulatorRun
 import all Lean.Kernel.VM.Refinement.Cases
-import all Lean.Kernel.VM.Refinement.TreeRules
-import all Lean.Kernel.VM.Refinement.TreeValue
 import all Lean.Kernel.VM.Symbolic
 
 /-! A tree recursion evaluates the minor premise on a reconstructed
-constructor and the history of its two children. -/
+constructor and the history of its children. -/
 
 namespace Lean.Kernel.VM.Core.Tree
-open Lean Refinement Derive BRec.Tree
+open Lean Refinement Derive
 open Soundness (Closed)
 
 def frame (Γ : List Slot) (name : Name) (k : Nat) (fields : FieldTypes) (h : Slot) :=
@@ -155,109 +153,5 @@ theorem branch {head : Locals → List Spec.Term → Spec.Term → Spec.Term}
       simpa [Cases.drop,Locals.push,Soundness.push] using congrArg (fun u : Locals => u.subst 0) shift
     rw [drop,shift,atMajor,args] at r
     exact r
-
-def nodeFields (q : BRec.Tree.Shape) (fields : FieldTypes) :=
-  fields.withChildren (.tree q.node q.tip fields)
-
-def code (q : BRec.Tree.Shape) (Γ : List Slot) (id : Nat) (a b : Code) :=
-  Code.cases q.ind (.var Γ.length) #[q.node,q.tip]
-    #[.letE (.lam 1 (jump id Γ.length (Γ.length+1+q.fields))) b, .letE .erased a]
-
-def IsValue (c : Refinement.Context) (x : Value) : ValueRep c where
-  holds v _ := v.1 = x
-  expand _ _ _ _ h := h
-
-theorem read {c : Refinement.Context} {i d : Nat} {ps : List (ValueRep c)}
-    {node tip : Name} {x : Value} (len : xs.size = i) (valid : Produced p s.constants s.memo)
-    (item : TreeValue c node tip ps x t) :
-    Realizes (Remember p (IsValue c x)) s (demand p d (xs.push x) (.var i)) t := by
-  subst i
-  cases d with
-  | zero => rw [demand.eq_def]; exact fun live => False.elim (live rfl)
-  | succ d =>
-    have idx : (xs.push x)[xs.size]! = x := by simp
-    rw [demand.eq_def]
-    simp only [idx]
-    cases item <;> exact fun _ => ⟨rfl,valid⟩
-
-theorem run {go : Pattern} {q : BRec.Tree.Shape} {ts : FieldTypes} {a b : Code}
-    {x : Value} {prev : Spec.Term}
-    (view : HasFields p) (limit : EnoughBytes (contextAt env p))
-    (slots : Slots (contextAt env p) p Γ xs ρ)
-    (link : Loop.Link p id Γ (code q Γ id a b))
-    (laws : Laws (context env) q go)
-    (layout : q.args = arity out ∧ q.fields = Cases.count ts ∧ q.left = q.fields ∧ q.right = q.fields+1)
-    (z : Fixed (context env) q go) (minor : z.minor = ρ.read f)
-    (base : Branch env p Γ f q.tip 1 .nil .ignored a out)
-    (rhs : Branch env p Γ f q.node 0 (nodeFields q ts) (.children out) b out)
-    (visit : Visit) (ct : Closed t) (cp : Closed prev)
-    (item : TreeValue (contextAt env p) q.node q.tip (ts.reps (contextAt env p)) x t) :
-    Ready env p xs x out (code q Γ id a b) (z.invoke t prev visit) := by
-  induction item generalizing prev visit with
-  | stuck why =>
-    intro d u valid
-    rw [← slotRep]
-    cases d with
-    | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-    | succ d =>
-      refine dispatchVia (out := out) view u
-        (read slots.size valid (TreeValue.stuck (c := contextAt env p) (node := q.node)
-          (tip := q.tip) (ps := ts.reps _) (t := .stuck) why)) ?_
-      exact fun _ _ eq _ => .inr ⟨why,eq⟩
-  | leaf ret =>
-    intro d u valid
-    rw [← slotRep]
-    cases d with
-    | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-    | succ d =>
-      refine dispatchVia (out := out) view u (read slots.size valid
-        (TreeValue.leaf (node := q.node) (ps := ts.reps _) ret)) ?_
-      intro v w eq ok
-      refine .inl ⟨⟨q.tip,1,.nil⟩,#[],.direct eq,rfl,?_⟩
-      rw [slotRep]
-      refine branch (hist := .const ``PUnit.unit 1) limit slots base ok .nil ?_ rfl ?_
-      · intro ws cw hw
-        rw [← minor]
-        exact z.observe visit false (laws _ _) ct cp cp cp cw (hw.trans layout.1.symm) (by simp) rfl ret
-      intro i s h
-      cases i with
-      | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-      | succ i =>
-        rw [eval.eq_def]
-        apply Realizes.tick
-        exact fun _ => ⟨True.intro,h⟩
-  | @fork t vs us lv rv l r ret cells cl cr hl hr left right =>
-    have n : (ts.reps (contextAt env p)).length = q.fields := (reps_length ..).trans layout.2.1.symm
-    obtain ⟨nv,nu,closed⟩ := Accumulator.sizes cells
-    have nd := nu.trans n
-    have full : (us ++ [l,r]).length = q.fields+2 ∧
-        (us ++ [l,r])[q.left]? = some l ∧ (us ++ [l,r])[q.right]? = some r := by
-      rw [layout.2.2.1,layout.2.2.2,← nd]
-      simp
-    intro d u valid
-    rw [← slotRep]
-    cases d with
-    | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-    | succ d =>
-      refine dispatchVia (out := out) view u (read slots.size valid
-        (TreeValue.fork ret cells cl cr hl hr)) ?_
-      intro v w eq ok
-      refine .inl ⟨⟨q.node,0,.nil⟩,(vs ++ [lv,rv]).toArray,.direct eq,rfl,?_⟩
-      rw [slotRep]
-      refine branch (hist := z.pair l r) limit slots rhs ok (TreeValue.fields cells cl cr hl hr) ?_ rfl ?_
-      · intro ws cw hw
-        rw [← minor]
-        exact z.observe visit true (laws _ _) ct cl cr cp cw (hw.trans layout.1.symm)
-          (by intro u hu; simp at hu; rcases hu with h|rfl|rfl; exact closed _ h; exact cl; exact cr) full ret
-      intro i s h
-      cases i with
-      | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-      | succ i =>
-        rw [eval.eq_def]
-        apply Realizes.tick
-        intro _
-        refine ⟨?_,h⟩
-        rw [show q.fields = vs.toArray.size from (nv.trans n).symm,← List.append_toArray]
-        exact select (vs := vs.toArray) (v := .ctor q.node 0 (vs.toArray ++ #[lv,rv])) (s := debit s) view slots.size link (left .left cl cr) (right .right cr cl)
 
 end Lean.Kernel.VM.Core.Tree

@@ -111,10 +111,6 @@ def admits (ind : Name) (ty : ScalarType) : Option (PLift (Admits ind ty)) := do
       intro c v s t h
       change FamilyValue _ _ _ _ _ at h
       cases h <;> simp))⟩
-  | .tree .. => return ⟨.inr (.inr (by
-      intro c v s t h
-      change TreeValue _ _ _ _ _ _ at h
-      cases h <;> simp))⟩
   | _ => none
 
 theorem smaller {ind names v a s t} {fields : Array Value} (view : HasFields p)

@@ -44,9 +44,6 @@ def chooseAt (id other dst i j endSlot : Nat) :=
 
 def choose (id : Nat) := chooseAt id id
 
-def jump (id dst first : Nat) :=
-  choose id dst first (first+1) (first+2)
-
 def IsIndex (c : Refinement.Context) (i : Nat) : ValueRep c where
   holds v _ := v.1 = .nat i
   expand _ _ _ _ h := h
@@ -132,26 +129,5 @@ theorem chooseReady {first second other : Nat} {otherBody : Code}
     rw [← len,getElem!_pos,Array.getElem_append_right] <;> simp <;> try omega
     exact Array.getElem_append_left bound
   | _+2 => omega
-
-theorem selectAt {t : Spec.Term} {first second : Nat}
-    (lpos : vs[first]? = some lv) (rpos : vs[second]? = some rv) (view : HasFields p) (len : xs.size = Γ.length)
-    (link : Loop.Link p id Γ body)
-    (l : Ready env p xs lv out body (.proj ``PProd 0 (.proj ``PProd 0 t)))
-    (r : Ready env p xs rv out body (.proj ``PProd 0 (.proj ``PProd 1 t))) :
-    ((Slot.children out).rep (contextAt env p) p).holds
-      (.fn 1 (choose id Γ.length (Γ.length+1+first) (Γ.length+1+second) (Γ.length+1+vs.size)) (xs.push v ++ vs),s) t := by
-  exact chooseReady (out := fun _ => out) (target := fun i => .proj ``PProd 0 (.proj ``PProd i t))
-    lpos rpos view len link link l r
-
-theorem select {t : Spec.Term} (view : HasFields p) (len : xs.size = Γ.length)
-    (link : Loop.Link p id Γ body)
-    (l : Ready env p xs lv out body (.proj ``PProd 0 (.proj ``PProd 0 t)))
-    (r : Ready env p xs rv out body (.proj ``PProd 0 (.proj ``PProd 1 t))) :
-    ((Slot.children out).rep (contextAt env p) p).holds
-      (.fn 1 (jump id Γ.length (Γ.length+1+vs.size)) (xs.push v ++ (vs ++ #[lv,rv])),s) t := by
-  have lpos : (vs ++ #[lv,rv])[vs.size]? = some lv := by simp
-  have rpos : (vs ++ #[lv,rv])[vs.size+1]? = some rv := by simp
-  simpa only [jump,Array.size_append,show #[lv,rv].size = 2 from rfl,Nat.add_assoc] using
-    selectAt (v := v) (s := s) lpos rpos view len link l r
 
 end Lean.Kernel.VM.Core.Tree

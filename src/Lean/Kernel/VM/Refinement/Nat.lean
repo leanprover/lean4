@@ -157,30 +157,6 @@ def RecordRep (c : Context) (name : Name) (tag : Nat) (ps : List (ValueRep c)) :
     RecordFields c ps vs.toList us) ∨ ∃ reason, v.1 = .stuck reason
   expand _ _ _ red h := h.imp_left fun ⟨vs, hv, us, ret, fields⟩ => ⟨vs, hv, us, red ret, fields⟩
 
-/-- All finite trees with the same payload share one representation.
-The node's last two fields are its recursive children. -/
-inductive TreeValue (c : Context) (node tip : Name) (ps : List (ValueRep c)) :
-    Value → Spec.Term → Prop where
-  | stuck (why : Name) {t : Spec.Term} : TreeValue c node tip ps (.stuck why) t
-  | leaf {t : Spec.Term} (ret : Returns c t [] (.ctor tip [])) : TreeValue c node tip ps (.ctor tip 1 #[]) t
-  | fork {t : Spec.Term} {vs : List Value} {us : List Spec.Term} {l r : Value} {a b : Spec.Term} (ret : Returns c t [] (.ctor node (us ++ [a,b])))
-      (data : RecordFields c ps vs us)
-      (cl : Soundness.Closed a) (cr : Soundness.Closed b)
-      (left : TreeValue c node tip ps l a) (right : TreeValue c node tip ps r b) :
-      TreeValue c node tip ps (.ctor node 0 (vs ++ [l,r]).toArray) t
-
-theorem TreeValue.lift {c : Context} {node tip ps v t u}
-    (h : TreeValue c node tip ps v u) (red : ∀ ⦃v⦄, Returns c u [] v → Returns c t [] v) :
-    TreeValue c node tip ps v t := by
-  cases h with
-  | stuck => exact .stuck _
-  | leaf ret => exact .leaf (red ret)
-  | fork ret data cl cr left right => exact .fork (red ret) data cl cr left right
-
-def TreeRep (c : Context) (node tip : Name) (ps : List (ValueRep c)) : ValueRep c where
-  holds result t := TreeValue c node tip ps result.1 t
-  expand _ _ _ red h := h.lift (fun _ ret => red ret)
-
 mutual
 inductive FamilyValue (c : Context) (rows : FamilyRows) (ps : List (ValueRep c)) :
     Value → Spec.Term → Prop where
@@ -311,7 +287,6 @@ def ScalarType.rep (c : Context) : ScalarType → ValueRep c
       holds := fun v _ => v.1 = .erased ∨ ∃ reason, v.1 = .stuck reason
       expand := fun _ _ _ _ h => h }
   | .record name tag types => RecordRep c name tag (types.reps c)
-  | .tree node tip payload => TreeRep c node tip (payload.reps c)
   | .family rows payload => FamilyRep c rows (payload.reps c)
   | .emptyList _ => RecordRep c ``List.nil 0 []
   | .list elem => ListRep (elem.rep c)
@@ -473,7 +448,7 @@ variable {ty : ScalarType} {p : Program} {s : Store} {env : Array Value} {x y : 
 theorem ScalarType.independent (ty : ScalarType) : Independent (ty.rep c) := by
   induction ty using ScalarType.rec (motive_2 := fun _ => True) (motive_3 := fun _ => True) with
   | nil | cons | method | saturated | data | more => trivial
-  | nat | natCase | int | bool | erased | type | carrier | bottom | record | tree | family | emptyList | list | chunk | methods | option | quot | quotFn
+  | nat | natCase | int | bool | erased | type | carrier | bottom | record | family | emptyList | list | chunk | methods | option | quot | quotFn
   | bytes | string | utf8 | enum => exact fun _ _ _ h _ => h
   | choice _ _ l r => exact fun _ _ _ h t => h.imp (fun a => l a t) (fun b => r b t)
   | array _ ih => exact storedIndependent ih
@@ -488,7 +463,6 @@ theorem ScalarType.stuck (ty : ScalarType) (c : Context) (s : Store) (reason : N
   | nil | cons | method | saturated | data | more => trivial
   | choice _ _ l _ => exact .inl l
   | carrier => exact Carrier.stuck _ _
-  | tree => exact TreeValue.stuck _
   | family => exact FamilyValue.stuck _
   | bottom => exact ⟨reason,rfl⟩
   | _ => exact .inr ⟨reason,rfl⟩
@@ -506,7 +480,6 @@ theorem ScalarType.notThunk {v : Value} (h : (ty.rep c).holds (v, s) t) :
   | choice _ _ l r =>
     exact Or.elim h l r
   | carrier => change Carrier c (.thunk i) t at h; cases h
-  | tree => change TreeValue c _ _ _ (.thunk i) t at h; cases h
   | family => change FamilyValue c _ _ (.thunk i) t at h; cases h
   | type => rcases h with ⟨_,_,h⟩ | ⟨_,h⟩ <;> contradiction
   | bottom => obtain ⟨_,h⟩ := h; contradiction

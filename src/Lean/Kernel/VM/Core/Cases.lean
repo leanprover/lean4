@@ -113,7 +113,7 @@ theorem widen {p : Program} {z : Row} {code : Code} {x y : MethodResult}
 
 def multiple : ScalarType → Bool
   | .family rows _ => rows.length ≥ 2
-  | .choice .. | .tree .. | .nat | .int | .bool | .list .. | .chunk .. => true
+  | .choice .. | .nat | .int | .bool | .list .. | .chunk .. => true
   | _ => false
 
 def motiveResult? (motive major : Expr) (after : List Expr) : Option Expr := do

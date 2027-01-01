@@ -68,7 +68,6 @@ inductive ScalarType where
   | bottom
   | int
   | record (ctor : Name) (tag : Nat) (types : FieldTypes)
-  | tree (node tip : Name) (payload : FieldTypes)
   | family (rows : FamilyRows) (payload : FieldTypes)
   | emptyList (elem : ScalarType)
   | list (elem : ScalarType)
@@ -95,7 +94,6 @@ with
     | .bottom => 8
     | .int => 9
     | .record n _ fs => mixHash n.hash fs.layoutHash
-    | .tree n _ fs => mixHash n.hash fs.layoutHash
     | .family rows fs => mixHash 12 (mixHash (familyRowsHash rows) fs.layoutHash)
     | .emptyList a => mixHash 13 a.layoutHash
     | .list a => mixHash 14 a.layoutHash
@@ -320,7 +318,6 @@ inductive InputSlot (α : Type) where
   | ignored
   | value (ty : ScalarType)
   | child (out : MethodResult)
-  | children (out : MethodResult)
   | siblings (left right : MethodResult)
   | projected (ind : Name) (i : Nat) (out : MethodResult)
   | typeHint (ty : MethodResult)

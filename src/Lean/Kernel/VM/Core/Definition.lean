@@ -334,7 +334,7 @@ def paired (next : Lower env) (Γ Δ : List Slot) (n : Name) (dom : @& Expr)
 -- Only branching layouts need to be marked as visited.
 mutual
 def keepLayout : ScalarType → StateM (Std.HashSet ScalarType) Bool
-  | t@(.record _ _ fs) | t@(.tree _ _ fs) | t@(.family _ fs) => do
+  | t@(.record _ _ fs) | t@(.family _ fs) => do
     if ← modifyGet (·.containsThenInsert t) then return false
     keepFieldLayout fs
   | t@(.choice a b) => do
@@ -1090,7 +1090,7 @@ def definedApplication (std : Option (PLift (Numerals env))) (next : Lower env)
   -- visible at the projections inside a helper that receives the history.
   let history := args.any fun x => (!x.isBVar && historyOperand env Γ x) ||
     x.isBVar && (Γ[x.bvarIdx!]? matches
-      some (.below ..) | some (.treeBelow ..) | some (.child ..) | some (.children ..) | some (.siblings ..) |
+      some (.below ..) | some (.treeBelow ..) | some (.child ..) | some (.siblings ..) |
       some (.history ..) | some (.projected ``PProd 0 _))
   -- A partial application to a delayed recursive hypothesis must unfold
   -- rather than evaluating the hypothesis eagerly to construct a closure.

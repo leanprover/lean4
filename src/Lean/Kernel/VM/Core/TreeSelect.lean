@@ -74,12 +74,6 @@ theorem requestAt {c : Refinement.Context} {p : Program} {Γ : List Slot} {i j :
   rw [show out.slot.rep c p = out.rep c p by cases out <;> rfl]
   exact requestSound (out := out) (fun ρ => ρ.read e) atSlot plain use limit slots d s valid
 
-theorem requestChild {c : Refinement.Context} {p : Program} {Γ : List Slot} {i j : Nat}
-    {out : MethodResult} (atSlot : Γ[j]? = some (.children out)) (side : i < 2) :
-    Parameter c p Γ (request (Γ.length-1-j) i)
-      (.proj ``PProd 0 (.proj ``PProd i (.bvar j))) out.slot := by
-  exact requestAt atSlot rfl (fun _ _ _ h => h i side)
-
 theorem requestSibling {c : Refinement.Context} {p : Program} {Γ : List Slot} {i j : Nat}
     {left right : MethodResult} (atSlot : Γ[j]? = some (.siblings left right)) (side : i < 2) :
     Parameter c p Γ (request (Γ.length-1-j) i)

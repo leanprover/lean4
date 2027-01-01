@@ -36,8 +36,6 @@ import all Lean.Kernel.VM.Core.TreeJump
 import all Lean.Kernel.VM.Core.HistoryProofs
 import all Lean.Kernel.VM.Core.AccumulatorRun
 import all Lean.Kernel.VM.Refinement.Cases
-import all Lean.Kernel.VM.Refinement.TreeRules
-import all Lean.Kernel.VM.Refinement.TreeValue
 import all Lean.Kernel.VM.Symbolic
 
 import all Lean.Kernel.VM.Core.TreeRun
@@ -52,7 +50,7 @@ import all Lean.Kernel.VM.Refinement.Definition
 /-! Compile a recursive branch with a known constructor and a slot for its history. -/
 
 namespace Lean.Kernel.VM.Core.Tree
-open Lean Refinement Derive BRec.Tree
+open Lean Refinement Derive
 
 variable {env : Decls} {Γ : List Slot} {ds : DeclBuffer env} {e : Expr}
 

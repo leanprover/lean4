@@ -23,7 +23,6 @@ import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Refinement.Record
-import all Lean.Kernel.VM.Refinement.TreeRules
 import all Lean.Kernel.VM.Refinement.Family
 import all Lean.Kernel.VM.Refinement.BRecAccumulatorRules
 import all Lean.Kernel.VM.Run

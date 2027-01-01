@@ -384,11 +384,6 @@ def project (next : Lower env) (ind : Name) (i : Nat) (e : Expr) (ds : DeclBuffe
         return ⟨ds,request (Γ.length-1-j) i,(if i = 0 then left else right),.refl,fun _ _ _ => by
           rw [eq,ok.1,ok.2.1]
           exact requestSibling l ok.2.2⟩
-    | some (.children out) =>
-      if ok : ind = ``PProd ∧ i = 0 ∧ side < 2 then
-        return ⟨ds,request (Γ.length-1-j) side,out,.refl,fun _ _ _ => by
-          rw [eq,ok.1,ok.2.1]
-          exact requestChild l ok.2.2⟩
     | _ => pure ()
   | .bvar j =>
     match l : Γ[j]? with

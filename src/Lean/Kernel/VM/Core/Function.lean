@@ -391,7 +391,7 @@ def apply (next : Lower env) {e : Expr} (fn : Expr) (args : List Expr)
   if typeArgument fn args || args.any fun x => (!x.isBVar && historyOperand env Γ x) ||
       x.isBVar && (Γ[x.bvarIdx!]? matches
       some (.projected ..) | some (.below ..) | some (.treeBelow ..) | some (.child ..) |
-      some (.children ..) | some (.siblings ..) | some .ignored) then
+      some (.siblings ..) | some .ignored) then
     let b ← beta fn args
     let r ← next Γ b.expr ds
     return r.expand fun ρ => by rw [source]; exact b.valid ρ

@@ -14,7 +14,6 @@ import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Uncurry
 import all Lean.Kernel.VM.Refinement.Callback
 import all Lean.Kernel.VM.Refinement.Family
-import all Lean.Kernel.VM.Refinement.TreeValue
 import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec
@@ -233,7 +232,7 @@ def remember (x y : ScalarType) (k : Unit → MergeM (Join x y)) : MergeM (Join 
   -- list has a single suffix to visit.
   match x, y with
   | .record _ i _, .record _ j _ => if i != j then return ← k ()
-  | .tree .., .record .. | .family .., .record .. => pure ()
+  | .family .., .record .. => pure ()
   | .choice (.choice ..) (.choice ..), _ => pure ()
   | _, _ => return ← k ()
   let key : MergeKey := ⟨x,y⟩
@@ -434,20 +433,6 @@ def merge (fuel : Nat) (x y : ScalarType)
     return ⟨out,l.trans s,fun c v u h => Or.elim h ((r.trans s) c v u) (t c v u)⟩
   | .record n tag fs =>
     match (dependent := true) x with
-    | .tree node tip fields =>
-      if leaf : tag = 1 ∧ n = tip ∧ fs = .nil then
-        return ⟨.tree node tip fields,refl,by
-          obtain ⟨rfl,rfl,rfl⟩ := leaf
-          exact fun _ _ _ h => TreeValue.ofTip h⟩
-      if fork : tag = 0 ∧ n = node then
-        let child := ScalarType.tree node tip fields
-        let ⟨out,_,w⟩ ← mergeFields (@merge k) (fields.withChildren child) fs
-        if eq : out = fields.withChildren child then
-          return ⟨child,refl,by
-            obtain ⟨rfl,rfl⟩ := fork
-            subst out
-            exact fun c v t h => TreeValue.ofNode (record w c v t h)⟩
-      failure
     | .family rows payload =>
       match atRow : rows[tag]? with
       | some (m,row) =>
@@ -482,15 +467,6 @@ def merge (fuel : Nat) (x y : ScalarType)
       return ⟨ty,l,r⟩
     | .choice a b =>
       let ⟨ty,r,l⟩ ← merge k (.family rows payload) (.choice a b)
-      return ⟨ty,l,r⟩
-    | _ => failure
-  | .tree node tip fields =>
-    match (dependent := true) x with
-    | .record n tag fs =>
-      let ⟨ty,r,l⟩ ← merge k (.tree node tip fields) (.record n tag fs)
-      return ⟨ty,l,r⟩
-    | .choice a b =>
-      let ⟨ty,r,l⟩ ← merge k (.tree node tip fields) (.choice a b)
       return ⟨ty,l,r⟩
     | _ => failure
   | _ => failure

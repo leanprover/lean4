@@ -7,6 +7,7 @@ module
 prelude
 public import Lean.Meta.Sym.SymM
 import Lean.Meta.Sym.ReplaceS
+import Lean.Meta.Sym.MaxFVar
 import Init.Omega
 namespace Lean.Meta.Sym
 open Lean.Meta.Sym.Internal
@@ -134,5 +135,53 @@ public def mkForallFVarsS (xs : Array Expr) (e : Expr) : SymM Expr := do
     let decl ← x.fvarId!.getDecl
     let type ← abstractFVarsPrefix decl.type i xs
     mkForallS decl.userName decl.binderInfo type b
+
+/--
+Abstracts free variables `xs[0...n)` in the proof `e`, like `abstractFVarsPrefix`. It builds the result
+with the plain `Expr` constructors, because proofs stay out of the table of maximally shared terms.
+It returns a subterm unchanged if the maximal free variable of the subterm (see `getMaxFVar?`)
+precedes `xs[0]`.
+-/
+def abstractFVarsPrefixProof (e : Expr) (n : Nat) (xs : Array Expr) : SymM Expr := do
+  let n := min n xs.size
+  if !e.hasFVar || n == 0 then return e
+  let minIndex := (← xs[0]!.fvarId!.getDecl).index
+  let ys := xs.extract 0 n
+  let toDeBruijn? (fvarId : FVarId) : Option Nat :=
+    ys.findIdx? (·.fvarId! == fvarId) |>.map (n - 1 - ·)
+  let cached (e : Expr) (offset : Nat) (k : StateT (Std.HashMap (ExprPtr × Nat) Expr) SymM Expr) :
+      StateT (Std.HashMap (ExprPtr × Nat) Expr) SymM Expr := do
+    if !e.hasFVar then return e
+    if let some maxFVarId ← getMaxFVar? e then
+      if (← maxFVarId.getDecl).index < minIndex then return e
+    let key := (⟨e⟩, offset)
+    if let some r := (← get)[key]? then return r
+    let r ← k
+    modify (·.insert key r)
+    return r
+  let rec visit (e : Expr) (offset : Nat) : StateT (Std.HashMap (ExprPtr × Nat) Expr) SymM Expr := do
+    match e with
+    | .fvar fvarId => return (toDeBruijn? fvarId).map (mkBVar <| offset + ·) |>.getD e
+    | .lit _ | .mvar _ | .bvar _ | .const _ _ | .sort _ => return e
+    | .app f a => cached e offset do return e.updateApp! (← visit f offset) (← visit a offset)
+    | .mdata _ b => cached e offset do return e.updateMData! (← visit b offset)
+    | .proj _ _ b => cached e offset do return e.updateProj! (← visit b offset)
+    | .forallE _ d b _ =>
+      cached e offset do return e.updateForallE! (← visit d offset) (← visit b (offset + 1))
+    | .lam _ d b _ =>
+      cached e offset do return e.updateLambdaE! (← visit d offset) (← visit b (offset + 1))
+    | .letE _ t v b _ => cached e offset do
+      return e.updateLetE! (← visit t offset) (← visit v offset) (← visit b (offset + 1))
+  visit e 0 |>.run' {}
+
+/--
+The counterpart of `mkLambdaFVarsS` for proofs: it abstracts with `abstractFVarsPrefixProof` and binds
+with `mkLambda`. Makes the same assumptions as `abstractFVarsRange`.
+-/
+public def mkLambdaFVarsProof (xs : Array Expr) (e : Expr) : SymM Expr := do
+  let b ← abstractFVarsPrefixProof e xs.size xs
+  xs.size.foldRevM (init := b) fun i _ b => do
+    let decl ← xs[i].fvarId!.getDecl
+    return mkLambda decl.userName decl.binderInfo (← abstractFVarsPrefixProof decl.type i xs) b
 
 end Lean.Meta.Sym

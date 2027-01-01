@@ -249,15 +249,16 @@ static inline uint64_t hash_object(char const * p, size_t sz) {
             std::memcpy(&w2, p + 16, 8); std::memcpy(&w3, p + 24, 8); std::memcpy(&w4, p + 32, 8);
             return hash_words_5(w0, w1, w2, w3, w4);
         }
+        size_t aligned = (sz + 7) & ~size_t(7);
         uint64_t h = sz ^ kHashC0;
         size_t i = 0;
-        for (; i + 16 <= sz; i += 16) {
+        for (; i + 16 <= aligned; i += 16) {
             uint64_t w0, w1;
             std::memcpy(&w0, p + i, 8);
             std::memcpy(&w1, p + i + 8, 8);
             h = hash_mum(w0 ^ h, w1 ^ kHashC1);
         }
-        if (i < sz) {
+        if (i < aligned) {
             uint64_t w0;
             std::memcpy(&w0, p + i, 8);
             h = hash_mum(w0 ^ h, kHashC2);
@@ -463,6 +464,9 @@ object_offset object_compactor::compact_miss(object * o, uint64_t h, obj_slot * 
             return off;
         }
     }
+    if (LEAN_UNLIKELY(m_rec_depth >= kMaxRecDepth))
+        return compact_deep(o);
+    m_rec_depth++;
     size_t sz_before = m_obj_table.size();
     uint8_t tag = lean_ptr_tag(o);
 #ifdef LEAN_TAG_COUNTERS
@@ -471,12 +475,241 @@ object_offset object_compactor::compact_miss(object * o, uint64_t h, obj_slot * 
     object_offset off = LEAN_LIKELY(tag <= LeanMaxCtorTag)
         ? insert_constructor(o, tag)
         : compact_special(o, tag);
+    m_rec_depth--;
     // `m_obj_table` is insert-only: if its size did not change while compacting `o`'s children,
     // `s` is still valid and empty, skipping a second hash probe.
     if (m_obj_table.size() != sz_before)
         s = m_obj_table.find_empty(h);
     m_obj_table.insert(s, obj_slot{o, off});
     return off;
+}
+
+__attribute__((noinline))
+object_offset object_compactor::compact_deep(object * root) {
+    struct deep_frame {
+        object *         m_obj;
+        object * const * m_children;
+        object *         m_single_child;
+        size_t           m_tmp_base;
+        size_t           m_idx;
+        size_t           m_num_children;
+    };
+    std::vector<deep_frame> stack;
+
+    auto enter_node = [&](object * cur, object_offset & out_off) -> bool {
+        if (lean_is_scalar(cur)) {
+            out_off = cur;
+            return true;
+        }
+        uint64_t ch = obj_slot::hash(cur);
+        obj_slot * cs = m_obj_table.find(ch, [=](obj_slot const & s) { return s.m_obj == cur; });
+        if (!cs->empty()) {
+            out_off = cs->m_offset;
+            return true;
+        }
+        if (LEAN_UNLIKELY(!m_dep_regions.empty()) && !lean_has_rc(cur)) {
+            if (find_in_dep_regions(cur, out_off)) {
+                m_obj_table.insert(cs, obj_slot{cur, out_off});
+                return true;
+            }
+        }
+        uint8_t tag = lean_ptr_tag(cur);
+#ifdef LEAN_TAG_COUNTERS
+        g_tag_counters[tag]++;
+#endif
+        if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
+            unsigned n = lean_ctor_num_objs(cur);
+            if (n == 0) {
+                out_off = insert_generic_constructor(cur, tag, 0, small_object_byte_size(cur));
+                m_obj_table.insert(cs, obj_slot{cur, out_off});
+                return true;
+            }
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, lean_ctor_obj_cptr(cur), nullptr, m_tmp.push_frame(n), 0, n});
+            return false;
+        }
+        switch (tag) {
+        case LeanString:
+            out_off = insert_string(cur);
+            m_obj_table.insert(cs, obj_slot{cur, out_off});
+            return true;
+        case LeanScalarArray:
+            out_off = insert_sarray(cur);
+            m_obj_table.insert(cs, obj_slot{cur, out_off});
+            return true;
+        case LeanArray: {
+            size_t n = array_size(cur);
+            if (n == 0) {
+                out_off = insert_array(cur);
+                m_obj_table.insert(cs, obj_slot{cur, out_off});
+                return true;
+            }
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, lean_array_cptr(cur), nullptr, m_tmp.push_frame(n), 0, n});
+            return false;
+        }
+        case LeanThunk:
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, nullptr, lean_thunk_get(cur), m_tmp.push_frame(1), 0, 1});
+            return false;
+        case LeanTask:
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, nullptr, lean_task_get(cur), m_tmp.push_frame(1), 0, 1});
+            return false;
+        case LeanPromise:
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, nullptr, reinterpret_cast<object *>(lean_to_promise(cur)->m_result),
+                             m_tmp.push_frame(1), 0, 1});
+            return false;
+        case LeanRef:
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, nullptr, lean_to_ref(cur)->m_value, m_tmp.push_frame(1), 0, 1});
+            return false;
+        case LeanClosure: {
+            if (!m_allow_closures) {
+                throw exception("Closures cannot be compacted (unless explicitly calling "
+                                "`CompactedRegion.save (allowClosures := true)`). One possible cause of this error is "
+                                "trying to store a function in a persistent environment extension.");
+            }
+            unsigned n = lean_to_closure(cur)->m_num_fixed;
+            if (n == 0) {
+                out_off = insert_closure(cur);
+                m_obj_table.insert(cs, obj_slot{cur, out_off});
+                return true;
+            }
+            if (stack.empty()) stack.reserve(256);
+            stack.push_back({cur, lean_to_closure(cur)->m_objs, nullptr, m_tmp.push_frame(n), 0, n});
+            return false;
+        }
+        case LeanExternal:
+            throw exception("external objects cannot be compacted");
+        default:
+            lean_unreachable();
+        }
+    };
+
+    object_offset root_off;
+    if (enter_node(root, root_off))
+        return root_off;
+
+    while (true) {
+        deep_frame & f = stack.back();
+        if (f.m_idx < f.m_num_children) {
+            object * child = f.m_children ? f.m_children[f.m_idx] : f.m_single_child;
+            object_offset child_off;
+            if (enter_node(child, child_off)) {
+                m_tmp[f.m_tmp_base + f.m_idx] = child_off;
+                f.m_idx++;
+            }
+            continue;
+        }
+
+        deep_frame done = f;
+        stack.pop_back();
+        object * cur = done.m_obj;
+        size_t base  = done.m_tmp_base;
+        size_t n     = done.m_num_children;
+        uint8_t tag  = lean_ptr_tag(cur);
+        object_offset off;
+
+        if (LEAN_LIKELY(tag <= LeanMaxCtorTag)) {
+            size_t sz = small_object_byte_size(cur);
+            size_t objs_end = sizeof(lean_object) + n * sizeof(void*);
+            object * new_o = static_cast<object *>(alloc_uninit(sz));
+            lean_set_non_heap_header(new_o, sz, tag, static_cast<unsigned>(n));
+            std::memcpy(lean_ctor_obj_cptr(new_o), m_tmp.ptr(base), n * sizeof(void*));
+            if (sz > objs_end)
+                std::memcpy(reinterpret_cast<char *>(new_o) + objs_end,
+                            reinterpret_cast<char const *>(cur) + objs_end,
+                            sz - objs_end);
+            m_tmp.pop_frame(base);
+            off = save_max_sharing(new_o, sz);
+        } else {
+            switch (tag) {
+            case LeanArray: {
+                size_t obj_sz = sizeof(lean_array_object) + sizeof(void*) * n;
+                lean_array_object * new_o = static_cast<lean_array_object *>(alloc_aligned(obj_sz));
+                lean_set_non_heap_header_for_big(&new_o->m_header, LeanArray, 0);
+                new_o->m_size     = n;
+                new_o->m_capacity = n;
+                std::memcpy(new_o->m_data, m_tmp.ptr(base), n * sizeof(void*));
+                m_tmp.pop_frame(base);
+                off = save_max_sharing(&new_o->m_header, obj_sz);
+                break;
+            }
+            case LeanThunk: {
+                object_offset c = m_tmp[base];
+                m_tmp.pop_frame(base);
+                constexpr size_t sz = sizeof(lean_thunk_object);
+                lean_thunk_object * r = static_cast<lean_thunk_object *>(alloc_aligned(sz));
+                lean_set_non_heap_header(&r->m_header, sz, LeanThunk, lean_ptr_other(cur));
+                r->m_value.store(c, std::memory_order_relaxed);
+                r->m_closure.store(nullptr, std::memory_order_relaxed);
+                off = save_max_sharing(&r->m_header, sz);
+                break;
+            }
+            case LeanTask: {
+                object_offset c = m_tmp[base];
+                m_tmp.pop_frame(base);
+                lean_assert(lean_to_task(cur)->m_imp.load(std::memory_order_relaxed) == nullptr);
+                constexpr size_t sz = sizeof(lean_task_object);
+                lean_task_object * r = static_cast<lean_task_object *>(alloc_aligned(sz));
+                lean_set_non_heap_header(&r->m_header, sz, LeanTask, lean_ptr_other(cur));
+                r->m_value.store(c, std::memory_order_relaxed);
+                r->m_imp.store(nullptr, std::memory_order_relaxed);
+                off = save_max_sharing(&r->m_header, sz);
+                break;
+            }
+            case LeanPromise: {
+                object_offset c = m_tmp[base];
+                m_tmp.pop_frame(base);
+                constexpr size_t sz = sizeof(lean_promise_object);
+                lean_promise_object * r = static_cast<lean_promise_object *>(alloc_aligned(sz));
+                lean_set_non_heap_header(&r->m_header, sz, LeanPromise, lean_ptr_other(cur));
+                r->m_result = reinterpret_cast<lean_task_object *>(c);
+                off = save_max_sharing(&r->m_header, sz);
+                break;
+            }
+            case LeanRef: {
+                object_offset c = m_tmp[base];
+                m_tmp.pop_frame(base);
+                constexpr size_t sz = sizeof(lean_ref_object);
+                lean_ref_object * r = static_cast<lean_ref_object *>(alloc_aligned(sz));
+                lean_set_non_heap_header(&r->m_header, sz, LeanRef, lean_ptr_other(cur));
+                r->m_value = c;
+                off = offset_of(&r->m_header);
+                break;
+            }
+            case LeanClosure: {
+                lean_closure_object * src = lean_to_closure(cur);
+                size_t sz = sizeof(lean_closure_object) + sizeof(void*) * n;
+                lean_closure_object * r = static_cast<lean_closure_object *>(alloc_aligned(sz));
+                lean_set_non_heap_header(&r->m_header, sz, LeanClosure, lean_ptr_other(cur));
+                r->m_fun = src->m_fun;
+                std::memset(reinterpret_cast<char *>(r) + offsetof(lean_closure_object, m_arity), 0,
+                            offsetof(lean_closure_object, m_objs) - offsetof(lean_closure_object, m_arity));
+                r->m_arity     = src->m_arity;
+                r->m_num_fixed = src->m_num_fixed;
+                std::memcpy(r->m_objs, m_tmp.ptr(base), n * sizeof(void*));
+                m_tmp.pop_frame(base);
+                size_t fn_field_off = reinterpret_cast<char *>(&r->m_fun) - reinterpret_cast<char *>(m_begin);
+                m_closure_offsets.push_back(fn_field_off);
+                off = offset_of(&r->m_header);
+                break;
+            }
+            default:
+                lean_unreachable();
+            }
+        }
+
+        uint64_t ch = obj_slot::hash(cur);
+        m_obj_table.insert(m_obj_table.find_empty(ch), obj_slot{cur, off});
+        if (stack.empty())
+            return off;
+        deep_frame & parent = stack.back();
+        m_tmp[parent.m_tmp_base + parent.m_idx] = off;
+        parent.m_idx++;
+    }
 }
 
 __attribute__((noinline))
@@ -710,13 +943,20 @@ object_offset object_compactor::insert_promise(object * o) {
 
 void object_compactor::operator()(object * o) {
     lean_assert(m_tmp.empty());
-    // Allocate the root-address slot first (see below). We store an offset rather
-    // than a pointer because `m_begin` may be reallocated while compacting `o`.
-    size_t root_offset =
-        static_cast<char *>(alloc(sizeof(object_offset))) - static_cast<char *>(m_begin);
-    object_offset off = to_offset(o);
-    object_offset * root = reinterpret_cast<object_offset *>(static_cast<char *>(m_begin) + root_offset);
-    *root = off;
+    m_rec_depth = 0;
+    try {
+        // Allocate the root-address slot first (see below). We store an offset rather
+        // than a pointer because `m_begin` may be reallocated while compacting `o`.
+        size_t root_offset =
+            static_cast<char *>(alloc(sizeof(object_offset))) - static_cast<char *>(m_begin);
+        object_offset off = to_offset(o);
+        object_offset * root = reinterpret_cast<object_offset *>(static_cast<char *>(m_begin) + root_offset);
+        *root = off;
+    } catch (...) {
+        m_tmp.pop_frame(0);
+        m_rec_depth = 0;
+        throw;
+    }
 }
 
 region_reader::region_reader(size_t sz, void * data, void * base_addr,

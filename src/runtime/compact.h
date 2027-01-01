@@ -120,6 +120,7 @@ public:
 };
 
 class object_compactor {
+    static constexpr unsigned kMaxRecDepth = 512;
     // Maps the objects we have already processed to their offsets.
     struct obj_slot {
         object *      m_obj;
@@ -177,7 +178,8 @@ class object_compactor {
     std::vector<region_view> m_dep_regions;
     // Buffer-relative byte offsets of every compacted closure's `m_fun` field
     std::vector<size_t> m_closure_offsets;
-    bool m_allow_closures = false;
+    bool     m_allow_closures = false;
+    unsigned m_rec_depth      = 0;
     // On-disk base address used for `mmap`ing compacted regions without relocations
     // References within the compacted region are rewritten by subtracting `m_begin` and adding `m_base_addr`
     // In the simplest case `base_addr == nullptr`, we get region-relative pointers
@@ -227,6 +229,7 @@ class object_compactor {
     object_offset to_offset_non_scalar(object * o);
     bool find_in_dep_regions(object * o, object_offset & off) const;
     object_offset compact_miss(object * o, uint64_t h, obj_slot * s);
+    object_offset compact_deep(object * root);
     object_offset compact_special(object * o, uint8_t tag);
     object_offset insert_constructor(object * o, uint8_t tag);
     object_offset insert_generic_constructor(object * o, uint8_t tag, unsigned num_objs, size_t sz);

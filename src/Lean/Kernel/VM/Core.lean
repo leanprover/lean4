@@ -57,7 +57,6 @@ import all Lean.Kernel.VM.Core.Walk
 import all Lean.Kernel.VM.Core.Fix
 import all Lean.Kernel.VM.Core.Pred
 import all Lean.Kernel.VM.Core.MapClosure
-import all Lean.Kernel.VM.Core.PMap
 import all Lean.Kernel.VM.Core.Division
 import all Lean.Kernel.VM.Core.ListRange
 import all Lean.Kernel.VM.Core.Definition
@@ -295,7 +294,7 @@ def namedApplication (lib : Library env) (next : Lower env) (n : @& Name) :
   if let .str _ "brecOn" := n then
     if n == ``Nat.brecOn || n == ``List.brecOn then
       if lib.config.specializeLoops then
-        if let some x := Countdown.emit next Γ e ds <|> PMap.emit Γ e ds then return x
+        if let some x := Countdown.emit next Γ e ds <|> Walk.Map.lowerPMap Γ e ds then return x
       return ← Accumulator.emit lib.config.specializeLoops lib.natRec lib.listRec next Γ e ds
     if let some x := Tree.emit next Γ e ds then return x
   let route := routeOf n

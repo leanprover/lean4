@@ -12,6 +12,7 @@ import all Lean.Kernel.VM.Core.Definition
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Arrays
 import all Lean.Kernel.VM.Refinement.Traversal
+import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Core.Emit
 import all Lean.Kernel.VM.Core.Record
 import all Lean.Kernel.VM.Core.Function
@@ -31,17 +32,138 @@ import all Lean.Kernel.VM.Refinement.Uncurry
 import all Lean.Kernel.VM.Refinement.StrictCall
 import all Lean.Kernel.VM.Refinement.ListDispatch
 import all Lean.Kernel.VM.Refinement.ChunkRead
+import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Derive
 import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.ArrayOpsProofs
 
-/-! Compile List.map as a loop with a reversed accumulator. -/
+/-! Compile `List.map` and `List.pmap` as tail-recursive loops with a reversed accumulator. -/
 
 namespace Lean.Kernel.VM.Core.Walk.Map
 open Lean Derive Refinement
-open Soundness (Closed slots slots_closed fill run_ok LoopSpec tailPattern tailPattern_eq)
+open Soundness (Closed slots slots_closed fill fill_closed run_ok LoopSpec tailPattern tailPattern_eq)
 open ArrayOps (Spine)
+
+namespace PMapRule
+
+-- `operator` assigns holes 6, 7 and 8 to the last three binders.
+-- Holes 4 and 5 hold the head and tail of the list; hole 1 holds the major premise.
+def subject (e : Expr) := (operator 0 e).replace (fun i => if i = 7 then .hole 1 else .hole i)
+
+def empty : Case := [⟨.call 1 [], ``List.nil, []⟩]
+def full : Case := [⟨.call 1 [], ``List.cons, [.hole 4,.hole 5]⟩]
+
+def recur (g l h : Pattern) := Pattern.app (.proj ``PProd 0 (.app g l)) h
+def child (g : Pattern) := recur g (.hole 1) (.hole 6)
+
+def next (g h k : Pattern) :=
+  Head.ctor ``List.cons [.app (.app (.hole 8) (.hole 4)) h, recur g (.hole 5) k]
+
+def keep (i : Nat) : Pattern := if i < 8 then .stuck else .hole i
+
+structure Rule (c : Refinement.Context) (g pat : Pattern) : Prop where
+  nil : Derive.run c.env c.limit empty pat = some (.ctor ``List.nil [])
+  cons : ∃ h k, h.bounded 0 ∧ k.bounded 0 ∧
+    Derive.run c.env c.limit full pat = some (next g h k)
+  fixed : g.replace keep = g
+  closed : g.bounded 0
+
+def check (c : Refinement.Context) (pat : Pattern) :
+    Option {g : Pattern // Rule c g pat ∧ Rule c g (child g)} := do
+  let some (.ctor _ [.app _ h,.app (.proj _ _ (.app g _)) k]) := Derive.run c.env c.limit full pat
+    | none
+  let ok := fun p => Derive.run c.env c.limit empty p = some (.ctor ``List.nil []) ∧
+    Derive.run c.env c.limit full p = some (next g h k)
+  if eq : ok pat ∧ ok (child g) ∧ h.bounded 0 ∧ k.bounded 0 ∧ g.replace keep = g ∧ g.bounded 0 then
+    return ⟨g,by
+      obtain ⟨⟨an,ac⟩,⟨bn,bc⟩,ch,ck,f,b⟩ := eq
+      exact ⟨⟨an,⟨h,k,ch,ck,ac⟩,f,b⟩,⟨bn,⟨h,k,ch,ck,bc⟩,f,b⟩⟩⟩
+  else none
+
+def inputs (ρ : Locals) (xs pr x t : Spec.Term) : Nat → Spec.Term
+  | 4 => x
+  | 5 => t
+  | 6 => pr
+  | 1 => xs
+  | i => ρ.subst (i-6)
+
+def task (ρ : Locals) (pat : Pattern) (xs pr : Spec.Term) :=
+  fill (inputs ρ xs pr .stuck .stuck) pat
+
+variable {c : Refinement.Context} {ρ : Locals} {g pat : Pattern} {e : Expr} {xs x t pr : Spec.Term}
+
+theorem inputs_closed (a : Closed xs) (b : Closed pr) (d : Closed x) (f : Closed t) :
+    ∀ i, Closed (inputs ρ xs pr x t i) := by
+  intro i
+  unfold inputs
+  split <;> first | assumption | exact ρ.closed _
+
+theorem Rule.stable (r : Rule c g pat) (ρ : Locals) (xs pr x t : Spec.Term) :
+    fill (inputs ρ xs pr x t) g = fill (fun i => ρ.subst (i-6)) g := by
+  rw [← r.fixed, Soundness.fill_replace, Soundness.fill_replace]
+  congr 1; funext i
+  match i with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | _+8 => rfl
+
+theorem read (ρ : Locals) (e : Expr) (x t : Spec.Term) :
+    fill (inputs ρ (ρ.subst 1) (ρ.subst 0) x t) (subject e) = ρ.read e := by
+  rw [subject,Soundness.fill_replace]
+  unfold Locals.read
+  let σ := inputs ρ (ρ.subst 1) (ρ.subst 0) x t
+  suffices lemma : ∀ d, fill (fun i => fill σ (if i = 7 then .hole 1 else .hole i))
+      (operator d e) = Spec.read e d ρ.subst from lemma 0
+  intro d
+  induction e generalizing d <;> simp_all only [Spec.read, operator, fill]
+  split
+  · rfl
+  · simp only [fill]
+    generalize _ - d = i
+    match i with
+    | 0 | 1 | _+2 => rfl
+
+theorem task_closed (ρ : Locals) (rule : Rule c g pat) (cx : Closed xs) (ch : Closed pr) :
+    Closed (task ρ (child g) xs pr) := by
+  have cl := fill_closed (inputs_closed (ρ := ρ) cx ch
+    (x := .stuck) (t := .stuck) (by intro _ _; rfl) (by intro _ _; rfl)) rule.closed
+  intro a d
+  simp only [task,child,recur,fill,Spec.subst,cl a d]
+  change ((Spec.Term.proj _ _ (.app _ (Spec.subst xs a d))).app (Spec.subst pr a d)) = _
+  rw [cx a d,ch a d]; rfl
+
+theorem Rule.observeNil (r : Rule c g pat) (a : Closed xs) (b : Closed pr)
+    (ret : Returns c xs [] (.ctor ``List.nil [])) :
+    Returns c (task ρ pat xs pr) [] (.ctor ``List.nil []) := by
+  refine Returns.of_gives (run_ok (inputs_closed a b (by intro _ _; rfl) (by intro _ _; rfl)) ?_
+    r.nil ⟨0,fun _ _ => rfl⟩)
+  intro z hz
+  obtain rfl := List.mem_singleton.mp hz
+  exact ⟨_,ret.gives,fun _ => rfl⟩
+
+theorem Rule.observeCons (r : Rule c g pat) (a : Closed xs) (b : Closed pr) (d : Closed x)
+    (f : Closed t) (ret : Returns c xs [] (.ctor ``List.cons [x,t]))
+    (shape : pat = subject e ∧ xs = ρ.subst 1 ∧ pr = ρ.subst 0 ∨ pat = child g) :
+    ∃ h k, Closed h ∧ Closed k ∧ Returns c (task ρ pat xs pr) []
+      (.ctor ``List.cons [.app (.app (ρ.subst 2) x) h, task ρ (child g) t k]) := by
+  let σ := inputs ρ xs pr x t
+  have eq : task ρ pat xs pr = fill σ pat := by
+    rcases shape with ⟨rfl,rfl,rfl⟩ | rfl
+    · exact (read ρ e _ _).trans (read ρ e x t).symm
+    · unfold task child recur σ
+      simp only [fill,r.stable]; rfl
+  obtain ⟨h,k,ch,ck,hk⟩ := r.cons
+  have cl := inputs_closed (ρ := ρ) a b d f
+  refine ⟨fill σ h,fill σ k,fill_closed cl ch,fill_closed cl ck,?_⟩
+  rw [eq]
+  refine Returns.of_gives (run_ok cl ?_ hk ?_)
+  · intro z hz
+    obtain rfl := List.mem_singleton.mp hz
+    exact ⟨_,ret.gives,fun _ => rfl⟩
+  · unfold next task child recur
+    simp only [Soundness.job,List.map_cons,List.map_nil,fill,σ,r.stable]
+    exact ⟨0,fun _ _ => rfl⟩
+
+end PMapRule
 
 variable {c : Refinement.Context} {a b f z t u : Spec.Term} {v init fn : Value}
   {prog : Program} {s : Store} {ty elem : ScalarType} {Γ : List Slot}
@@ -153,10 +275,57 @@ theorem store (bound : idx < prog.decls.size)
     intro v w h
     exact ih v h.1 d w h.2
 
-
-def body (i ins rev : Nat) :=
+def body (i ins rev : Nat) (callArgs : Array Code := #[.var 3]) :=
   BRec.dispatchCode 1 #[.call rev #[.var 2],
-    .letE (.call ins #[.app (.var 0) #[.var 3],.var 2]) (.jump i #[(1,4),(2,5)])]
+    .letE (.call ins #[.app (.var 0) callArgs,.var 2]) (.jump i #[(1,4),(2,5)])]
+
+theorem genericLoop {xs : List Value} {r : Option Value} {ins rev : Nat} {callArgs : Array Code}
+    {R : Spec.Term → Spec.Term → Prop} {rem : Spec.Term}
+    (view : HasFields prog) (bound : idx < prog.decls.size)
+    (op : prog.decls[idx]!.op = .body (body idx ins rev callArgs)) (len : prog.decls[idx]!.arity = 3)
+    (ib : ins < prog.decls.size) (io : Implements prog.decls[ins]!.op (.binary push))
+    (rb : rev < prog.decls.size) (ro : Implements prog.decls[rev]!.op (.unary close))
+    (onNil : ∀ {t rem}, Closed t → R t rem →
+      Soundness.Gives (Soundness.call c.model t []) (.ctor ``List.nil []) →
+      Returns c rem [] (.ctor ``List.nil []))
+    (onCons : ∀ {t rem x tail v acc u w}, Closed t → Closed u → Closed w → R t rem →
+      (elem.rep c).holds (x,s) u →
+      Soundness.Gives (Soundness.call c.model t []) (.ctor ``List.cons [u,w]) →
+      ∃ headTerm nextRem, Closed headTerm ∧ Closed nextRem ∧
+        Returns c rem [] (.ctor ``List.cons [headTerm,nextRem]) ∧
+        Ready c prog #[fn,v,acc,x,tail] (.app (.var 0) callArgs) ty headTerm ∧
+        R w nextRem)
+    (ct : Closed t) (hR : R t rem)
+    (layout : Chunk.Layout v xs r)
+    (sp : Spine c.model (fun x z => (elem.rep c).holds (x,s) z) xs r t)
+    (ok : Acc c ty goal rem acc) :
+    Ready c prog #[fn,v,acc] (body idx ins rev callArgs) (.chunk ty) goal := by
+  induction layout generalizing t rem acc with
+  | blocked why =>
+    exact dispatch view rfl (.inr (.inr ⟨why,rfl⟩)) (by nofun) (by intro x y h; contradiction)
+  | nil =>
+    cases sp with
+    | nil g =>
+      refine dispatch (v := .ctor ``List.nil 0 #[]) view rfl (.inl rfl) (fun _ => ?_) ?_
+      · exact done rb ro rfl ok (onNil ct hR g)
+      · intro x y h
+        change Value.ctor ``List.nil 0 #[] = _ at h
+        cases h
+  | @cons x xs v tail r head suffix ih =>
+    cases sp with
+    | @cons _ _ _ _ u w hv hu hw hg rest =>
+      refine dispatch (v := v) view rfl (.inr (.inl ⟨x,tail,head⟩)) ?_ ?_
+      · intro hv
+        subst v
+        change Value.ctor ``List.nil 0 #[] = _ at head
+        cases head
+      intro x' tail' eq
+      rw [head] at eq
+      cases eq
+      obtain ⟨headTerm,nextRem,cHead,cNext,cell,step,hNext⟩ := onCons ct hu hw hR hv hg
+      refine store ib io rfl ok cHead cNext cell step ?_
+      intro a ha
+      exact jump bound op len (by simp [moveSlots]) (ih hw hNext rest ha)
 
 theorem loop {p q : Pattern} {xs : List Value} {r : Option Value} {ins rev : Nat}
     (view : HasFields prog) (bound : idx < prog.decls.size)
@@ -174,46 +343,31 @@ theorem loop {p q : Pattern} {xs : List Value} {r : Option Value} {ins rev : Nat
     (fresh : ∀ x y, fill (slots a b f a t x y) q = fill (slots a b f a t) q)
     (ok : Acc c ty goal (fill (slots a b f a t) q) acc) :
     Ready c prog #[fn,v,acc] (body idx ins rev) (.chunk ty) goal := by
-  induction layout generalizing t q acc with
-  | blocked why =>
-    exact dispatch view rfl (.inr (.inr ⟨why,rfl⟩)) (by nofun) (by intro x y h; contradiction)
-  | nil =>
-    cases sp with
-    | nil g =>
-      refine dispatch (v := .ctor ``List.nil 0 #[]) view rfl (.inl rfl) (fun _ => ?_) ?_
-      · exact done rb ro rfl ok (.of_gives (TraversalRule.readNil ct ca cb' cf g hn))
-      · intro x y h
-        change Value.ctor ``List.nil 0 #[] = _ at h
-        cases h
-  | @cons x xs v tail r head suffix ih =>
-    cases sp with
-    | @cons _ _ _ _ u w hv hu hw hg rest =>
-      refine dispatch (v := v) view rfl (.inr (.inl ⟨x,tail,head⟩)) ?_ ?_
-      · intro hv
-        subst v
-        change Value.ctor ``List.nil 0 #[] = _ at head
-        cases head
-      intro x' tail' eq
-      rw [head] at eq
-      cases eq
-      have step : Ready c prog #[fn,v,acc,x,tail] (.app (.var 0) #[.var 3]) ty (.app f u) := by
-        refine invoke (xs := #[x]) (us := [u]) rfl cb ?_ (.cons hu (ScalarType.restate hv) .nil)
-        intro k st
-        rw [evalArgs.eq_def]
-        rfl
-      have cell := run_ok (slots_closed ca cb' cf ca ct hu hw) (ctx := c.model)
-        (v := .ctor ``List.cons [.app f u,fill (slots a b f a t u w) (tailPattern .map p)])
+  let R : Spec.Term → Spec.Term → Prop := fun t' rem' =>
+    ∃ q', Derive.run c.env c.limit [Loop.nilInput] q' = some (.ctor ``List.nil []) ∧
+      Derive.run c.env c.limit [Loop.consInput] q' =
+        some (.ctor ``List.cons [.app (.hole 2) (.hole 5),tailPattern .map p]) ∧
+      (∀ x y, fill (slots a b f a t' x y) q' = fill (slots a b f a t') q') ∧
+      rem' = fill (slots a b f a t') q'
+  refine genericLoop (R := R) view bound op len ib io rb ro ?_ ?_ ct ⟨q,hn,hc,fresh,rfl⟩ layout sp ok
+  · rintro t' _ ct' ⟨q',hn',_,_,rfl⟩ g
+    exact .of_gives (TraversalRule.readNil ct' ca cb' cf g hn')
+  · rintro t' _ x tail v acc u w ct' hu hw ⟨q',_,hc',fresh',rfl⟩ hv hg
+    refine ⟨.app f u, fill (slots a b f a w) p, fun x d => by rw [Spec.subst,cf,hu],
+      fill_closed (TraversalRule.closedSlots ca cb' cf hw) spec.closed, ?_, ?_,
+      ⟨p, spec.nil, spec.cons, fun _ _ => spec.fresh .., rfl⟩⟩
+    · have cell := run_ok (slots_closed ca cb' cf ca ct' hu hw) (ctx := c.model)
+        (v := .ctor ``List.cons [.app f u,fill (slots a b f a t' u w) (tailPattern .map p)])
         (by
           intro i hi
           obtain rfl := List.mem_singleton.mp hi
-          exact ⟨_,hg,fun _ => rfl⟩) hc ⟨0,fun _ _ => rfl⟩
-      rw [tailPattern_eq spec,fresh u w] at cell
-      have app : Closed (.app f u) := fun x d => by rw [Spec.subst,cf,hu]
-      have closed := Soundness.fill_closed (TraversalRule.closedSlots ca cb' cf hw) spec.closed
-      refine store ib io rfl ok app closed (.of_gives cell) step ?_
-      intro a ha
-      exact jump bound op len (by simp [moveSlots])
-        (ih hw rest spec.nil spec.cons (fun _ _ => spec.fresh ..) ha)
+          exact ⟨_,hg,fun _ => rfl⟩) hc' ⟨0,fun _ _ => rfl⟩
+      rw [tailPattern_eq spec,fresh' u w] at cell
+      exact .of_gives cell
+    · refine invoke (xs := #[x]) (us := [u]) rfl cb ?_ (.cons hu (ScalarType.restate hv) .nil)
+      intro k st
+      rw [evalArgs.eq_def]
+      rfl
 
 theorem code {α β src step : Expr} {univ other : Level} {ins rev : Nat}
     (view : HasFields prog)
@@ -248,6 +402,63 @@ theorem code {α β src step : Expr} {univ other : Level} {ins rev : Nat}
   exact loop view bound op len ib io rb ro spec hf.1 (ρ.read_closed α)
     (ρ.read_closed β) (ρ.read_closed step) (ρ.read_closed src) layout (sp s') hn hc
     (fun _ _ => rfl) nil k _ (by rw [countCall_constants, countCall_memo]; exact prev)
+
+def pmapSig (elem : ScalarType) := FieldTypes.cons elem (.cons .erased .nil)
+
+def PMapCallable (c : Refinement.Context) (p : Program) (slot : Slot) (elem ty : ScalarType) :=
+  ∀ v t, (slot.rep c p).holds v t → (CallbackRep c p (pmapSig elem) ty).holds v t
+
+theorem pmapCode {src : ScalarType} {hf fnSlot s₀ s₁ s₂ : Slot} {g : Pattern} {ins rev : Nat}
+    (view : HasFields prog) (bound : idx < prog.decls.size)
+    (op : prog.decls[idx]!.op = .body (body idx ins rev #[.var 3,.erased])) (len : prog.decls[idx]!.arity = 3)
+    (ib : ins < prog.decls.size) (io : Implements prog.decls[ins]!.op (.binary push))
+    (rb : rev < prog.decls.size) (ro : Implements prog.decls[rev]!.op (.unary close))
+    (kind : src = .list elem ∨ src = .chunk elem) (cb : PMapCallable c prog fnSlot elem ty)
+    (initial : PMapRule.Rule c g (PMapRule.subject e)) (childOk : PMapRule.Rule c g (PMapRule.child g)) :
+    NatCode c prog [hf,.value src,fnSlot,s₀,s₁,s₂] (.call idx #[.var 3,.var 4,.erased]) e (.chunk ty) := by
+  constructor
+  intro frame ρ _ slots depth st valid
+  have source : (src.rep c).holds (frame[4]!,st) (ρ.subst 1) := slots.valid 1 _ rfl st
+  have values : (ChunkRep (elem.rep c)).holds (frame[4]!,st) (ρ.subst 1) := by
+    rcases kind with rfl|rfl
+    · exact source.imp_left fun ⟨xs,eq,cells⟩ => ⟨xs,none,eq.symm ▸ Chunk.Layout.plain xs,cells⟩
+    · exact source
+  obtain ⟨vs,r,layout,cells⟩ := Chunk.expose values
+  have fnOk : (CallbackRep c prog (pmapSig elem) ty).holds (frame[3]!,st) (ρ.subst 2) :=
+    cb _ _ (slots.valid 2 fnSlot rfl st)
+  cases depth with
+  | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
+  | succ d =>
+    apply Realizes.evalBody bound op (by simp [len])
+    apply BRec.forward (s := debit st) c (by simp [BRec.simple]) valid
+    intro u prev
+    have copy : ([Code.var 3, .var 4, .erased].map (BRec.value frame)).toArray =
+        #[frame[3]!, frame[4]!, .erased] := rfl
+    rw [Array.empty_append, copy, len]
+    refine ⟨rfl, fun k => ?_⟩
+    let R : Spec.Term → Spec.Term → Prop := fun xs' rem' =>
+      ∃ pat pr, Closed pr ∧ PMapRule.Rule c g pat ∧
+        (pat = PMapRule.subject e ∧ xs' = ρ.subst 1 ∧ pr = ρ.subst 0 ∨ pat = PMapRule.child g) ∧
+        rem' = PMapRule.task ρ pat xs' pr
+    have initR : R (ρ.subst 1) (ρ.read e) :=
+      ⟨PMapRule.subject e, ρ.subst 0, ρ.closed 0, initial, .inl ⟨rfl,rfl,rfl⟩,
+        (PMapRule.read ρ e .stuck .stuck).symm⟩
+    refine genericLoop (R := R) view bound op len ib io rb ro ?_ ?_
+      (ρ.closed 1) initR layout (cells st) nil k _
+      (by rw [countCall_constants, countCall_memo]; exact prev)
+    · rintro t' _ ct' ⟨pat,pr,cpr,rule,_,rfl⟩ g'
+      exact rule.observeNil ct' cpr (.of_gives g')
+    · rintro t' _ x tail v acc u' w ct' hu hw ⟨pat,pr,cpr,rule,shape,rfl⟩ hv hg
+      obtain ⟨pf,pr',cpf,cpr',ret⟩ := rule.observeCons ct' cpr hu hw (.of_gives hg) shape
+      refine ⟨.app (.app (ρ.subst 2) u') pf, PMapRule.task ρ (PMapRule.child g) w pr',
+        fun a d => by simp only [Spec.subst,ρ.closed 2 a d,hu a d,cpf a d],
+        PMapRule.task_closed ρ rule hw cpr', ret, ?_,
+        ⟨_, pr', cpr', childOk, .inr rfl, rfl⟩⟩
+      refine invoke (xs := #[x,.erased]) (us := [u',pf]) rfl fnOk ?_
+        (.cons hu (ScalarType.restate hv) (.cons cpf (fun _ => .inl rfl) .nil))
+      intro k' st'
+      rw [evalArgs.eq_def]
+      rfl
 
 theorem mapNil {α β src step : Expr} {univ other : Level}
     (hn : Derive.run c.env c.limit [Loop.nilInput] Loop.map.start = some (.ctor ``List.nil []))
@@ -337,5 +548,48 @@ def lower (checks : ListChecks env) (next fallback : Lower env)
             (f.valid p view end₀) (input p view (f.grows.trans end₀))
     else general ()
   | _ => fallback Γ _ ds
+
+def pmapResult (elem : ScalarType) (fn : Slot) :
+    Option {ty : ScalarType // ∀ c p, PMapCallable c p fn elem ty} := do
+  match (dependent := true) fn with
+  | .method first out _ =>
+    let ⟨⟨actual,.data ty⟩,call⟩ ← invokeTypes (.more first out) 2 | none
+    if ok : actual = pmapSig elem then
+      return ⟨ty,fun _ _ _ _ cb => by
+        subst actual
+        exact ⟨cb.1.1,fun _ _ fields _ ok _ => call cb fields ok⟩⟩
+    else none
+  | .maker n tag 2 =>
+    return ⟨.record n tag (pmapSig elem),fun _ _ _ _ h => h _ rfl⟩
+  | _ => none
+
+def lowerPMap (Γ : List Slot) (e : Expr) (ds : DeclBuffer env) :
+    Option (Output env Γ e ds) := do
+  guard (e.isAppOfArity ``List.brecOn 5)
+  match (dependent := true) Γ with
+  | [_,.value src,fn,_,_,_] =>
+    let ⟨elem,kind⟩ ← (show Option {ty // src = .list ty ∨ src = .chunk ty} from
+      match src with
+      | .list ty => some ⟨ty,.inl rfl⟩
+      | .chunk ty => some ⟨ty,.inr rfl⟩
+      | _ => none)
+    let ⟨ty,cb⟩ ← pmapResult elem fn
+    let ⟨g,initial,child⟩ ← PMapRule.check (context env) (PMapRule.subject e)
+    let add : Decl := ⟨``List.cons,2,3,0,.prim (.binary push),false⟩
+    let rev : Decl := ⟨``List.reverse,1,1,0,.prim (.unary close),false⟩
+    let ds₁ := ds.push add
+    let ds₂ := ds₁.push rev
+    let decl : Decl := ⟨``List.pmap,3,7,0,.body (body ds₂.size ds.size ds₁.size #[.var 3,.erased]),false⟩
+    return .scalar (ds₂.push decl) (.call ds₂.size #[.var 3,.var 4,.erased]) (.chunk ty)
+      ((Extends.push _).trans ((Extends.push _).trans (.push decl))) fun p view keep => by
+        obtain ⟨lt,atIndex⟩ := keep.last
+        have end₂ := (Extends.push decl).trans keep
+        have end₁ := (Extends.push rev).trans end₂
+        exact pmapCode (g := g) view lt (by rw [atIndex]) (by rw [atIndex])
+          end₁.last.1 ⟨_,_,by rw [end₁.last.2]⟩ end₂.last.1 ⟨_,_,by rw [end₂.last.2]⟩
+          kind (cb _ _)
+          ⟨initial.nil,initial.cons,initial.fixed,initial.closed⟩
+          ⟨child.nil,child.cons,child.fixed,child.closed⟩
+  | _ => none
 
 end Lean.Kernel.VM.Core.Walk.Map

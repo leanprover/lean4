@@ -1,8 +1,6 @@
 module
 
-public import Lean.Compiler.LCNF.Semantics.ToImpureOk
-public import Verif.VerifiedLcnfImpure.Proofs.Statements.Assumptions
-public import Verif.VerifiedLcnfImpure.Proofs.Statements.Pipeline
+public import Verif.VerifiedLcnfImpure.Proofs.Infra.Passes
 
 /-!
 The end-to-end correctness statement of the compiler
@@ -70,6 +68,16 @@ theorem impurePipeline_correct
               (Heap.Env.withBuiltins
                 (Heap.ofImpure s'.sigs consts G consts (boxingContracts s₀.env s' auxs Δb)))
               d' := by
-  sorry
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+      r₁, r₂, r₃, r₄, r₅, r₆, r₇, r₈, r₉, r₁₀, r₁₁, r₁₂, r₁₃, r₁₄⟩ :=
+    impurePipeline_runs hrun
+  obtain ⟨auxs, haux, hwf, htk, hheap⟩ := rc_chain h₀ r₁ r₂ r₃ r₄ r₅ r₆ r₇ r₈ r₉ r₁₀
+  obtain ⟨hS, hD, hn, hh⟩ := after_rc hwf htk r₁₁ r₁₂ r₁₃ r₁₄
+  rw [boxingContracts_congr hS, hS]
+  refine ⟨auxs, fun a ha => ?_, fun Δ consts G hA hc hG hp => ?_⟩
+  · obtain ⟨hs, ⟨x, hx, he⟩, hsrc⟩ := haux a ha
+    obtain ⟨x', hx', he'⟩ := hn x hx
+    exact ⟨hD ▸ hs, ⟨x', hx', he'.trans he⟩, hsrc⟩
+  exact hh.plain _ _ (hheap Δ consts G hA hc hG hp)
 
 end Lean.Compiler.LCNF

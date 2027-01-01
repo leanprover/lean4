@@ -44,6 +44,7 @@ inductive Zipper (α : Type u) (β : Type v) where
 
 def Zipper.prependNode (node : Node α β) (z : Zipper α β) : Zipper α β :=
   match node with
+  | .empty => z
   | .entries es => .consEntries es.toSubarray z
   | .collision keys vals hsz => .consCollision keys[*...*] vals[*...*] (by simpa) z
 
@@ -73,6 +74,7 @@ instance instIterator : Iterator (Zipper α β) Id (α × β) where
 /-- Counts the total number of entries reachable from a node, including nested children. -/
 def Node.measure (node : Node α β) : Nat :=
   match node with
+  | .empty => 0
   | .entries es => measureEntries es 0
   | .collision _ vals _ => vals.size
 termination_by (sizeOf node, 0)
@@ -178,6 +180,10 @@ private def instFinitenessRelation :
           simp only [heq_es0, IterStep.successor_skip, Option.some.injEq] at h; subst h
           simp only [heq_es0, Entry.measure] at h1
           match heq_node : node with
+          | .empty =>
+            simp only [Zipper.prependNode, heq, Zipper.measure]
+            simp only [Node.measure] at h1
+            omega
           | .entries nes =>
             simp only [Zipper.prependNode, heq, Zipper.measure]
             have h2 := subarrayMeasure_toSubarray_eq nes

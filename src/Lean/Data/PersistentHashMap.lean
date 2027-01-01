@@ -31,15 +31,21 @@ instance {α β σ} : Inhabited (Entry α β σ) := ⟨Entry.null⟩
 inductive Node (α : Type u) (β : Type v) : Type (max u v) where
   | entries   (es : Array (Entry α β (Node α β))) : Node α β
   | collision (ks : Array α) (vs : Array β) (h : ks.size = vs.size) : Node α β
+  | empty     : Node α β
+
+@[inline] private def Node.isEmptyRoot : (@& Node α β) → Bool
+  | .empty => true
+  | _      => false
 
 partial def Node.isEmpty : Node α β → Bool
+  | .empty        => true
   | .collision .. => false
-  | .entries es => es.all fun
+  | .entries es   => es.all fun
     | .entry .. => false
     | .ref n    => n.isEmpty
     | .null     => true
 
-instance {α β} : Inhabited (Node α β) := ⟨Node.entries #[]⟩
+instance {α β} : Inhabited (Node α β) := ⟨.empty⟩
 
 abbrev shift         : USize  := 5
 abbrev branching     : USize  := USize.ofNat (2 ^ shift.toNat)
@@ -52,7 +58,7 @@ def mkEmptyEntriesArray {α β} : Array (Entry α β (Node α β)) :=
 end PersistentHashMap
 
 structure PersistentHashMap (α : Type u) (β : Type v) [BEq α] [Hashable α] where
-  root : PersistentHashMap.Node α β := PersistentHashMap.Node.entries PersistentHashMap.mkEmptyEntriesArray
+  root : PersistentHashMap.Node α β := .empty
 
 abbrev PHashMap (α : Type u) (β : Type v) [BEq α] [Hashable α] := PersistentHashMap α β
 
@@ -100,6 +106,7 @@ partial def insertAtCollisionNodeAux [BEq α] : CollisionNode α β → Nat → 
     else
       ⟨Node.collision (keys.push k) (vals.push v) (size_push heq k v), IsCollisionNode.mk _ _ _⟩
   | ⟨Node.entries _, h⟩, _, _, _ => nomatch h
+  | ⟨Node.empty, h⟩, _, _, _ => nomatch h
 
 def insertAtCollisionNode [BEq α] : CollisionNode α β → α → β → CollisionNode α β :=
   fun n k v => insertAtCollisionNodeAux n 0 k v
@@ -107,6 +114,7 @@ def insertAtCollisionNode [BEq α] : CollisionNode α β → α → β → Colli
 def getCollisionNodeSize : CollisionNode α β → Nat
   | ⟨Node.collision keys _ _, _⟩ => keys.size
   | ⟨Node.entries _, h⟩          => nomatch h
+  | ⟨Node.empty, h⟩              => nomatch h
 
 def mkCollisionNode (k₁ : α) (v₁ : β) (k₂ : α) (v₂ : β) : Node α β :=
   let ks : Array α := Array.mkEmpty maxCollisions
@@ -116,11 +124,15 @@ def mkCollisionNode (k₁ : α) (v₁ : β) (k₂ : α) (v₂ : β) : Node α β
   Node.collision ks vs rfl
 
 partial def insertAux [BEq α] [Hashable α] : Node α β → USize → USize → α → β → Node α β
+  | Node.empty, h, _, k, v =>
+    let j := (mod2Shift h shift).toNat
+    Node.entries (mkEmptyEntriesArray.set! j (Entry.entry k v))
   | Node.collision keys vals heq, _, depth, k, v =>
     let newNode := insertAtCollisionNode ⟨Node.collision keys vals heq, IsCollisionNode.mk _ _ _⟩ k v
     if depth >= maxDepth || getCollisionNodeSize newNode < maxCollisions then newNode.val
     else match newNode with
       | ⟨Node.entries _, h⟩ => nomatch h
+      | ⟨Node.empty, h⟩ => nomatch h
       | ⟨Node.collision keys vals heq, _⟩ =>
         let rec traverse (i : Nat) (entries : Node α β) : Node α β :=
           if h : i < keys.size then
@@ -163,6 +175,7 @@ def insert {_ : BEq α} {_ : Hashable α} : PersistentHashMap α β → α → �
   lookupCollision keys vals heq i k none fun _ v => some v
 
 partial def findAux [BEq α] : @&Node α β → USize → α → Option β
+  | Node.empty, _, _ => none
   | Node.entries entries, h, k =>
     let j     := (mod2Shift h shift).toNat
     match entries[j]! with
@@ -171,8 +184,8 @@ partial def findAux [BEq α] : @&Node α β → USize → α → Option β
     | Entry.entry k' v => if k == k' then some v else none
   | Node.collision keys vals heq, _, k => findAtAux keys vals heq 0 k
 
-def find? {_ : BEq α} {_ : Hashable α} : @&PersistentHashMap α β → α → Option β
-  | { root }, k => findAux root (hash k |>.toUSize) k
+def find? {_ : BEq α} {_ : Hashable α} (m : @&PersistentHashMap α β) (k : α) : Option β :=
+  if m.root.isEmptyRoot then none else findAux m.root (hash k |>.toUSize) k
 
 instance {_ : BEq α} {_ : Hashable α} : GetElem (PersistentHashMap α β) α (Option β) fun _ _ => True where
   getElem m i _ := m.find? i
@@ -190,6 +203,7 @@ instance {_ : BEq α} {_ : Hashable α} : GetElem (PersistentHashMap α β) α (
   lookupCollision keys vals heq i k none fun k v => some (k, v)
 
 partial def findEntryAux [BEq α] : @&Node α β → USize → α → Option (α × β)
+  | Node.empty, _, _ => none
   | Node.entries entries, h, k =>
     let j     := (mod2Shift h shift).toNat
     match entries[j]! with
@@ -198,14 +212,15 @@ partial def findEntryAux [BEq α] : @&Node α β → USize → α → Option (α
     | Entry.entry k' v => if k == k' then some (k', v) else none
   | Node.collision keys vals heq, _, k => findEntryAtAux keys vals heq 0 k
 
-def findEntry? {_ : BEq α} {_ : Hashable α} : @&PersistentHashMap α β → α → Option (α × β)
-  | { root }, k => findEntryAux root (hash k |>.toUSize) k
+def findEntry? {_ : BEq α} {_ : Hashable α} (m : @&PersistentHashMap α β) (k : α) : Option (α × β) :=
+  if m.root.isEmptyRoot then none else findEntryAux m.root (hash k |>.toUSize) k
 
 @[inline] def findKeyDAtAux [BEq α] (keys : Array α) (vals : Array β)
     (heq : keys.size = vals.size) (i : Nat) (k : α) (k₀ : α) : α :=
   lookupCollision keys vals heq i k k₀ fun k _ => k
 
 partial def findKeyDAux [BEq α] : Node α β → USize → α → α → α
+  | .empty, _, _, k₀ => k₀
   | .entries entries, h, k, k₀ =>
     let j     := (mod2Shift h shift).toNat
     match entries[j]! with
@@ -218,13 +233,14 @@ partial def findKeyDAux [BEq α] : Node α β → USize → α → α → α
 A more efficient `m.findEntry? a |>.map (·.1) |>.getD a₀`
 -/
 @[inline] def findKeyD {_ : BEq α} {_ : Hashable α} (m : PersistentHashMap α β) (a : α) (a₀ : α) : α :=
-  findKeyDAux m.root (hash a |>.toUSize) a a₀
+  if m.root.isEmptyRoot then a₀ else findKeyDAux m.root (hash a |>.toUSize) a a₀
 
 @[inline] def containsAtAux [BEq α] (keys : Array α) (vals : Array β)
     (heq : keys.size = vals.size) (i : Nat) (k : α) : Bool :=
   lookupCollision keys vals heq i k false fun _ _ => true
 
 partial def containsAux [BEq α] : Node α β → USize → α → Bool
+  | Node.empty, _, _ => false
   | Node.entries entries, h, k =>
     let j     := (mod2Shift h shift).toNat
     match entries[j]! with
@@ -233,8 +249,8 @@ partial def containsAux [BEq α] : Node α β → USize → α → Bool
     | Entry.entry k' _ => k == k'
   | Node.collision keys vals heq, _, k => containsAtAux keys vals heq 0 k
 
-def contains [BEq α] [Hashable α] : PersistentHashMap α β → α → Bool
-  | { root }, k => containsAux root (hash k |>.toUSize) k
+def contains [BEq α] [Hashable α] (m : PersistentHashMap α β) (k : α) : Bool :=
+  if m.root.isEmptyRoot then false else containsAux m.root (hash k |>.toUSize) k
 
 partial def isUnaryEntries (a : Array (Entry α β (Node α β))) (i : Nat) (acc : Option (α × β)) : Option (α × β) :=
   if h : i < a.size then
@@ -248,6 +264,7 @@ partial def isUnaryEntries (a : Array (Entry α β (Node α β))) (i : Nat) (acc
   else acc
 
 def isUnaryNode : Node α β → Option (α × β)
+  | Node.empty                   => none
   | Node.entries entries         => isUnaryEntries entries 0 none
   | Node.collision keys vals heq =>
     if h : 1 = keys.size then
@@ -258,6 +275,7 @@ def isUnaryNode : Node α β → Option (α × β)
       none
 
 partial def eraseAux [BEq α] : Node α β → USize → α → Node α β
+  | Node.empty, _, _ => Node.empty
   | n@(Node.collision keys vals heq), _, k =>
     match keys.finIdxOf? k with
     | some idx =>
@@ -282,14 +300,21 @@ partial def eraseAux [BEq α] : Node α β → USize → α → Node α β
       | none        => Node.entries (entries.set! j (Entry.ref newNode))
       | some (k, v) => Node.entries (entries.set! j (Entry.entry k v))
 
-def erase {_ : BEq α} {_ : Hashable α} : PersistentHashMap α β → α → PersistentHashMap α β
-  | { root }, k =>
+def erase {_ : BEq α} {_ : Hashable α} (m : PersistentHashMap α β) (k : α) : PersistentHashMap α β :=
+  if m.root.isEmptyRoot then m
+  else
     let h := hash k |>.toUSize
-    { root := eraseAux root h k }
+    { root := eraseAux m.root h k }
 
 @[specialize]
 partial def alterAux [BEq α] [Hashable α] (f : Option β → Option β) : Node α β → USize →
     USize → α → Node α β
+  | Node.empty, h, _, k =>
+    match f none with
+    | none   => Node.empty
+    | some v =>
+      let j := (mod2Shift h shift).toNat
+      Node.entries (mkEmptyEntriesArray.set! j (Entry.entry k v))
   | n@(Node.collision keys vals heq), h, d, k =>
     match keys.finIdxOf? k with
     | some idx =>
@@ -335,17 +360,24 @@ partial def alterAux [BEq α] [Hashable α] (f : Option β → Option β) : Node
         | some (k, v) => Entry.entry k v
 
 @[inline]
-def alter {_ : BEq α} {_ : Hashable α} : PersistentHashMap α β → α → (Option β → Option β) →
-    PersistentHashMap α β
-  | { root }, k, f =>
+def alter {_ : BEq α} {_ : Hashable α} (m : PersistentHashMap α β) (k : α)
+    (f : Option β → Option β) : PersistentHashMap α β :=
+  if m.root.isEmptyRoot then
+    match f none with
+    | none   => m
+    | some v =>
+      let j := (mod2Shift (hash k |>.toUSize) shift).toNat
+      { root := .entries (mkEmptyEntriesArray.set! j (.entry k v)) }
+  else
     let h := hash k |>.toUSize
-    { root := alterAux f root h 1 k }
+    { root := alterAux f m.root h 1 k }
 
 section
 variable {m : Type w → Type w'} [Monad m]
 variable {σ : Type w}
 
 partial def foldlMAux (f : σ → α → β → m σ) : Node α β → σ → m σ
+  | Node.empty, acc => pure acc
   | Node.collision keys vals heq, acc =>
     let rec traverse (i : Nat) (acc : σ) : m σ := do
       if h : i < keys.size then
@@ -395,6 +427,7 @@ where
     else
       acc
   goAll : Node α β → σ → σ
+    | .empty, acc => acc
     | .collision ks vs h, acc => goCollision ks vs h 0 acc
     | .entries es, acc => es.foldl (init := acc) fun acc e => match e with
       | .null => acc
@@ -418,6 +451,7 @@ where
   go (new old : Node α β) (acc : σ) : σ :=
     if ptrEq new old then acc
     else match new, old with
+      | .empty, _ => acc
       | .entries nes, .entries oes => goEntries nes oes 0 acc
       | _, _ => goAll new acc
 
@@ -448,6 +482,7 @@ end
 
 partial def mapMAux {α : Type u} {β : Type v} {σ : Type u} {m : Type u → Type w} [Monad m] (f : β → m σ) (n : Node α β) : m (Node α σ) := do
   match n with
+  | .empty => return .empty
   | .collision keys vals heq =>
     let ⟨vals', h⟩ ← vals.mapM' f
     return .collision keys vals' (h ▸ heq)
@@ -478,6 +513,7 @@ structure Stats where
   maxDepth      : Nat := 0
 
 partial def collectStats : Node α β → Stats → Nat → Stats
+  | Node.empty, stats, _ => stats
   | Node.collision keys _ _, stats, depth =>
     { stats with
       numNodes      := stats.numNodes + 1,

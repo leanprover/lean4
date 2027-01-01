@@ -12,22 +12,13 @@ unfolds `X` first, and reducing it below runs into `Nat.add` on a free variable 
 `MyChar` mirrors `Char.toUpper` and `Char.isLower`, so that `Char` simprocs do not affect the
 example.
 
-An earlier version of this test (using `Char.isLower`) used `&&` (and `decide`) instead of `if`, but
-since then, `Decidable` has become a subtype of `Bool`, and when using `decide`, Lean only compares
-the `Bool` field and ignores the attached proof.
-However, the issue is still reproducible with `if` because the kernel compares the instance of an
-`ite` directly. The expensive part is comparing the `Decidable.reflects_decide` proofs' types,
-where WHNF unfolds `Reflects` and ends up with a matcher whose discriminant is the `Bool` field.
-Lean then continues WHNF'ing the `Bool` field, which is very expensive.
-So comparisons of `if`'s end up WHNF'ing the `Decidable` instance's boolean value, while comparisons
-of `decide` simply *compare* the boolean values without WHNF'ing.
+The instance of `InRange` is defined by an `if`. So, when it is unfolded first, the kernel computes
+the weak head normal form of the condition, which is very expensive. When the wrapper is unfolded
+first, the two instances are applications of the same constant, and only their arguments are
+compared.
 
-While it is good that `nestedDecidable` is now marked as highly reducible to the kernel,
-it would still be worthwhile to investigate two things.
-(a) Can we avoid the full WHNF when comparing `if`'s, or more generally, when comparing
-    `Decidable` instances?
-(b) Why is WHNF'ing `UInt32` arithmetic so terribly inefficient? Can we at least stop it from
-    exploding?
+It would still be worthwhile to investigate why WHNF'ing `UInt32` arithmetic is so terribly
+inefficient. Can we at least stop it from exploding?
 -/
 
 section Test
@@ -37,20 +28,25 @@ set_option maxHeartbeats 1000 -- for the health of the machine
 structure MyChar where
   val : UInt32
 
+def InRange (v : UInt32) : Prop := 97 ≤ v ∧ v ≤ 122
+
+instance (v : UInt32) : Decidable (InRange v) :=
+  if h : 97 ≤ v ∧ v ≤ 122 then isTrue h else isFalse h
+
 def MyChar.toUpper (c : MyChar) : MyChar :=
-  if 97 ≤ c.val ∧ c.val ≤ 122 then ⟨c.val + (65 - 97)⟩ else c
+  if InRange c.val then ⟨c.val + (65 - 97)⟩ else c
 
 def MyChar.isLower (c : MyChar) : Bool :=
-  if 97 ≤ c.val ∧ c.val ≤ 122 then true else false
+  if InRange c.val then true else false
 
 /-!
-After `split`, the instance of the `if` from `isLower` is `instDecidableAnd (UInt32.decLe 97 {val := c.val + (65 - 97)}.val) ..`.
-`grind` normalizes the condition to `97 ≤ c.val + 4294967264 ∧ ..` and wraps the instance with the
-projection reduced, so the kernel has to check the two instances against each other.
+After `split`, the argument of the instance of the `if` from `isLower` is
+`{val := c.val + (65 - 97)}.val`. `grind` normalizes it to `c.val + 4294967264` and wraps the
+instance, so the kernel has to check the two instances against each other.
 -/
 theorem MyChar.isLower_toUpper (c : MyChar) : c.toUpper.isLower = false := by
   unfold MyChar.isLower MyChar.toUpper
-  split <;> grind only
+  split <;> grind only [InRange]
 
 end Test
 

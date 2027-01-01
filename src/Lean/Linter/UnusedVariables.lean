@@ -320,10 +320,14 @@ partial def visitAssignments (set : IO.Ref (Std.HashSet USize))
 where
   /-- Visit a `PersistentHashMap.Node`, collecting all fvars in it into `fvarUses` -/
   visitNode node : MonadCacheT Expr Unit IO Unit := do
-    if ← insertObj set node then
-      match node with
-      | .entries entries => for e in entries do visitEntry e
-      | .collision _ vs _ => for e in vs do visitExpr e
+    match node with
+    | .empty => pure ()
+    | .entries entries =>
+      if ← insertObj set node then
+        for e in entries do visitEntry e
+    | .collision _ vs _ =>
+      if ← insertObj set node then
+        for e in vs do visitExpr e
   /-- Visit a `PersistentHashMap.Entry`, collecting all fvars in it into `fvarUses` -/
   visitEntry e : MonadCacheT Expr Unit IO Unit := do
     if ← insertObj set e then

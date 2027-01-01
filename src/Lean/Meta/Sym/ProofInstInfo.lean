@@ -10,7 +10,99 @@ import Lean.Meta.Sym.IsClass
 import Lean.Meta.Sym.Util
 import Lean.Meta.Sym.Eta
 import Lean.Meta.LetToHave
+import Lean.Meta.WHNF
 namespace Lean.Meta.Sym
+
+/-!
+`unfoldReducibleType` traverses the type in de Bruijn form and enters binders without
+instantiating them, so that each subterm is visited once. Unfolding a definition with smart
+unfolding needs the binders of an open application as local declarations.
+-/
+
+namespace UnfoldReducible
+
+/-! The traversal head-beta-reduces the types of `fun` and `∀` binders, as `mkBinding` does. -/
+
+structure Binder where
+  name : Name
+  type : Expr
+  bi : BinderInfo := .default
+  value? : Option (Expr × Bool) := none
+
+structure State where
+  cache : Std.HashMap (ExprPtr × Nat) Expr := {}
+  nextScope : Nat := 1
+
+/-- The enclosing binders, innermost first, and an identifier of the innermost one. -/
+abbrev M := ReaderT (List Binder × Nat) (StateRefT State MetaM)
+
+def withBinder (b : Binder) (k : M α) : M α := do
+  let scope := (← get).nextScope
+  modify fun s => { s with nextScope := scope + 1 }
+  withReader (fun (bs, _) => (b :: bs, scope)) k
+
+/-- Runs `k` with the binders `bs`, outermost first, as local declarations after `xs`. -/
+def withDecls (bs : List Binder) (xs : Array Expr) (k : Array Expr → MetaM α) : MetaM α :=
+  match bs with
+  | [] => k xs
+  | b :: bs =>
+    let type := b.type.instantiateRev xs
+    match b.value? with
+    | some (v, nondep) =>
+      withLetDecl b.name type (v.instantiateRev xs) (nondep := nondep) fun x =>
+        withDecls bs (xs.push x) k
+    | none => withLocalDecl b.name b.bi type fun x => withDecls bs (xs.push x) k
+
+/-- Runs `k` with the enclosing binders as local declarations. -/
+def withBinderDecls (k : Array Expr → MetaM α) : M α := do
+  withDecls (← read).1.reverse #[] k
+
+/-- `unfoldReducibleStep` on `e`, whose loose bound variables refer to the enclosing binders. -/
+def step (e : Expr) : M (Option Expr) := do
+  let .const declName _ := e.getAppFn | return none
+  unless isUnfoldReducibleCandidate (← getEnv) declName do return none
+  if e.hasLooseBVars && (← getEnv).contains (mkSmartUnfoldingNameFor declName) then
+    withBinderDecls fun xs => do
+      let .visit r ← unfoldReducibleStep (e.instantiateRev xs) | return none
+      return some (r.abstract xs)
+  else
+    let .visit r ← unfoldReducibleStep e | return none
+    return some r
+
+partial def visit (e : Expr) : M Expr := do
+  let scope := (← read).2
+  let key := ({ expr := e : ExprPtr }, if e.hasLooseBVars then scope else 0)
+  if let some r := (← get).cache[key]? then
+    return r
+  let r ← withIncRecDepth do
+    checkSystem "unfoldReducible"
+    if let some e' ← step e then
+      visit e'
+    else match e with
+      | .app .. => e.withApp fun f args => return mkAppN (← visit f) (← args.mapM visit)
+      | .forallE n d b bi =>
+        let d ← visit d
+        return e.updateForallE! d.headBeta (← withBinder { name := n, type := d, bi } (visit b))
+      | .lam n d b bi =>
+        let d ← visit d
+        return e.updateLambdaE! d.headBeta (← withBinder { name := n, type := d, bi } (visit b))
+      | .letE n t v b nondep =>
+        let t ← visit t
+        let v ← visit v
+        return e.updateLetE! t v (← withBinder { name := n, type := t, value? := some (v, nondep) } (visit b))
+      | .mdata _ b => return e.updateMData! (← visit b)
+      | .proj _ _ b => return e.updateProj! (← visit b)
+      | _ => return e
+  modify fun s => { s with cache := s.cache.insert key r }
+  return r
+
+end UnfoldReducible
+
+/-- `Sym.unfoldReducible e`. -/
+def unfoldReducibleType (e : Expr) : MetaM Expr := do
+  if !(← isUnfoldReducibleTarget e) then
+    return e
+  UnfoldReducible.visit e |>.run ([], 0) |>.run' {}
 
 /--
 Zeta-reduces `type`, except for the `have`s and nondependent `let`s in the domains of its first
@@ -40,7 +132,7 @@ metavariables first, since a metavariable in a pattern is an opaque constant.
 public def preprocessType (type : Expr) (zetaReduceLHSOnly := false) (zetaDelta := false)
     (num? : Option Nat := none) : MetaM Expr := do
   let type ← instantiateMVars type
-  let type ← Sym.unfoldReducible type
+  let type ← unfoldReducibleType type
   let type ← Core.betaReduce type
   let type ← if zetaReduceLHSOnly then
     forallTelescope type fun xs body => do

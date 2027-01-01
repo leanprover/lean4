@@ -196,23 +196,22 @@ Options:
 - If `zetaHave` is false (default: true), then does not zeta reduce `have` expressions.
 - If `beta` is true (default: true), then beta reduce applications of substituted values
 -/
-def zetaReduce (e : Expr) (zetaDelta := true) (zetaHave := true) (beta := true) : MetaM Expr := do
-  let n := (← getLCtx).numIndices
-  let unfold? (fvarId : FVarId) : MetaM (Option Expr) := do
-    let some decl ← fvarId.findDecl? | return none
-    if !zetaDelta && decl.index < n then return none
-    -- Values for nondep ldecls created by `transform` are valid.
-    return decl.value? (allowNondep := zetaHave && decl.index ≥ n)
-  if beta then
-    transform e (usedLetOnly := true) (pre := fun e => do
-      let .fvar fvarId := e.getAppFn | return .continue
-      let some value ← unfold? fvarId | return .continue
+def zetaReduce (e : Expr) (zetaDelta := true) (zetaHave := true) (beta := true) : MetaM Expr :=
+  Core.transform e
+    (pre := fun e => do
+      unless zetaDelta do return .continue
+      let .fvar fvarId := if beta then e.getAppFn else e | return .continue
+      let some value := (← fvarId.findDecl?).bind (·.value?) | return .continue
       return .visit <| (← instantiateMVars value).beta e.getAppArgs)
-  else
-    transform e (usedLetOnly := true) (pre := fun e => do
-      let .fvar fvarId := e | return .continue
-      let some value ← unfold? fvarId | return .done e
-      return .visit (← instantiateMVars value))
+    (post := fun e => return .done <| match e with
+      | .letE _ _ v b nondep =>
+        if !nondep || zetaHave then
+          if beta then b.instantiateBetaRevRange 0 1 #[v] else b.instantiate1 v
+        else if b.hasLooseBVar 0 then e
+        else b.lowerLooseBVars 1 1
+      | .forallE _ d b _ => e.updateForallE! d.headBeta b
+      | .lam _ d b _ => e.updateLambdaE! d.headBeta b
+      | e => e)
 
 /--
 Zeta-reduces only the specified free variables, applying beta reduction after substitution.

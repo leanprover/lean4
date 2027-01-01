@@ -135,6 +135,12 @@ def useRes : List Nat :=
 def useComp : List Nat :=
   [(Comp.make 3).size, (Comp.make 3).left, (Comp.make 3).wrap.size, (Comp.make 3).wrap.left]
 
+def sumBase (b : Base) : Nat := b.h + b.i.sum
+def useDerived : List Nat :=
+  [sumBase (Derived.make 2).toBase, (Derived.make 3).h, (Derived2.make 4).j, (Derived2.make 4).k,
+   sumBase (Diamond.make 7).toBase, (Diamond.make 7).toDerived2.k, (Diamond.make 7).j]
+example (d : Diamond) : d.h = d.h := d.l
+
 public def results : List Nat :=
   [useS (S.make 1), useS (mapS (S.make 1)), (mapS (S.make 1)).x,
    (Trivial.ofNat 256).val.toNat, (Trivial.ofNat 5).val.toNat,
@@ -143,5 +149,5 @@ public def results : List Nat :=
    cop, (Mix.make 4).depth, usePub.depth, Enum.last.toNat, Enum.b.toNat,
    childP Child.make,
    ({ s := S.make 2, t := Trivial.ofNat 9, e := .last, l := [S.make 3] } : Wrap).t.val.toNat,
-   ({ s := S.make 2, n := 1 } : Open).f] ++ useProjs [S.make 8] ++ usePriv ++ useRes ++ useComp
+   ({ s := S.make 2, n := 1 } : Open).f] ++ useProjs [S.make 8] ++ usePriv ++ useRes ++ useComp ++ useDerived
 

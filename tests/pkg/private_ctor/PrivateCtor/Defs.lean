@@ -151,3 +151,44 @@ with
   | .leaf n => n
   | .node l _ => l.size
 @[inline] public def Comp.wrap (c : Comp) : Comp := .node c c
+
+/-! A structure with a private constructor can extend another one. -/
+
+public structure Base where
+  private mk ::
+  h : Nat
+  i : List Nat := [h]
+
+public structure Derived extends Base where
+  private mk ::
+
+public structure Derived2 (α : Type) extends Base where
+  private mk ::
+  j : α
+  k : Nat := h + 1
+
+/-- Shares `Base` with its other parent. -/
+public structure Diamond extends Derived, Derived2 Nat where
+  private mk ::
+  l : h = h := by rfl
+
+@[noinline] public def Base.make (h : Nat) : Base := { h }
+public def Derived.make (h : Nat) : Derived := ⟨Base.make h⟩
+public def Derived2.make (h : Nat) : Derived2 Nat := { h, j := 5 }
+@[noinline] public def Diamond.make (h : Nat) : Diamond := { h, j := 6 }
+
+/--
+error: Cannot extend structure `Base`: its constructor is private
+
+Hint: A structure can extend `Base` here if its own constructor is private as well
+-/
+#guard_msgs in
+public structure BadDerived extends Base where
+  m : Nat
+
+/-- Public fields are still elaborated in the public scope. -/
+private def HiddenNat := Nat
+#guard_msgs (drop error) in
+public structure BadField extends Base where
+  private mk ::
+  m : HiddenNat

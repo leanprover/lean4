@@ -1,5 +1,6 @@
 module
 
+public import PrivateCtor.Defs
 import all PrivateCtor.Defs
 
 /-! `import all` gives access to the full types. -/
@@ -15,3 +16,8 @@ def Mix.isPriv : Mix → Bool
 /-- info: true -/
 #guard_msgs in
 #eval (Mix.make 3).isPriv
+
+public structure DerivedElsewhere extends Base where
+  private mk ::
+  n : Nat
+example : DerivedElsewhere := { h := 1, n := 2 }

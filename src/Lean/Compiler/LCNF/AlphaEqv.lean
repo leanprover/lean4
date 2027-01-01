@@ -144,6 +144,7 @@ partial def eqv (code₁ code₂ : Code pu) : EqvM Bool := do
   | .unreach type₁, .unreach type₂ => eqvType type₁ type₂
   | .jmp fvarId₁ args₁, .jmp fvarId₂ args₂ => eqvFVar fvarId₁ fvarId₂ <&&> eqvArgs args₁ args₂
   | .cases c₁, .cases c₂ =>
+    pure (c₁.typeName == c₂.typeName) <&&>
     eqvFVar c₁.discr c₂.discr <&&>
     eqvType c₁.resultType c₂.resultType <&&>
     eqvAlts c₁.alts c₂.alts

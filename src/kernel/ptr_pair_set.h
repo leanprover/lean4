@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #pragma once
+#include <bit>
 #include <cstdint>
 #include <cstdlib>
 #include <new>
@@ -25,23 +26,28 @@ class ptr_pair_set {
     size_t m_mask  = initial_capacity - 1;
     size_t m_size  = 0;
 
-    static size_t hash_of(void const * p, uintptr_t w) {
-        uint64_t h = (reinterpret_cast<uint64_t>(p) >> 3) ^ (static_cast<uint64_t>(w) * 0x9E3779B97F4A7C15ull);
-        h *= 0xBF58476D1CE4E5B9ull;
-        return static_cast<size_t>(h ^ (h >> 31));
+    unsigned m_shift = 64 - 4; // 64 - log2(m_mask + 1)
+
+    size_t first_slot(void const * p, uintptr_t w) const {
+        // Fibonacci hashing. The rotation separates pairs of pointers with the same sum.
+        uint64_t h = (reinterpret_cast<uintptr_t>(p) + std::rotl(static_cast<uint64_t>(w), 24)) * 0x9E3779B97F4A7C15ull;
+        return static_cast<size_t>(h >> m_shift);
     }
+    __attribute__((noinline))
     void grow() {
         slot * old = m_slots;
         size_t old_cap = m_mask + 1;
-        size_t cap = 2 * old_cap;
+        // Grow small tables fourfold to avoid repeated rehashing.
+        size_t cap = (old_cap < 4096 ? 4 : 2) * old_cap;
         slot * slots = static_cast<slot *>(std::calloc(cap, sizeof(slot)));
         if (!slots)
             throw std::bad_alloc();
         m_slots = slots;
         m_mask = cap - 1;
+        m_shift = static_cast<unsigned>(std::countl_zero(static_cast<uint64_t>(m_mask)));
         for (size_t i = 0; i < old_cap; i++) {
             if (old[i].m_ptr) {
-                size_t j = hash_of(old[i].m_ptr, old[i].m_word) & m_mask;
+                size_t j = first_slot(old[i].m_ptr, old[i].m_word);
                 while (m_slots[j].m_ptr)
                     j = (j + 1) & m_mask;
                 m_slots[j] = old[i];
@@ -61,7 +67,7 @@ public:
     bool insert(void const * p, uintptr_t w) {
         if (2 * (m_size + 1) > m_mask + 1)
             grow();
-        size_t i = hash_of(p, w) & m_mask;
+        size_t i = first_slot(p, w);
         while (void const * q = m_slots[i].m_ptr) {
             if (q == p && m_slots[i].m_word == w)
                 return false;

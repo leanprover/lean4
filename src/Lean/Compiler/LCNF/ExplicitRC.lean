@@ -67,8 +67,13 @@ structure LiveVars where
   -/
   vars : Std.HashSet FVarId := {}
   /--
-  The set of variables that are live because they are borrows and can thus never be killed to begin
-  with.
+  The set of variables that may be strictly contained within the lifetime of their parents.
+  That is, as long as after the current program point there exists an execution path where the
+  parent of a value occurs in a later instruction than the last occurrence of the child it is
+  considered borrowed.
+
+  As long as they are only used in a borrowed fashion (e.g. passed as borrowed arguments)
+  there is no need to `inc` these.
   -/
   borrows : Std.HashSet FVarId := {}
   deriving Inhabited
@@ -299,37 +304,52 @@ partial def addDescendants (fvarId : FVarId) (derivedValMap : DerivedValMap) (li
   else
     liveVars
 
+structure UseState where
+  /--
+  This is usually small so let's keep it as an array.
+  -/
+  used : Array FVarId := {}
+
+abbrev UseM := StateT UseState RcM
+
 /--
-Mark `fvarId` as live from here on out and if there are any derived values that are not live anymore
-and pass `shouldBorrow` mark them as still borrowed at this point (`fvarId` forces them to remain
-alive after all).
+It is important that all variables used in an instruction are collected together so they can only be
+collected inside of a `UseM` invocation.
+
+Atomicity is required as whether a variable may start to become `borrowed` is dependent on
+whether its parent dies *strictly* after it (i.e. not before and in particular not at the same
+instruction).
 -/
 @[specialize]
-def useVar (fvarId : FVarId) (shouldBorrow : FVarId → Bool := fun _ => true) : RcM Unit := do
-  if !(← isLive fvarId) then
-    let derivedValMap := (← read).derivedValMap
-    modifyLive fun liveVars => { liveVars with vars := liveVars.vars.insert fvarId }
-    modifyLive fun liveVars =>
-      addDescendants fvarId derivedValMap liveVars fun y =>
-        !liveVars.vars.contains y && shouldBorrow y
+def withCollectUsedVars (x : UseM α) : RcM α := do
+  let (ret, s) ← StateT.run x {}
+  let mut lastUses := #[]
+  for fvarId in s.used do
+    if !(← isLive fvarId) then
+      modifyLive fun liveVars => { liveVars with vars := liveVars.vars.insert fvarId }
+      lastUses := lastUses.push fvarId
 
-def useArgs (args : Array (Arg .impure)) : RcM Unit := do
+  let derivedValMap := (← read).derivedValMap
+  for lastUse in lastUses do
+    modifyLive fun liveVars =>
+      addDescendants lastUse derivedValMap liveVars fun y =>
+        !liveVars.vars.contains y
+  return ret
+
+@[inline]
+def useVar (fvarId : FVarId) : UseM Unit := do
+  modify fun s => { s with used := s.used.push fvarId }
+
+def useArgs (args : Array (Arg .impure)) : UseM Unit := do
   args.forM fun arg =>
     match arg with
-    | .fvar fvarId =>
-      useVar fvarId fun y =>
-        /-
-        If we are in a situation like `f x y` where `x` would imply that `y` remains borrowed we are
-        going to mark `y` as being live instead of borrowed later on anyways. Instead we skip this
-        intermediate state and don't even begin to consider it as borrowed.
-        -/
-        args.all fun arg =>
-          match arg with
-          | .fvar z => y != z
-          | .erased => true
+    | .fvar fvarId => useVar fvarId
     | .erased => return ()
 
-def useLetValue (value : LetValue .impure) : RcM Unit := do
+/--
+This function marks all variables that die together
+-/
+def useLetValue (value : LetValue .impure) : RcM Unit := withCollectUsedVars do
   match value with
   | .oproj (var := fvarId) .. | .uproj (var := fvarId) .. | .sproj (var := fvarId) ..
   | .box (fvarId := fvarId) .. | .unbox (fvarId := fvarId) .. | .reset (var := fvarId) .. =>
@@ -461,10 +481,23 @@ def addIncBeforeAux (args : Array (Arg .impure)) (consumeParamPred : Nat → Boo
       if !info.isPossibleRef || !isFirstOcc args i then
         continue
       let numConsumptions := getNumConsumptions fvarId args consumeParamPred
+      /-
+      If both of the following conditions are false we know that `fvarId` has one ownership token we
+      can spend here, minted at its creation site:
+      - if it is used later that token is reserved for its last use and we can't use it here
+      - if it is borrowed we never made its initial token at the creation site
+        (e.g. no inc after oproj)
+
+      There is one additional situation to consider even when we have the token available.
+      If it is passed as both owned and borrowed, inside of the callee the owned part
+      may be dropped earlier than the borrowed part which would invalidate the borrowed part.
+      Thus, we need to create a fresh token at the call site. `addDecAfterFullApp` takes care
+      of dropping the leftover token if necessary.
+      -/
       let numIncs ←
-        if (← isLive fvarId) -- `fvarId` is live after executing the instruction
+        if (← isLive fvarId)
             || (← isBorrowed fvarId)
-            || isBorrowParamAux fvarId args consumeParamPred then -- `fvarId` is used in a position that is passed as a borrow reference
+            || (numConsumptions > 0 && isBorrowParamAux fvarId args consumeParamPred) then
           pure (numConsumptions)
         else
           pure (numConsumptions - 1)
@@ -499,10 +532,8 @@ def addDecAfterFullApp (args : Array (Arg .impure)) (ps : Array (Param .impure))
     | .erased => pure ()
     | .fvar fvarId =>
       /-
-      We must add a `dec` if `fvarId` must be consumed, it is alive after the application,
-      and it has been borrowed by the application.
-      Remark: `fvarId` may occur multiple times in the application (e.g., `f fvarId y fvarId`).
-      This is why we check whether it is the first occurrence.
+      If an argument is passed to at least one borrowed parameter at its last use site, drop its
+      remaining token. See `addIncBeforeAux` for the mixed borrow/owned case.
       -/
       let info ← getVarInfo fvarId
       if info.isPossibleRef
@@ -640,7 +671,8 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
           return alt.updateCode k
     let caseLiveVars := alts.foldl (init := {}) fun acc ⟨_, altLive⟩ => acc.union altLive
     modifyLive fun _ => caseLiveVars
-    useVar cs.discr
+    withCollectUsedVars do
+      useVar cs.discr
     let alts ← alts.mapM fun ⟨alt, altLiveVars⟩ => do
       match alt with
       | .ctorAlt c k =>
@@ -661,7 +693,8 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
     modifyLive fun _ => liveVars
     let ps := (← findFunDecl? fvarId).get!.params
     let code ← addIncBefore args ps code
-    useArgs args
+    withCollectUsedVars do
+      useArgs args
     return code
   | .letValues results f args k =>
     withParams results do
@@ -669,17 +702,20 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
       let ps := (← getImpureSignature? f).get!.params
       let k ← addDecAfterFullApp args ps k
       let code ← addIncBefore args ps (code.updateCont! k)
-      useArgs args
+      withCollectUsedVars do
+        useArgs args
       return code
   | .returnValues args =>
     setRetLiveVars
     let code ← addIncBeforeConsumeAll args code
-    useArgs args
+    withCollectUsedVars do
+      useArgs args
     return code
   | .return fvarId =>
     setRetLiveVars
     let info ← getVarInfo fvarId
-    useVar fvarId
+    withCollectUsedVars do
+      useVar fvarId
     if info.isPossibleRef && (← isBorrowed fvarId) then
       addInc fvarId code
     else
@@ -687,7 +723,8 @@ partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
   | .uset (fvarId := fvarId) (k := k) .. | .sset (fvarId := fvarId) (k := k) .. =>
     let k ← k.explicitRc
     -- We don't need to insert `fvarId` since we only need to track live variables that are references at runtime
-    useVar fvarId
+    withCollectUsedVars do
+      useVar fvarId
     return code.updateCont! k
   | .unreach .. =>
     setRetLiveVars

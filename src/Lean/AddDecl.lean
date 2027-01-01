@@ -14,6 +14,7 @@ import Lean.Linter.Init
 import Lean.Compiler.MetaAttr
 import Lean.Util.RecDepth
 import Lean.Util.FoldConsts
+import all Lean.Environment
 import all Lean.OriginalConstKind  -- for accessing `privateConstKindsExt`
 
 public section
@@ -34,7 +35,10 @@ def Kernel.Environment.addDecl (env : Environment) (opts : Options) (decl : Decl
     addDeclCore env (Core.getMaxHeartbeats opts).toUSize (kernelMaxRecDepth opts) decl cancelTk?
 
 private def Environment.addDeclAux (env : Environment) (opts : Options) (decl : Declaration)
-    (cancelTk? : Option IO.CancelToken := none) : Except Kernel.Exception Environment :=
+    (cancelTk? : Option IO.CancelToken) (kernelOnly : Bool) : Except Kernel.Exception Environment := do
+  if kernelOnly then
+    let checked ← env.toKernelEnv.addDecl opts decl cancelTk?
+    return env.updateBaseAfterKernelAdd checked
   env.addDeclCore (Core.getMaxHeartbeats opts).toUSize (kernelMaxRecDepth opts) decl cancelTk?
     (!debug.skipKernelTC.get opts)
 
@@ -158,10 +162,12 @@ directly, at the tactic invocation that created it.
 def checkTrustEvalAsAxioms (decl : Declaration) : CoreM Unit := do
   if trustEvalAsAxioms.get (← getOptions) then
     return
+  let refs := nativeComputationRefExt.getState (← getEnv)
+  if refs.isEmpty then
+    return
   let axs := decl.getNativeComputationAxioms
   if axs.isEmpty then
     return
-  let refs := nativeComputationRefExt.getState (← getEnv)
   -- An axiom's name is prefixed by the declaration whose elaboration created it. Axioms of other
   -- declarations, referenced explicitly, are treated like references to these declarations.
   let names := decl.getNames.map (privateToUserName ·.eraseMacroScopes)
@@ -217,26 +223,27 @@ private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :
   -- convert `Declaration` to `ConstantInfo` to use as a preliminary value in the environment until
   -- kernel checking has finished; not all cases are supported yet
   let mut exportedInfo? := none
-  let (name, info, kind) ← match decl with
+  let info : ConstantInfo ← match decl with
     | .thmDecl thm =>
       if !forceExpose && (← getEnv).header.isModule then
         trace[addDecl] "exporting theorem {thm.name} as axiom"
         exportedInfo? := some <| .axiomInfo { thm with isUnsafe := false }
-      pure (thm.name, .thmInfo thm, .thm)
+      pure (.thmInfo thm)
     | .defnDecl defn | .mutualDefnDecl [defn] =>
       if !forceExpose && (← getEnv).header.isModule && !(← getEnv).isExporting then
         trace[addDecl] "exporting definition {defn.name} as axiom"
         exportedInfo? := some <| .axiomInfo { defn with isUnsafe := defn.safety != .safe }
-      pure (defn.name, .defnInfo defn, .defn)
+      pure (.defnInfo defn)
     | .opaqueDecl op =>
       if !forceExpose && (← getEnv).header.isModule && !(← getEnv).isExporting then
         trace[addDecl] "exporting opaque {op.name} as axiom"
         exportedInfo? := some <| .axiomInfo { op with }
-      pure (op.name, .opaqueInfo op, .opaque)
-    | .axiomDecl ax => pure (ax.name, .axiomInfo ax, .axiom)
+      pure (.opaqueInfo op)
+    | .axiomDecl ax => pure (.axiomInfo ax)
     | _ =>
       trace[addDecl] "no matching async adding rules, adding synchronously"
-      return (← doAdd)
+      return (← doAdd (kernelOnly := false))
+  let name := info.name
 
   -- Check early so we can avoid related env ext panics that would happen before the check in the
   -- kernel.
@@ -255,55 +262,47 @@ private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :
     if exportedInfo?.isSome then
       -- may already have been done by `recordOriginalConstKind`
       if (privateConstKindsExt.find? (asyncMode := .local) (← getEnv) name).isNone then
-        modifyEnv (privateConstKindsExt.insert · name kind)
+        modifyEnv (privateConstKindsExt.insert · name (.ofConstantInfo info))
     else
       trace[addDecl] "no matching exporting rules, exporting as is"
       exportedInfo? := some info
 
-  let env ← getEnv
-  -- no environment extension changes to report after kernel checking; ensures we do not
-  -- accidentally wait for this snapshot when querying extension states
-  let async ← env.addConstAsync (reportExts := false) name kind
-    (exportedKind? := exportedInfo?.map (.ofConstantInfo))
-  -- report preliminary constant info immediately
-  async.commitConst async.asyncEnv (some info) (exportedInfo? <|> info)
-  setEnv async.mainEnv
-
-  let doAddAndCommit := do
-    setEnv async.asyncEnv
-    try
-      doAdd
-    finally
-      async.commitCheckEnv (← getEnv)
-
+  -- The constant and its signature are already available. Kernel checking neither adds
+  -- nested declarations nor contributes extension state.
+  let env ← (← getEnv).addConstInfo info exportedInfo?
   if Elab.async.get (← getOptions) then
+    let res ← env.promiseChecked
+    setEnv res.mainEnv
     let cancelTk ← IO.CancelToken.new
-    let checkAct ← Core.wrapAsyncAsSnapshot (cancelTk? := cancelTk) fun _ => doAddAndCommit
+    let checkAct ← Core.wrapAsyncAsSnapshot (cancelTk? := cancelTk) fun _ => do
+      setEnv res.asyncEnv
+      try
+        doAdd (kernelOnly := true)
+      finally
+        res.commitChecked (← getEnv)
     let t ← BaseIO.mapTask checkAct env.checked
     -- Do not display reporting range; most uses of `addDecl` are for registering auxiliary decls
     -- users should not worry about and other callers can add a separate task with ranges
     -- themselves, see `MutualDef`.
     Core.logSnapshotTask { stx? := none, reportingRange := .skip, task := t, cancelTk? := cancelTk }
   else
-    try
-      doAddAndCommit
-    finally
-      setEnv async.mainEnv
+    setEnv env
+    doAdd (kernelOnly := true)
 where
-  doAdd := do
+  doAdd (kernelOnly : Bool) := do
     profileitM Exception "type checking" (← getOptions) do
       withTraceNode `Kernel (fun _ => return m!"typechecking declarations {decl.getTopLevelNames}") do
         warnIfUsesSorry decl
         checkTrustEvalAsAxioms decl
         try
-          let env ← (← getEnv).addDeclAux (← getOptions) decl (← read).cancelTk?
+          let env ← (← getEnv).addDeclAux (← getOptions) decl (← read).cancelTk? kernelOnly
             |> ofExceptKernelException
           setEnv env
         catch ex =>
           -- avoid follow-up errors by (trying to) add broken decl as axiom
-          addAsAxiom
+          addAsAxiom kernelOnly
           throw ex
-  addAsAxiom := do
+  addAsAxiom (kernelOnly : Bool) := do
     -- try to add as axiom with given type for def/theorem
     match decl with
     | .defnDecl d | .thmDecl d =>
@@ -311,7 +310,7 @@ where
         name := d.name, levelParams := d.levelParams, type := d.type, isUnsafe := false
       }
       try
-        let env ← (← getEnv).addDeclAux (← getOptions) fallbackDecl (← read).cancelTk?
+        let env ← (← getEnv).addDeclAux (← getOptions) fallbackDecl (← read).cancelTk? kernelOnly
           |> ofExceptKernelException
         setEnv env
         return
@@ -325,7 +324,7 @@ where
         type := mkApp2 (mkConst ``sorryAx [1]) (mkSort 0) (mkConst ``true), isUnsafe := false
       }
       try
-        let env ← (← getEnv).addDeclAux (← getOptions) fallbackDecl (← read).cancelTk?
+        let env ← (← getEnv).addDeclAux (← getOptions) fallbackDecl (← read).cancelTk? kernelOnly
           |> ofExceptKernelException
         setEnv env
         return

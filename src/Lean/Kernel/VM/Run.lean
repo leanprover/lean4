@@ -30,26 +30,12 @@ def builtin? (n : Name) : Option Prim := scalar? n <|> array? n
   | .stuck why => .stuck why
   | _ => .stuck s
 
-inductive Find.Probe where
-  | self
-  | proj (name : Name) (idx : Nat)
-
-def Find.Probe.key : Find.Probe → Value → Value
-  | .self => id
-  | .proj n i => Find.projectField n i
-
--- Select the loop when compiling the callback. A scan should not dispatch
--- on the projection for every element.
-def Find.Probe.prim : Find.Probe → Prim
-  | .self => .general 2 3 fun args => Find.scan id args[0]! 1048576 args[1]!
-  | .proj n i => .general 2 3 fun args =>
-    Find.scan (Find.projectField n i) args[0]! 1048576 args[1]!
-
 inductive Origin : Name → Prim → Type where
   | named {n : Name} {op : Prim} (valid : builtin? n = some op) : Origin n op
   | transport {f : Array Value → Value} (source : {env // f = Lean.Kernel.VM.transport env}) :
       Origin .anonymous (.general 6 26 f)
-  | find (probe : Find.Probe) : Origin .anonymous probe.prim
+  | find (key : Value → Value) :
+      Origin .anonymous (.binary fun cap v => Find.scan key cap 1048576 v)
   | sum : Origin .anonymous ListSum.prim
   | division (op : Division.Loop) (name : Name) (mask : Nat) :
       Origin .anonymous (op.prim name mask)

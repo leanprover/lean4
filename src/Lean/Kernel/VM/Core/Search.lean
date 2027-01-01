@@ -19,10 +19,12 @@ import all Lean.Kernel.VM.Core.Join
 import all Lean.Kernel.VM.Core.Key
 import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Refinement
+import all Lean.Kernel.VM.Refinement.Cases
+import all Lean.Kernel.VM.Refinement.Closed
 import all Lean.Kernel.VM.Refinement.Definition
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
-import all Lean.Kernel.VM.Refinement.SearchRules
+import all Lean.Kernel.VM.Refinement.Record
 import all Lean.Kernel.VM.Refinement.Search
 import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Refinement.Traversal
@@ -31,8 +33,8 @@ import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.DeriveProofs
 
-/-! Compile lookups and filters on lists of pairs. Check that the comparison
-uses equality of natural keys before hoisting a key out of the loop. -/
+/-! Compile first-match list searches (`List.find?` and `List.brecOn` pair lookups) and key filters.
+Check that the comparison reduces to `Nat.beq` on extracted keys before hoisting out of the loop. -/
 
 namespace Lean.Kernel.VM.Core.Search
 open Lean Refinement SearchRule
@@ -65,23 +67,171 @@ def lower (next : Lower env) : Lower env := fun Γ e ds => do
     guard (α.isAppOfArity ``Prod 2 && Derive.fits 256 [f])
     let .app _ (.const cmp []) := f | none
     let keys ← comparator env cmp
-    let proof ← SearchRule.check (context env) .payload keys (start .payload f false)
+    let proof ← SearchRule.check (context env) keys (start f)
     let x ← next Γ key ds
     let ⟨a,left⟩ ← evidence x.data?
     let y ← next Γ src x.decls
     let ⟨.record ``Prod.mk 0 (.cons b (.cons c .nil)),right⟩ ← y.list? | none
     let (⟨itemKey,entry⟩,⟨select,query⟩,layouts) ← readers y.decls keys b a
-    return .strictPairWith layouts (A := a) (B := .chunk (source .payload b c)) (R := optionalResult c)
-      ``List.brecOn (fun needle v => seek .payload itemKey (select needle) .erased maxItems v)
+    return .strictPairWith layouts (A := a) (B := .chunk (pairType b c)) (R := optionalResult c)
+      ``List.brecOn (fun needle v => Find.scanPairs itemKey (select needle) maxItems v)
       x y (x.data left) right fun cache p ρ lim needle _ s hv hw => by
-        have rules : Rules (contextAt env p) .payload keys (start .payload f false) := by
-          exact ⟨proof.hist,proof.inc,proof.flip,proof.first,proof.rest,proof.bounded,fun h => nomatch h⟩
-        have result := correct (ρ := ρ) (α := b) (β := c) (cap := select needle) (acc := .erased) rules lim
+        have rules : Rules (contextAt env p) keys (start f) :=
+          ⟨proof.hist,proof.flip,proof.first,proof.rest⟩
+        have result := correct (ρ := ρ) (α := b) (β := c) (cap := select needle) rules lim
           (ρ.read_closed α) (ρ.read_closed motive) (ρ.read_closed key) (ρ.read_closed key)
-          (ρ.read_closed src) (entry cache p) (query cache p lim (ρ.read_closed key) hv)
-          (fun h => nomatch h) hw maxItems
-        simp only [start,withIndex,Bool.false_eq_true,ite_false,Soundness.fill,step_eq] at result
+          (ρ.read_closed src) (entry cache p) (query cache p lim (ρ.read_closed key) hv) hw maxItems
+        simp only [start,Soundness.fill,step_eq] at result
         exact optionalLayout (ty := c) _ _ _ result
+  | _ => none
+
+-- Lower loose bvars by 1 when variable 0 is unused, verified via Cases.weaken.
+def unbind (e : Expr) :
+    Option {x : Expr // ∀ (ρ : Locals) u (cl : Soundness.Closed u),
+      (ρ.push u cl).read e = ρ.read x} := do
+  guard (!e.hasLooseBVar 0)
+  let cand := e.lowerLooseBVars 1 1
+  let lifted ← Cases.weaken cand 1
+  if same : Closed.same lifted.expr e then
+    return ⟨cand, fun ρ u cl => by
+      have agree : (ρ.push u cl).read lifted.expr = (ρ.push u cl).read e :=
+        Closed.same_agree same 0 (ρ.push u cl).subst
+      have wk : (ρ.push u cl).read lifted.expr = (Cases.drop 1 (ρ.push u cl)).read cand :=
+        lifted.valid (ρ.push u cl)
+      have drop1 : (Cases.drop 1 (ρ.push u cl)).subst = ρ.subst := rfl
+      exact agree.symm.trans (wk.trans (congrArg (Spec.read cand 0) drop1))⟩
+  else none
+
+-- Fallback for raw `.proj` or universe-polymorphic projection wrappers on records.
+def directField (env : Decls) (elem : ScalarType) (e : Expr) :
+    Option {f : Value → Value // ∀ (p : Program) (ρ : Locals) (s : Store) x u (cl : Soundness.Closed u),
+      (elem.rep (contextAt env p)).holds (x,s) u →
+      (NatRep (contextAt env p)).holds (f x,s) ((ρ.push u cl).read e)} :=
+  match elem with
+  | .record cn tag ts => do
+    let ⟨(n,i),red⟩ ← show Option {f : Name × Nat // ∀ (p : Program) (ρ : Locals),
+        Reduces (contextAt env p) (ρ.read e) (.proj f.1 f.2 (ρ.read (.bvar 0)))} from
+      match e with
+      | .proj n i (.bvar 0) => some ⟨(n,i),fun _ _ => .refl⟩
+      | .app (.const name us) (.bvar 0) => do
+        let ⟨d,h⟩ ← definition? env name us.length
+        match eq : d.value with
+        | .lam nm ty (.proj n i (.bvar 0)) bi =>
+          return ⟨(n,i), fun p ρ => by
+            have step := h.unfold.applyMany [ρ.read (.bvar 0)]
+            rw [eq] at step
+            exact step.trans (Reduces.beta (ρ := .empty) (name := nm) (d := ty)
+              (b := .proj n i (.bvar 0)) (bi := bi) (ρ.read_closed (.bvar 0)))⟩
+        | _ => none
+      | _ => none
+    match look : env.find? cn with
+    | some (.ctorInfo info) =>
+      if ok : info.induct = n ∧ ts.get? i = some .nat then
+        return ⟨Find.projectField n i, by
+          intro p ρ s x u cl hx
+          apply (NatRep _).expand (red p (ρ.push u cl))
+          rcases hx with ⟨vs,eq,_,h,fields⟩ | ⟨why,eq⟩
+          · change x = .ctor cn tag vs at eq
+            obtain ⟨w,termVal,value,term,rep⟩ := fields.get (FieldTypes.reps_get ok.2)
+            rw [Array.getElem?_toList] at value
+            rw [eq,Find.projectField,value,Option.getD_some]
+            exact (NatRep _).expand (Reduces.proj h look ok.1 term) (rep _)
+          · change x = .stuck why at eq
+            subst x
+            exact .inr ⟨why,rfl⟩⟩
+      else none
+    | _ => none
+  | _ => none
+
+def itemReader (imports : SavedKeys) (layouts : Layouts env) (elem : ScalarType) (e : Expr) :
+    Option ({f : Value → Value // KeysOk env imports → ∀ (p : Program) (ρ : Locals) (s : Store)
+        x u (cl : Soundness.Closed u), EnoughBytes (contextAt env p) →
+        (elem.rep (contextAt env p)).holds (x,s) u →
+        (NatRep (contextAt env p)).holds (f x,s) ((ρ.push u cl).read e)} × Layouts env) :=
+  match e with
+  | .bvar 0 => do
+    let (⟨f,ok⟩,layouts) ← Key.cached imports layouts elem none
+    return (⟨f, fun keys p _ _ _ _ cl lim hx => ok keys p lim cl hx⟩, layouts)
+  | .app (.const name []) (.bvar 0) =>
+    (do
+      let (⟨f,ok⟩,layouts) ← Key.cached imports layouts elem (some name)
+      return (⟨f, fun keys p _ _ _ _ cl lim hx => ok keys p lim cl hx⟩, layouts)) <|>
+    (do
+      let ⟨f,ok⟩ ← directField env elem (.app (.const name []) (.bvar 0))
+      return (⟨f, fun _ p ρ s x u cl _ hx => ok p ρ s x u cl hx⟩, layouts))
+  | other => do
+    let ⟨f,ok⟩ ← directField env elem other
+    return (⟨f, fun _ p ρ s x u cl _ hx => ok p ρ s x u cl hx⟩, layouts)
+
+theorem comparison {c : Refinement.Context} {op a b : Expr}
+    (h : Derive.run c.env c.limit [] (.app (.app (operator 0 op) (.hole 0)) (.hole 1)) =
+      some (.op ``Nat.beq [.hole 0,.hole 1])) (ρ : Locals) :
+    Observes c (ρ.read (.app (.app op a) b)) (bin ``Nat.beq (ρ.read a) (ρ.read b)) :=
+  validateOperation (fun σ => ⟨_,holeValues_closed σ a b,rfl,rfl,by
+    simp only [Locals.read,Spec.read,Soundness.fill,operator_fill]
+    rfl⟩) h ρ
+
+def lowerFind (checks : ListChecks env) (next : Lower env) : Lower env := fun Γ e ds => do
+  match (dependent := true) e with
+  | .app (.app (.app (.const ``List.find? [_]) α) (.lam nm dom (.app (.app op lhs) rhs) bi)) src =>
+    guard (Derive.fits 256 [op])
+    let .isTrue det := checks.find.get | none
+    let pat := Derive.Pattern.app (.app (operator 0 op) (.hole 0)) (.hole 1)
+    if eq : Derive.run (context env).env (context env).limit [] pat =
+        some (.op ``Nat.beq [.hole 0,.hole 1]) then
+      let ⟨(elemSide, needleExpr, flipped), hside, hneedle⟩ ←
+        show Option { t : Expr × Expr × Bool //
+            t.1 = (if t.2.2 then rhs else lhs) ∧
+            ∀ (ρ : Locals) u (cl : Soundness.Closed u),
+              (ρ.push u cl).read (if t.2.2 then lhs else rhs) = ρ.read t.2.1 } from
+          match unbind rhs, unbind lhs with
+          | some ⟨r, hr⟩, _ => do
+            guard (lhs.hasLooseBVar 0)
+            return ⟨(lhs, r, false), rfl, hr⟩
+          | none, some ⟨l, hl⟩ => do
+            guard (rhs.hasLooseBVar 0)
+            return ⟨(rhs, l, true), rfl, hl⟩
+          | none, none => none
+      guard (elemSide matches .bvar 0 | .proj _ _ (.bvar 0) | .app (.const ..) (.bvar 0))
+      let x ← next.expect .nat Γ needleExpr ds
+      if hnat : x.data? = some .nat then
+        let y ← next Γ src x.decls
+        let ⟨elem, right⟩ ← y.list?
+        let (⟨itemKey, readOk⟩, layouts) ← itemReader y.decls.imports.keys y.decls.layouts elem elemSide
+        return .strictPairWith layouts (A := .nat) (B := .chunk elem) (R := optionalResult elem)
+          ``List.find? (fun cap v => Find.scan itemKey cap 1048576 v)
+          x y (x.data hnat) right (origin := .find itemKey)
+          fun cache p ρ lim cap v s hcap hv => by
+            apply optionalLayout (ty := elem)
+            refine FindRule.correct (c := contextAt env p) (ty := elem) det
+              (ρ.read_closed α) (ρ.read_closed (.lam nm dom (.app (.app op lhs) rhs) bi))
+              (ρ.read_closed src) ?_ hv 1048576
+            intro item u cu hitem s'
+            apply (BoolRep _).expand (Reduces.beta cu)
+            refine ScalarType.observes (ty := .bool) ?_ (comparison (c := contextAt env p) eq (ρ.push u cu))
+            have hk := readOk cache p ρ s' item u cu lim (ScalarType.restate hitem s')
+            have hc := ScalarType.restate (ty := .nat) hcap s'
+            dsimp only at hside hneedle
+            rw [hside] at hk
+            rw [← hneedle ρ u cu] at hc
+            rcases hk with ⟨m,hm,_,retM⟩ | ⟨why,hm⟩
+            · rcases hc with ⟨n,hn,_,retN⟩ | ⟨why,hn⟩
+              · change itemKey item = .nat m at hm
+                change cap = .nat n at hn
+                cases flipped with
+                | false =>
+                  exact .inl ⟨m == n, by simp [FindRule.test, FindRule.equal, hm, hn],
+                    Returns.binary (op := fun a b => Spec.bool (a == b)) rfl retM retN rfl⟩
+                | true =>
+                  have comm : (m == n) = (n == m) := by simp [Bool.beq_eq_decide_eq, eq_comm]
+                  exact .inl ⟨n == m, by simp [FindRule.test, FindRule.equal, hm, hn, comm],
+                    Returns.binary (op := fun a b => Spec.bool (a == b)) rfl retN retM rfl⟩
+              · change cap = .stuck why at hn
+                exact .inr ⟨`expectedNat, by simp [FindRule.test, FindRule.equal, hn]⟩
+            · change itemKey item = .stuck why at hm
+              exact .inr ⟨`expectedNat, by simp [FindRule.test, FindRule.equal, hm]⟩
+      else none
+    else none
   | _ => none
 
 namespace KeyFilter
@@ -126,8 +276,6 @@ def FstRule (env : Decls) :=
     Returns (contextAt env p) t [] (.ctor ``Prod.mk [u,v]) →
     Reduces (contextAt env p) (apps (.const ``Prod.fst 2) [r,s,t]) u
 
--- The operands of a symbolic primitive are unevaluated. Check the
--- projection separately before reading the first field of a pair.
 def verifyFst (env : Decls) : Option (PLift (FstRule env)) := do
   let ⟨d,info⟩ ← definition? env ``Prod.fst 2
   match he : d.value, h : env.find? ``Prod.mk with
@@ -150,7 +298,7 @@ theorem callback {s : Store} {needle : Value} (ρ : Locals)
     (checks : ∀ flag, Check env k i f a b neg flag)
     (lim : EnoughBytes (contextAt env p)) (proj : Projection (contextAt env p) k.read α read)
     (cap : (NatRep (contextAt env p)).holds (needle,s) (SearchRule.project k.needle (ρ.subst i))) :
-    TraversalRule.Callback ((source .payload α β).rep (contextAt env p)) (BoolRep (contextAt env p))
+    TraversalRule.Callback ((pairType α β).rep (contextAt env p)) (BoolRep (contextAt env p))
       s (run neg read needle) (ρ.read f) := by
   intro x t ht data st
   change (RecordRep _ ``Prod.mk 0 [α.rep _,β.rep _]).holds (x,s) t at data
@@ -201,8 +349,6 @@ theorem callback {s : Store} {needle : Value} (ρ : Locals)
     subst x
     exact .inr ⟨`key,rfl⟩
 
--- The comparator may compare numerical projections of the keys. Use it
--- only after checking both results on an arbitrary pair and captured key.
 def operands (env : Decls) (f : Expr) : Option (Keys × Nat × Bool) := do
   let .lam _ _ (.app (.app (.const ``Decidable.decide _) _) inst) _ := f | none
   let neg := inst.isAppOfArity ``instDecidableNot 2
@@ -240,12 +386,12 @@ def select (checks : ListChecks env) (next fallback : Lower env)
           return {out with grows := x.grows.trans out.grows}
         let some ⟨.record ``Prod.mk 0 (.cons b (.cons c .nil)),right⟩ := y.list? | general ()
         let some (⟨itemKey,entry⟩,⟨select,query⟩,layouts) := readers y.decls keys b a | general ()
-        return .strictPairWith layouts (A := a) (B := .chunk (source .payload b c))
-          (R := .chunk (source .payload b c))
+        return .strictPairWith layouts (A := a) (B := .chunk (pairType b c))
+          (R := .chunk (pairType b c))
           ``List.filter (fun key v => Traversal.collect (Traversal.keep (run neg itemKey)) (select key) maxItems v [])
           x y (x.data left) right fun cache p ρ lim needle _ s hv hw => by
             have h := query cache p lim (ρ.read_closed _) hv
-            exact TraversalRule.filter (c := contextAt env p) (ty := source .payload b c)
+            exact TraversalRule.filter (c := contextAt env p) (ty := pairType b c)
               (fn := run neg itemKey) det (ρ.read_closed ty) (ρ.read_closed f) (ρ.read_closed src)
               (callback ρ (k := keys) (i := i) rule.down ok.1 ok.2.1
                 (fun flag => by cases flag; exact ok.2.2.1; exact ok.2.2.2)

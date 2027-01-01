@@ -126,24 +126,6 @@ set_option linter.csimpNoncomputable false in
   | .stuck n => .stuck n
   | _ => .stuck ``Nat.add
 
--- An unavailable accumulator matters only on a successful search.
-@[expose, specialize] def scanIndex (key : Value → Value) (needle : Value) :
-    Nat → (@& Value) → Value → Value
-  | 0, _, _ => .stuck ``List.findIdx?
-  | fuel+1, v, acc => match v.consView with
-    | .ctor ``List.nil 0 _ => answer none
-    | .ctor ``List.cons 1 xs => match key xs[0]!, needle with
-      | .nat a, .nat b =>
-        if a == b then answer (some acc)
-        else scanIndex key needle fuel xs[1]! (advance acc)
-      | .stuck n, _ | _, .stuck n => .stuck n
-      | _, _ => .stuck ``Nat.beq
-    | .stuck n => .stuck n
-    | _ => .stuck ``List.findIdx?
-
-inductive Result where
-  | item | payload | index
-
 end Lean.Kernel.VM.Find
 
 namespace Lean.Kernel.VM.Traversal

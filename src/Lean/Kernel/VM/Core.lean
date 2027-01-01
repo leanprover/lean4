@@ -14,7 +14,6 @@ public import Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Core.Emit
 import all Lean.Kernel.VM.Core.Variant
 import all Lean.Kernel.VM.Core.Key
-import all Lean.Kernel.VM.Core.Find
 import all Lean.Kernel.VM.Core.Deferred
 import all Lean.Kernel.VM.Refinement.Loader
 import all Lean.Kernel.VM.Refinement.Freeze
@@ -350,7 +349,7 @@ def namedApplication (lib : Library env) (next : Lower env) (n : @& Name) :
       return ← ListFold.lowerFold lib.lists (fusibleNatOp env) next (callDefinition lib.nums next) Γ e ds
     if n == ``List.reverseAux then
       return ← lowerReverse lib.lists next (callDefinition lib.nums next) Γ e ds
-    if let some x := ListFind.lower next Γ e ds then return x
+    if let some x := Search.lowerFind lib.lists next Γ e ds then return x
     if n == ``List.map then
       return ← Walk.Map.lower lib.lists next (callDefinition lib.nums next)
         (Fuse.Scan.map (fusibleNatOp env) lib.nums lib.lists) Γ e ds

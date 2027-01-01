@@ -71,6 +71,24 @@ def byEquality {α : Type} [DecidableEq α] (k : α) : List (α × Nat) → Opti
   | [] => none
   | (x,v)::xs => if x = k then some v else byEquality k xs
 
+def findKey (xs : List Key) (n : Nat) : Option Key :=
+  xs.find? fun k => number k == n
+
+run_cmd liftTermElabM do
+  let env := (← getEnv).toKernelEnv
+  for (prop,scan,answer) in [
+      (← `((findKey [.index 4, .sentinel, .flag 2] 31).isSome = true), true, LBool.true),
+      (← `((findKey [.index 4, .flag 2] 31).isSome = true), true, .false)] do
+    let expr ← Term.elabTermEnsuringType prop (mkSort .zero)
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let e ← instantiateMVars (← mkDecide (← instantiateMVars expr))
+    let some p := compile env e 512 | logError m!"could not compile {e}"; continue
+    let emitted := p.val.decls.any fun d => match d.op with
+      | .prim _ _ (.find _) => true
+      | _ => false
+    unless emitted == scan do logError m!"unexpected sum find? selection {emitted} for {e}"
+    unless evaluate env e == answer do logError m!"unexpected result for {e}"
+
 run_cmd liftTermElabM do
   let env := (← getEnv).toKernelEnv
   for (prop,scan,answer) in [

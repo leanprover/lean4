@@ -19,6 +19,7 @@ import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Refinement.ListCopy
 import all Lean.Kernel.VM.Refinement.Ternary
 import all Lean.Kernel.VM.Refinement.Reverse
+import all Lean.Kernel.VM.Refinement.Search
 import all Lean.Kernel.VM.Refinement.Sum
 import all Lean.Kernel.VM.Refinement.Cases
 import all Lean.Kernel.VM.Refinement.FieldRules
@@ -52,6 +53,7 @@ abbrev CheckLoop (env : Decls) (n : Name) (k : Nat) (op : Derive.Loop) :=
 
 structure ListChecks (env : Decls) where
   sum : Thunk (Decidable (Sum.check (context env) = true)) := Thunk.mk fun _ => inferInstance
+  find : Thunk (Decidable (SearchRule.FindRule.check (context env) = true)) := Thunk.mk fun _ => inferInstance
   reverse : Thunk (Decidable (Reverse.check (context env) = true)) := Thunk.mk fun _ => inferInstance
   append : CheckLoop env ``List.append 1 .append := Thunk.mk fun _ => inferInstance
   take : CheckLoop env ``List.take 1 .take := Thunk.mk fun _ => inferInstance

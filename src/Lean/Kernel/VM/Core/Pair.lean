@@ -32,9 +32,10 @@ def Output.strictPairWith (layouts : Layouts env)
       EnoughBytes (contextAt env p) → ∀ {v w s},
       (A.rep (contextAt env p)).holds (v,s) (ρ.read a) →
       (B.rep (contextAt env p)).holds (w,s) (ρ.read b) →
-      (R.rep (contextAt env p)).holds (f v w,s) (ρ.read e)) :
+      (R.rep (contextAt env p)).holds (f v w,s) (ρ.read e))
+    (origin : Origin .anonymous (.binary f) := .opaqueFn) :
     Output env Γ e ds :=
-  let decl : Decl := ⟨name,2,3,0,.prim (.binary f),false⟩
+  let decl : Decl := ⟨name,2,3,0,.prim (.binary f) .anonymous origin,false⟩
   .scalar {y.decls.push decl with layouts} (.call y.decls.size #[x.code,y.code]) R
     (x.grows.trans (y.grows.trans (.push decl))) fun p fields hp => by
       obtain ⟨lt,atIndex⟩ := hp.last

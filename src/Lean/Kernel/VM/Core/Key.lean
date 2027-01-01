@@ -16,8 +16,8 @@ import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Binary
+import all Lean.Kernel.VM.Refinement.Record
 import all Lean.Kernel.VM.Refinement.Wrapper
-import all Lean.Kernel.VM.Refinement.SearchRules
 import all Lean.Kernel.VM.Refinement.Search
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic
@@ -28,16 +28,71 @@ Check the symbolic result against the field layout before using the tag as an in
 
 namespace Lean.Kernel.VM.Core.Key
 open Lean Refinement Derive
-open Soundness (Closed slots slots_closed fill holds run_ok)
+open Soundness (Closed fill holds run_ok)
 
 variable {c : Refinement.Context} {t : Spec.Term}
 
-structure Reader (env : Decls) (ty : ScalarType) (cs : Case) (arg : Pattern) where
-  read : Value → Value
-  sound : ∀ (p : Program) (σ : Nat → Spec.Term) (s : Store) x, EnoughBytes (contextAt env p) →
-    (∀ i, Closed (σ i)) → holds (contextAt env p).model σ cs →
-    (ty.rep (contextAt env p)).holds (x,s) (σ 4) →
-    (NatRep (contextAt env p)).holds (read x,s) (fill σ arg)
+abbrev Entry := Array Value → Value
+abbrev Table := Array (Option Entry)
+
+def rowSlots (t : Spec.Term) (us : List Spec.Term) : Nat → Spec.Term
+  | i + 4 => us[i]?.getD .stuck
+  | _ => t
+
+theorem fields_closed {ps : List (ValueRep c)} {vs : List Value} {us : List Spec.Term}
+    (fields : RecordFields c ps vs us) : ∀ u ∈ us, Closed u := by
+  induction fields with
+  | nil => intro _ h; cases h
+  | cons cl _ _ ih =>
+    intro u hu
+    rcases List.mem_cons.mp hu with rfl | h
+    · exact cl
+    · exact ih u h
+
+theorem rowSlots_closed {ps : List (ValueRep c)} {vs : List Value} {us : List Spec.Term}
+    (ct : Closed t) (fields : RecordFields c ps vs us) : ∀ k, Closed (rowSlots t us k) := by
+  intro k
+  match k with
+  | 0 | 1 | 2 | 3 => exact ct
+  | i + 4 =>
+    simp only [rowSlots]
+    cases h : us[i]? with
+    | none => exact fun _ _ => rfl
+    | some u => exact fields_closed fields u (List.mem_of_getElem? h)
+
+def fieldHoles : Nat → Nat → List Pattern
+  | 0, _ => []
+  | k + 1, j => .hole j :: fieldHoles k (j + 1)
+
+theorem fill_fieldHoles (t : Spec.Term) (us : List Spec.Term) :
+    ∀ i k, i + k = us.length →
+      (fieldHoles k (i + 4)).map (fill (rowSlots t us)) = us.drop i := by
+  intro i k hlen
+  induction k generalizing i with
+  | zero =>
+    have hi : us.length ≤ i := by omega
+    simp [fieldHoles, List.drop_of_length_le hi]
+  | succ k ih =>
+    have lt : i < us.length := by omega
+    rw [List.drop_eq_getElem_cons lt]
+    simp only [fieldHoles, List.map_cons, fill, rowSlots, getElem?_pos us i lt, Option.getD_some]
+    exact congrArg (List.cons _) (ih (i + 1) (by omega))
+
+theorem recordFields_length {fs : FieldTypes} {vs : List Value} {us : List Spec.Term}
+    (fields : RecordFields c (fs.reps c) vs us) : us.length = Cases.count fs := by
+  rw [← reps_length c fs]
+  generalize fs.reps c = ps at fields
+  induction fields with
+  | nil => rfl
+  | cons _ _ _ ih => exact congrArg Nat.succ ih
+
+structure Reader (env : Decls) (fs : FieldTypes) (cs : Case) (arg : Pattern) where
+  read : Entry
+  sound : ∀ (p : Program) (t : Spec.Term) (vs : Array Value) (us : List Spec.Term) (s : Store),
+    EnoughBytes (contextAt env p) → (∀ i, Closed (rowSlots t us i)) →
+    holds (contextAt env p).model (rowSlots t us) cs →
+    RecordFields (contextAt env p) (fs.reps (contextAt env p)) vs.toList us →
+    (NatRep (contextAt env p)).holds (read vs,s) (fill (rowSlots t us) arg)
 
 theorem convert {σ cs arg h result}
     (closed : ∀ i, Closed (σ i)) (ctx : holds c.model σ cs)
@@ -47,61 +102,78 @@ theorem convert {σ cs arg h result}
   ok.imp_left fun ⟨i,eq,bound,ret⟩ =>
     ⟨i,eq,bound,.of_gives (run_ok closed ctx step (head i ret))⟩
 
-def compile (env : Decls) (ty : ScalarType) (cs : Case) :
-    Nat → (arg : Pattern) → Option (Reader env ty cs arg)
+def compile (env : Decls) (fs : FieldTypes) (cs : Case) :
+    Nat → (arg : Pattern) → Option (Reader env fs cs arg)
   | 0,_ => none
   | d+1,arg => do
     let ctx := context env
     match h : Derive.run ctx.env ctx.limit cs arg with
     | some (.num n) =>
       if fit : Scalar.bounded n then
-        return ⟨fun _ => .nat n,fun p _ _ _ _ cl hc _ =>
+        return ⟨fun _ => .nat n,fun p _ _ _ _ _ cl hc _ =>
           .inl ⟨_,rfl,fit,.of_gives (run_ok (ctx := (contextAt env p).model) cl hc h ⟨0,fun _ _ => rfl⟩)⟩⟩
       else none
-    | some (.call 4 []) =>
-      if eq : ty = .nat then
-        return ⟨id,by
-          subst ty
-          exact fun p σ _ _ _ cl hc v =>
-            convert (t := σ 4) cl hc h (fun _ ret => ret.gives) v⟩
-      else none
-    | some (.jump (.proj n 0 (.hole 4))) =>
-      match (dependent := true) ty with
-      | .wrap layer .nat =>
-        if ok : layer.ind = n ∧ layer.valid ctx then
-          return ⟨id,by
-            intro p σ s x _ cl hc val
-            by_cases stuck : ∃ e, x = .stuck e
-            · exact .inr stuck
-            refine convert (t := .proj layer.ind 0 (σ 4)) cl hc h ?_
-              (Wrapper.peel (P := NatRep (contextAt env p)) ok.2 val (fun e eq => stuck ⟨e,eq⟩))
-            intro i ret
-            rw [ok.1] at ret
-            exact ret.gives⟩
+    | some (.call j []) =>
+      if hj : 4 ≤ j then
+        let i := j - 4
+        if ok : fs.get? i = some .nat then
+          return ⟨fun vs => vs[i]!,by
+            intro p t vs us s _ cl hc fields
+            obtain ⟨w, u, hvs, hus, rep⟩ := fields.get (FieldTypes.reps_get ok)
+            rw [Array.getElem?_toList] at hvs
+            have hget : vs[i]! = w := by simp [getElem!_def, hvs]
+            have hslot : rowSlots t us j = u := by
+              simp only [show j = i + 4 by omega, rowSlots, hus, Option.getD_some]
+            rw [hget]
+            refine convert (t := u) cl hc h (fun _ ret => ?_) (rep s)
+            simpa [Soundness.job, hslot] using ret.gives⟩
         else none
-      | _ => none
+      else none
+    | some (.jump (.proj n 0 (.hole j))) =>
+      if hj : 4 ≤ j then
+        let i := j - 4
+        match get : fs.get? i with
+        | some (.wrap layer .nat) =>
+          if ok : layer.ind = n ∧ layer.valid ctx then
+            return ⟨fun vs => vs[i]!,by
+              intro p t vs us s _ cl hc fields
+              obtain ⟨w, u, hvs, hus, rep⟩ := fields.get (FieldTypes.reps_get get)
+              rw [Array.getElem?_toList] at hvs
+              have hget : vs[i]! = w := by simp [getElem!_def, hvs]
+              have hslot : rowSlots t us j = u := by
+                rw [show j = i + 4 by omega, rowSlots, hus, Option.getD_some]
+              rw [hget]
+              by_cases stuck : ∃ e, w = .stuck e
+              · exact .inr stuck
+              refine convert (t := .proj layer.ind 0 u) cl hc h ?_
+                (Wrapper.peel (P := NatRep (contextAt env p)) ok.2 (rep s) (fun e eq => stuck ⟨e,eq⟩))
+              intro m ret
+              rw [ok.1] at ret
+              simpa [Soundness.job, fill, hslot] using ret.gives⟩
+          else none
+        | _ => none
+      else none
     | some (.inc u) =>
-      let a ← compile env ty cs d u
-      return ⟨fun x => Find.advance (a.read x),fun p σ s x lim cl hc v =>
-        SearchRule.advance lim cl hc h (a.sound p σ s x lim cl hc v)⟩
+      let a ← compile env fs cs d u
+      return ⟨fun vs => Find.advance (a.read vs),fun p t vs us s lim cl hc fields =>
+        SearchRule.advance lim cl hc h (a.sound p t vs us s lim cl hc fields)⟩
     | some (.op n [l,r]) =>
       let ⟨.nat, op⟩ ← fusibleNatOp env n | none
-      let left ← compile env ty cs d l
-      let right ← compile env ty cs d r
+      let left ← compile env fs cs d l
+      let right ← compile env fs cs d r
       match impl : scalar? n with
       | some (.binary f) =>
-        return ⟨fun x => f (left.read x) (right.read x),by
-          intro p σ s x lim cl hc v
-          refine convert (t := bin n (fill σ l) (fill σ r)) cl hc h ?_
-            (Fusion.applyOp op impl lim (left.sound p σ s x lim cl hc v) (right.sound p σ s x lim cl hc v))
+        return ⟨fun vs => f (left.read vs) (right.read vs),by
+          intro p t vs us s lim cl hc fields
+          refine convert (t := bin n (fill (rowSlots t us) l) (fill (rowSlots t us) r)) cl hc h ?_
+            (Fusion.applyOp op impl lim
+              (left.sound p t vs us s lim cl hc fields)
+              (right.sound p t vs us s lim cl hc fields))
           exact fun _ ret => (ret.unapp.unapp).gives⟩
       | _ => none
     | _ => none
 
-abbrev Entry := Array Value → Value
-abbrev Table := Array (Option Entry)
-
--- The key is hole 0. Hole 4 is the single payload, if any.
+-- The key is hole 0. Constructor fields start at hole 4.
 def step (name : Name) (fs : List Pattern) : Case := [⟨.call 0 [],name,fs⟩]
 
 theorem atStep {σ name fs}
@@ -111,31 +183,20 @@ theorem atStep {σ name fs}
   subst a
   exact ⟨_,ret.gives,fun _ => rfl⟩
 
-def row (env : Decls) (key n : Name) :
-    (fs : FieldTypes) → Option {get : Entry // ∀ (p : Program) (s : Store) vs us t,
+def row (env : Decls) (key n : Name) (fs : FieldTypes) :
+    Option {get : Entry // ∀ (p : Program) (s : Store) vs us t,
       EnoughBytes (contextAt env p) → Closed t → Returns (contextAt env p) t [] (.ctor n us) →
       RecordFields (contextAt env p) (fs.reps (contextAt env p)) vs.toList us →
-      (NatRep (contextAt env p)).holds (get vs,s) (.app (.const key 0) t)}
-  | .nil => do
-    let r ← compile env .erased (step n []) 4 (.app (.const key 0) (.hole 0))
-    return ⟨fun _ => r.read .erased,by
-      intro p s vs us t lim ct ret fields
-      cases fields
-      exact r.sound p (slots t t t t t) s .erased lim
-        (slots_closed ct ct ct ct ct (fun _ _ => rfl) (fun _ _ => rfl))
-        (atStep (c := contextAt env p) ret) (.inl rfl)⟩
-  | .cons ty .nil => do
-    let r ← compile env ty (step n [.hole 4]) 4 (.app (.const key 0) (.hole 0))
-    return ⟨fun vs => r.read vs[0]!,by
-      intro p s vs us t lim ct ret fields
-      obtain ⟨vs⟩ := vs
-      cases fields with
-      | @cons _ x _ u _ _ cl a rest =>
-        cases rest
-        exact r.sound p (slots t t t t u) s x lim
-          (slots_closed ct ct ct ct cl (fun _ _ => rfl) (fun _ _ => rfl))
-          (atStep (c := contextAt env p) ret) (a s)⟩
-  | _ => none
+      (NatRep (contextAt env p)).holds (get vs,s) (.app (.const key 0) t)} := do
+  let holes := fieldHoles (Cases.count fs) 4
+  let r ← compile env fs (step n holes) 4 (.app (.const key 0) (.hole 0))
+  return ⟨r.read,by
+    intro p s vs us t lim ct ret fields
+    have len := recordFields_length fields
+    have eq := fill_fieldHoles t us 0 (Cases.count fs) (by omega)
+    simp only [Nat.zero_add, List.drop_zero] at eq
+    exact r.sound p t vs us s lim (rowSlots_closed ct fields)
+      (atStep (c := contextAt env p) (σ := rowSlots t us) (fs := holes) (by rw [eq]; exact ret)) fields⟩
 
 def read (table : Table) : Value → Value
   | .ctor _ i vs => match table[i]? with

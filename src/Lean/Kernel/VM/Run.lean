@@ -24,265 +24,41 @@ open Lean
 
 def builtin? (n : Name) : Option Prim := scalar? n <|> array? n
 
-abbrev Formula.View := Name → Value → Option (Name × Array Value)
-
--- A callback uses at most two inputs, but can inspect a record and
--- select one of several constructor branches.
-inductive Formula.Node where
-  | erased
-  | unary (n : Name) (f : Value → Value) (ok : builtin? n = some (.unary f))
-  | ternary (n : Name) (m : Nat) (f : Value → Value → Value → Value)
-      (ok : builtin? n = some (.ternary m f))
-  | apply
-  | ctor (name : Name) (tag : Nat)
-  | proj (view : Formula.View) (name : Name) (idx : Nat)
-  | cases (view : Formula.View) (ind : Name) (ctors : Array Name) (bindField : Bool)
-  | field (view : Formula.View) (ind ctor : Name) (tag idx : Nat)
-
--- A fused call carries the expression that produced its native function.
-inductive Formula where
-  | arg (second : Bool)
-  | nat (n : Nat)
-  | binary (key : Name) (f : Value → Value → Value) (link : builtin? key = some (.binary f))
-      (x y : Formula)
-  | node (op : Formula.Node) (args : List Formula)
-
-def joinBinary (f x y : Value → Value → Value) : Value → Value → Value :=
-  fun a b => f (x a b) (y a b)
-
--- Keep the function behind a constructor so that eta expansion does not
--- move the traversal into the generated function.
-structure Formula.Closure where
-  run : Value → Value → Value
-
-@[inline] def Formula.project (view : Formula.View) (s : Name) (i : Nat) (x : Value) : Value :=
+@[inline] def Find.projectField (s : Name) (i : Nat) (x : Value) : Value :=
   match x with
   | .ctor _ _ fs => fs[i]?.getD (.stuck s)
   | .stuck why => .stuck why
-  | _ => match view s x with
-    | some (_, fs) => fs[i]?.getD (.stuck s)
-    | none => .stuck s
-
--- A constructor value may be viewed at a wrapper type. In that case the
--- arm receives fields from the wrapper view, just as in `eval`.
-def Formula.field (view : Formula.View) (ind ctor : Name) (k i : Nat) (x : Value) : Value := Id.run do
-  if let .stuck why := x then return .stuck why
-  if let .ctor n tag fs := x then
-    if tag == k && n == ctor then return fs[i]?.getD (.stuck ind)
-  let some (_, fs) := view ind x | return .stuck ind
-  return fs[i]?.getD (.stuck ind)
-
-instance : Inhabited Formula.Closure := ⟨⟨fun _ _ => .stuck `formula⟩⟩
-
-def Formula.select (view : View) (ind : Name) (ctors : Array Name) (arms : Array Closure)
-    (bindField : Bool) (x a b : Value) : Value := Id.run do
-  let head := x.consView
-  if let .stuck why := head then return .stuck why
-  if let .ctor n i fields := head then
-    if h : i < ctors.size then
-      if ctors[i] == n then
-        return arms[i]!.run a (if bindField then fields.getD 0 .erased else b)
-  let some (name, fields) := (if ind == ``Int then scalarFields? ind x else view ind x)
-    | return .stuck ind
-  let some i := ctors.idxOf? name | return .stuck ind
-  return arms[i]!.run a (if bindField then fields.getD 0 .erased else b)
-
-def Formula.Node.build (op : Node) (args : List Closure) : Closure := Id.run do
-  match op, args with
-  | .erased, _ => return ⟨fun _ _ => .erased⟩
-  | .unary _ f _, [x] => return ⟨fun a b => f (x.run a b)⟩
-  | .ternary _ _ f _, [x,y,z] => return ⟨fun a b => f (x.run a b) (y.run a b) (z.run a b)⟩
-  | .apply, [f,x,y] => return ⟨joinBinary f.run x.run y.run⟩
-  | .proj view s i, [x] => return ⟨fun a b => Formula.project view s i (x.run a b)⟩
-  | .field view ind cn k i, [x] => return ⟨fun a b => Formula.field view ind cn k i (x.run a b)⟩
-  | .cases view ind cs bindField, x::arms =>
-    let fs := arms.toArray
-    if cs.size != fs.size then return default
-    return ⟨fun a b => Formula.select view ind cs fs bindField (x.run a b) a b⟩
-  | .ctor n tag, [] => return ⟨fun _ _ => .ctor n tag #[]⟩
-  | .ctor n tag, items =>
-    let fs := items.toArray
-    return ⟨fun a b => .ctor n tag (fs.map fun f => f.run a b)⟩
-  | _, _ => return default
-
-mutual
-noncomputable def Formula.build (e : Formula) : Closure := match e with
-  | .arg false => ⟨fun a _ => a⟩
-  | .arg true => ⟨fun _ b => b⟩
-  | .nat n => let v := Value.nat n; ⟨fun _ _ => v⟩
-  | .binary _ f _ x y => ⟨joinBinary f x.build.run y.build.run⟩
-  | .node op xs => op.build (buildAll xs)
-termination_by structural e
-
-noncomputable def Formula.buildAll (xs : List Formula) : List Closure := match xs with
-  | [] => []
-  | x :: xs => x.build :: buildAll xs
-termination_by structural xs
-end
-
--- Avoid dynamic calls for projections and literal operands in a fused formula.
-def Formula.join (f : Value → Value → Value) (x y : Formula)
-    (u v : Closure) : Closure :=
-  match x, y with
-  | .arg false, .arg true => ⟨f⟩
-  | .arg true, .arg false => ⟨fun a b => f b a⟩
-  | .arg false, .arg false => ⟨fun a _ => f a a⟩
-  | .arg true, .arg true => ⟨fun _ b => f b b⟩
-  | .nat n, _ => let c := Value.nat n; ⟨fun a b => f c (v.run a b)⟩
-  | _, .nat n => let c := Value.nat n; ⟨fun a b => f (u.run a b) c⟩
-  | _, _ => ⟨joinBinary f u.run v.run⟩
-
--- The outer constructor match already checked the tag and name.
-def Formula.directArm (ind : Name) (cs : Array Name) (i : Nat) (arm : Formula) :
-    Option (Array Value → Value) :=
-  match arm with
-  | .nat n => let x := Value.nat n; some (fun _ => x)
-  | .node (.field _ s n tag j) [.arg true] =>
-    if i == tag && cs[i]? == some n && s == ind then some (fun fs => fs[j]?.getD (.stuck ind)) else none
-  | _ => none
-
-private theorem Formula.directArm_eq {ind n : Name} {cs : Array Name} {i : Nat}
-    {j : Array Value → Value} {arm : Formula}
-    (ctor : cs[i]? = some n) (h : directArm ind cs i arm = some j) (a : Value) (fs : Array Value) :
-    arm.build.run a (.ctor n i fs) = j fs := by
-  unfold directArm at h
-  split at h <;> try contradiction
-  · cases Option.some.inj h; rfl
-  simp [ctor] at h
-  obtain ⟨⟨⟨rfl,rfl⟩,rfl⟩,rfl⟩ := h
-  simp [Formula.build,buildAll,Node.build,field]
-
-def Formula.Node.buildImpl (op : Node) (xs : List Formula) (args : List Closure) :
-    Closure := Id.run do
-  let fallback := op.build args
-  let .cases _ ind cs false := op | return fallback
-  let .arg true :: arms := xs | return fallback
-  if cs.size != arms.length then return fallback
-  let direct := arms.toArray.mapIdx (directArm ind cs)
-  if direct.all Option.isNone then return fallback
-  return ⟨fun a b => Id.run do
-    let .ctor n i fs := b | return fallback.run a b
-    let some (some j) := direct[i]? | return fallback.run a b
-    if h : i < cs.size then
-      if cs[i] == n then return j fs
-    return fallback.run a b⟩
-
-private theorem Formula.Node.buildImpl_eq (op : Node) (xs : List Formula) :
-    op.build (buildAll xs) = op.buildImpl xs (buildAll xs) := by
-  unfold buildImpl
-  dsimp only [Id.run]
-  iterate 4 split <;> try rfl
-  have ext : ∀ a b : Formula.Closure, a.run = b.run → a = b := by rintro ⟨a⟩ ⟨b⟩ h; cases h; rfl
-  apply ext
-  dsimp only [pure, Pure.pure]
-  funext a b
-  iterate 4 split <;> try rfl
-  rename_i view ind cs _ arms sz _ _ n i fs _ j hit index eq
-  have size : cs.size = arms.length := by simpa using sz
-  replace eq := beq_iff_eq.mp eq
-  have ctor := Array.getElem?_eq_some_iff.mpr ⟨index,eq⟩
-  obtain ⟨bound,h⟩ := Array.getElem?_eq_some_iff.mp hit
-  rw [Array.getElem_mapIdx,List.getElem_toArray] at h
-  have bound' : i < arms.length := by simpa using bound
-  rw [← directArm_eq ctor h a]
-  have built : ∀ (as : List Formula), buildAll as = as.map Formula.build := by
-    intro list; induction list <;> simp_all only [buildAll,List.map_nil,List.map_cons]
-  simp [Formula.build,built,Formula.Node.build,Formula.select,Value.consView,eq,bound',size]
-
-mutual
-def Formula.buildImpl (e : Formula) : Closure := match e with
-  | .arg false => ⟨fun a _ => a⟩
-  | .arg true => ⟨fun _ b => b⟩
-  | .nat n => let v := Value.nat n; ⟨fun _ _ => v⟩
-  | .binary _ f _ x y => join f x y x.buildImpl y.buildImpl
-  | .node op xs => op.buildImpl xs (buildAllImpl xs)
-termination_by structural e
-
-def Formula.buildAllImpl (xs : List Formula) : List Closure := match xs with
-  | [] => []
-  | x :: xs => x.buildImpl :: buildAllImpl xs
-termination_by structural xs
-end
-
-mutual
-private theorem Formula.build_point (e : Formula) : e.build = e.buildImpl := by
-  cases e with
-  | arg b => cases b <;> rfl
-  | binary k f h x y =>
-    rw [Formula.build, Formula.buildImpl, ← build_point x, ← build_point y]
-    cases x <;> cases y <;> repeat' first | rfl | cases ‹Bool›
-  | node op xs =>
-    rw [Formula.build, Formula.buildImpl, ← build_list xs, Node.buildImpl_eq]
-  | _ => rfl
-termination_by structural e
-
-private theorem Formula.build_list (xs : List Formula) : buildAll xs = buildAllImpl xs := by
-  cases xs with
-  | nil => rfl
-  | cons x xs =>
-    rw [buildAll, buildAllImpl, build_point x, build_list xs]
-termination_by structural xs
-end
-
-@[csimp] theorem Formula.build_eq : Formula.build = Formula.buildImpl := funext Formula.build_point
-
-@[inline] def Formula.compile (e : Formula) := e.build.run
-
-@[inline] def Formula.close (e : Formula) : Value → Value :=
-  let f := e.build.run
-  fun x => f x .erased
-
--- Keep the selector behind a constructor so eta expansion does not move
--- Formula.build inside the scan.
-structure Formula.Reader where
-  run : Value → Value
-
-@[noinline] def Formula.wrapKey (g : Formula.Closure) : Formula.Reader :=
-  ⟨fun v => match v with
-    | .stuck why => .stuck why
-    | _ => g.run v .erased⟩
-
-def Formula.key : Option Formula → Formula.Reader
-  | none => ⟨id⟩
-  | some e => Formula.wrapKey e.build
+  | _ => .stuck s
 
 inductive Find.Probe where
   | self
-  | proj (view : Formula.View) (name : Name) (idx : Nat)
+  | proj (name : Name) (idx : Nat)
 
 def Find.Probe.key : Find.Probe → Value → Value
   | .self => id
-  | .proj view n i => Formula.project view n i
+  | .proj n i => Find.projectField n i
 
 -- Select the loop when compiling the callback. A scan should not dispatch
 -- on the projection for every element.
 def Find.Probe.prim : Find.Probe → Prim
   | .self => .general 2 3 fun args => Find.scan id args[0]! 1048576 args[1]!
-  | .proj view n i => .general 2 3 fun args =>
-    Find.scan (Formula.project view n i) args[0]! 1048576 args[1]!
+  | .proj n i => .general 2 3 fun args =>
+    Find.scan (Find.projectField n i) args[0]! 1048576 args[1]!
 
 inductive Origin : Name → Prim → Type where
   | named {n : Name} {op : Prim} (valid : builtin? n = some op) : Origin n op
   | transport {f : Array Value → Value} (source : {env // f = Lean.Kernel.VM.transport env}) :
       Origin .anonymous (.general 6 26 f)
-  | search (choice : Find.Result) : Origin .anonymous choice.prim
-  | projected (choice : Find.Result) (cmp : Name) (read needle : Option Formula) :
-      Origin .anonymous (choice.withKeys (Formula.key read).run (Formula.key needle).run)
   | find (probe : Find.Probe) : Origin .anonymous probe.prim
   | sum : Origin .anonymous ListSum.prim
   | division (op : Division.Loop) (name : Name) (mask : Nat) :
       Origin .anonymous (op.prim name mask)
   | compare (op : Scalar.Comparison) : Origin .anonymous op.prim
-  | ready : Origin .anonymous Traversal.ready
-  | traversal (op : Traversal.Operation) (e : Formula) :
-      Origin .anonymous (Traversal.prim op e.compile)
   | type {k mask : Nat} {f : Array Value → Value}
       (witness : ∀ vs, ∃ n, f #[] = .type (some n) #[] ∧ f vs = .type (some n) vs) :
       Origin .anonymous (.general k mask f)
   | arrow : Origin .anonymous (.binary fun x y => .type none #[x,y])
   | opaqueFn {op : Prim} : Origin .anonymous op
-  | unary (e : Formula) : Origin .anonymous (.unary e.close)
-  | binary (e : Formula) : Origin .anonymous (.binary e.compile)
 
 theorem Origin.valid {n : Name} {op : Prim} (h : Origin n op) (ne : n ≠ .anonymous) :
     builtin? n = some op := by

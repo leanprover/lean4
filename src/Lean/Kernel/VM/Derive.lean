@@ -172,9 +172,6 @@ end Loop
 
 namespace Equal
 
-def start : Pattern :=
-  .app (.app (.app (.app (.const ``List.beq 1) (.hole 0)) (.hole 1)) (.hole 2)) (.hole 3)
-
 def leftNil : Assumption := ⟨.call 2 [], ``List.nil, []⟩
 def rightNil : Assumption := ⟨.call 3 [], ``List.nil, []⟩
 def leftCons : Assumption := ⟨.call 2 [], ``List.cons, [.hole 4,.hole 6]⟩
@@ -183,13 +180,6 @@ def rightCons : Assumption := ⟨.call 3 [], ``List.cons, [.hole 5,.hole 7]⟩
 def both (b : Bool) : Case :=
   [leftCons, rightCons, ⟨.apply ``BEq.beq 1 [.hole 0,.hole 1,.hole 4,.hole 5],
     if b then ``Bool.true else ``Bool.false, []⟩]
-
-def step (env : Decls) (limit : Nat) (p tail : Pattern) : Bool :=
-  decide (run env limit [leftNil,rightNil] p = some (.ctor ``Bool.true [])) &&
-  decide (run env limit [leftNil,rightCons] p = some (.ctor ``Bool.false [])) &&
-  decide (run env limit [leftCons,rightNil] p = some (.ctor ``Bool.false [])) &&
-  decide (run env limit (both false) p = some (.ctor ``Bool.false [])) &&
-  decide (run env limit (both true) p = some (.jump tail))
 
 def rename : Nat → Pattern
   | 0 => .hole 0
@@ -205,39 +195,15 @@ def update : Nat → Pattern
   | 3 => .hole 7
   | _ => .stuck
 
-def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
-  name == ``List.beq && arity == 1 &&
-  match run env limit (both true) start with
-  | some (.jump t) =>
-    let body := t.replace rename
-    let tail := body.replace update
-    step env limit start tail && step env limit body tail &&
-      decide (run env limit [] Loop.literalCons = some Loop.literalFields)
-  | _ => false
-
 end Equal
 
 namespace DecideList
 
-def start : Pattern :=
-  .app (.app (.app (.app (.const ``List.decidableBAll 1) (.hole 0)) (.hole 1)) (.hole 2)) (.hole 4)
-
 def boolName (b : Bool) := if b then ``Bool.true else ``Bool.false
-
-def test (b : Bool) : Case :=
-  [Loop.consInput, ⟨.jump (.proj ``Decidable 0 (.app (.hole 2) (.hole 5))),boolName b,[]⟩]
-
-def again (tail : Pattern) (b : Bool) : Case :=
-  ⟨.jump tail, ``Decidable.intro, [.const (boolName b) 0,.hole 7]⟩ :: test true
 
 def result (b : Bool) : Option Head → Bool
   | some (.ctor ``Decidable.intro [v,pf]) => decide (v = .const (boolName b) 0) && pf.bounded 0
   | _ => false
-
-def step (env : Decls) (limit : Nat) (p t : Pattern) : Bool :=
-  let eval := run env limit
-  result true (eval [Loop.nilInput] p) && result false (eval (test false) p) &&
-  result true (eval (again t true) p) && result false (eval (again t false) p)
 
 def rename : Nat → Pattern
   | 0 => .hole 0
@@ -253,16 +219,6 @@ def update : Nat → Pattern
   | 4 => .hole 6
   | _ => .stuck
 
-def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
-  name == ``List.decidableBAll && arity == 1 &&
-  match run env limit (test true) start with
-  | some (.test _ [t]) =>
-    let body := t.replace rename
-    let tail := body.replace update
-    step env limit start tail && step env limit body tail &&
-      decide (run env limit [] Loop.literalCons = some Loop.literalFields)
-  | _ => false
-
 end DecideList
 
 namespace Elem
@@ -274,16 +230,6 @@ def step (env : Decls) (limit : Nat) (p t : Pattern) : Bool :=
   decide (run env limit [Loop.nilInput] p = some (.ctor ``Bool.false [])) &&
   decide (run env limit (test true) p = some (.ctor ``Bool.true [])) &&
   decide (run env limit (test false) p = some (.jump t))
-
-def check (env : Decls) (limit : Nat) (name : Name) (arity : Nat) : Bool :=
-  name == ``List.elem && arity == 1 &&
-  match run env limit (test false) start with
-  | some (.jump t) =>
-    let body := t.replace DecideList.rename
-    let tail := body.replace DecideList.update
-    step env limit start tail && step env limit body tail &&
-      decide (run env limit [] Loop.literalCons = some Loop.literalFields)
-  | _ => false
 
 end Elem
 

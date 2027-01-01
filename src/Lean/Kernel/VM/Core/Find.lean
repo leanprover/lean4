@@ -14,7 +14,6 @@ import all Lean.Kernel.VM.Core.Join
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Definition
 import all Lean.Kernel.VM.Refinement.Traversal
-import all Lean.Kernel.VM.Refinement.TraversalCode
 import all Lean.Kernel.VM.Refinement.Find
 import all Lean.Kernel.VM.Refinement.Binary
 import all Lean.Kernel.VM.Refinement.Symbolic
@@ -67,14 +66,14 @@ def probe (env : Decls) (elem : ScalarType) (e : Expr) :
     match look : env.find? cn with
     | some (.ctorInfo info) =>
       if ok : info.induct = n ∧ ts.get? i = some .nat then
-        return ⟨.proj (fun _ _ => none) n i, by
+        return ⟨.proj n i, by
           intro p ρ s x hx
           apply (NatRep _).expand (red p ρ)
           rcases hx with ⟨vs,eq,_,h,fields⟩ | ⟨why,eq⟩
           · change x = .ctor cn tag vs at eq
             obtain ⟨w,u,value,term,rep⟩ := fields.get (FieldTypes.reps_get ok.2)
             rw [Array.getElem?_toList] at value
-            rw [eq,Find.Probe.key,Formula.project,value,Option.getD_some]
+            rw [eq,Find.Probe.key,Find.projectField,value,Option.getD_some]
             exact (NatRep _).expand (Reduces.proj h look ok.1 term) (rep _)
           · change x = .stuck why at eq
             subst x
@@ -86,11 +85,8 @@ def probe (env : Decls) (elem : ScalarType) (e : Expr) :
 structure Predicate (env : Decls) (elem : ScalarType) (f : Expr) where
   key : Find.Probe
   slot : Nat
-  valid : ∀ p : Program, Correct (contextAt env p) (FindRule.test key false)
+  valid : ∀ p : Program, Correct (contextAt env p) (FindRule.test key)
     (.bvar slot) .nat elem f .bool
-
-theorem comm (x y : Value) : FindRule.equal x y = FindRule.equal y x :=
-  FindRule.test_eq .self true x y
 
 theorem comparison {c : Refinement.Context} {op a b : Expr}
     (h : Derive.run c.env c.limit [] (.app (.app (operator 0 op) (.hole 0)) (.hole 1)) =
@@ -114,7 +110,8 @@ def predicate (env : Decls) (elem : ScalarType) (f : Expr) :
           intro p ρ s cap lim val x u closed hx s'
           apply (ScalarType.bool.rep _).expand (Reduces.beta closed)
           apply ScalarType.observes _ (comparison (c := contextAt env p) eq _)
-          rw [FindRule.test_eq,comm]
+          change (ScalarType.bool.rep _).holds (FindRule.equal (key.key x) cap, s') _
+          rw [FindRule.equal_comm]
           exact Fusion.applyOp (f := FindRule.equal) .beq rfl lim (ScalarType.restate val _)
             (h p (ρ.push u closed) s' x (ScalarType.restate hx _))⟩
       | field, .bvar (k+1) => do
@@ -123,7 +120,6 @@ def predicate (env : Decls) (elem : ScalarType) (f : Expr) :
           intro p ρ s cap lim val x u closed hx s'
           apply (ScalarType.bool.rep _).expand (Reduces.beta closed)
           apply ScalarType.observes _ (comparison (c := contextAt env p) eq _)
-          rw [FindRule.test_eq]
           exact Fusion.applyOp (f := FindRule.equal) .beq rfl lim
             (h p (ρ.push u closed) s' x (ScalarType.restate hx _)) (ScalarType.restate val _)⟩
       | _,_ => none

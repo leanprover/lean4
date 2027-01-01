@@ -29,7 +29,6 @@ import all Lean.Kernel.VM.ListOps
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Derive
-import all Lean.Kernel.VM.Refinement.TraversalCode
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.ArrayOpsProofs
 import all Lean.Kernel.VM.ListSum

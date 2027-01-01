@@ -144,22 +144,10 @@ set_option linter.csimpNoncomputable false in
 inductive Result where
   | item | payload | index
 
-@[inline, expose] def Result.withKeys (mode : Result) (read needle : Value → Value) : Prim :=
-  match mode with
-  | .item => .general 2 3 fun xs => scan read (needle xs[0]!) 1048576 xs[1]!
-  | .payload => .general 2 3 fun xs => scanPairs read (needle xs[0]!) 1048576 xs[1]!
-  | .index => .general 3 7 fun xs => scanIndex read (needle xs[0]!) 1048576 xs[1]! xs[2]!
-
-@[expose] def Result.prim (mode : Result) := mode.withKeys id id
-
 end Lean.Kernel.VM.Find
 
 namespace Lean.Kernel.VM.Traversal
 open Lean
-
-inductive Operation where
-  | map | any | filter | filterMap
-  deriving BEq
 
 abbrev Binary := Value → Value → Value
 
@@ -190,19 +178,5 @@ abbrev Binary := Value → Value → Value
   | .ctor ``Bool.false .. => .ctor ``Option.none 0 #[]
   | .ctor ``Bool.true .. => .ctor ``Option.some 1 #[x]
   | _ => .stuck ``List.filter
-
-def prim (op : Operation) (f : Binary) : Prim :=
-  let g : Binary := match op with
-    | .any => fun a x => any f a 1048576 x
-    | .map => fun a x => Selector.copy (f a) (.ctor ``List.nil 0 #[]) 1048577 1048576 x []
-    | .filter => fun a x => collect (keep f) a 1048576 x []
-    | .filterMap => fun a x => collect f a 1048576 x []
-  -- Force a suspended capture once, as for any strict primitive.
-  -- A stuck result is harmless if the traversal ignores the capture.
-  .general 2 3 fun xs => g xs[0]! xs[1]!
-
--- Specializing a closure forces the captured argument. A suspended
--- recursive result must instead retain its ordinary call-by-need semantics.
-def ready : Prim := .general 1 1 fun xs => .bool (!(xs[0]! matches .thunk ..))
 
 end Lean.Kernel.VM.Traversal

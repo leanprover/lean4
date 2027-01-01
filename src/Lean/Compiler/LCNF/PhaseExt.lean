@@ -146,16 +146,6 @@ def mkSigDeclExt (phase : Phase) (name : Name := by exact decl_name%) :
 
 builtin_initialize impureSigExt : SigExt .impure ← mkSigDeclExt .impure
 
-/-- A tagged sum whose constructors all store the same number of object fields.
-The native entry point returns these fields followed by the constructor index. -/
-structure ResultLayout where
-  ctors : Array Name
-  numObjs : Nat
-  deriving Inhabited, BEq
-
-def ResultLayout.types (layout : ResultLayout) : Array Expr :=
-  (Array.replicate layout.numObjs ImpureType.tobject).push ImpureType.uint8
-
 /-- The producer chooses the native result ABI. Missing entries, including those from
 older modules, use the single result described by the ordinary impure signature. -/
 builtin_initialize resultLayoutExt :

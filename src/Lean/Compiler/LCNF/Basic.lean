@@ -186,6 +186,16 @@ def CtorInfo.checkValid (info : CtorInfo) : CoreM Unit := do
   if info.ssize + info.usize * usizeSize > maxCtorScalarsSize then
     throwError s!"constructor '{info.name}' has too many scalar fields"
 
+/-- A tagged sum whose constructors all store the same number of object fields.
+The native entry point returns these fields followed by the constructor index. -/
+structure ResultLayout where
+  ctors : Array Name
+  numObjs : Nat
+  deriving Inhabited, BEq
+
+def ResultLayout.types (layout : ResultLayout) : Array Expr :=
+  (Array.replicate layout.numObjs ImpureType.tobject).push ImpureType.uint8
+
 inductive LetValue (pu : Purity) where
   /--
   A literal value.

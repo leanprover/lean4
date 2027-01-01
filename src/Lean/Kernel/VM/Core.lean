@@ -6,6 +6,8 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import all Init.System.ST
+import all Init.System.IO
 public import Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.CompilerBase
 public import Lean.Kernel.VM.Spec
@@ -708,74 +710,181 @@ def program {e : Expr} {ds : DeclBuffer env} (x : Output env [] e ds) (next : Lo
   ⟨x.decls, x.code, Lean.Kernel.VM.fields,
     {blocks, bodies, signatures}, Deferred.load next⟩
 
+public def defaultCompileDepth := 4096
+
 public def Correct (env : Decls) (e : Expr) (p : Program) :=
-  ∀ fuel, Deferred.Valid env (executeLive p fuel).2 ∧
-    ((e.hasLooseBVars || e.hasFVar || e.hasMVar) = false → (executeLive p fuel).1.answer ≠ .undef →
-      ∃ n, Spec.evalBool env e n = (executeLive p fuel).1.answer)
+  ∀ fuel depth, Session.Valid env (executeLive p fuel depth).2 ∧
+    ((e.hasLooseBVars || e.hasFVar || e.hasMVar) = false →
+      (executeLive p fuel depth).1.answer ≠ .undef →
+      ∃ n, Spec.evalBool env e n = (executeLive p fuel depth).1.answer)
 
 theorem program_correct {e : Expr} (s : Session.State env)
     {x : Output env [] e (Deferred.resume env s.val)}
     (h : x.data? = some .bool) (next : Lower env) : Correct env e (program x next s.val.blocks) := by
   let p := program x next s.val.blocks
-  intro fuel
+  intro fuel depth
   have loader : Linker.Loader p := Deferred.loader (next := next) rfl rfl
   obtain ⟨keep,valid⟩ := Deferred.finalLink (next := next) s.property x.grows rfl rfl rfl rfl rfl
-    (Linker.executed loader fuel)
+    (Linker.executed loader fuel depth)
   refine ⟨valid,?_⟩
   intro closed defined
-  let s := (executeLive p fuel).2
-  have replay : (run (freeze p s) fuel).answer = (executeLive p fuel).1.answer :=
+  let s := (executeLive p fuel depth).2
+  have replay : (run (freeze p s) fuel false depth).answer = (executeLive p fuel depth).1.answer :=
     Linker.execute_freeze loader fuel defined
-  change ∃ n, Spec.evalBool env e n = (executeLive p fuel).1.answer
+  change ∃ n, Spec.evalBool env e n = (executeLive p fuel depth).1.answer
   rw [← replay]
   exact run_nat_sound (c := contextAt env (freeze p s))
     (by change Scalar.maxBits * 8 ≤ 134217728; decide)
     (x.data h (freeze p s) rfl keep) closed (replay ▸ defined)
 
-def compileWith (lib : Thunk (Library env)) (e : Expr) (depth : Nat) (s : Session.State env) :
-    Option { p : Program // Correct env e p } := do
+def compileOrKeep (lib : Thunk (Library env)) (e : Expr) (depth : Nat) (s : Session.State env) :
+    Session.State env ⊕ { p : Program // Correct env e p } :=
   let next := lower (env := env) lib.get depth
-  let x ← next.expect .bool [] e (Deferred.resume env s.val)
-  if h : x.data? = some .bool then return ⟨program x next s.val.blocks,program_correct s h next⟩
-  else none
+  let ⟨table, valid⟩ := s
+  let { decls, blocks, bodies, signatures, frozen } := table
+  let init : DeclBuffer env := {
+    Deferred.start env decls bodies (DeclBuffer.empty (env := env)).limit with
+    layouts := { signatures } }
+  match next.expect .bool [] e init with
+  | none => .inl ⟨{ decls, blocks, bodies, signatures := {}, frozen }, valid⟩
+  | some x =>
+    if h : x.data? = some .bool then
+      .inr ⟨program x next blocks,
+        program_correct ⟨{ decls, blocks, bodies, signatures, frozen }, valid⟩ h next⟩
+    else
+      .inl ⟨{ decls, blocks, bodies, signatures := {}, frozen }, valid⟩
 
 /-- The compiler closure shares primitive checks within one environment.
 The VM allocates a fresh store and fuel counter for each decision. -/
 public structure Session (env : Decls) where
   state : Session.State env
-  build : (e : Expr) → Nat → Session.State env → Option { p : Program // Correct env e p }
+  build : (e : Expr) → Nat → Session.State env → Session.State env ⊕ { p : Program // Correct env e p }
 
 public def Session.empty (env : Decls) (config : Config := {}) : Session env :=
-  ⟨.empty env,compileWith (Thunk.mk fun _ => {nums := numerals env, dec := decisions env, config})⟩
+  ⟨.empty env,compileOrKeep (Thunk.mk fun _ => {nums := numerals env, dec := decisions env, config})⟩
 
 def compile (env : Decls) (e : Expr) (depth : Nat) (s : Session env := Session.empty env) :
     Option { p : Program // Correct env e p } :=
-  s.build e depth s.state
+  match s.build e depth s.state with
+  | .inl _ => none
+  | .inr p => some p
 
-public def Session.eval (s : Session env) (e : Expr) (fuel : Nat := defaultFuel) :
+public def Session.eval (s : Session env) (e : Expr) (fuel : Nat := defaultFuel)
+    (maxDepth : Nat := defaultMaxDepth) (compileDepth : Nat := defaultCompileDepth) :
     LBool × Session env :=
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then (.undef,s) else
-  -- Returning the old table on failure would keep it shared throughout compilation.
   let build := s.build
-  match compile env e 100000 s with
-  | none => (.undef,⟨.empty env,build⟩)
-  | some p =>
-    let result := executeLive p.val fuel
-    (result.1.answer,⟨⟨result.2,(p.property fuel).1⟩,build⟩)
+  match build e compileDepth s.state with
+  | .inl keep => (.undef,⟨keep,build⟩)
+  | .inr p =>
+    let result := executeLive p.val fuel maxDepth
+    (result.1.answer,⟨⟨result.2,(p.property fuel maxDepth).1⟩,build⟩)
 
 public theorem Session.eval_sound {s : Session env} {e : Expr} {fuel : Nat}
-    (defined : (s.eval e fuel).1 ≠ .undef) :
-    ∃ n, Spec.evalBool env e n = (s.eval e fuel).1 := by
+    {maxDepth : Nat} {compileDepth : Nat}
+    (defined : (s.eval e fuel maxDepth compileDepth).1 ≠ .undef) :
+    ∃ n, Spec.evalBool env e n = (s.eval e fuel maxDepth compileDepth).1 := by
   unfold eval at defined ⊢
   split at defined
   · contradiction
   · rename_i h
     simp only [h]
-    cases comp : compile env e 100000 s with
-    | none => simp [comp] at defined
-    | some p =>
+    cases comp : s.build e compileDepth s.state with
+    | inl _ => simp [comp] at defined
+    | inr p =>
       simp only [comp] at defined
-      exact (p.property fuel).2 (by simpa using h) defined
+      exact (p.property fuel maxDepth).2 (by simpa using h) defined
+
+public def fuelSlices (maxFuel : Nat) : List Nat :=
+  ([524288, 4194304].filter (· < maxFuel)) ++ [maxFuel]
+
+public def runProgramSlices {m : Type → Type} [Monad m]
+    (p : { p : Program // Correct env e p })
+    (build : (e : Expr) → Nat → Session.State env → Session.State env ⊕ { p : Program // Correct env e p })
+    (maxDepth : Nat) (shouldStop : m Bool) (fallback : Session env) :
+    List Nat → m (LBool × Session env)
+  | [] => pure (.undef, fallback)
+  | f :: fs => do
+    if ← shouldStop then
+      return (.undef, fallback)
+    let res := executeLive p.val f maxDepth
+    let next : Session env := ⟨⟨res.2, (p.property f maxDepth).1⟩, build⟩
+    if res.1.answer != .undef || res.1.reason != `fuel || fs.isEmpty then
+      return (res.1.answer, next)
+    runProgramSlices p build maxDepth shouldStop next fs
+
+public def Session.evalSliced {m : Type → Type} [Monad m]
+    (s : Session env) (e : Expr) (shouldStop : m Bool)
+    (maxFuel : Nat := defaultFuel) (maxDepth : Nat := defaultMaxDepth)
+    (compileDepth : Nat := defaultCompileDepth) : m (LBool × Session env) := do
+  if e.hasLooseBVars || e.hasFVar || e.hasMVar then return (.undef, s)
+  if ← shouldStop then return (.undef, s)
+  let build := s.build
+  match build e compileDepth s.state with
+  | .inl keep => return (.undef, ⟨keep, build⟩)
+  | .inr p =>
+    let fallback : Session env := ⟨⟨(executeLive p.val 0 0).2, (p.property 0 0).1⟩, build⟩
+    runProgramSlices p build maxDepth shouldStop fallback (fuelSlices maxFuel)
+
+theorem baseIO_bind {α β : Type} (x : BaseIO α) (k : α → BaseIO β)
+    (w : ST.Internal.Void IO.RealWorld) :
+    (x >>= k) w = let r := x w; k r.val r.state := rfl
+
+theorem runProgramSlices_sound
+    {p : { p : Program // Correct env e p }}
+    {build : (e : Expr) → Nat → Session.State env → Session.State env ⊕ { p : Program // Correct env e p }}
+    {maxDepth : Nat} {shouldStop : BaseIO Bool} {fallback : Session env}
+    {slices : List Nat} {w : ST.Internal.Void IO.RealWorld}
+    (closed : (e.hasLooseBVars || e.hasFVar || e.hasMVar) = false)
+    (defined : ((runProgramSlices p build maxDepth shouldStop fallback slices : BaseIO _) w).val.1 ≠ .undef) :
+    ∃ n, Spec.evalBool env e n =
+      ((runProgramSlices p build maxDepth shouldStop fallback slices : BaseIO _) w).val.1 := by
+  induction slices generalizing fallback w with
+  | nil =>
+    exact False.elim (defined rfl)
+  | cons f fs ih =>
+    simp only [runProgramSlices, baseIO_bind] at defined ⊢
+    cases hstop : (shouldStop w).val with
+    | true =>
+      simp only [hstop, ↓reduceIte] at defined
+      exact False.elim (defined rfl)
+    | false =>
+      simp only [hstop, Bool.false_eq_true, ↓reduceIte] at defined ⊢
+      cases hcond : ((executeLive p.val f maxDepth).1.answer != .undef ||
+          (executeLive p.val f maxDepth).1.reason != `fuel || fs.isEmpty) with
+      | true =>
+        simp only [hcond, ↓reduceIte] at defined ⊢
+        exact (p.property f maxDepth).2 closed defined
+      | false =>
+        simp only [hcond, Bool.false_eq_true, ↓reduceIte] at defined ⊢
+        exact ih defined
+
+public theorem Session.evalSliced_sound {s : Session env} {e : Expr}
+    {shouldStop : BaseIO Bool} {maxFuel maxDepth compileDepth : Nat}
+    {w : ST.Internal.Void IO.RealWorld}
+    (defined : ((s.evalSliced e shouldStop maxFuel maxDepth compileDepth : BaseIO _) w).val.1 ≠ .undef) :
+    ∃ n, Spec.evalBool env e n =
+      ((s.evalSliced e shouldStop maxFuel maxDepth compileDepth : BaseIO _) w).val.1 := by
+  unfold evalSliced at defined ⊢
+  cases hopen : (e.hasLooseBVars || e.hasFVar || e.hasMVar) with
+  | true =>
+    simp only [hopen, ↓reduceIte] at defined
+    exact False.elim (defined rfl)
+  | false =>
+    simp only [hopen, Bool.false_eq_true, ↓reduceIte, baseIO_bind] at defined ⊢
+    cases hstop : (shouldStop w).val with
+    | true =>
+      simp only [hstop, ↓reduceIte] at defined
+      exact False.elim (defined rfl)
+    | false =>
+      simp only [hstop, Bool.false_eq_true, ↓reduceIte] at defined ⊢
+      cases comp : s.build e compileDepth s.state with
+      | inl _ =>
+        simp only [comp] at defined
+        exact False.elim (defined rfl)
+      | inr p =>
+        simp only [comp] at defined ⊢
+        exact runProgramSlices_sound hopen defined
 
 public def evaluate (env : Decls) (e : Expr) (fuel : Nat := defaultFuel) : LBool :=
   ((Session.empty env).eval e fuel).1

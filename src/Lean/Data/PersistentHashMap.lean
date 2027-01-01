@@ -146,30 +146,42 @@ partial def insertAux [BEq α] [Hashable α] : Node α β → USize → USize �
 def insert {_ : BEq α} {_ : Hashable α} : PersistentHashMap α β → α → β → PersistentHashMap α β
   | { root }, k, v => { root := insertAux root (hash k |>.toUSize) 1 k v }
 
-@[inline] private partial def lookupCollision [BEq α] (keys : Array α) (vals : Array β)
+@[inline] private def lookupCollision [BEq α] (keys : Array α) (vals : Array β)
     (heq : keys.size = vals.size) (start : Nat) (k : α) (miss : γ) (hit : α → β → γ) : γ :=
-  let rec @[specialize] go (i : USize) : γ :=
-    if h : i < keys.usize then
-      have hi : i.toNat < keys.size := Nat.lt_of_lt_of_le h (Nat.mod_le ..)
-      let key := keys.uget i hi
-      if k == key then hit key (vals.uget i (heq ▸ hi)) else go (i + 1)
+  let rec @[specialize] go (i : Nat) : γ :=
+    if h : i < keys.size then
+      let key := keys[i]
+      if k == key then hit key (vals[i]'(heq ▸ h)) else go (i + 1)
     else miss
-  -- An oversized starting index must not wrap around to a valid slot.
-  let i := start.toUSize
-  if i.toNat == start then go i else miss
+  termination_by keys.size - i
+  decreasing_by exact Nat.sub_lt_sub_left h (Nat.lt_succ_self i)
+  go start
 
 @[inline] def findAtAux [BEq α] (keys : Array α) (vals : Array β)
     (heq : keys.size = vals.size) (i : Nat) (k : α) : Option β :=
   lookupCollision keys vals heq i k none fun _ v => some v
 
-partial def findAux [BEq α] : @&Node α β → USize → α → Option β
+def findAux [BEq α] : @&Node α β → USize → α → Option β
   | Node.entries entries, h, k =>
     let j     := (mod2Shift h shift).toNat
-    match entries[j]! with
-    | Entry.null       => none
-    | Entry.ref node   => findAux node (div2Shift h shift) k
-    | Entry.entry k' v => if k == k' then some v else none
+    if hj : j < entries.size then
+      match he : entries[j] with
+      | Entry.null       => none
+      | Entry.ref node   => findAux node (div2Shift h shift) k
+      | Entry.entry k' v => if k == k' then some v else none
+    else none
   | Node.collision keys vals heq, _, k => findAtAux keys vals heq 0 k
+termination_by node => sizeOf node
+decreasing_by
+  have hmem : Entry.ref node ∈ entries := he ▸ Array.getElem_mem hj
+  cases entries with
+  | mk data =>
+    have hlt : sizeOf (Entry.ref node) < sizeOf data := List.sizeOf_lt_of_mem hmem.val
+    rw [Entry.ref.sizeOf_spec] at hlt
+    simp_wf
+    exact Nat.lt_trans (Nat.lt_add_of_pos_left Nat.zero_lt_one)
+      (Nat.lt_trans hlt (Nat.lt_trans (Nat.lt_add_of_pos_left Nat.zero_lt_one)
+        (Nat.lt_add_of_pos_left Nat.zero_lt_one)))
 
 def find? {_ : BEq α} {_ : Hashable α} : @&PersistentHashMap α β → α → Option β
   | { root }, k => findAux root (hash k |>.toUSize) k

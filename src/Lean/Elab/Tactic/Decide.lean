@@ -95,9 +95,9 @@ private def decideVM (dec : Expr) : MetaM LBool := do
   let ctx ← readThe Meta.Context
   if ctx.customCanUnfoldPredicate?.isSome then return .undef
   let maxExponent ← getRecordedOption exponentiation.threshold
-  -- Word shortcuts can compute powers of two up to 2^64 directly.
-  if maxExponent < 64 then return .undef
   let maxShift ← getRecordedOption shiftLeft.threshold
+  -- Word shortcuts can compute powers of two and shifts up to 64 bits directly.
+  if maxExponent < 64 || maxShift < 64 then return .undef
   -- Going through toKernelEnv here would wait for all pending declarations
   -- and give us access to definitions hidden by the module system.
   let env ← getEnv
@@ -106,7 +106,9 @@ private def decideVM (dec : Expr) : MetaM LBool := do
     let info ← env.find? n
     if !all && info.isDefinition && getReducibilityStatusCore env n == .irreducible then none
     else some info
-  let r := Kernel.VM.evalDecision (.custom lookup maxExponent maxShift env.find?) dec (← getVMMaxBytes)
+  let avail ← Kernel.VM.getAvailableStackBytes
+  let r ← Kernel.VM.evalDecisionM (.custom lookup maxExponent maxShift env.find?)
+    dec (← getVMMaxBytes) avail (do Core.checkSystem "decide"; return false)
   Core.checkSystem "decide"
   return r
 
@@ -150,8 +152,8 @@ where
       | .on, .true => pure (mkConst ``Bool.true)
       | .on, .false => pure (mkConst ``Bool.false)
       | _, _ => withAtLeastTransparency .default <| whnf dec
-    if mode == .check && ((result == .true && r.isConstOf ``false) ||
-        (result == .false && r.isConstOf ``true)) then
+    if mode == .check && ((result == .true && !r.isConstOf ``true) ||
+        (result == .false && !r.isConstOf ``false)) then
       throwError "VM disagrees with elaborator reduction for{indentExpr dec}"
     if r.isConstOf ``true then
       return mkProof expectedType dec cfg.vm

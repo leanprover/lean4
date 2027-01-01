@@ -168,7 +168,7 @@ def seed (r : Eliminator env e) : (xs : List Row) → Option (Seed r xs)
 -- cover part of the result type, e.g. none or the empty list.
 def initial (r : Eliminator env e) (Γ : List Slot) {locals b ds}
     (x : Output env locals b ds) : Output env locals b ds := Id.run do
-  unless x.result matches .data .bottom | .data (.record ..) | .data (.emptyList _) do return x
+  unless x.result matches .data .bottom | .data (.record ..) | .data (.emptyList _) | .data (.list _) do return x
   let some m := r.motive? | return x
   let hints := List.replicate m.getNumHeadLambdas Slot.ignored ++ Γ
   let (layouts,layout) := cachedSignature env hints m.getLambdaBody x.decls.layouts

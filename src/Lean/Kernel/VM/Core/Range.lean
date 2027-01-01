@@ -119,6 +119,7 @@ def quantified (next : Lower env) (name : Name) (mode : RangeMode)
     (ok : ∀ p : Program, ForallRule (contextAt env p) p name mode args) :
     Option (Output env Γ (.app (.app (.app (.const name []) a) prop) inst) ds) := do
   let len ← next Γ a ds
+  let len := if name == ``BitVec.instDecidableForallBitVec then len.guardNat? env.maxExponent? else len
   let f ← predicate (Γ := Γ) next inst args Integer.decision len.decls
   if hl : len.data? = some .nat then
     let d : Decl := ⟨name,3,0,0,.body (.all mode (.var 0) (.var 2)),false⟩

@@ -53,6 +53,7 @@ variable {env : Decls} {e : Expr}
     (x : @& Expr) → Option {v : Value // ∀ p : Program, Packed.Cell (contextAt env p) Word.ty v x}
   | .app (.app (.const ``BitVec.ofNat []) width) arg => do
     let ⟨w,_,hw⟩ ← number std width
+    if let some maxExp := env.maxExponent? then guard (w ≤ maxExp)
     let ⟨n,small,hn⟩ ← number std arg
     return ⟨Scalar.bits w n,fun p ρ _ => by
       have ha := ρ.read_closed width

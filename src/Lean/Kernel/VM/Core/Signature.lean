@@ -265,9 +265,7 @@ def returnsSort (e : @& Expr) (propOnly := false) : Bool :=
 -- Inspect irreducible type synonyms for layout hints. The proof of the
 -- emitted code still uses the restricted lookup.
 @[inline] def layoutInfo? (env : Decls) (n : Name) : Option ConstantInfo :=
-  match env with
-  | .kernel env => env.find? n
-  | .custom _ _ _ lookup => lookup n
+  env.layoutFind? n
 
 -- Limit the *total* expansion through aliases and structure fields.
 def infer (env : Decls) (packLists : Bool) :
@@ -329,11 +327,14 @@ def infer (env : Decls) (packLists : Bool) :
         modify fun s => {s with packing := (ty,packed) :: s.packing}
       return .data (if packed then .chunk ty else .list ty)
     | .app (.app (.const ``Quot _) α) _ =>
-      let .data ty ← next α | failure
-      let rep := match ty with
-        | .list item => .chunk item
-        | _ => ty
-      return .data (.quot rep)
+      match ← next α with
+      | .data ty =>
+        let rep := match ty with
+          | .list item => .chunk item
+          | _ => ty
+        return .data (.quot rep)
+      | .more args out =>
+        return .data (.quotFn args out)
     | .app (.const ``Array _) α =>
       let .data ty ← next α | failure
       return .data (.array ty)

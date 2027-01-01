@@ -61,6 +61,27 @@ def branch (next : Lower env) (major rhs : Expr)
           rw [Array.append_singleton]
           exact body.sound limit (slots.pushTerm cl (item w)) d w hw
         · exact .inr stuck⟩
+  | some (.quotFn args out) =>
+    let b ← next (.method args out :: Γ) rhs x.decls
+    return ⟨b.decls,.cases ``Quot x.code #[``Quot.mk] #[b.code],b.result,x.grows.trans b.grows,by
+      intro p view keep
+      have q := x.data kind p view (b.grows.trans keep)
+      have body := b.sound p view keep
+      refine ⟨body.plain,?_⟩
+      intro vs ρ limit slots d s valid
+      cases d with
+      | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
+      | succ d =>
+        refine dispatchVia (out := b.result) view s
+          (Realizes.demandOfEval (ty := .quotFn args out) valid (q.ready limit slots)) ?_
+        intro v w h hw
+        rcases h with ⟨r,eq,u,ret,cl,item⟩ | stuck
+        · refine .inl ⟨⟨``Quot.mk,0,.method args out .nil⟩,#[r],.direct eq,rfl,?_⟩
+          apply Realizes.expand (c := contextAt env p) _ (red ρ u cl ret)
+          rw [Array.append_singleton]
+          exact body.sound limit
+            (slots.pushParameter cl rfl (Callback.ofField (c := contextAt env p) rfl (item w))) d w hw
+        · exact .inr stuck⟩
   | _ => none
 
 def unfoldHead (env : Decls) (e : Expr) :
@@ -113,50 +134,90 @@ structure Constructor (env : Decls) (k : Nat) where
 
 abbrev decl : Decl := ⟨``Quot.mk,3,4,0,.ctor 0 2,false⟩
 
+def weakenList : (es : List Expr) →
+    Option { ys : List Expr // ∀ (ρ : Locals) u cl, ys.map (ρ.push u cl).read = es.map ρ.read }
+  | [] => some ⟨[], fun _ _ _ => rfl⟩
+  | x :: xs => do
+    let head ← Cases.weaken x 1
+    let tail ← weakenList xs
+    return ⟨head.expr :: tail.val, fun ρ u cl => by
+      have eq : (ρ.push u cl).read head.expr = ρ.read x := head.valid _
+      simp only [List.map_cons, eq, tail.property ρ u cl]⟩
+
 def lower (next : Lower env) : Lower env := fun Γ e ds =>
   match e with
   | .app (.app (.const ``Quot.mk us) α) _ => do
     let ⟨_,prim,lookup,ok,kind⟩ ← constructor? env us.length
-    let some (.data ty) := signatureOf? env Γ α (packLists := true) | none
-    return ⟨ds.push decl,.call ds.size #[.erased,.erased],
-      .more (.cons ty .nil) (.data (.quot ty)),.push decl,by
-        intro p _ keep
-        obtain ⟨lt,atIndex⟩ := keep.last
-        apply Callback.parameter
-        · exact .quot lt (by rw [atIndex]) (by rw [atIndex]) (by rw [atIndex]) prim lookup ok kind
-        · exact HasArity.pap (contextAt env p) lt (by rw [atIndex]; rfl)
-            (by simp [Cases.count]) (by rw [atIndex]; rfl)⟩
+    match signatureOf? env Γ α (packLists := true) with
+    | some (.data ty) =>
+      return ⟨ds.push decl,.call ds.size #[.erased,.erased],
+        .more (.cons ty .nil) (.data (.quot ty)),.push decl,by
+          intro p _ keep
+          obtain ⟨lt,atIndex⟩ := keep.last
+          apply Callback.parameter
+          · exact .quot lt (by rw [atIndex]) (by rw [atIndex]) (by rw [atIndex]) prim lookup ok kind
+          · exact HasArity.pap (contextAt env p) lt (by rw [atIndex]; rfl)
+              (by simp [Cases.count]) (by rw [atIndex]; rfl)⟩
+    | some (.more args out) =>
+      return ⟨ds.push decl,.call ds.size #[.erased,.erased],
+        .more (.method args out .nil) (.data (.quotFn args out)),.push decl,by
+          intro p _ keep
+          obtain ⟨lt,atIndex⟩ := keep.last
+          apply Callback.parameter
+          · exact .quotFn lt (by rw [atIndex]) (by rw [atIndex]) (by rw [atIndex]) prim lookup ok kind
+          · exact HasArity.pap (contextAt env p) lt (by rw [atIndex]; rfl)
+              (by simp [Cases.count]) (by rw [atIndex]; rfl)⟩
+    | none => none
   | .app (.app (.app (.const ``Quot.mk us) _) _) a => do
     let ⟨_,prim,lookup,ok,kind⟩ ← constructor? env us.length
     let x ← next Γ a ds
-    match h : x.data? with
-    | some ty =>
+    match h : x.result with
+    | .data ty =>
       return .scalar (x.decls.push decl) (.call x.decls.size #[.erased,.erased,x.code]) (.quot ty)
         (x.grows.trans (.push decl)) fun p fields keep => by
           obtain ⟨lt,atIndex⟩ := keep.last
           exact .quot lt (by rw [atIndex]) (by rw [atIndex]) (by rw [atIndex])
-            prim lookup ok kind (x.data h p fields ((Extends.push decl).trans keep))
-    | none => none
-  | .app (.app (.app (.app (.app (.app (.const ``Quot.lift us) _) _) _) g) _) a => do
-    match prim : Spec.primitive? env 134217728 ``Quot.lift us.length,
-        lookup : env.find? ``Quot.lift with
-    | none, some (.quotInfo q) =>
-      if ok : q.levelParams.length = us.length then
-        match kind : q.kind with
-        | .lift =>
-          let shift ← Cases.weaken g 1
-          return ← branch next a (.app shift.expr (.bvar 0)) (fun ρ u cl h => by
-            have eq : (ρ.push u cl).read shift.expr = ρ.read g := shift.valid _
-            change Reduces _ _ (.app ((ρ.push u cl).read shift.expr) u)
-            rw [eq]
-            exact Reduces.quotLift prim lookup ok kind h) ds
-        | _ => none
-      else none
-    | _,_ => none
+            prim lookup ok kind (x.raw h p fields ((Extends.push decl).trans keep))
+    | .more args out =>
+      return .scalar (x.decls.push decl) (.call x.decls.size #[.erased,.erased,x.code]) (.quotFn args out)
+        (x.grows.trans (.push decl)) fun p fields keep => by
+          obtain ⟨lt,atIndex⟩ := keep.last
+          have src := x.sound p fields ((Extends.push decl).trans keep)
+          rw [h] at src
+          exact .quotFn rfl lt (by rw [atIndex]) (by rw [atIndex]) (by rw [atIndex])
+            prim lookup ok kind src
   | e => do
+    if let ⟨.const ``Quot.lift us, α :: rel :: β :: g :: pf :: a :: extra, shape⟩ := site e [] then
+      match prim : Spec.primitive? env 134217728 ``Quot.lift us.length,
+          lookup : env.find? ``Quot.lift with
+      | none, some (.quotInfo q) =>
+        if ok : q.levelParams.length = us.length then
+          match kind : q.kind with
+          | .lift =>
+            let shift ← Cases.weaken g 1
+            let extra' ← weakenList extra
+            let rhs := extra'.val.foldl .app (.app shift.expr (.bvar 0))
+            return ← branch next a rhs (fun ρ u cl h => by
+              have src : ρ.read e = apps (apps (.const ``Quot.lift us.length)
+                  [ρ.read α, ρ.read rel, ρ.read β, ρ.read g, ρ.read pf, ρ.read a])
+                  (extra.map ρ.read) := by
+                have hs : ρ.read e = apps (.const ``Quot.lift us.length)
+                    ((α :: rel :: β :: g :: pf :: a :: extra).map ρ.read) := shape ρ
+                rw [hs]
+                simp [apps]
+              have dst : (ρ.push u cl).read rhs = apps (.app (ρ.read g) u) (extra.map ρ.read) := by
+                rw [readApps, extra'.property ρ u cl]
+                have eq : (ρ.push u cl).read shift.expr = ρ.read g := shift.valid _
+                change apps (.app ((ρ.push u cl).read shift.expr) u) (extra.map ρ.read) = _
+                rw [eq]
+              rw [src, dst]
+              exact (Reduces.quotLift prim lookup ok kind h).applyMany (extra.map ρ.read)) ds
+          | _ => none
+        else none
+      | _,_ => none
     if e.isAppOfArity ``Quot.rec 6 then return ← transport next e ds
     -- Apply the callback to the actual representative before inferring its argument layout.
-    guard (e.isAppOfArity ``Quot.indep 5)
+    guard (e.isAppOf ``Quot.indep && e.getAppNumArgs ≥ 5)
     let app ← unfoldHead env e
     return (← next Γ app.expr ds).expand app.valid
 

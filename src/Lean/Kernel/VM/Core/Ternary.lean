@@ -34,9 +34,14 @@ structure WidthRule (env : Decls) (key : Name) where
 def WidthRule.emit {env : Decls} {Γ : List Slot} {key : Name}
     (op : WidthRule env key) (next : Lower env) (w a b : Expr) (ds : DeclBuffer env) :
     Option (Output env Γ (.app (.app (.app (.const key []) w) a) b) ds) := do
+  let isBV := key.getPrefix == ``BitVec
   let n ← next Γ w ds
+  let n := if isBV then n.guardNat? env.maxExponent? else n
+  let n := if key == ``BitVec.cons then n.guardNat? env.maxShift? else n
   let x ← next Γ a n.decls
+  let x := if isBV then x.guardNat? env.maxExponent? else x
   let y ← next Γ b x.decls
+  let y := if key == ``BitVec.shiftLeft then y.guardNat? env.maxShift? else y
   if h : n.data? = some .nat ∧ x.data? = some op.first ∧ y.data? = some op.second then
     return .call key _ op.prim #[n.code,x.code,y.code] op.result y.decls
       (n.grows.trans (x.grows.trans y.grows)) fun p view keep link =>

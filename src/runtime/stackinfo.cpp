@@ -112,6 +112,13 @@ void throw_stack_space_exception(char const * component_name) {
     throw stack_space_exception(component_name);
 }
 
+size_t available_stack_size() {
+    if (!g_stack_info_init)
+        save_stack_info(false);
+    size_t curr_stack = reinterpret_cast<size_t>(get_stack_pointer());
+    return curr_stack > g_stack_threshold ? curr_stack - g_stack_threshold : 0;
+}
+
 void check_stack(char const * component_name) {
     if (!g_stack_info_init)
         save_stack_info(false);

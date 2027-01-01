@@ -59,6 +59,8 @@ theorem sameAggregate (env : Decls) (p : Program) (ty : ScalarType) :
   case chunk elem =>
     rw [aggregate,aggregate,sameAggregate env p elem]
     rfl
+  case quot elem =>
+    rw [aggregate,aggregate,sameAggregate env p elem]
   case choice a b =>
     rw [aggregate,aggregate,sameAggregate env p a,sameAggregate env p b]
 termination_by structural ty

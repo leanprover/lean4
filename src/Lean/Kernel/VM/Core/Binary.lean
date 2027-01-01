@@ -39,7 +39,9 @@ def BinaryRule.emit {env : Decls} {Γ : List Slot} {name : Name}
     (op : BinaryRule env name) (recur : Lower env) (a b : Expr) (ds : DeclBuffer env) :
     Option (Output env Γ (.app (.app (.const name []) a) b) ds) := do
   let x ← recur.expect op.first Γ a ds
+  let x := if name.getPrefix == ``BitVec then x.guardNat? env.maxExponent? else x
   let y ← recur.expect op.second Γ b x.decls
+  let y := if name == ``Int.pow then y.guardNat? env.maxExponent? else y
   if h : x.data? = some op.first ∧ y.data? = some op.second then
     return .call op.key op.op op.prim #[x.code,y.code] op.result y.decls (x.grows.trans y.grows)
       fun p view keep link => op.sound link

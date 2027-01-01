@@ -100,6 +100,14 @@ static bool cancel_tk_is_set(lean_object * tk) {
     return lean_unbox(lean_to_ref(setRef)->m_value) != 0;
 }
 
+bool is_system_interrupted() {
+    if (g_cancel_tk && cancel_tk_is_set(g_cancel_tk))
+        return true;
+    if (g_max_heartbeat > 0 && g_heartbeat > g_max_heartbeat)
+        return true;
+    return false;
+}
+
 void check_interrupted() {
     if (g_cancel_tk) {
         // `g_cancel_tk` is owned by the enclosing `scope_cancel_tk`, so it stays alive for the

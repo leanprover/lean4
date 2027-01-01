@@ -518,14 +518,42 @@ def answer (env : Environment) (r : Request) (hit : Option (Entry env.constants.
 def fingerprint : Nat → Pattern → UInt64
   | 0, _ => 13
   | n+1, .app f x => mixHash (fingerprint n f) (fingerprint n x)
-  | _, .const name _ => name.hash
+  | _, .const name arity => mixHash name.hash arity.toUInt64
   | _, .lit (.natVal i) => mixHash 19 i.toUInt64
-  | _, .hole i => i.toUInt64
+  | _, .lit (.strVal s) => mixHash 23 s.hash
+  | _, .lit (.byteArrayVal b) => mixHash 29 b.size.toUInt64
+  | _, .hole i => mixHash 31 i.toUInt64
+  | _, .var i => mixHash 37 i.toUInt64
   | n+1, .proj s i e => mixHash s.hash (mixHash i.toUInt64 (fingerprint n e))
-  | _, _ => 17
+  | n+1, .lam b => mixHash 41 (fingerprint n b)
+  | n+1, .letE a b => mixHash 43 (mixHash (fingerprint n a) (fingerprint n b))
+  | n+1, .pi dep a b => mixHash (if dep then 47 else 53) (mixHash (fingerprint n a) (fingerprint n b))
+  | _, .byteList b i => mixHash 59 (mixHash b.size.toUInt64 i.toUInt64)
+  | _, .stuck => 61
+
+def headHash : Head → UInt64
+  | .successor => 3
+  | .apply name arity args =>
+    args.foldl (fun h p => mixHash h (fingerprint 8 p)) (mixHash name.hash arity.toUInt64)
+  | .op name args =>
+    args.foldl (fun h p => mixHash h (fingerprint 8 p)) (mixHash 5 name.hash)
+  | .test name args =>
+    args.foldl (fun h p => mixHash h (fingerprint 8 p)) (mixHash 7 name.hash)
+  | .binary op => mixHash 11 op.hash
+  | .num n => mixHash 13 n.toUInt64
+  | .inc t => mixHash 17 (fingerprint 8 t)
+  | .jump t => mixHash 19 (fingerprint 8 t)
+  | .call i args =>
+    args.foldl (fun h p => mixHash h (fingerprint 8 p)) (mixHash 23 i.toUInt64)
+  | .ctor name fields =>
+    fields.foldl (fun h p => mixHash h (fingerprint 8 p)) (mixHash 29 name.hash)
+
+def assumptionHash (a : Assumption) : UInt64 :=
+  a.fields.foldl (fun h p => mixHash h (fingerprint 8 p))
+    (mixHash a.name.hash (headHash a.head))
 
 def Request.hash (r : Request) : UInt64 :=
-  r.c.foldl (fun h a => mixHash h a.name.hash) (fingerprint 6 r.p)
+  r.c.foldl (fun h a => mixHash h (assumptionHash a)) (mixHash r.limit.toUInt64 (fingerprint 24 r.p))
 
 -- The callback validates the proposed entry, including every local shadow.
 -- Both hits and misses must go through it.

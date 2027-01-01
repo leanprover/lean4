@@ -1193,15 +1193,19 @@ theorem exposePair_demand (p : Program) (d : Nat) (env : Array Value) (a b : Cod
 
 def defaultFuel := 50000000
 
+def defaultMaxDepth : Nat :=
+  if System.Platform.numBits == 32 then 8192 else 524288
+
 -- Total work and call depth are independent limits. A recursive call
 -- consumes native stack even when the remaining step budget is large.
-def executionDepth (fuel : Nat) : Nat :=
-  min (4 * fuel) (if System.Platform.numBits == 32 then 8192 else 524288) + 1
+def executionDepth (fuel : Nat) (limit : Nat := defaultMaxDepth) : Nat :=
+  min (4 * fuel) limit + 1
 
-def executeFrom (p : Program) (table : Table) (fuel : Nat) (profile : Bool) : Result × Table :=
+def executeFrom (p : Program) (table : Table) (fuel : Nat) (profile : Bool)
+    (limit : Nat := defaultMaxDepth) : Result × Table :=
   let init : Store := { left := fuel, state := table
                         calls := if profile then .replicate table.decls.size 0 else #[] }
-  let depth := executionDepth fuel
+  let depth := executionDepth fuel limit
   let (v, s) := (eval p depth #[] p.main >>= force p depth).run init
   let (answer, reason) : LBool × Name :=
     if s.left == 0 then (.undef, `fuel) else
@@ -1212,8 +1216,9 @@ def executeFrom (p : Program) (table : Table) (fuel : Nat) (profile : Bool) : Re
     | _ => (.undef, `result)
   (⟨answer, fuel - s.left, reason, s.reads, s.forces, s.calls, if profile then s.state.decls else #[]⟩, s.state)
 
-def execute (p : Program) (fuel : Nat) (profile : Bool) : Result × Table :=
-  executeFrom p {p.state with decls := p.decls} fuel profile
+def execute (p : Program) (fuel : Nat) (profile : Bool)
+    (limit : Nat := defaultMaxDepth) : Result × Table :=
+  executeFrom p {p.state with decls := p.decls} fuel profile limit
 
 -- The linked loader preserves earlier declarations. Read them from the
 -- live store so its first append does not copy the session prefix.
@@ -1221,11 +1226,13 @@ def execute (p : Program) (fuel : Nat) (profile : Bool) : Result × Table :=
   {p with decls := #[], state := {}}
 
 /-- Execute an unfrozen program with an append-only loader. Use `run` for frozen replay. -/
-@[inline] def executeLive (p : Program) (fuel : Nat) : Result × Table :=
-  executeFrom p.live {p.state with decls := p.decls} fuel false
+@[inline] def executeLive (p : Program) (fuel : Nat)
+    (limit : Nat := defaultMaxDepth) : Result × Table :=
+  executeFrom p.live {p.state with decls := p.decls} fuel false limit
 
-def run (p : Program) (fuel : Nat := defaultFuel) (profile := false) : Result :=
-  (execute p fuel profile).1
+def run (p : Program) (fuel : Nat := defaultFuel) (profile := false)
+    (limit : Nat := defaultMaxDepth) : Result :=
+  (execute p fuel profile limit).1
 
 def freeze (p : Program) (final : Table) : Program :=
   {p with decls := final.decls, state := {final with frozen := true}}

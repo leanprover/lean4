@@ -71,6 +71,7 @@ inductive ScalarType where
   | methods (args : FieldTypes) (out : MethodResult)
   | option (elem : ScalarType)
   | quot (elem : ScalarType)
+  | quotFn (args : FieldTypes) (out : MethodResult)
   | bytes
   | string
   | utf8
@@ -97,6 +98,7 @@ with
     | .methods args out => mixHash args.layoutHash out.layoutHash
     | .option a => mixHash 17 a.layoutHash
     | .quot a => mixHash 18 a.layoutHash
+    | .quotFn args out => mixHash 24 (mixHash args.layoutHash out.layoutHash)
     | .bytes => 19
     | .string => 20
     | .utf8 => 21

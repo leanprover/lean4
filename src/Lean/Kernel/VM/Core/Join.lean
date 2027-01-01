@@ -105,6 +105,15 @@ theorem emptyMethods {args : FieldTypes} {out : MethodResult} :
     exact methodBlocked _ _ _
   exact Widen.cells (fun _ _ => item) (cells s)
 
+theorem emptyQuotFn {args : FieldTypes} {out : MethodResult} :
+    Widen (.quot .bottom) (.quotFn args out) := by
+  intro c v t q
+  refine q.imp_left fun ⟨w,eq,u,ret,cl,item⟩ => ⟨w,eq,u,ret,cl,fun s => ?_⟩
+  obtain ⟨reason,hw⟩ := item s
+  change w = .stuck reason at hw
+  subst w
+  exact methodBlocked _ _ _
+
 theorem consMethod {args : FieldTypes} {out : MethodResult} {tail : ScalarType}
     (rest : Widen tail (.methods args out)) :
     Widen (.record ``List.cons 1 (.method args out (.cons tail .nil))) (.methods args out) := by
@@ -360,6 +369,10 @@ def merge (fuel : Nat) (x y : ScalarType)
     | .list .bottom => return ⟨_,refl.packed.trans emptyMethods,refl⟩
     | .chunk .bottom => return ⟨_,emptyMethods,refl⟩
     | _ => failure
+  | .quotFn args out =>
+    match (dependent := true) x with
+    | .quot .bottom => return ⟨_,emptyQuotFn,refl⟩
+    | _ => failure
   | .list b =>
     match (dependent := true) x with
     | .methods args out =>
@@ -384,6 +397,8 @@ def merge (fuel : Nat) (x y : ScalarType)
     | _ => failure
   | .quot b =>
     match (dependent := true) x with
+    | .quotFn args out =>
+      if hb : b = .bottom then return ⟨_,refl,by subst b; exact emptyQuotFn⟩ else failure
     | .quot a =>
       let ⟨ty,l,r⟩ ← merge k a b (.isFalse (by intro ht; apply ne; rw [ht]))
       return ⟨.quot ty,l.quot,r.quot⟩

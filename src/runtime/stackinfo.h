@@ -13,9 +13,11 @@ namespace lean {
 // If we are using split stacks, we don't need to check anything
 inline void check_stack(char const * ) { }
 inline size_t get_stack_size(bool ) { return 8192*1024; }
+inline size_t available_stack_size() { return 8192*1024; }
 inline void save_stack_info(bool = true) {}
 #else
 LEAN_EXPORT size_t get_stack_size(bool main);
+LEAN_EXPORT size_t available_stack_size();
 LEAN_EXPORT void save_stack_info(bool main = true);
 /**
    \brief Throw an exception if the amount of available stack space is low.

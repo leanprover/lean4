@@ -199,8 +199,8 @@ run_meta do
         check (mkApp2 (mkConst ``Nat.beq) actual (mkNatLit value)) .true
         check (mkApp2 (mkConst ``Nat.beq) actual (mkNatLit (value+1))) .false
 
--- These cases require ordinary reduction when the VM cannot represent a
--- quotient, a proof-valued field, or a call in the polynomial normalizer.
+-- Quotients, proof-valued theorem structures, and fuel-bounded curried recursors
+-- in the polynomial normalizer must evaluate directly in the VM without fallback.
 run_meta do
   let env := (← getEnv).toKernelEnv
   for (n, expected) in [(``quotYes, LBool.true), (``quotNo, .false), (``quotFunction, .true),
@@ -209,7 +209,7 @@ run_meta do
     unless Kernel.VM.Spec.evalBool env e 10000 == expected do
       throwError "unexpected specification result for {n}"
     let r := Kernel.VM.Core.evaluate env e
-    unless r == .undef || r == expected do throwError "incorrect VM result for {n}"
+    unless r == expected do throwError "expected VM result {expected} for {n}, got {r}"
 
 example : quotYes = true := by decide +kernel
 example : quotNo = false := by decide +kernel
@@ -288,3 +288,23 @@ run_meta do
   let enabled := (← IO.getEnv "LEAN_KERNEL_VM").getD "on" == "on"
   if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == enabled then
     throwError "expected the kernel to reuse the first successful comparison"
+
+-- Nested local `let` definitions referenced by a decision hint must unfold transitively in `try_vm`.
+run_meta do
+  let env := ((← getEnv).toKernelEnv.enableDiag true).resetDiag
+  let boolTy := mkConst ``Bool
+  let prop := mkApp3 (mkConst ``Eq [.one]) boolTy (mkBVar 0) (mkConst ``Bool.true)
+  let inst := mkApp2 (mkConst ``instDecidableEqBool) (mkBVar 0) (mkConst ``Bool.true)
+  let dec := mkApp2 (mkConst ``Decidable.decide) prop inst
+  let eq := mkApp3 (mkConst ``Eq [.one]) boolTy dec (mkConst ``Bool.true)
+  let hint := mkApp2 (mkConst ``vmReduce [0]) eq reflBoolTrue
+  let body := mkApp3 (mkConst ``of_decide_eq_true) prop inst hint
+  -- let x := bigNat; let y := x; of_decide_eq_true (y = true) _ (vmReduce rfl)
+  let innerLet := mkLet `y boolTy (mkBVar 0) body false
+  let outerLet := mkLet `x boolTy (mkConst ``bigNat) innerLet false
+  let goal ← mkEq (mkConst ``bigNat) (mkConst ``Bool.true)
+  let decl := Declaration.thmDecl { name := `nestedLetVM, levelParams := [], type := goal, value := outerLet }
+  let checked ← ofExceptKernelException (env.addDeclCore 0 0 decl none)
+  let enabled := (← IO.getEnv "LEAN_KERNEL_VM").getD "on" == "on"
+  if checked.getDiagnostics.unfoldCounter.contains ``Decidable.decide == enabled then
+    throwError "expected kernel VM to unfold nested local lets transitively"

@@ -18,7 +18,7 @@ namespace lean {
 extern "C" object* initialize_Init(uint8_t);
 extern "C" object* initialize_Std(uint8_t);
 extern "C" object* initialize_Lean(uint8_t);
-extern "C" uint8_t lean_kernel_vm_eval_cached(b_obj_arg, b_obj_arg, size_t, b_obj_arg);
+extern "C" uint8_t lean_kernel_vm_eval_cached(b_obj_arg, b_obj_arg, size_t, b_obj_arg, b_obj_arg);
 extern "C" object* initialize_Lean_Compiler_ExportAttr(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_CompilerM(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_EmitLLVM(uint8_t);

@@ -660,7 +660,7 @@ theorem ScalarType.observes {x : Value × Store} {t u : Spec.Term}
   | string => exact h.imp_left fun ⟨x,eq,sz,ret⟩ => ⟨x,eq,sz,head ret⟩
   | enum => exact h.imp_left fun ⟨n,info,eq,lookup,eqn,ret⟩ => ⟨n,info,eq,lookup,eqn,head ret⟩
   | option => exact h.imp_left fun ⟨n,k,vs,eq,us,ret,fs⟩ => ⟨n,k,vs,eq,us,head ret,fs⟩
-  | quot => exact h.imp_left fun ⟨x,eq,u,ret,rest⟩ => ⟨x,eq,u,head ret,rest⟩
+  | quot | quotFn => exact h.imp_left fun ⟨x,eq,u,ret,rest⟩ => ⟨x,eq,u,head ret,rest⟩
   | record | emptyList => exact h.imp_left fun ⟨vs, eq, us, ret, fs⟩ => ⟨vs, eq, us, head ret, fs⟩
   | int => exact h.imp_left fun ⟨i, eq, bound, a, ca, ret, arg⟩ => ⟨i, eq, bound, a, ca, head ret, arg⟩
   | natCase => exact h.imp_left fun ⟨n,eq,bound,ret,tag⟩ => ⟨n,eq,bound,head ret,tag⟩
@@ -690,11 +690,11 @@ theorem BoolRep.answer {v : Value} {s : Store} {t : Spec.Term}
     subst v
     exact True.intro
 
-theorem run_nat_sound {fuel : Nat} {profile : Bool} (limit : EnoughBytes c)
+theorem run_nat_sound {fuel : Nat} {profile : Bool} {depth : Nat} (limit : EnoughBytes c)
     (cert : NatCode c p [] p.main e .bool)
     (closed : (e.hasLooseBVars || e.hasFVar || e.hasMVar) = false)
-    (defined : (run p fuel profile).answer ≠ .undef) :
-    ∃ n, Spec.evalBool c.env e n c.limit = (run p fuel profile).answer := by
+    (defined : (run p fuel profile depth).answer ≠ .undef) :
+    ∃ n, Spec.evalBool c.env e n c.limit = (run p fuel profile depth).answer := by
   apply run_sound closed _ defined
   intro live
   exact BoolRep.answer (cert.sound limit (.empty c) _ _ .initial live).1 _ _

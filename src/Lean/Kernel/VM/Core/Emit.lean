@@ -569,6 +569,41 @@ def Output.succ (x : Output env Γ a ds) (hx : x.data? = some .nat) :
   .call ``Nat.succ succOp rfl #[x.code] .nat x.decls x.grows fun p fields h ok =>
     .succ ok.bound (implements ok) (x.data hx p fields h)
 
+def exceeds (limit : Nat) : Value → Bool
+  | .nat n => n > limit
+  | _ => false
+
+def Output.guardNat {env : Decls} {Γ : List Slot} {ds : DeclBuffer env} {b : Expr}
+    (limit : Nat) (y : Output env Γ b ds) (hy : y.data? = some .nat) :
+    Output env Γ b ds := Id.run do
+  if let .lit (.natVal m) := y.code then
+    if m ≤ limit then
+      return y
+  let check := fun v => if exceeds limit v then .stuck `threshold else v
+  let decl : Decl := ⟨`threshold, 1, 1, 0, .prim (.unary check), false⟩
+  return .scalar (y.decls.push decl) (.call y.decls.size #[y.code]) .nat (y.grows.trans (.push decl))
+    fun p fields hp => by
+      obtain ⟨lt,atIndex⟩ := hp.last
+      have src := y.data hy p fields ((Extends.push decl).trans hp)
+      apply NatCode.ofSucc
+      intro vs ρ lim slots d s valid
+      refine Realizes.unaryPrim (f := check) valid lt ⟨_,_,by rw [atIndex]⟩
+        (src.demand.sound lim slots d) ?_
+      intro v s' h
+      unfold unaryResult check
+      split
+      · exact h
+      · split
+        · exact ScalarType.nat.stuck _ _ _ _
+        · exact h
+
+@[inline] def Output.guardNat? {env : Decls} {Γ : List Slot} {ds : DeclBuffer env} {b : Expr}
+    (limit? : Option Nat) (y : Output env Γ b ds) : Output env Γ b ds :=
+  match limit? with
+  | some limit =>
+    if hy : y.data? = some .nat then y.guardNat limit hy else y
+  | none => y
+
 theorem foldNat {c p a b key ty f x y z}
     (nat : NatPrimitive key ty) (prim : scalar? key = some (.binary f))
     (lhs : NatCode c p Γ (.lit (.natVal x)) a .nat)

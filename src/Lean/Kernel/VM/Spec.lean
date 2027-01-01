@@ -127,6 +127,19 @@ public instance : Coe Environment Decls := ⟨.kernel⟩
   | .kernel env => env.find? n
   | .custom lookup .. => lookup n
 
+@[inline] def Decls.layoutFind? (decls : Decls) (n : Name) : Option ConstantInfo :=
+  match decls with
+  | .kernel env => env.find? n
+  | .custom _ _ _ lookup => lookup n
+
+@[inline] def Decls.maxExponent? : Decls → Option Nat
+  | .kernel _ => none
+  | .custom _ maxExponent _ _ => some maxExponent
+
+@[inline] def Decls.maxShift? : Decls → Option Nat
+  | .kernel _ => none
+  | .custom _ _ maxShift _ => some maxShift
+
 structure Model where
   env : Decls
   maxBytes : Nat

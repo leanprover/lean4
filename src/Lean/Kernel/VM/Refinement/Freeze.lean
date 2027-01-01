@@ -322,35 +322,36 @@ theorem initial_valid (p : Program) (fuel) : Valid p (initial p fuel) :=
 theorem frozen_init (fuel) :
     initial (freeze p f) fuel = frozen f (initial p fuel) := rfl
 
-def outcome (p : Program) (fuel : Nat) (runtime : Program := p) :=
-  let d := executionDepth fuel
+def outcome (p : Program) (fuel : Nat) (runtime : Program := p) (depth : Nat := defaultMaxDepth) :=
+  let d := executionDepth fuel depth
   (eval runtime d #[] p.main >>= force runtime d) (initial p fuel)
 
-theorem executed (loader : Loader p) (fuel : Nat) :
-    Loads p (executeLive p fuel).2 := by
-  let d := executionDepth fuel
+theorem executed (loader : Loader p) (fuel : Nat) (depth : Nat := defaultMaxDepth) :
+    Loads p (executeLive p fuel depth).2 := by
+  let d := executionDepth fuel depth
   have sim := simulates loader p.state d
   have action := (Sim.bind (sim.eval (initial p fuel) #[] p.main)
     (k := force p.live d) (l := force (freeze p p.state) d) (fun v t _ _ => sim.force t v))
   exact (action (initial_valid p fuel)).1.loads
 
-theorem replay (loader : Loader p) (fuel : Nat) (live : (outcome p fuel p.live).2.left ≠ 0) :
-    let result := outcome p fuel p.live
-    outcome (freeze p result.2.state) fuel = (result.1, frozen result.2.state result.2) := by
-  let d := executionDepth fuel
-  let f := (outcome p fuel p.live).2.state
+theorem replay (loader : Loader p) (fuel : Nat) {depth : Nat} (live : (outcome p fuel p.live depth).2.left ≠ 0) :
+    let result := outcome p fuel p.live depth
+    outcome (freeze p result.2.state) fuel (depth := depth) = (result.1, frozen result.2.state result.2) := by
+  let d := executionDepth fuel depth
+  let f := (outcome p fuel p.live depth).2.state
   have sim := simulates loader f d
   have action := (Sim.bind (sim.eval (initial p fuel) #[] p.main)
     (k := force p.live d) (l := force (freeze p f) d) (fun v t _ _ => sim.force t v))
   obtain ⟨v, _, h⟩ := action (initial_valid p fuel)
-  change outcome (freeze p f) fuel = _
+  change outcome (freeze p f) fuel (depth := depth) = _
   unfold outcome
   rw [frozen_init (f := f) (p := p)]
   exact (h live).2 (.refl _)
 
-theorem execute_freeze (loader : Loader p) (fuel : Nat) (defined : (executeLive p fuel).1.answer ≠ .undef) :
-    (run (freeze p (executeLive p fuel).2) fuel false).answer = (executeLive p fuel).1.answer := by
-  let result := outcome p fuel p.live
+theorem execute_freeze (loader : Loader p) (fuel : Nat) {depth : Nat}
+    (defined : (executeLive p fuel depth).1.answer ≠ .undef) :
+    (run (freeze p (executeLive p fuel depth).2) fuel false depth).answer = (executeLive p fuel depth).1.answer := by
+  let result := outcome p fuel p.live depth
   let answer : Value × Store → LBool := fun r =>
     let pair : LBool × Name :=
       if r.2.left == 0 then (.undef, `fuel) else match r.1 with
@@ -360,7 +361,7 @@ theorem execute_freeze (loader : Loader p) (fuel : Nat) (defined : (executeLive 
       | _ => (.undef, `result)
     pair.1
   change answer result ≠ .undef at defined
-  change answer (outcome (freeze p result.2.state) fuel) = answer result
+  change answer (outcome (freeze p result.2.state) fuel (depth := depth)) = answer result
   have live : result.2.left ≠ 0 := by
     intro h
     exact defined (by simp [answer, h])

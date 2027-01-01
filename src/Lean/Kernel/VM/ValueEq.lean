@@ -82,7 +82,7 @@ decreasing_by
 -- independently allocated copies of a DAG can take exponential time.
 def sharedEq (x y : Value) : Decidable (x = y) :=
   let pair := ShareCommon.shareCommon (x, y)
-  valueEq pair.1 pair.2
+  withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) pair.1 pair.2 fun _ => valueEq pair.1 pair.2
 
 def fastEq (depth budget : Nat) (x y : @& Value) : Decidable (x = y) :=
   withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) x y fun _ =>
@@ -122,30 +122,57 @@ def elementsEq (xs ys : @& Array Value) : Decidable (xs = ys) :=
         let b := pair.2[i]'k
         withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) a b fun _ => valueEq a b
 
--- Compare the list spine separately to avoid halving the budget for
--- every constructor in a linear chain.
-def spineEq (depth : Nat) (x y : @& Value) : Decidable (x = y) :=
+-- Compare the entire list spine tail-recursively to avoid halving the budget or
+-- sending deep linear chains into recursive ShareCommon traversal.
+def spineEq (x y : @& Value) : Decidable (x = y) :=
   withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) x y fun _ =>
-    match depth, x, y with
-    | d+1, .ctor ``List.cons i #[a,as], .ctor ``List.cons j #[b,bs] =>
-      letI := fastEq 12 64 a b
-      letI := spineEq d as bs
-      decidable_of_iff (i = j ∧ a = b ∧ as = bs) (by simp)
-    | d+1, .chunk a i as, .chunk b j bs =>
+    match x, y with
+    | .ctor c i xs, .ctor d j ys =>
+      if h : c = ``List.cons ∧ d = ``List.cons ∧ xs.size = 2 ∧ ys.size = 2 then
+        have hx0 : 0 < xs.size := by omega
+        have hy0 : 0 < ys.size := by omega
+        have hx1 : 1 < xs.size := by omega
+        have hy1 : 1 < ys.size := by omega
+        let a := xs[0]'hx0
+        let b := ys[0]'hy0
+        let as := xs[1]'hx1
+        let bs := ys[1]'hy1
+        letI : Decidable (a = b) := fastEq 12 64 a b
+        letI : Decidable (as = bs) := spineEq as bs
+        decidable_of_iff (i = j ∧ a = b ∧ as = bs) (by
+          simp only [h.1, h.2.1, Value.ctor.injEq, true_and, and_congr_right_iff]
+          intro _
+          exact ⟨fun ⟨h0, h1⟩ => Array.ext (h.2.2.1.trans h.2.2.2.symm) fun k hk1 hk2 => by
+            match k with
+            | 0 => exact h0
+            | 1 => exact h1
+            | k + 2 => omega,
+            fun heq => by subst heq; exact ⟨rfl, rfl⟩⟩)
+      else
+        fastEq 12 64 (.ctor c i xs) (.ctor d j ys)
+    | .chunk a i as, .chunk b j bs =>
       letI := elementsEq a b
-      letI := spineEq d as bs
+      letI := spineEq as bs
       decidable_of_iff (a = b ∧ i = j ∧ as = bs) (by simp)
-    | _, .array a, .array b =>
+    | .array a, .array b =>
       letI := elementsEq a b
       decidable_of_iff (a = b) (by simp)
-    | _, x, y => fastEq 12 64 x y
+    | x, y => fastEq 12 64 x y
+termination_by sizeOf x
+decreasing_by
+  all_goals
+    simp_wf
+    first
+      | omega
+      | (have hlt : sizeOf (xs[1]'hx1) < sizeOf xs := Array.sizeOf_lt_of_mem (by simp)
+         exact Nat.lt_trans hlt (by simp +arith))
 
 public def sameValue (x y : @& Value) : Bool :=
-  letI := spineEq 64 x y
+  letI := spineEq x y
   decide (x = y)
 
 public theorem sameValue_eq (x y : Value) : sameValue x y = true ↔ x = y := by
-  letI := spineEq 64 x y
+  letI := spineEq x y
   exact decide_eq_true_iff
 
 end Lean.Kernel.VM.Memo

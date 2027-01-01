@@ -219,17 +219,17 @@ def initial (p : Program) (fuel : Nat) (profile : Bool) : Store :=
     calls := if profile then .replicate p.decls.size 0 else #[] }
 
 /-- A compiler proof must establish `main` for the emitted program. -/
-theorem run_sound {e : Expr} {fuel : Nat} {profile : Bool}
+theorem run_sound {e : Expr} {fuel : Nat} {profile : Bool} {depth : Nat}
     (closed : (e.hasLooseBVars || e.hasFVar || e.hasMVar) = false)
-    (main : Realizes (Forced p (executionDepth fuel) (Answer c)) (initial p fuel profile)
-      (eval p (executionDepth fuel) #[] p.main) (Spec.term e))
-    (defined : (run p fuel profile).answer ≠ .undef) :
-    ∃ n, Spec.evalBool c.env e n c.limit = (run p fuel profile).answer := by
+    (main : Realizes (Forced p (executionDepth fuel depth) (Answer c)) (initial p fuel profile)
+      (eval p (executionDepth fuel depth) #[] p.main) (Spec.term e))
+    (defined : (run p fuel profile depth).answer ≠ .undef) :
+    ∃ n, Spec.evalBool c.env e n c.limit = (run p fuel profile depth).answer := by
   have check := main.forceResult
   unfold Realizes initial at check
   unfold run execute executeFrom at defined ⊢
   simp only [StateT.run] at defined ⊢
-  generalize ((eval p (executionDepth fuel) #[] p.main >>= force p (executionDepth fuel)) _) = out at check defined ⊢
+  generalize ((eval p (executionDepth fuel depth) #[] p.main >>= force p (executionDepth fuel depth)) _) = out at check defined ⊢
   rcases out with ⟨v, s'⟩
   by_cases h : s'.left = 0
   · simp [h] at defined

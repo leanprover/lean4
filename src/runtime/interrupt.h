@@ -79,6 +79,12 @@ public:
 LEAN_EXPORT void check_interrupted();
 
 /**
+   \brief Non-throwing query returning true if the current thread's cancel token is set
+   or its heartbeat limit has been exceeded.
+*/
+LEAN_EXPORT bool is_system_interrupted();
+
+/**
    \brief Check system resources: stack, memory, and (if `do_check_interrupted` is true) heartbeat
    limit and interrupt flag.
 

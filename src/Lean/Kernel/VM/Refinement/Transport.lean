@@ -154,6 +154,7 @@ def aggregate (c : Context) (vm : Decls) : ScalarType → Bool
     Spec.dataFields vm name k == n && dataPrefix c vm fs n
   | .bytes | .utf8 => ByteData.check c
   | .chunk elem => counts c vm ``List.nil 0 && counts c vm ``List.cons 2 && aggregate c vm elem
+  | .quot elem => Spec.dataFields vm ``Quot.mk 1 == 1 && aggregate c vm elem
   | .family rows ps => coveredRows c vm rows ps && dataPrefix c vm ps (Cases.count ps)
   | ty@(.wrap ..) => numeric ty && comparable c 5 ty
   | .choice a b => aggregate c vm a && aggregate c vm b && distinct b a
@@ -564,6 +565,21 @@ theorem recordData {env : Decls} {fs : FieldTypes} {bound fuel : Nat}
             obtain ⟨charge,rem,next⟩ := intSteps shape left right same
             have rest := ih (bound-1) (by omega) (by omega) tail ls rs rem
             simpa only [show bound-1+2 = bound+1 by omega] using next _ _ _ rest
+          case quot elem =>
+            obtain ⟨count1,elemOk⟩ := Bool.and_eq_true_iff.mp shape
+            have vmOne : Spec.dataFields env ``Quot.mk 1 = 1 := beq_iff_eq.mp count1
+            obtain ⟨vx,hx,tx,lt,clx,repX⟩ := left.resolve_right hl
+            obtain ⟨vy,hy,ty',rt,cly,repY⟩ := right.resolve_right hr
+            change x = .ctor ``Quot.mk 0 #[vx] at hx
+            change y = .ctor ``Quot.mk 0 #[vy] at hy
+            subst x y
+            rw [sameData.eq_def] at same
+            have push1 : pushPairs #[vx] #[vy] 1 (List.zip xs ys) = (vx,vy) :: List.zip xs ys :=
+              Carrier.pushPrefix (xs := #[vx]) (ys := #[vy]) rfl (Nat.le_refl 1) (List.zip xs ys)
+            simp [Value.consView,compareHead,guard,vmOne,push1] at same
+            exact Carrier.next lt rt (as := [tx]) (bs := [ty']) rfl
+              (ih bound (by omega) (fuel := fuel-1) (by omega) (fs := .cons elem fs)
+                (Bool.and_eq_true_iff.mpr ⟨elemOk,tail⟩) (.cons clx repX ls) (.cons cly repY rs) same.2)
           case wrap layer inner =>
             obtain ⟨number,small⟩ := Bool.and_eq_true_iff.mp shape
             obtain ⟨steps,pos,sz,charge,rem,next⟩ :=

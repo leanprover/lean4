@@ -259,8 +259,14 @@ def segment (next : Lower env) (key : Name) (mid : ScalarType) (w a b d : Expr)
     (ds : DeclBuffer env) (ne : key ≠ .anonymous) (form : BuiltinAt.generalForm key 4)
     (rule : ∀ p : Program, Word.Slice.Rule (contextAt env p) key mid) :
     Option (Output env Γ (.app (.app (.app (.app (.const key []) w) a) b) d) ds) := do
+  if key == ``BitVec.append && (env.maxExponent?.isSome || env.maxShift?.isSome) then
+    let .lit (.natVal nw) := (← next Γ w ds).code | none
+    let .lit (.natVal na) := (← next Γ a ds).code | none
+    if let some maxExp := env.maxExponent? then guard (nw + na ≤ maxExp)
+    if let some maxSh := env.maxShift? then guard (na ≤ maxSh)
   let x ← next Γ a ds
   let y ← next Γ b x.decls
+  let y := if key == ``BitVec.extractLsb' then y.guardNat? env.maxExponent? else y
   let z ← next Γ d y.decls
   if h : x.data? = some .nat ∧ y.data? = some mid ∧ z.data? = some Word.ty then
     match impl : builtin? key with

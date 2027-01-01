@@ -116,11 +116,12 @@ run_cmd liftTermElabM do
     unless answer == expected && evaluate env e == expected do
       throwError "wrong primitive result after fuel exhaustion for {e}"
     session := t
+  let savedCount := session.state.val.decls.size
   let (invalid,next) := session.eval (mkRawNatLit 0)
-  unless invalid == .undef && next.state.val.decls.isEmpty do
-    throwError "expected failed compilation to release the table"
+  unless invalid == .undef && next.state.val.decls.size == savedCount do
+    throwError "expected failed compilation to preserve the table"
   let e ← instantiateMVars (← Term.elabTermAndSynthesize (← `(decide (2+3 = 5))) none)
-  unless (next.eval e).1 == .true do throwError "could not restart after a failed compilation"
+  unless (next.eval e).1 == .true do throwError "could not continue after a failed compilation"
 
 -- Each proposition produces a different specialization of the same instance.
 set_option maxHeartbeats 2000000 in

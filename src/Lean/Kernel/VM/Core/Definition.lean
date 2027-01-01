@@ -31,6 +31,7 @@ import all Lean.Kernel.VM.Refinement.Literal
 import all Lean.Kernel.VM.Core.Primitive
 import all Lean.Kernel.VM.Core.Record
 import all Lean.Kernel.VM.Core.Function
+import all Lean.Kernel.VM.Core.ProofField
 import all Lean.Kernel.VM.Core.Carrier
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Constants
@@ -341,7 +342,7 @@ def keepLayout : ScalarType → StateM (Std.HashSet ScalarType) Bool
     if ← keepLayout a then return true
     keepLayout b
   | .array a | .wrap _ a | .list a | .chunk a | .option a | .quot a => keepLayout a
-  | .emptyList _ | .natCase _ | .bottom | .methods .. => pure true
+  | .emptyList _ | .natCase _ | .bottom | .methods .. | .quotFn .. => pure true
   | _ => pure false
 
 def keepFieldLayout : FieldTypes → StateM (Std.HashSet ScalarType) Bool
@@ -1091,6 +1092,10 @@ def definedApplication (std : Option (PLift (Numerals env))) (next : Lower env)
     x.isBVar && (Γ[x.bvarIdx!]? matches
       some (.below ..) | some (.treeBelow ..) | some (.child ..) | some (.children ..) | some (.siblings ..) |
       some (.history ..) | some (.projected ``PProd 0 _))
+  -- A partial application to a delayed recursive hypothesis must unfold
+  -- rather than evaluating the hypothesis eagerly to construct a closure.
+  let delayedArg := arity > args.length && args.any fun x =>
+    x.isBVar && (Γ[x.bvarIdx!]? matches some (.delayed ..) | some (.treeDelayed ..))
   -- Preserve the representation of the extra operands across a partial alias.
   let alias := arity < args.length && body.getAppFn.isConst &&
     (body.getAppArgs.all (·.isBVar) ||
@@ -1122,9 +1127,9 @@ def definedApplication (std : Option (PLift (Numerals env))) (next : Lower env)
         && args.all (fun e => e.isLambda || e.isBVar) then
       matcherFrame next Γ d.value args ds
     else none
-  if fixed.isNone && (arity ≤ args.length || history) then
+  if fixed.isNone && (arity ≤ args.length || history || delayedArg) then
     let direct := projected || body.isBVar
-    let specialize := direct || alias || step || history || tags == .split ||
+    let specialize := direct || alias || step || history || delayedArg || tags == .split ||
       specializeMethods env d.type args || args.any (fun x => !x.isConst && recordOperand env x)
     let plan := if specialize then none else forwardHead env body
     let inlineBody := direct || ((specialize || inlineMatch plan) && !duplicates d.value args)
@@ -1147,9 +1152,9 @@ def definedApplication (std : Option (PLift (Numerals env))) (next : Lower env)
         rw [source]
         exact (info.unfold.applyMany _).trans (x.valid ρ)
   if arity < args.length then
-    -- Keep the extra operands visible to a wide match returning a function.
+    -- Keep the extra operands visible to a match returning a function.
     -- The compiler can apply them in the selected branch.
-    if body.getAppNumArgs ≥ 8 then
+    if body.getAppNumArgs ≥ 4 then
       if let some x := Select.guarded (e := e) next Γ info args shape ds none arity then return x
     return ← over next n us args shape arity ds
   let prior := priorSlots ds n args.length
@@ -1221,6 +1226,7 @@ def constantApplication (std : Option (PLift (Numerals env))) (next : Lower env)
     let next := if info.numFields > 1 && e.approxDepth ≥ 16 then shareField next else next
     let value ← constructor (Γ := Γ) (k := us.length) next lookup args shape ds
     return if n == ``List.cons then value.methodList else value
+  | some (.thmInfo _) => return ← proofField Γ e ds
   | _ => pure ()
   let ⟨d,info⟩ ← definitionAt? env n us.length found rfl
   definedApplication std next Γ e ds n us args shape d info

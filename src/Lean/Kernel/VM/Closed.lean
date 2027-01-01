@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Expr
 import Init.Data.Nat.Lemmas
+import Init.Omega
 import Std.Data.HashMap.Basic
 
 /-! Compare candidate entries in the compiler's table of closed expressions. -/
@@ -105,33 +106,102 @@ abbrev Checked (x y : Expr) := Squash {r : Option Pairs // raw x y = r.isSome}
           .mk ⟨some (t.insert (i,j) ⟨x,y,ok⟩),ok⟩)
     (fun _ _ => Subsingleton.elim _ _)) (fun _ _ => Subsingleton.elim _ _)
 
+noncomputable def exprNodes : Expr → Nat
+  | .app a b | .letE _ _ a b _ | .forallE _ a b _ => exprNodes a + exprNodes b + 2
+  | .lam _ _ b _ | .mdata _ b | .proj _ _ b => exprNodes b + 2
+  | _ => 1
+
+noncomputable def workNodes : List (Expr × Expr) → Nat
+  | [] => 0
+  | (x, _) :: rest => exprNodes x + workNodes rest
+
+-- Tail-recursive explicit worklist fallback so arbitrarily deep left- or right-leaning
+-- expression spines compare in constant C stack space.
+def rawWork : List (Expr × Expr) → Bool
+  | [] => true
+  | (x, y) :: rest =>
+    match x, y with
+    | .app a b, .app c d | .letE _ _ a b _, .letE _ _ c d _ =>
+      rawWork ((a, c) :: (b, d) :: rest)
+    | .forallE _ a b _, .forallE _ c d _ =>
+      if b.hasLooseBVar 0 == d.hasLooseBVar 0 then
+        rawWork ((a, c) :: (b, d) :: rest)
+      else false
+    | .lam _ _ b _, .lam _ _ d _ | .mdata _ b, .mdata _ d =>
+      rawWork ((b, d) :: rest)
+    | .proj n i a, .proj m j b =>
+      if n == m && i == j then rawWork ((a, b) :: rest) else false
+    | .bvar i, .bvar j => (i == j) && rawWork rest
+    | .const n us, .const m vs => (n == m && sameArity us vs) && rawWork rest
+    | .lit a, .lit b => literal a b && rawWork rest
+    | .fvar _, .fvar _ | .mvar _, .mvar _ | .sort _, .sort _ => rawWork rest
+    | _, _ => false
+termination_by todo => workNodes todo
+decreasing_by all_goals simp_wf; simp +arith [workNodes, exprNodes]; try omega
+
+theorem rawWork_eq_aux : (n : Nat) → (todo : List (Expr × Expr)) → workNodes todo ≤ n →
+    rawWork todo = todo.all (fun p => raw p.1 p.2)
+  | _, [], _ => by rw [rawWork.eq_def]; rfl
+  | 0, (x, _) :: rest, hn => by
+    cases x <;> simp [workNodes, exprNodes] at hn
+  | n + 1, (x, y) :: rest, hn => by
+    rw [rawWork.eq_def, List.all_cons]
+    cases x <;> cases y <;> rw [raw.eq_def] <;> dsimp only <;> try rfl
+    case bvar.bvar | const.const | lit.lit =>
+      rw [rawWork_eq_aux n rest (by simp [workNodes, exprNodes] at hn; omega)]
+    case fvar.fvar | mvar.mvar | sort.sort =>
+      rw [Bool.true_and, rawWork_eq_aux n rest (by simp [workNodes, exprNodes] at hn; omega)]
+    case app.app a b c d | letE.letE _ _ a b _ _ _ c d _ =>
+      rw [rawWork_eq_aux n ((a, c) :: (b, d) :: rest) (by simp [workNodes, exprNodes] at hn ⊢; omega)]
+      simp only [List.all_cons, Bool.and_assoc]
+    case lam.lam _ _ b _ _ _ d _ | mdata.mdata _ b _ d =>
+      rw [rawWork_eq_aux n ((b, d) :: rest) (by simp [workNodes, exprNodes] at hn ⊢; omega), List.all_cons]
+    case forallE.forallE _ a b _ _ c d _ =>
+      cases (b.hasLooseBVar 0 == d.hasLooseBVar 0)
+      · rfl
+      · rw [ite_eq_left rfl, rawWork_eq_aux n ((a, c) :: (b, d) :: rest) (by simp [workNodes, exprNodes] at hn ⊢; omega)]
+        simp only [List.all_cons, Bool.true_and, Bool.and_assoc]
+    case proj.proj m₁ i₁ a m₂ i₂ b =>
+      cases (m₁ == m₂ && i₁ == i₂)
+      · rfl
+      · rw [ite_eq_left rfl, rawWork_eq_aux n ((a, b) :: rest) (by simp [workNodes, exprNodes] at hn ⊢; omega)]
+        simp only [List.all_cons, Bool.true_and]
+
+theorem rawWork_eq (todo : List (Expr × Expr)) :
+    rawWork todo = todo.all (fun p => raw p.1 p.2) :=
+  rawWork_eq_aux (workNodes todo) todo (Nat.le_refl _)
+
 @[inline] def unary {a b x y : Expr} (c : Checked a b) (eq : raw x y = raw a b) : Checked x y :=
   c.lift fun r => .mk ⟨r.val,eq.trans r.property⟩
 
-def compare (x y : Expr) (seen : Pairs) : Checked x y :=
+def compare (depth : Nat) (x y : Expr) (seen : Pairs) : Checked x y :=
   -- Keep the original nodes as keys. A dependent match can rebuild them.
   let ty := Checked x y
-  show ty from match hx : x, hy : y with
-  | .app a b, .app c d | .letE _ _ a b _, .letE _ _ c d _ =>
-    branch x y (compare a c) (compare b d) (by rw [hx,hy,raw]) seen
-  | .forallE _ a b _, .forallE _ c d _ =>
-    if h : b.hasLooseBVar 0 == d.hasLooseBVar 0 then
-      branch x y (compare a c) (compare b d) (by rw [hx,hy,raw,h,Bool.true_and]) seen
-    else result seen false (by simp [hx,hy,raw,h])
-  | .lam _ _ b _, .lam _ _ d _ | .mdata _ b, .mdata _ d =>
-    unary (compare b d seen) (by rw [hx,hy,raw])
-  | .proj n i a, .proj m j b =>
-    if h : n == m && i == j then
-      unary (compare a b seen) (by rw [hx,hy,raw,h,Bool.true_and])
-    else result seen false (by rw [hx,hy,raw,Bool.eq_false_iff.mpr h,Bool.false_and])
-  | _, _ => result seen (raw x y) rfl
-termination_by structural x
+  show ty from match depth with
+  | 0 =>
+    result seen (rawWork [(x, y)]) (by simp [rawWork_eq])
+  | depth + 1 =>
+    match hx : x, hy : y with
+    | .app a b, .app c d | .letE _ _ a b _, .letE _ _ c d _ =>
+      branch x y (compare depth a c) (compare depth b d) (by rw [hx,hy,raw]) seen
+    | .forallE _ a b _, .forallE _ c d _ =>
+      if h : b.hasLooseBVar 0 == d.hasLooseBVar 0 then
+        branch x y (compare depth a c) (compare depth b d) (by rw [hx,hy,raw,h,Bool.true_and]) seen
+      else result seen false (by simp [hx,hy,raw,h])
+    | .lam _ _ b _, .lam _ _ d _ | .mdata _ b, .mdata _ d =>
+      unary (compare depth b d seen) (by rw [hx,hy,raw])
+    | .proj n i a, .proj m j b =>
+      if h : n == m && i == j then
+        unary (compare depth a b seen) (by rw [hx,hy,raw,h,Bool.true_and])
+      else result seen false (by rw [hx,hy,raw,Bool.eq_false_iff.mpr h,Bool.false_and])
+    | _, _ => result seen (raw x y) rfl
+termination_by structural depth
 
 def checked (x y : @& Expr) : {v : Bool // raw x y = v} :=
   if x.approxDepth < 6 then ⟨raw x y,rfl⟩ else
   letI : Subsingleton {v : Bool // raw x y = v} :=
     ⟨fun a b => Subtype.ext (a.property.symm.trans b.property)⟩
-  (compare x y {}).lift fun r => ⟨r.val.isSome,r.property⟩
+  (compare 512 x y {}).lift fun r => ⟨r.val.isSome,r.property⟩
 
 public def same (x y : @& Expr) : Bool :=
   (withSharing x y (fun _ => checked x y)).val

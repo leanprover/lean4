@@ -40,11 +40,24 @@ attribute [irreducible] Alias
 
 def throughAlias (n : Nat) := (fun f : Alias → Nat => f (pack n)) unpack
 
+@[irreducible] def IrredPos (n : Nat) : Prop := n > 0
+structure IrredBox where
+  val : Nat
+  prf : IrredPos val
+def checkIrredSub (x : { n : Nat // IrredPos n }) : Bool := x.1 == 7
+def checkIrredBox (x : IrredBox) : Bool := x.val == 7
+def withIrredProof (h : IrredPos 7) : Bool := checkIrredSub ⟨7, h⟩ && checkIrredBox ⟨7, h⟩
+
+theorem irredPos7 : IrredPos 7 := by unfold IrredPos; decide
+
 run_meta do
   for (x, expected) in [(mkRawNatLit 7, LBool.true), (mkRawNatLit 8, .false), (mkConst ``hidden, .undef)] do
     let e ← mkDecide (← mkEq (mkApp (mkConst ``throughAlias) x) (mkRawNatLit 7))
     unless (← Elab.Tactic.decideVM e) == expected do
       throwError "unexpected VM answer for {e}, expected {expected}"
+  let irredExpr ← mkDecide (← mkEq (mkApp (mkConst ``withIrredProof) (mkConst ``irredPos7)) (mkConst ``Bool.true))
+  unless (← Elab.Tactic.decideVM irredExpr) == .true do
+    throwError "expected VM to erase irreducible Prop alias in {irredExpr}"
 
 -- Check the same proposition in both modes within one auxiliary lemma cache.
 theorem mixed : twice 8 = 16 ∧ twice 8 = 16 ∧ twice 8 = 16 := by
@@ -133,6 +146,40 @@ warning: shift amount 9 exceeds the threshold 3, left shift operation was not ev
 #guard_msgs in
 set_option shiftLeft.threshold 3 in
 example : (1 <<< 9 : Nat) = 512 := by decide
+
+/--
+warning: exponent 10 exceeds the threshold 2, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold
+-/
+#guard_msgs in
+set_option exponentiation.threshold 2 in
+example : ((-2 : Int) ^ 10) = 1024 := by decide
+
+set_option exponentiation.threshold 64 in
+run_meta do
+  let bvLit ← mkDecide (← mkEq (mkApp2 (mkConst ``BitVec.ofNat) (mkRawNatLit 100) (mkRawNatLit 1))
+    (mkApp2 (mkConst ``BitVec.ofNat) (mkRawNatLit 100) (mkRawNatLit 1)))
+  unless (← Elab.Tactic.decideVM bvLit) == .undef do
+    throwError "expected BitVec width > exponentiation.threshold to return .undef"
+  let intPow ← mkDecide (← mkEq (mkApp2 (mkConst ``Int.pow) (toExpr (2 : Int)) (mkRawNatLit 65))
+    (mkApp2 (mkConst ``Int.pow) (toExpr (2 : Int)) (mkRawNatLit 65)))
+  unless (← Elab.Tactic.decideVM intPow) == .undef do
+    throwError "expected Int.pow > exponentiation.threshold to return .undef"
+
+set_option shiftLeft.threshold 3 in
+run_meta do
+  let u64Shift ← mkDecide (← mkEq (mkApp2 (mkConst ``UInt64.shiftLeft) (toExpr (1 : UInt64)) (toExpr (10 : UInt64)))
+    (toExpr (1024 : UInt64)))
+  unless (← Elab.Tactic.decideVM u64Shift) == .undef do
+    throwError "expected UInt64.shiftLeft with shiftLeft.threshold < 64 to return .undef"
+
+set_option shiftLeft.threshold 64 in
+run_meta do
+  let bvShift ← mkDecide (← mkEq
+    (mkApp3 (mkConst ``BitVec.shiftLeft) (mkRawNatLit 128)
+      (mkApp2 (mkConst ``BitVec.ofNat) (mkRawNatLit 128) (mkRawNatLit 1)) (mkRawNatLit 80))
+    (mkApp2 (mkConst ``BitVec.ofNat) (mkRawNatLit 128) (mkRawNatLit 0)))
+  unless (← Elab.Tactic.decideVM bvShift) == .undef do
+    throwError "expected BitVec.shiftLeft > shiftLeft.threshold to return .undef"
 
 -- The exponent and shift can depend on a run-time argument.
 def powerAt (n : Nat) := (2 : Nat) ^ (n + 1)

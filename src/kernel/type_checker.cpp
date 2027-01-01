@@ -11,6 +11,8 @@ Author: Leonardo de Moura
 #include <cstdlib>
 #include <cstring>
 #include <atomic>
+#include <functional>
+#include <iostream>
 #include "runtime/interrupt.h"
 #include "runtime/sstream.h"
 #include "runtime/flet.h"
@@ -212,9 +214,21 @@ expr mk_bool_false();
 
 void set_vm_evaluator(vm_eval_fn eval) {
     char const * mode = std::getenv("LEAN_KERNEL_VM");
-    g_check_vm = mode && std::strcmp(mode, "check") == 0;
-    if (!mode || g_check_vm || std::strcmp(mode, "on") == 0)
+    if (!mode || mode[0] == '\0' || std::strcmp(mode, "on") == 0) {
+        g_check_vm = false;
         g_eval_bool = eval;
+    } else if (std::strcmp(mode, "check") == 0) {
+        g_check_vm = true;
+        g_eval_bool = eval;
+    } else if (std::strcmp(mode, "off") == 0) {
+        g_check_vm = false;
+        g_eval_bool = nullptr;
+    } else {
+        std::cerr << "warning: unknown LEAN_KERNEL_VM='" << mode
+                  << "', expected 'on', 'off', or 'check'; disabling kernel VM\n";
+        g_check_vm = false;
+        g_eval_bool = nullptr;
+    }
 }
 
 // Lean.Elab.Tactic.VMMode has tags off = 0, on = 1, check = 2.
@@ -226,9 +240,44 @@ extern "C" LEAN_EXPORT size_t lean_kernel_vm_max_bytes() {
     return g_nat_max_size;
 }
 
+extern "C" LEAN_EXPORT uint8_t lean_kernel_vm_interrupted() {
+    return is_system_interrupted() ? 1 : 0;
+}
+
+extern "C" LEAN_EXPORT size_t lean_kernel_vm_available_stack() {
+    return available_stack_size();
+}
+
 extern "C" LEAN_EXPORT obj_res lean_kernel_disable_vm() {
     g_disable_vm = true;
     return lean_box(0);
+}
+
+namespace {
+struct tl_vm_cache {
+    uintptr_t  m_map1_addr = 0;
+    object_ref m_session{st_mk_ref(lean_box(0))};
+};
+
+object * get_persistent_vm_session(object * map1) {
+    LEAN_THREAD_PTR(tl_vm_cache, g_tl_vm);
+    LEAN_THREAD_VALUE(bool, g_tl_vm_finalizer, false);
+    if (!g_tl_vm) {
+        g_tl_vm = new tl_vm_cache();
+        if (!g_tl_vm_finalizer) {
+            g_tl_vm_finalizer = true;
+            register_thread_finalizer([](void *) {
+                delete std::exchange(g_tl_vm, nullptr);
+            }, nullptr);
+        }
+    }
+    uintptr_t addr = reinterpret_cast<uintptr_t>(map1);
+    if (g_tl_vm->m_map1_addr != addr) {
+        g_tl_vm->m_map1_addr = addr;
+        g_tl_vm->m_session = object_ref(st_mk_ref(lean_box(0)));
+    }
+    return g_tl_vm->m_session.raw();
+}
 }
 
 // Ordinary decide uses @id (decide p = true) (Eq.refl true). The type
@@ -254,26 +303,40 @@ bool type_checker::try_vm(expr const & inferred, expr const & expected) {
         return false;
     expr d = lhs;
     if (has_fvar(lhs)) {
-        // Decision procedures can refer to local let-definitions.
+        // Decision procedures can refer to nested local let-definitions.
         // get_value hides the values of nondependent lets (have).
-        d = replace_tpl(lhs, [&](expr const & e, unsigned) {
-            check_system("kernel VM", true);
-            if (is_fvar(e)) {
-                if (auto decl = m_lctx.find_local_decl(e))
-                    return decl->get_value();
-            }
-            return none_expr();
-        }, true, [](expr const & e, unsigned) { return !has_fvar(e); });
+        expr_map<expr> expanded;
+        std::function<expr(expr const &)> expand = [&](expr const & src) -> expr {
+            return replace_tpl(src, [&](expr const & e, unsigned) {
+                check_system("kernel VM", true);
+                if (is_fvar(e)) {
+                    auto it = expanded.find(e);
+                    if (it != expanded.end())
+                        return some_expr(it->second);
+                    if (auto decl = m_lctx.find_local_decl(e)) {
+                        if (auto val = decl->get_value()) {
+                            expr r = has_fvar(*val) ? expand(*val) : *val;
+                            expanded.emplace(e, r);
+                            return some_expr(r);
+                        }
+                    }
+                }
+                return none_expr();
+            }, true, [](expr const & e, unsigned) { return !has_fvar(e); });
+        };
+        d = expand(lhs);
     }
     if (has_fvar(d) || has_mvar(d) || has_loose_bvars(d))
         return false;
-    // The session is indexed by the exact kernel environment.
-    // Keep it within the checker lifetime, before any imported regions can be unmapped.
-    if (m_st->m_vm_env.raw() != env().raw()) {
-        m_st->m_vm_env = env();
+    // Index sessions by the imported constant map. Freeable environments keep
+    // the session within the checker lifetime, before regions can be unmapped.
+    object * map1 = cnstr_get(cnstr_get(env().raw(), 0), 0);
+    if (m_st->m_vm_env.raw() != map1) {
+        m_st->m_vm_env = object_ref(map1, true);
         m_st->m_vm_session = object_ref(st_mk_ref(lean_box(0)));
     }
-    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size, m_st->m_vm_session.raw());
+    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size,
+        m_st->m_vm_session.raw(), get_persistent_vm_session(map1));
     check_system("kernel VM", true);
     // Lean.LBool has tags false = 0, true = 1, undef = 2.
     if (g_check_vm) {

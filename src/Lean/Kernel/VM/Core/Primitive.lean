@@ -55,40 +55,19 @@ def threshold? (env : Decls) (n : Name) : Option Nat :=
 def fusibleNatOp (env : Decls) (n : Name) : Option { ty // NatPrimitive n ty } :=
   if (threshold? env n).isSome then none else natOp n
 
-def exceeds (limit : Nat) : Value → Bool
-  | .nat n => n > limit
-  | _ => false
-
 def Output.boundedBinary {env : Decls} {Γ : List Slot} {ds : DeclBuffer env} {a b : Expr}
     (n : Name) (f : Binary) (ty : ScalarType) (op : NatPrimitive n ty)
     (impl : scalar? n = some (.binary f)) (limit : Nat)
     (x : Output env Γ a ds) (y : Output env Γ b x.decls)
     (hx : x.data? = some .nat) (hy : y.data? = some .nat) :
-    Output env Γ (.app (.app (.const n []) a) b) ds := Id.run do
-  -- Guard the argument so analyses of the primitive, in particular the
-  -- constructor of a power with a positive base, also apply in the elaborator.
-  if let .lit (.natVal m) := y.code then
-    if m ≤ limit then
-      return .binary n f ty op impl x y hx hy
-  let check := fun v => if exceeds limit v then .stuck `threshold else v
-  let decl : Decl := ⟨`threshold, 1, 1, 0, .prim (.unary check), false⟩
-  let arg : Output env Γ b x.decls :=
-    .scalar (y.decls.push decl) (.call y.decls.size #[y.code]) .nat (y.grows.trans (.push decl))
-      fun p fields hp => by
-        obtain ⟨lt,atIndex⟩ := hp.last
-        have src := y.data hy p fields ((Extends.push decl).trans hp)
-        apply NatCode.ofSucc
-        intro vs ρ lim slots d s valid
-        refine Realizes.unaryPrim (f := check) valid lt ⟨_,_,by rw [atIndex]⟩
-          (src.demand.sound lim slots d) ?_
-        intro v s' h
-        unfold unaryResult check
-        split
-        · exact h
-        · split
-          · exact ScalarType.nat.stuck _ _ _ _
-          · exact h
-  return .binary n f ty op impl x arg hx rfl
+    Output env Γ (.app (.app (.const n []) a) b) ds :=
+  let arg := y.guardNat limit hy
+  have harg : arg.data? = some .nat := by
+    unfold arg Output.guardNat Id.run
+    split
+    · split <;> first | assumption | rfl
+    · rfl
+  .binary n f ty op impl x arg hx harg
 
 theorem eta {c : Refinement.Context} {t : Spec.Term} (closed : Soundness.Closed t) :
     Reduces c t (.lam (.app t (.var 0))) := by

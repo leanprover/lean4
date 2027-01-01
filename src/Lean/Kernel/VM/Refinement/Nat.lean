@@ -319,6 +319,7 @@ def ScalarType.rep (c : Context) : ScalarType → ValueRep c
   | .methods args out => ChunkRep (FunctionRep c (args.reps c) (out.rep c))
   | .option elem => OptionRep (elem.rep c)
   | .quot elem => QuotRep (elem.rep c)
+  | .quotFn args out => QuotRep (FunctionRep c (args.reps c) (out.rep c))
   | .bytes => BytesRep (Wrapper.stack [⟨``UInt8,``UInt8.ofBitVec⟩, Wrapper.bv, Wrapper.fin] (NatRep c))
   | .string => StringRep c
   | .utf8 => Utf8Rep (Wrapper.stack [⟨``UInt8,``UInt8.ofBitVec⟩, Wrapper.bv, Wrapper.fin] (NatRep c))
@@ -472,7 +473,7 @@ variable {ty : ScalarType} {p : Program} {s : Store} {env : Array Value} {x y : 
 theorem ScalarType.independent (ty : ScalarType) : Independent (ty.rep c) := by
   induction ty using ScalarType.rec (motive_2 := fun _ => True) (motive_3 := fun _ => True) with
   | nil | cons | method | saturated | data | more => trivial
-  | nat | natCase | int | bool | erased | type | carrier | bottom | record | tree | family | emptyList | list | chunk | methods | option | quot
+  | nat | natCase | int | bool | erased | type | carrier | bottom | record | tree | family | emptyList | list | chunk | methods | option | quot | quotFn
   | bytes | string | utf8 | enum => exact fun _ _ _ h _ => h
   | choice _ _ l r => exact fun _ _ _ h t => h.imp (fun a => l a t) (fun b => r b t)
   | array _ ih => exact storedIndependent ih
@@ -520,7 +521,7 @@ theorem ScalarType.notThunk {v : Value} (h : (ty.rep c).holds (v, s) t) :
     · contradiction
   | list =>
     rcases h with ⟨_|⟨_,_⟩, eq, _⟩ | ⟨_, eq⟩ <;> contradiction
-  | nat | natCase | int | array | record | emptyList | quot | bytes | string | utf8 => rcases h with ⟨_, h, _⟩ | ⟨_, h⟩ <;> contradiction
+  | nat | natCase | int | array | record | emptyList | quot | quotFn | bytes | string | utf8 => rcases h with ⟨_, h, _⟩ | ⟨_, h⟩ <;> contradiction
   | bool =>
     rcases h with ⟨b, h, _⟩ | ⟨_, h⟩
     · cases b <;> contradiction

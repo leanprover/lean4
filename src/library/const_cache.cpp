@@ -87,18 +87,18 @@ struct query_entry {
     uint64_t m_hash;
     lean_object * m_tree;
     lean_object * m_value;
-    ~query_entry() {
-        lean_dec(m_tree);
-        lean_dec(m_value);
-    }
+    query_entry * m_next;
 };
 
+constexpr size_t query_initial_num_slots = 1 << 11;
+constexpr size_t global_query_initial_num_slots = 1 << 14;
+
 struct query_table {
-    static constexpr size_t capacity = 2048;
-    std::atomic<query_entry *> m_slots[capacity]{};
-    ~query_table() {
-        for (auto & slot : m_slots) delete slot.load();
-    }
+    size_t m_num_slots;
+    std::atomic<query_entry *> * m_slots;
+    std::atomic<size_t> m_num_entries;
+    std::atomic<bool> m_growing;
+    query_table * m_prev;
 };
 
 struct cache {
@@ -106,6 +106,7 @@ struct cache {
     // all entries inserted into some table of an owned cache
     std::atomic<entry *> m_entries;
     std::atomic<query_table *> m_queries{nullptr};
+    std::atomic<query_entry *> m_query_entries{nullptr};
 };
 
 std::atomic<entry *> g_global_slots[global_initial_num_slots];
@@ -114,6 +115,38 @@ cache g_global_cache = { {&g_global_table}, {nullptr} };
 
 uint64_t entry_hash(lean_object * root, lean_object * key) {
     return lean_name_hash(key) ^ (reinterpret_cast<uintptr_t>(root) >> 4);
+}
+
+uint64_t query_slot_hash(lean_object * tree, uint64_t hash) {
+    return hash ^ (reinterpret_cast<uintptr_t>(tree) >> 4);
+}
+
+bool migrate_query_entry(query_table * t, query_entry * e) {
+    size_t slot = static_cast<size_t>(query_slot_hash(e->m_tree, e->m_hash)) & (t->m_num_slots - 1);
+    for (size_t i = 0; i < probe_window; i++) {
+        size_t s = (slot + i) & (t->m_num_slots - 1);
+        query_entry * expected = nullptr;
+        if (t->m_slots[s].compare_exchange_strong(expected, e))
+            return true;
+    }
+    return false;
+}
+
+void grow_queries(cache & c, query_table * t) {
+    if (t->m_num_slots >= max_num_slots || c.m_queries.load() != t)
+        return;
+    if (t->m_growing.exchange(true))
+        return;
+    size_t num_slots = 2 * t->m_num_slots;
+    query_table * nt = new query_table{num_slots, new std::atomic<query_entry *>[num_slots](), {0}, {false}, t};
+    size_t migrated = 0;
+    for (size_t i = 0; i < t->m_num_slots; i++) {
+        if (query_entry * e = t->m_slots[i].load())
+            if (migrate_query_entry(nt, e))
+                migrated++;
+    }
+    nt->m_num_entries.store(migrated);
+    c.m_queries.store(nt);
 }
 
 /* Inserts `e`, taken from the table being replaced, into the first empty slot of its probe window
@@ -168,7 +201,21 @@ void cache_finalize(void * p) {
         delete t;
         t = prev;
     }
-    delete c->m_queries.load();
+    query_entry * qe = c->m_query_entries.load();
+    while (qe) {
+        query_entry * next = qe->m_next;
+        lean_dec(qe->m_tree);
+        lean_dec(qe->m_value);
+        delete qe;
+        qe = next;
+    }
+    query_table * qt = c->m_queries.load();
+    while (qt) {
+        query_table * prev = qt->m_prev;
+        delete[] qt->m_slots;
+        delete qt;
+        qt = prev;
+    }
     delete c;
 }
 
@@ -300,18 +347,24 @@ extern "C" LEAN_EXPORT lean_obj_res lean_kernel_vm_query(b_lean_obj_arg, b_lean_
         static_cast<cache *>(lean_get_external_data(lean_ctor_get(opt, 0))) :
         permanent ? &g_global_cache : nullptr;
     lean_object * hit = lean_box(0);
+    query_table * t = nullptr;
     std::atomic<query_entry *> * empty = nullptr;
+    size_t base_slot = 0;
     if (owner) {
-        auto t = owner->m_queries.load();
+        t = owner->m_queries.load();
         if (!t) {
-            auto fresh = new query_table();
-            if (owner->m_queries.compare_exchange_strong(t, fresh))
+            size_t init_slots = (owner == &g_global_cache) ? global_query_initial_num_slots : query_initial_num_slots;
+            auto fresh = new query_table{init_slots, new std::atomic<query_entry *>[init_slots](), {0}, {false}, nullptr};
+            if (owner->m_queries.compare_exchange_strong(t, fresh)) {
                 t = fresh;
-            else
+            } else {
+                delete[] fresh->m_slots;
                 delete fresh;
+            }
         }
+        base_slot = static_cast<size_t>(query_slot_hash(tree, hash)) & (t->m_num_slots - 1);
         for (size_t i = 0; i < probe_window; i++) {
-            auto & slot = t->m_slots[(hash + i) & (query_table::capacity - 1)];
+            auto & slot = t->m_slots[(base_slot + i) & (t->m_num_slots - 1)];
             auto e = slot.load();
             if (!e) {
                 empty = &slot;
@@ -332,15 +385,42 @@ extern "C" LEAN_EXPORT lean_obj_res lean_kernel_vm_query(b_lean_obj_arg, b_lean_
     auto insert = lean_ctor_get(reply, 1);
     lean_inc(result);
     lean_mark_mt(result);
-    if (empty && !lean_is_scalar(insert)) {
-        lean_mark_mt(tree);
-        lean_mark_mt(insert);
-        lean_inc(tree);
-        lean_inc(insert);
-        auto ne = new query_entry{hash, tree, insert};
-        query_entry * expected = nullptr;
-        if (!empty->compare_exchange_strong(expected, ne))
-            delete ne;
+    if (owner && t && !lean_is_scalar(insert)) {
+        if (!empty) {
+            for (size_t i = 0; i < probe_window; i++) {
+                auto & slot = t->m_slots[(base_slot + i) & (t->m_num_slots - 1)];
+                if (!slot.load()) {
+                    empty = &slot;
+                    break;
+                }
+            }
+        }
+        bool is_global = (owner == &g_global_cache);
+        if (empty && is_global)
+            lean_mark_persistent_shared(insert);
+        else
+            lean_mark_mt(insert);
+        if (empty) {
+            lean_mark_mt(tree);
+            lean_inc(tree);
+            lean_inc(insert);
+            auto ne = new query_entry{hash, tree, insert, nullptr};
+            query_entry * expected = nullptr;
+            if (!empty->compare_exchange_strong(expected, ne)) {
+                lean_dec(tree);
+                lean_dec(insert);
+                delete ne;
+            } else {
+                if (!is_global) {
+                    query_entry * head = owner->m_query_entries.load();
+                    do {
+                        ne->m_next = head;
+                    } while (!owner->m_query_entries.compare_exchange_weak(head, ne));
+                }
+                if (2 * (t->m_num_entries.fetch_add(1) + 1) >= t->m_num_slots)
+                    grow_queries(*owner, t);
+            }
+        }
     }
     lean_dec(reply);
     set_heartbeats(heartbeats);

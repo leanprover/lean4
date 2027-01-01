@@ -41,7 +41,7 @@ def isProofType (env : @& Decls) (type : @& Expr) (keepEta := false) : Bool :=
 where
   go : (@& Expr) → Nat → Bool
     | .app f _, k => go f (k+1)
-    | .const n _, k => proofResult keepEta k (env.find? n)
+    | .const n _, k => proofResult keepEta k (env.layoutFind? n)
     | _, _ => false
 
 def irrelevant (env : @& Decls) (type : @& Expr) : Bool :=

@@ -1,0 +1,44 @@
+--- src/Lean/Compiler/LCNF/SimpCase.lean
++++ Passes/SimpCase.lean
+@@ -5,11 +5,11 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.LCNF.AlphaEqv
+-import Init.Omega
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++public import Verif.VerifiedLcnfImpure.Base.AlphaEqv
++import all Lean.Compiler.LCNF.Basic
++
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
+ 
+@@ -98,7 +98,7 @@
+   else
+     return .cases <| c.updateAlts alts
+ 
+-partial def Code.simpCase (code : Code .impure) : CompilerM (Code .impure) := do
++def Code.simpCase (code : Code .impure) : CompilerM (Code .impure) := do
+   match code with
+   | .cases c =>
+     let alts ← c.alts.mapMonoM (·.mapCodeM  (·.simpCase))
+@@ -110,6 +110,7 @@
+   | .letValues _ _ _ k | .let _ k | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) .. | .dec (k := k) ..
+   | .setTag (k := k) .. | .del (k := k) .. | .oset (k := k) .. =>
+     return code.updateCont! (← k.simpCase)
++termination_by sizeOf code
+ 
+ def Decl.simpCase (decl : Decl .impure) : CompilerM (Decl .impure) := do
+   let value ← decl.value.mapCodeM (·.simpCase)
+@@ -118,7 +119,4 @@
+ public def simpCase : Pass :=
+   Pass.mkPerDeclaration `simpCase .impure Decl.simpCase 0
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.simpCase (inherited := true)
+-
+ end Lean.Compiler.LCNF

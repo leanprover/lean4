@@ -1,0 +1,229 @@
+--- src/Lean/Compiler/LCNF/ExpandResetReuse.lean
++++ Passes/ExpandResetReuse.lean
+@@ -5,9 +5,10 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.PassManager
+-import Init.While
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++import all Lean.Compiler.LCNF.Basic
++
++@[expose] public section
+ 
+ /-!
+ This pass expands pairs of reset-reuse instructions into explicit hot and cold paths. We do this on
+@@ -66,6 +67,24 @@
+ 
+ open ImpureType
+ 
++mutual
++
++/-- The number of `reset` instructions in `code`, the fuel of `Code.expandResetReuse`. -/
++def Code.resetCount : Code pu → Nat
++  | .let decl k => (if decl.value matches .reset .. then 1 else 0) + Code.resetCount k
++  | .letValues _ _ _ k _ | .oset _ _ _ k _ | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ | .setTag _ _ k _
++  | .inc _ _ _ _ k _ | .dec _ _ _ _ _ k _ | .del _ k _ => Code.resetCount k
++  | .jp ⟨_, _, _, _, b⟩ k | .fun ⟨_, _, _, _, b⟩ k _ => Code.resetCount b + Code.resetCount k
++  | .cases ⟨_, _, _, ⟨alts⟩⟩ => Alts.resetCount alts
++  | .jmp .. | .return .. | .returnValues .. | .unreach .. => 0
++
++def Alts.resetCount : List (Alt pu) → Nat
++  | [] => 0
++  | .alt _ _ k _ :: alts | .default k :: alts | .ctorAlt _ k _ :: alts =>
++    Code.resetCount k + Alts.resetCount alts
++
++end
++
+ /-- The field reference and the scalar and persistence flags of its increment. -/
+ abbrev Mask := Array (Option (FVarId × Bool × Bool))
+ 
+@@ -73,34 +92,36 @@
+ Try to erase `inc` instructions on projections of `targetId` occurring in the tail of `ds`.
+ Return the updated `ds` and mask of increments to restore on the shared path.
+ -/
+-partial def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (CodeDecl .impure)) :
++def eraseProjIncFor (nFields : Nat) (targetId : FVarId) (ds : Array (CodeDecl .impure)) :
+     CompilerM (Array (CodeDecl .impure) × Mask) := do
+-  let mut ds := ds
+-  let mut keep := #[]
+-  let mut mask := Array.replicate nFields none
+-  while !ds.isEmpty do
+-    let d := ds.back!
+-    match d with
+-    | .let { value := .sproj .., .. } | .let { value := .uproj .., .. }
+-    | .let { value := .oproj .., .. } =>
+-      ds := ds.pop
+-      keep := keep.push d
+-    | .inc z n c p =>
+-      assert! n > 0
+-      -- The projection can dominate a guard with the increment only on the reset branch.
+-      let some (.oproj i x) ← findLetValue? (pu := .impure) z | break
+-      if targetId != x then break
+-      ds := ds.pop
+-      -- A field can transfer only one reference, even if projected more than once.
+-      if mask[i]!.isSome then
+-        keep := keep.push d
+-      else
+-        mask := mask.set! i (some (z, c, p))
+-        if n > 1 then
+-          keep := keep.push (.inc z (n - 1) c p)
+-    | _ => break
+-
++  let (ds, keep, mask) ← go ds #[] (Array.replicate nFields none) ds.size
+   return (ds ++ keep.reverse, mask)
++where
++  go (ds keep : Array (CodeDecl .impure)) (mask : Mask) (fuel : Nat) :
++      CompilerM (Array (CodeDecl .impure) × Array (CodeDecl .impure) × Mask) := do
++    if !ds.isEmpty then
++      let fuel + 1 := fuel | throwError "`eraseProjIncFor` ran out of fuel"
++      let d := ds.back!
++      match d with
++      | .let { value := .sproj .., .. } | .let { value := .uproj .., .. }
++      | .let { value := .oproj .., .. } =>
++        go ds.pop (keep.push d) mask fuel
++      | .inc z n c p =>
++        assert! n > 0
++        -- The projection can dominate a guard with the increment only on the reset branch.
++        let some (.oproj i x) ← findLetValue? (pu := .impure) z
++          | return (ds, keep, mask)
++        if targetId != x then
++          return (ds, keep, mask)
++        -- A field can transfer only one reference, even if projected more than once.
++        if !(mask[i]? matches some none) then
++          go ds.pop (keep.push d) mask fuel
++        else
++          let keep := if n > 1 then keep.push (.inc z (n - 1) c p) else keep
++          go ds.pop keep (mask.set! i (some (z, c, p))) fuel
++      | _ => return (ds, keep, mask)
++    else
++      return (ds, keep, mask)
+ 
+ def mkIf (discr : FVarId) (discrType : Expr) (resultType : Expr) (t e : Code .impure) :
+     CompilerM (Code .impure) := do
+@@ -112,9 +133,9 @@
+ def remapSets (targetId : FVarId) (sets : Array (CodeDecl .impure)) :
+     CompilerM (Array (CodeDecl .impure)) :=
+   return sets.map fun
+-    | .oset fvarId i y => .oset targetId i y
+-    | .sset fvarId i offset y ty => .sset targetId i offset y ty
+-    | .uset fvarId i y => .uset targetId i y
++    | .oset _ i y => .oset targetId i y
++    | .sset _ i offset y ty => .sset targetId i offset y ty
++    | .uset _ i y => .uset targetId i y
+     | _ => unreachable!
+ 
+ def isSelfOset (fvarId : FVarId) (i : Nat) (y : Arg .impure) : CompilerM Bool := do
+@@ -161,26 +182,23 @@
+ 
+ def collectSucceedingSets (target : FVarId) (k : Code .impure) :
+     CompilerM (Array (CodeDecl .impure) × Code .impure) := do
+-  let mut sets := #[]
+-  let mut k := k
+-  while true do
++  go #[] k
++where
++  go (sets : Array (CodeDecl .impure)) (k : Code .impure) :
++      CompilerM (Array (CodeDecl .impure) × Code .impure) := do
+     match k with
+     | .oset (fvarId := fvarId) (k := k') .. | .sset (fvarId := fvarId) (k := k') ..
+     | .uset (fvarId := fvarId) (k := k') .. =>
+       if target != fvarId then
+-        break
+-      sets := sets.push k.toCodeDecl!
+-      k := k'
+-    | _ => break
+-  return (sets, k)
+-
+-mutual
++        return (sets, k)
++      go (sets.push k.toCodeDecl!) k'
++    | _ => return (sets, k)
+ 
+ /--
+ Expand the matching `reuse`/`dec` for the allocation in `origAllocId` whose `reset` token is in
+ `resetTokenId`.
+ -/
+-partial def processResetCont (resetTokenId : FVarId) (code : Code .impure) (origAllocId : FVarId)
++def processResetCont (resetTokenId : FVarId) (code : Code .impure) (origAllocId : FVarId)
+     (isSharedId : FVarId) (currentRetType : Expr) : CompilerM (Code .impure) := do
+   match code with
+   | .dec y n _ _ _ k =>
+@@ -265,39 +283,38 @@
+ Traverse `code` looking for reset-reuse pairs to expand while `ds` holds the instructions up to the
+ last branching point.
+ -/
+-partial def Code.expandResetReuse (code : Code .impure) (ds : Array (CodeDecl .impure))
+-    (currentRetType : Expr) : CompilerM (Code .impure) := do
+-  let collectAndGo (code : Code .impure) (ds : Array (CodeDecl .impure)) (k : Code .impure) :=
+-    let d := code.toCodeDecl!
+-    k.expandResetReuse (ds.push d) currentRetType
++def Code.expandResetReuse (code : Code .impure) (ds : Array (CodeDecl .impure))
++    (currentRetType : Expr) (fuel : Nat := code.resetCount) : CompilerM (Code .impure) := do
+   match code with
+   | .let decl k =>
+     match decl.value with
+-    | .reset nFields origAllocId => expand ds decl nFields origAllocId k
+-    | _ => collectAndGo code ds k
++    | .reset nFields origAllocId => expand ds decl nFields origAllocId k fuel
++    | _ => k.expandResetReuse (ds.push code.toCodeDecl!) currentRetType fuel
+   | .jp decl k =>
+-    let value ← decl.value.expandResetReuse #[] decl.type
++    let value ← decl.value.expandResetReuse #[] decl.type fuel
+     let decl ← decl.updateValue value
+-    k.expandResetReuse (ds.push (.jp decl)) currentRetType
++    k.expandResetReuse (ds.push (.jp decl)) currentRetType fuel
+   | .cases cs =>
+-    let alts ← cs.alts.mapMonoM (·.mapCodeM (·.expandResetReuse #[] cs.resultType))
++    let alts ← cs.alts.mapMonoM (·.mapCodeM (·.expandResetReuse #[] cs.resultType fuel))
+     let code := code.updateAlts! alts
+     return attachCodeDecls ds code
+   | .letValues (k := k) .. | .uset (k := k) .. | .sset (k := k) .. | .inc (k := k) .. | .setTag (k := k) ..
+   | .dec (k := k) .. | .del (k := k) .. | .oset (k := k) .. =>
+-    collectAndGo code ds k
++    k.expandResetReuse (ds.push code.toCodeDecl!) currentRetType fuel
+   | .jmp .. | .returnValues .. | .return .. | .unreach .. =>
+     return attachCodeDecls ds code
++termination_by (fuel, sizeOf code)
+ where
+   /--
+   Expand the reset in `decl` together with its matching `reuse`/`dec`s in its continuation `k`.
+   -/
+   expand (ds : Array (CodeDecl .impure)) (decl : LetDecl .impure) (nFields : Nat)
+-      (origAllocId : FVarId) (k : Code .impure) : CompilerM (Code .impure) := do
++      (origAllocId : FVarId) (k : Code .impure) (fuel : Nat) : CompilerM (Code .impure) := do
+     let (ds, mask) ← eraseProjIncFor nFields origAllocId ds
+     let isSharedParam ← mkParam (← mkFreshBinderName `isShared) uint8 false
+     let k ← processResetCont decl.fvarId k origAllocId isSharedParam.fvarId currentRetType
+-    let k ← k.expandResetReuse #[] currentRetType
++    let fuel + 1 := fuel | throwError "`expandResetReuse` ran out of fuel"
++    let k ← k.expandResetReuse #[] currentRetType fuel
+     let allocParam := {
+       fvarId := decl.fvarId,
+       binderName := decl.binderName,
+@@ -312,6 +329,7 @@
+     reset := .let isSharedDecl reset
+     eraseLetDecl decl
+     return attachCodeDecls ds (.jp resetJp reset)
++  termination_by (fuel, 0)
+ 
+   /--
+   On the slow path we cannot reuse the allocation, this means we have to:
+@@ -347,8 +365,6 @@
+       code := .let fieldDecl (.dec fieldDecl.fvarId 1 true false none code)
+     return code
+ 
+-end
+-
+ def Decl.expandResetReuse (decl : Decl .impure) : CompilerM (Decl .impure) := do
+   if (← getConfig).resetReuse then
+     let value ← decl.value.mapCodeM (·.expandResetReuse #[] decl.type)
+@@ -360,7 +376,4 @@
+ public def expandResetReuse : Pass :=
+   Pass.mkPerDeclaration `expandResetReuse .impure Decl.expandResetReuse
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.expandResetReuse (inherited := true)
+-
+ end Lean.Compiler.LCNF

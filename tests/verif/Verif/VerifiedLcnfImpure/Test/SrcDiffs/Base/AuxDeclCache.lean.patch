@@ -1,0 +1,33 @@
+--- src/Lean/Compiler/LCNF/AuxDeclCache.lean
++++ Base/AuxDeclCache.lean
+@@ -5,20 +5,20 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.DeclHash
+-public import Lean.Compiler.LCNF.Internalize
++public import Verif.VerifiedLcnfImpure.Base.Internalize
+ 
+-public section
++/-!
++`Lean.Compiler.LCNF.AuxDeclCache`, with the environment extension `auxDeclCacheExt` kept in the
++state of the replacement `CompilerM` (`CompilerM.State.auxDeclCache`).
++-/
+ 
+-namespace Lean.Compiler.LCNF
++@[expose] public section
+ 
+-structure  AuxDeclCacheKey where
+-  pu : Purity
+-  decl : Decl pu
+-  deriving BEq, Hashable
++namespace Lean.Compiler.LCNF
+ 
+-builtin_initialize auxDeclCacheExt : CacheExtension AuxDeclCacheKey Name ← CacheExtension.register
++def auxDeclCacheExt : CacheExtension AuxDeclCacheKey Name where
++  getState s := s.auxDeclCache
++  setState s auxDeclCache := { s with auxDeclCache }
+ 
+ inductive CacheAuxDeclResult where
+   | new

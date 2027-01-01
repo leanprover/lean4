@@ -1,0 +1,114 @@
+--- src/Lean/Compiler/LCNF/InferBorrow.lean
++++ Passes/InferBorrow.lean
+@@ -5,16 +5,18 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.ExportAttr
+-import Lean.Compiler.LCNF.MonadScope
+-import Lean.Compiler.LCNF.FVarUtil
+-import Lean.Compiler.LCNF.PhaseExt
+-import Lean.Compiler.LCNF.PrettyPrinter
+-import Std.Data.Iterators.Producers.Monadic.Array
+-import Std.Data.Iterators.Combinators.Monadic.Zip
++public import Verif.VerifiedLcnfImpure.Base.CompilerM
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++public import Lean.Compiler.ExportAttr
++public import Lean.Compiler.LCNF.MonadScope
++public import Verif.VerifiedLcnfImpure.Base.FVarUtil
++public import Verif.VerifiedLcnfImpure.Base.PhaseExt
++public import Verif.VerifiedLcnfImpure.Base.PrettyPrinter
++public import Std.Data.Iterators.Producers.Monadic.Array
++public import Std.Data.Iterators.Combinators.Monadic.Zip
++import all Lean.Compiler.LCNF.Basic
++
++@[expose] public section
+ 
+ /-!
+ This pass is responsible for inferring borrow annotations to the parameters of functions and join
+@@ -81,9 +83,9 @@
+ 
+ end ParamMap
+ 
+-abbrev InitM := StateRefT ParamMap CompilerM
++abbrev InitM := StateT ParamMap CompilerM
+ 
+-partial def mkInitParamMap (decls : Array (Decl .impure)) : CompilerM ParamMap := do
++def mkInitParamMap (decls : Array (Decl .impure)) : CompilerM ParamMap := do
+   let (_, map) ← go decls |>.run {}
+   return map
+ where
+@@ -125,11 +127,12 @@
+     | .letValues _ _ _ k | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => goCode declName k
+     | .returnValues .. | .return .. | .jmp .. | .unreach .. => return ()
+     | .inc .. | .dec .. | .setTag .. | .del .. | .oset .. => unreachable!
++  termination_by sizeOf code
+ 
+ /--
+ Apply the inferred borrow annotations from `map` to a SCC.
+ -/
+-partial def apply (decls : Array (Decl .impure)) (map : ParamMap) : CompilerM (Array (Decl .impure)) :=
++def apply (decls : Array (Decl .impure)) (map : ParamMap) : CompilerM (Array (Decl .impure)) :=
+   decls.mapM fun decl => do
+     match decl.value with
+     | .code code =>
+@@ -155,6 +158,7 @@
+     | .letValues _ _ _ k | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => return code.updateCont! (← go declName k)
+     | .returnValues .. | .return .. | .jmp .. | .unreach .. => return code
+     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
++  termination_by sizeOf code
+ 
+ /--
+ Reasons why a variable is marked as owned during borrow inference.
+@@ -217,7 +221,7 @@
+   -/
+   overriddenAnnotations : Std.HashMap FVarId OwnReason := {}
+ 
+-abbrev InferM := ReaderT Ctx <| StateRefT State CompilerM
++abbrev InferM := ReaderT Ctx <| StateT State CompilerM
+ 
+ instance : MonadScope InferM where
+   getScope := return (← read).paramSet
+@@ -269,7 +273,7 @@
+ /--
+ Infer the borrowing annotations in a SCC through dataflow analysis.
+ -/
+-partial def infer (decls : Array (Decl .impure)) :
++def infer (decls : Array (Decl .impure)) :
+     CompilerM (ParamMap × Std.HashMap FVarId OwnReason) := do
+   let (_, s) ← go |>.run { decls } |>.run { paramMap := ← mkInitParamMap decls }
+   return (s.paramMap, s.overriddenAnnotations)
+@@ -283,11 +287,12 @@
+     modify fun s => { s with modified := false }
+     loop
+ 
+-  loop : InferM Unit := do
++  loop (fuel : Nat := 2 * decls.foldl (init := 0) (· + ·.numVarOccs) + 1) : InferM Unit := do
+     step
+     if (← get).modified then
+       modify fun s => { s with modified := false }
+-      loop
++      let fuel + 1 := fuel | throwError "`inferBorrow` ran out of fuel"
++      loop fuel
+     else
+       return ()
+ 
+@@ -473,6 +478,7 @@
+     | .returnValues args => ownArgsIfParam .returnValue args
+     | .return .. | .unreach .. => return ()
+     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
++  termination_by sizeOf code
+ 
+ 
+ /--
+@@ -498,7 +504,4 @@
+     decls.forM (·.saveImpure)
+     return decls
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.inferBorrow (inherited := true)
+-
+ end Lean.Compiler.LCNF

@@ -1,0 +1,110 @@
+--- src/Lean/Compiler/LCNF/ExplicitRC.lean
++++ Passes/ExplicitRC.lean
+@@ -5,11 +5,12 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.LCNF.PhaseExt
+-import Lean.Compiler.LCNF.PrettyPrinter
++public import Verif.VerifiedLcnfImpure.Base.CompilerM
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++public import Verif.VerifiedLcnfImpure.Base.PhaseExt
++public import Verif.VerifiedLcnfImpure.Base.Termination
++public import Lean.Compiler.LCNF.Types
++import all Lean.Compiler.LCNF.Basic
+ 
+ /-!
+ This pass inserts explicit reference counting instructions. It assumes the input does not yet
+@@ -34,7 +35,7 @@
+ Collect the targets of all `reset` instructions in `code`. A `reset` target must be owned, so it is
+ never treated as derived from its parents.
+ -/
+-partial def collectResetTargets (code : Code .impure) : FVarIdHashSet :=
++def collectResetTargets (code : Code .impure) : FVarIdHashSet :=
+   go code {}
+ where
+   go (code : Code .impure) (s : FVarIdHashSet) : FVarIdHashSet :=
+@@ -47,6 +48,7 @@
+     | .letValues (k := k) .. | .sset (k := k) .. | .uset (k := k) .. => go k s
+     | .returnValues .. | .return .. | .jmp .. | .unreach .. => s
+     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
++  termination_by sizeOf code
+ 
+ structure VarInfo where
+   isPossibleRef : Bool
+@@ -160,7 +162,7 @@
+   -/
+   liveVars : LiveVars := {}
+ 
+-abbrev RcM := ReaderT Context <| StateRefT State CompilerM
++abbrev RcM := ReaderT Context <| StateT State CompilerM
+ 
+ @[inline]
+ def getVarInfo (fvarId : FVarId) : RcM VarInfo := return (← read).varMap.get! fvarId
+@@ -293,14 +295,17 @@
+ - all their parents are accessible
+ -/
+ @[specialize]
+-partial def addDescendants (fvarId : FVarId) (derivedValMap : DerivedValMap) (liveVars : LiveVars)
+-    (shouldAdd : FVarId → Bool := fun _ => true) : LiveVars :=
++def addDescendants (fvarId : FVarId) (derivedValMap : DerivedValMap) (liveVars : LiveVars)
++    (shouldAdd : FVarId → Bool := fun _ => true) (fuel : Nat := derivedValMap.size) : LiveVars :=
++  match fuel with
++  | 0 => liveVars
++  | fuel + 1 =>
+   if let some info := derivedValMap.get? fvarId then
+     info.children.foldl (init := liveVars) fun liveVars child =>
+       let cinfo := derivedValMap.get! child
+       let parentsOk := cinfo.parents.all fun fvarId => (liveVars.vars.contains fvarId || liveVars.borrows.contains fvarId)
+       let liveVars := if parentsOk && shouldAdd child then liveVars.insertBorrow child else liveVars
+-      addDescendants child derivedValMap liveVars shouldAdd
++      addDescendants child derivedValMap liveVars shouldAdd fuel
+   else
+     liveVars
+ 
+@@ -630,7 +635,7 @@
+   unless ctx.derivedValMap.contains parent do return ctx
+   return ctx.addDerivedValue #[parent] p.fvarId
+ 
+-partial def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
++def Code.explicitRc (code : Code .impure) : RcM (Code .impure) := do
+   match code with
+   | .let decl k =>
+     withLetDecl decl do
+@@ -644,7 +649,7 @@
+       withCollectLiveVars do
+         let value ← decl.value.explicitRc
+         let mut ps := decl.params
+-        if let #[p] := ps then
++        if let ⟨[p]⟩ := ps then
+           if !p.borrow && (← isBorrowed p.fvarId) then
+             ps := #[← p.updateBorrow true]
+         let value ← addDecForDeadParams ps value
+@@ -661,7 +666,7 @@
+     -/
+     let alts ← cs.alts.mapM fun alt =>
+       withCollectLiveVars do
+-        match alt with
++        match _h : alt with
+         | .ctorAlt c k =>
+           withCtorAlt cs.discr c do
+             let k ← k.explicitRc
+@@ -730,6 +735,7 @@
+     setRetLiveVars
+     return code
+   | .inc .. | .dec .. | .setTag .. | .del .. | .oset .. => unreachable!
++termination_by sizeOf code
+ 
+ def Decl.explicitRc (decl : Decl .impure) :
+     CompilerM (Decl .impure) := do
+@@ -748,7 +754,4 @@
+ public def explicitRc : Pass :=
+   .mkPerDeclaration `explicitRc .impure Decl.explicitRc
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.explicitRc (inherited := true)
+-
+ end Lean.Compiler.LCNF

@@ -12,6 +12,7 @@ import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Word
+import all Lean.Kernel.VM.Refinement.Unsigned
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.Strict
@@ -71,12 +72,12 @@ theorem convertCode (ok : Valid c)
 
 def extend (n : Nat) := Scalar.unary fun x => .int (Scalar.signed n x)
 
-def fixed? (n : Name) : Option {k : Nat // builtin? n = some (extend k)} :=
-  match n with
-  | ``Int8.toInt => some ⟨8,rfl⟩
-  | ``Int16.toInt => some ⟨16,rfl⟩
-  | ``Int32.toInt => some ⟨32,rfl⟩
-  | ``Int64.toInt => some ⟨64,rfl⟩
+def fixed? : (n : Name) → Option {k : Nat // builtin? n = some (extend k)}
+  | .str ns "toInt" => do
+    let ⟨t, h⟩ ← Unsigned.FixedType.parse? ns
+    if s : t.isSigned then
+      return ⟨t.bits, by subst h; cases t <;> first | contradiction | rfl⟩
+    else none
   | _ => none
 
 theorem fixedCode {n : Nat} (ok : Valid c) (small : n ≤ Scalar.maxBits)

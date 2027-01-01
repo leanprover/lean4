@@ -11,7 +11,6 @@ import all Lean.Kernel.VM.Core.Emit
 import all Lean.Kernel.VM.Core.Primitive
 import all Lean.Kernel.VM.Core.Signature
 import all Lean.Kernel.VM.Refinement
-import all Lean.Kernel.VM.Refinement.FixedCode
 import all Lean.Kernel.VM.Refinement.IntegerEq
 import all Lean.Kernel.VM.Refinement.Link
 import all Lean.Kernel.VM.Refinement.Nat
@@ -19,7 +18,6 @@ import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Natural
 import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Unsigned
-import all Lean.Kernel.VM.Refinement.UnsignedOps
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.WordComparison
 import all Lean.Kernel.VM.Refinement.WrapperCode
@@ -157,16 +155,13 @@ structure FixedChecks (env : Decls) where
   i32 : Thunk (FixedFamily env ``Int32) := Thunk.mk fun _ => {}
   i64 : Thunk (FixedFamily env ``Int64) := Thunk.mk fun _ => {}
 
-def FixedChecks.family (checks : Thunk (FixedChecks env)) : (ns : Name) → Option (FixedFamily env ns)
-  | ``UInt8 => some checks.get.u8.get
-  | ``UInt16 => some checks.get.u16.get
-  | ``UInt32 => some checks.get.u32.get
-  | ``UInt64 => some checks.get.u64.get
-  | ``Int8 => some checks.get.i8.get
-  | ``Int16 => some checks.get.i16.get
-  | ``Int32 => some checks.get.i32.get
-  | ``Int64 => some checks.get.i64.get
-  | _ => none
+def FixedChecks.ofType (c : FixedChecks env) : (t : Unsigned.FixedType) → FixedFamily env t.typeName
+  | .u8 => c.u8.get | .u16 => c.u16.get | .u32 => c.u32.get | .u64 => c.u64.get
+  | .i8 => c.i8.get | .i16 => c.i16.get | .i32 => c.i32.get | .i64 => c.i64.get
+
+def FixedChecks.family (checks : Thunk (FixedChecks env)) (ns : Name) : Option (FixedFamily env ns) := do
+  let ⟨t, h⟩ ← Unsigned.FixedType.parse? ns
+  return h ▸ checks.get.ofType t
 
 def FixedChecks.get (checks : Thunk (FixedChecks env)) : (key : Name) → Option (BinaryRule env key)
   | .str ns op => do (← FixedChecks.family checks ns).table.get.lookup op

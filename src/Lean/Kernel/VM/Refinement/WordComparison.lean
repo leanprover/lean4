@@ -334,25 +334,21 @@ theorem partialComparison {p : Program} {Γ : List Slot} {i : Nat} {n : Name} {a
       · cases x <;> exact Integer.decision.stuck _ _ _ _
       exact answer
 
-def compare? (n : Name) :
-    Option {arg : Width × Relation // builtin? n = some (.binary arg.2.compare)} :=
-  match n with
-  | ``UInt8.decEq => some ⟨(⟨[⟨``UInt8,``UInt8.ofBitVec⟩],8⟩,.eq),rfl⟩
-  | ``Int8.decEq => some ⟨(⟨[⟨``Int8,``Int8.ofUInt8⟩,⟨``UInt8,``UInt8.ofBitVec⟩],8⟩,.eq),rfl⟩
-  | ``UInt16.decEq => some ⟨(⟨[⟨``UInt16,``UInt16.ofBitVec⟩],16⟩,.eq),rfl⟩
-  | ``Int16.decEq => some ⟨(⟨[⟨``Int16,``Int16.ofUInt16⟩,⟨``UInt16,``UInt16.ofBitVec⟩],16⟩,.eq),rfl⟩
-  | ``UInt32.decEq => some ⟨(⟨[⟨``UInt32,``UInt32.ofBitVec⟩],32⟩,.eq),rfl⟩
-  | ``Int32.decEq => some ⟨(⟨[⟨``Int32,``Int32.ofUInt32⟩,⟨``UInt32,``UInt32.ofBitVec⟩],32⟩,.eq),rfl⟩
-  | ``UInt64.decEq => some ⟨(⟨[⟨``UInt64,``UInt64.ofBitVec⟩],64⟩,.eq),rfl⟩
-  | ``Int64.decEq => some ⟨(⟨[⟨``Int64,``Int64.ofUInt64⟩,⟨``UInt64,``UInt64.ofBitVec⟩],64⟩,.eq),rfl⟩
-  | ``UInt8.decLe => some ⟨(⟨[⟨``UInt8,``UInt8.ofBitVec⟩],8⟩,.le),rfl⟩
-  | ``UInt16.decLe => some ⟨(⟨[⟨``UInt16,``UInt16.ofBitVec⟩],16⟩,.le),rfl⟩
-  | ``UInt32.decLe => some ⟨(⟨[⟨``UInt32,``UInt32.ofBitVec⟩],32⟩,.le),rfl⟩
-  | ``UInt64.decLe => some ⟨(⟨[⟨``UInt64,``UInt64.ofBitVec⟩],64⟩,.le),rfl⟩
-  | ``UInt8.decLt => some ⟨(⟨[⟨``UInt8,``UInt8.ofBitVec⟩],8⟩,.lt),rfl⟩
-  | ``UInt16.decLt => some ⟨(⟨[⟨``UInt16,``UInt16.ofBitVec⟩],16⟩,.lt),rfl⟩
-  | ``UInt32.decLt => some ⟨(⟨[⟨``UInt32,``UInt32.ofBitVec⟩],32⟩,.lt),rfl⟩
-  | ``UInt64.decLt => some ⟨(⟨[⟨``UInt64,``UInt64.ofBitVec⟩],64⟩,.lt),rfl⟩
+def compare? : (n : Name) →
+    Option {arg : Width × Relation // builtin? n = some (.binary arg.2.compare)}
+  | .str ns op => do
+    let ⟨t, h⟩ ← FixedType.parse? ns
+    match (dependent := true) op with
+    | "decEq" => return ⟨(t.width, .eq), by subst h; cases t <;> rfl⟩
+    | "decLe" =>
+      if u : t.isSigned = false then
+        return ⟨(t.width, .le), by subst h; cases t <;> first | contradiction | rfl⟩
+      else none
+    | "decLt" =>
+      if u : t.isSigned = false then
+        return ⟨(t.width, .lt), by subst h; cases t <;> first | contradiction | rfl⟩
+      else none
+    | _ => none
   | _ => none
 
 end Lean.Kernel.VM.Refinement.Unsigned

@@ -49,12 +49,12 @@ variable {c : Context} {pr : Program} {Γ : List Slot} {i : Nat} {x y z : Code}
 
 open Derive Unsigned
 
-def fixed? (n : Name) : Option {w : Width // builtin? n = some (Scalar.intUnary (Scalar.fromInt w.bits))} :=
-  match n with
-  | ``Int8.ofInt => some ⟨⟨[⟨``Int8,``Int8.ofUInt8⟩,⟨``UInt8,``UInt8.ofBitVec⟩],8⟩,rfl⟩
-  | ``Int16.ofInt => some ⟨⟨[⟨``Int16,``Int16.ofUInt16⟩,⟨``UInt16,``UInt16.ofBitVec⟩],16⟩,rfl⟩
-  | ``Int32.ofInt => some ⟨⟨[⟨``Int32,``Int32.ofUInt32⟩,⟨``UInt32,``UInt32.ofBitVec⟩],32⟩,rfl⟩
-  | ``Int64.ofInt => some ⟨⟨[⟨``Int64,``Int64.ofUInt64⟩,⟨``UInt64,``UInt64.ofBitVec⟩],64⟩,rfl⟩
+def fixed? : (n : Name) → Option {w : Width // builtin? n = some (Scalar.intUnary (Scalar.fromInt w.bits))}
+  | .str ns "ofInt" => do
+    let ⟨t, h⟩ ← FixedType.parse? ns
+    if s : t.isSigned then
+      return ⟨t.width, by subst h; cases t <;> first | contradiction | rfl⟩
+    else none
   | _ => none
 
 def fixedShape (c : Context) (w : Width) (src arg : Pattern) : Bool := Id.run do

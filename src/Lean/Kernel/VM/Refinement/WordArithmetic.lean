@@ -14,7 +14,6 @@ import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.Word
-import all Lean.Kernel.VM.Refinement.Unsigned
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec
@@ -30,7 +29,7 @@ open Lean Derive Wrapper
 open Soundness (Closed Gives fill run_ok holds)
 
 
-variable {c : Context} {σ : Nat → Spec.Term} {w : Width} {pat : Pattern} {s : Store}
+variable {c : Context} {σ : Nat → Spec.Term} {pat : Pattern} {s : Store}
 
 def readLayers (c : Context) (layers : List Layer) (i : Nat) (x : Pattern) : Bool :=
   layers.all (Layer.valid c) &&
@@ -44,13 +43,6 @@ theorem projectLayers {layers : List Layer} {v : Value} {i : Nat} (ok : readLaye
   rcases data with ⟨a, ev, fit, ret⟩ | ⟨reason, ev⟩
   · exact ⟨a, ev, fit, .of_gives (run_ok (ctx := c.model) cl (by simp [holds]) ok.2 ret.gives)⟩
   · exact False.elim (live reason ev)
-
-abbrev read (c : Context) (w : Width) := readLayers c w.layers
-
-theorem project {v : Value} {i : Nat} (ok : read c w i pat) (cl : ∀ i, Closed (σ i))
-    (arg : (w.ty.rep c).holds (v,s) (σ i)) (live : ∀ why, v ≠ .stuck why) :
-    ∃ a, v = .nat a ∧ Scalar.bounded a ∧ Returns c (fill σ pat) [] (.nat a) :=
-  projectLayers ok cl (by rwa [Width.rep] at arg) live
 
 -- Validate a type class operation with two symbolic operands. The dictionary
 -- itself must be independent of both operands.

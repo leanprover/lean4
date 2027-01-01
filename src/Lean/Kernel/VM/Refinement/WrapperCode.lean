@@ -10,6 +10,7 @@ import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Run
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
+import all Lean.Kernel.VM.Refinement.Unsigned
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
@@ -56,18 +57,15 @@ def payload : (e : Expr) → Option (Payload e)
         (ρ.read_closed x) (ρ.read_closed x) (ρ.read_closed x) (ρ.read_closed x), rfl, rfl⟩⟩
   | _ => none
 
-def layerOf : Name → Option Layer
+def layerOf (n : Name) : Option Layer :=
+  match n with
   | ``Vector.mk => some ⟨``Vector,``Vector.mk⟩
   | ``Fin.mk => some fin
   | ``BitVec.ofFin => some bv
-  | ``UInt8.ofBitVec => some ⟨``UInt8,``UInt8.ofBitVec⟩
-  | ``UInt16.ofBitVec => some ⟨``UInt16,``UInt16.ofBitVec⟩
-  | ``UInt32.ofBitVec => some ⟨``UInt32,``UInt32.ofBitVec⟩
-  | ``UInt64.ofBitVec => some ⟨``UInt64,``UInt64.ofBitVec⟩
-  | ``Int8.ofUInt8 => some ⟨``Int8,``Int8.ofUInt8⟩
-  | ``Int16.ofUInt16 => some ⟨``Int16,``Int16.ofUInt16⟩
-  | ``Int32.ofUInt32 => some ⟨``Int32,``Int32.ofUInt32⟩
-  | ``Int64.ofUInt64 => some ⟨``Int64,``Int64.ofUInt64⟩
+  | .str ns _ => do
+    let ⟨t, _⟩ ← Unsigned.FixedType.parse? ns
+    guard (t.topLayer.ctor == n)
+    return t.topLayer
   | _ => none
 
 def scalarStack (ls : List Layer) (ty : ScalarType) := ls.foldr ScalarType.wrap ty

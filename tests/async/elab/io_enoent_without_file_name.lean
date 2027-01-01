@@ -19,7 +19,7 @@ def expectNoFile (what : String) (act : IO α) : IO Unit := do
   let orig ← System.cwd
   let dir ← IO.FS.createTempDir
   try
-    System.chdir dir.toString
+    System.chdir dir.toString.toUTF8
     IO.FS.removeDir dir
     expectNoFile "System.cwd" System.cwd
     expectNoFile "IO.Process.getCurrentDir" IO.Process.getCurrentDir

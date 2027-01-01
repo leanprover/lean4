@@ -15,8 +15,8 @@ open Std.Internal.UV
   try
     System.osSetenv "HOME" long
     System.osSetenv "TMPDIR" long
-    let home ← System.osHomedir
-    let tmp ← System.osTmpdir
+    let home := String.fromUTF8! (← System.osHomedir)
+    let tmp := String.fromUTF8! (← System.osTmpdir)
     unless home == long do
       throw <| IO.userError s!"osHomedir returned a string of length {home.length}"
     unless tmp == long do

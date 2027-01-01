@@ -284,8 +284,9 @@ builtin_initialize
     let some (.ctorInfo ctorVal) := (← getEnv).find? p | return false
     unless (← isLargeEliminating ctorVal.induct) do return false
     MetaM.run' do
-    let some thmVal ← mkHInjectiveTheorem? name ctorVal | return false
+    if (← mkHInjType? ctorVal).isNone then return false
     realizeConst p name do
+      let some thmVal ← mkHInjectiveTheorem? name ctorVal | failedToGenHInj ctorVal
       addDecl (← mkThmOrUnsafeDef thmVal)
     return true
 

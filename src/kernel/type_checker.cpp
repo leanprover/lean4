@@ -619,18 +619,18 @@ optional<constant_info> type_checker::is_delta(expr const & e) const {
     return none_constant_info();
 }
 
-/* Return the value of the definition \c d at the universe levels of the constant \c c. */
-expr type_checker::instantiate_value(constant_info const & d, expr const & c) {
-    expr const & v = d.to_definition_val().get_value();
+/* Return `body`, the body of `d`'s value under `m` leading lambdas, instantiated at the universe
+   levels of the constant `c`. */
+expr type_checker::instantiate_value(constant_info const & d, expr const & c, size_t m, expr const & body) {
     levels const & us = const_levels(c);
-    if (is_nil(us) || !has_univ_param(v))
-        return v;
-    auto it = m_st->m_unfold.find(c);
+    if (is_nil(us) || !has_univ_param(body))
+        return body;
+    auto it = m_st->m_unfold.find(state::unfold_key_ref(c, m));
     if (it != m_st->m_unfold.end())
         return it->second;
     lean_assert(d.get_num_lparams() == length(us));
-    expr result = instantiate_lparams(v, d.get_lparams(), us);
-    m_st->m_unfold.insert(mk_pair(c, result));
+    expr result = instantiate_lparams(body, d.get_lparams(), us);
+    m_st->m_unfold.emplace(state::unfold_key(c, m), result);
     return result;
 }
 
@@ -641,11 +641,8 @@ expr type_checker::unfold_app(constant_info const & d, expr const & e) {
     expr const & fn = get_app_rev_args(e, args);
     size_t num_args = args.size();
     lean_assert(num_args > 0);
-    /* Skip the consumed lambdas before checking for universe level parameters: if the remaining
-       body has none, as in projection functions, we avoid universe instantiation altogether.
-       When the body still has level parameters, we instantiate the whole value via `m_unfold`
-       rather than `*body` directly so that multiple applications of `fn` (possibly with different
-       arities) share one universe instantiation and its closed subterms. */
+    /* Beta reduction discards the binder domains of the lambdas it consumes, so we skip these
+       lambdas before instantiating universe level parameters in the remaining body. */
     expr const * body = &d.to_definition_val().get_value();
     lean_assert(is_lambda(*body));
     size_t m = 0;
@@ -653,14 +650,8 @@ expr type_checker::unfold_app(constant_info const & d, expr const & e) {
         body = &binding_body(*body);
         m++;
     } while (m < num_args && is_lambda(*body));
-    expr value;
-    if (has_univ_param(*body)) {
-        value = instantiate_value(d, fn);
-        body  = &value;
-        for (size_t i = 0; i < m; i++)
-            body = &binding_body(*body);
-    }
-    return mk_rev_app(instantiate(*body, m, args.data() + (num_args - m)), num_args - m, args.data());
+    expr inst_body = instantiate_value(d, fn, m, *body);
+    return mk_rev_app(instantiate(inst_body, m, args.data() + (num_args - m)), num_args - m, args.data());
 }
 
 /** \brief Unfold the head of \c e, an application or occurrence of the definition \c d, and apply
@@ -672,14 +663,15 @@ expr type_checker::unfold_app(constant_info const & d, expr const & e) {
 expr type_checker::unfold_whnf_core(constant_info const & d, expr const & e, bool cheap_proj) {
     if (m_diag)
         m_diag->record_unfold(d.get_name());
+    expr const & val = d.to_definition_val().get_value();
     if (!is_app(e)) {
         lean_assert(is_constant(e));
-        return whnf_core(instantiate_value(d, e), false, cheap_proj);
+        return whnf_core(instantiate_value(d, e, 0, val), false, cheap_proj);
     }
-    if (!is_lambda(d.to_definition_val().get_value())) {
+    if (!is_lambda(val)) {
         buffer<expr> args;
         expr const & fn = get_app_rev_args(e, args);
-        return whnf_core(mk_rev_app(instantiate_value(d, fn), args), false, cheap_proj);
+        return whnf_core(mk_rev_app(instantiate_value(d, fn, 0, val), args), false, cheap_proj);
     }
     auto it = m_st->m_unfold_app.find(e);
     if (it != m_st->m_unfold_app.end()) {

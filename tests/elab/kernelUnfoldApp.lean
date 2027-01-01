@@ -110,6 +110,18 @@ run_meta do
     (mkApp4 (mkConst ``Prod.mk [1, 1]) punit2 type unit2 nat)
   discard <| ofExceptKernelException (kernelRfl env two multiTy multiLhs multiRhs)
 
+  -- Full and partial applications of the same polymorphic constant in one declaration must not
+  -- collide in `m_unfold` (different numbers of consumed lambdas `m`).
+  let funTy := mkForall `a .default nat prodTy
+  let arityTy := mkApp2 (mkConst ``Prod [0, 0]) prodTy funTy
+  let arityLhs := mkApp4 (mkConst ``Prod.mk [0, 0]) prodTy funTy
+    (mkApp2 (mkConst ``bodyLevels [0]) nat (lit 3))
+    (mkApp (mkConst ``bodyLevels [0]) nat)
+  let arityRhs := mkApp4 (mkConst ``Prod.mk [0, 0]) prodTy funTy
+    (pair0 3)
+    (mkLambda `a .default nat (mkApp4 (mkConst ``Prod.mk [0, 0]) punit1 nat unit1 (mkBVar 0)))
+  discard <| ofExceptKernelException (kernelRfl env one arityTy arityLhs arityRhs)
+
   -- An argument containing a universe level parameter with the same name as the definition's.
   let prop := mkSort 0
   let uParam := mkLevelParam `u

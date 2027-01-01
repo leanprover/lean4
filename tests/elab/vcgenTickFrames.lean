@@ -183,14 +183,12 @@ variable {m : Type → Type} [Monad m]
 
 /-- The `MonadicWP` of `TickT m` is the `costConj`-frame closure of the base `StateT` wp, so the
 `costConj`-frame rule holds by construction. -/
-noncomputable instance TickT.instWPMonad [PartialOrder Pred] [PartialOrder EPosts]
-    [MonadicWP m Pred EPosts] [CompleteLattice Pred] [CompleteLattice EPosts]
-    [CompleteLattice.OrderEq Pred] [CompleteLattice.OrderEq EPosts] :
+noncomputable instance TickT.instWPMonad [CompleteLattice Pred] [CompleteLattice EPosts]
+    [MonadicWP m Pred EPosts] :
     MonadicWP (TickT m) (Nat → Pred) EPosts :=
   ⟨fun α => WP.withFrameClosure (Prog := StateT Nat m α) costConj inferInstance⟩
 
-instance [PartialOrder Pred] [PartialOrder EPosts] [MonadicWP m Pred EPosts] [CompleteLattice Pred]
-    [CompleteLattice EPosts] [CompleteLattice.OrderEq Pred] [CompleteLattice.OrderEq EPosts]
+instance [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts]
     [MonadicWP.IsLaxDistrib m] :
     MonadicWP.IsLaxDistrib (TickT m) :=
   MonadicWP.isLaxDistrib_withFrameClosure (m := StateT Nat m) costConj

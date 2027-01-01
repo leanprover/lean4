@@ -202,6 +202,10 @@ structure State where
   result?        : Option AbstractMVarsResult    := none
   generatorStack : Array GeneratorNode           := #[]
   resumeStack    : Array (ConsumerNode × Answer) := #[]
+  /-- The goals created since the last `retry`, in order of creation, as nodes without subgoals. -/
+  newGoals       : Array ConsumerNode            := #[]
+  /-- The older goals that wait for `retry`. The last goal is the next one. -/
+  retryStack     : Array ConsumerNode            := #[]
   tableEntries   : Std.HashMap Expr TableEntry   := {}
 
 abbrev SynthM := ReaderT Context $ StateRefT State MetaM
@@ -276,23 +280,23 @@ private def mkGeneratorNodeForType? (key mvar mvarType : Expr) : MetaM (Option G
 def mkGeneratorNode? (key mvar : Expr) : MetaM (Option GeneratorNode) := do
   mkGeneratorNodeForType? key mvar (← instantiateMVars (← inferType mvar))
 
-private def newSubgoalCore (key : Expr) (waiter : Waiter) (mkNode : MetaM (Option GeneratorNode)) : SynthM Unit :=
+private def newSubgoalCore (key mvar : Expr) (waiter : Waiter) (mkNode : MetaM (Option GeneratorNode)) : SynthM Unit :=
   withTraceNode' `Meta.synthInstance do
+    let goal := { key, mvar, mctx := (← getMCtx), subgoals := [], size := 0 }
+    modify fun s => { s with
+      newGoals     := s.newGoals.push goal
+      tableEntries := s.tableEntries.insert key { waiters := #[waiter] } }
     match (← mkNode) with
     | none      => pure ((), m!"no instances for {key}")
     | some node =>
-      let entry : TableEntry := { waiters := #[waiter] }
-      modify fun s =>
-       { s with
-         generatorStack := s.generatorStack.push node
-         tableEntries   := s.tableEntries.insert key entry }
+      modify fun s => { s with generatorStack := s.generatorStack.push node }
       pure ((), m!"new goal {key}")
 
 /--
   Create a new generator node for `mvar` and add `waiter` as its waiter.
   Build `key` with `mkTableKey` on the instantiated type of `mvar` in `mctx`. -/
 def newSubgoal (mctx : MetavarContext) (key : Expr) (mvar : Expr) (waiter : Waiter) : SynthM Unit :=
-  withMCtx mctx <| newSubgoalCore key waiter (mkGeneratorNode? key mvar)
+  withMCtx mctx <| newSubgoalCore key mvar waiter (mkGeneratorNode? key mvar)
 
 def findEntry? (key : Expr) : SynthM (Option TableEntry) := do
   return (← get).tableEntries[key]?
@@ -638,7 +642,7 @@ def consume (cNode : ConsumerNode) : SynthM Unit := do
      | none       =>
        -- Remove unused arguments and try again, see comment at `removeUnusedArguments?`
        match (← removeUnusedArguments? mvarType) with
-       | none => newSubgoalCore key waiter (mkGeneratorNodeForType? key mvar mvarType)
+       | none => newSubgoalCore key mvar waiter (mkGeneratorNodeForType? key mvar mvarType)
        | some (mvarType', transformer) =>
          let key' ← withMCtx cNode.mctx <| mkTableKey mvarType'
          match (← findEntry? key') with
@@ -729,6 +733,108 @@ def resume : SynthM Unit := do
       trace[Meta.synthInstance.resume] "size: {cNode.size + answer.size}"
       consume { key := cNode.key, mvar := cNode.mvar, subgoals := rest, mctx, size := cNode.size + answer.size }
 
+/-!
+Type class parameters can be annotated with `outParam` annotations.
+
+Given `C a_1 ... a_n`, we replace `a_i` with a fresh metavariable `?m_i` IF
+`a_i` is an `outParam`.
+The result is type correct because we reject type class declarations IF
+it contains a regular parameter X that depends on an `out` parameter Y.
+
+Then, we execute type class resolution as usual.
+If it succeeds, and metavariables ?m_i have been assigned, we try to unify
+the original type `C a_1 ... a_n` with the normalized one.
+-/
+
+private partial def preprocessOutParam (type : Expr) : MetaM Expr :=
+  forallTelescope type fun xs typeBody => do
+    /- **Note**: See similar test at preprocess. -/
+    if typeBody.isConst then return type
+    let c := typeBody.getAppFn
+    let .const declName us := c | return type
+    let env ← getEnv
+    let some outParamsPos := getOutParamPositions? env declName | return type
+    let some outLevelParamPos := getOutLevelParamPositions? env declName | unreachable!
+    if outParamsPos.isEmpty && outLevelParamPos.isEmpty then return type
+    let c ← if outLevelParamPos.isEmpty then pure c else
+      -- Replace universe parameters corresponding to output parameters with fresh universe metavariables.
+      let rec preprocessLevels (us : List Level) (i : Nat) : MetaM (List Level) := do
+        match us with
+        | [] => return []
+        | u :: us =>
+          let u ← if i ∈ outLevelParamPos then mkFreshLevelMVar else pure u
+          let us ← preprocessLevels us (i+1)
+          return u :: us
+      pure <| mkConst declName (← preprocessLevels us 0)
+    let rec preprocessArgs (type : Expr) (i : Nat) (args : Array Expr) : MetaM (Array Expr) := do
+      if h : i < args.size then
+        let type ← whnf type
+        match type with
+        | .forallE _ d b _ => do
+          let arg := args[i]
+          /-
+          We should not simply check `d.isOutParam`. See `checkOutParam` and issue #1852.
+          If an instance implicit argument depends on an `outParam`, it is treated as an `outParam` too.
+          -/
+          let arg ← if outParamsPos.contains i then mkFreshExprMVar d else pure arg
+          let args := args.set i arg
+          preprocessArgs (b.instantiate1 arg) (i+1) args
+        | _ =>
+          throwError "type class resolution failed, insufficient number of arguments" -- TODO improve error message
+      else
+        return args
+    let args := typeBody.getAppArgs
+    if outParamsPos.isEmpty then
+      mkForallFVars xs (mkAppN c args)
+    else
+      let cType ← inferType c
+      let args ← preprocessArgs cType 0 args
+      mkForallFVars xs (mkAppN c args)
+
+/--
+Replaces the output arguments of the goal type `type` by fresh metavariables, and removes the binders
+that the input arguments do not use. Returns the new type and a function that converts a solution of
+the new type into a solution of `type`, up to the output arguments. Returns `none` if the class has no
+output parameters.
+
+Example: if `n` is the output parameter of `O (α : Type) (n : outParam Nat)`, then
+`(a b : Nat) → O (Fin a) (a + b)` becomes `(a : Nat) → O (Fin a) (?n a)`, with the function
+`fun s a b => s a`.
+-/
+private def eraseOutParams? (type : Expr) : MetaM (Option (Expr × Expr)) := do
+  let inputType? ← forallTelescopeReducing type fun xs body => do
+    let body ← whnfR body
+    let .const declName _ := body.getAppFn | return none
+    let outParamsPos := (getOutParamPositions? (← getEnv) declName).getD #[]
+    if outParamsPos.isEmpty then return none
+    -- `preprocessOutParam` below replaces the placeholders `Prop`.
+    let args := body.getAppArgs.mapIdx fun i arg => if outParamsPos.contains i then mkSort 0 else arg
+    return some (← mkForallFVars xs (mkAppN body.getAppFn args))
+  let some inputType := inputType? | return none
+  let (inputType, transformer) := (← removeUnusedArguments? inputType).getD
+    (inputType, mkLambda `s .default inputType (mkBVar 0))
+  return some (← instantiateMVars (← preprocessOutParam inputType), transformer)
+
+/--
+Solves `goal` with fresh output arguments. The answers become answers of the goal, and each consumer
+unifies them with its own output arguments. The consumers resume in the order in which they started to
+wait, so that an instance of higher priority comes first.
+
+Example: consider an instance `[B P] [C m P] : C (T m) P` where `class C (m) (P : outParam Type) [A P]`
+and `B P` extends `A P`. For the subgoal `@C (StateT Nat Id) ?P (B.toA ?l)`, no instance matches as long
+as `?P` is unknown. The answer to `@C (StateT Nat Id) ?P' ?o` determines `?P`, and then `B.toA ?l`
+unifies with the value of `?o`.
+-/
+private def retry (goal : ConsumerNode) : SynthM Unit := do
+  withMCtx goal.mctx do
+    let some (type, transformer) ← eraseOutParams? (← instantiateMVars (← inferType goal.mvar)) | return
+    if (← mkTableKey type) == goal.key then return
+    -- `resumeStack` is last-in first-out.
+    modify fun s => { s with
+      tableEntries := s.tableEntries.modify goal.key fun e => { e with waiters := e.waiters.reverse } }
+    let subgoal ← mkFreshExprMVar type
+    consume { goal with mvar := transformer.beta #[subgoal], mctx := (← getMCtx), subgoals := [subgoal] }
+
 def step : SynthM Bool := do
   checkSystem
   let s ← get
@@ -739,7 +845,11 @@ def step : SynthM Bool := do
     generate
     return true
   else
-    return false
+    let retryStack := s.retryStack ++ s.newGoals.reverse
+    let some goal := retryStack.back? | return false
+    modify fun s => { s with retryStack := retryStack.pop, newGoals := #[] }
+    retry goal
+    return true
 
 def getResult : SynthM (Option AbstractMVarsResult) :=
   return (← get).result?
@@ -769,19 +879,6 @@ def main (type : Expr) (maxResultSize : Nat) : MetaM (Option AbstractMVarsResult
            throw ex
 
 end SynthInstance
-
-/-!
-Type class parameters can be annotated with `outParam` annotations.
-
-Given `C a_1 ... a_n`, we replace `a_i` with a fresh metavariable `?m_i` IF
-`a_i` is an `outParam`.
-The result is type correct because we reject type class declarations IF
-it contains a regular parameter X that depends on an `out` parameter Y.
-
-Then, we execute type class resolution as usual.
-If it succeeds, and metavariables ?m_i have been assigned, we try to unify
-the original type `C a_1 ... a_n` with the normalized one.
--/
 
 /-- Result kind for `preprocess` -/
 private inductive PreprocessKind where
@@ -855,51 +952,6 @@ private def preprocess (type : Expr) : MetaM PreprocessResult :=
     let typeBody := norm typeBody (typeBody.getAppNumArgs - 1)
     let cacheKeyType ← mkForallFVars xs typeBody
     return { type, cacheKeyType, kind := .mvarsOutputParams }
-
-private partial def preprocessOutParam (type : Expr) : MetaM Expr :=
-  forallTelescope type fun xs typeBody => do
-    /- **Note**: See similar test at preprocess. -/
-    if typeBody.isConst then return type
-    let c := typeBody.getAppFn
-    let .const declName us := c | return type
-    let env ← getEnv
-    let some outParamsPos := getOutParamPositions? env declName | return type
-    let some outLevelParamPos := getOutLevelParamPositions? env declName | unreachable!
-    if outParamsPos.isEmpty && outLevelParamPos.isEmpty then return type
-    let c ← if outLevelParamPos.isEmpty then pure c else
-      -- Replace universe parameters corresponding to output parameters with fresh universe metavariables.
-      let rec preprocessLevels (us : List Level) (i : Nat) : MetaM (List Level) := do
-        match us with
-        | [] => return []
-        | u :: us =>
-          let u ← if i ∈ outLevelParamPos then mkFreshLevelMVar else pure u
-          let us ← preprocessLevels us (i+1)
-          return u :: us
-      pure <| mkConst declName (← preprocessLevels us 0)
-    let rec preprocessArgs (type : Expr) (i : Nat) (args : Array Expr) : MetaM (Array Expr) := do
-      if h : i < args.size then
-        let type ← whnf type
-        match type with
-        | .forallE _ d b _ => do
-          let arg := args[i]
-          /-
-          We should not simply check `d.isOutParam`. See `checkOutParam` and issue #1852.
-          If an instance implicit argument depends on an `outParam`, it is treated as an `outParam` too.
-          -/
-          let arg ← if outParamsPos.contains i then mkFreshExprMVar d else pure arg
-          let args := args.set i arg
-          preprocessArgs (b.instantiate1 arg) (i+1) args
-        | _ =>
-          throwError "type class resolution failed, insufficient number of arguments" -- TODO improve error message
-      else
-        return args
-    let args := typeBody.getAppArgs
-    if outParamsPos.isEmpty then
-      mkForallFVars xs (mkAppN c args)
-    else
-      let cType ← inferType c
-      let args ← preprocessArgs cType 0 args
-      mkForallFVars xs (mkAppN c args)
 
 /-!
   Remark: when `maxResultSize? == none`, the configuration option `synthInstance.maxResultSize` is used.
@@ -1373,9 +1425,9 @@ def synthInstanceCore? (type : Expr) (maxResultSize? : Option Nat := none) : Met
           **Note**: We should remove `preprocessOutParam` from the following line as soon as
           Mathlib refactors `OrderDual`.
           -/
-          SynthInstance.main (← preprocessOutParam type) maxResultSize
+          SynthInstance.main (← SynthInstance.preprocessOutParam type) maxResultSize
         | .mvarsNoOutputParams => SynthInstance.main type maxResultSize
-        | .mvarsOutputParams => SynthInstance.main (← preprocessOutParam type) maxResultSize
+        | .mvarsOutputParams => SynthInstance.main (← SynthInstance.preprocessOutParam type) maxResultSize
     -- `debug.synthInstance.checkCacheHits`: the search performs no cache lookup itself, so rerunning
     -- it bypasses the entry under test.
     let checkHit (served? : Option AbstractMVarsResult) : MetaM Unit := do

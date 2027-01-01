@@ -299,7 +299,7 @@ def Term.isAppOfArity : Term → Name → Nat → Bool
   | _, _, _ => false
 
 -- Limit the number of pairs inspected by a single K reduction.
-def maxDataChecks := 65536
+def maxDataChecks := 16777216
 
 -- Adding Quot checks the types of Eq and its sole constructor (kernel/quot.cpp).
 -- Also check the constructor name and argument layout used by the shortcut.

@@ -293,6 +293,9 @@ def DeclBuffer.push (ds : DeclBuffer env) (d : Decl) : DeclBuffer env :=
 
 def DeclBuffer.toArray (ds : DeclBuffer env) := ds.base ++ ds.rev.reverse.toArray
 
+def DeclBuffer.get? (ds : DeclBuffer env) (i : Nat) : Option Decl :=
+  if i < ds.base.size then ds.base[i]? else ds.rev[ds.size - (i + 1)]?
+
 instance : CoeOut (DeclBuffer env) (Array Decl) := ⟨DeclBuffer.toArray⟩
 
 instance : CoeOut (DeclBuffer env) Image :=

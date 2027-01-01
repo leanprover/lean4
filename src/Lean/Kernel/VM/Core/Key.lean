@@ -207,7 +207,7 @@ def cached {env : Decls} (imports : SavedKeys) (layouts : Layouts env)
     let ⟨f,ok⟩ ← project env ty none
     return (⟨f,fun _ => ok⟩,layouts)
   | some name =>
-    let i := name.hash
+    let i := mixHash name.hash ty.layoutHash
     if let some k := layouts.keys[i]? then
       if h : k.name = name ∧ k.ty = ty then
         return (⟨k.read, by rw [← h.1, ← h.2]; exact fun _ => k.valid⟩,layouts)

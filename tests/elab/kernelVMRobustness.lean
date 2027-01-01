@@ -236,4 +236,181 @@ run_meta do
       throwError "symbolic cache growth mismatch at {k}"
     prevHead := resPerm
 
+-- 7. Tier-A regressions: warm-session mutual `brecOn` (`DeclBuffer.get?`), multi-field projections,
+--    same-length `ByteArray` fingerprints, local-shadow probe non-flooding, transient TLS isolation,
+--    HAMT `.collision -> .entries` snapshot preservation, and >13 KB string decisions/transports.
+def pprodWarmup (n : Nat) : Nat :=
+  (PProd.mk n (n + 1)).1 + (PProd.mk n (n + 2)).2
+
+mutual
+  def warmEven : Nat → Bool
+    | 0 => true
+    | n+1 => warmOdd n
+  def warmOdd : Nat → Bool
+    | 0 => false
+    | n+1 => warmEven n
+end
+
+structure MultiProj where
+  a : Nat
+  b : Nat
+  c : Bool
+
+def checkMultiProj (n : Nat) : Bool :=
+  let s : MultiProj := ⟨n, n + 1, true⟩
+  s.c && Nat.beq (s.a + 1) s.b
+
+run_meta do
+  let env := (← getEnv).toKernelEnv
+  -- 7a. Warm session already containing `PProd.mk` in `ds.base` followed by mutual `brecOn`.
+  let s₀ := Kernel.VM.Core.Session.empty (.kernel env)
+  let warmExpr := mkApp2 (mkConst ``Nat.beq)
+    (mkApp (mkConst ``pprodWarmup) (mkRawNatLit 10))
+    (mkRawNatLit 22)
+  let (rw, s₁) := s₀.eval warmExpr
+  unless rw == .true do
+    throwError "expected .true for pprodWarmup, got {rw}"
+  let (rm₁, s₂) := s₁.eval (mkApp (mkConst ``warmEven) (mkRawNatLit 25))
+  let (rm₂, s₃) := s₂.eval (mkApp (mkConst ``warmEven) (mkRawNatLit 24))
+  let (rm₃, _) := s₃.eval (mkApp (mkConst ``checkMultiProj) (mkRawNatLit 9))
+  unless rm₁ == .false && rm₂ == .true && rm₃ == .true do
+    throwError "warm-session mutual/projection evaluation failed: ({rm₁}, {rm₂}, {rm₃})"
+
+  -- 7b. Same-length ByteArray literal fingerprints and local-shadow query non-flooding.
+  let ba₁ := ByteArray.mk ((Array.replicate 63 0).push 1)
+  let ba₂ := ByteArray.mk ((Array.replicate 63 0).push 2)
+  if (⟨64, [], .lit (.byteArrayVal ba₁)⟩ : Kernel.VM.Derive.Cache.Request).hash ==
+      (⟨64, [], .lit (.byteArrayVal ba₂)⟩ : Kernel.VM.Derive.Cache.Request).hash then
+    throwError "expected distinct Request.hash for same-length ByteArrays differing in tail bytes"
+  let shadowDef : DefinitionVal := {
+    name := ``Bool.not
+    levelParams := []
+    type := mkApp (mkConst ``Bool) (mkConst ``Bool) -- unused dummy type for map₂ shadow lookup
+    value := mkLambda `b .default (mkConst ``Bool) (mkBVar 0)
+    hints := .abbrev
+    safety := .safe
+  }
+  let map₁Shadow ← env.constants.map₁.withCache
+  let eBasePerm : Kernel.Environment := {
+    env with
+    constants := { map₁ := map₁Shadow, map₂ := {} }
+    header := { env.header with importsPermanent := true }
+  }
+  let eShadowPerm : Kernel.Environment := {
+    eBasePerm with
+    constants := { map₁ := map₁Shadow, map₂ := ({} : PersistentHashMap Name ConstantInfo).insert ``Bool.not (.defnInfo shadowDef) }
+  }
+  let patNot : Kernel.VM.Derive.Pattern := .app (.const ``Bool.not 0) (.const ``Bool.true 0)
+  let baseNot := Kernel.VM.Derive.run (.kernel eBasePerm) 64 [] patNot
+  for _ in [:32] do
+    let shadowNot := Kernel.VM.Derive.run (.kernel eShadowPerm) 64 [] patNot
+    unless shadowNot != baseNot do
+      throwError "expected shadowed Bool.not to differ from base Bool.not"
+  unless Kernel.VM.Derive.run (.kernel eBasePerm) 64 [] patNot == baseNot do
+    throwError "expected base permanent symbolic query to survive repeated local-shadow misses"
+
+  -- 7c. Transient (`importsPermanent = false`) kernel evaluation must not clobber TLS persistent cache.
+  let e₁ := mkApp2 (mkConst ``Nat.beq)
+    (mkApp2 (mkConst ``computeSum) (mkRawNatLit 40) (mkRawNatLit 0))
+    (mkRawNatLit 780)
+  let map₁Perm ← env.constants.map₁.withCache
+  let envPerm : Kernel.Environment := {
+    env with
+    constants := { map₁ := map₁Perm, map₂ := env.constants.map₂ }
+    header := { env.header with importsPermanent := true }
+  }
+  let localPerm ← Kernel.VM.mkCache envPerm
+  let rp : LBool ← Kernel.VM.evalDecisionKernel envPerm e₁ 134217728 localPerm
+  unless rp == .true do
+    throwError "expected .true on permanent kernel env, got {rp}"
+  let tlsCache₁ ← Kernel.VM.getPersistentCache envPerm.constants.map₁
+  let permDecls ← Kernel.VM.cachedDeclCount tlsCache₁
+  unless permDecls > 0 do
+    throwError "expected non-empty TLS persistent cache after permanent evaluation"
+  let map₁Trans ← env.constants.map₁.withCache
+  let envTrans : Kernel.Environment := {
+    env with
+    constants := { map₁ := map₁Trans, map₂ := env.constants.map₂ }
+    header := { env.header with importsPermanent := false }
+  }
+  let localTrans ← Kernel.VM.mkCache envTrans
+  let rt : LBool ← Kernel.VM.evalDecisionKernel envTrans e₁ 134217728 localTrans
+  unless rt == .true do
+    throwError "expected .true on transient kernel env, got {rt}"
+  let tlsCache₂ ← Kernel.VM.getPersistentCache envPerm.constants.map₁
+  let permDeclsAfter ← Kernel.VM.cachedDeclCount tlsCache₂
+  unless permDeclsAfter == permDecls do
+    throwError "transient kernel env clobbered TLS persistent cache ({permDeclsAfter} != {permDecls})"
+
+  -- 7d. HAMT `.collision -> .entries` expansion in `Snapshot.checkStep` and cached session persistence.
+  -- First deterministically force 4 keys colliding in root bucket 0 (`hash &&& 31 == 0`) from empty `map₂`.
+  let mut colliding : Array Name := #[]
+  let mut probeIdx := 0
+  while colliding.size < 4 do
+    let cand := Name.num `hamtBucketZero probeIdx
+    if ((hash cand).toUSize &&& 31) == 0 then
+      colliding := colliding.push cand
+    probeIdx := probeIdx + 1
+  let mut curColEnv : Kernel.Environment := {
+    env with constants := { map₁ := env.constants.map₁, map₂ := {} }
+  }
+  for nm in colliding do
+    let tInfo : TheoremVal := {
+      name := nm, levelParams := [], type := mkConst ``True, value := mkConst ``True.intro
+    }
+    let nextEnv : Kernel.Environment := {
+      curColEnv with constants := { map₁ := curColEnv.constants.map₁, map₂ := curColEnv.constants.map₂.insert nm (.thmInfo tInfo) }
+    }
+    unless (Kernel.VM.Core.Snapshot.checkStep curColEnv nextEnv rfl).isSome do
+      throwError "Snapshot.checkStep failed across deterministic HAMT bucket-0 collision/expansion on {nm}"
+    curColEnv := nextEnv
+  -- Also insert 300 sequential theorems onto the real environment and verify `cachedDeclCount` never resets.
+  let snapCache ← Kernel.VM.mkCache env
+  let rs₀ ← Kernel.VM.evalDecisionCached env e₁ 134217728 snapCache
+  unless rs₀ == .true do throwError "expected .true before 300 theorem additions"
+  let snapBaseCount ← Kernel.VM.cachedDeclCount snapCache
+  let mut curMap₂ := env.constants.map₂
+  for i in [:300] do
+    let nm := Name.num `seqHamtThm i
+    let tInfo : TheoremVal := {
+      name := nm, levelParams := [], type := mkConst ``True, value := mkConst ``True.intro
+    }
+    let nextMap₂ := curMap₂.insert nm (.thmInfo tInfo)
+    let prevEnv : Kernel.Environment := { env with constants := { map₁ := env.constants.map₁, map₂ := curMap₂ } }
+    let nextEnv : Kernel.Environment := { env with constants := { map₁ := env.constants.map₁, map₂ := nextMap₂ } }
+    unless (Kernel.VM.Core.Snapshot.checkStep prevEnv nextEnv rfl).isSome do
+      throwError "Snapshot.checkStep failed at sequential theorem {i}"
+    curMap₂ := nextMap₂
+  let finalEnv : Kernel.Environment := { env with constants := { map₁ := env.constants.map₁, map₂ := curMap₂ } }
+  let rs₁ ← Kernel.VM.evalDecisionCached finalEnv e₁ 134217728 snapCache
+  let snapEndCount ← Kernel.VM.cachedDeclCount snapCache
+  unless rs₁ == .true && snapEndCount == snapBaseCount do
+    throwError "cached session reset across 300 theorem additions ({snapEndCount} != {snapBaseCount})"
+
+  -- 7e. >13 KB String decisions, `Eq.rec` string transport, and `ValueEq.fastEq` fast paths.
+  let bigStrA := String.ofList (List.replicate 20000 'a')
+  let bigStrB := bigStrA.push 'b'
+  let eqSame ← mkDecide (← mkEq (mkStrLit bigStrA) (mkStrLit bigStrA))
+  let eqDiff ← mkDecide (← mkEq (mkStrLit bigStrA) (mkStrLit bigStrB))
+  let strTy := mkConst ``String
+  let strRefl := mkApp2 (mkConst ``Eq.refl [1]) strTy (mkStrLit bigStrA)
+  let strMotive := mkLambda `y .default strTy
+    (mkLambda `h .default (mkApp3 (mkConst ``Eq [1]) strTy (mkStrLit bigStrA) (mkBVar 0)) (mkConst ``Bool))
+  let strTrans := mkApp6 (mkConst ``Eq.rec [0, 1]) strTy (mkStrLit bigStrA) strMotive
+    (mkConst ``Bool.true) (mkStrLit bigStrA) strRefl
+  let sBig := Kernel.VM.Core.Session.empty (.kernel env)
+  unless (sBig.eval eqSame).1 == .true do
+    throwError "expected 20 KB equal String decision to evaluate to .true"
+  unless (sBig.eval eqDiff).1 == .false do
+    throwError "expected 20 KB distinct String decision to evaluate to .false"
+  unless (sBig.eval strTrans).1 == .true do
+    throwError "expected 20 KB String Eq.rec transport to evaluate to .true"
+  if Kernel.VM.Memo.sameValue (.str bigStrA) (.str bigStrB) then
+    throwError "expected Memo.sameValue to distinguish 20 KB strings"
+  if Kernel.VM.Memo.sameValue
+      (.ctor ``Prod.mk 0 (Array.replicate 80 (.nat 1)))
+      (.ctor ``Prod.mk 1 (Array.replicate 80 (.nat 1))) then
+    throwError "expected Memo.sameValue to reject mismatched constructor tags above budget"
+
+
 

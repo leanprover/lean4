@@ -350,6 +350,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_kernel_vm_query(b_lean_obj_arg, b_lean_
     query_table * t = nullptr;
     std::atomic<query_entry *> * empty = nullptr;
     size_t base_slot = 0;
+    bool saw_same_hash = false;
     if (owner) {
         t = owner->m_queries.load();
         if (!t) {
@@ -371,6 +372,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_kernel_vm_query(b_lean_obj_arg, b_lean_
                 break;
             }
             if (e->m_tree == tree && e->m_hash == hash) {
+                saw_same_hash = true;
                 hit = e->m_value;
                 lean_inc(hit);
                 break;
@@ -385,16 +387,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_kernel_vm_query(b_lean_obj_arg, b_lean_
     auto insert = lean_ctor_get(reply, 1);
     lean_inc(result);
     lean_mark_mt(result);
-    if (owner && t && !lean_is_scalar(insert)) {
-        if (!empty) {
-            for (size_t i = 0; i < probe_window; i++) {
-                auto & slot = t->m_slots[(base_slot + i) & (t->m_num_slots - 1)];
-                if (!slot.load()) {
-                    empty = &slot;
-                    break;
-                }
-            }
-        }
+    // Lookups stop at the first matching `(tree, hash)`, so never insert a second unreachable entry behind it.
+    if (owner && t && !saw_same_hash && !lean_is_scalar(insert)) {
         bool is_global = (owner == &g_global_cache);
         if (empty && is_global)
             lean_mark_persistent_shared(insert);

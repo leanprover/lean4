@@ -280,6 +280,12 @@ object * get_persistent_vm_session(object * map1) {
 }
 }
 
+extern "C" LEAN_EXPORT obj_res lean_kernel_vm_persistent_cache(b_obj_arg map1) {
+    object * ref = get_persistent_vm_session(map1);
+    lean_inc(ref);
+    return ref;
+}
+
 // Ordinary decide uses @id (decide p = true) (Eq.refl true). The type
 // comparison in try_vm checks the decision procedure and both equalities.
 static bool is_decide_hint(expr const & e) {
@@ -335,8 +341,7 @@ bool type_checker::try_vm(expr const & inferred, expr const & expected) {
         m_st->m_vm_env = object_ref(map1, true);
         m_st->m_vm_session = object_ref(st_mk_ref(lean_box(0)));
     }
-    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size,
-        m_st->m_vm_session.raw(), get_persistent_vm_session(map1));
+    uint8_t r = g_eval_bool(env().raw(), d.raw(), g_nat_max_size, m_st->m_vm_session.raw());
     check_system("kernel VM", true);
     // Lean.LBool has tags false = 0, true = 1, undef = 2.
     if (g_check_vm) {

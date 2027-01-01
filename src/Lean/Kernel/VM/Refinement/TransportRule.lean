@@ -82,7 +82,7 @@ theorem reduce {α motive minor pf : Spec.Term} {v w : Spec.Value}
   obtain ⟨k,hk⟩ := ret.eventually
   let m := max (max i j) k
   have data : Spec.sameData c.env (Spec.eval c.env c.limit m) Spec.maxDataChecks [t] [u] := by
-    rw [show Spec.maxDataChecks = 65535 + 1 from rfl, Spec.sameData,
+    rw [show Spec.maxDataChecks = 16777215 + 1 from rfl, Spec.sameData,
       hi m (by unfold m; omega), hj m (by unfold m; omega)]
     simp [same,Spec.sameData]
   apply (Returns.apps_iff _).mpr

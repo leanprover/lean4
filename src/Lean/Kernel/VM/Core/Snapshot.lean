@@ -657,42 +657,44 @@ def iterDiv : Nat → USize → USize
   | 0, u => u
   | d + 1, u => PersistentHashMap.div2Shift (iterDiv d u) PersistentHashMap.shift
 
-def checkNode (map₁ : @& ImportedConsts ConstantInfo) (d : Nat)
-    (n₁ n₂ : @& PersistentHashMap.Node Name ConstantInfo) : Bool :=
-  if sameNode n₁ n₂ then true else
-  match n₁, n₂ with
-  | .entries es₁, .entries es₂ =>
-    if hsz : es₁.size = es₂.size then
-      allRange es₁.size fun i hi =>
-        match he₁ : es₁[i], es₂[i]'(hsz ▸ hi) with
-        | .null, .null => true
-        | .null, .entry k₂ v₂ => validNew map₁ k₂ v₂
-        | .null, .ref sub₂ => allNewNode map₁ none sub₂
-        | .entry k₁ v₁, .entry k₂ v₂ => k₁ == k₂ && sameConst v₁ v₂
-        | .entry k₁ v₁, .ref sub₂ =>
-          (match PersistentHashMap.findAux sub₂ (iterDiv (d + 1) (hash k₁).toUSize) k₁ with
-           | some v₂ => sameConst v₁ v₂
-           | none => false) &&
-          allNewNode map₁ (some k₁) sub₂
-        | .ref sub₁, .ref sub₂ => checkNode map₁ (d + 1) sub₁ sub₂
-        | _, _ => false
-    else false
-  | .collision ks₁ vs₁ heq₁, .collision ks₂ vs₂ heq₂ =>
-    if hle : ks₁.size ≤ ks₂.size then
-      allRange ks₁.size (fun i hi =>
-        have hi₂ : i < ks₂.size := Nat.lt_of_lt_of_le hi hle
-        ks₁[i] == ks₂[i] && sameConst (vs₁[i]'(heq₁ ▸ hi)) (vs₂[i]'(heq₂ ▸ hi₂))) &&
-      allRange (ks₂.size - ks₁.size) (fun j hj =>
-        let idx := ks₁.size + j
-        have hidx : idx < ks₂.size := by omega
-        validNew map₁ ks₂[idx] (vs₂[idx]'(heq₂ ▸ hidx)))
-    else false
-  | _, _ => false
-termination_by sizeOf n₁
+def notInArray (ks : @& Array Name) (k : @& Name) : Bool :=
+  allRange ks.size fun i hi => !(k == ks[i])
+
+theorem notInArray_iff {ks : Array Name} {k : Name} :
+    notInArray ks k = true ↔ ∀ i (hi : i < ks.size), k ≠ ks[i] := by
+  simp [notInArray, allRange_iff, beq_eq_false_iff_ne]
+
+def keepOrValid (map₁ : @& ImportedConsts ConstantInfo) (keep : @& Array Name)
+    (k : @& Name) (v : @& ConstantInfo) : Bool :=
+  !notInArray keep k || validNew map₁ k v
+
+theorem keepOrValid_valid {map₁ : ImportedConsts ConstantInfo} {keep : Array Name}
+    {k k' : Name} {v : ConstantInfo}
+    (hok : keepOrValid map₁ keep k' v = true)
+    (hfresh : ∀ i (hi : i < keep.size), k ≠ keep[i])
+    (hmatch : (k == k') = true) :
+    validNew map₁ k v = true := by
+  have heq : k = k' := eq_of_beq hmatch
+  subst heq
+  have hni : notInArray keep k = true := notInArray_iff.mpr hfresh
+  simpa [keepOrValid, hni] using hok
+
+def allNewExcept (map₁ : @& ImportedConsts ConstantInfo) (keep : @& Array Name) :
+    (@& PersistentHashMap.Node Name ConstantInfo) → Bool
+  | .entries es =>
+    allRange es.size fun i hi =>
+      match he : es[i] with
+      | .null => true
+      | .entry k v => keepOrValid map₁ keep k v
+      | .ref sub => allNewExcept map₁ keep sub
+  | .collision ks vs heq =>
+    allRange ks.size fun i hi =>
+      keepOrValid map₁ keep ks[i] (vs[i]'(heq ▸ hi))
+termination_by node => sizeOf node
 decreasing_by
-  have hmem : PersistentHashMap.Entry.ref sub₁ ∈ es₁ := he₁ ▸ Array.getElem_mem hi
+  have hmem : PersistentHashMap.Entry.ref sub ∈ es := he ▸ Array.getElem_mem hi
   have hlt := Array.sizeOf_lt_of_mem hmem
-  exact Nat.lt_trans (by simp +arith : sizeOf sub₁ < sizeOf (PersistentHashMap.Entry.ref sub₁))
+  exact Nat.lt_trans (by simp +arith : sizeOf sub < sizeOf (PersistentHashMap.Entry.ref sub))
     (Nat.lt_trans hlt (by simp +arith))
 
 theorem findAtAux_step {α β : Type} [BEq α] (ks : Array α) (vs : Array β)
@@ -704,6 +706,182 @@ theorem findAtAux_step {α β : Type} [BEq α] (ks : Array α) (vs : Array β)
       else none := by
   unfold PersistentHashMap.findAtAux PersistentHashMap.lookupCollision
   rw [PersistentHashMap.lookupCollision.go.eq_def]
+
+theorem findAtAux_allNewExcept {map₁ : ImportedConsts ConstantInfo} {keep : Array Name}
+    {ks : Array Name} {vs : Array ConstantInfo} (heq : ks.size = vs.size)
+    (idx : Nat) (k : Name)
+    (hall : ∀ i (hi : i < ks.size), idx ≤ i → keepOrValid map₁ keep ks[i] (vs[i]'(heq ▸ hi)) = true)
+    (hfresh : ∀ i (hi : i < keep.size), k ≠ keep[i]) :
+    NodeChange map₁ k none (PersistentHashMap.findAtAux ks vs heq idx k) := by
+  rw [findAtAux_step ks vs heq idx k]
+  by_cases hi : idx < ks.size
+  · rw [dite_eq_left hi]
+    by_cases hmatch : (k == ks[idx]) = true
+    · rw [ite_eq_left hmatch]
+      exact validNew_some (keepOrValid_valid (hall idx hi (Nat.le_refl _)) hfresh hmatch)
+    · rw [ite_eq_right hmatch]
+      exact findAtAux_allNewExcept heq (idx + 1) k (fun j hj hle => hall j hj (by omega)) hfresh
+  · rw [dite_eq_right hi]
+    exact .same
+termination_by ks.size - idx
+decreasing_by omega
+
+theorem allNewExcept_sound {map₁ : ImportedConsts ConstantInfo} {keep : Array Name}
+    (node : PersistentHashMap.Node Name ConstantInfo) (h : USize) (k : Name)
+    (hok : allNewExcept map₁ keep node = true)
+    (hfresh : ∀ i (hi : i < keep.size), k ≠ keep[i]) :
+    NodeChange map₁ k none (PersistentHashMap.findAux node h k) := by
+  match node with
+  | .entries es =>
+    rw [allNewExcept.eq_def, allRange_iff] at hok
+    rw [PersistentHashMap.findAux.eq_def]
+    dsimp only
+    let j := (PersistentHashMap.mod2Shift h PersistentHashMap.shift).toNat
+    by_cases hj : j < es.size
+    · rw [dite_eq_left hj]
+      have hi := hok j hj
+      revert hi
+      cases he : es[j] with
+      | null =>
+        intro _
+        dsimp only
+        exact .same
+      | entry k' v =>
+        intro hv
+        dsimp only at hv ⊢
+        by_cases hm : (k == k') = true
+        · rw [ite_eq_left hm]
+          exact validNew_some (keepOrValid_valid hv hfresh hm)
+        · rw [ite_eq_right hm]
+          exact .same
+      | ref sub =>
+        intro hsub
+        dsimp only at hsub ⊢
+        have hlt_sub : sizeOf sub < sizeOf (PersistentHashMap.Node.entries es) := by
+          have hmem : PersistentHashMap.Entry.ref sub ∈ es := he ▸ Array.getElem_mem hj
+          have hlt := Array.sizeOf_lt_of_mem hmem
+          exact Nat.lt_trans (by simp +arith : sizeOf sub < sizeOf (PersistentHashMap.Entry.ref sub))
+            (Nat.lt_trans hlt (by simp +arith))
+        exact allNewExcept_sound sub _ k hsub hfresh
+    · rw [dite_eq_right hj]
+      exact .same
+  | .collision ks vs heq =>
+    rw [allNewExcept.eq_def, allRange_iff] at hok
+    rw [PersistentHashMap.findAux.eq_def]
+    exact findAtAux_allNewExcept heq 0 k (fun i hi _ => hok i hi) hfresh
+termination_by sizeOf node
+decreasing_by assumption
+
+theorem findAtAux_spec {ks : Array Name} {vs : Array ConstantInfo}
+    (heq : ks.size = vs.size) (idx : Nat) (k : Name) :
+    (∃ (i : Nat) (hi : i < ks.size), idx ≤ i ∧ k = ks[i] ∧
+      PersistentHashMap.findAtAux ks vs heq idx k = some (vs[i]'(heq ▸ hi))) ∨
+    (PersistentHashMap.findAtAux ks vs heq idx k = none ∧
+      ∀ i (hi : i < ks.size), idx ≤ i → k ≠ ks[i]) := by
+  rw [findAtAux_step ks vs heq idx k]
+  by_cases hlt : idx < ks.size
+  · rw [dite_eq_left hlt]
+    by_cases hm : (k == ks[idx]) = true
+    · rw [ite_eq_left hm]
+      exact .inl ⟨idx, hlt, Nat.le_refl _, eq_of_beq hm, rfl⟩
+    · rw [ite_eq_right hm]
+      rcases findAtAux_spec heq (idx + 1) k with ⟨i, hi, hle, hkeq, hfind⟩ | ⟨hnone, hall⟩
+      · exact .inl ⟨i, hi, by omega, hkeq, hfind⟩
+      · refine .inr ⟨hnone, fun i hi hle => ?_⟩
+        by_cases h0 : i = idx
+        · subst h0; exact fun h => hm (beq_iff_eq.mpr h)
+        · exact hall i hi (by omega)
+  · rw [dite_eq_right hlt]
+    exact .inr ⟨rfl, fun i hi hle => False.elim (hlt (Nat.lt_of_le_of_lt hle hi))⟩
+termination_by ks.size - idx
+decreasing_by omega
+
+@[inline] def withPtrEqSub {α : Type u}
+    (withPtrEq : (a b : α) → (k : Unit → Bool) → (h : a = b → k () = true) → Bool)
+    (hw : ∀ a b k h, withPtrEq a b k h = k ())
+    (a b : α) (k : Unit → { r : Bool // a = b → r = true }) :
+    { r : Bool // a = b → r = true } :=
+  ⟨withPtrEq a b (fun _ => (k ()).1) (fun h => (k ()).2 h),
+   fun h => by rw [hw]; exact (k ()).2 h⟩
+
+@[inline] def checkEntry (map₁ : @& ImportedConsts ConstantInfo) (d : Nat)
+    (es₁ : @& Array (PersistentHashMap.Entry Name ConstantInfo (PersistentHashMap.Node Name ConstantInfo)))
+    (e₁ e₂ : @& PersistentHashMap.Entry Name ConstantInfo (PersistentHashMap.Node Name ConstantInfo))
+    (hmem : e₁ ∈ es₁)
+    (rec : (sub₁ sub₂ : PersistentHashMap.Node Name ConstantInfo) →
+      sizeOf sub₁ < sizeOf (PersistentHashMap.Node.entries es₁) → Bool) : Bool :=
+  match e₁, e₂ with
+  | .null, .null => true
+  | .null, .entry k₂ v₂ => validNew map₁ k₂ v₂
+  | .null, .ref sub₂ => allNewNode map₁ none sub₂
+  | .entry k₁ v₁, .entry k₂ v₂ => k₁ == k₂ && sameConst v₁ v₂
+  | .entry k₁ v₁, .ref sub₂ =>
+    (match PersistentHashMap.findAux sub₂ (iterDiv (d + 1) (hash k₁).toUSize) k₁ with
+     | some v₂ => sameConst v₁ v₂
+     | none => false) &&
+    allNewNode map₁ (some k₁) sub₂
+  | .ref sub₁, .ref sub₂ =>
+    rec sub₁ sub₂ (by
+      have hlt := Array.sizeOf_lt_of_mem hmem
+      exact Nat.lt_trans (by simp +arith : sizeOf sub₁ < sizeOf (PersistentHashMap.Entry.ref sub₁))
+        (Nat.lt_trans hlt (by simp +arith)))
+  | _, _ => false
+
+def checkNodeAux (map₁ : @& ImportedConsts ConstantInfo) (d : Nat)
+    (n₁ n₂ : @& PersistentHashMap.Node Name ConstantInfo) :
+    { b : Bool // n₁ = n₂ → b = true } :=
+  withPtrEqSub withPtrEq (fun _ _ _ _ => rfl) n₁ n₂ fun _ =>
+    match n₁, n₂ with
+    | .entries es₁, .entries es₂ =>
+      ⟨if hsz : es₁.size = es₂.size then
+        allRange es₁.size fun i hi =>
+          checkEntry map₁ d es₁ es₁[i] (es₂[i]'(hsz ▸ hi)) (Array.getElem_mem hi)
+            fun sub₁ sub₂ _ => (checkNodeAux map₁ (d + 1) sub₁ sub₂).1
+      else false, by
+        intro h; cases h
+        rw [dite_eq_left rfl, allRange_iff]
+        intro i hi
+        suffices ∀ e (hm : e ∈ es₁),
+            checkEntry map₁ d es₁ e e hm
+              (fun sub₁ sub₂ _ => (checkNodeAux map₁ (d + 1) sub₁ sub₂).1) = true from
+          this es₁[i] (Array.getElem_mem hi)
+        intro e hm
+        cases e with
+        | null => rfl
+        | entry k₁ v₁ => simp [checkEntry, sameConst_iff]
+        | ref sub₁ =>
+          dsimp only [checkEntry]
+          have : sizeOf sub₁ < sizeOf (PersistentHashMap.Node.entries es₁) := by
+            have hlt := Array.sizeOf_lt_of_mem hm
+            exact Nat.lt_trans (by simp +arith : sizeOf sub₁ < sizeOf (PersistentHashMap.Entry.ref sub₁))
+              (Nat.lt_trans hlt (by simp +arith))
+          exact (checkNodeAux map₁ (d + 1) sub₁ sub₁).2 rfl⟩
+    | .collision ks₁ vs₁ heq₁, .collision ks₂ vs₂ heq₂ =>
+      ⟨if hle : ks₁.size ≤ ks₂.size then
+        allRange ks₁.size (fun i hi =>
+          have hi₂ : i < ks₂.size := Nat.lt_of_lt_of_le hi hle
+          ks₁[i] == ks₂[i] && sameConst (vs₁[i]'(heq₁ ▸ hi)) (vs₂[i]'(heq₂ ▸ hi₂))) &&
+        allRange (ks₂.size - ks₁.size) (fun j hj =>
+          let idx := ks₁.size + j
+          have hidx : idx < ks₂.size := by omega
+          validNew map₁ ks₂[idx] (vs₂[idx]'(heq₂ ▸ hidx)))
+      else false, by
+        intro h; cases h
+        rw [dite_eq_left (Nat.le_refl _), Bool.and_eq_true, allRange_iff, allRange_iff]
+        exact ⟨fun i hi => by simp [sameConst_iff], fun j hj => by omega⟩⟩
+    | .collision ks₁ vs₁ heq₁, .entries es₂ =>
+      ⟨allRange ks₁.size (fun i hi =>
+        match PersistentHashMap.findAux (.entries es₂) (iterDiv d (hash ks₁[i]).toUSize) ks₁[i] with
+        | some v₂ => sameConst (vs₁[i]'(heq₁ ▸ hi)) v₂
+        | none => false) &&
+      allNewExcept map₁ ks₁ (.entries es₂), fun h => nomatch h⟩
+    | .entries .., .collision .. => ⟨false, fun h => nomatch h⟩
+termination_by sizeOf n₁
+decreasing_by all_goals assumption
+
+@[inline] def checkNode (map₁ : @& ImportedConsts ConstantInfo) (d : Nat)
+    (n₁ n₂ : @& PersistentHashMap.Node Name ConstantInfo) : Bool :=
+  (checkNodeAux map₁ d n₁ n₂).1
 
 theorem collision_prefix_sound {map₁ : ImportedConsts ConstantInfo}
     {ks₁ ks₂ : Array Name} {vs₁ vs₂ : Array ConstantInfo}
@@ -743,82 +921,103 @@ theorem checkNode_sound {map₁ : ImportedConsts ConstantInfo}
     NodeChange map₁ k
       (PersistentHashMap.findAux n₁ (iterDiv d (hash k).toUSize) k)
       (PersistentHashMap.findAux n₂ (iterDiv d (hash k).toUSize) k) := by
-  rw [checkNode.eq_def] at hok
-  by_cases hsame : sameNode n₁ n₂ = true
-  · rw [sameNode_iff.mp hsame]; exact .same
-  · rw [ite_eq_right hsame] at hok
-    cases n₁ with
-    | entries es₁ =>
-      cases n₂ with
-      | collision => dsimp only at hok; contradiction
-      | entries es₂ =>
-        dsimp only at hok
-        split at hok
-        · rename_i hsz
-          rw [allRange_iff] at hok
-          rw [PersistentHashMap.findAux.eq_def, PersistentHashMap.findAux.eq_def]
-          dsimp only
-          let j := (PersistentHashMap.mod2Shift (iterDiv d (hash k).toUSize) PersistentHashMap.shift).toNat
-          by_cases hj : j < es₁.size
-          · have hj₂ : j < es₂.size := hsz ▸ hj
-            rw [dite_eq_left hj, dite_eq_left hj₂]
-            have cell := hok j hj
-            revert cell
-            cases he₁ : es₁[j] <;> cases he₂ : es₂[j] <;> intro cell <;> dsimp only at cell ⊢ <;> try contradiction
-            case entry.entry k₁ v₁ k₂ v₂ =>
-              simp only [Bool.and_eq_true, beq_iff_eq, sameConst_iff] at cell
-              rw [cell.1, cell.2]; exact .same
-            case entry.ref k₁ v₁ sub₂ =>
-              simp only [Bool.and_eq_true] at cell
-              rcases cell with ⟨hfind, hall⟩
-              by_cases hm : (k == k₁) = true
-              · have hk : k = k₁ := eq_of_beq hm
-                subst hk
-                rw [ite_eq_left hm]
-                cases hf : PersistentHashMap.findAux sub₂ (iterDiv (d + 1) (hash k).toUSize) k with
-                | none => rw [hf] at hfind; contradiction
-                | some v₂ =>
-                  rw [hf] at hfind
-                  rw [sameConst_iff.mp hfind]
-                  change NodeChange map₁ k (some v₂)
-                    (PersistentHashMap.findAux sub₂ (iterDiv (d + 1) (hash k).toUSize) k)
-                  rw [hf]
-                  exact .same
-              · rw [ite_eq_right hm]
-                exact allNewNode_sound _ _ _ hall (fun _ hs => by
-                  cases hs; exact fun h => hm (beq_iff_eq.mpr h))
-            case ref.ref sub₁ sub₂ =>
-              have hlt_sub : sizeOf sub₁ < sizeOf (PersistentHashMap.Node.entries es₁) := by
-                have hmem : PersistentHashMap.Entry.ref sub₁ ∈ es₁ := he₁ ▸ Array.getElem_mem hj
-                have hlt := Array.sizeOf_lt_of_mem hmem
-                exact Nat.lt_trans (by simp +arith : sizeOf sub₁ < sizeOf (PersistentHashMap.Entry.ref sub₁))
-                  (Nat.lt_trans hlt (by simp +arith))
-              exact checkNode_sound (d + 1) sub₁ sub₂ k cell
-            case null.entry =>
-              exact validNew_change cell
-            case null.ref =>
-              exact allNewNode_sound _ _ _ cell (by intro _ h; contradiction)
-            case null.null =>
-              exact .same
-          · have hnj₂ : ¬ (j < es₂.size) := by omega
-            rw [dite_eq_right hj, dite_eq_right hnj₂]
+  unfold checkNode at hok
+  rw [checkNodeAux.eq_def] at hok
+  simp only [withPtrEqSub, withPtrEq] at hok
+  cases n₁ with
+  | entries es₁ =>
+    cases n₂ with
+    | collision => dsimp only at hok; contradiction
+    | entries es₂ =>
+      dsimp only at hok
+      split at hok
+      · rename_i hsz
+        rw [allRange_iff] at hok
+        rw [PersistentHashMap.findAux.eq_def, PersistentHashMap.findAux.eq_def]
+        dsimp only
+        let j := (PersistentHashMap.mod2Shift (iterDiv d (hash k).toUSize) PersistentHashMap.shift).toNat
+        by_cases hj : j < es₁.size
+        · have hj₂ : j < es₂.size := hsz ▸ hj
+          rw [dite_eq_left hj, dite_eq_left hj₂]
+          have cell : ∀ (hm : es₁[j] ∈ es₁),
+              checkEntry map₁ d es₁ es₁[j] es₂[j] hm
+                (fun sub₁ sub₂ _ => (checkNodeAux map₁ (d + 1) sub₁ sub₂).1) = true :=
+            fun _ => hok j hj
+          revert cell
+          cases he₁ : es₁[j] <;> cases he₂ : es₂[j] <;> intro cell <;>
+            specialize cell (he₁ ▸ Array.getElem_mem hj) <;>
+            dsimp only [checkEntry] at cell ⊢ <;> try contradiction
+          case entry.entry k₁ v₁ k₂ v₂ =>
+            simp only [Bool.and_eq_true, beq_iff_eq, sameConst_iff] at cell
+            rw [cell.1, cell.2]; exact .same
+          case entry.ref k₁ v₁ sub₂ =>
+            simp only [Bool.and_eq_true] at cell
+            rcases cell with ⟨hfind, hall⟩
+            by_cases hm : (k == k₁) = true
+            · have hk : k = k₁ := eq_of_beq hm
+              subst hk
+              rw [ite_eq_left hm]
+              cases hf : PersistentHashMap.findAux sub₂ (iterDiv (d + 1) (hash k).toUSize) k with
+              | none => rw [hf] at hfind; contradiction
+              | some v₂ =>
+                rw [hf] at hfind
+                rw [sameConst_iff.mp hfind]
+                change NodeChange map₁ k (some v₂)
+                  (PersistentHashMap.findAux sub₂ (iterDiv (d + 1) (hash k).toUSize) k)
+                rw [hf]
+                exact .same
+            · rw [ite_eq_right hm]
+              exact allNewNode_sound _ _ _ hall (fun _ hs => by
+                cases hs; exact fun h => hm (beq_iff_eq.mpr h))
+          case ref.ref sub₁ sub₂ =>
+            have hlt_sub : sizeOf sub₁ < sizeOf (PersistentHashMap.Node.entries es₁) := by
+              have hmem : PersistentHashMap.Entry.ref sub₁ ∈ es₁ := he₁ ▸ Array.getElem_mem hj
+              have hlt := Array.sizeOf_lt_of_mem hmem
+              exact Nat.lt_trans (by simp +arith : sizeOf sub₁ < sizeOf (PersistentHashMap.Entry.ref sub₁))
+                (Nat.lt_trans hlt (by simp +arith))
+            exact checkNode_sound (d + 1) sub₁ sub₂ k cell
+          case null.entry =>
+            exact validNew_change cell
+          case null.ref =>
+            exact allNewNode_sound _ _ _ cell (by intro _ h; contradiction)
+          case null.null =>
             exact .same
-        · contradiction
-    | collision ks₁ vs₁ heq₁ =>
-      cases n₂ with
-      | entries => dsimp only at hok; contradiction
-      | collision ks₂ vs₂ heq₂ =>
-        dsimp only at hok
-        split at hok
-        · rename_i hle
-          simp only [Bool.and_eq_true, allRange_iff] at hok
-          rw [PersistentHashMap.findAux.eq_def, PersistentHashMap.findAux.eq_def]
-          refine collision_prefix_sound heq₁ heq₂ hle ?_ hok.2 0 k
-          intro i hi
-          have hp := hok.1 i hi
-          simp only [beq_iff_eq, sameConst_iff] at hp
-          exact hp
-        · contradiction
+        · have hnj₂ : ¬ (j < es₂.size) := by omega
+          rw [dite_eq_right hj, dite_eq_right hnj₂]
+          exact .same
+      · contradiction
+  | collision ks₁ vs₁ heq₁ =>
+    cases n₂ with
+    | entries es₂ =>
+      dsimp only at hok
+      simp only [Bool.and_eq_true, allRange_iff] at hok
+      rcases hok with ⟨hpres, hall⟩
+      rw [PersistentHashMap.findAux.eq_def]
+      dsimp only
+      rcases findAtAux_spec heq₁ 0 k with ⟨i, hi, _, hkeq, hfind₁⟩ | ⟨hnone, hfresh⟩
+      · rw [hfind₁, hkeq]
+        have hp := hpres i hi
+        cases hf₂ : PersistentHashMap.findAux (.entries es₂) (iterDiv d (hash ks₁[i]).toUSize) ks₁[i] with
+        | none => rw [hf₂] at hp; contradiction
+        | some v₂ =>
+          rw [hf₂] at hp
+          rw [sameConst_iff.mp hp]
+          exact .same
+      · rw [hnone]
+        exact allNewExcept_sound (.entries es₂) (iterDiv d (hash k).toUSize) k hall
+          (fun i hi => hfresh i hi (Nat.zero_le _))
+    | collision ks₂ vs₂ heq₂ =>
+      dsimp only at hok
+      split at hok
+      · rename_i hle
+        simp only [Bool.and_eq_true, allRange_iff] at hok
+        rw [PersistentHashMap.findAux.eq_def, PersistentHashMap.findAux.eq_def]
+        refine collision_prefix_sound heq₁ heq₂ hle ?_ hok.2 0 k
+        intro i hi
+        have hp := hok.1 i hi
+        simp only [beq_iff_eq, sameConst_iff] at hp
+        exact hp
+      · contradiction
 termination_by sizeOf n₁
 decreasing_by simp_wf; subst_vars; assumption
 

@@ -266,13 +266,14 @@ def cachedField (env : Decls) (imports : SavedMethods) (fields : Fields env)
         rw [ok.1,ok.2.1,h]
         exact valid cert ρ⟩
     else none
-  if let some v := fields[a.hash]? then
+  let key := mixHash a.hash (mixHash ind.hash i.toUInt64)
+  if let some v := fields[key]? then
     if let some m := reuse v.toSavedMethod (fun _ => v.valid) then return (fields,m)
-  match hit : imports[a.hash]? with
+  match hit : imports[key]? with
   | some v => if let some m := reuse v (fun h => h hit) then return (fields,m)
   | none => pure ()
   let r ← throughFields env ind i a <|> (fieldOf env ind i 64 a).run' 64
-  return (fields.insert a.hash ⟨⟨ind,i,a,r.expr⟩,r.valid⟩,⟨r.expr,fun _ => r.valid⟩)
+  return (fields.insert key ⟨⟨ind,i,a,r.expr⟩,r.valid⟩,⟨r.expr,fun _ => r.valid⟩)
 
 def projectField (env : Decls) (fields : Fields env)
     (ind : Name) (i : Nat) (a : Expr) :

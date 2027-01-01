@@ -218,3 +218,23 @@ run_meta do
     let e := mkApp (mkConst ``congruent) (mkRawNatLit n)
     unless (← Elab.Tactic.decideVM e) == expected do
       throwError "unexpected VM answer for {e}, expected {expected}"
+
+-- Non-standard `Meta.Config` reduction settings must cleanly bail out (`LBool.undef`) in `decideVM`.
+run_meta do
+  let e := mkApp (mkConst ``congruent) (mkRawNatLit 2)
+  unless (← Elab.Tactic.decideVM e) == .true do
+    throwError "expected standard Meta.Config decideVM to return .true"
+  for modCfg in [
+    fun (c : Meta.Config) => { c with beta := false },
+    fun c => { c with iota := false },
+    fun c => { c with zeta := false },
+    fun c => { c with zetaDelta := false },
+    fun c => { c with zetaHave := false },
+    fun c => { c with proj := .no },
+    fun c => { c with etaStruct := .none },
+    fun c => { c with proofIrrelevance := false },
+    fun c => { c with stringLitToCtor := false }
+  ] do
+    let r ← withConfig modCfg (Elab.Tactic.decideVM e)
+    unless r == .undef do
+      throwError "expected decideVM to bail out (.undef) under modified Meta.Config, got {r}"

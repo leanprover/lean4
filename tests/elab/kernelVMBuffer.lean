@@ -71,17 +71,23 @@ run_cmd do
   let b := test ``Tests.first ``pairOfTests 8
   let c := test ``Tests.second ``pairOfTests 7
   let d := test ``Tests.first ``otherTests 7
+  let projKey (dict : Name) (idx : UInt64 := 0) :=
+    mixHash (mkConst dict).hash (mixHash (``Tests).hash idx)
   let some x := lower lib 1024 [] a .empty | throwError "failed to compile method"
-  let some entry := x.decls.projections[(mkConst ``pairOfTests).hash]? | throwError "missing method"
-  let cache := {x.decls with projections := x.decls.projections.insert (mkConst ``otherTests).hash entry}
+  let some entry := x.decls.projections[projKey ``pairOfTests]? | throwError "missing method"
+  let cache := {x.decls with projections := x.decls.projections.insert (projKey ``otherTests) entry}
   for (e,expected) in [(a,LBool.true),(b,.false),(c,.false),(d,.false)] do
     let some r := lower lib 1024 [] e cache | throwError "failed to compile {e}"
     let p : Program := ⟨r.decls,r.code,Lean.Kernel.VM.fields,{},fun _ _ _ _ s => s⟩
     unless (run p).answer == expected do throwError "wrong cached result for {e}"
+  let some yc := lower lib 1024 [] c x.decls | throwError "failed to compile second method"
+  unless yc.decls.projections.contains (projKey ``pairOfTests 0) &&
+      yc.decls.projections.contains (projKey ``pairOfTests 1) do
+    throwError "distinct field projections on same receiver collided in projections cache"
 
   let saved := x.decls.published
-  let some item := saved.methods[(mkConst ``pairOfTests).hash]? | throwError "method not exported"
-  let collision := {saved with methods := saved.methods.insert (mkConst ``otherTests).hash item}
+  let some item := saved.methods[projKey ``pairOfTests]? | throwError "method not exported"
+  let collision := {saved with methods := saved.methods.insert (projKey ``otherTests) item}
   let fresh := Deferred.start env x.decls.toArray collision
   for (e,expected,reuse) in [(a,LBool.true,true),(b,.false,true),(c,.false,false),(d,.false,false)] do
     let some r := lower lib 1024 [] e fresh | throwError "failed after importing methods"

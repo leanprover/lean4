@@ -187,7 +187,7 @@ def endpoints (env : Decls) (Γ : List Slot) (α : Expr) (x y : ScalarType)
     else Widen.common x y
   let ⟨ty,l,r⟩ ← joined
   if ty matches .choice .. then
-    if let some ⟨cached,h⟩ := layouts.compared[firstTag ty]? then
+    if let some ⟨cached,h⟩ := layouts.compared[ty.layoutHash]? then
       if same : ty = cached then return ⟨ty,l,r,by rw [same]; exact h⟩
   if let some ⟨ok⟩ := supported env ty then return ⟨ty,l,r,ok⟩
   let .data target ← signatureOf? env Γ α (packLists := true) | none
@@ -261,7 +261,7 @@ def transportValue (next : Lower env) : Lower env := fun Γ e ds =>
       let ⟨target,_,left,right,ok,aligned⟩ ← comparison env Γ α tx ty y.decls.layouts
       -- Every arm of a dependent case split can compare the same sum.
       let layouts := if target matches .choice .. then
-          { y.decls.layouts with compared := y.decls.layouts.compared.insert (firstTag target) ⟨target,ok⟩ }
+          { y.decls.layouts with compared := y.decls.layouts.compared.insert target.layoutHash ⟨target,ok⟩ }
         else y.decls.layouts
       let z ← next Γ m {y.decls with layouts}
       let decl : Decl := ⟨``Eq.rec,6,26,0,

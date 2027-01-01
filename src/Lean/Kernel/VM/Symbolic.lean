@@ -515,20 +515,29 @@ def answer (env : Environment) (r : Request) (hit : Option (Entry env.constants.
     else fresh env r
   | none => fresh env r
 
+def byteSampleHash (b : @& ByteArray) : UInt64 := Id.run do
+  let n := b.size
+  let mut h := mixHash 29 n.toUInt64
+  for i in [:min 8 n] do
+    h := mixHash h b[i]!.toUInt64
+  for i in [max 8 (n - 8):n] do
+    h := mixHash h b[i]!.toUInt64
+  return h
+
 def fingerprint : Nat → Pattern → UInt64
   | 0, _ => 13
   | n+1, .app f x => mixHash (fingerprint n f) (fingerprint n x)
   | _, .const name arity => mixHash name.hash arity.toUInt64
   | _, .lit (.natVal i) => mixHash 19 i.toUInt64
   | _, .lit (.strVal s) => mixHash 23 s.hash
-  | _, .lit (.byteArrayVal b) => mixHash 29 b.size.toUInt64
+  | _, .lit (.byteArrayVal b) => byteSampleHash b
   | _, .hole i => mixHash 31 i.toUInt64
   | _, .var i => mixHash 37 i.toUInt64
   | n+1, .proj s i e => mixHash s.hash (mixHash i.toUInt64 (fingerprint n e))
   | n+1, .lam b => mixHash 41 (fingerprint n b)
   | n+1, .letE a b => mixHash 43 (mixHash (fingerprint n a) (fingerprint n b))
   | n+1, .pi dep a b => mixHash (if dep then 47 else 53) (mixHash (fingerprint n a) (fingerprint n b))
-  | _, .byteList b i => mixHash 59 (mixHash b.size.toUInt64 i.toUInt64)
+  | _, .byteList b i => mixHash 59 (mixHash (byteSampleHash b) i.toUInt64)
   | _, .stuck => 61
 
 def headHash : Head → UInt64

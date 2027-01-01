@@ -88,11 +88,14 @@ def fastEq (depth budget : Nat) (x y : @& Value) : Decidable (x = y) :=
   withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) x y fun _ =>
     match depth, x, y with
     | d+1, .ctor n i a, .ctor m j b =>
-      if a.size > budget then
-        sharedEq (.ctor n i a) (.ctor m j b)
+      if h : i = j ∧ n = m then
+        if a.size > budget then
+          sharedEq (.ctor n i a) (.ctor m j b)
+        else
+          letI := arrays a b fun x _ y => fastEq d (budget / a.size) x y
+          decidable_of_iff (a = b) (by simp [h.1, h.2])
       else
-        letI := arrays a b fun x _ y => fastEq d (budget / a.size) x y
-        decidable_of_iff (n = m ∧ i = j ∧ a = b) (by simp)
+        isFalse (fun heq => by cases heq; exact h ⟨rfl, rfl⟩)
     | d+1, .fn i c a, .fn j e b =>
       if a.size > budget then
         sharedEq (.fn i c a) (.fn j e b)
@@ -107,6 +110,11 @@ def fastEq (depth budget : Nat) (x y : @& Value) : Decidable (x = y) :=
         decidable_of_iff (i = j ∧ c = e ∧ a = b) (by simp)
     | _, .nat i, .nat j => decidable_of_iff (i = j) (by simp)
     | _, .int i, .int j => decidable_of_iff (i = j) (by simp)
+    | _, .str s, .str t => decidable_of_iff (s = t) (by simp)
+    | _, .bytes s, .bytes t => decidable_of_iff (s = t) (by simp)
+    | _, .thunk i, .thunk j => decidable_of_iff (i = j) (by simp)
+    | _, .erased, .erased => isTrue rfl
+    | _, .stuck a, .stuck b => decidable_of_iff (a = b) (by simp)
     | _, x, y => sharedEq x y
 
 -- Share compound rows across the whole comparison, once. Scalar arrays

@@ -94,6 +94,11 @@ private opaque getVMMaxBytes : BaseIO USize
 private def decideVM (dec : Expr) : MetaM LBool := do
   let ctx ← readThe Meta.Context
   if ctx.customCanUnfoldPredicate?.isSome then return .undef
+  let mcfg := ctx.config
+  if !mcfg.beta || !mcfg.iota || !mcfg.zeta || !mcfg.zetaDelta || !mcfg.zetaHave ||
+      mcfg.proj != .yesWithDelta || mcfg.etaStruct != .all || !mcfg.proofIrrelevance ||
+      !mcfg.stringLitToCtor || mcfg.canUnfoldPredicateConfig.toBool then
+    return .undef
   let maxExponent ← getRecordedOption exponentiation.threshold
   let maxShift ← getRecordedOption shiftLeft.threshold
   -- Word shortcuts can compute powers of two and shifts up to 64 bits directly.
@@ -145,8 +150,10 @@ where
   doElab (expectedType : Expr) : TacticM Expr := do
     let dec ← mkDecide expectedType
     let mode ← if cfg.vm then getVMMode else pure VMMode.off
+    let mcfg ← getConfig
+    let allowZeta := mcfg.zeta && mcfg.zetaDelta && mcfg.zetaHave
     -- Instance synthesis can introduce a local let even when the goal is closed.
-    let candidate ← if mode != .off && dec.hasFVar then zetaReduce dec else pure dec
+    let candidate ← if mode != .off && allowZeta && dec.hasFVar then zetaReduce dec else pure dec
     let result ← if mode == .off then pure LBool.undef else decideVM candidate
     let r ← match mode, result with
       | .on, .true => pure (mkConst ``Bool.true)

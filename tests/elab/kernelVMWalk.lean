@@ -180,15 +180,17 @@ run_cmd liftTermElabM do
     let e ← instantiateMVars (← mkDecide (← instantiateMVars expr))
     let (answer, next) := session.eval e
     unless answer == expected do throwError "incorrect answer for {e}"
-    let some key := next.state.val.bodies.keys[(``locIndex).hash]?
+    let some (_, key) := next.state.val.bodies.keys.toList.find? (fun (_, v) => v.name == ``locIndex)
       | throwError "missing compiled key"
-    unless key.name == ``locIndex do throwError "incorrect key function"
+    let keyHash := mixHash (``locIndex).hash key.ty.layoutHash
+    unless (next.state.val.bodies.keys[keyHash]?).isSome do
+      throwError "compiled key missing at (name, layoutHash) slot"
     let entries := next.state.val.bodies.keys
     let lookup := fun xs => Key.cached (env := env) xs {} key.ty (some ``locIndex)
     let some (_, hit) := lookup entries | throwError "could not reuse compiled key"
     unless hit.keys.isEmpty do throwError "recompiled an existing key"
     for other in [{key with name := ``Nat.succ}, {key with ty := .nat}] do
-      let some (_, miss) := lookup (entries.insert (``locIndex).hash other)
+      let some (_, miss) := lookup (entries.insert keyHash other)
         | throwError "could not derive key after a hash collision"
       if miss.keys.isEmpty then throwError "reused a different key or layout"
     session := next

@@ -45,6 +45,11 @@ end Wrapper
 nonrecursive field. A missing index denotes a recursive child. -/
 abbrev FamilyRows := List (Name × List (Option Nat))
 
+def familyRowsHash (rows : FamilyRows) : UInt64 :=
+  rows.foldl (fun h (n, slots) =>
+    slots.foldl (fun acc s => mixHash acc (match s with | none => 1 | some k => k.toUInt64 + 2))
+      (mixHash h n.hash)) 11
+
 -- Cache the hash at construction. A layout can be a DAG with the same
 -- child in several fields. Rehashing the children would unfold this DAG.
 mutual
@@ -91,7 +96,7 @@ with
     | .int => 9
     | .record n _ fs => mixHash n.hash fs.layoutHash
     | .tree n _ fs => mixHash n.hash fs.layoutHash
-    | .family _ fs => mixHash 12 fs.layoutHash
+    | .family rows fs => mixHash 12 (mixHash (familyRowsHash rows) fs.layoutHash)
     | .emptyList a => mixHash 13 a.layoutHash
     | .list a => mixHash 14 a.layoutHash
     | .chunk a => mixHash 15 a.layoutHash

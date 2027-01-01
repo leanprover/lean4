@@ -36,7 +36,7 @@ exit code. `--no-vm` forces replay with the ordinary kernel reduction procedure.
 -/
 def main (args : List String) : IO UInt32 := do
   let (flags, args) := args.partition fun s => s.startsWith "-"
-  unless "--from-export" ∈ flags do
+  unless "--from-export" ∈ flags && flags.all (· ∈ ["--from-export", "--silent", "--no-vm"]) do
     throw <| IO.userError "usage: leanchecker [--silent] [--no-vm] --from-export FILE"
   if "--no-vm" ∈ flags then disableVM
   checkExport args ("--silent" ∈ flags)

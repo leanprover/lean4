@@ -106,7 +106,7 @@ def into (x : Output env Γ e ds) (ty : MethodResult) :
 def suspended (ds : DeclBuffer env) : Code → Bool
   | .lam .. => true
   | .call i #[x,y] =>
-    (ds.rev[ds.size-(i+1)]?).any (fun d => d.name == ``PProd.mk && d.op matches .ctor _ 0) &&
+    (ds.get? i).any (fun d => d.name == ``PProd.mk && d.op matches .ctor _ 0) &&
       suspended ds x && suspended ds y
   | _ => false
 

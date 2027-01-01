@@ -85,9 +85,9 @@ run_cmd do
     | throwError "expected comparison support for Axis"
   let key := mkConst ``Axis
   let cache : Layouts env := {}
-  let cache := {cache with compared := cache.compared.insert (firstTag ty) ⟨ty,ok⟩}
+  let cache := {cache with compared := cache.compared.insert ty.layoutHash ⟨ty,ok⟩}
   let (cache,_) := cachedSignature env [] (mkConst ``Nat) cache
-  unless cache.compared.contains (firstTag ty) && (endpoints env [] key layout low cache).isSome do
+  unless cache.compared.contains ty.layoutHash && (endpoints env [] key layout low cache).isSome do
     throwError "lost a checked sum during signature inference"
   let changed := ScalarType.choice low (.record ``Axis.high 2 (.method .nil (.data .nat) .nil))
   if (endpoints env [] key changed changed cache).isSome then

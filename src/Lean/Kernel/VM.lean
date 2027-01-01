@@ -188,10 +188,18 @@ theorem evalDecisionCached_sound {env : Environment} {e : Expr} {maxBytes : USiz
                 rw [hmap] at h
                 exact evalFreshAndSave_sound h defined
 
+@[extern "lean_kernel_vm_persistent_cache"]
+opaque getPersistentCache (base : @& ImportedConsts ConstantInfo) :
+    BaseIO (IO.Ref (Option (SavedSession base)))
+
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_vm_eval_cached]
 def evalDecisionKernel (env : @& Environment) (e : @& Expr) (maxBytes : USize)
-    (localRef persistentRef : @& Cache env) : BaseIO LBool :=
-  evalDecisionCached env e maxBytes (if env.header.importsPermanent then persistentRef else localRef)
+    (localRef : @& Cache env) : BaseIO LBool := do
+  if env.header.importsPermanent then
+    let persistentRef ← getPersistentCache env.constants.map₁
+    evalDecisionCached env e maxBytes persistentRef
+  else
+    evalDecisionCached env e maxBytes localRef
 
 end Lean.Kernel.VM

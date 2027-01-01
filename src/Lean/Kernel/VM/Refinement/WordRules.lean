@@ -12,7 +12,6 @@ import all Lean.Kernel.VM.Refinement.ForallFin
 import all Lean.Kernel.VM.Refinement.WordCons
 import all Lean.Kernel.VM.Refinement.RangeRules
 import all Lean.Kernel.VM.Refinement.RangeScan
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.DefinitionCheck
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic

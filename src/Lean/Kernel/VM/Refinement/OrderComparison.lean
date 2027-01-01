@@ -26,7 +26,6 @@ import all Lean.Kernel.VM.Refinement.OrderProofs
 import all Lean.Kernel.VM.Refinement.IntegerCode
 import all Lean.Kernel.VM.Refinement.IntegerArithmetic
 import all Lean.Kernel.VM.Refinement.IntegerNeg
-import all Lean.Kernel.VM.Refinement.Symbolic
 
 /-! The sign of a checked sum suffices for both integer comparisons. -/
 

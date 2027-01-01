@@ -14,7 +14,6 @@ import all Lean.Kernel.VM.Refinement.Constructor
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCtor
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.ValueEq
 import all Lean.Kernel.VM.Spec

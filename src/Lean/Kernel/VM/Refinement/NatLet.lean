@@ -16,7 +16,6 @@ import all Lean.Kernel.VM.Basic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Refinement.Array
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.DeriveProofs
@@ -64,11 +63,8 @@ theorem cl (ρ : Locals) (a b : Expr) (k : Nat) : ∀ i, Closed (slots ρ a b k 
   · exact holeValues_closed _ _ _ _
 
 theorem read (ρ : Locals) (a b : Expr) (k : Nat) (e : Expr) (d : Nat) :
-    fill (slots ρ a b k) (operator d e) = Spec.read e d ρ.subst := by
-  induction e generalizing d <;> simp_all only [Spec.read, operator, Soundness.fill]
-  split
-  · rfl
-  · simp [Soundness.fill, slots, holeValues]
+    fill (slots ρ a b k) (operator d e) = Spec.read e d ρ.subst :=
+  operator_fill_at _ _ (fun i => by simp [slots, holeValues]) e d
 
 variable {c : Context} {a b f : Expr} {ρ : Locals} {n : Nat}
 

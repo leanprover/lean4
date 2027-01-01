@@ -25,7 +25,6 @@ import all Lean.Kernel.VM.Refinement.NatCtor
 import all Lean.Kernel.VM.Refinement.Constructor
 import all Lean.Kernel.VM.Refinement.Branch
 import all Lean.Kernel.VM.Refinement.Traversal
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Constants
 import all Lean.Kernel.VM.Refinement.MemoRun
 import all Lean.Kernel.VM.Refinement.Fuel
@@ -539,19 +538,10 @@ theorem Rule.stable (r : Rule c g pat) (ρ : Locals) (xs pr x tl : Spec.Term) :
 
 theorem read (ρ : Locals) (e : Expr) (x tl : Spec.Term) :
     fill (inputs ρ (ρ.subst 1) (ρ.subst 0) x tl) (subject e) = ρ.read e := by
-  rw [subject,Soundness.fill_replace]
-  unfold Locals.read
-  let σ := inputs ρ (ρ.subst 1) (ρ.subst 0) x tl
-  suffices lemma : ∀ d, fill (fun i => fill σ (if i = 7 then .hole 1 else .hole i))
-      (operator d e) = Spec.read e d ρ.subst from lemma 0
-  intro d
-  induction e generalizing d <;> simp_all only [Spec.read, operator, fill]
-  split
-  · rfl
-  · simp only [fill]
-    generalize _ - d = i
-    match i with
-    | 0 | 1 | _+2 => rfl
+  rw [subject, Soundness.fill_replace]
+  refine Soundness.operator_fill_at _ _ (fun i => ?_) e 0
+  match i with
+  | 0 | 1 | _+2 => rfl
 
 theorem task_closed (ρ : Locals) (rule : Rule c g pat) (cx : Closed xs) (ch : Closed pr) :
     Closed (task ρ (child g) xs pr) := by

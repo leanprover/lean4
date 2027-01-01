@@ -13,7 +13,6 @@ import all Lean.Kernel.VM.Refinement.Word
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.RangeRules
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic

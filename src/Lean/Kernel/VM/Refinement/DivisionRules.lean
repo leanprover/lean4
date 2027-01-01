@@ -11,7 +11,6 @@ import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.ArrayRead
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCtor
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.DivisionBasic
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.DeriveProofs

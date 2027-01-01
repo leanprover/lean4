@@ -30,7 +30,6 @@ import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Refinement.Natural
 import all Lean.Kernel.VM.Refinement.Decision
 import all Lean.Kernel.VM.Refinement.Branch
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Traversal
 import all Lean.Kernel.VM.ListOps
 import all Lean.Kernel.VM.Arrays
@@ -204,11 +203,8 @@ def binding (ρ : Locals) (t a b : Spec.Term) : Nat → Spec.Term
   | i => ρ.subst (i-6)
 
 theorem fillBinding (ρ : Locals) (t a b : Spec.Term) (e : Expr) (d : Nat) :
-    Soundness.fill (binding ρ t a b) (operator d e) = Spec.read e d ρ.subst := by
-  induction e generalizing d <;> simp_all only [Spec.read, operator, Soundness.fill]
-  split
-  · rfl
-  · simp [Soundness.fill,binding]
+    Soundness.fill (binding ρ t a b) (operator d e) = Spec.read e d ρ.subst :=
+  Soundness.operator_fill_at _ _ (fun i => by simp [binding]) e d
 
 def update (f : Binary) (cap : Value) : Value → Value
   | .ctor n k #[x,y] => .ctor n k #[x, f y cap]

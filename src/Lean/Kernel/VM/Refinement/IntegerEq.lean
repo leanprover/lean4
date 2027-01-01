@@ -16,7 +16,6 @@ import all Lean.Kernel.VM.Refinement.Binary
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.Integer
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Decision
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
@@ -65,7 +64,8 @@ theorem Rows.fillAppend (all : List Expr) (σ : Nat → Spec.Term) (i : Nat)
   | cons x xs ih =>
     refine ih (i+1) (.app base x) (.app q (.hole (i+4))) ?_ ?_
     · have h : all[i]? = some x := by simpa using (index 0).symm
-      simp only [raw, Soundness.fill, assign, h, start, Option.getD_some]
+      rw [show raw scope 0 (.app base x) = .app (raw scope 0 base) (raw scope 0 x) from rfl]
+      simp only [Soundness.fill, start, assign, h, Option.getD_some]
     · intro j
       simpa only [List.getElem?_cons_succ,Nat.add_right_comm,Nat.add_assoc,Nat.add_comm 1] using index (j+1)
 

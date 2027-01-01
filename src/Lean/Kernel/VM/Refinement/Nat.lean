@@ -41,8 +41,6 @@ def NatCaseRep (c : Context) (positive : Bool) : ValueRep c where
     ∃ reason, x.1 = .stuck reason
   expand _ _ _ red h := h.imp_left fun ⟨n,eq,bound,ret,tag⟩ => ⟨n,eq,bound,red ret,tag⟩
 
-def boolHead (b : Bool) : Spec.Value := .ctor (if b then ``Bool.true else ``Bool.false) []
-
 def BoolRep (c : Context) : ValueRep c where
   holds x t := (∃ b, x.1 = .bool b ∧ Returns c t [] (boolHead b)) ∨
     ∃ reason, x.1 = .stuck reason
@@ -102,8 +100,6 @@ theorem pow_ok (limit : EnoughBytes c) (h : Scalar.powOK a b) :
     have le := Nat.le_trans fit (Nat.le_trans (Nat.mul_le_mul_right 8 size) limit)
     simp [Nat.not_lt_of_ge hn, Nat.not_lt_of_ge le]
   · simp [Nat.not_lt_of_ge hn, ha]
-
-def bin (n : Name) (t u : Spec.Term) := Spec.Term.app (.app (.const n 0) t) u
 
 theorem Returns.binary {n : Name} {op : Nat → Nat → Option Spec.Value} {v : Spec.Value}
     (prim : Spec.primitive? c.env c.limit n 0 = some (Spec.binary op))

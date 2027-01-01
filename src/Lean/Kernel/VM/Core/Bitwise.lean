@@ -16,7 +16,6 @@ import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.ResizeCode
 import all Lean.Kernel.VM.Refinement.Strict
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Ternary
 import all Lean.Kernel.VM.Refinement.Word
 import all Lean.Kernel.VM.Refinement.WordComparison

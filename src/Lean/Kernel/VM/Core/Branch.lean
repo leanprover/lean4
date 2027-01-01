@@ -26,7 +26,6 @@ import all Lean.Kernel.VM.Refinement.Branch
 import all Lean.Kernel.VM.Refinement.Substitution
 import all Lean.Kernel.VM.Refinement.Conditional
 import all Lean.Kernel.VM.Refinement.Decision
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.DeriveProofs
 

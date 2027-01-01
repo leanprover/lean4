@@ -83,16 +83,6 @@ def branch (next : Lower env) (major rhs : Expr)
         · exact .inr stuck⟩
   | _ => none
 
-def unfoldHead (env : Decls) (e : Expr) :
-    Option (Reduced env fun ρ => ρ.read e) := do
-  let ⟨.const n us,args,source⟩ := site e [] | none
-  let ⟨d,h⟩ ← definition? env n us.length
-  let app ← instantiate d.value args
-  return ⟨app.expr,fun ρ => by
-    have eq : ρ.read e = apps (.const n us.length) (args.map ρ.read) := source ρ
-    rw [eq]
-    exact (h.unfold.applyMany _).trans (app.valid ρ)⟩
-
 def transport (next : Lower env) (e : Expr) (ds : DeclBuffer env) :
     Option (Output env Γ e ds) := do
   let a ← unfoldHead env e
@@ -132,16 +122,6 @@ structure Constructor (env : Decls) (k : Nat) where
   | _,_ => none
 
 abbrev decl : Decl := ⟨``Quot.mk,3,4,0,.ctor 0 2,false⟩
-
-def weakenList : (es : List Expr) →
-    Option { ys : List Expr // ∀ (ρ : Locals) u cl, ys.map (ρ.push u cl).read = es.map ρ.read }
-  | [] => some ⟨[], fun _ _ _ => rfl⟩
-  | x :: xs => do
-    let head ← Cases.weaken x 1
-    let tail ← weakenList xs
-    return ⟨head.expr :: tail.val, fun ρ u cl => by
-      have eq : (ρ.push u cl).read head.expr = ρ.read x := head.valid _
-      simp only [List.map_cons, eq, tail.property ρ u cl]⟩
 
 def lower (next : Lower env) : Lower env := fun Γ e ds =>
   match e with
@@ -194,7 +174,7 @@ def lower (next : Lower env) : Lower env := fun Γ e ds =>
           match kind : q.kind with
           | .lift =>
             let shift ← Cases.weaken g 1
-            let extra' ← weakenList extra
+            let extra' ← Cases.weakenAll 1 extra
             let rhs := extra'.val.foldl .app (.app shift.expr (.bvar 0))
             return ← branch next a rhs (fun ρ u cl h => by
               have src : ρ.read e = apps (apps (.const ``Quot.lift us.length)
@@ -204,8 +184,10 @@ def lower (next : Lower env) : Lower env := fun Γ e ds =>
                     ((α :: rel :: β :: g :: pf :: a :: extra).map ρ.read) := shape ρ
                 rw [hs]
                 simp [apps]
+              have hmap : extra'.val.map (ρ.push u cl).read = extra.map ρ.read :=
+                extra'.property (ρ.push u cl)
               have dst : (ρ.push u cl).read rhs = apps (.app (ρ.read g) u) (extra.map ρ.read) := by
-                rw [readApps, extra'.property ρ u cl]
+                rw [readApps, hmap]
                 have eq : (ρ.push u cl).read shift.expr = ρ.read g := shift.valid _
                 change apps (.app ((ρ.push u cl).read shift.expr) u) (extra.map ρ.read) = _
                 rw [eq]

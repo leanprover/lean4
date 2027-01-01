@@ -17,7 +17,6 @@ import all Lean.Kernel.VM.Refinement.RangeRules
 import all Lean.Kernel.VM.Refinement.RangeRun
 import all Lean.Kernel.VM.Refinement.IntegerEq
 import all Lean.Kernel.VM.Refinement.RangeScan
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec

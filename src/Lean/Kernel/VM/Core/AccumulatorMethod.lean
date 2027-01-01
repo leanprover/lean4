@@ -11,7 +11,6 @@ import all Lean.Kernel.VM.Core.Beta
 import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Core.DirectMinor
 import all Lean.Kernel.VM.Core.Select
-import all Lean.Kernel.VM.Refinement.Batch
 import all Lean.Kernel.VM.Refinement.Definition
 import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Core.HistoryMethod

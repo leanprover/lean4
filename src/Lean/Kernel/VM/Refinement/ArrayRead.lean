@@ -22,7 +22,6 @@ import all Lean.Kernel.VM.Refinement.ArrayScalar
 import all Lean.Kernel.VM.Refinement.Inhabited
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Arrays
 import all Lean.Kernel.VM.Scalar

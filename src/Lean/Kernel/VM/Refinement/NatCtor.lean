@@ -78,8 +78,6 @@ theorem Realizes.succ (limit : EnoughBytes c) (valid : Produced p s.constants s.
     subst v
     exact .inr ⟨e, rfl⟩
 
-def boolName (b : Bool) : Name := if b then ``Bool.true else ``Bool.false
-
 structure BoolLayout (env : Decls) (b : Bool) (info : ConstructorVal) : Prop where
   lookup : env.find? (boolName b) = some (.ctorInfo info)
   arity : info.levelParams.length = 0

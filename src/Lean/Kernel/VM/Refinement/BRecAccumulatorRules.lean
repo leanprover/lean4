@@ -9,7 +9,6 @@ prelude
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.BRec
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic

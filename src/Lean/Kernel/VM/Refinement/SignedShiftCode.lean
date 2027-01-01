@@ -13,7 +13,6 @@ import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Word
 import all Lean.Kernel.VM.Refinement.Unsigned
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.Strict

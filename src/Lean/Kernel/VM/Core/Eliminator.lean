@@ -126,16 +126,7 @@ def recursorSite (env : Decls) (e : Expr) : Option (Eliminator env e) :=
     else eliminator us.length lookup (spine.reverse.toList ++ [x]) (by simpa [args] using shape)
   | _ => none
 
-def weakenAll (n : Nat) (args : List Expr) :
-    Option {xs : List Expr // ∀ ρ : Locals, xs.map ρ.read = args.map (Cases.drop n ρ).read} :=
-  match args with
-  | [] => some ⟨[],fun _ => rfl⟩
-  | a::args => do
-    let x ← Cases.weaken a n
-    let ⟨xs,rest⟩ ← weakenAll n args
-    return ⟨x.expr::xs,fun ρ => by
-      have eq : ρ.read x.expr = (Cases.drop n ρ).read a := x.valid ρ
-      simp only [List.map_cons,eq,rest]⟩
+export Cases (weakenAll)
 
 -- Unused induction hypotheses disappear when we apply the minor premise.
 -- A surviving induction hypothesis requires a call to a compiled loop.

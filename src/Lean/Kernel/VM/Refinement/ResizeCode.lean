@@ -16,7 +16,6 @@ import all Lean.Kernel.VM.Refinement.Word
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.Strict
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec

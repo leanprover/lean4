@@ -42,6 +42,9 @@ import all Lean.Kernel.VM.Refinement.ListBang
 import all Lean.Kernel.VM.Refinement.ListDefault
 import all Lean.Kernel.VM.Refinement.ArrayAccess
 import all Lean.Kernel.VM.Refinement.Decision
+import all Lean.Kernel.VM.Refinement.Strict
+import all Lean.Kernel.VM.Symbolic
+import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Number
 
 /-! Relate the list indexing primitives to Spec. -/
@@ -370,5 +373,149 @@ theorem NatCode.listIndex {coll idx elem valid : Expr} {u₁ u₂ u₃ : Level}
   .retype (fun ρ _ h => (ty.rep c).expand (ArrayAccess.dispatchBangAt (coll := ρ.read coll)
     (idx := ρ.read idx) (elem := ρ.read elem) (valid := ρ.read valid) (i := ρ.read b)
     inst (ρ.read_closed a) (ρ.read_closed t) (ρ.read_closed z)) h) cert
+
+namespace ListSet
+open Soundness (Closed slots fill)
+open ArrayOps (Spine)
+
+section
+variable {a t b z : Spec.Term} {x : Value}
+
+theorem update {cx : Context} {ty : ScalarType} {s : Store}
+    {xs : List Value} {n : Nat} {r : Option Value} (ok : ListIndex.check cx .update)
+    (h : Spine cx.model (fun x u => (ty.rep cx).holds (x,s) u) xs r t)
+    (ha : Closed a) (ht : Closed t) (hb : Closed b) (hz : Closed z)
+    (hx : (ty.rep cx).holds (x,s) z) (hn : Returns cx b [] (.nat n)) (small : numBytes n ≤ cx.limit)
+    (endOrHit : n < xs.length ∨ r = none) :
+    Spine cx.model (fun x u => (ty.rep cx).holds (x,s) u)
+      (xs.set n x) r (fill (slots a a b z t) (ArrayOps.start .set)) := by
+  apply ListIndex.lookup (ty := ty) (s := s) (deflt := x) ok ha ht hb hz h _
+    (fun _ => hx) (by intro h; contradiction) hn small
+  intro he
+  exact endOrHit.resolve_left (by simpa using List.drop_eq_nil_iff.mp he)
+
+def cons (head tail : Value) := Value.ctor ``List.cons 1 #[head,tail]
+
+def prepend (acc : List Value) (tail : Value) :=
+  acc.foldl (fun tail head => cons head tail) tail
+
+def modify : Nat → Value → Nat → Value → List Value → Value
+  | 0, _, _, _, _ => .stuck ``List.set
+  | fuel+1, v, n, x, acc =>
+    match v.consView with
+    | .ctor ``List.nil .. => prepend acc v
+    | .ctor ``List.cons _ fields =>
+      match n with
+      | 0 => prepend acc (cons x fields[1]!)
+      | k+1 => modify fuel fields[1]! k x (fields[0]! :: acc)
+    | _ => .stuck ``List.set
+
+theorem modify_eq {v : Value} {xs : List Value} {r : Option Value} (h : Chunk.Layout v xs r)
+    (fuel n : Nat) (x : Value) (acc : List Value) :
+    (∃ w, modify fuel v n x acc = prepend acc w ∧ Chunk.Layout w (xs.set n x) r ∧
+      (v = packList xs → w = packList (xs.set n x)) ∧ (n < xs.length ∨ r = none)) ∨
+    ∃ reason, modify fuel v n x acc = .stuck reason := by
+  induction h generalizing n fuel acc with
+  | nil =>
+    cases fuel with
+    | zero => exact .inr ⟨_,rfl⟩
+    | succ k => exact .inl ⟨_,rfl,.nil,fun _ => rfl,.inr rfl⟩
+  | blocked why => cases fuel <;> exact .inr ⟨_,rfl⟩
+  | @cons a as v tail r head rest ih =>
+    cases fuel with
+    | zero => exact .inr ⟨_,rfl⟩
+    | succ k =>
+      have same : v = packList (a::as) → tail = packList as := by
+        intro eq
+        rw [eq] at head
+        change Value.ctor _ _ #[a,packList as] = Value.ctor _ _ #[a,tail] at head
+        simpa using head.symm
+      rw [modify,head]
+      cases n with
+      | zero =>
+        refine .inl ⟨cons x tail,rfl,.cons rfl rest,?_,.inl (Nat.zero_lt_succ _)⟩
+        intro eq
+        rw [same eq]
+        rfl
+      | succ n =>
+        rcases ih k n (a::acc) with ⟨w,eq,valid,full,bound⟩ | why
+        · refine .inl ⟨cons a w,eq,.cons rfl valid,?_,bound.imp_left (Nat.succ_lt_succ ·)⟩
+          intro eq
+          rw [full (same eq)]
+          rfl
+        · exact .inr why
+
+def op (v i x : Value) :=
+  match i with
+  | .nat n => modify (maxItems+1) v n x []
+  | _ => .stuck ``List.set
+
+def kind (plain : Bool) (ty : ScalarType) : ScalarType :=
+  if plain then .list ty else .chunk ty
+
+theorem result {cx : Context} {ty : ScalarType} {plain : Bool}
+    {v : Value} {s : Store} {n : Nat} (ok : ListIndex.check cx .update)
+    (ca : Closed a) (ct : Closed t) (cb : Closed b) (cz : Closed z)
+    (base : ((kind plain ty).rep cx).holds (v,s) t)
+    (index : Returns cx b [] (.nat n)) (small : numBytes n ≤ cx.limit)
+    (item : (ty.rep cx).holds (x,s) z) :
+    ((kind plain ty).rep cx).holds (op v (.nat n) x,s)
+      (fill (slots a a b z t) (ArrayOps.start .set)) := by
+  cases plain
+  · obtain ⟨xs,r,layout,cells⟩ := Chunk.expose (ty := ty) base
+    rcases modify_eq layout (maxItems+1) n x [] with ⟨w,eq,valid,_,bound⟩ | why
+    · exact .inl ⟨_,_,((show op v (.nat n) x = w from eq).symm ▸ valid),fun s => update ok (cells s) ca ct cb cz
+        (ty.restate item s) index small bound⟩
+    · exact .inr why
+  · rcases base with ⟨xs,eq,cells⟩|⟨why,eq⟩
+    · change v = packList xs at eq
+      subst v
+      rcases modify_eq (Chunk.Layout.plain xs) (maxItems+1) n x [] with ⟨w,eq,_,full,bound⟩ | why
+      · exact .inl ⟨_,eq.trans (full rfl),fun s => update ok (cells s) ca ct cb cz
+          (ty.restate item s) index small bound⟩
+      · exact .inr why
+    · change v = .stuck why at eq
+      subst v
+      exact .inr ⟨_,rfl⟩
+
+theorem code {cx : Context} {ty : ScalarType} {plain : Bool}
+    {pr : Program} {Γ : List Slot} {i : Nat} {l r w : Code} {u : Level} {α t b z : Expr}
+    (ok : ListIndex.check cx .update) (link : StrictLink pr i op)
+    (base : NatCode cx pr Γ l t (kind plain ty))
+    (index : NatCode cx pr Γ r b .nat) (item : NatCode cx pr Γ w z ty) :
+    NatCode cx pr Γ (.call i #[l,r,w]) (.app (.app (.app (.app (.const ``List.set [u]) α) t) b) z)
+      (kind plain ty) := by
+  apply NatCode.ofSucc
+  intro env ρ limit bindings fuel s valid
+  refine Realizes.strictTernary valid link
+    (fun _ h => Realizes.demandOfEval (ty := kind plain ty) h (base.ready limit bindings))
+    (fun _ h => Realizes.demandOfEval (ty := .nat) h (index.ready limit bindings))
+    (fun _ h => Realizes.demandOfEval (ty := ty) h (item.ready limit bindings)) ?_
+  intro v i x s₁ s₂ s₃ hv hi hx
+  unfold unaryResult binaryResult
+  split
+  · exact (kind plain ty).stuck _ _ _ _
+  · split
+    · exact (kind plain ty).stuck _ _ _ _
+    · split
+      · exact (kind plain ty).stuck _ _ _ _
+      · rcases hi with ⟨n,eq,small,hn⟩|⟨why,eq⟩
+        · change i = .nat n at eq
+          subst i
+          exact result ok (ρ.read_closed α) (ρ.read_closed t) (ρ.read_closed b) (ρ.read_closed z)
+            ((kind plain ty).restate hv s₃) hn (limit.bound small) hx
+        · change i = .stuck why at eq
+          subst i
+          exact (kind plain ty).stuck _ _ _ _
+
+def view (ty : Option ScalarType) :
+    Option { k : Bool × ScalarType // ty = some (kind k.1 k.2) } :=
+  match ty with
+  | some (.list t) => some ⟨(true,t),rfl⟩
+  | some (.chunk t) => some ⟨(false,t),rfl⟩
+  | _ => none
+
+end
+end ListSet
 
 end Lean.Kernel.VM.Refinement

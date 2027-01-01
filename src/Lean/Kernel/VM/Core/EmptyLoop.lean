@@ -13,7 +13,6 @@ import all Lean.Kernel.VM.Core.Beta
 import all Lean.Kernel.VM.Core.Emit
 import all Lean.Kernel.VM.Core.HistoryProofs
 import all Lean.Kernel.VM.Refinement
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Run
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode

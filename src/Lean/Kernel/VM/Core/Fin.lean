@@ -22,7 +22,6 @@ import all Lean.Kernel.VM.Refinement.Modular
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Natural
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.WordComparison
 import all Lean.Kernel.VM.Refinement.Wrapper

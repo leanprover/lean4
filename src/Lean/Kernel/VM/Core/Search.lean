@@ -28,7 +28,6 @@ import all Lean.Kernel.VM.Refinement.Record
 import all Lean.Kernel.VM.Refinement.Search
 import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Refinement.Traversal
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.DeriveProofs

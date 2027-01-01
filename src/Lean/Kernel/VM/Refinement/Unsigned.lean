@@ -18,7 +18,6 @@ import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.RangeRules
 import all Lean.Kernel.VM.Refinement.IntegerArithmetic
 import all Lean.Kernel.VM.Refinement.OrderProofs
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec

@@ -121,18 +121,26 @@ def Pattern.bounded (d : Nat) : Pattern → Bool
   | .proj _ _ b => b.bounded d
   | _ => true
 
--- Read the expression and instantiate a prefix of binders in a single traversal.
-def raw (xs : List Pattern) (d : Nat) : Expr → Pattern
-  | .bvar i => if i < d then .var i else (xs[i-d]?).getD .stuck
-  | .app f x => .app (raw xs d f) (raw xs d x)
-  | .lam _ _ b _ => .lam (raw xs (d+1) b)
-  | .forallE _ a b _ => .pi (b.hasLooseBVar 0) (raw xs d a) (raw xs (d+1) b)
-  | .letE _ _ x b _ => .letE (raw xs d x) (raw xs (d+1) b)
+-- Read the expression and instantiate free variables in a single traversal.
+def quoteExpr (free : Nat → Pattern) (d : Nat) : Expr → Pattern
+  | .bvar i => if i < d then .var i else free (i - d)
+  | .app f x => .app (quoteExpr free d f) (quoteExpr free d x)
+  | .lam _ _ b _ => .lam (quoteExpr free (d+1) b)
+  | .forallE _ a b _ => .pi (b.hasLooseBVar 0) (quoteExpr free d a) (quoteExpr free (d+1) b)
+  | .letE _ _ x b _ => .letE (quoteExpr free d x) (quoteExpr free (d+1) b)
   | .const n us => .const n us.length
   | .lit v => .lit v
-  | .proj s i e => .proj s i (raw xs d e)
-  | .mdata _ e => raw xs d e
+  | .proj s i e => .proj s i (quoteExpr free d e)
+  | .mdata _ e => quoteExpr free d e
   | _ => .stuck
+
+def raw (xs : List Pattern) (d : Nat) : Expr → Pattern :=
+  quoteExpr (fun i => (xs[i]?).getD .stuck) d
+
+/-- The symbolic reducer reserves holes 4 and 5 for binary operations.
+Slots 6 and above represent free variables in the operator expression. -/
+def operator (d : Nat) : Expr → Pattern :=
+  quoteExpr (fun i => .hole (i + 6)) d
 
 -- Earlier arguments have to be closed under all subsequent substitutions.
 def batch (xs : List Pattern) (e : Expr) (args : List Pattern) : Pattern × List Pattern :=

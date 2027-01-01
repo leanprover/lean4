@@ -431,11 +431,8 @@ def values (ρ : Locals) (t u a b : Spec.Term) (k i : Nat) :=
   if i < 6 then slots t u a b (lit k) t u .stuck i else ρ.subst (i-6)
 
 theorem fill_op (ρ : Locals) (t u a b : Spec.Term) (k : Nat) (f : Expr) (d : Nat) :
-    fill (values ρ t u a b k) (operator d f) = Spec.read f d ρ.subst := by
-  induction f generalizing d <;> simp_all only [Spec.read, operator, Soundness.fill]
-  split
-  · rfl
-  · simp [Soundness.fill, values] <;> omega
+    fill (values ρ t u a b k) (operator d f) = Spec.read f d ρ.subst :=
+  Soundness.operator_fill_at _ _ (fun i => by unfold values; rw [ite_eq_right (by omega)]; simp) f d
 
 theorem validated (ρ : Locals) {f : Expr} {i j : Int} {op : Binary} (limit : EnoughBytes c)
     (test : validate c op f) (ct : Closed t) (cu : Closed u) (ca : Closed a) (cb : Closed b)

@@ -18,7 +18,6 @@ import all Lean.Kernel.VM.Refinement.Buffer
 import all Lean.Kernel.VM.Refinement.NatCtor
 import all Lean.Kernel.VM.Refinement.Constructor
 import all Lean.Kernel.VM.Refinement.Boolean
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.ArrayValue
 import all Lean.Kernel.VM.Refinement.Wrapper

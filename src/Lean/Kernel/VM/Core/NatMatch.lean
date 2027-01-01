@@ -14,7 +14,6 @@ import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Core.Eliminator
 import all Lean.Kernel.VM.Core.DirectMinor
 import all Lean.Kernel.VM.Refinement.Closure
-import all Lean.Kernel.VM.Refinement.Batch
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Closed
 import all Lean.Kernel.VM.Refinement.Nat

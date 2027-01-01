@@ -13,7 +13,6 @@ import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.Cases
 import all Lean.Kernel.VM.Refinement.Closure
-import all Lean.Kernel.VM.Refinement.Batch
 import all Lean.Kernel.VM.Refinement.Substitution
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.DeriveProofs

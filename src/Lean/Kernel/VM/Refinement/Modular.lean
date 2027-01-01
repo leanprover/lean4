@@ -24,7 +24,6 @@ import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.IntegerArithmetic
 import all Lean.Kernel.VM.Refinement.OrderProofs
 import all Lean.Kernel.VM.Refinement.Strict
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.WrapperCode
 
 /-! Validate addition, subtraction and multiplication modulo n for Fin and modulo 2^w for BitVec. -/
@@ -158,9 +157,8 @@ def fields (ρ : Locals) (l r : Expr) (x h y k : Spec.Term) : Nat → Spec.Term
   | i+6 => ρ.subst i
 
 theorem fields_fill (ρ : Locals) (l r : Expr) (x h y k : Spec.Term) (e : Expr) (d : Nat) :
-    fill (fields ρ l r x h y k) (operator d e) = Spec.read e d ρ.subst := by
-  induction e generalizing d <;> simp_all only [Spec.read,operator,fill]
-  split <;> rfl
+    fill (fields ρ l r x h y k) (operator d e) = Spec.read e d ρ.subst :=
+  Soundness.operator_fill_at _ _ (fun _ => rfl) e d
 
 theorem Modulus.inputs {v u : Value} {s₁ s₂ : Store} (ρ : Locals) (l r : Expr)
     (hv : (stack m.layers (NatRep c)).holds (v,s₁) (ρ.read l))

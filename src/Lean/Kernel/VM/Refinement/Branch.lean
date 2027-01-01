@@ -15,7 +15,6 @@ import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCtor
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.StrictCall
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Decision
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec

@@ -221,10 +221,22 @@ theorem binding_cons (σ : Nat → Spec.Term) (x : Pattern) (xs : List Pattern) 
   funext i
   cases i <;> simp [binding, push]
 
+theorem fill_quoteExpr (σ : Nat → Spec.Term) (free : Nat → Pattern)
+    (ρ : Nat → Spec.Term) (h : ∀ i, fill σ (free i) = ρ i) (d : Nat) (e : Expr) :
+    fill σ (quoteExpr free d e) = Spec.read e d ρ := by
+  induction e generalizing d <;> simp_all [quoteExpr, fill, Spec.read]
+  split
+  · rfl
+  · exact h _
+
+theorem operator_fill_at (σ : Nat → Spec.Term) (ρ : Nat → Spec.Term)
+    (h : ∀ i, σ (i + 6) = ρ i) (e : Expr) (d : Nat) :
+    fill σ (operator d e) = Spec.read e d ρ :=
+  fill_quoteExpr σ (fun i => .hole (i + 6)) ρ h d e
+
 theorem fill_raw (σ : Nat → Spec.Term) (xs : List Pattern) (d : Nat) (e : Expr) :
-    fill σ (raw xs d e) = Spec.read e d (binding σ xs) := by
-  induction e generalizing d <;> simp_all [raw, fill, Spec.read]
-  split <;> rfl
+    fill σ (raw xs d e) = Spec.read e d (binding σ xs) :=
+  fill_quoteExpr σ (fun i => (xs[i]?).getD .stuck) (binding σ xs) (fun _ => rfl) d e
 
 theorem batch_ok (hs : ∀ i, Closed (σ i)) {xs : List Pattern}
     (hx : ∀ i, Closed (binding σ xs i)) (e : Expr) (args : List Pattern)

@@ -24,18 +24,9 @@ namespace Lean.Kernel.VM.Core.History
 open Lean Refinement
 
 def unfoldStep (env : Decls) (e : Expr) :
-    Option {x : Expr // ∀ ρ : Locals, Reduces (context env) (ρ.read e) (ρ.read x)} := do
-  let ⟨fn,args,shape⟩ := site e []
-  match hfn : fn with
-  | .const n us => do
-    let ⟨d,h⟩ ← definition? env n us.length
-    let step ← instantiate d.value args
-    return ⟨step.expr, fun ρ => by
-      have eq : ρ.read e = apps (ρ.read fn) (args.map ρ.read) := shape ρ
-      rw [hfn] at eq
-      rw [eq]
-      exact (h.unfold.applyMany _).trans (step.valid ρ)⟩
-  | _ => do
+    Option {x : Expr // ∀ ρ : Locals, Reduces (context env) (ρ.read e) (ρ.read x)} :=
+  (unfoldHead env e).map (fun r => ⟨r.expr, r.valid⟩) <|> do
+    let ⟨fn,args,shape⟩ := site e []
     let x ← beta fn args
     return ⟨x.expr,fun ρ => by
       have eq : ρ.read e = apps (ρ.read fn) (args.map ρ.read) := shape ρ

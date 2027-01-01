@@ -16,7 +16,6 @@ import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Boolean
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.DeriveProofs

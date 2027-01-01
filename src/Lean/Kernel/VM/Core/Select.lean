@@ -23,7 +23,6 @@ import all Lean.Kernel.VM.Core.Layout
 import all Lean.Kernel.VM.Core.Join
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Substitution
-import all Lean.Kernel.VM.Refinement.Batch
 import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Refinement.Cases
 import all Lean.Kernel.VM.Refinement.Definition
@@ -661,14 +660,9 @@ def unfoldCases (env : Decls) (body : Expr) :
     Option {b : Expr // ∀ γ : Locals, Reduces (context env) (γ.read body) (γ.read b)} := do
   if let .const n _ := body.getAppFn then
     if env.find? n matches some (.recInfo _) then return ⟨body,fun _ => .refl⟩
-  let ⟨.const n us,args,source⟩ := site body [] | none
-  let ⟨d,h⟩ ← definition? env n us.length
-  guard (env.find? (d.value.getLambdaBody.getAppFn.constName?.getD .anonymous) matches some (.recInfo _))
-  let step ← instantiate d.value args
-  return ⟨step.expr,fun γ => by
-    have eq : γ.read body = apps (.const n us.length) (args.map γ.read) := source γ
-    rw [eq]
-    exact (h.unfold.applyMany _).trans (step.valid γ)⟩
+  let r ← unfoldHead env body fun d =>
+    env.find? (d.value.getLambdaBody.getAppFn.constName?.getD .anonymous) matches some (.recInfo _)
+  return ⟨r.expr, r.valid⟩
 
 def staging (env : Decls) (body : @& Expr) (applied := false) : Option Staging := do
   let .const n _ := body.getAppFn | none

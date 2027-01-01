@@ -13,7 +13,6 @@ import all Lean.Kernel.VM.Core.List
 import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Core.DirectMinor
 import all Lean.Kernel.VM.Refinement
-import all Lean.Kernel.VM.Refinement.Batch
 import all Lean.Kernel.VM.Refinement.ChunkCode
 import all Lean.Kernel.VM.Refinement.Decision
 import all Lean.Kernel.VM.Refinement.Definition

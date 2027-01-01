@@ -161,11 +161,19 @@ private def powerOK (b e m : Nat) : Bool :=
 private def power (b e m : Nat) : Value :=
   if powerOK b e m then .nat (Nat.powMod b e m) else overflow
 
+private def addVal : Value → Value → Value
+  | .nat x, .nat y => num (x + y)
+  | _, _ => .stuck `expectedNat
+
+private def powVal : Value → Value → Value
+  | .nat x, .nat y => if powOK x y then .nat (x ^ y) else overflow
+  | _, _ => .stuck `expectedNat
+
 private def nat? : Name → Option Prim
   | ``Nat.zero => some (.general 0 0 fun _ => .nat 0)
   | ``Nat.succ => some <| unary fun x => num (x + 1)
   | ``Nat.pred => some <| unary fun x => .nat (x - 1)
-  | ``Nat.add => some <| binary fun x y => num (x + y)
+  | ``Nat.add => some (.binary addVal)
   | ``Nat.sub => some <| binary fun x y => .nat (x - y)
   | ``Nat.mul => some <| binary fun x y => num (x * y)
   | ``Nat.div => some <| binary fun x y => .nat (quotient x y)
@@ -173,7 +181,7 @@ private def nat? : Name → Option Prim
   | ``Nat.log2 => some <| unary fun n => .nat n.log2
   | ``Nat.gcd => some <| binary fun x y => .nat (x.gcd y)
   | ``Nat.powMod => some (ternary power)
-  | ``Nat.pow => some <| binary fun x y => if powOK x y then .nat (x ^ y) else overflow
+  | ``Nat.pow => some (.binary powVal)
   | ``Nat.land => some <| binary fun x y => .nat (x &&& y)
   | ``Nat.lor => some <| binary fun x y => .nat (x ||| y)
   | ``Nat.xor => some <| binary fun x y => .nat (x ^^^ y)

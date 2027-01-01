@@ -63,24 +63,16 @@ theorem successor {c p x a} (arg : NatCode c p Γ x (.app (.const ``Nat.succ [])
   · exact .inl ⟨_,hv,bound,ret,rfl⟩
   · exact .inr why
 
-def add : Value → Value → Value
-  | .nat x, .nat y => Scalar.num (x+y)
-  | _, _ => .stuck `expectedNat
-
-def power : Value → Value → Value
-  | .nat x, .nat y => if Scalar.powOK x y then .nat (x ^ y) else Scalar.overflow
-  | _, _ => .stuck `expectedNat
-
 theorem powerPositive (n : Nat) (v : Value) :
-    binaryResult power (.nat (n+1)) v ≠ .nat 0 := by
-  cases v <;> simp [binaryResult,power]
+    binaryResult Scalar.powVal (.nat (n+1)) v ≠ .nat 0 := by
+  cases v <;> simp [binaryResult,Scalar.powVal]
   split
   · exact fun eq => Nat.ne_of_gt (Nat.pow_pos (Nat.succ_pos _)) (Value.nat.inj eq)
   · exact fun eq => nomatch eq
 
 theorem nonzero (v : Value) (n : Nat) :
-    binaryResult add v (.nat (n+1)) ≠ .nat 0 := by
-  cases v <;> simp [binaryResult,add]
+    binaryResult Scalar.addVal v (.nat (n+1)) ≠ .nat 0 := by
+  cases v <;> simp [binaryResult,Scalar.addVal]
   unfold Scalar.num
   split
   · exact fun eq => Nat.succ_ne_zero _ (Value.nat.inj eq)
@@ -167,13 +159,13 @@ def tagNat (x : Output env Γ e ds) : Output env Γ e ds :=
       match lit : b with
       | .lit (.natVal (_+1)) =>
         if hit : x.decls.fixed[(``Nat.add).hash]? = some (.builtin ``Nat.add,i) then
-          return refineBinary x add value code hit ⟨_,_,rfl⟩ fun v w _ h => by
+          return refineBinary x Scalar.addVal value code hit ⟨_,_,rfl⟩ fun v w _ h => by
             rw [h _ lit]; exact nonzero _ _
       | _ => pure ()
       match lit : a with
       | .lit (.natVal (_+1)) =>
         if hit : x.decls.fixed[(``Nat.pow).hash]? = some (.builtin ``Nat.pow,i) then
-          return refineBinary x power value code hit ⟨_,_,rfl⟩ fun v w h _ => by
+          return refineBinary x Scalar.powVal value code hit ⟨_,_,rfl⟩ fun v w h _ => by
             rw [h _ lit]; exact powerPositive _ _
       | _ => pure ()
       return x

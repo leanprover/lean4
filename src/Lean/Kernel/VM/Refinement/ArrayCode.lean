@@ -15,7 +15,6 @@ import all Lean.Kernel.VM.Refinement.ArrayEdit
 import all Lean.Kernel.VM.Refinement.ArrayGet
 import all Lean.Kernel.VM.Refinement.ArrayAccess
 import all Lean.Kernel.VM.Refinement.ArrayScalar
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Run

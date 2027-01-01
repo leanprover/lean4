@@ -26,7 +26,6 @@ import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Refinement.IntegerEq
 import all Lean.Kernel.VM.Refinement.Order
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.OrderProofs
 import all Lean.Kernel.VM.Refinement.IntegerArithmetic
 import all Lean.Kernel.VM.Refinement.IntegerPower

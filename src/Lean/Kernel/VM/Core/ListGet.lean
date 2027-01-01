@@ -220,4 +220,41 @@ def selectListGet (next : Lower env) (e : @& Expr)
       | none => none
   | _ => none
 
+namespace ListSet
+open Refinement.ListSet
+
+theorem widen {a b : ScalarType} (plain : Bool) (w : Widen a b) :
+    Widen (kind plain a) (kind plain b) := by
+  cases plain
+  · exact w.chunk
+  · exact w.list
+
+def select {env : Decls} (next : Lower env) (e : Expr) : Option (Emitter env e) :=
+  match e with
+  | .app (.app (.app (.app (.const ``List.set [_]) _) t) b) z => some fun Γ ds => do
+    if ok : ListIndex.check (context env) .update then
+      let x ← next Γ t ds
+      let ⟨(plain,elem),hx⟩ ← view x.data?
+      let y ← next Γ b x.decls
+      let w ← next Γ z y.decls
+      match hw : w.data? with
+      | some other =>
+        let ⟨ty,l,r⟩ ← Widen.common elem other
+        if hy : y.data? = some .nat then
+          let d : Decl := ⟨``List.set,3,7,0,.prim (.ternary 7 op),false⟩
+          return .scalar (w.decls.push d) (.call w.decls.size #[x.code,y.code,w.code])
+            (kind plain ty) (x.grows.trans (y.grows.trans (w.grows.trans (.push d)))) fun p fields hp => by
+              obtain ⟨lt,atIndex⟩ := hp.last
+              have prev := (Extends.push d).trans hp
+              exact code ok ⟨lt,_,_,by rw [atIndex]⟩
+                ((widen plain l).code (x.data hx p fields (y.grows.trans (w.grows.trans prev))))
+                (y.data hy p fields (w.grows.trans prev))
+                (r.code (w.data hw p fields prev))
+        else none
+      | none => none
+    else none
+  | _ => none
+
+end ListSet
+
 end Lean.Kernel.VM.Core

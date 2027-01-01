@@ -110,6 +110,33 @@ theorem lift {x : Value} {t u : Spec.Term}
     (h : Observes c t u) (hv : (BoolRep c).holds (x,s) u) : (BoolRep c).holds (x,s) t :=
   hv.imp_left fun ⟨b,e,r⟩ => ⟨b,e,h r⟩
 
+theorem holds_one {σ : Nat → Spec.Term} (x : Assumption) {fs : List Spec.Term}
+    (g : Soundness.Gives (Soundness.job c.model σ x.head) (.ctor x.name fs))
+    (hfs : fs = x.fields.map (fill σ) := by rfl) :
+    Soundness.holds c.model σ [x] := by
+  intro i hi
+  rw [List.mem_singleton.mp hi]
+  exact ⟨_, g, fun _ => congrArg (fun xs => some (x.name, xs)) hfs⟩
+
+theorem run_one {σ : Nat → Spec.Term} {x : Assumption} {fs : List Spec.Term} {v : Spec.Value} {h : Head}
+    (hs : ∀ i, Closed (σ i)) (he : Derive.run c.env c.limit [x] p = some h)
+    (gx : Soundness.Gives (Soundness.job c.model σ x.head) (.ctor x.name fs))
+    (ok : Soundness.Gives (Soundness.job c.model σ h) v)
+    (hfs : fs = x.fields.map (fill σ) := by rfl) :
+    Returns c (fill σ p) [] v :=
+  .of_gives (run_ok (ctx := c.model) hs (holds_one x gx hfs) he ok)
+
+theorem holds_two {σ : Nat → Spec.Term} (x y : Assumption) {fx fy : List Spec.Term}
+    (gx : Soundness.Gives (Soundness.job c.model σ x.head) (.ctor x.name fx))
+    (gy : Soundness.Gives (Soundness.job c.model σ y.head) (.ctor y.name fy))
+    (hfx : fx = x.fields.map (fill σ) := by rfl)
+    (hfy : fy = y.fields.map (fill σ) := by rfl) :
+    Soundness.holds c.model σ [x, y] := by
+  intro i hi
+  rcases List.mem_cons.mp hi with h | hi
+  · rw [h]; exact ⟨_, gx, fun _ => congrArg (fun xs => some (x.name, xs)) hfx⟩
+  · exact holds_one y gy hfy i hi
+
 theorem same {allowSuffix : Bool} {xs ys : List Value} {h k : Option Value}
     {g : Name} {u : Nat} {m : Spec.Term} {go : Pattern}
     (law : Laws c go 1 list) (cm : Closed m)
@@ -141,22 +168,13 @@ theorem same {allowSuffix : Bool} {xs ys : List Value} {h k : Option Value}
         | nil =>
           cases rs with
           | nil gr =>
-            have ret := run_ok (ctx := c.model) (v := boolHead true)
-              (slots_closed ca cb cs cr cs cs cs) (by
-                intro i hi
-                obtain rfl := List.mem_singleton.mp hi
-                exact ⟨_,gr,fun _ => rfl⟩) nn ⟨0,fun _ _ => rfl⟩
-            exact .inl ⟨true,rfl,.of_gives ret⟩
+            exact .inl ⟨true,rfl,run_one (slots_closed ca cb cs cr cs cs cs) nn gr ⟨0,fun _ _ => rfl⟩⟩
         | cons hw _ =>
           cases rs with
           | @cons _ _ _ _ y t _ cy ct gr _ =>
             rw [compareLists,hw]
-            have ret := run_ok (ctx := c.model) (v := boolHead allowSuffix)
-              (slots_closed ca cb cs cr cs cy cs t ct) (by
-                intro i hi
-                obtain rfl := List.mem_singleton.mp hi
-                exact ⟨_,gr,fun _ => rfl⟩) nc ⟨0,fun _ _ => by cases allowSuffix <;> rfl⟩
-            exact .inl ⟨allowSuffix,rfl,.of_gives ret⟩
+            exact .inl ⟨allowSuffix,rfl,run_one (slots_closed ca cb cs cr cs cy cs t ct) nc gr
+              ⟨0,fun _ _ => by cases allowSuffix <;> rfl⟩⟩
     | @cons x _ _ tail _ hv rem =>
       cases ls with
       | @cons _ _ _ _ j t hx cj ct gl tl =>
@@ -169,12 +187,7 @@ theorem same {allowSuffix : Bool} {xs ys : List Value} {h k : Option Value}
         | nil =>
           cases rs with
           | nil gr =>
-            have ret := run_ok (ctx := c.model) (v := boolHead false)
-              (slots_closed ca cb ch cr cj cs ct) (by
-                intro i hi
-                obtain rfl := List.mem_singleton.mp hi
-                exact ⟨_,gr,fun _ => rfl⟩) cn ⟨0,fun _ _ => rfl⟩
-            exact .inl ⟨false,rfl,.of_gives ret⟩
+            exact .inl ⟨false,rfl,run_one (slots_closed ca cb ch cr cj cs ct) cn gr ⟨0,fun _ _ => rfl⟩⟩
         | @cons y _ _ rest _ hw suffix =>
           cases rs with
           | @cons _ _ _ _ z a' hy cz cu gr tr =>
@@ -187,12 +200,8 @@ theorem same {allowSuffix : Bool} {xs ys : List Value} {h k : Option Value}
               exact .inr ⟨_,rfl⟩
             change cmp x y = .bool bit at hb
             rw [hb]
-            have known : Soundness.holds c.model (slots a b h r j z t a') (Equal.both bit).tail := by
-              intro i hi
-              simp [Equal.both] at hi
-              rcases hi with rfl|rfl
-              · exact ⟨_,gr,fun _ => rfl⟩
-              · exact ⟨_,ret.unapp.unapp.unapp.unapp.gives,fun _ => rfl⟩
+            have known : Soundness.holds c.model (slots a b h r j z t a') (Equal.both bit).tail :=
+              holds_two _ _ gr ret.unapp.unapp.unapp.unapp.gives
             have use := slots_closed ca cb ch cr cj cz ct a' cu
             cases bit with
             | false =>
@@ -309,11 +318,7 @@ theorem member_ok {law : Spec.Term} (ok : Member c q)
     | nil =>
       cases rs with
       | nil g =>
-        refine .inl ⟨false,rfl,.of_gives
-          (run_ok (slots_closed ca cb cl cw cr cs cs) ?_ nil ⟨0,fun _ _ => rfl⟩)⟩
-        intro i hi
-        obtain rfl := List.mem_singleton.mp hi
-        exact ⟨_,g,fun _ => rfl⟩
+        exact .inl ⟨false,rfl,run_one (slots_closed ca cb cl cw cr cs cs) nil g ⟨0,fun _ _ => rfl⟩⟩
     | @cons x _ _ tail _ head suffix =>
       cases rs with
       | @cons _ _ _ _ u t hv hu ht hg rest =>
@@ -326,12 +331,8 @@ theorem member_ok {law : Spec.Term} (ok : Member c q)
           exact .inr ⟨_,rfl⟩
         change cmp v x = .bool bit at hb
         rw [hb]
-        have known : Soundness.holds c.model (slots a b l law r u t) (Elem.test bit) := by
-          intro i hi
-          simp [Elem.test] at hi
-          rcases hi with rfl|rfl
-          · exact ⟨_,hg,fun _ => rfl⟩
-          · exact ⟨_,ret.unapp.unapp.unapp.unapp.gives,fun _ => rfl⟩
+        have known : Soundness.holds c.model (slots a b l law r u t) (Elem.test bit) :=
+          holds_two _ _ hg ret.unapp.unapp.unapp.unapp.gives
         have use := slots_closed ca cb cl cw cr hu ht
         cases bit with
         | true => exact .inl ⟨true,rfl,.of_gives (run_ok use known done ⟨0,fun _ _ => rfl⟩)⟩

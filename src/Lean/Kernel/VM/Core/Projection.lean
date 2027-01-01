@@ -14,12 +14,10 @@ import all Lean.Kernel.VM.Refinement.Closed
 import all Std.Data.TreeMap.Basic
 import all Lean.Kernel.VM.Core.Beta
 import all Lean.Kernel.VM.Core.DirectMinor
-import all Lean.Kernel.VM.Refinement.Batch
 import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Definition
 import all Lean.Kernel.VM.Refinement.TransportRule
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Substitution
 import all Lean.Kernel.VM.Spec
 
@@ -395,6 +393,18 @@ def cachedMethod (env : Decls) (imports : SavedMethods) (fields : Fields env)
     else beta field.expr xs
   return (fields,⟨z.expr,fun valid ρ => (step ρ).trans
     (((field.valid valid ρ).applyMany (xs.map ρ.read)).trans (z.valid ρ))⟩)
+
+def unfoldHead (env : Decls) (e : Expr)
+    (allow : DefinitionVal → Bool := fun _ => true) :
+    Option (Reduced env fun ρ => ρ.read e) := do
+  let ⟨.const n us,args,source⟩ := site e [] | none
+  let ⟨d,h⟩ ← definition? env n us.length
+  guard (allow d)
+  let app ← instantiate d.value args
+  return ⟨app.expr,fun ρ => by
+    have eq : ρ.read e = apps (.const n us.length) (args.map ρ.read) := source ρ
+    rw [eq]
+    exact (h.unfold.applyMany _).trans (app.valid ρ)⟩
 
 def projectMethod (env : Decls) (fields : Fields env)
     {n : Name} {k : Nat} {d : DefinitionVal} (h : SafeDefinition (context env) n k d) (args : List Expr) :

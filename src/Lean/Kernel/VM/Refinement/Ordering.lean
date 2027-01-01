@@ -11,7 +11,6 @@ import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Natural
 import all Lean.Kernel.VM.Refinement.Order
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.WordArithmetic
 import all Lean.Kernel.VM.Refinement.WordComparison
 import all Lean.Kernel.VM.Refinement.Wrapper
@@ -148,10 +147,7 @@ def arguments (ρ : Locals) (a b : Spec.Term) (i : Nat) :=
   if i = 0 then a else if i = 1 then b else ρ.subst (i-6)
 
 theorem operatorAt (ρ : Locals) (a b : Spec.Term) (e : Expr) (d : Nat) :
-    fill (arguments ρ a b) (operator d e) = Spec.read e d ρ.subst := by
-  induction e generalizing d <;> simp_all only [Spec.read, operator, fill]
-  split
-  · rfl
-  · simp [fill, arguments]
+    fill (arguments ρ a b) (operator d e) = Spec.read e d ρ.subst :=
+  Soundness.operator_fill_at _ _ (fun i => by simp [arguments]) e d
 
 end Lean.Kernel.VM.Refinement.Unsigned.Ordering

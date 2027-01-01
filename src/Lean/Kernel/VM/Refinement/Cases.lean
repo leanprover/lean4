@@ -12,7 +12,6 @@ import all Lean.Kernel.VM.Refinement.Record
 import all Lean.Kernel.VM.Refinement.Callback
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec
 
@@ -33,6 +32,17 @@ def weaken (e : Expr) (n : Nat) : Option (Inline.Translation (drop n) 0 e 0) :=
   if zero : n = 0 then some ⟨e,fun ρ => by subst n; rfl⟩ else
   Inline.translate _ 0 (fun d i => some ⟨.bvar (d+(i+n)), fun ρ => by
     simp [Spec.read, show ¬(d+(i+n) < d) by omega, drop]⟩) e 0
+
+def weakenAll (n : Nat) (args : List Expr) :
+    Option {xs : List Expr // ∀ ρ : Locals, xs.map ρ.read = args.map (drop n ρ).read} :=
+  match args with
+  | [] => some ⟨[],fun _ => rfl⟩
+  | a::args => do
+    let x ← weaken a n
+    let ⟨xs,rest⟩ ← weakenAll n args
+    return ⟨x.expr::xs,fun ρ => by
+      have eq : ρ.read x.expr = (drop n ρ).read a := x.valid ρ
+      simp only [List.map_cons,eq,rest]⟩
 
 variable {c : Context} {p : Program} {Γ : List Slot} {ts : FieldTypes} {env : Array Value}
   {vs : List Value} {us : List Spec.Term} {ρ : Locals}

@@ -12,7 +12,6 @@ import all Lean.Kernel.VM.Refinement.Decision
 import all Lean.Kernel.VM.Refinement.ForallFin
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCtor
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.DefinitionCheck
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec

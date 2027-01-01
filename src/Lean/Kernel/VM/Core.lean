@@ -48,7 +48,6 @@ import all Lean.Kernel.VM.Core.Prefix
 import all Lean.Kernel.VM.Core.List
 import all Lean.Kernel.VM.Core.DropLiteral
 import all Lean.Kernel.VM.Core.ListGet
-import all Lean.Kernel.VM.Core.ListSet
 import all Lean.Kernel.VM.Core.ListEq
 import all Lean.Kernel.VM.Core.Lex
 import all Lean.Kernel.VM.Core.Flatten
@@ -290,9 +289,14 @@ def namedApplication (lib : Library env) (next : Lower env) (n : @& Name) :
     if let some x := History.eliminate next Γ e ds then return x
   if let .str _ "brecOn" := n then
     if n == ``Nat.brecOn || n == ``List.brecOn then
-      if lib.config.specializeLoops then
-        if let some x := Countdown.emit next Γ e ds <|> Walk.Map.lowerPMap Γ e ds then return x
-      return ← Accumulator.emit lib.config.specializeLoops lib.natRec lib.listRec next Γ e ds
+      return ← show Option (Output env Γ e ds) from match e with
+        | .app (.app (.app (.const ``Nat.brecOn [v]) m) a) f =>
+          History.natural (Γ := Γ) lib.config.specializeLoops next v m a f ds
+        | .app (.app (.app (.app (.const ``List.brecOn [v,u]) α) m) a) f =>
+          History.list (Γ := Γ) lib.config.specializeLoops next v u α m a f ds
+        | e =>
+          (if lib.config.specializeLoops then Countdown.emit next Γ e ds <|> Walk.Map.lowerPMap Γ e ds else none) <|>
+            Accumulator.emit lib.config.specializeLoops lib.natRec lib.listRec next Γ e ds
     if let some x := Tree.emit next Γ e ds then return x
   let route := routeOf n
   if !lib.config.specializeLoops && (route matches .list | .get | .collection) &&
@@ -336,30 +340,38 @@ def namedApplication (lib : Library env) (next : Lower env) (n : @& Name) :
     if let some emit := selectArray next e lib.lists <|> selectList lib.lists next e <|> ListSet.select next e then
       return ← emit Γ ds
   if route == .list then
-    if n == ``List.filter then
-      if let some run := Search.KeyFilter.select lib.lists next (callDefinition lib.nums next) Γ e ds then
-        return ← run ()
-    if n == ``List.forIn' then
+    let defn := callDefinition lib.nums next
+    match n with
+    | ``List.forIn' =>
       if let some x := EmptyLoop.emit lib.emptyLoop next Γ e ds then return x
-    if n == ``List.foldl || n == ``List.foldr then
-      return ← Fuse.Scan.lowerFold lib.lists (fusibleNatOp env) next (callDefinition lib.nums next) Γ e ds
-    if n == ``List.reverseAux then
-      return ← lowerReverse lib.lists next (callDefinition lib.nums next) Γ e ds
-    if let some x := Search.lowerFind lib.lists next Γ e ds then return x
-    if n == ``List.map then
-      return ← Walk.Map.lower lib.lists next (callDefinition lib.nums next)
-        (Fuse.Scan.map (fusibleNatOp env) lib.nums lib.lists) Γ e ds
-    if n == ``List.flatten || n == ``List.flatMap then
-      return ← Flatten.lower lib.lists next (callDefinition lib.nums next) Γ e ds
-    if n == ``List.any || n == ``List.filter || n == ``List.filterMap then
-      let fallback : Lower env := fun Γ e ds =>
-        Walk.lowerPred lib.lists next Γ e ds <|> callDefinition lib.nums next Γ e ds
+    | ``List.foldl | ``List.foldr =>
+      return ← Fuse.Scan.lowerFold lib.lists (fusibleNatOp env) next defn Γ e ds
+    | ``List.reverseAux =>
+      return ← lowerReverse lib.lists next defn Γ e ds
+    | ``List.find? =>
+      if let some x := Search.lowerFind lib.lists next Γ e ds then return x
+    | ``List.map =>
+      return ← Walk.Map.lower lib.lists next defn (Fuse.Scan.map (fusibleNatOp env) lib.nums lib.lists) Γ e ds
+    | ``List.flatten | ``List.flatMap =>
+      return ← Flatten.lower lib.lists next defn Γ e ds
+    | ``List.filter =>
+      if let some run := Search.KeyFilter.select lib.lists next defn Γ e ds <|>
+          Fuse.Scan.selectTraversal (fusibleNatOp env) lib.nums lib.dec lib.branches lib.lists next defn Γ e ds then
+        return ← run ()
+    | ``List.filterMap =>
       if let some run := Fuse.Scan.selectTraversal (fusibleNatOp env) lib.nums lib.dec lib.branches lib.lists
-          next fallback Γ e ds then return ← run ()
-    let x := ListRule.lower next Γ e ds <|> ListRule.Lex.lower next Γ e ds <|>
-      ListRange.lowerRange lib.listRange lib.packed next Γ e ds <|>
-      Walk.lowerPred lib.lists next Γ e ds
-    if let some z := x then return z
+          next defn Γ e ds then return ← run ()
+    | ``List.any =>
+      let pred : Lower env := fun Γ e ds => Walk.lowerPred lib.lists next Γ e ds <|> defn Γ e ds
+      if let some run := Fuse.Scan.selectTraversal (fusibleNatOp env) lib.nums lib.dec lib.branches lib.lists
+          next pred Γ e ds then return ← run ()
+      if let some x := Walk.lowerPred lib.lists next Γ e ds then return x
+    | ``List.all =>
+      if let some x := Walk.lowerPred lib.lists next Γ e ds then return x
+    | ``List.range =>
+      if let some x := ListRange.lowerRange lib.listRange lib.packed next Γ e ds then return x
+    | _ =>
+      if let some x := ListRule.lower next Γ e ds <|> ListRule.Lex.lower next Γ e ds then return x
   if route matches .nat | .word then
     if let some x := lowerRange lib.ranges next Γ e ds then return x
   if route == .quot then
@@ -572,10 +584,6 @@ def lowerOne (lib : Library env) (next : Lower env) : Lower env :=
     | .app (.const ``List.nil [_]) _ => shape ▸ lowerListLiteral lib next Γ e ds
     | .app (.app (.const ``False.rec _) motive) h => some (impossible Γ _ (motive.beta #[h]) ds)
     | .app (.app (.const ``False.elim _) ty) _ => some (impossible Γ _ ty ds)
-    | .app (.app (.app (.const ``Nat.brecOn [v]) m) n) f =>
-      History.natural lib.config.specializeLoops next v m n f ds
-    | .app (.app (.app (.app (.const ``List.brecOn [v,u]) α) m) n) f =>
-      History.list lib.config.specializeLoops next v u α m n f ds
     | .app (.const ``Bool.not []) a => boolNot next a ds
     | .app (.const ``Bool.beq []) a => capture next ``Bool.beq a .bool ds
     | .app (.app (.const ``Bool.beq []) a) b => boolBEq next a b ds

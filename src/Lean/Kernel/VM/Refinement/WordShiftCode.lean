@@ -18,7 +18,6 @@ import all Lean.Kernel.VM.Refinement.Modular
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.Strict
 import all Lean.Kernel.VM.Refinement.Ternary
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.IntegerArithmetic
 import all Lean.Kernel.VM.Refinement.OrderProofs
 import all Lean.Kernel.VM.Run

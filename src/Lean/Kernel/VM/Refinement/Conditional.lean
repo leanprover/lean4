@@ -15,7 +15,6 @@ import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.Decision
 import all Lean.Kernel.VM.Refinement.Cases
 import all Lean.Kernel.VM.Refinement.Callback
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Ignored
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec

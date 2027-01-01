@@ -10,7 +10,7 @@ import all Lean.Kernel.VM.Core.Emit
 import all Lean.Kernel.VM.Core.Pair
 import all Lean.Kernel.VM.Core.List
 import all Lean.Kernel.VM.Refinement.ListRules
-import all Lean.Kernel.VM.Core.Comparator
+import all Lean.Kernel.VM.Core.ListEq
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
@@ -22,7 +22,6 @@ import all Lean.Kernel.VM.Refinement.ChunkRead
 import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Ordering
-import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Arrays
 import all Lean.Kernel.VM.Run

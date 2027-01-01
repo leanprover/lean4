@@ -1057,11 +1057,7 @@ bool type_checker::is_def_eq_app(expr const & t, expr const & s) {
     Return false otherwise. */
 lbool type_checker::is_def_eq_proof_irrel(expr const & t, expr const & s) {
     // Proof irrelevance support for Prop (aka Type.{0})
-    expr t_type = infer_type(t);
-    if (!is_prop(t_type))
-        return l_undef;
-    expr s_type = infer_type(s);
-    return to_lbool(is_def_eq(t_type, s_type));
+    return is_prop(infer_type(t)) ? l_true : l_undef;
 }
 
 // Without C++20 heterogeneous lookup, `contains` implicitly converts `expr_pair_ref`

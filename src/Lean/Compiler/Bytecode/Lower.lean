@@ -956,6 +956,7 @@ partial def lowerBlock (b : @& FnBody) : LowerM Unit := do
     emitN .store64 (widthIdx ty + 1) #[← lowSlot x, ← lowSlot y] #[]
     half (fieldOffset i + off.toUInt32)
     lowerBlock b
+  -- an `inc` or `dec` that is marked as `persistent` is necessary, see "The contract with C++"
   | .inc x n c _ b =>
     let x ← lowSlot x
     if n == 1 then emit1 (if c then .inc else .inc_ref) x

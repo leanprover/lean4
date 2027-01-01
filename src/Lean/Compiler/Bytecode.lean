@@ -110,6 +110,36 @@ literal `0x123456789abc`. Every function has a *constant pool* for such values. 
 the constant pool to stack slot 1. Entry 0 is always the size of the stack frame. A call needs this
 size to place the next stack frame.
 
+## The contract with C++
+
+The interpreter loop and lowering are written in Lean. C++ allocates the value stack, and it owns the
+functions and the values of evaluated constants. The Lean code uses all of them through addresses
+that nothing checks. These addresses are valid because both sides follow four rules:
+
+1. *Before the interpreter calls a C function that can run bytecode, it sets the stack top to the
+   end of the current stack frame.* The *stack top* is an address at the start of the value stack.
+   Assume that `g` passes `f` to a native function, and that this function calls `f`. C++ then
+   places the stack frame of `f` at the stack top. If the stack top were inside the stack frame of
+   `g`, then `f` would overwrite the variables of `g`.
+
+2. *Every call first checks that the value stack has space for two stack frames of the maximum
+   size.* Assume that `f` calls itself without end. Without the check, a stack frame would at some
+   point overwrite other memory. The first of the two stack frames is for the called function. The
+   second one is for the arguments that this function passes to its next call, because the
+   interpreter writes them before the next check.
+
+3. *C++ keeps the bytecode, the constant pool and the function table entry of every function that
+   the current environment can still call.* While `f` runs, the stack frame of `g` contains the
+   address of the constant pool of `g`, and `ret` continues in the bytecode of `g`. Both would be
+   invalid if C++ released the bytecode of `g` during the call.
+
+4. *Lowering translates every `inc` and `dec`, also those that are marked as `persistent`.* Let
+   `def c : List Nat := [1, 2]`. The interpreter evaluates `c` once per thread and keeps the value.
+   In native code, such a value is never freed, so `inc` and `dec` have no effect on it, and λRC
+   marks them as `persistent`. In the interpreter, the value has an ordinary reference count.
+   Without the `inc`, a function that consumes `c` would free the value, and the next use of `c`
+   would read freed memory.
+
 ## Where to read on
 
 1. `Lean.Compiler.Bytecode.Op` lists all instructions.

@@ -257,7 +257,11 @@ local macro_rules
     `(private c_fn $impl $as* : $t := $code
       $[$doc]? @[inline] def $f $params* : NativeCall $t := $kind ($impl $args*))
 
-/-- Whether `lean_dec_ref` can free the object `o`. -/
+/--
+Whether `lean_dec_ref` can free the object `o`. This includes every `o` that several threads share,
+because the other threads can release their references in the meantime. The reference count of such
+an object is negative.
+-/
 private c_fn mayFree (o : Obj) : Bool := "lean_internal_get_rc((lean_object *)#1) <= 1"
 private c_fn decRefImpl (o : Obj) : Unit := "(lean_dec_ref((lean_object *)#1), lean_box(0))"
 /-- Releases a reference to the heap object `o`. -/
@@ -508,6 +512,11 @@ is `none` unless all of the following conditions hold:
 /--
 Moves the captured arguments of `f` after the `ClosureContext` to the first stack slots of `callee`,
 and returns their number. This consumes `f`, for which `closureFn?` must return a function.
+
+The release of `f` never runs other code. If `f` is shared, `callee` first acquires its own
+references to the captured arguments, so they stay alive even if other threads release `f` at the
+same time. The function of `f` also stays in use, because the running environment contains its
+declaration.
 -/
 @[inline] def unpackClosure (f : Obj) (callee : StackFrame) : BaseIO USize := do
   let n := (← closureNumFixed f) - closureFixed

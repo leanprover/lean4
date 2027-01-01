@@ -56,8 +56,8 @@ extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u
 /* `Lean.Compiler.Bytecode.Loop.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
-/* The value stack of the thread. The thread allocates it at the first use and frees it, together with the
-   table of evaluated constants, when it ends. */
+/* The value stack of the thread. The thread allocates it at the first use and frees it when it ends, see
+   `bc_stack`. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
 
 /* The header of a value stack, see `Lean.Compiler.Bytecode.Runtime`. */
@@ -143,6 +143,10 @@ static bc_header * bc_stack() {
     h->top = reinterpret_cast<u64 *>(h + 1);
     g_bc_stack = s;
     register_thread_finalizer([](void * s) {
+        // The release of a cached value can run bytecode, which needs the value stack. The interpreters that
+        // start for this must not leave caches behind.
+        g_finalizing_caches = true;
+        delete std::exchange(interpreter::left_caches(), nullptr);
 #ifdef BC_LEAK_ROOTS
         __lsan_unregister_root_region(s, bc_stack_mask + 1 - BC_STACK_GUARD);
 #endif
@@ -259,15 +263,15 @@ struct bc_decl {
     explicit bc_decl(decl const & d): m_decl(d), m_symbol(box(0)) {}
 };
 
-/* All functions of the process. A thread must hold `m_mutex` to access the fields, except to read
-   `m_num_const_sites`. A thread also holds `m_mutex` while it lowers a function. */
+/* All functions of the process. A thread must hold `m_mutex` to access the fields. It also holds `m_mutex`
+   while it lowers a function. */
 struct bc_state {
     std::mutex m_mutex;
     std::map<lean_object *, bc_decl> m_decls; // keyed by `m_decl`
     size_t m_sweep_size = 4096; // the size of `m_decls` that triggers the next sweep
     size_t m_num_fns = 0; // the used part of `bc_rt_table`
     std::vector<bc_rt *> m_free_fns; // the unused pairs of entries in this part, given by their first entries
-    std::atomic<size_t> m_num_const_sites{0};
+    size_t m_num_const_sites = 0; // the number of entries that constants have got so far, including the free ones
     std::vector<uint32_t> m_free_const_sites;
     bc_fn * m_cur = nullptr; // the function being lowered
 
@@ -281,6 +285,10 @@ struct bc_state {
         if (!bc_rt_table) lean_internal_panic_out_of_memory();
     }
 
+    /* Forgets the sites of `d`. Other constants can then get the entries of `d` in the tables of evaluated
+       constants, although these tables still contain the old values. An old value is valid only for the
+       caches that own it. These caches also own an environment for which the function of `d` ran. This
+       function stays in use as long as the environment exists, so the caches no longer exist now. */
     void free_sites(bc_fn & d) {
         for (bc_site & s : d.m_sites) if (s.m_const_idx != UINT32_MAX) m_free_const_sites.push_back(s.m_const_idx);
         d.m_sites.clear();
@@ -289,7 +297,11 @@ struct bc_state {
     std::map<lean_object *, bc_decl>::iterator erase(std::map<lean_object *, bc_decl>::iterator it) {
         for (bc_fn & e : it->second.m_fns) free_sites(e);
         if (bc_rt * f = it->second.m_rts) {
-            for (int i : {0, 1}) __atomic_store_n(&f[i].decl, nullptr, __ATOMIC_RELAXED);
+            for (int i : {0, 1}) {
+                __atomic_store_n(&f[i].decl, nullptr, __ATOMIC_RELAXED);
+                __atomic_store_n(&f[i].code, &f[i].link, __ATOMIC_RELAXED);
+                __atomic_store_n(&f[i].consts, nullptr, __ATOMIC_RELAXED);
+            }
             m_free_fns.push_back(f);
         }
         return m_decls.erase(it);
@@ -538,7 +550,8 @@ extern "C" void bc_link(bc_rt * f, u64 * fp) {
 }
 
 /* The instruction `site_call`: applies the declaration that `s` names to the `n` arguments in the stack
-   slots `args`. */
+   slots `args`. The number `n` has no small limit, so the arguments stay on the value stack, and
+   `call_values` boxes them in place. */
 extern "C" u64 bc_site_call(bc_site * s, u64 * args, uint32_t n) {
     name const & fn = TO_REF(name, s->m_fn);
     if (s->m_pap) return reinterpret_cast<u64>(g_interpreter->mk_pap(fn, s->m_mod, n, reinterpret_cast<object **>(args)));
@@ -555,7 +568,7 @@ extern "C" u64 bc_load_const(bc_site * s) {
     size_t i = s->m_const_idx;
     if (i >= h->capacity) {
         size_t n = 64;
-        while (n < g_bc->m_num_const_sites) n *= 2;
+        while (n <= i) n *= 2;
         u64 * t = static_cast<u64 *>(calloc(n, 2 * sizeof(u64)));
         if (!t) lean_internal_panic_out_of_memory();
         std::copy(h->constants, h->constants + 2 * h->capacity, t);

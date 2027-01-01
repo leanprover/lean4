@@ -569,8 +569,7 @@ struct interpreter {
         m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
         m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
         m_symbol_cache(m_caches->m_symbol_cache) {
-        // Finalizers run in reverse order: this call registers the one of the value stack before the one of
-        // the caches, whose values can need the value stack when they are dropped.
+        // the finalizer of the value stack also deletes the caches that this interpreter leaves behind
         bc_stack();
     }
 
@@ -723,18 +722,8 @@ interpreter::caches * interpreter::take_caches(object * env, bool prefer_native)
 }
 
 void interpreter::leave_caches(caches * c) {
-    caches *& left = left_caches();
-    LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
-    if (!g_finalizer_registered) {
-        g_finalizer_registered = true;
-        register_thread_finalizer([](void *) {
-            // A reentrant interpreter must not leave another cache after this finalizer runs.
-            g_finalizing_caches = true;
-            delete std::exchange(left_caches(), nullptr);
-        }, nullptr);
-    }
     // Dropping a cached value can synchronously reenter the interpreter.
-    delete std::exchange(left, c);
+    delete std::exchange(left_caches(), c);
 }
 
 #include "library/ir_bytecode.h"

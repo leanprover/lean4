@@ -12,3 +12,4 @@ public import Lean.Kernel.VM.Compare
 public import Lean.Kernel.VM.PArray
 public import Lean.Kernel.VM.Run
 public import Lean.Kernel.VM.Spec
+public import Lean.Kernel.VM.ValRep

@@ -44,12 +44,12 @@ public structure PArray (α : Type u) where
 namespace PNode
 
 mutual
-public def toList : PNode α → List α
+@[expose] public def toList : PNode α → List α
   | .empty => []
   | .leaf xs => xs.toList
   | .node cs => listToList cs.toList
 
-public def listToList : List (PNode α) → List α
+@[expose] public def listToList : List (PNode α) → List α
   | [] => []
   | c :: cs => toList c ++ listToList cs
 end
@@ -763,7 +763,7 @@ end PNode
 
 namespace PArray
 
-public def empty : PArray α := {}
+@[expose] public def empty : PArray α := {}
 
 @[inline] public def tailOff (a : PArray α) : Nat := a.blocks <<< 5
 
@@ -771,7 +771,7 @@ public def empty : PArray α := {}
 
 @[inline] public def isEmpty (a : PArray α) : Bool := a.size == 0
 
-public def toList (a : PArray α) : List α :=
+@[expose] public def toList (a : PArray α) : List α :=
   a.root.toList ++ a.tail.toList
 
 public def WF (a : PArray α) : Prop :=

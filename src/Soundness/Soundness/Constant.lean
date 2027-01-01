@@ -19,12 +19,12 @@ universe u
 
 variable {V : Type u} [SetTheory V] {M : Interpretation V} {s : Scope} {env : Decls}
   {ev : Spec.Eval} {args : Args V} {v : Spec.Value} {n : Name} {us : List Nat}
-  {limit : Nat} {C : ConstantInfo → Prop}
+  {limit fuel : Nat} {C : ConstantInfo → Prop}
 
 /-! Environment lookup, definition unfolding, structure η, quotients and equality. -/
 
 public def Ordinary (env : Decls) (n : Name) (k : Nat) : Prop :=
-  ∀ limit, Spec.primitive? env limit n k = none
+  ∀ limit fuel, Spec.primitive? env limit fuel n k = none
 
 /-- The body used by the evaluator is the body of a declaration in the model. -/
 @[expose] public def Definition (s : Scope) (M : Interpretation V) (C : ConstantInfo → Prop)
@@ -144,9 +144,9 @@ theorem ordinary (m : IsModel V M C) (hp : Ordinary env n us.length)
     (hd : Stored s env M C n us (lookup env n))
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M n us) (args.map Prod.snd)) (hn : appList (M n us) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev n us.length (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev n us.length (args.map Prod.fst) = some v) :
     Form s env M v (appList (M n us) (args.map Prod.snd)) := by
-  simp only [Spec.constant, hp limit] at h
+  simp only [Spec.constant, hp limit fuel] at h
   unfold lookup at hd
   generalize he : env.find? n = res at hd h
   cases hd <;> simp [guard, failure] at h <;> split at h <;> simp_all only [Option.bind_none,

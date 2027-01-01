@@ -19,7 +19,7 @@ universe u
 
 variable {V : Type u} [SetTheory V] {M : Interpretation V} {s : Scope} {env : Decls}
   {ev : Spec.Eval} {args : Args V} {v : Spec.Value} {n : Name} {us : List Nat}
-  {limit : Nat} {C : ConstantInfo → Prop}
+  {limit fuel : Nat} {C : ConstantInfo → Prop}
 
 /-! Equality elimination and literal operations. -/
 
@@ -106,9 +106,9 @@ theorem formBool {b} (hl : ∀ b, Layout env (tag b) 0 0 0) :
   .ctor [] .nil ⟨[], [], hl _, trivial, rfl⟩
 
 set_option maxHeartbeats 800000 in
-theorem binaryOp (op : Binary M n) (env : Decls) (limit : Nat) (s : Scope)
+theorem binaryOp (op : Binary M n) (env : Decls) (limit fuel : Nat) (s : Scope)
     (hl : ∀ b, Layout env (tag b) 0 0 0) :
-    ∃ f, Spec.primitive? env limit n 0 = some (Spec.binary f) ∧
+    ∃ f, Spec.primitive? env limit fuel n 0 = some (Spec.binary f) ∧
       ∀ a b v, f a b = some v →
         Form s env M v (appList (M n []) [natLitVal M a, natLitVal M b]) := by
   cases op with
@@ -196,9 +196,9 @@ theorem binary (op : Binary M n) (hd : DataArgs (M n []) 2)
     (hl : ∀ b, Layout env (tag b) 0 0 0)
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M n []) (args.map Prod.snd)) (hn : appList (M n []) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev n 0 (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev n 0 (args.map Prod.fst) = some v) :
     Form s env M v (appList (M n []) (args.map Prod.snd)) := by
-  obtain ⟨f, hp, ho⟩ := binaryOp op env limit s hl
+  obtain ⟨f, hp, ho⟩ := binaryOp op env limit fuel s hl
   have he : Spec.binary f ev (args.map Prod.fst) = some v := by
     simpa [Spec.constant, hp] using h
   match args with
@@ -228,7 +228,7 @@ theorem succ (hd : DataArgs (M ``Nat.succ []) 1)
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M ``Nat.succ []) (args.map Prod.snd))
     (hn : appList (M ``Nat.succ []) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev ``Nat.succ 0 (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev ``Nat.succ 0 (args.map Prod.fst) = some v) :
     Form s env M v (appList (M ``Nat.succ []) (args.map Prod.snd)) := by
   match args with
   | [x] =>
@@ -267,7 +267,7 @@ theorem byteSize (m : IsModel V M C) (law : SizeLaw M) (hd : DataArgs (M ``ByteA
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M ``ByteArray.size []) (args.map Prod.snd))
     (hn : appList (M ``ByteArray.size []) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev ``ByteArray.size 0 (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev ``ByteArray.size 0 (args.map Prod.fst) = some v) :
     Form s env M v (appList (M ``ByteArray.size []) (args.map Prod.snd)) := by
   match args with
   | [x] =>
@@ -292,7 +292,7 @@ theorem byteGet (m : IsModel V M C) (law : GetLaw M) (hd : DataArgs (M ``ByteArr
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M ``ByteArray.getAsNat! []) (args.map Prod.snd))
     (hn : appList (M ``ByteArray.getAsNat! []) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev ``ByteArray.getAsNat! 0 (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev ``ByteArray.getAsNat! 0 (args.map Prod.fst) = some v) :
     Form s env M v (appList (M ``ByteArray.getAsNat! []) (args.map Prod.snd)) := by
   match args with
   | [x, i] =>
@@ -325,10 +325,10 @@ theorem eqRec (hu : us.length = 2) (q : HasEqRec env) (law : KLaw M us)
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M ``Eq.rec us) (args.map Prod.snd))
     (hn : appList (M ``Eq.rec us) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev ``Eq.rec us.length (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev ``Eq.rec us.length (args.map Prod.fst) = some v) :
     Form s env M v (appList (M ``Eq.rec us) (args.map Prod.snd)) := by
-  have hp : Spec.primitive? env limit ``Eq.rec 2 = some (Spec.eqRec env) := by
-    change (if Spec.hasEqRec env then some (Spec.eqRec env) else none) = _
+  have hp : Spec.primitive? env limit fuel ``Eq.rec 2 = some (Spec.eqRec env fuel) := by
+    change (if Spec.hasEqRec env then some (Spec.eqRec env fuel) else none) = _
     rw [show Spec.hasEqRec env = true from q]; rfl
   rw [hu] at h
   simp [Spec.constant, hp] at h
@@ -354,7 +354,7 @@ theorem constant (m : IsModel V M C) (entry : Entry s env M C n us)
     (hl : ∀ b, Layout env (tag b) 0 0 0)
     (ih : Simulates s env M ev) (ha : Related s M args)
     (hs : SpineOk (M n us) (args.map Prod.snd)) (hn : appList (M n us) (args.map Prod.snd) ≠ pt)
-    (h : Spec.constant env limit ev n us.length (args.map Prod.fst) = some v) :
+    (h : Spec.constant env limit fuel ev n us.length (args.map Prod.fst) = some v) :
     Form s env M v (appList (M n us) (args.map Prod.snd)) := by
   cases entry with
   | ordinary hp hd => exact ordinary m hp hd ih ha hs hn h

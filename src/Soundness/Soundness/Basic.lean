@@ -337,8 +337,8 @@ public structure LiteralLaws (s : Scope) (env : Decls) (M : Interpretation V)
     Constructed env M ``List.cons [byte M b, bytes M bs] (bytes M (b :: bs))
 
 theorem byteList_result {P} (laws : LiteralLaws s env M P) (hp : s.proj ``ByteArray 0)
-    {b : ByteArray} {i limit}
-    (h : Spec.step env limit ev (.byteList b i) (args.map Prod.fst) = some v) :
+    {b : ByteArray} {i limit fuel}
+    (h : Spec.step env limit fuel ev (.byteList b i) (args.map Prod.fst) = some v) :
     Form s env M v (appList (bytes M (b.data.toList.drop i)) (args.map Prod.snd)) := by
   cases args with
   | cons => contradiction

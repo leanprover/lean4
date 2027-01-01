@@ -47,7 +47,7 @@ def markStdInit (c : Cache) : Cache :=
 
 def addDecl (c : Cache) (n : Name) (d : Decl) : Nat × Cache :=
   let idx := c.decls.size
-  (idx, { decls := c.decls.push d, byName := c.byName.insert n (.compiled idx) })
+  (idx, { c with decls := c.decls.push d, byName := c.byName.insert n (.compiled idx) })
 
 def addUnknown (c : Cache) (n : Name) : Cache :=
   { c with byName := c.byName.insert n .unknown }

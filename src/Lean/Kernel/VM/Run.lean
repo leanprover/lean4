@@ -20,13 +20,15 @@ import Init.Tactics
 
 namespace Lean.Kernel.VM.Run
 
-public structure Config where
+@[expose] public section
+
+structure Config where
   env      : Decls
   cache    : Cache
   maxBytes : Nat := 134217728
   maxDepth : Nat := 32768
 
-public structure StepResult (limit : Nat) where
+structure StepResult (limit : Nat) where
   val   : Value
   state : State
   le    : state.steps ≤ limit
@@ -39,77 +41,82 @@ public structure StepResult (limit : Nat) where
   | 0 => none
   | k + 1 => some ⟨{ s with steps := k }, by simp⟩
 
-public def packCtor (maxBytes : Nat) (name : Name) (tag : Nat) (fields : Array Value) :
+@[inline] def stuckReasonOf : Value → Name
+  | .stuck r => r
+  | .erased => `erased
+  | _ => `typeMismatch
+
+def packCtor (maxBytes : Nat) (name : Name) (tag : Nat) (fields : Array Value) :
     Option Value :=
   if name == ``Nat.zero && fields.isEmpty then
     some (.nat 0)
   else if name == ``Nat.succ && fields.size == 1 then
     match fields[0]! with
     | .nat n => if Spec.numBytes (n + 1) ≤ maxBytes then some (.nat (n + 1)) else none
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Int.ofNat && fields.size == 1 then
     match fields[0]! with
     | .nat n => some (.int (.ofNat n))
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Int.negSucc && fields.size == 1 then
     match fields[0]! with
     | .nat n => some (.int (.negSucc n))
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Fin.mk && fields.size == 2 then
     match fields[0]! with
     | .nat n => some (.word .fin n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``BitVec.ofFin && fields.size == 1 then
     match fields[0]! with
     | .word .fin n => some (.word .bitvec n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``UInt8.ofBitVec && fields.size == 1 then
     match fields[0]! with
     | .word .bitvec n => some (.word .u8 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``UInt16.ofBitVec && fields.size == 1 then
     match fields[0]! with
     | .word .bitvec n => some (.word .u16 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``UInt32.ofBitVec && fields.size == 1 then
     match fields[0]! with
     | .word .bitvec n => some (.word .u32 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``UInt64.ofBitVec && fields.size == 1 then
     match fields[0]! with
     | .word .bitvec n => some (.word .u64 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Int8.ofUInt8 && fields.size == 1 then
     match fields[0]! with
     | .word .u8 n => some (.word .i8 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Int16.ofUInt16 && fields.size == 1 then
     match fields[0]! with
     | .word .u16 n => some (.word .i16 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Int32.ofUInt32 && fields.size == 1 then
     match fields[0]! with
     | .word .u32 n => some (.word .i32 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Int64.ofUInt64 && fields.size == 1 then
     match fields[0]! with
     | .word .u64 n => some (.word .i64 n)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else if name == ``Array.mk && fields.size == 1 then
     match fields[0]!.toList? maxItems with
     | some xs => some (.array false (PArray.ofArray xs))
     | none =>
       match fields[0]! with
-      | .ctor c _ _ => if c == ``List.cons then none else some (.ctor name tag fields)
-      | _ => some (.ctor name tag fields)
+      | .ctor c _ _ => if c == ``List.cons then none else some (.stuck `typeMismatch)
+      | v => some (.stuck (stuckReasonOf v))
   else if name == ``Vector.mk && fields.size == 2 then
     match fields[0]! with
     | .array false xs => some (.array true xs)
-    | _ => some (.ctor name tag fields)
+    | v => some (.stuck (stuckReasonOf v))
   else
     some (.ctor name tag fields)
 
-public def unpackFor (env : Decls) (induct : Name) (v : Value) :
+def unpackFor (env : Decls) (induct : Name) (v : Value) :
     Option (Name × Array Value) :=
   match v with
   | .ctor c _ fs =>
@@ -128,12 +135,7 @@ public def unpackFor (env : Decls) (induct : Name) (v : Value) :
 @[inline] def checkNum (limit : Nat) (n : Nat) : Option Value :=
   if Spec.numBytes n ≤ limit then some (.nat n) else none
 
-@[inline] def stuckReasonOf : Value → Name
-  | .stuck r => r
-  | .erased => `erased
-  | _ => `typeMismatch
-
-public def evalNatOp (cfg : Config) (op : NatOp) (args : Array Value) : Option Value :=
+def evalNatOp (cfg : Config) (op : NatOp) (args : Array Value) : Option Value :=
   match op with
   | .succ =>
     if h : args.size == 1 then
@@ -225,7 +227,7 @@ macro "vm_decreasing" : tactic =>
 
 mutual
 
-public def force (cfg : Config) (depth : Nat) (v : Value) (s : State) :
+def force (cfg : Config) (depth : Nat) (v : Value) (s : State) :
     Option (StepResult s.steps) :=
   match v with
   | .thunk addr =>
@@ -262,7 +264,7 @@ public def force (cfg : Config) (depth : Nat) (v : Value) (s : State) :
 termination_by (s.steps, 0, 0, 0)
 decreasing_by vm_decreasing
 
-public def apply (cfg : Config) (depth : Nat) (fn : Value) (args : Array Value) (s : State) :
+def apply (cfg : Config) (depth : Nat) (fn : Value) (args : Array Value) (s : State) :
     Option (StepResult s.steps) :=
   match force cfg depth fn s with
   | none => none
@@ -305,36 +307,33 @@ public def apply (cfg : Config) (depth : Nat) (fn : Value) (args : Array Value) 
 termination_by (s.steps, 1, 0, 0)
 decreasing_by vm_decreasing
 
-public def sameData (cfg : Config) (depth : Nat) (checksLeft : Nat)
+def sameData (cfg : Config) (depth : Nat)
     (pairs : List (Value × Value)) (s : State) :
     Option { p : Bool × State // p.2.steps ≤ s.steps } :=
   match pairs with
   | [] => some ⟨(true, s), Nat.le_refl _⟩
   | (x, y) :: rest =>
-    match checksLeft with
-    | 0 => none
-    | checks' + 1 =>
-      match tick? s with
+    match tick? s with
+    | none => none
+    | some ⟨s₁, hlt⟩ =>
+      match force cfg depth x s₁ with
       | none => none
-      | some ⟨s₁, hlt⟩ =>
-        match force cfg depth x s₁ with
+      | some rx =>
+        have hrx : rx.state.steps < s.steps := Nat.lt_of_le_of_lt rx.le hlt
+        match force cfg depth y rx.state with
         | none => none
-        | some rx =>
-          have hrx : rx.state.steps < s.steps := Nat.lt_of_le_of_lt rx.le hlt
-          match force cfg depth y rx.state with
-          | none => none
-          | some ry =>
-            have hry : ry.state.steps < s.steps := Nat.lt_of_le_of_lt ry.le hrx
-            match Compare.compareHead cfg.env rx.val ry.val with
-            | some more =>
-              match sameData cfg depth checks' (more ++ rest) ry.state with
-              | some ⟨res, hle⟩ => some ⟨res, Nat.le_of_lt (Nat.lt_of_le_of_lt hle hry)⟩
-              | none => none
-            | none => some ⟨(false, ry.state), Nat.le_of_lt hry⟩
+        | some ry =>
+          have hry : ry.state.steps < s.steps := Nat.lt_of_le_of_lt ry.le hrx
+          match Compare.compareHead cfg.env rx.val ry.val with
+          | some more =>
+            match sameData cfg depth (more ++ rest) ry.state with
+            | some ⟨res, hle⟩ => some ⟨res, Nat.le_of_lt (Nat.lt_of_le_of_lt hle hry)⟩
+            | none => none
+          | none => some ⟨(false, ry.state), Nat.le_of_lt hry⟩
 termination_by (s.steps, 2, 0, 0)
 decreasing_by vm_decreasing
 
-public def evalArgs (cfg : Config) (depth : Nat) (forceEach : Bool)
+def evalArgs (cfg : Config) (depth : Nat) (forceEach : Bool)
     (cs : Array Code) (i : Nat) (acc : Array Value) (env : Array Value) (s : State) :
     Option { p : Array Value × State // p.2.steps ≤ s.steps } :=
   if h : i < cs.size then
@@ -360,7 +359,7 @@ public def evalArgs (cfg : Config) (depth : Nat) (forceEach : Bool)
 termination_by (s.steps, 3, Code.arraySize cs, cs.size - i)
 decreasing_by vm_decreasing
 
-public def evalCtorFields (cfg : Config) (depth : Nat) (lazyMask : Nat)
+def evalCtorFields (cfg : Config) (depth : Nat) (lazyMask : Nat)
     (cs : Array Code) (i : Nat) (acc : Array Value) (env : Array Value) (s : State) :
     Option { p : Array Value × State // p.2.steps ≤ s.steps } :=
   if h : i < cs.size then
@@ -389,7 +388,7 @@ public def evalCtorFields (cfg : Config) (depth : Nat) (lazyMask : Nat)
 termination_by (s.steps, 3, Code.arraySize cs, cs.size - i)
 decreasing_by vm_decreasing
 
-public def findBranch (bs : Array (Name × Nat × Code)) (i : Nat)
+def findBranch (bs : Array (Name × Nat × Code)) (i : Nat)
     (ctor : Name) (nfields : Nat) (env : Array Value) (fields : Array Value)
     (cfg : Config) (depth : Nat) (s : State) :
     Option (StepResult s.steps) :=
@@ -406,7 +405,7 @@ public def findBranch (bs : Array (Name × Nat × Code)) (i : Nat)
 termination_by (s.steps, 3, Code.branchesSize bs, bs.size - i)
 decreasing_by vm_decreasing
 
-public def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State) :
+def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State) :
     Option (StepResult s.steps) :=
   match c with
   | .val v => some ⟨v, s, Nat.le_refl _⟩
@@ -506,15 +505,18 @@ public def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s :
         | none => none
         | some r₂ =>
           have hr₂ : r₂.state.steps ≤ s.steps := Nat.le_trans r₂.le r₁.le
-          match unpackFor cfg.env induct r₂.val with
-          | some (_, fs) =>
-            match fs[idx]? with
-            | some fld =>
-              match force cfg depth fld r₂.state with
-              | some r₃ => some (r₃.widen hr₂)
-              | none => none
-            | none => some ⟨.stuck `projOob, r₂.state, hr₂⟩
-          | none => some ⟨.stuck (stuckReasonOf r₂.val), r₂.state, hr₂⟩
+          if induct == ``Nat then
+            some ⟨.stuck `projNat, r₂.state, hr₂⟩
+          else
+            match unpackFor cfg.env induct r₂.val with
+            | some (_, fs) =>
+              match fs[idx]? with
+              | some fld =>
+                match force cfg depth fld r₂.state with
+                | some r₃ => some (r₃.widen hr₂)
+                | none => none
+              | none => some ⟨.stuck `projOob, r₂.state, hr₂⟩
+            | none => some ⟨.stuck (stuckReasonOf r₂.val), r₂.state, hr₂⟩
   | .cases induct scrut branches =>
     match depth with
     | 0 => none
@@ -654,7 +656,7 @@ public def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s :
                   | some r => some (r.widen hle)
                   | none => none
               else
-                match sameData cfg depth' Spec.maxDataChecks [(xVal, yVal)] s₁ with
+                match sameData cfg depth' [(xVal, yVal)] s₁ with
                 | none => none
                 | some ⟨(ok, s₂), hle₂⟩ =>
                   have hs₂ : s₂.steps ≤ s.steps := Nat.le_trans hle₂ hle
@@ -693,10 +695,13 @@ public def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s :
                   have hrf : rf.state.steps ≤ s.steps := Nat.le_trans rf.le hrm
                   match rf.val with
                   | .nat m =>
-                    let cb := mkFixCallback m stepFn
-                    match apply cfg depth stepFn (#[xVal, cb] ++ extra) rf.state with
-                    | some res => some (res.widen hrf)
-                    | none => none
+                    if Spec.numBytes (m + 1) > cfg.maxBytes then
+                      none
+                    else
+                      let cb := mkFixCallback m stepFn
+                      match apply cfg depth stepFn (#[xVal, cb] ++ extra) rf.state with
+                      | some res => some (res.widen hrf)
+                      | none => none
                   | v => some ⟨.stuck (stuckReasonOf v), rf.state, hrf⟩
             else
               some ⟨.stuck `natFixArity, s₁, hle⟩
@@ -728,13 +733,13 @@ decreasing_by vm_decreasing
 
 end
 
-public structure RunResult where
+structure RunResult where
   answer    : LBool
   reason    : Name := .anonymous
   stepsUsed : Nat  := 0
   deriving Inhabited
 
-public def ensureStdInit (env : Decls) (cache : Cache) : Option Cache :=
+def ensureStdInit (env : Decls) (cache : Cache) : Option Cache :=
   if cache.stdInit then
     some cache
   else if Compare.checkStdInit env then
@@ -742,7 +747,7 @@ public def ensureStdInit (env : Decls) (cache : Cache) : Option Cache :=
   else
     none
 
-public def execute (env : Decls) (cache : Cache) (code : Code)
+def execute (env : Decls) (cache : Cache) (code : Code)
     (fuel : Nat := 16777216) (maxDepth : Nat := 32768) (maxBytes : Nat := 134217728) :
     RunResult :=
   match ensureStdInit env cache with
@@ -765,5 +770,7 @@ public def execute (env : Decls) (cache : Cache) (code : Code)
         | .stuck r => { answer := .undef, reason := r, stepsUsed := used }
         | .erased => { answer := .undef, reason := `erased, stepsUsed := used }
         | _ => { answer := .undef, reason := `nonBool, stepsUsed := used }
+
+end
 
 end Lean.Kernel.VM.Run

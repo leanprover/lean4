@@ -64,6 +64,13 @@ def numFields : WordKind → Nat
   | .fin => 2
   | _ => 1
 
+def unsignedKind : WordKind → WordKind
+  | .i8 => .u8
+  | .i16 => .u16
+  | .i32 => .u32
+  | .i64 => .u64
+  | k => k
+
 end WordKind
 
 inductive NatOp where
@@ -216,6 +223,77 @@ where
           else
             none
     | _, _, _ => none
+
+mutual
+def size : Value → Nat
+  | .nat _ | .int _ | .word _ _ | .thunk _ | .erased | .stuck _ => 1
+  | .quot v => 1 + size v
+  | .ctor _ _ fs | .type _ fs | .fn _ _ fs => 1 + listSize fs.toList
+  | .array _ ⟨root, tail, _, _⟩ => 1 + nodeSize root + listSize tail.toList
+
+def listSize : List Value → Nat
+  | [] => 1
+  | v :: vs => 1 + size v + listSize vs
+
+def nodeSize : PNode Value → Nat
+  | .empty => 1
+  | .leaf xs => 1 + listSize xs.toList
+  | .node cs => 1 + nodeListSize cs.toList
+
+def nodeListSize : List (PNode Value) → Nat
+  | [] => 1
+  | n :: ns => 1 + nodeSize n + nodeListSize ns
+end
+
+theorem listSize_mem_lt {v : Value} {vs : List Value} (h : v ∈ vs) :
+    v.size < listSize vs := by
+  induction vs with
+  | nil => contradiction
+  | cons hd tl ih =>
+    simp only [listSize]
+    rcases List.mem_cons.mp h with rfl | hmem
+    · omega
+    · have := ih hmem; omega
+
+theorem array_elem_size_lt {fs : Array Value} {i : Nat} (hi : i < fs.size) :
+    fs[i].size < 1 + listSize fs.toList := by
+  have h := listSize_mem_lt (Array.getElem_mem_toList hi)
+  omega
+
+mutual
+theorem nodeSize_mem_lt : ∀ {n : PNode Value} {v : Value}, v ∈ n.toList → v.size < nodeSize n
+  | .empty, _, h => by simp [PNode.toList] at h
+  | .leaf xs, _, h => by
+    simp only [PNode.toList] at h
+    have := listSize_mem_lt h
+    simp only [nodeSize]; omega
+  | .node cs, _, h => by
+    simp only [PNode.toList] at h
+    have := nodeListSize_mem_lt h
+    simp only [nodeSize]; omega
+
+theorem nodeListSize_mem_lt : ∀ {ns : List (PNode Value)} {v : Value},
+    v ∈ PNode.listToList ns → v.size < nodeListSize ns
+  | [], _, h => by simp [PNode.listToList] at h
+  | c :: cs, _, h => by
+    simp only [PNode.listToList, List.mem_append] at h
+    simp only [nodeListSize]
+    rcases h with hc | hcs
+    · have := nodeSize_mem_lt hc; omega
+    · have := nodeListSize_mem_lt hcs; omega
+end
+
+theorem parray_elem_size_lt {isVec : Bool} {xs : PArray Value} {i : Nat}
+    (hi : i < xs.toList.length) :
+    xs.toList[i].size < (Value.array isVec xs).size := by
+  have hmem : xs.toList[i] ∈ xs.toList := List.getElem_mem hi
+  cases xs with
+  | mk root tail depth blocks =>
+    simp only [PArray.toList, List.mem_append] at hmem
+    simp only [Value.size, PArray.toList]
+    rcases hmem with hr | ht
+    · have := nodeSize_mem_lt hr; omega
+    · have := listSize_mem_lt ht; omega
 
 end Value
 

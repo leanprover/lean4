@@ -133,6 +133,8 @@ structure Model where
 
 namespace Spec
 
+@[expose] public section
+
 -- Keep only computational syntax. Byte lists represent the data of byte array literals.
 inductive Term where
   | var (i : Nat)
@@ -187,7 +189,7 @@ abbrev Eval := Term → List Term → Option Value
 def bool (b : Bool) : Option Value :=
   some (.ctor (if b then ``Bool.true else ``Bool.false) [])
 
-public def numBytes (a : Nat) : Nat :=
+def numBytes (a : Nat) : Nat :=
   if a < 2^63 then 8 else (a.log2 / 64 + 1) * 8
 
 def numeral (limit n : Nat) : Option Value :=
@@ -221,7 +223,7 @@ def proofField (env : Decls) (type : Expr) (field : Nat) : Bool := Id.run do
 -- trailing proofs have convertible types and can be skipped by proof irrelevance.
 -- Only trailing proofs are stripped so dataFields is a simple prefix length;
 -- constructors with non-trailing erased proofs conservatively fail comparison.
-public def dataFields (env : Decls) (ctor : Name) (size : Nat) : Nat := Id.run do
+def dataFields (env : Decls) (ctor : Name) (size : Nat) : Nat := Id.run do
   if size == 0 then return 0
   let some (.ctorInfo c) := env.find? ctor | return size
   return countData c size
@@ -232,7 +234,7 @@ where
 
 -- The kernel computes field zero of string and byte-array literals.
 -- Compare that field only when eta holds and all later fields are proofs.
-public def literalLayout (env : Decls) (name ctor : Name) (fields : Nat) : Bool := Id.run do
+def literalLayout (env : Decls) (name ctor : Name) (fields : Nat) : Bool := Id.run do
   let some (.inductInfo i) := env.find? name | return false
   let some (.ctorInfo c) := env.find? ctor | return false
   return i.hasEta && c.induct == name && i.ctors == [ctor] && c.numParams == 0 &&
@@ -287,9 +289,6 @@ def Term.isAppOfArity : Term → Name → Nat → Bool
   | .app f _, name, k+1 => f.isAppOfArity name k
   | _, _, _ => false
 
--- Limit the number of pairs inspected by a single K reduction.
-public def maxDataChecks := 16777216
-
 -- Adding Quot checks the types of Eq and its sole constructor (kernel/quot.cpp).
 -- Also check the constructor name and argument layout used by the shortcut.
 def hasEqRec (env : Decls) : Bool := Id.run do
@@ -334,11 +333,11 @@ def isQuot (eval : Eval) (y : Term) : Bool :=
 
 -- Explicit reflexivity and equality between two proofs of the same proposition
 -- need no evaluation of the endpoints.
-def eqRec (env : Decls) (eval : Eval) (args : List Term) : Option Value := do
+def eqRec (env : Decls) (fuel : Nat) (eval : Eval) (args : List Term) : Option Value := do
   let ty::x::_::refl::y::pf::extra := args | none
   guard (pf.isAppOfArity ``Eq.refl 2 || ty.isProp env 0 ||
     (pf.isAppOfArity ``Quot.liftIndepPr1 6 && hasQuotTransport env && isQuot eval y) ||
-    sameData env eval maxDataChecks [x] [y])
+    sameData env eval fuel [x] [y])
   eval refl extra
 
 -- Unfold the ordinary definition when the argument is a constructed byte array.
@@ -348,7 +347,7 @@ def unfoldBytes (env : Decls) (eval : Eval) (name : Name) (args : List Term) :
   guard (d.safety == .safe && d.levelParams.isEmpty)
   eval (term d.value) args
 
-def primitive? (env : Decls) (limit : Nat) (n : Name) (arity : Nat) :
+def primitive? (env : Decls) (limit fuel : Nat) (n : Name) (arity : Nat) :
     Option (Eval → List Term → Option Value) :=
   match n, arity with
   | ``Nat.zero, 0 => some fun _ args => if args.isEmpty then some (.nat 0) else none
@@ -372,7 +371,7 @@ def primitive? (env : Decls) (limit : Nat) (n : Name) (arity : Nat) :
   | ``Nat.shiftLeft, 0 => some (binary fun a b =>
     if b > 0xffffffff || numBytes a + b / 8 + 1 > limit then none else numeral limit (a <<< b))
   | ``Nat.shiftRight, 0 => some (binary fun a b => numeral limit (a >>> b))
-  | ``Eq.rec, 2 => if hasEqRec env then some (eqRec env) else none
+  | ``Eq.rec, 2 => if hasEqRec env then some (eqRec env fuel) else none
   | ``ByteArray.size, 0 => some fun eval args => do
     let [x] := args | none
     let .bytes b ← eval x [] | unfoldBytes env eval n args
@@ -429,9 +428,9 @@ def proofConstructor? (env : Decls) (type : Expr) (numArgs : Nat) : Option Const
   let some (.ctorInfo c) := env.find? ctor | none
   return c
 
-def constant (env : Decls) (limit : Nat) (eval : Eval) (n : Name) (arity : Nat)
+def constant (env : Decls) (limit fuel : Nat) (eval : Eval) (n : Name) (arity : Nat)
     (args : List Term) : Option Value := do
-  if let some op := primitive? env limit n arity then return ← op eval args
+  if let some op := primitive? env limit fuel n arity then return ← op eval args
   let info ← env.find? n
   guard (info.levelParams.length == arity)
   match info with
@@ -471,7 +470,7 @@ def project (env : Decls) (eval : Eval) (s : Name) (i : Nat) (args : List Term) 
     eval (← fields[i]?) args
   | _ => none
 
-def step (env : Decls) (limit : Nat) (eval : Eval) (e : Term) (args : List Term) :
+def step (env : Decls) (limit fuel : Nat) (eval : Eval) (e : Term) (args : List Term) :
     Option Value :=
   match e with
   | .app f x => eval f (x :: args)
@@ -481,7 +480,7 @@ def step (env : Decls) (limit : Nat) (eval : Eval) (e : Term) (args : List Term)
   | .letE a b => eval (subst b a) args
   | .pi dep a b =>
     if dep || !args.isEmpty then none else some (.type none [a, subst b .stuck])
-  | .const n arity => constant env limit eval n arity args
+  | .const n arity => constant env limit fuel eval n arity args
   | .proj s i e => (eval e []).bind (project env eval s i args)
   | .lit (.natVal n) => if args.isEmpty then some (.nat n) else none
   | .lit (.strVal s) => if args.isEmpty then some (.str s) else none
@@ -496,7 +495,7 @@ def step (env : Decls) (limit : Nat) (eval : Eval) (e : Term) (args : List Term)
 
 def eval (env : Decls) (limit : Nat) : Nat → Eval
   | 0 => fun _ _ => none
-  | fuel+1 => step env limit (eval env limit fuel)
+  | fuel+1 => step env limit fuel (eval env limit fuel)
 
 def observe : Option Value → LBool
   | some (.ctor ``Bool.true []) => .true
@@ -504,10 +503,12 @@ def observe : Option Value → LBool
   | _ => .undef
 
 /-- Evaluate by direct substitution with a recursion depth bound. -/
-public def evalBool (env : Decls) (e : Expr) (fuel : Nat)
+def evalBool (env : Decls) (e : Expr) (fuel : Nat)
     (maxBytes := 134217728) : LBool :=
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then .undef
   else observe (eval env maxBytes fuel (term e) [])
+
+end
 
 end Spec
 end Lean.Kernel.VM

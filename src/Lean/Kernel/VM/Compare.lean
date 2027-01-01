@@ -24,7 +24,9 @@ environment lookups or cross-representation unpacking.
 
 namespace Lean.Kernel.VM.Compare
 
-public def hasStandardCtor (env : Decls) (indName ctorName : Name)
+@[expose] public section
+
+def hasStandardCtor (env : Decls) (indName ctorName : Name)
     (numLevels numParams numFields dataCount : Nat) : Bool :=
   match env.find? indName, env.find? ctorName with
   | some (.inductInfo _), some (.ctorInfo c) =>
@@ -33,8 +35,15 @@ public def hasStandardCtor (env : Decls) (indName ctorName : Name)
       Spec.dataFields env ctorName numFields == dataCount
   | _, _ => false
 
+def hasStandardQuot (env : Decls) : Bool :=
+  match env.find? ``Quot.mk, env.find? ``Quot.lift with
+  | some (.quotInfo mkInfo), some (.quotInfo liftInfo) =>
+    mkInfo.kind == .ctor && mkInfo.levelParams.length == 1 &&
+      liftInfo.kind == .lift && liftInfo.levelParams.length == 2
+  | _, _ => false
+
 /-- Check once per environment that standard `Init` types have their expected constructor layouts. -/
-public def checkStdInit (env : Decls) : Bool :=
+def checkStdInit (env : Decls) : Bool :=
   -- Check late `Init` declarations first so pre-`Init` environments fail in one lookup.
   hasStandardCtor env ``Vector ``Vector.mk 1 2 2 1 &&
   hasStandardCtor env ``Int64 ``Int64.ofUInt64 0 0 1 1 &&
@@ -58,9 +67,11 @@ public def checkStdInit (env : Decls) : Bool :=
   hasStandardCtor env ``Bool ``Bool.false 0 0 0 0 &&
   hasStandardCtor env ``Bool ``Bool.true 0 0 0 0 &&
   Spec.literalLayout env ``ByteArray ``ByteArray.mk 1 &&
-  Spec.literalLayout env ``String ``String.ofByteArray 2
+  Spec.literalLayout env ``String ``String.ofByteArray 2 &&
+  Spec.hasEqRec env &&
+  hasStandardQuot env
 
-public def compareHead (env : Decls) (a b : Value) : Option (List (Value × Value)) :=
+def compareHead (env : Decls) (a b : Value) : Option (List (Value × Value)) :=
   match a, b with
   | .nat x, .nat y => if x == y then some [] else none
   | .int x, .int y => if x == y then some [] else none
@@ -83,5 +94,7 @@ public def compareHead (env : Decls) (a b : Value) : Option (List (Value × Valu
     else
       none
   | _, _ => none
+
+end
 
 end Lean.Kernel.VM.Compare

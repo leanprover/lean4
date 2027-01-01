@@ -52,7 +52,6 @@ import all Lean.Kernel.VM.Core.ListSet
 import all Lean.Kernel.VM.Core.ListEq
 import all Lean.Kernel.VM.Core.Lex
 import all Lean.Kernel.VM.Core.Flatten
-import all Lean.Kernel.VM.Core.ListFold
 import all Lean.Kernel.VM.Core.Walk
 import all Lean.Kernel.VM.Core.Fix
 import all Lean.Kernel.VM.Core.Division
@@ -343,7 +342,7 @@ def namedApplication (lib : Library env) (next : Lower env) (n : @& Name) :
     if n == ``List.forIn' then
       if let some x := EmptyLoop.emit lib.emptyLoop next Γ e ds then return x
     if n == ``List.foldl || n == ``List.foldr then
-      return ← ListFold.lowerFold lib.lists (fusibleNatOp env) next (callDefinition lib.nums next) Γ e ds
+      return ← Fuse.Scan.lowerFold lib.lists (fusibleNatOp env) next (callDefinition lib.nums next) Γ e ds
     if n == ``List.reverseAux then
       return ← lowerReverse lib.lists next (callDefinition lib.nums next) Γ e ds
     if let some x := Search.lowerFind lib.lists next Γ e ds then return x

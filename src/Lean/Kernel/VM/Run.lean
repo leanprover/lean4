@@ -12,7 +12,6 @@ public import Lean.Kernel.VM.Compare
 public import Lean.Kernel.VM.Scalar
 public import Lean.Kernel.VM.Arrays
 public import Lean.Kernel.VM.ListOps
-public import Lean.Kernel.VM.ListSum
 public import Lean.Kernel.VM.DivisionBasic
 import Std.Data.HashMap.Lemmas
 
@@ -36,7 +35,7 @@ inductive Origin : Name → Prim → Type where
       Origin .anonymous (.general 6 26 f)
   | find (key : Value → Value) :
       Origin .anonymous (.binary fun cap v => Find.scan key cap 1048576 v)
-  | sum : Origin .anonymous ListSum.prim
+  | sum : Origin .anonymous Traversal.sumPrim
   | division (op : Division.Loop) (name : Name) (mask : Nat) :
       Origin .anonymous (op.prim name mask)
   | compare (op : Scalar.Comparison) : Origin .anonymous op.prim

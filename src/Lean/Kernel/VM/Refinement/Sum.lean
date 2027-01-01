@@ -30,7 +30,6 @@ import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Derive
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.ArrayOpsProofs
-import all Lean.Kernel.VM.ListSum
 import all Lean.Kernel.VM.Refinement.Literal
 import all Lean.Kernel.VM.Refinement.ChunkRead
 import all Lean.Kernel.VM.Symbolic
@@ -90,50 +89,43 @@ theorem scan (lim : EnoughBytes c) (spec : Step c p (body p)) (step : Step c p q
     (ct : Closed t) (layout : Chunk.Layout v xs r)
     (sp : Spine c.model (fun x z => (NatRep c).holds (x,s) z) xs r t)
     (freshQ : ∀ x y, fill (inputs t x y) q = fill (inputs t) q)
-    (fuel acc : Nat) :
-    (∃ n, ListSum.scan fuel acc v = .nat (acc+n) ∧
-      (Scalar.bounded n → Returns c (fill (inputs t) q) [] (.nat n))) ∨
-    ∃ why, ListSum.scan fuel acc v = .stuck why := by
+    (fuel acc : Nat) (hacc : Scalar.bounded acc) :
+    (∃ n, Traversal.fold Traversal.addNat fuel (.nat acc) v = .nat (acc+n) ∧
+      Scalar.bounded (acc+n) ∧ Returns c (fill (inputs t) q) [] (.nat n)) ∨
+    ∃ why, Traversal.fold Traversal.addNat fuel (.nat acc) v = .stuck why := by
   have cs : Closed .stuck := fun _ _ => rfl
-  induction fuel generalizing t v xs r q acc with
-  | zero => exact .inr ⟨_,rfl⟩
-  | succ k ih =>
-    cases layout with
-    | blocked why => exact .inr ⟨_,rfl⟩
-    | nil =>
-      cases sp with
-      | nil g =>
-        refine .inl ⟨0,rfl,fun _ => Returns.of_gives
-          (run_ok (slots_closed cs cs cs cs ct cs cs) ?_ step.1 ⟨0,fun _ _ => rfl⟩)⟩
-        intro i hi
-        simp only [List.mem_singleton] at hi
-        subst i
-        exact ⟨_,g,fun _ => rfl⟩
-    | @cons x xs v tail r head suffix =>
-      cases sp with
-      | @cons _ _ _ _ u w hv hu hw hg rest =>
-        rw [← freshQ u w, ListSum.scan, head]
-        simp only [show #[x,tail][0]! = x from rfl,show #[x,tail][1]! = tail from rfl]
-        obtain ⟨m,eq,_,rx⟩|⟨why,eq⟩ := hv
-        · change x = .nat m at eq
-          subst x
-          obtain ⟨n,h,res⟩|bad := ih spec hw suffix rest (fresh p w) (acc+m)
-          · refine .inl ⟨m+n,by rw [← Nat.add_assoc]; exact h,fun small => ?_⟩
-            have add : Returns c (bin ``Nat.add u (fill (inputs w) (body p))) [] (.nat (m+n)) :=
-              .binary (op := fun a b => Spec.numeral c.limit (a+b)) rfl rx
-                (res (bounded_of_le small (Nat.le_add_left _ _))) (numeral_ok lim small)
-            refine Returns.of_gives (run_ok (slots_closed cs cs cs cs ct hu hw) ?_ step.2 ?_)
-            · intro i hi
-              simp only [List.mem_singleton] at hi
-              subst i
-              exact ⟨_,hg,fun _ => rfl⟩
-            · simp only [job,List.map,fill]
-              rw [advance]
-              exact add.unapp.unapp.gives
-          · exact .inr bad
-        · change x = .stuck why at eq
-          subst x
-          exact .inr ⟨_,rfl⟩
+  let Inv : Pattern × Nat → Value → Spec.Term → Prop := fun st val t' =>
+    val = .nat st.2 ∧ Scalar.bounded st.2 ∧ Step c p st.1 ∧
+      ∀ x y, fill (inputs t' x y) st.1 = fill (inputs t') st.1
+  let Post : Pattern × Nat → Value → Spec.Term → Prop := fun st res t' =>
+    (∃ n, res = .nat (st.2+n) ∧ Scalar.bounded (st.2+n) ∧
+      Returns c (fill (inputs t') st.1) [] (.nat n)) ∨
+    ∃ why, res = .stuck why
+  refine TraversalRule.foldAux (Inv := Inv) (Post := Post)
+    (fun _ why _ => .inr ⟨why,rfl⟩) ?_ ?_ (σ := (q,acc)) ct ⟨rfl,hacc,step,freshQ⟩ layout sp fuel
+  · rintro ⟨q',n'⟩ val t' ct' ⟨rfl,hb,step',_⟩ g
+    refine .inl ⟨0,by simp,by simpa,Returns.of_gives
+      (run_ok (slots_closed cs cs cs cs ct' cs cs) ?_ step'.1 ⟨0,fun _ _ => rfl⟩)⟩
+    intro i hi; obtain rfl := List.mem_singleton.mp hi; exact ⟨_,g,fun _ => rfl⟩
+  · rintro ⟨q',n'⟩ val x t' u w ct' hu hw ⟨rfl,_,step',fresh'⟩ hv hg
+    rcases hv with ⟨m,eq,_,rx⟩ | ⟨why,eq⟩
+    · change x = .nat m at eq; subst x
+      by_cases fit : Scalar.bounded (n' + m)
+      · refine .inr ⟨(body p, n' + m),
+          ⟨by simp [Traversal.combineStep,Traversal.addNat,fit], fit, spec, fresh p w⟩,
+          fun res hres => hres.imp_left ?_⟩
+        rintro ⟨n,heq,hfit,rn⟩
+        have small : Scalar.bounded (m + n) := bounded_of_le hfit (by omega)
+        have add : Returns c (bin ``Nat.add u (fill (inputs w) (body p))) [] (.nat (m+n)) :=
+          .binary (op := fun a b => Spec.numeral c.limit (a+b)) rfl rx rn (numeral_ok lim small)
+        refine ⟨m+n, by rwa [← Nat.add_assoc], by rwa [← Nat.add_assoc], ?_⟩
+        rw [← fresh' u w]
+        refine Returns.of_gives (run_ok (slots_closed cs cs cs cs ct' hu hw) ?_ step'.2 ?_)
+        · intro i hi; obtain rfl := List.mem_singleton.mp hi; exact ⟨_,hg,fun _ => rfl⟩
+        · simp only [job,List.map,fill]; rw [advance]; exact add.unapp.unapp.gives
+      · exact .inl ⟨`scalarLimit, by simp [Traversal.combineStep,Traversal.addNat,fit]⟩
+    · change x = .stuck why at eq; subst x
+      exact .inl ⟨why, rfl⟩
 
 def expr (src : Expr) (u w : Level) : Expr :=
   .app (.app (.app (.app (.const ``List.sum [u]) (.const ``Nat [])) (.const ``instAddNat []))
@@ -142,7 +134,7 @@ def expr (src : Expr) (u w : Level) : Expr :=
 
 theorem code {p : Program} {Γ : List Slot} {i : Nat} {x : Code} {e : Expr} {u w : Level}
     (ok : check c) (bound : i < p.decls.size)
-    (impl : Implements p.decls[i]!.op ListSum.prim)
+    (impl : Implements p.decls[i]!.op Traversal.sumPrim)
     (arg : NatCode c p Γ x e (.chunk .nat)) :
     NatCode c p Γ (.call i #[x]) (expr e u w) .nat := by
   apply NatCode.ofSucc
@@ -154,20 +146,16 @@ theorem code {p : Program} {Γ : List Slot} {i : Nat} {x : Code} {e : Expr} {u w
   · unfold check at ok
     split at ok
     · obtain ⟨step,spec⟩ := of_decide_eq_true ok
-      have total := scan (v := v) limit spec step (ρ.read_closed e) layout (sp s') (fun _ _ => rfl) 1048576 0
+      have total := scan (v := v) limit spec step (ρ.read_closed e) layout (sp s')
+        (fun _ _ => rfl) 1048577 0 (by decide)
       unfold unaryResult
       split
       · exact .inr ⟨_,rfl⟩
-      · dsimp only
-        obtain ⟨n,h,res⟩|⟨why,h⟩ := total
-        · rw [Nat.zero_add] at h
-          rw [h]
-          dsimp only
-          split
-          · exact .inl ⟨n,rfl,by assumption,res (by assumption)⟩
-          · exact .inr ⟨_,rfl⟩
-        · rw [h]
-          exact .inr ⟨_,rfl⟩
+      · dsimp only [Traversal.sumPrim]
+        obtain ⟨n,h,fit,res⟩|⟨why,h⟩ := total
+        · rw [Nat.zero_add] at h fit
+          exact .inl ⟨n,h,fit,res⟩
+        · exact .inr ⟨why,h⟩
     · contradiction
   · change v = .stuck why at h
     subst v

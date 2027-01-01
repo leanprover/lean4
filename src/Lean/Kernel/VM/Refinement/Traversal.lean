@@ -335,4 +335,39 @@ theorem filterMap {ty : ScalarType} {fn : Traversal.Binary}
     subst v
     cases fuel <;> exact .inr ⟨_,rfl⟩
 
+theorem foldAux {α : Type} {combine : Traversal.Binary}
+    {Inv Post : α → Value → Spec.Term → Prop}
+    (onStuck : ∀ σ why t, Post σ (.stuck why) t)
+    (onNil : ∀ {σ acc t}, Closed t → Inv σ acc t →
+      Gives (Soundness.call c.model t []) (.ctor ``List.nil []) → Post σ acc t)
+    (onCons : ∀ {σ acc x t u w}, Closed t → Closed u → Closed w → Inv σ acc t →
+      (NatRep c).holds (x,s) u →
+      Gives (Soundness.call c.model t []) (.ctor ``List.cons [u,w]) →
+      (∃ why, Traversal.combineStep combine acc x = .stuck why) ∨
+      ∃ σ', Inv σ' (Traversal.combineStep combine acc x) w ∧ ∀ res, Post σ' res w → Post σ res t)
+    {σ : α} {acc : Value} (ct : Closed t) (inv : Inv σ acc t)
+    (layout : Chunk.Layout v xs r)
+    (sp : Spine c.model (fun x z => (NatRep c).holds (x,s) z) xs r t)
+    (fuel : Nat) :
+    Post σ (Traversal.fold combine fuel acc v) t := by
+  induction fuel generalizing σ acc t v xs r with
+  | zero => exact onStuck _ _ _
+  | succ k ih =>
+    cases layout with
+    | blocked why => exact onStuck _ _ _
+    | nil =>
+      cases sp with
+      | nil g => exact onNil ct inv g
+    | @cons x xs v tail r head suffix =>
+      cases sp with
+      | @cons _ _ _ _ u w hv hu hw hg rest =>
+        rw [Traversal.fold, head]
+        simp only [show #[x,tail][0]! = x from rfl, show #[x,tail][1]! = tail from rfl]
+        rcases onCons ct hu hw inv hv hg with ⟨why, hstuck⟩ | ⟨σ', inv', lift⟩
+        · rw [hstuck]
+          obtain ⟨reason, eq⟩ := Traversal.fold_stuck combine k why tail
+          rw [eq]
+          exact onStuck _ _ _
+        · exact lift _ (ih hw inv' suffix rest)
+
 end Lean.Kernel.VM.Refinement.TraversalRule

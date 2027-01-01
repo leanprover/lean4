@@ -12,12 +12,19 @@ import all Lean.Kernel.VM.Core.Pair
 import all Lean.Kernel.VM.Core.List
 import all Lean.Kernel.VM.Core.Branch
 import all Lean.Kernel.VM.Core.Emit
+import all Lean.Kernel.VM.Core.EmptyLoop
 import all Lean.Kernel.VM.Core.Function
+import all Lean.Kernel.VM.Core.Initial
+import all Lean.Kernel.VM.Core.Walk
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
+import all Lean.Kernel.VM.Refinement.Substitution
+import all Lean.Kernel.VM.Refinement.ChunkRead
+import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Refinement.Binary
 import all Lean.Kernel.VM.Refinement.WordArithmetic
+import all Lean.Kernel.VM.ArrayOpsProofs
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Refinement.Natural
@@ -350,5 +357,152 @@ def selectTraversal (ops : Ops) (nums : Option (PLift (Numerals env)))
             (z.callback ρ lim l n dom bi) r _
     else none
   | _ => none
+
+/-! ## Native `Nat` left folds (`List.foldl` / `List.foldr`) -/
+
+def FoldStep (c : Refinement.Context) (combine : Binary) (f : Spec.Term) : Prop :=
+  ∀ ⦃v x z u s⦄, Soundness.Closed z → Soundness.Closed u →
+    (NatRep c).holds (v,s) z → (NatRep c).holds (x,s) u →
+    (NatRep c).holds (Traversal.combineStep combine v x,s) (.app (.app f z) u)
+
+def foldCall (fn : Expr) : Pattern := .app (.app (raw [] 0 fn) (.hole 4)) (.hole 5)
+
+theorem foldOperation {c : Refinement.Context} {fn : Expr} {n : Name} {combine : Binary}
+    (closed : Inline.closedAt 0 fn) (limit : EnoughBytes c)
+    (check : Derive.run c.env c.limit [] (foldCall fn) = some (.binary n))
+    (op : NatPrimitive n .nat) (impl : scalar? n = some (.binary combine)) (ρ : Locals) :
+    FoldStep c combine (ρ.read fn) := by
+  intro v x z u s cz cu left right
+  rcases left with ⟨m,eq,hm,ha⟩|⟨why,eq⟩
+  · change v = .nat m at eq; subst v
+    rcases right with ⟨k,eq,hk,hb⟩|⟨why,eq⟩
+    · change x = .nat k at eq; subst x
+      refine (op.sound limit impl hm hk ha hb s).imp_left fun ⟨i,eq,fit,ret⟩ => ⟨i,eq,fit,?_⟩
+      obtain ⟨j,hj⟩ := ret.unapp.unapp.eventually
+      let σ := Soundness.slots z z z z z u z
+      have result := Soundness.run_ok (ctx := c.model) (Soundness.slots_closed cz cz cz cz cz cu cz)
+        (fun _ h => by contradiction) check ⟨j, fun l h => hj (l+1) (by omega)⟩
+      simp only [foldCall,Soundness.fill,Soundness.fill_raw] at result
+      rw [Inline.readAt closed _ ρ.subst 0] at result
+      exact .of_gives result
+    · change x = .stuck why at eq; subst x; exact .inr ⟨why,rfl⟩
+  · change v = .stuck why at eq; subst v; exact .inr ⟨why,rfl⟩
+
+theorem foldCorrect {c : Refinement.Context} {a b f z t : Spec.Term} {v init : Value}
+    {p q : Pattern} {s : Store} {combine : Binary} {xs : List Value} {r : Option Value}
+    (spec : Soundness.LoopSpec c.model .foldl p) (step : FoldStep c combine f)
+    (ca : Soundness.Closed a) (cb : Soundness.Closed b) (cf : Soundness.Closed f)
+    (cz : Soundness.Closed z) (ct : Soundness.Closed t)
+    (acc : (NatRep c).holds (init,s) z) (layout : Chunk.Layout v xs r)
+    (sp : ArrayOps.Spine c.model (fun x z => (NatRep c).holds (x,s) z) xs r t)
+    (nil : Derive.run c.env c.limit [Loop.nilInput] q = some (.call 3 []))
+    (cons : Derive.run c.env c.limit [Loop.consInput] q = some (.jump (Soundness.tailPattern .foldl p)))
+    (fresh : ∀ x y, Soundness.fill (Soundness.slots a b f z t x y) q =
+      Soundness.fill (Soundness.slots a b f z t) q)
+    (fuel : Nat) :
+    (NatRep c).holds (Traversal.fold combine fuel init v,s)
+      (Soundness.fill (Soundness.slots a b f z t) q) := by
+  have cs : Soundness.Closed .stuck := fun _ _ => rfl
+  let Inv : Pattern × Spec.Term → Value → Spec.Term → Prop := fun st val t' =>
+    Soundness.Closed st.2 ∧ (NatRep c).holds (val,s) st.2 ∧
+    Derive.run c.env c.limit [Loop.nilInput] st.1 = some (.call 3 []) ∧
+    Derive.run c.env c.limit [Loop.consInput] st.1 = some (.jump (Soundness.tailPattern .foldl p)) ∧
+    ∀ x y, Soundness.fill (Soundness.slots a b f st.2 t' x y) st.1 =
+      Soundness.fill (Soundness.slots a b f st.2 t') st.1
+  let Post : Pattern × Spec.Term → Value → Spec.Term → Prop := fun st res t' =>
+    (NatRep c).holds (res,s) (Soundness.fill (Soundness.slots a b f st.2 t') st.1)
+  refine TraversalRule.foldAux (Inv := Inv) (Post := Post)
+    (fun _ why _ => .inr ⟨why,rfl⟩) ?_ ?_ (σ := (q,z)) ct ⟨cz,acc,nil,cons,fresh⟩ layout sp fuel
+  · intro st val t' ct' ⟨cz',acc',nil',_,_⟩ g
+    refine acc'.imp_left fun ⟨n,eq,fit,ret⟩ => ⟨n,eq,fit, Returns.of_gives
+      (Soundness.run_ok (ctx := c.model) (Soundness.slots_closed ca cb cf cz' ct' cs cs) ?_ nil' ret.gives)⟩
+    intro i hi; obtain rfl := List.mem_singleton.mp hi; exact ⟨_,g,fun _ => rfl⟩
+  · intro st val x t' u w ct' hu hw ⟨cz',acc',_,cons',fresh'⟩ hv hg
+    have updated : Soundness.Closed (.app (.app f st.2) u) := fun y i => by
+      simp only [Spec.subst,cf y i,cz' y i,hu y i]
+    refine .inr ⟨(p, .app (.app f st.2) u),
+      ⟨updated, step cz' hu acc' hv, spec.nil, spec.cons, fun _ _ => spec.fresh ..⟩,
+      fun res hres => ?_⟩
+    dsimp only [Post] at hres ⊢
+    rw [← fresh' u w]
+    refine hres.imp_left fun ⟨n,eq,fit,ret⟩ => ⟨n,eq,fit, Returns.of_gives
+      (Soundness.run_ok (ctx := c.model) (Soundness.slots_closed ca cb cf cz' ct' hu hw) ?_ cons' ?_)⟩
+    · intro i hi; obtain rfl := List.mem_singleton.mp hi; exact ⟨_,hg,fun _ => rfl⟩
+    · rw [Soundness.job, Soundness.tailPattern_eq spec]; exact ret.gives
+
+theorem foldCode {c : Refinement.Context} {prog : Program} {Γ : List Slot} {i : Nat}
+    {x y : Code} {combine : Binary} {α β fn acc src : Expr} {univ other : Level}
+    (ok : Loop.detect? c.env c.limit ``List.foldl 2 = some .foldl)
+    (step : ∀ ρ : Locals, EnoughBytes c → FoldStep c combine (ρ.read fn))
+    (bound : i < prog.decls.size)
+    (impl : Implements prog.decls[i]!.op (.binary (Traversal.fold combine (maxItems+1))))
+    (initial : NatCode c prog Γ x acc .nat) (input : NatCode c prog Γ y src (.chunk .nat)) :
+    NatCode c prog Γ (.call i #[x,y])
+      (.app (.app (.app (.app (.app (.const ``List.foldl [univ,other]) α) β) fn) acc) src) .nat := by
+  apply NatCode.ofSucc
+  intro _ ρ limit bindings d s valid
+  refine Realizes.binaryPrim valid bound impl
+    (fun _ h => Realizes.demandOfEval (ty := .nat) h (initial.ready limit bindings))
+    (fun _ h => Realizes.demandOfEval (ty := .chunk .nat) h (input.ready limit bindings)) ?_
+  intro init v _ s' hi hv
+  obtain ⟨xs,r,layout,sp⟩ := Chunk.expose hv
+  obtain ⟨_,_,spec,nil,cons,_⟩ := Soundness.detect_ok (ctx := c.model) ok
+  have result := foldCorrect spec (step ρ limit) (ρ.read_closed α) (ρ.read_closed β)
+    (ρ.read_closed fn) (ρ.read_closed acc) (ρ.read_closed src)
+    (ScalarType.restate (ty := .nat) hi s') layout (sp s') nil cons (fun _ _ => rfl) (maxItems+1)
+  unfold binaryResult; split
+  · exact .inr ⟨_,rfl⟩
+  · split
+    · exact .inr ⟨_,rfl⟩
+    · exact result
+
+def emitFold {Γ : List Slot} {ds : DeclBuffer env}
+    (u v : Level) (α β fn : Expr) {acc src : Expr}
+    (law : Loop.detect? (context env).env (context env).limit ``List.foldl 2 = some .foldl)
+    (lookup : (n : Name) → Option { ty // NatPrimitive n ty })
+    (y : Output env Γ src ds) (x : Output env Γ acc y.decls) :
+    Option (Output env Γ (.app (.app (.app (.app (.app (.const ``List.foldl [u,v]) α) β) fn) acc) src) ds) := do
+  let ⟨ok⟩ ← Inline.smallClosed? fn
+  match check : Derive.run (context env).env (context env).limit [] (foldCall fn) with
+  | some (.binary n) =>
+    let ⟨.nat, op⟩ ← lookup n | none
+    let ⟨.nat, input⟩ ← y.list? | none
+    if init : x.data? = some .nat then
+      match impl : scalar? n with
+      | some (.binary combine) =>
+        let decl : Decl := ⟨``List.foldl,2,3,0,.prim (.binary (Traversal.fold combine (maxItems+1))),false⟩
+        return .scalar (x.decls.push decl) (.call x.decls.size #[x.code,y.code]) .nat
+          (y.grows.trans (x.grows.trans (.push decl))) fun p fields hp => by
+            obtain ⟨lt,atIndex⟩ := hp.last
+            have before := (Extends.push decl).trans hp
+            exact foldCode law (fun ρ limit => foldOperation ok limit check op impl ρ) lt
+              ⟨_,_,by rw [atIndex]⟩ (x.data init p fields before)
+              (input p fields (x.grows.trans before))
+      | _ => none
+    else none
+  | _ => none
+
+def lowerFold (checks : ListChecks env)
+    (lookup : (n : Name) → Option { ty // NatPrimitive n ty })
+    (next fallback : Lower env) : Lower env := fun Γ e ds =>
+  match e with
+  | .app (.app (.app (.app (.app (.const n [u,v]) α) β) fn) acc) src => do
+    if n == ``List.foldr && !EmptyLoop.direct env src then return ← fallback Γ _ ds
+    let y ← next Γ src ds
+    if n == ``List.foldr && !(y.result matches .data (.emptyList _)) then
+      return ← fallback Γ _ ds
+    let x ← next Γ acc y.decls
+    if let some z := EmptyLoop.fold n u v α β fn y x then return z
+    let run := fun k => y.bindBoth x k (.app (.app (.app (.const n [u,v]) α) β) fn)
+    if h : n = ``List.foldl then
+      if let .isTrue law := checks.foldl.get then
+        let z := x.foldInput α
+        if let some out := emitFold u v α β fn law lookup y z then return h.symm ▸ out
+        if ds.layouts.allowRetry then
+          if let some attempt := Walk.selectFold u v α β fn law next y z then
+            if let some out := attempt () then return h.symm ▸ out
+            return ← run fallback.withoutRetry
+    run fallback
+  | e => fallback Γ e ds
 
 end Lean.Kernel.VM.Core.Fuse.Scan

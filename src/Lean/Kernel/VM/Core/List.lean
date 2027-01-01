@@ -24,7 +24,6 @@ import all Lean.Kernel.VM.Refinement.Sum
 import all Lean.Kernel.VM.Refinement.Cases
 import all Lean.Kernel.VM.Refinement.FieldRules
 import all Lean.Kernel.VM.Refinement.Substitution
-import all Lean.Kernel.VM.ListSum
 import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.ListOps
 import all Lean.Kernel.VM.Refinement.Nat
@@ -280,7 +279,7 @@ def selectList (checks : ListChecks env) (next : Lower env) (e : Expr) : Option 
       if let some prod := repeatedSum (Γ := Γ) checks next ok u v t ds then return prod
       let x ← next Γ t ds
       let ⟨.nat,src⟩ ← x.list? | none
-      let decl : Decl := ⟨``List.sum,1,1,0,.prim ListSum.prim .anonymous .sum,false⟩
+      let decl : Decl := ⟨``List.sum,1,1,0,.prim Traversal.sumPrim .anonymous .sum,false⟩
       return .scalar (x.decls.push decl) (.call x.decls.size #[x.code]) .nat
         (x.grows.trans (.push decl)) fun p view keep => by
           obtain ⟨lt,atIndex⟩ := keep.last

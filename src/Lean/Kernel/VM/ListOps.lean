@@ -161,4 +161,34 @@ abbrev Binary := Value → Value → Value
   | .ctor ``Bool.true .. => .ctor ``Option.some 1 #[x]
   | _ => .stuck ``List.filter
 
+@[expose] def combineStep (f : Binary) (x y : Value) : Value :=
+  if let .stuck _ := x then x else if let .stuck _ := y then y else f x y
+
+@[expose, specialize] def fold (combine : Binary) : Nat → Value → Value → Value
+  | 0, _, _ => .stuck ``List.foldl
+  | fuel + 1, acc, v => match v.consView with
+    | .ctor ``List.nil 0 _ => acc
+    | .ctor ``List.cons 1 xs => fold combine fuel (combineStep combine acc xs[0]!) xs[1]!
+    | .stuck why => .stuck why
+    | _ => .stuck ``List.foldl
+
+theorem fold_stuck (combine : Binary) (fuel : Nat) (why : Name) (v : Value) :
+    ∃ reason, fold combine fuel (.stuck why) v = .stuck reason := by
+  induction fuel generalizing why v with
+  | zero => exact ⟨_, rfl⟩
+  | succ _ ih =>
+    unfold fold
+    split
+    · exact ⟨_, rfl⟩
+    · exact ih _ _
+    · exact ⟨_, rfl⟩
+    · exact ⟨_, rfl⟩
+
+@[expose] def addNat : Binary
+  | .nat x, .nat y => if Scalar.bounded (x + y) then .nat (x + y) else .stuck `scalarLimit
+  | .stuck why, _ | _, .stuck why => .stuck why
+  | _, _ => .stuck ``List.sum
+
+@[expose] def sumPrim : Prim := .unary fun xs => fold addNat 1048577 (.nat 0) xs
+
 end Lean.Kernel.VM.Traversal
